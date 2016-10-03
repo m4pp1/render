@@ -6,6 +6,7 @@
 
 #include "Device.h"
 #include "Scene.h"
+#include "Camera.h"
 
 #define MAX_LOADSTRING 100
 
@@ -13,6 +14,10 @@
 HINSTANCE hInst;                                // current instance
 WCHAR szTitle[MAX_LOADSTRING];                  // The title bar text
 WCHAR szWindowClass[MAX_LOADSTRING];            // the main window class name
+
+const float CameraMoveSpeed = 0.1f;
+DirectX::XMFLOAT3 g_cameraPos(0, 0, -1);
+DirectX::XMFLOAT3 g_cameraLook(0, 0, 1);
 
 // Forward declarations of functions included in this code module:
 ATOM                MyRegisterClass(HINSTANCE hInstance);
@@ -47,12 +52,11 @@ int APIENTRY wWinMain(_In_ HINSTANCE hInstance,
 
     Device device(hWnd);
     Scene scene(&device);
+    Camera camera;
 
     // Main message loop:
     while (1)
     {
-        scene.Update();
-
         if (GetMessage(&msg, nullptr, 0, 0) == false)
             break;
 
@@ -61,6 +65,31 @@ int APIENTRY wWinMain(_In_ HINSTANCE hInstance,
             TranslateMessage(&msg);
             DispatchMessage(&msg);
         }
+
+#if 1
+        DirectX::FXMVECTOR fxPos = DirectX::XMLoadFloat3(&g_cameraPos);
+
+        DirectX::XMFLOAT3 eye(g_cameraPos);
+        DirectX::FXMVECTOR fxEye = DirectX::XMLoadFloat3(/*&eye*/&g_cameraLook);
+
+        DirectX::XMFLOAT3 right(-1, 0, 0); // LH_ODD
+        DirectX::FXMVECTOR fxRight = DirectX::XMLoadFloat3(&right);
+        DirectX::FXMVECTOR fxUp = DirectX::XMVector3Cross(fxEye, fxRight);
+
+        DirectX::XMFLOAT3 up;
+        DirectX::XMStoreFloat3(&up, fxUp);
+
+        eye.x += g_cameraLook.x;
+        eye.y += g_cameraLook.y;
+        eye.z += g_cameraLook.z;
+        camera.LookAt(g_cameraPos, eye, up);
+#else
+        camera.LookAt(g_cameraPos, g_cameraLook, DirectX::XMFLOAT3(0, 1, 0));
+#endif
+
+        device.Set(&camera);
+
+        scene.Update();
 
         device.Present();
     }
@@ -166,6 +195,16 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam)
             HDC hdc = BeginPaint(hWnd, &ps);
             // TODO: Add any drawing code that uses hdc here...
             EndPaint(hWnd, &ps);
+        }
+        break;
+    case WM_CHAR:
+        // this is a terrible way to handle keyboard input, it's not even related to the sync rate
+        switch (wParam)
+        {
+        case 'w': g_cameraPos.z += CameraMoveSpeed; break;
+        case 's': g_cameraPos.z -= CameraMoveSpeed; break;
+        case 'a': g_cameraPos.x -= CameraMoveSpeed; break;
+        case 'd': g_cameraPos.x += CameraMoveSpeed; break;
         }
         break;
     case WM_DESTROY:

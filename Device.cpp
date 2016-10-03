@@ -266,9 +266,11 @@ void Device::UpdateCameraVars()
     {
         ConstantBuffer* cb = (ConstantBuffer*)subResource.pData;
         cb->m_world = m_worldMatrix;
-        cb->m_worldViewProjection = m_worldMatrix *
-            DirectX::XMLoadFloat4x4(&camera->m_viewMatrix) *
-            DirectX::XMLoadFloat4x4(&camera->m_perspectiveMatrix);
+        cb->m_worldViewProjection = 
+            XMMatrixTranspose(  // LH_ODD
+                m_worldMatrix *
+                DirectX::XMLoadFloat4x4(&camera->m_viewMatrix) *
+                DirectX::XMLoadFloat4x4(&camera->m_perspectiveMatrix));
     }
     m_immediateContext->Unmap(m_constantBuffer, 0);
 
