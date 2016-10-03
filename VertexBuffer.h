@@ -6,6 +6,7 @@ class VertexBuffer
 {
 public:
     friend class Device;
+    ~VertexBuffer();
 
 private:
     VertexBuffer(ID3D11InputLayout* layout, UINT layoutStride, ID3D11Buffer* vertexBuffer);

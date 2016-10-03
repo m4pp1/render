@@ -80,6 +80,13 @@ Scene::Scene(Device* device)
 
 Scene::~Scene()
 {
+    m_vertexShader->Release();
+    m_pixelShader->Release();
+    delete m_vertexShaderCode;
+    delete m_pixelShaderCode;
+
+    delete m_vertexBuffer;
+    m_layout->Release();
 }
 
 void Scene::Update()

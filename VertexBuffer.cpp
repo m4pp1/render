@@ -6,4 +6,11 @@ VertexBuffer::VertexBuffer(ID3D11InputLayout* layout, UINT layoutStride, ID3D11B
     ,   m_layoutStride(layoutStride)
     ,   m_vertexBuffer(vertexBuffer)
 {
+    m_layout->AddRef();
+}
+
+VertexBuffer::~VertexBuffer()
+{
+    m_layout->Release();
+    m_vertexBuffer->Release();
 }

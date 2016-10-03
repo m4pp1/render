@@ -20,6 +20,9 @@ Device::Device(HWND hWnd)
 
 Device::~Device()
 {
+    delete m_nullCamera;
+
+    m_constantBuffer->Release();
     m_backBuffer->Release();
     m_swapChain->Release();
     m_immediateContext->Release();
