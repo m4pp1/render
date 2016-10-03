@@ -39,11 +39,15 @@ VS_OUTPUT main(VS_INPUT Input)
 {
     VS_OUTPUT Output;
 
+#if 1
+    Output.vPosition = mul(Input.vPosition, g_mWorldViewProjection);
     /*
-        Output.vPosition = mul(Input.vPosition, g_mWorldViewProjection);
-        Output.vNormal = mul(Input.vNormal, (float3x3)g_mWorld);
-        Output.vTexcoord = Input.vTexcoord;
-    */ Output.vPosition = Input.vPosition;
+    Output.vNormal = mul(Input.vNormal, (float3x3)g_mWorld);
+    Output.vTexcoord = Input.vTexcoord;
+    */ 
+#else
+    Output.vPosition = Input.vPosition;
+#endif
 
     return Output;
 }

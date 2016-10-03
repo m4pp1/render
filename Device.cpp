@@ -3,11 +3,13 @@
 #include "stdafx.h"
 #include "Device.h"
 #include "Shader.h"
+#include "Camera.h"
 #include "VertexBuffer.h"
 
 #pragma comment(lib, "D3D11.lib")
 
 Device::Device(HWND hWnd)
+    :   m_activeCamera(NULL)
 {
     DXGI_SWAP_CHAIN_DESC sd;
     ZeroMemory(&sd, sizeof(sd));
@@ -75,6 +77,28 @@ Device::Device(HWND hWnd)
     viewport.Height = Height;
 
     m_immediateContext->RSSetViewports(1, &viewport);
+
+    //
+    D3D11_BUFFER_DESC cbDesc;
+    cbDesc.ByteWidth = sizeof(ConstantBuffer);
+    cbDesc.Usage = D3D11_USAGE_DYNAMIC;
+    cbDesc.BindFlags = D3D11_BIND_CONSTANT_BUFFER;
+    cbDesc.CPUAccessFlags = D3D11_CPU_ACCESS_WRITE;
+    cbDesc.MiscFlags = 0;
+    cbDesc.StructureByteStride = 0;
+
+    hr = m_device->CreateBuffer(&cbDesc, NULL, &m_constantBuffer);
+    assert(SUCCEEDED(hr));
+
+    //
+    Camera::PerspectiveVars nullPerspectiveVars;
+    nullPerspectiveVars.m_fovy = Width / Height;
+    m_nullCamera = new Camera;
+    m_nullCamera->SetPerspectiveVars(nullPerspectiveVars);
+
+    SetWorldMatrix(DirectX::XMMatrixIdentity());
+
+    UpdateCameraVars();
 }
 
 Device::~Device()
@@ -202,6 +226,36 @@ void Device::Set(D3D_PRIMITIVE_TOPOLOGY topology)
     m_immediateContext->IASetPrimitiveTopology(topology);
 }
 
+void Device::Set(Camera* camera)
+{
+    m_activeCamera = camera;
+    UpdateCameraVars();
+}
+
+void Device::SetWorldMatrix(const DirectX::XMMATRIX& worldMatrix)
+{
+    m_worldMatrix = worldMatrix; // DirectX::XMStoreFloat4x4(&m_worldMatrix, worldMatrix);
+    UpdateCameraVars();
+}
+
+void Device::UpdateCameraVars()
+{
+    Camera* camera = GetCamera();
+
+    D3D11_MAPPED_SUBRESOURCE subResource;
+    m_immediateContext->Map(m_constantBuffer, 0, D3D11_MAP_WRITE_DISCARD, 0, &subResource);
+    {
+        ConstantBuffer* cb = (ConstantBuffer*)subResource.pData;
+        cb->m_world = m_worldMatrix;
+        cb->m_worldViewProjection = m_worldMatrix *
+            DirectX::XMLoadFloat4x4(&camera->m_viewMatrix) *
+            DirectX::XMLoadFloat4x4(&camera->m_perspectiveMatrix);
+    }
+    m_immediateContext->Unmap(m_constantBuffer, 0);
+
+    m_immediateContext->VSSetConstantBuffers(0, 1, &m_constantBuffer);
+}
+
 void Device::Draw(UINT vertexCount, UINT startVertexLocation)
 {
     m_immediateContext->Draw(vertexCount, startVertexLocation);
@@ -209,5 +263,5 @@ void Device::Draw(UINT vertexCount, UINT startVertexLocation)
 
 void Device::Present()
 {
-    m_swapChain->Present(0, 0);
+    m_swapChain->Present(1, 0);
 }
