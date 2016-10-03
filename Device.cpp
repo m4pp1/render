@@ -51,9 +51,6 @@ Device::Device(HWND hWnd)
         assert(false);
     }
 
-    hr = m_device->CreateClassLinkage(&m_nullLinkage);
-    assert(SUCCEEDED(hr));
-
     // http://www.directxtutorial.com/Lesson.aspx?lessonid=11-4-3
     // set output
 
@@ -126,7 +123,7 @@ VertexBuffer* Device::CreateVertexBuffer(const void* data, const UINT structSize
     
     if (SUCCEEDED(hr))
     {
-        return new VertexBuffer(layout, dxVertexBuffer);
+        return new VertexBuffer(layout, structSize, dxVertexBuffer);
     }
 
     return NULL;
@@ -156,7 +153,7 @@ ID3D11PixelShader* Device::CreatePixelShader(ShaderCode* shaderCode)
     HRESULT hr = m_device->CreatePixelShader(
         shaderCode->GetBufferPointer(),
         shaderCode->GetBufferSize(),
-        m_nullLinkage,
+        NULL,
         &shader);
 
     if (SUCCEEDED(hr))
@@ -179,28 +176,13 @@ void Device::SetVertexShader(ID3D11VertexShader* shader)
 
 void Device::SetPixelShader(ID3D11PixelShader* shader)
 {
-/*
-    ID3D11Texture2D* renderTarget;
-    m_swapChain->GetBuffer(0, __uuidof(renderTarget), reinterpret_cast<void**>(&renderTarget));
-    DXGI_SWAP_CHAIN_DESC swapChainDesc;
-    m_swapChain->GetDesc(&swapChainDesc);
-
-    ID3D11ShaderResourceView* srv;
-    D3D11_SHADER_RESOURCE_VIEW_DESC srvDesc;
-    srvDesc.Format = swapChainDesc.BufferDesc.Format;
-    srvDesc.ViewDimension = D3D_SRV_DIMENSION_TEXTURE2D;
-    srvDesc.Texture2D.MostDetailedMip = 0;
-    srvDesc.Texture2D.MipLevels = 1;
-    m_device->CreateShaderResourceView(renderTarget, &srvDesc, &srv); // not per frame >_<
-*/
     m_immediateContext->PSSetShader(shader, NULL, 0);
-//    m_immediateContext->PSSetShaderResources(0, 1, &srv);
 }
 
 void Device::Set(VertexBuffer* vertexBuffer)
 {
     // https://msdn.microsoft.com/en-us/library/windows/desktop/bb205117(v=vs.85).aspx#Create_Input_Buffers
-    UINT stride = sizeof(DirectX::XMFLOAT3);// sizeof(SimpleVertex);
+    UINT stride = vertexBuffer->m_layoutStride;
     UINT offset = 0;
 
     ID3D11Buffer* dxBuffer = vertexBuffer->m_vertexBuffer;

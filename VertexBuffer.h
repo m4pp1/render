@@ -8,7 +8,8 @@ public:
     friend class Device;
 
 private:
-    VertexBuffer(ID3D11InputLayout* layout, ID3D11Buffer* vertexBuffer);
+    VertexBuffer(ID3D11InputLayout* layout, UINT layoutStride, ID3D11Buffer* vertexBuffer);
     ID3D11InputLayout* m_layout;
+    UINT m_layoutStride; // if we had a layout abstraction, this should go there
     ID3D11Buffer* m_vertexBuffer;
 };

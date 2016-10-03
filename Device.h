@@ -30,5 +30,4 @@ private:
     ID3D11Device* m_device;
     ID3D11DeviceContext* m_immediateContext;
     ID3D11RenderTargetView* m_backBuffer;
-    ID3D11ClassLinkage* m_nullLinkage;
 };

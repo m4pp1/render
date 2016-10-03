@@ -1,8 +1,9 @@
 #include "stdafx.h"
 #include "VertexBuffer.h"
 
-VertexBuffer::VertexBuffer(ID3D11InputLayout* layout, ID3D11Buffer* vertexBuffer)
+VertexBuffer::VertexBuffer(ID3D11InputLayout* layout, UINT layoutStride, ID3D11Buffer* vertexBuffer)
     :   m_layout(layout)
+    ,   m_layoutStride(layoutStride)
     ,   m_vertexBuffer(vertexBuffer)
 {
 }
