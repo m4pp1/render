@@ -31,6 +31,12 @@ public:
     void Present();
 
 private:
+    void CreateSwapChain(HWND hWnd);
+    void SetupBackBuffer();
+    void SetupViewport();
+    void CreateConstantBuffer();
+    void CreateNullCamera();
+
     IDXGISwapChain* m_swapChain;
     ID3D11Device* m_device;
     ID3D11DeviceContext* m_immediateContext;

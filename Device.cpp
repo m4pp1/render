@@ -11,6 +11,23 @@
 Device::Device(HWND hWnd)
     :   m_activeCamera(NULL)
 {
+    CreateSwapChain(hWnd);
+    SetupBackBuffer();
+    SetupViewport();
+    CreateConstantBuffer();
+    CreateNullCamera();
+}
+
+Device::~Device()
+{
+    m_backBuffer->Release();
+    m_swapChain->Release();
+    m_immediateContext->Release();
+    m_device->Release();
+}
+
+void Device::CreateSwapChain(HWND hWnd)
+{
     DXGI_SWAP_CHAIN_DESC sd;
     ZeroMemory(&sd, sizeof(sd));
     sd.BufferCount = 1;
@@ -52,7 +69,10 @@ Device::Device(HWND hWnd)
     {
         assert(false);
     }
+}
 
+void Device::SetupBackBuffer()
+{
     // http://www.directxtutorial.com/Lesson.aspx?lessonid=11-4-3
     // set output
 
@@ -66,7 +86,10 @@ Device::Device(HWND hWnd)
 
     // set the render target as the back buffer (seems lame to keep this set)
     m_immediateContext->OMSetRenderTargets(1, &m_backBuffer, NULL);
+}
 
+void Device::SetupViewport()
+{
     // Set the viewport
     D3D11_VIEWPORT viewport;
     ZeroMemory(&viewport, sizeof(D3D11_VIEWPORT));
@@ -77,8 +100,10 @@ Device::Device(HWND hWnd)
     viewport.Height = Height;
 
     m_immediateContext->RSSetViewports(1, &viewport);
+}
 
-    //
+void Device::CreateConstantBuffer()
+{
     D3D11_BUFFER_DESC cbDesc;
     cbDesc.ByteWidth = sizeof(ConstantBuffer);
     cbDesc.Usage = D3D11_USAGE_DYNAMIC;
@@ -87,10 +112,12 @@ Device::Device(HWND hWnd)
     cbDesc.MiscFlags = 0;
     cbDesc.StructureByteStride = 0;
 
-    hr = m_device->CreateBuffer(&cbDesc, NULL, &m_constantBuffer);
+    HRESULT hr = m_device->CreateBuffer(&cbDesc, NULL, &m_constantBuffer);
     assert(SUCCEEDED(hr));
+}
 
-    //
+void Device::CreateNullCamera()
+{
     Camera::PerspectiveVars nullPerspectiveVars;
     nullPerspectiveVars.m_fovy = Width / Height;
     m_nullCamera = new Camera;
@@ -99,14 +126,6 @@ Device::Device(HWND hWnd)
     SetWorldMatrix(DirectX::XMMatrixIdentity());
 
     UpdateCameraVars();
-}
-
-Device::~Device()
-{
-    m_backBuffer->Release();
-    m_swapChain->Release();
-    m_immediateContext->Release();
-    m_device->Release();
 }
 
 ID3D11InputLayout* Device::CreateLayout(D3D11_INPUT_ELEMENT_DESC* layout, UINT numLayout, class ShaderCode* vertexShaderCode)
