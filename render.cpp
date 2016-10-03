@@ -67,18 +67,20 @@ int APIENTRY wWinMain(_In_ HINSTANCE hInstance,
         }
 
 #if 1
-        DirectX::FXMVECTOR fxPos = DirectX::XMLoadFloat3(&g_cameraPos);
+        // extremely circuitous way of calculating 'up'. not a great vector class
+        DirectX::XMFLOAT3 up;
+        {
+            DirectX::FXMVECTOR fxPos = DirectX::XMLoadFloat3(&g_cameraPos);
+            DirectX::FXMVECTOR fxEye = DirectX::XMLoadFloat3(&g_cameraLook);
+
+            DirectX::XMFLOAT3 right(1, 0, 0);
+            DirectX::FXMVECTOR fxRight = DirectX::XMLoadFloat3(&right);
+            DirectX::FXMVECTOR fxUp = DirectX::XMVector3Cross(fxEye, fxRight);
+
+            DirectX::XMStoreFloat3(&up, fxUp);
+        }
 
         DirectX::XMFLOAT3 eye(g_cameraPos);
-        DirectX::FXMVECTOR fxEye = DirectX::XMLoadFloat3(/*&eye*/&g_cameraLook);
-
-        DirectX::XMFLOAT3 right(-1, 0, 0); // LH_ODD
-        DirectX::FXMVECTOR fxRight = DirectX::XMLoadFloat3(&right);
-        DirectX::FXMVECTOR fxUp = DirectX::XMVector3Cross(fxEye, fxRight);
-
-        DirectX::XMFLOAT3 up;
-        DirectX::XMStoreFloat3(&up, fxUp);
-
         eye.x += g_cameraLook.x;
         eye.y += g_cameraLook.y;
         eye.z += g_cameraLook.z;

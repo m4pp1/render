@@ -267,7 +267,7 @@ void Device::UpdateCameraVars()
         ConstantBuffer* cb = (ConstantBuffer*)subResource.pData;
         cb->m_world = m_worldMatrix;
         cb->m_worldViewProjection = 
-            XMMatrixTranspose(  // LH_ODD
+            XMMatrixTranspose(  // ?
                 m_worldMatrix *
                 DirectX::XMLoadFloat4x4(&camera->m_viewMatrix) *
                 DirectX::XMLoadFloat4x4(&camera->m_perspectiveMatrix));
