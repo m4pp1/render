@@ -1,0 +1,231 @@
+// TOOO: should break context stuff out into own class, per d3d abstraction?
+
+#include "stdafx.h"
+#include "Device.h"
+#include "Shader.h"
+#include "VertexBuffer.h"
+
+#pragma comment(lib, "D3D11.lib")
+
+Device::Device(HWND hWnd)
+{
+    DXGI_SWAP_CHAIN_DESC sd;
+    ZeroMemory(&sd, sizeof(sd));
+    sd.BufferCount = 1;
+    sd.BufferDesc.Width = Width;
+    sd.BufferDesc.Height = Height;
+    sd.BufferDesc.Format = DXGI_FORMAT_R8G8B8A8_UNORM;
+    sd.BufferDesc.RefreshRate.Numerator = 60;
+    sd.BufferDesc.RefreshRate.Denominator = 1;
+    sd.BufferUsage = DXGI_USAGE_RENDER_TARGET_OUTPUT;
+    sd.OutputWindow = hWnd;
+    sd.SampleDesc.Count = 1;
+    sd.SampleDesc.Quality = 0;
+    sd.Windowed = TRUE;
+    // scd.Flags = DXGI_SWAP_CHAIN_FLAG_ALLOW_MODE_SWITCH;     // allow full-screen switching http://www.directxtutorial.com/Lesson.aspx?lessonid=11-4-4
+
+    D3D_FEATURE_LEVEL featureLevels = D3D_FEATURE_LEVEL_11_0;
+
+    HRESULT hr = S_OK;
+    D3D_FEATURE_LEVEL featureLevel;
+
+    UINT flags = 0;
+#if defined( DEBUG ) || defined( _DEBUG )
+    flags = D3D11_CREATE_DEVICE_DEBUG/* | D3D11_CREATE_DEVICE_DEBUGGABLE*/;
+#endif
+
+    if (FAILED(hr = D3D11CreateDeviceAndSwapChain(
+        NULL, // default adapter
+        D3D_DRIVER_TYPE_HARDWARE,
+        NULL,
+        flags,
+        &featureLevels,
+        1,
+        D3D11_SDK_VERSION,
+        &sd,
+        &m_swapChain,
+        &m_device,
+        &featureLevel,
+        &m_immediateContext)))
+    {
+        assert(false);
+    }
+
+    hr = m_device->CreateClassLinkage(&m_nullLinkage);
+    assert(SUCCEEDED(hr));
+
+    // http://www.directxtutorial.com/Lesson.aspx?lessonid=11-4-3
+    // set output
+
+    // get the address of the back buffer
+    ID3D11Texture2D *backBuffer;
+    m_swapChain->GetBuffer(0, __uuidof(ID3D11Texture2D), (LPVOID*)&backBuffer);
+
+    // use the back buffer address to create the render target
+    m_device->CreateRenderTargetView(backBuffer, NULL, &m_backBuffer);
+    backBuffer->Release();
+
+    // set the render target as the back buffer (seems lame to keep this set)
+    m_immediateContext->OMSetRenderTargets(1, &m_backBuffer, NULL);
+
+    // Set the viewport
+    D3D11_VIEWPORT viewport;
+    ZeroMemory(&viewport, sizeof(D3D11_VIEWPORT));
+
+    viewport.TopLeftX = 0;
+    viewport.TopLeftY = 0;
+    viewport.Width = Width;
+    viewport.Height = Height;
+
+    m_immediateContext->RSSetViewports(1, &viewport);
+}
+
+Device::~Device()
+{
+    m_backBuffer->Release();
+    m_swapChain->Release();
+    m_immediateContext->Release();
+    m_device->Release();
+}
+
+ID3D11InputLayout* Device::CreateLayout(D3D11_INPUT_ELEMENT_DESC* layout, UINT numLayout, class ShaderCode* vertexShaderCode)
+{
+    ID3D11InputLayout* inputLayout;
+
+    HRESULT hRes = m_device->CreateInputLayout(
+        layout,
+        numLayout,
+        vertexShaderCode->GetBufferPointer(),
+        vertexShaderCode->GetBufferSize(),
+        &inputLayout);
+
+    assert(hRes == S_OK);
+
+    return inputLayout;
+}
+
+VertexBuffer* Device::CreateVertexBuffer(const void* data, const UINT structSize, const UINT num, ID3D11InputLayout* layout)
+{
+    // Fill in a buffer description.
+    D3D11_BUFFER_DESC bufferDesc;
+    bufferDesc.Usage = D3D11_USAGE_DEFAULT;
+    bufferDesc.ByteWidth = structSize * num;
+    bufferDesc.BindFlags = D3D11_BIND_VERTEX_BUFFER;
+    bufferDesc.CPUAccessFlags = 0;
+    bufferDesc.MiscFlags = 0;
+
+    // Fill in the subresource data.
+    D3D11_SUBRESOURCE_DATA InitData;
+    InitData.pSysMem = data;
+    InitData.SysMemPitch = 0;
+    InitData.SysMemSlicePitch = 0;
+
+    // Create the vertex buffer.
+    ID3D11Buffer* dxVertexBuffer;
+    HRESULT hr = m_device->CreateBuffer(&bufferDesc, &InitData, &dxVertexBuffer);
+    
+    if (SUCCEEDED(hr))
+    {
+        return new VertexBuffer(layout, dxVertexBuffer);
+    }
+
+    return NULL;
+}
+
+ID3D11VertexShader* Device::CreateVertexShader(ShaderCode* shaderCode)
+{
+    assert(shaderCode->GetType() == ShaderCode::Vertex);
+    ID3D11VertexShader* shader;
+    HRESULT hr = m_device->CreateVertexShader(
+        shaderCode->GetBufferPointer(),
+        shaderCode->GetBufferSize(),
+        NULL,
+        &shader);
+
+    if (SUCCEEDED(hr))
+        return shader;
+
+    assert(false);
+    return NULL;
+}
+
+ID3D11PixelShader* Device::CreatePixelShader(ShaderCode* shaderCode)
+{
+    assert(shaderCode->GetType() == ShaderCode::Pixel);
+    ID3D11PixelShader* shader;
+    HRESULT hr = m_device->CreatePixelShader(
+        shaderCode->GetBufferPointer(),
+        shaderCode->GetBufferSize(),
+        m_nullLinkage,
+        &shader);
+
+    if (SUCCEEDED(hr))
+        return shader;
+
+    assert(false);
+    return NULL;
+}
+
+void Device::Clear()
+{
+    float clearColour[4] = { 0.0f, 0.2f, 0.4f, 1.0f };
+    m_immediateContext->ClearRenderTargetView(m_backBuffer, clearColour); // D3DXCOLOR(rgba) should work?
+}
+
+void Device::SetVertexShader(ID3D11VertexShader* shader)
+{
+    m_immediateContext->VSSetShader(shader, NULL, 0);
+}
+
+void Device::SetPixelShader(ID3D11PixelShader* shader)
+{
+/*
+    ID3D11Texture2D* renderTarget;
+    m_swapChain->GetBuffer(0, __uuidof(renderTarget), reinterpret_cast<void**>(&renderTarget));
+    DXGI_SWAP_CHAIN_DESC swapChainDesc;
+    m_swapChain->GetDesc(&swapChainDesc);
+
+    ID3D11ShaderResourceView* srv;
+    D3D11_SHADER_RESOURCE_VIEW_DESC srvDesc;
+    srvDesc.Format = swapChainDesc.BufferDesc.Format;
+    srvDesc.ViewDimension = D3D_SRV_DIMENSION_TEXTURE2D;
+    srvDesc.Texture2D.MostDetailedMip = 0;
+    srvDesc.Texture2D.MipLevels = 1;
+    m_device->CreateShaderResourceView(renderTarget, &srvDesc, &srv); // not per frame >_<
+*/
+    m_immediateContext->PSSetShader(shader, NULL, 0);
+//    m_immediateContext->PSSetShaderResources(0, 1, &srv);
+}
+
+void Device::Set(VertexBuffer* vertexBuffer)
+{
+    // https://msdn.microsoft.com/en-us/library/windows/desktop/bb205117(v=vs.85).aspx#Create_Input_Buffers
+    UINT stride = sizeof(DirectX::XMFLOAT3);// sizeof(SimpleVertex);
+    UINT offset = 0;
+
+    ID3D11Buffer* dxBuffer = vertexBuffer->m_vertexBuffer;
+    m_immediateContext->IASetVertexBuffers(
+        0,              // the first input slot for binding
+        1,              // the number of buffers in the array
+        &dxBuffer,      // the array of vertex buffers
+        &stride,        // array of stride values, one for each buffer
+        &offset);       // array of offset values, one for each buffer
+
+    // Set the input layout
+    m_immediateContext->IASetInputLayout(vertexBuffer->m_layout);
+}
+
+void Device::Set(D3D_PRIMITIVE_TOPOLOGY topology)
+{
+    m_immediateContext->IASetPrimitiveTopology(topology);
+}
+
+void Device::Draw(UINT vertexCount, UINT startVertexLocation)
+{
+    m_immediateContext->Draw(vertexCount, startVertexLocation);
+}
+
+void Device::Present()
+{
+    m_swapChain->Present(0, 0);
+}
