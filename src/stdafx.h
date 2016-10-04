@@ -21,3 +21,7 @@
 // TODO: reference additional headers your program requires here
 #include <assert.h>
 #include <DirectXMath.h> // XMFLOAT3
+
+#include <vector>
+#include <list>
+//#include <memory>

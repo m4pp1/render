@@ -3,6 +3,16 @@
 #include "Device.h"
 #include "Shader.h"
 #include "VertexBuffer.h"
+#include "Material/MaterialManager.h"
+
+#include "SceneObject/MeshSceneObject.h" // not good
+#include "Mesh/Mesh.h" // not good
+
+#include "contrib/assimp/include/cimport.h"
+#include "contrib/assimp/include/scene.h"
+#include "contrib/assimp/include/postprocess.h"
+#pragma comment(lib, "src/contrib/assimp/lib/debug/assimpd.lib")
+#pragma comment(lib, "src/contrib/assimp/lib/debug/zlibstaticd.lib")
 
 struct Vertex
 {
@@ -53,7 +63,9 @@ Vertex g_cube[] =
 
 Scene::Scene(Device* device)
     :   m_device(device)
+    ,   m_root(new SceneObject)
 {
+#if 0
     m_vertexShaderCode = ShaderCode::Compile(ShaderCode::Vertex, L"SimpleVertex.hlsl");
     m_pixelShaderCode = ShaderCode::Compile(ShaderCode::Pixel, L"SimplePixel.hlsl");
 
@@ -76,10 +88,15 @@ Scene::Scene(Device* device)
         m_vertexShaderCode);
 
     m_vertexBuffer = device->CreateVertexBuffer(g_cube, sizeof(g_cube[0]), ARRAYSIZE(g_cube), m_layout);
+#else
+    m_root->SetName("root");
+    Import("duck.dae");
+#endif
 }
 
 Scene::~Scene()
 {
+#if 0
     m_vertexShader->Release();
     m_pixelShader->Release();
     delete m_vertexShaderCode;
@@ -87,14 +104,88 @@ Scene::~Scene()
 
     delete m_vertexBuffer;
     m_layout->Release();
+#else
+    delete m_root;
+#endif
 }
 
 void Scene::Update()
 {
     m_device->Clear();
+    m_root->RenderRecursive(m_device);
+#if 0
     m_device->SetVertexShader(m_vertexShader);
     m_device->SetPixelShader(m_pixelShader);
     m_device->Set(m_vertexBuffer);
     m_device->Set(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
     m_device->Draw(ARRAYSIZE(g_cube), 0);
+#else
+#endif
+}
+
+void Scene::Import(const char* filename)
+{
+    if (SetCurrentDirectory(L"models"))
+    {
+        const aiScene* scene = aiImportFile(filename, aiProcess_CalcTangentSpace | aiProcess_Triangulate | aiProcess_JoinIdenticalVertices | aiProcess_SortByPType);
+        if (!scene)
+        {
+            //DoTheErrorLogging(aiGetErrorString());
+        }
+        else
+        {
+            Import(filename, scene);
+            aiReleaseImport(scene);
+        }
+
+        SetCurrentDirectory(L"..");
+    }
+}
+
+void Scene::Import(const char* filename, const aiScene* scene)
+{
+    Import(filename, scene, scene->mRootNode, m_root);
+}
+
+void Scene::Import(const char* filename, const aiScene* srcScene, const aiNode* srcNode, SceneObject* dstParent)
+{
+    const aiMatrix4x4& srcMatrix = srcNode->mTransformation;
+    DirectX::XMFLOAT4X4 dstMatrix;
+    assert(sizeof(srcMatrix) == sizeof(dstMatrix));
+    memcpy(&dstMatrix, &srcMatrix.a1, sizeof(aiMatrix4x4));
+
+    // note: AssImp uses multiple meshes per node, because a mesh can only have one material
+    // so objects are naturally broken up into different nodes.
+    // this is going to complicate instancing, as you aren't just instancing a mesh, but a hierarchy of nodes.
+    for(unsigned int i = 0; i < srcNode->mNumMeshes; ++i)
+    {
+        unsigned int srcMeshId = srcNode->mMeshes[i];
+        aiMesh* srcMesh = srcScene->mMeshes[srcMeshId];
+        unsigned int srcMeshMaterialId = srcMesh->mMaterialIndex;
+        aiMaterial* srcMaterial = srcScene->mMaterials[srcMeshMaterialId];
+
+        aiString name;
+        aiGetMaterialString(srcMaterial, AI_MATKEY_NAME, &name);
+
+        std::string srcMaterialName = std::string(name.C_Str());
+        Material* dstMaterial = MaterialManager::Load(srcMaterialName, srcMaterial); // weird: the mesh will take the Material* and store it
+
+        Mesh* dstMesh = new Mesh(m_device, srcMesh, dstMaterial);
+        MeshSceneObject* meshSceneObject = new MeshSceneObject(dstMesh);
+        meshSceneObject->SetName(srcMesh->mName.C_Str()); // TODO: possibly set the name on the mesh itself too?
+        meshSceneObject->SetLocalMatrix(dstMatrix);
+
+        dstParent->AddChild(meshSceneObject);
+    }
+
+    for(unsigned int i = 0; i < srcNode->mNumChildren; ++i)
+    {
+        const aiNode* srcChild = srcNode->mChildren[i];
+        SceneObject* dstChild = new SceneObject();
+        
+        dstChild->SetName(srcChild->mName.C_Str());
+        dstParent->AddChild(dstChild);
+
+        Import(filename, srcScene, srcChild, dstChild);
+    }
 }

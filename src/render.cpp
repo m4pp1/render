@@ -15,8 +15,8 @@ HINSTANCE hInst;                                // current instance
 WCHAR szTitle[MAX_LOADSTRING];                  // The title bar text
 WCHAR szWindowClass[MAX_LOADSTRING];            // the main window class name
 
-const float CameraMoveSpeed = 0.1f;
-DirectX::XMFLOAT3 g_cameraPos(0, 0, -1);
+const float CameraMoveSpeed = 1.0f;
+DirectX::XMFLOAT3 g_cameraPos(0, 100, -300);
 DirectX::XMFLOAT3 g_cameraLook(0, 0, 1);
 
 // Forward declarations of functions included in this code module:
@@ -89,7 +89,7 @@ int APIENTRY wWinMain(_In_ HINSTANCE hInstance,
         camera.LookAt(g_cameraPos, g_cameraLook, DirectX::XMFLOAT3(0, 1, 0));
 #endif
 
-        device.Set(&camera);
+        device.SetCamera(&camera);
 
         scene.Update();
 

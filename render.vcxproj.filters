@@ -14,6 +14,33 @@
     <Filter Include="Renderer">
       <UniqueIdentifier>{7dd72dfd-533c-4dfd-a95a-4ee093402aa8}</UniqueIdentifier>
     </Filter>
+    <Filter Include="contrib">
+      <UniqueIdentifier>{227ad6a0-2a18-46c6-867e-279549ccdb05}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="contrib\assimp">
+      <UniqueIdentifier>{0a32a06b-1507-4605-899d-2f5bde2c2a85}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="contrib\assimp\include">
+      <UniqueIdentifier>{8458c77d-5c20-4027-b5d7-4ec19e3bd79f}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Renderer\SceneObject">
+      <UniqueIdentifier>{bd19ff79-513f-43e4-abc9-98ff15e8b54a}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Renderer\Mesh">
+      <UniqueIdentifier>{3d76860a-a52a-4d7b-9249-554528b0c4a0}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Renderer\Material">
+      <UniqueIdentifier>{4faf4c06-b3f8-44c0-a97e-d5d41553f018}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Renderer\Texture">
+      <UniqueIdentifier>{f10b2b96-2103-4809-9b2e-0721249b61a4}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="contrib\DirectXTex">
+      <UniqueIdentifier>{cff44be9-1a05-4a7b-a66e-a5fba7755790}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="contrib\DirectXTex\Src">
+      <UniqueIdentifier>{7d953b16-d6c0-46db-9d36-d2ba1b3cda4d}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <Text Include="ReadMe.txt" />
@@ -61,15 +88,63 @@
     <ClCompile Include="src\stdafx.cpp">
       <Filter>clag</Filter>
     </ClCompile>
+    <ClCompile Include="src\SceneObject\SceneObject.cpp">
+      <Filter>Renderer\SceneObject</Filter>
+    </ClCompile>
+    <ClCompile Include="src\SceneObject\MeshSceneObject.cpp">
+      <Filter>Renderer\SceneObject</Filter>
+    </ClCompile>
+    <ClCompile Include="src\Mesh\Mesh.cpp">
+      <Filter>Renderer\Mesh</Filter>
+    </ClCompile>
+    <ClCompile Include="src\Material\Material.cpp">
+      <Filter>Renderer\Material</Filter>
+    </ClCompile>
+    <ClCompile Include="src\Material\MaterialManager.cpp">
+      <Filter>Renderer\Material</Filter>
+    </ClCompile>
+    <ClCompile Include="src\Texture\Texture.cpp">
+      <Filter>Renderer\Texture</Filter>
+    </ClCompile>
+    <ClCompile Include="src\Texture\TextureManager.cpp">
+      <Filter>Renderer\Texture</Filter>
+    </ClCompile>
+    <ClCompile Include="src\contrib\DirectXTex\src\WICTextureLoader.cpp">
+      <Filter>contrib\DirectXTex\Src</Filter>
+    </ClCompile>
+    <ClCompile Include="src\contrib\DirectXTex\src\DirectXTexTGA.cpp">
+      <Filter>contrib\DirectXTex\Src</Filter>
+    </ClCompile>
+    <ClCompile Include="src\contrib\DirectXTex\src\DirectXTexUtil.cpp">
+      <Filter>contrib\DirectXTex\Src</Filter>
+    </ClCompile>
+    <ClCompile Include="src\contrib\DirectXTex\src\DirectXTexImage.cpp">
+      <Filter>contrib\DirectXTex\Src</Filter>
+    </ClCompile>
+    <ClCompile Include="src\contrib\DirectXTex\src\DirectXTexConvert.cpp">
+      <Filter>contrib\DirectXTex\Src</Filter>
+    </ClCompile>
+    <ClCompile Include="src\contrib\DirectXTex\src\DirectXTexMipmaps.cpp">
+      <Filter>contrib\DirectXTex\Src</Filter>
+    </ClCompile>
+    <ClCompile Include="src\contrib\DirectXTex\src\DirectXTexCompress.cpp">
+      <Filter>contrib\DirectXTex\Src</Filter>
+    </ClCompile>
+    <ClCompile Include="src\contrib\DirectXTex\src\BC.cpp">
+      <Filter>contrib\DirectXTex\Src</Filter>
+    </ClCompile>
+    <ClCompile Include="src\contrib\DirectXTex\src\BC4BC5.cpp">
+      <Filter>contrib\DirectXTex\Src</Filter>
+    </ClCompile>
+    <ClCompile Include="src\contrib\DirectXTex\src\BC6HBC7.cpp">
+      <Filter>contrib\DirectXTex\Src</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="src\Camera.h">
       <Filter>Renderer</Filter>
     </ClInclude>
     <ClInclude Include="src\Device.h">
-      <Filter>Renderer</Filter>
-    </ClInclude>
-    <ClInclude Include="src\Scene.h">
       <Filter>Renderer</Filter>
     </ClInclude>
     <ClInclude Include="src\Shader.h">
@@ -93,5 +168,169 @@
     <ClInclude Include="src\targetver.h">
       <Filter>clag</Filter>
     </ClInclude>
+    <ClInclude Include="src\contrib\assimp\include\ai_assert.h">
+      <Filter>contrib\assimp\include</Filter>
+    </ClInclude>
+    <ClInclude Include="src\contrib\assimp\include\anim.h">
+      <Filter>contrib\assimp\include</Filter>
+    </ClInclude>
+    <ClInclude Include="src\contrib\assimp\include\camera.h">
+      <Filter>contrib\assimp\include</Filter>
+    </ClInclude>
+    <ClInclude Include="src\contrib\assimp\include\cexport.h">
+      <Filter>contrib\assimp\include</Filter>
+    </ClInclude>
+    <ClInclude Include="src\contrib\assimp\include\cfileio.h">
+      <Filter>contrib\assimp\include</Filter>
+    </ClInclude>
+    <ClInclude Include="src\contrib\assimp\include\cimport.h">
+      <Filter>contrib\assimp\include</Filter>
+    </ClInclude>
+    <ClInclude Include="src\contrib\assimp\include\color4.h">
+      <Filter>contrib\assimp\include</Filter>
+    </ClInclude>
+    <ClInclude Include="src\contrib\assimp\include\config.h">
+      <Filter>contrib\assimp\include</Filter>
+    </ClInclude>
+    <ClInclude Include="src\contrib\assimp\include\DefaultLogger.hpp">
+      <Filter>contrib\assimp\include</Filter>
+    </ClInclude>
+    <ClInclude Include="src\contrib\assimp\include\defs.h">
+      <Filter>contrib\assimp\include</Filter>
+    </ClInclude>
+    <ClInclude Include="src\contrib\assimp\include\Exporter.hpp">
+      <Filter>contrib\assimp\include</Filter>
+    </ClInclude>
+    <ClInclude Include="src\contrib\assimp\include\Importer.hpp">
+      <Filter>contrib\assimp\include</Filter>
+    </ClInclude>
+    <ClInclude Include="src\contrib\assimp\include\importerdesc.h">
+      <Filter>contrib\assimp\include</Filter>
+    </ClInclude>
+    <ClInclude Include="src\contrib\assimp\include\IOStream.hpp">
+      <Filter>contrib\assimp\include</Filter>
+    </ClInclude>
+    <ClInclude Include="src\contrib\assimp\include\IOSystem.hpp">
+      <Filter>contrib\assimp\include</Filter>
+    </ClInclude>
+    <ClInclude Include="src\contrib\assimp\include\light.h">
+      <Filter>contrib\assimp\include</Filter>
+    </ClInclude>
+    <ClInclude Include="src\contrib\assimp\include\Logger.hpp">
+      <Filter>contrib\assimp\include</Filter>
+    </ClInclude>
+    <ClInclude Include="src\contrib\assimp\include\LogStream.hpp">
+      <Filter>contrib\assimp\include</Filter>
+    </ClInclude>
+    <ClInclude Include="src\contrib\assimp\include\material.h">
+      <Filter>contrib\assimp\include</Filter>
+    </ClInclude>
+    <ClInclude Include="src\contrib\assimp\include\matrix3x3.h">
+      <Filter>contrib\assimp\include</Filter>
+    </ClInclude>
+    <ClInclude Include="src\contrib\assimp\include\matrix4x4.h">
+      <Filter>contrib\assimp\include</Filter>
+    </ClInclude>
+    <ClInclude Include="src\contrib\assimp\include\mesh.h">
+      <Filter>contrib\assimp\include</Filter>
+    </ClInclude>
+    <ClInclude Include="src\contrib\assimp\include\metadata.h">
+      <Filter>contrib\assimp\include</Filter>
+    </ClInclude>
+    <ClInclude Include="src\contrib\assimp\include\NullLogger.hpp">
+      <Filter>contrib\assimp\include</Filter>
+    </ClInclude>
+    <ClInclude Include="src\contrib\assimp\include\postprocess.h">
+      <Filter>contrib\assimp\include</Filter>
+    </ClInclude>
+    <ClInclude Include="src\contrib\assimp\include\ProgressHandler.hpp">
+      <Filter>contrib\assimp\include</Filter>
+    </ClInclude>
+    <ClInclude Include="src\contrib\assimp\include\quaternion.h">
+      <Filter>contrib\assimp\include</Filter>
+    </ClInclude>
+    <ClInclude Include="src\contrib\assimp\include\scene.h">
+      <Filter>contrib\assimp\include</Filter>
+    </ClInclude>
+    <ClInclude Include="src\contrib\assimp\include\texture.h">
+      <Filter>contrib\assimp\include</Filter>
+    </ClInclude>
+    <ClInclude Include="src\contrib\assimp\include\types.h">
+      <Filter>contrib\assimp\include</Filter>
+    </ClInclude>
+    <ClInclude Include="src\contrib\assimp\include\vector2.h">
+      <Filter>contrib\assimp\include</Filter>
+    </ClInclude>
+    <ClInclude Include="src\contrib\assimp\include\vector3.h">
+      <Filter>contrib\assimp\include</Filter>
+    </ClInclude>
+    <ClInclude Include="src\contrib\assimp\include\version.h">
+      <Filter>contrib\assimp\include</Filter>
+    </ClInclude>
+    <ClInclude Include="src\Scene.h">
+      <Filter>Renderer</Filter>
+    </ClInclude>
+    <ClInclude Include="src\SceneObject\SceneObject.h">
+      <Filter>Renderer\SceneObject</Filter>
+    </ClInclude>
+    <ClInclude Include="src\SceneObject\MeshSceneObject.h">
+      <Filter>Renderer\SceneObject</Filter>
+    </ClInclude>
+    <ClInclude Include="src\Mesh\Mesh.h">
+      <Filter>Renderer\Mesh</Filter>
+    </ClInclude>
+    <ClInclude Include="src\Material\Material.h">
+      <Filter>Renderer\Material</Filter>
+    </ClInclude>
+    <ClInclude Include="src\Material\MaterialManager.h">
+      <Filter>Renderer\Material</Filter>
+    </ClInclude>
+    <ClInclude Include="src\Texture\Texture.h">
+      <Filter>Renderer\Texture</Filter>
+    </ClInclude>
+    <ClInclude Include="src\Texture\TextureManager.h">
+      <Filter>Renderer\Texture</Filter>
+    </ClInclude>
+    <ClInclude Include="src\contrib\DirectXTex\src\WICTextureLoader.h">
+      <Filter>contrib\DirectXTex\Src</Filter>
+    </ClInclude>
+    <ClInclude Include="src\contrib\DirectXTex\src\DirectXTex.h">
+      <Filter>contrib\DirectXTex\Src</Filter>
+    </ClInclude>
+    <ClInclude Include="src\contrib\DirectXTex\src\DirectXTexP.h">
+      <Filter>contrib\DirectXTex\Src</Filter>
+    </ClInclude>
+    <ClInclude Include="src\contrib\DirectXTex\src\Filters.h">
+      <Filter>contrib\DirectXTex\Src</Filter>
+    </ClInclude>
+    <ClInclude Include="src\contrib\DirectXTex\src\BC.h">
+      <Filter>contrib\DirectXTex\Src</Filter>
+    </ClInclude>
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="src\contrib\assimp\include\color4.inl">
+      <Filter>contrib\assimp\include</Filter>
+    </None>
+    <None Include="src\contrib\assimp\include\material.inl">
+      <Filter>contrib\assimp\include</Filter>
+    </None>
+    <None Include="src\contrib\assimp\include\matrix3x3.inl">
+      <Filter>contrib\assimp\include</Filter>
+    </None>
+    <None Include="src\contrib\assimp\include\matrix4x4.inl">
+      <Filter>contrib\assimp\include</Filter>
+    </None>
+    <None Include="src\contrib\assimp\include\quaternion.inl">
+      <Filter>contrib\assimp\include</Filter>
+    </None>
+    <None Include="src\contrib\assimp\include\vector2.inl">
+      <Filter>contrib\assimp\include</Filter>
+    </None>
+    <None Include="src\contrib\assimp\include\vector3.inl">
+      <Filter>contrib\assimp\include</Filter>
+    </None>
+    <None Include="src\contrib\DirectXTex\src\DirectXTex.inl">
+      <Filter>contrib\DirectXTex\Src</Filter>
+    </None>
   </ItemGroup>
 </Project>

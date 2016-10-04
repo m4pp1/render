@@ -1,4 +1,5 @@
 #include "stdafx.h"
+#include "SceneObject/SceneObject.h"
 #pragma once
 
 class Scene
@@ -10,7 +11,13 @@ public:
     void Update();
 
 private:
+
+    void Import(const char* filename);
+    void Import(const char* filename, const struct aiScene* scene);
+    void Import(const char* filename, const struct aiScene* srcScene, const struct aiNode* srcNode, SceneObject* dstParent);
+
     class Device* m_device;
+    SceneObject* m_root;
 
     class ShaderCode* m_vertexShaderCode;
     class ShaderCode* m_pixelShaderCode;
