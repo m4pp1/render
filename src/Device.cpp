@@ -177,6 +177,7 @@ VertexBuffer* Device::CreateVertexBuffer(const void* data, const UINT structSize
 
 ID3D11VertexShader* Device::CreateVertexShader(ShaderCode* shaderCode)
 {
+    assert(shaderCode);
     assert(shaderCode->GetType() == ShaderCode::Vertex);
     ID3D11VertexShader* shader;
     HRESULT hr = m_device->CreateVertexShader(
@@ -194,6 +195,7 @@ ID3D11VertexShader* Device::CreateVertexShader(ShaderCode* shaderCode)
 
 ID3D11PixelShader* Device::CreatePixelShader(ShaderCode* shaderCode)
 {
+    assert(shaderCode);
     assert(shaderCode->GetType() == ShaderCode::Pixel);
     ID3D11PixelShader* shader;
     HRESULT hr = m_device->CreatePixelShader(

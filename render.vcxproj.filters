@@ -19,61 +19,6 @@
     <Text Include="ReadMe.txt" />
   </ItemGroup>
   <ItemGroup>
-    <ClInclude Include="render.h">
-      <Filter>clag</Filter>
-    </ClInclude>
-    <ClInclude Include="Resource.h">
-      <Filter>clag</Filter>
-    </ClInclude>
-    <ClInclude Include="stdafx.h">
-      <Filter>clag</Filter>
-    </ClInclude>
-    <ClInclude Include="targetver.h">
-      <Filter>clag</Filter>
-    </ClInclude>
-    <ClInclude Include="Camera.h">
-      <Filter>Renderer</Filter>
-    </ClInclude>
-    <ClInclude Include="Device.h">
-      <Filter>Renderer</Filter>
-    </ClInclude>
-    <ClInclude Include="Scene.h">
-      <Filter>Renderer</Filter>
-    </ClInclude>
-    <ClInclude Include="Shader.h">
-      <Filter>Renderer</Filter>
-    </ClInclude>
-    <ClInclude Include="VertexBuffer.h">
-      <Filter>Renderer</Filter>
-    </ClInclude>
-    <ClInclude Include="VertexLayout.h">
-      <Filter>Renderer</Filter>
-    </ClInclude>
-  </ItemGroup>
-  <ItemGroup>
-    <ClCompile Include="render.cpp">
-      <Filter>clag</Filter>
-    </ClCompile>
-    <ClCompile Include="stdafx.cpp">
-      <Filter>clag</Filter>
-    </ClCompile>
-    <ClCompile Include="Camera.cpp">
-      <Filter>Renderer</Filter>
-    </ClCompile>
-    <ClCompile Include="Device.cpp">
-      <Filter>Renderer</Filter>
-    </ClCompile>
-    <ClCompile Include="Scene.cpp">
-      <Filter>Renderer</Filter>
-    </ClCompile>
-    <ClCompile Include="Shader.cpp">
-      <Filter>Renderer</Filter>
-    </ClCompile>
-    <ClCompile Include="VertexBuffer.cpp">
-      <Filter>Renderer</Filter>
-    </ClCompile>
-  </ItemGroup>
-  <ItemGroup>
     <ResourceCompile Include="render.rc">
       <Filter>Resource Files</Filter>
     </ResourceCompile>
@@ -93,5 +38,60 @@
     <FxCompile Include="data\SimpleVertex.hlsl">
       <Filter>Shaders</Filter>
     </FxCompile>
+  </ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="src\Camera.cpp">
+      <Filter>Renderer</Filter>
+    </ClCompile>
+    <ClCompile Include="src\Device.cpp">
+      <Filter>Renderer</Filter>
+    </ClCompile>
+    <ClCompile Include="src\Scene.cpp">
+      <Filter>Renderer</Filter>
+    </ClCompile>
+    <ClCompile Include="src\Shader.cpp">
+      <Filter>Renderer</Filter>
+    </ClCompile>
+    <ClCompile Include="src\VertexBuffer.cpp">
+      <Filter>Renderer</Filter>
+    </ClCompile>
+    <ClCompile Include="src\render.cpp">
+      <Filter>clag</Filter>
+    </ClCompile>
+    <ClCompile Include="src\stdafx.cpp">
+      <Filter>clag</Filter>
+    </ClCompile>
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="src\Camera.h">
+      <Filter>Renderer</Filter>
+    </ClInclude>
+    <ClInclude Include="src\Device.h">
+      <Filter>Renderer</Filter>
+    </ClInclude>
+    <ClInclude Include="src\Scene.h">
+      <Filter>Renderer</Filter>
+    </ClInclude>
+    <ClInclude Include="src\Shader.h">
+      <Filter>Renderer</Filter>
+    </ClInclude>
+    <ClInclude Include="src\VertexBuffer.h">
+      <Filter>Renderer</Filter>
+    </ClInclude>
+    <ClInclude Include="src\VertexLayout.h">
+      <Filter>Renderer</Filter>
+    </ClInclude>
+    <ClInclude Include="src\render.h">
+      <Filter>clag</Filter>
+    </ClInclude>
+    <ClInclude Include="src\Resource.h">
+      <Filter>clag</Filter>
+    </ClInclude>
+    <ClInclude Include="src\stdafx.h">
+      <Filter>clag</Filter>
+    </ClInclude>
+    <ClInclude Include="src\targetver.h">
+      <Filter>clag</Filter>
+    </ClInclude>
   </ItemGroup>
 </Project>
