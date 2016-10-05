@@ -4,6 +4,7 @@
 #include "Device.h"
 #include "Shader.h"
 #include "Camera.h"
+#include "VertexLayout.h"
 #include "VertexBuffer.h"
 #include "Material/MaterialManager.h"
 #include "Material/Material.h"
@@ -14,6 +15,131 @@
 #include "contrib/DirectXTex/src/DirectXTex.h"
 
 #pragma comment(lib, "D3D11.lib")
+
+//
+
+class DX11VertexLayout : public VertexLayout
+{
+public:
+    ID3D11InputLayout* m_layout;
+    UINT m_structSize;
+
+    virtual size_t GetStructSize() const { return m_structSize; }
+
+    static DX11VertexLayout* Create(ID3D11Device* device, const VertexLayoutSetup& setup, class ShaderCode* vertexShaderCode)
+    {
+        std::vector<D3D11_INPUT_ELEMENT_DESC> dstLayout;
+
+        const char* elementNames[] =
+        {
+            "POSITION",         // Semantic_Position
+            "TEXCOORD",         // Semantic_TexCoord
+            "NORMAL",           // Semantic_Normal
+        };
+        assert(ARRAYSIZE(elementNames) == VertexLayoutSetup::num_Semantic);
+
+        const struct Format
+        {
+            DXGI_FORMAT format;
+            UINT        bytes;
+        } formats[] =
+        {
+            { DXGI_FORMAT_R32G32_FLOAT,     2 * 4 },    // Format_Float2
+            { DXGI_FORMAT_R32G32B32_FLOAT,  3 * 4 },    // Format_Float3
+        };
+        assert(ARRAYSIZE(formats) == VertexLayoutSetup::num_Format);
+
+        const VertexLayoutSetup::ElementVector& srcElements = setup.GetElements();
+        UINT offset = 0;
+        for (VertexLayoutSetup::ElementVector::const_iterator iter = srcElements.begin(); iter != srcElements.end(); ++iter)
+        {
+            D3D11_INPUT_ELEMENT_DESC dstElement;
+            const Format& format = formats[iter->m_format];
+            dstElement.SemanticName = elementNames[iter->m_semantic];
+            dstElement.SemanticIndex = iter->m_semanticIndex;
+            dstElement.Format = format.format;
+            dstElement.InputSlot = 0;
+            dstElement.AlignedByteOffset = offset;
+            dstElement.InputSlotClass = D3D11_INPUT_PER_VERTEX_DATA;
+            dstElement.InstanceDataStepRate = 0;
+            offset += format.bytes;
+            dstLayout.push_back(dstElement);
+        }
+
+        ID3D11InputLayout* inputLayout;
+
+        HRESULT hRes = device->CreateInputLayout(
+            &dstLayout[0],
+            (UINT)dstLayout.size(),
+            vertexShaderCode->GetBufferPointer(),
+            vertexShaderCode->GetBufferSize(),
+            &inputLayout);
+
+        assert(hRes == S_OK);
+
+        DX11VertexLayout* deviceLayout = new DX11VertexLayout;
+        deviceLayout->m_layout = inputLayout;
+        deviceLayout->m_structSize = offset;
+        return deviceLayout;
+    }
+};
+
+//
+
+class DX11VertexBuffer : public VertexBuffer
+{
+public:
+    ID3D11Buffer* m_vertexBuffer;
+
+    DX11VertexBuffer(DX11VertexLayout* deviceLayout)
+        :   VertexBuffer(deviceLayout)
+    {
+        deviceLayout->m_layout->AddRef();
+    }
+
+    ~DX11VertexBuffer()
+    {
+        DX11VertexLayout* deviceLayout = (DX11VertexLayout*)m_layout;
+        deviceLayout->m_layout->Release();
+        m_vertexBuffer->Release();
+    }
+
+    static DX11VertexBuffer* Create(ID3D11Device* device, const void* data, const UINT num, VertexLayout* layout)
+    {
+        DX11VertexLayout* deviceLayout = (DX11VertexLayout*)layout;
+
+        // Fill in a buffer description.
+        D3D11_BUFFER_DESC bufferDesc;
+        bufferDesc.Usage = D3D11_USAGE_DEFAULT;
+        bufferDesc.ByteWidth = deviceLayout->m_structSize * num;
+        bufferDesc.BindFlags = D3D11_BIND_VERTEX_BUFFER;
+        bufferDesc.CPUAccessFlags = 0;
+        bufferDesc.MiscFlags = 0;
+        bufferDesc.StructureByteStride = deviceLayout->m_structSize;
+
+        // Fill in the subresource data.
+        D3D11_SUBRESOURCE_DATA InitData;
+        InitData.pSysMem = data;
+        InitData.SysMemPitch = 0;
+        InitData.SysMemSlicePitch = 0;
+
+        // Create the vertex buffer.
+        ID3D11Buffer* dxVertexBuffer;
+        HRESULT hr = device->CreateBuffer(&bufferDesc, &InitData, &dxVertexBuffer);
+
+        if (SUCCEEDED(hr))
+        {
+            DX11VertexBuffer* deviceVertexBuffer = new DX11VertexBuffer(deviceLayout);
+            deviceVertexBuffer->m_layout = deviceLayout;
+            deviceVertexBuffer->m_vertexBuffer = dxVertexBuffer;
+
+            return deviceVertexBuffer;
+        }
+
+        assert(false);
+        return NULL;
+    }
+};
 
 Device* Device::sm_device = NULL;
 
@@ -258,50 +384,14 @@ ID3D11SamplerState* Device::CreateSamplerState(const D3D11_SAMPLER_DESC& desc)
 }
 
 // semantics: https://msdn.microsoft.com/en-us/library/windows/desktop/bb509647(v=vs.85).aspx
-ID3D11InputLayout* Device::CreateLayout(D3D11_INPUT_ELEMENT_DESC* layout, UINT numLayout, class ShaderCode* vertexShaderCode)
+VertexLayout* Device::CreateLayout(const VertexLayoutSetup& setup, class ShaderCode* vertexShaderCode)
 {
-    ID3D11InputLayout* inputLayout;
-
-    HRESULT hRes = m_device->CreateInputLayout(
-        layout,
-        numLayout,
-        vertexShaderCode->GetBufferPointer(),
-        vertexShaderCode->GetBufferSize(),
-        &inputLayout);
-
-    assert(hRes == S_OK);
-
-    return inputLayout;
+    return DX11VertexLayout::Create(m_device, setup, vertexShaderCode);
 }
 
-VertexBuffer* Device::CreateVertexBuffer(const void* data, const UINT structSize, const UINT num, ID3D11InputLayout* layout)
+VertexBuffer* Device::CreateVertexBuffer(const void* data, const UINT structSize, const UINT num, class VertexLayout* layout)
 {
-    // Fill in a buffer description.
-    D3D11_BUFFER_DESC bufferDesc;
-    bufferDesc.Usage = D3D11_USAGE_DEFAULT;
-    bufferDesc.ByteWidth = structSize * num;
-    bufferDesc.BindFlags = D3D11_BIND_VERTEX_BUFFER;
-    bufferDesc.CPUAccessFlags = 0;
-    bufferDesc.MiscFlags = 0;
-    bufferDesc.StructureByteStride = structSize;
-
-    // Fill in the subresource data.
-    D3D11_SUBRESOURCE_DATA InitData;
-    InitData.pSysMem = data;
-    InitData.SysMemPitch = 0;
-    InitData.SysMemSlicePitch = 0;
-
-    // Create the vertex buffer.
-    ID3D11Buffer* dxVertexBuffer;
-    HRESULT hr = m_device->CreateBuffer(&bufferDesc, &InitData, &dxVertexBuffer);
-    
-    if (SUCCEEDED(hr))
-    {
-        return new VertexBuffer(layout, structSize, dxVertexBuffer);
-    }
-
-    assert(false);
-    return NULL;
+    return DX11VertexBuffer::Create(m_device, data, num, layout);
 }
 
 ID3D11Buffer* Device::CreateIndexBuffer(const void* data, const UINT num)
@@ -387,11 +477,14 @@ void Device::SetPixelShader(ID3D11PixelShader* shader)
 
 void Device::SetVertexBuffer(VertexBuffer* vertexBuffer)
 {
+    DX11VertexBuffer* deviceVertexBuffer = (DX11VertexBuffer*)vertexBuffer;
+    DX11VertexLayout* deviceLayout = (DX11VertexLayout*)deviceVertexBuffer->GetLayout();
+
     // https://msdn.microsoft.com/en-us/library/windows/desktop/bb205117(v=vs.85).aspx#Create_Input_Buffers
-    UINT stride = vertexBuffer->m_layoutStride;
+    UINT stride = deviceLayout->m_structSize;
     UINT offset = 0;
 
-    ID3D11Buffer* dxBuffer = vertexBuffer->m_vertexBuffer;
+    ID3D11Buffer* dxBuffer = deviceVertexBuffer->m_vertexBuffer;
     m_immediateContext->IASetVertexBuffers(
         0,              // the first input slot for binding
         1,              // the number of buffers in the array
@@ -400,7 +493,7 @@ void Device::SetVertexBuffer(VertexBuffer* vertexBuffer)
         &offset);       // array of offset values, one for each buffer
 
     // Set the input layout
-    m_immediateContext->IASetInputLayout(vertexBuffer->m_layout);
+    m_immediateContext->IASetInputLayout(deviceLayout->m_layout);
 }
 
 void Device::SetIndexBuffer(ID3D11Buffer* indexBuffer)

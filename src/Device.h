@@ -14,8 +14,8 @@ public:
     
     float GetAspect() const { return Width / Height; }
 
-    ID3D11InputLayout* CreateLayout(D3D11_INPUT_ELEMENT_DESC* layout, UINT numLayout, class ShaderCode* vertexShaderCode);
-    class VertexBuffer* CreateVertexBuffer(const void* data, const UINT structSize, const UINT num, ID3D11InputLayout* layout);
+    class VertexLayout* CreateLayout(const class VertexLayoutSetup& setup, class ShaderCode* vertexShaderCode);
+    class VertexBuffer* CreateVertexBuffer(const void* data, const UINT structSize, const UINT num, class VertexLayout* layout);
     ID3D11Buffer* CreateIndexBuffer(const void* data, const UINT num);
     ID3D11VertexShader* CreateVertexShader(class ShaderCode* shaderCode);
     ID3D11PixelShader* CreatePixelShader(class ShaderCode* shaderCode);

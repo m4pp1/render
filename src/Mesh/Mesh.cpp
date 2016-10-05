@@ -2,25 +2,18 @@
 #include "Mesh/Mesh.h"
 #include "Shader.h"
 #include "Device.h"
+#include "VertexLayout.h"
 #include "VertexBuffer.h" // only need this to delete
 #include "Material/MaterialManager.h"
 
 #include "contrib/assimp/include/scene.h"
 #include <D3D11.h>
 
-#define UV0
-
-struct Vertex
-{
-    DirectX::XMFLOAT3 position;
-    #ifdef UV0
-    DirectX::XMFLOAT2 uv;
-    #endif
-};
-
 Mesh::Mesh(Device* device, const aiMesh* mesh, class Material* material)
     :   m_material(material)
 {
+    bool hasUV = (mesh->mNumUVComponents[0] == 2);
+
     assert(mesh->mPrimitiveTypes == aiPrimitiveType_TRIANGLE);
 
     // TODO: reuse: we need a pool of these. nb. relative path is also a hack
@@ -29,51 +22,45 @@ Mesh::Mesh(Device* device, const aiMesh* mesh, class Material* material)
     ShaderCode::Setup vertexSetup(ShaderCode::Vertex, L"../SimpleVertex.hlsl");
     ShaderCode::Setup pixelSetup(ShaderCode::Pixel, L"../SimplePixel.hlsl");
 
-    #ifdef UV0
-    vertexSetup.AddDefine("DIFFUSE", "1");
-    pixelSetup.AddDefine("DIFFUSE", "1");
-    #endif
+    if (hasUV)
+    {
+        vertexSetup.AddDefine("DIFFUSE", "1");
+        pixelSetup.AddDefine("DIFFUSE", "1");
+    }
 
     m_vertexShaderCode = ShaderCode::Compile(vertexSetup);
-
     m_pixelShaderCode = ShaderCode::Compile(pixelSetup);
 
     m_vertexShader = device->CreateVertexShader(m_vertexShaderCode); // probably we should addRef code and store it in an shader abstraction
     m_pixelShader = device->CreatePixelShader(m_pixelShaderCode); // ditto
 
-    D3D11_INPUT_ELEMENT_DESC layoutStruct[] =
-    {
-        { "POSITION", 0, DXGI_FORMAT_R32G32B32_FLOAT, 0, 0,  D3D11_INPUT_PER_VERTEX_DATA, 0 },
-        #ifdef UV0
-        { "TEXCOORD", 0, DXGI_FORMAT_R32G32_FLOAT,    0, 12, D3D11_INPUT_PER_VERTEX_DATA, 0 },
-        #endif
-    };
+    VertexLayoutSetup layoutSetup;
+    layoutSetup.Add(VertexLayoutSetup::Semantic_Position, 0, VertexLayoutSetup::Format_Float3);
+    if (hasUV)
+        layoutSetup.Add(VertexLayoutSetup::Semantic_TexCoord, 0, VertexLayoutSetup::Format_Float2);
 
-    m_layout = device->CreateLayout(
-        &layoutStruct[0],
-        ARRAYSIZE(layoutStruct),
-        m_vertexShaderCode);
+    m_layout = device->CreateLayout(layoutSetup, m_vertexShaderCode);
 
-    // use an stl vector for ease of use debugging loader
-    std::vector<Vertex> dstVertices; 
-    dstVertices.resize(mesh->mNumVertices);
+    size_t structSize = m_layout->GetStructSize();
+    size_t numFloats = (structSize / sizeof(float)) * mesh->mNumVertices;
+    float* dstStart = new float[numFloats];
 
-    Vertex* dstVertex = &dstVertices[0];
-    Vertex* dstVertexEnd = dstVertex + mesh->mNumVertices;
     aiVector3D* srcVertex = mesh->mVertices;
     aiVector3D* srcUV = mesh->mTextureCoords[0];
-    for (; dstVertex < dstVertexEnd; ++dstVertex, ++srcVertex, ++srcUV)
+    for (float* dst = dstStart; dst < dstStart + numFloats; ++srcVertex, ++srcUV)
     {
-        dstVertex->position.x = srcVertex->x;
-        dstVertex->position.y = srcVertex->y;
-        dstVertex->position.z = srcVertex->z;
-        #ifdef UV0
-        dstVertex->uv.x = srcUV->x;
-        dstVertex->uv.y = 1.0f - srcUV->y;
-        #endif
+        *dst++ = srcVertex->x;
+        *dst++ = srcVertex->y;
+        *dst++ = srcVertex->z;
+
+        if (hasUV)
+        {
+            *dst++ = srcUV->x;
+            *dst++ = 1.0f - srcUV->y;
+        }
     }
 
-    m_vertexBuffer = device->CreateVertexBuffer(&dstVertices[0], sizeof(Vertex), mesh->mNumVertices, m_layout);
+    m_vertexBuffer = device->CreateVertexBuffer(dstStart, (UINT)structSize, mesh->mNumVertices, m_layout);
     m_numVertices = mesh->mNumVertices;
 
     std::vector<UINT32> dstIndices;
@@ -103,7 +90,7 @@ Mesh::~Mesh()
 
     delete m_vertexBuffer;
     m_indexBuffer->Release();
-    m_layout->Release();
+    delete m_layout;
 }
 
 void Mesh::Render(Device* device, const DirectX::XMFLOAT4X4& matrix)

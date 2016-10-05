@@ -1,1 +1,54 @@
 #pragma once
+#include "stdafx.h"
+
+class VertexLayoutSetup
+{
+public:
+    enum Semantic
+    {
+        Semantic_Position,
+        Semantic_TexCoord,
+        Semantic_Normal,
+        num_Semantic
+    };
+
+    enum Format
+    {
+        Format_Float2,
+        Format_Float3,
+        num_Format
+    };
+
+    struct Element
+    {
+        Semantic        m_semantic;
+        unsigned int    m_semanticIndex;
+        Format          m_format;
+    };
+    typedef std::vector<Element> ElementVector;
+
+    VertexLayoutSetup()
+    {
+    }
+        
+    void Add(Semantic semantic, unsigned int index, Format format)
+    {
+        Element element = { semantic, index, format };
+        m_elements.push_back(element);
+    }
+
+    const std::vector<Element>& GetElements() const { return m_elements; }
+
+protected:
+    ElementVector m_elements;
+};
+
+class VertexLayout
+{
+public:
+    virtual size_t GetStructSize() const = 0;
+
+protected:
+    VertexLayout() {}
+    VertexLayout(const VertexLayout&);
+};

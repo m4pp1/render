@@ -14,7 +14,7 @@ private:
     class ShaderCode* m_pixelShaderCode;
     struct ID3D11VertexShader* m_vertexShader;
     struct ID3D11PixelShader* m_pixelShader;
-    struct ID3D11InputLayout* m_layout; // shouldn't need to keep this if refcounting done properly
+    class VertexLayout* m_layout; // shouldn't need to keep this if refcounting done properly
     class VertexBuffer* m_vertexBuffer;
     struct ID3D11Buffer* m_indexBuffer;
     class Material* m_material;
