@@ -1,6 +1,8 @@
 #include "stdafx.h"
 #include "Mesh/Mesh.h"
-#include "Shader.h"
+#include "Shader/ShaderCode.h"
+#include "Shader/VertexShader.h"
+#include "Shader/PixelShader.h"
 #include "Device.h"
 #include "Buffer/VertexLayout.h"
 #include "Buffer/VertexLayoutSetup.h"
@@ -9,7 +11,6 @@
 #include "Material/MaterialManager.h"
 
 #include "contrib/assimp/include/scene.h"
-#include <D3D11.h>
 
 Mesh::Mesh(Device* device, const aiMesh* mesh, class Material* material)
     :   m_material(material)
@@ -85,8 +86,8 @@ Mesh::~Mesh()
 {
     MaterialManager::Free(m_material);
 
-    m_vertexShader->Release();
-    m_pixelShader->Release();
+    delete m_vertexShader;
+    delete m_pixelShader;
     delete m_vertexShaderCode;
     delete m_pixelShaderCode;
 

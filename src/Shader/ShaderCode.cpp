@@ -1,5 +1,5 @@
 #include "stdafx.h"
-#include "Shader.h"
+#include "Shader/ShaderCode.h"
 
 #include <D3Dcompiler.h>
 #pragma comment(lib,"d3dcompiler.lib")

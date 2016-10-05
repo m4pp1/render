@@ -1,7 +1,6 @@
 #include "stdafx.h"
 #include "Scene.h"
 #include "Device.h"
-#include "Shader.h"
 #include "Buffer/VertexBuffer.h"
 #include "Material/MaterialManager.h"
 

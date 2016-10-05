@@ -2,11 +2,12 @@
 
 #include "stdafx.h"
 #include "Device.h"
-#include "Shader.h"
 #include "Camera.h"
 #include "DX11/DX11VertexBuffer.h"
 #include "DX11/DX11IndexBuffer.h"
 #include "DX11/DX11TextureSampler.h"
+#include "DX11/DX11VertexShader.h"
+#include "DX11/DX11PixelShader.h"
 #include "Material/MaterialManager.h"
 #include "Material/Material.h"
 #include "Texture/TextureManager.h"
@@ -268,40 +269,14 @@ IndexBuffer* Device::CreateIndexBuffer(const void* data, const UINT num)
     return DX11IndexBuffer::Create(m_device, data, num);
 }
 
-ID3D11VertexShader* Device::CreateVertexShader(ShaderCode* shaderCode)
+VertexShader* Device::CreateVertexShader(ShaderCode* shaderCode)
 {
-    assert(shaderCode);
-    assert(shaderCode->GetType() == ShaderCode::Vertex);
-    ID3D11VertexShader* shader;
-    HRESULT hr = m_device->CreateVertexShader(
-        shaderCode->GetBufferPointer(),
-        shaderCode->GetBufferSize(),
-        NULL,
-        &shader);
-
-    if (SUCCEEDED(hr))
-        return shader;
-
-    assert(false);
-    return NULL;
+    return DX11VertexShader::Create(m_device, shaderCode);
 }
 
-ID3D11PixelShader* Device::CreatePixelShader(ShaderCode* shaderCode)
+PixelShader* Device::CreatePixelShader(ShaderCode* shaderCode)
 {
-    assert(shaderCode);
-    assert(shaderCode->GetType() == ShaderCode::Pixel);
-    ID3D11PixelShader* shader;
-    HRESULT hr = m_device->CreatePixelShader(
-        shaderCode->GetBufferPointer(),
-        shaderCode->GetBufferSize(),
-        NULL,
-        &shader);
-
-    if (SUCCEEDED(hr))
-        return shader;
-
-    assert(false);
-    return NULL;
+    return DX11PixelShader::Create(m_device, shaderCode);
 }
 
 void Device::Clear()
@@ -310,14 +285,16 @@ void Device::Clear()
     m_immediateContext->ClearRenderTargetView(m_backBuffer, clearColour); // D3DXCOLOR(rgba) should work?
 }
 
-void Device::SetVertexShader(ID3D11VertexShader* shader)
+void Device::SetVertexShader(VertexShader* shader)
 {
-    m_immediateContext->VSSetShader(shader, NULL, 0);
+    DX11VertexShader* deviceVertexShader = (DX11VertexShader*)shader;
+    m_immediateContext->VSSetShader(deviceVertexShader->m_vertexShader, NULL, 0);
 }
 
-void Device::SetPixelShader(ID3D11PixelShader* shader)
+void Device::SetPixelShader(PixelShader* shader)
 {
-    m_immediateContext->PSSetShader(shader, NULL, 0);
+    DX11PixelShader* devicePixelShader = (DX11PixelShader*)shader;
+    m_immediateContext->PSSetShader(devicePixelShader->m_pixelShader, NULL, 0);
 }
 
 void Device::SetVertexBuffer(VertexBuffer* vertexBuffer)

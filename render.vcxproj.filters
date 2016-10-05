@@ -47,6 +47,9 @@
     <Filter Include="Renderer\DX11">
       <UniqueIdentifier>{a05b2295-149a-436e-a8d5-7baeba9ef7e7}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Renderer\Shader">
+      <UniqueIdentifier>{5ebd8b9f-a422-4e1f-897e-6e879a7ff490}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <Text Include="ReadMe.txt" />
@@ -80,9 +83,6 @@
       <Filter>Renderer</Filter>
     </ClCompile>
     <ClCompile Include="src\Scene.cpp">
-      <Filter>Renderer</Filter>
-    </ClCompile>
-    <ClCompile Include="src\Shader.cpp">
       <Filter>Renderer</Filter>
     </ClCompile>
     <ClCompile Include="src\render.cpp">
@@ -142,15 +142,15 @@
     <ClCompile Include="src\contrib\DirectXTex\src\BC6HBC7.cpp">
       <Filter>contrib\DirectXTex\Src</Filter>
     </ClCompile>
+    <ClCompile Include="src\Shader\ShaderCode.cpp">
+      <Filter>Renderer\Shader</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="src\Camera.h">
       <Filter>Renderer</Filter>
     </ClInclude>
     <ClInclude Include="src\Device.h">
-      <Filter>Renderer</Filter>
-    </ClInclude>
-    <ClInclude Include="src\Shader.h">
       <Filter>Renderer</Filter>
     </ClInclude>
     <ClInclude Include="src\render.h">
@@ -328,6 +328,21 @@
       <Filter>Renderer\Buffer</Filter>
     </ClInclude>
     <ClInclude Include="src\DX11\DX11IndexBuffer.h">
+      <Filter>Renderer\DX11</Filter>
+    </ClInclude>
+    <ClInclude Include="src\Shader\ShaderCode.h">
+      <Filter>Renderer\Shader</Filter>
+    </ClInclude>
+    <ClInclude Include="src\Shader\VertexShader.h">
+      <Filter>Renderer\Shader</Filter>
+    </ClInclude>
+    <ClInclude Include="src\Shader\PixelShader.h">
+      <Filter>Renderer\Shader</Filter>
+    </ClInclude>
+    <ClInclude Include="src\DX11\DX11VertexShader.h">
+      <Filter>Renderer\DX11</Filter>
+    </ClInclude>
+    <ClInclude Include="src\DX11\DX11PixelShader.h">
       <Filter>Renderer\DX11</Filter>
     </ClInclude>
   </ItemGroup>

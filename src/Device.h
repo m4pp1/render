@@ -8,6 +8,8 @@ class IndexBuffer;
 class TextureSampler;
 class TextureSamplerSetup;
 class ShaderCode;
+class VertexShader;
+class PixelShader;
 class Camera;
 
 class Device
@@ -26,8 +28,8 @@ public:
     VertexLayout* CreateLayout(const VertexLayoutSetup& setup, ShaderCode* vertexShaderCode);
     VertexBuffer* CreateVertexBuffer(const void* data, const UINT structSize, const UINT num, class VertexLayout* layout);
     IndexBuffer* CreateIndexBuffer(const void* data, const UINT num);
-    ID3D11VertexShader* CreateVertexShader(ShaderCode* shaderCode);
-    ID3D11PixelShader* CreatePixelShader(ShaderCode* shaderCode);
+    VertexShader* CreateVertexShader(ShaderCode* shaderCode);
+    PixelShader* CreatePixelShader(ShaderCode* shaderCode);
     ID3D11ShaderResourceView* LoadTexture(LPCTSTR srcFile);
     TextureSampler* CreateTextureSampler(TextureSamplerSetup& samplerSetup);
 
@@ -36,8 +38,8 @@ public:
     void SetCamera(Camera* camera);
     void SetVertexBuffer(VertexBuffer* vertexBuffer);
     void SetIndexBuffer(IndexBuffer* indexBuffer);
-    void SetVertexShader(struct ID3D11VertexShader* shader);
-    void SetPixelShader(struct ID3D11PixelShader* shader);
+    void SetVertexShader(VertexShader* shader);
+    void SetPixelShader(PixelShader* shader);
     void SetTopology(D3D_PRIMITIVE_TOPOLOGY topology);
     void SetMaterial(class Material* material); // getting quite weird. reading data from the material here is strange. we're getting to the point where we should expose the underlying device, though that means we expose device-specific stuff to the Material interface
 
