@@ -8,10 +8,14 @@
 #include "contrib/assimp/include/scene.h"
 #include <D3D11.h>
 
+//#define UV0
+
 struct Vertex
 {
     DirectX::XMFLOAT3 position;
+    #ifdef UV0
     DirectX::XMFLOAT2 uv;
+    #endif
 };
 
 Mesh::Mesh(Device* device, const aiMesh* mesh, class Material* material)
@@ -19,15 +23,30 @@ Mesh::Mesh(Device* device, const aiMesh* mesh, class Material* material)
 {
     assert(mesh->mPrimitiveTypes == aiPrimitiveType_TRIANGLE);
 
-    m_vertexShaderCode = ShaderCode::Compile(ShaderCode::Vertex, L"../SimpleVertex.hlsl"); // reuse: we need a pool of these. nb. relative path is also a hack. defines could come in handy here
-    m_pixelShaderCode = ShaderCode::Compile(ShaderCode::Pixel, L"../SimplePixel.hlsl");
+    // TODO: reuse: we need a pool of these. nb. relative path is also a hack
+    // probably we'd hash the Setup as that contains all the info
+    // the return is then refcounted using something easy to automatically release
+    ShaderCode::Setup vertexSetup(ShaderCode::Vertex, L"../SimpleVertex.hlsl");
+    ShaderCode::Setup pixelSetup(ShaderCode::Pixel, L"../SimplePixel.hlsl");
+
+    #ifdef UV0
+    vertexSetup.AddDefine("DIFFUSE", "1");
+    pixelSetup.AddDefine("DIFFUSE", "1");
+    #endif
+
+    m_vertexShaderCode = ShaderCode::Compile(vertexSetup);
+
+    m_pixelShaderCode = ShaderCode::Compile(pixelSetup);
+
     m_vertexShader = device->CreateVertexShader(m_vertexShaderCode); // probably we should addRef code and store it in an shader abstraction
     m_pixelShader = device->CreatePixelShader(m_pixelShaderCode); // ditto
 
     D3D11_INPUT_ELEMENT_DESC layoutStruct[] =
     {
         { "POSITION", 0, DXGI_FORMAT_R32G32B32_FLOAT, 0, 0,  D3D11_INPUT_PER_VERTEX_DATA, 0 },
+        #ifdef UV0
         { "TEXCOORD", 0, DXGI_FORMAT_R32G32_FLOAT,    0, 12, D3D11_INPUT_PER_VERTEX_DATA, 0 },
+        #endif
     };
 
     m_layout = device->CreateLayout(
@@ -35,7 +54,8 @@ Mesh::Mesh(Device* device, const aiMesh* mesh, class Material* material)
         ARRAYSIZE(layoutStruct),
         m_vertexShaderCode);
 
-    std::vector<Vertex> dstVertices; // use an stl vector for ease of use debugging loader
+    // use an stl vector for ease of use debugging loader
+    std::vector<Vertex> dstVertices; 
     dstVertices.resize(mesh->mNumVertices);
 
     Vertex* dstVertex = &dstVertices[0];
@@ -47,8 +67,10 @@ Mesh::Mesh(Device* device, const aiMesh* mesh, class Material* material)
         dstVertex->position.x = srcVertex->x;
         dstVertex->position.y = srcVertex->y;
         dstVertex->position.z = srcVertex->z;
+        #ifdef UV0
         dstVertex->uv.x = srcUV->x;
         dstVertex->uv.y = 1.0f - srcUV->y;
+        #endif
     }
 
     m_vertexBuffer = device->CreateVertexBuffer(&dstVertices[0], sizeof(Vertex), mesh->mNumVertices, m_layout);

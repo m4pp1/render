@@ -24,8 +24,10 @@ cbuffer cbPerFrame : register(b1)
 // Textures and Samplers
 //--------------------------------------------------------------------------------------
 
+#ifdef DIFFUSE
 Texture2D    g_txDiffuse : register(t0);
 SamplerState g_samLinear : register(s0);
+#endif
 
 //--------------------------------------------------------------------------------------
 // Input / Output structures
@@ -33,7 +35,9 @@ SamplerState g_samLinear : register(s0);
 struct PS_INPUT
 {
 //    float3 vNormal      : NORMAL;
+#ifdef DIFFUSE
     float2 vTexcoord    : TEXCOORD0;
+#endif
 };
 
 //--------------------------------------------------------------------------------------
@@ -41,7 +45,7 @@ struct PS_INPUT
 //--------------------------------------------------------------------------------------
 float4 main(PS_INPUT Input) : SV_TARGET
 {
-#if 1
+#ifdef DIFFUSE
     return g_txDiffuse.Sample(g_samLinear, Input.vTexcoord);
 /*
     float4 vDiffuse = g_txDiffuse.Sample(g_samLinear, Input.vTexcoord);

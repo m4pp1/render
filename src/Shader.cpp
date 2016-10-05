@@ -4,36 +4,34 @@
 #include <D3Dcompiler.h>
 #pragma comment(lib,"d3dcompiler.lib")
 
-ShaderCode* ShaderCode::Compile(const ShaderCode::Type type, LPCWSTR file, LPCSTR entryPoint)
+ShaderCode* ShaderCode::Compile(const Setup& setup)
 {
     ShaderCode* shader = NULL;
 
-    if (file && entryPoint)
+    if (setup.m_file && setup.m_entryPoint)
     {
         UINT flags = D3DCOMPILE_ENABLE_STRICTNESS;
 
-#if defined( DEBUG ) || defined( _DEBUG )
+        #if defined( DEBUG ) || defined( _DEBUG )
         flags |= D3DCOMPILE_DEBUG;
-#endif
+        #endif
 
-        const D3D_SHADER_MACRO defines[] =
-        {
-            "EXAMPLE_DEFINE", "1",
-            NULL, NULL
-        };
-
-        static LPCSTR profiles[] =
-        {
-            "vs_4_0", // Vertex
-            "ps_4_0", // Pixel
-        };
-        assert(type < Type::Num);
+        std::vector<D3D_SHADER_MACRO> defines(setup.m_defines);
+        D3D_SHADER_MACRO term = { NULL, NULL };
+        defines.push_back(term);
 
         ID3DBlob* shaderBlob = nullptr;
         ID3DBlob* errorBlob = nullptr;
-        HRESULT hr = D3DCompileFromFile(file, defines, D3D_COMPILE_STANDARD_FILE_INCLUDE,
-            entryPoint, profiles[type],
-            flags, 0, &shaderBlob, &errorBlob);
+        HRESULT hr = D3DCompileFromFile(
+            setup.m_file,
+            &defines[0],
+            D3D_COMPILE_STANDARD_FILE_INCLUDE,
+            setup.m_entryPoint, 
+            setup.m_profile,
+            flags, 
+            0, 
+            &shaderBlob, 
+            &errorBlob);
 
         if (FAILED(hr))
         {
@@ -45,16 +43,17 @@ ShaderCode* ShaderCode::Compile(const ShaderCode::Type type, LPCWSTR file, LPCST
 
             if (shaderBlob)
                 shaderBlob->Release();
-
-            return NULL;
         }
+        else
+        {
+            shader = new ShaderCode(setup.m_type, shaderBlob);
 
-        shader = new ShaderCode(type, shaderBlob);
-
-        if (errorBlob)
-            errorBlob->Release();
+            if (errorBlob)
+                errorBlob->Release();
+        }
     }
 
+    assert(shader);
     return shader;
 }
 

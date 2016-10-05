@@ -22,13 +22,17 @@ struct VS_INPUT
 {
     float4 vPosition    : POSITION;
 //    float3 vNormal      : NORMAL;
+    #ifdef DIFFUSE
     float2 vTexcoord    : TEXCOORD0;
+    #endif
 };
 
 struct VS_OUTPUT
 {
 //    float3 vNormal      : NORMAL;
+    #ifdef DIFFUSE
     float2 vTexcoord    : TEXCOORD0;
+    #endif
     float4 vPosition    : SV_POSITION;
     float4 vSize        : PSIZE; // http://answers.unity3d.com/questions/807548/how-do-i-use-psize-in-a-unity-454-shader.html (tbh, didn't help)
 };
@@ -40,15 +44,17 @@ VS_OUTPUT main(VS_INPUT Input)
 {
     VS_OUTPUT Output;
 
-#if 1
+    #if 1
     Output.vPosition = mul(Input.vPosition, g_mWorldViewProjection);
-    Output.vTexcoord = Input.vTexcoord;
-    /*
-    Output.vNormal = mul(Input.vNormal, (float3x3)g_mWorld);
-    */ 
-#else
+    #else
     Output.vPosition = Input.vPosition;
-#endif
+    #endif
+
+    #ifdef DIFFUSE
+    Output.vTexcoord = Input.vTexcoord;
+    #endif
+
+    //Output.vNormal = mul(Input.vNormal, (float3x3)g_mWorld);
 
     float size = 1.0f;
     Output.vSize = float4(size, size, size, size);
