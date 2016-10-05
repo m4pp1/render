@@ -318,6 +318,12 @@
     <ClInclude Include="src\DX11\DX11VertexLayout.h">
       <Filter>Renderer\DX11</Filter>
     </ClInclude>
+    <ClInclude Include="src\DX11\DX11TextureSampler.h">
+      <Filter>Renderer\DX11</Filter>
+    </ClInclude>
+    <ClInclude Include="src\Texture\TextureSampler.h">
+      <Filter>Renderer\Texture</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <None Include="src\contrib\assimp\include\color4.inl">

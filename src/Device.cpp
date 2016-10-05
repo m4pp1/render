@@ -5,6 +5,7 @@
 #include "Shader.h"
 #include "Camera.h"
 #include "DX11/DX11VertexBuffer.h"
+#include "DX11/DX11TextureSampler.h"
 #include "Material/MaterialManager.h"
 #include "Material/Material.h"
 #include "Texture/TextureManager.h"
@@ -245,16 +246,9 @@ ID3D11ShaderResourceView* Device::LoadTexture(LPCTSTR srcFile)
     return view;
 }
 
-ID3D11SamplerState* Device::CreateSamplerState(const D3D11_SAMPLER_DESC& desc)
+TextureSampler* Device::CreateTextureSampler(class TextureSamplerSetup& samplerSetup)
 {
-    ID3D11SamplerState* state = NULL;
-    HRESULT hr = m_device->CreateSamplerState(&desc, &state);
-
-    if (SUCCEEDED(hr))
-        return state;
-
-    assert(false);
-    return NULL;
+    return DX11TextureSampler::Create(m_device, samplerSetup);
 }
 
 // semantics: https://msdn.microsoft.com/en-us/library/windows/desktop/bb509647(v=vs.85).aspx
@@ -395,10 +389,11 @@ void Device::SetWorldMatrix(const DirectX::XMMATRIX& worldMatrix)
 void Device::SetMaterial(Material* material)
 {
     assert(material);
+    DX11TextureSampler* diffuseSampler = (DX11TextureSampler*)material->m_diffuseSampler;
     Texture* texture = material->m_diffuseTexture;
     if (texture)
     {
-        m_immediateContext->PSSetSamplers(0, 1, &material->m_diffuseState);
+        m_immediateContext->PSSetSamplers(0, 1, &diffuseSampler->m_samplerState);
         m_immediateContext->PSSetShaderResources(0, 1, &texture->m_view);
     }
 }

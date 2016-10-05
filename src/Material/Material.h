@@ -20,6 +20,7 @@ private:
     const std::string& m_name;
     ULONG m_refCount;
 
+protected:
     class Texture* m_diffuseTexture;
-    struct ID3D11SamplerState* m_diffuseState;
+    class TextureSampler* m_diffuseSampler;
 };

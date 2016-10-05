@@ -1,7 +1,8 @@
 #include "stdafx.h"
 #include "Material/Material.h"
-#include "Texture/TextureManager.h"
 #include "Texture/Texture.h"
+#include "Texture/TextureSampler.h"
+#include "Texture/TextureManager.h"
 #include "Device.h"
 #include "Contrib/AssImp/include/material.h"
 
@@ -9,6 +10,7 @@ Material::Material(const std::string& name, aiMaterial* data)
     :   m_name(name)
     ,   m_refCount(1)
     ,   m_diffuseTexture(NULL)
+    ,   m_diffuseSampler(NULL)
 {
     for (unsigned int t = 0; t < data->GetTextureCount(aiTextureType_DIFFUSE); ++t)
     {
@@ -25,26 +27,19 @@ Material::Material(const std::string& name, aiMaterial* data)
 
         m_diffuseTexture = TextureManager::Load(path.C_Str());
 
-        D3D11_SAMPLER_DESC samplerDesc = {};
-        samplerDesc.Filter = D3D11_FILTER_MINIMUM_MIN_MAG_MIP_LINEAR; // good?
-
-        D3D11_TEXTURE_ADDRESS_MODE dxAddressing = (D3D11_TEXTURE_ADDRESS_MODE)0;
+        TextureSamplerSetup::Addressing addressing = TextureSamplerSetup::num_Addressing;
         switch (mapMode.mode)
         {
-        case aiTextureMapMode_Wrap:     dxAddressing = D3D11_TEXTURE_ADDRESS_WRAP;      break;
-        case aiTextureMapMode_Clamp:    dxAddressing = D3D11_TEXTURE_ADDRESS_CLAMP;     break;
-        case aiTextureMapMode_Mirror:   dxAddressing = D3D11_TEXTURE_ADDRESS_MIRROR;    break;
-        default:                        assert(0);                                      break;
+        case aiTextureMapMode_Wrap:     addressing = TextureSamplerSetup::Addressing_Wrap;      break;
+        case aiTextureMapMode_Clamp:    addressing = TextureSamplerSetup::Addressing_Clamp;     break;
+        case aiTextureMapMode_Mirror:   addressing = TextureSamplerSetup::Addressing_Mirror;    break;
+        default:                        assert(0);                                              break;
         }
-        samplerDesc.AddressU = dxAddressing;
-        samplerDesc.AddressV = dxAddressing;
-        samplerDesc.AddressW = D3D11_TEXTURE_ADDRESS_CLAMP;
-        samplerDesc.MipLODBias = 0;
-        samplerDesc.MaxAnisotropy = 1;
-        samplerDesc.ComparisonFunc = D3D11_COMPARISON_NEVER;
-        samplerDesc.MinLOD = 0;
-        samplerDesc.MaxLOD = D3D11_FLOAT32_MAX;
-        m_diffuseState = Device::Get()->CreateSamplerState(samplerDesc);
+
+        TextureSamplerSetup diffuseSamplerSetup;
+        diffuseSamplerSetup.m_uAddressing = addressing;
+        diffuseSamplerSetup.m_vAddressing = addressing;
+        m_diffuseSampler = Device::Get()->CreateTextureSampler(diffuseSamplerSetup);
     }
 }
 
@@ -53,7 +48,8 @@ Material::~Material()
     if (m_diffuseTexture)
         TextureManager::Free(m_diffuseTexture);
 
-    m_diffuseState->Release();
+    if (m_diffuseSampler)
+        delete m_diffuseSampler;
 }
 
 void Material::AddRef()

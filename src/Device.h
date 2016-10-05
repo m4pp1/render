@@ -1,6 +1,13 @@
 #pragma once
 #include <D3D11.h>
 
+class VertexLayout;
+class VertexLayoutSetup;
+class VertexBuffer;
+class TextureSampler;
+class TextureSamplerSetup;
+class ShaderCode;
+
 class Device
 {
 public:
@@ -14,13 +21,13 @@ public:
     
     float GetAspect() const { return Width / Height; }
 
-    class VertexLayout* CreateLayout(const class VertexLayoutSetup& setup, class ShaderCode* vertexShaderCode);
-    class VertexBuffer* CreateVertexBuffer(const void* data, const UINT structSize, const UINT num, class VertexLayout* layout);
+    VertexLayout* CreateLayout(const VertexLayoutSetup& setup, ShaderCode* vertexShaderCode);
+    VertexBuffer* CreateVertexBuffer(const void* data, const UINT structSize, const UINT num, class VertexLayout* layout);
     ID3D11Buffer* CreateIndexBuffer(const void* data, const UINT num);
-    ID3D11VertexShader* CreateVertexShader(class ShaderCode* shaderCode);
-    ID3D11PixelShader* CreatePixelShader(class ShaderCode* shaderCode);
+    ID3D11VertexShader* CreateVertexShader(ShaderCode* shaderCode);
+    ID3D11PixelShader* CreatePixelShader(ShaderCode* shaderCode);
     ID3D11ShaderResourceView* LoadTexture(LPCTSTR srcFile);
-    ID3D11SamplerState* CreateSamplerState(const D3D11_SAMPLER_DESC& desc);
+    TextureSampler* CreateTextureSampler(TextureSamplerSetup& samplerSetup);
 
     void Clear();
 
