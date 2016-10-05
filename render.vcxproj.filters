@@ -41,6 +41,12 @@
     <Filter Include="contrib\DirectXTex\Src">
       <UniqueIdentifier>{7d953b16-d6c0-46db-9d36-d2ba1b3cda4d}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Renderer\Buffer">
+      <UniqueIdentifier>{7c0e0b78-8002-4458-862c-cb503cc8a017}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Renderer\DX11">
+      <UniqueIdentifier>{a05b2295-149a-436e-a8d5-7baeba9ef7e7}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <Text Include="ReadMe.txt" />
@@ -77,9 +83,6 @@
       <Filter>Renderer</Filter>
     </ClCompile>
     <ClCompile Include="src\Shader.cpp">
-      <Filter>Renderer</Filter>
-    </ClCompile>
-    <ClCompile Include="src\VertexBuffer.cpp">
       <Filter>Renderer</Filter>
     </ClCompile>
     <ClCompile Include="src\render.cpp">
@@ -148,12 +151,6 @@
       <Filter>Renderer</Filter>
     </ClInclude>
     <ClInclude Include="src\Shader.h">
-      <Filter>Renderer</Filter>
-    </ClInclude>
-    <ClInclude Include="src\VertexBuffer.h">
-      <Filter>Renderer</Filter>
-    </ClInclude>
-    <ClInclude Include="src\VertexLayout.h">
       <Filter>Renderer</Filter>
     </ClInclude>
     <ClInclude Include="src\render.h">
@@ -305,6 +302,21 @@
     </ClInclude>
     <ClInclude Include="src\contrib\DirectXTex\src\BC.h">
       <Filter>contrib\DirectXTex\Src</Filter>
+    </ClInclude>
+    <ClInclude Include="src\Buffer\VertexBuffer.h">
+      <Filter>Renderer\Buffer</Filter>
+    </ClInclude>
+    <ClInclude Include="src\Buffer\VertexLayout.h">
+      <Filter>Renderer\Buffer</Filter>
+    </ClInclude>
+    <ClInclude Include="src\Buffer\VertexLayoutSetup.h">
+      <Filter>Renderer\Buffer</Filter>
+    </ClInclude>
+    <ClInclude Include="src\DX11\DX11VertexBuffer.h">
+      <Filter>Renderer\DX11</Filter>
+    </ClInclude>
+    <ClInclude Include="src\DX11\DX11VertexLayout.h">
+      <Filter>Renderer\DX11</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>

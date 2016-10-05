@@ -30,7 +30,7 @@ public:
     VertexLayoutSetup()
     {
     }
-        
+
     void Add(Semantic semantic, unsigned int index, Format format)
     {
         Element element = { semantic, index, format };
@@ -41,14 +41,4 @@ public:
 
 protected:
     ElementVector m_elements;
-};
-
-class VertexLayout
-{
-public:
-    virtual size_t GetStructSize() const = 0;
-
-protected:
-    VertexLayout() {}
-    VertexLayout(const VertexLayout&);
 };

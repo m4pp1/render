@@ -2,7 +2,7 @@
 #include "Scene.h"
 #include "Device.h"
 #include "Shader.h"
-#include "VertexBuffer.h"
+#include "Buffer/VertexBuffer.h"
 #include "Material/MaterialManager.h"
 
 #include "SceneObject/MeshSceneObject.h" // not good

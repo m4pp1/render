@@ -2,8 +2,9 @@
 #include "Mesh/Mesh.h"
 #include "Shader.h"
 #include "Device.h"
-#include "VertexLayout.h"
-#include "VertexBuffer.h" // only need this to delete
+#include "Buffer/VertexLayout.h"
+#include "Buffer/VertexLayoutSetup.h"
+#include "Buffer/VertexBuffer.h" // only need this to delete
 #include "Material/MaterialManager.h"
 
 #include "contrib/assimp/include/scene.h"
