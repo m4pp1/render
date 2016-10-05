@@ -33,7 +33,8 @@ public:
     void SetMaterial(class Material* material); // getting quite weird. reading data from the material here is strange. we're getting to the point where we should expose the underlying device, though that means we expose device-specific stuff to the Material interface
 
     void SetWorldMatrix(const DirectX::XMMATRIX& worldMatrix);
-    void Draw(UINT VertexCount, UINT StartVertexLocation);
+    void Draw(UINT vertexCount, UINT startVertexLocation);
+    void DrawIndexed(UINT vertexCount, UINT startIndexLocation, UINT baseVertexLocation);
 
     void Present();
 

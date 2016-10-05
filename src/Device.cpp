@@ -283,6 +283,7 @@ VertexBuffer* Device::CreateVertexBuffer(const void* data, const UINT structSize
     bufferDesc.BindFlags = D3D11_BIND_VERTEX_BUFFER;
     bufferDesc.CPUAccessFlags = 0;
     bufferDesc.MiscFlags = 0;
+    bufferDesc.StructureByteStride = structSize;
 
     // Fill in the subresource data.
     D3D11_SUBRESOURCE_DATA InitData;
@@ -458,6 +459,11 @@ void Device::UpdateCameraVars()
 void Device::Draw(UINT vertexCount, UINT startVertexLocation)
 {
     m_immediateContext->Draw(vertexCount, startVertexLocation);
+}
+
+void Device::DrawIndexed(UINT vertexCount, UINT startIndexLocation, UINT baseVertexLocation)
+{
+    m_immediateContext->DrawIndexed(vertexCount, startIndexLocation, baseVertexLocation);
 }
 
 void Device::Present()

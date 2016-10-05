@@ -207,6 +207,8 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam)
         case 's': g_cameraPos.z -= CameraMoveSpeed; break;
         case 'a': g_cameraPos.x -= CameraMoveSpeed; break;
         case 'd': g_cameraPos.x += CameraMoveSpeed; break;
+        case 'p': g_cameraPos.y += CameraMoveSpeed; break;
+        case 'l': g_cameraPos.y -= CameraMoveSpeed; break;
         }
         break;
     case WM_DESTROY:

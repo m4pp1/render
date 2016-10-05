@@ -8,7 +8,7 @@
 #include "contrib/assimp/include/scene.h"
 #include <D3D11.h>
 
-//#define UV0
+#define UV0
 
 struct Vertex
 {
@@ -81,6 +81,7 @@ Mesh::Mesh(Device* device, const aiMesh* mesh, class Material* material)
     UINT32* dstIndex = &dstIndices[0];
     for (aiFace* srcFace = mesh->mFaces; srcFace < mesh->mFaces + mesh->mNumFaces; ++srcFace)
     {
+        assert(srcFace->mNumIndices == 3);
         for (unsigned int p = 0; p < 3; ++p)
         {
             *dstIndex++ = srcFace->mIndices[p];
@@ -114,5 +115,5 @@ void Mesh::Render(Device* device, const DirectX::XMFLOAT4X4& matrix)
     device->SetIndexBuffer(m_indexBuffer);
     device->SetMaterial(m_material);
     device->SetTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
-    device->Draw(m_numVertices, 0);
+    device->DrawIndexed(m_numIndices, 0, 0);
 }
