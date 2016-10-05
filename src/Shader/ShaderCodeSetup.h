@@ -12,7 +12,7 @@ enum ShaderType
 class ShaderCodeSetup
 {
 public:
-    friend class DX11ShaderCode;
+    friend class DX11ShaderCode; // TODO: lame. fixme
 
     ShaderCodeSetup(const ShaderType type, LPCWSTR file)
         : m_type(type)
