@@ -1,6 +1,7 @@
 #include "stdafx.h"
 #include "Texture/TextureManager.h"
 #include "Texture/Texture.h"
+#include "Device.h"
 
 TextureManager* TextureManager::sm_this = NULL;
 
@@ -36,7 +37,7 @@ Texture* TextureManager::InternalLoad(const std::string& name)
         }
     }
 
-    return new Texture(name);
+    return Device::Get()->CreateTexture(name);
 }
 
 void TextureManager::InternalFree(Texture* texture)

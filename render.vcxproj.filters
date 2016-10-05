@@ -345,6 +345,9 @@
     <ClInclude Include="src\DX11\DX11PixelShader.h">
       <Filter>Renderer\DX11</Filter>
     </ClInclude>
+    <ClInclude Include="src\DX11\DX11Texture.h">
+      <Filter>Renderer\DX11</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <None Include="src\contrib\assimp\include\color4.inl">

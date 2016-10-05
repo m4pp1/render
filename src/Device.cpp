@@ -8,6 +8,7 @@
 #include "DX11/DX11TextureSampler.h"
 #include "DX11/DX11VertexShader.h"
 #include "DX11/DX11PixelShader.h"
+#include "DX11/DX11Texture.h"
 #include "Material/MaterialManager.h"
 #include "Material/Material.h"
 #include "Texture/TextureManager.h"
@@ -180,6 +181,11 @@ void Device::CreateDefaultState()
     m_immediateContext->RSSetState(m_defaultState);
 }
 
+Texture* Device::CreateTexture(const std::string& filename)
+{
+    return DX11Texture::Create(m_device, filename);
+}
+
 ID3D11ShaderResourceView* Device::LoadTexture(LPCTSTR srcFile)
 {
     ID3D11ShaderResourceView* view;
@@ -346,7 +352,7 @@ void Device::SetMaterial(Material* material)
 {
     assert(material);
     DX11TextureSampler* diffuseSampler = (DX11TextureSampler*)material->m_diffuseSampler;
-    Texture* texture = material->m_diffuseTexture;
+    DX11Texture* texture = (DX11Texture*)material->m_diffuseTexture;
     if (texture)
     {
         m_immediateContext->PSSetSamplers(0, 1, &diffuseSampler->m_samplerState);

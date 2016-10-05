@@ -11,10 +11,14 @@ class ShaderCode;
 class VertexShader;
 class PixelShader;
 class Camera;
+class Texture;
+class Material;
 
 class Device
 {
 public:
+    friend class DX11Texture;
+
     static const int Width = 640;
     static const int Height = 480;
 
@@ -30,7 +34,7 @@ public:
     IndexBuffer* CreateIndexBuffer(const void* data, const UINT num);
     VertexShader* CreateVertexShader(ShaderCode* shaderCode);
     PixelShader* CreatePixelShader(ShaderCode* shaderCode);
-    ID3D11ShaderResourceView* LoadTexture(LPCTSTR srcFile);
+    Texture* CreateTexture(const std::string& filename);
     TextureSampler* CreateTextureSampler(TextureSamplerSetup& samplerSetup);
 
     void Clear();
@@ -41,7 +45,7 @@ public:
     void SetVertexShader(VertexShader* shader);
     void SetPixelShader(PixelShader* shader);
     void SetTopology(D3D_PRIMITIVE_TOPOLOGY topology);
-    void SetMaterial(class Material* material); // getting quite weird. reading data from the material here is strange. we're getting to the point where we should expose the underlying device, though that means we expose device-specific stuff to the Material interface
+    void SetMaterial(Material* material); // getting quite weird. reading data from the material here is strange. we're getting to the point where we should expose the underlying device, though that means we expose device-specific stuff to the Material interface
 
     void SetWorldMatrix(const DirectX::XMMATRIX& worldMatrix);
     void Draw(UINT vertexCount, UINT startVertexLocation);
@@ -49,6 +53,9 @@ public:
 
     void Present();
 
+protected:
+    ID3D11ShaderResourceView* LoadTexture(LPCTSTR srcFile);
+    
 private:
     void CreateSwapChain(HWND hWnd);
     void SetupBackBuffer();
