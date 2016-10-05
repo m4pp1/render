@@ -1,6 +1,6 @@
 #pragma once
 #include "Shader/VertexShader.h"
-#include "Shader/ShaderCode.h"
+#include "DX11/DX11ShaderCode.h"
 #include <d3d11.h>
 
 class DX11VertexShader : public VertexShader
@@ -15,13 +15,15 @@ public:
 
     static VertexShader* Create(ID3D11Device* device, ShaderCode* shaderCode)
     {
-        assert(shaderCode);
-        assert(shaderCode->GetType() == ShaderCode::Vertex);
+        DX11ShaderCode* deviceShaderCode = (DX11ShaderCode*)shaderCode;
+
+        assert(deviceShaderCode);
+        assert(deviceShaderCode->m_type == ShaderType_Vertex);
 
         ID3D11VertexShader* dxShader;
         HRESULT hr = device->CreateVertexShader(
-            shaderCode->GetBufferPointer(),
-            shaderCode->GetBufferSize(),
+            deviceShaderCode->m_blob->GetBufferPointer(),
+            deviceShaderCode->m_blob->GetBufferSize(),
             NULL,
             &dxShader);
 

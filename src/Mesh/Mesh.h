@@ -8,14 +8,15 @@ class PixelShader;
 class VertexBuffer;
 class IndexBuffer;
 class Material;
+class Device;
 
 class Mesh
 {
 public:
-    Mesh(class Device* device, const struct aiMesh* mesh, class Material* material); // parameter not good. this shouldn't be dependant on assimp
+    Mesh(Device* device, const struct aiMesh* mesh, Material* material); // parameter not good. this shouldn't be dependant on assimp
     ~Mesh();
 
-    void Render(class Device* device, const DirectX::XMFLOAT4X4& matrix);
+    void Render(Device* device, const DirectX::XMFLOAT4X4& matrix);
 
 private:
     ShaderCode* m_vertexShaderCode;

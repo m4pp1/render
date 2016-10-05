@@ -142,9 +142,6 @@
     <ClCompile Include="src\contrib\DirectXTex\src\BC6HBC7.cpp">
       <Filter>contrib\DirectXTex\Src</Filter>
     </ClCompile>
-    <ClCompile Include="src\Shader\ShaderCode.cpp">
-      <Filter>Renderer\Shader</Filter>
-    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="src\Camera.h">
@@ -346,6 +343,12 @@
       <Filter>Renderer\DX11</Filter>
     </ClInclude>
     <ClInclude Include="src\DX11\DX11Texture.h">
+      <Filter>Renderer\DX11</Filter>
+    </ClInclude>
+    <ClInclude Include="src\Shader\ShaderCodeSetup.h">
+      <Filter>Renderer\Shader</Filter>
+    </ClInclude>
+    <ClInclude Include="src\DX11\DX11ShaderCode.h">
       <Filter>Renderer\DX11</Filter>
     </ClInclude>
   </ItemGroup>

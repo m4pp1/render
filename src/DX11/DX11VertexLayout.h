@@ -2,7 +2,7 @@
 #include "stdafx.h"
 #include "Buffer/VertexLayout.h"
 #include "Buffer/VertexLayoutSetup.h"
-#include "Shader/ShaderCode.h"
+#include "DX11/DX11ShaderCode.h"
 #include <d3d11.h>
 
 class DX11VertexLayout : public VertexLayout
@@ -54,12 +54,13 @@ public:
         }
 
         ID3D11InputLayout* inputLayout;
+        DX11ShaderCode* deviceShaderCode = (DX11ShaderCode*)vertexShaderCode;
 
         HRESULT hRes = device->CreateInputLayout(
             &dstLayout[0],
             (UINT)dstLayout.size(),
-            vertexShaderCode->GetBufferPointer(),
-            vertexShaderCode->GetBufferSize(),
+            deviceShaderCode->m_blob->GetBufferPointer(),
+            deviceShaderCode->m_blob->GetBufferSize(),
             &inputLayout);
 
         assert(hRes == S_OK);

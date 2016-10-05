@@ -1,6 +1,6 @@
 #pragma once
 #include "Shader/PixelShader.h"
-#include "Shader/ShaderCode.h"
+#include "DX11/DX11ShaderCode.h"
 #include <d3d11.h>
 
 class DX11PixelShader : public PixelShader
@@ -15,13 +15,15 @@ public:
 
     static PixelShader* Create(ID3D11Device* device, ShaderCode* shaderCode)
     {
-        assert(shaderCode);
-        assert(shaderCode->GetType() == ShaderCode::Pixel);
+        DX11ShaderCode* deviceShaderCode = (DX11ShaderCode*)shaderCode;
+
+        assert(deviceShaderCode);
+        assert(deviceShaderCode->m_type == ShaderType_Pixel);
 
         ID3D11PixelShader* dxShader;
         HRESULT hr = device->CreatePixelShader(
-            shaderCode->GetBufferPointer(),
-            shaderCode->GetBufferSize(),
+            deviceShaderCode->m_blob->GetBufferPointer(),
+            deviceShaderCode->m_blob->GetBufferSize(),
             NULL,
             &dxShader);
 

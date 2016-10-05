@@ -5,7 +5,6 @@ class Texture
 {
 public:
     friend class TextureManager;
-    friend class Device;
 
     const std::string& GetName() const { return m_name; }
 

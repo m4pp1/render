@@ -22,8 +22,8 @@ Mesh::Mesh(Device* device, const aiMesh* mesh, class Material* material)
     // TODO: reuse: we need a pool of these. nb. relative path is also a hack
     // probably we'd hash the Setup as that contains all the info
     // the return is then refcounted using something easy to automatically release
-    ShaderCode::Setup vertexSetup(ShaderCode::Vertex, L"../SimpleVertex.hlsl");
-    ShaderCode::Setup pixelSetup(ShaderCode::Pixel, L"../SimplePixel.hlsl");
+    ShaderCodeSetup vertexSetup(ShaderType_Vertex, L"../SimpleVertex.hlsl");
+    ShaderCodeSetup pixelSetup(ShaderType_Pixel, L"../SimplePixel.hlsl");
 
     if (hasUV)
     {
@@ -31,8 +31,8 @@ Mesh::Mesh(Device* device, const aiMesh* mesh, class Material* material)
         pixelSetup.AddDefine("DIFFUSE", "1");
     }
 
-    m_vertexShaderCode = ShaderCode::Compile(vertexSetup);
-    m_pixelShaderCode = ShaderCode::Compile(pixelSetup);
+    m_vertexShaderCode = device->Compile(vertexSetup);
+    m_pixelShaderCode = device->Compile(pixelSetup);
 
     m_vertexShader = device->CreateVertexShader(m_vertexShaderCode); // probably we should addRef code and store it in an shader abstraction
     m_pixelShader = device->CreatePixelShader(m_pixelShaderCode); // ditto

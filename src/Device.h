@@ -8,6 +8,7 @@ class IndexBuffer;
 class TextureSampler;
 class TextureSamplerSetup;
 class ShaderCode;
+class ShaderCodeSetup;
 class VertexShader;
 class PixelShader;
 class Camera;
@@ -39,8 +40,9 @@ public:
     float GetAspect() const { return Width / Height; }
 
     VertexLayout* CreateLayout(const VertexLayoutSetup& setup, ShaderCode* vertexShaderCode);
-    VertexBuffer* CreateVertexBuffer(const void* data, const UINT structSize, const UINT num, class VertexLayout* layout);
+    VertexBuffer* CreateVertexBuffer(const void* data, const UINT structSize, const UINT num, VertexLayout* layout);
     IndexBuffer* CreateIndexBuffer(const void* data, const UINT num);
+    ShaderCode* Compile(const ShaderCodeSetup& setup);
     VertexShader* CreateVertexShader(ShaderCode* shaderCode);
     PixelShader* CreatePixelShader(ShaderCode* shaderCode);
     Texture* CreateTexture(const std::string& filename);

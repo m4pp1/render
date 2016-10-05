@@ -1,0 +1,82 @@
+#pragma once
+#include "stdafx.h"
+#include "Shader/ShaderCode.h"
+#include <d3d11.h>
+#include <D3Dcompiler.h>
+
+#pragma comment(lib,"d3dcompiler.lib")
+
+class DX11ShaderCode : public ShaderCode
+{
+public:
+    ID3DBlob* m_blob;
+    ShaderType m_type;
+
+    ~DX11ShaderCode()
+    {
+        m_blob->Release();
+    }
+
+    static DX11ShaderCode* Create(ID3D11Device* device, const ShaderCodeSetup& setup)
+    {
+        if (setup.m_file && setup.m_entryPoint)
+        {
+            UINT flags = D3DCOMPILE_ENABLE_STRICTNESS;
+
+            #if defined( DEBUG ) || defined( _DEBUG )
+            flags |= D3DCOMPILE_DEBUG;
+            #endif
+
+            std::vector<D3D_SHADER_MACRO> defines;
+            for(ShaderCodeSetup::DefineVector::const_iterator iter = setup.m_defines.begin(); iter != setup.m_defines.end(); ++iter)
+            {
+                D3D_SHADER_MACRO data;
+                data.Name = iter->name.c_str();
+                data.Definition = iter->definition.c_str();
+                defines.push_back(data);
+            }
+
+            D3D_SHADER_MACRO term = { NULL, NULL };
+            defines.push_back(term);
+
+            ID3DBlob* shaderBlob = nullptr;
+            ID3DBlob* errorBlob = nullptr;
+            HRESULT hr = D3DCompileFromFile(
+                setup.m_file,
+                &defines[0],
+                D3D_COMPILE_STANDARD_FILE_INCLUDE,
+                setup.m_entryPoint,
+                setup.m_profile,
+                flags,
+                0,
+                &shaderBlob,
+                &errorBlob);
+
+            if (FAILED(hr))
+            {
+                if (errorBlob)
+                {
+                    OutputDebugStringA((char*)errorBlob->GetBufferPointer());
+                    errorBlob->Release();
+                }
+
+                if (shaderBlob)
+                    shaderBlob->Release();
+            }
+            else
+            {
+                DX11ShaderCode* shader = new DX11ShaderCode;
+                shader->m_type = setup.m_type;
+                shader->m_blob = shaderBlob;
+
+                if (errorBlob)
+                    errorBlob->Release();
+
+                return shader;
+            }
+        }
+
+        assert(false);
+        return NULL;
+    }
+};

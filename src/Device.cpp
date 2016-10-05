@@ -6,6 +6,7 @@
 #include "DX11/DX11VertexBuffer.h"
 #include "DX11/DX11IndexBuffer.h"
 #include "DX11/DX11TextureSampler.h"
+#include "DX11/DX11ShaderCode.h"
 #include "DX11/DX11VertexShader.h"
 #include "DX11/DX11PixelShader.h"
 #include "DX11/DX11Texture.h"
@@ -273,6 +274,11 @@ VertexBuffer* Device::CreateVertexBuffer(const void* data, const UINT structSize
 IndexBuffer* Device::CreateIndexBuffer(const void* data, const UINT num)
 {
     return DX11IndexBuffer::Create(m_device, data, num);
+}
+
+ShaderCode* Device::Compile(const ShaderCodeSetup& setup)
+{
+    return DX11ShaderCode::Create(m_device, setup);
 }
 
 VertexShader* Device::CreateVertexShader(ShaderCode* shaderCode)
