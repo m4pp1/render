@@ -1,5 +1,5 @@
 #pragma once
-#include <D3D11.h>
+#include <DirectXMath.h>
 
 class VertexLayout;
 class VertexLayoutSetup;
@@ -27,6 +27,15 @@ public:
 
     static Device* Get() { assert(sm_device); return sm_device; } // bit on the fence whether this is good or not, but we do need it in some weird places (eg. texture loading)
     
+    enum Topology
+    {
+        Topology_Points,
+        Topology_TriList,
+        Topology_TriStrip,
+
+        num_Topology
+    };
+
     float GetAspect() const { return Width / Height; }
 
     VertexLayout* CreateLayout(const VertexLayoutSetup& setup, ShaderCode* vertexShaderCode);
@@ -44,7 +53,7 @@ public:
     void SetIndexBuffer(IndexBuffer* indexBuffer);
     void SetVertexShader(VertexShader* shader);
     void SetPixelShader(PixelShader* shader);
-    void SetTopology(D3D_PRIMITIVE_TOPOLOGY topology);
+    void SetTopology(Topology topology);
     void SetMaterial(Material* material); // getting quite weird. reading data from the material here is strange. we're getting to the point where we should expose the underlying device, though that means we expose device-specific stuff to the Material interface
 
     void SetWorldMatrix(const DirectX::XMMATRIX& worldMatrix);
@@ -54,7 +63,7 @@ public:
     void Present();
 
 protected:
-    ID3D11ShaderResourceView* LoadTexture(LPCTSTR srcFile);
+    struct ID3D11ShaderResourceView* LoadTexture(LPCTSTR srcFile);
     
 private:
     void CreateSwapChain(HWND hWnd);
@@ -66,12 +75,12 @@ private:
 
     static Device* sm_device;
 
-    IDXGISwapChain* m_swapChain;
-    ID3D11Device* m_device;
-    ID3D11DeviceContext* m_immediateContext;
-    ID3D11RenderTargetView* m_backBuffer;
+    struct IDXGISwapChain* m_swapChain;
+    struct ID3D11Device* m_device;
+    struct ID3D11DeviceContext* m_immediateContext;
+    struct ID3D11RenderTargetView* m_backBuffer;
 
-    ID3D11RasterizerState* m_defaultState;
+    struct ID3D11RasterizerState* m_defaultState;
 
     // see cbPerObject in SimpleVertex.hlsl
     struct ConstantBuffer
@@ -79,7 +88,7 @@ private:
         DirectX::XMMATRIX m_worldViewProjection; // was XMFLOAT4X4
         DirectX::XMMATRIX m_world;
     };
-    ID3D11Buffer* m_constantBuffer;
+    struct ID3D11Buffer* m_constantBuffer;
 
     Camera* GetCamera() { return m_activeCamera ? m_activeCamera : m_nullCamera; }
     void UpdateCameraVars();

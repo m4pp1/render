@@ -331,9 +331,17 @@ void Device::SetIndexBuffer(IndexBuffer* indexBuffer)
     m_immediateContext->IASetIndexBuffer(deviceIndexBuffer->m_indexBuffer, DXGI_FORMAT_R32_UINT, 0);
 }
 
-void Device::SetTopology(D3D_PRIMITIVE_TOPOLOGY topology)
+void Device::SetTopology(Topology topology)
 {
-    m_immediateContext->IASetPrimitiveTopology(topology);
+    D3D_PRIMITIVE_TOPOLOGY dxTopology = D3D_PRIMITIVE_TOPOLOGY_UNDEFINED;
+    switch(topology)
+    {
+    case Topology_Points:   dxTopology = D3D_PRIMITIVE_TOPOLOGY_POINTLIST;      break;
+    case Topology_TriList:  dxTopology = D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST;   break;
+    case Topology_TriStrip: dxTopology = D3D_PRIMITIVE_TOPOLOGY_TRIANGLESTRIP;  break;
+    default:                assert(0);                                          break;
+    }
+    m_immediateContext->IASetPrimitiveTopology(dxTopology);
 }
 
 void Device::SetCamera(Camera* camera)
