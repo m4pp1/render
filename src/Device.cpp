@@ -5,6 +5,7 @@
 #include "Shader.h"
 #include "Camera.h"
 #include "DX11/DX11VertexBuffer.h"
+#include "DX11/DX11IndexBuffer.h"
 #include "DX11/DX11TextureSampler.h"
 #include "Material/MaterialManager.h"
 #include "Material/Material.h"
@@ -262,33 +263,9 @@ VertexBuffer* Device::CreateVertexBuffer(const void* data, const UINT structSize
     return DX11VertexBuffer::Create(m_device, data, num, layout);
 }
 
-ID3D11Buffer* Device::CreateIndexBuffer(const void* data, const UINT num)
+IndexBuffer* Device::CreateIndexBuffer(const void* data, const UINT num)
 {
-    // Fill in a buffer description.
-    D3D11_BUFFER_DESC bufferDesc;
-    bufferDesc.Usage = D3D11_USAGE_DEFAULT;
-    bufferDesc.ByteWidth = sizeof(UINT32) * num;
-    bufferDesc.BindFlags = D3D11_BIND_INDEX_BUFFER;
-    bufferDesc.CPUAccessFlags = 0;
-    bufferDesc.MiscFlags = 0;
-
-    // Fill in the subresource data.
-    D3D11_SUBRESOURCE_DATA InitData;
-    InitData.pSysMem = data;
-    InitData.SysMemPitch = 0;
-    InitData.SysMemSlicePitch = 0;
-
-    // Create the vertex buffer.
-    ID3D11Buffer* indexBuffer;
-    HRESULT hr = m_device->CreateBuffer(&bufferDesc, &InitData, &indexBuffer);
-
-    if (SUCCEEDED(hr))
-    {
-        return indexBuffer;
-    }
-
-    assert(false);
-    return NULL;
+    return DX11IndexBuffer::Create(m_device, data, num);
 }
 
 ID3D11VertexShader* Device::CreateVertexShader(ShaderCode* shaderCode)
@@ -364,9 +341,11 @@ void Device::SetVertexBuffer(VertexBuffer* vertexBuffer)
     m_immediateContext->IASetInputLayout(deviceLayout->m_layout);
 }
 
-void Device::SetIndexBuffer(ID3D11Buffer* indexBuffer)
+void Device::SetIndexBuffer(IndexBuffer* indexBuffer)
 {
-    m_immediateContext->IASetIndexBuffer(indexBuffer, DXGI_FORMAT_R32_UINT, 0);
+    DX11IndexBuffer* deviceIndexBuffer = (DX11IndexBuffer*)indexBuffer;
+
+    m_immediateContext->IASetIndexBuffer(deviceIndexBuffer->m_indexBuffer, DXGI_FORMAT_R32_UINT, 0);
 }
 
 void Device::SetTopology(D3D_PRIMITIVE_TOPOLOGY topology)

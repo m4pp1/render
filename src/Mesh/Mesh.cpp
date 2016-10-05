@@ -4,7 +4,8 @@
 #include "Device.h"
 #include "Buffer/VertexLayout.h"
 #include "Buffer/VertexLayoutSetup.h"
-#include "Buffer/VertexBuffer.h" // only need this to delete
+#include "Buffer/VertexBuffer.h"
+#include "Buffer/IndexBuffer.h"
 #include "Material/MaterialManager.h"
 
 #include "contrib/assimp/include/scene.h"
@@ -90,7 +91,7 @@ Mesh::~Mesh()
     delete m_pixelShaderCode;
 
     delete m_vertexBuffer;
-    m_indexBuffer->Release();
+    delete m_indexBuffer;
     delete m_layout;
 }
 

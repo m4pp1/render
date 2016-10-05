@@ -16,7 +16,7 @@ private:
     struct ID3D11PixelShader* m_pixelShader;
     class VertexLayout* m_layout; // shouldn't need to keep this if refcounting done properly
     class VertexBuffer* m_vertexBuffer;
-    struct ID3D11Buffer* m_indexBuffer;
+    class IndexBuffer* m_indexBuffer;
     class Material* m_material;
     unsigned int m_numVertices, m_numIndices; // temp
 };

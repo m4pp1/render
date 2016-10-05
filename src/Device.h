@@ -4,9 +4,11 @@
 class VertexLayout;
 class VertexLayoutSetup;
 class VertexBuffer;
+class IndexBuffer;
 class TextureSampler;
 class TextureSamplerSetup;
 class ShaderCode;
+class Camera;
 
 class Device
 {
@@ -23,7 +25,7 @@ public:
 
     VertexLayout* CreateLayout(const VertexLayoutSetup& setup, ShaderCode* vertexShaderCode);
     VertexBuffer* CreateVertexBuffer(const void* data, const UINT structSize, const UINT num, class VertexLayout* layout);
-    ID3D11Buffer* CreateIndexBuffer(const void* data, const UINT num);
+    IndexBuffer* CreateIndexBuffer(const void* data, const UINT num);
     ID3D11VertexShader* CreateVertexShader(ShaderCode* shaderCode);
     ID3D11PixelShader* CreatePixelShader(ShaderCode* shaderCode);
     ID3D11ShaderResourceView* LoadTexture(LPCTSTR srcFile);
@@ -31,9 +33,9 @@ public:
 
     void Clear();
 
-    void SetCamera(class Camera* camera);
+    void SetCamera(Camera* camera);
     void SetVertexBuffer(VertexBuffer* vertexBuffer);
-    void SetIndexBuffer(ID3D11Buffer* indexBuffer);
+    void SetIndexBuffer(IndexBuffer* indexBuffer);
     void SetVertexShader(struct ID3D11VertexShader* shader);
     void SetPixelShader(struct ID3D11PixelShader* shader);
     void SetTopology(D3D_PRIMITIVE_TOPOLOGY topology);

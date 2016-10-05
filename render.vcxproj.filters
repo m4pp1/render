@@ -324,6 +324,12 @@
     <ClInclude Include="src\Texture\TextureSampler.h">
       <Filter>Renderer\Texture</Filter>
     </ClInclude>
+    <ClInclude Include="src\Buffer\IndexBuffer.h">
+      <Filter>Renderer\Buffer</Filter>
+    </ClInclude>
+    <ClInclude Include="src\DX11\DX11IndexBuffer.h">
+      <Filter>Renderer\DX11</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <None Include="src\contrib\assimp\include\color4.inl">
