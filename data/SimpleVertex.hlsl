@@ -50,7 +50,7 @@ struct VS_OUTPUT
     #endif
 
     float4 vPosition    : SV_POSITION;
-    float4 vSize        : PSIZE; // http://answers.unity3d.com/questions/807548/how-do-i-use-psize-in-a-unity-454-shader.html (tbh, didn't help)
+    //float4 vSize        : PSIZE; // http://answers.unity3d.com/questions/807548/how-do-i-use-psize-in-a-unity-454-shader.html (tbh, didn't help)
 };
 
 //--------------------------------------------------------------------------------------
@@ -59,6 +59,8 @@ struct VS_OUTPUT
 VS_OUTPUT main(VS_INPUT Input)
 {
     VS_OUTPUT Output;
+
+    Input.vPosition.w = 1.0f;
 
     #if 1
     Output.vPosition = mul(Input.vPosition, g_mWorldViewProjection);
@@ -78,8 +80,8 @@ VS_OUTPUT main(VS_INPUT Input)
     Output.vNormal = mul(Input.vNormal, (float3x3)g_mWorld);
     #endif
 
-    float size = 1.0f;
-    Output.vSize = float4(size, size, size, size);
+    //float size = 1.0f;
+    //Output.vSize = float4(size, size, size, size);
 
     return Output;
 }

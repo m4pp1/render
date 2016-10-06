@@ -60,11 +60,13 @@ public:
 
 Device::Device(HWND hWnd)
     :   m_activeCamera(NULL)
+    ,   m_depthStencilView(NULL)
 {
     assert(!sm_device);
     sm_device = this;
 
     CreateSwapChain(hWnd);
+    SetupDepthBuffer();
     SetupBackBuffer();
     SetupViewport();
     CreateConstantBuffers();
@@ -143,6 +145,66 @@ void Device::CreateSwapChain(HWND hWnd)
     }
 }
 
+// https://msdn.microsoft.com/en-gb/library/windows/desktop/bb205074(v=vs.85).aspx
+// refer to this when we want to read from depth buffer (affects Format and BindFlags)
+void Device::SetupDepthBuffer()
+{
+    HRESULT hr;
+
+    // create the depth buffer
+    D3D11_TEXTURE2D_DESC descDepth;
+    descDepth.Width = Width;
+    descDepth.Height = Height;
+    descDepth.MipLevels = 1;
+    descDepth.ArraySize = 1;
+    descDepth.Format = DXGI_FORMAT_D32_FLOAT_S8X24_UINT;// pDeviceSettings->d3d11.AutoDepthStencilFormat;
+    descDepth.SampleDesc.Count = 1;
+    descDepth.SampleDesc.Quality = 0;
+    descDepth.Usage = D3D11_USAGE_DEFAULT;
+    descDepth.BindFlags = D3D11_BIND_DEPTH_STENCIL;
+    descDepth.CPUAccessFlags = 0;
+    descDepth.MiscFlags = 0;
+
+    hr = m_device->CreateTexture2D(&descDepth, NULL, &m_depthBuffer);
+    assert(SUCCEEDED(hr));
+
+    // create the state
+    D3D11_DEPTH_STENCIL_DESC dsDesc;
+
+    dsDesc.DepthEnable = true;
+    dsDesc.DepthWriteMask = D3D11_DEPTH_WRITE_MASK_ALL;
+    dsDesc.DepthFunc = D3D11_COMPARISON_LESS;
+
+    dsDesc.StencilEnable = true;
+    dsDesc.StencilReadMask = 0xFF;
+    dsDesc.StencilWriteMask = 0xFF;
+
+    dsDesc.FrontFace.StencilFailOp = D3D11_STENCIL_OP_KEEP;
+    dsDesc.FrontFace.StencilDepthFailOp = D3D11_STENCIL_OP_INCR;
+    dsDesc.FrontFace.StencilPassOp = D3D11_STENCIL_OP_KEEP;
+    dsDesc.FrontFace.StencilFunc = D3D11_COMPARISON_ALWAYS;
+
+    dsDesc.BackFace.StencilFailOp = D3D11_STENCIL_OP_KEEP;
+    dsDesc.BackFace.StencilDepthFailOp = D3D11_STENCIL_OP_DECR;
+    dsDesc.BackFace.StencilPassOp = D3D11_STENCIL_OP_KEEP;
+    dsDesc.BackFace.StencilFunc = D3D11_COMPARISON_ALWAYS;
+
+    hr = m_device->CreateDepthStencilState(&dsDesc, &m_depthStencilState);
+    assert(SUCCEEDED(hr));
+
+    // Bind depth stencil state
+    m_immediateContext->OMSetDepthStencilState(m_depthStencilState, 1);
+
+    D3D11_DEPTH_STENCIL_VIEW_DESC descDSV;
+    descDSV.Format = DXGI_FORMAT_D32_FLOAT_S8X24_UINT;
+    descDSV.ViewDimension = D3D11_DSV_DIMENSION_TEXTURE2D;
+    descDSV.Texture2D.MipSlice = 0;
+    descDSV.Flags = 0;
+
+    hr = m_device->CreateDepthStencilView(m_depthBuffer, &descDSV, &m_depthStencilView);
+    assert(SUCCEEDED(hr));
+}
+
 void Device::SetupBackBuffer()
 {
     // http://www.directxtutorial.com/Lesson.aspx?lessonid=11-4-3
@@ -157,7 +219,8 @@ void Device::SetupBackBuffer()
     backBuffer->Release();
 
     // set the render target as the back buffer (seems lame to keep this set)
-    m_immediateContext->OMSetRenderTargets(1, &m_backBuffer, NULL);
+    assert(m_depthStencilView);
+    m_immediateContext->OMSetRenderTargets(1, &m_backBuffer, m_depthStencilView);
 }
 
 void Device::SetupViewport()
@@ -170,6 +233,8 @@ void Device::SetupViewport()
     viewport.TopLeftY = 0;
     viewport.Width = Width;
     viewport.Height = Height;
+    viewport.MinDepth = 0.0f;
+    viewport.MaxDepth = 1.0f;
 
     m_immediateContext->RSSetViewports(1, &viewport);
 }
@@ -346,6 +411,7 @@ void Device::Clear()
 {
     float clearColour[4] = { 0.0f, 0.2f, 0.4f, 1.0f };
     m_immediateContext->ClearRenderTargetView(m_backBuffer, clearColour); // D3DXCOLOR(rgba) should work?
+    m_immediateContext->ClearDepthStencilView(m_depthStencilView, D3D11_CLEAR_DEPTH | D3D11_CLEAR_STENCIL, 1.0f, 0);
 }
 
 void Device::SetVertexShader(VertexShader* shader)

@@ -72,6 +72,7 @@ protected:
     
 private:
     void CreateSwapChain(HWND hWnd);
+    void SetupDepthBuffer();
     void SetupBackBuffer();
     void SetupViewport();
     void CreateConstantBuffers();
@@ -83,7 +84,12 @@ private:
     struct IDXGISwapChain* m_swapChain;
     struct ID3D11Device* m_device;
     struct ID3D11DeviceContext* m_immediateContext;
-    struct ID3D11RenderTargetView* m_backBuffer;
+
+    struct ID3D11Texture2D* m_depthBuffer;
+    struct ID3D11DepthStencilState* m_depthStencilState;
+    struct ID3D11DepthStencilView* m_depthStencilView;
+
+    struct ID3D11RenderTargetView* m_backBuffer; // TODO: add 'view'
 
     struct ID3D11RasterizerState* m_defaultState;
 
