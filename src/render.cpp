@@ -55,7 +55,8 @@ int APIENTRY wWinMain(_In_ HINSTANCE hInstance,
     //scene.Import("duck.dae");
     //scene.Import("teapots.dae");
     //scene.Import("hierarchy.lwo");
-    scene.Import("kwxport_test_vcolors.dae");
+    //scene.Import("kwxport_test_vcolors.dae");
+    scene.Import("bob.md5mesh");
 
     Bounds sceneBounds = scene.CalcBounds();
     DirectX::XMVECTOR centre = sceneBounds.CalcCentre();

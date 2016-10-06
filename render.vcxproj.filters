@@ -59,6 +59,9 @@
   </ItemGroup>
   <ItemGroup>
     <Text Include="ReadMe.txt" />
+    <Text Include="src\contrib\assimp\readme.txt">
+      <Filter>contrib\assimp</Filter>
+    </Text>
   </ItemGroup>
   <ItemGroup>
     <ResourceCompile Include="render.rc">
