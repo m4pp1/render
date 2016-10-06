@@ -16,12 +16,15 @@ Material::Material(const std::string& name, aiMaterial* data)
     for (unsigned int t = 0; t < data->GetTextureCount(aiTextureType_DIFFUSE); ++t)
     {
         aiString path;
-        aiTextureMapping mapping;
-        unsigned int texCoordIndex;
+        aiTextureMapping mapping = aiTextureMapping_UV;
+        unsigned int texCoordIndex = 0;
         float blend = 1.0f;
-        aiTextureOp op = aiTextureOp_Multiply;
-        aiTextureMapMode mode = aiTextureMapMode_Wrap;
-        aiReturn result = data->GetTexture(aiTextureType_DIFFUSE, t, &path, &mapping, &texCoordIndex, &blend, &op, &mode);
+        union { aiTextureOp op; UINT64 fudge; } textureOp; // these enums aren't properly padded to 64bit. without this, we corrupt the stack
+        union { aiTextureMapMode mode; UINT64 fudge; } mapMode;
+        textureOp.op = aiTextureOp_Multiply;
+        mapMode.mode = aiTextureMapMode_Wrap;
+
+        aiReturn result = data->GetTexture(aiTextureType_DIFFUSE, t, &path, &mapping, &texCoordIndex, &blend, /*&op, &mode*/&textureOp.op, &mapMode.mode);
         assert(result == aiReturn_SUCCESS);
         assert(mapping == aiTextureMapping_UV);
         //TEMP_REMOVE:assert(texCoordIndex == 0);
@@ -29,7 +32,7 @@ Material::Material(const std::string& name, aiMaterial* data)
         m_diffuseTexture = TextureManager::Load(path.C_Str());
 
         TextureSamplerSetup::Addressing addressing = TextureSamplerSetup::num_Addressing;
-        switch (mode)
+        switch (mapMode.mode)
         {
         case aiTextureMapMode_Wrap:     addressing = TextureSamplerSetup::Addressing_Wrap;      break;
         case aiTextureMapMode_Clamp:    addressing = TextureSamplerSetup::Addressing_Clamp;     break;

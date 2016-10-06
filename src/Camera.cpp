@@ -6,21 +6,17 @@
 Camera::Camera()
 {
     LookAt(
-        DirectX::XMFLOAT3(0, 0, -1),
-        DirectX::XMFLOAT3(0, 0, 0),
-        DirectX::XMFLOAT3(0, 1, 0) );
+        DirectX::XMLoadFloat3(&DirectX::XMFLOAT3(0, 0,-1)),
+        DirectX::XMLoadFloat3(&DirectX::XMFLOAT3(0, 0, 0)),
+        DirectX::XMLoadFloat3(&DirectX::XMFLOAT3(0, 1, 0)));
 
     SetPerspectiveVars(PerspectiveVars());
 }
 
-void Camera::LookAt(const DirectX::XMFLOAT3& eye, const DirectX::XMFLOAT3& at, const DirectX::XMFLOAT3& up)
+void Camera::LookAt(const DirectX::XMVECTOR& eye, const DirectX::XMVECTOR& at, const DirectX::XMVECTOR& up)
 {
-    DirectX::FXMVECTOR fxmEye = DirectX::XMLoadFloat3(&eye);
-    DirectX::FXMVECTOR fxmAt  = DirectX::XMLoadFloat3(&at);
-    DirectX::FXMVECTOR fxmUp  = DirectX::XMLoadFloat3(&up);
-
     // EyePosition, FocusPosition (ie. it will convert this into a direction), UpDirection
-    DirectX::XMMATRIX temp = DirectX::XMMatrixLookAtLH(fxmEye, fxmAt, fxmUp);
+    DirectX::XMMATRIX temp = DirectX::XMMatrixLookAtLH(eye, at, up);
     DirectX::XMStoreFloat4x4(&m_viewMatrix, temp);
 }
 

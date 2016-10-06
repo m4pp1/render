@@ -23,7 +23,7 @@ public:
     friend class Device;
     Camera();
 
-    void LookAt(const DirectX::XMFLOAT3& eye, const DirectX::XMFLOAT3& at, const DirectX::XMFLOAT3& up); // nb. at = eye + look
+    void LookAt(const DirectX::XMVECTOR& eye, const DirectX::XMVECTOR& at, const DirectX::XMVECTOR& up); // nb. at = eye + look
     void SetPerspectiveVars(const PerspectiveVars& perspectiveVars);
 
 private:

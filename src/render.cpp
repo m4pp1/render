@@ -8,6 +8,8 @@
 #include "Scene.h"
 #include "Camera.h"
 
+#include <math.h>
+
 #define MAX_LOADSTRING 100
 
 // Global Variables:
@@ -16,8 +18,16 @@ WCHAR szTitle[MAX_LOADSTRING];                  // The title bar text
 WCHAR szWindowClass[MAX_LOADSTRING];            // the main window class name
 
 const float CameraMoveSpeed = 1.0f;
+const float CameraRotateSpeed = ((float)M_PI * 2.0f) / 60.0f;
+
+#define ORBIT_CAMERA
+
+#ifdef ORBIT_CAMERA
+DirectX::XMFLOAT3 g_cameraPos(0, 0, 0);
+#else
 DirectX::XMFLOAT3 g_cameraPos(0, 0, -300);
 DirectX::XMFLOAT3 g_cameraLook(0, 0, 1);
+#endif
 
 // Forward declarations of functions included in this code module:
 ATOM                MyRegisterClass(HINSTANCE hInstance);
@@ -52,17 +62,21 @@ int APIENTRY wWinMain(_In_ HINSTANCE hInstance,
 
     Device device(hWnd);
     Scene scene;
-    //scene.Import("duck.dae");
+    scene.Import("duck.dae");
     //scene.Import("teapots.dae");
     //scene.Import("hierarchy.lwo");
     //scene.Import("kwxport_test_vcolors.dae");
-    scene.Import("bob.md5mesh");
+    //scene.Import("bob.md5mesh"); g_cameraPos.x = -(float)M_PI; g_cameraPos.z = (float)M_PI_2; g_cameraPos.y = 50.0f;
 
     Bounds sceneBounds = scene.CalcBounds();
-    DirectX::XMVECTOR centre = sceneBounds.CalcCentre();
-    g_cameraPos.x = DirectX::XMVectorGetX(centre);
-    g_cameraPos.y = DirectX::XMVectorGetY(centre);
-    g_cameraPos.z = DirectX::XMVectorGetZ(centre) - (sceneBounds.CalcRadius() * 2.0f);
+    DirectX::XMVECTOR sceneCentre = sceneBounds.CalcCentre();
+    float sceneRadius = sceneBounds.CalcRadius();
+#ifdef ORBIT_CAMERA
+#else
+    g_cameraPos.x = DirectX::XMVectorGetX(sceneCentre);
+    g_cameraPos.y = DirectX::XMVectorGetY(sceneCentre);
+    g_cameraPos.z = DirectX::XMVectorGetZ(sceneCentre) - (sceneRadius * 2.0f);
+#endif
 
     Camera camera;
     Camera::PerspectiveVars cameraPerspectiveVars;
@@ -72,8 +86,9 @@ int APIENTRY wWinMain(_In_ HINSTANCE hInstance,
     // Main message loop:
     while (1)
     {
-        if (GetMessage(&msg, nullptr, 0, 0) == false)
-            break;
+        if (PeekMessage(&msg, nullptr, 0, 0, FALSE))
+            if (GetMessage(&msg, nullptr, 0, 0) == false)
+                break;
 
         if (!TranslateAccelerator(msg.hwnd, hAccelTable, &msg))
         {
@@ -81,7 +96,22 @@ int APIENTRY wWinMain(_In_ HINSTANCE hInstance,
             DispatchMessage(&msg);
         }
 
-#if 1
+#ifdef ORBIT_CAMERA
+        DirectX::XMMATRIX xRot = DirectX::XMMatrixRotationY(g_cameraPos.x);
+        DirectX::XMMATRIX yRot = DirectX::XMMatrixRotationX(g_cameraPos.z);
+        DirectX::XMMATRIX rot = xRot * yRot;
+
+        DirectX::XMVECTOR look = DirectX::XMLoadFloat3(&DirectX::XMFLOAT3(0, 0, -(sceneRadius + g_cameraPos.y)));
+        DirectX::XMVECTOR up   = DirectX::XMLoadFloat3(&DirectX::XMFLOAT3(0, 1, 0));
+
+        look = DirectX::XMVector4Transform(look, rot);
+        up = DirectX::XMVector4Transform(up, rot);
+
+        camera.LookAt(
+            look,
+            sceneCentre,
+            up);
+#else
         // extremely circuitous way of calculating 'up'. not a great vector class
         DirectX::XMFLOAT3 up;
         {
@@ -100,8 +130,6 @@ int APIENTRY wWinMain(_In_ HINSTANCE hInstance,
         eye.y += g_cameraLook.y;
         eye.z += g_cameraLook.z;
         camera.LookAt(g_cameraPos, eye, up);
-#else
-        camera.LookAt(g_cameraPos, g_cameraLook, DirectX::XMFLOAT3(0, 1, 0));
 #endif
 
         device.SetCamera(&camera);
@@ -219,10 +247,17 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam)
         // this is a terrible way to handle keyboard input, it's not even related to the sync rate
         switch (wParam)
         {
+#ifdef ORBIT_CAMERA
+        case 'w': g_cameraPos.z += CameraRotateSpeed; break;
+        case 's': g_cameraPos.z -= CameraRotateSpeed; break;
+        case 'a': g_cameraPos.x -= CameraRotateSpeed; break;
+        case 'd': g_cameraPos.x += CameraRotateSpeed; break;
+#else
         case 'w': g_cameraPos.z += CameraMoveSpeed; break;
         case 's': g_cameraPos.z -= CameraMoveSpeed; break;
         case 'a': g_cameraPos.x -= CameraMoveSpeed; break;
         case 'd': g_cameraPos.x += CameraMoveSpeed; break;
+#endif
         case 'p': g_cameraPos.y += CameraMoveSpeed; break;
         case 'l': g_cameraPos.y -= CameraMoveSpeed; break;
         }
