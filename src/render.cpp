@@ -15,8 +15,8 @@ HINSTANCE hInst;                                // current instance
 WCHAR szTitle[MAX_LOADSTRING];                  // The title bar text
 WCHAR szWindowClass[MAX_LOADSTRING];            // the main window class name
 
-const float CameraMoveSpeed = 1.0f;
-DirectX::XMFLOAT3 g_cameraPos(0, 100, -300);
+const float CameraMoveSpeed = 10.0f;
+DirectX::XMFLOAT3 g_cameraPos(0, 0, -300);
 DirectX::XMFLOAT3 g_cameraLook(0, 0, 1);
 
 // Forward declarations of functions included in this code module:
@@ -52,6 +52,14 @@ int APIENTRY wWinMain(_In_ HINSTANCE hInstance,
 
     Device device(hWnd);
     Scene scene;
+    scene.Import("duck.dae");
+
+    Bounds sceneBounds = scene.CalcBounds();
+    DirectX::XMVECTOR centre = sceneBounds.CalcCentre();
+    g_cameraPos.x = DirectX::XMVectorGetX(centre);
+    g_cameraPos.y = DirectX::XMVectorGetY(centre);
+    g_cameraPos.z = DirectX::XMVectorGetZ(centre) - (sceneBounds.CalcRadius() + 150.0f);
+
     Camera camera;
 
     // Main message loop:

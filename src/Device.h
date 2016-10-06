@@ -53,7 +53,7 @@ public:
     void SetCamera(Camera* camera);
 
     void SetPerFrameConstants();
-    void SetPerObjectConstants(const DirectX::XMFLOAT4X4& objectWorldMatrix);
+    void SetPerObjectConstants(const DirectX::XMMATRIX& objectWorldMatrix);
 
     void SetVertexBuffer(VertexBuffer* vertexBuffer);
     void SetIndexBuffer(IndexBuffer* indexBuffer);

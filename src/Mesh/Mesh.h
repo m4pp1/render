@@ -1,5 +1,6 @@
 #pragma once
 #include "stdafx.h"
+#include "Maths/Bounds.h"
 
 class ShaderCode;
 class VertexShader;
@@ -16,7 +17,9 @@ public:
     Mesh(const struct aiMesh* mesh, Material* material); // parameter not good. this shouldn't be dependant on assimp
     ~Mesh();
 
-    void Render(Device* device, const DirectX::XMFLOAT4X4& matrix);
+    void Render(Device* device);
+
+    const Bounds& GetBounds() const { return m_bounds; }
 
 private:
     ShaderCode* m_vertexShaderCode;
@@ -27,5 +30,7 @@ private:
     VertexBuffer* m_vertexBuffer;
     IndexBuffer* m_indexBuffer;
     Material* m_material;
-    unsigned int m_numVertices, m_numIndices; // temp
+    unsigned int m_numVertices, m_numIndices;
+
+    Bounds m_bounds;
 };

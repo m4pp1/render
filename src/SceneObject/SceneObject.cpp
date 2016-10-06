@@ -3,9 +3,9 @@
 #include "Device.h"
 
 SceneObject::SceneObject()
-    : m_parent(NULL)
+    :   m_parent(NULL)
+    ,   m_matrix(DirectX::XMMatrixIdentity())
 {
-    DirectX::XMStoreFloat4x4(&m_matrix, DirectX::XMMatrixIdentity());
 }
 
 SceneObject::~SceneObject()
@@ -16,18 +16,11 @@ SceneObject::~SceneObject()
     }
 }
 
-DirectX::XMFLOAT4X4 SceneObject::GetWorldMatrix() const
+DirectX::XMMATRIX SceneObject::GetWorldMatrix() const
 {
     if (m_parent)
     {
-        DirectX::XMFLOAT4X4 matrix;
-
-        const DirectX::XMFLOAT4X4& parentMatrix = m_parent->GetWorldMatrix();
-        DirectX::XMMATRIX dxParentMatrix = DirectX::XMLoadFloat4x4(&parentMatrix);
-        DirectX::XMMATRIX dxLocalMatrix = DirectX::XMLoadFloat4x4(&m_matrix);
-        DirectX::XMStoreFloat4x4(&matrix, dxParentMatrix * dxLocalMatrix);
-
-        return matrix;
+        return m_parent->GetWorldMatrix() * m_matrix;
     }
     else
     {
@@ -37,8 +30,7 @@ DirectX::XMFLOAT4X4 SceneObject::GetWorldMatrix() const
 
 void SceneObject::RenderRecursive(Device* device)
 {
-    DirectX::XMFLOAT4X4 matrix = GetWorldMatrix();
-    device->SetPerObjectConstants(matrix);
+    device->SetPerObjectConstants(GetWorldMatrix());
 
     Render(device);
 

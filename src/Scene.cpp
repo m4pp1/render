@@ -88,7 +88,6 @@ Scene::Scene()
     m_vertexBuffer = device->CreateVertexBuffer(g_cube, sizeof(g_cube[0]), ARRAYSIZE(g_cube), m_layout);
 #else
     m_root->SetName("root");
-    Import("duck.dae");
 #endif
 }
 
@@ -153,9 +152,8 @@ void Scene::Import(const char* filename, const aiScene* scene)
 void Scene::Import(const char* filename, const aiScene* srcScene, const aiNode* srcNode, SceneObject* dstParent)
 {
     const aiMatrix4x4& srcMatrix = srcNode->mTransformation;
-    DirectX::XMFLOAT4X4 dstMatrix;
+    DirectX::XMMATRIX dstMatrix = DirectX::XMLoadFloat4x4((DirectX::XMFLOAT4X4*)&srcMatrix);
     assert(sizeof(srcMatrix) == sizeof(dstMatrix));
-    memcpy(&dstMatrix, &srcMatrix.a1, sizeof(aiMatrix4x4));
 
     // note: AssImp uses multiple meshes per node, because a mesh can only have one material
     // so objects are naturally broken up into different nodes.
@@ -179,6 +177,7 @@ void Scene::Import(const char* filename, const aiScene* srcScene, const aiNode* 
         meshSceneObject->SetLocalMatrix(dstMatrix);
 
         dstParent->AddChild(meshSceneObject);
+        meshSceneObject->SetParent(dstParent); // TODO: implicit?
     }
 
     for(unsigned int i = 0; i < srcNode->mNumChildren; ++i)
@@ -188,7 +187,37 @@ void Scene::Import(const char* filename, const aiScene* srcScene, const aiNode* 
         
         dstChild->SetName(srcChild->mName.C_Str());
         dstParent->AddChild(dstChild);
+        dstChild->SetParent(dstParent); // TODO: implicit?
 
         Import(filename, srcScene, srcChild, dstChild);
     }
+}
+
+Bounds Scene::CalcBounds() const
+{
+    struct Foo
+    {
+        static void UnionBounding(SceneObject* sceneObject, DirectX::XMMATRIX matrix, Bounds& sceneBounds)
+        {
+            // transform matrix for this object
+            matrix = DirectX::XMMatrixMultiply(sceneObject->GetLocalMatrix(), matrix);
+            
+            // transform bounds for this object
+            Bounds objectWorldBounds = sceneObject->GetLocalBounds().Transform(matrix);
+
+            // update scene bounds
+            sceneBounds.Union(objectWorldBounds);
+
+            // recurse
+            SceneObject::SceneObjectList children = sceneObject->GetChildren();
+            for (SceneObject::SceneObjectList::iterator iter = children.begin(); iter != children.end(); ++iter)
+            {
+                UnionBounding(*iter, matrix, sceneBounds);
+            }
+        }
+    };
+
+    Bounds bounds;
+    Foo::UnionBounding(m_root, DirectX::XMMatrixIdentity(), bounds);
+    return bounds;
 }

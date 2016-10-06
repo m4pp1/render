@@ -217,7 +217,7 @@ void Device::CreateDefaultState()
     // nb. defaults taken from https://msdn.microsoft.com/en-us/library/windows/desktop/hh404489(v=vs.85).aspx
     D3D11_RASTERIZER_DESC desc;
     desc.FillMode = D3D11_FILL_SOLID;
-    desc.CullMode = D3D11_CULL_NONE;
+    desc.CullMode = /*D3D11_CULL_NONE*/D3D11_CULL_BACK;
     desc.FrontCounterClockwise = FALSE;
     desc.DepthBias = 0;
     desc.SlopeScaledDepthBias = 0.0f;
@@ -427,9 +427,9 @@ void Device::SetPerFrameConstants()
     pixel.SetPixel(1);
 }
 
-void Device::SetPerObjectConstants(const DirectX::XMFLOAT4X4& objectWorldMatrix)
+void Device::SetPerObjectConstants(const DirectX::XMMATRIX& objectWorldMatrix)
 {
-    m_worldMatrix = DirectX::XMLoadFloat4x4(&objectWorldMatrix);
+    m_worldMatrix = objectWorldMatrix;
 
     Camera* camera = GetCamera();
 

@@ -6,9 +6,10 @@ MeshSceneObject::MeshSceneObject(Mesh* mesh)
     :   SceneObject()
     ,   m_mesh(mesh)
 {
+    m_bounds = m_mesh->GetBounds();
 }
 
 void MeshSceneObject::Render(Device* device)
 {
-    m_mesh->Render(device, GetWorldMatrix());
+    m_mesh->Render(device);
 }

@@ -1,6 +1,7 @@
+#pragma once
 #include "stdafx.h"
 #include "SceneObject/SceneObject.h"
-#pragma once
+#include "Maths/Bounds.h"
 
 class Device;
 
@@ -10,12 +11,15 @@ public:
     Scene();
     ~Scene();
 
+    void Import(const char* filename);
+
     void Update();
     void Render(Device* device);
 
+    Bounds CalcBounds() const;
+
 private:
 
-    void Import(const char* filename);
     void Import(const char* filename, const struct aiScene* scene);
     void Import(const char* filename, const struct aiScene* srcScene, const struct aiNode* srcNode, SceneObject* dstParent);
 

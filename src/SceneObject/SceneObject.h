@@ -1,11 +1,14 @@
-#include "stdafx.h"
 #pragma once
+#include "stdafx.h"
+#include "Maths/Bounds.h"
 
 class Device;
 
 class SceneObject
 {
 public:
+    typedef std::list<SceneObject*> SceneObjectList;
+
     SceneObject();
     ~SceneObject();
 
@@ -22,23 +25,30 @@ public:
     SceneObject* GetParent() const { return m_parent; }
     void SetParent(SceneObject* parent) { m_parent = parent; }
 
-    const DirectX::XMFLOAT4X4& GetLocalMatrix() const { return m_matrix; }
-    void SetLocalMatrix(const DirectX::XMFLOAT4X4& matrix) { m_matrix = matrix; }
+    const SceneObjectList& GetChildren() const { return m_children; }
 
-    DirectX::XMFLOAT4X4 GetWorldMatrix() const; // cache this?
+    const DirectX::XMMATRIX& GetLocalMatrix() const { return m_matrix; }
+    void SetLocalMatrix(const DirectX::XMMATRIX& matrix) { m_matrix = matrix; }
+
+    DirectX::XMMATRIX GetWorldMatrix() const; // cache this?
 
     const std::string& GetName() { return m_name; }
     void SetName(const std::string& name) { m_name = name; }
 
     void RenderRecursive(Device* device);
 
-private:
+    const Bounds& GetLocalBounds() const { return m_bounds; }
+    Bounds GetWorldBounds() const { return m_bounds.Transform(m_matrix); }
+
+protected:
     virtual void Render(Device* device) {}
 
-    typedef std::list<SceneObject*> SceneObjectList;
+    Bounds m_bounds;
+
+private:
 
     SceneObject* m_parent;
     SceneObjectList m_children;
     std::string m_name; // gasp!
-    DirectX::XMFLOAT4X4 m_matrix;
+    DirectX::XMMATRIX m_matrix;
 };

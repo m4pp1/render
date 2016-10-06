@@ -101,6 +101,19 @@ Mesh::Mesh(const aiMesh* mesh, class Material* material)
 
     m_indexBuffer = device->CreateIndexBuffer(&dstIndices[0], (UINT)dstIndices.size());
     m_numIndices = (UINT)dstIndices.size();
+
+    if (mesh->mNumVertices)
+    {
+        Bounds bounds;
+        for (aiVector3D* srcVertex = mesh->mVertices; srcVertex < mesh->mVertices + mesh->mNumVertices; ++srcVertex)
+        {
+            DirectX::XMVECTOR pos = DirectX::XMLoadFloat3((DirectX::XMFLOAT3*) srcVertex);
+
+            bounds.Union(pos);
+        }
+
+        m_bounds = bounds;
+    }
 }
 
 Mesh::~Mesh()
@@ -117,7 +130,7 @@ Mesh::~Mesh()
     delete m_layout;
 }
 
-void Mesh::Render(Device* device, const DirectX::XMFLOAT4X4& matrix)
+void Mesh::Render(Device* device)
 {
     device->SetVertexShader(m_vertexShader);
     device->SetPixelShader(m_pixelShader);

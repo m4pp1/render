@@ -50,6 +50,9 @@
     <Filter Include="Renderer\Shader">
       <UniqueIdentifier>{5ebd8b9f-a422-4e1f-897e-6e879a7ff490}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Renderer\Maths">
+      <UniqueIdentifier>{a718f34b-24ab-4b80-99c9-17d8215caed1}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <Text Include="ReadMe.txt" />
@@ -350,6 +353,9 @@
     </ClInclude>
     <ClInclude Include="src\DX11\DX11ShaderCode.h">
       <Filter>Renderer\DX11</Filter>
+    </ClInclude>
+    <ClInclude Include="src\Maths\Bounds.h">
+      <Filter>Renderer\Maths</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>
