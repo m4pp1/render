@@ -53,7 +53,7 @@ public:
     void SetCamera(Camera* camera);
 
     void SetPerFrameConstants();
-    void SetPerObjectConstants(const DirectX::XMMATRIX& objectWorldMatrix);
+    void SetPerObjectConstants(const DirectX::XMMATRIX& objectWorldMatrix, DirectX::XMFLOAT4* objectColour);
 
     void SetVertexBuffer(VertexBuffer* vertexBuffer);
     void SetIndexBuffer(IndexBuffer* indexBuffer);
@@ -106,7 +106,7 @@ private:
 
     struct PerObjectPixelConstantBuffer
     {
-        //DirectX::XMVECTOR   m_objectColour;
+        DirectX::XMFLOAT4   m_objectColour; // tbh, weird to have this in the pixel shader. this is just per the stolen original
     };
 
     struct ID3D11Buffer* m_perFrameVertexConstantBuffer;

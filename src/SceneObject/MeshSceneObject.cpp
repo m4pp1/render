@@ -11,5 +11,5 @@ MeshSceneObject::MeshSceneObject(Mesh* mesh)
 
 void MeshSceneObject::Render(Device* device)
 {
-    m_mesh->Render(device);
+    m_mesh->Render(device, GetWorldMatrix());
 }

@@ -17,7 +17,7 @@ public:
     Mesh(const struct aiMesh* mesh, Material* material); // parameter not good. this shouldn't be dependant on assimp
     ~Mesh();
 
-    void Render(Device* device);
+    void Render(Device* device, const DirectX::XMMATRIX& matrix);
 
     const Bounds& GetBounds() const { return m_bounds; }
 

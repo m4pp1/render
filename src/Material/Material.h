@@ -6,6 +6,7 @@ class Material
 public:
     friend class MaterialManager;
     friend class Device;
+    friend class Mesh; // sloppy?
 
     const std::string& GetName() { return m_name; }
 
@@ -23,4 +24,7 @@ private:
 protected:
     class Texture* m_diffuseTexture;
     class TextureSampler* m_diffuseSampler;
+
+    bool m_hasDiffuseColour;
+    DirectX::XMFLOAT4 m_diffuseColour;
 };

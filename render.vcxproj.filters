@@ -53,6 +53,9 @@
     <Filter Include="Renderer\Maths">
       <UniqueIdentifier>{a718f34b-24ab-4b80-99c9-17d8215caed1}</UniqueIdentifier>
     </Filter>
+    <Filter Include="clag\very">
+      <UniqueIdentifier>{2e950688-a0c1-415b-8ef2-60f436ef3298}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <Text Include="ReadMe.txt" />
@@ -89,9 +92,6 @@
       <Filter>Renderer</Filter>
     </ClCompile>
     <ClCompile Include="src\render.cpp">
-      <Filter>clag</Filter>
-    </ClCompile>
-    <ClCompile Include="src\stdafx.cpp">
       <Filter>clag</Filter>
     </ClCompile>
     <ClCompile Include="src\SceneObject\SceneObject.cpp">
@@ -145,6 +145,9 @@
     <ClCompile Include="src\contrib\DirectXTex\src\BC6HBC7.cpp">
       <Filter>contrib\DirectXTex\Src</Filter>
     </ClCompile>
+    <ClCompile Include="src\stdafx.cpp">
+      <Filter>clag\very</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="src\Camera.h">
@@ -152,18 +155,6 @@
     </ClInclude>
     <ClInclude Include="src\Device.h">
       <Filter>Renderer</Filter>
-    </ClInclude>
-    <ClInclude Include="src\render.h">
-      <Filter>clag</Filter>
-    </ClInclude>
-    <ClInclude Include="src\Resource.h">
-      <Filter>clag</Filter>
-    </ClInclude>
-    <ClInclude Include="src\stdafx.h">
-      <Filter>clag</Filter>
-    </ClInclude>
-    <ClInclude Include="src\targetver.h">
-      <Filter>clag</Filter>
     </ClInclude>
     <ClInclude Include="src\contrib\assimp\include\ai_assert.h">
       <Filter>contrib\assimp\include</Filter>
@@ -356,6 +347,18 @@
     </ClInclude>
     <ClInclude Include="src\Maths\Bounds.h">
       <Filter>Renderer\Maths</Filter>
+    </ClInclude>
+    <ClInclude Include="src\render.h">
+      <Filter>clag\very</Filter>
+    </ClInclude>
+    <ClInclude Include="src\Resource.h">
+      <Filter>clag\very</Filter>
+    </ClInclude>
+    <ClInclude Include="src\stdafx.h">
+      <Filter>clag\very</Filter>
+    </ClInclude>
+    <ClInclude Include="src\targetver.h">
+      <Filter>clag\very</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>

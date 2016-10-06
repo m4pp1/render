@@ -22,6 +22,7 @@ public:
             "POSITION",         // Semantic_Position
             "TEXCOORD",         // Semantic_TexCoord
             "NORMAL",           // Semantic_Normal
+            "COLOR",            // Semantic_Colour
         };
         assert(ARRAYSIZE(elementNames) == VertexLayoutSetup::num_Semantic);
 
@@ -31,8 +32,9 @@ public:
             UINT        bytes;
         } formats[] =
         {
-            { DXGI_FORMAT_R32G32_FLOAT,     2 * 4 },    // Format_Float2
-            { DXGI_FORMAT_R32G32B32_FLOAT,  3 * 4 },    // Format_Float3
+            { DXGI_FORMAT_R32G32_FLOAT,         2 * 4 },    // Format_Float2
+            { DXGI_FORMAT_R32G32B32_FLOAT,      3 * 4 },    // Format_Float3
+            { DXGI_FORMAT_R32G32B32A32_FLOAT,   4 * 4 },    // Format_Float4
         };
         assert(ARRAYSIZE(formats) == VertexLayoutSetup::num_Format);
 
@@ -42,6 +44,8 @@ public:
         {
             D3D11_INPUT_ELEMENT_DESC dstElement;
             const Format& format = formats[iter->m_format];
+            assert(iter->m_format < VertexLayoutSetup::num_Format);
+            assert(iter->m_semantic < VertexLayoutSetup::num_Semantic);
             dstElement.SemanticName = elementNames[iter->m_semantic];
             dstElement.SemanticIndex = iter->m_semanticIndex;
             dstElement.Format = format.format;

@@ -41,6 +41,10 @@ struct PS_INPUT
     #ifdef DIFFUSE_TEXTURE
     float2 vTexcoord    : TEXCOORD0;
     #endif
+
+    #ifdef VERTEX_COLOURS
+    float4 vColour      : COLOR0;
+    #endif
 };
 
 //--------------------------------------------------------------------------------------
@@ -48,11 +52,19 @@ struct PS_INPUT
 //--------------------------------------------------------------------------------------
 float4 main(PS_INPUT Input) : SV_TARGET
 {
-    float4 colour = float4(0,0,0,0);
+    float4 colour = float4(1,1,1,1);
+
+    #ifdef OBJECT_COLOUR
+    colour = colour * g_vObjectColor;
+    #endif
+
+    #ifdef VERTEX_COLOURS
+    colour = colour * Input.vColour;
+    #endif
 
     #ifdef DIFFUSE_TEXTURE
     colour = g_txDiffuse.Sample(g_samLinear, Input.vTexcoord);
-#endif
+    #endif
 
     #ifdef LIGHTING
     float fLighting = saturate(dot(g_vLightDir, Input.vNormal));

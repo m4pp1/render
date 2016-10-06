@@ -30,8 +30,6 @@ DirectX::XMMATRIX SceneObject::GetWorldMatrix() const
 
 void SceneObject::RenderRecursive(Device* device)
 {
-    device->SetPerObjectConstants(GetWorldMatrix());
-
     Render(device);
 
     for (SceneObjectList::iterator iter = m_children.begin(); iter != m_children.end(); ++iter)

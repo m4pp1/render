@@ -11,6 +11,7 @@ Material::Material(const std::string& name, aiMaterial* data)
     ,   m_refCount(1)
     ,   m_diffuseTexture(NULL)
     ,   m_diffuseSampler(NULL)
+    ,   m_hasDiffuseColour(false)
 {
     for (unsigned int t = 0; t < data->GetTextureCount(aiTextureType_DIFFUSE); ++t)
     {
@@ -23,7 +24,7 @@ Material::Material(const std::string& name, aiMaterial* data)
         aiReturn result = data->GetTexture(aiTextureType_DIFFUSE, t, &path, &mapping, &texCoordIndex, &blend, &textureOp.op, &mapMode.mode);
         assert(result == aiReturn_SUCCESS);
         assert(mapping == aiTextureMapping_UV);
-        assert(texCoordIndex == 0);
+        //TEMP_REMOVE:assert(texCoordIndex == 0);
 
         m_diffuseTexture = TextureManager::Load(path.C_Str());
 
@@ -40,6 +41,16 @@ Material::Material(const std::string& name, aiMaterial* data)
         diffuseSamplerSetup.m_uAddressing = addressing;
         diffuseSamplerSetup.m_vAddressing = addressing;
         m_diffuseSampler = Device::Get()->CreateTextureSampler(diffuseSamplerSetup);
+    }
+
+    aiColor3D diffuseColour;
+    if (data->Get(AI_MATKEY_COLOR_DIFFUSE, diffuseColour) == aiReturn_SUCCESS)
+    {
+        m_hasDiffuseColour = true;
+        m_diffuseColour.x = diffuseColour.r;
+        m_diffuseColour.y = diffuseColour.g;
+        m_diffuseColour.z = diffuseColour.b;
+        m_diffuseColour.w = 1.0f;
     }
 }
 

@@ -9,6 +9,7 @@ public:
         Semantic_Position,
         Semantic_TexCoord,
         Semantic_Normal,
+        Semantic_Colour,
         num_Semantic
     };
 
@@ -16,6 +17,7 @@ public:
     {
         Format_Float2,
         Format_Float3,
+        Format_Float4,
         num_Format
     };
 

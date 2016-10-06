@@ -8,6 +8,7 @@
 #include "Buffer/VertexLayoutSetup.h"
 #include "Buffer/VertexBuffer.h"
 #include "Buffer/IndexBuffer.h"
+#include "Material/Material.h"
 #include "Material/MaterialManager.h"
 
 #include "contrib/assimp/include/scene.h"
@@ -19,6 +20,8 @@ Mesh::Mesh(const aiMesh* mesh, class Material* material)
 
     bool hasUV = mesh->HasTextureCoords(0);
     bool hasNormals = mesh->HasNormals();
+    bool hasVertexColours = mesh->HasVertexColors(0);
+    bool hasMeshColour = material->m_hasDiffuseColour;
 
     assert(mesh->mPrimitiveTypes == aiPrimitiveType_TRIANGLE);
 
@@ -40,6 +43,18 @@ Mesh::Mesh(const aiMesh* mesh, class Material* material)
         pixelSetup.AddDefine("LIGHTING", "1");
     }
 
+    if (hasVertexColours)
+    {
+        vertexSetup.AddDefine("VERTEX_COLOURS", "1");
+        pixelSetup.AddDefine("VERTEX_COLOURS", "1");
+    }
+
+    if (hasMeshColour)
+    {
+        vertexSetup.AddDefine("OBJECT_COLOUR", "1");
+        pixelSetup.AddDefine("OBJECT_COLOUR", "1");
+    }
+
     m_vertexShaderCode = device->Compile(vertexSetup);
     m_pixelShaderCode = device->Compile(pixelSetup);
 
@@ -55,6 +70,9 @@ Mesh::Mesh(const aiMesh* mesh, class Material* material)
     if (hasNormals)
         layoutSetup.Add(VertexLayoutSetup::Semantic_Normal, 0, VertexLayoutSetup::Format_Float3);
 
+    if (hasVertexColours)
+        layoutSetup.Add(VertexLayoutSetup::Semantic_Colour, 0, VertexLayoutSetup::Format_Float4);
+
     m_layout = device->CreateLayout(layoutSetup, m_vertexShaderCode);
 
     size_t structSize = m_layout->GetStructSize();
@@ -64,16 +82,19 @@ Mesh::Mesh(const aiMesh* mesh, class Material* material)
     aiVector3D* srcVertex = mesh->mVertices;
     aiVector3D* srcUV = mesh->mTextureCoords[0];
     aiVector3D* srcNormal = mesh->mNormals;
-    for (float* dst = dstStart; dst < dstStart + numFloats; ++srcVertex, ++srcUV, ++srcNormal)
+    aiColor4D* srcColour = mesh->mColors[0];
+    for (float* dst = dstStart; dst < dstStart + numFloats;)
     {
         *dst++ = srcVertex->x;
         *dst++ = srcVertex->y;
         *dst++ = srcVertex->z;
+        ++srcVertex;
 
         if (hasUV)
         {
             *dst++ = srcUV->x;
             *dst++ = 1.0f - srcUV->y;
+            ++srcUV;
         }
 
         if (hasNormals)
@@ -81,6 +102,16 @@ Mesh::Mesh(const aiMesh* mesh, class Material* material)
             *dst++ = srcNormal->x;
             *dst++ = srcNormal->y;
             *dst++ = srcNormal->z;
+            ++srcNormal;
+        }
+
+        if (hasVertexColours)
+        {
+            *dst++ = srcColour->r;
+            *dst++ = srcColour->g;
+            *dst++ = srcColour->b;
+            *dst++ = srcColour->a;
+            ++srcColour;
         }
     }
 
@@ -130,8 +161,9 @@ Mesh::~Mesh()
     delete m_layout;
 }
 
-void Mesh::Render(Device* device)
+void Mesh::Render(Device* device, const DirectX::XMMATRIX& matrix)
 {
+    device->SetPerObjectConstants(matrix, m_material->m_hasDiffuseColour ? &m_material->m_diffuseColour : NULL);
     device->SetVertexShader(m_vertexShader);
     device->SetPixelShader(m_pixelShader);
     device->SetVertexBuffer(m_vertexBuffer);

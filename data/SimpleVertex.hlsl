@@ -29,6 +29,10 @@ struct VS_INPUT
     #ifdef DIFFUSE_TEXTURE
     float2 vTexcoord    : TEXCOORD0;
     #endif
+
+    #ifdef VERTEX_COLOURS
+    float4 vColour      : COLOR0;
+    #endif
 };
 
 struct VS_OUTPUT
@@ -39,6 +43,10 @@ struct VS_OUTPUT
 
     #ifdef DIFFUSE_TEXTURE
     float2 vTexcoord    : TEXCOORD0;
+    #endif
+
+    #ifdef VERTEX_COLOURS
+    float4 vColour      : COLOR0;
     #endif
 
     float4 vPosition    : SV_POSITION;
@@ -56,6 +64,10 @@ VS_OUTPUT main(VS_INPUT Input)
     Output.vPosition = mul(Input.vPosition, g_mWorldViewProjection);
     #else
     Output.vPosition = Input.vPosition;
+    #endif
+
+    #ifdef VERTEX_COLOURS
+    Output.vColour = Input.vColour;
     #endif
 
     #ifdef DIFFUSE_TEXTURE

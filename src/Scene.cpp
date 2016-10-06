@@ -132,7 +132,9 @@ void Scene::Import(const char* filename)
         const aiScene* scene = aiImportFile(filename, aiProcess_CalcTangentSpace | aiProcess_Triangulate | aiProcess_JoinIdenticalVertices | aiProcess_SortByPType);
         if (!scene)
         {
-            //DoTheErrorLogging(aiGetErrorString());
+            OutputDebugStringA(aiGetErrorString());
+            OutputDebugStringA("\n");
+            assert(false);
         }
         else
         {
@@ -154,6 +156,8 @@ void Scene::Import(const char* filename, const aiScene* srcScene, const aiNode* 
     const aiMatrix4x4& srcMatrix = srcNode->mTransformation;
     DirectX::XMMATRIX dstMatrix = DirectX::XMLoadFloat4x4((DirectX::XMFLOAT4X4*)&srcMatrix);
     assert(sizeof(srcMatrix) == sizeof(dstMatrix));
+
+    dstMatrix = DirectX::XMMatrixTranspose(dstMatrix);
 
     // note: AssImp uses multiple meshes per node, because a mesh can only have one material
     // so objects are naturally broken up into different nodes.

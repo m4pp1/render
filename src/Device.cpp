@@ -205,7 +205,7 @@ void Device::CreateConstantBuffers()
 void Device::CreateNullCamera()
 {
     Camera::PerspectiveVars nullPerspectiveVars;
-    nullPerspectiveVars.m_fovy = Width / Height;
+    nullPerspectiveVars.m_fovy = (float)Width / (float)Height;
     m_nullCamera = new Camera;
     m_nullCamera->SetPerspectiveVars(nullPerspectiveVars);
 }
@@ -427,7 +427,7 @@ void Device::SetPerFrameConstants()
     pixel.SetPixel(1);
 }
 
-void Device::SetPerObjectConstants(const DirectX::XMMATRIX& objectWorldMatrix)
+void Device::SetPerObjectConstants(const DirectX::XMMATRIX& objectWorldMatrix, DirectX::XMFLOAT4* objectColour)
 {
     m_worldMatrix = objectWorldMatrix;
 
@@ -449,6 +449,8 @@ void Device::SetPerObjectConstants(const DirectX::XMMATRIX& objectWorldMatrix)
     ConstantBufferMapHelper<PerObjectPixelConstantBuffer> pixel(m_immediateContext, m_perObjectPixelConstantBuffer);
     {
         PerObjectPixelConstantBuffer* cb = pixel.Map();
+        if (objectColour)
+            cb->m_objectColour = *objectColour;
         pixel.Unmap();
     }
     pixel.SetPixel(0);
