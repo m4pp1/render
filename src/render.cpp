@@ -51,7 +51,7 @@ int APIENTRY wWinMain(_In_ HINSTANCE hInstance,
     MSG msg;
 
     Device device(hWnd);
-    Scene scene(&device);
+    Scene scene;
     Camera camera;
 
     // Main message loop:
@@ -92,6 +92,7 @@ int APIENTRY wWinMain(_In_ HINSTANCE hInstance,
         device.SetCamera(&camera);
 
         scene.Update();
+        scene.Render(&device);
 
         device.Present();
     }

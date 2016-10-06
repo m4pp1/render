@@ -60,9 +60,8 @@ Vertex g_cube[] =
 #endif
 };
 
-Scene::Scene(Device* device)
-    :   m_device(device)
-    ,   m_root(new SceneObject)
+Scene::Scene()
+    :   m_root(new SceneObject)
 {
 #if 0
     m_vertexShaderCode = ShaderCode::Compile(ShaderCode::Vertex, L"SimpleVertex.hlsl");
@@ -110,8 +109,13 @@ Scene::~Scene()
 
 void Scene::Update()
 {
-    m_device->Clear();
-    m_root->RenderRecursive(m_device);
+}
+
+void Scene::Render(Device* device)
+{
+    device->Clear();
+    device->SetPerFrameConstants();
+    m_root->RenderRecursive(device);
 #if 0
     m_device->SetVertexShader(m_vertexShader);
     m_device->SetPixelShader(m_pixelShader);
@@ -169,7 +173,7 @@ void Scene::Import(const char* filename, const aiScene* srcScene, const aiNode* 
         std::string srcMaterialName = std::string(name.C_Str());
         Material* dstMaterial = MaterialManager::Load(srcMaterialName, srcMaterial); // weird: the mesh will take the Material* and store it
 
-        Mesh* dstMesh = new Mesh(m_device, srcMesh, dstMaterial);
+        Mesh* dstMesh = new Mesh(srcMesh, dstMaterial);
         MeshSceneObject* meshSceneObject = new MeshSceneObject(dstMesh);
         meshSceneObject->SetName(srcMesh->mName.C_Str()); // TODO: possibly set the name on the mesh itself too?
         meshSceneObject->SetLocalMatrix(dstMatrix);

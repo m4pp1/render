@@ -24,7 +24,7 @@ cbuffer cbPerFrame : register(b1)
 // Textures and Samplers
 //--------------------------------------------------------------------------------------
 
-#ifdef DIFFUSE
+#ifdef DIFFUSE_TEXTURE
 Texture2D    g_txDiffuse : register(t0);
 SamplerState g_samLinear : register(s0);
 #endif
@@ -34,10 +34,13 @@ SamplerState g_samLinear : register(s0);
 //--------------------------------------------------------------------------------------
 struct PS_INPUT
 {
-//    float3 vNormal      : NORMAL;
-#ifdef DIFFUSE
+    #ifdef LIGHTING
+    float3 vNormal      : NORMAL;
+    #endif
+
+    #ifdef DIFFUSE_TEXTURE
     float2 vTexcoord    : TEXCOORD0;
-#endif
+    #endif
 };
 
 //--------------------------------------------------------------------------------------
@@ -45,17 +48,20 @@ struct PS_INPUT
 //--------------------------------------------------------------------------------------
 float4 main(PS_INPUT Input) : SV_TARGET
 {
-#ifdef DIFFUSE
-    return g_txDiffuse.Sample(g_samLinear, Input.vTexcoord);
-/*
-    float4 vDiffuse = g_txDiffuse.Sample(g_samLinear, Input.vTexcoord);
+    float4 colour = float4(0,0,0,0);
 
+    #ifdef DIFFUSE_TEXTURE
+    colour = g_txDiffuse.Sample(g_samLinear, Input.vTexcoord);
+#endif
+
+    #ifdef LIGHTING
     float fLighting = saturate(dot(g_vLightDir, Input.vNormal));
     fLighting = max(fLighting, g_fAmbient);
 
-    return vDiffuse * fLighting;
-*/
-#else
-    return float4(1,1,1,1);
-#endif
+    colour = colour * (g_fAmbient + fLighting);
+
+    //colour = float4(Input.vNormal, 1);
+    #endif
+
+    return colour;
 }

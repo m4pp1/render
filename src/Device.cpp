@@ -22,6 +22,42 @@
 
 Device* Device::sm_device = NULL;
 
+template<typename T> struct ConstantBufferMapHelper
+{
+public:
+    ConstantBufferMapHelper(ID3D11DeviceContext* context, ID3D11Buffer* constantBuffer)
+        : m_context(context)
+        , m_constantBuffer(constantBuffer)
+    {
+    }
+
+    T* Map()
+    {
+        m_context->Map(m_constantBuffer, 0, D3D11_MAP_WRITE_DISCARD, 0, &m_subResource);
+        return (T*)m_subResource.pData;
+    }
+
+    void Unmap()
+    {
+        m_context->Unmap(m_constantBuffer, 0);
+    }
+
+    void SetVertex(const UINT slot)
+    {
+        m_context->VSSetConstantBuffers(slot, 1, &m_constantBuffer);
+    }
+
+    void SetPixel(const UINT slot)
+    {
+        m_context->PSSetConstantBuffers(slot, 1, &m_constantBuffer);
+    }
+
+    ID3D11DeviceContext* m_context;
+    ID3D11Buffer* m_constantBuffer;
+    T* m_data;
+    D3D11_MAPPED_SUBRESOURCE m_subResource;
+};
+
 Device::Device(HWND hWnd)
     :   m_activeCamera(NULL)
 {
@@ -31,7 +67,7 @@ Device::Device(HWND hWnd)
     CreateSwapChain(hWnd);
     SetupBackBuffer();
     SetupViewport();
-    CreateConstantBuffer();
+    CreateConstantBuffers();
     CreateNullCamera();
     CreateDefaultState();
 
@@ -44,7 +80,12 @@ Device::~Device()
     delete m_nullCamera;
 
     m_defaultState->Release();
-    m_constantBuffer->Release();
+
+    m_perFrameVertexConstantBuffer->Release();
+    m_perObjectVertexConstantBuffer->Release();
+    m_perFramePixelConstantBuffer->Release();
+    m_perObjectPixelConstantBuffer->Release();
+
     m_backBuffer->Release();
     m_swapChain->Release();
     m_immediateContext->Release();
@@ -133,17 +174,31 @@ void Device::SetupViewport()
     m_immediateContext->RSSetViewports(1, &viewport);
 }
 
-void Device::CreateConstantBuffer()
+void Device::CreateConstantBuffers()
 {
+    HRESULT hr;
+
     D3D11_BUFFER_DESC cbDesc;
-    cbDesc.ByteWidth = sizeof(ConstantBuffer);
     cbDesc.Usage = D3D11_USAGE_DYNAMIC;
     cbDesc.BindFlags = D3D11_BIND_CONSTANT_BUFFER;
     cbDesc.CPUAccessFlags = D3D11_CPU_ACCESS_WRITE;
     cbDesc.MiscFlags = 0;
     cbDesc.StructureByteStride = 0;
 
-    HRESULT hr = m_device->CreateBuffer(&cbDesc, NULL, &m_constantBuffer);
+    cbDesc.ByteWidth = (sizeof(PerFrameVertexConstantBuffer) + 15) & ~15;
+    hr = m_device->CreateBuffer(&cbDesc, NULL, &m_perFrameVertexConstantBuffer);
+    assert(SUCCEEDED(hr));
+
+    cbDesc.ByteWidth = (sizeof(PerObjectVertexConstantBuffer) + 15) & ~15;
+    hr = m_device->CreateBuffer(&cbDesc, NULL, &m_perObjectVertexConstantBuffer);
+    assert(SUCCEEDED(hr));
+
+    cbDesc.ByteWidth = (sizeof(PerFramePixelConstantBuffer) + 15) & ~15;
+    hr = m_device->CreateBuffer(&cbDesc, NULL, &m_perFramePixelConstantBuffer);
+    assert(SUCCEEDED(hr));
+
+    cbDesc.ByteWidth = (sizeof(PerObjectPixelConstantBuffer) + 15) & ~15;
+    hr = m_device->CreateBuffer(&cbDesc, NULL, &m_perObjectPixelConstantBuffer);
     assert(SUCCEEDED(hr));
 }
 
@@ -153,10 +208,6 @@ void Device::CreateNullCamera()
     nullPerspectiveVars.m_fovy = Width / Height;
     m_nullCamera = new Camera;
     m_nullCamera->SetPerspectiveVars(nullPerspectiveVars);
-
-    SetWorldMatrix(DirectX::XMMatrixIdentity());
-
-    UpdateCameraVars();
 }
 
 void Device::CreateDefaultState()
@@ -353,13 +404,54 @@ void Device::SetTopology(Topology topology)
 void Device::SetCamera(Camera* camera)
 {
     m_activeCamera = camera;
-    UpdateCameraVars();
 }
 
-void Device::SetWorldMatrix(const DirectX::XMMATRIX& worldMatrix)
+void Device::SetPerFrameConstants()
 {
-    m_worldMatrix = worldMatrix; // DirectX::XMStoreFloat4x4(&m_worldMatrix, worldMatrix);
-    UpdateCameraVars();
+    ConstantBufferMapHelper<PerFrameVertexConstantBuffer> vertex(m_immediateContext, m_perFrameVertexConstantBuffer);
+    {
+        PerFrameVertexConstantBuffer* cb = vertex.Map();
+        vertex.Unmap();
+    }
+    vertex.SetVertex(1);
+
+    ConstantBufferMapHelper<PerFramePixelConstantBuffer> pixel(m_immediateContext, m_perFramePixelConstantBuffer);
+    {
+        PerFramePixelConstantBuffer* cb = pixel.Map();
+        cb->m_lightDir.x = 0;
+        cb->m_lightDir.y = 1;
+        cb->m_lightDir.z = 0;
+        cb->m_ambient = 0.1f;
+        pixel.Unmap();
+    }
+    pixel.SetPixel(1);
+}
+
+void Device::SetPerObjectConstants(const DirectX::XMFLOAT4X4& objectWorldMatrix)
+{
+    m_worldMatrix = DirectX::XMLoadFloat4x4(&objectWorldMatrix);
+
+    Camera* camera = GetCamera();
+
+    ConstantBufferMapHelper<PerObjectVertexConstantBuffer> vertex(m_immediateContext, m_perObjectVertexConstantBuffer);
+    {
+        PerObjectVertexConstantBuffer* cb = vertex.Map();
+        cb->m_world = m_worldMatrix;
+        cb->m_worldViewProjection =
+            XMMatrixTranspose(  // ?
+                m_worldMatrix *
+                DirectX::XMLoadFloat4x4(&camera->m_viewMatrix) *
+                DirectX::XMLoadFloat4x4(&camera->m_perspectiveMatrix));
+        vertex.Unmap();
+    }
+    vertex.SetVertex(0);
+
+    ConstantBufferMapHelper<PerObjectPixelConstantBuffer> pixel(m_immediateContext, m_perObjectPixelConstantBuffer);
+    {
+        PerObjectPixelConstantBuffer* cb = pixel.Map();
+        pixel.Unmap();
+    }
+    pixel.SetPixel(0);
 }
 
 void Device::SetMaterial(Material* material)
@@ -372,26 +464,6 @@ void Device::SetMaterial(Material* material)
         m_immediateContext->PSSetSamplers(0, 1, &diffuseSampler->m_samplerState);
         m_immediateContext->PSSetShaderResources(0, 1, &texture->m_view);
     }
-}
-
-void Device::UpdateCameraVars()
-{
-    Camera* camera = GetCamera();
-
-    D3D11_MAPPED_SUBRESOURCE subResource;
-    m_immediateContext->Map(m_constantBuffer, 0, D3D11_MAP_WRITE_DISCARD, 0, &subResource);
-    {
-        ConstantBuffer* cb = (ConstantBuffer*)subResource.pData;
-        cb->m_world = m_worldMatrix;
-        cb->m_worldViewProjection = 
-            XMMatrixTranspose(  // ?
-                m_worldMatrix *
-                DirectX::XMLoadFloat4x4(&camera->m_viewMatrix) *
-                DirectX::XMLoadFloat4x4(&camera->m_perspectiveMatrix));
-    }
-    m_immediateContext->Unmap(m_constantBuffer, 0);
-
-    m_immediateContext->VSSetConstantBuffers(0, 1, &m_constantBuffer);
 }
 
 void Device::Draw(UINT vertexCount, UINT startVertexLocation)

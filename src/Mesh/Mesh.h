@@ -13,7 +13,7 @@ class Device;
 class Mesh
 {
 public:
-    Mesh(Device* device, const struct aiMesh* mesh, Material* material); // parameter not good. this shouldn't be dependant on assimp
+    Mesh(const struct aiMesh* mesh, Material* material); // parameter not good. this shouldn't be dependant on assimp
     ~Mesh();
 
     void Render(Device* device, const DirectX::XMFLOAT4X4& matrix);

@@ -12,10 +12,13 @@
 
 #include "contrib/assimp/include/scene.h"
 
-Mesh::Mesh(Device* device, const aiMesh* mesh, class Material* material)
+Mesh::Mesh(const aiMesh* mesh, class Material* material)
     :   m_material(material)
 {
-    bool hasUV = (mesh->mNumUVComponents[0] == 2);
+    Device* device = Device::Get();
+
+    bool hasUV = mesh->HasTextureCoords(0);
+    bool hasNormals = mesh->HasNormals();
 
     assert(mesh->mPrimitiveTypes == aiPrimitiveType_TRIANGLE);
 
@@ -27,8 +30,14 @@ Mesh::Mesh(Device* device, const aiMesh* mesh, class Material* material)
 
     if (hasUV)
     {
-        vertexSetup.AddDefine("DIFFUSE", "1");
-        pixelSetup.AddDefine("DIFFUSE", "1");
+        vertexSetup.AddDefine("DIFFUSE_TEXTURE", "1");
+        pixelSetup.AddDefine("DIFFUSE_TEXTURE", "1");
+    }
+
+    if (hasNormals)
+    {
+        vertexSetup.AddDefine("LIGHTING", "1");
+        pixelSetup.AddDefine("LIGHTING", "1");
     }
 
     m_vertexShaderCode = device->Compile(vertexSetup);
@@ -39,8 +48,12 @@ Mesh::Mesh(Device* device, const aiMesh* mesh, class Material* material)
 
     VertexLayoutSetup layoutSetup;
     layoutSetup.Add(VertexLayoutSetup::Semantic_Position, 0, VertexLayoutSetup::Format_Float3);
+
     if (hasUV)
         layoutSetup.Add(VertexLayoutSetup::Semantic_TexCoord, 0, VertexLayoutSetup::Format_Float2);
+
+    if (hasNormals)
+        layoutSetup.Add(VertexLayoutSetup::Semantic_Normal, 0, VertexLayoutSetup::Format_Float3);
 
     m_layout = device->CreateLayout(layoutSetup, m_vertexShaderCode);
 
@@ -50,7 +63,8 @@ Mesh::Mesh(Device* device, const aiMesh* mesh, class Material* material)
 
     aiVector3D* srcVertex = mesh->mVertices;
     aiVector3D* srcUV = mesh->mTextureCoords[0];
-    for (float* dst = dstStart; dst < dstStart + numFloats; ++srcVertex, ++srcUV)
+    aiVector3D* srcNormal = mesh->mNormals;
+    for (float* dst = dstStart; dst < dstStart + numFloats; ++srcVertex, ++srcUV, ++srcNormal)
     {
         *dst++ = srcVertex->x;
         *dst++ = srcVertex->y;
@@ -60,6 +74,13 @@ Mesh::Mesh(Device* device, const aiMesh* mesh, class Material* material)
         {
             *dst++ = srcUV->x;
             *dst++ = 1.0f - srcUV->y;
+        }
+
+        if (hasNormals)
+        {
+            *dst++ = srcNormal->x;
+            *dst++ = srcNormal->y;
+            *dst++ = srcNormal->z;
         }
     }
 
@@ -98,7 +119,6 @@ Mesh::~Mesh()
 
 void Mesh::Render(Device* device, const DirectX::XMFLOAT4X4& matrix)
 {
-    device->SetWorldMatrix(DirectX::XMLoadFloat4x4(&matrix));
     device->SetVertexShader(m_vertexShader);
     device->SetPixelShader(m_pixelShader);
     device->SetVertexBuffer(m_vertexBuffer);

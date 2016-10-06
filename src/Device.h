@@ -51,6 +51,10 @@ public:
     void Clear();
 
     void SetCamera(Camera* camera);
+
+    void SetPerFrameConstants();
+    void SetPerObjectConstants(const DirectX::XMFLOAT4X4& objectWorldMatrix);
+
     void SetVertexBuffer(VertexBuffer* vertexBuffer);
     void SetIndexBuffer(IndexBuffer* indexBuffer);
     void SetVertexShader(VertexShader* shader);
@@ -58,7 +62,6 @@ public:
     void SetTopology(Topology topology);
     void SetMaterial(Material* material); // getting quite weird. reading data from the material here is strange. we're getting to the point where we should expose the underlying device, though that means we expose device-specific stuff to the Material interface
 
-    void SetWorldMatrix(const DirectX::XMMATRIX& worldMatrix);
     void Draw(UINT vertexCount, UINT startVertexLocation);
     void DrawIndexed(UINT vertexCount, UINT startIndexLocation, UINT baseVertexLocation);
 
@@ -71,7 +74,7 @@ private:
     void CreateSwapChain(HWND hWnd);
     void SetupBackBuffer();
     void SetupViewport();
-    void CreateConstantBuffer();
+    void CreateConstantBuffers();
     void CreateNullCamera();
     void CreateDefaultState();
 
@@ -84,16 +87,34 @@ private:
 
     struct ID3D11RasterizerState* m_defaultState;
 
-    // see cbPerObject in SimpleVertex.hlsl
-    struct ConstantBuffer
+    struct PerFrameVertexConstantBuffer
     {
-        DirectX::XMMATRIX m_worldViewProjection; // was XMFLOAT4X4
-        DirectX::XMMATRIX m_world;
     };
-    struct ID3D11Buffer* m_constantBuffer;
+
+    // see cbPerObject in SimpleVertex.hlsl
+    struct PerObjectVertexConstantBuffer
+    {
+        DirectX::XMMATRIX   m_worldViewProjection; // was XMFLOAT4X4
+        DirectX::XMMATRIX   m_world;
+    };
+
+    struct PerFramePixelConstantBuffer
+    {
+        DirectX::XMFLOAT3   m_lightDir;
+        float               m_ambient;
+    };
+
+    struct PerObjectPixelConstantBuffer
+    {
+        //DirectX::XMVECTOR   m_objectColour;
+    };
+
+    struct ID3D11Buffer* m_perFrameVertexConstantBuffer;
+    struct ID3D11Buffer* m_perObjectVertexConstantBuffer;
+    struct ID3D11Buffer* m_perFramePixelConstantBuffer;
+    struct ID3D11Buffer* m_perObjectPixelConstantBuffer;
 
     Camera* GetCamera() { return m_activeCamera ? m_activeCamera : m_nullCamera; }
-    void UpdateCameraVars();
     Camera* m_nullCamera;
     Camera* m_activeCamera;
     DirectX::XMMATRIX m_worldMatrix;

@@ -21,18 +21,26 @@ cbuffer cbPerObject : register(b0)
 struct VS_INPUT
 {
     float4 vPosition    : POSITION;
-//    float3 vNormal      : NORMAL;
-    #ifdef DIFFUSE
+
+    #ifdef LIGHTING
+    float3 vNormal      : NORMAL;
+    #endif
+
+    #ifdef DIFFUSE_TEXTURE
     float2 vTexcoord    : TEXCOORD0;
     #endif
 };
 
 struct VS_OUTPUT
 {
-//    float3 vNormal      : NORMAL;
-    #ifdef DIFFUSE
+    #ifdef LIGHTING
+    float3 vNormal      : NORMAL;
+    #endif
+
+    #ifdef DIFFUSE_TEXTURE
     float2 vTexcoord    : TEXCOORD0;
     #endif
+
     float4 vPosition    : SV_POSITION;
     float4 vSize        : PSIZE; // http://answers.unity3d.com/questions/807548/how-do-i-use-psize-in-a-unity-454-shader.html (tbh, didn't help)
 };
@@ -50,11 +58,13 @@ VS_OUTPUT main(VS_INPUT Input)
     Output.vPosition = Input.vPosition;
     #endif
 
-    #ifdef DIFFUSE
+    #ifdef DIFFUSE_TEXTURE
     Output.vTexcoord = Input.vTexcoord;
     #endif
 
-    //Output.vNormal = mul(Input.vNormal, (float3x3)g_mWorld);
+    #ifdef LIGHTING
+    Output.vNormal = mul(Input.vNormal, (float3x3)g_mWorld);
+    #endif
 
     float size = 1.0f;
     Output.vSize = float4(size, size, size, size);

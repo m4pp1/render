@@ -2,13 +2,16 @@
 #include "SceneObject/SceneObject.h"
 #pragma once
 
+class Device;
+
 class Scene
 {
 public:
-    Scene(class Device* device);
+    Scene();
     ~Scene();
 
     void Update();
+    void Render(Device* device);
 
 private:
 
@@ -16,7 +19,6 @@ private:
     void Import(const char* filename, const struct aiScene* scene);
     void Import(const char* filename, const struct aiScene* srcScene, const struct aiNode* srcNode, SceneObject* dstParent);
 
-    class Device* m_device;
     SceneObject* m_root;
 
     class ShaderCode* m_vertexShaderCode;
