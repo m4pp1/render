@@ -62,15 +62,27 @@ int APIENTRY wWinMain(_In_ HINSTANCE hInstance,
 
     Device device(hWnd);
     Scene scene;
-    scene.Import("duck.dae");
+    //scene.Import("duck.dae");
     //scene.Import("teapots.dae");
     //scene.Import("hierarchy.lwo");
     //scene.Import("kwxport_test_vcolors.dae");
-    //scene.Import("bob.md5mesh"); g_cameraPos.x = -(float)M_PI; g_cameraPos.z = (float)M_PI_2; g_cameraPos.y = 50.0f;
+    scene.Import("bob.md5mesh"); g_cameraPos.y = 50.0f; //g_cameraPos.x = -(float)M_PI; g_cameraPos.z = (float)M_PI_2; 
 
     Bounds sceneBounds = scene.CalcBounds();
-    DirectX::XMVECTOR sceneCentre = sceneBounds.CalcCentre();
-    float sceneRadius = sceneBounds.CalcRadius();
+    DirectX::XMVECTOR sceneCentre;
+    float sceneRadius;
+
+    if (sceneBounds.IsInitialised())
+    {
+        sceneCentre = sceneBounds.CalcCentre();
+        sceneRadius = sceneBounds.CalcRadius();
+    }
+    else
+    {
+        sceneCentre = DirectX::XMLoadFloat3(&DirectX::XMFLOAT3(0, 0, 0));
+        sceneRadius = 10.0f;
+    }
+
 #ifdef ORBIT_CAMERA
 #else
     g_cameraPos.x = DirectX::XMVectorGetX(sceneCentre);

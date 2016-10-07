@@ -14,6 +14,8 @@ class PixelShader;
 class Camera;
 class Texture;
 class Material;
+class BlendState;
+class BlendStateSetup;
 
 class Device
 {
@@ -33,6 +35,7 @@ public:
         Topology_Points,
         Topology_TriList,
         Topology_TriStrip,
+        Topology_LineList,
 
         num_Topology
     };
@@ -40,13 +43,17 @@ public:
     float GetAspect() const { return Width / Height; }
 
     VertexLayout* CreateLayout(const VertexLayoutSetup& setup, ShaderCode* vertexShaderCode);
-    VertexBuffer* CreateVertexBuffer(const void* data, const UINT structSize, const UINT num, VertexLayout* layout);
+    VertexBuffer* CreateVertexBuffer(const void* data, const UINT structSize, const UINT num, VertexLayout* layout, const bool isDynamic);
     IndexBuffer* CreateIndexBuffer(const void* data, const UINT num);
     ShaderCode* Compile(const ShaderCodeSetup& setup);
     VertexShader* CreateVertexShader(ShaderCode* shaderCode);
     PixelShader* CreatePixelShader(ShaderCode* shaderCode);
     Texture* CreateTexture(const std::string& filename);
-    TextureSampler* CreateTextureSampler(TextureSamplerSetup& samplerSetup);
+    TextureSampler* CreateTextureSampler(const TextureSamplerSetup& samplerSetup);
+    BlendState* CreateBlendState(const BlendStateSetup& setup);
+
+    void* Map(VertexBuffer* vertexBuffer);
+    void Unmap(VertexBuffer* vertexBuffer);
 
     void Clear();
 
@@ -61,6 +68,9 @@ public:
     void SetPixelShader(PixelShader* shader);
     void SetTopology(Topology topology);
     void SetMaterial(Material* material); // getting quite weird. reading data from the material here is strange. we're getting to the point where we should expose the underlying device, though that means we expose device-specific stuff to the Material interface
+
+    void PushBlendState(BlendState* blendState);
+    void PopBlendState();
 
     void Draw(UINT vertexCount, UINT startVertexLocation);
     void DrawIndexed(UINT vertexCount, UINT startIndexLocation, UINT baseVertexLocation);
@@ -77,7 +87,8 @@ private:
     void SetupViewport();
     void CreateConstantBuffers();
     void CreateNullCamera();
-    void CreateDefaultState();
+    void CreateDefaultRasterizerState();
+    void CreateDefaultBlendState();
 
     static Device* sm_device;
 
@@ -91,7 +102,7 @@ private:
 
     struct ID3D11RenderTargetView* m_backBuffer; // TODO: add 'view'
 
-    struct ID3D11RasterizerState* m_defaultState;
+    struct ID3D11RasterizerState* m_defaultRasterizerState;
 
     struct PerFrameVertexConstantBuffer
     {
@@ -127,4 +138,7 @@ private:
 
     class MaterialManager* m_materialManager;
     class TextureManager* m_textureManager;
+
+    BlendState* m_defaultBlendState;
+    std::vector<BlendState*> m_blendStateStack;
 };

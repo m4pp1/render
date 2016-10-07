@@ -10,11 +10,15 @@
 #include "Buffer/IndexBuffer.h"
 #include "Material/Material.h"
 #include "Material/MaterialManager.h"
+#include "Mesh/Animation/Skeleton.h"
+#include "Debug/Locators.h"
+#include "Debug/Text.h"
 
 #include "contrib/assimp/include/scene.h"
 
-Mesh::Mesh(const aiMesh* mesh, class Material* material)
+Mesh::Mesh(const aiMesh* mesh, class Material* material, const struct aiScene* srcScene, const struct aiNode* meshNode)
     :   m_material(material)
+    ,   m_skeleton(NULL)
 {
     Device* device = Device::Get();
 
@@ -115,7 +119,7 @@ Mesh::Mesh(const aiMesh* mesh, class Material* material)
         }
     }
 
-    m_vertexBuffer = device->CreateVertexBuffer(dstStart, (UINT)structSize, mesh->mNumVertices, m_layout);
+    m_vertexBuffer = device->CreateVertexBuffer(dstStart, (UINT)structSize, mesh->mNumVertices, m_layout, false);
     m_numVertices = mesh->mNumVertices;
 
     std::vector<UINT32> dstIndices;
@@ -145,6 +149,9 @@ Mesh::Mesh(const aiMesh* mesh, class Material* material)
 
         m_bounds = bounds;
     }
+
+    if (mesh->mNumBones)
+        m_skeleton = BuildSkeleton(mesh, srcScene, meshNode);
 }
 
 Mesh::~Mesh()
@@ -161,6 +168,19 @@ Mesh::~Mesh()
     delete m_layout;
 }
 
+void RenderBone(Bone* bone, const DirectX::XMMATRIX& matrix)
+{
+    DirectX::XMMATRIX boneWorldMatrix = bone->matrix * matrix;
+
+    Locators::Render(boneWorldMatrix);
+    Text::Render3D(bone->name.c_str(), boneWorldMatrix.r[3]);
+
+    for (std::vector<Bone*>::const_iterator iter = bone->children.begin(); iter != bone->children.end(); ++iter)
+    {
+        RenderBone(*iter, boneWorldMatrix);
+    }
+}
+
 void Mesh::Render(Device* device, const DirectX::XMMATRIX& matrix)
 {
     device->SetPerObjectConstants(matrix, m_material->m_hasDiffuseColour ? &m_material->m_diffuseColour : NULL);
@@ -171,4 +191,7 @@ void Mesh::Render(Device* device, const DirectX::XMMATRIX& matrix)
     device->SetMaterial(m_material);
     device->SetTopology(Device::Topology_TriList);
     device->DrawIndexed(m_numIndices, 0, 0);
+
+    if (m_skeleton && 1)
+        RenderBone(m_skeleton->root, matrix);
 }

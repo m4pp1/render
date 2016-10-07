@@ -1,6 +1,8 @@
 #pragma once
 #include "stdafx.h"
 
+struct MaterialSetup;
+
 class Material
 {
 public:
@@ -11,7 +13,7 @@ public:
     const std::string& GetName() { return m_name; }
 
 protected:
-    Material(const std::string& name, struct aiMaterial* data);
+    Material(const MaterialSetup& setup);
     ~Material();
 
     void AddRef();

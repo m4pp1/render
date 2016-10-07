@@ -1,5 +1,6 @@
 #include "stdafx.h"
 #include "Material/MaterialManager.h"
+#include "Material/MaterialSetup.h"
 #include "Material/Material.h"
 
 MaterialManager* MaterialManager::sm_this = NULL;
@@ -23,20 +24,20 @@ MaterialManager::~MaterialManager()
     sm_this = NULL;
 }
 
-Material* MaterialManager::InternalLoad(const std::string& name, aiMaterial* data)
+Material* MaterialManager::InternalLoad(const MaterialSetup& setup)
 {
     for (MaterialList::iterator iter = m_materials.begin(); iter != m_materials.end(); ++iter)
     {
         Material* mat = *iter;
 
-        if (mat->GetName() == name)
+        if (mat->GetName() == setup.m_name)
         {
             mat->AddRef();
             return mat;
         }
     }
 
-    return new Material(name, data);
+    return new Material(setup); // TODO: lol this doesn't actually add it to m_materials. currently all the names are blank so this wouldn't work anyway
 }
 
 void MaterialManager::InternalFree(Material* material)

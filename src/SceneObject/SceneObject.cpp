@@ -1,6 +1,7 @@
 #include "stdafx.h"
 #include "SceneObject.h"
 #include "Device.h"
+#include "Debug/Locators.h"
 
 SceneObject::SceneObject()
     :   m_parent(NULL)
@@ -20,7 +21,8 @@ DirectX::XMMATRIX SceneObject::GetWorldMatrix() const
 {
     if (m_parent)
     {
-        return m_parent->GetWorldMatrix() * m_matrix;
+        //return m_parent->GetWorldMatrix() * m_matrix;
+        return m_matrix * m_parent->GetWorldMatrix();
     }
     else
     {
@@ -30,6 +32,7 @@ DirectX::XMMATRIX SceneObject::GetWorldMatrix() const
 
 void SceneObject::RenderRecursive(Device* device)
 {
+    //Locators::Render(GetWorldMatrix());
     Render(device);
 
     for (SceneObjectList::iterator iter = m_children.begin(); iter != m_children.end(); ++iter)

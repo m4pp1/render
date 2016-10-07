@@ -22,18 +22,24 @@ public:
         m_vertexBuffer->Release();
     }
 
-    static DX11VertexBuffer* Create(ID3D11Device* device, const void* data, const UINT num, VertexLayout* layout)
+    static DX11VertexBuffer* Create(ID3D11Device* device, const void* data, const UINT num, VertexLayout* layout, const bool isDynamic)
     {
         DX11VertexLayout* deviceLayout = (DX11VertexLayout*)layout;
 
         // Fill in a buffer description.
         D3D11_BUFFER_DESC bufferDesc;
-        bufferDesc.Usage = D3D11_USAGE_DEFAULT; // iirc if only written here we can set usage to D3D11_USAGE_IMMUTABLE
+        bufferDesc.Usage = D3D11_USAGE_IMMUTABLE; //D3D11_USAGE_DEFAULT;
         bufferDesc.ByteWidth = deviceLayout->m_structSize * num;
         bufferDesc.BindFlags = D3D11_BIND_VERTEX_BUFFER;
         bufferDesc.CPUAccessFlags = 0;
         bufferDesc.MiscFlags = 0;
         bufferDesc.StructureByteStride = deviceLayout->m_structSize;
+
+        if (isDynamic)
+        {
+            bufferDesc.Usage = D3D11_USAGE_DYNAMIC;
+            bufferDesc.CPUAccessFlags = D3D11_CPU_ACCESS_WRITE;
+        }
 
         // Fill in the subresource data.
         D3D11_SUBRESOURCE_DATA InitData;

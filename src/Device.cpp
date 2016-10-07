@@ -10,10 +10,14 @@
 #include "DX11/DX11VertexShader.h"
 #include "DX11/DX11PixelShader.h"
 #include "DX11/DX11Texture.h"
+#include "DX11/DX11BlendState.h"
 #include "Material/MaterialManager.h"
 #include "Material/Material.h"
 #include "Texture/TextureManager.h"
 #include "Texture/Texture.h"
+#include "State/BlendState.h"
+#include "Debug/Locators.h"
+#include "Debug/Text.h"
 
 #include "contrib/DirectXTex/src/WICTextureLoader.h" // something portable accross win7 to win10 which also supports jpg
 #include "contrib/DirectXTex/src/DirectXTex.h"
@@ -71,17 +75,25 @@ Device::Device(HWND hWnd)
     SetupViewport();
     CreateConstantBuffers();
     CreateNullCamera();
-    CreateDefaultState();
+    CreateDefaultRasterizerState();
+    CreateDefaultBlendState();
 
     m_materialManager = new MaterialManager;
     m_textureManager = new TextureManager;
+
+    Locators::Init(this);
+    Text::Init(this);
 }
 
 Device::~Device()
 {
+    Text::Done();
+    Locators::Done();
+
     delete m_nullCamera;
 
-    m_defaultState->Release();
+    delete m_defaultBlendState;
+    m_defaultRasterizerState->Release();
 
     m_perFrameVertexConstantBuffer->Release();
     m_perObjectVertexConstantBuffer->Release();
@@ -275,14 +287,14 @@ void Device::CreateNullCamera()
     m_nullCamera->SetPerspectiveVars(nullPerspectiveVars);
 }
 
-void Device::CreateDefaultState()
+void Device::CreateDefaultRasterizerState()
 {
     // disable culling
 
     // nb. defaults taken from https://msdn.microsoft.com/en-us/library/windows/desktop/hh404489(v=vs.85).aspx
     D3D11_RASTERIZER_DESC desc;
     desc.FillMode = D3D11_FILL_SOLID;
-    desc.CullMode = /*D3D11_CULL_NONE*/D3D11_CULL_BACK;
+    desc.CullMode = D3D11_CULL_NONE;//D3D11_CULL_BACK;
     desc.FrontCounterClockwise = FALSE;
     desc.DepthBias = 0;
     desc.SlopeScaledDepthBias = 0.0f;
@@ -292,10 +304,17 @@ void Device::CreateDefaultState()
     desc.MultisampleEnable = FALSE;
     desc.AntialiasedLineEnable = FALSE;
 
-    HRESULT hr = m_device->CreateRasterizerState(&desc, &m_defaultState);
+    HRESULT hr = m_device->CreateRasterizerState(&desc, &m_defaultRasterizerState);
     assert(SUCCEEDED(hr));
 
-    m_immediateContext->RSSetState(m_defaultState);
+    m_immediateContext->RSSetState(m_defaultRasterizerState);
+}
+
+void Device::CreateDefaultBlendState()
+{
+    BlendStateSetup defaultBlendState;
+    m_defaultBlendState = CreateBlendState(defaultBlendState);
+    PushBlendState(m_defaultBlendState);
 }
 
 Texture* Device::CreateTexture(const std::string& filename)
@@ -371,9 +390,14 @@ ID3D11ShaderResourceView* Device::LoadTexture(LPCTSTR srcFile)
     return view;
 }
 
-TextureSampler* Device::CreateTextureSampler(class TextureSamplerSetup& samplerSetup)
+TextureSampler* Device::CreateTextureSampler(const class TextureSamplerSetup& samplerSetup)
 {
     return DX11TextureSampler::Create(m_device, samplerSetup);
+}
+
+BlendState* Device::CreateBlendState(const BlendStateSetup& setup)
+{
+    return DX11BlendState::Create(m_device, setup);
 }
 
 // semantics: https://msdn.microsoft.com/en-us/library/windows/desktop/bb509647(v=vs.85).aspx
@@ -382,9 +406,9 @@ VertexLayout* Device::CreateLayout(const VertexLayoutSetup& setup, class ShaderC
     return DX11VertexLayout::Create(m_device, setup, vertexShaderCode);
 }
 
-VertexBuffer* Device::CreateVertexBuffer(const void* data, const UINT structSize, const UINT num, class VertexLayout* layout)
+VertexBuffer* Device::CreateVertexBuffer(const void* data, const UINT structSize, const UINT num, class VertexLayout* layout, const bool isDynamic)
 {
-    return DX11VertexBuffer::Create(m_device, data, num, layout);
+    return DX11VertexBuffer::Create(m_device, data, num, layout, isDynamic);
 }
 
 IndexBuffer* Device::CreateIndexBuffer(const void* data, const UINT num)
@@ -407,11 +431,31 @@ PixelShader* Device::CreatePixelShader(ShaderCode* shaderCode)
     return DX11PixelShader::Create(m_device, shaderCode);
 }
 
+void* Device::Map(VertexBuffer* vertexBuffer)
+{
+    DX11VertexBuffer* deviceVertexBuffer = (DX11VertexBuffer*)vertexBuffer;
+
+    D3D11_MAPPED_SUBRESOURCE resource;
+    HRESULT hr = m_immediateContext->Map(deviceVertexBuffer->m_vertexBuffer, 0, D3D11_MAP_WRITE_DISCARD, 0, &resource);
+    assert(SUCCEEDED(hr));
+
+    return resource.pData;
+}
+
+void Device::Unmap(VertexBuffer* vertexBuffer)
+{
+    DX11VertexBuffer* deviceVertexBuffer = (DX11VertexBuffer*)vertexBuffer;
+    m_immediateContext->Unmap(deviceVertexBuffer->m_vertexBuffer, 0);
+}
+
 void Device::Clear()
 {
     float clearColour[4] = { 0.0f, 0.2f, 0.4f, 1.0f };
     m_immediateContext->ClearRenderTargetView(m_backBuffer, clearColour); // D3DXCOLOR(rgba) should work?
     m_immediateContext->ClearDepthStencilView(m_depthStencilView, D3D11_CLEAR_DEPTH | D3D11_CLEAR_STENCIL, 1.0f, 0);
+
+    //Locators::Render(DirectX::XMMatrixIdentity());
+    //Text::Render3D("Hello, world", DirectX::XMLoadFloat3(&DirectX::XMFLOAT3(0, 0, 0)));
 }
 
 void Device::SetVertexShader(VertexShader* shader)
@@ -462,6 +506,7 @@ void Device::SetTopology(Topology topology)
     case Topology_Points:   dxTopology = D3D_PRIMITIVE_TOPOLOGY_POINTLIST;      break;
     case Topology_TriList:  dxTopology = D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST;   break;
     case Topology_TriStrip: dxTopology = D3D_PRIMITIVE_TOPOLOGY_TRIANGLESTRIP;  break;
+    case Topology_LineList: dxTopology = D3D_PRIMITIVE_TOPOLOGY_LINELIST;       break;
     default:                assert(0);                                          break;
     }
     m_immediateContext->IASetPrimitiveTopology(dxTopology);
@@ -532,6 +577,25 @@ void Device::SetMaterial(Material* material)
         m_immediateContext->PSSetSamplers(0, 1, &diffuseSampler->m_samplerState);
         m_immediateContext->PSSetShaderResources(0, 1, &texture->m_view);
     }
+}
+
+void Device::PushBlendState(BlendState* blendState)
+{
+    DX11BlendState* deviceBlendState = (DX11BlendState*)blendState;
+
+    m_blendStateStack.push_back(blendState);
+    m_immediateContext->OMSetBlendState(deviceBlendState->m_blendState, NULL, 0xffffffff);
+}
+
+void Device::PopBlendState()
+{
+    m_blendStateStack.pop_back();
+
+    assert(m_blendStateStack.size());
+    BlendState* blendState = m_blendStateStack.back();
+    DX11BlendState* deviceBlendState = (DX11BlendState*)blendState;
+
+    m_immediateContext->OMSetBlendState(deviceBlendState->m_blendState, NULL, 0xffffffff);
 }
 
 void Device::Draw(UINT vertexCount, UINT startVertexLocation)

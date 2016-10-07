@@ -10,11 +10,12 @@ class VertexBuffer;
 class IndexBuffer;
 class Material;
 class Device;
+struct Skeleton;
 
 class Mesh
 {
 public:
-    Mesh(const struct aiMesh* mesh, Material* material); // parameter not good. this shouldn't be dependant on assimp
+    Mesh(const struct aiMesh* mesh, Material* material, const struct aiScene* srcScene, const struct aiNode* meshNode); // parameter not good. this shouldn't be dependant on assimp
     ~Mesh();
 
     void Render(Device* device, const DirectX::XMMATRIX& matrix);
@@ -31,6 +32,6 @@ private:
     IndexBuffer* m_indexBuffer;
     Material* m_material;
     unsigned int m_numVertices, m_numIndices;
-
     Bounds m_bounds;
+    Skeleton* m_skeleton;
 };

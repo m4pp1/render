@@ -12,6 +12,8 @@ public:
 
     }
 
+    bool IsInitialised() const { return m_init; }
+
     void Set(const DirectX::XMVECTOR bmin, const DirectX::XMVECTOR bmax)
     {
         m_min = bmin;

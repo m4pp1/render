@@ -56,6 +56,15 @@
     <Filter Include="clag\very">
       <UniqueIdentifier>{2e950688-a0c1-415b-8ef2-60f436ef3298}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Renderer\Mesh\Animation">
+      <UniqueIdentifier>{e39ccf0f-7567-4b0f-a17d-f3b2c054b035}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Renderer\Debug">
+      <UniqueIdentifier>{008d94fb-29ca-44bc-803f-788e580a8e02}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Renderer\State">
+      <UniqueIdentifier>{c675162a-d100-406b-896d-2e040717a74e}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <Text Include="ReadMe.txt" />
@@ -150,6 +159,15 @@
     </ClCompile>
     <ClCompile Include="src\stdafx.cpp">
       <Filter>clag\very</Filter>
+    </ClCompile>
+    <ClCompile Include="src\Mesh\Animation\Skeleton.cpp">
+      <Filter>Renderer\Mesh\Animation</Filter>
+    </ClCompile>
+    <ClCompile Include="src\Debug\Locators.cpp">
+      <Filter>Renderer\Debug</Filter>
+    </ClCompile>
+    <ClCompile Include="src\Debug\Text.cpp">
+      <Filter>Renderer\Debug</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
@@ -362,6 +380,24 @@
     </ClInclude>
     <ClInclude Include="src\targetver.h">
       <Filter>clag\very</Filter>
+    </ClInclude>
+    <ClInclude Include="src\Mesh\Animation\Skeleton.h">
+      <Filter>Renderer\Mesh\Animation</Filter>
+    </ClInclude>
+    <ClInclude Include="src\Debug\Locators.h">
+      <Filter>Renderer\Debug</Filter>
+    </ClInclude>
+    <ClInclude Include="src\Debug\Text.h">
+      <Filter>Renderer\Debug</Filter>
+    </ClInclude>
+    <ClInclude Include="src\Material\MaterialSetup.h">
+      <Filter>Renderer\Material</Filter>
+    </ClInclude>
+    <ClInclude Include="src\State\BlendState.h">
+      <Filter>Renderer\State</Filter>
+    </ClInclude>
+    <ClInclude Include="src\DX11\DX11BlendState.h">
+      <Filter>Renderer\DX11</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>

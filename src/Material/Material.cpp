@@ -1,59 +1,30 @@
 #include "stdafx.h"
 #include "Material/Material.h"
+#include "Material/MaterialSetup.h"
 #include "Texture/Texture.h"
 #include "Texture/TextureSampler.h"
 #include "Texture/TextureManager.h"
 #include "Device.h"
-#include "Contrib/AssImp/include/material.h"
 
-Material::Material(const std::string& name, aiMaterial* data)
-    :   m_name(name)
+Material::Material(const MaterialSetup& setup)
+    :   m_name(setup.m_name)
     ,   m_refCount(1)
     ,   m_diffuseTexture(NULL)
     ,   m_diffuseSampler(NULL)
     ,   m_hasDiffuseColour(false)
 {
-    for (unsigned int t = 0; t < data->GetTextureCount(aiTextureType_DIFFUSE); ++t)
+    for(std::vector<TextureSetup>::const_iterator iter = setup.m_texture.begin(); iter != setup.m_texture.end(); ++iter)
     {
-        aiString path;
-        aiTextureMapping mapping = aiTextureMapping_UV;
-        unsigned int texCoordIndex = 0;
-        float blend = 1.0f;
-        union { aiTextureOp op; UINT64 fudge; } textureOp; // these enums aren't properly padded to 64bit. without this, we corrupt the stack
-        union { aiTextureMapMode mode; UINT64 fudge; } mapMode;
-        textureOp.op = aiTextureOp_Multiply;
-        mapMode.mode = aiTextureMapMode_Wrap;
+        const TextureSetup& textureSetup = *iter;
 
-        aiReturn result = data->GetTexture(aiTextureType_DIFFUSE, t, &path, &mapping, &texCoordIndex, &blend, /*&op, &mode*/&textureOp.op, &mapMode.mode);
-        assert(result == aiReturn_SUCCESS);
-        assert(mapping == aiTextureMapping_UV);
-        //TEMP_REMOVE:assert(texCoordIndex == 0);
-
-        m_diffuseTexture = TextureManager::Load(path.C_Str());
-
-        TextureSamplerSetup::Addressing addressing = TextureSamplerSetup::num_Addressing;
-        switch (mapMode.mode)
-        {
-        case aiTextureMapMode_Wrap:     addressing = TextureSamplerSetup::Addressing_Wrap;      break;
-        case aiTextureMapMode_Clamp:    addressing = TextureSamplerSetup::Addressing_Clamp;     break;
-        case aiTextureMapMode_Mirror:   addressing = TextureSamplerSetup::Addressing_Mirror;    break;
-        default:                        assert(0);                                              break;
-        }
-
-        TextureSamplerSetup diffuseSamplerSetup;
-        diffuseSamplerSetup.m_uAddressing = addressing;
-        diffuseSamplerSetup.m_vAddressing = addressing;
-        m_diffuseSampler = Device::Get()->CreateTextureSampler(diffuseSamplerSetup);
+        m_diffuseTexture = TextureManager::Load(textureSetup.m_path);
+        m_diffuseSampler = Device::Get()->CreateTextureSampler(textureSetup.m_sampler);
     }
 
-    aiColor3D diffuseColour;
-    if (data->Get(AI_MATKEY_COLOR_DIFFUSE, diffuseColour) == aiReturn_SUCCESS)
+    if (setup.m_hasDiffuseColour)
     {
         m_hasDiffuseColour = true;
-        m_diffuseColour.x = diffuseColour.r;
-        m_diffuseColour.y = diffuseColour.g;
-        m_diffuseColour.z = diffuseColour.b;
-        m_diffuseColour.w = 1.0f;
+        m_diffuseColour = setup.m_diffuseColour;
     }
 }
 
