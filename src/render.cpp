@@ -20,7 +20,7 @@ WCHAR szWindowClass[MAX_LOADSTRING];            // the main window class name
 const float CameraMoveSpeed = 1.0f;
 const float CameraRotateSpeed = ((float)M_PI * 2.0f) / 60.0f;
 
-#define ORBIT_CAMERA
+//#define ORBIT_CAMERA
 
 #ifdef ORBIT_CAMERA
 DirectX::XMFLOAT3 g_cameraPos(0, 0, 0);
@@ -141,7 +141,10 @@ int APIENTRY wWinMain(_In_ HINSTANCE hInstance,
         eye.x += g_cameraLook.x;
         eye.y += g_cameraLook.y;
         eye.z += g_cameraLook.z;
-        camera.LookAt(g_cameraPos, eye, up);
+        camera.LookAt(
+            DirectX::XMLoadFloat3(&g_cameraPos), 
+            DirectX::XMLoadFloat3(&eye), 
+            DirectX::XMLoadFloat3(&up));
 #endif
 
         device.SetCamera(&camera);
