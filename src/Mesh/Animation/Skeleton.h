@@ -6,7 +6,6 @@ struct Bone
     std::string         name;
     DirectX::XMMATRIX   matrix;
     std::vector<Bone*>  children;
-    Bone*               parent; // temp hack
 };
 
 struct Skeleton

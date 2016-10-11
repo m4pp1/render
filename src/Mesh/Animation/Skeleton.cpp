@@ -66,22 +66,10 @@ void BuildSkeletonFromNode(const aiMesh* mesh, aiNode* srcNode, Skeleton* skelet
 
         Bone* newBone = new Bone;
         newBone->name = srcNode->mName.C_Str();
-        newBone->matrix = srcBone ? DirectX::XMMatrixTranspose(DirectX::XMLoadFloat4x4((const DirectX::XMFLOAT4X4*)&srcBone->mOffsetMatrix)) : DirectX::XMMatrixIdentity();
-        if (srcBone)
-        {
-            DirectX::XMMATRIX matrix = DirectX::XMLoadFloat4x4((const DirectX::XMFLOAT4X4*)&srcBone->mOffsetMatrix);
-            matrix = DirectX::XMMatrixTranspose(matrix);
-            //matrix = DirectX::XMMatrixInverse(NULL, matrix);
-
-            newBone->matrix = srcNodeMatrix;//matrix;//matrix * srcNodeMatrix;//srcNodeMatrix * matrix;
-        }
-        else
-            newBone->matrix = srcNodeMatrix;// DirectX::XMMatrixIdentity();
-
-        newBone->parent = dstParentBone;
-
         if (isRootNode)
             newBone->matrix = DirectX::XMMatrixIdentity();
+        else
+            newBone->matrix = srcNodeMatrix;
 
         if (isRootNode)
             skeleton->root = newBone;
@@ -103,7 +91,7 @@ Skeleton* BuildSkeleton(const aiMesh* mesh, const aiScene* srcScene, const struc
 
     // start traversal from the parent of the mesh
     Skeleton* skeleton = new Skeleton;
-    BuildSkeletonFromNode(mesh, /*srcScene->mRootNode*/(aiNode*)meshNode->mParent, skeleton, NULL, keepBoneMap, true);
+    BuildSkeletonFromNode(mesh, (aiNode*)meshNode->mParent, skeleton, NULL, keepBoneMap, true);
 
     return skeleton;
 }
