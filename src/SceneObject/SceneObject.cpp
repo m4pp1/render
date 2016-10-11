@@ -2,6 +2,7 @@
 #include "SceneObject.h"
 #include "Device.h"
 #include "Debug/Locators.h"
+#include "Debug/Text.h"
 
 SceneObject::SceneObject()
     :   m_parent(NULL)
@@ -33,6 +34,7 @@ DirectX::XMMATRIX SceneObject::GetWorldMatrix() const
 void SceneObject::RenderRecursive(Device* device)
 {
     //Locators::Render(GetWorldMatrix());
+    //Text::Render3D(m_name.c_str(), GetWorldMatrix().r[3]);
     Render(device);
 
     for (SceneObjectList::iterator iter = m_children.begin(); iter != m_children.end(); ++iter)

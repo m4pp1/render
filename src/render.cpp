@@ -20,7 +20,7 @@ WCHAR szWindowClass[MAX_LOADSTRING];            // the main window class name
 const float CameraMoveSpeed = 1.0f;
 const float CameraRotateSpeed = ((float)M_PI * 2.0f) / 60.0f;
 
-//#define ORBIT_CAMERA
+#define ORBIT_CAMERA
 
 #ifdef ORBIT_CAMERA
 DirectX::XMFLOAT3 g_cameraPos(0, 0, 0);

@@ -170,14 +170,14 @@ Mesh::~Mesh()
 
 void RenderBone(Bone* bone, const DirectX::XMMATRIX& matrix)
 {
-    DirectX::XMMATRIX boneWorldMatrix = bone->matrix * matrix;
+    DirectX::XMMATRIX boneWorldMatrix = matrix * bone->matrix;// *matrix;
 
     Locators::Render(boneWorldMatrix);
     Text::Render3D(bone->name.c_str(), boneWorldMatrix.r[3]);
 
     for (std::vector<Bone*>::const_iterator iter = bone->children.begin(); iter != bone->children.end(); ++iter)
     {
-        RenderBone(*iter, boneWorldMatrix);
+        RenderBone(*iter, /*boneWorldMatrix*/matrix);
     }
 }
 
