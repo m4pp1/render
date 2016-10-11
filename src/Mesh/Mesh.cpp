@@ -11,8 +11,6 @@
 #include "Material/Material.h"
 #include "Material/MaterialManager.h"
 #include "Mesh/Animation/Skeleton.h"
-#include "Debug/Locators.h"
-#include "Debug/Text.h"
 
 #include "contrib/assimp/include/scene.h"
 
@@ -168,19 +166,6 @@ Mesh::~Mesh()
     delete m_layout;
 }
 
-void RenderBone(Bone* bone, const DirectX::XMMATRIX& matrix)
-{
-    DirectX::XMMATRIX boneWorldMatrix = bone->matrix * matrix;
-
-    Locators::Render(boneWorldMatrix);
-    Text::Render3D(bone->name.c_str(), boneWorldMatrix.r[3], DirectX::XMFLOAT4(1, 1, 0, 1));
-
-    for (std::vector<Bone*>::const_iterator iter = bone->children.begin(); iter != bone->children.end(); ++iter)
-    {
-        RenderBone(*iter, boneWorldMatrix);
-    }
-}
-
 void Mesh::Render(Device* device, const DirectX::XMMATRIX& matrix)
 {
     device->SetPerObjectConstants(matrix, m_material->m_hasDiffuseColour ? &m_material->m_diffuseColour : NULL);
@@ -193,5 +178,5 @@ void Mesh::Render(Device* device, const DirectX::XMMATRIX& matrix)
     device->DrawIndexed(m_numIndices, 0, 0);
 
     if (m_skeleton && 1)
-        RenderBone(m_skeleton->root, matrix);
+        m_skeleton->Render(matrix);
 }

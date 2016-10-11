@@ -3,6 +3,8 @@
 
 struct Bone
 {
+    void Render(const DirectX::XMMATRIX& parentMatrix);
+
     std::string         name;
     DirectX::XMMATRIX   matrix;
     std::vector<Bone*>  children;
@@ -10,6 +12,8 @@ struct Bone
 
 struct Skeleton
 {
+    void Render(const DirectX::XMMATRIX& matrix) { root->Render(matrix); }
+
     Bone*               root;
 };
 

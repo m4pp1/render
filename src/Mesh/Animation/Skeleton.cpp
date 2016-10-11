@@ -1,6 +1,8 @@
 #include "stdafx.h"
 #include "Mesh/Animation/Skeleton.h"
 #include "contrib/assimp/include/scene.h"
+#include "Debug/Locators.h"
+#include "Debug/Text.h"
 
 aiNode* FindNode(const aiString& name, aiNode* node)
 {
@@ -95,3 +97,17 @@ Skeleton* BuildSkeleton(const aiMesh* mesh, const aiScene* srcScene, const struc
 
     return skeleton;
 }
+
+void Bone::Render(const DirectX::XMMATRIX& parentMatrix)
+{
+    DirectX::XMMATRIX boneWorldMatrix = matrix * parentMatrix;
+
+    Locators::Render(boneWorldMatrix);
+    Text::Render3D(name.c_str(), boneWorldMatrix.r[3], DirectX::XMFLOAT4(1, 1, 0, 1));
+
+    for (std::vector<Bone*>::const_iterator iter = children.begin(); iter != children.end(); ++iter)
+    {
+        (*iter)->Render(boneWorldMatrix);
+    }
+}
+
