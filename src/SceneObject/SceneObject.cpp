@@ -34,7 +34,7 @@ DirectX::XMMATRIX SceneObject::GetWorldMatrix() const
 void SceneObject::RenderRecursive(Device* device)
 {
     //Locators::Render(GetWorldMatrix());
-    //Text::Render3D(m_name.c_str(), GetWorldMatrix().r[3]);
+    //Text::Render3D(m_name.c_str(), GetWorldMatrix().r[3], DirectX::XMFLOAT4(1, 1, 1, 1));
     Render(device);
 
     for (SceneObjectList::iterator iter = m_children.begin(); iter != m_children.end(); ++iter)

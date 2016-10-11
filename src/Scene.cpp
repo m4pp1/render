@@ -233,7 +233,7 @@ void Scene::Import(const char* filename, const aiScene* srcScene, const aiNode* 
         Mesh* dstMesh = new Mesh(srcMesh, dstMaterial, srcScene, srcNode);
         MeshSceneObject* meshSceneObject = new MeshSceneObject(dstMesh);
         meshSceneObject->SetName(srcMesh->mName.C_Str()); // TODO: possibly set the name on the mesh itself too?
-        meshSceneObject->SetLocalMatrix(dstMatrix);
+        //NO,DONE_ON_PARENT:meshSceneObject->SetLocalMatrix(dstMatrix);
 
         dstParent->AddChild(meshSceneObject);
         meshSceneObject->SetParent(dstParent); // TODO: implicit?

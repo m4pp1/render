@@ -168,16 +168,28 @@ Mesh::~Mesh()
     delete m_layout;
 }
 
+DirectX::XMMATRIX GetBoneMatrix(Bone *bone)
+{
+    if (bone->parent)
+    {
+        return bone->matrix * GetBoneMatrix(bone->parent);
+        //return GetBoneMatrix(bone->parent) * bone->matrix;
+    }
+    else
+        return bone->matrix;
+}
+
 void RenderBone(Bone* bone, const DirectX::XMMATRIX& matrix)
 {
-    DirectX::XMMATRIX boneWorldMatrix = matrix * bone->matrix;// *matrix;
+    DirectX::XMMATRIX boneWorldMatrix = GetBoneMatrix(bone);
+    boneWorldMatrix = bone->matrix * matrix;
 
     Locators::Render(boneWorldMatrix);
-    Text::Render3D(bone->name.c_str(), boneWorldMatrix.r[3]);
+    Text::Render3D(bone->name.c_str(), boneWorldMatrix.r[3], DirectX::XMFLOAT4(1, 1, 0, 1));
 
     for (std::vector<Bone*>::const_iterator iter = bone->children.begin(); iter != bone->children.end(); ++iter)
     {
-        RenderBone(*iter, /*boneWorldMatrix*/matrix);
+        RenderBone(*iter, boneWorldMatrix);
     }
 }
 
@@ -190,8 +202,8 @@ void Mesh::Render(Device* device, const DirectX::XMMATRIX& matrix)
     device->SetIndexBuffer(m_indexBuffer);
     device->SetMaterial(m_material);
     device->SetTopology(Device::Topology_TriList);
-    device->DrawIndexed(m_numIndices, 0, 0);
+    //device->DrawIndexed(m_numIndices, 0, 0);
 
     if (m_skeleton && 1)
-        RenderBone(m_skeleton->root, matrix);
+        RenderBone(m_skeleton->root, matrix/*DirectX::XMMatrixIdentity()*/);
 }

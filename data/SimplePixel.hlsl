@@ -54,16 +54,16 @@ float4 main(PS_INPUT Input) : SV_TARGET
 {
     float4 colour = float4(1,1,1,1);
 
+    #ifdef DIFFUSE_TEXTURE
+    colour = g_txDiffuse.Sample(g_samLinear, Input.vTexcoord);
+    #endif
+
     #ifdef OBJECT_COLOUR
     colour = colour * g_vObjectColor;
     #endif
 
     #ifdef VERTEX_COLOURS
     colour = colour * Input.vColour;
-    #endif
-
-    #ifdef DIFFUSE_TEXTURE
-    colour = g_txDiffuse.Sample(g_samLinear, Input.vTexcoord);
     #endif
 
     #ifdef LIGHTING

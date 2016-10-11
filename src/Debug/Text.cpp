@@ -102,7 +102,7 @@ namespace Text
     }
 
     // note: to render 2D, we'd need to make the view/perspective matrix transform optional. this is doable with defines
-    void Render3D(const char* text, DirectX::XMVECTOR pos)
+    void Render3D(const char* text, DirectX::XMVECTOR pos, DirectX::XMFLOAT4 colour)
     {
         float x = DirectX::XMVectorGetX(pos);
         float y = DirectX::XMVectorGetY(pos);
@@ -153,6 +153,8 @@ namespace Text
             vertex[1].texcoord = DirectX::XMFLOAT2(umax, vmax);
             vertex[2].texcoord = DirectX::XMFLOAT2(umin, vmin);
             vertex[3].texcoord = DirectX::XMFLOAT2(umax, vmin);
+
+            vertex[0].colour = vertex[1].colour = vertex[2].colour = vertex[3].colour = colour;
 
             g_device->Unmap(g_vertexBuffer);
 
