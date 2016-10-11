@@ -131,7 +131,8 @@ void Scene::Import(const char* filename)
 {
     if (SetCurrentDirectory(L"models"))
     {
-        const aiScene* scene = aiImportFile(filename, aiProcess_CalcTangentSpace | aiProcess_Triangulate | aiProcess_JoinIdenticalVertices | aiProcess_SortByPType);
+        const aiScene* scene = aiImportFile(filename, aiProcess_CalcTangentSpace | aiProcess_Triangulate | aiProcess_JoinIdenticalVertices | aiProcess_SortByPType
+            | aiProcess_ConvertToLeftHanded);
         if (!scene)
         {
             OutputDebugStringA(aiGetErrorString());

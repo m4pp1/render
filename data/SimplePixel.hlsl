@@ -70,7 +70,7 @@ float4 main(PS_INPUT Input) : SV_TARGET
     float fLighting = saturate(dot(g_vLightDir, Input.vNormal));
     fLighting = max(fLighting, g_fAmbient);
 
-    colour = colour * (g_fAmbient + fLighting);
+    colour.rgb = colour.rgb * (g_fAmbient + fLighting);
 
     //colour = float4(Input.vNormal, 1);
     #endif

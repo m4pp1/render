@@ -97,7 +97,7 @@ Mesh::Mesh(const aiMesh* mesh, class Material* material, const struct aiScene* s
         if (hasUV)
         {
             *dst++ = srcUV->x;
-            *dst++ = 1.0f - srcUV->y;
+            *dst++ = srcUV->y;
             ++srcUV;
         }
 

@@ -77,7 +77,7 @@ VS_OUTPUT main(VS_INPUT Input)
     #endif
 
     #ifdef LIGHTING
-    Output.vNormal = mul(Input.vNormal, (float3x3)g_mWorld);
+    Output.vNormal = normalize(mul(Input.vNormal, (float3x3)g_mWorld)); // need normalize() in case of world matrix having scale in
     #endif
 
     //float size = 1.0f;
