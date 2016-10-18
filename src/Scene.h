@@ -31,4 +31,7 @@ private:
     struct ID3D11PixelShader* m_pixelShader;
     struct ID3D11InputLayout* m_layout;
     class VertexBuffer* m_vertexBuffer;
+
+    const size_t SmoothFrames = 32;
+    std::vector<float> m_recentDT;
 };

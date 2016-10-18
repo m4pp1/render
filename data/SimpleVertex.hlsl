@@ -62,10 +62,10 @@ VS_OUTPUT main(VS_INPUT Input)
 
     Input.vPosition.w = 1.0f;
 
-    #if 1
-    Output.vPosition = mul(Input.vPosition, g_mWorldViewProjection);
-    #else
+    #ifdef NO_WORLD_VIEW_PROJECTION_TRANSFORM
     Output.vPosition = Input.vPosition;
+    #else
+    Output.vPosition = mul(Input.vPosition, g_mWorldViewProjection);
     #endif
 
     #ifdef VERTEX_COLOURS

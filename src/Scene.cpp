@@ -5,6 +5,7 @@
 #include "Material/MaterialManager.h"
 #include "Material/MaterialSetup.h"
 #include "Texture/TextureManager.h"
+#include "DebugUtil/Text.h"
 
 #include "SceneObject/MeshSceneObject.h" // not good
 #include "Mesh/Mesh.h" // not good
@@ -67,6 +68,8 @@ Vertex g_cube[] =
 Scene::Scene()
     :   m_root(new SceneObject)
 {
+    m_recentDT.reserve(SmoothFrames);
+
 #if 0
     m_vertexShaderCode = ShaderCode::Compile(ShaderCode::Vertex, L"SimpleVertex.hlsl");
     m_pixelShaderCode = ShaderCode::Compile(ShaderCode::Pixel, L"SimplePixel.hlsl");
@@ -112,6 +115,10 @@ Scene::~Scene()
 
 void Scene::Update(float dt)
 {
+    if (m_recentDT.size() == SmoothFrames)
+        m_recentDT.erase(m_recentDT.begin());
+    m_recentDT.push_back(dt);
+
     m_root->UpdateRecursive(dt);
 }
 
@@ -119,6 +126,15 @@ void Scene::Render(Device* device)
 {
     device->Clear();
     device->SetPerFrameConstants();
+
+    float dt = 0;
+    for (size_t i = 0; i < m_recentDT.size(); ++i)
+        dt += m_recentDT[i];
+    dt /= m_recentDT.size();
+    char a[64];
+    sprintf_s(a, "%.02f fps", 1.0f / dt);
+    Text::Render2D(a, DirectX::XMLoadFloat3(&DirectX::XMFLOAT3(-1.0f, -1.0f, 0)), DirectX::XMFLOAT4(1, 1, 1, 1));
+
     m_root->RenderRecursive(device);
 #if 0
     m_device->SetVertexShader(m_vertexShader);

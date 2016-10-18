@@ -14,13 +14,26 @@
 namespace Text
 {
     float g_textScale = 2.0f;
-    float g_textDepth = 0.1f; // TODO: maybe get near z from camera?
+    float g_textDepth = 0.0f; // TODO: maybe get near z from camera?
 
     Material* g_material;
     Device* g_device;
-    VertexShader* g_vertexShader;
-    PixelShader* g_pixelShader;
-    VertexBuffer* g_vertexBuffer;
+
+    enum TextShaderID
+    {
+        TextShaderID_2D,
+        TextShaderID_3D,
+
+        num_TextShaderID
+    };
+
+    struct TextShader
+    {
+        VertexShader* vertexShader;
+        PixelShader* pixelShader;
+        VertexBuffer* vertexBuffer;
+    } g_textShader[num_TextShaderID];
+
     BlendState* g_blendState;
     DirectX::XMMATRIX g_inverseViewMatrix;
 
@@ -53,30 +66,35 @@ namespace Text
         g_material = MaterialManager::Load(materialSetup);
         assert(g_material);
     
-        ShaderCodeSetup vertexSetup(ShaderType_Vertex, L"SimpleVertex.hlsl");
-        ShaderCodeSetup pixelSetup(ShaderType_Pixel, L"SimplePixel.hlsl");
+        for(size_t i = 0; i < num_TextShaderID; ++i)
+        {
+            ShaderCodeSetup vertexSetup(ShaderType_Vertex, L"SimpleVertex.hlsl");
+            ShaderCodeSetup pixelSetup(ShaderType_Pixel, L"SimplePixel.hlsl");
 
-        vertexSetup.AddDefine("VERTEX_COLOURS", "1");
-        pixelSetup.AddDefine("VERTEX_COLOURS", "1");
+            vertexSetup.AddDefine("VERTEX_COLOURS", "1");
+            pixelSetup.AddDefine("VERTEX_COLOURS", "1");
 
-        vertexSetup.AddDefine("DIFFUSE_TEXTURE", "1");
-        pixelSetup.AddDefine("DIFFUSE_TEXTURE", "1");
+            vertexSetup.AddDefine("DIFFUSE_TEXTURE", "1");
+            pixelSetup.AddDefine("DIFFUSE_TEXTURE", "1");
 
-        std::unique_ptr<ShaderCode> vertexShaderCode = std::unique_ptr<ShaderCode>(device->Compile(vertexSetup));
-        std::unique_ptr<ShaderCode> pixelShaderCode = std::unique_ptr<ShaderCode>(device->Compile(pixelSetup));
+            if (i == TextShaderID_2D)
+                vertexSetup.AddDefine("NO_WORLD_VIEW_PROJECTION_TRANSFORM", "1");
 
-        VertexLayoutSetup layoutSetup;
-        layoutSetup.Add(VertexLayoutSetup::Semantic_Position, 0, VertexLayoutSetup::Format_Float3);
-        layoutSetup.Add(VertexLayoutSetup::Semantic_TexCoord, 0, VertexLayoutSetup::Format_Float2);
-        layoutSetup.Add(VertexLayoutSetup::Semantic_Colour, 0, VertexLayoutSetup::Format_Float4);
-        std::unique_ptr<VertexLayout> layout = std::unique_ptr<VertexLayout>(device->CreateLayout(layoutSetup, vertexShaderCode.get()));
+            std::unique_ptr<ShaderCode> vertexShaderCode = std::unique_ptr<ShaderCode>(device->Compile(vertexSetup));
+            std::unique_ptr<ShaderCode> pixelShaderCode = std::unique_ptr<ShaderCode>(device->Compile(pixelSetup));
 
-        assert(layout->GetStructSize() == sizeof(Vertex));
+            VertexLayoutSetup layoutSetup;
+            layoutSetup.Add(VertexLayoutSetup::Semantic_Position, 0, VertexLayoutSetup::Format_Float3);
+            layoutSetup.Add(VertexLayoutSetup::Semantic_TexCoord, 0, VertexLayoutSetup::Format_Float2);
+            layoutSetup.Add(VertexLayoutSetup::Semantic_Colour, 0, VertexLayoutSetup::Format_Float4);
+            std::unique_ptr<VertexLayout> layout = std::unique_ptr<VertexLayout>(device->CreateLayout(layoutSetup, vertexShaderCode.get()));
 
-        g_vertexShader = device->CreateVertexShader(vertexShaderCode.get());
-        g_pixelShader = device->CreatePixelShader(pixelShaderCode.get());
+            assert(layout->GetStructSize() == sizeof(Vertex));
 
-        g_vertexBuffer = device->CreateVertexBuffer(&g_vertices, (UINT)sizeof(Vertex), ARRAYSIZE(g_vertices), layout.get(), true);
+            g_textShader[i].vertexShader = device->CreateVertexShader(vertexShaderCode.get());
+            g_textShader[i].pixelShader = device->CreatePixelShader(pixelShaderCode.get());
+            g_textShader[i].vertexBuffer = device->CreateVertexBuffer(&g_vertices, (UINT)sizeof(Vertex), ARRAYSIZE(g_vertices), layout.get(), true);
+        }
 
         BlendStateSetup blendStateSetup;
         blendStateSetup.AlphaBlend = TRUE;
@@ -89,9 +107,12 @@ namespace Text
 
         MaterialManager::Free(g_material);
 
-        delete g_vertexBuffer;
-        delete g_vertexShader;
-        delete g_pixelShader;
+        for (size_t i = 0; i < num_TextShaderID; ++i)
+        {
+            delete g_textShader[i].vertexBuffer;
+            delete g_textShader[i].vertexShader;
+            delete g_textShader[i].pixelShader;
+        }
 
         g_device = NULL;
     }
@@ -102,37 +123,15 @@ namespace Text
         g_inverseViewMatrix.r[3] = DirectX::XMLoadFloat4(&DirectX::XMFLOAT4(0, 0, 0, 1));
     }
 
-    // note: to render 2D, we'd need to make the view/perspective matrix transform optional. this is doable with defines
-    void Render3D(const char* text, DirectX::XMVECTOR pos, DirectX::XMFLOAT4 colour)
+    void Render(const char* text, DirectX::XMVECTOR pos, DirectX::XMFLOAT4 colour, TextShader& textShader, float charW, float charH)
     {
-        float x = DirectX::XMVectorGetX(pos);
-        float y = DirectX::XMVectorGetY(pos);
-        float z = DirectX::XMVectorGetZ(pos);
-
-        DirectX::XMMATRIX matrix = g_inverseViewMatrix;
-        matrix.r[3] = pos;
-
-        g_device->SetPerObjectConstants(matrix, NULL);
-        g_device->SetVertexShader(g_vertexShader);
-        g_device->SetPixelShader(g_pixelShader);
-        g_device->SetVertexBuffer(g_vertexBuffer);
+        g_device->SetVertexShader(textShader.vertexShader);
+        g_device->SetPixelShader(textShader.pixelShader);
+        g_device->SetVertexBuffer(textShader.vertexBuffer);
         g_device->SetMaterial(g_material);
         g_device->SetTopology(Device::Topology_TriStrip);
 
         g_device->PushBlendState(g_blendState); // TODO: text shouldn't ztest or (more importantly) zwrite either
-
-        z = z ? z : g_textDepth;
-
-        float fontPixels = 8.0f;
-#if 0 // 2d
-        float displayCharsX = Device::Width / fontPixels;
-        float displayCharsY = Device::Height / fontPixels;
-        float charW = 1.0f / displayCharsX;
-        float charH = 1.0f / displayCharsY;
-#else
-        float charW = g_textScale;
-        float charH = g_textScale;
-#endif
 
         const char* textStart = text;
         for (;*text; ++text)
@@ -146,7 +145,7 @@ namespace Text
             float umax = umin + (1 / 16.0f);
             float vmax = vmin + (1 / 16.0f);
 
-            Vertex* vertex = (Vertex*)g_device->Map(g_vertexBuffer);
+            Vertex* vertex = (Vertex*)g_device->Map(textShader.vertexBuffer);
 
             vertex[0].position = DirectX::XMFLOAT3(0, 0, 0);
             vertex[1].position = DirectX::XMFLOAT3(0 + charW, 0, 0);
@@ -156,6 +155,8 @@ namespace Text
             for (unsigned int i = 0; i < 4; ++i)
             {
                 vertex[i].position.x += (text - textStart) * charW;
+                vertex[i].position.x += DirectX::XMVectorGetX(pos);
+                vertex[i].position.y += DirectX::XMVectorGetY(pos);
             }
             
             // vmax/min usage flipped due to upside down texture
@@ -166,11 +167,35 @@ namespace Text
 
             vertex[0].colour = vertex[1].colour = vertex[2].colour = vertex[3].colour = colour;
 
-            g_device->Unmap(g_vertexBuffer);
+            g_device->Unmap(textShader.vertexBuffer);
 
             g_device->Draw(4, 0);
         }
  
         g_device->PopBlendState();
+    }
+
+    void Render2D(const char* text, DirectX::XMVECTOR pos, DirectX::XMFLOAT4 colour)
+    {
+        DirectX::XMMATRIX matrix = DirectX::XMMatrixTranslationFromVector(pos);
+        g_device->SetPerObjectConstants(matrix, NULL);
+
+        float fontPixels = 16.0f;
+        float displayCharsX = Device::Width / fontPixels;
+        float displayCharsY = Device::Height / fontPixels;
+        float charW = 1.0f / displayCharsX;
+        float charH = 1.0f / displayCharsY;
+
+        Render(text, pos, colour, g_textShader[TextShaderID_2D], charW, charH);
+    }
+
+    void Render3D(const char* text, DirectX::XMVECTOR pos, DirectX::XMFLOAT4 colour)
+    {
+        DirectX::XMMATRIX matrix = g_inverseViewMatrix;
+        matrix.r[3] = pos;
+
+        g_device->SetPerObjectConstants(matrix, NULL);
+
+        Render(text, DirectX::g_XMZero, colour, g_textShader[TextShaderID_3D], g_textScale, g_textScale);
     }
 }
