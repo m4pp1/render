@@ -11,8 +11,6 @@
 #include "Material/MaterialManager.h"
 #include "State/BlendState.h"
 
-extern DirectX::XMMATRIX g_cameraRotate; // TODO: clean this up
-
 namespace Text
 {
     float g_textScale = 2.0f;
@@ -27,6 +25,7 @@ namespace Text
     VertexLayout* g_layout;
     VertexBuffer* g_vertexBuffer;
     BlendState* g_blendState;
+    DirectX::XMMATRIX g_inverseViewMatrix;
 
     struct Vertex
     {
@@ -103,6 +102,12 @@ namespace Text
         g_device = NULL;
     }
 
+    void SetViewMatrix(const DirectX::XMMATRIX& viewMatrix)
+    {
+        g_inverseViewMatrix = DirectX::XMMatrixInverse(NULL, viewMatrix);
+        g_inverseViewMatrix.r[3] = DirectX::XMLoadFloat4(&DirectX::XMFLOAT4(0, 0, 0, 1));
+    }
+
     // note: to render 2D, we'd need to make the view/perspective matrix transform optional. this is doable with defines
     void Render3D(const char* text, DirectX::XMVECTOR pos, DirectX::XMFLOAT4 colour)
     {
@@ -110,7 +115,10 @@ namespace Text
         float y = DirectX::XMVectorGetY(pos);
         float z = DirectX::XMVectorGetZ(pos);
 
-        g_device->SetPerObjectConstants(DirectX::XMMatrixIdentity(), NULL);
+        DirectX::XMMATRIX matrix = g_inverseViewMatrix;
+        matrix.r[3] = pos;
+
+        g_device->SetPerObjectConstants(matrix, NULL);
         g_device->SetVertexShader(g_vertexShader);
         g_device->SetPixelShader(g_pixelShader);
         g_device->SetVertexBuffer(g_vertexBuffer);
@@ -133,7 +141,7 @@ namespace Text
 #endif
 
         const char* textStart = text;
-        for (;*text; ++text, x += charW)
+        for (;*text; ++text)
         {
             // this is horribly inefficient, but very usable
             // not intended for production use in this state
@@ -146,15 +154,6 @@ namespace Text
 
             Vertex* vertex = (Vertex*)g_device->Map(g_vertexBuffer);
 
-#if 0
-            vertex[0].position = DirectX::XMFLOAT3(x, y, z);
-            vertex[1].position = DirectX::XMFLOAT3(x + charW, y, z);
-            vertex[2].position = DirectX::XMFLOAT3(x, y + charH, z);
-            vertex[3].position = DirectX::XMFLOAT3(x + charW, y + charH, z);
-
-            for(unsigned int i = 0; i < 4; ++i)
-                DirectX::XMStoreFloat3(&vertex[i].position, DirectX::XMVector3Transform(DirectX::XMLoadFloat3(&vertex[i].position), g_cameraRotate));
-#else
             vertex[0].position = DirectX::XMFLOAT3(0, 0, 0);
             vertex[1].position = DirectX::XMFLOAT3(0 + charW, 0, 0);
             vertex[2].position = DirectX::XMFLOAT3(0, 0 + charH, 0);
@@ -163,14 +162,7 @@ namespace Text
             for (unsigned int i = 0; i < 4; ++i)
             {
                 vertex[i].position.x += (text - textStart) * charW;
-                DirectX::XMStoreFloat3(&vertex[i].position, DirectX::XMVector3Transform(DirectX::XMLoadFloat3(&vertex[i].position), g_cameraRotate));
-                vertex[i].position.x += x;
-                vertex[i].position.y += y;
-                vertex[i].position.z += z;
             }
-
-            x -= charW; // undoes what the end of the loop will do
-#endif
             
             // vmax/min usage flipped due to upside down texture
             vertex[0].texcoord = DirectX::XMFLOAT2(umin, vmax);

@@ -24,7 +24,6 @@ const float CameraRotateSpeed = ((float)M_PI * 2.0f) / 60.0f;
 
 #ifdef ORBIT_CAMERA
 DirectX::XMFLOAT3 g_cameraPos(0, 0, 0);
-DirectX::XMMATRIX g_cameraRotate; // HACK!
 #else
 DirectX::XMFLOAT3 g_cameraPos(0, 0, -300);
 DirectX::XMFLOAT3 g_cameraLook(0, 0, 1);
@@ -164,7 +163,6 @@ int APIENTRY wWinMain(_In_ HINSTANCE hInstance,
             sceneCentre,
             up);
 
-        g_cameraRotate = rot;
 #else
         // extremely circuitous way of calculating 'up'. not a great vector class
         DirectX::XMFLOAT3 up;
@@ -188,7 +186,6 @@ int APIENTRY wWinMain(_In_ HINSTANCE hInstance,
             DirectX::XMLoadFloat3(&eye), 
             DirectX::XMLoadFloat3(&up));
 #endif
-
         device.SetCamera(&camera);
 
         float dt = timer.Update();

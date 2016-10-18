@@ -26,6 +26,8 @@ public:
     void LookAt(const DirectX::XMVECTOR& eye, const DirectX::XMVECTOR& at, const DirectX::XMVECTOR& up); // nb. at = eye + look
     void SetPerspectiveVars(const PerspectiveVars& perspectiveVars);
 
+    const DirectX::XMFLOAT4X4& GetViewMatrix() const { return m_viewMatrix; }
+
 private:
     // nb. don't use 'DirectX::XMMATRIX' members or class can't easily be 'new'd
     DirectX::XMFLOAT4X4 m_viewMatrix;

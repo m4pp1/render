@@ -518,6 +518,9 @@ void Device::SetTopology(Topology topology)
 void Device::SetCamera(Camera* camera)
 {
     m_activeCamera = camera;
+
+    DirectX::XMMATRIX viewMatrix = DirectX::XMLoadFloat4x4(&camera->GetViewMatrix());
+    Text::SetViewMatrix(viewMatrix);
 }
 
 void Device::SetPerFrameConstants()

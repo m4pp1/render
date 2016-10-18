@@ -6,6 +6,7 @@ class Device;
 namespace Text
 {
     void Init(Device* device);
+    void SetViewMatrix(const DirectX::XMMATRIX& viewMatrix);
     void Render3D(const char* text, DirectX::XMVECTOR pos, DirectX::XMFLOAT4 colour);
     void Done();
 }
