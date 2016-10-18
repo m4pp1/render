@@ -69,9 +69,9 @@ void BuildSkeletonFromNode(const aiMesh* mesh, aiNode* srcNode, Skeleton* skelet
 
         Bone* newBone = new Bone;
         newBone->name = srcNode->mName.C_Str();
-        /*BON:if (isRootNode)
-            newBone->matrix = DirectX::XMMatrixIdentity();
-        else*/
+        if (isRootNode)
+            newBone->matrix = DirectX::XMMatrixIdentity(); // discard matrix of root node, as it will be passed to the render function anyway
+        else
             newBone->matrix = srcNodeMatrix;
 
         if (isRootNode)

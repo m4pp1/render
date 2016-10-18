@@ -190,5 +190,5 @@ void Mesh::Render(Device* device, const DirectX::XMMATRIX& matrix)
     //device->DrawIndexed(m_numIndices, 0, 0);
 
     if (m_skeleton && 1)
-        m_skeleton->Render(/*BON:matrix*/DirectX::XMMatrixIdentity());
+        m_skeleton->Render(matrix);
 }
