@@ -1,8 +1,8 @@
 #include "stdafx.h"
 #include "SceneObject.h"
 #include "Device.h"
-#include "Debug/Locators.h"
-#include "Debug/Text.h"
+#include "DebugUtil/Locators.h"
+#include "DebugUtil/Text.h"
 
 SceneObject::SceneObject()
     :   m_parent(NULL)
@@ -28,6 +28,16 @@ DirectX::XMMATRIX SceneObject::GetWorldMatrix() const
     else
     {
         return m_matrix;
+    }
+}
+
+void SceneObject::UpdateRecursive(float dt)
+{
+    Update(dt);
+
+    for (SceneObjectList::iterator iter = m_children.begin(); iter != m_children.end(); ++iter)
+    {
+        (*iter)->UpdateRecursive(dt);
     }
 }
 

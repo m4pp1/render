@@ -16,8 +16,9 @@
 #include "Texture/TextureManager.h"
 #include "Texture/Texture.h"
 #include "State/BlendState.h"
-#include "Debug/Locators.h"
-#include "Debug/Text.h"
+#include "DebugUtil/Locators.h"
+#include "DebugUtil/Text.h"
+#include "DebugUtil/Line.h"
 
 #include "contrib/DirectXTex/src/WICTextureLoader.h" // something portable accross win7 to win10 which also supports jpg
 #include "contrib/DirectXTex/src/DirectXTex.h"
@@ -83,10 +84,12 @@ Device::Device(HWND hWnd)
 
     Locators::Init(this);
     Text::Init(this);
+    Line::Init(this);
 }
 
 Device::~Device()
 {
+    Line::Done();
     Text::Done();
     Locators::Done();
 
@@ -120,8 +123,8 @@ void Device::CreateSwapChain(HWND hWnd)
     sd.BufferDesc.Width = Width;
     sd.BufferDesc.Height = Height;
     sd.BufferDesc.Format = DXGI_FORMAT_R8G8B8A8_UNORM;
-    sd.BufferDesc.RefreshRate.Numerator = 60;
-    sd.BufferDesc.RefreshRate.Denominator = 1;
+    sd.BufferDesc.RefreshRate.Numerator = RefreshNumerator;
+    sd.BufferDesc.RefreshRate.Denominator = RefreshDenominator;
     sd.BufferUsage = DXGI_USAGE_RENDER_TARGET_OUTPUT;
     sd.OutputWindow = hWnd;
     sd.SampleDesc.Count = 1;

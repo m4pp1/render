@@ -59,11 +59,11 @@
     <Filter Include="Renderer\Mesh\Animation">
       <UniqueIdentifier>{e39ccf0f-7567-4b0f-a17d-f3b2c054b035}</UniqueIdentifier>
     </Filter>
-    <Filter Include="Renderer\Debug">
-      <UniqueIdentifier>{008d94fb-29ca-44bc-803f-788e580a8e02}</UniqueIdentifier>
-    </Filter>
     <Filter Include="Renderer\State">
       <UniqueIdentifier>{c675162a-d100-406b-896d-2e040717a74e}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Renderer\DebugUtil">
+      <UniqueIdentifier>{008d94fb-29ca-44bc-803f-788e580a8e02}</UniqueIdentifier>
     </Filter>
   </ItemGroup>
   <ItemGroup>
@@ -163,11 +163,23 @@
     <ClCompile Include="src\Mesh\Animation\Skeleton.cpp">
       <Filter>Renderer\Mesh\Animation</Filter>
     </ClCompile>
-    <ClCompile Include="src\Debug\Locators.cpp">
-      <Filter>Renderer\Debug</Filter>
+    <ClCompile Include="src\Mesh\Animation\MeshAnimator.cpp">
+      <Filter>Renderer\Mesh\Animation</Filter>
     </ClCompile>
-    <ClCompile Include="src\Debug\Text.cpp">
-      <Filter>Renderer\Debug</Filter>
+    <ClCompile Include="src\Mesh\Animation\AnimationChannel.cpp">
+      <Filter>Renderer\Mesh\Animation</Filter>
+    </ClCompile>
+    <ClCompile Include="src\Mesh\Animation\Animation.cpp">
+      <Filter>Renderer\Mesh\Animation</Filter>
+    </ClCompile>
+    <ClCompile Include="src\DebugUtil\Line.cpp">
+      <Filter>Renderer\DebugUtil</Filter>
+    </ClCompile>
+    <ClCompile Include="src\DebugUtil\Locators.cpp">
+      <Filter>Renderer\DebugUtil</Filter>
+    </ClCompile>
+    <ClCompile Include="src\DebugUtil\Text.cpp">
+      <Filter>Renderer\DebugUtil</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
@@ -384,12 +396,6 @@
     <ClInclude Include="src\Mesh\Animation\Skeleton.h">
       <Filter>Renderer\Mesh\Animation</Filter>
     </ClInclude>
-    <ClInclude Include="src\Debug\Locators.h">
-      <Filter>Renderer\Debug</Filter>
-    </ClInclude>
-    <ClInclude Include="src\Debug\Text.h">
-      <Filter>Renderer\Debug</Filter>
-    </ClInclude>
     <ClInclude Include="src\Material\MaterialSetup.h">
       <Filter>Renderer\Material</Filter>
     </ClInclude>
@@ -398,6 +404,30 @@
     </ClInclude>
     <ClInclude Include="src\DX11\DX11BlendState.h">
       <Filter>Renderer\DX11</Filter>
+    </ClInclude>
+    <ClInclude Include="src\Mesh\Animation\MeshAnimator.h">
+      <Filter>Renderer\Mesh\Animation</Filter>
+    </ClInclude>
+    <ClInclude Include="src\Mesh\Animation\AnimationChannel.h">
+      <Filter>Renderer\Mesh\Animation</Filter>
+    </ClInclude>
+    <ClInclude Include="src\Mesh\Animation\Animation.h">
+      <Filter>Renderer\Mesh\Animation</Filter>
+    </ClInclude>
+    <ClInclude Include="src\Mesh\Animation\AnimationKey.h">
+      <Filter>Renderer\Mesh\Animation</Filter>
+    </ClInclude>
+    <ClInclude Include="src\Mesh\Animation\AnimationKeys.h">
+      <Filter>Renderer\Mesh\Animation</Filter>
+    </ClInclude>
+    <ClInclude Include="src\DebugUtil\Line.h">
+      <Filter>Renderer\DebugUtil</Filter>
+    </ClInclude>
+    <ClInclude Include="src\DebugUtil\Locators.h">
+      <Filter>Renderer\DebugUtil</Filter>
+    </ClInclude>
+    <ClInclude Include="src\DebugUtil\Text.h">
+      <Filter>Renderer\DebugUtil</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>

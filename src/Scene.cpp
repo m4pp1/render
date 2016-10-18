@@ -15,6 +15,8 @@
 #pragma comment(lib, "src/contrib/assimp/lib/debug/assimpd.lib")
 #pragma comment(lib, "src/contrib/assimp/lib/debug/zlibstaticd.lib")
 
+//#define DEBUG_ADD_ALL_ASSIMP_VIEWER_FLAGS
+
 struct Vertex
 {
     DirectX::XMFLOAT3 position;
@@ -108,8 +110,9 @@ Scene::~Scene()
 #endif
 }
 
-void Scene::Update()
+void Scene::Update(float dt)
 {
+    m_root->UpdateRecursive(dt);
 }
 
 void Scene::Render(Device* device)
@@ -131,8 +134,36 @@ void Scene::Import(const char* filename)
 {
     if (SetCurrentDirectory(L"models"))
     {
-        const aiScene* scene = aiImportFile(filename, aiProcess_CalcTangentSpace | aiProcess_Triangulate | aiProcess_JoinIdenticalVertices | aiProcess_SortByPType
-            | aiProcess_ConvertToLeftHanded);
+        const aiScene* scene = aiImportFile(filename, 
+            aiProcess_CalcTangentSpace | 
+            aiProcess_Triangulate | 
+            aiProcess_JoinIdenticalVertices | 
+            aiProcess_SortByPType |
+
+            #ifdef DEBUG_ADD_ALL_ASSIMP_VIEWER_FLAGS
+            // from assimp_view.cpp ppstep
+            aiProcess_CalcTangentSpace | // calculate tangents and bitangents if possible
+            aiProcess_JoinIdenticalVertices | // join identical vertices/ optimize indexing
+            aiProcess_ValidateDataStructure | // perform a full validation of the loader's output
+            aiProcess_ImproveCacheLocality | // improve the cache locality of the output vertices
+            aiProcess_RemoveRedundantMaterials | // remove redundant materials
+            aiProcess_FindDegenerates | // remove degenerated polygons from the import
+            aiProcess_FindInvalidData | // detect invalid model data, such as invalid normal vectors
+            aiProcess_GenUVCoords | // convert spherical, cylindrical, box and planar mapping to proper UVs
+            aiProcess_TransformUVCoords | // preprocess UV transformations (scaling, translation ...)
+            aiProcess_FindInstances | // search for instanced meshes and remove them by references to one master
+            aiProcess_LimitBoneWeights | // limit bone weights to 4 per vertex
+            aiProcess_OptimizeMeshes | // join small meshes, if possible;
+            aiProcess_SplitByBoneCount | // split meshes with too many bones. Necessary for our (limited) hardware skinning shader
+            // from assimp_view.cpp LoadThreadProc()
+            aiProcess_GenSmoothNormals | // generate smooth normal vectors if not existing
+            aiProcess_SplitLargeMeshes | // split large, unrenderable meshes into submeshes
+            aiProcess_Triangulate | // triangulate polygons with more than 3 edges
+            aiProcess_ConvertToLeftHanded | // convert everything to D3D left handed space
+            aiProcess_SortByPType // make 'clean' meshes which consist of a single typ of primitives
+            #endif
+
+            aiProcess_ConvertToLeftHanded);
         if (!scene)
         {
             OutputDebugStringA(aiGetErrorString());
@@ -237,6 +268,8 @@ void Scene::Import(const char* filename, const aiScene* srcScene, const aiNode* 
 
         dstParent->AddChild(meshSceneObject);
         meshSceneObject->SetParent(dstParent); // TODO: implicit?
+
+        //break; //HACK:only add first mesh
     }
 
     for(unsigned int i = 0; i < srcNode->mNumChildren; ++i)

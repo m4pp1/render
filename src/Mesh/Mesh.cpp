@@ -11,12 +11,14 @@
 #include "Material/Material.h"
 #include "Material/MaterialManager.h"
 #include "Mesh/Animation/Skeleton.h"
+#include "Mesh/Animation/MeshAnimator.h"
 
 #include "contrib/assimp/include/scene.h"
 
 Mesh::Mesh(const aiMesh* mesh, class Material* material, const struct aiScene* srcScene, const struct aiNode* meshNode)
     :   m_material(material)
     ,   m_skeleton(NULL)
+    ,   m_meshAnim(NULL)
 {
     Device* device = Device::Get();
 
@@ -149,7 +151,11 @@ Mesh::Mesh(const aiMesh* mesh, class Material* material, const struct aiScene* s
     }
 
     if (mesh->mNumBones)
+    {
         m_skeleton = BuildSkeleton(mesh, srcScene, meshNode);
+
+        m_meshAnim = MeshAnimator::CreateMeshAnimator(m_skeleton, srcScene);
+    }
 }
 
 Mesh::~Mesh()
@@ -166,6 +172,12 @@ Mesh::~Mesh()
     delete m_layout;
 }
 
+void Mesh::Update(float dt)
+{
+    if (m_meshAnim && 1)
+        m_meshAnim->Update(dt);
+}
+
 void Mesh::Render(Device* device, const DirectX::XMMATRIX& matrix)
 {
     device->SetPerObjectConstants(matrix, m_material->m_hasDiffuseColour ? &m_material->m_diffuseColour : NULL);
@@ -175,8 +187,8 @@ void Mesh::Render(Device* device, const DirectX::XMMATRIX& matrix)
     device->SetIndexBuffer(m_indexBuffer);
     device->SetMaterial(m_material);
     device->SetTopology(Device::Topology_TriList);
-    device->DrawIndexed(m_numIndices, 0, 0);
+    //device->DrawIndexed(m_numIndices, 0, 0);
 
     if (m_skeleton && 1)
-        m_skeleton->Render(matrix);
+        m_skeleton->Render(/*BON:matrix*/DirectX::XMMatrixIdentity());
 }

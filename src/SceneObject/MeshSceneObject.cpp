@@ -9,6 +9,11 @@ MeshSceneObject::MeshSceneObject(Mesh* mesh)
     m_bounds = m_mesh->GetBounds();
 }
 
+void MeshSceneObject::Update(float dt)
+{
+    m_mesh->Update(dt);
+}
+
 void MeshSceneObject::Render(Device* device)
 {
     m_mesh->Render(device, GetWorldMatrix());

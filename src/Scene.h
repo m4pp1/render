@@ -13,7 +13,7 @@ public:
 
     void Import(const char* filename);
 
-    void Update();
+    void Update(float dt);
     void Render(Device* device);
 
     Bounds CalcBounds() const;

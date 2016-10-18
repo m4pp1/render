@@ -25,6 +25,9 @@ public:
     static const int Width = 640;
     static const int Height = 480;
 
+    static const int RefreshNumerator = 60; // TODO: remove me (hack for update: shouldn't be exposed)
+    static const int RefreshDenominator = 1;
+
     Device(HWND hWnd);
     ~Device();
 

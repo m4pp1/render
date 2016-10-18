@@ -11,6 +11,8 @@
 #include "Material/MaterialManager.h"
 #include "State/BlendState.h"
 
+extern DirectX::XMMATRIX g_cameraRotate; // TODO: clean this up
+
 namespace Text
 {
     float g_textScale = 2.0f;
@@ -115,7 +117,7 @@ namespace Text
         g_device->SetMaterial(g_material);
         g_device->SetTopology(Device::Topology_TriStrip);
 
-        g_device->PushBlendState(g_blendState);
+        g_device->PushBlendState(g_blendState); // TODO: text shouldn't ztest or (more importantly) zwrite either
 
         z = z ? z : g_textDepth;
 
@@ -130,6 +132,7 @@ namespace Text
         float charH = g_textScale;
 #endif
 
+        const char* textStart = text;
         for (;*text; ++text, x += charW)
         {
             // this is horribly inefficient, but very usable
@@ -143,11 +146,32 @@ namespace Text
 
             Vertex* vertex = (Vertex*)g_device->Map(g_vertexBuffer);
 
+#if 0
             vertex[0].position = DirectX::XMFLOAT3(x, y, z);
             vertex[1].position = DirectX::XMFLOAT3(x + charW, y, z);
             vertex[2].position = DirectX::XMFLOAT3(x, y + charH, z);
             vertex[3].position = DirectX::XMFLOAT3(x + charW, y + charH, z);
 
+            for(unsigned int i = 0; i < 4; ++i)
+                DirectX::XMStoreFloat3(&vertex[i].position, DirectX::XMVector3Transform(DirectX::XMLoadFloat3(&vertex[i].position), g_cameraRotate));
+#else
+            vertex[0].position = DirectX::XMFLOAT3(0, 0, 0);
+            vertex[1].position = DirectX::XMFLOAT3(0 + charW, 0, 0);
+            vertex[2].position = DirectX::XMFLOAT3(0, 0 + charH, 0);
+            vertex[3].position = DirectX::XMFLOAT3(0 + charW, 0 + charH, 0);
+
+            for (unsigned int i = 0; i < 4; ++i)
+            {
+                vertex[i].position.x += (text - textStart) * charW;
+                DirectX::XMStoreFloat3(&vertex[i].position, DirectX::XMVector3Transform(DirectX::XMLoadFloat3(&vertex[i].position), g_cameraRotate));
+                vertex[i].position.x += x;
+                vertex[i].position.y += y;
+                vertex[i].position.z += z;
+            }
+
+            x -= charW; // undoes what the end of the loop will do
+#endif
+            
             // vmax/min usage flipped due to upside down texture
             vertex[0].texcoord = DirectX::XMFLOAT2(umin, vmax);
             vertex[1].texcoord = DirectX::XMFLOAT2(umax, vmax);

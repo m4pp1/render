@@ -35,12 +35,14 @@ public:
     const std::string& GetName() { return m_name; }
     void SetName(const std::string& name) { m_name = name; }
 
+    void UpdateRecursive(float dt); // does this even make sense
     void RenderRecursive(Device* device);
 
     const Bounds& GetLocalBounds() const { return m_bounds; }
     Bounds GetWorldBounds() const { return m_bounds.Transform(m_matrix); }
 
 protected:
+    virtual void Update(float dt) {}
     virtual void Render(Device* device) {}
 
     Bounds m_bounds;

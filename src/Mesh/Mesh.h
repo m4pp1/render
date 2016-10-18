@@ -11,6 +11,7 @@ class IndexBuffer;
 class Material;
 class Device;
 struct Skeleton;
+class MeshAnimator;
 
 class Mesh
 {
@@ -18,6 +19,7 @@ public:
     Mesh(const struct aiMesh* mesh, Material* material, const struct aiScene* srcScene, const struct aiNode* meshNode); // parameter not good. this shouldn't be dependant on assimp
     ~Mesh();
 
+    void Update(float dt);
     void Render(Device* device, const DirectX::XMMATRIX& matrix);
 
     const Bounds& GetBounds() const { return m_bounds; }
@@ -34,4 +36,6 @@ private:
     unsigned int m_numVertices, m_numIndices;
     Bounds m_bounds;
     Skeleton* m_skeleton;
+
+    MeshAnimator* m_meshAnim; // bare minimum this should be optional
 };
