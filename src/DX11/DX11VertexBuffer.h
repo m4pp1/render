@@ -8,17 +8,21 @@ class DX11VertexBuffer : public VertexBuffer
 {
 public:
     ID3D11Buffer* m_vertexBuffer;
+    ID3D11InputLayout* m_vertexLayout;
+    UINT m_stride;
 
     DX11VertexBuffer(DX11VertexLayout* deviceLayout)
-        : VertexBuffer(deviceLayout)
     {
-        deviceLayout->m_layout->AddRef();
+        // copy what we need from the VertexLayout, so it can be immediately freed.
+        // this data is used by Device::SetVertexBuffer()
+        m_vertexLayout = deviceLayout->m_layout;
+        m_vertexLayout->AddRef();
+        m_stride = (UINT)deviceLayout->GetStructSize();
     }
 
     ~DX11VertexBuffer()
     {
-        DX11VertexLayout* deviceLayout = (DX11VertexLayout*)m_layout;
-        deviceLayout->m_layout->Release();
+        m_vertexLayout->Release();
         m_vertexBuffer->Release();
     }
 
@@ -54,7 +58,6 @@ public:
         if (SUCCEEDED(hr))
         {
             DX11VertexBuffer* deviceVertexBuffer = new DX11VertexBuffer(deviceLayout);
-            deviceVertexBuffer->m_layout = deviceLayout;
             deviceVertexBuffer->m_vertexBuffer = dxVertexBuffer;
 
             return deviceVertexBuffer;

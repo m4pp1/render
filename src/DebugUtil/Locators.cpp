@@ -11,11 +11,8 @@
 namespace Locators
 {
     Device* m_device;
-    ShaderCode* m_vertexShaderCode;
-    ShaderCode* m_pixelShaderCode;
     VertexShader* m_vertexShader;
     PixelShader* m_pixelShader;
-    VertexLayout* m_layout; // shouldn't need to keep this if refcounting done properly
     VertexBuffer* m_vertexBuffer;
 
     struct Vertex
@@ -44,30 +41,27 @@ namespace Locators
         vertexSetup.AddDefine("VERTEX_COLOURS", "1");
         pixelSetup.AddDefine("VERTEX_COLOURS", "1");
 
-        m_vertexShaderCode = device->Compile(vertexSetup);
-        m_pixelShaderCode = device->Compile(pixelSetup);
+        std::unique_ptr<ShaderCode> vertexShaderCode = std::unique_ptr<ShaderCode>(device->Compile(vertexSetup));
+        std::unique_ptr<ShaderCode> pixelShaderCode = std::unique_ptr<ShaderCode>(device->Compile(pixelSetup));
 
         VertexLayoutSetup layoutSetup;
         layoutSetup.Add(VertexLayoutSetup::Semantic_Position, 0, VertexLayoutSetup::Format_Float3);
         layoutSetup.Add(VertexLayoutSetup::Semantic_Colour, 0, VertexLayoutSetup::Format_Float4);
-        m_layout = device->CreateLayout(layoutSetup, m_vertexShaderCode);
+        std::unique_ptr<VertexLayout> layout = std::unique_ptr<VertexLayout>(device->CreateLayout(layoutSetup, vertexShaderCode.get()));
 
-        assert(m_layout->GetStructSize() == sizeof(Vertex));
+        assert(layout->GetStructSize() == sizeof(Vertex));
 
-        m_vertexShader = device->CreateVertexShader(m_vertexShaderCode);
-        m_pixelShader = device->CreatePixelShader(m_pixelShaderCode);
+        m_vertexShader = device->CreateVertexShader(vertexShaderCode.get());
+        m_pixelShader = device->CreatePixelShader(pixelShaderCode.get());
 
-        m_vertexBuffer = device->CreateVertexBuffer(&g_vertices, (UINT)sizeof(Vertex), ARRAYSIZE(g_vertices), m_layout, false);
+        m_vertexBuffer = device->CreateVertexBuffer(&g_vertices, (UINT)sizeof(Vertex), ARRAYSIZE(g_vertices), layout.get(), false);
     }
 
     void Done()
     {
         delete m_vertexBuffer;
-        delete m_layout;
         delete m_vertexShader;
         delete m_pixelShader;
-        delete m_vertexShaderCode;
-        delete m_pixelShaderCode;
 
         m_device = NULL;
     }

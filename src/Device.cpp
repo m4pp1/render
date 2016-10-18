@@ -476,10 +476,9 @@ void Device::SetPixelShader(PixelShader* shader)
 void Device::SetVertexBuffer(VertexBuffer* vertexBuffer)
 {
     DX11VertexBuffer* deviceVertexBuffer = (DX11VertexBuffer*)vertexBuffer;
-    DX11VertexLayout* deviceLayout = (DX11VertexLayout*)deviceVertexBuffer->GetLayout();
 
     // https://msdn.microsoft.com/en-us/library/windows/desktop/bb205117(v=vs.85).aspx#Create_Input_Buffers
-    UINT stride = deviceLayout->m_structSize;
+    UINT stride = deviceVertexBuffer->m_stride;
     UINT offset = 0;
 
     ID3D11Buffer* dxBuffer = deviceVertexBuffer->m_vertexBuffer;
@@ -491,7 +490,7 @@ void Device::SetVertexBuffer(VertexBuffer* vertexBuffer)
         &offset);       // array of offset values, one for each buffer
 
     // Set the input layout
-    m_immediateContext->IASetInputLayout(deviceLayout->m_layout);
+    m_immediateContext->IASetInputLayout(deviceVertexBuffer->m_vertexLayout);
 }
 
 void Device::SetIndexBuffer(IndexBuffer* indexBuffer)

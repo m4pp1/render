@@ -27,4 +27,6 @@
 #include <vector>
 #include <list>
 #include <map>
-//#include <memory>
+
+// shared_ptr, unique_ptr etc
+#include <memory>
