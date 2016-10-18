@@ -36,6 +36,42 @@ BOOL                InitInstance(HINSTANCE, int, HWND&);
 LRESULT CALLBACK    WndProc(HWND, UINT, WPARAM, LPARAM);
 INT_PTR CALLBACK    About(HWND, UINT, WPARAM, LPARAM);
 
+class Timer
+{
+public:
+    Timer()
+    {
+        QueryPerformanceFrequency(&m_frequency);
+        QueryPerformanceCounter(&m_last);
+    }
+
+    float Update()
+    {
+        LARGE_INTEGER curr;
+        QueryPerformanceCounter(&curr);
+
+        LARGE_INTEGER elapsed;
+        elapsed.QuadPart = curr.QuadPart - m_last.QuadPart;
+
+        // update last
+        m_last = curr;
+
+        // per sample code in https://msdn.microsoft.com/en-us/library/windows/desktop/dn553408(v=vs.85).aspx
+        elapsed.QuadPart *= 1000000;
+        elapsed.QuadPart /= m_frequency.QuadPart;
+
+        // get time in microseconds (us)
+        double microSeconds = (double)elapsed.QuadPart;
+
+        // convert to seconds
+        return float(microSeconds / 1000000.0);
+    }
+
+private:
+    LARGE_INTEGER m_last;
+    LARGE_INTEGER m_frequency;
+};
+
 int APIENTRY wWinMain(_In_ HINSTANCE hInstance,
                      _In_opt_ HINSTANCE hPrevInstance,
                      _In_ LPWSTR    lpCmdLine,
@@ -96,6 +132,9 @@ int APIENTRY wWinMain(_In_ HINSTANCE hInstance,
     cameraPerspectiveVars.m_aspect = (float)device.Width / (float)device.Height;
     camera.SetPerspectiveVars(cameraPerspectiveVars);
 
+    // create the timer after all the loading has happened
+    Timer timer;
+
     // Main message loop:
     while (1)
     {
@@ -152,7 +191,8 @@ int APIENTRY wWinMain(_In_ HINSTANCE hInstance,
 
         device.SetCamera(&camera);
 
-        float dt = (float)Device::RefreshDenominator / (float)Device::RefreshNumerator; // this should be calculated instead
+        float dt = timer.Update();
+        dt = min(dt, 1.0f / 30.0f); // clamp maximum timestep to 30fps. largely for debugging
         scene.Update(dt);
         scene.Render(&device);
 
