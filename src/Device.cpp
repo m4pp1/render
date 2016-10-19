@@ -445,7 +445,7 @@ void* Device::Map(VertexBuffer* vertexBuffer)
     DX11VertexBuffer* deviceVertexBuffer = (DX11VertexBuffer*)vertexBuffer;
 
     D3D11_MAPPED_SUBRESOURCE resource;
-    HRESULT hr = m_immediateContext->Map(deviceVertexBuffer->m_vertexBuffer, 0, D3D11_MAP_WRITE_DISCARD, 0, &resource);
+    HRESULT hr = m_immediateContext->Map(deviceVertexBuffer->m_d3dBuffer, 0, D3D11_MAP_WRITE_DISCARD, 0, &resource);
     assert(SUCCEEDED(hr));
 
     return resource.pData;
@@ -454,7 +454,7 @@ void* Device::Map(VertexBuffer* vertexBuffer)
 void Device::Unmap(VertexBuffer* vertexBuffer)
 {
     DX11VertexBuffer* deviceVertexBuffer = (DX11VertexBuffer*)vertexBuffer;
-    m_immediateContext->Unmap(deviceVertexBuffer->m_vertexBuffer, 0);
+    m_immediateContext->Unmap(deviceVertexBuffer->m_d3dBuffer, 0);
 }
 
 void* Device::Map(ConstantBuffer* constantBuffer)
@@ -462,7 +462,7 @@ void* Device::Map(ConstantBuffer* constantBuffer)
     DX11ConstantBuffer* deviceBuffer = (DX11ConstantBuffer*)constantBuffer;
 
     D3D11_MAPPED_SUBRESOURCE resource;
-    HRESULT hr = m_immediateContext->Map(deviceBuffer->m_constantBuffer, 0, D3D11_MAP_WRITE_DISCARD, 0, &resource);
+    HRESULT hr = m_immediateContext->Map(deviceBuffer->m_d3dBuffer, 0, D3D11_MAP_WRITE_DISCARD, 0, &resource);
     assert(SUCCEEDED(hr));
 
     return resource.pData;
@@ -471,7 +471,7 @@ void* Device::Map(ConstantBuffer* constantBuffer)
 void Device::Unmap(ConstantBuffer* constantBuffer)
 {
     DX11ConstantBuffer* deviceBuffer = (DX11ConstantBuffer*)constantBuffer;
-    m_immediateContext->Unmap(deviceBuffer->m_constantBuffer, 0);
+    m_immediateContext->Unmap(deviceBuffer->m_d3dBuffer, 0);
 }
 
 void Device::Clear()
@@ -504,7 +504,7 @@ void Device::SetVertexBuffer(VertexBuffer* vertexBuffer)
     UINT stride = deviceVertexBuffer->m_stride;
     UINT offset = 0;
 
-    ID3D11Buffer* dxBuffer = deviceVertexBuffer->m_vertexBuffer;
+    ID3D11Buffer* dxBuffer = deviceVertexBuffer->m_d3dBuffer;
     m_immediateContext->IASetVertexBuffers(
         0,              // the first input slot for binding
         1,              // the number of buffers in the array
@@ -520,21 +520,21 @@ void Device::SetIndexBuffer(IndexBuffer* indexBuffer)
 {
     DX11IndexBuffer* deviceIndexBuffer = (DX11IndexBuffer*)indexBuffer;
 
-    m_immediateContext->IASetIndexBuffer(deviceIndexBuffer->m_indexBuffer, DXGI_FORMAT_R32_UINT, 0);
+    m_immediateContext->IASetIndexBuffer(deviceIndexBuffer->m_d3dBuffer, DXGI_FORMAT_R32_UINT, 0);
 }
 
 void Device::SetVertexConstantBuffer(ConstantBuffer* constantBuffer, const UINT slot)
 {
     DX11ConstantBuffer* deviceConstantBuffer = (DX11ConstantBuffer*)constantBuffer;
 
-    m_immediateContext->VSSetConstantBuffers(slot, 1, &deviceConstantBuffer->m_constantBuffer);
+    m_immediateContext->VSSetConstantBuffers(slot, 1, &deviceConstantBuffer->m_d3dBuffer);
 }
 
 void Device::SetPixelConstantBuffer(ConstantBuffer* constantBuffer, const UINT slot)
 {
     DX11ConstantBuffer* deviceConstantBuffer = (DX11ConstantBuffer*)constantBuffer;
 
-    m_immediateContext->PSSetConstantBuffers(slot, 1, &deviceConstantBuffer->m_constantBuffer);
+    m_immediateContext->PSSetConstantBuffers(slot, 1, &deviceConstantBuffer->m_d3dBuffer);
 }
 
 void Device::SetTopology(Topology topology)

@@ -1,56 +1,24 @@
 #pragma once
 #include "stdafx.h"
 #include "Buffer/ConstantBuffer.h"
-#include <d3d11.h>
+#include "DX11/DX11Buffer.h"
 
-class DX11ConstantBuffer : public ConstantBuffer
+class DX11ConstantBuffer : public ConstantBuffer, public DX11Buffer
 {
 public:
-    ID3D11Buffer* m_constantBuffer;
-
-    ~DX11ConstantBuffer()
-    {
-        m_constantBuffer->Release();
-    }
-
     static DX11ConstantBuffer* Create(ID3D11Device* device, const void* data, const UINT num, const bool isDynamic)
     {
         UINT paddedNum = (num + 15) & ~15;
+        ID3D11Buffer* d3dBuffer = DX11Buffer::CreateD3DBuffer(device, D3D11_BIND_CONSTANT_BUFFER, data, paddedNum, isDynamic);
 
-        // Fill in a buffer description.
-        D3D11_BUFFER_DESC bufferDesc;
-        bufferDesc.Usage = D3D11_USAGE_DEFAULT;
-        bufferDesc.ByteWidth = paddedNum;
-        bufferDesc.BindFlags = D3D11_BIND_CONSTANT_BUFFER;
-        bufferDesc.CPUAccessFlags = 0;
-        bufferDesc.MiscFlags = 0;
-        bufferDesc.StructureByteStride = 0;
-
-        if (isDynamic)
+        if (d3dBuffer)
         {
-            bufferDesc.Usage = D3D11_USAGE_DYNAMIC;
-            bufferDesc.CPUAccessFlags = D3D11_CPU_ACCESS_WRITE;
+            DX11ConstantBuffer* deviceBuffer = new DX11ConstantBuffer;
+            deviceBuffer->m_d3dBuffer = d3dBuffer;
+
+            return deviceBuffer;
         }
 
-        // Fill in the subresource data.
-        D3D11_SUBRESOURCE_DATA InitData;
-        InitData.pSysMem = data;
-        InitData.SysMemPitch = 0;
-        InitData.SysMemSlicePitch = 0;
-
-        // Create the vertex buffer.
-        ID3D11Buffer* dxConstantBuffer;
-        HRESULT hr = device->CreateBuffer(&bufferDesc, data ? &InitData : NULL, &dxConstantBuffer);
-
-        if (SUCCEEDED(hr))
-        {
-            DX11ConstantBuffer* deviceConstantBuffer = new DX11ConstantBuffer;
-            deviceConstantBuffer->m_constantBuffer = dxConstantBuffer;
-
-            return deviceConstantBuffer;
-        }
-
-        assert(false);
         return NULL;
     }
 };

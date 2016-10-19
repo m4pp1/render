@@ -1,48 +1,24 @@
 #pragma once
 #include "stdafx.h"
 #include "Buffer/IndexBuffer.h"
-#include <d3d11.h>
+#include "DX11/DX11Buffer.h"
 
-class DX11IndexBuffer : public IndexBuffer
+class DX11IndexBuffer : public IndexBuffer, public DX11Buffer
 {
 public:
-    ID3D11Buffer* m_indexBuffer;
-
-    ~DX11IndexBuffer()
-    {
-        m_indexBuffer->Release();
-    }
-
     static DX11IndexBuffer* Create(ID3D11Device* device, const void* data, const UINT num)
     {
-        // Fill in a buffer description.
-        D3D11_BUFFER_DESC bufferDesc;
-        bufferDesc.Usage = D3D11_USAGE_DEFAULT;
-        bufferDesc.ByteWidth = sizeof(UINT32) * num;
-        bufferDesc.BindFlags = D3D11_BIND_INDEX_BUFFER;
-        bufferDesc.CPUAccessFlags = 0;
-        bufferDesc.MiscFlags = 0;
-        bufferDesc.StructureByteStride = 0;
+        UINT numBytes = sizeof(UINT32) * num;
+        ID3D11Buffer* d3dBuffer = DX11Buffer::CreateD3DBuffer(device, D3D11_BIND_INDEX_BUFFER, data, numBytes, false);
 
-        // Fill in the subresource data.
-        D3D11_SUBRESOURCE_DATA InitData;
-        InitData.pSysMem = data;
-        InitData.SysMemPitch = 0;
-        InitData.SysMemSlicePitch = 0;
-
-        // Create the vertex buffer.
-        ID3D11Buffer* dxIndexBuffer;
-        HRESULT hr = device->CreateBuffer(&bufferDesc, &InitData, &dxIndexBuffer);
-
-        if (SUCCEEDED(hr))
+        if (d3dBuffer)
         {
-            DX11IndexBuffer* deviceIndexBuffer = new DX11IndexBuffer;
-            deviceIndexBuffer->m_indexBuffer = dxIndexBuffer;
+            DX11IndexBuffer* deviceBuffer = new DX11IndexBuffer;
+            deviceBuffer->m_d3dBuffer = d3dBuffer;
 
-            return deviceIndexBuffer;
+            return deviceBuffer;
         }
 
-        assert(false);
         return NULL;
     }
 };
