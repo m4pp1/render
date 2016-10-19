@@ -442,36 +442,40 @@ PixelShader* Device::CreatePixelShader(ShaderCode* shaderCode)
 
 void* Device::Map(VertexBuffer* vertexBuffer)
 {
-    DX11VertexBuffer* deviceVertexBuffer = (DX11VertexBuffer*)vertexBuffer;
-
-    D3D11_MAPPED_SUBRESOURCE resource;
-    HRESULT hr = m_immediateContext->Map(deviceVertexBuffer->m_d3dBuffer, 0, D3D11_MAP_WRITE_DISCARD, 0, &resource);
-    assert(SUCCEEDED(hr));
-
-    return resource.pData;
+    DX11VertexBuffer* deviceBuffer = (DX11VertexBuffer*)vertexBuffer;
+    return MapGenericBuffer(deviceBuffer);
 }
 
 void Device::Unmap(VertexBuffer* vertexBuffer)
 {
-    DX11VertexBuffer* deviceVertexBuffer = (DX11VertexBuffer*)vertexBuffer;
-    m_immediateContext->Unmap(deviceVertexBuffer->m_d3dBuffer, 0);
+    DX11VertexBuffer* deviceBuffer = (DX11VertexBuffer*)vertexBuffer;
+    UnmapGenericBuffer(deviceBuffer);
 }
 
 void* Device::Map(ConstantBuffer* constantBuffer)
 {
     DX11ConstantBuffer* deviceBuffer = (DX11ConstantBuffer*)constantBuffer;
-
-    D3D11_MAPPED_SUBRESOURCE resource;
-    HRESULT hr = m_immediateContext->Map(deviceBuffer->m_d3dBuffer, 0, D3D11_MAP_WRITE_DISCARD, 0, &resource);
-    assert(SUCCEEDED(hr));
-
-    return resource.pData;
+    return MapGenericBuffer(deviceBuffer);
 }
 
 void Device::Unmap(ConstantBuffer* constantBuffer)
 {
     DX11ConstantBuffer* deviceBuffer = (DX11ConstantBuffer*)constantBuffer;
-    m_immediateContext->Unmap(deviceBuffer->m_d3dBuffer, 0);
+    UnmapGenericBuffer(deviceBuffer);
+}
+
+void* Device::MapGenericBuffer(DX11Buffer* buffer)
+{
+    D3D11_MAPPED_SUBRESOURCE resource;
+    HRESULT hr = m_immediateContext->Map(buffer->m_d3dBuffer, 0, D3D11_MAP_WRITE_DISCARD, 0, &resource);
+    assert(SUCCEEDED(hr));
+
+    return resource.pData;
+}
+
+void Device::UnmapGenericBuffer(DX11Buffer* buffer)
+{
+    m_immediateContext->Unmap(buffer->m_d3dBuffer, 0);
 }
 
 void Device::Clear()

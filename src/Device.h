@@ -102,6 +102,9 @@ private:
     void CreateDefaultRasterizerState();
     void CreateDefaultBlendState();
 
+    void* MapGenericBuffer(class DX11Buffer* buffer);
+    void UnmapGenericBuffer(class DX11Buffer* buffer);
+
     static Device* sm_device;
 
     struct IDXGISwapChain* m_swapChain;
