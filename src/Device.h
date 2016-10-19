@@ -141,10 +141,10 @@ private:
         DirectX::XMFLOAT4   m_objectColour; // tbh, weird to have this in the pixel shader. this is just per the stolen original
     };
 
-    struct ID3D11Buffer* m_perFrameVertexConstantBuffer;
-    struct ID3D11Buffer* m_perObjectVertexConstantBuffer;
-    struct ID3D11Buffer* m_perFramePixelConstantBuffer;
-    struct ID3D11Buffer* m_perObjectPixelConstantBuffer;
+    class ConstantBuffer* m_perFrameVertexConstantBuffer;
+    class ConstantBuffer* m_perObjectVertexConstantBuffer;
+    class ConstantBuffer* m_perFramePixelConstantBuffer;
+    class ConstantBuffer* m_perObjectPixelConstantBuffer;
 
     Camera* GetCamera() { return m_activeCamera ? m_activeCamera : m_nullCamera; }
     Camera* m_nullCamera;

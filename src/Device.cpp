@@ -28,42 +28,6 @@
 
 Device* Device::sm_device = NULL;
 
-template<typename T> struct ConstantBufferMapHelper
-{
-public:
-    ConstantBufferMapHelper(ID3D11DeviceContext* context, ID3D11Buffer* constantBuffer)
-        : m_context(context)
-        , m_constantBuffer(constantBuffer)
-    {
-    }
-
-    T* Map()
-    {
-        m_context->Map(m_constantBuffer, 0, D3D11_MAP_WRITE_DISCARD, 0, &m_subResource);
-        return (T*)m_subResource.pData;
-    }
-
-    void Unmap()
-    {
-        m_context->Unmap(m_constantBuffer, 0);
-    }
-
-    void SetVertex(const UINT slot)
-    {
-        m_context->VSSetConstantBuffers(slot, 1, &m_constantBuffer);
-    }
-
-    void SetPixel(const UINT slot)
-    {
-        m_context->PSSetConstantBuffers(slot, 1, &m_constantBuffer);
-    }
-
-    ID3D11DeviceContext* m_context;
-    ID3D11Buffer* m_constantBuffer;
-    T* m_data;
-    D3D11_MAPPED_SUBRESOURCE m_subResource;
-};
-
 Device::Device(HWND hWnd)
     :   m_activeCamera(NULL)
     ,   m_depthStencilView(NULL)
@@ -99,10 +63,10 @@ Device::~Device()
     delete m_defaultBlendState;
     m_defaultRasterizerState->Release();
 
-    m_perFrameVertexConstantBuffer->Release();
-    m_perObjectVertexConstantBuffer->Release();
-    m_perFramePixelConstantBuffer->Release();
-    m_perObjectPixelConstantBuffer->Release();
+    delete m_perFrameVertexConstantBuffer;
+    delete m_perObjectVertexConstantBuffer;
+    delete m_perFramePixelConstantBuffer;
+    delete m_perObjectPixelConstantBuffer;
 
     m_backBuffer->Release();
     m_swapChain->Release();
@@ -257,30 +221,11 @@ void Device::SetupViewport()
 
 void Device::CreateConstantBuffers()
 {
-    HRESULT hr;
+    m_perFrameVertexConstantBuffer = CreateConstantBuffer(NULL, sizeof(PerFrameVertexConstantBuffer), true);
+    m_perObjectVertexConstantBuffer = CreateConstantBuffer(NULL, sizeof(PerObjectVertexConstantBuffer), true);
 
-    D3D11_BUFFER_DESC cbDesc;
-    cbDesc.Usage = D3D11_USAGE_DYNAMIC;
-    cbDesc.BindFlags = D3D11_BIND_CONSTANT_BUFFER;
-    cbDesc.CPUAccessFlags = D3D11_CPU_ACCESS_WRITE;
-    cbDesc.MiscFlags = 0;
-    cbDesc.StructureByteStride = 0;
-
-    cbDesc.ByteWidth = (sizeof(PerFrameVertexConstantBuffer) + 15) & ~15;
-    hr = m_device->CreateBuffer(&cbDesc, NULL, &m_perFrameVertexConstantBuffer);
-    assert(SUCCEEDED(hr));
-
-    cbDesc.ByteWidth = (sizeof(PerObjectVertexConstantBuffer) + 15) & ~15;
-    hr = m_device->CreateBuffer(&cbDesc, NULL, &m_perObjectVertexConstantBuffer);
-    assert(SUCCEEDED(hr));
-
-    cbDesc.ByteWidth = (sizeof(PerFramePixelConstantBuffer) + 15) & ~15;
-    hr = m_device->CreateBuffer(&cbDesc, NULL, &m_perFramePixelConstantBuffer);
-    assert(SUCCEEDED(hr));
-
-    cbDesc.ByteWidth = (sizeof(PerObjectPixelConstantBuffer) + 15) & ~15;
-    hr = m_device->CreateBuffer(&cbDesc, NULL, &m_perObjectPixelConstantBuffer);
-    assert(SUCCEEDED(hr));
+    m_perFramePixelConstantBuffer = CreateConstantBuffer(NULL, sizeof(PerFramePixelConstantBuffer), true);
+    m_perObjectPixelConstantBuffer = CreateConstantBuffer(NULL, sizeof(PerObjectPixelConstantBuffer), true);
 }
 
 void Device::CreateNullCamera()
