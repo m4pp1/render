@@ -23,6 +23,8 @@ public:
             "TEXCOORD",         // Semantic_TexCoord
             "NORMAL",           // Semantic_Normal
             "COLOR",            // Semantic_Colour
+            "BLENDINDICES",     // Semantic_BlendIndices
+            "BLENDWEIGHT",      // Semantic_BlendWeight
         };
         assert(ARRAYSIZE(elementNames) == VertexLayoutSetup::num_Semantic);
 

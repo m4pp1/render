@@ -10,6 +10,8 @@ public:
         Semantic_TexCoord,
         Semantic_Normal,
         Semantic_Colour,
+        Semantic_BlendIndices,
+        Semantic_BlendWeight,
         num_Semantic
     };
 

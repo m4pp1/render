@@ -22,10 +22,21 @@ Mesh::Mesh(const aiMesh* mesh, class Material* material, const struct aiScene* s
 {
     Device* device = Device::Get();
 
+    MeshWeightData meshWeightData;
+
+    if (mesh->mNumBones != 0)
+    {
+        meshWeightData.resize(mesh->mNumVertices);
+        m_skeleton = BuildSkeleton(mesh, srcScene, meshNode, meshWeightData);
+
+        m_meshAnim = MeshAnimator::CreateMeshAnimator(m_skeleton, srcScene);
+    }
+
     bool hasUV = mesh->HasTextureCoords(0);
     bool hasNormals = mesh->HasNormals();
     bool hasVertexColours = mesh->HasVertexColors(0);
     bool hasMeshColour = material->m_hasDiffuseColour;
+    bool hasBones = /*false;*/ (mesh->mNumBones != 0);
 
     assert(mesh->mPrimitiveTypes == aiPrimitiveType_TRIANGLE);
 
@@ -59,6 +70,9 @@ Mesh::Mesh(const aiMesh* mesh, class Material* material, const struct aiScene* s
         pixelSetup.AddDefine("OBJECT_COLOUR", "1");
     }
 
+    if (hasBones)
+        vertexSetup.AddDefine("SKINNING", "1");
+
     m_vertexShaderCode = device->Compile(vertexSetup);
     m_pixelShaderCode = device->Compile(pixelSetup);
 
@@ -77,6 +91,12 @@ Mesh::Mesh(const aiMesh* mesh, class Material* material, const struct aiScene* s
     if (hasVertexColours)
         layoutSetup.Add(VertexLayoutSetup::Semantic_Colour, 0, VertexLayoutSetup::Format_Float4);
 
+    if (hasBones)
+    {
+        layoutSetup.Add(VertexLayoutSetup::Semantic_BlendIndices, 0, VertexLayoutSetup::Format_Float4);
+        layoutSetup.Add(VertexLayoutSetup::Semantic_BlendWeight, 0, VertexLayoutSetup::Format_Float4);
+    }
+
     m_layout = device->CreateLayout(layoutSetup, m_vertexShaderCode);
 
     size_t structSize = m_layout->GetStructSize();
@@ -87,6 +107,7 @@ Mesh::Mesh(const aiMesh* mesh, class Material* material, const struct aiScene* s
     aiVector3D* srcUV = mesh->mTextureCoords[0];
     aiVector3D* srcNormal = mesh->mNormals;
     aiColor4D* srcColour = mesh->mColors[0];
+    MeshWeightData::const_iterator vertexWeightIter = meshWeightData.begin();
     for (float* dst = dstStart; dst < dstStart + numFloats;)
     {
         *dst++ = srcVertex->x;
@@ -116,6 +137,27 @@ Mesh::Mesh(const aiMesh* mesh, class Material* material, const struct aiScene* s
             *dst++ = srcColour->b;
             *dst++ = srcColour->a;
             ++srcColour;
+        }
+
+        if (hasBones)
+        {
+            const PerVertexWeightData& weightData = *vertexWeightIter;
+
+            assert(weightData.size()); // every vertex should have *some* weighting
+
+            // output blend indices (with padding)
+            for (PerVertexWeightData::const_iterator weightIter = weightData.begin(); weightIter != weightData.end(); ++weightIter)
+                *dst++ = (float)weightIter->boneIndex;
+            for (size_t pad = weightData.size(); pad < MaxWeightsPerVertex; ++pad)
+                *dst++ = 0.0f;
+
+            // output blend weights (with padding)
+            for (PerVertexWeightData::const_iterator weightIter = weightData.begin(); weightIter != weightData.end(); ++weightIter)
+                *dst++ = weightIter->boneWeight;
+            for (size_t pad = weightData.size(); pad < MaxWeightsPerVertex; ++pad)
+                *dst++ = 0;
+
+            ++vertexWeightIter;
         }
     }
 
@@ -149,13 +191,6 @@ Mesh::Mesh(const aiMesh* mesh, class Material* material, const struct aiScene* s
 
         m_bounds = bounds;
     }
-
-    if (mesh->mNumBones)
-    {
-        m_skeleton = BuildSkeleton(mesh, srcScene, meshNode);
-
-        m_meshAnim = MeshAnimator::CreateMeshAnimator(m_skeleton, srcScene);
-    }
 }
 
 Mesh::~Mesh()
@@ -174,12 +209,24 @@ Mesh::~Mesh()
 
 void Mesh::Update(float dt)
 {
+#if 1
     if (m_meshAnim && 1)
         m_meshAnim->Update(dt);
+#endif
 }
 
 void Mesh::Render(Device* device, const DirectX::XMMATRIX& matrix)
 {
+    if (m_skeleton)
+    {
+        const std::vector<DirectX::XMMATRIX>& boneMatrices = m_meshAnim->GetBoneMatrices();
+
+        if (boneMatrices.size())
+            device->SetSkinningMatrices(&boneMatrices[0], boneMatrices.size());
+        else
+            device->SetSkinningMatrices(NULL, boneMatrices.size());
+    }
+
     device->SetPerObjectConstants(matrix, m_material->m_hasDiffuseColour ? &m_material->m_diffuseColour : NULL);
     device->SetVertexShader(m_vertexShader);
     device->SetPixelShader(m_pixelShader);
@@ -187,7 +234,7 @@ void Mesh::Render(Device* device, const DirectX::XMMATRIX& matrix)
     device->SetIndexBuffer(m_indexBuffer);
     device->SetMaterial(m_material);
     device->SetTopology(Device::Topology_TriList);
-    //device->DrawIndexed(m_numIndices, 0, 0);
+    device->DrawIndexed(m_numIndices, 0, 0);
 
     if (m_skeleton && 1)
         m_skeleton->Render(matrix);

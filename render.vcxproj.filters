@@ -429,6 +429,9 @@
     <ClInclude Include="src\DebugUtil\Text.h">
       <Filter>Renderer\DebugUtil</Filter>
     </ClInclude>
+    <ClInclude Include="src\Mesh\Animation\Skinning.h">
+      <Filter>Renderer\Mesh\Animation</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <None Include="src\contrib\assimp\include\color4.inl">

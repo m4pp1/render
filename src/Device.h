@@ -68,6 +68,7 @@ public:
     void SetPixelShader(PixelShader* shader);
     void SetTopology(Topology topology);
     void SetMaterial(Material* material); // getting quite weird. reading data from the material here is strange. we're getting to the point where we should expose the underlying device, though that means we expose device-specific stuff to the Material interface
+    void SetSkinningMatrices(const DirectX::XMMATRIX* skinningMatrices, size_t numSkinningMatrices);
 
     void PushBlendState(BlendState* blendState);
     void PopBlendState();
@@ -126,10 +127,17 @@ private:
         DirectX::XMFLOAT4   m_objectColour; // tbh, weird to have this in the pixel shader. this is just per the stolen original
     };
 
+    struct SkinningConstantBuffer
+    {
+        static const size_t MaxBoneMatrices = 64;
+        DirectX::XMMATRIX   m_boneMatrix[MaxBoneMatrices];
+    };
+
     struct ID3D11Buffer* m_perFrameVertexConstantBuffer;
     struct ID3D11Buffer* m_perObjectVertexConstantBuffer;
     struct ID3D11Buffer* m_perFramePixelConstantBuffer;
     struct ID3D11Buffer* m_perObjectPixelConstantBuffer;
+    struct ID3D11Buffer* m_skinningConstantBuffer;
 
     Camera* GetCamera() { return m_activeCamera ? m_activeCamera : m_nullCamera; }
     Camera* m_nullCamera;

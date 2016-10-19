@@ -22,7 +22,7 @@ aiNode* FindNode(const aiString& name, aiNode* node)
     return NULL;
 }
 
-aiBone* FindBone(const aiMesh* mesh, const aiString& name)
+aiBone* FindBone(const aiMesh* mesh, const aiString& name) // TODO: FindBoneInMesh or something?
 {
     for (aiBone** srcBonePtr = mesh->mBones; srcBonePtr < mesh->mBones + mesh->mNumBones; ++srcBonePtr)
     {
@@ -43,7 +43,7 @@ void GatherBones(const aiMesh* mesh, const aiScene* srcScene, const aiNode* mesh
         aiNode* srcNode = FindNode(srcBone->mName, srcScene->mRootNode);
         assert(srcNode);
 
-        aiNode* iterNode = srcNode->mParent;
+        aiNode* iterNode = srcNode;
         while (iterNode)
         {
             keepBones[iterNode] = true;
@@ -58,7 +58,7 @@ void GatherBones(const aiMesh* mesh, const aiScene* srcScene, const aiNode* mesh
     }
 }
 
-void BuildSkeletonFromNode(const aiMesh* mesh, aiNode* srcNode, Skeleton* skeleton, Bone* dstParentBone, const KeepBoneMap& keepBoneMap, bool isRootNode)
+void BuildSkeletonFromNode(const aiMesh* mesh, aiNode* srcNode, Skeleton* skeleton, Bone* dstParentBone, const KeepBoneMap& keepBoneMap, bool isRootNode, MeshWeightData& meshWeightData)
 {
     DirectX::XMMATRIX srcNodeMatrix = DirectX::XMMatrixTranspose(DirectX::XMLoadFloat4x4((const DirectX::XMFLOAT4X4*)&srcNode->mTransformation));
 
@@ -82,19 +82,42 @@ void BuildSkeletonFromNode(const aiMesh* mesh, aiNode* srcNode, Skeleton* skelet
         for (unsigned int i = 0; i < srcNode->mNumChildren; ++i)
         {
             aiNode* srcNodeChild = srcNode->mChildren[i];
-            BuildSkeletonFromNode(mesh, srcNodeChild, skeleton, newBone, keepBoneMap, false);
+            BuildSkeletonFromNode(mesh, srcNodeChild, skeleton, newBone, keepBoneMap, false, meshWeightData);
+        }
+
+        if (srcBone)
+        {
+            size_t dstBoneIndex = skeleton->flatBonesArray.size();
+            skeleton->flatBonesArray.push_back(newBone);
+
+            newBone->inverseBindMatrix = DirectX::XMMatrixTranspose(DirectX::XMLoadFloat4x4((const DirectX::XMFLOAT4X4*)&srcBone->mOffsetMatrix));
+
+            for (unsigned int i = 0; i < srcBone->mNumWeights; ++i)
+            {
+                const aiVertexWeight& srcWeight = srcBone->mWeights[i];
+
+                BoneIndexWeightPair dstWeight;
+                dstWeight.boneIndex = dstBoneIndex;
+                dstWeight.boneWeight = srcWeight.mWeight;
+
+                meshWeightData[srcWeight.mVertexId].push_back(dstWeight);
+            }
+        }
+        else
+        {
+            newBone->inverseBindMatrix = DirectX::XMMatrixIdentity();
         }
     }
 }
 
-Skeleton* BuildSkeleton(const aiMesh* mesh, const aiScene* srcScene, const struct aiNode* meshNode)
+Skeleton* BuildSkeleton(const aiMesh* mesh, const aiScene* srcScene, const struct aiNode* meshNode, MeshWeightData& meshWeightData)
 {
     KeepBoneMap keepBoneMap;
     GatherBones(mesh, srcScene, meshNode, keepBoneMap);
 
     // start traversal from the parent of the mesh
     Skeleton* skeleton = new Skeleton;
-    BuildSkeletonFromNode(mesh, (aiNode*)meshNode->mParent, skeleton, NULL, keepBoneMap, true);
+    BuildSkeletonFromNode(mesh, (aiNode*)meshNode->mParent, skeleton, NULL, keepBoneMap, true, meshWeightData);
 
     return skeleton;
 }
@@ -114,6 +137,16 @@ Bone* Bone::FindBone(const std::string& findName)
     }
 
     return NULL;
+}
+
+void Bone::BuildWorldMatrix(const DirectX::XMMATRIX& parentMatrix)
+{
+    globalMatrix = matrix * parentMatrix;
+
+    for (std::vector<Bone*>::const_iterator iter = children.begin(); iter != children.end(); ++iter)
+    {
+        (*iter)->BuildWorldMatrix(globalMatrix);
+    }
 }
 
 void Bone::Render(const DirectX::XMMATRIX& parentMatrix)

@@ -66,6 +66,8 @@ MeshAnimator::MeshAnimator(Skeleton* skeleton, const struct aiScene* srcScene)
 
     assert(m_animations.size());
     m_activeAnim = m_animations[0];
+
+    m_boneMatrices.resize(skeleton->flatBonesArray.size());
 }
 
 Animation* MeshAnimator::ProcessAnimation(const struct aiAnimation* aiAnim)
@@ -161,4 +163,12 @@ void MeshAnimator::Update(float dt)
 {
     m_time = fmodf(m_time + dt, m_activeAnim->m_duration);
     m_activeAnim->SetTime(m_time);
+
+    m_skeleton->BuildWorldMatrix();
+
+    for (size_t i = 0; i < m_boneMatrices.size(); ++i)
+    {
+        m_boneMatrices[i] = DirectX::XMMatrixTranspose( // transpose; because cpu matrices are row major, while HLSL matrices are column major (alt: declare g_boneMatrix as 'row_major matrix')
+            m_skeleton->flatBonesArray[i]->inverseBindMatrix * m_skeleton->flatBonesArray[i]->globalMatrix);
+    }
 }

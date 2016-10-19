@@ -15,6 +15,18 @@ cbuffer cbPerObject : register(b0)
     matrix        g_mWorld                  : packoffset(c4);
 };
 
+cbuffer cbPerFrame : register(b1)
+{
+    // unused
+};
+
+#ifdef SKINNING
+cbuffer cbSkinning : register(b2)
+{
+    matrix      g_boneMatrix[64]; // MaxBoneMatrices
+}
+#endif
+
 //--------------------------------------------------------------------------------------
 // Input / Output structures
 //--------------------------------------------------------------------------------------
@@ -32,6 +44,11 @@ struct VS_INPUT
 
     #ifdef VERTEX_COLOURS
     float4 vColour      : COLOR0;
+    #endif
+
+    #ifdef SKINNING
+    float4 vBlendIndices : BLENDINDICES;
+    float4 vBlendWeights : BLENDWEIGHT;
     #endif
 };
 
@@ -60,12 +77,20 @@ VS_OUTPUT main(VS_INPUT Input)
 {
     VS_OUTPUT Output;
 
-    Input.vPosition.w = 1.0f;
+    Input.vPosition.w = 1.0f; // TODO: fix in ALL source data
+
+    #ifdef SKINNING
+    Output.vPosition  = mul(Input.vPosition, g_boneMatrix[Input.vBlendIndices.x]) * Input.vBlendWeights.x;
+    Output.vPosition += mul(Input.vPosition, g_boneMatrix[Input.vBlendIndices.y]) * Input.vBlendWeights.y;
+    Output.vPosition += mul(Input.vPosition, g_boneMatrix[Input.vBlendIndices.z]) * Input.vBlendWeights.z;
+    Output.vPosition += mul(Input.vPosition, g_boneMatrix[Input.vBlendIndices.w]) * Input.vBlendWeights.w;
+    #else
+    Output.vPosition = Input.vPosition;
+    #endif
 
     #ifdef NO_WORLD_VIEW_PROJECTION_TRANSFORM
-    Output.vPosition = Input.vPosition;
     #else
-    Output.vPosition = mul(Input.vPosition, g_mWorldViewProjection);
+    Output.vPosition = mul(Output.vPosition, g_mWorldViewProjection);
     #endif
 
     #ifdef VERTEX_COLOURS

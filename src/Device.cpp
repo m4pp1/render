@@ -102,6 +102,7 @@ Device::~Device()
     m_perObjectVertexConstantBuffer->Release();
     m_perFramePixelConstantBuffer->Release();
     m_perObjectPixelConstantBuffer->Release();
+    m_skinningConstantBuffer->Release();
 
     m_backBuffer->Release();
     m_swapChain->Release();
@@ -279,6 +280,10 @@ void Device::CreateConstantBuffers()
 
     cbDesc.ByteWidth = (sizeof(PerObjectPixelConstantBuffer) + 15) & ~15;
     hr = m_device->CreateBuffer(&cbDesc, NULL, &m_perObjectPixelConstantBuffer);
+    assert(SUCCEEDED(hr));
+
+    cbDesc.ByteWidth = (sizeof(SkinningConstantBuffer) + 15) & ~15;
+    hr = m_device->CreateBuffer(&cbDesc, NULL, &m_skinningConstantBuffer);
     assert(SUCCEEDED(hr));
 }
 
@@ -570,6 +575,18 @@ void Device::SetPerObjectConstants(const DirectX::XMMATRIX& objectWorldMatrix, D
         pixel.Unmap();
     }
     pixel.SetPixel(0);
+}
+
+void Device::SetSkinningMatrices(const DirectX::XMMATRIX* skinningMatrices, size_t numSkinningMatrices)
+{
+    assert(numSkinningMatrices < SkinningConstantBuffer::MaxBoneMatrices);
+    ConstantBufferMapHelper<SkinningConstantBuffer> vertex(m_immediateContext, m_skinningConstantBuffer);
+    {
+        SkinningConstantBuffer* cb = vertex.Map(); // staging buffers are better?
+        memcpy(cb, skinningMatrices, sizeof(DirectX::XMMATRIX) * numSkinningMatrices);
+        vertex.Unmap();
+    }
+    vertex.SetVertex(2);
 }
 
 void Device::SetMaterial(Material* material)

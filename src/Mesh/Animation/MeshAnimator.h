@@ -12,6 +12,7 @@ public:
     static MeshAnimator* CreateMeshAnimator(Skeleton* skeleton, const struct aiScene* srcScene);
 
     void Update(float dt);
+    const std::vector<DirectX::XMMATRIX>& GetBoneMatrices() { return m_boneMatrices; } // probably this should be a 'ConstantBuffer' instead
 
 private:
     MeshAnimator(Skeleton* skeleton, const struct aiScene* srcScene);
@@ -23,4 +24,6 @@ private:
 
     Animation* m_activeAnim;
     float m_time;
+
+    std::vector<DirectX::XMMATRIX> m_boneMatrices; // TODO: cleanup, we should own an abstracted constant buffer and write directly into that
 };
