@@ -2,6 +2,7 @@
 #include "Mesh/Animation/MeshAnimator.h"
 #include "Mesh/Animation/Skeleton.h"
 #include "Mesh/Animation/Animation.h"
+#include "Device.h"
 
 #include "contrib/assimp/include/scene.h"
 
@@ -67,7 +68,17 @@ MeshAnimator::MeshAnimator(Skeleton* skeleton, const struct aiScene* srcScene)
     assert(m_animations.size());
     m_activeAnim = m_animations[0];
 
-    m_boneMatrices.resize(skeleton->flatBonesArray.size());
+    Device* device = Device::Get();
+    size_t numBones = skeleton->flatBonesArray.size();
+    assert(numBones < Device::MaxBonesPerMesh);
+    UINT cbSize = (UINT)(sizeof(DirectX::XMMATRIX) * numBones);
+    m_constantBuffer = device->CreateConstantBuffer(NULL, cbSize, true);
+}
+
+MeshAnimator::~MeshAnimator()
+{
+    //TODO: how to free this?
+    //delete m_constantBuffer;
 }
 
 Animation* MeshAnimator::ProcessAnimation(const struct aiAnimation* aiAnim)
@@ -164,11 +175,19 @@ void MeshAnimator::Update(float dt)
     m_time = fmodf(m_time + dt, m_activeAnim->m_duration);
     m_activeAnim->SetTime(m_time);
 
-    m_skeleton->BuildWorldMatrix();
+    m_skeleton->BuildWorldMatrix(); // TODO: this is a bit clunky, writing directly into the (supposedly shared) skeleton
 
-    for (size_t i = 0; i < m_boneMatrices.size(); ++i)
+    Device* device = Device::Get();
+    DirectX::XMMATRIX* dstBoneMatrices = (DirectX::XMMATRIX*)device->Map(m_constantBuffer);
+    for (size_t i = 0; i < m_skeleton->flatBonesArray.size(); ++i)
     {
-        m_boneMatrices[i] = DirectX::XMMatrixTranspose( // transpose; because cpu matrices are row major, while HLSL matrices are column major (alt: declare g_boneMatrix as 'row_major matrix')
+        *dstBoneMatrices++ = DirectX::XMMatrixTranspose( // transpose; because cpu matrices are row major, while HLSL matrices are column major (alt: declare g_boneMatrix as 'row_major matrix')
             m_skeleton->flatBonesArray[i]->inverseBindMatrix * m_skeleton->flatBonesArray[i]->globalMatrix);
     }
+    device->Unmap(m_constantBuffer);
+}
+
+void MeshAnimator::PreRender(Device* device)
+{
+    device->SetVertexConstantBuffer(m_constantBuffer, Device::SkinningVertexSlot);
 }

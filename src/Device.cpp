@@ -5,6 +5,7 @@
 #include "Camera.h"
 #include "DX11/DX11VertexBuffer.h"
 #include "DX11/DX11IndexBuffer.h"
+#include "DX11/DX11ConstantBuffer.h"
 #include "DX11/DX11TextureSampler.h"
 #include "DX11/DX11ShaderCode.h"
 #include "DX11/DX11VertexShader.h"
@@ -102,7 +103,6 @@ Device::~Device()
     m_perObjectVertexConstantBuffer->Release();
     m_perFramePixelConstantBuffer->Release();
     m_perObjectPixelConstantBuffer->Release();
-    m_skinningConstantBuffer->Release();
 
     m_backBuffer->Release();
     m_swapChain->Release();
@@ -281,10 +281,6 @@ void Device::CreateConstantBuffers()
     cbDesc.ByteWidth = (sizeof(PerObjectPixelConstantBuffer) + 15) & ~15;
     hr = m_device->CreateBuffer(&cbDesc, NULL, &m_perObjectPixelConstantBuffer);
     assert(SUCCEEDED(hr));
-
-    cbDesc.ByteWidth = (sizeof(SkinningConstantBuffer) + 15) & ~15;
-    hr = m_device->CreateBuffer(&cbDesc, NULL, &m_skinningConstantBuffer);
-    assert(SUCCEEDED(hr));
 }
 
 void Device::CreateNullCamera()
@@ -424,6 +420,11 @@ IndexBuffer* Device::CreateIndexBuffer(const void* data, const UINT num)
     return DX11IndexBuffer::Create(m_device, data, num);
 }
 
+ConstantBuffer* Device::CreateConstantBuffer(const void* data, const UINT num, const bool isDynamic)
+{
+    return DX11ConstantBuffer::Create(m_device, data, num, isDynamic);
+}
+
 ShaderCode* Device::Compile(const ShaderCodeSetup& setup)
 {
     return DX11ShaderCode::Create(m_device, setup);
@@ -454,6 +455,23 @@ void Device::Unmap(VertexBuffer* vertexBuffer)
 {
     DX11VertexBuffer* deviceVertexBuffer = (DX11VertexBuffer*)vertexBuffer;
     m_immediateContext->Unmap(deviceVertexBuffer->m_vertexBuffer, 0);
+}
+
+void* Device::Map(ConstantBuffer* constantBuffer)
+{
+    DX11ConstantBuffer* deviceBuffer = (DX11ConstantBuffer*)constantBuffer;
+
+    D3D11_MAPPED_SUBRESOURCE resource;
+    HRESULT hr = m_immediateContext->Map(deviceBuffer->m_constantBuffer, 0, D3D11_MAP_WRITE_DISCARD, 0, &resource);
+    assert(SUCCEEDED(hr));
+
+    return resource.pData;
+}
+
+void Device::Unmap(ConstantBuffer* constantBuffer)
+{
+    DX11ConstantBuffer* deviceBuffer = (DX11ConstantBuffer*)constantBuffer;
+    m_immediateContext->Unmap(deviceBuffer->m_constantBuffer, 0);
 }
 
 void Device::Clear()
@@ -503,6 +521,20 @@ void Device::SetIndexBuffer(IndexBuffer* indexBuffer)
     DX11IndexBuffer* deviceIndexBuffer = (DX11IndexBuffer*)indexBuffer;
 
     m_immediateContext->IASetIndexBuffer(deviceIndexBuffer->m_indexBuffer, DXGI_FORMAT_R32_UINT, 0);
+}
+
+void Device::SetVertexConstantBuffer(ConstantBuffer* constantBuffer, const UINT slot)
+{
+    DX11ConstantBuffer* deviceConstantBuffer = (DX11ConstantBuffer*)constantBuffer;
+
+    m_immediateContext->VSSetConstantBuffers(slot, 1, &deviceConstantBuffer->m_constantBuffer);
+}
+
+void Device::SetPixelConstantBuffer(ConstantBuffer* constantBuffer, const UINT slot)
+{
+    DX11ConstantBuffer* deviceConstantBuffer = (DX11ConstantBuffer*)constantBuffer;
+
+    m_immediateContext->PSSetConstantBuffers(slot, 1, &deviceConstantBuffer->m_constantBuffer);
 }
 
 void Device::SetTopology(Topology topology)
@@ -575,18 +607,6 @@ void Device::SetPerObjectConstants(const DirectX::XMMATRIX& objectWorldMatrix, D
         pixel.Unmap();
     }
     pixel.SetPixel(0);
-}
-
-void Device::SetSkinningMatrices(const DirectX::XMMATRIX* skinningMatrices, size_t numSkinningMatrices)
-{
-    assert(numSkinningMatrices < SkinningConstantBuffer::MaxBoneMatrices);
-    ConstantBufferMapHelper<SkinningConstantBuffer> vertex(m_immediateContext, m_skinningConstantBuffer);
-    {
-        SkinningConstantBuffer* cb = vertex.Map(); // staging buffers are better?
-        memcpy(cb, skinningMatrices, sizeof(DirectX::XMMATRIX) * numSkinningMatrices);
-        vertex.Unmap();
-    }
-    vertex.SetVertex(2);
 }
 
 void Device::SetMaterial(Material* material)

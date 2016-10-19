@@ -432,6 +432,12 @@
     <ClInclude Include="src\Mesh\Animation\Skinning.h">
       <Filter>Renderer\Mesh\Animation</Filter>
     </ClInclude>
+    <ClInclude Include="src\Buffer\ConstantBuffer.h">
+      <Filter>Renderer\Buffer</Filter>
+    </ClInclude>
+    <ClInclude Include="src\DX11\DX11ConstantBuffer.h">
+      <Filter>Renderer\DX11</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <None Include="src\contrib\assimp\include\color4.inl">

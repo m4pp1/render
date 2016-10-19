@@ -217,16 +217,7 @@ void Mesh::Update(float dt)
 
 void Mesh::Render(Device* device, const DirectX::XMMATRIX& matrix)
 {
-    if (m_skeleton)
-    {
-        const std::vector<DirectX::XMMATRIX>& boneMatrices = m_meshAnim->GetBoneMatrices();
-
-        if (boneMatrices.size())
-            device->SetSkinningMatrices(&boneMatrices[0], boneMatrices.size());
-        else
-            device->SetSkinningMatrices(NULL, boneMatrices.size());
-    }
-
+    m_meshAnim->PreRender(device);
     device->SetPerObjectConstants(matrix, m_material->m_hasDiffuseColour ? &m_material->m_diffuseColour : NULL);
     device->SetVertexShader(m_vertexShader);
     device->SetPixelShader(m_pixelShader);

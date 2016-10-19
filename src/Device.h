@@ -5,6 +5,7 @@ class VertexLayout;
 class VertexLayoutSetup;
 class VertexBuffer;
 class IndexBuffer;
+class ConstantBuffer;
 class TextureSampler;
 class TextureSamplerSetup;
 class ShaderCode;
@@ -24,6 +25,11 @@ public:
 
     static const int Width = 640;
     static const int Height = 480;
+
+    static const unsigned int MaxInfluencesPerBone = 4;
+    static const unsigned int MaxBonesPerMesh = 64;
+
+    static const unsigned int SkinningVertexSlot = 2;
 
     Device(HWND hWnd);
     ~Device();
@@ -45,6 +51,7 @@ public:
     VertexLayout* CreateLayout(const VertexLayoutSetup& setup, ShaderCode* vertexShaderCode);
     VertexBuffer* CreateVertexBuffer(const void* data, const UINT structSize, const UINT num, VertexLayout* layout, const bool isDynamic);
     IndexBuffer* CreateIndexBuffer(const void* data, const UINT num);
+    ConstantBuffer* CreateConstantBuffer(const void* data, const UINT num, const bool isDynamic);
     ShaderCode* Compile(const ShaderCodeSetup& setup);
     VertexShader* CreateVertexShader(ShaderCode* shaderCode);
     PixelShader* CreatePixelShader(ShaderCode* shaderCode);
@@ -55,6 +62,9 @@ public:
     void* Map(VertexBuffer* vertexBuffer);
     void Unmap(VertexBuffer* vertexBuffer);
 
+    void* Map(ConstantBuffer* constantBuffer);
+    void Unmap(ConstantBuffer* constantBuffer);
+
     void Clear();
 
     void SetCamera(Camera* camera);
@@ -64,11 +74,12 @@ public:
 
     void SetVertexBuffer(VertexBuffer* vertexBuffer);
     void SetIndexBuffer(IndexBuffer* indexBuffer);
+    void SetVertexConstantBuffer(ConstantBuffer* constantBuffer, const UINT slot);
+    void SetPixelConstantBuffer(ConstantBuffer* constantBuffer, const UINT slot);
     void SetVertexShader(VertexShader* shader);
     void SetPixelShader(PixelShader* shader);
     void SetTopology(Topology topology);
     void SetMaterial(Material* material); // getting quite weird. reading data from the material here is strange. we're getting to the point where we should expose the underlying device, though that means we expose device-specific stuff to the Material interface
-    void SetSkinningMatrices(const DirectX::XMMATRIX* skinningMatrices, size_t numSkinningMatrices);
 
     void PushBlendState(BlendState* blendState);
     void PopBlendState();
@@ -127,17 +138,10 @@ private:
         DirectX::XMFLOAT4   m_objectColour; // tbh, weird to have this in the pixel shader. this is just per the stolen original
     };
 
-    struct SkinningConstantBuffer
-    {
-        static const size_t MaxBoneMatrices = 64;
-        DirectX::XMMATRIX   m_boneMatrix[MaxBoneMatrices];
-    };
-
     struct ID3D11Buffer* m_perFrameVertexConstantBuffer;
     struct ID3D11Buffer* m_perObjectVertexConstantBuffer;
     struct ID3D11Buffer* m_perFramePixelConstantBuffer;
     struct ID3D11Buffer* m_perObjectPixelConstantBuffer;
-    struct ID3D11Buffer* m_skinningConstantBuffer;
 
     Camera* GetCamera() { return m_activeCamera ? m_activeCamera : m_nullCamera; }
     Camera* m_nullCamera;
