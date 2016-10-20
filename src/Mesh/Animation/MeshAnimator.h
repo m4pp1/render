@@ -22,6 +22,9 @@ public:
     void PreRender(Device* device);
 
 private:
+    void BuildFlatBoneWorldMatrices(std::vector<DirectX::XMMATRIX>& flatBoneWorldMatrix, SkeletonBone* bone, const DirectX::XMMATRIX& parentMatrix) const;
+
+private:
     Skeleton* m_skeleton;
     std::vector<Animation*> m_animations;
 

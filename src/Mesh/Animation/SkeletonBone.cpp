@@ -6,10 +6,10 @@
 
 SkeletonBone::SkeletonBone(const std::string& name, const DirectX::XMMATRIX& localMatrix)
     : m_name(name)
+    , m_boneIndex(InvalidBoneIndex)
     , m_localMatrix(localMatrix)
     , m_inverseBindMatrix(DirectX::XMMatrixIdentity())
 {
-
 }
 
 SkeletonBone* SkeletonBone::FindChildBone(const std::string& findName)
@@ -27,16 +27,6 @@ SkeletonBone* SkeletonBone::FindChildBone(const std::string& findName)
     }
 
     return NULL;
-}
-
-void SkeletonBone::BuildWorldMatrix(const DirectX::XMMATRIX& parentMatrix)
-{
-    m_globalMatrix = m_localMatrix * parentMatrix;
-
-    for (std::vector<SkeletonBone*>::const_iterator iter = m_children.begin(); iter != m_children.end(); ++iter)
-    {
-        (*iter)->BuildWorldMatrix(m_globalMatrix);
-    }
 }
 
 void SkeletonBone::Render(const DirectX::XMMATRIX& parentMatrix)

@@ -8,23 +8,28 @@ public:
 
     void AddChild(SkeletonBone* child) { m_children.push_back(child); }
 
+    typedef std::vector<SkeletonBone*> BoneVector;
+    const BoneVector& GetChildren() const { return m_children; }
+
+    static const size_t InvalidBoneIndex = -1;
+    size_t GetBoneIndex() const { return m_boneIndex; }
+    void SetBoneIndex(size_t boneIndex) { m_boneIndex = boneIndex; }
+
     void SetLocalMatrix(const DirectX::XMMATRIX& localMatrix) { m_localMatrix = localMatrix; }
     const DirectX::XMMATRIX& GetLocalMatrix() const { return m_localMatrix; }
-
-    const DirectX::XMMATRIX& GetGlobalMatrix() const { return m_globalMatrix; }
 
     void SetInverseBindMatrix(const DirectX::XMMATRIX& inverseBindMatrix) { m_inverseBindMatrix = inverseBindMatrix; }
     const DirectX::XMMATRIX& GetInverseBindMatrix() const { return m_inverseBindMatrix; }
 
-    void BuildWorldMatrix(const DirectX::XMMATRIX& parentMatrix);
     void Render(const DirectX::XMMATRIX& parentMatrix);
     SkeletonBone* FindChildBone(const std::string& findName);
 
 private:
     std::string         m_name;
+    size_t              m_boneIndex;
+
     DirectX::XMMATRIX   m_localMatrix;
-    DirectX::XMMATRIX   m_globalMatrix; // TODO: probably shouldn't be here, this means we can't animate in parallel. is 'global' a good name, it means the whole hierarchy
-    DirectX::XMMATRIX   m_inverseBindMatrix; // TODO: good name?
+    DirectX::XMMATRIX   m_inverseBindMatrix;
 
     std::vector<SkeletonBone*>  m_children;
 };

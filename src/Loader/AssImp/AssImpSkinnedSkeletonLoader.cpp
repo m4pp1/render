@@ -89,6 +89,7 @@ void BuildSkeletonFromNodeRecursive(const aiMesh* mesh, aiNode* srcNode, Skeleto
         {
             size_t dstBoneIndex = skeleton->AddBoneToFlatArray(newBone);
 
+            newBone->SetBoneIndex(dstBoneIndex);
             newBone->SetInverseBindMatrix(DirectX::XMMatrixTranspose(DirectX::XMLoadFloat4x4((const DirectX::XMFLOAT4X4*)&srcBone->mOffsetMatrix)));
 
             for (unsigned int i = 0; i < srcBone->mNumWeights; ++i)

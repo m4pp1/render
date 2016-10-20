@@ -8,6 +8,7 @@ public:
     Skeleton();
 
     void SetRoot(SkeletonBone* root) { m_root = root; }
+    SkeletonBone* GetRoot() const { return m_root; }
 
     size_t AddBoneToFlatArray(SkeletonBone* bone)
     {
@@ -20,7 +21,6 @@ public:
     typedef std::vector<SkeletonBone*> BoneVector;
     const BoneVector& GetFlatBonesArray() const { return m_flatBonesArray; }
 
-    void BuildWorldMatrix() { m_root->BuildWorldMatrix(DirectX::XMMatrixIdentity()); }
     void Render(const DirectX::XMMATRIX& matrix) { m_root->Render(matrix); }
     SkeletonBone* FindBone(const std::string& name) { return m_root->FindChildBone(name); }
 

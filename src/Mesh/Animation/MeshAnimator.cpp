@@ -22,21 +22,37 @@ MeshAnimator::~MeshAnimator()
     //delete m_constantBuffer;
 }
 
+void MeshAnimator::BuildFlatBoneWorldMatrices(std::vector<DirectX::XMMATRIX>& flatBoneWorldMatrix, SkeletonBone* bone, const DirectX::XMMATRIX& parentMatrix) const
+{
+    DirectX::XMMATRIX globalMatrix = bone->GetLocalMatrix() * parentMatrix;
+    size_t boneIndex = bone->GetBoneIndex();
+
+    if (boneIndex != SkeletonBone::InvalidBoneIndex)
+        flatBoneWorldMatrix[boneIndex] = globalMatrix;
+
+    const SkeletonBone::BoneVector& children = bone->GetChildren();
+    for(SkeletonBone::BoneVector::const_iterator iter = children.begin(); iter != children.end(); ++iter)
+    {
+        BuildFlatBoneWorldMatrices(flatBoneWorldMatrix, *iter, globalMatrix);
+    }
+}
+
 void MeshAnimator::Update(float dt)
 {
     m_time = fmodf(m_time + dt, m_activeAnim->m_duration);
     m_activeAnim->SetTime(m_time);
 
-    m_skeleton->BuildWorldMatrix(); // TODO: this is a bit clunky, writing directly into the (supposedly shared) skeleton
-
     Device* device = Device::Get();
     DirectX::XMMATRIX* dstBoneMatrices = (DirectX::XMMATRIX*)device->Map(m_constantBuffer);
     const Skeleton::BoneVector& flatBonesArray = m_skeleton->GetFlatBonesArray();
 
+    std::vector<DirectX::XMMATRIX> flatBoneWorldMatrix(flatBonesArray.size());
+    BuildFlatBoneWorldMatrices(flatBoneWorldMatrix, m_skeleton->GetRoot(), DirectX::XMMatrixIdentity());
+
     for (size_t i = 0; i < flatBonesArray.size(); ++i)
     {
         *dstBoneMatrices++ = DirectX::XMMatrixTranspose( // transpose; because cpu matrices are row major, while HLSL matrices are column major (alt: declare g_boneMatrix as 'row_major matrix')
-            flatBonesArray[i]->GetInverseBindMatrix() * flatBonesArray[i]->GetGlobalMatrix());
+            flatBonesArray[i]->GetInverseBindMatrix() * flatBoneWorldMatrix[i]);
     }
     device->Unmap(m_constantBuffer);
 }
