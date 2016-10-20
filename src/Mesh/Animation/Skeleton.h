@@ -1,6 +1,5 @@
 #pragma once
 #include "stdafx.h"
-#include "Mesh/Animation/Skinning.h"
 #include "Mesh/Animation/SkeletonBone.h"
 
 class Skeleton

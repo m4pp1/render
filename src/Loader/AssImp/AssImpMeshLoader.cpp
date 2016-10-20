@@ -147,13 +147,13 @@ Mesh* AssImpLoadMesh(const struct aiMesh* mesh, Material* material, const struct
             // output blend indices (with padding)
             for (PerVertexWeightData::const_iterator weightIter = weightData.begin(); weightIter != weightData.end(); ++weightIter)
                 *dst++ = (float)weightIter->boneIndex;
-            for (size_t pad = weightData.size(); pad < MaxWeightsPerVertex; ++pad)
+            for (size_t pad = weightData.size(); pad < Device::MaxInfluencesPerBone; ++pad)
                 *dst++ = 0.0f;
 
             // output blend weights (with padding)
             for (PerVertexWeightData::const_iterator weightIter = weightData.begin(); weightIter != weightData.end(); ++weightIter)
                 *dst++ = weightIter->boneWeight;
-            for (size_t pad = weightData.size(); pad < MaxWeightsPerVertex; ++pad)
+            for (size_t pad = weightData.size(); pad < Device::MaxInfluencesPerBone; ++pad)
                 *dst++ = 0;
 
             ++vertexWeightIter;
