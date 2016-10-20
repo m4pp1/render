@@ -46,7 +46,6 @@ Mesh::~Mesh()
     delete m_indexBuffer;
 
     delete m_skeleton;
-    delete m_material;
     delete m_meshAnim;
 }
 

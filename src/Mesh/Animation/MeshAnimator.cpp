@@ -2,6 +2,7 @@
 #include "Mesh/Animation/MeshAnimator.h"
 #include "Mesh/Animation/Skeleton.h"
 #include "Mesh/Animation/Animation.h"
+#include "Buffer/ConstantBuffer.h"
 #include "Device.h"
 
 MeshAnimator::MeshAnimator(Skeleton* skeleton)
@@ -13,13 +14,12 @@ MeshAnimator::MeshAnimator(Skeleton* skeleton)
     size_t numBones = skeleton->GetFlatBonesArray().size();
     assert(numBones < Device::MaxBonesPerMesh);
     UINT cbSize = (UINT)(sizeof(DirectX::XMMATRIX) * Device::MaxBonesPerMesh); // NOTE: could be numBones, but changed to Device::MaxBonesPerMesh to avoid dx errors
-    m_constantBuffer = device->CreateConstantBuffer(NULL, cbSize, true);
+    m_constantBuffer = device->CreateConstantBuffer(std::string("boneCB"), NULL, cbSize, true);
 }
 
 MeshAnimator::~MeshAnimator()
 {
-    //TODO: how to free this?
-    //delete m_constantBuffer;
+    delete m_constantBuffer;
 }
 
 void MeshAnimator::BuildFlatBoneWorldMatrices(std::vector<DirectX::XMMATRIX>& flatBoneWorldMatrix, SkeletonBone* bone, const DirectX::XMMATRIX& parentMatrix) const

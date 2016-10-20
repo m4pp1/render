@@ -93,12 +93,12 @@ namespace Text
 
             g_textShader[i].vertexShader = device->CreateVertexShader(vertexShaderCode.get());
             g_textShader[i].pixelShader = device->CreatePixelShader(pixelShaderCode.get());
-            g_textShader[i].vertexBuffer = device->CreateVertexBuffer(&g_vertices, (UINT)sizeof(Vertex), ARRAYSIZE(g_vertices), layout.get(), true);
+            g_textShader[i].vertexBuffer = device->CreateVertexBuffer(ResourceName("textVB"), &g_vertices, (UINT)sizeof(Vertex), ARRAYSIZE(g_vertices), layout.get(), true);
         }
 
         BlendStateSetup blendStateSetup;
         blendStateSetup.AlphaBlend = TRUE;
-        g_blendState = device->CreateBlendState(blendStateSetup);
+        g_blendState = device->CreateBlendState(ResourceName("textBS"), blendStateSetup);
     }
 
     void Done()

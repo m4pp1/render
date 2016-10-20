@@ -6,6 +6,8 @@ class Texture
 public:
     friend class TextureManager;
 
+    virtual ~Texture() {}
+
     const std::string& GetName() const { return m_name; }
 
 protected:
@@ -15,6 +17,6 @@ protected:
     ULONG Release();
 
 private:
-    const std::string& m_name;
+    std::string m_name;
     ULONG m_refCount;
 };

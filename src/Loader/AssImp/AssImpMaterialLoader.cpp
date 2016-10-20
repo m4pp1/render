@@ -4,14 +4,10 @@
 
 #include "contrib/assimp/include/material.h"
 
-Material* AssImpLoadMaterial(aiMaterial* data)
+Material* AssImpLoadMaterial(aiMaterial* data, const std::string& name)
 {
-    aiString name;
-    aiReturn result = aiGetMaterialString(data, AI_MATKEY_NAME, &name);
-    //assert(result == aiReturn_SUCCESS); << TODO: we don't always have a name. we need something unique :(
-
     MaterialSetup materialSetup;
-    materialSetup.m_name = std::string(name.C_Str());
+    materialSetup.m_name = name;
 
     for (unsigned int t = 0; t < data->GetTextureCount(aiTextureType_DIFFUSE); ++t)
     {
@@ -24,7 +20,7 @@ Material* AssImpLoadMaterial(aiMaterial* data)
         textureOp.op = aiTextureOp_Multiply;
         mapMode.mode = aiTextureMapMode_Wrap;
 
-        result = data->GetTexture(aiTextureType_DIFFUSE, t, &path, &mapping, &texCoordIndex, &blend, /*&op, &mode*/&textureOp.op, &mapMode.mode);
+        aiReturn result = data->GetTexture(aiTextureType_DIFFUSE, t, &path, &mapping, &texCoordIndex, &blend, /*&op, &mode*/&textureOp.op, &mapMode.mode);
         assert(result == aiReturn_SUCCESS);
         assert(mapping == aiTextureMapping_UV);
         //TEMP_REMOVE:assert(texCoordIndex == 0);

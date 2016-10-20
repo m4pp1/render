@@ -96,104 +96,106 @@ int APIENTRY wWinMain(_In_ HINSTANCE hInstance,
     HACCEL hAccelTable = LoadAccelerators(hInstance, MAKEINTRESOURCE(IDC_RENDER));
     MSG msg;
 
-    Device device(hWnd);
-    Scene scene;
-    //scene.Import("duck.dae");
-    //scene.Import("teapots.dae");
-    //scene.Import("hierarchy.lwo");
-    //scene.Import("kwxport_test_vcolors.dae");
-    scene.Import("bob.md5mesh"); g_cameraPos.y = 50.0f; //g_cameraPos.x = -(float)M_PI; g_cameraPos.z = (float)M_PI_2; 
-
-    Bounds sceneBounds = scene.CalcBounds();
-    DirectX::XMVECTOR sceneCentre;
-    float sceneRadius;
-
-    if (sceneBounds.IsInitialised())
+    Device device(hWnd); // additional scope block to ensure device is destructed last
     {
-        sceneCentre = sceneBounds.CalcCentre();
-        sceneRadius = sceneBounds.CalcRadius();
-    }
-    else
-    {
-        sceneCentre = DirectX::XMLoadFloat3(&DirectX::XMFLOAT3(0, 0, 0));
-        sceneRadius = 10.0f;
-    }
+        Scene scene;
+        //scene.Import("duck.dae");
+        //scene.Import("teapots.dae");
+        //scene.Import("hierarchy.lwo");
+        //scene.Import("kwxport_test_vcolors.dae");
+        scene.Import("bob.md5mesh"); g_cameraPos.y = 50.0f; //g_cameraPos.x = -(float)M_PI; g_cameraPos.z = (float)M_PI_2; 
 
-#ifdef ORBIT_CAMERA
-#else
-    g_cameraPos.x = DirectX::XMVectorGetX(sceneCentre);
-    g_cameraPos.y = DirectX::XMVectorGetY(sceneCentre);
-    g_cameraPos.z = DirectX::XMVectorGetZ(sceneCentre) - (sceneRadius * 2.0f);
-#endif
+        Bounds sceneBounds = scene.CalcBounds();
+        DirectX::XMVECTOR sceneCentre;
+        float sceneRadius;
 
-    Camera camera;
-    Camera::PerspectiveVars cameraPerspectiveVars;
-    cameraPerspectiveVars.m_aspect = (float)device.Width / (float)device.Height;
-    camera.SetPerspectiveVars(cameraPerspectiveVars);
-
-    // create the timer after all the loading has happened
-    Timer timer;
-
-    // Main message loop:
-    while (1)
-    {
-        if (PeekMessage(&msg, nullptr, 0, 0, FALSE))
-            if (GetMessage(&msg, nullptr, 0, 0) == false)
-                break;
-
-        if (!TranslateAccelerator(msg.hwnd, hAccelTable, &msg))
+        if (sceneBounds.IsInitialised())
         {
-            TranslateMessage(&msg);
-            DispatchMessage(&msg);
+            sceneCentre = sceneBounds.CalcCentre();
+            sceneRadius = sceneBounds.CalcRadius();
+        }
+        else
+        {
+            sceneCentre = DirectX::XMLoadFloat3(&DirectX::XMFLOAT3(0, 0, 0));
+            sceneRadius = 10.0f;
         }
 
 #ifdef ORBIT_CAMERA
-        DirectX::XMMATRIX xRot = DirectX::XMMatrixRotationY(g_cameraPos.x);
-        DirectX::XMMATRIX yRot = DirectX::XMMatrixRotationX(g_cameraPos.z);
-        DirectX::XMMATRIX rot = xRot * yRot;
+#else
+        g_cameraPos.x = DirectX::XMVectorGetX(sceneCentre);
+        g_cameraPos.y = DirectX::XMVectorGetY(sceneCentre);
+        g_cameraPos.z = DirectX::XMVectorGetZ(sceneCentre) - (sceneRadius * 2.0f);
+#endif
 
-        DirectX::XMVECTOR look = DirectX::XMLoadFloat3(&DirectX::XMFLOAT3(0, 0, -(sceneRadius + g_cameraPos.y)));
-        DirectX::XMVECTOR up   = DirectX::XMLoadFloat3(&DirectX::XMFLOAT3(0, 1, 0));
+        Camera camera;
+        Camera::PerspectiveVars cameraPerspectiveVars;
+        cameraPerspectiveVars.m_aspect = (float)device.Width / (float)device.Height;
+        camera.SetPerspectiveVars(cameraPerspectiveVars);
 
-        look = DirectX::XMVector4Transform(look, rot);
-        up = DirectX::XMVector4Transform(up, rot);
+        // create the timer after all the loading has happened
+        Timer timer;
 
-        camera.LookAt(
-            look,
-            sceneCentre,
-            up);
+        // Main message loop:
+        while (1)
+        {
+            if (PeekMessage(&msg, nullptr, 0, 0, FALSE))
+                if (GetMessage(&msg, nullptr, 0, 0) == false)
+                    break;
+
+            if (!TranslateAccelerator(msg.hwnd, hAccelTable, &msg))
+            {
+                TranslateMessage(&msg);
+                DispatchMessage(&msg);
+            }
+
+#ifdef ORBIT_CAMERA
+            DirectX::XMMATRIX xRot = DirectX::XMMatrixRotationY(g_cameraPos.x);
+            DirectX::XMMATRIX yRot = DirectX::XMMatrixRotationX(g_cameraPos.z);
+            DirectX::XMMATRIX rot = xRot * yRot;
+
+            DirectX::XMVECTOR look = DirectX::XMLoadFloat3(&DirectX::XMFLOAT3(0, 0, -(sceneRadius + g_cameraPos.y)));
+            DirectX::XMVECTOR up = DirectX::XMLoadFloat3(&DirectX::XMFLOAT3(0, 1, 0));
+
+            look = DirectX::XMVector4Transform(look, rot);
+            up = DirectX::XMVector4Transform(up, rot);
+
+            camera.LookAt(
+                look,
+                sceneCentre,
+                up);
 
 #else
-        // extremely circuitous way of calculating 'up'. not a great vector class
-        DirectX::XMFLOAT3 up;
-        {
-            DirectX::FXMVECTOR fxPos = DirectX::XMLoadFloat3(&g_cameraPos);
-            DirectX::FXMVECTOR fxEye = DirectX::XMLoadFloat3(&g_cameraLook);
+            // extremely circuitous way of calculating 'up'. not a great vector class
+            DirectX::XMFLOAT3 up;
+            {
+                DirectX::FXMVECTOR fxPos = DirectX::XMLoadFloat3(&g_cameraPos);
+                DirectX::FXMVECTOR fxEye = DirectX::XMLoadFloat3(&g_cameraLook);
 
-            DirectX::XMFLOAT3 right(1, 0, 0);
-            DirectX::FXMVECTOR fxRight = DirectX::XMLoadFloat3(&right);
-            DirectX::FXMVECTOR fxUp = DirectX::XMVector3Cross(fxEye, fxRight);
+                DirectX::XMFLOAT3 right(1, 0, 0);
+                DirectX::FXMVECTOR fxRight = DirectX::XMLoadFloat3(&right);
+                DirectX::FXMVECTOR fxUp = DirectX::XMVector3Cross(fxEye, fxRight);
 
-            DirectX::XMStoreFloat3(&up, fxUp);
-        }
+                DirectX::XMStoreFloat3(&up, fxUp);
+            }
 
-        DirectX::XMFLOAT3 eye(g_cameraPos);
-        eye.x += g_cameraLook.x;
-        eye.y += g_cameraLook.y;
-        eye.z += g_cameraLook.z;
-        camera.LookAt(
-            DirectX::XMLoadFloat3(&g_cameraPos), 
-            DirectX::XMLoadFloat3(&eye), 
-            DirectX::XMLoadFloat3(&up));
+            DirectX::XMFLOAT3 eye(g_cameraPos);
+            eye.x += g_cameraLook.x;
+            eye.y += g_cameraLook.y;
+            eye.z += g_cameraLook.z;
+            camera.LookAt(
+                DirectX::XMLoadFloat3(&g_cameraPos),
+                DirectX::XMLoadFloat3(&eye),
+                DirectX::XMLoadFloat3(&up));
 #endif
-        device.SetCamera(&camera);
+            device.SetCamera(&camera);
 
-        float dt = timer.Update();
-        dt = min(dt, 1.0f / 30.0f); // clamp maximum timestep to 30fps. largely for debugging
-        scene.Update(dt);
-        scene.Render(&device);
+            float dt = timer.Update();
+            dt = min(dt, 1.0f / 30.0f); // clamp maximum timestep to 30fps. largely for debugging
+            scene.Update(dt);
+            scene.Render(&device);
 
-        device.Present();
+            device.Present();
+        }
     }
 
     return (int) msg.wParam;

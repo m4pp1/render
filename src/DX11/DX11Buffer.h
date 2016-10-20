@@ -1,5 +1,6 @@
 #pragma once
 #include "stdafx.h"
+#include "DX11/DX11Debug.h"
 #include <d3d11.h>
 
 class DX11Buffer
@@ -13,7 +14,7 @@ public:
     }
 
     // NOTE: this helper creates the underlying ID3D11Buffer buffer, NOT a DX11Buffer
-    static ID3D11Buffer* CreateD3DBuffer(ID3D11Device* device, const UINT bindFlags, const void* data, const UINT numBytes, const bool isDynamic)
+    static ID3D11Buffer* CreateD3DBuffer(ID3D11Device* device, const ResourceName& resourceName, const UINT bindFlags, const void* data, const UINT numBytes, const bool isDynamic)
     {
         // Fill in a buffer description.
         D3D11_BUFFER_DESC bufferDesc;
@@ -44,6 +45,10 @@ public:
         ID3D11Buffer* dxConstantBuffer = NULL;
         HRESULT hr = device->CreateBuffer(&bufferDesc, data ? &InitData : NULL, &dxConstantBuffer);
         assert(SUCCEEDED(hr));
+
+        #ifdef DEBUG_USE_OBJECT_NAMES
+        SetDebugObjectName(dxConstantBuffer, resourceName.m_text);
+        #endif
 
         return dxConstantBuffer;
     }

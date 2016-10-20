@@ -54,7 +54,7 @@ namespace Locators
         m_vertexShader = device->CreateVertexShader(vertexShaderCode.get());
         m_pixelShader = device->CreatePixelShader(pixelShaderCode.get());
 
-        m_vertexBuffer = device->CreateVertexBuffer(&g_vertices, (UINT)sizeof(Vertex), ARRAYSIZE(g_vertices), layout.get(), false);
+        m_vertexBuffer = device->CreateVertexBuffer(ResourceName("locatorVB"), &g_vertices, (UINT)sizeof(Vertex), ARRAYSIZE(g_vertices), layout.get(), false);
     }
 
     void Done()

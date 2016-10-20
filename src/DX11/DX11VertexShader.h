@@ -31,6 +31,9 @@ public:
         {
             DX11VertexShader* deviceVertexShader = new DX11VertexShader;
             deviceVertexShader->m_vertexShader = dxShader;
+            #ifdef DEBUG_USE_OBJECT_NAMES
+            SetDebugObjectName(dxShader, deviceShaderCode->m_description.c_str());
+            #endif
             return deviceVertexShader;
         }
 

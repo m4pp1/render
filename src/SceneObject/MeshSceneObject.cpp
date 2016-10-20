@@ -9,6 +9,11 @@ MeshSceneObject::MeshSceneObject(Mesh* mesh)
     m_bounds = m_mesh->GetBounds();
 }
 
+MeshSceneObject::~MeshSceneObject()
+{
+    delete m_mesh;
+}
+
 void MeshSceneObject::Update(float dt)
 {
     m_mesh->Update(dt);

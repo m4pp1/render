@@ -161,7 +161,7 @@ Mesh* AssImpLoadMesh(const struct aiMesh* mesh, Material* material, const struct
         }
     }
 
-    VertexBuffer* vertexBuffer = device->CreateVertexBuffer(dstStart, (UINT)structSize, mesh->mNumVertices, layout.get(), false);
+    VertexBuffer* vertexBuffer = device->CreateVertexBuffer(ResourceName("assImpVB"), dstStart, (UINT)structSize, mesh->mNumVertices, layout.get(), false);
     unsigned int numVertices = mesh->mNumVertices;
 
     std::vector<UINT32> dstIndices;
@@ -176,7 +176,7 @@ Mesh* AssImpLoadMesh(const struct aiMesh* mesh, Material* material, const struct
         }
     }
 
-    IndexBuffer* indexBuffer = device->CreateIndexBuffer(&dstIndices[0], (UINT)dstIndices.size());
+    IndexBuffer* indexBuffer = device->CreateIndexBuffer(ResourceName("assImpIB"), &dstIndices[0], (UINT)dstIndices.size());
     UINT numIndices = (UINT)dstIndices.size();
 
     Bounds bounds;

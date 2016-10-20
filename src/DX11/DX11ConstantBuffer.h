@@ -6,10 +6,10 @@
 class DX11ConstantBuffer : public ConstantBuffer, public DX11Buffer
 {
 public:
-    static DX11ConstantBuffer* Create(ID3D11Device* device, const void* data, const UINT num, const bool isDynamic)
+    static DX11ConstantBuffer* Create(ID3D11Device* device, const ResourceName& resourceName, const void* data, const UINT num, const bool isDynamic)
     {
         UINT paddedNum = (num + 15) & ~15;
-        ID3D11Buffer* d3dBuffer = DX11Buffer::CreateD3DBuffer(device, D3D11_BIND_CONSTANT_BUFFER, data, paddedNum, isDynamic);
+        ID3D11Buffer* d3dBuffer = DX11Buffer::CreateD3DBuffer(device, resourceName, D3D11_BIND_CONSTANT_BUFFER, data, paddedNum, isDynamic);
 
         if (d3dBuffer)
         {

@@ -6,6 +6,8 @@
 class VertexShader
 {
 public:
+    virtual ~VertexShader() {}
+
 protected:
     VertexShader() {}
     VertexShader(const VertexShader&);

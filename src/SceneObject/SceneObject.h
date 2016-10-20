@@ -10,7 +10,7 @@ public:
     typedef std::list<SceneObject*> SceneObjectList;
 
     SceneObject();
-    ~SceneObject();
+    virtual ~SceneObject();
 
     void AddChild(SceneObject* child)
     {

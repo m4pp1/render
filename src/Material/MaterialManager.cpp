@@ -13,12 +13,7 @@ MaterialManager::MaterialManager()
 
 MaterialManager::~MaterialManager()
 {
-    for (MaterialList::iterator iter = m_materials.begin(); iter != m_materials.end(); ++iter)
-    {
-        Material* mat = *iter;
-
-        Free(mat);
-    }
+    assert(m_materials.size() == 0); // should all be freed by this point
 
     assert(sm_this);
     sm_this = NULL;
@@ -26,6 +21,8 @@ MaterialManager::~MaterialManager()
 
 Material* MaterialManager::InternalLoad(const MaterialSetup& setup)
 {
+    assert(setup.m_name.size()); // caching is done by name, so callers need to provide one
+
     for (MaterialList::iterator iter = m_materials.begin(); iter != m_materials.end(); ++iter)
     {
         Material* mat = *iter;
@@ -37,7 +34,9 @@ Material* MaterialManager::InternalLoad(const MaterialSetup& setup)
         }
     }
 
-    return new Material(setup); // TODO: lol this doesn't actually add it to m_materials. currently all the names are blank so this wouldn't work anyway
+    Material* newMaterial = new Material(setup); // TODO: lol this doesn't actually add it to m_materials. currently all the names are blank so this wouldn't work anyway
+    m_materials.push_back(newMaterial);
+    return newMaterial;
 }
 
 void MaterialManager::InternalFree(Material* material)
@@ -47,9 +46,13 @@ void MaterialManager::InternalFree(Material* material)
     {
         Material* mat = *iter;
 
-        if (mat == material && mat->Release() == 1)
+        if (mat == material)
         {
-            iter = m_materials.erase(iter);
+            if (mat->Release() == 0)
+            {
+                iter = m_materials.erase(iter);
+                delete mat;
+            }
         }
         else
         {

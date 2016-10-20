@@ -4,6 +4,8 @@
 class IndexBuffer
 {
 public:
+    virtual ~IndexBuffer() {}
+
 protected:
     IndexBuffer() {}
     IndexBuffer(const IndexBuffer&);

@@ -1,6 +1,7 @@
 #pragma once
 #include "stdafx.h"
 #include "State/BlendState.h"
+#include "DebugUtil/ResourceName.h"
 #include <d3d11.h>
 
 class DX11BlendState : public BlendState
@@ -13,7 +14,7 @@ public:
         m_blendState->Release();
     }
 
-    static DX11BlendState* Create(ID3D11Device* device, const BlendStateSetup& setup)
+    static DX11BlendState* Create(ID3D11Device* device, const ResourceName& resourceName, const BlendStateSetup& setup)
     {
         D3D11_BLEND_DESC desc;
         desc.AlphaToCoverageEnable = FALSE;
@@ -46,6 +47,10 @@ public:
         ID3D11BlendState* blendState;
         HRESULT hr = device->CreateBlendState(&desc, &blendState);
         assert(SUCCEEDED(hr));
+
+        #ifdef DEBUG_USE_OBJECT_NAMES
+        SetDebugObjectName(blendState, resourceName.m_text);
+        #endif
 
         DX11BlendState* deviceBlendState = new DX11BlendState;
         deviceBlendState->m_blendState = blendState;

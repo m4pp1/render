@@ -480,6 +480,12 @@
     <ClInclude Include="src\Loader\AssImp\AssImpAnimationLoader.h">
       <Filter>Renderer\Loader\AssImp</Filter>
     </ClInclude>
+    <ClInclude Include="src\DebugUtil\ResourceName.h">
+      <Filter>Renderer\DebugUtil</Filter>
+    </ClInclude>
+    <ClInclude Include="src\DX11\DX11Debug.h">
+      <Filter>Renderer\DX11</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <None Include="src\contrib\assimp\include\color4.inl">

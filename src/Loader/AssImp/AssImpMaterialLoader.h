@@ -3,4 +3,4 @@
 
 class Material;
 
-Material* AssImpLoadMaterial(struct aiMaterial* data);
+Material* AssImpLoadMaterial(struct aiMaterial* data, const std::string& name);

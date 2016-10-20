@@ -4,12 +4,15 @@
 class BlendStateSetup
 {
 public:
+    BlendStateSetup() : AlphaBlend(false) {}
+
     bool AlphaBlend;
 };
 
 class BlendState
 {
 public:
+    virtual ~BlendState() {}
 
 protected:
     BlendState() {}

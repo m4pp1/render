@@ -1,5 +1,6 @@
 #pragma once
 #include <DirectXMath.h>
+#include "DebugUtil/ResourceName.h"
 
 class VertexLayout;
 class VertexLayoutSetup;
@@ -49,15 +50,15 @@ public:
     float GetAspect() const { return Width / Height; }
 
     VertexLayout* CreateLayout(const VertexLayoutSetup& setup, ShaderCode* vertexShaderCode);
-    VertexBuffer* CreateVertexBuffer(const void* data, const UINT structSize, const UINT num, VertexLayout* layout, const bool isDynamic);
-    IndexBuffer* CreateIndexBuffer(const void* data, const UINT num);
-    ConstantBuffer* CreateConstantBuffer(const void* data, const UINT num, const bool isDynamic);
+    VertexBuffer* CreateVertexBuffer(const ResourceName& debugName, const void* data, const UINT structSize, const UINT num, VertexLayout* layout, const bool isDynamic);
+    IndexBuffer* CreateIndexBuffer(const ResourceName& debugName, const void* data, const UINT num);
+    ConstantBuffer* CreateConstantBuffer(const ResourceName& debugName, const void* data, const UINT num, const bool isDynamic);
     ShaderCode* Compile(const ShaderCodeSetup& setup);
     VertexShader* CreateVertexShader(ShaderCode* shaderCode);
     PixelShader* CreatePixelShader(ShaderCode* shaderCode);
     Texture* CreateTexture(const std::string& filename);
     TextureSampler* CreateTextureSampler(const TextureSamplerSetup& samplerSetup);
-    BlendState* CreateBlendState(const BlendStateSetup& setup);
+    BlendState* CreateBlendState(const ResourceName& debugName, const BlendStateSetup& setup);
 
     void* Map(VertexBuffer* vertexBuffer);
     void Unmap(VertexBuffer* vertexBuffer);

@@ -6,6 +6,7 @@ class MeshSceneObject : public SceneObject
 {
 public:
     MeshSceneObject(class Mesh* mesh);
+    ~MeshSceneObject();
 
     void Update(float dt);
     void Render(Device* device);

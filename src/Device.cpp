@@ -26,6 +26,8 @@
 
 #pragma comment(lib, "D3D11.lib")
 
+const bool DeviceDebug_ReportLeaks = 1;
+
 Device* Device::sm_device = NULL;
 
 Device::Device(HWND hWnd)
@@ -58,23 +60,51 @@ Device::~Device()
     Text::Done();
     Locators::Done();
 
-    delete m_nullCamera;
+    delete m_textureManager;
+    delete m_materialManager;
 
+    // CreateDefaultBlendState
     delete m_defaultBlendState;
+
+    // CreateDefaultRasterizerState
     m_defaultRasterizerState->Release();
 
+    // CreateNullCamera
+    delete m_nullCamera;
+
+    // CreateConstantBuffers
     delete m_perFrameVertexConstantBuffer;
     delete m_perObjectVertexConstantBuffer;
     delete m_perFramePixelConstantBuffer;
     delete m_perObjectPixelConstantBuffer;
 
+    // SetupBackBuffer
     m_backBuffer->Release();
-    m_swapChain->Release();
-    m_immediateContext->Release();
-    m_device->Release();
 
-    delete m_textureManager;
-    delete m_materialManager;
+    // SetupDepthBuffer
+    m_depthBuffer->Release();
+    m_immediateContext->OMSetDepthStencilState(NULL, 0); // failed attempt to fix intref
+    m_depthStencilState->Release();
+    m_depthStencilView->Release();
+
+    // CreateSwapChain()
+    m_swapChain->Release();
+
+    m_immediateContext->OMSetBlendState(NULL, NULL, 0xffffffff); // failed attempt to fix intref
+    m_immediateContext->ClearState();
+    m_immediateContext->Flush();
+    m_immediateContext->Release();
+
+    if (DeviceDebug_ReportLeaks && m_device)
+    {
+        const UINT D3D11_RLDO_IGNORE_INTERNAL = 4; // cheeky reserved usage. ignores intrefs which i can't figure out how to clear
+        ID3D11Debug* debugDev;
+        m_device->QueryInterface(__uuidof(ID3D11Debug), reinterpret_cast<void**>(&debugDev));
+        debugDev->ReportLiveDeviceObjects(D3D11_RLDO_FLAGS (D3D11_RLDO_DETAIL | D3D11_RLDO_IGNORE_INTERNAL));
+        debugDev->Release();
+    }
+
+    m_device->Release();
 
     assert(sm_device);
     sm_device = NULL;
@@ -147,6 +177,7 @@ void Device::SetupDepthBuffer()
 
     hr = m_device->CreateTexture2D(&descDepth, NULL, &m_depthBuffer);
     assert(SUCCEEDED(hr));
+    SetDebugObjectName(m_depthBuffer, "DepthTexture");
 
     // create the state
     D3D11_DEPTH_STENCIL_DESC dsDesc;
@@ -221,11 +252,11 @@ void Device::SetupViewport()
 
 void Device::CreateConstantBuffers()
 {
-    m_perFrameVertexConstantBuffer = CreateConstantBuffer(NULL, sizeof(PerFrameVertexConstantBuffer), true);
-    m_perObjectVertexConstantBuffer = CreateConstantBuffer(NULL, sizeof(PerObjectVertexConstantBuffer), true);
+    m_perFrameVertexConstantBuffer = CreateConstantBuffer(std::string("devicePerFrameVCB"), NULL, sizeof(PerFrameVertexConstantBuffer), true);
+    m_perObjectVertexConstantBuffer = CreateConstantBuffer(std::string("devicePerObjectVCB"), NULL, sizeof(PerObjectVertexConstantBuffer), true);
 
-    m_perFramePixelConstantBuffer = CreateConstantBuffer(NULL, sizeof(PerFramePixelConstantBuffer), true);
-    m_perObjectPixelConstantBuffer = CreateConstantBuffer(NULL, sizeof(PerObjectPixelConstantBuffer), true);
+    m_perFramePixelConstantBuffer = CreateConstantBuffer(std::string("devicePerFramePCB"), NULL, sizeof(PerFramePixelConstantBuffer), true);
+    m_perObjectPixelConstantBuffer = CreateConstantBuffer(std::string("devicePerObjectPCB"), NULL, sizeof(PerObjectPixelConstantBuffer), true);
 }
 
 void Device::CreateNullCamera()
@@ -262,7 +293,7 @@ void Device::CreateDefaultRasterizerState()
 void Device::CreateDefaultBlendState()
 {
     BlendStateSetup defaultBlendState;
-    m_defaultBlendState = CreateBlendState(defaultBlendState);
+    m_defaultBlendState = CreateBlendState(ResourceName("defaultBS"), defaultBlendState);
     PushBlendState(m_defaultBlendState);
 }
 
@@ -313,6 +344,8 @@ ID3D11ShaderResourceView* Device::LoadTexture(LPCTSTR srcFile)
         hr = m_device->CreateTexture2D(&desc, &sub, &dxTexture);
         assert(SUCCEEDED(hr));
 
+        SetDebugObjectName(dxTexture, srcFile);
+
         D3D11_SHADER_RESOURCE_VIEW_DESC viewDesc;
         viewDesc.Format = meta.format;
         viewDesc.ViewDimension = D3D11_SRV_DIMENSION_TEXTURE2D;
@@ -321,6 +354,8 @@ ID3D11ShaderResourceView* Device::LoadTexture(LPCTSTR srcFile)
 
         hr = m_device->CreateShaderResourceView(dxTexture, &viewDesc, &view);
         assert(SUCCEEDED(hr));
+
+        dxTexture->Release(); // hoping the view will keep a ref to the texture so this will be safe
     }
     else
     {
@@ -333,8 +368,12 @@ ID3D11ShaderResourceView* Device::LoadTexture(LPCTSTR srcFile)
             &view);
         assert(SUCCEEDED(hr));
 
+        SetDebugObjectName(texture, srcFile);
+
         texture->Release(); // hoping the view will keep a ref to the texture so this will be safe
     }
+
+    SetDebugObjectName(view, srcFile);
 
     return view;
 }
@@ -344,9 +383,9 @@ TextureSampler* Device::CreateTextureSampler(const class TextureSamplerSetup& sa
     return DX11TextureSampler::Create(m_device, samplerSetup);
 }
 
-BlendState* Device::CreateBlendState(const BlendStateSetup& setup)
+BlendState* Device::CreateBlendState(const ResourceName& debugName, const BlendStateSetup& setup)
 {
-    return DX11BlendState::Create(m_device, setup);
+    return DX11BlendState::Create(m_device, debugName, setup);
 }
 
 // semantics: https://msdn.microsoft.com/en-us/library/windows/desktop/bb509647(v=vs.85).aspx
@@ -355,19 +394,19 @@ VertexLayout* Device::CreateLayout(const VertexLayoutSetup& setup, class ShaderC
     return DX11VertexLayout::Create(m_device, setup, vertexShaderCode);
 }
 
-VertexBuffer* Device::CreateVertexBuffer(const void* data, const UINT structSize, const UINT num, class VertexLayout* layout, const bool isDynamic)
+VertexBuffer* Device::CreateVertexBuffer(const ResourceName& debugName, const void* data, const UINT structSize, const UINT num, class VertexLayout* layout, const bool isDynamic)
 {
-    return DX11VertexBuffer::Create(m_device, data, num, layout, isDynamic);
+    return DX11VertexBuffer::Create(m_device, debugName, data, num, layout, isDynamic);
 }
 
-IndexBuffer* Device::CreateIndexBuffer(const void* data, const UINT num)
+IndexBuffer* Device::CreateIndexBuffer(const ResourceName& debugName, const void* data, const UINT num)
 {
-    return DX11IndexBuffer::Create(m_device, data, num);
+    return DX11IndexBuffer::Create(m_device, debugName, data, num);
 }
 
-ConstantBuffer* Device::CreateConstantBuffer(const void* data, const UINT num, const bool isDynamic)
+ConstantBuffer* Device::CreateConstantBuffer(const ResourceName& debugName, const void* data, const UINT num, const bool isDynamic)
 {
-    return DX11ConstantBuffer::Create(m_device, data, num, isDynamic);
+    return DX11ConstantBuffer::Create(m_device, debugName, data, num, isDynamic);
 }
 
 ShaderCode* Device::Compile(const ShaderCodeSetup& setup)

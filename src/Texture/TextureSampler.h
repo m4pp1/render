@@ -20,6 +20,9 @@ public:
 class TextureSampler
 {
 public:
+    virtual ~TextureSampler() {}
+
+protected:
     TextureSampler() {}
     TextureSampler(const TextureSampler&);
 };

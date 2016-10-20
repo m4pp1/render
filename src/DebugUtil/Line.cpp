@@ -49,7 +49,7 @@ namespace Line
         g_vertexShader = device->CreateVertexShader(vertexShaderCode.get());
         g_pixelShader = device->CreatePixelShader(pixelShaderCode.get());
 
-        g_vertexBuffer = device->CreateVertexBuffer(&g_vertices, (UINT)sizeof(Vertex), ARRAYSIZE(g_vertices), layout.get(), true);
+        g_vertexBuffer = device->CreateVertexBuffer(ResourceName("lineVB"), &g_vertices, (UINT)sizeof(Vertex), ARRAYSIZE(g_vertices), layout.get(), true);
     }
 
     void Done()

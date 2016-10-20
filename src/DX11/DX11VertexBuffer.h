@@ -25,12 +25,12 @@ public:
         m_vertexLayout->Release();
     }
 
-    static DX11VertexBuffer* Create(ID3D11Device* device, const void* data, const UINT num, VertexLayout* layout, const bool isDynamic)
+    static DX11VertexBuffer* Create(ID3D11Device* device, const ResourceName& resourceName, const void* data, const UINT num, VertexLayout* layout, const bool isDynamic)
     {
         DX11VertexLayout* deviceLayout = (DX11VertexLayout*)layout;
 
         UINT numBytes = deviceLayout->m_structSize * num;
-        ID3D11Buffer* d3dBuffer = DX11Buffer::CreateD3DBuffer(device, D3D11_BIND_VERTEX_BUFFER, data, numBytes, isDynamic);
+        ID3D11Buffer* d3dBuffer = DX11Buffer::CreateD3DBuffer(device, resourceName, D3D11_BIND_VERTEX_BUFFER, data, numBytes, isDynamic);
 
         if (d3dBuffer)
         {

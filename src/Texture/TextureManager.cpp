@@ -13,12 +13,7 @@ TextureManager::TextureManager()
 
 TextureManager::~TextureManager()
 {
-    for (TextureList::iterator iter = m_textures.begin(); iter != m_textures.end(); ++iter)
-    {
-        Texture* mat = *iter;
-
-        Free(mat);
-    }
+    assert(m_textures.size() == 0); // should all be freed by this point
 
     assert(sm_this);
     sm_this = NULL;
@@ -37,7 +32,9 @@ Texture* TextureManager::InternalLoad(const std::string& name)
         }
     }
 
-    return Device::Get()->CreateTexture(name);
+    Texture* newTexture = Device::Get()->CreateTexture(name);
+    m_textures.push_back(newTexture);
+    return newTexture;
 }
 
 void TextureManager::InternalFree(Texture* texture)
@@ -47,9 +44,13 @@ void TextureManager::InternalFree(Texture* texture)
     {
         Texture* tex = *iter;
 
-        if (tex == texture && tex->Release() == 1)
+        if (tex == texture)
         {
-            iter = m_textures.erase(iter);
+            if (tex->Release() == 0)
+            {
+                iter = m_textures.erase(iter);
+                delete tex;
+            }
         }
         else
         {

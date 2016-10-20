@@ -5,6 +5,7 @@
 class ShaderCode
 {
 public:
+    virtual ~ShaderCode() {}
 
 protected:
     ShaderCode() {}

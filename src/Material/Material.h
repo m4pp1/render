@@ -22,7 +22,7 @@ protected:
     ULONG Release();
 
 private:
-    const std::string& m_name;
+    std::string m_name;
     ULONG m_refCount;
 
 protected:

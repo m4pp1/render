@@ -1,5 +1,6 @@
 #pragma once
 #include "stdafx.h"
+#include "DX11/DX11Debug.h"
 #include "Shader/ShaderCode.h"
 #include <d3d11.h>
 #include <D3Dcompiler.h>
@@ -11,7 +12,10 @@ class DX11ShaderCode : public ShaderCode
 public:
     ID3DBlob* m_blob;
     ShaderType m_type;
-
+    #ifdef DEBUG_USE_OBJECT_NAMES
+    std::string m_description;
+    #endif
+    
     ~DX11ShaderCode()
     {
         m_blob->Release();
@@ -27,6 +31,12 @@ public:
             flags |= D3DCOMPILE_DEBUG;
             #endif
 
+            #ifdef DEBUG_USE_OBJECT_NAMES
+            char* szFile = unwiden(setup.m_file);
+            std::string description = szFile;
+            delete[] szFile;
+            #endif
+
             std::vector<D3D_SHADER_MACRO> defines;
             for(ShaderCodeSetup::DefineVector::const_iterator iter = setup.m_defines.begin(); iter != setup.m_defines.end(); ++iter)
             {
@@ -34,6 +44,13 @@ public:
                 data.Name = iter->name.c_str();
                 data.Definition = iter->definition.c_str();
                 defines.push_back(data);
+
+                #ifdef DEBUG_USE_OBJECT_NAMES
+                description.append("#");
+                description.append(data.Name);
+                description.append("=");
+                description.append(data.Definition);
+                #endif
             }
 
             D3D_SHADER_MACRO term = { NULL, NULL };
@@ -68,6 +85,10 @@ public:
                 DX11ShaderCode* shader = new DX11ShaderCode;
                 shader->m_type = setup.m_type;
                 shader->m_blob = shaderBlob;
+
+                #ifdef DEBUG_USE_OBJECT_NAMES
+                shader->m_description = description;
+                #endif
 
                 if (errorBlob)
                     errorBlob->Release();

@@ -1,6 +1,7 @@
 #pragma once
 #include "Shader/PixelShader.h"
 #include "DX11/DX11ShaderCode.h"
+#include "DX11/DX11Debug.h"
 #include <d3d11.h>
 
 class DX11PixelShader : public PixelShader
@@ -31,6 +32,9 @@ public:
         {
             DX11PixelShader* devicePixelShader = new DX11PixelShader;
             devicePixelShader->m_pixelShader = dxShader;
+            #ifdef DEBUG_USE_OBJECT_NAMES
+            SetDebugObjectName(dxShader, deviceShaderCode->m_description.c_str());
+            #endif
             return devicePixelShader;
         }
 

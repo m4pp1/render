@@ -18,7 +18,7 @@
 
 //#define DEBUG_ADD_ALL_ASSIMP_VIEWER_FLAGS
 
-void RecursiveImport(const aiScene* srcScene, const aiNode* srcNode, SceneObject* dstParent)
+void RecursiveImport(const char* filename, const aiScene* srcScene, const aiNode* srcNode, SceneObject* dstParent)
 {
     const aiMatrix4x4& srcMatrix = srcNode->mTransformation;
     DirectX::XMMATRIX dstMatrix = DirectX::XMLoadFloat4x4((DirectX::XMFLOAT4X4*)&srcMatrix);
@@ -36,7 +36,10 @@ void RecursiveImport(const aiScene* srcScene, const aiNode* srcNode, SceneObject
         aiMesh* srcMesh = srcScene->mMeshes[srcMeshId];
         unsigned int srcMeshMaterialId = srcMesh->mMaterialIndex;
         aiMaterial* srcMaterial = srcScene->mMaterials[srcMeshMaterialId];
-        Material* dstMaterial = AssImpLoadMaterial(srcMaterial);
+
+        char materialName[256]; // aiGetMaterialString(data, AI_MATKEY_NAME, &name) returns error
+        sprintf_s(materialName, "%s-material#%d", filename, srcMeshMaterialId);
+        Material* dstMaterial = AssImpLoadMaterial(srcMaterial, materialName);
 
         Mesh* dstMesh = AssImpLoadMesh(srcMesh, dstMaterial, srcScene, srcNode);
         MeshSceneObject* meshSceneObject = new MeshSceneObject(dstMesh);
@@ -58,7 +61,7 @@ void RecursiveImport(const aiScene* srcScene, const aiNode* srcNode, SceneObject
         dstParent->AddChild(dstChild);
         dstChild->SetParent(dstParent); // TODO: implicit?
 
-        RecursiveImport(srcScene, srcChild, dstChild);
+        RecursiveImport(filename, srcScene, srcChild, dstChild);
     }
 }
 
@@ -104,7 +107,7 @@ void AssImpLoadScene(const char* filename, SceneObject* attachObject)
         }
         else
         {
-            RecursiveImport(scene, scene->mRootNode, attachObject);
+            RecursiveImport(filename, scene, scene->mRootNode, attachObject);
             aiReleaseImport(scene);
         }
 

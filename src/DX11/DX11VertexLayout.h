@@ -11,6 +11,11 @@ public:
     ID3D11InputLayout* m_layout;
     UINT m_structSize;
 
+    ~DX11VertexLayout()
+    {
+        m_layout->Release();
+    }
+
     virtual size_t GetStructSize() const { return m_structSize; }
 
     static DX11VertexLayout* Create(ID3D11Device* device, const VertexLayoutSetup& setup, class ShaderCode* vertexShaderCode)
