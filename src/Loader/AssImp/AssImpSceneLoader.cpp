@@ -7,8 +7,14 @@
 #include "contrib/assimp/include/cimport.h"
 #include "contrib/assimp/include/scene.h"
 #include "contrib/assimp/include/postprocess.h"
+
+#ifdef _DEBUG
 #pragma comment(lib, "src/contrib/assimp/lib/debug/assimpd.lib")
 #pragma comment(lib, "src/contrib/assimp/lib/debug/zlibstaticd.lib")
+#else
+#pragma comment(lib, "src/contrib/assimp/lib/release/assimp.lib")
+#pragma comment(lib, "src/contrib/assimp/lib/release/zlibstatic.lib")
+#endif
 
 //#define DEBUG_ADD_ALL_ASSIMP_VIEWER_FLAGS
 
