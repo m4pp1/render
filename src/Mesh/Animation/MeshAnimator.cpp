@@ -12,7 +12,7 @@ MeshAnimator::MeshAnimator(Skeleton* skeleton)
     Device* device = Device::Get();
     size_t numBones = skeleton->GetFlatBonesArray().size();
     assert(numBones < Device::MaxBonesPerMesh);
-    UINT cbSize = (UINT)(sizeof(DirectX::XMMATRIX) * numBones);
+    UINT cbSize = (UINT)(sizeof(DirectX::XMMATRIX) * Device::MaxBonesPerMesh); // NOTE: could be numBones, but changed to Device::MaxBonesPerMesh to avoid dx errors
     m_constantBuffer = device->CreateConstantBuffer(NULL, cbSize, true);
 }
 
