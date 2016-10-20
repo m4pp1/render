@@ -10,7 +10,7 @@
 #include "Mesh/Animation/Skeleton.h"
 #include "Mesh/Animation/MeshAnimator.h"
 
-#include "contrib/assimp/include/scene.h"
+#include "contrib/assimp/include/mesh.h"
 
 const bool MeshLoaderDebug_LoadWeights = 1;
 
