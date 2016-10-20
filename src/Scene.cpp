@@ -7,6 +7,8 @@
 #include "Texture/TextureManager.h"
 #include "DebugUtil/Text.h"
 
+#include "Loader/AssImp/AssImpMeshLoader.h"
+
 #include "SceneObject/MeshSceneObject.h" // not good
 #include "Mesh/Mesh.h" // not good
 
@@ -277,7 +279,7 @@ void Scene::Import(const char* filename, const aiScene* srcScene, const aiNode* 
         aiMaterial* srcMaterial = srcScene->mMaterials[srcMeshMaterialId];
         Material* dstMaterial = CreateMaterial(srcMaterial);
 
-        Mesh* dstMesh = new Mesh(srcMesh, dstMaterial, srcScene, srcNode);
+        Mesh* dstMesh = AssImpLoadMesh(srcMesh, dstMaterial, srcScene, srcNode);
         MeshSceneObject* meshSceneObject = new MeshSceneObject(dstMesh);
         meshSceneObject->SetName(srcMesh->mName.C_Str()); // TODO: possibly set the name on the mesh itself too?
         //NO,DONE_ON_PARENT:meshSceneObject->SetLocalMatrix(dstMatrix);

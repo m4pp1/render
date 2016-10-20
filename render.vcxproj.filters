@@ -65,6 +65,12 @@
     <Filter Include="Renderer\DebugUtil">
       <UniqueIdentifier>{008d94fb-29ca-44bc-803f-788e580a8e02}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Renderer\Loader">
+      <UniqueIdentifier>{fb4aacad-4b14-4291-bfd0-af686646e22f}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Renderer\Loader\AssImp">
+      <UniqueIdentifier>{d236481e-599e-498b-9402-693d6f713c74}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <Text Include="ReadMe.txt" />
@@ -180,6 +186,9 @@
     </ClCompile>
     <ClCompile Include="src\DebugUtil\Text.cpp">
       <Filter>Renderer\DebugUtil</Filter>
+    </ClCompile>
+    <ClCompile Include="src\Loader\AssImp\AssImpMeshLoader.cpp">
+      <Filter>Renderer\Loader\AssImp</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
@@ -440,6 +449,9 @@
     </ClInclude>
     <ClInclude Include="src\DX11\DX11Buffer.h">
       <Filter>Renderer\DX11</Filter>
+    </ClInclude>
+    <ClInclude Include="src\Loader\AssImp\AssImpMeshLoader.h">
+      <Filter>Renderer\Loader\AssImp</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>

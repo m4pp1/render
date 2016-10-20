@@ -1,0 +1,201 @@
+#include "stdafx.h"
+#include "Loader/AssImp/AssImpMeshLoader.h"
+#include "Mesh/Mesh.h"
+#include "Shader/ShaderCode.h"
+#include "Device.h"
+#include "Buffer/VertexLayout.h"
+#include "Buffer/VertexLayoutSetup.h"
+#include "Material/Material.h"
+#include "Material/MaterialManager.h"
+#include "Mesh/Animation/Skeleton.h"
+#include "Mesh/Animation/MeshAnimator.h"
+
+#include "contrib/assimp/include/scene.h"
+
+const bool MeshLoaderDebug_LoadWeights = 1;
+
+Mesh* AssImpLoadMesh(const struct aiMesh* mesh, Material* material, const struct aiScene* srcScene, const struct aiNode* meshNode)
+{
+    Skeleton* skeleton = NULL;
+    MeshAnimator* meshAnim = NULL;
+    MeshWeightData meshWeightData;
+
+    if (mesh->mNumBones != 0)
+    {
+        meshWeightData.resize(mesh->mNumVertices);
+        skeleton = BuildSkeleton(mesh, srcScene, meshNode, meshWeightData);
+
+        meshAnim = MeshAnimator::CreateMeshAnimator(skeleton, srcScene); // TODO: relocate
+    }
+
+    bool hasUV = mesh->HasTextureCoords(0);
+    bool hasNormals = mesh->HasNormals();
+    bool hasVertexColours = mesh->HasVertexColors(0);
+    bool hasMeshColour = material->HasDiffuseColour();
+    bool hasBones = (MeshLoaderDebug_LoadWeights) && (mesh->mNumBones != 0);
+
+    assert(mesh->mPrimitiveTypes == aiPrimitiveType_TRIANGLE);
+
+    // TODO: reuse: we need a pool of these. nb. relative path is also a hack
+    // probably we'd hash the Setup as that contains all the info
+    // the return is then refcounted using something easy to automatically release
+    ShaderCodeSetup vertexSetup(ShaderType_Vertex, L"../SimpleVertex.hlsl");
+    ShaderCodeSetup pixelSetup(ShaderType_Pixel, L"../SimplePixel.hlsl");
+
+    if (hasUV)
+    {
+        vertexSetup.AddDefine("DIFFUSE_TEXTURE", "1");
+        pixelSetup.AddDefine("DIFFUSE_TEXTURE", "1");
+    }
+
+    if (hasNormals)
+    {
+        vertexSetup.AddDefine("LIGHTING", "1");
+        pixelSetup.AddDefine("LIGHTING", "1");
+    }
+
+    if (hasVertexColours)
+    {
+        vertexSetup.AddDefine("VERTEX_COLOURS", "1");
+        pixelSetup.AddDefine("VERTEX_COLOURS", "1");
+    }
+
+    if (hasMeshColour)
+    {
+        vertexSetup.AddDefine("OBJECT_COLOUR", "1");
+        pixelSetup.AddDefine("OBJECT_COLOUR", "1");
+    }
+
+    if (hasBones)
+        vertexSetup.AddDefine("SKINNING", "1");
+
+    Device* device = Device::Get();
+
+    std::unique_ptr<ShaderCode> vertexShaderCode = std::unique_ptr<ShaderCode>(device->Compile(vertexSetup));
+    std::unique_ptr<ShaderCode> pixelShaderCode = std::unique_ptr<ShaderCode>(device->Compile(pixelSetup));
+
+    VertexShader* vertexShader = device->CreateVertexShader(vertexShaderCode.get());
+    PixelShader* pixelShader = device->CreatePixelShader(pixelShaderCode.get());
+
+    VertexLayoutSetup layoutSetup;
+    layoutSetup.Add(VertexLayoutSetup::Semantic_Position, 0, VertexLayoutSetup::Format_Float3);
+
+    if (hasUV)
+        layoutSetup.Add(VertexLayoutSetup::Semantic_TexCoord, 0, VertexLayoutSetup::Format_Float2);
+
+    if (hasNormals)
+        layoutSetup.Add(VertexLayoutSetup::Semantic_Normal, 0, VertexLayoutSetup::Format_Float3);
+
+    if (hasVertexColours)
+        layoutSetup.Add(VertexLayoutSetup::Semantic_Colour, 0, VertexLayoutSetup::Format_Float4);
+
+    if (hasBones)
+    {
+        layoutSetup.Add(VertexLayoutSetup::Semantic_BlendIndices, 0, VertexLayoutSetup::Format_Float4);
+        layoutSetup.Add(VertexLayoutSetup::Semantic_BlendWeight, 0, VertexLayoutSetup::Format_Float4);
+    }
+
+    std::unique_ptr<VertexLayout> layout = std::unique_ptr<VertexLayout>(device->CreateLayout(layoutSetup, vertexShaderCode.get()));
+
+    size_t structSize = layout->GetStructSize();
+    size_t numFloats = (structSize / sizeof(float)) * mesh->mNumVertices;
+    float* dstStart = new float[numFloats];
+
+    aiVector3D* srcVertex = mesh->mVertices;
+    aiVector3D* srcUV = mesh->mTextureCoords[0];
+    aiVector3D* srcNormal = mesh->mNormals;
+    aiColor4D* srcColour = mesh->mColors[0];
+    MeshWeightData::const_iterator vertexWeightIter = meshWeightData.begin();
+    for (float* dst = dstStart; dst < dstStart + numFloats;)
+    {
+        *dst++ = srcVertex->x;
+        *dst++ = srcVertex->y;
+        *dst++ = srcVertex->z;
+        ++srcVertex;
+
+        if (hasUV)
+        {
+            *dst++ = srcUV->x;
+            *dst++ = srcUV->y;
+            ++srcUV;
+        }
+
+        if (hasNormals)
+        {
+            *dst++ = srcNormal->x;
+            *dst++ = srcNormal->y;
+            *dst++ = srcNormal->z;
+            ++srcNormal;
+        }
+
+        if (hasVertexColours)
+        {
+            *dst++ = srcColour->r;
+            *dst++ = srcColour->g;
+            *dst++ = srcColour->b;
+            *dst++ = srcColour->a;
+            ++srcColour;
+        }
+
+        if (hasBones)
+        {
+            const PerVertexWeightData& weightData = *vertexWeightIter;
+
+            assert(weightData.size()); // every vertex should have *some* weighting
+
+            // output blend indices (with padding)
+            for (PerVertexWeightData::const_iterator weightIter = weightData.begin(); weightIter != weightData.end(); ++weightIter)
+                *dst++ = (float)weightIter->boneIndex;
+            for (size_t pad = weightData.size(); pad < MaxWeightsPerVertex; ++pad)
+                *dst++ = 0.0f;
+
+            // output blend weights (with padding)
+            for (PerVertexWeightData::const_iterator weightIter = weightData.begin(); weightIter != weightData.end(); ++weightIter)
+                *dst++ = weightIter->boneWeight;
+            for (size_t pad = weightData.size(); pad < MaxWeightsPerVertex; ++pad)
+                *dst++ = 0;
+
+            ++vertexWeightIter;
+        }
+    }
+
+    VertexBuffer* vertexBuffer = device->CreateVertexBuffer(dstStart, (UINT)structSize, mesh->mNumVertices, layout.get(), false);
+    unsigned int numVertices = mesh->mNumVertices;
+
+    std::vector<UINT32> dstIndices;
+    dstIndices.resize(mesh->mNumFaces * 3);
+    UINT32* dstIndex = &dstIndices[0];
+    for (aiFace* srcFace = mesh->mFaces; srcFace < mesh->mFaces + mesh->mNumFaces; ++srcFace)
+    {
+        assert(srcFace->mNumIndices == 3);
+        for (unsigned int p = 0; p < 3; ++p)
+        {
+            *dstIndex++ = srcFace->mIndices[p];
+        }
+    }
+
+    IndexBuffer* indexBuffer = device->CreateIndexBuffer(&dstIndices[0], (UINT)dstIndices.size());
+    UINT numIndices = (UINT)dstIndices.size();
+
+    Bounds bounds;
+    if (mesh->mNumVertices)
+    {
+        for (aiVector3D* srcVertex = mesh->mVertices; srcVertex < mesh->mVertices + mesh->mNumVertices; ++srcVertex)
+        {
+            DirectX::XMVECTOR pos = DirectX::XMLoadFloat3((DirectX::XMFLOAT3*) srcVertex);
+
+            bounds.Union(pos);
+        }
+    }
+
+    return new Mesh(
+        vertexBuffer,
+        indexBuffer,
+        numIndices,
+        vertexShader,
+        pixelShader,
+        skeleton,
+        meshAnim,
+        material,
+        bounds);
+}

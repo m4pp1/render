@@ -8,9 +8,11 @@ class Material
 public:
     friend class MaterialManager;
     friend class Device;
-    friend class Mesh; // sloppy?
+    friend class Mesh;
 
     const std::string& GetName() { return m_name; }
+
+    const bool HasDiffuseColour() const { return m_hasDiffuseColour; }
 
 protected:
     Material(const MaterialSetup& setup);
