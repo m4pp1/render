@@ -1,0 +1,122 @@
+#include "stdafx.h"
+#include "Loader/AssImp/AssImpSkinnedSkeletonLoader.h"
+#include "Mesh/Animation/Skeleton.h"
+
+#include "contrib/assimp/include/scene.h"
+
+typedef std::map<struct aiNode*, bool> KeepBoneMap;
+
+aiNode* FindChildNodeByName(const aiString& name, aiNode* node)
+{
+    if (node->mName == name)
+        return node;
+
+    for (unsigned int i = 0; i < node->mNumChildren; ++i)
+    {
+        aiNode* child = node->mChildren[i];
+        aiNode* result = FindChildNodeByName(name, child);
+
+        if (result)
+            return result;
+    }
+
+    return NULL;
+}
+
+aiBone* FindBoneInMesh(const aiMesh* mesh, const aiString& name)
+{
+    for (aiBone** srcBonePtr = mesh->mBones; srcBonePtr < mesh->mBones + mesh->mNumBones; ++srcBonePtr)
+    {
+        aiBone* srcBone = *srcBonePtr;
+        if (srcBone->mName == name)
+            return srcBone;
+    }
+    return NULL;
+}
+
+void GatherKeepBones(const aiMesh* mesh, const aiScene* srcScene, const aiNode* meshNode, KeepBoneMap& keepBones)
+{
+    for (aiBone** srcBonePtr = mesh->mBones; srcBonePtr < mesh->mBones + mesh->mNumBones; ++srcBonePtr)
+    {
+        aiBone* srcBone = *srcBonePtr;
+        aiNode* srcNode = FindChildNodeByName(srcBone->mName, srcScene->mRootNode);
+        assert(srcNode);
+
+        aiNode* iterNode = srcNode;
+        while (iterNode)
+        {
+            keepBones[iterNode] = true;
+
+            if (iterNode == meshNode || iterNode == meshNode->mParent)
+            {
+                break;
+            }
+
+            iterNode = iterNode->mParent;
+        }
+    }
+}
+
+void BuildSkeletonFromNodeRecursive(const aiMesh* mesh, aiNode* srcNode, Skeleton* skeleton, Bone* dstParentBone, const KeepBoneMap& keepBoneMap, bool isRootNode, MeshWeightData& meshWeightData)
+{
+    DirectX::XMMATRIX srcNodeMatrix = DirectX::XMMatrixTranspose(DirectX::XMLoadFloat4x4((const DirectX::XMFLOAT4X4*)&srcNode->mTransformation));
+
+    KeepBoneMap::const_iterator iter = keepBoneMap.find(srcNode);
+    if (iter != keepBoneMap.end())
+    {
+        aiBone* srcBone = FindBoneInMesh(mesh, srcNode->mName);
+
+        Bone* newBone = new Bone;
+        newBone->name = srcNode->mName.C_Str();
+        if (isRootNode)
+            newBone->matrix = DirectX::XMMatrixIdentity(); // discard matrix of root node, as it will be passed to the render function anyway
+        else
+            newBone->matrix = srcNodeMatrix;
+
+        if (isRootNode)
+            skeleton->root = newBone;
+        else
+            dstParentBone->children.push_back(newBone);
+
+        for (unsigned int i = 0; i < srcNode->mNumChildren; ++i)
+        {
+            aiNode* srcNodeChild = srcNode->mChildren[i];
+            BuildSkeletonFromNodeRecursive(mesh, srcNodeChild, skeleton, newBone, keepBoneMap, false, meshWeightData);
+        }
+
+        if (srcBone)
+        {
+            size_t dstBoneIndex = skeleton->flatBonesArray.size();
+            skeleton->flatBonesArray.push_back(newBone);
+
+            newBone->inverseBindMatrix = DirectX::XMMatrixTranspose(DirectX::XMLoadFloat4x4((const DirectX::XMFLOAT4X4*)&srcBone->mOffsetMatrix));
+
+            for (unsigned int i = 0; i < srcBone->mNumWeights; ++i)
+            {
+                const aiVertexWeight& srcWeight = srcBone->mWeights[i];
+
+                BoneIndexWeightPair dstWeight;
+                dstWeight.boneIndex = dstBoneIndex;
+                dstWeight.boneWeight = srcWeight.mWeight;
+
+                meshWeightData[srcWeight.mVertexId].push_back(dstWeight);
+            }
+        }
+        else
+        {
+            newBone->inverseBindMatrix = DirectX::XMMatrixIdentity();
+        }
+    }
+}
+
+Skeleton* AssImpLoadSkinnedSkeleton(const aiMesh* mesh, const aiScene* srcScene, const struct aiNode* meshNode, MeshWeightData& meshWeightData)
+{
+    KeepBoneMap keepBoneMap;
+    GatherKeepBones(mesh, srcScene, meshNode, keepBoneMap);
+
+    // start traversal from the parent of the mesh
+    Skeleton* skeleton = new Skeleton;
+    BuildSkeletonFromNodeRecursive(mesh, (aiNode*)meshNode->mParent, skeleton, NULL, keepBoneMap, true, meshWeightData);
+
+    return skeleton;
+}

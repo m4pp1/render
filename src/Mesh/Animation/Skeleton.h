@@ -25,5 +25,3 @@ struct Skeleton
     Bone*               root;
     std::vector<Bone*>  flatBonesArray;
 };
-
-Skeleton* BuildSkeleton(const struct aiMesh* mesh, const struct aiScene* srcScene, const struct aiNode* meshNode, MeshWeightData& meshWeightData); // TODO: probably this is a static func of Skeleton

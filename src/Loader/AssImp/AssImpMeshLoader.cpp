@@ -1,5 +1,6 @@
 #include "stdafx.h"
 #include "Loader/AssImp/AssImpMeshLoader.h"
+#include "Loader/AssImp/AssImpSkinnedSkeletonLoader.h"
 #include "Mesh/Mesh.h"
 #include "Shader/ShaderCode.h"
 #include "Device.h"
@@ -23,7 +24,7 @@ Mesh* AssImpLoadMesh(const struct aiMesh* mesh, Material* material, const struct
     if (mesh->mNumBones != 0)
     {
         meshWeightData.resize(mesh->mNumVertices);
-        skeleton = BuildSkeleton(mesh, srcScene, meshNode, meshWeightData);
+        skeleton = AssImpLoadSkinnedSkeleton(mesh, srcScene, meshNode, meshWeightData);
 
         meshAnim = MeshAnimator::CreateMeshAnimator(skeleton, srcScene); // TODO: relocate
     }
