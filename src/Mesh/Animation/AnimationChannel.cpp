@@ -26,5 +26,5 @@ void AnimationChannel::UpdateBone(float time, float totalTime)
     //  NOTE: this is the order AssImp data requires
     DirectX::XMMATRIX finalMatrix = scaMatrix * rotMatrix * posMatrix;
 
-    m_bone->matrix = finalMatrix;
+    m_bone->SetLocalMatrix(finalMatrix);
 }

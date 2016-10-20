@@ -1,7 +1,7 @@
 #pragma once
 #include "stdafx.h"
 
-struct Skeleton;
+class Skeleton;
 
 struct BoneIndexWeightPair
 {

@@ -1,8 +1,8 @@
 #pragma once
 #include "stdafx.h"
 
-struct Skeleton;
-struct Bone;
+class Skeleton;
+class SkeletonBone;
 class Animation;
 class AnimationChannel;
 
@@ -21,7 +21,7 @@ public:
 private:
     MeshAnimator(Skeleton* skeleton, const struct aiScene* srcScene);
     Animation* ProcessAnimation(const struct aiAnimation* aiAnim);
-    AnimationChannel* ProcessAnimationChannel(const struct aiNodeAnim* aiChannel, Bone* foundBone, float duration, float timeScale);
+    AnimationChannel* ProcessAnimationChannel(const struct aiNodeAnim* aiChannel, SkeletonBone* foundBone, float duration, float timeScale);
 
     Skeleton* m_skeleton;
     std::vector<Animation*> m_animations;

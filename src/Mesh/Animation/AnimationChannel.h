@@ -2,7 +2,7 @@
 #include "stdafx.h"
 #include "Mesh/Animation/AnimationKeys.h"
 
-struct Bone;
+class SkeletonBone;
 
 typedef AnimationKeys<DirectX::XMVECTOR> PosKeys;
 typedef AnimationKeys<DirectX::XMVECTOR> RotKeys;
@@ -13,7 +13,7 @@ class AnimationChannel
 public:
     void UpdateBone(float time, float totalTime);
 
-    Bone* m_bone;
+    SkeletonBone* m_bone;
 
     PosKeys m_posKeys;
     RotKeys m_rotKeys;

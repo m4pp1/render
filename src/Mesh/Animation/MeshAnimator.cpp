@@ -69,7 +69,7 @@ MeshAnimator::MeshAnimator(Skeleton* skeleton, const struct aiScene* srcScene)
     m_activeAnim = m_animations[0];
 
     Device* device = Device::Get();
-    size_t numBones = skeleton->flatBonesArray.size();
+    size_t numBones = skeleton->GetFlatBonesArray().size();
     assert(numBones < Device::MaxBonesPerMesh);
     UINT cbSize = (UINT)(sizeof(DirectX::XMMATRIX) * numBones);
     m_constantBuffer = device->CreateConstantBuffer(NULL, cbSize, true);
@@ -93,7 +93,7 @@ Animation* MeshAnimator::ProcessAnimation(const struct aiAnimation* aiAnim)
     {
         aiNodeAnim* aiChannel = aiAnim->mChannels[i];
         const aiString& channelNode = aiChannel->mNodeName;
-        Bone* foundBone = m_skeleton->FindBone(channelNode.C_Str());
+        SkeletonBone* foundBone = m_skeleton->FindBone(channelNode.C_Str());
 
         if (foundBone)
         {
@@ -106,7 +106,7 @@ Animation* MeshAnimator::ProcessAnimation(const struct aiAnimation* aiAnim)
     return nativeAnim;
 }
 
-AnimationChannel* MeshAnimator::ProcessAnimationChannel(const aiNodeAnim* aiChannel, Bone* foundBone, float duration, float timeScale)
+AnimationChannel* MeshAnimator::ProcessAnimationChannel(const aiNodeAnim* aiChannel, SkeletonBone* foundBone, float duration, float timeScale)
 {
     AnimationChannel* nativeChannel = new AnimationChannel;
     nativeChannel->m_bone = foundBone;
@@ -179,10 +179,12 @@ void MeshAnimator::Update(float dt)
 
     Device* device = Device::Get();
     DirectX::XMMATRIX* dstBoneMatrices = (DirectX::XMMATRIX*)device->Map(m_constantBuffer);
-    for (size_t i = 0; i < m_skeleton->flatBonesArray.size(); ++i)
+    const Skeleton::BoneVector& flatBonesArray = m_skeleton->GetFlatBonesArray();
+
+    for (size_t i = 0; i < flatBonesArray.size(); ++i)
     {
         *dstBoneMatrices++ = DirectX::XMMatrixTranspose( // transpose; because cpu matrices are row major, while HLSL matrices are column major (alt: declare g_boneMatrix as 'row_major matrix')
-            m_skeleton->flatBonesArray[i]->inverseBindMatrix * m_skeleton->flatBonesArray[i]->globalMatrix);
+            flatBonesArray[i]->GetInverseBindMatrix() * flatBonesArray[i]->GetGlobalMatrix());
     }
     device->Unmap(m_constantBuffer);
 }

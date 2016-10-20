@@ -10,7 +10,7 @@ class VertexBuffer;
 class IndexBuffer;
 class Material;
 class Device;
-struct Skeleton;
+class Skeleton;
 class MeshAnimator;
 
 class Mesh

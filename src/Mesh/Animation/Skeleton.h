@@ -1,27 +1,31 @@
 #pragma once
 #include "stdafx.h"
 #include "Mesh/Animation/Skinning.h"
+#include "Mesh/Animation/SkeletonBone.h"
 
-struct Bone // or SkeletonBone?
+class Skeleton
 {
-    void BuildWorldMatrix(const DirectX::XMMATRIX& parentMatrix);
-    void Render(const DirectX::XMMATRIX& parentMatrix);
-    Bone* FindBone(const std::string& findName);
+public:
+    Skeleton();
 
-    std::string         name;
-    DirectX::XMMATRIX   inverseBindMatrix; // TODO: good name?
+    void SetRoot(SkeletonBone* root) { m_root = root; }
 
-    DirectX::XMMATRIX   matrix;
-    DirectX::XMMATRIX   globalMatrix; // TODO: probably shouldn't be here, this means we can't animate in parallel. is 'global' a good name, it means the whole hierarchy
-    std::vector<Bone*>  children;
-};
+    size_t AddBoneToFlatArray(SkeletonBone* bone)
+    {
+        size_t dstBoneIndex = m_flatBonesArray.size();
+        m_flatBonesArray.push_back(bone);
 
-struct Skeleton
-{
-    void BuildWorldMatrix() { root->BuildWorldMatrix(DirectX::XMMatrixIdentity()); }
-    void Render(const DirectX::XMMATRIX& matrix) { root->Render(matrix); }
-    Bone* FindBone(const std::string& name) { return root->FindBone(name); }
+        return dstBoneIndex;
+    }
 
-    Bone*               root;
-    std::vector<Bone*>  flatBonesArray;
+    typedef std::vector<SkeletonBone*> BoneVector;
+    const BoneVector& GetFlatBonesArray() const { return m_flatBonesArray; }
+
+    void BuildWorldMatrix() { m_root->BuildWorldMatrix(DirectX::XMMatrixIdentity()); }
+    void Render(const DirectX::XMMATRIX& matrix) { m_root->Render(matrix); }
+    SkeletonBone* FindBone(const std::string& name) { return m_root->FindChildBone(name); }
+
+private:
+    SkeletonBone*               m_root;
+    std::vector<SkeletonBone*>  m_flatBonesArray;
 };

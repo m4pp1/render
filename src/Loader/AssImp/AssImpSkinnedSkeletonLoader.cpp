@@ -57,7 +57,7 @@ void GatherKeepBones(const aiMesh* mesh, const aiScene* srcScene, const aiNode* 
     }
 }
 
-void BuildSkeletonFromNodeRecursive(const aiMesh* mesh, aiNode* srcNode, Skeleton* skeleton, Bone* dstParentBone, const KeepBoneMap& keepBoneMap, bool isRootNode, MeshWeightData& meshWeightData)
+void BuildSkeletonFromNodeRecursive(const aiMesh* mesh, aiNode* srcNode, Skeleton* skeleton, SkeletonBone* dstParentBone, const KeepBoneMap& keepBoneMap, bool isRootNode, MeshWeightData& meshWeightData)
 {
     DirectX::XMMATRIX srcNodeMatrix = DirectX::XMMatrixTranspose(DirectX::XMLoadFloat4x4((const DirectX::XMFLOAT4X4*)&srcNode->mTransformation));
 
@@ -66,17 +66,18 @@ void BuildSkeletonFromNodeRecursive(const aiMesh* mesh, aiNode* srcNode, Skeleto
     {
         aiBone* srcBone = FindBoneInMesh(mesh, srcNode->mName);
 
-        Bone* newBone = new Bone;
-        newBone->name = srcNode->mName.C_Str();
+        DirectX::XMMATRIX newBoneMatrix;
         if (isRootNode)
-            newBone->matrix = DirectX::XMMatrixIdentity(); // discard matrix of root node, as it will be passed to the render function anyway
+            newBoneMatrix = DirectX::XMMatrixIdentity(); // discard matrix of root node, as it will be passed to the render function anyway
         else
-            newBone->matrix = srcNodeMatrix;
+            newBoneMatrix = srcNodeMatrix;
+
+        SkeletonBone* newBone = new SkeletonBone(srcNode->mName.C_Str(), newBoneMatrix);
 
         if (isRootNode)
-            skeleton->root = newBone;
+            skeleton->SetRoot(newBone);
         else
-            dstParentBone->children.push_back(newBone);
+            dstParentBone->AddChild(newBone);
 
         for (unsigned int i = 0; i < srcNode->mNumChildren; ++i)
         {
@@ -86,10 +87,9 @@ void BuildSkeletonFromNodeRecursive(const aiMesh* mesh, aiNode* srcNode, Skeleto
 
         if (srcBone)
         {
-            size_t dstBoneIndex = skeleton->flatBonesArray.size();
-            skeleton->flatBonesArray.push_back(newBone);
+            size_t dstBoneIndex = skeleton->AddBoneToFlatArray(newBone);
 
-            newBone->inverseBindMatrix = DirectX::XMMatrixTranspose(DirectX::XMLoadFloat4x4((const DirectX::XMFLOAT4X4*)&srcBone->mOffsetMatrix));
+            newBone->SetInverseBindMatrix(DirectX::XMMatrixTranspose(DirectX::XMLoadFloat4x4((const DirectX::XMFLOAT4X4*)&srcBone->mOffsetMatrix)));
 
             for (unsigned int i = 0; i < srcBone->mNumWeights; ++i)
             {
@@ -101,10 +101,6 @@ void BuildSkeletonFromNodeRecursive(const aiMesh* mesh, aiNode* srcNode, Skeleto
 
                 meshWeightData[srcWeight.mVertexId].push_back(dstWeight);
             }
-        }
-        else
-        {
-            newBone->inverseBindMatrix = DirectX::XMMatrixIdentity();
         }
     }
 }
