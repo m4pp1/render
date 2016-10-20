@@ -202,6 +202,9 @@
     <ClCompile Include="src\Mesh\Animation\SkeletonBone.cpp">
       <Filter>Renderer\Mesh\Animation</Filter>
     </ClCompile>
+    <ClCompile Include="src\Loader\AssImp\AssImpAnimationLoader.cpp">
+      <Filter>Renderer\Loader\AssImp</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="src\Camera.h">
@@ -473,6 +476,9 @@
     </ClInclude>
     <ClInclude Include="src\Mesh\Animation\SkeletonBone.h">
       <Filter>Renderer\Mesh\Animation</Filter>
+    </ClInclude>
+    <ClInclude Include="src\Loader\AssImp\AssImpAnimationLoader.h">
+      <Filter>Renderer\Loader\AssImp</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>

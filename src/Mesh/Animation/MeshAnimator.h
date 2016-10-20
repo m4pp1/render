@@ -12,17 +12,16 @@ class ConstantBuffer;
 class MeshAnimator
 {
 public:
-    static MeshAnimator* CreateMeshAnimator(Skeleton* skeleton, const struct aiScene* srcScene);
+    MeshAnimator(Skeleton* skeleton);
     ~MeshAnimator();
+
+    void AddAnimation(Animation* animation) { m_animations.push_back(animation); }
+    void SetAnimation(const size_t index) { assert(index < m_animations.size()); m_activeAnim = m_animations[index]; }
 
     void Update(float dt);
     void PreRender(Device* device);
 
 private:
-    MeshAnimator(Skeleton* skeleton, const struct aiScene* srcScene);
-    Animation* ProcessAnimation(const struct aiAnimation* aiAnim);
-    AnimationChannel* ProcessAnimationChannel(const struct aiNodeAnim* aiChannel, SkeletonBone* foundBone, float duration, float timeScale);
-
     Skeleton* m_skeleton;
     std::vector<Animation*> m_animations;
 

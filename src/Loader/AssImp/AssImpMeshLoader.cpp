@@ -1,6 +1,7 @@
 #include "stdafx.h"
 #include "Loader/AssImp/AssImpMeshLoader.h"
 #include "Loader/AssImp/AssImpSkinnedSkeletonLoader.h"
+#include "Loader/AssImp/AssImpAnimationLoader.h"
 #include "Mesh/Mesh.h"
 #include "Shader/ShaderCode.h"
 #include "Device.h"
@@ -26,7 +27,7 @@ Mesh* AssImpLoadMesh(const struct aiMesh* mesh, Material* material, const struct
         meshWeightData.resize(mesh->mNumVertices);
         skeleton = AssImpLoadSkinnedSkeleton(mesh, srcScene, meshNode, meshWeightData);
 
-        meshAnim = MeshAnimator::CreateMeshAnimator(skeleton, srcScene); // TODO: relocate
+        meshAnim = AssImpLoadAnimation(skeleton, srcScene);
     }
 
     bool hasUV = mesh->HasTextureCoords(0);
