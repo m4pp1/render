@@ -4,20 +4,10 @@
 #include "Buffer/VertexBuffer.h"
 #include "Texture/TextureManager.h"
 #include "DebugUtil/Text.h"
-
-#include "Loader/AssImp/AssImpMeshLoader.h"
-#include "Loader/AssImp/AssImpMaterialLoader.h"
+#include "Loader/AssImp/AssImpSceneLoader.h"
 
 #include "SceneObject/MeshSceneObject.h" // not good
 #include "Mesh/Mesh.h" // not good
-
-#include "contrib/assimp/include/cimport.h"
-#include "contrib/assimp/include/scene.h"
-#include "contrib/assimp/include/postprocess.h"
-#pragma comment(lib, "src/contrib/assimp/lib/debug/assimpd.lib")
-#pragma comment(lib, "src/contrib/assimp/lib/debug/zlibstaticd.lib")
-
-//#define DEBUG_ADD_ALL_ASSIMP_VIEWER_FLAGS
 
 struct Vertex
 {
@@ -149,101 +139,7 @@ void Scene::Render(Device* device)
 
 void Scene::Import(const char* filename)
 {
-    if (SetCurrentDirectory(L"models"))
-    {
-        const aiScene* scene = aiImportFile(filename, 
-            aiProcess_CalcTangentSpace | 
-            aiProcess_Triangulate | 
-            aiProcess_JoinIdenticalVertices | 
-            aiProcess_SortByPType |
-
-            #ifdef DEBUG_ADD_ALL_ASSIMP_VIEWER_FLAGS
-            // from assimp_view.cpp ppstep
-            aiProcess_CalcTangentSpace | // calculate tangents and bitangents if possible
-            aiProcess_JoinIdenticalVertices | // join identical vertices/ optimize indexing
-            aiProcess_ValidateDataStructure | // perform a full validation of the loader's output
-            aiProcess_ImproveCacheLocality | // improve the cache locality of the output vertices
-            aiProcess_RemoveRedundantMaterials | // remove redundant materials
-            aiProcess_FindDegenerates | // remove degenerated polygons from the import
-            aiProcess_FindInvalidData | // detect invalid model data, such as invalid normal vectors
-            aiProcess_GenUVCoords | // convert spherical, cylindrical, box and planar mapping to proper UVs
-            aiProcess_TransformUVCoords | // preprocess UV transformations (scaling, translation ...)
-            aiProcess_FindInstances | // search for instanced meshes and remove them by references to one master
-            aiProcess_LimitBoneWeights | // limit bone weights to 4 per vertex
-            aiProcess_OptimizeMeshes | // join small meshes, if possible;
-            aiProcess_SplitByBoneCount | // split meshes with too many bones. Necessary for our (limited) hardware skinning shader
-            // from assimp_view.cpp LoadThreadProc()
-            aiProcess_GenSmoothNormals | // generate smooth normal vectors if not existing
-            aiProcess_SplitLargeMeshes | // split large, unrenderable meshes into submeshes
-            aiProcess_Triangulate | // triangulate polygons with more than 3 edges
-            aiProcess_ConvertToLeftHanded | // convert everything to D3D left handed space
-            aiProcess_SortByPType // make 'clean' meshes which consist of a single typ of primitives
-            #endif
-
-            aiProcess_ConvertToLeftHanded);
-        if (!scene)
-        {
-            OutputDebugStringA(aiGetErrorString());
-            OutputDebugStringA("\n");
-            assert(false);
-        }
-        else
-        {
-            Import(filename, scene);
-            aiReleaseImport(scene);
-        }
-
-        SetCurrentDirectory(L"..");
-    }
-}
-
-void Scene::Import(const char* filename, const aiScene* scene)
-{
-    Import(filename, scene, scene->mRootNode, m_root);
-}
-
-void Scene::Import(const char* filename, const aiScene* srcScene, const aiNode* srcNode, SceneObject* dstParent)
-{
-    const aiMatrix4x4& srcMatrix = srcNode->mTransformation;
-    DirectX::XMMATRIX dstMatrix = DirectX::XMLoadFloat4x4((DirectX::XMFLOAT4X4*)&srcMatrix);
-    assert(sizeof(srcMatrix) == sizeof(dstMatrix));
-
-    dstMatrix = DirectX::XMMatrixTranspose(dstMatrix);
-    dstParent->SetLocalMatrix(dstMatrix);
-
-    // note: AssImp uses multiple meshes per node, because a mesh can only have one material
-    // so objects are naturally broken up into different nodes.
-    // this is going to complicate instancing, as you aren't just instancing a mesh, but a hierarchy of nodes.
-    for(unsigned int i = 0; i < srcNode->mNumMeshes; ++i)
-    {
-        unsigned int srcMeshId = srcNode->mMeshes[i];
-        aiMesh* srcMesh = srcScene->mMeshes[srcMeshId];
-        unsigned int srcMeshMaterialId = srcMesh->mMaterialIndex;
-        aiMaterial* srcMaterial = srcScene->mMaterials[srcMeshMaterialId];
-        Material* dstMaterial = AssImpLoadMaterial(srcMaterial);
-
-        Mesh* dstMesh = AssImpLoadMesh(srcMesh, dstMaterial, srcScene, srcNode);
-        MeshSceneObject* meshSceneObject = new MeshSceneObject(dstMesh);
-        meshSceneObject->SetName(srcMesh->mName.C_Str()); // TODO: possibly set the name on the mesh itself too?
-        //NO,DONE_ON_PARENT:meshSceneObject->SetLocalMatrix(dstMatrix);
-
-        dstParent->AddChild(meshSceneObject);
-        meshSceneObject->SetParent(dstParent); // TODO: implicit?
-
-        //break; //HACK:only add first mesh
-    }
-
-    for(unsigned int i = 0; i < srcNode->mNumChildren; ++i)
-    {
-        const aiNode* srcChild = srcNode->mChildren[i];
-        SceneObject* dstChild = new SceneObject();
-        
-        dstChild->SetName(srcChild->mName.C_Str());
-        dstParent->AddChild(dstChild);
-        dstChild->SetParent(dstParent); // TODO: implicit?
-
-        Import(filename, srcScene, srcChild, dstChild);
-    }
+    AssImpLoadScene(filename, m_root);
 }
 
 Bounds Scene::CalcBounds() const
