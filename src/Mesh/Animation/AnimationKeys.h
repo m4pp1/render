@@ -2,6 +2,8 @@
 #include "stdafx.h"
 #include "Mesh/Animation/AnimationKey.h"
 
+// note: AssImpAnimationLoader.cpp (and other loaders) should ensure that we always have >1 key. when only one key exists, duplicate it
+// this ensures we always have a from/to key for the interpolation.
 template<class T> struct AnimationKeys
 {
     typedef AnimationKey<T> KeyPair;
@@ -21,36 +23,35 @@ template<class T> struct AnimationKeys
         return &keys[keys.size() - 1];
     }
 
-    typename KeyPairVector::const_iterator FindKey(float time)
+    const KeyPair* FindKey(float time)
     {
         assert(time >= FirstKey()->time);
         assert(time < LastKey()->time); // it's probably weird that you can't interpolate to the end time, but it does mean we always have a 'from' and 'to' key
 
-        KeyPairVector::const_iterator iter = keys.begin();
+        const KeyPair* curr = FirstKey();
+        const KeyPair* tail = LastKey();
 
-        for (; iter != keys.end() - 1; ++iter)
+        for (; curr < tail; ++curr)
         {
-            const KeyPair* key = &(*iter);
-            const KeyPair* nextKey = key + 1;
+            const KeyPair* next = curr + 1;
 
-            if (time < nextKey->time)
-                return iter;
+            if (time < next->time)
+                return curr;
         }
 
-        return iter;
+        return curr;
     }
 
     typedef T Interpolater(const T from, const T to, float lerp);
 
     T GetValue(float time, Interpolater interpolator)
     {
-        PosKeys::KeyPairVector::const_iterator posKey = FindKey(time);
-        PosKeys::KeyPairVector::const_iterator posKeyNext(posKey);
-        posKeyNext++;
+        const KeyPair* foundKey = FindKey(time);
+        const KeyPair* nextKey = foundKey + 1;
 
-        float range = posKeyNext->time - posKey->time;
-        float lerp = (time - posKey->time) / range;
+        float range = nextKey->time - foundKey->time;
+        float lerp = (time - foundKey->time) / range;
 
-        return interpolator(posKey->value, posKeyNext->value, lerp);
+        return interpolator(foundKey->value, nextKey->value, lerp);
     }
 };
