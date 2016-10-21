@@ -41,7 +41,7 @@ void MeshAnimator::Update(float dt)
 {
     const Skeleton* skeleton = m_animationSet->GetSkeleton();
 
-    m_time = fmodf(m_time + dt, m_activeAnim->m_duration);
+    m_time = fmodf(m_time + dt, m_activeAnim->GetDuration());
     m_activeAnim->UpdateBonesForTime(m_flatBoneLocalMatrix, m_time);
 
     BuildFlatBoneWorldMatrices(skeleton->GetRoot(), DirectX::XMMatrixIdentity());

@@ -72,11 +72,11 @@ AnimationChannel* ProcessAnimationChannel(const aiNodeAnim* aiChannel, SkeletonB
 
 Animation* ProcessAnimation(Skeleton* skeleton, const struct aiAnimation* aiAnim)
 {
-    Animation* nativeAnim = new Animation;
-
     float ticksPerSecond = aiAnim->mTicksPerSecond ? (float)aiAnim->mTicksPerSecond : 25.0f;
     float tickDuration = 1.0f / ticksPerSecond;
-    nativeAnim->m_duration = (float)aiAnim->mDuration * tickDuration;
+    float duration = (float)aiAnim->mDuration * tickDuration;
+
+    Animation* nativeAnim = new Animation(duration);
 
     for (unsigned int i = 0; i < aiAnim->mNumChannels; ++i)
     {
@@ -86,9 +86,9 @@ Animation* ProcessAnimation(Skeleton* skeleton, const struct aiAnimation* aiAnim
 
         if (foundBone)
         {
-            AnimationChannel* nativeChannel = ProcessAnimationChannel(aiChannel, foundBone, nativeAnim->m_duration, tickDuration);
+            AnimationChannel* nativeChannel = ProcessAnimationChannel(aiChannel, foundBone, duration, tickDuration);
 
-            nativeAnim->m_channels.push_back(nativeChannel);
+            nativeAnim->AddChannel(nativeChannel);
         }
     }
 

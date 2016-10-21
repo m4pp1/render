@@ -3,6 +3,11 @@
 #include "Mesh/Animation/AnimationChannel.h"
 #include "Mesh/Animation/SkeletonBone.h"
 
+Animation::Animation(float duration)
+    :   m_duration(duration)
+{
+}
+
 void Animation::UpdateBonesForTime(std::vector<DirectX::XMMATRIX>& flatLocalBoneMatrix, float time) const
 {
     assert(time >= 0 && time < m_duration);
