@@ -46,7 +46,27 @@ void Scene::Render(Device* device)
 
 void Scene::Import(const char* filename)
 {
+    struct SceneDump
+    {
+        static void Recurse(SceneObject* sceneObject, const unsigned int indent)
+        {
+            for (unsigned int i = 0; i < indent; ++i)
+                OutputDebugStringA(" ");
+            OutputDebugStringA(sceneObject->GetName().c_str());
+            OutputDebugStringA("\n");
+
+            // recurse
+            SceneObject::SceneObjectList children = sceneObject->GetChildren();
+            for (SceneObject::SceneObjectList::iterator iter = children.begin(); iter != children.end(); ++iter)
+            {
+                Recurse(*iter, indent+1);
+            }
+        }
+    };
+
     AssImpLoadScene(filename, m_root);
+
+    SceneDump::Recurse(m_root, 0);
 }
 
 Bounds Scene::CalcBounds() const
