@@ -4,16 +4,14 @@
 class SkeletonBone : public AlignedAllocationPolicy<16>
 {
 public:
-    SkeletonBone(const std::string& name, const DirectX::XMMATRIX& localMatrix, const DirectX::XMMATRIX& inverseBindMatrix);
+    SkeletonBone(const std::string& name, size_t boneIndex, const DirectX::XMMATRIX& localMatrix, const DirectX::XMMATRIX& inverseBindMatrix);
 
     void AddChild(SkeletonBone* child) { m_children.push_back(child); }
 
     typedef std::vector<SkeletonBone*> BoneVector;
     const BoneVector& GetChildren() const { return m_children; }
 
-    static const size_t InvalidBoneIndex = -1;
     size_t GetBoneIndex() const { return m_boneIndex; }
-    void SetBoneIndex(size_t boneIndex) { m_boneIndex = boneIndex; }
 
     void InitialPopulateFlatBoneLocalMatrixArray(std::vector<DirectX::XMMATRIX>& flatBoneLocalMatrix) const;
 

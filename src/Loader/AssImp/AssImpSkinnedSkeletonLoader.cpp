@@ -78,7 +78,10 @@ void BuildSkeletonFromNodeRecursive(const aiMesh* mesh, aiNode* srcNode, Skeleto
         else
             inverseBindMatrix = DirectX::XMMatrixIdentity();
 
-        SkeletonBone* newBone = new SkeletonBone(srcNode->mName.C_Str(), newBoneMatrix, inverseBindMatrix);
+        size_t dstBoneIndex = skeleton->GetFlatBonesArray().size();
+
+        SkeletonBone* newBone = new SkeletonBone(srcNode->mName.C_Str(), dstBoneIndex, newBoneMatrix, inverseBindMatrix);
+        skeleton->AddBoneToFlatArray(newBone);
 
         if (isRootNode)
             skeleton->SetRoot(newBone);
@@ -90,9 +93,6 @@ void BuildSkeletonFromNodeRecursive(const aiMesh* mesh, aiNode* srcNode, Skeleto
             aiNode* srcNodeChild = srcNode->mChildren[i];
             BuildSkeletonFromNodeRecursive(mesh, srcNodeChild, skeleton, newBone, keepBoneMap, false, meshWeightData);
         }
-
-        size_t dstBoneIndex = skeleton->AddBoneToFlatArray(newBone);
-        newBone->SetBoneIndex(dstBoneIndex);
 
         if (srcBone)
         {

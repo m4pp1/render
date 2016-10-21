@@ -4,9 +4,9 @@
 #include "DebugUtil/Text.h"
 #include "DebugUtil/Line.h"
 
-SkeletonBone::SkeletonBone(const std::string& name, const DirectX::XMMATRIX& localMatrix, const DirectX::XMMATRIX& inverseBindMatrix)
+SkeletonBone::SkeletonBone(const std::string& name, size_t boneIndex, const DirectX::XMMATRIX& localMatrix, const DirectX::XMMATRIX& inverseBindMatrix)
     : m_name(name)
-    , m_boneIndex(InvalidBoneIndex)
+    , m_boneIndex(boneIndex)
     , m_localMatrix(localMatrix)
     , m_inverseBindMatrix(inverseBindMatrix)
 {
