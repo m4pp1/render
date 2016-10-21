@@ -1,22 +1,32 @@
 #include "stdafx.h"
 #include "SceneObject/MeshSceneObject.h"
+#include "SceneObject/SceneObjectType.h"
 #include "Mesh/Animation/Instance/MeshAnimator.h"
 #include "Mesh/Mesh.h"
 
 const bool MeshSceneObjectDebug_RenderSkeleton = 1; // individual flags are inside Skeleton.cpp
 
 MeshSceneObject::MeshSceneObject(Mesh* mesh)
-    :   SceneObject()
+    :   SceneObject(SceneObjectType_Mesh)
     ,   m_mesh(mesh)
 {
     m_meshAnimator = new MeshAnimator(mesh->GetAnimationSet());
     m_bounds = m_mesh->GetBounds();
 }
 
+MeshSceneObject::MeshSceneObject(MeshSceneObject* cloneSource)
+    :   SceneObject(cloneSource)
+    ,   m_mesh(cloneSource->m_mesh)
+    ,   m_meshAnimator(new MeshAnimator(cloneSource->m_meshAnimator->GetAnimationSet()))
+{
+}
+
 MeshSceneObject::~MeshSceneObject()
 {
     delete m_meshAnimator;
-    delete m_mesh;
+
+    if (IsClone() == false)
+        delete m_mesh; // only delete shared resource if we're the master copy
 }
 
 void MeshSceneObject::Update(float dt)

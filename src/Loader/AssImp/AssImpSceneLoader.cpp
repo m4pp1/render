@@ -56,7 +56,6 @@ void RecursiveImport(const char* filename, const aiScene* srcScene, const aiNode
         //NO,DONE_ON_PARENT:meshSceneObject->SetLocalMatrix(dstMatrix);
 
         dstParent->AddChild(meshSceneObject);
-        meshSceneObject->SetParent(dstParent); // TODO: implicit?
 
         //break; //HACK:only add first mesh
     }
@@ -68,7 +67,6 @@ void RecursiveImport(const char* filename, const aiScene* srcScene, const aiNode
 
         dstChild->SetName(srcChild->mName.C_Str());
         dstParent->AddChild(dstChild);
-        dstChild->SetParent(dstParent); // TODO: implicit?
 
         RecursiveImport(filename, srcScene, srcChild, dstChild);
     }

@@ -74,6 +74,9 @@
     <Filter Include="Renderer\Mesh\Animation\Instance">
       <UniqueIdentifier>{7e28824f-9abc-409c-9417-e5ff4fe530eb}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Renderer\Resources">
+      <UniqueIdentifier>{e1ae7f5c-3cef-4fc7-8e90-c9eb9b7f298a}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <Text Include="ReadMe.txt" />
@@ -210,6 +213,12 @@
     </ClCompile>
     <ClCompile Include="src\Mesh\Animation\Instance\MeshAnimator.cpp">
       <Filter>Renderer\Mesh\Animation\Instance</Filter>
+    </ClCompile>
+    <ClCompile Include="src\SceneObject\SceneObjectType.cpp">
+      <Filter>Renderer\SceneObject</Filter>
+    </ClCompile>
+    <ClCompile Include="src\Resources\Resources.cpp">
+      <Filter>Renderer\Resources</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
@@ -494,6 +503,12 @@
     </ClInclude>
     <ClInclude Include="src\Mesh\Animation\Instance\MeshAnimator.h">
       <Filter>Renderer\Mesh\Animation\Instance</Filter>
+    </ClInclude>
+    <ClInclude Include="src\Resources\Resources.h">
+      <Filter>Renderer\Resources</Filter>
+    </ClInclude>
+    <ClInclude Include="src\SceneObject\SceneObjectType.h">
+      <Filter>Renderer\SceneObject</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>

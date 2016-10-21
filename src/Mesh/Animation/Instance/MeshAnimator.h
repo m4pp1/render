@@ -14,6 +14,7 @@ public:
     ~MeshAnimator();
 
     void SetAnimation(const size_t index);
+    const AnimationSet* GetAnimationSet() const { return m_animationSet; }
 
     void Update(float dt);
 

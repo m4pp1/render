@@ -1,17 +1,35 @@
 #include "stdafx.h"
-#include "SceneObject.h"
+#include "SceneObject/SceneObject.h"
+#include "SceneObject/SceneObjectType.h"
 #include "Device.h"
 #include "DebugUtil/Locators.h"
 #include "DebugUtil/Text.h"
+#include "Resources/Resources.h"
 
-SceneObject::SceneObject()
-    :   m_parent(NULL)
+SceneObject::SceneObject(SceneObjectType sceneObjectType)
+    :   m_isClone(false)
+    ,   m_isCloneRoot(false)
+    ,   m_sceneObjectType(sceneObjectType)
+    ,   m_parent(NULL)
     ,   m_matrix(DirectX::XMMatrixIdentity())
+{
+}
+
+SceneObject::SceneObject(SceneObject* cloneSource)
+    :   m_isClone(true)
+    ,   m_isCloneRoot(false)
+    ,   m_sceneObjectType(cloneSource->m_sceneObjectType)
+    ,   m_name(cloneSource->m_name)
+    ,   m_matrix(cloneSource->m_matrix)
+    ,   m_bounds(cloneSource->m_bounds)
 {
 }
 
 SceneObject::~SceneObject()
 {
+    if (m_isClone && m_isCloneRoot)
+        Resources::ReleaseInstance(this);
+
     for (SceneObjectList::iterator iter = m_children.begin(); iter != m_children.end(); ++iter)
     {
         delete *iter;

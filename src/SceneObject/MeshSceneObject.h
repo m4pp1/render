@@ -9,6 +9,7 @@ class MeshSceneObject : public SceneObject
 {
 public:
     MeshSceneObject(Mesh* mesh);
+    MeshSceneObject(MeshSceneObject* cloneSource);
     ~MeshSceneObject();
 
     void Update(float dt);

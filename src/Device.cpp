@@ -20,6 +20,7 @@
 #include "DebugUtil/Locators.h"
 #include "DebugUtil/Text.h"
 #include "DebugUtil/Line.h"
+#include "Resources/Resources.h"
 
 #include "contrib/DirectXTex/src/WICTextureLoader.h" // something portable accross win7 to win10 which also supports jpg
 #include "contrib/DirectXTex/src/DirectXTex.h"
@@ -48,6 +49,7 @@ Device::Device(HWND hWnd)
 
     m_materialManager = new MaterialManager;
     m_textureManager = new TextureManager;
+    Resources::Init();
 
     Locators::Init(this);
     Text::Init(this);
@@ -60,6 +62,7 @@ Device::~Device()
     Text::Done();
     Locators::Done();
 
+    Resources::Done();
     delete m_textureManager;
     delete m_materialManager;
 

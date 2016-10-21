@@ -4,7 +4,7 @@
 #include "Buffer/VertexBuffer.h"
 #include "Texture/TextureManager.h"
 #include "DebugUtil/Text.h"
-#include "Loader/AssImp/AssImpSceneLoader.h"
+#include "Resources/Resources.h"
 
 Scene::Scene()
     :   m_root(new SceneObject)
@@ -64,9 +64,18 @@ void Scene::Import(const char* filename)
         }
     };
 
-    AssImpLoadScene(filename, m_root);
+    Resource* resource = Resources::Load(filename);
 
-    SceneDump::Recurse(m_root, 0);
+    for(int i = 0; i < 2; i++)
+    {
+        SceneObject* instance = Resources::CreateInstance(resource);
+        m_root->AddChild(instance);
+
+        DirectX::XMMATRIX matrix = DirectX::XMMatrixTranslation(float(i) * 10.0f, 0, 0); // TODO: not ideal. this stomps over the loaded root matrix
+        instance->SetLocalMatrix(matrix);
+
+        SceneDump::Recurse(instance, 0);
+    }
 }
 
 Bounds Scene::CalcBounds() const

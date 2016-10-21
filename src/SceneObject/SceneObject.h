@@ -3,18 +3,24 @@
 #include "Maths/Bounds.h"
 
 class Device;
+enum SceneObjectType;
 
 class SceneObject : public AlignedAllocationPolicy<16>
 {
 public:
     typedef std::list<SceneObject*> SceneObjectList;
 
-    SceneObject();
+    SceneObject(SceneObjectType sceneObjectType = (SceneObjectType)0);
+    SceneObject(SceneObject* cloneSource); // only for use in SceneObjectType
     virtual ~SceneObject();
+
+    SceneObjectType GetSceneObjectType() const { return m_sceneObjectType; }
+    void SetCloneRoot() { m_isCloneRoot = true; }
 
     void AddChild(SceneObject* child)
     {
         m_children.push_back(child);
+        child->SetParent(this);
     }
 
     void RemoveChild(SceneObject* child)
@@ -45,12 +51,16 @@ protected:
     virtual void Update(float dt) {}
     virtual void Render(Device* device) {}
 
-    Bounds m_bounds;
+    bool IsClone() const { return m_isClone; }
 
-private:
+    Bounds m_bounds;
+    std::string m_name;
+    DirectX::XMMATRIX m_matrix;
 
     SceneObject* m_parent;
     SceneObjectList m_children;
-    std::string m_name; // gasp!
-    DirectX::XMMATRIX m_matrix;
+
+private:
+    bool m_isClone, m_isCloneRoot;
+    SceneObjectType m_sceneObjectType;
 };
