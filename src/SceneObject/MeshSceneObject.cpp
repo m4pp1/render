@@ -1,6 +1,6 @@
 #include "stdafx.h"
 #include "SceneObject/MeshSceneObject.h"
-#include "Mesh/Animation/MeshAnimator.h"
+#include "Mesh/Animation/Instance/MeshAnimator.h"
 #include "Mesh/Mesh.h"
 
 const bool MeshSceneObjectDebug_RenderSkeleton = 1; // individual flags are inside Skeleton.cpp

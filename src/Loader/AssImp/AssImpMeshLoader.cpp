@@ -10,7 +10,7 @@
 #include "Material/Material.h"
 #include "Material/MaterialManager.h"
 #include "Mesh/Animation/Skeleton.h"
-#include "Mesh/Animation/MeshAnimator.h"
+#include "Mesh/Animation/Instance/MeshAnimator.h"
 
 #include "contrib/assimp/include/mesh.h"
 

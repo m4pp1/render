@@ -71,6 +71,9 @@
     <Filter Include="Renderer\Loader\AssImp">
       <UniqueIdentifier>{d236481e-599e-498b-9402-693d6f713c74}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Renderer\Mesh\Animation\Instance">
+      <UniqueIdentifier>{7e28824f-9abc-409c-9417-e5ff4fe530eb}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <Text Include="ReadMe.txt" />
@@ -169,9 +172,6 @@
     <ClCompile Include="src\Mesh\Animation\Skeleton.cpp">
       <Filter>Renderer\Mesh\Animation</Filter>
     </ClCompile>
-    <ClCompile Include="src\Mesh\Animation\MeshAnimator.cpp">
-      <Filter>Renderer\Mesh\Animation</Filter>
-    </ClCompile>
     <ClCompile Include="src\Mesh\Animation\AnimationChannel.cpp">
       <Filter>Renderer\Mesh\Animation</Filter>
     </ClCompile>
@@ -207,6 +207,9 @@
     </ClCompile>
     <ClCompile Include="src\Mesh\Animation\AnimationSet.cpp">
       <Filter>Renderer\Mesh\Animation</Filter>
+    </ClCompile>
+    <ClCompile Include="src\Mesh\Animation\Instance\MeshAnimator.cpp">
+      <Filter>Renderer\Mesh\Animation\Instance</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
@@ -432,9 +435,6 @@
     <ClInclude Include="src\DX11\DX11BlendState.h">
       <Filter>Renderer\DX11</Filter>
     </ClInclude>
-    <ClInclude Include="src\Mesh\Animation\MeshAnimator.h">
-      <Filter>Renderer\Mesh\Animation</Filter>
-    </ClInclude>
     <ClInclude Include="src\Mesh\Animation\AnimationChannel.h">
       <Filter>Renderer\Mesh\Animation</Filter>
     </ClInclude>
@@ -491,6 +491,9 @@
     </ClInclude>
     <ClInclude Include="src\Mesh\Animation\AnimationSet.h">
       <Filter>Renderer\Mesh\Animation</Filter>
+    </ClInclude>
+    <ClInclude Include="src\Mesh\Animation\Instance\MeshAnimator.h">
+      <Filter>Renderer\Mesh\Animation\Instance</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>

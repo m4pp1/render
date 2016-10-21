@@ -1,5 +1,5 @@
 #include "stdafx.h"
-#include "Mesh/Animation/MeshAnimator.h"
+#include "Mesh/Animation/Instance/MeshAnimator.h"
 #include "Mesh/Animation/Skeleton.h"
 #include "Mesh/Animation/AnimationSet.h"
 #include "Mesh/Animation/Animation.h"
