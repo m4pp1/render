@@ -15,7 +15,7 @@ void Animation::UpdateBonesForTime(std::vector<DirectX::XMMATRIX>& flatLocalBone
     for (std::vector<const AnimationChannel*>::const_iterator iter = m_channels.begin(); iter != m_channels.end(); ++iter)
     {
         const AnimationChannel* channel = *iter;
-        const SkeletonBone* bone = channel->m_bone;
+        const SkeletonBone* bone = channel->GetBone();
         size_t boneIndex = bone->GetBoneIndex();
         DirectX::XMMATRIX& boneMatrix = flatLocalBoneMatrix[boneIndex];
 

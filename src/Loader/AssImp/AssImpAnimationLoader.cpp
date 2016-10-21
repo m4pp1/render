@@ -8,8 +8,9 @@
 
 AnimationChannel* ProcessAnimationChannel(const aiNodeAnim* aiChannel, SkeletonBone* foundBone, float duration, float timeScale)
 {
-    AnimationChannel* nativeChannel = new AnimationChannel;
-    nativeChannel->m_bone = foundBone;
+    PosKeys* posKeys = new PosKeys;
+    RotKeys* rotKeys = new RotKeys;
+    ScaleKeys* scaleKeys = new ScaleKeys;
 
     // nb. we use two keys and pad below if there was previously only one;
     // this means we always have a 'next' node to interpolate to
@@ -18,8 +19,8 @@ AnimationChannel* ProcessAnimationChannel(const aiNodeAnim* aiChannel, SkeletonB
     size_t numScaleKeys = max(aiChannel->mNumScalingKeys, 2);
 
     {
-        nativeChannel->m_posKeys.keys.resize(numPositionKeys);
-        PosKeys::KeyPair* nativeKey = nativeChannel->m_posKeys.FirstKey();
+        posKeys->keys.resize(numPositionKeys);
+        PosKeys::KeyPair* nativeKey = posKeys->FirstKey();
         for (aiVectorKey* aiKey = aiChannel->mPositionKeys; aiKey < aiChannel->mPositionKeys + aiChannel->mNumPositionKeys; ++aiKey, ++nativeKey)
         {
             nativeKey->time = (float)aiKey->mTime * timeScale;
@@ -33,8 +34,8 @@ AnimationChannel* ProcessAnimationChannel(const aiNodeAnim* aiChannel, SkeletonB
     }
 
     {
-        nativeChannel->m_rotKeys.keys.resize(numRotationKeys);
-        PosKeys::KeyPair* nativeKey = nativeChannel->m_rotKeys.FirstKey();
+        rotKeys->keys.resize(numRotationKeys);
+        PosKeys::KeyPair* nativeKey = rotKeys->FirstKey();
         for (aiQuatKey* aiKey = aiChannel->mRotationKeys; aiKey < aiChannel->mRotationKeys + aiChannel->mNumRotationKeys; ++aiKey, ++nativeKey)
         {
             nativeKey->time = (float)aiKey->mTime * timeScale;
@@ -53,8 +54,8 @@ AnimationChannel* ProcessAnimationChannel(const aiNodeAnim* aiChannel, SkeletonB
     }
 
     {
-        nativeChannel->m_scaleKeys.keys.resize(numScaleKeys);
-        PosKeys::KeyPair* nativeKey = nativeChannel->m_scaleKeys.FirstKey();
+        scaleKeys->keys.resize(numScaleKeys);
+        PosKeys::KeyPair* nativeKey = scaleKeys->FirstKey();
         for (aiVectorKey* aiKey = aiChannel->mScalingKeys; aiKey < aiChannel->mScalingKeys + aiChannel->mNumScalingKeys; ++aiKey, ++nativeKey)
         {
             nativeKey->time = (float)aiKey->mTime * timeScale;
@@ -67,7 +68,7 @@ AnimationChannel* ProcessAnimationChannel(const aiNodeAnim* aiChannel, SkeletonB
         }
     }
 
-    return nativeChannel;
+    return new AnimationChannel(foundBone, posKeys, rotKeys, scaleKeys);
 }
 
 Animation* ProcessAnimation(Skeleton* skeleton, const struct aiAnimation* aiAnim)

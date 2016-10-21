@@ -11,11 +11,17 @@ typedef AnimationKeys<DirectX::XMVECTOR> ScaleKeys;
 class AnimationChannel
 {
 public:
+    AnimationChannel(SkeletonBone* bone, const PosKeys* posKeys, const RotKeys* rotKeys, const ScaleKeys* scaleKeys);
+    ~AnimationChannel();
+
+    const SkeletonBone* GetBone() const { return m_bone; }
+
     void SetBoneMatrixForTime(DirectX::XMMATRIX& boneMatrix, float time, float totalTime) const;
 
+private:
     SkeletonBone* m_bone;
 
-    PosKeys m_posKeys;
-    RotKeys m_rotKeys;
-    ScaleKeys m_scaleKeys;
+    const PosKeys* m_posKeys;
+    const RotKeys* m_rotKeys;
+    const ScaleKeys* m_scaleKeys;
 };
