@@ -2,15 +2,19 @@
 #include "stdafx.h"
 #include "SceneObject/SceneObject.h"
 
+class Mesh;
+class MeshAnimator;
+
 class MeshSceneObject : public SceneObject
 {
 public:
-    MeshSceneObject(class Mesh* mesh);
+    MeshSceneObject(Mesh* mesh);
     ~MeshSceneObject();
 
     void Update(float dt);
     void Render(Device* device);
 
 private:
-    class Mesh* m_mesh;
+    Mesh* m_mesh;
+    MeshAnimator* m_meshAnimator;
 };

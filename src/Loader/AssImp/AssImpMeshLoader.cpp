@@ -19,7 +19,7 @@ const bool MeshLoaderDebug_LoadWeights = 1;
 Mesh* AssImpLoadMesh(const struct aiMesh* mesh, Material* material, const struct aiScene* srcScene, const struct aiNode* meshNode)
 {
     Skeleton* skeleton = NULL;
-    MeshAnimator* meshAnim = NULL;
+    AnimationSet* animSet = NULL;
     MeshWeightData meshWeightData;
 
     if (mesh->mNumBones != 0)
@@ -27,7 +27,7 @@ Mesh* AssImpLoadMesh(const struct aiMesh* mesh, Material* material, const struct
         meshWeightData.resize(mesh->mNumVertices);
         skeleton = AssImpLoadSkinnedSkeleton(mesh, srcScene, meshNode, meshWeightData);
 
-        meshAnim = AssImpLoadAnimation(skeleton, srcScene);
+        animSet = AssImpLoadAnimationSet(skeleton, srcScene);
     }
 
     bool hasUV = mesh->HasTextureCoords(0);
@@ -196,8 +196,7 @@ Mesh* AssImpLoadMesh(const struct aiMesh* mesh, Material* material, const struct
         numIndices,
         vertexShader,
         pixelShader,
-        skeleton,
-        meshAnim,
+        animSet,
         material,
         bounds);
 }

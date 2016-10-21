@@ -11,7 +11,7 @@ class IndexBuffer;
 class Material;
 class Device;
 class Skeleton;
-class MeshAnimator;
+class AnimationSet;
 
 class Mesh : public AlignedAllocationPolicy<16>
 {
@@ -22,15 +22,14 @@ public:
         unsigned int numIndices,
         VertexShader* vertexShader,
         PixelShader* pixelShader,
-        Skeleton* skeleton,
-        MeshAnimator* meshAnim,
+        AnimationSet* animationSet,
         Material* material,
         const Bounds& bounds);
     ~Mesh();
 
-    void Update(float dt);
     void Render(Device* device, const DirectX::XMMATRIX& matrix);
 
+    const AnimationSet* GetAnimationSet() const { return m_animationSet; }
     const Bounds& GetBounds() const { return m_bounds; }
 
 private:
@@ -41,8 +40,7 @@ private:
     VertexShader* m_vertexShader;
     PixelShader* m_pixelShader;
 
-    Skeleton* m_skeleton;
-    MeshAnimator* m_meshAnim;
+    AnimationSet* m_animationSet;
 
     Material* m_material;
     Bounds m_bounds;

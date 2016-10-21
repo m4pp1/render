@@ -7,8 +7,8 @@ class AnimationChannel;
 class Animation
 {
 public:
-    void SetTime(float time);
+    void UpdateBonesForTime(std::vector<DirectX::XMMATRIX>& flatLocalBoneMatrix, float time) const;
 
-    std::vector<AnimationChannel*> m_channels;
+    std::vector<const AnimationChannel*> m_channels;
     float m_duration;
 };

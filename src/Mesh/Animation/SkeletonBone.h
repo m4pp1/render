@@ -4,7 +4,7 @@
 class SkeletonBone : public AlignedAllocationPolicy<16>
 {
 public:
-    SkeletonBone(const std::string& name, const DirectX::XMMATRIX& localMatrix);
+    SkeletonBone(const std::string& name, const DirectX::XMMATRIX& localMatrix, const DirectX::XMMATRIX& inverseBindMatrix);
 
     void AddChild(SkeletonBone* child) { m_children.push_back(child); }
 
@@ -15,25 +15,23 @@ public:
     size_t GetBoneIndex() const { return m_boneIndex; }
     void SetBoneIndex(size_t boneIndex) { m_boneIndex = boneIndex; }
 
-    void SetLocalMatrix(const DirectX::XMMATRIX& localMatrix) { m_localMatrix = localMatrix; }
-    const DirectX::XMMATRIX& GetLocalMatrix() const { return m_localMatrix; }
+    void InitialPopulateFlatBoneLocalMatrixArray(std::vector<DirectX::XMMATRIX>& flatBoneLocalMatrix) const;
 
-    void SetInverseBindMatrix(const DirectX::XMMATRIX& inverseBindMatrix) { m_inverseBindMatrix = inverseBindMatrix; }
     const DirectX::XMMATRIX& GetInverseBindMatrix() const { return m_inverseBindMatrix; }
 
     static const unsigned int DebugRenderFlag_Locators = 1;
     static const unsigned int DebugRenderFlag_BoneNames = 2;
     static const unsigned int DebugRenderFlag_Lines = 4;
 
-    void DebugRender(const DirectX::XMMATRIX& parentMatrix, const unsigned int flags);
+    void DebugRender(const std::vector<DirectX::XMMATRIX>& flatBoneLocalMatrix, const DirectX::XMMATRIX& parentMatrix, const unsigned int flags) const;
     SkeletonBone* FindChildBone(const std::string& findName);
 
 private:
     std::string         m_name;
     size_t              m_boneIndex;
 
-    DirectX::XMMATRIX   m_localMatrix;
-    DirectX::XMMATRIX   m_inverseBindMatrix;
+    const DirectX::XMMATRIX m_localMatrix; // only ever set at startup, we keep this for non-animated bones which need InitialPopulate
+    const DirectX::XMMATRIX m_inverseBindMatrix;
 
     std::vector<SkeletonBone*>  m_children;
 };

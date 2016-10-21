@@ -205,6 +205,9 @@
     <ClCompile Include="src\Loader\AssImp\AssImpAnimationLoader.cpp">
       <Filter>Renderer\Loader\AssImp</Filter>
     </ClCompile>
+    <ClCompile Include="src\Mesh\Animation\AnimationSet.cpp">
+      <Filter>Renderer\Mesh\Animation</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="src\Camera.h">
@@ -485,6 +488,9 @@
     </ClInclude>
     <ClInclude Include="src\DX11\DX11Debug.h">
       <Filter>Renderer\DX11</Filter>
+    </ClInclude>
+    <ClInclude Include="src\Mesh\Animation\AnimationSet.h">
+      <Filter>Renderer\Mesh\Animation</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>

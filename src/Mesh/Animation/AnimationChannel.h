@@ -11,7 +11,7 @@ typedef AnimationKeys<DirectX::XMVECTOR> ScaleKeys;
 class AnimationChannel
 {
 public:
-    void UpdateBone(float time, float totalTime);
+    void SetBoneMatrixForTime(DirectX::XMMATRIX& boneMatrix, float time, float totalTime) const;
 
     SkeletonBone* m_bone;
 

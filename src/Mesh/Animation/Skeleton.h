@@ -9,7 +9,7 @@ public:
 
     void SetRoot(SkeletonBone* root) { m_root = root; }
     SkeletonBone* GetRoot() const { return m_root; }
-
+    
     size_t AddBoneToFlatArray(SkeletonBone* bone)
     {
         size_t dstBoneIndex = m_flatBonesArray.size();
@@ -18,10 +18,15 @@ public:
         return dstBoneIndex;
     }
 
+    void InitialPopulateFlatBoneLocalMatrixArray(std::vector<DirectX::XMMATRIX>& flatBoneLocalMatrix) const
+    {
+        m_root->InitialPopulateFlatBoneLocalMatrixArray(flatBoneLocalMatrix);
+    }
+
     typedef std::vector<SkeletonBone*> BoneVector;
     const BoneVector& GetFlatBonesArray() const { return m_flatBonesArray; }
 
-    void DebugRender(const DirectX::XMMATRIX& matrix);
+    void DebugRender(const std::vector<DirectX::XMMATRIX>& flatBoneLocalMatrix, const DirectX::XMMATRIX& matrix) const;
     SkeletonBone* FindBone(const std::string& name) { return m_root->FindChildBone(name); }
 
 private:

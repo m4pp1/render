@@ -12,7 +12,7 @@ DirectX::XMVECTOR QuatInterpolator(const DirectX::XMVECTOR from, const DirectX::
     return DirectX::XMQuaternionSlerp(from, to, lerp);
 }
 
-void AnimationChannel::UpdateBone(float time, float totalTime)
+void AnimationChannel::SetBoneMatrixForTime(DirectX::XMMATRIX& boneMatrix, float time, float totalTime) const
 {
     DirectX::XMVECTOR pos = m_posKeys.GetValue(time, VectorInterpolator);
     DirectX::XMVECTOR rot = m_rotKeys.GetValue(time, QuatInterpolator);
@@ -20,11 +20,10 @@ void AnimationChannel::UpdateBone(float time, float totalTime)
 
     // TODO: this could definitely be more efficient
     DirectX::XMMATRIX posMatrix = DirectX::XMMatrixTranslationFromVector(pos);
-    DirectX::XMMATRIX rotMatrix = DirectX::XMMatrixTranspose(DirectX::XMMatrixRotationQuaternion(rot)); // transpose is a guess
+    DirectX::XMMATRIX rotMatrix = DirectX::XMMatrixTranspose(DirectX::XMMatrixRotationQuaternion(rot));
     DirectX::XMMATRIX scaMatrix = DirectX::XMMatrixScalingFromVector(sca);
 
     //  NOTE: this is the order AssImp data requires
-    DirectX::XMMATRIX finalMatrix = scaMatrix * rotMatrix * posMatrix;
-
-    m_bone->SetLocalMatrix(finalMatrix);
+    boneMatrix = scaMatrix * rotMatrix * posMatrix;
 }
+

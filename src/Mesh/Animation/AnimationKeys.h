@@ -17,13 +17,18 @@ template<class T> struct AnimationKeys
         return &keys[0];
     }
 
-    KeyPair* LastKey()
+    const KeyPair* FirstKey() const
+    {
+        return &keys[0];
+    }
+
+    const KeyPair* LastKey() const
     {
         assert(keys.size());
         return &keys[keys.size() - 1];
     }
 
-    const KeyPair* FindKey(float time)
+    const KeyPair* FindKey(float time) const
     {
         assert(time >= FirstKey()->time);
         assert(time < LastKey()->time); // it's probably weird that you can't interpolate to the end time, but it does mean we always have a 'from' and 'to' key
@@ -44,7 +49,7 @@ template<class T> struct AnimationKeys
 
     typedef T Interpolater(const T from, const T to, float lerp);
 
-    T GetValue(float time, Interpolater interpolator)
+    T GetValue(float time, Interpolater interpolator) const
     {
         const KeyPair* foundKey = FindKey(time);
         const KeyPair* nextKey = foundKey + 1;

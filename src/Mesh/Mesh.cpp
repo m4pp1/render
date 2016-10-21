@@ -7,11 +7,8 @@
 #include "Material/Material.h"
 #include "Material/MaterialManager.h"
 #include "Mesh/Animation/Skeleton.h"
-#include "Mesh/Animation/MeshAnimator.h"
+#include "Mesh/Animation/AnimationSet.h"
 #include "Device.h"
-
-const bool MeshDebug_FreezeAnimation = 0;
-const bool MeshDebug_RenderSkeleton = 1; // individual flags are inside Skeleton.cpp
 
 Mesh::Mesh(
     VertexBuffer* vertexBuffer,
@@ -19,8 +16,7 @@ Mesh::Mesh(
     unsigned int numIndices,
     VertexShader* vertexShader,
     PixelShader* pixelShader,
-    Skeleton* skeleton,
-    MeshAnimator* meshAnim,
+    AnimationSet* animationSet,
     Material* material,
     const Bounds& bounds)
     :   m_vertexBuffer(vertexBuffer)
@@ -28,8 +24,7 @@ Mesh::Mesh(
     ,   m_numIndices(numIndices)
     ,   m_vertexShader(vertexShader)
     ,   m_pixelShader(pixelShader)
-    ,   m_skeleton(skeleton)
-    ,   m_meshAnim(meshAnim)
+    ,   m_animationSet(animationSet)
     ,   m_material(material)
     ,   m_bounds(bounds)
 {
@@ -45,20 +40,14 @@ Mesh::~Mesh()
     delete m_vertexBuffer;
     delete m_indexBuffer;
 
-    delete m_skeleton;
-    delete m_meshAnim;
-}
-
-void Mesh::Update(float dt)
-{
-    if (m_meshAnim)
-        m_meshAnim->Update(MeshDebug_FreezeAnimation ? 0 : dt);
+    delete m_animationSet;
 }
 
 void Mesh::Render(Device* device, const DirectX::XMMATRIX& matrix)
 {
-    if (m_meshAnim)
-        m_meshAnim->PreRender(device);
+    // note: before calling this, you need to have called 
+    // - MeshAnimator::Update() to build all the bone matrices
+    // - MeshAnimator::PreRender() on the device to set the bone matrix constant buffer
 
     device->SetPerObjectConstants(matrix, m_material->m_hasDiffuseColour ? &m_material->m_diffuseColour : NULL);
     device->SetVertexShader(m_vertexShader);
@@ -68,7 +57,4 @@ void Mesh::Render(Device* device, const DirectX::XMMATRIX& matrix)
     device->SetMaterial(m_material);
     device->SetTopology(Device::Topology_TriList);
     device->DrawIndexed(m_numIndices, 0, 0);
-
-    if (m_skeleton && MeshDebug_RenderSkeleton)
-        m_skeleton->DebugRender(matrix);
 }

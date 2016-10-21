@@ -1,10 +1,10 @@
 #include "stdafx.h"
 #include "Mesh/Animation/Skeleton.h"
 
-const bool SkeletonBoneDebugFlags =
-    //SkeletonBone::DebugRenderFlag_Locators |
-    //SkeletonBone::DebugRenderFlag_BoneNames |
-    //SkeletonBone::DebugRenderFlag_Lines |
+const unsigned int SkeletonBoneDebugFlags =
+    SkeletonBone::DebugRenderFlag_Locators |
+    SkeletonBone::DebugRenderFlag_BoneNames |
+    SkeletonBone::DebugRenderFlag_Lines |
     0;
 
 Skeleton::Skeleton()
@@ -12,8 +12,8 @@ Skeleton::Skeleton()
 {
 }
 
-void Skeleton::DebugRender(const DirectX::XMMATRIX& matrix)
+void Skeleton::DebugRender(const std::vector<DirectX::XMMATRIX>& flatBoneLocalMatrix, const DirectX::XMMATRIX& matrix) const
 {
     if (SkeletonBoneDebugFlags)
-        m_root->DebugRender(matrix, SkeletonBoneDebugFlags);
+        m_root->DebugRender(flatBoneLocalMatrix, matrix, SkeletonBoneDebugFlags);
 }

@@ -4,11 +4,11 @@
 #include "DebugUtil/Text.h"
 #include "DebugUtil/Line.h"
 
-SkeletonBone::SkeletonBone(const std::string& name, const DirectX::XMMATRIX& localMatrix)
+SkeletonBone::SkeletonBone(const std::string& name, const DirectX::XMMATRIX& localMatrix, const DirectX::XMMATRIX& inverseBindMatrix)
     : m_name(name)
     , m_boneIndex(InvalidBoneIndex)
     , m_localMatrix(localMatrix)
-    , m_inverseBindMatrix(DirectX::XMMatrixIdentity())
+    , m_inverseBindMatrix(inverseBindMatrix)
 {
 }
 
@@ -29,9 +29,20 @@ SkeletonBone* SkeletonBone::FindChildBone(const std::string& findName)
     return NULL;
 }
 
-void SkeletonBone::DebugRender(const DirectX::XMMATRIX& parentMatrix, const unsigned int flags)
+void SkeletonBone::InitialPopulateFlatBoneLocalMatrixArray(std::vector<DirectX::XMMATRIX>& flatBoneLocalMatrix) const
 {
-    DirectX::XMMATRIX boneWorldMatrix = m_localMatrix * parentMatrix;
+    flatBoneLocalMatrix[m_boneIndex] = m_localMatrix;
+
+    for (std::vector<SkeletonBone*>::const_iterator iter = m_children.begin(); iter != m_children.end(); ++iter)
+    {
+        (*iter)->InitialPopulateFlatBoneLocalMatrixArray(flatBoneLocalMatrix);
+    }
+}
+
+void SkeletonBone::DebugRender(const std::vector<DirectX::XMMATRIX>& flatBoneLocalMatrix, const DirectX::XMMATRIX& parentMatrix, const unsigned int flags) const
+{
+    const DirectX::XMMATRIX& boneLocalMatrix = flatBoneLocalMatrix[m_boneIndex];
+    DirectX::XMMATRIX boneWorldMatrix = boneLocalMatrix * parentMatrix;
 
     if (flags & DebugRenderFlag_Locators)
         Locators::Render(boneWorldMatrix);
@@ -44,6 +55,6 @@ void SkeletonBone::DebugRender(const DirectX::XMMATRIX& parentMatrix, const unsi
 
     for (std::vector<SkeletonBone*>::const_iterator iter = m_children.begin(); iter != m_children.end(); ++iter)
     {
-        (*iter)->DebugRender(boneWorldMatrix, flags);
+        (*iter)->DebugRender(flatBoneLocalMatrix, boneWorldMatrix, flags);
     }
 }

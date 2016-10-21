@@ -1,36 +1,35 @@
 #pragma once
 #include "stdafx.h"
 
-class Skeleton;
+class AnimationSet;
 class SkeletonBone;
 class Animation;
-class AnimationChannel;
-
 class Device;
 class ConstantBuffer;
 
 class MeshAnimator
 {
 public:
-    MeshAnimator(Skeleton* skeleton);
+    MeshAnimator(const AnimationSet* animationSet);
     ~MeshAnimator();
 
-    void AddAnimation(Animation* animation) { m_animations.push_back(animation); }
-    void SetAnimation(const size_t index) { assert(index < m_animations.size()); m_activeAnim = m_animations[index]; }
+    void SetAnimation(const size_t index);
 
     void Update(float dt);
+
+    void DebugRender(Device* device, const DirectX::XMMATRIX& matrix);
     void PreRender(Device* device);
 
 private:
-    void BuildFlatBoneWorldMatrices(std::vector<DirectX::XMMATRIX>& flatBoneWorldMatrix, SkeletonBone* bone, const DirectX::XMMATRIX& parentMatrix) const;
+    void BuildFlatBoneWorldMatrices(SkeletonBone* bone, const DirectX::XMMATRIX& parentMatrix);
 
 private:
-    Skeleton* m_skeleton;
-    std::vector<Animation*> m_animations;
+    const AnimationSet* m_animationSet;
 
-    Animation* m_activeAnim;
+    const Animation* m_activeAnim;
     float m_time;
 
     ConstantBuffer* m_constantBuffer;
+    std::vector<DirectX::XMMATRIX> m_flatBoneLocalMatrix;
     std::vector<DirectX::XMMATRIX> m_flatBoneWorldMatrix;
 };

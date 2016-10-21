@@ -1,6 +1,6 @@
 #pragma once
 
 class Skeleton;
-class MeshAnimator;
+class AnimationSet;
 
-MeshAnimator* AssImpLoadAnimation(Skeleton* skeleton, const struct aiScene* srcScene);
+AnimationSet* AssImpLoadAnimationSet(Skeleton* skeleton, const struct aiScene* srcScene);

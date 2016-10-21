@@ -1,6 +1,6 @@
 #include "stdafx.h"
 #include "Loader/AssImp/AssImpAnimationLoader.h"
-#include "Mesh/Animation/MeshAnimator.h"
+#include "Mesh/Animation/AnimationSet.h"
 #include "Mesh/Animation/Skeleton.h"
 #include "Mesh/Animation/Animation.h"
 
@@ -131,23 +131,21 @@ bool IsAnyAnimationApplicable(Skeleton* skeleton, const struct aiScene* srcScene
     return false;
 }
 
-MeshAnimator* AssImpLoadAnimation(Skeleton* skeleton, const struct aiScene* srcScene)
+AnimationSet* AssImpLoadAnimationSet(Skeleton* skeleton, const struct aiScene* srcScene)
 {
     if (IsAnyAnimationApplicable(skeleton, srcScene))
     {
-        MeshAnimator* meshAnim = new MeshAnimator(skeleton);
+        AnimationSet* animSet = new AnimationSet(skeleton);
 
         for (unsigned int i = 0; i < srcScene->mNumAnimations; ++i)
         {
             aiAnimation* aiAnim = srcScene->mAnimations[i];
             Animation* nativeAnim = ProcessAnimation(skeleton, aiAnim);
 
-            meshAnim->AddAnimation(nativeAnim);
+            animSet->AddAnimation(nativeAnim);
         }
 
-        meshAnim->SetAnimation(0);
-
-        return meshAnim;
+        return animSet;
     }
 
     return NULL;
