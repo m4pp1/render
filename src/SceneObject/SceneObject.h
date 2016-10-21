@@ -4,7 +4,7 @@
 
 class Device;
 
-class SceneObject
+class SceneObject : public AlignedAllocationPolicy<16>
 {
 public:
     typedef std::list<SceneObject*> SceneObjectList;

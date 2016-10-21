@@ -53,10 +53,10 @@ Bounds Scene::CalcBounds() const
 {
     struct Foo
     {
-        static void UnionBounding(SceneObject* sceneObject, DirectX::XMMATRIX matrix, Bounds& sceneBounds)
+        static void UnionBounding(SceneObject* sceneObject, const DirectX::XMMATRIX& parentMatrix, Bounds& sceneBounds)
         {
             // transform matrix for this object
-            matrix = DirectX::XMMatrixMultiply(sceneObject->GetLocalMatrix(), matrix);
+            DirectX::XMMATRIX matrix = DirectX::XMMatrixMultiply(sceneObject->GetLocalMatrix(), parentMatrix);
             
             // transform bounds for this object
             Bounds objectWorldBounds = sceneObject->GetLocalBounds().Transform(matrix);

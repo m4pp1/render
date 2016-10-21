@@ -30,3 +30,23 @@
 
 // shared_ptr, unique_ptr etc
 #include <memory>
+
+// workaround for classes which have a DirectX::XMMATRIX member
+// this forces '__declspec(align(16))' but win32 aligns to 8 bytes.
+// classes which need alignment should derive from this, eg. AlignedAllocationPolicy<16>
+// http://www.gamedev.net/topic/662047-need-some-help-cant-figure-out-whats-wrong/
+template<size_t Alignment> class AlignedAllocationPolicy
+{
+public:
+#if _WIN32 // issue does not occur in _WIN64, presumably it uses 16 byte aligned heap by default
+    static void* operator new(size_t size)
+    {
+        return _aligned_malloc(size, Alignment);
+    }
+
+    static void operator delete(void* memory)
+    {
+        _aligned_free(memory);
+    }
+#endif
+};

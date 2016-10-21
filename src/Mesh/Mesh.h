@@ -13,7 +13,7 @@ class Device;
 class Skeleton;
 class MeshAnimator;
 
-class Mesh
+class Mesh : public AlignedAllocationPolicy<16>
 {
 public:
     Mesh(
@@ -25,7 +25,7 @@ public:
         Skeleton* skeleton,
         MeshAnimator* meshAnim,
         Material* material,
-        Bounds bounds);
+        const Bounds& bounds);
     ~Mesh();
 
     void Update(float dt);

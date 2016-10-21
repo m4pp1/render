@@ -19,10 +19,6 @@ public:
     Bounds CalcBounds() const;
 
 private:
-
-    void Import(const char* filename, const struct aiScene* scene);
-    void Import(const char* filename, const struct aiScene* srcScene, const struct aiNode* srcNode, SceneObject* dstParent);
-
     SceneObject* m_root;
 
     class ShaderCode* m_vertexShaderCode;

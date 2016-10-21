@@ -22,7 +22,7 @@ Mesh::Mesh(
     Skeleton* skeleton,
     MeshAnimator* meshAnim,
     Material* material,
-    Bounds bounds)
+    const Bounds& bounds)
     :   m_vertexBuffer(vertexBuffer)
     ,   m_indexBuffer(indexBuffer)
     ,   m_numIndices(numIndices)

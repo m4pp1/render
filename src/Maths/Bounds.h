@@ -57,7 +57,7 @@ public:
         }
     }
 
-    Bounds Transform(DirectX::XMMATRIX matrix) const
+    Bounds Transform(const DirectX::XMMATRIX& matrix) const
     {
         Bounds ret;
 
