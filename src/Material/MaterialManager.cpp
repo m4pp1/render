@@ -34,7 +34,7 @@ Material* MaterialManager::InternalLoad(const MaterialSetup& setup)
         }
     }
 
-    Material* newMaterial = new Material(setup); // TODO: lol this doesn't actually add it to m_materials. currently all the names are blank so this wouldn't work anyway
+    Material* newMaterial = new Material(setup);
     m_materials.push_back(newMaterial);
     return newMaterial;
 }
