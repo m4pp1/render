@@ -15,6 +15,8 @@ MeshAnimator::MeshAnimator(Skeleton* skeleton)
     assert(numBones < Device::MaxBonesPerMesh);
     UINT cbSize = (UINT)(sizeof(DirectX::XMMATRIX) * Device::MaxBonesPerMesh); // NOTE: could be numBones, but changed to Device::MaxBonesPerMesh to avoid dx errors
     m_constantBuffer = device->CreateConstantBuffer(std::string("boneCB"), NULL, cbSize, true);
+
+    m_flatBoneWorldMatrix.resize(numBones);
 }
 
 MeshAnimator::~MeshAnimator()
@@ -42,17 +44,16 @@ void MeshAnimator::Update(float dt)
     m_time = fmodf(m_time + dt, m_activeAnim->m_duration);
     m_activeAnim->SetTime(m_time);
 
+    BuildFlatBoneWorldMatrices(m_flatBoneWorldMatrix, m_skeleton->GetRoot(), DirectX::XMMatrixIdentity());
+
     Device* device = Device::Get();
     DirectX::XMMATRIX* dstBoneMatrices = (DirectX::XMMATRIX*)device->Map(m_constantBuffer);
     const Skeleton::BoneVector& flatBonesArray = m_skeleton->GetFlatBonesArray();
 
-    std::vector<DirectX::XMMATRIX> flatBoneWorldMatrix(flatBonesArray.size());
-    BuildFlatBoneWorldMatrices(flatBoneWorldMatrix, m_skeleton->GetRoot(), DirectX::XMMatrixIdentity());
-
     for (size_t i = 0; i < flatBonesArray.size(); ++i)
     {
         *dstBoneMatrices++ = DirectX::XMMatrixTranspose( // transpose; because cpu matrices are row major, while HLSL matrices are column major (alt: declare g_boneMatrix as 'row_major matrix')
-            flatBonesArray[i]->GetInverseBindMatrix() * flatBoneWorldMatrix[i]);
+            flatBonesArray[i]->GetInverseBindMatrix() * m_flatBoneWorldMatrix[i]);
     }
     device->Unmap(m_constantBuffer);
 }

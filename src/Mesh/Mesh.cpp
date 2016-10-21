@@ -11,7 +11,7 @@
 #include "Device.h"
 
 const bool MeshDebug_FreezeAnimation = 0;
-const bool MeshDebug_RenderSkeleton = 1;
+const bool MeshDebug_RenderSkeleton = 1; // individual flags are inside Skeleton.cpp
 
 Mesh::Mesh(
     VertexBuffer* vertexBuffer,
@@ -70,5 +70,5 @@ void Mesh::Render(Device* device, const DirectX::XMMATRIX& matrix)
     device->DrawIndexed(m_numIndices, 0, 0);
 
     if (m_skeleton && MeshDebug_RenderSkeleton)
-        m_skeleton->Render(matrix);
+        m_skeleton->DebugRender(matrix);
 }

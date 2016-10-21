@@ -21,7 +21,11 @@ public:
     void SetInverseBindMatrix(const DirectX::XMMATRIX& inverseBindMatrix) { m_inverseBindMatrix = inverseBindMatrix; }
     const DirectX::XMMATRIX& GetInverseBindMatrix() const { return m_inverseBindMatrix; }
 
-    void Render(const DirectX::XMMATRIX& parentMatrix);
+    static const unsigned int DebugRenderFlag_Locators = 1;
+    static const unsigned int DebugRenderFlag_BoneNames = 2;
+    static const unsigned int DebugRenderFlag_Lines = 4;
+
+    void DebugRender(const DirectX::XMMATRIX& parentMatrix, const unsigned int flags);
     SkeletonBone* FindChildBone(const std::string& findName);
 
 private:

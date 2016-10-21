@@ -21,7 +21,7 @@ public:
     typedef std::vector<SkeletonBone*> BoneVector;
     const BoneVector& GetFlatBonesArray() const { return m_flatBonesArray; }
 
-    void Render(const DirectX::XMMATRIX& matrix) { m_root->Render(matrix); }
+    void DebugRender(const DirectX::XMMATRIX& matrix);
     SkeletonBone* FindBone(const std::string& name) { return m_root->FindChildBone(name); }
 
 private:

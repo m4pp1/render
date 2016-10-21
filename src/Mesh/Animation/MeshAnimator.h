@@ -32,4 +32,5 @@ private:
     float m_time;
 
     ConstantBuffer* m_constantBuffer;
+    std::vector<DirectX::XMMATRIX> m_flatBoneWorldMatrix;
 };
