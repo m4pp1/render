@@ -9,21 +9,25 @@ const bool MeshSceneObjectDebug_RenderSkeleton = 1; // individual flags are insi
 MeshSceneObject::MeshSceneObject(Mesh* mesh)
     :   SceneObject(SceneObjectType_Mesh)
     ,   m_mesh(mesh)
+    ,   m_meshAnimator(NULL)
 {
-    m_meshAnimator = new MeshAnimator(mesh->GetAnimationSet());
+    if (mesh->GetAnimationSet())
+        m_meshAnimator = new MeshAnimator(mesh->GetAnimationSet());
+
     m_bounds = m_mesh->GetBounds();
 }
 
 MeshSceneObject::MeshSceneObject(MeshSceneObject* cloneSource)
     :   SceneObject(cloneSource)
     ,   m_mesh(cloneSource->m_mesh)
-    ,   m_meshAnimator(new MeshAnimator(cloneSource->m_meshAnimator->GetAnimationSet()))
+    ,   m_meshAnimator(cloneSource->m_meshAnimator ? new MeshAnimator(cloneSource->m_meshAnimator->GetAnimationSet()) : NULL)
 {
 }
 
 MeshSceneObject::~MeshSceneObject()
 {
-    delete m_meshAnimator;
+    if (m_meshAnimator)
+        delete m_meshAnimator;
 
     if (IsClone() == false)
         delete m_mesh; // only delete shared resource if we're the master copy
@@ -31,14 +35,19 @@ MeshSceneObject::~MeshSceneObject()
 
 void MeshSceneObject::Update(float dt)
 {
-    m_meshAnimator->Update(dt);
+    if (m_meshAnimator)
+        m_meshAnimator->Update(dt);
 }
 
 void MeshSceneObject::Render(Device* device)
 {
-    if (MeshSceneObjectDebug_RenderSkeleton)
-        m_meshAnimator->DebugRender(device, GetWorldMatrix());
+    if (m_meshAnimator)
+    {
+        if (MeshSceneObjectDebug_RenderSkeleton)
+            m_meshAnimator->DebugRender(device, GetWorldMatrix());
 
-    m_meshAnimator->PreRender(device);
+        m_meshAnimator->PreRender(device);
+    }
+
     m_mesh->Render(device, GetWorldMatrix());
 }
