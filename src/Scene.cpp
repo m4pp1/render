@@ -6,6 +6,8 @@
 #include "DebugUtil/Text.h"
 #include "Resources/Resources.h"
 
+const bool SceneDebug_CreateMultipleInstances = 0;
+
 Scene::Scene()
     :   m_root(new SceneObject)
 {
@@ -66,13 +68,17 @@ void Scene::Import(const char* filename)
 
     Resource* resource = Resources::Load(filename);
 
-    for(int i = 0; i < 2; i++)
+    size_t numInstancesToLoad = SceneDebug_CreateMultipleInstances ? 2 : 1;
+    for(size_t i = 0; i < numInstancesToLoad; i++)
     {
         SceneObject* instance = Resources::CreateInstance(resource);
         m_root->AddChild(instance);
 
-        DirectX::XMMATRIX matrix = DirectX::XMMatrixTranslation(float(i) * 10.0f, 0, 0); // TODO: not ideal. this stomps over the loaded root matrix
-        instance->SetLocalMatrix(matrix);
+        if (SceneDebug_CreateMultipleInstances)
+        {
+            DirectX::XMMATRIX matrix = DirectX::XMMatrixTranslation(float(i) * 10.0f, 0, 0); // TODO: not ideal. this stomps over the loaded root matrix
+            instance->SetLocalMatrix(matrix);
+        }
 
         SceneDump::Recurse(instance, 0);
     }
