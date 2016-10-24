@@ -15,6 +15,7 @@
 #include "contrib/assimp/include/mesh.h"
 
 const bool MeshLoaderDebug_LoadWeights = 1;
+const bool MeshLoaderDebug_AllowSpecular = 0;
 
 extern wchar_t g_prevWorkingDirectory[512]; // AssImpSceneLoader.cpp
 
@@ -61,7 +62,16 @@ Mesh* AssImpLoadMesh(const struct aiMesh* mesh, Material* material, const struct
     if (hasNormals)
     {
         vertexSetup.AddDefine("LIGHTING", "1");
-        pixelSetup.AddDefine("LIGHTING", "1");
+        pixelSetup.AddDefine ("LIGHTING", "1");
+
+        vertexSetup.AddDefine("DIFFUSE_LIGHTING", "1");
+        pixelSetup.AddDefine ("DIFFUSE_LIGHTING", "1");
+
+        if (material->HasSpecularColour() && MeshLoaderDebug_AllowSpecular)
+        {
+            vertexSetup.AddDefine("SPECULAR_LIGHTING", "1");
+            pixelSetup.AddDefine ("SPECULAR_LIGHTING", "1");
+        }
     }
 
     if (hasVertexColours)

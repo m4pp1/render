@@ -13,6 +13,7 @@ public:
     const std::string& GetName() { return m_name; }
 
     const bool HasDiffuseColour() const { return m_hasDiffuseColour; }
+    const bool HasSpecularColour() const { return m_hasSpecularColour; }
 
 protected:
     Material(const MaterialSetup& setup);
@@ -31,4 +32,7 @@ protected:
 
     bool m_hasDiffuseColour;
     DirectX::XMFLOAT4 m_diffuseColour;
+
+    bool m_hasSpecularColour;
+    DirectX::XMFLOAT4 m_specularColour;
 };

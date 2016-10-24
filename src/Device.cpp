@@ -552,6 +552,8 @@ void Device::SetCamera(Camera* camera)
 
 void Device::SetPerFrameConstants()
 {
+    Camera* camera = GetCamera();
+
     ConstantBufferMapHelper<PerFrameVertexConstantBuffer> vertex(m_immediateContext, m_perFrameVertexConstantBuffer);
     {
         PerFrameVertexConstantBuffer* cb = vertex.Map();
@@ -559,19 +561,33 @@ void Device::SetPerFrameConstants()
     }
     vertex.SetVertex(1);
 
+    DirectX::XMVECTOR origLightVector = DirectX::XMLoadFloat3(&DirectX::XMFLOAT3(-1, 1.0f, 0));
+
     ConstantBufferMapHelper<PerFramePixelConstantBuffer> pixel(m_immediateContext, m_perFramePixelConstantBuffer);
     {
         PerFramePixelConstantBuffer* cb = pixel.Map();
-        cb->m_lightDir.x = 0;
-        cb->m_lightDir.y = 1;
-        cb->m_lightDir.z = 0;
+
+        DirectX::XMVECTOR lightVector = origLightVector;
+
+        lightVector = DirectX::XMVector3Normalize(lightVector);
+
+        DirectX::XMMATRIX viewMatrix = /*DirectX::XMMatrixTranspose*/(DirectX::XMLoadFloat4x4(&camera->m_viewMatrix));
+        viewMatrix.r[3] = DirectX::g_XMIdentityR3; // clear out the translation
+
+        lightVector = DirectX::XMVector3Transform(lightVector, viewMatrix); // without this, we are rotating the camera, but the light stas still
+        DirectX::XMStoreFloat3(&cb->m_lightDir, lightVector);
+
         cb->m_ambient = 0.1f;
+
         pixel.Unmap();
     }
     pixel.SetPixel(1);
+
+    // debug: render the light's position
+    Locators::Render(DirectX::XMMatrixTranslationFromVector(DirectX::XMVectorScale(origLightVector, 25.0f)));
 }
 
-void Device::SetPerObjectConstants(const DirectX::XMMATRIX& objectWorldMatrix, DirectX::XMFLOAT4* objectColour)
+void Device::SetPerObjectConstants(const DirectX::XMMATRIX& objectWorldMatrix, PerObjectConstants* perObjectConstants)
 {
     m_worldMatrix = objectWorldMatrix;
 
@@ -581,6 +597,10 @@ void Device::SetPerObjectConstants(const DirectX::XMMATRIX& objectWorldMatrix, D
     {
         PerObjectVertexConstantBuffer* cb = vertex.Map();
         cb->m_world = m_worldMatrix;
+        cb->m_worldView =
+            XMMatrixTranspose(  // ?
+                m_worldMatrix *
+                DirectX::XMLoadFloat4x4(&camera->m_viewMatrix));
         cb->m_worldViewProjection =
             XMMatrixTranspose(  // ?
                 m_worldMatrix *
@@ -593,8 +613,11 @@ void Device::SetPerObjectConstants(const DirectX::XMMATRIX& objectWorldMatrix, D
     ConstantBufferMapHelper<PerObjectPixelConstantBuffer> pixel(m_immediateContext, m_perObjectPixelConstantBuffer);
     {
         PerObjectPixelConstantBuffer* cb = pixel.Map();
-        if (objectColour)
-            cb->m_objectColour = *objectColour;
+        if (perObjectConstants) // BEWARE: passing valid perObjectConstants is optional. make sure you're not using them if you've done this. TODO: could fill with changing garbage in debug?
+        {
+            cb->m_matDiffuseColour = perObjectConstants->m_matDiffuseColour;
+            cb->m_matSpecularColourShininess = perObjectConstants->m_matSpecularColourShininess;
+        }
         pixel.Unmap();
     }
     pixel.SetPixel(0);

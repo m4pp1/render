@@ -12,7 +12,8 @@
 cbuffer cbPerObject : register(b0)
 {
     matrix        g_mWorldViewProjection    : packoffset(c0);
-    matrix        g_mWorld                  : packoffset(c4);
+    matrix        g_mWorld                  : packoffset(c4); // previous is matrix, so c offset is 4
+    matrix        g_mWorldView              : packoffset(c8);
 };
 
 cbuffer cbPerFrame : register(b1)
@@ -62,11 +63,16 @@ struct VS_OUTPUT
     float2 vTexcoord    : TEXCOORD0;
     #endif
 
+    #ifdef SPECULAR_LIGHTING
+    float3 vPositionView : TEXCOORD1;
+    #endif
+
     #ifdef VERTEX_COLOURS
     float4 vColour      : COLOR0;
     #endif
 
-    float4 vPosition    : SV_POSITION;
+    float4 vPositionClip    : SV_POSITION;
+
     //float4 vSize        : PSIZE; // http://answers.unity3d.com/questions/807548/how-do-i-use-psize-in-a-unity-454-shader.html (tbh, didn't help)
 };
 
@@ -79,18 +85,25 @@ VS_OUTPUT main(VS_INPUT Input)
 
     Input.vPosition.w = 1.0f; // TODO: fix in ALL source data
 
+    float4 outPosition;
+
     #ifdef SKINNING
-    Output.vPosition  = mul(Input.vPosition, g_boneMatrix[Input.vBlendIndices.x]) * Input.vBlendWeights.x;
-    Output.vPosition += mul(Input.vPosition, g_boneMatrix[Input.vBlendIndices.y]) * Input.vBlendWeights.y;
-    Output.vPosition += mul(Input.vPosition, g_boneMatrix[Input.vBlendIndices.z]) * Input.vBlendWeights.z;
-    Output.vPosition += mul(Input.vPosition, g_boneMatrix[Input.vBlendIndices.w]) * Input.vBlendWeights.w;
+    outPosition  = mul(Input.vPosition, g_boneMatrix[Input.vBlendIndices.x]) * Input.vBlendWeights.x;
+    outPosition += mul(Input.vPosition, g_boneMatrix[Input.vBlendIndices.y]) * Input.vBlendWeights.y;
+    outPosition += mul(Input.vPosition, g_boneMatrix[Input.vBlendIndices.z]) * Input.vBlendWeights.z;
+    outPosition += mul(Input.vPosition, g_boneMatrix[Input.vBlendIndices.w]) * Input.vBlendWeights.w;
     #else
-    Output.vPosition = Input.vPosition;
+    outPosition = Input.vPosition;
     #endif
 
     #ifdef NO_WORLD_VIEW_PROJECTION_TRANSFORM
+    Output.vPositionClip = outPosition;
     #else
-    Output.vPosition = mul(Output.vPosition, g_mWorldViewProjection);
+    Output.vPositionClip = mul(outPosition, g_mWorldViewProjection);
+    #endif
+
+    #ifdef SPECULAR_LIGHTING
+    Output.vPositionView = mul(outPosition, g_mWorldView);
     #endif
 
     #ifdef VERTEX_COLOURS
@@ -102,7 +115,7 @@ VS_OUTPUT main(VS_INPUT Input)
     #endif
 
     #ifdef LIGHTING
-    Output.vNormal = normalize(mul(Input.vNormal, (float3x3)g_mWorld)); // need normalize() in case of world matrix having scale in
+    Output.vNormal = normalize(mul(Input.vNormal, (float3x3)g_mWorldView)); // need normalize() in case of world matrix having scale in
     #endif
 
     //float size = 1.0f;

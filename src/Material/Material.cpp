@@ -12,6 +12,7 @@ Material::Material(const MaterialSetup& setup)
     ,   m_diffuseTexture(NULL)
     ,   m_diffuseSampler(NULL)
     ,   m_hasDiffuseColour(false)
+    ,   m_hasSpecularColour(false)
 {
     for(std::vector<TextureSetup>::const_iterator iter = setup.m_texture.begin(); iter != setup.m_texture.end(); ++iter)
     {
@@ -25,6 +26,12 @@ Material::Material(const MaterialSetup& setup)
     {
         m_hasDiffuseColour = true;
         m_diffuseColour = setup.m_diffuseColour;
+    }
+
+    if (setup.m_hasSpecularColour)
+    {
+        m_hasSpecularColour = true;
+        m_specularColour = setup.m_specularColour;
     }
 }
 

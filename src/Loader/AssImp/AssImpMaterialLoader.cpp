@@ -53,5 +53,19 @@ Material* AssImpLoadMaterial(aiMaterial* data, const std::string& name)
         materialSetup.m_diffuseColour.w = 1.0f;
     }
 
+    aiColor3D specularColour;
+    if (data->Get(AI_MATKEY_COLOR_SPECULAR, specularColour) == aiReturn_SUCCESS)
+    {
+        materialSetup.m_hasSpecularColour = true;
+        materialSetup.m_specularColour.x = specularColour.r;
+        materialSetup.m_specularColour.y = specularColour.g;
+        materialSetup.m_specularColour.z = specularColour.b;
+        materialSetup.m_specularColour.w = 1.0f;
+
+        float shininessStrength;
+        if (data->Get(AI_MATKEY_SHININESS, shininessStrength) == aiReturn_SUCCESS)
+            materialSetup.m_specularColour.w = /*shininessStrength*/0.7f; // the lower the number, the quicker we go to white
+    }
+
     return MaterialManager::Load(materialSetup);
 }

@@ -70,8 +70,14 @@ public:
 
     void SetCamera(Camera* camera);
 
+    struct PerObjectConstants
+    {
+        DirectX::XMFLOAT4   m_matDiffuseColour;
+        DirectX::XMFLOAT4   m_matSpecularColourShininess; // .rgb = colour, .a = shininess
+    };
+
     void SetPerFrameConstants();
-    void SetPerObjectConstants(const DirectX::XMMATRIX& objectWorldMatrix, DirectX::XMFLOAT4* objectColour);
+    void SetPerObjectConstants(const DirectX::XMMATRIX& objectWorldMatrix, PerObjectConstants* perObjectConstants);
 
     void SetVertexBuffer(VertexBuffer* vertexBuffer);
     void SetIndexBuffer(IndexBuffer* indexBuffer);
@@ -129,6 +135,7 @@ private:
     {
         DirectX::XMMATRIX   m_worldViewProjection; // was XMFLOAT4X4
         DirectX::XMMATRIX   m_world;
+        DirectX::XMMATRIX   m_worldView;
     };
 
     struct PerFramePixelConstantBuffer
@@ -139,7 +146,8 @@ private:
 
     struct PerObjectPixelConstantBuffer
     {
-        DirectX::XMFLOAT4   m_objectColour; // tbh, weird to have this in the pixel shader. this is just per the stolen original
+        DirectX::XMFLOAT4   m_matDiffuseColour; // tbh, weird to have this in the pixel shader. this is just per the stolen original
+        DirectX::XMFLOAT4   m_matSpecularColourShininess; // .rgb = colour, .a = shininess
     };
 
     class ConstantBuffer* m_perFrameVertexConstantBuffer;

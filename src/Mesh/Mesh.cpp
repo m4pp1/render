@@ -45,11 +45,15 @@ Mesh::~Mesh()
 
 void Mesh::Render(Device* device, const DirectX::XMMATRIX& matrix)
 {
-    // note: before calling this, you need to have called 
+    // note, for an animated object: before calling this, you need to have called 
     // - MeshAnimator::Update() to build all the bone matrices
     // - MeshAnimator::PreRender() on the device to set the bone matrix constant buffer
 
-    device->SetPerObjectConstants(matrix, m_material->m_hasDiffuseColour ? &m_material->m_diffuseColour : NULL);
+    Device::PerObjectConstants objectConstants;
+    objectConstants.m_matDiffuseColour = m_material->m_diffuseColour;
+    objectConstants.m_matSpecularColourShininess = m_material->m_specularColour;
+    device->SetPerObjectConstants(matrix, &objectConstants);
+
     device->SetVertexShader(m_vertexShader);
     device->SetPixelShader(m_pixelShader);
     device->SetVertexBuffer(m_vertexBuffer);
