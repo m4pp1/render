@@ -16,6 +16,8 @@
 
 const bool MeshLoaderDebug_LoadWeights = 1;
 
+extern wchar_t g_prevWorkingDirectory[512]; // AssImpSceneLoader.cpp
+
 Mesh* AssImpLoadMesh(const struct aiMesh* mesh, Material* material, const struct aiScene* srcScene, const struct aiNode* meshNode)
 {
     Skeleton* skeleton = NULL;
@@ -38,11 +40,17 @@ Mesh* AssImpLoadMesh(const struct aiMesh* mesh, Material* material, const struct
 
     assert(mesh->mPrimitiveTypes == aiPrimitiveType_TRIANGLE);
 
+    // backup current directory and switch back to original dir
+    DWORD cwdBytes = GetCurrentDirectory(0, NULL);
+    wchar_t* cwd = new wchar_t[cwdBytes];
+    DWORD val = GetCurrentDirectory(cwdBytes, cwd);
+    SetCurrentDirectory(g_prevWorkingDirectory);
+
     // TODO: reuse: we need a pool of these. nb. relative path is also a hack
     // probably we'd hash the Setup as that contains all the info
     // the return is then refcounted using something easy to automatically release
-    ShaderCodeSetup vertexSetup(ShaderType_Vertex, L"../SimpleVertex.hlsl");
-    ShaderCodeSetup pixelSetup(ShaderType_Pixel, L"../SimplePixel.hlsl");
+    ShaderCodeSetup vertexSetup(ShaderType_Vertex, L"SimpleVertex.hlsl");
+    ShaderCodeSetup pixelSetup(ShaderType_Pixel, L"SimplePixel.hlsl");
 
     if (hasUV)
     {
@@ -75,6 +83,10 @@ Mesh* AssImpLoadMesh(const struct aiMesh* mesh, Material* material, const struct
 
     std::unique_ptr<ShaderCode> vertexShaderCode = std::unique_ptr<ShaderCode>(device->Compile(vertexSetup));
     std::unique_ptr<ShaderCode> pixelShaderCode = std::unique_ptr<ShaderCode>(device->Compile(pixelSetup));
+
+    // switch back to model loading directory
+    SetCurrentDirectory(cwd);
+    delete[] cwd;
 
     VertexShader* vertexShader = device->CreateVertexShader(vertexShaderCode.get());
     PixelShader* pixelShader = device->CreatePixelShader(pixelShaderCode.get());

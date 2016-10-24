@@ -99,11 +99,12 @@ int APIENTRY wWinMain(_In_ HINSTANCE hInstance,
     Device device(hWnd); // additional scope block to ensure device is destructed last
     {
         Scene scene;
-        //scene.Import("duck.dae");
-        //scene.Import("teapots.dae");
-        //scene.Import("hierarchy.lwo");
-        //scene.Import("kwxport_test_vcolors.dae");
-        scene.Import("bob.md5mesh"); g_cameraPos.y = 50.0f; //g_cameraPos.x = -(float)M_PI; g_cameraPos.z = (float)M_PI_2; 
+        //scene.Import("models\\duck.dae");
+        //scene.Import("models\\teapots.dae");
+        //scene.Import("models\\hierarchy.lwo");
+        //scene.Import("models\\kwxport_test_vcolors.dae");
+        //scene.Import("models\\bob.md5mesh"); g_cameraPos.y = 50.0f; //g_cameraPos.x = -(float)M_PI; g_cameraPos.z = (float)M_PI_2; 
+        scene.Import("models\\ladybug\\ladybug.dae"); g_cameraPos = DirectX::XMFLOAT3(-3.77f, 44.0f, -0.523f);
 
         Bounds sceneBounds = scene.CalcBounds();
         DirectX::XMVECTOR sceneCentre;
