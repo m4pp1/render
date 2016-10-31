@@ -15,7 +15,7 @@
 #include "contrib/assimp/include/mesh.h"
 
 const bool MeshLoaderDebug_LoadWeights = 1;
-const bool MeshLoaderDebug_AllowSpecular = 0;
+const bool MeshLoaderDebug_AllowSpecular = 1;
 
 extern wchar_t g_prevWorkingDirectory[512]; // AssImpSceneLoader.cpp
 
@@ -33,7 +33,7 @@ Mesh* AssImpLoadMesh(const struct aiMesh* mesh, Material* material, const struct
         animSet = AssImpLoadAnimationSet(skeleton, srcScene);
     }
 
-    bool hasUV = mesh->HasTextureCoords(0);
+    bool hasUV = mesh->HasTextureCoords(0) && (material->HasDiffuseTexture() || material->HasHeightTexture());
     bool hasNormals = mesh->HasNormals();
     bool hasVertexColours = mesh->HasVertexColors(0);
     bool hasMeshColour = material->HasDiffuseColour();
@@ -72,6 +72,12 @@ Mesh* AssImpLoadMesh(const struct aiMesh* mesh, Material* material, const struct
             vertexSetup.AddDefine("SPECULAR_LIGHTING", "1");
             pixelSetup.AddDefine ("SPECULAR_LIGHTING", "1");
         }
+
+        if (material->HasHeightTexture())
+        {
+            vertexSetup.AddDefine("CLUNKY_HEIGHTMAP", "1");
+            pixelSetup.AddDefine ("CLUNKY_HEIGHTMAP", "1");
+        }
     }
 
     if (hasVertexColours)
@@ -88,6 +94,11 @@ Mesh* AssImpLoadMesh(const struct aiMesh* mesh, Material* material, const struct
 
     if (hasBones)
         vertexSetup.AddDefine("SKINNING", "1");
+
+    #ifdef TANGENT_SPACE_LIGHTING
+    vertexSetup.AddDefine("TANGENT_SPACE_LIGHTING", "1");
+    pixelSetup.AddDefine("TANGENT_SPACE_LIGHTING", "1");
+    #endif
 
     Device* device = Device::Get();
 
@@ -108,7 +119,11 @@ Mesh* AssImpLoadMesh(const struct aiMesh* mesh, Material* material, const struct
         layoutSetup.Add(VertexLayoutSetup::Semantic_TexCoord, 0, VertexLayoutSetup::Format_Float2);
 
     if (hasNormals)
-        layoutSetup.Add(VertexLayoutSetup::Semantic_Normal, 0, VertexLayoutSetup::Format_Float3);
+    {
+        layoutSetup.Add(VertexLayoutSetup::Semantic_Normal,   0, VertexLayoutSetup::Format_Float3);
+        layoutSetup.Add(VertexLayoutSetup::Semantic_BiNormal, 0, VertexLayoutSetup::Format_Float3);
+        layoutSetup.Add(VertexLayoutSetup::Semantic_Tangent,  0, VertexLayoutSetup::Format_Float3);
+    }
 
     if (hasVertexColours)
         layoutSetup.Add(VertexLayoutSetup::Semantic_Colour, 0, VertexLayoutSetup::Format_Float4);
@@ -128,6 +143,8 @@ Mesh* AssImpLoadMesh(const struct aiMesh* mesh, Material* material, const struct
     aiVector3D* srcVertex = mesh->mVertices;
     aiVector3D* srcUV = mesh->mTextureCoords[0];
     aiVector3D* srcNormal = mesh->mNormals;
+    aiVector3D* srcBiNormal = mesh->mBitangents;
+    aiVector3D* srcTangent = mesh->mTangents;
     aiColor4D* srcColour = mesh->mColors[0];
     MeshWeightData::const_iterator vertexWeightIter = meshWeightData.begin();
     for (float* dst = dstStart; dst < dstStart + numFloats;)
@@ -150,6 +167,16 @@ Mesh* AssImpLoadMesh(const struct aiMesh* mesh, Material* material, const struct
             *dst++ = srcNormal->y;
             *dst++ = srcNormal->z;
             ++srcNormal;
+
+            *dst++ = srcBiNormal->x;
+            *dst++ = srcBiNormal->y;
+            *dst++ = srcBiNormal->z;
+            ++srcBiNormal;
+
+            *dst++ = srcTangent->x;
+            *dst++ = srcTangent->y;
+            *dst++ = srcTangent->z;
+            ++srcTangent;
         }
 
         if (hasVertexColours)

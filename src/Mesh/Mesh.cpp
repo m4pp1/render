@@ -49,9 +49,11 @@ void Mesh::Render(Device* device, const DirectX::XMMATRIX& matrix)
     // - MeshAnimator::Update() to build all the bone matrices
     // - MeshAnimator::PreRender() on the device to set the bone matrix constant buffer
 
-    Device::PerObjectConstants objectConstants;
+    Device::PerObjectConstants objectConstants; // TODO: most of this should be in Material abstraction?
     objectConstants.m_matDiffuseColour = m_material->m_diffuseColour;
     objectConstants.m_matSpecularColourShininess = m_material->m_specularColour;
+    objectConstants.m_oneOverHeightMapSize.x = m_material->m_oneOverHeightMapW;
+    objectConstants.m_oneOverHeightMapSize.y = m_material->m_oneOverHeightMapH;
     device->SetPerObjectConstants(matrix, &objectConstants);
 
     device->SetVertexShader(m_vertexShader);

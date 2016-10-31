@@ -27,6 +27,8 @@ public:
             "POSITION",         // Semantic_Position
             "TEXCOORD",         // Semantic_TexCoord
             "NORMAL",           // Semantic_Normal
+            "BINORMAL",         // Semantic_BiNormal,
+            "TANGENT",          // Semantic_Tangent,
             "COLOR",            // Semantic_Colour
             "BLENDINDICES",     // Semantic_BlendIndices
             "BLENDWEIGHT",      // Semantic_BlendWeight

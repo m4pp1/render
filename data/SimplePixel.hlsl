@@ -25,6 +25,9 @@ cbuffer cbPerObject : register(b0)
     float3  g_vSpotPosition     : packoffset(c3);
     float   g_fSpotRadius       : packoffset(c3.w);
     */
+
+    float4 g_vEyeWorldPos : packoffset(c2);
+    matrix g_mView : packoffset(c4);
 };
 
 cbuffer cbPerFrame : register(b1)
@@ -37,18 +40,27 @@ cbuffer cbPerFrame : register(b1)
 // Textures and Samplers
 //--------------------------------------------------------------------------------------
 
+// for texture/samplers, see 'TextureSlot' enum
+
 #ifdef DIFFUSE_TEXTURE
 Texture2D    g_txDiffuse : register(t0);
-SamplerState g_samLinear : register(s0);
+SamplerState g_samDiffuse : register(s0);
+#endif
+
+#ifdef CLUNKY_HEIGHTMAP
+Texture2D    g_txHeight : register(t1);
+SamplerState g_samHeight : register(s1);
 #endif
 
 //--------------------------------------------------------------------------------------
 // Input / Output structures
 //--------------------------------------------------------------------------------------
-struct PS_INPUT
+struct PS_INPUT // TODO: it sucks we have to duplciate this in SimpleVertex and SimplePixel
 {
     #ifdef LIGHTING
     float3 vNormal      : NORMAL;
+    float3 vBiNormal    : BINORMAL;
+    float3 vTangent     : TANGENT;
     #endif
 
     #ifdef DIFFUSE_TEXTURE
@@ -62,6 +74,13 @@ struct PS_INPUT
     #ifdef VERTEX_COLOURS
     float4 vColour      : COLOR0;
     #endif
+
+    #ifdef CLUNKY_HEIGHTMAP
+    float2 vTexcoordT : TEXCOORD2;
+    float2 vTexcoordB : TEXCOORD2;
+    float2 vTexcoordL : TEXCOORD3;
+    float2 vTexcoordR : TEXCOORD4;
+    #endif
 };
 
 //--------------------------------------------------------------------------------------
@@ -72,7 +91,7 @@ float4 main(PS_INPUT Input) : SV_TARGET
     float4 colour = float4(1,1,1,1);
 
     #ifdef DIFFUSE_TEXTURE
-    colour = g_txDiffuse.Sample(g_samLinear, Input.vTexcoord);
+    colour = g_txDiffuse.Sample(g_samDiffuse, Input.vTexcoord);
     #endif
 
     #ifdef OBJECT_COLOUR
@@ -86,6 +105,47 @@ float4 main(PS_INPUT Input) : SV_TARGET
     #ifdef LIGHTING
     float fLighting = g_fAmbient;
 
+    #ifdef CLUNKY_HEIGHTMAP
+    float fHeight = g_txHeight.Sample(g_samHeight, Input.vTexcoord).r; // forced to use UV0 for now
+#if 0
+    fHeight = (fHeight - 0.5f) * 1.0f;
+    Input.vNormal = normalize(Input.vNormal + (g_vLightDir * fHeight)); // push normal towards light
+#elif 0
+    Input.vNormal *= fHeight;
+#else
+    float fHeightT = g_txHeight.Sample(g_samHeight, Input.vTexcoordT).r;
+    float fHeightB = g_txHeight.Sample(g_samHeight, Input.vTexcoordB).r;
+    float fHeightL = g_txHeight.Sample(g_samHeight, Input.vTexcoordL).r;
+    float fHeightR = g_txHeight.Sample(g_samHeight, Input.vTexcoordR).r;
+    float fHeightC = fHeight;
+
+    #if 0 // debug:
+    fHeightT = 0;//Input.vTexcoord.y;
+    fHeightB = 0;// Input.vTexcoord.y + 1.0f / 672.0f;//g_txHeight.Sample(g_samHeight, Input.vTexcoordB).r;
+    fHeightL = Input.vTexcoord.x;
+    fHeightR = pow(Input.vTexcoord.x + 1.0f / 259.0f, 0.4f);
+    #endif
+
+    #if 1
+    Input.vNormal.x = fHeightR - fHeightL;//(fHeightL - fHeightC) + (fHeightC - fHeightR);
+    Input.vNormal.z = fHeightT - fHeightB;//(fHeightT - fHeightC) + (fHeightC - fHeightB);
+    Input.vNormal.y = sqrt(
+        (Input.vNormal.y * Input.vNormal.y) +
+        (Input.vNormal.x * Input.vNormal.x));
+    Input.vNormal = normalize(Input.vNormal);
+    Input.vNormal = mul(Input.vNormal, g_mView);
+    #elif 0
+    float3 tangent  = Input.vTangent  * (fHeightR - fHeightL);
+    float3 binormal = Input.vBiNormal * (fHeightB - fHeightT);
+    Input.vNormal.xyz = normalize(cross(tangent, binormal));
+    #else
+    float3 va = /*normalize(float3(1, fHeightT - fHeightB, 0));*/normalize(float3(1, 0, fHeightT - fHeightB));
+    float3 vb = /*normalize(float3(0, fHeightL - fHeightR, 0));*/normalize(float3(0, 1, fHeightL - fHeightR));
+    Input.vNormal.xyz = normalize(cross(va, vb));
+    #endif
+#endif
+    #endif
+
     #ifdef DIFFUSE_LIGHTING
     float fDiffuse = saturate(dot(g_vLightDir, Input.vNormal));
     fLighting += fDiffuse;
@@ -93,21 +153,34 @@ float4 main(PS_INPUT Input) : SV_TARGET
 
     colour.rgb *= fLighting;
 
-    #ifdef SPECULAR_LIGHTING
-    float3 lightVector = g_vLightDir; // or spotPos - position
-    float3 viewVector = normalize(Input.vPositionView);
-    float3 halfVector = normalize(viewVector + lightVector);
+    #if defined(SPECULAR_LIGHTING) && 1
 
-    float attenuation = 1.0f; // float attenuation = saturate(1.0 - length(lightVector)/spotRadius); lightVector = normalize(lightVector);
+    //if (fDiffuse > 0) // needed? (yup, otherwise we specular light the backface)
+    {
+    #ifdef TANGENT_SPACE_LIGHTING
+        float3 lightVector = g_vLightDir; // or spotPos - position
+        float3 viewVector = normalize(Input.vPositionView);
+        float3 halfVector = normalize(viewVector + lightVector);/*reflect(-lightVector, Input.vNormal);*/
 
-    float fSpecular = pow(
-        saturate(dot(halfVector, Input.vNormal)),
-        g_vMatSpecularShininess);// *matSpecular;
-    
-    colour.rgb += (g_vMatSpecularColour * fSpecular);
+        float attenuation = 1.0f; // float attenuation = saturate(1.0 - length(lightVector)/spotRadius); lightVector = normalize(lightVector);
+
+        float fSpecular = pow(
+            saturate(dot(halfVector, Input.vNormal)),
+            g_vMatSpecularShininess);
+
+    #else
+        float3 vertexToEye = normalize(g_vEyeWorldPos - Input.vPositionView); // normalize(gEyeWorldPos - WorldPos0);
+        float3 lightReflect = normalize(reflect(-g_vLightDir, Input.vNormal));
+        float fSpecular = saturate(dot(vertexToEye, lightReflect));
+        fSpecular = pow(fSpecular, g_vMatSpecularShininess);
     #endif
 
-    //colour = float4(Input.vNormal, 1);
+        colour.rgb += (g_vMatSpecularColour * fSpecular);
+    }
+
+    #endif
+
+//colour = float4(Input.vNormal, 1);
     #endif
 
     return colour;

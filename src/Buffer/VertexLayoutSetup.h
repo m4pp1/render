@@ -9,6 +9,8 @@ public:
         Semantic_Position,
         Semantic_TexCoord,
         Semantic_Normal,
+        Semantic_BiNormal,
+        Semantic_Tangent,
         Semantic_Colour,
         Semantic_BlendIndices,
         Semantic_BlendWeight,

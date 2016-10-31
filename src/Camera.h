@@ -27,9 +27,11 @@ public:
     void SetPerspectiveVars(const PerspectiveVars& perspectiveVars);
 
     const DirectX::XMFLOAT4X4& GetViewMatrix() const { return m_viewMatrix; }
+    const DirectX::XMFLOAT4& GetEyePos() const { return m_eyePos; }
 
 private:
     // nb. don't use 'DirectX::XMMATRIX' members or class can't easily be 'new'd
     DirectX::XMFLOAT4X4 m_viewMatrix;
     DirectX::XMFLOAT4X4 m_perspectiveMatrix;
+    DirectX::XMFLOAT4 m_eyePos;
 };

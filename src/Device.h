@@ -2,6 +2,8 @@
 #include <DirectXMath.h>
 #include "DebugUtil/ResourceName.h"
 
+#define TANGENT_SPACE_LIGHTING
+
 class VertexLayout;
 class VertexLayoutSetup;
 class VertexBuffer;
@@ -74,6 +76,7 @@ public:
     {
         DirectX::XMFLOAT4   m_matDiffuseColour;
         DirectX::XMFLOAT4   m_matSpecularColourShininess; // .rgb = colour, .a = shininess
+        DirectX::XMFLOAT4   m_oneOverHeightMapSize;
     };
 
     void SetPerFrameConstants();
@@ -136,6 +139,7 @@ private:
         DirectX::XMMATRIX   m_worldViewProjection; // was XMFLOAT4X4
         DirectX::XMMATRIX   m_world;
         DirectX::XMMATRIX   m_worldView;
+        DirectX::XMVECTOR   m_oneOverHeightMapSize;
     };
 
     struct PerFramePixelConstantBuffer
@@ -148,6 +152,9 @@ private:
     {
         DirectX::XMFLOAT4   m_matDiffuseColour; // tbh, weird to have this in the pixel shader. this is just per the stolen original
         DirectX::XMFLOAT4   m_matSpecularColourShininess; // .rgb = colour, .a = shininess
+        DirectX::XMFLOAT4   m_eyeWorldPos;
+        DirectX::XMFLOAT4   m_pad;
+        DirectX::XMMATRIX   m_view;
     };
 
     class ConstantBuffer* m_perFrameVertexConstantBuffer;

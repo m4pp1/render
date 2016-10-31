@@ -104,7 +104,9 @@ int APIENTRY wWinMain(_In_ HINSTANCE hInstance,
         //scene.Import("models\\hierarchy.lwo");
         //scene.Import("models\\kwxport_test_vcolors.dae");
         //scene.Import("models\\bob.md5mesh"); g_cameraPos.y = 50.0f; //g_cameraPos.x = -(float)M_PI; g_cameraPos.z = (float)M_PI_2; 
-        scene.Import("models\\ladybug\\ladybug.dae"); g_cameraPos = DirectX::XMFLOAT3(-3.77f, 44.0f, -0.523f);
+        //scene.Import("models\\ladybug\\ladybug.dae"); g_cameraPos = DirectX::XMFLOAT3(-3.77f, 44.0f, -0.523f);
+        scene.Import("models\\teapot_instancenodes.dae");
+        //scene.Import("models\\coke\\Bottle Coca-Cola N080710.3ds");
 
         Bounds sceneBounds = scene.CalcBounds();
         DirectX::XMVECTOR sceneCentre;

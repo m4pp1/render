@@ -18,8 +18,26 @@ Material::Material(const MaterialSetup& setup)
     {
         const TextureSetup& textureSetup = *iter;
 
-        m_diffuseTexture = TextureManager::Load(textureSetup.m_path);
-        m_diffuseSampler = Device::Get()->CreateTextureSampler(textureSetup.m_sampler);
+        switch (textureSetup.m_textureType)
+        {
+        case TextureType_Diffuse:
+            if (textureSetup.m_uvSource == 0)
+            {
+                m_diffuseTexture = TextureManager::Load(textureSetup.m_path);
+                m_diffuseSampler = Device::Get()->CreateTextureSampler(textureSetup.m_sampler);
+            }
+            break;
+
+        case TextureType_Height:
+            if (textureSetup.m_uvSource == 0)
+            {
+                m_heightTexture = TextureManager::Load(textureSetup.m_path);
+                m_heightSampler = Device::Get()->CreateTextureSampler(textureSetup.m_sampler);
+                m_oneOverHeightMapW = 1.0f / m_heightTexture->GetWidth();
+                m_oneOverHeightMapH = 1.0f / m_heightTexture->GetHeight();
+            }
+            break;
+        }
     }
 
     if (setup.m_hasDiffuseColour)
@@ -38,10 +56,18 @@ Material::Material(const MaterialSetup& setup)
 Material::~Material()
 {
     if (m_diffuseTexture)
+    {
         TextureManager::Free(m_diffuseTexture);
-
-    if (m_diffuseSampler)
+        assert(m_diffuseSampler);
         delete m_diffuseSampler;
+    }
+
+    if (m_heightTexture)
+    {
+        TextureManager::Free(m_heightTexture);
+        assert(m_heightSampler);
+        delete m_heightSampler;
+    }
 }
 
 void Material::AddRef()

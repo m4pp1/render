@@ -14,6 +14,8 @@ public:
 
     const bool HasDiffuseColour() const { return m_hasDiffuseColour; }
     const bool HasSpecularColour() const { return m_hasSpecularColour; }
+    const bool HasDiffuseTexture() const { return (m_diffuseTexture != NULL); }
+    const bool HasHeightTexture() const { return (m_heightTexture != NULL);  }
 
 protected:
     Material(const MaterialSetup& setup);
@@ -29,6 +31,11 @@ private:
 protected:
     class Texture* m_diffuseTexture;
     class TextureSampler* m_diffuseSampler;
+
+    class Texture* m_heightTexture;
+    class TextureSampler* m_heightSampler;
+    float m_oneOverHeightMapW;
+    float m_oneOverHeightMapH;
 
     bool m_hasDiffuseColour;
     DirectX::XMFLOAT4 m_diffuseColour;

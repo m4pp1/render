@@ -14,6 +14,7 @@ cbuffer cbPerObject : register(b0)
     matrix        g_mWorldViewProjection    : packoffset(c0);
     matrix        g_mWorld                  : packoffset(c4); // previous is matrix, so c offset is 4
     matrix        g_mWorldView              : packoffset(c8);
+    float4        g_mOneOverHeightMapSize   : packoffset(c12); // eg. 256 pixels -> 1/256 (nb. just float4, not matrix. next should be c13)
 };
 
 cbuffer cbPerFrame : register(b1)
@@ -37,6 +38,8 @@ struct VS_INPUT
 
     #ifdef LIGHTING
     float3 vNormal      : NORMAL;
+    float3 vBiNormal    : BINORMAL;
+    float3 vTangent     : TANGENT;
     #endif
 
     #ifdef DIFFUSE_TEXTURE
@@ -57,7 +60,9 @@ struct VS_OUTPUT
 {
     #ifdef LIGHTING
     float3 vNormal      : NORMAL;
-    #endif
+    float3 vBiNormal    : BINORMAL;
+    float3 vTangent     : TANGENT;
+#endif
 
     #ifdef DIFFUSE_TEXTURE
     float2 vTexcoord    : TEXCOORD0;
@@ -70,6 +75,13 @@ struct VS_OUTPUT
     #ifdef VERTEX_COLOURS
     float4 vColour      : COLOR0;
     #endif
+
+#ifdef CLUNKY_HEIGHTMAP
+    float2 vTexcoordT : TEXCOORD2;
+    float2 vTexcoordB : TEXCOORD3;
+    float2 vTexcoordL : TEXCOORD4;
+    float2 vTexcoordR : TEXCOORD5;
+#endif
 
     float4 vPositionClip    : SV_POSITION;
 
@@ -102,8 +114,14 @@ VS_OUTPUT main(VS_INPUT Input)
     Output.vPositionClip = mul(outPosition, g_mWorldViewProjection);
     #endif
 
+    #ifdef TANGENT_SPACE_LIGHTING
+    float3x3 xform = (float3x3)g_mWorldView;
+    #else
+    float3x3 xform = (float3x3)g_mWorld;
+    #endif
+
     #ifdef SPECULAR_LIGHTING
-    Output.vPositionView = mul(outPosition, g_mWorldView);
+        Output.vPositionView = mul(outPosition, xform);
     #endif
 
     #ifdef VERTEX_COLOURS
@@ -115,7 +133,16 @@ VS_OUTPUT main(VS_INPUT Input)
     #endif
 
     #ifdef LIGHTING
-    Output.vNormal = normalize(mul(Input.vNormal, (float3x3)g_mWorldView)); // need normalize() in case of world matrix having scale in
+    Output.vNormal   = normalize(mul(Input.vNormal,   xform)); // need normalize() in case of world matrix having scale in (TODO: probably we should move this to PS anyway due to lerping inaccuracies)
+    Output.vBiNormal = normalize(mul(Input.vBiNormal, xform));
+    Output.vTangent  = normalize(mul(Input.vTangent,  xform));
+    #endif
+
+    #ifdef CLUNKY_HEIGHTMAP
+    Output.vTexcoordT = Input.vTexcoord - float2(0, g_mOneOverHeightMapSize.y);
+    Output.vTexcoordB = Input.vTexcoord + float2(0, g_mOneOverHeightMapSize.y);
+    Output.vTexcoordL = Input.vTexcoord - float2(g_mOneOverHeightMapSize.x, 0);
+    Output.vTexcoordR = Input.vTexcoord + float2(g_mOneOverHeightMapSize.x, 0);
     #endif
 
     //float size = 1.0f;

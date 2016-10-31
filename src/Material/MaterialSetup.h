@@ -2,10 +2,26 @@
 #include "stdafx.h"
 #include "Texture/TextureSampler.h"
 
+enum TextureType
+{
+    TextureType_Diffuse,
+    TextureType_Height,
+
+    num_TextureType
+};
+
 struct TextureSetup
 {
+    TextureSetup()
+        : m_textureType(TextureType_Diffuse)
+        , m_uvSource(0)
+    {
+    }
+
     std::string             m_path;
     TextureSamplerSetup     m_sampler;
+    TextureType             m_textureType;
+    unsigned int            m_uvSource; // ie. 0=TEXCOORD0 etc
 };
 
 struct MaterialSetup

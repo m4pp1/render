@@ -562,6 +562,7 @@ void Device::SetPerFrameConstants()
     vertex.SetVertex(1);
 
     DirectX::XMVECTOR origLightVector = DirectX::XMLoadFloat3(&DirectX::XMFLOAT3(-1, 1.0f, 0));
+    //DirectX::XMVECTOR origLightVector = DirectX::XMLoadFloat3(&DirectX::XMFLOAT3(0, 1.0f, 1));
 
     ConstantBufferMapHelper<PerFramePixelConstantBuffer> pixel(m_immediateContext, m_perFramePixelConstantBuffer);
     {
@@ -574,7 +575,9 @@ void Device::SetPerFrameConstants()
         DirectX::XMMATRIX viewMatrix = /*DirectX::XMMatrixTranspose*/(DirectX::XMLoadFloat4x4(&camera->m_viewMatrix));
         viewMatrix.r[3] = DirectX::g_XMIdentityR3; // clear out the translation
 
+#ifndef TANGENT_SPACE_LIGHTING
         lightVector = DirectX::XMVector3Transform(lightVector, viewMatrix); // without this, we are rotating the camera, but the light stas still
+#endif
         DirectX::XMStoreFloat3(&cb->m_lightDir, lightVector);
 
         cb->m_ambient = 0.1f;
@@ -606,6 +609,8 @@ void Device::SetPerObjectConstants(const DirectX::XMMATRIX& objectWorldMatrix, P
                 m_worldMatrix *
                 DirectX::XMLoadFloat4x4(&camera->m_viewMatrix) *
                 DirectX::XMLoadFloat4x4(&camera->m_perspectiveMatrix));
+        if (perObjectConstants)
+            cb->m_oneOverHeightMapSize = DirectX::XMLoadFloat4(&perObjectConstants->m_oneOverHeightMapSize);
         vertex.Unmap();
     }
     vertex.SetVertex(0);
@@ -617,6 +622,8 @@ void Device::SetPerObjectConstants(const DirectX::XMMATRIX& objectWorldMatrix, P
         {
             cb->m_matDiffuseColour = perObjectConstants->m_matDiffuseColour;
             cb->m_matSpecularColourShininess = perObjectConstants->m_matSpecularColourShininess;
+            cb->m_view = DirectX::XMMatrixTranspose(DirectX::XMLoadFloat4x4(&camera->m_viewMatrix));
+            cb->m_eyeWorldPos = camera->m_eyePos;
         }
         pixel.Unmap();
     }
@@ -626,12 +633,32 @@ void Device::SetPerObjectConstants(const DirectX::XMMATRIX& objectWorldMatrix, P
 void Device::SetMaterial(Material* material)
 {
     assert(material);
-    DX11TextureSampler* diffuseSampler = (DX11TextureSampler*)material->m_diffuseSampler;
-    DX11Texture* texture = (DX11Texture*)material->m_diffuseTexture;
+
+    // TODO: move this into header
+    // TODO: support for more than one diffuse texture?
+    enum TextureSlot
+    {
+        TextureSlot_Diffuse0 = 0,
+        TextureSlot_Height0,
+    };
+
+    DX11TextureSampler* sampler;
+    DX11Texture* texture;
+
+    sampler = (DX11TextureSampler*)material->m_diffuseSampler;
+    texture = (DX11Texture*)material->m_diffuseTexture;
     if (texture)
     {
-        m_immediateContext->PSSetSamplers(0, 1, &diffuseSampler->m_samplerState);
-        m_immediateContext->PSSetShaderResources(0, 1, &texture->m_view);
+        m_immediateContext->PSSetSamplers((UINT)TextureSlot_Diffuse0, 1, &sampler->m_samplerState);
+        m_immediateContext->PSSetShaderResources((UINT)TextureSlot_Diffuse0, 1, &texture->m_view);
+    }
+
+    sampler = (DX11TextureSampler*)material->m_heightSampler;
+    texture = (DX11Texture*)material->m_heightTexture;
+    if (texture)
+    {
+        m_immediateContext->PSSetSamplers((UINT)TextureSlot_Height0, 1, &sampler->m_samplerState);
+        m_immediateContext->PSSetShaderResources((UINT)TextureSlot_Height0, 1, &texture->m_view);
     }
 }
 
