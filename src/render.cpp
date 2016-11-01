@@ -152,21 +152,22 @@ int APIENTRY wWinMain(_In_ HINSTANCE hInstance,
             }
 
 #ifdef ORBIT_CAMERA
-            DirectX::XMMATRIX xRot = DirectX::XMMatrixRotationY(g_cameraPos.x);
+            /*DirectX::XMMATRIX xRot = DirectX::XMMatrixRotationY(g_cameraPos.x);
             DirectX::XMMATRIX yRot = DirectX::XMMatrixRotationX(g_cameraPos.z);
-            DirectX::XMMATRIX rot = xRot * yRot;
+            DirectX::XMMATRIX rot = xRot * yRot;*/
+            DirectX::XMMATRIX rot = DirectX::XMMatrixRotationRollPitchYaw(g_cameraPos.z, g_cameraPos.x, 0);
 
-            DirectX::XMVECTOR look = DirectX::XMLoadFloat3(&DirectX::XMFLOAT3(0, 0, -(sceneRadius + g_cameraPos.y)));
+            DirectX::XMVECTOR pos = DirectX::XMLoadFloat3(&DirectX::XMFLOAT3(0, 0, -(sceneRadius + g_cameraPos.y)));
             DirectX::XMVECTOR up = DirectX::XMLoadFloat3(&DirectX::XMFLOAT3(0, 1, 0));
 
-            look = DirectX::XMVector4Transform(look, rot);
+            pos = DirectX::XMVector4Transform(pos, rot);
             up = DirectX::XMVector4Transform(up, rot);
 
             camera.LookAt(
-                look,
+                DirectX::XMVectorAdd(pos, sceneCentre),
                 sceneCentre,
                 up);
-
+            
 #else
             // extremely circuitous way of calculating 'up'. not a great vector class
             DirectX::XMFLOAT3 up;
@@ -306,7 +307,7 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam)
         break;
     case WM_CHAR:
         // this is a terrible way to handle keyboard input, it's not even related to the sync rate
-        switch (wParam)
+        switch (tolower(wParam))
         {
 #ifdef ORBIT_CAMERA
         case 'w': g_cameraPos.z += CameraRotateSpeed; break;

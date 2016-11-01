@@ -561,22 +561,21 @@ void Device::SetPerFrameConstants()
     }
     vertex.SetVertex(1);
 
-    DirectX::XMVECTOR origLightVector = DirectX::XMLoadFloat3(&DirectX::XMFLOAT3(-1, 1.0f, 0));
+    DirectX::XMVECTOR lightVector = DirectX::XMLoadFloat3(&DirectX::XMFLOAT3(-1, 1.0f, 0));
     //DirectX::XMVECTOR origLightVector = DirectX::XMLoadFloat3(&DirectX::XMFLOAT3(0, 1.0f, 1));
 
     ConstantBufferMapHelper<PerFramePixelConstantBuffer> pixel(m_immediateContext, m_perFramePixelConstantBuffer);
     {
         PerFramePixelConstantBuffer* cb = pixel.Map();
 
-        DirectX::XMVECTOR lightVector = origLightVector;
-
         lightVector = DirectX::XMVector3Normalize(lightVector);
 
-        DirectX::XMMATRIX viewMatrix = /*DirectX::XMMatrixTranspose*/(DirectX::XMLoadFloat4x4(&camera->m_viewMatrix));
+        DirectX::XMMATRIX viewMatrix = DirectX::XMMatrixInverse(NULL, DirectX::XMLoadFloat4x4(&camera->m_viewMatrix));
         viewMatrix.r[3] = DirectX::g_XMIdentityR3; // clear out the translation
 
 #ifndef TANGENT_SPACE_LIGHTING
-        lightVector = DirectX::XMVector3Transform(lightVector, viewMatrix); // without this, we are rotating the camera, but the light stas still
+        if (GetAsyncKeyState(VK_SHIFT) != 0)
+            lightVector = DirectX::XMVector3Transform(lightVector, viewMatrix); // without this, we are rotating the camera, but the light stats still
 #endif
         DirectX::XMStoreFloat3(&cb->m_lightDir, lightVector);
 
@@ -587,7 +586,8 @@ void Device::SetPerFrameConstants()
     pixel.SetPixel(1);
 
     // debug: render the light's position
-    Locators::Render(DirectX::XMMatrixTranslationFromVector(DirectX::XMVectorScale(origLightVector, 25.0f)));
+    Locators::Render(DirectX::XMMatrixTranslationFromVector(DirectX::XMVectorScale(lightVector, 5.0f)));
+//    Locators::Render(DirectX::XMMatrixTranslation(0, 5, 0));
 }
 
 void Device::SetPerObjectConstants(const DirectX::XMMATRIX& objectWorldMatrix, PerObjectConstants* perObjectConstants)
@@ -599,7 +599,8 @@ void Device::SetPerObjectConstants(const DirectX::XMMATRIX& objectWorldMatrix, P
     ConstantBufferMapHelper<PerObjectVertexConstantBuffer> vertex(m_immediateContext, m_perObjectVertexConstantBuffer);
     {
         PerObjectVertexConstantBuffer* cb = vertex.Map();
-        cb->m_world = m_worldMatrix;
+        cb->m_world = 
+            XMMatrixTranspose(m_worldMatrix);
         cb->m_worldView =
             XMMatrixTranspose(  // ?
                 m_worldMatrix *

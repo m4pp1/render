@@ -158,6 +158,8 @@ float4 main(PS_INPUT Input) : SV_TARGET
     //if (fDiffuse > 0) // needed? (yup, otherwise we specular light the backface)
     {
     #ifdef TANGENT_SPACE_LIGHTING
+        // this does use tangent space lighting, 
+        // but also (per link below and it's wikipedia link) uses the the blinn-phong shading model, which uses half vectors
         float3 lightVector = g_vLightDir; // or spotPos - position
         float3 viewVector = normalize(Input.vPositionView);
         float3 halfVector = normalize(viewVector + lightVector);/*reflect(-lightVector, Input.vNormal);*/
@@ -167,8 +169,9 @@ float4 main(PS_INPUT Input) : SV_TARGET
         float fSpecular = pow(
             saturate(dot(halfVector, Input.vNormal)),
             g_vMatSpecularShininess);
-
     #else
+        // additional ref, per http://stackoverflow.com/questions/26639402/specular-reflection-in-hlsl
+        // this is 'phong reflection model'
         float3 vertexToEye = normalize(g_vEyeWorldPos - Input.vPositionView); // normalize(gEyeWorldPos - WorldPos0);
         float3 lightReflect = normalize(reflect(-g_vLightDir, Input.vNormal));
         float fSpecular = saturate(dot(vertexToEye, lightReflect));
