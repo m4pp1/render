@@ -2,6 +2,7 @@
 #include "stdafx.h"
 #include "DX11/DX11Debug.h"
 #include "Shader/ShaderCode.h"
+#include "DebugUtil/Log.h"
 #include <d3d11.h>
 #include <D3Dcompiler.h>
 
@@ -73,7 +74,7 @@ public:
             {
                 if (errorBlob)
                 {
-                    OutputDebugStringA((char*)errorBlob->GetBufferPointer());
+                    Log("%s\n", (char*)errorBlob->GetBufferPointer());
                     errorBlob->Release();
                 }
 

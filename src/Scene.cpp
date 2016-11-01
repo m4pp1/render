@@ -4,6 +4,7 @@
 #include "Buffer/VertexBuffer.h"
 #include "Texture/TextureManager.h"
 #include "DebugUtil/Text.h"
+#include "DebugUtil/Log.h"
 #include "Resources/Resources.h"
 
 const bool SceneDebug_CreateMultipleInstances = 0;
@@ -50,9 +51,8 @@ void Scene::Import(const char* filename)
         static void Recurse(SceneObject* sceneObject, const unsigned int indent)
         {
             for (unsigned int i = 0; i < indent; ++i)
-                OutputDebugStringA(" ");
-            OutputDebugStringA(sceneObject->GetName().c_str());
-            OutputDebugStringA("\n");
+                Log(" ");
+            Log("%s\n", sceneObject->GetName().c_str());
 
             // recurse
             SceneObject::SceneObjectList children = sceneObject->GetChildren();

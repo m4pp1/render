@@ -220,6 +220,9 @@
     <ClCompile Include="src\Resources\Resources.cpp">
       <Filter>Renderer\Resources</Filter>
     </ClCompile>
+    <ClCompile Include="src\DebugUtil\Log.cpp">
+      <Filter>Renderer\DebugUtil</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="src\Camera.h">
@@ -509,6 +512,9 @@
     </ClInclude>
     <ClInclude Include="src\SceneObject\SceneObjectType.h">
       <Filter>Renderer\SceneObject</Filter>
+    </ClInclude>
+    <ClInclude Include="src\DebugUtil\Log.h">
+      <Filter>Renderer\DebugUtil</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>

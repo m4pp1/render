@@ -3,6 +3,7 @@
 #include "Loader/AssImp/AssImpMaterialLoader.h"
 #include "Loader/AssImp/AssImpMeshLoader.h"
 #include "SceneObject/MeshSceneObject.h"
+#include "DebugUtil/Log.h"
 
 #include "contrib/assimp/include/cimport.h"
 #include "contrib/assimp/include/scene.h"
@@ -130,8 +131,7 @@ void AssImpLoadScene(const char* filename, SceneObject* attachObject)
         aiProcess_ConvertToLeftHanded);
     if (!scene)
     {
-        OutputDebugStringA(aiGetErrorString());
-        OutputDebugStringA("\n");
+        Log("%s\n", aiGetErrorString());
         assert(false);
     }
     else
