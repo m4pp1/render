@@ -12,6 +12,7 @@
 #include "DX11/DX11PixelShader.h"
 #include "DX11/DX11Texture.h"
 #include "DX11/DX11BlendState.h"
+#include "DX11/DX11Material.h"
 #include "Material/MaterialManager.h"
 #include "Material/Material.h"
 #include "Texture/TextureManager.h"
@@ -303,6 +304,11 @@ void Device::CreateDefaultBlendState()
 Texture* Device::CreateTexture(const std::string& filename)
 {
     return DX11Texture::Create(m_device, filename);
+}
+
+Material* Device::CreateMaterial(const MaterialSetup& setup)
+{
+    return new DX11Material(setup);
 }
 
 ID3D11ShaderResourceView* Device::LoadTexture(LPCTSTR srcFile)
@@ -634,32 +640,8 @@ void Device::SetMaterial(Material* material)
 {
     assert(material);
 
-    // TODO: move this into header
-    // TODO: support for more than one diffuse texture?
-    enum TextureSlot
-    {
-        TextureSlot_Diffuse0 = 0,
-        TextureSlot_Height0,
-    };
-
-    DX11TextureSampler* sampler;
-    DX11Texture* texture;
-
-    sampler = (DX11TextureSampler*)material->m_diffuseSampler;
-    texture = (DX11Texture*)material->m_diffuseTexture;
-    if (texture)
-    {
-        m_immediateContext->PSSetSamplers((UINT)TextureSlot_Diffuse0, 1, &sampler->m_samplerState);
-        m_immediateContext->PSSetShaderResources((UINT)TextureSlot_Diffuse0, 1, &texture->m_view);
-    }
-
-    sampler = (DX11TextureSampler*)material->m_heightSampler;
-    texture = (DX11Texture*)material->m_heightTexture;
-    if (texture)
-    {
-        m_immediateContext->PSSetSamplers((UINT)TextureSlot_Height0, 1, &sampler->m_samplerState);
-        m_immediateContext->PSSetShaderResources((UINT)TextureSlot_Height0, 1, &texture->m_view);
-    }
+    DX11Material* deviceMaterial = (DX11Material*)material;
+    deviceMaterial->Set(m_immediateContext);
 }
 
 void Device::PushBlendState(BlendState* blendState)

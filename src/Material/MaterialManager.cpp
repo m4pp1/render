@@ -2,6 +2,7 @@
 #include "Material/MaterialManager.h"
 #include "Material/MaterialSetup.h"
 #include "Material/Material.h"
+#include "Device.h"
 
 MaterialManager* MaterialManager::sm_this = NULL;
 
@@ -34,7 +35,7 @@ Material* MaterialManager::InternalLoad(const MaterialSetup& setup)
         }
     }
 
-    Material* newMaterial = new Material(setup);
+    Material* newMaterial = Device::Get()->CreateMaterial(setup);
     m_materials.push_back(newMaterial);
     return newMaterial;
 }

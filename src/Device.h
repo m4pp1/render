@@ -18,6 +18,7 @@ class PixelShader;
 class Camera;
 class Texture;
 class Material;
+struct MaterialSetup;
 class BlendState;
 class BlendStateSetup;
 
@@ -59,6 +60,7 @@ public:
     VertexShader* CreateVertexShader(ShaderCode* shaderCode);
     PixelShader* CreatePixelShader(ShaderCode* shaderCode);
     Texture* CreateTexture(const std::string& filename);
+    Material* CreateMaterial(const MaterialSetup& setup);
     TextureSampler* CreateTextureSampler(const TextureSamplerSetup& samplerSetup);
     BlendState* CreateBlendState(const ResourceName& debugName, const BlendStateSetup& setup);
 
@@ -89,7 +91,7 @@ public:
     void SetVertexShader(VertexShader* shader);
     void SetPixelShader(PixelShader* shader);
     void SetTopology(Topology topology);
-    void SetMaterial(Material* material); // getting quite weird. reading data from the material here is strange. we're getting to the point where we should expose the underlying device, though that means we expose device-specific stuff to the Material interface
+    void SetMaterial(Material* material);
 
     void PushBlendState(BlendState* blendState);
     void PopBlendState();

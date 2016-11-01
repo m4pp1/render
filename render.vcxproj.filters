@@ -516,6 +516,9 @@
     <ClInclude Include="src\DebugUtil\Log.h">
       <Filter>Renderer\DebugUtil</Filter>
     </ClInclude>
+    <ClInclude Include="src\DX11\DX11Material.h">
+      <Filter>Renderer\DX11</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <None Include="src\contrib\assimp\include\color4.inl">

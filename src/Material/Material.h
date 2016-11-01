@@ -19,7 +19,7 @@ public:
 
 protected:
     Material(const MaterialSetup& setup);
-    ~Material();
+    virtual ~Material();
 
     void AddRef();
     ULONG Release();
