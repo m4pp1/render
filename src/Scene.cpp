@@ -32,9 +32,6 @@ void Scene::Update(float dt)
 
 void Scene::Render(Device* device)
 {
-    device->Clear();
-    device->SetPerFrameConstants();
-
     float dt = 0;
     for (size_t i = 0; i < m_recentDT.size(); ++i)
         dt += m_recentDT[i];
