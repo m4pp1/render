@@ -23,7 +23,8 @@ const float CameraRotateSpeed = ((float)M_PI * 2.0f) / 60.0f;
 #define ORBIT_CAMERA
 
 #ifdef ORBIT_CAMERA
-DirectX::XMFLOAT3 g_cameraPos(0, 0, 0);
+DirectX::XMFLOAT3   g_cameraRot(0, 0, 0);
+float               g_cameraZoom = 0;
 #else
 DirectX::XMFLOAT3 g_cameraPos(0, 0, -300);
 DirectX::XMFLOAT3 g_cameraLook(0, 0, 1);
@@ -103,8 +104,8 @@ int APIENTRY wWinMain(_In_ HINSTANCE hInstance,
         //scene.Import("models\\teapots.dae");
         //scene.Import("models\\hierarchy.lwo");
         //scene.Import("models\\kwxport_test_vcolors.dae");
-        //scene.Import("models\\bob.md5mesh"); g_cameraPos.y = 50.0f; //g_cameraPos.x = -(float)M_PI; g_cameraPos.z = (float)M_PI_2; 
-        //scene.Import("models\\ladybug\\ladybug.dae"); g_cameraPos = DirectX::XMFLOAT3(-3.77f, 44.0f, -0.523f);
+        //scene.Import("models\\bob.md5mesh"); g_cameraZoom = 50.0f;
+        //scene.Import("models\\ladybug\\ladybug.dae"); g_cameraRot = DirectX::XMFLOAT3(-3.77f, 0, -0.523f); gCameraZoom = 44.0f;
         scene.Import("models\\teapot_instancenodes.dae");
         //scene.Import("models\\coke\\Bottle Coca-Cola N080710.3ds");
 
@@ -152,12 +153,9 @@ int APIENTRY wWinMain(_In_ HINSTANCE hInstance,
             }
 
 #ifdef ORBIT_CAMERA
-            /*DirectX::XMMATRIX xRot = DirectX::XMMatrixRotationY(g_cameraPos.x);
-            DirectX::XMMATRIX yRot = DirectX::XMMatrixRotationX(g_cameraPos.z);
-            DirectX::XMMATRIX rot = xRot * yRot;*/
-            DirectX::XMMATRIX rot = DirectX::XMMatrixRotationRollPitchYaw(g_cameraPos.z, g_cameraPos.x, 0);
+            DirectX::XMMATRIX rot = DirectX::XMMatrixRotationRollPitchYaw(g_cameraRot.z, g_cameraRot.x, 0);
 
-            DirectX::XMVECTOR pos = DirectX::XMLoadFloat3(&DirectX::XMFLOAT3(0, 0, -(sceneRadius + g_cameraPos.y)));
+            DirectX::XMVECTOR pos = DirectX::XMLoadFloat3(&DirectX::XMFLOAT3(0, 0, -(sceneRadius + g_cameraZoom)));
             DirectX::XMVECTOR up = DirectX::XMLoadFloat3(&DirectX::XMFLOAT3(0, 1, 0));
 
             pos = DirectX::XMVector4Transform(pos, rot);
@@ -310,18 +308,20 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam)
         switch (tolower(wParam))
         {
 #ifdef ORBIT_CAMERA
-        case 'w': g_cameraPos.z += CameraRotateSpeed; break;
-        case 's': g_cameraPos.z -= CameraRotateSpeed; break;
-        case 'a': g_cameraPos.x -= CameraRotateSpeed; break;
-        case 'd': g_cameraPos.x += CameraRotateSpeed; break;
+        case 'w': g_cameraRot.z += CameraRotateSpeed; break;
+        case 's': g_cameraRot.z -= CameraRotateSpeed; break;
+        case 'a': g_cameraRot.x -= CameraRotateSpeed; break;
+        case 'd': g_cameraRot.x += CameraRotateSpeed; break;
+        case 'p': g_cameraZoom  += CameraMoveSpeed; break;
+        case 'l': g_cameraZoom  -= CameraMoveSpeed; break;
 #else
         case 'w': g_cameraPos.z += CameraMoveSpeed; break;
         case 's': g_cameraPos.z -= CameraMoveSpeed; break;
         case 'a': g_cameraPos.x -= CameraMoveSpeed; break;
         case 'd': g_cameraPos.x += CameraMoveSpeed; break;
-#endif
         case 'p': g_cameraPos.y += CameraMoveSpeed; break;
         case 'l': g_cameraPos.y -= CameraMoveSpeed; break;
+#endif
         }
         break;
     case WM_DESTROY:
