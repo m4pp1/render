@@ -63,6 +63,7 @@ Material* AssImpLoadMaterial(aiMaterial* data, const std::string& name)
         TextureSetup textureSetup;
         PopulateTextureSetup(textureSetup, data, aiTextureType_SPECULAR, t);
 
+        #if 0 // hack for ladybug.dae (the fbx recognises HEIGHT correctly)
         char name[512];
         strcpy_s(name, textureSetup.m_path.c_str());
         char* ext = strrchr(name, '.');
@@ -74,6 +75,7 @@ Material* AssImpLoadMaterial(aiMaterial* data, const std::string& name)
                 textureSetup.m_textureType = TextureType_Height;
             }
         }
+        #endif
 
         if (textureSetup.m_textureType == TextureType_Height)
             materialSetup.m_texture.push_back(textureSetup);
@@ -115,6 +117,19 @@ Material* AssImpLoadMaterial(aiMaterial* data, const std::string& name)
             #else
             materialSetup.m_specularColour.w = shininessStrength; // the lower the number, the quicker we go to white
             #endif
+        }
+
+        // not really sure about this. when absent, specularColour is fine
+        // when present it seems far lower (eg. 0.001568 vs 0.4) so try introducing a boost
+        // the "percent" is based on: #define AI_MATKEY_SHININESS_STRENGTH "$mat.shinpercent",0,0
+        // (addendum: seems fine. it overbrights like it's supposed to)
+        float shininessPercent;
+        if (data->Get(AI_MATKEY_SHININESS_STRENGTH, shininessPercent) == aiReturn_SUCCESS)
+        {
+            float multiplier = (shininessPercent);
+            materialSetup.m_specularColour.x *= multiplier;
+            materialSetup.m_specularColour.y *= multiplier;
+            materialSetup.m_specularColour.z *= multiplier;
         }
     }
 

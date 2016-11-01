@@ -370,6 +370,10 @@ ID3D11ShaderResourceView* Device::LoadTexture(LPCTSTR srcFile)
     {
         ID3D11Resource* texture;
 
+        LPCTSTR lastSlash = wcsrchr(srcFile, L'/');
+        if (lastSlash)
+            srcFile = lastSlash + 1;
+
         HRESULT hr = DirectX::CreateWICTextureFromFile(
             m_device,
             srcFile,
