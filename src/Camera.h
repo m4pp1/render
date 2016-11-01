@@ -1,7 +1,7 @@
 #include "stdafx.h"
 #pragma once
 
-class Camera
+class Camera : public AlignedClass
 {
 public:
     struct PerspectiveVars
@@ -26,12 +26,12 @@ public:
     void LookAt(const DirectX::XMVECTOR& eye, const DirectX::XMVECTOR& at, const DirectX::XMVECTOR& up); // nb. at = eye + look
     void SetPerspectiveVars(const PerspectiveVars& perspectiveVars);
 
-    const DirectX::XMFLOAT4X4& GetViewMatrix() const { return m_viewMatrix; }
-    const DirectX::XMFLOAT4& GetEyePos() const { return m_eyePos; }
+    const DirectX::XMMATRIX& GetViewMatrix() const { return m_viewMatrix; }
+    const DirectX::XMVECTOR& GetEyePos() const { return m_eyePos; }
 
 private:
     // nb. don't use 'DirectX::XMMATRIX' members or class can't easily be 'new'd
-    DirectX::XMFLOAT4X4 m_viewMatrix;
-    DirectX::XMFLOAT4X4 m_perspectiveMatrix;
-    DirectX::XMFLOAT4 m_eyePos;
+    DirectX::XMMATRIX m_viewMatrix;
+    DirectX::XMMATRIX m_perspectiveMatrix;
+    DirectX::XMVECTOR m_eyePos;
 };

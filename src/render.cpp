@@ -110,8 +110,8 @@ int APIENTRY wWinMain(_In_ HINSTANCE hInstance,
         //scene.Import("models\\hierarchy.lwo");
         //scene.Import("models\\kwxport_test_vcolors.dae");
         //scene.Import("models\\bob.md5mesh"); g_cameraZoom = 50.0f;
-        scene.Import("models\\ladybug\\ladybug.dae"); g_cameraRot = DirectX::XMFLOAT3(-76.7601624f, 0, 6.80737782f); g_cameraZoom = 35.0f;
-        //scene.Import("models\\teapot_instancenodes.dae");
+        //scene.Import("models\\ladybug\\ladybug.dae"); g_cameraRot = DirectX::XMFLOAT3(-76.7601624f, 0, 6.80737782f); g_cameraZoom = 35.0f;
+        scene.Import("models\\teapot_instancenodes.dae");
         //scene.Import("models\\coke\\Bottle Coca-Cola N080710.3ds");
 
         Bounds sceneBounds = scene.CalcBounds();
@@ -214,7 +214,7 @@ int APIENTRY wWinMain(_In_ HINSTANCE hInstance,
             move.x += (g_keyStates[VK_RIGHT]) ? CameraMoveSpeed : 0;
             //sceneCentre = DirectX::XMVectorAdd(sceneCentre, DirectX::XMLoadFloat3(&move));
 
-            DirectX::XMMATRIX viewMatrix = DirectX::XMMatrixInverse(NULL, DirectX::XMLoadFloat4x4(&camera.GetViewMatrix()));
+            DirectX::XMMATRIX viewMatrix = DirectX::XMMatrixInverse(NULL, camera.GetViewMatrix());
             viewMatrix.r[3] = DirectX::g_XMIdentityR3;
             const DirectX::XMVECTOR moveWorld = DirectX::XMVector4Transform(DirectX::XMLoadFloat3(&move), viewMatrix);
             sceneCentre = DirectX::XMVectorAdd(sceneCentre, moveWorld);

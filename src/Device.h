@@ -152,7 +152,7 @@ private:
     {
         DirectX::XMFLOAT4   m_matDiffuseColour; // tbh, weird to have this in the pixel shader. this is just per the stolen original
         DirectX::XMFLOAT4   m_matSpecularColourShininess; // .rgb = colour, .a = shininess
-        DirectX::XMFLOAT4   m_eyeWorldPos;
+        DirectX::XMVECTOR   m_eyeWorldPos;
         DirectX::XMFLOAT4   m_pad;
         DirectX::XMMATRIX   m_view;
     };

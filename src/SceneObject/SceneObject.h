@@ -5,7 +5,7 @@
 class Device;
 enum SceneObjectType;
 
-class SceneObject : public AlignedAllocationPolicy<16>
+class SceneObject : public AlignedClass
 {
 public:
     typedef std::list<SceneObject*> SceneObjectList;

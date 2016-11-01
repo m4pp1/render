@@ -50,3 +50,4 @@ public:
     }
 #endif
 };
+typedef AlignedAllocationPolicy<16> AlignedClass;

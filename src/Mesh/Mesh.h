@@ -13,7 +13,7 @@ class Device;
 class Skeleton;
 class AnimationSet;
 
-class Mesh : public AlignedAllocationPolicy<16>
+class Mesh : public AlignedClass
 {
 public:
     Mesh(

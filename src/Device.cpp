@@ -546,8 +546,7 @@ void Device::SetCamera(Camera* camera)
 {
     m_activeCamera = camera;
 
-    DirectX::XMMATRIX viewMatrix = DirectX::XMLoadFloat4x4(&camera->GetViewMatrix());
-    Text::SetViewMatrix(viewMatrix);
+    Text::SetViewMatrix(camera->GetViewMatrix());
 }
 
 void Device::SetPerFrameConstants()
@@ -570,7 +569,7 @@ void Device::SetPerFrameConstants()
 
         lightVector = DirectX::XMVector3Normalize(lightVector);
 
-        DirectX::XMMATRIX viewMatrix = DirectX::XMMatrixInverse(NULL, DirectX::XMLoadFloat4x4(&camera->m_viewMatrix));
+        DirectX::XMMATRIX viewMatrix = DirectX::XMMatrixInverse(NULL, camera->m_viewMatrix);
         viewMatrix.r[3] = DirectX::g_XMIdentityR3; // clear out the translation
 
 #ifndef TANGENT_SPACE_LIGHTING
@@ -602,14 +601,14 @@ void Device::SetPerObjectConstants(const DirectX::XMMATRIX& objectWorldMatrix, P
         cb->m_world = 
             XMMatrixTranspose(m_worldMatrix);
         cb->m_worldView =
-            XMMatrixTranspose(  // ?
+            XMMatrixTranspose(
                 m_worldMatrix *
-                DirectX::XMLoadFloat4x4(&camera->m_viewMatrix));
+                camera->m_viewMatrix);
         cb->m_worldViewProjection =
-            XMMatrixTranspose(  // ?
+            XMMatrixTranspose(
                 m_worldMatrix *
-                DirectX::XMLoadFloat4x4(&camera->m_viewMatrix) *
-                DirectX::XMLoadFloat4x4(&camera->m_perspectiveMatrix));
+                camera->m_viewMatrix *
+                camera->m_perspectiveMatrix);
         if (perObjectConstants)
             cb->m_oneOverHeightMapSize = DirectX::XMLoadFloat4(&perObjectConstants->m_oneOverHeightMapSize);
         vertex.Unmap();
@@ -623,7 +622,7 @@ void Device::SetPerObjectConstants(const DirectX::XMMATRIX& objectWorldMatrix, P
         {
             cb->m_matDiffuseColour = perObjectConstants->m_matDiffuseColour;
             cb->m_matSpecularColourShininess = perObjectConstants->m_matSpecularColourShininess;
-            cb->m_view = DirectX::XMMatrixTranspose(DirectX::XMLoadFloat4x4(&camera->m_viewMatrix));
+            cb->m_view = DirectX::XMMatrixTranspose(camera->m_viewMatrix);
             cb->m_eyeWorldPos = camera->m_eyePos;
         }
         pixel.Unmap();

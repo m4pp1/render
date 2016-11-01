@@ -1,7 +1,7 @@
 #pragma once
 #include "stdafx.h"
 
-class SkeletonBone : public AlignedAllocationPolicy<16>
+class SkeletonBone : public AlignedClass
 {
 public:
     SkeletonBone(const std::string& name, size_t boneIndex, const DirectX::XMMATRIX& localMatrix, const DirectX::XMMATRIX& inverseBindMatrix);
