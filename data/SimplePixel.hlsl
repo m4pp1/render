@@ -171,10 +171,18 @@ float4 main(PS_INPUT Input) : SV_TARGET
             g_vMatSpecularShininess);
     #else
         // additional ref, per http://stackoverflow.com/questions/26639402/specular-reflection-in-hlsl
-        // this is 'phong reflection model'
-        float3 vertexToEye = normalize(g_vEyeWorldPos - Input.vPositionView); // normalize(gEyeWorldPos - WorldPos0);
+        
+        float3 vertexToEye = normalize(g_vEyeWorldPos - Input.vPositionView);
+
+        #if 1 // Blinn–Phong
+        float3 L = g_vLightDir; // nb. not negated. so presumably my light vector is wrong
+        float3 halfVector = normalize(L + vertexToEye);
+        float fSpecular = saturate(dot(Input.vNormal, halfVector));
+        #else // full Phong (reflect() is expensive)
         float3 lightReflect = normalize(reflect(-g_vLightDir, Input.vNormal));
         float fSpecular = saturate(dot(vertexToEye, lightReflect));
+        #endif
+
         fSpecular = pow(fSpecular, g_vMatSpecularShininess);
     #endif
 
