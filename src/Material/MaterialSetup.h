@@ -6,6 +6,7 @@ enum TextureType
 {
     TextureType_Diffuse,
     TextureType_Normal,
+    TextureType_Specular,
     TextureType_Height,
 
     num_TextureType
@@ -14,7 +15,7 @@ enum TextureType
 struct TextureSetup
 {
     TextureSetup()
-        : m_textureType(TextureType_Diffuse)
+        : m_textureType(num_TextureType)
         , m_uvSource(0)
     {
     }

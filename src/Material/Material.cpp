@@ -24,10 +24,18 @@ Material::Material(const MaterialSetup& setup)
             m_normal.Init(textureSetup);
             break;
 
+        case TextureType_Specular:
+            m_specular.Init(textureSetup);
+            break;
+
         case TextureType_Height:
             m_height.Init(textureSetup);
             m_oneOverHeightMapW = 1.0f / m_height.m_texture->GetWidth();
             m_oneOverHeightMapH = 1.0f / m_height.m_texture->GetHeight();
+            break;
+
+        default:
+            assert(0);
             break;
         }
     }
@@ -47,9 +55,6 @@ Material::Material(const MaterialSetup& setup)
 
 Material::~Material()
 {
-    m_diffuse.Free();
-    m_normal.Free();
-    m_height.Free();
 }
 
 void Material::AddRef()

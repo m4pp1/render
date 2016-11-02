@@ -55,6 +55,7 @@ Material* AssImpLoadMaterial(aiMaterial* data, const std::string& name)
     {
         TextureSetup textureSetup;
         PopulateTextureSetup(textureSetup, data, aiTextureType_DIFFUSE, t);
+        textureSetup.m_textureType = TextureType_Diffuse;
 
         materialSetup.m_texture.push_back(textureSetup);
     }
@@ -96,6 +97,15 @@ Material* AssImpLoadMaterial(aiMaterial* data, const std::string& name)
         TextureSetup textureSetup;
         PopulateTextureSetup(textureSetup, data, aiTextureType_NORMALS, t);
         textureSetup.m_textureType = TextureType_Normal;
+
+        materialSetup.m_texture.push_back(textureSetup);
+    }
+
+    for (unsigned int t = 0; t < data->GetTextureCount(aiTextureType_SPECULAR); ++t)
+    {
+        TextureSetup textureSetup;
+        PopulateTextureSetup(textureSetup, data, aiTextureType_SPECULAR, t);
+        textureSetup.m_textureType = TextureType_Specular;
 
         materialSetup.m_texture.push_back(textureSetup);
     }

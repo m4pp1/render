@@ -47,7 +47,8 @@ Mesh* AssImpLoadMesh(const struct aiMesh* mesh, Material* material, const struct
         animSet = AssImpLoadAnimationSet(skeleton, srcScene);
     }
 
-    bool hasUV = mesh->HasTextureCoords(0) && (material->GetDiffuseTexture() || material->GetHeightTexture() || material->GetNormalTexture() );
+    bool hasUV0 = mesh->HasTextureCoords(0);
+    bool hasUV1 = mesh->HasTextureCoords(1);
     bool hasNormals = mesh->HasNormals();
     bool hasVertexColours = mesh->HasVertexColors(0);
     bool hasMeshColour = material->HasDiffuseColour();
@@ -67,7 +68,7 @@ Mesh* AssImpLoadMesh(const struct aiMesh* mesh, Material* material, const struct
     ShaderCodeSetup vertexSetup(ShaderType_Vertex, L"SimpleVertex.hlsl");
     ShaderCodeSetup pixelSetup(ShaderType_Pixel, L"SimplePixel.hlsl");
 
-    if (hasUV && material->GetDiffuseTexture())
+    if (material->GetDiffuseTexture())
         AddMaterialSlotDefines("DIFFUSE_TEXTURE", material->GetDiffuseTexture(), vertexSetup, pixelSetup);
 
     if (hasNormals)
@@ -89,6 +90,9 @@ Mesh* AssImpLoadMesh(const struct aiMesh* mesh, Material* material, const struct
 
         if (material->GetHeightTexture())
             AddMaterialSlotDefines("HEIGHTMAP_TEXTURE", material->GetHeightTexture(), vertexSetup, pixelSetup);
+
+        if (material->GetSpecularTexture())
+            AddMaterialSlotDefines("SPECULAR_TEXTURE", material->GetSpecularTexture(), vertexSetup, pixelSetup);
     }
 
     if (hasVertexColours)
@@ -126,8 +130,11 @@ Mesh* AssImpLoadMesh(const struct aiMesh* mesh, Material* material, const struct
     VertexLayoutSetup layoutSetup;
     layoutSetup.Add(VertexLayoutSetup::Semantic_Position, 0, VertexLayoutSetup::Format_Float3);
 
-    if (hasUV)
+    if (hasUV0)
         layoutSetup.Add(VertexLayoutSetup::Semantic_TexCoord, 0, VertexLayoutSetup::Format_Float2);
+
+    if (hasUV1)
+        layoutSetup.Add(VertexLayoutSetup::Semantic_TexCoord, 1, VertexLayoutSetup::Format_Float2);
 
     if (hasNormals)
     {
@@ -152,7 +159,8 @@ Mesh* AssImpLoadMesh(const struct aiMesh* mesh, Material* material, const struct
     float* dstStart = new float[numFloats];
 
     aiVector3D* srcVertex = mesh->mVertices;
-    aiVector3D* srcUV = mesh->mTextureCoords[0];
+    aiVector3D* srcUV0 = mesh->mTextureCoords[0];
+    aiVector3D* srcUV1 = mesh->mTextureCoords[1];
     aiVector3D* srcNormal = mesh->mNormals;
     aiVector3D* srcBiNormal = mesh->mBitangents;
     aiVector3D* srcTangent = mesh->mTangents;
@@ -165,11 +173,18 @@ Mesh* AssImpLoadMesh(const struct aiMesh* mesh, Material* material, const struct
         *dst++ = srcVertex->z;
         ++srcVertex;
 
-        if (hasUV)
+        if (hasUV0)
         {
-            *dst++ = srcUV->x;
-            *dst++ = srcUV->y;
-            ++srcUV;
+            *dst++ = srcUV0->x;
+            *dst++ = srcUV0->y;
+            ++srcUV0;
+        }
+
+        if (hasUV1)
+        {
+            *dst++ = srcUV1->x;
+            *dst++ = srcUV1->y;
+            ++srcUV1;
         }
 
         if (hasNormals)

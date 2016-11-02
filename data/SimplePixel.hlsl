@@ -52,9 +52,14 @@ Texture2D    g_txNormal : register(t1);
 SamplerState g_samNormal : register(s1);
 #endif
 
+#ifdef SPECULAR_TEXTURE
+Texture2D    g_txSpecular : register(t2);
+SamplerState g_samSpecular : register(s2);
+#endif
+
 #ifdef HEIGHTMAP_TEXTURE
-Texture2D    g_txHeight : register(t2);
-SamplerState g_samHeight : register(s2);
+Texture2D    g_txHeight : register(t3);
+SamplerState g_samHeight : register(s3);
 #endif
 
 //--------------------------------------------------------------------------------------
@@ -192,6 +197,10 @@ float4 main(PS_INPUT Input) : SV_TARGET
         #endif
 
         fSpecular = pow(fSpecular, g_vMatSpecularShininess);
+    #endif
+
+    #ifdef SPECULAR_TEXTURE
+        fSpecular *= g_txSpecular.Sample(g_samSpecular, SPECULAR_TEXTURE_TEXCOORD).r;
     #endif
 
         colour.rgb += (g_vMatSpecularColour * fSpecular);

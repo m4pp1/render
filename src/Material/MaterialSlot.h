@@ -9,6 +9,7 @@ class MaterialSlot
 {
 public:
     MaterialSlot() : m_texture(NULL) {}
+    ~MaterialSlot() { Free(); }
 
     void Init(const TextureSetup& setup);
     void Free();

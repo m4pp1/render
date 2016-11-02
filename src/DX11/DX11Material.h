@@ -17,6 +17,7 @@ public:
         // TODO: support for more than one diffuse texture?
         TextureSlot_Diffuse0 = 0,
         TextureSlot_Normal0,
+        TextureSlot_Specular0,
         TextureSlot_Height0,
     };
 
@@ -24,6 +25,7 @@ public:
     {
         SetHelper(context, TextureSlot_Diffuse0, m_diffuse.Get());
         SetHelper(context, TextureSlot_Normal0, m_normal.Get());
+        SetHelper(context, TextureSlot_Specular0, m_specular.Get());
         SetHelper(context, TextureSlot_Height0, m_height.Get());
     }
 

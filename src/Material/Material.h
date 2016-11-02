@@ -17,8 +17,9 @@ public:
     const bool HasSpecularColour() const { return m_hasSpecularColour; }
 
     const MaterialSlot* GetDiffuseTexture() const { return m_diffuse.Get(); }
+    const MaterialSlot* GetNormalTexture() const { return m_normal.Get(); }
+    const MaterialSlot* GetSpecularTexture() const { return m_specular.Get(); }
     const MaterialSlot* GetHeightTexture() const  { return m_height.Get(); }
-    const MaterialSlot* GetNormalTexture() const  { return m_normal.Get(); }
 
 protected:
     Material(const MaterialSetup& setup);
@@ -34,6 +35,7 @@ private:
 protected:
     MaterialSlot m_diffuse;
     MaterialSlot m_normal;
+    MaterialSlot m_specular;
 
     MaterialSlot m_height;
     float m_oneOverHeightMapW;

@@ -114,8 +114,9 @@ int APIENTRY wWinMain(_In_ HINSTANCE hInstance,
         //scene.Import("models\\ladybug\\a\\ladybug.fbx"); g_cameraRot = DirectX::XMFLOAT3(-76.7601624f, 0, 6.80737782f); g_cameraZoom = 35.0f;
         //scene.Import("models\\teapot_instancenodes.dae");
         //scene.Import("models\\coke\\Bottle Coca-Cola N080710.3ds");
-        //scene.Import("models\\Kabelende\\Cableender.fbx");
-        scene.Import("models\\cube\\cube.fbx");
+        scene.Import("models\\Kabelende\\Cableender.fbx");
+        //scene.Import("models\\cube\\normal\\cube.fbx");
+        //scene.Import("models\\cube\\spec\\cube.fbx");
 
         Bounds sceneBounds = scene.CalcBounds();
         DirectX::XMVECTOR sceneCentre;
