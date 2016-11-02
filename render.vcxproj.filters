@@ -226,6 +226,9 @@
     <ClCompile Include="src\Loader\AssImp\AssImpLoaderHacks.cpp">
       <Filter>Renderer\Loader\AssImp</Filter>
     </ClCompile>
+    <ClCompile Include="src\Material\MaterialSlot.cpp">
+      <Filter>Renderer\Material</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="src\Camera.h">
@@ -524,6 +527,9 @@
     </ClInclude>
     <ClInclude Include="src\Loader\AssImp\AssImpLoaderHacks.h">
       <Filter>Renderer\Loader\AssImp</Filter>
+    </ClInclude>
+    <ClInclude Include="src\Material\MaterialSlot.h">
+      <Filter>Renderer\Material</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>

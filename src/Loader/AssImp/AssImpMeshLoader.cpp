@@ -9,6 +9,7 @@
 #include "Buffer/VertexLayout.h"
 #include "Buffer/VertexLayoutSetup.h"
 #include "Material/Material.h"
+#include "Material/MaterialSlot.h"
 #include "Material/MaterialManager.h"
 #include "Mesh/Animation/Skeleton.h"
 #include "Mesh/Animation/Instance/MeshAnimator.h"
@@ -20,7 +21,7 @@ const bool MeshLoaderDebug_AllowSpecular = 1;
 
 extern wchar_t g_prevWorkingDirectory[512]; // AssImpSceneLoader.cpp
 
-void AddMaterialSlotDefines(const char* name, const Material::Slot* slot, ShaderCodeSetup& vertexSetup, ShaderCodeSetup& pixelSetup)
+void AddMaterialSlotDefines(const char* name, const MaterialSlot* slot, ShaderCodeSetup& vertexSetup, ShaderCodeSetup& pixelSetup)
 {
     assert(slot);
     unsigned int channel = slot->m_uvChannel;

@@ -28,7 +28,7 @@ public:
     }
 
 private:
-    void SetHelper(ID3D11DeviceContext* context, TextureSlot textureSlot, const Slot* materialSlot)
+    void SetHelper(ID3D11DeviceContext* context, TextureSlot textureSlot, const MaterialSlot* materialSlot)
     {
         if (materialSlot)
         {
