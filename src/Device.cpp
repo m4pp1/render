@@ -35,11 +35,13 @@ Device* Device::sm_device = NULL;
 Device::Device(HWND hWnd)
     :   m_activeCamera(NULL)
     ,   m_depthStencilView(NULL)
+    ,   m_annotation(NULL)
 {
     assert(!sm_device);
     sm_device = this;
 
     CreateSwapChain(hWnd);
+    CreateEventMarkerInterface();
     SetupDepthBuffer();
     SetupBackBuffer();
     SetupViewport();
@@ -90,6 +92,10 @@ Device::~Device()
     m_immediateContext->OMSetDepthStencilState(NULL, 0); // failed attempt to fix intref
     m_depthStencilState->Release();
     m_depthStencilView->Release();
+
+    // CreateEventMarkerInterface
+    if (m_annotation)
+        m_annotation->Release();
 
     // CreateSwapChain()
     m_swapChain->Release();
@@ -157,6 +163,13 @@ void Device::CreateSwapChain(HWND hWnd)
     {
         assert(false);
     }
+}
+
+void Device::CreateEventMarkerInterface()
+{
+    HRESULT hr = m_immediateContext->QueryInterface(__uuidof(ID3DUserDefinedAnnotation), reinterpret_cast<void**>(&m_annotation));
+    if (!SUCCEEDED(hr))
+        Log("failed to create ID3DUserDefinedAnnotation"); // apparently fails pre-win7
 }
 
 // https://msdn.microsoft.com/en-gb/library/windows/desktop/bb205074(v=vs.85).aspx
@@ -665,6 +678,25 @@ void Device::PopBlendState()
     DX11BlendState* deviceBlendState = (DX11BlendState*)blendState;
 
     m_immediateContext->OMSetBlendState(deviceBlendState->m_blendState, NULL, 0xffffffff);
+}
+
+void Device::PushDebugEvent(const char* text)
+{
+    if (m_annotation)
+    {
+        const size_t bufferCount = 256;
+        wchar_t buffer[bufferCount];
+        size_t numConverted;
+        mbstowcs_s(&numConverted, buffer, text, bufferCount);
+
+        m_annotation->BeginEvent(buffer);
+    }
+}
+
+void Device::PopDebugEvent()
+{
+    if (m_annotation)
+        m_annotation->EndEvent();
 }
 
 void Device::Draw(UINT vertexCount, UINT startVertexLocation)

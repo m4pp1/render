@@ -126,6 +126,8 @@ namespace Text
 
     void Render(const char* text, DirectX::XMVECTOR pos, DirectX::XMFLOAT4 colour, TextShader& textShader, float charW, float charH)
     {
+        DebugEvent scope(g_device, text);
+
         g_device->SetVertexShader(textShader.vertexShader);
         g_device->SetPixelShader(textShader.pixelShader);
         g_device->SetVertexBuffer(textShader.vertexBuffer);

@@ -96,6 +96,9 @@ public:
     void PushBlendState(BlendState* blendState);
     void PopBlendState();
 
+    void PushDebugEvent(const char* text);
+    void PopDebugEvent();
+
     void Draw(UINT vertexCount, UINT startVertexLocation);
     void DrawIndexed(UINT vertexCount, UINT startIndexLocation, UINT baseVertexLocation);
 
@@ -106,6 +109,7 @@ protected:
     
 private:
     void CreateSwapChain(HWND hWnd);
+    void CreateEventMarkerInterface();
     void SetupDepthBuffer();
     void SetupBackBuffer();
     void SetupViewport();
@@ -122,6 +126,8 @@ private:
     struct IDXGISwapChain* m_swapChain;
     struct ID3D11Device* m_device;
     struct ID3D11DeviceContext* m_immediateContext;
+
+    struct ID3DUserDefinedAnnotation* m_annotation;
 
     struct ID3D11Texture2D* m_depthBuffer;
     struct ID3D11DepthStencilState* m_depthStencilState;
@@ -174,4 +180,20 @@ private:
 
     BlendState* m_defaultBlendState;
     std::vector<BlendState*> m_blendStateStack;
+};
+
+class DebugEvent
+{
+public:
+    DebugEvent(class Device* device, const char* text)
+        : m_device(device)
+    {
+        m_device->PushDebugEvent(text);
+    }
+    ~DebugEvent()
+    {
+        m_device->PopDebugEvent();
+    }
+private:
+    Device* m_device;
 };

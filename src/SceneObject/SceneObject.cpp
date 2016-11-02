@@ -61,6 +61,8 @@ void SceneObject::UpdateRecursive(float dt)
 
 void SceneObject::RenderRecursive(Device* device)
 {
+    DebugEvent scope(device, m_name.c_str());
+
     //Locators::Render(GetWorldMatrix());
     //Text::Render3D(m_name.c_str(), GetWorldMatrix().r[3], DirectX::XMFLOAT4(1, 1, 1, 1));
     Render(device);
