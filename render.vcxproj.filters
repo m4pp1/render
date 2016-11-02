@@ -77,6 +77,12 @@
     <Filter Include="Renderer\Resources">
       <UniqueIdentifier>{e1ae7f5c-3cef-4fc7-8e90-c9eb9b7f298a}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Renderer\DX11\State">
+      <UniqueIdentifier>{2b7be698-819e-4280-937a-b5d197e41b24}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Renderer\DX11\Buffer">
+      <UniqueIdentifier>{c6a99acc-b8a0-43f9-99ac-954f4887fae4}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <Text Include="ReadMe.txt" />
@@ -384,9 +390,6 @@
     <ClInclude Include="src\Buffer\VertexLayoutSetup.h">
       <Filter>Renderer\Buffer</Filter>
     </ClInclude>
-    <ClInclude Include="src\DX11\DX11VertexBuffer.h">
-      <Filter>Renderer\DX11</Filter>
-    </ClInclude>
     <ClInclude Include="src\DX11\DX11VertexLayout.h">
       <Filter>Renderer\DX11</Filter>
     </ClInclude>
@@ -398,9 +401,6 @@
     </ClInclude>
     <ClInclude Include="src\Buffer\IndexBuffer.h">
       <Filter>Renderer\Buffer</Filter>
-    </ClInclude>
-    <ClInclude Include="src\DX11\DX11IndexBuffer.h">
-      <Filter>Renderer\DX11</Filter>
     </ClInclude>
     <ClInclude Include="src\Shader\ShaderCode.h">
       <Filter>Renderer\Shader</Filter>
@@ -450,9 +450,6 @@
     <ClInclude Include="src\State\BlendState.h">
       <Filter>Renderer\State</Filter>
     </ClInclude>
-    <ClInclude Include="src\DX11\DX11BlendState.h">
-      <Filter>Renderer\DX11</Filter>
-    </ClInclude>
     <ClInclude Include="src\Mesh\Animation\AnimationChannel.h">
       <Filter>Renderer\Mesh\Animation</Filter>
     </ClInclude>
@@ -476,12 +473,6 @@
     </ClInclude>
     <ClInclude Include="src\Buffer\ConstantBuffer.h">
       <Filter>Renderer\Buffer</Filter>
-    </ClInclude>
-    <ClInclude Include="src\DX11\DX11ConstantBuffer.h">
-      <Filter>Renderer\DX11</Filter>
-    </ClInclude>
-    <ClInclude Include="src\DX11\DX11Buffer.h">
-      <Filter>Renderer\DX11</Filter>
     </ClInclude>
     <ClInclude Include="src\Loader\AssImp\AssImpMeshLoader.h">
       <Filter>Renderer\Loader\AssImp</Filter>
@@ -531,17 +522,32 @@
     <ClInclude Include="src\Material\MaterialSlot.h">
       <Filter>Renderer\Material</Filter>
     </ClInclude>
-    <ClInclude Include="src\DX11\DX11RasteriserState.h">
-      <Filter>Renderer\DX11</Filter>
-    </ClInclude>
     <ClInclude Include="src\State\RasteriserState.h">
       <Filter>Renderer\State</Filter>
     </ClInclude>
     <ClInclude Include="src\State\DepthStencilState.h">
       <Filter>Renderer\State</Filter>
     </ClInclude>
-    <ClInclude Include="src\DX11\DX11DepthStencilState.h">
-      <Filter>Renderer\DX11</Filter>
+    <ClInclude Include="src\DX11\Buffer\DX11Buffer.h">
+      <Filter>Renderer\DX11\Buffer</Filter>
+    </ClInclude>
+    <ClInclude Include="src\DX11\Buffer\DX11ConstantBuffer.h">
+      <Filter>Renderer\DX11\Buffer</Filter>
+    </ClInclude>
+    <ClInclude Include="src\DX11\Buffer\DX11IndexBuffer.h">
+      <Filter>Renderer\DX11\Buffer</Filter>
+    </ClInclude>
+    <ClInclude Include="src\DX11\Buffer\DX11VertexBuffer.h">
+      <Filter>Renderer\DX11\Buffer</Filter>
+    </ClInclude>
+    <ClInclude Include="src\DX11\State\DX11BlendState.h">
+      <Filter>Renderer\DX11\State</Filter>
+    </ClInclude>
+    <ClInclude Include="src\DX11\State\DX11DepthStencilState.h">
+      <Filter>Renderer\DX11\State</Filter>
+    </ClInclude>
+    <ClInclude Include="src\DX11\State\DX11RasteriserState.h">
+      <Filter>Renderer\DX11\State</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>

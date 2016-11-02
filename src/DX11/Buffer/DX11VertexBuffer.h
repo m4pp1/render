@@ -1,7 +1,7 @@
 #pragma once
 #include "stdafx.h"
 #include "Buffer/VertexBuffer.h"
-#include "DX11/DX11Buffer.h"
+#include "DX11/Buffer/DX11Buffer.h"
 #include "DX11/DX11VertexLayout.h"
 #include <d3d11.h>
 
