@@ -43,8 +43,8 @@ Device::Device(HWND hWnd)
 
     CreateSwapChain(hWnd);
     CreateEventMarkerInterface();
-    SetupDepthBuffer();
-    SetupBackBuffer();
+    CreateDepthBuffer();
+    CreateBackBuffer();
     SetupViewport();
     CreateConstantBuffers();
     CreateNullCamera();
@@ -85,10 +85,10 @@ Device::~Device()
     delete m_perFramePixelConstantBuffer;
     delete m_perObjectPixelConstantBuffer;
 
-    // SetupBackBuffer
+    // CreateBackBuffer
     m_backBuffer->Release();
 
-    // SetupDepthBuffer
+    // CreateDepthBuffer
     m_depthBuffer->Release();
     m_immediateContext->OMSetDepthStencilState(NULL, 0); // failed attempt to fix intref
     m_depthStencilState->Release();
@@ -175,7 +175,7 @@ void Device::CreateEventMarkerInterface()
 
 // https://msdn.microsoft.com/en-gb/library/windows/desktop/bb205074(v=vs.85).aspx
 // refer to this when we want to read from depth buffer (affects Format and BindFlags)
-void Device::SetupDepthBuffer()
+void Device::CreateDepthBuffer()
 {
     HRESULT hr;
 
@@ -234,7 +234,7 @@ void Device::SetupDepthBuffer()
     assert(SUCCEEDED(hr));
 }
 
-void Device::SetupBackBuffer()
+void Device::CreateBackBuffer()
 {
     // http://www.directxtutorial.com/Lesson.aspx?lessonid=11-4-3
     // set output

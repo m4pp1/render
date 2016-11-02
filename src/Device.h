@@ -116,8 +116,8 @@ protected:
 private:
     void CreateSwapChain(HWND hWnd);
     void CreateEventMarkerInterface();
-    void SetupDepthBuffer();
-    void SetupBackBuffer();
+    void CreateDepthBuffer();
+    void CreateBackBuffer();
     void SetupViewport();
     void CreateConstantBuffers();
     void CreateNullCamera();
