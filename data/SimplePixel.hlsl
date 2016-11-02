@@ -43,23 +43,23 @@ cbuffer cbPerFrame : register(b1)
 // for texture/samplers, see 'TextureSlot' enum
 
 #ifdef DIFFUSE_TEXTURE
-Texture2D    g_txDiffuse : register(t0);
-SamplerState g_samDiffuse : register(s0);
+Texture2D    g_diffuseTexture : register(t0);
+SamplerState g_diffuseSampler : register(s0);
 #endif
 
 #ifdef NORMAL_TEXTURE
-Texture2D    g_txNormal : register(t1);
-SamplerState g_samNormal : register(s1);
+Texture2D    g_normalTexture : register(t1);
+SamplerState g_normalSampler : register(s1);
 #endif
 
 #ifdef SPECULAR_TEXTURE
-Texture2D    g_txSpecular : register(t2);
-SamplerState g_samSpecular : register(s2);
+Texture2D    g_specularTexture : register(t2);
+SamplerState g_specularSampler : register(s2);
 #endif
 
 #ifdef HEIGHTMAP_TEXTURE
-Texture2D    g_txHeight : register(t3);
-SamplerState g_samHeight : register(s3);
+Texture2D    g_heightTexture : register(t3);
+SamplerState g_heightSampler : register(s3);
 #endif
 
 //--------------------------------------------------------------------------------------
@@ -113,7 +113,7 @@ float4 main(PS_INPUT Input) : SV_TARGET
     float4 colour = float4(1,1,1,1);
 
     #ifdef DIFFUSE_TEXTURE
-    colour = g_txDiffuse.Sample(g_samDiffuse, DIFFUSE_TEXTURE_TEXCOORD);
+    colour = g_diffuseTexture.Sample(g_diffuseSampler, DIFFUSE_TEXTURE_TEXCOORD);
     #endif
 
     #ifdef OBJECT_COLOUR
@@ -129,10 +129,10 @@ float4 main(PS_INPUT Input) : SV_TARGET
 
     #ifdef HEIGHTMAP_TEXTURE
     {
-        float fHeightT = g_txHeight.Sample(g_samHeight, Input.vTexCoordT).r;
-        float fHeightB = g_txHeight.Sample(g_samHeight, Input.vTexCoordB).r;
-        float fHeightL = g_txHeight.Sample(g_samHeight, Input.vTexCoordL).r;
-        float fHeightR = g_txHeight.Sample(g_samHeight, Input.vTexCoordR).r;
+        float fHeightT = g_heightTexture.Sample(g_heightSampler, Input.vTexCoordT).r;
+        float fHeightB = g_heightTexture.Sample(g_heightSampler, Input.vTexCoordB).r;
+        float fHeightL = g_heightTexture.Sample(g_heightSampler, Input.vTexCoordL).r;
+        float fHeightR = g_heightTexture.Sample(g_heightSampler, Input.vTexCoordR).r;
 
         Input.vNormal.x = fHeightR - fHeightL;
         Input.vNormal.z = fHeightT - fHeightB;
@@ -146,7 +146,7 @@ float4 main(PS_INPUT Input) : SV_TARGET
 
     #ifdef NORMAL_TEXTURE
     {
-        float3 vBump = g_txNormal.Sample(g_samNormal, NORMAL_TEXTURE_TEXCOORD);
+        float3 vBump = g_normalTexture.Sample(g_normalSampler, NORMAL_TEXTURE_TEXCOORD);
 
         // texture scale to normal scale
         vBump = (vBump * 2.0f) - 1.0f;
@@ -200,7 +200,7 @@ float4 main(PS_INPUT Input) : SV_TARGET
     #endif
 
     #ifdef SPECULAR_TEXTURE
-        fSpecular *= g_txSpecular.Sample(g_samSpecular, SPECULAR_TEXTURE_TEXCOORD).r;
+        fSpecular *= g_specularTexture.Sample(g_specularSampler, SPECULAR_TEXTURE_TEXCOORD).r;
     #endif
 
         colour.rgb += (g_vMatSpecularColour * fSpecular);
