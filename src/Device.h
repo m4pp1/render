@@ -21,6 +21,8 @@ class Material;
 struct MaterialSetup;
 class BlendState;
 class BlendStateSetup;
+class RasteriserState;
+class RasteriserStateSetup;
 
 class Device
 {
@@ -63,6 +65,7 @@ public:
     Material* CreateMaterial(const MaterialSetup& setup);
     TextureSampler* CreateTextureSampler(const TextureSamplerSetup& samplerSetup);
     BlendState* CreateBlendState(const ResourceName& debugName, const BlendStateSetup& setup);
+    RasteriserState* CreateRasteriserState(const ResourceName& debugName, const RasteriserStateSetup& setup);
 
     void* Map(VertexBuffer* vertexBuffer);
     void Unmap(VertexBuffer* vertexBuffer);
@@ -93,8 +96,11 @@ public:
     void SetTopology(Topology topology);
     void SetMaterial(Material* material);
 
-    void PushBlendState(BlendState* blendState);
+    void PushBlendState(BlendState* state);
     void PopBlendState();
+
+    void PushRasteriserState(RasteriserState* state);
+    void PopRasteriserState();
 
     void PushDebugEvent(const char* text);
     void PopDebugEvent();
@@ -135,7 +141,7 @@ private:
 
     struct ID3D11RenderTargetView* m_backBuffer; // TODO: add 'view'
 
-    struct ID3D11RasterizerState* m_defaultRasterizerState;
+    RasteriserState* m_defaultRasterizerState;
 
     struct PerFrameVertexConstantBuffer
     {
@@ -180,6 +186,9 @@ private:
 
     BlendState* m_defaultBlendState;
     std::vector<BlendState*> m_blendStateStack;
+
+    RasteriserState* m_defaultRasteriserState;
+    std::vector<RasteriserState*> m_rasteriserStateStack;
 };
 
 class DebugEvent

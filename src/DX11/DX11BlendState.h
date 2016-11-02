@@ -7,11 +7,11 @@
 class DX11BlendState : public BlendState
 {
 public:
-    ID3D11BlendState* m_blendState;
+    ID3D11BlendState* m_state;
 
     ~DX11BlendState()
     {
-        m_blendState->Release();
+        m_state->Release();
     }
 
     static DX11BlendState* Create(ID3D11Device* device, const ResourceName& resourceName, const BlendStateSetup& setup)
@@ -44,16 +44,16 @@ public:
 
         target.RenderTargetWriteMask = D3D11_COLOR_WRITE_ENABLE_ALL;
 
-        ID3D11BlendState* blendState;
-        HRESULT hr = device->CreateBlendState(&desc, &blendState);
+        ID3D11BlendState* state;
+        HRESULT hr = device->CreateBlendState(&desc, &state);
         assert(SUCCEEDED(hr));
 
         #ifdef DEBUG_USE_OBJECT_NAMES
-        SetDebugObjectName(blendState, resourceName.m_text);
+        SetDebugObjectName(state, resourceName.m_text);
         #endif
 
-        DX11BlendState* deviceBlendState = new DX11BlendState;
-        deviceBlendState->m_blendState = blendState;
-        return deviceBlendState;
+        DX11BlendState* deviceState = new DX11BlendState;
+        deviceState->m_state = state;
+        return deviceState;
     }
 };

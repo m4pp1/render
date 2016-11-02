@@ -56,6 +56,8 @@ void Mesh::Render(Device* device, const DirectX::XMMATRIX& matrix)
     objectConstants.m_oneOverHeightMapSize.y = m_material->m_oneOverHeightMapH;
     device->SetPerObjectConstants(matrix, &objectConstants);
 
+    device->PushRasteriserState(m_material->m_rasteriserState);
+
     device->SetVertexShader(m_vertexShader);
     device->SetPixelShader(m_pixelShader);
     device->SetVertexBuffer(m_vertexBuffer);
@@ -63,4 +65,6 @@ void Mesh::Render(Device* device, const DirectX::XMMATRIX& matrix)
     device->SetMaterial(m_material);
     device->SetTopology(Device::Topology_TriList);
     device->DrawIndexed(m_numIndices, 0, 0);
+
+    device->PopRasteriserState();
 }

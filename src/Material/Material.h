@@ -3,6 +3,7 @@
 #include "Material/MaterialSlot.h"
 
 struct MaterialSetup;
+class RasteriserState;
 
 class Material
 {
@@ -46,4 +47,6 @@ protected:
 
     bool m_hasSpecularColour;
     DirectX::XMFLOAT4 m_specularColour;
+
+    RasteriserState* m_rasteriserState;
 };

@@ -30,6 +30,7 @@ struct MaterialSetup
 {
     MaterialSetup()
         :   m_hasDiffuseColour(false)
+        ,   m_isTwoSided(false)
     {
     }
 
@@ -41,4 +42,6 @@ struct MaterialSetup
 
     bool                        m_hasSpecularColour;
     DirectX::XMFLOAT4           m_specularColour; // .a = shininess
+
+    bool                        m_isTwoSided;
 };

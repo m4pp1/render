@@ -38,8 +38,10 @@ struct VS_INPUT
 
     #ifdef LIGHTING
     float3 vNormal      : NORMAL;
+    #ifdef HAS_TANGENTS_AND_BINORMAL
     float3 vBiNormal    : BINORMAL;
     float3 vTangent     : TANGENT;
+    #endif
     #endif
 
     #ifdef HAS_UV_CHANNEL_0
@@ -68,8 +70,10 @@ struct VS_OUTPUT
 {
     #ifdef LIGHTING
     float3 vNormal      : NORMAL;
+    #ifdef HAS_TANGENTS_AND_BINORMAL
     float3 vBiNormal    : BINORMAL;
     float3 vTangent     : TANGENT;
+    #endif
     #endif
 
     #ifdef HAS_UV_CHANNEL_0
@@ -166,8 +170,10 @@ VS_OUTPUT main(VS_INPUT Input)
 
     #ifdef LIGHTING
     Output.vNormal   = normalize(mul(Input.vNormal,   xform)); // need normalize() in case of world matrix having scale in (TODO: probably we should move this to PS anyway due to lerping inaccuracies)
+    #ifdef HAS_TANGENTS_AND_BINORMAL
     Output.vBiNormal = normalize(mul(Input.vBiNormal, xform));
     Output.vTangent  = normalize(mul(Input.vTangent,  xform));
+    #endif
     #endif
 
     #ifdef HEIGHTMAP_TEXTURE

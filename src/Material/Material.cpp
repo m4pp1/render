@@ -3,6 +3,8 @@
 #include "Material/MaterialSetup.h"
 #include "Texture/Texture.h"
 #include "Texture/TextureSampler.h"
+#include "State/RasteriserState.h"
+#include "Device.h"
 
 Material::Material(const MaterialSetup& setup)
     :   m_name(setup.m_name)
@@ -51,10 +53,15 @@ Material::Material(const MaterialSetup& setup)
         m_hasSpecularColour = true;
         m_specularColour = setup.m_specularColour;
     }
+
+    RasteriserStateSetup rasteriserStateSetup;
+    rasteriserStateSetup.m_cullMode = setup.m_isTwoSided ? CullMode_None : CullMode_Back;
+    m_rasteriserState = Device::Get()->CreateRasteriserState(ResourceName(setup.m_name), rasteriserStateSetup);
 }
 
 Material::~Material()
 {
+    delete m_rasteriserState;
 }
 
 void Material::AddRef()

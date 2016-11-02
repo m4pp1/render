@@ -69,8 +69,10 @@ struct PS_INPUT // TODO: it sucks we have to duplciate this in SimpleVertex and 
 {
     #ifdef LIGHTING
     float3 vNormal      : NORMAL;
+    #ifdef HAS_TANGENTS_AND_BINORMAL
     float3 vBiNormal    : BINORMAL;
     float3 vTangent     : TANGENT;
+    #endif
     #endif
 
     #ifdef HAS_UV_CHANNEL_0

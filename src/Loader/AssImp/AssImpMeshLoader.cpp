@@ -52,6 +52,7 @@ Mesh* AssImpLoadMesh(const struct aiMesh* mesh, Material* material, const struct
     bool hasUV0 = mesh->HasTextureCoords(0);
     bool hasUV1 = mesh->HasTextureCoords(1);
     bool hasNormals = mesh->HasNormals();
+    bool hasTangents = mesh->HasTangentsAndBitangents();
     bool hasVertexColours = mesh->HasVertexColors(0);
     bool hasMeshColour = material->HasDiffuseColour();
     bool hasBones = (MeshLoaderDebug_LoadWeights) && (mesh->mNumBones != 0);
@@ -89,6 +90,15 @@ Mesh* AssImpLoadMesh(const struct aiMesh* mesh, Material* material, const struct
         AddMaterialSlotDefinesIfPresent("NORMAL_TEXTURE",    material->GetNormalTexture(), vertexSetup, pixelSetup);
         AddMaterialSlotDefinesIfPresent("HEIGHTMAP_TEXTURE", material->GetHeightTexture(), vertexSetup, pixelSetup);
         AddMaterialSlotDefinesIfPresent("SPECULAR_TEXTURE",  material->GetSpecularTexture(), vertexSetup, pixelSetup);
+
+        if (material->GetNormalTexture() || material->GetHeightTexture() || material->GetSpecularTexture())
+            assert(hasTangents); // pixel shader will fail without these
+
+        if (hasTangents)
+        {
+            vertexSetup.AddDefine("HAS_TANGENTS_AND_BINORMAL", "1");
+            pixelSetup.AddDefine("HAS_TANGENTS_AND_BINORMAL", "1");
+        }
     }
 
     if (hasVertexColours)
@@ -133,8 +143,10 @@ Mesh* AssImpLoadMesh(const struct aiMesh* mesh, Material* material, const struct
         layoutSetup.Add(VertexLayoutSetup::Semantic_TexCoord, 1, VertexLayoutSetup::Format_Float2);
 
     if (hasNormals)
-    {
         layoutSetup.Add(VertexLayoutSetup::Semantic_Normal,   0, VertexLayoutSetup::Format_Float3);
+
+    if (hasTangents)
+    {
         layoutSetup.Add(VertexLayoutSetup::Semantic_BiNormal, 0, VertexLayoutSetup::Format_Float3);
         layoutSetup.Add(VertexLayoutSetup::Semantic_Tangent,  0, VertexLayoutSetup::Format_Float3);
     }
@@ -189,7 +201,10 @@ Mesh* AssImpLoadMesh(const struct aiMesh* mesh, Material* material, const struct
             *dst++ = srcNormal->y;
             *dst++ = srcNormal->z;
             ++srcNormal;
+        }
 
+        if (hasTangents)
+        {
             *dst++ = srcBiNormal->x;
             *dst++ = srcBiNormal->y;
             *dst++ = srcBiNormal->z;

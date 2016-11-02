@@ -135,5 +135,11 @@ Material* AssImpLoadMaterial(aiMaterial* data, const std::string& name)
         }
     }
 
+    int isTwoSided;
+    if (data->Get(AI_MATKEY_TWOSIDED, isTwoSided) == aiReturn_SUCCESS)
+        materialSetup.m_isTwoSided = (isTwoSided != 0);
+    else
+        materialSetup.m_isTwoSided = true;
+
     return MaterialManager::Load(materialSetup);
 }

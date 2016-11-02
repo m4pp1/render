@@ -12,6 +12,7 @@
 #include "DX11/DX11PixelShader.h"
 #include "DX11/DX11Texture.h"
 #include "DX11/DX11BlendState.h"
+#include "DX11/DX11RasteriserState.h"
 #include "DX11/DX11Material.h"
 #include "Material/MaterialManager.h"
 #include "Material/Material.h"
@@ -73,7 +74,7 @@ Device::~Device()
     delete m_defaultBlendState;
 
     // CreateDefaultRasterizerState
-    m_defaultRasterizerState->Release();
+    delete m_defaultRasteriserState;
 
     // CreateNullCamera
     delete m_nullCamera;
@@ -286,25 +287,11 @@ void Device::CreateNullCamera()
 
 void Device::CreateDefaultRasterizerState()
 {
-    // disable culling
+    RasteriserStateSetup setup;
+    setup.m_cullMode = CullMode_Back;
 
-    // nb. defaults taken from https://msdn.microsoft.com/en-us/library/windows/desktop/hh404489(v=vs.85).aspx
-    D3D11_RASTERIZER_DESC desc;
-    desc.FillMode = D3D11_FILL_SOLID;
-    desc.CullMode = D3D11_CULL_NONE;//D3D11_CULL_BACK;
-    desc.FrontCounterClockwise = FALSE;
-    desc.DepthBias = 0;
-    desc.SlopeScaledDepthBias = 0.0f;
-    desc.DepthBiasClamp = 0.0f;
-    desc.DepthClipEnable = TRUE;
-    desc.ScissorEnable = FALSE;
-    desc.MultisampleEnable = FALSE;
-    desc.AntialiasedLineEnable = FALSE;
-
-    HRESULT hr = m_device->CreateRasterizerState(&desc, &m_defaultRasterizerState);
-    assert(SUCCEEDED(hr));
-
-    m_immediateContext->RSSetState(m_defaultRasterizerState);
+    m_defaultRasteriserState = CreateRasteriserState(ResourceName("defaultRS"), setup);
+    PushRasteriserState(m_defaultRasteriserState);
 }
 
 void Device::CreateDefaultBlendState()
@@ -412,6 +399,11 @@ TextureSampler* Device::CreateTextureSampler(const class TextureSamplerSetup& sa
 BlendState* Device::CreateBlendState(const ResourceName& debugName, const BlendStateSetup& setup)
 {
     return DX11BlendState::Create(m_device, debugName, setup);
+}
+
+RasteriserState* Device::CreateRasteriserState(const ResourceName& debugName, const RasteriserStateSetup& setup)
+{
+    return DX11RasteriserState::Create(m_device, debugName, setup);
 }
 
 // semantics: https://msdn.microsoft.com/en-us/library/windows/desktop/bb509647(v=vs.85).aspx
@@ -661,12 +653,12 @@ void Device::SetMaterial(Material* material)
     deviceMaterial->Set(m_immediateContext);
 }
 
-void Device::PushBlendState(BlendState* blendState)
+void Device::PushBlendState(BlendState* state)
 {
-    DX11BlendState* deviceBlendState = (DX11BlendState*)blendState;
+    DX11BlendState* deviceState = (DX11BlendState*)state;
 
-    m_blendStateStack.push_back(blendState);
-    m_immediateContext->OMSetBlendState(deviceBlendState->m_blendState, NULL, 0xffffffff);
+    m_blendStateStack.push_back(state);
+    m_immediateContext->OMSetBlendState(deviceState->m_state, NULL, 0xffffffff);
 }
 
 void Device::PopBlendState()
@@ -674,10 +666,29 @@ void Device::PopBlendState()
     m_blendStateStack.pop_back();
 
     assert(m_blendStateStack.size());
-    BlendState* blendState = m_blendStateStack.back();
-    DX11BlendState* deviceBlendState = (DX11BlendState*)blendState;
+    BlendState* state = m_blendStateStack.back();
+    DX11BlendState* deviceState = (DX11BlendState*)state;
 
-    m_immediateContext->OMSetBlendState(deviceBlendState->m_blendState, NULL, 0xffffffff);
+    m_immediateContext->OMSetBlendState(deviceState->m_state, NULL, 0xffffffff);
+}
+
+void Device::PushRasteriserState(RasteriserState* state)
+{
+    DX11RasteriserState* deviceState = (DX11RasteriserState*)state;
+
+    m_rasteriserStateStack.push_back(state);
+    m_immediateContext->RSSetState(deviceState->m_state);
+}
+
+void Device::PopRasteriserState()
+{
+    m_rasteriserStateStack.pop_back();
+
+    assert(m_rasteriserStateStack.size());
+    RasteriserState* state = m_rasteriserStateStack.back();
+    DX11RasteriserState* deviceState = (DX11RasteriserState*)state;
+
+    m_immediateContext->RSSetState(deviceState->m_state);
 }
 
 void Device::PushDebugEvent(const char* text)

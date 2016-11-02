@@ -1,4 +1,5 @@
 #pragma once
+#include "stdafx.h"
 
 // needs a bit more ;)
 class BlendStateSetup
