@@ -21,13 +21,15 @@ const bool MeshLoaderDebug_AllowSpecular = 1;
 
 extern wchar_t g_prevWorkingDirectory[512]; // AssImpSceneLoader.cpp
 
-void AddMaterialSlotDefines(const char* name, const MaterialSlot* slot, ShaderCodeSetup& vertexSetup, ShaderCodeSetup& pixelSetup)
+void AddMaterialSlotDefinesIfPresent(const char* name, const MaterialSlot* slot, ShaderCodeSetup& vertexSetup, ShaderCodeSetup& pixelSetup)
 {
-    assert(slot);
-    unsigned int channel = slot->m_uvChannel;
+    if (slot)
+    {
+        unsigned int channel = slot->m_uvChannel;
 
-    vertexSetup.AddTextureDefines(name, channel);
-    pixelSetup.AddTextureDefines(name, channel);
+        vertexSetup.AddTextureDefines(name, channel);
+        pixelSetup.AddTextureDefines(name, channel);
+    }
 }
 
 Mesh* AssImpLoadMesh(const struct aiMesh* mesh, Material* material, const struct aiScene* srcScene, const struct aiNode* meshNode)
@@ -68,8 +70,7 @@ Mesh* AssImpLoadMesh(const struct aiMesh* mesh, Material* material, const struct
     ShaderCodeSetup vertexSetup(ShaderType_Vertex, L"SimpleVertex.hlsl");
     ShaderCodeSetup pixelSetup(ShaderType_Pixel, L"SimplePixel.hlsl");
 
-    if (material->GetDiffuseTexture())
-        AddMaterialSlotDefines("DIFFUSE_TEXTURE", material->GetDiffuseTexture(), vertexSetup, pixelSetup);
+    AddMaterialSlotDefinesIfPresent("DIFFUSE_TEXTURE", material->GetDiffuseTexture(), vertexSetup, pixelSetup);
 
     if (hasNormals)
     {
@@ -85,14 +86,9 @@ Mesh* AssImpLoadMesh(const struct aiMesh* mesh, Material* material, const struct
             pixelSetup.AddDefine ("SPECULAR_LIGHTING", "1");
         }
 
-        if (material->GetNormalTexture())
-            AddMaterialSlotDefines("NORMAL_TEXTURE", material->GetNormalTexture(), vertexSetup, pixelSetup);
-
-        if (material->GetHeightTexture())
-            AddMaterialSlotDefines("HEIGHTMAP_TEXTURE", material->GetHeightTexture(), vertexSetup, pixelSetup);
-
-        if (material->GetSpecularTexture())
-            AddMaterialSlotDefines("SPECULAR_TEXTURE", material->GetSpecularTexture(), vertexSetup, pixelSetup);
+        AddMaterialSlotDefinesIfPresent("NORMAL_TEXTURE",    material->GetNormalTexture(), vertexSetup, pixelSetup);
+        AddMaterialSlotDefinesIfPresent("HEIGHTMAP_TEXTURE", material->GetHeightTexture(), vertexSetup, pixelSetup);
+        AddMaterialSlotDefinesIfPresent("SPECULAR_TEXTURE",  material->GetSpecularTexture(), vertexSetup, pixelSetup);
     }
 
     if (hasVertexColours)
