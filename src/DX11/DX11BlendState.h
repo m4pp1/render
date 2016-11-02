@@ -2,6 +2,7 @@
 #include "stdafx.h"
 #include "State/BlendState.h"
 #include "DebugUtil/ResourceName.h"
+#include "DX11/DX11Debug.h"
 #include <d3d11.h>
 
 class DX11BlendState : public BlendState

@@ -10,6 +10,8 @@
 #include "Material/MaterialSetup.h"
 #include "Material/MaterialManager.h"
 #include "State/BlendState.h"
+#include "State/DepthStencilState.h"
+#include "State/RasteriserState.h"
 
 namespace Text
 {
@@ -35,6 +37,8 @@ namespace Text
     } g_textShader[num_TextShaderID];
 
     BlendState* g_blendState;
+    DepthStencilState* g_depthStencilState;
+    RasteriserState* g_rasteriserState;
     DirectX::XMMATRIX g_inverseViewMatrix;
 
     struct Vertex
@@ -100,10 +104,20 @@ namespace Text
         BlendStateSetup blendStateSetup;
         blendStateSetup.AlphaBlend = TRUE;
         g_blendState = device->CreateBlendState(ResourceName("textBS"), blendStateSetup);
+
+        DepthStencilStateSetup dsStateSetup;
+        dsStateSetup.m_depthTest = dsStateSetup.m_depthWrite = false;
+        g_depthStencilState = device->CreateDepthStencilState(ResourceName("textDSS"), dsStateSetup);
+
+        RasteriserStateSetup rasteriserStateSetup;
+        rasteriserStateSetup.m_cullMode = CullMode_None; // TODO: fixme - this shouldn't be necessary
+        g_rasteriserState = device->CreateRasteriserState(ResourceName("textRS"), rasteriserStateSetup);
     }
 
     void Done()
     {
+        delete g_rasteriserState;
+        delete g_depthStencilState;
         delete g_blendState;
 
         MaterialManager::Free(g_material);
@@ -134,7 +148,9 @@ namespace Text
         g_device->SetMaterial(g_material);
         g_device->SetTopology(Device::Topology_TriStrip);
 
-        g_device->PushBlendState(g_blendState); // TODO: text shouldn't ztest or (more importantly) zwrite either
+        g_device->PushBlendState(g_blendState);
+        g_device->PushDepthStencilState(g_depthStencilState);
+        g_device->PushRasteriserState(g_rasteriserState);
 
         const char* textStart = text;
         for (;*text; ++text)
@@ -175,6 +191,8 @@ namespace Text
             g_device->Draw(4, 0);
         }
  
+        g_device->PopRasteriserState();
+        g_device->PopDepthStencilState();
         g_device->PopBlendState();
     }
 

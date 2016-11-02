@@ -13,6 +13,7 @@
 #include "DX11/DX11Texture.h"
 #include "DX11/DX11BlendState.h"
 #include "DX11/DX11RasteriserState.h"
+#include "DX11/DX11DepthStencilState.h"
 #include "DX11/DX11Material.h"
 #include "Material/MaterialManager.h"
 #include "Material/Material.h"
@@ -71,9 +72,11 @@ Device::~Device()
     delete m_materialManager;
 
     // CreateDefaultBlendState
+    assert(m_blendStateStack.size() == 1);
     delete m_defaultBlendState;
 
     // CreateDefaultRasterizerState
+    assert(m_rasteriserStateStack.size() == 1);
     delete m_defaultRasteriserState;
 
     // CreateNullCamera
@@ -91,7 +94,8 @@ Device::~Device()
     // CreateDepthBuffer
     m_depthBuffer->Release();
     m_immediateContext->OMSetDepthStencilState(NULL, 0); // failed attempt to fix intref
-    m_depthStencilState->Release();
+    assert(m_depthStencilStateStack.size() == 1);
+    delete m_depthStencilState;
     m_depthStencilView->Release();
 
     // CreateEventMarkerInterface
@@ -198,31 +202,11 @@ void Device::CreateDepthBuffer()
     SetDebugObjectName(m_depthBuffer, "DepthTexture");
 
     // create the state
-    D3D11_DEPTH_STENCIL_DESC dsDesc;
-
-    dsDesc.DepthEnable = true;
-    dsDesc.DepthWriteMask = D3D11_DEPTH_WRITE_MASK_ALL;
-    dsDesc.DepthFunc = D3D11_COMPARISON_LESS;
-
-    dsDesc.StencilEnable = true;
-    dsDesc.StencilReadMask = 0xFF;
-    dsDesc.StencilWriteMask = 0xFF;
-
-    dsDesc.FrontFace.StencilFailOp = D3D11_STENCIL_OP_KEEP;
-    dsDesc.FrontFace.StencilDepthFailOp = D3D11_STENCIL_OP_INCR;
-    dsDesc.FrontFace.StencilPassOp = D3D11_STENCIL_OP_KEEP;
-    dsDesc.FrontFace.StencilFunc = D3D11_COMPARISON_ALWAYS;
-
-    dsDesc.BackFace.StencilFailOp = D3D11_STENCIL_OP_KEEP;
-    dsDesc.BackFace.StencilDepthFailOp = D3D11_STENCIL_OP_DECR;
-    dsDesc.BackFace.StencilPassOp = D3D11_STENCIL_OP_KEEP;
-    dsDesc.BackFace.StencilFunc = D3D11_COMPARISON_ALWAYS;
-
-    hr = m_device->CreateDepthStencilState(&dsDesc, &m_depthStencilState);
-    assert(SUCCEEDED(hr));
+    DepthStencilStateSetup dsSetup;
+    m_depthStencilState = CreateDepthStencilState(ResourceName("DefaultDSS"), dsSetup);
 
     // Bind depth stencil state
-    m_immediateContext->OMSetDepthStencilState(m_depthStencilState, 1);
+    PushDepthStencilState(m_depthStencilState);
 
     D3D11_DEPTH_STENCIL_VIEW_DESC descDSV;
     descDSV.Format = DXGI_FORMAT_D32_FLOAT_S8X24_UINT;
@@ -404,6 +388,11 @@ BlendState* Device::CreateBlendState(const ResourceName& debugName, const BlendS
 RasteriserState* Device::CreateRasteriserState(const ResourceName& debugName, const RasteriserStateSetup& setup)
 {
     return DX11RasteriserState::Create(m_device, debugName, setup);
+}
+
+DepthStencilState* Device::CreateDepthStencilState(const ResourceName& debugName, const DepthStencilStateSetup& setup)
+{
+    return DX11DepthStencilState::Create(m_device, debugName, setup);
 }
 
 // semantics: https://msdn.microsoft.com/en-us/library/windows/desktop/bb509647(v=vs.85).aspx
@@ -689,6 +678,25 @@ void Device::PopRasteriserState()
     DX11RasteriserState* deviceState = (DX11RasteriserState*)state;
 
     m_immediateContext->RSSetState(deviceState->m_state);
+}
+
+void Device::PushDepthStencilState(DepthStencilState* state)
+{
+    DX11DepthStencilState* deviceState = (DX11DepthStencilState*)state;
+
+    m_depthStencilStateStack.push_back(state);
+    m_immediateContext->OMSetDepthStencilState(deviceState->m_state, 1); // nb. not currently StencilRef (1)
+}
+
+void Device::PopDepthStencilState()
+{
+    m_depthStencilStateStack.pop_back();
+
+    assert(m_depthStencilStateStack.size());
+    DepthStencilState* state = m_depthStencilStateStack.back();
+    DX11DepthStencilState* deviceState = (DX11DepthStencilState*)state;
+
+    m_immediateContext->OMSetDepthStencilState(deviceState->m_state, 1);
 }
 
 void Device::PushDebugEvent(const char* text)

@@ -23,6 +23,8 @@ class BlendState;
 class BlendStateSetup;
 class RasteriserState;
 class RasteriserStateSetup;
+class DepthStencilState;
+class DepthStencilStateSetup;
 
 class Device
 {
@@ -66,6 +68,7 @@ public:
     TextureSampler* CreateTextureSampler(const TextureSamplerSetup& samplerSetup);
     BlendState* CreateBlendState(const ResourceName& debugName, const BlendStateSetup& setup);
     RasteriserState* CreateRasteriserState(const ResourceName& debugName, const RasteriserStateSetup& setup);
+    DepthStencilState* CreateDepthStencilState(const ResourceName& debugName, const DepthStencilStateSetup& setup);
 
     void* Map(VertexBuffer* vertexBuffer);
     void Unmap(VertexBuffer* vertexBuffer);
@@ -102,6 +105,9 @@ public:
     void PushRasteriserState(RasteriserState* state);
     void PopRasteriserState();
 
+    void PushDepthStencilState(DepthStencilState* state);
+    void PopDepthStencilState();
+
     void PushDebugEvent(const char* text);
     void PopDebugEvent();
 
@@ -136,7 +142,7 @@ private:
     struct ID3DUserDefinedAnnotation* m_annotation;
 
     struct ID3D11Texture2D* m_depthBuffer;
-    struct ID3D11DepthStencilState* m_depthStencilState;
+    DepthStencilState* m_depthStencilState;
     struct ID3D11DepthStencilView* m_depthStencilView;
 
     struct ID3D11RenderTargetView* m_backBuffer; // TODO: add 'view'
@@ -189,6 +195,9 @@ private:
 
     RasteriserState* m_defaultRasteriserState;
     std::vector<RasteriserState*> m_rasteriserStateStack;
+
+    DepthStencilState* m_defaultDepthStencilState;
+    std::vector<DepthStencilState*> m_depthStencilStateStack;
 };
 
 class DebugEvent
