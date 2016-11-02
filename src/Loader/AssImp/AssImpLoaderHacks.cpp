@@ -12,6 +12,10 @@ void AssImpLoaderHack_Set(const char* sceneFilename)
     {
         g_assImpLoaderHack = ClaraCubeWithDuplicatedVertices;
     }
+    else if (!strcmp(sceneFilename, "models\\karen\\Karen_Suit.dae"))
+    {
+        g_assImpLoaderHack = KarenMeshWithInvalidUVChannel;
+    }
 }
 
 AssImpLoaderHacks AssImpLoaderHack_Get()

@@ -299,6 +299,11 @@ ID3D11ShaderResourceView* Device::LoadTexture(LPCTSTR srcFile)
 {
     ID3D11ShaderResourceView* view;
 
+    // most samples i have seem to try to load from full paths, generally the textures are in the same dir
+    LPCTSTR lastSlash = wcsrchr(srcFile, L'/');
+    if (lastSlash)
+        srcFile = lastSlash + 1;
+
     // we could use D3DX11CreateShaderResourceViewFromFile(), but D3DX isn't in Windows8+
     // see https://msdn.microsoft.com/en-us/library/windows/desktop/ff476283(v=vs.85).aspx
     // which advises DirectXTK or DirectXText (the latter loads jpg)
@@ -353,10 +358,6 @@ ID3D11ShaderResourceView* Device::LoadTexture(LPCTSTR srcFile)
     else
     {
         ID3D11Resource* texture;
-
-        LPCTSTR lastSlash = wcsrchr(srcFile, L'/');
-        if (lastSlash)
-            srcFile = lastSlash + 1;
 
         HRESULT hr = DirectX::CreateWICTextureFromFile(
             m_device,

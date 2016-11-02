@@ -140,6 +140,17 @@ void AssImpLoadScene(const char* filename, SceneObject* attachObject)
     else
     {
         RecursiveImport(filename, scene, scene->mRootNode, attachObject);
+
+        if (AssImpLoaderHack_Get() == KarenMeshWithInvalidUVChannel)
+        {
+            float scale = 3;
+            DirectX::XMMATRIX matrix = attachObject->GetLocalMatrix();
+            DirectX::XMMATRIX scaleMatrix = DirectX::XMMatrixScaling(scale, scale, scale);
+            DirectX::XMMATRIX newMatrix = DirectX::XMMatrixMultiply(matrix, scaleMatrix);
+
+            attachObject->SetLocalMatrix(newMatrix);
+        }
+
         aiReleaseImport(scene);
     }
 
