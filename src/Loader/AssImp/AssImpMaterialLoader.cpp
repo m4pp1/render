@@ -1,6 +1,7 @@
 #include "stdafx.h"
 #include "Material/MaterialManager.h"
 #include "Material/MaterialSetup.h"
+#include "DebugUtil/Log.h"
 #include "Device.h" // purely for TANGENT_SPACE_LIGHTING debug
 
 #include "contrib/assimp/include/material.h"
@@ -88,6 +89,30 @@ Material* AssImpLoadMaterial(aiMaterial* data, const std::string& name)
         textureSetup.m_textureType = TextureType_Height;
 
         materialSetup.m_texture.push_back(textureSetup);
+    }
+
+    for (unsigned int tt = 0; tt < aiTextureType_UNKNOWN; ++tt)
+    {
+        aiTextureType texType = (aiTextureType)tt;
+        int num = data->GetTextureCount(texType);
+        switch (texType)
+        {
+        case aiTextureType_NONE:
+        case aiTextureType_DIFFUSE:
+        case aiTextureType_HEIGHT:
+            break;
+        default:
+            if (num)
+            {
+                Log("%s: material ignored texture type %d\n", name.c_str(), texType);
+                for (unsigned int t = 0; t < data->GetTextureCount(texType); ++t)
+                {
+                    TextureSetup textureSetup;
+                    PopulateTextureSetup(textureSetup, data, texType, t);
+                    Log("- %s\n", textureSetup.m_path.c_str());
+                }
+            }
+        }
     }
 
     aiColor3D diffuseColour;
