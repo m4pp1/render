@@ -39,6 +39,19 @@ void PopulateTextureSetup(TextureSetup& textureSetup, aiMaterial* materialData, 
     textureSetup.m_uvSource = texCoordIndex;
 }
 
+TextureType Convert(const aiTextureType textureType)
+{
+    switch (textureType)
+    {
+    case aiTextureType_DIFFUSE:     return TextureType_Diffuse;
+    case aiTextureType_SPECULAR:    return TextureType_Specular;
+    case aiTextureType_NORMALS:     return TextureType_Normal;
+    case aiTextureType_HEIGHT:      return TextureType_Height;
+    }
+
+    return num_TextureType;
+}
+
 Material* AssImpLoadMaterial(aiMaterial* data, const std::string& name)
 {
     MaterialSetup materialSetup;
@@ -51,85 +64,30 @@ Material* AssImpLoadMaterial(aiMaterial* data, const std::string& name)
         materialSetup.m_name = materialName.C_Str();
     }
 
-    for (unsigned int t = 0; t < data->GetTextureCount(aiTextureType_DIFFUSE); ++t)
-    {
-        TextureSetup textureSetup;
-        PopulateTextureSetup(textureSetup, data, aiTextureType_DIFFUSE, t);
-        textureSetup.m_textureType = TextureType_Diffuse;
-
-        materialSetup.m_texture.push_back(textureSetup);
-    }
-
-    for (unsigned int t = 0; t < data->GetTextureCount(aiTextureType_SPECULAR); ++t)
-    {
-        TextureSetup textureSetup;
-        PopulateTextureSetup(textureSetup, data, aiTextureType_SPECULAR, t);
-
-        #if 0 // hack for ladybug.dae (the fbx recognises HEIGHT correctly)
-        char name[512];
-        strcpy_s(name, textureSetup.m_path.c_str());
-        char* ext = strrchr(name, '.');
-        if (ext)
-        {
-            *ext = 0;
-            if (strlen(name) > 4 && !strcmp(name + strlen(name) - 4, "bump"))
-            {
-                textureSetup.m_textureType = TextureType_Height;
-            }
-        }
-        #endif
-
-        if (textureSetup.m_textureType == TextureType_Height)
-            materialSetup.m_texture.push_back(textureSetup);
-    }
-
-    for (unsigned int t = 0; t < data->GetTextureCount(aiTextureType_HEIGHT); ++t)
-    {
-        TextureSetup textureSetup;
-        PopulateTextureSetup(textureSetup, data, aiTextureType_HEIGHT, t);
-        textureSetup.m_textureType = TextureType_Height;
-
-        materialSetup.m_texture.push_back(textureSetup);
-    }
-
-    for (unsigned int t = 0; t < data->GetTextureCount(aiTextureType_NORMALS); ++t)
-    {
-        TextureSetup textureSetup;
-        PopulateTextureSetup(textureSetup, data, aiTextureType_NORMALS, t);
-        textureSetup.m_textureType = TextureType_Normal;
-
-        materialSetup.m_texture.push_back(textureSetup);
-    }
-
-    for (unsigned int t = 0; t < data->GetTextureCount(aiTextureType_SPECULAR); ++t)
-    {
-        TextureSetup textureSetup;
-        PopulateTextureSetup(textureSetup, data, aiTextureType_SPECULAR, t);
-        textureSetup.m_textureType = TextureType_Specular;
-
-        materialSetup.m_texture.push_back(textureSetup);
-    }
-
     for (unsigned int tt = 0; tt < aiTextureType_UNKNOWN; ++tt)
     {
         aiTextureType texType = (aiTextureType)tt;
-        int num = data->GetTextureCount(texType);
-        switch (texType)
+        TextureType nativeTexType = Convert(texType);
+
+        if (nativeTexType != num_TextureType)
         {
-        case aiTextureType_NONE:
-        case aiTextureType_DIFFUSE:
-        case aiTextureType_HEIGHT:
-            break;
-        default:
-            if (num)
+            for (unsigned int t = 0; t < data->GetTextureCount(texType); ++t)
             {
-                Log("%s: material ignored texture type %d\n", name.c_str(), texType);
-                for (unsigned int t = 0; t < data->GetTextureCount(texType); ++t)
-                {
-                    TextureSetup textureSetup;
-                    PopulateTextureSetup(textureSetup, data, texType, t);
-                    Log("- %s\n", textureSetup.m_path.c_str());
-                }
+                TextureSetup textureSetup;
+                PopulateTextureSetup(textureSetup, data, texType, t);
+                textureSetup.m_textureType = nativeTexType;
+
+                materialSetup.m_texture.push_back(textureSetup);
+            }
+        }
+        else if (data->GetTextureCount(texType))
+        {
+            Log("%s: material ignored texture type %d\n", name.c_str(), texType);
+            for (unsigned int t = 0; t < data->GetTextureCount(texType); ++t)
+            {
+                TextureSetup textureSetup;
+                PopulateTextureSetup(textureSetup, data, texType, t);
+                Log("- %s\n", textureSetup.m_path.c_str());
             }
         }
     }
