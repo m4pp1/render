@@ -2,6 +2,7 @@
 #include "Loader/AssImp/AssImpMeshLoader.h"
 #include "Loader/AssImp/AssImpSkinnedSkeletonLoader.h"
 #include "Loader/AssImp/AssImpAnimationLoader.h"
+#include "Loader/AssImp/AssImpLoaderHacks.h"
 #include "Mesh/Mesh.h"
 #include "Shader/ShaderCode.h"
 #include "Device.h"
@@ -21,6 +22,9 @@ extern wchar_t g_prevWorkingDirectory[512]; // AssImpSceneLoader.cpp
 
 Mesh* AssImpLoadMesh(const struct aiMesh* mesh, Material* material, const struct aiScene* srcScene, const struct aiNode* meshNode)
 {
+    if (AssImpLoaderHack_Get() == ClaraCubeWithDuplicatedVertices)
+        const_cast<aiMesh*>(mesh)->mNumVertices = 24; // hack for cube.fbx
+
     Skeleton* skeleton = NULL;
     AnimationSet* animSet = NULL;
     MeshWeightData meshWeightData;
@@ -33,7 +37,7 @@ Mesh* AssImpLoadMesh(const struct aiMesh* mesh, Material* material, const struct
         animSet = AssImpLoadAnimationSet(skeleton, srcScene);
     }
 
-    bool hasUV = mesh->HasTextureCoords(0) && (material->HasDiffuseTexture() || material->HasHeightTexture());
+    bool hasUV = mesh->HasTextureCoords(0) && (material->HasDiffuseTexture() || material->HasHeightTexture() || material->HasNormalTexture());
     bool hasNormals = mesh->HasNormals();
     bool hasVertexColours = mesh->HasVertexColors(0);
     bool hasMeshColour = material->HasDiffuseColour();
@@ -53,7 +57,7 @@ Mesh* AssImpLoadMesh(const struct aiMesh* mesh, Material* material, const struct
     ShaderCodeSetup vertexSetup(ShaderType_Vertex, L"SimpleVertex.hlsl");
     ShaderCodeSetup pixelSetup(ShaderType_Pixel, L"SimplePixel.hlsl");
 
-    if (hasUV)
+    if (hasUV && material->HasDiffuseTexture())
     {
         vertexSetup.AddDefine("DIFFUSE_TEXTURE", "1");
         pixelSetup.AddDefine("DIFFUSE_TEXTURE", "1");
@@ -71,6 +75,12 @@ Mesh* AssImpLoadMesh(const struct aiMesh* mesh, Material* material, const struct
         {
             vertexSetup.AddDefine("SPECULAR_LIGHTING", "1");
             pixelSetup.AddDefine ("SPECULAR_LIGHTING", "1");
+        }
+
+        if (material->HasNormalTexture())
+        {
+            vertexSetup.AddDefine("NORMAL_TEXTURE", "1");
+            pixelSetup.AddDefine("NORMAL_TEXTURE", "1");
         }
 
         if (material->HasHeightTexture())

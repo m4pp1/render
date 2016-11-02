@@ -28,6 +28,14 @@ Material::Material(const MaterialSetup& setup)
             }
             break;
 
+        case TextureType_Normal:
+            if (textureSetup.m_uvSource == 0)
+            {
+                m_normalTexture = TextureManager::Load(textureSetup.m_path);
+                m_normalSampler = Device::Get()->CreateTextureSampler(textureSetup.m_sampler);
+            }
+            break;
+
         case TextureType_Height:
             if (textureSetup.m_uvSource == 0)
             {
@@ -60,6 +68,13 @@ Material::~Material()
         TextureManager::Free(m_diffuseTexture);
         assert(m_diffuseSampler);
         delete m_diffuseSampler;
+    }
+
+    if (m_normalTexture)
+    {
+        TextureManager::Free(m_normalTexture);
+        assert(m_normalSampler);
+        delete m_normalSampler;
     }
 
     if (m_heightTexture)

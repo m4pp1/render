@@ -223,6 +223,9 @@
     <ClCompile Include="src\DebugUtil\Log.cpp">
       <Filter>Renderer\DebugUtil</Filter>
     </ClCompile>
+    <ClCompile Include="src\Loader\AssImp\AssImpLoaderHacks.cpp">
+      <Filter>Renderer\Loader\AssImp</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="src\Camera.h">
@@ -518,6 +521,9 @@
     </ClInclude>
     <ClInclude Include="src\DX11\DX11Material.h">
       <Filter>Renderer\DX11</Filter>
+    </ClInclude>
+    <ClInclude Include="src\Loader\AssImp\AssImpLoaderHacks.h">
+      <Filter>Renderer\Loader\AssImp</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>

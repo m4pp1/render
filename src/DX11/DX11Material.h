@@ -12,32 +12,30 @@ public:
     {
     }
 
-    void Set(ID3D11DeviceContext* context)
+    enum TextureSlot
     {
         // TODO: support for more than one diffuse texture?
-        enum TextureSlot
-        {
-            TextureSlot_Diffuse0 = 0,
-            TextureSlot_Height0,
-        };
+        TextureSlot_Diffuse0 = 0,
+        TextureSlot_Normal0,
+        TextureSlot_Height0,
+    };
 
-        DX11TextureSampler* sampler;
-        DX11Texture* texture;
+    void Set(ID3D11DeviceContext* context)
+    {
+        SetHelper(context, TextureSlot_Diffuse0, m_diffuseSampler, m_diffuseTexture);
+        SetHelper(context, TextureSlot_Normal0, m_normalSampler, m_normalTexture);
+        SetHelper(context, TextureSlot_Height0, m_heightSampler, m_heightTexture);
+    }
 
-        sampler = (DX11TextureSampler*)m_diffuseSampler;
-        texture = (DX11Texture*)m_diffuseTexture;
+private:
+    void SetHelper(ID3D11DeviceContext* context, TextureSlot slot, TextureSampler* sampler, Texture* texture)
+    {
+        DX11TextureSampler* nativeSampler = (DX11TextureSampler*)sampler;
+        DX11Texture* nativeTexture = (DX11Texture*)texture;
         if (texture)
         {
-            context->PSSetSamplers((UINT)TextureSlot_Diffuse0, 1, &sampler->m_samplerState);
-            context->PSSetShaderResources((UINT)TextureSlot_Diffuse0, 1, &texture->m_view);
-        }
-
-        sampler = (DX11TextureSampler*)m_heightSampler;
-        texture = (DX11Texture*)m_heightTexture;
-        if (texture)
-        {
-            context->PSSetSamplers((UINT)TextureSlot_Height0, 1, &sampler->m_samplerState);
-            context->PSSetShaderResources((UINT)TextureSlot_Height0, 1, &texture->m_view);
+            context->PSSetSamplers((UINT)slot, 1, &nativeSampler->m_samplerState);
+            context->PSSetShaderResources((UINT)slot, 1, &nativeTexture->m_view);
         }
     }
 };

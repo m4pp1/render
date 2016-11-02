@@ -91,6 +91,15 @@ Material* AssImpLoadMaterial(aiMaterial* data, const std::string& name)
         materialSetup.m_texture.push_back(textureSetup);
     }
 
+    for (unsigned int t = 0; t < data->GetTextureCount(aiTextureType_NORMALS); ++t)
+    {
+        TextureSetup textureSetup;
+        PopulateTextureSetup(textureSetup, data, aiTextureType_NORMALS, t);
+        textureSetup.m_textureType = TextureType_Normal;
+
+        materialSetup.m_texture.push_back(textureSetup);
+    }
+
     for (unsigned int tt = 0; tt < aiTextureType_UNKNOWN; ++tt)
     {
         aiTextureType texType = (aiTextureType)tt;

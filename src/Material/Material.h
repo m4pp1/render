@@ -16,6 +16,7 @@ public:
     const bool HasSpecularColour() const { return m_hasSpecularColour; }
     const bool HasDiffuseTexture() const { return (m_diffuseTexture != NULL); }
     const bool HasHeightTexture() const { return (m_heightTexture != NULL);  }
+    const bool HasNormalTexture() const { return (m_normalTexture != NULL); }
 
 protected:
     Material(const MaterialSetup& setup);
@@ -31,6 +32,9 @@ private:
 protected:
     class Texture* m_diffuseTexture;
     class TextureSampler* m_diffuseSampler;
+
+    class Texture* m_normalTexture;
+    class TextureSampler* m_normalSampler;
 
     class Texture* m_heightTexture;
     class TextureSampler* m_heightSampler;

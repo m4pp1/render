@@ -2,6 +2,7 @@
 #include "Loader/AssImp/AssImpSceneLoader.h"
 #include "Loader/AssImp/AssImpMaterialLoader.h"
 #include "Loader/AssImp/AssImpMeshLoader.h"
+#include "Loader/AssImp/AssImpLoaderHacks.h"
 #include "SceneObject/MeshSceneObject.h"
 #include "DebugUtil/Log.h"
 
@@ -98,6 +99,8 @@ void AssImpLoadScene(const char* filename, SceneObject* attachObject)
         assert(false); // failed to change directory
         return;
     }
+
+    AssImpLoaderHack_Set(filename);
 
     const aiScene* scene = aiImportFile(basename,
         aiProcess_CalcTangentSpace |

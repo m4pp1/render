@@ -5,6 +5,7 @@
 enum TextureType
 {
     TextureType_Diffuse,
+    TextureType_Normal,
     TextureType_Height,
 
     num_TextureType

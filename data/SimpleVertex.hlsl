@@ -42,7 +42,7 @@ struct VS_INPUT
     float3 vTangent     : TANGENT;
     #endif
 
-    #ifdef DIFFUSE_TEXTURE
+    #if defined(DIFFUSE_TEXTURE) || defined(NORMAL_TEXTURE)
     float2 vTexcoord    : TEXCOORD0;
     #endif
 
@@ -64,7 +64,7 @@ struct VS_OUTPUT
     float3 vTangent     : TANGENT;
 #endif
 
-    #ifdef DIFFUSE_TEXTURE
+    #if defined(DIFFUSE_TEXTURE) || defined(NORMAL_TEXTURE)
     float2 vTexcoord    : TEXCOORD0;
     #endif
 
@@ -128,7 +128,7 @@ VS_OUTPUT main(VS_INPUT Input)
     Output.vColour = Input.vColour;
     #endif
 
-    #ifdef DIFFUSE_TEXTURE
+    #if defined(DIFFUSE_TEXTURE) || defined(NORMAL_TEXTURE)
     Output.vTexcoord = Input.vTexcoord;
     #endif
 

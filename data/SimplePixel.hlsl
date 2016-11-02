@@ -47,9 +47,14 @@ Texture2D    g_txDiffuse : register(t0);
 SamplerState g_samDiffuse : register(s0);
 #endif
 
+#ifdef NORMAL_TEXTURE
+Texture2D    g_txNormal : register(t1);
+SamplerState g_samNormal : register(s1);
+#endif
+
 #ifdef CLUNKY_HEIGHTMAP
-Texture2D    g_txHeight : register(t1);
-SamplerState g_samHeight : register(s1);
+Texture2D    g_txHeight : register(t2);
+SamplerState g_samHeight : register(s2);
 #endif
 
 //--------------------------------------------------------------------------------------
@@ -63,7 +68,7 @@ struct PS_INPUT // TODO: it sucks we have to duplciate this in SimpleVertex and 
     float3 vTangent     : TANGENT;
     #endif
 
-    #ifdef DIFFUSE_TEXTURE
+    #if defined(DIFFUSE_TEXTURE) || defined(NORMAL_TEXTURE)
     float2 vTexcoord    : TEXCOORD0;
     #endif
 
@@ -144,6 +149,19 @@ float4 main(PS_INPUT Input) : SV_TARGET
     Input.vNormal.xyz = normalize(cross(va, vb));
     #endif
 #endif
+    #endif
+
+    #ifdef NORMAL_TEXTURE
+    float3 vBump = g_txNormal.Sample(g_samNormal, Input.vTexcoord); // forced to use UV0 for now
+
+    // texture scale to normal scale
+    vBump = (vBump * 2.0f) - 1.0f;
+    // transform texture space to world space
+    Input.vNormal =
+        vBump.x * Input.vTangent +
+        vBump.y * Input.vBiNormal +
+        vBump.z * Input.vNormal;
+    Input.vNormal = normalize(Input.vNormal);
     #endif
 
     #ifdef DIFFUSE_LIGHTING
