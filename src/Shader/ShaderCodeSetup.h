@@ -39,6 +39,26 @@ public:
         m_defines.push_back(temp);
     }
 
+    void AddTextureDefines(const char* name, const unsigned int uvChannel)
+    {
+        AddDefine(name, "1");
+
+        {
+            char coordName[64];
+            char coordValue[64];
+
+            sprintf_s(coordName, "%s_TEXCOORD", name);
+            sprintf_s(coordValue, "Input.vTexCoord%d", uvChannel);
+            AddDefine(coordName, coordValue);
+        }
+
+        {
+            char usedText[64];
+            sprintf_s(usedText, "HAS_UV_CHANNEL_%d", uvChannel);
+            AddDefine(usedText, "1");
+        }
+    }
+
     void SetProfile(LPCSTR profile) { m_profile = profile; }
     void SetEntryPoint(LPCSTR entryPoint) { m_entryPoint = entryPoint; }
 

@@ -42,8 +42,16 @@ struct VS_INPUT
     float3 vTangent     : TANGENT;
     #endif
 
-    #if defined(DIFFUSE_TEXTURE) || defined(NORMAL_TEXTURE)
-    float2 vTexcoord    : TEXCOORD0;
+    #ifdef HAS_UV_CHANNEL_0
+    float2 vTexCoord0   : TEXCOORD0;
+    #endif
+
+    #ifdef HAS_UV_CHANNEL_1
+    float2 vTexCoord1   : TEXCOORD1;
+    #endif
+
+    #ifdef HAS_UV_CHANNEL_2
+    float2 vTexCoord2   : TEXCOORD2;
     #endif
 
     #ifdef VERTEX_COLOURS
@@ -62,26 +70,38 @@ struct VS_OUTPUT
     float3 vNormal      : NORMAL;
     float3 vBiNormal    : BINORMAL;
     float3 vTangent     : TANGENT;
-#endif
+    #endif
 
-    #if defined(DIFFUSE_TEXTURE) || defined(NORMAL_TEXTURE)
-    float2 vTexcoord    : TEXCOORD0;
+    #ifdef HAS_UV_CHANNEL_0
+    float2 vTexCoord0   : TEXCOORD0;
+    #endif
+
+    #ifdef HAS_UV_CHANNEL_1
+    float2 vTexCoord1   : TEXCOORD1;
+    #endif
+
+    #ifdef HAS_UV_CHANNEL_2
+    float2 vTexCoord2   : TEXCOORD2;
     #endif
 
     #ifdef SPECULAR_LIGHTING
-    float3 vPositionView : TEXCOORD1;
+        #ifdef TANGENT_SPACE_LIGHTING
+            float3 vPositionView : TEXCOORD3;
+        #else
+            float3 vPositionWorld : TEXCOORD3;
+        #endif
+    #endif
+
+    #ifdef HEIGHTMAP_TEXTURE
+    float2 vTexCoordT : TEXCOORD4;
+    float2 vTexCoordB : TEXCOORD5;
+    float2 vTexCoordL : TEXCOORD6;
+    float2 vTexCoordR : TEXCOORD7;
     #endif
 
     #ifdef VERTEX_COLOURS
     float4 vColour      : COLOR0;
     #endif
-
-#ifdef CLUNKY_HEIGHTMAP
-    float2 vTexcoordT : TEXCOORD2;
-    float2 vTexcoordB : TEXCOORD3;
-    float2 vTexcoordL : TEXCOORD4;
-    float2 vTexcoordR : TEXCOORD5;
-#endif
 
     float4 vPositionClip    : SV_POSITION;
 
@@ -121,15 +141,27 @@ VS_OUTPUT main(VS_INPUT Input)
     #endif
 
     #ifdef SPECULAR_LIGHTING
+        #ifdef TANGENT_SPACE_LIGHTING
         Output.vPositionView = mul(outPosition, xform);
+        #else
+        Output.vPositionWorld = mul(outPosition, xform);
+        #endif
     #endif
 
     #ifdef VERTEX_COLOURS
     Output.vColour = Input.vColour;
     #endif
 
-    #if defined(DIFFUSE_TEXTURE) || defined(NORMAL_TEXTURE)
-    Output.vTexcoord = Input.vTexcoord;
+    #ifdef HAS_UV_CHANNEL_0
+    Output.vTexCoord0 = Input.vTexCoord0;
+    #endif
+
+    #ifdef HAS_UV_CHANNEL_1
+    Output.vTexCoord1 = Input.vTexCoord1;
+    #endif
+
+    #ifdef HAS_UV_CHANNEL_2
+    Output.vTexCoord2 = Input.vTexCoord2;
     #endif
 
     #ifdef LIGHTING
@@ -138,11 +170,11 @@ VS_OUTPUT main(VS_INPUT Input)
     Output.vTangent  = normalize(mul(Input.vTangent,  xform));
     #endif
 
-    #ifdef CLUNKY_HEIGHTMAP
-    Output.vTexcoordT = Input.vTexcoord - float2(0, g_mOneOverHeightMapSize.y);
-    Output.vTexcoordB = Input.vTexcoord + float2(0, g_mOneOverHeightMapSize.y);
-    Output.vTexcoordL = Input.vTexcoord - float2(g_mOneOverHeightMapSize.x, 0);
-    Output.vTexcoordR = Input.vTexcoord + float2(g_mOneOverHeightMapSize.x, 0);
+    #ifdef HEIGHTMAP_TEXTURE
+    Output.vTexCoordT = HEIGHTMAP_TEXTURE_TEXCOORD - float2(0, g_mOneOverHeightMapSize.y);
+    Output.vTexCoordB = HEIGHTMAP_TEXTURE_TEXCOORD + float2(0, g_mOneOverHeightMapSize.y);
+    Output.vTexCoordL = HEIGHTMAP_TEXTURE_TEXCOORD - float2(g_mOneOverHeightMapSize.x, 0);
+    Output.vTexCoordR = HEIGHTMAP_TEXTURE_TEXCOORD + float2(g_mOneOverHeightMapSize.x, 0);
     #endif
 
     //float size = 1.0f;

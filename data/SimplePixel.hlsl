@@ -52,7 +52,7 @@ Texture2D    g_txNormal : register(t1);
 SamplerState g_samNormal : register(s1);
 #endif
 
-#ifdef CLUNKY_HEIGHTMAP
+#ifdef HEIGHTMAP_TEXTURE
 Texture2D    g_txHeight : register(t2);
 SamplerState g_samHeight : register(s2);
 #endif
@@ -68,23 +68,35 @@ struct PS_INPUT // TODO: it sucks we have to duplciate this in SimpleVertex and 
     float3 vTangent     : TANGENT;
     #endif
 
-    #if defined(DIFFUSE_TEXTURE) || defined(NORMAL_TEXTURE)
-    float2 vTexcoord    : TEXCOORD0;
+    #ifdef HAS_UV_CHANNEL_0
+    float2 vTexCoord0   : TEXCOORD0;
+    #endif
+
+    #ifdef HAS_UV_CHANNEL_1
+    float2 vTexCoord1   : TEXCOORD1;
+    #endif
+
+    #ifdef HAS_UV_CHANNEL_2
+    float2 vTexCoord2   : TEXCOORD2;
     #endif
 
     #ifdef SPECULAR_LIGHTING
-    float3 vPositionView : TEXCOORD1;
+        #ifdef TANGENT_SPACE_LIGHTING
+            float3 vPositionView : TEXCOORD3;
+        #else
+            float3 vPositionWorld : TEXCOORD3;
+        #endif
+    #endif
+
+    #ifdef HEIGHTMAP_TEXTURE
+    float2 vTexCoordT : TEXCOORD4;
+    float2 vTexCoordB : TEXCOORD5;
+    float2 vTexCoordL : TEXCOORD6;
+    float2 vTexCoordR : TEXCOORD7;
     #endif
 
     #ifdef VERTEX_COLOURS
     float4 vColour      : COLOR0;
-    #endif
-
-    #ifdef CLUNKY_HEIGHTMAP
-    float2 vTexcoordT : TEXCOORD2;
-    float2 vTexcoordB : TEXCOORD2;
-    float2 vTexcoordL : TEXCOORD3;
-    float2 vTexcoordR : TEXCOORD4;
     #endif
 };
 
@@ -96,7 +108,7 @@ float4 main(PS_INPUT Input) : SV_TARGET
     float4 colour = float4(1,1,1,1);
 
     #ifdef DIFFUSE_TEXTURE
-    colour = g_txDiffuse.Sample(g_samDiffuse, Input.vTexcoord);
+    colour = g_txDiffuse.Sample(g_samDiffuse, DIFFUSE_TEXTURE_TEXCOORD);
     #endif
 
     #ifdef OBJECT_COLOUR
@@ -110,58 +122,36 @@ float4 main(PS_INPUT Input) : SV_TARGET
     #ifdef LIGHTING
     float fLighting = g_fAmbient;
 
-    #ifdef CLUNKY_HEIGHTMAP
-    float fHeight = g_txHeight.Sample(g_samHeight, Input.vTexcoord).r; // forced to use UV0 for now
-#if 0
-    fHeight = (fHeight - 0.5f) * 1.0f;
-    Input.vNormal = normalize(Input.vNormal + (g_vLightDir * fHeight)); // push normal towards light
-#elif 0
-    Input.vNormal *= fHeight;
-#else
-    float fHeightT = g_txHeight.Sample(g_samHeight, Input.vTexcoordT).r;
-    float fHeightB = g_txHeight.Sample(g_samHeight, Input.vTexcoordB).r;
-    float fHeightL = g_txHeight.Sample(g_samHeight, Input.vTexcoordL).r;
-    float fHeightR = g_txHeight.Sample(g_samHeight, Input.vTexcoordR).r;
-    float fHeightC = fHeight;
+    #ifdef HEIGHTMAP_TEXTURE
+    {
+        float fHeightT = g_txHeight.Sample(g_samHeight, Input.vTexCoordT).r;
+        float fHeightB = g_txHeight.Sample(g_samHeight, Input.vTexCoordB).r;
+        float fHeightL = g_txHeight.Sample(g_samHeight, Input.vTexCoordL).r;
+        float fHeightR = g_txHeight.Sample(g_samHeight, Input.vTexCoordR).r;
 
-    #if 0 // debug:
-    fHeightT = 0;//Input.vTexcoord.y;
-    fHeightB = 0;// Input.vTexcoord.y + 1.0f / 672.0f;//g_txHeight.Sample(g_samHeight, Input.vTexcoordB).r;
-    fHeightL = Input.vTexcoord.x;
-    fHeightR = pow(Input.vTexcoord.x + 1.0f / 259.0f, 0.4f);
-    #endif
-
-    #if 1
-    Input.vNormal.x = fHeightR - fHeightL;//(fHeightL - fHeightC) + (fHeightC - fHeightR);
-    Input.vNormal.z = fHeightT - fHeightB;//(fHeightT - fHeightC) + (fHeightC - fHeightB);
-    Input.vNormal.y = sqrt(
-        (Input.vNormal.y * Input.vNormal.y) +
-        (Input.vNormal.x * Input.vNormal.x));
-    Input.vNormal = normalize(Input.vNormal);
-    Input.vNormal = mul(Input.vNormal, g_mView);
-    #elif 0
-    float3 tangent  = Input.vTangent  * (fHeightR - fHeightL);
-    float3 binormal = Input.vBiNormal * (fHeightB - fHeightT);
-    Input.vNormal.xyz = normalize(cross(tangent, binormal));
-    #else
-    float3 va = /*normalize(float3(1, fHeightT - fHeightB, 0));*/normalize(float3(1, 0, fHeightT - fHeightB));
-    float3 vb = /*normalize(float3(0, fHeightL - fHeightR, 0));*/normalize(float3(0, 1, fHeightL - fHeightR));
-    Input.vNormal.xyz = normalize(cross(va, vb));
-    #endif
-#endif
+        Input.vNormal.x = fHeightR - fHeightL;
+        Input.vNormal.z = fHeightT - fHeightB;
+        Input.vNormal.y = sqrt(
+            (Input.vNormal.y * Input.vNormal.y) +
+            (Input.vNormal.x * Input.vNormal.x));
+        Input.vNormal = normalize(Input.vNormal);
+        Input.vNormal = mul(Input.vNormal, g_mView);
+    }
     #endif
 
     #ifdef NORMAL_TEXTURE
-    float3 vBump = g_txNormal.Sample(g_samNormal, Input.vTexcoord); // forced to use UV0 for now
+    {
+        float3 vBump = g_txNormal.Sample(g_samNormal, NORMAL_TEXTURE_TEXCOORD);
 
-    // texture scale to normal scale
-    vBump = (vBump * 2.0f) - 1.0f;
-    // transform texture space to world space
-    Input.vNormal =
-        vBump.x * Input.vTangent +
-        vBump.y * Input.vBiNormal +
-        vBump.z * Input.vNormal;
-    Input.vNormal = normalize(Input.vNormal);
+        // texture scale to normal scale
+        vBump = (vBump * 2.0f) - 1.0f;
+        // transform texture space to world space
+        Input.vNormal =
+            vBump.x * Input.vTangent +
+            vBump.y * Input.vBiNormal +
+            vBump.z * Input.vNormal;
+        Input.vNormal = normalize(Input.vNormal);
+    }
     #endif
 
     #ifdef DIFFUSE_LIGHTING
@@ -190,7 +180,7 @@ float4 main(PS_INPUT Input) : SV_TARGET
     #else
         // additional ref, per http://stackoverflow.com/questions/26639402/specular-reflection-in-hlsl
         
-        float3 vertexToEye = normalize(g_vEyeWorldPos - Input.vPositionView);
+        float3 vertexToEye = normalize(g_vEyeWorldPos - Input.vPositionWorld);
 
         #if 1 // Blinn–Phong
         float3 L = g_vLightDir; // nb. not negated. so presumably my light vector is wrong

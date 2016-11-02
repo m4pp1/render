@@ -9,8 +9,6 @@
 Material::Material(const MaterialSetup& setup)
     :   m_name(setup.m_name)
     ,   m_refCount(1)
-    ,   m_diffuseTexture(NULL)
-    ,   m_diffuseSampler(NULL)
     ,   m_hasDiffuseColour(false)
     ,   m_hasSpecularColour(false)
 {
@@ -21,29 +19,17 @@ Material::Material(const MaterialSetup& setup)
         switch (textureSetup.m_textureType)
         {
         case TextureType_Diffuse:
-            if (textureSetup.m_uvSource == 0)
-            {
-                m_diffuseTexture = TextureManager::Load(textureSetup.m_path);
-                m_diffuseSampler = Device::Get()->CreateTextureSampler(textureSetup.m_sampler);
-            }
+            m_diffuse.Init(textureSetup);
             break;
 
         case TextureType_Normal:
-            if (textureSetup.m_uvSource == 0)
-            {
-                m_normalTexture = TextureManager::Load(textureSetup.m_path);
-                m_normalSampler = Device::Get()->CreateTextureSampler(textureSetup.m_sampler);
-            }
+            m_normal.Init(textureSetup);
             break;
 
         case TextureType_Height:
-            if (textureSetup.m_uvSource == 0)
-            {
-                m_heightTexture = TextureManager::Load(textureSetup.m_path);
-                m_heightSampler = Device::Get()->CreateTextureSampler(textureSetup.m_sampler);
-                m_oneOverHeightMapW = 1.0f / m_heightTexture->GetWidth();
-                m_oneOverHeightMapH = 1.0f / m_heightTexture->GetHeight();
-            }
+            m_height.Init(textureSetup);
+            m_oneOverHeightMapW = 1.0f / m_height.m_texture->GetWidth();
+            m_oneOverHeightMapH = 1.0f / m_height.m_texture->GetHeight();
             break;
         }
     }
@@ -63,26 +49,9 @@ Material::Material(const MaterialSetup& setup)
 
 Material::~Material()
 {
-    if (m_diffuseTexture)
-    {
-        TextureManager::Free(m_diffuseTexture);
-        assert(m_diffuseSampler);
-        delete m_diffuseSampler;
-    }
-
-    if (m_normalTexture)
-    {
-        TextureManager::Free(m_normalTexture);
-        assert(m_normalSampler);
-        delete m_normalSampler;
-    }
-
-    if (m_heightTexture)
-    {
-        TextureManager::Free(m_heightTexture);
-        assert(m_heightSampler);
-        delete m_heightSampler;
-    }
+    m_diffuse.Free();
+    m_normal.Free();
+    m_height.Free();
 }
 
 void Material::AddRef()
@@ -94,4 +63,24 @@ ULONG Material::Release()
 {
     assert(m_refCount);
     return --m_refCount;
+}
+
+void Material::Slot::Init(const TextureSetup& setup)
+{
+    assert(m_texture == NULL); // no support for reassigning slots. could add Free() if necessary
+    m_texture = TextureManager::Load(setup.m_path);
+    m_sampler = Device::Get()->CreateTextureSampler(setup.m_sampler);
+    m_uvChannel = setup.m_uvSource;
+}
+
+void Material::Slot::Free()
+{
+    if (m_texture)
+    {
+        TextureManager::Free(m_texture);
+        assert(m_sampler);
+        delete m_sampler;
+
+        m_texture = NULL;
+    }
 }

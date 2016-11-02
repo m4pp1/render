@@ -22,20 +22,21 @@ public:
 
     void Set(ID3D11DeviceContext* context)
     {
-        SetHelper(context, TextureSlot_Diffuse0, m_diffuseSampler, m_diffuseTexture);
-        SetHelper(context, TextureSlot_Normal0, m_normalSampler, m_normalTexture);
-        SetHelper(context, TextureSlot_Height0, m_heightSampler, m_heightTexture);
+        SetHelper(context, TextureSlot_Diffuse0, m_diffuse.Get());
+        SetHelper(context, TextureSlot_Normal0, m_normal.Get());
+        SetHelper(context, TextureSlot_Height0, m_height.Get());
     }
 
 private:
-    void SetHelper(ID3D11DeviceContext* context, TextureSlot slot, TextureSampler* sampler, Texture* texture)
+    void SetHelper(ID3D11DeviceContext* context, TextureSlot textureSlot, const Slot* materialSlot)
     {
-        DX11TextureSampler* nativeSampler = (DX11TextureSampler*)sampler;
-        DX11Texture* nativeTexture = (DX11Texture*)texture;
-        if (texture)
+        if (materialSlot)
         {
-            context->PSSetSamplers((UINT)slot, 1, &nativeSampler->m_samplerState);
-            context->PSSetShaderResources((UINT)slot, 1, &nativeTexture->m_view);
+            DX11TextureSampler* nativeSampler = (DX11TextureSampler*)materialSlot->m_sampler;
+            DX11Texture* nativeTexture = (DX11Texture*)materialSlot->m_texture;
+
+            context->PSSetSamplers((UINT)textureSlot, 1, &nativeSampler->m_samplerState);
+            context->PSSetShaderResources((UINT)textureSlot, 1, &nativeTexture->m_view);
         }
     }
 };

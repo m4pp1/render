@@ -2,6 +2,9 @@
 #include "stdafx.h"
 
 struct MaterialSetup;
+struct TextureSetup;
+class Texture;
+class TextureSampler;
 
 class Material
 {
@@ -10,13 +13,28 @@ public:
     friend class Device;
     friend class Mesh;
 
+    struct Slot
+    {
+        Slot() : m_texture(NULL) {}
+
+        void Init(const TextureSetup& setup);
+        void Free();
+
+        const Slot* Get() const { return (m_texture != NULL) ? this : NULL; }
+
+        Texture* m_texture;
+        TextureSampler* m_sampler;
+        unsigned int m_uvChannel;
+    };
+
     const std::string& GetName() { return m_name; }
 
-    const bool HasDiffuseColour() const { return m_hasDiffuseColour; }
+    const bool HasDiffuseColour() const  { return m_hasDiffuseColour; }
     const bool HasSpecularColour() const { return m_hasSpecularColour; }
-    const bool HasDiffuseTexture() const { return (m_diffuseTexture != NULL); }
-    const bool HasHeightTexture() const { return (m_heightTexture != NULL);  }
-    const bool HasNormalTexture() const { return (m_normalTexture != NULL); }
+
+    const Slot* GetDiffuseTexture() const { return m_diffuse.Get(); }
+    const Slot* GetHeightTexture() const  { return m_height.Get(); }
+    const Slot* GetNormalTexture() const  { return m_normal.Get(); }
 
 protected:
     Material(const MaterialSetup& setup);
@@ -30,14 +48,10 @@ private:
     ULONG m_refCount;
 
 protected:
-    class Texture* m_diffuseTexture;
-    class TextureSampler* m_diffuseSampler;
+    Slot m_diffuse;
+    Slot m_normal;
 
-    class Texture* m_normalTexture;
-    class TextureSampler* m_normalSampler;
-
-    class Texture* m_heightTexture;
-    class TextureSampler* m_heightSampler;
+    Slot m_height;
     float m_oneOverHeightMapW;
     float m_oneOverHeightMapH;
 

@@ -74,8 +74,8 @@ namespace Text
             vertexSetup.AddDefine("VERTEX_COLOURS", "1");
             pixelSetup.AddDefine("VERTEX_COLOURS", "1");
 
-            vertexSetup.AddDefine("DIFFUSE_TEXTURE", "1");
-            pixelSetup.AddDefine("DIFFUSE_TEXTURE", "1");
+            vertexSetup.AddTextureDefines("DIFFUSE_TEXTURE", 0);
+            pixelSetup.AddTextureDefines("DIFFUSE_TEXTURE", 0);
 
             if (i == TextShaderID_2D)
                 vertexSetup.AddDefine("NO_WORLD_VIEW_PROJECTION_TRANSFORM", "1");

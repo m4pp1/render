@@ -20,6 +20,15 @@ const bool MeshLoaderDebug_AllowSpecular = 1;
 
 extern wchar_t g_prevWorkingDirectory[512]; // AssImpSceneLoader.cpp
 
+void AddMaterialSlotDefines(const char* name, const Material::Slot* slot, ShaderCodeSetup& vertexSetup, ShaderCodeSetup& pixelSetup)
+{
+    assert(slot);
+    unsigned int channel = slot->m_uvChannel;
+
+    vertexSetup.AddTextureDefines(name, channel);
+    pixelSetup.AddTextureDefines(name, channel);
+}
+
 Mesh* AssImpLoadMesh(const struct aiMesh* mesh, Material* material, const struct aiScene* srcScene, const struct aiNode* meshNode)
 {
     if (AssImpLoaderHack_Get() == ClaraCubeWithDuplicatedVertices)
@@ -37,7 +46,7 @@ Mesh* AssImpLoadMesh(const struct aiMesh* mesh, Material* material, const struct
         animSet = AssImpLoadAnimationSet(skeleton, srcScene);
     }
 
-    bool hasUV = mesh->HasTextureCoords(0) && (material->HasDiffuseTexture() || material->HasHeightTexture() || material->HasNormalTexture());
+    bool hasUV = mesh->HasTextureCoords(0) && (material->GetDiffuseTexture() || material->GetHeightTexture() || material->GetNormalTexture() );
     bool hasNormals = mesh->HasNormals();
     bool hasVertexColours = mesh->HasVertexColors(0);
     bool hasMeshColour = material->HasDiffuseColour();
@@ -57,11 +66,8 @@ Mesh* AssImpLoadMesh(const struct aiMesh* mesh, Material* material, const struct
     ShaderCodeSetup vertexSetup(ShaderType_Vertex, L"SimpleVertex.hlsl");
     ShaderCodeSetup pixelSetup(ShaderType_Pixel, L"SimplePixel.hlsl");
 
-    if (hasUV && material->HasDiffuseTexture())
-    {
-        vertexSetup.AddDefine("DIFFUSE_TEXTURE", "1");
-        pixelSetup.AddDefine("DIFFUSE_TEXTURE", "1");
-    }
+    if (hasUV && material->GetDiffuseTexture())
+        AddMaterialSlotDefines("DIFFUSE_TEXTURE", material->GetDiffuseTexture(), vertexSetup, pixelSetup);
 
     if (hasNormals)
     {
@@ -77,17 +83,11 @@ Mesh* AssImpLoadMesh(const struct aiMesh* mesh, Material* material, const struct
             pixelSetup.AddDefine ("SPECULAR_LIGHTING", "1");
         }
 
-        if (material->HasNormalTexture())
-        {
-            vertexSetup.AddDefine("NORMAL_TEXTURE", "1");
-            pixelSetup.AddDefine("NORMAL_TEXTURE", "1");
-        }
+        if (material->GetNormalTexture())
+            AddMaterialSlotDefines("NORMAL_TEXTURE", material->GetNormalTexture(), vertexSetup, pixelSetup);
 
-        if (material->HasHeightTexture())
-        {
-            vertexSetup.AddDefine("CLUNKY_HEIGHTMAP", "1");
-            pixelSetup.AddDefine ("CLUNKY_HEIGHTMAP", "1");
-        }
+        if (material->GetHeightTexture())
+            AddMaterialSlotDefines("HEIGHTMAP_TEXTURE", material->GetHeightTexture(), vertexSetup, pixelSetup);
     }
 
     if (hasVertexColours)
