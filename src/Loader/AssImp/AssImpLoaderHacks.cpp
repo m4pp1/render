@@ -16,6 +16,10 @@ void AssImpLoaderHack_Set(const char* sceneFilename)
     {
         g_assImpLoaderHack = KarenMeshWithInvalidUVChannel;
     }
+    else if (!strcmp(sceneFilename, "models\\ladybug\\a\\ladybug.fbx"))
+    {
+        g_assImpLoaderHack = LadyBirdMissingCubeMap;
+    }
 }
 
 AssImpLoaderHacks AssImpLoaderHack_Get()

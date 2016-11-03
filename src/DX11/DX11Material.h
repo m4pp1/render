@@ -19,6 +19,7 @@ public:
         TextureSlot_Normal0,
         TextureSlot_Specular0,
         TextureSlot_Height0,
+        TextureSlot_Reflect0,
     };
 
     void Set(ID3D11DeviceContext* context)
@@ -27,6 +28,7 @@ public:
         SetHelper(context, TextureSlot_Normal0, m_normal.Get());
         SetHelper(context, TextureSlot_Specular0, m_specular.Get());
         SetHelper(context, TextureSlot_Height0, m_height.Get());
+        SetHelper(context, TextureSlot_Reflect0, m_reflect.Get());
     }
 
 private:

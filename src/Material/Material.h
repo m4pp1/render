@@ -21,6 +21,7 @@ public:
     const MaterialSlot* GetNormalTexture() const { return m_normal.Get(); }
     const MaterialSlot* GetSpecularTexture() const { return m_specular.Get(); }
     const MaterialSlot* GetHeightTexture() const  { return m_height.Get(); }
+    const MaterialSlot* GetReflectTexture() const { return m_reflect.Get(); }
 
 protected:
     Material(const MaterialSetup& setup);
@@ -41,6 +42,9 @@ protected:
     MaterialSlot m_height;
     float m_oneOverHeightMapW;
     float m_oneOverHeightMapH;
+
+    MaterialSlot m_reflect;
+    float m_reflectivity;
 
     bool m_hasDiffuseColour;
     DirectX::XMFLOAT4 m_diffuseColour;

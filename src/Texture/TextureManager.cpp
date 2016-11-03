@@ -19,7 +19,7 @@ TextureManager::~TextureManager()
     sm_this = NULL;
 }
 
-Texture* TextureManager::InternalLoad(const std::string& name)
+Texture* TextureManager::InternalLoad(const std::string& name, const bool isCubeMap)
 {
     for (TextureList::iterator iter = m_textures.begin(); iter != m_textures.end(); ++iter)
     {
@@ -32,7 +32,7 @@ Texture* TextureManager::InternalLoad(const std::string& name)
         }
     }
 
-    Texture* newTexture = Device::Get()->CreateTexture(name);
+    Texture* newTexture = Device::Get()->CreateTexture(name, isCubeMap);
     m_textures.push_back(newTexture);
     return newTexture;
 }

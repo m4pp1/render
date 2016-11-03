@@ -63,7 +63,7 @@ public:
     ShaderCode* Compile(const ShaderCodeSetup& setup);
     VertexShader* CreateVertexShader(ShaderCode* shaderCode);
     PixelShader* CreatePixelShader(ShaderCode* shaderCode);
-    Texture* CreateTexture(const std::string& filename);
+    Texture* CreateTexture(const std::string& filename, const bool isCubeMap);
     Material* CreateMaterial(const MaterialSetup& setup);
     TextureSampler* CreateTextureSampler(const TextureSamplerSetup& samplerSetup);
     BlendState* CreateBlendState(const ResourceName& debugName, const BlendStateSetup& setup);
@@ -85,6 +85,7 @@ public:
         DirectX::XMFLOAT4   m_matDiffuseColour;
         DirectX::XMFLOAT4   m_matSpecularColourShininess; // .rgb = colour, .a = shininess
         DirectX::XMFLOAT4   m_oneOverHeightMapSize;
+        float               m_reflectivity;
     };
 
     void SetPerFrameConstants();
@@ -118,6 +119,7 @@ public:
 
 protected:
     struct ID3D11ShaderResourceView* LoadTexture(LPCTSTR srcFile);
+    void PopulateDesc(struct ID3D11ShaderResourceView* view, struct D3D11_TEXTURE2D_DESC& desc);
     
 private:
     void CreateSwapChain(HWND hWnd);
@@ -175,6 +177,7 @@ private:
         DirectX::XMVECTOR   m_eyeWorldPos;
         DirectX::XMFLOAT4   m_pad;
         DirectX::XMMATRIX   m_view;
+        float               m_reflectivity;
     };
 
     class ConstantBuffer* m_perFrameVertexConstantBuffer;

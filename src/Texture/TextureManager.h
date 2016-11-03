@@ -9,11 +9,11 @@ public:
     TextureManager();
     ~TextureManager();
 
-    static Texture* Load(const std::string& name) { assert(sm_this); return sm_this->InternalLoad(name); }
+    static Texture* Load(const std::string& name, const bool isCubeMap) { assert(sm_this); return sm_this->InternalLoad(name, isCubeMap); }
     static void Free(Texture* texture) { assert(sm_this); return sm_this->InternalFree(texture); }
 
 private:
-    Texture* InternalLoad(const std::string& name);
+    Texture* InternalLoad(const std::string& name, const bool isCubeMap);
     void InternalFree(Texture* texture);
 
 private:

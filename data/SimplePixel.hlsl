@@ -28,6 +28,7 @@ cbuffer cbPerObject : register(b0)
 
     float4 g_vEyeWorldPos : packoffset(c2);
     matrix g_mView : packoffset(c4);
+    float g_fReflectivity : packoffset(c8);
 };
 
 cbuffer cbPerFrame : register(b1)
@@ -60,6 +61,11 @@ SamplerState g_specularSampler : register(s2);
 #ifdef HEIGHTMAP_TEXTURE
 Texture2D    g_heightTexture : register(t3);
 SamplerState g_heightSampler : register(s3);
+#endif
+
+#ifdef REFLECT_TEXTURE
+TextureCube  g_reflectTexture : register(t4);
+SamplerState g_reflectSampler : register(s4);
 #endif
 
 //--------------------------------------------------------------------------------------
@@ -211,6 +217,15 @@ float4 main(PS_INPUT Input) : SV_TARGET
     #endif
 
 //colour = float4(Input.vNormal, 1);
+    #endif
+
+    #ifdef REFLECT_TEXTURE
+    #ifndef HEIGHTMAP_TEXTURE
+    Input.vNormal = mul(/*Input.vNormal*/Input.vNormal, g_mView);
+    #endif
+    float3 lightReflect = normalize(reflect(-g_vLightDir, Input.vNormal));
+
+    colour.rgb += g_reflectTexture.Sample(g_reflectSampler, lightReflect).rgb * g_fReflectivity;
     #endif
 
     return colour;

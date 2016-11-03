@@ -5,6 +5,7 @@ enum AssImpLoaderHacks
 {
     ClaraCubeWithDuplicatedVertices,
     KarenMeshWithInvalidUVChannel,
+    LadyBirdMissingCubeMap,
 
     num_AssImpLoaderHacks
 };

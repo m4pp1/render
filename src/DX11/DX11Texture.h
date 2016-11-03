@@ -20,31 +20,12 @@ public:
         m_view->Release();
     }
 
-    static DX11Texture* Create(ID3D11Device* device, const std::string& name)
+    static DX11Texture* Create(ID3D11Device* device, const std::string& name, ID3D11ShaderResourceView* view, const UINT width, const UINT height)
     {
-        std::wstring wName;
-        wName.assign(name.begin(), name.end()); // thanks http://blog.mijalko.com/2008/06/convert-stdstring-to-stdwstring.html
-        ID3D11ShaderResourceView* view = Device::Get()->LoadTexture(wName.c_str()); // possibly a bit weird
+        assert(view);
 
-        if (view)
-        {
-            ID3D11Resource* resource = NULL;
-            view->GetResource(&resource);
-
-            ID3D11Texture2D* texture2D = NULL;
-            resource->QueryInterface<ID3D11Texture2D>(&texture2D);
-
-            D3D11_TEXTURE2D_DESC desc;
-            texture2D->GetDesc(&desc);
-
-            texture2D->Release();
-            resource->Release();
-
-            DX11Texture* deviceTexture = new DX11Texture(name, desc.Width, desc.Height);
-            deviceTexture->m_view = view;
-            return deviceTexture;
-        }
-
-        return NULL;
+        DX11Texture* deviceTexture = new DX11Texture(name, width, height);
+        deviceTexture->m_view = view;
+        return deviceTexture;
     }
 };

@@ -2,6 +2,7 @@
 #include "Material/MaterialManager.h"
 #include "Material/MaterialSetup.h"
 #include "DebugUtil/Log.h"
+#include "Loader/AssImp/AssImpLoaderHacks.h"
 #include "Device.h" // purely for TANGENT_SPACE_LIGHTING debug
 
 #include "contrib/assimp/include/material.h"
@@ -91,6 +92,38 @@ Material* AssImpLoadMaterial(aiMaterial* data, const std::string& name)
                 Log("- %s\n", textureSetup.m_path.c_str());
             }
         }
+    }
+
+    materialSetup.m_reflectivity = 1.0f;
+    //if (data->Get(AI_MATKEY_REFLECTIVITY, materialSetup.m_reflectivity) == aiReturn_SUCCESS) // always 0
+        ;
+
+    // loader doesn't detect this, even in fbx which contained the filename strings
+    // nb. the clara.io .obj exported meshes don't contain refs to the files but the zip did
+    if (AssImpLoaderHack_Get() == LadyBirdMissingCubeMap)
+    {
+        TextureSetup textureSetup;
+        textureSetup.m_path = "SwissCastle.png";
+        textureSetup.m_isCubeMap = true;
+        textureSetup.m_sampler.m_uAddressing = TextureSamplerSetup::Addressing_Clamp;
+        textureSetup.m_sampler.m_vAddressing = TextureSamplerSetup::Addressing_Clamp;
+        textureSetup.m_uvSource = 0;
+        textureSetup.m_textureType = TextureType_Reflection;
+
+        materialSetup.m_texture.push_back(textureSetup);
+
+        if (materialSetup.m_name == "Wings")
+            materialSetup.m_reflectivity = 0.7f;
+        else if (materialSetup.m_name == "Thorax")
+            materialSetup.m_reflectivity = 0.6f;
+        else if (materialSetup.m_name == "Head")
+            materialSetup.m_reflectivity = 0.6f;
+        else if (materialSetup.m_name == "Body Limbs")
+            materialSetup.m_reflectivity = 0.6f;
+        else if (materialSetup.m_name == "Leaf")
+            materialSetup.m_reflectivity = 0.2f;// 0.95f;
+        else
+            assert(0);
     }
 
     aiColor3D diffuseColour;

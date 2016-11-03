@@ -8,6 +8,7 @@ enum TextureType
     TextureType_Normal,
     TextureType_Specular,
     TextureType_Height,
+    TextureType_Reflection,
 
     num_TextureType
 };
@@ -16,11 +17,13 @@ struct TextureSetup
 {
     TextureSetup()
         : m_textureType(num_TextureType)
+        , m_isCubeMap(false)
         , m_uvSource(0)
     {
     }
 
     std::string             m_path;
+    bool                    m_isCubeMap;
     TextureSamplerSetup     m_sampler;
     TextureType             m_textureType;
     unsigned int            m_uvSource; // ie. 0=TEXCOORD0 etc
@@ -44,4 +47,5 @@ struct MaterialSetup
     DirectX::XMFLOAT4           m_specularColour; // .a = shininess
 
     bool                        m_isTwoSided;
+    float                       m_reflectivity;
 };

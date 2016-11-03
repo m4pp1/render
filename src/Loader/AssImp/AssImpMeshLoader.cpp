@@ -95,6 +95,7 @@ Mesh* AssImpLoadMesh(const struct aiMesh* mesh, Material* material, const struct
         AddMaterialSlotDefinesIfPresent("NORMAL_TEXTURE",    material->GetNormalTexture(), mesh, vertexSetup, pixelSetup);
         AddMaterialSlotDefinesIfPresent("HEIGHTMAP_TEXTURE", material->GetHeightTexture(), mesh, vertexSetup, pixelSetup);
         AddMaterialSlotDefinesIfPresent("SPECULAR_TEXTURE",  material->GetSpecularTexture(), mesh, vertexSetup, pixelSetup);
+        AddMaterialSlotDefinesIfPresent("REFLECT_TEXTURE",   material->GetReflectTexture(), mesh, vertexSetup, pixelSetup); // TODO: this doesn't use a UV channel, so we shouldn't mark it as used
 
         if (material->GetNormalTexture() || material->GetHeightTexture() || material->GetSpecularTexture())
             assert(hasTangents); // pixel shader will fail without these

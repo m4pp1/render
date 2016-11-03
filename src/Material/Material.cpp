@@ -36,6 +36,11 @@ Material::Material(const MaterialSetup& setup)
             m_oneOverHeightMapH = 1.0f / m_height.m_texture->GetHeight();
             break;
 
+        case TextureType_Reflection:
+            assert(textureSetup.m_isCubeMap);
+            m_reflect.Init(textureSetup);
+            break;
+
         default:
             assert(0);
             break;
@@ -53,6 +58,8 @@ Material::Material(const MaterialSetup& setup)
         m_hasSpecularColour = true;
         m_specularColour = setup.m_specularColour;
     }
+
+    m_reflectivity = setup.m_reflectivity;
 
     RasteriserStateSetup rasteriserStateSetup;
     rasteriserStateSetup.m_cullMode = setup.m_isTwoSided ? CullMode_None : CullMode_Back;
