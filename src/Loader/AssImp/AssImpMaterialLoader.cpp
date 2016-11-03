@@ -6,34 +6,35 @@
 
 #include "contrib/assimp/include/material.h"
 
+TextureSamplerSetup::Addressing Convert(aiTextureMapMode mapMode)
+{
+    switch (mapMode)
+    {
+    case aiTextureMapMode_Wrap:     return TextureSamplerSetup::Addressing_Wrap;
+    case aiTextureMapMode_Clamp:    return TextureSamplerSetup::Addressing_Clamp;
+    case aiTextureMapMode_Mirror:   return TextureSamplerSetup::Addressing_Mirror;
+    }
+    assert(0);
+    return TextureSamplerSetup::num_Addressing;
+}
+
 void PopulateTextureSetup(TextureSetup& textureSetup, aiMaterial* materialData, const aiTextureType textureType, const unsigned int textureIndex)
 {
     aiString path;
     aiTextureMapping mapping = aiTextureMapping_UV;
     unsigned int texCoordIndex = 0;
     float blend = 1.0f;
-    union { aiTextureOp op; UINT64 fudge; } textureOp; // these enums aren't properly padded to 64bit. without this, we corrupt the stack
-    union { aiTextureMapMode mode; UINT64 fudge; } mapMode;
-    textureOp.op = aiTextureOp_Multiply;
-    mapMode.mode = aiTextureMapMode_Wrap;
+    aiTextureOp op = aiTextureOp_Multiply;
+    aiTextureMapMode mapMode[3] = { aiTextureMapMode_Wrap, aiTextureMapMode_Wrap, aiTextureMapMode_Wrap };
 
-    aiReturn result = materialData->GetTexture(textureType, textureIndex, &path, &mapping, &texCoordIndex, &blend, /*&op, &mode*/&textureOp.op, &mapMode.mode);
+    aiReturn result = materialData->GetTexture(textureType, textureIndex, &path, &mapping, &texCoordIndex, &blend, &op, &mapMode[0]);
     assert(result == aiReturn_SUCCESS);
     assert(mapping == aiTextureMapping_UV);
 
     textureSetup.m_path = path.C_Str();
 
-    TextureSamplerSetup::Addressing addressing = TextureSamplerSetup::num_Addressing;
-    switch (mapMode.mode)
-    {
-    case aiTextureMapMode_Wrap:     addressing = TextureSamplerSetup::Addressing_Wrap;      break;
-    case aiTextureMapMode_Clamp:    addressing = TextureSamplerSetup::Addressing_Clamp;     break;
-    case aiTextureMapMode_Mirror:   addressing = TextureSamplerSetup::Addressing_Mirror;    break;
-    default:                        assert(0);                                              break;
-    }
-
-    textureSetup.m_sampler.m_uAddressing = addressing;
-    textureSetup.m_sampler.m_vAddressing = addressing;
+    textureSetup.m_sampler.m_uAddressing = Convert(mapMode[0]);
+    textureSetup.m_sampler.m_vAddressing = Convert(mapMode[1]);
 
     //TEMP_REMOVE:assert(texCoordIndex == 0);
     textureSetup.m_uvSource = texCoordIndex;
