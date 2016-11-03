@@ -34,11 +34,14 @@ struct MaterialSetup
     MaterialSetup()
         :   m_hasDiffuseColour(false)
         ,   m_isTwoSided(false)
+        ,   m_ambientColour(0.0f, 0.0f, 0.0f, 0.0f)
     {
     }
 
     std::string                 m_name;
     std::vector<TextureSetup>   m_texture;
+
+    DirectX::XMFLOAT4           m_ambientColour;
 
     bool                        m_hasDiffuseColour;
     DirectX::XMFLOAT4           m_diffuseColour;

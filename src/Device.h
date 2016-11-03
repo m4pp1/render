@@ -31,8 +31,8 @@ class Device
 public:
     friend class DX11Texture;
 
-    static const int Width = 640;
-    static const int Height = 480;
+    static const int Width = /*640*/1280;
+    static const int Height = /*480*/720;
 
     static const unsigned int MaxInfluencesPerBone = 4;
     static const unsigned int MaxBonesPerMesh = 64;
@@ -85,6 +85,7 @@ public:
         DirectX::XMFLOAT4   m_matDiffuseColour;
         DirectX::XMFLOAT4   m_matSpecularColourShininess; // .rgb = colour, .a = shininess
         DirectX::XMFLOAT4   m_oneOverHeightMapSize;
+        DirectX::XMFLOAT4   m_matAmbientColour;
         float               m_reflectivity;
     };
 
@@ -172,10 +173,10 @@ private:
 
     struct PerObjectPixelConstantBuffer
     {
+        DirectX::XMFLOAT4   m_matAmbientColour;
         DirectX::XMFLOAT4   m_matDiffuseColour; // tbh, weird to have this in the pixel shader. this is just per the stolen original
         DirectX::XMFLOAT4   m_matSpecularColourShininess; // .rgb = colour, .a = shininess
         DirectX::XMVECTOR   m_eyeWorldPos;
-        DirectX::XMFLOAT4   m_pad;
         DirectX::XMMATRIX   m_view;
         float               m_reflectivity;
     };

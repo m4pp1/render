@@ -46,6 +46,8 @@ protected:
     MaterialSlot m_reflect;
     float m_reflectivity;
 
+    DirectX::XMFLOAT4 m_ambientColour;
+
     bool m_hasDiffuseColour;
     DirectX::XMFLOAT4 m_diffuseColour;
 

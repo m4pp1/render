@@ -1,22 +1,13 @@
 //--------------------------------------------------------------------------------------
-// File: BasicHLSL11_PS.hlsl
-//
-// The pixel shader file for the BasicHLSL11 sample.  
-// 
-// Copyright (c) Microsoft Corporation. All rights reserved.
-//--------------------------------------------------------------------------------------
-
-//--------------------------------------------------------------------------------------
 // Globals
 //--------------------------------------------------------------------------------------
 cbuffer cbPerObject : register(b0)
 {
-    //float4        g_vObjectColor        : packoffset(c0);
+    float4  g_vAmbientColour    : packoffset(c0);
+    float4  g_vDiffuseColour    : packoffset(c1);
 
-    float4  g_vDiffuseColour    : packoffset(c0);
-
-    float3  g_vMatSpecularColour   : packoffset(c1);
-    float   g_vMatSpecularShininess: packoffset(c1.w);
+    float3  g_vMatSpecularColour   : packoffset(c2);
+    float   g_vMatSpecularShininess: packoffset(c2.w);
 
     /*
     float3  g_vSpotColour       : packoffset(c2);
@@ -26,7 +17,7 @@ cbuffer cbPerObject : register(b0)
     float   g_fSpotRadius       : packoffset(c3.w);
     */
 
-    float4 g_vEyeWorldPos : packoffset(c2);
+    float4 g_vEyeWorldPos : packoffset(c3);
     matrix g_mView : packoffset(c4);
     float g_fReflectivity : packoffset(c8);
 };
@@ -133,22 +124,30 @@ float4 main(PS_INPUT Input) : SV_TARGET
     #endif
 
     #ifdef LIGHTING
-    float fLighting = g_fAmbient;
 
     #ifdef HEIGHTMAP_TEXTURE
     {
+        // sample neighbours
         float fHeightT = g_heightTexture.Sample(g_heightSampler, Input.vTexCoordT).r;
         float fHeightB = g_heightTexture.Sample(g_heightSampler, Input.vTexCoordB).r;
         float fHeightL = g_heightTexture.Sample(g_heightSampler, Input.vTexCoordL).r;
         float fHeightR = g_heightTexture.Sample(g_heightSampler, Input.vTexCoordR).r;
 
-        Input.vNormal.x = fHeightR - fHeightL;
-        Input.vNormal.z = fHeightT - fHeightB;
-        Input.vNormal.y = sqrt(
-            (Input.vNormal.y * Input.vNormal.y) +
-            (Input.vNormal.x * Input.vNormal.x));
-        Input.vNormal = normalize(Input.vNormal);
-        Input.vNormal = mul(Input.vNormal, g_mView);
+        // calculate bump from neighbours
+        float3 vBump;
+        float scale = 0.7f;
+        vBump.x = (fHeightR - fHeightL) * scale;
+        vBump.y = (fHeightT - fHeightB) * scale;
+        vBump.z = 1.0f - sqrt(
+            (vBump.y * vBump.y) +
+            (vBump.x * vBump.x));
+        vBump = normalize(vBump);
+
+        // transform texture space to world space
+        Input.vNormal =
+            vBump.x * Input.vTangent +
+            vBump.y * Input.vBiNormal +
+            vBump.z * Input.vNormal;
     }
     #endif
 
@@ -158,6 +157,7 @@ float4 main(PS_INPUT Input) : SV_TARGET
 
         // texture scale to normal scale
         vBump = (vBump * 2.0f) - 1.0f;
+
         // transform texture space to world space
         Input.vNormal =
             vBump.x * Input.vTangent +
@@ -169,10 +169,8 @@ float4 main(PS_INPUT Input) : SV_TARGET
 
     #ifdef DIFFUSE_LIGHTING
     float fDiffuse = saturate(dot(g_vLightDir, Input.vNormal));
-    fLighting += fDiffuse;
+    colour.rgb *= fDiffuse;
     #endif
-
-    colour.rgb *= fLighting;
 
     #if defined(SPECULAR_LIGHTING) && 1
 
@@ -220,12 +218,14 @@ float4 main(PS_INPUT Input) : SV_TARGET
     #endif
 
     #ifdef REFLECT_TEXTURE
-    #ifndef HEIGHTMAP_TEXTURE
-    Input.vNormal = mul(/*Input.vNormal*/Input.vNormal, g_mView);
-    #endif
-    float3 lightReflect = normalize(reflect(-g_vLightDir, Input.vNormal));
+    float3 vertexToEye = -normalize(g_vEyeWorldPos - Input.vPositionWorld);
+    float3 lightReflect = normalize(reflect(vertexToEye, Input.vNormal));
 
     colour.rgb += g_reflectTexture.Sample(g_reflectSampler, lightReflect).rgb * g_fReflectivity;
+    #endif
+
+    #ifdef LIGHTING
+    colour += g_fAmbient * g_vAmbientColour;
     #endif
 
     return colour;

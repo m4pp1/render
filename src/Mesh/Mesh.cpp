@@ -54,6 +54,7 @@ void Mesh::Render(Device* device, const DirectX::XMMATRIX& matrix)
     objectConstants.m_matSpecularColourShininess = m_material->m_specularColour;
     objectConstants.m_oneOverHeightMapSize.x = m_material->m_oneOverHeightMapW;
     objectConstants.m_oneOverHeightMapSize.y = m_material->m_oneOverHeightMapH;
+    objectConstants.m_matAmbientColour = m_material->m_ambientColour;
     objectConstants.m_reflectivity = m_material->m_reflectivity;
     device->SetPerObjectConstants(matrix, &objectConstants);
 

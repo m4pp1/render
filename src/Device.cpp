@@ -759,6 +759,7 @@ void Device::SetPerObjectConstants(const DirectX::XMMATRIX& objectWorldMatrix, P
         PerObjectPixelConstantBuffer* cb = pixel.Map();
         if (perObjectConstants) // BEWARE: passing valid perObjectConstants is optional. make sure you're not using them if you've done this. TODO: could fill with changing garbage in debug?
         {
+            cb->m_matAmbientColour = perObjectConstants->m_matAmbientColour;
             cb->m_matDiffuseColour = perObjectConstants->m_matDiffuseColour;
             cb->m_matSpecularColourShininess = perObjectConstants->m_matSpecularColourShininess;
             cb->m_view = DirectX::XMMatrixTranspose(camera->m_viewMatrix);

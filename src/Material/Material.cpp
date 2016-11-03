@@ -9,6 +9,7 @@
 Material::Material(const MaterialSetup& setup)
     :   m_name(setup.m_name)
     ,   m_refCount(1)
+    ,   m_ambientColour(setup.m_ambientColour)
     ,   m_hasDiffuseColour(false)
     ,   m_hasSpecularColour(false)
 {

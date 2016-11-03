@@ -103,7 +103,7 @@ Material* AssImpLoadMaterial(aiMaterial* data, const std::string& name)
     if (AssImpLoaderHack_Get() == LadyBirdMissingCubeMap)
     {
         TextureSetup textureSetup;
-        textureSetup.m_path = "SwissCastle.png";
+        textureSetup.m_path = "SwissCastle.png"; // png is blurred, jpg is clean
         textureSetup.m_isCubeMap = true;
         textureSetup.m_sampler.m_uAddressing = TextureSamplerSetup::Addressing_Clamp;
         textureSetup.m_sampler.m_vAddressing = TextureSamplerSetup::Addressing_Clamp;
@@ -121,9 +121,19 @@ Material* AssImpLoadMaterial(aiMaterial* data, const std::string& name)
         else if (materialSetup.m_name == "Body Limbs")
             materialSetup.m_reflectivity = 0.6f;
         else if (materialSetup.m_name == "Leaf")
-            materialSetup.m_reflectivity = 0.2f;// 0.95f;
+            materialSetup.m_reflectivity = 0.95f;
         else
             assert(0);
+
+        materialSetup.m_reflectivity *= 0.3f;
+    }
+
+    aiColor3D ambientColour;
+    if (data->Get(AI_MATKEY_COLOR_AMBIENT, ambientColour) == aiReturn_SUCCESS)
+    {
+        materialSetup.m_ambientColour.x = ambientColour.r;
+        materialSetup.m_ambientColour.y = ambientColour.g;
+        materialSetup.m_ambientColour.z = ambientColour.b;
     }
 
     aiColor3D diffuseColour;
