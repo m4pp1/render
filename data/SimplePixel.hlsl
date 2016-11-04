@@ -111,6 +111,12 @@ float4 main(PS_INPUT Input) : SV_TARGET
 {
     float4 colour = float4(1,1,1,1);
 
+    #if 0//def TANGENT_SPACE_LIGHTING
+    float3 lightDir = mul(float4(g_vLightDir, 0), g_mView).xyz;
+    #else
+    float3 lightDir = normalize(g_vLightDir);
+    #endif
+
     #ifdef DIFFUSE_TEXTURE
     colour = g_diffuseTexture.Sample(g_diffuseSampler, DIFFUSE_TEXTURE_TEXCOORD);
     #endif
@@ -138,7 +144,7 @@ float4 main(PS_INPUT Input) : SV_TARGET
         float scale = 0.7f;
         vBump.x = (fHeightR - fHeightL) * scale;
         vBump.y = (fHeightT - fHeightB) * scale;
-        vBump.z = 1.0f - sqrt(
+        vBump.z = /*1.0f - */sqrt(
             (vBump.y * vBump.y) +
             (vBump.x * vBump.x));
         vBump = normalize(vBump);
@@ -168,7 +174,7 @@ float4 main(PS_INPUT Input) : SV_TARGET
     #endif
 
     #ifdef DIFFUSE_LIGHTING
-    float fDiffuse = saturate(dot(g_vLightDir, Input.vNormal));
+    float fDiffuse = saturate(dot(lightDir, Input.vNormal));
     colour.rgb *= fDiffuse;
     #endif
 
@@ -176,10 +182,10 @@ float4 main(PS_INPUT Input) : SV_TARGET
 
     //if (fDiffuse > 0) // needed? (yup, otherwise we specular light the backface)
     {
-    #ifdef TANGENT_SPACE_LIGHTING
+    #if 0//def TANGENT_SPACE_LIGHTING
         // this does use tangent space lighting, 
         // but also (per link below and it's wikipedia link) uses the the blinn-phong shading model, which uses half vectors
-        float3 lightVector = g_vLightDir; // or spotPos - position
+        float3 lightVector = lightDir; // or spotPos - position
         float3 viewVector = normalize(Input.vPositionView);
         float3 halfVector = normalize(viewVector + lightVector);/*reflect(-lightVector, Input.vNormal);*/
 
@@ -191,14 +197,18 @@ float4 main(PS_INPUT Input) : SV_TARGET
     #else
         // additional ref, per http://stackoverflow.com/questions/26639402/specular-reflection-in-hlsl
         
+        #ifdef TANGENT_SPACE_LIGHTING
+        float3 vertexToEye = normalize(Input.vPositionView);
+        #else
         float3 vertexToEye = normalize(g_vEyeWorldPos - Input.vPositionWorld);
+        #endif
 
-        #if 1 // Blinn–Phong
-        float3 L = g_vLightDir; // nb. not negated. so presumably my light vector is wrong
+        #if 0 // Blinn–Phong
+        float3 L = lightDir; // nb. not negated. so presumably my light vector is wrong
         float3 halfVector = normalize(L + vertexToEye);
         float fSpecular = saturate(dot(Input.vNormal, halfVector));
         #else // full Phong (reflect() is expensive)
-        float3 lightReflect = normalize(reflect(-g_vLightDir, Input.vNormal));
+        float3 lightReflect = normalize(reflect(-lightDir, Input.vNormal));
         float fSpecular = saturate(dot(vertexToEye, lightReflect));
         #endif
 
@@ -217,11 +227,15 @@ float4 main(PS_INPUT Input) : SV_TARGET
 //colour = float4(Input.vNormal, 1);
     #endif
 
-    #ifdef REFLECT_TEXTURE
+    #if defined(REFLECT_TEXTURE) && 0
+    #ifdef TANGENT_SPACE_LIGHTING
+    float3 vertexToEye = -normalize(g_vEyeWorldPos - Input.vPositionView);
+    #else
     float3 vertexToEye = -normalize(g_vEyeWorldPos - Input.vPositionWorld);
+    #endif
     float3 lightReflect = normalize(reflect(vertexToEye, Input.vNormal));
 
-    colour.rgb += g_reflectTexture.Sample(g_reflectSampler, lightReflect).rgb * g_fReflectivity;
+    //colour.rgb += g_reflectTexture.Sample(g_reflectSampler, lightReflect).rgb * g_fReflectivity;
     #endif
 
     #ifdef LIGHTING

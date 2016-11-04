@@ -134,7 +134,7 @@ int APIENTRY wWinMain(_In_ HINSTANCE hInstance,
 
         if (sceneBounds.IsInitialised())
         {
-            sceneCentre = sceneBounds.CalcCentre();
+            sceneCentre = DirectX::g_XMZero;//sceneBounds.CalcCentre();
             sceneRadius = sceneBounds.CalcRadius();
         }
         else

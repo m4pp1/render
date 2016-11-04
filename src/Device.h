@@ -2,7 +2,7 @@
 #include <DirectXMath.h>
 #include "DebugUtil/ResourceName.h"
 
-//#define TANGENT_SPACE_LIGHTING
+#define TANGENT_SPACE_LIGHTING
 
 class VertexLayout;
 class VertexLayoutSetup;

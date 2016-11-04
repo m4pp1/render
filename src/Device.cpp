@@ -701,8 +701,11 @@ void Device::SetPerFrameConstants()
     }
     vertex.SetVertex(1);
 
-    DirectX::XMVECTOR lightVector = DirectX::XMLoadFloat3(&DirectX::XMFLOAT3(-1, 1.0f, 0));
-    //DirectX::XMVECTOR origLightVector = DirectX::XMLoadFloat3(&DirectX::XMFLOAT3(0, 1.0f, 1));
+    bool worldSpaceLight = (GetAsyncKeyState(VK_SHIFT) != 0);
+
+    //DirectX::XMVECTOR lightVector = DirectX::XMLoadFloat3(&DirectX::XMFLOAT3(-1, 1.0f, 0));
+    DirectX::XMVECTOR lightVector = DirectX::XMLoadFloat3(&DirectX::XMFLOAT3(-1, 1.0f, -1));
+    DirectX::XMVECTOR orgLightVector = lightVector;
 
     ConstantBufferMapHelper<PerFramePixelConstantBuffer> pixel(m_immediateContext, m_perFramePixelConstantBuffer);
     {
@@ -710,13 +713,18 @@ void Device::SetPerFrameConstants()
 
         lightVector = DirectX::XMVector3Normalize(lightVector);
 
-        DirectX::XMMATRIX viewMatrix = DirectX::XMMatrixInverse(NULL, camera->m_viewMatrix);
+        DirectX::XMMATRIX viewMatrix = camera->m_viewMatrix;//DirectX::XMMatrixInverse(NULL, camera->m_viewMatrix);
         viewMatrix.r[3] = DirectX::g_XMIdentityR3; // clear out the translation
 
-#ifndef TANGENT_SPACE_LIGHTING
-        if (GetAsyncKeyState(VK_SHIFT) != 0)
+        //viewMatrix = DirectX::XMMatrixTranspose(viewMatrix);
+
+//#ifndef TANGENT_SPACE_LIGHTING
+        if (worldSpaceLight)
             lightVector = DirectX::XMVector3Transform(lightVector, viewMatrix); // without this, we are rotating the camera, but the light stats still
-#endif
+//#endif
+
+        lightVector = DirectX::XMVector3Normalize(lightVector);
+
         DirectX::XMStoreFloat3(&cb->m_lightDir, lightVector);
 
         cb->m_ambient = 0.1f; // TODO: fixme
@@ -726,7 +734,12 @@ void Device::SetPerFrameConstants()
     pixel.SetPixel(1);
 
     // debug: render the light's position
-    Locators::Render(DirectX::XMMatrixTranslationFromVector(DirectX::XMVectorScale(lightVector, 5.0f)));
+    DirectX::XMMATRIX locatorMatrix = DirectX::XMMatrixTranslationFromVector(DirectX::XMVectorScale(orgLightVector, 25.0f));
+    DirectX::XMMATRIX invViewMatrix = DirectX::XMMatrixInverse(NULL, camera->m_viewMatrix);
+    invViewMatrix.r[3] = DirectX::g_XMIdentityR3; // clear out the translation
+    if (worldSpaceLight == FALSE)
+        locatorMatrix = DirectX::XMMatrixMultiply(locatorMatrix, invViewMatrix);
+    Locators::Render(locatorMatrix);
 //    Locators::Render(DirectX::XMMatrixTranslation(0, 5, 0));
 }
 
@@ -765,7 +778,11 @@ void Device::SetPerObjectConstants(const DirectX::XMMATRIX& objectWorldMatrix, P
             cb->m_matDiffuseColour = perObjectConstants->m_matDiffuseColour;
             cb->m_matSpecularColourShininess = perObjectConstants->m_matSpecularColourShininess;
             cb->m_view = DirectX::XMMatrixTranspose(camera->m_viewMatrix);
+#ifdef TANGENT_SPACE_LIGHTING
+            cb->m_eyeWorldPos = DirectX::XMLoadFloat4(&DirectX::XMFLOAT4(0, 0, 0, 1));
+#else
             cb->m_eyeWorldPos = camera->m_eyePos;
+#endif
             cb->m_reflectivity = perObjectConstants->m_reflectivity;
         }
         pixel.Unmap();

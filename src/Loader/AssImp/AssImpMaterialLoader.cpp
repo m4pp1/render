@@ -103,7 +103,7 @@ Material* AssImpLoadMaterial(aiMaterial* data, const std::string& name)
     if (AssImpLoaderHack_Get() == LadyBirdMissingCubeMap)
     {
         TextureSetup textureSetup;
-        textureSetup.m_path = "SwissCastle.png"; // png is blurred, jpg is clean
+        textureSetup.m_path = "SwissCastle.jpg"; // png is blurred, jpg is clean
         textureSetup.m_isCubeMap = true;
         textureSetup.m_sampler.m_uAddressing = TextureSamplerSetup::Addressing_Clamp;
         textureSetup.m_sampler.m_vAddressing = TextureSamplerSetup::Addressing_Clamp;
@@ -158,7 +158,7 @@ Material* AssImpLoadMaterial(aiMaterial* data, const std::string& name)
         float shininessStrength;
         if (data->Get(AI_MATKEY_SHININESS, shininessStrength) == aiReturn_SUCCESS)
         {
-            #if defined(TANGENT_SPACE_LIGHTING) && 0 // seems to want really low numbers
+            #if /*defined(TANGENT_SPACE_LIGHTING) &&*/ 0 // seems to want really low numbers
             materialSetup.m_specularColour.w = 0.7f; // the lower the number, the quicker we go to white
             #else
             materialSetup.m_specularColour.w = shininessStrength; // the lower the number, the quicker we go to white
