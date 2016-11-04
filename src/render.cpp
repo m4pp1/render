@@ -11,6 +11,9 @@
 
 #include <math.h>
 
+const int DisplayW = 1024;
+const int DisplayH = 768;
+
 #define MAX_LOADSTRING 100
 
 // Global Variables:
@@ -102,7 +105,7 @@ int APIENTRY wWinMain(_In_ HINSTANCE hInstance,
     HACCEL hAccelTable = LoadAccelerators(hInstance, MAKEINTRESOURCE(IDC_RENDER));
     MSG msg;
 
-    Device device(hWnd); // additional scope block to ensure device is destructed last
+    Device device(hWnd, DisplayW, DisplayH); // additional scope block to ensure device is destructed last
     {
         Scene scene;
         //scene.Import("models\\duck.dae");
@@ -143,7 +146,7 @@ int APIENTRY wWinMain(_In_ HINSTANCE hInstance,
 
         Camera camera;
         Camera::PerspectiveVars cameraPerspectiveVars;
-        cameraPerspectiveVars.m_aspect = (float)device.Width / (float)device.Height;
+        cameraPerspectiveVars.m_aspect = device.GetAspect();
         camera.SetPerspectiveVars(cameraPerspectiveVars);
 
         // create the timer after all the loading has happened
@@ -326,8 +329,8 @@ BOOL InitInstance(HINSTANCE hInstance, int nCmdShow, HWND& hWnd)
         WS_OVERLAPPEDWINDOW,
         CW_USEDEFAULT, 
         0, 
-        Device::Width, 
-        Device::Height, 
+        DisplayW,
+        DisplayH,
         nullptr, nullptr, hInstance, nullptr);
 
     if (!hWnd)

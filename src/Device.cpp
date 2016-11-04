@@ -34,8 +34,10 @@ const bool DeviceDebug_ReportLeaks = 1;
 
 Device* Device::sm_device = NULL;
 
-Device::Device(HWND hWnd)
-    :   m_activeCamera(NULL)
+Device::Device(HWND hWnd, const unsigned int width, const unsigned int height)
+    :   m_width(width)
+    ,   m_height(height)
+    ,   m_activeCamera(NULL)
     ,   m_depthStencilView(NULL)
     ,   m_annotation(NULL)
 {
@@ -130,8 +132,8 @@ void Device::CreateSwapChain(HWND hWnd)
     DXGI_SWAP_CHAIN_DESC sd;
     ZeroMemory(&sd, sizeof(sd));
     sd.BufferCount = 1;
-    sd.BufferDesc.Width = Width;
-    sd.BufferDesc.Height = Height;
+    sd.BufferDesc.Width = m_width;
+    sd.BufferDesc.Height = m_height;
     sd.BufferDesc.Format = DXGI_FORMAT_R8G8B8A8_UNORM;
     sd.BufferDesc.RefreshRate.Numerator = 60;
     sd.BufferDesc.RefreshRate.Denominator = 1;
@@ -185,8 +187,8 @@ void Device::CreateDepthBuffer()
 
     // create the depth buffer
     D3D11_TEXTURE2D_DESC descDepth;
-    descDepth.Width = Width;
-    descDepth.Height = Height;
+    descDepth.Width = m_width;
+    descDepth.Height = m_height;
     descDepth.MipLevels = 1;
     descDepth.ArraySize = 1;
     descDepth.Format = DXGI_FORMAT_D32_FLOAT_S8X24_UINT;// pDeviceSettings->d3d11.AutoDepthStencilFormat;
@@ -244,8 +246,8 @@ void Device::SetupViewport()
 
     viewport.TopLeftX = 0;
     viewport.TopLeftY = 0;
-    viewport.Width = Width;
-    viewport.Height = Height;
+    viewport.Width = (FLOAT)m_width;
+    viewport.Height = (FLOAT)m_height;
     viewport.MinDepth = 0.0f;
     viewport.MaxDepth = 1.0f;
 
@@ -264,7 +266,7 @@ void Device::CreateConstantBuffers()
 void Device::CreateNullCamera()
 {
     Camera::PerspectiveVars nullPerspectiveVars;
-    nullPerspectiveVars.m_fovy = (float)Width / (float)Height;
+    nullPerspectiveVars.m_aspect = GetAspect();
     m_nullCamera = new Camera;
     m_nullCamera->SetPerspectiveVars(nullPerspectiveVars);
 }

@@ -41,6 +41,8 @@ namespace Text
     RasteriserState* g_rasteriserState;
     DirectX::XMMATRIX g_inverseViewMatrix;
 
+    float g_2dCharW, g_2dCharH;
+
     struct Vertex
     {
         DirectX::XMFLOAT3   position;
@@ -57,6 +59,12 @@ namespace Text
     void Init(Device* device)
     {
         g_device = device;
+
+        float fontPixels = 16.0f;
+        float displayCharsX = device->GetWidth()  / fontPixels;
+        float displayCharsY = device->GetHeight() / fontPixels;
+        g_2dCharW = 1.0f / displayCharsX;
+        g_2dCharH = 1.0f / displayCharsY;
 
         TextureSetup textureSetup;
         textureSetup.m_textureType = TextureType_Diffuse;
@@ -201,13 +209,7 @@ namespace Text
         DirectX::XMMATRIX matrix = DirectX::XMMatrixTranslationFromVector(pos);
         g_device->SetPerObjectConstants(matrix, NULL);
 
-        float fontPixels = 16.0f;
-        float displayCharsX = Device::Width / fontPixels;
-        float displayCharsY = Device::Height / fontPixels;
-        float charW = 1.0f / displayCharsX;
-        float charH = 1.0f / displayCharsY;
-
-        Render(text, pos, colour, g_textShader[TextShaderID_2D], charW, charH);
+        Render(text, pos, colour, g_textShader[TextShaderID_2D], g_2dCharW, g_2dCharH);
     }
 
     void Render3D(const char* text, DirectX::XMVECTOR pos, DirectX::XMFLOAT4 colour)

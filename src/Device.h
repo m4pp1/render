@@ -31,15 +31,12 @@ class Device
 public:
     friend class DX11Texture;
 
-    static const int Width = /*640*/1280;
-    static const int Height = /*480*/720;
-
     static const unsigned int MaxInfluencesPerBone = 4;
     static const unsigned int MaxBonesPerMesh = 64;
 
     static const unsigned int SkinningVertexSlot = 2;
 
-    Device(HWND hWnd);
+    Device(HWND hWnd, const unsigned int width, const unsigned int height);
     ~Device();
 
     static Device* Get() { assert(sm_device); return sm_device; } // bit on the fence whether this is good or not, but we do need it in some weird places (eg. texture loading)
@@ -54,7 +51,9 @@ public:
         num_Topology
     };
 
-    float GetAspect() const { return Width / Height; }
+    const unsigned int GetWidth() const { return m_width; }
+    const unsigned int GetHeight() const { return m_height; }
+    float GetAspect() const { return (float)m_width / (float)m_height; }
 
     VertexLayout* CreateLayout(const VertexLayoutSetup& setup, ShaderCode* vertexShaderCode);
     VertexBuffer* CreateVertexBuffer(const ResourceName& debugName, const void* data, const UINT structSize, const UINT num, VertexLayout* layout, const bool isDynamic);
@@ -137,6 +136,9 @@ private:
     void UnmapGenericBuffer(class DX11Buffer* buffer);
 
     static Device* sm_device;
+
+    unsigned int m_width;
+    unsigned int m_height;
 
     struct IDXGISwapChain* m_swapChain;
     struct ID3D11Device* m_device;
