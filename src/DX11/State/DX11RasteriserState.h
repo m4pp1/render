@@ -37,7 +37,7 @@ public:
         desc.AntialiasedLineEnable = FALSE;
 
         ID3D11RasterizerState* state;
-        HRESULT hr = device->CreateRasterizerState(&desc, &state);
+        HRESULT hr = device->CreateRasterizerState(&desc, &state); // nb. "If an application attempts to create a rasterizer-state interface with the same state as an existing interface, the same interface will be returned and the total number of unique rasterizer state objects will stay the same."
         assert(SUCCEEDED(hr));
 
         #ifdef DEBUG_USE_OBJECT_NAMES
