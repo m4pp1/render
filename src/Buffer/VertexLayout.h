@@ -6,9 +6,12 @@ class VertexLayout
 public:
     virtual ~VertexLayout() {}
 
-    virtual size_t GetStructSize() const = 0; // TODO: this needn't be a virtual, we could use a member (which is set elsewhere)
+    size_t GetStructSize() const { return m_structSize; }
 
 protected:
-    VertexLayout() {}
+    VertexLayout(const size_t structSize) : m_structSize(structSize) {}
     VertexLayout(const VertexLayout&);
+
+private:
+    size_t m_structSize;
 };

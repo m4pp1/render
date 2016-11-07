@@ -9,14 +9,16 @@ class DX11VertexLayout : public VertexLayout
 {
 public:
     ID3D11InputLayout* m_layout;
-    UINT m_structSize;
+
+    DX11VertexLayout(const size_t structSize)
+        : VertexLayout(structSize)
+    {
+    }
 
     ~DX11VertexLayout()
     {
         m_layout->Release();
     }
-
-    virtual size_t GetStructSize() const { return m_structSize; }
 
     static DX11VertexLayout* Create(ID3D11Device* device, const VertexLayoutSetup& setup, class ShaderCode* vertexShaderCode)
     {
@@ -78,9 +80,8 @@ public:
 
         assert(hRes == S_OK);
 
-        DX11VertexLayout* deviceLayout = new DX11VertexLayout;
+        DX11VertexLayout* deviceLayout = new DX11VertexLayout(offset);
         deviceLayout->m_layout = inputLayout;
-        deviceLayout->m_structSize = offset;
         return deviceLayout;
     }
 };

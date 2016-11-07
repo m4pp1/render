@@ -29,7 +29,7 @@ public:
     {
         DX11VertexLayout* deviceLayout = (DX11VertexLayout*)layout;
 
-        UINT numBytes = deviceLayout->m_structSize * num;
+        UINT numBytes = (UINT)deviceLayout->GetStructSize() * num;
         ID3D11Buffer* d3dBuffer = DX11Buffer::CreateD3DBuffer(device, resourceName, D3D11_BIND_VERTEX_BUFFER, data, numBytes, isDynamic);
 
         if (d3dBuffer)
