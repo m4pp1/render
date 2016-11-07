@@ -13,7 +13,7 @@ public:
     friend class Device;
     friend class Mesh;
 
-    const std::string&          GetName() { return m_name; }
+    const std::string&          GetName() const { return m_name; }
 
     void                        SetMaterialSlotData(const MaterialSlotID slotID, const TextureSetup& textureSetup);
     const MaterialSlotData*     GetMaterialSlotData(const MaterialSlotID slotID) const { assert(slotID < num_MaterialSlotID); return m_materialSlotData[slotID].Get(); }

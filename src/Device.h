@@ -207,15 +207,15 @@ private:
     std::vector<DepthStencilState*> m_depthStencilStateStack;
 };
 
-class DebugEvent
+class ScopedDebugEvent
 {
 public:
-    DebugEvent(class Device* device, const char* text)
+    ScopedDebugEvent(class Device* device, const char* text)
         : m_device(device)
     {
         m_device->PushDebugEvent(text);
     }
-    ~DebugEvent()
+    ~ScopedDebugEvent()
     {
         m_device->PopDebugEvent();
     }

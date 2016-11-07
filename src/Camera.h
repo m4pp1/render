@@ -30,7 +30,6 @@ public:
     const DirectX::XMVECTOR& GetEyePos() const { return m_eyePos; }
 
 private:
-    // nb. don't use 'DirectX::XMMATRIX' members or class can't easily be 'new'd
     DirectX::XMMATRIX m_viewMatrix;
     DirectX::XMMATRIX m_perspectiveMatrix;
     DirectX::XMVECTOR m_eyePos;

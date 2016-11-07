@@ -6,6 +6,9 @@
 #include "DebugUtil/Text.h"
 #include "Resources/Resources.h"
 
+const bool SceneObjectDebug_RenderLocators = 0;
+const bool SceneObjectDebug_RenderNames = 0;
+
 SceneObject::SceneObject(SceneObjectType sceneObjectType)
     :   m_isClone(false)
     ,   m_isCloneRoot(false)
@@ -61,10 +64,14 @@ void SceneObject::UpdateRecursive(float dt)
 
 void SceneObject::RenderRecursive(Device* device)
 {
-    DebugEvent scope(device, m_name.c_str());
+    ScopedDebugEvent scope(device, m_name.c_str());
 
-    //Locators::Render(GetWorldMatrix());
-    //Text::Render3D(m_name.c_str(), GetWorldMatrix().r[3], DirectX::XMFLOAT4(1, 1, 1, 1));
+    if (SceneObjectDebug_RenderLocators)
+        Locators::Render(GetWorldMatrix());
+
+    if (SceneObjectDebug_RenderNames)
+        Text::Render3D(m_name.c_str(), GetWorldMatrix().r[3], DirectX::XMFLOAT4(1, 1, 1, 1));
+
     Render(device);
 
     for (SceneObjectList::iterator iter = m_children.begin(); iter != m_children.end(); ++iter)
