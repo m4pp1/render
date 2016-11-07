@@ -4,6 +4,7 @@
 #include "Texture/Texture.h"
 #include "Texture/TextureSampler.h"
 #include "State/RasteriserState.h"
+#include "Buffer/ConstantBuffer.h"
 #include "Device.h"
 
 Material::Material(const MaterialSetup& setup)
@@ -27,6 +28,8 @@ Material::Material(const MaterialSetup& setup)
 
 Material::~Material()
 {
+    delete m_vertexConstantBuffer;
+    delete m_pixelConstantBuffer;
     delete m_rasteriserState;
 }
 
