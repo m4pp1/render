@@ -1,5 +1,5 @@
 #include "stdafx.h"
-#include "SceneObject/SceneObjectType.h"
+#include "SceneObject/SceneObjectTypeRegistry.h"
 #include "SceneObject/MeshSceneObject.h"
 
 SceneObject* Clone(SceneObject* cloneSource)

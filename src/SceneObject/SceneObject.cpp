@@ -1,6 +1,6 @@
 #include "stdafx.h"
 #include "SceneObject/SceneObject.h"
-#include "SceneObject/SceneObjectType.h"
+#include "SceneObject/SceneObjectTypeRegistry.h"
 #include "Device.h"
 #include "DebugUtil/Locators.h"
 #include "DebugUtil/Text.h"
@@ -10,8 +10,7 @@ const bool SceneObjectDebug_RenderLocators = 0;
 const bool SceneObjectDebug_RenderNames = 0;
 
 SceneObject::SceneObject(SceneObjectType sceneObjectType)
-    :   m_isClone(false)
-    ,   m_isCloneRoot(false)
+    :   m_cloneType(CloneType_None)
     ,   m_sceneObjectType(sceneObjectType)
     ,   m_parent(NULL)
     ,   m_matrix(DirectX::XMMatrixIdentity())
@@ -19,8 +18,7 @@ SceneObject::SceneObject(SceneObjectType sceneObjectType)
 }
 
 SceneObject::SceneObject(SceneObject* cloneSource)
-    :   m_isClone(true)
-    ,   m_isCloneRoot(false)
+    :   m_cloneType(CloneType_Child)
     ,   m_sceneObjectType(cloneSource->m_sceneObjectType)
     ,   m_name(cloneSource->m_name)
     ,   m_matrix(cloneSource->m_matrix)
@@ -30,7 +28,7 @@ SceneObject::SceneObject(SceneObject* cloneSource)
 
 SceneObject::~SceneObject()
 {
-    if (m_isClone && m_isCloneRoot)
+    if (m_cloneType == CloneType_Root)
         Resources::ReleaseInstance(this);
 
     for (SceneObjectList::iterator iter = m_children.begin(); iter != m_children.end(); ++iter)

@@ -1,7 +1,7 @@
 #include "stdafx.h"
 #include "Resources/Resources.h"
 #include "Loader/AssImp/AssImpSceneLoader.h"
-#include "SceneObject/SceneObjectType.h"
+#include "SceneObject/SceneObjectTypeRegistry.h"
 
 class Resource
 {

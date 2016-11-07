@@ -11,11 +11,11 @@ public:
     typedef std::list<SceneObject*> SceneObjectList;
 
     SceneObject(SceneObjectType sceneObjectType = (SceneObjectType)0);
-    SceneObject(SceneObject* cloneSource); // only for use in SceneObjectType
+    SceneObject(SceneObject* cloneSource); // only for use in SceneObjectTypeRegistry
     virtual ~SceneObject();
 
     SceneObjectType GetSceneObjectType() const { return m_sceneObjectType; }
-    void SetCloneRoot() { m_isCloneRoot = true; }
+    void SetCloneRoot() { m_cloneType = CloneType_Root; }
 
     void AddChild(SceneObject* child)
     {
@@ -51,7 +51,7 @@ protected:
     virtual void Update(float dt) {}
     virtual void Render(Device* device) {}
 
-    bool IsClone() const { return m_isClone; }
+    bool IsClone() const { return m_cloneType != CloneType_None; }
 
     Bounds m_bounds;
     std::string m_name;
@@ -61,6 +61,11 @@ protected:
     SceneObjectList m_children;
 
 private:
-    bool m_isClone, m_isCloneRoot;
+    enum CloneType
+    {
+        CloneType_None,
+        CloneType_Root,
+        CloneType_Child
+    } m_cloneType;
     SceneObjectType m_sceneObjectType;
 };

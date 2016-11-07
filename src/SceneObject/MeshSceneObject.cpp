@@ -1,6 +1,6 @@
 #include "stdafx.h"
 #include "SceneObject/MeshSceneObject.h"
-#include "SceneObject/SceneObjectType.h"
+#include "SceneObject/SceneObjectTypeRegistry.h"
 #include "Mesh/Animation/Instance/MeshAnimator.h"
 #include "Mesh/Mesh.h"
 

@@ -220,9 +220,6 @@
     <ClCompile Include="src\Mesh\Animation\Instance\MeshAnimator.cpp">
       <Filter>Renderer\Mesh\Animation\Instance</Filter>
     </ClCompile>
-    <ClCompile Include="src\SceneObject\SceneObjectType.cpp">
-      <Filter>Renderer\SceneObject</Filter>
-    </ClCompile>
     <ClCompile Include="src\Resources\Resources.cpp">
       <Filter>Renderer\Resources</Filter>
     </ClCompile>
@@ -234,6 +231,9 @@
     </ClCompile>
     <ClCompile Include="src\Material\MaterialSlot.cpp">
       <Filter>Renderer\Material</Filter>
+    </ClCompile>
+    <ClCompile Include="src\SceneObject\SceneObjectTypeRegistry.cpp">
+      <Filter>Renderer\SceneObject</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
@@ -507,9 +507,6 @@
     <ClInclude Include="src\Resources\Resources.h">
       <Filter>Renderer\Resources</Filter>
     </ClInclude>
-    <ClInclude Include="src\SceneObject\SceneObjectType.h">
-      <Filter>Renderer\SceneObject</Filter>
-    </ClInclude>
     <ClInclude Include="src\DebugUtil\Log.h">
       <Filter>Renderer\DebugUtil</Filter>
     </ClInclude>
@@ -548,6 +545,9 @@
     </ClInclude>
     <ClInclude Include="src\DX11\State\DX11RasteriserState.h">
       <Filter>Renderer\DX11\State</Filter>
+    </ClInclude>
+    <ClInclude Include="src\SceneObject\SceneObjectTypeRegistry.h">
+      <Filter>Renderer\SceneObject</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>
