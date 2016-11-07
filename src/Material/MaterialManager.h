@@ -10,11 +10,13 @@ public:
     MaterialManager();
     ~MaterialManager();
 
-    static Material* Load(const MaterialSetup& setup) { assert(sm_this); return sm_this->InternalLoad(setup); }
+    static Material* GetAndAddRef(const std::string& name) { assert(sm_this); return sm_this->InternalGetAndAddRef(name); }
+    static Material* Alloc(const MaterialSetup& setup) { assert(sm_this); return sm_this->InternalAlloc(setup); }
     static void Free(Material* material) { assert(sm_this); return sm_this->InternalFree(material); }
 
 private:
-    Material* InternalLoad(const MaterialSetup& setup);
+    Material* InternalGetAndAddRef(const std::string& name);
+    Material* InternalAlloc(const MaterialSetup& setup);
     void InternalFree(Material* material);
 
 private:

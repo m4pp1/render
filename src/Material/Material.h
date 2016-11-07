@@ -17,11 +17,8 @@ public:
     const bool HasDiffuseColour() const  { return m_hasDiffuseColour; }
     const bool HasSpecularColour() const { return m_hasSpecularColour; }
 
-    const MaterialSlot* GetDiffuseTexture() const { return m_diffuse.Get(); }
-    const MaterialSlot* GetNormalTexture() const { return m_normal.Get(); }
-    const MaterialSlot* GetSpecularTexture() const { return m_specular.Get(); }
-    const MaterialSlot* GetHeightTexture() const  { return m_height.Get(); }
-    const MaterialSlot* GetReflectTexture() const { return m_reflect.Get(); }
+    void SetMaterialSlotData(const MaterialSlotID slotID, const TextureSetup& textureSetup);
+    const MaterialSlotData* GetMaterialSlotData(const MaterialSlotID slotID) const { assert(slotID < num_MaterialSlotID); return m_materialSlotData[slotID].Get(); }
 
 protected:
     Material(const MaterialSetup& setup);
@@ -35,15 +32,11 @@ private:
     ULONG m_refCount;
 
 protected:
-    MaterialSlot m_diffuse;
-    MaterialSlot m_normal;
-    MaterialSlot m_specular;
+    MaterialSlotData m_materialSlotData[num_MaterialSlotID];
 
-    MaterialSlot m_height;
     float m_oneOverHeightMapW;
     float m_oneOverHeightMapH;
 
-    MaterialSlot m_reflect;
     float m_reflectivity;
 
     DirectX::XMFLOAT4 m_ambientColour;

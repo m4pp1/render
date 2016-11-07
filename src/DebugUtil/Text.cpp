@@ -9,6 +9,7 @@
 #include "Buffer/VertexLayoutSetup.h"
 #include "Material/MaterialSetup.h"
 #include "Material/MaterialManager.h"
+#include "Material/Material.h"
 #include "State/BlendState.h"
 #include "State/DepthStencilState.h"
 #include "State/RasteriserState.h"
@@ -66,18 +67,18 @@ namespace Text
         g_2dCharW = 1.0f / displayCharsX;
         g_2dCharH = 1.0f / displayCharsY;
 
+        MaterialSetup materialSetup;
+        materialSetup.m_name = "text";
+
+        g_material = MaterialManager::Alloc(materialSetup);
+        assert(g_material);
+
         TextureSetup textureSetup;
-        textureSetup.m_textureType = TextureType_Diffuse;
         textureSetup.m_path = "ibmcgafont.tga"; // thanks http://dwarffortresswiki.org/Tileset_repository#8.C3.978
         textureSetup.m_sampler.m_uAddressing = TextureSamplerSetup::Addressing_Clamp;
         textureSetup.m_sampler.m_vAddressing = TextureSamplerSetup::Addressing_Clamp;
 
-        MaterialSetup materialSetup;
-        materialSetup.m_name = "text";
-        materialSetup.m_texture.push_back(textureSetup);
-
-        g_material = MaterialManager::Load(materialSetup);
-        assert(g_material);
+        g_material->SetMaterialSlotData(MaterialSlotID_Diffuse0, textureSetup);
     
         for(size_t i = 0; i < num_TextShaderID; ++i)
         {

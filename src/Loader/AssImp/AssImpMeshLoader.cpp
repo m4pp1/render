@@ -21,11 +21,11 @@ const bool MeshLoaderDebug_AllowSpecular = 1;
 
 extern wchar_t g_prevWorkingDirectory[512]; // AssImpSceneLoader.cpp
 
-void AddMaterialSlotDefinesIfPresent(const char* name, const MaterialSlot* slot, const struct aiMesh* mesh, ShaderCodeSetup& vertexSetup, ShaderCodeSetup& pixelSetup)
+void AddMaterialSlotDefinesIfPresent(const char* name, const MaterialSlotData* slotData, const struct aiMesh* mesh, ShaderCodeSetup& vertexSetup, ShaderCodeSetup& pixelSetup)
 {
-    if (slot)
+    if (slotData)
     {
-        unsigned int channel = slot->m_uvChannel;
+        unsigned int channel = slotData->m_uvChannel;
 
         if (AssImpLoaderHack_Get() == KarenMeshWithInvalidUVChannel)
             channel = 0;
@@ -76,7 +76,7 @@ Mesh* AssImpLoadMesh(const struct aiMesh* mesh, Material* material, const struct
     ShaderCodeSetup vertexSetup(ShaderType_Vertex, L"SimpleVertex.hlsl");
     ShaderCodeSetup pixelSetup(ShaderType_Pixel, L"SimplePixel.hlsl");
 
-    AddMaterialSlotDefinesIfPresent("DIFFUSE_TEXTURE", material->GetDiffuseTexture(), mesh, vertexSetup, pixelSetup);
+    AddMaterialSlotDefinesIfPresent("DIFFUSE_TEXTURE", material->GetMaterialSlotData(MaterialSlotID_Diffuse0), mesh, vertexSetup, pixelSetup);
 
     if (hasNormals)
     {
@@ -92,12 +92,12 @@ Mesh* AssImpLoadMesh(const struct aiMesh* mesh, Material* material, const struct
             pixelSetup.AddDefine ("SPECULAR_LIGHTING", "1");
         }
 
-        AddMaterialSlotDefinesIfPresent("NORMAL_TEXTURE",    material->GetNormalTexture(), mesh, vertexSetup, pixelSetup);
-        AddMaterialSlotDefinesIfPresent("HEIGHTMAP_TEXTURE", material->GetHeightTexture(), mesh, vertexSetup, pixelSetup);
-        AddMaterialSlotDefinesIfPresent("SPECULAR_TEXTURE",  material->GetSpecularTexture(), mesh, vertexSetup, pixelSetup);
-        AddMaterialSlotDefinesIfPresent("REFLECT_TEXTURE",   material->GetReflectTexture(), mesh, vertexSetup, pixelSetup); // TODO: this doesn't use a UV channel, so we shouldn't mark it as used
+        AddMaterialSlotDefinesIfPresent("NORMAL_TEXTURE",    material->GetMaterialSlotData(MaterialSlotID_Normal0), mesh, vertexSetup, pixelSetup);
+        AddMaterialSlotDefinesIfPresent("HEIGHTMAP_TEXTURE", material->GetMaterialSlotData(MaterialSlotID_Height0), mesh, vertexSetup, pixelSetup);
+        AddMaterialSlotDefinesIfPresent("SPECULAR_TEXTURE",  material->GetMaterialSlotData(MaterialSlotID_Specular0), mesh, vertexSetup, pixelSetup);
+        AddMaterialSlotDefinesIfPresent("REFLECT_TEXTURE",   material->GetMaterialSlotData(MaterialSlotID_Reflect0), mesh, vertexSetup, pixelSetup); // TODO: this doesn't use a UV channel, so we shouldn't mark it as used
 
-        if (material->GetNormalTexture() || material->GetHeightTexture() || material->GetSpecularTexture())
+        if (material->GetMaterialSlotData(MaterialSlotID_Normal0) || material->GetMaterialSlotData(MaterialSlotID_Height0) || material->GetMaterialSlotData(MaterialSlotID_Specular0))
             assert(hasTangents); // pixel shader will fail without these
 
         if (hasTangents)

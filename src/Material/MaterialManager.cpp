@@ -20,20 +20,29 @@ MaterialManager::~MaterialManager()
     sm_this = NULL;
 }
 
-Material* MaterialManager::InternalLoad(const MaterialSetup& setup)
+Material* MaterialManager::InternalGetAndAddRef(const std::string& name)
 {
-    assert(setup.m_name.size()); // caching is done by name, so callers need to provide one
+    assert(name.size()); // caching is done by name, so callers need to provide one
 
     for (MaterialList::iterator iter = m_materials.begin(); iter != m_materials.end(); ++iter)
     {
         Material* mat = *iter;
 
-        if (mat->GetName() == setup.m_name)
+        if (mat->GetName() == name)
         {
             mat->AddRef();
             return mat;
         }
     }
+
+    return NULL;
+}
+
+
+Material* MaterialManager::InternalAlloc(const MaterialSetup& setup)
+{
+    assert(setup.m_name.size()); // caching is done by name, so callers need to provide one
+    assert(InternalGetAndAddRef(setup.m_name) == NULL); // note: in release, this will leak a reference to the old object. this case shouldn't be allowed anyway.
 
     Material* newMaterial = Device::Get()->CreateMaterial(setup);
     m_materials.push_back(newMaterial);

@@ -13,41 +13,6 @@ Material::Material(const MaterialSetup& setup)
     ,   m_hasDiffuseColour(false)
     ,   m_hasSpecularColour(false)
 {
-    for(std::vector<TextureSetup>::const_iterator iter = setup.m_texture.begin(); iter != setup.m_texture.end(); ++iter)
-    {
-        const TextureSetup& textureSetup = *iter;
-
-        switch (textureSetup.m_textureType)
-        {
-        case TextureType_Diffuse:
-            m_diffuse.Init(textureSetup);
-            break;
-
-        case TextureType_Normal:
-            m_normal.Init(textureSetup);
-            break;
-
-        case TextureType_Specular:
-            m_specular.Init(textureSetup);
-            break;
-
-        case TextureType_Height:
-            m_height.Init(textureSetup);
-            m_oneOverHeightMapW = 1.0f / m_height.m_texture->GetWidth();
-            m_oneOverHeightMapH = 1.0f / m_height.m_texture->GetHeight();
-            break;
-
-        case TextureType_Reflection:
-            assert(textureSetup.m_isCubeMap);
-            m_reflect.Init(textureSetup);
-            break;
-
-        default:
-            assert(0);
-            break;
-        }
-    }
-
     if (setup.m_hasDiffuseColour)
     {
         m_hasDiffuseColour = true;
@@ -70,6 +35,36 @@ Material::Material(const MaterialSetup& setup)
 Material::~Material()
 {
     delete m_rasteriserState;
+}
+
+void Material::SetMaterialSlotData(const MaterialSlotID slotID, const TextureSetup& textureSetup)
+{
+    assert(slotID < num_MaterialSlotID);
+
+    MaterialSlotData* slotData = &m_materialSlotData[slotID];
+    slotData->Init(textureSetup);
+
+    switch (slotID)
+    {
+    case MaterialSlotID_Diffuse0:
+    case MaterialSlotID_Normal0:
+    case MaterialSlotID_Specular0:
+        // no extra setup necessary
+        break;
+
+    case MaterialSlotID_Height0:
+        m_oneOverHeightMapW = 1.0f / slotData->m_texture->GetWidth();
+        m_oneOverHeightMapH = 1.0f / slotData->m_texture->GetHeight();
+        break;
+
+    case MaterialSlotID_Reflect0:
+        assert(textureSetup.m_isCubeMap);
+        break;
+
+    default:
+        assert(0);
+        break;
+    }
 }
 
 void Material::AddRef()

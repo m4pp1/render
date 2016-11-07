@@ -4,7 +4,7 @@
 #include "Texture/TextureManager.h"
 #include "Device.h"
 
-void MaterialSlot::Init(const TextureSetup& setup)
+void MaterialSlotData::Init(const TextureSetup& setup)
 {
     assert(m_texture == NULL); // no support for reassigning slots. could add Free() if necessary
     m_texture = TextureManager::Load(setup.m_path, setup.m_isCubeMap);
@@ -12,7 +12,7 @@ void MaterialSlot::Init(const TextureSetup& setup)
     m_uvChannel = setup.m_uvSource;
 }
 
-void MaterialSlot::Free()
+void MaterialSlotData::Free()
 {
     if (m_texture)
     {

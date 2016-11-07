@@ -2,22 +2,10 @@
 #include "stdafx.h"
 #include "Texture/TextureSampler.h"
 
-enum TextureType
-{
-    TextureType_Diffuse,
-    TextureType_Normal,
-    TextureType_Specular,
-    TextureType_Height,
-    TextureType_Reflection,
-
-    num_TextureType
-};
-
 struct TextureSetup
 {
     TextureSetup()
-        : m_textureType(num_TextureType)
-        , m_isCubeMap(false)
+        : m_isCubeMap(false)
         , m_uvSource(0)
     {
     }
@@ -25,7 +13,6 @@ struct TextureSetup
     std::string             m_path;
     bool                    m_isCubeMap;
     TextureSamplerSetup     m_sampler;
-    TextureType             m_textureType;
     unsigned int            m_uvSource; // ie. 0=TEXCOORD0 etc
 };
 
@@ -39,7 +26,6 @@ struct MaterialSetup
     }
 
     std::string                 m_name;
-    std::vector<TextureSetup>   m_texture;
 
     DirectX::XMFLOAT4           m_ambientColour;
 
