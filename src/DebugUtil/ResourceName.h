@@ -1,9 +1,6 @@
 #pragma once
 #include "stdafx.h"
-
-#if defined(_DEBUG)
-    #define DEBUG_USE_OBJECT_NAMES
-#endif
+#include "Device.h"
 
 class ResourceName
 {

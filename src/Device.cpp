@@ -112,6 +112,7 @@ Device::~Device()
     m_immediateContext->Flush();
     m_immediateContext->Release();
 
+#ifdef DEBUG_CREATE_DEBUG_DEVICE
     if (DeviceDebug_ReportLeaks && m_device)
     {
         const UINT D3D11_RLDO_IGNORE_INTERNAL = 4; // cheeky reserved usage. ignores intrefs which i can't figure out how to clear
@@ -120,6 +121,7 @@ Device::~Device()
         debugDev->ReportLiveDeviceObjects(D3D11_RLDO_FLAGS (D3D11_RLDO_DETAIL | D3D11_RLDO_IGNORE_INTERNAL));
         debugDev->Release();
     }
+#endif
 
     m_device->Release();
 
@@ -150,7 +152,7 @@ void Device::CreateSwapChain(HWND hWnd)
     D3D_FEATURE_LEVEL featureLevel;
 
     UINT flags = 0;
-#if defined( DEBUG ) || defined( _DEBUG )
+#ifdef DEBUG_CREATE_DEBUG_DEVICE
     flags = D3D11_CREATE_DEVICE_DEBUG/* | D3D11_CREATE_DEVICE_DEBUGGABLE*/;
 #endif
 

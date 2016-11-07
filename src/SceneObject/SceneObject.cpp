@@ -64,7 +64,11 @@ void SceneObject::UpdateRecursive(float dt)
 
 void SceneObject::RenderRecursive(Device* device)
 {
-    ScopedDebugEvent scope(device, m_name.c_str());
+    #ifdef DEBUG_USE_EVENT_MARKERS
+    std::string eventText("object node:");
+    eventText.append(m_name.c_str());
+    ScopedDebugEvent scope(device, eventText.c_str());
+    #endif
 
     if (SceneObjectDebug_RenderLocators)
         Locators::Render(GetWorldMatrix());

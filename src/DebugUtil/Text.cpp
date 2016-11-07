@@ -149,7 +149,11 @@ namespace Text
 
     void Render(const char* text, DirectX::XMVECTOR pos, DirectX::XMFLOAT4 colour, TextShader& textShader, float charW, float charH)
     {
-        ScopedDebugEvent scope(g_device, text);
+        #ifdef DEBUG_USE_EVENT_MARKERS
+        std::string eventText("text:");
+        eventText.append(text);
+        ScopedDebugEvent scope(g_device, eventText.c_str());
+        #endif
 
         g_device->SetVertexShader(textShader.vertexShader);
         g_device->SetPixelShader(textShader.pixelShader);
