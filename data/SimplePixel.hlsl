@@ -17,15 +17,14 @@ cbuffer cbPerObject : register(b0)
     float   g_fSpotRadius       : packoffset(c3.w);
     */
 
-    float4 g_vEyeWorldPos : packoffset(c3);
-    matrix g_mView : packoffset(c4);
-    float g_fReflectivity : packoffset(c8);
+    float g_fReflectivity : packoffset(c3.x);
 };
 
 cbuffer cbPerFrame : register(b1)
 {
-    float3        g_vLightDir           : packoffset(c0);
-    float         g_fAmbient            : packoffset(c0.w);
+    float4      g_vEyeWorldPos        : packoffset(c0);
+    float3      g_vLightDir           : packoffset(c1);
+    float       g_fAmbient            : packoffset(c1.w);
 };
 
 //--------------------------------------------------------------------------------------

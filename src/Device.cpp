@@ -708,6 +708,8 @@ void Device::SetPerFrameConstants()
     {
         PerFramePixelConstantBuffer* cb = pixel.Map();
 
+        cb->m_eyeWorldPos = camera->m_eyePos;
+
         lightVector = DirectX::XMVector3Normalize(lightVector);
 
         DirectX::XMMATRIX viewMatrix = DirectX::XMMatrixInverse(NULL, camera->m_viewMatrix);
@@ -764,8 +766,6 @@ void Device::SetPerObjectConstants(const DirectX::XMMATRIX& objectWorldMatrix, P
             cb->m_matAmbientColour = perObjectConstants->m_matAmbientColour;
             cb->m_matDiffuseColour = perObjectConstants->m_matDiffuseColour;
             cb->m_matSpecularColourShininess = perObjectConstants->m_matSpecularColourShininess;
-            cb->m_view = DirectX::XMMatrixTranspose(camera->m_viewMatrix);
-            cb->m_eyeWorldPos = camera->m_eyePos;
             cb->m_reflectivity = perObjectConstants->m_reflectivity;
         }
         pixel.Unmap();

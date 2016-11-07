@@ -169,6 +169,7 @@ private:
 
     struct PerFramePixelConstantBuffer
     {
+        DirectX::XMVECTOR   m_eyeWorldPos;
         DirectX::XMFLOAT3   m_lightDir;
         float               m_ambient;
     };
@@ -178,8 +179,6 @@ private:
         DirectX::XMFLOAT4   m_matAmbientColour;
         DirectX::XMFLOAT4   m_matDiffuseColour; // tbh, weird to have this in the pixel shader. this is just per the stolen original
         DirectX::XMFLOAT4   m_matSpecularColourShininess; // .rgb = colour, .a = shininess
-        DirectX::XMVECTOR   m_eyeWorldPos;
-        DirectX::XMMATRIX   m_view;
         float               m_reflectivity;
     };
 
