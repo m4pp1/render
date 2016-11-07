@@ -9,27 +9,20 @@
 Material::Material(const MaterialSetup& setup)
     :   m_name(setup.m_name)
     ,   m_refCount(1)
-    ,   m_ambientColour(setup.m_ambientColour)
-    ,   m_hasDiffuseColour(false)
-    ,   m_hasSpecularColour(false)
 {
-    if (setup.m_hasDiffuseColour)
-    {
-        m_hasDiffuseColour = true;
-        m_diffuseColour = setup.m_diffuseColour;
-    }
+    Device* device = Device::Get();
 
-    if (setup.m_hasSpecularColour)
-    {
-        m_hasSpecularColour = true;
-        m_specularColour = setup.m_specularColour;
-    }
+    std::string vbName(setup.m_name);
+    vbName.append("VB");
+    m_vertexConstantBuffer = device->CreateConstantBuffer(ResourceName(vbName), NULL, sizeof(VertexConstantBufferData), true);
 
-    m_reflectivity = setup.m_reflectivity;
+    std::string pbName(setup.m_name);
+    pbName.append("PB");
+    m_pixelConstantBuffer = device->CreateConstantBuffer(ResourceName(pbName), NULL, sizeof(PixelConstantBufferData), true);
 
     RasteriserStateSetup rasteriserStateSetup;
     rasteriserStateSetup.m_cullMode = setup.m_isTwoSided ? CullMode_None : CullMode_Back;
-    m_rasteriserState = Device::Get()->CreateRasteriserState(ResourceName(setup.m_name), rasteriserStateSetup);
+    m_rasteriserState = device->CreateRasteriserState(ResourceName(setup.m_name), rasteriserStateSetup);
 }
 
 Material::~Material()
@@ -53,8 +46,14 @@ void Material::SetMaterialSlotData(const MaterialSlotID slotID, const TextureSet
         break;
 
     case MaterialSlotID_Height0:
-        m_oneOverHeightMapW = 1.0f / slotData->m_texture->GetWidth();
-        m_oneOverHeightMapH = 1.0f / slotData->m_texture->GetHeight();
+        {
+            VertexConstantBufferData* vertexData = GetVertexConstantBufferCache();
+
+            DirectX::XMFLOAT4 heightData;
+            heightData.x = 1.0f / slotData->m_texture->GetWidth();
+            heightData.y = 1.0f / slotData->m_texture->GetHeight();
+            vertexData->m_oneOverHeightMapSize = DirectX::XMLoadFloat4(&heightData);
+        }
         break;
 
     case MaterialSlotID_Reflect0:

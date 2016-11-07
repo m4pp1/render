@@ -208,7 +208,7 @@ namespace Text
     void Render2D(const char* text, DirectX::XMVECTOR pos, DirectX::XMFLOAT4 colour)
     {
         DirectX::XMMATRIX matrix = DirectX::XMMatrixTranslationFromVector(pos);
-        g_device->SetPerObjectConstants(matrix, NULL);
+        g_device->SetPerObjectConstants(matrix);
 
         Render(text, pos, colour, g_textShader[TextShaderID_2D], g_2dCharW, g_2dCharH);
     }
@@ -218,7 +218,7 @@ namespace Text
         DirectX::XMMATRIX matrix = g_inverseViewMatrix;
         matrix.r[3] = pos;
 
-        g_device->SetPerObjectConstants(matrix, NULL);
+        g_device->SetPerObjectConstants(matrix);
 
         Render(text, DirectX::g_XMZero, colour, g_textShader[TextShaderID_3D], g_textScale, g_textScale);
     }

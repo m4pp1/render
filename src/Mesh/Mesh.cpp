@@ -5,6 +5,7 @@
 #include "Buffer/VertexBuffer.h"
 #include "Buffer/IndexBuffer.h"
 #include "Material/Material.h"
+#include "Material/Material.inl"
 #include "Material/MaterialManager.h"
 #include "Mesh/Animation/Skeleton.h"
 #include "Mesh/Animation/AnimationSet.h"
@@ -49,16 +50,9 @@ void Mesh::Render(Device* device, const DirectX::XMMATRIX& matrix)
     // - MeshAnimator::Update() to build all the bone matrices
     // - MeshAnimator::PreRender() on the device to set the bone matrix constant buffer
 
-    Device::PerObjectConstants objectConstants; // TODO: most of this should be in Material abstraction?
-    objectConstants.m_matDiffuseColour = m_material->m_diffuseColour;
-    objectConstants.m_matSpecularColourShininess = m_material->m_specularColour;
-    objectConstants.m_oneOverHeightMapSize.x = m_material->m_oneOverHeightMapW;
-    objectConstants.m_oneOverHeightMapSize.y = m_material->m_oneOverHeightMapH;
-    objectConstants.m_matAmbientColour = m_material->m_ambientColour;
-    objectConstants.m_reflectivity = m_material->m_reflectivity;
-    device->SetPerObjectConstants(matrix, &objectConstants);
-
-    device->PushRasteriserState(m_material->m_rasteriserState);
+    device->SetPerObjectConstants(matrix);
+    
+    m_material->PreRender(device);
 
     device->SetVertexShader(m_vertexShader);
     device->SetPixelShader(m_pixelShader);
@@ -68,5 +62,5 @@ void Mesh::Render(Device* device, const DirectX::XMMATRIX& matrix)
     device->SetTopology(Device::Topology_TriList);
     device->DrawIndexed(m_numIndices, 0, 0);
 
-    device->PopRasteriserState();
+    m_material->PostRender(device);
 }

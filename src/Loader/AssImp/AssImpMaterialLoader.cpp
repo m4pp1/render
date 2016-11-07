@@ -2,6 +2,7 @@
 #include "Material/MaterialManager.h"
 #include "Material/MaterialSetup.h"
 #include "Material/Material.h"
+#include "Material/Material.inl"
 #include "DebugUtil/Log.h"
 #include "Loader/AssImp/AssImpLoaderHacks.h"
 #include "Device.h" // purely for TANGENT_SPACE_LIGHTING debug
@@ -71,81 +72,7 @@ Material* AssImpLoadMaterial(aiMaterial* data, const std::string& name)
     Material* material = MaterialManager::GetAndAddRef(materialSetup.m_name);
     if (material == NULL)
     {
-        materialSetup.m_reflectivity = 1.0f;
-        //if (data->Get(AI_MATKEY_REFLECTIVITY, materialSetup.m_reflectivity) == aiReturn_SUCCESS) // always 0
-        ;
-
-        // loader doesn't detect this, even in fbx which contained the filename strings
-        // nb. the clara.io .obj exported meshes don't contain refs to the files but the zip did
-        if (AssImpLoaderHack_Get() == LadyBirdMissingCubeMap)
-        {
-            if (materialSetup.m_name == "Wings")
-                materialSetup.m_reflectivity = 0.7f;
-            else if (materialSetup.m_name == "Thorax")
-                materialSetup.m_reflectivity = 0.6f;
-            else if (materialSetup.m_name == "Head")
-                materialSetup.m_reflectivity = 0.6f;
-            else if (materialSetup.m_name == "Body Limbs")
-                materialSetup.m_reflectivity = 0.6f;
-            else if (materialSetup.m_name == "Leaf")
-                materialSetup.m_reflectivity = 0.95f;
-            else
-                assert(0);
-
-            materialSetup.m_reflectivity *= 0.3f;
-        }
-
-        aiColor3D ambientColour;
-        if (data->Get(AI_MATKEY_COLOR_AMBIENT, ambientColour) == aiReturn_SUCCESS)
-        {
-            materialSetup.m_ambientColour.x = ambientColour.r;
-            materialSetup.m_ambientColour.y = ambientColour.g;
-            materialSetup.m_ambientColour.z = ambientColour.b;
-        }
-
-        aiColor3D diffuseColour;
-        if (data->Get(AI_MATKEY_COLOR_DIFFUSE, diffuseColour) == aiReturn_SUCCESS)
-        {
-            materialSetup.m_hasDiffuseColour = true;
-            materialSetup.m_diffuseColour.x = diffuseColour.r;
-            materialSetup.m_diffuseColour.y = diffuseColour.g;
-            materialSetup.m_diffuseColour.z = diffuseColour.b;
-            materialSetup.m_diffuseColour.w = 1.0f;
-        }
-
-        aiColor3D specularColour;
-        if (data->Get(AI_MATKEY_COLOR_SPECULAR, specularColour) == aiReturn_SUCCESS)
-        {
-            materialSetup.m_hasSpecularColour = true;
-            materialSetup.m_specularColour.x = specularColour.r;
-            materialSetup.m_specularColour.y = specularColour.g;
-            materialSetup.m_specularColour.z = specularColour.b;
-            materialSetup.m_specularColour.w = 1.0f;
-
-            float shininessStrength;
-            if (data->Get(AI_MATKEY_SHININESS, shininessStrength) == aiReturn_SUCCESS)
-            {
-#if defined(TANGENT_SPACE_LIGHTING) && 0 // seems to want really low numbers
-                materialSetup.m_specularColour.w = 0.7f; // the lower the number, the quicker we go to white
-#else
-                materialSetup.m_specularColour.w = shininessStrength; // the lower the number, the quicker we go to white
-#endif
-            }
-
-            // not really sure about this. when absent, specularColour is fine
-            // when present it seems far lower (eg. 0.001568 vs 0.4) so try introducing a boost
-            // the "percent" is based on: #define AI_MATKEY_SHININESS_STRENGTH "$mat.shinpercent",0,0
-            // (addendum: seems fine. it overbrights like it's supposed to)
-            float shininessPercent;
-            if (data->Get(AI_MATKEY_SHININESS_STRENGTH, shininessPercent) == aiReturn_SUCCESS)
-            {
-                float multiplier = (shininessPercent);
-                materialSetup.m_specularColour.x *= multiplier;
-                materialSetup.m_specularColour.y *= multiplier;
-                materialSetup.m_specularColour.z *= multiplier;
-            }
-        }
-
+        // bare minimum to create the material
         int isTwoSided;
         if (data->Get(AI_MATKEY_TWOSIDED, isTwoSided) == aiReturn_SUCCESS)
             materialSetup.m_isTwoSided = (isTwoSided != 0);
@@ -153,7 +80,67 @@ Material* AssImpLoadMaterial(aiMaterial* data, const std::string& name)
             materialSetup.m_isTwoSided = true;
 
         material = MaterialManager::Alloc(materialSetup);
+        assert(material);
 
+        // setup material constants
+        Material::VertexConstantBufferData* vertexData = material->GetVertexConstantBufferCache();
+        Material::PixelConstantBufferData* pixelData = material->GetPixelConstantBufferCache();
+        {
+            pixelData->m_reflectivity = 1.0f;
+            //if (data->Get(AI_MATKEY_REFLECTIVITY, materialSetup.m_reflectivity) == aiReturn_SUCCESS) // always 0
+            ;
+
+            aiColor3D ambientColour;
+            if (data->Get(AI_MATKEY_COLOR_AMBIENT, ambientColour) == aiReturn_SUCCESS)
+            {
+                pixelData->m_matAmbientColour.x = ambientColour.r;
+                pixelData->m_matAmbientColour.y = ambientColour.g;
+                pixelData->m_matAmbientColour.z = ambientColour.b;
+            }
+
+            aiColor3D diffuseColour;
+            if (data->Get(AI_MATKEY_COLOR_DIFFUSE, diffuseColour) == aiReturn_SUCCESS)
+            {
+                pixelData->m_matDiffuseColour.x = diffuseColour.r;
+                pixelData->m_matDiffuseColour.y = diffuseColour.g;
+                pixelData->m_matDiffuseColour.z = diffuseColour.b;
+                pixelData->m_matDiffuseColour.w = 1.0f;
+            }
+
+            aiColor3D specularColour;
+            if (data->Get(AI_MATKEY_COLOR_SPECULAR, specularColour) == aiReturn_SUCCESS)
+            {
+                pixelData->m_matSpecularColourShininess.x = specularColour.r;
+                pixelData->m_matSpecularColourShininess.y = specularColour.g;
+                pixelData->m_matSpecularColourShininess.z = specularColour.b;
+                pixelData->m_matSpecularColourShininess.w = 1.0f;
+
+                float shininessStrength;
+                if (data->Get(AI_MATKEY_SHININESS, shininessStrength) == aiReturn_SUCCESS)
+                {
+#if defined(TANGENT_SPACE_LIGHTING) && 0 // seems to want really low numbers
+                    materialSetup.m_specularColour.w = 0.7f; // the lower the number, the quicker we go to white
+#else
+                    pixelData->m_matSpecularColourShininess.w = shininessStrength; // the lower the number, the quicker we go to white
+#endif
+                }
+
+                // not really sure about this. when absent, specularColour is fine
+                // when present it seems far lower (eg. 0.001568 vs 0.4) so try introducing a boost
+                // the "percent" is based on: #define AI_MATKEY_SHININESS_STRENGTH "$mat.shinpercent",0,0
+                // (addendum: seems fine. it overbrights like it's supposed to)
+                float shininessPercent;
+                if (data->Get(AI_MATKEY_SHININESS_STRENGTH, shininessPercent) == aiReturn_SUCCESS)
+                {
+                    float multiplier = (shininessPercent);
+                    pixelData->m_matSpecularColourShininess.x *= multiplier;
+                    pixelData->m_matSpecularColourShininess.y *= multiplier;
+                    pixelData->m_matSpecularColourShininess.z *= multiplier;
+                }
+            }
+        }
+
+        // setup material textures
         for (unsigned int tt = 0; tt < aiTextureType_UNKNOWN; ++tt)
         {
             aiTextureType texType = (aiTextureType)tt;
@@ -181,8 +168,27 @@ Material* AssImpLoadMaterial(aiMaterial* data, const std::string& name)
             }
         }
 
+        // loader doesn't detect this, even in fbx which contained the filename strings
+        // nb. the clara.io .obj exported meshes don't contain refs to the files but the zip did
         if (AssImpLoaderHack_Get() == LadyBirdMissingCubeMap)
         {
+            {
+                if (materialSetup.m_name == "Wings")
+                    pixelData->m_reflectivity = 0.7f;
+                else if (materialSetup.m_name == "Thorax")
+                    pixelData->m_reflectivity = 0.6f;
+                else if (materialSetup.m_name == "Head")
+                    pixelData->m_reflectivity = 0.6f;
+                else if (materialSetup.m_name == "Body Limbs")
+                    pixelData->m_reflectivity = 0.6f;
+                else if (materialSetup.m_name == "Leaf")
+                    pixelData->m_reflectivity = 0.95f;
+                else
+                    assert(0);
+
+                pixelData->m_reflectivity *= 0.3f;
+            }
+
             TextureSetup textureSetup;
             textureSetup.m_path = "SwissCastle.png"; // png is blurred, jpg is clean
             textureSetup.m_isCubeMap = true;
@@ -192,6 +198,9 @@ Material* AssImpLoadMaterial(aiMaterial* data, const std::string& name)
 
             material->SetMaterialSlotData(MaterialSlotID_Reflect0, textureSetup);
         }
+
+        // finalise
+        material->UpdateConstantBufferDataFromCache();
     }
 
     return material;

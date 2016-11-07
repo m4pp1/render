@@ -16,25 +16,15 @@ struct TextureSetup
     unsigned int            m_uvSource; // ie. 0=TEXCOORD0 etc
 };
 
+// this should be the bare minimum to setup the texture.
+// everything else possible (eg. textures, constant buffer data) should be setup afterwards
 struct MaterialSetup
 {
     MaterialSetup()
-        :   m_hasDiffuseColour(false)
-        ,   m_isTwoSided(false)
-        ,   m_ambientColour(0.0f, 0.0f, 0.0f, 0.0f)
+        :   m_isTwoSided(false)
     {
     }
 
     std::string                 m_name;
-
-    DirectX::XMFLOAT4           m_ambientColour;
-
-    bool                        m_hasDiffuseColour;
-    DirectX::XMFLOAT4           m_diffuseColour;
-
-    bool                        m_hasSpecularColour;
-    DirectX::XMFLOAT4           m_specularColour; // .a = shininess
-
     bool                        m_isTwoSided;
-    float                       m_reflectivity;
 };

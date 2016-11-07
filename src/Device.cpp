@@ -699,7 +699,7 @@ void Device::SetPerFrameConstants()
         PerFrameVertexConstantBuffer* cb = vertex.Map();
         vertex.Unmap();
     }
-    vertex.SetVertex(1);
+    vertex.SetVertex(VertexConstantBufferID_PerFrame);
 
     DirectX::XMVECTOR lightVector = DirectX::XMLoadFloat3(&DirectX::XMFLOAT3(-1, 1.0f, 0));
     //DirectX::XMVECTOR origLightVector = DirectX::XMLoadFloat3(&DirectX::XMFLOAT3(0, 1.0f, 1));
@@ -725,14 +725,14 @@ void Device::SetPerFrameConstants()
 
         pixel.Unmap();
     }
-    pixel.SetPixel(1);
+    pixel.SetPixel(VertexConstantBufferID_PerFrame);
 
     // debug: render the light's position
     Locators::Render(DirectX::XMMatrixTranslationFromVector(DirectX::XMVectorScale(lightVector, 5.0f)));
 //    Locators::Render(DirectX::XMMatrixTranslation(0, 5, 0));
 }
 
-void Device::SetPerObjectConstants(const DirectX::XMMATRIX& objectWorldMatrix, PerObjectConstants* perObjectConstants)
+void Device::SetPerObjectConstants(const DirectX::XMMATRIX& objectWorldMatrix)
 {
     m_worldMatrix = objectWorldMatrix;
 
@@ -752,25 +752,16 @@ void Device::SetPerObjectConstants(const DirectX::XMMATRIX& objectWorldMatrix, P
                 m_worldMatrix *
                 camera->m_viewMatrix *
                 camera->m_perspectiveMatrix);
-        if (perObjectConstants)
-            cb->m_oneOverHeightMapSize = DirectX::XMLoadFloat4(&perObjectConstants->m_oneOverHeightMapSize);
         vertex.Unmap();
     }
-    vertex.SetVertex(0);
+    vertex.SetVertex(VertexConstantBufferID_PerObjectGeneric);
 
     ConstantBufferMapHelper<PerObjectPixelConstantBuffer> pixel(m_immediateContext, m_perObjectPixelConstantBuffer);
     {
         PerObjectPixelConstantBuffer* cb = pixel.Map();
-        if (perObjectConstants) // BEWARE: passing valid perObjectConstants is optional. make sure you're not using them if you've done this. TODO: could fill with changing garbage in debug?
-        {
-            cb->m_matAmbientColour = perObjectConstants->m_matAmbientColour;
-            cb->m_matDiffuseColour = perObjectConstants->m_matDiffuseColour;
-            cb->m_matSpecularColourShininess = perObjectConstants->m_matSpecularColourShininess;
-            cb->m_reflectivity = perObjectConstants->m_reflectivity;
-        }
         pixel.Unmap();
     }
-    pixel.SetPixel(0);
+    pixel.SetPixel(VertexConstantBufferID_PerObjectGeneric);
 }
 
 void Device::SetMaterial(Material* material)

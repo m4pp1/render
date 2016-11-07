@@ -575,5 +575,8 @@
     <None Include="src\contrib\DirectXTex\src\DirectXTex.inl">
       <Filter>contrib\DirectXTex\Src</Filter>
     </None>
+    <None Include="src\Material\Material.inl">
+      <Filter>Renderer\Material</Filter>
+    </None>
   </ItemGroup>
 </Project>

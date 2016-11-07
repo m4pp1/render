@@ -68,7 +68,7 @@ namespace Locators
 
     void Render(const DirectX::XMMATRIX& matrix)
     {
-        m_device->SetPerObjectConstants(matrix, NULL);
+        m_device->SetPerObjectConstants(matrix);
         m_device->SetVertexShader(m_vertexShader);
         m_device->SetPixelShader(m_pixelShader);
         m_device->SetVertexBuffer(m_vertexBuffer);

@@ -15,6 +15,7 @@
 #include "Mesh/Animation/Instance/MeshAnimator.h"
 
 #include "contrib/assimp/include/mesh.h"
+#include "contrib/assimp/include/material.h"
 
 const bool MeshLoaderDebug_LoadWeights = 1;
 const bool MeshLoaderDebug_AllowSpecular = 1;
@@ -37,7 +38,7 @@ void AddMaterialSlotDefinesIfPresent(const char* name, const MaterialSlotData* s
     }
 }
 
-Mesh* AssImpLoadMesh(const struct aiMesh* mesh, Material* material, const struct aiScene* srcScene, const struct aiNode* meshNode)
+Mesh* AssImpLoadMesh(const struct aiMesh* mesh, const struct aiMaterial* srcMaterial, Material* material, const struct aiScene* srcScene, const struct aiNode* meshNode)
 {
     if (AssImpLoaderHack_Get() == ClaraCubeWithDuplicatedVertices)
         const_cast<aiMesh*>(mesh)->mNumVertices = 24; // hack for cube.fbx
@@ -59,8 +60,12 @@ Mesh* AssImpLoadMesh(const struct aiMesh* mesh, Material* material, const struct
     bool hasNormals = mesh->HasNormals();
     bool hasTangents = mesh->HasTangentsAndBitangents();
     bool hasVertexColours = mesh->HasVertexColors(0);
-    bool hasMeshColour = material->HasDiffuseColour();
+    bool hasMeshColour = false;
     bool hasBones = (MeshLoaderDebug_LoadWeights) && (mesh->mNumBones != 0);
+
+    aiColor3D diffuseColour;
+    if (srcMaterial->Get(AI_MATKEY_COLOR_DIFFUSE, diffuseColour) == aiReturn_SUCCESS)
+        hasMeshColour = true;
 
     assert(mesh->mPrimitiveTypes == aiPrimitiveType_TRIANGLE);
 
@@ -86,7 +91,8 @@ Mesh* AssImpLoadMesh(const struct aiMesh* mesh, Material* material, const struct
         vertexSetup.AddDefine("DIFFUSE_LIGHTING", "1");
         pixelSetup.AddDefine ("DIFFUSE_LIGHTING", "1");
 
-        if (material->HasSpecularColour() && MeshLoaderDebug_AllowSpecular)
+        aiColor3D specularColour;
+        if (srcMaterial->Get(AI_MATKEY_COLOR_SPECULAR, specularColour) == aiReturn_SUCCESS && MeshLoaderDebug_AllowSpecular)
         {
             vertexSetup.AddDefine("SPECULAR_LIGHTING", "1");
             pixelSetup.AddDefine ("SPECULAR_LIGHTING", "1");

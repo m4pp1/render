@@ -4,6 +4,7 @@
 
 struct MaterialSetup;
 class RasteriserState;
+class ConstantBuffer;
 
 class Material
 {
@@ -12,40 +13,50 @@ public:
     friend class Device;
     friend class Mesh;
 
-    const std::string& GetName() { return m_name; }
+    const std::string&          GetName() { return m_name; }
 
-    const bool HasDiffuseColour() const  { return m_hasDiffuseColour; }
-    const bool HasSpecularColour() const { return m_hasSpecularColour; }
+    void                        SetMaterialSlotData(const MaterialSlotID slotID, const TextureSetup& textureSetup);
+    const MaterialSlotData*     GetMaterialSlotData(const MaterialSlotID slotID) const { assert(slotID < num_MaterialSlotID); return m_materialSlotData[slotID].Get(); }
 
-    void SetMaterialSlotData(const MaterialSlotID slotID, const TextureSetup& textureSetup);
-    const MaterialSlotData* GetMaterialSlotData(const MaterialSlotID slotID) const { assert(slotID < num_MaterialSlotID); return m_materialSlotData[slotID].Get(); }
+    // see cbPerObjectMaterial in SimpleVertex.hlsl
+    struct VertexConstantBufferData
+    {
+        DirectX::XMVECTOR       m_oneOverHeightMapSize;
+    };
+
+    // see cbPerObjectMaterial in SimplePixel.hlsl
+    struct PixelConstantBufferData
+    {
+        DirectX::XMFLOAT4       m_matAmbientColour;
+        DirectX::XMFLOAT4       m_matDiffuseColour; // tbh, weird to have this in the pixel shader. this is just per the stolen original
+        DirectX::XMFLOAT4       m_matSpecularColourShininess; // .rgb = colour, .a = shininess
+        float                   m_reflectivity;
+    };
+
+    VertexConstantBufferData*   GetVertexConstantBufferCache() { return &m_vertexConstantBufferCache; }
+    PixelConstantBufferData*    GetPixelConstantBufferCache() { return &m_pixelConstantBufferCache; }
+    void                        UpdateConstantBufferDataFromCache();
+
+    void                        PreRender(Device* device);  // set states
+    void                        PostRender(Device* device); // restore state
 
 protected:
     Material(const MaterialSetup& setup);
     virtual ~Material();
 
-    void AddRef();
-    ULONG Release();
+    void                        AddRef();
+    ULONG                       Release();
 
 private:
-    std::string m_name;
-    ULONG m_refCount;
+    std::string                 m_name;
+    ULONG                       m_refCount;
 
 protected:
-    MaterialSlotData m_materialSlotData[num_MaterialSlotID];
+    MaterialSlotData            m_materialSlotData[num_MaterialSlotID];
+    ConstantBuffer*             m_vertexConstantBuffer;
+    ConstantBuffer*             m_pixelConstantBuffer;
+    RasteriserState*            m_rasteriserState;
 
-    float m_oneOverHeightMapW;
-    float m_oneOverHeightMapH;
-
-    float m_reflectivity;
-
-    DirectX::XMFLOAT4 m_ambientColour;
-
-    bool m_hasDiffuseColour;
-    DirectX::XMFLOAT4 m_diffuseColour;
-
-    bool m_hasSpecularColour;
-    DirectX::XMFLOAT4 m_specularColour;
-
-    RasteriserState* m_rasteriserState;
+    VertexConstantBufferData    m_vertexConstantBufferCache;
+    PixelConstantBufferData     m_pixelConstantBufferCache;
 };

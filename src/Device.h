@@ -34,8 +34,6 @@ public:
     static const unsigned int MaxInfluencesPerBone = 4;
     static const unsigned int MaxBonesPerMesh = 64;
 
-    static const unsigned int SkinningVertexSlot = 2;
-
     Device(HWND hWnd, const unsigned int width, const unsigned int height);
     ~Device();
 
@@ -49,6 +47,21 @@ public:
         Topology_LineList,
 
         num_Topology
+    };
+
+    enum VertexConstantBufferID
+    {
+        VertexConstantBufferID_PerFrame,
+        VertexConstantBufferID_PerObjectGeneric,
+        VertexConstantBufferID_PerObjectMaterial,
+        VertexConstantBufferID_PerObjectBones,
+    };
+
+    enum PixelConstantBufferID
+    {
+        PixelConstantBufferID_PerFrame,
+        PixelConstantBufferID_PerObjectGeneric,
+        PixelConstantBufferID_PerObjectMaterial,
     };
 
     const unsigned int GetWidth() const { return m_width; }
@@ -79,17 +92,8 @@ public:
 
     void SetCamera(Camera* camera);
 
-    struct PerObjectConstants
-    {
-        DirectX::XMFLOAT4   m_matDiffuseColour;
-        DirectX::XMFLOAT4   m_matSpecularColourShininess; // .rgb = colour, .a = shininess
-        DirectX::XMFLOAT4   m_oneOverHeightMapSize;
-        DirectX::XMFLOAT4   m_matAmbientColour;
-        float               m_reflectivity;
-    };
-
     void SetPerFrameConstants();
-    void SetPerObjectConstants(const DirectX::XMMATRIX& objectWorldMatrix, PerObjectConstants* perObjectConstants);
+    void SetPerObjectConstants(const DirectX::XMMATRIX& objectWorldMatrix);
 
     void SetVertexBuffer(VertexBuffer* vertexBuffer);
     void SetIndexBuffer(IndexBuffer* indexBuffer);
@@ -154,19 +158,12 @@ private:
 
     RasteriserState* m_defaultRasterizerState;
 
+    // see cbPerFrame in SimpleVertex.hlsl
     struct PerFrameVertexConstantBuffer
     {
     };
 
-    // see cbPerObject in SimpleVertex.hlsl
-    struct PerObjectVertexConstantBuffer
-    {
-        DirectX::XMMATRIX   m_worldViewProjection; // was XMFLOAT4X4
-        DirectX::XMMATRIX   m_world;
-        DirectX::XMMATRIX   m_worldView;
-        DirectX::XMVECTOR   m_oneOverHeightMapSize;
-    };
-
+    // see cbPerFrame in SimplePixel.hlsl
     struct PerFramePixelConstantBuffer
     {
         DirectX::XMVECTOR   m_eyeWorldPos;
@@ -174,12 +171,17 @@ private:
         float               m_ambient;
     };
 
+    // see cbPerObjectGeneric in SimpleVertex.hlsl
+    struct PerObjectVertexConstantBuffer
+    {
+        DirectX::XMMATRIX   m_worldViewProjection; // was XMFLOAT4X4
+        DirectX::XMMATRIX   m_world;
+        DirectX::XMMATRIX   m_worldView;
+    };
+
+    // see cbPerObjectGeneric in SimplePixel.hlsl
     struct PerObjectPixelConstantBuffer
     {
-        DirectX::XMFLOAT4   m_matAmbientColour;
-        DirectX::XMFLOAT4   m_matDiffuseColour; // tbh, weird to have this in the pixel shader. this is just per the stolen original
-        DirectX::XMFLOAT4   m_matSpecularColourShininess; // .rgb = colour, .a = shininess
-        float               m_reflectivity;
     };
 
     class ConstantBuffer* m_perFrameVertexConstantBuffer;

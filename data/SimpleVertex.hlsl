@@ -1,21 +1,25 @@
 //--------------------------------------------------------------------------------------
 // Globals
 //--------------------------------------------------------------------------------------
-cbuffer cbPerObject : register(b0)
-{
-    matrix        g_mWorldViewProjection    : packoffset(c0);
-    matrix        g_mWorld                  : packoffset(c4); // previous is matrix, so c offset is 4
-    matrix        g_mWorldView              : packoffset(c8);
-    float4        g_mOneOverHeightMapSize   : packoffset(c12); // eg. 256 pixels -> 1/256 (nb. just float4, not matrix. next should be c13)
-};
-
-cbuffer cbPerFrame : register(b1)
+cbuffer cbPerFrame : register(b0)
 {
     // unused
 };
 
+cbuffer cbPerObjectGeneric : register(b1)
+{
+    matrix        g_mWorldViewProjection    : packoffset(c0);
+    matrix        g_mWorld                  : packoffset(c4); // previous is matrix, so c offset is 4
+    matrix        g_mWorldView              : packoffset(c8);
+};
+
+cbuffer cbPerObjectMaterial : register(b2)
+{
+    float4        g_mOneOverHeightMapSize   : packoffset(c0); // eg. 256 pixels -> 1/256 (nb. just float4, not matrix. next should be c13)
+};
+
 #ifdef SKINNING
-cbuffer cbSkinning : register(b2)
+cbuffer cbSkinning : register(b3)
 {
     matrix      g_boneMatrix[64]; // MaxBoneMatrices
 }

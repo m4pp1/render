@@ -45,7 +45,7 @@ void RecursiveImport(const char* filename, const aiScene* srcScene, const aiNode
         sprintf_s(materialName, "%s-material#%d", filename, srcMeshMaterialId);
         Material* dstMaterial = AssImpLoadMaterial(srcMaterial, materialName);
 
-        Mesh* dstMesh = AssImpLoadMesh(srcMesh, dstMaterial, srcScene, srcNode);
+        Mesh* dstMesh = AssImpLoadMesh(srcMesh, srcMaterial, dstMaterial, srcScene, srcNode);
         MeshSceneObject* meshSceneObject = new MeshSceneObject(dstMesh);
 
         std::string meshName = srcMesh->mName.C_Str();

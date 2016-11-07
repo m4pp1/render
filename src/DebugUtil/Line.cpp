@@ -70,7 +70,7 @@ namespace Line
         vertex[0].colour = vertex[1].colour = DirectX::XMFLOAT4(1, 0, 0, 1); // TODO: for this to be necessary, it means that the initial data wasn't uploaded
         g_device->Unmap(g_vertexBuffer);
 
-        g_device->SetPerObjectConstants(DirectX::XMMatrixIdentity(), NULL);
+        g_device->SetPerObjectConstants(DirectX::XMMatrixIdentity());
         g_device->SetVertexShader(g_vertexShader);
         g_device->SetPixelShader(g_pixelShader);
         g_device->SetVertexBuffer(g_vertexBuffer);

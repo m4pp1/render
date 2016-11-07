@@ -1,0 +1,32 @@
+#pragma once
+#include "Material/Material.h"
+#include "Device.h"
+
+inline void Material::UpdateConstantBufferDataFromCache()
+{
+    Device* device = Device::Get();
+
+    {
+        void* data = device->Map(m_vertexConstantBuffer);
+        memcpy(data, &m_vertexConstantBufferCache, sizeof(m_vertexConstantBufferCache));
+        device->Unmap(m_vertexConstantBuffer);
+    }
+
+    {
+        void* data = device->Map(m_pixelConstantBuffer);
+        memcpy(data, &m_pixelConstantBufferCache, sizeof(m_pixelConstantBufferCache));
+        device->Unmap(m_pixelConstantBuffer);
+    }
+}
+
+inline void Material::PreRender(Device* device)
+{
+    device->PushRasteriserState(m_rasteriserState);
+    device->SetVertexConstantBuffer(m_vertexConstantBuffer, Device::VertexConstantBufferID_PerObjectMaterial);
+    device->SetPixelConstantBuffer(m_pixelConstantBuffer, Device::PixelConstantBufferID_PerObjectMaterial);
+}
+
+inline void Material::PostRender(Device* device)
+{
+    device->PopRasteriserState();
+}

@@ -1,7 +1,18 @@
 //--------------------------------------------------------------------------------------
 // Globals
 //--------------------------------------------------------------------------------------
-cbuffer cbPerObject : register(b0)
+cbuffer cbPerFrame : register(b0)
+{
+    float4      g_vEyeWorldPos        : packoffset(c0);
+    float3      g_vLightDir           : packoffset(c1);
+    float       g_fAmbient : packoffset(c1.w);
+};
+
+cbuffer cbPerObjectGeneric : register(b1)
+{
+}
+
+cbuffer cbPerObjectMaterial : register(b2)
 {
     float4  g_vAmbientColour    : packoffset(c0);
     float4  g_vDiffuseColour    : packoffset(c1);
@@ -18,13 +29,6 @@ cbuffer cbPerObject : register(b0)
     */
 
     float g_fReflectivity : packoffset(c3.x);
-};
-
-cbuffer cbPerFrame : register(b1)
-{
-    float4      g_vEyeWorldPos        : packoffset(c0);
-    float3      g_vLightDir           : packoffset(c1);
-    float       g_fAmbient            : packoffset(c1.w);
 };
 
 //--------------------------------------------------------------------------------------
