@@ -1,14 +1,54 @@
 #include "stdafx.h"
 #include "Resources/Resources.h"
 #include "Loader/AssImp/AssImpSceneLoader.h"
-#include "SceneObject/SceneObjectTypeRegistry.h"
+#include "SceneObject/SceneObject.h"
+
+namespace Resources
+{
+    void ReleaseInstance(SceneObject* root);
+
+    typedef std::vector<Resource*> ResourceVector;
+    ResourceVector g_resources;
+}
+
+class SceneObjectRoot : public SceneObject
+{
+public:
+    SceneObjectRoot()
+        : SceneObject()
+        , m_isMaster(true)
+    {
+    }
+
+    ~SceneObjectRoot()
+    {
+        if (m_isMaster == false)
+            Resources::ReleaseInstance(this);
+    }
+
+    SceneObjectRoot(SceneObject* cloneSource)
+        : SceneObject(cloneSource)
+        , m_isMaster(false)
+    {
+
+    }
+
+    // important: public method
+    virtual SceneObject* CloneSelf()
+    {
+        return new SceneObjectRoot(this);
+    }
+
+private:
+    bool m_isMaster;
+};
 
 class Resource
 {
 public:
     Resource(const std::string& name)
         :   m_name(name)
-        ,   m_master(new SceneObject)
+        ,   m_master(new SceneObjectRoot)
         ,   m_loadedRefCount(1)
     {
         m_master->SetName(name);
@@ -20,7 +60,7 @@ public:
     }
 
     std::string m_name;
-    SceneObject* m_master;
+    SceneObjectRoot* m_master;
     unsigned int m_loadedRefCount;
     typedef std::vector<SceneObject*> InstanceVector;
     InstanceVector m_instancedClones;
@@ -28,9 +68,6 @@ public:
 
 namespace Resources
 {
-    typedef std::vector<Resource*> ResourceVector;
-    ResourceVector g_resources;
-
     void Init()
     {
     }
@@ -46,7 +83,7 @@ namespace Resources
         g_resources.clear();
     }
 
-    Resource* Resources::Load(const char* filename)
+    Resource* Load(const char* filename)
     {
         for (ResourceVector::iterator iter = g_resources.begin(); iter != g_resources.end(); ++iter)
         {
@@ -69,7 +106,7 @@ namespace Resources
         return resource;
     }
 
-    void Resources::Free(Resource* resource)
+    void Free(Resource* resource)
     {
         ResourceVector::iterator iter = std::find(g_resources.begin(), g_resources.end(), resource);
         assert(iter != g_resources.end()); // check resource still registered
@@ -86,7 +123,7 @@ namespace Resources
         }
     }
 
-    SceneObject* Resources::CreateInstance(Resource* resource)
+    SceneObject* CreateInstance(Resource* resource)
     {
         struct CloneHelper
         {
@@ -97,7 +134,7 @@ namespace Resources
                 {
                     SceneObject* srcChild = *iter;
 
-                    SceneObject* dstChild = Clone(srcChild);
+                    SceneObject* dstChild = srcChild->CloneSelf();
                     dstNode->AddChild(dstChild);
 
                     RecursiveClone(srcChild, dstChild);
@@ -108,14 +145,13 @@ namespace Resources
         ResourceVector::iterator iter = std::find(g_resources.begin(), g_resources.end(), resource);
         assert(iter != g_resources.end()); // check resource still registered
 
-        SceneObject* clone = Clone(resource->m_master);
-        clone->SetCloneRoot();
+        SceneObject* clone = resource->m_master->CloneSelf();
         CloneHelper::RecursiveClone(resource->m_master, clone);
         resource->m_instancedClones.push_back(clone);
         return clone;
     }
 
-    void Resources::ReleaseInstance(SceneObject* root)
+    void ReleaseInstance(SceneObject* root)
     {
         for (ResourceVector::iterator resourceIter = g_resources.begin(); resourceIter != g_resources.end(); ++resourceIter)
         {

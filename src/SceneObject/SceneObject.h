@@ -3,19 +3,18 @@
 #include "Maths/Bounds.h"
 
 class Device;
-enum SceneObjectType;
+class SceneObject;
+class Resource;
+namespace Resources { SceneObject* CreateInstance(Resource* resource); }
 
 class SceneObject : public AlignedClass
 {
 public:
     typedef std::list<SceneObject*> SceneObjectList;
+    friend SceneObject* Resources::CreateInstance(Resource* resource);
 
-    SceneObject(SceneObjectType sceneObjectType = (SceneObjectType)0);
-    SceneObject(SceneObject* cloneSource); // only for use in SceneObjectTypeRegistry
+    SceneObject();
     virtual ~SceneObject();
-
-    SceneObjectType GetSceneObjectType() const { return m_sceneObjectType; }
-    void SetCloneRoot() { m_cloneType = CloneType_Root; }
 
     void AddChild(SceneObject* child);
     void RemoveChild(SceneObject* child);
@@ -39,10 +38,13 @@ public:
     Bounds GetWorldBounds() const { return m_bounds.Transform(m_matrix); }
 
 protected:
+    // for Resources
+    SceneObject(SceneObject* cloneSource);
+    virtual SceneObject* CloneSelf() { return new SceneObject(this); }
+    bool IsClone() const { return m_isClone; }
+
     virtual void Update(float dt) {}
     virtual void Render(Device* device) {}
-
-    bool IsClone() const { return m_cloneType != CloneType_None; }
 
     Bounds m_bounds;
     std::string m_name;
@@ -52,11 +54,5 @@ protected:
     SceneObjectList m_children;
 
 private:
-    enum CloneType
-    {
-        CloneType_None,
-        CloneType_Root,
-        CloneType_Child
-    } m_cloneType;
-    SceneObjectType m_sceneObjectType;
+    bool m_isClone;
 };

@@ -232,9 +232,6 @@
     <ClCompile Include="src\Material\MaterialSlot.cpp">
       <Filter>Renderer\Material</Filter>
     </ClCompile>
-    <ClCompile Include="src\SceneObject\SceneObjectTypeRegistry.cpp">
-      <Filter>Renderer\SceneObject</Filter>
-    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="src\Camera.h">
@@ -545,9 +542,6 @@
     </ClInclude>
     <ClInclude Include="src\DX11\State\DX11RasteriserState.h">
       <Filter>Renderer\DX11\State</Filter>
-    </ClInclude>
-    <ClInclude Include="src\SceneObject\SceneObjectTypeRegistry.h">
-      <Filter>Renderer\SceneObject</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>

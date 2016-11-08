@@ -13,5 +13,4 @@ namespace Resources
     void Free(Resource* resource);
 
     SceneObject* CreateInstance(Resource* resource); // instances can simply be 'delete'd
-    void ReleaseInstance(SceneObject* root); // this is ONLY for use in SceneObject::~SceneObject()
 };

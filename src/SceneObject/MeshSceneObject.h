@@ -9,11 +9,14 @@ class MeshSceneObject : public SceneObject
 {
 public:
     MeshSceneObject(Mesh* mesh);
-    MeshSceneObject(MeshSceneObject* cloneSource);
     ~MeshSceneObject();
 
     void Update(float dt);
     void Render(Device* device);
+
+protected:
+    MeshSceneObject(MeshSceneObject* cloneSource);
+    virtual SceneObject* CloneSelf() { return new MeshSceneObject(this); }
 
 private:
     Mesh* m_mesh;

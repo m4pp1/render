@@ -1,13 +1,12 @@
 #include "stdafx.h"
 #include "SceneObject/MeshSceneObject.h"
-#include "SceneObject/SceneObjectTypeRegistry.h"
 #include "Mesh/Animation/Instance/MeshAnimator.h"
 #include "Mesh/Mesh.h"
 
 const bool MeshSceneObjectDebug_RenderSkeleton = 1; // individual flags are inside Skeleton.cpp
 
 MeshSceneObject::MeshSceneObject(Mesh* mesh)
-    :   SceneObject(SceneObjectType_Mesh)
+    :   SceneObject()
     ,   m_mesh(mesh)
     ,   m_meshAnimator(NULL)
 {
