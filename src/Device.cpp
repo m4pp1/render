@@ -33,6 +33,7 @@
 const bool DeviceDebug_ReportLeaks = 1;
 
 Device* Device::sm_device = NULL;
+float g_ambient = 0.2f;
 
 Device::Device(HWND hWnd, const unsigned int width, const unsigned int height)
     :   m_width(width)
@@ -723,7 +724,7 @@ void Device::SetPerFrameConstants()
 #endif
         DirectX::XMStoreFloat3(&cb->m_lightDir, lightVector);
 
-        cb->m_ambient = 0.1f; // TODO: fixme
+        cb->m_ambient = g_ambient;
 
         pixel.Unmap();
     }
