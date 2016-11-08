@@ -17,6 +17,7 @@ typedef UINT16 _WORD;
 #include "contrib/unreal/UnrealAnimDataStructs.h" // https://udn.epicgames.com/Two/rsrc/Two/BinaryFormatSpecifications/UnrealAnimDataStructs.h
 
 const bool PSKLoaderDebug_CacheNormals = 1;
+const bool PSKLoaderDebug_UseNormalMap = 1;
 
 template<typename T>
 void ReadArray(std::vector<T>& vec, FILE* fin)
@@ -56,6 +57,49 @@ void ImportPSK(const char* filename, SceneObject* attachObject)
         ReadArray(vertexColours, fin);
 
         fclose(fin);
+
+        // create the material early, so we know if we have a normal texture or not
+        bool hasNormalTexture = false;
+        MaterialSetup matSetup;
+        matSetup.m_name = filename;
+        matSetup.m_cullMode = CullMode_None; // or CullMode_Front (ie. winding order is reversed)
+
+        Material* material = MaterialManager::GetAndAddRef(matSetup.m_name);
+        if (!material)
+        {
+            material = MaterialManager::Alloc(matSetup);
+
+            Material::PixelConstantBufferData* pixelData = material->GetPixelConstantBufferCache();
+            pixelData->m_matAmbientColour = DirectX::XMFLOAT4(1, 1, 1, 1);
+            pixelData->m_matDiffuseColour = DirectX::XMFLOAT4(1, 1, 1, 1);
+            pixelData->m_matSpecularColourShininess = DirectX::XMFLOAT4(1, 1, 1, 100.0f);
+            material->UpdateConstantBufferDataFromCache();
+
+            if (mats.size())
+            {
+                VMaterial* srcMaterial = &mats[0];
+
+                TextureSetup textureSetup;
+                textureSetup.m_path = srcMaterial->MaterialName;
+                textureSetup.m_path.append(".tga");
+
+                material->SetMaterialSlotData(MaterialSlotID_Diffuse0, textureSetup);
+
+                if (PSKLoaderDebug_UseNormalMap)
+                {
+                    textureSetup.m_path = srcMaterial->MaterialName;
+                    textureSetup.m_path.append("_N");
+                    textureSetup.m_path.append(".tga");
+
+                    FILE* fin;
+                    if (!fopen_s(&fin, textureSetup.m_path.c_str(), "rb"))
+                    {
+                        material->SetMaterialSlotData(MaterialSlotID_Normal0, textureSetup);
+                        hasNormalTexture = true;
+                    }
+                }
+            }
+        }
 
         std::vector<VPoint> pointNormals;
         pointNormals.resize(vertex.size());
@@ -136,6 +180,46 @@ void ImportPSK(const char* filename, SceneObject* attachObject)
             }
         }
 
+        // http://stackoverflow.com/questions/5255806/how-to-calculate-tangent-and-binormal
+        std::vector<VPoint> tangents;
+        std::vector<VPoint> biNormals;
+        if (hasNormalTexture)
+        {
+            DirectX::XMVECTOR vZ = DirectX::XMLoadFloat3(&DirectX::XMFLOAT3(0, 0, 1));
+            DirectX::XMVECTOR vY = DirectX::XMLoadFloat3(&DirectX::XMFLOAT3(0, 1, 0));
+            for (unsigned int i = 0; i < pointNormals.size(); ++i)
+            {
+                DirectX::XMVECTOR normal = DirectX::XMLoadFloat3((DirectX::XMFLOAT3*)&pointNormals[i]);
+                DirectX::XMVECTOR c1 = DirectX::XMVector3Cross(normal, vZ);
+                DirectX::XMVECTOR c2 = DirectX::XMVector3Cross(normal, vY);
+
+                DirectX::XMVECTOR tangent;
+
+                if (DirectX::XMVectorGetX(DirectX::XMVector3Length(c1)) >
+                    DirectX::XMVectorGetX(DirectX::XMVector3Length(c2)))
+                {
+                    tangent = c1;
+                }
+                else
+                {
+                    tangent = c2;
+                }
+
+                tangent = DirectX::XMVector3Normalize(tangent);
+
+                DirectX::XMVECTOR biNormal = DirectX::XMVector3Cross(normal, tangent);
+                biNormal = DirectX::XMVector3Normalize(biNormal);
+
+                VPoint vTangent;
+                VPoint vBiNormal;
+                DirectX::XMStoreFloat3((DirectX::XMFLOAT3*)&vTangent, tangent);
+                DirectX::XMStoreFloat3((DirectX::XMFLOAT3*)&vBiNormal, biNormal);
+
+                tangents.push_back(vTangent);
+                biNormals.push_back(vBiNormal);
+            }
+        }
+
         ShaderCodeSetup vertexSetup(ShaderType_Vertex, "SimpleVertex.hlsl");
         ShaderCodeSetup pixelSetup(ShaderType_Pixel, "SimplePixel.hlsl");
 
@@ -143,6 +227,12 @@ void ImportPSK(const char* filename, SceneObject* attachObject)
         {
             vertexSetup.AddTextureDefines("DIFFUSE_TEXTURE", 0);
             pixelSetup.AddTextureDefines ("DIFFUSE_TEXTURE", 0);
+
+            if (hasNormalTexture)
+            {
+                vertexSetup.AddTextureDefines("NORMAL_TEXTURE", 0);
+                pixelSetup.AddTextureDefines ("NORMAL_TEXTURE", 0);
+            }
         }
 
         vertexSetup.AddDefine("LIGHTING", "1");
@@ -150,6 +240,15 @@ void ImportPSK(const char* filename, SceneObject* attachObject)
 
         vertexSetup.AddDefine("DIFFUSE_LIGHTING", "1");
         pixelSetup.AddDefine ("DIFFUSE_LIGHTING", "1");
+
+        vertexSetup.AddDefine("SPECULAR_LIGHTING", "1");
+        pixelSetup.AddDefine("SPECULAR_LIGHTING", "1");
+
+        if (hasNormalTexture)
+        {
+            vertexSetup.AddDefine("HAS_TANGENTS_AND_BINORMAL", "1");
+            pixelSetup.AddDefine("HAS_TANGENTS_AND_BINORMAL", "1");
+        }
 
         Device* device = Device::Get();
 
@@ -163,6 +262,12 @@ void ImportPSK(const char* filename, SceneObject* attachObject)
         layoutSetup.Add(VertexLayoutSetup::Semantic_Position, 0, VertexLayoutSetup::Format_Float3);
         layoutSetup.Add(VertexLayoutSetup::Semantic_TexCoord, 0, VertexLayoutSetup::Format_Float2);
         layoutSetup.Add(VertexLayoutSetup::Semantic_Normal, 0, VertexLayoutSetup::Format_Float3);
+
+        if (hasNormalTexture)
+        {
+            layoutSetup.Add(VertexLayoutSetup::Semantic_BiNormal, 0, VertexLayoutSetup::Format_Float3);
+            layoutSetup.Add(VertexLayoutSetup::Semantic_Tangent, 0, VertexLayoutSetup::Format_Float3);
+        }
 
         std::unique_ptr<VertexLayout> layout = std::unique_ptr<VertexLayout>(device->CreateLayout(layoutSetup, vertexShaderCode.get()));
 
@@ -187,6 +292,19 @@ void ImportPSK(const char* filename, SceneObject* attachObject)
             *dst++ = srcNormal->Point.X;
             *dst++ = srcNormal->Point.Y;
             *dst++ = srcNormal->Point.Z;
+
+            if (hasNormalTexture)
+            {
+                VPoint* srcBiNormal = &tangents[pointIndex];
+                *dst++ = srcBiNormal->Point.X;
+                *dst++ = srcBiNormal->Point.Y;
+                *dst++ = srcBiNormal->Point.Z;
+
+                VPoint* srcTangent = &tangents[pointIndex];
+                *dst++ = srcTangent->Point.X;
+                *dst++ = srcTangent->Point.Y;
+                *dst++ = srcTangent->Point.Z;
+            }
         }
 
         VertexBuffer* vertexBuffer = device->CreateVertexBuffer(ResourceName("assImpVB"), dstStart, (UINT)structSize, (UINT)vertex.size(), layout.get(), false);
@@ -215,32 +333,6 @@ void ImportPSK(const char* filename, SceneObject* attachObject)
                 DirectX::XMVECTOR pos = DirectX::XMLoadFloat3((DirectX::XMFLOAT3*) srcPoint);
 
                 bounds.Union(pos);
-            }
-        }
-
-        MaterialSetup matSetup;
-        matSetup.m_name = filename;
-        matSetup.m_cullMode = CullMode_None; // or CullMode_Front (ie. winding order is reversed)
-
-        Material* material = MaterialManager::GetAndAddRef(matSetup.m_name);
-        if (!material)
-        {
-            material = MaterialManager::Alloc(matSetup);
-            
-            Material::PixelConstantBufferData* pixelData = material->GetPixelConstantBufferCache();
-            pixelData->m_matAmbientColour = DirectX::XMFLOAT4(1, 1, 1, 1);
-            pixelData->m_matDiffuseColour = DirectX::XMFLOAT4(1, 1, 1, 1);
-            material->UpdateConstantBufferDataFromCache();
-
-            if (mats.size())
-            {
-                VMaterial* srcMaterial = &mats[0];
-
-                TextureSetup textureSetup;
-                textureSetup.m_path = srcMaterial->MaterialName;
-                textureSetup.m_path.append(".tga");
-
-                material->SetMaterialSlotData(MaterialSlotID_Diffuse0, textureSetup);
             }
         }
 

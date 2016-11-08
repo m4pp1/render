@@ -130,7 +130,8 @@ int APIENTRY wWinMain(_In_ HINSTANCE hInstance,
         //scene.Import("models\\karen\\Karen_Suit.dae"); g_cameraZoom = 1.0f;
         //scene.Import("models\\cube\\normal\\cube.fbx");
         //scene.Import("models\\cube\\spec\\cube.fbx");
-        scene.Import("models\\acc\\PC_ShaoJun.psk");
+        //scene.Import("models\\acc\\PC_ShaoJun.psk");
+        scene.Import("models\\acc\\PC_Orelov.psk");
 
         Bounds sceneBounds = scene.CalcBounds();
         DirectX::XMVECTOR sceneCentre;
