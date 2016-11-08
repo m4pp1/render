@@ -17,21 +17,12 @@ public:
     SceneObjectType GetSceneObjectType() const { return m_sceneObjectType; }
     void SetCloneRoot() { m_cloneType = CloneType_Root; }
 
-    void AddChild(SceneObject* child)
-    {
-        m_children.push_back(child);
-        child->SetParent(this);
-    }
-
-    void RemoveChild(SceneObject* child)
-    {
-        m_children.remove(child);
-    }
+    void AddChild(SceneObject* child);
+    void RemoveChild(SceneObject* child);
+    const SceneObjectList& GetChildren() const { return m_children; }
 
     SceneObject* GetParent() const { return m_parent; }
     void SetParent(SceneObject* parent) { m_parent = parent; }
-
-    const SceneObjectList& GetChildren() const { return m_children; }
 
     const DirectX::XMMATRIX& GetLocalMatrix() const { return m_matrix; }
     void SetLocalMatrix(const DirectX::XMMATRIX& matrix) { m_matrix = matrix; }

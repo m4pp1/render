@@ -37,6 +37,17 @@ SceneObject::~SceneObject()
     }
 }
 
+void SceneObject::AddChild(SceneObject* child)
+{
+    m_children.push_back(child);
+    child->SetParent(this);
+}
+
+void SceneObject::RemoveChild(SceneObject* child)
+{
+    m_children.remove(child);
+}
+
 DirectX::XMMATRIX SceneObject::GetWorldMatrix() const
 {
     if (m_parent)
