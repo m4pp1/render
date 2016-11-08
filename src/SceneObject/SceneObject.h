@@ -38,7 +38,7 @@ public:
 
     DirectX::XMMATRIX GetWorldMatrix() const; // cache this?
 
-    const std::string& GetName() { return m_name; }
+    const std::string& GetName() const { return m_name; }
     void SetName(const std::string& name) { m_name = name; }
 
     void UpdateRecursive(float dt); // does this even make sense

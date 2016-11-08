@@ -75,10 +75,7 @@ void MeshAnimator::BuildFlatBoneWorldMatrices(SkeletonBone* bone, const DirectX:
 
 void MeshAnimator::DebugRender(Device* device, const DirectX::XMMATRIX& matrix)
 {
-    const Skeleton* skeleton = m_animationSet->GetSkeleton();
-
-    if (skeleton)
-        skeleton->DebugRender(m_flatBoneLocalMatrix, matrix);
+    m_animationSet->GetSkeleton()->DebugRender(m_flatBoneLocalMatrix, matrix);
 }
 
 void MeshAnimator::PreRender(Device* device)

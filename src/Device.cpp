@@ -112,7 +112,7 @@ Device::~Device()
     m_immediateContext->Flush();
     m_immediateContext->Release();
 
-#ifdef DEBUG_CREATE_DEBUG_DEVICE
+    #ifdef DEBUG_CREATE_DEBUG_DEVICE
     if (DeviceDebug_ReportLeaks && m_device)
     {
         const UINT D3D11_RLDO_IGNORE_INTERNAL = 4; // cheeky reserved usage. ignores intrefs which i can't figure out how to clear
@@ -121,7 +121,7 @@ Device::~Device()
         debugDev->ReportLiveDeviceObjects(D3D11_RLDO_FLAGS (D3D11_RLDO_DETAIL | D3D11_RLDO_IGNORE_INTERNAL));
         debugDev->Release();
     }
-#endif
+    #endif
 
     m_device->Release();
 
@@ -475,7 +475,7 @@ ID3D11ShaderResourceView* Device::LoadTexture(LPCTSTR srcFile)
         hr = m_device->CreateShaderResourceView(dxTexture, &viewDesc, &view);
         assert(SUCCEEDED(hr));
 
-        dxTexture->Release(); // hoping the view will keep a ref to the texture so this will be safe
+        dxTexture->Release(); // View will keep a ref to the texture
     }
     else
     {
@@ -490,7 +490,7 @@ ID3D11ShaderResourceView* Device::LoadTexture(LPCTSTR srcFile)
 
         SetDebugObjectName(texture, srcFile);
 
-        texture->Release(); // hoping the view will keep a ref to the texture so this will be safe
+        texture->Release(); // View will keep a ref to the texture
     }
 
     SetDebugObjectName(view, srcFile);
@@ -710,11 +710,11 @@ void Device::SetPerFrameConstants()
     {
         PerFramePixelConstantBuffer* cb = pixel.Map();
 
-        cb->m_eyeWorldPos = camera->m_eyePos;
+        cb->m_eyeWorldPos = camera->GetEyePos();
 
         lightVector = DirectX::XMVector3Normalize(lightVector);
 
-        DirectX::XMMATRIX viewMatrix = DirectX::XMMatrixInverse(NULL, camera->m_viewMatrix);
+        DirectX::XMMATRIX viewMatrix = DirectX::XMMatrixInverse(NULL, camera->GetViewMatrix());
         viewMatrix.r[3] = DirectX::g_XMIdentityR3; // clear out the translation
 
 #ifndef TANGENT_SPACE_LIGHTING
@@ -748,12 +748,12 @@ void Device::SetPerObjectConstants(const DirectX::XMMATRIX& objectWorldMatrix)
         cb->m_worldView =
             XMMatrixTranspose(
                 m_worldMatrix *
-                camera->m_viewMatrix);
+                camera->GetViewMatrix());
         cb->m_worldViewProjection =
             XMMatrixTranspose(
                 m_worldMatrix *
-                camera->m_viewMatrix *
-                camera->m_perspectiveMatrix);
+                camera->GetViewMatrix() *
+                camera->GetPerspectiveMatrix());
         vertex.Unmap();
     }
     vertex.SetVertex(VertexConstantBufferID_PerObjectGeneric);

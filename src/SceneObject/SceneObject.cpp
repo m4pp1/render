@@ -41,7 +41,6 @@ DirectX::XMMATRIX SceneObject::GetWorldMatrix() const
 {
     if (m_parent)
     {
-        //return m_parent->GetWorldMatrix() * m_matrix;
         return m_matrix * m_parent->GetWorldMatrix();
     }
     else

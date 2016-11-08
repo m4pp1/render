@@ -45,6 +45,6 @@ public:
 
     const std::vector<Element>& GetElements() const { return m_elements; }
 
-protected:
+private:
     ElementVector m_elements;
 };

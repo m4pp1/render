@@ -20,7 +20,6 @@ public:
         float m_zFar;
     };
 
-    friend class Device;
     Camera();
 
     void LookAt(const DirectX::XMVECTOR& eye, const DirectX::XMVECTOR& at, const DirectX::XMVECTOR& up); // nb. at = eye + look
@@ -28,6 +27,7 @@ public:
 
     const DirectX::XMMATRIX& GetViewMatrix() const { return m_viewMatrix; }
     const DirectX::XMVECTOR& GetEyePos() const { return m_eyePos; }
+    const DirectX::XMMATRIX& GetPerspectiveMatrix() const { return m_perspectiveMatrix; }
 
 private:
     DirectX::XMMATRIX m_viewMatrix;
