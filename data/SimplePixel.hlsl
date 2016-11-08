@@ -172,7 +172,7 @@ float4 main(PS_INPUT Input) : SV_TARGET
 
     #ifdef DIFFUSE_LIGHTING
     float fDiffuse = saturate(dot(g_vLightDir, Input.vNormal));
-    colour.rgb *= fDiffuse;
+    colour.rgb *= (fDiffuse + g_fAmbient);
     #endif
 
     #if defined(SPECULAR_LIGHTING) && 1
@@ -228,7 +228,7 @@ float4 main(PS_INPUT Input) : SV_TARGET
     #endif
 
     #ifdef LIGHTING
-    colour += g_fAmbient * g_vAmbientColour;
+    //colour += g_fAmbient * g_vAmbientColour;
     #endif
 
     return colour;
