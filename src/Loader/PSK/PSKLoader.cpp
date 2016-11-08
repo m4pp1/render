@@ -55,8 +55,8 @@ void ImportPSK(const char* filename, SceneObject* attachObject)
 
         fclose(fin);
 
-        ShaderCodeSetup vertexSetup(ShaderType_Vertex, L"SimpleVertex.hlsl");
-        ShaderCodeSetup pixelSetup(ShaderType_Pixel, L"SimplePixel.hlsl");
+        ShaderCodeSetup vertexSetup(ShaderType_Vertex, "SimpleVertex.hlsl");
+        ShaderCodeSetup pixelSetup(ShaderType_Pixel, "SimplePixel.hlsl");
 
         if (mats.size())
         {
@@ -145,13 +145,7 @@ void ImportPSK(const char* filename, SceneObject* attachObject)
                 textureSetup.m_path = srcMaterial->MaterialName;
                 textureSetup.m_path.append(".tga");
 
-                wchar_t cwd[256];
-                GetCurrentDirectory(sizeof(cwd), cwd);
-                SetCurrentDirectory(L"models\\acc"); // TODO: fixme
-
                 material->SetMaterialSlotData(MaterialSlotID_Diffuse0, textureSetup);
-
-                SetCurrentDirectory(cwd);
             }
         }
 

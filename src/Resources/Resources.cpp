@@ -3,6 +3,7 @@
 #include "Loader/AssImp/AssImpSceneLoader.h"
 #include "Loader/PSK/PSKLoader.h"
 #include "SceneObject/SceneObject.h"
+#include "FileSystem.h"
 
 namespace Resources
 {
@@ -96,21 +97,30 @@ namespace Resources
             }
         }
 
-        Resource* resource = new Resource(filename);
+        std::string dir, name, ext;
+        FileSystem::SplitFilename(filename, dir, name, ext);
 
-        // TODO: ultimately we could look at the filetype and decide which Loader to use
-        // for now we just use AssImp
-        const char* ext = strrchr(filename, '.');
-        assert(ext);
-        ext++;
-        if (!strcmp(ext, "psk"))
-            ImportPSK(filename, resource->m_master);
-        else
-            AssImpLoadScene(filename, resource->m_master);
+        if (FileSystem::PushCWD(dir))
+        {
+            name.append(".");
+            name.append(ext);
 
-        g_resources.push_back(resource);
+            Resource* resource = new Resource(filename);
 
-        return resource;
+            if (!strcmp(ext.c_str(), "psk"))
+                ImportPSK(name.c_str(), resource->m_master);
+            else
+                AssImpLoadScene(name.c_str(), resource->m_master);
+
+            FileSystem::PopCWD();
+
+            g_resources.push_back(resource);
+
+            return resource;
+        }
+
+        assert(false);
+        return NULL;
     }
 
     void Free(Resource* resource)

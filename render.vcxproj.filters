@@ -238,6 +238,12 @@
     <ClCompile Include="src\Loader\PSK\PSKLoader.cpp">
       <Filter>Renderer\Loader\PSK</Filter>
     </ClCompile>
+    <ClCompile Include="src\FileSystem.cpp">
+      <Filter>Renderer</Filter>
+    </ClCompile>
+    <ClCompile Include="src\Shader\ShaderCodeSetup.cpp">
+      <Filter>Renderer\Shader</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="src\Camera.h">
@@ -552,8 +558,8 @@
     <ClInclude Include="src\Loader\PSK\PSKLoader.h">
       <Filter>Renderer\Loader\PSK</Filter>
     </ClInclude>
-    <ClInclude Include="src\Loader\PSK\UnrealAnimDataStructs.h">
-      <Filter>Renderer\Loader\PSK</Filter>
+    <ClInclude Include="src\FileSystem.h">
+      <Filter>Renderer</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>

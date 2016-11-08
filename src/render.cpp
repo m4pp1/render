@@ -4,6 +4,7 @@
 #include "stdafx.h"
 #include "render.h"
 
+#include "FileSystem.h"
 #include "Device.h"
 #include "Scene.h"
 #include "Camera.h"
@@ -110,6 +111,8 @@ int APIENTRY wWinMain(_In_ HINSTANCE hInstance,
 
     HACCEL hAccelTable = LoadAccelerators(hInstance, MAKEINTRESOURCE(IDC_RENDER));
     MSG msg;
+
+    FileSystem::Init();
 
     Device device(hWnd, DisplayW, DisplayH); // additional scope block to ensure device is destructed last
     {

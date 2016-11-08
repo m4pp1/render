@@ -20,8 +20,6 @@
 
 //#define DEBUG_ADD_ALL_ASSIMP_VIEWER_FLAGS
 
-wchar_t g_prevWorkingDirectory[512];
-
 void RecursiveImport(const char* filename, const aiScene* srcScene, const aiNode* srcNode, SceneObject* dstParent)
 {
     const aiMatrix4x4& srcMatrix = srcNode->mTransformation;
@@ -78,31 +76,9 @@ void RecursiveImport(const char* filename, const aiScene* srcScene, const aiNode
 
 void AssImpLoadScene(const char* filename, SceneObject* attachObject)
 {
-    GetCurrentDirectory(sizeof(g_prevWorkingDirectory), g_prevWorkingDirectory);
-
-    size_t bufferBytes = strlen(filename) + 1;
-    char* buffer = new char[bufferBytes];
-    strcpy_s(buffer, bufferBytes, filename);
-
-    char* path = NULL;
-    char* basename = strrchr(buffer, '\\');
-    if (basename)
-    {
-        path = buffer;
-        *basename++ = 0;
-    }
-    else
-        basename = path;
-
-    if (path && SetCurrentDirectoryA(path) == FALSE)
-    {
-        assert(false); // failed to change directory
-        return;
-    }
-
     AssImpLoaderHack_Set(filename);
 
-    const aiScene* scene = aiImportFile(basename,
+    const aiScene* scene = aiImportFile(filename,
         aiProcess_CalcTangentSpace |
         aiProcess_Triangulate |
         aiProcess_JoinIdenticalVertices |
@@ -153,7 +129,4 @@ void AssImpLoadScene(const char* filename, SceneObject* attachObject)
 
         aiReleaseImport(scene);
     }
-
-    SetCurrentDirectory(g_prevWorkingDirectory);
-    delete[] buffer;
 }

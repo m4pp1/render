@@ -20,8 +20,6 @@
 const bool MeshLoaderDebug_LoadWeights = 1;
 const bool MeshLoaderDebug_AllowSpecular = 1;
 
-extern wchar_t g_prevWorkingDirectory[512]; // AssImpSceneLoader.cpp
-
 void AddMaterialSlotDefinesIfPresent(const char* name, const MaterialSlotData* slotData, const struct aiMesh* mesh, ShaderCodeSetup& vertexSetup, ShaderCodeSetup& pixelSetup)
 {
     if (slotData)
@@ -69,17 +67,11 @@ Mesh* AssImpLoadMesh(const struct aiMesh* mesh, const struct aiMaterial* srcMate
 
     assert(mesh->mPrimitiveTypes == aiPrimitiveType_TRIANGLE);
 
-    // backup current directory and switch back to original dir
-    DWORD cwdBytes = GetCurrentDirectory(0, NULL);
-    wchar_t* cwd = new wchar_t[cwdBytes];
-    DWORD val = GetCurrentDirectory(cwdBytes, cwd);
-    SetCurrentDirectory(g_prevWorkingDirectory);
-
     // TODO: reuse: we need a pool of these. nb. relative path is also a hack
     // probably we'd hash the Setup as that contains all the info
     // the return is then refcounted using something easy to automatically release
-    ShaderCodeSetup vertexSetup(ShaderType_Vertex, L"SimpleVertex.hlsl");
-    ShaderCodeSetup pixelSetup(ShaderType_Pixel, L"SimplePixel.hlsl");
+    ShaderCodeSetup vertexSetup(ShaderType_Vertex, "SimpleVertex.hlsl");
+    ShaderCodeSetup pixelSetup(ShaderType_Pixel, "SimplePixel.hlsl");
 
     AddMaterialSlotDefinesIfPresent("DIFFUSE_TEXTURE", material->GetMaterialSlotData(MaterialSlotID_Diffuse0), mesh, vertexSetup, pixelSetup);
 
@@ -137,10 +129,6 @@ Mesh* AssImpLoadMesh(const struct aiMesh* mesh, const struct aiMaterial* srcMate
 
     std::unique_ptr<ShaderCode> vertexShaderCode = std::unique_ptr<ShaderCode>(device->Compile(vertexSetup));
     std::unique_ptr<ShaderCode> pixelShaderCode = std::unique_ptr<ShaderCode>(device->Compile(pixelSetup));
-
-    // switch back to model loading directory
-    SetCurrentDirectory(cwd);
-    delete[] cwd;
 
     VertexShader* vertexShader = device->CreateVertexShader(vertexShaderCode.get());
     PixelShader* pixelShader = device->CreatePixelShader(pixelShaderCode.get());

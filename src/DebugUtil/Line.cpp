@@ -30,8 +30,8 @@ namespace Line
     {
         g_device = device;
 
-        ShaderCodeSetup vertexSetup(ShaderType_Vertex, L"SimpleVertex.hlsl");
-        ShaderCodeSetup pixelSetup(ShaderType_Pixel, L"SimplePixel.hlsl");
+        ShaderCodeSetup vertexSetup(ShaderType_Vertex, "SimpleVertex.hlsl");
+        ShaderCodeSetup pixelSetup(ShaderType_Pixel, "SimplePixel.hlsl");
 
         vertexSetup.AddDefine("VERTEX_COLOURS", "1");
         pixelSetup.AddDefine("VERTEX_COLOURS", "1");

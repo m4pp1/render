@@ -7,16 +7,16 @@ void AssImpLoaderHack_Set(const char* sceneFilename)
 {
     g_assImpLoaderHack = num_AssImpLoaderHacks;
 
-    if (!strcmp(sceneFilename, "models\\cube\\normal\\cube.fbx") ||
-        !strcmp(sceneFilename, "models\\cube\\spec\\cube.fbx"))
+    if (!strcmp(sceneFilename, "cube.fbx") ||
+        !strcmp(sceneFilename, "cube.fbx"))
     {
         g_assImpLoaderHack = ClaraCubeWithDuplicatedVertices;
     }
-    else if (!strcmp(sceneFilename, "models\\karen\\Karen_Suit.dae"))
+    else if (!strcmp(sceneFilename, "Karen_Suit.dae"))
     {
         g_assImpLoaderHack = KarenMeshWithInvalidUVChannel;
     }
-    else if (!strcmp(sceneFilename, "models\\ladybug\\a\\ladybug.fbx"))
+    else if (!strcmp(sceneFilename, "ladybug.fbx"))
     {
         g_assImpLoaderHack = LadyBirdMissingCubeMap;
     }

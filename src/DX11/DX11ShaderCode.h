@@ -8,6 +8,14 @@
 
 #pragma comment(lib,"d3dcompiler.lib")
 
+wchar_t* widen(const char* text)
+{
+    size_t len = strlen(text);
+    wchar_t* wide = new wchar_t[len + 1];
+    mbstowcs_s(NULL, wide, len + 1, text, len);
+    return wide;
+}
+
 class DX11ShaderCode : public ShaderCode
 {
 public:
@@ -24,7 +32,7 @@ public:
 
     static DX11ShaderCode* Create(ID3D11Device* device, const ShaderCodeSetup& setup)
     {
-        if (setup.m_file && setup.m_entryPoint)
+        if (setup.m_file.c_str() && setup.m_entryPoint)
         {
             UINT flags = D3DCOMPILE_ENABLE_STRICTNESS;
 
@@ -33,9 +41,7 @@ public:
             #endif
 
             #ifdef DEBUG_USE_OBJECT_NAMES
-            char* szFile = unwiden(setup.m_file);
-            std::string description = szFile;
-            delete[] szFile;
+            std::string description = setup.m_file;
             #endif
 
             std::vector<D3D_SHADER_MACRO> defines;
@@ -57,10 +63,12 @@ public:
             D3D_SHADER_MACRO term = { NULL, NULL };
             defines.push_back(term);
 
+            wchar_t* wideName = widen(setup.m_file.c_str());
+
             ID3DBlob* shaderBlob = nullptr;
             ID3DBlob* errorBlob = nullptr;
             HRESULT hr = D3DCompileFromFile(
-                setup.m_file,
+                wideName,
                 &defines[0],
                 D3D_COMPILE_STANDARD_FILE_INCLUDE,
                 setup.m_entryPoint,
@@ -69,6 +77,8 @@ public:
                 0,
                 &shaderBlob,
                 &errorBlob);
+
+            delete[] wideName;
 
             if (FAILED(hr))
             {
