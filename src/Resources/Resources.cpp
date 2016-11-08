@@ -1,6 +1,7 @@
 #include "stdafx.h"
 #include "Resources/Resources.h"
 #include "Loader/AssImp/AssImpSceneLoader.h"
+#include "Loader/PSK/PSKLoader.h"
 #include "SceneObject/SceneObject.h"
 
 namespace Resources
@@ -99,7 +100,13 @@ namespace Resources
 
         // TODO: ultimately we could look at the filetype and decide which Loader to use
         // for now we just use AssImp
-        AssImpLoadScene(filename, resource->m_master);
+        const char* ext = strrchr(filename, '.');
+        assert(ext);
+        ext++;
+        if (!strcmp(ext, "psk"))
+            ImportPSK(filename, resource->m_master);
+        else
+            AssImpLoadScene(filename, resource->m_master);
 
         g_resources.push_back(resource);
 

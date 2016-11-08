@@ -22,7 +22,7 @@ Material::Material(const MaterialSetup& setup)
     m_pixelConstantBuffer = device->CreateConstantBuffer(ResourceName(pbName), NULL, sizeof(PixelConstantBufferData), true);
 
     RasteriserStateSetup rasteriserStateSetup;
-    rasteriserStateSetup.m_cullMode = setup.m_isTwoSided ? CullMode_None : CullMode_Back;
+    rasteriserStateSetup.m_cullMode = setup.m_cullMode;
     m_rasteriserState = device->CreateRasteriserState(ResourceName(setup.m_name), rasteriserStateSetup);
 }
 

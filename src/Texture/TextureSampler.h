@@ -4,6 +4,12 @@
 class TextureSamplerSetup
 {
 public:
+    TextureSamplerSetup()
+        : m_uAddressing(Addressing_Wrap)
+        , m_vAddressing(Addressing_Wrap)
+    {
+    }
+
     enum Addressing
     {
         Addressing_Wrap,

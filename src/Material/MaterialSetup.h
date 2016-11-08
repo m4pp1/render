@@ -1,6 +1,7 @@
 #pragma once
 #include "stdafx.h"
 #include "Texture/TextureSampler.h"
+#include "State/RasteriserState.h"
 
 struct TextureSetup
 {
@@ -21,10 +22,10 @@ struct TextureSetup
 struct MaterialSetup
 {
     MaterialSetup()
-        :   m_isTwoSided(false)
+        :   m_cullMode(CullMode_Back)
     {
     }
 
     std::string                 m_name;
-    bool                        m_isTwoSided;
+    CullMode                    m_cullMode;
 };

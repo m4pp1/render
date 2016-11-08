@@ -75,9 +75,9 @@ Material* AssImpLoadMaterial(aiMaterial* data, const std::string& name)
         // bare minimum to create the material
         int isTwoSided;
         if (data->Get(AI_MATKEY_TWOSIDED, isTwoSided) == aiReturn_SUCCESS)
-            materialSetup.m_isTwoSided = (isTwoSided != 0);
+            materialSetup.m_cullMode = (isTwoSided != 0) ? CullMode_None : CullMode_Back;
         else
-            materialSetup.m_isTwoSided = true;
+            materialSetup.m_cullMode = CullMode_None;
 
         material = MaterialManager::Alloc(materialSetup);
         assert(material);
