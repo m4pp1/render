@@ -243,4 +243,4 @@ ModelManifest.xml
 
 # generated psk normals files
 data/
-normals-*.psk
+*.psk.normals
