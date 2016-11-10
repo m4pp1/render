@@ -169,7 +169,7 @@ void ImportPSK(const char* filename, SceneObject* attachObject)
     bool hasNormalTexture = false;
     MaterialSetup matSetup;
     matSetup.m_name = filename;
-    matSetup.m_cullMode = CullMode_None; // or CullMode_Front (ie. winding order is reversed)
+    matSetup.m_cullMode = CullMode_None;
 
     Material* material = MaterialManager::GetAndAddRef(matSetup.m_name);
     if (!material)
@@ -310,10 +310,11 @@ void ImportPSK(const char* filename, SceneObject* attachObject)
         *dst++ = srcVertex->V;
         srcVertex++;
 
+        // nb. reverse normals
         VPoint* srcNormal = &pointNormals[pointIndex];
-        *dst++ = srcNormal->Point.X;
-        *dst++ = srcNormal->Point.Y;
-        *dst++ = srcNormal->Point.Z;
+        *dst++ = -srcNormal->Point.X;
+        *dst++ = -srcNormal->Point.Y;
+        *dst++ = -srcNormal->Point.Z;
 
         if (hasNormalTexture)
         {
@@ -337,7 +338,7 @@ void ImportPSK(const char* filename, SceneObject* attachObject)
     UINT32* dstIndex = &dstIndices[0];
     for (VTriangle* srcTri = &tris[0]; srcTri < &tris[0] + tris.size(); ++srcTri)
     {
-        for (unsigned int p = 0; p < 3; ++p)
+        for (int p = 2; p >= 0; --p) // nb. reverse winding order
         {
             *dstIndex++ = srcTri->WedgeIndex[p];
         }
@@ -358,6 +359,13 @@ void ImportPSK(const char* filename, SceneObject* attachObject)
         }
     }
 
+    #ifdef MESH_DEBUG
+    MeshDebugData debugData;
+    debugData.m_layout = layoutSetup;
+    debugData.m_numVertices = numVertices;
+    debugData.m_streamData = (unsigned char*)dstStart;
+    #endif
+
     Mesh* mesh = new Mesh(
         vertexBuffer,
         indexBuffer,
@@ -366,7 +374,14 @@ void ImportPSK(const char* filename, SceneObject* attachObject)
         pixelShader,
         NULL,
         material,
-        bounds);
+        bounds,
+    #ifdef MESH_DEBUG
+        &debugData);
+    #else
+        NULL);
+    #endif 
+
+    delete[] dstStart;
 
     MeshSceneObject* sceneObject = new MeshSceneObject(mesh);
     attachObject->AddChild(sceneObject);

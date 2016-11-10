@@ -244,6 +244,9 @@
     <ClCompile Include="src\Shader\ShaderCodeSetup.cpp">
       <Filter>Renderer\Shader</Filter>
     </ClCompile>
+    <ClCompile Include="src\Buffer\VertexLayoutSetup.cpp">
+      <Filter>Renderer\Buffer</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="src\Camera.h">
@@ -560,6 +563,9 @@
     </ClInclude>
     <ClInclude Include="src\FileSystem.h">
       <Filter>Renderer</Filter>
+    </ClInclude>
+    <ClInclude Include="src\Mesh\MeshDebugData.h">
+      <Filter>Renderer\Mesh</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>

@@ -1,6 +1,7 @@
 #pragma once
 #include "stdafx.h"
 #include "Maths/Bounds.h"
+#include "Mesh/MeshDebugData.h"
 
 class ShaderCode;
 class VertexShader;
@@ -12,6 +13,7 @@ class Material;
 class Device;
 class Skeleton;
 class AnimationSet;
+struct MeshDebugData;
 
 class Mesh : public AlignedClass
 {
@@ -24,7 +26,8 @@ public:
         PixelShader* pixelShader,
         AnimationSet* animationSet,
         Material* material,
-        const Bounds& bounds);
+        const Bounds& bounds,
+        MeshDebugData* debugData);
     ~Mesh();
 
     void Render(Device* device, const DirectX::XMMATRIX& matrix);
@@ -44,4 +47,9 @@ private:
 
     Material* m_material;
     Bounds m_bounds;
+
+    #ifdef MESH_DEBUG
+    void RenderMeshDebug(const DirectX::XMMATRIX& matrix);
+    MeshDebugData m_debugData;
+    #endif
 };

@@ -43,6 +43,11 @@ public:
         m_elements.push_back(element);
     }
 
+    static size_t GetBytesForFormat(const Format format);
+
+    size_t GetStructSize() const;
+    size_t GetOffsetForSemantic(const Semantic semantic, const unsigned int index) const;
+
     const std::vector<Element>& GetElements() const { return m_elements; }
 
 private:

@@ -24,7 +24,7 @@ HINSTANCE hInst;                                // current instance
 WCHAR szTitle[MAX_LOADSTRING];                  // The title bar text
 WCHAR szWindowClass[MAX_LOADSTRING];            // the main window class name
 
-const float CameraMoveSpeed = 1.0f;
+const float CameraMoveSpeed = 0.05f;//1.0f;
 const float CameraRotateSpeed = ((float)M_PI * 2.0f) / 60.0f;
 const float MouseSpeedMultiplier = 0.1f;
 
@@ -253,7 +253,7 @@ int APIENTRY wWinMain(_In_ HINSTANCE hInstance,
                 move.x -= mouseX * CameraMoveSpeed;
                 move.z -= mouseZ * CameraMoveSpeed;
             }
-            g_cameraZoom -= g_mouseZoom * MouseSpeedMultiplier;
+            g_cameraZoom -= g_mouseZoom * CameraMoveSpeed * MouseSpeedMultiplier;
 
             DirectX::XMMATRIX viewMatrix = DirectX::XMMatrixInverse(NULL, camera.GetViewMatrix());
             viewMatrix.r[3] = DirectX::g_XMIdentityR3;

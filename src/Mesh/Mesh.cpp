@@ -10,6 +10,14 @@
 #include "Mesh/Animation/Skeleton.h"
 #include "Mesh/Animation/AnimationSet.h"
 #include "Device.h"
+#ifdef MESH_DEBUG
+#include "DebugUtil/Line.h"
+#endif
+
+#ifdef MESH_DEBUG
+const bool MeshDebug_Render = 0;
+const float MeshDebug_NormalScale = 0.5f;
+#endif
 
 Mesh::Mesh(
     VertexBuffer* vertexBuffer,
@@ -19,7 +27,8 @@ Mesh::Mesh(
     PixelShader* pixelShader,
     AnimationSet* animationSet,
     Material* material,
-    const Bounds& bounds)
+    const Bounds& bounds,
+    MeshDebugData* debugData)
     :   m_vertexBuffer(vertexBuffer)
     ,   m_indexBuffer(indexBuffer)
     ,   m_numIndices(numIndices)
@@ -29,10 +38,21 @@ Mesh::Mesh(
     ,   m_material(material)
     ,   m_bounds(bounds)
 {
+    #ifdef MESH_DEBUG
+    assert(debugData);
+    size_t dataSize = debugData->m_layout.GetStructSize() * debugData->m_numVertices;
+    m_debugData = *debugData;
+    m_debugData.m_streamData = new unsigned char[dataSize];
+    memcpy(m_debugData.m_streamData, debugData->m_streamData, dataSize);
+    #endif
 }
 
 Mesh::~Mesh()
 {
+    #ifdef MESH_DEBUG
+    delete[] m_debugData.m_streamData;
+    #endif
+
     MaterialManager::Free(m_material);
 
     delete m_vertexShader;
@@ -63,4 +83,41 @@ void Mesh::Render(Device* device, const DirectX::XMMATRIX& matrix)
     device->DrawIndexed(m_numIndices, 0, 0);
 
     m_material->PostRender(device);
+
+    #ifdef MESH_DEBUG
+    if (MeshDebug_Render)
+        RenderMeshDebug(matrix);
+    #endif
 }
+
+#ifdef MESH_DEBUG
+void Mesh::RenderMeshDebug(const DirectX::XMMATRIX& matrix)
+{
+    const VertexLayoutSetup& layout = m_debugData.m_layout;
+    size_t offsetPos = layout.GetOffsetForSemantic(VertexLayoutSetup::Semantic_Position, 0);
+    size_t offsetNormal = layout.GetOffsetForSemantic(VertexLayoutSetup::Semantic_Normal, 0);
+
+    assert(offsetPos != -1);
+    if (offsetNormal == -1)
+        return;
+
+    unsigned char* data = m_debugData.m_streamData;
+    const size_t bytesPerRow = m_debugData.m_layout.GetStructSize();
+    for (unsigned int v = 0; v < m_debugData.m_numVertices; ++v, data += bytesPerRow)
+    {
+        float* pos = (float*)(data + offsetPos);
+        float* nrm = (float*)(data + offsetNormal);
+
+        DirectX::XMVECTOR posVec = DirectX::XMLoadFloat3((DirectX::XMFLOAT3*)pos);
+        DirectX::XMVECTOR nrmVec = DirectX::XMLoadFloat3((DirectX::XMFLOAT3*)nrm);
+        nrmVec = DirectX::XMVectorScale(nrmVec, MeshDebug_NormalScale);
+
+        DirectX::XMVECTOR endVec = DirectX::XMVectorAdd(posVec, nrmVec);
+
+        posVec = DirectX::XMVector3Transform(posVec, matrix);
+        endVec = DirectX::XMVector3Transform(endVec, matrix);
+
+        Line::Render3D(posVec, endVec);
+    }
+}
+#endif

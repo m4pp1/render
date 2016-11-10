@@ -17,7 +17,7 @@
 #include "contrib/assimp/include/mesh.h"
 #include "contrib/assimp/include/material.h"
 
-const bool MeshLoaderDebug_LoadWeights = 1;
+const bool MeshLoaderDebug_LoadWeights = 1; // disabling will also disable animation
 const bool MeshLoaderDebug_AllowSpecular = 1;
 
 void AddMaterialSlotDefinesIfPresent(const char* name, const MaterialSlotData* slotData, const struct aiMesh* mesh, ShaderCodeSetup& vertexSetup, ShaderCodeSetup& pixelSetup)
@@ -276,7 +276,14 @@ Mesh* AssImpLoadMesh(const struct aiMesh* mesh, const struct aiMaterial* srcMate
         }
     }
 
-    return new Mesh(
+#ifdef MESH_DEBUG
+    MeshDebugData debugData;
+    debugData.m_layout = layoutSetup;
+    debugData.m_numVertices = numVertices;
+    debugData.m_streamData = (unsigned char*)dstStart;
+#endif
+
+    Mesh* newMesh = new Mesh(
         vertexBuffer,
         indexBuffer,
         numIndices,
@@ -284,5 +291,14 @@ Mesh* AssImpLoadMesh(const struct aiMesh* mesh, const struct aiMaterial* srcMate
         pixelShader,
         animSet,
         material,
-        bounds);
+        bounds,
+#ifdef MESH_DEBUG
+        &debugData);
+#else
+        NULL);
+#endif 
+
+    delete[] dstStart;
+
+    return newMesh;
 }
