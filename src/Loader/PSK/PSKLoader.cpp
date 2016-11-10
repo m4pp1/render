@@ -384,5 +384,6 @@ void ImportPSK(const char* filename, SceneObject* attachObject)
     delete[] dstStart;
 
     MeshSceneObject* sceneObject = new MeshSceneObject(mesh);
+    sceneObject->SetName("main");
     attachObject->AddChild(sceneObject);
 }

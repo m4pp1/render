@@ -86,13 +86,15 @@ void Mesh::Render(Device* device, const DirectX::XMMATRIX& matrix)
 
     #ifdef MESH_DEBUG
     if (MeshDebug_Render)
-        RenderMeshDebug(matrix);
+        RenderMeshDebug(device, matrix);
     #endif
 }
 
 #ifdef MESH_DEBUG
-void Mesh::RenderMeshDebug(const DirectX::XMMATRIX& matrix)
+void Mesh::RenderMeshDebug(Device* device, const DirectX::XMMATRIX& matrix)
 {
+    ScopedDebugEvent normals(device, "debugNormals");
+
     const VertexLayoutSetup& layout = m_debugData.m_layout;
     size_t offsetPos = layout.GetOffsetForSemantic(VertexLayoutSetup::Semantic_Position, 0);
     size_t offsetNormal = layout.GetOffsetForSemantic(VertexLayoutSetup::Semantic_Normal, 0);

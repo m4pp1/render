@@ -1,6 +1,6 @@
 #pragma once
 #include "stdafx.h"
-#include "Device.h"
+#include "DebugUtil/Options/DeviceOptions.h"
 
 class ResourceName
 {

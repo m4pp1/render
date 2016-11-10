@@ -1,5 +1,6 @@
 #pragma once
 #include "stdafx.h"
+#include "DebugUtil/Options/DeviceOptions.h"
 #include <d3d11.h>
 
 char* unwiden(LPCTSTR wideName)
@@ -14,30 +15,30 @@ char* unwiden(LPCTSTR wideName)
 template<UINT TNameLength>
 inline void SetDebugObjectName(_In_ ID3D11DeviceChild* resource, _In_z_ const char(&name)[TNameLength])
 {
-#ifdef DEBUG_USE_OBJECT_NAMES
+    #ifdef DEBUG_USE_OBJECT_NAMES
     HRESULT hr = resource->SetPrivateData(WKPDID_D3DDebugObjectName, TNameLength - 1, name);
     assert(SUCCEEDED(hr));
-#endif
+    #endif
 }
 
 inline void SetDebugObjectName(_In_ ID3D11DeviceChild* resource, LPCTSTR wideName)
 {
-#ifdef DEBUG_USE_OBJECT_NAMES
+    #ifdef DEBUG_USE_OBJECT_NAMES
     char* buf = unwiden(wideName);
 
     HRESULT hr = resource->SetPrivateData(WKPDID_D3DDebugObjectName, (UINT)strlen(buf), buf);
     assert(SUCCEEDED(hr));
 
     delete[] buf;
-#endif
+    #endif
 }
 
 inline void SetDebugObjectName(_In_ ID3D11DeviceChild* resource, const char* name)
 {
-#ifdef DEBUG_USE_OBJECT_NAMES
+    #ifdef DEBUG_USE_OBJECT_NAMES
     HRESULT hr = resource->SetPrivateData(WKPDID_D3DDebugObjectName, (UINT)strlen(name), name);
     assert(SUCCEEDED(hr));
-#endif
+    #endif
 }
 
 inline void SetDebugObjectName(_In_ ID3D11DeviceChild* resource, const std::string& name)

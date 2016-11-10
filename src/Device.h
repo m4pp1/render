@@ -3,12 +3,6 @@
 
 //#define TANGENT_SPACE_LIGHTING
 
-#if defined(_DEBUG)
-    #define DEBUG_USE_OBJECT_NAMES
-    #define DEBUG_USE_EVENT_MARKERS
-    #define DEBUG_CREATE_DEBUG_DEVICE
-#endif
-
 #include "DebugUtil/ResourceName.h"
 
 class VertexLayout;
@@ -217,19 +211,8 @@ private:
 class ScopedDebugEvent
 {
 public:
-    ScopedDebugEvent(class Device* device, const char* text)
-    {
-#ifdef DEBUG_USE_EVENT_MARKERS
-        m_device = device;
-        m_device->PushDebugEvent(text);
-#endif
-    }
-    ~ScopedDebugEvent()
-    {
-#ifdef DEBUG_USE_EVENT_MARKERS
-        m_device->PopDebugEvent();
-#endif
-    }
+    ScopedDebugEvent(class Device* device, const char* text);
+    ~ScopedDebugEvent();
 private:
     Device* m_device;
 };

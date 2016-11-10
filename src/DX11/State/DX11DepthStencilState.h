@@ -1,5 +1,4 @@
 #pragma once
-#pragma once
 #include "stdafx.h"
 #include "State/DepthStencilState.h"
 #include "DebugUtil/ResourceName.h"
@@ -43,9 +42,9 @@ public:
         HRESULT hr = device->CreateDepthStencilState(&dsDesc, &state);
         assert(SUCCEEDED(hr));
 
-#ifdef DEBUG_USE_OBJECT_NAMES
+        #ifdef DEBUG_USE_OBJECT_NAMES
         SetDebugObjectName(state, resourceName.m_text);
-#endif
+        #endif
 
         DX11DepthStencilState* deviceState = new DX11DepthStencilState;
         deviceState->m_state = state;

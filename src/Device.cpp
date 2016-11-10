@@ -23,6 +23,7 @@
 #include "DebugUtil/Locators.h"
 #include "DebugUtil/Text.h"
 #include "DebugUtil/Line.h"
+#include "DebugUtil/Options/DeviceOptions.h"
 #include "Resources/Resources.h"
 
 #include "contrib/DirectXTex/src/WICTextureLoader.h" // something portable accross win7 to win10 which also supports jpg
@@ -864,4 +865,20 @@ void Device::DrawIndexed(UINT vertexCount, UINT startIndexLocation, UINT baseVer
 void Device::Present()
 {
     m_swapChain->Present(1, 0);
+}
+
+
+ScopedDebugEvent::ScopedDebugEvent(class Device* device, const char* text)
+{
+#ifdef DEBUG_USE_EVENT_MARKERS
+    m_device = device;
+    m_device->PushDebugEvent(text);
+#endif
+}
+
+ScopedDebugEvent::~ScopedDebugEvent()
+{
+#ifdef DEBUG_USE_EVENT_MARKERS
+    m_device->PopDebugEvent();
+#endif
 }

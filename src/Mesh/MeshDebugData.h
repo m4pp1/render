@@ -1,10 +1,7 @@
 #pragma once
 #include "stdafx.h"
 #include "Buffer/VertexLayoutSetup.h"
-
-#ifdef _DEBUG
-    #define MESH_DEBUG
-#endif
+#include "DebugUtil/Options/MeshOptions.h"
 
 struct MeshDebugData
 {

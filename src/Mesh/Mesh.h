@@ -49,7 +49,7 @@ private:
     Bounds m_bounds;
 
     #ifdef MESH_DEBUG
-    void RenderMeshDebug(const DirectX::XMMATRIX& matrix);
+    void RenderMeshDebug(Device* device, const DirectX::XMMATRIX& matrix);
     MeshDebugData m_debugData;
     #endif
 };
