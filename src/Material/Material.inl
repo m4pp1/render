@@ -21,7 +21,13 @@ inline void Material::UpdateConstantBufferDataFromCache()
 
 inline void Material::PreRender(Device* device)
 {
-    device->PushRasteriserState(m_rasteriserState);
+    RasteriserOptions rop = ROP_Default;
+    #ifdef MATERIAL_CREATE_DEBUG_ROP
+    if (GetAsyncKeyState('Z'))
+        rop = ROP_Debug;
+    #endif
+
+    device->PushRasteriserState(m_rasteriserState[rop]);
     device->SetVertexConstantBuffer(m_vertexConstantBuffer, Device::VertexConstantBufferID_PerObjectMaterial);
     device->SetPixelConstantBuffer(m_pixelConstantBuffer, Device::PixelConstantBufferID_PerObjectMaterial);
 }

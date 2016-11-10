@@ -13,10 +13,12 @@ class RasteriserStateSetup
 public:
     RasteriserStateSetup()
         :   m_cullMode(CullMode_Back)
+        ,   m_wireframe(false)
     {
     }
 
     CullMode m_cullMode;
+    bool m_wireframe;
 };
 
 class RasteriserState

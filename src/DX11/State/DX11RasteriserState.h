@@ -19,11 +19,7 @@ public:
     {
         // nb. defaults taken from https://msdn.microsoft.com/en-us/library/windows/desktop/hh404489(v=vs.85).aspx
         D3D11_RASTERIZER_DESC desc;
-        #if 1
-        desc.FillMode = D3D11_FILL_SOLID;
-        #else
-        desc.FillMode = /*D3D11_FILL_SOLID*/D3D11_FILL_WIREFRAME;
-        #endif
+        desc.FillMode = setup.m_wireframe ? D3D11_FILL_WIREFRAME : D3D11_FILL_SOLID;
         switch (setup.m_cullMode)
         {
         case CullMode_Back:     desc.CullMode = D3D11_CULL_BACK; break;

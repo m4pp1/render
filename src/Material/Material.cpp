@@ -23,14 +23,21 @@ Material::Material(const MaterialSetup& setup)
 
     RasteriserStateSetup rasteriserStateSetup;
     rasteriserStateSetup.m_cullMode = setup.m_cullMode;
-    m_rasteriserState = device->CreateRasteriserState(ResourceName(setup.m_name), rasteriserStateSetup);
+    m_rasteriserState[ROP_Default] = device->CreateRasteriserState(ResourceName(setup.m_name), rasteriserStateSetup);
+
+    #ifdef MATERIAL_CREATE_DEBUG_ROP
+    rasteriserStateSetup.m_wireframe = true;
+    m_rasteriserState[ROP_Debug] = device->CreateRasteriserState(ResourceName(setup.m_name), rasteriserStateSetup);
+    #endif
 }
 
 Material::~Material()
 {
+    for(unsigned int i = 0; i < num_ROP; ++i)
+        delete m_rasteriserState[i];
+    
     delete m_vertexConstantBuffer;
     delete m_pixelConstantBuffer;
-    delete m_rasteriserState;
 }
 
 void Material::SetMaterialSlotData(const MaterialSlotID slotID, const TextureSetup& textureSetup)

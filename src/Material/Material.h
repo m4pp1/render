@@ -1,6 +1,7 @@
 #pragma once
 #include "stdafx.h"
 #include "Material/MaterialSlot.h"
+#include "DebugUtil/Options/MeshOptions.h"
 
 struct MaterialSetup;
 class RasteriserState;
@@ -51,11 +52,21 @@ private:
     std::string                 m_name;
     ULONG                       m_refCount;
 
+    enum RasteriserOptions
+    {
+        ROP_Default,
+        #ifdef MATERIAL_CREATE_DEBUG_ROP
+        ROP_Debug,
+        #endif
+
+        num_ROP
+    };
+
 protected:
     MaterialSlotData            m_materialSlotData[num_MaterialSlotID];
     ConstantBuffer*             m_vertexConstantBuffer;
     ConstantBuffer*             m_pixelConstantBuffer;
-    RasteriserState*            m_rasteriserState;
+    RasteriserState*            m_rasteriserState[num_ROP];
 
     VertexConstantBufferData    m_vertexConstantBufferCache;
     PixelConstantBufferData     m_pixelConstantBufferCache;
