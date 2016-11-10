@@ -8,12 +8,20 @@ class DX11VertexShader : public VertexShader
 public:
     ID3D11VertexShader* m_vertexShader;
 
+    #ifdef DEBUG_ALLOW_SHADER_REBUILD
+    ShaderCodeSetup m_shaderCodeSetup;
+    DX11VertexShader(const ShaderCodeSetup& shaderCodeSetup)
+        :   m_shaderCodeSetup(shaderCodeSetup)
+    {
+    }
+    #endif
+
     ~DX11VertexShader()
     {
         m_vertexShader->Release();
     }
 
-    static VertexShader* Create(ID3D11Device* device, ShaderCode* shaderCode)
+    static VertexShader* Create(ID3D11Device* device, ShaderCode* shaderCode, const bool assertOnError)
     {
         DX11ShaderCode* deviceShaderCode = (DX11ShaderCode*)shaderCode;
 
@@ -29,7 +37,12 @@ public:
 
         if (SUCCEEDED(hr))
         {
+            #ifdef DEBUG_ALLOW_SHADER_REBUILD
+            DX11VertexShader* deviceVertexShader = new DX11VertexShader(deviceShaderCode->m_setup);
+            #else
             DX11VertexShader* deviceVertexShader = new DX11VertexShader;
+            #endif
+
             deviceVertexShader->m_vertexShader = dxShader;
             #ifdef DEBUG_USE_OBJECT_NAMES
             SetDebugObjectName(dxShader, deviceShaderCode->m_description.c_str());
@@ -37,7 +50,9 @@ public:
             return deviceVertexShader;
         }
 
-        assert(false);
+        if (assertOnError)
+            assert(false);
+
         return NULL;
     }
 };

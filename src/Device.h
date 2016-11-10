@@ -73,15 +73,17 @@ public:
     VertexBuffer* CreateVertexBuffer(const ResourceName& debugName, const void* data, const UINT structSize, const UINT num, VertexLayout* layout, const bool isDynamic);
     IndexBuffer* CreateIndexBuffer(const ResourceName& debugName, const void* data, const UINT num);
     ConstantBuffer* CreateConstantBuffer(const ResourceName& debugName, const void* data, const UINT num, const bool isDynamic);
-    ShaderCode* Compile(const ShaderCodeSetup& setup);
-    VertexShader* CreateVertexShader(ShaderCode* shaderCode);
-    PixelShader* CreatePixelShader(ShaderCode* shaderCode);
+    ShaderCode* Compile(const ShaderCodeSetup& setup, bool assertOnError = true);
+    VertexShader* CreateVertexShader(ShaderCode* shaderCode, bool assertOnError = true);
+    PixelShader* CreatePixelShader(ShaderCode* shaderCode, bool assertOnError = true);
     Texture* CreateTexture(const std::string& filename, const bool isCubeMap);
     Material* CreateMaterial(const MaterialSetup& setup);
     TextureSampler* CreateTextureSampler(const TextureSamplerSetup& samplerSetup);
     BlendState* CreateBlendState(const ResourceName& debugName, const BlendStateSetup& setup);
     RasteriserState* CreateRasteriserState(const ResourceName& debugName, const RasteriserStateSetup& setup);
     DepthStencilState* CreateDepthStencilState(const ResourceName& debugName, const DepthStencilStateSetup& setup);
+
+    void RecompileShaders(VertexShader** vertexShaderRef, PixelShader** pixelShaderRef);
 
     void* Map(VertexBuffer* vertexBuffer);
     void Unmap(VertexBuffer* vertexBuffer);

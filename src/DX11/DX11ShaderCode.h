@@ -25,12 +25,21 @@ public:
     std::string m_description;
     #endif
     
+    #ifdef DEBUG_ALLOW_SHADER_REBUILD
+    ShaderCodeSetup m_setup;
+
+    DX11ShaderCode(const ShaderCodeSetup setup)
+        : m_setup(setup)
+    {
+    }
+    #endif
+
     ~DX11ShaderCode()
     {
         m_blob->Release();
     }
 
-    static DX11ShaderCode* Create(ID3D11Device* device, const ShaderCodeSetup& setup)
+    static DX11ShaderCode* Create(ID3D11Device* device, const ShaderCodeSetup& setup, const bool assertOnError)
     {
         if (setup.m_file.c_str() && setup.m_entryPoint)
         {
@@ -93,7 +102,12 @@ public:
             }
             else
             {
+                #ifdef DEBUG_ALLOW_SHADER_REBUILD
+                DX11ShaderCode* shader = new DX11ShaderCode(setup);
+                #else
                 DX11ShaderCode* shader = new DX11ShaderCode;
+                #endif
+
                 shader->m_type = setup.m_type;
                 shader->m_blob = shaderBlob;
 
@@ -108,7 +122,9 @@ public:
             }
         }
 
-        assert(false);
+        if (assertOnError)
+            assert(false);
+
         return NULL;
     }
 };

@@ -10,6 +10,7 @@
 #include "Camera.h"
 #include "DebugUtil/Locators.h"
 #include "DebugUtil/Log.h"
+#include "Mesh/Mesh.h"
 
 #include <math.h>
 #include <windowsx.h>
@@ -182,6 +183,17 @@ int APIENTRY wWinMain(_In_ HINSTANCE hInstance,
                     DispatchMessage(&msg);
                 }
             }
+
+
+            #ifdef DEBUG_ALLOW_SHADER_REBUILD
+            static bool lastRebuild = false;
+            bool rebuild = (g_keyStates['r'] && g_keyStates[VK_CONTROL]);
+            if (rebuild && !lastRebuild)
+            {
+                Mesh::RebuildAllShaders(&device);
+            }
+            lastRebuild = rebuild;
+            #endif
 
 #ifdef ORBIT_CAMERA
             DirectX::XMMATRIX rot = DirectX::XMMatrixRotationRollPitchYaw(g_cameraRot.z, g_cameraRot.x, 0);

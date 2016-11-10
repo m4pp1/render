@@ -557,19 +557,52 @@ ConstantBuffer* Device::CreateConstantBuffer(const ResourceName& debugName, cons
     return DX11ConstantBuffer::Create(m_device, debugName, data, num, isDynamic);
 }
 
-ShaderCode* Device::Compile(const ShaderCodeSetup& setup)
+ShaderCode* Device::Compile(const ShaderCodeSetup& setup, bool assertOnError)
 {
-    return DX11ShaderCode::Create(m_device, setup);
+    return DX11ShaderCode::Create(m_device, setup, assertOnError);
 }
 
-VertexShader* Device::CreateVertexShader(ShaderCode* shaderCode)
+VertexShader* Device::CreateVertexShader(ShaderCode* shaderCode, bool assertOnError)
 {
-    return DX11VertexShader::Create(m_device, shaderCode);
+    return DX11VertexShader::Create(m_device, shaderCode, assertOnError);
 }
 
-PixelShader* Device::CreatePixelShader(ShaderCode* shaderCode)
+PixelShader* Device::CreatePixelShader(ShaderCode* shaderCode, bool assertOnError)
 {
-    return DX11PixelShader::Create(m_device, shaderCode);
+    return DX11PixelShader::Create(m_device, shaderCode, assertOnError);
+}
+
+void Device::RecompileShaders(VertexShader** vertexShaderRef, PixelShader** pixelShaderRef)
+{
+    #ifdef DEBUG_ALLOW_SHADER_REBUILD
+    DX11VertexShader* deviceVertexShader = (DX11VertexShader*)*vertexShaderRef;
+    DX11PixelShader* devicePixelShader = (DX11PixelShader*)*pixelShaderRef;
+
+    VertexShader* vertexShader = NULL;
+    PixelShader* pixelShader = NULL;
+
+    std::unique_ptr<ShaderCode> vertexShaderCode = std::unique_ptr<ShaderCode>(Compile(deviceVertexShader->m_shaderCodeSetup, false));
+    if (vertexShaderCode.get())
+        vertexShader = CreateVertexShader(vertexShaderCode.get(), false);
+
+    std::unique_ptr<ShaderCode> pixelShaderCode = std::unique_ptr<ShaderCode>(Compile(devicePixelShader->m_shaderCodeSetup, false));
+    if (pixelShaderCode.get())
+        pixelShader = CreatePixelShader(pixelShaderCode.get(), false);
+
+    if (vertexShaderCode && pixelShaderCode)
+    {
+        delete *vertexShaderRef;
+        delete *pixelShaderRef;
+
+        *vertexShaderRef = vertexShader;
+        *pixelShaderRef = pixelShader;
+    }
+    else
+    {
+        delete vertexShader;
+        delete pixelShader;
+    }
+    #endif
 }
 
 void* Device::Map(VertexBuffer* vertexBuffer)

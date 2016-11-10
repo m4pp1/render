@@ -32,6 +32,8 @@ public:
 
     void Render(Device* device, const DirectX::XMMATRIX& matrix);
 
+    static void RebuildAllShaders(Device* device);
+
     const AnimationSet* GetAnimationSet() const { return m_animationSet; }
     const Bounds& GetBounds() const { return m_bounds; }
 
