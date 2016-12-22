@@ -73,12 +73,17 @@ public:
     VertexBuffer* CreateVertexBuffer(const ResourceName& debugName, const void* data, const UINT structSize, const UINT num, VertexLayout* layout, const bool isDynamic);
     IndexBuffer* CreateIndexBuffer(const ResourceName& debugName, const void* data, const UINT num);
     ConstantBuffer* CreateConstantBuffer(const ResourceName& debugName, const void* data, const UINT num, const bool isDynamic);
+
     ShaderCode* Compile(const ShaderCodeSetup& setup, bool assertOnError = true);
     VertexShader* CreateVertexShader(ShaderCode* shaderCode, bool assertOnError = true);
     PixelShader* CreatePixelShader(ShaderCode* shaderCode, bool assertOnError = true);
+
     Texture* CreateTexture(const std::string& filename, const bool isCubeMap);
-    Material* CreateMaterial(const MaterialSetup& setup);
     TextureSampler* CreateTextureSampler(const TextureSamplerSetup& samplerSetup);
+    Texture* CreateRenderTarget(const ResourceName& debugName, const unsigned int width, const unsigned int height);
+    Texture* CreateDepthBuffer(const ResourceName& debugName, const unsigned int width, const unsigned int height);
+    Material* CreateMaterial(const MaterialSetup& setup);
+
     BlendState* CreateBlendState(const ResourceName& debugName, const BlendStateSetup& setup);
     RasteriserState* CreateRasteriserState(const ResourceName& debugName, const RasteriserStateSetup& setup);
     DepthStencilState* CreateDepthStencilState(const ResourceName& debugName, const DepthStencilStateSetup& setup);
@@ -97,6 +102,9 @@ public:
 
     void SetPerFrameConstants();
     void SetPerObjectConstants(const DirectX::XMMATRIX& objectWorldMatrix);
+
+    void SetRenderTargets(Texture** renderTargets, unsigned int numRenderTargets, Texture* depthStencil);
+    inline void SetRenderTarget(Texture* renderTarget, Texture* depthStencil) { SetRenderTargets(&renderTarget, 1, depthStencil); }
 
     void SetVertexBuffer(VertexBuffer* vertexBuffer);
     void SetIndexBuffer(IndexBuffer* indexBuffer);
@@ -131,8 +139,9 @@ protected:
 private:
     void CreateSwapChain(HWND hWnd);
     void CreateEventMarkerInterface();
-    void CreateDepthBuffer();
+    void CreateDefaultDepthBuffer();
     void CreateBackBuffer();
+    void SetDefaultTargets();
     void SetupViewport();
     void CreateConstantBuffers();
     void CreateNullCamera();
@@ -141,6 +150,8 @@ private:
 
     void* MapGenericBuffer(class DX11Buffer* buffer);
     void UnmapGenericBuffer(class DX11Buffer* buffer);
+
+    void InternalSetRenderTargets(UINT numViews, struct ID3D11RenderTargetView *const *ppRenderTargetViews, struct ID3D11DepthStencilView *pDepthStencilView);
 
     static Device* sm_device;
 
@@ -153,9 +164,19 @@ private:
 
     struct ID3DUserDefinedAnnotation* m_annotation;
 
-    struct ID3D11Texture2D* m_depthBuffer;
+    class DX11DepthStencilTexture* m_depthStencilTexture;
     DepthStencilState* m_depthStencilState;
-    struct ID3D11DepthStencilView* m_depthStencilView;
+
+    // retained for Clear(), though likely can expand use for debugging
+    struct CurrentRenderTargets
+    {
+        static const int MaxTargets = 4;
+
+        struct ID3D11RenderTargetView* m_rtView[MaxTargets];
+        unsigned int m_numTargets;
+
+        struct ID3D11DepthStencilView* m_depthStencilView;
+    } m_currentRenderTargets;
 
     struct ID3D11RenderTargetView* m_backBuffer; // TODO: add 'view'
 

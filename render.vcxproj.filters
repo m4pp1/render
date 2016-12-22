@@ -89,6 +89,9 @@
     <Filter Include="Renderer\DebugUtil\Options">
       <UniqueIdentifier>{58b8bb52-3d2a-49fa-a963-2e22a868d642}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Renderer\DX11\Texture">
+      <UniqueIdentifier>{455e2e7d-d1b3-4bfc-a8f2-705cc6e5eb2b}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <Text Include="ReadMe.txt" />
@@ -408,9 +411,6 @@
     <ClInclude Include="src\DX11\DX11VertexLayout.h">
       <Filter>Renderer\DX11</Filter>
     </ClInclude>
-    <ClInclude Include="src\DX11\DX11TextureSampler.h">
-      <Filter>Renderer\DX11</Filter>
-    </ClInclude>
     <ClInclude Include="src\Texture\TextureSampler.h">
       <Filter>Renderer\Texture</Filter>
     </ClInclude>
@@ -430,9 +430,6 @@
       <Filter>Renderer\DX11</Filter>
     </ClInclude>
     <ClInclude Include="src\DX11\DX11PixelShader.h">
-      <Filter>Renderer\DX11</Filter>
-    </ClInclude>
-    <ClInclude Include="src\DX11\DX11Texture.h">
       <Filter>Renderer\DX11</Filter>
     </ClInclude>
     <ClInclude Include="src\Shader\ShaderCodeSetup.h">
@@ -575,6 +572,18 @@
     </ClInclude>
     <ClInclude Include="src\DebugUtil\Options\DeviceOptions.h">
       <Filter>Renderer\DebugUtil\Options</Filter>
+    </ClInclude>
+    <ClInclude Include="src\DX11\Texture\DX11RenderTargetTexture.h">
+      <Filter>Renderer\DX11\Texture</Filter>
+    </ClInclude>
+    <ClInclude Include="src\DX11\Texture\DX11Texture.h">
+      <Filter>Renderer\DX11\Texture</Filter>
+    </ClInclude>
+    <ClInclude Include="src\DX11\Texture\DX11TextureSampler.h">
+      <Filter>Renderer\DX11\Texture</Filter>
+    </ClInclude>
+    <ClInclude Include="src\DX11\Texture\DX11DepthStencilTexture.h">
+      <Filter>Renderer\DX11\Texture</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>

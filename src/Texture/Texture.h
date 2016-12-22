@@ -8,19 +8,30 @@ public:
 
     virtual ~Texture() {}
 
+    // nb. to simplify inheritance, all these types are directly inherited from Texture
+    enum Type
+    {
+        Texture2D,
+        CubeMap,
+        RenderTarget,
+        DepthBuffer,
+    };
+
     const std::string& GetName() const { return m_name; }
+    const Type& GetType() const { return m_type; }
 
     const UINT GetWidth() const { return m_width; }
     const UINT GetHeight() const { return m_height; }
 
 protected:
-    Texture(const std::string& name, UINT width, UINT height);
+    Texture(const std::string& name, UINT width, UINT height, Type type);
 
     void AddRef();
     ULONG Release();
 
 private:
     std::string m_name;
+    Type m_type;
     UINT m_width;
     UINT m_height;
     ULONG m_refCount;

@@ -6,11 +6,13 @@
 #include "DX11/Buffer/DX11VertexBuffer.h"
 #include "DX11/Buffer/DX11IndexBuffer.h"
 #include "DX11/Buffer/DX11ConstantBuffer.h"
-#include "DX11/DX11TextureSampler.h"
+#include "DX11/Texture/DX11Texture.h"
+#include "DX11/Texture/DX11RenderTargetTexture.h"
+#include "DX11/Texture/DX11DepthStencilTexture.h"
+#include "DX11/Texture/DX11TextureSampler.h"
 #include "DX11/DX11ShaderCode.h"
 #include "DX11/DX11VertexShader.h"
 #include "DX11/DX11PixelShader.h"
-#include "DX11/DX11Texture.h"
 #include "DX11/State/DX11BlendState.h"
 #include "DX11/State/DX11RasteriserState.h"
 #include "DX11/State/DX11DepthStencilState.h"
@@ -40,16 +42,19 @@ Device::Device(HWND hWnd, const unsigned int width, const unsigned int height)
     :   m_width(width)
     ,   m_height(height)
     ,   m_activeCamera(NULL)
-    ,   m_depthStencilView(NULL)
+    ,   m_depthStencilTexture(NULL)
     ,   m_annotation(NULL)
 {
     assert(!sm_device);
     sm_device = this;
 
+    m_currentRenderTargets.m_numTargets = 0;
+
     CreateSwapChain(hWnd);
     CreateEventMarkerInterface();
-    CreateDepthBuffer();
+    CreateDefaultDepthBuffer();
     CreateBackBuffer();
+    SetDefaultTargets();
     SetupViewport();
     CreateConstantBuffers();
     CreateNullCamera();
@@ -96,11 +101,10 @@ Device::~Device()
     m_backBuffer->Release();
 
     // CreateDepthBuffer
-    m_depthBuffer->Release();
     m_immediateContext->OMSetDepthStencilState(NULL, 0); // failed attempt to fix intref
     assert(m_depthStencilStateStack.size() == 1);
     delete m_depthStencilState;
-    m_depthStencilView->Release();
+    delete m_depthStencilTexture;
 
     // CreateEventMarkerInterface
     if (m_annotation)
@@ -185,27 +189,9 @@ void Device::CreateEventMarkerInterface()
 
 // https://msdn.microsoft.com/en-gb/library/windows/desktop/bb205074(v=vs.85).aspx
 // refer to this when we want to read from depth buffer (affects Format and BindFlags)
-void Device::CreateDepthBuffer()
+void Device::CreateDefaultDepthBuffer()
 {
-    HRESULT hr;
-
-    // create the depth buffer
-    D3D11_TEXTURE2D_DESC descDepth;
-    descDepth.Width = m_width;
-    descDepth.Height = m_height;
-    descDepth.MipLevels = 1;
-    descDepth.ArraySize = 1;
-    descDepth.Format = DXGI_FORMAT_D32_FLOAT_S8X24_UINT;// pDeviceSettings->d3d11.AutoDepthStencilFormat;
-    descDepth.SampleDesc.Count = 1;
-    descDepth.SampleDesc.Quality = 0;
-    descDepth.Usage = D3D11_USAGE_DEFAULT;
-    descDepth.BindFlags = D3D11_BIND_DEPTH_STENCIL;
-    descDepth.CPUAccessFlags = 0;
-    descDepth.MiscFlags = 0;
-
-    hr = m_device->CreateTexture2D(&descDepth, NULL, &m_depthBuffer);
-    assert(SUCCEEDED(hr));
-    SetDebugObjectName(m_depthBuffer, "DepthTexture");
+    m_depthStencilTexture = (DX11DepthStencilTexture*)CreateDepthBuffer(ResourceName("DefaultDepthBuffer"), m_width, m_height);
 
     // create the state
     DepthStencilStateSetup dsSetup;
@@ -213,15 +199,6 @@ void Device::CreateDepthBuffer()
 
     // Bind depth stencil state
     PushDepthStencilState(m_depthStencilState);
-
-    D3D11_DEPTH_STENCIL_VIEW_DESC descDSV;
-    descDSV.Format = DXGI_FORMAT_D32_FLOAT_S8X24_UINT;
-    descDSV.ViewDimension = D3D11_DSV_DIMENSION_TEXTURE2D;
-    descDSV.Texture2D.MipSlice = 0;
-    descDSV.Flags = 0;
-
-    hr = m_device->CreateDepthStencilView(m_depthBuffer, &descDSV, &m_depthStencilView);
-    assert(SUCCEEDED(hr));
 }
 
 void Device::CreateBackBuffer()
@@ -236,10 +213,44 @@ void Device::CreateBackBuffer()
     // use the back buffer address to create the render target
     m_device->CreateRenderTargetView(backBuffer, NULL, &m_backBuffer);
     backBuffer->Release();
+}
 
-    // set the render target as the back buffer (seems lame to keep this set)
-    assert(m_depthStencilView);
-    m_immediateContext->OMSetRenderTargets(1, &m_backBuffer, m_depthStencilView);
+void Device::SetDefaultTargets()
+{
+    // set the render target as the back buffer
+    assert(m_depthStencilTexture);
+    InternalSetRenderTargets(1, &m_backBuffer, m_depthStencilTexture->m_depthStencilView);
+}
+
+void Device::SetRenderTargets(Texture** renderTargets, unsigned int numRenderTargets, Texture* depthStencil)
+{
+    static const int MaxRenderTargets = 4;
+    ID3D11RenderTargetView* rtView[MaxRenderTargets];
+    assert(numRenderTargets <= MaxRenderTargets);
+
+    for (unsigned int i = 0; i < numRenderTargets; ++i)
+    {
+        assert(renderTargets[i]->GetType() == Texture::RenderTarget);
+        DX11RenderTargetTexture* deviceTarget = (DX11RenderTargetTexture*)renderTargets[i];
+
+        assert(deviceTarget);
+        rtView[i] = deviceTarget->m_renderTargetView;
+    }
+
+    assert(depthStencil);
+    assert(depthStencil->GetType() == Texture::DepthBuffer);
+    DX11DepthStencilTexture* deviceDepthStencil = (DX11DepthStencilTexture*)depthStencil;
+
+    InternalSetRenderTargets(numRenderTargets, &rtView[0], deviceDepthStencil->m_depthStencilView);
+}
+
+void Device::InternalSetRenderTargets(UINT numViews, ID3D11RenderTargetView *const *ppRenderTargetViews, ID3D11DepthStencilView *pDepthStencilView)
+{
+    m_currentRenderTargets.m_numTargets = numViews;
+    memcpy(m_currentRenderTargets.m_rtView, ppRenderTargetViews, sizeof(ID3D11RenderTargetView*) * numViews);
+    m_currentRenderTargets.m_depthStencilView = pDepthStencilView;
+
+    m_immediateContext->OMSetRenderTargets(numViews, ppRenderTargetViews, pDepthStencilView); // only this should directly call OMSetRenderTargets() or Clear() won't work
 }
 
 void Device::SetupViewport()
@@ -391,7 +402,7 @@ Texture* Device::CreateTexture(const std::string& filename, const bool isCubeMap
         hr = m_device->CreateShaderResourceView(dxDstTexture, &viewDesc, &dxView);
         assert(SUCCEEDED(hr));
 
-        DX11Texture* deviceTexture = DX11Texture::Create(m_device, filename, dxView, desc.Width, desc.Height);
+        DX11Texture* deviceTexture = DX11Texture::Create(m_device, filename, dxView, desc.Width, desc.Height, Texture::CubeMap);
 
         dxDstTexture->Release();
 
@@ -407,11 +418,114 @@ Texture* Device::CreateTexture(const std::string& filename, const bool isCubeMap
         {
             D3D11_TEXTURE2D_DESC desc;
             PopulateDesc(view, desc);
-            return DX11Texture::Create(m_device, filename, view, desc.Width, desc.Height);
+            return DX11Texture::Create(m_device, filename, view, desc.Width, desc.Height, Texture::Texture2D);
         }
 
         return NULL;
     }
+}
+
+Texture* Device::CreateRenderTarget(const ResourceName& debugName, const unsigned int width, const unsigned int height)
+{
+    // Texture
+    D3D11_TEXTURE2D_DESC desc;
+    desc.Width = width;
+    desc.Height = height;
+    desc.MipLevels = 1;
+    desc.ArraySize = 1;
+    desc.Format = DXGI_FORMAT_R32G32B32A32_FLOAT;
+    desc.SampleDesc.Count = 1;
+    desc.SampleDesc.Quality = 0;
+    desc.Usage = D3D11_USAGE_DEFAULT;
+    desc.BindFlags = D3D11_BIND_RENDER_TARGET;
+    desc.CPUAccessFlags = 0;
+    desc.MiscFlags = 0;
+
+    ID3D11Texture2D* dxDstTexture;
+    HRESULT hr = m_device->CreateTexture2D(&desc, NULL, &dxDstTexture);
+    assert(SUCCEEDED(hr));
+
+    #ifdef DEBUG_USE_OBJECT_NAMES
+    SetDebugObjectName(dxDstTexture, debugName.m_text);
+    #endif
+
+    // SRV
+    D3D11_SHADER_RESOURCE_VIEW_DESC srViewDesc;
+    srViewDesc.Format = desc.Format;
+    srViewDesc.ViewDimension = D3D11_SRV_DIMENSION_TEXTURE2D;
+    srViewDesc.TextureCube.MipLevels = desc.MipLevels;
+    srViewDesc.TextureCube.MostDetailedMip = 0;
+
+    ID3D11ShaderResourceView* dxShaderResourceView = NULL;
+    hr = m_device->CreateShaderResourceView(dxDstTexture, &srViewDesc, &dxShaderResourceView);
+    assert(SUCCEEDED(hr));
+
+    // RTV
+    D3D11_RENDER_TARGET_VIEW_DESC rtViewDesc;
+    rtViewDesc.Format = desc.Format;
+    rtViewDesc.ViewDimension = D3D11_RTV_DIMENSION_TEXTURE2D;
+    rtViewDesc.Texture2D.MipSlice = 0;
+
+    ID3D11RenderTargetView* dxRenderTargetView = NULL;
+    hr = m_device->CreateRenderTargetView(dxDstTexture, &rtViewDesc, &dxRenderTargetView);
+    assert(SUCCEEDED(hr));
+
+    // 
+    DX11RenderTargetTexture* deviceTexture = DX11RenderTargetTexture::Create(m_device, "RenderTarget", dxShaderResourceView, dxRenderTargetView, desc.Width, desc.Height, Texture::RenderTarget);
+    dxDstTexture->Release();
+    return deviceTexture;
+}
+
+Texture* Device::CreateDepthBuffer(const ResourceName& debugName, const unsigned int width, const unsigned int height)
+{
+    // Texture (nb. compatible formats cribbed from http://www.gamedev.net/topic/604931-directx-11-depth-stencil/)
+    D3D11_TEXTURE2D_DESC desc;
+    desc.Width = width;
+    desc.Height = height;
+    desc.MipLevels = 1;
+    desc.ArraySize = 1;
+    desc.Format = DXGI_FORMAT_R24G8_TYPELESS;
+    desc.SampleDesc.Count = 1;
+    desc.SampleDesc.Quality = 0;
+    desc.Usage = D3D11_USAGE_DEFAULT;
+    desc.BindFlags = D3D11_BIND_DEPTH_STENCIL | D3D11_BIND_SHADER_RESOURCE;
+    desc.CPUAccessFlags = 0;
+    desc.MiscFlags = 0;
+
+    ID3D11Texture2D* dxDstTexture;
+    HRESULT hr = m_device->CreateTexture2D(&desc, NULL, &dxDstTexture);
+    assert(SUCCEEDED(hr));
+
+    #ifdef DEBUG_USE_OBJECT_NAMES
+    SetDebugObjectName(dxDstTexture, debugName.m_text);
+    #endif
+
+    // SRV
+    D3D11_SHADER_RESOURCE_VIEW_DESC srViewDesc;
+    srViewDesc.Format = DXGI_FORMAT_R24_UNORM_X8_TYPELESS;
+    srViewDesc.ViewDimension = D3D11_SRV_DIMENSION_TEXTURE2D;
+    srViewDesc.TextureCube.MipLevels = desc.MipLevels;
+    srViewDesc.TextureCube.MostDetailedMip = 0;
+
+    ID3D11ShaderResourceView* dxShaderResourceView = NULL;
+    hr = m_device->CreateShaderResourceView(dxDstTexture, &srViewDesc, &dxShaderResourceView);
+    assert(SUCCEEDED(hr));
+
+    // DSV
+    D3D11_DEPTH_STENCIL_VIEW_DESC dsViewDesc;
+    dsViewDesc.Format = DXGI_FORMAT_D24_UNORM_S8_UINT;
+    dsViewDesc.ViewDimension = D3D11_DSV_DIMENSION_TEXTURE2D;
+    dsViewDesc.Texture2D.MipSlice = 0;
+    dsViewDesc.Flags = 0;
+
+    ID3D11DepthStencilView* dxDepthStencilView = NULL;
+    hr = m_device->CreateDepthStencilView(dxDstTexture, &dsViewDesc, &dxDepthStencilView);
+    assert(SUCCEEDED(hr));
+
+    // 
+    DX11DepthStencilTexture* deviceTexture = DX11DepthStencilTexture::Create(m_device, "DepthStencil", dxShaderResourceView, dxDepthStencilView, desc.Width, desc.Height, Texture::DepthBuffer);
+    dxDstTexture->Release();
+    return deviceTexture;
 }
 
 Material* Device::CreateMaterial(const MaterialSetup& setup)
@@ -643,11 +757,14 @@ void Device::UnmapGenericBuffer(DX11Buffer* buffer)
     m_immediateContext->Unmap(buffer->m_d3dBuffer, 0);
 }
 
-void Device::Clear()
+void Device::Clear() // TODO: note this clears the CURRENT target AND depth
 {
     float clearColour[4] = { 0.0f, 0.2f, 0.4f, 1.0f };
-    m_immediateContext->ClearRenderTargetView(m_backBuffer, clearColour); // D3DXCOLOR(rgba) should work?
-    m_immediateContext->ClearDepthStencilView(m_depthStencilView, D3D11_CLEAR_DEPTH | D3D11_CLEAR_STENCIL, 1.0f, 0);
+
+    for(unsigned int i = 0; i < m_currentRenderTargets.m_numTargets; ++i)
+        m_immediateContext->ClearRenderTargetView(m_currentRenderTargets.m_rtView[0], clearColour); // D3DXCOLOR(rgba) should work?
+
+    m_immediateContext->ClearDepthStencilView(m_currentRenderTargets.m_depthStencilView, D3D11_CLEAR_DEPTH | D3D11_CLEAR_STENCIL, 1.0f, 0);
 
     //Locators::Render(DirectX::XMMatrixIdentity());
     //Text::Render3D("Hello, world", DirectX::XMLoadFloat3(&DirectX::XMFLOAT3(0, 0, 0)));

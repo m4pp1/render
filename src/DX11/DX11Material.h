@@ -1,8 +1,8 @@
 #pragma once
 #include "stdafx.h"
 #include "Material/Material.h"
-#include "DX11/DX11Texture.h"
-#include "DX11/DX11TextureSampler.h"
+#include "DX11/Texture/DX11Texture.h"
+#include "DX11/Texture/DX11TextureSampler.h"
 
 class DX11Material : public Material
 {
@@ -24,7 +24,7 @@ public:
                 DX11Texture* nativeTexture = (DX11Texture*)slotData->m_texture;
 
                 context->PSSetSamplers((UINT)i, 1, &nativeSampler->m_samplerState);
-                context->PSSetShaderResources((UINT)i, 1, &nativeTexture->m_view);
+                context->PSSetShaderResources((UINT)i, 1, &nativeTexture->m_shaderResourceView);
             }
         }
     }

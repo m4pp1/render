@@ -2,8 +2,9 @@
 #include "Texture/Texture.h"
 #include "Device.h"
 
-Texture::Texture(const std::string& name, UINT width, UINT height)
+Texture::Texture(const std::string& name, UINT width, UINT height, Type type)
     :   m_name(name)
+    ,   m_type(type)
     ,   m_width(width)
     ,   m_height(height)
     ,   m_refCount(1)
