@@ -3,6 +3,8 @@
 
 //#define TANGENT_SPACE_LIGHTING
 
+#define DEFERRED_LIGHTING
+
 #include "DebugUtil/ResourceName.h"
 
 class VertexLayout;
@@ -95,6 +97,8 @@ public:
 
     void* Map(ConstantBuffer* constantBuffer);
     void Unmap(ConstantBuffer* constantBuffer);
+
+    void BeginFrame();
 
     void Clear();
 
@@ -212,6 +216,50 @@ private:
     class ConstantBuffer* m_perObjectVertexConstantBuffer;
     class ConstantBuffer* m_perFramePixelConstantBuffer;
     class ConstantBuffer* m_perObjectPixelConstantBuffer;
+
+#ifdef DEFERRED_LIGHTING
+    struct LightingPixelConstantBuffer
+    {
+        DirectX::XMVECTOR   m_eyeWorldPos;
+        DirectX::XMFLOAT3   m_lightDir;
+        float               m_ambient;
+        DirectX::XMFLOAT2   m_depthPlanes;
+        float               m_viewZ;
+    };
+
+    struct LightingVertex
+    {
+        static const unsigned int Num = 4;
+
+        DirectX::XMFLOAT2   m_position;
+        DirectX::XMFLOAT2   m_view;
+    };
+
+    void CreateDeferredResources();
+    void DestroyDeferredResources();
+
+    void SetDeferredConstants(DirectX::XMVECTOR lightVector, Camera* camera);
+    void SetMainPassDeferredTargets();
+    void ApplyLighting();
+
+    void ClearShaderResources();
+
+    // bundle all the deferred member together for clarity
+    struct DeferredData
+    {
+        class DX11RenderTargetTexture* m_targetDiffuse;
+        class DX11RenderTargetTexture* m_targetSpecular;
+        class DX11RenderTargetTexture* m_targetNormal;
+        TextureSampler* m_textureSampler;
+
+        class ConstantBuffer* m_lightingPixelConstantBuffer;
+        Camera* m_lightingCamera;
+
+        VertexShader* m_lightingVertexShader;
+        PixelShader* m_lightingPixelShader;
+        VertexBuffer* m_lightingVertexBuffer;
+    } m_deferred;
+#endif
 
     Camera* GetCamera() { return m_activeCamera ? m_activeCamera : m_nullCamera; }
     Camera* m_nullCamera;

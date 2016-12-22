@@ -3,7 +3,7 @@
 #include "Mesh/Animation/Instance/MeshAnimator.h"
 #include "Mesh/Mesh.h"
 
-const bool MeshSceneObjectDebug_RenderSkeleton = 0; // individual flags are inside Skeleton.cpp
+const bool MeshSceneObjectDebug_RenderSkeleton = 1; // individual flags are inside Skeleton.cpp
 
 MeshSceneObject::MeshSceneObject(Mesh* mesh)
     :   SceneObject()

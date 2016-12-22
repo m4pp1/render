@@ -120,10 +120,8 @@ Mesh* AssImpLoadMesh(const struct aiMesh* mesh, const struct aiMaterial* srcMate
     if (hasBones)
         vertexSetup.AddDefine("SKINNING", "1");
 
-    #ifdef TANGENT_SPACE_LIGHTING
-    vertexSetup.AddDefine("TANGENT_SPACE_LIGHTING", "1");
-    pixelSetup.AddDefine("TANGENT_SPACE_LIGHTING", "1");
-    #endif
+    vertexSetup.AddLightingDefines();
+    pixelSetup.AddLightingDefines();
 
     Device* device = Device::Get();
 

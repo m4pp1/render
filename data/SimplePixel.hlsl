@@ -107,10 +107,21 @@ struct PS_INPUT // TODO: it sucks we have to duplciate this in SimpleVertex and 
     #endif
 };
 
+struct PS_OUTPUT
+{
+#ifdef DEFERRED_LIGHTING
+    float4 diffuseColour    : SV_TARGET0;
+    float4 specularColour   : SV_TARGET1;
+    float4 normal           : SV_TARGET2;
+#else
+    float4 finalColour      : SV_TARGET;
+#endif
+};
+
 //--------------------------------------------------------------------------------------
 // Pixel Shader
 //--------------------------------------------------------------------------------------
-float4 main(PS_INPUT Input) : SV_TARGET
+void main(PS_INPUT Input, out PS_OUTPUT Output)
 {
     float4 colour = float4(1,1,1,1);
 
@@ -126,7 +137,7 @@ float4 main(PS_INPUT Input) : SV_TARGET
     colour = colour * Input.vColour;
     #endif
 
-    #ifdef LIGHTING
+    //#ifdef LIGHTING // removing for now
 
     #ifdef HEIGHTMAP_TEXTURE
     {
@@ -156,7 +167,7 @@ float4 main(PS_INPUT Input) : SV_TARGET
 
     #ifdef NORMAL_TEXTURE
     {
-        float3 vBump = g_normalTexture.Sample(g_normalSampler, NORMAL_TEXTURE_TEXCOORD);
+        float3 vBump = g_normalTexture.Sample(g_normalSampler, NORMAL_TEXTURE_TEXCOORD).xyz;
 
         // texture scale to normal scale
         vBump = (vBump * 2.0f) - 1.0f;
@@ -169,6 +180,42 @@ float4 main(PS_INPUT Input) : SV_TARGET
         Input.vNormal = normalize(Input.vNormal);
     }
     #endif
+
+#ifdef DEFERRED_LIGHTING
+    //
+    // deferred lighting
+    //
+
+    // tbh: not really sure where this goes
+    #ifdef REFLECT_TEXTURE
+    {
+        float3 vertexToEye = -normalize(g_vEyeWorldPos - Input.vPositionWorld);
+        float3 lightReflect = normalize(reflect(vertexToEye, Input.vNormal));
+
+        colour.rgb += g_reflectTexture.Sample(g_reflectSampler, lightReflect).rgb * g_fReflectivity;
+    }
+    #endif
+
+    // diffuse
+    Output.diffuseColour = colour;
+
+    // specular colour
+    #ifdef SPECULAR_TEXTURE
+    Output.specularColour.rgb = g_specularTexture.Sample(g_specularSampler, SPECULAR_TEXTURE_TEXCOORD).rrr;
+    #else
+    Output.specularColour.rgb = 1.0f;
+    #endif
+    Output.specularColour.rgb *= g_vMatSpecularColour;
+
+    // specular shininess (power)
+    Output.specularColour.a = g_vMatSpecularShininess;
+
+    // normal
+    Output.normal = float4(Input.vNormal, 1.0f); // for now we'll just use DXGI_FORMAT_R32G32B32A32_FLOAT. ultimately: ((Input.vNormal + float3(1.0f)) / float3(0.5f)
+#else
+    //
+    // forward rendering code
+    //
 
     #ifdef DIFFUSE_LIGHTING
     float fDiffuse = saturate(dot(g_vLightDir, Input.vNormal));
@@ -215,10 +262,9 @@ float4 main(PS_INPUT Input) : SV_TARGET
         colour.rgb += (g_vMatSpecularColour * fSpecular);
     }
 
-    #endif
+    #endif // SPECULAR_LIGHTING
 
-//colour = float4(Input.vNormal, 1);
-    #endif
+    //colour = float4(Input.vNormal, 1);
 
     #ifdef REFLECT_TEXTURE
     float3 vertexToEye = -normalize(g_vEyeWorldPos - Input.vPositionWorld);
@@ -231,5 +277,6 @@ float4 main(PS_INPUT Input) : SV_TARGET
     //colour += g_fAmbient * g_vAmbientColour;
     #endif
 
-    return colour;
+    Output.finalColour = colour;
+#endif
 }

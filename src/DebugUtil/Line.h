@@ -6,6 +6,10 @@ class Device;
 namespace Line
 {
     void Init(Device* device);
-    void Render3D(DirectX::XMVECTOR start, DirectX::XMVECTOR end);
+
+    void BeginFrame();
+    void Queue3D(DirectX::XMVECTOR start, DirectX::XMVECTOR end);
+    void RenderAll();
+
     void Done();
 }

@@ -16,7 +16,7 @@
 #endif
 
 #ifdef MESH_DEBUG
-const bool MeshDebug_Render = 0;
+const bool MeshDebug_Render = 1;
 const float MeshDebug_NormalScale = 0.5f;
 #endif
 
@@ -149,7 +149,7 @@ void Mesh::RenderMeshDebug(Device* device, const DirectX::XMMATRIX& matrix)
         posVec = DirectX::XMVector3Transform(posVec, matrix);
         endVec = DirectX::XMVector3Transform(endVec, matrix);
 
-        Line::Render3D(posVec, endVec);
+        Line::Queue3D(posVec, endVec);
     }
 }
 #endif

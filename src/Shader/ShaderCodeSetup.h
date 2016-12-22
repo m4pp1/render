@@ -18,6 +18,7 @@ public:
 
     void AddDefine(LPCSTR name, LPCSTR definition);
     void AddTextureDefines(const char* name, const unsigned int uvChannel);
+    void AddLightingDefines(); // clunky?
 
     void SetProfile(LPCSTR profile) { m_profile = profile; }
     void SetEntryPoint(LPCSTR entryPoint) { m_entryPoint = entryPoint; }

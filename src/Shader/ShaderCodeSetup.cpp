@@ -1,5 +1,6 @@
 #include "stdafx.h"
 #include "Shader/ShaderCode.h"
+#include "Device.h"
 #include "FileSystem.h"
 
 ShaderCodeSetup::ShaderCodeSetup(const ShaderType type, std::string filename, const bool forceAppPath)
@@ -51,4 +52,25 @@ void ShaderCodeSetup::AddTextureDefines(const char* name, const unsigned int uvC
         sprintf_s(usedText, "HAS_UV_CHANNEL_%d", uvChannel);
         AddDefine(usedText, "1");
     }
+}
+
+void ShaderCodeSetup::AddLightingDefines()
+{
+    bool hasLightingDefine = false;
+    for (DefineVector::const_iterator iter = m_defines.begin(); iter != m_defines.end(); ++iter)
+        if (iter->name == "LIGHTING")
+            hasLightingDefine = true;
+
+    if (hasLightingDefine)
+    {
+        // apply engine-wide defines
+        #ifdef TANGENT_SPACE_LIGHTING
+        AddDefine("TANGENT_SPACE_LIGHTING", "1");
+        #endif
+
+        #ifdef DEFERRED_LIGHTING
+        AddDefine("DEFERRED_LIGHTING", "1");
+        #endif
+    }
+    // else we'll assume it's something to be done after lighting (eg. debug rendering)
 }

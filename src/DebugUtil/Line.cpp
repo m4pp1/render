@@ -16,15 +16,15 @@ namespace Line
     PixelShader* g_pixelShader;
     VertexBuffer* g_vertexBuffer;
 
+    const size_t MaxLines = 256;
+    const size_t MaxVertices = MaxLines * 2;
+
     struct Vertex
     {
         DirectX::XMFLOAT3   position;
         DirectX::XMFLOAT4   colour;
-    } g_vertices[] =
-    {
-        { DirectX::XMFLOAT3(0,0,0), DirectX::XMFLOAT4(1,0,0, 1) },
-        { DirectX::XMFLOAT3(1,0,0), DirectX::XMFLOAT4(1,0,0, 1) },
-    };
+    } g_vertices[MaxVertices];
+    size_t g_numVertices = 0;
 
     void Init(Device* device)
     {
@@ -61,13 +61,31 @@ namespace Line
         g_device = NULL;
     }
 
-    void Render3D(DirectX::XMVECTOR start, DirectX::XMVECTOR end)
+    void BeginFrame()
+    {
+        g_numVertices = 0;
+    }
+
+    void Queue3D(DirectX::XMVECTOR start, DirectX::XMVECTOR end)
+    {
+        Vertex* vertexCur = &g_vertices[g_numVertices];
+        Vertex* vertexEnd = &g_vertices[MaxVertices];
+
+        if (vertexCur < vertexEnd)
+        {
+            DirectX::XMStoreFloat3(&(vertexCur[0].position), start);
+            DirectX::XMStoreFloat3(&(vertexCur[1].position), end);
+            vertexCur[0].colour = vertexCur[1].colour = DirectX::XMFLOAT4(1, 0, 0, 1); // TODO: for this to be necessary, it means that the initial data wasn't uploaded
+            g_numVertices += 2;
+        }
+        // else warning: overflowed
+    }
+
+    void RenderAll()
     {
         // as text, this is horrifically bad for performance, but very usable
         Vertex* vertex = (Vertex*)g_device->Map(g_vertexBuffer);
-        DirectX::XMStoreFloat3(&(vertex[0].position), start);
-        DirectX::XMStoreFloat3(&(vertex[1].position), end);
-        vertex[0].colour = vertex[1].colour = DirectX::XMFLOAT4(1, 0, 0, 1); // TODO: for this to be necessary, it means that the initial data wasn't uploaded
+        memcpy(vertex, &g_vertices[0], sizeof(Vertex) * g_numVertices);
         g_device->Unmap(g_vertexBuffer);
 
         g_device->SetPerObjectConstants(DirectX::XMMatrixIdentity());
@@ -75,6 +93,6 @@ namespace Line
         g_device->SetPixelShader(g_pixelShader);
         g_device->SetVertexBuffer(g_vertexBuffer);
         g_device->SetTopology(Device::Topology_LineList);
-        g_device->Draw(2, 0);
+        g_device->Draw((UINT)g_numVertices, 0);
     }
 }

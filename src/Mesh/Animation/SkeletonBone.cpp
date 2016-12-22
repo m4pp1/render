@@ -51,7 +51,7 @@ void SkeletonBone::DebugRender(const std::vector<DirectX::XMMATRIX>& flatBoneLoc
         Text::Render3D(m_name.c_str(), boneWorldMatrix.r[3], DirectX::XMFLOAT4(1, 1, 0, 1));
 
     if (flags & DebugRenderFlag_Lines)
-        Line::Render3D(parentMatrix.r[3], boneWorldMatrix.r[3]);
+        Line::Queue3D(parentMatrix.r[3], boneWorldMatrix.r[3]);
 
     for (std::vector<SkeletonBone*>::const_iterator iter = m_children.begin(); iter != m_children.end(); ++iter)
     {
