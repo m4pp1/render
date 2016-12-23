@@ -778,6 +778,7 @@ void Device::BeginFrame()
 
     Line::BeginFrame();
     Locators::BeginFrame();
+    Text::BeginFrame();
 }
 
 void Device::Clear() // TODO: note this clears the CURRENT target AND depth
@@ -1244,6 +1245,7 @@ void Device::Present()
 
         Line::RenderAll();
         Locators::RenderAll();
+        Text::RenderAll();
 
         PopDepthStencilState();
     }

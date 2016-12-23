@@ -7,6 +7,7 @@
 #include "Buffer/VertexBuffer.h"
 #include "Buffer/VertexLayout.h"
 #include "Buffer/VertexLayoutSetup.h"
+#include "Buffer/IndexBuffer.h"
 #include "Material/MaterialSetup.h"
 #include "Material/MaterialManager.h"
 #include "Material/Material.h"
@@ -16,6 +17,8 @@
 
 namespace Text
 {
+    const size_t MaxChars = 512;
+
     float g_textScale = 2.0f;
     float g_textDepth = 0.0f; // TODO: maybe get near z from camera?
 
@@ -35,6 +38,22 @@ namespace Text
         VertexShader* vertexShader;
         PixelShader* pixelShader;
         VertexBuffer* vertexBuffer;
+        IndexBuffer* indexBuffer;
+
+        static const size_t VerticesPerChar = 4;
+        static const size_t MaxVertices = MaxChars * VerticesPerChar;
+
+        static const size_t IndicesPerChar = 6; // 2 tris (dx11 doesn't support quad topology)
+        static const size_t MaxIndices = MaxChars * IndicesPerChar;
+
+        struct Vertex
+        {
+            DirectX::XMFLOAT3   position;
+            DirectX::XMFLOAT2   texcoord;
+            DirectX::XMFLOAT4   colour;
+        } vertices[MaxVertices];
+        size_t numVertices = 0;
+
     } g_textShader[num_TextShaderID];
 
     BlendState* g_blendState;
@@ -43,19 +62,6 @@ namespace Text
     DirectX::XMMATRIX g_inverseViewMatrix;
 
     float g_2dCharW, g_2dCharH;
-
-    struct Vertex
-    {
-        DirectX::XMFLOAT3   position;
-        DirectX::XMFLOAT2   texcoord;
-        DirectX::XMFLOAT4   colour;
-    } g_vertices[] =
-    {
-        { DirectX::XMFLOAT3(0,0,g_textDepth), DirectX::XMFLOAT2(0,0), DirectX::XMFLOAT4(1,1,1,1) },
-        { DirectX::XMFLOAT3(1,0,g_textDepth), DirectX::XMFLOAT2(1,0), DirectX::XMFLOAT4(1,1,1,1) },
-        { DirectX::XMFLOAT3(0,1,g_textDepth), DirectX::XMFLOAT2(0,1), DirectX::XMFLOAT4(1,1,1,1) },
-        { DirectX::XMFLOAT3(1,1,g_textDepth), DirectX::XMFLOAT2(1,1), DirectX::XMFLOAT4(1,1,1,1) },
-    };
 
     void Init(Device* device)
     {
@@ -103,11 +109,31 @@ namespace Text
             layoutSetup.Add(VertexLayoutSetup::Semantic_Colour, 0, VertexLayoutSetup::Format_Float4);
             std::unique_ptr<VertexLayout> layout = std::unique_ptr<VertexLayout>(device->CreateLayout(layoutSetup, vertexShaderCode.get()));
 
-            assert(layout->GetStructSize() == sizeof(Vertex));
+            assert(layout->GetStructSize() == sizeof(TextShader::Vertex));
 
             g_textShader[i].vertexShader = device->CreateVertexShader(vertexShaderCode.get());
             g_textShader[i].pixelShader = device->CreatePixelShader(pixelShaderCode.get());
-            g_textShader[i].vertexBuffer = device->CreateVertexBuffer(ResourceName("textVB"), &g_vertices, (UINT)sizeof(Vertex), ARRAYSIZE(g_vertices), layout.get(), true);
+            g_textShader[i].vertexBuffer = device->CreateVertexBuffer(ResourceName("textVB"), &g_textShader[i].vertices, (UINT)sizeof(TextShader::Vertex), ARRAYSIZE(g_textShader[i].vertices), layout.get(), true);
+
+            {
+                UINT32 indices[TextShader::MaxIndices], *ind = &indices[0];
+
+                // 01
+                // 23
+                for (unsigned int quad = 0; quad < TextShader::MaxVertices; quad += 4)
+                {
+                    // first tri: 012
+                    *ind++ = quad;
+                    *ind++ = (quad + 1);
+                    *ind++ = (quad + 2);
+                    // second tri: 123
+                    *ind++ = (quad + 1);
+                    *ind++ = (quad + 2);
+                    *ind++ = (quad + 3);
+                }
+
+                g_textShader[i].indexBuffer = device->CreateIndexBuffer(ResourceName("textIB"), &indices, TextShader::MaxIndices);
+            }
         }
 
         BlendStateSetup blendStateSetup;
@@ -133,12 +159,19 @@ namespace Text
 
         for (size_t i = 0; i < num_TextShaderID; ++i)
         {
+            delete g_textShader[i].indexBuffer;
             delete g_textShader[i].vertexBuffer;
             delete g_textShader[i].vertexShader;
             delete g_textShader[i].pixelShader;
         }
 
         g_device = NULL;
+    }
+
+    void BeginFrame()
+    {
+        for (size_t i = 0; i < num_TextShaderID; ++i)
+            g_textShader[i].numVertices = 0;
     }
 
     void SetViewMatrix(const DirectX::XMMATRIX& viewMatrix)
@@ -155,60 +188,49 @@ namespace Text
         ScopedDebugEvent scope(g_device, eventText.c_str());
         #endif
 
-        g_device->SetVertexShader(textShader.vertexShader);
-        g_device->SetPixelShader(textShader.pixelShader);
-        g_device->SetVertexBuffer(textShader.vertexBuffer);
-        g_device->SetMaterial(g_material);
-        g_device->SetTopology(Device::Topology_TriStrip);
+        TextShader::Vertex* curVertex = &textShader.vertices[textShader.numVertices];
+        TextShader::Vertex* endVertex = &textShader.vertices[TextShader::MaxVertices];
+        const size_t textNumVertices = strlen(text) * TextShader::VerticesPerChar;
 
-        g_device->PushBlendState(g_blendState);
-        g_device->PushDepthStencilState(g_depthStencilState);
-        g_device->PushRasteriserState(g_rasteriserState);
-
-        const char* textStart = text;
-        for (;*text; ++text)
+        if (curVertex + textNumVertices <= endVertex)
         {
-            // this is horribly inefficient, but very usable
-            // not intended for production use in this state
-            unsigned char c = *(unsigned char*)text;
 
-            float umin = (c % 16) / 16.0f;
-            float vmin = (c / 16) / 16.0f;
-            float umax = umin + (1 / 16.0f);
-            float vmax = vmin + (1 / 16.0f);
-
-            Vertex* vertex = (Vertex*)g_device->Map(textShader.vertexBuffer);
-
-            vertex[0].position = DirectX::XMFLOAT3(0, 0, 0);
-            vertex[1].position = DirectX::XMFLOAT3(0 + charW, 0, 0);
-            vertex[2].position = DirectX::XMFLOAT3(0, 0 + charH, 0);
-            vertex[3].position = DirectX::XMFLOAT3(0 + charW, 0 + charH, 0);
-
-            for (unsigned int i = 0; i < 4; ++i)
+            const char* textStart = text;
+            for (; *text; ++text, curVertex += TextShader::VerticesPerChar)
             {
-                vertex[i].position.x += (text - textStart) * charW;
+                // slow :(
+                unsigned char c = *(unsigned char*)text;
 
-                DirectX::XMVECTOR posVec = DirectX::XMLoadFloat3(&vertex[i].position);
-                posVec = DirectX::XMVector3Transform(posVec, characterMatrix);
-                DirectX::XMStoreFloat3(&vertex[i].position, posVec);
+                float umin = (c % 16) / 16.0f;
+                float vmin = (c / 16) / 16.0f;
+                float umax = umin + (1 / 16.0f);
+                float vmax = vmin + (1 / 16.0f);
+
+                curVertex[0].position = DirectX::XMFLOAT3(0, 0, 0);
+                curVertex[1].position = DirectX::XMFLOAT3(0 + charW, 0, 0);
+                curVertex[2].position = DirectX::XMFLOAT3(0, 0 + charH, 0);
+                curVertex[3].position = DirectX::XMFLOAT3(0 + charW, 0 + charH, 0);
+
+                for (unsigned int i = 0; i < 4; ++i)
+                {
+                    curVertex[i].position.x += (text - textStart) * charW;
+
+                    DirectX::XMVECTOR posVec = DirectX::XMLoadFloat3(&curVertex[i].position);
+                    posVec = DirectX::XMVector3Transform(posVec, characterMatrix);
+                    DirectX::XMStoreFloat3(&curVertex[i].position, posVec);
+                }
+
+                // vmax/min usage flipped due to upside down texture
+                curVertex[0].texcoord = DirectX::XMFLOAT2(umin, vmax);
+                curVertex[1].texcoord = DirectX::XMFLOAT2(umax, vmax);
+                curVertex[2].texcoord = DirectX::XMFLOAT2(umin, vmin);
+                curVertex[3].texcoord = DirectX::XMFLOAT2(umax, vmin);
+
+                curVertex[0].colour = curVertex[1].colour = curVertex[2].colour = curVertex[3].colour = colour;
+
+                textShader.numVertices += TextShader::VerticesPerChar;
             }
-            
-            // vmax/min usage flipped due to upside down texture
-            vertex[0].texcoord = DirectX::XMFLOAT2(umin, vmax);
-            vertex[1].texcoord = DirectX::XMFLOAT2(umax, vmax);
-            vertex[2].texcoord = DirectX::XMFLOAT2(umin, vmin);
-            vertex[3].texcoord = DirectX::XMFLOAT2(umax, vmin);
-
-            vertex[0].colour = vertex[1].colour = vertex[2].colour = vertex[3].colour = colour;
-
-            g_device->Unmap(textShader.vertexBuffer);
-
-            g_device->Draw(4, 0);
         }
- 
-        g_device->PopRasteriserState();
-        g_device->PopDepthStencilState();
-        g_device->PopBlendState();
     }
 
     void Render2D(const char* text, DirectX::XMVECTOR pos, DirectX::XMFLOAT4 colour)
@@ -223,7 +245,38 @@ namespace Text
         DirectX::XMMATRIX matrix = g_inverseViewMatrix;
         matrix.r[3] = pos;
 
-        g_device->SetPerObjectConstants(DirectX::XMMatrixIdentity());
         Render(text, DirectX::g_XMZero, colour, g_textShader[TextShaderID_3D], g_textScale, g_textScale, matrix);
+    }
+
+    void RenderAll()
+    {
+        g_device->PushBlendState(g_blendState);
+        g_device->PushDepthStencilState(g_depthStencilState);
+        g_device->PushRasteriserState(g_rasteriserState);
+
+        g_device->SetPerObjectConstants(DirectX::XMMatrixIdentity());
+        g_device->SetMaterial(g_material);
+        g_device->SetTopology(Device::Topology_TriList);
+
+        for (size_t i = 0; i < num_TextShaderID; ++i)
+        {
+            TextShader& textShader = g_textShader[i];
+
+            g_device->SetVertexShader(textShader.vertexShader);
+            g_device->SetPixelShader(textShader.pixelShader);
+            g_device->SetVertexBuffer(textShader.vertexBuffer);
+            g_device->SetIndexBuffer(textShader.indexBuffer);
+
+            TextShader::Vertex* vertex = (TextShader::Vertex*)g_device->Map(textShader.vertexBuffer);
+            memcpy(vertex, textShader.vertices, textShader.numVertices * sizeof(TextShader::Vertex));
+            g_device->Unmap(textShader.vertexBuffer);
+
+            size_t numIndices = (textShader.numVertices / TextShader::VerticesPerChar) * TextShader::IndicesPerChar;
+            g_device->DrawIndexed((UINT)numIndices, 0, 0);
+        }
+
+        g_device->PopRasteriserState();
+        g_device->PopDepthStencilState();
+        g_device->PopBlendState();
     }
 }
