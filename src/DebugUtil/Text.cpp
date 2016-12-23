@@ -59,7 +59,7 @@ namespace Text
     BlendState* g_blendState;
     DepthStencilState* g_depthStencilState;
     RasteriserState* g_rasteriserState;
-    DirectX::XMMATRIX g_inverseViewMatrix;
+    DirectX::XMMATRIX g_inverseViewMatrix, g_viewMatrix, g_perspMatrix;
 
     float g_2dCharW, g_2dCharH;
 
@@ -97,7 +97,7 @@ namespace Text
             vertexSetup.AddTextureDefines("DIFFUSE_TEXTURE", 0);
             pixelSetup.AddTextureDefines("DIFFUSE_TEXTURE", 0);
 
-            if (i == TextShaderID_2D)
+            //if (i == TextShaderID_2D)
                 vertexSetup.AddDefine("NO_WORLD_VIEW_PROJECTION_TRANSFORM", "1");
 
             std::unique_ptr<ShaderCode> vertexShaderCode = std::unique_ptr<ShaderCode>(device->Compile(vertexSetup));
@@ -174,8 +174,11 @@ namespace Text
             g_textShader[i].numVertices = 0;
     }
 
-    void SetViewMatrix(const DirectX::XMMATRIX& viewMatrix)
+    void SetViewMatrix(const DirectX::XMMATRIX& viewMatrix, const DirectX::XMMATRIX& perspMatrix)
     {
+        g_viewMatrix = viewMatrix;
+        g_perspMatrix = perspMatrix;
+
         g_inverseViewMatrix = DirectX::XMMatrixInverse(NULL, viewMatrix);
         g_inverseViewMatrix.r[3] = DirectX::XMLoadFloat4(&DirectX::XMFLOAT4(0, 0, 0, 1));
     }
@@ -216,7 +219,7 @@ namespace Text
                     curVertex[i].position.x += (text - textStart) * charW;
 
                     DirectX::XMVECTOR posVec = DirectX::XMLoadFloat3(&curVertex[i].position);
-                    posVec = DirectX::XMVector3Transform(posVec, characterMatrix);
+                    posVec = DirectX::XMVector3TransformCoord(posVec, characterMatrix);
                     DirectX::XMStoreFloat3(&curVertex[i].position, posVec);
                 }
 
@@ -244,6 +247,9 @@ namespace Text
     {
         DirectX::XMMATRIX matrix = g_inverseViewMatrix;
         matrix.r[3] = pos;
+
+        matrix = DirectX::XMMatrixMultiply(matrix, g_viewMatrix);
+        matrix = DirectX::XMMatrixMultiply(matrix, g_perspMatrix);
 
         Render(text, DirectX::g_XMZero, colour, g_textShader[TextShaderID_3D], g_textScale, g_textScale, matrix);
     }

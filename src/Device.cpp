@@ -866,7 +866,7 @@ void Device::SetCamera(Camera* camera)
 {
     m_activeCamera = camera;
 
-    Text::SetViewMatrix(camera->GetViewMatrix());
+    Text::SetViewMatrix(camera->GetViewMatrix(), camera->GetPerspectiveMatrix());
 }
 
 void Device::SetPerFrameConstants()
@@ -930,11 +930,15 @@ void Device::SetPerObjectConstants(const DirectX::XMMATRIX& objectWorldMatrix)
             XMMatrixTranspose(
                 m_worldMatrix *
                 camera->GetViewMatrix());
+        /*cb->m_worldViewProjection = DirectX::XMMatrixMultiply(m_worldMatrix,camera->GetViewMatrix());
+        cb->m_worldViewProjection = DirectX::XMMatrixMultiply(cb->m_worldViewProjection, camera->GetPerspectiveMatrix());
+        cb->m_worldViewProjection = XMMatrixTranspose(cb->m_worldViewProjection);*/
         cb->m_worldViewProjection =
             XMMatrixTranspose(
                 m_worldMatrix *
                 camera->GetViewMatrix() *
                 camera->GetPerspectiveMatrix());
+
         vertex.Unmap();
     }
     vertex.SetVertex(VertexConstantBufferID_PerObjectGeneric);
