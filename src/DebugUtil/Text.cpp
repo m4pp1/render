@@ -147,7 +147,7 @@ namespace Text
         g_inverseViewMatrix.r[3] = DirectX::XMLoadFloat4(&DirectX::XMFLOAT4(0, 0, 0, 1));
     }
 
-    void Render(const char* text, DirectX::XMVECTOR pos, DirectX::XMFLOAT4 colour, TextShader& textShader, float charW, float charH)
+    void Render(const char* text, DirectX::XMVECTOR pos, DirectX::XMFLOAT4 colour, TextShader& textShader, float charW, float charH, DirectX::XMMATRIX characterMatrix)
     {
         #ifdef DEBUG_USE_EVENT_MARKERS
         std::string eventText("text:");
@@ -187,8 +187,10 @@ namespace Text
             for (unsigned int i = 0; i < 4; ++i)
             {
                 vertex[i].position.x += (text - textStart) * charW;
-                vertex[i].position.x += DirectX::XMVectorGetX(pos);
-                vertex[i].position.y += DirectX::XMVectorGetY(pos);
+
+                DirectX::XMVECTOR posVec = DirectX::XMLoadFloat3(&vertex[i].position);
+                posVec = DirectX::XMVector3Transform(posVec, characterMatrix);
+                DirectX::XMStoreFloat3(&vertex[i].position, posVec);
             }
             
             // vmax/min usage flipped due to upside down texture
@@ -212,9 +214,8 @@ namespace Text
     void Render2D(const char* text, DirectX::XMVECTOR pos, DirectX::XMFLOAT4 colour)
     {
         DirectX::XMMATRIX matrix = DirectX::XMMatrixTranslationFromVector(pos);
-        g_device->SetPerObjectConstants(matrix);
 
-        Render(text, pos, colour, g_textShader[TextShaderID_2D], g_2dCharW, g_2dCharH);
+        Render(text, pos, colour, g_textShader[TextShaderID_2D], g_2dCharW, g_2dCharH, matrix);
     }
 
     void Render3D(const char* text, DirectX::XMVECTOR pos, DirectX::XMFLOAT4 colour)
@@ -222,8 +223,7 @@ namespace Text
         DirectX::XMMATRIX matrix = g_inverseViewMatrix;
         matrix.r[3] = pos;
 
-        g_device->SetPerObjectConstants(matrix);
-
-        Render(text, DirectX::g_XMZero, colour, g_textShader[TextShaderID_3D], g_textScale, g_textScale);
+        g_device->SetPerObjectConstants(DirectX::XMMatrixIdentity());
+        Render(text, DirectX::g_XMZero, colour, g_textShader[TextShaderID_3D], g_textScale, g_textScale, matrix);
     }
 }
