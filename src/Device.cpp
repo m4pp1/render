@@ -783,10 +783,27 @@ void Device::BeginFrame()
 
 void Device::Clear() // TODO: note this clears the CURRENT target AND depth
 {
-    float clearColour[4] = { /*0.0f, 0.2f, 0.4f, 1.0f*/0,0,0,0 }; // TODO: good any more?!
+    for (unsigned int i = 0; i < m_currentRenderTargets.m_numTargets; ++i)
+    {
+        // 1 is particularly for diffuse so we can have a clear colour
+        // but we also need it for spec.a otherwise the pow() makes -INF and we get NANs
+        float clearColour[4] = { 0,0,0,1 }; 
 
-    for(unsigned int i = 0; i < m_currentRenderTargets.m_numTargets; ++i)
+        if (i == 0) // diffuse (TODO: add enum. tbh clearing should be explicit, this code is called in many places)
+        {
+            clearColour[1] = 0.2f;
+            clearColour[2] = 0.4f; 
+
+            #ifdef DEFERRED_LIGHTING
+            // hack: in DEFERRED_LIGHTING this will get multiplied by g_fAmbient (currently 0.2) so gets darker 
+            // TODO: fixme this is silly (ambient should be its own pass anyway)
+            clearColour[1] /= g_ambient;
+            clearColour[2] /= g_ambient;
+            #endif
+        }
+
         m_immediateContext->ClearRenderTargetView(m_currentRenderTargets.m_rtView[i], clearColour); // D3DXCOLOR(rgba) should work?
+    }
 
     if (m_currentRenderTargets.m_depthStencilView) // hack?
         m_immediateContext->ClearDepthStencilView(m_currentRenderTargets.m_depthStencilView, D3D11_CLEAR_DEPTH | D3D11_CLEAR_STENCIL, 1.0f, 0);

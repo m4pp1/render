@@ -16,7 +16,7 @@
 #endif
 
 #ifdef MESH_DEBUG
-const bool MeshDebug_Render = 1;
+const bool MeshDebug_RenderNormals = 0;
 const float MeshDebug_NormalScale = 0.5f;
 #endif
 
@@ -115,7 +115,7 @@ void Mesh::Render(Device* device, const DirectX::XMMATRIX& matrix)
     m_material->PostRender(device);
 
     #ifdef MESH_DEBUG
-    if (MeshDebug_Render)
+    if (MeshDebug_RenderNormals)
         RenderMeshDebug(device, matrix);
     #endif
 }

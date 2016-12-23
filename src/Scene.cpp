@@ -44,7 +44,7 @@ void Scene::Render(Device* device)
     m_root->RenderRecursive(device);
 }
 
-void Scene::Import(const char* filename)
+SceneObject* Scene::Import(const char* filename)
 {
     struct SceneDump
     {
@@ -64,12 +64,16 @@ void Scene::Import(const char* filename)
     };
 
     Resource* resource = Resources::Load(filename);
+    SceneObject* ret = NULL;
 
     size_t numInstancesToLoad = SceneDebug_CreateMultipleInstances ? 2 : 1;
     for(size_t i = 0; i < numInstancesToLoad; i++)
     {
         SceneObject* instance = Resources::CreateInstance(resource);
         m_root->AddChild(instance);
+
+        if (!ret)
+            ret = instance; // obviously this will only return the first for SceneDebug_CreateMultipleInstances
 
         if (SceneDebug_CreateMultipleInstances)
         {
@@ -79,6 +83,8 @@ void Scene::Import(const char* filename)
 
         SceneDump::Recurse(instance, 0);
     }
+
+    return ret;
 }
 
 Bounds Scene::CalcBounds() const

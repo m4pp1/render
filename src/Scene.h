@@ -11,7 +11,7 @@ public:
     Scene();
     ~Scene();
 
-    void Import(const char* filename);
+    SceneObject* Import(const char* filename);
 
     void Update(float dt);
     void Render(Device* device);

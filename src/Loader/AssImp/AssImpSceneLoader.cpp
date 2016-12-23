@@ -78,12 +78,12 @@ void AssImpLoadScene(const char* filename, SceneObject* attachObject)
 {
     AssImpLoaderHack_Set(filename);
 
-    const aiScene* scene = aiImportFile(filename,
+    unsigned int loaderFlags = 
         aiProcess_CalcTangentSpace |
         aiProcess_Triangulate |
         aiProcess_JoinIdenticalVertices |
         aiProcess_SortByPType |
-        aiProcess_GenNormals |
+        aiProcess_GenSmoothNormals | //aiProcess_GenNormals | // use one or the other GenNormals is pretty poor tbh
 
 #ifdef DEBUG_ADD_ALL_ASSIMP_VIEWER_FLAGS
         // from assimp_view.cpp ppstep
@@ -107,8 +107,10 @@ void AssImpLoadScene(const char* filename, SceneObject* attachObject)
         aiProcess_ConvertToLeftHanded | // convert everything to D3D left handed space
         aiProcess_SortByPType // make 'clean' meshes which consist of a single typ of primitives
 #endif
+        aiProcess_ConvertToLeftHanded;
 
-        aiProcess_ConvertToLeftHanded);
+    const aiScene* scene = aiImportFile(filename, loaderFlags);
+
     if (!scene)
     {
         Log("%s\n", aiGetErrorString());
