@@ -73,7 +73,7 @@ void SceneObject::RenderRecursive(Device* device)
     #endif
 
     if (SceneObjectDebug_RenderLocators)
-        Locators::Render(GetWorldMatrix());
+        Locators::Queue(GetWorldMatrix());
 
     if (SceneObjectDebug_RenderNames)
         Text::Render3D(m_name.c_str(), GetWorldMatrix().r[3], DirectX::XMFLOAT4(1, 1, 1, 1));

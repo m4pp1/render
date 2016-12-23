@@ -170,6 +170,7 @@ private:
 
     class DX11DepthStencilTexture* m_depthStencilTexture;
     DepthStencilState* m_depthStencilState;
+    DepthStencilState* m_debugDepthStencilState;
 
     // retained for Clear(), though likely can expand use for debugging
     struct CurrentRenderTargets

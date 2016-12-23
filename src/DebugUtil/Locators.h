@@ -6,6 +6,10 @@ class Device;
 namespace Locators
 {
     void Init(Device* device);
-    void Render(const DirectX::XMMATRIX& matrix);
+
+    void BeginFrame();
+    void Queue(const DirectX::XMMATRIX& matrix);
+    void RenderAll();
+
     void Done();
 }

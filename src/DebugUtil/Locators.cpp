@@ -31,6 +31,11 @@ namespace Locators
         { DirectX::XMFLOAT3(0,0,1), DirectX::XMFLOAT4(0,0,1, 1) },
     };
 
+    const size_t MaxLocators = 256;
+
+    DirectX::XMMATRIX g_locators[MaxLocators];
+    size_t g_numLocators = 0;
+
     void Init(Device* device)
     {
         m_device = device;
@@ -66,13 +71,35 @@ namespace Locators
         m_device = NULL;
     }
 
-    void Render(const DirectX::XMMATRIX& matrix)
+    void BeginFrame()
     {
-        m_device->SetPerObjectConstants(matrix);
+        g_numLocators = 0;
+    }
+
+    void Queue(const DirectX::XMMATRIX& matrix)
+    {
+        DirectX::XMMATRIX* matrixCur = &g_locators[g_numLocators];
+        DirectX::XMMATRIX* matrixEnd = &g_locators[MaxLocators];
+
+        if (matrixCur < matrixEnd)
+        {
+            *matrixCur = matrix;
+            g_numLocators++;
+        }
+        // else warning: overflowed
+    }
+
+    void RenderAll()
+    {
         m_device->SetVertexShader(m_vertexShader);
         m_device->SetPixelShader(m_pixelShader);
         m_device->SetVertexBuffer(m_vertexBuffer);
         m_device->SetTopology(Device::Topology_LineList);
-        m_device->Draw(6, 0);
+
+        for (DirectX::XMMATRIX* matrix = &g_locators[0]; matrix < &g_locators[g_numLocators]; ++matrix)
+        {
+            m_device->SetPerObjectConstants(*matrix);
+            m_device->Draw(6, 0);
+        }
     }
 }

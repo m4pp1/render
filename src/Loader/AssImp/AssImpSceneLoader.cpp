@@ -83,6 +83,7 @@ void AssImpLoadScene(const char* filename, SceneObject* attachObject)
         aiProcess_Triangulate |
         aiProcess_JoinIdenticalVertices |
         aiProcess_SortByPType |
+        aiProcess_GenNormals |
 
 #ifdef DEBUG_ADD_ALL_ASSIMP_VIEWER_FLAGS
         // from assimp_view.cpp ppstep

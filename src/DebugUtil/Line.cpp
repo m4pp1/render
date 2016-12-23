@@ -71,7 +71,7 @@ namespace Line
         Vertex* vertexCur = &g_vertices[g_numVertices];
         Vertex* vertexEnd = &g_vertices[MaxVertices];
 
-        if (vertexCur < vertexEnd)
+        if (vertexCur + 2 <= vertexEnd)
         {
             DirectX::XMStoreFloat3(&(vertexCur[0].position), start);
             DirectX::XMStoreFloat3(&(vertexCur[1].position), end);

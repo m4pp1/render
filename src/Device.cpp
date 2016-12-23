@@ -111,6 +111,7 @@ Device::~Device()
     m_immediateContext->OMSetDepthStencilState(NULL, 0); // failed attempt to fix intref
     assert(m_depthStencilStateStack.size() == 1);
     delete m_depthStencilState;
+    delete m_debugDepthStencilState;
     delete m_depthStencilTexture;
 
     // CreateEventMarkerInterface
@@ -206,6 +207,10 @@ void Device::CreateDefaultDepthBuffer()
 
     // Bind depth stencil state
     PushDepthStencilState(m_depthStencilState);
+
+    // create the debug depth stencil state
+    dsSetup.m_depthTest = false;
+    m_debugDepthStencilState = CreateDepthStencilState(ResourceName("DebugDSS"), dsSetup);
 }
 
 void Device::CreateBackBuffer()
@@ -772,6 +777,7 @@ void Device::BeginFrame()
 #endif
 
     Line::BeginFrame();
+    Locators::BeginFrame();
 }
 
 void Device::Clear() // TODO: note this clears the CURRENT target AND depth
@@ -904,7 +910,7 @@ void Device::SetPerFrameConstants()
     #endif
 
     // debug: render the light's position
-    Locators::Render(DirectX::XMMatrixTranslationFromVector(DirectX::XMVectorScale(lightVector, 5.0f)));
+    Locators::Queue(DirectX::XMMatrixTranslationFromVector(DirectX::XMVectorScale(lightVector, 5.0f)));
 //    Locators::Render(DirectX::XMMatrixTranslation(0, 5, 0));
 }
 
@@ -1231,7 +1237,16 @@ void Device::Present()
 #endif
     
     // render anything which should happen after the deferred render (eg. debug things)
-    Line::RenderAll();
+    {
+        ScopedDebugEvent overlay(this, "Overlay");
+
+        PushDepthStencilState(m_debugDepthStencilState);
+
+        Line::RenderAll();
+        Locators::RenderAll();
+
+        PopDepthStencilState();
+    }
 
     m_swapChain->Present(1, 0);
 }

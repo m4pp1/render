@@ -45,7 +45,7 @@ void SkeletonBone::DebugRender(const std::vector<DirectX::XMMATRIX>& flatBoneLoc
     DirectX::XMMATRIX boneWorldMatrix = boneLocalMatrix * parentMatrix;
 
     if (flags & DebugRenderFlag_Locators)
-        Locators::Render(boneWorldMatrix);
+        Locators::Queue(boneWorldMatrix);
 
     if (flags & DebugRenderFlag_BoneNames)
         Text::Render3D(m_name.c_str(), boneWorldMatrix.r[3], DirectX::XMFLOAT4(1, 1, 0, 1));
