@@ -33,28 +33,24 @@ namespace Text
         num_TextShaderID
     };
 
-    struct TextShader
+    VertexShader* g_vertexShader;
+    PixelShader* g_pixelShader;
+    VertexBuffer* g_vertexBuffer;
+    IndexBuffer* g_indexBuffer;
+
+    static const size_t VerticesPerChar = 4;
+    static const size_t MaxVertices = MaxChars * VerticesPerChar;
+
+    static const size_t IndicesPerChar = 6; // 2 tris (dx11 doesn't support quad topology)
+    static const size_t MaxIndices = MaxChars * IndicesPerChar;
+
+    struct Vertex
     {
-        VertexShader* vertexShader;
-        PixelShader* pixelShader;
-        VertexBuffer* vertexBuffer;
-        IndexBuffer* indexBuffer;
-
-        static const size_t VerticesPerChar = 4;
-        static const size_t MaxVertices = MaxChars * VerticesPerChar;
-
-        static const size_t IndicesPerChar = 6; // 2 tris (dx11 doesn't support quad topology)
-        static const size_t MaxIndices = MaxChars * IndicesPerChar;
-
-        struct Vertex
-        {
-            DirectX::XMFLOAT3   position;
-            DirectX::XMFLOAT2   texcoord;
-            DirectX::XMFLOAT4   colour;
-        } vertices[MaxVertices];
-        size_t numVertices = 0;
-
-    } g_textShader[num_TextShaderID];
+        DirectX::XMFLOAT3   position;
+        DirectX::XMFLOAT2   texcoord;
+        DirectX::XMFLOAT4   colour;
+    } g_vertices[MaxVertices];
+    size_t g_numVertices = 0;
 
     BlendState* g_blendState;
     DepthStencilState* g_depthStencilState;
@@ -86,54 +82,50 @@ namespace Text
 
         g_material->SetMaterialSlotData(MaterialSlotID_Diffuse0, textureSetup);
     
-        for(size_t i = 0; i < num_TextShaderID; ++i)
+        ShaderCodeSetup vertexSetup(ShaderType_Vertex, "SimpleVertex.hlsl");
+        ShaderCodeSetup pixelSetup(ShaderType_Pixel, "SimplePixel.hlsl");
+
+        vertexSetup.AddDefine("VERTEX_COLOURS", "1");
+        pixelSetup.AddDefine("VERTEX_COLOURS", "1");
+
+        vertexSetup.AddTextureDefines("DIFFUSE_TEXTURE", 0);
+        pixelSetup.AddTextureDefines("DIFFUSE_TEXTURE", 0);
+
+        vertexSetup.AddDefine("NO_WORLD_VIEW_PROJECTION_TRANSFORM", "1");
+
+        std::unique_ptr<ShaderCode> vertexShaderCode = std::unique_ptr<ShaderCode>(device->Compile(vertexSetup));
+        std::unique_ptr<ShaderCode> pixelShaderCode = std::unique_ptr<ShaderCode>(device->Compile(pixelSetup));
+
+        VertexLayoutSetup layoutSetup;
+        layoutSetup.Add(VertexLayoutSetup::Semantic_Position, 0, VertexLayoutSetup::Format_Float3);
+        layoutSetup.Add(VertexLayoutSetup::Semantic_TexCoord, 0, VertexLayoutSetup::Format_Float2);
+        layoutSetup.Add(VertexLayoutSetup::Semantic_Colour, 0, VertexLayoutSetup::Format_Float4);
+        std::unique_ptr<VertexLayout> layout = std::unique_ptr<VertexLayout>(device->CreateLayout(layoutSetup, vertexShaderCode.get()));
+
+        assert(layout->GetStructSize() == sizeof(Vertex));
+
+        g_vertexShader = device->CreateVertexShader(vertexShaderCode.get());
+        g_pixelShader = device->CreatePixelShader(pixelShaderCode.get());
+        g_vertexBuffer = device->CreateVertexBuffer(ResourceName("textVB"), &g_vertices, (UINT)sizeof(Vertex), ARRAYSIZE(g_vertices), layout.get(), true);
+
         {
-            ShaderCodeSetup vertexSetup(ShaderType_Vertex, "SimpleVertex.hlsl");
-            ShaderCodeSetup pixelSetup(ShaderType_Pixel, "SimplePixel.hlsl");
+            UINT32 indices[MaxIndices], *ind = &indices[0];
 
-            vertexSetup.AddDefine("VERTEX_COLOURS", "1");
-            pixelSetup.AddDefine("VERTEX_COLOURS", "1");
-
-            vertexSetup.AddTextureDefines("DIFFUSE_TEXTURE", 0);
-            pixelSetup.AddTextureDefines("DIFFUSE_TEXTURE", 0);
-
-            //if (i == TextShaderID_2D)
-                vertexSetup.AddDefine("NO_WORLD_VIEW_PROJECTION_TRANSFORM", "1");
-
-            std::unique_ptr<ShaderCode> vertexShaderCode = std::unique_ptr<ShaderCode>(device->Compile(vertexSetup));
-            std::unique_ptr<ShaderCode> pixelShaderCode = std::unique_ptr<ShaderCode>(device->Compile(pixelSetup));
-
-            VertexLayoutSetup layoutSetup;
-            layoutSetup.Add(VertexLayoutSetup::Semantic_Position, 0, VertexLayoutSetup::Format_Float3);
-            layoutSetup.Add(VertexLayoutSetup::Semantic_TexCoord, 0, VertexLayoutSetup::Format_Float2);
-            layoutSetup.Add(VertexLayoutSetup::Semantic_Colour, 0, VertexLayoutSetup::Format_Float4);
-            std::unique_ptr<VertexLayout> layout = std::unique_ptr<VertexLayout>(device->CreateLayout(layoutSetup, vertexShaderCode.get()));
-
-            assert(layout->GetStructSize() == sizeof(TextShader::Vertex));
-
-            g_textShader[i].vertexShader = device->CreateVertexShader(vertexShaderCode.get());
-            g_textShader[i].pixelShader = device->CreatePixelShader(pixelShaderCode.get());
-            g_textShader[i].vertexBuffer = device->CreateVertexBuffer(ResourceName("textVB"), &g_textShader[i].vertices, (UINT)sizeof(TextShader::Vertex), ARRAYSIZE(g_textShader[i].vertices), layout.get(), true);
-
+            // 01
+            // 23
+            for (unsigned int quad = 0; quad < MaxVertices; quad += 4)
             {
-                UINT32 indices[TextShader::MaxIndices], *ind = &indices[0];
-
-                // 01
-                // 23
-                for (unsigned int quad = 0; quad < TextShader::MaxVertices; quad += 4)
-                {
-                    // first tri: 012
-                    *ind++ = quad;
-                    *ind++ = (quad + 1);
-                    *ind++ = (quad + 2);
-                    // second tri: 123
-                    *ind++ = (quad + 1);
-                    *ind++ = (quad + 2);
-                    *ind++ = (quad + 3);
-                }
-
-                g_textShader[i].indexBuffer = device->CreateIndexBuffer(ResourceName("textIB"), &indices, TextShader::MaxIndices);
+                // first tri: 012
+                *ind++ = quad;
+                *ind++ = (quad + 1);
+                *ind++ = (quad + 2);
+                // second tri: 123
+                *ind++ = (quad + 1);
+                *ind++ = (quad + 2);
+                *ind++ = (quad + 3);
             }
+
+            g_indexBuffer = device->CreateIndexBuffer(ResourceName("textIB"), &indices, MaxIndices);
         }
 
         BlendStateSetup blendStateSetup;
@@ -157,21 +149,17 @@ namespace Text
 
         MaterialManager::Free(g_material);
 
-        for (size_t i = 0; i < num_TextShaderID; ++i)
-        {
-            delete g_textShader[i].indexBuffer;
-            delete g_textShader[i].vertexBuffer;
-            delete g_textShader[i].vertexShader;
-            delete g_textShader[i].pixelShader;
-        }
+        delete g_indexBuffer;
+        delete g_vertexBuffer;
+        delete g_vertexShader;
+        delete g_pixelShader;
 
         g_device = NULL;
     }
 
     void BeginFrame()
     {
-        for (size_t i = 0; i < num_TextShaderID; ++i)
-            g_textShader[i].numVertices = 0;
+        g_numVertices = 0;
     }
 
     void SetViewMatrix(const DirectX::XMMATRIX& viewMatrix, const DirectX::XMMATRIX& perspMatrix)
@@ -183,7 +171,7 @@ namespace Text
         g_inverseViewMatrix.r[3] = DirectX::XMLoadFloat4(&DirectX::XMFLOAT4(0, 0, 0, 1));
     }
 
-    void Render(const char* text, DirectX::XMVECTOR pos, DirectX::XMFLOAT4 colour, TextShader& textShader, float charW, float charH, DirectX::XMMATRIX characterMatrix)
+    void Render(const char* text, DirectX::XMVECTOR pos, DirectX::XMFLOAT4 colour, float charW, float charH, DirectX::XMMATRIX characterMatrix)
     {
         #ifdef DEBUG_USE_EVENT_MARKERS
         std::string eventText("text:");
@@ -191,15 +179,15 @@ namespace Text
         ScopedDebugEvent scope(g_device, eventText.c_str());
         #endif
 
-        TextShader::Vertex* curVertex = &textShader.vertices[textShader.numVertices];
-        TextShader::Vertex* endVertex = &textShader.vertices[TextShader::MaxVertices];
-        const size_t textNumVertices = strlen(text) * TextShader::VerticesPerChar;
+        Vertex* curVertex = &g_vertices[g_numVertices];
+        Vertex* endVertex = &g_vertices[MaxVertices];
+        const size_t textNumVertices = strlen(text) * VerticesPerChar;
 
         if (curVertex + textNumVertices <= endVertex)
         {
 
             const char* textStart = text;
-            for (; *text; ++text, curVertex += TextShader::VerticesPerChar)
+            for (; *text; ++text, curVertex += VerticesPerChar)
             {
                 // slow :(
                 unsigned char c = *(unsigned char*)text;
@@ -231,7 +219,7 @@ namespace Text
 
                 curVertex[0].colour = curVertex[1].colour = curVertex[2].colour = curVertex[3].colour = colour;
 
-                textShader.numVertices += TextShader::VerticesPerChar;
+                g_numVertices += VerticesPerChar;
             }
         }
     }
@@ -240,7 +228,7 @@ namespace Text
     {
         DirectX::XMMATRIX matrix = DirectX::XMMatrixTranslationFromVector(pos);
 
-        Render(text, pos, colour, g_textShader[TextShaderID_2D], g_2dCharW, g_2dCharH, matrix);
+        Render(text, pos, colour, g_2dCharW, g_2dCharH, matrix);
     }
 
     void Render3D(const char* text, DirectX::XMVECTOR pos, DirectX::XMFLOAT4 colour)
@@ -251,7 +239,7 @@ namespace Text
         matrix = DirectX::XMMatrixMultiply(matrix, g_viewMatrix);
         matrix = DirectX::XMMatrixMultiply(matrix, g_perspMatrix);
 
-        Render(text, DirectX::g_XMZero, colour, g_textShader[TextShaderID_3D], g_textScale, g_textScale, matrix);
+        Render(text, DirectX::g_XMZero, colour, g_textScale, g_textScale, matrix);
     }
 
     void RenderAll()
@@ -264,22 +252,17 @@ namespace Text
         g_device->SetMaterial(g_material);
         g_device->SetTopology(Device::Topology_TriList);
 
-        for (size_t i = 0; i < num_TextShaderID; ++i)
-        {
-            TextShader& textShader = g_textShader[i];
+        g_device->SetVertexShader(g_vertexShader);
+        g_device->SetPixelShader(g_pixelShader);
+        g_device->SetVertexBuffer(g_vertexBuffer);
+        g_device->SetIndexBuffer(g_indexBuffer);
 
-            g_device->SetVertexShader(textShader.vertexShader);
-            g_device->SetPixelShader(textShader.pixelShader);
-            g_device->SetVertexBuffer(textShader.vertexBuffer);
-            g_device->SetIndexBuffer(textShader.indexBuffer);
+        Vertex* vertex = (Vertex*)g_device->Map(g_vertexBuffer);
+        memcpy(vertex, g_vertices, g_numVertices * sizeof(Vertex));
+        g_device->Unmap(g_vertexBuffer);
 
-            TextShader::Vertex* vertex = (TextShader::Vertex*)g_device->Map(textShader.vertexBuffer);
-            memcpy(vertex, textShader.vertices, textShader.numVertices * sizeof(TextShader::Vertex));
-            g_device->Unmap(textShader.vertexBuffer);
-
-            size_t numIndices = (textShader.numVertices / TextShader::VerticesPerChar) * TextShader::IndicesPerChar;
-            g_device->DrawIndexed((UINT)numIndices, 0, 0);
-        }
+        size_t numIndices = (g_numVertices / VerticesPerChar) * IndicesPerChar;
+        g_device->DrawIndexed((UINT)numIndices, 0, 0);
 
         g_device->PopRasteriserState();
         g_device->PopDepthStencilState();
