@@ -25,14 +25,6 @@ namespace Text
     Material* g_material;
     Device* g_device;
 
-    enum TextShaderID
-    {
-        TextShaderID_2D,
-        TextShaderID_3D,
-
-        num_TextShaderID
-    };
-
     VertexShader* g_vertexShader;
     PixelShader* g_pixelShader;
     VertexBuffer* g_vertexBuffer;
@@ -55,7 +47,8 @@ namespace Text
     BlendState* g_blendState;
     DepthStencilState* g_depthStencilState;
     RasteriserState* g_rasteriserState;
-    DirectX::XMMATRIX g_inverseViewMatrix, g_viewMatrix, g_perspMatrix;
+    DirectX::XMMATRIX g_inverseViewMatrix;
+    DirectX::XMMATRIX g_viewPerspMatrix;
 
     float g_2dCharW, g_2dCharH;
 
@@ -164,8 +157,7 @@ namespace Text
 
     void SetViewMatrix(const DirectX::XMMATRIX& viewMatrix, const DirectX::XMMATRIX& perspMatrix)
     {
-        g_viewMatrix = viewMatrix;
-        g_perspMatrix = perspMatrix;
+        g_viewPerspMatrix = DirectX::XMMatrixMultiply(viewMatrix, perspMatrix);
 
         g_inverseViewMatrix = DirectX::XMMatrixInverse(NULL, viewMatrix);
         g_inverseViewMatrix.r[3] = DirectX::XMLoadFloat4(&DirectX::XMFLOAT4(0, 0, 0, 1));
@@ -173,12 +165,6 @@ namespace Text
 
     void Render(const char* text, DirectX::XMVECTOR pos, DirectX::XMFLOAT4 colour, float charW, float charH, DirectX::XMMATRIX characterMatrix)
     {
-        #ifdef DEBUG_USE_EVENT_MARKERS
-        std::string eventText("text:");
-        eventText.append(text);
-        ScopedDebugEvent scope(g_device, eventText.c_str());
-        #endif
-
         Vertex* curVertex = &g_vertices[g_numVertices];
         Vertex* endVertex = &g_vertices[MaxVertices];
         const size_t textNumVertices = strlen(text) * VerticesPerChar;
@@ -236,8 +222,7 @@ namespace Text
         DirectX::XMMATRIX matrix = g_inverseViewMatrix;
         matrix.r[3] = pos;
 
-        matrix = DirectX::XMMatrixMultiply(matrix, g_viewMatrix);
-        matrix = DirectX::XMMatrixMultiply(matrix, g_perspMatrix);
+        matrix = DirectX::XMMatrixMultiply(matrix, g_viewPerspMatrix);
 
         Render(text, DirectX::g_XMZero, colour, g_textScale, g_textScale, matrix);
     }

@@ -91,6 +91,13 @@ namespace Locators
 
     void RenderAll()
     {
+        // nb. if the lines were transformed, we could collapese this into a single draw call
+        // this is only a debug feature so as a concession to RenderDoc noise, i've just grouped them
+        #ifdef DEBUG_USE_EVENT_MARKERS
+        std::string eventText("Locators");
+        ScopedDebugEvent scope(m_device, eventText.c_str());
+        #endif
+
         m_device->SetVertexShader(m_vertexShader);
         m_device->SetPixelShader(m_pixelShader);
         m_device->SetVertexBuffer(m_vertexBuffer);
