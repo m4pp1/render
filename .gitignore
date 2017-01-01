@@ -242,5 +242,4 @@ ModelManifest.xml
 .fake/
 
 # generated psk normals files
-data/
 *.psk.normals
