@@ -778,6 +778,7 @@ void Device::SetPerObjectConstants(const DirectX::XMMATRIX& objectWorldMatrix, P
             cb->m_matDiffuseColour = perObjectConstants->m_matDiffuseColour;
             cb->m_matSpecularColourShininess = perObjectConstants->m_matSpecularColourShininess;
             cb->m_view = DirectX::XMMatrixTranspose(camera->m_viewMatrix);
+            cb->m_invView = DirectX::XMMatrixTranspose(DirectX::XMMatrixInverse(NULL, camera->m_viewMatrix));
 #ifdef TANGENT_SPACE_LIGHTING
             cb->m_eyeWorldPos = DirectX::XMLoadFloat4(&DirectX::XMFLOAT4(0, 0, 0, 1));
 #else

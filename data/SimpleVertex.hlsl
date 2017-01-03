@@ -131,16 +131,16 @@ VS_OUTPUT main(VS_INPUT Input)
     #endif
 
     #ifdef TANGENT_SPACE_LIGHTING
-    float3x3 xform = (float3x3)g_mWorldView;
+    float4x4 xform = g_mWorldView;
     #else
-    float3x3 xform = (float3x3)g_mWorld;
+    float4x4 xform = g_mWorld;
     #endif
 
     #ifdef SPECULAR_LIGHTING
         #ifdef TANGENT_SPACE_LIGHTING
-        Output.vPositionView = mul(outPosition, xform);
+        Output.vPositionView = mul(outPosition, xform).xyz;
         #else
-        Output.vPositionWorld = mul(outPosition, xform);
+        Output.vPositionWorld = mul(outPosition, xform).xyz;
         #endif
     #endif
 

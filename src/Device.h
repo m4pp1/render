@@ -180,6 +180,7 @@ private:
         DirectX::XMFLOAT4   m_matSpecularColourShininess; // .rgb = colour, .a = shininess
         DirectX::XMVECTOR   m_eyeWorldPos;
         DirectX::XMMATRIX   m_view;
+        DirectX::XMMATRIX   m_invView;
         float               m_reflectivity;
     };
 

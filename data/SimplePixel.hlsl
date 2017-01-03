@@ -19,7 +19,8 @@ cbuffer cbPerObject : register(b0)
 
     float4 g_vEyeWorldPos : packoffset(c3);
     matrix g_mView : packoffset(c4);
-    float g_fReflectivity : packoffset(c8);
+    matrix g_mInvView : packoffset(c8);
+    float g_fReflectivity : packoffset(c12);
 };
 
 cbuffer cbPerFrame : register(b1)
@@ -198,7 +199,7 @@ float4 main(PS_INPUT Input) : SV_TARGET
         // additional ref, per http://stackoverflow.com/questions/26639402/specular-reflection-in-hlsl
         
         #ifdef TANGENT_SPACE_LIGHTING
-        float3 vertexToEye = normalize(Input.vPositionView);
+        float3 vertexToEye = normalize(-Input.vPositionView);
         #else
         float3 vertexToEye = normalize(g_vEyeWorldPos - Input.vPositionWorld);
         #endif
@@ -227,15 +228,19 @@ float4 main(PS_INPUT Input) : SV_TARGET
 //colour = float4(Input.vNormal, 1);
     #endif
 
-    #if defined(REFLECT_TEXTURE) && 0
+    #if defined(REFLECT_TEXTURE) && 1 // this is pretty much right, the xz of the env maps seem reversed for some reason though
     #ifdef TANGENT_SPACE_LIGHTING
     float3 vertexToEye = -normalize(g_vEyeWorldPos - Input.vPositionView);
     #else
     float3 vertexToEye = -normalize(g_vEyeWorldPos - Input.vPositionWorld);
     #endif
-    float3 lightReflect = normalize(reflect(vertexToEye, Input.vNormal));
+    float3 lightReflect = normalize(reflect(vertexToEye, Input.vNormal)); 
 
-    //colour.rgb += g_reflectTexture.Sample(g_reflectSampler, lightReflect).rgb * g_fReflectivity;
+
+    // transform reflect vector back to world space for the texture lookup
+    lightReflect = mul(lightReflect, g_mInvView);
+
+    colour.rgb += g_reflectTexture.Sample(g_reflectSampler, lightReflect).rgb * g_fReflectivity;
     #endif
 
     #ifdef LIGHTING
