@@ -226,6 +226,7 @@ private:
         float               m_ambient;
         DirectX::XMFLOAT2   m_depthPlanes;
         float               m_viewZ;
+        DirectX::XMMATRIX   m_matInvProjection;
     };
 
     struct LightingVertex
@@ -233,7 +234,7 @@ private:
         static const unsigned int Num = 4;
 
         DirectX::XMFLOAT2   m_position;
-        DirectX::XMFLOAT2   m_view;
+        //DirectX::XMFLOAT2   m_view;
     };
 
     void CreateDeferredResources();
@@ -251,6 +252,8 @@ private:
         class DX11RenderTargetTexture* m_targetDiffuse;
         class DX11RenderTargetTexture* m_targetSpecular;
         class DX11RenderTargetTexture* m_targetNormal;
+        class DX11RenderTargetTexture* m_targetPosition1;
+        class DX11RenderTargetTexture* m_targetPosition2;
         TextureSampler* m_textureSampler;
 
         class ConstantBuffer* m_lightingPixelConstantBuffer;

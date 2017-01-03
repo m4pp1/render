@@ -8,6 +8,7 @@ cbuffer cbPerFrame : register(b0)
     float       g_fAmbient              : packoffset(c1.w);
     float2      g_vDepthPlanes          : packoffset(c2);
     float       g_fViewZ                : packoffset(c2.z);
+    float4x4    g_matInvProjection      : packoffset(c3);
 };
 
 //--------------------------------------------------------------------------------------
@@ -32,13 +33,19 @@ struct PSInput
 {
     float4 vPosition    : SV_POSITION;
     float2 vUV   : TEXCOORD0;
-    float2 vView : TEXCOORD1;
+    //float2 vView : TEXCOORD1;
+};
+
+struct PSOutput
+{
+    float4 finalColour : SV_TARGET0;
+    float4 position    : SV_TARGET1;
 };
 
 //--------------------------------------------------------------------------------------
 // Pixel Shader
 //--------------------------------------------------------------------------------------
-float4 main(PSInput Input) : SV_TARGET
+PSOutput main(PSInput Input)
 {
     // sample from our MRT inputs
     float4 diffuse  = g_diffuseTexture.Sample(  g_diffuseSampler,  Input.vUV);
@@ -49,7 +56,31 @@ float4 main(PSInput Input) : SV_TARGET
     // reconstruct position
     float3 vPositionWorld;
     vPositionWorld.z = -g_vDepthPlanes.y / (g_vDepthPlanes.x + depth);
+#if 0
     vPositionWorld.xy = Input.vView.xy / g_fViewZ * vPositionWorld.z;
+    
+    //vPositionWorld.z += g_vEyeWorldPos.z;
+#elif 1
+
+    float4 viewPosH = mul(g_matInvProjection, float4(Input.vUV, depth, 1));
+    vPositionWorld = viewPosH.xyz / viewPosH.w;
+
+#else
+
+    //vPositionWorld.z += g_vEyeWorldPos.z;
+
+    // Get x/w and y/w from the viewport position
+    float x =      Input.vUV.x  * 2 - 1;
+    float y = (1 - Input.vUV.y) * 2 - 1;
+    float4 vProjectedPos = float4(x, y, vPositionWorld.z, 1.0f);
+    // Transform by the inverse projection matrix
+    float4 vPositionVS = mul(vProjectedPos, g_matInvProjection);
+    // Divide by w to get the view-space position
+    vPositionWorld = vPositionVS.xyz / vPositionVS.w;
+#endif
+
+
+    //vPositionWorld.xy += g_vEyeWorldPos.xy;
 
     // final colour
     float3 colour = diffuse.rgb;
@@ -73,5 +104,11 @@ float4 main(PSInput Input) : SV_TARGET
     colour.rgb += pow(fSpecular, specular.a) * specular.rgb;
 
     // final 
-	return float4(colour, 1.0f); // or maybe: a = diffuse.a?
+    //vPositionWorld.xy = 0;
+    //vPositionWorld.z = depth;
+
+    PSOutput ret;
+    ret.finalColour = float4(colour, 1.0f); // or maybe: a = diffuse.a?
+    ret.position = float4(vPositionWorld,0);
+    return ret;
 }

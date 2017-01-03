@@ -1058,6 +1058,8 @@ void Device::CreateDeferredResources()
     m_deferred.m_targetDiffuse =  (DX11RenderTargetTexture*)CreateRenderTarget(ResourceName("DeferredDiffuse"),  m_width, m_height);
     m_deferred.m_targetSpecular = (DX11RenderTargetTexture*)CreateRenderTarget(ResourceName("DeferredSpecular"), m_width, m_height);
     m_deferred.m_targetNormal =   (DX11RenderTargetTexture*)CreateRenderTarget(ResourceName("DeferredNormal"),   m_width, m_height);
+    m_deferred.m_targetPosition1 = (DX11RenderTargetTexture*)CreateRenderTarget(ResourceName("DeferredPos1"), m_width, m_height);
+    m_deferred.m_targetPosition2 = (DX11RenderTargetTexture*)CreateRenderTarget(ResourceName("DeferredPos2"), m_width, m_height);
 
     m_deferred.m_lightingPixelConstantBuffer = CreateConstantBuffer(std::string("lightingPCB"), NULL, sizeof(LightingPixelConstantBuffer), true);
 
@@ -1073,7 +1075,7 @@ void Device::CreateDeferredResources()
 
     VertexLayoutSetup layoutSetup;
     layoutSetup.Add(VertexLayoutSetup::Semantic_Position, 0, VertexLayoutSetup::Format_Float2);
-    layoutSetup.Add(VertexLayoutSetup::Semantic_TexCoord, 0, VertexLayoutSetup::Format_Float2);
+    //layoutSetup.Add(VertexLayoutSetup::Semantic_TexCoord, 0, VertexLayoutSetup::Format_Float2);
     std::unique_ptr<VertexLayout> layout = std::unique_ptr<VertexLayout>(CreateLayout(layoutSetup, vertexShaderCode.get()));
 
     assert(layout->GetStructSize() == sizeof(LightingVertex)); // nb. we'll fill in the data later
@@ -1097,6 +1099,8 @@ void Device::DestroyDeferredResources()
     delete m_deferred.m_targetDiffuse;
     delete m_deferred.m_targetSpecular;
     delete m_deferred.m_targetNormal;
+    delete m_deferred.m_targetPosition1;
+    delete m_deferred.m_targetPosition2;
 }
 
 void Device::SetDeferredConstants(DirectX::XMVECTOR lightVector, Camera* camera)
@@ -1116,10 +1120,13 @@ void Device::SetDeferredConstants(DirectX::XMVECTOR lightVector, Camera* camera)
         cb->m_ambient = g_ambient;
 
         // calculate values to restore z buffer depth to scene depth, see "planes.x = " in http://gamedevs.org/uploads/deferred-shading-tutorial.pdf
-        cb->m_depthPlanes.x = zFar / (zFar - zNear);
-        cb->m_depthPlanes.y = zFar * zNear / (zFar - zNear);
+        cb->m_depthPlanes.x = - zFar / (zFar - zNear);
+        cb->m_depthPlanes.y = - zFar * zNear / (zFar - zNear);
 
         cb->m_viewZ = zNear;
+
+        cb->m_matInvProjection = DirectX::XMMatrixInverse(NULL, camera->GetPerspectiveMatrix());
+        //cb->m_matInvProjection = DirectX::XMMatrixInverse(NULL, camera->GetViewMatrix() * camera->GetPerspectiveMatrix());
 
         pixel.Unmap();
     }
@@ -1136,20 +1143,31 @@ void Device::SetMainPassDeferredTargets()
 {
     ClearShaderResources();
 
-    Texture* mrt[3] =
+    Texture* mrt[4] =
     { 
         m_deferred.m_targetDiffuse, 
         m_deferred.m_targetSpecular, 
-        m_deferred.m_targetNormal
+        m_deferred.m_targetNormal,
+        m_deferred.m_targetPosition1,
     };
 
-    SetRenderTargets(mrt, 3, m_depthStencilTexture);
+    SetRenderTargets(mrt, 4, m_depthStencilTexture);
 }
 
 void Device::ApplyLighting()
 {
     // set back buffer as target, but with no depth buffer (as we'll be READING from that z buffer)
-    InternalSetRenderTargets(1, &m_backBuffer, NULL);
+    //InternalSetRenderTargets(1, &m_backBuffer, NULL);
+    ID3D11RenderTargetView* mrt[2] =
+    {
+        m_backBuffer,
+        m_deferred.m_targetPosition2->m_renderTargetView,
+    };
+    InternalSetRenderTargets(2, mrt, NULL);
+    /*BAD:
+    m_currentRenderTargets.m_numTargets = 2;
+    memcpy(m_currentRenderTargets.m_rtView, mrt, sizeof(ID3D11RenderTargetView*) * 2);
+    m_immediateContext->OMSetRenderTargets(2, m_currentRenderTargets.m_rtView, NULL);*/
 
     // clear the back buffer
     Clear();
@@ -1180,7 +1198,7 @@ void Device::ApplyLighting()
 
     // see m_worldViewProjection in SetPerObjectConstants()
     DirectX::XMMATRIX viewProjectionMatrix =
-        camera->GetViewMatrix() *
+        /* camera->GetViewMatrix() * */
         camera->GetPerspectiveMatrix();
     DirectX::XMMATRIX invViewProjectionMatrix = DirectX::XMMatrixInverse(NULL, viewProjectionMatrix);
 
@@ -1199,6 +1217,7 @@ void Device::ApplyLighting()
     // http://myweb.lmu.edu/dondi/share/cg/unproject-explained.pdf seems to say unproject merely converts a screen space position to a worldspace one
     // since we don't have a model matrix, and our coordinates are afaik in homogenous space (not in pixel coordinates)
     // i'm assuming we just transform the points by m_invViewProjectionMatrix
+/*
     for (unsigned int i = 0; i < 4; ++i)
     {
         // so this is my fairly lame approximation of "Listing 19"
@@ -1206,15 +1225,19 @@ void Device::ApplyLighting()
 
         DirectX::XMVECTOR vec = DirectX::XMLoadFloat3(&DirectX::XMFLOAT3(pos2d.x, pos2d.y, nearZ));
         vec = DirectX::XMVector3Transform(vec, invViewProjectionMatrix);
+#if 1 // think this is for viewspace
         vec = DirectX::XMVectorSubtract(vec, cameraPos);
         vec = DirectX::XMVector3Normalize(vec);
         vec = DirectX::XMVector3Transform(vec, viewRotation);
+#endif
 
         DirectX::XMStoreFloat2(&vertexBuffer[i].m_view, vec);
 
+        // position in -1 to 1 space
         pos2d.x = (pos2d.x * 2.0f) - 1.0f;
         pos2d.y = (pos2d.y * 2.0f) - 1.0f;
     }
+*/
     Unmap(m_deferred.m_lightingVertexBuffer);
 
     // set shaders and vertex buffer
