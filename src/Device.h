@@ -1,8 +1,6 @@
 #pragma once
 #include <DirectXMath.h>
 
-//#define TANGENT_SPACE_LIGHTING
-
 #define DEFERRED_LIGHTING
 
 #include "DebugUtil/ResourceName.h"
@@ -219,13 +217,18 @@ private:
     class ConstantBuffer* m_perObjectPixelConstantBuffer;
 
 #ifdef DEFERRED_LIGHTING
+    struct LightingVertexConstantBuffer
+    {
+        DirectX::XMMATRIX   m_matInvProjection;
+    };
+
     struct LightingPixelConstantBuffer
     {
-        DirectX::XMVECTOR   m_eyeWorldPos;
         DirectX::XMFLOAT3   m_lightDir;
         float               m_ambient;
         DirectX::XMFLOAT2   m_depthPlanes;
         float               m_viewZ;
+        DirectX::XMMATRIX   m_matInvProjection;
     };
 
     struct LightingVertex
@@ -233,7 +236,7 @@ private:
         static const unsigned int Num = 4;
 
         DirectX::XMFLOAT2   m_position;
-        DirectX::XMFLOAT2   m_view;
+        DirectX::XMFLOAT2   m_texCoord;
     };
 
     void CreateDeferredResources();
@@ -248,11 +251,16 @@ private:
     // bundle all the deferred member together for clarity
     struct DeferredData
     {
+        static LightingVertex s_deferredVertexBuffer[LightingVertex::Num];
+
         class DX11RenderTargetTexture* m_targetDiffuse;
         class DX11RenderTargetTexture* m_targetSpecular;
         class DX11RenderTargetTexture* m_targetNormal;
+        class DX11RenderTargetTexture* m_targetPosition1;
+        class DX11RenderTargetTexture* m_targetPosition2;
         TextureSampler* m_textureSampler;
 
+        class ConstantBuffer* m_lightingVertexConstantBuffer;
         class ConstantBuffer* m_lightingPixelConstantBuffer;
         Camera* m_lightingCamera;
 

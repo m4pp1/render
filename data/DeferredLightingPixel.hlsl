@@ -3,11 +3,11 @@
 //--------------------------------------------------------------------------------------
 cbuffer cbPerFrame : register(b0)
 {
-    float4      g_vEyeWorldPos          : packoffset(c0);
-    float3      g_vLightDir             : packoffset(c1);
-    float       g_fAmbient              : packoffset(c1.w);
-    float2      g_vDepthPlanes          : packoffset(c2);
-    float       g_fViewZ                : packoffset(c2.z);
+    float3      g_vLightDir             : packoffset(c0);
+    float       g_fAmbient              : packoffset(c0.w);
+    float2      g_vDepthPlanes          : packoffset(c1);
+    float       g_fViewZ                : packoffset(c1.z);
+    float4x4    g_matInvProjection      : packoffset(c2);
 };
 
 //--------------------------------------------------------------------------------------
@@ -31,14 +31,20 @@ SamplerState g_depthSampler : register(s3);
 struct PSInput
 {
     float4 vPosition    : SV_POSITION;
-    float2 vUV   : TEXCOORD0;
-    float2 vView : TEXCOORD1;
+    float2 vUV          : TEXCOORD0;
+    float3 vViewRay     : TEXCOORD1;
+};
+
+struct PSOutput
+{
+    float4 finalColour : SV_TARGET0;
+    float4 position    : SV_TARGET1;
 };
 
 //--------------------------------------------------------------------------------------
 // Pixel Shader
 //--------------------------------------------------------------------------------------
-float4 main(PSInput Input) : SV_TARGET
+PSOutput main(PSInput Input)
 {
     // sample from our MRT inputs
     float4 diffuse  = g_diffuseTexture.Sample(  g_diffuseSampler,  Input.vUV);
@@ -47,9 +53,8 @@ float4 main(PSInput Input) : SV_TARGET
     float  depth    = g_depthTexture.Sample(    g_depthSampler,    Input.vUV).r;
 
     // reconstruct position
-    float3 vPositionWorld;
-    vPositionWorld.z = -g_vDepthPlanes.y / (g_vDepthPlanes.x + depth);
-    vPositionWorld.xy = Input.vView.xy / g_fViewZ * vPositionWorld.z;
+    float linearDepth = g_vDepthPlanes.y / (depth - g_vDepthPlanes.x);
+    float3 vPositionView = Input.vViewRay * linearDepth;
 
     // final colour
     float3 colour = diffuse.rgb;
@@ -59,7 +64,7 @@ float4 main(PSInput Input) : SV_TARGET
     colour.rgb *= (fDiffuse + g_fAmbient);
 
     // specular
-    float3 vertexToEye = normalize(g_vEyeWorldPos.xyz - vPositionWorld);
+    float3 vertexToEye = normalize(-vPositionView);
 
     #if 1 // Blinn–Phong (TODO: use a define, shared with SimplePixel.hlsl)
     float3 L = g_vLightDir; // nb. not negated. so presumably my light vector is wrong
@@ -73,5 +78,8 @@ float4 main(PSInput Input) : SV_TARGET
     colour.rgb += pow(fSpecular, specular.a) * specular.rgb;
 
     // final 
-	return float4(colour, 1.0f); // or maybe: a = diffuse.a?
+    PSOutput ret;
+    ret.finalColour = float4(colour, 1.0f); // or maybe: a = diffuse.a?
+    ret.position = float4(vPositionView,0);
+    return ret;
 }

@@ -3,7 +3,7 @@
 //--------------------------------------------------------------------------------------
 cbuffer cbPerFrame : register(b0)
 {
-    float4      g_vEyeWorldPos        : packoffset(c0);
+    float4      g_vEyeWorldPos        : packoffset(c0); // remove me
     float3      g_vLightDir           : packoffset(c1);
     float       g_fAmbient : packoffset(c1.w);
 };
@@ -88,11 +88,7 @@ struct PS_INPUT // TODO: it sucks we have to duplciate this in SimpleVertex and 
     #endif
 
     #ifdef SPECULAR_LIGHTING
-        #ifdef TANGENT_SPACE_LIGHTING
-            float3 vPositionView : TEXCOORD3;
-        #else
-            float3 vPositionWorld : TEXCOORD3;
-        #endif
+    float3 vPositionView : TEXCOORD3;
     #endif
 
     #ifdef HEIGHTMAP_TEXTURE
@@ -113,6 +109,7 @@ struct PS_OUTPUT
     float4 diffuseColour    : SV_TARGET0;
     float4 specularColour   : SV_TARGET1;
     float4 normal           : SV_TARGET2;
+    float4 position         : SV_TARGET3;
 #else
     float4 finalColour      : SV_TARGET;
 #endif
@@ -189,7 +186,7 @@ void main(PS_INPUT Input, out PS_OUTPUT Output)
     // tbh: not really sure where this goes
     #ifdef REFLECT_TEXTURE
     {
-        float3 vertexToEye = -normalize(g_vEyeWorldPos - Input.vPositionWorld);
+        float3 vertexToEye = -normalize(-Input.vPositionView); // double negative
         float3 lightReflect = normalize(reflect(vertexToEye, Input.vNormal));
 
         colour.rgb += g_reflectTexture.Sample(g_reflectSampler, lightReflect).rgb * g_fReflectivity;
@@ -212,6 +209,9 @@ void main(PS_INPUT Input, out PS_OUTPUT Output)
 
     // normal
     Output.normal = float4(Input.vNormal, 1.0f); // for now we'll just use DXGI_FORMAT_R32G32B32A32_FLOAT. ultimately: ((Input.vNormal + float3(1.0f)) / float3(0.5f)
+
+    //
+    Output.position = float4(Input.vPositionView, 1);
 #else
     //
     // forward rendering code
@@ -226,22 +226,9 @@ void main(PS_INPUT Input, out PS_OUTPUT Output)
 
     //if (fDiffuse > 0) // needed? (yup, otherwise we specular light the backface)
     {
-    #ifdef TANGENT_SPACE_LIGHTING
-        // this does use tangent space lighting, 
-        // but also (per link below and it's wikipedia link) uses the the blinn-phong shading model, which uses half vectors
-        float3 lightVector = g_vLightDir; // or spotPos - position
-        float3 viewVector = normalize(Input.vPositionView);
-        float3 halfVector = normalize(viewVector + lightVector);/*reflect(-lightVector, Input.vNormal);*/
-
-        float attenuation = 1.0f; // float attenuation = saturate(1.0 - length(lightVector)/spotRadius); lightVector = normalize(lightVector);
-
-        float fSpecular = pow(
-            saturate(dot(halfVector, Input.vNormal)),
-            g_vMatSpecularShininess);
-    #else
         // additional ref, per http://stackoverflow.com/questions/26639402/specular-reflection-in-hlsl
         
-        float3 vertexToEye = normalize(g_vEyeWorldPos - Input.vPositionWorld);
+        float3 vertexToEye = normalize(-Input.vPositionView);
 
         #if 1 // Blinn–Phong
         float3 L = g_vLightDir; // nb. not negated. so presumably my light vector is wrong
@@ -253,11 +240,10 @@ void main(PS_INPUT Input, out PS_OUTPUT Output)
         #endif
 
         fSpecular = pow(fSpecular, g_vMatSpecularShininess);
-    #endif
 
-    #ifdef SPECULAR_TEXTURE
+        #ifdef SPECULAR_TEXTURE
         fSpecular *= g_specularTexture.Sample(g_specularSampler, SPECULAR_TEXTURE_TEXCOORD).r;
-    #endif
+        #endif
 
         colour.rgb += (g_vMatSpecularColour * fSpecular);
     }
@@ -267,7 +253,7 @@ void main(PS_INPUT Input, out PS_OUTPUT Output)
     //colour = float4(Input.vNormal, 1);
 
     #ifdef REFLECT_TEXTURE
-    float3 vertexToEye = -normalize(g_vEyeWorldPos - Input.vPositionWorld);
+    float3 vertexToEye = -normalize( - Input.vPositionView); // double negative
     float3 lightReflect = normalize(reflect(vertexToEye, Input.vNormal));
 
     colour.rgb += g_reflectTexture.Sample(g_reflectSampler, lightReflect).rgb * g_fReflectivity;

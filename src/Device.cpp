@@ -890,6 +890,20 @@ void Device::SetPerFrameConstants()
 {
     Camera* camera = GetCamera();
 
+    // calculate lightVector
+
+    DirectX::XMMATRIX viewMatrix = DirectX::XMMatrixInverse(NULL, camera->GetViewMatrix());
+    viewMatrix.r[3] = DirectX::g_XMIdentityR3; // clear out the translation
+
+    DirectX::XMVECTOR lightVector = DirectX::XMLoadFloat3(&DirectX::XMFLOAT3(-1, 1.0f, 0));
+    lightVector = DirectX::XMVector3Normalize(lightVector);
+    if (GetAsyncKeyState(VK_SHIFT) != 0)
+        lightVector = DirectX::XMVector3Transform(lightVector, viewMatrix); // without this, we are rotating the camera, but the light stats still
+
+    Locators::Queue(DirectX::XMMatrixTranslationFromVector(DirectX::XMVectorScale(lightVector, 5.0f))); // debug: render the light's position
+
+    // store data in various constant buffers
+
     ConstantBufferMapHelper<PerFrameVertexConstantBuffer> vertex(m_immediateContext, m_perFrameVertexConstantBuffer);
     {
         PerFrameVertexConstantBuffer* cb = vertex.Map();
@@ -897,24 +911,12 @@ void Device::SetPerFrameConstants()
     }
     vertex.SetVertex(VertexConstantBufferID_PerFrame);
 
-    DirectX::XMVECTOR lightVector = DirectX::XMLoadFloat3(&DirectX::XMFLOAT3(-1, 1.0f, 0));
-    //DirectX::XMVECTOR origLightVector = DirectX::XMLoadFloat3(&DirectX::XMFLOAT3(0, 1.0f, 1));
-
     ConstantBufferMapHelper<PerFramePixelConstantBuffer> pixel(m_immediateContext, m_perFramePixelConstantBuffer);
     {
         PerFramePixelConstantBuffer* cb = pixel.Map();
 
         cb->m_eyeWorldPos = camera->GetEyePos();
 
-        lightVector = DirectX::XMVector3Normalize(lightVector);
-
-        DirectX::XMMATRIX viewMatrix = DirectX::XMMatrixInverse(NULL, camera->GetViewMatrix());
-        viewMatrix.r[3] = DirectX::g_XMIdentityR3; // clear out the translation
-
-#ifndef TANGENT_SPACE_LIGHTING
-        if (GetAsyncKeyState(VK_SHIFT) != 0)
-            lightVector = DirectX::XMVector3Transform(lightVector, viewMatrix); // without this, we are rotating the camera, but the light stats still
-#endif
         DirectX::XMStoreFloat3(&cb->m_lightDir, lightVector);
 
         cb->m_ambient = g_ambient;
@@ -926,10 +928,6 @@ void Device::SetPerFrameConstants()
     #ifdef DEFERRED_LIGHTING // copy values to deferred CB now, while we have the transformed light vector available
     SetDeferredConstants(lightVector, camera);
     #endif
-
-    // debug: render the light's position
-    Locators::Queue(DirectX::XMMatrixTranslationFromVector(DirectX::XMVectorScale(lightVector, 5.0f)));
-//    Locators::Render(DirectX::XMMatrixTranslation(0, 5, 0));
 }
 
 void Device::SetPerObjectConstants(const DirectX::XMMATRIX& objectWorldMatrix)
@@ -1053,13 +1051,25 @@ void Device::PopDebugEvent()
 }
 
 #ifdef DEFERRED_LIGHTING
+Device::LightingVertex Device::DeferredData::s_deferredVertexBuffer[LightingVertex::Num] =
+{
+    //  m_position                  m_texCoord (nb. v is flipped)
+    {   DirectX::XMFLOAT2(-1, -1),  DirectX::XMFLOAT2(0, 1) },
+    {   DirectX::XMFLOAT2(-1,  1),  DirectX::XMFLOAT2(0, 0) },
+    {   DirectX::XMFLOAT2( 1, -1),  DirectX::XMFLOAT2(1, 1) },
+    {   DirectX::XMFLOAT2( 1,  1),  DirectX::XMFLOAT2(1, 0) },
+};
+
 void Device::CreateDeferredResources()
 {
     m_deferred.m_targetDiffuse =  (DX11RenderTargetTexture*)CreateRenderTarget(ResourceName("DeferredDiffuse"),  m_width, m_height);
     m_deferred.m_targetSpecular = (DX11RenderTargetTexture*)CreateRenderTarget(ResourceName("DeferredSpecular"), m_width, m_height);
     m_deferred.m_targetNormal =   (DX11RenderTargetTexture*)CreateRenderTarget(ResourceName("DeferredNormal"),   m_width, m_height);
+    m_deferred.m_targetPosition1 = (DX11RenderTargetTexture*)CreateRenderTarget(ResourceName("DeferredPos1"), m_width, m_height);
+    m_deferred.m_targetPosition2 = (DX11RenderTargetTexture*)CreateRenderTarget(ResourceName("DeferredPos2"), m_width, m_height);
 
-    m_deferred.m_lightingPixelConstantBuffer = CreateConstantBuffer(std::string("lightingPCB"), NULL, sizeof(LightingPixelConstantBuffer), true);
+    m_deferred.m_lightingPixelConstantBuffer  = CreateConstantBuffer(std::string("lightingPCB"), NULL, sizeof(LightingPixelConstantBuffer), true);
+    m_deferred.m_lightingVertexConstantBuffer = CreateConstantBuffer(std::string("lightingVCB"), NULL, sizeof(LightingVertexConstantBuffer), true);
 
     TextureSamplerSetup samplerSetup;
     m_deferred.m_textureSampler = DX11TextureSampler::Create(m_device, samplerSetup);
@@ -1082,6 +1092,7 @@ void Device::CreateDeferredResources()
     m_deferred.m_lightingPixelShader = CreatePixelShader(pixelShaderCode.get());
 
     m_deferred.m_lightingVertexBuffer = CreateVertexBuffer(ResourceName("LightingVB"), NULL, (UINT)layout->GetStructSize(), LightingVertex::Num, layout.get(), true);
+    assert(layout->GetStructSize() * LightingVertex::Num == sizeof(DeferredData::s_deferredVertexBuffer));
 }
 
 void Device::DestroyDeferredResources()
@@ -1093,10 +1104,13 @@ void Device::DestroyDeferredResources()
     delete m_deferred.m_textureSampler;
 
     delete m_deferred.m_lightingPixelConstantBuffer;
+    delete m_deferred.m_lightingVertexConstantBuffer;
 
     delete m_deferred.m_targetDiffuse;
     delete m_deferred.m_targetSpecular;
     delete m_deferred.m_targetNormal;
+    delete m_deferred.m_targetPosition1;
+    delete m_deferred.m_targetPosition2;
 }
 
 void Device::SetDeferredConstants(DirectX::XMVECTOR lightVector, Camera* camera)
@@ -1106,20 +1120,29 @@ void Device::SetDeferredConstants(DirectX::XMVECTOR lightVector, Camera* camera)
     float zNear, zFar;
     camera->GetZExtents(zNear, zFar);
 
+    ConstantBufferMapHelper<LightingVertexConstantBuffer> vertex(m_immediateContext, m_deferred.m_lightingVertexConstantBuffer);
+    {
+        LightingVertexConstantBuffer* cb = vertex.Map();
+
+        cb->m_matInvProjection = DirectX::XMMatrixTranspose(DirectX::XMMatrixInverse(NULL, camera->GetPerspectiveMatrix()));
+
+        vertex.Unmap();
+    }
+
     ConstantBufferMapHelper<LightingPixelConstantBuffer> pixel(m_immediateContext, m_deferred.m_lightingPixelConstantBuffer);
     {
         LightingPixelConstantBuffer* cb = pixel.Map();
 
-        cb->m_eyeWorldPos = camera->GetEyePos();
-
         DirectX::XMStoreFloat3(&cb->m_lightDir, lightVector);
         cb->m_ambient = g_ambient;
 
-        // calculate values to restore z buffer depth to scene depth, see "planes.x = " in http://gamedevs.org/uploads/deferred-shading-tutorial.pdf
+        // calculate values to restore z buffer depth to scene depth, see "ProjectionA = " in https://mynameismjp.wordpress.com/2010/09/05/position-from-depth-3/
         cb->m_depthPlanes.x = zFar / (zFar - zNear);
-        cb->m_depthPlanes.y = zFar * zNear / (zFar - zNear);
+        cb->m_depthPlanes.y = (-zFar * zNear) / (zFar - zNear);
 
         cb->m_viewZ = zNear;
+
+        cb->m_matInvProjection = DirectX::XMMatrixTranspose(DirectX::XMMatrixInverse(NULL, camera->GetPerspectiveMatrix()));
 
         pixel.Unmap();
     }
@@ -1136,20 +1159,26 @@ void Device::SetMainPassDeferredTargets()
 {
     ClearShaderResources();
 
-    Texture* mrt[3] =
+    Texture* mrt[4] =
     { 
         m_deferred.m_targetDiffuse, 
         m_deferred.m_targetSpecular, 
-        m_deferred.m_targetNormal
+        m_deferred.m_targetNormal,
+        m_deferred.m_targetPosition1,
     };
 
-    SetRenderTargets(mrt, 3, m_depthStencilTexture);
+    SetRenderTargets(mrt, 4, m_depthStencilTexture);
 }
 
 void Device::ApplyLighting()
 {
     // set back buffer as target, but with no depth buffer (as we'll be READING from that z buffer)
-    InternalSetRenderTargets(1, &m_backBuffer, NULL);
+    ID3D11RenderTargetView* mrt[2] =
+    {
+        m_backBuffer,
+        m_deferred.m_targetPosition2->m_renderTargetView,
+    };
+    InternalSetRenderTargets(2, mrt, NULL);
 
     // clear the back buffer
     Clear();
@@ -1169,52 +1198,16 @@ void Device::ApplyLighting()
     };
     m_immediateContext->PSSetShaderResources(0, 4, &rtv[0]);
 
-    // set constant buffer
+    // set constant buffers
+    ConstantBufferMapHelper<LightingPixelConstantBuffer> lightVertexCB(m_immediateContext, m_deferred.m_lightingVertexConstantBuffer);
+    lightVertexCB.SetVertex(0);
+
     ConstantBufferMapHelper<LightingPixelConstantBuffer> lightPixelCB(m_immediateContext, m_deferred.m_lightingPixelConstantBuffer);
     lightPixelCB.SetPixel(0);
 
-    //
-    Camera* camera = m_deferred.m_lightingCamera;
-    float zNear, zFar;
-    camera->GetZExtents(zNear, zFar);
-
-    // see m_worldViewProjection in SetPerObjectConstants()
-    DirectX::XMMATRIX viewProjectionMatrix =
-        camera->GetViewMatrix() *
-        camera->GetPerspectiveMatrix();
-    DirectX::XMMATRIX invViewProjectionMatrix = DirectX::XMMatrixInverse(NULL, viewProjectionMatrix);
-
-    float nearZ = zNear;
-    DirectX::XMVECTOR cameraPos = camera->GetEyePos();
-    DirectX::XMMATRIX viewRotation = camera->GetViewMatrix();
-
     // setup vertex buffer
     LightingVertex* vertexBuffer = (LightingVertex*)Map(m_deferred.m_lightingVertexBuffer);
-    vertexBuffer[0].m_position = DirectX::XMFLOAT2(0, 0);
-    vertexBuffer[1].m_position = DirectX::XMFLOAT2(0, 1);
-    vertexBuffer[2].m_position = DirectX::XMFLOAT2(1, 0);
-    vertexBuffer[3].m_position = DirectX::XMFLOAT2(1, 1);
-
-    // http://gamedevs.org/uploads/deferred-shading-tutorial.pdf shows how to use gluUnProject() to generate uvs we'll need
-    // http://myweb.lmu.edu/dondi/share/cg/unproject-explained.pdf seems to say unproject merely converts a screen space position to a worldspace one
-    // since we don't have a model matrix, and our coordinates are afaik in homogenous space (not in pixel coordinates)
-    // i'm assuming we just transform the points by m_invViewProjectionMatrix
-    for (unsigned int i = 0; i < 4; ++i)
-    {
-        // so this is my fairly lame approximation of "Listing 19"
-        DirectX::XMFLOAT2& pos2d = vertexBuffer[i].m_position;
-
-        DirectX::XMVECTOR vec = DirectX::XMLoadFloat3(&DirectX::XMFLOAT3(pos2d.x, pos2d.y, nearZ));
-        vec = DirectX::XMVector3Transform(vec, invViewProjectionMatrix);
-        vec = DirectX::XMVectorSubtract(vec, cameraPos);
-        vec = DirectX::XMVector3Normalize(vec);
-        vec = DirectX::XMVector3Transform(vec, viewRotation);
-
-        DirectX::XMStoreFloat2(&vertexBuffer[i].m_view, vec);
-
-        pos2d.x = (pos2d.x * 2.0f) - 1.0f;
-        pos2d.y = (pos2d.y * 2.0f) - 1.0f;
-    }
+    memcpy(vertexBuffer, DeferredData::s_deferredVertexBuffer, sizeof(DeferredData::s_deferredVertexBuffer));
     Unmap(m_deferred.m_lightingVertexBuffer);
 
     // set shaders and vertex buffer
