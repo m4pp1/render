@@ -193,7 +193,6 @@ private:
     // see cbPerFrame in SimplePixel.hlsl
     struct PerFramePixelConstantBuffer
     {
-        DirectX::XMVECTOR   m_eyeWorldPos;
         DirectX::XMFLOAT3   m_lightDir;
         float               m_ambient;
     };

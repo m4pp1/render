@@ -3,9 +3,8 @@
 //--------------------------------------------------------------------------------------
 cbuffer cbPerFrame : register(b0)
 {
-    float4      g_vEyeWorldPos        : packoffset(c0); // remove me
-    float3      g_vLightDir           : packoffset(c1);
-    float       g_fAmbient : packoffset(c1.w);
+    float3      g_vLightDir         : packoffset(c0);
+    float       g_fAmbient          : packoffset(c0.w);
 };
 
 cbuffer cbPerObjectGeneric : register(b1)
