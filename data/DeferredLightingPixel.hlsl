@@ -32,8 +32,7 @@ SamplerState g_depthSampler : register(s3);
 struct PSInput
 {
     float4 vPosition    : SV_POSITION;
-    float2 vUV   : TEXCOORD0;
-    //float2 vView : TEXCOORD1;
+    float2 vUV          : TEXCOORD0;
     float3 vViewRay     : TEXCOORD1;
 };
 

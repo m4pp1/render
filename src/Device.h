@@ -239,7 +239,7 @@ private:
         static const unsigned int Num = 4;
 
         DirectX::XMFLOAT2   m_position;
-        //DirectX::XMFLOAT2   m_view;
+        DirectX::XMFLOAT2   m_texCoord;
     };
 
     void CreateDeferredResources();
@@ -254,6 +254,8 @@ private:
     // bundle all the deferred member together for clarity
     struct DeferredData
     {
+        static LightingVertex s_deferredVertexBuffer[LightingVertex::Num];
+
         class DX11RenderTargetTexture* m_targetDiffuse;
         class DX11RenderTargetTexture* m_targetSpecular;
         class DX11RenderTargetTexture* m_targetNormal;

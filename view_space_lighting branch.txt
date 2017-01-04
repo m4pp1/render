@@ -62,3 +62,10 @@ still messy, but faster
 ###
 
 incremental cleanup: vs and ps
+
+###
+
+more cleanup
+- pass both POSITION and TEXCOORD to vs to remove work
+  these are precalculated in a static buffers
+- remove dead code
