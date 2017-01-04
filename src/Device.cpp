@@ -892,15 +892,25 @@ void Device::SetPerFrameConstants()
 
     // calculate lightVector
 
-    DirectX::XMMATRIX viewMatrix = DirectX::XMMatrixInverse(NULL, camera->GetViewMatrix());
+    DirectX::XMMATRIX viewMatrix = camera->GetViewMatrix();
     viewMatrix.r[3] = DirectX::g_XMIdentityR3; // clear out the translation
 
-    DirectX::XMVECTOR lightVector = DirectX::XMLoadFloat3(&DirectX::XMFLOAT3(-1, 1.0f, 0));
-    lightVector = DirectX::XMVector3Normalize(lightVector);
-    if (GetAsyncKeyState(VK_SHIFT) != 0)
-        lightVector = DirectX::XMVector3Transform(lightVector, viewMatrix); // without this, we are rotating the camera, but the light stats still
+    bool worldSpaceLight = (GetAsyncKeyState(VK_SHIFT) != 0);
 
-    Locators::Queue(DirectX::XMMatrixTranslationFromVector(DirectX::XMVectorScale(lightVector, 5.0f))); // debug: render the light's position
+    DirectX::XMVECTOR lightVector = DirectX::XMLoadFloat3(&DirectX::XMFLOAT3(-1, 1.0f, 0));
+    DirectX::XMVECTOR orgLightVector = lightVector;
+
+    if (worldSpaceLight)
+        lightVector = DirectX::XMVector3Transform(lightVector, viewMatrix); // without this, we are rotating the camera, but the light stats still
+    lightVector = DirectX::XMVector3Normalize(lightVector);
+
+    // debug: render the light's position
+    DirectX::XMMATRIX locatorMatrix = DirectX::XMMatrixTranslationFromVector(DirectX::XMVectorScale(orgLightVector, 25.0f));
+    DirectX::XMMATRIX invViewMatrix = DirectX::XMMatrixInverse(NULL, camera->GetViewMatrix());
+    invViewMatrix.r[3] = DirectX::g_XMIdentityR3; // clear out the translation
+    if (worldSpaceLight == FALSE)
+        locatorMatrix = DirectX::XMMatrixMultiply(locatorMatrix, invViewMatrix);
+    Locators::Queue(locatorMatrix);
 
     // store data in various constant buffers
 
@@ -915,9 +925,13 @@ void Device::SetPerFrameConstants()
     {
         PerFramePixelConstantBuffer* cb = pixel.Map();
 
+        lightVector = DirectX::XMVector3Normalize(lightVector);
+
         DirectX::XMStoreFloat3(&cb->m_lightDir, lightVector);
 
         cb->m_ambient = g_ambient;
+
+        cb->m_invView = DirectX::XMMatrixTranspose(DirectX::XMMatrixInverse(NULL, camera->GetViewMatrix()));
 
         pixel.Unmap();
     }

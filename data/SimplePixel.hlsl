@@ -5,6 +5,7 @@ cbuffer cbPerFrame : register(b0)
 {
     float3      g_vLightDir         : packoffset(c0);
     float       g_fAmbient          : packoffset(c0.w);
+    matrix      g_mInvView          : packoffset(c1); // next is c5
 };
 
 cbuffer cbPerObjectGeneric : register(b1)
@@ -121,6 +122,8 @@ void main(PS_INPUT Input, out PS_OUTPUT Output)
 {
     float4 colour = float4(1,1,1,1);
 
+    float3 lightDir = normalize(g_vLightDir);
+
     #ifdef DIFFUSE_TEXTURE
     colour = g_diffuseTexture.Sample(g_diffuseSampler, DIFFUSE_TEXTURE_TEXCOORD);
     #endif
@@ -148,7 +151,7 @@ void main(PS_INPUT Input, out PS_OUTPUT Output)
         float scale = 0.7f;
         vBump.x = (fHeightR - fHeightL) * scale;
         vBump.y = (fHeightT - fHeightB) * scale;
-        vBump.z = 1.0f - sqrt(
+        vBump.z = /*1.0f - */sqrt(
             (vBump.y * vBump.y) +
             (vBump.x * vBump.x));
         vBump = normalize(vBump);
@@ -188,6 +191,9 @@ void main(PS_INPUT Input, out PS_OUTPUT Output)
         float3 vertexToEye = -normalize(-Input.vPositionView); // double negative
         float3 lightReflect = normalize(reflect(vertexToEye, Input.vNormal));
 
+        // transform reflect vector back to world space for the texture lookup
+        lightReflect = mul(lightReflect, g_mInvView);
+
         colour.rgb += g_reflectTexture.Sample(g_reflectSampler, lightReflect).rgb * g_fReflectivity;
     }
     #endif
@@ -217,7 +223,7 @@ void main(PS_INPUT Input, out PS_OUTPUT Output)
     //
 
     #ifdef DIFFUSE_LIGHTING
-    float fDiffuse = saturate(dot(g_vLightDir, Input.vNormal));
+    float fDiffuse = saturate(dot(lightDir, Input.vNormal));
     colour.rgb *= (fDiffuse + g_fAmbient);
     #endif
 
@@ -230,11 +236,11 @@ void main(PS_INPUT Input, out PS_OUTPUT Output)
         float3 vertexToEye = normalize(-Input.vPositionView);
 
         #if 1 // Blinn–Phong
-        float3 L = g_vLightDir; // nb. not negated. so presumably my light vector is wrong
+        float3 L = lightDir; // nb. not negated. so presumably my light vector is wrong
         float3 halfVector = normalize(L + vertexToEye);
         float fSpecular = saturate(dot(Input.vNormal, halfVector));
         #else // full Phong (reflect() is expensive)
-        float3 lightReflect = normalize(reflect(-g_vLightDir, Input.vNormal));
+        float3 lightReflect = normalize(reflect(-lightDir, Input.vNormal));
         float fSpecular = saturate(dot(vertexToEye, lightReflect));
         #endif
 
@@ -254,6 +260,10 @@ void main(PS_INPUT Input, out PS_OUTPUT Output)
     #ifdef REFLECT_TEXTURE
     float3 vertexToEye = -normalize( - Input.vPositionView); // double negative
     float3 lightReflect = normalize(reflect(vertexToEye, Input.vNormal));
+
+
+    // transform reflect vector back to world space for the texture lookup
+    lightReflect = mul(lightReflect, g_mInvView);
 
     colour.rgb += g_reflectTexture.Sample(g_reflectSampler, lightReflect).rgb * g_fReflectivity;
     #endif

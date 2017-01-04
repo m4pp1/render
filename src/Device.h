@@ -195,6 +195,7 @@ private:
     {
         DirectX::XMFLOAT3   m_lightDir;
         float               m_ambient;
+        DirectX::XMMATRIX   m_invView;
     };
 
     // see cbPerObjectGeneric in SimpleVertex.hlsl

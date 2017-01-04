@@ -185,7 +185,7 @@ Material* AssImpLoadMaterial(aiMaterial* data, const std::string& name)
             }
 
             TextureSetup textureSetup;
-            textureSetup.m_path = "SwissCastle.png"; // png is blurred, jpg is clean
+            textureSetup.m_path = "SwissCastle.jpg"; // png is blurred, jpg is clean
             textureSetup.m_isCubeMap = true;
             textureSetup.m_sampler.m_uAddressing = TextureSamplerSetup::Addressing_Clamp;
             textureSetup.m_sampler.m_vAddressing = TextureSamplerSetup::Addressing_Clamp;
