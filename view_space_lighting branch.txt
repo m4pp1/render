@@ -69,3 +69,20 @@ more cleanup
 - pass both POSITION and TEXCOORD to vs to remove work
   these are precalculated in a static buffers
 - remove dead code
+
+###
+
+viewspace cleanup (nb. ladybird envmap fixed elsewhere)
+- Device.h: remove TANGENT_SPACE_LIGHTING, everything is now view space
+- Device.cpp: ligh code reordered for clarity. view space light toggle on SHIFT remains (clunky as it is)
+- ShaderCodeSetup.cpp: remove passthrough of TANGENT_SPACE_LIGHTING (we're always viewspace)
+- AssImpMaterialLoader.cpp: remove some dead hacks
+- SimpleVertex.hlsl: always use vPositionView 
+- SimplePixel.hlsl: 
+  - always use vPositionView
+  > note to remove g_vEyePosWorld (global search this, some in DeferredLightingPixel.hlsl too)
+  > note double negative
+  - remove the dead code inside TANGENT_SPACE_LIGHTING, it's been shared for a while now
+  > note: two vertexToEye locals exist. bit sloppy
+- DeferredLightingPixel.hlsl: vPositionView is the correct name
+> NOTE: env map in forward rendering is still using view space, when should be world (this is fixed in view_space_lighting branch)

@@ -55,7 +55,7 @@ PSOutput main(PSInput Input)
 
     // reconstruct position
     float linearDepth = g_vDepthPlanes.y / (depth - g_vDepthPlanes.x);
-    float3 vPositionWorld = Input.vViewRay * linearDepth;
+    float3 vPositionView = Input.vViewRay * linearDepth;
 
     // final colour
     float3 colour = diffuse.rgb;
@@ -65,7 +65,7 @@ PSOutput main(PSInput Input)
     colour.rgb *= (fDiffuse + g_fAmbient);
 
     // specular
-    float3 vertexToEye = normalize(/*g_vEyeWorldPos.xyz*/ - vPositionWorld);
+    float3 vertexToEye = normalize(/*g_vEyeWorldPos.xyz*/ -vPositionView);
 
     #if 1 // Blinn–Phong (TODO: use a define, shared with SimplePixel.hlsl)
     float3 L = g_vLightDir; // nb. not negated. so presumably my light vector is wrong
@@ -81,6 +81,6 @@ PSOutput main(PSInput Input)
     // final 
     PSOutput ret;
     ret.finalColour = float4(colour, 1.0f); // or maybe: a = diffuse.a?
-    ret.position = float4(vPositionWorld,0);
+    ret.position = float4(vPositionView,0);
     return ret;
 }

@@ -5,7 +5,6 @@
 #include "Material/Material.inl"
 #include "DebugUtil/Log.h"
 #include "Loader/AssImp/AssImpLoaderHacks.h"
-#include "Device.h" // purely for TANGENT_SPACE_LIGHTING debug
 
 #include "contrib/assimp/include/material.h"
 
@@ -118,11 +117,7 @@ Material* AssImpLoadMaterial(aiMaterial* data, const std::string& name)
                 float shininessStrength;
                 if (data->Get(AI_MATKEY_SHININESS, shininessStrength) == aiReturn_SUCCESS)
                 {
-#if defined(TANGENT_SPACE_LIGHTING) && 0 // seems to want really low numbers
-                    materialSetup.m_specularColour.w = 0.7f; // the lower the number, the quicker we go to white
-#else
                     pixelData->m_matSpecularColourShininess.w = shininessStrength; // the lower the number, the quicker we go to white
-#endif
                 }
 
                 // not really sure about this. when absent, specularColour is fine

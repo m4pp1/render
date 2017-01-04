@@ -890,6 +890,20 @@ void Device::SetPerFrameConstants()
 {
     Camera* camera = GetCamera();
 
+    // calculate lightVector
+
+    DirectX::XMMATRIX viewMatrix = DirectX::XMMatrixInverse(NULL, camera->GetViewMatrix());
+    viewMatrix.r[3] = DirectX::g_XMIdentityR3; // clear out the translation
+
+    DirectX::XMVECTOR lightVector = DirectX::XMLoadFloat3(&DirectX::XMFLOAT3(-1, 1.0f, 0));
+    lightVector = DirectX::XMVector3Normalize(lightVector);
+    if (GetAsyncKeyState(VK_SHIFT) != 0)
+        lightVector = DirectX::XMVector3Transform(lightVector, viewMatrix); // without this, we are rotating the camera, but the light stats still
+
+    Locators::Queue(DirectX::XMMatrixTranslationFromVector(DirectX::XMVectorScale(lightVector, 5.0f))); // debug: render the light's position
+
+    // store data in various constant buffers
+
     ConstantBufferMapHelper<PerFrameVertexConstantBuffer> vertex(m_immediateContext, m_perFrameVertexConstantBuffer);
     {
         PerFrameVertexConstantBuffer* cb = vertex.Map();
@@ -897,24 +911,12 @@ void Device::SetPerFrameConstants()
     }
     vertex.SetVertex(VertexConstantBufferID_PerFrame);
 
-    DirectX::XMVECTOR lightVector = DirectX::XMLoadFloat3(&DirectX::XMFLOAT3(-1, 1.0f, 0));
-    //DirectX::XMVECTOR origLightVector = DirectX::XMLoadFloat3(&DirectX::XMFLOAT3(0, 1.0f, 1));
-
     ConstantBufferMapHelper<PerFramePixelConstantBuffer> pixel(m_immediateContext, m_perFramePixelConstantBuffer);
     {
         PerFramePixelConstantBuffer* cb = pixel.Map();
 
         cb->m_eyeWorldPos = camera->GetEyePos();
 
-        lightVector = DirectX::XMVector3Normalize(lightVector);
-
-        DirectX::XMMATRIX viewMatrix = DirectX::XMMatrixInverse(NULL, camera->GetViewMatrix());
-        viewMatrix.r[3] = DirectX::g_XMIdentityR3; // clear out the translation
-
-#ifndef TANGENT_SPACE_LIGHTING
-        if (GetAsyncKeyState(VK_SHIFT) != 0)
-            lightVector = DirectX::XMVector3Transform(lightVector, viewMatrix); // without this, we are rotating the camera, but the light stats still
-#endif
         DirectX::XMStoreFloat3(&cb->m_lightDir, lightVector);
 
         cb->m_ambient = g_ambient;
@@ -926,10 +928,6 @@ void Device::SetPerFrameConstants()
     #ifdef DEFERRED_LIGHTING // copy values to deferred CB now, while we have the transformed light vector available
     SetDeferredConstants(lightVector, camera);
     #endif
-
-    // debug: render the light's position
-    Locators::Queue(DirectX::XMMatrixTranslationFromVector(DirectX::XMVectorScale(lightVector, 5.0f)));
-//    Locators::Render(DirectX::XMMatrixTranslation(0, 5, 0));
 }
 
 void Device::SetPerObjectConstants(const DirectX::XMMATRIX& objectWorldMatrix)

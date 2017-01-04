@@ -64,10 +64,6 @@ void ShaderCodeSetup::AddLightingDefines()
     if (hasLightingDefine)
     {
         // apply engine-wide defines
-        #ifdef TANGENT_SPACE_LIGHTING
-        AddDefine("TANGENT_SPACE_LIGHTING", "1");
-        #endif
-
         #ifdef DEFERRED_LIGHTING
         AddDefine("DEFERRED_LIGHTING", "1");
         #endif

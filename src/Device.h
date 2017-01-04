@@ -1,8 +1,6 @@
 #pragma once
 #include <DirectXMath.h>
 
-//#define TANGENT_SPACE_LIGHTING
-
 #define DEFERRED_LIGHTING
 
 #include "DebugUtil/ResourceName.h"

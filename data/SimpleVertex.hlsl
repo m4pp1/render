@@ -85,11 +85,7 @@ struct VS_OUTPUT
     #endif
 
     #ifdef SPECULAR_LIGHTING
-        #ifdef TANGENT_SPACE_LIGHTING
-            float3 vPositionView : TEXCOORD3;
-        #else
-            float3 vPositionWorld : TEXCOORD3;
-        #endif
+    float3 vPositionView : TEXCOORD3;
     #endif
 
     #ifdef HEIGHTMAP_TEXTURE
@@ -134,18 +130,10 @@ VS_OUTPUT main(VS_INPUT Input)
     Output.vPositionClip = mul(outPosition, g_mWorldViewProjection);
     #endif
 
-    //#ifdef TANGENT_SPACE_LIGHTING
     float4x4 xform = g_mWorldView;
-    //#else
-    //float4x4 xform = g_mWorld;
-    //#endif
 
     #ifdef SPECULAR_LIGHTING
-        #ifdef TANGENT_SPACE_LIGHTING
-        Output.vPositionView = mul(outPosition, xform).xyz;
-        #else
-        Output.vPositionWorld = mul(outPosition, xform).xyz;
-        #endif
+    Output.vPositionView = mul(outPosition, xform).xyz;
     #endif
 
     #ifdef VERTEX_COLOURS
