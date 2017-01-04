@@ -55,38 +55,8 @@ PSOutput main(PSInput Input)
     float  depth    = g_depthTexture.Sample(    g_depthSampler,    Input.vUV).r;
 
     // reconstruct position
-    float3 vPositionWorld;
-    //vPositionWorld.z = -g_vDepthPlanes.y / (g_vDepthPlanes.x + depth);
-#if 0
-    vPositionWorld.xy = Input.vView.xy / g_fViewZ * vPositionWorld.z;
-    
-    //vPositionWorld.z += g_vEyeWorldPos.z;
-#elif 0
-
-    float4 viewPosH = mul(g_matInvProjection, float4(Input.vUV, depth, 1));
-    vPositionWorld = viewPosH.xyz / viewPosH.w;
-
-#else
-
     float linearDepth = g_vDepthPlanes.y / (depth - g_vDepthPlanes.x);
-    vPositionWorld = Input.vViewRay * linearDepth;
-/*
-
-    //vPositionWorld.z += g_vEyeWorldPos.z;
-
-    // Get x/w and y/w from the viewport position
-    float x =      Input.vUV.x  * 2 - 1;
-    float y = (1 - Input.vUV.y) * 2 - 1;
-    float4 vProjectedPos = float4(x, y, depth, 1.0f);
-    // Transform by the inverse projection matrix
-    float4 vPositionVS = mul(vProjectedPos, g_matInvProjection);
-    // Divide by w to get the view-space position
-    vPositionWorld = vPositionVS.xyz / vPositionVS.w;
-    */
-#endif
-
-
-    //vPositionWorld.xy += g_vEyeWorldPos.xy;
+    float3 vPositionWorld = Input.vViewRay * linearDepth;
 
     // final colour
     float3 colour = diffuse.rgb;
@@ -110,9 +80,6 @@ PSOutput main(PSInput Input)
     colour.rgb += pow(fSpecular, specular.a) * specular.rgb;
 
     // final 
-    //vPositionWorld.xy = 0;
-    //vPositionWorld.z = depth;
-
     PSOutput ret;
     ret.finalColour = float4(colour, 1.0f); // or maybe: a = diffuse.a?
     ret.position = float4(vPositionWorld,0);

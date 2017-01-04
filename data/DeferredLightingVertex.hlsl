@@ -25,13 +25,8 @@ void main( VSInput Input, out VSOutput Output)
     Output.vPosition.xy -= 1.0f;
 
     // fudge for upside down textures
-    Input.vPosition.y = 1 - Input.vPosition.y;
-
-    /*
-    Output.vUV       = (Input.vPosition.xy + 1.0f) / 2.0f;
-    Output.vView     = Input.vTexCoord;
-    */
-    Output.vUV = Input.vPosition.xy;
+    Output.vUV.x =     Input.vPosition.x;
+    Output.vUV.y = 1 - Input.vPosition.y;
 
     //
     float3 positionVS = mul(Output.vPosition, g_matInvProjection).xyz;

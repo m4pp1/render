@@ -58,3 +58,7 @@ still messy, but faster
   - then in the pixel shader, we reconstruct the depth (note: fixed plane values in cpp) and divide by linear depth
 - as before (though i forgot to note it), SimpleVertex is passing through vPositionWorld, though it's actually a view space position now
 - also as before, probably doesn't work in forward render any more (as its lighting is still worldspace, for starters)
+
+###
+
+incremental cleanup: vs and ps
