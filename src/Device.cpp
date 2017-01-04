@@ -1133,8 +1133,6 @@ void Device::SetDeferredConstants(DirectX::XMVECTOR lightVector, Camera* camera)
     {
         LightingPixelConstantBuffer* cb = pixel.Map();
 
-        cb->m_eyeWorldPos = camera->GetEyePos();
-
         DirectX::XMStoreFloat3(&cb->m_lightDir, lightVector);
         cb->m_ambient = g_ambient;
 

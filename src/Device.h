@@ -224,7 +224,6 @@ private:
 
     struct LightingPixelConstantBuffer
     {
-        DirectX::XMVECTOR   m_eyeWorldPos;
         DirectX::XMFLOAT3   m_lightDir;
         float               m_ambient;
         DirectX::XMFLOAT2   m_depthPlanes;

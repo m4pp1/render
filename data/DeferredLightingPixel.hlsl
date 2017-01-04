@@ -3,12 +3,11 @@
 //--------------------------------------------------------------------------------------
 cbuffer cbPerFrame : register(b0)
 {
-    float4      g_vEyeWorldPos          : packoffset(c0);
-    float3      g_vLightDir             : packoffset(c1);
-    float       g_fAmbient              : packoffset(c1.w);
-    float2      g_vDepthPlanes          : packoffset(c2);
-    float       g_fViewZ                : packoffset(c2.z);
-    float4x4    g_matInvProjection      : packoffset(c3);
+    float3      g_vLightDir             : packoffset(c0);
+    float       g_fAmbient              : packoffset(c0.w);
+    float2      g_vDepthPlanes          : packoffset(c1);
+    float       g_fViewZ                : packoffset(c1.z);
+    float4x4    g_matInvProjection      : packoffset(c2);
 };
 
 //--------------------------------------------------------------------------------------
@@ -65,7 +64,7 @@ PSOutput main(PSInput Input)
     colour.rgb *= (fDiffuse + g_fAmbient);
 
     // specular
-    float3 vertexToEye = normalize(/*g_vEyeWorldPos.xyz*/ -vPositionView);
+    float3 vertexToEye = normalize(-vPositionView);
 
     #if 1 // Blinn–Phong (TODO: use a define, shared with SimplePixel.hlsl)
     float3 L = g_vLightDir; // nb. not negated. so presumably my light vector is wrong
