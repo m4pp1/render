@@ -1,0 +1,50 @@
+view_space_lighting branch
+yeah, this has some hacks on top of the previous code
+- SimplePixel.hlsl
+	- normalized lightDir is calculated early
+	- vBump.z calculation changed ("1-" removed)
+	- somewhat confusingly the old TANGENT_SPACE_LIGHTING code is entirely "if 0"d out
+	  now the only difference is vertexToEye calculation
+	- REFLECT_TEXTURE code i think is removed
+- AssImpMaterialLoader.cpp:
+	- cube map switched for clean version.
+	- removed specular power hack in TANGENT_SPACE_LIGHTING
+- Device.cpp 
+	- camera view matrix no longer inversed for use in light vector calc
+	- shift function a bit more clear hopefully ('worldSpaceLight')
+	- i think light pos should render move consistently for view/world space light
+	- eyeWorldPos now set, but to 0 in TANGENT_SPACE_LIGHTING
+- Device.h
+	- turn on TANGENT_SPACE_LIGHTING
+- Render.cpp
+	- sceneCentre hacked to 0,0,0 (probably remove this)
+
+okay, 
+- removing render.cpp hack
+- fixing matrix to be 4x4 in vp
+- negating vertexToEye in ps
+we get everything working except the reflection i think
+this is because the vertex normal is now in view space and it used to be in world space
+we could pass both through, but it seems simpler to make the invView available, then we can just transform it back to world
+ah, we actually already have this in g_mView
+- we also have to pass though invView and we can transform lightReflect by this
+note: we double calc vertexToEye
+
+
+fixes for view space specular (note: only tested with TANGENT_SPACE_LIGHTING defined)
+- fix SimpleVertex to transform by 4x4, or we lose position
+- SimplePixel now needs to negates vertexToEye (bit weird, but seems to do the job)
+- added invView, which is now needed for reflections
+- restored sceneCentre
+- note: lady bird env map seems to be xz flipped, compare against https://clara.io/scenes
+
+##
+
+messy (and probably a bit slow, matrix mul per pixel), but functional
+ie. image in deferredPos1 reconstructed in deferredPos2, then lit
+- cpp: fix missing transpose in matInvProjection
+- ps: switch to using vPositionWorld version of shader (https://mynameismjp.wordpress.com/2009/03/10/reconstructing-position-from-depth/)
+  though use depth directly from depth buffer (ie. zbuffer stores 1/z), not reconstructed depth
+- vs: restore BODGE_ATTEMPT, which correctly ensures we target -1 to 1 in uv to the render target
+- vs: fix "y = -y" should have been changed to "y = 1 - y" after switching to 0..1 range for inputs
+- ps: remove g_vEyeWorldPos.xyz from lighting calculation as its now irrelevant (should probably be zerod, or removed entirely really)

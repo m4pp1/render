@@ -55,12 +55,12 @@ PSOutput main(PSInput Input)
 
     // reconstruct position
     float3 vPositionWorld;
-    vPositionWorld.z = -g_vDepthPlanes.y / (g_vDepthPlanes.x + depth);
+    //vPositionWorld.z = -g_vDepthPlanes.y / (g_vDepthPlanes.x + depth);
 #if 0
     vPositionWorld.xy = Input.vView.xy / g_fViewZ * vPositionWorld.z;
     
     //vPositionWorld.z += g_vEyeWorldPos.z;
-#elif 1
+#elif 0
 
     float4 viewPosH = mul(g_matInvProjection, float4(Input.vUV, depth, 1));
     vPositionWorld = viewPosH.xyz / viewPosH.w;
@@ -72,7 +72,7 @@ PSOutput main(PSInput Input)
     // Get x/w and y/w from the viewport position
     float x =      Input.vUV.x  * 2 - 1;
     float y = (1 - Input.vUV.y) * 2 - 1;
-    float4 vProjectedPos = float4(x, y, vPositionWorld.z, 1.0f);
+    float4 vProjectedPos = float4(x, y, depth, 1.0f);
     // Transform by the inverse projection matrix
     float4 vPositionVS = mul(vProjectedPos, g_matInvProjection);
     // Divide by w to get the view-space position
@@ -90,7 +90,7 @@ PSOutput main(PSInput Input)
     colour.rgb *= (fDiffuse + g_fAmbient);
 
     // specular
-    float3 vertexToEye = normalize(g_vEyeWorldPos.xyz - vPositionWorld);
+    float3 vertexToEye = normalize(/*g_vEyeWorldPos.xyz*/ - vPositionWorld);
 
     #if 1 // Blinn–Phong (TODO: use a define, shared with SimplePixel.hlsl)
     float3 L = g_vLightDir; // nb. not negated. so presumably my light vector is wrong

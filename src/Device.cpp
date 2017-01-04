@@ -1125,7 +1125,7 @@ void Device::SetDeferredConstants(DirectX::XMVECTOR lightVector, Camera* camera)
 
         cb->m_viewZ = zNear;
 
-        cb->m_matInvProjection = DirectX::XMMatrixInverse(NULL, camera->GetPerspectiveMatrix());
+        cb->m_matInvProjection = DirectX::XMMatrixTranspose(DirectX::XMMatrixInverse(NULL, camera->GetPerspectiveMatrix()));
         //cb->m_matInvProjection = DirectX::XMMatrixInverse(NULL, camera->GetViewMatrix() * camera->GetPerspectiveMatrix());
 
         pixel.Unmap();
