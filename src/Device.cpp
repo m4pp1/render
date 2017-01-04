@@ -1061,7 +1061,8 @@ void Device::CreateDeferredResources()
     m_deferred.m_targetPosition1 = (DX11RenderTargetTexture*)CreateRenderTarget(ResourceName("DeferredPos1"), m_width, m_height);
     m_deferred.m_targetPosition2 = (DX11RenderTargetTexture*)CreateRenderTarget(ResourceName("DeferredPos2"), m_width, m_height);
 
-    m_deferred.m_lightingPixelConstantBuffer = CreateConstantBuffer(std::string("lightingPCB"), NULL, sizeof(LightingPixelConstantBuffer), true);
+    m_deferred.m_lightingPixelConstantBuffer  = CreateConstantBuffer(std::string("lightingPCB"), NULL, sizeof(LightingPixelConstantBuffer), true);
+    m_deferred.m_lightingVertexConstantBuffer = CreateConstantBuffer(std::string("lightingVCB"), NULL, sizeof(LightingVertexConstantBuffer), true);
 
     TextureSamplerSetup samplerSetup;
     m_deferred.m_textureSampler = DX11TextureSampler::Create(m_device, samplerSetup);
@@ -1095,6 +1096,7 @@ void Device::DestroyDeferredResources()
     delete m_deferred.m_textureSampler;
 
     delete m_deferred.m_lightingPixelConstantBuffer;
+    delete m_deferred.m_lightingVertexConstantBuffer;
 
     delete m_deferred.m_targetDiffuse;
     delete m_deferred.m_targetSpecular;
@@ -1110,6 +1112,15 @@ void Device::SetDeferredConstants(DirectX::XMVECTOR lightVector, Camera* camera)
     float zNear, zFar;
     camera->GetZExtents(zNear, zFar);
 
+    ConstantBufferMapHelper<LightingVertexConstantBuffer> vertex(m_immediateContext, m_deferred.m_lightingVertexConstantBuffer);
+    {
+        LightingVertexConstantBuffer* cb = vertex.Map();
+
+        cb->m_matInvProjection = DirectX::XMMatrixTranspose(DirectX::XMMatrixInverse(NULL, camera->GetPerspectiveMatrix()));
+
+        vertex.Unmap();
+    }
+
     ConstantBufferMapHelper<LightingPixelConstantBuffer> pixel(m_immediateContext, m_deferred.m_lightingPixelConstantBuffer);
     {
         LightingPixelConstantBuffer* cb = pixel.Map();
@@ -1119,9 +1130,9 @@ void Device::SetDeferredConstants(DirectX::XMVECTOR lightVector, Camera* camera)
         DirectX::XMStoreFloat3(&cb->m_lightDir, lightVector);
         cb->m_ambient = g_ambient;
 
-        // calculate values to restore z buffer depth to scene depth, see "planes.x = " in http://gamedevs.org/uploads/deferred-shading-tutorial.pdf
-        cb->m_depthPlanes.x = - zFar / (zFar - zNear);
-        cb->m_depthPlanes.y = - zFar * zNear / (zFar - zNear);
+        // calculate values to restore z buffer depth to scene depth, see "ProjectionA = " in https://mynameismjp.wordpress.com/2010/09/05/position-from-depth-3/
+        cb->m_depthPlanes.x = zFar / (zFar - zNear);
+        cb->m_depthPlanes.y = (-zFar * zNear) / (zFar - zNear);
 
         cb->m_viewZ = zNear;
 
@@ -1187,7 +1198,10 @@ void Device::ApplyLighting()
     };
     m_immediateContext->PSSetShaderResources(0, 4, &rtv[0]);
 
-    // set constant buffer
+    // set constant buffers
+    ConstantBufferMapHelper<LightingPixelConstantBuffer> lightVertexCB(m_immediateContext, m_deferred.m_lightingVertexConstantBuffer);
+    lightVertexCB.SetVertex(0);
+
     ConstantBufferMapHelper<LightingPixelConstantBuffer> lightPixelCB(m_immediateContext, m_deferred.m_lightingPixelConstantBuffer);
     lightPixelCB.SetPixel(0);
 

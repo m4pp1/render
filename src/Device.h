@@ -219,6 +219,11 @@ private:
     class ConstantBuffer* m_perObjectPixelConstantBuffer;
 
 #ifdef DEFERRED_LIGHTING
+    struct LightingVertexConstantBuffer
+    {
+        DirectX::XMMATRIX   m_matInvProjection;
+    };
+
     struct LightingPixelConstantBuffer
     {
         DirectX::XMVECTOR   m_eyeWorldPos;
@@ -256,6 +261,7 @@ private:
         class DX11RenderTargetTexture* m_targetPosition2;
         TextureSampler* m_textureSampler;
 
+        class ConstantBuffer* m_lightingVertexConstantBuffer;
         class ConstantBuffer* m_lightingPixelConstantBuffer;
         Camera* m_lightingCamera;
 

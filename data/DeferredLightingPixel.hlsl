@@ -34,6 +34,7 @@ struct PSInput
     float4 vPosition    : SV_POSITION;
     float2 vUV   : TEXCOORD0;
     //float2 vView : TEXCOORD1;
+    float3 vViewRay     : TEXCOORD1;
 };
 
 struct PSOutput
@@ -67,6 +68,10 @@ PSOutput main(PSInput Input)
 
 #else
 
+    float linearDepth = g_vDepthPlanes.y / (depth - g_vDepthPlanes.x);
+    vPositionWorld = Input.vViewRay * linearDepth;
+/*
+
     //vPositionWorld.z += g_vEyeWorldPos.z;
 
     // Get x/w and y/w from the viewport position
@@ -77,6 +82,7 @@ PSOutput main(PSInput Input)
     float4 vPositionVS = mul(vProjectedPos, g_matInvProjection);
     // Divide by w to get the view-space position
     vPositionWorld = vPositionVS.xyz / vPositionVS.w;
+    */
 #endif
 
 
