@@ -28,7 +28,7 @@ public:
     static DX11TextureSampler* Create(ID3D11Device* device, const TextureSamplerSetup& setup)
     {
         D3D11_SAMPLER_DESC samplerDesc = {};
-        samplerDesc.Filter = /*D3D11_FILTER_MINIMUM_MIN_MAG_MIP_LINEAR*/D3D11_FILTER_MIN_MAG_MIP_POINT; // good?
+        samplerDesc.Filter = D3D11_FILTER_MIN_MAG_MIP_LINEAR/*D3D11_FILTER_MIN_MAG_MIP_POINT*/; // good?
 
         samplerDesc.AddressU = Convert(setup.m_uAddressing);
         samplerDesc.AddressV = Convert(setup.m_vAddressing);
