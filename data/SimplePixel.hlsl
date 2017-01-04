@@ -245,7 +245,7 @@ void main(PS_INPUT Input, out PS_OUTPUT Output)
     #else
         // additional ref, per http://stackoverflow.com/questions/26639402/specular-reflection-in-hlsl
         
-        float3 vertexToEye = normalize(g_vEyeWorldPos - Input.vPositionWorld);
+        float3 vertexToEye = normalize(/*g_vEyeWorldPos*/ - Input.vPositionWorld);
 
         #if 1 // Blinn–Phong
         float3 L = g_vLightDir; // nb. not negated. so presumably my light vector is wrong
