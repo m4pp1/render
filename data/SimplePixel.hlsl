@@ -120,6 +120,24 @@ struct PS_OUTPUT
 };
 
 //--------------------------------------------------------------------------------------
+// Helpers
+//--------------------------------------------------------------------------------------
+#ifdef REFLECT_TEXTURE
+float3 Reflect(
+    float3          vPositionView,
+    float3          vNormalView)
+{
+    float3 vertexToEye = -normalize(-vPositionView); // double negative
+    float3 lightReflect = normalize(reflect(vertexToEye, vNormalView));
+
+    // transform reflect vector back to world space for the texture lookup
+    lightReflect = mul(lightReflect, g_mInvView);
+
+    return g_reflectTexture.Sample(g_reflectSampler, lightReflect).rgb * g_fReflectivity;
+}
+#endif
+
+//--------------------------------------------------------------------------------------
 // Pixel Shader
 //--------------------------------------------------------------------------------------
 void main(PS_INPUT Input, out PS_OUTPUT Output)
@@ -155,7 +173,7 @@ void main(PS_INPUT Input, out PS_OUTPUT Output)
         float scale = 0.7f;
         vBump.x = (fHeightR - fHeightL) * scale;
         vBump.y = (fHeightT - fHeightB) * scale;
-        vBump.z = /*1.0f - */sqrt(
+        vBump.z = 1.0f - sqrt(
             (vBump.y * vBump.y) +
             (vBump.x * vBump.x));
         vBump = normalize(vBump);
@@ -191,25 +209,16 @@ void main(PS_INPUT Input, out PS_OUTPUT Output)
 
     // tbh: not really sure where this goes
     #ifdef REFLECT_TEXTURE
-    {
-        float3 vertexToEye = -normalize(-Input.vPositionView); // double negative
-        float3 lightReflect = normalize(reflect(vertexToEye, Input.vNormal));
-
-        // transform reflect vector back to world space for the texture lookup
-        lightReflect = mul(lightReflect, g_mInvView);
-
-        colour.rgb += g_reflectTexture.Sample(g_reflectSampler, lightReflect).rgb * g_fReflectivity;
-    }
+    colour.rgb += Reflect(Input.vPositionView, Input.vNormal);
     #endif
 
     // diffuse
     Output.diffuseColour = colour;
 
     // specular colour
-    #ifdef SPECULAR_TEXTURE
-    Output.specularColour.rgb = g_specularTexture.Sample(g_specularSampler, SPECULAR_TEXTURE_TEXCOORD).rrr;
-    #else
     Output.specularColour.rgb = 1.0f;
+    #ifdef SPECULAR_TEXTURE
+    Output.specularColour.rgb *= g_specularTexture.Sample(g_specularSampler, SPECULAR_TEXTURE_TEXCOORD).rrr;
     #endif
     Output.specularColour.rgb *= g_vMatSpecularColour;
 
@@ -246,21 +255,8 @@ void main(PS_INPUT Input, out PS_OUTPUT Output)
         g_fAmbient);
     #endif
 
-    //colour = float4(Input.vNormal, 1);
-
     #ifdef REFLECT_TEXTURE
-    float3 vertexToEye = -normalize( - Input.vPositionView); // double negative
-    float3 lightReflect = normalize(reflect(vertexToEye, Input.vNormal));
-
-
-    // transform reflect vector back to world space for the texture lookup
-    lightReflect = mul(lightReflect, g_mInvView);
-
-    colour.rgb += g_reflectTexture.Sample(g_reflectSampler, lightReflect).rgb * g_fReflectivity;
-    #endif
-
-    #ifdef LIGHTING
-    //colour += g_fAmbient * g_vAmbientColour;
+    colour.rgb += Reflect(Input.vPositionView, Input.vNormal);
     #endif
 
     Output.finalColour = colour;
