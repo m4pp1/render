@@ -253,7 +253,7 @@ void main(PS_INPUT Input, out PS_OUTPUT Output)
     //colour = float4(Input.vNormal, 1);
 
     #ifdef REFLECT_TEXTURE
-    float3 vertexToEye = -normalize( - Input.vPositionView);
+    float3 vertexToEye = -normalize( - Input.vPositionView); // double negative
     float3 lightReflect = normalize(reflect(vertexToEye, Input.vNormal));
 
     colour.rgb += g_reflectTexture.Sample(g_reflectSampler, lightReflect).rgb * g_fReflectivity;

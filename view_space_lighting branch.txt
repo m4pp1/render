@@ -80,9 +80,9 @@ viewspace cleanup (nb. ladybird envmap fixed elsewhere)
 - SimpleVertex.hlsl: always use vPositionView 
 - SimplePixel.hlsl: 
   - always use vPositionView
-  > note to remove g_vEyePosWorld (global search this, some in DeferredLightingPixel.hlsl too)
+  x note to remove g_vEyePosWorld (global search this, some in DeferredLightingPixel.hlsl too)
   > note double negative
   - remove the dead code inside TANGENT_SPACE_LIGHTING, it's been shared for a while now
-  > note: two vertexToEye locals exist. bit sloppy
+  > note: two vertexToEye locals exist. bit sloppy (leaving this until we merge TANGENT_SPACE_LIGHTING)
 - DeferredLightingPixel.hlsl: vPositionView is the correct name
 > NOTE: env map in forward rendering is still using view space, when should be world (this is fixed in view_space_lighting branch)
