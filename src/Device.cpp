@@ -1077,8 +1077,10 @@ void Device::CreateDeferredResources()
     m_deferred.m_targetDiffuse =  (DX11RenderTargetTexture*)CreateRenderTarget(ResourceName("DeferredDiffuse"),  m_width, m_height);
     m_deferred.m_targetSpecular = (DX11RenderTargetTexture*)CreateRenderTarget(ResourceName("DeferredSpecular"), m_width, m_height);
     m_deferred.m_targetNormal =   (DX11RenderTargetTexture*)CreateRenderTarget(ResourceName("DeferredNormal"),   m_width, m_height);
+    #ifdef DEFERRED_LIGHTING_DEBUG_POS_BUFFER
     m_deferred.m_targetPosition1 = (DX11RenderTargetTexture*)CreateRenderTarget(ResourceName("DeferredPos1"), m_width, m_height);
     m_deferred.m_targetPosition2 = (DX11RenderTargetTexture*)CreateRenderTarget(ResourceName("DeferredPos2"), m_width, m_height);
+    #endif
 
     m_deferred.m_lightingPixelConstantBuffer  = CreateConstantBuffer(std::string("lightingPCB"), NULL, sizeof(LightingPixelConstantBuffer), true);
     m_deferred.m_lightingVertexConstantBuffer = CreateConstantBuffer(std::string("lightingVCB"), NULL, sizeof(LightingVertexConstantBuffer), true);
@@ -1089,6 +1091,11 @@ void Device::CreateDeferredResources()
     // create shaders & vertex buffer
     ShaderCodeSetup vertexSetup(ShaderType_Vertex, "DeferredLightingVertex.hlsl", true);
     ShaderCodeSetup pixelSetup (ShaderType_Pixel,  "DeferredLightingPixel.hlsl", true);
+
+    vertexSetup.AddDefine("LIGHTING", "1");
+    pixelSetup.AddDefine("LIGHTING", "1");
+    vertexSetup.AddLightingDefines();
+    pixelSetup.AddLightingDefines();
 
     std::unique_ptr<ShaderCode> vertexShaderCode = std::unique_ptr<ShaderCode>(Compile(vertexSetup));
     std::unique_ptr<ShaderCode> pixelShaderCode = std::unique_ptr<ShaderCode>(Compile(pixelSetup));
@@ -1121,8 +1128,10 @@ void Device::DestroyDeferredResources()
     delete m_deferred.m_targetDiffuse;
     delete m_deferred.m_targetSpecular;
     delete m_deferred.m_targetNormal;
+    #ifdef DEFERRED_LIGHTING_DEBUG_POS_BUFFER
     delete m_deferred.m_targetPosition1;
     delete m_deferred.m_targetPosition2;
+    #endif
 }
 
 void Device::SetDeferredConstants(DirectX::XMVECTOR lightVector, Camera* camera)
@@ -1171,26 +1180,30 @@ void Device::SetMainPassDeferredTargets()
 {
     ClearShaderResources();
 
-    Texture* mrt[4] =
+    Texture* mrt[] =
     { 
         m_deferred.m_targetDiffuse, 
         m_deferred.m_targetSpecular, 
         m_deferred.m_targetNormal,
+        #ifdef DEFERRED_LIGHTING_DEBUG_POS_BUFFER
         m_deferred.m_targetPosition1,
+        #endif
     };
 
-    SetRenderTargets(mrt, 4, m_depthStencilTexture);
+    SetRenderTargets(mrt, sizeof(mrt) / sizeof(mrt[0]), m_depthStencilTexture);
 }
 
 void Device::ApplyLighting()
 {
     // set back buffer as target, but with no depth buffer (as we'll be READING from that z buffer)
-    ID3D11RenderTargetView* mrt[2] =
+    ID3D11RenderTargetView* mrt[] =
     {
         m_backBuffer,
+        #ifdef DEFERRED_LIGHTING_DEBUG_POS_BUFFER
         m_deferred.m_targetPosition2->m_renderTargetView,
+        #endif
     };
-    InternalSetRenderTargets(2, mrt, NULL);
+    InternalSetRenderTargets(sizeof(mrt) / sizeof(mrt[0]), mrt, NULL);
 
     // clear the back buffer
     Clear();
@@ -1201,14 +1214,14 @@ void Device::ApplyLighting()
         m_immediateContext->PSSetSamplers((UINT)i, 1, &deviceSampler->m_samplerState);
 
     // setup source textures (see DeferredLightingPixel.hlsl texture definitions)
-    ID3D11ShaderResourceView* rtv[4] =
+    ID3D11ShaderResourceView* rtv[] =
     {
         m_deferred.m_targetDiffuse->m_shaderResourceView,
         m_deferred.m_targetSpecular->m_shaderResourceView,
         m_deferred.m_targetNormal->m_shaderResourceView,
         m_depthStencilTexture->m_shaderResourceView
     };
-    m_immediateContext->PSSetShaderResources(0, 4, &rtv[0]);
+    m_immediateContext->PSSetShaderResources(0, sizeof(rtv) / sizeof(rtv[0]), &rtv[0]);
 
     // set constant buffers
     ConstantBufferMapHelper<LightingPixelConstantBuffer> lightVertexCB(m_immediateContext, m_deferred.m_lightingVertexConstantBuffer);

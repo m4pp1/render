@@ -2,6 +2,7 @@
 #include <DirectXMath.h>
 
 #define DEFERRED_LIGHTING
+//#define DEFERRED_LIGHTING_DEBUG_POS_BUFFER
 
 #include "DebugUtil/ResourceName.h"
 
@@ -256,8 +257,11 @@ private:
         class DX11RenderTargetTexture* m_targetDiffuse;
         class DX11RenderTargetTexture* m_targetSpecular;
         class DX11RenderTargetTexture* m_targetNormal;
+        #ifdef DEFERRED_LIGHTING_DEBUG_POS_BUFFER
         class DX11RenderTargetTexture* m_targetPosition1;
         class DX11RenderTargetTexture* m_targetPosition2;
+        #endif
+
         TextureSampler* m_textureSampler;
 
         class ConstantBuffer* m_lightingVertexConstantBuffer;

@@ -38,7 +38,9 @@ struct PSInput
 struct PSOutput
 {
     float4 finalColour : SV_TARGET0;
+    #ifdef DEFERRED_LIGHTING_DEBUG_POS_BUFFER
     float4 position    : SV_TARGET1;
+    #endif
 };
 
 //--------------------------------------------------------------------------------------
@@ -79,7 +81,12 @@ PSOutput main(PSInput Input)
 
     // final 
     PSOutput ret;
+
     ret.finalColour = float4(colour, 1.0f); // or maybe: a = diffuse.a?
+
+    #ifdef DEFERRED_LIGHTING_DEBUG_POS_BUFFER
     ret.position = float4(vPositionView,0);
+    #endif
+
     return ret;
 }

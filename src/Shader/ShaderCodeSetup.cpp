@@ -67,6 +67,10 @@ void ShaderCodeSetup::AddLightingDefines()
         #ifdef DEFERRED_LIGHTING
         AddDefine("DEFERRED_LIGHTING", "1");
         #endif
+
+        #ifdef DEFERRED_LIGHTING_DEBUG_POS_BUFFER
+        AddDefine("DEFERRED_LIGHTING_DEBUG_POS_BUFFER", "1");
+        #endif
     }
     // else we'll assume it's something to be done after lighting (eg. debug rendering)
 }
