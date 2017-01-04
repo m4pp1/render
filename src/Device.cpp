@@ -1094,6 +1094,13 @@ void Device::CreateDeferredResources()
 
     vertexSetup.AddDefine("LIGHTING", "1");
     pixelSetup.AddDefine("LIGHTING", "1");
+
+    vertexSetup.AddDefine("DIFFUSE_LIGHTING", "1");
+    pixelSetup.AddDefine("DIFFUSE_LIGHTING", "1");
+
+    vertexSetup.AddDefine("SPECULAR_LIGHTING", "1");
+    pixelSetup.AddDefine("SPECULAR_LIGHTING", "1");
+
     vertexSetup.AddLightingDefines();
     pixelSetup.AddLightingDefines();
 

@@ -1,3 +1,5 @@
+#include "Lighting.hlsl"
+
 //--------------------------------------------------------------------------------------
 // Globals
 //--------------------------------------------------------------------------------------
@@ -226,38 +228,23 @@ void main(PS_INPUT Input, out PS_OUTPUT Output)
     // forward rendering code
     //
 
-    #ifdef DIFFUSE_LIGHTING
-    float fDiffuse = saturate(dot(lightDir, Input.vNormal));
-    colour.rgb *= (fDiffuse + g_fAmbient);
+    float3 specColour = float3(1, 1, 1);
+
+    #ifdef SPECULAR_TEXTURE
+    specColour *= g_specularTexture.Sample(g_specularSampler, SPECULAR_TEXTURE_TEXCOORD).rrr;
     #endif
 
-    #if defined(SPECULAR_LIGHTING) && 1
-
-    //if (fDiffuse > 0) // needed? (yup, otherwise we specular light the backface)
-    {
-        // additional ref, per http://stackoverflow.com/questions/26639402/specular-reflection-in-hlsl
-        
-        float3 vertexToEye = normalize(-Input.vPositionView);
-
-        #if 1 // Blinn–Phong
-        float3 L = lightDir; // nb. not negated. so presumably my light vector is wrong
-        float3 halfVector = normalize(L + vertexToEye);
-        float fSpecular = saturate(dot(Input.vNormal, halfVector));
-        #else // full Phong (reflect() is expensive)
-        float3 lightReflect = normalize(reflect(-lightDir, Input.vNormal));
-        float fSpecular = saturate(dot(vertexToEye, lightReflect));
-        #endif
-
-        fSpecular = pow(fSpecular, g_vMatSpecularShininess);
-
-        #ifdef SPECULAR_TEXTURE
-        fSpecular *= g_specularTexture.Sample(g_specularSampler, SPECULAR_TEXTURE_TEXCOORD).r;
-        #endif
-
-        colour.rgb += (g_vMatSpecularColour * fSpecular);
-    }
-
-    #endif // SPECULAR_LIGHTING
+    #ifdef LIGHTING
+    float3 pos = Input.vPositionView;
+    colour.rgb = ApplyLighting(
+        pos,
+        Input.vNormal,
+        colour.rgb,
+        specColour,
+        g_vMatSpecularShininess,
+        lightDir,
+        g_fAmbient);
+    #endif
 
     //colour = float4(Input.vNormal, 1);
 

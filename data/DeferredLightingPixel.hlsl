@@ -1,3 +1,5 @@
+#include "Lighting.hlsl"
+
 //--------------------------------------------------------------------------------------
 // Globals
 //--------------------------------------------------------------------------------------
@@ -58,26 +60,15 @@ PSOutput main(PSInput Input)
     float linearDepth = g_vDepthPlanes.y / (depth - g_vDepthPlanes.x);
     float3 vPositionView = Input.vViewRay * linearDepth;
 
-    // final colour
-    float3 colour = diffuse.rgb;
-
-    // diffuse
-    float fDiffuse = saturate(dot(g_vLightDir, normal));
-    colour.rgb *= (fDiffuse + g_fAmbient);
-
-    // specular
-    float3 vertexToEye = normalize(-vPositionView);
-
-    #if 1 // Blinn–Phong (TODO: use a define, shared with SimplePixel.hlsl)
-    float3 L = g_vLightDir; // nb. not negated. so presumably my light vector is wrong
-    float3 halfVector = normalize(L + vertexToEye);
-    float fSpecular = saturate(dot(normal, halfVector));
-    #else // full Phong (reflect() is expensive)
-    float3 lightReflect = normalize(reflect(-g_vLightDir, normal));
-    float fSpecular = saturate(dot(vertexToEye, lightReflect));
-    #endif
-
-    colour.rgb += pow(fSpecular, specular.a) * specular.rgb;
+    // lighting
+    float3 colour = ApplyLighting(
+        vPositionView,
+        normal,
+        diffuse.rgb,
+        specular.rgb,
+        specular.a,
+        g_vLightDir,
+        g_fAmbient);
 
     // final 
     PSOutput ret;
