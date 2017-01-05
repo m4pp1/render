@@ -92,6 +92,9 @@
     <Filter Include="Renderer\DX11\Texture">
       <UniqueIdentifier>{455e2e7d-d1b3-4bfc-a8f2-705cc6e5eb2b}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Renderer\Light">
+      <UniqueIdentifier>{a70bf832-f93b-4d19-9b3b-d3aac8073828}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <Text Include="ReadMe.txt" />
@@ -593,6 +596,9 @@
     </ClInclude>
     <ClInclude Include="src\DX11\Texture\DX11DepthStencilTexture.h">
       <Filter>Renderer\DX11\Texture</Filter>
+    </ClInclude>
+    <ClInclude Include="src\Light\Light.h">
+      <Filter>Renderer\Light</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>

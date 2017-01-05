@@ -5,11 +5,9 @@
 //--------------------------------------------------------------------------------------
 cbuffer cbPerFrame : register(b0)
 {
-    float3      g_vLightDir             : packoffset(c0);
-    float       g_fAmbient              : packoffset(c0.w);
-    float2      g_vDepthPlanes          : packoffset(c1);
-    float       g_fViewZ                : packoffset(c1.z);
-    float4x4    g_matInvProjection      : packoffset(c2);
+    float2      g_vDepthPlanes          : packoffset(c0);
+    float       g_fViewZ                : packoffset(c0.z);
+    float4x4    g_matInvProjection      : packoffset(c1);
 };
 
 //--------------------------------------------------------------------------------------
@@ -61,14 +59,15 @@ PSOutput main(PSInput Input)
     float3 vPositionView = Input.vViewRay * linearDepth;
 
     // lighting
-    float3 colour = ApplyLighting(
+    float3 colour = ApplyAmbientLighting(diffuse.rgb, g_fAmbient);
+
+    colour += ApplyDirLighting(
         vPositionView,
         normal,
-        diffuse.rgb,
-        specular.rgb,
+        diffuse.rgb  * g_vLightColour,
+        specular.rgb * g_vLightColour,
         specular.a,
-        g_vLightDir,
-        g_fAmbient);
+        g_vLightDir);
 
     // final 
     PSOutput ret;

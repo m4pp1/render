@@ -21,6 +21,7 @@ class Camera;
 class Texture;
 class Material;
 struct MaterialSetup;
+struct Light;
 class BlendState;
 class BlendStateSetup;
 class RasteriserState;
@@ -53,17 +54,18 @@ public:
 
     enum VertexConstantBufferID
     {
-        VertexConstantBufferID_PerFrame,
-        VertexConstantBufferID_PerObjectGeneric,
-        VertexConstantBufferID_PerObjectMaterial,
-        VertexConstantBufferID_PerObjectBones,
+        VertexConstantBufferID_PerFrame,            // 0
+        VertexConstantBufferID_PerObjectGeneric,    // 1
+        VertexConstantBufferID_PerObjectMaterial,   // 2
+        VertexConstantBufferID_PerObjectBones,      // 3
     };
 
     enum PixelConstantBufferID
     {
-        PixelConstantBufferID_PerFrame,
-        PixelConstantBufferID_PerObjectGeneric,
-        PixelConstantBufferID_PerObjectMaterial,
+        PixelConstantBufferID_PerFrame,             // 0
+        PixelConstantBufferID_PerObjectGeneric,     // 1
+        PixelConstantBufferID_PerObjectMaterial,    // 2
+        PixelConstantBufferID_Lighting,             // 3
     };
 
     const unsigned int GetWidth() const { return m_width; }
@@ -105,6 +107,8 @@ public:
 
     void SetPerFrameConstants();
     void SetPerObjectConstants(const DirectX::XMMATRIX& objectWorldMatrix);
+
+    void SetLights(float ambient, Light** lights, const size_t numLights);
 
     void SetRenderTargets(Texture** renderTargets, unsigned int numRenderTargets, Texture* depthStencil);
     inline void SetRenderTarget(Texture* renderTarget, Texture* depthStencil) { SetRenderTargets(&renderTarget, 1, depthStencil); }
@@ -194,8 +198,6 @@ private:
     // see cbPerFrame in SimplePixel.hlsl
     struct PerFramePixelConstantBuffer
     {
-        DirectX::XMFLOAT3   m_lightDir;
-        float               m_ambient;
         DirectX::XMMATRIX   m_invView;
     };
 
@@ -212,21 +214,31 @@ private:
     {
     };
 
-    class ConstantBuffer* m_perFrameVertexConstantBuffer;
-    class ConstantBuffer* m_perObjectVertexConstantBuffer;
-    class ConstantBuffer* m_perFramePixelConstantBuffer;
-    class ConstantBuffer* m_perObjectPixelConstantBuffer;
+    // see cbLighting in Lighting.hlsh (used by both forward and deferred rendering)
+    // frequency (eg. per object, per frame) you set this is up to caller
+    struct LightingPixelConstantBuffer
+    {
+        float               m_ambient;
+        DirectX::XMFLOAT3   m_lightDir;
+        DirectX::XMFLOAT3   m_lightColour;
+    };
+
+    class ConstantBuffer*   m_perFrameVertexConstantBuffer;
+    class ConstantBuffer*   m_perObjectVertexConstantBuffer;
+    class ConstantBuffer*   m_perFramePixelConstantBuffer;
+    class ConstantBuffer*   m_perObjectPixelConstantBuffer;
+    class ConstantBuffer*   m_lightingPixelConstantBuffer;
 
 #ifdef DEFERRED_LIGHTING
-    struct LightingVertexConstantBuffer
+    // see cbPerFrame in DeferredLightingVertex.hlsl
+    struct DeferredLightingVertexConstantBuffer
     {
         DirectX::XMMATRIX   m_matInvProjection;
     };
 
-    struct LightingPixelConstantBuffer
+    // see cbPerFrame in DeferredLightingPixel.hlsl
+    struct DeferredLightingPixelConstantBuffer
     {
-        DirectX::XMFLOAT3   m_lightDir;
-        float               m_ambient;
         DirectX::XMFLOAT2   m_depthPlanes;
         float               m_viewZ;
         DirectX::XMMATRIX   m_matInvProjection;
@@ -243,7 +255,7 @@ private:
     void CreateDeferredResources();
     void DestroyDeferredResources();
 
-    void SetDeferredConstants(DirectX::XMVECTOR lightVector, Camera* camera);
+    void SetDeferredConstants(Camera* camera);
     void SetMainPassDeferredTargets();
     void ApplyLighting();
 

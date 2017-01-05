@@ -11,6 +11,7 @@
 #include "DebugUtil/Locators.h"
 #include "DebugUtil/Log.h"
 #include "Mesh/Mesh.h"
+#include "Light/Light.h"
 
 #include <math.h>
 #include <windowsx.h>
@@ -88,6 +89,53 @@ private:
     LARGE_INTEGER m_frequency;
 };
 
+DirectX::XMFLOAT3 TransformLight(const DirectX::XMFLOAT3& light, Camera& camera, bool addDebugMarker)
+{
+    // get ready
+    DirectX::XMMATRIX viewMatrixRotation = camera.GetViewMatrix();
+    viewMatrixRotation.r[3] = DirectX::g_XMIdentityR3; // clear out the translation
+
+    bool worldSpaceLight = (GetAsyncKeyState(VK_SHIFT) != 0);
+
+    // set our light
+    DirectX::XMVECTOR lightVector = DirectX::XMLoadFloat3(&DirectX::XMFLOAT3(-1, 1.0f, 0));
+    DirectX::XMVECTOR orgLightVector = lightVector;
+
+    // transform the light
+    if (worldSpaceLight)
+        lightVector = DirectX::XMVector3Transform(lightVector, viewMatrixRotation); // without this, we are rotating the camera, but the light stays still
+
+    lightVector = DirectX::XMVector3Normalize(lightVector);
+
+    // debug: render the light's position
+    if (addDebugMarker)
+    {
+        DirectX::XMMATRIX locatorMatrix = DirectX::XMMatrixTranslationFromVector(DirectX::XMVectorScale(orgLightVector, 25.0f));
+        DirectX::XMMATRIX invViewMatrix = DirectX::XMMatrixInverse(NULL, viewMatrixRotation);
+        if (worldSpaceLight == FALSE)
+            locatorMatrix = DirectX::XMMatrixMultiply(locatorMatrix, invViewMatrix);
+        Locators::Queue(locatorMatrix);
+    }
+
+    // return it
+    DirectX::XMFLOAT3 ret;
+    DirectX::XMStoreFloat3(&ret, lightVector);
+    return ret;
+}
+
+void SetLights(Device& device, Camera& camera)
+{
+    float ambientLight = 0.2f;
+
+    Light dirLight;
+    dirLight.mVector = TransformLight(DirectX::XMFLOAT3(-1, 1.0f, 0), camera, true);
+    dirLight.mIsDirectional = true;
+    dirLight.mColour = DirectX::XMFLOAT3(1.0f, 1.0f, 1.0f);
+
+    Light* sceneLights[] = { &dirLight };
+    device.SetLights(ambientLight, sceneLights, sizeof(sceneLights) / sizeof(sceneLights[0]));
+}
+
 int APIENTRY wWinMain(_In_ HINSTANCE hInstance,
                      _In_opt_ HINSTANCE hPrevInstance,
                      _In_ LPWSTR    lpCmdLine,
@@ -124,7 +172,7 @@ int APIENTRY wWinMain(_In_ HINSTANCE hInstance,
         //scene.Import("models\\kwxport_test_vcolors.dae");
         //scene.Import("models\\bob.md5mesh"); g_cameraZoom = 50.0f;
         //scene.Import("models\\ladybug\\ladybug.dae"); g_cameraRot = DirectX::XMFLOAT3(-76.7601624f, 0, 6.80737782f); g_cameraZoom = 35.0f; // i think bump is broken here
-        scene.Import("models\\ladybug\\a\\ladybug.fbx"); g_cameraRot = DirectX::XMFLOAT3(-76.7601624f, 0, 6.80737782f); g_cameraZoom = 35.0f;
+        //scene.Import("models\\ladybug\\a\\ladybug.fbx"); g_cameraRot = DirectX::XMFLOAT3(-76.7601624f, 0, 6.80737782f); g_cameraZoom = 35.0f;
         //scene.Import("models\\teapot_instancenodes.dae");
         //scene.Import("models\\coke\\Bottle Coca-Cola N080710.3ds");
         //scene.Import("models\\Kabelende\\Cableender.fbx");
@@ -132,7 +180,7 @@ int APIENTRY wWinMain(_In_ HINSTANCE hInstance,
         //scene.Import("models\\cube\\normal\\cube.fbx");
         //scene.Import("models\\cube\\spec\\cube.fbx");
         //scene.Import("models\\acc\\PC_ShaoJun.psk");
-        //scene.Import("models\\acc\\PC_Orelov.psk"); g_cameraRot = DirectX::XMFLOAT3((float)-M_PI, 0, 0); g_cameraZoom = 37.5f;
+        scene.Import("models\\acc\\PC_Orelov.psk"); g_cameraRot = DirectX::XMFLOAT3((float)-M_PI, 0, 0); g_cameraZoom = 37.5f;
 
         Bounds sceneBounds = scene.CalcBounds();
         DirectX::XMVECTOR sceneCentre;
@@ -317,6 +365,8 @@ int APIENTRY wWinMain(_In_ HINSTANCE hInstance,
 
             device.Clear();
             device.SetPerFrameConstants();
+
+            SetLights(device, camera);
 
             Locators::Queue(DirectX::XMMatrixIdentity());
 

@@ -1,19 +1,40 @@
 //#define CHEAP_BLINN_PHONG
 
-float3 ApplyLighting(
+cbuffer cbLighting : register(b3)
+{
+    float       g_fAmbient      : packoffset(c0.x);
+    float3      g_vLightDir     : packoffset(c0.y);
+    float3      g_vLightColour  : packoffset(c1);
+
+    /*
+    float3      g_vSpotColour   : packoffset(c1);
+    float       g_fPadding      : packoffset(c1.w)
+
+    float3      g_vSpotPosition : packoffset(c2);
+    float       g_fSpotRadius   : packoffset(c2.w);
+    */
+};
+
+float3 ApplyAmbientLighting(
+    float3 vDiffuseColour,
+    float  fAmbient)
+{
+    return vDiffuseColour * fAmbient;
+}
+
+float3 ApplyDirLighting(
     float3 vPositionView,
     float3 vNormalView,
     float3 vDiffuseColour,
     float3 vSpecularColour,
     float  fSpecularPower,
-    float3 vLightDirView,
-    float  fAmbient)
+    float3 vLightDirView)
 {
     float3 vColour = vDiffuseColour;
 
     #ifdef DIFFUSE_LIGHTING
     float fDiffuse = saturate(dot(vLightDirView, vNormalView));
-    vColour *= (fDiffuse + fAmbient);
+    vColour *= fDiffuse;
     #endif
 
     #if defined(SPECULAR_LIGHTING) && 1

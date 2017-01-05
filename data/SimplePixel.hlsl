@@ -5,9 +5,7 @@
 //--------------------------------------------------------------------------------------
 cbuffer cbPerFrame : register(b0)
 {
-    float3      g_vLightDir         : packoffset(c0);
-    float       g_fAmbient          : packoffset(c0.w);
-    matrix      g_mInvView          : packoffset(c1); // next is c5
+    matrix  g_mInvView              : packoffset(c0);
 };
 
 cbuffer cbPerObjectGeneric : register(b1)
@@ -16,21 +14,13 @@ cbuffer cbPerObjectGeneric : register(b1)
 
 cbuffer cbPerObjectMaterial : register(b2)
 {
-    float4  g_vAmbientColour    : packoffset(c0);
-    float4  g_vDiffuseColour    : packoffset(c1);
+    float4  g_vAmbientColour        : packoffset(c0);
+    float4  g_vDiffuseColour        : packoffset(c1);
 
-    float3  g_vMatSpecularColour   : packoffset(c2);
-    float   g_vMatSpecularShininess: packoffset(c2.w);
+    float3  g_vMatSpecularColour    : packoffset(c2);
+    float   g_vMatSpecularShininess : packoffset(c2.w);
 
-    /*
-    float3  g_vSpotColour       : packoffset(c2);
-    float   g_fPadding          : packoffset(c2.w)
-
-    float3  g_vSpotPosition     : packoffset(c3);
-    float   g_fSpotRadius       : packoffset(c3.w);
-    */
-
-    float g_fReflectivity : packoffset(c3.x);
+    float   g_fReflectivity         : packoffset(c3.x);
 };
 
 //--------------------------------------------------------------------------------------
@@ -142,24 +132,6 @@ float3 Reflect(
 //--------------------------------------------------------------------------------------
 void main(PS_INPUT Input, out PS_OUTPUT Output)
 {
-    float4 colour = float4(1,1,1,1);
-
-    float3 lightDir = normalize(g_vLightDir);
-
-    #ifdef DIFFUSE_TEXTURE
-    colour = g_diffuseTexture.Sample(g_diffuseSampler, DIFFUSE_TEXTURE_TEXCOORD);
-    #endif
-
-    #ifdef OBJECT_COLOUR
-    colour = colour * g_vDiffuseColour;
-    #endif
-
-    #ifdef VERTEX_COLOURS
-    colour = colour * Input.vColour;
-    #endif
-
-    //#ifdef LIGHTING // removing for now
-
     #ifdef HEIGHTMAP_TEXTURE
     {
         // sample neighbours
@@ -200,6 +172,22 @@ void main(PS_INPUT Input, out PS_OUTPUT Output)
             vBump.z * Input.vNormal;
         Input.vNormal = normalize(Input.vNormal);
     }
+    #endif
+    
+    //
+
+    float4 colour = float4(1, 1, 1, 1);
+
+    #ifdef DIFFUSE_TEXTURE
+    colour = g_diffuseTexture.Sample(g_diffuseSampler, DIFFUSE_TEXTURE_TEXCOORD);
+    #endif
+
+    #ifdef OBJECT_COLOUR
+    colour *= g_vDiffuseColour;
+    #endif
+
+    #ifdef VERTEX_COLOURS
+    colour *= Input.vColour;
     #endif
 
 #ifdef DEFERRED_LIGHTING
@@ -244,15 +232,16 @@ void main(PS_INPUT Input, out PS_OUTPUT Output)
     #endif
 
     #ifdef LIGHTING
-    float3 pos = Input.vPositionView;
-    colour.rgb = ApplyLighting(
-        pos,
+    float3 diffuse = colour.rgb;
+
+    colour.rgb = ApplyAmbientLighting(diffuse.rgb, g_fAmbient);
+    colour.rgb += ApplyDirLighting(
+        Input.vPositionView,
         Input.vNormal,
-        colour.rgb,
-        specColour,
+        diffuse.rgb * g_vLightColour,
+        specColour  * g_vLightColour,
         g_vMatSpecularShininess,
-        lightDir,
-        g_fAmbient);
+        g_vLightDir);
     #endif
 
     #ifdef REFLECT_TEXTURE
