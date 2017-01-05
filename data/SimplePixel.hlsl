@@ -234,7 +234,7 @@ void main(PS_INPUT Input, out PS_OUTPUT Output)
     #ifdef LIGHTING
     float3 diffuse = colour.rgb;
 
-    colour.rgb = ApplyAmbientLighting(diffuse.rgb, g_fAmbient);
+    colour.rgb = diffuse.rgb * g_vAmbient;
     colour.rgb += ApplyDirLighting(
         Input.vPositionView,
         Input.vNormal,

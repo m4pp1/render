@@ -125,14 +125,14 @@ DirectX::XMFLOAT3 TransformLight(const DirectX::XMFLOAT3& light, Camera& camera,
 
 void SetLights(Device& device, Camera& camera)
 {
-    float ambientLight = 0.2f;
+    DirectX::XMFLOAT3 ambientLight = DirectX::XMFLOAT3(0.2f, 0.2f, 0.2f);
 
     Light dirLight;
     dirLight.mVector = TransformLight(DirectX::XMFLOAT3(-1, 1.0f, 0), camera, true);
     dirLight.mIsDirectional = true;
     dirLight.mColour = DirectX::XMFLOAT3(1.0f, 1.0f, 1.0f);
 
-    Light* sceneLights[] = { &dirLight };
+    const Light* sceneLights[] = { &dirLight };
     device.SetLights(ambientLight, sceneLights, sizeof(sceneLights) / sizeof(sceneLights[0]));
 }
 

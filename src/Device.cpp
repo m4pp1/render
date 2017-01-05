@@ -293,13 +293,13 @@ void Device::CreateConstantBuffers()
     m_lightingPixelConstantBuffer = CreateConstantBuffer(std::string("deviceLightingPCB"), NULL, sizeof(LightingPixelConstantBuffer), true);
     
     // set some default lights
-    float ambientLight = 0.2f;
+    DirectX::XMFLOAT3 ambientLight = DirectX::XMFLOAT3(0.2f, 0.2f, 0.2f);
 
     Light dirLight;
     dirLight.mVector = DirectX::XMFLOAT3(0, 0, -1);
     dirLight.mIsDirectional = true;
     dirLight.mColour = DirectX::XMFLOAT3(1.0f, 1.0f, 1.0f);
-    Light* sceneLights[] = { &dirLight };
+    const Light* sceneLights[] = { &dirLight };
 
     SetLights(ambientLight, sceneLights, sizeof(sceneLights) / sizeof(sceneLights[0]));
 }
@@ -950,7 +950,7 @@ void Device::SetPerObjectConstants(const DirectX::XMMATRIX& objectWorldMatrix)
     pixel.SetPixel(VertexConstantBufferID_PerObjectGeneric);
 }
 
-void Device::SetLights(float ambient, Light** lights, const size_t numLights)
+void Device::SetLights(const DirectX::XMFLOAT3& ambient, const Light** lights, const size_t numLights)
 {
     assert(numLights == 1);
     assert(lights[0]->mIsDirectional);

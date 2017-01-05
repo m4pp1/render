@@ -108,7 +108,7 @@ public:
     void SetPerFrameConstants();
     void SetPerObjectConstants(const DirectX::XMMATRIX& objectWorldMatrix);
 
-    void SetLights(float ambient, Light** lights, const size_t numLights);
+    void SetLights(const DirectX::XMFLOAT3& ambient, const Light** lights, const size_t numLights);
 
     void SetRenderTargets(Texture** renderTargets, unsigned int numRenderTargets, Texture* depthStencil);
     inline void SetRenderTarget(Texture* renderTarget, Texture* depthStencil) { SetRenderTargets(&renderTarget, 1, depthStencil); }
@@ -218,8 +218,11 @@ private:
     // frequency (eg. per object, per frame) you set this is up to caller
     struct LightingPixelConstantBuffer
     {
-        float               m_ambient;
+        DirectX::XMFLOAT3   m_ambient;
+        float               m_padding1;
+
         DirectX::XMFLOAT3   m_lightDir;
+        float               m_lightRadius;
         DirectX::XMFLOAT3   m_lightColour;
     };
 
