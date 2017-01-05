@@ -7,11 +7,13 @@ public:
     DepthStencilStateSetup()
         : m_depthTest(true)
         , m_depthWrite(true)
+        , m_stencilTest(false)
+        , m_stencilWrite(false)
     {
     }
 
-    bool m_depthTest;
-    bool m_depthWrite;
+    bool m_depthTest, m_depthWrite;
+    bool m_stencilTest, m_stencilWrite;
 };
 
 class DepthStencilState

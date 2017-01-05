@@ -128,7 +128,7 @@ public:
     void PushRasteriserState(RasteriserState* state);
     void PopRasteriserState();
 
-    void PushDepthStencilState(DepthStencilState* state);
+    void PushDepthStencilState(DepthStencilState* state, unsigned int stencilRef);
     void PopDepthStencilState();
 
     void PushDebugEvent(const char* text);
@@ -244,6 +244,12 @@ private:
         DirectX::XMMATRIX   m_matInvProjection;
     };
 
+    // see cbPerFrame inClearPixelShader.hlsl
+    struct ClearPixelConstantBuffer
+    {
+        DirectX::XMVECTOR   m_clearColour;
+    };
+
     struct LightingVertex
     {
         static const unsigned int Num = 4;
@@ -256,7 +262,7 @@ private:
     void DestroyDeferredResources();
 
     void SetDeferredConstants(Camera* camera);
-    void SetMainPassDeferredTargets();
+    void SetupMainPass();
     void ApplyLighting();
 
     void ClearShaderResources();
@@ -283,6 +289,13 @@ private:
         VertexShader* m_lightingVertexShader;
         PixelShader* m_lightingPixelShader;
         VertexBuffer* m_lightingVertexBuffer;
+
+        PixelShader* m_clearPixelShader;
+        class ConstantBuffer* m_clearPixelConstantBuffer;
+
+        DepthStencilState* m_mainSceneDepthStencilState;
+        DepthStencilState* m_backgroundClearDepthStencilState;
+
     } m_deferred;
 #endif
 

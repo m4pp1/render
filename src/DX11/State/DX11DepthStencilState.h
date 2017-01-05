@@ -24,19 +24,34 @@ public:
         dsDesc.DepthWriteMask = setup.m_depthWrite ? D3D11_DEPTH_WRITE_MASK_ALL : D3D11_DEPTH_WRITE_MASK_ZERO;
         dsDesc.DepthFunc = setup.m_depthTest ? D3D11_COMPARISON_LESS : D3D11_COMPARISON_ALWAYS;
 
-        dsDesc.StencilEnable = true;
-        dsDesc.StencilReadMask = 0xFF;
-        dsDesc.StencilWriteMask = 0xFF;
+        dsDesc.StencilEnable = FALSE;
+        dsDesc.StencilReadMask = 0;
+        dsDesc.StencilWriteMask = 0;
 
         dsDesc.FrontFace.StencilFailOp = D3D11_STENCIL_OP_KEEP;
-        dsDesc.FrontFace.StencilDepthFailOp = D3D11_STENCIL_OP_INCR;
-        dsDesc.FrontFace.StencilPassOp = D3D11_STENCIL_OP_KEEP;
+        dsDesc.FrontFace.StencilDepthFailOp = D3D11_STENCIL_OP_KEEP;//D3D11_STENCIL_OP_INCR;
+        dsDesc.FrontFace.StencilPassOp = D3D11_STENCIL_OP_REPLACE;
         dsDesc.FrontFace.StencilFunc = D3D11_COMPARISON_ALWAYS;
 
         dsDesc.BackFace.StencilFailOp = D3D11_STENCIL_OP_KEEP;
-        dsDesc.BackFace.StencilDepthFailOp = D3D11_STENCIL_OP_DECR;
-        dsDesc.BackFace.StencilPassOp = D3D11_STENCIL_OP_KEEP;
+        dsDesc.BackFace.StencilDepthFailOp = D3D11_STENCIL_OP_KEEP;// D3D11_STENCIL_OP_DECR;
+        dsDesc.BackFace.StencilPassOp = D3D11_STENCIL_OP_REPLACE;
         dsDesc.BackFace.StencilFunc = D3D11_COMPARISON_ALWAYS;
+
+        if (setup.m_stencilWrite)
+        {
+            dsDesc.StencilEnable = TRUE;
+            dsDesc.StencilWriteMask = 0xff;
+        }
+        else if (setup.m_stencilTest)
+        {
+            dsDesc.StencilEnable = TRUE;
+            dsDesc.StencilReadMask = 0xff;
+            dsDesc.FrontFace.StencilFunc = D3D11_COMPARISON_EQUAL;
+            dsDesc.BackFace.StencilFunc = D3D11_COMPARISON_EQUAL;
+            dsDesc.FrontFace.StencilPassOp = D3D11_STENCIL_OP_KEEP;
+            dsDesc.BackFace.StencilPassOp = D3D11_STENCIL_OP_KEEP;
+        }
 
         ID3D11DepthStencilState* state;
         HRESULT hr = device->CreateDepthStencilState(&dsDesc, &state);

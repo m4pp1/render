@@ -230,7 +230,7 @@ namespace Text
     void RenderAll()
     {
         g_device->PushBlendState(g_blendState);
-        g_device->PushDepthStencilState(g_depthStencilState);
+        g_device->PushDepthStencilState(g_depthStencilState, 0);
         g_device->PushRasteriserState(g_rasteriserState);
 
         g_device->SetPerObjectConstants(DirectX::XMMatrixIdentity());

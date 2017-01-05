@@ -37,6 +37,7 @@
 const bool DeviceDebug_ReportLeaks = 1;
 
 Device* Device::sm_device = NULL;
+float g_clearColour[4] = { 0, 0.2f, 0.4f, 1.0f };
 
 Device::Device(HWND hWnd, const unsigned int width, const unsigned int height)
     :   m_width(width)
@@ -206,7 +207,7 @@ void Device::CreateDefaultDepthBuffer()
     m_depthStencilState = CreateDepthStencilState(ResourceName("DefaultDSS"), dsSetup);
 
     // Bind depth stencil state
-    PushDepthStencilState(m_depthStencilState);
+    PushDepthStencilState(m_depthStencilState, 1);
 
     // create the debug depth stencil state
     dsSetup.m_depthTest = false;
@@ -785,8 +786,7 @@ void Device::UnmapGenericBuffer(DX11Buffer* buffer)
 void Device::BeginFrame()
 {
 #ifdef DEFERRED_LIGHTING
-    PushDebugEvent("Deferred render");
-    SetMainPassDeferredTargets();
+    SetupMainPass();
 #endif
 
     Line::BeginFrame();
@@ -796,27 +796,16 @@ void Device::BeginFrame()
 
 void Device::Clear() // TODO: note this clears the CURRENT target AND depth
 {
+    // 1 is particularly for diffuse so we can have a clear colour
+    // but we also need it for spec.a otherwise the pow() makes -INF and we get NANs
+    float clearColour[4] = { 0,0,0,1 };
+    #ifdef DEFERRED_LIGHTING
+    #else
+    memcpy(clearColour, &g_clearColour, sizeof(g_clearColour));
+    #endif
+
     for (unsigned int i = 0; i < m_currentRenderTargets.m_numTargets; ++i)
-    {
-        // 1 is particularly for diffuse so we can have a clear colour
-        // but we also need it for spec.a otherwise the pow() makes -INF and we get NANs
-        float clearColour[4] = { 0,0,0,1 }; 
-
-        if (i == 0) // diffuse (TODO: add enum. tbh clearing should be explicit, this code is called in many places)
-        {
-            clearColour[1] = 0.2f;
-            clearColour[2] = 0.4f; 
-
-            #ifdef DEFERRED_LIGHTING
-            // hack: in DEFERRED_LIGHTING this will get multiplied by g_fAmbient (currently 0.2) so gets darker 
-            // TODO: fixme this is silly (ambient should be its own pass anyway)
-            //clearColour[1] /= g_ambient;
-            //clearColour[2] /= g_ambient;
-            #endif
-        }
-
         m_immediateContext->ClearRenderTargetView(m_currentRenderTargets.m_rtView[i], clearColour); // D3DXCOLOR(rgba) should work?
-    }
 
     if (m_currentRenderTargets.m_depthStencilView) // hack?
         m_immediateContext->ClearDepthStencilView(m_currentRenderTargets.m_depthStencilView, D3D11_CLEAR_DEPTH | D3D11_CLEAR_STENCIL, 1.0f, 0);
@@ -1026,12 +1015,12 @@ void Device::PopRasteriserState()
     m_immediateContext->RSSetState(deviceState->m_state);
 }
 
-void Device::PushDepthStencilState(DepthStencilState* state)
+void Device::PushDepthStencilState(DepthStencilState* state, unsigned int stencilRef)
 {
     DX11DepthStencilState* deviceState = (DX11DepthStencilState*)state;
 
     m_depthStencilStateStack.push_back(state);
-    m_immediateContext->OMSetDepthStencilState(deviceState->m_state, 1); // nb. not currently StencilRef (1)
+    m_immediateContext->OMSetDepthStencilState(deviceState->m_state, stencilRef);
 }
 
 void Device::PopDepthStencilState()
@@ -1086,45 +1075,65 @@ void Device::CreateDeferredResources()
 
     m_deferred.m_lightingPixelConstantBuffer  = CreateConstantBuffer(std::string("lightingPCB"), NULL, sizeof(DeferredLightingPixelConstantBuffer), true);
     m_deferred.m_lightingVertexConstantBuffer = CreateConstantBuffer(std::string("lightingVCB"), NULL, sizeof(DeferredLightingVertexConstantBuffer), true);
+    m_deferred.m_clearPixelConstantBuffer     = CreateConstantBuffer(std::string("clearPCB"), NULL, sizeof(ClearPixelConstantBuffer), true);
 
     TextureSamplerSetup samplerSetup;
     m_deferred.m_textureSampler = DX11TextureSampler::Create(m_device, samplerSetup);
 
     // create shaders & vertex buffer
-    ShaderCodeSetup vertexSetup(ShaderType_Vertex, "DeferredLightingVertex.hlsl", true);
-    ShaderCodeSetup pixelSetup (ShaderType_Pixel,  "DeferredLightingPixel.hlsl", true);
+    {
+        ShaderCodeSetup vertexSetup(ShaderType_Vertex, "DeferredLightingVertex.hlsl", true);
+        ShaderCodeSetup pixelSetup(ShaderType_Pixel, "DeferredLightingPixel.hlsl", true);
 
-    vertexSetup.AddDefine("LIGHTING", "1");
-    pixelSetup.AddDefine("LIGHTING", "1");
+        vertexSetup.AddDefine("LIGHTING", "1");
+        pixelSetup.AddDefine("LIGHTING", "1");
 
-    vertexSetup.AddDefine("DIFFUSE_LIGHTING", "1");
-    pixelSetup.AddDefine("DIFFUSE_LIGHTING", "1");
+        vertexSetup.AddDefine("DIFFUSE_LIGHTING", "1");
+        pixelSetup.AddDefine("DIFFUSE_LIGHTING", "1");
 
-    vertexSetup.AddDefine("SPECULAR_LIGHTING", "1");
-    pixelSetup.AddDefine("SPECULAR_LIGHTING", "1");
+        vertexSetup.AddDefine("SPECULAR_LIGHTING", "1");
+        pixelSetup.AddDefine("SPECULAR_LIGHTING", "1");
 
-    vertexSetup.AddLightingDefines();
-    pixelSetup.AddLightingDefines();
+        vertexSetup.AddLightingDefines();
+        pixelSetup.AddLightingDefines();
 
-    std::unique_ptr<ShaderCode> vertexShaderCode = std::unique_ptr<ShaderCode>(Compile(vertexSetup));
-    std::unique_ptr<ShaderCode> pixelShaderCode = std::unique_ptr<ShaderCode>(Compile(pixelSetup));
+        std::unique_ptr<ShaderCode> vertexShaderCode = std::unique_ptr<ShaderCode>(Compile(vertexSetup));
+        std::unique_ptr<ShaderCode> pixelShaderCode = std::unique_ptr<ShaderCode>(Compile(pixelSetup));
 
-    VertexLayoutSetup layoutSetup;
-    layoutSetup.Add(VertexLayoutSetup::Semantic_Position, 0, VertexLayoutSetup::Format_Float2);
-    layoutSetup.Add(VertexLayoutSetup::Semantic_TexCoord, 0, VertexLayoutSetup::Format_Float2);
-    std::unique_ptr<VertexLayout> layout = std::unique_ptr<VertexLayout>(CreateLayout(layoutSetup, vertexShaderCode.get()));
+        VertexLayoutSetup layoutSetup;
+        layoutSetup.Add(VertexLayoutSetup::Semantic_Position, 0, VertexLayoutSetup::Format_Float2);
+        layoutSetup.Add(VertexLayoutSetup::Semantic_TexCoord, 0, VertexLayoutSetup::Format_Float2);
+        std::unique_ptr<VertexLayout> layout = std::unique_ptr<VertexLayout>(CreateLayout(layoutSetup, vertexShaderCode.get()));
 
-    assert(layout->GetStructSize() == sizeof(LightingVertex)); // nb. we'll fill in the data later
+        assert(layout->GetStructSize() == sizeof(LightingVertex)); // nb. we'll fill in the data later
 
-    m_deferred.m_lightingVertexShader = CreateVertexShader(vertexShaderCode.get());
-    m_deferred.m_lightingPixelShader = CreatePixelShader(pixelShaderCode.get());
+        m_deferred.m_lightingVertexShader = CreateVertexShader(vertexShaderCode.get());
+        m_deferred.m_lightingPixelShader = CreatePixelShader(pixelShaderCode.get());
 
-    m_deferred.m_lightingVertexBuffer = CreateVertexBuffer(ResourceName("LightingVB"), NULL, (UINT)layout->GetStructSize(), LightingVertex::Num, layout.get(), true);
-    assert(layout->GetStructSize() * LightingVertex::Num == sizeof(DeferredData::s_deferredVertexBuffer));
+        m_deferred.m_lightingVertexBuffer = CreateVertexBuffer(ResourceName("LightingVB"), NULL, (UINT)layout->GetStructSize(), LightingVertex::Num, layout.get(), true);
+        assert(layout->GetStructSize() * LightingVertex::Num == sizeof(DeferredData::s_deferredVertexBuffer));
+    }
+
+    {
+        ShaderCodeSetup pixelSetup(ShaderType_Pixel, "ClearPixelShader.hlsl", true);
+        std::unique_ptr<ShaderCode> pixelShaderCode = std::unique_ptr<ShaderCode>(Compile(pixelSetup));
+        m_deferred.m_clearPixelShader = CreatePixelShader(pixelShaderCode.get());
+    }
+
+    DepthStencilStateSetup dsMainSetup;
+    dsMainSetup.m_stencilWrite = true;
+    m_deferred.m_mainSceneDepthStencilState = CreateDepthStencilState(ResourceName("DeferredMainRenderDSS"), dsMainSetup);
+
+    DepthStencilStateSetup dsLightSetup;
+    dsLightSetup.m_stencilTest = true;
+    m_deferred.m_backgroundClearDepthStencilState = CreateDepthStencilState(ResourceName("DeferredApplyRenderDSS"), dsLightSetup);
 }
 
 void Device::DestroyDeferredResources()
 {
+    delete m_deferred.m_backgroundClearDepthStencilState;
+    delete m_deferred.m_mainSceneDepthStencilState;
+
     delete m_deferred.m_lightingVertexBuffer;
     delete m_deferred.m_lightingVertexShader;
     delete m_deferred.m_lightingPixelShader;
@@ -1133,6 +1142,9 @@ void Device::DestroyDeferredResources()
 
     delete m_deferred.m_lightingPixelConstantBuffer;
     delete m_deferred.m_lightingVertexConstantBuffer;
+
+    delete m_deferred.m_clearPixelConstantBuffer;
+    delete m_deferred.m_clearPixelShader;
 
     delete m_deferred.m_targetDiffuse;
     delete m_deferred.m_targetSpecular;
@@ -1173,6 +1185,15 @@ void Device::SetDeferredConstants(Camera* camera)
 
         pixel.Unmap();
     }
+
+    ConstantBufferMapHelper<ClearPixelConstantBuffer> clearPixel(m_immediateContext, m_deferred.m_clearPixelConstantBuffer);
+    {
+        ClearPixelConstantBuffer* cb = clearPixel.Map();
+
+        cb->m_clearColour = DirectX::XMLoadFloat4((DirectX::XMFLOAT4*)&g_clearColour);
+
+        clearPixel.Unmap();
+    }
 }
 
 // TODO: not a very clear function name
@@ -1182,8 +1203,11 @@ void Device::ClearShaderResources()
     m_immediateContext->PSSetShaderResources(0, 4, &rtv[0]);
 }
 
-void Device::SetMainPassDeferredTargets()
+void Device::SetupMainPass()
 {
+    PushDebugEvent("Deferred render");
+
+    // SetMainPassDeferredTargets
     ClearShaderResources();
 
     Texture* mrt[] =
@@ -1197,11 +1221,18 @@ void Device::SetMainPassDeferredTargets()
     };
 
     SetRenderTargets(mrt, sizeof(mrt) / sizeof(mrt[0]), m_depthStencilTexture);
+
+    // push stencil state so we write S=1 wherever geometry is rendered
+    PushDepthStencilState(m_deferred.m_mainSceneDepthStencilState, 0xff);
 }
 
 void Device::ApplyLighting()
 {
-    // set back buffer as target, but with no depth buffer (as we'll be READING from that z buffer)
+    PopDepthStencilState();
+    PopDebugEvent();
+    PushDebugEvent("Deferred lighting");
+
+    // set back buffer as target, but with NO depth buffer (as we'll be READING from that z buffer)
     ID3D11RenderTargetView* mrt[] =
     {
         m_backBuffer,
@@ -1211,7 +1242,7 @@ void Device::ApplyLighting()
     };
     InternalSetRenderTargets(sizeof(mrt) / sizeof(mrt[0]), mrt, NULL);
 
-    // clear the back buffer
+    // clear the back buffer (techinically pointless, as we'll write every pixel)
     Clear();
 
     // setup source samplers
@@ -1249,10 +1280,26 @@ void Device::ApplyLighting()
     // render fullscreen quad (with uv coordinates calculated from view position)
     SetTopology(Device::Topology_TriStrip);
     Draw(4, 0);
-    
+
+    //
+    PopDebugEvent();
+
     // restore the zbuffer
     ClearShaderResources();
     SetDefaultTargets();
+
+    // debug: clear pixels where S=0 (ie. anything we haven't written to during the main pass)
+    PushDebugEvent("Clear background");
+
+    ConstantBufferMapHelper<ClearPixelConstantBuffer> clearPixelCB(m_immediateContext, m_deferred.m_clearPixelConstantBuffer);
+    clearPixelCB.SetPixel(0);
+    SetPixelShader(m_deferred.m_clearPixelShader);
+
+    PushDepthStencilState(m_deferred.m_backgroundClearDepthStencilState, 0);
+    Draw(4, 0);
+    PopDepthStencilState();
+
+    PopDebugEvent();
 
     // restore any constant buffer pointers we've trashed
     ConstantBufferMapHelper<PerFramePixelConstantBuffer> framePixelCB(m_immediateContext, m_perFramePixelConstantBuffer);
@@ -1273,20 +1320,15 @@ void Device::DrawIndexed(UINT vertexCount, UINT startIndexLocation, UINT baseVer
 void Device::Present()
 {
 #ifdef DEFERRED_LIGHTING
-    PopDebugEvent();
-    PushDebugEvent("Deferred lighting");
-
-    // copy from m_deferredDiffuse to back buffer (or correctly: clear back buffer and accumulate lighting to it)
+    // accumulate lighting to back buffer
     ApplyLighting();
-
-    PopDebugEvent();
 #endif
     
     // render anything which should happen after the deferred render (eg. debug things)
     {
         ScopedDebugEvent overlay(this, "Overlay");
 
-        PushDepthStencilState(m_debugDepthStencilState);
+        PushDepthStencilState(m_debugDepthStencilState, 0); // debugs render without depth test
 
         Line::RenderAll();
         Locators::RenderAll();
