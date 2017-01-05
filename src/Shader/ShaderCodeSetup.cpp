@@ -3,6 +3,14 @@
 #include "Device.h"
 #include "FileSystem.h"
 
+void AddShaderDefineToVector(ShaderDefineVector& defineVector, const std::string& name, const std::string& definition)
+{
+    ShaderDefine temp;
+    temp.name = name;
+    temp.definition = definition;
+    defineVector.push_back(temp);
+}
+
 ShaderCodeSetup::ShaderCodeSetup(const ShaderType type, std::string filename, const bool forceAppPath)
     : m_type(type)
     , m_entryPoint("main")
@@ -28,10 +36,7 @@ ShaderCodeSetup::ShaderCodeSetup(const ShaderType type, std::string filename, co
 
 void ShaderCodeSetup::AddDefine(LPCSTR name, LPCSTR definition)
 {
-    Define temp;
-    temp.name = name;
-    temp.definition = definition;
-    m_defines.push_back(temp);
+    AddShaderDefineToVector(m_defines, name, definition);
 }
 
 void ShaderCodeSetup::AddTextureDefines(const char* name, const unsigned int uvChannel)
@@ -54,23 +59,11 @@ void ShaderCodeSetup::AddTextureDefines(const char* name, const unsigned int uvC
     }
 }
 
-void ShaderCodeSetup::AddLightingDefines()
+bool ShaderCodeSetup::HasDefine(const std::string& name) const
 {
-    bool hasLightingDefine = false;
-    for (DefineVector::const_iterator iter = m_defines.begin(); iter != m_defines.end(); ++iter)
-        if (iter->name == "LIGHTING")
-            hasLightingDefine = true;
+    for (ShaderDefineVector::const_iterator iter = m_defines.begin(); iter != m_defines.end(); ++iter)
+        if (iter->name == name)
+            return true;
 
-    if (hasLightingDefine)
-    {
-        // apply engine-wide defines
-        #ifdef DEFERRED_LIGHTING
-        AddDefine("DEFERRED_LIGHTING", "1");
-        #endif
-
-        #ifdef DEFERRED_LIGHTING_DEBUG_POS_BUFFER
-        AddDefine("DEFERRED_LIGHTING_DEBUG_POS_BUFFER", "1");
-        #endif
-    }
-    // else we'll assume it's something to be done after lighting (eg. debug rendering)
+    return false;
 }

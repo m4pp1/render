@@ -9,6 +9,14 @@ enum ShaderType
     num_ShaderType
 };
 
+struct ShaderDefine
+{
+    std::string name;
+    std::string definition;
+};
+typedef std::vector<ShaderDefine> ShaderDefineVector;
+void AddShaderDefineToVector(ShaderDefineVector& defineVector, const std::string& name, const std::string& definition);
+
 class ShaderCodeSetup
 {
 public:
@@ -18,10 +26,11 @@ public:
 
     void AddDefine(LPCSTR name, LPCSTR definition);
     void AddTextureDefines(const char* name, const unsigned int uvChannel);
-    void AddLightingDefines(); // clunky?
 
     void SetProfile(LPCSTR profile) { m_profile = profile; }
     void SetEntryPoint(LPCSTR entryPoint) { m_entryPoint = entryPoint; }
+
+    bool HasDefine(const std::string& name) const;
 
 protected:
     const ShaderType m_type;
@@ -29,12 +38,5 @@ protected:
     LPCSTR m_profile;
     LPCSTR m_entryPoint;
 
-    struct Define
-    {
-        std::string name;
-        std::string definition;
-    };
-    typedef std::vector<Define> DefineVector;
-
-    DefineVector m_defines;
+    ShaderDefineVector m_defines;
 };

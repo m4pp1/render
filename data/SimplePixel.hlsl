@@ -232,16 +232,12 @@ void main(PS_INPUT Input, out PS_OUTPUT Output)
     #endif
 
     #ifdef LIGHTING
-    float3 diffuse = colour.rgb;
-
-    colour.rgb = diffuse.rgb * g_vAmbient;
-    colour.rgb += ApplyDirLighting(
+    colour.rgb = ApplyLighting(
         Input.vPositionView,
         Input.vNormal,
-        diffuse.rgb * g_vLightColour,
-        specColour  * g_vLightColour,
-        g_vMatSpecularShininess,
-        g_vLightDir);
+        colour.rgb, // diffuse
+        specColour,
+        g_vMatSpecularShininess);
     #endif
 
     #ifdef REFLECT_TEXTURE

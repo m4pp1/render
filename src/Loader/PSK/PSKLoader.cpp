@@ -272,9 +272,6 @@ void ImportPSK(const char* filename, SceneObject* attachObject)
         pixelSetup.AddDefine ("HAS_TANGENTS_AND_BINORMAL", "1");
     }
 
-    vertexSetup.AddLightingDefines();
-    pixelSetup.AddLightingDefines();
-
     Device* device = Device::Get();
 
     std::unique_ptr<ShaderCode> vertexShaderCode = std::unique_ptr<ShaderCode>(device->Compile(vertexSetup));

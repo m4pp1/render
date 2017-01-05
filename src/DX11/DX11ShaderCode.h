@@ -39,7 +39,28 @@ public:
         m_blob->Release();
     }
 
-    static DX11ShaderCode* Create(ID3D11Device* device, const ShaderCodeSetup& setup, const bool assertOnError)
+    static void AddMacros(
+        std::vector<D3D_SHADER_MACRO>& outDefines,
+        const ShaderDefineVector& inDefines,
+        std::string& description)
+    {
+        for (ShaderDefineVector::const_iterator iter = inDefines.begin(); iter != inDefines.end(); ++iter)
+        {
+            D3D_SHADER_MACRO data;
+            data.Name = iter->name.c_str();
+            data.Definition = iter->definition.c_str();
+            outDefines.push_back(data);
+
+            #ifdef DEBUG_USE_OBJECT_NAMES
+            description.append("#");
+            description.append(data.Name);
+            description.append("=");
+            description.append(data.Definition);
+            #endif
+        }
+    }
+
+    static DX11ShaderCode* Create(ID3D11Device* device, const ShaderCodeSetup& setup, const ShaderDefineVector& engineDefines, const bool assertOnError)
     {
         if (setup.m_file.c_str() && setup.m_entryPoint)
         {
@@ -49,28 +70,14 @@ public:
             flags |= D3DCOMPILE_DEBUG;
             #endif
 
-            #ifdef DEBUG_USE_OBJECT_NAMES
             std::string description = setup.m_file;
-            #endif
 
-            std::vector<D3D_SHADER_MACRO> defines;
-            for(ShaderCodeSetup::DefineVector::const_iterator iter = setup.m_defines.begin(); iter != setup.m_defines.end(); ++iter)
-            {
-                D3D_SHADER_MACRO data;
-                data.Name = iter->name.c_str();
-                data.Definition = iter->definition.c_str();
-                defines.push_back(data);
-
-                #ifdef DEBUG_USE_OBJECT_NAMES
-                description.append("#");
-                description.append(data.Name);
-                description.append("=");
-                description.append(data.Definition);
-                #endif
-            }
+            std::vector<D3D_SHADER_MACRO> allDefines;
+            AddMacros(allDefines, setup.m_defines, description);
+            AddMacros(allDefines, engineDefines, description);
 
             D3D_SHADER_MACRO term = { NULL, NULL };
-            defines.push_back(term);
+            allDefines.push_back(term);
 
             wchar_t* wideName = widen(setup.m_file.c_str());
 
@@ -78,7 +85,7 @@ public:
             ID3DBlob* errorBlob = nullptr;
             HRESULT hr = D3DCompileFromFile(
                 wideName,
-                &defines[0],
+                &allDefines[0],
                 D3D_COMPILE_STANDARD_FILE_INCLUDE,
                 setup.m_entryPoint,
                 setup.m_profile,

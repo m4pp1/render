@@ -39,7 +39,7 @@ const bool DeviceDebug_ReportLeaks = 1;
 Device* Device::sm_device = NULL;
 float g_clearColour[4] = { 0, 0.2f, 0.4f, 1.0f };
 
-Device::Device(HWND hWnd, const unsigned int width, const unsigned int height)
+Device::Device(HWND hWnd, const unsigned int width, const unsigned int height, const unsigned int numGlobalDirLights)
     :   m_width(width)
     ,   m_height(height)
     ,   m_activeCamera(NULL)
@@ -48,6 +48,9 @@ Device::Device(HWND hWnd, const unsigned int width, const unsigned int height)
 {
     assert(!sm_device);
     sm_device = this;
+
+    assert(numGlobalDirLights < MaxLights);
+    m_numGlobalDirLights = numGlobalDirLights;
 
     m_currentRenderTargets.m_numTargets = 0;
 
@@ -301,7 +304,7 @@ void Device::CreateConstantBuffers()
     dirLight.mColour = DirectX::XMFLOAT3(1.0f, 1.0f, 1.0f);
     const Light* sceneLights[] = { &dirLight };
 
-    SetLights(ambientLight, sceneLights, sizeof(sceneLights) / sizeof(sceneLights[0]));
+    SetGlobalLights(ambientLight, sceneLights, sizeof(sceneLights) / sizeof(sceneLights[0]));
 }
 
 void Device::CreateNullCamera()
@@ -699,7 +702,36 @@ ConstantBuffer* Device::CreateConstantBuffer(const ResourceName& debugName, cons
 
 ShaderCode* Device::Compile(const ShaderCodeSetup& setup, bool assertOnError)
 {
-    return DX11ShaderCode::Create(m_device, setup, assertOnError);
+    ShaderDefineVector engineDefines;
+
+    if (setup.HasDefine("LIGHTING"))
+    {
+        // apply engine-wide defines
+        #ifdef DEFERRED_LIGHTING
+        AddShaderDefineToVector(engineDefines, "DEFERRED_LIGHTING", "1");
+        #endif
+
+        #ifdef DEFERRED_LIGHTING_DEBUG_POS_BUFFER
+        AddShaderDefineToVector(engineDefines, "DEFERRED_LIGHTING_DEBUG_POS_BUFFER", "1");
+        #endif
+
+        for (unsigned int i = 0; i < m_numGlobalDirLights; ++i)
+        {
+            std::string define;
+            define.append("APPLY_LIGHT_DIR_");
+
+            char index[2];
+            index[0] = '0' + i;
+            index[1] = 0;
+            assert(index[0] <= '9');
+            define.append(index);
+
+            AddShaderDefineToVector(engineDefines, define, "1");
+        }
+    }
+    // else we'll assume it's something to be done after lighting (eg. debug rendering)
+
+    return DX11ShaderCode::Create(m_device, setup, engineDefines, assertOnError);
 }
 
 VertexShader* Device::CreateVertexShader(ShaderCode* shaderCode, bool assertOnError)
@@ -950,10 +982,9 @@ void Device::SetPerObjectConstants(const DirectX::XMMATRIX& objectWorldMatrix)
     pixel.SetPixel(VertexConstantBufferID_PerObjectGeneric);
 }
 
-void Device::SetLights(const DirectX::XMFLOAT3& ambient, const Light** lights, const size_t numLights)
+void Device::SetGlobalLights(const DirectX::XMFLOAT3& ambient, const Light** lights, const size_t numLights)
 {
-    assert(numLights == 1);
-    assert(lights[0]->mIsDirectional);
+    assert(numLights <= m_numGlobalDirLights);
 
     ConstantBufferMapHelper<LightingPixelConstantBuffer> pixel(m_immediateContext, m_lightingPixelConstantBuffer);
     {
@@ -961,8 +992,23 @@ void Device::SetLights(const DirectX::XMFLOAT3& ambient, const Light** lights, c
 
         cb->m_ambient = ambient;
 
-        DirectX::XMStoreFloat3(&cb->m_lightDir,    DirectX::XMLoadFloat3(&lights[0]->mVector));
-        DirectX::XMStoreFloat3(&cb->m_lightColour, DirectX::XMLoadFloat3(&lights[0]->mColour));
+        for (unsigned int i = 0; i < m_numGlobalDirLights; ++i)
+        {
+            LightData& data = cb->m_lights[i];
+
+            if (i < numLights)
+            {
+                assert(lights[i]->mIsDirectional);
+                data.m_lightDir = lights[i]->mVector;
+                data.m_lightColour = lights[i]->mColour;
+            }
+            else
+            {
+                // caller didn't supply enough lights, pad with blank ones
+                data.m_lightDir = DirectX::XMFLOAT3(0, 0, 1);
+                data.m_lightColour = DirectX::XMFLOAT3(0, 0, 0);
+            }
+        }
 
         pixel.Unmap();
     }
@@ -1093,9 +1139,6 @@ void Device::CreateDeferredResources()
 
         vertexSetup.AddDefine("SPECULAR_LIGHTING", "1");
         pixelSetup.AddDefine("SPECULAR_LIGHTING", "1");
-
-        vertexSetup.AddLightingDefines();
-        pixelSetup.AddLightingDefines();
 
         std::unique_ptr<ShaderCode> vertexShaderCode = std::unique_ptr<ShaderCode>(Compile(vertexSetup));
         std::unique_ptr<ShaderCode> pixelShaderCode = std::unique_ptr<ShaderCode>(Compile(pixelSetup));

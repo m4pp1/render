@@ -123,7 +123,7 @@ DirectX::XMFLOAT3 TransformLight(const DirectX::XMFLOAT3& light, Camera& camera,
     return ret;
 }
 
-void SetLights(Device& device, Camera& camera)
+void SetGlobalLights(Device& device, Camera& camera)
 {
     DirectX::XMFLOAT3 ambientLight = DirectX::XMFLOAT3(0.2f, 0.2f, 0.2f);
 
@@ -133,7 +133,7 @@ void SetLights(Device& device, Camera& camera)
     dirLight.mColour = DirectX::XMFLOAT3(1.0f, 1.0f, 1.0f);
 
     const Light* sceneLights[] = { &dirLight };
-    device.SetLights(ambientLight, sceneLights, sizeof(sceneLights) / sizeof(sceneLights[0]));
+    device.SetGlobalLights(ambientLight, sceneLights, sizeof(sceneLights) / sizeof(sceneLights[0]));
 }
 
 int APIENTRY wWinMain(_In_ HINSTANCE hInstance,
@@ -163,7 +163,8 @@ int APIENTRY wWinMain(_In_ HINSTANCE hInstance,
 
     FileSystem::Init();
 
-    Device device(hWnd, DisplayW, DisplayH); // additional scope block to ensure device is destructed last
+    const unsigned int numGlobalDirLights = 1;
+    Device device(hWnd, DisplayW, DisplayH, numGlobalDirLights); // additional scope block to ensure device is destructed last
     {
         Scene scene;
         //scene.Import("models\\duck.dae");
@@ -366,7 +367,7 @@ int APIENTRY wWinMain(_In_ HINSTANCE hInstance,
             device.Clear();
             device.SetPerFrameConstants();
 
-            SetLights(device, camera);
+            SetGlobalLights(device, camera);
 
             Locators::Queue(DirectX::XMMatrixIdentity());
 

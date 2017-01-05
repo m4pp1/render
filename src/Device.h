@@ -37,7 +37,7 @@ public:
     static const unsigned int MaxInfluencesPerBone = 4;
     static const unsigned int MaxBonesPerMesh = 64;
 
-    Device(HWND hWnd, const unsigned int width, const unsigned int height);
+    Device(HWND hWnd, const unsigned int width, const unsigned int height, const unsigned int numGlobalDirLights);
     ~Device();
 
     static Device* Get() { assert(sm_device); return sm_device; } // bit on the fence whether this is good or not, but we do need it in some weird places (eg. texture loading)
@@ -108,7 +108,7 @@ public:
     void SetPerFrameConstants();
     void SetPerObjectConstants(const DirectX::XMMATRIX& objectWorldMatrix);
 
-    void SetLights(const DirectX::XMFLOAT3& ambient, const Light** lights, const size_t numLights);
+    void SetGlobalLights(const DirectX::XMFLOAT3& ambient, const Light** lights, const size_t numLights);
 
     void SetRenderTargets(Texture** renderTargets, unsigned int numRenderTargets, Texture* depthStencil);
     inline void SetRenderTarget(Texture* renderTarget, Texture* depthStencil) { SetRenderTargets(&renderTarget, 1, depthStencil); }
@@ -216,14 +216,21 @@ private:
 
     // see cbLighting in Lighting.hlsh (used by both forward and deferred rendering)
     // frequency (eg. per object, per frame) you set this is up to caller
+    struct LightData
+    {
+        DirectX::XMFLOAT3   m_lightDir;
+        float               m_lightRadius;
+
+        DirectX::XMFLOAT3   m_lightColour;
+        float               m_padding;
+    };
+
+    static const unsigned int MaxLights = 4;
     struct LightingPixelConstantBuffer
     {
         DirectX::XMFLOAT3   m_ambient;
         float               m_padding1;
-
-        DirectX::XMFLOAT3   m_lightDir;
-        float               m_lightRadius;
-        DirectX::XMFLOAT3   m_lightColour;
+        LightData           m_lights[MaxLights];
     };
 
     class ConstantBuffer*   m_perFrameVertexConstantBuffer;
@@ -318,6 +325,8 @@ private:
 
     DepthStencilState* m_defaultDepthStencilState;
     std::vector<DepthStencilState*> m_depthStencilStateStack;
+
+    unsigned int m_numGlobalDirLights;
 };
 
 class ScopedDebugEvent

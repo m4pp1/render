@@ -120,9 +120,6 @@ Mesh* AssImpLoadMesh(const struct aiMesh* mesh, const struct aiMaterial* srcMate
     if (hasBones)
         vertexSetup.AddDefine("SKINNING", "1");
 
-    vertexSetup.AddLightingDefines();
-    pixelSetup.AddLightingDefines();
-
     Device* device = Device::Get();
 
     std::unique_ptr<ShaderCode> vertexShaderCode = std::unique_ptr<ShaderCode>(device->Compile(vertexSetup));

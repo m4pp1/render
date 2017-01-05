@@ -59,15 +59,12 @@ PSOutput main(PSInput Input)
     float3 vPositionView = Input.vViewRay * linearDepth;
 
     // lighting
-    float3 colour = diffuse.rgb * g_vAmbient;
-
-    colour += ApplyDirLighting(
+    float3 colour = ApplyLighting(
         vPositionView,
         normal,
-        diffuse.rgb  * g_vLightColour,
-        specular.rgb * g_vLightColour,
-        specular.a,
-        g_vLightDir);
+        diffuse.rgb,
+        specular.rgb,
+        specular.a);
 
     // final 
     PSOutput ret;
