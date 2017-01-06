@@ -147,6 +147,42 @@ void SetGlobalLights(Device& device, Camera& camera)
     device.SetGlobalLights(ambientLight, sceneLights, sizeof(sceneLights) / sizeof(sceneLights[0]));
 }
 
+void SetDeferredLights(Device& device, Camera& camera, DirectX::XMVECTOR sceneCentre, const float dt)
+{
+    static float time = 0;
+
+    const size_t numDeferredLights = 64;
+    const float ringRadius = 20.0f;
+    const float ringYFreqMul = 4.0f;
+    const float ringYMagMul = 10.0f;
+
+    Light deferredLights[numDeferredLights];
+
+    const float twoPi = (float)M_PI * 2.0f;
+    const float step = twoPi / (float)numDeferredLights;
+    Light* light = &deferredLights[0];
+    float f = 0;
+    for(unsigned int i = 0; i < numDeferredLights; ++i, f += step, ++light)
+    {
+        DirectX::XMVECTOR vec = DirectX::XMLoadFloat3(&DirectX::XMFLOAT3(0, 0, ringRadius));
+        DirectX::XMMATRIX matrix = DirectX::XMMatrixRotationY(f + time);
+        vec = DirectX::XMVector3Transform(vec, matrix);
+        vec = DirectX::XMVectorAdd(vec, sceneCentre);
+        vec = DirectX::XMVectorAdd(vec, DirectX::XMLoadFloat3(&DirectX::XMFLOAT3(0, sinf(f * ringYFreqMul) * ringYMagMul, 0)));
+
+        Locators::Queue(DirectX::XMMatrixTranslationFromVector(vec));
+
+        DirectX::XMStoreFloat3(&light->m_vector, vec);
+        light->m_isPoint = true;
+        light->m_radius = 10.0f;
+        light->m_colour = DirectX::XMFLOAT3(1, 1, 1);
+    }
+
+    device.SetDeferredLights(deferredLights, numDeferredLights);
+
+    time += dt;
+}
+
 int APIENTRY wWinMain(_In_ HINSTANCE hInstance,
                      _In_opt_ HINSTANCE hPrevInstance,
                      _In_ LPWSTR    lpCmdLine,
@@ -385,6 +421,7 @@ int APIENTRY wWinMain(_In_ HINSTANCE hInstance,
             device.SetPerFrameConstants();
 
             SetGlobalLights(device, camera);
+            SetDeferredLights(device, camera, sceneCentre, dt);
 
             Locators::Queue(DirectX::XMMatrixIdentity());
 

@@ -997,6 +997,16 @@ void Device::SetGlobalLights(const DirectX::XMFLOAT3& ambient, const Light** lig
     pixel.SetPixel(PixelConstantBufferID_Lighting);
 }
 
+void Device::SetDeferredLights(const Light* lights, const size_t numLights)
+{
+#ifdef DEFERRED_LIGHTING
+    size_t numLightsClipped = min(numLights, DeferredData::MaxDeferredLights);
+    
+    memcpy(m_deferred.m_deferredLights, lights, sizeof(Light) * numLightsClipped);
+    m_deferred.m_numDeferredLights = numLightsClipped;
+#endif
+}
+
 void Device::SetPerObjectConstants(const DirectX::XMMATRIX& objectWorldMatrix)
 {
     m_worldMatrix = objectWorldMatrix;
@@ -1129,6 +1139,8 @@ Device::LightingVertex Device::DeferredData::s_deferredVertexBuffer[LightingVert
 
 void Device::CreateDeferredResources()
 {
+    m_deferred.m_numDeferredLights = 0;
+
     m_deferred.m_targetDiffuse =  (DX11RenderTargetTexture*)CreateRenderTarget(ResourceName("DeferredDiffuse"),  m_width, m_height);
     m_deferred.m_targetSpecular = (DX11RenderTargetTexture*)CreateRenderTarget(ResourceName("DeferredSpecular"), m_width, m_height);
     m_deferred.m_targetNormal =   (DX11RenderTargetTexture*)CreateRenderTarget(ResourceName("DeferredNormal"),   m_width, m_height);
@@ -1188,10 +1200,16 @@ void Device::CreateDeferredResources()
     DepthStencilStateSetup dsLightSetup;
     dsLightSetup.m_stencilTest = true;
     m_deferred.m_backgroundClearDepthStencilState = CreateDepthStencilState(ResourceName("DeferredApplyRenderDSS"), dsLightSetup);
+
+    BlendStateSetup blendSetup;
+    blendSetup.AdditiveBlend = true;
+    m_deferred.m_additiveBlend = CreateBlendState(ResourceName("DeferredAdditiveBS"), blendSetup);
 }
 
 void Device::DestroyDeferredResources()
 {
+    delete m_deferred.m_additiveBlend;
+
     delete m_deferred.m_backgroundClearDepthStencilState;
     delete m_deferred.m_mainSceneDepthStencilState;
 
@@ -1341,6 +1359,19 @@ void Device::ApplyLighting()
     // render fullscreen quad (with uv coordinates calculated from view position)
     SetTopology(Device::Topology_TriStrip);
     Draw(4, 0);
+
+    // render additional lights
+    const Light* currLight = &m_deferred.m_deferredLights[0];
+    const Light* tailLight = &m_deferred.m_deferredLights[m_deferred.m_numDeferredLights];
+
+    PushBlendState(m_deferred.m_additiveBlend);
+    for (; currLight < tailLight; ++currLight)
+    {
+        assert(((m_lightingConfig.m_lightFlagsPoint & 1) == 1) == currLight->m_isPoint);
+        SetGlobalLights(DirectX::XMFLOAT3(0, 0, 0), &currLight, 1); // TODO: set correct shader, either point or dir. neither should have additive code in.
+        Draw(4, 0);
+    }
+    PopBlendState();
 
     //
     PopDebugEvent();

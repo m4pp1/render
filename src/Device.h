@@ -6,6 +6,7 @@
 
 #include "DebugUtil/ResourceName.h"
 #include "Light/LightingConfig.h"
+#include "Light/Light.h"
 
 class VertexLayout;
 class VertexLayoutSetup;
@@ -110,6 +111,7 @@ public:
     // so must be called at least per frame (TODO: rename them somehow? eg. For/FromCurrentCamera)
     void SetPerFrameConstants();
     void SetGlobalLights(const DirectX::XMFLOAT3& ambient, const Light** lights, const size_t numLights);
+    void SetDeferredLights(const Light* lights, const size_t numLights); // confusing this is Light* while other is Light** ?
 
     void SetPerObjectConstants(const DirectX::XMMATRIX& objectWorldMatrix);
 
@@ -309,6 +311,12 @@ private:
 
         DepthStencilState* m_mainSceneDepthStencilState;
         DepthStencilState* m_backgroundClearDepthStencilState;
+
+        BlendState* m_additiveBlend;
+
+        static const size_t MaxDeferredLights = 256;
+        Light m_deferredLights[MaxDeferredLights];
+        size_t m_numDeferredLights;
 
     } m_deferred;
 #endif

@@ -42,6 +42,16 @@ public:
             target.SrcBlendAlpha = D3D11_BLEND_ZERO;
             target.DestBlendAlpha = D3D11_BLEND_ONE;
         }
+        else if (setup.AdditiveBlend)
+        {
+            target.BlendEnable = TRUE;
+
+            target.SrcBlend = D3D11_BLEND_ONE;
+            target.DestBlend = D3D11_BLEND_ONE;
+
+            target.SrcBlendAlpha = D3D11_BLEND_ZERO;
+            target.DestBlendAlpha = D3D11_BLEND_ONE;
+        }
 
         target.RenderTargetWriteMask = D3D11_COLOR_WRITE_ENABLE_ALL;
 

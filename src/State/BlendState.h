@@ -5,9 +5,10 @@
 class BlendStateSetup
 {
 public:
-    BlendStateSetup() : AlphaBlend(false) {}
+    BlendStateSetup() : AlphaBlend(false), AdditiveBlend(false) {}
 
     bool AlphaBlend;
+    bool AdditiveBlend;
 };
 
 class BlendState
