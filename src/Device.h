@@ -164,6 +164,7 @@ private:
     void UnmapGenericBuffer(class DX11Buffer* buffer);
 
     void InternalSetRenderTargets(UINT numViews, struct ID3D11RenderTargetView *const *ppRenderTargetViews, struct ID3D11DepthStencilView *pDepthStencilView);
+    void InternalSetGlobalLights(const DirectX::XMFLOAT3& ambient, const Light** lights, const size_t numLights, const LightingConfig& lightingConfig);
 
     static Device* sm_device;
 
@@ -302,9 +303,20 @@ private:
         class ConstantBuffer* m_lightingPixelConstantBuffer;
         Camera* m_lightingCamera;
 
+        enum LightingPixelShaders
+        {
+            LightingPixelShader_Global,
+            LightingPixelShader_SingleDirectional,
+            LightingPixelShader_SinglePoint,
+
+            num_LightingPixelShader
+        };
+
         VertexShader* m_lightingVertexShader;
-        PixelShader* m_lightingPixelShader;
+        PixelShader* m_lightingPixelShader[num_LightingPixelShader];
         VertexBuffer* m_lightingVertexBuffer;
+
+        LightingConfig m_pixelShaderLightingConfig[num_LightingPixelShader];
 
         PixelShader* m_clearPixelShader;
         class ConstantBuffer* m_clearPixelConstantBuffer;

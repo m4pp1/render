@@ -19,7 +19,7 @@
 const int DisplayW = 1024;
 const int DisplayH = 768;
 
-#define GLOBAL_POS_LIGHT
+//#define GLOBAL_POS_LIGHT
 
 #define MAX_LOADSTRING 100
 

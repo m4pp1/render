@@ -260,6 +260,8 @@ void ImportPSK(const char* filename, SceneObject* attachObject)
     vertexSetup.AddDefine("LIGHTING", "1");
     pixelSetup.AddDefine ("LIGHTING", "1");
 
+    pixelSetup.AddDefine("AMBIENT_LIGHTING", "1");
+
     vertexSetup.AddDefine("DIFFUSE_LIGHTING", "1");
     pixelSetup.AddDefine ("DIFFUSE_LIGHTING", "1");
 

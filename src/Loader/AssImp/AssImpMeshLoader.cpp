@@ -75,6 +75,8 @@ Mesh* AssImpLoadMesh(const struct aiMesh* mesh, const struct aiMaterial* srcMate
 
     AddMaterialSlotDefinesIfPresent("DIFFUSE_TEXTURE", material->GetMaterialSlotData(MaterialSlotID_Diffuse0), mesh, vertexSetup, pixelSetup);
 
+    pixelSetup.AddDefine("AMBIENT_LIGHTING", "1");
+
     if (hasNormals)
     {
         vertexSetup.AddDefine("LIGHTING", "1");

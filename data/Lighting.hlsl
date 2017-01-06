@@ -112,7 +112,11 @@ float3 ApplyLighting(
     pix.vSpecularColour = vSpecularColour;
     pix.fSpecularPower = fSpecularPower;
 
-    float3 colour = vDiffuseColour.rgb * g_vAmbient;
+    float3 colour = float3(0, 0, 0);
+    
+    #if defined(AMBIENT_LIGHTING)
+    colour += vDiffuseColour.rgb * g_vAmbient;
+    #endif
 
     #if   defined(APPLY_LIGHT_DIR_0)
     colour += ApplyDirLight(pix, g_lights[0]);

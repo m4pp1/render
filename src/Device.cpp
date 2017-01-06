@@ -959,7 +959,12 @@ void Device::SetPerFrameConstants()
 
 void Device::SetGlobalLights(const DirectX::XMFLOAT3& ambient, const Light** lights, const size_t numLights)
 {
-    assert(numLights == m_lightingConfig.m_numLights); // TODO: ultimately we could fill remainder
+    InternalSetGlobalLights(ambient, lights, numLights, m_lightingConfig);
+}
+
+void Device::InternalSetGlobalLights(const DirectX::XMFLOAT3& ambient, const Light** lights, const size_t numLights, const LightingConfig& lightingConfig)
+{
+    assert(numLights == lightingConfig.m_numLights); // TODO: ultimately we could fill remainder
 
     ConstantBufferMapHelper<LightingPixelConstantBuffer> pixel(m_immediateContext, m_lightingPixelConstantBuffer);
     {
@@ -969,11 +974,11 @@ void Device::SetGlobalLights(const DirectX::XMFLOAT3& ambient, const Light** lig
 
         cb->m_ambient = ambient;
 
-        for (unsigned int i = 0, mask = 1; i < m_lightingConfig.m_numLights; ++i, mask <<= 1)
+        for (unsigned int i = 0, mask = 1; i < lightingConfig.m_numLights; ++i, mask <<= 1)
         {
             LightData& data = cb->m_lights[i];
 
-            assert(lights[i]->m_isPoint == ((m_lightingConfig.m_lightFlagsPoint & mask) == mask)); // TODO: ultimately we could fill remainder
+            assert(lights[i]->m_isPoint == ((lightingConfig.m_lightFlagsPoint & mask) == mask)); // TODO: ultimately we could fill remainder
 
             if (lights[i]->m_isPoint)
             {
@@ -1171,7 +1176,6 @@ void Device::CreateDeferredResources()
         pixelSetup.AddDefine("SPECULAR_LIGHTING", "1");
 
         std::unique_ptr<ShaderCode> vertexShaderCode = std::unique_ptr<ShaderCode>(Compile(vertexSetup));
-        std::unique_ptr<ShaderCode> pixelShaderCode = std::unique_ptr<ShaderCode>(Compile(pixelSetup));
 
         VertexLayoutSetup layoutSetup;
         layoutSetup.Add(VertexLayoutSetup::Semantic_Position, 0, VertexLayoutSetup::Format_Float2);
@@ -1181,7 +1185,32 @@ void Device::CreateDeferredResources()
         assert(layout->GetStructSize() == sizeof(LightingVertex)); // nb. we'll fill in the data later
 
         m_deferred.m_lightingVertexShader = CreateVertexShader(vertexShaderCode.get());
-        m_deferred.m_lightingPixelShader = CreatePixelShader(pixelShaderCode.get());
+
+        {
+            LightingConfig& lightConfig = m_deferred.m_pixelShaderLightingConfig[DeferredData::LightingPixelShader_SingleDirectional];
+            lightConfig.AddDirLight();
+
+            std::unique_ptr<ShaderCode> pixelShaderCode = std::unique_ptr<ShaderCode>(Compile(pixelSetup, &lightConfig));
+            m_deferred.m_lightingPixelShader[DeferredData::LightingPixelShader_SingleDirectional] = CreatePixelShader(pixelShaderCode.get());
+        }
+
+        {
+            LightingConfig& lightConfig = m_deferred.m_pixelShaderLightingConfig[DeferredData::LightingPixelShader_SinglePoint];
+            lightConfig.AddPointLight();
+
+            std::unique_ptr<ShaderCode> pixelShaderCode = std::unique_ptr<ShaderCode>(Compile(pixelSetup, &lightConfig));
+            m_deferred.m_lightingPixelShader[DeferredData::LightingPixelShader_SinglePoint] = CreatePixelShader(pixelShaderCode.get());
+        }
+
+        pixelSetup.AddDefine("AMBIENT_LIGHTING", "1");
+
+        {
+            m_deferred.m_pixelShaderLightingConfig[DeferredData::LightingPixelShader_Global] = m_lightingConfig;
+
+            std::unique_ptr<ShaderCode> pixelShaderCode = std::unique_ptr<ShaderCode>(Compile(pixelSetup));
+            m_deferred.m_lightingPixelShader[DeferredData::LightingPixelShader_Global] = CreatePixelShader(pixelShaderCode.get());
+        }
+
 
         m_deferred.m_lightingVertexBuffer = CreateVertexBuffer(ResourceName("LightingVB"), NULL, (UINT)layout->GetStructSize(), LightingVertex::Num, layout.get(), true);
         assert(layout->GetStructSize() * LightingVertex::Num == sizeof(DeferredData::s_deferredVertexBuffer));
@@ -1215,7 +1244,8 @@ void Device::DestroyDeferredResources()
 
     delete m_deferred.m_lightingVertexBuffer;
     delete m_deferred.m_lightingVertexShader;
-    delete m_deferred.m_lightingPixelShader;
+    for(unsigned int i = 0; i < DeferredData::num_LightingPixelShader; ++i)
+        delete m_deferred.m_lightingPixelShader[i];
 
     delete m_deferred.m_textureSampler;
 
@@ -1353,7 +1383,7 @@ void Device::ApplyLighting()
 
     // set shaders and vertex buffer
     SetVertexShader(m_deferred.m_lightingVertexShader);
-    SetPixelShader(m_deferred.m_lightingPixelShader);
+    SetPixelShader(m_deferred.m_lightingPixelShader[DeferredData::LightingPixelShader_Global]);
     SetVertexBuffer(m_deferred.m_lightingVertexBuffer);
 
     // render fullscreen quad (with uv coordinates calculated from view position)
@@ -1367,8 +1397,12 @@ void Device::ApplyLighting()
     PushBlendState(m_deferred.m_additiveBlend);
     for (; currLight < tailLight; ++currLight)
     {
-        assert(((m_lightingConfig.m_lightFlagsPoint & 1) == 1) == currLight->m_isPoint);
-        SetGlobalLights(DirectX::XMFLOAT3(0, 0, 0), &currLight, 1); // TODO: set correct shader, either point or dir. neither should have additive code in.
+        DeferredData::LightingPixelShaders shader = currLight->m_isPoint ? 
+            DeferredData::LightingPixelShader_SinglePoint : 
+            DeferredData::LightingPixelShader_SingleDirectional;
+        SetPixelShader(m_deferred.m_lightingPixelShader[shader]);
+
+        InternalSetGlobalLights(DirectX::XMFLOAT3(0, 0, 0), &currLight, 1, m_deferred.m_pixelShaderLightingConfig[shader]);
         Draw(4, 0);
     }
     PopBlendState();
