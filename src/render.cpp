@@ -132,16 +132,16 @@ void SetGlobalLights(Device& device, Camera& camera)
 
     Light light;
 #ifdef GLOBAL_POS_LIGHT
-    light.mVector = DirectX::XMFLOAT3(-20, 50, 0); light.mRadius = 50.0f;
-    //DirectX::XMStoreFloat3(&light.mVector, camera.GetEyePos()); light.mRadius = 150.0f;
-    light.mIsPoint = true;
+    light.m_vector = DirectX::XMFLOAT3(-20, 50, 0); light.m_radius = 50.0f;
+    //DirectX::XMStoreFloat3(&light.m_vector, camera.GetEyePos()); light.m_radius = 150.0f;
+    light.m_isPoint = true;
 
-    Locators::Queue(DirectX::XMMatrixTranslation(light.mVector.x, light.mVector.y, light.mVector.z));
+    Locators::Queue(DirectX::XMMatrixTranslation(light.m_vector.x, light.m_vector.y, light.m_vector.z));
 #else
-    light.mVector = TransformLight(DirectX::XMFLOAT3(-1, 1.0f, 0), camera, true);
-    light.mIsPoint = false;
+    light.m_vector = TransformLight(DirectX::XMFLOAT3(-1, 1.0f, 0), camera, true);
+    light.m_isPoint = false;
 #endif
-    light.mColour = DirectX::XMFLOAT3(1.0f, 1.0f, 1.0f);
+    light.m_colour = DirectX::XMFLOAT3(1.0f, 1.0f, 1.0f);
 
     const Light* sceneLights[] = { &light };
     device.SetGlobalLights(ambientLight, sceneLights, sizeof(sceneLights) / sizeof(sceneLights[0]));

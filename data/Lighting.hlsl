@@ -6,11 +6,11 @@
 
 struct LightData
 {
-    float3      g_vLightPosDir;     // should be m_ ?
-    float       g_fLightInvRadiusSquare;
+    float3      m_vLightPosDir;
+    float       m_fLightInvRadiusSquare;
 
-    float3      g_vLightColour;
-    float       g_fPadding;
+    float3      m_vLightColour;
+    float       m_fPadding;
 };
 
 cbuffer cbLighting : register(b3)
@@ -71,7 +71,7 @@ float3 ApplyDirLight(
     PixelData pix,
     LightData light)
 {
-    return ApplyLightHelper(pix, light.g_vLightPosDir, light.g_vLightColour);
+    return ApplyLightHelper(pix, light.m_vLightPosDir, light.m_vLightColour);
 }
 
 float3 ApplyPosLight(
@@ -79,11 +79,11 @@ float3 ApplyPosLight(
     LightData light)
 {
     // convert from relative position to directional
-    float3 vLightDirView = light.g_vLightPosDir - pix.vPositionView;
+    float3 vLightDirView = light.m_vLightPosDir - pix.vPositionView;
     // calculate falloff (remember: falloff is inverse-square law, not linear)
     // get distanceSquare, divide by radiusSquare (actually we can just multiply distanceSquare by 1/radiusSquare)
     float fDistViewSquare = dot(vLightDirView, vLightDirView);
-    float fDistLinear = fDistViewSquare * light.g_fLightInvRadiusSquare;
+    float fDistLinear = fDistViewSquare * light.m_fLightInvRadiusSquare;
     // clamp at 1 
     fDistLinear = min(fDistLinear, 1.0f);
     // then lighting is 1 - value (ie. 1 = far, 0 = near)
@@ -91,7 +91,7 @@ float3 ApplyPosLight(
 
     // then diffuse light against it
     // specular lighting should also work as-is, as the light is now in view space
-    float3 colour = ApplyLightHelper(pix, normalize(vLightDirView), light.g_vLightColour);
+    float3 colour = ApplyLightHelper(pix, normalize(vLightDirView), light.m_vLightColour);
 
     return colour * fFalloffMultiplier;
 }

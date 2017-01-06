@@ -3,9 +3,9 @@
 
 struct Light
 {
-    DirectX::XMFLOAT3   mVector;        // position or view space direction
-    float               mRadius;
+    DirectX::XMFLOAT3   m_vector;        // position or view space direction
+    float               m_radius;
 
-    DirectX::XMFLOAT3   mColour;
-    bool                mIsPoint;       // else, is directional
+    DirectX::XMFLOAT3   m_colour;
+    bool                m_isPoint;       // else, is directional
 };

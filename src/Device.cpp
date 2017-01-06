@@ -1010,23 +1010,23 @@ void Device::SetGlobalLights(const DirectX::XMFLOAT3& ambient, const Light** lig
         {
             LightData& data = cb->m_lights[i];
 
-            assert(lights[i]->mIsPoint == ((m_lightingConfig.m_lightFlagsPoint & mask) == mask)); // TODO: ultimately we could fill remainder
+            assert(lights[i]->m_isPoint == ((m_lightingConfig.m_lightFlagsPoint & mask) == mask)); // TODO: ultimately we could fill remainder
 
-            if (lights[i]->mIsPoint)
+            if (lights[i]->m_isPoint)
             {
                 // transform position to view space
-                DirectX::XMVECTOR pos = DirectX::XMLoadFloat3(&lights[i]->mVector);
+                DirectX::XMVECTOR pos = DirectX::XMLoadFloat3(&lights[i]->m_vector);
                 pos = DirectX::XMVector3TransformCoord(pos, camera->GetViewMatrix());
                 DirectX::XMStoreFloat3(&data.m_lightPosDir, pos);
 
-                data.m_lightInvRadiusSquare = 1.0f / (lights[i]->mRadius * lights[i]->mRadius);
+                data.m_lightInvRadiusSquare = 1.0f / (lights[i]->m_radius * lights[i]->m_radius);
             }
             else
             {
-                data.m_lightPosDir = lights[i]->mVector;
+                data.m_lightPosDir = lights[i]->m_vector;
             }
 
-            data.m_lightColour = lights[i]->mColour;
+            data.m_lightColour = lights[i]->m_colour;
         }
 
         pixel.Unmap();
