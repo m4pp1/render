@@ -164,7 +164,7 @@ private:
     void UnmapGenericBuffer(class DX11Buffer* buffer);
 
     void InternalSetRenderTargets(UINT numViews, struct ID3D11RenderTargetView *const *ppRenderTargetViews, struct ID3D11DepthStencilView *pDepthStencilView);
-    void InternalSetGlobalLights(const DirectX::XMFLOAT3& ambient, const Light** lights, const size_t numLights, const LightingConfig& lightingConfig);
+    void InternalSetLights(const DirectX::XMFLOAT3& ambient, const Light** lights, const size_t numLights, const LightingConfig& lightingConfig);
 
     static Device* sm_device;
 

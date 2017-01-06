@@ -959,10 +959,10 @@ void Device::SetPerFrameConstants()
 
 void Device::SetGlobalLights(const DirectX::XMFLOAT3& ambient, const Light** lights, const size_t numLights)
 {
-    InternalSetGlobalLights(ambient, lights, numLights, m_lightingConfig);
+    InternalSetLights(ambient, lights, numLights, m_lightingConfig);
 }
 
-void Device::InternalSetGlobalLights(const DirectX::XMFLOAT3& ambient, const Light** lights, const size_t numLights, const LightingConfig& lightingConfig)
+void Device::InternalSetLights(const DirectX::XMFLOAT3& ambient, const Light** lights, const size_t numLights, const LightingConfig& lightingConfig)
 {
     assert(numLights == lightingConfig.m_numLights); // TODO: ultimately we could fill remainder
 
@@ -1410,7 +1410,7 @@ void Device::ApplyLighting()
                 DeferredData::LightingPixelShader_SingleDirectional;
             SetPixelShader(m_deferred.m_lightingPixelShader[shader]);
 
-            InternalSetGlobalLights(DirectX::XMFLOAT3(0, 0, 0), &currLight, 1, m_deferred.m_pixelShaderLightingConfig[shader]);
+            InternalSetLights(DirectX::XMFLOAT3(0, 0, 0), &currLight, 1, m_deferred.m_pixelShaderLightingConfig[shader]);
             Draw(4, 0);
         }
         PopBlendState();
