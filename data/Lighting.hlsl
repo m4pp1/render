@@ -6,8 +6,8 @@
 
 struct LightData
 {
-    float3      g_vLightPosDir;
-    float       g_fLightRadius;
+    float3      g_vLightPosDir;     // should be m_ ?
+    float       g_fLightInvRadiusSquare;
 
     float3      g_vLightColour;
     float       g_fPadding;
@@ -30,11 +30,11 @@ struct PixelData
     float  fSpecularPower;
 };
 
-float3 ApplyDirLighting(
+float3 ApplyLightHelper(
     PixelData pix,
-    LightData light)
+    float3 vLightDirView,
+    float3 vLightColour)
 {
-    float3 vLightDirView = light.g_vLightPosDir;
     float3 vColour = pix.vDiffuseColour;
 
     #ifdef DIFFUSE_LIGHTING
@@ -64,7 +64,36 @@ float3 ApplyDirLighting(
     }
     #endif
 
-    return vColour * light.g_vLightColour;
+    return vColour * vLightColour;
+}
+
+float3 ApplyDirLight(
+    PixelData pix,
+    LightData light)
+{
+    return ApplyLightHelper(pix, light.g_vLightPosDir, light.g_vLightColour);
+}
+
+float3 ApplyPosLight(
+    PixelData pix,
+    LightData light)
+{
+    // convert from relative position to directional
+    float3 vLightDirView = light.g_vLightPosDir - pix.vPositionView;
+    // calculate falloff (remember: falloff is inverse-square law, not linear)
+    // get distanceSquare, divide by radiusSquare (actually we can just multiply distanceSquare by 1/radiusSquare)
+    float fDistViewSquare = dot(vLightDirView, vLightDirView);
+    float fDistLinear = fDistViewSquare * light.g_fLightInvRadiusSquare;
+    // clamp at 1 
+    fDistLinear = min(fDistLinear, 1.0f);
+    // then lighting is 1 - value (ie. 1 = far, 0 = near)
+    float fFalloffMultiplier = 1.0f - fDistLinear;
+
+    // then diffuse light against it
+    // specular lighting should also work as-is, as the light is now in view space
+    float3 colour = ApplyLightHelper(pix, normalize(vLightDirView), light.g_vLightColour);
+
+    return colour * fFalloffMultiplier;
 }
 
 float3 ApplyLighting(
@@ -85,12 +114,16 @@ float3 ApplyLighting(
 
     float3 colour = vDiffuseColour.rgb * g_vAmbient;
 
-    #ifdef APPLY_LIGHT_DIR_0
-    colour += ApplyDirLighting(pix, g_lights[0]);
+    #if   defined(APPLY_LIGHT_DIR_0)
+    colour += ApplyDirLight(pix, g_lights[0]);
+    #elif defined(APPLY_LIGHT_POS_0)
+    colour += ApplyPosLight(pix, g_lights[0]);
     #endif
 
-    #ifdef APPLY_LIGHT_DIR_1
-    colour += ApplyDirLighting(pix, g_lights[0]);
+    #if   defined(APPLY_LIGHT_DIR_1)
+    colour += ApplyDirLight(pix, g_lights[1]);
+    #elif defined(APPLY_LIGHT_POS_1)
+    colour += ApplyPosLight(pix, g_lights[1]);
     #endif
 
     return colour;

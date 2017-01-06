@@ -19,6 +19,8 @@
 const int DisplayW = 1024;
 const int DisplayH = 768;
 
+#define GLOBAL_POS_LIGHT
+
 #define MAX_LOADSTRING 100
 
 // Global Variables:
@@ -125,14 +127,23 @@ DirectX::XMFLOAT3 TransformLight(const DirectX::XMFLOAT3& light, Camera& camera,
 
 void SetGlobalLights(Device& device, Camera& camera)
 {
-    DirectX::XMFLOAT3 ambientLight = DirectX::XMFLOAT3(0.2f, 0.2f, 0.2f);
+    float ambient = 0.2f;
+    DirectX::XMFLOAT3 ambientLight = DirectX::XMFLOAT3(ambient, ambient, ambient);
 
-    Light dirLight;
-    dirLight.mVector = TransformLight(DirectX::XMFLOAT3(-1, 1.0f, 0), camera, true);
-    dirLight.mIsDirectional = true;
-    dirLight.mColour = DirectX::XMFLOAT3(1.0f, 1.0f, 1.0f);
+    Light light;
+#ifdef GLOBAL_POS_LIGHT
+    light.mVector = DirectX::XMFLOAT3(-20, 50, 0); light.mRadius = 50.0f;
+    //DirectX::XMStoreFloat3(&light.mVector, camera.GetEyePos()); light.mRadius = 150.0f;
+    light.mIsPoint = true;
 
-    const Light* sceneLights[] = { &dirLight };
+    Locators::Queue(DirectX::XMMatrixTranslation(light.mVector.x, light.mVector.y, light.mVector.z));
+#else
+    light.mVector = TransformLight(DirectX::XMFLOAT3(-1, 1.0f, 0), camera, true);
+    light.mIsPoint = false;
+#endif
+    light.mColour = DirectX::XMFLOAT3(1.0f, 1.0f, 1.0f);
+
+    const Light* sceneLights[] = { &light };
     device.SetGlobalLights(ambientLight, sceneLights, sizeof(sceneLights) / sizeof(sceneLights[0]));
 }
 
@@ -163,8 +174,14 @@ int APIENTRY wWinMain(_In_ HINSTANCE hInstance,
 
     FileSystem::Init();
 
-    const unsigned int numGlobalDirLights = 1;
-    Device device(hWnd, DisplayW, DisplayH, numGlobalDirLights); // additional scope block to ensure device is destructed last
+    LightingConfig lightingConfig;
+    #ifdef GLOBAL_POS_LIGHT
+    lightingConfig.AddPointLight();
+    #else
+    lightingConfig.AddDirLight();
+    #endif
+
+    Device device(hWnd, DisplayW, DisplayH, lightingConfig); // additional scope block to ensure device is destructed last
     {
         Scene scene;
         //scene.Import("models\\duck.dae");

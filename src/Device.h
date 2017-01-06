@@ -5,6 +5,7 @@
 //#define DEFERRED_LIGHTING_DEBUG_POS_BUFFER
 
 #include "DebugUtil/ResourceName.h"
+#include "Light/LightingConfig.h"
 
 class VertexLayout;
 class VertexLayoutSetup;
@@ -37,7 +38,7 @@ public:
     static const unsigned int MaxInfluencesPerBone = 4;
     static const unsigned int MaxBonesPerMesh = 64;
 
-    Device(HWND hWnd, const unsigned int width, const unsigned int height, const unsigned int numGlobalDirLights);
+    Device(HWND hWnd, const unsigned int width, const unsigned int height, const LightingConfig& lightingConfig);
     ~Device();
 
     static Device* Get() { assert(sm_device); return sm_device; } // bit on the fence whether this is good or not, but we do need it in some weird places (eg. texture loading)
@@ -77,7 +78,7 @@ public:
     IndexBuffer* CreateIndexBuffer(const ResourceName& debugName, const void* data, const UINT num);
     ConstantBuffer* CreateConstantBuffer(const ResourceName& debugName, const void* data, const UINT num, const bool isDynamic);
 
-    ShaderCode* Compile(const ShaderCodeSetup& setup, bool assertOnError = true);
+    ShaderCode* Compile(const ShaderCodeSetup& setup, LightingConfig* overrideLightingConfig = NULL, bool assertOnError = true);
     VertexShader* CreateVertexShader(ShaderCode* shaderCode, bool assertOnError = true);
     PixelShader* CreatePixelShader(ShaderCode* shaderCode, bool assertOnError = true);
 
@@ -105,10 +106,12 @@ public:
 
     void SetCamera(Camera* camera);
 
+    // these two functions work will use the current camera to set per frame data
+    // so must be called at least per frame (TODO: rename them somehow? eg. For/FromCurrentCamera)
     void SetPerFrameConstants();
-    void SetPerObjectConstants(const DirectX::XMMATRIX& objectWorldMatrix);
-
     void SetGlobalLights(const DirectX::XMFLOAT3& ambient, const Light** lights, const size_t numLights);
+
+    void SetPerObjectConstants(const DirectX::XMMATRIX& objectWorldMatrix);
 
     void SetRenderTargets(Texture** renderTargets, unsigned int numRenderTargets, Texture* depthStencil);
     inline void SetRenderTarget(Texture* renderTarget, Texture* depthStencil) { SetRenderTargets(&renderTarget, 1, depthStencil); }
@@ -164,6 +167,7 @@ private:
 
     unsigned int m_width;
     unsigned int m_height;
+    LightingConfig m_lightingConfig;
 
     struct IDXGISwapChain* m_swapChain;
     struct ID3D11Device* m_device;
@@ -218,8 +222,8 @@ private:
     // frequency (eg. per object, per frame) you set this is up to caller
     struct LightData
     {
-        DirectX::XMFLOAT3   m_lightDir;
-        float               m_lightRadius;
+        DirectX::XMFLOAT3   m_lightPosDir;
+        float               m_lightInvRadiusSquare;
 
         DirectX::XMFLOAT3   m_lightColour;
         float               m_padding;
@@ -325,8 +329,6 @@ private:
 
     DepthStencilState* m_defaultDepthStencilState;
     std::vector<DepthStencilState*> m_depthStencilStateStack;
-
-    unsigned int m_numGlobalDirLights;
 };
 
 class ScopedDebugEvent

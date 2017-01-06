@@ -603,6 +603,9 @@
     <ClInclude Include="src\Light\Light.h">
       <Filter>Renderer\Light</Filter>
     </ClInclude>
+    <ClInclude Include="src\Light\LightingConfig.h">
+      <Filter>Renderer\Light</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <None Include="src\contrib\assimp\include\color4.inl">

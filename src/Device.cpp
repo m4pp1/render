@@ -39,9 +39,10 @@ const bool DeviceDebug_ReportLeaks = 1;
 Device* Device::sm_device = NULL;
 float g_clearColour[4] = { 0, 0.2f, 0.4f, 1.0f };
 
-Device::Device(HWND hWnd, const unsigned int width, const unsigned int height, const unsigned int numGlobalDirLights)
+Device::Device(HWND hWnd, const unsigned int width, const unsigned int height, const LightingConfig& lightingConfig)
     :   m_width(width)
     ,   m_height(height)
+    ,   m_lightingConfig(lightingConfig)
     ,   m_activeCamera(NULL)
     ,   m_depthStencilTexture(NULL)
     ,   m_annotation(NULL)
@@ -49,8 +50,7 @@ Device::Device(HWND hWnd, const unsigned int width, const unsigned int height, c
     assert(!sm_device);
     sm_device = this;
 
-    assert(numGlobalDirLights < MaxLights);
-    m_numGlobalDirLights = numGlobalDirLights;
+    assert(m_lightingConfig.m_numLights < MaxLights);
 
     m_currentRenderTargets.m_numTargets = 0;
 
@@ -154,7 +154,12 @@ void Device::CreateSwapChain(HWND hWnd)
     sd.BufferCount = 1;
     sd.BufferDesc.Width = m_width;
     sd.BufferDesc.Height = m_height;
+#if 0 // debug
+    sd.BufferDesc.Format = DXGI_FORMAT_R16G16B16A16_FLOAT;
+#else
     sd.BufferDesc.Format = DXGI_FORMAT_R8G8B8A8_UNORM;
+#endif
+
     sd.BufferDesc.RefreshRate.Numerator = 60;
     sd.BufferDesc.RefreshRate.Denominator = 1;
     sd.BufferUsage = DXGI_USAGE_RENDER_TARGET_OUTPUT;
@@ -295,7 +300,7 @@ void Device::CreateConstantBuffers()
 
     m_lightingPixelConstantBuffer = CreateConstantBuffer(std::string("deviceLightingPCB"), NULL, sizeof(LightingPixelConstantBuffer), true);
     
-    // set some default lights
+    /* set some default lights
     DirectX::XMFLOAT3 ambientLight = DirectX::XMFLOAT3(0.2f, 0.2f, 0.2f);
 
     Light dirLight;
@@ -304,7 +309,7 @@ void Device::CreateConstantBuffers()
     dirLight.mColour = DirectX::XMFLOAT3(1.0f, 1.0f, 1.0f);
     const Light* sceneLights[] = { &dirLight };
 
-    SetGlobalLights(ambientLight, sceneLights, sizeof(sceneLights) / sizeof(sceneLights[0]));
+    SetGlobalLights(ambientLight, sceneLights, sizeof(sceneLights) / sizeof(sceneLights[0]));*/
 }
 
 void Device::CreateNullCamera()
@@ -700,8 +705,9 @@ ConstantBuffer* Device::CreateConstantBuffer(const ResourceName& debugName, cons
     return DX11ConstantBuffer::Create(m_device, debugName, data, num, isDynamic);
 }
 
-ShaderCode* Device::Compile(const ShaderCodeSetup& setup, bool assertOnError)
+ShaderCode* Device::Compile(const ShaderCodeSetup& setup, LightingConfig* overrideLightingConfig, bool assertOnError)
 {
+    LightingConfig& lightingConfig = overrideLightingConfig ? *overrideLightingConfig : m_lightingConfig;
     ShaderDefineVector engineDefines;
 
     if (setup.HasDefine("LIGHTING"))
@@ -715,10 +721,15 @@ ShaderCode* Device::Compile(const ShaderCodeSetup& setup, bool assertOnError)
         AddShaderDefineToVector(engineDefines, "DEFERRED_LIGHTING_DEBUG_POS_BUFFER", "1");
         #endif
 
-        for (unsigned int i = 0; i < m_numGlobalDirLights; ++i)
+        for (unsigned int i = 0, mask = 1; i < lightingConfig.m_numLights; ++i, mask <<= 1)
         {
             std::string define;
-            define.append("APPLY_LIGHT_DIR_");
+            define.append("APPLY_LIGHT_");
+
+            if (lightingConfig.m_lightFlagsPoint & mask)
+                define.append("POS_");
+            else
+                define.append("DIR_");
 
             char index[2];
             index[0] = '0' + i;
@@ -753,11 +764,11 @@ void Device::RecompileShaders(VertexShader** vertexShaderRef, PixelShader** pixe
     VertexShader* vertexShader = NULL;
     PixelShader* pixelShader = NULL;
 
-    std::unique_ptr<ShaderCode> vertexShaderCode = std::unique_ptr<ShaderCode>(Compile(deviceVertexShader->m_shaderCodeSetup, false));
+    std::unique_ptr<ShaderCode> vertexShaderCode = std::unique_ptr<ShaderCode>(Compile(deviceVertexShader->m_shaderCodeSetup, NULL, false));
     if (vertexShaderCode.get())
         vertexShader = CreateVertexShader(vertexShaderCode.get(), false);
 
-    std::unique_ptr<ShaderCode> pixelShaderCode = std::unique_ptr<ShaderCode>(Compile(devicePixelShader->m_shaderCodeSetup, false));
+    std::unique_ptr<ShaderCode> pixelShaderCode = std::unique_ptr<ShaderCode>(Compile(devicePixelShader->m_shaderCodeSetup, NULL, false));
     if (pixelShaderCode.get())
         pixelShader = CreatePixelShader(pixelShaderCode.get(), false);
 
@@ -982,32 +993,40 @@ void Device::SetPerObjectConstants(const DirectX::XMMATRIX& objectWorldMatrix)
     pixel.SetPixel(VertexConstantBufferID_PerObjectGeneric);
 }
 
+// TODO: move me above SetPerObjectConstants
 void Device::SetGlobalLights(const DirectX::XMFLOAT3& ambient, const Light** lights, const size_t numLights)
 {
-    assert(numLights <= m_numGlobalDirLights);
+    assert(numLights == m_lightingConfig.m_numLights); // TODO: ultimately we could fill remainder
 
     ConstantBufferMapHelper<LightingPixelConstantBuffer> pixel(m_immediateContext, m_lightingPixelConstantBuffer);
     {
         LightingPixelConstantBuffer* cb = pixel.Map();
 
+        Camera* camera = GetCamera();
+
         cb->m_ambient = ambient;
 
-        for (unsigned int i = 0; i < m_numGlobalDirLights; ++i)
+        for (unsigned int i = 0, mask = 1; i < m_lightingConfig.m_numLights; ++i, mask <<= 1)
         {
             LightData& data = cb->m_lights[i];
 
-            if (i < numLights)
+            assert(lights[i]->mIsPoint == ((m_lightingConfig.m_lightFlagsPoint & mask) == mask)); // TODO: ultimately we could fill remainder
+
+            if (lights[i]->mIsPoint)
             {
-                assert(lights[i]->mIsDirectional);
-                data.m_lightDir = lights[i]->mVector;
-                data.m_lightColour = lights[i]->mColour;
+                // transform position to view space
+                DirectX::XMVECTOR pos = DirectX::XMLoadFloat3(&lights[i]->mVector);
+                pos = DirectX::XMVector3TransformCoord(pos, camera->GetViewMatrix());
+                DirectX::XMStoreFloat3(&data.m_lightPosDir, pos);
+
+                data.m_lightInvRadiusSquare = 1.0f / (lights[i]->mRadius * lights[i]->mRadius);
             }
             else
             {
-                // caller didn't supply enough lights, pad with blank ones
-                data.m_lightDir = DirectX::XMFLOAT3(0, 0, 1);
-                data.m_lightColour = DirectX::XMFLOAT3(0, 0, 0);
+                data.m_lightPosDir = lights[i]->mVector;
             }
+
+            data.m_lightColour = lights[i]->mColour;
         }
 
         pixel.Unmap();
