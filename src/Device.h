@@ -275,7 +275,7 @@ private:
     void CreateDeferredResources();
     void DestroyDeferredResources();
 
-    void SetDeferredConstants(Camera* camera);
+    void SetPerFrameDeferredConstants(Camera* camera);
     void SetupMainPass();
     void ApplyLighting();
 

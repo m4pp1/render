@@ -953,47 +953,10 @@ void Device::SetPerFrameConstants()
     pixel.SetPixel(VertexConstantBufferID_PerFrame);
 
     #ifdef DEFERRED_LIGHTING
-    SetDeferredConstants(camera);
+    SetPerFrameDeferredConstants(camera);
     #endif
 }
 
-void Device::SetPerObjectConstants(const DirectX::XMMATRIX& objectWorldMatrix)
-{
-    m_worldMatrix = objectWorldMatrix;
-
-    Camera* camera = GetCamera();
-
-    ConstantBufferMapHelper<PerObjectVertexConstantBuffer> vertex(m_immediateContext, m_perObjectVertexConstantBuffer);
-    {
-        PerObjectVertexConstantBuffer* cb = vertex.Map();
-        cb->m_world = 
-            XMMatrixTranspose(m_worldMatrix);
-        cb->m_worldView =
-            XMMatrixTranspose(
-                m_worldMatrix *
-                camera->GetViewMatrix());
-        /*cb->m_worldViewProjection = DirectX::XMMatrixMultiply(m_worldMatrix,camera->GetViewMatrix());
-        cb->m_worldViewProjection = DirectX::XMMatrixMultiply(cb->m_worldViewProjection, camera->GetPerspectiveMatrix());
-        cb->m_worldViewProjection = XMMatrixTranspose(cb->m_worldViewProjection);*/
-        cb->m_worldViewProjection =
-            XMMatrixTranspose(
-                m_worldMatrix *
-                camera->GetViewMatrix() *
-                camera->GetPerspectiveMatrix());
-
-        vertex.Unmap();
-    }
-    vertex.SetVertex(VertexConstantBufferID_PerObjectGeneric);
-
-    ConstantBufferMapHelper<PerObjectPixelConstantBuffer> pixel(m_immediateContext, m_perObjectPixelConstantBuffer);
-    {
-        PerObjectPixelConstantBuffer* cb = pixel.Map();
-        pixel.Unmap();
-    }
-    pixel.SetPixel(VertexConstantBufferID_PerObjectGeneric);
-}
-
-// TODO: move me above SetPerObjectConstants
 void Device::SetGlobalLights(const DirectX::XMFLOAT3& ambient, const Light** lights, const size_t numLights)
 {
     assert(numLights == m_lightingConfig.m_numLights); // TODO: ultimately we could fill remainder
@@ -1032,6 +995,42 @@ void Device::SetGlobalLights(const DirectX::XMFLOAT3& ambient, const Light** lig
         pixel.Unmap();
     }
     pixel.SetPixel(PixelConstantBufferID_Lighting);
+}
+
+void Device::SetPerObjectConstants(const DirectX::XMMATRIX& objectWorldMatrix)
+{
+    m_worldMatrix = objectWorldMatrix;
+
+    Camera* camera = GetCamera();
+
+    ConstantBufferMapHelper<PerObjectVertexConstantBuffer> vertex(m_immediateContext, m_perObjectVertexConstantBuffer);
+    {
+        PerObjectVertexConstantBuffer* cb = vertex.Map();
+        cb->m_world = 
+            XMMatrixTranspose(m_worldMatrix);
+        cb->m_worldView =
+            XMMatrixTranspose(
+                m_worldMatrix *
+                camera->GetViewMatrix());
+        /*cb->m_worldViewProjection = DirectX::XMMatrixMultiply(m_worldMatrix,camera->GetViewMatrix());
+        cb->m_worldViewProjection = DirectX::XMMatrixMultiply(cb->m_worldViewProjection, camera->GetPerspectiveMatrix());
+        cb->m_worldViewProjection = XMMatrixTranspose(cb->m_worldViewProjection);*/
+        cb->m_worldViewProjection =
+            XMMatrixTranspose(
+                m_worldMatrix *
+                camera->GetViewMatrix() *
+                camera->GetPerspectiveMatrix());
+
+        vertex.Unmap();
+    }
+    vertex.SetVertex(VertexConstantBufferID_PerObjectGeneric);
+
+    ConstantBufferMapHelper<PerObjectPixelConstantBuffer> pixel(m_immediateContext, m_perObjectPixelConstantBuffer);
+    {
+        PerObjectPixelConstantBuffer* cb = pixel.Map();
+        pixel.Unmap();
+    }
+    pixel.SetPixel(VertexConstantBufferID_PerObjectGeneric);
 }
 
 void Device::SetMaterial(Material* material)
@@ -1217,7 +1216,7 @@ void Device::DestroyDeferredResources()
     #endif
 }
 
-void Device::SetDeferredConstants(Camera* camera)
+void Device::SetPerFrameDeferredConstants(Camera* camera)
 {
     m_deferred.m_lightingCamera = camera;
 
