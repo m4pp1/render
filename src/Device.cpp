@@ -1388,24 +1388,33 @@ void Device::ApplyLighting()
 
     // render fullscreen quad (with uv coordinates calculated from view position)
     SetTopology(Device::Topology_TriStrip);
-    Draw(4, 0);
 
-    // render additional lights
-    const Light* currLight = &m_deferred.m_deferredLights[0];
-    const Light* tailLight = &m_deferred.m_deferredLights[m_deferred.m_numDeferredLights];
-
-    PushBlendState(m_deferred.m_additiveBlend);
-    for (; currLight < tailLight; ++currLight)
     {
-        DeferredData::LightingPixelShaders shader = currLight->m_isPoint ? 
-            DeferredData::LightingPixelShader_SinglePoint : 
-            DeferredData::LightingPixelShader_SingleDirectional;
-        SetPixelShader(m_deferred.m_lightingPixelShader[shader]);
+        ScopedDebugEvent marker(this, "Global");
 
-        InternalSetGlobalLights(DirectX::XMFLOAT3(0, 0, 0), &currLight, 1, m_deferred.m_pixelShaderLightingConfig[shader]);
         Draw(4, 0);
     }
-    PopBlendState();
+
+    // render additional lights
+    {
+        ScopedDebugEvent marker(this, "Deferred lights");
+
+        const Light* currLight = &m_deferred.m_deferredLights[0];
+        const Light* tailLight = &m_deferred.m_deferredLights[m_deferred.m_numDeferredLights];
+
+        PushBlendState(m_deferred.m_additiveBlend);
+        for (; currLight < tailLight; ++currLight)
+        {
+            DeferredData::LightingPixelShaders shader = currLight->m_isPoint ?
+                DeferredData::LightingPixelShader_SinglePoint :
+                DeferredData::LightingPixelShader_SingleDirectional;
+            SetPixelShader(m_deferred.m_lightingPixelShader[shader]);
+
+            InternalSetGlobalLights(DirectX::XMFLOAT3(0, 0, 0), &currLight, 1, m_deferred.m_pixelShaderLightingConfig[shader]);
+            Draw(4, 0);
+        }
+        PopBlendState();
+    }
 
     //
     PopDebugEvent();
@@ -1415,7 +1424,7 @@ void Device::ApplyLighting()
     SetDefaultTargets();
 
     // debug: clear pixels where S=0 (ie. anything we haven't written to during the main pass)
-    PushDebugEvent("Clear background");
+    PushDebugEvent("Clear unused background");
 
     ConstantBufferMapHelper<ClearPixelConstantBuffer> clearPixelCB(m_immediateContext, m_deferred.m_clearPixelConstantBuffer);
     clearPixelCB.SetPixel(0);
