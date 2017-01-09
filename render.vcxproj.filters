@@ -271,6 +271,9 @@
     <ClCompile Include="src\Mesh\UnitSphere.cpp">
       <Filter>Renderer\Mesh</Filter>
     </ClCompile>
+    <ClCompile Include="src\DebugUtil\Sphere.cpp">
+      <Filter>Renderer\DebugUtil</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="src\Camera.h">
@@ -611,6 +614,9 @@
     </ClInclude>
     <ClInclude Include="src\Mesh\UnitSphere.h">
       <Filter>Renderer\Mesh</Filter>
+    </ClInclude>
+    <ClInclude Include="src\DebugUtil\Sphere.h">
+      <Filter>Renderer\DebugUtil</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>

@@ -25,6 +25,7 @@
 #include "DebugUtil/Locators.h"
 #include "DebugUtil/Text.h"
 #include "DebugUtil/Line.h"
+#include "DebugUtil/Sphere.h"
 #include "DebugUtil/Options/DeviceOptions.h"
 #include "Resources/Resources.h"
 #include "Light/Light.h"
@@ -76,6 +77,7 @@ Device::Device(HWND hWnd, const unsigned int width, const unsigned int height, c
     Locators::Init(this);
     Text::Init(this);
     Line::Init(this);
+    Sphere::Init(this);
     
     const int SphereSubdiv = 8;
     m_noGBufferUnitSphere = new UnitSphere(this, SphereSubdiv, SphereSubdiv, false, false);
@@ -85,6 +87,7 @@ Device::~Device()
 {
     delete m_noGBufferUnitSphere;
 
+    Sphere::Done();
     Line::Done();
     Text::Done();
     Locators::Done();
@@ -833,6 +836,7 @@ void Device::UnmapGenericBuffer(DX11Buffer* buffer)
     m_immediateContext->Unmap(buffer->m_d3dBuffer, 0);
 }
 
+// TODO: anything called BeginFrame() should really be called BeginView(), same applies to PerFrame stuff
 void Device::BeginFrame()
 {
 #ifdef DEFERRED_LIGHTING
@@ -842,6 +846,7 @@ void Device::BeginFrame()
     Line::BeginFrame();
     Locators::BeginFrame();
     Text::BeginFrame();
+    Sphere::BeginFrame();
 }
 
 void Device::Clear() // TODO: note this clears the CURRENT target AND depth
@@ -1219,7 +1224,7 @@ void Device::PopDepthStencilState()
     DepthStencilState* state = m_depthStencilStateStack.back();
     DX11DepthStencilState* deviceState = (DX11DepthStencilState*)state;
 
-    m_immediateContext->OMSetDepthStencilState(deviceState->m_state, 1);
+    m_immediateContext->OMSetDepthStencilState(deviceState->m_state, 1); // TODO: should push/pop stencilRef
 }
 
 void Device::PushDebugEvent(const char* text)
@@ -1588,6 +1593,7 @@ void Device::Present()
         Line::RenderAll();
         Locators::RenderAll();
         Text::RenderAll();
+        Sphere::RenderAll();
 
         PopDepthStencilState();
     }

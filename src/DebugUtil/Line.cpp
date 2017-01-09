@@ -83,7 +83,8 @@ namespace Line
 
     void RenderAll()
     {
-        // as text, this is horrifically bad for performance, but very usable
+        ScopedDebugEvent scope(g_device, "Lines");
+
         Vertex* vertex = (Vertex*)g_device->Map(g_vertexBuffer);
         memcpy(vertex, &g_vertices[0], sizeof(Vertex) * g_numVertices);
         g_device->Unmap(g_vertexBuffer);

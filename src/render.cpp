@@ -10,6 +10,7 @@
 #include "Camera.h"
 #include "DebugUtil/Locators.h"
 #include "DebugUtil/Log.h"
+#include "DebugUtil/Sphere.h"
 #include "Mesh/Mesh.h"
 #include "Light/Light.h"
 
@@ -430,15 +431,7 @@ int APIENTRY wWinMain(_In_ HINSTANCE hInstance,
 
             device.ApplyDeferredLighting();
 
-            //static float time = 0.0f;
-            {
-                ScopedDebugEvent marker(&device, "Debug Sphere");
-
-                const float scale = 20.0f;
-                DirectX::XMMATRIX sphere = DirectX::XMMatrixScaling(scale, scale, scale);
-                sphere *= DirectX::XMMatrixTranslationFromVector(sceneCentre);
-                device.DrawUnitSphere(sphere);
-            }
+            Sphere::Queue(sceneCentre, 20.0f, true); // test sphere
 
             device.Present();
         }
