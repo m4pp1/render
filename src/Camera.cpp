@@ -32,4 +32,5 @@ void Camera::SetPerspectiveVars(const PerspectiveVars& perspectiveVars)
 
     m_zNear = perspectiveVars.m_zNear;
     m_zFar = perspectiveVars.m_zFar;
+    m_aspect = perspectiveVars.m_aspect;
 }

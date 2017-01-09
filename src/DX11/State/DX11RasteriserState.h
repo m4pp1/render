@@ -32,7 +32,7 @@ public:
         desc.SlopeScaledDepthBias = 0.0f;
         desc.DepthBiasClamp = 0.0f;
         desc.DepthClipEnable = TRUE;
-        desc.ScissorEnable = FALSE;
+        desc.ScissorEnable = TRUE;
         desc.MultisampleEnable = FALSE;
         desc.AntialiasedLineEnable = FALSE;
 

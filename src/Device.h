@@ -164,7 +164,9 @@ private:
     void UnmapGenericBuffer(class DX11Buffer* buffer);
 
     void InternalSetRenderTargets(UINT numViews, struct ID3D11RenderTargetView *const *ppRenderTargetViews, struct ID3D11DepthStencilView *pDepthStencilView);
-    void InternalSetLights(const DirectX::XMFLOAT3& ambient, const Light** lights, const size_t numLights, const LightingConfig& lightingConfig);
+    void InternalSetLights(const DirectX::XMFLOAT3& ambient, const Light** lights, const size_t numLights, const LightingConfig& lightingConfig, const bool setScissorRect);
+    void SetDefaultScissor();
+    RECT CalcScissorRect(const DirectX::XMFLOAT3 & posVS, float radius); // doesn't like return of D3D11_RECT
 
     static Device* sm_device;
 

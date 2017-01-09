@@ -959,12 +959,90 @@ void Device::SetPerFrameConstants()
 
 void Device::SetGlobalLights(const DirectX::XMFLOAT3& ambient, const Light** lights, const size_t numLights)
 {
-    InternalSetLights(ambient, lights, numLights, m_lightingConfig);
+    InternalSetLights(ambient, lights, numLights, m_lightingConfig, false);
 }
 
-void Device::InternalSetLights(const DirectX::XMFLOAT3& ambient, const Light** lights, const size_t numLights, const LightingConfig& lightingConfig)
+// https://books.google.co.uk/books?id=KfrRBQAAQBAJ&pg=PA526&lpg=PA526&dq=calculate+scissor+rect+for+light&source=bl&ots=PPCNJNY2mc&sig=_bJBi7CEUFLl8RJitbVTOJRNRU0&hl=en&sa=X&ved=0ahUKEwjxhbzB0a_RAhVGcRQKHSqvBSgQ6AEIKTAC#v=onepage&q=calculate%20scissor%20rect%20for%20light&f=false
+// aka https://searchcode.com/codesearch/view/10329912/
+// however, http://gamedevs.org/uploads/deferred-shading-tutorial.pdf does look more promising
+D3D11_RECT Device::CalcScissorRect(const DirectX::XMFLOAT3& posVS, float radius)
+{
+    Camera* camera = GetCamera();
+    float nearZ, farZ;
+    camera->GetZExtents(nearZ, farZ);
+
+    const DirectX::XMMATRIX& proj = camera->GetPerspectiveMatrix();
+
+    DirectX::XMFLOAT4 centreVS = DirectX::XMFLOAT4(posVS.x, posVS.y, posVS.z, 1.0f);
+
+    // find extents of sphere
+    DirectX::XMFLOAT4 lVS(centreVS);
+    DirectX::XMFLOAT4 rVS(centreVS);
+    DirectX::XMFLOAT4 tVS(centreVS);
+    DirectX::XMFLOAT4 bVS(centreVS);
+
+    lVS.x -= radius;
+    rVS.x += radius;
+    tVS.y += radius;
+    bVS.y -= radius;
+
+    // for each of these points, determine if the (unsigned) larger is on the near or far plane and choose appropriately.
+    // (when we perspective project the shape (imagine for a cube) the screen space extents differ at the near and far planes.
+    // eg. a 3d cube wholy on the left hand side of the screen will have a larger x on the right hand side at the far plane than at the near plane)
+    lVS.z = (lVS.x < 0.0f) ? (lVS.z - radius) : (lVS.z + radius);
+    rVS.z = (rVS.x < 0.0f) ? (rVS.z + radius) : (rVS.z - radius);
+    tVS.z = (tVS.y < 0.0f) ? (tVS.z + radius) : (tVS.z - radius);
+    bVS.z = (bVS.y < 0.0f) ? (bVS.z - radius) : (bVS.z + radius);
+
+    // z clip plane clamp
+    lVS.z = min(max(lVS.z, nearZ), farZ);
+    rVS.z = min(max(rVS.z, nearZ), farZ);
+    tVS.z = min(max(tVS.z, nearZ), farZ);
+    bVS.z = min(max(bVS.z, nearZ), farZ);
+
+    // convert to clipspace using (just the fov from) perspective transform
+    float lCS = lVS.x * proj.r[0].m128_f32[0] / lVS.z;
+    float rCS = rVS.x * proj.r[0].m128_f32[0] / rVS.z;
+    float tCS = tVS.y * proj.r[1].m128_f32[1] / tVS.z;
+    float bCS = bVS.y * proj.r[1].m128_f32[1] / bVS.z;
+
+    // 2d clip space clamp
+    lCS = min(max(lCS, -1.0f), 1.0f);
+    rCS = min(max(rCS, -1.0f), 1.0f);
+    tCS = min(max(tCS, -1.0f), 1.0f);
+    bCS = min(max(bCS, -1.0f), 1.0f);
+
+    // convert to screen coordinates (ie. 0..1)
+    float lSS = lCS * 0.5f + 0.5f;
+    float rSS = rCS * 0.5f + 0.5f;
+    float tSS = tCS * 0.5f + 0.5f;
+    float bSS = bCS * 0.5f + 0.5f;
+
+    // flip Y
+    tSS = 1.0f - tSS;
+    bSS = 1.0f - bSS;
+
+    // scale up to screen coordinates
+    lSS *= (float)GetWidth();
+    rSS *= (float)GetWidth();
+    tSS *= (float)GetHeight();
+    bSS *= (float)GetHeight();
+
+    // finally, convert to integers and fill structure
+    D3D11_RECT rect;
+    rect.left =     (LONG)lSS;
+    rect.right =    (LONG)rSS;
+    rect.top =      (LONG)tSS;
+    rect.bottom =   (LONG)bSS;
+
+    return rect;
+}
+
+void Device::InternalSetLights(const DirectX::XMFLOAT3& ambient, const Light** lights, const size_t numLights, const LightingConfig& lightingConfig, const bool setScissorRect)
 {
     assert(numLights == lightingConfig.m_numLights); // TODO: ultimately we could fill remainder
+
+    D3D11_RECT scissorRect;
 
     ConstantBufferMapHelper<LightingPixelConstantBuffer> pixel(m_immediateContext, m_lightingPixelConstantBuffer);
     {
@@ -987,6 +1065,8 @@ void Device::InternalSetLights(const DirectX::XMFLOAT3& ambient, const Light** l
                 pos = DirectX::XMVector3TransformCoord(pos, camera->GetViewMatrix());
                 DirectX::XMStoreFloat3(&data.m_lightPosDir, pos);
 
+                scissorRect = CalcScissorRect(data.m_lightPosDir, lights[i]->m_radius);
+
                 data.m_lightInvRadiusSquare = 1.0f / (lights[i]->m_radius * lights[i]->m_radius);
             }
             else
@@ -1000,6 +1080,28 @@ void Device::InternalSetLights(const DirectX::XMFLOAT3& ambient, const Light** l
         pixel.Unmap();
     }
     pixel.SetPixel(PixelConstantBufferID_Lighting);
+
+    if (setScissorRect)
+    {
+        assert(lightingConfig.m_numLights == 1);
+
+        if (lightingConfig.m_lightFlagsPoint == 1)
+            m_immediateContext->RSSetScissorRects(1, &scissorRect);
+        else
+            SetDefaultScissor();
+    }
+}
+
+void Device::SetDefaultScissor()
+{
+    D3D11_RECT rect;
+
+    rect.left = 0;
+    rect.right = GetWidth();
+    rect.top = 0;
+    rect.bottom = GetHeight();
+
+    m_immediateContext->RSSetScissorRects(1, &rect);
 }
 
 void Device::SetDeferredLights(const Light* lights, const size_t numLights)
@@ -1410,11 +1512,13 @@ void Device::ApplyLighting()
                 DeferredData::LightingPixelShader_SingleDirectional;
             SetPixelShader(m_deferred.m_lightingPixelShader[shader]);
 
-            InternalSetLights(DirectX::XMFLOAT3(0, 0, 0), &currLight, 1, m_deferred.m_pixelShaderLightingConfig[shader]);
+            InternalSetLights(DirectX::XMFLOAT3(0, 0, 0), &currLight, 1, m_deferred.m_pixelShaderLightingConfig[shader], true);
             Draw(4, 0);
         }
         PopBlendState();
     }
+
+    SetDefaultScissor();
 
     //
     PopDebugEvent();
