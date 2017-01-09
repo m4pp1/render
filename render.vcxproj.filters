@@ -268,6 +268,9 @@
     <ClCompile Include="src\Buffer\VertexLayoutSetup.cpp">
       <Filter>Renderer\Buffer</Filter>
     </ClCompile>
+    <ClCompile Include="src\Mesh\UnitSphere.cpp">
+      <Filter>Renderer\Mesh</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="src\Camera.h">
@@ -605,6 +608,9 @@
     </ClInclude>
     <ClInclude Include="src\Light\LightingConfig.h">
       <Filter>Renderer\Light</Filter>
+    </ClInclude>
+    <ClInclude Include="src\Mesh\UnitSphere.h">
+      <Filter>Renderer\Mesh</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>

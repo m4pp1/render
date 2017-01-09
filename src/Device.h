@@ -30,6 +30,7 @@ class RasteriserState;
 class RasteriserStateSetup;
 class DepthStencilState;
 class DepthStencilStateSetup;
+class UnitSphere;
 
 class Device
 {
@@ -141,6 +142,13 @@ public:
 
     void Draw(UINT vertexCount, UINT startVertexLocation);
     void DrawIndexed(UINT vertexCount, UINT startIndexLocation, UINT baseVertexLocation);
+
+    void DrawUnitSphere(const DirectX::XMMATRIX matrix);
+
+    // only really necessary for DEFERRED_LIGHTING. 
+    // indicates the main gbuffer pass is completed, it should apply lighting
+    // then set the default targets ready for transparent / debug opaque rendering.
+    void ApplyDeferredLighting();
 
     void Present();
 
@@ -351,6 +359,8 @@ private:
 
     DepthStencilState* m_defaultDepthStencilState;
     std::vector<DepthStencilState*> m_depthStencilStateStack;
+
+    UnitSphere* m_noGBufferUnitSphere;
 };
 
 class ScopedDebugEvent

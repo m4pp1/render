@@ -64,7 +64,7 @@ struct VS_INPUT
 
 struct VS_OUTPUT
 {
-    #ifdef LIGHTING
+    #if defined(LIGHTING) || defined(USE_POSITION_AS_NORMAL)
     float3 vNormal      : NORMAL;
     #ifdef HAS_TANGENTS_AND_BINORMAL
     float3 vBiNormal    : BINORMAL;
@@ -158,6 +158,8 @@ VS_OUTPUT main(VS_INPUT Input)
     Output.vBiNormal = normalize(mul(Input.vBiNormal, xform));
     Output.vTangent  = normalize(mul(Input.vTangent,  xform));
     #endif
+    #elif defined(USE_POSITION_AS_NORMAL)
+    Output.vNormal   = normalize(mul(Input.vPosition, xform));
     #endif
 
     #ifdef HEIGHTMAP_TEXTURE

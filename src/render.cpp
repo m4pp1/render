@@ -428,6 +428,18 @@ int APIENTRY wWinMain(_In_ HINSTANCE hInstance,
             scene.Update(dt);
             scene.Render(&device);
 
+            device.ApplyDeferredLighting();
+
+            //static float time = 0.0f;
+            {
+                ScopedDebugEvent marker(&device, "Debug Sphere");
+
+                const float scale = 20.0f;
+                DirectX::XMMATRIX sphere = DirectX::XMMatrixScaling(scale, scale, scale);
+                sphere *= DirectX::XMMatrixTranslationFromVector(sceneCentre);
+                device.DrawUnitSphere(sphere);
+            }
+
             device.Present();
         }
     }

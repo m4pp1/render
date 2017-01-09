@@ -28,6 +28,7 @@
 #include "DebugUtil/Options/DeviceOptions.h"
 #include "Resources/Resources.h"
 #include "Light/Light.h"
+#include "Mesh/UnitSphere.h"
 
 #include "contrib/DirectXTex/src/WICTextureLoader.h" // something portable accross win7 to win10 which also supports jpg
 #include "contrib/DirectXTex/src/DirectXTex.h"
@@ -75,10 +76,15 @@ Device::Device(HWND hWnd, const unsigned int width, const unsigned int height, c
     Locators::Init(this);
     Text::Init(this);
     Line::Init(this);
+    
+    const int SphereSubdiv = 8;
+    m_noGBufferUnitSphere = new UnitSphere(this, SphereSubdiv, SphereSubdiv, false, false);
 }
 
 Device::~Device()
 {
+    delete m_noGBufferUnitSphere;
+
     Line::Done();
     Text::Done();
     Locators::Done();
@@ -107,6 +113,7 @@ Device::~Device()
     delete m_perObjectVertexConstantBuffer;
     delete m_perFramePixelConstantBuffer;
     delete m_perObjectPixelConstantBuffer;
+    delete m_lightingPixelConstantBuffer;
 
     // CreateBackBuffer
     m_backBuffer->Release();
@@ -1330,7 +1337,8 @@ void Device::CreateDeferredResources()
 
     DepthStencilStateSetup dsLightSetup;
     dsLightSetup.m_stencilTest = true;
-    m_deferred.m_backgroundClearDepthStencilState = CreateDepthStencilState(ResourceName("DeferredApplyRenderDSS"), dsLightSetup);
+    dsLightSetup.m_depthWrite = false;
+    m_deferred.m_backgroundClearDepthStencilState = CreateDepthStencilState(ResourceName("BackgroundClearRenderDSS"), dsLightSetup);
 
     BlendStateSetup blendSetup;
     blendSetup.AdditiveBlend = true;
@@ -1556,13 +1564,21 @@ void Device::DrawIndexed(UINT vertexCount, UINT startIndexLocation, UINT baseVer
     m_immediateContext->DrawIndexed(vertexCount, startIndexLocation, baseVertexLocation);
 }
 
-void Device::Present()
+void Device::DrawUnitSphere(const DirectX::XMMATRIX matrix)
+{
+    m_noGBufferUnitSphere->Render(this, matrix);
+}
+
+void Device::ApplyDeferredLighting()
 {
 #ifdef DEFERRED_LIGHTING
     // accumulate lighting to back buffer
     ApplyLighting();
 #endif
-    
+}
+
+void Device::Present()
+{
     // render anything which should happen after the deferred render (eg. debug things)
     {
         ScopedDebugEvent overlay(this, "Overlay");

@@ -59,7 +59,7 @@ SamplerState g_reflectSampler : register(s4);
 //--------------------------------------------------------------------------------------
 struct PS_INPUT // TODO: it sucks we have to duplciate this in SimpleVertex and SimplePixel
 {
-    #ifdef LIGHTING
+    #if defined(LIGHTING) || defined(USE_POSITION_AS_NORMAL)
     float3 vNormal      : NORMAL;
     #ifdef HAS_TANGENTS_AND_BINORMAL
     float3 vBiNormal    : BINORMAL;
