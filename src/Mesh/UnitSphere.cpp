@@ -9,10 +9,9 @@
 #include "Shader/PixelShader.h"
 #include "Device.h"
 
-// TODO: why in degrees?!
 UnitSphere::UnitSphere(Device* device, int ySteps, int xSteps, const bool hemisphere, const bool inGBufferPass)
 {
-    struct CartHelp
+    struct CartesianHelp
     {
         static DirectX::XMFLOAT3 Cart(const float y, const float x)
         {
@@ -58,8 +57,8 @@ UnitSphere::UnitSphere(Device* device, int ySteps, int xSteps, const bool hemisp
         // run left to right around sphere/hemisphere for one row
         for (float x = halfPi - xStep; x > -halfPi; x -= xStep)
         {
-            *v++ = CartHelp::Cart(y + yStep / 2.0f, x);
-            *v++ = CartHelp::Cart(y + yStep, x);
+            *v++ = CartesianHelp::Cart(y + yStep / 2.0f, x);
+            *v++ = CartesianHelp::Cart(y + yStep, x);
         }
 
         // add degenerate
@@ -68,8 +67,8 @@ UnitSphere::UnitSphere(Device* device, int ySteps, int xSteps, const bool hemisp
         // next row in revese direction
         for (float x = -halfPi + xStep; x < halfPi; x += xStep)
         {
-            *v++ = CartHelp::Cart(y, x);
-            *v++ = CartHelp::Cart(y + yStep / 2.0f, x);
+            *v++ = CartesianHelp::Cart(y, x);
+            *v++ = CartesianHelp::Cart(y + yStep / 2.0f, x);
         }
         
         // add degenerate
