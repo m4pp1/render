@@ -12,16 +12,15 @@
 // TODO: why in degrees?!
 UnitSphere::UnitSphere(Device* device, int ySteps, int xSteps, const bool hemisphere, const bool inGBufferPass)
 {
-    static const float r = (float)M_PI / 180.0f;
     struct CartHelp
     {
         static DirectX::XMFLOAT3 Cart(const float y, const float x)
         {
             DirectX::XMFLOAT3 ret;
 
-            ret.x = cosf(y * r) * fabsf(cosf(x * r));
-            ret.y = sinf(y * r) * fabsf(cosf(x * r));
-            ret.z = sinf(x * r);
+            ret.x = cosf(y) * fabsf(cosf(x));
+            ret.y = sinf(y) * fabsf(cosf(x));
+            ret.z = sinf(x);
 
             return ret;
         }
@@ -40,10 +39,14 @@ UnitSphere::UnitSphere(Device* device, int ySteps, int xSteps, const bool hemisp
 
     DirectX::XMFLOAT3* vertices = new DirectX::XMFLOAT3[numVertices], *v = vertices;
 
-    float yMax = hemisphere ? 180.0f : 360.0f;
+    float halfPi = (float)M_PI_2;       // 90 degrees
+    float pi = (float)M_PI;             // 180 degrees
+    float twoPi = (float)pi * 2.0f;     // 360 degrees
 
-    float yStep = 360.0f / (float)ySteps;
-    float xStep = 360.0f / (float)xSteps;
+    float yMax = hemisphere ? pi : twoPi;
+
+    float yStep = twoPi / (float)ySteps;
+    float xStep = twoPi / (float)xSteps;
 
     // output top point
     *v++ = DirectX::XMFLOAT3(0, 0, 1.0f);
@@ -53,7 +56,7 @@ UnitSphere::UnitSphere(Device* device, int ySteps, int xSteps, const bool hemisp
         DirectX::XMFLOAT3 cartV;
 
         // run left to right around sphere/hemisphere for one row
-        for (float x = 90.0f - xStep; x > -90.0f; x -= xStep)
+        for (float x = halfPi - xStep; x > -halfPi; x -= xStep)
         {
             *v++ = CartHelp::Cart(y + yStep / 2.0f, x);
             *v++ = CartHelp::Cart(y + yStep, x);
@@ -63,7 +66,7 @@ UnitSphere::UnitSphere(Device* device, int ySteps, int xSteps, const bool hemisp
         *v++ = DirectX::XMFLOAT3(0, 0, -1.0f);
 
         // next row in revese direction
-        for (float x = -90.0f + xStep; x < 90.0f; x += xStep)
+        for (float x = -halfPi + xStep; x < halfPi; x += xStep)
         {
             *v++ = CartHelp::Cart(y, x);
             *v++ = CartHelp::Cart(y + yStep / 2.0f, x);
