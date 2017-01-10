@@ -80,7 +80,7 @@ Device::Device(HWND hWnd, const unsigned int width, const unsigned int height, c
     Sphere::Init(this);
     
     const int SphereSubdiv = 8;
-    m_noGBufferUnitSphere = new UnitSphere(this, SphereSubdiv, SphereSubdiv, false, false);
+    m_noGBufferUnitSphere = new UnitSphere(this, SphereSubdiv, SphereSubdiv, true, false);
 }
 
 Device::~Device()

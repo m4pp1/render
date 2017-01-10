@@ -9,11 +9,12 @@
 #include "Shader/PixelShader.h"
 #include "Device.h"
 
+// geometry is a zig zag of orange segments wrapping a sphere
 UnitSphere::UnitSphere(Device* device, int ySteps, int xSteps, const bool hemisphere, const bool inGBufferPass)
 {
     struct CartesianHelp
     {
-        static DirectX::XMFLOAT3 Cart(const float y, const float x)
+        static DirectX::XMFLOAT3 Cart(float y, float x)
         {
             DirectX::XMFLOAT3 ret;
 
@@ -31,10 +32,10 @@ UnitSphere::UnitSphere(Device* device, int ySteps, int xSteps, const bool hemisp
     ySteps /= 2;
 
     if (hemisphere)
-        xSteps /= 2;
+        ySteps /= 2;
 
     int xIter = (xSteps / 2) - 1;
-    int numVertices = ((xIter * 2) + 1) * (ySteps * 2) + 1;
+    int numVertices = ((xIter * 2) + 2) * (ySteps * 2) + 1;
 
     DirectX::XMFLOAT3* vertices = new DirectX::XMFLOAT3[numVertices], *v = vertices;
 
@@ -44,39 +45,54 @@ UnitSphere::UnitSphere(Device* device, int ySteps, int xSteps, const bool hemisp
 
     float yMax = hemisphere ? pi : twoPi;
 
-    float yStep = twoPi / (float)ySteps;
+    float yStep = yMax / (float)ySteps;
     float xStep = twoPi / (float)xSteps;
 
     // output top point
-    *v++ = DirectX::XMFLOAT3(0, 0, 1.0f);
+    *v++ = CartesianHelp::Cart(0, halfPi);
 
+    float x = halfPi - xStep;
     for (float y = 0.0f; y < yMax; y += yStep)
     {
-        DirectX::XMFLOAT3 cartV;
+        float a = 0;
 
         // run left to right around sphere/hemisphere for one row
-        for (float x = halfPi - xStep; x > -halfPi; x -= xStep)
+        for (; x > -halfPi; x -= xStep)
         {
             *v++ = CartesianHelp::Cart(y + yStep / 2.0f, x);
             *v++ = CartesianHelp::Cart(y + yStep, x);
         }
 
-        // add degenerate
-        *v++ = DirectX::XMFLOAT3(0, 0, -1.0f);
-
+        // add point at pole, followed by a degenerate as we need to switch directions
+        *v++ = CartesianHelp::Cart(x, -halfPi);
+        *v++ = CartesianHelp::Cart(x, -halfPi);
+        
+        x += xStep;
         // next row in revese direction
-        for (float x = -halfPi + xStep; x < halfPi; x += xStep)
+        for (; x < halfPi; x += xStep)
         {
-            *v++ = CartesianHelp::Cart(y, x);
             *v++ = CartesianHelp::Cart(y + yStep / 2.0f, x);
+            *v++ = CartesianHelp::Cart(y, x);
         }
         
-        // add degenerate
-        *v++ = DirectX::XMFLOAT3(0, 0, 1.0f);
+        // add point at other pole, again followed by a degenerate
+        *v++ = CartesianHelp::Cart(x, halfPi);
+        *v++ = CartesianHelp::Cart(x, halfPi);
+
+        x -= xStep;
     }
 
     size_t numWrittenVertices = v - vertices;
     assert(numWrittenVertices == numVertices);
+
+    // admitting defeat trying to apply this transform in the above code, so a quick hack here
+    DirectX::XMMATRIX xRot = DirectX::XMMatrixRotationX((float)-M_PI_2);
+    for (v = vertices; v < vertices + numVertices; ++v)
+    {
+        DirectX::XMVECTOR vec = DirectX::XMLoadFloat3((const DirectX::XMFLOAT3*)v);
+        vec = DirectX::XMVector4Transform(vec, xRot);
+        DirectX::XMStoreFloat3((DirectX::XMFLOAT3*)v, vec);
+    }
 
     ShaderCodeSetup vertexSetup(ShaderType_Vertex, "SimpleVertex.hlsl");
     ShaderCodeSetup pixelSetup(ShaderType_Pixel, "SimplePixel.hlsl"); // nb. no defines, so will just fill with white

@@ -235,7 +235,7 @@ int APIENTRY wWinMain(_In_ HINSTANCE hInstance,
         //scene.Import("models\\cube\\normal\\cube.fbx");
         //scene.Import("models\\cube\\spec\\cube.fbx");
         //scene.Import("models\\acc\\PC_ShaoJun.psk");
-        scene.Import("models\\acc\\PC_Orelov.psk"); g_cameraRot = DirectX::XMFLOAT3((float)-M_PI, 0, 0); g_cameraZoom = 37.5f;
+        //scene.Import("models\\acc\\PC_Orelov.psk"); g_cameraRot = DirectX::XMFLOAT3((float)-M_PI, 0, 0); g_cameraZoom = 37.5f;
 
         Bounds sceneBounds = scene.CalcBounds();
         DirectX::XMVECTOR sceneCentre;
