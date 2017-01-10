@@ -60,7 +60,6 @@ Device::Device(HWND hWnd, const unsigned int width, const unsigned int height, c
     CreateEventMarkerInterface();
     CreateDefaultDepthBuffer();
     CreateBackBuffer();
-    SetDefaultTargets();
     SetupViewport();
     CreateConstantBuffers();
     CreateNullCamera();
@@ -69,6 +68,14 @@ Device::Device(HWND hWnd, const unsigned int width, const unsigned int height, c
     #ifdef DEFERRED_LIGHTING
     CreateDeferredResources();
     #endif
+    #ifdef ANTI_ALIAS
+    CreateAntiAliasResources();
+    m_defaultTargetView = m_targetLighting->m_renderTargetView;
+    #else
+    m_defaultTargetView = m_backBuffer;
+    #endif
+
+    SetDefaultTargets();
 
     m_materialManager = new MaterialManager;
     m_textureManager = new TextureManager;
@@ -91,6 +98,10 @@ Device::~Device()
     Line::Done();
     Text::Done();
     Locators::Done();
+
+    #ifdef ANTI_ALIAS
+    DestroyAntiAliasResources();
+    #endif
 
     #ifdef DEFERRED_LIGHTING
     DestroyDeferredResources();
@@ -250,7 +261,7 @@ void Device::SetDefaultTargets()
 {
     // set the render target as the back buffer
     assert(m_depthStencilTexture);
-    InternalSetRenderTargets(1, &m_backBuffer, m_depthStencilTexture->m_depthStencilView);
+    InternalSetRenderTargets(1, &m_defaultTargetView, m_depthStencilTexture->m_depthStencilView);
 }
 
 void Device::SetRenderTargets(Texture** renderTargets, unsigned int numRenderTargets, Texture* depthStencil)
@@ -471,13 +482,18 @@ Texture* Device::CreateTexture(const std::string& filename, const bool isCubeMap
 
 Texture* Device::CreateRenderTarget(const ResourceName& debugName, const unsigned int width, const unsigned int height)
 {
+    return InternalCreateRenderTarget(debugName, width, height, DXGI_FORMAT_R32G32B32A32_FLOAT);
+}
+
+Texture* Device::InternalCreateRenderTarget(const ResourceName& debugName, const unsigned int width, const unsigned int height, const DXGI_FORMAT format)
+{
     // Texture
     D3D11_TEXTURE2D_DESC desc;
     desc.Width = width;
     desc.Height = height;
     desc.MipLevels = 1;
     desc.ArraySize = 1;
-    desc.Format = DXGI_FORMAT_R32G32B32A32_FLOAT;
+    desc.Format = format;
     desc.SampleDesc.Count = 1;
     desc.SampleDesc.Quality = 0;
     desc.Usage = D3D11_USAGE_DEFAULT;
@@ -1246,8 +1262,7 @@ void Device::PopDebugEvent()
         m_annotation->EndEvent();
 }
 
-#ifdef DEFERRED_LIGHTING
-Device::LightingVertex Device::DeferredData::s_deferredVertexBuffer[LightingVertex::Num] =
+Device::FullScreenQuadVertex Device::s_fullScreenQuadVertexBuffer[Device::FullScreenQuadVertex::Num] =
 {
     //  m_position                  m_texCoord (nb. v is flipped)
     {   DirectX::XMFLOAT2(-1, -1),  DirectX::XMFLOAT2(0, 1) },
@@ -1256,6 +1271,7 @@ Device::LightingVertex Device::DeferredData::s_deferredVertexBuffer[LightingVert
     {   DirectX::XMFLOAT2( 1,  1),  DirectX::XMFLOAT2(1, 0) },
 };
 
+#ifdef DEFERRED_LIGHTING
 void Device::CreateDeferredResources()
 {
     m_deferred.m_numDeferredLights = 0;
@@ -1296,7 +1312,7 @@ void Device::CreateDeferredResources()
         layoutSetup.Add(VertexLayoutSetup::Semantic_TexCoord, 0, VertexLayoutSetup::Format_Float2);
         std::unique_ptr<VertexLayout> layout = std::unique_ptr<VertexLayout>(CreateLayout(layoutSetup, vertexShaderCode.get()));
 
-        assert(layout->GetStructSize() == sizeof(LightingVertex)); // nb. we'll fill in the data later
+        assert(layout->GetStructSize() == sizeof(FullScreenQuadVertex)); // nb. we'll fill in the data later
 
         m_deferred.m_lightingVertexShader = CreateVertexShader(vertexShaderCode.get());
 
@@ -1326,8 +1342,8 @@ void Device::CreateDeferredResources()
         }
 
 
-        m_deferred.m_lightingVertexBuffer = CreateVertexBuffer(ResourceName("LightingVB"), NULL, (UINT)layout->GetStructSize(), LightingVertex::Num, layout.get(), true);
-        assert(layout->GetStructSize() * LightingVertex::Num == sizeof(DeferredData::s_deferredVertexBuffer));
+        m_deferred.m_lightingVertexBuffer = CreateVertexBuffer(ResourceName("LightingVB"), NULL, (UINT)layout->GetStructSize(), FullScreenQuadVertex::Num, layout.get(), true);
+        assert(layout->GetStructSize() * FullScreenQuadVertex::Num == sizeof(s_fullScreenQuadVertexBuffer));
     }
 
     {
@@ -1459,7 +1475,7 @@ void Device::ApplyLighting()
     // set back buffer as target, but with NO depth buffer (as we'll be READING from that z buffer)
     ID3D11RenderTargetView* mrt[] =
     {
-        m_backBuffer,
+        m_defaultTargetView,
         #ifdef DEFERRED_LIGHTING_DEBUG_POS_BUFFER
         m_deferred.m_targetPosition2->m_renderTargetView,
         #endif
@@ -1491,9 +1507,9 @@ void Device::ApplyLighting()
     ConstantBufferMapHelper<LightingPixelConstantBuffer> lightPixelCB(m_immediateContext, m_deferred.m_lightingPixelConstantBuffer);
     lightPixelCB.SetPixel(0);
 
-    // setup vertex buffer
-    LightingVertex* vertexBuffer = (LightingVertex*)Map(m_deferred.m_lightingVertexBuffer);
-    memcpy(vertexBuffer, DeferredData::s_deferredVertexBuffer, sizeof(DeferredData::s_deferredVertexBuffer));
+    // setup vertex buffer (TODO: can we remove this and set it up on create, per antialias stuff)
+    FullScreenQuadVertex* vertexBuffer = (FullScreenQuadVertex*)Map(m_deferred.m_lightingVertexBuffer);
+    memcpy(vertexBuffer, s_fullScreenQuadVertexBuffer, sizeof(s_fullScreenQuadVertexBuffer));
     Unmap(m_deferred.m_lightingVertexBuffer);
 
     // set shaders and vertex buffer
@@ -1598,9 +1614,121 @@ void Device::Present()
         PopDepthStencilState();
     }
 
+#ifdef ANTI_ALIAS
+    ApplyAntiAliasToBackBuffer();
+#endif
+
     m_swapChain->Present(1, 0);
 }
 
+#ifdef ANTI_ALIAS
+void Device::CreateAntiAliasResources()
+{
+    // create a render target compatible with the back buffer
+    D3D11_RENDER_TARGET_VIEW_DESC desc;
+    m_backBuffer->GetDesc(&desc);
+
+    m_targetLighting = (DX11RenderTargetTexture*)InternalCreateRenderTarget(ResourceName("LightingTarget"), m_width, m_height, desc.Format);
+
+    ShaderCodeSetup vertexSetup(ShaderType_Vertex, "AntiAliasVertex.hlsl", true);
+    ShaderCodeSetup pixelSetup(ShaderType_Pixel, "AntiAliasPixel.hlsl", true);
+    std::unique_ptr<ShaderCode> vertexShaderCode = std::unique_ptr<ShaderCode>(Compile(vertexSetup));
+    std::unique_ptr<ShaderCode> pixelShaderCode = std::unique_ptr<ShaderCode>(Compile(pixelSetup));
+
+    VertexLayoutSetup layoutSetup;
+    layoutSetup.Add(VertexLayoutSetup::Semantic_Position, 0, VertexLayoutSetup::Format_Float2);
+    layoutSetup.Add(VertexLayoutSetup::Semantic_TexCoord, 0, VertexLayoutSetup::Format_Float2);
+
+    std::unique_ptr<VertexLayout> layout = std::unique_ptr<VertexLayout>(CreateLayout(layoutSetup, vertexShaderCode.get()));
+    assert(layout->GetStructSize() == sizeof(FullScreenQuadVertex));
+
+    m_antiAliasVertexShader = CreateVertexShader(vertexShaderCode.get());
+    m_antiAliasPixelShader = CreatePixelShader(pixelShaderCode.get());
+
+    m_antiAliasVertexBuffer = CreateVertexBuffer(ResourceName("AAVB"), s_fullScreenQuadVertexBuffer, (UINT)layout->GetStructSize(), FullScreenQuadVertex::Num, layout.get(), true);
+    assert(layout->GetStructSize() * FullScreenQuadVertex::Num == sizeof(s_fullScreenQuadVertexBuffer));
+
+    AntiAliasConstantBuffer cb;
+    cb.m_pixelSize.x = 1.0f / (float)GetWidth();
+    cb.m_pixelSize.y = 1.0f / (float)GetHeight();
+
+    m_antiAliasConstantBuffer = CreateConstantBuffer(ResourceName("AACB"), &cb, sizeof(AntiAliasConstantBuffer), false);
+
+    m_antiAliasEnabled = true;
+}
+
+void Device::DestroyAntiAliasResources()
+{
+    delete m_antiAliasConstantBuffer;
+    delete m_antiAliasPixelShader;
+    delete m_antiAliasVertexShader;
+    delete m_antiAliasVertexBuffer;
+
+    delete m_targetLighting;
+}
+
+void Device::ApplyAntiAliasToBackBuffer()
+{
+    ScopedDebugEvent marker(this, "AntiAlias");
+
+    m_antiAliasEnabled = (GetAsyncKeyState(VK_CONTROL) == 0);
+
+    if (m_antiAliasEnabled)
+    {
+        // target: back buffer
+        ID3D11RenderTargetView* mrt[] =
+        {
+            m_backBuffer
+        };
+        InternalSetRenderTargets(sizeof(mrt) / sizeof(mrt[0]), mrt, NULL);
+
+        // HACK (and possibly even a bad choice of sampler): 
+        DX11TextureSampler* deviceSampler = (DX11TextureSampler*)m_deferred.m_textureSampler;
+        for (unsigned int i = 0; i < 4; i++)
+            m_immediateContext->PSSetSamplers((UINT)i, 1, &deviceSampler->m_samplerState);
+
+        // source: lighting colour output, normals
+        ID3D11ShaderResourceView* rtv[] =
+        {
+            m_deferred.m_targetNormal->m_shaderResourceView,
+            m_targetLighting->m_shaderResourceView,
+        };
+        m_immediateContext->PSSetShaderResources(0, sizeof(rtv) / sizeof(rtv[0]), &rtv[0]);
+
+        //
+        ConstantBufferMapHelper<PerFramePixelConstantBuffer> framePixelCB(m_immediateContext, m_antiAliasConstantBuffer);
+        framePixelCB.SetPixel(VertexConstantBufferID_PerFrame);
+
+        // set shaders, buffer, and draw
+        SetVertexShader(m_antiAliasVertexShader);
+        SetPixelShader(m_antiAliasPixelShader);
+        SetVertexBuffer(m_antiAliasVertexBuffer);
+
+        SetTopology(Device::Topology_TriStrip);
+        Draw(4, 0);
+
+        // restore any constant buffer pointers we've trashed
+        {
+            ConstantBufferMapHelper<PerFramePixelConstantBuffer> framePixelCB(m_immediateContext, m_perFramePixelConstantBuffer);
+            framePixelCB.SetPixel(VertexConstantBufferID_PerFrame);
+        }
+    }
+    else
+    {
+        // simple copy
+        ID3D11Resource* srcResource;
+        m_targetLighting->m_shaderResourceView->GetResource(&srcResource);
+
+        ID3D11Resource* dstResource;
+        m_backBuffer->GetResource(&dstResource);
+
+        m_immediateContext->CopyResource(dstResource, srcResource);
+
+        srcResource->Release();
+        dstResource->Release();
+    }
+}
+#endif
 
 ScopedDebugEvent::ScopedDebugEvent(class Device* device, const char* text)
 {

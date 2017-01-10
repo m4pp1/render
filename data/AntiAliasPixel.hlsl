@@ -1,0 +1,59 @@
+// pretty literal copy from http://gamedevs.org/uploads/deferred-shading-tutorial.pdf
+
+Texture2D    g_normalTexture : register(t0);
+SamplerState g_normalSampler : register(s0);
+
+Texture2D    g_colourTexture : register(t1);
+SamplerState g_colourSampler : register(s1);
+
+cbuffer cbPerFrame : register(b0)
+{
+    float2      pixel_size : packoffset(c0);
+};
+
+struct PS_INPUT
+{
+    float4  pos : SV_POSITION;
+    float2  uv : TEXCOORD0;
+};
+
+float4 main(PS_INPUT Input) : SV_TARGET
+{
+    const float2 delta[8] = 
+    {
+        float2(-1,1),float2(1,-1),float2(-1,1),float2(1,1),
+        float2(-1,0),float2(1,0),float2(0,-1),float2(0,1)
+    };
+
+    // sample centre
+    float4 centre = g_normalTexture.Sample(g_normalSampler, Input.uv);
+    float factor = 0;
+
+    // sample 4 neighbours (these could be non-dependant reads)
+    for (int i = 0; i < 4; i++)
+    {
+        float4 t = g_normalTexture.Sample(g_normalSampler, Input.uv + delta[i] * pixel_size);
+        t -= centre;
+        factor += dot(t, t);
+    }
+
+    // accumulator
+    float4 colour = float4(0, 0, 0, 0);
+
+    // sample 8 neighbours (dependant reads), offset weighted by 'factor'
+    for (i = 0; i < 8; i++)
+    {
+        colour += g_colourTexture.Sample(g_colourSampler, Input.uv + delta[i] * pixel_size * factor);
+    }
+
+    // add on double centre
+    colour += 2.0f * g_colourTexture.Sample(g_colourSampler, Input.uv);
+
+    // and down to an average
+    colour *= 1.0f / 10.0f;
+
+    // DEBUG
+    //colour = float4(factor, factor, factor, 1.0f);
+
+	return colour;
+}

@@ -4,6 +4,10 @@
 #define DEFERRED_LIGHTING
 //#define DEFERRED_LIGHTING_DEBUG_POS_BUFFER
 
+#ifdef DEFERRED_LIGHTING
+    #define ANTI_ALIAS
+#endif
+
 #include "DebugUtil/ResourceName.h"
 #include "Light/LightingConfig.h"
 #include "Light/Light.h"
@@ -175,6 +179,7 @@ private:
     void InternalSetLights(const DirectX::XMFLOAT3& ambient, const Light** lights, const size_t numLights, const LightingConfig& lightingConfig, const bool setScissorRect);
     void SetDefaultScissor();
     RECT CalcScissorRect(const DirectX::XMFLOAT3 & posVS, float radius); // doesn't like return of D3D11_RECT
+    Texture* InternalCreateRenderTarget(const ResourceName& debugName, const unsigned int width, const unsigned int height, const enum DXGI_FORMAT format);
 
     static Device* sm_device;
 
@@ -256,6 +261,16 @@ private:
     class ConstantBuffer*   m_perObjectPixelConstantBuffer;
     class ConstantBuffer*   m_lightingPixelConstantBuffer;
 
+    struct FullScreenQuadVertex
+    {
+        static const unsigned int Num = 4;
+
+        DirectX::XMFLOAT2   m_position;
+        DirectX::XMFLOAT2   m_texCoord;
+    };
+
+    static FullScreenQuadVertex s_fullScreenQuadVertexBuffer[FullScreenQuadVertex::Num];
+
 #ifdef DEFERRED_LIGHTING
     // see cbPerFrame in DeferredLightingVertex.hlsl
     struct DeferredLightingVertexConstantBuffer
@@ -277,14 +292,6 @@ private:
         DirectX::XMVECTOR   m_clearColour;
     };
 
-    struct LightingVertex
-    {
-        static const unsigned int Num = 4;
-
-        DirectX::XMFLOAT2   m_position;
-        DirectX::XMFLOAT2   m_texCoord;
-    };
-
     void CreateDeferredResources();
     void DestroyDeferredResources();
 
@@ -297,7 +304,6 @@ private:
     // bundle all the deferred member together for clarity
     struct DeferredData
     {
-        static LightingVertex s_deferredVertexBuffer[LightingVertex::Num];
 
         class DX11RenderTargetTexture* m_targetDiffuse;
         class DX11RenderTargetTexture* m_targetSpecular;
@@ -361,6 +367,26 @@ private:
     std::vector<DepthStencilState*> m_depthStencilStateStack;
 
     UnitSphere* m_noGBufferUnitSphere;
+
+    ID3D11RenderTargetView* m_defaultTargetView;
+
+    #ifdef ANTI_ALIAS
+    void CreateAntiAliasResources();
+    void DestroyAntiAliasResources();
+    void ApplyAntiAliasToBackBuffer();
+
+    struct AntiAliasConstantBuffer
+    {
+        DirectX::XMFLOAT2   m_pixelSize;
+    };
+
+    class DX11RenderTargetTexture* m_targetLighting;
+    VertexShader* m_antiAliasVertexShader;
+    PixelShader* m_antiAliasPixelShader;
+    VertexBuffer* m_antiAliasVertexBuffer;
+    ConstantBuffer* m_antiAliasConstantBuffer;
+    bool m_antiAliasEnabled;
+    #endif
 };
 
 class ScopedDebugEvent
