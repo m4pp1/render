@@ -28,8 +28,8 @@ inline void Material::PreRender(Device* device)
     #endif
 
     device->PushRasteriserState(m_rasteriserState[rop]);
-    device->SetVertexConstantBuffer(m_vertexConstantBuffer, Device::VertexConstantBufferID_PerObjectMaterial);
-    device->SetPixelConstantBuffer(m_pixelConstantBuffer, Device::PixelConstantBufferID_PerObjectMaterial);
+    device->SetVertexConstantBuffer(Device::VertexConstantBufferID_PerObjectMaterial, m_vertexConstantBuffer);
+    device->SetPixelConstantBuffer(Device::PixelConstantBufferID_PerObjectMaterial, m_pixelConstantBuffer);
 }
 
 inline void Material::PostRender(Device* device)

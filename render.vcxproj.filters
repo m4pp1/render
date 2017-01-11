@@ -95,6 +95,9 @@
     <Filter Include="Renderer\Light">
       <UniqueIdentifier>{a70bf832-f93b-4d19-9b3b-d3aac8073828}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Renderer\Feature">
+      <UniqueIdentifier>{db904a4f-8a43-4a53-9b29-f55cc68119ed}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <Text Include="ReadMe.txt" />
@@ -279,6 +282,9 @@
     </ClCompile>
     <ClCompile Include="src\DebugUtil\Sphere.cpp">
       <Filter>Renderer\DebugUtil</Filter>
+    </ClCompile>
+    <ClCompile Include="src\Feature\DeferredLighting.cpp">
+      <Filter>Renderer\Feature</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
@@ -623,6 +629,9 @@
     </ClInclude>
     <ClInclude Include="src\DebugUtil\Sphere.h">
       <Filter>Renderer\DebugUtil</Filter>
+    </ClInclude>
+    <ClInclude Include="src\Feature\DeferredLighting.h">
+      <Filter>Renderer\Feature</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>

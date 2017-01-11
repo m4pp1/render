@@ -1,8 +1,7 @@
 #pragma once
 #include <DirectXMath.h>
 
-#define DEFERRED_LIGHTING
-//#define DEFERRED_LIGHTING_DEBUG_POS_BUFFER
+#define DEFERRED_LIGHTING // TODO: move to cpp once ANTIALIAS can implemented as Feature/
 
 #ifdef DEFERRED_LIGHTING
     #define ANTI_ALIAS
@@ -35,6 +34,7 @@ class RasteriserStateSetup;
 class DepthStencilState;
 class DepthStencilStateSetup;
 class UnitSphere;
+class DeferredLighting;
 
 class Device
 {
@@ -84,6 +84,20 @@ public:
     IndexBuffer* CreateIndexBuffer(const ResourceName& debugName, const void* data, const UINT num);
     ConstantBuffer* CreateConstantBuffer(const ResourceName& debugName, const void* data, const UINT num, const bool isDynamic);
 
+    template<typename T>
+    class ConstantBufferMapHelper
+    {
+    public:
+        ConstantBufferMapHelper(Device* device, ConstantBuffer* cb) : m_device(device), m_constantBuffer(cb) { m_data = (T*)m_device->Map(cb); }
+        ~ConstantBufferMapHelper() { m_device->Unmap(m_constantBuffer); }
+
+        T* GetData() { return m_data; }
+    private:
+        Device* m_device;
+        ConstantBuffer* m_constantBuffer;
+        T* m_data;
+    };
+
     ShaderCode* Compile(const ShaderCodeSetup& setup, LightingConfig* overrideLightingConfig = NULL, bool assertOnError = true);
     VertexShader* CreateVertexShader(ShaderCode* shaderCode, bool assertOnError = true);
     PixelShader* CreatePixelShader(ShaderCode* shaderCode, bool assertOnError = true);
@@ -115,21 +129,27 @@ public:
     // these two functions work will use the current camera to set per frame data
     // so must be called at least per frame (TODO: rename them somehow? eg. For/FromCurrentCamera)
     void SetPerFrameConstants();
-    void SetGlobalLights(const DirectX::XMFLOAT3& ambient, const Light** lights, const size_t numLights);
+    void SetGlobalLights(const DirectX::XMFLOAT3& ambient, const Light** lights, const size_t numLights, const LightingConfig* lightingConfig = NULL, const bool setScissorRect = false);
     void SetDeferredLights(const Light* lights, const size_t numLights); // confusing this is Light* while other is Light** ?
 
     void SetPerObjectConstants(const DirectX::XMMATRIX& objectWorldMatrix);
 
     void SetRenderTargets(Texture** renderTargets, unsigned int numRenderTargets, Texture* depthStencil);
     inline void SetRenderTarget(Texture* renderTarget, Texture* depthStencil) { SetRenderTargets(&renderTarget, 1, depthStencil); }
+    void SetDefaultRenderTargets();
+
+    void SetDefaultScissor();
 
     void SetVertexBuffer(VertexBuffer* vertexBuffer);
     void SetIndexBuffer(IndexBuffer* indexBuffer);
-    void SetVertexConstantBuffer(ConstantBuffer* constantBuffer, const UINT slot);
-    void SetPixelConstantBuffer(ConstantBuffer* constantBuffer, const UINT slot);
+    void SetVertexConstantBuffer(const UINT slot, ConstantBuffer* constantBuffer);
+    void SetPixelConstantBuffer(const UINT slot, ConstantBuffer* constantBuffer);
     void SetVertexShader(VertexShader* shader);
     void SetPixelShader(PixelShader* shader);
     void SetTopology(Topology topology);
+
+    void ClearShaderResources();
+    void SetShaderResource(const UINT slot, Texture* texture, TextureSampler* sampler);
     void SetMaterial(Material* material);
 
     void PushBlendState(BlendState* state);
@@ -165,7 +185,6 @@ private:
     void CreateEventMarkerInterface();
     void CreateDefaultDepthBuffer();
     void CreateBackBuffer();
-    void SetDefaultTargets();
     void SetupViewport();
     void CreateConstantBuffers();
     void CreateNullCamera();
@@ -176,11 +195,22 @@ private:
     void UnmapGenericBuffer(class DX11Buffer* buffer);
 
     void InternalSetRenderTargets(UINT numViews, struct ID3D11RenderTargetView *const *ppRenderTargetViews, struct ID3D11DepthStencilView *pDepthStencilView);
-    void InternalSetLights(const DirectX::XMFLOAT3& ambient, const Light** lights, const size_t numLights, const LightingConfig& lightingConfig, const bool setScissorRect);
-    void SetDefaultScissor();
     RECT CalcScissorRect(const DirectX::XMFLOAT3 & posVS, float radius); // doesn't like return of D3D11_RECT
     Texture* InternalCreateRenderTarget(const ResourceName& debugName, const unsigned int width, const unsigned int height, const enum DXGI_FORMAT format);
 
+public:
+    // TODO: better placement?
+    struct FullScreenQuadVertex
+    {
+        static const unsigned int Num = 4;
+
+        DirectX::XMFLOAT2   m_position;
+        DirectX::XMFLOAT2   m_texCoord;
+    };
+
+    static FullScreenQuadVertex s_fullScreenQuadVertexBuffer[FullScreenQuadVertex::Num];
+
+private:
     static Device* sm_device;
 
     unsigned int m_width;
@@ -261,93 +291,7 @@ private:
     class ConstantBuffer*   m_perObjectPixelConstantBuffer;
     class ConstantBuffer*   m_lightingPixelConstantBuffer;
 
-    struct FullScreenQuadVertex
-    {
-        static const unsigned int Num = 4;
-
-        DirectX::XMFLOAT2   m_position;
-        DirectX::XMFLOAT2   m_texCoord;
-    };
-
-    static FullScreenQuadVertex s_fullScreenQuadVertexBuffer[FullScreenQuadVertex::Num];
-
-#ifdef DEFERRED_LIGHTING
-    // see cbPerFrame in DeferredLightingVertex.hlsl
-    struct DeferredLightingVertexConstantBuffer
-    {
-        DirectX::XMMATRIX   m_matInvProjection;
-    };
-
-    // see cbPerFrame in DeferredLightingPixel.hlsl
-    struct DeferredLightingPixelConstantBuffer
-    {
-        DirectX::XMFLOAT2   m_depthPlanes;
-        float               m_viewZ;
-        DirectX::XMMATRIX   m_matInvProjection;
-    };
-
-    // see cbPerFrame inClearPixelShader.hlsl
-    struct ClearPixelConstantBuffer
-    {
-        DirectX::XMVECTOR   m_clearColour;
-    };
-
-    void CreateDeferredResources();
-    void DestroyDeferredResources();
-
-    void SetPerFrameDeferredConstants(Camera* camera);
-    void SetupMainPass();
-    void ApplyLighting();
-
-    void ClearShaderResources();
-
-    // bundle all the deferred member together for clarity
-    struct DeferredData
-    {
-
-        class DX11RenderTargetTexture* m_targetDiffuse;
-        class DX11RenderTargetTexture* m_targetSpecular;
-        class DX11RenderTargetTexture* m_targetNormal;
-        #ifdef DEFERRED_LIGHTING_DEBUG_POS_BUFFER
-        class DX11RenderTargetTexture* m_targetPosition1;
-        class DX11RenderTargetTexture* m_targetPosition2;
-        #endif
-
-        TextureSampler* m_textureSampler;
-
-        class ConstantBuffer* m_lightingVertexConstantBuffer;
-        class ConstantBuffer* m_lightingPixelConstantBuffer;
-        Camera* m_lightingCamera;
-
-        enum LightingPixelShaders
-        {
-            LightingPixelShader_Global,
-            LightingPixelShader_SingleDirectional,
-            LightingPixelShader_SinglePoint,
-
-            num_LightingPixelShader
-        };
-
-        VertexShader* m_lightingVertexShader;
-        PixelShader* m_lightingPixelShader[num_LightingPixelShader];
-        VertexBuffer* m_lightingVertexBuffer;
-
-        LightingConfig m_pixelShaderLightingConfig[num_LightingPixelShader];
-
-        PixelShader* m_clearPixelShader;
-        class ConstantBuffer* m_clearPixelConstantBuffer;
-
-        DepthStencilState* m_mainSceneDepthStencilState;
-        DepthStencilState* m_backgroundClearDepthStencilState;
-
-        BlendState* m_additiveBlend;
-
-        static const size_t MaxDeferredLights = 256;
-        Light m_deferredLights[MaxDeferredLights];
-        size_t m_numDeferredLights;
-
-    } m_deferred;
-#endif
+    DeferredLighting* m_deferredLighting;
 
     Camera* GetCamera() { return m_activeCamera ? m_activeCamera : m_nullCamera; }
     Camera* m_nullCamera;
@@ -368,7 +312,7 @@ private:
 
     UnitSphere* m_noGBufferUnitSphere;
 
-    ID3D11RenderTargetView* m_defaultTargetView;
+    Texture* m_defaultTargetView;
 
     #ifdef ANTI_ALIAS
     void CreateAntiAliasResources();
@@ -385,6 +329,7 @@ private:
     PixelShader* m_antiAliasPixelShader;
     VertexBuffer* m_antiAliasVertexBuffer;
     ConstantBuffer* m_antiAliasConstantBuffer;
+    TextureSampler* m_antiAliasTextureSampler;
     bool m_antiAliasEnabled;
     #endif
 };

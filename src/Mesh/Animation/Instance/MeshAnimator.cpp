@@ -80,5 +80,5 @@ void MeshAnimator::DebugRender(Device* device, const DirectX::XMMATRIX& matrix)
 
 void MeshAnimator::PreRender(Device* device)
 {
-    device->SetVertexConstantBuffer(m_constantBuffer, Device::VertexConstantBufferID_PerObjectBones);
+    device->SetVertexConstantBuffer(Device::VertexConstantBufferID_PerObjectBones, m_constantBuffer);
 }

@@ -102,6 +102,7 @@ UnitSphere::UnitSphere(Device* device, int ySteps, int xSteps, const bool hemisp
         vertexSetup.AddDefine("USE_POSITION_AS_NORMAL", "1");
         pixelSetup.AddDefine("USE_POSITION_AS_NORMAL", "1");
         pixelSetup.AddDefine("DEFERRED_LIGHTING", "1"); // this is pretty weird to be fair, we don't want LIGHTING (vertices to be lit), but we do want it to output all the other channels (normal etc)
+        // ^^ TODO: that can't be right
     }
 
     std::unique_ptr<ShaderCode> vertexShaderCode = std::unique_ptr<ShaderCode>(device->Compile(vertexSetup));
