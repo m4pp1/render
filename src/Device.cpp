@@ -133,7 +133,7 @@ Device::~Device()
     delete m_lightingPixelConstantBuffer;
 
     // CreateBackBuffer
-    m_backBuffer->Release();
+    delete m_backBuffer;
 
     // CreateDepthBuffer
     m_immediateContext->OMSetDepthStencilState(NULL, 0); // failed attempt to fix intref
@@ -255,8 +255,12 @@ void Device::CreateBackBuffer()
     ID3D11Texture2D *backBuffer;
     m_swapChain->GetBuffer(0, __uuidof(ID3D11Texture2D), (LPVOID*)&backBuffer);
 
+    D3D11_TEXTURE2D_DESC desc;
+    backBuffer->GetDesc(&desc);
+
     // use the back buffer address to create the render target
-    m_device->CreateRenderTargetView(backBuffer, NULL, &m_backBuffer);
+    m_backBuffer = (DX11RenderTargetTexture*)InternalCreateRenderTarget(ResourceName("BackBuffer"), desc.Width, desc.Height, desc.Format, backBuffer);
+
     backBuffer->Release();
 }
 
@@ -493,44 +497,64 @@ Texture* Device::CreateRenderTarget(const ResourceName& debugName, const unsigne
     return InternalCreateRenderTarget(debugName, width, height, DXGI_FORMAT_R32G32B32A32_FLOAT);
 }
 
-Texture* Device::InternalCreateRenderTarget(const ResourceName& debugName, const unsigned int width, const unsigned int height, const DXGI_FORMAT format)
+Texture* Device::InternalCreateRenderTarget(const ResourceName& debugName, const unsigned int width, const unsigned int height, const DXGI_FORMAT format, ID3D11Texture2D* existingTexture)
 {
     // Texture
-    D3D11_TEXTURE2D_DESC desc;
-    desc.Width = width;
-    desc.Height = height;
-    desc.MipLevels = 1;
-    desc.ArraySize = 1;
-    desc.Format = format;
-    desc.SampleDesc.Count = 1;
-    desc.SampleDesc.Quality = 0;
-    desc.Usage = D3D11_USAGE_DEFAULT;
-    desc.BindFlags = D3D11_BIND_RENDER_TARGET | D3D11_BIND_SHADER_RESOURCE;
-    desc.CPUAccessFlags = 0;
-    desc.MiscFlags = 0;
+    ID3D11Texture2D* dxDstTexture = existingTexture;
+    HRESULT hr;
+    UINT mipLevels = 1;
 
-    ID3D11Texture2D* dxDstTexture;
-    HRESULT hr = m_device->CreateTexture2D(&desc, NULL, &dxDstTexture);
-    assert(SUCCEEDED(hr));
+    if (existingTexture)
+    {
+        D3D11_TEXTURE2D_DESC desc;
+        dxDstTexture->GetDesc(&desc);
 
-    #ifdef DEBUG_USE_OBJECT_NAMES
+        mipLevels = desc.MipLevels;
+    }
+    else
+    {
+        D3D11_TEXTURE2D_DESC desc;
+        desc.Width = width;
+        desc.Height = height;
+        desc.MipLevels = mipLevels;
+        desc.ArraySize = 1;
+        desc.Format = format;
+        desc.SampleDesc.Count = 1;
+        desc.SampleDesc.Quality = 0;
+        desc.Usage = D3D11_USAGE_DEFAULT;
+        desc.BindFlags = D3D11_BIND_RENDER_TARGET | D3D11_BIND_SHADER_RESOURCE;
+        desc.CPUAccessFlags = 0;
+        desc.MiscFlags = 0;
+
+        hr = m_device->CreateTexture2D(&desc, NULL, &dxDstTexture);
+        assert(SUCCEEDED(hr));
+    }
+
+#ifdef DEBUG_USE_OBJECT_NAMES
     SetDebugObjectName(dxDstTexture, debugName.m_text);
-    #endif
+#endif
 
     // SRV
-    D3D11_SHADER_RESOURCE_VIEW_DESC srViewDesc;
-    srViewDesc.Format = desc.Format;
-    srViewDesc.ViewDimension = D3D11_SRV_DIMENSION_TEXTURE2D;
-    srViewDesc.TextureCube.MipLevels = desc.MipLevels;
-    srViewDesc.TextureCube.MostDetailedMip = 0;
-
     ID3D11ShaderResourceView* dxShaderResourceView = NULL;
-    hr = m_device->CreateShaderResourceView(dxDstTexture, &srViewDesc, &dxShaderResourceView);
-    assert(SUCCEEDED(hr));
+    if (existingTexture)
+    {
+        // i'm dubiously assuming the default texture is the backbuffer, so not creating an SRV as it won't work
+    }
+    else
+    {
+        D3D11_SHADER_RESOURCE_VIEW_DESC srViewDesc;
+        srViewDesc.Format = format;
+        srViewDesc.ViewDimension = D3D11_SRV_DIMENSION_TEXTURE2D;
+        srViewDesc.TextureCube.MipLevels = mipLevels;
+        srViewDesc.TextureCube.MostDetailedMip = 0;
+
+        hr = m_device->CreateShaderResourceView(dxDstTexture, &srViewDesc, &dxShaderResourceView);
+        assert(SUCCEEDED(hr));
+    }
 
     // RTV
     D3D11_RENDER_TARGET_VIEW_DESC rtViewDesc;
-    rtViewDesc.Format = desc.Format;
+    rtViewDesc.Format = format;
     rtViewDesc.ViewDimension = D3D11_RTV_DIMENSION_TEXTURE2D;
     rtViewDesc.Texture2D.MipSlice = 0;
 
@@ -539,8 +563,17 @@ Texture* Device::InternalCreateRenderTarget(const ResourceName& debugName, const
     assert(SUCCEEDED(hr));
 
     // 
-    DX11RenderTargetTexture* deviceTexture = DX11RenderTargetTexture::Create(m_device, "RenderTarget", dxShaderResourceView, dxRenderTargetView, desc.Width, desc.Height, Texture::RenderTarget);
-    dxDstTexture->Release();
+#ifdef DEBUG_USE_OBJECT_NAMES
+    std::string name = debugName.m_text;
+#else
+    std::string name = "RenderTarget";
+#endif
+
+    DX11RenderTargetTexture* deviceTexture = DX11RenderTargetTexture::Create(m_device, name, dxShaderResourceView, dxRenderTargetView, width, height, Texture::RenderTarget);
+
+    if (existingTexture == NULL)
+        dxDstTexture->Release();
+
     return deviceTexture;
 }
 
@@ -1341,7 +1374,7 @@ void Device::CreateAntiAliasResources()
 {
     // create a render target compatible with the back buffer
     D3D11_RENDER_TARGET_VIEW_DESC desc;
-    m_backBuffer->GetDesc(&desc);
+    m_backBuffer->m_renderTargetView->GetDesc(&desc);
 
     m_targetLighting = (DX11RenderTargetTexture*)InternalCreateRenderTarget(ResourceName("LightingTarget"), m_width, m_height, desc.Format);
 
@@ -1395,11 +1428,11 @@ void Device::ApplyAntiAliasToBackBuffer()
     if (m_antiAliasEnabled)
     {
         // target: back buffer
-        ID3D11RenderTargetView* mrt[] =
+        Texture* mrt[] =
         {
             m_backBuffer
         };
-        InternalSetRenderTargets(sizeof(mrt) / sizeof(mrt[0]), mrt, NULL);
+        SetRenderTargets(mrt, sizeof(mrt) / sizeof(mrt[0]), NULL);
 
         //
         SetShaderResource(0, m_deferredLighting->GetNormal(), m_antiAliasTextureSampler);
@@ -1426,7 +1459,7 @@ void Device::ApplyAntiAliasToBackBuffer()
         m_targetLighting->m_shaderResourceView->GetResource(&srcResource);
 
         ID3D11Resource* dstResource;
-        m_backBuffer->GetResource(&dstResource);
+        m_backBuffer->m_renderTargetView->GetResource(&dstResource);
 
         m_immediateContext->CopyResource(dstResource, srcResource);
 

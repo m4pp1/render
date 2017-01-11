@@ -24,7 +24,7 @@ public:
         ID3D11RenderTargetView* renderTargetView,
         const UINT width, const UINT height, const Type type)
     {
-        assert(shaderResourceView);
+        //assert(shaderResourceView); || backbuffer
         assert(renderTargetView);
 
         DX11RenderTargetTexture* deviceTexture = new DX11RenderTargetTexture(name, width, height, type);

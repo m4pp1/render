@@ -17,7 +17,8 @@ public:
 
     ~DX11Texture()
     {
-        m_shaderResourceView->Release();
+        if (m_shaderResourceView) // backbuffer Texture doesn't contain a m_shaderResourceView
+            m_shaderResourceView->Release();
     }
 
     static DX11Texture* Create(ID3D11Device* device, const std::string& name, ID3D11ShaderResourceView* view, const UINT width, const UINT height, const Type type)
