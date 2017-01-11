@@ -17,7 +17,6 @@ AntiAlias::AntiAlias(Device* device)
     :   m_device(device)
     ,   m_enabled(true)
 {
-    // create a render target compatible with the back buffer
     m_targetLighting = device->CreateBackBufferCompatibleRenderTarget(ResourceName("LightingTarget"));
 
     ShaderCodeSetup vertexSetup(ShaderType_Vertex, "AntiAliasVertex.hlsl", true);
