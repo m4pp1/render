@@ -32,6 +32,7 @@
 #include "Mesh/UnitSphere.h"
 #include "Feature/DeferredLighting.h"
 #include "Feature/AntiAlias.h"
+#include "Feature/Bloom.h"
 #include "DeviceOptions.h"
 
 #include "contrib/DirectXTex/src/WICTextureLoader.h" // something portable accross win7 to win10 which also supports jpg
@@ -71,6 +72,7 @@ Device::Device(HWND hWnd, const unsigned int width, const unsigned int height, c
     CreateNullCamera();
     CreateDefaultRasterizerState();
     CreateDefaultBlendState();
+    CreateFullScreenShaders();
     #ifdef DEFERRED_LIGHTING
     m_deferredLighting = new DeferredLighting(this, lightingConfig);
     #endif
@@ -79,6 +81,10 @@ Device::Device(HWND hWnd, const unsigned int width, const unsigned int height, c
     m_defaultTargetView = m_antiAlias->GetTargetLighting();
     #else
     m_defaultTargetView = m_backBuffer;
+    #endif
+    #ifdef BLOOM
+    m_bloom = new Bloom(this);
+    m_bloomTemp = CreateBackBufferCompatibleRenderTarget(ResourceName("BloomTemp"));
     #endif
 
     SetDefaultRenderTargets();
@@ -105,6 +111,11 @@ Device::~Device()
     Text::Done();
     Locators::Done();
 
+    #ifdef BLOOM
+    delete m_bloomTemp;
+    delete m_bloom;
+    #endif
+
     #ifdef ANTI_ALIAS
     delete m_antiAlias;
     #endif
@@ -116,6 +127,9 @@ Device::~Device()
     Resources::Done();
     delete m_textureManager;
     delete m_materialManager;
+
+    // CreateFullScreenShaders()
+    DestroyFullScreenShaders();
 
     // CreateDefaultBlendState
     assert(m_blendStateStack.size() == 1);
@@ -308,6 +322,31 @@ void Device::InternalSetRenderTargets(UINT numViews, ID3D11RenderTargetView *con
     m_currentRenderTargets.m_depthStencilView = pDepthStencilView;
 
     m_immediateContext->OMSetRenderTargets(numViews, ppRenderTargetViews, pDepthStencilView); // only this should directly call OMSetRenderTargets() or Clear() won't work
+
+    // Set the viewport (guess, also very clunky)
+    ID3D11Resource* resource = NULL;
+    ppRenderTargetViews[0]->GetResource(&resource);
+
+    ID3D11Texture2D* tex2D = NULL;
+    resource->QueryInterface(__uuidof(ID3D11Texture2D), (LPVOID*)&tex2D);
+
+    D3D11_TEXTURE2D_DESC texDesc;
+    tex2D->GetDesc(&texDesc);
+
+    D3D11_VIEWPORT viewport;
+    ZeroMemory(&viewport, sizeof(D3D11_VIEWPORT));
+
+    viewport.TopLeftX = 0;
+    viewport.TopLeftY = 0;
+    viewport.Width = (FLOAT)texDesc.Width;
+    viewport.Height = (FLOAT)texDesc.Height;
+    viewport.MinDepth = 0.0f;
+    viewport.MaxDepth = 1.0f;
+
+    m_immediateContext->RSSetViewports(1, &viewport);
+
+    tex2D->Release();
+    resource->Release();
 }
 
 void Device::SetupViewport()
@@ -370,6 +409,68 @@ void Device::CreateDefaultBlendState()
     BlendStateSetup defaultBlendState;
     m_defaultBlendState = CreateBlendState(ResourceName("defaultBS"), defaultBlendState);
     PushBlendState(m_defaultBlendState);
+}
+
+void Device::CreateFullScreenShaders()
+{
+    const char* names[] = 
+    {
+        "Copy"
+    };
+    assert(sizeof(names) / sizeof(names[0]) == num_FullScreenShader);
+
+    for (unsigned int i = 0; i < num_FullScreenShader; ++i)
+    {
+        FullScreenShaderData& data = m_fullScreenShaderData[i];
+
+        std::string vsName = names[i];
+        std::string psName = names[i];
+        std::string vbName = names[i];
+
+        vsName.append("Vertex.hlsl");
+        psName.append("Pixel.hlsl");
+        vbName.append("VB");
+
+        ShaderCodeSetup vertexSetup(ShaderType_Vertex, vsName.c_str(), true);
+        ShaderCodeSetup pixelSetup(ShaderType_Pixel, psName.c_str(), true);
+        std::unique_ptr<ShaderCode> vertexShaderCode = std::unique_ptr<ShaderCode>(Compile(vertexSetup));
+        std::unique_ptr<ShaderCode> pixelShaderCode = std::unique_ptr<ShaderCode>(Compile(pixelSetup));
+
+        VertexLayoutSetup layoutSetup;
+        layoutSetup.Add(VertexLayoutSetup::Semantic_Position, 0, VertexLayoutSetup::Format_Float2);
+        layoutSetup.Add(VertexLayoutSetup::Semantic_TexCoord, 0, VertexLayoutSetup::Format_Float2);
+
+        std::unique_ptr<VertexLayout> layout = std::unique_ptr<VertexLayout>(CreateLayout(layoutSetup, vertexShaderCode.get()));
+        assert(layout->GetStructSize() == sizeof(Device::FullScreenQuadVertex));
+
+        data.m_vertexShader = CreateVertexShader(vertexShaderCode.get());
+        data.m_pixelShader = CreatePixelShader(pixelShaderCode.get());
+
+        data.m_vertexBuffer = CreateVertexBuffer(ResourceName(vbName.c_str()), Device::s_fullScreenQuadVertexBuffer, (UINT)layout->GetStructSize(), Device::FullScreenQuadVertex::Num, layout.get(), true);
+        assert(layout->GetStructSize() * Device::FullScreenQuadVertex::Num == sizeof(Device::s_fullScreenQuadVertexBuffer));
+    }
+}
+
+void Device::DestroyFullScreenShaders()
+{
+    for (unsigned int i = 0; i < num_FullScreenShader; ++i)
+    {
+        FullScreenShaderData& data = m_fullScreenShaderData[i];
+
+        delete data.m_vertexBuffer;
+        delete data.m_vertexShader;
+        delete data.m_pixelShader;
+    }
+}
+
+void Device::SetFullScreenShader(FullScreenShader fullScreenShader)
+{
+    FullScreenShaderData& data = m_fullScreenShaderData[fullScreenShader];
+    assert(fullScreenShader < num_FullScreenShader);
+
+    SetVertexBuffer(data.m_vertexBuffer);
+    SetVertexShader(data.m_vertexShader);
+    SetPixelShader(data.m_pixelShader);
 }
 
 Texture* Device::CreateTexture(const std::string& filename, const bool isCubeMap)
@@ -1392,11 +1493,24 @@ void Device::Present()
         PopDepthStencilState();
     }
 
+#ifdef BLOOM
+    Texture* antiAliasOut = m_bloomTemp;
+#else
+    Texture* antiAliasOut = m_backBuffer;
+#endif
+
 #ifdef ANTI_ALIAS
-    m_antiAlias->ApplyAntiAliasToBackBuffer(m_backBuffer, m_deferredLighting->GetNormal());
+    m_antiAlias->ApplyAntiAliasToBackBuffer(antiAliasOut, m_deferredLighting->GetNormal());
 
     // restore any constant buffer pointers we've trashed
     SetPixelConstantBuffer(Device::PixelConstantBufferID_PerFrame, m_perFramePixelConstantBuffer);
+#endif
+
+#ifdef BLOOM
+    // the copy is a fudge as we can't READ from the backbuffer
+    // we could instead do the blend inside the a new shader (and remove the copy)
+    m_bloom->Apply(m_bloomTemp);
+    CopyTexture(m_bloomTemp, m_backBuffer);
 #endif
 
     m_swapChain->Present(1, 0);

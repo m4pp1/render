@@ -7,6 +7,7 @@ public:
     TextureSamplerSetup()
         : m_uAddressing(Addressing_Wrap)
         , m_vAddressing(Addressing_Wrap)
+        , m_interpolate(true)
     {
     }
 
@@ -21,6 +22,7 @@ public:
 
     Addressing m_uAddressing;
     Addressing m_vAddressing;
+    bool m_interpolate;
 };
 
 class TextureSampler

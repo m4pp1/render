@@ -30,6 +30,7 @@ class DepthStencilStateSetup;
 class UnitSphere;
 class DeferredLighting;
 class AntiAlias;
+class Bloom;
 
 class Device
 {
@@ -68,6 +69,13 @@ public:
         PixelConstantBufferID_PerObjectGeneric,     // 1
         PixelConstantBufferID_PerObjectMaterial,    // 2
         PixelConstantBufferID_Lighting,             // 3
+    };
+
+    enum FullScreenShader
+    {
+        FullScreenShader_Copy,
+
+        num_FullScreenShader
     };
 
     const unsigned int GetWidth() const { return m_width; }
@@ -136,6 +144,7 @@ public:
 
     void SetDefaultScissor();
 
+    void SetFullScreenShader(FullScreenShader fullScreenShader); // sets VertexBuffer, VertexShader, PixelShader
     void SetVertexBuffer(VertexBuffer* vertexBuffer);
     void SetIndexBuffer(IndexBuffer* indexBuffer);
     void SetVertexConstantBuffer(const UINT slot, ConstantBuffer* constantBuffer);
@@ -188,6 +197,9 @@ private:
     void CreateNullCamera();
     void CreateDefaultRasterizerState();
     void CreateDefaultBlendState();
+
+    void CreateFullScreenShaders();
+    void DestroyFullScreenShaders();
 
     void* MapGenericBuffer(class DX11Buffer* buffer);
     void UnmapGenericBuffer(class DX11Buffer* buffer);
@@ -283,6 +295,15 @@ private:
         LightData           m_lights[MaxLights];
     };
 
+    // TODO: this and its code could very likely be the basis of a helper class for creation, destruction, setting (with optional defines passed in)
+    // we could probably hide some of FullScreenQuadVertex too?
+    struct FullScreenShaderData
+    {
+        VertexShader*       m_vertexShader;
+        PixelShader*        m_pixelShader;
+        VertexBuffer*       m_vertexBuffer;
+    } m_fullScreenShaderData[num_FullScreenShader];
+
     class ConstantBuffer*   m_perFrameVertexConstantBuffer;
     class ConstantBuffer*   m_perObjectVertexConstantBuffer;
     class ConstantBuffer*   m_perFramePixelConstantBuffer;
@@ -312,6 +333,8 @@ private:
 
     DeferredLighting* m_deferredLighting;
     AntiAlias* m_antiAlias;
+    Bloom* m_bloom;
+    Texture* m_bloomTemp;
 };
 
 class ScopedDebugEvent

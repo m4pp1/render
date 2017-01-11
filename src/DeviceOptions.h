@@ -6,3 +6,4 @@
 #define ANTI_ALIAS
 #endif
 
+#define BLOOM

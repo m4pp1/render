@@ -143,6 +143,18 @@
     <FxCompile Include="data\AntiAliasVertex.hlsl">
       <Filter>Shaders</Filter>
     </FxCompile>
+    <FxCompile Include="data\BlurVertex.hlsl">
+      <Filter>Shaders</Filter>
+    </FxCompile>
+    <FxCompile Include="data\BlurPixel.hlsl">
+      <Filter>Shaders</Filter>
+    </FxCompile>
+    <FxCompile Include="data\CopyVertex.hlsl">
+      <Filter>Shaders</Filter>
+    </FxCompile>
+    <FxCompile Include="data\CopyPixel.hlsl">
+      <Filter>Shaders</Filter>
+    </FxCompile>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="src\Camera.cpp">
@@ -287,6 +299,9 @@
       <Filter>Renderer\Feature</Filter>
     </ClCompile>
     <ClCompile Include="src\Feature\AntiAlias.cpp">
+      <Filter>Renderer\Feature</Filter>
+    </ClCompile>
+    <ClCompile Include="src\Feature\Bloom.cpp">
       <Filter>Renderer\Feature</Filter>
     </ClCompile>
   </ItemGroup>
@@ -641,6 +656,9 @@
     </ClInclude>
     <ClInclude Include="src\DeviceOptions.h">
       <Filter>Renderer</Filter>
+    </ClInclude>
+    <ClInclude Include="src\Feature\Bloom.h">
+      <Filter>Renderer\Feature</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>
