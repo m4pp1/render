@@ -1,12 +1,6 @@
 #pragma once
 #include <DirectXMath.h>
 
-#define DEFERRED_LIGHTING // TODO: move to cpp once ANTIALIAS can implemented as Feature/
-
-#ifdef DEFERRED_LIGHTING
-    #define ANTI_ALIAS
-#endif
-
 #include "DebugUtil/ResourceName.h"
 #include "Light/LightingConfig.h"
 #include "Light/Light.h"
@@ -35,6 +29,7 @@ class DepthStencilState;
 class DepthStencilStateSetup;
 class UnitSphere;
 class DeferredLighting;
+class AntiAlias;
 
 class Device
 {
@@ -104,6 +99,7 @@ public:
 
     Texture* CreateTexture(const std::string& filename, const bool isCubeMap);
     TextureSampler* CreateTextureSampler(const TextureSamplerSetup& samplerSetup);
+    Texture* CreateBackBufferCompatibleRenderTarget(const ResourceName& debugName);
     Texture* CreateRenderTarget(const ResourceName& debugName, const unsigned int width, const unsigned int height);
     Texture* CreateDepthBuffer(const ResourceName& debugName, const unsigned int width, const unsigned int height);
     Material* CreateMaterial(const MaterialSetup& setup);
@@ -168,6 +164,8 @@ public:
     void DrawIndexed(UINT vertexCount, UINT startIndexLocation, UINT baseVertexLocation);
 
     void DrawUnitSphere(const DirectX::XMMATRIX matrix);
+
+    void CopyTexture(Texture* src, Texture* dst);
 
     // only really necessary for DEFERRED_LIGHTING. 
     // indicates the main gbuffer pass is completed, it should apply lighting
@@ -238,7 +236,6 @@ private:
         struct ID3D11DepthStencilView* m_depthStencilView;
     } m_currentRenderTargets;
 
-    //struct ID3D11RenderTargetView* m_backBuffer; // TODO: add 'view'
     class DX11RenderTargetTexture* m_backBuffer;
 
     RasteriserState* m_defaultRasterizerState;
@@ -292,8 +289,6 @@ private:
     class ConstantBuffer*   m_perObjectPixelConstantBuffer;
     class ConstantBuffer*   m_lightingPixelConstantBuffer;
 
-    DeferredLighting* m_deferredLighting;
-
     Camera* GetCamera() { return m_activeCamera ? m_activeCamera : m_nullCamera; }
     Camera* m_nullCamera;
     Camera* m_activeCamera;
@@ -315,24 +310,8 @@ private:
 
     Texture* m_defaultTargetView;
 
-    #ifdef ANTI_ALIAS
-    void CreateAntiAliasResources();
-    void DestroyAntiAliasResources();
-    void ApplyAntiAliasToBackBuffer();
-
-    struct AntiAliasConstantBuffer
-    {
-        DirectX::XMFLOAT2   m_pixelSize;
-    };
-
-    class DX11RenderTargetTexture* m_targetLighting;
-    VertexShader* m_antiAliasVertexShader;
-    PixelShader* m_antiAliasPixelShader;
-    VertexBuffer* m_antiAliasVertexBuffer;
-    ConstantBuffer* m_antiAliasConstantBuffer;
-    TextureSampler* m_antiAliasTextureSampler;
-    bool m_antiAliasEnabled;
-    #endif
+    DeferredLighting* m_deferredLighting;
+    AntiAlias* m_antiAlias;
 };
 
 class ScopedDebugEvent

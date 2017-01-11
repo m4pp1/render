@@ -286,6 +286,9 @@
     <ClCompile Include="src\Feature\DeferredLighting.cpp">
       <Filter>Renderer\Feature</Filter>
     </ClCompile>
+    <ClCompile Include="src\Feature\AntiAlias.cpp">
+      <Filter>Renderer\Feature</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="src\Camera.h">
@@ -631,6 +634,9 @@
       <Filter>Renderer\DebugUtil</Filter>
     </ClInclude>
     <ClInclude Include="src\Feature\DeferredLighting.h">
+      <Filter>Renderer\Feature</Filter>
+    </ClInclude>
+    <ClInclude Include="src\Feature\AntiAlias.h">
       <Filter>Renderer\Feature</Filter>
     </ClInclude>
   </ItemGroup>
