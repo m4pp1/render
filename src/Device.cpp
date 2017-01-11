@@ -61,6 +61,7 @@ Device::Device(HWND hWnd, const unsigned int width, const unsigned int height, c
     CreateDefaultDepthBuffer();
     CreateBackBuffer();
     SetupViewport();
+    SetDefaultScissor();
     CreateConstantBuffers();
     CreateNullCamera();
     CreateDefaultRasterizerState();
