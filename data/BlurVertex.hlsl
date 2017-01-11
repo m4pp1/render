@@ -27,13 +27,16 @@ VS_OUTPUT main(VS_INPUT Input)
 
     output.pos = float4(Input.pos, 1.0f);
 
-    output.uv0 = Input.uv - pixel_size * 3.0f;
-    output.uv1 = Input.uv - pixel_size * 2.0f;
-    output.uv2 = Input.uv - pixel_size * 1.0f;
-    output.uv3 = Input.uv;
-    output.uv4 = Input.uv + pixel_size * 1.0f;
-    output.uv5 = Input.uv + pixel_size * 2.0f;
-    output.uv6 = Input.uv + pixel_size * 3.0f;
+    // by default we step in pixels for the current output
+    float mul = 0.3f;
+
+    output.uv0 = Input.uv - pixel_size * 3.0f * mul;
+    output.uv1 = Input.uv - pixel_size * 2.0f * mul;
+    output.uv2 = Input.uv - pixel_size * 1.0f * mul;
+    output.uv3 = Input.uv;                    
+    output.uv4 = Input.uv + pixel_size * 1.0f * mul;
+    output.uv5 = Input.uv + pixel_size * 2.0f * mul;
+    output.uv6 = Input.uv + pixel_size * 3.0f * mul;
 
     return output;
 }
