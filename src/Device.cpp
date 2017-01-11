@@ -1343,7 +1343,7 @@ void Device::CreateDeferredResources()
         }
 
 
-        m_deferred.m_lightingVertexBuffer = CreateVertexBuffer(ResourceName("LightingVB"), NULL, (UINT)layout->GetStructSize(), FullScreenQuadVertex::Num, layout.get(), true);
+        m_deferred.m_lightingVertexBuffer = CreateVertexBuffer(ResourceName("LightingVB"), s_fullScreenQuadVertexBuffer, (UINT)layout->GetStructSize(), FullScreenQuadVertex::Num, layout.get(), true);
         assert(layout->GetStructSize() * FullScreenQuadVertex::Num == sizeof(s_fullScreenQuadVertexBuffer));
     }
 
@@ -1507,11 +1507,6 @@ void Device::ApplyLighting()
 
     ConstantBufferMapHelper<LightingPixelConstantBuffer> lightPixelCB(m_immediateContext, m_deferred.m_lightingPixelConstantBuffer);
     lightPixelCB.SetPixel(0);
-
-    // setup vertex buffer (TODO: can we remove this and set it up on create, per antialias stuff)
-    FullScreenQuadVertex* vertexBuffer = (FullScreenQuadVertex*)Map(m_deferred.m_lightingVertexBuffer);
-    memcpy(vertexBuffer, s_fullScreenQuadVertexBuffer, sizeof(s_fullScreenQuadVertexBuffer));
-    Unmap(m_deferred.m_lightingVertexBuffer);
 
     // set shaders and vertex buffer
     SetVertexShader(m_deferred.m_lightingVertexShader);
