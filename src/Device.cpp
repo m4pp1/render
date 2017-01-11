@@ -259,7 +259,7 @@ void Device::CreateBackBuffer()
     backBuffer->GetDesc(&desc);
 
     // use the back buffer address to create the render target
-    m_backBuffer = (DX11RenderTargetTexture*)InternalCreateRenderTarget(ResourceName("BackBuffer"), desc.Width, desc.Height, desc.Format, backBuffer);
+    m_backBuffer = (DX11RenderTargetTexture*)InternalCreateRenderTarget(ResourceName("BackBuffer"), desc.Width, desc.Height, desc.Format, backBuffer, true);
 
     backBuffer->Release();
 }
@@ -497,7 +497,7 @@ Texture* Device::CreateRenderTarget(const ResourceName& debugName, const unsigne
     return InternalCreateRenderTarget(debugName, width, height, DXGI_FORMAT_R32G32B32A32_FLOAT);
 }
 
-Texture* Device::InternalCreateRenderTarget(const ResourceName& debugName, const unsigned int width, const unsigned int height, const DXGI_FORMAT format, ID3D11Texture2D* existingTexture)
+Texture* Device::InternalCreateRenderTarget(const ResourceName& debugName, const unsigned int width, const unsigned int height, const DXGI_FORMAT format, ID3D11Texture2D* existingTexture, bool existingIsBackBuffer)
 {
     // Texture
     ID3D11Texture2D* dxDstTexture = existingTexture;
@@ -536,9 +536,9 @@ Texture* Device::InternalCreateRenderTarget(const ResourceName& debugName, const
 
     // SRV
     ID3D11ShaderResourceView* dxShaderResourceView = NULL;
-    if (existingTexture)
+    if (existingTexture && existingIsBackBuffer)
     {
-        // i'm dubiously assuming the default texture is the backbuffer, so not creating an SRV as it won't work
+        // back buffers aren't readable
     }
     else
     {
@@ -569,7 +569,7 @@ Texture* Device::InternalCreateRenderTarget(const ResourceName& debugName, const
     std::string name = "RenderTarget";
 #endif
 
-    DX11RenderTargetTexture* deviceTexture = DX11RenderTargetTexture::Create(m_device, name, dxShaderResourceView, dxRenderTargetView, width, height, Texture::RenderTarget);
+    DX11RenderTargetTexture* deviceTexture = DX11RenderTargetTexture::Create(m_device, name, dxShaderResourceView, dxRenderTargetView, width, height, Texture::RenderTarget, existingIsBackBuffer);
 
     if (existingTexture == NULL)
         dxDstTexture->Release();

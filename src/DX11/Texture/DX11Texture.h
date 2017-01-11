@@ -8,16 +8,17 @@ class DX11Texture : public Texture
 {
 public:
     ID3D11ShaderResourceView* m_shaderResourceView;
+    bool m_isBackBuffer;
 
-    DX11Texture(const std::string& name, UINT width, UINT height, const Type type)
+    DX11Texture(const std::string& name, UINT width, UINT height, const Type type, bool isBackBuffer)
         :   Texture(name, width, height, type)
+        ,   m_isBackBuffer(isBackBuffer)
     {
-
     }
 
     ~DX11Texture()
     {
-        if (m_shaderResourceView) // backbuffer Texture doesn't contain a m_shaderResourceView
+        if (m_isBackBuffer == false)
             m_shaderResourceView->Release();
     }
 
@@ -25,7 +26,7 @@ public:
     {
         assert(view);
 
-        DX11Texture* deviceTexture = new DX11Texture(name, width, height, type);
+        DX11Texture* deviceTexture = new DX11Texture(name, width, height, type, false);
         deviceTexture->m_shaderResourceView = view;
         return deviceTexture;
     }
