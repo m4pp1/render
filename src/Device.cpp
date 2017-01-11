@@ -1509,7 +1509,8 @@ void Device::Present()
 #ifdef BLOOM
     // the copy is a fudge as we can't READ from the backbuffer
     // we could instead do the blend inside the a new shader (and remove the copy)
-    m_bloom->Apply(m_bloomTemp);
+    if (GetAsyncKeyState(VK_TAB) == 0)
+        m_bloom->Apply(m_bloomTemp);
     CopyTexture(m_bloomTemp, m_backBuffer);
 #endif
 

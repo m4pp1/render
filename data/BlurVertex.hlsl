@@ -28,7 +28,8 @@ VS_OUTPUT main(VS_INPUT Input)
     output.pos = float4(Input.pos, 1.0f);
 
     // by default we step in pixels for the current output
-    float mul = 0.3f;
+    // higher multipliers will result in larger bloom areas
+    float mul = 1.0f;
 
     output.uv0 = Input.uv - pixel_size * 3.0f * mul;
     output.uv1 = Input.uv - pixel_size * 2.0f * mul;

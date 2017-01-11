@@ -18,23 +18,24 @@ float4 main(PS_INPUT Input) : SV_TARGET
     float4 output = float4(0, 0, 0, 1);
     float3 colour;
     
-    float mul = 0.6f;
+    // we can use these to adjust the bloom falloff
+    float l = 0.2f;
+    float m = 0.5f;
+    float h = 0.9f;
 
 #if 1
     // nb. dot() gets the magnitude
-    colour = g_colourTexture.Sample(g_colourSampler, Input.uv0).rgb; output.rgb += dot(colour, colour);
-    colour = g_colourTexture.Sample(g_colourSampler, Input.uv1).rgb; output.rgb += dot(colour, colour);
-    colour = g_colourTexture.Sample(g_colourSampler, Input.uv2).rgb; output.rgb += dot(colour, colour);
-    colour = g_colourTexture.Sample(g_colourSampler, Input.uv3).rgb; output.rgb += dot(colour, colour);
-    colour = g_colourTexture.Sample(g_colourSampler, Input.uv4).rgb; output.rgb += dot(colour, colour);
-    colour = g_colourTexture.Sample(g_colourSampler, Input.uv5).rgb; output.rgb += dot(colour, colour);
-    colour = g_colourTexture.Sample(g_colourSampler, Input.uv6).rgb; output.rgb += dot(colour, colour);
+    colour = g_colourTexture.Sample(g_colourSampler, Input.uv0).rgb; output.rgb += dot(colour, colour) * l;
+    colour = g_colourTexture.Sample(g_colourSampler, Input.uv1).rgb; output.rgb += dot(colour, colour) * m;
+    colour = g_colourTexture.Sample(g_colourSampler, Input.uv2).rgb; output.rgb += dot(colour, colour) * h;
+    colour = g_colourTexture.Sample(g_colourSampler, Input.uv3).rgb; output.rgb += dot(colour, colour) * 1.0f;
+    colour = g_colourTexture.Sample(g_colourSampler, Input.uv4).rgb; output.rgb += dot(colour, colour) * h;
+    colour = g_colourTexture.Sample(g_colourSampler, Input.uv5).rgb; output.rgb += dot(colour, colour) * m;
+    colour = g_colourTexture.Sample(g_colourSampler, Input.uv6).rgb; output.rgb += dot(colour, colour) * l;
 
     output *= 1.0f / 7.0f;
 
     //output.r = g_colourTexture.Sample(g_colourSampler, Input.uv3).r; // debug (but makes interesting artifacts)
-
-    output *= mul;
 
 #else
     output = g_colourTexture.Sample(g_colourSampler, Input.uv3);
