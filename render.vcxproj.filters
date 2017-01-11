@@ -639,6 +639,9 @@
     <ClInclude Include="src\Feature\AntiAlias.h">
       <Filter>Renderer\Feature</Filter>
     </ClInclude>
+    <ClInclude Include="src\DeviceOptions.h">
+      <Filter>Renderer</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <None Include="src\contrib\assimp\include\color4.inl">

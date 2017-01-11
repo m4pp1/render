@@ -32,17 +32,12 @@
 #include "Mesh/UnitSphere.h"
 #include "Feature/DeferredLighting.h"
 #include "Feature/AntiAlias.h"
+#include "DeviceOptions.h"
 
 #include "contrib/DirectXTex/src/WICTextureLoader.h" // something portable accross win7 to win10 which also supports jpg
 #include "contrib/DirectXTex/src/DirectXTex.h"
 
 #pragma comment(lib, "D3D11.lib")
-
-#define DEFERRED_LIGHTING
-
-#ifdef DEFERRED_LIGHTING
-    #define ANTI_ALIAS
-#endif
 
 const bool DeviceDebug_ReportLeaks = 1;
 
