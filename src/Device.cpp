@@ -856,10 +856,6 @@ ShaderCode* Device::Compile(const ShaderCodeSetup& setup, LightingConfig* overri
         AddShaderDefineToVector(engineDefines, "DEFERRED_LIGHTING", "1");
         #endif
 
-        #ifdef DEFERRED_LIGHTING_SEPARATE_LINEAR_DEPTH_BUFFER
-        AddShaderDefineToVector(engineDefines, "DEFERRED_LIGHTING_SEPARATE_LINEAR_DEPTH_BUFFER", "1");
-        #endif
-
         #ifdef DEFERRED_LIGHTING_DEBUG_POS_BUFFER
         AddShaderDefineToVector(engineDefines, "DEFERRED_LIGHTING_DEBUG_POS_BUFFER", "1");
         #endif

@@ -47,12 +47,6 @@ private:
         DirectX::XMMATRIX   m_matInvProjection;
     };
 
-    // see cbPerFrame inClearPixelShader.hlsl
-    struct ClearPixelConstantBuffer
-    {
-        DirectX::XMVECTOR   m_clearColour;
-    };
-
     Device* m_device;
 
     Texture* m_targetDiffuse;
@@ -85,10 +79,6 @@ private:
 
     LightingConfig m_pixelShaderLightingConfig[num_LightingPixelShader];
 
-    PixelShader* m_clearPixelShader;
-    ConstantBuffer* m_clearPixelConstantBuffer;
-
-    DepthStencilState* m_backgroundClearDepthStencilState;
     DepthStencilState* m_mainSceneDepthStencilState;
     DepthStencilState* m_lightingDepthStencilState;
 

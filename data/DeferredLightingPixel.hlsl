@@ -55,11 +55,8 @@ PSOutput main(PSInput Input)
     float  depth    = g_depthTexture.Sample(    g_depthSampler,    Input.vUV).r;
 
     // reconstruct position
-    #ifdef DEFERRED_LIGHTING_SEPARATE_LINEAR_DEPTH_BUFFER
+    //float linearDepth = g_vDepthPlanes.y / (depth - g_vDepthPlanes.x); // reading from dx depth buffer
     float linearDepth = depth; // reading from our linear depth buffer
-    #else
-    float linearDepth = g_vDepthPlanes.y / (depth - g_vDepthPlanes.x); // reading from dx depth buffer
-    #endif
 
     float3 vPositionView = Input.vViewRay * linearDepth;
 

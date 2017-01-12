@@ -101,17 +101,10 @@ struct PS_OUTPUT
     float4 diffuseColour    : SV_TARGET0;
     float4 specularColour   : SV_TARGET1;
     float4 normal           : SV_TARGET2;
-
-    #ifdef DEFERRED_LIGHTING_SEPARATE_LINEAR_DEPTH_BUFFER
     float  depth            : SV_TARGET3;
-    #endif
 
     #ifdef DEFERRED_LIGHTING_DEBUG_POS_BUFFER
-        #ifdef DEFERRED_LIGHTING_SEPARATE_LINEAR_DEPTH_BUFFER
-        float4 position         : SV_TARGET4;
-        #else
-        float4 position         : SV_TARGET3; // cant leave gaps in targets list
-        #endif
+    float4 position         : SV_TARGET4;
     #endif
 
 #else
@@ -227,9 +220,7 @@ void main(PS_INPUT Input, out PS_OUTPUT Output)
     Output.normal = float4(Input.vNormal, 1.0f); // for now we'll just use DXGI_FORMAT_R32G32B32A32_FLOAT. ultimately: ((Input.vNormal + float3(1.0f)) / float3(0.5f)
 
     // depth
-    #ifdef DEFERRED_LIGHTING_SEPARATE_LINEAR_DEPTH_BUFFER
     Output.depth = length(Input.vPositionView.z);
-    #endif
 
     #ifdef DEFERRED_LIGHTING_DEBUG_POS_BUFFER
     //
