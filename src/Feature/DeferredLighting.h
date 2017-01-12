@@ -58,6 +58,7 @@ private:
     Texture* m_targetDiffuse;
     Texture* m_targetSpecular;
     Texture* m_targetNormal;
+    Texture* m_targetLinearDepth;
 #ifdef DEFERRED_LIGHTING_DEBUG_POS_BUFFER
     Texture* m_targetPosition1;
     Texture* m_targetPosition2;
@@ -87,8 +88,9 @@ private:
     PixelShader* m_clearPixelShader;
     ConstantBuffer* m_clearPixelConstantBuffer;
 
-    DepthStencilState* m_mainSceneDepthStencilState;
     DepthStencilState* m_backgroundClearDepthStencilState;
+    DepthStencilState* m_mainSceneDepthStencilState;
+    DepthStencilState* m_lightingDepthStencilState;
 
     BlendState* m_additiveBlend;
 

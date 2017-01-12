@@ -127,7 +127,7 @@ public:
 
     void BeginFrame();
 
-    void Clear();
+    void Clear(bool forceClearColourInsteadOfBlack = false);
 
     void SetCamera(Camera* camera);
 

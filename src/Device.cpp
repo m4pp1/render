@@ -856,6 +856,10 @@ ShaderCode* Device::Compile(const ShaderCodeSetup& setup, LightingConfig* overri
         AddShaderDefineToVector(engineDefines, "DEFERRED_LIGHTING", "1");
         #endif
 
+        #ifdef DEFERRED_LIGHTING_SEPARATE_LINEAR_DEPTH_BUFFER
+        AddShaderDefineToVector(engineDefines, "DEFERRED_LIGHTING_SEPARATE_LINEAR_DEPTH_BUFFER", "1");
+        #endif
+
         #ifdef DEFERRED_LIGHTING_DEBUG_POS_BUFFER
         AddShaderDefineToVector(engineDefines, "DEFERRED_LIGHTING_DEBUG_POS_BUFFER", "1");
         #endif
@@ -978,12 +982,15 @@ void Device::BeginFrame()
     Sphere::BeginFrame();
 }
 
-void Device::Clear() // TODO: note this clears the CURRENT target AND depth
+void Device::Clear(bool forceClearColourInsteadOfBlack) // TODO: note this clears the CURRENT target AND depth
 {
     // 1 is particularly for diffuse so we can have a clear colour
     // but we also need it for spec.a otherwise the pow() makes -INF and we get NANs
     float clearColour[4] = { 0,0,0,1 };
+
     #ifdef DEFERRED_LIGHTING
+    if (forceClearColourInsteadOfBlack)
+        memcpy(clearColour, &g_clearColour, sizeof(g_clearColour));
     #else
     memcpy(clearColour, &g_clearColour, sizeof(g_clearColour));
     #endif
