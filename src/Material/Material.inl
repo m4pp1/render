@@ -6,6 +6,9 @@ inline void Material::UpdateConstantBufferDataFromCache()
 {
     Device* device = Device::Get();
 
+    assert(m_pixelConstantBufferCache.m_matSpecularColourShininess.w >= Device::s_specPowerRangeMin);
+    assert(m_pixelConstantBufferCache.m_matSpecularColourShininess.w <= Device::s_specPowerRangeMax);
+
     {
         void* data = device->Map(m_vertexConstantBuffer);
         memcpy(data, &m_vertexConstantBufferCache, sizeof(m_vertexConstantBufferCache));

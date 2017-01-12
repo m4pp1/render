@@ -91,6 +91,9 @@ public:
         num_RenderTargetFormat
     };
 
+    static const float s_specPowerRangeMin;
+    static const float s_specPowerRangeMax;
+
     const unsigned int GetWidth() const { return m_width; }
     const unsigned int GetHeight() const { return m_height; }
     float GetAspect() const { return (float)m_width / (float)m_height; }
@@ -292,6 +295,8 @@ private:
     {
         DirectX::XMFLOAT3   m_ambient;
         float               m_padding1;
+        DirectX::XMFLOAT2   m_specPowerRange;
+        DirectX::XMFLOAT2   m_padding2;
         LightData           m_lights[MaxLights];
     };
 

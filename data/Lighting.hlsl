@@ -18,6 +18,9 @@ cbuffer cbLighting : register(b3)
     float3      g_vAmbient;
     float       g_fPadding1;
 
+    float2      g_specPowerRange;
+    float2      g_fPadding2;
+
     LightData   g_lights[4];
 };
 
@@ -29,6 +32,38 @@ struct PixelData
     float3 vSpecularColour;
     float  fSpecularPower;
 };
+
+float PackSpecPower(float fSpecPower)
+{
+#ifdef DEFERRED_LIGHTING
+    fSpecPower = (fSpecPower - g_specPowerRange.x) / g_specPowerRange.y;
+#endif
+    return fSpecPower;
+}
+
+float UnpackSpecPower(float fPackedSpecPower)
+{
+#ifdef DEFERRED_LIGHTING
+    fPackedSpecPower = (fPackedSpecPower * g_specPowerRange.y) + g_specPowerRange;
+#endif
+    return fPackedSpecPower;
+}
+
+float4 PackNormal(float3 vNormal)
+{
+#ifdef DEFERRED_LIGHTING
+    vNormal = (vNormal * 0.5f) + 0.5f;
+#endif
+    return float4(vNormal, 1.0f);
+}
+
+float3 UnpackNormal(float3 vNormal)
+{
+#ifdef DEFERRED_LIGHTING
+    vNormal = (vNormal * 2.0f) - 1.0f;
+#endif
+    return vNormal.xyz;
+}
 
 float3 ApplyLightHelper(
     PixelData pix,
@@ -107,10 +142,10 @@ float3 ApplyLighting(
     // in practice the optimiser is insanely good at removing all this)
     PixelData pix;
     pix.vPositionView = vPositionView;
-    pix.vNormalView = vNormalView;
+    pix.vNormalView = UnpackNormal(vNormalView);
     pix.vDiffuseColour = vDiffuseColour;
     pix.vSpecularColour = vSpecularColour;
-    pix.fSpecularPower = fSpecularPower;
+    pix.fSpecularPower = UnpackSpecPower(fSpecularPower);
 
     float3 colour = float3(0, 0, 0);
     

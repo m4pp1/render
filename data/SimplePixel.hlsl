@@ -214,10 +214,10 @@ void main(PS_INPUT Input, out PS_OUTPUT Output)
     Output.specularColour.rgb *= g_vMatSpecularColour;
 
     // specular shininess (power)
-    Output.specularColour.a = g_vMatSpecularShininess;
+    Output.specularColour.a = PackSpecPower(g_vMatSpecularShininess); // tbh, we could do this from cpp
 
     // normal
-    Output.normal = float4(Input.vNormal, 1.0f); // for now we'll just use DXGI_FORMAT_R32G32B32A32_FLOAT. ultimately: ((Input.vNormal + float3(1.0f)) / float3(0.5f)
+    Output.normal = PackNormal(Input.vNormal);
 
     // depth
     Output.depth = length(Input.vPositionView.z);

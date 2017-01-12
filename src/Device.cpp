@@ -46,6 +46,9 @@ const bool DeviceDebug_ReportLeaks = 1;
 Device* Device::sm_device = NULL;
 float g_clearColour[4] = { 0, 0.2f, 0.4f, 1.0f };
 
+const float Device::s_specPowerRangeMin = 0.1f;
+const float Device::s_specPowerRangeMax = 200.0f;
+
 Device::Device(HWND hWnd, const unsigned int width, const unsigned int height, const LightingConfig& lightingConfig)
     :   m_width(width)
     ,   m_height(height)
@@ -1221,6 +1224,9 @@ void Device::SetGlobalLights(const DirectX::XMFLOAT3& ambient, const Light** lig
         Camera* camera = GetCamera();
 
         cb->m_ambient = ambient;
+
+        cb->m_specPowerRange.x = s_specPowerRangeMin;
+        cb->m_specPowerRange.y = s_specPowerRangeMax;
 
         for (unsigned int i = 0, mask = 1; i < lightingConfig->m_numLights; ++i, mask <<= 1)
         {
