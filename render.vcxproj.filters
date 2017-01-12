@@ -304,6 +304,9 @@
     <ClCompile Include="src\Feature\Bloom.cpp">
       <Filter>Renderer\Feature</Filter>
     </ClCompile>
+    <ClCompile Include="src\Feature\FullScreenEffect.cpp">
+      <Filter>Renderer\Feature</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="src\Camera.h">
@@ -658,6 +661,9 @@
       <Filter>Renderer</Filter>
     </ClInclude>
     <ClInclude Include="src\Feature\Bloom.h">
+      <Filter>Renderer\Feature</Filter>
+    </ClInclude>
+    <ClInclude Include="src\Feature\FullScreenEffect.h">
       <Filter>Renderer\Feature</Filter>
     </ClInclude>
   </ItemGroup>

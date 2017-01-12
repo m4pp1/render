@@ -2,9 +2,7 @@
 #pragma once
 
 class Device;
-class VertexShader;
-class PixelShader;
-class VertexBuffer;
+class FullScreenEffect;
 class ConstantBuffer;
 class TextureSampler;
 class Texture;
@@ -27,9 +25,7 @@ private:
         DirectX::XMFLOAT2   m_pixelSize;
     };
 
-    VertexShader* m_antiAliasVertexShader;
-    PixelShader* m_antiAliasPixelShader;
-    VertexBuffer* m_antiAliasVertexBuffer;
+    FullScreenEffect* m_effect;
     ConstantBuffer* m_antiAliasConstantBuffer;
     TextureSampler* m_antiAliasTextureSampler;
 

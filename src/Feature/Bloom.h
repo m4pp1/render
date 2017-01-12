@@ -1,14 +1,14 @@
 #include "stdafx.h"
 #pragma once
 
+#include "Feature/FullScreenEffect.h"
+
 class Device;
 class Texture;
 class TextureSampler;
-class VertexShader;
-class PixelShader;
-class VertexBuffer;
 class ConstantBuffer;
 class BlendState;
+class FullScreenEffect;
 
 class Bloom
 {
@@ -32,9 +32,7 @@ private:
     Texture* m_hOutput;
     Texture* m_vOutput;
 
-    VertexShader* m_blurVertexShader;
-    PixelShader* m_blurPixelShader;
-    VertexBuffer* m_blurVertexBuffer;
+    FullScreenEffect* m_blurEffect;
     ConstantBuffer* m_blurConstantBuffer;
     TextureSampler* m_blurTextureSampler;
     BlendState* m_addBlend;
