@@ -10,6 +10,15 @@
 #include "Buffer/VertexLayoutSetup.h"
 #include "Buffer/VertexBuffer.h"
 
+FullScreenEffect::QuadVertex FullScreenEffect::s_quadVertexBuffer[FullScreenEffect::QuadVertex::Num] =
+{
+    //  m_position                  m_texCoord (nb. v is flipped)
+    { DirectX::XMFLOAT2(-1, -1),  DirectX::XMFLOAT2(0, 1) },
+    { DirectX::XMFLOAT2(-1,  1),  DirectX::XMFLOAT2(0, 0) },
+    { DirectX::XMFLOAT2(1, -1),  DirectX::XMFLOAT2(1, 1) },
+    { DirectX::XMFLOAT2(1,  1),  DirectX::XMFLOAT2(1, 0) },
+};
+
 FullScreenEffect::FullScreenEffect(Device* device, const std::string& vertexShaderName, const std::string& pixelShaderName, const std::vector<std::string>& defines)
 {
     ShaderCodeSetup vertexSetup(ShaderType_Vertex, vertexShaderName.c_str(), true);
@@ -23,7 +32,7 @@ FullScreenEffect::FullScreenEffect(Device* device, const std::string& vertexShad
     layoutSetup.Add(VertexLayoutSetup::Semantic_TexCoord, 0, VertexLayoutSetup::Format_Float2);
 
     std::unique_ptr<VertexLayout> layout = std::unique_ptr<VertexLayout>(device->CreateLayout(layoutSetup, vertexShaderCode.get()));
-    assert(layout->GetStructSize() == sizeof(Device::FullScreenQuadVertex));
+    assert(layout->GetStructSize() == sizeof(QuadVertex));
 
     m_vertexShader = device->CreateVertexShader(vertexShaderCode.get());
     m_pixelShader = device->CreatePixelShader(pixelShaderCode.get());
@@ -31,8 +40,8 @@ FullScreenEffect::FullScreenEffect(Device* device, const std::string& vertexShad
     std::string vbName = pixelShaderName;
     vbName.append("VB");
 
-    m_vertexBuffer = device->CreateVertexBuffer(ResourceName(vbName.c_str()), Device::s_fullScreenQuadVertexBuffer, (UINT)layout->GetStructSize(), Device::FullScreenQuadVertex::Num, layout.get(), true);
-    assert(layout->GetStructSize() * Device::FullScreenQuadVertex::Num == sizeof(Device::s_fullScreenQuadVertexBuffer));
+    m_vertexBuffer = device->CreateVertexBuffer(ResourceName(vbName.c_str()), s_quadVertexBuffer, (UINT)layout->GetStructSize(), QuadVertex::Num, layout.get(), true);
+    assert(layout->GetStructSize() * QuadVertex::Num == sizeof(s_quadVertexBuffer));
 }
 
 FullScreenEffect::~FullScreenEffect()

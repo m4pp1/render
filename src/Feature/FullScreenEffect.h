@@ -14,6 +14,17 @@ public:
        
     void Render(Device* device);
 
+public:
+    struct QuadVertex
+    {
+        static const unsigned int Num = 4;
+
+        DirectX::XMFLOAT2   m_position;
+        DirectX::XMFLOAT2   m_texCoord;
+    };
+
+    static QuadVertex s_quadVertexBuffer[QuadVertex::Num];
+
 private:
     VertexShader* 	m_vertexShader;
     PixelShader*	m_pixelShader;

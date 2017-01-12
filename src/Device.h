@@ -31,6 +31,7 @@ class UnitSphere;
 class DeferredLighting;
 class AntiAlias;
 class Bloom;
+class FullScreenEffect;
 
 class Device
 {
@@ -144,7 +145,6 @@ public:
 
     void SetDefaultScissor();
 
-    void SetFullScreenShader(FullScreenShader fullScreenShader); // sets VertexBuffer, VertexShader, PixelShader
     void SetVertexBuffer(VertexBuffer* vertexBuffer);
     void SetIndexBuffer(IndexBuffer* indexBuffer);
     void SetVertexConstantBuffer(const UINT slot, ConstantBuffer* constantBuffer);
@@ -172,6 +172,7 @@ public:
     void Draw(UINT vertexCount, UINT startVertexLocation);
     void DrawIndexed(UINT vertexCount, UINT startIndexLocation, UINT baseVertexLocation);
 
+    void RenderFullScreenShader(FullScreenShader fullScreenShader);
     void DrawUnitSphere(const DirectX::XMMATRIX matrix);
 
     void CopyTexture(Texture* src, Texture* dst);
@@ -207,18 +208,6 @@ private:
     void InternalSetRenderTargets(UINT numViews, struct ID3D11RenderTargetView *const *ppRenderTargetViews, struct ID3D11DepthStencilView *pDepthStencilView);
     RECT CalcScissorRect(const DirectX::XMFLOAT3 & posVS, float radius); // doesn't like return of D3D11_RECT
     Texture* InternalCreateRenderTarget(const ResourceName& debugName, const unsigned int width, const unsigned int height, const enum DXGI_FORMAT format, struct ID3D11Texture2D* existingTexture = NULL, bool existingIsBackBuffer = false);
-
-public:
-    // TODO: better placement?
-    struct FullScreenQuadVertex
-    {
-        static const unsigned int Num = 4;
-
-        DirectX::XMFLOAT2   m_position;
-        DirectX::XMFLOAT2   m_texCoord;
-    };
-
-    static FullScreenQuadVertex s_fullScreenQuadVertexBuffer[FullScreenQuadVertex::Num];
 
 private:
     static Device* sm_device;
@@ -295,14 +284,7 @@ private:
         LightData           m_lights[MaxLights];
     };
 
-    // TODO: this and its code could very likely be the basis of a helper class for creation, destruction, setting (with optional defines passed in)
-    // we could probably hide some of FullScreenQuadVertex too?
-    struct FullScreenShaderData
-    {
-        VertexShader*       m_vertexShader;
-        PixelShader*        m_pixelShader;
-        VertexBuffer*       m_vertexBuffer;
-    } m_fullScreenShaderData[num_FullScreenShader];
+    FullScreenEffect* m_fullScreenShader[num_FullScreenShader];
 
     class ConstantBuffer*   m_perFrameVertexConstantBuffer;
     class ConstantBuffer*   m_perObjectVertexConstantBuffer;

@@ -12,6 +12,7 @@
 #include "Buffer/ConstantBuffer.h"
 #include "State/DepthStencilState.h"
 #include "State/BlendState.h"
+#include "Feature/FullScreenEffect.h"
 #include "Camera.h"
 #include "Device.h"
 
@@ -56,7 +57,7 @@ DeferredLighting::DeferredLighting(Device* device, const LightingConfig& lightin
         layoutSetup.Add(VertexLayoutSetup::Semantic_TexCoord, 0, VertexLayoutSetup::Format_Float2);
         std::unique_ptr<VertexLayout> layout = std::unique_ptr<VertexLayout>(device->CreateLayout(layoutSetup, vertexShaderCode.get()));
 
-        assert(layout->GetStructSize() == sizeof(Device::FullScreenQuadVertex)); // nb. we'll fill in the data later
+        assert(layout->GetStructSize() == sizeof(FullScreenEffect::QuadVertex)); // nb. we'll fill in the data later
 
         m_lightingVertexShader = device->CreateVertexShader(vertexShaderCode.get());
 
@@ -86,8 +87,8 @@ DeferredLighting::DeferredLighting(Device* device, const LightingConfig& lightin
         }
 
 
-        m_lightingVertexBuffer = device->CreateVertexBuffer(ResourceName("LightingVB"), Device::s_fullScreenQuadVertexBuffer, (UINT)layout->GetStructSize(), Device::FullScreenQuadVertex::Num, layout.get(), true);
-        assert(layout->GetStructSize() * Device::FullScreenQuadVertex::Num == sizeof(Device::s_fullScreenQuadVertexBuffer));
+        m_lightingVertexBuffer = device->CreateVertexBuffer(ResourceName("LightingVB"), FullScreenEffect::s_quadVertexBuffer, (UINT)layout->GetStructSize(), FullScreenEffect::QuadVertex::Num, layout.get(), true);
+        assert(layout->GetStructSize() * FullScreenEffect::QuadVertex::Num == sizeof(FullScreenEffect::s_quadVertexBuffer));
     }
 
     {

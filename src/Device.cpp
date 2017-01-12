@@ -30,6 +30,7 @@
 #include "Resources/Resources.h"
 #include "Light/Light.h"
 #include "Mesh/UnitSphere.h"
+#include "Feature/FullScreenEffect.h"
 #include "Feature/DeferredLighting.h"
 #include "Feature/AntiAlias.h"
 #include "Feature/Bloom.h"
@@ -413,64 +414,23 @@ void Device::CreateDefaultBlendState()
 
 void Device::CreateFullScreenShaders()
 {
-    const char* names[] = 
-    {
-        "Copy"
-    };
-    assert(sizeof(names) / sizeof(names[0]) == num_FullScreenShader);
+    memset(m_fullScreenShader, 0, sizeof(m_fullScreenShader));
 
-    for (unsigned int i = 0; i < num_FullScreenShader; ++i)
-    {
-        FullScreenShaderData& data = m_fullScreenShaderData[i];
-
-        std::string vsName = names[i];
-        std::string psName = names[i];
-        std::string vbName = names[i];
-
-        vsName.append("Vertex.hlsl");
-        psName.append("Pixel.hlsl");
-        vbName.append("VB");
-
-        ShaderCodeSetup vertexSetup(ShaderType_Vertex, vsName.c_str(), true);
-        ShaderCodeSetup pixelSetup(ShaderType_Pixel, psName.c_str(), true);
-        std::unique_ptr<ShaderCode> vertexShaderCode = std::unique_ptr<ShaderCode>(Compile(vertexSetup));
-        std::unique_ptr<ShaderCode> pixelShaderCode = std::unique_ptr<ShaderCode>(Compile(pixelSetup));
-
-        VertexLayoutSetup layoutSetup;
-        layoutSetup.Add(VertexLayoutSetup::Semantic_Position, 0, VertexLayoutSetup::Format_Float2);
-        layoutSetup.Add(VertexLayoutSetup::Semantic_TexCoord, 0, VertexLayoutSetup::Format_Float2);
-
-        std::unique_ptr<VertexLayout> layout = std::unique_ptr<VertexLayout>(CreateLayout(layoutSetup, vertexShaderCode.get()));
-        assert(layout->GetStructSize() == sizeof(Device::FullScreenQuadVertex));
-
-        data.m_vertexShader = CreateVertexShader(vertexShaderCode.get());
-        data.m_pixelShader = CreatePixelShader(pixelShaderCode.get());
-
-        data.m_vertexBuffer = CreateVertexBuffer(ResourceName(vbName.c_str()), Device::s_fullScreenQuadVertexBuffer, (UINT)layout->GetStructSize(), Device::FullScreenQuadVertex::Num, layout.get(), true);
-        assert(layout->GetStructSize() * Device::FullScreenQuadVertex::Num == sizeof(Device::s_fullScreenQuadVertexBuffer));
-    }
+    std::vector<std::string> defines;
+    m_fullScreenShader[FullScreenShader_Copy] = new FullScreenEffect(this, "CopyVertex.hlsl", "CopyPixel.hlsl", defines);
 }
 
 void Device::DestroyFullScreenShaders()
 {
     for (unsigned int i = 0; i < num_FullScreenShader; ++i)
     {
-        FullScreenShaderData& data = m_fullScreenShaderData[i];
-
-        delete data.m_vertexBuffer;
-        delete data.m_vertexShader;
-        delete data.m_pixelShader;
+        delete m_fullScreenShader[i];
     }
 }
 
-void Device::SetFullScreenShader(FullScreenShader fullScreenShader)
+void Device::RenderFullScreenShader(FullScreenShader fullScreenShader)
 {
-    FullScreenShaderData& data = m_fullScreenShaderData[fullScreenShader];
-    assert(fullScreenShader < num_FullScreenShader);
-
-    SetVertexBuffer(data.m_vertexBuffer);
-    SetVertexShader(data.m_vertexShader);
-    SetPixelShader(data.m_pixelShader);
+    m_fullScreenShader[fullScreenShader]->Render(this);
 }
 
 Texture* Device::CreateTexture(const std::string& filename, const bool isCubeMap)
@@ -1422,15 +1382,6 @@ void Device::PopDebugEvent()
     if (m_annotation)
         m_annotation->EndEvent();
 }
-
-Device::FullScreenQuadVertex Device::s_fullScreenQuadVertexBuffer[Device::FullScreenQuadVertex::Num] =
-{
-    //  m_position                  m_texCoord (nb. v is flipped)
-    {   DirectX::XMFLOAT2(-1, -1),  DirectX::XMFLOAT2(0, 1) },
-    {   DirectX::XMFLOAT2(-1,  1),  DirectX::XMFLOAT2(0, 0) },
-    {   DirectX::XMFLOAT2( 1, -1),  DirectX::XMFLOAT2(1, 1) },
-    {   DirectX::XMFLOAT2( 1,  1),  DirectX::XMFLOAT2(1, 0) },
-};
 
 void Device::Draw(UINT vertexCount, UINT startVertexLocation)
 {

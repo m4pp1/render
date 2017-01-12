@@ -84,11 +84,9 @@ void Bloom::Add(Texture* vBlur, Texture* outBuffer)
     Texture* mrt[] = { outBuffer };
     m_device->SetRenderTargets(mrt, sizeof(mrt) / sizeof(mrt[0]), NULL);
 
-    m_device->SetFullScreenShader(Device::FullScreenShader_Copy);
-
     m_device->SetShaderResource(0, vBlur, m_blurTextureSampler);
 
     m_device->PushBlendState(m_addBlend);
-    m_device->Draw(4, 0);
+    m_device->RenderFullScreenShader(Device::FullScreenShader_Copy);
     m_device->PopBlendState();
 }
