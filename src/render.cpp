@@ -152,6 +152,12 @@ void SetDeferredLights(Device& device, Camera& camera, DirectX::XMVECTOR sceneCe
 {
     static float time = 0;
 
+    if (GetAsyncKeyState('X') != 0)
+    {
+        device.SetDeferredLights(NULL, 0);
+        return;
+    }
+
     const size_t numDeferredLights = 64;
     const float ringRadius = 20.0f;
     const float ringYFreqMul = 4.0f;
@@ -180,7 +186,7 @@ void SetDeferredLights(Device& device, Camera& camera, DirectX::XMVECTOR sceneCe
     }
 
     device.SetDeferredLights(deferredLights, numDeferredLights);
-
+    
     time += dt;
 }
 

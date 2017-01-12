@@ -78,7 +78,7 @@ float3 ApplyLightHelper(
     #endif
 
     #if defined(SPECULAR_LIGHTING) && 1
-    //if (fDiffuse > 0) // needed? (yup, otherwise we specular light the backface)
+    if (fDiffuse > 0) // needed? (yup, otherwise we specular light the backface - only really an issue for two-sided stuff)
     {
         // additional ref, per http://stackoverflow.com/questions/26639402/specular-reflection-in-hlsl
 

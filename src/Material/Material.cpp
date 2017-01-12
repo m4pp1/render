@@ -29,6 +29,8 @@ Material::Material(const MaterialSetup& setup)
     rasteriserStateSetup.m_wireframe = true;
     m_rasteriserState[ROP_Debug] = device->CreateRasteriserState(ResourceName(setup.m_name), rasteriserStateSetup);
     #endif
+
+    m_pixelConstantBufferCache.m_matSpecularColourShininess = DirectX::XMFLOAT4(0, 0, 0, Device::s_specPowerRangeMin);
 }
 
 Material::~Material()

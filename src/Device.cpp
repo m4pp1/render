@@ -47,7 +47,7 @@ Device* Device::sm_device = NULL;
 float g_clearColour[4] = { 0, 0.2f, 0.4f, 1.0f };
 
 const float Device::s_specPowerRangeMin = 0.1f;
-const float Device::s_specPowerRangeMax = 200.0f;
+const float Device::s_specPowerRangeMax = 1000.0f;
 
 Device::Device(HWND hWnd, const unsigned int width, const unsigned int height, const LightingConfig& lightingConfig)
     :   m_width(width)

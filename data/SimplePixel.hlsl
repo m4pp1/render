@@ -79,7 +79,7 @@ struct PS_INPUT // TODO: it sucks we have to duplciate this in SimpleVertex and 
     float2 vTexCoord2   : TEXCOORD2;
     #endif
 
-    #ifdef SPECULAR_LIGHTING
+    #if defined(SPECULAR_LIGHTING) || defined(DEFERRED_LIGHTING) // deferred lighting needs vPositionView.z to write to LinearDepth
     float3 vPositionView : TEXCOORD3;
     #endif
 
