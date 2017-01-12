@@ -1,4 +1,9 @@
-Texture2D    g_colourTexture : register(t0);
+#ifdef COPY_RRR // annoyingly, this seems to be necessary
+Texture2D<float>    g_colourTexture : register(t0);
+#else
+Texture2D           g_colourTexture : register(t0);
+#endif
+
 SamplerState g_colourSampler : register(s0);
 
 struct PS_INPUT

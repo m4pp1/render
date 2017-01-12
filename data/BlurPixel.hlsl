@@ -28,7 +28,7 @@ float4 main(PS_INPUT Input) : SV_TARGET
     float m = 0.5f;
     float h = 0.9f;
 
-    // nb. dot() gets the magnitude (and reduces a little)
+    // nb. dot() vaguely approximates thresholding
     colour = g_colourTexture.Sample(g_colourSampler, Input.uv0).rgb; output.rgb += dot(colour, colour) * l;
     colour = g_colourTexture.Sample(g_colourSampler, Input.uv1).rgb; output.rgb += dot(colour, colour) * m;
     colour = g_colourTexture.Sample(g_colourSampler, Input.uv2).rgb; output.rgb += dot(colour, colour) * h;

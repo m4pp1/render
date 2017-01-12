@@ -22,10 +22,10 @@ DeferredLighting::DeferredLighting(Device* device, const LightingConfig& lightin
 {
     m_numDeferredLights = 0;
 
-    m_targetDiffuse = device->CreateRenderTarget(ResourceName("DeferredDiffuse"), device->GetWidth(), device->GetHeight());
-    m_targetSpecular = device->CreateRenderTarget(ResourceName("DeferredSpecular"), device->GetWidth(), device->GetHeight());
-    m_targetNormal = device->CreateRenderTarget(ResourceName("DeferredNormal"), device->GetWidth(), device->GetHeight());
-    m_targetLinearDepth = device->CreateRenderTarget(ResourceName("Depth"), device->GetWidth(), device->GetHeight());
+    m_targetDiffuse = device->CreateRenderTarget(ResourceName("DeferredDiffuse"), device->GetWidth(), device->GetHeight(), Device::RenderTargetFormat_ARGB_F32);
+    m_targetSpecular = device->CreateRenderTarget(ResourceName("DeferredSpecular"), device->GetWidth(), device->GetHeight(), Device::RenderTargetFormat_ARGB_F32);
+    m_targetNormal = device->CreateRenderTarget(ResourceName("DeferredNormal"), device->GetWidth(), device->GetHeight(), Device::RenderTargetFormat_ARGB_F32);
+    m_targetLinearDepth = device->CreateRenderTarget(ResourceName("Depth"), device->GetWidth(), device->GetHeight(), Device::RenderTargetFormat_R_F32);
     #ifdef DEFERRED_LIGHTING_DEBUG_POS_BUFFER
     m_targetPosition1 = (DX11RenderTargetTexture*)CreateRenderTarget(ResourceName("DeferredPos1"), m_width, m_height);
     m_targetPosition2 = (DX11RenderTargetTexture*)CreateRenderTarget(ResourceName("DeferredPos2"), m_width, m_height);

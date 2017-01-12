@@ -85,7 +85,7 @@ Device::Device(HWND hWnd, const unsigned int width, const unsigned int height, c
     #endif
     #ifdef BLOOM
     m_bloom = new Bloom(this);
-    m_bloomTemp = CreateBackBufferCompatibleRenderTarget(ResourceName("BloomTemp"));
+    m_bloomTemp = CreateRenderTarget(ResourceName("BloomTemp"), GetWidth(), GetHeight(), RenderTargetFormat_BackBufferCompatible);
     #ifndef DEFERRED_LIGHTING
     m_defaultTarget = m_bloomTemp;
     #endif
@@ -421,6 +421,9 @@ void Device::CreateFullScreenShaders()
 
     std::vector<std::string> defines;
     m_fullScreenShader[FullScreenShader_Copy] = new FullScreenEffect(this, "CopyVertex.hlsl", "CopyPixel.hlsl", defines);
+
+    defines.push_back("COPY_RRR");
+    m_fullScreenShader[FullScreenShader_CopyRRR] = new FullScreenEffect(this, "CopyVertex.hlsl", "CopyPixel.hlsl", defines);
 }
 
 void Device::DestroyFullScreenShaders()
@@ -559,17 +562,39 @@ Texture* Device::CreateTexture(const std::string& filename, const bool isCubeMap
     }
 }
 
-Texture* Device::CreateBackBufferCompatibleRenderTarget(const ResourceName& debugName)
+Texture* Device::CreateRenderTarget(const ResourceName& debugName, const unsigned int width, const unsigned int height, RenderTargetFormat format)
 {
-    D3D11_RENDER_TARGET_VIEW_DESC desc;
-    m_backBuffer->m_renderTargetView->GetDesc(&desc);
+    DXGI_FORMAT dxFormat;
 
-    return InternalCreateRenderTarget(debugName, m_width, m_height, desc.Format);
-}
+    switch (format)
+    {
+    case RenderTargetFormat_BackBufferCompatible:
+        {
+            D3D11_RENDER_TARGET_VIEW_DESC desc;
+            m_backBuffer->m_renderTargetView->GetDesc(&desc);
 
-Texture* Device::CreateRenderTarget(const ResourceName& debugName, const unsigned int width, const unsigned int height)
-{
-    return InternalCreateRenderTarget(debugName, width, height, DXGI_FORMAT_R32G32B32A32_FLOAT);
+            dxFormat = desc.Format;
+        }
+        break;
+
+    case RenderTargetFormat_ARGB_F32:
+        dxFormat = DXGI_FORMAT_R32G32B32A32_FLOAT;
+        break;
+
+    case RenderTargetFormat_ARGB_U8:
+        dxFormat = DXGI_FORMAT_R8G8B8A8_UNORM;
+        break;
+
+    case RenderTargetFormat_R_F32:
+        dxFormat = DXGI_FORMAT_R32_FLOAT;
+        break;
+
+    default:
+        assert(0);
+        break;
+    }
+
+    return InternalCreateRenderTarget(debugName, width, height, dxFormat);
 }
 
 Texture* Device::InternalCreateRenderTarget(const ResourceName& debugName, const unsigned int width, const unsigned int height, const DXGI_FORMAT format, ID3D11Texture2D* existingTexture, bool existingIsBackBuffer)

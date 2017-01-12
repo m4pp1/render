@@ -11,7 +11,7 @@ AntiAlias::AntiAlias(Device* device)
     :   m_device(device)
     ,   m_enabled(true)
 {
-    m_targetLighting = device->CreateBackBufferCompatibleRenderTarget(ResourceName("LightingTarget"));
+    m_targetLighting = device->CreateRenderTarget(ResourceName("LightingTarget"), device->GetWidth(), device->GetHeight(), Device::RenderTargetFormat_BackBufferCompatible);
 
     std::vector<std::string> defines;
     m_effect = new FullScreenEffect(device, "AntiAliasVertex.hlsl", "AntiAliasPixel.hlsl", defines);

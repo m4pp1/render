@@ -75,8 +75,20 @@ public:
     enum FullScreenShader
     {
         FullScreenShader_Copy,
+        FullScreenShader_CopyRRR,
 
         num_FullScreenShader
+    };
+
+    enum RenderTargetFormat
+    {
+        RenderTargetFormat_BackBufferCompatible,
+        RenderTargetFormat_ARGB_F32,
+        RenderTargetFormat_ARGB_U8,
+        RenderTargetFormat_R_F32,
+        RenderTargetFormat_R_U8,
+
+        num_RenderTargetFormat
     };
 
     const unsigned int GetWidth() const { return m_width; }
@@ -108,8 +120,7 @@ public:
 
     Texture* CreateTexture(const std::string& filename, const bool isCubeMap);
     TextureSampler* CreateTextureSampler(const TextureSamplerSetup& samplerSetup);
-    Texture* CreateBackBufferCompatibleRenderTarget(const ResourceName& debugName);
-    Texture* CreateRenderTarget(const ResourceName& debugName, const unsigned int width, const unsigned int height);
+    Texture* CreateRenderTarget(const ResourceName& debugName, const unsigned int width, const unsigned int height, RenderTargetFormat format);
     Texture* CreateDepthBuffer(const ResourceName& debugName, const unsigned int width, const unsigned int height);
     Material* CreateMaterial(const MaterialSetup& setup);
 

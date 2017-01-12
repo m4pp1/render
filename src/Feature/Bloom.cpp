@@ -13,8 +13,8 @@ Bloom::Bloom(Device* device)
 {
     // nb. these could be mono textures
     // probably increasing the bit depth would help too
-    m_hOutput = device->CreateRenderTarget(ResourceName("HBlur"), device->GetWidth() / 4, device->GetHeight() / 4);
-    m_vOutput = device->CreateRenderTarget(ResourceName("VBlur"), device->GetWidth() / 4, device->GetHeight() / 4);
+    m_hOutput = device->CreateRenderTarget(ResourceName("HBlur"), device->GetWidth() / 4, device->GetHeight() / 4, Device::RenderTargetFormat_R_F32);
+    m_vOutput = device->CreateRenderTarget(ResourceName("VBlur"), device->GetWidth() / 4, device->GetHeight() / 4, Device::RenderTargetFormat_R_F32);
 
     std::vector<std::string> defines;
     m_blurEffect = new FullScreenEffect(device, "BlurVertex.hlsl", "BlurPixel.hlsl", defines);
@@ -97,6 +97,6 @@ void Bloom::Add(Texture* vBlur, Texture* outBuffer)
     m_device->SetShaderResource(0, vBlur, m_blurTextureSampler);
 
     m_device->PushBlendState(m_addBlend);
-    m_device->RenderFullScreenShader(Device::FullScreenShader_Copy);
+    m_device->RenderFullScreenShader(Device::FullScreenShader_CopyRRR);
     m_device->PopBlendState();
 }
