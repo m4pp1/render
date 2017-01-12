@@ -24,6 +24,12 @@ FullScreenEffect::FullScreenEffect(Device* device, const std::string& vertexShad
     ShaderCodeSetup vertexSetup(ShaderType_Vertex, vertexShaderName.c_str(), true);
     ShaderCodeSetup pixelSetup(ShaderType_Pixel, pixelShaderName.c_str(), true);
 
+    for (std::vector<std::string>::const_iterator iter = defines.begin(); iter != defines.end(); ++iter)
+    {
+        vertexSetup.AddDefine(iter->c_str(), "1");
+        pixelSetup.AddDefine(iter->c_str(), "1");
+    }
+
     std::unique_ptr<ShaderCode> vertexShaderCode = std::unique_ptr<ShaderCode>(device->Compile(vertexSetup));
     std::unique_ptr<ShaderCode> pixelShaderCode = std::unique_ptr<ShaderCode>(device->Compile(pixelSetup));
 
