@@ -63,7 +63,7 @@ void Bloom::Apply(Texture* buffer)
 void Bloom::Blur(Texture* inBuffer, Texture* outBuffer, float xMul, float yMul)
 {
     Texture* mrt[] = { outBuffer };
-    m_device->SetRenderTargets(mrt, sizeof(mrt) / sizeof(mrt[0]), NULL);
+    m_device->SetRenderTargets(mrt, ARRAY_SIZE(mrt), NULL);
 
     {
         Device::ConstantBufferMapHelper<BlurConstantBuffer> helper(m_device, m_blurConstantBuffer);
@@ -82,7 +82,7 @@ void Bloom::Blur(Texture* inBuffer, Texture* outBuffer, float xMul, float yMul)
 void Bloom::Add(Texture* vBlur, Texture* outBuffer)
 {
     Texture* mrt[] = { outBuffer };
-    m_device->SetRenderTargets(mrt, sizeof(mrt) / sizeof(mrt[0]), NULL);
+    m_device->SetRenderTargets(mrt, ARRAY_SIZE(mrt), NULL);
 
     m_device->SetShaderResource(0, vBlur, m_blurTextureSampler);
 

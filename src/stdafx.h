@@ -51,3 +51,5 @@ public:
 #endif
 };
 typedef AlignedAllocationPolicy<16> AlignedClass;
+
+#define ARRAY_SIZE(x) (sizeof(x) / sizeof(x[0]))

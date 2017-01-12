@@ -46,7 +46,7 @@ void AntiAlias::ApplyAntiAliasToBackBuffer(Texture* backBuffer, Texture* deferre
     {
         // target: back buffer
         Texture* mrt[] = { backBuffer };
-        m_device->SetRenderTargets(mrt, sizeof(mrt) / sizeof(mrt[0]), NULL);
+        m_device->SetRenderTargets(mrt, ARRAY_SIZE(mrt), NULL);
 
         //
         m_device->SetShaderResource(0, deferredNormal, m_antiAliasTextureSampler);

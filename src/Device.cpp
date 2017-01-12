@@ -1457,7 +1457,7 @@ void Device::Present()
 
         // explicitly set back buffer (m_defaultTargetView may not be back buffer)
         Texture* mrt[] = { m_backBuffer };
-        SetRenderTargets(mrt, sizeof(mrt) / sizeof(mrt[0]), m_depthStencilTexture);
+        SetRenderTargets(mrt, ARRAY_SIZE(mrt), m_depthStencilTexture);
 
         PushDepthStencilState(m_debugDepthStencilState, 0); // debugs render without depth test
 

@@ -191,7 +191,7 @@ void DeferredLighting::SetupMainPass(Texture* depthStencilTexture)
 #endif
     };
 
-    m_device->SetRenderTargets(mrt, sizeof(mrt) / sizeof(mrt[0]), depthStencilTexture);
+    m_device->SetRenderTargets(mrt, ARRAY_SIZE(mrt), depthStencilTexture);
 
     // push stencil state so we write S=1 wherever geometry is rendered
     m_device->PushDepthStencilState(m_mainSceneDepthStencilState, 0xff);
@@ -211,7 +211,7 @@ void DeferredLighting::ApplyLighting(Texture* defaultTargetView, Texture* depthS
         m_targetPosition2->m_renderTargetView,
         #endif
     };
-    m_device->SetRenderTargets(mrt, sizeof(mrt) / sizeof(mrt[0]), NULL);
+    m_device->SetRenderTargets(mrt, ARRAY_SIZE(mrt), NULL);
 
     // clear the back buffer (techinically pointless, as we'll write every pixel)
     m_device->Clear();
