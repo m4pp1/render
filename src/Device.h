@@ -311,7 +311,7 @@ private:
 
     UnitSphere* m_noGBufferUnitSphere;
 
-    Texture* m_defaultTargetView;
+    Texture* m_defaultTarget;
 
     DeferredLighting* m_deferredLighting;
     AntiAlias* m_antiAlias;

@@ -79,15 +79,15 @@ Device::Device(HWND hWnd, const unsigned int width, const unsigned int height, c
     #endif
     #ifdef ANTI_ALIAS
     m_antiAlias = new AntiAlias(this);
-    m_defaultTargetView = m_antiAlias->GetTargetLighting();
+    m_defaultTarget = m_antiAlias->GetTargetLighting();
     #else
-    m_defaultTargetView = m_backBuffer;
+    m_defaultTarget = m_backBuffer;
     #endif
     #ifdef BLOOM
     m_bloom = new Bloom(this);
     m_bloomTemp = CreateBackBufferCompatibleRenderTarget(ResourceName("BloomTemp"));
     #ifndef DEFERRED_LIGHTING
-    m_defaultTargetView = m_bloomTemp;
+    m_defaultTarget = m_bloomTemp;
     #endif
     #endif
 
@@ -289,7 +289,7 @@ void Device::SetDefaultRenderTargets()
 {
     // set the render target as the back buffer
     assert(m_depthStencilTexture);
-    SetRenderTargets(&m_defaultTargetView, 1, m_depthStencilTexture);
+    SetRenderTargets(&m_defaultTarget, 1, m_depthStencilTexture);
 }
 
 void Device::SetRenderTargets(Texture** renderTargets, unsigned int numRenderTargets, Texture* depthStencil)
@@ -1431,7 +1431,7 @@ void Device::ApplyDeferredLighting()
 {
 #ifdef DEFERRED_LIGHTING
     // accumulate lighting to back buffer
-    m_deferredLighting->ApplyLighting(m_defaultTargetView, m_depthStencilTexture);
+    m_deferredLighting->ApplyLighting(m_defaultTarget, m_depthStencilTexture);
 
     // restore any constant buffer pointers we've trashed
     SetPixelConstantBuffer(PixelConstantBufferID_PerFrame, m_perFramePixelConstantBuffer);
@@ -1465,7 +1465,7 @@ void Device::Present()
     {
         ScopedDebugEvent overlay(this, "Overlay");
 
-        // explicitly set back buffer (m_defaultTargetView may not be back buffer)
+        // explicitly set back buffer (m_defaultTarget may not be back buffer)
         Texture* mrt[] = { m_backBuffer };
         SetRenderTargets(mrt, ARRAY_SIZE(mrt), m_depthStencilTexture);
 
