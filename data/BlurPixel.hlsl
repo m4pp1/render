@@ -1,3 +1,8 @@
+cbuffer cbPerFrame : register(b0)
+{
+    float      multiplier : packoffset(c0);
+};
+
 Texture2D    g_colourTexture : register(t0);
 SamplerState g_colourSampler : register(s0);
 
@@ -23,8 +28,7 @@ float4 main(PS_INPUT Input) : SV_TARGET
     float m = 0.5f;
     float h = 0.9f;
 
-#if 1
-    // nb. dot() gets the magnitude
+    // nb. dot() gets the magnitude (and reduces a little)
     colour = g_colourTexture.Sample(g_colourSampler, Input.uv0).rgb; output.rgb += dot(colour, colour) * l;
     colour = g_colourTexture.Sample(g_colourSampler, Input.uv1).rgb; output.rgb += dot(colour, colour) * m;
     colour = g_colourTexture.Sample(g_colourSampler, Input.uv2).rgb; output.rgb += dot(colour, colour) * h;
@@ -33,13 +37,10 @@ float4 main(PS_INPUT Input) : SV_TARGET
     colour = g_colourTexture.Sample(g_colourSampler, Input.uv5).rgb; output.rgb += dot(colour, colour) * m;
     colour = g_colourTexture.Sample(g_colourSampler, Input.uv6).rgb; output.rgb += dot(colour, colour) * l;
 
-    output *= 1.0f / 7.0f;
+    output *= 1.0f / (((h + m + l) * 2.0f) + 1.0f);
+    output *= multiplier;
 
     //output.r = g_colourTexture.Sample(g_colourSampler, Input.uv3).r; // debug (but makes interesting artifacts)
-
-#else
-    output = g_colourTexture.Sample(g_colourSampler, Input.uv3);
-#endif
 
     return output;
 }

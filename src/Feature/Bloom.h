@@ -19,12 +19,17 @@ public:
     void Apply(Texture* buffer);
 
 private:
-    void Blur(Texture* inBuffer, Texture* outBuffer, float xMul, float yMul);
+    void Blur(Texture* inBuffer, Texture* outBuffer, float xMul, float yMul, float lumMul);
     void Add(Texture* vBlur, Texture* outBuffer);
 
-    struct BlurConstantBuffer
+    struct BlurVertexConstantBuffer
     {
         DirectX::XMFLOAT2   m_pixelSize;
+    };
+
+    struct BlurPixelConstantBuffer
+    {
+        float               m_multiplier;
     };
 
     Device* m_device;
@@ -33,7 +38,8 @@ private:
     Texture* m_vOutput;
 
     FullScreenEffect* m_blurEffect;
-    ConstantBuffer* m_blurConstantBuffer;
+    ConstantBuffer* m_blurVertexConstantBuffer;
+    ConstantBuffer* m_blurPixelConstantBuffer;
     TextureSampler* m_blurTextureSampler;
     BlendState* m_addBlend;
 };

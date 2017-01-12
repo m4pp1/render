@@ -19,7 +19,8 @@ Bloom::Bloom(Device* device)
     std::vector<std::string> defines;
     m_blurEffect = new FullScreenEffect(device, "BlurVertex.hlsl", "BlurPixel.hlsl", defines);
 
-    m_blurConstantBuffer = device->CreateConstantBuffer(ResourceName("BlurCB"), NULL, sizeof(BlurConstantBuffer), true);
+    m_blurVertexConstantBuffer = device->CreateConstantBuffer(ResourceName("BlurVCB"), NULL, sizeof(BlurVertexConstantBuffer), true);
+    m_blurPixelConstantBuffer  = device->CreateConstantBuffer(ResourceName("BlurPCB"), NULL, sizeof(BlurPixelConstantBuffer), true);
 
     TextureSamplerSetup samplerSetup;
     samplerSetup.m_uAddressing = TextureSamplerSetup::Addressing_Clamp;
@@ -37,7 +38,8 @@ Bloom::~Bloom()
     delete m_addBlend;
 
     delete m_blurTextureSampler;
-    delete m_blurConstantBuffer;
+    delete m_blurVertexConstantBuffer;
+    delete m_blurPixelConstantBuffer;
 
     delete m_blurEffect;
 
@@ -48,11 +50,11 @@ Bloom::~Bloom()
 void Bloom::Apply(Texture* buffer)
 {
     m_device->PushDebugEvent("Bloom:HBlur");
-    Blur(buffer, m_hOutput, 1.0f, 0.0f);
+    Blur(buffer, m_hOutput, 1.0f, 0.0f, 1.0f);
     m_device->PopDebugEvent();
 
     m_device->PushDebugEvent("Bloom:VBlur");
-    Blur(m_hOutput, m_vOutput, 0.0f, 1.0f);
+    Blur(m_hOutput, m_vOutput, 0.0f, 1.0f, 0.35f);
     m_device->PopDebugEvent();
 
     m_device->PushDebugEvent("Bloom:Add");
@@ -60,19 +62,27 @@ void Bloom::Apply(Texture* buffer)
     m_device->PopDebugEvent();
 }
 
-void Bloom::Blur(Texture* inBuffer, Texture* outBuffer, float xMul, float yMul)
+void Bloom::Blur(Texture* inBuffer, Texture* outBuffer, float xMul, float yMul, float lumMul)
 {
     Texture* mrt[] = { outBuffer };
     m_device->SetRenderTargets(mrt, ARRAY_SIZE(mrt), NULL);
 
     {
-        Device::ConstantBufferMapHelper<BlurConstantBuffer> helper(m_device, m_blurConstantBuffer);
-        BlurConstantBuffer* data = helper.GetData();
+        Device::ConstantBufferMapHelper<BlurVertexConstantBuffer> helper(m_device, m_blurVertexConstantBuffer);
+        BlurVertexConstantBuffer* data = helper.GetData();
 
         data->m_pixelSize.x = (1.0f / (float)outBuffer->GetWidth() ) * xMul;
         data->m_pixelSize.y = (1.0f / (float)outBuffer->GetHeight()) * yMul;
     }
-    m_device->SetVertexConstantBuffer(Device::VertexConstantBufferID_PerFrame, m_blurConstantBuffer);
+    m_device->SetVertexConstantBuffer(Device::VertexConstantBufferID_PerFrame, m_blurVertexConstantBuffer);
+
+    {
+        Device::ConstantBufferMapHelper<BlurPixelConstantBuffer> helper(m_device, m_blurPixelConstantBuffer);
+        BlurPixelConstantBuffer* data = helper.GetData();
+
+        data->m_multiplier = lumMul;
+    }
+    m_device->SetPixelConstantBuffer(Device::PixelConstantBufferID_PerFrame, m_blurPixelConstantBuffer);
 
     m_device->SetShaderResource(0, inBuffer, m_blurTextureSampler);
 
