@@ -86,6 +86,9 @@ Device::Device(HWND hWnd, const unsigned int width, const unsigned int height, c
     #ifdef BLOOM
     m_bloom = new Bloom(this);
     m_bloomTemp = CreateBackBufferCompatibleRenderTarget(ResourceName("BloomTemp"));
+    #ifndef DEFERRED_LIGHTING
+    m_defaultTargetView = m_bloomTemp;
+    #endif
     #endif
 
     SetDefaultRenderTargets();
@@ -970,6 +973,10 @@ void Device::BeginFrame()
 {
 #ifdef DEFERRED_LIGHTING
     m_deferredLighting->SetupMainPass(m_depthStencilTexture);
+#else
+    #ifdef BLOOM
+    SetDefaultRenderTargets();
+    #endif
 #endif
 
     Line::BeginFrame();
