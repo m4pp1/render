@@ -1430,20 +1430,6 @@ void Device::ApplyDeferredLighting()
 
 void Device::Present()
 {
-    // render anything which should happen after the deferred render (eg. debug things)
-    {
-        ScopedDebugEvent overlay(this, "Overlay");
-
-        PushDepthStencilState(m_debugDepthStencilState, 0); // debugs render without depth test
-
-        Line::RenderAll();
-        Locators::RenderAll();
-        Text::RenderAll();
-        Sphere::RenderAll();
-
-        PopDepthStencilState();
-    }
-
 #ifdef BLOOM
     Texture* antiAliasOut = m_bloomTemp;
 #else
@@ -1464,6 +1450,24 @@ void Device::Present()
         m_bloom->Apply(m_bloomTemp);
     CopyTexture(m_bloomTemp, m_backBuffer);
 #endif
+
+    // render anything which should happen after the deferred render (eg. debug things)
+    {
+        ScopedDebugEvent overlay(this, "Overlay");
+
+        // explicitly set back buffer (m_defaultTargetView may not be back buffer)
+        Texture* mrt[] = { m_backBuffer };
+        SetRenderTargets(mrt, sizeof(mrt) / sizeof(mrt[0]), m_depthStencilTexture);
+
+        PushDepthStencilState(m_debugDepthStencilState, 0); // debugs render without depth test
+
+        Line::RenderAll();
+        Locators::RenderAll();
+        Text::RenderAll();
+        Sphere::RenderAll();
+
+        PopDepthStencilState();
+    }
 
     m_swapChain->Present(1, 0);
 }
