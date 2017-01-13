@@ -73,6 +73,12 @@ PSOutput main(PSInput Input)
         specular.rgb,
         specular.a);
 
+#if defined(WORLD_SPACE) && 0 // debug to check backfaces (and background) aren't getting this shader run on them
+    float lum = 0.1f;
+    colour = float3(lum, lum, lum);
+#endif
+
+
     // final 
     PSOutput ret;
 
