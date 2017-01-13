@@ -73,7 +73,7 @@ public:
             dsDesc.DepthFunc = D3D11_COMPARISON_GREATER_EQUAL;
 
             dsDesc.StencilEnable = TRUE;
-            dsDesc.StencilReadMask = 0x40; // set ref to 0 (ie. the bits where stencil wasn't changed)
+            dsDesc.StencilReadMask = 0x80 | 0x40; // set ref to 0x80 (ie. the bits where stencil wasn't changed)
             dsDesc.StencilWriteMask = 0x40;
             dsDesc.BackFace.StencilFunc = D3D11_COMPARISON_EQUAL;
             dsDesc.BackFace.StencilPassOp = D3D11_STENCIL_OP_KEEP; // stencil wasn't set, so noop

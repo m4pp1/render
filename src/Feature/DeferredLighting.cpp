@@ -360,7 +360,7 @@ void DeferredLighting::ApplyLighting(Texture* defaultTargetView, Texture* depthS
                 // render rear faces
                 m_device->PushDebugEvent("Back");
                 m_device->PushRasteriserState(m_lightPass2RS);
-                m_device->PushDepthStencilState(m_lightPass2DSS, 0x00);
+                m_device->PushDepthStencilState(m_lightPass2DSS, 0x80);
                 m_device->Draw((UINT)lightingShader.m_numVertices, 0);
                 m_device->PopDepthStencilState();
                 m_device->PopRasteriserState();
