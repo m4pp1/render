@@ -32,7 +32,12 @@ DirectX::XMFLOAT3 DeferredLighting::s_quadVertexBuffer[4] =
 
 // if this is too low, then the lighting will get cut off at the edge this 
 // low poly sphere we'll use for stencilling, 20 looked good. 16 is probably a bit conservative but looks about okay
-const unsigned int LightSubdiv = 16; 
+const unsigned int LightSubdiv = 12;
+
+// this means we draw the light stencil slightly too large, 
+// but hopefully accounts for the inaccuracies of a lower poly sphere.
+// the higher the value, the more redundant pixels we shade, but we lower our vertex shader hit
+const float LightRadiusMultiplier = 1.1f;
 
 DeferredLighting::DeferredLighting(Device* device, const LightingConfig& globalLightingConfig)
     :   m_device(device)
@@ -359,7 +364,7 @@ void DeferredLighting::ApplyLighting(Texture* defaultTargetView, Texture* depthS
             #ifdef OPT_LIGHT_STENCIL
             if (currLight->m_isPoint)
             {
-                float scale = currLight->m_radius;
+                float scale = currLight->m_radius * LightRadiusMultiplier;
                 DirectX::XMMATRIX sphereMatrix = DirectX::XMMatrixScaling(scale, scale, scale);
                 sphereMatrix *= DirectX::XMMatrixTranslationFromVector(DirectX::XMLoadFloat3((const DirectX::XMFLOAT3*)&currLight->m_vector));
 
