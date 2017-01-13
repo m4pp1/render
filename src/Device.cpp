@@ -1391,7 +1391,11 @@ void Device::PushDepthStencilState(DepthStencilState* state, unsigned int stenci
 {
     DX11DepthStencilState* deviceState = (DX11DepthStencilState*)state;
 
-    m_depthStencilStateStack.push_back(state);
+    DepthStencilStateAndStencilRef data;
+    data.m_state = state;
+    data.m_stencilRef = stencilRef;
+    m_depthStencilStateStack.push_back(data);
+
     m_immediateContext->OMSetDepthStencilState(deviceState->m_state, stencilRef);
 }
 
@@ -1400,10 +1404,12 @@ void Device::PopDepthStencilState()
     m_depthStencilStateStack.pop_back();
 
     assert(m_depthStencilStateStack.size());
-    DepthStencilState* state = m_depthStencilStateStack.back();
-    DX11DepthStencilState* deviceState = (DX11DepthStencilState*)state;
 
-    m_immediateContext->OMSetDepthStencilState(deviceState->m_state, 1); // TODO: should push/pop stencilRef
+    DepthStencilStateAndStencilRef& state = m_depthStencilStateStack.back();
+    DX11DepthStencilState* deviceState = (DX11DepthStencilState*)state.m_state;
+    UINT stencilRef = state.m_stencilRef;
+
+    m_immediateContext->OMSetDepthStencilState(deviceState->m_state, state.m_stencilRef);
 }
 
 void Device::PushDebugEvent(const char* text)

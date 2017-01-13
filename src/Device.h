@@ -322,7 +322,12 @@ private:
     std::vector<RasteriserState*> m_rasteriserStateStack;
 
     DepthStencilState* m_defaultDepthStencilState;
-    std::vector<DepthStencilState*> m_depthStencilStateStack;
+    struct DepthStencilStateAndStencilRef
+    {
+        DepthStencilState*  m_state;
+        UINT                m_stencilRef;
+    };
+    std::vector<DepthStencilStateAndStencilRef> m_depthStencilStateStack;
 
     UnitSphere* m_noGBufferUnitSphere;
 
