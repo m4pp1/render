@@ -77,6 +77,10 @@ Device::Device(HWND hWnd, const unsigned int width, const unsigned int height, c
     CreateDefaultRasterizerState();
     CreateDefaultBlendState();
     CreateFullScreenShaders();
+
+    const int SphereSubdiv = 8;
+    m_noGBufferUnitSphere = new UnitSphere(this, SphereSubdiv, SphereSubdiv, false, false);
+
     #ifdef DEFERRED_LIGHTING
     m_deferredLighting = new DeferredLighting(this, lightingConfig);
     #endif
@@ -104,15 +108,10 @@ Device::Device(HWND hWnd, const unsigned int width, const unsigned int height, c
     Text::Init(this);
     Line::Init(this);
     Sphere::Init(this);
-    
-    const int SphereSubdiv = 8;
-    m_noGBufferUnitSphere = new UnitSphere(this, SphereSubdiv, SphereSubdiv, false, false);
 }
 
 Device::~Device()
 {
-    delete m_noGBufferUnitSphere;
-
     Sphere::Done();
     Line::Done();
     Text::Done();
@@ -134,6 +133,8 @@ Device::~Device()
     Resources::Done();
     delete m_textureManager;
     delete m_materialManager;
+
+    delete m_noGBufferUnitSphere;
 
     // CreateFullScreenShaders()
     DestroyFullScreenShaders();

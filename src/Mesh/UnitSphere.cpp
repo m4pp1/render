@@ -52,12 +52,14 @@ DirectX::XMFLOAT3* UnitSphere::CreateSphereVertices(int ySteps, int xSteps, cons
     *v++ = CartesianHelp::Cart(0, halfPi);
 
     float x = halfPi - xStep;
-    for (float y = 0.0f; y < yMax; y += yStep)
+
+    float y = 0; 
+    for(int yi = 0; yi < ySteps; ++yi, y += yStep)
     {
         float a = 0;
 
         // run left to right around sphere/hemisphere for one row
-        for (; x > -halfPi; x -= xStep)
+        for(int xi = 0; xi < xSteps/2 - 1; ++xi, x -= xStep)
         {
             *v++ = CartesianHelp::Cart(y + yStep / 2.0f, x);
             *v++ = CartesianHelp::Cart(y + yStep, x);
@@ -69,7 +71,7 @@ DirectX::XMFLOAT3* UnitSphere::CreateSphereVertices(int ySteps, int xSteps, cons
 
         x += xStep;
         // next row in revese direction
-        for (; x < halfPi; x += xStep)
+        for(int xi = 0; xi < xSteps/2 - 1; ++xi, x += xStep)
         {
             *v++ = CartesianHelp::Cart(y + yStep / 2.0f, x);
             *v++ = CartesianHelp::Cart(y, x);

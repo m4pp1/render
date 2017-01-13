@@ -30,7 +30,9 @@ DirectX::XMFLOAT3 DeferredLighting::s_quadVertexBuffer[4] =
     DirectX::XMFLOAT3( 1,  1, 0),
 };
 
-const unsigned int LightSubdiv = 20; // 8 is too low, i think 20 is probably too high, but the UnitSphere code is breaking (TODO: fix after)
+// if this is too low, then the lighting will get cut off at the edge this 
+// low poly sphere we'll use for stencilling, 20 looked good. 16 is probably a bit conservative but looks about okay
+const unsigned int LightSubdiv = 16; 
 
 DeferredLighting::DeferredLighting(Device* device, const LightingConfig& globalLightingConfig)
     :   m_device(device)
