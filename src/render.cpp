@@ -181,7 +181,7 @@ void SetDeferredLights(Device& device, Camera& camera, DirectX::XMVECTOR sceneCe
         Locators::Queue(DirectX::XMMatrixTranslationFromVector(vec));
 
         DirectX::XMStoreFloat3(&light->m_vector, vec);
-        light->m_isPoint = true;
+        light->m_isPoint = /*(i % 2) == 0;*/true;
         light->m_radius = 10.0f;
         light->m_colour = DirectX::XMFLOAT3(1, 1, 1);
     }

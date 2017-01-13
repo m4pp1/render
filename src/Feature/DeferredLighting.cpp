@@ -319,6 +319,20 @@ void DeferredLighting::ApplyLighting(Texture* defaultTargetView, Texture* depthS
         m_device->PushDepthStencilState(m_lightPass1DSS, 0x80 | 0x40);
         #endif
 
+        // sort lights by type, using 'lastShader' we can avoid repeatedly setting the shader etc in the inner loop
+        struct LightTypeSortHelper
+        {
+            static int Compare(const void* p1, const void* p2)
+            {
+                Light* l1 = (Light*)p1;
+                Light* l2 = (Light*)p2;
+
+                return l2->m_isPoint - l1->m_isPoint;
+            }
+        };
+        std::qsort(&m_deferredLights[0], m_numDeferredLights, sizeof(m_deferredLights[0]), LightTypeSortHelper::Compare);
+
+        LightingPixelShaders lastShader = num_LightingPixelShader;
         const Light* currLight = &m_deferredLights[0];
         const Light* tailLight = &m_deferredLights[m_numDeferredLights];
 
@@ -331,9 +345,14 @@ void DeferredLighting::ApplyLighting(Texture* defaultTargetView, Texture* depthS
 
             m_device->SetGlobalLights(DirectX::XMFLOAT3(0, 0, 0), &currLight, 1, &m_pixelShaderLightingConfig[shader], useScissor);
 
-            m_device->SetVertexShader(lightingShader.m_vertexShader);
-            m_device->SetPixelShader(lightingShader.m_pixelShader);
-            m_device->SetVertexBuffer(lightingShader.m_vertexBuffer);
+            if (shader != lastShader)
+            {
+                m_device->SetVertexShader(lightingShader.m_vertexShader);
+                m_device->SetPixelShader(lightingShader.m_pixelShader);
+                m_device->SetVertexBuffer(lightingShader.m_vertexBuffer);
+
+                lastShader = shader;
+            }
 
             #ifdef OPT_LIGHT_STENCIL
             if (currLight->m_isPoint)
