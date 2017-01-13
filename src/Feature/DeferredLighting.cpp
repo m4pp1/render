@@ -312,10 +312,16 @@ void DeferredLighting::ApplyLighting(Texture* defaultTargetView, Texture* depthS
         bool useScissor = false;
         #endif
 
+        m_device->PushBlendState(m_additiveBlend); // nb. this will confuse the output of DEFERRED_LIGHTING_DEBUG_POS_BUFFER
+
+        #ifdef OPT_LIGHT_STENCIL // moving this out of the inner loop saves state changes
+        m_device->PushRasteriserState(m_lightPass1RS);
+        m_device->PushDepthStencilState(m_lightPass1DSS, 0x80 | 0x40);
+        #endif
+
         const Light* currLight = &m_deferredLights[0];
         const Light* tailLight = &m_deferredLights[m_numDeferredLights];
 
-        m_device->PushBlendState(m_additiveBlend); // nb. this will confuse the output of DEFERRED_LIGHTING_DEBUG_POS_BUFFER
         for (; currLight < tailLight; ++currLight)
         {
             LightingPixelShaders shader = currLight->m_isPoint ?
@@ -346,13 +352,9 @@ void DeferredLighting::ApplyLighting(Texture* defaultTargetView, Texture* depthS
 
                 // render front faces
                 m_device->PushDebugEvent("Front");
-                m_device->PushRasteriserState(m_lightPass1RS);
-                m_device->PushDepthStencilState(m_lightPass1DSS, 0x80 | 0x40);
                 m_device->PushBlendState(m_lightPass1BS);
                 m_device->Draw((UINT)lightingShader.m_numVertices, 0);
                 m_device->PopBlendState();
-                m_device->PopDepthStencilState();
-                m_device->PopRasteriserState();
                 m_device->PopDebugEvent();
 
                 // render rear faces
@@ -370,6 +372,12 @@ void DeferredLighting::ApplyLighting(Texture* defaultTargetView, Texture* depthS
                 m_device->Draw((UINT)lightingShader.m_numVertices, 0);
             }
         }
+
+        #ifdef OPT_LIGHT_STENCIL
+        m_device->PopDepthStencilState();
+        m_device->PopRasteriserState();
+        #endif
+
         m_device->PopBlendState();
     }
 
