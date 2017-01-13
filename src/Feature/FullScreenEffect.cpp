@@ -15,8 +15,8 @@ FullScreenEffect::QuadVertex FullScreenEffect::s_quadVertexBuffer[FullScreenEffe
     //  m_position                  m_texCoord (nb. v is flipped)
     { DirectX::XMFLOAT2(-1, -1),  DirectX::XMFLOAT2(0, 1) },
     { DirectX::XMFLOAT2(-1,  1),  DirectX::XMFLOAT2(0, 0) },
-    { DirectX::XMFLOAT2(1, -1),  DirectX::XMFLOAT2(1, 1) },
-    { DirectX::XMFLOAT2(1,  1),  DirectX::XMFLOAT2(1, 0) },
+    { DirectX::XMFLOAT2( 1, -1),  DirectX::XMFLOAT2(1, 1) },
+    { DirectX::XMFLOAT2( 1,  1),  DirectX::XMFLOAT2(1, 0) },
 };
 
 FullScreenEffect::FullScreenEffect(Device* device, const std::string& vertexShaderName, const std::string& pixelShaderName, const std::vector<std::string>& defines)

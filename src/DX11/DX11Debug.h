@@ -3,7 +3,7 @@
 #include "DebugUtil/Options/DeviceOptions.h"
 #include <d3d11.h>
 
-char* unwiden(LPCTSTR wideName)
+inline char* unwiden(LPCTSTR wideName)
 {
     size_t len = (UINT)wcslen(wideName);
     char* buf = new char[len + 1];

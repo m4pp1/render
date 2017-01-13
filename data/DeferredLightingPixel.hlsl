@@ -58,6 +58,11 @@ PSOutput main(PSInput Input)
     //float linearDepth = g_vDepthPlanes.y / (depth - g_vDepthPlanes.x); // reading from dx depth buffer
     float linearDepth = depth; // reading from our linear depth buffer
 
+#ifdef WORLD_SPACE_INTER_IN_PS // see vertex shader
+    float3 positionVS = Input.vViewRay; // the vViewRay was actually the position
+    Input.vViewRay = float3(positionVS.xy / positionVS.z, 1.0f);
+#endif
+
     float3 vPositionView = Input.vViewRay * linearDepth;
 
     // lighting

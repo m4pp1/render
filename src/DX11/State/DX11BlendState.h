@@ -53,7 +53,7 @@ public:
             target.DestBlendAlpha = D3D11_BLEND_ONE;
         }
 
-        target.RenderTargetWriteMask = D3D11_COLOR_WRITE_ENABLE_ALL;
+        target.RenderTargetWriteMask = setup.WriteMask;
 
         ID3D11BlendState* state;
         HRESULT hr = device->CreateBlendState(&desc, &state);

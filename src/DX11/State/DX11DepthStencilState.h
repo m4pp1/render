@@ -41,16 +41,44 @@ public:
         if (setup.m_stencilWrite)
         {
             dsDesc.StencilEnable = TRUE;
-            dsDesc.StencilWriteMask = 0xff;
+            dsDesc.StencilWriteMask = 0x80;
         }
         else if (setup.m_stencilTest)
         {
             dsDesc.StencilEnable = TRUE;
-            dsDesc.StencilReadMask = 0xff;
+            dsDesc.StencilReadMask = 0x80;
             dsDesc.FrontFace.StencilFunc = D3D11_COMPARISON_EQUAL;
             dsDesc.BackFace.StencilFunc = D3D11_COMPARISON_EQUAL;
             dsDesc.FrontFace.StencilPassOp = D3D11_STENCIL_OP_KEEP;
             dsDesc.BackFace.StencilPassOp = D3D11_STENCIL_OP_KEEP;
+        }
+
+        // http://kayru.org/articles/deferred-stencil/
+        if (setup.m_lightPass1) // front faces
+        {
+            dsDesc.DepthWriteMask = D3D11_DEPTH_WRITE_MASK_ZERO;
+            dsDesc.DepthFunc = D3D11_COMPARISON_LESS_EQUAL;
+
+            dsDesc.StencilEnable = TRUE;
+            dsDesc.StencilReadMask = 0x80;  // set ref to 0x80
+            dsDesc.StencilWriteMask = 0x40; // set for areas of the light volume that are not occluded by scene geometry
+            dsDesc.FrontFace.StencilFunc = D3D11_COMPARISON_EQUAL; // in practice, this doesn't matter currently as depth will never be greater as undrawn pixel are D=1
+            dsDesc.FrontFace.StencilPassOp = D3D11_STENCIL_OP_KEEP;
+            dsDesc.FrontFace.StencilDepthFailOp = D3D11_STENCIL_OP_REPLACE;
+        }
+
+        if (setup.m_lightPass2) // back faces
+        {
+            dsDesc.DepthWriteMask = D3D11_DEPTH_WRITE_MASK_ZERO;
+            dsDesc.DepthFunc = D3D11_COMPARISON_GREATER_EQUAL;
+
+            dsDesc.StencilEnable = TRUE;
+            dsDesc.StencilReadMask = 0x40; // set ref to 0 (ie. the bits where stencil wasn't changed)
+            dsDesc.StencilWriteMask = 0x40;
+            dsDesc.BackFace.StencilFunc = D3D11_COMPARISON_EQUAL;
+            dsDesc.BackFace.StencilPassOp = D3D11_STENCIL_OP_KEEP; // stencil wasn't set, so noop
+            dsDesc.BackFace.StencilFailOp = D3D11_STENCIL_OP_REPLACE; // undo effects of previous pass
+            dsDesc.BackFace.StencilDepthFailOp = D3D11_STENCIL_OP_REPLACE;// undo effects of previous pass
         }
 
         ID3D11DepthStencilState* state;

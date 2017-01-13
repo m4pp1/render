@@ -40,6 +40,7 @@ public:
 
     static const unsigned int MaxInfluencesPerBone = 4;
     static const unsigned int MaxBonesPerMesh = 64;
+    static const unsigned int MaxRenderTargets = 8;
 
     Device(HWND hWnd, const unsigned int width, const unsigned int height, const LightingConfig& lightingConfig);
     ~Device();
@@ -243,9 +244,7 @@ private:
     // retained for Clear(), though likely can expand use for debugging
     struct CurrentRenderTargets
     {
-        static const int MaxTargets = 4;
-
-        struct ID3D11RenderTargetView* m_rtView[MaxTargets];
+        struct ID3D11RenderTargetView* m_rtView[MaxRenderTargets];
         unsigned int m_numTargets;
 
         struct ID3D11DepthStencilView* m_depthStencilView;

@@ -9,6 +9,8 @@ class PixelShader;
 class UnitSphere
 {
 public:
+    static DirectX::XMFLOAT3* CreateSphereVertices(int ySteps, int xSteps, const bool hemisphere, size_t& numVertices);
+
     UnitSphere(Device* device, int ySteps, int xSteps, const bool hemisphere, const bool inGBufferPass);
     ~UnitSphere();
 

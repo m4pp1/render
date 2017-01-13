@@ -16,7 +16,9 @@ class VertexBuffer;
 class ConstantBuffer;
 class DepthStencilState;
 class BlendState;
+class RasteriserState;
 class Texture;
+class FullScreenEffect;
 
 class DeferredLighting
 {
@@ -37,6 +39,8 @@ private:
     struct DeferredLightingVertexConstantBuffer
     {
         DirectX::XMMATRIX   m_matInvProjection;
+        DirectX::XMMATRIX   m_matWorldView;
+        DirectX::XMMATRIX   m_matProjection;
     };
 
     // see cbPerFrame in DeferredLightingPixel.hlsl
@@ -47,16 +51,17 @@ private:
         DirectX::XMMATRIX   m_matInvProjection;
     };
 
+    static DirectX::XMFLOAT3 s_quadVertexBuffer[4];
+
     Device* m_device;
 
     Texture* m_targetDiffuse;
     Texture* m_targetSpecular;
     Texture* m_targetNormal;
     Texture* m_targetLinearDepth;
-#ifdef DEFERRED_LIGHTING_DEBUG_POS_BUFFER
+    // DEFERRED_LIGHTING_DEBUG_POS_BUFFER
     Texture* m_targetPosition1;
     Texture* m_targetPosition2;
-#endif
 
     TextureSampler* m_textureSampler;
 
@@ -73,9 +78,13 @@ private:
         num_LightingPixelShader
     };
 
-    VertexShader* m_lightingVertexShader;
-    PixelShader* m_lightingPixelShader[num_LightingPixelShader];
-    VertexBuffer* m_lightingVertexBuffer;
+    struct LightingShader
+    {
+        VertexShader* m_vertexShader;
+        PixelShader* m_pixelShader;
+        VertexBuffer* m_vertexBuffer;
+        size_t m_numVertices;
+    } m_lightingShader[num_LightingPixelShader];
 
     LightingConfig m_pixelShaderLightingConfig[num_LightingPixelShader];
 
@@ -83,6 +92,13 @@ private:
     DepthStencilState* m_lightingDepthStencilState;
 
     BlendState* m_additiveBlend;
+
+    BlendState* m_lightPass1BS;
+    DepthStencilState* m_lightPass1DSS;
+    DepthStencilState* m_lightPass2DSS;
+
+    RasteriserState* m_lightPass1RS;
+    RasteriserState* m_lightPass2RS;
 
     static const size_t MaxDeferredLights = 256;
     Light m_deferredLights[MaxDeferredLights];

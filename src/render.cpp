@@ -158,6 +158,7 @@ void SetDeferredLights(Device& device, Camera& camera, DirectX::XMVECTOR sceneCe
         return;
     }
 
+#if 1
     const size_t numDeferredLights = 64;
     const float ringRadius = 20.0f;
     const float ringYFreqMul = 4.0f;
@@ -184,6 +185,16 @@ void SetDeferredLights(Device& device, Camera& camera, DirectX::XMVECTOR sceneCe
         light->m_radius = 10.0f;
         light->m_colour = DirectX::XMFLOAT3(1, 1, 1);
     }
+#else
+    const size_t numDeferredLights = 1;
+    Light deferredLights[numDeferredLights];
+    DirectX::XMVECTOR pos = DirectX::XMVectorAdd(sceneCentre, DirectX::XMLoadFloat3(&DirectX::XMFLOAT3(0, 0, 10)));
+    //Sphere::Queue(pos, 10.0f, true);
+    deferredLights[0].m_isPoint = true;
+    deferredLights[0].m_radius = 10.0f;
+    deferredLights[0].m_colour = DirectX::XMFLOAT3(1, 1, 1);
+    DirectX::XMStoreFloat3(&deferredLights[0].m_vector, pos);
+#endif
 
     device.SetDeferredLights(deferredLights, numDeferredLights);
     

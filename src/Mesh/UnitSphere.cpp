@@ -10,7 +10,7 @@
 #include "Device.h"
 
 // geometry is a zig zag of orange segments wrapping a sphere
-UnitSphere::UnitSphere(Device* device, int ySteps, int xSteps, const bool hemisphere, const bool inGBufferPass)
+DirectX::XMFLOAT3* UnitSphere::CreateSphereVertices(int ySteps, int xSteps, const bool hemisphere, size_t& numVertices)
 {
     struct CartesianHelp
     {
@@ -28,14 +28,14 @@ UnitSphere::UnitSphere(Device* device, int ySteps, int xSteps, const bool hemisp
 
     // we run back and forth in seperate loops, so must be even
     // then divide by two to account for this
-    assert(ySteps % 2 == 0); 
+    assert(ySteps % 2 == 0);
     ySteps /= 2;
 
     if (hemisphere)
         ySteps /= 2;
 
     int xIter = (xSteps / 2) - 1;
-    int numVertices = ((xIter * 2) + 2) * (ySteps * 2) + 1;
+    numVertices = ((xIter * 2) + 2) * (ySteps * 2) + 1;
 
     DirectX::XMFLOAT3* vertices = new DirectX::XMFLOAT3[numVertices], *v = vertices;
 
@@ -66,7 +66,7 @@ UnitSphere::UnitSphere(Device* device, int ySteps, int xSteps, const bool hemisp
         // add point at pole, followed by a degenerate as we need to switch directions
         *v++ = CartesianHelp::Cart(x, -halfPi);
         *v++ = CartesianHelp::Cart(x, -halfPi);
-        
+
         x += xStep;
         // next row in revese direction
         for (; x < halfPi; x += xStep)
@@ -74,7 +74,7 @@ UnitSphere::UnitSphere(Device* device, int ySteps, int xSteps, const bool hemisp
             *v++ = CartesianHelp::Cart(y + yStep / 2.0f, x);
             *v++ = CartesianHelp::Cart(y, x);
         }
-        
+
         // add point at other pole, again followed by a degenerate
         *v++ = CartesianHelp::Cart(x, halfPi);
         *v++ = CartesianHelp::Cart(x, halfPi);
@@ -93,6 +93,14 @@ UnitSphere::UnitSphere(Device* device, int ySteps, int xSteps, const bool hemisp
         vec = DirectX::XMVector4Transform(vec, xRot);
         DirectX::XMStoreFloat3((DirectX::XMFLOAT3*)v, vec);
     }
+
+    return vertices;
+}
+
+UnitSphere::UnitSphere(Device* device, int ySteps, int xSteps, const bool hemisphere, const bool inGBufferPass)
+{
+    size_t numVertices;
+    DirectX::XMFLOAT3* vertices = CreateSphereVertices(ySteps, xSteps, hemisphere, numVertices);
 
     ShaderCodeSetup vertexSetup(ShaderType_Vertex, "SimpleVertex.hlsl");
     ShaderCodeSetup pixelSetup(ShaderType_Pixel, "SimplePixel.hlsl"); // nb. no defines, so will just fill with white
@@ -117,7 +125,7 @@ UnitSphere::UnitSphere(Device* device, int ySteps, int xSteps, const bool hemisp
     m_vertexShader = device->CreateVertexShader(vertexShaderCode.get());
     m_pixelShader = device->CreatePixelShader(pixelShaderCode.get());
 
-    m_vertexBuffer = device->CreateVertexBuffer(ResourceName("sphereVB"), vertices, (UINT)sizeof(DirectX::XMFLOAT3), numVertices, layout.get(), false);
+    m_vertexBuffer = device->CreateVertexBuffer(ResourceName("sphereVB"), vertices, (UINT)sizeof(DirectX::XMFLOAT3), (UINT)numVertices, layout.get(), false);
 
     m_numVertices = numVertices;
 

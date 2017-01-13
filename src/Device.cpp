@@ -106,7 +106,7 @@ Device::Device(HWND hWnd, const unsigned int width, const unsigned int height, c
     Sphere::Init(this);
     
     const int SphereSubdiv = 8;
-    m_noGBufferUnitSphere = new UnitSphere(this, SphereSubdiv, SphereSubdiv, true, false);
+    m_noGBufferUnitSphere = new UnitSphere(this, SphereSubdiv, SphereSubdiv, false, false);
 }
 
 Device::~Device()
@@ -297,7 +297,6 @@ void Device::SetDefaultRenderTargets()
 
 void Device::SetRenderTargets(Texture** renderTargets, unsigned int numRenderTargets, Texture* depthStencil)
 {
-    static const int MaxRenderTargets = 4;
     ID3D11RenderTargetView* rtView[MaxRenderTargets];
     assert(numRenderTargets <= MaxRenderTargets);
 
@@ -1320,8 +1319,10 @@ void Device::SetPerObjectConstants(const DirectX::XMMATRIX& objectWorldMatrix)
 
 void Device::ClearShaderResources()
 {
-    ID3D11ShaderResourceView* rtv[4] = { NULL, NULL, NULL, NULL };
-    m_immediateContext->PSSetShaderResources(0, 4, &rtv[0]);
+    ID3D11ShaderResourceView* rtv[MaxRenderTargets];
+    memset(&rtv, 0, sizeof(rtv));
+
+    m_immediateContext->PSSetShaderResources(0, MaxRenderTargets, &rtv[0]);
 }
 
 void Device::SetShaderResource(const UINT slot, Texture* texture, TextureSampler* sampler)
