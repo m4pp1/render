@@ -6,9 +6,9 @@ SamplerState g_normalSampler : register(s0);
 Texture2D    g_colourTexture : register(t1);
 SamplerState g_colourSampler : register(s1);
 
-cbuffer cbPerFrame : register(b0)
+cbuffer cbEffect : register(b4)
 {
-    float2      pixel_size : packoffset(c0);
+    float2  pixel_size : packoffset(c0);
 };
 
 struct PS_INPUT

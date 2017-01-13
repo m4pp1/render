@@ -1,7 +1,7 @@
 #include "stdafx.h"
 #pragma once
 
-#include "Feature/FullScreenEffect.h"
+#include "Feature/PostProcess.h"
 
 class Device;
 class Texture;
@@ -10,17 +10,18 @@ class ConstantBuffer;
 class BlendState;
 class FullScreenEffect;
 
-class Bloom
+class Bloom : public PostProcess
 {
 public:
     Bloom(Device* device);
     ~Bloom();
 
-    void Apply(Texture* buffer);
+    virtual const char* GetName() const { return "Bloom"; }
+    virtual void Render(Device* device, Texture* source, Texture* target);
 
 private:
-    void Blur(Texture* inBuffer, Texture* outBuffer, float xMul, float yMul, float lumMul);
-    void Add(Texture* vBlur, Texture* outBuffer);
+    void Blur(Device* device, Texture* inBuffer, Texture* outBuffer, float xMul, float yMul, float lumMul);
+    void Add(Device* device, Texture* vBlur, Texture* outBuffer);
 
     struct BlurVertexConstantBuffer
     {
@@ -31,8 +32,6 @@ private:
     {
         float               m_multiplier;
     };
-
-    Device* m_device;
 
     Texture* m_hOutput;
     Texture* m_vOutput;

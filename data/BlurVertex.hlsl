@@ -1,4 +1,4 @@
-cbuffer cbPerFrame : register(b0)
+cbuffer cbEffect : register(b4)
 {
     float2      pixel_size : packoffset(c0);
 };

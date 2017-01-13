@@ -1,4 +1,4 @@
-cbuffer cbPerFrame : register(b0)
+cbuffer cbEffect : register(b4)
 {
     float      multiplier : packoffset(c0);
 };

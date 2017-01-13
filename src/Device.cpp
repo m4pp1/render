@@ -30,10 +30,12 @@
 #include "Resources/Resources.h"
 #include "Light/Light.h"
 #include "Mesh/UnitSphere.h"
+#include "Feature/PostProcessStack.h"
 #include "Feature/FullScreenEffect.h"
 #include "Feature/DeferredLighting.h"
 #include "Feature/AntiAlias.h"
 #include "Feature/Bloom.h"
+#include "Feature/ChromaticShift.h"
 #include "DeviceOptions.h"
 
 #include "contrib/DirectXTex/src/WICTextureLoader.h" // something portable accross win7 to win10 which also supports jpg
@@ -57,7 +59,6 @@ Device::Device(HWND hWnd, const unsigned int width, const unsigned int height, c
     ,   m_depthStencilTexture(NULL)
     ,   m_annotation(NULL)
     ,   m_deferredLighting(NULL)
-    ,   m_antiAlias(NULL)
 {
     assert(!sm_device);
     sm_device = this;
@@ -81,24 +82,24 @@ Device::Device(HWND hWnd, const unsigned int width, const unsigned int height, c
     const int SphereSubdiv = 8;
     m_noGBufferUnitSphere = new UnitSphere(this, SphereSubdiv, SphereSubdiv, false, false);
 
+    m_effectStack = new PostProcessStack(m_backBuffer);
+
     #ifdef DEFERRED_LIGHTING
     m_deferredLighting = new DeferredLighting(this, lightingConfig);
     #endif
+
     #ifdef ANTI_ALIAS
-    m_antiAlias = new AntiAlias(this);
-    m_defaultTarget = m_antiAlias->GetTargetLighting();
-    #else
-    m_defaultTarget = m_backBuffer;
-    #endif
-    #ifdef BLOOM
-    m_bloom = new Bloom(this);
-    m_bloomTemp = CreateRenderTarget(ResourceName("BloomTemp"), GetWidth(), GetHeight(), RenderTargetFormat_BackBufferCompatible);
-    #ifndef DEFERRED_LIGHTING
-    m_defaultTarget = m_bloomTemp;
-    #endif
+    assert(m_deferredLighting);
+    m_effectStack->AddPostProcess(this, new AntiAlias(this, m_deferredLighting->GetNormal()));
     #endif
 
-    SetDefaultRenderTargets();
+    #ifdef BLOOM
+    m_effectStack->AddPostProcess(this, new Bloom(this));
+    #endif
+
+    #ifdef CHROMATIC_SHIFT
+    m_effectStack->AddPostProcess(this, new ChromaticShift(this));
+    #endif
 
     m_materialManager = new MaterialManager;
     m_textureManager = new TextureManager;
@@ -117,14 +118,7 @@ Device::~Device()
     Text::Done();
     Locators::Done();
 
-    #ifdef BLOOM
-    delete m_bloomTemp;
-    delete m_bloom;
-    #endif
-
-    #ifdef ANTI_ALIAS
-    delete m_antiAlias;
-    #endif
+    delete m_effectStack;
 
     #ifdef DEFERRED_LIGHTING
     delete m_deferredLighting;
@@ -287,13 +281,6 @@ void Device::CreateBackBuffer()
     m_backBuffer = (DX11RenderTargetTexture*)InternalCreateRenderTarget(ResourceName("BackBuffer"), desc.Width, desc.Height, desc.Format, backBuffer, true);
 
     backBuffer->Release();
-}
-
-void Device::SetDefaultRenderTargets()
-{
-    // set the render target as the back buffer
-    assert(m_depthStencilTexture);
-    SetRenderTargets(&m_defaultTarget, 1, m_depthStencilTexture);
 }
 
 void Device::SetRenderTargets(Texture** renderTargets, unsigned int numRenderTargets, Texture* depthStencil)
@@ -1002,9 +989,12 @@ void Device::BeginFrame()
 #ifdef DEFERRED_LIGHTING
     m_deferredLighting->SetupMainPass(m_depthStencilTexture);
 #else
-    #ifdef BLOOM
-    SetDefaultRenderTargets();
-    #endif
+    // set the render target as the back buffer
+    assert(m_depthStencilTexture);
+
+    Texture* head = m_effectStack->GetHead();
+    Texture* mrt[] = { head };
+    SetRenderTargets(mrt, ARRAY_SIZE(mrt), m_depthStencilTexture);
 #endif
 
     Line::BeginFrame();
@@ -1469,42 +1459,21 @@ void Device::CopyTexture(Texture* src, Texture* dst)
 void Device::ApplyDeferredLighting()
 {
 #ifdef DEFERRED_LIGHTING
-    // accumulate lighting to back buffer
-    m_deferredLighting->ApplyLighting(m_defaultTarget, m_depthStencilTexture);
+    Texture* target = m_effectStack->GetHead(); // backbuffer if stack empty, else first target on stack
 
-    // restore any constant buffer pointers we've trashed
-    SetPixelConstantBuffer(PixelConstantBufferID_PerFrame, m_perFramePixelConstantBuffer);
+    m_deferredLighting->ApplyLighting(target, m_depthStencilTexture);
 #endif
 }
 
 void Device::Present()
 {
-#ifdef BLOOM
-    Texture* antiAliasOut = m_bloomTemp;
-#else
-    Texture* antiAliasOut = m_backBuffer;
-#endif
-
-#ifdef ANTI_ALIAS
-    m_antiAlias->ApplyAntiAliasToBackBuffer(antiAliasOut, m_deferredLighting->GetNormal());
-
-    // restore any constant buffer pointers we've trashed
-    SetPixelConstantBuffer(Device::PixelConstantBufferID_PerFrame, m_perFramePixelConstantBuffer);
-#endif
-
-#ifdef BLOOM
-    // the copy is a fudge as we can't READ from the backbuffer
-    // we could instead do the blend inside the a new shader (and remove the copy)
-    if (GetAsyncKeyState(VK_TAB) == 0)
-        m_bloom->Apply(m_bloomTemp);
-    CopyTexture(m_bloomTemp, m_backBuffer);
-#endif
+    m_effectStack->Render(this);
 
     // render anything which should happen after the deferred render (eg. debug things)
     {
         ScopedDebugEvent overlay(this, "Overlay");
 
-        // explicitly set back buffer (m_defaultTarget may not be back buffer)
+        // explicitly set back buffer and depth stencil
         Texture* mrt[] = { m_backBuffer };
         SetRenderTargets(mrt, ARRAY_SIZE(mrt), m_depthStencilTexture);
 

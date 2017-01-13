@@ -9,10 +9,7 @@
 #include "Device.h"
 
 Bloom::Bloom(Device* device)
-    :   m_device(device)
 {
-    // nb. these could be mono textures
-    // probably increasing the bit depth would help too
     m_hOutput = device->CreateRenderTarget(ResourceName("HBlur"), device->GetWidth() / 4, device->GetHeight() / 4, Device::RenderTargetFormat_R_F32);
     m_vOutput = device->CreateRenderTarget(ResourceName("VBlur"), device->GetWidth() / 4, device->GetHeight() / 4, Device::RenderTargetFormat_R_F32);
 
@@ -47,56 +44,64 @@ Bloom::~Bloom()
     delete m_vOutput;
 }
 
-void Bloom::Apply(Texture* buffer)
+void Bloom::Render(Device* device, Texture* source, Texture* target)
 {
-    m_device->PushDebugEvent("Bloom:HBlur");
-    Blur(buffer, m_hOutput, 1.0f, 0.0f, 1.0f);
-    m_device->PopDebugEvent();
+    if (GetAsyncKeyState(VK_TAB) == 0)
+    {
+        device->PushDebugEvent("Bloom:HBlur");
+        Blur(device, source, m_hOutput, 1.0f, 0.0f, 1.0f);
+        device->PopDebugEvent();
 
-    m_device->PushDebugEvent("Bloom:VBlur");
-    Blur(m_hOutput, m_vOutput, 0.0f, 1.0f, 0.35f);
-    m_device->PopDebugEvent();
+        device->PushDebugEvent("Bloom:VBlur");
+        Blur(device, m_hOutput, m_vOutput, 0.0f, 1.0f, 0.35f);
+        device->PopDebugEvent();
 
-    m_device->PushDebugEvent("Bloom:Add");
-    Add(m_vOutput, buffer);
-    m_device->PopDebugEvent();
+        device->PushDebugEvent("Bloom:Add");
+        device->CopyTexture(source, target); // bit lame: hopefully we can get effect stack to support effects like this, where we effectively don't need a target
+        Add(device, m_vOutput, target);
+        device->PopDebugEvent();
+    }
+    else
+    {
+        device->CopyTexture(source, target);
+    }
 }
 
-void Bloom::Blur(Texture* inBuffer, Texture* outBuffer, float xMul, float yMul, float lumMul)
+void Bloom::Blur(Device* device, Texture* inBuffer, Texture* outBuffer, float xMul, float yMul, float lumMul)
 {
     Texture* mrt[] = { outBuffer };
-    m_device->SetRenderTargets(mrt, ARRAY_SIZE(mrt), NULL);
+    device->SetRenderTargets(mrt, ARRAY_SIZE(mrt), NULL);
 
     {
-        Device::ConstantBufferMapHelper<BlurVertexConstantBuffer> helper(m_device, m_blurVertexConstantBuffer);
+        Device::ConstantBufferMapHelper<BlurVertexConstantBuffer> helper(device, m_blurVertexConstantBuffer);
         BlurVertexConstantBuffer* data = helper.GetData();
 
         data->m_pixelSize.x = (1.0f / (float)outBuffer->GetWidth() ) * xMul;
         data->m_pixelSize.y = (1.0f / (float)outBuffer->GetHeight()) * yMul;
     }
-    m_device->SetVertexConstantBuffer(Device::VertexConstantBufferID_PerFrame, m_blurVertexConstantBuffer);
+    device->SetVertexConstantBuffer(Device::VertexConstantBufferID_PostProcess, m_blurVertexConstantBuffer);
 
     {
-        Device::ConstantBufferMapHelper<BlurPixelConstantBuffer> helper(m_device, m_blurPixelConstantBuffer);
+        Device::ConstantBufferMapHelper<BlurPixelConstantBuffer> helper(device, m_blurPixelConstantBuffer);
         BlurPixelConstantBuffer* data = helper.GetData();
 
         data->m_multiplier = lumMul;
     }
-    m_device->SetPixelConstantBuffer(Device::PixelConstantBufferID_PerFrame, m_blurPixelConstantBuffer);
+    device->SetPixelConstantBuffer(Device::PixelConstantBufferID_PostProcess, m_blurPixelConstantBuffer);
 
-    m_device->SetShaderResource(0, inBuffer, m_blurTextureSampler);
+    device->SetShaderResource(0, inBuffer, m_blurTextureSampler);
 
-    m_blurEffect->Render(m_device);
+    m_blurEffect->Render(device);
 }
 
-void Bloom::Add(Texture* vBlur, Texture* outBuffer)
+void Bloom::Add(Device* device, Texture* vBlur, Texture* outBuffer)
 {
     Texture* mrt[] = { outBuffer };
-    m_device->SetRenderTargets(mrt, ARRAY_SIZE(mrt), NULL);
+    device->SetRenderTargets(mrt, ARRAY_SIZE(mrt), NULL);
 
-    m_device->SetShaderResource(0, vBlur, m_blurTextureSampler);
+    device->SetShaderResource(0, vBlur, m_blurTextureSampler);
 
-    m_device->PushBlendState(m_addBlend);
-    m_device->RenderFullScreenShader(Device::FullScreenShader_CopyRRR);
-    m_device->PopBlendState();
+    device->PushBlendState(m_addBlend);
+    device->RenderFullScreenShader(Device::FullScreenShader_CopyRRR);
+    device->PopBlendState();
 }

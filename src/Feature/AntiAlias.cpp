@@ -7,12 +7,10 @@
 #include "Texture/TextureSampler.h"
 #include "Texture/Texture.h"
 
-AntiAlias::AntiAlias(Device* device)
-    :   m_device(device)
-    ,   m_enabled(true)
+AntiAlias::AntiAlias(Device* device, Texture* normals)
+    :   m_enabled(true)
+    ,   m_normals(normals)
 {
-    m_targetLighting = device->CreateRenderTarget(ResourceName("LightingTarget"), device->GetWidth(), device->GetHeight(), Device::RenderTargetFormat_BackBufferCompatible);
-
     std::vector<std::string> defines;
     m_effect = new FullScreenEffect(device, "AntiAliasVertex.hlsl", "AntiAliasPixel.hlsl", defines);
 
@@ -32,35 +30,33 @@ AntiAlias::~AntiAlias()
     delete m_antiAliasConstantBuffer;
 
     delete m_effect;
-
-    delete m_targetLighting;
 }
 
-void AntiAlias::ApplyAntiAliasToBackBuffer(Texture* backBuffer, Texture* deferredNormal)
+void AntiAlias::Render(Device* device, Texture* source, Texture* target)
 {
-    ScopedDebugEvent marker(m_device, "AntiAlias");
+    ScopedDebugEvent marker(device, "AntiAlias");
 
     m_enabled = (GetAsyncKeyState(VK_CONTROL) == 0);
 
     if (m_enabled)
     {
         // target: back buffer
-        Texture* mrt[] = { backBuffer };
-        m_device->SetRenderTargets(mrt, ARRAY_SIZE(mrt), NULL);
+        Texture* mrt[] = { target };
+        device->SetRenderTargets(mrt, ARRAY_SIZE(mrt), NULL);
 
         //
-        m_device->SetShaderResource(0, deferredNormal, m_antiAliasTextureSampler);
-        m_device->SetShaderResource(1, m_targetLighting, m_antiAliasTextureSampler);
+        device->SetShaderResource(0, m_normals, m_antiAliasTextureSampler);
+        device->SetShaderResource(1, source, m_antiAliasTextureSampler);
 
         //
-        m_device->SetPixelConstantBuffer(Device::PixelConstantBufferID_PerFrame, m_antiAliasConstantBuffer);
+        device->SetPixelConstantBuffer(Device::PixelConstantBufferID_PostProcess, m_antiAliasConstantBuffer);
 
         //
-        m_effect->Render(m_device);
+        m_effect->Render(device);
     }
     else
     {
         // simple copy
-        m_device->CopyTexture(m_targetLighting, backBuffer);
+        device->CopyTexture(source, target);
     }
 }

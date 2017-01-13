@@ -8,3 +8,5 @@
 #endif
 
 #define BLOOM
+
+#define CHROMATIC_SHIFT

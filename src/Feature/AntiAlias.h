@@ -1,24 +1,25 @@
 #include "stdafx.h"
 #pragma once
 
+#include "Feature/PostProcess.h"
+
 class Device;
 class FullScreenEffect;
 class ConstantBuffer;
 class TextureSampler;
 class Texture;
 
-class AntiAlias
+class AntiAlias : public PostProcess
 {
 public:
-    AntiAlias(Device* device);
+    AntiAlias(Device* device, Texture* normals);
     ~AntiAlias();
 
-    Texture* GetTargetLighting() { return m_targetLighting; }
-    void ApplyAntiAliasToBackBuffer(Texture* backBuffer, Texture* deferredNormal);
+    virtual const char* GetName() const { return "AntiAlias"; }
+    virtual void Render(Device* device, Texture* source, Texture* target);
 
 private:
-    Device* m_device;
-    class Texture* m_targetLighting;
+    Texture* m_normals;
 
     struct AntiAliasConstantBuffer
     {

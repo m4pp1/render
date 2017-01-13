@@ -29,9 +29,8 @@ class DepthStencilState;
 class DepthStencilStateSetup;
 class UnitSphere;
 class DeferredLighting;
-class AntiAlias;
-class Bloom;
 class FullScreenEffect;
+class PostProcessStack;
 
 class Device
 {
@@ -63,6 +62,7 @@ public:
         VertexConstantBufferID_PerObjectGeneric,    // 1
         VertexConstantBufferID_PerObjectMaterial,   // 2
         VertexConstantBufferID_PerObjectBones,      // 3
+        VertexConstantBufferID_PostProcess,         // 4
     };
 
     enum PixelConstantBufferID
@@ -71,6 +71,7 @@ public:
         PixelConstantBufferID_PerObjectGeneric,     // 1
         PixelConstantBufferID_PerObjectMaterial,    // 2
         PixelConstantBufferID_Lighting,             // 3
+        PixelConstantBufferID_PostProcess,          // 4
     };
 
     enum FullScreenShader
@@ -156,7 +157,6 @@ public:
 
     void SetRenderTargets(Texture** renderTargets, unsigned int numRenderTargets, Texture* depthStencil);
     inline void SetRenderTarget(Texture* renderTarget, Texture* depthStencil) { SetRenderTargets(&renderTarget, 1, depthStencil); }
-    void SetDefaultRenderTargets();
 
     void SetDefaultScissor();
 
@@ -331,12 +331,8 @@ private:
 
     UnitSphere* m_noGBufferUnitSphere;
 
-    Texture* m_defaultTarget;
-
+    PostProcessStack* m_effectStack;
     DeferredLighting* m_deferredLighting;
-    AntiAlias* m_antiAlias;
-    Bloom* m_bloom;
-    Texture* m_bloomTemp;
 };
 
 class ScopedDebugEvent
