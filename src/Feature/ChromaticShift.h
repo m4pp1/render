@@ -19,12 +19,20 @@ public:
     virtual void Render(Device* device, Texture* in, Texture* out);
 
 private:
-    struct ConstantBufferData
+    struct VertexConstantBufferData
     {
         DirectX::XMFLOAT2   m_pixelSize;
     };
 
+    struct PixelConstantBufferData
+    {
+        DirectX::XMFLOAT2   m_bulge;
+    };
+
     FullScreenEffect* m_effect;
-    ConstantBuffer* m_constantBuffer;
+    ConstantBuffer* m_vertexConstantBuffer;
+    ConstantBuffer* m_pixelConstantBuffer;
     TextureSampler* m_textureSampler;
+    Texture* m_testImage;
+    float m_amount, m_amount2;
 };

@@ -79,6 +79,10 @@ Device::Device(HWND hWnd, const unsigned int width, const unsigned int height, c
     CreateDefaultBlendState();
     CreateFullScreenShaders();
 
+    m_materialManager = new MaterialManager;
+    m_textureManager = new TextureManager;
+    Resources::Init();
+
     const int SphereSubdiv = 8;
     m_noGBufferUnitSphere = new UnitSphere(this, SphereSubdiv, SphereSubdiv, false, false);
 
@@ -100,10 +104,6 @@ Device::Device(HWND hWnd, const unsigned int width, const unsigned int height, c
     #ifdef CHROMATIC_SHIFT
     m_effectStack->AddPostProcess(this, new ChromaticShift(this));
     #endif
-
-    m_materialManager = new MaterialManager;
-    m_textureManager = new TextureManager;
-    Resources::Init();
 
     Locators::Init(this);
     Text::Init(this);
