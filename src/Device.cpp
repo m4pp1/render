@@ -1131,8 +1131,8 @@ void Device::SetPerFrameConstants()
 D3D11_RECT Device::CalcScissorRect(const DirectX::XMFLOAT3& posVS, float radius)
 {
     Camera* camera = GetCamera();
-    float nearZ, farZ;
-    camera->GetZExtents(nearZ, farZ);
+    float zNear = camera->GetZNear();
+    float zFar = camera->GetZFar();
 
     const DirectX::XMMATRIX& proj = camera->GetPerspectiveMatrix();
 
@@ -1158,10 +1158,10 @@ D3D11_RECT Device::CalcScissorRect(const DirectX::XMFLOAT3& posVS, float radius)
     bVS.z = (bVS.y < 0.0f) ? (bVS.z - radius) : (bVS.z + radius);
 
     // z clip plane clamp
-    lVS.z = min(max(lVS.z, nearZ), farZ);
-    rVS.z = min(max(rVS.z, nearZ), farZ);
-    tVS.z = min(max(tVS.z, nearZ), farZ);
-    bVS.z = min(max(bVS.z, nearZ), farZ);
+    lVS.z = min(max(lVS.z, zNear), zFar);
+    rVS.z = min(max(rVS.z, zNear), zFar);
+    tVS.z = min(max(tVS.z, zNear), zFar);
+    bVS.z = min(max(bVS.z, zNear), zFar);
 
     // convert to clipspace using (just the fov from) perspective transform
     float lCS = lVS.x * proj.r[0].m128_f32[0] / lVS.z;

@@ -210,8 +210,8 @@ void DeferredLighting::SetPerFrameDeferredConstants(Camera* camera, const Direct
 {
     m_lightingCamera = camera;
 
-    float zNear, zFar;
-    camera->GetZExtents(zNear, zFar);
+    float zNear = camera->GetZNear();
+    float zFar = camera->GetZFar();
 
     {
         Device::ConstantBufferMapHelper<DeferredLightingVertexConstantBuffer> helper(m_device, m_lightingVertexConstantBuffer);
@@ -248,9 +248,7 @@ void DeferredLighting::SetupMainPass(Texture* depthStencilTexture, Camera* camer
     m_device->ClearRenderTarget(m_targetLinearDepth, specularClearColour);
 
     // clear linear depth buffer from current camera (techically this is last frame's camera)
-    float zNear, zFar;
-    camera->GetZExtents(zNear, zFar);
-    float linearDepthClearColour[4] = { zFar, 0, 0, 0 };
+    float linearDepthClearColour[4] = { camera->GetZFar(), 0, 0, 0 };
     m_device->ClearRenderTarget(m_targetLinearDepth, NULL);
 
     // clear any old resources (eg. which might have been referencing the depth buffer)
