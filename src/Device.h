@@ -145,7 +145,6 @@ public:
 
     void SetCamera(Camera* camera);
 
-    void FrameClear();
     void ClearRenderTarget(Texture* texture, float* clearColour4 = NULL); // NULL = clear to clear colour
     void ClearCurrentDepthStencil();
 

@@ -1029,50 +1029,6 @@ void Device::ClearCurrentDepthStencil()
     m_immediateContext->ClearDepthStencilView(m_currentRenderTargets.m_depthStencilView, D3D11_CLEAR_DEPTH | D3D11_CLEAR_STENCIL, 1.0f, 0);
 }
 
-/*
-void Device::Clear(bool forceClearColourInsteadOfBlack) // TODO: note this clears the CURRENT target AND depth
-{
-    // 1 is particularly for diffuse so we can have a clear colour
-    // but we also need it for spec.a otherwise the pow() makes -INF and we get NANs
-    float clearColour[4] = { 0,0,0,1 };
-
-    #ifdef DEFERRED_LIGHTING
-    if (forceClearColourInsteadOfBlack)
-        memcpy(clearColour, &g_clearColour, sizeof(g_clearColour));
-    #else
-    memcpy(clearColour, &g_clearColour, sizeof(g_clearColour));
-    #endif
-
-    for (unsigned int i = 0; i < m_currentRenderTargets.m_numTargets; ++i)
-    {
-        if (i == 2) // deferred hack, initialise normals to 0,0,1
-        {
-            float normalClear[4] = { 0.5f, 0.5f, 1.0f, 1.0f };
-
-            m_immediateContext->ClearRenderTargetView(m_currentRenderTargets.m_rtView[i], normalClear);
-        }
-        else if (i == 3) // depth
-        {
-            Camera* camera = GetCamera();
-            float nearClip, farClip;
-            camera->GetZExtents(nearClip, farClip);
-
-            float depthClear[4] = { farClip, 0, 0, 0 }; // should be far clip
-
-            m_immediateContext->ClearRenderTargetView(m_currentRenderTargets.m_rtView[i], depthClear);
-        }
-        else
-            m_immediateContext->ClearRenderTargetView(m_currentRenderTargets.m_rtView[i], clearColour); // D3DXCOLOR(rgba) should work?
-    }
-
-    if (m_currentRenderTargets.m_depthStencilView) // hack?
-        m_immediateContext->ClearDepthStencilView(m_currentRenderTargets.m_depthStencilView, D3D11_CLEAR_DEPTH | D3D11_CLEAR_STENCIL, 1.0f, 0);
-
-    //Locators::Render(DirectX::XMMatrixIdentity());
-    //Text::Render3D("Hello, world", DirectX::XMLoadFloat3(&DirectX::XMFLOAT3(0, 0, 0)));
-}
-*/
-
 void Device::SetVertexShader(VertexShader* shader)
 {
     DX11VertexShader* deviceVertexShader = (DX11VertexShader*)shader;
