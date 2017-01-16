@@ -36,6 +36,7 @@
 #include "Feature/AntiAlias.h"
 #include "Feature/Bloom.h"
 #include "Feature/ChromaticShift.h"
+#include "Feature/Toon.h"
 #include "DeviceOptions.h"
 
 #include "contrib/DirectXTex/src/WICTextureLoader.h" // something portable accross win7 to win10 which also supports jpg
@@ -90,6 +91,11 @@ Device::Device(HWND hWnd, const unsigned int width, const unsigned int height, c
 
     #ifdef DEFERRED_LIGHTING
     m_deferredLighting = new DeferredLighting(this, lightingConfig);
+    #endif
+
+    #ifdef TOON
+    assert(m_deferredLighting);
+    m_effectStack->AddPostProcess(this, new Toon(this, m_deferredLighting->GetDiffuse(), m_deferredLighting->GetNormal(), m_deferredLighting->GetLinearDepth()));
     #endif
 
     #ifdef ANTI_ALIAS
@@ -1017,7 +1023,26 @@ void Device::Clear(bool forceClearColourInsteadOfBlack) // TODO: note this clear
     #endif
 
     for (unsigned int i = 0; i < m_currentRenderTargets.m_numTargets; ++i)
-        m_immediateContext->ClearRenderTargetView(m_currentRenderTargets.m_rtView[i], clearColour); // D3DXCOLOR(rgba) should work?
+    {
+        if (i == 2) // deferred hack, initialise normals to 0,0,1
+        {
+            float normalClear[4] = { 0.5f, 0.5f, 1.0f, 1.0f };
+
+            m_immediateContext->ClearRenderTargetView(m_currentRenderTargets.m_rtView[i], normalClear);
+        }
+        else if (i == 3) // depth
+        {
+            Camera* camera = GetCamera();
+            float nearClip, farClip;
+            camera->GetZExtents(nearClip, farClip);
+
+            float depthClear[4] = { farClip, 0, 0, 0 }; // should be far clip
+
+            m_immediateContext->ClearRenderTargetView(m_currentRenderTargets.m_rtView[i], depthClear);
+        }
+        else
+            m_immediateContext->ClearRenderTargetView(m_currentRenderTargets.m_rtView[i], clearColour); // D3DXCOLOR(rgba) should work?
+    }
 
     if (m_currentRenderTargets.m_depthStencilView) // hack?
         m_immediateContext->ClearDepthStencilView(m_currentRenderTargets.m_depthStencilView, D3D11_CLEAR_DEPTH | D3D11_CLEAR_STENCIL, 1.0f, 0);

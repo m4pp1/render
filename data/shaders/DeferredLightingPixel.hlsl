@@ -54,6 +54,8 @@ PSOutput main(PSInput Input)
     float3 normal   = g_normalTexture.Sample(   g_normalSampler,   Input.vUV).xyz; // TODO: any normal unpacking here
     float  depth    = g_depthTexture.Sample(    g_depthSampler,    Input.vUV).r;
 
+    normal = normalize(normal);
+
     // reconstruct position
     //float linearDepth = g_vDepthPlanes.y / (depth - g_vDepthPlanes.x); // reading from dx depth buffer
     float linearDepth = depth; // reading from our linear depth buffer

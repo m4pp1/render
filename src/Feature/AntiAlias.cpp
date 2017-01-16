@@ -12,7 +12,7 @@ AntiAlias::AntiAlias(Device* device, Texture* normals)
     ,   m_normals(normals)
 {
     std::vector<std::string> defines;
-    m_effect = new FullScreenEffect(device, "AntiAliasVertex.hlsl", "AntiAliasPixel.hlsl", defines);
+    m_effect = new FullScreenEffect(device, "GenericUVVertex.hlsl", "AntiAliasPixel.hlsl", defines);
 
     AntiAliasConstantBuffer cb;
     cb.m_pixelSize.x = 1.0f / (float)device->GetWidth();

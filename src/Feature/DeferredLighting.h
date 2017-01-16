@@ -32,7 +32,9 @@ public:
 
     void SetDeferredLights(const Light* lights, const size_t numLights); // TODO: fix decl order
 
+    Texture* GetDiffuse() { return m_targetDiffuse; }
     Texture* GetNormal() { return m_targetNormal; }
+    Texture* GetLinearDepth() { return m_targetLinearDepth; }
 
 private:
     // see cbPerFrame in DeferredLightingVertex.hlsl

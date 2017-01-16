@@ -1,0 +1,41 @@
+// copy of AntiAlias.h
+#include "stdafx.h"
+#pragma once
+
+#include "Feature/PostProcess.h"
+
+class Device;
+class FullScreenEffect;
+class ConstantBuffer;
+class TextureSampler;
+class Texture;
+
+class Toon : public PostProcess
+{
+public:
+    Toon(Device* device, Texture* diffuse, Texture* normals, Texture* linearDepth);
+    ~Toon();
+
+    virtual const char* GetName() const { return "Toon"; }
+    virtual void Render(Device* device, Texture* source, Texture* target);
+
+private:
+    Texture* m_diffuse;
+    Texture* m_normals;
+    Texture* m_linearDepth;
+    Texture* m_toonLumTexture;
+
+    struct ToonConstantBuffer
+    {
+        DirectX::XMFLOAT2   m_pixelSize;
+        float               m_normalMult;
+        float               m_depthMult;
+        float               m_outlineThreshold;
+    } m_cbCopy;
+
+    FullScreenEffect* m_effect;
+    ConstantBuffer* m_ToonConstantBuffer;
+    TextureSampler* m_ToonTextureSampler;
+
+    bool m_enabled;
+};

@@ -1,5 +1,7 @@
 // pretty literal copy from http://gamedevs.org/uploads/deferred-shading-tutorial.pdf
 
+#include "Lighting.hlsl"
+
 Texture2D    g_normalTexture : register(t0);
 SamplerState g_normalSampler : register(s0);
 
@@ -26,13 +28,14 @@ float4 main(PS_INPUT Input) : SV_TARGET
     };
 
     // sample centre
-    float4 centre = g_normalTexture.Sample(g_normalSampler, Input.uv);
+    float3 centre = g_normalTexture.Sample(g_normalSampler, Input.uv).xyz;
     float factor = 0;
 
     // sample 4 neighbours (these could be non-dependant reads)
     for (int i = 0; i < 4; i++)
     {
-        float4 t = g_normalTexture.Sample(g_normalSampler, Input.uv + delta[i] * pixel_size);
+        // tbh UnpackNormal() does't have much effect, but is more correct
+        float3 t = UnpackNormal(g_normalTexture.Sample(g_normalSampler, Input.uv + delta[i] * pixel_size).xyz);
         t -= centre;
         factor += dot(t, t);
     }

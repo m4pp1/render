@@ -142,7 +142,7 @@ float3 ApplyLighting(
     // in practice the optimiser is insanely good at removing all this)
     PixelData pix;
     pix.vPositionView = vPositionView;
-    pix.vNormalView = UnpackNormal(vNormalView);
+    pix.vNormalView = UnpackNormal(vNormalView); // TODO: weird to have the Unpack here? should be in DeferredLightingPixel.hlsl
     pix.vDiffuseColour = vDiffuseColour;
     pix.vSpecularColour = vSpecularColour;
     pix.fSpecularPower = UnpackSpecPower(fSpecularPower);

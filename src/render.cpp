@@ -11,6 +11,7 @@
 #include "DebugUtil/Locators.h"
 #include "DebugUtil/Log.h"
 #include "DebugUtil/Sphere.h"
+#include "DebugUtil/Text.h"
 #include "Mesh/Mesh.h"
 #include "Light/Light.h"
 
@@ -19,6 +20,7 @@
 
 const int DisplayW = 1024;
 const int DisplayH = 768;
+float ambient = 0.2f;
 
 //#define GLOBAL_POS_LIGHT
 
@@ -92,7 +94,7 @@ private:
     LARGE_INTEGER m_frequency;
 };
 
-DirectX::XMFLOAT3 TransformLight(const DirectX::XMFLOAT3& light, Camera& camera, bool addDebugMarker)
+DirectX::XMFLOAT3 TransformLight(const DirectX::XMFLOAT3& light, Camera& camera, float sceneRadius, bool addDebugMarker)
 {
     // get ready
     DirectX::XMMATRIX viewMatrixRotation = camera.GetViewMatrix();
@@ -101,7 +103,7 @@ DirectX::XMFLOAT3 TransformLight(const DirectX::XMFLOAT3& light, Camera& camera,
     bool worldSpaceLight = (GetAsyncKeyState(VK_SHIFT) != 0);
 
     // set our light
-    DirectX::XMVECTOR lightVector = DirectX::XMLoadFloat3(&DirectX::XMFLOAT3(-1, 1.0f, 0));
+    DirectX::XMVECTOR lightVector = DirectX::XMLoadFloat3(&light);
     DirectX::XMVECTOR orgLightVector = lightVector;
 
     // transform the light
@@ -113,7 +115,7 @@ DirectX::XMFLOAT3 TransformLight(const DirectX::XMFLOAT3& light, Camera& camera,
     // debug: render the light's position
     if (addDebugMarker)
     {
-        DirectX::XMMATRIX locatorMatrix = DirectX::XMMatrixTranslationFromVector(DirectX::XMVectorScale(orgLightVector, 25.0f));
+        DirectX::XMMATRIX locatorMatrix = DirectX::XMMatrixTranslationFromVector(DirectX::XMVectorScale(orgLightVector, sceneRadius));
         DirectX::XMMATRIX invViewMatrix = DirectX::XMMatrixInverse(NULL, viewMatrixRotation);
         if (worldSpaceLight == FALSE)
             locatorMatrix = DirectX::XMMatrixMultiply(locatorMatrix, invViewMatrix);
@@ -126,9 +128,8 @@ DirectX::XMFLOAT3 TransformLight(const DirectX::XMFLOAT3& light, Camera& camera,
     return ret;
 }
 
-void SetGlobalLights(Device& device, Camera& camera)
+void SetGlobalLights(Device& device, Camera& camera, float sceneRadius)
 {
-    float ambient = 0.2f;
     DirectX::XMFLOAT3 ambientLight = DirectX::XMFLOAT3(ambient, ambient, ambient);
 
     Light light;
@@ -139,7 +140,8 @@ void SetGlobalLights(Device& device, Camera& camera)
 
     Locators::Queue(DirectX::XMMatrixTranslation(light.m_vector.x, light.m_vector.y, light.m_vector.z));
 #else
-    light.m_vector = TransformLight(DirectX::XMFLOAT3(-1, 1.0f, 0), camera, true);
+    //light.m_vector = TransformLight(DirectX::XMFLOAT3(-1, 1.0f, 0), camera, sceneRadius, true);
+    light.m_vector = TransformLight(DirectX::XMFLOAT3(0.5f, 1.0f, -0.5f), camera, sceneRadius, true);
     light.m_isPoint = false;
 #endif
     light.m_colour = DirectX::XMFLOAT3(1.0f, 1.0f, 1.0f);
@@ -237,10 +239,11 @@ int APIENTRY wWinMain(_In_ HINSTANCE hInstance,
     lightingConfig.AddDirLight();
     #endif
 
+redo:
     Device device(hWnd, DisplayW, DisplayH, lightingConfig); // additional scope block to ensure device is destructed last
     {
         Scene scene;
-        //scene.Import("models\\duck.dae");
+        //scene.Import("models\\duck.dae"); g_cameraRot = DirectX::XMFLOAT3(-2.86f, 0, 0.38f); g_cameraZoom = 1.56f; ambient = 0.3f;
         //scene.Import("models\\teapots.dae");
         //scene.Import("models\\hierarchy.lwo");
         //scene.Import("models\\kwxport_test_vcolors.dae");
@@ -253,7 +256,7 @@ int APIENTRY wWinMain(_In_ HINSTANCE hInstance,
         //scene.Import("models\\karen\\Karen_Suit.dae"); g_cameraZoom = 1.0f;
         //scene.Import("models\\cube\\normal\\cube.fbx");
         //scene.Import("models\\cube\\spec\\cube.fbx");
-        //scene.Import("models\\acc\\PC_ShaoJun.psk");
+        //scene.Import("models\\acc\\PC_ShaoJun.psk"); g_cameraRot = DirectX::XMFLOAT3((float)-M_PI, 0, 0); g_cameraZoom = 37.5f; ambient = 0.3f;
         scene.Import("models\\acc\\PC_Orelov.psk"); g_cameraRot = DirectX::XMFLOAT3((float)-M_PI, 0, 0); g_cameraZoom = 37.5f;
 
         Bounds sceneBounds = scene.CalcBounds();
@@ -440,7 +443,7 @@ int APIENTRY wWinMain(_In_ HINSTANCE hInstance,
             device.Clear();
             device.SetPerFrameConstants();
 
-            SetGlobalLights(device, camera);
+            SetGlobalLights(device, camera, sceneRadius);
             SetDeferredLights(device, camera, sceneCentre, dt);
 
             Locators::Queue(DirectX::XMMatrixIdentity());
@@ -452,7 +455,14 @@ int APIENTRY wWinMain(_In_ HINSTANCE hInstance,
 
             //Sphere::Queue(sceneCentre, 20.0f, true); // test sphere
 
+            char a[64];
+            sprintf_s(a, "cameraRot: %.02f, %.02f, %.02f cameraZoom: %.02f", g_cameraRot.x, g_cameraRot.y, g_cameraRot.z, g_cameraZoom);
+            Text::Render2D(a, DirectX::XMLoadFloat3(&DirectX::XMFLOAT3(-1.0f, -0.95f, 0)), DirectX::XMFLOAT4(1, 1, 1, 1));
+
             device.Present();
+
+            if (GetAsyncKeyState('R'))
+                goto redo;
         }
     }
 
