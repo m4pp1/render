@@ -1002,7 +1002,7 @@ void Device::BeginFrame()
     Texture* mrt[] = { head };
     SetRenderTargets(mrt, ARRAY_SIZE(mrt), m_depthStencilTexture);
 
-    ClearTexture(head);
+    ClearRenderTarget(head, NULL);
 #endif
 
     ClearCurrentDepthStencil();

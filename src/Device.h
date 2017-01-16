@@ -145,7 +145,7 @@ public:
 
     void SetCamera(Camera* camera);
 
-    void ClearRenderTarget(Texture* texture, float* clearColour4 = NULL); // NULL = clear to clear colour
+    void ClearRenderTarget(Texture* texture, float* clearColour4); // NULL clearColour4 = clear to clear colour
     void ClearCurrentDepthStencil();
 
     // these two functions work will use the current camera to set per frame data

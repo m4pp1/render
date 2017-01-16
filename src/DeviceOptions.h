@@ -3,9 +3,8 @@
 #define DEFERRED_LIGHTING
 //#define DEFERRED_LIGHTING_DEBUG_POS_BUFFER
 
-#define TOON
-
-#ifdef DEFERRED_LIGHTING // this uses normals, so we need deferred render
+#ifdef DEFERRED_LIGHTING // these use normals, so we need deferred render
+    #define TOON
     #define ANTI_ALIAS
 #endif
 
