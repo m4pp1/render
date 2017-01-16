@@ -243,7 +243,7 @@ redo:
     Device device(hWnd, DisplayW, DisplayH, lightingConfig); // additional scope block to ensure device is destructed last
     {
         Scene scene;
-        //scene.Import("models\\duck.dae"); g_cameraRot = DirectX::XMFLOAT3(-2.86f, 0, 0.38f); g_cameraZoom = 1.56f; ambient = 0.3f;
+        //scene.Import("models\\duck.dae"); g_cameraRot = DirectX::XMFLOAT3(-2.86f, 0, 0.38f); g_cameraZoom = 1.56f; ambient = 0.01f;
         //scene.Import("models\\teapots.dae");
         //scene.Import("models\\hierarchy.lwo");
         //scene.Import("models\\kwxport_test_vcolors.dae");

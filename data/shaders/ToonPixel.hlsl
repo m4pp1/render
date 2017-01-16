@@ -99,7 +99,7 @@ float4 main(PS_INPUT Input) : SV_TARGET
     factor += neighbourSampleR(g_depthTexture, g_depthSampler, Input.uv) * g_depthMult;
 
     if (factor > g_outlineThreshold)
-        colour = float3(1, 1, 1);
+        colour = float3(0, 0, 0); // 1,1,1 also looks okay, but obviously blooms
 
     return float4(colour, 1);
 }
