@@ -993,7 +993,7 @@ void Device::UnmapGenericBuffer(DX11Buffer* buffer)
 void Device::BeginFrame()
 {
 #ifdef DEFERRED_LIGHTING
-    m_deferredLighting->SetupMainPass(m_depthStencilTexture);
+    m_deferredLighting->SetupMainPass(m_depthStencilTexture, GetCamera());
 #else
     // set the render target as the back buffer
     assert(m_depthStencilTexture);
@@ -1001,7 +1001,11 @@ void Device::BeginFrame()
     Texture* head = m_effectStack->GetHead();
     Texture* mrt[] = { head };
     SetRenderTargets(mrt, ARRAY_SIZE(mrt), m_depthStencilTexture);
+
+    ClearTexture(head);
 #endif
+
+    ClearCurrentDepthStencil();
 
     Line::BeginFrame();
     Locators::BeginFrame();
@@ -1009,6 +1013,23 @@ void Device::BeginFrame()
     Sphere::BeginFrame();
 }
 
+void Device::ClearRenderTarget(Texture* texture, float* clearColour4)
+{
+    assert(texture->GetType() == Texture::RenderTarget);
+
+    if (clearColour4 == NULL)
+        clearColour4 = g_clearColour;
+
+    DX11RenderTargetTexture* dxTexture = (DX11RenderTargetTexture*)texture;
+    m_immediateContext->ClearRenderTargetView(dxTexture->m_renderTargetView, clearColour4);
+}
+
+void Device::ClearCurrentDepthStencil()
+{
+    m_immediateContext->ClearDepthStencilView(m_currentRenderTargets.m_depthStencilView, D3D11_CLEAR_DEPTH | D3D11_CLEAR_STENCIL, 1.0f, 0);
+}
+
+/*
 void Device::Clear(bool forceClearColourInsteadOfBlack) // TODO: note this clears the CURRENT target AND depth
 {
     // 1 is particularly for diffuse so we can have a clear colour
@@ -1050,6 +1071,7 @@ void Device::Clear(bool forceClearColourInsteadOfBlack) // TODO: note this clear
     //Locators::Render(DirectX::XMMatrixIdentity());
     //Text::Render3D("Hello, world", DirectX::XMLoadFloat3(&DirectX::XMFLOAT3(0, 0, 0)));
 }
+*/
 
 void Device::SetVertexShader(VertexShader* shader)
 {

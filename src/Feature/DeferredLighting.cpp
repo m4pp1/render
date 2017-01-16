@@ -234,12 +234,29 @@ void DeferredLighting::SetPerFrameDeferredConstants(Camera* camera, const Direct
     }
 }
 
-void DeferredLighting::SetupMainPass(Texture* depthStencilTexture)
+void DeferredLighting::SetupMainPass(Texture* depthStencilTexture, Camera* camera)
 {
     m_device->PushDebugEvent("Deferred render");
 
+    // clear all buffers to sensible defaults
+    float specularClearColour[4] = { 0, 0, 0, 1 };
+    float normalClear[4] = { 0.5f, 0.5f, 1.0f, 1.0f }; // see PackNormal() in Lighting.hlsl
+
+    m_device->ClearRenderTarget(m_targetDiffuse, NULL); // explicitly clear diffuse to clear colour
+    m_device->ClearRenderTarget(m_targetSpecular, specularClearColour);
+    m_device->ClearRenderTarget(m_targetNormal, normalClear);
+    m_device->ClearRenderTarget(m_targetLinearDepth, specularClearColour);
+
+    // clear linear depth buffer from current camera (techically this is last frame's camera)
+    float zNear, zFar;
+    camera->GetZExtents(zNear, zFar);
+    float linearDepthClearColour[4] = { zFar, 0, 0, 0 };
+    m_device->ClearRenderTarget(m_targetLinearDepth, NULL);
+
+    // clear any old resources (eg. which might have been referencing the depth buffer)
     m_device->ClearShaderResources();
 
+    // set render targets
     Texture* mrt[] =
     {
         m_targetDiffuse,
@@ -257,7 +274,7 @@ void DeferredLighting::SetupMainPass(Texture* depthStencilTexture)
     m_device->PushDepthStencilState(m_mainSceneDepthStencilState, 0x80);
 }
 
-void DeferredLighting::ApplyLighting(Texture* defaultTargetView, Texture* depthStencilTexture)
+void DeferredLighting::ApplyLighting(Texture* lightTarget, Texture* depthStencilTexture)
 {
     m_device->PopDepthStencilState();
     m_device->PopDebugEvent();
@@ -267,15 +284,15 @@ void DeferredLighting::ApplyLighting(Texture* defaultTargetView, Texture* depthS
     // nb. set depthstencil to null to 
     Texture* mrt[] =
     {
-        defaultTargetView,
+        lightTarget,
         #ifdef DEFERRED_LIGHTING_DEBUG_POS_BUFFER
         m_targetPosition2,
         #endif
     };
     m_device->SetRenderTargets(mrt, ARRAY_SIZE(mrt), NULL);
 
-    // clear the back buffer to the clear colour
-    m_device->Clear(true);
+    // clear the lightTarget to the clear colour
+    m_device->ClearRenderTarget(lightTarget, NULL);
 
     // nb. we CANNOT use the stencil buffer if we're using the default dx depth buffer
     // as we read from it in the shader - by dx rules this means it's an input and output, which is invalid

@@ -440,7 +440,6 @@ redo:
 
             device.BeginFrame();
 
-            device.Clear();
             device.SetPerFrameConstants();
 
             SetGlobalLights(device, camera, sceneRadius);

@@ -46,9 +46,8 @@ Toon::~Toon()
     delete m_effect;
 }
 
-void Scroll(char down, char up, float& num)
+void Scroll(char down, char up, float& num, float delta)
 {
-    float delta = 0.01f;
     if (GetAsyncKeyState(down))
         num -= delta;
     if (GetAsyncKeyState(up))
@@ -59,13 +58,14 @@ void Toon::Render(Device* device, Texture* source, Texture* target)
 {
     ScopedDebugEvent marker(device, "Toon");
 
-    Scroll('1', '2', m_cbCopy.m_normalMult);
-    Scroll('3', '4', m_cbCopy.m_depthMult);
-    Scroll('5', '6', m_cbCopy.m_outlineThreshold);
+    float delta = 0.01f;
+    Scroll('1', '2', m_cbCopy.m_normalMult, delta);
+    Scroll('3', '4', m_cbCopy.m_depthMult, delta);
+    Scroll('5', '6', m_cbCopy.m_outlineThreshold, delta);
 
     char buf[64];
-    sprintf_s(buf, "normalX: %.02f depthX: %.02f, threshold: %.02f", m_cbCopy.m_normalMult, m_cbCopy.m_depthMult, m_cbCopy.m_outlineThreshold);
-    Text::Render2D(buf, DirectX::XMLoadFloat2(&DirectX::XMFLOAT2(0.0f, 0.9f)), DirectX::XMFLOAT4(1, 1, 1, 1));
+    sprintf_s(buf, "TOON: normalX: %.02f depthX: %.02f, threshold: %.02f", m_cbCopy.m_normalMult, m_cbCopy.m_depthMult, m_cbCopy.m_outlineThreshold);
+    Text::Render2D(buf, DirectX::XMLoadFloat2(&DirectX::XMFLOAT2(-1.0f, 0.9f)), DirectX::XMFLOAT4(1, 1, 1, 1));
 
     m_enabled = (GetAsyncKeyState(VK_CONTROL) == 0);
 
