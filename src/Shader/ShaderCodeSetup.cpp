@@ -30,6 +30,7 @@ ShaderCodeSetup::ShaderCodeSetup(const ShaderType type, std::string filename, co
     {
         m_file = FileSystem::GetAppDataPath().c_str();
         m_file.append("\\");
+        m_file.append("Shaders\\");
     }
     m_file.append(filename);
 }
