@@ -3,6 +3,7 @@
 //--------------------------------------------------------------------------------------
 
 //#define CHEAP_BLINN_PHONG
+//#define GAMMA_CONVERSION_IN_SHADER // USE_SRGB is preferable
 
 struct LightData
 {
@@ -131,6 +132,24 @@ float3 ApplyPosLight(
     return colour * fFalloffMultiplier;
 }
 
+float3 GammaToLinear(float3 colour)
+{
+#ifdef GAMMA_CONVERSION_IN_SHADER
+    return pow(colour, 2.2f);
+#else
+    return colour;
+#endif
+}
+
+float3 LinearToGamma(float3 colour)
+{
+#ifdef GAMMA_CONVERSION_IN_SHADER
+    return pow(colour, 1.0f / 2.2f);
+#else
+    return colour;
+#endif
+}
+
 float3 ApplyLighting(
     float3 vPositionView,
     float3 vNormalView,
@@ -143,14 +162,14 @@ float3 ApplyLighting(
     PixelData pix;
     pix.vPositionView = vPositionView;
     pix.vNormalView = vNormalView;
-    pix.vDiffuseColour = vDiffuseColour;
+    pix.vDiffuseColour = GammaToLinear(vDiffuseColour);
     pix.vSpecularColour = vSpecularColour;
     pix.fSpecularPower = fSpecularPower;
 
     float3 colour = float3(0, 0, 0);
     
     #if defined(AMBIENT_LIGHTING)
-    colour += vDiffuseColour.rgb * g_vAmbient;
+    colour += pix.vDiffuseColour * g_vAmbient;
     #endif
 
     #if   defined(APPLY_LIGHT_DIR_0)
@@ -165,5 +184,5 @@ float3 ApplyLighting(
     colour += ApplyPosLight(pix, g_lights[1]);
     #endif
 
-    return colour;
+    return LinearToGamma(colour);
 }

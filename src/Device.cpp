@@ -52,6 +52,66 @@ float g_clearColour[4] = { 0, 0.2f, 0.4f, 1.0f };
 const float Device::s_specPowerRangeMin = 0.1f;
 const float Device::s_specPowerRangeMax = 1000.0f;
 
+DXGI_FORMAT SRGBiseFormat(DXGI_FORMAT format)
+{
+#ifdef USE_SRGB
+    switch (format)
+    {
+    case DXGI_FORMAT_R8G8B8A8_UNORM:
+        return DXGI_FORMAT_R8G8B8A8_UNORM_SRGB;
+
+    case DXGI_FORMAT_R8G8B8A8_UNORM_SRGB:
+        break; // already converted to SRGB by something else, ok
+
+    case DXGI_FORMAT_R32G32B32A32_FLOAT:
+    case DXGI_FORMAT_R32_FLOAT:
+        break; // floats, don't need to be SRGB as they have plenty of range, ok
+
+    default:
+        assert(false); // unhandled
+    }
+#endif
+
+    return format;
+}
+
+float SRGBiseChannel(float val)
+{
+#ifdef USE_SRGB
+    #if 1
+    const float gamma = 2.2f;
+    return powf(val, gamma);
+    #else
+    // SRGB is not exactly gamma 2.2
+    // from https://gamedevdaily.io/the-srgb-learning-curve-773b7f68cf7a#.wi26yjg8t
+    // apparently this is what D3DX_FLOAT_to_SRGB does
+    // haha, this looks worse - the clear colour comes out too bright
+    if (val < 0.0031308f)
+        val *= 12.92f;
+    else
+        val = 1.055f * pow(val, 1.0f / 2.4f) - 0.055f;
+    return val;
+    #endif
+#else
+    return val;
+#endif
+}
+
+// tbh, i'm not certain about this one
+// you'd think since the clear colour needs to go through it, that lighting would too
+DirectX::XMFLOAT3 SRGBiseColour(const DirectX::XMFLOAT3& colour)
+{
+#if defined(USE_SRGB) && 0 // leaving this off as imo looks better without it and is simpler
+    DirectX::XMFLOAT3 newCol;
+    newCol.x = SRGBiseChannel(colour.x);
+    newCol.y = SRGBiseChannel(colour.y);
+    newCol.z = SRGBiseChannel(colour.z);
+    return newCol;
+#else
+    return colour;
+#endif
+}
+
 Device::Device(HWND hWnd, const unsigned int width, const unsigned int height, const LightingConfig& lightingConfig)
     :   m_width(width)
     ,   m_height(height)
@@ -206,7 +266,7 @@ void Device::CreateSwapChain(HWND hWnd)
 #if 0 // debug
     sd.BufferDesc.Format = DXGI_FORMAT_R16G16B16A16_FLOAT;
 #else
-    sd.BufferDesc.Format = DXGI_FORMAT_R8G8B8A8_UNORM;
+    sd.BufferDesc.Format = SRGBiseFormat(DXGI_FORMAT_R8G8B8A8_UNORM);
 #endif
 
     sd.BufferDesc.RefreshRate.Numerator = 60;
@@ -561,6 +621,7 @@ Texture* Device::CreateTexture(const std::string& filename, const bool isCubeMap
 Texture* Device::CreateRenderTarget(const ResourceName& debugName, const unsigned int width, const unsigned int height, RenderTargetFormat format)
 {
     DXGI_FORMAT dxFormat;
+    bool applySRGB = true;
 
     switch (format)
     {
@@ -578,7 +639,9 @@ Texture* Device::CreateRenderTarget(const ResourceName& debugName, const unsigne
         break;
 
     case RenderTargetFormat_ARGB_U8:
+    case RenderTargetFormat_ARGB_U8_Linear:
         dxFormat = DXGI_FORMAT_R8G8B8A8_UNORM;
+        applySRGB = (format != RenderTargetFormat_ARGB_U8_Linear);
         break;
 
     case RenderTargetFormat_R_F32:
@@ -590,10 +653,13 @@ Texture* Device::CreateRenderTarget(const ResourceName& debugName, const unsigne
         break;
     }
 
+    if (applySRGB)
+        dxFormat = SRGBiseFormat(dxFormat);
+
     return InternalCreateRenderTarget(debugName, width, height, dxFormat);
 }
 
-Texture* Device::InternalCreateRenderTarget(const ResourceName& debugName, const unsigned int width, const unsigned int height, const DXGI_FORMAT format, ID3D11Texture2D* existingTexture, bool existingIsBackBuffer)
+Texture* Device::InternalCreateRenderTarget(const ResourceName& debugName, const unsigned int width, const unsigned int height, DXGI_FORMAT format, ID3D11Texture2D* existingTexture, bool existingIsBackBuffer)
 {
     // Texture
     ID3D11Texture2D* dxDstTexture = existingTexture;
@@ -665,7 +731,7 @@ Texture* Device::InternalCreateRenderTarget(const ResourceName& debugName, const
     std::string name = "RenderTarget";
 #endif
 
-    DX11RenderTargetTexture* deviceTexture = DX11RenderTargetTexture::Create(m_device, name, dxShaderResourceView, dxRenderTargetView, width, height, Texture::RenderTarget, existingIsBackBuffer);
+    DX11RenderTargetTexture* deviceTexture = DX11RenderTargetTexture::Create(m_device, name, dxShaderResourceView, dxRenderTargetView, format, width, height, Texture::RenderTarget, existingIsBackBuffer);
 
     if (existingTexture == NULL)
         dxDstTexture->Release();
@@ -751,6 +817,10 @@ ID3D11ShaderResourceView* Device::LoadTexture(LPCTSTR srcFile)
         HRESULT hr = DirectX::LoadFromTGAFile(srcFile, &meta, scratch);
         assert(SUCCEEDED(hr));
 
+        // convert everything but normal maps to srgb
+        if (wcsncmp(tail-6, L"_N", 2))
+            meta.format = SRGBiseFormat(meta.format);
+
         D3D11_TEXTURE2D_DESC desc;
         desc.Width = (UINT)meta.width;
         desc.Height = (UINT)meta.height;
@@ -794,14 +864,44 @@ ID3D11ShaderResourceView* Device::LoadTexture(LPCTSTR srcFile)
     {
         ID3D11Resource* texture;
 
+        #ifdef USE_SRGB
+        unsigned int loadFlags = DirectX::WIC_LOADER_FORCE_SRGB;
+
+        if (!wcscmp(srcFile, L"ToonLum.bmp") || !wcscmp(srcFile, L"polygonum-persicaria-leaf-bump.jpg") )
+            loadFlags = 0;
+
+        HRESULT hr = DirectX::CreateWICTextureFromFileEx(
+            m_device,
+            srcFile,
+            0,                          // maxsize: according to https://directxtex.codeplex.com/wikipage?title=WICTextureLoader, 0 is no limit
+            D3D11_USAGE_DEFAULT,        // Usage: as above
+            D3D11_BIND_SHADER_RESOURCE, // BindFlags: as above
+            0,                          // CPUAccessFlags
+            0, // miscFlags
+            loadFlags,
+            &texture,
+            &view);
+        #else   
         HRESULT hr = DirectX::CreateWICTextureFromFile(
             m_device,
             srcFile,
             &texture,
             &view);
+        #endif
         assert(SUCCEEDED(hr));
 
         SetDebugObjectName(texture, srcFile);
+
+        #if 1 // debug: see what desc.Format comes out
+        ID3D11Texture2D* texture2D = NULL;
+        texture->QueryInterface<ID3D11Texture2D>(&texture2D);
+        assert(texture2D);
+
+        D3D11_TEXTURE2D_DESC desc;
+        texture2D->GetDesc(&desc);
+
+        texture2D->Release();
+        #endif
 
         texture->Release(); // View will keep a ref to the texture
     }
@@ -1021,6 +1121,19 @@ void Device::ClearRenderTarget(Texture* texture, float* clearColour4)
         clearColour4 = g_clearColour;
 
     DX11RenderTargetTexture* dxTexture = (DX11RenderTargetTexture*)texture;
+
+#ifdef USE_SRGB
+    float srgbClearColour4[4];
+    if (dxTexture->m_format == DXGI_FORMAT_R8G8B8A8_UNORM_SRGB)
+    {
+        srgbClearColour4[0] = SRGBiseChannel(clearColour4[0]);
+        srgbClearColour4[1] = SRGBiseChannel(clearColour4[1]);
+        srgbClearColour4[2] = SRGBiseChannel(clearColour4[2]);
+        srgbClearColour4[3] = clearColour4[3];
+        clearColour4 = srgbClearColour4;
+    }
+#endif
+
     m_immediateContext->ClearRenderTargetView(dxTexture->m_renderTargetView, clearColour4);
 }
 
@@ -1216,7 +1329,7 @@ void Device::SetGlobalLights(const DirectX::XMFLOAT3& ambient, const Light** lig
 
         Camera* camera = GetCamera();
 
-        cb->m_ambient = ambient;
+        cb->m_ambient = SRGBiseColour(ambient);
 
         cb->m_specPowerRange.x = s_specPowerRangeMin;
         cb->m_specPowerRange.y = s_specPowerRangeMax;
@@ -1243,7 +1356,7 @@ void Device::SetGlobalLights(const DirectX::XMFLOAT3& ambient, const Light** lig
                 data.m_lightPosDir = lights[i]->m_vector;
             }
 
-            data.m_lightColour = lights[i]->m_colour;
+            data.m_lightColour = SRGBiseColour(lights[i]->m_colour);
         }
     }
     SetPixelConstantBuffer(PixelConstantBufferID_Lighting, m_lightingPixelConstantBuffer);

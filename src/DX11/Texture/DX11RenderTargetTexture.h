@@ -5,9 +5,11 @@ class DX11RenderTargetTexture : public DX11Texture
 {
 public:
     ID3D11RenderTargetView* m_renderTargetView;
+    DXGI_FORMAT m_format;
 
-    DX11RenderTargetTexture(const std::string& name, UINT width, UINT height, const Type type, const bool isBackBuffer)
+    DX11RenderTargetTexture(const std::string& name, DXGI_FORMAT format, UINT width, UINT height, const Type type, const bool isBackBuffer)
         :   DX11Texture(name, width, height, type, isBackBuffer)
+        ,   m_format(format)
     {
 
     }
@@ -22,12 +24,13 @@ public:
         const std::string& name, 
         ID3D11ShaderResourceView* shaderResourceView, 
         ID3D11RenderTargetView* renderTargetView,
+        const DXGI_FORMAT format,
         const UINT width, const UINT height, const Type type, const bool isBackBuffer)
     {
         assert(shaderResourceView || isBackBuffer);
         assert(renderTargetView);
 
-        DX11RenderTargetTexture* deviceTexture = new DX11RenderTargetTexture(name, width, height, type, isBackBuffer);
+        DX11RenderTargetTexture* deviceTexture = new DX11RenderTargetTexture(name, format, width, height, type, isBackBuffer);
         deviceTexture->m_shaderResourceView = shaderResourceView;
         deviceTexture->m_renderTargetView = renderTargetView;
         return deviceTexture;

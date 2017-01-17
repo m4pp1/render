@@ -46,7 +46,7 @@ DeferredLighting::DeferredLighting(Device* device, const LightingConfig& globalL
 
     m_targetDiffuse = device->CreateRenderTarget(ResourceName("DeferredDiffuse"), device->GetWidth(), device->GetHeight(), Device::RenderTargetFormat_ARGB_U8);
     m_targetSpecular = device->CreateRenderTarget(ResourceName("DeferredSpecular"), device->GetWidth(), device->GetHeight(), Device::RenderTargetFormat_ARGB_U8);
-    m_targetNormal = device->CreateRenderTarget(ResourceName("DeferredNormal"), device->GetWidth(), device->GetHeight(), Device::RenderTargetFormat_ARGB_U8);
+    m_targetNormal = device->CreateRenderTarget(ResourceName("DeferredNormal"), device->GetWidth(), device->GetHeight(), Device::RenderTargetFormat_ARGB_U8_Linear);
     m_targetLinearDepth = device->CreateRenderTarget(ResourceName("Depth"), device->GetWidth(), device->GetHeight(), Device::RenderTargetFormat_R_F32);
     #ifdef DEFERRED_LIGHTING_DEBUG_POS_BUFFER
     m_targetPosition1 = device->CreateRenderTarget(ResourceName("DeferredPos1"), device->GetWidth(), device->GetHeight(), Device::RenderTargetFormat_ARGB_F32);
