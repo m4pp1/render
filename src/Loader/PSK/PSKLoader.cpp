@@ -186,17 +186,21 @@ void ImportPSK(const char* filename, SceneObject* attachObject)
         {
             VMaterial* srcMaterial = &mats[0];
 
-            TextureSetup textureSetup;
-            textureSetup.m_path = srcMaterial->MaterialName;
-            textureSetup.m_path.append(".tga");
+            {
+                TextureSetup textureSetup;
+                textureSetup.m_path = srcMaterial->MaterialName;
+                textureSetup.m_path.append(".tga");
 
-            material->SetMaterialSlotData(MaterialSlotID_Diffuse0, textureSetup);
+                material->SetMaterialSlotData(MaterialSlotID_Diffuse0, textureSetup);
+            }
 
             if (PSKLoaderDebug_UseNormalMap)
             {
+                TextureSetup textureSetup;
                 textureSetup.m_path = srcMaterial->MaterialName;
                 textureSetup.m_path.append("_N");
                 textureSetup.m_path.append(".tga");
+                textureSetup.m_forceLinear = true;
 
                 FILE* fin;
                 if (!fopen_s(&fin, textureSetup.m_path.c_str(), "rb"))

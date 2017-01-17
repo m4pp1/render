@@ -7,12 +7,14 @@ struct TextureSetup
 {
     TextureSetup()
         : m_isCubeMap(false)
+        , m_forceLinear(false)
         , m_uvSource(0)
     {
     }
 
     std::string             m_path;
     bool                    m_isCubeMap;
+    bool                    m_forceLinear; // otherwise if USE_SRGB is defined, we will load as SRGB texture
     TextureSamplerSetup     m_sampler;
     unsigned int            m_uvSource; // ie. 0=TEXCOORD0 etc
 };

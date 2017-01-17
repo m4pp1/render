@@ -147,6 +147,12 @@ Material* AssImpLoadMaterial(aiMaterial* data, const std::string& name)
                     TextureSetup textureSetup;
                     PopulateTextureSetup(textureSetup, data, texType, t);
 
+                    if (texType == aiTextureType_NORMALS ||
+                        texType == aiTextureType_HEIGHT)
+                    {
+                       textureSetup.m_forceLinear = true;
+                    }
+
                     MaterialSlotID materialSlotID = Convert(texType, t);
                     material->SetMaterialSlotData(materialSlotID, textureSetup);
                 }

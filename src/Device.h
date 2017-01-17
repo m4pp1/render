@@ -124,7 +124,7 @@ public:
     VertexShader* CreateVertexShader(ShaderCode* shaderCode, bool assertOnError = true);
     PixelShader* CreatePixelShader(ShaderCode* shaderCode, bool assertOnError = true);
 
-    Texture* CreateTexture(const std::string& filename, const bool isCubeMap);
+    Texture* CreateTexture(const std::string& filename, const bool isCubeMap, const bool forceLinear); // see LoadTexture(), below, for forceLinear meaning
     TextureSampler* CreateTextureSampler(const TextureSamplerSetup& samplerSetup);
     Texture* CreateRenderTarget(const ResourceName& debugName, const unsigned int width, const unsigned int height, RenderTargetFormat format);
     Texture* CreateDepthBuffer(const ResourceName& debugName, const unsigned int width, const unsigned int height);
@@ -202,7 +202,7 @@ public:
     void Present();
 
 protected:
-    struct ID3D11ShaderResourceView* LoadTexture(LPCTSTR srcFile);
+    struct ID3D11ShaderResourceView* LoadTexture(LPCTSTR srcFile, const bool forceLinear); // pass forceLinear=true for normal maps, or anything which isn't srgb
     void PopulateDesc(struct ID3D11ShaderResourceView* view, struct D3D11_TEXTURE2D_DESC& desc);
     
 private:

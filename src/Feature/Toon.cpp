@@ -33,7 +33,7 @@ Toon::Toon(Device* device, Texture* diffuse, Texture* normals, Texture* linearDe
     m_cbCopy.m_depthMult = 0.15f;
     m_cbCopy.m_outlineThreshold = 0.8f;
 
-    m_toonLumTexture = TextureManager::Load("ToonLum.bmp", false);
+    m_toonLumTexture = TextureManager::Load("ToonLum.bmp", false, true);
 }
 
 Toon::~Toon()

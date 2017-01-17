@@ -495,7 +495,7 @@ void Device::RenderFullScreenShader(FullScreenShader fullScreenShader)
     m_fullScreenShader[fullScreenShader]->Render(this);
 }
 
-Texture* Device::CreateTexture(const std::string& filename, const bool isCubeMap)
+Texture* Device::CreateTexture(const std::string& filename, const bool isCubeMap, const bool forceLinear)
 {
     if (isCubeMap)
     {
@@ -531,7 +531,7 @@ Texture* Device::CreateTexture(const std::string& filename, const bool isCubeMap
             std::wstring wName;
             wName.assign(sideName.begin(), sideName.end());
 
-            view[i] = LoadTexture(wName.c_str());
+            view[i] = LoadTexture(wName.c_str(), forceLinear);
             assert(view[i]);
 
             if (i == 0)
@@ -605,7 +605,7 @@ Texture* Device::CreateTexture(const std::string& filename, const bool isCubeMap
     {
         std::wstring wName;
         wName.assign(filename.begin(), filename.end()); // thanks http://blog.mijalko.com/2008/06/convert-stdstring-to-stdwstring.html
-        ID3D11ShaderResourceView* view = LoadTexture(wName.c_str());
+        ID3D11ShaderResourceView* view = LoadTexture(wName.c_str(), forceLinear);
 
         if (view)
         {
@@ -796,7 +796,7 @@ Material* Device::CreateMaterial(const MaterialSetup& setup)
     return new DX11Material(setup);
 }
 
-ID3D11ShaderResourceView* Device::LoadTexture(LPCTSTR srcFile)
+ID3D11ShaderResourceView* Device::LoadTexture(LPCTSTR srcFile, const bool forceLinear)
 {
     ID3D11ShaderResourceView* view;
 
@@ -817,8 +817,7 @@ ID3D11ShaderResourceView* Device::LoadTexture(LPCTSTR srcFile)
         HRESULT hr = DirectX::LoadFromTGAFile(srcFile, &meta, scratch);
         assert(SUCCEEDED(hr));
 
-        // convert everything but normal maps to srgb
-        if (wcsncmp(tail-6, L"_N", 2))
+        if (forceLinear == false)
             meta.format = SRGBiseFormat(meta.format);
 
         D3D11_TEXTURE2D_DESC desc;
@@ -867,7 +866,7 @@ ID3D11ShaderResourceView* Device::LoadTexture(LPCTSTR srcFile)
         #ifdef USE_SRGB
         unsigned int loadFlags = DirectX::WIC_LOADER_FORCE_SRGB;
 
-        if (!wcscmp(srcFile, L"ToonLum.bmp") || !wcscmp(srcFile, L"polygonum-persicaria-leaf-bump.jpg") )
+        if (forceLinear)
             loadFlags = 0;
 
         HRESULT hr = DirectX::CreateWICTextureFromFileEx(
