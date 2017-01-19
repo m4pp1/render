@@ -20,6 +20,10 @@ void AssImpLoaderHack_Set(const char* sceneFilename)
     {
         g_assImpLoaderHack = LadyBirdMissingCubeMap;
     }
+    else if (!strcmp(sceneFilename, "box.ms3d"))
+    {
+        g_assImpLoaderHack = UntexturedBox;
+    }
 }
 
 AssImpLoaderHacks AssImpLoaderHack_Get()

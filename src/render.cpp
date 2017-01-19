@@ -23,6 +23,7 @@ const int DisplayH = 768;
 float ambient = 0.2f;
 
 //#define GLOBAL_POS_LIGHT
+#define SKINANDBONES_REF_TEST
 
 #define MAX_LOADSTRING 100
 
@@ -102,6 +103,10 @@ DirectX::XMFLOAT3 TransformLight(const DirectX::XMFLOAT3& light, Camera& camera,
 
     bool worldSpaceLight = (GetAsyncKeyState(VK_SHIFT) != 0);
 
+#ifdef SKINANDBONES_REF_TEST
+    worldSpaceLight = true;
+#endif
+
     // set our light
     DirectX::XMVECTOR lightVector = DirectX::XMLoadFloat3(&light);
     DirectX::XMVECTOR orgLightVector = lightVector;
@@ -145,6 +150,10 @@ void SetGlobalLights(Device& device, Camera& camera, float sceneRadius)
     light.m_isPoint = false;
 #endif
     light.m_colour = DirectX::XMFLOAT3(1.0f, 1.0f, 1.0f);
+
+#ifdef SKINANDBONES_REF_TEST
+    light.m_vector = TransformLight(DirectX::XMFLOAT3(-1000.0f, 200.0f, 0), camera, sceneRadius, true);
+#endif
 
     const Light* sceneLights[] = { &light };
     device.SetGlobalLights(ambientLight, sceneLights, sizeof(sceneLights) / sizeof(sceneLights[0]));
@@ -243,6 +252,9 @@ redo:
     Device device(hWnd, DisplayW, DisplayH, lightingConfig); // additional scope block to ensure device is destructed last
     {
         Scene scene;
+#ifdef SKINANDBONES_REF_TEST
+        SceneObject* obj = scene.Import("models\\box.ms3d"); g_cameraZoom = 20.0f;
+#else
         //scene.Import("models\\duck.dae"); g_cameraRot = DirectX::XMFLOAT3(-2.86f, 0, 0.38f); g_cameraZoom = 1.56f; ambient = 0.01f;
         //scene.Import("models\\teapots.dae");
         //scene.Import("models\\hierarchy.lwo");
@@ -258,6 +270,7 @@ redo:
         //scene.Import("models\\cube\\spec\\cube.fbx");
         //scene.Import("models\\acc\\PC_ShaoJun.psk"); g_cameraRot = DirectX::XMFLOAT3((float)-M_PI, 0, 0); g_cameraZoom = 37.5f; ambient = 0.3f;
         scene.Import("models\\acc\\PC_Orelov.psk"); g_cameraRot = DirectX::XMFLOAT3((float)-M_PI, 0, 0); g_cameraZoom = 37.5f;
+#endif
 
         Bounds sceneBounds = scene.CalcBounds();
         DirectX::XMVECTOR sceneCentre;
@@ -438,12 +451,20 @@ redo:
             DirectX::XMStoreFloat3(&g_cameraPos, moveWorld);
             #endif
 
+            #ifdef SKINANDBONES_REF_TEST
+            DirectX::XMMATRIX objRot = DirectX::XMMatrixRotationRollPitchYaw(0.5f, 0, 0.5f);
+            obj->SetLocalMatrix(objRot);
+            #endif
+
             device.BeginFrame();
 
             device.SetPerFrameConstants();
 
             SetGlobalLights(device, camera, sceneRadius);
+            #ifdef SKINANDBONES_REF_TEST
+            #else
             SetDeferredLights(device, camera, sceneCentre, dt);
+            #endif
 
             Locators::Queue(DirectX::XMMatrixIdentity());
 

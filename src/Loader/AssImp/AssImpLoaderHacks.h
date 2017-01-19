@@ -6,6 +6,7 @@ enum AssImpLoaderHacks
     ClaraCubeWithDuplicatedVertices,
     KarenMeshWithInvalidUVChannel,
     LadyBirdMissingCubeMap,
+    UntexturedBox,
 
     num_AssImpLoaderHacks
 };

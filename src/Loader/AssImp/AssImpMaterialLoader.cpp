@@ -200,6 +200,14 @@ Material* AssImpLoadMaterial(aiMaterial* data, const std::string& name)
             material->SetMaterialSlotData(MaterialSlotID_Reflect0, textureSetup);
         }
 
+        if (AssImpLoaderHack_Get() == UntexturedBox)
+        {
+            TextureSetup textureSetup;
+            textureSetup.m_path = "Tiles.png";
+            material->SetMaterialSlotData(MaterialSlotID_Diffuse0, textureSetup);
+            pixelData->m_matDiffuseColour = DirectX::XMFLOAT4(1, 1, 1, 1);
+        }
+
         // finalise
         material->UpdateConstantBufferDataFromCache();
     }
