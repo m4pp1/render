@@ -54,13 +54,13 @@ DirectX::XMMATRIX SceneObject::GetWorldMatrix() const
     }
 }
 
-void SceneObject::UpdateRecursive(float dt)
+void SceneObject::UpdateRecursive(Scene* scene, float dt)
 {
-    Update(dt);
+    Update(scene, dt);
 
     for (SceneObjectList::iterator iter = m_children.begin(); iter != m_children.end(); ++iter)
     {
-        (*iter)->UpdateRecursive(dt);
+        (*iter)->UpdateRecursive(scene, dt);
     }
 }
 

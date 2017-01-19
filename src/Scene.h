@@ -2,6 +2,7 @@
 #include "stdafx.h"
 #include "SceneObject/SceneObject.h"
 #include "Maths/Bounds.h"
+#include "Light/Light.h"
 
 class Device;
 
@@ -18,9 +19,15 @@ public:
 
     Bounds CalcBounds() const;
 
+    void AddLightDuringUpdate(Light* light) { m_gatheredLights.push_back(light); } // for LightObject::Update()
+
 private:
+    void SetSceneLights(Device* device);
+
     SceneObject* m_root;
 
     const size_t SmoothFrames = 32;
     std::vector<float> m_recentDT;
+
+    std::vector<Light*> m_gatheredLights;
 };

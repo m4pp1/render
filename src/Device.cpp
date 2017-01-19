@@ -1313,7 +1313,7 @@ D3D11_RECT Device::CalcScissorRect(const DirectX::XMFLOAT3& posVS, float radius)
     return rect;
 }
 
-void Device::SetGlobalLights(const DirectX::XMFLOAT3& ambient, const Light** lights, const size_t numLights, const LightingConfig* lightingConfig, const bool setScissorRect)
+void Device::SetGlobalLights(const DirectX::XMFLOAT3& ambient, const Light* lights, const size_t numLights, const LightingConfig* lightingConfig, const bool setScissorRect)
 {
     if (lightingConfig == NULL)
         lightingConfig = &m_lightingConfig;
@@ -1335,27 +1335,28 @@ void Device::SetGlobalLights(const DirectX::XMFLOAT3& ambient, const Light** lig
 
         for (unsigned int i = 0, mask = 1; i < lightingConfig->m_numLights; ++i, mask <<= 1)
         {
-            LightData& data = cb->m_lights[i];
+            const Light& srcLight = lights[i];
+            LightData& dstLightData = cb->m_lights[i];
 
-            assert(lights[i]->m_isPoint == ((lightingConfig->m_lightFlagsPoint & mask) == mask)); // TODO: ultimately we could fill remainder
+            assert(srcLight.m_isPoint == ((lightingConfig->m_lightFlagsPoint & mask) == mask)); // TODO: ultimately we could fill remainder
 
-            if (lights[i]->m_isPoint)
+            if (srcLight.m_isPoint)
             {
                 // transform position to view space
-                DirectX::XMVECTOR pos = DirectX::XMLoadFloat3(&lights[i]->m_vector);
+                DirectX::XMVECTOR pos = DirectX::XMLoadFloat3(&srcLight.m_vector);
                 pos = DirectX::XMVector3TransformCoord(pos, camera->GetViewMatrix());
-                DirectX::XMStoreFloat3(&data.m_lightPosDir, pos);
+                DirectX::XMStoreFloat3(&dstLightData.m_lightPosDir, pos);
 
-                scissorRect = CalcScissorRect(data.m_lightPosDir, lights[i]->m_radius);
+                scissorRect = CalcScissorRect(dstLightData.m_lightPosDir, lights[i].m_radius);
 
-                data.m_lightInvRadiusSquare = 1.0f / (lights[i]->m_radius * lights[i]->m_radius);
+                dstLightData.m_lightInvRadiusSquare = 1.0f / (srcLight.m_radius * srcLight.m_radius);
             }
             else
             {
-                data.m_lightPosDir = lights[i]->m_vector;
+                dstLightData.m_lightPosDir = lights[i].m_vector;
             }
 
-            data.m_lightColour = SRGBiseColour(lights[i]->m_colour);
+            dstLightData.m_lightColour = SRGBiseColour(lights[i].m_colour);
         }
     }
     SetPixelConstantBuffer(PixelConstantBufferID_Lighting, m_lightingPixelConstantBuffer);

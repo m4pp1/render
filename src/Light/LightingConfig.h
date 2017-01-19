@@ -28,6 +28,24 @@ public:
         m_numLights++;
     }
 
+    const unsigned int GetNumPointLights() const
+    {
+        unsigned int numLights = 0;
+        for (unsigned int mask = 1U; mask < (1U << m_numLights); mask <<= 1U)
+            if (m_lightFlagsPoint & mask)
+                ++numLights;
+        return numLights;
+    }
+
+    const unsigned int GetNumDirLights() const
+    {
+        unsigned int numLights = 0;
+        for (unsigned int mask = 1U; mask < (1U << m_numLights); mask <<= 1U)
+            if ((m_lightFlagsPoint & mask)==0)
+                ++numLights;
+        return numLights;
+    }
+
 private:
     unsigned int 	m_lightFlagsPoint;
     unsigned int 	m_numLights;

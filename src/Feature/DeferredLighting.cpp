@@ -365,7 +365,7 @@ void DeferredLighting::ApplyLighting(Texture* lightTarget, Texture* depthStencil
                 LightingPixelShader_SingleDirectional;
             LightingShader& lightingShader = m_lightingShader[shader];
 
-            m_device->SetGlobalLights(DirectX::XMFLOAT3(0, 0, 0), &currLight, 1, &m_pixelShaderLightingConfig[shader], useScissor);
+            m_device->SetGlobalLights(DirectX::XMFLOAT3(0, 0, 0), currLight, 1, &m_pixelShaderLightingConfig[shader], useScissor);
 
             if (shader != lastShader)
             {

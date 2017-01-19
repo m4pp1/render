@@ -23,7 +23,7 @@ const int DisplayH = 768;
 float ambient = 0.2f;
 
 //#define GLOBAL_POS_LIGHT
-#define SKINANDBONES_REF_TEST
+//#define SKINANDBONES_REF_TEST
 
 #define MAX_LOADSTRING 100
 
@@ -155,8 +155,7 @@ void SetGlobalLights(Device& device, Camera& camera, float sceneRadius)
     light.m_vector = TransformLight(DirectX::XMFLOAT3(-1000.0f, 200.0f, 0), camera, sceneRadius, true);
 #endif
 
-    const Light* sceneLights[] = { &light };
-    device.SetGlobalLights(ambientLight, sceneLights, sizeof(sceneLights) / sizeof(sceneLights[0]));
+    device.SetGlobalLights(ambientLight, &light, 1);
 }
 
 void SetDeferredLights(Device& device, Camera& camera, DirectX::XMVECTOR sceneCentre, const float dt)
@@ -261,7 +260,7 @@ redo:
         //scene.Import("models\\kwxport_test_vcolors.dae");
         //scene.Import("models\\bob.md5mesh"); g_cameraZoom = 50.0f;
         //scene.Import("models\\ladybug\\ladybug.dae"); g_cameraRot = DirectX::XMFLOAT3(-76.7601624f, 0, 6.80737782f); g_cameraZoom = 35.0f; // i think bump is broken here
-        //scene.Import("models\\ladybug\\a\\ladybug.fbx"); g_cameraRot = DirectX::XMFLOAT3(-76.7601624f, 0, 6.80737782f); g_cameraZoom = 35.0f;
+        scene.Import("models\\ladybug\\a\\ladybug.fbx"); g_cameraRot = DirectX::XMFLOAT3(-76.7601624f, 0, 6.80737782f); g_cameraZoom = 35.0f;
         //scene.Import("models\\teapot_instancenodes.dae");
         //scene.Import("models\\coke\\Bottle Coca-Cola N080710.3ds");
         //scene.Import("models\\Kabelende\\Cableender.fbx");
@@ -269,7 +268,7 @@ redo:
         //scene.Import("models\\cube\\normal\\cube.fbx");
         //scene.Import("models\\cube\\spec\\cube.fbx");
         //scene.Import("models\\acc\\PC_ShaoJun.psk"); g_cameraRot = DirectX::XMFLOAT3((float)-M_PI, 0, 0); g_cameraZoom = 37.5f; ambient = 0.3f;
-        scene.Import("models\\acc\\PC_Orelov.psk"); g_cameraRot = DirectX::XMFLOAT3((float)-M_PI, 0, 0); g_cameraZoom = 37.5f;
+        //scene.Import("models\\acc\\PC_Orelov.psk"); g_cameraRot = DirectX::XMFLOAT3((float)-M_PI, 0, 0); g_cameraZoom = 37.5f;
 #endif
 
         Bounds sceneBounds = scene.CalcBounds();
@@ -460,6 +459,8 @@ redo:
 
             device.SetPerFrameConstants();
 
+            // set lights
+            // note: if lights exist in the scene, they will override these
             SetGlobalLights(device, camera, sceneRadius);
             #ifdef SKINANDBONES_REF_TEST
             #else

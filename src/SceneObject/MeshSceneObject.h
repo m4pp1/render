@@ -11,7 +11,7 @@ public:
     MeshSceneObject(Mesh* mesh);
     ~MeshSceneObject();
 
-    void Update(float dt);
+    void Update(Scene* scene, float dt);
     void Render(Device* device);
 
 protected:

@@ -32,7 +32,7 @@ MeshSceneObject::~MeshSceneObject()
         delete m_mesh; // only delete shared resource if we're the master copy
 }
 
-void MeshSceneObject::Update(float dt)
+void MeshSceneObject::Update(Scene* scene, float dt)
 {
     if (m_meshAnimator)
         m_meshAnimator->Update(dt);

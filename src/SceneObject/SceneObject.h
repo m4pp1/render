@@ -5,6 +5,7 @@
 class Device;
 class SceneObject;
 class Resource;
+class Scene;
 namespace Resources { SceneObject* CreateInstance(Resource* resource); }
 
 class SceneObject : public AlignedClass
@@ -31,7 +32,7 @@ public:
     const std::string& GetName() const { return m_name; }
     void SetName(const std::string& name) { m_name = name; }
 
-    void UpdateRecursive(float dt); // does this even make sense
+    void UpdateRecursive(Scene* scene, float dt); // does this even make sense
     void RenderRecursive(Device* device);
 
     const Bounds& GetLocalBounds() const { return m_bounds; }
@@ -43,7 +44,7 @@ protected:
     virtual SceneObject* CloneSelf() { return new SceneObject(this); }
     bool IsClone() const { return m_isClone; }
 
-    virtual void Update(float dt) {}
+    virtual void Update(Scene* scene, float dt) {}
     virtual void Render(Device* device) {}
 
     Bounds m_bounds;

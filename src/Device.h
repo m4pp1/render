@@ -45,6 +45,7 @@ public:
     ~Device();
 
     static Device* Get() { assert(sm_device); return sm_device; } // bit on the fence whether this is good or not, but we do need it in some weird places (eg. texture loading)
+    const LightingConfig& GetLightingConfig() const { return m_lightingConfig; }
     
     enum Topology
     {
@@ -152,7 +153,7 @@ public:
     // these two functions work will use the current camera to set per frame data
     // so must be called at least per frame (TODO: rename them somehow? eg. For/FromCurrentCamera)
     void SetPerFrameConstants();
-    void SetGlobalLights(const DirectX::XMFLOAT3& ambient, const Light** lights, const size_t numLights, const LightingConfig* lightingConfig = NULL, const bool setScissorRect = false);
+    void SetGlobalLights(const DirectX::XMFLOAT3& ambient, const Light* lights, const size_t numLights, const LightingConfig* lightingConfig = NULL, const bool setScissorRect = false);
     void SetDeferredLights(const Light* lights, const size_t numLights); // confusing this is Light* while other is Light** ?
 
     void SetPerObjectConstants(const DirectX::XMMATRIX& objectWorldMatrix);

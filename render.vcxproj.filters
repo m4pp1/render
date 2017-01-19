@@ -278,6 +278,9 @@
     <ClCompile Include="src\Feature\Toon.cpp">
       <Filter>Renderer\Feature</Filter>
     </ClCompile>
+    <ClCompile Include="src\SceneObject\LightObject.cpp">
+      <Filter>Renderer\SceneObject</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="src\Camera.h">
@@ -648,6 +651,9 @@
     </ClInclude>
     <ClInclude Include="src\Feature\Toon.h">
       <Filter>Renderer\Feature</Filter>
+    </ClInclude>
+    <ClInclude Include="src\SceneObject\LightObject.h">
+      <Filter>Renderer\SceneObject</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>
