@@ -152,9 +152,9 @@ void AddLights(const aiScene* srcScene, SceneObject* attachObject)
 
     if (AssImpLoaderHack_Get() == LadyBirdMissingCubeMap)
     {
-        AddDirLightFromRotation(attachObject, "shit-BackLight", DirectX::XMFLOAT3(-148.2f, -36.54f, 98.42f),     0x77, 0x99, 0xb6, 0.75f);
-        AddDirLightFromRotation(attachObject, "shit-FillLight", DirectX::XMFLOAT3(-90.0f, 50.878f, -50.878f),    0xe5, 0xd4, 0xb4, 0.85f);
-        AddDirLightFromRotation(attachObject, "shit-KeyLight",  DirectX::XMFLOAT3 (-51.577f, -31.859f, 15.703f), 0xff, 0xfb, 0xf4, 1.0f);
+        AddDirLightFromRotation(attachObject, "shit-BackLight", DirectX::XMFLOAT3(-148.2f, -36.54f, 98.42f),     0x77, 0x99, 0xb6, 0.5f * 0.75f);
+        AddDirLightFromRotation(attachObject, "shit-FillLight", DirectX::XMFLOAT3(-90.0f, 50.878f, -50.878f),    0xe5, 0xd4, 0xb4, 0.5f * 0.85f);
+        AddDirLightFromRotation(attachObject, "shit-KeyLight",  DirectX::XMFLOAT3 (-51.577f, -31.859f, 15.703f), 0xff, 0xfb, 0xf4, 0.5f * 1.0f);
     }
 }
 
