@@ -13,7 +13,7 @@ class Texture;
 class Toon : public PostProcess
 {
 public:
-    Toon(Device* device, Texture* diffuse, Texture* normals, Texture* linearDepth);
+    Toon(Device* device, Texture* diffuse, Texture* normals, Texture* depthStencil);
     ~Toon();
 
     virtual const char* GetName() const { return "Toon"; }
@@ -22,7 +22,7 @@ public:
 private:
     Texture* m_diffuse;
     Texture* m_normals;
-    Texture* m_linearDepth;
+    Texture* m_depthStencil;
     Texture* m_toonLumTexture;
 
     struct ToonConstantBuffer

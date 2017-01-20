@@ -52,16 +52,24 @@ float neighbourSampleRGB(Texture2D tex, SamplerState samp, float2 uv)
     return factor;
 }
 
+float depthSample(Texture2D tex, SamplerState samp, float2 uv)
+{
+    float depthNDC = tex.Sample(samp, uv).x;
+    float depthLinear = GetLinearDepth(depthNDC);
+
+    return depthLinear;
+}
+
 float neighbourSampleR(Texture2D tex, SamplerState samp, float2 uv)
 {
     // sample centre
-    float centre = tex.Sample(samp, uv).x;
+    float centre = depthSample(tex, samp, uv);
     float factor = 0;
 
     // sample 4 neighbours (these could be non-dependant reads)
     for (int i = 0; i < 4; i++)
     {
-        float t = (tex.Sample(samp, uv + delta[i] * g_pixelSize).x);
+        float t = depthSample(tex, samp, uv + delta[i] * g_pixelSize);
         t -= centre;
         factor += dot(t, t);
     }

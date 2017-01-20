@@ -5,8 +5,6 @@
 //--------------------------------------------------------------------------------------
 cbuffer cbPerFrame : register(b0)
 {
-    float2      g_vDepthPlanes          : packoffset(c0);
-    float       g_fViewZ                : packoffset(c0.z);
     float4x4    g_matInvProjection      : packoffset(c1);
 };
 
@@ -52,7 +50,7 @@ PSOutput main(PSInput Input)
     float4 diffuse  = g_diffuseTexture.Sample(  g_diffuseSampler,  Input.vUV);
     float4 specular = g_specularTexture.Sample( g_specularSampler, Input.vUV);
     float3 normal   = g_normalTexture.Sample(   g_normalSampler,   Input.vUV).xyz; // TODO: any normal unpacking here
-    float  depth    = g_depthTexture.Sample(    g_depthSampler,    Input.vUV).r;
+    float  depthNDC = g_depthTexture.Sample(    g_depthSampler,    Input.vUV).r;
 
     normal = UnpackNormal(normal);
     normal = normalize(normal);
@@ -60,8 +58,7 @@ PSOutput main(PSInput Input)
     specular.a = UnpackSpecPower(specular.a);
 
     // reconstruct position
-    float linearDepth = g_vDepthPlanes.y / (depth - g_vDepthPlanes.x); // reading from dx depth buffer
-    //float linearDepth = depth; // reading from our linear depth buffer
+    float linearDepth = GetLinearDepth(depthNDC);
 
 #ifdef WORLD_SPACE_INTER_IN_PS // see vertex shader
     float3 positionVS = Input.vViewRay; // the vViewRay was actually the position

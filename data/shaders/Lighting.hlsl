@@ -11,16 +11,16 @@ struct LightData
     float       m_fLightInvRadiusSquare;
 
     float3      m_vLightColour;
-    float       m_fPadding;
+    float       m_fPadding2;
 };
 
 cbuffer cbLighting : register(b3)
 {
+    float2      g_vDepthPlanes;
+    float2      g_specPowerRange;
+
     float3      g_vAmbient;
     float       g_fPadding1;
-
-    float2      g_specPowerRange;
-    float2      g_fPadding2;
 
     LightData   g_lights[4];
 };
@@ -33,6 +33,11 @@ struct PixelData
     float3 vSpecularColour;
     float  fSpecularPower;
 };
+
+float GetLinearDepth(float depthBufferValue)
+{
+    return g_vDepthPlanes.y / (depthBufferValue - g_vDepthPlanes.x); // reading from dx depth buffer
+}
 
 float PackSpecPower(float fSpecPower)
 {

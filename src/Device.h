@@ -295,10 +295,12 @@ private:
     static const unsigned int MaxLights = 4;
     struct LightingPixelConstantBuffer
     {
+        DirectX::XMFLOAT2   m_depthPlanes;
+        DirectX::XMFLOAT2   m_specPowerRange;
+
         DirectX::XMFLOAT3   m_ambient;
         float               m_padding1;
-        DirectX::XMFLOAT2   m_specPowerRange;
-        DirectX::XMFLOAT2   m_padding2;
+
         LightData           m_lights[MaxLights];
     };
 

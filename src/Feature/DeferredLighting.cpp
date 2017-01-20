@@ -206,29 +206,22 @@ DeferredLighting::~DeferredLighting()
 
 void DeferredLighting::SetPerFrameDeferredConstants(Camera* camera, const DirectX::XMFLOAT4* clearColour)
 {
-    m_lightingCamera = camera;
+    DirectX::XMMATRIX matInvProj = DirectX::XMMatrixTranspose(DirectX::XMMatrixInverse(NULL, camera->GetPerspectiveMatrix()));
 
-    float zNear = camera->GetZNear();
-    float zFar = camera->GetZFar();
+    m_lightingCamera = camera;
 
     {
         Device::ConstantBufferMapHelper<DeferredLightingVertexConstantBuffer> helper(m_device, m_lightingVertexConstantBuffer);
         DeferredLightingVertexConstantBuffer* cb = helper.GetData();
 
-        cb->m_matInvProjection = DirectX::XMMatrixTranspose(DirectX::XMMatrixInverse(NULL, camera->GetPerspectiveMatrix()));
+        cb->m_matInvProjection = matInvProj;
     }
 
     {
         Device::ConstantBufferMapHelper<DeferredLightingPixelConstantBuffer> helper(m_device, m_lightingPixelConstantBuffer);
         DeferredLightingPixelConstantBuffer* cb = helper.GetData();
 
-        // calculate values to restore z buffer depth to scene depth, see "ProjectionA = " in https://mynameismjp.wordpress.com/2010/09/05/position-from-depth-3/
-        cb->m_depthPlanes.x = zFar / (zFar - zNear);
-        cb->m_depthPlanes.y = (-zFar * zNear) / (zFar - zNear);
-
-        cb->m_viewZ = zNear;
-
-        cb->m_matInvProjection = DirectX::XMMatrixTranspose(DirectX::XMMatrixInverse(NULL, camera->GetPerspectiveMatrix()));
+        cb->m_matInvProjection = matInvProj;
     }
 }
 

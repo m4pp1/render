@@ -47,8 +47,6 @@ private:
     // see cbPerFrame in DeferredLightingPixel.hlsl
     struct DeferredLightingPixelConstantBuffer
     {
-        DirectX::XMFLOAT2   m_depthPlanes;
-        float               m_viewZ;
         DirectX::XMMATRIX   m_matInvProjection;
     };
 

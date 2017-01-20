@@ -10,11 +10,11 @@
 #include "Texture/Texture.h"
 #include "DebugUtil/Text.h"
 
-Toon::Toon(Device* device, Texture* diffuse, Texture* normals, Texture* linearDepth)
+Toon::Toon(Device* device, Texture* diffuse, Texture* normals, Texture* depthStencil)
     : m_enabled(true)
     , m_diffuse(diffuse)
     , m_normals(normals)
-    , m_linearDepth(linearDepth)
+    , m_depthStencil(depthStencil)
 {
     std::vector<std::string> defines;
     m_effect = new FullScreenEffect(device, "GenericUVVertex.hlsl", "ToonPixel.hlsl", defines);
@@ -71,18 +71,18 @@ void Toon::Render(Device* device, Texture* source, Texture* target)
 
     if (m_enabled)
     {
-        // target: back buffer
+        // set targets
         Texture* mrt[] = { target };
         device->SetRenderTargets(mrt, ARRAY_SIZE(mrt), NULL);
 
-        //
+        // set sources
         device->SetShaderResource(0, source, m_ToonTextureSampler);
         device->SetShaderResource(1, m_diffuse, m_ToonTextureSampler);
         device->SetShaderResource(2, m_normals, m_ToonTextureSampler);
-        device->SetShaderResource(3, m_linearDepth, m_ToonTextureSampler);
+        device->SetShaderResource(3, m_depthStencil, m_ToonTextureSampler);
         device->SetShaderResource(4, m_toonLumTexture, m_ToonTextureSampler);
 
-        //
+        // update constant buffer from our cache
         ToonConstantBuffer* cb = (ToonConstantBuffer*)device->Map(m_ToonConstantBuffer);
         memcpy(cb, &m_cbCopy, sizeof(m_cbCopy));
         device->Unmap(m_ToonConstantBuffer);
