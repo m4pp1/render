@@ -530,14 +530,20 @@ BOOL InitInstance(HINSTANCE hInstance, int nCmdShow, HWND& hWnd)
 {
     hInst = hInstance; // Store instance handle in our global variable
 
+    RECT rect = { 0, 0, DisplayW, DisplayH };
+    AdjustWindowRect(&rect, WS_OVERLAPPEDWINDOW, TRUE);
+
+    int windowW = rect.right - rect.left;
+    int windowH = rect.bottom - rect.top;
+
     hWnd = CreateWindowW(
         szWindowClass, 
         szTitle, 
         WS_OVERLAPPEDWINDOW,
         CW_USEDEFAULT, 
-        0, 
-        DisplayW,
-        DisplayH,
+        CW_USEDEFAULT,
+        windowW,
+        windowH,
         nullptr, nullptr, hInstance, nullptr);
 
     if (!hWnd)
