@@ -98,6 +98,9 @@
     <Filter Include="Renderer\Feature">
       <UniqueIdentifier>{db904a4f-8a43-4a53-9b29-f55cc68119ed}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Renderer\Feature\PostProcess">
+      <UniqueIdentifier>{4f6e6d68-c5a7-4dd4-aa99-6279f5601c61}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <Text Include="ReadMe.txt" />
@@ -260,26 +263,26 @@
     <ClCompile Include="src\Feature\DeferredLighting.cpp">
       <Filter>Renderer\Feature</Filter>
     </ClCompile>
-    <ClCompile Include="src\Feature\AntiAlias.cpp">
-      <Filter>Renderer\Feature</Filter>
-    </ClCompile>
-    <ClCompile Include="src\Feature\Bloom.cpp">
-      <Filter>Renderer\Feature</Filter>
-    </ClCompile>
     <ClCompile Include="src\Feature\FullScreenEffect.cpp">
-      <Filter>Renderer\Feature</Filter>
-    </ClCompile>
-    <ClCompile Include="src\Feature\ChromaticShift.cpp">
-      <Filter>Renderer\Feature</Filter>
-    </ClCompile>
-    <ClCompile Include="src\Feature\PostProcessStack.cpp">
-      <Filter>Renderer\Feature</Filter>
-    </ClCompile>
-    <ClCompile Include="src\Feature\Toon.cpp">
       <Filter>Renderer\Feature</Filter>
     </ClCompile>
     <ClCompile Include="src\SceneObject\LightObject.cpp">
       <Filter>Renderer\SceneObject</Filter>
+    </ClCompile>
+    <ClCompile Include="src\Feature\PostProcess\AntiAlias.cpp">
+      <Filter>Renderer\Feature\PostProcess</Filter>
+    </ClCompile>
+    <ClCompile Include="src\Feature\PostProcess\Bloom.cpp">
+      <Filter>Renderer\Feature\PostProcess</Filter>
+    </ClCompile>
+    <ClCompile Include="src\Feature\PostProcess\ChromaticShift.cpp">
+      <Filter>Renderer\Feature\PostProcess</Filter>
+    </ClCompile>
+    <ClCompile Include="src\Feature\PostProcess\PostProcessStack.cpp">
+      <Filter>Renderer\Feature\PostProcess</Filter>
+    </ClCompile>
+    <ClCompile Include="src\Feature\PostProcess\Toon.cpp">
+      <Filter>Renderer\Feature\PostProcess</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
@@ -628,32 +631,32 @@
     <ClInclude Include="src\Feature\DeferredLighting.h">
       <Filter>Renderer\Feature</Filter>
     </ClInclude>
-    <ClInclude Include="src\Feature\AntiAlias.h">
-      <Filter>Renderer\Feature</Filter>
-    </ClInclude>
     <ClInclude Include="src\DeviceOptions.h">
       <Filter>Renderer</Filter>
-    </ClInclude>
-    <ClInclude Include="src\Feature\Bloom.h">
-      <Filter>Renderer\Feature</Filter>
     </ClInclude>
     <ClInclude Include="src\Feature\FullScreenEffect.h">
       <Filter>Renderer\Feature</Filter>
     </ClInclude>
-    <ClInclude Include="src\Feature\ChromaticShift.h">
-      <Filter>Renderer\Feature</Filter>
-    </ClInclude>
-    <ClInclude Include="src\Feature\PostProcess.h">
-      <Filter>Renderer\Feature</Filter>
-    </ClInclude>
-    <ClInclude Include="src\Feature\PostProcessStack.h">
-      <Filter>Renderer\Feature</Filter>
-    </ClInclude>
-    <ClInclude Include="src\Feature\Toon.h">
-      <Filter>Renderer\Feature</Filter>
-    </ClInclude>
     <ClInclude Include="src\SceneObject\LightObject.h">
       <Filter>Renderer\SceneObject</Filter>
+    </ClInclude>
+    <ClInclude Include="src\Feature\PostProcess\AntiAlias.h">
+      <Filter>Renderer\Feature\PostProcess</Filter>
+    </ClInclude>
+    <ClInclude Include="src\Feature\PostProcess\Bloom.h">
+      <Filter>Renderer\Feature\PostProcess</Filter>
+    </ClInclude>
+    <ClInclude Include="src\Feature\PostProcess\ChromaticShift.h">
+      <Filter>Renderer\Feature\PostProcess</Filter>
+    </ClInclude>
+    <ClInclude Include="src\Feature\PostProcess\PostProcess.h">
+      <Filter>Renderer\Feature\PostProcess</Filter>
+    </ClInclude>
+    <ClInclude Include="src\Feature\PostProcess\PostProcessStack.h">
+      <Filter>Renderer\Feature\PostProcess</Filter>
+    </ClInclude>
+    <ClInclude Include="src\Feature\PostProcess\Toon.h">
+      <Filter>Renderer\Feature\PostProcess</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>
