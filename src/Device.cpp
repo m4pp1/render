@@ -30,13 +30,13 @@
 #include "Resources/Resources.h"
 #include "Light/Light.h"
 #include "Mesh/UnitSphere.h"
-#include "Feature/PostProcessStack.h"
 #include "Feature/FullScreenEffect.h"
 #include "Feature/DeferredLighting.h"
-#include "Feature/AntiAlias.h"
-#include "Feature/Bloom.h"
-#include "Feature/ChromaticShift.h"
-#include "Feature/Toon.h"
+#include "Feature/PostProcess/PostProcessStack.h"
+#include "Feature/PostProcess/AntiAlias.h"
+#include "Feature/PostProcess/Bloom.h"
+#include "Feature/PostProcess/ChromaticShift.h"
+#include "Feature/PostProcess/Toon.h"
 #include "DeviceOptions.h"
 
 #include "contrib/DirectXTex/src/WICTextureLoader.h" // something portable accross win7 to win10 which also supports jpg

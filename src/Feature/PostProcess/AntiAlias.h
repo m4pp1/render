@@ -1,7 +1,7 @@
 #include "stdafx.h"
 #pragma once
 
-#include "Feature/PostProcess.h"
+#include "Feature/PostProcess/PostProcess.h"
 
 class Device;
 class FullScreenEffect;

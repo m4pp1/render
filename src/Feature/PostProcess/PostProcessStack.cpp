@@ -1,7 +1,7 @@
 #include "stdafx.h"
-#include "Feature/PostProcessStack.h"
+#include "Feature/PostProcess/PostProcessStack.h"
 
-#include "Feature/PostProcess.h"
+#include "Feature/PostProcess/PostProcess.h"
 #include "Texture/Texture.h"
 #include "Device.h"
 
