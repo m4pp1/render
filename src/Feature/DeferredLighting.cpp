@@ -232,7 +232,7 @@ void DeferredLighting::SetPerFrameDeferredConstants(Camera* camera, const Direct
     }
 }
 
-void DeferredLighting::SetupMainPass(Texture* depthStencilTexture, Camera* camera)
+void DeferredLighting::SetupMainPass(Texture* depthStencilTexture)
 {
     m_device->PushDebugEvent("Deferred render");
 

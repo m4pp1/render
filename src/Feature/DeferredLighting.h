@@ -27,7 +27,7 @@ public:
     ~DeferredLighting();
 
     void SetPerFrameDeferredConstants(Camera* camera, const DirectX::XMFLOAT4* clearColour);
-    void SetupMainPass(Texture* depthStencilTexture, Camera* camera);
+    void SetupMainPass(Texture* depthStencilTexture);
     void ApplyLighting(Texture* lightTarget, Texture* depthStencilTexture);
 
     void SetDeferredLights(const Light* lights, const size_t numLights); // TODO: fix decl order

@@ -1103,7 +1103,7 @@ void Device::UnmapGenericBuffer(DX11Buffer* buffer)
 void Device::BeginFrame()
 {
 #ifdef DEFERRED_LIGHTING
-    m_deferredLighting->SetupMainPass(m_depthStencilTexture, GetCamera());
+    m_deferredLighting->SetupMainPass(m_depthStencilTexture);
 #else
     // set the render target as the back buffer
     assert(m_depthStencilTexture);
