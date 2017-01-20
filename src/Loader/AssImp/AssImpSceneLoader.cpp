@@ -21,13 +21,20 @@
 
 //#define DEBUG_ADD_ALL_ASSIMP_VIEWER_FLAGS
 
-void RecursiveImport(const char* filename, const aiScene* srcScene, const aiNode* srcNode, SceneObject* dstParent)
+DirectX::XMMATRIX GetNodeLocalMatrix(const aiNode* srcNode)
 {
     const aiMatrix4x4& srcMatrix = srcNode->mTransformation;
     DirectX::XMMATRIX dstMatrix = DirectX::XMLoadFloat4x4((DirectX::XMFLOAT4X4*)&srcMatrix);
     assert(sizeof(srcMatrix) == sizeof(dstMatrix));
 
     dstMatrix = DirectX::XMMatrixTranspose(dstMatrix);
+
+    return dstMatrix;
+}
+
+void RecursiveImport(const char* filename, const aiScene* srcScene, const aiNode* srcNode, SceneObject* dstParent)
+{
+    DirectX::XMMATRIX dstMatrix = GetNodeLocalMatrix(srcNode);
     dstParent->SetLocalMatrix(dstMatrix);
 
     // note: AssImp uses multiple meshes per node, because a mesh can only have one material
@@ -98,11 +105,37 @@ void AddDirLightFromRotation(SceneObject* attachObject, const char* name, const 
     attachObject->AddChild(lightObject);
 }
 
+aiNode* FindNodeForLight(aiNode* node, const aiString& name)
+{
+    if (node->mName == name)
+        return node;
+
+    aiNode** childBegin = node->mChildren;
+    aiNode** childEnd = childBegin + node->mNumChildren;
+
+    for (aiNode** childPtr = childBegin; childPtr < childEnd; ++childPtr)
+    {
+        aiNode* child = *childPtr;
+        aiNode* result = FindNodeForLight(child, name);
+
+        if (result)
+            return result;
+    }
+
+    return NULL;
+}
+
 void AddLights(const aiScene* srcScene, SceneObject* attachObject)
 {
     for (unsigned int i = 0; i < srcScene->mNumLights; ++i)
     {
         const aiLight* srcLight = srcScene->mLights[i];
+
+        const aiNode* srcNode = FindNodeForLight(srcScene->mRootNode, srcLight->mName);
+        assert(srcNode);
+
+        DirectX::XMMATRIX matrix = GetNodeLocalMatrix(srcNode); // should really be world matrix
+
         Light dstLight;
         bool valid = false;
 
@@ -126,13 +159,20 @@ void AddLights(const aiScene* srcScene, SceneObject* attachObject)
             break;
 
         case aiLightSource_POINT:
-            if (srcLight->mPosition.x || srcLight->mPosition.y || srcLight->mPosition.z)
             {
-                dstLight.m_isPoint = false;
-                dstLight.m_vector = DirectX::XMFLOAT3(
+                DirectX::XMVECTOR vec = DirectX::XMLoadFloat3(&DirectX::XMFLOAT3(
                     srcLight->mPosition.x,
                     srcLight->mPosition.y,
-                    srcLight->mPosition.z);
+                    srcLight->mPosition.z));
+                vec = DirectX::XMVector3TransformCoord(vec, matrix);
+
+                DirectX::XMStoreFloat3((DirectX::XMFLOAT3*)&dstLight.m_vector, vec);
+
+                // TODO: if it has constant_attenuation, then it's really a directional light
+                // with an infinite radius
+                dstLight.m_radius = 1000.0f; 
+
+                dstLight.m_isPoint = true;
                 valid = true;
             }
             break;
@@ -145,6 +185,7 @@ void AddLights(const aiScene* srcScene, SceneObject* attachObject)
         if (valid)
         {
             LightObject* lightObject = new LightObject(dstLight);
+            lightObject->SetName(srcLight->mName.C_Str());
 
             attachObject->AddChild(lightObject);
         }

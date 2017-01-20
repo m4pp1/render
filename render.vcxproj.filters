@@ -284,6 +284,9 @@
     <ClCompile Include="src\Feature\PostProcess\Toon.cpp">
       <Filter>Renderer\Feature\PostProcess</Filter>
     </ClCompile>
+    <ClCompile Include="src\contrib\DirectXTex\src\DirectXTexDDS.cpp">
+      <Filter>contrib\DirectXTex\Src</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="src\Camera.h">
@@ -657,6 +660,9 @@
     </ClInclude>
     <ClInclude Include="src\Feature\PostProcess\Toon.h">
       <Filter>Renderer\Feature\PostProcess</Filter>
+    </ClInclude>
+    <ClInclude Include="src\contrib\DirectXTex\src\DDS.h">
+      <Filter>contrib\DirectXTex\Src</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>

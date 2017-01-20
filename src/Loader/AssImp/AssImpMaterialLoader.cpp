@@ -208,6 +208,14 @@ Material* AssImpLoadMaterial(aiMaterial* data, const std::string& name)
             pixelData->m_matDiffuseColour = DirectX::XMFLOAT4(1, 1, 1, 1);
         }
 
+        // it really sucks AssImp can't get this data out
+        if (AssImpLoaderHack_Get() == FXComposerSphere)
+        {
+            TextureSetup textureSetup;
+            textureSetup.m_path = "Default_color.dds";
+            material->SetMaterialSlotData(MaterialSlotID_Diffuse0, textureSetup);
+        }
+
         // finalise
         material->UpdateConstantBufferDataFromCache();
     }

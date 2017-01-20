@@ -20,7 +20,7 @@
 #include "DeviceOptions.h"
 
 #define OPT_LIGHT_SCISSOR
-#define OPT_LIGHT_STENCIL
+//#define OPT_LIGHT_STENCIL // TODO: fixme - this isn't clipping properly and is giving wobbly texture corrdinates on FX Composer scene
 
 DirectX::XMFLOAT3 DeferredLighting::s_quadVertexBuffer[4] =
 {

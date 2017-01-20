@@ -7,6 +7,7 @@ enum AssImpLoaderHacks
     KarenMeshWithInvalidUVChannel,
     LadyBirdMissingCubeMap,
     UntexturedBox,
+    FXComposerSphere,
 
     num_AssImpLoaderHacks
 };

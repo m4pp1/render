@@ -181,5 +181,8 @@ void Scene::SetSceneLights(Device* device)
     device->SetGlobalLights(DirectX::XMFLOAT3(0, 0, 0), &globalLights[0], globalLights.size());
 
     // set remainder as deferred lights
-    device->SetDeferredLights(&deferredLights[0], deferredLights.size());
+    if (deferredLights.size())
+        device->SetDeferredLights(&deferredLights[0], deferredLights.size());
+    else
+        device->SetDeferredLights(NULL, 0);
 }

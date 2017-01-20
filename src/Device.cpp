@@ -821,12 +821,23 @@ ID3D11ShaderResourceView* Device::LoadTexture(LPCTSTR srcFile, const bool forceL
     // which advises DirectXTK or DirectXText (the latter loads jpg)
 
     const wchar_t* tail = srcFile + wcslen(srcFile);
-    if (wcslen(srcFile) > 4 && !wcscmp(tail - 4, L".tga"))
+    bool isTGA = (wcslen(srcFile) > 4 && !wcscmp(tail - 4, L".tga"));
+    bool isDDS = (wcslen(srcFile) > 4 && !wcscmp(tail - 4, L".dds"));
+
+    if (isTGA || isDDS)
     {
         DirectX::ScratchImage scratch;
         DirectX::TexMetadata meta;
-        HRESULT hr = DirectX::LoadFromTGAFile(srcFile, &meta, scratch);
+        HRESULT hr;
+        
+        if (isTGA)
+            hr = DirectX::LoadFromTGAFile(srcFile, &meta, scratch);
+        else
+            hr = DirectX::LoadFromDDSFile(srcFile, 0, &meta, scratch);
+
         assert(SUCCEEDED(hr));
+
+        meta.mipLevels = 1; // TODO: remove this hack. i think the problem is 'sub' below not calculating size for all mips
 
         if (forceLinear == false)
             meta.format = SRGBiseFormat(meta.format);
@@ -834,7 +845,7 @@ ID3D11ShaderResourceView* Device::LoadTexture(LPCTSTR srcFile, const bool forceL
         D3D11_TEXTURE2D_DESC desc;
         desc.Width = (UINT)meta.width;
         desc.Height = (UINT)meta.height;
-        desc.MipLevels = (UINT)meta.mipLevels;
+        desc.MipLevels = (UINT)meta.mipLevels; 
         desc.ArraySize = (UINT)meta.arraySize;
         desc.Format = meta.format;
         desc.SampleDesc.Count = 1;

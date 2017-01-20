@@ -24,6 +24,10 @@ void AssImpLoaderHack_Set(const char* sceneFilename)
     {
         g_assImpLoaderHack = UntexturedBox;
     }
+    else if (!strcmp(sceneFilename, "Document1.dae"))
+    {
+        g_assImpLoaderHack = FXComposerSphere;
+    }
 }
 
 AssImpLoaderHacks AssImpLoaderHack_Get()
