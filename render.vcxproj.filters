@@ -287,6 +287,12 @@
     <ClCompile Include="src\contrib\DirectXTex\src\DirectXTexDDS.cpp">
       <Filter>contrib\DirectXTex\Src</Filter>
     </ClCompile>
+    <ClCompile Include="src\Loader\AssImp\AssImpLightLoader.cpp">
+      <Filter>Renderer\Loader\AssImp</Filter>
+    </ClCompile>
+    <ClCompile Include="src\Loader\AssImp\AssImpHelper.cpp">
+      <Filter>Renderer\Loader\AssImp</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="src\Camera.h">
@@ -663,6 +669,12 @@
     </ClInclude>
     <ClInclude Include="src\contrib\DirectXTex\src\DDS.h">
       <Filter>contrib\DirectXTex\Src</Filter>
+    </ClInclude>
+    <ClInclude Include="src\Loader\AssImp\AssImpLightLoader.h">
+      <Filter>Renderer\Loader\AssImp</Filter>
+    </ClInclude>
+    <ClInclude Include="src\Loader\AssImp\AssImpHelper.h">
+      <Filter>Renderer\Loader\AssImp</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>
