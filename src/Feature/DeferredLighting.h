@@ -34,7 +34,6 @@ public:
 
     Texture* GetDiffuse() { return m_targetDiffuse; }
     Texture* GetNormal() { return m_targetNormal; }
-    Texture* GetLinearDepth() { return m_targetLinearDepth; }
 
 private:
     // see cbPerFrame in DeferredLightingVertex.hlsl
@@ -60,7 +59,6 @@ private:
     Texture* m_targetDiffuse;
     Texture* m_targetSpecular;
     Texture* m_targetNormal;
-    Texture* m_targetLinearDepth;
     // DEFERRED_LIGHTING_DEBUG_POS_BUFFER
     Texture* m_targetPosition1;
     Texture* m_targetPosition2;

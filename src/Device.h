@@ -158,8 +158,8 @@ public:
 
     void SetPerObjectConstants(const DirectX::XMMATRIX& objectWorldMatrix);
 
-    void SetRenderTargets(Texture** renderTargets, unsigned int numRenderTargets, Texture* depthStencil);
-    inline void SetRenderTarget(Texture* renderTarget, Texture* depthStencil) { SetRenderTargets(&renderTarget, 1, depthStencil); }
+    // if your shader uses depthStencil as a texture source (ie. a 'ShaderResource'), you need to set readOnlyDepthStencil or dx will NULL the input texture
+    void SetRenderTargets(Texture** renderTargets, unsigned int numRenderTargets, Texture* depthStencil, const bool readOnlyDepthStencil = false);
 
     void SetDefaultScissor();
 

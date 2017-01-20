@@ -101,10 +101,9 @@ struct PS_OUTPUT
     float4 diffuseColour    : SV_TARGET0;
     float4 specularColour   : SV_TARGET1;
     float4 normal           : SV_TARGET2;
-    float  depth            : SV_TARGET3;
 
     #ifdef DEFERRED_LIGHTING_DEBUG_POS_BUFFER
-    float4 position         : SV_TARGET4;
+    float4 position         : SV_TARGET3;
     #endif
 
 #else
@@ -220,7 +219,7 @@ void main(PS_INPUT Input, out PS_OUTPUT Output)
     Output.normal = PackNormal(Input.vNormal);
 
     // depth
-    Output.depth = length(Input.vPositionView.z);
+    //Output.depth = length(Input.vPositionView.z);
 
     #ifdef DEFERRED_LIGHTING_DEBUG_POS_BUFFER
     //

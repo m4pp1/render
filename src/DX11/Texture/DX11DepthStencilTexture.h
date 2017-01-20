@@ -5,6 +5,7 @@ class DX11DepthStencilTexture : public DX11Texture
 {
 public:
     ID3D11DepthStencilView* m_depthStencilView;
+    ID3D11DepthStencilView* m_depthStencilViewReadOnly;
 
     DX11DepthStencilTexture(const std::string& name, UINT width, UINT height, const Type type)
         :   DX11Texture(name, width, height, type, false)
@@ -22,6 +23,7 @@ public:
         const std::string& name,
         ID3D11ShaderResourceView* shaderResourceView,
         ID3D11DepthStencilView* depthStencilView,
+        ID3D11DepthStencilView* depthStencilViewReadOnly,
         const UINT width, const UINT height, const Type type)
     {
         assert(shaderResourceView);
@@ -30,6 +32,7 @@ public:
         DX11DepthStencilTexture* deviceTexture = new DX11DepthStencilTexture(name, width, height, type);
         deviceTexture->m_shaderResourceView = shaderResourceView;
         deviceTexture->m_depthStencilView = depthStencilView;
+        deviceTexture->m_depthStencilViewReadOnly = depthStencilViewReadOnly;
         return deviceTexture;
     }
 };

@@ -349,7 +349,7 @@ void Device::CreateBackBuffer()
     backBuffer->Release();
 }
 
-void Device::SetRenderTargets(Texture** renderTargets, unsigned int numRenderTargets, Texture* depthStencil)
+void Device::SetRenderTargets(Texture** renderTargets, unsigned int numRenderTargets, Texture* depthStencil, const bool readOnlyDepthStencil)
 {
     ID3D11RenderTargetView* rtView[MaxRenderTargets];
     assert(numRenderTargets <= MaxRenderTargets);
@@ -369,7 +369,7 @@ void Device::SetRenderTargets(Texture** renderTargets, unsigned int numRenderTar
         DX11DepthStencilTexture* deviceDepthStencil = (DX11DepthStencilTexture*)depthStencil;
 
         assert(depthStencil->GetType() == Texture::DepthBuffer);
-        dsView = deviceDepthStencil->m_depthStencilView;
+        dsView = readOnlyDepthStencil ? deviceDepthStencil->m_depthStencilViewReadOnly : deviceDepthStencil->m_depthStencilView;
     }
 
     InternalSetRenderTargets(numRenderTargets, &rtView[0], dsView);
@@ -785,8 +785,19 @@ Texture* Device::CreateDepthBuffer(const ResourceName& debugName, const unsigned
     hr = m_device->CreateDepthStencilView(dxDstTexture, &dsViewDesc, &dxDepthStencilView);
     assert(SUCCEEDED(hr));
 
+    // read only DSV (thanks MJP: https://www.gamedev.net/topic/589695-directx11-and-deferred-rendering/page-2#entry4747808)
+    dsViewDesc.Flags = D3D11_DSV_READ_ONLY_DEPTH | D3D11_DSV_READ_ONLY_DEPTH;
+    ID3D11DepthStencilView* dxDepthStencilViewReadOnly = NULL;
+    hr = m_device->CreateDepthStencilView(dxDstTexture, &dsViewDesc, &dxDepthStencilViewReadOnly);
+    assert(SUCCEEDED(hr));
+
     // 
-    DX11DepthStencilTexture* deviceTexture = DX11DepthStencilTexture::Create(m_device, "DepthStencil", dxShaderResourceView, dxDepthStencilView, desc.Width, desc.Height, Texture::DepthBuffer);
+    DX11DepthStencilTexture* deviceTexture = DX11DepthStencilTexture::Create(
+        m_device, "DepthStencil", 
+        dxShaderResourceView, 
+        dxDepthStencilView, dxDepthStencilViewReadOnly, 
+        desc.Width, desc.Height, 
+        Texture::DepthBuffer);
     dxDstTexture->Release();
     return deviceTexture;
 }

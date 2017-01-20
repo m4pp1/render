@@ -47,7 +47,6 @@ DeferredLighting::DeferredLighting(Device* device, const LightingConfig& globalL
     m_targetDiffuse = device->CreateRenderTarget(ResourceName("DeferredDiffuse"), device->GetWidth(), device->GetHeight(), Device::RenderTargetFormat_ARGB_U8);
     m_targetSpecular = device->CreateRenderTarget(ResourceName("DeferredSpecular"), device->GetWidth(), device->GetHeight(), Device::RenderTargetFormat_ARGB_U8);
     m_targetNormal = device->CreateRenderTarget(ResourceName("DeferredNormal"), device->GetWidth(), device->GetHeight(), Device::RenderTargetFormat_ARGB_U8_Linear);
-    m_targetLinearDepth = device->CreateRenderTarget(ResourceName("Depth"), device->GetWidth(), device->GetHeight(), Device::RenderTargetFormat_R_F32);
     #ifdef DEFERRED_LIGHTING_DEBUG_POS_BUFFER
     m_targetPosition1 = device->CreateRenderTarget(ResourceName("DeferredPos1"), device->GetWidth(), device->GetHeight(), Device::RenderTargetFormat_ARGB_F32);
     m_targetPosition2 = device->CreateRenderTarget(ResourceName("DeferredPos2"), device->GetWidth(), device->GetHeight(), Device::RenderTargetFormat_ARGB_F32);
@@ -199,7 +198,6 @@ DeferredLighting::~DeferredLighting()
     delete m_targetDiffuse;
     delete m_targetSpecular;
     delete m_targetNormal;
-    delete m_targetLinearDepth;
     #ifdef DEFERRED_LIGHTING_DEBUG_POS_BUFFER
     delete m_targetPosition1;
     delete m_targetPosition2;
@@ -245,11 +243,6 @@ void DeferredLighting::SetupMainPass(Texture* depthStencilTexture, Camera* camer
     m_device->ClearRenderTarget(m_targetDiffuse, NULL); // explicitly clear diffuse to clear colour
     m_device->ClearRenderTarget(m_targetSpecular, specularClearColour);
     m_device->ClearRenderTarget(m_targetNormal, normalClear);
-    m_device->ClearRenderTarget(m_targetLinearDepth, specularClearColour);
-
-    // clear linear depth buffer from current camera (techically this is last frame's camera)
-    float linearDepthClearColour[4] = { camera->GetZFar(), 0, 0, 0 };
-    m_device->ClearRenderTarget(m_targetLinearDepth, NULL);
 
     // clear any old resources (eg. which might have been referencing the depth buffer)
     m_device->ClearShaderResources();
@@ -260,7 +253,6 @@ void DeferredLighting::SetupMainPass(Texture* depthStencilTexture, Camera* camer
         m_targetDiffuse,
         m_targetSpecular,
         m_targetNormal,
-        m_targetLinearDepth,
         #ifdef DEFERRED_LIGHTING_DEBUG_POS_BUFFER
         m_targetPosition1,
         #endif
@@ -278,6 +270,9 @@ void DeferredLighting::ApplyLighting(Texture* lightTarget, Texture* depthStencil
     m_device->PopDebugEvent();
     m_device->PushDebugEvent("Deferred lighting");
 
+    // clear the lightTarget to the clear colour
+    m_device->ClearRenderTarget(lightTarget, NULL);
+
     // set back buffer as target
     // nb. set depthstencil to null to 
     Texture* mrt[] =
@@ -287,14 +282,10 @@ void DeferredLighting::ApplyLighting(Texture* lightTarget, Texture* depthStencil
         m_targetPosition2,
         #endif
     };
-    m_device->SetRenderTargets(mrt, ARRAY_SIZE(mrt), NULL);
 
-    // clear the lightTarget to the clear colour
-    m_device->ClearRenderTarget(lightTarget, NULL);
-
-    // nb. we CANNOT use the stencil buffer if we're using the default dx depth buffer
-    // as we read from it in the shader - by dx rules this means it's an input and output, which is invalid
-    m_device->SetRenderTargets(mrt, ARRAY_SIZE(mrt), depthStencilTexture);
+    // nb. set readOnlyDepthStencil flag, which allows us to read from it in the shader
+    // also use it for stencil testing (otherwise dx rejects the input, as its also an output)
+    m_device->SetRenderTargets(mrt, ARRAY_SIZE(mrt), depthStencilTexture, true);
 
     // start lighting (light pixels where S=0x80)
     m_device->PushDepthStencilState(m_lightingDepthStencilState, 0x80);
@@ -303,7 +294,7 @@ void DeferredLighting::ApplyLighting(Texture* lightTarget, Texture* depthStencil
     m_device->SetShaderResource(0, m_targetDiffuse, m_textureSampler);
     m_device->SetShaderResource(1, m_targetSpecular, m_textureSampler);
     m_device->SetShaderResource(2, m_targetNormal, m_textureSampler);
-    m_device->SetShaderResource(3, m_targetLinearDepth, m_textureSampler);
+    m_device->SetShaderResource(3, depthStencilTexture, m_textureSampler);
 
     // set constant buffers
     m_device->SetVertexConstantBuffer(0, m_lightingVertexConstantBuffer);
@@ -399,6 +390,7 @@ void DeferredLighting::ApplyLighting(Texture* lightTarget, Texture* depthStencil
                 m_device->PopDebugEvent();
 
                 // render rear faces
+                // nb. although we've turned off depth writes, this will still write to m_targetPosition2 (our debug reconstructed position buffer)
                 m_device->PushDebugEvent("Back");
                 m_device->PushRasteriserState(m_lightPass2RS);
                 m_device->PushDepthStencilState(m_lightPass2DSS, 0x80);

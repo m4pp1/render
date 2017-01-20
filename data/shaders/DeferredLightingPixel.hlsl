@@ -60,8 +60,8 @@ PSOutput main(PSInput Input)
     specular.a = UnpackSpecPower(specular.a);
 
     // reconstruct position
-    //float linearDepth = g_vDepthPlanes.y / (depth - g_vDepthPlanes.x); // reading from dx depth buffer
-    float linearDepth = depth; // reading from our linear depth buffer
+    float linearDepth = g_vDepthPlanes.y / (depth - g_vDepthPlanes.x); // reading from dx depth buffer
+    //float linearDepth = depth; // reading from our linear depth buffer
 
 #ifdef WORLD_SPACE_INTER_IN_PS // see vertex shader
     float3 positionVS = Input.vViewRay; // the vViewRay was actually the position
