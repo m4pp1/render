@@ -26,7 +26,7 @@ void LightObject::Update(Scene* scene, float dt)
 {
     SceneObject::Update(scene, dt);
 
-    if (m_light.m_isPoint)
+    //if (m_light.m_isPoint)
     {
         Locators::Queue(GetLocalMatrix());
         Text::Render3D(GetName().c_str(), GetLocalMatrix().r[3], DirectX::XMFLOAT4(1, 1, 1, 1));

@@ -1381,7 +1381,19 @@ void Device::SetGlobalLights(const DirectX::XMFLOAT3& ambient, const Light* ligh
             }
             else
             {
-                dstLightData.m_lightPosDir = lights[i].m_vector;
+                if (srcLight.m_worldSpaceDirectional)
+                {
+                    DirectX::XMMATRIX viewMatrixRotation = camera->GetViewMatrix();
+                    viewMatrixRotation.r[3] = DirectX::g_XMIdentityR3; // clear out the translation
+
+                    DirectX::XMVECTOR vec = DirectX::XMLoadFloat3(&srcLight.m_vector);
+                    vec = DirectX::XMVector3TransformCoord(vec, viewMatrixRotation);
+                    DirectX::XMStoreFloat3(&dstLightData.m_lightPosDir, vec);
+                }
+                else
+                {
+                    dstLightData.m_lightPosDir = srcLight.m_vector;
+                }
             }
 
             dstLightData.m_lightColour = SRGBiseColour(lights[i].m_colour);

@@ -51,6 +51,8 @@ aiNode* FindNodeForLight(aiNode* node, const aiString& name)
 
 void AssImpLoadLights(const aiScene* srcScene, SceneObject* attachObject)
 {
+    DirectX::XMMATRIX fudgeMatrix = DirectX::XMMatrixRotationY((float)M_PI/2.0f);
+
     for (unsigned int i = 0; i < srcScene->mNumLights; ++i)
     {
         const aiLight* srcLight = srcScene->mLights[i];
@@ -58,47 +60,59 @@ void AssImpLoadLights(const aiScene* srcScene, SceneObject* attachObject)
         const aiNode* srcNode = FindNodeForLight(srcScene->mRootNode, srcLight->mName);
         assert(srcNode);
 
-        DirectX::XMMATRIX matrix = AssImpGetNodeLocalMatrix(srcNode); // TODO: should really be world matrix
+        DirectX::XMMATRIX matrix = AssImpGetNodeWorldMatrix(srcNode);
 
         Light dstLight;
         bool valid = false;
 
-        dstLight.m_colour = DirectX::XMFLOAT3(
+        #if 0
+        if (i != 2)
+            continue;
+        #endif
+
+        DirectX::XMFLOAT3 colour(
             srcLight->mColorDiffuse.r,
             srcLight->mColorDiffuse.g,
             srcLight->mColorDiffuse.b);
+        DirectX::XMVECTOR colourVec = DirectX::XMLoadFloat3(&colour);
+        colourVec = DirectX::XMVector3Normalize(colourVec);
+        DirectX::XMStoreFloat3(&dstLight.m_colour, colourVec);
 
         switch (srcLight->mType)
         {
         case aiLightSource_DIRECTIONAL:
-            if (srcLight->mDirection.x || srcLight->mDirection.y || srcLight->mDirection.z) // stupid loader
             {
+                matrix.r[3] = DirectX::g_XMIdentityR3; // clear out the translation
+
+                DirectX::XMVECTOR vec = DirectX::g_XMIdentityR0; // you would think you'd want R2
+                vec = DirectX::XMVector3TransformCoord(vec, matrix);
+                vec = DirectX::XMVector3TransformCoord(vec, fudgeMatrix);
+
+                DirectX::XMStoreFloat3((DirectX::XMFLOAT3*)&dstLight.m_vector, vec);
+
                 dstLight.m_isPoint = false;
-                dstLight.m_vector = DirectX::XMFLOAT3(
-                    srcLight->mDirection.x,
-                    srcLight->mDirection.y,
-                    srcLight->mDirection.z);
+                dstLight.m_worldSpaceDirectional = true;
                 valid = true;
             }
             break;
 
         case aiLightSource_POINT:
-        {
-            DirectX::XMVECTOR vec = DirectX::XMLoadFloat3(&DirectX::XMFLOAT3(
-                srcLight->mPosition.x,
-                srcLight->mPosition.y,
-                srcLight->mPosition.z));
-            vec = DirectX::XMVector3TransformCoord(vec, matrix);
+            {
+                DirectX::XMVECTOR vec = DirectX::XMLoadFloat3(&DirectX::XMFLOAT3(
+                    srcLight->mPosition.x,
+                    srcLight->mPosition.y,
+                    srcLight->mPosition.z));
+                vec = DirectX::XMVector3TransformCoord(vec, matrix);
 
-            DirectX::XMStoreFloat3((DirectX::XMFLOAT3*)&dstLight.m_vector, vec);
+                DirectX::XMStoreFloat3((DirectX::XMFLOAT3*)&dstLight.m_vector, vec);
 
-            // TODO: if it has constant_attenuation, then it's really a directional light
-            // with an infinite radius
-            dstLight.m_radius = 1000.0f;
+                // TODO: if it has constant_attenuation, then it's really a directional light
+                // with an infinite radius
+                dstLight.m_radius = 1000.0f;
 
-            dstLight.m_isPoint = true;
-            valid = true;
-        }
+                dstLight.m_isPoint = true;
+                valid = true;
+            }
         break;
 
         default:
@@ -111,14 +125,30 @@ void AssImpLoadLights(const aiScene* srcScene, SceneObject* attachObject)
             LightObject* lightObject = new LightObject(dstLight);
             lightObject->SetName(srcLight->mName.C_Str());
 
+            if (dstLight.m_isPoint == false)
+            {
+                DirectX::XMVECTOR pos = DirectX::XMLoadFloat3((DirectX::XMFLOAT3*)&dstLight.m_vector);
+
+                pos = DirectX::XMVector3Normalize(pos);
+
+                // then rescale
+                float scale = 30.0f;
+                DirectX::XMMATRIX scaleMatrix = DirectX::XMMatrixScaling(scale, scale, scale);
+                pos = DirectX::XMVector3TransformCoord(pos, scaleMatrix);
+                
+                matrix = DirectX::XMMatrixTranslationFromVector(pos);
+
+                lightObject->SetLocalMatrix(matrix);
+            }
+
             attachObject->AddChild(lightObject);
         }
     }
 
-    if (AssImpLoaderHack_Get() == LadyBirdMissingCubeMap)
+    /*if (AssImpLoaderHack_Get() == LadyBirdMissingCubeMap)
     {
         AddDirLightFromRotation(attachObject, "shit-BackLight", DirectX::XMFLOAT3(-148.2f, -36.54f, 98.42f), 0x77, 0x99, 0xb6, 0.5f * 0.75f);
         AddDirLightFromRotation(attachObject, "shit-FillLight", DirectX::XMFLOAT3(-90.0f, 50.878f, -50.878f), 0xe5, 0xd4, 0xb4, 0.5f * 0.85f);
         AddDirLightFromRotation(attachObject, "shit-KeyLight", DirectX::XMFLOAT3(-51.577f, -31.859f, 15.703f), 0xff, 0xfb, 0xf4, 0.5f * 1.0f);
-    }
+    }*/
 }
