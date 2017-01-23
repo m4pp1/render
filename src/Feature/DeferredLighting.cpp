@@ -20,7 +20,7 @@
 #include "DeviceOptions.h"
 
 #define OPT_LIGHT_SCISSOR
-//#define OPT_LIGHT_STENCIL // TODO: fixme - this isn't clipping properly and is giving wobbly texture corrdinates on FX Composer scene
+#define OPT_LIGHT_STENCIL // beware: for very large lights, the low tessalation will start to cause nasty artifacting
 
 DirectX::XMFLOAT3 DeferredLighting::s_quadVertexBuffer[4] =
 {
@@ -33,6 +33,7 @@ DirectX::XMFLOAT3 DeferredLighting::s_quadVertexBuffer[4] =
 // if this is too low, then the lighting will get cut off at the edge this 
 // low poly sphere we'll use for stencilling, 20 looked good. 16 is probably a bit conservative but looks about okay
 const unsigned int LightSubdiv = 12;
+const unsigned int HugeLightSubDiv = 32;
 
 // this means we draw the light stencil slightly too large, 
 // but hopefully accounts for the inaccuracies of a lower poly sphere.
@@ -93,6 +94,7 @@ DeferredLighting::DeferredLighting(Device* device, const LightingConfig& globalL
             break;
 
         case LightingPixelShader_SinglePoint:
+        case LightingPixelShader_SinglePointHuge:
             #ifdef OPT_LIGHT_STENCIL
             vertexSetup.AddDefine("WORLD_SPACE", "1");
             pixelSetup.AddDefine("WORLD_SPACE", "1");
@@ -115,9 +117,10 @@ DeferredLighting::DeferredLighting(Device* device, const LightingConfig& globalL
         lightingShader.m_pixelShader = device->CreatePixelShader(pixelShaderCode.get());
 
         #ifdef OPT_LIGHT_STENCIL
-        if (i == LightingPixelShader_SinglePoint)
+        if (i == LightingPixelShader_SinglePoint || i == LightingPixelShader_SinglePointHuge)
         {
-            DirectX::XMFLOAT3* vertices = UnitSphere::CreateSphereVertices(LightSubdiv, LightSubdiv, false, lightingShader.m_numVertices);
+            int subdiv = (i == LightingPixelShader_SinglePointHuge) ? HugeLightSubDiv : LightSubdiv;
+            DirectX::XMFLOAT3* vertices = UnitSphere::CreateSphereVertices(subdiv, subdiv, false, lightingShader.m_numVertices);
 
             lightingShader.m_vertexBuffer = device->CreateVertexBuffer(ResourceName("lightVB"), vertices, sizeof(DirectX::XMFLOAT3), (UINT)lightingShader.m_numVertices, layout.get(), false);
 
@@ -332,12 +335,22 @@ void DeferredLighting::ApplyLighting(Texture* lightTarget, Texture* depthStencil
         // sort lights by type, using 'lastShader' we can avoid repeatedly setting the shader etc in the inner loop
         struct LightTypeSortHelper
         {
+            static LightingPixelShaders GetShaderForLight(const Light* light)
+            {
+                if (light->m_isPoint == false)
+                    return LightingPixelShader_SingleDirectional;
+                else if (light->m_radius < 500.0f)
+                    return LightingPixelShader_SinglePoint;
+                else
+                    return LightingPixelShader_SinglePointHuge;
+            }
+
             static int Compare(const void* p1, const void* p2)
             {
-                Light* l1 = (Light*)p1;
-                Light* l2 = (Light*)p2;
+                const Light* l1 = (const Light*)p1;
+                const Light* l2 = (const Light*)p2;
 
-                return l2->m_isPoint - l1->m_isPoint;
+                return GetShaderForLight(l2) - GetShaderForLight(l1);
             }
         };
         std::qsort(&m_deferredLights[0], m_numDeferredLights, sizeof(m_deferredLights[0]), LightTypeSortHelper::Compare);
@@ -348,9 +361,7 @@ void DeferredLighting::ApplyLighting(Texture* lightTarget, Texture* depthStencil
 
         for (; currLight < tailLight; ++currLight)
         {
-            LightingPixelShaders shader = currLight->m_isPoint ?
-                LightingPixelShader_SinglePoint :
-                LightingPixelShader_SingleDirectional;
+            LightingPixelShaders shader = LightTypeSortHelper::GetShaderForLight(currLight);
             LightingShader& lightingShader = m_lightingShader[shader];
 
             m_device->SetGlobalLights(DirectX::XMFLOAT3(0, 0, 0), currLight, 1, &m_pixelShaderLightingConfig[shader], useScissor);

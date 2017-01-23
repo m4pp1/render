@@ -72,6 +72,7 @@ private:
         LightingPixelShader_Global,
         LightingPixelShader_SingleDirectional,
         LightingPixelShader_SinglePoint,
+        LightingPixelShader_SinglePointHuge,
 
         num_LightingPixelShader
     };
