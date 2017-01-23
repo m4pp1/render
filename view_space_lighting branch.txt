@@ -38,3 +38,6 @@ fixes for view space specular (note: only tested with TANGENT_SPACE_LIGHTING def
 - restored sceneCentre
 - note: lady bird env map seems to be xz flipped, compare against https://clara.io/scenes
 
+###
+
+spec hl pixelation improved by float textures

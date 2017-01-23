@@ -86,10 +86,10 @@ public:
     enum RenderTargetFormat
     {
         RenderTargetFormat_BackBufferCompatible,
-        RenderTargetFormat_ARGB_F32,
+        RenderTargetFormat_ARGB_Float,
         RenderTargetFormat_ARGB_U8,
         RenderTargetFormat_ARGB_U8_Linear,
-        RenderTargetFormat_R_F32,
+        RenderTargetFormat_R_Float,
         RenderTargetFormat_R_U8,
 
         num_RenderTargetFormat

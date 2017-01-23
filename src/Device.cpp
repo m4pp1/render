@@ -634,8 +634,12 @@ Texture* Device::CreateRenderTarget(const ResourceName& debugName, const unsigne
         }
         break;
 
-    case RenderTargetFormat_ARGB_F32:
+    case RenderTargetFormat_ARGB_Float:
+        #ifdef DEVICE_USE_32BIT_FLOAT_TARGETS
         dxFormat = DXGI_FORMAT_R32G32B32A32_FLOAT;
+        #else
+        dxFormat = DXGI_FORMAT_R16G16B16A16_FLOAT;
+        #endif
         break;
 
     case RenderTargetFormat_ARGB_U8:
@@ -644,8 +648,12 @@ Texture* Device::CreateRenderTarget(const ResourceName& debugName, const unsigne
         applySRGB = (format != RenderTargetFormat_ARGB_U8_Linear);
         break;
 
-    case RenderTargetFormat_R_F32:
+    case RenderTargetFormat_R_Float:
+        #ifdef DEVICE_USE_32BIT_FLOAT_TARGETS
         dxFormat = DXGI_FORMAT_R32_FLOAT;
+        #else
+        dxFormat = DXGI_FORMAT_R16_FLOAT;
+        #endif
         break;
 
     default:

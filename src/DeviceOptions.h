@@ -4,7 +4,9 @@
 
 #define DEFERRED_LIGHTING
 //#define DEFERRED_LIGHTING_DEBUG_POS_BUFFER
-//#define DEFERRED_LIGHTING_FLOAT_NORMALS
+
+#define DEFERRED_LIGHTING_FLOAT_NORMALS // specular highlights pixelate without this
+//#define DEVICE_USE_32BIT_FLOAT_TARGETS // otherwise use 16bit, which looks about as good
 
 #ifdef DEFERRED_LIGHTING // these use normals, so we need deferred render
     //#define TOON

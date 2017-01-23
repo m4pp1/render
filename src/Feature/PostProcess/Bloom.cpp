@@ -10,8 +10,8 @@
 
 Bloom::Bloom(Device* device)
 {
-    m_hOutput = device->CreateRenderTarget(ResourceName("HBlur"), device->GetWidth() / 4, device->GetHeight() / 4, Device::RenderTargetFormat_R_F32);
-    m_vOutput = device->CreateRenderTarget(ResourceName("VBlur"), device->GetWidth() / 4, device->GetHeight() / 4, Device::RenderTargetFormat_R_F32);
+    m_hOutput = device->CreateRenderTarget(ResourceName("HBlur"), device->GetWidth() / 4, device->GetHeight() / 4, Device::RenderTargetFormat_R_Float);
+    m_vOutput = device->CreateRenderTarget(ResourceName("VBlur"), device->GetWidth() / 4, device->GetHeight() / 4, Device::RenderTargetFormat_R_Float);
 
     std::vector<std::string> defines;
     m_blurEffect = new FullScreenEffect(device, "BlurVertex.hlsl", "BlurPixel.hlsl", defines);
