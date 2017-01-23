@@ -16,6 +16,7 @@ public:
     ~DX11DepthStencilTexture()
     {
         m_depthStencilView->Release();
+        m_depthStencilViewReadOnly->Release();
     }
 
     static DX11DepthStencilTexture* Create(
