@@ -64,7 +64,9 @@ DXGI_FORMAT SRGBiseFormat(DXGI_FORMAT format)
         break; // already converted to SRGB by something else, ok
 
     case DXGI_FORMAT_R32G32B32A32_FLOAT:
+    case DXGI_FORMAT_R16G16B16A16_FLOAT:
     case DXGI_FORMAT_R32_FLOAT:
+    case DXGI_FORMAT_R16_FLOAT:
         break; // floats, don't need to be SRGB as they have plenty of range, ok
 
     default:
