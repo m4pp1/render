@@ -1428,7 +1428,13 @@ void Device::DebugRenderLight(const Light& light, Camera* camera)
     Locators::Queue(matrix);
 
     #ifdef LIGHT_STORE_NAME
-    Text::Render3D(light.GetName(), matrix.r[3], DirectX::XMFLOAT4(1, 1, 1, 1));
+    DirectX::XMFLOAT4 colour;
+    colour.x = light.m_colour.x;
+    colour.y = light.m_colour.y;
+    colour.z = light.m_colour.z;
+    colour.w = 1.0f;
+
+    Text::Render3D(light.GetName(), matrix.r[3], colour);
     #endif
 }
 

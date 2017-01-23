@@ -264,10 +264,10 @@ redo:
         //scene.Import("models\\bob.md5mesh"); g_cameraZoom = 50.0f;
         //scene.Import("models\\ladybug\\ladybug.dae"); g_cameraRot = DirectX::XMFLOAT3(-76.7601624f, 0, 6.80737782f); g_cameraZoom = 35.0f; // i think bump is broken here
 
-        scene.Import("models\\ladybug\\a\\ladybug-unrot.fbx"); g_cameraRot = DirectX::XMFLOAT3(-76.7601624f, 0, 6.80737782f); g_cameraZoom = 35.0f; sceneHasLights = true;
+        //scene.Import("models\\ladybug\\a\\ladybug-unrot.fbx"); g_cameraRot = DirectX::XMFLOAT3(-76.7601624f, 0, 6.80737782f); g_cameraZoom = 35.0f; sceneHasLights = true;
         //scene.Import("models\\ladybug\\a\\ladybug-yrot180.fbx"); g_cameraRot = DirectX::XMFLOAT3(-76.7601624f, 0, 6.80737782f); g_cameraZoom = 35.0f; sceneHasLights = true;
         //scene.Import("models\\ladybug\\a\\ladybug-safe-only-yrots.fbx"); g_cameraRot = DirectX::XMFLOAT3(-76.7601624f, 0, 6.80737782f); g_cameraZoom = 35.0f; sceneHasLights = true;
-        //scene.Import("models\\ladybug\\a\\ladybug.fbx"); g_cameraRot = DirectX::XMFLOAT3(-76.7601624f, 0, 6.80737782f); g_cameraZoom = 35.0f; sceneHasLights = true;
+        scene.Import("models\\ladybug\\a\\ladybug.fbx"); g_cameraRot = DirectX::XMFLOAT3(-76.7601624f, 0, 6.80737782f); g_cameraZoom = 35.0f; sceneHasLights = true;
 
         //scene.Import("models\\teapot_instancenodes.dae");
         //scene.Import("models\\coke\\Bottle Coca-Cola N080710.3ds");
