@@ -847,8 +847,6 @@ ID3D11ShaderResourceView* Device::LoadTexture(LPCTSTR srcFile, const bool forceL
 
         assert(SUCCEEDED(hr));
 
-        meta.mipLevels = 1; // TODO: remove this hack. i think the problem is 'sub' below not calculating size for all mips
-
         if (forceLinear == false)
             meta.format = SRGBiseFormat(meta.format);
 
@@ -865,17 +863,25 @@ ID3D11ShaderResourceView* Device::LoadTexture(LPCTSTR srcFile, const bool forceL
         desc.CPUAccessFlags = 0;
         desc.MiscFlags = 0;
 
-        const int bpp = 32; // TODO: this shouldn't be hardcoded
-        size_t rowPitch = (meta.width * bpp + 7) / 8;
-        size_t imageSize = rowPitch * meta.height;
+        // TODO: we should probably generate (gamma correct) mips if missing
+        std::vector<D3D11_SUBRESOURCE_DATA> subArray;
+        for (unsigned int mip = 0; mip < meta.mipLevels; ++mip)
+        {
+            const DirectX::Image* image = scratch.GetImage(mip, 0, 0);
 
-        D3D11_SUBRESOURCE_DATA sub;
-        sub.pSysMem = scratch.GetPixels(); // not sure if this will work for mips
-        sub.SysMemPitch = (UINT)rowPitch;
-        sub.SysMemSlicePitch = (UINT)imageSize;
+            size_t w = meta.width << mip;
+            size_t h = meta.height << mip;
+
+            D3D11_SUBRESOURCE_DATA sub;
+            sub.pSysMem = image->pixels;
+            sub.SysMemPitch = (UINT)image->rowPitch;
+            sub.SysMemSlicePitch = (UINT)image->slicePitch;
+
+            subArray.push_back(sub);
+        }
 
         ID3D11Texture2D* dxTexture;
-        hr = m_device->CreateTexture2D(&desc, &sub, &dxTexture);
+        hr = m_device->CreateTexture2D(&desc, &subArray[0], &dxTexture);
         assert(SUCCEEDED(hr));
 
         SetDebugObjectName(dxTexture, srcFile);
