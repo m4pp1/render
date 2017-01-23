@@ -2,7 +2,7 @@
 #include "Loader/AssImp/AssImpLightLoader.h"
 #include "Loader/AssImp/AssImpLoaderHacks.h"
 #include "Loader/AssImp/AssImpHelper.h"
-#include "SceneObject/LightObject.h"
+#include "SceneObject/LightSceneObject.h"
 
 #include "contrib/assimp/include/scene.h"
 
@@ -54,7 +54,7 @@ SceneObject* CreateLight(const aiNode* srcNode, const aiLight* srcLight)
         break;
     }
 
-    // nb. do not attempt to set dstLight.mVector yet, we'll do this in LightObject::Update()
+    // nb. do not attempt to set dstLight.mVector yet, we'll do this in LightSceneObject::Update()
 
-    return new LightObject(dstLight);
+    return new LightSceneObject(dstLight);
 }

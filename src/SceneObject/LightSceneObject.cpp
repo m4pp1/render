@@ -1,21 +1,21 @@
 #include "stdafx.h"
-#include "SceneObject/LightObject.h"
+#include "SceneObject/LightSceneObject.h"
 
 #include "Scene.h"
 
-LightObject::LightObject(const Light& light)
+LightSceneObject::LightSceneObject(const Light& light)
     :   SceneObject()
     ,   m_light(light)
 {
 }
 
-LightObject::LightObject(LightObject* cloneSource)
+LightSceneObject::LightSceneObject(LightSceneObject* cloneSource)
     :   SceneObject(cloneSource)
     ,   m_light(cloneSource->m_light)
 {
 }
 
-void LightObject::Update(Scene* scene, float dt)
+void LightSceneObject::Update(Scene* scene, float dt)
 {
     SceneObject::Update(scene, dt);
 
@@ -24,7 +24,7 @@ void LightObject::Update(Scene* scene, float dt)
     scene->AddLightDuringUpdate(&m_light);
 }
 
-void LightObject::SetLightVector()
+void LightSceneObject::SetLightVector()
 {
     DirectX::XMMATRIX matrix = GetWorldMatrix();
 

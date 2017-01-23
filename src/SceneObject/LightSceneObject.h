@@ -3,17 +3,17 @@
 #include "SceneObject/SceneObject.h"
 #include "Light/Light.h"
 
-class LightObject : public SceneObject
+class LightSceneObject : public SceneObject
 {
 public:
-    LightObject(const Light& light);
-    ~LightObject() {}
+    LightSceneObject(const Light& light);
+    ~LightSceneObject() {}
 
     const Light& GetLight() const { return m_light; }
 
 protected:
-    LightObject(LightObject* cloneSource);
-    virtual SceneObject* CloneSelf() { return new LightObject(this); }
+    LightSceneObject(LightSceneObject* cloneSource);
+    virtual SceneObject* CloneSelf() { return new LightSceneObject(this); }
 
     void Update(Scene* scene, float dt);
     void Render(Device* device) {}

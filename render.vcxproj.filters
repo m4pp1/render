@@ -266,9 +266,6 @@
     <ClCompile Include="src\Feature\FullScreenEffect.cpp">
       <Filter>Renderer\Feature</Filter>
     </ClCompile>
-    <ClCompile Include="src\SceneObject\LightObject.cpp">
-      <Filter>Renderer\SceneObject</Filter>
-    </ClCompile>
     <ClCompile Include="src\Feature\PostProcess\AntiAlias.cpp">
       <Filter>Renderer\Feature\PostProcess</Filter>
     </ClCompile>
@@ -292,6 +289,9 @@
     </ClCompile>
     <ClCompile Include="src\Loader\AssImp\AssImpHelper.cpp">
       <Filter>Renderer\Loader\AssImp</Filter>
+    </ClCompile>
+    <ClCompile Include="src\SceneObject\LightSceneObject.cpp">
+      <Filter>Renderer\SceneObject</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
@@ -646,9 +646,6 @@
     <ClInclude Include="src\Feature\FullScreenEffect.h">
       <Filter>Renderer\Feature</Filter>
     </ClInclude>
-    <ClInclude Include="src\SceneObject\LightObject.h">
-      <Filter>Renderer\SceneObject</Filter>
-    </ClInclude>
     <ClInclude Include="src\Feature\PostProcess\AntiAlias.h">
       <Filter>Renderer\Feature\PostProcess</Filter>
     </ClInclude>
@@ -678,6 +675,9 @@
     </ClInclude>
     <ClInclude Include="src\DebugUtil\Options\LightOptions.h">
       <Filter>Renderer\DebugUtil\Options</Filter>
+    </ClInclude>
+    <ClInclude Include="src\SceneObject\LightSceneObject.h">
+      <Filter>Renderer\SceneObject</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>
