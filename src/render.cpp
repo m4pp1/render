@@ -95,44 +95,6 @@ private:
     LARGE_INTEGER m_frequency;
 };
 
-DirectX::XMFLOAT3 TransformLight(const DirectX::XMFLOAT3& light, Camera& camera, float sceneRadius, bool addDebugMarker)
-{
-    // get ready
-    DirectX::XMMATRIX viewMatrixRotation = camera.GetViewMatrix();
-    viewMatrixRotation.r[3] = DirectX::g_XMIdentityR3; // clear out the translation
-
-    bool worldSpaceLight = (GetAsyncKeyState(VK_SHIFT) != 0);
-
-#ifdef SKINANDBONES_REF_TEST
-    worldSpaceLight = true;
-#endif
-
-    // set our light
-    DirectX::XMVECTOR lightVector = DirectX::XMLoadFloat3(&light);
-    DirectX::XMVECTOR orgLightVector = lightVector;
-
-    // transform the light
-    if (worldSpaceLight)
-        lightVector = DirectX::XMVector3Transform(lightVector, viewMatrixRotation); // without this, we are rotating the camera, but the light stays still
-
-    lightVector = DirectX::XMVector3Normalize(lightVector);
-
-    // debug: render the light's position
-    if (addDebugMarker)
-    {
-        DirectX::XMMATRIX locatorMatrix = DirectX::XMMatrixTranslationFromVector(DirectX::XMVectorScale(orgLightVector, sceneRadius));
-        DirectX::XMMATRIX invViewMatrix = DirectX::XMMatrixInverse(NULL, viewMatrixRotation);
-        if (worldSpaceLight == FALSE)
-            locatorMatrix = DirectX::XMMatrixMultiply(locatorMatrix, invViewMatrix);
-        Locators::Queue(locatorMatrix);
-    }
-
-    // return it
-    DirectX::XMFLOAT3 ret;
-    DirectX::XMStoreFloat3(&ret, lightVector);
-    return ret;
-}
-
 void SetGlobalLights(Device& device, Camera& camera, float sceneRadius)
 {
     DirectX::XMFLOAT3 ambientLight = DirectX::XMFLOAT3(ambient, ambient, ambient);
@@ -145,8 +107,14 @@ void SetGlobalLights(Device& device, Camera& camera, float sceneRadius)
 
     Locators::Queue(DirectX::XMMatrixTranslation(light.m_vector.x, light.m_vector.y, light.m_vector.z));
 #else
-    //light.m_vector = TransformLight(DirectX::XMFLOAT3(-1, 1.0f, 0), camera, sceneRadius, true);
-    light.m_vector = TransformLight(DirectX::XMFLOAT3(0.5f, 1.0f, -0.5f), camera, sceneRadius, true);
+    bool worldSpaceLight = (GetAsyncKeyState(VK_SHIFT) != 0);
+    #ifdef SKINANDBONES_REF_TEST
+    worldSpaceLight = true;
+    #endif
+    
+    //light.m_vector = DirectX::XMFLOAT3(-1, 1.0f, 0);
+    light.m_vector = DirectX::XMFLOAT3(0.5f, 1.0f, -0.5f);
+    light.m_worldSpaceDirectional = worldSpaceLight;
     light.m_isPoint = false;
 #endif
     light.m_colour = DirectX::XMFLOAT3(1.0f, 1.0f, 1.0f);
