@@ -679,6 +679,9 @@
     <ClInclude Include="src\Loader\AssImp\AssImpHelper.h">
       <Filter>Renderer\Loader\AssImp</Filter>
     </ClInclude>
+    <ClInclude Include="src\DebugUtil\Options\LightOptions.h">
+      <Filter>Renderer\DebugUtil\Options</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <None Include="src\contrib\assimp\include\color4.inl">

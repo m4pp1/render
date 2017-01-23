@@ -1,10 +1,7 @@
 #include "stdafx.h"
 #pragma once
 
-#ifdef _DEBUG
-    #define LIGHT_RENDER_MARKERS
-    #define LIGHT_STORE_NAME
-#endif
+#include "DebugUtil/Options/LightOptions.h"
 
 class Camera;
 
@@ -36,3 +33,4 @@ struct Light
 
     DirectX::XMMATRIX   GetWorldMatrix(Camera* camera) const;
 };
+
