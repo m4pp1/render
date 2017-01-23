@@ -293,6 +293,9 @@
     <ClCompile Include="src\Loader\AssImp\AssImpHelper.cpp">
       <Filter>Renderer\Loader\AssImp</Filter>
     </ClCompile>
+    <ClCompile Include="src\Light\Light.cpp">
+      <Filter>Renderer\Light</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="src\Camera.h">

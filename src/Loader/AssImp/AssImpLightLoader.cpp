@@ -127,21 +127,12 @@ void AssImpLoadLights(const aiScene* srcScene, SceneObject* attachObject)
             LightObject* lightObject = new LightObject(dstLight);
             lightObject->SetName(srcLight->mName.C_Str());
 
-            if (dstLight.m_isPoint == false)
-            {
-                DirectX::XMVECTOR pos = DirectX::XMLoadFloat3((DirectX::XMFLOAT3*)&dstLight.m_vector);
-
-                pos = DirectX::XMVector3Normalize(pos);
-
-                // then rescale
-                float scale = 30.0f;
-                DirectX::XMMATRIX scaleMatrix = DirectX::XMMatrixScaling(scale, scale, scale);
-                pos = DirectX::XMVector3TransformCoord(pos, scaleMatrix);
-                
-                matrix = DirectX::XMMatrixTranslationFromVector(pos);
-
-                lightObject->SetLocalMatrix(matrix);
-            }
+            // nb. this will fail for viewspace lights
+            // but we wouldn't get a consistent position for them anyway
+            // plus we won't generate them here
+            // probably ideally we wouldn't add lights at the root node anyway, they should be inserted correctly in the hierarchy
+            DirectX::XMMATRIX matrix = dstLight.GetWorldMatrix(NULL);
+            lightObject->SetLocalMatrix(matrix);
 
             attachObject->AddChild(lightObject);
         }

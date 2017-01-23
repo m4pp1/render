@@ -6,6 +6,8 @@
     #define LIGHT_STORE_NAME
 #endif
 
+class Camera;
+
 struct Light
 {
     Light()
@@ -31,4 +33,6 @@ struct Light
     #else
     void                SetName(const std::string& name) {}
     #endif
+
+    DirectX::XMMATRIX   GetWorldMatrix(Camera* camera) const;
 };

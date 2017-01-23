@@ -227,7 +227,7 @@ private:
     void InternalSetRenderTargets(UINT numViews, struct ID3D11RenderTargetView *const *ppRenderTargetViews, struct ID3D11DepthStencilView *pDepthStencilView);
     RECT CalcScissorRect(const DirectX::XMFLOAT3 & posVS, float radius); // doesn't like return of D3D11_RECT
     Texture* InternalCreateRenderTarget(const ResourceName& debugName, const unsigned int width, const unsigned int height, enum DXGI_FORMAT format, struct ID3D11Texture2D* existingTexture = NULL, bool existingIsBackBuffer = false);
-    void DebugRenderLight(const Light& light, DirectX::XMMATRIX viewMatrixRotation, const DirectX::XMFLOAT3& dir);
+    void DebugRenderLight(const Light& light, Camera* camera);
 
 private:
     static Device* sm_device;

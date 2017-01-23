@@ -1384,10 +1384,6 @@ void Device::SetGlobalLights(const DirectX::XMFLOAT3& ambient, const Light* ligh
                 scissorRect = CalcScissorRect(dstLightData.m_lightPosDir, lights[i].m_radius);
 
                 dstLightData.m_lightInvRadiusSquare = 1.0f / (srcLight.m_radius * srcLight.m_radius);
-
-                #ifdef LIGHT_RENDER_MARKERS
-                DebugRenderLight(srcLight, viewMatrixRotation, srcLight.m_vector);
-                #endif
             }
             else
             {
@@ -1403,12 +1399,13 @@ void Device::SetGlobalLights(const DirectX::XMFLOAT3& ambient, const Light* ligh
 
                 dstLightData.m_lightPosDir = dir;
 
-                #ifdef LIGHT_RENDER_MARKERS
-                DebugRenderLight(srcLight, viewMatrixRotation, dir);
-                #endif
             }
 
             dstLightData.m_lightColour = SRGBiseColour(lights[i].m_colour);
+
+            #ifdef LIGHT_RENDER_MARKERS
+            DebugRenderLight(srcLight, camera);
+            #endif
         }
     }
     SetPixelConstantBuffer(PixelConstantBufferID_Lighting, m_lightingPixelConstantBuffer);
@@ -1424,32 +1421,12 @@ void Device::SetGlobalLights(const DirectX::XMFLOAT3& ambient, const Light* ligh
     }
 }
 
-void Device::DebugRenderLight(const Light& light, DirectX::XMMATRIX viewMatrixRotation, const DirectX::XMFLOAT3& dir)
+void Device::DebugRenderLight(const Light& light, Camera* camera)
 {
-    DirectX::XMMATRIX matrix;
-
-    if (light.m_isPoint)
-    {
-        DirectX::XMVECTOR pos = DirectX::XMLoadFloat3((DirectX::XMFLOAT3*)&light.m_vector);
-        matrix = DirectX::XMMatrixTranslationFromVector(pos);
-    }
-    else
-    {
-        DirectX::XMVECTOR pos = DirectX::XMLoadFloat3((DirectX::XMFLOAT3*)&dir);
-        pos = DirectX::XMVector3Normalize(pos);
-
-        float scale = 30.0f;
-        DirectX::XMMATRIX scaleMatrix = DirectX::XMMatrixScaling(scale, scale, scale);
-        pos = DirectX::XMVector3TransformCoord(pos, scaleMatrix);
-
-        matrix = DirectX::XMMatrixTranslationFromVector(pos);
-
-        // locators etc are in world space
-        DirectX::XMMATRIX invViewMatrix = DirectX::XMMatrixInverse(NULL, viewMatrixRotation);
-        matrix *= invViewMatrix;
-    }
+    DirectX::XMMATRIX matrix = light.GetWorldMatrix(camera);
 
     Locators::Queue(matrix);
+
     #ifdef LIGHT_STORE_NAME
     Text::Render3D(light.GetName(), matrix.r[3], DirectX::XMFLOAT4(1, 1, 1, 1));
     #endif
