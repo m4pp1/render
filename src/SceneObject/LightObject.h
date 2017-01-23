@@ -9,15 +9,14 @@ public:
     LightObject(const Light& light);
     ~LightObject() {}
 
-    // TODO: these should really be 'protected' (same for MeshSceneObject)
-    void Update(Scene* scene, float dt);
-    void Render(Device* device) {}
-
     const Light& GetLight() const { return m_light; }
 
 protected:
     LightObject(LightObject* cloneSource);
     virtual SceneObject* CloneSelf() { return new LightObject(this); }
+
+    void Update(Scene* scene, float dt);
+    void Render(Device* device) {}
 
 private:
     Light m_light;

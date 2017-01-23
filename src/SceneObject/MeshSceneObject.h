@@ -11,12 +11,12 @@ public:
     MeshSceneObject(Mesh* mesh);
     ~MeshSceneObject();
 
-    void Update(Scene* scene, float dt);
-    void Render(Device* device);
-
 protected:
     MeshSceneObject(MeshSceneObject* cloneSource);
     virtual SceneObject* CloneSelf() { return new MeshSceneObject(this); }
+
+    void Update(Scene* scene, float dt);
+    void Render(Device* device);
 
 private:
     Mesh* m_mesh;
