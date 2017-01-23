@@ -30,7 +30,5 @@ struct Light
     #else
     void                SetName(const std::string& name) {}
     #endif
-
-    DirectX::XMMATRIX   GetWorldMatrix(Camera* camera) const;
 };
 

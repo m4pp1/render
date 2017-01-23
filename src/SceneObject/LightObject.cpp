@@ -2,10 +2,6 @@
 #include "SceneObject/LightObject.h"
 
 #include "Scene.h"
-#include "Device.h"
-#include "Camera.h"
-#include "DebugUtil/Locators.h"
-#include "DebugUtil/Text.h"
 
 LightObject::LightObject(const Light& light)
     :   SceneObject()
