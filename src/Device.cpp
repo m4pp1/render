@@ -245,7 +245,7 @@ Device::~Device()
         const UINT D3D11_RLDO_IGNORE_INTERNAL = 4; // cheeky reserved usage. ignores intrefs which i can't figure out how to clear
         ID3D11Debug* debugDev;
         m_device->QueryInterface(__uuidof(ID3D11Debug), reinterpret_cast<void**>(&debugDev));
-        debugDev->ReportLiveDeviceObjects(D3D11_RLDO_FLAGS (D3D11_RLDO_DETAIL | D3D11_RLDO_IGNORE_INTERNAL));
+        debugDev->ReportLiveDeviceObjects(D3D11_RLDO_FLAGS (D3D11_RLDO_SUMMARY | D3D11_RLDO_DETAIL | D3D11_RLDO_IGNORE_INTERNAL));
         debugDev->Release();
     }
     #endif
