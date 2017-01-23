@@ -57,7 +57,7 @@ float UnpackSpecPower(float fPackedSpecPower)
 
 float4 PackNormal(float3 vNormal)
 {
-#ifdef DEFERRED_LIGHTING
+#if defined(DEFERRED_LIGHTING) && !defined(DEFERRED_LIGHTING_FLOAT_NORMALS)
     vNormal = (vNormal * 0.5f) + 0.5f;
 #endif
     return float4(vNormal, 1.0f);
@@ -65,7 +65,7 @@ float4 PackNormal(float3 vNormal)
 
 float3 UnpackNormal(float3 vNormal)
 {
-#ifdef DEFERRED_LIGHTING
+#if defined(DEFERRED_LIGHTING) && !defined(DEFERRED_LIGHTING_FLOAT_NORMALS)
     vNormal = (vNormal * 2.0f) - 1.0f;
 #endif
     return vNormal.xyz;

@@ -1005,6 +1005,10 @@ ShaderCode* Device::Compile(const ShaderCodeSetup& setup, LightingConfig* overri
         AddShaderDefineToVector(engineDefines, "DEFERRED_LIGHTING_DEBUG_POS_BUFFER", "1");
         #endif
 
+        #ifdef DEFERRED_LIGHTING_FLOAT_NORMALS
+        AddShaderDefineToVector(engineDefines, "DEFERRED_LIGHTING_FLOAT_NORMALS", "1");
+        #endif
+
         for (unsigned int i = 0, mask = 1; i < lightingConfig.m_numLights; ++i, mask <<= 1)
         {
             std::string define;

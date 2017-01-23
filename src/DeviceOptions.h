@@ -4,6 +4,7 @@
 
 #define DEFERRED_LIGHTING
 //#define DEFERRED_LIGHTING_DEBUG_POS_BUFFER
+//#define DEFERRED_LIGHTING_FLOAT_NORMALS
 
 #ifdef DEFERRED_LIGHTING // these use normals, so we need deferred render
     //#define TOON
