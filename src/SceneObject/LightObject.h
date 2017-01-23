@@ -9,6 +9,7 @@ public:
     LightObject(const Light& light);
     ~LightObject() {}
 
+    // TODO: these should really be 'protected' (same for MeshSceneObject)
     void Update(Scene* scene, float dt);
     void Render(Device* device) {}
 

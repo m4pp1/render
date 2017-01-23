@@ -1337,6 +1337,8 @@ D3D11_RECT Device::CalcScissorRect(const DirectX::XMFLOAT3& posVS, float radius)
 
 void Device::SetGlobalLights(const DirectX::XMFLOAT3& ambient, const Light* lights, const size_t numLights, const LightingConfig* lightingConfig, const bool setScissorRect)
 {
+    const bool useDebugs = 1;
+
     if (lightingConfig == NULL)
         lightingConfig = &m_lightingConfig;
 
@@ -1349,10 +1351,14 @@ void Device::SetGlobalLights(const DirectX::XMFLOAT3& ambient, const Light* ligh
         LightingPixelConstantBuffer* cb = pixel.GetData();
 
         Camera* camera = GetCamera();
+
+        DirectX::XMMATRIX viewMatrixRotation = camera->GetViewMatrix();
+        viewMatrixRotation.r[3] = DirectX::g_XMIdentityR3; // clear out the translation
+
+        // calculate values to restore z buffer depth to scene depth, see "ProjectionA = " in https://mynameismjp.wordpress.com/2010/09/05/position-from-depth-3/
         float zNear = camera->GetZNear();
         float zFar = camera->GetZFar();
 
-        // calculate values to restore z buffer depth to scene depth, see "ProjectionA = " in https://mynameismjp.wordpress.com/2010/09/05/position-from-depth-3/
         cb->m_depthPlanes.x = zFar / (zFar - zNear);
         cb->m_depthPlanes.y = (-zFar * zNear) / (zFar - zNear);
 
@@ -1378,22 +1384,28 @@ void Device::SetGlobalLights(const DirectX::XMFLOAT3& ambient, const Light* ligh
                 scissorRect = CalcScissorRect(dstLightData.m_lightPosDir, lights[i].m_radius);
 
                 dstLightData.m_lightInvRadiusSquare = 1.0f / (srcLight.m_radius * srcLight.m_radius);
+
+                #ifdef LIGHT_RENDER_MARKERS
+                DebugRenderLight(srcLight, viewMatrixRotation, srcLight.m_vector);
+                #endif
             }
             else
             {
+                DirectX::XMFLOAT3 dir = srcLight.m_vector;
+
                 if (srcLight.m_worldSpaceDirectional)
                 {
-                    DirectX::XMMATRIX viewMatrixRotation = camera->GetViewMatrix();
-                    viewMatrixRotation.r[3] = DirectX::g_XMIdentityR3; // clear out the translation
 
-                    DirectX::XMVECTOR vec = DirectX::XMLoadFloat3(&srcLight.m_vector);
+                    DirectX::XMVECTOR vec = DirectX::XMLoadFloat3(&dir);
                     vec = DirectX::XMVector3TransformCoord(vec, viewMatrixRotation);
-                    DirectX::XMStoreFloat3(&dstLightData.m_lightPosDir, vec);
+                    DirectX::XMStoreFloat3(&dir, vec);
                 }
-                else
-                {
-                    dstLightData.m_lightPosDir = srcLight.m_vector;
-                }
+
+                dstLightData.m_lightPosDir = dir;
+
+                #ifdef LIGHT_RENDER_MARKERS
+                DebugRenderLight(srcLight, viewMatrixRotation, dir);
+                #endif
             }
 
             dstLightData.m_lightColour = SRGBiseColour(lights[i].m_colour);
@@ -1410,6 +1422,37 @@ void Device::SetGlobalLights(const DirectX::XMFLOAT3& ambient, const Light* ligh
         else
             SetDefaultScissor();
     }
+}
+
+void Device::DebugRenderLight(const Light& light, DirectX::XMMATRIX viewMatrixRotation, const DirectX::XMFLOAT3& dir)
+{
+    DirectX::XMMATRIX matrix;
+
+    if (light.m_isPoint)
+    {
+        DirectX::XMVECTOR pos = DirectX::XMLoadFloat3((DirectX::XMFLOAT3*)&light.m_vector);
+        matrix = DirectX::XMMatrixTranslationFromVector(pos);
+    }
+    else
+    {
+        DirectX::XMVECTOR pos = DirectX::XMLoadFloat3((DirectX::XMFLOAT3*)&dir);
+        pos = DirectX::XMVector3Normalize(pos);
+
+        float scale = 30.0f;
+        DirectX::XMMATRIX scaleMatrix = DirectX::XMMatrixScaling(scale, scale, scale);
+        pos = DirectX::XMVector3TransformCoord(pos, scaleMatrix);
+
+        matrix = DirectX::XMMatrixTranslationFromVector(pos);
+
+        // locators etc are in world space
+        DirectX::XMMATRIX invViewMatrix = DirectX::XMMatrixInverse(NULL, viewMatrixRotation);
+        matrix *= invViewMatrix;
+    }
+
+    Locators::Queue(matrix);
+    #ifdef LIGHT_STORE_NAME
+    Text::Render3D(light.GetName(), matrix.r[3], DirectX::XMFLOAT4(1, 1, 1, 1));
+    #endif
 }
 
 void Device::SetDefaultScissor()

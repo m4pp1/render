@@ -194,6 +194,7 @@ void SetDeferredLights(Device& device, Camera& camera, DirectX::XMVECTOR sceneCe
         light->m_isPoint = /*(i % 2) == 0;*/true;
         light->m_radius = 10.0f;
         light->m_colour = DirectX::XMFLOAT3(1, 1, 1);
+        light->SetName("orbit");
 
         //Sphere::Queue(light->m_vector, light->m_radius, true);
     }
@@ -263,7 +264,7 @@ redo:
         //scene.Import("models\\bob.md5mesh"); g_cameraZoom = 50.0f;
         //scene.Import("models\\ladybug\\ladybug.dae"); g_cameraRot = DirectX::XMFLOAT3(-76.7601624f, 0, 6.80737782f); g_cameraZoom = 35.0f; // i think bump is broken here
 
-        //scene.Import("models\\ladybug\\a\\ladybug-unrot.fbx"); g_cameraRot = DirectX::XMFLOAT3(-76.7601624f, 0, 6.80737782f); g_cameraZoom = 35.0f; sceneHasLights = true;
+        scene.Import("models\\ladybug\\a\\ladybug-unrot.fbx"); g_cameraRot = DirectX::XMFLOAT3(-76.7601624f, 0, 6.80737782f); g_cameraZoom = 35.0f; sceneHasLights = true;
         //scene.Import("models\\ladybug\\a\\ladybug-yrot180.fbx"); g_cameraRot = DirectX::XMFLOAT3(-76.7601624f, 0, 6.80737782f); g_cameraZoom = 35.0f; sceneHasLights = true;
         //scene.Import("models\\ladybug\\a\\ladybug-safe-only-yrots.fbx"); g_cameraRot = DirectX::XMFLOAT3(-76.7601624f, 0, 6.80737782f); g_cameraZoom = 35.0f; sceneHasLights = true;
         //scene.Import("models\\ladybug\\a\\ladybug.fbx"); g_cameraRot = DirectX::XMFLOAT3(-76.7601624f, 0, 6.80737782f); g_cameraZoom = 35.0f; sceneHasLights = true;
@@ -275,7 +276,7 @@ redo:
         //scene.Import("models\\cube\\normal\\cube.fbx");
         //scene.Import("models\\cube\\spec\\cube.fbx");
         //scene.Import("models\\acc\\PC_ShaoJun.psk"); g_cameraRot = DirectX::XMFLOAT3((float)-M_PI, 0, 0); g_cameraZoom = 37.5f; ambient = 0.3f;
-        scene.Import("models\\acc\\PC_Orelov.psk"); g_cameraRot = DirectX::XMFLOAT3((float)-M_PI, 0, 0); g_cameraZoom = 37.5f;
+        //scene.Import("models\\acc\\PC_Orelov.psk"); g_cameraRot = DirectX::XMFLOAT3((float)-M_PI, 0, 0); g_cameraZoom = 37.5f;
         //scene.Import("C:\\Users\\mappy\\Documents\\FX Composer 2\\Projects\\Project2\\Document1.dae"); g_cameraRot = DirectX::XMFLOAT3(2.16f, 0, 0.17f); g_cameraZoom = 4.56f; sceneHasLights = true;
         //scene.Import("models\\FX Composer\\Project2\\Document1.dae"); g_cameraRot = DirectX::XMFLOAT3(2.16f, 0, 0.17f); g_cameraZoom = 4.56f; sceneHasLights = true;
 #endif

@@ -78,6 +78,8 @@ void AssImpLoadLights(const aiScene* srcScene, SceneObject* attachObject)
         colourVec = DirectX::XMVector3Normalize(colourVec);
         DirectX::XMStoreFloat3(&dstLight.m_colour, colourVec);
 
+        dstLight.SetName(srcLight->mName.C_Str());
+
         switch (srcLight->mType)
         {
         case aiLightSource_DIRECTIONAL:
