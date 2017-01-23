@@ -22,6 +22,24 @@
 
 //#define DEBUG_ADD_ALL_ASSIMP_VIEWER_FLAGS
 
+SceneObject* CreateSceneObject(const aiScene* srcScene, const aiNode* srcNode, SceneObject* sceneObjectParent)
+{
+    const aiLight* srcLight = FindLightInScene(srcScene, srcNode->mName);
+    SceneObject* dstSceneObject;
+
+    if (srcLight)
+        dstSceneObject = CreateLight(srcNode, srcLight);
+    else
+        dstSceneObject = new SceneObject();
+
+    dstSceneObject->SetName(srcNode->mName.C_Str());
+
+    if (sceneObjectParent)
+        sceneObjectParent->AddChild(dstSceneObject);
+
+    return dstSceneObject;
+}
+
 void RecursiveImport(const char* filename, const aiScene* srcScene, const aiNode* srcNode, SceneObject* dstParent)
 {
     DirectX::XMMATRIX dstMatrix = AssImpGetNodeLocalMatrix(srcNode);
@@ -63,10 +81,7 @@ void RecursiveImport(const char* filename, const aiScene* srcScene, const aiNode
     for (unsigned int i = 0; i < srcNode->mNumChildren; ++i)
     {
         const aiNode* srcChild = srcNode->mChildren[i];
-        SceneObject* dstChild = new SceneObject();
-
-        dstChild->SetName(srcChild->mName.C_Str());
-        dstParent->AddChild(dstChild);
+        SceneObject* dstChild = CreateSceneObject(srcScene, srcChild, dstParent);
 
         RecursiveImport(filename, srcScene, srcChild, dstChild);
     }
@@ -118,7 +133,7 @@ void AssImpLoadScene(const char* filename, SceneObject* attachObject)
     {
         RecursiveImport(filename, scene, scene->mRootNode, attachObject);
 
-        AssImpLoadLights(scene, attachObject);
+        //AssImpLoadLights(scene, attachObject);
 
         if (AssImpLoaderHack_Get() == KarenMeshWithInvalidUVChannel)
         {

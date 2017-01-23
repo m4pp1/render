@@ -19,5 +19,7 @@ protected:
     void Render(Device* device) {}
 
 private:
+    void SetLightVector();
+
     Light m_light;
 };
