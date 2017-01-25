@@ -1,0 +1,186 @@
+#include "stdafx.h"
+#include "Tweak/TweakWindow/TweakWindow.h"
+#include "Tweak/TweakWindow/TweakFloatControl.h"
+#include "Tweak/TweakSystem.h"
+#include "Tweak/TweakVar.h"
+
+TweakWindow* TweakWindow::m_instance = NULL;
+
+static const int TweakWindowWidth = 256;
+
+TweakWindow::TweakWindow(HWND hMainWnd, HINSTANCE hInst, int nCmdShow)
+    : m_hInst(hInst)
+    , m_nextY(0)
+{
+    TweakSystem::Get().SetTweakWindow(this);
+    m_instance = this;
+
+    // register window class
+    WNDCLASSEXW wcex;
+
+    wcex.cbSize = sizeof(WNDCLASSEX);
+
+    wcex.style = CS_HREDRAW | CS_VREDRAW;
+    wcex.lpfnWndProc = StaticWndProc;
+    wcex.cbClsExtra = 0;
+    wcex.cbWndExtra = 0;
+    wcex.hInstance = hInst;
+    wcex.hIcon = 0;// LoadIcon(hInst, MAKEINTRESOURCE(IDI_RENDER));
+    wcex.hCursor = LoadCursor(nullptr, IDC_ARROW);
+    wcex.hbrBackground = (HBRUSH)(/*COLOR_WINDOW*/COLOR_BTNFACE + 1);
+    wcex.lpszMenuName = 0;//MAKEINTRESOURCEW(IDC_RENDER);
+    wcex.lpszClassName = L"TweakWindow";
+    wcex.hIconSm = 0;// LoadIcon(wcex.hInstance, MAKEINTRESOURCE(IDI_SMALL));
+
+    RegisterClassExW(&wcex);
+
+    //
+    RECT mainRect;
+    GetWindowRect(hMainWnd, &mainRect);
+
+    int xBorder = GetSystemMetrics(SM_CXBORDER);
+
+    // create a Window next adjacent to hMainWnd
+    // give it a wndProc which points to us
+    m_hWnd = CreateWindowW(
+        wcex.lpszClassName,
+        L"TweakWindow",
+        WS_OVERLAPPEDWINDOW,
+        mainRect.right + xBorder,
+        mainRect.top,
+        TweakWindowWidth,
+        mainRect.bottom - mainRect.top,
+        nullptr, nullptr, hInst, nullptr);
+    assert(m_hWnd);
+
+    ShowWindow(m_hWnd, nCmdShow);
+    UpdateWindow(m_hWnd);
+}
+
+TweakWindow::~TweakWindow()
+{
+    TweakSystem::Get().SetTweakWindow(NULL);
+    m_instance = NULL;
+    
+    // DestroyWindow()?
+}
+
+std::vector<TweakControl*>::iterator TweakWindow::FindTweakBase(TweakBase* base)
+{
+    for (std::vector<TweakControl*>::iterator iter = m_controls.begin(); iter != m_controls.end(); ++iter)
+    {
+        TweakControl* control = *iter;
+        if (control->GetVar() == base)
+            return iter;
+    }
+
+    return m_controls.end();
+}
+
+void TweakWindow::Register(TweakBase* var)
+{
+    std::vector<TweakControl*>::iterator iter = FindTweakBase(var);
+    assert(iter == m_controls.end());
+
+    TweakControl* control = CreateControl(var, m_nextY);
+    m_nextY += GroupHeight;
+    control->UpdateFromVar();
+    m_controls.push_back(control);
+}
+
+void TweakWindow::Unregister(TweakBase* var)
+{
+    std::vector<TweakControl*>::iterator iter = FindTweakBase(var);
+    assert(iter != m_controls.end());
+
+    TweakControl* control = *iter;
+
+    m_controls.erase(iter);
+
+    delete control;
+
+    m_nextY = 0;
+    for (std::vector<TweakControl*>::iterator iter = m_controls.begin(); iter != m_controls.end(); ++iter, m_nextY += GroupHeight)
+    {
+        TweakControl* control = (*iter);
+        HWND hWnd = control->m_hWnd;
+
+        RECT rect;
+        GetWindowRect(hWnd, &rect);
+
+        rect.top = m_nextY;
+        rect.bottom = rect.top + GroupHeight;
+
+        MoveWindow(hWnd, rect.left, rect.top, rect.right - rect.left, rect.bottom - rect.top, TRUE);
+    }
+
+    // TODO: reposition all controls (eg. if one was deleted from the middle)
+}
+
+void TweakWindow::NotifyChangedExternally(TweakBase* var)
+{
+    std::vector<TweakControl*>::iterator iter = FindTweakBase(var);
+    assert(iter != m_controls.end());
+
+    TweakControl* control = *iter;
+    control->UpdateFromVar();
+}
+
+TweakControl* TweakWindow::CreateControl(TweakBase* var, const int y)
+{
+    switch (var->GetType())
+    {
+    case TweakBase::Type_Float:
+        return new FloatTweakControl(m_hInst, m_hWnd, y, var);
+    }
+
+    assert(false);
+    return NULL;
+}
+
+LRESULT CALLBACK TweakWindow::StaticWndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam)
+{
+    assert(m_instance);
+    return m_instance->WndProc(hWnd, message, wParam, lParam);
+}
+
+LRESULT CALLBACK TweakWindow::WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam)
+{
+    /*switch (message)
+    {
+    default:
+        return DefWindowProc(hWnd, message, wParam, lParam);
+    }*/ return DefWindowProc(hWnd, message, wParam, lParam);
+
+    return 0;
+}
+
+void TweakWindow::ReportLastError(const LPTSTR lpszFunction)
+{
+    LPVOID lpMsgBuf;
+    LPVOID lpDisplayBuf;
+    DWORD dw = GetLastError();
+
+    FormatMessage(
+        FORMAT_MESSAGE_ALLOCATE_BUFFER |
+        FORMAT_MESSAGE_FROM_SYSTEM |
+        FORMAT_MESSAGE_IGNORE_INSERTS,
+        NULL,
+        dw,
+        MAKELANGID(LANG_NEUTRAL, SUBLANG_DEFAULT),
+        (LPTSTR)&lpMsgBuf,
+        0, NULL);
+
+    // Display the error message and exit the process
+
+    lpDisplayBuf = (LPVOID)LocalAlloc(LMEM_ZEROINIT,
+        (lstrlen((LPCTSTR)lpMsgBuf) + lstrlen((LPCTSTR)lpszFunction) + 40) * sizeof(TCHAR));
+    swprintf_s((LPTSTR)lpDisplayBuf,
+        LocalSize(lpDisplayBuf) / sizeof(TCHAR),
+        TEXT("%s failed with error %d: %s"),
+        lpszFunction, dw, (wchar_t*)lpMsgBuf);
+    MessageBox(NULL, (LPCTSTR)lpDisplayBuf, TEXT("Error"), MB_OK);
+
+    LocalFree(lpMsgBuf);
+    LocalFree(lpDisplayBuf);
+}

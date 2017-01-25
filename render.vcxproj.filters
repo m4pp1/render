@@ -101,6 +101,12 @@
     <Filter Include="Renderer\Feature\PostProcess">
       <UniqueIdentifier>{4f6e6d68-c5a7-4dd4-aa99-6279f5601c61}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Renderer\Tweak">
+      <UniqueIdentifier>{633bae22-7c07-49ef-8828-d86ac22b776c}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Renderer\Tweak\TweakWindow">
+      <UniqueIdentifier>{b7095045-c5f7-4795-8af2-516211d0bafc}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <Text Include="ReadMe.txt" />
@@ -292,6 +298,24 @@
     </ClCompile>
     <ClCompile Include="src\SceneObject\LightSceneObject.cpp">
       <Filter>Renderer\SceneObject</Filter>
+    </ClCompile>
+    <ClCompile Include="src\Tweak\TweakSystem.cpp">
+      <Filter>Renderer\Tweak</Filter>
+    </ClCompile>
+    <ClCompile Include="src\Tweak\TweakVar.cpp">
+      <Filter>Renderer\Tweak</Filter>
+    </ClCompile>
+    <ClCompile Include="src\Tweak\TweakClass.cpp">
+      <Filter>Renderer\Tweak</Filter>
+    </ClCompile>
+    <ClCompile Include="src\Tweak\TweakWindow\TweakWindow.cpp">
+      <Filter>Renderer\Tweak\TweakWindow</Filter>
+    </ClCompile>
+    <ClCompile Include="src\Tweak\TweakWindow\TweakControl.cpp">
+      <Filter>Renderer\Tweak\TweakWindow</Filter>
+    </ClCompile>
+    <ClCompile Include="src\Tweak\TweakWindow\TweakFloatControl.cpp">
+      <Filter>Renderer\Tweak\TweakWindow</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
@@ -678,6 +702,28 @@
     </ClInclude>
     <ClInclude Include="src\SceneObject\LightSceneObject.h">
       <Filter>Renderer\SceneObject</Filter>
+    </ClInclude>
+    <ClInclude Include="src\Tweak\TweakSystem.h">
+      <Filter>Renderer\Tweak</Filter>
+    </ClInclude>
+    <ClInclude Include="src\Tweak\TweakVar.h">
+      <Filter>Renderer\Tweak</Filter>
+    </ClInclude>
+    <ClInclude Include="src\Tweak\Tweak.h">
+      <Filter>Renderer\Tweak</Filter>
+    </ClInclude>
+    <ClInclude Include="src\Tweak\TweakClass.h">
+      <Filter>Renderer\Tweak</Filter>
+    </ClInclude>
+    <ClInclude Include="resource.h" />
+    <ClInclude Include="src\Tweak\TweakWindow\TweakWindow.h">
+      <Filter>Renderer\Tweak\TweakWindow</Filter>
+    </ClInclude>
+    <ClInclude Include="src\Tweak\TweakWindow\TweakControl.h">
+      <Filter>Renderer\Tweak\TweakWindow</Filter>
+    </ClInclude>
+    <ClInclude Include="src\Tweak\TweakWindow\TweakFloatControl.h">
+      <Filter>Renderer\Tweak\TweakWindow</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>

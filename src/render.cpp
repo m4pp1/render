@@ -8,6 +8,9 @@
 #include "Device.h"
 #include "Scene.h"
 #include "Camera.h"
+#include "Tweak/Tweak.h"
+#include "Tweak/TweakSystem.h"
+#include "Tweak/TweakWindow/TweakWindow.h"
 #include "DebugUtil/Locators.h"
 #include "DebugUtil/Log.h"
 #include "DebugUtil/Sphere.h"
@@ -183,6 +186,18 @@ void SetDeferredLights(Device& device, Camera& camera, DirectX::XMVECTOR sceneCe
     time += dt;
 }
 
+class DummyTweakClass : public TweakClass
+{
+public:
+    DummyTweakClass()
+    {
+        RegisterFloat("float", m_float);
+    }
+
+private:
+    float m_float;
+};
+
 int APIENTRY wWinMain(_In_ HINSTANCE hInstance,
                      _In_opt_ HINSTANCE hPrevInstance,
                      _In_ LPWSTR    lpCmdLine,
@@ -217,11 +232,15 @@ int APIENTRY wWinMain(_In_ HINSTANCE hInstance,
     lightingConfig.AddDirLight();
     #endif
 
+    TweakWindow tweakWnd(hWnd, hInstance, nCmdShow);
 redo:
     Device device(hWnd, DisplayW, DisplayH, lightingConfig); // additional scope block to ensure device is destructed last
     {
+        DummyTweakClass dummy;
         Scene scene;
         bool sceneHasLights = false; // TODO: improve on this
+
+        TweakSystem::Get().Dump();
 
 #ifdef SKINANDBONES_REF_TEST
         SceneObject* obj = scene.Import("models\\box.ms3d"); g_cameraZoom = 20.0f;
@@ -245,9 +264,9 @@ redo:
         //scene.Import("models\\cube\\normal\\cube.fbx");
         //scene.Import("models\\cube\\spec\\cube.fbx");
         //scene.Import("models\\acc\\PC_ShaoJun.psk"); g_cameraRot = DirectX::XMFLOAT3((float)-M_PI, 0, 0); g_cameraZoom = 37.5f; ambient = 0.3f;
-        //scene.Import("models\\acc\\PC_Orelov.psk"); g_cameraRot = DirectX::XMFLOAT3((float)-M_PI, 0, 0); g_cameraZoom = 37.5f;
+        scene.Import("models\\acc\\PC_Orelov.psk"); g_cameraRot = DirectX::XMFLOAT3((float)-M_PI, 0, 0); g_cameraZoom = 37.5f;
         //scene.Import("C:\\Users\\mappy\\Documents\\FX Composer 2\\Projects\\Project2\\Document1.dae"); g_cameraRot = DirectX::XMFLOAT3(2.16f, 0, 0.17f); g_cameraZoom = 4.56f; sceneHasLights = true;
-        scene.Import("models\\FX Composer\\Project2\\Document1.dae"); g_cameraRot = DirectX::XMFLOAT3(2.16f, 0, 0.17f); g_cameraZoom = 4.56f; sceneHasLights = true;
+        //scene.Import("models\\FX Composer\\Project2\\Document1.dae"); g_cameraRot = DirectX::XMFLOAT3(2.16f, 0, 0.17f); g_cameraZoom = 4.56f; sceneHasLights = true;
 #endif
 
         Bounds sceneBounds = scene.CalcBounds();
@@ -434,6 +453,8 @@ redo:
             obj->SetLocalMatrix(objRot);
             #endif
 
+            TweakSystem::Get().Poll();
+
             device.BeginFrame();
 
             device.SetPerFrameConstants();
@@ -618,6 +639,7 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam)
     case WM_DESTROY:
         PostQuitMessage(0);
         break;
+    // TODO: probably move tweak window on WM_SIZE to keep it aligned to the right
     default:
         return DefWindowProc(hWnd, message, wParam, lParam);
     }

@@ -3,6 +3,7 @@
 #pragma once
 
 #include "Feature/PostProcess/PostProcess.h"
+#include "Tweak/TweakClass.h"
 
 class Device;
 class FullScreenEffect;
@@ -10,7 +11,7 @@ class ConstantBuffer;
 class TextureSampler;
 class Texture;
 
-class Toon : public PostProcess
+class Toon : public PostProcess, public TweakClass
 {
 public:
     Toon(Device* device, Texture* diffuse, Texture* normals, Texture* depthStencil);

@@ -34,6 +34,10 @@ Toon::Toon(Device* device, Texture* diffuse, Texture* normals, Texture* depthSte
     m_cbCopy.m_outlineThreshold = 0.8f;
 
     m_toonLumTexture = TextureManager::Load("ToonLum.bmp", false, true);
+
+    RegisterFloat("Toon.normalMult", m_cbCopy.m_normalMult);
+    RegisterFloat("Toon.depthMult", m_cbCopy.m_depthMult);
+    RegisterFloat("Toon.outlineThreshold", m_cbCopy.m_outlineThreshold);
 }
 
 Toon::~Toon()
@@ -58,6 +62,7 @@ void Toon::Render(Device* device, Texture* source, Texture* target)
 {
     ScopedDebugEvent marker(device, "Toon");
 
+    /*
     float delta = 0.01f;
     Scroll('1', '2', m_cbCopy.m_normalMult, delta);
     Scroll('3', '4', m_cbCopy.m_depthMult, delta);
@@ -66,6 +71,7 @@ void Toon::Render(Device* device, Texture* source, Texture* target)
     char buf[64];
     sprintf_s(buf, "TOON: normalX: %.02f depthX: %.02f, threshold: %.02f", m_cbCopy.m_normalMult, m_cbCopy.m_depthMult, m_cbCopy.m_outlineThreshold);
     Text::Render2D(buf, DirectX::XMLoadFloat2(&DirectX::XMFLOAT2(-1.0f, 0.9f)), DirectX::XMFLOAT4(1, 1, 1, 1));
+    */
 
     m_enabled = (GetAsyncKeyState(VK_CONTROL) == 0);
 

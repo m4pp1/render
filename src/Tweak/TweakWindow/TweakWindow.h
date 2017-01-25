@@ -1,0 +1,36 @@
+#pragma once
+#include "stdafx.h"
+
+class TweakBase;
+class TweakControl;
+
+// current ui implementation
+// TODO: abstract this into a 'global listener' or similar, so we can have network versions etc
+class TweakWindow
+{
+public:
+    TweakWindow(HWND hMainWnd, HINSTANCE hInst, int nCmdShow);
+    ~TweakWindow();
+
+    void Register(TweakBase* var);
+    void Unregister(TweakBase* var);
+
+    void NotifyChangedExternally(TweakBase* var);
+
+    static const int GroupHeight = 40;
+    static void ReportLastError(const LPTSTR lpszFunction);
+
+private:
+    std::vector<TweakControl*>::iterator FindTweakBase(TweakBase* base);
+    TweakControl* CreateControl(TweakBase* var, const int y);
+
+    static LRESULT CALLBACK StaticWndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam);
+    LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam);
+
+    static TweakWindow* m_instance;
+
+    HWND m_hWnd;
+    HINSTANCE m_hInst;
+    std::vector<TweakControl*> m_controls;
+    int m_nextY;
+};
