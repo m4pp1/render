@@ -11,22 +11,22 @@ class TweakControl : public SubclassContainer
 public:
     friend class TweakWindow;
 
-    TweakControl(HINSTANCE hInst, HWND hWndParent, int y, TweakBase* var);
+    TweakControl(HINSTANCE hInst, HWND hWndParent, int y, TweakBase* var, int height); // TODO: really passing the height in is insane
     virtual ~TweakControl();
 
     virtual void UpdateFromVar() = 0;
 
     TweakBase* GetVar() { return m_var; }
 
+    const int GetHeight() const { return m_height; }
+
     static const int WindowWidth = 256;
-    static const int CaptionWidth = 40;
-    static const int EditWidth = 40;
-    static const int ScrollWidth = WindowWidth - (CaptionWidth + EditWidth + 24);
+    static const int GroupHeight = 40;
 
 protected:
     virtual bool WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam, LRESULT& lResult) { return false; }
 
     TweakBase* m_var;
+    int m_height;
     Subclass m_group;
-    HWND m_hStatic;
 };

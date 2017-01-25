@@ -1,0 +1,35 @@
+#pragma once
+#include "stdafx.h"
+#include "Tweak/TweakVar.h"
+
+// FloatScroller needs to be able to get and set the individual floats (eg. of a DirectX::XMFLOAT3)
+// and also call the setter with a single updated value (for it to call the callback on the entire type)
+class FloatWrapper
+{
+public:
+    virtual float Get() = 0;
+    virtual void Set(float val) = 0;
+};
+
+// helper class which creates and manages the controls required to adjust the FloatWrapper value
+class FloatScroller
+{
+public:
+    FloatScroller(const HWND hWndParent, HINSTANCE hInst, FloatWrapper* floatWrapper, int yOffset, const char* caption);
+    ~FloatScroller();
+
+    void UpdateAll() { UpdateEdit(); UpdateScrollBar(); }
+    void UpdateEdit();
+    void UpdateScrollBar();
+
+    bool WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam, LRESULT& lResult);
+
+private:
+    static const DWORD ThumbnailMax = 0xffff;
+
+    HWND m_hStatic;
+    HWND m_hEdit;
+    HWND m_hTrackBar;
+
+    FloatWrapper* m_floatWrapper;
+};

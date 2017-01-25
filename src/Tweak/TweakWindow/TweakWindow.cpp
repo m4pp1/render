@@ -1,6 +1,7 @@
 #include "stdafx.h"
 #include "Tweak/TweakWindow/TweakWindow.h"
 #include "Tweak/TweakWindow/TweakFloatControl.h"
+#include "Tweak/TweakWindow/TweakFloat3Control.h"
 #include "Tweak/TweakSystem.h"
 #include "Tweak/TweakVar.h"
 
@@ -80,8 +81,8 @@ void TweakWindow::Register(TweakBase* var)
     std::vector<TweakControl*>::iterator iter = FindTweakBase(var);
     assert(iter == m_controls.end());
 
-    TweakControl* control = CreateControl(var, m_nextY);
-    m_nextY += GroupHeight;
+    TweakControl* control = CreateControl(var);
+    m_nextY += control->GetHeight();
     control->UpdateFromVar();
     m_controls.push_back(control);
 }
@@ -98,7 +99,7 @@ void TweakWindow::Unregister(TweakBase* var)
     delete control;
 
     m_nextY = 0;
-    for (std::vector<TweakControl*>::iterator iter = m_controls.begin(); iter != m_controls.end(); ++iter, m_nextY += GroupHeight)
+    for (std::vector<TweakControl*>::iterator iter = m_controls.begin(); iter != m_controls.end(); ++iter)
     {
         TweakControl* control = (*iter);
         HWND hWnd = control->m_group.m_hWnd;
@@ -106,10 +107,14 @@ void TweakWindow::Unregister(TweakBase* var)
         RECT rect;
         GetWindowRect(hWnd, &rect);
 
+        int height = control->GetHeight();
+
         rect.top = m_nextY;
-        rect.bottom = rect.top + GroupHeight;
+        rect.bottom = rect.top + height;
 
         MoveWindow(hWnd, rect.left, rect.top, rect.right - rect.left, rect.bottom - rect.top, TRUE);
+
+        m_nextY += height;
     }
 
     // TODO: reposition all controls (eg. if one was deleted from the middle)
@@ -124,12 +129,14 @@ void TweakWindow::NotifyChangedExternally(TweakBase* var)
     control->UpdateFromVar();
 }
 
-TweakControl* TweakWindow::CreateControl(TweakBase* var, const int y)
+TweakControl* TweakWindow::CreateControl(TweakBase* var)
 {
     switch (var->GetType())
     {
     case TweakBase::Type_Float:
-        return new FloatTweakControl(m_hInst, m_hWnd, y, var);
+        return new TweakFloatControl(m_hInst, m_hWnd, m_nextY, var);
+    case TweakBase::Type_Float3:
+        return new TweakFloat3Control(m_hInst, m_hWnd, m_nextY, var);
     }
 
     assert(false);

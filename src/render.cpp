@@ -98,37 +98,55 @@ private:
     LARGE_INTEGER m_frequency;
 };
 
-void SetGlobalLights(Device& device, Camera& camera, float sceneRadius)
+class DefaultGlobalLights : public TweakClass
 {
-    DirectX::XMFLOAT3 ambientLight = DirectX::XMFLOAT3(ambient, ambient, ambient);
+public:
+    DefaultGlobalLights()
+    {
+        #ifdef GLOBAL_POS_LIGHT
+        m_global.m_vector = DirectX::XMFLOAT3(-20, 50, 0); light.m_radius = 50.0f;
+        //DirectX::XMStoreFloat3(&light.m_vector, camera.GetEyePos()); light.m_radius = 150.0f;
+        light.m_isPoint = true;
+        #else
+        //m_global.m_vector = DirectX::XMFLOAT3(-1, 1.0f, 0);
+        m_global.m_vector = DirectX::XMFLOAT3(0.5f, 1.0f, -0.5f);
+        m_global.m_isPoint = false;
+        #endif
 
-    Light light;
-#ifdef GLOBAL_POS_LIGHT
-    light.m_vector = DirectX::XMFLOAT3(-20, 50, 0); light.m_radius = 50.0f;
-    //DirectX::XMStoreFloat3(&light.m_vector, camera.GetEyePos()); light.m_radius = 150.0f;
-    light.m_isPoint = true;
+        m_global.m_colour = DirectX::XMFLOAT3(1.0f, 1.0f, 1.0f);
+        m_global.SetName("DirLight");
+    }
 
-    Locators::Queue(DirectX::XMMatrixTranslation(light.m_vector.x, light.m_vector.y, light.m_vector.z));
-#else
-    bool worldSpaceLight = (GetAsyncKeyState(VK_SHIFT) != 0);
-    #ifdef SKINANDBONES_REF_TEST
-    worldSpaceLight = true;
-    #endif
-    
-    //light.m_vector = DirectX::XMFLOAT3(-1, 1.0f, 0);
-    light.m_vector = DirectX::XMFLOAT3(0.5f, 1.0f, -0.5f);
-    light.m_worldSpaceDirectional = worldSpaceLight;
-    light.m_isPoint = false;
-#endif
-    light.m_colour = DirectX::XMFLOAT3(1.0f, 1.0f, 1.0f);
-    light.SetName("DirLight");
+    void AddTweakables()
+    {
+        RegisterFloat("GlobalLight.Ambient", ambient);
+        RegisterFloat3("GlobalLight.Colour", m_global.m_colour);
+    }
 
-#ifdef SKINANDBONES_REF_TEST
-    light.m_vector = TransformLight(DirectX::XMFLOAT3(-1000.0f, 200.0f, 0), camera, sceneRadius, true);
-#endif
+    void Set(Device& device)
+    {
+        DirectX::XMFLOAT3 ambientLight = DirectX::XMFLOAT3(ambient, ambient, ambient);
 
-    device.SetGlobalLights(ambientLight, &light, 1);
-}
+        #ifdef GLOBAL_POS_LIGHT
+        #else
+        bool worldSpaceLight = (GetAsyncKeyState(VK_SHIFT) != 0);
+        m_global.m_worldSpaceDirectional = worldSpaceLight;
+
+        #ifdef SKINANDBONES_REF_TEST
+        worldSpaceLight = true;
+        #endif
+        #endif
+
+        #ifdef SKINANDBONES_REF_TEST // fixme!
+        light.m_vector = TransformLight(DirectX::XMFLOAT3(-1000.0f, 200.0f, 0), camera, sceneRadius, true);
+        #endif
+
+        device.SetGlobalLights(ambientLight, &m_global, 1);
+    }
+
+private:
+    Light m_global;
+};
 
 void SetDeferredLights(Device& device, Camera& camera, DirectX::XMVECTOR sceneCentre, const float dt)
 {
@@ -236,6 +254,7 @@ int APIENTRY wWinMain(_In_ HINSTANCE hInstance,
 redo:
     Device device(hWnd, DisplayW, DisplayH, lightingConfig); // additional scope block to ensure device is destructed last
     {
+        DefaultGlobalLights defaultGlobalLights;
         DummyTweakClass dummy;
         Scene scene;
         bool sceneHasLights = false; // TODO: improve on this
@@ -268,6 +287,9 @@ redo:
         //scene.Import("C:\\Users\\mappy\\Documents\\FX Composer 2\\Projects\\Project2\\Document1.dae"); g_cameraRot = DirectX::XMFLOAT3(2.16f, 0, 0.17f); g_cameraZoom = 4.56f; sceneHasLights = true;
         //scene.Import("models\\FX Composer\\Project2\\Document1.dae"); g_cameraRot = DirectX::XMFLOAT3(2.16f, 0, 0.17f); g_cameraZoom = 4.56f; sceneHasLights = true;
 #endif
+
+        if (!sceneHasLights)
+            defaultGlobalLights.AddTweakables();
 
         Bounds sceneBounds = scene.CalcBounds();
         DirectX::XMVECTOR sceneCentre;
@@ -463,7 +485,7 @@ redo:
             // note: if lights exist in the scene, they will override these
             if (!sceneHasLights)
             {
-                SetGlobalLights(device, camera, sceneRadius);
+                defaultGlobalLights.Set(device);
                 #ifdef SKINANDBONES_REF_TEST
                 #else
                 SetDeferredLights(device, camera, sceneCentre, dt);

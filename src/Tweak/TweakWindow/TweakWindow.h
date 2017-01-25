@@ -17,12 +17,11 @@ public:
 
     void NotifyChangedExternally(TweakBase* var);
 
-    static const int GroupHeight = 40;
     static void ReportLastError(const LPTSTR lpszFunction);
 
 private:
     std::vector<TweakControl*>::iterator FindTweakBase(TweakBase* base);
-    TweakControl* CreateControl(TweakBase* var, const int y);
+    TweakControl* CreateControl(TweakBase* var);
 
     static LRESULT CALLBACK StaticWndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam);
     LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam);
