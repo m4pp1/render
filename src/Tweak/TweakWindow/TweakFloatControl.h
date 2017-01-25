@@ -12,9 +12,12 @@ public:
     virtual void UpdateFromVar();
 
 private:
-    static LRESULT StaticWndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam);
-    LRESULT WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam);
+    static const DWORD ThumbnailMax = 0xffff;
 
+    void UpdateEdit();
+    void UpdateScrollBar();
+
+    virtual bool WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam, LRESULT& lResult);
     HWND m_hEdit;
-    WNDPROC m_hOldEditWndProc;
+    HWND m_hTrackBar;
 };

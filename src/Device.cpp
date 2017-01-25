@@ -1700,6 +1700,9 @@ void Device::Present()
     {
         ScopedDebugEvent overlay(this, "Overlay");
 
+        // TODO: possibly SetRenderTargets() should ALWAYS do this?
+        ClearShaderResources();
+
         // explicitly set back buffer and depth stencil
         Texture* mrt[] = { m_backBuffer };
         SetRenderTargets(mrt, ARRAY_SIZE(mrt), m_depthStencilTexture);

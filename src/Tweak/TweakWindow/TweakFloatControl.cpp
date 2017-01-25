@@ -1,33 +1,47 @@
 #include "stdafx.h"
 #include "Tweak/TweakWindow/TweakFloatControl.h"
 #include "DebugUtil/Log.h"
+#include <CommCtrl.h>
 
 FloatTweakControl::FloatTweakControl(HINSTANCE hInst, HWND hWndParent, int y, TweakBase* var)
     : TweakControl(hInst, hWndParent, y, var)
 {
-    // create a float control inside m_hWnd
     m_hEdit = CreateWindowA(
         "EDIT",
         "42",
         WS_CHILD | WS_VISIBLE | WS_TABSTOP,
-        40, 16,
-        40, 20,
-        m_hWnd,
+        CaptionWidth, 16,
+        EditWidth, 20,
+        m_group.m_hWnd,
         NULL,
         hInst,
         NULL);
-    assert(m_hEdit);
-
-    SetWindowLongPtr(m_hEdit, GWLP_USERDATA, (LONG_PTR)this);
-    m_hOldEditWndProc = (WNDPROC)SetWindowLongPtr(m_hEdit, GWLP_WNDPROC, (LONG_PTR)StaticWndProc);
+    
+    m_hTrackBar = CreateWindowExA(
+        0,
+        TRACKBAR_CLASSA,
+        "dummy",
+        WS_CHILD | WS_VISIBLE | WS_TABSTOP,
+        CaptionWidth + EditWidth, 16,
+        ScrollWidth, 20,
+        m_group.m_hWnd,
+        NULL,
+        hInst,
+        NULL);
+    SendMessage(m_hTrackBar, TBM_SETRANGEMAX, FALSE, ThumbnailMax);
 }
 
 FloatTweakControl::~FloatTweakControl()
 {
-    SetWindowLongPtr(m_hEdit, GWLP_WNDPROC, (LONG_PTR)m_hOldEditWndProc);
 }
 
 void FloatTweakControl::UpdateFromVar()
+{
+    UpdateEdit();
+    UpdateScrollBar();
+}
+
+void FloatTweakControl::UpdateEdit()
 {
     TweakPolledVar<float>* floatVar = (TweakPolledVar<float>*)m_var;
     float value = *floatVar->GetForTweakSystem();
@@ -37,28 +51,53 @@ void FloatTweakControl::UpdateFromVar()
     SetWindowTextA(m_hEdit, buf);
 }
 
-LRESULT FloatTweakControl::StaticWndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam)
+void FloatTweakControl::UpdateScrollBar()
 {
-    FloatTweakControl* thisPtr = (FloatTweakControl*)GetWindowLongPtr(hWnd, GWLP_USERDATA);
-    return thisPtr->WndProc(hWnd, message, wParam, lParam);
+    TweakPolledVar<float>* floatVar = (TweakPolledVar<float>*)m_var;
+    float value = *floatVar->GetForTweakSystem();
+
+    SendMessage(m_hTrackBar, TBM_SETPOS, TRUE, (DWORD)(value * ThumbnailMax));
 }
 
-LRESULT FloatTweakControl::WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam)
+
+bool FloatTweakControl::WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam, LRESULT& lResult)
 {
-    Log("FloatTweakControl::WndProc %x\n", message);
-
-    if (hWnd == m_hEdit && message == WM_KEYUP) // EN_UPDATE didn't seem to fire
+    if (message == WM_COMMAND)
     {
-        char buf[64];
-        GetWindowTextA(hWnd, buf, sizeof(buf));
+        int notification = HIWORD(wParam);
+        int controlId = LOWORD(wParam);
 
-        float temp;
-        if (sscanf_s((char*)buf, "%f", &temp) == 1)
+        if ((HWND)lParam == m_hEdit)
         {
+            if (notification == EN_UPDATE)
+            {
+                char buf[64];
+                GetWindowTextA(m_hEdit, buf, sizeof(buf));
+
+                float temp;
+                if (sscanf_s((char*)buf, "%f", &temp) == 1)
+                {
+                    TweakPolledVar<float>* floatVar = (TweakPolledVar<float>*)m_var;
+                    floatVar->SetFromTweakSystem(temp);
+
+                    UpdateScrollBar();
+                }
+            }
+        }
+    }
+    else if (message == WM_HSCROLL)
+    {
+        if ((HWND)lParam == m_hTrackBar)
+        {
+            DWORD dwPos = (DWORD)SendMessage(m_hTrackBar, TBM_GETPOS, 0, 0);
+            float f = (float)dwPos / (float)ThumbnailMax;
+
             TweakPolledVar<float>* floatVar = (TweakPolledVar<float>*)m_var;
-            floatVar->SetFromTweakSystem(temp);
+            floatVar->SetFromTweakSystem(f);
+
+            UpdateEdit();
         }
     }
 
-    return CallWindowProc(m_hOldEditWndProc,hWnd, message, wParam, lParam);
+    return false;
 }

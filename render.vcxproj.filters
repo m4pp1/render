@@ -725,6 +725,9 @@
     <ClInclude Include="src\Tweak\TweakWindow\TweakFloatControl.h">
       <Filter>Renderer\Tweak\TweakWindow</Filter>
     </ClInclude>
+    <ClInclude Include="src\Tweak\TweakWindow\Subclass.h">
+      <Filter>Renderer\Tweak\TweakWindow</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <None Include="src\contrib\assimp\include\color4.inl">

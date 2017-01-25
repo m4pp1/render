@@ -6,8 +6,6 @@
 
 TweakWindow* TweakWindow::m_instance = NULL;
 
-static const int TweakWindowWidth = 256;
-
 TweakWindow::TweakWindow(HWND hMainWnd, HINSTANCE hInst, int nCmdShow)
     : m_hInst(hInst)
     , m_nextY(0)
@@ -48,7 +46,7 @@ TweakWindow::TweakWindow(HWND hMainWnd, HINSTANCE hInst, int nCmdShow)
         WS_OVERLAPPEDWINDOW,
         mainRect.right + xBorder,
         mainRect.top,
-        TweakWindowWidth,
+        TweakControl::WindowWidth,
         mainRect.bottom - mainRect.top,
         nullptr, nullptr, hInst, nullptr);
     assert(m_hWnd);
@@ -103,7 +101,7 @@ void TweakWindow::Unregister(TweakBase* var)
     for (std::vector<TweakControl*>::iterator iter = m_controls.begin(); iter != m_controls.end(); ++iter, m_nextY += GroupHeight)
     {
         TweakControl* control = (*iter);
-        HWND hWnd = control->m_hWnd;
+        HWND hWnd = control->m_group.m_hWnd;
 
         RECT rect;
         GetWindowRect(hWnd, &rect);

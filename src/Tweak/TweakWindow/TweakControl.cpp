@@ -11,7 +11,7 @@ TweakControl::TweakControl(HINSTANCE hInst, HWND hWndParent, int y, TweakBase* v
     GetClientRect(hWndParent, &parentClientRect);
 
     int borderX = GetSystemMetrics(SM_CXBORDER);
-    m_hWnd = CreateWindowA(
+    m_group.Init(this, CreateWindowA(
         "BUTTON",
         varName,
         WS_VISIBLE | WS_GROUP | WS_CHILD | BS_GROUPBOX,
@@ -20,10 +20,7 @@ TweakControl::TweakControl(HINSTANCE hInst, HWND hWndParent, int y, TweakBase* v
         hWndParent,
         NULL,
         hInst,
-        NULL);
-
-    if (!m_hWnd)
-        TweakWindow::ReportLastError(L"myfunc");
+        NULL));
 
     /*
     m_hStatic = CreateWindowA(
@@ -42,5 +39,6 @@ TweakControl::TweakControl(HINSTANCE hInst, HWND hWndParent, int y, TweakBase* v
 
 TweakControl::~TweakControl()
 {
-    DestroyWindow(m_hWnd);
+    DestroyWindow(m_group.m_hWnd);
 }
+
