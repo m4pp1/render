@@ -2,6 +2,7 @@
 #pragma once
 
 #include "Feature/PostProcess/PostProcess.h"
+#include "Tweak/TweakClass.h"
 
 class Device;
 class Texture;
@@ -10,7 +11,7 @@ class ConstantBuffer;
 class BlendState;
 class FullScreenEffect;
 
-class Bloom : public PostProcess
+class Bloom : public PostProcess, public TweakClass
 {
 public:
     Bloom(Device* device);
@@ -41,4 +42,6 @@ private:
     ConstantBuffer* m_blurPixelConstantBuffer;
     TextureSampler* m_blurTextureSampler;
     BlendState* m_addBlend;
+
+    float m_value;
 };

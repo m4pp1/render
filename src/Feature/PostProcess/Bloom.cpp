@@ -9,6 +9,7 @@
 #include "Device.h"
 
 Bloom::Bloom(Device* device)
+    : m_value(0.35f)
 {
     m_hOutput = device->CreateRenderTarget(ResourceName("HBlur"), device->GetWidth() / 4, device->GetHeight() / 4, Device::RenderTargetFormat_R_Float);
     m_vOutput = device->CreateRenderTarget(ResourceName("VBlur"), device->GetWidth() / 4, device->GetHeight() / 4, Device::RenderTargetFormat_R_Float);
@@ -28,6 +29,8 @@ Bloom::Bloom(Device* device)
     BlendStateSetup blendSetup;
     blendSetup.AdditiveBlend = true;
     m_addBlend = device->CreateBlendState(ResourceName("BlurAddBlend"), blendSetup);
+
+    RegisterRangedFloat("Bloom.Value", m_value, 0, 2);
 }
 
 Bloom::~Bloom()
@@ -53,7 +56,7 @@ void Bloom::Render(Device* device, Texture* source, Texture* target)
         device->PopDebugEvent();
 
         device->PushDebugEvent("Bloom:VBlur");
-        Blur(device, m_hOutput, m_vOutput, 0.0f, 1.0f, 0.35f);
+        Blur(device, m_hOutput, m_vOutput, 0.0f, 1.0f, m_value);
         device->PopDebugEvent();
 
         device->PushDebugEvent("Bloom:Add");
