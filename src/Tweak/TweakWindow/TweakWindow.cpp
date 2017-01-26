@@ -3,6 +3,7 @@
 #include "Tweak/TweakWindow/TweakCallbackControl.h"
 #include "Tweak/TweakWindow/TweakFloatControl.h"
 #include "Tweak/TweakWindow/TweakRangedFloatControl.h"
+#include "Tweak/TweakWindow/TweakGroup.h"
 #include "Tweak/TweakSystem.h"
 #include "Tweak/TweakVar.h"
 
@@ -10,7 +11,6 @@ TweakWindow* TweakWindow::m_instance = NULL;
 
 TweakWindow::TweakWindow(HWND hMainWnd, HINSTANCE hInst, int nCmdShow)
     : m_hInst(hInst)
-    , m_nextY(0)
 {
     TweakSystem::Get().SetTweakWindow(this);
     m_instance = this;
@@ -73,11 +73,15 @@ TweakWindow::TweakWindow(HWND hMainWnd, HINSTANCE hInst, int nCmdShow)
         DEFAULT_QUALITY,
         FF_DONTCARE,
         L"Tahoma");
+
+    m_root = new TweakGroup(m_hInst, m_hWnd, "Root");
 }
 
 TweakWindow::~TweakWindow()
 {
     DeleteObject(m_hFont);
+
+    delete m_root;
 
     TweakSystem::Get().SetTweakWindow(NULL);
     m_instance = NULL;
@@ -97,17 +101,21 @@ std::vector<TweakControl*>::iterator TweakWindow::FindTweakBase(TweakBase* base)
 
 void TweakWindow::Register(TweakBase* var)
 {
-    std::vector<TweakControl*>::iterator iter = FindTweakBase(var);
-    assert(iter == m_controls.end());
+    TweakGroup* leafGroup = m_root->BuildPath(var->GetName());
 
-    TweakControl* control = CreateControl(var);
-    m_nextY += TweakControl::GroupHeight;
+    TweakControl* control = CreateControl(var, leafGroup->GetHWND(), 0);
     control->UpdateFromVar();
-    m_controls.push_back(control);
+
+    leafGroup->AddTweakControl(control);
+
+    m_root->Reposition();
 }
 
 void TweakWindow::Unregister(TweakBase* var)
 {
+    m_root->RemoveTweakVar(var);
+/*
+
     std::vector<TweakControl*>::iterator iter = FindTweakBase(var);
     assert(iter != m_controls.end());
 
@@ -137,6 +145,7 @@ void TweakWindow::Unregister(TweakBase* var)
     }
 
     // TODO: reposition all controls (eg. if one was deleted from the middle)
+*/
 }
 
 void TweakWindow::NotifyChangedExternally(TweakBase* var)
@@ -148,18 +157,18 @@ void TweakWindow::NotifyChangedExternally(TweakBase* var)
     control->UpdateFromVar();
 }
 
-TweakControl* TweakWindow::CreateControl(TweakBase* var)
+TweakControl* TweakWindow::CreateControl(TweakBase* var, HWND hWndParent, int y)
 {
     switch (var->GetType())
     {
     case TweakBase::Type_Callback:
-        return new TweakCallbackControl(m_hInst, m_hWnd, m_nextY, var);
+        return new TweakCallbackControl(m_hInst, hWndParent, y, var);
 
     case TweakBase::Type_Float:
-        return new TweakFloatControl(m_hInst, m_hWnd, m_nextY, var);
+        return new TweakFloatControl(m_hInst, hWndParent, y, var);
 
     case TweakBase::Type_RangedFloat:
-        return new TweakRangedFloatControl(m_hInst, m_hWnd, m_nextY, var);
+        return new TweakRangedFloatControl(m_hInst, hWndParent, y, var);
     }
 
     assert(false);

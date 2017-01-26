@@ -16,7 +16,7 @@ public:
 class FloatScroller
 {
 public:
-    FloatScroller(const HWND hWndParent, HINSTANCE hInst, FloatWrapper* floatWrapper, int y, const char* caption);
+    FloatScroller(const HWND hWndParent, HINSTANCE hInst, FloatWrapper* floatWrapper, int y, int h, const char* caption);
     ~FloatScroller();
 
     void UpdateAll() { UpdateEdit(); UpdateScrollBar(); }

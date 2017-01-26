@@ -31,8 +31,8 @@ private:
 };
 
 TweakRangedFloatControl::TweakRangedFloatControl(HINSTANCE hInst, HWND hWndParent, int y, TweakBase* var)
-    : TweakControl(hInst, hWndParent, y, var)
-    , m_floatHelper(m_group.m_hWnd, hInst, new Float1Wrapper((TweakRangedPolledVar<float, float>*)var), 0, "Val")
+    : TweakControl(hInst, hWndParent, var)
+    , m_floatHelper(m_hWnd, hInst, new Float1Wrapper((TweakRangedPolledVar<float, float>*)var), ControlYOffset, ControlHeight, GetNameTail(var->GetName()))
 {
 }
 

@@ -1,19 +1,32 @@
 #include "stdafx.h"
 #include "Tweak/TweakWindow/TweakFloatControl.h"
 
+static const int CaptionX = 4;
 static const int CaptionWidth = 40;
 static const int EditWidth = 190;
 
 TweakFloatControl::TweakFloatControl(HINSTANCE hInst, HWND hWndParent, int y, TweakBase* var)
-    : TweakControl(hInst, hWndParent, y, var)
+    : TweakControl(hInst, hWndParent, var)
 {
+    HWND hStatic = CreateWindowA(
+        "STATIC",
+        GetNameTail(var->GetName()),
+        WS_CHILD | WS_VISIBLE | SS_LEFT,
+        CaptionX, ControlYOffset,
+        CaptionWidth, ControlHeight,
+        m_hWnd,
+        NULL,
+        hInst,
+        NULL);
+    assert(hStatic);
+
     m_hEdit = CreateWindowA(
         "EDIT",
         "42",
         WS_CHILD | WS_VISIBLE | WS_TABSTOP,
-        CaptionWidth, 16,
-        EditWidth, 20,
-        m_group.m_hWnd,
+        CaptionWidth, ControlYOffset,
+        EditWidth, ControlHeight,
+        m_hWnd,
         NULL,
         hInst,
         NULL);

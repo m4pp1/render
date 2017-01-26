@@ -2,7 +2,7 @@
 #include "Tweak/TweakWindow/TweakCallbackControl.h"
 
 TweakCallbackControl::TweakCallbackControl(HINSTANCE hInst, HWND hWndParent, int y, TweakBase* var)
-    :   TweakControl(hInst, hWndParent, y, var)
+    :   TweakControl(hInst, hWndParent, var)
 {
     RECT parentClientRect;
     GetClientRect(hWndParent, &parentClientRect);
@@ -12,9 +12,9 @@ TweakCallbackControl::TweakCallbackControl(HINSTANCE hInst, HWND hWndParent, int
         "BUTTON",
         var->GetName(),
         WS_VISIBLE | WS_GROUP | WS_CHILD/* | BS_GROUPBOX*/,
-        parentClientRect.left + borderX, 16,
-        parentClientRect.right - parentClientRect.left - borderX, 20,
-        m_group.m_hWnd,
+        parentClientRect.left + borderX, ControlYOffset,
+        parentClientRect.right - parentClientRect.left - borderX, ControlHeight,
+        m_hWnd,
         NULL,
         hInst,
         NULL);

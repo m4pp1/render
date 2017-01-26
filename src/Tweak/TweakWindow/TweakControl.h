@@ -5,25 +5,42 @@
 
 class TweakBase;
 
+// TODO: move me
+const char* GetNameTail(const char* name);
+
 // a (windows) control which wraps access to the variable
-class TweakControl : public SubclassContainer
+class TweakControl
 {
 public:
     friend class TweakWindow;
 
-    TweakControl(HINSTANCE hInst, HWND hWndParent, int y, TweakBase* var);
+    TweakControl(HINSTANCE hInst, HWND hWndParent, TweakBase* var);
     virtual ~TweakControl();
 
     virtual void UpdateFromVar() = 0;
 
     TweakBase* GetVar() { return m_var; }
+    HWND GetHWND() const { return m_hWnd; }
+    int GetHeight() const { return ControlTotalHeight; }
 
     static const int WindowWidth = 256;
-    static const int GroupHeight = 40;
+    //static const int GroupHeight = 40;
+    static const int BorderSize = 4;
+    
+    static const int ControlYOffset = 8;
+    static const int ControlHeight = 20;
+    static const int ControlBorder = 4;
+    static const int ControlTotalHeight = ControlBorder + ControlYOffset + ControlHeight + ControlBorder;
+
+    virtual bool WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam, LRESULT& lResult) { return false; }
 
 protected:
-    virtual bool WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam, LRESULT& lResult);
+    static const char* m_className;
+    static bool m_isRegistered;
+
+    static void RegisterClass(HINSTANCE hInst);
+    static LRESULT CALLBACK StaticWndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam);
 
     TweakBase* m_var;
-    Subclass m_group;
+    HWND m_hWnd;
 };

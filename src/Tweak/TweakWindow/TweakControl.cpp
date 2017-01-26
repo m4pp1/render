@@ -2,42 +2,87 @@
 #include "Tweak/TweakWindow/TweakControl.h"
 #include "Tweak/TweakWindow/TweakWindow.h"
 
-TweakControl::TweakControl(HINSTANCE hInst, HWND hWndParent, int y, TweakBase* var)
+const char* GetNameTail(const char* name)
+{
+    const char* dot = strrchr(name, '.');
+
+    if (dot)
+        return dot + 1;
+
+    return name;
+}
+
+const char* TweakControl::m_className = "TweakControl";
+bool TweakControl::m_isRegistered = false;
+
+void TweakControl::RegisterClass(HINSTANCE hInst)
+{
+    WNDCLASSEXA wcex;
+
+    wcex.cbSize = sizeof(WNDCLASSEX);
+
+    wcex.style = CS_HREDRAW | CS_VREDRAW;
+    wcex.lpfnWndProc = StaticWndProc;
+    wcex.cbClsExtra = 0;
+    wcex.cbWndExtra = 0;
+    wcex.hInstance = hInst;
+    wcex.hIcon = 0;
+    wcex.hCursor = LoadCursor(nullptr, IDC_ARROW);
+    wcex.hbrBackground = (HBRUSH)(/*COLOR_WINDOW*/COLOR_BTNFACE + 1);
+    wcex.lpszMenuName = 0;
+    wcex.lpszClassName = m_className;
+    wcex.hIconSm = 0;
+
+    RegisterClassExA(&wcex);
+}
+
+TweakControl::TweakControl(HINSTANCE hInst, HWND hWndParent, TweakBase* var)
     : m_var(var)
 {
+    if (!m_isRegistered)
+    {
+        RegisterClass(hInst);
+        m_isRegistered = true;
+    }
+
     RECT parentClientRect;
     GetClientRect(hWndParent, &parentClientRect);
 
-    int borderX = GetSystemMetrics(SM_CXBORDER);
-    m_group.Init(this, CreateWindowA(
-        "BUTTON",
-        m_var->GetName(),
-        WS_VISIBLE | WS_GROUP | WS_CHILD | BS_GROUPBOX,
-        parentClientRect.left + borderX, y,
-        parentClientRect.right - parentClientRect.left - borderX, GroupHeight,
+    int borderX = GetSystemMetrics(SM_CYBORDER);
+    m_hWnd = CreateWindowA(
+        m_className,
+        "control",
+        WS_CHILD | WS_VISIBLE | WS_BORDER,
+        parentClientRect.left + borderX, 0,
+        (parentClientRect.right - parentClientRect.left) - borderX, ControlTotalHeight,
         hWndParent,
         NULL,
         hInst,
-        NULL));
+        this);
+    assert(m_hWnd);
 }
 
 TweakControl::~TweakControl()
 {
-    DestroyWindow(m_group.m_hWnd);
+    DestroyWindow(m_hWnd);
 }
 
-bool TweakControl::WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam, LRESULT& lResult)
+LRESULT TweakControl::StaticWndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam)
 {
-    switch (message)
+    TweakControl* pThis = (TweakControl*)GetWindowLongPtr(hWnd, GWLP_USERDATA);
+
+    if (message == WM_CREATE)
     {
-    case WM_PARENTNOTIFY:
-        // send font to child
-        if (LOWORD(wParam) == WM_CREATE)
-        {
-            HFONT hFont = (HFONT)SendMessage(m_group.m_hWnd, WM_GETFONT, 0, 0);
-            SendMessage((HWND)lParam, WM_SETFONT, (WPARAM)hFont, 0);
-        }
+        CREATESTRUCT* createStruct = (CREATESTRUCT*)lParam;
+
+        SetWindowLongPtr(hWnd, GWLP_USERDATA, (LONG_PTR)createStruct->lpCreateParams);
+    }
+    else if (pThis)
+    {
+        LRESULT lResult = 0;
+        if (pThis->WndProc(hWnd, message, wParam, lParam, lResult))
+            return lResult;
     }
 
-    return false;
+    return DefWindowProc(hWnd, message, wParam, lParam);
 }

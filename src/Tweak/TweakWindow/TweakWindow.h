@@ -3,6 +3,7 @@
 
 class TweakBase;
 class TweakControl;
+class TweakGroup;
 
 // current ui implementation
 // TODO: abstract this into a 'global listener' or similar, so we can have network versions etc
@@ -27,7 +28,7 @@ public:
 
 private:
     std::vector<TweakControl*>::iterator FindTweakBase(TweakBase* base);
-    TweakControl* CreateControl(TweakBase* var);
+    TweakControl* CreateControl(TweakBase* var, HWND hWndParent, int y);
 
     static LRESULT CALLBACK StaticWndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam);
     LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam);
@@ -37,6 +38,6 @@ private:
     HWND m_hWnd;
     HINSTANCE m_hInst;
     HFONT m_hFont;
+    TweakGroup* m_root;
     std::vector<TweakControl*> m_controls;
-    int m_nextY;
 };

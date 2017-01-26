@@ -3,19 +3,24 @@
 #include "Tweak/TweakWindow/TweakControl.h" // bit silly, just for TweakControl::WindowWidth
 #include <CommCtrl.h>
 
-static const int CaptionWidth = 40;
+static const int CaptionX = 4;
+static const int CaptionWidth = 60;
 static const int EditWidth = 40;
-static const int ScrollWidth = TweakControl::WindowWidth - (CaptionWidth + EditWidth + 24);
 
-FloatScroller::FloatScroller(const HWND hWndParent, HINSTANCE hInst, FloatWrapper* floatWrapper, int y, const char* caption)
+FloatScroller::FloatScroller(const HWND hWndParent, HINSTANCE hInst, FloatWrapper* floatWrapper, int y, int h, const char* caption)
     :   m_floatWrapper(floatWrapper)
 {
+    RECT clientRect;
+    GetClientRect(hWndParent, &clientRect);
+
+    int ScrollWidth = (clientRect.right - clientRect.left) - (CaptionX + CaptionWidth + EditWidth + CaptionX);
+
     m_hStatic = CreateWindowA(
         "STATIC",
         caption,
         WS_CHILD | WS_VISIBLE | SS_LEFT,
-        4, 16 + y,
-        CaptionWidth, 20,
+        CaptionX, y,
+        CaptionWidth, h,
         hWndParent,
         NULL,
         hInst,
@@ -26,8 +31,8 @@ FloatScroller::FloatScroller(const HWND hWndParent, HINSTANCE hInst, FloatWrappe
         "EDIT",
         "42",
         WS_CHILD | WS_VISIBLE | WS_TABSTOP,
-        CaptionWidth, 16 + y,
-        EditWidth, 20,
+        CaptionX + CaptionWidth, y,
+        EditWidth, h,
         hWndParent,
         NULL,
         hInst,
@@ -38,8 +43,8 @@ FloatScroller::FloatScroller(const HWND hWndParent, HINSTANCE hInst, FloatWrappe
         TRACKBAR_CLASSA,
         "dummy",
         WS_CHILD | WS_VISIBLE | WS_TABSTOP,
-        CaptionWidth + EditWidth, 16 + y,
-        ScrollWidth, 20,
+        CaptionX + CaptionWidth + EditWidth, y,
+        ScrollWidth, h,
         hWndParent,
         NULL,
         hInst,
