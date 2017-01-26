@@ -24,7 +24,7 @@ private:
 };
 
 TweakFloatControl::TweakFloatControl(HINSTANCE hInst, HWND hWndParent, int y, TweakBase* var)
-    : TweakControl(hInst, hWndParent, y, var, GroupHeight)
+    : TweakControl(hInst, hWndParent, y, var)
     , m_floatHelper(m_group.m_hWnd, hInst, new Float1Wrapper((TweakPolledVar<float>*)var), 0, "Val")
 {
 }

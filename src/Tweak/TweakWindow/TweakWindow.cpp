@@ -82,7 +82,7 @@ void TweakWindow::Register(TweakBase* var)
     assert(iter == m_controls.end());
 
     TweakControl* control = CreateControl(var);
-    m_nextY += control->GetHeight();
+    m_nextY += TweakControl::GroupHeight;
     control->UpdateFromVar();
     m_controls.push_back(control);
 }
@@ -107,7 +107,7 @@ void TweakWindow::Unregister(TweakBase* var)
         RECT rect;
         GetWindowRect(hWnd, &rect);
 
-        int height = control->GetHeight();
+        int height = TweakControl::GroupHeight;
 
         rect.top = m_nextY;
         rect.bottom = rect.top + height;

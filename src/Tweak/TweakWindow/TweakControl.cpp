@@ -2,9 +2,8 @@
 #include "Tweak/TweakWindow/TweakControl.h"
 #include "Tweak/TweakWindow/TweakWindow.h"
 
-TweakControl::TweakControl(HINSTANCE hInst, HWND hWndParent, int y, TweakBase* var, int height)
+TweakControl::TweakControl(HINSTANCE hInst, HWND hWndParent, int y, TweakBase* var)
     : m_var(var)
-    , m_height(height)
 {
     const char* varName = m_var->m_name.c_str();
 
@@ -17,7 +16,7 @@ TweakControl::TweakControl(HINSTANCE hInst, HWND hWndParent, int y, TweakBase* v
         varName,
         WS_VISIBLE | WS_GROUP | WS_CHILD | BS_GROUPBOX,
         parentClientRect.left + borderX, y,
-        parentClientRect.right - parentClientRect.left - borderX, m_height,
+        parentClientRect.right - parentClientRect.left - borderX, GroupHeight,
         hWndParent,
         NULL,
         hInst,
