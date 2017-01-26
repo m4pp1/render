@@ -211,6 +211,19 @@ DeferredLighting::~DeferredLighting()
     #endif
 }
 
+void DeferredLighting::RebuildShaders(Device* device)
+{
+    for (unsigned int i = 0; i < num_LightingPixelShader; ++i)
+    {
+        LightingShader& lightingShader = m_lightingShader[i];
+
+        device->RecompileShaders(
+            &lightingShader.m_vertexShader,
+            &lightingShader.m_pixelShader,
+            &m_pixelShaderLightingConfig[i]);
+    }
+}
+
 void DeferredLighting::SetPerFrameDeferredConstants(Camera* camera, const DirectX::XMFLOAT4* clearColour)
 {
     DirectX::XMMATRIX matInvProj = DirectX::XMMatrixTranspose(DirectX::XMMatrixInverse(NULL, camera->GetPerspectiveMatrix()));

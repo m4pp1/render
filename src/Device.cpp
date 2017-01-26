@@ -29,6 +29,7 @@
 #include "DebugUtil/Options/DeviceOptions.h"
 #include "Resources/Resources.h"
 #include "Light/Light.h"
+#include "Mesh/Mesh.h"
 #include "Mesh/UnitSphere.h"
 #include "Feature/FullScreenEffect.h"
 #include "Feature/DeferredLighting.h"
@@ -1064,7 +1065,7 @@ PixelShader* Device::CreatePixelShader(ShaderCode* shaderCode, bool assertOnErro
     return DX11PixelShader::Create(m_device, shaderCode, assertOnError);
 }
 
-void Device::RecompileShaders(VertexShader** vertexShaderRef, PixelShader** pixelShaderRef)
+void Device::RecompileShaders(VertexShader** vertexShaderRef, PixelShader** pixelShaderRef, LightingConfig* overrideLightingConfig)
 {
     #ifdef DEBUG_ALLOW_SHADER_REBUILD
     DX11VertexShader* deviceVertexShader = (DX11VertexShader*)*vertexShaderRef;
@@ -1073,11 +1074,11 @@ void Device::RecompileShaders(VertexShader** vertexShaderRef, PixelShader** pixe
     VertexShader* vertexShader = NULL;
     PixelShader* pixelShader = NULL;
 
-    std::unique_ptr<ShaderCode> vertexShaderCode = std::unique_ptr<ShaderCode>(Compile(deviceVertexShader->m_shaderCodeSetup, NULL, false));
+    std::unique_ptr<ShaderCode> vertexShaderCode = std::unique_ptr<ShaderCode>(Compile(deviceVertexShader->m_shaderCodeSetup, overrideLightingConfig, false));
     if (vertexShaderCode.get())
         vertexShader = CreateVertexShader(vertexShaderCode.get(), false);
 
-    std::unique_ptr<ShaderCode> pixelShaderCode = std::unique_ptr<ShaderCode>(Compile(devicePixelShader->m_shaderCodeSetup, NULL, false));
+    std::unique_ptr<ShaderCode> pixelShaderCode = std::unique_ptr<ShaderCode>(Compile(devicePixelShader->m_shaderCodeSetup, overrideLightingConfig, false));
     if (pixelShaderCode.get())
         pixelShader = CreatePixelShader(pixelShaderCode.get(), false);
 
@@ -1733,6 +1734,19 @@ void Device::Present()
     }
 
     m_swapChain->Present(1, 0);
+}
+
+void Device::RebuildAllShaders()
+{
+    Log("Rebuilding shaders...\n");
+
+    Mesh::RebuildAllShaders(this);
+
+#ifdef DEFERRED_LIGHTING
+    m_deferredLighting->RebuildShaders(this);
+#endif
+
+    FullScreenEffect::RebuildAllShaders(this);
 }
 
 ScopedDebugEvent::ScopedDebugEvent(class Device* device, const char* text)

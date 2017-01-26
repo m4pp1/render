@@ -26,6 +26,8 @@ public:
     DeferredLighting(Device* device, const LightingConfig& lightingConfig);
     ~DeferredLighting();
 
+    void RebuildShaders(Device* device);
+
     void SetPerFrameDeferredConstants(Camera* camera, const DirectX::XMFLOAT4* clearColour);
     void SetupMainPass(Texture* depthStencilTexture);
     void ApplyLighting(Texture* lightTarget, Texture* depthStencilTexture);

@@ -14,6 +14,8 @@ public:
        
     void Render(Device* device);
 
+    static void RebuildAllShaders(Device* device);
+
 public:
     struct QuadVertex
     {

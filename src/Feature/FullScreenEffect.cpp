@@ -19,6 +19,10 @@ FullScreenEffect::QuadVertex FullScreenEffect::s_quadVertexBuffer[FullScreenEffe
     { DirectX::XMFLOAT2( 1,  1),  DirectX::XMFLOAT2(1, 0) },
 };
 
+#ifdef DEBUG_ALLOW_SHADER_REBUILD
+std::vector<FullScreenEffect*> g_allEffect;
+#endif
+
 FullScreenEffect::FullScreenEffect(Device* device, const std::string& vertexShaderName, const std::string& pixelShaderName, const std::vector<std::string>& defines)
 {
     ShaderCodeSetup vertexSetup(ShaderType_Vertex, vertexShaderName.c_str(), true);
@@ -48,13 +52,37 @@ FullScreenEffect::FullScreenEffect(Device* device, const std::string& vertexShad
 
     m_vertexBuffer = device->CreateVertexBuffer(ResourceName(vbName.c_str()), s_quadVertexBuffer, (UINT)layout->GetStructSize(), QuadVertex::Num, layout.get(), true);
     assert(layout->GetStructSize() * QuadVertex::Num == sizeof(s_quadVertexBuffer));
+
+    #ifdef DEBUG_ALLOW_SHADER_REBUILD
+    g_allEffect.push_back(this);
+    #endif
 }
 
 FullScreenEffect::~FullScreenEffect()
 {
+    #ifdef DEBUG_ALLOW_SHADER_REBUILD
+    std::vector<FullScreenEffect*>::iterator iter = std::find(g_allEffect.begin(), g_allEffect.end(), this);
+    assert(iter != g_allEffect.end());
+    g_allEffect.erase(iter);
+    #endif
+
     delete m_pixelShader;
     delete m_vertexShader;
     delete m_vertexBuffer;
+}
+
+void FullScreenEffect::RebuildAllShaders(Device* device)
+{
+#ifdef DEBUG_ALLOW_SHADER_REBUILD
+    for (std::vector<FullScreenEffect*>::iterator iter = g_allEffect.begin(); iter != g_allEffect.end(); ++iter)
+    {
+        FullScreenEffect* effect = *iter;
+
+        device->RecompileShaders(
+            &effect->m_vertexShader,
+            &effect->m_pixelShader);
+    }
+#endif
 }
 
 void FullScreenEffect::Render(Device* device)

@@ -90,5 +90,10 @@ PSOutput main(PSInput Input)
     ret.position = float4(vPositionView,0);
     #endif
 
+    //ret.finalColour.rgb = specular.rgb;
+    //ret.finalColour.rgb = diffuse.rgb;
+    //ret.finalColour.rgb = normal;
+    //ret.finalColour.rgb = linearDepth / 1000.0f;
+
     return ret;
 }

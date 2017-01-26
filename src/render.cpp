@@ -15,7 +15,6 @@
 #include "DebugUtil/Log.h"
 #include "DebugUtil/Sphere.h"
 #include "DebugUtil/Text.h"
-#include "Mesh/Mesh.h"
 #include "Light/Light.h"
 
 #include <math.h>
@@ -367,7 +366,7 @@ redo:
             bool rebuild = (g_keyStates['r'] && g_keyStates[VK_CONTROL]);
             if (rebuild && !lastRebuild)
             {
-                Mesh::RebuildAllShaders(&device);
+                device.RebuildAllShaders();
             }
             lastRebuild = rebuild;
             #endif
@@ -527,7 +526,7 @@ redo:
 
             device.Present();
 
-            if (GetAsyncKeyState('R') || dummy.m_needsReload)
+            if (/*GetAsyncKeyState('R') || */dummy.m_needsReload)
             {
                 dummy.m_needsReload = false;
                 goto redo;

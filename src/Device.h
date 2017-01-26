@@ -135,7 +135,7 @@ public:
     RasteriserState* CreateRasteriserState(const ResourceName& debugName, const RasteriserStateSetup& setup);
     DepthStencilState* CreateDepthStencilState(const ResourceName& debugName, const DepthStencilStateSetup& setup);
 
-    void RecompileShaders(VertexShader** vertexShaderRef, PixelShader** pixelShaderRef);
+    void RecompileShaders(VertexShader** vertexShaderRef, PixelShader** pixelShaderRef, LightingConfig* overrideLightingConfig = NULL);
 
     void* Map(VertexBuffer* vertexBuffer);
     void Unmap(VertexBuffer* vertexBuffer);
@@ -202,6 +202,8 @@ public:
     void ApplyDeferredLighting();
 
     void Present();
+
+    void RebuildAllShaders();
 
 protected:
     struct ID3D11ShaderResourceView* LoadTexture(LPCTSTR srcFile, const bool forceLinear); // pass forceLinear=true for normal maps, or anything which isn't srgb
