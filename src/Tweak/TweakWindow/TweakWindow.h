@@ -17,6 +17,11 @@ public:
 
     void NotifyChangedExternally(TweakBase* var);
 
+    static TweakWindow* Get() { return m_instance; } // try to minimise use of this
+
+    void ToggleShow();
+    void MainWnd_Move(HWND hMainWnd, WORD x, WORD y);
+
     static void ReportLastError(const LPTSTR lpszFunction);
 
 private:

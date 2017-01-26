@@ -52,7 +52,14 @@ TweakWindow::TweakWindow(HWND hMainWnd, HINSTANCE hInst, int nCmdShow)
         nullptr, nullptr, hInst, nullptr);
     assert(m_hWnd);
 
+    /*
+    if (nCmdShow == SW_SHOW || nCmdShow == SW_SHOWDEFAULT)
+        nCmdShow = SW_SHOWNOACTIVATE;
+    else if (nCmdShow == SW_SHOWMINIMIZED)
+        nCmdShow = SW_SHOWMINNOACTIVE;
     ShowWindow(m_hWnd, nCmdShow);
+    */
+
     UpdateWindow(m_hWnd);
 }
 
@@ -159,6 +166,27 @@ LRESULT CALLBACK TweakWindow::WndProc(HWND hWnd, UINT message, WPARAM wParam, LP
     }*/ return DefWindowProc(hWnd, message, wParam, lParam);
 
     return 0;
+}
+
+void TweakWindow::ToggleShow()
+{
+    if (IsWindowVisible(m_hWnd))
+        ShowWindow(m_hWnd, SW_HIDE);
+    else
+        ShowWindow(m_hWnd, SW_SHOW);
+}
+
+void TweakWindow::MainWnd_Move(HWND hMainWnd, WORD x, WORD y)
+{
+    int xBorder = GetSystemMetrics(SM_CXBORDER);
+
+    RECT rect;
+    GetWindowRect(hMainWnd, &rect);
+
+    int w = rect.right - rect.left;
+    int h = rect.bottom - rect.top;
+
+    MoveWindow(m_hWnd, x + w + xBorder, rect.top, TweakControl::WindowWidth, h, TRUE);
 }
 
 void TweakWindow::ReportLastError(const LPTSTR lpszFunction)

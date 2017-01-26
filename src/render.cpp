@@ -607,6 +607,9 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam)
             case IDM_ABOUT:
                 DialogBox(hInst, MAKEINTRESOURCE(IDD_ABOUTBOX), hWnd, About);
                 break;
+            case IDM_TWEAK:
+                TweakWindow::Get()->ToggleShow();
+                break;
             case IDM_EXIT:
                 DestroyWindow(hWnd);
                 break;
@@ -661,7 +664,18 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam)
     case WM_DESTROY:
         PostQuitMessage(0);
         break;
-    // TODO: probably move tweak window on WM_SIZE to keep it aligned to the right
+    case WM_MOVE:
+        {
+            TweakWindow* tweakWnd = TweakWindow::Get();
+            if (tweakWnd)
+            {
+                WORD X = LOWORD(lParam);
+                WORD Y = HIWORD(lParam);
+
+                tweakWnd->MainWnd_Move(hWnd, X, Y);
+            }
+        }
+        return DefWindowProc(hWnd, message, wParam, lParam);
     default:
         return DefWindowProc(hWnd, message, wParam, lParam);
     }
