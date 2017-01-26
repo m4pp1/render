@@ -211,10 +211,19 @@ class DummyTweakClass : public TweakClass
 public:
     DummyTweakClass()
     {
-        RegisterFloat("float", m_float);
+        RegisterFloat("float", m_float, ECallback_Float);
+    }
+
+    void TweakEventRaised(int id)
+    {
     }
 
 private:
+    enum
+    {
+        ECallback_Float,
+    };
+
     float m_float;
 };
 

@@ -21,9 +21,10 @@ public:
     friend class TweakSystem;
     friend class TweakControl;
 
-    TweakBase(TweakClass* owner, const char* name)
+    TweakBase(TweakClass* owner, const char* name, const int id)
         : m_owner(owner)
         , m_name(name)
+        , m_id(id)
     {
     }
     virtual ~TweakBase() {}
@@ -37,6 +38,7 @@ public:
 protected:
     TweakClass* m_owner;
     std::string m_name;
+    int m_id;
 };
 
 // derived template class for each class we need to tweak
@@ -47,8 +49,8 @@ template <typename T>
 class TweakPolledVar : public TweakBase
 {
 public:
-    TweakPolledVar(TweakClass* owner, const char* name, T* ref)
-        : TweakBase(owner, name)
+    TweakPolledVar(TweakClass* owner, const char* name, const int id, T* ref)
+        : TweakBase(owner, name, id)
         , m_ptr(ref)
     {
         m_cache = *m_ptr;
@@ -90,8 +92,8 @@ template <typename T, typename R>
 class TweakRangedPolledVar : public TweakPolledVar<T>
 {
 public:
-    TweakRangedPolledVar(TweakClass* owner, const char* name, T* ref, R minVal, R maxVal)
-        : TweakPolledVar(owner, name, ref)
+    TweakRangedPolledVar(TweakClass* owner, const char* name, const int id, T* ref, R minVal, R maxVal)
+        : TweakPolledVar(owner, name, id, ref)
         , m_min(minVal)
         , m_max(maxVal)
     {

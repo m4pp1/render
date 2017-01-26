@@ -4,7 +4,7 @@
 
 void TweakBase::NotifyChangedByTweakSystem()
 {
-    m_owner->TweakEventRaised(this);
+    m_owner->TweakEventRaised(m_id);
 }
 
 // TweakPolledVar<float>

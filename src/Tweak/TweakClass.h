@@ -18,18 +18,19 @@ public:
 
 protected:
     enum EAxisType { AxisType_XYZ, AxisType_RGB };
+    static const int InvalidID = -1;
 
     // for registering member variables
     // these will [construct a TweakPolledVar to] be registered with the TweakSystem. 
     // it will poll for changes and update its ui.
-    void RegisterFloat(const char* name, float& memberVar);
-    void RegisterFloat3(const char* name, DirectX::XMFLOAT3& memberVar, EAxisType axisType);
-    void RegisterRangedFloat (const char* name, float& memberVar, float minVal, float maxVal);
-    void RegisterRangedFloat3(const char* name, DirectX::XMFLOAT3& memberVar, EAxisType axisType, float minVal, float maxVal);
+    void RegisterFloat(const char* name, float& memberVar, const int id = InvalidID);
+    void RegisterFloat3(const char* name, DirectX::XMFLOAT3& memberVar, EAxisType axisType, const int id = InvalidID);
+    void RegisterRangedFloat (const char* name, float& memberVar, float minVal, float maxVal, const int id = InvalidID);
+    void RegisterRangedFloat3(const char* name, DirectX::XMFLOAT3& memberVar, EAxisType axisType, float minVal, float maxVal, const int id = InvalidID);
 
     // TweakSystem will call this back when *it* changes a variable.
     // hook this if you need to rebuild/upload a constant buffer for example.
-    virtual void TweakEventRaised(TweakBase* var) {}
+    virtual void TweakEventRaised(int id) {}
 
 private:
     void RegisterVar(TweakBase* var);

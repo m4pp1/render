@@ -37,26 +37,26 @@ std::string TweakClass::SuffixName(const char* name, EAxisType axisType, int ind
     return qualifiedName;
 }
 
-void TweakClass::RegisterFloat(const char* name, float& memberVar)
+void TweakClass::RegisterFloat(const char* name, float& memberVar, const int id)
 {
-    RegisterVar(new TweakPolledVar<float>(this, name, &memberVar));
+    RegisterVar(new TweakPolledVar<float>(this, name, id, &memberVar));
 }
 
-void TweakClass::RegisterFloat3(const char* name, DirectX::XMFLOAT3& memberVar, EAxisType axisType)
+void TweakClass::RegisterFloat3(const char* name, DirectX::XMFLOAT3& memberVar, EAxisType axisType, const int id)
 {
-    RegisterVar(new TweakPolledVar<float>(this, SuffixName(name, axisType, 0).c_str(), &memberVar.x));
-    RegisterVar(new TweakPolledVar<float>(this, SuffixName(name, axisType, 1).c_str(), &memberVar.y));
-    RegisterVar(new TweakPolledVar<float>(this, SuffixName(name, axisType, 2).c_str(), &memberVar.z));
+    RegisterVar(new TweakPolledVar<float>(this, SuffixName(name, axisType, 0).c_str(), id, &memberVar.x));
+    RegisterVar(new TweakPolledVar<float>(this, SuffixName(name, axisType, 1).c_str(), id, &memberVar.y));
+    RegisterVar(new TweakPolledVar<float>(this, SuffixName(name, axisType, 2).c_str(), id, &memberVar.z));
 }
 
-void TweakClass::RegisterRangedFloat(const char* name, float& memberVar, float minVal, float maxVal)
+void TweakClass::RegisterRangedFloat(const char* name, float& memberVar, float minVal, float maxVal, const int id)
 {
-    RegisterVar(new TweakRangedPolledVar<float, float>(this, name, &memberVar, minVal, maxVal));
+    RegisterVar(new TweakRangedPolledVar<float, float>(this, name, id, &memberVar, minVal, maxVal));
 }
 
-void TweakClass::RegisterRangedFloat3(const char* name, DirectX::XMFLOAT3& memberVar, EAxisType axisType, float minVal, float maxVal)
+void TweakClass::RegisterRangedFloat3(const char* name, DirectX::XMFLOAT3& memberVar, EAxisType axisType, float minVal, float maxVal, const int id)
 {
-    RegisterVar(new TweakRangedPolledVar<float, float>(this, SuffixName(name, axisType, 0).c_str(), &memberVar.x, minVal, maxVal));
-    RegisterVar(new TweakRangedPolledVar<float, float>(this, SuffixName(name, axisType, 1).c_str(), &memberVar.y, minVal, maxVal));
-    RegisterVar(new TweakRangedPolledVar<float, float>(this, SuffixName(name, axisType, 2).c_str(), &memberVar.z, minVal, maxVal));
+    RegisterVar(new TweakRangedPolledVar<float, float>(this, SuffixName(name, axisType, 0).c_str(), id, &memberVar.x, minVal, maxVal));
+    RegisterVar(new TweakRangedPolledVar<float, float>(this, SuffixName(name, axisType, 1).c_str(), id, &memberVar.y, minVal, maxVal));
+    RegisterVar(new TweakRangedPolledVar<float, float>(this, SuffixName(name, axisType, 2).c_str(), id, &memberVar.z, minVal, maxVal));
 }
