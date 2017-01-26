@@ -19,7 +19,11 @@ public:
     virtual const char* GetName() const { return "ChromaticShift"; }
     virtual void Render(Device* device, Texture* in, Texture* out);
 
+    virtual void TweakEventRaised(int id) { RebuildPixelConstantBuffer(); }
+
 private:
+    void RebuildPixelConstantBuffer();
+
     struct VertexConstantBufferData
     {
         DirectX::XMFLOAT2   m_pixelSize;
@@ -35,5 +39,6 @@ private:
     ConstantBuffer* m_pixelConstantBuffer;
     TextureSampler* m_textureSampler;
     Texture* m_testImage;
-    float m_amount, m_amount2;
+
+    PixelConstantBufferData m_cbCopy;
 };

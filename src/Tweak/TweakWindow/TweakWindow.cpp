@@ -44,7 +44,7 @@ TweakWindow::TweakWindow(HWND hMainWnd, HINSTANCE hInst, int nCmdShow)
     // give it a wndProc which points to us
     m_hWnd = CreateWindowW(
         wcex.lpszClassName,
-        L"TweakWindow",
+        L"Tweaker",
         WS_OVERLAPPEDWINDOW,
         mainRect.right + xBorder,
         mainRect.top,

@@ -13,8 +13,6 @@
 //#define TEST_IMAGE
 
 ChromaticShift::ChromaticShift(Device* device)
-    :   m_amount(1.0f)
-    ,   m_amount2(1.0f)
 {
     std::vector<std::string> defines;
     m_effect = new FullScreenEffect(device, "ChromaticShiftVertex.hlsl", "ChromaticShiftPixel.hlsl", defines);
@@ -35,8 +33,13 @@ ChromaticShift::ChromaticShift(Device* device)
     m_testImage = TextureManager::Load("grid.gif", false);
 #endif
 
-    RegisterRangedFloat("Toon.shiftR", m_amount, 0, 2);
-    RegisterRangedFloat("Toon.shiftB", m_amount2, 0, 2);
+    m_cbCopy.m_bulge.x = 1.0f;
+    m_cbCopy.m_bulge.y = 1.0f;
+
+    RebuildPixelConstantBuffer();
+
+    RegisterRangedFloat("ChromaticShift.R", m_cbCopy.m_bulge.x, 0, 2);
+    RegisterRangedFloat("ChromaticShift.B", m_cbCopy.m_bulge.y, 0, 2);
 }
 
 ChromaticShift::~ChromaticShift()
@@ -54,30 +57,7 @@ void ChromaticShift::Render(Device* device, Texture* in, Texture* out)
 {
     if (GetAsyncKeyState('5') == 0)
     {
-        /*
-        // logic
-        float delta = 0.01f;
-        if (GetAsyncKeyState('1'))
-            m_amount -= delta;
-        if (GetAsyncKeyState('2'))
-            m_amount += delta;
-
-        if (GetAsyncKeyState('3'))
-            m_amount2 -= delta;
-        if (GetAsyncKeyState('4'))
-            m_amount2 += delta;
-
-        char buf[64];
-        sprintf_s(buf, "amount: %.02f, %.02f", m_amount, m_amount2);
-        Text::Render2D(buf, DirectX::XMLoadFloat2(&DirectX::XMFLOAT2(0.0f, 0.9f)), DirectX::XMFLOAT4(0, 0, 0, 1));
-        */
-
         // buffers
-        PixelConstantBufferData* data = (PixelConstantBufferData*)device->Map(m_pixelConstantBuffer);
-        data->m_bulge.x = m_amount;
-        data->m_bulge.y = m_amount2;
-        device->Unmap(m_pixelConstantBuffer);
-
         device->SetVertexConstantBuffer(Device::VertexConstantBufferID_PostProcess, m_vertexConstantBuffer);
         device->SetPixelConstantBuffer(Device::PixelConstantBufferID_PostProcess, m_pixelConstantBuffer);
 
@@ -99,4 +79,13 @@ void ChromaticShift::Render(Device* device, Texture* in, Texture* out)
     {
         device->CopyTexture(in, out);
     }
+}
+
+void ChromaticShift::RebuildPixelConstantBuffer()
+{
+    Device* device = Device::Get();
+
+    PixelConstantBufferData* data = (PixelConstantBufferData*)device->Map(m_pixelConstantBuffer);
+    memcpy(data, &m_cbCopy, sizeof(m_cbCopy));
+    device->Unmap(m_pixelConstantBuffer);
 }

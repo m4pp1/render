@@ -35,9 +35,11 @@ Toon::Toon(Device* device, Texture* diffuse, Texture* normals, Texture* depthSte
 
     m_toonLumTexture = TextureManager::Load("ToonLum.bmp", false, true);
 
-    RegisterFloat("Toon.normalMult", m_cbCopy.m_normalMult);
-    RegisterFloat("Toon.depthMult", m_cbCopy.m_depthMult);
-    RegisterFloat("Toon.outlineThreshold", m_cbCopy.m_outlineThreshold);
+    RebuildPixelConstantBuffer();
+
+    RegisterRangedFloat("Toon.normalMult", m_cbCopy.m_normalMult, 0, 5);
+    RegisterRangedFloat("Toon.depthMult", m_cbCopy.m_depthMult, 0, 1);
+    RegisterRangedFloat("Toon.outlineThreshold", m_cbCopy.m_outlineThreshold, 0, 1);
 }
 
 Toon::~Toon()
@@ -89,9 +91,6 @@ void Toon::Render(Device* device, Texture* source, Texture* target)
         device->SetShaderResource(4, m_toonLumTexture, m_ToonTextureSampler);
 
         // update constant buffer from our cache
-        ToonConstantBuffer* cb = (ToonConstantBuffer*)device->Map(m_ToonConstantBuffer);
-        memcpy(cb, &m_cbCopy, sizeof(m_cbCopy));
-        device->Unmap(m_ToonConstantBuffer);
         device->SetPixelConstantBuffer(Device::PixelConstantBufferID_PostProcess, m_ToonConstantBuffer);
 
         //
@@ -102,4 +101,14 @@ void Toon::Render(Device* device, Texture* source, Texture* target)
         // simple copy
         device->CopyTexture(source, target);
     }
+}
+
+void Toon::RebuildPixelConstantBuffer()
+{
+    Device* device = Device::Get();
+
+    ToonConstantBuffer* cb = (ToonConstantBuffer*)device->Map(m_ToonConstantBuffer);
+    memcpy(cb, &m_cbCopy, sizeof(m_cbCopy));
+    device->Unmap(m_ToonConstantBuffer);
+    device->SetPixelConstantBuffer(Device::PixelConstantBufferID_PostProcess, m_ToonConstantBuffer);
 }

@@ -20,7 +20,11 @@ public:
     virtual const char* GetName() const { return "Toon"; }
     virtual void Render(Device* device, Texture* source, Texture* target);
 
+    virtual void TweakEventRaised(int id) { RebuildPixelConstantBuffer(); }
+
 private:
+    void RebuildPixelConstantBuffer();
+
     Texture* m_diffuse;
     Texture* m_normals;
     Texture* m_depthStencil;

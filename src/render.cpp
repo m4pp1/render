@@ -107,12 +107,10 @@ public:
         m_global.m_vector = DirectX::XMFLOAT3(-20, 50, 0); m_global.m_radius = 50.0f;
         //DirectX::XMStoreFloat3(&light.m_vector, camera.GetEyePos()); m_global.m_radius = 150.0f;
         m_global.m_isPoint = true;
-        m_global.SetName("PosLight");
         #else
         //m_global.m_vector = DirectX::XMFLOAT3(-1, 1.0f, 0);
         m_global.m_vector = DirectX::XMFLOAT3(0.5f, 1.0f, -0.5f);
         m_global.m_isPoint = false;
-        m_global.SetName("DirLight");
         #endif
 
         m_global.m_colour = DirectX::XMFLOAT3(1.0f, 1.0f, 1.0f);
@@ -132,6 +130,8 @@ public:
         #else
         bool worldSpaceLight = (GetAsyncKeyState(VK_SHIFT) != 0);
         m_global.m_worldSpaceDirectional = worldSpaceLight;
+
+        m_global.SetName(m_global.m_isPoint ? "WorldPosLight" : (m_global.m_worldSpaceDirectional ? "WorldDirLight" : "ViewDirLight"));
 
         #ifdef SKINANDBONES_REF_TEST
         worldSpaceLight = true;
