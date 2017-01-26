@@ -23,5 +23,15 @@ void TweakClass::RegisterFloat(const char* name, float& memberVar)
 
 void TweakClass::RegisterFloat3(const char* name, DirectX::XMFLOAT3& memberVar)
 {
-    m_vars.push_back(new TweakPolledVar<DirectX::XMFLOAT3>(this, name, &memberVar));
+    std::string qualifiedName;
+
+    qualifiedName = name; qualifiedName.append(".x");
+    m_vars.push_back(new TweakPolledVar<float>(this, qualifiedName.c_str(), &memberVar.x));
+
+    qualifiedName = name; qualifiedName.append(".y");
+    m_vars.push_back(new TweakPolledVar<float>(this, qualifiedName.c_str(), &memberVar.y));
+
+    qualifiedName = name; qualifiedName.append(".z");
+    m_vars.push_back(new TweakPolledVar<float>(this, qualifiedName.c_str(), &memberVar.z));
+    //m_vars.push_back(new TweakPolledVar<DirectX::XMFLOAT3>(this, name, &memberVar));
 }

@@ -12,7 +12,6 @@ public:
     enum Type
     {
         Type_Float,
-        Type_Float3,
 
         num_type
     };

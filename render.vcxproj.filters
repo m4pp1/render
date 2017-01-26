@@ -317,9 +317,6 @@
     <ClCompile Include="src\Tweak\TweakWindow\TweakFloatControl.cpp">
       <Filter>Renderer\Tweak\TweakWindow</Filter>
     </ClCompile>
-    <ClCompile Include="src\Tweak\TweakWindow\TweakFloat3Control.cpp">
-      <Filter>Renderer\Tweak\TweakWindow</Filter>
-    </ClCompile>
     <ClCompile Include="src\Tweak\TweakWindow\FloatScroller.cpp">
       <Filter>Renderer\Tweak\TweakWindow</Filter>
     </ClCompile>
@@ -732,9 +729,6 @@
       <Filter>Renderer\Tweak\TweakWindow</Filter>
     </ClInclude>
     <ClInclude Include="src\Tweak\TweakWindow\Subclass.h">
-      <Filter>Renderer\Tweak\TweakWindow</Filter>
-    </ClInclude>
-    <ClInclude Include="src\Tweak\TweakWindow\TweakFloat3Control.h">
       <Filter>Renderer\Tweak\TweakWindow</Filter>
     </ClInclude>
     <ClInclude Include="src\Tweak\TweakWindow\FloatScroller.h">

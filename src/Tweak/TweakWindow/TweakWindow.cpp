@@ -135,8 +135,6 @@ TweakControl* TweakWindow::CreateControl(TweakBase* var)
     {
     case TweakBase::Type_Float:
         return new TweakFloatControl(m_hInst, m_hWnd, m_nextY, var);
-    case TweakBase::Type_Float3:
-        return new TweakFloat3Control(m_hInst, m_hWnd, m_nextY, var);
     }
 
     assert(false);
