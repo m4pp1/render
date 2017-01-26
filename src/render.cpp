@@ -210,18 +210,27 @@ class DummyTweakClass : public TweakClass
 {
 public:
     DummyTweakClass()
+        : m_needsReload(false)
     {
         RegisterFloat("float", m_float, ECallback_Float);
+        RegisterCallback("Reload", ECallback_Reload);
     }
 
     void TweakEventRaised(int id)
     {
+        if (id == ECallback_Reload)
+        {
+            m_needsReload = true; // checked and cleared externally
+        }
     }
+
+    bool m_needsReload;
 
 private:
     enum
     {
         ECallback_Float,
+        ECallback_Reload,
     };
 
     float m_float;
@@ -518,8 +527,11 @@ redo:
 
             device.Present();
 
-            if (GetAsyncKeyState('R'))
+            if (GetAsyncKeyState('R') || dummy.m_needsReload)
+            {
+                dummy.m_needsReload = false;
                 goto redo;
+            }
         }
     }
 

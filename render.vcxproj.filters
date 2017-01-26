@@ -323,6 +323,9 @@
     <ClCompile Include="src\Tweak\TweakWindow\TweakFloatControl.cpp">
       <Filter>Renderer\Tweak\TweakWindow</Filter>
     </ClCompile>
+    <ClCompile Include="src\Tweak\TweakWindow\TweakCallbackControl.cpp">
+      <Filter>Renderer\Tweak\TweakWindow</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="src\Camera.h">
@@ -738,6 +741,9 @@
       <Filter>Renderer\Tweak\TweakWindow</Filter>
     </ClInclude>
     <ClInclude Include="src\Tweak\TweakWindow\TweakFloatControl.h">
+      <Filter>Renderer\Tweak\TweakWindow</Filter>
+    </ClInclude>
+    <ClInclude Include="src\Tweak\TweakWindow\TweakCallbackControl.h">
       <Filter>Renderer\Tweak\TweakWindow</Filter>
     </ClInclude>
   </ItemGroup>

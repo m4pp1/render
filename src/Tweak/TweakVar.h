@@ -11,6 +11,7 @@ class TweakBase
 public:
     enum Type
     {
+        Type_Callback,
         Type_Float,
         Type_RangedFloat,
 
@@ -19,7 +20,8 @@ public:
 
 public:
     friend class TweakSystem;
-    friend class TweakControl;
+    //friend class TweakControl;
+    friend class TweakWindow;
 
     TweakBase(TweakClass* owner, const char* name, const int id)
         : m_owner(owner)
@@ -27,9 +29,20 @@ public:
         , m_id(id)
     {
     }
-    virtual ~TweakBase() {}
 
-    virtual void Register() = 0;
+    void Register()
+    {
+        TweakSystem::Get().RegisterVar(this, m_name.c_str());
+    }
+
+    virtual ~TweakBase()
+    {
+        TweakSystem::Get().UnregisterVar(this);
+    }
+
+    const char* GetName() const { return m_name.c_str(); }
+    const int GetID() const { return m_id; }
+
     virtual const Type GetType() const = 0;
     virtual bool PollForChanges() = 0;
 
@@ -39,6 +52,18 @@ protected:
     TweakClass* m_owner;
     std::string m_name;
     int m_id;
+};
+
+class TweakCallback : public TweakBase
+{
+public:
+    TweakCallback(TweakClass* owner, const char* name, const int id)
+        : TweakBase(owner, name, id)
+    {
+    }
+
+    virtual const Type GetType() const { return Type_Callback; }
+    virtual bool PollForChanges() { return false; }
 };
 
 // derived template class for each class we need to tweak
@@ -54,16 +79,6 @@ public:
         , m_ptr(ref)
     {
         m_cache = *m_ptr;
-    }
-
-    void Register()
-    {
-        TweakSystem::Get().RegisterVar(this, m_name.c_str());
-    }
-
-    ~TweakPolledVar()
-    {
-        TweakSystem::Get().UnregisterVar(this);
     }
 
     virtual const Type GetType() const;

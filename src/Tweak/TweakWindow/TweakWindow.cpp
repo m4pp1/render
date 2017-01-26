@@ -1,5 +1,6 @@
 #include "stdafx.h"
 #include "Tweak/TweakWindow/TweakWindow.h"
+#include "Tweak/TweakWindow/TweakCallbackControl.h"
 #include "Tweak/TweakWindow/TweakFloatControl.h"
 #include "Tweak/TweakWindow/TweakRangedFloatControl.h"
 #include "Tweak/TweakSystem.h"
@@ -151,6 +152,9 @@ TweakControl* TweakWindow::CreateControl(TweakBase* var)
 {
     switch (var->GetType())
     {
+    case TweakBase::Type_Callback:
+        return new TweakCallbackControl(m_hInst, m_hWnd, m_nextY, var);
+
     case TweakBase::Type_Float:
         return new TweakFloatControl(m_hInst, m_hWnd, m_nextY, var);
 

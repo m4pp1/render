@@ -27,6 +27,7 @@ protected:
     void RegisterFloat3(const char* name, DirectX::XMFLOAT3& memberVar, EAxisType axisType, const int id = InvalidID);
     void RegisterRangedFloat (const char* name, float& memberVar, float minVal, float maxVal, const int id = InvalidID);
     void RegisterRangedFloat3(const char* name, DirectX::XMFLOAT3& memberVar, EAxisType axisType, float minVal, float maxVal, const int id = InvalidID);
+    void RegisterCallback(const char* name, const int id = InvalidID);
 
     // TweakSystem will call this back when *it* changes a variable.
     // hook this if you need to rebuild/upload a constant buffer for example.
