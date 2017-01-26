@@ -176,6 +176,9 @@ LRESULT CALLBACK TweakWindow::WndProc(HWND hWnd, UINT message, WPARAM wParam, LP
 {
     switch (message)
     {
+    case WM_CLOSE:
+        ToggleShow();
+        return 0;
     case WM_PARENTNOTIFY:
         // send font to child
         if (LOWORD(wParam) == WM_CREATE)
