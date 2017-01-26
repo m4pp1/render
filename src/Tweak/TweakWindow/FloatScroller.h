@@ -7,6 +7,7 @@
 class FloatWrapper
 {
 public:
+    virtual void GetMinMax(float& minVal, float& maxVal) = 0;
     virtual float Get() = 0;
     virtual void Set(float val) = 0;
 };

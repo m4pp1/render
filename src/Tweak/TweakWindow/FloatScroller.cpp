@@ -63,7 +63,17 @@ void FloatScroller::UpdateScrollBar()
 {
     float value = m_floatWrapper->Get();
 
-    SendMessage(m_hTrackBar, TBM_SETPOS, TRUE, (DWORD)(value * ThumbnailMax));
+    float minVal, maxVal;
+    m_floatWrapper->GetMinMax(minVal, maxVal);
+
+    // clamp
+    value = max(minVal, min(maxVal, value));
+
+    // scale
+    float range = maxVal - minVal;
+    float scaledValue = (value - minVal) / range;
+
+    SendMessage(m_hTrackBar, TBM_SETPOS, TRUE, (DWORD)(scaledValue * ThumbnailMax));
 }
 
 bool FloatScroller::WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam, LRESULT& lResult)
@@ -96,6 +106,11 @@ bool FloatScroller::WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lPara
         {
             DWORD dwPos = (DWORD)SendMessage(m_hTrackBar, TBM_GETPOS, 0, 0);
             float temp = (float)dwPos / (float)ThumbnailMax;
+
+            float minVal, maxVal;
+            m_floatWrapper->GetMinMax(minVal, maxVal);
+
+            temp = (temp + minVal) * (maxVal - minVal);
 
             m_floatWrapper->Set(temp);
 
