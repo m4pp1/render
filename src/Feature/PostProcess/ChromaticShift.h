@@ -2,6 +2,7 @@
 #pragma once
 
 #include "Feature/PostProcess/PostProcess.h"
+#include "Tweak/TweakClass.h"
 
 class Device;
 class Texture;
@@ -9,7 +10,7 @@ class FullScreenEffect;
 class TextureSampler;
 class ConstantBuffer;
 
-class ChromaticShift : public PostProcess
+class ChromaticShift : public PostProcess, public TweakClass
 {
 public:
     ChromaticShift(Device* device);

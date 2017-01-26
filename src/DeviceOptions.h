@@ -15,4 +15,4 @@
 
 //#define BLOOM
 
-//#define CHROMATIC_SHIFT
+#define CHROMATIC_SHIFT

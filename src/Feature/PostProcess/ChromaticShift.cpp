@@ -34,6 +34,9 @@ ChromaticShift::ChromaticShift(Device* device)
 #ifdef TEST_IMAGE
     m_testImage = TextureManager::Load("grid.gif", false);
 #endif
+
+    RegisterRangedFloat("Toon.shiftR", m_amount, 0, 2);
+    RegisterRangedFloat("Toon.shiftB", m_amount2, 0, 2);
 }
 
 ChromaticShift::~ChromaticShift()
@@ -51,6 +54,7 @@ void ChromaticShift::Render(Device* device, Texture* in, Texture* out)
 {
     if (GetAsyncKeyState('5') == 0)
     {
+        /*
         // logic
         float delta = 0.01f;
         if (GetAsyncKeyState('1'))
@@ -66,6 +70,7 @@ void ChromaticShift::Render(Device* device, Texture* in, Texture* out)
         char buf[64];
         sprintf_s(buf, "amount: %.02f, %.02f", m_amount, m_amount2);
         Text::Render2D(buf, DirectX::XMLoadFloat2(&DirectX::XMFLOAT2(0.0f, 0.9f)), DirectX::XMFLOAT4(0, 0, 0, 1));
+        */
 
         // buffers
         PixelConstantBufferData* data = (PixelConstantBufferData*)device->Map(m_pixelConstantBuffer);
