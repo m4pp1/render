@@ -28,6 +28,7 @@ public:
     }
     virtual ~TweakBase() {}
 
+    virtual void Register() = 0;
     virtual const Type GetType() const = 0;
     virtual bool PollForChanges() = 0;
 
@@ -46,13 +47,16 @@ template <typename T>
 class TweakPolledVar : public TweakBase
 {
 public:
-    TweakPolledVar(TweakClass* owner, const char* name, T* ref, Type type)
+    TweakPolledVar(TweakClass* owner, const char* name, T* ref)
         : TweakBase(owner, name)
         , m_ptr(ref)
-        , m_type(type)
     {
-        TweakSystem::Get().RegisterVar(this, name);
         m_cache = *m_ptr;
+    }
+
+    void Register()
+    {
+        TweakSystem::Get().RegisterVar(this, m_name.c_str());
     }
 
     ~TweakPolledVar()
@@ -60,7 +64,7 @@ public:
         TweakSystem::Get().UnregisterVar(this);
     }
 
-    virtual const Type GetType() const { return m_type; }
+    virtual const Type GetType() const;
     virtual bool PollForChanges();
 
     const T* GetForTweakSystem() const
@@ -79,7 +83,6 @@ public:
 private:
     T* m_ptr;
     T m_cache;
-    Type m_type;
 };
 
 // T = type to use, R = range (eg. so we could have a FLOAT3, but its range is a float)
@@ -87,16 +90,18 @@ template <typename T, typename R>
 class TweakRangedPolledVar : public TweakPolledVar<T>
 {
 public:
-    TweakRangedPolledVar(TweakClass* owner, const char* name, T* ref, Type type, R minVal, R maxVal)
-        : TweakPolledVar(owner, name, ref, type)
+    TweakRangedPolledVar(TweakClass* owner, const char* name, T* ref, R minVal, R maxVal)
+        : TweakPolledVar(owner, name, ref)
         , m_min(minVal)
         , m_max(maxVal)
     {
     }
 
+    virtual const Type GetType() const;
+
     R m_min;
     R m_max;
 
 private:
-    TweakRangedPolledVar(TweakClass* owner, const char* name, T* ref, Type type);
+    TweakRangedPolledVar(TweakClass* owner, const char* name, T* ref);
 };

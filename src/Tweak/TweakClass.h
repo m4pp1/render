@@ -32,6 +32,7 @@ protected:
     virtual void TweakEventRaised(TweakBase* var) {}
 
 private:
+    void RegisterVar(TweakBase* var);
     std::string SuffixName(const char* name, EAxisType axisType, int index);
 
     static const char* m_rgbSuffix[3];

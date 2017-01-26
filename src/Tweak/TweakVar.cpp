@@ -19,5 +19,14 @@ bool TweakPolledVar<float>::PollForChanges() // probably we could declare a gene
     return changed;
 }
 
+const TweakBase::Type TweakPolledVar<float>::GetType() const
+{
+    return Type_Float;
+}
+
 // TweakRangedPolledVar<float>
 
+const TweakBase::Type TweakRangedPolledVar<float, float>::GetType() const
+{
+    return Type_RangedFloat;
+}
