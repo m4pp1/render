@@ -1,7 +1,7 @@
 #include "stdafx.h"
 #include "Tweak/TweakWindow/TweakWindow.h"
 #include "Tweak/TweakWindow/TweakFloatControl.h"
-#include "Tweak/TweakWindow/TweakFloat3Control.h"
+#include "Tweak/TweakWindow/TweakRangedFloatControl.h"
 #include "Tweak/TweakSystem.h"
 #include "Tweak/TweakVar.h"
 
@@ -135,6 +135,9 @@ TweakControl* TweakWindow::CreateControl(TweakBase* var)
     {
     case TweakBase::Type_Float:
         return new TweakFloatControl(m_hInst, m_hWnd, m_nextY, var);
+
+    case TweakBase::Type_RangedFloat:
+        return new TweakRangedFloatControl(m_hInst, m_hWnd, m_nextY, var);
     }
 
     assert(false);

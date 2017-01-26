@@ -12,6 +12,7 @@ public:
     enum Type
     {
         Type_Float,
+        Type_RangedFloat,
 
         num_type
     };
@@ -39,13 +40,16 @@ protected:
 
 // derived template class for each class we need to tweak
 // (any implementation specifics are in the cpp)
+// note: we have to pass the 'type' param in, as registration happens
+// from the ctor, so we can't call the GetType() virtual
 template <typename T>
 class TweakPolledVar : public TweakBase
 {
 public:
-    TweakPolledVar(TweakClass* owner, const char* name, T* ref)
+    TweakPolledVar(TweakClass* owner, const char* name, T* ref, Type type)
         : TweakBase(owner, name)
         , m_ptr(ref)
+        , m_type(type)
     {
         TweakSystem::Get().RegisterVar(this, name);
         m_cache = *m_ptr;
@@ -56,7 +60,7 @@ public:
         TweakSystem::Get().UnregisterVar(this);
     }
 
-    virtual const Type GetType() const;
+    virtual const Type GetType() const { return m_type; }
     virtual bool PollForChanges();
 
     const T* GetForTweakSystem() const
@@ -75,4 +79,24 @@ public:
 private:
     T* m_ptr;
     T m_cache;
+    Type m_type;
+};
+
+// T = type to use, R = range (eg. so we could have a FLOAT3, but its range is a float)
+template <typename T, typename R>
+class TweakRangedPolledVar : public TweakPolledVar<T>
+{
+public:
+    TweakRangedPolledVar(TweakClass* owner, const char* name, T* ref, Type type, R minVal, R maxVal)
+        : TweakPolledVar(owner, name, ref, type)
+        , m_min(minVal)
+        , m_max(maxVal)
+    {
+    }
+
+    R m_min;
+    R m_max;
+
+private:
+    TweakRangedPolledVar(TweakClass* owner, const char* name, T* ref, Type type);
 };

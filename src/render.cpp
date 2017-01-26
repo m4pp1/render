@@ -119,8 +119,8 @@ public:
 
     void AddTweakables()
     {
-        RegisterFloat("GlobalLight.Ambient", ambient);
-        RegisterFloat3RGB("GlobalLight.Colour", m_global.m_colour);
+        RegisterRangedFloat("GlobalLight.Ambient", ambient, 0, 1);
+        RegisterRangedFloat3("GlobalLight.Colour", m_global.m_colour, TweakClass::AxisType_RGB, 0, 1);
     }
 
     void Set(Device& device)

@@ -1,45 +1,58 @@
 #include "stdafx.h"
 #include "Tweak/TweakWindow/TweakFloatControl.h"
-#include "DebugUtil/Log.h"
 
-class Float1Wrapper : public FloatWrapper
-{
-public:
-    Float1Wrapper(TweakPolledVar<float>* var)
-        : m_var(var)
-    {
-    }
-
-    float Get()
-    {
-        return *m_var->GetForTweakSystem();
-    }
-    void Set(float val)
-    {
-        m_var->SetFromTweakSystem(val);
-    }
-
-private:
-    TweakPolledVar<float>* m_var;
-};
+static const int CaptionWidth = 40;
+static const int EditWidth = 190;
 
 TweakFloatControl::TweakFloatControl(HINSTANCE hInst, HWND hWndParent, int y, TweakBase* var)
     : TweakControl(hInst, hWndParent, y, var)
-    , m_floatHelper(m_group.m_hWnd, hInst, new Float1Wrapper((TweakPolledVar<float>*)var), 0, "Val")
 {
-}
-
-TweakFloatControl::~TweakFloatControl()
-{
+    m_hEdit = CreateWindowA(
+        "EDIT",
+        "42",
+        WS_CHILD | WS_VISIBLE | WS_TABSTOP,
+        CaptionWidth, 16,
+        EditWidth, 20,
+        m_group.m_hWnd,
+        NULL,
+        hInst,
+        NULL);
+    assert(m_hEdit);
 }
 
 void TweakFloatControl::UpdateFromVar()
 {
-    m_floatHelper.UpdateEdit();
-    m_floatHelper.UpdateScrollBar();
+    TweakPolledVar<float>* var = (TweakPolledVar<float>*)m_var;
+
+    char buf[64];
+    sprintf_s(buf, "%.02f", *var->GetForTweakSystem());
+    SetWindowTextA(m_hEdit, buf);
 }
 
 bool TweakFloatControl::WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam, LRESULT& lResult)
 {
-    return m_floatHelper.WndProc(hWnd, message, wParam, lParam, lResult);
+    TweakPolledVar<float>* var = (TweakPolledVar<float>*)m_var;
+
+    if (message == WM_COMMAND)
+    {
+        int notification = HIWORD(wParam);
+        int controlId = LOWORD(wParam);
+
+        if ((HWND)lParam == m_hEdit)
+        {
+            if (notification == EN_UPDATE)
+            {
+                char buf[64];
+                GetWindowTextA(m_hEdit, buf, sizeof(buf));
+
+                float temp;
+                if (sscanf_s((char*)buf, "%f", &temp) == 1)
+                {
+                    var->SetFromTweakSystem(temp);
+                }
+            }
+        }
+    }
+
+    return false;
 }

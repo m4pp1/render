@@ -7,14 +7,14 @@ static const int CaptionWidth = 40;
 static const int EditWidth = 40;
 static const int ScrollWidth = TweakControl::WindowWidth - (CaptionWidth + EditWidth + 24);
 
-FloatScroller::FloatScroller(const HWND hWndParent, HINSTANCE hInst, FloatWrapper* floatWrapper, int yOffset, const char* caption)
+FloatScroller::FloatScroller(const HWND hWndParent, HINSTANCE hInst, FloatWrapper* floatWrapper, int y, const char* caption)
     :   m_floatWrapper(floatWrapper)
 {
     m_hStatic = CreateWindowA(
         "STATIC",
         caption,
         WS_CHILD | WS_VISIBLE | SS_LEFT,
-        4, 16 + yOffset,
+        4, 16 + y,
         CaptionWidth, 20,
         hWndParent,
         NULL,
@@ -26,7 +26,7 @@ FloatScroller::FloatScroller(const HWND hWndParent, HINSTANCE hInst, FloatWrappe
         "EDIT",
         "42",
         WS_CHILD | WS_VISIBLE | WS_TABSTOP,
-        CaptionWidth, 16 + yOffset,
+        CaptionWidth, 16 + y,
         EditWidth, 20,
         hWndParent,
         NULL,
@@ -38,7 +38,7 @@ FloatScroller::FloatScroller(const HWND hWndParent, HINSTANCE hInst, FloatWrappe
         TRACKBAR_CLASSA,
         "dummy",
         WS_CHILD | WS_VISIBLE | WS_TABSTOP,
-        CaptionWidth + EditWidth, 16 + yOffset,
+        CaptionWidth + EditWidth, 16 + y,
         ScrollWidth, 20,
         hWndParent,
         NULL,
