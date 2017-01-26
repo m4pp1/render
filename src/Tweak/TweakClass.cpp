@@ -3,6 +3,9 @@
 #include "Tweak/TweakSystem.h"
 #include "Tweak/TweakVar.h"
 
+const char* TweakClass::m_rgbSuffix[3] = { "R", "G", "B" };
+const char* TweakClass::m_xyzSuffix[3] = { "X", "Y", "Z" };
+
 TweakClass::TweakClass()
 {
 }
@@ -21,17 +24,16 @@ void TweakClass::RegisterFloat(const char* name, float& memberVar)
     m_vars.push_back(new TweakPolledVar<float>(this, name, &memberVar));
 }
 
-void TweakClass::RegisterFloat3(const char* name, DirectX::XMFLOAT3& memberVar)
+void TweakClass::RegisterFloat3(const char* name, DirectX::XMFLOAT3& memberVar, const char** suffixes)
 {
     std::string qualifiedName;
 
-    qualifiedName = name; qualifiedName.append(".x");
+    qualifiedName = name; qualifiedName.append("."); qualifiedName.append(suffixes[0]);
     m_vars.push_back(new TweakPolledVar<float>(this, qualifiedName.c_str(), &memberVar.x));
 
-    qualifiedName = name; qualifiedName.append(".y");
+    qualifiedName = name; qualifiedName.append("."); qualifiedName.append(suffixes[1]);
     m_vars.push_back(new TweakPolledVar<float>(this, qualifiedName.c_str(), &memberVar.y));
 
-    qualifiedName = name; qualifiedName.append(".z");
+    qualifiedName = name; qualifiedName.append("."); qualifiedName.append(suffixes[2]);
     m_vars.push_back(new TweakPolledVar<float>(this, qualifiedName.c_str(), &memberVar.z));
-    //m_vars.push_back(new TweakPolledVar<DirectX::XMFLOAT3>(this, name, &memberVar));
 }

@@ -120,7 +120,7 @@ public:
     void AddTweakables()
     {
         RegisterFloat("GlobalLight.Ambient", ambient);
-        RegisterFloat3("GlobalLight.Colour", m_global.m_colour);
+        RegisterFloat3RGB("GlobalLight.Colour", m_global.m_colour);
     }
 
     void Set(Device& device)
