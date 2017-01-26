@@ -207,6 +207,7 @@ Device::~Device()
 
     // CreateDefaultRasterizerState
     assert(m_rasteriserStateStack.size() == 1);
+    delete m_wireframeRasteriserState;
     delete m_defaultRasteriserState;
 
     // CreateNullCamera
@@ -463,6 +464,10 @@ void Device::CreateDefaultRasterizerState()
     setup.m_cullMode = CullMode_Back;
 
     m_defaultRasteriserState = CreateRasteriserState(ResourceName("defaultRS"), setup);
+
+    setup.m_wireframe = true;
+    m_wireframeRasteriserState = CreateRasteriserState(ResourceName("wireframeRS"), setup);
+
     PushRasteriserState(m_defaultRasteriserState);
 }
 
@@ -1445,6 +1450,9 @@ void Device::DebugRenderLight(const Light& light, Camera* camera)
     {
         DirectX::XMVECTOR pos = DirectX::XMLoadFloat3((DirectX::XMFLOAT3*)&light.m_vector);
         worldMatrix = DirectX::XMMatrixTranslationFromVector(pos);
+
+        if (light.m_debugRenderflags & Light::DebugRenderFlags_Radius)
+            Sphere::Queue(pos, light.m_radius, true);
     }
     else
     {
@@ -1470,16 +1478,20 @@ void Device::DebugRenderLight(const Light& light, Camera* camera)
     }
 
     // output using debug mechanisms
-    Locators::Queue(worldMatrix);
+    if (light.m_debugRenderflags & Light::DebugRenderFlags_Locator)
+        Locators::Queue(worldMatrix);
 
     #ifdef LIGHT_STORE_NAME
-    DirectX::XMFLOAT4 colour;
-    colour.x = light.m_colour.x;
-    colour.y = light.m_colour.y;
-    colour.z = light.m_colour.z;
-    colour.w = 1.0f;
+    if (light.m_debugRenderflags & Light::DebugRenderFlags_Name)
+    {
+        DirectX::XMFLOAT4 colour;
+        colour.x = light.m_colour.x;
+        colour.y = light.m_colour.y;
+        colour.z = light.m_colour.z;
+        colour.w = 1.0f;
 
-    Text::Render3D(light.GetName(), worldMatrix.r[3], colour);
+        Text::Render3D(light.GetName(), worldMatrix.r[3], colour);
+    }
     #endif
 }
 
@@ -1712,7 +1724,10 @@ void Device::Present()
         Line::RenderAll();
         Locators::RenderAll();
         Text::RenderAll();
+
+        PushRasteriserState(m_wireframeRasteriserState);
         Sphere::RenderAll();
+        PopRasteriserState();
 
         PopDepthStencilState();
     }

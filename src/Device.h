@@ -325,6 +325,7 @@ private:
     std::vector<BlendState*> m_blendStateStack;
 
     RasteriserState* m_defaultRasteriserState;
+    RasteriserState* m_wireframeRasteriserState;
     std::vector<RasteriserState*> m_rasteriserStateStack;
 
     DepthStencilState* m_defaultDepthStencilState;

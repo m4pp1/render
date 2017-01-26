@@ -104,17 +104,18 @@ public:
     DefaultGlobalLights()
     {
         #ifdef GLOBAL_POS_LIGHT
-        m_global.m_vector = DirectX::XMFLOAT3(-20, 50, 0); light.m_radius = 50.0f;
-        //DirectX::XMStoreFloat3(&light.m_vector, camera.GetEyePos()); light.m_radius = 150.0f;
-        light.m_isPoint = true;
+        m_global.m_vector = DirectX::XMFLOAT3(-20, 50, 0); m_global.m_radius = 50.0f;
+        //DirectX::XMStoreFloat3(&light.m_vector, camera.GetEyePos()); m_global.m_radius = 150.0f;
+        m_global.m_isPoint = true;
+        m_global.SetName("PosLight");
         #else
         //m_global.m_vector = DirectX::XMFLOAT3(-1, 1.0f, 0);
         m_global.m_vector = DirectX::XMFLOAT3(0.5f, 1.0f, -0.5f);
         m_global.m_isPoint = false;
+        m_global.SetName("DirLight");
         #endif
 
         m_global.m_colour = DirectX::XMFLOAT3(1.0f, 1.0f, 1.0f);
-        m_global.SetName("DirLight");
     }
 
     void AddTweakables()
@@ -137,8 +138,8 @@ public:
         #endif
         #endif
 
-        #ifdef SKINANDBONES_REF_TEST // fixme!
-        light.m_vector = TransformLight(DirectX::XMFLOAT3(-1000.0f, 200.0f, 0), camera, sceneRadius, true);
+        #ifdef SKINANDBONES_REF_TEST
+        m_global.m_vector = DirectX::XMFLOAT3(-1000.0f, 200.0f, 0);
         #endif
 
         device.SetGlobalLights(ambientLight, &m_global, 1);
@@ -181,6 +182,7 @@ void SetDeferredLights(Device& device, Camera& camera, DirectX::XMVECTOR sceneCe
         Locators::Queue(DirectX::XMMatrixTranslationFromVector(vec));
 
         DirectX::XMStoreFloat3(&light->m_vector, vec);
+        light->m_debugRenderflags = Light::DebugRenderFlags_Locator;
         light->m_isPoint = /*(i % 2) == 0;*/true;
         light->m_radius = 10.0f;
         light->m_colour = DirectX::XMFLOAT3(1, 1, 1);
