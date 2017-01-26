@@ -18,6 +18,7 @@ public:
     void NotifyChangedExternally(TweakBase* var);
 
     static TweakWindow* Get() { return m_instance; } // try to minimise use of this
+    HFONT GetFont() { return m_hFont; }
 
     void ToggleShow();
     void MainWnd_Move(HWND hMainWnd, WORD x, WORD y);
@@ -35,6 +36,7 @@ private:
 
     HWND m_hWnd;
     HINSTANCE m_hInst;
+    HFONT m_hFont;
     std::vector<TweakControl*> m_controls;
     int m_nextY;
 };

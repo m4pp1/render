@@ -54,5 +54,5 @@ bool TweakFloatControl::WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM l
         }
     }
 
-    return false;
+    return TweakControl::WndProc(hWnd, message, wParam, lParam, lResult);
 }

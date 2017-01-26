@@ -52,23 +52,34 @@ TweakWindow::TweakWindow(HWND hMainWnd, HINSTANCE hInst, int nCmdShow)
         nullptr, nullptr, hInst, nullptr);
     assert(m_hWnd);
 
-    /*
+    #if 1 // show tweak window by default (this can cause the main window to lose focus if we breakpoint during startup)
     if (nCmdShow == SW_SHOW || nCmdShow == SW_SHOWDEFAULT)
         nCmdShow = SW_SHOWNOACTIVATE;
     else if (nCmdShow == SW_SHOWMINIMIZED)
         nCmdShow = SW_SHOWMINNOACTIVE;
     ShowWindow(m_hWnd, nCmdShow);
-    */
+    #endif
 
     UpdateWindow(m_hWnd);
+
+    m_hFont = CreateFont(
+        13, 0, 
+        0, 0, 
+        FW_DONTCARE,
+        FALSE, FALSE, FALSE,
+        DEFAULT_CHARSET, 
+        OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS,
+        DEFAULT_QUALITY,
+        FF_DONTCARE,
+        L"Tahoma");
 }
 
 TweakWindow::~TweakWindow()
 {
+    DeleteObject(m_hFont);
+
     TweakSystem::Get().SetTweakWindow(NULL);
     m_instance = NULL;
-    
-    // DestroyWindow()?
 }
 
 std::vector<TweakControl*>::iterator TweakWindow::FindTweakBase(TweakBase* base)
@@ -159,11 +170,18 @@ LRESULT CALLBACK TweakWindow::StaticWndProc(HWND hWnd, UINT message, WPARAM wPar
 
 LRESULT CALLBACK TweakWindow::WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam)
 {
-    /*switch (message)
+    switch (message)
     {
+    case WM_PARENTNOTIFY:
+        // send font to child
+        if (LOWORD(wParam) == WM_CREATE)
+        {
+            SendMessage((HWND)lParam, WM_SETFONT, (WPARAM)m_hFont, 0);
+        }
+        return DefWindowProc(hWnd, message, wParam, lParam);
     default:
         return DefWindowProc(hWnd, message, wParam, lParam);
-    }*/ return DefWindowProc(hWnd, message, wParam, lParam);
+    }
 
     return 0;
 }

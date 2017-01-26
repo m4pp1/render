@@ -41,5 +41,8 @@ void TweakRangedFloatControl::UpdateFromVar()
 
 bool TweakRangedFloatControl::WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam, LRESULT& lResult)
 {
-    return m_floatHelper.WndProc(hWnd, message, wParam, lParam, lResult);
+    if (m_floatHelper.WndProc(hWnd, message, wParam, lParam, lResult))
+        return true;
+
+    return TweakControl::WndProc(hWnd, message, wParam, lParam, lResult);
 }

@@ -22,7 +22,7 @@ public:
     static const int GroupHeight = 40;
 
 protected:
-    virtual bool WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam, LRESULT& lResult) { return false; }
+    virtual bool WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam, LRESULT& lResult);
 
     TweakBase* m_var;
     Subclass m_group;

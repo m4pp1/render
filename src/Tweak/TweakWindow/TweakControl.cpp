@@ -28,3 +28,18 @@ TweakControl::~TweakControl()
     DestroyWindow(m_group.m_hWnd);
 }
 
+bool TweakControl::WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam, LRESULT& lResult)
+{
+    switch (message)
+    {
+    case WM_PARENTNOTIFY:
+        // send font to child
+        if (LOWORD(wParam) == WM_CREATE)
+        {
+            HFONT hFont = (HFONT)SendMessage(m_group.m_hWnd, WM_GETFONT, 0, 0);
+            SendMessage((HWND)lParam, WM_SETFONT, (WPARAM)hFont, 0);
+        }
+    }
+
+    return false;
+}
