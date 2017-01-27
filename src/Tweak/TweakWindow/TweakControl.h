@@ -32,7 +32,7 @@ public:
     static const int ControlBorder = 4;
     static const int ControlTotalHeight = ControlBorder + ControlYOffset + ControlHeight + ControlBorder;
 
-    virtual void Resize() {}
+    virtual void Resize(int clientWidth) {}
     virtual bool WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam, LRESULT& lResult) { return false; }
 
 protected:

@@ -285,7 +285,9 @@ void TweakGroup::Reposition(int startY, int indent)
 
         MoveWindow(childControl->GetHWND(), ControlIndent, yo, width, controlHeight, TRUE);
 
-        childControl->Resize();
+        RECT childClientRect;
+        GetClientRect(childControl->GetHWND(), &childClientRect);
+        childControl->Resize(childClientRect.right - childClientRect.left);
 
         yo += controlHeight + InterControlGap;
     }

@@ -11,7 +11,7 @@ public:
 
     virtual void UpdateFromVar();
 
-    virtual void Resize();
+    virtual void Resize(int clientWidth);
     virtual bool WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam, LRESULT& lResult);
 
 private:

@@ -40,12 +40,8 @@ void TweakFloatControl::UpdateFromVar()
     SetWindowTextA(m_hEdit, buf);
 }
 
-void TweakFloatControl::Resize()
+void TweakFloatControl::Resize(int clientWidth)
 {
-    RECT parentRect;
-    GetClientRect(m_hWnd, &parentRect);
-    int clientWidth = (parentRect.right - parentRect.left);
-
     int editWidth = (clientWidth)-(BorderX + CaptionWidth + BorderX);
 
     int x = BorderX;

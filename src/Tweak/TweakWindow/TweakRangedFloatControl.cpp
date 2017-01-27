@@ -107,12 +107,8 @@ void TweakRangedFloatControl::UpdateScrollBar()
     SendMessage(m_hTrackBar, TBM_SETPOS, TRUE, (DWORD)(scaledValue * ThumbnailMax));
 }
 
-void TweakRangedFloatControl::Resize()
+void TweakRangedFloatControl::Resize(int clientWidth)
 {
-    RECT parentRect;
-    GetClientRect(m_hWnd, &parentRect);
-    int clientWidth = (parentRect.right - parentRect.left);
-
     int scrollWidth = (clientWidth)-(BorderX + CaptionWidth + EditWidth + BorderX);
 
     int x = BorderX;
