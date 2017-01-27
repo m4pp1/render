@@ -252,6 +252,7 @@ int TweakGroup::Reposition(int startY, int indent)
 
         yo += childHeight + InterControlGap;
     }
+    yo -= InterControlGap;
 
     yo += PreControlsGap;
 
@@ -276,6 +277,7 @@ int TweakGroup::Reposition(int startY, int indent)
 
         yo += controlHeight + InterControlGap;
     }
+    yo -= InterControlGap;
 
     yo += BorderSize;
 
