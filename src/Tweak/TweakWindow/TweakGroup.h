@@ -23,8 +23,7 @@ public:
     static const int ControlIndent = 4;
 
     static const int BorderSize = 4;
-    static const int CaptionHeight = 16;
-    static const int PostCaptionGap = 2;
+    static const int PostCaptionGap = 0;
     static const int PreControlsGap = 8;
     static const int InterControlGap = 4;
     static const int FudgedFooterSize = 16;

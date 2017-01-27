@@ -28,6 +28,8 @@ public:
 
     static void ReportLastError(const LPTSTR lpszFunction);
 
+    static const int FontHeight = 13;
+
 private:
     std::vector<TweakControl*>::iterator FindTweakBase(TweakBase* base);
     TweakControl* CreateControl(TweakBase* var, HWND hWndParent, int y);

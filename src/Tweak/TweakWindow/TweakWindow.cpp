@@ -64,7 +64,7 @@ TweakWindow::TweakWindow(HWND hMainWnd, HINSTANCE hInst, int nCmdShow)
     UpdateWindow(m_hWnd);
 
     m_hFont = CreateFont(
-        13, 0, 
+        FontHeight, 0,
         0, 0, 
         FW_DONTCARE,
         FALSE, FALSE, FALSE,

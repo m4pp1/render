@@ -1,5 +1,6 @@
 #include "stdafx.h"
 #include "Tweak/TweakWindow/TweakControlRangedFloat.h"
+#include "Tweak/TweakWindow/TweakWindow.h"
 #include "DebugUtil/Log.h"
 #include <CommCtrl.h>
 
@@ -14,11 +15,12 @@ TweakControlRangedFloat::TweakControlRangedFloat(HINSTANCE hInst, HWND hWndParen
 
     int ScrollWidth = (clientRect.right - clientRect.left) - (BorderX + CaptionWidth + EditWidth + BorderX);
 
+    int staticYOffset = (ControlHeight - TweakWindow::FontHeight) / 2;
     m_hStatic = CreateWindowA(
         "STATIC",
         GetNameTail(var->GetName()),
         WS_CHILD | WS_VISIBLE | SS_LEFT,
-        BorderX, ControlYOffset,
+        BorderX, ControlYOffset + staticYOffset,
         CaptionWidth, ControlHeight,
         m_hWnd,
         NULL,

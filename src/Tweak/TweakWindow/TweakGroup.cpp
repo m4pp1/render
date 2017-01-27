@@ -1,6 +1,7 @@
 #include "stdafx.h"
 #include "Tweak/TweakWindow/TweakGroup.h"
 #include "Tweak/TweakWindow/TweakControl.h"
+#include "Tweak/TweakWindow/TweakWindow.h"
 #include "Tweak/TweakVar.h"
 #include "DebugUtil/Log.h"
 
@@ -78,7 +79,7 @@ TweakGroup::TweakGroup(HINSTANCE hInst, HWND hWndParent, HFONT hFont, const char
         name,
         WS_CHILD | WS_VISIBLE | SS_LEFT,
         0, BorderSize,
-        parentClientRect.right - parentClientRect.left - borderX, CaptionHeight,
+        parentClientRect.right - parentClientRect.left - borderX, TweakWindow::FontHeight,
         m_hWnd,
         NULL,
         hInst,
@@ -250,7 +251,7 @@ void TweakGroup::Reposition(int startY, int indent)
 
     MoveWindow(m_hWnd, GroupIndent, startY + GroupIndent, groupWidth, height, TRUE);
 
-    int yo = BorderSize + CaptionHeight + PostCaptionGap;
+    int yo = BorderSize + TweakWindow::FontHeight + PostCaptionGap;
     for (std::vector<TweakGroup*>::iterator iter = m_children.begin(); iter != m_children.end(); ++iter)
     {
         TweakGroup* childGroup = (*iter);
@@ -289,7 +290,7 @@ void TweakGroup::Reposition(int startY, int indent)
 
 int TweakGroup::GetHeight() const
 {
-    int height = BorderSize * 2 + CaptionHeight + PostCaptionGap;
+    int height = BorderSize * 2 + TweakWindow::FontHeight + PostCaptionGap;
 
     for (std::vector<TweakGroup*>::const_iterator iter = m_children.begin(); iter != m_children.end(); ++iter)
     {

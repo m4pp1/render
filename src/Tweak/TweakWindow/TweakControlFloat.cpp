@@ -1,16 +1,18 @@
 #include "stdafx.h"
 #include "Tweak/TweakWindow/TweakControlFloat.h"
+#include "Tweak/TweakWindow/TweakWindow.h"
 
 static const int EditWidth = 190;
 
 TweakControlFloat::TweakControlFloat(HINSTANCE hInst, HWND hWndParent, HFONT hFont, TweakBase* var)
     : TweakControl(hInst, hWndParent, hFont, var)
 {
+    int staticYOffset = (ControlHeight - TweakWindow::FontHeight) / 2;
     HWND hStatic = CreateWindowA(
         "STATIC",
         GetNameTail(var->GetName()),
         WS_CHILD | WS_VISIBLE | SS_LEFT,
-        BorderX, ControlYOffset,
+        BorderX, ControlYOffset + staticYOffset,
         CaptionWidth, ControlHeight,
         m_hWnd,
         NULL,
