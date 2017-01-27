@@ -234,14 +234,8 @@ void TweakGroup::Reposition()
     Reposition(0, 0);
 }
 
-void TweakGroup::Reposition(int startY, int indent)
+int TweakGroup::Reposition(int startY, int indent)
 {
-    int height = GetHeight();
-
-    for (int i = 0; i < indent; i++)
-        Log(" ");
-    Log("%s @ %d (height=%d)\n", m_name.c_str(), startY, height);
-
     HWND hWndParent = GetParent(m_hWnd);
     RECT parentRect;
     GetClientRect(hWndParent, &parentRect);
@@ -249,16 +243,12 @@ void TweakGroup::Reposition(int startY, int indent)
     int parentClientWidth = parentRect.right - parentRect.left;
     int groupWidth = parentClientWidth - GroupIndent * 2;
 
-    MoveWindow(m_hWnd, GroupIndent, startY + GroupIndent, groupWidth, height, TRUE);
-
     int yo = BorderSize + TweakWindow::FontHeight + PostCaptionGap;
     for (std::vector<TweakGroup*>::iterator iter = m_children.begin(); iter != m_children.end(); ++iter)
     {
         TweakGroup* childGroup = (*iter);
 
-        childGroup->Reposition(yo, indent + 1);
-
-        int childHeight = childGroup->GetHeight();
+        int childHeight = childGroup->Reposition(yo, indent + 1);
 
         yo += childHeight;
     }
@@ -286,29 +276,10 @@ void TweakGroup::Reposition(int startY, int indent)
 
         yo += controlHeight + InterControlGap;
     }
-}
 
-int TweakGroup::GetHeight() const
-{
-    int height = BorderSize * 2 + TweakWindow::FontHeight + PostCaptionGap;
+    yo += FudgedFooterSize + BorderSize;
 
-    for (std::vector<TweakGroup*>::const_iterator iter = m_children.begin(); iter != m_children.end(); ++iter)
-    {
-        TweakGroup* childGroup = (*iter);
+    MoveWindow(m_hWnd, GroupIndent, startY + GroupIndent, groupWidth, yo, TRUE);
 
-        height += childGroup->GetHeight();
-    }
-
-    height += PreControlsGap;
-
-    for (std::vector<TweakControl*>::const_iterator iter = m_controls.begin(); iter != m_controls.end(); ++iter)
-    {
-        TweakControl* control = (*iter);
-
-        height += control->GetHeight() + InterControlGap;
-    }
-
-    height += FudgedFooterSize;
-
-    return height;
+    return yo;
 }

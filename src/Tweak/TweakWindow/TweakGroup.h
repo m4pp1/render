@@ -37,8 +37,7 @@ private:
     bool WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam, LRESULT& lResult);
 
     void RemoveTweakVar(TweakBase* var, const char* name);
-    void Reposition(int startY, int indent);
-    int GetHeight() const;
+    int Reposition(int startY, int indent);
 
 private:
     std::string m_name;
