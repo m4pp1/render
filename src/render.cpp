@@ -279,7 +279,7 @@ redo:
         bool sceneHasLights = false; // TODO: improve on this
 
         #ifdef TWEAK_ENABLED
-        TweakSystem::Get().Dump();
+        //TweakSystem::Get().Dump();
         #endif
 
 #ifdef SKINANDBONES_REF_TEST

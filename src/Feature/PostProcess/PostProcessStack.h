@@ -13,7 +13,7 @@ public:
     PostProcessStack(Texture* backBuffer);
     ~PostProcessStack();
 
-    void AddPostProcess(Device* device, PostProcess* effect);
+    void AddPostProcess(Device* device, PostProcess* effect, const bool enabled = true);
 
     Texture* GetHead();
 

@@ -158,7 +158,7 @@ Device::Device(HWND hWnd, const unsigned int width, const unsigned int height, c
 
     #ifdef TOON
     assert(m_deferredLighting);
-    m_effectStack->AddPostProcess(this, new Toon(this, m_deferredLighting->GetDiffuse(), m_deferredLighting->GetNormal(), m_depthStencilTexture));
+    m_effectStack->AddPostProcess(this, new Toon(this, m_deferredLighting->GetDiffuse(), m_deferredLighting->GetNormal(), m_depthStencilTexture), false);
     #endif
 
     #ifdef ANTI_ALIAS
@@ -171,7 +171,7 @@ Device::Device(HWND hWnd, const unsigned int width, const unsigned int height, c
     #endif
 
     #ifdef CHROMATIC_SHIFT
-    m_effectStack->AddPostProcess(this, new ChromaticShift(this));
+    m_effectStack->AddPostProcess(this, new ChromaticShift(this), false);
     #endif
 
     Locators::Init(this);

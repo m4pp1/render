@@ -21,7 +21,7 @@ PostProcessStack::~PostProcessStack()
     }
 }
 
-void PostProcessStack::AddPostProcess(Device* device, PostProcess* effect)
+void PostProcessStack::AddPostProcess(Device* device, PostProcess* effect, const bool enabled)
 {
     assert(m_stack.size() < MaxStackSize); // when we reach stack size, we'll resize the array which will break the tweakable bools
 
@@ -30,7 +30,7 @@ void PostProcessStack::AddPostProcess(Device* device, PostProcess* effect)
     std::string inputName = effect->GetName();
     inputName.append("InputTexture");
 
-    item.m_enabled = true;
+    item.m_enabled = enabled;
     item.m_effect = effect;
     item.m_texture = device->CreateRenderTarget(
         ResourceName(inputName),

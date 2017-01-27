@@ -146,9 +146,6 @@
     <ClCompile Include="src\Scene.cpp">
       <Filter>Renderer</Filter>
     </ClCompile>
-    <ClCompile Include="src\render.cpp">
-      <Filter>clag</Filter>
-    </ClCompile>
     <ClCompile Include="src\SceneObject\SceneObject.cpp">
       <Filter>Renderer\SceneObject</Filter>
     </ClCompile>
@@ -338,6 +335,7 @@
     <ClCompile Include="src\Tweak\TweakSystem\TweakVar.cpp">
       <Filter>Renderer\Tweak\TweakSystem</Filter>
     </ClCompile>
+    <ClCompile Include="src\render.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="src\Camera.h">
