@@ -27,6 +27,8 @@ public:
 
     void ForceReposition();
 
+    HBITMAP GetGroupOpenBitmap(const bool open) const { return m_groupOpenBitmap[open ? 1 : 0]; }
+
     static void ReportLastError(const LPTSTR lpszFunction);
 
     static const int FontHeight = 13;
@@ -44,4 +46,5 @@ private:
     HINSTANCE m_hInst;
     HFONT m_hFont;
     TweakGroup* m_root;
+    HBITMAP m_groupOpenBitmap[2];
 };

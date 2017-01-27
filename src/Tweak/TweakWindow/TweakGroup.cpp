@@ -79,7 +79,7 @@ TweakGroup::TweakGroup(HINSTANCE hInst, HWND hWndParent, HFONT hFont, const char
     m_hCollapseButton = CreateWindowA(
         "BUTTON",
         "+",
-        WS_CHILD | WS_VISIBLE | BS_AUTOCHECKBOX,
+        WS_CHILD | WS_VISIBLE | BS_AUTOCHECKBOX | BS_OWNERDRAW,
         4, BorderSize,
         collapseWidth, collapseHeight,
         m_hWnd,
@@ -140,6 +140,24 @@ bool TweakGroup::WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam, 
             TweakWindow::Get()->ForceReposition();
         }
         break;
+
+    case WM_DRAWITEM:
+        {
+            DRAWITEMSTRUCT* drawItem = (DRAWITEMSTRUCT*)lParam;
+            HDC hDC = drawItem->hDC;
+
+            HBITMAP hBitmap = TweakWindow::Get()->GetGroupOpenBitmap(m_open);
+            HDC hMemDC = CreateCompatibleDC(hDC);
+
+            const RECT& rect = drawItem->rcItem;
+            HGDIOBJ hOldBitmap = SelectObject(hMemDC, hBitmap);
+            BitBlt(hDC, rect.left, rect.top, rect.right - rect.left, rect.bottom - rect.top, hMemDC, 0, 0, SRCCOPY);
+            SelectObject(hMemDC, hOldBitmap);
+
+            DeleteDC(hMemDC);
+        }
+        return 0;
+
     case WM_PARENTNOTIFY:
         // send font to child
         if (LOWORD(wParam) == WM_CREATE)

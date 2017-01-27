@@ -7,6 +7,7 @@
 #include "Tweak/TweakWindow/TweakGroup.h"
 #include "Tweak/TweakSystem/TweakSystem.h"
 #include "Tweak/TweakSystem/TweakVar.h"
+#include "../resource.h"
 
 TweakWindow* TweakWindow::m_instance = NULL;
 
@@ -76,10 +77,16 @@ TweakWindow::TweakWindow(HWND hMainWnd, HINSTANCE hInst, int nCmdShow)
         L"Tahoma");
 
     m_root = new TweakGroup(m_hInst, m_hWnd, m_hFont, "Root");
+
+    m_groupOpenBitmap[0] = (HBITMAP)LoadImage(GetModuleHandle(NULL), MAKEINTRESOURCE(IDB_TWEAK_UNCHECKED), IMAGE_BITMAP, 0, 0, LR_DEFAULTCOLOR | LR_LOADMAP3DCOLORS | LR_LOADTRANSPARENT);
+    m_groupOpenBitmap[1] = (HBITMAP)LoadImage(GetModuleHandle(NULL), MAKEINTRESOURCE(IDB_TWEAK_CHECKED), IMAGE_BITMAP, 0, 0, LR_DEFAULTCOLOR | LR_LOADMAP3DCOLORS | LR_LOADTRANSPARENT);
 }
 
 TweakWindow::~TweakWindow()
 {
+    DeleteObject(m_groupOpenBitmap[0]);
+    DeleteObject(m_groupOpenBitmap[1]);
+
     DeleteObject(m_hFont);
 
     delete m_root;
