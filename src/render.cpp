@@ -267,7 +267,9 @@ int APIENTRY wWinMain(_In_ HINSTANCE hInstance,
     lightingConfig.AddDirLight();
     #endif
 
+    #ifdef TWEAK_ENABLED
     TweakWindow tweakWnd(hWnd, hInstance, nCmdShow);
+    #endif
 redo:
     Device device(hWnd, DisplayW, DisplayH, lightingConfig); // additional scope block to ensure device is destructed last
     {
@@ -276,7 +278,9 @@ redo:
         Scene scene;
         bool sceneHasLights = false; // TODO: improve on this
 
+        #ifdef TWEAK_ENABLED
         TweakSystem::Get().Dump();
+        #endif
 
 #ifdef SKINANDBONES_REF_TEST
         SceneObject* obj = scene.Import("models\\box.ms3d"); g_cameraZoom = 20.0f;
@@ -492,7 +496,9 @@ redo:
             obj->SetLocalMatrix(objRot);
             #endif
 
+            #ifdef TWEAK_ENABLED
             TweakSystem::Get().Poll();
+            #endif
 
             device.BeginFrame();
 
@@ -684,6 +690,7 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam)
     case WM_DESTROY:
         PostQuitMessage(0);
         break;
+    #ifdef TWEAK_ENABLED
     case WM_MOVE:
         {
             TweakWindow* tweakWnd = TweakWindow::Get();
@@ -706,6 +713,7 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam)
             }
         }
         return DefWindowProc(hWnd, message, wParam, lParam);
+    #endif
     default:
         return DefWindowProc(hWnd, message, wParam, lParam);
     }

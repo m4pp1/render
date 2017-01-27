@@ -752,6 +752,9 @@
     <ClInclude Include="src\Tweak\TweakSystem\TweakVar.h">
       <Filter>Renderer\Tweak\TweakSystem</Filter>
     </ClInclude>
+    <ClInclude Include="src\DebugUtil\Options\TweakOptions.h">
+      <Filter>Renderer\DebugUtil\Options</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <None Include="src\contrib\assimp\include\color4.inl">
