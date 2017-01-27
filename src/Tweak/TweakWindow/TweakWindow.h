@@ -24,6 +24,8 @@ public:
     void ToggleShow();
     void MainWnd_Move(HWND hMainWnd, WORD x, WORD y);
 
+    void HACK_ForceReposition();
+
     static void ReportLastError(const LPTSTR lpszFunction);
 
 private:

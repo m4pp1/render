@@ -152,7 +152,7 @@ void SetDeferredLights(Device& device, Camera& camera, DirectX::XMVECTOR sceneCe
 {
     static float time = 0;
 
-    if (GetAsyncKeyState('X') != 0)
+    if (true)//if (GetAsyncKeyState('X') != 0)
     {
         device.SetDeferredLights(NULL, 0);
         return;
@@ -529,7 +529,7 @@ redo:
             if (/*GetAsyncKeyState('R') || */dummy.m_needsReload)
             {
                 dummy.m_needsReload = false;
-                goto redo;
+                tweakWnd.HACK_ForceReposition();//goto redo;
             }
         }
     }

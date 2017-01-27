@@ -23,6 +23,7 @@ public:
     void UpdateEdit();
     void UpdateScrollBar();
 
+    void Resize(HWND hWndParent, int controlYOffset, int controlHeight);
     bool WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam, LRESULT& lResult);
 
 private:

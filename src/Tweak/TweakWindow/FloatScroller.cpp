@@ -81,6 +81,19 @@ void FloatScroller::UpdateScrollBar()
     SendMessage(m_hTrackBar, TBM_SETPOS, TRUE, (DWORD)(scaledValue * ThumbnailMax));
 }
 
+void FloatScroller::Resize(HWND hWndParent, int controlYOffset, int controlHeight)
+{
+    RECT parentRect;
+    GetClientRect(hWndParent, &parentRect);
+    int width = (parentRect.right - parentRect.left);
+
+    int scrollWidth = (width) - (CaptionX + CaptionWidth + EditWidth + CaptionX); // captionX is border
+
+    MoveWindow(m_hStatic,   CaptionX, controlYOffset, CaptionWidth, controlHeight, TRUE);
+    MoveWindow(m_hEdit,     CaptionX + CaptionWidth, controlYOffset, EditWidth, controlHeight, TRUE);
+    MoveWindow(m_hTrackBar, CaptionX + CaptionWidth + EditWidth, controlYOffset, scrollWidth, controlHeight, TRUE);
+}
+
 bool FloatScroller::WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam, LRESULT& lResult)
 {
     if (message == WM_COMMAND)

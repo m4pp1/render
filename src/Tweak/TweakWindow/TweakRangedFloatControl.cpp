@@ -46,6 +46,11 @@ void TweakRangedFloatControl::UpdateFromVar()
     m_floatHelper.UpdateScrollBar();
 }
 
+void TweakRangedFloatControl::Resize()
+{
+    m_floatHelper.Resize(m_hWnd, ControlYOffset, ControlHeight);
+}
+
 bool TweakRangedFloatControl::WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam, LRESULT& lResult)
 {
     if (m_floatHelper.WndProc(hWnd, message, wParam, lParam, lResult))

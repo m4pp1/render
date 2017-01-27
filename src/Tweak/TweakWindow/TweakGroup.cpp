@@ -247,7 +247,14 @@ void TweakGroup::Reposition(int startY, int indent)
         Log(" ");
     Log("%s @ %d (height=%d)\n", m_name.c_str(), startY, height);
 
-    MoveWindow(m_hWnd, GroupIndent, startY, TweakControl::WindowWidth - indent * 8, height, TRUE);
+    HWND hWndParent = GetParent(m_hWnd);
+    RECT parentRect;
+    GetClientRect(hWndParent, &parentRect);
+    
+    int parentClientWidth = parentRect.right - parentRect.left;
+    int groupWidth = parentClientWidth - GroupIndent * 2;
+
+    MoveWindow(m_hWnd, GroupIndent, startY + GroupIndent, groupWidth, height, TRUE);
 
     int yo = BorderSize + CaptionHeight + PostCaptionGap;
     for (std::vector<TweakGroup*>::iterator iter = m_children.begin(); iter != m_children.end(); ++iter)
@@ -268,15 +275,17 @@ void TweakGroup::Reposition(int startY, int indent)
         TweakControl* childControl = *iter;
         int controlHeight = childControl->GetHeight();
 
-        RECT controlRect;
-        GetClientRect(childControl->GetHWND(), &controlRect);
-        int width = controlRect.right - controlRect.left;
+        RECT groupRect;
+        GetClientRect(m_hWnd, &groupRect);
+        int width = (groupRect.right - groupRect.left) - (ControlIndent * 2);
 
         for (int i = 0; i < indent; i++)
             Log(" ");
         Log("%s @ %d (height=%d)\n", childControl->GetVar()->GetName(), startY, controlHeight);
 
         MoveWindow(childControl->GetHWND(), ControlIndent, yo, width, controlHeight, TRUE);
+
+        childControl->Resize();
 
         yo += controlHeight + InterControlGap;
     }

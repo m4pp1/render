@@ -252,3 +252,8 @@ void TweakWindow::ReportLastError(const LPTSTR lpszFunction)
     LocalFree(lpMsgBuf);
     LocalFree(lpDisplayBuf);
 }
+
+void TweakWindow::HACK_ForceReposition()
+{
+    m_root->Reposition();
+}
