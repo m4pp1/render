@@ -37,9 +37,9 @@ Toon::Toon(Device* device, Texture* diffuse, Texture* normals, Texture* depthSte
 
     RebuildPixelConstantBuffer();
 
-    RegisterRangedFloat("Toon.normalMult", m_cbCopy.m_normalMult, 0, 5);
-    RegisterRangedFloat("Toon.depthMult", m_cbCopy.m_depthMult, 0, 1);
-    RegisterRangedFloat("Toon.outlineThreshold", m_cbCopy.m_outlineThreshold, 0, 1);
+    RegisterRangedFloat("PostProc.Toon.normalMult", m_cbCopy.m_normalMult, 0, 5);
+    RegisterRangedFloat("PostProc.Toon.depthMult", m_cbCopy.m_depthMult, 0, 1);
+    RegisterRangedFloat("PostProc.Toon.outlineThreshold", m_cbCopy.m_outlineThreshold, 0, 1);
 }
 
 Toon::~Toon()

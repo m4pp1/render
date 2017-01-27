@@ -30,7 +30,7 @@ Bloom::Bloom(Device* device)
     blendSetup.AdditiveBlend = true;
     m_addBlend = device->CreateBlendState(ResourceName("BlurAddBlend"), blendSetup);
 
-    RegisterRangedFloat("Bloom.Value", m_value, 0, 2);
+    RegisterRangedFloat("PostProc.Bloom.Value", m_value, 0, 2);
 }
 
 Bloom::~Bloom()

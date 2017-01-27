@@ -2,12 +2,14 @@
 #include "Feature/PostProcess/PostProcessStack.h"
 
 #include "Feature/PostProcess/PostProcess.h"
+#include "Tweak/Tweak.h"
 #include "Texture/Texture.h"
 #include "Device.h"
 
 PostProcessStack::PostProcessStack(Texture* backBuffer)
     :   m_backBuffer(backBuffer)
 {
+    m_stack.reserve(MaxStackSize);
 }
 
 PostProcessStack::~PostProcessStack()
@@ -21,25 +23,40 @@ PostProcessStack::~PostProcessStack()
 
 void PostProcessStack::AddPostProcess(Device* device, PostProcess* effect)
 {
+    assert(m_stack.size() < MaxStackSize); // when we reach stack size, we'll resize the array which will break the tweakable bools
+
     StackItem item;
 
-    std::string name = effect->GetName();
-    name.append("InputTexture");
+    std::string inputName = effect->GetName();
+    inputName.append("InputTexture");
 
+    item.m_enabled = true;
     item.m_effect = effect;
     item.m_texture = device->CreateRenderTarget(
-        ResourceName(name), 
+        ResourceName(inputName),
         device->GetWidth(), 
         device->GetHeight(), 
         Device::RenderTargetFormat_BackBufferCompatible);
 
     m_stack.push_back(item);
+
+    #ifdef TWEAK_ENABLED
+    std::string tweakName = "PostProc.";
+    tweakName.append(effect->GetName());
+    tweakName.append(".Enabled");
+
+    StackItem& pushedItem = m_stack.back();
+    RegisterBool(tweakName.c_str(), pushedItem.m_enabled);
+    #endif
 }
 
 Texture* PostProcessStack::GetHead()
 {
-    if (m_stack.size())
-        return m_stack[0].m_texture;
+    for (unsigned int i = 0; i < m_stack.size(); ++i)
+    {
+        if (m_stack[i].m_enabled)
+            return m_stack[i].m_texture;
+    }
 
     return m_backBuffer;
 }
@@ -49,14 +66,26 @@ void PostProcessStack::Render(Device* device)
     for (unsigned int i = 0; i < m_stack.size(); ++i)
     {
         StackItem& item = m_stack[i];
-        Texture* source = item.m_texture;
-        Texture* target;
 
-        if (i == m_stack.size() - 1)
-            target = m_backBuffer;
-        else
-            target = m_stack[i + 1].m_texture;
+        if (item.m_enabled)
+        {
+            Texture* source = item.m_texture;
+            Texture* target = GetTargetFor(i);
 
-        item.m_effect->Render(device, source, target);
+            item.m_effect->Render(device, source, target);
+        }
     }
+}
+
+Texture* PostProcessStack::GetTargetFor(int stackItemIndex) const
+{
+    for (; stackItemIndex != m_stack.size() - 1; ++stackItemIndex)
+    {
+        const StackItem& nextStackItem = m_stack[stackItemIndex + 1];
+
+        if (nextStackItem.m_enabled)
+            return nextStackItem.m_texture;
+    }
+
+    return m_backBuffer;
 }

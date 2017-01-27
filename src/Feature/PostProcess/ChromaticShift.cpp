@@ -38,8 +38,8 @@ ChromaticShift::ChromaticShift(Device* device)
 
     RebuildPixelConstantBuffer();
 
-    RegisterRangedFloat("ChromaticShift.R", m_cbCopy.m_bulge.x, 0, 2);
-    RegisterRangedFloat("ChromaticShift.B", m_cbCopy.m_bulge.y, 0, 2);
+    RegisterRangedFloat("PostProc.ChromaticShift.R", m_cbCopy.m_bulge.x, 0, 2);
+    RegisterRangedFloat("PostProc.ChromaticShift.B", m_cbCopy.m_bulge.y, 0, 2);
 }
 
 ChromaticShift::~ChromaticShift()

@@ -159,7 +159,7 @@ Device::Device(HWND hWnd, const unsigned int width, const unsigned int height, c
     #ifdef TOON
     assert(m_deferredLighting);
     m_effectStack->AddPostProcess(this, new Toon(this, m_deferredLighting->GetDiffuse(), m_deferredLighting->GetNormal(), m_depthStencilTexture));
-#endif
+    #endif
 
     #ifdef ANTI_ALIAS
     assert(m_deferredLighting);
