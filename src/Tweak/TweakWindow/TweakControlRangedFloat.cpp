@@ -6,7 +6,7 @@
 static const int EditWidth = 40;
 static const DWORD ThumbnailMax = 0xffff;
 
-TweakControlRangedFloat::TweakControlRangedFloat(HINSTANCE hInst, HWND hWndParent, HFONT hFont, int y, TweakBase* var)
+TweakControlRangedFloat::TweakControlRangedFloat(HINSTANCE hInst, HWND hWndParent, HFONT hFont, TweakBase* var)
     : TweakControl(hInst, hWndParent, hFont, var)
 {
     RECT clientRect;
@@ -18,7 +18,7 @@ TweakControlRangedFloat::TweakControlRangedFloat(HINSTANCE hInst, HWND hWndParen
         "STATIC",
         GetNameTail(var->GetName()),
         WS_CHILD | WS_VISIBLE | SS_LEFT,
-        BorderX, y,
+        BorderX, ControlYOffset,
         CaptionWidth, ControlHeight,
         m_hWnd,
         NULL,
@@ -30,7 +30,7 @@ TweakControlRangedFloat::TweakControlRangedFloat(HINSTANCE hInst, HWND hWndParen
         "EDIT",
         "42",
         WS_CHILD | WS_VISIBLE | WS_TABSTOP,
-        BorderX + CaptionWidth, y,
+        BorderX + CaptionWidth, ControlYOffset,
         EditWidth, ControlHeight,
         m_hWnd,
         NULL,
@@ -42,7 +42,7 @@ TweakControlRangedFloat::TweakControlRangedFloat(HINSTANCE hInst, HWND hWndParen
         TRACKBAR_CLASSA,
         "dummy",
         WS_CHILD | WS_VISIBLE | WS_TABSTOP,
-        BorderX + CaptionWidth + EditWidth, y,
+        BorderX + CaptionWidth + EditWidth, ControlYOffset,
         ScrollWidth, ControlHeight,
         m_hWnd,
         NULL,

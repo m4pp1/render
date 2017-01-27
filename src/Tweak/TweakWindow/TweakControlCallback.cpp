@@ -1,7 +1,7 @@
 #include "stdafx.h"
 #include "Tweak/TweakWindow/TweakControlCallback.h"
 
-TweakControlCallback::TweakControlCallback(HINSTANCE hInst, HWND hWndParent, HFONT hFont, int y, TweakBase* var)
+TweakControlCallback::TweakControlCallback(HINSTANCE hInst, HWND hWndParent, HFONT hFont, TweakBase* var)
     :   TweakControl(hInst, hWndParent, hFont, var)
 {
     RECT parentClientRect;

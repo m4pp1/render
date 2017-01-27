@@ -162,13 +162,13 @@ TweakControl* TweakWindow::CreateControl(TweakBase* var, HWND hWndParent, int y)
     switch (var->GetType())
     {
     case TweakBase::Type_Callback:
-        return new TweakControlCallback(m_hInst, hWndParent, m_hFont, y, var);
+        return new TweakControlCallback(m_hInst, hWndParent, m_hFont, var);
 
     case TweakBase::Type_Float:
-        return new TweakControlFloat(m_hInst, hWndParent, m_hFont, y, var);
+        return new TweakControlFloat(m_hInst, hWndParent, m_hFont, var);
 
     case TweakBase::Type_RangedFloat:
-        return new TweakControlRangedFloat(m_hInst, hWndParent, m_hFont, y, var);
+        return new TweakControlRangedFloat(m_hInst, hWndParent, m_hFont, var);
     }
 
     assert(false);
