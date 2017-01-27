@@ -49,6 +49,7 @@ TweakGroup::TweakGroup(HINSTANCE hInst, HWND hWndParent, HFONT hFont, const char
     : m_name(name) 
     , m_hInst(hInst)
     , m_hFont(hFont)
+    , m_open(true)
 {
     if (!m_isRegistered)
     {
@@ -73,12 +74,29 @@ TweakGroup::TweakGroup(HINSTANCE hInst, HWND hWndParent, HFONT hFont, const char
         this);
     assert(m_hWnd);
 
+    //
+    int collapseWidth = 15;
+    int collapseHeight = CaptionHeight;
+    m_hCollapseButton = CreateWindowA(
+        "BUTTON",
+        "+",
+        WS_CHILD | WS_VISIBLE | BS_AUTOCHECKBOX,
+        4, BorderSize,
+        collapseWidth, collapseHeight,
+        m_hWnd,
+        NULL,
+        hInst,
+        this);
+    assert(m_hCollapseButton);
+    SendMessage(m_hCollapseButton, BM_SETCHECK, m_open ? BST_CHECKED : BST_UNCHECKED, 0);
+
     // create a label
+    int labelYOffs = (CaptionHeight - TweakWindow::FontHeight) / 2;
     HWND hStaticWnd = CreateWindowA(
         "STATIC",
         name,
         WS_CHILD | WS_VISIBLE | SS_LEFT,
-        4, BorderSize,
+        4 + collapseWidth + 4, BorderSize + labelYOffs,
         parentClientRect.right - parentClientRect.left - borderX, TweakWindow::FontHeight,
         m_hWnd,
         NULL,
@@ -116,6 +134,13 @@ bool TweakGroup::WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam, 
 {
     switch (message)
     {
+    case WM_COMMAND:
+        if ((HWND)lParam == m_hCollapseButton && HIWORD(wParam) == BN_CLICKED)
+        {
+            m_open = !m_open;
+            TweakWindow::Get()->HACK_ForceReposition();
+        }
+        break;
     case WM_PARENTNOTIFY:
         // send font to child
         if (LOWORD(wParam) == WM_CREATE)
@@ -244,40 +269,53 @@ int TweakGroup::Reposition(int startY, int indent)
     int groupWidth = parentClientWidth - GroupIndent * 2;
 
     int yo = BorderSize + TweakWindow::FontHeight + PostCaptionGap;
-    for (std::vector<TweakGroup*>::iterator iter = m_children.begin(); iter != m_children.end(); ++iter)
+
+    if (m_open)
     {
-        TweakGroup* childGroup = (*iter);
+        for (std::vector<TweakGroup*>::iterator iter = m_children.begin(); iter != m_children.end(); ++iter)
+        {
+            TweakGroup* childGroup = (*iter);
 
-        int childHeight = childGroup->Reposition(yo, indent + 1);
+            ShowWindow(childGroup->m_hWnd, SW_SHOWNA);
 
-        yo += childHeight + InterControlGap;
+            int childHeight = childGroup->Reposition(yo, indent + 1);
+
+            yo += childHeight + InterControlGap;
+        }
+        yo -= InterControlGap;
+
+        yo += PreControlsGap;
+
+        for (std::vector<TweakControl*>::iterator iter = m_controls.begin(); iter != m_controls.end(); ++iter)
+        {
+            TweakControl* childControl = *iter;
+            int controlHeight = childControl->GetHeight();
+
+            RECT groupRect;
+            GetClientRect(m_hWnd, &groupRect);
+            int width = (groupRect.right - groupRect.left) - (ControlIndent * 2);
+
+            MoveWindow(childControl->GetHWND(), ControlIndent, yo, width, controlHeight, TRUE);
+
+            RECT childClientRect;
+            GetClientRect(childControl->GetHWND(), &childClientRect);
+            childControl->Resize(childClientRect.right - childClientRect.left);
+
+            yo += controlHeight + InterControlGap;
+        }
+        yo -= InterControlGap;
     }
-    yo -= InterControlGap;
-
-    yo += PreControlsGap;
-
-    for (std::vector<TweakControl*>::iterator iter = m_controls.begin(); iter != m_controls.end(); ++iter)
+    else
     {
-        TweakControl* childControl = *iter;
-        int controlHeight = childControl->GetHeight();
+        yo += BorderSize; // hack tbh
 
-        RECT groupRect;
-        GetClientRect(m_hWnd, &groupRect);
-        int width = (groupRect.right - groupRect.left) - (ControlIndent * 2);
+        for (std::vector<TweakGroup*>::iterator iter = m_children.begin(); iter != m_children.end(); ++iter)
+        {
+            TweakGroup* childGroup = (*iter);
 
-        for (int i = 0; i < indent; i++)
-            Log(" ");
-        Log("%s @ %d (height=%d)\n", childControl->GetVar()->GetName(), startY, controlHeight);
-
-        MoveWindow(childControl->GetHWND(), ControlIndent, yo, width, controlHeight, TRUE);
-
-        RECT childClientRect;
-        GetClientRect(childControl->GetHWND(), &childClientRect);
-        childControl->Resize(childClientRect.right - childClientRect.left);
-
-        yo += controlHeight + InterControlGap;
+            ShowWindow(childGroup->m_hWnd, SW_HIDE);
+        }
     }
-    yo -= InterControlGap;
 
     yo += BorderSize;
 

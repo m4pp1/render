@@ -23,6 +23,7 @@ public:
     static const int ControlIndent = 4;
 
     static const int BorderSize = 4;
+    static const int CaptionHeight = 15;
     static const int PostCaptionGap = -1;
     static const int PreControlsGap = 8;
     static const int InterControlGap = 2;
@@ -43,6 +44,8 @@ private:
     HINSTANCE m_hInst;
     HFONT m_hFont;
     HWND m_hWnd;
+    HWND m_hCollapseButton;
+    bool m_open;
 
     std::vector<TweakGroup*> m_children;
     std::vector<TweakControl*> m_controls;
