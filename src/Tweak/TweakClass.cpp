@@ -25,7 +25,7 @@ void TweakClass::RegisterVar(TweakBase* var)
     m_vars.push_back(var);
 }
 
-std::string TweakClass::SuffixName(const char* name, EAxisType axisType, int index)
+std::string TweakClass::SuffixName(const char* name, EAxisType axisType, int index) const
 {
     const char** suffixes = (axisType == AxisType_XYZ) ? m_xyzSuffix : m_rgbSuffix;
     std::string qualifiedName;

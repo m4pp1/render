@@ -37,6 +37,7 @@ private:
     static LRESULT CALLBACK StaticWndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam);
     LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam);
 
+    static const int WindowWidth = 256;
     static TweakWindow* m_instance;
 
     HWND m_hWnd;

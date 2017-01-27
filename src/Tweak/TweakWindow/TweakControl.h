@@ -4,9 +4,6 @@
 
 class TweakBase;
 
-// TODO: move me
-const char* GetNameTail(const char* name);
-
 // a (windows) control which wraps access to the variable
 class TweakControl
 {
@@ -20,29 +17,34 @@ public:
 
     TweakBase* GetVar() { return m_var; }
     HWND GetHWND() const { return m_hWnd; }
-    int GetHeight() const { return ControlTotalHeight; }
-
-    static const int WindowWidth = 256;
-    static const int BorderSize = 4;
     
-    static const int ControlYOffset = 2;
-    static const int ControlHeight = 16;
-    static const int ControlYBorder = 2;
-    static const int ControlTotalHeight = ControlYBorder + ControlYOffset + ControlHeight + ControlYBorder;
+    static int GetHeight() { return ControlTotalHeight; }
 
     virtual void Resize(int clientWidth) {}
     virtual bool WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam, LRESULT& lResult);
 
 protected:
+    const char* GetNameTail(const char* name);
+    
+protected:
+    static const int BorderSize = 4;
+
+    static const int ControlYOffset = 2;
+    static const int ControlHeight = 16;
+    static const int ControlYBorder = 2;
+    static const int ControlTotalHeight = ControlYBorder + ControlYOffset + ControlHeight + ControlYBorder;
+
     static const int BorderX = 4;
     static const int CaptionWidth = 60;
+
+private:
+    static void RegisterClass(HINSTANCE hInst);
+    static LRESULT CALLBACK StaticWndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam);
 
     static const char* m_className;
     static bool m_isRegistered;
 
-    static void RegisterClass(HINSTANCE hInst);
-    static LRESULT CALLBACK StaticWndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam);
-
+protected:
     TweakBase* m_var;
     HFONT m_hFont;
     HWND m_hWnd;

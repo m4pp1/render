@@ -3,7 +3,6 @@
 #include "Tweak/TweakWindow/TweakControl.h"
 #include "Tweak/TweakWindow/TweakWindow.h"
 #include "Tweak/TweakSystem/TweakVar.h"
-#include "DebugUtil/Log.h"
 
 struct StackString
 {
@@ -67,7 +66,7 @@ TweakGroup::TweakGroup(HINSTANCE hInst, HWND hWndParent, HFONT hFont, const char
         name,
         WS_CHILD | WS_VISIBLE | WS_BORDER,
         parentClientRect.left + borderX, 0,
-        parentClientRect.right - parentClientRect.left - borderX, TweakControl::ControlTotalHeight,
+        parentClientRect.right - parentClientRect.left - borderX, TweakControl::GetHeight(),
         hWndParent,
         NULL,
         hInst,
@@ -277,7 +276,6 @@ TweakControl* TweakGroup::FindControlForTweakVar(TweakBase* var)
 
 void TweakGroup::Reposition()
 {
-    Log("Repositioning...\n");
     Reposition(0, 0);
 }
 

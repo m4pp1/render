@@ -22,7 +22,7 @@ TweakControlBool::TweakControlBool(HINSTANCE hInst, HWND hWndParent, HFONT hFont
 
     m_hButton = CreateWindowA(
         "BUTTON",
-        "42",
+        "",
         WS_CHILD | WS_VISIBLE | WS_TABSTOP | BS_AUTOCHECKBOX,
         CaptionWidth, ControlYOffset,
         EditWidth, ControlHeight,

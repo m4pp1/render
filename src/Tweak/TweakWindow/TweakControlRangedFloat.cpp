@@ -53,10 +53,6 @@ TweakControlRangedFloat::TweakControlRangedFloat(HINSTANCE hInst, HWND hWndParen
     SendMessage(m_hTrackBar, TBM_SETRANGEMAX, FALSE, ThumbnailMax);
 }
 
-TweakControlRangedFloat::~TweakControlRangedFloat()
-{
-}
-
 float TweakControlRangedFloat::Get() const
 {
     TweakRangedPolledVar<float, float>* var = (TweakRangedPolledVar<float, float>*)m_var;

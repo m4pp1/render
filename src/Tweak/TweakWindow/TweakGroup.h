@@ -20,6 +20,18 @@ public:
 
     void Reposition();
 
+private:
+    static void RegisterClass(HINSTANCE hInst);
+    static LRESULT CALLBACK StaticWndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam);
+    bool WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam, LRESULT& lResult);
+
+    void RemoveTweakVar(TweakBase* var, const char* name);
+    int Reposition(int startY, int indent);
+
+private:
+    static const char* m_className;
+    static bool m_isRegistered;
+
     static const int GroupIndent = 4;
     static const int ControlIndent = 4;
 
@@ -28,17 +40,6 @@ public:
     static const int PostCaptionGap = -1;
     static const int PreControlsGap = 8;
     static const int InterControlGap = 2;
-
-private:
-    static const char* m_className;
-    static bool m_isRegistered;
-
-    static void RegisterClass(HINSTANCE hInst);
-    static LRESULT CALLBACK StaticWndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam);
-    bool WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam, LRESULT& lResult);
-
-    void RemoveTweakVar(TweakBase* var, const char* name);
-    int Reposition(int startY, int indent);
 
 private:
     std::string m_name;

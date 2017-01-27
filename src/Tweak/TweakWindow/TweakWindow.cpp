@@ -49,7 +49,7 @@ TweakWindow::TweakWindow(HWND hMainWnd, HINSTANCE hInst, int nCmdShow)
         WS_OVERLAPPEDWINDOW,
         mainRect.right + xBorder,
         mainRect.top,
-        TweakControl::WindowWidth,
+        WindowWidth,
         mainRect.bottom - mainRect.top,
         nullptr, nullptr, hInst, nullptr);
     assert(m_hWnd);
@@ -157,7 +157,7 @@ void TweakWindow::MainWnd_Move(HWND hMainWnd, WORD x, WORD y)
     int w = rect.right - rect.left;
     int h = rect.bottom - rect.top;
 
-    MoveWindow(m_hWnd, x + w + xBorder, rect.top, TweakControl::WindowWidth, h, TRUE);
+    MoveWindow(m_hWnd, x + w + xBorder, rect.top, WindowWidth, h, TRUE);
 }
 
 void TweakWindow::ForceReposition()

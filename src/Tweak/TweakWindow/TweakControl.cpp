@@ -2,20 +2,10 @@
 #include "Tweak/TweakWindow/TweakControl.h"
 #include "Tweak/TweakWindow/TweakWindow.h"
 
-const char* GetNameTail(const char* name)
-{
-    const char* dot = strrchr(name, '.');
-
-    if (dot)
-        return dot + 1;
-
-    return name;
-}
+const bool ShowControlBorder = 0;
 
 const char* TweakControl::m_className = "TweakControl";
 bool TweakControl::m_isRegistered = false;
-
-const bool ShowControlBorder = 0;
 
 void TweakControl::RegisterClass(HINSTANCE hInst)
 {
@@ -103,4 +93,14 @@ bool TweakControl::WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam
     }
 
     return false;
+}
+
+const char* TweakControl::GetNameTail(const char* name)
+{
+    const char* dot = strrchr(name, '.');
+
+    if (dot)
+        return dot + 1;
+
+    return name;
 }

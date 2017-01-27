@@ -2,8 +2,6 @@
 #include "Tweak/TweakWindow/TweakControlFloat.h"
 #include "Tweak/TweakWindow/TweakWindow.h"
 
-static const int EditWidth = 190;
-
 TweakControlFloat::TweakControlFloat(HINSTANCE hInst, HWND hWndParent, HFONT hFont, TweakBase* var)
     : TweakControl(hInst, hWndParent, hFont, var)
 {
@@ -25,7 +23,7 @@ TweakControlFloat::TweakControlFloat(HINSTANCE hInst, HWND hWndParent, HFONT hFo
         "42",
         WS_CHILD | WS_VISIBLE | WS_TABSTOP,
         CaptionWidth, ControlYOffset,
-        EditWidth, ControlHeight,
+        0, ControlHeight,
         m_hWnd,
         NULL,
         hInst,
