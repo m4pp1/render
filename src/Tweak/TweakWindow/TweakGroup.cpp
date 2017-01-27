@@ -44,9 +44,10 @@ void TweakGroup::RegisterClass(HINSTANCE hInst)
     RegisterClassExA(&wcex);
 }
 
-TweakGroup::TweakGroup(HINSTANCE hInst, HWND hWndParent, const char* name)
+TweakGroup::TweakGroup(HINSTANCE hInst, HWND hWndParent, HFONT hFont, const char* name)
     : m_name(name) 
     , m_hInst(hInst)
+    , m_hFont(hFont)
 {
     if (!m_isRegistered)
     {
@@ -112,20 +113,13 @@ LRESULT TweakGroup::StaticWndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM
 
 bool TweakGroup::WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam, LRESULT& lResult)
 {
-    /*
-    for (std::vector<TweakControl*>::iterator iter = m_controls.begin(); iter != m_controls.end(); ++iter)
-        if ((*iter)->WndProc(hWnd, message, wParam, lParam, lResult))
-            return true;
-    */
-
     switch (message)
     {
     case WM_PARENTNOTIFY:
         // send font to child
         if (LOWORD(wParam) == WM_CREATE)
         {
-            HFONT hFont = (HFONT)SendMessage(m_hWnd, WM_GETFONT, 0, 0);
-            SendMessage((HWND)lParam, WM_SETFONT, (WPARAM)hFont, 0);
+            SendMessage((HWND)lParam, WM_SETFONT, (WPARAM)m_hFont, 0);
         }
     }
 
@@ -153,7 +147,7 @@ TweakGroup* TweakGroup::BuildPath(const char* fullName)
 
         // 'base' does not exist at this level
         // so create it
-        TweakGroup* newChild = new TweakGroup(m_hInst, m_hWnd, base.m_str);
+        TweakGroup* newChild = new TweakGroup(m_hInst, m_hWnd, m_hFont, base.m_str);
 
         m_children.push_back(newChild);
 

@@ -6,7 +6,7 @@
 class TweakControlRangedFloat : public TweakControl
 {
 public:
-    TweakControlRangedFloat(HINSTANCE hInst, HWND hWndParent, int y, TweakBase* var);
+    TweakControlRangedFloat(HINSTANCE hInst, HWND hWndParent, HFONT hFont, int y, TweakBase* var);
     ~TweakControlRangedFloat();
 
     virtual void UpdateFromVar();

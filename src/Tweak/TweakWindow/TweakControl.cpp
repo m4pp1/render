@@ -36,8 +36,9 @@ void TweakControl::RegisterClass(HINSTANCE hInst)
     RegisterClassExA(&wcex);
 }
 
-TweakControl::TweakControl(HINSTANCE hInst, HWND hWndParent, TweakBase* var)
+TweakControl::TweakControl(HINSTANCE hInst, HWND hWndParent, HFONT hFont, TweakBase* var)
     : m_var(var)
+    , m_hFont(hFont)
 {
     if (!m_isRegistered)
     {
@@ -85,4 +86,19 @@ LRESULT TweakControl::StaticWndProc(HWND hWnd, UINT message, WPARAM wParam, LPAR
     }
 
     return DefWindowProc(hWnd, message, wParam, lParam);
+}
+
+bool TweakControl::WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam, LRESULT& lResult)
+{
+    switch (message)
+    {
+    case WM_PARENTNOTIFY:
+        // send font to child
+        if (LOWORD(wParam) == WM_CREATE)
+        {
+            SendMessage((HWND)lParam, WM_SETFONT, (WPARAM)m_hFont, 0);
+        }
+    }
+
+    return false;
 }

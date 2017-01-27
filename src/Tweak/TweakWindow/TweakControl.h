@@ -14,7 +14,7 @@ class TweakControl
 public:
     friend class TweakWindow;
 
-    TweakControl(HINSTANCE hInst, HWND hWndParent, TweakBase* var);
+    TweakControl(HINSTANCE hInst, HWND hWndParent, HFONT hFont, TweakBase* var);
     virtual ~TweakControl();
 
     virtual void UpdateFromVar() = 0;
@@ -33,7 +33,7 @@ public:
     static const int ControlTotalHeight = ControlBorder + ControlYOffset + ControlHeight + ControlBorder;
 
     virtual void Resize(int clientWidth) {}
-    virtual bool WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam, LRESULT& lResult) { return false; }
+    virtual bool WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam, LRESULT& lResult);
 
 protected:
     static const int BorderX = 4;
@@ -46,5 +46,6 @@ protected:
     static LRESULT CALLBACK StaticWndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam);
 
     TweakBase* m_var;
+    HFONT m_hFont;
     HWND m_hWnd;
 };

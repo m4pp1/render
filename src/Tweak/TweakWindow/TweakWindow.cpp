@@ -74,7 +74,7 @@ TweakWindow::TweakWindow(HWND hMainWnd, HINSTANCE hInst, int nCmdShow)
         FF_DONTCARE,
         L"Tahoma");
 
-    m_root = new TweakGroup(m_hInst, m_hWnd, "Root");
+    m_root = new TweakGroup(m_hInst, m_hWnd, m_hFont, "Root");
 }
 
 TweakWindow::~TweakWindow()
@@ -162,13 +162,13 @@ TweakControl* TweakWindow::CreateControl(TweakBase* var, HWND hWndParent, int y)
     switch (var->GetType())
     {
     case TweakBase::Type_Callback:
-        return new TweakControlCallback(m_hInst, hWndParent, y, var);
+        return new TweakControlCallback(m_hInst, hWndParent, m_hFont, y, var);
 
     case TweakBase::Type_Float:
-        return new TweakControlFloat(m_hInst, hWndParent, y, var);
+        return new TweakControlFloat(m_hInst, hWndParent, m_hFont, y, var);
 
     case TweakBase::Type_RangedFloat:
-        return new TweakControlRangedFloat(m_hInst, hWndParent, y, var);
+        return new TweakControlRangedFloat(m_hInst, hWndParent, m_hFont, y, var);
     }
 
     assert(false);
@@ -188,13 +188,6 @@ LRESULT CALLBACK TweakWindow::WndProc(HWND hWnd, UINT message, WPARAM wParam, LP
     case WM_CLOSE:
         ToggleShow();
         return 0;
-    case WM_PARENTNOTIFY:
-        // send font to child
-        if (LOWORD(wParam) == WM_CREATE)
-        {
-            SendMessage((HWND)lParam, WM_SETFONT, (WPARAM)m_hFont, 0);
-        }
-        return DefWindowProc(hWnd, message, wParam, lParam);
     default:
         return DefWindowProc(hWnd, message, wParam, lParam);
     }

@@ -3,8 +3,8 @@
 
 static const int EditWidth = 190;
 
-TweakControlFloat::TweakControlFloat(HINSTANCE hInst, HWND hWndParent, int y, TweakBase* var)
-    : TweakControl(hInst, hWndParent, var)
+TweakControlFloat::TweakControlFloat(HINSTANCE hInst, HWND hWndParent, HFONT hFont, int y, TweakBase* var)
+    : TweakControl(hInst, hWndParent, hFont, var)
 {
     HWND hStatic = CreateWindowA(
         "STATIC",

@@ -6,8 +6,8 @@
 static const int EditWidth = 40;
 static const DWORD ThumbnailMax = 0xffff;
 
-TweakControlRangedFloat::TweakControlRangedFloat(HINSTANCE hInst, HWND hWndParent, int y, TweakBase* var)
-    : TweakControl(hInst, hWndParent, var)
+TweakControlRangedFloat::TweakControlRangedFloat(HINSTANCE hInst, HWND hWndParent, HFONT hFont, int y, TweakBase* var)
+    : TweakControl(hInst, hWndParent, hFont, var)
 {
     RECT clientRect;
     GetClientRect(hWndParent, &clientRect);

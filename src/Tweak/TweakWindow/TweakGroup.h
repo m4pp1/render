@@ -8,7 +8,7 @@ class TweakControl;
 class TweakGroup
 {
 public:
-    TweakGroup(HINSTANCE hInst, HWND hWndParent, const char* name);
+    TweakGroup(HINSTANCE hInst, HWND hWndParent, HFONT hFont, const char* name);
     ~TweakGroup();
 
     TweakGroup* BuildPath(const char* fullName);
@@ -43,8 +43,8 @@ private:
 
 private:
     std::string m_name;
-
     HINSTANCE m_hInst;
+    HFONT m_hFont;
     HWND m_hWnd;
 
     std::vector<TweakGroup*> m_children;

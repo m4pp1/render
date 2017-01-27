@@ -5,7 +5,7 @@
 class TweakControlFloat : public TweakControl
 {
 public:
-    TweakControlFloat(HINSTANCE hInst, HWND hWndParent, int y, TweakBase* var);
+    TweakControlFloat(HINSTANCE hInst, HWND hWndParent, HFONT hFont, int y, TweakBase* var);
 
     virtual void UpdateFromVar();
 

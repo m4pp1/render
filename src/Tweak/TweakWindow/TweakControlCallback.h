@@ -5,7 +5,7 @@
 class TweakControlCallback : public TweakControl
 {
 public:
-    TweakControlCallback(HINSTANCE hInst, HWND hWndParent, int y, TweakBase* var);
+    TweakControlCallback(HINSTANCE hInst, HWND hWndParent, HFONT hFont, int y, TweakBase* var);
 
     virtual void UpdateFromVar() {}
 
