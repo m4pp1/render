@@ -30,7 +30,7 @@ void TweakControl::RegisterClass(HINSTANCE hInst)
     wcex.hInstance = hInst;
     wcex.hIcon = 0;
     wcex.hCursor = LoadCursor(nullptr, IDC_ARROW);
-    wcex.hbrBackground = (HBRUSH)(/*COLOR_WINDOW*/COLOR_BTNFACE + 1);
+    wcex.hbrBackground = (HBRUSH)(COLOR_BTNFACE + 1);
     wcex.lpszMenuName = 0;
     wcex.lpszClassName = m_className;
     wcex.hIconSm = 0;

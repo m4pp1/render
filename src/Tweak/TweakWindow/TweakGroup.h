@@ -24,9 +24,8 @@ public:
 
     static const int BorderSize = 4;
     static const int PostCaptionGap = -1;
-    static const int PreControlsGap = 8;
+    static const int PreControlsGap = 2;
     static const int InterControlGap = 2;
-    static const int FudgedFooterSize = 8;
 
 private:
     static const char* m_className;

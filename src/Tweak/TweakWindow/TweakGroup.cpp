@@ -64,7 +64,7 @@ TweakGroup::TweakGroup(HINSTANCE hInst, HWND hWndParent, HFONT hFont, const char
     m_hWnd = CreateWindowA(
         m_className,
         name,
-        WS_CHILD | WS_VISIBLE | WS_THICKFRAME,
+        WS_CHILD | WS_VISIBLE | WS_BORDER,
         parentClientRect.left + borderX, 0,
         parentClientRect.right - parentClientRect.left - borderX, TweakControl::ControlTotalHeight,
         hWndParent,
@@ -78,7 +78,7 @@ TweakGroup::TweakGroup(HINSTANCE hInst, HWND hWndParent, HFONT hFont, const char
         "STATIC",
         name,
         WS_CHILD | WS_VISIBLE | SS_LEFT,
-        0, BorderSize,
+        4, BorderSize,
         parentClientRect.right - parentClientRect.left - borderX, TweakWindow::FontHeight,
         m_hWnd,
         NULL,
@@ -250,7 +250,7 @@ int TweakGroup::Reposition(int startY, int indent)
 
         int childHeight = childGroup->Reposition(yo, indent + 1);
 
-        yo += childHeight;
+        yo += childHeight + InterControlGap;
     }
 
     yo += PreControlsGap;
@@ -277,7 +277,7 @@ int TweakGroup::Reposition(int startY, int indent)
         yo += controlHeight + InterControlGap;
     }
 
-    yo += FudgedFooterSize + BorderSize;
+    yo += BorderSize;
 
     MoveWindow(m_hWnd, GroupIndent, startY + GroupIndent, groupWidth, yo, TRUE);
 
