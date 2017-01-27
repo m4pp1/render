@@ -9,8 +9,9 @@ public:
 
     virtual void UpdateFromVar() {}
 
-private:
+    virtual void Resize(int clientWidth);
     virtual bool WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam, LRESULT& lResult);
 
+private:
     HWND m_hButton;
 };

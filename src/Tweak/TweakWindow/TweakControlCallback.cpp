@@ -20,6 +20,13 @@ TweakControlCallback::TweakControlCallback(HINSTANCE hInst, HWND hWndParent, int
         NULL);
 }
 
+void TweakControlCallback::Resize(int clientWidth)
+{
+    int buttonWidth = (clientWidth)-(BorderX + BorderX);
+
+    MoveWindow(m_hButton, BorderX, ControlYOffset, buttonWidth, ControlHeight, TRUE);
+}
+
 bool TweakControlCallback::WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam, LRESULT& lResult)
 {
     if (message == WM_COMMAND)
