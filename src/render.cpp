@@ -151,12 +151,6 @@ void SetDeferredLights(Device& device, Camera& camera, DirectX::XMVECTOR sceneCe
 {
     static float time = 0;
 
-    if (true)//if (GetAsyncKeyState('X') != 0)
-    {
-        device.SetDeferredLights(NULL, 0);
-        return;
-    }
-
 #if 1
     const size_t numDeferredLights = /*2;*/64;
     const float ringRadius = 20.0f;
@@ -209,9 +203,11 @@ class DummyTweakClass : public TweakClass
 public:
     DummyTweakClass()
         : m_needsReload(false)
+        , m_debugDeferredLights(false)
     {
-        RegisterFloat("float", m_float, ECallback_Float);
+        //RegisterFloat("float", m_float, ECallback_Float);
         RegisterCallback("Reload", ECallback_Reload);
+        RegisterBool("Debug lights", m_debugDeferredLights);
     }
 
     void TweakEventRaised(int id)
@@ -223,6 +219,7 @@ public:
     }
 
     bool m_needsReload;
+    bool m_debugDeferredLights;
 
 private:
     enum
@@ -296,7 +293,7 @@ redo:
         //scene.Import("models\\ladybug\\a\\ladybug-unrot.fbx"); g_cameraRot = DirectX::XMFLOAT3(-76.7601624f, 0, 6.80737782f); g_cameraZoom = 35.0f; sceneHasLights = true;
         //scene.Import("models\\ladybug\\a\\ladybug-yrot180.fbx"); g_cameraRot = DirectX::XMFLOAT3(-76.7601624f, 0, 6.80737782f); g_cameraZoom = 35.0f; sceneHasLights = true;
         //scene.Import("models\\ladybug\\a\\ladybug-safe-only-yrots.fbx"); g_cameraRot = DirectX::XMFLOAT3(-76.7601624f, 0, 6.80737782f); g_cameraZoom = 35.0f; sceneHasLights = true;
-        scene.Import("models\\ladybug\\a\\ladybug.fbx"); g_cameraRot = DirectX::XMFLOAT3(-76.7601624f, 0, 6.80737782f); g_cameraZoom = 35.0f; sceneHasLights = true;
+        //scene.Import("models\\ladybug\\a\\ladybug.fbx"); g_cameraRot = DirectX::XMFLOAT3(-76.7601624f, 0, 6.80737782f); g_cameraZoom = 35.0f; sceneHasLights = true;
 
         //scene.Import("models\\teapot_instancenodes.dae");
         //scene.Import("models\\coke\\Bottle Coca-Cola N080710.3ds");
@@ -305,7 +302,7 @@ redo:
         //scene.Import("models\\cube\\normal\\cube.fbx");
         //scene.Import("models\\cube\\spec\\cube.fbx");
         //scene.Import("models\\acc\\PC_ShaoJun.psk"); g_cameraRot = DirectX::XMFLOAT3((float)-M_PI, 0, 0); g_cameraZoom = 37.5f; ambient = 0.3f;
-        //scene.Import("models\\acc\\PC_Orelov.psk"); g_cameraRot = DirectX::XMFLOAT3((float)-M_PI, 0, 0); g_cameraZoom = 37.5f;
+        scene.Import("models\\acc\\PC_Orelov.psk"); g_cameraRot = DirectX::XMFLOAT3((float)-M_PI, 0, 0); g_cameraZoom = 37.5f;
         //scene.Import("C:\\Users\\mappy\\Documents\\FX Composer 2\\Projects\\Project2\\Document1.dae"); g_cameraRot = DirectX::XMFLOAT3(2.16f, 0, 0.17f); g_cameraZoom = 4.56f; sceneHasLights = true;
         //scene.Import("models\\FX Composer\\Project2\\Document1.dae"); g_cameraRot = DirectX::XMFLOAT3(2.16f, 0, 0.17f); g_cameraZoom = 4.56f; sceneHasLights = true;
 #endif
@@ -510,11 +507,15 @@ redo:
             if (!sceneHasLights)
             {
                 defaultGlobalLights.Set(device);
-                #ifdef SKINANDBONES_REF_TEST
-                #else
-                SetDeferredLights(device, camera, sceneCentre, dt);
-                #endif
             }
+
+            #ifdef SKINANDBONES_REF_TEST
+            #else
+            if (dummy.m_debugDeferredLights)
+                SetDeferredLights(device, camera, sceneCentre, dt);
+            else
+                device.SetDeferredLights(NULL, 0);
+            #endif
 
             Locators::Queue(DirectX::XMMatrixIdentity());
 
