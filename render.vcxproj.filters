@@ -107,6 +107,9 @@
     <Filter Include="Renderer\Tweak\TweakWindow">
       <UniqueIdentifier>{b7095045-c5f7-4795-8af2-516211d0bafc}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Renderer\Tweak\TweakSystem">
+      <UniqueIdentifier>{8e019445-2f6e-4477-88be-c4a473f1c24c}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <Text Include="ReadMe.txt" />
@@ -299,12 +302,6 @@
     <ClCompile Include="src\SceneObject\LightSceneObject.cpp">
       <Filter>Renderer\SceneObject</Filter>
     </ClCompile>
-    <ClCompile Include="src\Tweak\TweakSystem.cpp">
-      <Filter>Renderer\Tweak</Filter>
-    </ClCompile>
-    <ClCompile Include="src\Tweak\TweakVar.cpp">
-      <Filter>Renderer\Tweak</Filter>
-    </ClCompile>
     <ClCompile Include="src\Tweak\TweakClass.cpp">
       <Filter>Renderer\Tweak</Filter>
     </ClCompile>
@@ -328,6 +325,12 @@
     </ClCompile>
     <ClCompile Include="src\Tweak\TweakWindow\TweakControlBool.cpp">
       <Filter>Renderer\Tweak\TweakWindow</Filter>
+    </ClCompile>
+    <ClCompile Include="src\Tweak\TweakSystem\TweakSystem.cpp">
+      <Filter>Renderer\Tweak\TweakSystem</Filter>
+    </ClCompile>
+    <ClCompile Include="src\Tweak\TweakSystem\TweakVar.cpp">
+      <Filter>Renderer\Tweak\TweakSystem</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
@@ -715,12 +718,6 @@
     <ClInclude Include="src\SceneObject\LightSceneObject.h">
       <Filter>Renderer\SceneObject</Filter>
     </ClInclude>
-    <ClInclude Include="src\Tweak\TweakSystem.h">
-      <Filter>Renderer\Tweak</Filter>
-    </ClInclude>
-    <ClInclude Include="src\Tweak\TweakVar.h">
-      <Filter>Renderer\Tweak</Filter>
-    </ClInclude>
     <ClInclude Include="src\Tweak\Tweak.h">
       <Filter>Renderer\Tweak</Filter>
     </ClInclude>
@@ -729,9 +726,6 @@
     </ClInclude>
     <ClInclude Include="resource.h" />
     <ClInclude Include="src\Tweak\TweakWindow\TweakWindow.h">
-      <Filter>Renderer\Tweak\TweakWindow</Filter>
-    </ClInclude>
-    <ClInclude Include="src\Tweak\TweakWindow\Subclass.h">
       <Filter>Renderer\Tweak\TweakWindow</Filter>
     </ClInclude>
     <ClInclude Include="src\Tweak\TweakWindow\TweakGroup.h">
@@ -751,6 +745,12 @@
     </ClInclude>
     <ClInclude Include="src\Tweak\TweakWindow\TweakControlBool.h">
       <Filter>Renderer\Tweak\TweakWindow</Filter>
+    </ClInclude>
+    <ClInclude Include="src\Tweak\TweakSystem\TweakSystem.h">
+      <Filter>Renderer\Tweak\TweakSystem</Filter>
+    </ClInclude>
+    <ClInclude Include="src\Tweak\TweakSystem\TweakVar.h">
+      <Filter>Renderer\Tweak\TweakSystem</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>

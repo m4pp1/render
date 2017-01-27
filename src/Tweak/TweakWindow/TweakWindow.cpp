@@ -5,8 +5,8 @@
 #include "Tweak/TweakWindow/TweakControlRangedFloat.h"
 #include "Tweak/TweakWindow/TweakControlBool.h"
 #include "Tweak/TweakWindow/TweakGroup.h"
-#include "Tweak/TweakSystem.h"
-#include "Tweak/TweakVar.h"
+#include "Tweak/TweakSystem/TweakSystem.h"
+#include "Tweak/TweakSystem/TweakVar.h"
 
 TweakWindow* TweakWindow::m_instance = NULL;
 

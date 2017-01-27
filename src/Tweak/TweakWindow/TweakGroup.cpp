@@ -2,7 +2,7 @@
 #include "Tweak/TweakWindow/TweakGroup.h"
 #include "Tweak/TweakWindow/TweakControl.h"
 #include "Tweak/TweakWindow/TweakWindow.h"
-#include "Tweak/TweakVar.h"
+#include "Tweak/TweakSystem/TweakVar.h"
 #include "DebugUtil/Log.h"
 
 struct StackString

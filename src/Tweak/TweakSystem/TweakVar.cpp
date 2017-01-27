@@ -1,5 +1,5 @@
 #include "stdafx.h"
-#include "Tweak/TweakVar.h"
+#include "Tweak/TweakSystem/TweakVar.h"
 #include "Tweak/TweakClass.h"
 
 void TweakBase::NotifyChangedByTweakSystem()

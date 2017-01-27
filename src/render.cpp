@@ -9,7 +9,7 @@
 #include "Scene.h"
 #include "Camera.h"
 #include "Tweak/Tweak.h"
-#include "Tweak/TweakSystem.h"
+#include "Tweak/TweakSystem/TweakSystem.h"
 #include "Tweak/TweakWindow/TweakWindow.h"
 #include "DebugUtil/Locators.h"
 #include "DebugUtil/Log.h"

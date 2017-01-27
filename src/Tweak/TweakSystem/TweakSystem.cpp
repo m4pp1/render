@@ -1,8 +1,8 @@
 #include "stdafx.h"
-#include "Tweak/TweakSystem.h"
-#include "Tweak/TweakClass.h"
-#include "Tweak/TweakVar.h"
+#include "Tweak/TweakSystem/TweakSystem.h"
+#include "Tweak/TweakSystem/TweakVar.h"
 #include "Tweak/TweakWindow/TweakWindow.h"
+#include "Tweak/TweakClass.h"
 #include "DebugUtil/Log.h"
 
 TweakSystem TweakSystem::g_tweak;

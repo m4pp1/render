@@ -1,6 +1,5 @@
 #pragma once
 #include "stdafx.h"
-#include "Tweak/TweakWindow/Subclass.h"
 
 class TweakBase;
 class TweakControl;

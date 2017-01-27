@@ -1,7 +1,6 @@
 #pragma once
 #include "stdafx.h"
-#include "Tweak/TweakVar.h"
-#include "Tweak/TweakWindow/Subclass.h"
+#include "Tweak/TweakSystem/TweakVar.h"
 
 class TweakBase;
 
@@ -24,7 +23,6 @@ public:
     int GetHeight() const { return ControlTotalHeight; }
 
     static const int WindowWidth = 256;
-    //static const int GroupHeight = 40;
     static const int BorderSize = 4;
     
     static const int ControlYOffset = 2;

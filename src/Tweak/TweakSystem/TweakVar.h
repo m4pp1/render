@@ -1,6 +1,6 @@
 #pragma once
 #include "stdafx.h"
-#include "Tweak/TweakSystem.h"
+#include "Tweak/TweakSystem/TweakSystem.h"
 
 class TweakClass;
 
@@ -21,7 +21,6 @@ public:
 
 public:
     friend class TweakSystem;
-    //friend class TweakControl;
     friend class TweakWindow;
 
     TweakBase(TweakClass* owner, const char* name, const int id)
