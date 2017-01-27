@@ -12,7 +12,7 @@ public:
     Scene();
     ~Scene();
 
-    SceneObject* Import(const char* filename);
+    SceneObject* Import(const char* filename, unsigned int resourceLoadFlags = 0);
 
     void Update(float dt);
     void Render(Device* device);

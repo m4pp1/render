@@ -85,7 +85,7 @@ namespace Resources
         g_resources.clear();
     }
 
-    Resource* Load(const char* filename)
+    Resource* Load(const char* filename, unsigned int resourceLoadFlags)
     {
         for (ResourceVector::iterator iter = g_resources.begin(); iter != g_resources.end(); ++iter)
         {
@@ -110,7 +110,7 @@ namespace Resources
             if (!strcmp(ext.c_str(), "psk"))
                 ImportPSK(name.c_str(), resource->m_master);
             else
-                AssImpLoadScene(name.c_str(), resource->m_master);
+                AssImpLoadScene(name.c_str(), resource->m_master, resourceLoadFlags);
 
             FileSystem::PopCWD();
 

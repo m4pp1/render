@@ -3,4 +3,4 @@
 
 class SceneObject;
 
-void AssImpLoadScene(const char* filename, SceneObject* attachObject);
+void AssImpLoadScene(const char* filename, SceneObject* attachObject, unsigned int resourceLoadFlags);
