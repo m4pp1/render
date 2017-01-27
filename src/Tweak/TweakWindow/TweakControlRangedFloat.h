@@ -3,11 +3,11 @@
 #include "Tweak/TweakWindow/TweakControl.h"
 
 // ranged float derived control
-class TweakRangedFloatControl : public TweakControl
+class TweakControlRangedFloat : public TweakControl
 {
 public:
-    TweakRangedFloatControl(HINSTANCE hInst, HWND hWndParent, int y, TweakBase* var);
-    ~TweakRangedFloatControl();
+    TweakControlRangedFloat(HINSTANCE hInst, HWND hWndParent, int y, TweakBase* var);
+    ~TweakControlRangedFloat();
 
     virtual void UpdateFromVar();
 

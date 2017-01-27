@@ -1,9 +1,9 @@
 #include "stdafx.h"
-#include "Tweak/TweakWindow/TweakFloatControl.h"
+#include "Tweak/TweakWindow/TweakControlFloat.h"
 
 static const int EditWidth = 190;
 
-TweakFloatControl::TweakFloatControl(HINSTANCE hInst, HWND hWndParent, int y, TweakBase* var)
+TweakControlFloat::TweakControlFloat(HINSTANCE hInst, HWND hWndParent, int y, TweakBase* var)
     : TweakControl(hInst, hWndParent, var)
 {
     HWND hStatic = CreateWindowA(
@@ -31,7 +31,7 @@ TweakFloatControl::TweakFloatControl(HINSTANCE hInst, HWND hWndParent, int y, Tw
     assert(m_hEdit);
 }
 
-void TweakFloatControl::UpdateFromVar()
+void TweakControlFloat::UpdateFromVar()
 {
     TweakPolledVar<float>* var = (TweakPolledVar<float>*)m_var;
 
@@ -40,7 +40,7 @@ void TweakFloatControl::UpdateFromVar()
     SetWindowTextA(m_hEdit, buf);
 }
 
-void TweakFloatControl::Resize(int clientWidth)
+void TweakControlFloat::Resize(int clientWidth)
 {
     int editWidth = (clientWidth)-(BorderX + CaptionWidth + BorderX);
 
@@ -49,7 +49,7 @@ void TweakFloatControl::Resize(int clientWidth)
     MoveWindow(m_hEdit,     x, ControlYOffset, editWidth,       ControlHeight, TRUE);
 }
 
-bool TweakFloatControl::WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam, LRESULT& lResult)
+bool TweakControlFloat::WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam, LRESULT& lResult)
 {
     TweakPolledVar<float>* var = (TweakPolledVar<float>*)m_var;
 

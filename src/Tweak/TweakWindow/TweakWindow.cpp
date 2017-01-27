@@ -1,8 +1,8 @@
 #include "stdafx.h"
 #include "Tweak/TweakWindow/TweakWindow.h"
-#include "Tweak/TweakWindow/TweakCallbackControl.h"
-#include "Tweak/TweakWindow/TweakFloatControl.h"
-#include "Tweak/TweakWindow/TweakRangedFloatControl.h"
+#include "Tweak/TweakWindow/TweakControlCallback.h"
+#include "Tweak/TweakWindow/TweakControlFloat.h"
+#include "Tweak/TweakWindow/TweakControlRangedFloat.h"
 #include "Tweak/TweakWindow/TweakGroup.h"
 #include "Tweak/TweakSystem.h"
 #include "Tweak/TweakVar.h"
@@ -162,13 +162,13 @@ TweakControl* TweakWindow::CreateControl(TweakBase* var, HWND hWndParent, int y)
     switch (var->GetType())
     {
     case TweakBase::Type_Callback:
-        return new TweakCallbackControl(m_hInst, hWndParent, y, var);
+        return new TweakControlCallback(m_hInst, hWndParent, y, var);
 
     case TweakBase::Type_Float:
-        return new TweakFloatControl(m_hInst, hWndParent, y, var);
+        return new TweakControlFloat(m_hInst, hWndParent, y, var);
 
     case TweakBase::Type_RangedFloat:
-        return new TweakRangedFloatControl(m_hInst, hWndParent, y, var);
+        return new TweakControlRangedFloat(m_hInst, hWndParent, y, var);
     }
 
     assert(false);

@@ -2,10 +2,10 @@
 #include "stdafx.h"
 #include "Tweak/TweakWindow/TweakControl.h"
 
-class TweakFloatControl : public TweakControl
+class TweakControlFloat : public TweakControl
 {
 public:
-    TweakFloatControl(HINSTANCE hInst, HWND hWndParent, int y, TweakBase* var);
+    TweakControlFloat(HINSTANCE hInst, HWND hWndParent, int y, TweakBase* var);
 
     virtual void UpdateFromVar();
 

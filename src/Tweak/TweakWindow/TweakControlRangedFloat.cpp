@@ -1,12 +1,12 @@
 #include "stdafx.h"
-#include "Tweak/TweakWindow/TweakRangedFloatControl.h"
+#include "Tweak/TweakWindow/TweakControlRangedFloat.h"
 #include "DebugUtil/Log.h"
 #include <CommCtrl.h>
 
 static const int EditWidth = 40;
 static const DWORD ThumbnailMax = 0xffff;
 
-TweakRangedFloatControl::TweakRangedFloatControl(HINSTANCE hInst, HWND hWndParent, int y, TweakBase* var)
+TweakControlRangedFloat::TweakControlRangedFloat(HINSTANCE hInst, HWND hWndParent, int y, TweakBase* var)
     : TweakControl(hInst, hWndParent, var)
 {
     RECT clientRect;
@@ -51,25 +51,25 @@ TweakRangedFloatControl::TweakRangedFloatControl(HINSTANCE hInst, HWND hWndParen
     SendMessage(m_hTrackBar, TBM_SETRANGEMAX, FALSE, ThumbnailMax);
 }
 
-TweakRangedFloatControl::~TweakRangedFloatControl()
+TweakControlRangedFloat::~TweakControlRangedFloat()
 {
 }
 
-float TweakRangedFloatControl::Get() const
+float TweakControlRangedFloat::Get() const
 {
     TweakRangedPolledVar<float, float>* var = (TweakRangedPolledVar<float, float>*)m_var;
 
     return *var->GetForTweakSystem();
 }
 
-void TweakRangedFloatControl::Set(const float newVal)
+void TweakControlRangedFloat::Set(const float newVal)
 {
     TweakRangedPolledVar<float, float>* var = (TweakRangedPolledVar<float, float>*)m_var;
 
     var->SetFromTweakSystem(newVal);
 }
 
-void TweakRangedFloatControl::GetMinMax(float& minVal, float& maxVal) const
+void TweakControlRangedFloat::GetMinMax(float& minVal, float& maxVal) const
 {
     TweakRangedPolledVar<float, float>* var = (TweakRangedPolledVar<float, float>*)m_var;
 
@@ -77,20 +77,20 @@ void TweakRangedFloatControl::GetMinMax(float& minVal, float& maxVal) const
     maxVal = var->m_max;
 }
 
-void TweakRangedFloatControl::UpdateFromVar()
+void TweakControlRangedFloat::UpdateFromVar()
 {
     UpdateEdit();
     UpdateScrollBar();
 }
 
-void TweakRangedFloatControl::UpdateEdit()
+void TweakControlRangedFloat::UpdateEdit()
 {
     char buf[64];
     sprintf_s(buf, "%.02f", Get());
     SetWindowTextA(m_hEdit, buf);
 }
 
-void TweakRangedFloatControl::UpdateScrollBar()
+void TweakControlRangedFloat::UpdateScrollBar()
 {
     float value = Get();
 
@@ -107,7 +107,7 @@ void TweakRangedFloatControl::UpdateScrollBar()
     SendMessage(m_hTrackBar, TBM_SETPOS, TRUE, (DWORD)(scaledValue * ThumbnailMax));
 }
 
-void TweakRangedFloatControl::Resize(int clientWidth)
+void TweakControlRangedFloat::Resize(int clientWidth)
 {
     int scrollWidth = (clientWidth)-(BorderX + CaptionWidth + EditWidth + BorderX);
 
@@ -117,7 +117,7 @@ void TweakRangedFloatControl::Resize(int clientWidth)
     MoveWindow(m_hTrackBar, x, ControlYOffset, scrollWidth,     ControlHeight, TRUE);
 }
 
-bool TweakRangedFloatControl::WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam, LRESULT& lResult)
+bool TweakControlRangedFloat::WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam, LRESULT& lResult)
 {
     if (message == WM_COMMAND)
     {

@@ -2,10 +2,10 @@
 #include "stdafx.h"
 #include "Tweak/TweakWindow/TweakControl.h"
 
-class TweakCallbackControl : public TweakControl
+class TweakControlCallback : public TweakControl
 {
 public:
-    TweakCallbackControl(HINSTANCE hInst, HWND hWndParent, int y, TweakBase* var);
+    TweakControlCallback(HINSTANCE hInst, HWND hWndParent, int y, TweakBase* var);
 
     virtual void UpdateFromVar() {}
 

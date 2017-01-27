@@ -311,19 +311,19 @@
     <ClCompile Include="src\Tweak\TweakWindow\TweakWindow.cpp">
       <Filter>Renderer\Tweak\TweakWindow</Filter>
     </ClCompile>
+    <ClCompile Include="src\Tweak\TweakWindow\TweakGroup.cpp">
+      <Filter>Renderer\Tweak\TweakWindow</Filter>
+    </ClCompile>
     <ClCompile Include="src\Tweak\TweakWindow\TweakControl.cpp">
       <Filter>Renderer\Tweak\TweakWindow</Filter>
     </ClCompile>
-    <ClCompile Include="src\Tweak\TweakWindow\TweakRangedFloatControl.cpp">
+    <ClCompile Include="src\Tweak\TweakWindow\TweakControlCallback.cpp">
       <Filter>Renderer\Tweak\TweakWindow</Filter>
     </ClCompile>
-    <ClCompile Include="src\Tweak\TweakWindow\TweakFloatControl.cpp">
+    <ClCompile Include="src\Tweak\TweakWindow\TweakControlFloat.cpp">
       <Filter>Renderer\Tweak\TweakWindow</Filter>
     </ClCompile>
-    <ClCompile Include="src\Tweak\TweakWindow\TweakCallbackControl.cpp">
-      <Filter>Renderer\Tweak\TweakWindow</Filter>
-    </ClCompile>
-    <ClCompile Include="src\Tweak\TweakWindow\TweakGroup.cpp">
+    <ClCompile Include="src\Tweak\TweakWindow\TweakControlRangedFloat.cpp">
       <Filter>Renderer\Tweak\TweakWindow</Filter>
     </ClCompile>
   </ItemGroup>
@@ -728,22 +728,22 @@
     <ClInclude Include="src\Tweak\TweakWindow\TweakWindow.h">
       <Filter>Renderer\Tweak\TweakWindow</Filter>
     </ClInclude>
-    <ClInclude Include="src\Tweak\TweakWindow\TweakControl.h">
-      <Filter>Renderer\Tweak\TweakWindow</Filter>
-    </ClInclude>
     <ClInclude Include="src\Tweak\TweakWindow\Subclass.h">
       <Filter>Renderer\Tweak\TweakWindow</Filter>
     </ClInclude>
-    <ClInclude Include="src\Tweak\TweakWindow\TweakRangedFloatControl.h">
-      <Filter>Renderer\Tweak\TweakWindow</Filter>
-    </ClInclude>
-    <ClInclude Include="src\Tweak\TweakWindow\TweakFloatControl.h">
-      <Filter>Renderer\Tweak\TweakWindow</Filter>
-    </ClInclude>
-    <ClInclude Include="src\Tweak\TweakWindow\TweakCallbackControl.h">
-      <Filter>Renderer\Tweak\TweakWindow</Filter>
-    </ClInclude>
     <ClInclude Include="src\Tweak\TweakWindow\TweakGroup.h">
+      <Filter>Renderer\Tweak\TweakWindow</Filter>
+    </ClInclude>
+    <ClInclude Include="src\Tweak\TweakWindow\TweakControl.h">
+      <Filter>Renderer\Tweak\TweakWindow</Filter>
+    </ClInclude>
+    <ClInclude Include="src\Tweak\TweakWindow\TweakControlCallback.h">
+      <Filter>Renderer\Tweak\TweakWindow</Filter>
+    </ClInclude>
+    <ClInclude Include="src\Tweak\TweakWindow\TweakControlFloat.h">
+      <Filter>Renderer\Tweak\TweakWindow</Filter>
+    </ClInclude>
+    <ClInclude Include="src\Tweak\TweakWindow\TweakControlRangedFloat.h">
       <Filter>Renderer\Tweak\TweakWindow</Filter>
     </ClInclude>
   </ItemGroup>

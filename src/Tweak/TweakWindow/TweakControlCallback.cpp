@@ -1,7 +1,7 @@
 #include "stdafx.h"
-#include "Tweak/TweakWindow/TweakCallbackControl.h"
+#include "Tweak/TweakWindow/TweakControlCallback.h"
 
-TweakCallbackControl::TweakCallbackControl(HINSTANCE hInst, HWND hWndParent, int y, TweakBase* var)
+TweakControlCallback::TweakControlCallback(HINSTANCE hInst, HWND hWndParent, int y, TweakBase* var)
     :   TweakControl(hInst, hWndParent, var)
 {
     RECT parentClientRect;
@@ -20,7 +20,7 @@ TweakCallbackControl::TweakCallbackControl(HINSTANCE hInst, HWND hWndParent, int
         NULL);
 }
 
-bool TweakCallbackControl::WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam, LRESULT& lResult)
+bool TweakControlCallback::WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam, LRESULT& lResult)
 {
     if (message == WM_COMMAND)
     {
