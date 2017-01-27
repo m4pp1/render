@@ -15,6 +15,8 @@ const char* GetNameTail(const char* name)
 const char* TweakControl::m_className = "TweakControl";
 bool TweakControl::m_isRegistered = false;
 
+const bool ShowControlBorder = 0;
+
 void TweakControl::RegisterClass(HINSTANCE hInst)
 {
     WNDCLASSEXA wcex;
@@ -53,7 +55,7 @@ TweakControl::TweakControl(HINSTANCE hInst, HWND hWndParent, HFONT hFont, TweakB
     m_hWnd = CreateWindowA(
         m_className,
         "control",
-        WS_CHILD | WS_VISIBLE | WS_BORDER,
+        WS_CHILD | WS_VISIBLE | (ShowControlBorder ? WS_BORDER : 0),
         parentClientRect.left + borderX, 0,
         (parentClientRect.right - parentClientRect.left) - borderX, ControlTotalHeight,
         hWndParent,
