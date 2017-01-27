@@ -3,25 +3,22 @@
 #include "DebugUtil/Log.h"
 #include <CommCtrl.h>
 
-static const int CaptionX = 4;
-static const int CaptionWidth = 60;
 static const int EditWidth = 40;
 static const DWORD ThumbnailMax = 0xffff;
 
 TweakRangedFloatControl::TweakRangedFloatControl(HINSTANCE hInst, HWND hWndParent, int y, TweakBase* var)
     : TweakControl(hInst, hWndParent, var)
-    //, m_floatHelper(m_hWnd, hInst, new Float1Wrapper((TweakRangedPolledVar<float, float>*)var), ControlYOffset, ControlHeight, GetNameTail(var->GetName()))
 {
     RECT clientRect;
     GetClientRect(hWndParent, &clientRect);
 
-    int ScrollWidth = (clientRect.right - clientRect.left) - (CaptionX + CaptionWidth + EditWidth + CaptionX);
+    int ScrollWidth = (clientRect.right - clientRect.left) - (BorderX + CaptionWidth + EditWidth + BorderX);
 
     m_hStatic = CreateWindowA(
         "STATIC",
         GetNameTail(var->GetName()),
         WS_CHILD | WS_VISIBLE | SS_LEFT,
-        CaptionX, y,
+        BorderX, y,
         CaptionWidth, ControlHeight,
         m_hWnd,
         NULL,
@@ -33,7 +30,7 @@ TweakRangedFloatControl::TweakRangedFloatControl(HINSTANCE hInst, HWND hWndParen
         "EDIT",
         "42",
         WS_CHILD | WS_VISIBLE | WS_TABSTOP,
-        CaptionX + CaptionWidth, y,
+        BorderX + CaptionWidth, y,
         EditWidth, ControlHeight,
         m_hWnd,
         NULL,
@@ -45,7 +42,7 @@ TweakRangedFloatControl::TweakRangedFloatControl(HINSTANCE hInst, HWND hWndParen
         TRACKBAR_CLASSA,
         "dummy",
         WS_CHILD | WS_VISIBLE | WS_TABSTOP,
-        CaptionX + CaptionWidth + EditWidth, y,
+        BorderX + CaptionWidth + EditWidth, y,
         ScrollWidth, ControlHeight,
         m_hWnd,
         NULL,
@@ -114,11 +111,11 @@ void TweakRangedFloatControl::Resize()
 {
     RECT parentRect;
     GetClientRect(m_hWnd, &parentRect);
-    int width = (parentRect.right - parentRect.left);
+    int clientWidth = (parentRect.right - parentRect.left);
 
-    int scrollWidth = (width)-(CaptionX + CaptionWidth + EditWidth + CaptionX); // captionX is border
+    int scrollWidth = (clientWidth)-(BorderX + CaptionWidth + EditWidth + BorderX);
 
-    int x = CaptionX;
+    int x = BorderX;
     MoveWindow(m_hStatic,   x, ControlYOffset, CaptionWidth,    ControlHeight, TRUE); x += CaptionWidth;
     MoveWindow(m_hEdit,     x, ControlYOffset, EditWidth,       ControlHeight, TRUE); x += EditWidth;
     MoveWindow(m_hTrackBar, x, ControlYOffset, scrollWidth,     ControlHeight, TRUE);

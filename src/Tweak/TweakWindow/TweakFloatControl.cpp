@@ -1,8 +1,6 @@
 #include "stdafx.h"
 #include "Tweak/TweakWindow/TweakFloatControl.h"
 
-static const int CaptionX = 4;
-static const int CaptionWidth = 40;
 static const int EditWidth = 190;
 
 TweakFloatControl::TweakFloatControl(HINSTANCE hInst, HWND hWndParent, int y, TweakBase* var)
@@ -12,7 +10,7 @@ TweakFloatControl::TweakFloatControl(HINSTANCE hInst, HWND hWndParent, int y, Tw
         "STATIC",
         GetNameTail(var->GetName()),
         WS_CHILD | WS_VISIBLE | SS_LEFT,
-        CaptionX, ControlYOffset,
+        BorderX, ControlYOffset,
         CaptionWidth, ControlHeight,
         m_hWnd,
         NULL,
@@ -40,6 +38,19 @@ void TweakFloatControl::UpdateFromVar()
     char buf[64];
     sprintf_s(buf, "%.02f", *var->GetForTweakSystem());
     SetWindowTextA(m_hEdit, buf);
+}
+
+void TweakFloatControl::Resize()
+{
+    RECT parentRect;
+    GetClientRect(m_hWnd, &parentRect);
+    int clientWidth = (parentRect.right - parentRect.left);
+
+    int editWidth = (clientWidth)-(BorderX + CaptionWidth + BorderX);
+
+    int x = BorderX;
+    MoveWindow(m_hStatic,   x, ControlYOffset, CaptionWidth,    ControlHeight, TRUE); x += CaptionWidth;
+    MoveWindow(m_hEdit,     x, ControlYOffset, editWidth,       ControlHeight, TRUE);
 }
 
 bool TweakFloatControl::WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam, LRESULT& lResult)

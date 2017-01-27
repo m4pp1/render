@@ -36,6 +36,9 @@ public:
     virtual bool WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam, LRESULT& lResult) { return false; }
 
 protected:
+    static const int BorderX = 4;
+    static const int CaptionWidth = 60;
+
     static const char* m_className;
     static bool m_isRegistered;
 

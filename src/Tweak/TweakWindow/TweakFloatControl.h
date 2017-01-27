@@ -9,8 +9,10 @@ public:
 
     virtual void UpdateFromVar();
 
-private:
+    virtual void Resize();
     virtual bool WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam, LRESULT& lResult);
 
+private:
+    HWND m_hStatic;
     HWND m_hEdit;
 };
