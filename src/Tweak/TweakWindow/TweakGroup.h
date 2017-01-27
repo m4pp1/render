@@ -17,6 +17,8 @@ public:
 
     void RemoveTweakVar(TweakBase* var);
 
+    TweakControl* FindControlForTweakVar(TweakBase* var);
+
     void Reposition();
 
     static const int GroupIndent = 4;

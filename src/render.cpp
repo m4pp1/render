@@ -119,6 +119,7 @@ public:
     {
         RegisterRangedFloat("GlobalLight.Ambient", ambient, 0, 1);
         RegisterRangedFloat3("GlobalLight.Colour", m_global.m_colour, TweakClass::AxisType_RGB, 0, 1);
+        RegisterBool("GlobalLight.WorldSpace", m_global.m_worldSpaceDirectional);
     }
 
     void Set(Device& device)
@@ -127,9 +128,6 @@ public:
 
         #ifdef GLOBAL_POS_LIGHT
         #else
-        bool worldSpaceLight = (GetAsyncKeyState(VK_SHIFT) != 0);
-        m_global.m_worldSpaceDirectional = worldSpaceLight;
-
         m_global.SetName(m_global.m_isPoint ? "WorldPosLight" : (m_global.m_worldSpaceDirectional ? "WorldDirLight" : "ViewDirLight"));
 
         #ifdef SKINANDBONES_REF_TEST
@@ -529,7 +527,7 @@ redo:
             if (/*GetAsyncKeyState('R') || */dummy.m_needsReload)
             {
                 dummy.m_needsReload = false;
-                tweakWnd.HACK_ForceReposition();//goto redo;
+                goto redo;
             }
         }
     }

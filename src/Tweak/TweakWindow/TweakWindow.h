@@ -25,14 +25,13 @@ public:
     void ReShowNoActivate();
     void MainWnd_Move(HWND hMainWnd, WORD x, WORD y);
 
-    void HACK_ForceReposition();
+    void ForceReposition();
 
     static void ReportLastError(const LPTSTR lpszFunction);
 
     static const int FontHeight = 13;
 
 private:
-    std::vector<TweakControl*>::iterator FindTweakBase(TweakBase* base);
     TweakControl* CreateControl(TweakBase* var, HWND hWndParent, int y);
 
     static LRESULT CALLBACK StaticWndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam);
@@ -44,5 +43,4 @@ private:
     HINSTANCE m_hInst;
     HFONT m_hFont;
     TweakGroup* m_root;
-    std::vector<TweakControl*> m_controls;
 };

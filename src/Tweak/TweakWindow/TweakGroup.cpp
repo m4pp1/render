@@ -138,7 +138,7 @@ bool TweakGroup::WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam, 
         if ((HWND)lParam == m_hCollapseButton && HIWORD(wParam) == BN_CLICKED)
         {
             m_open = !m_open;
-            TweakWindow::Get()->HACK_ForceReposition();
+            TweakWindow::Get()->ForceReposition();
         }
         break;
     case WM_PARENTNOTIFY:
@@ -251,6 +251,28 @@ void TweakGroup::RemoveTweakVar(TweakBase* var, const char* name)
 
         assert(false); // we didn't find the node in the leaf
     }
+}
+
+TweakControl* TweakGroup::FindControlForTweakVar(TweakBase* var)
+{
+    for (std::vector<TweakGroup*>::iterator iter = m_children.begin(); iter != m_children.end(); ++iter)
+    {
+        TweakGroup* childGroup = (*iter);
+        TweakControl* ret = childGroup->FindControlForTweakVar(var);
+
+        if (ret)
+            return ret;
+    }
+
+    for (std::vector<TweakControl*>::iterator iter = m_controls.begin(); iter != m_controls.end(); ++iter)
+    {
+        TweakControl* childControl = *iter;
+
+        if (childControl->GetVar() == var)
+            return childControl;
+    }
+
+    return NULL;
 }
 
 void TweakGroup::Reposition()

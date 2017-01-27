@@ -9,16 +9,6 @@ void TweakBase::NotifyChangedByTweakSystem()
 
 // TweakPolledVar<float>
 
-bool TweakPolledVar<float>::PollForChanges() // probably we could declare a generic one of these
-{
-    bool changed = (*m_ptr != m_cache);
-
-    if (changed)
-        m_cache = *m_ptr;
-
-    return changed;
-}
-
 const TweakBase::Type TweakPolledVar<float>::GetType() const
 {
     return Type_Float;
@@ -29,4 +19,11 @@ const TweakBase::Type TweakPolledVar<float>::GetType() const
 const TweakBase::Type TweakRangedPolledVar<float, float>::GetType() const
 {
     return Type_RangedFloat;
+}
+
+// TweakPolledVar<bool>
+
+const TweakBase::Type TweakPolledVar<bool>::GetType() const
+{
+    return Type_Bool;
 }

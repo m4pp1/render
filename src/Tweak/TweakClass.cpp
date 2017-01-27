@@ -61,6 +61,11 @@ void TweakClass::RegisterRangedFloat3(const char* name, DirectX::XMFLOAT3& membe
     RegisterVar(new TweakRangedPolledVar<float, float>(this, SuffixName(name, axisType, 2).c_str(), id, &memberVar.z, minVal, maxVal));
 }
 
+void TweakClass::RegisterBool(const char* name, bool& memberVar, const int id)
+{
+    RegisterVar(new TweakPolledVar<bool>(this, name, id, &memberVar));
+}
+
 void TweakClass::RegisterCallback(const char* name, const int id)
 {
     RegisterVar(new TweakCallback(this, name, id));

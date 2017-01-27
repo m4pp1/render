@@ -14,6 +14,7 @@ public:
         Type_Callback,
         Type_Float,
         Type_RangedFloat,
+        Type_Bool,
 
         num_type
     };
@@ -68,8 +69,6 @@ public:
 
 // derived template class for each class we need to tweak
 // (any implementation specifics are in the cpp)
-// note: we have to pass the 'type' param in, as registration happens
-// from the ctor, so we can't call the GetType() virtual
 template <typename T>
 class TweakPolledVar : public TweakBase
 {
@@ -82,7 +81,15 @@ public:
     }
 
     virtual const Type GetType() const;
-    virtual bool PollForChanges();
+    virtual bool PollForChanges()
+    {
+        bool changed = (*m_ptr != m_cache);
+
+        if (changed)
+            m_cache = *m_ptr;
+
+        return changed;
+    }
 
     const T* GetForTweakSystem() const
     {
