@@ -698,6 +698,16 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam)
             }
         }
         return DefWindowProc(hWnd, message, wParam, lParam);
+    case WM_ACTIVATE:
+        if (wParam == WA_ACTIVE)
+        {
+            TweakWindow* tweakWnd = TweakWindow::Get();
+            if (tweakWnd)
+            {
+                tweakWnd->ReShowNoActivate();
+            }
+        }
+        return DefWindowProc(hWnd, message, wParam, lParam);
     default:
         return DefWindowProc(hWnd, message, wParam, lParam);
     }

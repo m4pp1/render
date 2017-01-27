@@ -22,6 +22,7 @@ public:
     HFONT GetFont() { return m_hFont; }
 
     void ToggleShow();
+    void ReShowNoActivate();
     void MainWnd_Move(HWND hMainWnd, WORD x, WORD y);
 
     void HACK_ForceReposition();

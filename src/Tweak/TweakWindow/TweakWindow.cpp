@@ -203,6 +203,12 @@ void TweakWindow::ToggleShow()
         ShowWindow(m_hWnd, SW_SHOW);
 }
 
+void TweakWindow::ReShowNoActivate()
+{
+    ShowWindow(m_hWnd, SW_HIDE);
+    ShowWindow(m_hWnd, SW_SHOWNA);
+}
+
 void TweakWindow::MainWnd_Move(HWND hMainWnd, WORD x, WORD y)
 {
     int xBorder = GetSystemMetrics(SM_CXBORDER);
