@@ -27,10 +27,10 @@ public:
     //static const int GroupHeight = 40;
     static const int BorderSize = 4;
     
-    static const int ControlYOffset = 8;
-    static const int ControlHeight = 20;
-    static const int ControlBorder = 4;
-    static const int ControlTotalHeight = ControlBorder + ControlYOffset + ControlHeight + ControlBorder;
+    static const int ControlYOffset = 2;
+    static const int ControlHeight = 16;
+    static const int ControlYBorder = 2;
+    static const int ControlTotalHeight = ControlYBorder + ControlYOffset + ControlHeight + ControlYBorder;
 
     virtual void Resize(int clientWidth) {}
     virtual bool WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam, LRESULT& lResult);

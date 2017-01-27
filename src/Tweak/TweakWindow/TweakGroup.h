@@ -23,10 +23,10 @@ public:
     static const int ControlIndent = 4;
 
     static const int BorderSize = 4;
-    static const int PostCaptionGap = 0;
+    static const int PostCaptionGap = -1;
     static const int PreControlsGap = 8;
-    static const int InterControlGap = 4;
-    static const int FudgedFooterSize = 16;
+    static const int InterControlGap = 2;
+    static const int FudgedFooterSize = 8;
 
 private:
     static const char* m_className;
