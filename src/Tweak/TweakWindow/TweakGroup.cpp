@@ -137,7 +137,7 @@ bool TweakGroup::WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam, 
         if ((HWND)lParam == m_hCollapseButton && HIWORD(wParam) == BN_CLICKED)
         {
             m_open = !m_open;
-            TweakWindow::Get()->ForceReposition();
+            TweakWindow::Get()->Reposition();
         }
         break;
 
@@ -292,9 +292,9 @@ TweakControl* TweakGroup::FindControlForTweakVar(TweakBase* var)
     return NULL;
 }
 
-void TweakGroup::Reposition()
+int TweakGroup::Reposition()
 {
-    Reposition(0, 0);
+    return Reposition(0, 0);
 }
 
 int TweakGroup::Reposition(int startY, int indent)

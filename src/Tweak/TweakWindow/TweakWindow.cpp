@@ -7,6 +7,7 @@
 #include "Tweak/TweakWindow/TweakGroup.h"
 #include "Tweak/TweakSystem/TweakSystem.h"
 #include "Tweak/TweakSystem/TweakVar.h"
+#include "DebugUtil/Log.h"
 #include "../resource.h"
 
 TweakWindow* TweakWindow::m_instance = NULL;
@@ -47,7 +48,7 @@ TweakWindow::TweakWindow(HWND hMainWnd, HINSTANCE hInst, int nCmdShow)
     m_hWnd = CreateWindowW(
         wcex.lpszClassName,
         L"Tweaker",
-        WS_OVERLAPPEDWINDOW,
+        WS_OVERLAPPEDWINDOW | WS_VSCROLL,
         mainRect.right + xBorder,
         mainRect.top,
         WindowWidth,
@@ -64,6 +65,8 @@ TweakWindow::TweakWindow(HWND hMainWnd, HINSTANCE hInst, int nCmdShow)
     #endif
 
     UpdateWindow(m_hWnd);
+
+    ShowScrollBar(m_hWnd, SB_VERT, TRUE);
 
     m_hFont = CreateFont(
         FontHeight, 0,
@@ -104,14 +107,14 @@ void TweakWindow::Register(TweakBase* var)
 
     leafGroup->AddTweakControl(control);
 
-    m_root->Reposition();
+    Reposition();
 }
 
 void TweakWindow::Unregister(TweakBase* var)
 {
     m_root->RemoveTweakVar(var);
 
-    m_root->Reposition();
+    Reposition();
 }
 
 void TweakWindow::NotifyChangedExternally(TweakBase* var)
@@ -132,6 +135,21 @@ LRESULT CALLBACK TweakWindow::WndProc(HWND hWnd, UINT message, WPARAM wParam, LP
     {
     case WM_CLOSE:
         ToggleShow();
+        return 0;
+    case WM_SIZE:
+        RealculateScrollBar();
+        return DefWindowProc(hWnd, message, wParam, lParam);
+    case WM_VSCROLL:
+        HandleScroll(LOWORD(wParam), HIWORD(wParam));
+        return 0;
+    case WM_MOUSEWHEEL:
+        {
+            int zDelta = GET_WHEEL_DELTA_WPARAM(wParam);
+            if (zDelta < 0)
+                HandleScroll(SB_PAGEDOWN, 0);
+            else if (zDelta > 0)
+                HandleScroll(SB_PAGEUP, 0);
+        }
         return 0;
     default:
         return DefWindowProc(hWnd, message, wParam, lParam);
@@ -167,9 +185,69 @@ void TweakWindow::MainWnd_Move(HWND hMainWnd, WORD x, WORD y)
     MoveWindow(m_hWnd, x + w + xBorder, rect.top, WindowWidth, h, TRUE);
 }
 
-void TweakWindow::ForceReposition()
+void TweakWindow::Reposition()
 {
-    m_root->Reposition();
+    m_lastHeight = m_root->Reposition();
+
+    RealculateScrollBar();
+}
+
+void TweakWindow::RealculateScrollBar()
+{
+    RECT clientRect;
+    GetClientRect(m_hWnd, &clientRect);
+    int clientHeight = clientRect.bottom - clientRect.top;
+
+    SCROLLINFO scrollInfo = { 0 };
+    scrollInfo.cbSize = sizeof(scrollInfo);
+    scrollInfo.fMask = SIF_RANGE | SIF_PAGE;
+    scrollInfo.nPage = clientHeight;
+    scrollInfo.nMin = 0;
+    scrollInfo.nMax = m_lastHeight;
+    SetScrollInfo(m_hWnd, SB_VERT, &scrollInfo, FALSE);
+    ShowScrollBar(m_hWnd, SB_VERT, TRUE); // always show scrollbar, otherwise client rect differs
+}
+
+void TweakWindow::HandleScroll(int requestType, int thumbVal)
+{
+    SCROLLINFO scrollInfo;
+    scrollInfo.cbSize = sizeof(scrollInfo);
+    scrollInfo.fMask = SIF_ALL;
+    GetScrollInfo(m_hWnd, SB_VERT, &scrollInfo);
+
+    int oldPos = scrollInfo.nPos;
+    int newPos = oldPos;
+    switch (requestType)
+    {
+    case SB_TOP:
+        newPos = 0;
+        break;
+    case SB_BOTTOM:
+        newPos = scrollInfo.nMax;
+        break;
+    case SB_LINEUP:
+        newPos -= 16;
+        break;
+    case SB_LINEDOWN:
+        newPos += 16;
+        break;
+    case SB_PAGEUP:
+        newPos -= (int)scrollInfo.nPage;
+        break;
+    case SB_PAGEDOWN:
+        newPos += (int)scrollInfo.nPage;
+        break;
+    case SB_THUMBTRACK:
+    case SB_THUMBPOSITION:
+        newPos = thumbVal;
+        break;
+    }
+
+    newPos = max(newPos, 0);
+    newPos = min(newPos, scrollInfo.nMax - (int)scrollInfo.nPage);
+
+    ScrollWindow(m_hWnd, 0, -(newPos - oldPos), NULL, NULL);
+    SetScrollPos(m_hWnd, SB_VERT, newPos, TRUE);
 }
 
 void TweakWindow::ReportLastError(const LPTSTR lpszFunction)

@@ -18,7 +18,7 @@ public:
 
     TweakControl* FindControlForTweakVar(TweakBase* var);
 
-    void Reposition();
+    int Reposition();
 
 private:
     static void RegisterClass(HINSTANCE hInst);

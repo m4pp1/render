@@ -25,7 +25,7 @@ public:
     void ReShowNoActivate();
     void MainWnd_Move(HWND hMainWnd, WORD x, WORD y);
 
-    void ForceReposition();
+    void Reposition();
 
     HBITMAP GetGroupOpenBitmap(const bool open) const { return m_groupOpenBitmap[open ? 1 : 0]; }
 
@@ -39,6 +39,9 @@ private:
     static LRESULT CALLBACK StaticWndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam);
     LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam);
 
+    void RealculateScrollBar();
+    void HandleScroll(int requestType, int thumbVal);
+
     static const int WindowWidth = 256;
     static TweakWindow* m_instance;
 
@@ -47,4 +50,5 @@ private:
     HFONT m_hFont;
     TweakGroup* m_root;
     HBITMAP m_groupOpenBitmap[2];
+    int m_lastHeight;
 };
