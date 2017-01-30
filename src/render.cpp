@@ -28,6 +28,33 @@ float ambient = 0.2f;
 //#define GLOBAL_POS_LIGHT
 //#define SKINANDBONES_REF_TEST
 
+const char* g_models[] =
+{
+    "models\\duck.dae",
+    "models\\teapots.dae",
+    "models\\hierarchy.lwo",
+    "models\\kwxport_test_vcolors.dae",
+    "models\\bob.md5mesh",
+    //"models\\ladybug\\ladybug.dae",
+    //"models\\ladybug\\a\\ladybug-unrot.fbx",
+    //"models\\ladybug\\a\\ladybug-yrot180.fbx",
+    //"models\\ladybug\\a\\ladybug-safe-only-yrots.fbx",
+    "models\\ladybug\\a\\ladybug.fbx",
+    "models\\teapot_instancenodes.dae",
+    "models\\Kabelende\\Cableender.fbx",
+    "models\\karen\\Karen_Suit.dae",
+    "models\\cube\\normal\\cube.fbx",
+    "models\\cube\\spec\\cube.fbx",
+    "models\\acc\\PC_ShaoJun.psk",
+    "models\\acc\\PC_Orelov.psk",
+    "C:\\Users\\mappy\\Documents\\FX Composer 2\\Projects\\Project2\\Document1.dae",
+    "models\\FX Composer\\Project2\\Document1.dae",
+};
+const char* g_forceModel = "models\\bob.md5mesh";
+const int IDM_FirstModel = 5000; // seems out of the way of anything we create in resource editor
+HMENU g_modelMenu;
+bool g_forceReload = false;
+
 #define MAX_LOADSTRING 100
 
 // Global Variables:
@@ -265,6 +292,14 @@ int APIENTRY wWinMain(_In_ HINSTANCE hInstance,
     lightingConfig.AddDirLight();
     #endif
 
+    HMENU hMainMenu = GetMenu(hWnd);
+    g_modelMenu = GetSubMenu(hMainMenu, 1); // nb. it needs to have any dummy child item to be a submenu
+    
+    for (size_t i = 0; i < ARRAY_SIZE(g_models); ++i)
+    {
+        AppendMenuA(g_modelMenu, MF_ENABLED, IDM_FirstModel + i, g_models[i]);
+    }
+
     #ifdef TWEAK_ENABLED
     TweakWindow tweakWnd(hWnd, hInstance, nCmdShow);
     #endif
@@ -283,28 +318,46 @@ redo:
 #ifdef SKINANDBONES_REF_TEST
         SceneObject* obj = scene.Import("models\\box.ms3d"); g_cameraZoom = 20.0f;
 #else
-        //scene.Import("models\\duck.dae", Resources::LoadFlags_NoLights); g_cameraRot = DirectX::XMFLOAT3(-2.86f, 0, 0.38f); g_cameraZoom = 1.56f; ambient = 0.01f;
-        //scene.Import("models\\teapots.dae");
-        //scene.Import("models\\hierarchy.lwo");
-        //scene.Import("models\\kwxport_test_vcolors.dae");
-        //scene.Import("models\\bob.md5mesh", Resources::LoadFlags_NoLights); g_cameraZoom = 50.0f;
-        //scene.Import("models\\ladybug\\ladybug.dae"); g_cameraRot = DirectX::XMFLOAT3(-76.7601624f, 0, 6.80737782f); g_cameraZoom = 35.0f; // i think bump is broken here
+        g_cameraRot = DirectX::XMFLOAT3(0, 0, 0);
+        g_cameraZoom = 0;
+        ambient = 0.2f;
 
-        //scene.Import("models\\ladybug\\a\\ladybug-unrot.fbx"); g_cameraRot = DirectX::XMFLOAT3(-76.7601624f, 0, 6.80737782f); g_cameraZoom = 35.0f; sceneHasLights = true;
-        //scene.Import("models\\ladybug\\a\\ladybug-yrot180.fbx"); g_cameraRot = DirectX::XMFLOAT3(-76.7601624f, 0, 6.80737782f); g_cameraZoom = 35.0f; sceneHasLights = true;
-        //scene.Import("models\\ladybug\\a\\ladybug-safe-only-yrots.fbx"); g_cameraRot = DirectX::XMFLOAT3(-76.7601624f, 0, 6.80737782f); g_cameraZoom = 35.0f; sceneHasLights = true;
-        //scene.Import("models\\ladybug\\a\\ladybug.fbx"); g_cameraRot = DirectX::XMFLOAT3(-76.7601624f, 0, 6.80737782f); g_cameraZoom = 35.0f; sceneHasLights = true;
+        const char* name = g_forceModel ? g_forceModel : g_models[0];
+        int loadFlags = 0;
 
-        //scene.Import("models\\teapot_instancenodes.dae");
-        //scene.Import("models\\coke\\Bottle Coca-Cola N080710.3ds");
-        //scene.Import("models\\Kabelende\\Cableender.fbx");
-        //scene.Import("models\\karen\\Karen_Suit.dae"); g_cameraZoom = 1.0f;
-        //scene.Import("models\\cube\\normal\\cube.fbx");
-        //scene.Import("models\\cube\\spec\\cube.fbx");
-        //scene.Import("models\\acc\\PC_ShaoJun.psk"); g_cameraRot = DirectX::XMFLOAT3((float)-M_PI, 0, 0); g_cameraZoom = 37.5f; ambient = 0.3f;
-        scene.Import("models\\acc\\PC_Orelov.psk"); g_cameraRot = DirectX::XMFLOAT3((float)-M_PI, 0, 0); g_cameraZoom = 37.5f;
-        //scene.Import("C:\\Users\\mappy\\Documents\\FX Composer 2\\Projects\\Project2\\Document1.dae"); g_cameraRot = DirectX::XMFLOAT3(2.16f, 0, 0.17f); g_cameraZoom = 4.56f; sceneHasLights = true;
-        //scene.Import("models\\FX Composer\\Project2\\Document1.dae"); g_cameraRot = DirectX::XMFLOAT3(2.16f, 0, 0.17f); g_cameraZoom = 4.56f; sceneHasLights = true;
+        if (strstr(name, "duck"))
+        {
+            loadFlags = Resources::LoadFlags_NoLights; g_cameraRot = DirectX::XMFLOAT3(-2.86f, 0, 0.38f); g_cameraZoom = 1.56f; ambient = 0.01f;
+        }
+        else if (strstr(name, "bob.md5mesh"))
+        {
+            loadFlags = Resources::LoadFlags_NoLights, g_cameraZoom = 50.0f;
+        }
+        else if (strstr(name, "ladybug"))
+        {
+            g_cameraRot = DirectX::XMFLOAT3(-76.7601624f, 0, 6.80737782f); g_cameraZoom = 35.0f;
+            sceneHasLights = true;
+        }
+        else if (strstr(name, "Karen_Suit.dae"))
+        {
+            g_cameraZoom = 1.0f;
+        }
+        else if (strstr(name, "PC_ShaoJun") || strstr(name, "PC_Orelov"))
+        {
+            g_cameraRot = DirectX::XMFLOAT3((float)-M_PI, 0, 0);
+            g_cameraZoom = 37.5f;
+            //sceneHasLights = true;
+            if (strstr(name, "PC_ShaoJun"))
+                ambient = 0.3f;
+        }
+        else if (strstr(name, "Document1.dae"))
+        {
+            g_cameraRot = DirectX::XMFLOAT3(2.16f, 0, 0.17f);
+            g_cameraZoom = 4.56f;
+            sceneHasLights = true;
+        }
+
+        scene.Import(name, loadFlags);
 #endif
 
         if (!sceneHasLights)
@@ -324,6 +377,9 @@ redo:
             sceneCentre = DirectX::XMLoadFloat3(&DirectX::XMFLOAT3(0, 0, 0));
             sceneRadius = 10.0f;
         }
+
+        if (g_cameraZoom == 0)
+            g_cameraZoom = sceneRadius;
 
 #ifdef ORBIT_CAMERA
 #else
@@ -526,15 +582,17 @@ redo:
 
             //Sphere::Queue(sceneCentre, 20.0f, true); // test sphere
 
-            char a[64];
-            sprintf_s(a, "cameraRot: %.02f, %.02f, %.02f cameraZoom: %.02f", g_cameraRot.x, g_cameraRot.y, g_cameraRot.z, g_cameraZoom);
+            char a[128];
+            sprintf_s(a, "cameraRot: %.02f, %.02f, %.02f cameraZoom: %.02f (sceneRadius: %.02f)", g_cameraRot.x, g_cameraRot.y, g_cameraRot.z, g_cameraZoom, sceneRadius);
             Text::Render2D(a, DirectX::XMLoadFloat3(&DirectX::XMFLOAT3(-1.0f, -0.95f, 0)), DirectX::XMFLOAT4(1, 1, 1, 1));
 
             device.Present();
 
-            if (/*GetAsyncKeyState('R') || */dummy.m_needsReload)
+            if (/*GetAsyncKeyState('R') || */dummy.m_needsReload || g_forceReload)
             {
                 dummy.m_needsReload = false;
+                g_forceReload = false;
+
                 goto redo;
             }
         }
@@ -642,6 +700,17 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam)
                 DestroyWindow(hWnd);
                 break;
             default:
+                if (wmId >= IDM_FirstModel && wmId < IDM_FirstModel + ARRAY_SIZE(g_models))
+                {
+                    MENUITEMINFO itemInfo = { sizeof(MENUITEMINFO) };
+
+                    if (GetMenuItemInfo(g_modelMenu, wmId, FALSE, &itemInfo))
+                    {
+                        g_forceModel = g_models[wmId - IDM_FirstModel];
+                        g_forceReload = true;
+                    }
+                }
+
                 return DefWindowProc(hWnd, message, wParam, lParam);
             }
         }
