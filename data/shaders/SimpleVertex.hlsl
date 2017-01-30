@@ -126,6 +126,8 @@ VS_OUTPUT main(VS_INPUT Input)
 
     #ifdef NO_WORLD_VIEW_PROJECTION_TRANSFORM
     Output.vPositionClip = outPosition;
+    #elif defined(NO_VIEW_PROJECTION_TRANSFORM)
+    Output.vPositionClip = mul(outPosition, g_mWorld);
     #else
     Output.vPositionClip = mul(outPosition, g_mWorldViewProjection);
     #endif

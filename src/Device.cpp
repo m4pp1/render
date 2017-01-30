@@ -38,6 +38,7 @@
 #include "Feature/PostProcess/Bloom.h"
 #include "Feature/PostProcess/ChromaticShift.h"
 #include "Feature/PostProcess/Toon.h"
+#include "Feature/PostProcess/ToneMap.h"
 #include "DeviceOptions.h"
 
 #include "contrib/DirectXTex/src/WICTextureLoader.h" // something portable accross win7 to win10 which also supports jpg
@@ -169,6 +170,8 @@ Device::Device(HWND hWnd, const unsigned int width, const unsigned int height, c
     #ifdef BLOOM
     m_effectStack->AddPostProcess(this, new Bloom(this));
     #endif
+
+    m_effectStack->AddPostProcess(this, new ToneMap(this));
 
     #ifdef CHROMATIC_SHIFT
     m_effectStack->AddPostProcess(this, new ChromaticShift(this), false);
