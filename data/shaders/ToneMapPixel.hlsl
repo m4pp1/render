@@ -1,3 +1,5 @@
+// see ToneMap.cpp for HABLE definition
+
 #include "Lighting.hlsl"
 
 Texture2D    g_colourTexture : register(t0);
@@ -20,13 +22,13 @@ struct PS_INPUT
     float2  uv : TEXCOORD0;
 };
 
-// stevem reply to https://mynameismjp.wordpress.com/2010/04/30/a-closer-look-at-tone-mapping/
 float3 ToneMap(float3 x)
 {
 #ifdef HABLE
     float3 y = ((x*(A*x + C*B) + D*E) / (x*(A*x + B) + D*F)) - E / F;
     return y;//pow(y, 1.0f / 2.2f);
 #else
+    // stevem reply to https://mynameismjp.wordpress.com/2010/04/30/a-closer-look-at-tone-mapping/
     return (x * (a * x + b)) / (x * (a * x + c) + d);
 #endif
 }
