@@ -29,6 +29,7 @@ private:
     struct AntiAliasConstantBuffer
     {
         DirectX::XMFLOAT2   m_pixelSize;
+        float               m_extraBlur;
     };
 
     FullScreenEffect* m_effect;
@@ -36,4 +37,5 @@ private:
     TextureSampler* m_antiAliasTextureSampler;
 
     float m_offsetScale;
+    float m_extraBlur;
 };

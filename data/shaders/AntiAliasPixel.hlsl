@@ -11,7 +11,8 @@ SamplerState g_colourSampler : register(s1);
 
 cbuffer cbEffect : register(b4)
 {
-    float2  pixel_size : packoffset(c0);
+    float2  pixel_size;
+    float   extra_blur;
 };
 
 struct PS_INPUT
@@ -40,6 +41,9 @@ float4 main(PS_INPUT Input) : SV_TARGET
         t -= centre;
         factor += dot(t, t);
     }
+
+    // add on a default amount of blurring for general softening
+    factor += extra_blur;
 
     // accumulator
     float4 colour = float4(0, 0, 0, 0);

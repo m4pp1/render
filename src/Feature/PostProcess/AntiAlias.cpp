@@ -8,7 +8,8 @@
 #include "Texture/Texture.h"
 
 AntiAlias::AntiAlias(Device* device, Texture* normals)
-    :   m_offsetScale(0.7f)
+    :   m_offsetScale(0.55f)
+    ,   m_extraBlur(0.1f)
     ,   m_normals(normals)
 {
     std::vector<std::string> defines;
@@ -21,6 +22,7 @@ AntiAlias::AntiAlias(Device* device, Texture* normals)
     m_antiAliasTextureSampler = device->CreateTextureSampler(samplerSetup); // TODO: bad sampler? should we have a point sampler instead?
 
     RegisterRangedFloat("PostProc.AntiAlias.offsetScale", m_offsetScale, 0.01f, 1.0f);
+    RegisterRangedFloat("PostProc.AntiAlias.extraBlur", m_extraBlur, 0.0f, 2.0f);
 }
 
 AntiAlias::~AntiAlias()
@@ -39,6 +41,7 @@ void AntiAlias::RebuildPixelConstantBuffer()
 
     data->m_pixelSize.x = 1.0f / (float)device->GetWidth() * m_offsetScale;
     data->m_pixelSize.y = 1.0f / (float)device->GetHeight() * m_offsetScale;
+    data->m_extraBlur = m_extraBlur;
 
     device->Unmap(m_antiAliasConstantBuffer);
 }
