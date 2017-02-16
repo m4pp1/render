@@ -8,7 +8,7 @@
 #include "Texture/Texture.h"
 
 AntiAlias::AntiAlias(Device* device, Texture* normals)
-    :   m_offsetScale(1.0)
+    :   m_offsetScale(0.7f)
     ,   m_normals(normals)
 {
     std::vector<std::string> defines;

@@ -1,4 +1,5 @@
 // pretty literal copy from http://gamedevs.org/uploads/deferred-shading-tutorial.pdf
+// looks for normal discontinuities (so, edges), the larger the discontinuity the larger the area we'll sample for hte blur
 
 #include "Lighting.hlsl"
 
