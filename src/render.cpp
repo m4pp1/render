@@ -50,7 +50,7 @@ const char* g_models[] =
     "C:\\Users\\mappy\\Documents\\FX Composer 2\\Projects\\Project2\\Document1.dae",
     "models\\FX Composer\\Project2\\Document1.dae",
 };
-const char* g_forceModel = "models\\bob.md5mesh";
+const char* g_forceModel = "models\\acc\\PC_ShaoJun.psk";
 const int IDM_FirstModel = 5000; // seems out of the way of anything we create in resource editor
 HMENU g_modelMenu;
 bool g_forceReload = false;

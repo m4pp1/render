@@ -339,6 +339,9 @@
     <ClCompile Include="src\Feature\PostProcess\ToneMap.cpp">
       <Filter>Renderer\Feature\PostProcess</Filter>
     </ClCompile>
+    <ClCompile Include="src\Feature\PostProcess\SSAO.cpp">
+      <Filter>Renderer\Feature\PostProcess</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="src\Camera.h">
@@ -765,6 +768,9 @@
     <ClInclude Include="src\Feature\PostProcess\ToneMap.h">
       <Filter>Renderer\Feature\PostProcess</Filter>
     </ClInclude>
+    <ClInclude Include="src\Feature\PostProcess\SSAO.h">
+      <Filter>Renderer\Feature\PostProcess</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <None Include="src\contrib\assimp\include\color4.inl">
@@ -842,6 +848,9 @@
       <Filter>Shaders</Filter>
     </FxCompile>
     <FxCompile Include="data\shaders\ToneMapPixel.hlsl">
+      <Filter>Shaders</Filter>
+    </FxCompile>
+    <FxCompile Include="data\shaders\SSAOPixel.hlsl">
       <Filter>Shaders</Filter>
     </FxCompile>
   </ItemGroup>

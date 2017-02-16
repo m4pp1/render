@@ -39,6 +39,7 @@
 #include "Feature/PostProcess/ChromaticShift.h"
 #include "Feature/PostProcess/Toon.h"
 #include "Feature/PostProcess/ToneMap.h"
+#include "Feature/PostProcess/SSAO.h"
 #include "DeviceOptions.h"
 
 #include "contrib/DirectXTex/src/WICTextureLoader.h" // something portable accross win7 to win10 which also supports jpg
@@ -155,6 +156,11 @@ Device::Device(HWND hWnd, const unsigned int width, const unsigned int height, c
 
     #ifdef DEFERRED_LIGHTING
     m_deferredLighting = new DeferredLighting(this, lightingConfig);
+    #endif
+
+    #ifdef USE_SSAO
+    assert(m_deferredLighting);
+    m_effectStack->AddPostProcess(this, new SSAO(this, m_depthStencilTexture, m_deferredLighting->GetNormal()), true);
     #endif
 
     #ifdef TOON

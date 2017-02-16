@@ -5,7 +5,7 @@
 //--------------------------------------------------------------------------------------
 cbuffer cbPerFrame : register(b0)
 {
-    float4x4    g_matInvProjection      : packoffset(c1);
+    float4x4    g_matInvProjection      : packoffset(c0);
 };
 
 //--------------------------------------------------------------------------------------

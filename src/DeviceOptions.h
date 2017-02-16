@@ -9,6 +9,7 @@
 //#define DEVICE_USE_32BIT_FLOAT_TARGETS // otherwise use 16bit, which looks about as good
 
 #ifdef DEFERRED_LIGHTING // these use normals, so we need deferred render
+    #define USE_SSAO
     #define TOON
     #define ANTI_ALIAS
 #endif
