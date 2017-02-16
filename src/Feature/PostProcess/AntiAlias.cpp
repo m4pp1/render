@@ -8,20 +8,19 @@
 #include "Texture/Texture.h"
 
 AntiAlias::AntiAlias(Device* device, Texture* normals)
-    :   m_enabled(true)
+    :   m_offsetScale(1.0)
     ,   m_normals(normals)
 {
     std::vector<std::string> defines;
     m_effect = new FullScreenEffect(device, "GenericUVVertex.hlsl", "AntiAliasPixel.hlsl", defines);
 
-    AntiAliasConstantBuffer cb;
-    cb.m_pixelSize.x = 1.0f / (float)device->GetWidth();
-    cb.m_pixelSize.y = 1.0f / (float)device->GetHeight();
-
-    m_antiAliasConstantBuffer = device->CreateConstantBuffer(ResourceName("AACB"), &cb, sizeof(AntiAliasConstantBuffer), false);
+    m_antiAliasConstantBuffer = device->CreateConstantBuffer(ResourceName("AACB"), NULL, sizeof(AntiAliasConstantBuffer), true);
+    RebuildPixelConstantBuffer();
 
     TextureSamplerSetup samplerSetup;
     m_antiAliasTextureSampler = device->CreateTextureSampler(samplerSetup); // TODO: bad sampler? should we have a point sampler instead?
+
+    RegisterRangedFloat("PostProc.AntiAlias.offsetScale", m_offsetScale, 0.01f, 1.0f);
 }
 
 AntiAlias::~AntiAlias()
@@ -32,31 +31,33 @@ AntiAlias::~AntiAlias()
     delete m_effect;
 }
 
+void AntiAlias::RebuildPixelConstantBuffer()
+{
+    Device* device = Device::Get();
+
+    AntiAliasConstantBuffer* data = (AntiAliasConstantBuffer*)device->Map(m_antiAliasConstantBuffer);
+
+    data->m_pixelSize.x = 1.0f / (float)device->GetWidth() * m_offsetScale;
+    data->m_pixelSize.y = 1.0f / (float)device->GetHeight() * m_offsetScale;
+
+    device->Unmap(m_antiAliasConstantBuffer);
+}
+
 void AntiAlias::Render(Device* device, Texture* source, Texture* target)
 {
     ScopedDebugEvent marker(device, "AntiAlias");
 
-    m_enabled = (GetAsyncKeyState(VK_CONTROL) == 0);
+    // target: back buffer
+    Texture* mrt[] = { target };
+    device->SetRenderTargets(mrt, ARRAY_SIZE(mrt), NULL);
 
-    if (m_enabled)
-    {
-        // target: back buffer
-        Texture* mrt[] = { target };
-        device->SetRenderTargets(mrt, ARRAY_SIZE(mrt), NULL);
+    //
+    device->SetShaderResource(0, m_normals, m_antiAliasTextureSampler);
+    device->SetShaderResource(1, source, m_antiAliasTextureSampler);
 
-        //
-        device->SetShaderResource(0, m_normals, m_antiAliasTextureSampler);
-        device->SetShaderResource(1, source, m_antiAliasTextureSampler);
+    //
+    device->SetPixelConstantBuffer(Device::PixelConstantBufferID_PostProcess, m_antiAliasConstantBuffer);
 
-        //
-        device->SetPixelConstantBuffer(Device::PixelConstantBufferID_PostProcess, m_antiAliasConstantBuffer);
-
-        //
-        m_effect->Render(device);
-    }
-    else
-    {
-        // simple copy
-        device->CopyTexture(source, target);
-    }
+    //
+    m_effect->Render(device);
 }

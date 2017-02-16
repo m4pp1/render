@@ -2,6 +2,7 @@
 #pragma once
 
 #include "Feature/PostProcess/PostProcess.h"
+#include "Tweak/TweakClass.h"
 
 class Device;
 class FullScreenEffect;
@@ -9,7 +10,7 @@ class ConstantBuffer;
 class TextureSampler;
 class Texture;
 
-class AntiAlias : public PostProcess
+class AntiAlias : public PostProcess, public TweakClass
 {
 public:
     AntiAlias(Device* device, Texture* normals);
@@ -18,7 +19,11 @@ public:
     virtual const char* GetName() const { return "AntiAlias"; }
     virtual void Render(Device* device, Texture* source, Texture* target);
 
+    virtual void TweakEventRaised(int id) { RebuildPixelConstantBuffer(); }
+
 private:
+    void RebuildPixelConstantBuffer();
+
     Texture* m_normals;
 
     struct AntiAliasConstantBuffer
@@ -30,5 +35,5 @@ private:
     ConstantBuffer* m_antiAliasConstantBuffer;
     TextureSampler* m_antiAliasTextureSampler;
 
-    bool m_enabled;
+    float m_offsetScale;
 };

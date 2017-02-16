@@ -28,7 +28,7 @@ float4 main(PS_INPUT Input) : SV_TARGET
     };
 
     // sample centre
-    float3 centre = g_normalTexture.Sample(g_normalSampler, Input.uv).xyz;
+    float3 centre = UnpackNormal(g_normalTexture.Sample(g_normalSampler, Input.uv).xyz);
     float factor = 0;
 
     // sample 4 neighbours (these could be non-dependant reads)
