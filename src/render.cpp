@@ -49,8 +49,9 @@ const char* g_models[] =
     "models\\acc\\PC_Orelov.psk",
     "C:\\Users\\mappy\\Documents\\FX Composer 2\\Projects\\Project2\\Document1.dae",
     "models\\FX Composer\\Project2\\Document1.dae",
+    "models\\alex\\Alex.FBX",
 };
-const char* g_forceModel = "models\\acc\\PC_ShaoJun.psk";
+const char* g_forceModel = "models\\alex\\Alex.FBX";
 const int IDM_FirstModel = 5000; // seems out of the way of anything we create in resource editor
 HMENU g_modelMenu;
 bool g_forceReload = false;
@@ -355,6 +356,12 @@ redo:
             g_cameraRot = DirectX::XMFLOAT3(2.16f, 0, 0.17f);
             g_cameraZoom = 4.56f;
             sceneHasLights = true;
+        }
+        else if (strstr(name, "Alex.FBX"))
+        {
+            g_cameraRot = DirectX::XMFLOAT3((float)-M_PI, 0, 0);
+            g_cameraZoom = 30.0f;
+            ambient = 0.3f;
         }
 
         scene.Import(name, loadFlags);

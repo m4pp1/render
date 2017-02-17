@@ -8,6 +8,7 @@ enum AssImpLoaderHacks
     LadyBirdMissingCubeMap,
     UntexturedBox,
     FXComposerSphere,
+    AlexWithGarbageDiffuse,
 
     num_AssImpLoaderHacks
 };

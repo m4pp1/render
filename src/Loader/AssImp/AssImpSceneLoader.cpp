@@ -58,6 +58,10 @@ void RecursiveImport(const char* filename, const aiScene* srcScene, const aiNode
 
         char materialName[256]; // aiGetMaterialString(data, AI_MATKEY_NAME, &name) returns error
         sprintf_s(materialName, "%s-material#%d", filename, srcMeshMaterialId);
+
+        if (AssImpLoaderHack_Get() == AlexWithGarbageDiffuse && !strcmp(materialName, "Alex.FBX-material#0"))
+            continue; // first model is a nose without any normals, for some reason. model has a nose elsewhere
+
         Material* dstMaterial = AssImpLoadMaterial(srcMaterial, materialName);
 
         Mesh* dstMesh = AssImpLoadMesh(srcMesh, srcMaterial, dstMaterial, srcScene, srcNode);

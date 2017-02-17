@@ -216,6 +216,53 @@ Material* AssImpLoadMaterial(aiMaterial* data, const std::string& name)
             material->SetMaterialSlotData(MaterialSlotID_Diffuse0, textureSetup);
         }
 
+        // bodge in the unreferenced specular maps
+        if (AssImpLoaderHack_Get() == AlexWithGarbageDiffuse)
+        {
+            if (data->GetTextureCount(aiTextureType_DIFFUSE) == 1)
+            {
+                TextureSetup textureSetup;
+                PopulateTextureSetup(textureSetup, data, aiTextureType_DIFFUSE, 0);
+
+                size_t diffuseLen = strlen(textureSetup.m_path.c_str());
+
+                const char* suffix = "_dm.dds";
+                size_t suffixLen = strlen(suffix);
+
+                char* diffuseSuffix = (char*)textureSetup.m_path.c_str() + diffuseLen - suffixLen;
+
+                // if it has a diffuse map
+                if (diffuseLen > suffixLen && !strcmp(diffuseSuffix, suffix))
+                {
+                    // add a specular map
+                    diffuseSuffix[1] = 's'; // change _dm.dds to _sm.dds
+
+                    material->SetMaterialSlotData(MaterialSlotID_Specular0, textureSetup);
+
+                    float spec = (strstr(textureSetup.m_path.c_str(), "head")) ? 0.2f : 1.0f;
+                    pixelData->m_matSpecularColourShininess.x = spec;
+                    pixelData->m_matSpecularColourShininess.y = spec;
+                    pixelData->m_matSpecularColourShininess.z = spec;
+
+                    // go for a more spread out highlight
+                    pixelData->m_matSpecularColourShininess.w = 4.0f; // 2.0f;
+                }
+
+                // if it does't have a normal map (for some reason the outer jacket is missing it), add it
+                if (material->GetMaterialSlotData(MaterialSlotID_Height0) == NULL)
+                {
+                    // add a specular map
+                    diffuseSuffix[1] = 'n'; // change _dm.dds to _sm.dds
+
+                    material->SetMaterialSlotData(MaterialSlotID_Height0, textureSetup);
+                }
+
+                // jacket texture seems to get lost without this
+                pixelData->m_matAmbientColour.x = pixelData->m_matAmbientColour.y = pixelData->m_matAmbientColour.z = 0.7f; // 0.588
+                pixelData->m_matDiffuseColour.x = pixelData->m_matDiffuseColour.y = pixelData->m_matDiffuseColour.z = 1.0f; // 0.588
+            }
+        }
+
         // finalise
         material->UpdateConstantBufferDataFromCache();
     }

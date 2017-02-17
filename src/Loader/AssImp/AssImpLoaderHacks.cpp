@@ -28,6 +28,10 @@ void AssImpLoaderHack_Set(const char* sceneFilename)
     {
         g_assImpLoaderHack = FXComposerSphere;
     }
+    else if (!strcmp(sceneFilename, "Alex.FBX"))
+    {
+        g_assImpLoaderHack = AlexWithGarbageDiffuse;
+    }
 }
 
 AssImpLoaderHacks AssImpLoaderHack_Get()

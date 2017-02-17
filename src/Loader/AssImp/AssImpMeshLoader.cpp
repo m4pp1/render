@@ -29,6 +29,9 @@ void AddMaterialSlotDefinesIfPresent(const char* name, const MaterialSlotData* s
         if (AssImpLoaderHack_Get() == KarenMeshWithInvalidUVChannel)
             channel = 0;
 
+        //if (AssImpLoaderHack_Get() == AlexWithGarbageDiffuse && !mesh->GetNumUVChannels())
+        //    return;
+
         assert(channel < mesh->GetNumUVChannels());
 
         vertexSetup.AddTextureDefines(name, channel);
