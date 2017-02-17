@@ -304,10 +304,10 @@ void DeferredLighting::ApplyLighting(Texture* lightTarget, Texture* depthStencil
     m_device->PushDepthStencilState(m_lightingDepthStencilState, 0x80);
 
     // setup source textures (see DeferredLightingPixel.hlsl texture definitions)
-    m_device->SetShaderResource(0, m_targetDiffuse, m_textureSampler);
-    m_device->SetShaderResource(1, m_targetSpecular, m_textureSampler);
-    m_device->SetShaderResource(2, m_targetNormal, m_textureSampler);
-    m_device->SetShaderResource(3, depthStencilTexture, m_textureSampler);
+    m_device->SetPixelShaderResource(0, m_targetDiffuse, m_textureSampler);
+    m_device->SetPixelShaderResource(1, m_targetSpecular, m_textureSampler);
+    m_device->SetPixelShaderResource(2, m_targetNormal, m_textureSampler);
+    m_device->SetPixelShaderResource(3, depthStencilTexture, m_textureSampler);
 
     // set constant buffers
     m_device->SetVertexConstantBuffer(0, m_lightingVertexConstantBuffer);

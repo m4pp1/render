@@ -67,9 +67,9 @@ void ChromaticShift::Render(Device* device, Texture* in, Texture* out)
 
         // inputs
         #ifdef TEST_IMAGE
-        device->SetShaderResource(0, m_testImage, m_textureSampler);
+        device->SetPixelShaderResource(0, m_testImage, m_textureSampler);
         #else
-        device->SetShaderResource(0, in, m_textureSampler);
+        device->SetPixelShaderResource(0, in, m_textureSampler);
         #endif
 
         //

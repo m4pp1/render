@@ -92,7 +92,7 @@ void Bloom::Blur(Device* device, Texture* inBuffer, Texture* outBuffer, float xM
     }
     device->SetPixelConstantBuffer(Device::PixelConstantBufferID_PostProcess, m_blurPixelConstantBuffer);
 
-    device->SetShaderResource(0, inBuffer, m_blurTextureSampler);
+    device->SetPixelShaderResource(0, inBuffer, m_blurTextureSampler);
 
     m_blurEffect->Render(device);
 }
@@ -102,7 +102,7 @@ void Bloom::Add(Device* device, Texture* vBlur, Texture* outBuffer)
     Texture* mrt[] = { outBuffer };
     device->SetRenderTargets(mrt, ARRAY_SIZE(mrt), NULL);
 
-    device->SetShaderResource(0, vBlur, m_blurTextureSampler);
+    device->SetPixelShaderResource(0, vBlur, m_blurTextureSampler);
 
     device->PushBlendState(m_addBlend);
     device->RenderFullScreenShader(Device::FullScreenShader_CopyRRR);
