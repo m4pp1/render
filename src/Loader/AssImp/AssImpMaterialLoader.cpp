@@ -153,6 +153,9 @@ Material* AssImpLoadMaterial(aiMaterial* data, const std::string& name)
                        textureSetup.m_forceLinear = true;
                     }
 
+                    if (AssImpLoaderHack_Get() == LaraCroftNormalsMarkedAsHeightMaps && texType == aiTextureType_HEIGHT)
+                        texType = aiTextureType_NORMALS;
+
                     MaterialSlotID materialSlotID = Convert(texType, t);
                     material->SetMaterialSlotData(materialSlotID, textureSetup);
                 }
@@ -261,6 +264,21 @@ Material* AssImpLoadMaterial(aiMaterial* data, const std::string& name)
                 pixelData->m_matAmbientColour.x = pixelData->m_matAmbientColour.y = pixelData->m_matAmbientColour.z = 0.7f; // 0.588
                 pixelData->m_matDiffuseColour.x = pixelData->m_matDiffuseColour.y = pixelData->m_matDiffuseColour.z = 1.0f; // 0.588
             }
+        }
+
+        if (AssImpLoaderHack_Get() == OlgaZeroSpecular)
+        {
+            float spec = 1.0f;
+            
+            if (materialSetup.m_name == "Material__1090")
+            {
+                spec = 0.2f; // lower spec for face
+                //pixelData->m_matSpecularColourShininess.w = 100.0f;
+            }
+
+            pixelData->m_matSpecularColourShininess.x = spec;
+            pixelData->m_matSpecularColourShininess.y = spec;
+            pixelData->m_matSpecularColourShininess.z = spec;
         }
 
         // finalise

@@ -625,6 +625,11 @@ Texture* Device::CreateTexture(const std::string& filename, const bool isCubeMap
     {
         std::wstring wName;
         wName.assign(filename.begin(), filename.end()); // thanks http://blog.mijalko.com/2008/06/convert-stdstring-to-stdwstring.html
+
+        for (std::wstring::iterator iter = wName.begin(); iter != wName.end(); ++iter)
+            if (*iter == '\\')
+                *iter = '/';
+
         ID3D11ShaderResourceView* view = LoadTexture(wName.c_str(), forceLinear);
 
         if (view)

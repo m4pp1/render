@@ -32,6 +32,14 @@ void AssImpLoaderHack_Set(const char* sceneFilename)
     {
         g_assImpLoaderHack = AlexWithGarbageDiffuse;
     }
+    else if (!strcmp(sceneFilename, "Lara_Croft.obj"))
+    {
+        g_assImpLoaderHack = LaraCroftNormalsMarkedAsHeightMaps;
+    }
+    else if (!strcmp(sceneFilename, "olga.obj"))
+    {
+        g_assImpLoaderHack = OlgaZeroSpecular;
+    }
 }
 
 AssImpLoaderHacks AssImpLoaderHack_Get()

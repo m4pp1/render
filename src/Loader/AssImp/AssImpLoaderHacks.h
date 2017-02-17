@@ -9,6 +9,8 @@ enum AssImpLoaderHacks
     UntexturedBox,
     FXComposerSphere,
     AlexWithGarbageDiffuse,
+    LaraCroftNormalsMarkedAsHeightMaps,
+    OlgaZeroSpecular,
 
     num_AssImpLoaderHacks
 };
