@@ -84,11 +84,11 @@ void Toon::Render(Device* device, Texture* source, Texture* target)
         device->SetRenderTargets(mrt, ARRAY_SIZE(mrt), NULL);
 
         // set sources
-        device->SetShaderResource(0, source, m_ToonTextureSampler);
-        device->SetShaderResource(1, m_diffuse, m_ToonTextureSampler);
-        device->SetShaderResource(2, m_normals, m_ToonTextureSampler);
-        device->SetShaderResource(3, m_depthStencil, m_ToonTextureSampler);
-        device->SetShaderResource(4, m_toonLumTexture, m_ToonTextureSampler);
+        device->SetPixelShaderResource(0, source, m_ToonTextureSampler);
+        device->SetPixelShaderResource(1, m_diffuse, m_ToonTextureSampler);
+        device->SetPixelShaderResource(2, m_normals, m_ToonTextureSampler);
+        device->SetPixelShaderResource(3, m_depthStencil, m_ToonTextureSampler);
+        device->SetPixelShaderResource(4, m_toonLumTexture, m_ToonTextureSampler);
 
         // update constant buffer from our cache
         device->SetPixelConstantBuffer(Device::PixelConstantBufferID_PostProcess, m_ToonConstantBuffer);

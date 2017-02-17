@@ -17,6 +17,7 @@
 #include "DebugUtil/Text.h"
 #include "Light/Light.h"
 #include "Resources/Resources.h"
+#include "Terrain/Terrain.h"
 
 #include <math.h>
 #include <windowsx.h>
@@ -27,6 +28,7 @@ float ambient = 0.2f;
 
 //#define GLOBAL_POS_LIGHT
 //#define SKINANDBONES_REF_TEST
+#define TERRAIN_TEST
 
 const char* g_models[] =
 {
@@ -319,8 +321,10 @@ redo:
         //TweakSystem::Get().Dump();
         #endif
 
-#ifdef SKINANDBONES_REF_TEST
+#if defined(SKINANDBONES_REF_TEST)
         SceneObject* obj = scene.Import("models\\box.ms3d"); g_cameraZoom = 20.0f;
+#elif defined(TERRAIN_TEST)
+        Terrain terrain(&device, "0011-emergent-landscapes.jpg");
 #else
         g_cameraRot = DirectX::XMFLOAT3(0, 0, 0);
         g_cameraZoom = 0;
@@ -587,6 +591,10 @@ redo:
 
             scene.Update(dt);
             scene.Render(&device);
+
+            #ifdef TERRAIN_TEST
+            terrain.Render(&device);
+            #endif
 
             device.ApplyDeferredLighting();
 

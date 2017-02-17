@@ -173,7 +173,8 @@ public:
     void SetTopology(Topology topology);
 
     void ClearShaderResources();
-    void SetShaderResource(const UINT slot, Texture* texture, TextureSampler* sampler);
+    void SetVertexShaderResource(const UINT slot, Texture* texture, TextureSampler* sampler);
+    void SetPixelShaderResource(const UINT slot, Texture* texture, TextureSampler* sampler);
     void SetMaterial(Material* material);
 
     void PushBlendState(BlendState* state);

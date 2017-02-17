@@ -110,6 +110,9 @@
     <Filter Include="Renderer\Tweak\TweakSystem">
       <UniqueIdentifier>{8e019445-2f6e-4477-88be-c4a473f1c24c}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Renderer\Terrain">
+      <UniqueIdentifier>{b8c2f7fb-ae70-424c-bf88-aeadb6fb29f9}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <Text Include="ReadMe.txt" />
@@ -341,6 +344,12 @@
     </ClCompile>
     <ClCompile Include="src\Feature\PostProcess\SSAO.cpp">
       <Filter>Renderer\Feature\PostProcess</Filter>
+    </ClCompile>
+    <ClCompile Include="src\Terrain\Terrain.cpp">
+      <Filter>Renderer\Terrain</Filter>
+    </ClCompile>
+    <ClCompile Include="src\Maths\NormalHelp.cpp">
+      <Filter>Renderer\Maths</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
@@ -771,6 +780,12 @@
     <ClInclude Include="src\Feature\PostProcess\SSAO.h">
       <Filter>Renderer\Feature\PostProcess</Filter>
     </ClInclude>
+    <ClInclude Include="src\Terrain\Terrain.h">
+      <Filter>Renderer\Terrain</Filter>
+    </ClInclude>
+    <ClInclude Include="src\Maths\NormalHelp.h">
+      <Filter>Renderer\Maths</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <None Include="src\contrib\assimp\include\color4.inl">
@@ -851,6 +866,12 @@
       <Filter>Shaders</Filter>
     </FxCompile>
     <FxCompile Include="data\shaders\SSAOPixel.hlsl">
+      <Filter>Shaders</Filter>
+    </FxCompile>
+    <FxCompile Include="data\shaders\TerrainVertex.hlsl">
+      <Filter>Shaders</Filter>
+    </FxCompile>
+    <FxCompile Include="data\shaders\TerrainPixel.hlsl">
       <Filter>Shaders</Filter>
     </FxCompile>
   </ItemGroup>

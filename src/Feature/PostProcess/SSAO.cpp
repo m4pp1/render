@@ -99,10 +99,10 @@ void SSAO::Render(Device* device, Texture* source, Texture* target)
 
     device->SetPixelConstantBuffer(Device::PixelConstantBufferID_PostProcess, m_pixelConstantBuffer);
 
-    device->SetShaderResource(0, source, m_textureSampler);
-    device->SetShaderResource(1, m_randomNormalTexture, m_randomSampler);
-    device->SetShaderResource(2, m_depthTexture, m_depthSampler);
-    device->SetShaderResource(3, m_normalTexture, m_textureSampler);
+    device->SetPixelShaderResource(0, source, m_textureSampler);
+    device->SetPixelShaderResource(1, m_randomNormalTexture, m_randomSampler);
+    device->SetPixelShaderResource(2, m_depthTexture, m_depthSampler);
+    device->SetPixelShaderResource(3, m_normalTexture, m_textureSampler);
 
     m_effect->Render(device);
 }

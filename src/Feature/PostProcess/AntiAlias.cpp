@@ -55,8 +55,8 @@ void AntiAlias::Render(Device* device, Texture* source, Texture* target)
     device->SetRenderTargets(mrt, ARRAY_SIZE(mrt), NULL);
 
     //
-    device->SetShaderResource(0, m_normals, m_antiAliasTextureSampler);
-    device->SetShaderResource(1, source, m_antiAliasTextureSampler);
+    device->SetPixelShaderResource(0, m_normals, m_antiAliasTextureSampler);
+    device->SetPixelShaderResource(1, source, m_antiAliasTextureSampler);
 
     //
     device->SetPixelConstantBuffer(Device::PixelConstantBufferID_PostProcess, m_antiAliasConstantBuffer);

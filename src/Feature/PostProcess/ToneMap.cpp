@@ -209,7 +209,7 @@ void ToneMap::Render(Device* device, Texture* in, Texture* out)
     device->SetRenderTargets(mrt, ARRAY_SIZE(mrt), NULL);
 
     // inputs
-    device->SetShaderResource(0, in, m_textureSampler);
+    device->SetPixelShaderResource(0, in, m_textureSampler);
 
     //
     m_effect->Render(device);

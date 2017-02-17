@@ -928,7 +928,7 @@ ID3D11ShaderResourceView* Device::LoadTexture(LPCTSTR srcFile, const bool forceL
         unsigned int loadFlags = DirectX::WIC_LOADER_FORCE_SRGB;
 
         if (forceLinear)
-            loadFlags = 0;
+            loadFlags = DirectX::WIC_LOADER_IGNORE_SRGB;
 
         HRESULT hr = DirectX::CreateWICTextureFromFileEx(
             m_device,
@@ -1573,7 +1573,16 @@ void Device::ClearShaderResources()
     m_immediateContext->PSSetShaderResources(0, MaxRenderTargets, &rtv[0]);
 }
 
-void Device::SetShaderResource(const UINT slot, Texture* texture, TextureSampler* sampler)
+void Device::SetVertexShaderResource(const UINT slot, Texture* texture, TextureSampler* sampler)
+{
+    DX11Texture* nativeTexture = (DX11Texture*)texture;
+    DX11TextureSampler* nativeSampler = (DX11TextureSampler*)sampler;
+
+    m_immediateContext->VSSetShaderResources((UINT)slot, 1, &nativeTexture->m_shaderResourceView);
+    m_immediateContext->VSSetSamplers((UINT)slot, 1, &nativeSampler->m_samplerState);
+}
+
+void Device::SetPixelShaderResource(const UINT slot, Texture* texture, TextureSampler* sampler)
 {
     DX11Texture* nativeTexture = (DX11Texture*)texture;
     DX11TextureSampler* nativeSampler = (DX11TextureSampler*)sampler;
@@ -1592,7 +1601,7 @@ void Device::SetMaterial(Material* material)
 
         if (slotData)
         {
-            SetShaderResource(i, slotData->m_texture, slotData->m_sampler);
+            SetPixelShaderResource(i, slotData->m_texture, slotData->m_sampler);
         }
     }
 }
