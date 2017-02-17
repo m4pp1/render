@@ -110,6 +110,9 @@
     <Filter Include="Renderer\Tweak\TweakSystem">
       <UniqueIdentifier>{8e019445-2f6e-4477-88be-c4a473f1c24c}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Renderer\Terrain">
+      <UniqueIdentifier>{c3f394aa-69fa-44ae-afce-4ef0cbfa84f6}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <Text Include="ReadMe.txt" />
@@ -341,6 +344,9 @@
     </ClCompile>
     <ClCompile Include="src\Feature\PostProcess\SSAO.cpp">
       <Filter>Renderer\Feature\PostProcess</Filter>
+    </ClCompile>
+    <ClCompile Include="src\Terrain\Terrain.cpp">
+      <Filter>Renderer\Terrain</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
@@ -770,6 +776,9 @@
     </ClInclude>
     <ClInclude Include="src\Feature\PostProcess\SSAO.h">
       <Filter>Renderer\Feature\PostProcess</Filter>
+    </ClInclude>
+    <ClInclude Include="src\Terrain\Terrain.h">
+      <Filter>Renderer\Terrain</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>

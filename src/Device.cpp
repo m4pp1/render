@@ -928,7 +928,7 @@ ID3D11ShaderResourceView* Device::LoadTexture(LPCTSTR srcFile, const bool forceL
         unsigned int loadFlags = DirectX::WIC_LOADER_FORCE_SRGB;
 
         if (forceLinear)
-            loadFlags = 0;
+            loadFlags = DirectX::WIC_LOADER_IGNORE_SRGB;
 
         HRESULT hr = DirectX::CreateWICTextureFromFileEx(
             m_device,
