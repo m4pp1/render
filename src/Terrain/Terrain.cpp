@@ -17,7 +17,7 @@
 
 float Terrain::m_scale = 20.0f;
 float Terrain::m_heightScale = 1.0f;
-float Terrain::m_normalScale = 16.0f; // extreme!
+float Terrain::m_normalScale = 8.0f; // extreme!
 int Terrain::m_subDiv = 2048;
 
 Terrain::Terrain(Device* device, const char* textureFilename)
@@ -62,7 +62,7 @@ Terrain::Terrain(Device* device, const char* textureFilename)
             float xf = (uf * m_scale) - (m_scale / 2.0f);
             float zf = (vf * m_scale) - (m_scale / 2.0f);
 
-            v->m_pos = DirectX::XMFLOAT3(xf, 0.0f, zf);
+            v->m_pos = DirectX::XMFLOAT3(xf, 0.0f, zf * -1.0f);
 
             v->m_uv = DirectX::XMFLOAT2(uf, vf);
 
