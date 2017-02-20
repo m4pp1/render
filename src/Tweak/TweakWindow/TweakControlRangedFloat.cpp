@@ -149,7 +149,7 @@ bool TweakControlRangedFloat::WndProc(HWND hWnd, UINT message, WPARAM wParam, LP
             float minVal, maxVal;
             GetMinMax(minVal, maxVal);
 
-            temp = (temp + minVal) * (maxVal - minVal);
+            temp = minVal + (temp * (maxVal - minVal));
 
             Set(temp);
 
