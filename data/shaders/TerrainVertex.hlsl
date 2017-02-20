@@ -8,6 +8,8 @@ cbuffer cbPerObjectGeneric : register(b1)
 cbuffer cbData : register(b4)
 {
     float       g_scale;
+    float       g_normalScale;
+    float       g_pixelSize;
 };
 
 Texture2D    g_heightTexture : register(t0);
@@ -22,6 +24,7 @@ struct VertexIn
 struct VertexOut
 {
     float4      pos     : SV_POSITION;
+    float3      normal  : NORMAL;
     float       height  : TEXCOORD0;
 };
 
@@ -30,14 +33,37 @@ VertexOut main( VertexIn Input )
     VertexOut Output;
 
     float height = g_heightTexture.SampleLevel(g_heightSampler, Input.uv, 0).r;
-
     Input.pos.y = height * g_scale;
 
+    //
     Output.pos = float4(Input.pos, 1);
     Output.pos = mul(Output.pos, g_mWorldViewProjection);
 
+    //
     float maxHeight = (float)146 / (float)255;
     Output.height = height / maxHeight;
+
+    //
+    float2 offsets[4] =
+    {
+        float2(-1, 0),
+        float2(1, 0),
+        float2(0, 1),
+        float2(0,-1)
+    };
+
+    float heightT = g_heightTexture.SampleLevel(g_heightSampler, Input.uv + offsets[0] * g_pixelSize, 0).r / maxHeight;
+    float heightB = g_heightTexture.SampleLevel(g_heightSampler, Input.uv + offsets[1] * g_pixelSize, 0).r / maxHeight;
+    float heightL = g_heightTexture.SampleLevel(g_heightSampler, Input.uv + offsets[2] * g_pixelSize, 0).r / maxHeight;
+    float heightR = g_heightTexture.SampleLevel(g_heightSampler, Input.uv + offsets[3] * g_pixelSize, 0).r / maxHeight;
+
+    float3 normal;
+    normal.x = (heightR - heightL) * g_scale * g_normalScale;
+    normal.z = (heightB - heightT) * g_scale * g_normalScale; 
+    normal.y = 1.0f - sqrt((normal.x*normal.x) + (normal.z * normal.z));
+    normal = normalize(normal);
+
+    Output.normal = mul(normal, (float3x3)g_mWorldView);
 
     return Output;
 }

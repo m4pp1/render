@@ -146,6 +146,16 @@ public:
         m_global.m_isPoint = false;
         #endif
 
+        #ifdef SKINANDBONES_REF_TEST
+        m_global.m_vector = DirectX::XMFLOAT3(-1000.0f, 200.0f, 0);
+        m_global.m_worldSpaceDirectional = true;
+        #endif
+
+        #ifdef TERRAIN_TEST
+        m_global.m_vector = DirectX::XMFLOAT3(0.25f, 0.06f, -0.45f);
+        m_global.m_worldSpaceDirectional = true;
+        #endif
+
         m_global.m_colour = DirectX::XMFLOAT3(1.0f, 1.0f, 1.0f);
     }
 
@@ -153,6 +163,7 @@ public:
     {
         RegisterRangedFloat("GlobalLight.Ambient", ambient, 0, 1);
         RegisterRangedFloat3("GlobalLight.Colour", m_global.m_colour, TweakClass::AxisType_RGB, 0, 1);
+        RegisterRangedFloat3("GlobalLight.Vector", m_global.m_vector, TweakClass::AxisType_XYZ, -1, 1);
         RegisterBool("GlobalLight.WorldSpace", m_global.m_worldSpaceDirectional);
     }
 
@@ -163,14 +174,6 @@ public:
         #ifdef GLOBAL_POS_LIGHT
         #else
         m_global.SetName(m_global.m_isPoint ? "WorldPosLight" : (m_global.m_worldSpaceDirectional ? "WorldDirLight" : "ViewDirLight"));
-
-        #ifdef SKINANDBONES_REF_TEST
-        worldSpaceLight = true;
-        #endif
-        #endif
-
-        #ifdef SKINANDBONES_REF_TEST
-        m_global.m_vector = DirectX::XMFLOAT3(-1000.0f, 200.0f, 0);
         #endif
 
         device.SetGlobalLights(ambientLight, &m_global, 1);

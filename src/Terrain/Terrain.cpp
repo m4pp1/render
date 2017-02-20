@@ -16,8 +16,9 @@
 #include "Buffer/ConstantBuffer.h"
 
 float Terrain::m_scale = 20.0f;
-float Terrain::m_heightScale = 0.5f;
-int Terrain::m_subDiv = 1024;
+float Terrain::m_heightScale = 1.0f;
+float Terrain::m_normalScale = 16.0f; // extreme!
+int Terrain::m_subDiv = 2048;
 
 Terrain::Terrain(Device* device, const char* textureFilename)
 {
@@ -31,6 +32,8 @@ Terrain::Terrain(Device* device, const char* textureFilename)
 
     ShaderCodeSetup vertexSetup(ShaderType_Vertex, "TerrainVertex.hlsl", true);
     ShaderCodeSetup pixelSetup(ShaderType_Pixel, "TerrainPixel.hlsl", true);
+
+    pixelSetup.AddDefine("LIGHTING", "1");
 
     std::unique_ptr<ShaderCode> vertexShaderCode = std::unique_ptr<ShaderCode>(device->Compile(vertexSetup));
     std::unique_ptr<ShaderCode> pixelShaderCode = std::unique_ptr<ShaderCode>(device->Compile(pixelSetup));
@@ -105,9 +108,11 @@ Terrain::Terrain(Device* device, const char* textureFilename)
     // constant buffer
     m_vertexConstantBuffer = device->CreateConstantBuffer(ResourceName("TerrainVCB"), NULL, sizeof(VertexCB), true);
 
-    VertexCB* cb = (VertexCB*)device->Map(m_vertexConstantBuffer);
-    cb->m_scale = m_heightScale;
-    device->Unmap(m_vertexConstantBuffer);
+    RebuildPixelConstantBuffer();
+
+    //
+    RegisterRangedFloat("Terrain.HeightScale", m_heightScale, 0.5f, 4.0f);
+    RegisterRangedFloat("Terrain.NormalScale", m_normalScale, 0.1f, 2.0f);
 }
 
 Terrain::~Terrain()
@@ -121,6 +126,17 @@ Terrain::~Terrain()
     delete m_pixelShader;
     
     delete m_vertexConstantBuffer;
+}
+
+void Terrain::RebuildPixelConstantBuffer()
+{
+    Device* device = Device::Get();
+
+    VertexCB* cb = (VertexCB*)device->Map(m_vertexConstantBuffer);
+    cb->m_scale = m_heightScale;
+    cb->m_normalScale = m_normalScale;
+    cb->m_pixelSize = 1.0f / m_subDiv;
+    device->Unmap(m_vertexConstantBuffer);
 }
 
 void Terrain::Render(Device* device)

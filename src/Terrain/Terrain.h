@@ -1,6 +1,8 @@
 #include "stdafx.h"
 #pragma once
 
+#include "Tweak/TweakClass.h"
+
 class Device;
 class Texture;
 class TextureSampler;
@@ -10,7 +12,7 @@ class VertexBuffer;
 class IndexBuffer;
 class ConstantBuffer;
 
-class Terrain
+class Terrain : public TweakClass
 {
 public:
     Terrain(Device* device, const char* textureFilename);
@@ -18,8 +20,13 @@ public:
 
     void Render(Device* device);
 
+    virtual void TweakEventRaised(int id) { RebuildPixelConstantBuffer(); }
+
 private:
+    void RebuildPixelConstantBuffer();
+
     static float m_scale;
+    static float m_normalScale;
     static float m_heightScale;
     static int m_subDiv;
 
@@ -32,6 +39,8 @@ private:
     struct VertexCB
     {
         float               m_scale;
+        float               m_normalScale;
+        float               m_pixelSize;
     };
 
     Texture*        m_heightMap;
