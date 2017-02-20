@@ -10,6 +10,13 @@ cbuffer cbData : register(b4)
     float       g_scale;
     float       g_normalScale;
     float       g_pixelSize;
+    float       g_padding;
+    //float       g_textureTiling[5];
+    float       g_textureTiling0;
+    float       g_textureTiling1;
+    float       g_textureTiling2;
+    float       g_textureTiling3;
+    float       g_textureTiling4;
 };
 
 Texture2D    g_heightTexture : register(t0);
@@ -26,6 +33,11 @@ struct VertexOut
     float4      pos     : SV_POSITION;
     float3      normal  : NORMAL;
     float       height  : TEXCOORD0;
+    float2      uv0     : TEXCOORD1;
+    float2      uv1     : TEXCOORD2;
+    float2      uv2     : TEXCOORD3;
+    float2      uv3     : TEXCOORD4;
+    float2      uv4     : TEXCOORD5;
 };
 
 VertexOut main( VertexIn Input )
@@ -65,5 +77,13 @@ VertexOut main( VertexIn Input )
 
     Output.normal = mul(normal, (float3x3)g_mWorldView);
 
+    //
+    Output.uv0 = Input.uv * g_textureTiling0;
+    Output.uv1 = Input.uv * g_textureTiling1;
+    Output.uv2 = Input.uv * g_textureTiling2;
+    Output.uv3 = Input.uv * g_textureTiling3;
+    Output.uv4 = Input.uv * g_textureTiling4;
+
+    //
     return Output;
 }
