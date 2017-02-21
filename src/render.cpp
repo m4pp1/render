@@ -593,7 +593,8 @@ redo:
                 device.SetDeferredLights(NULL, 0);
             #endif
 
-            Locators::Queue(DirectX::XMMatrixIdentity());
+            DirectX::XMMATRIX matrix = DirectX::XMMatrixTranslationFromVector(sceneCentre);
+            Locators::Queue(matrix);
 
             scene.Update(dt);
             scene.Render(&device);

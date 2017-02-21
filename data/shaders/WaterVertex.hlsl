@@ -57,8 +57,6 @@ VertexOut main( VertexIn input )
 
     // opacity
     float groundHeight = g_heightTexture.SampleLevel(g_heightSampler, input.uv, 0).r;
-    float maxHeight = (float)146 / (float)255;
-    groundHeight = groundHeight / maxHeight;
 
     output.opacity = saturate((input.pos.y - groundHeight) / g_opacityControl + g_opacityBoost);
 

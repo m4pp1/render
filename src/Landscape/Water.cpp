@@ -124,8 +124,8 @@ Water::Water(Device * device, const char* heightmapTextureFilename)
     m_vertexCBCopy.m_time = 0.0f;
     m_vertexCBCopy.m_tiling = 4.0f;
     m_vertexCBCopy.m_roughnessBoost = 0.07f;
-    m_vertexCBCopy.m_opacityControl = 0.4f;
-    m_vertexCBCopy.m_opacityBoost = 1.0f;
+    m_vertexCBCopy.m_opacityControl = 0.18f;
+    m_vertexCBCopy.m_opacityBoost = 0.8f;
 
     // pixel constant buffer
     m_pixelConstantBuffer = device->CreateConstantBuffer(ResourceName("WaterPCB"), NULL, sizeof(PixelCB), true);
