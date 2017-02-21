@@ -95,6 +95,9 @@ PS_OUTPUT main(PixelIn Input)
     float4 colour = g_colourTexture.Sample(g_colourSampler, float2(Input.height, 0));
 #else
 
+    Input.normal = normalize(Input.normal);
+    Input.normalWorld = normalize(Input.normalWorld);
+
     #if 1 // texture samples
     float4 colour0 = TextureSample(g_colourTexture0, g_colourSampler0, Input.uv0, Input.normalWorld);
     float4 colour1 = TextureSample(g_colourTexture1, g_colourSampler1, Input.uv1, Input.normalWorld);

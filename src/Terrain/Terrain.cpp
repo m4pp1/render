@@ -22,13 +22,13 @@ float Terrain::m_heightScale = 1.0f;
 float Terrain::m_normalScale = 8.0f; // extreme!
 float Terrain::m_textureTiling[Terrain::num_BlendTexture] =
 {
-    128.0f, 
-    128.0f, 
-    16.0f, 
-    32.0f
+    1.0f, // sand
+    3.0f, // grass
+    1.0f, 
+    1.0f
 };
 int Terrain::m_subDiv = 1024;
-float Terrain::m_forceRockAngle = 0.8f;
+float Terrain::m_forceRockAngle = 0.44f;
 
 const char* Terrain::m_blendTextureFilename[Terrain::num_BlendTexture]
 {
@@ -89,8 +89,8 @@ Terrain::Terrain(Device* device, const char* textureFilename)
             float uf = (float)x / (float)m_subDiv;
             float vf = (float)z / (float)m_subDiv;
 
-            float xf = (uf * m_scale) - (m_scale / 2.0f);
-            float zf = (vf * m_scale) - (m_scale / 2.0f);
+            float xf = uf - 0.5f;
+            float zf = vf - 0.5f;
 
             v->m_pos = DirectX::XMFLOAT3(xf, 0.0f, zf);
 
@@ -183,6 +183,9 @@ void Terrain::RebuildPixelConstantBuffer()
 void Terrain::Render(Device* device)
 {
     ScopedDebugEvent marker(device, "Terrain");
+
+    DirectX::XMMATRIX scaleMatrix = DirectX::XMMatrixScaling(m_scale, m_heightScale, m_scale);
+    device->SetPerObjectConstants(scaleMatrix);
 
     device->SetVertexShaderResource(0, m_heightMap, m_heightMapSampler);
 #if 0

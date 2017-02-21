@@ -47,7 +47,6 @@ private:
     };
 
 private:
-    static float m_scale;
     static int m_subDiv;
 
     Texture*        m_waterTexture;

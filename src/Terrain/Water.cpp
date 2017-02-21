@@ -20,7 +20,6 @@
 #include "FileSystem.h"
 #include "Water.h"
 
-float Water::m_scale = 20.0f;
 int Water::m_subDiv = 32;
 
 Water::Water(Device * device)
@@ -76,8 +75,8 @@ Water::Water(Device * device)
             float uf = (float)x / (float)m_subDiv;
             float vf = (float)z / (float)m_subDiv;
 
-            float xf = (uf * m_scale) - (m_scale / 2.0f);
-            float zf = (vf * m_scale) - (m_scale / 2.0f);
+            float xf = uf - 0.5f;
+            float zf = vf - 0.5f;
 
             v->m_pos = DirectX::XMFLOAT3(xf, 0.0f, zf);
 

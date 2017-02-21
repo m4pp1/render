@@ -46,7 +46,7 @@ VertexOut main( VertexIn Input )
     VertexOut Output;
 
     float height = g_heightTexture.SampleLevel(g_heightSampler, Input.uv, 0).r;
-    Input.pos.y = height * g_scale;
+    Input.pos.y = height;
 
     //
     Output.pos = float4(Input.pos, 1);
@@ -71,15 +71,15 @@ VertexOut main( VertexIn Input )
     float heightR = g_heightTexture.SampleLevel(g_heightSampler, Input.uv + offsets[3] * g_pixelSize, 0).r / maxHeight;
 
     float3 normal;
-    normal.x = (heightR - heightL) * g_scale * g_normalScale;
-    normal.z = (heightB - heightT) * g_scale * g_normalScale; 
+    normal.x = (heightR - heightL) * g_scale;
+    normal.z = (heightB - heightT) * g_scale;
     normal.y = 1.0f - sqrt((normal.x*normal.x) + (normal.z * normal.z));
     normal = normalize(normal);
 
     Output.normal = mul(normal, (float3x3)g_mWorldView);
 
     //
-    float3 pos = Input.pos / 20.0f; // factor out Terrain::m_scale (which should done in vs anyway)
+    float3 pos = mul(Input.pos, (float3x3)g_mWorld);
 
     Output.uv0 = float3(pos * g_textureTiling0);
     Output.uv1 = float3(pos * g_textureTiling1);
