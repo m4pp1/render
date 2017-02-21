@@ -1,5 +1,7 @@
 #include "Lighting.hlsl"
 
+#define TRI_PLANAR_TEXTURE_PROJECTION
+
 static const float g_transition = 0.1f;
 
 struct PixelIn
@@ -7,11 +9,12 @@ struct PixelIn
     float4      pos     : SV_POSITION;
     float3      normal  : NORMAL;
     float       height  : TEXCOORD0;
-    float2      uv0     : TEXCOORD1;
-    float2      uv1     : TEXCOORD2;
-    float2      uv2     : TEXCOORD3;
-    float2      uv3     : TEXCOORD4;
-    float2      uv4     : TEXCOORD5;
+    float3      uv0     : TEXCOORD1;
+    float3      uv1     : TEXCOORD2;
+    float3      uv2     : TEXCOORD3;
+    float3      uv3     : TEXCOORD4;
+    float3      uv4     : TEXCOORD5;
+    float3      normalWorld : TEXCOORD6;
 };
 
 #if 0
@@ -54,6 +57,32 @@ float Ramp(float x, float mid, float width)
     return max(0.0f, min(1.0f, b));
 }
 
+float4 TextureSample(Texture2D tex, SamplerState samp, float3 uv, float3 normal)
+{
+#ifdef TRI_PLANAR_TEXTURE_PROJECTION
+    float3 blendWeights = abs(normal);
+    blendWeights = (blendWeights - 0.2f) * 7.0f;
+    blendWeights = max(blendWeights, 0);
+    blendWeights /= (blendWeights.x + blendWeights.y + blendWeights.z);
+
+    float2 uv1 = uv.xy;
+    float2 uv2 = uv.xz;
+    float2 uv3 = uv.yz;
+
+    float4 col1 = tex.Sample(samp, uv1);
+    float4 col2 = tex.Sample(samp, uv2);
+    float4 col3 = tex.Sample(samp, uv3);
+
+    //return float4(blendWeights, 1);
+    return 
+        col1 * blendWeights.xxxx +
+        col2 * blendWeights.yyyy +
+        col3 * blendWeights.zzzz;
+#else
+    return tex.Sample(samp, uv.xz);
+#endif
+}
+
 PS_OUTPUT main(PixelIn Input)
 {
     PS_OUTPUT output;
@@ -62,10 +91,10 @@ PS_OUTPUT main(PixelIn Input)
 #else
 
     #if 1 // texture samples
-    float4 colour0 = g_colourTexture0.Sample(g_colourSampler0, Input.uv0);
-    float4 colour1 = g_colourTexture1.Sample(g_colourSampler1, Input.uv1);
-    float4 colour2 = g_colourTexture2.Sample(g_colourSampler2, Input.uv2);
-    float4 colour3 = g_colourTexture3.Sample(g_colourSampler3, Input.uv3);
+    float4 colour0 = TextureSample(g_colourTexture0, g_colourSampler0, Input.uv0, Input.normalWorld);
+    float4 colour1 = TextureSample(g_colourTexture1, g_colourSampler1, Input.uv1, Input.normalWorld);
+    float4 colour2 = TextureSample(g_colourTexture2, g_colourSampler2, Input.uv2, Input.normalWorld);
+    float4 colour3 = TextureSample(g_colourTexture3, g_colourSampler3, Input.uv3, Input.normalWorld);
     #else // replace textures with flat colours (if we remove 'water', so we have 4 channels, we could store blend/channel in a 4 channel texture)
     float4 colour0 = float4(1, 1, 0, 1);
     float4 colour1 = float4(0, 1, 0, 1);

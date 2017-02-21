@@ -33,11 +33,12 @@ struct VertexOut
     float4      pos     : SV_POSITION;
     float3      normal  : NORMAL;
     float       height  : TEXCOORD0;
-    float2      uv0     : TEXCOORD1;
-    float2      uv1     : TEXCOORD2;
-    float2      uv2     : TEXCOORD3;
-    float2      uv3     : TEXCOORD4;
-    float2      uv4     : TEXCOORD5;
+    float3      uv0     : TEXCOORD1;
+    float3      uv1     : TEXCOORD2;
+    float3      uv2     : TEXCOORD3;
+    float3      uv3     : TEXCOORD4;
+    float3      uv4     : TEXCOORD5;
+    float3      normalWorld : TEXCOORD6;
 };
 
 VertexOut main( VertexIn Input )
@@ -78,11 +79,14 @@ VertexOut main( VertexIn Input )
     Output.normal = mul(normal, (float3x3)g_mWorldView);
 
     //
-    Output.uv0 = Input.uv * g_textureTiling0;
-    Output.uv1 = Input.uv * g_textureTiling1;
-    Output.uv2 = Input.uv * g_textureTiling2;
-    Output.uv3 = Input.uv * g_textureTiling3;
-    Output.uv4 = Input.uv * g_textureTiling4;
+    float3 pos = Input.pos / 20.0f; // factor out Terrain::m_scale (which should done in vs anyway)
+
+    Output.uv0 = float3(pos * g_textureTiling0);
+    Output.uv1 = float3(pos * g_textureTiling1);
+    Output.uv2 = float3(pos * g_textureTiling2);
+    Output.uv3 = float3(pos * g_textureTiling3);
+    Output.uv4 = float3(pos * g_textureTiling4);
+    Output.normalWorld = mul(normal, (float3x3)g_mWorld);
 
     //
     return Output;
