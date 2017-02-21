@@ -1,0 +1,199 @@
+#include "stdafx.h"
+#include "Terrain/Terrain.h"
+
+#include "Texture/TextureSampler.h"
+#include "Texture/TextureManager.h"
+#include "Device.h"
+
+#include "Shader/ShaderCode.h"
+#include "Shader/ShaderCodeSetup.h"
+#include "Shader/VertexShader.h"
+#include "Shader/PixelShader.h"
+#include "Buffer/VertexLayout.h"
+#include "Buffer/VertexLayoutSetup.h"
+#include "Buffer/VertexBuffer.h"
+#include "Buffer/IndexBuffer.h"
+
+#include "State/RasteriserState.h"
+#include "State/BlendState.h"
+#include "Buffer/ConstantBuffer.h"
+#include "FileSystem.h"
+#include "Water.h"
+
+float Water::m_scale = 20.0f;
+int Water::m_subDiv = 32;
+
+Water::Water(Device * device)
+{
+    // textures
+    FileSystem::PushCWD("terrain");
+    m_waterTexture = TextureManager::Load("seamless-water-texture-animation-design-ideas-1.dds", false, false);
+    FileSystem::PopCWD();
+
+    m_roughnessTexture = TextureManager::Load("seamask-blur.tga", false, true);
+
+    // samplers
+    TextureSamplerSetup samplerSetup;
+    m_sampler = device->CreateTextureSampler(samplerSetup);
+
+    // states
+    RasteriserStateSetup setup;
+    setup.m_cullMode = CullMode_Back;
+    setup.m_wireframe = true;
+    m_rasteriserState = device->CreateRasteriserState(ResourceName("waterWireframeRS"), setup);
+
+    BlendStateSetup bsSetup;
+    bsSetup.AlphaBlend = true;
+    m_blendState = device->CreateBlendState(ResourceName("WaterBS"), bsSetup);
+
+    // shaders
+    ShaderCodeSetup vertexSetup(ShaderType_Vertex, "WaterVertex.hlsl", true);
+    ShaderCodeSetup pixelSetup(ShaderType_Pixel, "WaterPixel.hlsl", true);
+
+    pixelSetup.AddDefine("LIGHTING", "1");
+
+    std::unique_ptr<ShaderCode> vertexShaderCode = std::unique_ptr<ShaderCode>(device->Compile(vertexSetup));
+    std::unique_ptr<ShaderCode> pixelShaderCode = std::unique_ptr<ShaderCode>(device->Compile(pixelSetup));
+
+    VertexLayoutSetup layoutSetup;
+    layoutSetup.Add(VertexLayoutSetup::Semantic_Position, 0, VertexLayoutSetup::Format_Float3);
+    layoutSetup.Add(VertexLayoutSetup::Semantic_TexCoord, 0, VertexLayoutSetup::Format_Float2);
+
+    std::unique_ptr<VertexLayout> layout = std::unique_ptr<VertexLayout>(device->CreateLayout(layoutSetup, vertexShaderCode.get()));
+    assert(layout->GetStructSize() == sizeof(Vertex));
+
+    m_vertexShader = device->CreateVertexShader(vertexShaderCode.get());
+    m_pixelShader = device->CreatePixelShader(pixelShaderCode.get());
+
+    // vertex buffer
+    size_t numVertices = (m_subDiv + 1) * (m_subDiv + 1);
+    Vertex* vertices = new Vertex[numVertices];
+    Vertex* v = vertices;
+    for (size_t z = 0; z <= m_subDiv; ++z)
+    {
+        for (size_t x = 0; x <= m_subDiv; ++x)
+        {
+            float uf = (float)x / (float)m_subDiv;
+            float vf = (float)z / (float)m_subDiv;
+
+            float xf = (uf * m_scale) - (m_scale / 2.0f);
+            float zf = (vf * m_scale) - (m_scale / 2.0f);
+
+            v->m_pos = DirectX::XMFLOAT3(xf, 0.0f, zf);
+
+            v->m_uv = DirectX::XMFLOAT2(uf, vf);
+
+            v++;
+        }
+    }
+
+    m_vertexBuffer = device->CreateVertexBuffer(ResourceName("WaterVB"), vertices, (UINT)layout->GetStructSize(), (UINT)numVertices, layout.get(), true);
+    m_numVertices = numVertices;
+
+    delete[] vertices;
+
+    // index buffer
+    size_t numIndices = ((m_subDiv + 1) * 2 + 2) * (m_subDiv + 1);
+    UINT32* indices = new UINT32[numIndices];
+    UINT32* iptr = indices;
+    int i = 0;
+    for (int z = 0; z <= m_subDiv - 1; ++z)
+    {
+        for (int x = 0; x <= m_subDiv; ++x, ++i)
+        {
+            *iptr++ = i;
+            *iptr++ = i + (m_subDiv + 1);
+        }
+
+        // degenerates
+        *iptr++ = (i - 1) + (m_subDiv + 1); // last vertex of first row
+        *iptr++ = i; // first vertex of second row
+    }
+
+    m_indexBuffer = device->CreateIndexBuffer(ResourceName("WaterIB"), indices, (UINT)numIndices);
+    m_numIndices = numIndices;
+
+    delete[] indices;
+
+    // vertex constant buffer
+    m_vertexConstantBuffer = device->CreateConstantBuffer(ResourceName("WaterVCB"), NULL, sizeof(VertexCB), true);
+
+    m_vertexCBCopy.m_seaLevel = 0.16f;
+    m_vertexCBCopy.m_amplitude = 0.05f;
+    m_vertexCBCopy.m_frequency = 3.0f;
+    m_vertexCBCopy.m_time = 0.0f;
+    m_vertexCBCopy.m_tiling = 4.0f;
+    m_vertexCBCopy.m_roughnessBoost = 0.07f;
+
+    // pixel constant buffer
+    m_pixelConstantBuffer = device->CreateConstantBuffer(ResourceName("WaterPCB"), NULL, sizeof(PixelCB), true);
+
+    m_pixelCBCopy.m_colourMul = DirectX::XMFLOAT3(0.06f, 0.24f, 0.66f);
+    m_pixelCBCopy.m_opacity = 0.72f;
+
+    // tweakables
+    RegisterRangedFloat("Water.SeaLevel",  m_vertexCBCopy.m_seaLevel, 0.0f, 10.0f);
+    RegisterRangedFloat("Water.Amplitude", m_vertexCBCopy.m_amplitude, 0.0f, 10.0f);
+    RegisterRangedFloat("Water.Frequency", m_vertexCBCopy.m_frequency, 0.0f, 10.0f);
+    RegisterRangedFloat("Water.Tiling",    m_vertexCBCopy.m_tiling, 0.0f, 10.0f);
+    RegisterRangedFloat("Water.RoughBoost", m_vertexCBCopy.m_roughnessBoost, 0.0f, 0.2f);
+
+    RegisterRangedFloat3("Water.ColourMul", m_pixelCBCopy.m_colourMul, TweakClass::AxisType_RGB, 0, 1);
+    RegisterRangedFloat("Water.Opacity",   m_pixelCBCopy.m_opacity, 0.0f, 1.0f);
+}
+
+Water::~Water()
+{
+    delete m_vertexShader;
+    delete m_pixelShader;
+
+    delete m_vertexBuffer;
+    delete m_indexBuffer;
+
+    delete m_rasteriserState;
+    delete m_blendState;
+
+    TextureManager::Free(m_waterTexture);
+    TextureManager::Free(m_roughnessTexture);
+    delete m_sampler;
+}
+
+void Water::Update(const float dt)
+{
+    m_vertexCBCopy.m_time += dt;
+}
+
+void Water::Render(Device * device)
+{
+    ScopedDebugEvent marker(device, "Water");
+
+    //device->PushRasteriserState(m_rasteriserState);
+    device->PushBlendState(m_blendState);
+
+    VertexCB* vcb = (VertexCB*)device->Map(m_vertexConstantBuffer);
+    memcpy(vcb, &m_vertexCBCopy, sizeof(m_vertexCBCopy));
+    device->Unmap(m_vertexConstantBuffer);
+
+    PixelCB* pcb = (PixelCB*)device->Map(m_pixelConstantBuffer);
+    memcpy(pcb, &m_pixelCBCopy, sizeof(m_pixelCBCopy));
+    device->Unmap(m_pixelConstantBuffer);
+
+    device->SetVertexConstantBuffer(Device::VertexConstantBufferID_PostProcess, m_vertexConstantBuffer);
+    device->SetPixelConstantBuffer(Device::PixelConstantBufferID_PostProcess, m_pixelConstantBuffer);
+
+    device->SetVertexShader(m_vertexShader);
+    device->SetPixelShader(m_pixelShader);
+
+    device->SetVertexBuffer(m_vertexBuffer);
+
+    device->SetVertexShaderResource(0, m_roughnessTexture, m_sampler);
+    device->SetPixelShaderResource(0, m_waterTexture, m_sampler);
+
+    device->SetIndexBuffer(m_indexBuffer);
+
+    device->SetTopology(Device::Topology_TriStrip);
+    device->DrawIndexed((UINT)m_numIndices, 0, 0);
+
+    device->PopBlendState();
+    //device->PopRasteriserState();
+}

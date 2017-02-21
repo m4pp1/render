@@ -357,6 +357,9 @@
     <ClCompile Include="src\Terrain\Terrain.cpp">
       <Filter>Renderer\Terrain</Filter>
     </ClCompile>
+    <ClCompile Include="src\Terrain\Water.cpp">
+      <Filter>Renderer\Terrain</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="src\Camera.h">
@@ -789,6 +792,9 @@
     <ClInclude Include="src\Terrain\Terrain.h">
       <Filter>Renderer\Terrain</Filter>
     </ClInclude>
+    <ClInclude Include="src\Terrain\Water.h">
+      <Filter>Renderer\Terrain</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <None Include="src\contrib\assimp\include\color4.inl">
@@ -873,6 +879,12 @@
     </FxCompile>
     <FxCompile Include="data\shaders\CopyVertex.hlsl">
       <Filter>Shaders\BuiltIn</Filter>
+    </FxCompile>
+    <FxCompile Include="data\shaders\WaterPixel.hlsl">
+      <Filter>Shaders\Terrain</Filter>
+    </FxCompile>
+    <FxCompile Include="data\shaders\WaterVertex.hlsl">
+      <Filter>Shaders\Terrain</Filter>
     </FxCompile>
   </ItemGroup>
 </Project>

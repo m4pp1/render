@@ -29,9 +29,6 @@ SamplerState g_colourSampler2 : register(s2);
 
 Texture2D    g_colourTexture3 : register(t3);
 SamplerState g_colourSampler3 : register(s3);
-
-Texture2D    g_colourTexture4 : register(t4);
-SamplerState g_colourSampler4 : register(s4);
 #endif
 
 struct PS_OUTPUT
@@ -69,13 +66,11 @@ PS_OUTPUT main(PixelIn Input)
     float4 colour1 = g_colourTexture1.Sample(g_colourSampler1, Input.uv1);
     float4 colour2 = g_colourTexture2.Sample(g_colourSampler2, Input.uv2);
     float4 colour3 = g_colourTexture3.Sample(g_colourSampler3, Input.uv3);
-    float4 colour4 = g_colourTexture4.Sample(g_colourSampler4, Input.uv4);
     #else // replace textures with flat colours (if we remove 'water', so we have 4 channels, we could store blend/channel in a 4 channel texture)
-    float4 colour0 = float4(0, 0, 1, 1);
-    float4 colour1 = float4(1, 1, 0, 1);
-    float4 colour2 = float4(0, 1, 0, 1);
-    float4 colour3 = float4(1, 0, 0, 1);
-    float4 colour4 = float4(1, 1, 1, 1);
+    float4 colour0 = float4(1, 1, 0, 1);
+    float4 colour1 = float4(0, 1, 0, 1);
+    float4 colour2 = float4(1, 0, 0, 1);
+    float4 colour3 = float4(1, 1, 1, 1);
     #endif
 
     float g_startSand = 0.21f;
@@ -91,7 +86,6 @@ PS_OUTPUT main(PixelIn Input)
     float g_midGrass = g_startGrass + g_widthGrass / 2.0f;
     float g_midRock  = g_startRock  + g_widthRock / 2.0f;
 
-    float water = Ramp(Input.height, 0.0f,       g_startSand * 2.0f);
     float sand  = Ramp(Input.height, g_midSand,  g_widthSand);
     float grass = Ramp(Input.height, g_midGrass, g_widthGrass);
     float rock  = Ramp(Input.height, g_midRock,  g_widthRock);
@@ -100,22 +94,19 @@ PS_OUTPUT main(PixelIn Input)
     float4 colour;
 
     #if 0 // simply add colours (this creates bands)
-    colour  = colour0 * water;
-    colour += colour1 * sand;
+    colour  = colour1 * sand;
     colour += colour2 * grass;
     colour += colour3 * rock;
     colour += colour4 * snow;
     #else // preferable, lerp between colours
-    if (Input.height < g_startSand - g_transition)
+    if (Input.height < g_startGrass - g_transition)
         colour = colour0;
-    else if (Input.height < g_startGrass - g_transition)
-        colour = lerp(colour0, colour1, 1.0f - water);
     else if (Input.height < g_startRock - g_transition)
-        colour = lerp(colour1, colour2, 1.0f - sand);
+        colour = lerp(colour0, colour1, 1.0f - sand);
     else if (Input.height < g_startSnow - g_transition)
-        colour = lerp(colour2, colour3, 1.0f - grass);
+        colour = lerp(colour1, colour2, 1.0f - grass);
     else
-        colour = lerp(colour3, colour4, 1.0f - rock);
+        colour = lerp(colour2, colour3, 1.0f - rock);
     #endif
 
 #endif

@@ -12,6 +12,7 @@
 #include "Buffer/VertexLayout.h"
 #include "Buffer/VertexLayoutSetup.h"
 #include "Buffer/VertexBuffer.h"
+#include "Buffer/IndexBuffer.h"
 
 #include "Buffer/ConstantBuffer.h"
 #include "FileSystem.h"
@@ -21,7 +22,6 @@ float Terrain::m_heightScale = 1.0f;
 float Terrain::m_normalScale = 8.0f; // extreme!
 float Terrain::m_textureTiling[Terrain::num_BlendTexture] =
 {
-    8.0f, 
     128.0f, 
     128.0f, 
     16.0f, 
@@ -31,9 +31,8 @@ int Terrain::m_subDiv = 1024;
 
 const char* Terrain::m_blendTextureFilename[Terrain::num_BlendTexture]
 {
-    "9-light-water-texture.dds",
     "Ground10_1.dds",//"Stones_01_UV_H_CM_1.jpg",//"13-beach-brown-sand-seamless.jpg",
-    "Grass_03_UV_H_CM_1.dds",//"3-lawn-seamless-grass-texture.jpg",
+    "ef238b5a703395ae88807b1e5eb4c5ad.dds",//"3-lawn-seamless-grass-texture.jpg",
     "Rock_02_UV_H_CM_1.dds",
     "Ice Cube.jpg",
 };
@@ -79,12 +78,12 @@ Terrain::Terrain(Device* device, const char* textureFilename)
     m_pixelShader = device->CreatePixelShader(pixelShaderCode.get());
 
     // vertex buffer
-    size_t numVertices = m_subDiv * m_subDiv;
+    size_t numVertices = (m_subDiv + 1) * (m_subDiv + 1);
     Vertex* vertices = new Vertex[numVertices];
     Vertex* v = vertices;
-    for (size_t z = 0; z < m_subDiv; ++z)
+    for (size_t z = 0; z <= m_subDiv; ++z)
     {
-        for (size_t x = 0; x < m_subDiv; ++x)
+        for (size_t x = 0; x <= m_subDiv; ++x)
         {
             float uf = (float)x / (float)m_subDiv;
             float vf = (float)z / (float)m_subDiv;
@@ -92,7 +91,7 @@ Terrain::Terrain(Device* device, const char* textureFilename)
             float xf = (uf * m_scale) - (m_scale / 2.0f);
             float zf = (vf * m_scale) - (m_scale / 2.0f);
 
-            v->m_pos = DirectX::XMFLOAT3(xf, 0.0f, zf * -1.0f);
+            v->m_pos = DirectX::XMFLOAT3(xf, 0.0f, zf);
 
             v->m_uv = DirectX::XMFLOAT2(uf, vf);
 
@@ -106,31 +105,24 @@ Terrain::Terrain(Device* device, const char* textureFilename)
     delete[] vertices;
 
     // index buffer
-    size_t numIndices = (m_subDiv * 4) * (m_subDiv);
+    size_t numIndices = ((m_subDiv + 1) * 2 + 2) * (m_subDiv + 1);
     UINT32* indices = new UINT32[numIndices];
     UINT32* iptr = indices;
     int i = 0;
-    for (int z = 0; z < m_subDiv; ++z)
+    for (int z = 0; z <= m_subDiv - 1; ++z)
     {
-        for (int x = 0; x < m_subDiv; ++x, ++i)
+        for (int x = 0; x <= m_subDiv; ++x, ++i)
         {
-
             *iptr++ = i;
-            *iptr++ = i + m_subDiv;
+            *iptr++ = i + (m_subDiv + 1);
         }
 
-        --i;
-        i += m_subDiv;
-
-        for (int x = 0; x < m_subDiv; ++x, --i)
-        {
-
-            *iptr++ = i;
-            *iptr++ = i + m_subDiv;
-        }
+        // degenerates
+        *iptr++ = (i - 1) + (m_subDiv + 1); // last vertex of first row
+        *iptr++ = i; // first vertex of second row
     }
 
-    m_indexBuffer = device->CreateIndexBuffer(ResourceName("TerrainIB"), indices, (UINT)numIndices);
+    m_indexBuffer = device->CreateIndexBuffer(ResourceName("WaterIB"), indices, (UINT)numIndices);
     m_numIndices = numIndices;
 
     delete[] indices;
@@ -143,11 +135,10 @@ Terrain::Terrain(Device* device, const char* textureFilename)
     // tweakables
     RegisterRangedFloat("Terrain.HeightScale", m_heightScale, 0.5f, 4.0f);
     RegisterRangedFloat("Terrain.NormalScale", m_normalScale, 0.1f, 2.0f);
-    RegisterRangedFloat("Terrain.TileWater", m_textureTiling[0], 1.0f, 64.0f);
-    RegisterRangedFloat("Terrain.TileSand",  m_textureTiling[1], 1.0f, 64.0f);
-    RegisterRangedFloat("Terrain.TileGrass", m_textureTiling[2], 1.0f, 64.0f);
-    RegisterRangedFloat("Terrain.TileRock",  m_textureTiling[3], 1.0f, 64.0f);
-    RegisterRangedFloat("Terrain.TileSnow",  m_textureTiling[4], 1.0f, 64.0f);
+    RegisterRangedFloat("Terrain.TileSand",  m_textureTiling[0], 1.0f, 64.0f);
+    RegisterRangedFloat("Terrain.TileGrass", m_textureTiling[1], 1.0f, 64.0f);
+    RegisterRangedFloat("Terrain.TileRock",  m_textureTiling[2], 1.0f, 64.0f);
+    RegisterRangedFloat("Terrain.TileSnow",  m_textureTiling[3], 1.0f, 64.0f);
 }
 
 Terrain::~Terrain()
@@ -160,6 +151,8 @@ Terrain::~Terrain()
     delete m_heightMapSampler;
 
     delete m_vertexBuffer;
+    delete m_indexBuffer;
+
     delete m_vertexShader;
     delete m_pixelShader;
     

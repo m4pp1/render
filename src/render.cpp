@@ -18,6 +18,7 @@
 #include "Light/Light.h"
 #include "Resources/Resources.h"
 #include "Terrain/Terrain.h"
+#include "Terrain/Water.h"
 
 #include <math.h>
 #include <windowsx.h>
@@ -328,6 +329,8 @@ redo:
         SceneObject* obj = scene.Import("models\\box.ms3d"); g_cameraZoom = 20.0f;
 #elif defined(TERRAIN_TEST)
         Terrain terrain(&device, "0011-emergent-landscapes-blur.jpg");
+        Water water(&device);
+
         g_cameraRot = DirectX::XMFLOAT3(-0.81f, 0, 0.39f);
         g_cameraZoom = -1.42f;
 #else
@@ -598,10 +601,16 @@ redo:
             scene.Render(&device);
 
             #ifdef TERRAIN_TEST
+            water.Update(dt);
+
             terrain.Render(&device);
             #endif
 
             device.ApplyDeferredLighting();
+
+            #ifdef TERRAIN_TEST // render water in transparent pass
+            water.Render(&device);
+            #endif
 
             //Sphere::Queue(sceneCentre, 20.0f, true); // test sphere
 

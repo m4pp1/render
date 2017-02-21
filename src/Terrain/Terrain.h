@@ -27,7 +27,6 @@ private:
 
     enum BlendTextures
     {
-        BlendTexture_Water,
         BlendTexture_Sand,
         BlendTexture_Grass,
         BlendTexture_Rock,
