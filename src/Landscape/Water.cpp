@@ -20,7 +20,7 @@
 #include "FileSystem.h"
 #include "Water.h"
 
-int Water::m_subDiv = 32;
+int Water::m_subDiv = 128;
 
 Water::Water(Device * device, const char* heightmapTextureFilename)
 {
@@ -51,6 +51,9 @@ Water::Water(Device * device, const char* heightmapTextureFilename)
     ShaderCodeSetup pixelSetup(ShaderType_Pixel, "WaterPixel.hlsl", true);
 
     pixelSetup.AddDefine("LIGHTING", "1");
+    pixelSetup.AddDefine("AMBIENT_LIGHTING", "1");
+    pixelSetup.AddDefine("DIFFUSE_LIGHTING", "1");
+    pixelSetup.AddDefine("SPECULAR_LIGHTING", "1");
 
     std::unique_ptr<ShaderCode> vertexShaderCode = std::unique_ptr<ShaderCode>(device->Compile(vertexSetup));
     std::unique_ptr<ShaderCode> pixelShaderCode = std::unique_ptr<ShaderCode>(device->Compile(pixelSetup));
@@ -119,29 +122,39 @@ Water::Water(Device * device, const char* heightmapTextureFilename)
     m_vertexConstantBuffer = device->CreateConstantBuffer(ResourceName("WaterVCB"), NULL, sizeof(VertexCB), true);
 
     m_vertexCBCopy.m_seaLevel = 0.16f;
-    m_vertexCBCopy.m_amplitude = 0.05f;
+    m_vertexCBCopy.m_amplitude = 0.02f;
+    m_vertexCBCopy.m_roughFrequency = 0.25f;
     m_vertexCBCopy.m_frequency = 3.0f;
     m_vertexCBCopy.m_time = 0.0f;
     m_vertexCBCopy.m_tiling = 4.0f;
     m_vertexCBCopy.m_roughnessBoost = 0.07f;
     m_vertexCBCopy.m_opacityControl = 0.18f;
     m_vertexCBCopy.m_opacityBoost = 0.8f;
+    m_vertexCBCopy.m_pixelSize.x = 1.0f / m_subDiv;
+    m_vertexCBCopy.m_pixelSize.y = 1.0f / m_subDiv;
 
     // pixel constant buffer
     m_pixelConstantBuffer = device->CreateConstantBuffer(ResourceName("WaterPCB"), NULL, sizeof(PixelCB), true);
 
     m_pixelCBCopy.m_colourMul = DirectX::XMFLOAT3(0.06f, 0.24f, 0.66f);
+    m_pixelCBCopy.m_specularRGB = DirectX::XMFLOAT3(0.1f, 0.1f, 0.1f);
+    m_pixelCBCopy.m_specularPower = 4.0f;
+    m_pixelCBCopy.m_inlandLumBoost = 0.7f;
 
     // tweakables
     RegisterRangedFloat("Landscape.Water.SeaLevel",  m_vertexCBCopy.m_seaLevel, 0.0f, 10.0f);
     RegisterRangedFloat("Landscape.Water.Amplitude", m_vertexCBCopy.m_amplitude, 0.0f, 10.0f);
     RegisterRangedFloat("Landscape.Water.Frequency", m_vertexCBCopy.m_frequency, 0.0f, 10.0f);
+    RegisterRangedFloat("Landscape.Water.RoughFrequency", m_vertexCBCopy.m_roughFrequency, 0.0f, 10.0f);
     RegisterRangedFloat("Landscape.Water.Tiling",    m_vertexCBCopy.m_tiling, 0.0f, 10.0f);
     RegisterRangedFloat("Landscape.Water.RoughBoost", m_vertexCBCopy.m_roughnessBoost, 0.0f, 0.2f);
     RegisterRangedFloat("Landscape.Water.OpacityControl", m_vertexCBCopy.m_opacityControl, 0.0f, 1.0f);
     RegisterRangedFloat("Landscape.Water.OpacityBoost", m_vertexCBCopy.m_opacityBoost, 0.0f, 1.0f);
 
     RegisterRangedFloat3("Landscape.Water.ColourMul", m_pixelCBCopy.m_colourMul, TweakClass::AxisType_RGB, 0, 1);
+    RegisterRangedFloat3("Landscape.Water.SpecColour", m_pixelCBCopy.m_specularRGB, TweakClass::AxisType_RGB, 0, 1);
+    RegisterRangedFloat("Landscape.Water.SpecPower", m_pixelCBCopy.m_specularPower, 0, 10.0f);
+    RegisterRangedFloat("Landscape.Water.InlandLumBoost", m_pixelCBCopy.m_inlandLumBoost, 0, 1.0f);
 }
 
 Water::~Water()

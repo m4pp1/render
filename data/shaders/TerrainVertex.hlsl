@@ -69,8 +69,8 @@ VertexOut main( VertexIn Input )
     float heightR = g_heightTexture.SampleLevel(g_heightSampler, Input.uv + offsets[3] * g_pixelSize, 0).r / maxHeight;
 
     float3 normal;
-    normal.x = (heightR - heightL);// * g_scale;
-    normal.z = (heightB - heightT);// * g_scale;
+    normal.x = (heightR - heightL);
+    normal.z = (heightB - heightT);
     normal.y = 1.0f - sqrt((normal.x*normal.x) + (normal.z * normal.z));
     normal = normalize(normal);
 

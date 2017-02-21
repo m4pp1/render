@@ -21,7 +21,7 @@ float Terrain::m_textureTiling[Terrain::num_BlendTexture] =
 {
     1.0f,   // sand
     3.0f,   // grass
-    1.0f,   // rock
+    0.4f,   // rock
     1.0f    // snow
 };
 int Terrain::m_subDiv = 1024;
