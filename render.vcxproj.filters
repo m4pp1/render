@@ -113,6 +113,15 @@
     <Filter Include="Renderer\Terrain">
       <UniqueIdentifier>{c3f394aa-69fa-44ae-afce-4ef0cbfa84f6}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Shaders\PostProc">
+      <UniqueIdentifier>{dca51cf6-4f4e-4d20-8558-ea6ec834c475}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Shaders\Terrain">
+      <UniqueIdentifier>{97475382-4e1f-41c5-b4ae-9a3de4b3f41c}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Shaders\BuiltIn">
+      <UniqueIdentifier>{c530b554-6f81-44e0-a06b-325add6d995e}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <Text Include="ReadMe.txt" />
@@ -811,30 +820,6 @@
     </None>
   </ItemGroup>
   <ItemGroup>
-    <FxCompile Include="data\shaders\AntiAliasPixel.hlsl">
-      <Filter>Shaders</Filter>
-    </FxCompile>
-    <FxCompile Include="data\shaders\BlurPixel.hlsl">
-      <Filter>Shaders</Filter>
-    </FxCompile>
-    <FxCompile Include="data\shaders\BlurVertex.hlsl">
-      <Filter>Shaders</Filter>
-    </FxCompile>
-    <FxCompile Include="data\shaders\ChromaticShiftPixel.hlsl">
-      <Filter>Shaders</Filter>
-    </FxCompile>
-    <FxCompile Include="data\shaders\ChromaticShiftVertex.hlsl">
-      <Filter>Shaders</Filter>
-    </FxCompile>
-    <FxCompile Include="data\shaders\ClearPixelShader.hlsl">
-      <Filter>Shaders</Filter>
-    </FxCompile>
-    <FxCompile Include="data\shaders\CopyPixel.hlsl">
-      <Filter>Shaders</Filter>
-    </FxCompile>
-    <FxCompile Include="data\shaders\CopyVertex.hlsl">
-      <Filter>Shaders</Filter>
-    </FxCompile>
     <FxCompile Include="data\shaders\DeferredLightingPixel.hlsl">
       <Filter>Shaders</Filter>
     </FxCompile>
@@ -850,23 +835,44 @@
     <FxCompile Include="data\shaders\SimpleVertex.hlsl">
       <Filter>Shaders</Filter>
     </FxCompile>
-    <FxCompile Include="data\shaders\ToonPixel.hlsl">
-      <Filter>Shaders</Filter>
+    <FxCompile Include="data\shaders\AntiAliasPixel.hlsl">
+      <Filter>Shaders\PostProc</Filter>
+    </FxCompile>
+    <FxCompile Include="data\shaders\BlurPixel.hlsl">
+      <Filter>Shaders\PostProc</Filter>
+    </FxCompile>
+    <FxCompile Include="data\shaders\BlurVertex.hlsl">
+      <Filter>Shaders\PostProc</Filter>
+    </FxCompile>
+    <FxCompile Include="data\shaders\ChromaticShiftVertex.hlsl">
+      <Filter>Shaders\PostProc</Filter>
+    </FxCompile>
+    <FxCompile Include="data\shaders\ChromaticShiftPixel.hlsl">
+      <Filter>Shaders\PostProc</Filter>
     </FxCompile>
     <FxCompile Include="data\shaders\GenericUVVertex.hlsl">
-      <Filter>Shaders</Filter>
+      <Filter>Shaders\PostProc</Filter>
     </FxCompile>
     <FxCompile Include="data\shaders\ToneMapPixel.hlsl">
-      <Filter>Shaders</Filter>
+      <Filter>Shaders\PostProc</Filter>
+    </FxCompile>
+    <FxCompile Include="data\shaders\ToonPixel.hlsl">
+      <Filter>Shaders\PostProc</Filter>
     </FxCompile>
     <FxCompile Include="data\shaders\SSAOPixel.hlsl">
-      <Filter>Shaders</Filter>
-    </FxCompile>
-    <FxCompile Include="data\shaders\TerrainPixel.hlsl">
-      <Filter>Shaders</Filter>
+      <Filter>Shaders\PostProc</Filter>
     </FxCompile>
     <FxCompile Include="data\shaders\TerrainVertex.hlsl">
-      <Filter>Shaders</Filter>
+      <Filter>Shaders\Terrain</Filter>
+    </FxCompile>
+    <FxCompile Include="data\shaders\TerrainPixel.hlsl">
+      <Filter>Shaders\Terrain</Filter>
+    </FxCompile>
+    <FxCompile Include="data\shaders\CopyPixel.hlsl">
+      <Filter>Shaders\BuiltIn</Filter>
+    </FxCompile>
+    <FxCompile Include="data\shaders\CopyVertex.hlsl">
+      <Filter>Shaders\BuiltIn</Filter>
     </FxCompile>
   </ItemGroup>
 </Project>
