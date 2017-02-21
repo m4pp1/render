@@ -22,10 +22,11 @@
 
 int Water::m_subDiv = 32;
 
-Water::Water(Device * device)
+Water::Water(Device * device, const char* heightmapTextureFilename)
 {
     // textures
     FileSystem::PushCWD("terrain");
+    m_heightTexture = TextureManager::Load(heightmapTextureFilename, false, true);
     m_waterTexture = TextureManager::Load("seamless-water-texture-animation-design-ideas-1.dds", false, false);
     FileSystem::PopCWD();
 
@@ -123,12 +124,13 @@ Water::Water(Device * device)
     m_vertexCBCopy.m_time = 0.0f;
     m_vertexCBCopy.m_tiling = 4.0f;
     m_vertexCBCopy.m_roughnessBoost = 0.07f;
+    m_vertexCBCopy.m_opacityControl = 0.4f;
+    m_vertexCBCopy.m_opacityBoost = 1.0f;
 
     // pixel constant buffer
     m_pixelConstantBuffer = device->CreateConstantBuffer(ResourceName("WaterPCB"), NULL, sizeof(PixelCB), true);
 
     m_pixelCBCopy.m_colourMul = DirectX::XMFLOAT3(0.06f, 0.24f, 0.66f);
-    m_pixelCBCopy.m_opacity = 0.72f;
 
     // tweakables
     RegisterRangedFloat("Water.SeaLevel",  m_vertexCBCopy.m_seaLevel, 0.0f, 10.0f);
@@ -136,9 +138,10 @@ Water::Water(Device * device)
     RegisterRangedFloat("Water.Frequency", m_vertexCBCopy.m_frequency, 0.0f, 10.0f);
     RegisterRangedFloat("Water.Tiling",    m_vertexCBCopy.m_tiling, 0.0f, 10.0f);
     RegisterRangedFloat("Water.RoughBoost", m_vertexCBCopy.m_roughnessBoost, 0.0f, 0.2f);
+    RegisterRangedFloat("Water.OpacityControl", m_vertexCBCopy.m_opacityControl, 0.0f, 1.0f);
+    RegisterRangedFloat("Water.OpacityBoost", m_vertexCBCopy.m_opacityBoost, 0.0f, 1.0f);
 
     RegisterRangedFloat3("Water.ColourMul", m_pixelCBCopy.m_colourMul, TweakClass::AxisType_RGB, 0, 1);
-    RegisterRangedFloat("Water.Opacity",   m_pixelCBCopy.m_opacity, 0.0f, 1.0f);
 }
 
 Water::~Water()
@@ -152,6 +155,7 @@ Water::~Water()
     delete m_rasteriserState;
     delete m_blendState;
 
+    TextureManager::Free(m_heightTexture);
     TextureManager::Free(m_waterTexture);
     TextureManager::Free(m_roughnessTexture);
     delete m_sampler;
@@ -186,6 +190,8 @@ void Water::Render(Device * device)
     device->SetVertexBuffer(m_vertexBuffer);
 
     device->SetVertexShaderResource(0, m_roughnessTexture, m_sampler);
+    device->SetVertexShaderResource(1, m_heightTexture, m_sampler);
+    
     device->SetPixelShaderResource(0, m_waterTexture, m_sampler);
 
     device->SetIndexBuffer(m_indexBuffer);

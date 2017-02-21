@@ -17,7 +17,7 @@ class BlendState;
 class Water : public TweakClass
 {
 public:
-    Water(Device* device);
+    Water(Device* device, const char* heightmapTextureFilename);
     ~Water();
 
     void Update(const float dt);
@@ -38,17 +38,19 @@ private:
         float       m_time;
         float       m_tiling;
         float       m_roughnessBoost;
+        float       m_opacityControl;
+        float       m_opacityBoost;
     };
 
     struct PixelCB
     {
         DirectX::XMFLOAT3   m_colourMul;
-        float               m_opacity;
     };
 
 private:
     static int m_subDiv;
 
+    Texture*        m_heightTexture;
     Texture*        m_waterTexture;
     Texture*        m_roughnessTexture;
     TextureSampler* m_sampler;

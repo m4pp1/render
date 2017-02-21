@@ -13,10 +13,15 @@ cbuffer cbData : register(b4)
     float       g_time;
     float       g_tiling;
     float       g_roughnessBoost;
+    float       g_opacityControl;
+    float       g_opacityBoost;
 };
 
 Texture2D    g_roughnessTexture : register(t0);
 SamplerState g_roughnessSampler : register(s0);
+
+Texture2D    g_heightTexture : register(t1);
+SamplerState g_heightSampler : register(s1);
 
 struct VertexIn
 {
@@ -28,12 +33,14 @@ struct VertexOut
 {
     float4      pos     : SV_POSITION;
     float2      uv      : TEXCOORD0;
+    float       opacity : TEXCOORD1;
 };
 
 VertexOut main( VertexIn input )
 {
     VertexOut output;
 
+    // position for wave
     float roughness = g_roughnessTexture.SampleLevel(g_roughnessSampler, input.uv, 0).r + g_roughnessBoost;
 
     float frequency = g_frequency * roughness;
@@ -45,7 +52,16 @@ VertexOut main( VertexIn input )
     output.pos = float4(input.pos, 1);
     output.pos = mul(output.pos, g_mWorldViewProjection);
 
+    // uv
     output.uv = input.uv * g_tiling;
 
-	return output;
+    // opacity
+    float groundHeight = g_heightTexture.SampleLevel(g_heightSampler, input.uv, 0).r;
+    float maxHeight = (float)146 / (float)255;
+    groundHeight = groundHeight / maxHeight;
+
+    output.opacity = saturate((input.pos.y - groundHeight) / g_opacityControl + g_opacityBoost);
+
+    //
+    return output;
 }

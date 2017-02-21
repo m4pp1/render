@@ -328,8 +328,9 @@ redo:
 #if defined(SKINANDBONES_REF_TEST)
         SceneObject* obj = scene.Import("models\\box.ms3d"); g_cameraZoom = 20.0f;
 #elif defined(TERRAIN_TEST)
-        Terrain terrain(&device, "0011-emergent-landscapes-blur.jpg");
-        Water water(&device);
+        const char* heightmap = "0011-emergent-landscapes-blur.jpg";
+        Terrain terrain(&device, heightmap);
+        Water water(&device, heightmap);
 
         g_cameraRot = DirectX::XMFLOAT3(-0.81f, 0, 0.39f);
         g_cameraZoom = -1.42f;
