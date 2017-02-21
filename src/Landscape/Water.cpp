@@ -122,7 +122,7 @@ Water::Water(Device * device, const char* heightmapTextureFilename)
     m_vertexConstantBuffer = device->CreateConstantBuffer(ResourceName("WaterVCB"), NULL, sizeof(VertexCB), true);
 
     m_vertexCBCopy.m_seaLevel = 0.16f;
-    m_vertexCBCopy.m_amplitude = 0.02f;
+    m_vertexCBCopy.m_amplitude = 0.01f;
     m_vertexCBCopy.m_roughFrequency = 0.25f;
     m_vertexCBCopy.m_frequency = 3.0f;
     m_vertexCBCopy.m_time = 0.0f;

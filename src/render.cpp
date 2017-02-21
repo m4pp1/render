@@ -152,7 +152,7 @@ public:
         #endif
 
         #ifdef TERRAIN_TEST
-        m_global.m_vector = DirectX::XMFLOAT3(0.25f, 0.26f, -0.45f);
+        m_global.m_vector = DirectX::XMFLOAT3(0.42f, 0.39f, -0.45f);
         m_global.m_worldSpaceDirectional = true;
         #endif
 
@@ -329,8 +329,8 @@ redo:
 #elif defined(TERRAIN_TEST)
         Landscape landscape(&device, "0011-emergent-landscapes-blur.jpg");
 
-        g_cameraRot = DirectX::XMFLOAT3(-0.81f, 0, 0.39f);
-        g_cameraZoom = -1.42f;
+        g_cameraRot = DirectX::XMFLOAT3(0.06f, 0, 0.67f);
+        g_cameraZoom = 15.5f;
 #else
         g_cameraRot = DirectX::XMFLOAT3(0, 0, 0);
         g_cameraZoom = 0;
