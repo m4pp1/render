@@ -40,6 +40,7 @@ private:
     static float m_heightScale;
     static float m_textureTiling[num_BlendTexture];
     static int m_subDiv;
+    static float m_forceRockAngle;
 
     struct Vertex
     {
@@ -54,6 +55,11 @@ private:
         float               m_pixelSize;
         float               m_padding;
         float               m_textureTiling[num_BlendTexture];
+    };
+
+    struct PixelCB
+    {
+        float               m_forceRockAngle;
     };
 
     Texture*        m_heightMap;
@@ -75,4 +81,5 @@ private:
     size_t          m_numIndices;
 
     ConstantBuffer* m_vertexConstantBuffer;
+    ConstantBuffer* m_pixelConstantBuffer;
 };

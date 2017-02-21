@@ -2,6 +2,11 @@
 
 #define TRI_PLANAR_TEXTURE_PROJECTION
 
+cbuffer cbData : register(b4)
+{
+    float       g_forceRockAngle;
+};
+
 static const float g_transition = 0.1f;
 
 struct PixelIn
@@ -138,6 +143,15 @@ PS_OUTPUT main(PixelIn Input)
         colour = lerp(colour2, colour3, 1.0f - rock);
     #endif
 
+    // force blend towards rock for non-upright normals (ie. sheer faces)
+    float verticality = dot(Input.normalWorld, float3(0, 1, 0));
+    float rockBlend = saturate(1.0f - (verticality / g_forceRockAngle));
+    colour = lerp(colour, colour2, rockBlend);
+
+    // finally FORCE snow for high points
+    snow = (Input.height - g_startSnow) / (1.0f - g_startSnow);
+    snow = max(snow, 0);
+    colour = lerp(colour, colour3, snow);
 #endif
 
 #ifdef DEFERRED_LIGHTING

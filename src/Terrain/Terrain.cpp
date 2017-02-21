@@ -28,6 +28,7 @@ float Terrain::m_textureTiling[Terrain::num_BlendTexture] =
     32.0f
 };
 int Terrain::m_subDiv = 1024;
+float Terrain::m_forceRockAngle = 0.8f;
 
 const char* Terrain::m_blendTextureFilename[Terrain::num_BlendTexture]
 {
@@ -129,6 +130,7 @@ Terrain::Terrain(Device* device, const char* textureFilename)
 
     // constant buffer
     m_vertexConstantBuffer = device->CreateConstantBuffer(ResourceName("TerrainVCB"), NULL, sizeof(VertexCB), true);
+    m_pixelConstantBuffer = device->CreateConstantBuffer(ResourceName("TerrainPCB"), NULL, sizeof(PixelCB), true);
 
     RebuildPixelConstantBuffer();
 
@@ -138,7 +140,8 @@ Terrain::Terrain(Device* device, const char* textureFilename)
     RegisterRangedFloat("Terrain.TileSand",  m_textureTiling[0], 1.0f, 64.0f);
     RegisterRangedFloat("Terrain.TileGrass", m_textureTiling[1], 1.0f, 64.0f);
     RegisterRangedFloat("Terrain.TileRock",  m_textureTiling[2], 1.0f, 64.0f);
-    RegisterRangedFloat("Terrain.TileSnow",  m_textureTiling[3], 1.0f, 64.0f);
+    RegisterRangedFloat("Terrain.TileSnow", m_textureTiling[3], 1.0f, 64.0f);
+    RegisterRangedFloat("Terrain.ForceRockAngle", m_forceRockAngle, 0.0f, 1.0f);
 }
 
 Terrain::~Terrain()
@@ -157,19 +160,24 @@ Terrain::~Terrain()
     delete m_pixelShader;
     
     delete m_vertexConstantBuffer;
+    delete m_pixelConstantBuffer;
 }
 
 void Terrain::RebuildPixelConstantBuffer()
 {
     Device* device = Device::Get();
 
-    VertexCB* cb = (VertexCB*)device->Map(m_vertexConstantBuffer);
-    cb->m_scale = m_heightScale;
-    cb->m_normalScale = m_normalScale;
-    cb->m_pixelSize = 1.0f / m_subDiv;
+    VertexCB* vcb = (VertexCB*)device->Map(m_vertexConstantBuffer);
+    vcb->m_scale = m_heightScale;
+    vcb->m_normalScale = m_normalScale;
+    vcb->m_pixelSize = 1.0f / m_subDiv;
     for (UINT i = 0; i < num_BlendTexture; ++i)
-        cb->m_textureTiling[i] = m_textureTiling[i];
+        vcb->m_textureTiling[i] = m_textureTiling[i];
     device->Unmap(m_vertexConstantBuffer);
+
+    PixelCB* pcb = (PixelCB*)device->Map(m_pixelConstantBuffer);
+    pcb->m_forceRockAngle = m_forceRockAngle;
+    device->Unmap(m_pixelConstantBuffer);
 }
 
 void Terrain::Render(Device* device)
@@ -185,6 +193,7 @@ void Terrain::Render(Device* device)
 #endif
 
     device->SetVertexConstantBuffer(Device::VertexConstantBufferID_PostProcess, m_vertexConstantBuffer);
+    device->SetPixelConstantBuffer(Device::PixelConstantBufferID_PostProcess, m_pixelConstantBuffer);
 
     device->SetVertexShader(m_vertexShader);
     device->SetPixelShader(m_pixelShader);
