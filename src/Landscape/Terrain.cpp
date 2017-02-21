@@ -103,7 +103,7 @@ Terrain::Terrain(Device* device, const char* textureFilename)
     delete[] vertices;
 
     // index buffer
-    size_t numIndices = ((m_subDiv + 1) * 2 + 2) * (m_subDiv + 1);
+    size_t numIndices = ((m_subDiv + 1) * 2 + 2) * (m_subDiv);
     UINT32* indices = new UINT32[numIndices];
     UINT32* iptr = indices;
     int i = 0;
