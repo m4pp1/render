@@ -35,9 +35,6 @@ private:
         num_BlendTexture
     };
 
-    static float m_scale;
-    static float m_normalScale;
-    static float m_heightScale;
     static float m_textureTiling[num_BlendTexture];
     static int m_subDiv;
     static float m_forceRockAngle;
@@ -50,8 +47,6 @@ private:
 
     struct VertexCB
     {
-        float               m_scale;
-        float               m_normalScale;
         float               m_pixelSize;
         float               m_padding;
         float               m_textureTiling[num_BlendTexture];

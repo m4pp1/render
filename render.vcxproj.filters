@@ -110,9 +110,6 @@
     <Filter Include="Renderer\Tweak\TweakSystem">
       <UniqueIdentifier>{8e019445-2f6e-4477-88be-c4a473f1c24c}</UniqueIdentifier>
     </Filter>
-    <Filter Include="Renderer\Terrain">
-      <UniqueIdentifier>{c3f394aa-69fa-44ae-afce-4ef0cbfa84f6}</UniqueIdentifier>
-    </Filter>
     <Filter Include="Shaders\PostProc">
       <UniqueIdentifier>{dca51cf6-4f4e-4d20-8558-ea6ec834c475}</UniqueIdentifier>
     </Filter>
@@ -121,6 +118,9 @@
     </Filter>
     <Filter Include="Shaders\BuiltIn">
       <UniqueIdentifier>{c530b554-6f81-44e0-a06b-325add6d995e}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Renderer\Landscape">
+      <UniqueIdentifier>{4c2655b0-3469-47f9-a825-18ec8f449d5f}</UniqueIdentifier>
     </Filter>
   </ItemGroup>
   <ItemGroup>
@@ -354,11 +354,14 @@
     <ClCompile Include="src\Feature\PostProcess\SSAO.cpp">
       <Filter>Renderer\Feature\PostProcess</Filter>
     </ClCompile>
-    <ClCompile Include="src\Terrain\Terrain.cpp">
-      <Filter>Renderer\Terrain</Filter>
+    <ClCompile Include="src\Landscape\Terrain.cpp">
+      <Filter>Renderer\Landscape</Filter>
     </ClCompile>
-    <ClCompile Include="src\Terrain\Water.cpp">
-      <Filter>Renderer\Terrain</Filter>
+    <ClCompile Include="src\Landscape\Water.cpp">
+      <Filter>Renderer\Landscape</Filter>
+    </ClCompile>
+    <ClCompile Include="src\Landscape\Landscape.cpp">
+      <Filter>Renderer\Landscape</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
@@ -789,11 +792,14 @@
     <ClInclude Include="src\Feature\PostProcess\SSAO.h">
       <Filter>Renderer\Feature\PostProcess</Filter>
     </ClInclude>
-    <ClInclude Include="src\Terrain\Terrain.h">
-      <Filter>Renderer\Terrain</Filter>
+    <ClInclude Include="src\Landscape\Terrain.h">
+      <Filter>Renderer\Landscape</Filter>
     </ClInclude>
-    <ClInclude Include="src\Terrain\Water.h">
-      <Filter>Renderer\Terrain</Filter>
+    <ClInclude Include="src\Landscape\Water.h">
+      <Filter>Renderer\Landscape</Filter>
+    </ClInclude>
+    <ClInclude Include="src\Landscape\Landscape.h">
+      <Filter>Renderer\Landscape</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>

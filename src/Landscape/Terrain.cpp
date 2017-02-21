@@ -1,5 +1,5 @@
 #include "stdafx.h"
-#include "Terrain/Terrain.h"
+#include "Landscape/Terrain.h"
 
 #include "Texture/TextureSampler.h"
 #include "Texture/TextureManager.h"
@@ -17,15 +17,12 @@
 #include "Buffer/ConstantBuffer.h"
 #include "FileSystem.h"
 
-float Terrain::m_scale = 20.0f;
-float Terrain::m_heightScale = 1.0f;
-float Terrain::m_normalScale = 8.0f; // extreme!
 float Terrain::m_textureTiling[Terrain::num_BlendTexture] =
 {
-    1.0f, // sand
-    3.0f, // grass
-    1.0f, 
-    1.0f
+    1.0f,   // sand
+    3.0f,   // grass
+    1.0f,   // rock
+    1.0f    // snow
 };
 int Terrain::m_subDiv = 1024;
 float Terrain::m_forceRockAngle = 0.44f;
@@ -135,13 +132,11 @@ Terrain::Terrain(Device* device, const char* textureFilename)
     RebuildPixelConstantBuffer();
 
     // tweakables
-    RegisterRangedFloat("Terrain.HeightScale", m_heightScale, 0.5f, 4.0f);
-    RegisterRangedFloat("Terrain.NormalScale", m_normalScale, 0.1f, 2.0f);
-    RegisterRangedFloat("Terrain.TileSand",  m_textureTiling[0], 1.0f, 64.0f);
-    RegisterRangedFloat("Terrain.TileGrass", m_textureTiling[1], 1.0f, 64.0f);
-    RegisterRangedFloat("Terrain.TileRock",  m_textureTiling[2], 1.0f, 64.0f);
-    RegisterRangedFloat("Terrain.TileSnow", m_textureTiling[3], 1.0f, 64.0f);
-    RegisterRangedFloat("Terrain.ForceRockAngle", m_forceRockAngle, 0.0f, 1.0f);
+    RegisterRangedFloat("Landscape.Terrain.TileSand",  m_textureTiling[0], 1.0f, 64.0f);
+    RegisterRangedFloat("Landscape.Terrain.TileGrass", m_textureTiling[1], 1.0f, 64.0f);
+    RegisterRangedFloat("Landscape.Terrain.TileRock",  m_textureTiling[2], 1.0f, 64.0f);
+    RegisterRangedFloat("Landscape.Terrain.TileSnow", m_textureTiling[3], 1.0f, 64.0f);
+    RegisterRangedFloat("Landscape.Terrain.ForceRockAngle", m_forceRockAngle, 0.0f, 1.0f);
 }
 
 Terrain::~Terrain()
@@ -168,8 +163,6 @@ void Terrain::RebuildPixelConstantBuffer()
     Device* device = Device::Get();
 
     VertexCB* vcb = (VertexCB*)device->Map(m_vertexConstantBuffer);
-    vcb->m_scale = m_heightScale;
-    vcb->m_normalScale = m_normalScale;
     vcb->m_pixelSize = 1.0f / m_subDiv;
     for (UINT i = 0; i < num_BlendTexture; ++i)
         vcb->m_textureTiling[i] = m_textureTiling[i];
@@ -183,9 +176,6 @@ void Terrain::RebuildPixelConstantBuffer()
 void Terrain::Render(Device* device)
 {
     ScopedDebugEvent marker(device, "Terrain");
-
-    DirectX::XMMATRIX scaleMatrix = DirectX::XMMatrixScaling(m_scale, m_heightScale, m_scale);
-    device->SetPerObjectConstants(scaleMatrix);
 
     device->SetVertexShaderResource(0, m_heightMap, m_heightMapSampler);
 #if 0

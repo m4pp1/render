@@ -1,5 +1,5 @@
 #include "stdafx.h"
-#include "Terrain/Terrain.h"
+#include "Landscape/Terrain.h"
 
 #include "Texture/TextureSampler.h"
 #include "Texture/TextureManager.h"
@@ -133,15 +133,15 @@ Water::Water(Device * device, const char* heightmapTextureFilename)
     m_pixelCBCopy.m_colourMul = DirectX::XMFLOAT3(0.06f, 0.24f, 0.66f);
 
     // tweakables
-    RegisterRangedFloat("Water.SeaLevel",  m_vertexCBCopy.m_seaLevel, 0.0f, 10.0f);
-    RegisterRangedFloat("Water.Amplitude", m_vertexCBCopy.m_amplitude, 0.0f, 10.0f);
-    RegisterRangedFloat("Water.Frequency", m_vertexCBCopy.m_frequency, 0.0f, 10.0f);
-    RegisterRangedFloat("Water.Tiling",    m_vertexCBCopy.m_tiling, 0.0f, 10.0f);
-    RegisterRangedFloat("Water.RoughBoost", m_vertexCBCopy.m_roughnessBoost, 0.0f, 0.2f);
-    RegisterRangedFloat("Water.OpacityControl", m_vertexCBCopy.m_opacityControl, 0.0f, 1.0f);
-    RegisterRangedFloat("Water.OpacityBoost", m_vertexCBCopy.m_opacityBoost, 0.0f, 1.0f);
+    RegisterRangedFloat("Landscape.Water.SeaLevel",  m_vertexCBCopy.m_seaLevel, 0.0f, 10.0f);
+    RegisterRangedFloat("Landscape.Water.Amplitude", m_vertexCBCopy.m_amplitude, 0.0f, 10.0f);
+    RegisterRangedFloat("Landscape.Water.Frequency", m_vertexCBCopy.m_frequency, 0.0f, 10.0f);
+    RegisterRangedFloat("Landscape.Water.Tiling",    m_vertexCBCopy.m_tiling, 0.0f, 10.0f);
+    RegisterRangedFloat("Landscape.Water.RoughBoost", m_vertexCBCopy.m_roughnessBoost, 0.0f, 0.2f);
+    RegisterRangedFloat("Landscape.Water.OpacityControl", m_vertexCBCopy.m_opacityControl, 0.0f, 1.0f);
+    RegisterRangedFloat("Landscape.Water.OpacityBoost", m_vertexCBCopy.m_opacityBoost, 0.0f, 1.0f);
 
-    RegisterRangedFloat3("Water.ColourMul", m_pixelCBCopy.m_colourMul, TweakClass::AxisType_RGB, 0, 1);
+    RegisterRangedFloat3("Landscape.Water.ColourMul", m_pixelCBCopy.m_colourMul, TweakClass::AxisType_RGB, 0, 1);
 }
 
 Water::~Water()

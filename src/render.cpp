@@ -17,8 +17,7 @@
 #include "DebugUtil/Text.h"
 #include "Light/Light.h"
 #include "Resources/Resources.h"
-#include "Terrain/Terrain.h"
-#include "Terrain/Water.h"
+#include "Landscape/Landscape.h"
 
 #include <math.h>
 #include <windowsx.h>
@@ -328,9 +327,7 @@ redo:
 #if defined(SKINANDBONES_REF_TEST)
         SceneObject* obj = scene.Import("models\\box.ms3d"); g_cameraZoom = 20.0f;
 #elif defined(TERRAIN_TEST)
-        const char* heightmap = "0011-emergent-landscapes-blur.jpg";
-        Terrain terrain(&device, heightmap);
-        Water water(&device, heightmap);
+        Landscape landscape(&device, "0011-emergent-landscapes-blur.jpg");
 
         g_cameraRot = DirectX::XMFLOAT3(-0.81f, 0, 0.39f);
         g_cameraZoom = -1.42f;
@@ -602,15 +599,15 @@ redo:
             scene.Render(&device);
 
             #ifdef TERRAIN_TEST
-            water.Update(dt);
+            landscape.Update(dt);
 
-            terrain.Render(&device);
+            landscape.RenderTerrain(&device);
             #endif
 
             device.ApplyDeferredLighting();
 
             #ifdef TERRAIN_TEST // render water in transparent pass
-            water.Render(&device);
+            landscape.RenderWater(&device);
             #endif
 
             //Sphere::Queue(sceneCentre, 20.0f, true); // test sphere
