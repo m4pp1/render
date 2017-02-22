@@ -1,3 +1,5 @@
+#include "LandscapeVertex.hlsl"
+
 cbuffer cbPerObjectGeneric : register(b1)
 {
     matrix        g_mWorldViewProjection    : packoffset(c0);
@@ -11,6 +13,7 @@ cbuffer cbData : register(b4)
     float       g_amplitude;
     float       g_frequency;
     float       g_roughFrequency;
+    float       g_roughAmplitude;
     float       g_time;
     float       g_tiling;
     float       g_roughnessBoost;
@@ -18,12 +21,6 @@ cbuffer cbData : register(b4)
     float       g_opacityBoost;
     float2      g_pixelSize;
 };
-
-Texture2D    g_roughnessTexture : register(t0);
-SamplerState g_roughnessSampler : register(s0);
-
-Texture2D    g_heightTexture : register(t1);
-SamplerState g_heightSampler : register(s1);
 
 struct VertexIn
 {
@@ -41,19 +38,25 @@ struct VertexOut
     float       inland  : TEXCOORD3;
 };
 
+float sine(float f)
+{
+    float pi = 3.1415f;
+    return sin(fmod(f, 2.0 * pi)); // sine seems to get less precise as time goes on, so apply a modulus
+}
+
 float Sample(float2 uv)
 {
     // accidental emergent design: as the 'roughness' falls off over the coastal area, 
     // this causes frequency to vary in such a way as to appear to create high frequency waves approaching the coast
 
-    float roughness = g_roughnessTexture.SampleLevel(g_roughnessSampler, uv, 0).r + g_roughnessBoost;
+    float roughness = g_roughnessTexture.SampleLevel(g_roughnessSampler, uv, 0).r;// +g_roughnessBoost;
 
-    float frequency = g_frequency * ( (1.0f - g_roughFrequency) + roughness * g_roughFrequency);
-    float amplitude = g_amplitude * roughness;    
+    float frequency = g_frequency * (roughness * g_roughFrequency + (1.0f - g_roughFrequency));
+    float amplitude = g_amplitude * (roughness * g_roughAmplitude + (1.0f - g_roughAmplitude));
 
     float y = g_seaLevel;
 
-    y += sin((uv.x + uv.y + g_time) * frequency) * amplitude;
+    y += sine((uv.x + uv.y + g_time) * frequency) * amplitude;
 
     return y;
 }
@@ -101,7 +104,7 @@ VertexOut main( VertexIn input )
     output.uv = input.uv * g_tiling;
 
     // opacity
-    float groundHeight = g_heightTexture.SampleLevel(g_heightSampler, input.uv, 0).r;
+    float groundHeight = SampleGround(input.uv);
     
     output.opacity = saturate((input.pos.y - groundHeight) / g_opacityControl + g_opacityBoost);
 

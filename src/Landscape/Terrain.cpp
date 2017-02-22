@@ -28,9 +28,7 @@ const char* Terrain::m_blendTextureFilename[Terrain::num_BlendTexture]
     "Dirt cracked 00 seamless.dds",//"patchygrass_1.jpg",
 };
 
-Terrain::Terrain(Device* device, Texture* heightTexture, Texture* roughnessTexture)
-    : m_heightTexture(heightTexture)
-    , m_roughnessTexture(roughnessTexture)
+Terrain::Terrain(Device* device)
 {
     // textures
     m_noise = TextureManager::Load("mud.png", false, true);
@@ -181,7 +179,6 @@ void Terrain::Render(Device* device)
 {
     ScopedDebugEvent marker(device, "Terrain");
 
-    device->SetVertexShaderResource(0, m_heightTexture, m_heightMapSampler);
     for (UINT i = 0; i < num_BlendTexture; ++i)
         device->SetPixelShaderResource(i, m_blendTexture[i], m_blendSampler);
     device->SetPixelShaderResource(num_BlendTexture, m_noise, m_blendSampler);

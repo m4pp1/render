@@ -7,6 +7,8 @@ class Device;
 class Terrain;
 class Water;
 class Texture;
+class TextureSampler;
+class ConstantBuffer;
 
 class Landscape : public TweakClass
 {
@@ -18,16 +20,28 @@ public:
     void            RenderTerrain(Device* device);
     void            RenderWater(Device* device);
 
-    virtual void    TweakEventRaised(int id);
+    virtual void    TweakEventRaised(int id) { RebuildConstantBuffers(); }
 
     void            RebuildAllShaders(Device* device);
 
 private:
+    void            RenderCommon(Device* device);
+    void            RebuildConstantBuffers();
+    
+    struct VertexCB
+    {
+        float       m_underSeaThreshold;
+    };
+
     Terrain*        m_terrain;
     Water*          m_water;
 
     Texture*        m_heightTexture;
     Texture*        m_roughnessTexture;
+    TextureSampler* m_sampler;
+
+    ConstantBuffer* m_vertexConstantBuffer;
+    VertexCB        m_vertexCBCopy;
 
     float           m_scale;
     float           m_heightScale;

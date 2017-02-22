@@ -1,0 +1,5 @@
+    float t = (uv.x + uv.y + g_time) * frequency;
+    float sin = g_sinTexture.SampleLevel(g_sinSampler, float2(t, 0), 0).r;
+    sin = (sin + 0.5f) * 2.0f;
+
+    y += sin * amplitude;

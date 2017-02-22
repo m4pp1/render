@@ -152,7 +152,7 @@ public:
         #endif
 
         #ifdef TERRAIN_TEST
-        m_global.m_vector = DirectX::XMFLOAT3(0.42f, 0.39f, -0.45f);
+        m_global.m_vector = DirectX::XMFLOAT3(0.42f, 0.39f, 0.23f);
         m_global.m_worldSpaceDirectional = true;
         #endif
 

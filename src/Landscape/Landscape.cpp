@@ -4,6 +4,8 @@
 #include "Landscape/Terrain.h"
 #include "Landscape/Water.h"
 #include "Texture/TextureManager.h"
+#include "Texture/TextureSampler.h"
+#include "Buffer/ConstantBuffer.h"
 #include "FileSystem.h"
 #include "Device.h"
 
@@ -11,18 +13,39 @@ Landscape::Landscape(Device* device, const char* heightMap, const char* seaMask)
     : m_scale(20.0f)
     , m_heightScale(1.0f)
 {
+    // textures
     m_heightTexture = TextureManager::Load(heightMap, false, true);
     m_roughnessTexture = TextureManager::Load(seaMask, false, true);
 
-    m_terrain = new Terrain(device, m_heightTexture, m_roughnessTexture);
-    m_water = new Water(device, m_heightTexture, m_roughnessTexture);
+    // samplers
+    TextureSamplerSetup samplerSetup;
+    samplerSetup.m_uAddressing = TextureSamplerSetup::Addressing_Clamp;
+    samplerSetup.m_vAddressing = TextureSamplerSetup::Addressing_Clamp;
+    m_sampler = device->CreateTextureSampler(samplerSetup);
 
+    // constant buffers
+    m_vertexConstantBuffer = device->CreateConstantBuffer(ResourceName("LandscapeVCB"), NULL, sizeof(VertexCB), true);
+
+    m_vertexCBCopy.m_underSeaThreshold = 0.15f;
+
+    RebuildConstantBuffers();
+
+    // components
+    m_terrain = new Terrain(device);
+    m_water = new Water(device);
+
+    // tweakables
     RegisterRangedFloat("Landscape.XZScale", m_scale, 0.5f, 50.0f);
     RegisterRangedFloat("Landscape.YScale", m_heightScale, 0.5f, 4.0f);
+    RegisterRangedFloat("Landscape.UnderSeaTheshold", m_vertexCBCopy.m_underSeaThreshold, 0.5f, 4.0f);
 }
 
 Landscape::~Landscape()
 {
+    delete m_vertexConstantBuffer;
+
+    delete m_sampler;
+
     delete m_terrain;
     delete m_water;
 
@@ -35,24 +58,36 @@ void Landscape::Update(const float dt)
     m_water->Update(dt);
 }
 
-void Landscape::RenderTerrain(Device* device)
+void Landscape::RenderCommon(Device* device)
 {
     DirectX::XMMATRIX scaleMatrix = DirectX::XMMatrixScaling(m_scale, m_heightScale, m_scale);
     device->SetPerObjectConstants(scaleMatrix);
 
+    device->SetVertexShaderResource(0, m_heightTexture, m_sampler);
+    device->SetVertexShaderResource(1, m_roughnessTexture, m_sampler);
+
+    device->SetVertexConstantBuffer(Device::VertexConstantBufferID_LandscapeShared, m_vertexConstantBuffer);
+}
+
+void Landscape::RenderTerrain(Device* device)
+{
+    RenderCommon(device);
     m_terrain->Render(device);
 }
 
 void Landscape::RenderWater(Device* device)
 {
-    DirectX::XMMATRIX scaleMatrix = DirectX::XMMatrixScaling(m_scale, m_heightScale, m_scale);
-    device->SetPerObjectConstants(scaleMatrix);
-
+    RenderCommon(device);
     m_water->Render(device);
 }
 
-void Landscape::TweakEventRaised(int id)
+void Landscape::RebuildConstantBuffers()
 {
+    Device* device = Device::Get();
+
+    VertexCB* vcb = (VertexCB*)device->Map(m_vertexConstantBuffer);
+    memcpy(vcb, &m_vertexCBCopy, sizeof(m_vertexCBCopy));
+    device->Unmap(m_vertexConstantBuffer);
 }
 
 void Landscape::RebuildAllShaders(Device* device)

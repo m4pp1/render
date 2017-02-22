@@ -17,14 +17,13 @@
 #include "State/RasteriserState.h"
 #include "State/BlendState.h"
 #include "Buffer/ConstantBuffer.h"
+#include "DebugUtil/Text.h"
 #include "FileSystem.h"
 #include "Water.h"
 
 int Water::m_subDiv = 128;
 
-Water::Water(Device * device, Texture* heightTexture, Texture* roughnessTexture)
-    : m_heightTexture(heightTexture)
-    , m_roughnessTexture(roughnessTexture)
+Water::Water(Device * device)
 {
     // textures
     FileSystem::PushCWD("terrain");
@@ -121,12 +120,13 @@ Water::Water(Device * device, Texture* heightTexture, Texture* roughnessTexture)
     m_vertexConstantBuffer = device->CreateConstantBuffer(ResourceName("WaterVCB"), NULL, sizeof(VertexCB), true);
 
     m_vertexCBCopy.m_seaLevel = 0.16f;
-    m_vertexCBCopy.m_amplitude = 0.01f;
-    m_vertexCBCopy.m_roughFrequency = 0.8f;
+    m_vertexCBCopy.m_amplitude = 0.03f;
+    m_vertexCBCopy.m_roughFrequency = 0.05f;
+    m_vertexCBCopy.m_roughAmplitude = 0.95f;
     m_vertexCBCopy.m_frequency = 3.0f;
     m_vertexCBCopy.m_time = 0.0f;
     m_vertexCBCopy.m_tiling = 9.35f;
-    m_vertexCBCopy.m_roughnessBoost = 0.07f;
+    m_vertexCBCopy.m_roughnessBoost = 0.0f;
     m_vertexCBCopy.m_opacityControl = 0.18f;
     m_vertexCBCopy.m_opacityBoost = 0.8f;
     m_vertexCBCopy.m_pixelSize.x = 1.0f / m_subDiv;
@@ -136,8 +136,8 @@ Water::Water(Device * device, Texture* heightTexture, Texture* roughnessTexture)
     m_pixelConstantBuffer = device->CreateConstantBuffer(ResourceName("WaterPCB"), NULL, sizeof(PixelCB), true);
 
     m_pixelCBCopy.m_colourMul = DirectX::XMFLOAT3(0.06f, 0.24f, 0.66f);
-    m_pixelCBCopy.m_specularRGB = DirectX::XMFLOAT3(0.1f, 0.1f, 0.1f);
-    m_pixelCBCopy.m_specularPower = 4.0f;
+    m_pixelCBCopy.m_specularRGB = DirectX::XMFLOAT3(0.05f, 0.05f, 0.02f);
+    m_pixelCBCopy.m_specularPower = 20.0f;
     m_pixelCBCopy.m_inlandLumBoost = 0.7f;
 
     // tweakables
@@ -145,6 +145,7 @@ Water::Water(Device * device, Texture* heightTexture, Texture* roughnessTexture)
     RegisterRangedFloat("Landscape.Water.Amplitude", m_vertexCBCopy.m_amplitude, 0.0f, 10.0f);
     RegisterRangedFloat("Landscape.Water.Frequency", m_vertexCBCopy.m_frequency, 0.0f, 10.0f);
     RegisterRangedFloat("Landscape.Water.RoughFrequency", m_vertexCBCopy.m_roughFrequency, 0.0f, 1.0f);
+    RegisterRangedFloat("Landscape.Water.RoughAmplitude", m_vertexCBCopy.m_roughAmplitude, 0.0f, 1.0f);
     RegisterRangedFloat("Landscape.Water.Tiling",    m_vertexCBCopy.m_tiling, 0.0f, 10.0f);
     RegisterRangedFloat("Landscape.Water.RoughBoost", m_vertexCBCopy.m_roughnessBoost, 0.0f, 0.2f);
     RegisterRangedFloat("Landscape.Water.OpacityControl", m_vertexCBCopy.m_opacityControl, 0.0f, 1.0f);
@@ -174,6 +175,12 @@ Water::~Water()
 void Water::Update(const float dt)
 {
     m_vertexCBCopy.m_time += dt;
+
+    if (GetAsyncKeyState('9'))
+        m_vertexCBCopy.m_time = 0.0f;
+
+    if (GetAsyncKeyState('0'))
+        m_vertexCBCopy.m_time += 10.0f;
 }
 
 void Water::Render(Device * device)
@@ -199,9 +206,6 @@ void Water::Render(Device * device)
 
     device->SetVertexBuffer(m_vertexBuffer);
 
-    device->SetVertexShaderResource(0, m_roughnessTexture, m_sampler);
-    device->SetVertexShaderResource(1, m_heightTexture, m_sampler);
-    
     device->SetPixelShaderResource(0, m_waterTexture, m_sampler);
 
     device->SetIndexBuffer(m_indexBuffer);
@@ -211,6 +215,12 @@ void Water::Render(Device * device)
 
     device->PopBlendState();
     //device->PopRasteriserState();
+
+    //
+
+    char a[64];
+    sprintf_s(a, "time: %.02f", m_vertexCBCopy.m_time);
+    Text::Render2D(a, DirectX::XMLoadFloat3(&DirectX::XMFLOAT3(0.0f, -1.0f, 0)), DirectX::XMFLOAT4(1, 1, 1, 1));
 }
 
 void Water::RebuildAllShaders(Device* device)

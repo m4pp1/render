@@ -17,7 +17,7 @@ class BlendState;
 class Water : public TweakClass
 {
 public:
-    Water(Device* device, Texture* heightTexture, Texture* roughnessTexture);
+    Water(Device* device);
     ~Water();
 
     void Update(const float dt);
@@ -38,6 +38,7 @@ private:
         float       m_amplitude;
         float       m_frequency;
         float       m_roughFrequency;
+        float       m_roughAmplitude;
         float       m_time;
         float       m_tiling;
         float       m_roughnessBoost;
@@ -58,9 +59,7 @@ private:
 private:
     static int m_subDiv;
 
-    Texture*        m_heightTexture;
     Texture*        m_waterTexture;
-    Texture*        m_roughnessTexture;
     TextureSampler* m_sampler;
     
     VertexShader*   m_vertexShader;

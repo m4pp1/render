@@ -1,3 +1,5 @@
+#include "LandscapeVertex.hlsl"
+
 cbuffer cbPerObjectGeneric : register(b1)
 {
     matrix        g_mWorldViewProjection    : packoffset(c0);
@@ -16,9 +18,6 @@ cbuffer cbData : register(b4)
     float       g_textureTiling3;
     float       g_textureTiling4;
 };
-
-Texture2D    g_heightTexture : register(t0);
-SamplerState g_heightSampler : register(s0);
 
 struct VertexIn
 {
@@ -44,7 +43,7 @@ VertexOut main( VertexIn Input )
 {
     VertexOut Output;
 
-    float height = g_heightTexture.SampleLevel(g_heightSampler, Input.uv, 0).r;
+    float height = SampleGround(Input.uv);
     Input.pos.y = height;
 
     //

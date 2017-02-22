@@ -113,14 +113,14 @@
     <Filter Include="Shaders\PostProc">
       <UniqueIdentifier>{dca51cf6-4f4e-4d20-8558-ea6ec834c475}</UniqueIdentifier>
     </Filter>
-    <Filter Include="Shaders\Terrain">
-      <UniqueIdentifier>{97475382-4e1f-41c5-b4ae-9a3de4b3f41c}</UniqueIdentifier>
-    </Filter>
     <Filter Include="Shaders\BuiltIn">
       <UniqueIdentifier>{c530b554-6f81-44e0-a06b-325add6d995e}</UniqueIdentifier>
     </Filter>
     <Filter Include="Renderer\Landscape">
       <UniqueIdentifier>{4c2655b0-3469-47f9-a825-18ec8f449d5f}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Shaders\Landscape">
+      <UniqueIdentifier>{97475382-4e1f-41c5-b4ae-9a3de4b3f41c}</UniqueIdentifier>
     </Filter>
   </ItemGroup>
   <ItemGroup>
@@ -875,10 +875,10 @@
       <Filter>Shaders\PostProc</Filter>
     </FxCompile>
     <FxCompile Include="data\shaders\TerrainVertex.hlsl">
-      <Filter>Shaders\Terrain</Filter>
+      <Filter>Shaders\Landscape</Filter>
     </FxCompile>
     <FxCompile Include="data\shaders\TerrainPixel.hlsl">
-      <Filter>Shaders\Terrain</Filter>
+      <Filter>Shaders\Landscape</Filter>
     </FxCompile>
     <FxCompile Include="data\shaders\CopyPixel.hlsl">
       <Filter>Shaders\BuiltIn</Filter>
@@ -887,10 +887,13 @@
       <Filter>Shaders\BuiltIn</Filter>
     </FxCompile>
     <FxCompile Include="data\shaders\WaterPixel.hlsl">
-      <Filter>Shaders\Terrain</Filter>
+      <Filter>Shaders\Landscape</Filter>
     </FxCompile>
     <FxCompile Include="data\shaders\WaterVertex.hlsl">
-      <Filter>Shaders\Terrain</Filter>
+      <Filter>Shaders\Landscape</Filter>
+    </FxCompile>
+    <FxCompile Include="data\shaders\LandscapeVertex.hlsl">
+      <Filter>Shaders\Landscape</Filter>
     </FxCompile>
   </ItemGroup>
 </Project>
