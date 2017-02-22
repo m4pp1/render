@@ -22,17 +22,17 @@ struct PixelIn
     float3      normalWorld : TEXCOORD6;
 };
 
-Texture2D    g_colourTexture0 : register(t0);
-SamplerState g_colourSampler0 : register(s0);
+Texture2D    g_colourTextureSand : register(t0);
+SamplerState g_colourSamplerSand : register(s0);
 
-Texture2D    g_colourTexture1 : register(t1);
-SamplerState g_colourSampler1 : register(s1);
+Texture2D    g_colourTextureGrass : register(t1);
+SamplerState g_colourSamplerGrass : register(s1);
 
-Texture2D    g_colourTexture2 : register(t2);
-SamplerState g_colourSampler2 : register(s2);
+Texture2D    g_colourTextureRock : register(t2);
+SamplerState g_colourSamplerRock : register(s2);
 
-Texture2D    g_colourTexture3 : register(t3);
-SamplerState g_colourSampler3 : register(s3);
+Texture2D    g_colourTextureSnow : register(t3);
+SamplerState g_colourSamplerSnow : register(s3);
 
 struct PS_OUTPUT
 {
@@ -91,15 +91,15 @@ PS_OUTPUT main(PixelIn Input)
     Input.normalWorld = normalize(Input.normalWorld);
 
     #if 1 // texture samples
-    float4 colour0 = TextureSample(g_colourTexture0, g_colourSampler0, Input.uv0, Input.normalWorld);
-    float4 colour1 = TextureSample(g_colourTexture1, g_colourSampler1, Input.uv1, Input.normalWorld);
-    float4 colour2 = TextureSample(g_colourTexture2, g_colourSampler2, Input.uv2, Input.normalWorld);
-    float4 colour3 = TextureSample(g_colourTexture3, g_colourSampler3, Input.uv3, Input.normalWorld);
+    float4 colourSand  = TextureSample(g_colourTextureSand,  g_colourSamplerSand,  Input.uv0, Input.normalWorld);
+    float4 colourGrass = TextureSample(g_colourTextureGrass, g_colourSamplerGrass, Input.uv1, Input.normalWorld);
+    float4 colourRock  = TextureSample(g_colourTextureRock,  g_colourSamplerRock,  Input.uv2, Input.normalWorld);
+    float4 colourSnow  = TextureSample(g_colourTextureSnow,  g_colourSamplerSnow,  Input.uv3, Input.normalWorld);
     #else // replace textures with flat colours (if we remove 'water', so we have 4 channels, we could store blend/channel in a 4 channel texture)
-    float4 colour0 = float4(1, 1, 0, 1);
-    float4 colour1 = float4(0, 1, 0, 1);
-    float4 colour2 = float4(1, 0, 0, 1);
-    float4 colour3 = float4(1, 1, 1, 1);
+    float4 colourSand  = float4(1, 1, 0, 1);
+    float4 colourGrass = float4(0, 1, 0, 1);
+    float4 colourRock  = float4(1, 0, 0, 1);
+    float4 colourSnow  = float4(1, 1, 1, 1);
     #endif
 
     float g_startSand = 0.21f;
@@ -115,38 +115,32 @@ PS_OUTPUT main(PixelIn Input)
     float g_midGrass = g_startGrass + g_widthGrass / 2.0f;
     float g_midRock  = g_startRock  + g_widthRock / 2.0f;
 
-    float sand  = Ramp(Input.height, g_midSand,  g_widthSand);
-    float grass = Ramp(Input.height, g_midGrass, g_widthGrass);
-    float rock  = Ramp(Input.height, g_midRock,  g_widthRock);
-    float snow =  Ramp(Input.height, 1.0f,       (1.0f - g_startSnow) * 2.0f);
+    float blendSand  = Ramp(Input.height, g_midSand,  g_widthSand);
+    float blendGrass = Ramp(Input.height, g_midGrass, g_widthGrass);
+    float blendRock  = Ramp(Input.height, g_midRock,  g_widthRock);
+    float blendSnow =  Ramp(Input.height, 1.0f,       (1.0f - g_startSnow) * 2.0f);
 
     float4 colour;
 
-    #if 0 // simply add colours (this creates bands)
-    colour  = colour1 * sand;
-    colour += colour2 * grass;
-    colour += colour3 * rock;
-    colour += colour4 * snow;
-    #else // preferable, lerp between colours
+    // lerp between colours
     if (Input.height < g_startGrass - g_transition)
-        colour = colour0;
+        colour = colourSand;
     else if (Input.height < g_startRock - g_transition)
-        colour = lerp(colour0, colour1, 1.0f - sand);
+        colour = lerp(colourSand, colourGrass, 1.0f - blendSand);
     else if (Input.height < g_startSnow - g_transition)
-        colour = lerp(colour1, colour2, 1.0f - grass);
+        colour = lerp(colourGrass, colourRock, 1.0f - blendGrass);
     else
-        colour = lerp(colour2, colour3, 1.0f - rock);
-    #endif
+        colour = lerp(colourRock, colourSnow, 1.0f - blendRock);
 
     // force blend towards rock for non-upright normals (ie. sheer faces)
     float verticality = dot(Input.normalWorld, float3(0, 1, 0));
     float rockBlend = saturate(1.0f - (verticality / g_forceRockAngle));
-    colour = lerp(colour, colour2, rockBlend);
+    colour = lerp(colour, colourRock, rockBlend);
 
     // finally FORCE snow for high points
-    snow = (Input.height - g_startSnow) / (1.0f - g_startSnow);
-    snow = max(snow, 0);
-    colour = lerp(colour, colour3, snow);
+    blendSnow = (Input.height - g_startSnow) / (1.0f - g_startSnow);
+    blendSnow = max(blendSnow, 0);
+    colour = lerp(colour, colourSnow, blendSnow);
 
 #ifdef DEFERRED_LIGHTING
     output.diffuseColour = colour;
