@@ -175,8 +175,10 @@ public:
             rx = float(state.lRx) / 1000.0f;
             ry = float(state.lRy) / 1000.0f;
 
+            #if 0
             Log("lX:%d, lY:%d lRx:%d lRy:%d\n", state.lX, state.lY, state.lRx, state.lRy);
             Log("%.04f, %.04f %.04f %.04f\n", lx, ly, rx, ry);
+            #endif
         }
     }
 
@@ -860,6 +862,7 @@ redo:
             #ifdef TERRAIN_TEST
             landscape.Update(dt);
 
+            landscape.RenderSky(&device);
             landscape.RenderTerrain(&device);
             #endif
 

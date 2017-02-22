@@ -3,8 +3,6 @@
 
 #include "Texture/TextureSampler.h"
 #include "Texture/TextureManager.h"
-#include "Device.h"
-
 #include "Shader/ShaderCode.h"
 #include "Shader/ShaderCodeSetup.h"
 #include "Shader/VertexShader.h"
@@ -13,8 +11,9 @@
 #include "Buffer/VertexLayoutSetup.h"
 #include "Buffer/VertexBuffer.h"
 #include "Buffer/IndexBuffer.h"
-
 #include "Buffer/ConstantBuffer.h"
+#include "Device.h"
+
 #include "FileSystem.h"
 
 int Terrain::m_subDiv = 1024;

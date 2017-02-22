@@ -6,16 +6,20 @@
 #include "Texture/TextureManager.h"
 #include "Texture/TextureSampler.h"
 #include "Buffer/ConstantBuffer.h"
+#include "State/RasteriserState.h"
+#include "Mesh/UnitSphere.h"
 #include "FileSystem.h"
 #include "Device.h"
 
 Landscape::Landscape(Device* device, const char* heightMap, const char* seaMask)
     : m_scale(20.0f)
     , m_heightScale(1.0f)
+    , m_skyScale(2.0f)
 {
     // textures
     m_heightTexture = TextureManager::Load(heightMap, false, true);
     m_roughnessTexture = TextureManager::Load(seaMask, false, true);
+    m_skyTexture = TextureManager::Load("philo_sky1_2k.jpg", false, false);
 
     // samplers
     TextureSamplerSetup samplerSetup;
@@ -30,9 +34,16 @@ Landscape::Landscape(Device* device, const char* heightMap, const char* seaMask)
 
     RebuildConstantBuffers();
 
+    // states
+    RasteriserStateSetup rsSetup;
+    rsSetup.m_cullMode = CullMode_Front;
+
+    m_skyRasteriserState = device->CreateRasteriserState(ResourceName("skyRS"), rsSetup);
+
     // components
     m_terrain = new Terrain(device);
     m_water = new Water(device);
+    m_sky = new UnitSphere(device, 32, 32, true, true, m_skyTexture);
 
     // tweakables
     RegisterRangedFloat("Landscape.XZScale", m_scale, 0.5f, 50.0f);
@@ -42,6 +53,9 @@ Landscape::Landscape(Device* device, const char* heightMap, const char* seaMask)
 
 Landscape::~Landscape()
 {
+    delete m_skyRasteriserState;
+    delete m_sky;
+
     delete m_vertexConstantBuffer;
 
     delete m_sampler;
@@ -49,6 +63,7 @@ Landscape::~Landscape()
     delete m_terrain;
     delete m_water;
 
+    TextureManager::Free(m_skyTexture);
     TextureManager::Free(m_heightTexture);
     TextureManager::Free(m_roughnessTexture);
 }
@@ -67,6 +82,19 @@ void Landscape::RenderCommon(Device* device)
     device->SetVertexShaderResource(1, m_roughnessTexture, m_sampler);
 
     device->SetVertexConstantBuffer(Device::VertexConstantBufferID_LandscapeShared, m_vertexConstantBuffer);
+}
+
+void Landscape::RenderSky(Device* device)
+{
+    float scale = m_scale * m_skyScale;
+
+    DirectX::XMMATRIX matrix = DirectX::XMMatrixScaling(scale, scale, scale);
+    matrix *= DirectX::XMMatrixRotationX((float)M_PI / 2.0f);
+    matrix *= DirectX::XMMatrixTranslation(0, -m_scale * 0.5f, 0);
+
+    device->PushRasteriserState(m_skyRasteriserState);
+    m_sky->Render(device, matrix);
+    device->PopRasteriserState();
 }
 
 void Landscape::RenderTerrain(Device* device)

@@ -7,10 +7,11 @@
 #include "Shader/ShaderCode.h"
 #include "Shader/VertexShader.h"
 #include "Shader/PixelShader.h"
+#include "Texture/TextureSampler.h"
 #include "Device.h"
 
 // geometry is a zig zag of orange segments wrapping a sphere
-DirectX::XMFLOAT3* UnitSphere::CreateSphereVertices(int ySteps, int xSteps, const bool hemisphere, size_t& numVertices)
+float* UnitSphere::CreateSphereVertices(int ySteps, int xSteps, const bool hemisphere, size_t& numVertices, bool includeUV0)
 {
     struct CartesianHelp
     {
@@ -23,6 +24,23 @@ DirectX::XMFLOAT3* UnitSphere::CreateSphereVertices(int ySteps, int xSteps, cons
             ret.z = sinf(x);
 
             return ret;
+        }
+
+        static float* Write(float* buffer, bool includeUV0, float y, float x)
+        {
+            DirectX::XMFLOAT3 cart = Cart(y, x);
+
+            *buffer++ = cart.x;
+            *buffer++ = cart.y;
+            *buffer++ = cart.z;
+
+            if (includeUV0)
+            {
+                *buffer++ = x / (float)M_PI;
+                *buffer++ = y / (float)M_PI;
+            }
+
+            return buffer;
         }
     };
 
@@ -37,7 +55,8 @@ DirectX::XMFLOAT3* UnitSphere::CreateSphereVertices(int ySteps, int xSteps, cons
     int xIter = (xSteps / 2) - 1;
     numVertices = ((xIter * 2) + 2) * (ySteps * 2) + 1;
 
-    DirectX::XMFLOAT3* vertices = new DirectX::XMFLOAT3[numVertices], *v = vertices;
+    size_t numFloatsPerVertex = includeUV0 ? 5 : 3;
+    float* vertices = new float[numVertices * numFloatsPerVertex], *v = vertices;
 
     float halfPi = (float)M_PI_2;       // 90 degrees
     float pi = (float)M_PI;             // 180 degrees
@@ -49,7 +68,7 @@ DirectX::XMFLOAT3* UnitSphere::CreateSphereVertices(int ySteps, int xSteps, cons
     float xStep = twoPi / (float)xSteps;
 
     // output top point
-    *v++ = CartesianHelp::Cart(0, halfPi);
+    v = CartesianHelp::Write(v, includeUV0, 0, halfPi);
 
     float x = halfPi - xStep;
 
@@ -61,48 +80,54 @@ DirectX::XMFLOAT3* UnitSphere::CreateSphereVertices(int ySteps, int xSteps, cons
         // run left to right around sphere/hemisphere for one row
         for(int xi = 0; xi < xSteps/2 - 1; ++xi, x -= xStep)
         {
-            *v++ = CartesianHelp::Cart(y + yStep / 2.0f, x);
-            *v++ = CartesianHelp::Cart(y + yStep, x);
+            v = CartesianHelp::Write(v, includeUV0, y + yStep / 2.0f, x);
+            v = CartesianHelp::Write(v, includeUV0, y + yStep, x);
         }
 
         // add point at pole, followed by a degenerate as we need to switch directions
-        *v++ = CartesianHelp::Cart(x, -halfPi);
-        *v++ = CartesianHelp::Cart(x, -halfPi);
+        v = CartesianHelp::Write(v, includeUV0, x, -halfPi);
+        v = CartesianHelp::Write(v, includeUV0, x, -halfPi);
 
         x += xStep;
         // next row in revese direction
         for(int xi = 0; xi < xSteps/2 - 1; ++xi, x += xStep)
         {
-            *v++ = CartesianHelp::Cart(y + yStep / 2.0f, x);
-            *v++ = CartesianHelp::Cart(y, x);
+            v = CartesianHelp::Write(v, includeUV0, y + yStep / 2.0f, x);
+            v = CartesianHelp::Write(v, includeUV0, y, x);
         }
 
         // add point at other pole, again followed by a degenerate
-        *v++ = CartesianHelp::Cart(x, halfPi);
-        *v++ = CartesianHelp::Cart(x, halfPi);
+        v = CartesianHelp::Write(v, includeUV0, x, halfPi);
+        v = CartesianHelp::Write(v, includeUV0, x, halfPi);
 
         x -= xStep;
     }
 
-    size_t numWrittenVertices = v - vertices;
+    size_t numWrittenVertices = (v - vertices) / numFloatsPerVertex;
     assert(numWrittenVertices == numVertices);
 
     // admitting defeat trying to apply this transform in the above code, so a quick hack here
     DirectX::XMMATRIX xRot = DirectX::XMMatrixRotationX((float)-M_PI_2);
-    for (v = vertices; v < vertices + numVertices; ++v)
+    for (v = vertices; v < vertices + numVertices * numFloatsPerVertex;)
     {
         DirectX::XMVECTOR vec = DirectX::XMLoadFloat3((const DirectX::XMFLOAT3*)v);
         vec = DirectX::XMVector4Transform(vec, xRot);
         DirectX::XMStoreFloat3((DirectX::XMFLOAT3*)v, vec);
+        v += 3;
+
+        if (includeUV0)
+            v += 2;
     }
 
     return vertices;
 }
 
-UnitSphere::UnitSphere(Device* device, int ySteps, int xSteps, const bool hemisphere, const bool inGBufferPass)
+UnitSphere::UnitSphere(Device* device, int ySteps, int xSteps, const bool hemisphere, const bool inGBufferPass, Texture* diffuseTexture)
+    : m_texture(diffuseTexture)
+    , m_sampler(NULL)
 {
     size_t numVertices;
-    DirectX::XMFLOAT3* vertices = CreateSphereVertices(ySteps, xSteps, hemisphere, numVertices);
+    float* vertices = CreateSphereVertices(ySteps, xSteps, hemisphere, numVertices, (diffuseTexture != NULL));
 
     ShaderCodeSetup vertexSetup(ShaderType_Vertex, "SimpleVertex.hlsl");
     ShaderCodeSetup pixelSetup(ShaderType_Pixel, "SimplePixel.hlsl"); // nb. no defines, so will just fill with white
@@ -110,19 +135,42 @@ UnitSphere::UnitSphere(Device* device, int ySteps, int xSteps, const bool hemisp
     if (inGBufferPass) // output normals etc, otherwise set to false for rendering afterwards (unlit)
     {
         vertexSetup.AddDefine("USE_POSITION_AS_NORMAL", "1");
+        vertexSetup.AddDefine("DEFERRED_LIGHTING", "1");
+
         pixelSetup.AddDefine("USE_POSITION_AS_NORMAL", "1");
         pixelSetup.AddDefine("DEFERRED_LIGHTING", "1"); // this is pretty weird to be fair, we don't want LIGHTING (vertices to be lit), but we do want it to output all the other channels (normal etc)
         // ^^ TODO: that can't be right
+    }
+
+    if (diffuseTexture)
+    {
+        TextureSamplerSetup samplerSetup;
+        m_sampler = device->CreateTextureSampler(samplerSetup);
+
+        vertexSetup.AddDefine("HAS_UV_CHANNEL_0", "1");
+        pixelSetup.AddDefine("HAS_UV_CHANNEL_0", "1");
+
+        vertexSetup.AddTextureDefines("DIFFUSE_TEXTURE", 0);
+        pixelSetup.AddTextureDefines("DIFFUSE_TEXTURE", 0);
     }
 
     std::unique_ptr<ShaderCode> vertexShaderCode = std::unique_ptr<ShaderCode>(device->Compile(vertexSetup));
     std::unique_ptr<ShaderCode> pixelShaderCode = std::unique_ptr<ShaderCode>(device->Compile(pixelSetup));
 
     VertexLayoutSetup layoutSetup;
+    size_t layoutSize = 0;
+
     layoutSetup.Add(VertexLayoutSetup::Semantic_Position, 0, VertexLayoutSetup::Format_Float3);
+    layoutSize += sizeof(DirectX::XMFLOAT3);
+
+    if (diffuseTexture)
+    {
+        layoutSetup.Add(VertexLayoutSetup::Semantic_TexCoord, 0, VertexLayoutSetup::Format_Float2);
+        layoutSize += sizeof(DirectX::XMFLOAT2);
+    }
 
     std::unique_ptr<VertexLayout> layout = std::unique_ptr<VertexLayout>(device->CreateLayout(layoutSetup, vertexShaderCode.get()));
-    assert(layout->GetStructSize() == sizeof(DirectX::XMFLOAT3));
+    assert(layout->GetStructSize() == layoutSize);
 
     m_vertexShader = device->CreateVertexShader(vertexShaderCode.get());
     m_pixelShader = device->CreatePixelShader(pixelShaderCode.get());
@@ -140,11 +188,16 @@ UnitSphere::~UnitSphere()
 
     delete m_vertexShader;
     delete m_pixelShader;
+
+    delete m_sampler;
 }
 
 void UnitSphere::Render(Device* device, const DirectX::XMMATRIX& matrix)
 {
     device->SetPerObjectConstants(matrix);
+
+    if (m_texture)
+        device->SetPixelShaderResource(0, m_texture, m_sampler);
 
     device->SetVertexShader(m_vertexShader);
     device->SetPixelShader(m_pixelShader);

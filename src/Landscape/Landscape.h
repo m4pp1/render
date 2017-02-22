@@ -9,6 +9,8 @@ class Water;
 class Texture;
 class TextureSampler;
 class ConstantBuffer;
+class UnitSphere;
+class RasteriserState;
 
 class Landscape : public TweakClass
 {
@@ -17,6 +19,8 @@ public:
     ~Landscape();
 
     void            Update(const float dt);
+
+    void            RenderSky(Device* device);
     void            RenderTerrain(Device* device);
     void            RenderWater(Device* device);
 
@@ -43,6 +47,11 @@ private:
     ConstantBuffer* m_vertexConstantBuffer;
     VertexCB        m_vertexCBCopy;
 
+    UnitSphere*     m_sky;
+    RasteriserState*m_skyRasteriserState;
+    Texture*        m_skyTexture;
+
     float           m_scale;
     float           m_heightScale;
+    float           m_skyScale;
 };
