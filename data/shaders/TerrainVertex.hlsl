@@ -10,7 +10,7 @@ cbuffer cbData : register(b4)
     float       g_pixelSize;
     float       g_padding;
     //float       g_textureTiling[5];
-    float       g_textureTiling0;
+    float       g_textureTiling0;   // TODO: likely this can become an array against once we pad to float4
     float       g_textureTiling1;
     float       g_textureTiling2;
     float       g_textureTiling3;
@@ -37,6 +37,7 @@ struct VertexOut
     float3      uv3     : TEXCOORD4;
     float3      uv4     : TEXCOORD5;
     float3      normalWorld : TEXCOORD6;
+    float2      uvBase  : TEXCOORD7;
 };
 
 VertexOut main( VertexIn Input )
@@ -79,6 +80,7 @@ VertexOut main( VertexIn Input )
     //
     float3 pos = mul(Input.pos, (float3x3)g_mWorld);
 
+    Output.uvBase = Input.uv;
     Output.uv0 = float3(pos * g_textureTiling0);
     Output.uv1 = float3(pos * g_textureTiling1);
     Output.uv2 = float3(pos * g_textureTiling2);

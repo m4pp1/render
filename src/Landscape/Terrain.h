@@ -33,13 +33,12 @@ private:
         BlendTexture_Grass,
         BlendTexture_Rock,
         BlendTexture_Snow,
+        BlendTexture_Mud,
 
         num_BlendTexture
     };
 
-    static float m_textureTiling[num_BlendTexture];
     static int m_subDiv;
-    static float m_forceRockAngle;
 
     struct Vertex
     {
@@ -57,6 +56,7 @@ private:
     struct PixelCB
     {
         float               m_forceRockAngle;
+        DirectX::XMFLOAT3   m_mudNoiseTiling;
     };
 
     Texture*        m_heightMap;
@@ -65,6 +65,7 @@ private:
     static const char*  m_blendTextureFilename[num_BlendTexture];
     Texture*            m_blendTexture[num_BlendTexture];
     TextureSampler*     m_blendSampler;
+    Texture*            m_noise;
 
     VertexShader*   m_vertexShader;
     PixelShader*    m_pixelShader;
@@ -77,4 +78,7 @@ private:
 
     ConstantBuffer* m_vertexConstantBuffer;
     ConstantBuffer* m_pixelConstantBuffer;
+
+    VertexCB        m_vertexCBCopy;
+    PixelCB         m_pixelCBCopy;
 };

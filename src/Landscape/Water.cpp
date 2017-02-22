@@ -84,7 +84,7 @@ Water::Water(Device * device, const char* heightmapTextureFilename)
 
             v->m_pos = DirectX::XMFLOAT3(xf, 0.0f, zf);
 
-            v->m_uv = DirectX::XMFLOAT2(uf, vf);
+            v->m_uv = DirectX::XMFLOAT2(uf, 1.0f - vf);
 
             v++;
         }

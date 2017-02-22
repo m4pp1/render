@@ -5,6 +5,7 @@
 cbuffer cbData : register(b4)
 {
     float       g_forceRockAngle;
+    float3      g_mudNoiseTiling;
 };
 
 static const float g_transition = 0.1f;
@@ -20,6 +21,7 @@ struct PixelIn
     float3      uv3     : TEXCOORD4;
     float3      uv4     : TEXCOORD5;
     float3      normalWorld : TEXCOORD6;
+    float2      uvBase  : TEXCOORD7;
 };
 
 Texture2D    g_colourTextureSand : register(t0);
@@ -33,6 +35,12 @@ SamplerState g_colourSamplerRock : register(s2);
 
 Texture2D    g_colourTextureSnow : register(t3);
 SamplerState g_colourSamplerSnow : register(s3);
+
+Texture2D    g_colourTextureMud : register(t4);
+SamplerState g_colourSamplerMud : register(s4);
+
+Texture2D    g_colourTextureNoise : register(t5);
+SamplerState g_colourSamplerNoise : register(s5);
 
 struct PS_OUTPUT
 {
@@ -95,6 +103,7 @@ PS_OUTPUT main(PixelIn Input)
     float4 colourGrass = TextureSample(g_colourTextureGrass, g_colourSamplerGrass, Input.uv1, Input.normalWorld);
     float4 colourRock  = TextureSample(g_colourTextureRock,  g_colourSamplerRock,  Input.uv2, Input.normalWorld);
     float4 colourSnow  = TextureSample(g_colourTextureSnow,  g_colourSamplerSnow,  Input.uv3, Input.normalWorld);
+    float4 colourMud   = TextureSample(g_colourTextureMud,   g_colourSamplerMud,   Input.uv4, Input.normalWorld);
     #else // replace textures with flat colours (if we remove 'water', so we have 4 channels, we could store blend/channel in a 4 channel texture)
     float4 colourSand  = float4(1, 1, 0, 1);
     float4 colourGrass = float4(0, 1, 0, 1);
@@ -121,6 +130,10 @@ PS_OUTPUT main(PixelIn Input)
     float blendSnow =  Ramp(Input.height, 1.0f,       (1.0f - g_startSnow) * 2.0f);
 
     float4 colour;
+
+    // mud to grass calculation
+    float blendMud = g_colourTextureNoise.Sample(g_colourSamplerNoise, Input.uvBase).r * 1.5f;
+    colourGrass = lerp(colourGrass, colourMud, saturate(blendMud));
 
     // lerp between colours
     if (Input.height < g_startGrass - g_transition)

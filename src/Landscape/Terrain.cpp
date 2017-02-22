@@ -17,15 +17,7 @@
 #include "Buffer/ConstantBuffer.h"
 #include "FileSystem.h"
 
-float Terrain::m_textureTiling[Terrain::num_BlendTexture] =
-{
-    1.0f,   // sand
-    3.0f,   // grass
-    0.4f,   // rock
-    1.0f    // snow
-};
 int Terrain::m_subDiv = 1024;
-float Terrain::m_forceRockAngle = 0.44f;
 
 const char* Terrain::m_blendTextureFilename[Terrain::num_BlendTexture]
 {
@@ -33,12 +25,14 @@ const char* Terrain::m_blendTextureFilename[Terrain::num_BlendTexture]
     "ef238b5a703395ae88807b1e5eb4c5ad.dds",//"3-lawn-seamless-grass-texture.jpg",
     "Rock_02_UV_H_CM_1.dds",
     "Ice Cube.jpg",
+    "Dirt cracked 00 seamless.dds",//"patchygrass_1.jpg",
 };
 
 Terrain::Terrain(Device* device, const char* textureFilename)
 {
     // textures
     m_heightMap = TextureManager::Load(textureFilename, false, true);
+    m_noise = TextureManager::Load("mud.png", false, true);
 
     FileSystem::PushCWD("terrain");
     for (size_t i = 0; i < num_BlendTexture; ++i)
@@ -90,7 +84,7 @@ Terrain::Terrain(Device* device, const char* textureFilename)
 
             v->m_pos = DirectX::XMFLOAT3(xf, 0.0f, zf);
 
-            v->m_uv = DirectX::XMFLOAT2(uf, vf);
+            v->m_uv = DirectX::XMFLOAT2(uf, 1.0f - vf);
 
             v++;
         }
@@ -128,14 +122,27 @@ Terrain::Terrain(Device* device, const char* textureFilename)
     m_vertexConstantBuffer = device->CreateConstantBuffer(ResourceName("TerrainVCB"), NULL, sizeof(VertexCB), true);
     m_pixelConstantBuffer = device->CreateConstantBuffer(ResourceName("TerrainPCB"), NULL, sizeof(PixelCB), true);
 
+    m_vertexCBCopy.m_pixelSize = 1.0f / m_subDiv;
+    m_vertexCBCopy.m_textureTiling[BlendTexture_Sand] = 1.0f;
+    m_vertexCBCopy.m_textureTiling[BlendTexture_Grass] = 3.0f;
+    m_vertexCBCopy.m_textureTiling[BlendTexture_Rock] = 0.4f;
+    m_vertexCBCopy.m_textureTiling[BlendTexture_Snow] = 1.0f;
+    m_vertexCBCopy.m_textureTiling[BlendTexture_Mud] = 3.0f;
+
+    m_pixelCBCopy.m_forceRockAngle = 0.44f;
+    m_pixelCBCopy.m_mudNoiseTiling = DirectX::XMFLOAT3(3.0f, 1.0f, 1.0f);
+
     RebuildPixelConstantBuffer();
 
     // tweakables
-    RegisterRangedFloat("Landscape.Terrain.TileSand",  m_textureTiling[0], 1.0f, 64.0f);
-    RegisterRangedFloat("Landscape.Terrain.TileGrass", m_textureTiling[1], 1.0f, 64.0f);
-    RegisterRangedFloat("Landscape.Terrain.TileRock",  m_textureTiling[2], 1.0f, 64.0f);
-    RegisterRangedFloat("Landscape.Terrain.TileSnow", m_textureTiling[3], 1.0f, 64.0f);
-    RegisterRangedFloat("Landscape.Terrain.ForceRockAngle", m_forceRockAngle, 0.0f, 1.0f);
+    RegisterRangedFloat("Landscape.Terrain.TileSand", m_vertexCBCopy.m_textureTiling[BlendTexture_Sand], 1.0f, 64.0f);
+    RegisterRangedFloat("Landscape.Terrain.TileGrass", m_vertexCBCopy.m_textureTiling[BlendTexture_Grass], 1.0f, 64.0f);
+    RegisterRangedFloat("Landscape.Terrain.TileRock", m_vertexCBCopy.m_textureTiling[BlendTexture_Rock], 1.0f, 64.0f);
+    RegisterRangedFloat("Landscape.Terrain.TileSnow", m_vertexCBCopy.m_textureTiling[BlendTexture_Snow], 1.0f, 64.0f);
+    RegisterRangedFloat("Landscape.Terrain.TileMud", m_vertexCBCopy.m_textureTiling[BlendTexture_Mud], 1.0f, 64.0f);
+
+    RegisterRangedFloat("Landscape.Terrain.ForceRockAngle", m_pixelCBCopy.m_forceRockAngle, 0.0f, 1.0f);
+    RegisterRangedFloat3("Landscape.Terrain.MudNoiseTiling", m_pixelCBCopy.m_mudNoiseTiling, TweakClass::AxisType_XYZ, 0.0f, 1.0f);
 }
 
 Terrain::~Terrain()
@@ -144,6 +151,7 @@ Terrain::~Terrain()
         TextureManager::Free(m_blendTexture[i]);
 
     TextureManager::Free(m_heightMap);
+    TextureManager::Free(m_noise);
     delete m_heightMapSampler;
 
     delete m_vertexBuffer;
@@ -161,13 +169,11 @@ void Terrain::RebuildPixelConstantBuffer()
     Device* device = Device::Get();
 
     VertexCB* vcb = (VertexCB*)device->Map(m_vertexConstantBuffer);
-    vcb->m_pixelSize = 1.0f / m_subDiv;
-    for (UINT i = 0; i < num_BlendTexture; ++i)
-        vcb->m_textureTiling[i] = m_textureTiling[i];
+    memcpy(vcb, &m_vertexCBCopy, sizeof(m_vertexCBCopy));
     device->Unmap(m_vertexConstantBuffer);
 
     PixelCB* pcb = (PixelCB*)device->Map(m_pixelConstantBuffer);
-    pcb->m_forceRockAngle = m_forceRockAngle;
+    memcpy(pcb, &m_pixelCBCopy, sizeof(m_pixelCBCopy));
     device->Unmap(m_pixelConstantBuffer);
 }
 
@@ -178,6 +184,7 @@ void Terrain::Render(Device* device)
     device->SetVertexShaderResource(0, m_heightMap, m_heightMapSampler);
     for (UINT i = 0; i < num_BlendTexture; ++i)
         device->SetPixelShaderResource(i, m_blendTexture[i], m_blendSampler);
+    device->SetPixelShaderResource(num_BlendTexture, m_noise, m_blendSampler);
 
     device->SetVertexConstantBuffer(Device::VertexConstantBufferID_PostProcess, m_vertexConstantBuffer);
     device->SetPixelConstantBuffer(Device::PixelConstantBufferID_PostProcess, m_pixelConstantBuffer);
