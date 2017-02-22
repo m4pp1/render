@@ -68,11 +68,11 @@ HINSTANCE hInst;                                // current instance
 WCHAR szTitle[MAX_LOADSTRING];                  // The title bar text
 WCHAR szWindowClass[MAX_LOADSTRING];            // the main window class name
 
-const float CameraMoveSpeed = 0.05f;//1.0f;
-const float CameraRotateSpeed = ((float)M_PI * 2.0f) / 60.0f;
-const float MouseSpeedMultiplier = 0.1f;
+float CameraMoveSpeed = 0.05f;//1.0f;
+float CameraRotateSpeed = ((float)M_PI * 2.0f) / 60.0f;
+float MouseSpeedMultiplier = 0.1f;
 
-#define ORBIT_CAMERA
+//#define ORBIT_CAMERA
 
 #ifdef ORBIT_CAMERA
 DirectX::XMFLOAT3   g_cameraRot(0, 0, 0);
@@ -329,8 +329,10 @@ redo:
 #elif defined(TERRAIN_TEST)
         Landscape landscape(&device, "0011-emergent-landscapes-blur.jpg", "seamask-blur.tga");
 
+        #ifdef ORBIT_CAMERA
         g_cameraRot = DirectX::XMFLOAT3(0.06f, 0, 0.67f);
         g_cameraZoom = 15.5f;
+        #endif
 #else
         g_cameraRot = DirectX::XMFLOAT3(0, 0, 0);
         g_cameraZoom = 0;
@@ -398,14 +400,19 @@ redo:
             sceneRadius = 10.0f;
         }
 
+#ifdef ORBIT_CAMERA
         if (g_cameraZoom == 0)
             g_cameraZoom = sceneRadius;
-
-#ifdef ORBIT_CAMERA
 #else
         g_cameraPos.x = DirectX::XMVectorGetX(sceneCentre);
         g_cameraPos.y = DirectX::XMVectorGetY(sceneCentre);
         g_cameraPos.z = DirectX::XMVectorGetZ(sceneCentre) - (sceneRadius * 2.0f);
+
+        #ifdef TERRAIN_TEST
+        g_cameraPos = DirectX::XMFLOAT3(0, 1.0f, 0);
+        CameraRotateSpeed *= 0.25f;
+        CameraMoveSpeed *= 0.25f;
+        #endif
 #endif
 
         Camera camera;
@@ -541,8 +548,8 @@ redo:
             */
 
             #else
-            g_cameraRot.z += (g_keyStates[VK_UP   ]) ? CameraRotateSpeed * 0.5f : 0;
-            g_cameraRot.z -= (g_keyStates[VK_DOWN ]) ? CameraRotateSpeed * 0.5f : 0;
+            g_cameraRot.z -= (g_keyStates[VK_UP   ]) ? CameraRotateSpeed * 0.5f : 0;
+            g_cameraRot.z += (g_keyStates[VK_DOWN ]) ? CameraRotateSpeed * 0.5f : 0;
             g_cameraRot.x -= (g_keyStates[VK_LEFT ]) ? CameraRotateSpeed * 0.5f : 0;
             g_cameraRot.x += (g_keyStates[VK_RIGHT]) ? CameraRotateSpeed * 0.5f : 0;
 
@@ -560,7 +567,7 @@ redo:
             move.y += (g_keyStates['p']) ? CameraMoveSpeed : 0;
             move.y -= (g_keyStates['l']) ? CameraMoveSpeed : 0;
 
-            DirectX::XMMATRIX viewMatrix = DirectX::XMMatrixInverse(NULL, DirectX::XMLoadFloat4x4(&camera.GetViewMatrix()));
+            DirectX::XMMATRIX viewMatrix = DirectX::XMMatrixInverse(NULL, camera.GetViewMatrix());
             viewMatrix.r[3] = DirectX::g_XMIdentityR3;
             DirectX::XMVECTOR moveWorld = DirectX::XMVector4Transform(DirectX::XMLoadFloat3(&move), viewMatrix);
             
@@ -596,8 +603,10 @@ redo:
                 device.SetDeferredLights(NULL, 0);
             #endif
 
+            #if 0
             DirectX::XMMATRIX matrix = DirectX::XMMatrixTranslationFromVector(sceneCentre);
             Locators::Queue(matrix);
+            #endif
 
             scene.Update(dt);
             scene.Render(&device);
@@ -616,9 +625,15 @@ redo:
 
             //Sphere::Queue(sceneCentre, 20.0f, true); // test sphere
 
+            #ifdef ORBIT_CAMERA
             char a[128];
             sprintf_s(a, "cameraRot: %.02f, %.02f, %.02f cameraZoom: %.02f (sceneRadius: %.02f)", g_cameraRot.x, g_cameraRot.y, g_cameraRot.z, g_cameraZoom, sceneRadius);
             Text::Render2D(a, DirectX::XMLoadFloat3(&DirectX::XMFLOAT3(-1.0f, -0.95f, 0)), DirectX::XMFLOAT4(1, 1, 1, 1));
+            #else
+            char a[128];
+            sprintf_s(a, "g_cameraPos: %.02f, %.02f, %.02f cameraRot: %.02f, %.02f, %.02f", g_cameraPos.x, g_cameraPos.y, g_cameraPos.z, g_cameraRot.x, g_cameraRot.y, g_cameraRot.z);
+            Text::Render2D(a, DirectX::XMLoadFloat3(&DirectX::XMFLOAT3(-1.0f, -0.95f, 0)), DirectX::XMFLOAT4(1, 1, 1, 1));
+            #endif
 
             device.Present();
 
