@@ -39,7 +39,6 @@ Terrain::Terrain(Device* device, const char* textureFilename)
 {
     // textures
     m_heightMap = TextureManager::Load(textureFilename, false, true);
-    m_colourMap = TextureManager::Load("HeightColours.tga", false, true);
 
     FileSystem::PushCWD("terrain");
     for (size_t i = 0; i < num_BlendTexture; ++i)
@@ -145,7 +144,6 @@ Terrain::~Terrain()
         TextureManager::Free(m_blendTexture[i]);
 
     TextureManager::Free(m_heightMap);
-    TextureManager::Free(m_colourMap);
     delete m_heightMapSampler;
 
     delete m_vertexBuffer;
@@ -178,12 +176,8 @@ void Terrain::Render(Device* device)
     ScopedDebugEvent marker(device, "Terrain");
 
     device->SetVertexShaderResource(0, m_heightMap, m_heightMapSampler);
-#if 0
-    device->SetPixelShaderResource (0, m_colourMap, m_heightMapSampler);
-#else
     for (UINT i = 0; i < num_BlendTexture; ++i)
         device->SetPixelShaderResource(i, m_blendTexture[i], m_blendSampler);
-#endif
 
     device->SetVertexConstantBuffer(Device::VertexConstantBufferID_PostProcess, m_vertexConstantBuffer);
     device->SetPixelConstantBuffer(Device::PixelConstantBufferID_PostProcess, m_pixelConstantBuffer);
@@ -193,15 +187,10 @@ void Terrain::Render(Device* device)
 
     device->SetVertexBuffer(m_vertexBuffer);
 
-#if 0
-    device->SetTopology(Device::Topology_Points);
-    device->Draw((UINT)m_numVertices, 0);
-#else
     device->SetIndexBuffer(m_indexBuffer);
 
     device->SetTopology(Device::Topology_TriStrip);
     device->DrawIndexed((UINT)m_numIndices, 0, 0);
-#endif
 }
 
 void Terrain::RebuildAllShaders(Device* device)

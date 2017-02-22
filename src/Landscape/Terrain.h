@@ -62,8 +62,6 @@ private:
     Texture*        m_heightMap;
     TextureSampler* m_heightMapSampler;
 
-    Texture*        m_colourMap;
-
     static const char*  m_blendTextureFilename[num_BlendTexture];
     Texture*            m_blendTexture[num_BlendTexture];
     TextureSampler*     m_blendSampler;

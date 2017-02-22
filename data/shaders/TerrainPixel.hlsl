@@ -22,10 +22,6 @@ struct PixelIn
     float3      normalWorld : TEXCOORD6;
 };
 
-#if 0
-Texture2D    g_colourTexture : register(t0);
-SamplerState g_colourSampler : register(s0);
-#else
 Texture2D    g_colourTexture0 : register(t0);
 SamplerState g_colourSampler0 : register(s0);
 
@@ -37,7 +33,6 @@ SamplerState g_colourSampler2 : register(s2);
 
 Texture2D    g_colourTexture3 : register(t3);
 SamplerState g_colourSampler3 : register(s3);
-#endif
 
 struct PS_OUTPUT
 {
@@ -91,9 +86,6 @@ float4 TextureSample(Texture2D tex, SamplerState samp, float3 uv, float3 normal)
 PS_OUTPUT main(PixelIn Input)
 {
     PS_OUTPUT output;
-#if 0
-    float4 colour = g_colourTexture.Sample(g_colourSampler, float2(Input.height, 0));
-#else
 
     Input.normal = normalize(Input.normal);
     Input.normalWorld = normalize(Input.normalWorld);
@@ -155,7 +147,6 @@ PS_OUTPUT main(PixelIn Input)
     snow = (Input.height - g_startSnow) / (1.0f - g_startSnow);
     snow = max(snow, 0);
     colour = lerp(colour, colour3, snow);
-#endif
 
 #ifdef DEFERRED_LIGHTING
     output.diffuseColour = colour;
