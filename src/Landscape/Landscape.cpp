@@ -46,3 +46,9 @@ void Landscape::RenderWater(Device* device)
 void Landscape::TweakEventRaised(int id)
 {
 }
+
+void Landscape::RebuildAllShaders(Device* device)
+{
+    m_terrain->RebuildAllShaders(device);
+    m_water->RebuildAllShaders(device);
+}

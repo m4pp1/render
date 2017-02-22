@@ -19,6 +19,8 @@ public:
 
     virtual void    TweakEventRaised(int id);
 
+    void            RebuildAllShaders(Device* device);
+
 private:
     Terrain*        m_terrain;
     Water*          m_water;

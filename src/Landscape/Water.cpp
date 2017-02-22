@@ -123,10 +123,10 @@ Water::Water(Device * device, const char* heightmapTextureFilename)
 
     m_vertexCBCopy.m_seaLevel = 0.16f;
     m_vertexCBCopy.m_amplitude = 0.01f;
-    m_vertexCBCopy.m_roughFrequency = 0.25f;
+    m_vertexCBCopy.m_roughFrequency = 0.8f;
     m_vertexCBCopy.m_frequency = 3.0f;
     m_vertexCBCopy.m_time = 0.0f;
-    m_vertexCBCopy.m_tiling = 4.0f;
+    m_vertexCBCopy.m_tiling = 9.35f;
     m_vertexCBCopy.m_roughnessBoost = 0.07f;
     m_vertexCBCopy.m_opacityControl = 0.18f;
     m_vertexCBCopy.m_opacityBoost = 0.8f;
@@ -145,7 +145,7 @@ Water::Water(Device * device, const char* heightmapTextureFilename)
     RegisterRangedFloat("Landscape.Water.SeaLevel",  m_vertexCBCopy.m_seaLevel, 0.0f, 10.0f);
     RegisterRangedFloat("Landscape.Water.Amplitude", m_vertexCBCopy.m_amplitude, 0.0f, 10.0f);
     RegisterRangedFloat("Landscape.Water.Frequency", m_vertexCBCopy.m_frequency, 0.0f, 10.0f);
-    RegisterRangedFloat("Landscape.Water.RoughFrequency", m_vertexCBCopy.m_roughFrequency, 0.0f, 10.0f);
+    RegisterRangedFloat("Landscape.Water.RoughFrequency", m_vertexCBCopy.m_roughFrequency, 0.0f, 1.0f);
     RegisterRangedFloat("Landscape.Water.Tiling",    m_vertexCBCopy.m_tiling, 0.0f, 10.0f);
     RegisterRangedFloat("Landscape.Water.RoughBoost", m_vertexCBCopy.m_roughnessBoost, 0.0f, 0.2f);
     RegisterRangedFloat("Landscape.Water.OpacityControl", m_vertexCBCopy.m_opacityControl, 0.0f, 1.0f);
@@ -214,4 +214,9 @@ void Water::Render(Device * device)
 
     device->PopBlendState();
     //device->PopRasteriserState();
+}
+
+void Water::RebuildAllShaders(Device* device)
+{
+    device->RecompileShaders(&m_vertexShader, &m_pixelShader);
 }

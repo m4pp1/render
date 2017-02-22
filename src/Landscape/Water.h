@@ -23,6 +23,8 @@ public:
     void Update(const float dt);
     void Render(Device* device);
 
+    void RebuildAllShaders(Device* device);
+
 private:
     struct Vertex
     {

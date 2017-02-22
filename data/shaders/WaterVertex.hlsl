@@ -43,11 +43,13 @@ struct VertexOut
 
 float Sample(float2 uv)
 {
-    // accidental emergent design, as the 'roughness' falls off towards the coast, we end up with slower waves at the coast
+    // accidental emergent design: as the 'roughness' falls off over the coastal area, 
+    // this causes frequency to vary in such a way as to appear to create high frequency waves approaching the coast
+
     float roughness = g_roughnessTexture.SampleLevel(g_roughnessSampler, uv, 0).r + g_roughnessBoost;
 
     float frequency = g_frequency * ( (1.0f - g_roughFrequency) + roughness * g_roughFrequency);
-    float amplitude = g_amplitude * roughness;
+    float amplitude = g_amplitude * roughness;    
 
     float y = g_seaLevel;
 

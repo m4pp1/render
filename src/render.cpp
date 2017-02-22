@@ -443,6 +443,9 @@ redo:
             if (rebuild && !lastRebuild)
             {
                 device.RebuildAllShaders();
+                #if defined(TERRAIN_TEST)
+                landscape.RebuildAllShaders(&device);
+                #endif
             }
             lastRebuild = rebuild;
             #endif

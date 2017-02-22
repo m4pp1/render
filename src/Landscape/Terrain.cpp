@@ -203,3 +203,8 @@ void Terrain::Render(Device* device)
     device->DrawIndexed((UINT)m_numIndices, 0, 0);
 #endif
 }
+
+void Terrain::RebuildAllShaders(Device* device)
+{
+    device->RecompileShaders(&m_vertexShader, &m_pixelShader);
+}
