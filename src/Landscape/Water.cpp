@@ -22,15 +22,14 @@
 
 int Water::m_subDiv = 128;
 
-Water::Water(Device * device, const char* heightmapTextureFilename)
+Water::Water(Device * device, Texture* heightTexture, Texture* roughnessTexture)
+    : m_heightTexture(heightTexture)
+    , m_roughnessTexture(roughnessTexture)
 {
     // textures
     FileSystem::PushCWD("terrain");
-    m_heightTexture = TextureManager::Load(heightmapTextureFilename, false, true);
     m_waterTexture = TextureManager::Load("seamless-water-texture-animation-design-ideas-1.dds", false, false);
     FileSystem::PopCWD();
-
-    m_roughnessTexture = TextureManager::Load("seamask-blur.tga", false, true);
 
     // samplers
     TextureSamplerSetup samplerSetup;
@@ -168,9 +167,7 @@ Water::~Water()
     delete m_rasteriserState;
     delete m_blendState;
 
-    TextureManager::Free(m_heightTexture);
     TextureManager::Free(m_waterTexture);
-    TextureManager::Free(m_roughnessTexture);
     delete m_sampler;
 }
 

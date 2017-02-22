@@ -15,7 +15,7 @@ class ConstantBuffer;
 class Terrain : public TweakClass
 {
 public:
-    Terrain(Device* device, const char* textureFilename);
+    Terrain(Device* device, Texture* heightTexture, Texture* roughnessTexture);
     ~Terrain();
 
     void Render(Device* device);
@@ -59,7 +59,9 @@ private:
         DirectX::XMFLOAT3   m_mudNoiseTiling;
     };
 
-    Texture*        m_heightMap;
+    Texture*        m_waterTexture;
+    Texture*        m_heightTexture;
+    Texture*        m_roughnessTexture;
     TextureSampler* m_heightMapSampler;
 
     static const char*  m_blendTextureFilename[num_BlendTexture];

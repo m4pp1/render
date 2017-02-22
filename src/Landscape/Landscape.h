@@ -6,11 +6,12 @@
 class Device;
 class Terrain;
 class Water;
+class Texture;
 
 class Landscape : public TweakClass
 {
 public:
-    Landscape(Device* device, const char* heightMap);
+    Landscape(Device* device, const char* heightMap, const char* seaMask);
     ~Landscape();
 
     void            Update(const float dt);
@@ -24,6 +25,9 @@ public:
 private:
     Terrain*        m_terrain;
     Water*          m_water;
+
+    Texture*        m_heightTexture;
+    Texture*        m_roughnessTexture;
 
     float           m_scale;
     float           m_heightScale;

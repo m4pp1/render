@@ -17,7 +17,7 @@ class BlendState;
 class Water : public TweakClass
 {
 public:
-    Water(Device* device, const char* heightmapTextureFilename);
+    Water(Device* device, Texture* heightTexture, Texture* roughnessTexture);
     ~Water();
 
     void Update(const float dt);

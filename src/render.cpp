@@ -327,7 +327,7 @@ redo:
 #if defined(SKINANDBONES_REF_TEST)
         SceneObject* obj = scene.Import("models\\box.ms3d"); g_cameraZoom = 20.0f;
 #elif defined(TERRAIN_TEST)
-        Landscape landscape(&device, "0011-emergent-landscapes-blur.jpg");
+        Landscape landscape(&device, "0011-emergent-landscapes-blur.jpg", "seamask-blur.tga");
 
         g_cameraRot = DirectX::XMFLOAT3(0.06f, 0, 0.67f);
         g_cameraZoom = 15.5f;

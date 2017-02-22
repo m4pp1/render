@@ -3,14 +3,19 @@
 
 #include "Landscape/Terrain.h"
 #include "Landscape/Water.h"
+#include "Texture/TextureManager.h"
+#include "FileSystem.h"
 #include "Device.h"
 
-Landscape::Landscape(Device* device, const char* heightMap)
+Landscape::Landscape(Device* device, const char* heightMap, const char* seaMask)
     : m_scale(20.0f)
     , m_heightScale(1.0f)
 {
-    m_terrain = new Terrain(device, heightMap);
-    m_water = new Water(device, heightMap);
+    m_heightTexture = TextureManager::Load(heightMap, false, true);
+    m_roughnessTexture = TextureManager::Load(seaMask, false, true);
+
+    m_terrain = new Terrain(device, m_heightTexture, m_roughnessTexture);
+    m_water = new Water(device, m_heightTexture, m_roughnessTexture);
 
     RegisterRangedFloat("Landscape.XZScale", m_scale, 0.5f, 50.0f);
     RegisterRangedFloat("Landscape.YScale", m_heightScale, 0.5f, 4.0f);
@@ -20,6 +25,9 @@ Landscape::~Landscape()
 {
     delete m_terrain;
     delete m_water;
+
+    TextureManager::Free(m_heightTexture);
+    TextureManager::Free(m_roughnessTexture);
 }
 
 void Landscape::Update(const float dt)
