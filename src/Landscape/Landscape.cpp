@@ -11,6 +11,8 @@
 #include "System/FileSystem.h"
 #include "Device.h"
 
+//#define DEBUG_SKY
+
 Landscape::Landscape(Device* device, const char* heightMap, const char* seaMask)
     : m_scale(20.0f)
     , m_heightScale(1.0f)
@@ -19,7 +21,12 @@ Landscape::Landscape(Device* device, const char* heightMap, const char* seaMask)
     // textures
     m_heightTexture = TextureManager::Load(heightMap, false, true);
     m_roughnessTexture = TextureManager::Load(seaMask, false, true);
-    m_skyTexture = TextureManager::Load("philo_sky1_2k.jpg", false, false);
+
+#ifdef DEBUG_SKY
+    m_skyTexture = TextureManager::Load("rgGradient.png", false, false);
+#else
+    m_skyTexture = TextureManager::Load("sky_daytime_blue.jpg", false, false);
+#endif
 
     // samplers
     TextureSamplerSetup samplerSetup;
@@ -43,7 +50,7 @@ Landscape::Landscape(Device* device, const char* heightMap, const char* seaMask)
     // components
     m_terrain = new Terrain(device);
     m_water = new Water(device);
-    m_sky = new UnitSphere(device, 32, 32, true, true, m_skyTexture);
+    m_sky = new UnitSphere(device, 32, 32, false, true, m_skyTexture);
 
     // tweakables
     RegisterRangedFloat("Landscape.XZScale", m_scale, 0.5f, 50.0f);
@@ -88,13 +95,20 @@ void Landscape::RenderSky(Device* device)
 {
     float scale = m_scale * m_skyScale;
 
+#ifdef DEBUG_SKY
+    scale = 10.0f;
     DirectX::XMMATRIX matrix = DirectX::XMMatrixScaling(scale, scale, scale);
-    matrix *= DirectX::XMMatrixRotationX((float)M_PI / 2.0f);
+
+    m_sky->Render(device, matrix);
+#else
+    DirectX::XMMATRIX matrix = DirectX::XMMatrixScaling(scale, scale, scale);
+    //matrix *= DirectX::XMMatrixRotationX((float)M_PI / 2.0f);
     matrix *= DirectX::XMMatrixTranslation(0, -m_scale * 0.5f, 0);
 
     device->PushRasteriserState(m_skyRasteriserState);
     m_sky->Render(device, matrix);
     device->PopRasteriserState();
+#endif
 }
 
 void Landscape::RenderTerrain(Device* device)

@@ -8,7 +8,7 @@
 #include "DebugUtil/Text.h"
 #include "Device.h"
 
-//#define DEFAULT_ORBIT_CAMERA
+#define DEFAULT_ORBIT_CAMERA
 
 float CameraMoveSpeed = 0.05f;//1.0f;
 float CameraRotateSpeed = ((float)M_PI * 2.0f) / 60.0f;

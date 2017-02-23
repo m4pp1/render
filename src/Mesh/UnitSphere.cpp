@@ -36,8 +36,8 @@ float* UnitSphere::CreateSphereVertices(int ySteps, int xSteps, const bool hemis
 
             if (includeUV0)
             {
-                *buffer++ = x / (float)M_PI;
-                *buffer++ = y / (float)M_PI;
+                *buffer++ = (y / (float)M_PI);
+                *buffer++ = 1.0f - ((x + (float)M_PI/2.0f) / (float)M_PI);
             }
 
             return buffer;
@@ -71,7 +71,7 @@ float* UnitSphere::CreateSphereVertices(int ySteps, int xSteps, const bool hemis
     v = CartesianHelp::Write(v, includeUV0, 0, halfPi);
 
     float x = halfPi - xStep;
-
+    //ySteps = 1;
     float y = 0; 
     for(int yi = 0; yi < ySteps; ++yi, y += yStep)
     {
@@ -82,12 +82,13 @@ float* UnitSphere::CreateSphereVertices(int ySteps, int xSteps, const bool hemis
         {
             v = CartesianHelp::Write(v, includeUV0, y + yStep / 2.0f, x);
             v = CartesianHelp::Write(v, includeUV0, y + yStep, x);
+            //break;
         }
 
         // add point at pole, followed by a degenerate as we need to switch directions
-        v = CartesianHelp::Write(v, includeUV0, x, -halfPi);
-        v = CartesianHelp::Write(v, includeUV0, x, -halfPi);
-
+        v = CartesianHelp::Write(v, includeUV0, 0, x);
+        v = CartesianHelp::Write(v, includeUV0, 0, x);
+        //break;
         x += xStep;
         // next row in revese direction
         for(int xi = 0; xi < xSteps/2 - 1; ++xi, x += xStep)
@@ -97,14 +98,14 @@ float* UnitSphere::CreateSphereVertices(int ySteps, int xSteps, const bool hemis
         }
 
         // add point at other pole, again followed by a degenerate
-        v = CartesianHelp::Write(v, includeUV0, x, halfPi);
-        v = CartesianHelp::Write(v, includeUV0, x, halfPi);
+        v = CartesianHelp::Write(v, includeUV0, 0, x);
+        v = CartesianHelp::Write(v, includeUV0, 0, x);
 
         x -= xStep;
     }
 
-    size_t numWrittenVertices = (v - vertices) / numFloatsPerVertex;
-    assert(numWrittenVertices == numVertices);
+//    size_t numWrittenVertices = (v - vertices) / numFloatsPerVertex;
+//    assert(numWrittenVertices == numVertices);
 
     // admitting defeat trying to apply this transform in the above code, so a quick hack here
     DirectX::XMMATRIX xRot = DirectX::XMMatrixRotationX((float)-M_PI_2);
