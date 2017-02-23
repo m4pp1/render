@@ -16,7 +16,9 @@ float MouseSpeedMultiplier = 0.1f;
 
 OrbitCameraInput    g_orbitCameraInput;
 FlyCameraInput      g_flyCameraInput;
-BaseCameraInput*    g_activeCameraInput = NULL;
+
+BaseCameraInput*                g_activeCameraInput = NULL;
+std::vector<BaseCameraInput*>   g_allCameras;
 
 void CameraInput::Init()
 {
@@ -25,6 +27,10 @@ void CameraInput::Init()
 
     g_orbitCameraInput.Init();
     g_flyCameraInput.Init();
+
+    g_allCameras.clear();
+    g_allCameras.push_back(&g_orbitCameraInput);
+    g_allCameras.push_back(&g_flyCameraInput);
 
     #ifdef DEFAULT_ORBIT_CAMERA
     g_activeCameraInput = &g_orbitCameraInput;
@@ -45,8 +51,8 @@ void CameraInput::SetZoom(const float zoom)
 
 void CameraInput::InitForScene(DirectX::XMVECTOR sceneCentre, float sceneRadius)
 {
-    g_orbitCameraInput.InitForScene(sceneCentre, sceneRadius);
-    g_flyCameraInput.InitForScene(sceneCentre, sceneRadius);
+    for(std::vector<BaseCameraInput*>::iterator iter = g_allCameras.begin(); iter != g_allCameras.end(); ++iter)
+        (*iter)->InitForScene(sceneCentre, sceneRadius);
 }
 
 void CameraInput::SetupForTerrain()
@@ -70,13 +76,23 @@ void CameraInput::Update(Device* device, Camera* camera, float dt)
     // set camera to device
     device->SetCamera(camera);
 
-    // handle toggle
+    // handle cycle through cameras
     if (Input::Pressed(' '))
     {
-        if (g_activeCameraInput == &g_orbitCameraInput)
-            g_activeCameraInput = &g_flyCameraInput;
-        else
-            g_activeCameraInput = &g_orbitCameraInput;
+        std::vector<BaseCameraInput*>::iterator iter = std::find(g_allCameras.begin(), g_allCameras.end(), g_activeCameraInput);
+        assert(iter != g_allCameras.end());
+
+        while(true)
+        {
+            if (*iter != g_activeCameraInput)
+            {
+                g_activeCameraInput = *iter;
+                break;
+            }
+
+            if (++iter == g_allCameras.end())
+                iter = g_allCameras.begin();
+        }
     }
 
     // update camera for next frame

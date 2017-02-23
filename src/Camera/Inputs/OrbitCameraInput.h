@@ -13,10 +13,8 @@ public:
     void SetZoom(const float zoom) { m_cameraZoom = zoom; }
 
     void InitForScene(DirectX::XMVECTOR sceneCentre, float sceneRadius);
-
     void UpdateCameraFromVars(Camera* camera);
     void UpdateVarsFromInputs(const Input::State& state, Camera* camera, const CommonCameraData& commonData);
-
     void DebugRender(Device* device);
 
 private:

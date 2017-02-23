@@ -9,11 +9,10 @@ public:
 
     void Init();
     void SetPos(const DirectX::XMFLOAT3& pos) { m_cameraPos = pos; }
-    void InitForScene(DirectX::XMVECTOR sceneCentre, float sceneRadius);
 
+    void InitForScene(DirectX::XMVECTOR sceneCentre, float sceneRadius);
     void UpdateCameraFromVars(Camera* camera);
     void UpdateVarsFromInputs(const Input::State& state, Camera* camera, const CommonCameraData& commonData);
-
     void DebugRender(Device* device);
 
 private:
