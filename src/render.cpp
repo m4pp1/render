@@ -9,7 +9,7 @@
 #include "System/Timer.h"
 #include "Device.h"
 #include "Scene.h"
-#include "Camera.h"
+#include "Camera/Camera.h"
 #include "Tweak/Tweak.h"
 #include "Tweak/TweakSystem/TweakSystem.h"
 #include "Tweak/TweakWindow/TweakWindow.h"

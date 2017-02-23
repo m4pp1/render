@@ -15,7 +15,7 @@
 #include "State/RasteriserState.h"
 #include "Feature/FullScreenEffect.h"
 #include "Mesh/UnitSphere.h"
-#include "Camera.h"
+#include "Camera/Camera.h"
 #include "Device.h"
 #include "DeviceOptions.h"
 

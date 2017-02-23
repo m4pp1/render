@@ -128,6 +128,9 @@
     <Filter Include="Renderer\System\Windows">
       <UniqueIdentifier>{88b3af95-1772-4ff3-8669-9f1c995192e4}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Renderer\Camera">
+      <UniqueIdentifier>{14221948-3e8b-4cbf-97cc-572bc8762fe4}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <Text Include="ReadMe.txt" />
@@ -155,9 +158,6 @@
     </Image>
   </ItemGroup>
   <ItemGroup>
-    <ClCompile Include="src\Camera.cpp">
-      <Filter>Renderer</Filter>
-    </ClCompile>
     <ClCompile Include="src\Device.cpp">
       <Filter>Renderer</Filter>
     </ClCompile>
@@ -375,11 +375,11 @@
     <ClCompile Include="src\System\Windows\Timer.cpp">
       <Filter>Renderer\System\Windows</Filter>
     </ClCompile>
+    <ClCompile Include="src\Camera\Camera.cpp">
+      <Filter>Renderer\Camera</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
-    <ClInclude Include="src\Camera.h">
-      <Filter>Renderer</Filter>
-    </ClInclude>
     <ClInclude Include="src\Device.h">
       <Filter>Renderer</Filter>
     </ClInclude>
@@ -821,6 +821,9 @@
     </ClInclude>
     <ClInclude Include="src\System\Windows\Timer.Windows.h">
       <Filter>Renderer\System\Windows</Filter>
+    </ClInclude>
+    <ClInclude Include="src\Camera\Camera.h">
+      <Filter>Renderer\Camera</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>

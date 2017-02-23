@@ -1,7 +1,7 @@
 // very basics (for wrong dx): http://www.directxtutorial.com/Lesson.aspx?lessonid=9-4-5
 
 #include "stdafx.h"
-#include "Camera.h"
+#include "Camera/Camera.h"
 
 Camera::Camera()
 {

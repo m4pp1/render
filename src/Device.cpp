@@ -2,7 +2,7 @@
 
 #include "stdafx.h"
 #include "Device.h"
-#include "Camera.h"
+#include "Camera/Camera.h"
 #include "DX11/Buffer/DX11VertexBuffer.h"
 #include "DX11/Buffer/DX11IndexBuffer.h"
 #include "DX11/Buffer/DX11ConstantBuffer.h"
