@@ -36,8 +36,13 @@ float* UnitSphere::CreateSphereVertices(int ySteps, int xSteps, const bool hemis
 
             if (includeUV0)
             {
-                *buffer++ = (y / (float)M_PI);
-                *buffer++ = 1.0f - ((x + (float)M_PI/2.0f) / (float)M_PI);
+                #if 1 // polar(ish) coordinates
+                *buffer++ = y / ((float)M_PI * 2.0f);
+                *buffer++ = -(sin(x) * 0.5f - 0.5f);
+                #else
+                *buffer++ = /(y / (float)M_PI);
+                *buffer++ = 1.0f - ((x + (float)M_PI / 2.0f) / (float)M_PI);
+                #endif
             }
 
             return buffer;

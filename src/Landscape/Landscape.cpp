@@ -22,7 +22,7 @@ Landscape::Landscape(Device* device, const char* heightMap, const char* seaMask)
     m_heightTexture = TextureManager::Load(heightMap, false, true);
     m_roughnessTexture = TextureManager::Load(seaMask, false, true);
 
-#ifdef DEBUG_SKY
+#if 0//def DEBUG_SKY
     m_skyTexture = TextureManager::Load("rgGradient.png", false, false);
 #else
     m_skyTexture = TextureManager::Load("sky_daytime_blue.jpg", false, false);
@@ -93,6 +93,8 @@ void Landscape::RenderCommon(Device* device)
 
 void Landscape::RenderSky(Device* device)
 {
+    ScopedDebugEvent marker(device, "Sky");
+
     float scale = m_scale * m_skyScale;
 
 #ifdef DEBUG_SKY
