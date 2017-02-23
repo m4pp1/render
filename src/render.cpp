@@ -6,6 +6,7 @@
 
 #include "System/FileSystem.h"
 #include "System/Input.h"
+#include "System/Timer.h"
 #include "Device.h"
 #include "Scene.h"
 #include "Camera.h"
@@ -89,42 +90,6 @@ ATOM                MyRegisterClass(HINSTANCE hInstance);
 BOOL                InitInstance(HINSTANCE, int, HWND&);
 LRESULT CALLBACK    WndProc(HWND, UINT, WPARAM, LPARAM);
 INT_PTR CALLBACK    About(HWND, UINT, WPARAM, LPARAM);
-
-class Timer
-{
-public:
-    Timer()
-    {
-        QueryPerformanceFrequency(&m_frequency);
-        QueryPerformanceCounter(&m_last);
-    }
-
-    float Update()
-    {
-        LARGE_INTEGER curr;
-        QueryPerformanceCounter(&curr);
-
-        LARGE_INTEGER elapsed;
-        elapsed.QuadPart = curr.QuadPart - m_last.QuadPart;
-
-        // update last
-        m_last = curr;
-
-        // per sample code in https://msdn.microsoft.com/en-us/library/windows/desktop/dn553408(v=vs.85).aspx
-        elapsed.QuadPart *= 1000000;
-        elapsed.QuadPart /= m_frequency.QuadPart;
-
-        // get time in microseconds (us)
-        double microSeconds = (double)elapsed.QuadPart;
-
-        // convert to seconds
-        return float(microSeconds / 1000000.0);
-    }
-
-private:
-    LARGE_INTEGER m_last;
-    LARGE_INTEGER m_frequency;
-};
 
 class DefaultGlobalLights : public TweakClass
 {

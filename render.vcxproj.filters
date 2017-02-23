@@ -372,6 +372,9 @@
     <ClCompile Include="src\System\Windows\FileSystem.cpp">
       <Filter>Renderer\System\Windows</Filter>
     </ClCompile>
+    <ClCompile Include="src\System\Windows\Timer.cpp">
+      <Filter>Renderer\System\Windows</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="src\Camera.h">
@@ -812,6 +815,12 @@
     </ClInclude>
     <ClInclude Include="src\System\FileSystem.h">
       <Filter>Renderer\System</Filter>
+    </ClInclude>
+    <ClInclude Include="src\System\Timer.h">
+      <Filter>Renderer\System</Filter>
+    </ClInclude>
+    <ClInclude Include="src\System\Windows\Timer.Windows.h">
+      <Filter>Renderer\System\Windows</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>
