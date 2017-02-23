@@ -19,6 +19,7 @@ FlyCameraInput      g_flyCameraInput;
 
 BaseCameraInput*                g_activeCameraInput = NULL;
 std::vector<BaseCameraInput*>   g_allCameras;
+bool                            g_firstUpdate;
 
 void CameraInput::Init()
 {
@@ -37,6 +38,8 @@ void CameraInput::Init()
     #else
     g_activeCameraInput = &g_flyCameraInput;
     #endif
+
+    g_firstUpdate = true;
 }
 
 void CameraInput::SetRot(const DirectX::XMFLOAT3& rot)
@@ -70,8 +73,12 @@ void CameraInput::Update(Device* device, Camera* camera, float dt)
 {
     const Input::State& state = Input::GetState();
 
-    // update camera (needs to be done before first update phase below. not ideal)
-    g_activeCameraInput->UpdateCameraFromVars(camera);
+    // update camera
+    if (g_firstUpdate)
+    {
+        g_activeCameraInput->UpdateCameraFromVars(camera);
+        g_firstUpdate = false;
+    }
 
     // set camera to device
     device->SetCamera(camera);
@@ -102,6 +109,9 @@ void CameraInput::Update(Device* device, Camera* camera, float dt)
     commonData.m_mouseSpeedMultiplier = MouseSpeedMultiplier;
 
     g_activeCameraInput->UpdateVarsFromInputs(state, camera, commonData);
+
+    // finally, update the camera with the new variables
+    g_activeCameraInput->UpdateCameraFromVars(camera);
 }
 
 void CameraInput::DebugRender(Device* device)
