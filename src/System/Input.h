@@ -25,7 +25,10 @@ namespace Input
     void                    Update();
 
     const State&            GetState();
+
+    bool                    Held(int key);
     bool                    Pressed(int key);
+    bool                    Released(int key);
 
     void                    Done();
 }

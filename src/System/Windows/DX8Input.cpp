@@ -218,6 +218,7 @@ void DeadZone(LONG& l)
 
 HWND            g_hWnd;
 WNDPROC         g_hOldWndProc;
+BOOL            g_oldKeyStates[256] = { 0 };
 BOOL            g_keyStates[256] = { 0 };
 Input::State    g_state;
 
@@ -292,6 +293,8 @@ void Input::Done()
 void Input::PreMessageLoopUpdate()
 {
     memset(&g_state, 0, sizeof(g_state));
+
+    memcpy(g_oldKeyStates, g_keyStates, sizeof(g_keyStates));
 }
 
 // nb. mouse and keyboard inputs will have been updated during wndproc
@@ -339,8 +342,28 @@ const Input::State& Input::GetState()
     return g_state;
 }
 
-bool Input::Pressed(int key)
+bool Input::Held(int key)
 {
     assert(key < ARRAY_SIZE(g_keyStates));
     return (g_keyStates[key] != 0);
+}
+
+bool Input::Pressed(int key)
+{
+    assert(key < ARRAY_SIZE(g_keyStates));
+
+    bool last = (g_oldKeyStates[key] != 0);
+    bool curr = (g_keyStates[key] != 0);
+
+    return curr && !last;
+}
+
+bool Input::Released(int key)
+{
+    assert(key < ARRAY_SIZE(g_keyStates));
+
+    bool last = (g_oldKeyStates[key] != 0);
+    bool curr = (g_keyStates[key] != 0);
+
+    return last && !curr;
 }

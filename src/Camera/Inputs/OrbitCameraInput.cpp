@@ -47,19 +47,19 @@ void OrbitCameraInput::UpdateCameraFromVars(Camera* camera)
 
 void OrbitCameraInput::UpdateVarsFromInputs(const Input::State& state, Camera* camera, const CommonCameraData& commonData)
 {
-    m_cameraRot.z += (Input::Pressed('w')) ? commonData.m_rotateSpeed : 0;
-    m_cameraRot.z -= (Input::Pressed('s')) ? commonData.m_rotateSpeed : 0;
-    m_cameraRot.x -= (Input::Pressed('a')) ? commonData.m_rotateSpeed : 0;
-    m_cameraRot.x += (Input::Pressed('d')) ? commonData.m_rotateSpeed : 0;
-    m_cameraZoom += (Input::Pressed('p')) ? commonData.m_moveSpeed : 0;
-    m_cameraZoom -= (Input::Pressed('l')) ? commonData.m_moveSpeed : 0;
+    m_cameraRot.z += (Input::Held('w')) ? commonData.m_rotateSpeed : 0;
+    m_cameraRot.z -= (Input::Held('s')) ? commonData.m_rotateSpeed : 0;
+    m_cameraRot.x -= (Input::Held('a')) ? commonData.m_rotateSpeed : 0;
+    m_cameraRot.x += (Input::Held('d')) ? commonData.m_rotateSpeed : 0;
+    m_cameraZoom +=  (Input::Held('p')) ? commonData.m_moveSpeed : 0;
+    m_cameraZoom -=  (Input::Held('l')) ? commonData.m_moveSpeed : 0;
 
     DirectX::XMFLOAT3 move;
     move.x = move.y = move.z = 0;
-    move.z += (Input::Pressed(VK_UP))    ? commonData.m_moveSpeed : 0;
-    move.z -= (Input::Pressed(VK_DOWN))  ? commonData.m_moveSpeed : 0;
-    move.x -= (Input::Pressed(VK_LEFT))  ? commonData.m_moveSpeed : 0;
-    move.x += (Input::Pressed(VK_RIGHT)) ? commonData.m_moveSpeed : 0;
+    move.z += (Input::Held(VK_UP))    ? commonData.m_moveSpeed : 0;
+    move.z -= (Input::Held(VK_DOWN))  ? commonData.m_moveSpeed : 0;
+    move.x -= (Input::Held(VK_LEFT))  ? commonData.m_moveSpeed : 0;
+    move.x += (Input::Held(VK_RIGHT)) ? commonData.m_moveSpeed : 0;
     //sceneCentre = DirectX::XMVectorAdd(sceneCentre, DirectX::XMLoadFloat3(&move));
 
     float mouseX = (float)state.m_mouseMoveX * commonData.m_mouseSpeedMultiplier;

@@ -63,10 +63,10 @@ void FlyCameraInput::UpdateVarsFromInputs(const Input::State& state, Camera* cam
     m_cameraRot.z = min(m_cameraRot.z, 1.0f);
     m_cameraRot.z = max(m_cameraRot.z, -1.0f);
 
-    m_cameraRot.z -= (Input::Pressed(VK_UP))    ? commonData.m_rotateSpeed * 0.5f : 0;
-    m_cameraRot.z += (Input::Pressed(VK_DOWN))  ? commonData.m_rotateSpeed * 0.5f : 0;
-    m_cameraRot.x -= (Input::Pressed(VK_LEFT))  ? commonData.m_rotateSpeed * 0.5f : 0;
-    m_cameraRot.x += (Input::Pressed(VK_RIGHT)) ? commonData.m_rotateSpeed * 0.5f : 0;
+    m_cameraRot.z -= (Input::Held(VK_UP))    ? commonData.m_rotateSpeed * 0.5f : 0;
+    m_cameraRot.z += (Input::Held(VK_DOWN))  ? commonData.m_rotateSpeed * 0.5f : 0;
+    m_cameraRot.x -= (Input::Held(VK_LEFT))  ? commonData.m_rotateSpeed * 0.5f : 0;
+    m_cameraRot.x += (Input::Held(VK_RIGHT)) ? commonData.m_rotateSpeed * 0.5f : 0;
 
     DirectX::XMMATRIX rot = DirectX::XMMatrixRotationRollPitchYaw(m_cameraRot.z, m_cameraRot.x, 0);
     DirectX::XMStoreFloat3(&m_cameraLook, rot.r[2]);
@@ -78,12 +78,12 @@ void FlyCameraInput::UpdateVarsFromInputs(const Input::State& state, Camera* cam
     move.x += state.m_padRX * commonData.m_moveSpeed;
     move.z -= state.m_padRY * commonData.m_moveSpeed;
 
-    move.z += (Input::Pressed('w')) ? commonData.m_moveSpeed : 0;
-    move.z -= (Input::Pressed('s')) ? commonData.m_moveSpeed : 0;
-    move.x -= (Input::Pressed('a')) ? commonData.m_moveSpeed : 0;
-    move.x += (Input::Pressed('d')) ? commonData.m_moveSpeed : 0;
-    move.y += (Input::Pressed('p')) ? commonData.m_moveSpeed : 0;
-    move.y -= (Input::Pressed('l')) ? commonData.m_moveSpeed : 0;
+    move.z += (Input::Held('w')) ? commonData.m_moveSpeed : 0;
+    move.z -= (Input::Held('s')) ? commonData.m_moveSpeed : 0;
+    move.x -= (Input::Held('a')) ? commonData.m_moveSpeed : 0;
+    move.x += (Input::Held('d')) ? commonData.m_moveSpeed : 0;
+    move.y += (Input::Held('p')) ? commonData.m_moveSpeed : 0;
+    move.y -= (Input::Held('l')) ? commonData.m_moveSpeed : 0;
 
     DirectX::XMMATRIX viewMatrix = DirectX::XMMatrixInverse(NULL, camera->GetViewMatrix());
     viewMatrix.r[3] = DirectX::g_XMIdentityR3;
