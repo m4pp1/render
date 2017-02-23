@@ -1,5 +1,5 @@
 #include "stdafx.h"
-#include "Input.h"
+#include "System/Input.h"
 #include "DebugUtil/Log.h"
 #include <windowsx.h> // GET_X_LPARAM() etc
 

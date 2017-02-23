@@ -4,7 +4,8 @@
 #include "stdafx.h"
 #include "render.h"
 
-#include "FileSystem.h"
+#include "System/FileSystem.h"
+#include "System/Input.h"
 #include "Device.h"
 #include "Scene.h"
 #include "Camera.h"
@@ -18,7 +19,6 @@
 #include "Light/Light.h"
 #include "Resources/Resources.h"
 #include "Landscape/Landscape.h"
-#include "Input.h"
 
 #include <math.h>
 

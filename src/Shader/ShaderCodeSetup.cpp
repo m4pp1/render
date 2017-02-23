@@ -1,7 +1,7 @@
 #include "stdafx.h"
 #include "Shader/ShaderCode.h"
 #include "Device.h"
-#include "FileSystem.h"
+#include "System/FileSystem.h"
 
 void AddShaderDefineToVector(ShaderDefineVector& defineVector, const std::string& name, const std::string& definition)
 {

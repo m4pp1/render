@@ -8,7 +8,7 @@
 #include "Buffer/ConstantBuffer.h"
 #include "State/RasteriserState.h"
 #include "Mesh/UnitSphere.h"
-#include "FileSystem.h"
+#include "System/FileSystem.h"
 #include "Device.h"
 
 Landscape::Landscape(Device* device, const char* heightMap, const char* seaMask)
