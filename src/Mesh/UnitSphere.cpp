@@ -109,8 +109,8 @@ float* UnitSphere::CreateSphereVertices(int ySteps, int xSteps, const bool hemis
         x -= xStep;
     }
 
-//    size_t numWrittenVertices = (v - vertices) / numFloatsPerVertex;
-//    assert(numWrittenVertices == numVertices);
+    size_t numWrittenVertices = (v - vertices) / numFloatsPerVertex;
+    assert(numWrittenVertices == numVertices);
 
     // admitting defeat trying to apply this transform in the above code, so a quick hack here
     DirectX::XMMATRIX xRot = DirectX::XMMatrixRotationX((float)-M_PI_2);
