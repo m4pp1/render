@@ -363,6 +363,9 @@
     <ClCompile Include="src\Landscape\Landscape.cpp">
       <Filter>Renderer\Landscape</Filter>
     </ClCompile>
+    <ClCompile Include="DX8Input.cpp">
+      <Filter>Renderer</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="src\Camera.h">
@@ -800,6 +803,9 @@
     </ClInclude>
     <ClInclude Include="src\Landscape\Landscape.h">
       <Filter>Renderer\Landscape</Filter>
+    </ClInclude>
+    <ClInclude Include="src\Input.h">
+      <Filter>Renderer</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>

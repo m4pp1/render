@@ -18,6 +18,7 @@
 #include "Light/Light.h"
 #include "Resources/Resources.h"
 #include "Landscape/Landscape.h"
+#include "Input.h"
 
 #include <math.h>
 #include <windowsx.h>
@@ -130,241 +131,6 @@ private:
     LARGE_INTEGER m_last;
     LARGE_INTEGER m_frequency;
 };
-
-// Direct input stub
-#define DIRECTINPUT_VERSION 0x0800
-
-#include <dinput.h>
-#include <dinputd.h>
-
-#pragma comment(lib, "dinput8.lib")
-
-#define SAFE_DELETE(p)  { if(p) { delete (p);     (p)=nullptr; } }
-#define SAFE_RELEASE(p) { if(p) { (p)->Release(); (p)=nullptr; } }
-bool                    g_bFilterOutXinputDevices = false;
-
-class DInput
-{
-public:
-    DInput(HWND hMainWnd)
-    {
-        HRESULT hRes = Create(hMainWnd);
-    }
-    ~DInput()
-    {
-        SAFE_RELEASE(g_pJoystick);
-        SAFE_RELEASE(g_pDI);
-    }
-
-    void Update(float& lx, float& ly, float &rx, float& ry)
-    {
-        DIJOYSTATE2 state;
-        HRESULT hr = InternalUpdate(state);
-
-        lx = ly = rx = 0;
-
-        if (hr == S_OK)
-        {
-            DeadZone(state.lX);
-            DeadZone(state.lY);
-            DeadZone(state.lRx);
-            DeadZone(state.lRy);
-
-            lx = float(state.lX) / 1000.0f;
-            ly = float(state.lY) / 1000.0f;
-            rx = float(state.lRx) / 1000.0f;
-            ry = float(state.lRy) / 1000.0f;
-
-            #if 0
-            Log("lX:%d, lY:%d lRx:%d lRy:%d\n", state.lX, state.lY, state.lRx, state.lRy);
-            Log("%.04f, %.04f %.04f %.04f\n", lx, ly, rx, ry);
-            #endif
-        }
-    }
-
-    void DeadZone(LONG& l)
-    {
-        if (abs(l) < 100)
-            l = 0;
-
-        // first frame crap?
-        if (abs(l) > 1000.0f)
-            l = 0;
-    }
-
-private:
-    HRESULT Create(HWND hWnd)
-    {
-        HRESULT hr;
-
-        // Register with the DirectInput subsystem and get a pointer
-        // to a IDirectInput interface we can use.
-        // Create a DInput object
-        if (FAILED(hr = DirectInput8Create(GetModuleHandle(nullptr), DIRECTINPUT_VERSION,
-            IID_IDirectInput8, (VOID**)&g_pDI, nullptr)))
-            return hr;
-        
-        //if (g_bFilterOutXinputDevices)
-        //    SetupForIsXInputDevice();
-
-        DIJOYCONFIG PreferredJoyCfg = { 0 };
-        DI_ENUM_CONTEXT enumContext;
-        enumContext.pPreferredJoyCfg = &PreferredJoyCfg;
-        enumContext.bPreferredJoyCfgValid = false;
-
-        IDirectInputJoyConfig8* pJoyConfig = nullptr;
-        if (FAILED(hr = g_pDI->QueryInterface(IID_IDirectInputJoyConfig8, (void**)&pJoyConfig)))
-            return hr;
-
-        PreferredJoyCfg.dwSize = sizeof(PreferredJoyCfg);
-        if (SUCCEEDED(pJoyConfig->GetConfig(0, &PreferredJoyCfg, DIJC_GUIDINSTANCE))) // This function is expected to fail if no joystick is attached
-            enumContext.bPreferredJoyCfgValid = true;
-        SAFE_RELEASE(pJoyConfig);
-
-        // Look for a simple joystick we can use for this sample program.
-        if (FAILED(hr = g_pDI->EnumDevices(DI8DEVCLASS_GAMECTRL,
-            EnumJoysticksCallback,
-            &enumContext, DIEDFL_ATTACHEDONLY)))
-            return hr;
-
-        //if (g_bFilterOutXinputDevices)
-        //    CleanupForIsXInputDevice();
-
-        // Make sure we got a joystick
-        if (!g_pJoystick)
-        {
-            MessageBox(nullptr, TEXT("Joystick not found. The sample will now exit."),
-                TEXT("DirectInput Sample"),
-                MB_ICONERROR | MB_OK);
-            //EndDialog(hDlg, 0);
-            return S_OK;
-        }
-
-        // Set the data format to "simple joystick" - a predefined data format 
-        //
-        // A data format specifies which controls on a device we are interested in,
-        // and how they should be reported. This tells DInput that we will be
-        // passing a DIJOYSTATE2 structure to IDirectInputDevice::GetDeviceState().
-        if (FAILED(hr = g_pJoystick->SetDataFormat(&c_dfDIJoystick2)))
-            return hr;
-
-        // Set the cooperative level to let DInput know how this device should
-        // interact with the system and with other DInput applications.
-        if (FAILED(hr = g_pJoystick->SetCooperativeLevel(hWnd, DISCL_EXCLUSIVE |
-            DISCL_FOREGROUND)))
-            return hr;
-
-        // Enumerate the joystick objects. The callback function enabled user
-        // interface elements for objects that are found, and sets the min/max
-        // values property for discovered axes.
-        if (FAILED(hr = g_pJoystick->EnumObjects(EnumObjectsCallback,
-            (VOID*)hWnd, DIDFT_ALL)))
-            return hr;
-
-        return S_OK;
-    }
-
-    static BOOL CALLBACK EnumJoysticksCallback(const DIDEVICEINSTANCE* pdidInstance,
-        VOID* pContext)
-    {
-        auto pEnumContext = reinterpret_cast<DI_ENUM_CONTEXT*>(pContext);
-        HRESULT hr;
-
-        //if (g_bFilterOutXinputDevices && IsXInputDevice(&pdidInstance->guidProduct))
-        //    return DIENUM_CONTINUE;
-
-        // Skip anything other than the perferred joystick device as defined by the control panel.  
-        // Instead you could store all the enumerated joysticks and let the user pick.
-        if (pEnumContext->bPreferredJoyCfgValid &&
-            !IsEqualGUID(pdidInstance->guidInstance, pEnumContext->pPreferredJoyCfg->guidInstance))
-            return DIENUM_CONTINUE;
-
-        // Obtain an interface to the enumerated joystick.
-        hr = g_pDI->CreateDevice(pdidInstance->guidInstance, &g_pJoystick, nullptr);
-
-        // If it failed, then we can't use this joystick. (Maybe the user unplugged
-        // it while we were in the middle of enumerating it.)
-        if (FAILED(hr))
-            return DIENUM_CONTINUE;
-
-        // Stop enumeration. Note: we're just taking the first joystick we get. You
-        // could store all the enumerated joysticks and let the user pick.
-        return DIENUM_STOP;
-    }
-
-    static BOOL CALLBACK EnumObjectsCallback(const DIDEVICEOBJECTINSTANCE* pdidoi, VOID* pContext)
-    {
-        HWND hDlg = (HWND)pContext;
-
-        static int nSliderCount = 0;  // Number of returned slider controls
-        static int nPOVCount = 0;     // Number of returned POV controls
-
-                                      // For axes that are returned, set the DIPROP_RANGE property for the
-                                      // enumerated axis in order to scale min/max values.
-        if (pdidoi->dwType & DIDFT_AXIS)
-        {
-            DIPROPRANGE diprg;
-            diprg.diph.dwSize = sizeof(DIPROPRANGE);
-            diprg.diph.dwHeaderSize = sizeof(DIPROPHEADER);
-            diprg.diph.dwHow = DIPH_BYID;
-            diprg.diph.dwObj = pdidoi->dwType; // Specify the enumerated axis
-            diprg.lMin = -1000;
-            diprg.lMax = +1000;
-
-            // Set the range for the axis
-            if (FAILED(g_pJoystick->SetProperty(DIPROP_RANGE, &diprg.diph)))
-                return DIENUM_STOP;
-
-        }
-        return DIENUM_CONTINUE;
-    }
-
-    HRESULT InternalUpdate(DIJOYSTATE2& js)
-    {
-        HRESULT hr;
-        TCHAR strText[512] = { 0 }; // Device state text
-
-        if (!g_pJoystick)
-            return S_OK;
-
-        // Poll the device to read the current state
-        hr = g_pJoystick->Poll();
-        if (FAILED(hr))
-        {
-            // DInput is telling us that the input stream has been
-            // interrupted. We aren't tracking any state between polls, so
-            // we don't have any special reset that needs to be done. We
-            // just re-acquire and try again.
-            hr = g_pJoystick->Acquire();
-            while (hr == DIERR_INPUTLOST)
-                hr = g_pJoystick->Acquire();
-
-            // hr may be DIERR_OTHERAPPHASPRIO or other errors.  This
-            // may occur when the app is minimized or in the process of 
-            // switching, so just try again later 
-            return S_OK;
-        }
-
-        // Get the input's device state
-        if (FAILED(hr = g_pJoystick->GetDeviceState(sizeof(DIJOYSTATE2), &js)))
-            return hr; // The device should have been acquired during the Poll()
-    
-        return S_OK;
-    }
-
-private:
-    struct DI_ENUM_CONTEXT
-    {
-        DIJOYCONFIG* pPreferredJoyCfg;
-        bool bPreferredJoyCfgValid;
-    };
-
-    static LPDIRECTINPUT8          g_pDI;
-    static LPDIRECTINPUTDEVICE8    g_pJoystick;
-};
-
-LPDIRECTINPUT8          DInput::g_pDI = nullptr;
-LPDIRECTINPUTDEVICE8    DInput::g_pJoystick = nullptr;
 
 class DefaultGlobalLights : public TweakClass
 {
@@ -527,6 +293,7 @@ int APIENTRY wWinMain(_In_ HINSTANCE hInstance,
     HACCEL hAccelTable = LoadAccelerators(hInstance, MAKEINTRESOURCE(IDC_RENDER));
     MSG msg;
 
+    Input::Init(hWnd);
     FileSystem::Init();
 
     LightingConfig lightingConfig;
@@ -549,7 +316,6 @@ int APIENTRY wWinMain(_In_ HINSTANCE hInstance,
     #endif
 redo:
     Device device(hWnd, DisplayW, DisplayH, lightingConfig); // additional scope block to ensure device is destructed last
-    DInput input(hWnd);
     {
         DefaultGlobalLights defaultGlobalLights;
         DummyTweakClass dummy;
@@ -785,7 +551,7 @@ redo:
 
             #else
             float lx, ly, rx, ry;
-            input.Update(lx, ly, rx, ry);
+            Input::Update(lx, ly, rx, ry);
 
             g_cameraRot.x += lx * CameraRotateSpeed * 1.5f;
             g_cameraRot.z -= ly * CameraRotateSpeed * 1.5f;
@@ -895,6 +661,8 @@ redo:
             }
         }
     }
+
+    Input::Done();
 
     return (int) msg.wParam;
 }
