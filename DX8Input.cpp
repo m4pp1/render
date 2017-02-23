@@ -1,6 +1,11 @@
 #include "stdafx.h"
 #include "Input.h"
 
+//
+// DirectInput joystick code
+// thanks: https://code.msdn.microsoft.com/windowsdesktop/DirectInput-Samples-8ac6f5e3
+//
+
 #define DIRECTINPUT_VERSION 0x0800
 
 #include <dinput.h>
@@ -197,13 +202,48 @@ void DeadZone(LONG& l)
         l = 0;
 }
 
+//
+// Keyboard code resurrectish from subclass.h in Commit a9cb1f10
+//
+
+HWND    g_hWnd;
+WNDPROC g_hOldWndProc;
+BOOL    g_keyStates[256] = { 0 };
+
+LRESULT StaticWndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam)
+{
+    switch (message)
+    {
+    case WM_KEYDOWN:
+        // this is a terrible way to handle keyboard input, it's not even related to the sync rate
+        assert(wParam < 256);
+        g_keyStates[tolower((int)wParam)] = 1;
+        break;
+    case WM_KEYUP:
+        assert(wParam < 256);
+        g_keyStates[tolower((int)wParam)] = 0;
+        break;
+    }
+
+    return CallWindowProc(g_hOldWndProc, hWnd, message, wParam, lParam);
+}
+
+//
+// public interface
+//
+
 void Input::Init(HWND hMainWnd)
 {
     HRESULT hRes = InitDirectInput(hMainWnd);
+
+    g_hWnd = hMainWnd;
+    g_hOldWndProc = (WNDPROC)SetWindowLongPtr(hMainWnd, GWLP_WNDPROC, (LONG_PTR)StaticWndProc);
 }
 
 void Input::Done()
 {
+    SetWindowLongPtr(g_hWnd, GWLP_WNDPROC, (LONG_PTR)g_hOldWndProc);
+
     SAFE_RELEASE(g_pJoystick);
     SAFE_RELEASE(g_pDI);
 }
@@ -232,4 +272,23 @@ void Input::Update(float& lx, float& ly, float &rx, float& ry)
         Log("%.04f, %.04f %.04f %.04f\n", lx, ly, rx, ry);
         #endif
     }
+
+    #if 0
+    char a[256];
+    for (int i = 0; i<256; i++)
+        if (g_keyStates[i])
+        {
+            sprintf_s(a, "%d ", i);
+            OutputDebugStringA(a);
+        }
+
+    sprintf_s(a, "%.02f, %.02f\n", move.x, move.z);
+    OutputDebugStringA(a);
+    #endif
+}
+
+bool Input::Pressed(int key)
+{
+    assert(key < ARRAY_SIZE(g_keyStates));
+    return (g_keyStates[key] != 0);
 }

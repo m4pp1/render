@@ -85,7 +85,6 @@ DirectX::XMFLOAT3 g_cameraLook(0, 0, 1);
 DirectX::XMFLOAT3 g_cameraRight(1, 0, 0);
 #endif
 
-BOOL g_keyStates[256] = { 0 };
 INT g_mouseMoveX = 0, g_mouseMoveY = 0, g_mouseZoom = 0, g_mouseButtons = 0;
 const INT MouseL = 1;
 const INT MouseR = 2;
@@ -448,7 +447,7 @@ redo:
 
             #ifdef DEBUG_ALLOW_SHADER_REBUILD
             static bool lastRebuild = false;
-            bool rebuild = (g_keyStates['r'] && g_keyStates[VK_CONTROL]);
+            bool rebuild = (Input::Pressed('r') && Input::Pressed(VK_CONTROL));
             if (rebuild && !lastRebuild)
             {
                 device.RebuildAllShaders();
@@ -501,19 +500,19 @@ redo:
             dt = min(dt, 1.0f / 30.0f); // clamp maximum timestep to 30fps. largely for debugging
 
             #ifdef ORBIT_CAMERA
-            g_cameraRot.z += (g_keyStates['w']) ? CameraRotateSpeed : 0;
-            g_cameraRot.z -= (g_keyStates['s']) ? CameraRotateSpeed : 0;
-            g_cameraRot.x -= (g_keyStates['a']) ? CameraRotateSpeed : 0;
-            g_cameraRot.x += (g_keyStates['d']) ? CameraRotateSpeed : 0;
-            g_cameraZoom += (g_keyStates['p']) ? CameraMoveSpeed : 0;
-            g_cameraZoom -= (g_keyStates['l']) ? CameraMoveSpeed : 0;
+            g_cameraRot.z += (Input::Pressed('w')) ? CameraRotateSpeed : 0;
+            g_cameraRot.z -= (Input::Pressed('s')) ? CameraRotateSpeed : 0;
+            g_cameraRot.x -= (Input::Pressed('a')) ? CameraRotateSpeed : 0;
+            g_cameraRot.x += (Input::Pressed('d')) ? CameraRotateSpeed : 0;
+            g_cameraZoom +=  (Input::Pressed('p')) ? CameraMoveSpeed : 0;
+            g_cameraZoom -=  (Input::Pressed('l')) ? CameraMoveSpeed : 0;
 
             DirectX::XMFLOAT3 move;
             move.x = move.y = move.z = 0;
-            move.z += (g_keyStates[VK_UP   ]) ? CameraMoveSpeed : 0;
-            move.z -= (g_keyStates[VK_DOWN ]) ? CameraMoveSpeed : 0;
-            move.x -= (g_keyStates[VK_LEFT ]) ? CameraMoveSpeed : 0;
-            move.x += (g_keyStates[VK_RIGHT]) ? CameraMoveSpeed : 0;
+            move.z += (Input::Pressed(VK_UP   )) ? CameraMoveSpeed : 0;
+            move.z -= (Input::Pressed(VK_DOWN )) ? CameraMoveSpeed : 0;
+            move.x -= (Input::Pressed(VK_LEFT )) ? CameraMoveSpeed : 0;
+            move.x += (Input::Pressed(VK_RIGHT)) ? CameraMoveSpeed : 0;
             //sceneCentre = DirectX::XMVectorAdd(sceneCentre, DirectX::XMLoadFloat3(&move));
 
             float mouseX = (float)g_mouseMoveX * MouseSpeedMultiplier;
@@ -536,19 +535,6 @@ redo:
             const DirectX::XMVECTOR moveWorld = DirectX::XMVector4Transform(DirectX::XMLoadFloat3(&move), viewMatrix);
             sceneCentre = DirectX::XMVectorAdd(sceneCentre, moveWorld);
 
-            /*
-            char a[256];
-            for(int i=0;i<256;i++)
-                if (g_keyStates[i])
-                {
-                    sprintf_s(a, "%d ", i);
-                    OutputDebugStringA(a);
-                }
-
-            sprintf_s(a, "%.02f, %.02f\n", move.x, move.z);
-            OutputDebugStringA(a);
-            */
-
             #else
             float lx, ly, rx, ry;
             Input::Update(lx, ly, rx, ry);
@@ -559,10 +545,10 @@ redo:
             g_cameraRot.z = min(g_cameraRot.z,  1.0f);
             g_cameraRot.z = max(g_cameraRot.z, -1.0f);
 
-            g_cameraRot.z -= (g_keyStates[VK_UP   ]) ? CameraRotateSpeed * 0.5f : 0;
-            g_cameraRot.z += (g_keyStates[VK_DOWN ]) ? CameraRotateSpeed * 0.5f : 0;
-            g_cameraRot.x -= (g_keyStates[VK_LEFT ]) ? CameraRotateSpeed * 0.5f : 0;
-            g_cameraRot.x += (g_keyStates[VK_RIGHT]) ? CameraRotateSpeed * 0.5f : 0;
+            g_cameraRot.z -= (Input::Pressed(VK_UP   )) ? CameraRotateSpeed * 0.5f : 0;
+            g_cameraRot.z += (Input::Pressed(VK_DOWN )) ? CameraRotateSpeed * 0.5f : 0;
+            g_cameraRot.x -= (Input::Pressed(VK_LEFT )) ? CameraRotateSpeed * 0.5f : 0;
+            g_cameraRot.x += (Input::Pressed(VK_RIGHT)) ? CameraRotateSpeed * 0.5f : 0;
 
             DirectX::XMMATRIX rot = DirectX::XMMatrixRotationRollPitchYaw(g_cameraRot.z, g_cameraRot.x, 0);
             DirectX::XMStoreFloat3(&g_cameraLook, rot.r[2]);
@@ -574,12 +560,12 @@ redo:
             move.x += rx * CameraMoveSpeed;
             move.z -= ry * CameraMoveSpeed;
 
-            move.z += (g_keyStates['w']) ? CameraMoveSpeed : 0;
-            move.z -= (g_keyStates['s']) ? CameraMoveSpeed : 0;
-            move.x -= (g_keyStates['a']) ? CameraMoveSpeed : 0;
-            move.x += (g_keyStates['d']) ? CameraMoveSpeed : 0;
-            move.y += (g_keyStates['p']) ? CameraMoveSpeed : 0;
-            move.y -= (g_keyStates['l']) ? CameraMoveSpeed : 0;
+            move.z += (Input::Pressed('w')) ? CameraMoveSpeed : 0;
+            move.z -= (Input::Pressed('s')) ? CameraMoveSpeed : 0;
+            move.x -= (Input::Pressed('a')) ? CameraMoveSpeed : 0;
+            move.x += (Input::Pressed('d')) ? CameraMoveSpeed : 0;
+            move.y += (Input::Pressed('p')) ? CameraMoveSpeed : 0;
+            move.y -= (Input::Pressed('l')) ? CameraMoveSpeed : 0;
 
             DirectX::XMMATRIX viewMatrix = DirectX::XMMatrixInverse(NULL, camera.GetViewMatrix());
             viewMatrix.r[3] = DirectX::g_XMIdentityR3;
@@ -788,15 +774,6 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam)
             // TODO: Add any drawing code that uses hdc here...
             EndPaint(hWnd, &ps);
         }
-        break;
-    case WM_KEYDOWN:
-        // this is a terrible way to handle keyboard input, it's not even related to the sync rate
-        assert(wParam < 256);
-        g_keyStates[tolower((int)wParam)] = 1;
-        break;
-    case WM_KEYUP:
-        assert(wParam < 256);
-        g_keyStates[tolower((int)wParam)] = 0;
         break;
     case WM_LBUTTONDOWN:
         g_lastMouseX = GET_X_LPARAM(lParam);

@@ -7,4 +7,5 @@ namespace Input
     void Done();
 
     void Update(float& lx, float& ly, float &rx, float& ry);
+    bool Pressed(int key);
 }
