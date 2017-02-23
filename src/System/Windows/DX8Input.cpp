@@ -5,7 +5,7 @@
 
 //
 
-#define DEBUG_LOG_JOYSTICK
+//#define DEBUG_LOG_JOYSTICK
 //#define DEBUG_LOG_KEYBOARD_MOUSE
 
 //

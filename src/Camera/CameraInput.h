@@ -10,7 +10,6 @@ namespace CameraInput
     // accessors for stale code
     void        SetRot(const DirectX::XMFLOAT3& rot);
     void        SetZoom(const float zoom);
-    float       GetZoom();
     void        SetPos(const DirectX::XMFLOAT3& pos);
     void        SetupForTerrain();
 
