@@ -444,7 +444,6 @@ redo:
                 }
             }
 
-
             #ifdef DEBUG_ALLOW_SHADER_REBUILD
             static bool lastRebuild = false;
             bool rebuild = (Input::Pressed('r') && Input::Pressed(VK_CONTROL));
@@ -536,11 +535,11 @@ redo:
             sceneCentre = DirectX::XMVectorAdd(sceneCentre, moveWorld);
 
             #else
-            float lx, ly, rx, ry;
-            Input::Update(lx, ly, rx, ry);
+            Input::Update();
+            const Input::State& state = Input::GetState();
 
-            g_cameraRot.x += lx * CameraRotateSpeed * 1.5f;
-            g_cameraRot.z -= ly * CameraRotateSpeed * 1.5f;
+            g_cameraRot.x += state.m_padLX * CameraRotateSpeed * 1.5f;
+            g_cameraRot.z -= state.m_padLY * CameraRotateSpeed * 1.5f;
 
             g_cameraRot.z = min(g_cameraRot.z,  1.0f);
             g_cameraRot.z = max(g_cameraRot.z, -1.0f);
@@ -557,8 +556,8 @@ redo:
             DirectX::XMFLOAT3 move;
             move.x = move.y = move.z = 0;
 
-            move.x += rx * CameraMoveSpeed;
-            move.z -= ry * CameraMoveSpeed;
+            move.x += state.m_padRX * CameraMoveSpeed;
+            move.z -= state.m_padRY * CameraMoveSpeed;
 
             move.z += (Input::Pressed('w')) ? CameraMoveSpeed : 0;
             move.z -= (Input::Pressed('s')) ? CameraMoveSpeed : 0;

@@ -3,9 +3,24 @@
 
 namespace Input
 {
-    void Init(HWND hMainWnd);
-    void Done();
+    struct State
+    {
+        float   m_padLX;
+        float   m_padLY;
+        float   m_padRX;
+        float   m_padRY;
 
-    void Update(float& lx, float& ly, float &rx, float& ry);
-    bool Pressed(int key);
+        int     m_mouseMoveX;
+        int     m_mouseMoveY;
+        int     m_mouseButtons;
+    };
+
+    void            Init(HWND hMainWnd);
+
+    void            Update();
+
+    const State&    GetState();
+    bool            Pressed(int key);
+
+    void            Done();
 }

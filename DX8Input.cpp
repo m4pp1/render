@@ -1,5 +1,11 @@
 #include "stdafx.h"
 #include "Input.h"
+#include "DebugUtil/Log.h"
+
+//
+
+//#define DEBUG_LOG_JOYSTICK
+//#define DEBUG_LOG_KEYBOARD
 
 //
 // DirectInput joystick code
@@ -205,6 +211,9 @@ void DeadZone(LONG& l)
 //
 // Keyboard code resurrectish from subclass.h in Commit a9cb1f10
 //
+// note: the call order of this is controlled by when you process window messages,
+// ie. DispatchMessage(). currently i do this at the start of the update loop.
+//
 
 HWND    g_hWnd;
 WNDPROC g_hOldWndProc;
@@ -232,6 +241,8 @@ LRESULT StaticWndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam)
 // public interface
 //
 
+Input::State g_state;
+
 void Input::Init(HWND hMainWnd)
 {
     HRESULT hRes = InitDirectInput(hMainWnd);
@@ -248,12 +259,12 @@ void Input::Done()
     SAFE_RELEASE(g_pDI);
 }
 
-void Input::Update(float& lx, float& ly, float &rx, float& ry)
+void Input::Update()
 {
     DIJOYSTATE2 state;
     HRESULT hr = InternalUpdate(state);
 
-    lx = ly = rx = 0;
+    memset(&g_state, 0, sizeof(g_state));
 
     if (hr == S_OK)
     {
@@ -262,18 +273,18 @@ void Input::Update(float& lx, float& ly, float &rx, float& ry)
         DeadZone(state.lRx);
         DeadZone(state.lRy);
 
-        lx = float(state.lX) / 1000.0f;
-        ly = float(state.lY) / 1000.0f;
-        rx = float(state.lRx) / 1000.0f;
-        ry = float(state.lRy) / 1000.0f;
+        g_state.m_padLX = float(state.lX) / 1000.0f;
+        g_state.m_padLY = float(state.lY) / 1000.0f;
+        g_state.m_padRX = float(state.lRx) / 1000.0f;
+        g_state.m_padRY = float(state.lRy) / 1000.0f;
 
-        #if 0
+        #ifdef DEBUG_LOG_JOYSTICK
         Log("lX:%d, lY:%d lRx:%d lRy:%d\n", state.lX, state.lY, state.lRx, state.lRy);
-        Log("%.04f, %.04f %.04f %.04f\n", lx, ly, rx, ry);
+        Log("%.04f, %.04f %.04f %.04f\n", g_state.m_padLX, g_state.m_padLY, g_state.m_padRX, g_state.m_padRY);
         #endif
     }
 
-    #if 0
+    #ifdef DEBUG_LOG_KEYBOARD
     char a[256];
     for (int i = 0; i<256; i++)
         if (g_keyStates[i])
@@ -285,6 +296,11 @@ void Input::Update(float& lx, float& ly, float &rx, float& ry)
     sprintf_s(a, "%.02f, %.02f\n", move.x, move.z);
     OutputDebugStringA(a);
     #endif
+}
+
+const Input::State& Input::GetState()
+{
+    return g_state;
 }
 
 bool Input::Pressed(int key)
