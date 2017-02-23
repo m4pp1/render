@@ -10,6 +10,7 @@
 #include "Device.h"
 #include "Scene.h"
 #include "Camera/Camera.h"
+#include "Camera/CameraInput.h"
 #include "Tweak/Tweak.h"
 #include "Tweak/TweakSystem/TweakSystem.h"
 #include "Tweak/TweakWindow/TweakWindow.h"
@@ -68,22 +69,6 @@ bool g_forceReload = false;
 HINSTANCE hInst;                                // current instance
 WCHAR szTitle[MAX_LOADSTRING];                  // The title bar text
 WCHAR szWindowClass[MAX_LOADSTRING];            // the main window class name
-
-float CameraMoveSpeed = 0.05f;//1.0f;
-float CameraRotateSpeed = ((float)M_PI * 2.0f) / 60.0f;
-float MouseSpeedMultiplier = 0.1f;
-
-#define ORBIT_CAMERA
-
-#ifdef ORBIT_CAMERA
-DirectX::XMFLOAT3   g_cameraRot(0, 0, 0);
-float               g_cameraZoom = 0;
-#else
-DirectX::XMFLOAT3 g_cameraPos(0, 0, -300);
-DirectX::XMFLOAT3 g_cameraRot(0, 0, 0);
-DirectX::XMFLOAT3 g_cameraLook(0, 0, 1);
-DirectX::XMFLOAT3 g_cameraRight(1, 0, 0);
-#endif
 
 // Forward declarations of functions included in this code module:
 ATOM                MyRegisterClass(HINSTANCE hInstance);
@@ -285,18 +270,17 @@ redo:
         //TweakSystem::Get().Dump();
         #endif
 
+        CameraInput::Init();
+
 #if defined(SKINANDBONES_REF_TEST)
         SceneObject* obj = scene.Import("models\\box.ms3d"); g_cameraZoom = 20.0f;
 #elif defined(TERRAIN_TEST)
         Landscape landscape(&device, "0011-emergent-landscapes-blur.jpg", "seamask-blur.tga");
 
-        #ifdef ORBIT_CAMERA
-        g_cameraRot = DirectX::XMFLOAT3(0.06f, 0, 0.67f);
-        g_cameraZoom = 15.5f;
-        #endif
+        CameraInput::SetRot(DirectX::XMFLOAT3(0.06f, 0, 0.67f));
+        CameraInput::SetZoom(15.5f);
+        CameraInput::SetupForTerrain();
 #else
-        g_cameraRot = DirectX::XMFLOAT3(0, 0, 0);
-        g_cameraZoom = 0;
         ambient = 0.2f;
 
         const char* name = g_forceModel ? g_forceModel : g_models[0];
@@ -304,39 +288,39 @@ redo:
 
         if (strstr(name, "duck"))
         {
-            loadFlags = Resources::LoadFlags_NoLights; g_cameraRot = DirectX::XMFLOAT3(-2.86f, 0, 0.38f); g_cameraZoom = 1.56f; ambient = 0.01f;
+            loadFlags = Resources::LoadFlags_NoLights; CameraInput::SetRot(DirectX::XMFLOAT3(-2.86f, 0, 0.38f)); CameraInput::SetZoom(1.56f); ambient = 0.01f;
         }
         else if (strstr(name, "bob.md5mesh"))
         {
-            loadFlags = Resources::LoadFlags_NoLights, g_cameraZoom = 50.0f;
+            loadFlags = Resources::LoadFlags_NoLights; CameraInput::SetZoom(50.0f);
         }
         else if (strstr(name, "ladybug"))
         {
-            g_cameraRot = DirectX::XMFLOAT3(-76.7601624f, 0, 6.80737782f); g_cameraZoom = 35.0f;
+            CameraInput::SetRot(DirectX::XMFLOAT3(-76.7601624f, 0, 6.80737782f)); CameraInput::SetZoom(35.0f);
             sceneHasLights = true;
         }
         else if (strstr(name, "Karen_Suit.dae"))
         {
-            g_cameraZoom = 1.0f;
+            CameraInput::SetZoom(1.0f);
         }
         else if (strstr(name, "PC_ShaoJun") || strstr(name, "PC_Orelov"))
         {
-            g_cameraRot = DirectX::XMFLOAT3((float)-M_PI, 0, 0);
-            g_cameraZoom = 37.5f;
+            CameraInput::SetRot(DirectX::XMFLOAT3((float)-M_PI, 0, 0));
+            CameraInput::SetZoom(37.5f);
             //sceneHasLights = true;
             if (strstr(name, "PC_ShaoJun"))
                 ambient = 0.3f;
         }
         else if (strstr(name, "Document1.dae"))
         {
-            g_cameraRot = DirectX::XMFLOAT3(2.16f, 0, 0.17f);
-            g_cameraZoom = 4.56f;
+            CameraInput::SetRot(DirectX::XMFLOAT3(2.16f, 0, 0.17f));
+            CameraInput::SetZoom(4.56f);
             sceneHasLights = true;
         }
         else if (strstr(name, "Alex.FBX"))
         {
-            g_cameraRot = DirectX::XMFLOAT3((float)-M_PI, 0, 0);
-            g_cameraZoom = 30.0f;
+            CameraInput::SetRot(DirectX::XMFLOAT3((float)-M_PI, 0, 0));
+            CameraInput::SetZoom(30.0f);
             ambient = 0.3f;
         }
 
@@ -361,20 +345,11 @@ redo:
             sceneRadius = 10.0f;
         }
 
-#ifdef ORBIT_CAMERA
-        if (g_cameraZoom == 0)
-            g_cameraZoom = sceneRadius;
-#else
-        g_cameraPos.x = DirectX::XMVectorGetX(sceneCentre);
-        g_cameraPos.y = DirectX::XMVectorGetY(sceneCentre);
-        g_cameraPos.z = DirectX::XMVectorGetZ(sceneCentre) - (sceneRadius * 2.0f);
+        CameraInput::InitForScene(sceneCentre, sceneRadius);
 
         #ifdef TERRAIN_TEST
-        g_cameraPos = DirectX::XMFLOAT3(0, 1.0f, 0);
-        CameraRotateSpeed *= 0.25f;
-        CameraMoveSpeed *= 0.25f;
+        CameraInput::SetPos(DirectX::XMFLOAT3(0, 1.0f, 0));
         #endif
-#endif
 
         Camera camera;
         Camera::PerspectiveVars cameraPerspectiveVars;
@@ -403,7 +378,6 @@ redo:
             }
 
             Input::Update();
-            const Input::State& state = Input::GetState();
 
             #ifdef DEBUG_ALLOW_SHADER_REBUILD
             static bool lastRebuild = false;
@@ -418,119 +392,10 @@ redo:
             lastRebuild = rebuild;
             #endif
 
-#ifdef ORBIT_CAMERA
-            DirectX::XMMATRIX rot = DirectX::XMMatrixRotationRollPitchYaw(g_cameraRot.z, g_cameraRot.x, 0);
-
-            DirectX::XMVECTOR pos = DirectX::XMLoadFloat3(&DirectX::XMFLOAT3(0, 0, -(sceneRadius + g_cameraZoom)));
-            DirectX::XMVECTOR up = DirectX::XMLoadFloat3(&DirectX::XMFLOAT3(0, 1, 0));
-
-            pos = DirectX::XMVector4Transform(pos, rot);
-            up = DirectX::XMVector4Transform(up, rot);
-
-            camera.LookAt(
-                DirectX::XMVectorAdd(pos, sceneCentre),
-                sceneCentre,
-                up);
-            
-#else
-            // extremely circuitous way of calculating 'up'. not a great vector class
-            DirectX::XMFLOAT3 up;
-            {
-                DirectX::FXMVECTOR fxPos = DirectX::XMLoadFloat3(&g_cameraPos);
-                DirectX::FXMVECTOR fxEye = DirectX::XMLoadFloat3(&g_cameraLook);
-
-                DirectX::FXMVECTOR fxRight = DirectX::XMLoadFloat3(&g_cameraRight);
-                DirectX::FXMVECTOR fxUp = DirectX::XMVector3Cross(fxEye, fxRight);
-
-                DirectX::XMStoreFloat3(&up, fxUp);
-            }
-
-            DirectX::XMFLOAT3 eye(g_cameraPos);
-            eye.x += g_cameraLook.x;
-            eye.y += g_cameraLook.y;
-            eye.z += g_cameraLook.z;
-            camera.LookAt(
-                DirectX::XMLoadFloat3(&g_cameraPos),
-                DirectX::XMLoadFloat3(&eye),
-                DirectX::XMLoadFloat3(&up));
-#endif
-            device.SetCamera(&camera);
-
             float dt = timer.Update();
             dt = min(dt, 1.0f / 30.0f); // clamp maximum timestep to 30fps. largely for debugging
 
-            #ifdef ORBIT_CAMERA
-            g_cameraRot.z += (Input::Pressed('w')) ? CameraRotateSpeed : 0;
-            g_cameraRot.z -= (Input::Pressed('s')) ? CameraRotateSpeed : 0;
-            g_cameraRot.x -= (Input::Pressed('a')) ? CameraRotateSpeed : 0;
-            g_cameraRot.x += (Input::Pressed('d')) ? CameraRotateSpeed : 0;
-            g_cameraZoom +=  (Input::Pressed('p')) ? CameraMoveSpeed : 0;
-            g_cameraZoom -=  (Input::Pressed('l')) ? CameraMoveSpeed : 0;
-
-            DirectX::XMFLOAT3 move;
-            move.x = move.y = move.z = 0;
-            move.z += (Input::Pressed(VK_UP   )) ? CameraMoveSpeed : 0;
-            move.z -= (Input::Pressed(VK_DOWN )) ? CameraMoveSpeed : 0;
-            move.x -= (Input::Pressed(VK_LEFT )) ? CameraMoveSpeed : 0;
-            move.x += (Input::Pressed(VK_RIGHT)) ? CameraMoveSpeed : 0;
-            //sceneCentre = DirectX::XMVectorAdd(sceneCentre, DirectX::XMLoadFloat3(&move));
-
-            float mouseX = (float)state.m_mouseMoveX * MouseSpeedMultiplier;
-            float mouseZ = (float)state.m_mouseMoveY * MouseSpeedMultiplier;
-            //Log("%.02f %.02f\n", mouseX, mouseX);
-            if (state.m_mouseButtons & Input::State::MouseButtonL)
-            {
-                g_cameraRot.x += mouseX * CameraRotateSpeed;
-                g_cameraRot.z += mouseZ * CameraRotateSpeed;
-            }
-            else if (state.m_mouseButtons & Input::State::MouseButtonR)
-            {
-                move.x -= mouseX * CameraMoveSpeed;
-                move.z -= mouseZ * CameraMoveSpeed;
-            }
-            g_cameraZoom -= state.m_mouseWheel * CameraMoveSpeed * MouseSpeedMultiplier;
-
-            DirectX::XMMATRIX viewMatrix = DirectX::XMMatrixInverse(NULL, camera.GetViewMatrix());
-            viewMatrix.r[3] = DirectX::g_XMIdentityR3;
-            const DirectX::XMVECTOR moveWorld = DirectX::XMVector4Transform(DirectX::XMLoadFloat3(&move), viewMatrix);
-            sceneCentre = DirectX::XMVectorAdd(sceneCentre, moveWorld);
-
-            #else
-            g_cameraRot.x += state.m_padLX * CameraRotateSpeed * 1.5f;
-            g_cameraRot.z -= state.m_padLY * CameraRotateSpeed * 1.5f;
-
-            g_cameraRot.z = min(g_cameraRot.z,  1.0f);
-            g_cameraRot.z = max(g_cameraRot.z, -1.0f);
-
-            g_cameraRot.z -= (Input::Pressed(VK_UP   )) ? CameraRotateSpeed * 0.5f : 0;
-            g_cameraRot.z += (Input::Pressed(VK_DOWN )) ? CameraRotateSpeed * 0.5f : 0;
-            g_cameraRot.x -= (Input::Pressed(VK_LEFT )) ? CameraRotateSpeed * 0.5f : 0;
-            g_cameraRot.x += (Input::Pressed(VK_RIGHT)) ? CameraRotateSpeed * 0.5f : 0;
-
-            DirectX::XMMATRIX rot = DirectX::XMMatrixRotationRollPitchYaw(g_cameraRot.z, g_cameraRot.x, 0);
-            DirectX::XMStoreFloat3(&g_cameraLook, rot.r[2]);
-            DirectX::XMStoreFloat3(&g_cameraRight, rot.r[0]);
-
-            DirectX::XMFLOAT3 move;
-            move.x = move.y = move.z = 0;
-
-            move.x += state.m_padRX * CameraMoveSpeed;
-            move.z -= state.m_padRY * CameraMoveSpeed;
-
-            move.z += (Input::Pressed('w')) ? CameraMoveSpeed : 0;
-            move.z -= (Input::Pressed('s')) ? CameraMoveSpeed : 0;
-            move.x -= (Input::Pressed('a')) ? CameraMoveSpeed : 0;
-            move.x += (Input::Pressed('d')) ? CameraMoveSpeed : 0;
-            move.y += (Input::Pressed('p')) ? CameraMoveSpeed : 0;
-            move.y -= (Input::Pressed('l')) ? CameraMoveSpeed : 0;
-
-            DirectX::XMMATRIX viewMatrix = DirectX::XMMatrixInverse(NULL, camera.GetViewMatrix());
-            viewMatrix.r[3] = DirectX::g_XMIdentityR3;
-            DirectX::XMVECTOR moveWorld = DirectX::XMVector4Transform(DirectX::XMLoadFloat3(&move), viewMatrix);
-            
-            moveWorld = DirectX::XMVectorAdd(moveWorld, DirectX::XMLoadFloat3(&g_cameraPos));
-            DirectX::XMStoreFloat3(&g_cameraPos, moveWorld);
-            #endif
+            CameraInput::Update(&device, &camera, dt);
 
             #ifdef SKINANDBONES_REF_TEST
             DirectX::XMMATRIX objRot = DirectX::XMMatrixRotationRollPitchYaw(0.5f, 0, 0.5f);
@@ -583,15 +448,7 @@ redo:
 
             //Sphere::Queue(sceneCentre, 20.0f, true); // test sphere
 
-            #ifdef ORBIT_CAMERA
-            char a[128];
-            sprintf_s(a, "cameraRot: %.02f, %.02f, %.02f cameraZoom: %.02f (sceneRadius: %.02f)", g_cameraRot.x, g_cameraRot.y, g_cameraRot.z, g_cameraZoom, sceneRadius);
-            Text::Render2D(a, DirectX::XMLoadFloat3(&DirectX::XMFLOAT3(-1.0f, -0.95f, 0)), DirectX::XMFLOAT4(1, 1, 1, 1));
-            #else
-            char a[128];
-            sprintf_s(a, "g_cameraPos: %.02f, %.02f, %.02f cameraRot: %.02f, %.02f, %.02f", g_cameraPos.x, g_cameraPos.y, g_cameraPos.z, g_cameraRot.x, g_cameraRot.y, g_cameraRot.z);
-            Text::Render2D(a, DirectX::XMLoadFloat3(&DirectX::XMFLOAT3(-1.0f, -0.95f, 0)), DirectX::XMFLOAT4(1, 1, 1, 1));
-            #endif
+            CameraInput::DebugRender(&device);
 
             device.Present();
 
