@@ -80,10 +80,10 @@ HRESULT InitDirectInput(HWND hDlg)
     // Make sure we got a joystick
     if (!g_pJoystick)
     {
-        MessageBox(nullptr, TEXT("Joystick not found. The sample will now exit."),
+        /*MessageBox(nullptr, TEXT("Joystick not found. The sample will now exit."),
             TEXT("DirectInput Sample"),
             MB_ICONERROR | MB_OK);
-        //EndDialog(hDlg, 0);
+        EndDialog(hDlg, 0);*/
         return S_OK;
     }
 
@@ -199,6 +199,18 @@ HRESULT InternalUpdate(DIJOYSTATE2& js)
     return S_OK;
 }
 
+VOID FreeDirectInput()
+{
+    // Unacquire the device one last time just in case 
+    // the app tried to exit while the device is still acquired.
+    if (g_pJoystick)
+        g_pJoystick->Unacquire();
+
+    // Release any DirectInput objects.
+    SAFE_RELEASE(g_pJoystick);
+    SAFE_RELEASE(g_pDI);
+}
+
 void DeadZone(LONG& l)
 {
     if (abs(l) < 100)
@@ -243,27 +255,37 @@ LRESULT StaticWndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam)
         g_lastMouseY = GET_Y_LPARAM(lParam);
         break;
     case WM_MOUSEMOVE:
-    {
-        INT currMouseX = GET_X_LPARAM(lParam);
-        INT currMouseY = GET_Y_LPARAM(lParam);
-        g_state.m_mouseMoveX = currMouseX - g_lastMouseX;
-        g_state.m_mouseMoveY = currMouseY - g_lastMouseY;
-        g_lastMouseX = currMouseX;
-        g_lastMouseY = currMouseY;
+        {
+            INT currMouseX = GET_X_LPARAM(lParam);
+            INT currMouseY = GET_Y_LPARAM(lParam);
+            g_state.m_mouseMoveX = currMouseX - g_lastMouseX;
+            g_state.m_mouseMoveY = currMouseY - g_lastMouseY;
+            g_lastMouseX = currMouseX;
+            g_lastMouseY = currMouseY;
 
-        g_state.m_mouseButtons = 0;
-        if (wParam & MK_LBUTTON) g_state.m_mouseButtons |= Input::State::MouseButtonL;
-        if (wParam & MK_RBUTTON) g_state.m_mouseButtons |= Input::State::MouseButtonR;
-    }
-    break;
+            g_state.m_mouseButtons = 0;
+            if (wParam & MK_LBUTTON) g_state.m_mouseButtons |= Input::State::MouseButtonL;
+            if (wParam & MK_RBUTTON) g_state.m_mouseButtons |= Input::State::MouseButtonR;
+        }
+        break;
     case WM_MOUSEWHEEL:
-    {
-        INT fwKeys = GET_KEYSTATE_WPARAM(wParam);
-        INT zDelta = GET_WHEEL_DELTA_WPARAM(wParam);
-        g_state.m_mouseWheel += zDelta;
-        return 0;
-    }
-    break;
+        {
+            INT fwKeys = GET_KEYSTATE_WPARAM(wParam);
+            INT zDelta = GET_WHEEL_DELTA_WPARAM(wParam);
+            g_state.m_mouseWheel += zDelta;
+            return 0;
+        }
+        break;
+
+    case WM_ACTIVATE:
+        // clunky bit of joystick code
+        if (WA_INACTIVE != wParam && g_pJoystick)
+        {
+            // Make sure the device is acquired, if we are gaining focus.
+            g_pJoystick->Acquire();
+        }
+        break;
+
     }
 
     return CallWindowProc(g_hOldWndProc, hWnd, message, wParam, lParam);
@@ -272,7 +294,6 @@ LRESULT StaticWndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam)
 //
 // public interface
 //
-
 
 void Input::Init(HWND hMainWnd)
 {
@@ -286,8 +307,7 @@ void Input::Done()
 {
     SetWindowLongPtr(g_hWnd, GWLP_WNDPROC, (LONG_PTR)g_hOldWndProc);
 
-    SAFE_RELEASE(g_pJoystick);
-    SAFE_RELEASE(g_pDI);
+    FreeDirectInput();
 }
 
 void Input::PreMessageLoopUpdate()
