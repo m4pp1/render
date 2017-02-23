@@ -131,6 +131,9 @@
     <Filter Include="Renderer\Camera">
       <UniqueIdentifier>{14221948-3e8b-4cbf-97cc-572bc8762fe4}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Renderer\Camera\Inputs">
+      <UniqueIdentifier>{c69f61c8-d0e0-4931-82c4-d0600f1bd94b}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <Text Include="ReadMe.txt" />
@@ -380,6 +383,12 @@
     </ClCompile>
     <ClCompile Include="src\Camera\CameraInput.cpp">
       <Filter>Renderer\Camera</Filter>
+    </ClCompile>
+    <ClCompile Include="src\Camera\Inputs\OrbitCameraInput.cpp">
+      <Filter>Renderer\Camera\Inputs</Filter>
+    </ClCompile>
+    <ClCompile Include="src\Camera\Inputs\FlyCameraInput.cpp">
+      <Filter>Renderer\Camera\Inputs</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
@@ -830,6 +839,15 @@
     </ClInclude>
     <ClInclude Include="src\Camera\CameraInput.h">
       <Filter>Renderer\Camera</Filter>
+    </ClInclude>
+    <ClInclude Include="src\Camera\Inputs\BaseCameraInput.h">
+      <Filter>Renderer\Camera\Inputs</Filter>
+    </ClInclude>
+    <ClInclude Include="src\Camera\Inputs\OrbitCameraInput.h">
+      <Filter>Renderer\Camera\Inputs</Filter>
+    </ClInclude>
+    <ClInclude Include="src\Camera\Inputs\FlyCameraInput.h">
+      <Filter>Renderer\Camera\Inputs</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>
