@@ -21,7 +21,6 @@
 #include "Input.h"
 
 #include <math.h>
-#include <windowsx.h>
 
 const int DisplayW = 1024;
 const int DisplayH = 768;
@@ -73,7 +72,7 @@ float CameraMoveSpeed = 0.05f;//1.0f;
 float CameraRotateSpeed = ((float)M_PI * 2.0f) / 60.0f;
 float MouseSpeedMultiplier = 0.1f;
 
-//#define ORBIT_CAMERA
+#define ORBIT_CAMERA
 
 #ifdef ORBIT_CAMERA
 DirectX::XMFLOAT3   g_cameraRot(0, 0, 0);
@@ -84,10 +83,6 @@ DirectX::XMFLOAT3 g_cameraRot(0, 0, 0);
 DirectX::XMFLOAT3 g_cameraLook(0, 0, 1);
 DirectX::XMFLOAT3 g_cameraRight(1, 0, 0);
 #endif
-
-INT g_mouseMoveX = 0, g_mouseMoveY = 0, g_mouseZoom = 0, g_mouseButtons = 0;
-const INT MouseL = 1;
-const INT MouseR = 2;
 
 // Forward declarations of functions included in this code module:
 ATOM                MyRegisterClass(HINSTANCE hInstance);
@@ -428,9 +423,7 @@ redo:
         bool quit = false;
         while (!quit)
         {
-            g_mouseMoveX = 0;
-            g_mouseMoveY = 0;
-            g_mouseZoom = 0;
+            Input::PreMessageLoopUpdate();
 
             while (PeekMessage(&msg, nullptr, 0, 0, PM_REMOVE) && !quit)
             {
@@ -443,6 +436,9 @@ redo:
                     DispatchMessage(&msg);
                 }
             }
+
+            Input::Update();
+            const Input::State& state = Input::GetState();
 
             #ifdef DEBUG_ALLOW_SHADER_REBUILD
             static bool lastRebuild = false;
@@ -514,20 +510,20 @@ redo:
             move.x += (Input::Pressed(VK_RIGHT)) ? CameraMoveSpeed : 0;
             //sceneCentre = DirectX::XMVectorAdd(sceneCentre, DirectX::XMLoadFloat3(&move));
 
-            float mouseX = (float)g_mouseMoveX * MouseSpeedMultiplier;
-            float mouseZ = (float)g_mouseMoveY * MouseSpeedMultiplier;
+            float mouseX = (float)state.m_mouseMoveX * MouseSpeedMultiplier;
+            float mouseZ = (float)state.m_mouseMoveY * MouseSpeedMultiplier;
             //Log("%.02f %.02f\n", mouseX, mouseX);
-            if (g_mouseButtons & MouseL)
+            if (state.m_mouseButtons & Input::State::MouseButtonL)
             {
                 g_cameraRot.x += mouseX * CameraRotateSpeed;
                 g_cameraRot.z += mouseZ * CameraRotateSpeed;
             }
-            else if (g_mouseButtons & MouseR)
+            else if (state.m_mouseButtons & Input::State::MouseButtonR)
             {
                 move.x -= mouseX * CameraMoveSpeed;
                 move.z -= mouseZ * CameraMoveSpeed;
             }
-            g_cameraZoom -= g_mouseZoom * CameraMoveSpeed * MouseSpeedMultiplier;
+            g_cameraZoom -= state.m_mouseWheel * CameraMoveSpeed * MouseSpeedMultiplier;
 
             DirectX::XMMATRIX viewMatrix = DirectX::XMMatrixInverse(NULL, camera.GetViewMatrix());
             viewMatrix.r[3] = DirectX::g_XMIdentityR3;
@@ -535,9 +531,6 @@ redo:
             sceneCentre = DirectX::XMVectorAdd(sceneCentre, moveWorld);
 
             #else
-            Input::Update();
-            const Input::State& state = Input::GetState();
-
             g_cameraRot.x += state.m_padLX * CameraRotateSpeed * 1.5f;
             g_cameraRot.z -= state.m_padLY * CameraRotateSpeed * 1.5f;
 
@@ -731,8 +724,6 @@ BOOL InitInstance(HINSTANCE hInstance, int nCmdShow, HWND& hWnd)
 //
 LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam)
 {
-    static INT g_lastMouseX, g_lastMouseY;
-
     switch (message)
     {
     case WM_COMMAND:
@@ -772,32 +763,6 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam)
             HDC hdc = BeginPaint(hWnd, &ps);
             // TODO: Add any drawing code that uses hdc here...
             EndPaint(hWnd, &ps);
-        }
-        break;
-    case WM_LBUTTONDOWN:
-        g_lastMouseX = GET_X_LPARAM(lParam);
-        g_lastMouseY = GET_Y_LPARAM(lParam);
-        break;
-    case WM_MOUSEMOVE:
-        {
-            INT currMouseX = GET_X_LPARAM(lParam);
-            INT currMouseY = GET_Y_LPARAM(lParam);
-            g_mouseMoveX = currMouseX - g_lastMouseX;
-            g_mouseMoveY = currMouseY - g_lastMouseY;
-            g_lastMouseX = currMouseX;
-            g_lastMouseY = currMouseY;
-            
-            g_mouseButtons = 0;
-            if (wParam & MK_LBUTTON) g_mouseButtons |= MouseL;
-            if (wParam & MK_RBUTTON) g_mouseButtons |= MouseR;
-        }
-        break;
-    case WM_MOUSEWHEEL:
-        {
-            INT fwKeys = GET_KEYSTATE_WPARAM(wParam);
-            INT zDelta = GET_WHEEL_DELTA_WPARAM(wParam);
-            g_mouseZoom += zDelta;
-            return 0;
         }
         break;
     case WM_DESTROY:

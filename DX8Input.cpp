@@ -1,11 +1,12 @@
 #include "stdafx.h"
 #include "Input.h"
 #include "DebugUtil/Log.h"
+#include <windowsx.h> // GET_X_LPARAM() etc
 
 //
 
 //#define DEBUG_LOG_JOYSTICK
-//#define DEBUG_LOG_KEYBOARD
+//#define DEBUG_LOG_KEYBOARD_MOUSE
 
 //
 // DirectInput joystick code
@@ -215,12 +216,15 @@ void DeadZone(LONG& l)
 // ie. DispatchMessage(). currently i do this at the start of the update loop.
 //
 
-HWND    g_hWnd;
-WNDPROC g_hOldWndProc;
-BOOL    g_keyStates[256] = { 0 };
+HWND            g_hWnd;
+WNDPROC         g_hOldWndProc;
+BOOL            g_keyStates[256] = { 0 };
+Input::State    g_state;
 
 LRESULT StaticWndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam)
 {
+    static INT g_lastMouseX, g_lastMouseY;
+
     switch (message)
     {
     case WM_KEYDOWN:
@@ -232,6 +236,33 @@ LRESULT StaticWndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam)
         assert(wParam < 256);
         g_keyStates[tolower((int)wParam)] = 0;
         break;
+
+    case WM_LBUTTONDOWN:
+        g_lastMouseX = GET_X_LPARAM(lParam);
+        g_lastMouseY = GET_Y_LPARAM(lParam);
+        break;
+    case WM_MOUSEMOVE:
+    {
+        INT currMouseX = GET_X_LPARAM(lParam);
+        INT currMouseY = GET_Y_LPARAM(lParam);
+        g_state.m_mouseMoveX = currMouseX - g_lastMouseX;
+        g_state.m_mouseMoveY = currMouseY - g_lastMouseY;
+        g_lastMouseX = currMouseX;
+        g_lastMouseY = currMouseY;
+
+        g_state.m_mouseButtons = 0;
+        if (wParam & MK_LBUTTON) g_state.m_mouseButtons |= Input::State::MouseButtonL;
+        if (wParam & MK_RBUTTON) g_state.m_mouseButtons |= Input::State::MouseButtonR;
+    }
+    break;
+    case WM_MOUSEWHEEL:
+    {
+        INT fwKeys = GET_KEYSTATE_WPARAM(wParam);
+        INT zDelta = GET_WHEEL_DELTA_WPARAM(wParam);
+        g_state.m_mouseWheel += zDelta;
+        return 0;
+    }
+    break;
     }
 
     return CallWindowProc(g_hOldWndProc, hWnd, message, wParam, lParam);
@@ -241,7 +272,6 @@ LRESULT StaticWndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam)
 // public interface
 //
 
-Input::State g_state;
 
 void Input::Init(HWND hMainWnd)
 {
@@ -259,12 +289,16 @@ void Input::Done()
     SAFE_RELEASE(g_pDI);
 }
 
+void Input::PreMessageLoopUpdate()
+{
+    memset(&g_state, 0, sizeof(g_state));
+}
+
+// nb. mouse and keyboard inputs will have been updated during wndproc
 void Input::Update()
 {
     DIJOYSTATE2 state;
     HRESULT hr = InternalUpdate(state);
-
-    memset(&g_state, 0, sizeof(g_state));
 
     if (hr == S_OK)
     {
@@ -277,21 +311,23 @@ void Input::Update()
         g_state.m_padLY = float(state.lY) / 1000.0f;
         g_state.m_padRX = float(state.lRx) / 1000.0f;
         g_state.m_padRY = float(state.lRy) / 1000.0f;
-
-        #ifdef DEBUG_LOG_JOYSTICK
-        Log("lX:%d, lY:%d lRx:%d lRy:%d\n", state.lX, state.lY, state.lRx, state.lRy);
-        Log("%.04f, %.04f %.04f %.04f\n", g_state.m_padLX, g_state.m_padLY, g_state.m_padRX, g_state.m_padRY);
-        #endif
     }
 
-    #ifdef DEBUG_LOG_KEYBOARD
+    #ifdef DEBUG_LOG_JOYSTICK
+    Log("lX:%d, lY:%d lRx:%d lRy:%d\n", state.lX, state.lY, state.lRx, state.lRy);
+    Log("%.04f, %.04f %.04f %.04f\n", g_state.m_padLX, g_state.m_padLY, g_state.m_padRX, g_state.m_padRY);
+    #endif
+
+    #ifdef DEBUG_LOG_KEYBOARD_MOUSE
     char a[256];
-    for (int i = 0; i<256; i++)
+    for (int i = 0; i < 256; i++)
+    {
         if (g_keyStates[i])
         {
             sprintf_s(a, "%d ", i);
             OutputDebugStringA(a);
         }
+    }
 
     sprintf_s(a, "%.02f, %.02f\n", move.x, move.z);
     OutputDebugStringA(a);

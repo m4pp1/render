@@ -5,22 +5,27 @@ namespace Input
 {
     struct State
     {
-        float   m_padLX;
-        float   m_padLY;
-        float   m_padRX;
-        float   m_padRY;
+        static const int    MouseButtonL = 1;
+        static const int    MouseButtonR = 2;
 
-        int     m_mouseMoveX;
-        int     m_mouseMoveY;
-        int     m_mouseButtons;
+        float               m_padLX;
+        float               m_padLY;
+        float               m_padRX;
+        float               m_padRY;
+
+        int                 m_mouseMoveX;
+        int                 m_mouseMoveY;
+        int                 m_mouseWheel;
+        int                 m_mouseButtons;
     };
 
-    void            Init(HWND hMainWnd);
+    void                    Init(HWND hMainWnd);
 
-    void            Update();
+    void                    PreMessageLoopUpdate();
+    void                    Update();
 
-    const State&    GetState();
-    bool            Pressed(int key);
+    const State&            GetState();
+    bool                    Pressed(int key);
 
-    void            Done();
+    void                    Done();
 }
