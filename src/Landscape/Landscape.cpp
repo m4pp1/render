@@ -7,6 +7,7 @@
 #include "Texture/TextureSampler.h"
 #include "Buffer/ConstantBuffer.h"
 #include "State/RasteriserState.h"
+#include "State/DepthStencilState.h"
 #include "Mesh/UnitSphere.h"
 #include "System/FileSystem.h"
 #include "Device.h"
@@ -41,11 +42,18 @@ Landscape::Landscape(Device* device, const char* heightMap, const char* seaMask)
 
     RebuildConstantBuffers();
 
-    // states
+    // rasteriser states
     RasteriserStateSetup rsSetup;
     rsSetup.m_cullMode = CullMode_Front;
 
     m_skyRasteriserState = device->CreateRasteriserState(ResourceName("skyRS"), rsSetup);
+
+    // depth stencil states: don't write 0x80 to stencil, as we normally would
+    // skybox should be unlit
+    DepthStencilStateSetup dssSetup;
+    dssSetup.m_depthTest = false;
+    dssSetup.m_stencilWrite = false;
+    m_skyDepthStencilState = device->CreateDepthStencilState(ResourceName("SkyDSS"), dssSetup);
 
     // components
     m_terrain = new Terrain(device);
@@ -61,6 +69,7 @@ Landscape::Landscape(Device* device, const char* heightMap, const char* seaMask)
 Landscape::~Landscape()
 {
     delete m_skyRasteriserState;
+    delete m_skyDepthStencilState;
     delete m_sky;
 
     delete m_vertexConstantBuffer;
@@ -97,6 +106,8 @@ void Landscape::RenderSky(Device* device)
 
     float scale = m_scale * m_skyScale;
 
+    device->PushDepthStencilState(m_skyDepthStencilState, 0);
+
 #ifdef DEBUG_SKY
     scale = 10.0f;
     DirectX::XMMATRIX matrix = DirectX::XMMatrixScaling(scale, scale, scale);
@@ -111,6 +122,8 @@ void Landscape::RenderSky(Device* device)
     m_sky->Render(device, matrix);
     device->PopRasteriserState();
 #endif
+
+    device->PopDepthStencilState();
 }
 
 void Landscape::RenderTerrain(Device* device)

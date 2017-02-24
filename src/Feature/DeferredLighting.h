@@ -90,6 +90,7 @@ private:
     LightingConfig m_pixelShaderLightingConfig[num_LightingPixelShader];
 
     DepthStencilState* m_mainSceneDepthStencilState;
+    DepthStencilState* m_unlitDepthStencilState;
     DepthStencilState* m_lightingDepthStencilState;
 
     BlendState* m_additiveBlend;

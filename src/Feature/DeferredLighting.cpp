@@ -134,14 +134,24 @@ DeferredLighting::DeferredLighting(Device* device, const LightingConfig& globalL
         }
     }
 
-    DepthStencilStateSetup dsMainSetup;
-    dsMainSetup.m_stencilWrite = true;
-    m_mainSceneDepthStencilState = device->CreateDepthStencilState(ResourceName("DeferredMainRenderDSS"), dsMainSetup);
+    {
+        DepthStencilStateSetup dsMainSetup;
+        dsMainSetup.m_stencilWrite = true;
+        m_mainSceneDepthStencilState = device->CreateDepthStencilState(ResourceName("DeferredMainRenderDSS"), dsMainSetup);
+    }
 
-    DepthStencilStateSetup dsLightSetup;
-    dsLightSetup.m_stencilTest = true;
-    dsLightSetup.m_depthWrite = false;
-    m_lightingDepthStencilState = device->CreateDepthStencilState(ResourceName("LightingDSS"), dsLightSetup);
+    {
+        DepthStencilStateSetup dsUnlitSetup;
+        dsUnlitSetup.m_stencilTest = true;
+        m_unlitDepthStencilState = device->CreateDepthStencilState(ResourceName("UnlitDSS"), dsUnlitSetup);
+    }
+
+    {
+        DepthStencilStateSetup dsLightSetup;
+        dsLightSetup.m_stencilTest = true;
+        dsLightSetup.m_depthWrite = false;
+        m_lightingDepthStencilState = device->CreateDepthStencilState(ResourceName("LightingDSS"), dsLightSetup);
+    }
 
     BlendStateSetup blendSetup;
     blendSetup.AdditiveBlend = true;
@@ -188,6 +198,7 @@ DeferredLighting::~DeferredLighting()
     delete m_additiveBlend;
 
     delete m_mainSceneDepthStencilState;
+    delete m_unlitDepthStencilState;
     delete m_lightingDepthStencilState;
 
     for (unsigned int i = 0; i < num_LightingPixelShader; ++i)
@@ -283,9 +294,6 @@ void DeferredLighting::ApplyLighting(Texture* lightTarget, Texture* depthStencil
     m_device->PopDebugEvent();
     m_device->PushDebugEvent("Deferred lighting");
 
-    // clear the lightTarget to the clear colour
-    m_device->ClearRenderTarget(lightTarget, NULL);
-
     // set back buffer as target
     // nb. set depthstencil to null to 
     Texture* mrt[] =
@@ -300,7 +308,21 @@ void DeferredLighting::ApplyLighting(Texture* lightTarget, Texture* depthStencil
     // also use it for stencil testing (otherwise dx rejects the input, as its also an output)
     m_device->SetRenderTargets(mrt, ARRAY_SIZE(mrt), depthStencilTexture, true);
 
-    // start lighting (light pixels where S=0x80)
+    //
+    m_device->SetTopology(Device::Topology_TriStrip);
+
+    // render unlit geometry, eg. cleared background and skybox: pixels where ((S & 0x80) == 0)
+    {
+        ScopedDebugEvent marker(m_device, "Unlit");
+
+        m_device->SetPixelShaderResource(0, m_targetDiffuse, m_textureSampler);
+
+        m_device->PushDepthStencilState(m_unlitDepthStencilState, 0x00);
+        m_device->RenderFullScreenShader(Device::FullScreenShader_Copy);
+        m_device->PopDepthStencilState();
+    }
+
+    // start lighting: light pixels where ((S & 0x80) == 0x80)
     m_device->PushDepthStencilState(m_lightingDepthStencilState, 0x80);
 
     // setup source textures (see DeferredLightingPixel.hlsl texture definitions)
@@ -313,13 +335,10 @@ void DeferredLighting::ApplyLighting(Texture* lightTarget, Texture* depthStencil
     m_device->SetVertexConstantBuffer(0, m_lightingVertexConstantBuffer);
     m_device->SetPixelConstantBuffer(0, m_lightingPixelConstantBuffer);
 
-    //
-    m_device->SetTopology(Device::Topology_TriStrip);
-
     // set shaders and vertex buffer
     // render fullscreen quad (with uv coordinates calculated from view position)
     {
-        ScopedDebugEvent marker(m_device, "Global");
+        ScopedDebugEvent marker(m_device, "Global lights");
 
         m_device->SetVertexShader(m_lightingShader[LightingPixelShader_Global].m_vertexShader);
         m_device->SetPixelShader(m_lightingShader[LightingPixelShader_Global].m_pixelShader);

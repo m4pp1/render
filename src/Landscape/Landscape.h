@@ -11,6 +11,7 @@ class TextureSampler;
 class ConstantBuffer;
 class UnitSphere;
 class RasteriserState;
+class DepthStencilState;
 
 class Landscape : public TweakClass
 {
@@ -50,6 +51,7 @@ private:
     UnitSphere*     m_sky;
     RasteriserState*m_skyRasteriserState;
     Texture*        m_skyTexture;
+    DepthStencilState*  m_skyDepthStencilState;
 
     float           m_scale;
     float           m_heightScale;
