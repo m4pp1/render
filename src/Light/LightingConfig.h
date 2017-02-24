@@ -1,6 +1,8 @@
 #include "stdafx.h"
 #pragma once
 
+class ConstantBuffer;
+
 class LightingConfig
 {
 public:
@@ -13,6 +15,7 @@ public:
 
     void Reset()
     {
+        m_customConstantBuffer = NULL;
         m_numLights = 0;
         m_lightFlagsPoint = 0;
     }
@@ -46,7 +49,14 @@ public:
         return numLights;
     }
 
+    // if specified, SetGlobalLights will write lights to the specified constant buffer instead
+    void SetCustomConstantBuffer(ConstantBuffer* constantBuffer)
+    {
+        m_customConstantBuffer = constantBuffer;
+    }
+
 private:
+    ConstantBuffer* m_customConstantBuffer;
     unsigned int 	m_lightFlagsPoint;
     unsigned int 	m_numLights;
 };

@@ -1383,17 +1383,19 @@ D3D11_RECT Device::CalcScissorRect(const DirectX::XMFLOAT3& posVS, float radius)
 
 void Device::SetGlobalLights(const DirectX::XMFLOAT3& ambient, const Light* lights, const size_t numLights, const LightingConfig* lightingConfig, const bool setScissorRect)
 {
+    ConstantBuffer* lightingPixelConstantBuffer = m_lightingPixelConstantBuffer;
     const bool useDebugs = 1;
 
     if (lightingConfig == NULL)
         lightingConfig = &m_lightingConfig;
+    else if (lightingConfig->m_customConstantBuffer)
+        lightingPixelConstantBuffer = lightingConfig->m_customConstantBuffer;
 
-    assert(numLights == lightingConfig->m_numLights); // TODO: ultimately we could fill remainder
+    assert(numLights == lightingConfig->m_numLights); // TODO: ultimately we could fill remainder (currently only done in Scene::SetSceneLights)
 
     D3D11_RECT scissorRect;
-
     {
-        ConstantBufferMapHelper<LightingPixelConstantBuffer> pixel(this, m_lightingPixelConstantBuffer);
+        ConstantBufferMapHelper<LightingPixelConstantBuffer> pixel(this, lightingPixelConstantBuffer);
         LightingPixelConstantBuffer* cb = pixel.GetData();
 
         Camera* camera = GetCamera();
@@ -1449,7 +1451,7 @@ void Device::SetGlobalLights(const DirectX::XMFLOAT3& ambient, const Light* ligh
             #endif
         }
     }
-    SetPixelConstantBuffer(PixelConstantBufferID_Lighting, m_lightingPixelConstantBuffer);
+    SetPixelConstantBuffer(PixelConstantBufferID_Lighting, lightingPixelConstantBuffer);
 
     if (setScissorRect)
     {
@@ -1533,6 +1535,11 @@ void Device::SetDeferredLights(const Light* lights, const size_t numLights)
 #ifdef DEFERRED_LIGHTING
     m_deferredLighting->SetDeferredLights(lights, numLights);
 #endif
+}
+
+void Device::RestoreGlobalLightingConstantBuffer()
+{
+    SetPixelConstantBuffer(PixelConstantBufferID_Lighting, m_lightingPixelConstantBuffer);
 }
 
 void Device::SetPerObjectConstants(const DirectX::XMMATRIX& objectWorldMatrix)

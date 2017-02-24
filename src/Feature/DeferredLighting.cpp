@@ -57,8 +57,9 @@ DeferredLighting::DeferredLighting(Device* device, const LightingConfig& globalL
     m_targetPosition2 = device->CreateRenderTarget(ResourceName("DeferredPos2"), device->GetWidth(), device->GetHeight(), Device::RenderTargetFormat_ARGB_Float);
     #endif
 
-    m_lightingPixelConstantBuffer = device->CreateConstantBuffer(std::string("lightingPCB"), NULL, sizeof(DeferredLightingPixelConstantBuffer), true);
-    m_lightingVertexConstantBuffer = device->CreateConstantBuffer(std::string("lightingVCB"), NULL, sizeof(DeferredLightingVertexConstantBuffer), true);
+    m_deferredLightingPixelConstantBuffer = device->CreateConstantBuffer(ResourceName("deferredLightingPCB"), NULL, sizeof(DeferredLightingPixelConstantBuffer), true);
+    m_deferredLightingVertexConstantBuffer = device->CreateConstantBuffer(ResourceName("deferredLightingVCB"), NULL, sizeof(DeferredLightingVertexConstantBuffer), true);
+    m_genericLightingConstantBuffer = device->CreateConstantBuffer(ResourceName("lightingPCB"), NULL, (UINT)device->GetLightingPixelConstantBufferSize(), true);
 
     TextureSamplerSetup samplerSetup;
     m_textureSampler = device->CreateTextureSampler(samplerSetup);
@@ -103,6 +104,8 @@ DeferredLighting::DeferredLighting(Device* device, const LightingConfig& globalL
             m_pixelShaderLightingConfig[i].AddPointLight();
             break;
         }
+
+        m_pixelShaderLightingConfig[i].SetCustomConstantBuffer(m_genericLightingConstantBuffer);
 
         std::unique_ptr<ShaderCode> vertexShaderCode = std::unique_ptr<ShaderCode>(device->Compile(vertexSetup, &m_pixelShaderLightingConfig[i]));
         std::unique_ptr<ShaderCode> pixelShaderCode = std::unique_ptr<ShaderCode>(device->Compile(pixelSetup, &m_pixelShaderLightingConfig[i]));
@@ -210,8 +213,9 @@ DeferredLighting::~DeferredLighting()
 
     delete m_textureSampler;
 
-    delete m_lightingPixelConstantBuffer;
-    delete m_lightingVertexConstantBuffer;
+    delete m_genericLightingConstantBuffer;
+    delete m_deferredLightingPixelConstantBuffer;
+    delete m_deferredLightingVertexConstantBuffer;
 
     delete m_targetDiffuse;
     delete m_targetSpecular;
@@ -242,14 +246,14 @@ void DeferredLighting::SetPerFrameDeferredConstants(Camera* camera, const Direct
     m_lightingCamera = camera;
 
     {
-        Device::ConstantBufferMapHelper<DeferredLightingVertexConstantBuffer> helper(m_device, m_lightingVertexConstantBuffer);
+        Device::ConstantBufferMapHelper<DeferredLightingVertexConstantBuffer> helper(m_device, m_deferredLightingVertexConstantBuffer);
         DeferredLightingVertexConstantBuffer* cb = helper.GetData();
 
         cb->m_matInvProjection = matInvProj;
     }
 
     {
-        Device::ConstantBufferMapHelper<DeferredLightingPixelConstantBuffer> helper(m_device, m_lightingPixelConstantBuffer);
+        Device::ConstantBufferMapHelper<DeferredLightingPixelConstantBuffer> helper(m_device, m_deferredLightingPixelConstantBuffer);
         DeferredLightingPixelConstantBuffer* cb = helper.GetData();
 
         cb->m_matInvProjection = matInvProj;
@@ -332,8 +336,8 @@ void DeferredLighting::ApplyLighting(Texture* lightTarget, Texture* depthStencil
     m_device->SetPixelShaderResource(3, depthStencilTexture, m_textureSampler);
 
     // set constant buffers
-    m_device->SetVertexConstantBuffer(0, m_lightingVertexConstantBuffer);
-    m_device->SetPixelConstantBuffer(0, m_lightingPixelConstantBuffer);
+    m_device->SetVertexConstantBuffer(0, m_deferredLightingVertexConstantBuffer);
+    m_device->SetPixelConstantBuffer(0, m_deferredLightingPixelConstantBuffer);
 
     // set shaders and vertex buffer
     // render fullscreen quad (with uv coordinates calculated from view position)
@@ -415,12 +419,12 @@ void DeferredLighting::ApplyLighting(Texture* lightTarget, Texture* depthStencil
                 sphereMatrix *= DirectX::XMMatrixTranslationFromVector(DirectX::XMLoadFloat3((const DirectX::XMFLOAT3*)&currLight->m_vector));
 
                 // set cb0 again, with additional stuff for points
-                DeferredLightingVertexConstantBuffer* cb = (DeferredLightingVertexConstantBuffer*)m_device->Map(m_lightingVertexConstantBuffer);
+                DeferredLightingVertexConstantBuffer* cb = (DeferredLightingVertexConstantBuffer*)m_device->Map(m_deferredLightingVertexConstantBuffer);
                 cb->m_matInvProjection = DirectX::XMMatrixTranspose(DirectX::XMMatrixInverse(NULL, m_lightingCamera->GetPerspectiveMatrix()));
                 cb->m_matWorldView = DirectX::XMMatrixTranspose(sphereMatrix * m_lightingCamera->GetViewMatrix());
                 cb->m_matProjection = DirectX::XMMatrixTranspose(m_lightingCamera->GetPerspectiveMatrix());
-                m_device->Unmap(m_lightingVertexConstantBuffer);
-                m_device->SetVertexConstantBuffer(0, m_lightingVertexConstantBuffer);
+                m_device->Unmap(m_deferredLightingVertexConstantBuffer);
+                m_device->SetVertexConstantBuffer(0, m_deferredLightingVertexConstantBuffer);
 
                 // render front faces
                 m_device->PushDebugEvent("Front");
@@ -452,6 +456,9 @@ void DeferredLighting::ApplyLighting(Texture* lightTarget, Texture* depthStencil
         #endif
 
         m_device->PopBlendState();
+
+        // restore original set of global lights for transparent pass
+        m_device->RestoreGlobalLightingConstantBuffer();
     }
 
     m_device->SetDefaultScissor();

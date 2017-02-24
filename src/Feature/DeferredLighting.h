@@ -65,8 +65,8 @@ private:
 
     TextureSampler* m_textureSampler;
 
-    ConstantBuffer* m_lightingVertexConstantBuffer;
-    ConstantBuffer* m_lightingPixelConstantBuffer;
+    ConstantBuffer* m_deferredLightingVertexConstantBuffer;
+    ConstantBuffer* m_deferredLightingPixelConstantBuffer;
     Camera* m_lightingCamera;
 
     enum LightingPixelShaders
@@ -88,6 +88,7 @@ private:
     } m_lightingShader[num_LightingPixelShader];
 
     LightingConfig m_pixelShaderLightingConfig[num_LightingPixelShader];
+    ConstantBuffer* m_genericLightingConstantBuffer;
 
     DepthStencilState* m_mainSceneDepthStencilState;
     DepthStencilState* m_unlitDepthStencilState;
