@@ -30,7 +30,7 @@ float ambient = 0.2f;
 
 //#define GLOBAL_POS_LIGHT
 //#define SKINANDBONES_REF_TEST
-#define TERRAIN_TEST
+//#define TERRAIN_TEST
 
 const char* g_models[] =
 {
@@ -128,15 +128,15 @@ private:
     Light m_global;
 };
 
-void SetDeferredLights(Device& device, Camera& camera, DirectX::XMVECTOR sceneCentre, const float dt)
+void SetDeferredLights(Device& device, Camera& camera, DirectX::XMVECTOR sceneCentre, float sceneRadius, const float dt)
 {
     static float time = 0;
 
 #if 1
     const size_t numDeferredLights = /*2;*/64;
-    const float ringRadius = 20.0f;
+    const float ringRadius = sceneRadius * 0.16f;//20.0f;
     const float ringYFreqMul = 4.0f;
-    const float ringYMagMul = 10.0f;
+    const float ringYMagMul = ringRadius * 0.5f;//10.0f;
 
     Light deferredLights[numDeferredLights];
 
@@ -157,7 +157,7 @@ void SetDeferredLights(Device& device, Camera& camera, DirectX::XMVECTOR sceneCe
         DirectX::XMStoreFloat3(&light->m_vector, vec);
         light->m_debugRenderflags = Light::DebugRenderFlags_Locator;
         light->m_isPoint = /*(i % 2) == 0;*/true;
-        light->m_radius = 10.0f;
+        light->m_radius = ringYMagMul;// 10.0f;
         light->m_colour = DirectX::XMFLOAT3(1, 1, 1);
         light->SetName("orbit");
 
@@ -188,7 +188,7 @@ public:
     {
         //RegisterFloat("float", m_float, ECallback_Float);
         RegisterCallback("Reload", ECallback_Reload);
-        RegisterBool("Debug lights", m_debugDeferredLights);
+        RegisterBool("Debug deferred lights", m_debugDeferredLights);
     }
 
     void TweakEventRaised(int id)
@@ -420,7 +420,7 @@ redo:
             #ifdef SKINANDBONES_REF_TEST
             #else
             if (dummy.m_debugDeferredLights)
-                SetDeferredLights(device, camera, sceneCentre, dt);
+                SetDeferredLights(device, camera, sceneCentre, sceneRadius, dt);
             else
                 device.SetDeferredLights(NULL, 0);
             #endif
