@@ -13,6 +13,7 @@
 #include "Buffer/IndexBuffer.h"
 #include "Buffer/ConstantBuffer.h"
 #include "Device.h"
+#include "DeviceOptions.h"
 
 #include "System/FileSystem.h"
 
@@ -52,6 +53,12 @@ Terrain::Terrain(Device* device)
     ShaderCodeSetup pixelSetup(ShaderType_Pixel, "TerrainPixel.hlsl", true);
 
     pixelSetup.AddDefine("LIGHTING", "1");
+
+#if !defined(DEFERRED_LIGHTING)
+    pixelSetup.AddDefine("AMBIENT_LIGHTING", "1");
+    pixelSetup.AddDefine("DIFFUSE_LIGHTING", "1");
+    pixelSetup.AddDefine("SPECULAR_LIGHTING", "1");
+#endif
 
     std::unique_ptr<ShaderCode> vertexShaderCode = std::unique_ptr<ShaderCode>(device->Compile(vertexSetup));
     std::unique_ptr<ShaderCode> pixelShaderCode = std::unique_ptr<ShaderCode>(device->Compile(pixelSetup));

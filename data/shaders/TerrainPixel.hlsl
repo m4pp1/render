@@ -163,7 +163,13 @@ PS_OUTPUT main(PixelIn Input)
 
     output.normal = PackNormal(Input.normal);
 #else
-    output.finalColour = colour;
+    output.finalColour.rgb = ApplyLighting(
+        Input.pos.xyz,
+        Input.normal,
+        colour.rgb,
+        float3(0, 0, 0),
+        1);
+    output.finalColour.a = colour.a;
 #endif
 
     return output;
