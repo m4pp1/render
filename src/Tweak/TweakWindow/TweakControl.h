@@ -25,6 +25,8 @@ public:
 
 protected:
     const char* GetNameTail(const char* name);
+    std::string GetNameTailWithoutComment(const char* name);
+    std::string GetNameTailComment(const char* name);
     
 protected:
     static const int BorderSize = 4;
@@ -37,6 +39,8 @@ protected:
     static const int BorderX = 4;
     static const int CaptionWidth = 60;
 
+    void SetTip(HWND hWnd, const std::string& text);
+
 private:
     static void RegisterClass(HINSTANCE hInst);
     static LRESULT CALLBACK StaticWndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam);
@@ -48,4 +52,5 @@ protected:
     TweakBase* m_var;
     HFONT m_hFont;
     HWND m_hWnd;
+    HWND m_hToolTipWnd;
 };

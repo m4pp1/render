@@ -44,6 +44,7 @@ void PostProcessStack::AddPostProcess(Device* device, PostProcess* effect, const
     std::string tweakName = "PostProc.";
     tweakName.append(effect->GetName());
     tweakName.append(".Enabled");
+    tweakName.append(" (enable this pass)");
 
     StackItem& pushedItem = m_stack.back();
     RegisterBool(tweakName.c_str(), pushedItem.m_enabled);

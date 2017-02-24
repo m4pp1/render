@@ -18,7 +18,7 @@ TweakControlRangedFloat::TweakControlRangedFloat(HINSTANCE hInst, HWND hWndParen
     int staticYOffset = (ControlHeight - TweakWindow::FontHeight) / 2;
     m_hStatic = CreateWindowA(
         "STATIC",
-        GetNameTail(var->GetName()),
+        GetNameTailWithoutComment(var->GetName()).c_str(),
         WS_CHILD | WS_VISIBLE | SS_LEFT,
         BorderX, ControlYOffset + staticYOffset,
         CaptionWidth, ControlHeight,
@@ -51,6 +51,8 @@ TweakControlRangedFloat::TweakControlRangedFloat(HINSTANCE hInst, HWND hWndParen
         hInst,
         NULL);
     SendMessage(m_hTrackBar, TBM_SETRANGEMAX, FALSE, ThumbnailMax);
+
+    SetTip(m_hStatic, GetNameTailComment(var->GetName()));
 }
 
 float TweakControlRangedFloat::Get() const

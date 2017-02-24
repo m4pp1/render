@@ -18,6 +18,8 @@ TweakControlCallback::TweakControlCallback(HINSTANCE hInst, HWND hWndParent, HFO
         NULL,
         hInst,
         NULL);
+
+    SetTip(m_hButton, GetNameTailComment(var->GetName()));
 }
 
 void TweakControlCallback::Resize(int clientWidth)

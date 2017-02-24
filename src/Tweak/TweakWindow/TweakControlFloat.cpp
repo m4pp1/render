@@ -8,7 +8,7 @@ TweakControlFloat::TweakControlFloat(HINSTANCE hInst, HWND hWndParent, HFONT hFo
     int staticYOffset = (ControlHeight - TweakWindow::FontHeight) / 2;
     HWND hStatic = CreateWindowA(
         "STATIC",
-        GetNameTail(var->GetName()),
+        GetNameTailWithoutComment(var->GetName()).c_str(),
         WS_CHILD | WS_VISIBLE | SS_LEFT,
         BorderX, ControlYOffset + staticYOffset,
         CaptionWidth, ControlHeight,
@@ -29,6 +29,8 @@ TweakControlFloat::TweakControlFloat(HINSTANCE hInst, HWND hWndParent, HFONT hFo
         hInst,
         NULL);
     assert(m_hEdit);
+
+    SetTip(m_hStatic, GetNameTailComment(var->GetName()));
 }
 
 void TweakControlFloat::UpdateFromVar()

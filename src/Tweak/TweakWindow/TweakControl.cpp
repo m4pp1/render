@@ -1,6 +1,16 @@
 #include "stdafx.h"
 #include "Tweak/TweakWindow/TweakControl.h"
 #include "Tweak/TweakWindow/TweakWindow.h"
+#include <CommCtrl.h>
+
+// magic incantation to make tooltips work
+#pragma comment(linker, \
+    "\"/manifestdependency:type='Win32' "\
+    "name='Microsoft.Windows.Common-Controls' "\
+    "version='6.0.0.0' "\
+    "processorArchitecture='*' "\
+    "publicKeyToken='6595b64144ccf1df' "\
+    "language='*'\"")
 
 const bool ShowControlBorder = 0;
 
@@ -53,6 +63,16 @@ TweakControl::TweakControl(HINSTANCE hInst, HWND hWndParent, HFONT hFont, TweakB
         hInst,
         this);
     assert(m_hWnd);
+
+    m_hToolTipWnd = CreateWindowEx(NULL, TOOLTIPS_CLASS, NULL,
+        WS_POPUP | TTS_NOPREFIX | TTS_ALWAYSTIP,
+        CW_USEDEFAULT, CW_USEDEFAULT,
+        CW_USEDEFAULT, CW_USEDEFAULT,
+        m_hWnd, NULL, hInst,
+        NULL);
+
+    SetWindowPos(m_hToolTipWnd, HWND_TOPMOST, 0, 0, 0, 0,
+        SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
 }
 
 TweakControl::~TweakControl()
@@ -95,6 +115,20 @@ bool TweakControl::WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam
     return false;
 }
 
+void TweakControl::SetTip(HWND hWnd, const std::string& text)
+{
+    std::wstring wString;
+    wString.assign(text.begin(), text.end());
+
+    TOOLINFO toolInfo = { 0 };
+    toolInfo.cbSize = sizeof(toolInfo);
+    toolInfo.uFlags = TTF_IDISHWND | TTF_SUBCLASS;
+    toolInfo.uId = (UINT_PTR)m_hWnd;
+    toolInfo.hwnd = m_hWnd;
+    toolInfo.lpszText = (LPWSTR)wString.c_str();
+    LRESULT res = SendMessage(m_hToolTipWnd, TTM_ADDTOOL, 0, (LPARAM)&toolInfo);
+}
+
 const char* TweakControl::GetNameTail(const char* name)
 {
     const char* dot = strrchr(name, '.');
@@ -103,4 +137,33 @@ const char* TweakControl::GetNameTail(const char* name)
         return dot + 1;
 
     return name;
+}
+
+std::string TweakControl::GetNameTailWithoutComment(const char* name)
+{
+    const char* tail = GetNameTail(name);
+    std::string str(tail);
+
+    size_t offset = str.find(" (");
+    if (offset != std::string::npos)
+    {
+        str = str.substr(0, offset);
+    }
+
+    return str;
+}
+
+std::string TweakControl::GetNameTailComment(const char* name)
+{
+    const char* tail = GetNameTail(name);
+    std::string str(tail);
+    std::string ret;
+
+    size_t offset = str.find(" (");
+    if (offset != std::string::npos)
+    {
+        ret = str.substr(offset + 2, str.length() - (offset + 2) - 1);
+    }
+
+    return ret;
 }

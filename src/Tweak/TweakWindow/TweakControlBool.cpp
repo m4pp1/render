@@ -1,6 +1,7 @@
 #include "stdafx.h"
 #include "Tweak/TweakWindow/TweakControlBool.h"
 #include "Tweak/TweakWindow/TweakWindow.h"
+#include <CommCtrl.h>
 
 static const int CheckWidth = 16;
 
@@ -10,7 +11,7 @@ TweakControlBool::TweakControlBool(HINSTANCE hInst, HWND hWndParent, HFONT hFont
     int staticYOffset = (ControlHeight - TweakWindow::FontHeight) / 2;
     m_hStatic = CreateWindowA(
         "STATIC",
-        GetNameTail(var->GetName()),
+        GetNameTailWithoutComment(var->GetName()).c_str(),
         WS_CHILD | WS_VISIBLE | SS_LEFT,
         BorderX, ControlYOffset + staticYOffset,
         CaptionWidth, ControlHeight,
@@ -31,6 +32,8 @@ TweakControlBool::TweakControlBool(HINSTANCE hInst, HWND hWndParent, HFONT hFont
         hInst,
         NULL);
     assert(m_hButton);
+
+    SetTip(m_hStatic, GetNameTailComment(var->GetName()));
 }
 
 void TweakControlBool::UpdateFromVar()
