@@ -7,7 +7,7 @@
 #include "Shader/ShaderCode.h"
 #include "Shader/VertexShader.h"
 #include "Shader/PixelShader.h"
-#include "Texture/TextureSampler.h"
+#include "Material/Material.h"
 #include "Device.h"
 
 // geometry is a zig zag of orange segments wrapping a sphere
@@ -128,16 +128,15 @@ float* UnitSphere::CreateSphereVertices(int ySteps, int xSteps, const bool hemis
     return vertices;
 }
 
-UnitSphere::UnitSphere(Device* device, int ySteps, int xSteps, const bool hemisphere, const bool inGBufferPass, Texture* diffuseTexture)
-    : m_texture(diffuseTexture)
-    , m_sampler(NULL)
+UnitSphere::UnitSphere(Device* device, int ySteps, int xSteps, const bool hemisphere, const bool inGBufferPass, Material* material)
+    : m_material(material)
 {
     size_t numVertices;
-    float* vertices = CreateSphereVertices(ySteps, xSteps, hemisphere, numVertices, (diffuseTexture != NULL));
+    float* vertices = CreateSphereVertices(ySteps, xSteps, hemisphere, numVertices, (material != NULL));
 
     ShaderCodeSetup vertexSetup(ShaderType_Vertex, "SimpleVertex.hlsl");
     ShaderCodeSetup pixelSetup(ShaderType_Pixel, "SimplePixel.hlsl"); // nb. no defines, so will just fill with white
-
+    
     if (inGBufferPass) // output normals etc, otherwise set to false for rendering afterwards (unlit)
     {
         vertexSetup.AddDefine("USE_POSITION_AS_NORMAL", "1");
@@ -148,11 +147,8 @@ UnitSphere::UnitSphere(Device* device, int ySteps, int xSteps, const bool hemisp
         // ^^ TODO: that can't be right
     }
 
-    if (diffuseTexture)
+    if (material)
     {
-        TextureSamplerSetup samplerSetup;
-        m_sampler = device->CreateTextureSampler(samplerSetup);
-
         vertexSetup.AddDefine("HAS_UV_CHANNEL_0", "1");
         pixelSetup.AddDefine("HAS_UV_CHANNEL_0", "1");
 
@@ -169,7 +165,7 @@ UnitSphere::UnitSphere(Device* device, int ySteps, int xSteps, const bool hemisp
     layoutSetup.Add(VertexLayoutSetup::Semantic_Position, 0, VertexLayoutSetup::Format_Float3);
     layoutSize += sizeof(DirectX::XMFLOAT3);
 
-    if (diffuseTexture)
+    if (material)
     {
         layoutSetup.Add(VertexLayoutSetup::Semantic_TexCoord, 0, VertexLayoutSetup::Format_Float2);
         layoutSize += sizeof(DirectX::XMFLOAT2);
@@ -188,26 +184,31 @@ UnitSphere::UnitSphere(Device* device, int ySteps, int xSteps, const bool hemisp
     delete[] vertices;
 }
 
+// note: releasing the material is left up to the caller
 UnitSphere::~UnitSphere()
 {
     delete m_vertexBuffer;
 
     delete m_vertexShader;
     delete m_pixelShader;
-
-    delete m_sampler;
 }
 
 void UnitSphere::Render(Device* device, const DirectX::XMMATRIX& matrix)
 {
     device->SetPerObjectConstants(matrix);
 
-    if (m_texture)
-        device->SetPixelShaderResource(0, m_texture, m_sampler);
+    if (m_material)
+    {
+        m_material->PreRender(device);
+        device->SetMaterial(m_material);
+    }
 
     device->SetVertexShader(m_vertexShader);
     device->SetPixelShader(m_pixelShader);
     device->SetVertexBuffer(m_vertexBuffer);
     device->SetTopology(Device::Topology_TriStrip);
     device->Draw((UINT)m_numVertices, 0);
+
+    if (m_material)
+        m_material->PostRender(device);
 }

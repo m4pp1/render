@@ -6,11 +6,16 @@
 #include "Texture/TextureManager.h"
 #include "Texture/TextureSampler.h"
 #include "Buffer/ConstantBuffer.h"
-#include "State/RasteriserState.h"
 #include "State/DepthStencilState.h"
 #include "Mesh/UnitSphere.h"
 #include "System/FileSystem.h"
 #include "Device.h"
+
+#include "Material/MaterialSetup.h"
+#include "Material/MaterialManager.h"
+#include "Material/Material.h"
+#include "Texture/TextureManager.h"
+#include "Texture/Texture.h"
 
 //#define DEBUG_SKY
 
@@ -22,12 +27,6 @@ Landscape::Landscape(Device* device, const char* heightMap, const char* seaMask)
     // textures
     m_heightTexture = TextureManager::Load(heightMap, false, true);
     m_roughnessTexture = TextureManager::Load(seaMask, false, true);
-
-#if 0//def DEBUG_SKY
-    m_skyTexture = TextureManager::Load("rgGradient.png", false, false);
-#else
-    m_skyTexture = TextureManager::Load("sky_daytime_blue.jpg", false, false);
-#endif
 
     // samplers
     TextureSamplerSetup samplerSetup;
@@ -42,23 +41,36 @@ Landscape::Landscape(Device* device, const char* heightMap, const char* seaMask)
 
     RebuildConstantBuffers();
 
-    // rasteriser states
-    RasteriserStateSetup rsSetup;
-    rsSetup.m_cullMode = CullMode_Front;
-
-    m_skyRasteriserState = device->CreateRasteriserState(ResourceName("skyRS"), rsSetup);
-
-    // depth stencil states: don't write 0x80 to stencil, as we normally would
-    // skybox should be unlit
+    // states
     DepthStencilStateSetup dssSetup;
     dssSetup.m_depthTest = false;
     dssSetup.m_stencilWrite = false;
     m_skyDepthStencilState = device->CreateDepthStencilState(ResourceName("SkyDSS"), dssSetup);
 
+    // materials
+    MaterialSetup matSetup;
+    matSetup.m_name = "LandscapeSky";
+#ifdef DEBUG_SKY
+#else
+    matSetup.m_cullMode = CullMode_Front;
+#endif
+
+    m_skyMaterial = MaterialManager::Alloc(matSetup);
+
+    TextureSetup texSetup;
+#if 0//def DEBUG_SKY
+    texSetup.m_path = "rgGradient.png";
+#else
+    texSetup.m_path = "sky_daytime_blue.jpg";
+#endif
+
+    m_skyMaterial->SetMaterialSlotData(MaterialSlotID_Diffuse0, texSetup);
+    m_skyMaterial->UpdateConstantBufferDataFromCache();
+
     // components
     m_terrain = new Terrain(device);
     m_water = new Water(device);
-    m_sky = new UnitSphere(device, 32, 32, false, true, m_skyTexture);
+    m_sky = new UnitSphere(device, 32, 32, false, true, m_skyMaterial);
 
     // tweakables
     RegisterRangedFloat("Landscape.XZScale", m_scale, 0.5f, 50.0f);
@@ -68,9 +80,9 @@ Landscape::Landscape(Device* device, const char* heightMap, const char* seaMask)
 
 Landscape::~Landscape()
 {
-    delete m_skyRasteriserState;
-    delete m_skyDepthStencilState;
+    MaterialManager::Free(m_skyMaterial);
     delete m_sky;
+    delete m_skyDepthStencilState;
 
     delete m_vertexConstantBuffer;
 
@@ -79,7 +91,6 @@ Landscape::~Landscape()
     delete m_terrain;
     delete m_water;
 
-    TextureManager::Free(m_skyTexture);
     TextureManager::Free(m_heightTexture);
     TextureManager::Free(m_roughnessTexture);
 }
@@ -111,17 +122,13 @@ void Landscape::RenderSky(Device* device)
 #ifdef DEBUG_SKY
     scale = 10.0f;
     DirectX::XMMATRIX matrix = DirectX::XMMatrixScaling(scale, scale, scale);
-
-    m_sky->Render(device, matrix);
 #else
     DirectX::XMMATRIX matrix = DirectX::XMMatrixScaling(scale, scale, scale);
     //matrix *= DirectX::XMMatrixRotationX((float)M_PI / 2.0f);
     matrix *= DirectX::XMMatrixTranslation(0, -m_scale * 0.5f, 0);
-
-    device->PushRasteriserState(m_skyRasteriserState);
-    m_sky->Render(device, matrix);
-    device->PopRasteriserState();
 #endif
+
+    m_sky->Render(device, matrix);
 
     device->PopDepthStencilState();
 }

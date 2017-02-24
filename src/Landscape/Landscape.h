@@ -6,11 +6,11 @@
 class Device;
 class Terrain;
 class Water;
+class Material;
 class Texture;
 class TextureSampler;
 class ConstantBuffer;
 class UnitSphere;
-class RasteriserState;
 class DepthStencilState;
 
 class Landscape : public TweakClass
@@ -49,8 +49,7 @@ private:
     VertexCB        m_vertexCBCopy;
 
     UnitSphere*     m_sky;
-    RasteriserState*m_skyRasteriserState;
-    Texture*        m_skyTexture;
+    Material*       m_skyMaterial;
     DepthStencilState*  m_skyDepthStencilState;
 
     float           m_scale;
