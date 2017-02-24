@@ -38,7 +38,6 @@ Material* MaterialManager::InternalGetAndAddRef(const std::string& name)
     return NULL;
 }
 
-
 Material* MaterialManager::InternalAlloc(const MaterialSetup& setup)
 {
     assert(setup.m_name.size()); // caching is done by name, so callers need to provide one
