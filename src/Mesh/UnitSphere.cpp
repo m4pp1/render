@@ -8,6 +8,7 @@
 #include "Shader/VertexShader.h"
 #include "Shader/PixelShader.h"
 #include "Material/Material.h"
+#include "Material/Material.inl"
 #include "Device.h"
 
 // geometry is a zig zag of orange segments wrapping a sphere
