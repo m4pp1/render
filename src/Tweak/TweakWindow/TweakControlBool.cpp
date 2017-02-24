@@ -2,13 +2,13 @@
 #include "Tweak/TweakWindow/TweakControlBool.h"
 #include "Tweak/TweakWindow/TweakWindow.h"
 
-static const int EditWidth = 190;
+static const int CheckWidth = 16;
 
 TweakControlBool::TweakControlBool(HINSTANCE hInst, HWND hWndParent, HFONT hFont, TweakBase* var)
     : TweakControl(hInst, hWndParent, hFont, var)
 {
     int staticYOffset = (ControlHeight - TweakWindow::FontHeight) / 2;
-    HWND hStatic = CreateWindowA(
+    m_hStatic = CreateWindowA(
         "STATIC",
         GetNameTail(var->GetName()),
         WS_CHILD | WS_VISIBLE | SS_LEFT,
@@ -18,14 +18,14 @@ TweakControlBool::TweakControlBool(HINSTANCE hInst, HWND hWndParent, HFONT hFont
         NULL,
         hInst,
         NULL);
-    assert(hStatic);
+    assert(m_hStatic);
 
     m_hButton = CreateWindowA(
         "BUTTON",
         "",
         WS_CHILD | WS_VISIBLE | WS_TABSTOP | BS_AUTOCHECKBOX,
         CaptionWidth, ControlYOffset,
-        EditWidth, ControlHeight,
+        CheckWidth, ControlHeight,
         m_hWnd,
         NULL,
         hInst,
@@ -42,11 +42,11 @@ void TweakControlBool::UpdateFromVar()
 
 void TweakControlBool::Resize(int clientWidth)
 {
-    int editWidth = (clientWidth)-(BorderX + CaptionWidth + BorderX);
+    int editWidth = (clientWidth)-(BorderX + CheckWidth + BorderX);
 
     int x = BorderX;
-    MoveWindow(m_hStatic, x, ControlYOffset, CaptionWidth, ControlHeight, TRUE); x += CaptionWidth;
-    MoveWindow(m_hButton, x, ControlYOffset, editWidth, ControlHeight, TRUE);
+    MoveWindow(m_hStatic, x, ControlYOffset, editWidth, ControlHeight, TRUE); x += editWidth;
+    MoveWindow(m_hButton, x, ControlYOffset, CheckWidth, ControlHeight, TRUE);
 }
 
 bool TweakControlBool::WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam, LRESULT& lResult)
