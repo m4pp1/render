@@ -128,9 +128,9 @@ Terrain::Terrain(Device* device)
     m_pixelConstantBuffer = device->CreateConstantBuffer(ResourceName("TerrainPCB"), NULL, sizeof(PixelCB), true);
 
     m_vertexCBCopy.m_pixelSize = 1.0f / m_subDiv;
-    m_vertexCBCopy.m_textureTiling[BlendTexture_Sand] = 1.0f;
-    m_vertexCBCopy.m_textureTiling[BlendTexture_Grass] = 3.0f;
-    m_vertexCBCopy.m_textureTiling[BlendTexture_Rock] = 0.4f;
+    m_vertexCBCopy.m_textureTiling[BlendTexture_Sand] = 3.0f;
+    m_vertexCBCopy.m_textureTiling[BlendTexture_Grass] = 3.5f;
+    m_vertexCBCopy.m_textureTiling[BlendTexture_Rock] = 1.35f;
     m_vertexCBCopy.m_textureTiling[BlendTexture_Snow] = 1.0f;
     m_vertexCBCopy.m_textureTiling[BlendTexture_Mud] = 3.0f;
 
@@ -140,11 +140,11 @@ Terrain::Terrain(Device* device)
     RebuildPixelConstantBuffer();
 
     // tweakables
-    RegisterRangedFloat("Landscape.Terrain.TileSand", m_vertexCBCopy.m_textureTiling[BlendTexture_Sand], 1.0f, 64.0f);
-    RegisterRangedFloat("Landscape.Terrain.TileGrass", m_vertexCBCopy.m_textureTiling[BlendTexture_Grass], 1.0f, 64.0f);
-    RegisterRangedFloat("Landscape.Terrain.TileRock", m_vertexCBCopy.m_textureTiling[BlendTexture_Rock], 1.0f, 64.0f);
-    RegisterRangedFloat("Landscape.Terrain.TileSnow", m_vertexCBCopy.m_textureTiling[BlendTexture_Snow], 1.0f, 64.0f);
-    RegisterRangedFloat("Landscape.Terrain.TileMud", m_vertexCBCopy.m_textureTiling[BlendTexture_Mud], 1.0f, 64.0f);
+    RegisterRangedFloat("Landscape.Terrain.TileSand", m_vertexCBCopy.m_textureTiling[BlendTexture_Sand], 1.0f, 8.0f);
+    RegisterRangedFloat("Landscape.Terrain.TileGrass", m_vertexCBCopy.m_textureTiling[BlendTexture_Grass], 1.0f, 8.0f);
+    RegisterRangedFloat("Landscape.Terrain.TileRock", m_vertexCBCopy.m_textureTiling[BlendTexture_Rock], 1.0f, 8.0f);
+    RegisterRangedFloat("Landscape.Terrain.TileSnow", m_vertexCBCopy.m_textureTiling[BlendTexture_Snow], 1.0f, 8.0f);
+    RegisterRangedFloat("Landscape.Terrain.TileMud", m_vertexCBCopy.m_textureTiling[BlendTexture_Mud], 1.0f, 8.0f);
 
     RegisterRangedFloat("Landscape.Terrain.ForceRockAngle", m_pixelCBCopy.m_forceRockAngle, 0.0f, 1.0f);
     RegisterRangedFloat3("Landscape.Terrain.MudNoiseTiling", m_pixelCBCopy.m_mudNoiseTiling, TweakClass::AxisType_XYZ, 0.0f, 1.0f);
