@@ -164,6 +164,8 @@ Device::Device(HWND hWnd, const unsigned int width, const unsigned int height, c
     m_deferredLighting = new DeferredLighting(this, lightingConfig);
     #endif
 
+    m_effectStack->AddPostProcess(this, new ToneMap(this));
+
     #ifdef USE_SSAO
     assert(m_deferredLighting);
     m_effectStack->AddPostProcess(this, new SSAO(this, m_depthStencilTexture, m_deferredLighting->GetNormal()), true);
@@ -182,8 +184,6 @@ Device::Device(HWND hWnd, const unsigned int width, const unsigned int height, c
     #ifdef BLOOM
     m_effectStack->AddPostProcess(this, new Bloom(this));
     #endif
-
-    m_effectStack->AddPostProcess(this, new ToneMap(this));
 
     #ifdef CHROMATIC_SHIFT
     m_effectStack->AddPostProcess(this, new ChromaticShift(this), false);

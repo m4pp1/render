@@ -8,6 +8,7 @@ class Device;
 class FullScreenEffect;
 class TextureSampler;
 class ConstantBuffer;
+class VertexBuffer;
 
 class ToneMap : public PostProcess, public TweakClass
 {
@@ -21,12 +22,18 @@ public:
     virtual void TweakEventRaised(int id) { RebuildPixelConstantBuffer(); }
 
 private:
+    void Downscale(Device* device, Texture* input);
+
+    void RebuildReduceTextures(Device* device);
     void RebuildPixelConstantBuffer();
+
     void RenderGraph(Device* device);
     float Tone(float x) const;
 
     struct PixelConstantBufferData
     {
+        float       m_maxLum;
+        float       m_lumContribution;
         // STEVEM
         float       m_a;
         float       m_b;
@@ -42,6 +49,10 @@ private:
     FullScreenEffect* m_effect;
     ConstantBuffer* m_pixelConstantBuffer;
     TextureSampler* m_textureSampler;
+
+    std::vector<Texture*> m_reduceTextures;
+    Texture* m_lastLowest;
+    FullScreenEffect* m_reduceEffect;
 
     class Graph* m_graph;
 

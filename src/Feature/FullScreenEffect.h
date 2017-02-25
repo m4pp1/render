@@ -14,6 +14,7 @@ public:
        
     void Render(Device* device);
 
+    VertexBuffer* GetVertexBuffer() { return m_vertexBuffer; }
     static void RebuildAllShaders(Device* device);
 
 public:

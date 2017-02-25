@@ -15,6 +15,11 @@
  *   back buffer format does result in a pow(1/2.2)
  * 
  *   imo: this is a lot easier to tweak, though see above notes
+ *
+ * DYNAMIC_EXPOSURE define uses repeated downscaling of the render output to get the scene luminance,
+ * we compare this against a baseline, then use it to contribute to an overall luminance scale
+ * to simulate exposure (or the pupil size adjusting as we enter a light room from a dark one).
+ * should probably also interpolate this, per CalcAdaptedLumPS () in http://www.xnainfo.com/content.php?content=28#download
  */
 
 #include "stdafx.h"
@@ -35,7 +40,8 @@
 #include "Buffer/VertexLayout.h"
 #include "Buffer/VertexBuffer.h"
 
-#define HABLE
+#define HABLE // else STEVEM (see header comment)
+#define DYNAMIC_EXPOSURE // else simply use ExposureBias
 
 class Graph
 {
@@ -139,15 +145,24 @@ ToneMap::ToneMap(Device* device)
 #ifdef HABLE
     defines.push_back("HABLE");
 #endif
+#ifdef DYNAMIC_EXPOSURE
+    defines.push_back("DYNAMIC_EXPOSURE");
+#endif
     m_effect = new FullScreenEffect(device, "GenericUVVertex.hlsl", "ToneMapPixel.hlsl", defines);
+    m_reduceEffect = new FullScreenEffect(device, "CopyVertex.hlsl", "CopyPixel.hlsl", defines);
 
     m_pixelConstantBuffer = device->CreateConstantBuffer(ResourceName("ToneMapPCB"), NULL, sizeof(PixelConstantBufferData), true);
+
+    RebuildReduceTextures(device);
+    m_lastLowest = device->CreateRenderTarget(ResourceName("lastLowest"), 1, 1, Device::RenderTargetFormat_BackBufferCompatible);
 
     TextureSamplerSetup samplerSetup;
     samplerSetup.m_uAddressing = TextureSamplerSetup::Addressing_Clamp;
     samplerSetup.m_vAddressing = TextureSamplerSetup::Addressing_Clamp;
     m_textureSampler = device->CreateTextureSampler(samplerSetup);
 
+    m_cbCopy.m_maxLum = 0.45f;
+    m_cbCopy.m_lumContribution = 0.5f;
 #ifdef HABLE
     m_cbCopy.m_a = 0.22f;//0.15f;
     m_cbCopy.m_b = 0.3f;// 0.5f;
@@ -166,6 +181,8 @@ ToneMap::ToneMap(Device* device)
 
     RebuildPixelConstantBuffer();
 
+    RegisterRangedFloat("PostProc.ToneMap.MaxLum (maximum luminance to divide calculated luminance by)", m_cbCopy.m_maxLum, 0, 1);
+    RegisterRangedFloat("PostProc.ToneMap.LumContrib (how much calculated luminance contributes to exposure)", m_cbCopy.m_lumContribution, 0, 1);
 #ifdef HABLE
     RegisterRangedFloat("PostProc.ToneMap.A", m_cbCopy.m_a, 0, 1);
     RegisterRangedFloat("PostProc.ToneMap.B", m_cbCopy.m_b, 0, 1);
@@ -173,8 +190,8 @@ ToneMap::ToneMap(Device* device)
     RegisterRangedFloat("PostProc.ToneMap.D", m_cbCopy.m_d, 0.01f, 1);
     RegisterRangedFloat("PostProc.ToneMap.E", m_cbCopy.m_e, 0, 1);
     RegisterRangedFloat("PostProc.ToneMap.F", m_cbCopy.m_f, 0.01f, 1);
-    RegisterRangedFloat("PostProc.ToneMap.exposure", m_cbCopy.m_exposureBias, 0, 10);
-    RegisterRangedFloat("PostProc.ToneMap.W", m_cbCopy.m_w, 0, 20);
+    RegisterRangedFloat("PostProc.ToneMap.exposure (global multiplier)", m_cbCopy.m_exposureBias, 0, 10);
+    RegisterRangedFloat("PostProc.ToneMap.W (white point)", m_cbCopy.m_w, 0, 20);
 #else
     RegisterRangedFloat("PostProc.ToneMap.A", m_cbCopy.m_a, 0, 10);
     RegisterRangedFloat("PostProc.ToneMap.B toe", m_cbCopy.m_b, 0, 2);
@@ -191,7 +208,13 @@ ToneMap::~ToneMap()
 
     delete m_textureSampler;
     delete m_pixelConstantBuffer;
+
     delete m_effect;
+    delete m_reduceEffect;
+
+    for (size_t i = 0; i < m_reduceTextures.size(); ++i)
+        delete m_reduceTextures[i];
+    delete m_lastLowest;
 }
 
 void ToneMap::Render(Device* device, Texture* in, Texture* out)
@@ -199,20 +222,88 @@ void ToneMap::Render(Device* device, Texture* in, Texture* out)
     ScopedDebugEvent ev(device, "ToneMap");
 
     // render the tonemap curve
-    RenderGraph(device);
+    {
+        ScopedDebugEvent ev(device, "Graph");
 
-    // buffers
-    device->SetPixelConstantBuffer(Device::PixelConstantBufferID_PostProcess, m_pixelConstantBuffer);
+        RenderGraph(device);
+    }
 
-    // outputs
-    Texture* mrt[] = { out };
-    device->SetRenderTargets(mrt, ARRAY_SIZE(mrt), NULL);
+    // repeatedly reduce until we get to a 1x1
+    {
+        ScopedDebugEvent ev(device, "Downscale");
 
-    // inputs
-    device->SetPixelShaderResource(0, in, m_textureSampler);
+        Downscale(device, in);
+    }
 
-    //
-    m_effect->Render(device);
+    // apply tonemapping
+    {
+        ScopedDebugEvent ev(device, "ToneMap");
+
+        device->SetPixelConstantBuffer(Device::PixelConstantBufferID_PostProcess, m_pixelConstantBuffer);
+
+        Texture* mrt[] = { out };
+        device->SetRenderTargets(mrt, ARRAY_SIZE(mrt), NULL);
+
+        device->SetPixelShaderResource(0, in, m_textureSampler);
+        device->SetPixelShaderResource(1, m_reduceTextures[m_reduceTextures.size() - 1], m_textureSampler);
+
+        m_effect->Render(device);
+    }
+
+    // copy lowest reduce to last frame
+    {
+        ScopedDebugEvent ev(device, "Update last");
+
+        Texture* mrt[] = { m_lastLowest };
+        device->SetRenderTargets(mrt, ARRAY_SIZE(mrt), NULL);
+
+        device->SetPixelShaderResource(0, m_reduceTextures[m_reduceTextures.size() - 1], m_textureSampler);
+
+        device->RenderFullScreenShader(Device::FullScreenShader_Copy);
+    }
+}
+
+void ToneMap::Downscale(Device* device, Texture* input)
+{
+    for (size_t i = 0; i < m_reduceTextures.size(); ++i)
+    {
+        Texture* output = m_reduceTextures[i];
+
+        // prepare vertex buffer
+        VertexBuffer* quadVB = m_reduceEffect->GetVertexBuffer();
+        FullScreenEffect::QuadVertex* v = (FullScreenEffect::QuadVertex*)device->Map(quadVB);
+
+        float xstep = 1.0f / (input->GetWidth()  - 1);
+        float ystep = 1.0f / (input->GetHeight() - 1);
+        float xmin = xstep / 2.0f, xmax = 1.0f - xstep / 2.0f;
+        float ymin = ystep / 2.0f, ymax = 1.0f - ystep / 2.0f;
+
+        v[0].m_position = DirectX::XMFLOAT2(0,    0);
+        v[0].m_texCoord = DirectX::XMFLOAT2(xmin, ymin);
+
+        v[1].m_position = DirectX::XMFLOAT2(0,    1);
+        v[1].m_texCoord = DirectX::XMFLOAT2(xmin, ymax);
+
+        v[2].m_position = DirectX::XMFLOAT2(1,    0);
+        v[2].m_texCoord = DirectX::XMFLOAT2(xmax, ymin);
+
+        v[3].m_position = DirectX::XMFLOAT2(1,    1);
+        v[3].m_texCoord = DirectX::XMFLOAT2(xmax, ymax);
+
+        device->Unmap(quadVB);
+
+        // inputs and outputs
+        Texture* targets[] = { output };
+        device->SetRenderTargets(targets, ARRAY_SIZE(targets), NULL);
+
+        device->SetPixelShaderResource(0, input, m_textureSampler);
+
+        // render
+        device->RenderFullScreenShader(Device::FullScreenShader_Copy);
+
+        // next
+        input = output;
+    }
 }
 
 float ToneMap::Tone(float x) const
@@ -255,6 +346,25 @@ void ToneMap::RenderGraph(Device* device)
     DirectX::XMMATRIX matrix = DirectX::XMMatrixScaling(graphScale, graphScale, 1.0f);
     matrix *= DirectX::XMMatrixTranslation(0.9f - graphScale, 0.9f - graphScale, 0.0f);
     m_graph->Render(device, matrix);
+}
+
+void ToneMap::RebuildReduceTextures(Device* device)
+{
+    m_reduceTextures.clear();
+
+    unsigned int w = device->GetWidth();
+    unsigned int h = device->GetHeight();
+    while(true)
+    {
+        w = max(1, w / 2);
+        h = max(1, h / 2);
+
+        Texture* texture = device->CreateRenderTarget(ResourceName("TMReduce"), w, h, Device::RenderTargetFormat_BackBufferCompatible);
+        m_reduceTextures.push_back(texture);
+
+        if (w == 1 && h == 1)
+            break;
+    }
 }
 
 void ToneMap::RebuildPixelConstantBuffer()
