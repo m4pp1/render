@@ -230,6 +230,12 @@ ToneMap::~ToneMap()
     delete m_adaptedLumTarget;
 }
 
+void ToneMap::SetLumContrib(float value)
+{
+    m_cbCopy.m_lumContribution = value;
+    RebuildPixelConstantBuffer();
+}
+
 void ToneMap::Render(Device* device, Texture* in, Texture* out)
 {
     ScopedDebugEvent ev(device, "ToneMap");

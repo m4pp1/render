@@ -30,7 +30,7 @@ float ambient = 0.2f;
 
 //#define GLOBAL_POS_LIGHT
 //#define SKINANDBONES_REF_TEST
-//#define TERRAIN_TEST
+#define TERRAIN_TEST
 
 const char* g_models[] =
 {
@@ -283,6 +283,7 @@ redo:
         CameraInput::SetZoom(15.5f);
         CameraInput::SetupForTerrain();
 #else
+        device.HACK_SetToneMapLumContrib(0);
         ambient = 0.2f;
 
         const char* name = g_forceModel ? g_forceModel : g_models[0];

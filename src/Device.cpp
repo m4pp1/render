@@ -164,7 +164,8 @@ Device::Device(HWND hWnd, const unsigned int width, const unsigned int height, c
     m_deferredLighting = new DeferredLighting(this, lightingConfig);
     #endif
 
-    m_effectStack->AddPostProcess(this, new ToneMap(this));
+    m_toneMap = new ToneMap(this); // nb. will be deleted by EffectStack
+    m_effectStack->AddPostProcess(this, m_toneMap);
 
     #ifdef USE_SSAO
     assert(m_deferredLighting);
@@ -273,6 +274,12 @@ Device::~Device()
 
     assert(sm_device);
     sm_device = NULL;
+}
+
+// Tonemap's DYNAMIC_EXPOSURE doesn't work well in the viewer scene
+void Device::HACK_SetToneMapLumContrib(float value)
+{
+    m_toneMap->SetLumContrib(value);
 }
 
 void Device::CreateSwapChain(HWND hWnd)
@@ -1238,7 +1245,17 @@ void Device::ClearRenderTarget(Texture* texture, float* clearColour4)
 
 #ifdef USE_SRGB
     float srgbClearColour4[4];
-    if (dxTexture->m_format == DXGI_FORMAT_R8G8B8A8_UNORM_SRGB)
+    bool srgbise = dxTexture->m_format == DXGI_FORMAT_R8G8B8A8_UNORM_SRGB;
+
+    #ifdef DEFERRED_LIGHTING
+    Texture* effectHeadTexture = m_effectStack->GetHead();
+    DX11RenderTargetTexture* deviceHeadTexture = (DX11RenderTargetTexture*)effectHeadTexture;
+
+    if (texture->GetName() == "DeferredDiffuse" /*&& deviceHeadTexture->m_format == DXGI_FORMAT_R8G8B8A8_UNORM_SRGB*/)
+        srgbise = true; // we'll CopyTexture from it, so the clear colour needs fixing
+    #endif
+
+    if (srgbise)
     {
         srgbClearColour4[0] = SRGBiseChannel(clearColour4[0]);
         srgbClearColour4[1] = SRGBiseChannel(clearColour4[1]);

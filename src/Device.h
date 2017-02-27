@@ -31,6 +31,7 @@ class UnitSphere;
 class DeferredLighting;
 class FullScreenEffect;
 class PostProcessStack;
+class ToneMap;
 
 class Device
 {
@@ -46,6 +47,7 @@ public:
 
     static Device* Get() { assert(sm_device); return sm_device; } // bit on the fence whether this is good or not, but we do need it in some weird places (eg. texture loading)
     const LightingConfig& GetLightingConfig() const { return m_lightingConfig; }
+    void HACK_SetToneMapLumContrib(float value);
     
     enum Topology
     {
@@ -359,6 +361,7 @@ private:
 
     PostProcessStack* m_effectStack;
     DeferredLighting* m_deferredLighting;
+    ToneMap* m_toneMap;
 };
 
 class ScopedDebugEvent
