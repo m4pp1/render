@@ -1,6 +1,8 @@
 #include "stdafx.h"
 #pragma once
 
+#include "Device.h" // for Device::RenderTargetFormat
+
 class Device;
 class Texture;
 
@@ -10,6 +12,7 @@ class PostProcess
 public:
     virtual ~PostProcess() {}
 
+    virtual const Device::RenderTargetFormat GetFormat() const;
     virtual const char* GetName() const = 0;
     virtual void Render(Device* device, Texture* source, Texture* target) = 0;
 };

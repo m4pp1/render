@@ -21,7 +21,7 @@ public:
 
     void            Update(const float dt);
 
-    void            RenderSky(Device* device);
+    void            RenderSky(Device* device, const DirectX::XMFLOAT3& globalLightVector);
     void            RenderTerrain(Device* device);
     void            RenderWater(Device* device);
 
@@ -52,7 +52,15 @@ private:
     Material*       m_skyMaterial;
     DepthStencilState*  m_skyDepthStencilState;
 
+    UnitSphere*     m_sun;
+    Material*       m_sunMaterial;
+
     float           m_scale;
     float           m_heightScale;
     float           m_skyScale;
+
+    float               m_sunDistance;
+    float               m_sunHeightBodge;
+    float               m_sunScale;
+    float               m_sunLuma;
 };

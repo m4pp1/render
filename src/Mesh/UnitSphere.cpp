@@ -129,7 +129,7 @@ float* UnitSphere::CreateSphereVertices(int ySteps, int xSteps, const bool hemis
     return vertices;
 }
 
-UnitSphere::UnitSphere(Device* device, int ySteps, int xSteps, const bool hemisphere, const bool inGBufferPass, Material* material)
+UnitSphere::UnitSphere(Device* device, int ySteps, int xSteps, const bool hemisphere, const bool inGBufferPass, Material* material, std::vector<std::string>* defines)
     : m_material(material)
 {
     size_t numVertices;
@@ -146,6 +146,15 @@ UnitSphere::UnitSphere(Device* device, int ySteps, int xSteps, const bool hemisp
         pixelSetup.AddDefine("USE_POSITION_AS_NORMAL", "1");
         pixelSetup.AddDefine("DEFERRED_LIGHTING", "1"); // this is pretty weird to be fair, we don't want LIGHTING (vertices to be lit), but we do want it to output all the other channels (normal etc)
         // ^^ TODO: that can't be right
+
+        if (defines)
+        {
+            for (std::vector<std::string>::const_iterator iter = defines->begin(); iter != defines->end(); ++iter)
+            {
+                vertexSetup.AddDefine(iter->c_str(), "1");
+                pixelSetup.AddDefine(iter->c_str(), "1");
+            }
+        }
     }
 
     if (material)

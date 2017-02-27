@@ -12,7 +12,7 @@ class UnitSphere
 public:
     static float* CreateSphereVertices(int ySteps, int xSteps, const bool hemisphere, size_t& numVertices, bool includeUV0);
 
-    UnitSphere(Device* device, int ySteps, int xSteps, const bool hemisphere, const bool inGBufferPass, Material* material = NULL);
+    UnitSphere(Device* device, int ySteps, int xSteps, const bool hemisphere, const bool inGBufferPass, Material* material = NULL, std::vector<std::string>* defines = NULL);
     ~UnitSphere();
 
     void Render(Device* device, const DirectX::XMMATRIX& matrix);

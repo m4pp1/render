@@ -154,7 +154,7 @@ ToneMap::ToneMap(Device* device)
     m_pixelConstantBuffer = device->CreateConstantBuffer(ResourceName("ToneMapPCB"), NULL, sizeof(PixelConstantBufferData), true);
 
     RebuildReduceTextures(device);
-    m_lastLowest = device->CreateRenderTarget(ResourceName("lastLowest"), 1, 1, Device::RenderTargetFormat_BackBufferCompatible);
+    m_lastLowest = device->CreateRenderTarget(ResourceName("lastLowest"), 1, 1, Device::RenderTargetFormat_ARGB_Float);
 
     TextureSamplerSetup samplerSetup;
     samplerSetup.m_uAddressing = TextureSamplerSetup::Addressing_Clamp;
@@ -273,22 +273,22 @@ void ToneMap::Downscale(Device* device, Texture* input)
         VertexBuffer* quadVB = m_reduceEffect->GetVertexBuffer();
         FullScreenEffect::QuadVertex* v = (FullScreenEffect::QuadVertex*)device->Map(quadVB);
 
-        float xstep = 1.0f / (input->GetWidth()  - 1);
-        float ystep = 1.0f / (input->GetHeight() - 1);
+        float xstep = 1.0f / max(1.0f, (float)( input->GetWidth()  ));
+        float ystep = 1.0f / max(1.0f, (float)( input->GetHeight() ));
         float xmin = xstep / 2.0f, xmax = 1.0f - xstep / 2.0f;
         float ymin = ystep / 2.0f, ymax = 1.0f - ystep / 2.0f;
 
-        v[0].m_position = DirectX::XMFLOAT2(0,    0);
-        v[0].m_texCoord = DirectX::XMFLOAT2(xmin, ymin);
+        v[0].m_position = DirectX::XMFLOAT2(-1,   -1);
+        v[0].m_texCoord = DirectX::XMFLOAT2(xmin, ymax);
 
-        v[1].m_position = DirectX::XMFLOAT2(0,    1);
-        v[1].m_texCoord = DirectX::XMFLOAT2(xmin, ymax);
+        v[1].m_position = DirectX::XMFLOAT2(-1,    1);
+        v[1].m_texCoord = DirectX::XMFLOAT2(xmin, ymin);
 
-        v[2].m_position = DirectX::XMFLOAT2(1,    0);
-        v[2].m_texCoord = DirectX::XMFLOAT2(xmax, ymin);
+        v[2].m_position = DirectX::XMFLOAT2( 1,   -1);
+        v[2].m_texCoord = DirectX::XMFLOAT2(xmax, ymax);
 
-        v[3].m_position = DirectX::XMFLOAT2(1,    1);
-        v[3].m_texCoord = DirectX::XMFLOAT2(xmax, ymax);
+        v[3].m_position = DirectX::XMFLOAT2( 1,    1);
+        v[3].m_texCoord = DirectX::XMFLOAT2(xmax, ymin);
 
         device->Unmap(quadVB);
 
@@ -299,7 +299,7 @@ void ToneMap::Downscale(Device* device, Texture* input)
         device->SetPixelShaderResource(0, input, m_textureSampler);
 
         // render
-        device->RenderFullScreenShader(Device::FullScreenShader_Copy);
+        m_reduceEffect->Render(device);
 
         // next
         input = output;
@@ -352,14 +352,21 @@ void ToneMap::RebuildReduceTextures(Device* device)
 {
     m_reduceTextures.clear();
 
-    unsigned int w = device->GetWidth();
-    unsigned int h = device->GetHeight();
+    Device::RenderTargetFormat format = Device::RenderTargetFormat_ARGB_Float;
+
+    unsigned int minDim = min(device->GetWidth(), device->GetHeight());
+    unsigned int numReduce = 1;
+    while ((1U << numReduce) < minDim)
+        numReduce++;
+
+    unsigned int w = 1 << numReduce;
+    unsigned int h = 1 << numReduce;
     while(true)
     {
         w = max(1, w / 2);
         h = max(1, h / 2);
 
-        Texture* texture = device->CreateRenderTarget(ResourceName("TMReduce"), w, h, Device::RenderTargetFormat_BackBufferCompatible);
+        Texture* texture = device->CreateRenderTarget(ResourceName("TMReduce"), w, h, format);
         m_reduceTextures.push_back(texture);
 
         if (w == 1 && h == 1)

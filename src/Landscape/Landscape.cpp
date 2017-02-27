@@ -23,6 +23,10 @@ Landscape::Landscape(Device* device, const char* heightMap, const char* seaMask)
     : m_scale(20.0f)
     , m_heightScale(1.0f)
     , m_skyScale(2.0f)
+    , m_sunDistance(25.0f)
+    , m_sunHeightBodge(1.6f)
+    , m_sunScale(0.25f)
+    , m_sunLuma(50000.0f)
 {
     // textures
     m_heightTexture = TextureManager::Load(heightMap, false, true);
@@ -34,20 +38,13 @@ Landscape::Landscape(Device* device, const char* heightMap, const char* seaMask)
     samplerSetup.m_vAddressing = TextureSamplerSetup::Addressing_Clamp;
     m_sampler = device->CreateTextureSampler(samplerSetup);
 
-    // constant buffers
-    m_vertexConstantBuffer = device->CreateConstantBuffer(ResourceName("LandscapeVCB"), NULL, sizeof(VertexCB), true);
-
-    m_vertexCBCopy.m_underSeaThreshold = 0.15f;
-
-    RebuildConstantBuffers();
-
     // states
     DepthStencilStateSetup dssSetup;
     dssSetup.m_depthTest = false;
     dssSetup.m_stencilWrite = false;
     m_skyDepthStencilState = device->CreateDepthStencilState(ResourceName("SkyDSS"), dssSetup);
 
-    // materials
+    // sky material
     MaterialSetup matSetup;
     matSetup.m_name = "LandscapeSky";
 #ifdef DEBUG_SKY
@@ -67,20 +64,50 @@ Landscape::Landscape(Device* device, const char* heightMap, const char* seaMask)
     m_skyMaterial->SetMaterialSlotData(MaterialSlotID_Diffuse0, texSetup);
     m_skyMaterial->UpdateConstantBufferDataFromCache();
 
+    // sun material
+    matSetup.m_name = "Sun";
+    matSetup.m_cullMode = CullMode_Back;
+    m_sunMaterial = MaterialManager::Alloc(matSetup);
+
+    texSetup.m_path = "sun.jpg";
+
+    std::vector<std::string> sunDefines;
+    sunDefines.push_back("OBJECT_COLOUR");
+
+    m_sunMaterial->SetMaterialSlotData(MaterialSlotID_Diffuse0, texSetup);
+    m_sunMaterial->GetPixelConstantBufferCache()->m_matDiffuseColour = DirectX::XMFLOAT4(m_sunLuma, m_sunLuma, m_sunLuma, 1.0f);
+    m_sunMaterial->UpdateConstantBufferDataFromCache();
+
+    // constant buffers
+    m_vertexConstantBuffer = device->CreateConstantBuffer(ResourceName("LandscapeVCB"), NULL, sizeof(VertexCB), true);
+
+    m_vertexCBCopy.m_underSeaThreshold = 0.15f;
+
+    RebuildConstantBuffers();
+
     // components
     m_terrain = new Terrain(device);
     m_water = new Water(device);
     m_sky = new UnitSphere(device, 32, 32, false, true, m_skyMaterial);
+    m_sun = new UnitSphere(device, 32, 32, false, true, m_sunMaterial, &sunDefines);
 
     // tweakables
     RegisterRangedFloat("Landscape.XZScale", m_scale, 0.5f, 50.0f);
     RegisterRangedFloat("Landscape.YScale", m_heightScale, 0.5f, 4.0f);
     RegisterRangedFloat("Landscape.UnderSeaTheshold", m_vertexCBCopy.m_underSeaThreshold, 0.5f, 4.0f);
+
+    RegisterRangedFloat("Landscape.Sun.Distance", m_sunDistance, 0, 50.0f);
+    RegisterRangedFloat("Landscape.Sun.HeightBodge (if 0, uses actual sun height)", m_sunHeightBodge, 0, 50.0f);
+    RegisterRangedFloat("Landscape.Sun.Scale", m_sunScale, 0, 4.0f);
+    RegisterRangedFloat("Landscape.Sun.Luminance", m_sunLuma, 0, 50);
 }
 
 Landscape::~Landscape()
 {
     MaterialManager::Free(m_skyMaterial);
+    MaterialManager::Free(m_sunMaterial);
+
+    delete m_sun;
     delete m_sky;
     delete m_skyDepthStencilState;
 
@@ -111,24 +138,43 @@ void Landscape::RenderCommon(Device* device)
     device->SetVertexConstantBuffer(Device::VertexConstantBufferID_LandscapeShared, m_vertexConstantBuffer);
 }
 
-void Landscape::RenderSky(Device* device)
+void Landscape::RenderSky(Device* device, const DirectX::XMFLOAT3& globalLightVector)
 {
-    ScopedDebugEvent marker(device, "Sky");
-
-    float scale = m_scale * m_skyScale;
-
     device->PushDepthStencilState(m_skyDepthStencilState, 0);
 
-#ifdef DEBUG_SKY
-    scale = 10.0f;
-    DirectX::XMMATRIX matrix = DirectX::XMMatrixScaling(scale, scale, scale);
-#else
-    DirectX::XMMATRIX matrix = DirectX::XMMatrixScaling(scale, scale, scale);
-    //matrix *= DirectX::XMMatrixRotationX((float)M_PI / 2.0f);
-    matrix *= DirectX::XMMatrixTranslation(0, -m_scale * 0.5f, 0);
-#endif
+    {
+        ScopedDebugEvent marker(device, "Sky");
 
-    m_sky->Render(device, matrix);
+        float scale = m_scale * m_skyScale;
+
+        #ifdef DEBUG_SKY
+            scale = 10.0f;
+            DirectX::XMMATRIX matrix = DirectX::XMMatrixScaling(scale, scale, scale);
+        #else
+            DirectX::XMMATRIX matrix = DirectX::XMMatrixScaling(scale, scale, scale);
+            //matrix *= DirectX::XMMatrixRotationX((float)M_PI / 2.0f);
+            matrix *= DirectX::XMMatrixTranslation(0, -m_scale * 0.5f, 0);
+        #endif
+
+        m_sky->Render(device, matrix);
+
+    }
+
+    {
+        ScopedDebugEvent marker(device, "Sun");
+
+        DirectX::XMFLOAT3 pos(globalLightVector);
+        pos.x *= m_sunDistance;
+        pos.y *= m_sunDistance;
+        pos.z *= m_sunDistance;
+
+        if (m_sunHeightBodge)
+            pos.y = m_sunHeightBodge; // interim hack
+
+        DirectX::XMMATRIX matrix = DirectX::XMMatrixScaling(m_sunScale, m_sunScale, m_sunScale);
+        matrix *= DirectX::XMMatrixTranslationFromVector(DirectX::XMLoadFloat3(&pos));
+        m_sun->Render(device, matrix);
+    }
 
     device->PopDepthStencilState();
 }
@@ -152,6 +198,9 @@ void Landscape::RebuildConstantBuffers()
     VertexCB* vcb = (VertexCB*)device->Map(m_vertexConstantBuffer);
     memcpy(vcb, &m_vertexCBCopy, sizeof(m_vertexCBCopy));
     device->Unmap(m_vertexConstantBuffer);
+
+    m_sunMaterial->GetPixelConstantBufferCache()->m_matDiffuseColour = DirectX::XMFLOAT4(m_sunLuma, m_sunLuma, m_sunLuma, 1.0f);
+    m_sunMaterial->UpdateConstantBufferDataFromCache();
 }
 
 void Landscape::RebuildAllShaders(Device* device)

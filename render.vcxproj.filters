@@ -390,6 +390,9 @@
     <ClCompile Include="src\Camera\Inputs\FlyCameraInput.cpp">
       <Filter>Renderer\Camera\Inputs</Filter>
     </ClCompile>
+    <ClCompile Include="src\Feature\PostProcess\PostProcess.cpp">
+      <Filter>Renderer\Feature\PostProcess</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="src\Device.h">

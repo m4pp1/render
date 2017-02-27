@@ -18,6 +18,7 @@ public:
 
     virtual const char* GetName() const { return "ToneMap"; }
     virtual void Render(Device* device, Texture* in, Texture* out);
+    virtual const Device::RenderTargetFormat GetFormat() const { return Device::RenderTargetFormat_ARGB_Float; }
 
     virtual void TweakEventRaised(int id) { RebuildPixelConstantBuffer(); }
 

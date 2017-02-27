@@ -124,6 +124,8 @@ public:
         device.SetGlobalLights(ambientLight, &m_global, 1);
     }
 
+    const DirectX::XMFLOAT3& GetGlobalLightVector() const { return m_global.m_vector; }
+
 private:
     Light m_global;
 };
@@ -436,7 +438,7 @@ redo:
             #ifdef TERRAIN_TEST
             landscape.Update(dt);
 
-            landscape.RenderSky(&device);
+            landscape.RenderSky(&device, defaultGlobalLights.GetGlobalLightVector());
             landscape.RenderTerrain(&device);
             #endif
 

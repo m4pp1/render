@@ -34,9 +34,9 @@ void PostProcessStack::AddPostProcess(Device* device, PostProcess* effect, const
     item.m_effect = effect;
     item.m_texture = device->CreateRenderTarget(
         ResourceName(inputName),
-        device->GetWidth(), 
-        device->GetHeight(), 
-        Device::RenderTargetFormat_BackBufferCompatible);
+        device->GetWidth(),
+        device->GetHeight(),
+        effect->GetFormat());
 
     m_stack.push_back(item);
 
