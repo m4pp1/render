@@ -364,8 +364,6 @@ void Device::CreateBackBuffer()
 
     // use the back buffer address to create the render target
     m_backBuffer = (DX11RenderTargetTexture*)InternalCreateRenderTarget(ResourceName("BackBuffer"), desc.Width, desc.Height, desc.Format, backBuffer, true);
-
-    backBuffer->Release();
 }
 
 void Device::SetRenderTargets(Texture** renderTargets, unsigned int numRenderTargets, Texture* depthStencil, const bool readOnlyDepthStencil)
@@ -541,7 +539,7 @@ Texture* Device::CreateTexture(const std::string& filename, const bool isCubeMap
         std::string baseName(filename);
         baseName.resize(ext - filename.c_str());
 
-        ID3D11ShaderResourceView* view[numFaces];
+        LoadTextureResult result[numFaces];
         D3D11_TEXTURE2D_DESC firstFaceDesc;
 
         for (unsigned int i = 0; i < numFaces; ++i)
@@ -554,17 +552,17 @@ Texture* Device::CreateTexture(const std::string& filename, const bool isCubeMap
             std::wstring wName;
             wName.assign(sideName.begin(), sideName.end());
 
-            view[i] = LoadTexture(wName.c_str(), forceLinear);
-            assert(view[i]);
+            result[i] = LoadTexture(wName.c_str(), forceLinear);
+            assert(result[i].view);
 
             if (i == 0)
             {
-                PopulateDesc(view[i], firstFaceDesc);
+                PopulateDesc(result[i].resource, firstFaceDesc);
             }
             else
             {
                 D3D11_TEXTURE2D_DESC desc;
-                PopulateDesc(view[i], desc);
+                PopulateDesc(result[i].resource, desc);
                 assert(desc.Width == firstFaceDesc.Width);
                 assert(desc.Height == firstFaceDesc.Height);
             }
@@ -591,21 +589,16 @@ Texture* Device::CreateTexture(const std::string& filename, const bool isCubeMap
 
         for(unsigned int i = 0; i < numFaces; ++i)
         {
-            ID3D11Resource* dxSrcResource = NULL;
-            view[i]->GetResource(&dxSrcResource);
-            assert(dxSrcResource);
-
             m_immediateContext->CopySubresourceRegion(
                 dxDstTexture,
                 i,
                 0, 0, 0,
-                dxSrcResource,
+                result[i].resource,
                 0,
                 NULL);
 
-            dxSrcResource->Release();
-
-            view[i]->Release();
+            result[i].resource->Release();
+            result[i].view->Release();
         }
 
         D3D11_SHADER_RESOURCE_VIEW_DESC viewDesc;
@@ -618,9 +611,7 @@ Texture* Device::CreateTexture(const std::string& filename, const bool isCubeMap
         hr = m_device->CreateShaderResourceView(dxDstTexture, &viewDesc, &dxView);
         assert(SUCCEEDED(hr));
 
-        DX11Texture* deviceTexture = DX11Texture::Create(m_device, filename, dxView, desc.Width, desc.Height, Texture::CubeMap);
-
-        dxDstTexture->Release();
+        DX11Texture* deviceTexture = DX11Texture::Create(m_device, filename, dxDstTexture, dxView, desc.Width, desc.Height, Texture::CubeMap);
 
         return deviceTexture;
     }
@@ -633,13 +624,13 @@ Texture* Device::CreateTexture(const std::string& filename, const bool isCubeMap
             if (*iter == '\\')
                 *iter = '/';
 
-        ID3D11ShaderResourceView* view = LoadTexture(wName.c_str(), forceLinear);
+        LoadTextureResult result = LoadTexture(wName.c_str(), forceLinear);
 
-        if (view)
+        if (result.view)
         {
             D3D11_TEXTURE2D_DESC desc;
-            PopulateDesc(view, desc);
-            return DX11Texture::Create(m_device, filename, view, desc.Width, desc.Height, Texture::Texture2D);
+            PopulateDesc(result.resource, desc);
+            return DX11Texture::Create(m_device, filename, result.resource, result.view, desc.Width, desc.Height, Texture::Texture2D);
         }
 
         return NULL;
@@ -767,10 +758,7 @@ Texture* Device::InternalCreateRenderTarget(const ResourceName& debugName, const
     std::string name = "RenderTarget";
 #endif
 
-    DX11RenderTargetTexture* deviceTexture = DX11RenderTargetTexture::Create(m_device, name, dxShaderResourceView, dxRenderTargetView, format, width, height, Texture::RenderTarget, existingIsBackBuffer);
-
-    if (existingTexture == NULL)
-        dxDstTexture->Release();
+    DX11RenderTargetTexture* deviceTexture = DX11RenderTargetTexture::Create(m_device, name, dxDstTexture, dxShaderResourceView, dxRenderTargetView, format, width, height, Texture::RenderTarget, existingIsBackBuffer);
 
     return deviceTexture;
 }
@@ -830,11 +818,11 @@ Texture* Device::CreateDepthBuffer(const ResourceName& debugName, const unsigned
     // 
     DX11DepthStencilTexture* deviceTexture = DX11DepthStencilTexture::Create(
         m_device, "DepthStencil", 
+        dxDstTexture, 
         dxShaderResourceView, 
         dxDepthStencilView, dxDepthStencilViewReadOnly, 
         desc.Width, desc.Height, 
         Texture::DepthBuffer);
-    dxDstTexture->Release();
     return deviceTexture;
 }
 
@@ -843,9 +831,9 @@ Material* Device::CreateMaterial(const MaterialSetup& setup)
     return new DX11Material(setup);
 }
 
-ID3D11ShaderResourceView* Device::LoadTexture(LPCTSTR srcFile, const bool forceLinear)
+Device::LoadTextureResult Device::LoadTexture(LPCTSTR srcFile, const bool forceLinear)
 {
-    ID3D11ShaderResourceView* view;
+    Device::LoadTextureResult result;
 
     // most samples i have seem to try to load from full paths, generally the textures are in the same dir
     LPCTSTR lastSlash = wcsrchr(srcFile, L'/');
@@ -918,15 +906,13 @@ ID3D11ShaderResourceView* Device::LoadTexture(LPCTSTR srcFile, const bool forceL
         viewDesc.Texture2D.MipLevels = (UINT)meta.mipLevels;
         viewDesc.Texture2D.MostDetailedMip = 0;
 
-        hr = m_device->CreateShaderResourceView(dxTexture, &viewDesc, &view);
-        assert(SUCCEEDED(hr));
+        result.resource = dxTexture;
 
-        dxTexture->Release(); // View will keep a ref to the texture
+        hr = m_device->CreateShaderResourceView(dxTexture, &viewDesc, &result.view);
+        assert(SUCCEEDED(hr));
     }
     else
     {
-        ID3D11Resource* texture;
-
         #ifdef USE_SRGB
         unsigned int loadFlags = DirectX::WIC_LOADER_FORCE_SRGB;
 
@@ -942,8 +928,8 @@ ID3D11ShaderResourceView* Device::LoadTexture(LPCTSTR srcFile, const bool forceL
             0,                          // CPUAccessFlags
             0, // miscFlags
             loadFlags,
-            &texture,
-            &view);
+            &result.resource,
+            &result.view);
         #else   
         HRESULT hr = DirectX::CreateWICTextureFromFile(
             m_device,
@@ -953,11 +939,11 @@ ID3D11ShaderResourceView* Device::LoadTexture(LPCTSTR srcFile, const bool forceL
         #endif
         assert(SUCCEEDED(hr));
 
-        SetDebugObjectName(texture, srcFile);
+        SetDebugObjectName(result.resource, srcFile);
 
         #if 1 // debug: see what desc.Format comes out
         ID3D11Texture2D* texture2D = NULL;
-        texture->QueryInterface<ID3D11Texture2D>(&texture2D);
+        result.resource->QueryInterface<ID3D11Texture2D>(&texture2D);
         assert(texture2D);
 
         D3D11_TEXTURE2D_DESC desc;
@@ -965,21 +951,15 @@ ID3D11ShaderResourceView* Device::LoadTexture(LPCTSTR srcFile, const bool forceL
 
         texture2D->Release();
         #endif
-
-        texture->Release(); // View will keep a ref to the texture
     }
 
-    SetDebugObjectName(view, srcFile);
+    SetDebugObjectName(result.view, srcFile);
 
-    return view;
+    return result;
 }
 
-void Device::PopulateDesc(ID3D11ShaderResourceView* view, D3D11_TEXTURE2D_DESC& desc)
+void Device::PopulateDesc(ID3D11Resource* resource, D3D11_TEXTURE2D_DESC& desc)
 {
-    ID3D11Resource* resource = NULL;
-    view->GetResource(&resource);
-    assert(resource);
-
     ID3D11Texture2D* texture2D = NULL;
     resource->QueryInterface<ID3D11Texture2D>(&texture2D);
     assert(texture2D);
@@ -987,7 +967,6 @@ void Device::PopulateDesc(ID3D11ShaderResourceView* view, D3D11_TEXTURE2D_DESC& 
     texture2D->GetDesc(&desc);
 
     texture2D->Release();
-    resource->Release();
 }
 
 TextureSampler* Device::CreateTextureSampler(const class TextureSamplerSetup& samplerSetup)
@@ -1154,6 +1133,74 @@ void* Device::MapGenericBuffer(DX11Buffer* buffer)
 void Device::UnmapGenericBuffer(DX11Buffer* buffer)
 {
     m_immediateContext->Unmap(buffer->m_d3dBuffer, 0);
+}
+
+Texture* Device::CreateStagingTextureToRead(Texture* srcTexture)
+{
+    HRESULT hres;
+
+    DX11Texture* deviceSrcTexture = (DX11Texture*)srcTexture;
+    ID3D11Resource* dxSrcResource = deviceSrcTexture->m_resource;
+
+    ID3D11Texture2D* dxSrcTexture2D = NULL;
+    hres = dxSrcResource->QueryInterface(__uuidof(ID3D11Texture2D), (LPVOID*)&dxSrcTexture2D);
+    assert(SUCCEEDED(hres));
+
+    D3D11_TEXTURE2D_DESC desc = { 0 };
+    dxSrcTexture2D->GetDesc(&desc);
+
+    desc.CPUAccessFlags = D3D11_CPU_ACCESS_READ;
+    desc.Usage = D3D11_USAGE_STAGING;
+    desc.BindFlags = 0;
+
+    ID3D11Texture2D* dxDstTexture2D = NULL;
+    hres = m_device->CreateTexture2D(&desc, NULL, &dxDstTexture2D);
+    assert(SUCCEEDED(hres));
+
+    std::string name = srcTexture->GetName();
+    name.append("-staging");
+
+    Texture* dstTexture = DX11Texture::Create(m_device, name, dxDstTexture2D, NULL, desc.Width, desc.Height, DX11Texture::Type_Readable);
+
+    dxSrcTexture2D->Release();
+
+    return dstTexture;
+}
+
+void* Device::Map(Texture* texture, UINT lod, bool read, bool write, UINT* rowPitch, UINT* depthPitch)
+{
+    assert(!read || texture->GetType() == DX11Texture::Type_Readable); // can only read from textures created from CreateStagingTextureToRead()
+
+    D3D11_MAP mapping = D3D11_MAP_READ_WRITE;
+    if (read && !write)
+        mapping = D3D11_MAP_READ; // only if DX11Texture::Type_Readable
+    if (write && !read)
+        mapping = D3D11_MAP_WRITE_DISCARD;
+
+    DX11Texture* nativeTexture = (DX11Texture*)texture;
+    ID3D11Resource* resource = nativeTexture->m_resource;
+    
+    D3D11_MAPPED_SUBRESOURCE mappedResource = { 0 };
+    HRESULT hr = m_immediateContext->Map(resource, lod, mapping, 0, &mappedResource);
+    assert(SUCCEEDED(hr));
+
+    void* ret = mappedResource.pData;
+
+    if (rowPitch)
+        *rowPitch = mappedResource.RowPitch;
+
+    if (depthPitch)
+        *depthPitch = mappedResource.DepthPitch;
+
+    return ret;
+}
+
+void Device::Unmap(Texture* texture, UINT lod)
+{
+    DX11Texture* nativeTexture = (DX11Texture*)texture;
+    ID3D11Resource* resource = nativeTexture->m_resource;
+
+    m_immediateContext->Unmap(resource, lod);
 }
 
 // TODO: anything called BeginFrame() should really be called BeginView(), same applies to PerFrame stuff
@@ -1715,21 +1762,12 @@ void Device::DrawUnitSphere(const DirectX::XMMATRIX matrix)
 
 void Device::CopyTexture(Texture* src, Texture* dst)
 {
-    DX11RenderTargetTexture* dxDst = (DX11RenderTargetTexture*)dst;
+    DX11Texture* dxDst = (DX11Texture*)dst;
     DX11Texture* dxSrc = (DX11Texture*)src;
 
-    assert(dst->GetType() == Texture::RenderTarget);
+    assert(dst->GetType() == Texture::RenderTarget || dst->GetType() == DX11Texture::Type_Readable);
 
-    ID3D11Resource* srcResource;
-    dxSrc->m_shaderResourceView->GetResource(&srcResource);
-
-    ID3D11Resource* dstResource;
-    dxDst->m_renderTargetView->GetResource(&dstResource);
-
-    m_immediateContext->CopyResource(dstResource, srcResource);
-
-    srcResource->Release();
-    dstResource->Release();
+    m_immediateContext->CopyResource(dxDst->m_resource, dxSrc->m_resource);
 }
 
 void Device::ApplyDeferredLighting()

@@ -22,6 +22,7 @@ public:
     static DX11RenderTargetTexture* Create(
         ID3D11Device* device, 
         const std::string& name, 
+        ID3D11Resource* resource,
         ID3D11ShaderResourceView* shaderResourceView, 
         ID3D11RenderTargetView* renderTargetView,
         const DXGI_FORMAT format,
@@ -31,6 +32,7 @@ public:
         assert(renderTargetView);
 
         DX11RenderTargetTexture* deviceTexture = new DX11RenderTargetTexture(name, format, width, height, type, isBackBuffer);
+        deviceTexture->m_resource = resource;
         deviceTexture->m_shaderResourceView = shaderResourceView;
         deviceTexture->m_renderTargetView = renderTargetView;
         return deviceTexture;

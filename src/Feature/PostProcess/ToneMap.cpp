@@ -31,6 +31,7 @@
 #include "Texture/Texture.h"
 #include "Buffer/ConstantBuffer.h"
 #include "Device.h"
+#include "contrib/OpenEXR.IlmBase/Half/half.h"
 
 #include "Shader/ShaderCodeSetup.h"
 #include "Shader/ShaderCode.h"
@@ -158,6 +159,7 @@ ToneMap::ToneMap(Device* device)
 
     RebuildReduceTextures(device);
     m_adaptedLumTarget = device->CreateRenderTarget(ResourceName("adaptedLum"), 1, 1, Device::RenderTargetFormat_ARGB_Float);
+    m_readableAdaptedLumTarget = device->CreateStagingTextureToRead(m_adaptedLumTarget);
     m_lastLowest = device->CreateRenderTarget(ResourceName("lastLowest"), 1, 1, Device::RenderTargetFormat_ARGB_Float);
 
     TextureSamplerSetup samplerSetup;
@@ -224,6 +226,7 @@ ToneMap::~ToneMap()
     for (size_t i = 0; i < m_reduceTextures.size(); ++i)
         delete m_reduceTextures[i];
     delete m_lastLowest;
+    delete m_readableAdaptedLumTarget;
     delete m_adaptedLumTarget;
 }
 
@@ -357,11 +360,40 @@ float ToneMap::Tone(float x) const
 
 void ToneMap::RenderGraph(Device* device)
 {
+    float lum = 1.0f;
+
+    {
+        // copy to a readable target
+        device->CopyTexture(m_adaptedLumTarget, m_readableAdaptedLumTarget);
+
+        // map it, so it's readable and convert the half16 to floats
+        UINT rowPitch, depthPitch;
+        unsigned short* lumBytes = (unsigned short*)device->Map(m_readableAdaptedLumTarget, 0, true, false, &rowPitch, &depthPitch);
+        float f[4];
+        for (unsigned int i = 0; i < 4; ++i, lumBytes)
+        {
+            half h;
+            h.setBits(lumBytes[i]);
+            f[i] = h;
+        }
+        device->Unmap(m_readableAdaptedLumTarget, 0);
+
+        // replicate the lum conversion done in the shader
+        DirectX::XMFLOAT3 LUM_CONVERT = DirectX::XMFLOAT3(0.299f, 0.587f, 0.114f);
+        DirectX::XMVECTOR lumVec = DirectX::XMLoadFloat3(&LUM_CONVERT);
+        DirectX::XMVECTOR adaptedLumRGB = DirectX::XMLoadFloat3(&DirectX::XMFLOAT3(f[0], f[1], f[2]));
+        DirectX::XMVECTOR outVec = DirectX::XMVector3Dot(lumVec, adaptedLumRGB);
+        DirectX::XMStoreFloat(&lum, outVec);
+
+        lum = min(1.0f, lum);
+        lum = (lum * m_cbCopy.m_lumContribution) + (1.0f - m_cbCopy.m_lumContribution);
+    }
+
     std::vector<float> plot;
     for (size_t i = 0; i < ToneMapGraph_NumPoints; ++i)
     {
         float x = (float)i / (float)ToneMapGraph_NumPoints;
-        float y = Tone(x);
+        float y = Tone(x) * lum;
 
         #ifdef HABLE
         y *= m_cbCopy.m_exposureBias;

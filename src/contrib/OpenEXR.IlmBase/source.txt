@@ -1,0 +1,11 @@
+"IlmBase 2.2.0 source code release" grabbed from http://www.openexr.com/downloads.html
+
+load the sln from the directory and build it
+
+added to each cpp: 
+	#include "stdafx.h"
+
+copy all files to this dir
+it will built eLut.h and toFloat.h
+	copy these to this dir too
+add all files from this dir (except eLut.cpp) to your project

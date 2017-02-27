@@ -7,7 +7,10 @@
 class DX11Texture : public Texture
 {
 public:
+    static const Texture::Type Type_Readable = Texture::num_Type;
+
     ID3D11ShaderResourceView* m_shaderResourceView;
+    ID3D11Resource* m_resource;
     bool m_isBackBuffer;
 
     DX11Texture(const std::string& name, UINT width, UINT height, const Type type, bool isBackBuffer)
@@ -18,15 +21,18 @@ public:
 
     ~DX11Texture()
     {
-        if (m_isBackBuffer == false)
+        if (m_isBackBuffer == false && GetType() != Type_Readable)
             m_shaderResourceView->Release();
+
+        m_resource->Release();
     }
 
-    static DX11Texture* Create(ID3D11Device* device, const std::string& name, ID3D11ShaderResourceView* view, const UINT width, const UINT height, const Type type)
+    static DX11Texture* Create(ID3D11Device* device, const std::string& name, ID3D11Resource* resource, ID3D11ShaderResourceView* view, const UINT width, const UINT height, const Type type)
     {
-        assert(view);
+        assert(view || type == Type_Readable);
 
         DX11Texture* deviceTexture = new DX11Texture(name, width, height, type, false);
+        deviceTexture->m_resource = resource;
         deviceTexture->m_shaderResourceView = view;
         return deviceTexture;
     }

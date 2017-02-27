@@ -145,6 +145,10 @@ public:
     void* Map(ConstantBuffer* constantBuffer);
     void Unmap(ConstantBuffer* constantBuffer);
 
+    Texture* CreateStagingTextureToRead(Texture* srcTexture); // to read from an existing texture, use this, then CopyTexture from original to this, then Map() for read
+    void* Map(Texture* texture, UINT lod, bool read, bool write, UINT* rowPitch = NULL, UINT* depthPitch = NULL);
+    void Unmap(Texture* texture, UINT lod);
+
     void BeginFrame();
 
     void SetCamera(Camera* camera);
@@ -213,8 +217,14 @@ public:
     void RebuildAllShaders();
 
 protected:
-    struct ID3D11ShaderResourceView* LoadTexture(LPCTSTR srcFile, const bool forceLinear); // pass forceLinear=true for normal maps, or anything which isn't srgb
-    void PopulateDesc(struct ID3D11ShaderResourceView* view, struct D3D11_TEXTURE2D_DESC& desc);
+    struct LoadTextureResult
+    {
+        struct ID3D11Resource*             resource;
+        struct ID3D11ShaderResourceView*   view;
+    };
+
+    LoadTextureResult LoadTexture(LPCTSTR srcFile, const bool forceLinear); // pass forceLinear=true for normal maps, or anything which isn't srgb
+    void PopulateDesc(struct ID3D11Resource* resource, struct D3D11_TEXTURE2D_DESC& desc);
     
 private:
     void CreateSwapChain(HWND hWnd);

@@ -22,6 +22,7 @@ public:
     static DX11DepthStencilTexture* Create(
         ID3D11Device* device,
         const std::string& name,
+        ID3D11Resource* resource,
         ID3D11ShaderResourceView* shaderResourceView,
         ID3D11DepthStencilView* depthStencilView,
         ID3D11DepthStencilView* depthStencilViewReadOnly,
@@ -31,6 +32,7 @@ public:
         assert(depthStencilView);
 
         DX11DepthStencilTexture* deviceTexture = new DX11DepthStencilTexture(name, width, height, type);
+        deviceTexture->m_resource = resource;
         deviceTexture->m_shaderResourceView = shaderResourceView;
         deviceTexture->m_depthStencilView = depthStencilView;
         deviceTexture->m_depthStencilViewReadOnly = depthStencilViewReadOnly;

@@ -15,6 +15,8 @@ public:
         CubeMap,
         RenderTarget,
         DepthBuffer,
+
+        num_Type
     };
 
     const std::string& GetName() const { return m_name; }

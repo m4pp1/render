@@ -30,7 +30,7 @@ float ambient = 0.2f;
 
 //#define GLOBAL_POS_LIGHT
 //#define SKINANDBONES_REF_TEST
-#define TERRAIN_TEST
+//#define TERRAIN_TEST
 
 const char* g_models[] =
 {

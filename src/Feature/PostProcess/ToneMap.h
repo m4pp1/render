@@ -66,6 +66,7 @@ private:
     ConstantBuffer* m_adaptedLumConstantBuffer;
     float m_tau;
 
+    Texture* m_readableAdaptedLumTarget;
     class Graph* m_graph;
 
     PixelConstantBufferData m_cbCopy;

@@ -134,6 +134,12 @@
     <Filter Include="Renderer\Camera\Inputs">
       <UniqueIdentifier>{c69f61c8-d0e0-4931-82c4-d0600f1bd94b}</UniqueIdentifier>
     </Filter>
+    <Filter Include="contrib\OpenEXR.IlmBase">
+      <UniqueIdentifier>{e17ee7bd-5f85-46b3-accc-5d9d0c3b3906}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="contrib\OpenEXR.IlmBase\Half">
+      <UniqueIdentifier>{748f7c0c-5ea4-489b-9411-0f3b6d5a472e}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <Text Include="ReadMe.txt" />
@@ -392,6 +398,12 @@
     </ClCompile>
     <ClCompile Include="src\Feature\PostProcess\PostProcess.cpp">
       <Filter>Renderer\Feature\PostProcess</Filter>
+    </ClCompile>
+    <ClCompile Include="src\contrib\OpenEXR.IlmBase\Half\half.cpp">
+      <Filter>contrib\OpenEXR.IlmBase\Half</Filter>
+    </ClCompile>
+    <ClCompile Include="src\contrib\OpenEXR.IlmBase\Half\toFloat.cpp">
+      <Filter>contrib\OpenEXR.IlmBase\Half</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
@@ -851,6 +863,18 @@
     </ClInclude>
     <ClInclude Include="src\Camera\Inputs\FlyCameraInput.h">
       <Filter>Renderer\Camera\Inputs</Filter>
+    </ClInclude>
+    <ClInclude Include="src\contrib\OpenEXR.IlmBase\Half\half.h">
+      <Filter>contrib\OpenEXR.IlmBase\Half</Filter>
+    </ClInclude>
+    <ClInclude Include="src\contrib\OpenEXR.IlmBase\Half\halfExport.h">
+      <Filter>contrib\OpenEXR.IlmBase\Half</Filter>
+    </ClInclude>
+    <ClInclude Include="src\contrib\OpenEXR.IlmBase\Half\halfFunction.h">
+      <Filter>contrib\OpenEXR.IlmBase\Half</Filter>
+    </ClInclude>
+    <ClInclude Include="src\contrib\OpenEXR.IlmBase\Half\halfLimits.h">
+      <Filter>contrib\OpenEXR.IlmBase\Half</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>
