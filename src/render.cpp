@@ -30,14 +30,14 @@ float ambient = 0.2f;
 
 //#define GLOBAL_POS_LIGHT
 //#define SKINANDBONES_REF_TEST
-#define TERRAIN_TEST
+//#define TERRAIN_TEST
 
 const char* g_models[] =
 {
     "models\\duck.dae",
     "models\\teapots.dae",
     "models\\hierarchy.lwo",
-    "models\\kwxport_test_vcolors.dae",
+    //"models\\kwxport_test_vcolors.dae",
     "models\\bob.md5mesh",
     //"models\\ladybug\\ladybug.dae",
     //"models\\ladybug\\a\\ladybug-unrot.fbx",
@@ -58,7 +58,7 @@ const char* g_models[] =
     "models\\Lara_Croft\\Lara_Croft.obj",
     "models\\Olga Segova\\olga.obj",
 };
-const char* g_forceModel = "models\\Olga Segova\\olga.obj";
+const char* g_forceModel = "models\\Kabelende\\Cableender.fbx";
 const int IDM_FirstModel = 5000; // seems out of the way of anything we create in resource editor
 HMENU g_modelMenu;
 bool g_forceReload = false;
