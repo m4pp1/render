@@ -26,7 +26,7 @@ Landscape::Landscape(Device* device, const char* heightMap, const char* seaMask)
     , m_sunDistance(25.0f)
     , m_sunHeightBodge(1.6f)
     , m_sunScale(0.25f)
-    , m_sunLuma(50000.0f)
+    , m_sunLuma(500.0f)
 {
     // textures
     m_heightTexture = TextureManager::Load(heightMap, false, true);

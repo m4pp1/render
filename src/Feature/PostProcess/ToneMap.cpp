@@ -140,6 +140,7 @@ private:
 const size_t ToneMapGraph_NumPoints = 64;
 
 ToneMap::ToneMap(Device* device)
+    : m_tau(0.5f)
 {
     std::vector<std::string> defines;
 #ifdef HABLE
@@ -150,10 +151,13 @@ ToneMap::ToneMap(Device* device)
 #endif
     m_effect = new FullScreenEffect(device, "GenericUVVertex.hlsl", "ToneMapPixel.hlsl", defines);
     m_reduceEffect = new FullScreenEffect(device, "CopyVertex.hlsl", "CopyPixel.hlsl", defines);
+    m_adaptedLumEffect = new FullScreenEffect(device, "GenericUVVertex.hlsl", "ToneMapCalcAdaptedLumPixel.hlsl", defines);
 
     m_pixelConstantBuffer = device->CreateConstantBuffer(ResourceName("ToneMapPCB"), NULL, sizeof(PixelConstantBufferData), true);
+    m_adaptedLumConstantBuffer = device->CreateConstantBuffer(ResourceName("ToneMapCalcAdaptedLumPCB"), NULL, sizeof(AdaptedLumPixelConstantBufferData), true);
 
     RebuildReduceTextures(device);
+    m_adaptedLumTarget = device->CreateRenderTarget(ResourceName("adaptedLum"), 1, 1, Device::RenderTargetFormat_ARGB_Float);
     m_lastLowest = device->CreateRenderTarget(ResourceName("lastLowest"), 1, 1, Device::RenderTargetFormat_ARGB_Float);
 
     TextureSamplerSetup samplerSetup;
@@ -161,8 +165,8 @@ ToneMap::ToneMap(Device* device)
     samplerSetup.m_vAddressing = TextureSamplerSetup::Addressing_Clamp;
     m_textureSampler = device->CreateTextureSampler(samplerSetup);
 
-    m_cbCopy.m_maxLum = 0.45f;
-    m_cbCopy.m_lumContribution = 0.5f;
+    m_cbCopy.m_maxLum = 0.65f;
+    m_cbCopy.m_lumContribution = 0.75f;
 #ifdef HABLE
     m_cbCopy.m_a = 0.22f;//0.15f;
     m_cbCopy.m_b = 0.3f;// 0.5f;
@@ -199,6 +203,8 @@ ToneMap::ToneMap(Device* device)
     RegisterRangedFloat("PostProc.ToneMap.D", m_cbCopy.m_d, 0.01f, 10);
 #endif
 
+    RegisterRangedFloat("PostProc.ToneMap.Tau (luminance adaption rate)", m_tau, 0, 1);
+
     m_graph = new Graph(device, ToneMapGraph_NumPoints);
 }
 
@@ -207,14 +213,18 @@ ToneMap::~ToneMap()
     delete m_graph;
 
     delete m_textureSampler;
+
     delete m_pixelConstantBuffer;
+    delete m_adaptedLumConstantBuffer;
 
     delete m_effect;
     delete m_reduceEffect;
+    delete m_adaptedLumEffect;
 
     for (size_t i = 0; i < m_reduceTextures.size(); ++i)
         delete m_reduceTextures[i];
     delete m_lastLowest;
+    delete m_adaptedLumTarget;
 }
 
 void ToneMap::Render(Device* device, Texture* in, Texture* out)
@@ -235,6 +245,26 @@ void ToneMap::Render(Device* device, Texture* in, Texture* out)
         Downscale(device, in);
     }
 
+    // adapt luminance over time
+    {
+        ScopedDebugEvent ev(device, "Adapt Lum");
+
+        AdaptedLumPixelConstantBufferData* cbData = (AdaptedLumPixelConstantBufferData*)device->Map(m_adaptedLumConstantBuffer);
+        cbData->m_dt = 1.0f / 60.0f; // HACK!
+        cbData->m_tau = 0.5f;
+        device->Unmap(m_adaptedLumConstantBuffer);
+        
+        device->SetPixelConstantBuffer(Device::PixelConstantBufferID_PostProcess, m_adaptedLumConstantBuffer);
+
+        Texture* mrt[] = { m_adaptedLumTarget };
+        device->SetRenderTargets(mrt, ARRAY_SIZE(mrt), NULL);
+
+        device->SetPixelShaderResource(0, m_reduceTextures[m_reduceTextures.size() - 1], m_textureSampler);
+        device->SetPixelShaderResource(1, m_lastLowest, m_textureSampler);
+
+        m_adaptedLumEffect->Render(device);
+    }
+
     // apply tonemapping
     {
         ScopedDebugEvent ev(device, "ToneMap");
@@ -245,19 +275,20 @@ void ToneMap::Render(Device* device, Texture* in, Texture* out)
         device->SetRenderTargets(mrt, ARRAY_SIZE(mrt), NULL);
 
         device->SetPixelShaderResource(0, in, m_textureSampler);
-        device->SetPixelShaderResource(1, m_reduceTextures[m_reduceTextures.size() - 1], m_textureSampler);
+        device->SetPixelShaderResource(1, m_adaptedLumTarget, m_textureSampler);
 
         m_effect->Render(device);
     }
 
-    // copy lowest reduce to last frame
+    // copy adapted lum to last frame
     {
         ScopedDebugEvent ev(device, "Update last");
 
         Texture* mrt[] = { m_lastLowest };
         device->SetRenderTargets(mrt, ARRAY_SIZE(mrt), NULL);
 
-        device->SetPixelShaderResource(0, m_reduceTextures[m_reduceTextures.size() - 1], m_textureSampler);
+        //device->SetPixelShaderResource(0, m_reduceTextures[m_reduceTextures.size() - 1], m_textureSampler);
+        device->SetPixelShaderResource(0, m_adaptedLumTarget, m_textureSampler);
 
         device->RenderFullScreenShader(Device::FullScreenShader_Copy);
     }

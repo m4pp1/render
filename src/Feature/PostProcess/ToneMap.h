@@ -31,6 +31,12 @@ private:
     void RenderGraph(Device* device);
     float Tone(float x) const;
 
+    struct AdaptedLumPixelConstantBufferData
+    {
+        float       m_dt;
+        float       m_tau;
+    };
+
     struct PixelConstantBufferData
     {
         float       m_maxLum;
@@ -54,6 +60,11 @@ private:
     std::vector<Texture*> m_reduceTextures;
     Texture* m_lastLowest;
     FullScreenEffect* m_reduceEffect;
+
+    Texture* m_adaptedLumTarget;
+    FullScreenEffect* m_adaptedLumEffect;
+    ConstantBuffer* m_adaptedLumConstantBuffer;
+    float m_tau;
 
     class Graph* m_graph;
 

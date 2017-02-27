@@ -946,5 +946,8 @@
     <FxCompile Include="data\shaders\LandscapeVertex.hlsl">
       <Filter>Shaders\Landscape</Filter>
     </FxCompile>
+    <FxCompile Include="data\shaders\ToneMapCalcAdaptedLumPixel.hlsl">
+      <Filter>Shaders\PostProc</Filter>
+    </FxCompile>
   </ItemGroup>
 </Project>
