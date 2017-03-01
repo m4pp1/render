@@ -141,7 +141,7 @@ private:
 const size_t ToneMapGraph_NumPoints = 64;
 
 ToneMap::ToneMap(Device* device)
-    : m_tau(0.5f)
+    : m_tau(0.85f)
 {
     std::vector<std::string> defines;
 #ifdef HABLE
@@ -260,7 +260,7 @@ void ToneMap::Render(Device* device, Texture* in, Texture* out)
 
         AdaptedLumPixelConstantBufferData* cbData = (AdaptedLumPixelConstantBufferData*)device->Map(m_adaptedLumConstantBuffer);
         cbData->m_dt = 1.0f / 60.0f; // HACK!
-        cbData->m_tau = 0.5f;
+        cbData->m_tau = m_tau;
         device->Unmap(m_adaptedLumConstantBuffer);
         
         device->SetPixelConstantBuffer(Device::PixelConstantBufferID_PostProcess, m_adaptedLumConstantBuffer);
