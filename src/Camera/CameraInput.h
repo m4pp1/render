@@ -15,5 +15,6 @@ namespace CameraInput
 
     void        InitForScene(DirectX::XMVECTOR sceneCentre, float sceneRadius);
     void        Update(Device* device, Camera* camera, float dt);
+    void        NextCamera();
     void        DebugRender(Device* device);
 }

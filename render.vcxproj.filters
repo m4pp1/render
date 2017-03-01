@@ -405,6 +405,9 @@
     <ClCompile Include="src\contrib\OpenEXR.IlmBase\Half\toFloat.cpp">
       <Filter>contrib\OpenEXR.IlmBase\Half</Filter>
     </ClCompile>
+    <ClCompile Include="src\Feature\PostProcess\GodRays.cpp">
+      <Filter>Renderer\Feature\PostProcess</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="src\Device.h">
@@ -876,6 +879,9 @@
     <ClInclude Include="src\contrib\OpenEXR.IlmBase\Half\halfLimits.h">
       <Filter>contrib\OpenEXR.IlmBase\Half</Filter>
     </ClInclude>
+    <ClInclude Include="src\Feature\PostProcess\GodRays.h">
+      <Filter>Renderer\Feature\PostProcess</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <None Include="src\contrib\assimp\include\color4.inl">
@@ -971,6 +977,9 @@
       <Filter>Shaders\Landscape</Filter>
     </FxCompile>
     <FxCompile Include="data\shaders\ToneMapCalcAdaptedLumPixel.hlsl">
+      <Filter>Shaders\PostProc</Filter>
+    </FxCompile>
+    <FxCompile Include="data\shaders\GodRaysPixel.hlsl">
       <Filter>Shaders\PostProc</Filter>
     </FxCompile>
   </ItemGroup>

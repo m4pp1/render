@@ -45,6 +45,7 @@ void CameraInput::Init()
 void CameraInput::SetRot(const DirectX::XMFLOAT3& rot)
 {
     g_orbitCameraInput.SetRot(rot);
+    g_flyCameraInput.SetRot(rot);
 }
 
 void CameraInput::SetZoom(const float zoom)
@@ -85,22 +86,7 @@ void CameraInput::Update(Device* device, Camera* camera, float dt)
 
     // handle cycle through cameras
     if (Input::Pressed(' '))
-    {
-        std::vector<BaseCameraInput*>::iterator iter = std::find(g_allCameras.begin(), g_allCameras.end(), g_activeCameraInput);
-        assert(iter != g_allCameras.end());
-
-        while(true)
-        {
-            if (*iter != g_activeCameraInput)
-            {
-                g_activeCameraInput = *iter;
-                break;
-            }
-
-            if (++iter == g_allCameras.end())
-                iter = g_allCameras.begin();
-        }
-    }
+        NextCamera();
 
     // update camera for next frame
     BaseCameraInput::CommonCameraData commonData;
@@ -112,6 +98,24 @@ void CameraInput::Update(Device* device, Camera* camera, float dt)
 
     // finally, update the camera with the new variables
     g_activeCameraInput->UpdateCameraFromVars(camera);
+}
+
+void CameraInput::NextCamera()
+{
+    std::vector<BaseCameraInput*>::iterator iter = std::find(g_allCameras.begin(), g_allCameras.end(), g_activeCameraInput);
+    assert(iter != g_allCameras.end());
+
+    while (true)
+    {
+        if (*iter != g_activeCameraInput)
+        {
+            g_activeCameraInput = *iter;
+            break;
+        }
+
+        if (++iter == g_allCameras.end())
+            iter = g_allCameras.begin();
+    }
 }
 
 void CameraInput::DebugRender(Device* device)

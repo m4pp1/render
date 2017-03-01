@@ -12,6 +12,7 @@
     #define USE_SSAO
     #define TOON
     #define ANTI_ALIAS
+    #define GOD_RAYS
 #endif
 
 #define BLOOM

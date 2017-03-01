@@ -40,6 +40,7 @@
 #include "Feature/PostProcess/Toon.h"
 #include "Feature/PostProcess/ToneMap.h"
 #include "Feature/PostProcess/SSAO.h"
+#include "Feature/PostProcess/GodRays.h"
 #include "DeviceOptions.h"
 
 #include "contrib/DirectXTex/src/WICTextureLoader.h" // something portable accross win7 to win10 which also supports jpg
@@ -149,6 +150,7 @@ Device::Device(HWND hWnd, const unsigned int width, const unsigned int height, c
     CreateNullCamera();
     CreateDefaultRasterizerState();
     CreateDefaultBlendState();
+    CreateNullTextureAndSampler();
     CreateFullScreenShaders();
 
     m_materialManager = new MaterialManager;
@@ -170,6 +172,12 @@ Device::Device(HWND hWnd, const unsigned int width, const unsigned int height, c
     #ifdef USE_SSAO
     assert(m_deferredLighting);
     m_effectStack->AddPostProcess(this, new SSAO(this, m_depthStencilTexture, m_deferredLighting->GetNormal()), true);
+    #endif
+
+    #ifdef GOD_RAYS
+    assert(m_deferredLighting);
+    m_godRays = new GodRays(this, m_depthStencilTexture); // nb. will be deleted by EffectStack
+    m_effectStack->AddPostProcess(this, m_godRays);
     #endif
 
     #ifdef TOON
@@ -221,6 +229,10 @@ Device::~Device()
     // CreateDefaultBlendState
     assert(m_blendStateStack.size() == 1);
     delete m_defaultBlendState;
+
+    // CreateNullTextureAndSampler
+    delete m_nullTexture;
+    delete m_nullSampler;
 
     // CreateDefaultRasterizerState
     assert(m_rasteriserStateStack.size() == 1);
@@ -375,7 +387,7 @@ void Device::CreateBackBuffer()
 
 void Device::SetRenderTargets(Texture** renderTargets, unsigned int numRenderTargets, Texture* depthStencil, const bool readOnlyDepthStencil)
 {
-    ID3D11RenderTargetView* rtView[MaxRenderTargets];
+    ID3D11RenderTargetView* rtView[MaxRenderTargets] = { 0 };
     assert(numRenderTargets <= MaxRenderTargets);
 
     for (unsigned int i = 0; i < numRenderTargets; ++i)
@@ -396,7 +408,7 @@ void Device::SetRenderTargets(Texture** renderTargets, unsigned int numRenderTar
         dsView = readOnlyDepthStencil ? deviceDepthStencil->m_depthStencilViewReadOnly : deviceDepthStencil->m_depthStencilView;
     }
 
-    InternalSetRenderTargets(numRenderTargets, &rtView[0], dsView);
+    InternalSetRenderTargets(MaxRenderTargets, &rtView[0], dsView);
 }
 
 void Device::InternalSetRenderTargets(UINT numViews, ID3D11RenderTargetView *const *ppRenderTargetViews, ID3D11DepthStencilView *pDepthStencilView)
@@ -497,6 +509,14 @@ void Device::CreateDefaultBlendState()
     BlendStateSetup defaultBlendState;
     m_defaultBlendState = CreateBlendState(ResourceName("defaultBS"), defaultBlendState);
     PushBlendState(m_defaultBlendState);
+}
+
+void Device::CreateNullTextureAndSampler()
+{
+    m_nullTexture = CreateRenderTarget(ResourceName("NullTexture"), 1, 1, RenderTargetFormat_ARGB_U8);
+    
+    TextureSamplerSetup tsSetup;
+    m_nullSampler = CreateTextureSampler(tsSetup); // TODO: CreateTextureSampler should probably take a ResourceName (also we should probably expose a default interpolating sampler)
 }
 
 void Device::CreateFullScreenShaders()
@@ -1658,6 +1678,12 @@ void Device::SetVertexShaderResource(const UINT slot, Texture* texture, TextureS
 
 void Device::SetPixelShaderResource(const UINT slot, Texture* texture, TextureSampler* sampler)
 {
+    if (texture == NULL)
+    {
+        texture = m_nullTexture;
+        sampler = m_nullSampler;
+    }
+
     DX11Texture* nativeTexture = (DX11Texture*)texture;
     DX11TextureSampler* nativeSampler = (DX11TextureSampler*)sampler;
 
@@ -1825,6 +1851,13 @@ void Device::Present()
     }
 
     m_swapChain->Present(1, 0);
+}
+
+void Device::SetSunPosition(const DirectX::XMFLOAT3& sunPosition, float radius)
+{
+#ifdef GOD_RAYS
+    m_godRays->SetSunPosition(sunPosition, radius);
+#endif
 }
 
 void Device::RebuildAllShaders()

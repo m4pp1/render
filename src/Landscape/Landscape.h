@@ -19,15 +19,17 @@ public:
     Landscape(Device* device, const char* heightMap, const char* seaMask);
     ~Landscape();
 
-    void            Update(const float dt);
+    void            Update(const float dt, const DirectX::XMFLOAT3& globalLightVector);
 
-    void            RenderSky(Device* device, const DirectX::XMFLOAT3& globalLightVector);
+    void            RenderSky(Device* device);
     void            RenderTerrain(Device* device);
     void            RenderWater(Device* device);
 
     virtual void    TweakEventRaised(int id) { RebuildConstantBuffers(); }
 
     void            RebuildAllShaders(Device* device);
+
+    const DirectX::XMFLOAT3& GetSunPosition() const { return m_sunPosition; }
 
 private:
     void            RenderCommon(Device* device);
@@ -63,4 +65,5 @@ private:
     float               m_sunHeightBodge;
     float               m_sunScale;
     float               m_sunLuma;
+    DirectX::XMFLOAT3   m_sunPosition;
 };

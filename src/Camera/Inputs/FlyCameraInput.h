@@ -9,6 +9,7 @@ public:
 
     void Init();
     void SetPos(const DirectX::XMFLOAT3& pos) { m_cameraPos = pos; }
+    void SetRot(const DirectX::XMFLOAT3& rot) { m_cameraRot = rot; }
 
     void InitForScene(DirectX::XMVECTOR sceneCentre, float sceneRadius);
     void UpdateCameraFromVars(Camera* camera);
@@ -18,6 +19,8 @@ public:
 private:
     DirectX::XMFLOAT3   m_cameraPos;
     DirectX::XMFLOAT3   m_cameraRot;
+
+    // create from m_cameraRot
     DirectX::XMFLOAT3   m_cameraLook;
     DirectX::XMFLOAT3   m_cameraRight;
 };

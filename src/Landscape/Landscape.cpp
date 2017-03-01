@@ -122,9 +122,19 @@ Landscape::~Landscape()
     TextureManager::Free(m_roughnessTexture);
 }
 
-void Landscape::Update(const float dt)
+void Landscape::Update(const float dt, const DirectX::XMFLOAT3& globalLightVector)
 {
     m_water->Update(dt);
+
+    DirectX::XMFLOAT3 pos(globalLightVector);
+    pos.x *= m_sunDistance;
+    pos.y *= m_sunDistance;
+    pos.z *= m_sunDistance;
+
+    if (m_sunHeightBodge)
+        pos.y = m_sunHeightBodge; // interim hack
+
+    m_sunPosition = pos;
 }
 
 void Landscape::RenderCommon(Device* device)
@@ -138,8 +148,10 @@ void Landscape::RenderCommon(Device* device)
     device->SetVertexConstantBuffer(Device::VertexConstantBufferID_LandscapeShared, m_vertexConstantBuffer);
 }
 
-void Landscape::RenderSky(Device* device, const DirectX::XMFLOAT3& globalLightVector)
+void Landscape::RenderSky(Device* device)
 {
+    device->SetSunPosition(m_sunPosition, m_sunScale);
+
     device->PushDepthStencilState(m_skyDepthStencilState, 0);
 
     {
@@ -163,16 +175,8 @@ void Landscape::RenderSky(Device* device, const DirectX::XMFLOAT3& globalLightVe
     {
         ScopedDebugEvent marker(device, "Sun");
 
-        DirectX::XMFLOAT3 pos(globalLightVector);
-        pos.x *= m_sunDistance;
-        pos.y *= m_sunDistance;
-        pos.z *= m_sunDistance;
-
-        if (m_sunHeightBodge)
-            pos.y = m_sunHeightBodge; // interim hack
-
         DirectX::XMMATRIX matrix = DirectX::XMMatrixScaling(m_sunScale, m_sunScale, m_sunScale);
-        matrix *= DirectX::XMMatrixTranslationFromVector(DirectX::XMLoadFloat3(&pos));
+        matrix *= DirectX::XMMatrixTranslationFromVector(DirectX::XMLoadFloat3(&m_sunPosition));
         m_sun->Render(device, matrix);
     }
 

@@ -32,6 +32,7 @@ class DeferredLighting;
 class FullScreenEffect;
 class PostProcessStack;
 class ToneMap;
+class GodRays;
 
 class Device
 {
@@ -216,6 +217,7 @@ public:
 
     void Present();
 
+    void SetSunPosition(const DirectX::XMFLOAT3& sunPosition, float radius);
     void RebuildAllShaders();
 
 protected:
@@ -238,6 +240,7 @@ private:
     void CreateNullCamera();
     void CreateDefaultRasterizerState();
     void CreateDefaultBlendState();
+    void CreateNullTextureAndSampler();
 
     void CreateFullScreenShaders();
     void DestroyFullScreenShaders();
@@ -362,6 +365,10 @@ private:
     PostProcessStack* m_effectStack;
     DeferredLighting* m_deferredLighting;
     ToneMap* m_toneMap;
+    GodRays* m_godRays;
+
+    Texture* m_nullTexture;
+    TextureSampler* m_nullSampler;
 };
 
 class ScopedDebugEvent
