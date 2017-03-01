@@ -14,5 +14,6 @@ public:
 
     virtual const Device::RenderTargetFormat GetFormat() const;
     virtual const char* GetName() const = 0;
+    virtual bool ShouldBeRendered(Device* device) const { return true; } // nb. tweakable checked BEFORE this (ie. elsewhere)
     virtual void Render(Device* device, Texture* source, Texture* target) = 0;
 };

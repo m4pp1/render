@@ -6,6 +6,11 @@
 #include "Texture/Texture.h"
 #include "Device.h"
 
+bool PostProcessStack::StackItem::Enabled(Device* device) const
+{
+    return m_enabled && m_effect->ShouldBeRendered(device);
+}
+
 PostProcessStack::PostProcessStack(Texture* backBuffer)
     :   m_backBuffer(backBuffer)
 {
@@ -51,11 +56,11 @@ void PostProcessStack::AddPostProcess(Device* device, PostProcess* effect, const
     #endif
 }
 
-Texture* PostProcessStack::GetHead()
+Texture* PostProcessStack::GetHead(Device* device)
 {
     for (unsigned int i = 0; i < m_stack.size(); ++i)
     {
-        if (m_stack[i].m_enabled)
+        if (m_stack[i].Enabled(device))
             return m_stack[i].m_texture;
     }
 
@@ -68,23 +73,23 @@ void PostProcessStack::Render(Device* device)
     {
         StackItem& item = m_stack[i];
 
-        if (item.m_enabled)
+        if (item.Enabled(device))
         {
             Texture* source = item.m_texture;
-            Texture* target = GetTargetFor(i);
+            Texture* target = GetTargetFor(device, i);
 
             item.m_effect->Render(device, source, target);
         }
     }
 }
 
-Texture* PostProcessStack::GetTargetFor(int stackItemIndex) const
+Texture* PostProcessStack::GetTargetFor(Device* device, int stackItemIndex) const
 {
     for (; stackItemIndex != m_stack.size() - 1; ++stackItemIndex)
     {
         const StackItem& nextStackItem = m_stack[stackItemIndex + 1];
 
-        if (nextStackItem.m_enabled)
+        if (nextStackItem.Enabled(device))
             return nextStackItem.m_texture;
     }
 

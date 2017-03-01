@@ -75,6 +75,22 @@ GodRays::~GodRays()
     delete m_buildOcclusionDepthStencilState;
 }
 
+void GodRays::SetSunPosition(const DirectX::XMFLOAT3& sunPosition, float sunRadius)
+{
+    m_sunPosition = sunPosition;
+    m_sunRadius = sunRadius;
+}
+
+bool GodRays::ShouldBeRendered(Device* device) const
+{
+    // check it's in front of us
+    DirectX::XMVECTOR sunVec = DirectX::XMLoadFloat3(&m_sunPosition);
+    sunVec = DirectX::XMVector3TransformCoord(sunVec, device->GetCamera()->GetViewMatrix());
+    bool enabled = (DirectX::XMVectorGetZ(sunVec) > 0);
+
+    return enabled;
+}
+
 void GodRays::Render(Device* device, Texture* in, Texture* out)
 {
     ScopedDebugEvent ev(device, "GodRays");

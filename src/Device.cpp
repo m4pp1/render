@@ -1239,7 +1239,7 @@ void Device::BeginFrame()
     // set the render target as the back buffer
     assert(m_depthStencilTexture);
 
-    Texture* head = m_effectStack->GetHead();
+    Texture* head = m_effectStack->GetHead(this);
     Texture* mrt[] = { head };
     SetRenderTargets(mrt, ARRAY_SIZE(mrt), m_depthStencilTexture);
 
@@ -1268,7 +1268,7 @@ void Device::ClearRenderTarget(Texture* texture, float* clearColour4)
     bool srgbise = dxTexture->m_format == DXGI_FORMAT_R8G8B8A8_UNORM_SRGB;
 
     #ifdef DEFERRED_LIGHTING
-    Texture* effectHeadTexture = m_effectStack->GetHead();
+    Texture* effectHeadTexture = m_effectStack->GetHead(this);
     DX11RenderTargetTexture* deviceHeadTexture = (DX11RenderTargetTexture*)effectHeadTexture;
 
     if (texture->GetName() == "DeferredDiffuse" /*&& deviceHeadTexture->m_format == DXGI_FORMAT_R8G8B8A8_UNORM_SRGB*/)
@@ -1816,7 +1816,7 @@ void Device::CopyTexture(Texture* src, Texture* dst)
 void Device::ApplyDeferredLighting()
 {
 #ifdef DEFERRED_LIGHTING
-    Texture* target = m_effectStack->GetHead(); // backbuffer if stack empty, else first target on stack
+    Texture* target = m_effectStack->GetHead(this); // backbuffer if stack empty, else first target on stack
 
     m_deferredLighting->ApplyLighting(target, m_depthStencilTexture);
 #endif

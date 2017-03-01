@@ -59,7 +59,7 @@ const char* g_models[] =
     "models\\Lara_Croft\\Lara_Croft.obj",
     "models\\Olga Segova\\olga.obj",
 };
-const char* g_forceModel = "models\\Kabelende\\Cableender.fbx";
+const char* g_forceModel = "models\\acc\\PC_Orelov.psk";
 const int IDM_FirstModel = 5000; // seems out of the way of anything we create in resource editor
 HMENU g_modelMenu;
 bool g_forceReload = false;
@@ -281,7 +281,7 @@ redo:
         Landscape landscape(&device, "0011-emergent-landscapes-blur.jpg", "seamask-blur.tga");
 
         #ifdef TERRAIN_TEST_GOD_RAYS
-        CameraInput::SetRot(DirectX::XMFLOAT3(/*0.78f, 0.0f, 0.02f*/16.64f, 0.0f, 0.23f));
+        CameraInput::SetRot(DirectX::XMFLOAT3(/*0.78f, 0.0f, 0.02f*/7.55f, 0.0f, 0.12f));
         CameraInput::SetZoom(15.5f);
         CameraInput::NextCamera();
         #else
@@ -360,7 +360,7 @@ redo:
 
         #ifdef TERRAIN_TEST
             #ifdef TERRAIN_TEST_GOD_RAYS
-            CameraInput::SetPos(DirectX::XMFLOAT3(/*2.01f, 0.37f, 0.88f*/-3.19f, 0.72f, -2.01f));
+            CameraInput::SetPos(DirectX::XMFLOAT3(/*2.01f, 0.37f, 0.88f*/-5.65f, 0.38f, 1.67f));
             #else
             CameraInput::SetPos(DirectX::XMFLOAT3(0, 1.0f, 0));
             #endif

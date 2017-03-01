@@ -17,9 +17,10 @@ public:
     GodRays(Device* device, Texture* depthStencilBuffer);
     ~GodRays();
 
-    void SetSunPosition(const DirectX::XMFLOAT3& sunPosition, float sunRadius) { m_sunPosition = sunPosition; m_sunRadius = sunRadius; }
+    void SetSunPosition(const DirectX::XMFLOAT3& sunPosition, float sunRadius);
 
     virtual const char* GetName() const { return "GodRays"; }
+    virtual bool ShouldBeRendered(Device* device) const;
     virtual void Render(Device* device, Texture* in, Texture* out);
 
     virtual void TweakEventRaised(int id) { RebuildPixelConstantBuffer(); }

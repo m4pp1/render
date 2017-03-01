@@ -15,7 +15,7 @@ public:
 
     void AddPostProcess(Device* device, PostProcess* effect, const bool enabled = true);
 
-    Texture* GetHead();
+    Texture* GetHead(Device* device);
 
     void Render(Device* device);
 
@@ -24,6 +24,8 @@ private:
 
     struct StackItem
     {
+        bool Enabled(Device* device) const;
+
         PostProcess* m_effect;
         Texture* m_texture; // ultimately we can be more efficient than this, by just creating a couple and toggling
         bool m_enabled;
@@ -31,7 +33,7 @@ private:
     typedef std::vector<StackItem> StackItemVector;
 
 private:
-    Texture* GetTargetFor(int stackItem) const;
+    Texture* GetTargetFor(Device* device, int stackItem) const;
 
     StackItemVector m_stack;
     Texture* m_backBuffer;
