@@ -39,8 +39,8 @@ float4 main(PS_INPUT Input) : SV_TARGET
 {
 #if 1
     float2 uvR = Distort(Input.uv, scale.x);
-    float2 uvG = uvR;//Input.uv;
-    float2 uvB = Distort(Input.uv, scale.y);
+    float2 uvG = Distort(Input.uv, scale.y);
+    float2 uvB = uvG;
 
     float3 colour;
 
