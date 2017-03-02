@@ -58,4 +58,18 @@ namespace FileSystem
         name = foundSlash + 1;
         ext = foundExt + 1;
     }
+
+    bool Exists(const std::string& filename)
+    {
+        bool exists = false;
+
+        FILE* fin;
+        if (fopen_s(&fin, filename.c_str(), "rb") == 0)
+        {
+            exists = true;
+            fclose(fin);
+        }
+
+        return exists;
+    }
 }

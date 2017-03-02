@@ -11,6 +11,7 @@ enum AssImpLoaderHacks
     AlexWithGarbageDiffuse,
     LaraCroftNormalsMarkedAsHeightMaps,
     OlgaZeroSpecular,
+    WitcherAsset,
 
     num_AssImpLoaderHacks
 };

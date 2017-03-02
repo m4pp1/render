@@ -1,5 +1,6 @@
 #include "stdafx.h"
 #include "Loader/AssImp/AssImpLoaderHacks.h"
+#include "System/FileSystem.h"
 
 AssImpLoaderHacks g_assImpLoaderHack;
 
@@ -39,6 +40,14 @@ void AssImpLoaderHack_Set(const char* sceneFilename)
     else if (!strcmp(sceneFilename, "olga.obj"))
     {
         g_assImpLoaderHack = OlgaZeroSpecular;
+    }
+    else
+    {
+        std::string path = FileSystem::GetCWD();
+        if (path.find("witcher3") != std::string::npos)
+        {
+            g_assImpLoaderHack = WitcherAsset;
+        }
     }
 }
 

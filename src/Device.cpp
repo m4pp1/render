@@ -548,7 +548,7 @@ void Device::RenderFullScreenShader(FullScreenShader fullScreenShader)
     m_fullScreenShader[fullScreenShader]->Render(this);
 }
 
-Texture* Device::CreateTexture(const std::string& filename, const bool isCubeMap, const bool forceLinear)
+Texture* Device::CreateTexture(const std::string& filename, const bool isCubeMap, const bool forceLinear, const bool forceWICLoader)
 {
     if (isCubeMap)
     {
@@ -584,7 +584,7 @@ Texture* Device::CreateTexture(const std::string& filename, const bool isCubeMap
             std::wstring wName;
             wName.assign(sideName.begin(), sideName.end());
 
-            result[i] = LoadTexture(wName.c_str(), forceLinear);
+            result[i] = LoadTexture(wName.c_str(), forceLinear, forceWICLoader);
             assert(result[i].view);
 
             if (i == 0)
@@ -656,7 +656,7 @@ Texture* Device::CreateTexture(const std::string& filename, const bool isCubeMap
             if (*iter == '\\')
                 *iter = '/';
 
-        LoadTextureResult result = LoadTexture(wName.c_str(), forceLinear);
+        LoadTextureResult result = LoadTexture(wName.c_str(), forceLinear, forceWICLoader);
 
         if (result.view)
         {
@@ -863,7 +863,7 @@ Material* Device::CreateMaterial(const MaterialSetup& setup)
     return new DX11Material(setup);
 }
 
-Device::LoadTextureResult Device::LoadTexture(LPCTSTR srcFile, const bool forceLinear)
+Device::LoadTextureResult Device::LoadTexture(LPCTSTR srcFile, const bool forceLinear, const bool forceWICLoader)
 {
     Device::LoadTextureResult result;
 
@@ -880,7 +880,7 @@ Device::LoadTextureResult Device::LoadTexture(LPCTSTR srcFile, const bool forceL
     bool isTGA = (wcslen(srcFile) > 4 && !wcscmp(tail - 4, L".tga"));
     bool isDDS = (wcslen(srcFile) > 4 && !wcscmp(tail - 4, L".dds"));
 
-    if (isTGA || isDDS)
+    if ((isTGA || isDDS) && !forceWICLoader)
     {
         DirectX::ScratchImage scratch;
         DirectX::TexMetadata meta;

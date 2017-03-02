@@ -3,8 +3,10 @@
 #include "Material/MaterialSetup.h"
 #include "Material/Material.h"
 #include "Material/Material.inl"
+#include "Texture/Texture.h"
 #include "DebugUtil/Log.h"
 #include "Loader/AssImp/AssImpLoaderHacks.h"
+#include "System/FileSystem.h"
 
 #include "contrib/assimp/include/material.h"
 
@@ -117,6 +119,12 @@ Material* AssImpLoadMaterial(aiMaterial* data, const std::string& name)
                 float shininessStrength;
                 if (data->Get(AI_MATKEY_SHININESS, shininessStrength) == aiReturn_SUCCESS)
                 {
+                    if (shininessStrength == 0)
+                    {
+                        shininessStrength = 20.0f;
+                        Log("%s: hacked zero shininessStrength to %.02f\n", materialSetup.m_name.c_str(), shininessStrength);
+                    }
+
                     pixelData->m_matSpecularColourShininess.w = shininessStrength; // the lower the number, the quicker we go to white
                 }
 
@@ -279,6 +287,36 @@ Material* AssImpLoadMaterial(aiMaterial* data, const std::string& name)
             pixelData->m_matSpecularColourShininess.x = spec;
             pixelData->m_matSpecularColourShininess.y = spec;
             pixelData->m_matSpecularColourShininess.z = spec;
+        }
+
+        if (AssImpLoaderHack_Get() == WitcherAsset)
+        {
+            const MaterialSlotData* diffuseSlotData  = material->GetMaterialSlotData(MaterialSlotID_Diffuse0);
+            const MaterialSlotData* normalSlotData   = material->GetMaterialSlotData(MaterialSlotID_Normal0);
+
+            if (diffuseSlotData && !normalSlotData)
+            {
+                std::string textureName = diffuseSlotData->m_texture->GetName();
+
+                size_t slashOffset = textureName.find_last_of('/');
+                if (slashOffset != std::string::npos)
+                {
+                    textureName = textureName.substr(slashOffset + 1);
+                }
+
+                size_t offset = textureName.find("d01.png");
+                if (offset != std::string::npos)
+                {
+                    TextureSetup textureSetup;
+                    textureSetup.m_path = textureName.replace(offset, 7, "n01.dds");
+                    textureSetup.m_forceWICLoader = true;
+
+                    if (FileSystem::Exists(textureSetup.m_path))
+                    {
+                        material->SetMaterialSlotData(MaterialSlotID_Normal0, textureSetup);
+                    }
+                }
+            }
         }
 
         // finalise

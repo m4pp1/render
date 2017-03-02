@@ -85,6 +85,17 @@ void RecursiveImport(const char* filename, const aiScene* srcScene, const aiNode
 
     for (unsigned int i = 0; i < srcNode->mNumChildren; ++i)
     {
+        if (AssImpLoaderHack_Get() == WitcherAsset)
+        {
+            // witcher assets have a lot of repetition for reusable parts, then two full low-lod models at the end
+            #if 1
+            i = srcNode->mNumChildren - 1; 
+            #else
+            if (i == 6)
+                break; // skip after first N assets
+            #endif
+        }
+
         const aiNode* srcChild = srcNode->mChildren[i];
         SceneObject* dstChild = CreateSceneObject(srcScene, srcChild, dstParent, resourceLoadFlags);
 
@@ -148,6 +159,13 @@ void AssImpLoadScene(const char* filename, SceneObject* attachObject, unsigned i
             DirectX::XMMATRIX newMatrix = DirectX::XMMatrixMultiply(matrix, scaleMatrix);
 
             attachObject->SetLocalMatrix(newMatrix);
+        }
+        else if (AssImpLoaderHack_Get() == WitcherAsset)
+        {
+            DirectX::XMMATRIX matrix = attachObject->GetLocalMatrix();
+            matrix *= DirectX::XMMatrixRotationX((float)M_PI / 2.0f); // so default rotation rotates around waist
+            matrix *= DirectX::XMMatrixRotationY((float)M_PI); // so the model faces us by default
+            attachObject->SetLocalMatrix(matrix);
         }
 
         aiReleaseImport(scene);

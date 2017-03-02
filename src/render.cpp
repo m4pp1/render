@@ -60,7 +60,7 @@ const char* g_models[] =
     "models\\Olga Segova\\olga.obj",
     "models\\witcher3\\triss1_export\\triss1.obj",
 };
-const char* g_forceModel = "models\\acc\\PC_Orelov.psk"/*"models\\witcher3\\triss1_export\\triss1.obj"*/;
+const char* g_forceModel = /*"models\\acc\\PC_Orelov.psk"*/"models\\witcher3\\triss1_export\\triss1.obj";
 const int IDM_FirstModel = 5000; // seems out of the way of anything we create in resource editor
 HMENU g_modelMenu;
 bool g_forceReload = false;

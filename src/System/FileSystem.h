@@ -14,4 +14,5 @@ namespace FileSystem
     void PopCWD();
 
     void SplitFilename(const std::string& input, std::string& dir, std::string& name, std::string& ext);
+    bool Exists(const std::string& filename);
 }
