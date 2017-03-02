@@ -30,7 +30,7 @@ float ambient = 0.2f;
 
 //#define GLOBAL_POS_LIGHT
 //#define SKINANDBONES_REF_TEST
-#define TERRAIN_TEST
+//#define TERRAIN_TEST
 #define TERRAIN_TEST_GOD_RAYS
 
 const char* g_models[] =
@@ -58,8 +58,9 @@ const char* g_models[] =
     "models\\monkey\\monkey.obj",
     "models\\Lara_Croft\\Lara_Croft.obj",
     "models\\Olga Segova\\olga.obj",
+    "models\\witcher3\\triss1_export\\triss1.obj",
 };
-const char* g_forceModel = "models\\acc\\PC_Orelov.psk";
+const char* g_forceModel = "models\\acc\\PC_Orelov.psk"/*"models\\witcher3\\triss1_export\\triss1.obj"*/;
 const int IDM_FirstModel = 5000; // seems out of the way of anything we create in resource editor
 HMENU g_modelMenu;
 bool g_forceReload = false;
@@ -290,6 +291,8 @@ redo:
         #endif
 
         CameraInput::SetupForTerrain();
+
+        device.HACK_EnableGodRays(true);
 #else
         device.HACK_SetToneMapLumContrib(0);
         ambient = 0.2f;

@@ -56,6 +56,20 @@ void PostProcessStack::AddPostProcess(Device* device, PostProcess* effect, const
     #endif
 }
 
+void PostProcessStack::SetPostProcessEnabled(PostProcess* effect, bool enabled)
+{
+    for(std::vector<StackItem>::iterator iter = m_stack.begin(); iter != m_stack.end(); ++iter)
+    {
+        if (iter->m_effect == effect)
+        {
+            iter->m_enabled = enabled;
+            return;
+        }
+    }
+
+    assert(false);
+}
+
 Texture* PostProcessStack::GetHead(Device* device)
 {
     for (unsigned int i = 0; i < m_stack.size(); ++i)

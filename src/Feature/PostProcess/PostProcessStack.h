@@ -14,6 +14,7 @@ public:
     ~PostProcessStack();
 
     void AddPostProcess(Device* device, PostProcess* effect, const bool enabled = true);
+    void SetPostProcessEnabled(PostProcess* effect, bool enabled);
 
     Texture* GetHead(Device* device);
 

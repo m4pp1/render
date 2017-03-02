@@ -177,7 +177,7 @@ Device::Device(HWND hWnd, const unsigned int width, const unsigned int height, c
     #ifdef GOD_RAYS
     assert(m_deferredLighting);
     m_godRays = new GodRays(this, m_depthStencilTexture); // nb. will be deleted by EffectStack
-    m_effectStack->AddPostProcess(this, m_godRays);
+    m_effectStack->AddPostProcess(this, m_godRays, false);
     #endif
 
     #ifdef TOON
@@ -292,6 +292,11 @@ Device::~Device()
 void Device::HACK_SetToneMapLumContrib(float value)
 {
     m_toneMap->SetLumContrib(value);
+}
+
+void Device::HACK_EnableGodRays(bool value)
+{
+    m_effectStack->SetPostProcessEnabled(m_godRays, value);
 }
 
 void Device::CreateSwapChain(HWND hWnd)
