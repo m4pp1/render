@@ -333,8 +333,8 @@ bool ReadMesh(const LoadContext& ctx, const CookedData& cookedData, const MeshIn
 
     fseek(bufferFin, cookedData.indexBufferOffs + bufferInfo.indicesOffset + firstIndexOffset * 2, SEEK_SET);
     std::vector<UINT> indices;
-    indices.resize(/*cookedData.indexBufferSize*/meshInfo.numIndices);
-    for (u32 i = 0; i < /*cookedData.indexBufferSize*/meshInfo.numIndices; ++i)
+    indices.resize(meshInfo.numIndices);
+    for (u32 i = 0; i < meshInfo.numIndices; ++i)
     {
         u16 idx;
         fread(&idx, sizeof(u16), 1, bufferFin);
