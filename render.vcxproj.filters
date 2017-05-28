@@ -140,6 +140,9 @@
     <Filter Include="contrib\OpenEXR.IlmBase\Half">
       <UniqueIdentifier>{748f7c0c-5ea4-489b-9411-0f3b6d5a472e}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Renderer\Loader\W2Mesh">
+      <UniqueIdentifier>{6b0d8d1e-c946-4a23-8b7b-216ad7019cc4}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <Text Include="ReadMe.txt" />
@@ -407,6 +410,21 @@
     </ClCompile>
     <ClCompile Include="src\Feature\PostProcess\GodRays.cpp">
       <Filter>Renderer\Feature\PostProcess</Filter>
+    </ClCompile>
+    <ClCompile Include="src\Loader\W2Mesh\W2MeshLoader.cpp">
+      <Filter>Renderer\Loader\W2Mesh</Filter>
+    </ClCompile>
+    <ClCompile Include="src\Loader\W2Mesh\W2MeshCommon.cpp">
+      <Filter>Renderer\Loader\W2Mesh</Filter>
+    </ClCompile>
+    <ClCompile Include="src\Loader\W2Mesh\W2MeshMaterial.cpp">
+      <Filter>Renderer\Loader\W2Mesh</Filter>
+    </ClCompile>
+    <ClCompile Include="src\Loader\W2Mesh\W2MeshMesh.cpp">
+      <Filter>Renderer\Loader\W2Mesh</Filter>
+    </ClCompile>
+    <ClCompile Include="src\Loader\W2Mesh\W2MeshSkeleton.cpp">
+      <Filter>Renderer\Loader\W2Mesh</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
@@ -881,6 +899,24 @@
     </ClInclude>
     <ClInclude Include="src\Feature\PostProcess\GodRays.h">
       <Filter>Renderer\Feature\PostProcess</Filter>
+    </ClInclude>
+    <ClInclude Include="src\Loader\W2Mesh\W2MeshLoader.h">
+      <Filter>Renderer\Loader\W2Mesh</Filter>
+    </ClInclude>
+    <ClInclude Include="src\Loader\W2Mesh\W2MeshCommon.h">
+      <Filter>Renderer\Loader\W2Mesh</Filter>
+    </ClInclude>
+    <ClInclude Include="src\System\Types.h">
+      <Filter>Renderer\System</Filter>
+    </ClInclude>
+    <ClInclude Include="src\Loader\W2Mesh\W2MeshMaterial.h">
+      <Filter>Renderer\Loader\W2Mesh</Filter>
+    </ClInclude>
+    <ClInclude Include="src\Loader\W2Mesh\W2MeshMesh.h">
+      <Filter>Renderer\Loader\W2Mesh</Filter>
+    </ClInclude>
+    <ClInclude Include="src\Loader\W2Mesh\W2MeshSkeleton.h">
+      <Filter>Renderer\Loader\W2Mesh</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>

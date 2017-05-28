@@ -1,0 +1,682 @@
+C:\witcherex\Uncooked\characters\models\main_npc\triss
+  h_01_wa__triss/
+    c_01_wa__triss.w2mesh   # hair incl. bunches. refs hair_long_03_d01/n01 detailshift_hair_01.png
+    c_02_wa__triss.w2mesh   # more?
+    h_01_wa__triss.w2mesh   # head: h_01_wa__triss_a01.png, h_01_wa__triss_d01.png, h_01_wa__triss_n01.png
+                            # white in their viewer
+    h_02_wa__triss_tortured.w2mesh  # same, but with h_01_wa__triss_d02.png
+    h_03_wa__triss_blood.w2mesh     # h_01_wa__triss_d03.png blood splatter on face
+    he_01_wa__triss.w2mesh          # looks a bit like bunches. no materials
+  model/
+    body_01_wa__triss.w2mesh        # mat1: body_01_wa__triss_n01.png body_01_wa__triss_d01.png body_01_wa__triss_a01.png
+                                    #  C:\witcherex\Uncooked\characters\models\common\textures\detailmaps_pbr\
+                                    #  detailmap_cloth_02.png detailmap_cloth_01.png
+                                    # mat2: more detail maps and tile info: 
+    body_01_wa__triss_hooded.w2mesh # same but without the neck of jacket
+    body_01_wa__triss_sleeve.w2mesh # sleeve models
+    body_02_wa__triss.w2mesh        # underwear
+    body_03_wa__triss.w2mesh        # body dress and detached sleeves
+    i_03_wa__triss.w2mesh           # neck drape thing
+    i_04_wa__triss.w2mesh           # hood attachment
+    necklace_01_wa__triss.w2mesh    # diamond pendant
+    necklace_02_wa__triss.w2mesh    # another
+    t_01_wa__body_triss.w2mesh      # chest and hands? white and no material data present
+    t_01_wa__body_triss.w2mesh      # same with 3 materials, 2 valid
+    t_04_wa__body_triss.w2mesh      # chest and hands for the body dress?
+/models/common/woman_average/body/model/a0_01_wa__body.w2mesh
+  a0_01_wa__body.w2mesh             # arms
+  ag_02_wa__body.w2mesh             # long arms
+  g_01_wa__body.w2mesh              # hands
+  l_01_wa__body.w2mesh              # legs
+  ls_02_wa__body_barefoot.w2mesh    # legs incl feet
+  n_01_wa__body.w2mesh              # neck?
+  s_01_wa__body.w2mesh              # socks?
+  t_02_wa__sorceress_armor_body.w2mesh  # torso? very narrow
+  ta0_01_wa__body.w2mesh            # upper body (no materials) through hips
+  twa0_01_wa__body.w2mesh           # "
+  w_01_wa__body.w2mesh              # buttocks?
+  # note: some textures in this dir, eg. woman_old__body_d01_censored
+
+mesh groups for body_01_wa__triss.w2mesh (trying to map directly against materials explorer)
+  1   brown top -> body_01_wa__triss_[n01/d01/tint:a01], 
+      detailmap_cloth_02 (h/v weave), detailmap_cloth_02 (haphazard weave)
+  2   brown trousers -> body_01_wa__triss_[n01/d01], detailmap_metal_03 (very crazy diagonals)
+  3   rivets -> same with cloth detail (?)
+  4   boot tops and silver top/sleeve surrounds -> detailmap_leather_04, 02 (looks more like leather top. crease and bump)
+  5   green leather top and sleeves: leather and cloth
+  6   brown leather belt and boots: leather again
+looks more like (mesh group->material)
+  1   detailmap_leather_01 creased bump
+  2   detailmap_leather_02 stipple
+  3   metal, so probably 'material 2'
+  4   ?
+  5   weave (cloth)
+  6   
+
+ref:
+https://s-media-cache-ak0.pinimg.com/originals/bd/82/ff/bd82ff1355e5daf53abfd9a4f814caf6.jpg
+https://s-media-cache-ak0.pinimg.com/originals/cf/01/35/cf01351cf8644abe8b78404e771cd33f.png
+http://www.mobygames.com/images/shots/l/820618-the-witcher-3-wild-hunt-alternative-look-for-triss-playstation.jpg
+
+
+C:\witcherex\Uncooked\characters\models\main_npc\triss\model
+C:\witcherex\Uncooked\characters\models\common\textures\detailmaps_pbr
+
+C:\src\render\x64\Debug
+
+rdc dump: front1.rdc
+  depth pass
+  colour 1: world fg (deferred)
+  colour 2: deferred
+              diffuse: characters except face
+              normal: all
+              depth stencil
+  compute 1: ?
+  compute 2: ssao
+  depth 2: silhouette of somebody
+  colour 3: apply
+  depth 3: another silhouette
+  colour 4: apply
+  depth 5: another silhouette
+  colour 6: apply
+  colour 7: lighting? shadows, env, hair, ssao. no defered?
+
+colour 2 detail: (triss)
+  10615   m4  brown top: d01, n01, detailmap_leather_04 (so maybe mat4), body_01_wa__triss_a01, detailmap_leather_01, ?!
+  10629   m5  brown upper trousers: d01, n01, detailmap_cloth_04 (so maybe mat5?), a01, ?!
+  10643   m2  studs: d01, n01, detailmap_metal_03?, a01, ?
+  10658   1/3 fur trim, shoulders, jacket trim: d01, n01, detailmap_cloth_02, a01, detailmap_cloth_01, ?
+  10672   1/3 green cloth: d01, n01, detailmap_cloth_02, a01, detailmap_cloth_01, ?
+  10686   m6  belt: d0, n01, detailmap_leather_01, detailmap_leather_02, ?
+  <these must be seperate models>
+  10701       red forearms: d01, n01, detailmap_cloth_04, a01, ?
+  10717       green necklace? (bow behind back): d01, n01, detailmap_cloth_02, a01, detailmap_cloth_01, ?
+  10734       gold/silver pendant: necklace_02_wa__triss_d01, n01, detailmap_metal_03, necklace_02_wa__triss_a01, 
+                blue, necklace_02_wa__triss_s01, ?
+  ...
+  11061   triss hair
+  ... (nb. 11293 seems to render to some other colour buffer)
+  11321   triss chest and hands
+  11336   triss face (not to diffuse)
+  ...
+  10437   triss pupils
+  ...
+  10489   triss teeth
+  ...
+  11516   triss eyes
+  ...
+  11582   triss hair detail
+  ...
+  11712   triss eyelash?
+
+so it looks like the render order matches the order of the meshes in the w2mesh file, which is good
+they definitely don't match the material order though
+
+                        m1            m2          m3          m4            m5          m6
+Diffuse                 d01
+Normal                  n01
+TintMask                a01
+Translucency            0             1           0           0             0           0
+DetailPower             0.7           1           0.8         1             0.6         0.8
+SpecularColor           71,71,71,255  226..       109,178.183 255,238,218   145         143,189,232
+RSpecScale              0.2           0.95        0.4         0.3           0.3         0.13
+RSpecBase               0.0           -0.1        0           -0.1          0           0
+DetailRange             5             5           5
+ColorShift_BlendColors  0             0           0         
+ColorShift_KeepGrey     1             1           1
+AmbientPower            0.5           1           0.5         2             0.4         0.4
+DetailNormal1           cloth_02      metal_03    cloth_02    leather_04    leather_01  leather_01
+DetailTile1             15,15,15,1    25,25,25,1  20,20,15    25,25,1       25,25,1     25,25,1
+DetailRotation1         0             0           0           
+DetailNormal2           cloth_01      metal_03    cloth_01    leather_02    leather_02  leather_02
+DetailTile2             20,20,25,1    10,10,10,1  15,15,25    30,30,1,1     30,30,1,1   3030,1,1
+DetailRotation2         0             0           0
+DetailNormal                          metal_03                              cloth_04
+DetailTile                            50,50,50,1                            16,16,1
+FresnelStrenght                                                             0.25
+AOPower                                                                     0.4
+FresnelPower                                                                1.7
+DetailAlbedoPower                                                                       2
+ColorShift_Enabled                                                                      1
+
+TintMasks just use .r and .b
+.b seems to have a lot of scratch detail
+.r less so
+each material has its own shader
+draws: 15,29,43,58,72,86
+vcb are same for all
+each has 2 pcb which are the same, and a 3rd which differs (also by size, around 288 bytes, 15/16/17/18 vars)
+
+first draw
+
+### vertex shader, most of this is probably blending
+### POSITION:xyzw, BLENDINDICES[4], BLENDWEIGHT[4], TEXCOORD0.xy, NORMAL.xyzw, TANGENT.xyzw, 
+### INSTANCE_TRANSFORM0/1/2.xyzw, INSTANCE_LOD_PARAMS.xyzw, INSTANCE_SKINNING_DATA.xyzw
+
+Shader hash 6ab54de4-cd01937c-b20491cb-71aa5c3f
+
+vs_5_0
+      dcl_globalFlags refactoringAllowed
+      dcl_constantbuffer cb1[4], immediateIndexed
+      dcl_constantbuffer cb2[6], immediateIndexed
+      dcl_resource_structured t0, 64    # bone matrices? (constant buffers seem to small)
+
+      dcl_input v0.xyz      # ??POSITION
+      dcl_input v1.xyzw     # likely BLENDINDICES since they are utof/ftou'd
+      dcl_input v2.xyzw     # likely BLENDWEIGHTS as they're used as multipliers for the structured index loads
+      dcl_input v3.xy       # base TEXCOORD
+      dcl_input v4.xyz      # ??NORMAL (based on the fact the order of the above 3 seems to match the input layout order ad we have 11 total)
+      dcl_input v5.xyzw     # ??TANGNENT
+      dcl_input v6.xyzw     # ??INSTANCE_TRANSFORM0 (-0.39, -0.92, 0, 48 for ALL
+      dcl_input v7.xyzw     # ??INSTANCE_TRANSFORM1 (0.92, -0.39, 0, -41 for ALL)
+      dcl_input v8.xyzw     # ??INSTANCE_TRANSFORM2 (0, 0, 1, 170)
+                            # ??INSTANCE_LOD_PARAMS (v9 missing: 0,0,0,0)
+      dcl_input v10.xy      # ??INSTANCE_SKINNING_DATA (1253, 1, 1, 1)
+
+      dcl_output o0.xyzw    # TEXCOORD0-4
+      dcl_output o1.xyzw    # << general UV
+      dcl_output o2.xyz
+      dcl_output o3.xyz
+      dcl_output o4.xyz
+      dcl_output_siv o5.xyzw, position
+      dcl_temps 23
+
+   0: mov_sat o0.x, v4.z                  # o0.x = saturate(NORMAL.x)
+   1: mov o0.y, l(0)                      # o0.y = 0
+
+                                                  # scale normal and tangent into -1 to 1 space
+                                                  # r0.xyz = (NORMAL * 2.0f) - 1.0f
+                                                  # r1.xyzw = (TANGENT * 2.0f) - 1.0f
+   2: mad r0.xyz, v4.xyzx, l(2.000000, 2.000000, 2.000000, 0.000000), l(-1.000000, -1.000000, -1.000000, 0.000000)
+   3: mad r1.xyzw, v5.xyzw, l(2.000000, 2.000000, 2.000000, 2.000000), l(-1.000000, -1.000000, -1.000000, -1.000000)
+
+                                                  # i'm assuming this is building the bitangent into r2 using 
+                                                  # Gram-Schmidt orthogonalize, ie.
+                                                  # tangent[a] = (t - n * Dot(n, t)).Normalize();
+
+   4: mul r2.xyz, r0.zxyz, r1.yzxy                # r2.xyz =  normal.zxy * tangent.yzx
+   5: mad r2.xyz, r0.yzxy, r1.zxyz, -r2.xyzx      # r2.xyz = (normal.yzx * tangent.zxy) - r2.xyz
+   6: mul r2.xyz, r1.wwww, r2.xyzx                # r2.xyz = normal.www * tangent.xyz
+   7: dp3 r0.w, r2.xyzx, r2.xyzx                  # r0.w = dot(r2.xyz, r2.xyz)  } r0.w = length(r2.xyz)
+   8: rsq r0.w, r0.w                              # r0.w = sqrt(r0.w)           }
+   9: mul r2.xyz, r0.wwww, r2.xyzx                # r2.xyz *= length
+
+                                                  # calculate total of blend weights
+  10: add r0.w, v2.y, v2.x                        # r0.w = v2.y + v2.x  } r0.w = BLENDWEIGHTS.x + BLENDWEIGHTS.y +
+  11: add r0.w, r0.w, v2.z                        # r0.w += x2.z        }        BLENDWEIGHTS.z + BLENDWEIGHTS.w
+  12: add r0.w, r0.w, v2.w                        # r0.w += v2.w        }
+
+                                                  # divide each by that (presumably so they can ultimately be added)
+  13: div r3.xyzw, v2.xyzw, r0.wwww               # r3.xyzw = BLENDWEIGHTS / r0.w
+
+                                                  # something weird with the BLENDINDICES
+  14: utof r4.xyzw, v1.xyzw                       # r4 = utof(v1.xyzw)
+  15: mad r4.xyzw, r4.xyzw, v10.yyyy, v10.xxxx    # r4 = (r4 * v10.y) + v10.x     afaik v10.y = 1.0, V10.x = 1253.0
+  16: ftou r4.xyzw, r4.xyzw                       # r4 = ftou(r4)
+
+      # output, srcAddress, srcByteOffset, src0
+      # r[5/7/8/9] = buffer[r4.yxzw + 0] * r3.yxzw
+      # given the offset is the same, this is likely the first row of the matrix, for each of the BLENDINDICES
+      # r6 is the target of each = row0
+  17: ld_structured_indexable(structured_buffer, stride=64)(mixed,mixed,mixed,mixed) r5.xyzw, r4.y, l(0), structuredbuffer0.xyzw
+  18: mul r6.xyzw, r3.yyyy, r5.xyzw
+  19: ld_structured_indexable(structured_buffer, stride=64)(mixed,mixed,mixed,mixed) r7.xyzw, r4.x, l(0), structuredbuffer0.xyzw
+  20: mad r6.xyzw, r7.xyzw, r3.xxxx, r6.xyzw
+  21: ld_structured_indexable(structured_buffer, stride=64)(mixed,mixed,mixed,mixed) r8.xyzw, r4.z, l(0), structuredbuffer0.xyzw
+  22: mad r6.xyzw, r8.xyzw, r3.zzzz, r6.xyzw
+  23: ld_structured_indexable(structured_buffer, stride=64)(mixed,mixed,mixed,mixed) r9.xyzw, r4.w, l(0), structuredbuffer0.xyzw
+  24: mad r6.xyzw, r9.xyzw, r3.wwww, r6.xyzw
+      # r10.x = dot(row0, INSTANCE_TRANSFORM0)
+  25: dp4 r10.x, r6.xyzw, v6.xyzw
+
+      # r[11/13/14/15] = buffer[r4.yxzw + 16]
+      # r12 = row1
+  26: ld_structured_indexable(structured_buffer, stride=64)(mixed,mixed,mixed,mixed) r11.xyzw, r4.y, l(16), structuredbuffer0.xyzw
+  27: mul r12.xyzw, r3.yyyy, r11.xyzw
+  28: ld_structured_indexable(structured_buffer, stride=64)(mixed,mixed,mixed,mixed) r13.xyzw, r4.x, l(16), structuredbuffer0.xyzw
+  29: mad r12.xyzw, r13.xyzw, r3.xxxx, r12.xyzw
+  30: ld_structured_indexable(structured_buffer, stride=64)(mixed,mixed,mixed,mixed) r14.xyzw, r4.z, l(16), structuredbuffer0.xyzw
+  31: mad r12.xyzw, r14.xyzw, r3.zzzz, r12.xyzw
+  32: ld_structured_indexable(structured_buffer, stride=64)(mixed,mixed,mixed,mixed) r15.xyzw, r4.w, l(16), structuredbuffer0.xyzw
+  33: mad r12.xyzw, r15.xyzw, r3.wwww, r12.xyzw
+      # r10.y = dot(row1, INSTANCE_TRANSFORM0)
+  34: dp4 r10.y, r12.xyzw, v6.xyzw
+
+      # r[16/18/19/20] = buffer[r4.yxzw + 32]
+      # r17 = row2
+  35: ld_structured_indexable(structured_buffer, stride=64)(mixed,mixed,mixed,mixed) r16.xyzw, r4.y, l(32), structuredbuffer0.xywz
+  36: mul r17.xyzw, r3.yyyy, r16.xywz
+  37: ld_structured_indexable(structured_buffer, stride=64)(mixed,mixed,mixed,mixed) r18.xyzw, r4.x, l(32), structuredbuffer0.xywz
+  38: mad r17.xyzw, r18.xywz, r3.xxxx, r17.xyzw
+  39: ld_structured_indexable(structured_buffer, stride=64)(mixed,mixed,mixed,mixed) r19.xyzw, r4.z, l(32), structuredbuffer0.xywz
+  40: mad r17.xyzw, r19.xywz, r3.zzzz, r17.xyzw
+  41: ld_structured_indexable(structured_buffer, stride=64)(mixed,mixed,mixed,mixed) r20.xyzw, r4.w, l(32), structuredbuffer0.xywz
+  42: mad r17.xyzw, r20.xywz, r3.wwww, r17.xyzw
+      # r10.z = dot(row2, INSTANCE_TRANSFORM0)
+  43: dp4 r10.z, r17.xyzw, v6.xyzw
+
+  44: dp3 r21.x, r2.xyzx, r10.xyzx                    # r21.x = dot3(binormal?, new_position?)
+
+    # r22.xyz = row[0/1/2] dot INSTANCE_TRANSFORM1
+    # r6.xyz =  row[0/1/2] dot INSTANCE_TRANSFORM2
+  45: dp4 r22.x, r6.xyzw, v7.xyzw                     # r22.x = dot4(row0, INSTANCE_TRANSFORM1)
+  46: dp4 r6.x, r6.xyzw, v8.xyzw                      # r6.x  = dot4(row0, INSTANCE_TRANSFORM2)
+
+  47: dp4 r22.y, r12.xyzw, v7.xyzw                    # r22.y = dot4(row1, INSTANCE_TRANSFORM1)
+  48: dp4 r6.y, r12.xyzw, v8.xyzw                     # r6.y  = dot4(row1, INSTANCE_TRANSFORM2)
+
+  49: dp4 r22.z, r17.xyzw, v7.xyzw                    # r22.z = dot4(row1, INSTANCE_TRANSFORM1)
+  50: dp4 r6.z, r17.xyzw, v8.xyzw                     # r6.z =  dot4(row1, INSTANCE_TRANSFORM2)
+
+  51: dp3 r21.y, r2.xyzx, r22.xyzx                    # r21.y = dot3(binormal?, row012 dot INSTANCE_TRANSFORM1)
+  52: dp3 r21.z, r2.xyzx, r6.xyzx                     # r21.z = dot3(binormal?, row012 dot INSTANCE_TRANSFORM2)
+
+  53: dp3 r0.w, r21.xyzx, r21.xyzx                    # r0.w = dot3(r21.xyz, r21.xyz)
+  54: rsq r0.w, r0.w                                  # r0.2 = sqrt(r0.w)
+
+  55: mul r2.xyz, r0.wwww, r21.xyzx
+  56: mov o0.w, r2.x                                  # output o0.w
+  57: mov o1.zw, r2.yyyz                              # output o1.zw
+
+      # looks like r12 is going to end up as position
+  58: ld_structured_indexable(structured_buffer, stride=64)(mixed,mixed,mixed,mixed) r2.xyzw, r4.x, l(48), structuredbuffer0.xywz
+  59: mov r12.x, r2.z
+  60: ld_structured_indexable(structured_buffer, stride=64)(mixed,mixed,mixed,mixed) r17.xyzw, r4.y, l(48), structuredbuffer0.xywz
+  61: mov r12.y, r17.z
+  62: ld_structured_indexable(structured_buffer, stride=64)(mixed,mixed,mixed,mixed) r21.xyzw, r4.z, l(48), structuredbuffer0.xywz
+  63: ld_structured_indexable(structured_buffer, stride=64)(mixed,mixed,mixed,mixed) r4.xyzw, r4.w, l(48), structuredbuffer0.xywz
+  64: mov r12.z, r21.z
+  65: mov r12.w, r4.z
+
+  66: add r12.xyzw, -r12.xyzw, l(1.000000, 1.000000, 1.000000, 1.000000)
+  67: mul r12.xy, r3.xyxx, r12.xyxx
+  68: add r0.w, r12.y, r12.x
+  69: mad r0.w, r12.z, r3.z, r0.w
+  70: mad r0.w, r12.w, r3.w, r0.w
+  71: mul_sat o0.z, r0.w, l(5.000000)                 # o0.z
+
+  72: mov o1.xy, v3.xyxx                              # o1.xy <<< BASE TEXCOORD
+
+  73: dp3 r12.x, r0.xyzx, r10.xyzx                    # r12.x = dot3(r0.xyz, r10.xyz)
+  74: dp3 r10.x, r1.xyzx, r10.xyzx
+  75: dp3 r12.y, r0.xyzx, r22.xyzx
+  76: dp3 r10.y, r1.xyzx, r22.xyzx
+  77: dp3 r10.z, r1.xyzx, r6.xyzx
+  78: dp3 r12.z, r0.xyzx, r6.xyzx
+  79: dp3 r0.x, r12.xyzx, r12.xyzx
+  80: rsq r0.x, r0.x
+  81: mul o2.xyz, r0.xxxx, r12.xyzx                   # output o2.xyz
+
+  82: mov r0.w, r17.x
+  83: mov r0.x, r5.x
+  84: mov r0.y, r11.x
+  85: mov r0.z, r16.x
+
+  86: mad r1.xyz, v0.xyzx, cb2_v4.xyzx, cb2_v5.xyzx   # r1.xyz = (POSITION * cb2_v4.xyzx) + cb2_v5.xyzx
+  87: mov r1.w, l(1.000000)                           # r1.w = 1
+
+  88: dp4 r0.x, r1.xyzw, r0.xyzw
+  89: mov r6.w, r17.y
+  90: mov r6.x, r5.y
+  91: mov r6.y, r11.y
+  92: mov r6.z, r16.y
+  93: dp4 r0.y, r1.xyzw, r6.xyzw
+  94: mov r17.x, r5.z
+  95: mov r16.x, r5.w
+  96: mov r17.y, r11.z
+  97: mov r16.y, r11.w
+  98: mov r17.z, r16.w
+  99: dp4 r0.z, r1.xyzw, r17.xyzw
+ 100: mov r16.w, l(1.000000)
+ 101: dp4 r0.w, r1.xyzw, r16.xyzw
+ 102: mul r0.xyzw, r3.yyyy, r0.xyzw
+ 103: mov r5.w, r2.x
+ 104: mov r5.x, r7.x
+ 105: mov r5.y, r13.x
+ 106: mov r5.z, r18.x
+ 107: dp4 r5.x, r1.xyzw, r5.xyzw
+ 108: mov r6.w, r2.y
+ 109: mov r6.x, r7.y
+ 110: mov r6.y, r13.y
+ 111: mov r6.z, r18.y
+ 112: dp4 r5.y, r1.xyzw, r6.xyzw
+ 113: mov r2.x, r7.z
+ 114: mov r18.x, r7.w
+ 115: mov r2.y, r13.z
+ 116: mov r18.y, r13.w
+ 117: mov r2.z, r18.w
+ 118: dp4 r5.z, r1.xyzw, r2.xyzw
+ 119: mov r18.w, l(1.000000)
+ 120: dp4 r5.w, r1.xyzw, r18.xyzw
+ 121: mad r0.xyzw, r5.xyzw, r3.xxxx, r0.xyzw
+ 122: mov r2.w, r21.x
+ 123: mov r2.x, r8.x
+ 124: mov r2.y, r14.x
+ 125: mov r2.z, r19.x
+ 126: dp4 r2.x, r1.xyzw, r2.xyzw
+ 127: mov r5.w, r21.y
+ 128: mov r5.x, r8.y
+ 129: mov r5.y, r14.y
+ 130: mov r5.z, r19.y
+ 131: dp4 r2.y, r1.xyzw, r5.xyzw
+ 132: mov r21.x, r8.z
+ 133: mov r19.x, r8.w
+ 134: mov r21.y, r14.z
+ 135: mov r19.y, r14.w
+ 136: mov r21.z, r19.w
+ 137: dp4 r2.z, r1.xyzw, r21.xyzw
+ 138: mov r19.w, l(1.000000)
+ 139: dp4 r2.w, r1.xyzw, r19.xyzw
+ 140: mad r0.xyzw, r2.xyzw, r3.zzzz, r0.xyzw
+ 141: mov r2.w, r4.x
+ 142: mov r2.x, r9.x
+ 143: mov r2.y, r15.x
+ 144: mov r2.z, r20.x
+ 145: dp4 r2.x, r1.xyzw, r2.xyzw
+ 146: mov r5.w, r4.y
+ 147: mov r5.x, r9.y
+ 148: mov r5.y, r15.y
+ 149: mov r5.z, r20.y
+ 150: dp4 r2.y, r1.xyzw, r5.xyzw
+ 151: mov r4.x, r9.z
+ 152: mov r20.x, r9.w
+ 153: mov r4.y, r15.z
+ 154: mov r20.y, r15.w
+ 155: mov r4.z, r20.w
+ 156: dp4 r2.z, r1.xyzw, r4.xyzw
+ 157: mov r20.w, l(1.000000)
+ 158: dp4 r2.w, r1.xyzw, r20.xyzw
+ 159: mad r0.xyzw, r2.xyzw, r3.wwww, r0.xyzw
+ 160: dp4 o3.x, r0.xyzw, v6.xyzw                  # output o3.xyz
+ 161: dp4 o3.y, r0.xyzw, v7.xyzw                  #
+ 162: dp4 o3.z, r0.xyzw, v8.xyzw                  #
+
+      # build o4
+ 163: dp3 r1.x, r10.xyzx, r10.xyzx
+ 164: rsq r1.x, r1.x
+ 165: mul o4.xyz, r1.xxxx, r10.xyzx
+
+      # build o5.xyz (position)
+      # note heavy v7 use here, indicating it might be position? nah, its INSTANCE_TRANSFORM1
+
+ 166: mul r1.xyzw, v7.xyzw, cb1_v0.yyyy
+ 167: mad r1.xyzw, v6.xyzw, cb1_v0.xxxx, r1.xyzw
+ 168: mad r1.xyzw, v8.xyzw, cb1_v0.zzzz, r1.xyzw
+ 169: mad r1.xyzw, cb1_v0.wwww, l(0.000000, 0.000000, 0.000000, 1.000000), r1.xyzw
+ 170: dp4 o5.x, r0.xyzw, r1.xyzw
+ 171: mul r1.xyzw, v7.xyzw, cb1_v1.yyyy
+ 172: mad r1.xyzw, v6.xyzw, cb1_v1.xxxx, r1.xyzw
+ 173: mad r1.xyzw, v8.xyzw, cb1_v1.zzzz, r1.xyzw
+ 174: mad r1.xyzw, cb1_v1.wwww, l(0.000000, 0.000000, 0.000000, 1.000000), r1.xyzw
+ 175: dp4 o5.y, r0.xyzw, r1.xyzw
+ 176: mul r1.xyzw, v7.xyzw, cb1_v2.yyyy
+ 177: mad r1.xyzw, v6.xyzw, cb1_v2.xxxx, r1.xyzw
+ 178: mad r1.xyzw, v8.xyzw, cb1_v2.zzzz, r1.xyzw
+ 179: mad r1.xyzw, cb1_v2.wwww, l(0.000000, 0.000000, 0.000000, 1.000000), r1.xyzw
+ 180: dp4 o5.z, r0.xyzw, r1.xyzw
+ 181: mul r1.xyzw, v7.xyzw, cb1_v3.yyyy
+ 182: mad r1.xyzw, v6.xyzw, cb1_v3.xxxx, r1.xyzw
+ 183: mad r1.xyzw, v8.xyzw, cb1_v3.zzzz, r1.xyzw
+ 184: mad r1.xyzw, cb1_v3.wwww, l(0.000000, 0.000000, 0.000000, 1.000000), r1.xyzw
+ 185: dp4 o5.w, r0.xyzw, r1.xyzw
+ 186: ret
+
+
+shader disassmbly, tbh original intention was to work out "a0" texture usage, 
+but detail texture sampling also interesting
+
+SIGNIFICANTLY: only one texcoord goes into the vertex shader. so any other UVs must be generated (phew)
+the vp is really long (so could be doing the planar mapping there)
+
+so we're interested in m4 for the top
+cb4_v0  25,25,1,1         DetailTile1
+cb4_v1  0,0,0,0           DetailRotation1?
+cb4_v2  1,1,1,1
+cb4_v3  5,5,5,5           DetailRange
+cb4_v4  30,30,1,1         DetailTile2
+cb4_v5  0,0,0,0           DetailRotation2?
+cb4_v6  2,2,2,2           AmbientPower?
+cb4_v7  0,0,0,0
+cb4_v8  1,1,1,1           DetailPower?
+cb4_v9  1,1,1,1
+cb4_v10 2,2,2,2           AmbientPower?
+cb4_v11 1,0.93,0.85,1     SpecularColor
+cb4_v12 0,0,0,0
+cb4_v13 0.3,0.3,0.3,0.3   RSpecScale
+cb4_v14 -.1,-.1,-.1,-.1   RSpecBase
+cb4_v15 0,0,0,0
+cb4_v16 1,1,1,1
+cb4_v17 0,0,0,0
+
+"the dot product of any vector with itself is the square of that vector's magnitude"
+
+Shader hash 37ca30b7-84465515-a16c5459-721fdd81
+
+ps_5_0
+      dcl_globalFlags refactoringAllowed
+      dcl_constantbuffer cb1[9], immediateIndexed
+      dcl_constantbuffer cb2[14], immediateIndexed
+      dcl_constantbuffer cb4[18], immediateIndexed
+      dcl_sampler s0, mode_default
+      dcl_sampler s13, mode_default
+      dcl_resource_texture2d (float,float,float,float) t0   # diffuse
+      dcl_resource_texture2d (float,float,float,float) t1   # normal
+      dcl_resource_texture2d (float,float,float,float) t2   # detailmap_leather_04
+      dcl_resource_texture2d (float,float,float,float) t3   # a01
+      dcl_resource_texture2d (float,float,float,float) t4   # detailmap_leather_01
+      dcl_resource_texture2d (float,float,float,float) t13  # weird
+      # yup, thse are TEXCOORD0-4
+      dcl_input_ps linear v0.zw
+      dcl_input_ps linear v1.xyzw   # normal map uv
+      dcl_input_ps linear v2.xyz    # used in the calculation of detail2 contribution (see "SIGNIFICANTLY" above)
+      dcl_input_ps linear v3.xyz    # used in the calculation of detail1 contribution
+      dcl_input_ps linear v4.xyz    # used in the calculation of detail2 contribution
+      #
+      dcl_input_ps_sgv v5.x, isfrontface
+      dcl_output o0.xyzw    # colour
+      dcl_output o1.xyzw    # normal
+      dcl_output o2.xyzw    # depth?
+      dcl_temps 1
+
+      # SAMPLE NORMAL
+      # nb. normal sampled at v1.xy
+   0: sample_indexable(texture2d)(float,float,float,float) r0.xyzw, v1.xyxx, texture1.xyzw, sampler0  # normal
+
+      # SAMPLE DETAIL1
+   1: mul r1.xy, v1.xyxx, cb4_v0.xyxx             # r1.xy = normal_uv * DetailTile1.xy   (yup, cb4[0])
+   2: add r2.x, l(1.000000), -abs(cb4[1].x)       # r2.x = 1.0f + -abs(cb4[1].x)    = 1-abs(0) = 0 (cb4[1].x=0) DetailRotation1?
+   3: mov r2.y, cb4_v1.x                          # r2.y = cb4_v1.x                 = 0 (cb4[1].x=0)
+   4: dp2 r3.x, r2.xyxx, r1.xyxx                  # r3.x = dot2(r2.xy, r1.xy)       = dot({6.3045, 14.48}, {1,0}) = 6.3056
+
+   5: mov r2.z, -cb4_v1.x                         # r2.z = -cb4_v1.x                = 0 again
+   6: dp2 r3.y, r2.zxzz, r1.xyxx                  # r3.y = dot2(r2.zx, r1.xy)       = dot({0,1}, {6.3045, 14.48}) = 14.48
+      # nb. leather_04 sampled at r3.xy (note: crucially only one sample)
+   7: sample_indexable(texture2d)(float,float,float,float) r1.xyzw, r3.xyxx, texture2.xyzw, sampler0  # detailmap_leather_04
+
+   8: add r1.xyzw, r1.wxyz, l(-0.500000, -0.500000, -0.500000, -0.500000) # detail_sample -= 0.5f (ie. convert to normal)
+   9: mul r1.x, r1.x, l(0.500000)                                         # detail_sample *= 0.5f
+
+  10: add r2.xyz, -v3.xyzx, cb1_v8.xyzx           # r2.xyz = DetailPower - v3.xyz  (cb1_v8.xyz = 1,1,1)
+  11: dp3 r2.x, r2.xyzx, r2.xyzx                  # r2.x = dot(r2.xyz, r2.xyz)   }  ie. r2.x = length(r2)
+  12: sqrt r2.x, r2.x                             # r2.x = sqrt(r2.x)            } 
+  13: add_sat r2.x, -r2.x, cb4_v3.x               # r2.x = saturate(DetailRange - r2.x)
+
+      # SAMPLE A0
+      # a0 sampled at v1.xy (the original uv)
+  14: sample_indexable(texture2d)(float,float,float,float) r2.yzw, v1.xyxx, texture3.wxyz, sampler0 # a01 <<<
+
+      # SAMPLE DETAIL2
+  15: mul r3.xy, v1.xyxx, cb4_v4.xyxx             # r3.xy = normal_uv * DetailTile2
+  16: add r4.x, l(1.000000), -abs(cb4[5].x)       # r4.x = 1 - abs(DetailRotation2.x)
+  17: mov r4.y, cb4_v5.x                          # r4.y = DetailRotation2.x
+  18: dp2 r5.x, r4.xyxx, r3.xyxx                  # r5.x = dot2(r4.x, r3.x)
+  19: mov r4.z, -cb4_v5.x                         # r4.z = -DetailRotation2.x
+  20: dp2 r5.y, r4.zxzz, r3.xyxx                  # r5.y = dot2(r4.z, r3.x)
+      # leather_01 sampled at r5
+  21: sample_indexable(texture2d)(float,float,float,float) r3.xyzw, r5.xyxx, texture4.xyzw, sampler0 # detailmap_leather_01
+
+  22: add r3.xyzw, r3.wxyz, l(-0.500000, -0.500000, -0.500000, -0.500000)   # detail2_sample -= 0.5f
+  23: mul r3.x, r3.x, l(0.500000)                                           # detail2_sample *= 0.5f
+  24: mul r4.x, v0.z, cb4_v2.x                                              # r4.x = v0.z * 1.0f
+  25: mad r4.x, r4.x, l(-0.600000), cb4_v2.x                                # r4.x = (r4.x * -0.6) + 1.0f
+
+
+
+y=r, z=g, w=b
+  26: add r4.yzw, r2.wwyw, l(0.000000, -0.550000, -1.000000, -0.500000) # r4.yzw = a0.bbrb * (0, -.55, -1, -.5)
+  27: mul_sat r2.y, r4.y, l(2.222222)                                   # r2.y = r4.y * 2.22
+  28: add r4.y, -r2.w, l(0.450000)                                      # r4.y = -r2.w + 0.45
+  29: mul_sat r4.y, r4.y, l(2.222222)                                   # r4.y = saturate(r4.y * 2.22)
+
+  30: mul r5.x, r3.x, r4.y                                              # r5.x = (r3.x * r4.y)
+  31: mad r5.x, r1.x, r2.y, r5.x                                        # r5.x += (r1.x * r2.y)
+  32: mul r5.x, r2.x, r5.x                                              # r5.x *= r2.x
+  33: mad_sat r0.w, r5.x, r4.x, r0.w                                    # r0.w = (r5.x * r4.x) + r0.w
+  34: mul r5.x, r4.x, cb4_v6.x                                          # r5.x = r4.x * cb4_v6.x
+  35: mul r3.x, -r3.x, r4.y                                             # r3.x = -r3.x * r4.y
+  36: mad r1.x, -r1.x, r2.y, r3.x                                       # r1.x = (-r1.x * r2.y) + r3.x
+  37: mul r1.x, r2.x, r1.x                                              # r1.x *= r2.x
+  38: mad r1.x, r1.x, r5.x, l(1.000000)                                 # r1.x = (r1.x * r5.x) + 1.0f
+  39: max r1.x, r1.x, l(0)                                              # r1.x = max(0, r1.x)
+
+      # diffuse sampled at v1.xy
+  40: sample_indexable(texture2d)(float,float,float,float) r5.xyzw, v1.xyxx, texture0.xyzw, sampler0 # diffuse
+  41: log r6.xyz, r5.xyzx
+  42: mul r6.xyz, r6.xyzx, l(2.200000, 2.200000, 2.200000, 0.000000)
+  43: exp r5.xyz, r6.xyzx
+  44: mul r5.xyzw, r1.xxxx, r5.xyzw
+  45: lt r1.x, l(0), cb4_v9.x
+  46: if_nz r1.x
+  47:   log r6.xyz, r5.xzyx
+  48:   mul r6.xyz, r6.xyzx, l(0.454545, 0.454545, 0.454545, 0.000000)
+  49:   exp r6.xyz, r6.xyzx
+  50:   add r1.x, r6.y, r6.x
+  51:   div r7.xy, r6.xyxx, r1.xxxx
+  52:   add r7.xy, r7.xyxx, l(-0.300000, -0.300000, 0.000000, 0.000000)
+  53:   mul_sat r7.xy, r7.xyxx, l(1.428571, 1.428571, 0.000000, 0.000000)
+  54:   lt r1.x, l(0), cb4_v7.x
+  55:   if_nz r1.x
+  56:     add r1.x, r7.y, r7.x
+  57:     div r1.x, r7.y, r1.x
+  58:     add r2.y, -r1.x, l(1.000000)
+  59:     mul r7.xyzw, r1.xxxx, cb2_v11.zyxw
+  60:     mul r8.xyzw, r1.xxxx, cb2_v12.zyxw
+  61:     mul r9.xyzw, r1.xxxx, cb2_v13.zyxw
+  62:     mad r7.xyzw, r2.yyyy, cb2_v7.xyzw, r7.xyzw
+  63:     mad r8.xyzw, r2.yyyy, cb2_v8.xyzw, r8.xyzw
+  64:     mad r9.xyzw, r2.yyyy, cb2_v9.xyzw, r9.xyzw
+  65:   else
+  66:     ge r1.x, r6.x, r6.y
+  67:     movc r7.xyzw, r1.xxxx, cb2_v7.xyzw, cb2_v11.zyxw
+  68:     movc r8.xyzw, r1.xxxx, cb2_v8.xyzw, cb2_v12.zyxw
+  69:     movc r9.xyzw, r1.xxxx, cb2_v9.xyzw, cb2_v13.zyxw
+  70:   endif
+  71:   min r1.x, r6.y, r6.z
+  72:   min r1.x, r1.x, r6.x
+  73:   max r2.y, r6.y, r6.z
+  74:   max r2.y, r2.y, r6.x
+  75:   lt r3.x, l(0), cb4_v8.x
+  76:   if_nz r3.x
+  77:     add r1.x, -r1.x, r2.y
+  78:     div r1.x, r1.x, r2.y
+  79:     add r1.x, r1.x, l(-0.100000)
+  80:     mul_sat r1.x, r1.x, l(5.000000)
+  81:     mul r1.x, r1.x, r2.z
+  82:   else
+  83:     mov r1.x, r2.z
+  84:   endif
+  85:   log r6.xyz, r5.xyzx
+  86:   mul r6.xyz, r6.xyzx, l(0.454545, 0.454545, 0.454545, 0.000000)
+  87:   exp r5.xyz, r6.xyzx
+  88:   dp4 r6.x, r5.xyzw, r7.xyzw
+  89:   dp4 r6.y, r5.xyzw, r8.xyzw
+  90:   dp4 r6.z, r5.xyzw, r9.xyzw
+  91:   add r6.xyz, -r5.xyzx, r6.xyzx
+  92:   mad r6.xyz, r1.xxxx, r6.xyzx, r5.xyzx
+  93: else
+  94:   log r5.xyz, r5.xyzx
+  95:   mul r5.xyz, r5.xyzx, l(0.454545, 0.454545, 0.454545, 0.000000)
+  96:   exp r6.xyz, r5.xyzx
+  97: endif
+  98: mov_sat r1.x, cb4_v10.x
+  99: mad r1.x, r1.x, r4.z, l(1.000000)
+ 100: mul r5.xyz, r1.xxxx, r6.xyzx
+ 101: max r1.x, r5.z, r5.y
+ 102: max r1.x, r1.x, r5.x
+ 103: lt r1.x, l(0.220000), r1.x
+ 104: movc r1.x, r1.x, l(-0.300000), l(-0.150000)
+ 105: mad r1.x, v0.z, r1.x, l(1.000000)
+ 106: mul o0.xyz, r1.xxxx, r5.xyzx
+ 107: add r0.xyz, r0.xyzx, l(-0.500000, -0.500000, -0.500000, 0.000000)
+ 108: add r0.xyz, r0.xyzx, r0.xyzx
+ 109: add r1.xyz, r1.yzwy, r1.yzwy
+ 110: add r3.xyz, r3.yzwy, r3.yzwy
+ 111: mul r1.w, r2.x, r4.x
+ 112: add r2.x, abs(r4.w), l(-0.050000)
+ 113: mul_sat r2.x, r2.x, l(2.222222)
+ 114: mul r1.w, r1.w, r2.x
+ 115: lt r2.x, l(0.500000), r2.w
+ 116: movc r1.xyz, r2.xxxx, r1.xyzx, r3.xyzx
+ 117: mul r2.xyw, r0.xyxz, r1.zzzz
+ 118: mul r0.xy, r1.xyxx, r1.wwww
+ 119: mad r2.xy, r0.xyxx, r0.zzzz, r2.xyxx
+ 120: dp3 r0.x, r2.xywx, r2.xywx
+ 121: rsq r0.x, r0.x
+ 122: mul r0.xyz, r0.xxxx, r2.xywx
+ 123: mov r1.x, v0.w
+ 124: mov r1.yz, v1.zzwz
+ 125: mul r1.xyz, r0.yyyy, r1.xyzx
+ 126: mad r1.xyz, v4.xyzx, r0.xxxx, r1.xyzx
+ 127: mad r0.xyz, v2.xyzx, r0.zzzz, r1.xyzx
+ 128: uge r1.x, l(0), v5.x
+ 129: if_nz r1.x
+ 130:   dp3 r1.x, v2.xyzx, r0.xyzx
+ 131:   mul r1.xyz, r1.xxxx, v2.xyzx
+ 132:   mad r0.xyz, -r1.xyzx, l(2.000000, 2.000000, 2.000000, 0.000000), r0.xyzx
+ 133: endif
+ 134: mul r1.x, r2.z, cb4_v12.x
+ 135: add r1.y, -r0.w, l(1.000000)
+ 136: log r2.xyz, cb4_v11.xyzx
+ 137: mul r2.xyz, r2.xyzx, l(2.200000, 2.200000, 2.200000, 0.000000)
+ 138: exp r2.xyz, r2.xyzx
+ 139: add r3.xyz, -r2.xyzx, r6.xyzx
+ 140: mad r1.xzw, r1.xxxx, r3.xxyz, r2.xxyz
+ 141: mad r1.y, r1.y, cb4_v13.x, cb4_v14.x
+ 142: mul_sat r1.xyz, r1.yyyy, r1.xzwx
+ 143: log r1.xyz, r1.xyzx
+ 144: mul r1.xyz, r1.xyzx, l(0.454545, 0.454545, 0.454545, 0.000000)
+ 145: exp r1.xyz, r1.xyzx
+ 146: max r1.w, r1.z, r1.y
+ 147: max r1.w, r1.w, r1.x
+ 148: lt r1.w, l(0.200000), r1.w
+ 149: movc r2.xyz, r1.wwww, r1.xyzx, l(0.120000, 0.120000, 0.120000, 0.000000)
+ 150: add r2.xyz, -r1.xyzx, r2.xyzx
+ 151: mad o2.xyz, v0.zzzz, r2.xyzx, r1.xyzx
+ 152: add r1.x, -cb4_v15.x, cb4_v16.x
+ 153: mad_sat r0.w, r0.w, r1.x, cb4_v15.x
+ 154: lt r1.x, r0.w, l(0.330000)
+ 155: mul r1.y, r0.w, l(0.950000)
+ 156: movc r1.x, r1.x, r1.y, l(0.330000)
+ 157: add r1.x, -r0.w, r1.x
+ 158: mad o1.w, v0.z, r1.x, r0.w
+ 159: dp3 r0.w, r0.xyzx, r0.xyzx
+ 160: rsq r0.w, r0.w
+ 161: mul r0.xyz, r0.wwww, r0.xyzx
+ 162: max r0.w, abs(r0.y), abs(r0.x)
+ 163: max r0.w, r0.w, abs(r0.z)
+ 164: lt r1.xy, abs(r0.zyzz), r0.wwww
+ 165: movc r1.yz, r1.yyyy, abs(r0.zzyz), abs(r0.zzxz)
+ 166: movc r1.xy, r1.xxxx, r1.yzyy, abs(r0.yxyy)
+ 167: lt r1.z, r1.y, r1.x
+ 168: movc r1.xy, r1.zzzz, r1.xyxx, r1.yxyy
+ 169: div r1.z, r1.y, r1.x
+ 170: div r0.xyz, r0.xyzx, r0.wwww
+ 171: sample_l(texture2d)(float,float,float,float) r0.w, r1.xzxx, texture13.yzwx, sampler13, l(0)
+ 172: mul r0.xyz, r0.wwww, r0.xyzx
+ 173: mad o1.xyz, r0.xyzx, l(0.500000, 0.500000, 0.500000, 0.000000), l(0.500000, 0.500000, 0.500000, 0.000000)
+ 174: mov o0.w, cb4_v17.x
+ 175: mov o2.w, l(0)
+ 176: ret
+
+
+

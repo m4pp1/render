@@ -1,0 +1,867 @@
+/models/common/woman_succubus/body/model/
+  woman_succubus_body_red_p1.w2mesh # some actual materials
+
+none of the export formats actually seem to export the material data, tried here
+  C:\witcherex\export\triss2_export
+
+so lets see if we can figure out how to read the w2mesh files or what the w2mesh.1.buffer files are about
+  https://bitbucket.org/jlouis/witcherconverter/downloads/
+2.6 is there which is also the latest binary on the website  
+the zips just seem to be the binaries though
+
+CW2ENTMeshFileLoader.cpp
+  bool CW2ENTMeshFileLoader::load(io::IReadFile* file)
+
+
+qirrlichtwidget.cpp
+void QIrrlichtWidget::writeFile (QString exportFolder, QString filename, QString extension, core::stringc &feedbackMessage)
+...
+
+    if ((extension == ".obj" || extension == ".stl" || extension == ".ply" || extension == ".dae" || extension == ".irrmesh" || extension == ".b3d") && mesh)
+    {
+...    
+        IMeshWriter* mw = 0;
+        mw = _device->getSceneManager()->createMeshWriter(type);
+
+        if (mw)
+        {
+            mw->writeMesh(file, mesh);
+            mw->drop();
+        }
+... .re
+...
+    else
+    {
+        IrrAssimp assimp(_device->getSceneManager()); << assimp
+        core::stringc extensionFlag;
+        if (extension == ".x")
+            extensionFlag = "x";
+        else if (extension == ".3ds")
+            extensionFlag = "3ds";
+        else if (extension == ".assbin")
+            extensionFlag = "assbin";
+        else if (extension == ".assxml")
+            extensionFlag = "assxml";
+        else if (extension == ".stp")
+            extensionFlag = "stp";
+        else if (extension == ".gltf")
+            extensionFlag = "gltf";
+        else if (extension == ".glb")
+            extensionFlag = "glb";
+
+        //std::cout << "nb output=" << assimp.getExportFormats().size() << std::endl;
+
+        file->drop();
+        file = 0;
+
+        assimp.exportMesh(mesh, extensionFlag, exportPath);
+
+so irrassimp is being used to write the stuff
+there is an IrrAssImp folder but it looks like wrapper stuff, eg.
+  #include <irrlicht.h>
+also, all teh copyTextures calls in that func, just seem to copy _nm and _sm
+so i'm guessing it hasn't even loaded most of the info
+
+so, probably CW2ENTMeshFileLoader.cpp is the way to go
+tbh even CMaterialInstance only seems to be handling diffuse, normal, spec
+spec is "not handled by irrlicht"
+
+MaterialsExplorer.cpp
+  ReadIMaterialProperty() looks interesting
+
+  void MaterialsExplorer::loadTW3Materials(io::IReadFile* file)
+  {
+      file->seek(0);
+      core::array<core::stringc> strings, files;
+      loadTWStringsAndFiles(file, WFT_WITCHER_3, strings, files, false);
+
+enum WitcherFileType
+{
+    WFT_WITCHER_2,
+    WFT_WITCHER_3,
+    WFT_NOT_WITCHER
+};
+
+k, so probably get it building so i can see what the file is its reading
+
+.pro
+  # Project created by QtCreator 2013-11-25T19:27:20
+
+
+http://doc.qt.io/qt-4.8/qmake-project-files.html
+
+
+void MaterialsExplorer::loadTW3Materials(io::IReadFile* file)
+{
+    file->seek(0);
+    core::array<core::stringc> strings, files;
+    loadTWStringsAndFiles(file, WFT_WITCHER_3, strings, files, false);
+
+    file->seek(12);
+    core::array<s32> headerData = readDataArray<s32>(file, 38);
+    s32 contentChunkStart = headerData[19];
+    s32 contentChunkSize = headerData[20];
+->
+void loadTWStringsAndFiles(io::IReadFile* file, WitcherFileType fileType, core::array<core::stringc>& strings, core::array<core::stringc>& files, bool withTypes)
+{
+    strings.clear();
+    files.clear();
+
+    switch (fileType)
+    {
+        case WFT_WITCHER_2:
+            loadTW2StringsAndFiles(file, strings, files, withTypes);
+            break;
+        case WFT_WITCHER_3:
+            loadTW3StringsAndFiles(file, strings, files);
+        break;
+        default:
+            return;
+    }
+}
+
+void loadTW2StringsAndFiles(io::IReadFile* file, core::array<core::stringc>& strings, core::array<core::stringc>& files, bool withTypes)
+{
+    if (!file)
+        return;
+
+    const long initialPos = file->getPos();
+    file->seek(4);
+    core::array<s32> header = readDataArray<s32>(file, 10);
+
+    // strings
+    file->seek(header[2]);
+    for (int i = 0; i < header[3]; ++i)
+    {
+        strings.push_back(readString(file, readU8(file) -128));
+    }
+
+    // files
+    file->seek(header[6]);
+    for (int i = 0; i < header[7]; i++)
+    {
+        u8 format_name, size;
+        file->read(&size, 1);
+        file->read(&format_name, 1);
+
+        file->seek(-1, true);
+
+        if (format_name == 1)
+            file->seek(1, true);
+
+        core::stringc filename = readString(file, size);
+
+        // Type of the file (CMesh, CMaterialInstance...)
+        u32 fileTypeIndex = readU32(file) - 1;
+        core::stringc fileType = strings[fileTypeIndex];
+
+        core::stringc file = filename;
+        if (withTypes)
+            file = fileType + " : " + filename;
+
+        //cout << file << endl;
+        files.push_back(file);
+    }
+
+
+    file->seek(initialPos);
+}
+
+void loadTW3StringsAndFiles(io::IReadFile* file, core::array<core::stringc>& strings, core::array<core::stringc>& files)
+{
+    const long initialPos = file->getPos();
+
+    file->seek(12);
+
+    core::array<s32> headerData = readDataArray<s32>(file, 38);
+
+    s32 stringChunkStart = headerData[7];
+    s32 stringChunkSize = headerData[8];
+
+
+template <class T>
+core::array<T> readDataArray(io::IReadFile* f, s32 nbElem)
+{
+    core::array<T> values(nbElem);
+    values.set_used(nbElem);
+    f->read(values.pointer(), nbElem * sizeof(T));
+
+    /*
+    for (s32 i = 0; i < nbElem; ++i)
+        values.push_back(readData<T>(f));
+    */
+
+    return values;
+}
+
+so if it's loadTW2StringsAndFiles we expect 4 byte header, followed by 10 u32s, the second of which should be a strings pointer, so that doesn't seem to fit to me
+
+loadTW3StringsAndFiles seeks 12 bytes,
+then reads 38 headers
+38 * 4 = 152 = 0x98
+
+
+
+http://www.fileformat.info/tool/hexdump.htm
+
+this has all the offsets wrong, add 0x10 to any offset
+
+            [                                 ] [0]
+0000-0010:  43 52 32 57-a2 00 00 00-00 00 00 00-00 6c f4 7d  CR2W.... .....l.}
+            [1        ][2         ][3         ][4         ]
+0000-0020:  ed 84 df 04-bb 5f 0f 00-19 43 00 00-19 43 00 00  ....._.. .C...C..
+            [5        ][6         ][7 stringo ][8 stringn ]
+0000-0030:  ed 78 01 41-06 00 00 00-a0 00 00 00-b3 0a 00 00  .x.A.... ........
+            [9        ][10        ][11        ][12        ]
+0000-0040:  07 4e 6d ac-53 0b 00 00-9e 00 00 00-e5 ac be 06  .Nm.S... ........
+            [13       ][14 numfile][15        ][16        ]
+0000-0050:  43 10 00 00-0d 00 00 00-84 fa 3c 4a-ab 10 00 00  C....... ..<J....
+
+            [17       ][18        ][19 contof ][20 contsz ]
+0000-0060:  01 00 00 00-55 4b bb ec-bb 10 00 00-08 00 00 00  ....UK.. ........
+
+0000-0070:  29 7b 69 f5-7b 11 00 00-01 00 00 00-c4 eb 72 5e  ){i.{... ......r^
+0000-0080:  00 00 00 00-00 00 00 00-00 00 00 00-00 00 00 00  ........ ........
+0000-0090:  00 00 00 00-00 00 00 00-00 00 00 00-00 00 00 00  ........ ........
+0000-00a0:  00 00 00 00-00 00 00 00-00 00 00 00-00 00 00 00  ........ ........
+0000-00b0:  00 43 4d 65-73 68 00 6d-61 74 65 72-69 61 6c 73  .CMesh.m aterials
+0000-00c0:  00 61 72 72-61 79 3a 32-2c 30 2c 68-61 6e 64 6c  .array:2 ,0,handl
+0000-00d0:  65 3a 49 4d-61 74 65 72-69 61 6c 00-43 4d 61 74  e:IMater ial.CMat
+0000-00e0:  65 72 69 61-6c 49 6e 73-74 61 6e 63-65 00 62 61  erialIns tance.ba
+0000-00f0:  73 65 4d 61-74 65 72 69-61 6c 00 68-61 6e 64 6c  seMateri al.handl
+0000-0100:  65 3a 49 4d-61 74 65 72-69 61 6c 00-43 4d 61 74  e:IMater ial.CMat
+0000-0110:  65 72 69 61-6c 47 72 61-70 68 00 4e-6f 72 6d 61  erialGra ph.Norma
+0000-0120:  6c 00 68 61-6e 64 6c 65-3a 49 54 65-78 74 75 72  l.handle :ITextur
+
+                                            [u16  /skip6
+0000-10c0:  00 00 00 00-00 00 00 00-00 00 00 01-00 00 20 00  ........ ........
+                    /u32        /u32        /skip8       
+0000-10d0:  00 00 00 1d-28 00 00 93-11 00 00 00-00 00 00 ec  ....(... ........
+                   ] u16  /skip6            /u32        /u32
+0000-10e0:  67 9b 4c 04-00 00 20 01-00 00 00 6c-01 00 00 b0  g.L..... ...l....
+                    /skip8                 ][u16  /]
+0000-10f0:  39 00 00 00-00 00 00 31-3b aa 10 04-00 00 20 01  9......1 ;.......
+
+u16   type  1       4     4
+u32   size  0x281d  0x01c6
+u32   addr  0x1193  0x39b0
+
+                    [ ][pname/ptype/propsz     /
+0000-11a0:  f4 ff 7b 00-02 00 03 00-20 00 00 00-06 00 00 00  ..{..... ........
+0000-11b0:  02 00 00 00-03 00 00 00-04 00 00 00-05 00 00 00  ........ ........
+                                  ][     /     /           /
+0000-11c0:  06 00 00 00-07 00 00 00-2f 00 30 00-7d 00 00 00  ........ /.0.}...
+0000-11d0:  00 31 00 1f-00 37 00 00-00 00 20 00-0f 00 08 00  .1...7.. ........
+0000-11e0:  00 00 5f c3-e4 be 21 00-0f 00 08 00-00 00 73 20  .._...!. ......s.
+0000-11f0:  03 be 22 00-0f 00 08 00-00 00 ee 46-85 bb 23 00  .."..... ...F..#.
+
+#### returned to this in may briefly
+
+some notes in front of large notepad,
+basically none of the exported formats are any good, as they all use 14 materials (ie. one material per model).
+my .obj loader is just showing the last one and that has the full character in one material.
+(confirmed my exported triss2.obj is body_01_wa__triss.w2mesh)
+if we look in modelconv we see things quite differently
+- first, we only see the one mesh
+- second, the material explorer shows 6 materials (presumably relating to that mesh)
+menu|show linked files is kinda interesting:
+- engine\materials\graphs\*.w2mg (material)
+- lots of .xbm files (textures, detail maps)
+so unless we can extract the geometry, and know which meshes have which materials attached we can't really show anything.
+
+at the top of this file we can see some loading (note: my dodgy hex dumps on paper show it IS tw3 files we're interested in)
+void loadTW3StringsAndFiles(io::IReadFile* file, core::array<core::stringc>& strings, core::array<core::stringc>& files)
+
+== MAIN
+
+so if we go to CW3ENTMeshFileLoader.cpp
+IAnimatedMesh* CW3ENTMeshFileLoader::createMesh(io::IReadFile* f)
+    AnimatedMesh = SceneManager->createSkinnedMesh();
+    if (load(f))
+        AnimatedMesh->finalize();
+
+bool CW3ENTMeshFileLoader::load(io::IReadFile* file)
+    if (checkTWFileFormatVersion(file) == WFT_WITCHER_3)
+        return W3_load(file);
+
+bool CW3ENTMeshFileLoader::W3_load(io::IReadFile* file)
+    loadTWStringsAndFiles(file, WFT_WITCHER_3, Strings, Files, false);
+
+    file->seek(12);
+    core::array<s32> headerData = readDataArray<s32>(file, 38);
+    s32 contentChunkStart = headerData[19];
+    s32 contentChunkSize = headerData[20];
+
+    core::array<W3_DataInfos> meshes;
+    file->seek(contentChunkStart);
+    for (s32 i = 0; i < contentChunkSize; ++i)
+    {
+        W3_DataInfos infos;
+        u16 dataType = readData<u16>(file);
+        core::stringc dataTypeName = Strings[dataType];
+        log->addAndPush(core::stringc("dataTypeName=") + dataTypeName + "\n");
+
+        file->seek(6, true);
+
+        file->read(&infos.size, 4);
+        file->read(&infos.adress, 4);
+        //std::cout << "begin at " << infos.adress << " and end at " << infos.adress + infos.size << std::endl;
+
+        file->seek(8, true);
+
+        if (dataTypeName == "CMesh")
+            meshes.push_back(infos);
+        else if (dataTypeName == "CMaterialInstance")
+            video::SMaterial mat = W3_CMaterialInstance(file, infos);   # yes! below
+            Materials.push_back(mat);
+        else if (dataTypeName == "CEntityTemplate")                     # templates. it unpacks these and loads again. we don't have them
+            W3_CEntityTemplate(file, infos);
+        else if (dataTypeName == "CEntity")                             # none
+            W3_CEntity(file, infos);
+        else if (dataTypeName == "CMeshComponent")                      # none
+            W3_CMeshComponent(file, infos);
+        else if (dataTypeName == "CSkeleton")                           # none
+            W3_CSkeleton(file, infos);
+        else if (dataTypeName == "CAnimationBufferBitwiseCompressed" && meshToAnimate)  # none
+            W3_CAnimationBufferBitwiseCompressed(file, infos);
+
+    for (u32 i = 0; i < meshes.size(); ++i)
+        W3_CMesh(file, meshes[i]);
+
+== MATERIALS
+
+video::SMaterial CW3ENTMeshFileLoader::W3_CMaterialInstance(io::IReadFile* file, W3_DataInfos infos)
+    video::SMaterial mat;                       
+    while (file->getPos() < endOfChunk)
+
+        SPropertyHeader propHeader;
+        if (!ReadPropertyHeader(file, propHeader))
+        {
+            file->seek(-2, true);
+            mat = ReadIMaterialProperty(file);                          << path 1
+            return mat;
+        }
+
+        if (propHeader.propName == "baseMaterial")
+            if (core::hasFileExtension(Files[fileId], "w2mi"))          << path 2: search implies OUR file doesn't have any of these (others do)
+                mat = ReadW2MIFile(ConfigGamePath + Files[fileId]);
+                return mat;
+
+[[ SMaterial is external, so part of the irrlicht engine
+
+    a material looks to have serveral layers
+    but has a single type (eg. add, alpha etc)
+
+        //! Gets the i-th texture
+        /** \param i The desired level.
+        \return Texture for texture level i, if defined, else 0. */
+        ITexture* getTexture(u32 i) const
+        {
+            return i < MATERIAL_MAX_TEXTURES ? TextureLayer[i].Texture : 0;
+        }
+]]
+
+video::SMaterial CW3ENTMeshFileLoader::ReadIMaterialProperty(io::IReadFile* file)
+    s32 nbProperty = readData<s32>(file);
+    for (u32 i = 0; i < nbProperty; ++i)
+        u16 propId, propTypeId;
+        file->read(&propId, 2);
+        file->read(&propTypeId, 2);
+
+        const s32 textureLayer = getTextureLayerFromTextureType(Strings[propId]);
+        if (textureLayer != -1)
+
+                texture = getTexture(Files[texId]);
+
+                    mat.setTexture(textureLayer, texture);
+
+== MESH
+void CW3ENTMeshFileLoader::W3_CMesh(io::IReadFile* file, W3_DataInfos infos)
+    core::array<SMeshInfos> meshes;                                 # only offsets stored here
+
+    SPropertyHeader propHeader;
+    while (ReadPropertyHeader(file, propHeader))
+        if (propHeader.propType == "SMeshCookedData")
+            bufferInfos = ReadSMeshCookedDataProperty(file);        # yup
+        else if (propHeader.propName == "chunks")
+            meshes = ReadSMeshChunkPackedProperty(file);            # yup
+        else if (propHeader.propName == "materials")
+            ReadMaterialsProperty(file);                            # yup
+        else if (propHeader.propName == "isStatic")
+            isStatic = ReadBoolProperty(file);                      # no
+
+   if (!isStatic && nbBonesPos > 0 && ConfigLoadSkeleton)
+        ReadBones(file);                                            # no "isStatic", so we must go here
+
+   for (u32 i = 0; i < meshes.size(); ++i)
+        if (!W3_ReadBuffer(file, bufferInfos, meshes[i]))
+            continue;
+        if (meshes[i].materialID < Materials.size())
+            AnimatedMesh->getMeshBuffer(AnimatedMesh->getMeshBufferCount() - 1)->getMaterial() = Materials[meshes[i].materialID];
+
+
+SBufferInfos CW3ENTMeshFileLoader::ReadSMeshCookedDataProperty(io::IReadFile* file)
+    SBufferInfos bufferInfos;
+
+    SPropertyHeader propHeader;
+    while(ReadPropertyHeader(file, propHeader))
+
+[[
+struct SBufferInfos
+    u32 verticesBufferOffset;
+    u32 verticesBufferSize;
+
+    u32 indicesBufferOffset;
+    u32 indicesBufferSize;
+
+    core::vector3df quantizationScale;
+    core::vector3df quantizationOffset;
+
+    core::array<SVertexBufferInfos> verticesBuffer;
+
+struct SVertexBufferInfos
+    u32 verticesCoordsOffset;
+    u32 uvOffset;
+    u32 normalsOffset;
+
+    u32 indicesOffset;
+
+    u16 nbVertices;
+    u32 nbIndices;
+
+    u8 lod;
+]]
+
+        ... gathers offsets for vertex buffer, index buffer, bone positions
+        ... and populates bufferInfos
+
+        else if (propHeader.propName == "renderChunks")
+            ReadRenderChunksProperty(file, &bufferInfos);   # again, just seems to be pulling offsets
+        else if (propHeader.propName == "renderLODs")
+            ReadRenderLODSProperty(file);                   # "LOD distances ?" - no code
+
+core::array<SMeshInfos> CW3ENTMeshFileLoader::ReadSMeshChunkPackedProperty(io::IReadFile* file)
+    core::array<SMeshInfos> meshes;
+    SMeshInfos meshInfos;
+
+    s32 nbChunks = readData<s32>(file);
+
+    while(1)
+        SPropertyHeader propHeader;
+        if (!ReadPropertyHeader(file, propHeader))
+            meshes.push_back(meshInfos);                    # ie. i think we've gathered everything about this 'SMeshInfos', push it
+
+            if (chunkId >= nbChunks)
+                break;
+            else
+            {
+                SMeshInfos newMeshInfos;
+                ...
+
+        otherwise, read more properties. still just counts, no data
+
+
+void CW3ENTMeshFileLoader::ReadMaterialsProperty(io::IReadFile* file)
+    s32 nbChunks = readData<s32>(file);
+    core::array<video::SMaterial> matMats;
+    for (u32 i = 0; i < nbChunks; ++i)
+        u8 matFileID = readData<u8>(file);
+        matFileID = 255 - matFileID;
+        if (matFileID < Files.size()) // Refer to a w2mi file
+            matMats.push_back(ReadW2MIFile(Files[matFileID]));
+        else
+            u32 value = readData<u32>(file); # gets a value, but no other code. no hits on "w2mi" in file, so could be red herring
+    for (u32 i = 0; i < matMats.size(); ++i)
+        Materials.push_front(matMats[matMats.size() - 1 - i]);
+
+# so it looks like the .1.buffer files are produced during the <whatever the gather process was> 
+# and this is where the actual vertex data is
+bool CW3ENTMeshFileLoader::W3_ReadBuffer(io::IReadFile* file, SBufferInfos bufferInfos, SMeshInfos meshInfos)
+
+    ... vertices and weights
+    io::IReadFile* bufferFile = FileSystem->createAndOpenFile(file->getFileName() + ".1.buffer");       # we can definitely see these created
+    bufferFile->seek(vBufferInf.verticesCoordsOffset + firstVertexOffset * vertexSize);
+    for (u32 i = 0; i < meshInfos.numVertices; ++i)
+        bufferFile->read(&x, 2);
+        bufferFile->read(&y, 2);
+        bufferFile->read(&z, 2);
+        bufferFile->read(&w, 2);
+        if (meshInfos.vertexType == EMVT_SKINNED && !ConfigLoadSkeleton)
+            bufferFile->seek(meshInfos.numBonesPerVertex * 2, true);        # does nothing else
+        else if (meshInfos.vertexType == EMVT_SKINNED)
+            unsigned char skinningData[meshInfos.numBonesPerVertex * 2];
+            bufferFile->read(&skinningData[0], meshInfos.numBonesPerVertex * 2);
+            ... weight loading
+        buffer->Vertices_Standard.push_back(video::S3DVertex());
+        buffer->Vertices_Standard[i].Pos = core::vector3df(x, y, z) / 65535.f * bufferInfos.quantizationScale + bufferInfos.quantizationOffset;
+        buffer->Vertices_Standard[i].Color = defaultColor;
+
+    ... texcoord
+    bufferFile->seek(vBufferInf.uvOffset + firstVertexOffset * 4);
+    for (u32 i = 0; i < meshInfos.numVertices; ++i)
+        bufferFile->read(&u, 2);
+        bufferFile->read(&v, 2);
+        buffer->Vertices_Standard[i].TCoords = core::vector2df(uf, vf);
+
+    ... "Not sure", but code looks like normals
+
+    ... indices
+    for (u32 i = 0; i < meshInfos.numIndices; ++i)
+        const u16 indice = readU16(bufferFile);
+        // Indice need to be inversed for the normals
+        if (i % 3 == 0)
+            buffer->Indices[i] = indice;
+        else if (i % 3 == 1)
+            buffer->Indices[i+1] = indice;
+        else if (i % 3 == 2)
+            buffer->Indices[i-1] = indice;
+    SceneManager->getMeshManipulator()->recalculateNormals(buffer);
+
+k, looks reasonable
+so working backwards from createMesh
+
+IAnimatedMesh* CW3ENTMeshFileLoader::createMesh(io::IReadFile* f)
+    callers:
+    void CW3ENTMeshFileLoader::W3_CEntityTemplate(io::IReadFile* file, W3_DataInfos infos)      # CEntityTemplate: no
+    ISkinnedMesh* CW3ENTMeshFileLoader::ReadW2MESHFile(core::stringc filename)
+        void CW3ENTMeshFileLoader::W3_CMeshComponent(io::IReadFile* file, W3_DataInfos infos)   # CMeshComponent: yes
+
+    video::SMaterial CW3ENTMeshFileLoader::ReadW2MIFile(core::stringc filename)                 # w2mi: no
+
+k, so
+bool CW3ENTMeshFileLoader::W3_load(io::IReadFile* file)
+
+
+    s32 numChunks;
+    fread(&numChunks, 1, sizeof(s32), fin);
+
+    for (s32 i = 0; i < numChunks; ++i)
+    {
+        u8 matFileID;
+        fread(&matFileID, 1, sizeof(u8), fin);
+
+        assert(matFileID < stringsAndFiles.files.size());
+    }
+
+
+baseMaterial    handle:IMaterial
+
+
+
+
+baseMaterial: engine\materials\graphs\pbr_std_tint_mask_2det.w2mg
+IMaterial
+- Normal: characters\models\main_npc\triss\model\body_01_wa__triss_n01.xbm
+- Diffuse: characters\models\main_npc\triss\model\body_01_wa__triss_d01.xbm
+- TintMask: characters\models\main_npc\triss\model\body_01_wa__triss_a01.xbm
+- DetailNormal1: characters\models\common\textures\detailmaps_pbr\detailmap_cloth_02.xbm
+- Translucency: 0.00
+- DetailPower: 0.70
+- SpecularColor: {47, 47, 47, ff}
+- RSpecScale: 0.20
+- RSpecBase: 0.00
+- DetailRange: 5.00
+- ColorShift_ BlendColors: 0.00
+- ColorShift_ KeepGray: 1.00
+- AmbientPower: 0.50
+- DetailTile1: {15.00, 15.00, 15.00, 1.00}
+- DetailRotation1: 0.00
+- DetailNormal2: characters\models\common\textures\detailmaps_pbr\detailmap_cloth_01.xbm
+- DetailTile2: {20.00, 20.00, 25.00, 1.00}
+- DetailRotation2: 0.00
+baseMaterial: engine\materials\graphs\pbr_std_tint_mask_det.w2mg
+IMaterial
+- Normal: characters\models\main_npc\triss\model\body_01_wa__triss_n01.xbm
+- Diffuse: characters\models\main_npc\triss\model\body_01_wa__triss_d01.xbm
+- Translucency: 1.00
+- DetailPower: 1.00
+- SpecularColor: {e2, e2, e1, ff}
+- RSpecScale: 0.95
+- RSpecBase: -0.20
+- DetailRange: 5.00
+- ColorShift_ BlendColors: 0.00
+- ColorShift_ KeepGray: 1.00
+- TintMask: characters\models\main_npc\triss\model\body_01_wa__triss_a01.xbm
+- DetailNormal1: characters\models\common\textures\detailmaps_pbr\detailmap_metal_03.xbm
+- AmbientPower: 1.00
+- DetailTile1: {25.00, 25.00, 25.00, 1.00}
+- DetailRotation1: 0.00
+- DetailNormal2: characters\models\common\textures\detailmaps_pbr\detailmap_metal_03.xbm
+- DetailTile2: {10.00, 10.00, 10.00, 1.00}
+- DetailRotation2: 0.00
+- DetailNormal: characters\models\common\textures\detailmaps_pbr\detailmap_metal_03.xbm
+- DetailTile: {50.00, 50.00, 50.00, 1.00}
+baseMaterial: engine\materials\graphs\pbr_std_tint_mask_2det.w2mg
+IMaterial
+- Normal: characters\models\main_npc\triss\model\body_01_wa__triss_n01.xbm
+- Diffuse: characters\models\main_npc\triss\model\body_01_wa__triss_d01.xbm
+- Translucency: 0.00
+- DetailPower: 0.80
+- SpecularColor: {6d, b2, c1, ff}
+- RSpecScale: 0.40
+- RSpecBase: 0.00
+- DetailRange: 5.00
+- ColorShift_ BlendColors: 0.00
+- ColorShift_ KeepGray: 1.00
+- TintMask: characters\models\main_npc\triss\model\body_01_wa__triss_a01.xbm
+- AmbientPower: 0.50
+- DetailNormal1: characters\models\common\textures\detailmaps_pbr\detailmap_cloth_02.xbm
+- DetailTile1: {20.00, 20.00, 15.00, 1.00}
+- DetailRotation1: 0.00
+- DetailNormal2: characters\models\common\textures\detailmaps_pbr\detailmap_cloth_01.xbm
+- DetailTile2: {15.00, 15.00, 25.00, 1.00}
+- DetailRotation2: 0.00
+baseMaterial: engine\materials\graphs\pbr_std_tint_mask_2det.w2mg
+IMaterial
+- Normal: characters\models\main_npc\triss\model\body_01_wa__triss_n01.xbm
+- Diffuse: characters\models\main_npc\triss\model\body_01_wa__triss_d01.xbm
+- Translucency: 0.00
+- DetailPower: 1.00
+- SpecularColor: {ff, ee, da, ff}
+- RSpecScale: 0.30
+- RSpecBase: -0.10
+- DetailRange: 5.00
+- ColorShift_ BlendColors: 0.00
+- ColorShift_ KeepGray: 1.00
+- TintMask: characters\models\main_npc\triss\model\body_01_wa__triss_a01.xbm
+- AmbientPower: 2.00
+- DetailNormal1: characters\models\common\textures\detailmaps_pbr\detailmap_leather_04.xbm
+- DetailTile1: {25.00, 25.00, 1.00, 1.00}
+- DetailRotation1: 0.00
+- DetailNormal2: characters\models\common\textures\detailmaps_pbr\detailmap_leather_02.xbm
+- DetailTile2: {30.00, 30.00, 1.00, 1.00}
+- DetailRotation2: 0.00
+baseMaterial: engine\materials\graphs\pbr_std_tint_mask_det_fresnel.w2mg
+IMaterial
+- Normal: characters\models\main_npc\triss\model\body_01_wa__triss_n01.xbm
+- Diffuse: characters\models\main_npc\triss\model\body_01_wa__triss_d01.xbm
+- Translucency: 0.00
+- DetailPower: 0.60
+- SpecularColor: {91, 91, 91, ff}
+- RSpecScale: 0.30
+- RSpecBase: 0.00
+- DetailRange: 5.00
+- ColorShift_ BlendColors: 0.00
+- ColorShift_ KeepGray: 1.00
+- TintMask: characters\models\main_npc\triss\model\body_01_wa__triss_a01.xbm
+- DetailNormal1: characters\models\common\textures\detailmaps_pbr\detailmap_leather_01.xbm
+- AmbientPower: 0.40
+- DetailTile1: {25.00, 25.00, 1.00, 1.00}
+- DetailRotation1: 0.00
+- DetailNormal2: characters\models\common\textures\detailmaps_pbr\detailmap_leather_02.xbm
+- DetailTile2: {30.00, 30.00, 1.00, 1.00}
+- DetailRotation2: 0.00
+- DetailNormal: characters\models\common\textures\detailmaps_pbr\detailmap_cloth_04.xbm
+- DetailTile: {16.00, 16.00, 1.00, 1.00}
+- FresnelStrenght: 0.25
+- AOPower: 0.40
+- FresnelPower: 1.70
+baseMaterial: engine\materials\graphs\pbr_std_tint_mask_2det.w2mg
+IMaterial
+- Normal: characters\models\main_npc\triss\model\body_01_wa__triss_n01.xbm
+- Diffuse: characters\models\main_npc\triss\model\body_01_wa__triss_d01.xbm
+- Translucency: 0.00
+- DetailPower: 0.80
+- SpecularColor: {8e, bd, e8, ff}
+- RSpecScale: 0.13
+- RSpecBase: 0.00
+- DetailRange: 5.00
+- ColorShift_ BlendColors: 0.00
+- ColorShift_ KeepGray: 1.00
+- TintMask: characters\models\main_npc\triss\model\body_01_wa__triss_a01.xbm
+- DetailNormal1: characters\models\common\textures\detailmaps_pbr\detailmap_leather_01.xbm
+- AmbientPower: 0.40
+- DetailTile1: {25.00, 25.00, 1.00, 1.00}
+- DetailRotation1: 0.00
+- DetailNormal2: characters\models\common\textures\detailmaps_pbr\detailmap_leather_02.xbm
+- DetailTile2: {30.00, 30.00, 1.00, 1.00}
+- DetailRotation2: 0.00
+- DetailAlbedoPower: 2.00
+- ColorShift_Enabled: 1.00
+
+processing CMesh chunk
+- type: array:2,0,handle:IMaterial
+  name: materials
+  size: 32
+- type: Box
+  name: boundingBox
+  size: 125
+- type: Float
+  name: autoHideDistance
+  size: 8
+
+chunk.offset + chunk.size = 14768
+  header.end = 9930
+
+ugh, decoded the wrong function again. this is W3_CMeshComponent, not W3_CMesh
+void ProcessMesh(FILE* fin, const MeshStringsAndFiles& stringsAndFiles, const ContentChunkHeader& chunk)
+{
+    PropertyHeader header;
+    while (header.Load(fin, stringsAndFiles))
+    {
+        if (!strcmp(header.name, "mesh")) // didn't hit. i'm guessing this func is actually for a mesh instance?
+        {
+            u8 fileID;
+            fread(&fileID, 1, sizeof(u8), fin);
+            fileID = 255 - fileID;
+            fseek(fin, 3, SEEK_CUR);
+
+            // TODO: need to do some combining with the "main mesh" here
+            char* file = stringsAndFiles.files[fileID];
+            ProcessMeshFile(file);
+        }
+
+        fseek(fin, header.end, SEEK_SET);
+    }
+}
+
+ditto:
+// ISkinnedMesh* CW3ENTMeshFileLoader::ReadW2MESHFile(core::stringc filename)
+void ProcessMeshFile(char* filename)
+{
+    // recurse and call createMesh()
+}
+
+
+bool CW3ENTMeshFileLoader::W3_load(io::IReadFile* file)
+    for (s32 i = 0; i < contentChunkSize; ++i)
+        file->read(&infos.size, 4);
+        file->read(&infos.adress, 4);
+        if (dataTypeName == "CMesh")
+            meshes.push_back(infos);
+        else if (dataTypeName == "CMaterialInstance")
+            video::SMaterial mat = W3_CMaterialInstance(file, infos);
+            Materials.push_back(mat);
+    for (u32 i = 0; i < meshes.size(); ++i)
+        W3_CMesh(file, meshes[i]);
+
+14768
+
+####
+
+char readBonesNumber(io::IReadFile* file)
+{
+    s8 nbBones = readData<s8>(file);
+
+    s8 o = readData<s8>(file);
+    if (o != 1)
+        file->seek(-1, true);
+
+    return nbBones;
+}
+
+bool CW3ENTMeshFileLoader::checkBones(io::IReadFile* file, char nbBones)
+{
+    const long back = file->getPos();
+    for (char i = 0; i < nbBones; ++i)
+    {
+        u16 jointName = readData<u16>(file);
+        if (jointName == 0 || jointName >= Strings.size())
+        {
+            file->seek(back);
+            return false;
+        }
+
+    }
+    file->seek(back);
+    return true;
+}
+
+void CW3ENTMeshFileLoader::ReadBones(io::IReadFile* file)
+{
+    log->addAndPush("Load bones\n");
+
+    // cancel property
+    file->seek(-4, true);
+
+    /*
+    file->seek(2, true);
+    char offsetInd;
+    file->read(&offsetInd, 1);
+    file->seek(offsetInd * 7, true);
+    */
+
+
+    // TODO
+    //log->addAndPush("NbBonesPos = ");
+    log->addAndPush(core::stringc("NbBonesPos = ") + toStr(nbBonesPos) + "\n");
+    long pos;
+    unsigned char nbRead;
+    do
+    {
+        pos = file->getPos();
+        nbRead = readBonesNumber(file);
+
+        if (nbRead == nbBonesPos)
+        {
+            if (!checkBones(file, nbRead))
+            {
+                nbRead = -1;
+            }
+        }
+
+        if (file->getPos() >= file->getSize())
+            return;
+    }   while (nbRead != nbBonesPos);
+
+    file->seek(pos);
+
+
+    // Name of the bones
+    char nbBones = readBonesNumber(file);
+
+
+   for (u32 i = 0; i < meshes.size(); ++i)
+   {
+        log->addAndPush("Read buffer...");
+        if (!W3_ReadBuffer(file, bufferInfos, meshes[i]))
+            continue;
+
+        //std::cout << "Read a buffer, Material ID = "  << meshes[i].materialID << std::endl;
+        if (meshes[i].materialID < Materials.size())
+        {
+            //std::cout << "Material assigned to meshbuffer" << std::endl;
+            AnimatedMesh->getMeshBuffer(AnimatedMesh->getMeshBufferCount() - 1)->getMaterial() = Materials[meshes[i].materialID];
+        }
+        else
+        {
+            //std::cout << "Error, mat " << meshes[i].materialID << "doesn't exist" << std::endl;
+            /*
+            if (Materials.size() >= 1)
+                AnimatedMesh->getMeshBuffer(AnimatedMesh->getMeshBufferCount() - 1)->getMaterial() = Materials[0];
+            */
+        }
+        log->addAndPush("OK\n");
+   }
+   log->addAndPush("W3_CMesh end\n");
+
+
+bool CW3ENTMeshFileLoader::W3_ReadBuffer(io::IReadFile* file, SBufferInfos bufferInfos, SMeshInfos meshInfos)
+{
+    SVertexBufferInfos vBufferInf;
+
+    // clunky way of cloning a material
+    std::string materialName = materials[meshInfo.materialID]->GetName();
+    Material* materialPtr = MaterialManager::GetAndAddRef(materialName);
+
+
+        for (int i = 0; i < materials.size(); ++i)
+        {
+            MaterialManager::Free(materials[i]);
+        }
+
+###
+
+wip on W2Mesh loader as i'm getting jittery
+
+- loads first mesh okay
+- crashes on shutdown because we only load the first mesh
+  which leaves any unused materials with dangling references.
+  really the loader should allocate materials, 
+  then the mesh should addref them
+  then they should be Free()d on leaving the loader
+  but i think there are some problems with my managers
+- temporarily commented out the blocks in W2MeshMesh.cpp
+  which scope numVertices/Indices
+  and comment out the assignments at the end of the function
+  it is wrong to do this, but at least the first mesh loads

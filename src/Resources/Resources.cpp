@@ -2,6 +2,7 @@
 #include "Resources/Resources.h"
 #include "Loader/AssImp/AssImpSceneLoader.h"
 #include "Loader/PSK/PSKLoader.h"
+#include "Loader/W2Mesh/W2MeshLoader.h"
 #include "SceneObject/SceneObject.h"
 #include "System/FileSystem.h"
 
@@ -109,6 +110,8 @@ namespace Resources
 
             if (!strcmp(ext.c_str(), "psk"))
                 ImportPSK(name.c_str(), resource->m_master);
+            else if (!strcmp(ext.c_str(), "w2mesh"))
+                ImportW2Mesh(name.c_str(), resource->m_master);
             else
                 AssImpLoadScene(name.c_str(), resource->m_master, resourceLoadFlags);
 

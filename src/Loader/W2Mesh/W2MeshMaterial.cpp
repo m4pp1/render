@@ -1,0 +1,178 @@
+#include "stdafx.h"
+#include "W2MeshMaterial.h"
+#include "DebugUtil/Log.h"
+
+#include "Material/MaterialSetup.h"
+#include "Material/MaterialSlot.h"
+#include "Material/MaterialManager.h"
+#include "Material/Material.h"
+
+//
+void ProcessTexture(Material* material, char* type, char* textureName)
+{
+    if (!strcmp(type, "Diffuse"))
+    {
+        std::string filename = textureName;
+
+        // strip path
+        size_t path = filename.find_last_of('\\');
+        filename = filename.substr(path + 1);
+
+        // fix extension
+        size_t index = filename.find(".xbm");
+        if (index != std::string::npos)
+        {
+            filename.replace(index, 4, ".png");
+        }
+
+        // build
+        TextureSetup textureSetup;
+        textureSetup.m_path = filename;
+
+        material->SetMaterialSlotData(MaterialSlotID_Diffuse0, textureSetup);
+    }
+}
+
+// video::SMaterial CW3ENTMeshFileLoader::ReadIMaterialProperty(io::IReadFile* file)
+Material* ProcessIMaterial(const LoadContext& ctx, int materialIndex)
+{
+    char suffix[8];
+    sprintf_s(suffix, "#%d", materialIndex);
+
+    MaterialSetup matSetup;
+    matSetup.m_name = ctx.filename;
+    matSetup.m_name.append(suffix);
+    matSetup.m_cullMode = /*CullMode_Front;*/CullMode_None;
+
+    Material* material = MaterialManager::GetAndAddRef(matSetup.m_name);
+    if (!material)
+    {
+        material = MaterialManager::Alloc(matSetup);
+
+        Material::PixelConstantBufferData* pixelData = material->GetPixelConstantBufferCache();
+        pixelData->m_matAmbientColour = DirectX::XMFLOAT4(1, 1, 1, 1);
+        pixelData->m_matDiffuseColour = DirectX::XMFLOAT4(1, 1, 1, 1);
+        pixelData->m_matSpecularColourShininess = DirectX::XMFLOAT4(1, 1, 1, 100.0f);
+        material->UpdateConstantBufferDataFromCache();
+    }
+
+    Log("IMaterial\n");
+
+    s32 numProperty;
+    fread(&numProperty, 1, sizeof(s32), ctx.fin);
+
+    for (s32 i = 0; i < numProperty; ++i)
+    {
+        int back = ftell(ctx.fin);
+
+        struct // brilliant, an alternative backwards header
+        {
+            s32 size;
+            u16 chan;
+            u16 type;
+        } propHeader;
+
+        fread(&propHeader, 1, sizeof(propHeader), ctx.fin);
+
+        assert(propHeader.chan <= ctx.nameTable.strings.size());
+
+        char* chan = ctx.nameTable.strings[propHeader.chan];
+        char* type = ctx.nameTable.strings[propHeader.type];
+
+        if (!strcmp(type, "handle:ITexture"))
+        {
+            u8 texID;
+            fread(&texID, 1, sizeof(u8), ctx.fin);
+            texID = 255 - texID;
+
+            assert(texID < ctx.nameTable.files.size());
+
+            char* filename = ctx.nameTable.files[texID];
+            ProcessTexture(material, chan, filename);
+
+            Log("- %s: %s\n", chan, filename);
+        }
+        else if (!strcmp(type, "Float"))
+        {
+            float value;
+            fread(&value, 1, sizeof(float), ctx.fin);
+
+            Log("- %s: %.02f\n", chan, value);
+        }
+        else if (!strcmp(type, "Color")) // see MaterialsExplorer.cpp
+        {
+            u8 rgba[4];
+
+            fseek(ctx.fin, 9, SEEK_CUR);
+            fread(&rgba[0], 1, sizeof(u8), ctx.fin);
+            fseek(ctx.fin, 8, SEEK_CUR);
+            fread(&rgba[1], 1, sizeof(u8), ctx.fin);
+            fseek(ctx.fin, 8, SEEK_CUR);
+            fread(&rgba[2], 1, sizeof(u8), ctx.fin);
+            fseek(ctx.fin, 8, SEEK_CUR);
+            fread(&rgba[3], 1, sizeof(u8), ctx.fin);
+
+            Log("- %s: {%02x, %02x, %02x, %02x}\n", chan, rgba[0], rgba[1], rgba[2], rgba[3]);
+        }
+        else if (!strcmp(type, "Vector") || !strcmp(type, "Color")) // see MaterialsExplorer.cpp
+        {
+            float xyzw[4];
+
+            fseek(ctx.fin, 9, SEEK_CUR);
+            fread(&xyzw[0], 1, sizeof(float), ctx.fin);
+            fseek(ctx.fin, 8, SEEK_CUR);
+            fread(&xyzw[1], 1, sizeof(float), ctx.fin);
+            fseek(ctx.fin, 8, SEEK_CUR);
+            fread(&xyzw[2], 1, sizeof(float), ctx.fin);
+            fseek(ctx.fin, 8, SEEK_CUR);
+            fread(&xyzw[3], 1, sizeof(float), ctx.fin);
+
+            Log("- %s: {%.02f, %.02f, %.02f, %.02f}\n", chan, xyzw[0], xyzw[1], xyzw[2], xyzw[3]);
+        }
+        else
+        {
+            assert(false);
+        }
+
+        fseek(ctx.fin, back + propHeader.size, SEEK_SET);
+    }
+
+    return material;
+}
+
+// video::SMaterial CW3ENTMeshFileLoader::W3_CMaterialInstance(io::IReadFile* file, W3_DataInfos infos)
+Material* ProcessMaterialInstance(const LoadContext& ctx, const ContentChunkHeader& chunk, int materialIndex)
+{
+    while (ftell(ctx.fin) < chunk.offset + chunk.size)
+    {
+        PropertyHeader header;
+        if (header.Load(ctx))
+        {
+            if (!strcmp(header.name, "baseMaterial"))
+            {
+                u8 fileID;
+                fread(&fileID, 1, sizeof(u8), ctx.fin);
+                fileID = 255 - fileID;
+                fseek(ctx.fin, 3, SEEK_CUR);
+
+                // check for w2mi extension and call ReadW2MIFile()
+                // i seem to get .w2mg, which is what is visible in "File|Show linked files"
+                // this looks to create a child 'mesh file loader' from the linked file and take the first material from it
+                // skipping, as my test files don't do this
+                char* file = ctx.nameTable.files[fileID];
+                Log("baseMaterial: %s\n", file);
+            }
+
+            fseek(ctx.fin, header.end, SEEK_SET);
+        }
+        else
+        {
+            fseek(ctx.fin, -2, SEEK_CUR); // likely this should go in the Load() func, will see based on further usage
+
+            // call ReadIMaterialProperty()
+            return ProcessIMaterial(ctx, materialIndex);
+        }
+    }
+
+    return NULL;
+}
