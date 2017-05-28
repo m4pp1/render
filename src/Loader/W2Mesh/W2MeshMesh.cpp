@@ -244,7 +244,7 @@ bool ReadMesh(const LoadContext& ctx, const CookedData& cookedData, const MeshIn
     RenderChunk bufferInfo;
     u32 firstVertexOffset = 0;
     u32 firstIndexOffset = 0;
-    //{
+    {
         u32 numVertices = 0;
         u32 numIndices = 0;
 
@@ -266,11 +266,11 @@ bool ReadMesh(const LoadContext& ctx, const CookedData& cookedData, const MeshIn
             if (numIndices > meshInfo.firstIndex)
             {
                 bufferInfo = cookedData.renderChunks[i];
-                firstVertexOffset = meshInfo.firstIndex - (numIndices - bufferInfo.numIndices);
+                firstIndexOffset = meshInfo.firstIndex - (numIndices - bufferInfo.numIndices);
                 break;
             }
         }
-    //}
+    }
 
     // skip lower level lods
     if (bufferInfo.lod != 1)
@@ -333,8 +333,8 @@ bool ReadMesh(const LoadContext& ctx, const CookedData& cookedData, const MeshIn
 
     fseek(bufferFin, cookedData.indexBufferOffs + bufferInfo.indicesOffset + firstIndexOffset * 2, SEEK_SET);
     std::vector<UINT> indices;
-    indices.resize(cookedData.indexBufferSize);
-    for (u32 i = 0; i < cookedData.indexBufferSize; ++i)
+    indices.resize(/*cookedData.indexBufferSize*/meshInfo.numIndices);
+    for (u32 i = 0; i < /*cookedData.indexBufferSize*/meshInfo.numIndices; ++i)
     {
         u16 idx;
         fread(&idx, sizeof(u16), 1, bufferFin);
@@ -367,10 +367,10 @@ bool ReadMesh(const LoadContext& ctx, const CookedData& cookedData, const MeshIn
     assert(structSize == sizeof(Vertex));
 
     VertexBuffer* vertexBuffer = device->CreateVertexBuffer(ResourceName("assImpVB"), &verts[0], (UINT)structSize, (UINT)verts.size(), layout.get(), false);
-    //unsigned int numVertices = (UINT)verts.size();
+    unsigned int numVertices = (UINT)verts.size();
 
     IndexBuffer* indexBuffer = device->CreateIndexBuffer(ResourceName("assImpIB"), &indices[0], (UINT)indices.size());
-    //UINT numIndices = (UINT)indices.size();
+    UINT numIndices = (UINT)indices.size();
 
     Bounds bounds;
     if (numVertices)
@@ -456,7 +456,7 @@ void ProcessMesh(const LoadContext& ctx, const ContentChunkHeader& chunk, const 
     {
         if (ReadMesh(ctx, cookedData, meshInfoArray[i], materials))
         {
-            return; // bail out on the first mesh, for now
+            //return; // bail out on the first mesh, for now
         }
     }
 }
