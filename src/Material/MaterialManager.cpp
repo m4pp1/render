@@ -62,6 +62,7 @@ void MaterialManager::InternalFree(Material* material)
                 iter = m_materials.erase(iter);
                 delete mat;
             }
+            break;
         }
         else
         {
