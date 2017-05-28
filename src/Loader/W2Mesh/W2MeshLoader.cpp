@@ -103,6 +103,11 @@ void ImportW2Mesh(const char* filename, SceneObject* attachObject)
             }
         }
 
+        for (int i = 0; i < materials.size(); ++i)
+        {
+            MaterialManager::Free(materials[i]);
+        }
+
         //
         fclose(fin);
     }

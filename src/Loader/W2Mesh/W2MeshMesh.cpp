@@ -390,6 +390,10 @@ bool ReadMesh(const LoadContext& ctx, const CookedData& cookedData, const MeshIn
     debugData.m_streamData = (unsigned char*)&verts[0];
 #endif
 
+    // clunky way of cloning a material
+    std::string materialName = materials[meshInfo.materialID]->GetName();
+    Material* materialPtr = MaterialManager::GetAndAddRef(materialName);
+
     Mesh* mesh = new Mesh(
         vertexBuffer,
         indexBuffer,
@@ -397,7 +401,7 @@ bool ReadMesh(const LoadContext& ctx, const CookedData& cookedData, const MeshIn
         vertexShader,
         pixelShader,
         NULL,
-        materials[meshInfo.materialID],
+        materialPtr,
         bounds,
 #ifdef MESH_DEBUG
         &debugData);

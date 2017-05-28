@@ -44,11 +44,8 @@ Material* ProcessIMaterial(const LoadContext& ctx, int materialIndex)
     matSetup.m_name.append(suffix);
     matSetup.m_cullMode = /*CullMode_Front;*/CullMode_None;
 
-    Material* material = MaterialManager::GetAndAddRef(matSetup.m_name);
-    if (!material)
+    Material* material = MaterialManager::Alloc(matSetup);
     {
-        material = MaterialManager::Alloc(matSetup);
-
         Material::PixelConstantBufferData* pixelData = material->GetPixelConstantBufferCache();
         pixelData->m_matAmbientColour = DirectX::XMFLOAT4(1, 1, 1, 1);
         pixelData->m_matDiffuseColour = DirectX::XMFLOAT4(1, 1, 1, 1);

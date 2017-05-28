@@ -51,6 +51,7 @@ void TextureManager::InternalFree(Texture* texture)
                 iter = m_textures.erase(iter);
                 delete tex;
             }
+            break;
         }
         else
         {
