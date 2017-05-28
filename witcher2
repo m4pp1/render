@@ -865,3 +865,119 @@ wip on W2Mesh loader as i'm getting jittery
   which scope numVertices/Indices
   and comment out the assignments at the end of the function
   it is wrong to do this, but at least the first mesh loads
+
+
+okay, struggling to get normals right
+but our 
+    meshInfo.numIndices = 8181
+in witcher1.txt, i found
+
+rdc dump: front1.rdc
+
+  10615   m4  brown top: d01, n01, detailmap_leather_04 (so maybe mat4), body_01_wa__triss_a01, detailmap_leather_01, ?!
+
+and that draw call does indeed have 8181 indices
+
+normal                                          -> *2 - 1
+    0.28544     0.19648     0.16422     0.33333     -0.42912    -0.60704    -0.67156    -0.3334
+    0.28739     0.18964     0.16911     0.33333     -0.42522    -0.62072    -0.66178
+
+
+curiously no normals in the vertex buffer are negative!
+so the vertex program must be doing something with them
+
+hmm, however the first thing we see in the vertex shader is that it pull them into the range -1 to 0
+
+### vertex shader, most of this is probably blending
+### POSITION:xyzw, BLENDINDICES[4], BLENDWEIGHT[4], TEXCOORD0.xy, NORMAL.xyzw, TANGENT.xyzw, 
+### INSTANCE_TRANSFORM0/1/2.xyzw, INSTANCE_LOD_PARAMS.xyzw, INSTANCE_SKINNING_DATA.xyzw
+...
+      dcl_input v4.xyz      # ??NORMAL (based on the fact the order of the above 3 seems to match the input layout order ad we have 11 total)
+...
+   0: mov_sat o0.x, v4.z                  # o0.x = saturate(NORMAL.x)
+   1: mov o0.y, l(0)                      # o0.y = 0
+
+                                                  # scale normal and tangent into -1 to 1 space
+                                                  # r0.xyz = (NORMAL * 2.0f) - 1.0f
+                                                  # r1.xyzw = (TANGENT * 2.0f) - 1.0f
+   2: mad r0.xyz, v4.xyzx, l(2.000000, 2.000000, 2.000000, 0.000000), l(-1.000000, -1.000000, -1.000000, 0.000000)
+   3: mad r1.xyzw, v5.xyzw, l(2.000000, 2.000000, 2.000000, 2.000000), l(-1.000000, -1.000000, -1.000000, -1.000000)
+
+even then is is nowhere near
+        [0] 9508    unsigned short
+        [1] 19075   unsigned short
+        [2] 47350   unsigned short
+        [3] 52300   unsigned short
+if we assume a range -1..1
+
+however, if we look at the vertex buffer format, they are
+R10G10B10A2
+so maybe they're ready to go in that format?
+
+
+bufferInfo.normalOffset = 0x00007b50
+
+000075b0    53 38 09 3b 09 38 ce 3a
+       8    cc 37 bb 3a 93 37 a2 3a
+
+no, that can't be right, that would be 4 bytes, not the 8 bytes it claims
+i suppose it does pass tangent. so they could be normal and tangent.
+
+normal and tanget are in different input slots (ergo buffers)
+NORMAL      slot = 2, offset 0
+TANGENT     slot = 2, offset 4
+
+buffer index [2]
+54703 stride 8 offset 31568
+if we click the ">" at the end of this
+then add format:
+    unormten normal;
+    unormten tangent;
+and apply, the values match
+
+the hex data is
+    4a a8 25 24     cc 4c b8 f6
+we can save the bufer as raw (normtang.raw) and we see the same, but byte order flipped, ie.
+    24 25 83 4a     f6 b8 4c cc
+this doesn't really match what we see in the dump above
+
+ah, actually it does exactly, i must have been looking at the wrong file
+    24 25 83 4a     f6 b8 4c cc
+
+this does mean the debug render won't be able to render it, but meh i guess
+
+scratch: C:\Program Files (x86)\Steam\steamapps\common\The Witcher 3\bin\x64
+
+k, so if we pass those 8 bytes through raw
+change to
+    layoutSetup.Add(VertexLayoutSetup::Semantic_Position, 0, VertexLayoutSetup::Format_Float3);
+    layoutSetup.Add(VertexLayoutSetup::Semantic_Normal,   0, VertexLayoutSetup::Format_XYZ10W2);
+    layoutSetup.Add(VertexLayoutSetup::Semantic_Tangent,  0, VertexLayoutSetup::Format_XYZ10W2);
+    layoutSetup.Add(VertexLayoutSetup::Semantic_TexCoord, 0, VertexLayoutSetup::Format_Float2);
+then dump the buffer with
+    float3 pos;
+    unormten normal;
+    unormten tangent;
+    float2 texcoord;
+then this matches
+
+so the remaining issues are
+- get it to actually reference the channels
+- do the unpacking to -1 .. 1 range, per the original shader
+
+
+w2mesh: add normal maps
+
+- turns out the vertex normals are 8 bytes:
+  a DXGI_FORMAT_R10G10B10A2_UNORM for normal and tangent
+  (binormal is calculated in shader)
+  which explains why the guy had problems decoding them.
+  renderdoc dump of witcher confirms this
+- so add Format_XYZ10W2
+- add our two channels
+- add shader code to read them, unpack them from unorm into -1 to 1 range,
+  as per the witcher shader
+- add code to build the binormal, per witcher
+- add normal map loading (nb. normal maps require the above to get a bump map)
+- set a tonne of shader defines to get lighting & normal maps
+- NOTE: orelov and other objects seem to have lost their diffuse, IDK if this change caused it

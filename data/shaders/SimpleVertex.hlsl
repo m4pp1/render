@@ -1,3 +1,8 @@
+#if defined(HAS_TANGENTS_AND_BINORMALS)
+    #define HAS_TANGENTS
+    #define HAS_BINORMALS
+#endif
+
 //--------------------------------------------------------------------------------------
 // Globals
 //--------------------------------------------------------------------------------------
@@ -34,8 +39,10 @@ struct VS_INPUT
 
     #ifdef LIGHTING
     float3 vNormal      : NORMAL;
-    #ifdef HAS_TANGENTS_AND_BINORMAL
+    #ifdef HAS_BINORMALS
     float3 vBiNormal    : BINORMAL;
+    #endif
+    #ifdef HAS_TANGENTS
     float3 vTangent     : TANGENT;
     #endif
     #endif
@@ -66,7 +73,7 @@ struct VS_OUTPUT
 {
     #if defined(LIGHTING) || defined(USE_POSITION_AS_NORMAL)
     float3 vNormal      : NORMAL;
-    #ifdef HAS_TANGENTS_AND_BINORMAL
+    #ifdef HAS_TANGENTS
     float3 vBiNormal    : BINORMAL;
     float3 vTangent     : TANGENT;
     #endif
@@ -154,15 +161,40 @@ VS_OUTPUT main(VS_INPUT Input)
     Output.vTexCoord2 = Input.vTexCoord2;
     #endif
 
-    #ifdef LIGHTING
-    Output.vNormal   = normalize(mul(Input.vNormal,   xform)); // need normalize() in case of world matrix having scale in (TODO: probably we should move this to PS anyway due to lerping inaccuracies)
-    #ifdef HAS_TANGENTS_AND_BINORMAL
-    Output.vBiNormal = normalize(mul(Input.vBiNormal, xform));
-    Output.vTangent  = normalize(mul(Input.vTangent,  xform));
+#ifdef LIGHTING
+    float3 vNormal = Input.vNormal;
+    #ifdef HAS_TANGENTS
+    float3 vTangent = Input.vTangent;
     #endif
-    #elif defined(USE_POSITION_AS_NORMAL)
+    #ifdef HAS_BINORMALS
+    float3 vBiNormal = Input.vBiNormal;
+    #endif
+
+    #ifdef UNSIGNED_NORMAL_ETC
+    vNormal   = (vNormal   * 2.0f) - 1.0f;
+    #ifdef HAS_TANGENTS
+    vTangent  = (vTangent  * 2.0f) - 1.0f;
+    #endif
+    #ifdef HAS_BINORMALS
+    vBiNormal = (vBiNormal * 2.0f) - 1.0f;
+    #endif
+    #endif
+
+    #if defined(HAS_TANGENTS) && !defined(HAS_BINORMALS)
+    // build binormal via Gram-Schmidt orthogonalize
+    // (t - n * Dot(n, t)).Normalize()
+    float3 vBiNormal;
+    vBiNormal = normalize(vTangent - vNormal * dot(vNormal, vTangent));
+    #endif
+
+    Output.vNormal   = normalize(mul(vNormal,   xform)); // need normalize() in case of world matrix having scale in (TODO: probably we should move this to PS anyway due to lerping inaccuracies)
+    #ifdef HAS_TANGENTS
+    Output.vBiNormal = normalize(mul(vBiNormal, xform));
+    Output.vTangent  = normalize(mul(vTangent,  xform));
+    #endif
+#elif defined(USE_POSITION_AS_NORMAL)
     Output.vNormal   = normalize(mul(Input.vPosition, xform));
-    #endif
+#endif
 
     #ifdef HEIGHTMAP_TEXTURE
     Output.vTexCoordT = HEIGHTMAP_TEXTURE_TEXCOORD - float2(0, g_mOneOverHeightMapSize.y);

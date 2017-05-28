@@ -288,6 +288,7 @@ bool ReadMesh(const LoadContext& ctx, const CookedData& cookedData, const MeshIn
     struct Vertex
     {
         float   pos[PosComponents];
+        u8      normtang[8]; // normal and tangent, encoded as r10g10b10a2 (ie. exactly what the vertex shader uses). MeshDebug_RenderNormals obvs cannot handle this
         float   uv[2];
     };
 
@@ -331,6 +332,13 @@ bool ReadMesh(const LoadContext& ctx, const CookedData& cookedData, const MeshIn
         }
     }
 
+    fseek(bufferFin, bufferInfo.normalOffset + firstVertexOffset * 8, SEEK_SET);
+    for (u32 i = 0; i < meshInfo.numVertices; ++i)
+    {
+        u8* buffer = verts[i].normtang;
+        fread(buffer, 1, 8, bufferFin);
+    }
+
     fseek(bufferFin, cookedData.indexBufferOffs + bufferInfo.indicesOffset + firstIndexOffset * 2, SEEK_SET);
     std::vector<UINT> indices;
     indices.resize(meshInfo.numIndices);
@@ -342,6 +350,10 @@ bool ReadMesh(const LoadContext& ctx, const CookedData& cookedData, const MeshIn
         indices[i] = idx;
     }
 
+    // clunky way of cloning a material
+    std::string materialName = materials[meshInfo.materialID]->GetName();
+    Material* material = MaterialManager::GetAndAddRef(materialName);
+
     //
     Device* device = Device::Get();
 
@@ -351,6 +363,28 @@ bool ReadMesh(const LoadContext& ctx, const CookedData& cookedData, const MeshIn
     vertexSetup.AddTextureDefines("DIFFUSE_TEXTURE", 0);
     pixelSetup.AddTextureDefines("DIFFUSE_TEXTURE", 0);
 
+    vertexSetup.AddDefine("UNSIGNED_NORMAL_ETC", "1");
+
+    if (material->GetMaterialSlotData(MaterialSlotID_Normal0))
+    {
+        vertexSetup.AddTextureDefines("NORMAL_TEXTURE", 0);
+        pixelSetup.AddTextureDefines("NORMAL_TEXTURE", 0);
+    }
+
+    vertexSetup.AddDefine("LIGHTING", "1");
+    pixelSetup.AddDefine("LIGHTING", "1");
+
+    pixelSetup.AddDefine("AMBIENT_LIGHTING", "1");
+
+    vertexSetup.AddDefine("DIFFUSE_LIGHTING", "1");
+    pixelSetup.AddDefine("DIFFUSE_LIGHTING", "1");
+
+    vertexSetup.AddDefine("SPECULAR_LIGHTING", "1");
+    pixelSetup.AddDefine("SPECULAR_LIGHTING", "1");
+
+    vertexSetup.AddDefine("HAS_TANGENTS", "1");
+    pixelSetup.AddDefine("HAS_TANGENTS_AND_BINORMAL", "1");
+
     std::unique_ptr<ShaderCode> vertexShaderCode = std::unique_ptr<ShaderCode>(device->Compile(vertexSetup));
     std::unique_ptr<ShaderCode> pixelShaderCode = std::unique_ptr<ShaderCode>(device->Compile(pixelSetup));
 
@@ -359,6 +393,8 @@ bool ReadMesh(const LoadContext& ctx, const CookedData& cookedData, const MeshIn
 
     VertexLayoutSetup layoutSetup;
     layoutSetup.Add(VertexLayoutSetup::Semantic_Position, 0, VertexLayoutSetup::Format_Float3);
+    layoutSetup.Add(VertexLayoutSetup::Semantic_Normal,   0, VertexLayoutSetup::Format_XYZ10W2);
+    layoutSetup.Add(VertexLayoutSetup::Semantic_Tangent,  0, VertexLayoutSetup::Format_XYZ10W2);
     layoutSetup.Add(VertexLayoutSetup::Semantic_TexCoord, 0, VertexLayoutSetup::Format_Float2);
 
     std::unique_ptr<VertexLayout> layout = std::unique_ptr<VertexLayout>(device->CreateLayout(layoutSetup, vertexShaderCode.get()));
@@ -390,10 +426,6 @@ bool ReadMesh(const LoadContext& ctx, const CookedData& cookedData, const MeshIn
     debugData.m_streamData = (unsigned char*)&verts[0];
 #endif
 
-    // clunky way of cloning a material
-    std::string materialName = materials[meshInfo.materialID]->GetName();
-    Material* materialPtr = MaterialManager::GetAndAddRef(materialName);
-
     Mesh* mesh = new Mesh(
         vertexBuffer,
         indexBuffer,
@@ -401,7 +433,7 @@ bool ReadMesh(const LoadContext& ctx, const CookedData& cookedData, const MeshIn
         vertexShader,
         pixelShader,
         NULL,
-        materialPtr,
+        material,
         bounds,
 #ifdef MESH_DEBUG
         &debugData);

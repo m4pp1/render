@@ -22,6 +22,7 @@ public:
         Format_Float2,
         Format_Float3,
         Format_Float4,
+        Format_XYZ10W2,
         num_Format
     };
 

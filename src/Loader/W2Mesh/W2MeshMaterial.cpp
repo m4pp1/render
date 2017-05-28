@@ -10,26 +10,31 @@
 //
 void ProcessTexture(Material* material, char* type, char* textureName)
 {
+    std::string filename = textureName;
+
+    // strip path
+    size_t path = filename.find_last_of('\\');
+    filename = filename.substr(path + 1);
+
+    // fix extension
+    size_t index = filename.find(".xbm");
+    if (index != std::string::npos)
+    {
+        filename.replace(index, 4, ".png");
+    }
+
+    // build
+    TextureSetup textureSetup;
+    textureSetup.m_path = filename;
+
+    // apply if necessary
     if (!strcmp(type, "Diffuse"))
     {
-        std::string filename = textureName;
-
-        // strip path
-        size_t path = filename.find_last_of('\\');
-        filename = filename.substr(path + 1);
-
-        // fix extension
-        size_t index = filename.find(".xbm");
-        if (index != std::string::npos)
-        {
-            filename.replace(index, 4, ".png");
-        }
-
-        // build
-        TextureSetup textureSetup;
-        textureSetup.m_path = filename;
-
         material->SetMaterialSlotData(MaterialSlotID_Diffuse0, textureSetup);
+    }
+    else if (!strcmp(type, "Normal"))
+    {
+        material->SetMaterialSlotData(MaterialSlotID_Normal0, textureSetup);
     }
 }
 

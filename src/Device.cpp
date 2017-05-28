@@ -1842,7 +1842,7 @@ void Device::Present()
         Texture* mrt[] = { m_backBuffer };
         SetRenderTargets(mrt, ARRAY_SIZE(mrt), m_depthStencilTexture);
 
-        PushDepthStencilState(m_debugDepthStencilState, 0); // debugs render without depth test
+        //PushDepthStencilState(m_debugDepthStencilState, 0); // debugs render without depth test
 
         Line::RenderAll();
         Locators::RenderAll();
@@ -1852,7 +1852,7 @@ void Device::Present()
         Sphere::RenderAll();
         PopRasteriserState();
 
-        PopDepthStencilState();
+        //PopDepthStencilState();
     }
 
     m_swapChain->Present(1, 0);

@@ -40,12 +40,13 @@ public:
         const struct Format
         {
             DXGI_FORMAT format;
-            UINT        bytes;
+            UINT        bytes;  // this duplicates VertexLayoutSetup::GetBytesForFormat()
         } formats[] =
         {
             { DXGI_FORMAT_R32G32_FLOAT,         2 * 4 },    // Format_Float2
             { DXGI_FORMAT_R32G32B32_FLOAT,      3 * 4 },    // Format_Float3
             { DXGI_FORMAT_R32G32B32A32_FLOAT,   4 * 4 },    // Format_Float4
+            { DXGI_FORMAT_R10G10B10A2_UNORM,    4     },    // Format_XYZ10W2
         };
         assert(ARRAYSIZE(formats) == VertexLayoutSetup::num_Format);
 
