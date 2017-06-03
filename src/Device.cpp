@@ -969,7 +969,7 @@ Device::LoadTextureResult Device::LoadTexture(LPCTSTR srcFile, const bool forceL
             &texture,
             &view);
         #endif
-        assert(SUCCEEDED(hr));
+        assertm(SUCCEEDED(hr), "failed to load \'%ls\'", srcFile);
 
         SetDebugObjectName(result.resource, srcFile);
 

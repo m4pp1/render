@@ -52,4 +52,19 @@ public:
 };
 typedef AlignedAllocationPolicy<16> AlignedClass;
 
+//
 #define ARRAY_SIZE(x) (sizeof(x) / sizeof(x[0]))
+
+// assertm() as assert.h but with a message with varargs
+#ifdef NDEBUG
+    #define assertm(expression, format, ...) ((void)0)
+#else
+    void _assertm(const wchar_t* file, unsigned int line, const char* expr, const char* format, ...);
+
+    // wrap each string param in _CRT_WIDE() for wide versions, then change char* to wchar_t*
+    #define assertm(expression, format, ...) (void)(                                                                    \
+                (!!(expression)) ||                                                                                     \
+                (_assertm(_CRT_WIDE(__FILE__), (unsigned)(__LINE__), (#expression), format, __VA_ARGS__), 0)   \
+            )
+
+#endif
