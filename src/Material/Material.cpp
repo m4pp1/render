@@ -57,6 +57,12 @@ void Material::SetMaterialSlotData(const MaterialSlotID slotID, const TextureSet
         // no extra setup necessary
         break;
 
+    case MaterialSlotID_DetailNormal0:
+    case MaterialSlotID_DetailNormal1:
+    case MaterialSlotID_DetailNormal2:
+        // don't forget to set pixel shader detail vars
+        break;
+
     case MaterialSlotID_Height0:
         {
             VertexConstantBufferData* vertexData = GetVertexConstantBufferCache();

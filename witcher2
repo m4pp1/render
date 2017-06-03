@@ -548,9 +548,10 @@ baseMaterial    handle:IMaterial
 
 
 
+dump of materials in the order they were found in the file
 
 baseMaterial: engine\materials\graphs\pbr_std_tint_mask_2det.w2mg
-IMaterial
+IMaterial #1
 - Normal: characters\models\main_npc\triss\model\body_01_wa__triss_n01.xbm
 - Diffuse: characters\models\main_npc\triss\model\body_01_wa__triss_d01.xbm
 - TintMask: characters\models\main_npc\triss\model\body_01_wa__triss_a01.xbm
@@ -570,7 +571,7 @@ IMaterial
 - DetailTile2: {20.00, 20.00, 25.00, 1.00}
 - DetailRotation2: 0.00
 baseMaterial: engine\materials\graphs\pbr_std_tint_mask_det.w2mg
-IMaterial
+IMaterial #2
 - Normal: characters\models\main_npc\triss\model\body_01_wa__triss_n01.xbm
 - Diffuse: characters\models\main_npc\triss\model\body_01_wa__triss_d01.xbm
 - Translucency: 1.00
@@ -592,7 +593,7 @@ IMaterial
 - DetailNormal: characters\models\common\textures\detailmaps_pbr\detailmap_metal_03.xbm
 - DetailTile: {50.00, 50.00, 50.00, 1.00}
 baseMaterial: engine\materials\graphs\pbr_std_tint_mask_2det.w2mg
-IMaterial
+IMaterial #3
 - Normal: characters\models\main_npc\triss\model\body_01_wa__triss_n01.xbm
 - Diffuse: characters\models\main_npc\triss\model\body_01_wa__triss_d01.xbm
 - Translucency: 0.00
@@ -612,7 +613,7 @@ IMaterial
 - DetailTile2: {15.00, 15.00, 25.00, 1.00}
 - DetailRotation2: 0.00
 baseMaterial: engine\materials\graphs\pbr_std_tint_mask_2det.w2mg
-IMaterial
+IMaterial #4
 - Normal: characters\models\main_npc\triss\model\body_01_wa__triss_n01.xbm
 - Diffuse: characters\models\main_npc\triss\model\body_01_wa__triss_d01.xbm
 - Translucency: 0.00
@@ -632,7 +633,7 @@ IMaterial
 - DetailTile2: {30.00, 30.00, 1.00, 1.00}
 - DetailRotation2: 0.00
 baseMaterial: engine\materials\graphs\pbr_std_tint_mask_det_fresnel.w2mg
-IMaterial
+IMaterial #5
 - Normal: characters\models\main_npc\triss\model\body_01_wa__triss_n01.xbm
 - Diffuse: characters\models\main_npc\triss\model\body_01_wa__triss_d01.xbm
 - Translucency: 0.00
@@ -657,7 +658,7 @@ IMaterial
 - AOPower: 0.40
 - FresnelPower: 1.70
 baseMaterial: engine\materials\graphs\pbr_std_tint_mask_2det.w2mg
-IMaterial
+IMaterial #6
 - Normal: characters\models\main_npc\triss\model\body_01_wa__triss_n01.xbm
 - Diffuse: characters\models\main_npc\triss\model\body_01_wa__triss_d01.xbm
 - Translucency: 0.00

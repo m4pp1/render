@@ -21,6 +21,12 @@ cbuffer cbPerObjectMaterial : register(b2)
     float   g_vMatSpecularShininess : packoffset(c2.w);
 
     float   g_fReflectivity         : packoffset(c3.x);
+    float   g_fDetailPower          : packoffset(c3.y);
+    float   g_fDetailRange          : packoffset(c3.z);
+
+    float2  g_vDetailTile0          : packoffset(c4.x);
+    float2  g_vDetailTile1          : packoffset(c4.z);
+    float2  g_vDetailTile2          : packoffset(c5.x);
 };
 
 //--------------------------------------------------------------------------------------
@@ -52,6 +58,21 @@ SamplerState g_heightSampler : register(s3);
 #ifdef REFLECT_TEXTURE
 TextureCube  g_reflectTexture : register(t4);
 SamplerState g_reflectSampler : register(s4);
+#endif
+
+#ifdef DETAIL_NORMAL_TEXTURE_0
+Texture2D    g_detailNormal0Texture : register(t5);
+SamplerState g_detailNormal0Sampler : register(s5);
+#endif
+
+#ifdef DETAIL_NORMAL_TEXTURE_1
+Texture2D    g_detailNormal1Texture : register(t6);
+SamplerState g_detailNormal1Sampler : register(s6);
+#endif
+
+#ifdef DETAIL_NORMAL_TEXTURE_2
+Texture2D    g_detailNormal2Texture : register(t7);
+SamplerState g_detailNormal2Sampler : register(s7);
 #endif
 
 //--------------------------------------------------------------------------------------
@@ -129,6 +150,19 @@ float3 Reflect(
 }
 #endif
 
+float3 SampleNormal(Texture2D tex, SamplerState samp, float2 uv)
+{
+    float3 vBump = tex.Sample(samp, uv).xyz;
+    vBump = (vBump * 2.0f) - 1.0f;
+    return vBump;
+}
+
+float3 SampleDetailNormal(Texture2D tex, SamplerState samp, float2 uv)
+{
+    // TODO: something with g_vDetailPower, g_vDetailRange
+    return SampleNormal(tex, samp, uv);
+}
+
 //--------------------------------------------------------------------------------------
 // Pixel Shader
 //--------------------------------------------------------------------------------------
@@ -160,12 +194,40 @@ void main(PS_INPUT Input, out PS_OUTPUT Output)
     }
     #endif
 
+    #if defined(DETAIL_NORMAL_TEXTURE_0) || defined(DETAIL_NORMAL_TEXTURE_2) || defined(DETAIL_NORMAL_TEXTURE_2)
+    float detailFade;
+    {
+        float3 delta = float3(g_fDetailPower, g_fDetailPower, g_fDetailPower) - Input.vPositionView;
+        float distSqr = dot(delta, delta);
+        float dist = sqrt(distSqr);
+        detailFade = saturate(g_fDetailRange - dist);
+    }
+    #endif
+
     #ifdef NORMAL_TEXTURE
     {
-        float3 vBump = g_normalTexture.Sample(g_normalSampler, NORMAL_TEXTURE_TEXCOORD).xyz;
+        float2 normalUV = NORMAL_TEXTURE_TEXCOORD;
+        float3 vBump = SampleNormal(g_normalTexture, g_normalSampler, normalUV);
 
-        // texture scale to normal scale
-        vBump = (vBump * 2.0f) - 1.0f;
+        #if defined(DETAIL_NORMAL_TEXTURE_0) || defined(DETAIL_NORMAL_TEXTURE_2) || defined(DETAIL_NORMAL_TEXTURE_2)
+        float3 vDetailBump = float3(0, 0, 0);
+        #endif
+
+        #ifdef DETAIL_NORMAL_TEXTURE_0
+        vDetailBump += SampleDetailNormal(g_detailNormal0Texture, g_detailNormal0Sampler, normalUV * g_vDetailTile0);
+        #endif
+
+        #ifdef DETAIL_NORMAL_TEXTURE_1
+        vDetailBump += SampleDetailNormal(g_detailNormal1Texture, g_detailNormal1Sampler, normalUV * g_vDetailTile1);
+        #endif
+
+        #ifdef DETAIL_NORMAL_TEXTURE_2
+        vDetailBump += SampleDetailNormal(g_detailNormal2Texture, g_detailNormal2Sampler, normalUV * g_vDetailTile2);
+        #endif
+
+        #if defined(DETAIL_NORMAL_TEXTURE_0) || defined(DETAIL_NORMAL_TEXTURE_2) || defined(DETAIL_NORMAL_TEXTURE_2)
+        vBump += vDetailBump * 0.33f;
+        #endif
 
         // transform texture space to world space
         Input.vNormal =

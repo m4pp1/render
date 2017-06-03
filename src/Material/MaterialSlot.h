@@ -12,6 +12,9 @@ enum MaterialSlotID
     MaterialSlotID_Specular0,
     MaterialSlotID_Height0,
     MaterialSlotID_Reflect0,
+    MaterialSlotID_DetailNormal0,
+    MaterialSlotID_DetailNormal1,
+    MaterialSlotID_DetailNormal2,
 
     num_MaterialSlotID
 };

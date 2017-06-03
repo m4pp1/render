@@ -157,8 +157,12 @@ Shader hash 6ab54de4-cd01937c-b20491cb-71aa5c3f
 
 vs_5_0
       dcl_globalFlags refactoringAllowed
-      dcl_constantbuffer cb1[4], immediateIndexed
-      dcl_constantbuffer cb2[6], immediateIndexed
+      dcl_constantbuffer cb1[4], immediateIndexed     # in renderdoc, this looks to be a matrix
+      dcl_constantbuffer cb2[6], immediateIndexed     # same for the first 4 (vector4s) of this (so, second instance matrix?)
+                                                      # [5] = cb2_v4 = world_scale?  < see usage later
+                                                      # [6] = cb2_v5 = world_offs?   <
+                                                      # these last two were fixed accross several meshes
+
       dcl_resource_structured t0, 64    # bone matrices? (constant buffers seem to small)
 
       dcl_input v0.xyz      # ??POSITION
@@ -191,7 +195,7 @@ vs_5_0
    3: mad r1.xyzw, v5.xyzw, l(2.000000, 2.000000, 2.000000, 2.000000), l(-1.000000, -1.000000, -1.000000, -1.000000)
 
                                                   # i'm assuming this is building the bitangent into r2 using 
-                                                  # BiNormal = normalize(cross(vNormal, vTangent));
+                                                  # r2 = BiNormal = normalize(cross(vNormal, vTangent));
 
       # temp = normalize( (normal.yzx * tangent.zyx) - (normal.zyx * tangent.yzx)  )
       # the normalize(cross()) above generates this exact code (except for the * r1.wwww)
@@ -202,7 +206,7 @@ vs_5_0
    8: rsq r0.w, r0.w                              # r0.w = sqrt(r0.w)           }
    9: mul r2.xyz, r0.wwww, r2.xyzx                # r2.xyz *= length
 
-                                                  # calculate total of blend weights
+                                                  # calculate total of blend weights in r0.w
   10: add r0.w, v2.y, v2.x                        # r0.w = v2.y + v2.x  } r0.w = BLENDWEIGHTS.x + BLENDWEIGHTS.y +
   11: add r0.w, r0.w, v2.z                        # r0.w += x2.z        }        BLENDWEIGHTS.z + BLENDWEIGHTS.w
   12: add r0.w, r0.w, v2.w                        # r0.w += v2.w        }
@@ -210,17 +214,22 @@ vs_5_0
                                                   # divide each by that (presumably so they can ultimately be added)
   13: div r3.xyzw, v2.xyzw, r0.wwww               # r3.xyzw = BLENDWEIGHTS / r0.w
 
-                                                  # something weird with the BLENDINDICES
+                                                  # convert BLENDINDICES (in v1.xyzw) into srcAddress.xyzw (in v4)
+                                                  # v10.y is an array size (1 here) and v10.x is an offset (see below)
+                                                  # utof = unsigned to float, ftou = reverse. 
+                                                  # i guess we have to do this to use float maths?!
   14: utof r4.xyzw, v1.xyzw                       # r4 = utof(v1.xyzw)
   15: mad r4.xyzw, r4.xyzw, v10.yyyy, v10.xxxx    # r4 = (r4 * v10.y) + v10.x     afaik v10.y = 1.0, V10.x = 1253.0
   16: ftou r4.xyzw, r4.xyzw                       # r4 = ftou(r4)
 
       # output, srcAddress, srcByteOffset, src0
-      # r[5/7/8/9] = buffer[r4.yxzw + 0] * r3.yxzw
+      # r[5/7/8/9] = buffer[r4.yxzw + 0] * r3.yxzw (r3 being blend weights)
       # given the offset is the same, this is likely the first row of the matrix, for each of the BLENDINDICES
-      # r6 is the target of each = row0
+      # so surely these are the 4 bone matrices (one per weight), row 0, each multiplied by the weights from r3
+      # r6 is the accumulated target of each = finalBoneMtx.row0
+      # we then use dot() transform INSTANCE_TRANSFORM0 (a position?) by the result
   17: ld_structured_indexable(structured_buffer, stride=64)(mixed,mixed,mixed,mixed) r5.xyzw, r4.y, l(0), structuredbuffer0.xyzw
-  18: mul r6.xyzw, r3.yyyy, r5.xyzw
+  18: mul r6.xyzw, r3.yyyy, r5.xyzw             # nb. mentally swap around the last two parameters to see the pattern
   19: ld_structured_indexable(structured_buffer, stride=64)(mixed,mixed,mixed,mixed) r7.xyzw, r4.x, l(0), structuredbuffer0.xyzw
   20: mad r6.xyzw, r7.xyzw, r3.xxxx, r6.xyzw
   21: ld_structured_indexable(structured_buffer, stride=64)(mixed,mixed,mixed,mixed) r8.xyzw, r4.z, l(0), structuredbuffer0.xyzw
@@ -231,7 +240,7 @@ vs_5_0
   25: dp4 r10.x, r6.xyzw, v6.xyzw
 
       # r[11/13/14/15] = buffer[r4.yxzw + 16]
-      # r12 = row1
+      # r12 = row1 of 4 bone matrices (multiplied by bone weights)
   26: ld_structured_indexable(structured_buffer, stride=64)(mixed,mixed,mixed,mixed) r11.xyzw, r4.y, l(16), structuredbuffer0.xyzw
   27: mul r12.xyzw, r3.yyyy, r11.xyzw
   28: ld_structured_indexable(structured_buffer, stride=64)(mixed,mixed,mixed,mixed) r13.xyzw, r4.x, l(16), structuredbuffer0.xyzw
@@ -255,6 +264,8 @@ vs_5_0
   42: mad r17.xyzw, r20.xywz, r3.wwww, r17.xyzw
       # r10.z = dot(row2, INSTANCE_TRANSFORM0)
   43: dp4 r10.z, r17.xyzw, v6.xyzw
+      # so now r10.xyz is the position INSTANCE_TRANSFORM0 transformed by the bone matrices
+
 
   44: dp3 r21.x, r2.xyzx, r10.xyzx                    # r21.x = dot3(binormal?, new_position?)
 
@@ -269,17 +280,31 @@ vs_5_0
   49: dp4 r22.z, r17.xyzw, v7.xyzw                    # r22.z = dot4(row1, INSTANCE_TRANSFORM1)
   50: dp4 r6.z, r17.xyzw, v8.xyzw                     # r6.z =  dot4(row1, INSTANCE_TRANSFORM2)
 
+    # same calc with binormal to r21.yz
   51: dp3 r21.y, r2.xyzx, r22.xyzx                    # r21.y = dot3(binormal?, row012 dot INSTANCE_TRANSFORM1)
   52: dp3 r21.z, r2.xyzx, r6.xyzx                     # r21.z = dot3(binormal?, row012 dot INSTANCE_TRANSFORM2)
+    # so now r21.xyz is dot of binormal and each INSTANCE_TRANSFORM*
 
-  53: dp3 r0.w, r21.xyzx, r21.xyzx                    # r0.w = dot3(r21.xyz, r21.xyz)
-  54: rsq r0.w, r0.w                                  # r0.2 = sqrt(r0.w)
+    # r0.w = length(r21)
+  53: dp3 r0.w, r21.xyzx, r21.xyzx                    # r0.w = dot3(r21.xyz, r21.xyz)   } 
+  54: rsq r0.w, r0.w                                  # r0.w = sqrt(r0.w)               }
 
+    # note: corrupts r2 (so, no longer bitangent)
+    # r2 = length(r21) * r21
+    # so, r2.xyz = normalise(r21.xyz)
   55: mul r2.xyz, r0.wwww, r21.xyzx
-  56: mov o0.w, r2.x                                  # output o0.w
-  57: mov o1.zw, r2.yyyz                              # output o1.zw
 
-      # looks like r12 is going to end up as position
+    # o2.w = r2.x
+  56: mov o0.w, r2.x                                  # output o0.w   (TEXCOORD0?)                          <<= 
+    # o1.zw = r2.yz
+  57: mov o1.zw, r2.yyyz                              # output o1.zw  (TEXCOORD1?)                          <<= 
+
+      # r4 was used during the row malarky above (it's the address offsets for each bone we're weighting against)
+      # given the offset is 48, this is the final row of the bone matrices
+      # note this is a simpler version, it's just using the z (?!) component of each
+      # note also that we're not doing the r3 multiply here (there weights)
+      # r12.xyzw is going to end up as position
+      # so possibly we're trying to get the transformed depth?
   58: ld_structured_indexable(structured_buffer, stride=64)(mixed,mixed,mixed,mixed) r2.xyzw, r4.x, l(48), structuredbuffer0.xywz
   59: mov r12.x, r2.z
   60: ld_structured_indexable(structured_buffer, stride=64)(mixed,mixed,mixed,mixed) r17.xyzw, r4.y, l(48), structuredbuffer0.xywz
@@ -289,137 +314,176 @@ vs_5_0
   64: mov r12.z, r21.z
   65: mov r12.w, r4.z
 
-  66: add r12.xyzw, -r12.xyzw, l(1.000000, 1.000000, 1.000000, 1.000000)
-  67: mul r12.xy, r3.xyxx, r12.xyxx
-  68: add r0.w, r12.y, r12.x
-  69: mad r0.w, r12.z, r3.z, r0.w
-  70: mad r0.w, r12.w, r3.w, r0.w
-  71: mul_sat o0.z, r0.w, l(5.000000)                 # o0.z
+      # looks like we do the weights multiply now
+  66: add r12.xyzw, -r12.xyzw, l(1.000000, 1.000000, 1.000000, 1.000000)    # r12 = float4(1) - r12
+  67: mul r12.xy, r3.xyxx, r12.xyxx                                         # r12.xy *= weights.xy
+  68: add r0.w, r12.y, r12.x                                                # r0.w = r12.y + r12.x
+  69: mad r0.w, r12.z, r3.z, r0.w                                           # r0.w += r12.z * weights.z
+  70: mad r0.w, r12.w, r3.w, r0.w                                           # r0.w += r12.w * weights.w
+      # then write to o0.z
+  71: mul_sat o0.z, r0.w, l(5.000000)                 # o0.z = saturate(r0.w * 5.0)
 
-  72: mov o1.xy, v3.xyxx                              # o1.xy <<< BASE TEXCOORD
+      # v3 was our base TEXCOORD0
+      # copy this directly into o1.xy
+  72: mov o1.xy, v3.xyxx                              # o1.xy (TEXCOORD1) <<< BASE TEXCOORD               <<= TEXCOORD1 is xyzw, small range
 
-  73: dp3 r12.x, r0.xyzx, r10.xyzx                    # r12.x = dot3(r0.xyz, r10.xyz)
-  74: dp3 r10.x, r1.xyzx, r10.xyzx
-  75: dp3 r12.y, r0.xyzx, r22.xyzx
-  76: dp3 r10.y, r1.xyzx, r22.xyzx
-  77: dp3 r10.z, r1.xyzx, r6.xyzx
-  78: dp3 r12.z, r0.xyzx, r6.xyzx
-  79: dp3 r0.x, r12.xyzx, r12.xyzx
-  80: rsq r0.x, r0.x
-  81: mul o2.xyz, r0.xxxx, r12.xyzx                   # output o2.xyz
+      # put something? in r12. it seems to come from multiple transforms?!
+  73: dp3 r12.x, r0.xyzx, r10.xyzx                    # r12.x = dot3(normal,  position)
+  74: dp3 r10.x, r1.xyzx, r10.xyzx                    # position.x = dot3(tangent, position)
+  75: dp3 r12.y, r0.xyzx, r22.xyzx                    # r12.y = dot3(normal,  r22.xyz)          << r22 was transformed INSTANCE_TRANSFORM1
+  76: dp3 r10.y, r1.xyzx, r22.xyzx                    # position.y = dot3(tangent, r22.xyz)
+  77: dp3 r10.z, r1.xyzx, r6.xyzx                     # position.z = dot3(tangent, r6.xyz)      << r6  was transformed INSTANCE_TRANSFORM2
+  78: dp3 r12.z, r0.xyzx, r6.xyzx                     # r12.z = dot3(normal, r6.xyz)
+  79: dp3 r0.x, r12.xyzx, r12.xyzx                    # } r0.x = length(r12)
+  80: rsq r0.x, r0.x                                  # }
+  81: mul o2.xyz, r0.xxxx, r12.xyzx                   # output o2.xyz = normalize(r12) [TEXCOORD2]        <<= TEXCOORD2 is xyz, small range
+blk0?:
+    # fill r0.wxyz with something
+  82: mov r0.w, r17.x                   # r17 was part of the  late fetch of row1.x
+  83: mov r0.x, r5.x                    # r5  was part of the early fetch of row0.x
+  84: mov r0.y, r11.x                   # r11 was part of the early fetch of row1.x
+  85: mov r0.z, r16.x                   # r16 was part of the early fetch of row2.x
 
-  82: mov r0.w, r17.x
-  83: mov r0.x, r5.x
-  84: mov r0.y, r11.x
-  85: mov r0.z, r16.x
+                                                      # some kind of world scale/offset, i assume
+  86: mad r1.xyz, v0.xyzx, cb2_v4.xyzx, cb2_v5.xyzx   # r1.xyz = (POSITION * cb2_v4.xyzx) + cb2_v5.xyzx   <<= world_pos
+  87: mov r1.w, l(1.000000)                           # r1.w = 1                                          <<= ""
 
-  86: mad r1.xyz, v0.xyzx, cb2_v4.xyzx, cb2_v5.xyzx   # r1.xyz = (POSITION * cb2_v4.xyzx) + cb2_v5.xyzx
-  87: mov r1.w, l(1.000000)                           # r1.w = 1
+    # fill r0.xyz with something
+  88: dp4 r0.x, r1.xyzw, r0.xyzw        # r0.x = dot(world_pos, r0)
 
-  88: dp4 r0.x, r1.xyzw, r0.xyzw
-  89: mov r6.w, r17.y
-  90: mov r6.x, r5.y
-  91: mov r6.y, r11.y
+  89: mov r6.w, r17.y                   # r6.w = late_row1_something.y
+  90: mov r6.x, r5.y                    # r6.x = earl_row0_something.y
+  91: mov r6.y, r11.y                   # r6.y = earl_row0_something.y
   92: mov r6.z, r16.y
   93: dp4 r0.y, r1.xyzw, r6.xyzw
-  94: mov r17.x, r5.z
+
+  94: mov r17.x, r5.z                   # r16/17.xyz = same for .zw
   95: mov r16.x, r5.w
   96: mov r17.y, r11.z
   97: mov r16.y, r11.w
   98: mov r17.z, r16.w
   99: dp4 r0.z, r1.xyzw, r17.xyzw
+
+    # r16.w = 1
+    # r0.w = dot(world_pos, float4(1))  so, x+y+z ?
+    # r0.xyzw *= weights.z ?!
  100: mov r16.w, l(1.000000)
  101: dp4 r0.w, r1.xyzw, r16.xyzw
- 102: mul r0.xyzw, r3.yyyy, r0.xyzw
- 103: mov r5.w, r2.x
+ 102: mul r0.xyzw, r3.yyyy, r0.xyzw               # write to r0.xyzw
+
+
+blk1:
+ 103: mov r5.w, r2.x                              # calc r5.x from ?
  104: mov r5.x, r7.x
  105: mov r5.y, r13.x
  106: mov r5.z, r18.x
  107: dp4 r5.x, r1.xyzw, r5.xyzw
- 108: mov r6.w, r2.y
+
+ 108: mov r6.w, r2.y                              # calc r5.y from ?
  109: mov r6.x, r7.y
  110: mov r6.y, r13.y
  111: mov r6.z, r18.y
  112: dp4 r5.y, r1.xyzw, r6.xyzw
- 113: mov r2.x, r7.z
+
+ 113: mov r2.x, r7.z                              # calc r5.z from ?
  114: mov r18.x, r7.w
+
  115: mov r2.y, r13.z
  116: mov r18.y, r13.w
+
  117: mov r2.z, r18.w
  118: dp4 r5.z, r1.xyzw, r2.xyzw
+
  119: mov r18.w, l(1.000000)
  120: dp4 r5.w, r1.xyzw, r18.xyzw
- 121: mad r0.xyzw, r5.xyzw, r3.xxxx, r0.xyzw
+ 121: mad r0.xyzw, r5.xyzw, r3.xxxx, r0.xyzw      # add to r0.xyzw
+blk2:                                             # clearly similar to blk1
  122: mov r2.w, r21.x
  123: mov r2.x, r8.x
  124: mov r2.y, r14.x
  125: mov r2.z, r19.x
  126: dp4 r2.x, r1.xyzw, r2.xyzw
+
  127: mov r5.w, r21.y
  128: mov r5.x, r8.y
  129: mov r5.y, r14.y
  130: mov r5.z, r19.y
  131: dp4 r2.y, r1.xyzw, r5.xyzw
+
  132: mov r21.x, r8.z
  133: mov r19.x, r8.w
  134: mov r21.y, r14.z
  135: mov r19.y, r14.w
  136: mov r21.z, r19.w
  137: dp4 r2.z, r1.xyzw, r21.xyzw
+
  138: mov r19.w, l(1.000000)
  139: dp4 r2.w, r1.xyzw, r19.xyzw
- 140: mad r0.xyzw, r2.xyzw, r3.zzzz, r0.xyzw
+ 140: mad r0.xyzw, r2.xyzw, r3.zzzz, r0.xyzw      # add to r0.xyzw
+blk3:
  141: mov r2.w, r4.x
  142: mov r2.x, r9.x
  143: mov r2.y, r15.x
  144: mov r2.z, r20.x
  145: dp4 r2.x, r1.xyzw, r2.xyzw
+
  146: mov r5.w, r4.y
  147: mov r5.x, r9.y
  148: mov r5.y, r15.y
  149: mov r5.z, r20.y
  150: dp4 r2.y, r1.xyzw, r5.xyzw
+
  151: mov r4.x, r9.z
  152: mov r20.x, r9.w
  153: mov r4.y, r15.z
  154: mov r20.y, r15.w
  155: mov r4.z, r20.w
  156: dp4 r2.z, r1.xyzw, r4.xyzw
+
  157: mov r20.w, l(1.000000)
  158: dp4 r2.w, r1.xyzw, r20.xyzw
- 159: mad r0.xyzw, r2.xyzw, r3.wwww, r0.xyzw
- 160: dp4 o3.x, r0.xyzw, v6.xyzw                  # output o3.xyz
- 161: dp4 o3.y, r0.xyzw, v7.xyzw                  #
- 162: dp4 o3.z, r0.xyzw, v8.xyzw                  #
+ 159: mad r0.xyzw, r2.xyzw, r3.wwww, r0.xyzw      # add to r0.xyzw
+endblks:
+      # build o3 (TEXCOORD3) << looks like positions xyz
+      # so this _might_ be the worldspace position, rather than the (probably) viewspace position in o5
+ 160: dp4 o3.x, r0.xyzw, v6.xyzw                  # o3.x = dot4(r0, INSTANCE_TRANSFORM0)
+ 161: dp4 o3.y, r0.xyzw, v7.xyzw                  # o3.y = dot4(r0, INSTANCE_TRANSFORM1)
+ 162: dp4 o3.z, r0.xyzw, v8.xyzw                  # o3.y = dot4(r0, INSTANCE_TRANSFORM2)
 
-      # build o4
- 163: dp3 r1.x, r10.xyzx, r10.xyzx
- 164: rsq r1.x, r1.x
- 165: mul o4.xyz, r1.xxxx, r10.xyzx
+      # build o4 (TEXCOORD4) << xyz
+ 163: dp3 r1.x, r10.xyzx, r10.xyzx                # r1.x = length(r10.xyz)       r10 was position?!
+ 164: rsq r1.x, r1.x                              #
+ 165: mul o4.xyz, r1.xxxx, r10.xyzx               # o4.xyz = normalize(r10.xyz)
 
-      # build o5.xyz (position)
-      # note heavy v7 use here, indicating it might be position? nah, its INSTANCE_TRANSFORM1
+      # build o5.xyzw (position)
+      # note heavy v6,7,8 use here (INSTANCE_TRANSFORM0-2) and cb1_v[0,1,2,3].w
+      # also r0.xyzw which iirc was normal (though r1.x corrupted above just above)
+      # we said cb1 was a matrix, this is being used element by element
 
  166: mul r1.xyzw, v7.xyzw, cb1_v0.yyyy
  167: mad r1.xyzw, v6.xyzw, cb1_v0.xxxx, r1.xyzw
  168: mad r1.xyzw, v8.xyzw, cb1_v0.zzzz, r1.xyzw
  169: mad r1.xyzw, cb1_v0.wwww, l(0.000000, 0.000000, 0.000000, 1.000000), r1.xyzw
  170: dp4 o5.x, r0.xyzw, r1.xyzw
+
  171: mul r1.xyzw, v7.xyzw, cb1_v1.yyyy
  172: mad r1.xyzw, v6.xyzw, cb1_v1.xxxx, r1.xyzw
  173: mad r1.xyzw, v8.xyzw, cb1_v1.zzzz, r1.xyzw
  174: mad r1.xyzw, cb1_v1.wwww, l(0.000000, 0.000000, 0.000000, 1.000000), r1.xyzw
  175: dp4 o5.y, r0.xyzw, r1.xyzw
+
  176: mul r1.xyzw, v7.xyzw, cb1_v2.yyyy
  177: mad r1.xyzw, v6.xyzw, cb1_v2.xxxx, r1.xyzw
  178: mad r1.xyzw, v8.xyzw, cb1_v2.zzzz, r1.xyzw
  179: mad r1.xyzw, cb1_v2.wwww, l(0.000000, 0.000000, 0.000000, 1.000000), r1.xyzw
  180: dp4 o5.z, r0.xyzw, r1.xyzw
+
  181: mul r1.xyzw, v7.xyzw, cb1_v3.yyyy
  182: mad r1.xyzw, v6.xyzw, cb1_v3.xxxx, r1.xyzw
  183: mad r1.xyzw, v8.xyzw, cb1_v3.zzzz, r1.xyzw
  184: mad r1.xyzw, cb1_v3.wwww, l(0.000000, 0.000000, 0.000000, 1.000000), r1.xyzw
  185: dp4 o5.w, r0.xyzw, r1.xyzw
+
  186: ret
 
 
@@ -429,7 +493,7 @@ but detail texture sampling also interesting
 SIGNIFICANTLY: only one texcoord goes into the vertex shader. so any other UVs must be generated (phew)
 the vp is really long (so could be doing the planar mapping there)
 
-so we're interested in m4 for the top
+so we're interested in m4 for the top         (presumably IMaterial #2 in witcher2.txt)
 cb4_v0  25,25,1,1         DetailTile1
 cb4_v1  0,0,0,0           DetailRotation1?
 cb4_v2  1,1,1,1
@@ -476,14 +540,14 @@ ps_5_0
       dcl_input_ps_sgv v5.x, isfrontface
       dcl_output o0.xyzw    # colour
       dcl_output o1.xyzw    # normal
-      dcl_output o2.xyzw    # depth?
+      dcl_output o2.xyzw    # depth? << doesn't seem to be depth, so likely some kind of effect. is colour, has .rgb
       dcl_temps 1
 
-      # SAMPLE NORMAL
+      # SAMPLE NORMAL [to r0.xyzw]
       # nb. normal sampled at v1.xy
    0: sample_indexable(texture2d)(float,float,float,float) r0.xyzw, v1.xyxx, texture1.xyzw, sampler0  # normal
 
-      # SAMPLE DETAIL1
+      # SAMPLE DETAIL1 [to r2.x ?!]
       # DetailTile.xy looks to be literal uv scale
       # r1.xy = BaseUV * DetailTile1.xy
       # r2.xy = { 1 + abs(DetailRotation1), DetailRotation1 }
@@ -501,72 +565,107 @@ ps_5_0
       # nb. leather_04 sampled at r3.xy (note: crucially only one sample)
    7: sample_indexable(texture2d)(float,float,float,float) r1.xyzw, r3.xyxx, texture2.xyzw, sampler0  # detailmap_leather_04
 
-   8: add r1.xyzw, r1.wxyz, l(-0.500000, -0.500000, -0.500000, -0.500000) # detail_sample -= 0.5f (ie. convert to normal)
-   9: mul r1.x, r1.x, l(0.500000)                                         # detail_sample *= 0.5f
+      # convert to normals space. note: interestingly only r1.x gets the add
+>  8: add r1.xyzw, r1.wxyz, l(-0.500000, -0.500000, -0.500000, -0.500000) # detail_sample -= 0.5f (ie. convert to normal) 
+>  9: mul r1.x, r1.x, l(0.500000)                                         # detail_sample *= 0.5f       <= detail1_u
 
+      # r2.xyz = normalize(DetailPower - TEXCOORD3)  afaik TEXCOORD3 was related to detail1. tbh, i think it's really worldpos
+      # hmm, if this were camera relative position, then we could use it to control the blend in of the detail texture
+      # r2.x = length(r2.xyz)
+      # r2.x = saturate(DetailRange - r2.x) << detail1_u_mod
   10: add r2.xyz, -v3.xyzx, cb1_v8.xyzx           # r2.xyz = DetailPower - v3.xyz  (cb1_v8.xyz = 1,1,1)
   11: dp3 r2.x, r2.xyzx, r2.xyzx                  # r2.x = dot(r2.xyz, r2.xyz)   }  ie. r2.x = length(r2)
   12: sqrt r2.x, r2.x                             # r2.x = sqrt(r2.x)            } 
   13: add_sat r2.x, -r2.x, cb4_v3.x               # r2.x = saturate(DetailRange - r2.x)
 
-      # SAMPLE A0
+
+      # SAMPLE A0 [to r2.yzw]
       # a0 sampled at v1.xy (the original uv)
   14: sample_indexable(texture2d)(float,float,float,float) r2.yzw, v1.xyxx, texture3.wxyz, sampler0 # a01 <<<
 
-      # SAMPLE DETAIL2
+
+      # SAMPLE DETAIL2 [to r3.x ?!]
   15: mul r3.xy, v1.xyxx, cb4_v4.xyxx             # r3.xy = normal_uv * DetailTile2
   16: add r4.x, l(1.000000), -abs(cb4[5].x)       # r4.x = 1 - abs(DetailRotation2.x)
   17: mov r4.y, cb4_v5.x                          # r4.y = DetailRotation2.x
-  18: dp2 r5.x, r4.xyxx, r3.xyxx                  # r5.x = dot2(r4.x, r3.x)
+  18: dp2 r5.x, r4.xyxx, r3.xyxx                  # r5.x = dot2(r4.x, r3.x)       << leather5_u
   19: mov r4.z, -cb4_v5.x                         # r4.z = -DetailRotation2.x
-  20: dp2 r5.y, r4.zxzz, r3.xyxx                  # r5.y = dot2(r4.z, r3.x)
+  20: dp2 r5.y, r4.zxzz, r3.xyxx                  # r5.y = dot2(r4.z, r3.x)       << leather5_v
       # leather_01 sampled at r5
   21: sample_indexable(texture2d)(float,float,float,float) r3.xyzw, r5.xyxx, texture4.xyzw, sampler0 # detailmap_leather_01
-
+      # r3.x => detail2_u
   22: add r3.xyzw, r3.wxyz, l(-0.500000, -0.500000, -0.500000, -0.500000)   # detail2_sample -= 0.5f
-  23: mul r3.x, r3.x, l(0.500000)                                           # detail2_sample *= 0.5f
+  23: mul r3.x, r3.x, l(0.500000)                                           # detail2_sample.x *= 0.5f
+
+    # cb4_v2 = {1,1,1,1}
+    # r4.x = (base_u? * cb4_v2.x) * -0.6 + cb4_v2.x      <= modified_base_u?
   24: mul r4.x, v0.z, cb4_v2.x                                              # r4.x = v0.z * 1.0f
   25: mad r4.x, r4.x, l(-0.600000), cb4_v2.x                                # r4.x = (r4.x * -0.6) + 1.0f
 
-
-
-y=r, z=g, w=b
+    # we read a0 to r2.yzw, so
+    #  r2.y = a0.r
+    #  r2.z = a0.g = 0
+    #  r2.w = a0.b
+    # then
+    #  r4.y = a0.b * -0.55    fudged_a0b1
+    #  r4.z = a0.r * -1.0f    fudged_a0r
+    #  r4.w = a0.b * -0.5     fudged_a0b2
   26: add r4.yzw, r2.wwyw, l(0.000000, -0.550000, -1.000000, -0.500000) # r4.yzw = a0.bbrb * (0, -.55, -1, -.5)
+
+    # r2.y = fudged_a0b1 * GAMMA    = fudged_a0b1_gamma
+    # r4.y = INV_GAMMA - r2.y
+    # r4.y = saturate(r4.y * GAMMA) = more_fudged_a0b1_gamma
   27: mul_sat r2.y, r4.y, l(2.222222)                                   # r2.y = r4.y * 2.22
-  28: add r4.y, -r2.w, l(0.450000)                                      # r4.y = -r2.w + 0.45
+  28: add r4.y, -r2.w, l(0.450000)                                      # r4.y = -r2.w + 0.45           << r2.w from a
   29: mul_sat r4.y, r4.y, l(2.222222)                                   # r4.y = saturate(r4.y * 2.22)
 
-  30: mul r5.x, r3.x, r4.y                                              # r5.x = (r3.x * r4.y)
+    # r5.x =   detail2_u * more_fudged_a0b1_gamma
+    # r5.x += (detail1_u * a0.r)
+    # r5.x *= detail1_u_mod
+    # normal.w += r5.x * modified_base_u
+  30: mul r5.x, r3.x, r4.y                                              # r5.x = (r3.x * r4.y)          << r3.x was from detail2
   31: mad r5.x, r1.x, r2.y, r5.x                                        # r5.x += (r1.x * r2.y)
-  32: mul r5.x, r2.x, r5.x                                              # r5.x *= r2.x
+  32: mul r5.x, r2.x, r5.x                                              # r5.x *= r2.x                  << r2.x was from detail1
   33: mad_sat r0.w, r5.x, r4.x, r0.w                                    # r0.w = (r5.x * r4.x) + r0.w
+    # r5.x = modified_base_u * cb4_v6.x
   34: mul r5.x, r4.x, cb4_v6.x                                          # r5.x = r4.x * cb4_v6.x
+    # detail2_u_mod = -detail2_u * modified_base_u
   35: mul r3.x, -r3.x, r4.y                                             # r3.x = -r3.x * r4.y
-  36: mad r1.x, -r1.x, r2.y, r3.x                                       # r1.x = (-r1.x * r2.y) + r3.x
-  37: mul r1.x, r2.x, r1.x                                              # r1.x *= r2.x
+
+    # r1.x = -r1.x * a0.r + detail2_u_mod
+  36: mad r1.x, -r1.x, r2.y, r3.x                                       # r1.x = (-r1.x * r2.y) + r3.x  << r3.x was from detail2
+    # r1.x *= detail1_u_mod
+  37: mul r1.x, r2.x, r1.x                                              # r1.x *= r2.x                  << r2.x was from detail1
+    # r1.x *= r5.x + 1
   38: mad r1.x, r1.x, r5.x, l(1.000000)                                 # r1.x = (r1.x * r5.x) + 1.0f
+    # r1.x = max(r1.x, 0)
   39: max r1.x, r1.x, l(0)                                              # r1.x = max(0, r1.x)
 
-      # diffuse sampled at v1.xy
+      # diffuse sampled at v1.xy to r5
   40: sample_indexable(texture2d)(float,float,float,float) r5.xyzw, v1.xyxx, texture0.xyzw, sampler0 # diffuse
-  41: log r6.xyz, r5.xyzx
-  42: mul r6.xyz, r6.xyzx, l(2.200000, 2.200000, 2.200000, 0.000000)
-  43: exp r5.xyz, r6.xyzx
-  44: mul r5.xyzw, r1.xxxx, r5.xyzw
-  45: lt r1.x, l(0), cb4_v9.x
-  46: if_nz r1.x
-  47:   log r6.xyz, r5.xzyx
-  48:   mul r6.xyz, r6.xyzx, l(0.454545, 0.454545, 0.454545, 0.000000)
-  49:   exp r6.xyz, r6.xyzx
-  50:   add r1.x, r6.y, r6.x
+  
+                                                                        # presumably pow(2.2) the texture to move to gamma space
+  41: log r6.xyz, r5.xyzx                                               # r6 = log(diffuse)
+  42: mul r6.xyz, r6.xyzx, l(2.200000, 2.200000, 2.200000, 0.000000)    # r6 *= 2.2
+  43: exp r5.xyz, r6.xyzx                                               # r5 = exp(r6)
+  44: mul r5.xyzw, r1.xxxx, r5.xyzw                                     # r5 *= r1.x
+
+  45: lt r1.x, l(0), cb4_v9.x                                           # r1.x = (0 < cb4_v9.x) ? 1 : 0
+  46: if_nz r1.x                                                        # if cb4_v9.x >= 0
+
+  47:   log r6.xyz, r5.xzyx                                               # r6 = log(r5)
+  48:   mul r6.xyz, r6.xyzx, l(0.454545, 0.454545, 0.454545, 0.000000)    # r6 *= 0.45 (1/2.2)
+  49:   exp r6.xyz, r6.xyzx                                               # r6 = exp(r6)
+  50:   add r1.x, r6.y, r6.x                                              # r1.x = r6.g + r6.b
+
   51:   div r7.xy, r6.xyxx, r1.xxxx
   52:   add r7.xy, r7.xyxx, l(-0.300000, -0.300000, 0.000000, 0.000000)
   53:   mul_sat r7.xy, r7.xyxx, l(1.428571, 1.428571, 0.000000, 0.000000)
-  54:   lt r1.x, l(0), cb4_v7.x
-  55:   if_nz r1.x
+  54:   lt r1.x, l(0), cb4_v7.x                                           # if cb_v7.x >= 0
+  55:   if_nz r1.x                                                        #
   56:     add r1.x, r7.y, r7.x
   57:     div r1.x, r7.y, r1.x
-  58:     add r2.y, -r1.x, l(1.000000)
+  58:     add r2.y, -r1.x, l(1.000000)                                    # r2 was our a0 texture
   59:     mul r7.xyzw, r1.xxxx, cb2_v11.zyxw
   60:     mul r8.xyzw, r1.xxxx, cb2_v12.zyxw
   61:     mul r9.xyzw, r1.xxxx, cb2_v13.zyxw
@@ -583,8 +682,8 @@ y=r, z=g, w=b
   72:   min r1.x, r1.x, r6.x
   73:   max r2.y, r6.y, r6.z
   74:   max r2.y, r2.y, r6.x
-  75:   lt r3.x, l(0), cb4_v8.x
-  76:   if_nz r3.x
+  75:   lt r3.x, l(0), cb4_v8.x                                           # if cb4_v8.x >= 0
+  76:   if_nz r3.x                                                        # 
   77:     add r1.x, -r1.x, r2.y
   78:     div r1.x, r1.x, r2.y
   79:     add r1.x, r1.x, l(-0.100000)
@@ -606,6 +705,8 @@ y=r, z=g, w=b
   95:   mul r5.xyz, r5.xyzx, l(0.454545, 0.454545, 0.454545, 0.000000)
   96:   exp r6.xyz, r5.xyzx
   97: endif
+
+      # bunch of stuff with r1.x from cb4_v10.x (nb. clears r1.x)
   98: mov_sat r1.x, cb4_v10.x
   99: mad r1.x, r1.x, r4.z, l(1.000000)
  100: mul r5.xyz, r1.xxxx, r6.xyzx
@@ -614,76 +715,145 @@ y=r, z=g, w=b
  103: lt r1.x, l(0.220000), r1.x
  104: movc r1.x, r1.x, l(-0.300000), l(-0.150000)
  105: mad r1.x, v0.z, r1.x, l(1.000000)
- 106: mul o0.xyz, r1.xxxx, r5.xyzx
+ 106: mul o0.xyz, r1.xxxx, r5.xyzx                                                # <=== write to o0 (diffuse.xyz)
+
+      # r0.xyz was the normal we sampled at the start (only .w has been trashed since)
+      # add -0.5 to make it in range -0.5 to +0.5
+      # add itself (double it), into range -1 to 1.0
  107: add r0.xyz, r0.xyzx, l(-0.500000, -0.500000, -0.500000, 0.000000)
  108: add r0.xyz, r0.xyzx, r0.xyzx
+
+      # nb. r1.x was trashed above
+      # but we still have r1.yzw (the remaining channels from the detail1 sample)
+      # and r3.yzw (remaining channels from detail2)
+      # detail1.yzw *= 2 (bringing to -1..1 scale)
+      # detail2.yzw *= 2
  109: add r1.xyz, r1.yzwy, r1.yzwy
  110: add r3.xyz, r3.yzwy, r3.yzwy
+
+      # r1.w = fudged_detail1.x * modified_base_u
+      # r2.x = abs(modified_base_u) - 0.5f
+      # r2.x = sat(r2.x * GAMMA)       << very_fudged_detail1
  111: mul r1.w, r2.x, r4.x
  112: add r2.x, abs(r4.w), l(-0.050000)
  113: mul_sat r2.x, r2.x, l(2.222222)
+
+      # detail1.w *= very_fudged_detail1
  114: mul r1.w, r1.w, r2.x
+
+      # r2.x = (0.5 < r2.w)    ie. r2.w >= 0.5
+      # r1.xyz = very_fudged_detail1 ? detail1.xyz : detail2.xyz
  115: lt r2.x, l(0.500000), r2.w
  116: movc r1.xyz, r2.xxxx, r1.xyzx, r3.xyzx
+
+      # r2.xyw = normal.xyz * detail1.z
+      # normal.xy = detail1.xy * detail1.w
  117: mul r2.xyw, r0.xyxz, r1.zzzz
  118: mul r0.xy, r1.xyxx, r1.wwww
+
+      # r2.xy = normal.xy * normal.z + a0.xy
+      # r0.x = length(r2.xy)
+      # r0.xyz = normalize(r2)
  119: mad r2.xy, r0.xyxx, r0.zzzz, r2.xyxx
  120: dp3 r0.x, r2.xywx, r2.xywx
  121: rsq r0.x, r0.x
  122: mul r0.xyz, r0.xxxx, r2.xywx
+
+      # r1.x = i think this was something like depth
+      # r1.yz = v1.zw (previously ununsed set of texcoords, ie. TEXCOORD1.zw)
  123: mov r1.x, v0.w
  124: mov r1.yz, v1.zzwz
- 125: mul r1.xyz, r0.yyyy, r1.xyzx
- 126: mad r1.xyz, v4.xyzx, r0.xxxx, r1.xyzx
- 127: mad r0.xyz, v2.xyzx, r0.zzzz, r1.xyzx
- 128: uge r1.x, l(0), v5.x
- 129: if_nz r1.x
- 130:   dp3 r1.x, v2.xyzx, r0.xyzx
- 131:   mul r1.xyz, r1.xxxx, v2.xyzx
- 132:   mad r0.xyz, -r1.xyzx, l(2.000000, 2.000000, 2.000000, 0.000000), r0.xyzx
+ 125: mul r1.xyz, r0.yyyy, r1.xyzx            # r1.xyz *= normal.y 
+ 126: mad r1.xyz, v4.xyzx, r0.xxxx, r1.xyzx   # r1.xyz += (<unknown_detail2_thing> * normal.x)
+ 127: mad r0.xyz, v2.xyzx, r0.zzzz, r1.xyzx   # r0.xyz = (<another_unknown_detail2_thing> * normal.z) + r1.xyz
+
+ 128: uge r1.x, l(0), v5.x                    # r1.x = (0 >= v5.x)  ie. r1.x = (v5.x < 0)
+ 129: if_nz r1.x                              # if (v5.x < 0)
+ 130:   dp3 r1.x, v2.xyzx, r0.xyzx            #   r1.x = dot(<another_unknown_detail2_thing>, normal)
+ 131:   mul r1.xyz, r1.xxxx, v2.xyzx          #   r1.xyz = detail1 * <another_unknown_detail2_thing>
+ 132:   mad r0.xyz, -r1.xyzx, l(2.000000, 2.000000, 2.000000, 0.000000), r0.xyzx  # r0.xyx += (-r1.xyz * 2)
  133: endif
+      # r1.x = a0.z * cb4_v12.x
+      # r1.y = 1 - normal.w
  134: mul r1.x, r2.z, cb4_v12.x
  135: add r1.y, -r0.w, l(1.000000)
+
+      # pow (note: this trashes r2)
+      # r2.xyz = exp(log(SpecularColor.xyz) * 2.2)
  136: log r2.xyz, cb4_v11.xyzx
  137: mul r2.xyz, r2.xyzx, l(2.200000, 2.200000, 2.200000, 0.000000)
  138: exp r2.xyz, r2.xyzx
+      # r3.xyz = -r2.xyz * r6.xyz (note: this trashes r3)
  139: add r3.xyz, -r2.xyzx, r6.xyzx
  140: mad r1.xzw, r1.xxxx, r3.xxyz, r2.xxyz
- 141: mad r1.y, r1.y, cb4_v13.x, cb4_v14.x
+ 141: mad r1.y, r1.y, cb4_v13.x, cb4_v14.x                      <<< r1.y = r1.y * RSpecScale + RSpecBase
  142: mul_sat r1.xyz, r1.yyyy, r1.xzwx
+      # inv pow
  143: log r1.xyz, r1.xyzx
  144: mul r1.xyz, r1.xyzx, l(0.454545, 0.454545, 0.454545, 0.000000)
  145: exp r1.xyz, r1.xyzx
+
+      # r1.w = max( max(detail1.z, detail1.y), detail1.x )
  146: max r1.w, r1.z, r1.y
  147: max r1.w, r1.w, r1.x
+ 
+      # r2.xyz = (r1.w >= 0.2) ? detail1 : float3(0.12)
+      # r2.xyz += -detail1
  148: lt r1.w, l(0.200000), r1.w
  149: movc r2.xyz, r1.wwww, r1.xyzx, l(0.120000, 0.120000, 0.120000, 0.000000)
  150: add r2.xyz, -r1.xyzx, r2.xyzx
+      # o2.xyz = v0.zzzz * a0 + detail1                         << write to o0.xyz (the weird channel)
  151: mad o2.xyz, v0.zzzz, r2.xyzx, r1.xyzx
+
+      # r1.x = cb4_v16.x - cb4_v15.x
  152: add r1.x, -cb4_v15.x, cb4_v16.x
+      # r0.w = (r0.w * detail1.x) + cb4_v15.x
  153: mad_sat r0.w, r0.w, r1.x, cb4_v15.x
+
+      # r1.y = r0.w * 0.95
+      # r1.x = (r0.w < 0.33) ? r1.y : 0.33
  154: lt r1.x, r0.w, l(0.330000)
  155: mul r1.y, r0.w, l(0.950000)
  156: movc r1.x, r1.x, r1.y, l(0.330000)
+      # r1.x += -r0.1
+      # o1.w = (v0.z * r1.x) + r0.w
  157: add r1.x, -r0.w, r1.x
- 158: mad o1.w, v0.z, r1.x, r0.w
+ 158: mad o1.w, v0.z, r1.x, r0.w                                # write to normal.w (likely specular, as diffuse.a = 0)
+      # r0.xyz = normalize(r0.xyz)
  159: dp3 r0.w, r0.xyzx, r0.xyzx
  160: rsq r0.w, r0.w
  161: mul r0.xyz, r0.wwww, r0.xyzx
+      # r0.w = max( max( (abs(r0.y), abs(r0.x) ), abs(r0.z) )
  162: max r0.w, abs(r0.y), abs(r0.x)
  163: max r0.w, r0.w, abs(r0.z)
- 164: lt r1.xy, abs(r0.zyzz), r0.wwww
- 165: movc r1.yz, r1.yyyy, abs(r0.zzyz), abs(r0.zzxz)
+
+      # r1.x = abs(r0.y) < r0.w
+      # r1.y = abs(r0.z) < r0.w
+      # r1.y = abs(r0.y) < r0.w ? abs(r0.z) : abs(r0.z)
+      # r1.yz= abs(r0.z) < r0.w ? abs(r0.y) : abs(r0.x)
+ 164: lt r1.xy, abs(r0.zyzz), r0.wwww                           # "component-wise vector float point less than": dest = (src0 < src1) ? 0xffffffff : 0
+ 165: movc r1.yz, r1.yyyy, abs(r0.zzyz), abs(r0.zzxz)           # "component-wise conditional move": dest, src0, src1, src2. dst = src0 ? src1 : src2
  166: movc r1.xy, r1.xxxx, r1.yzyy, abs(r0.yxyy)
+ 
+      # r1.z = (r1.y < r1.x)
+      # r1.xy = (r1.y < r1.x) ? r1.xy : yx
  167: lt r1.z, r1.y, r1.x
  168: movc r1.xy, r1.zzzz, r1.xyxx, r1.yxyy
+
+      # r1.z = r1.y / r1.x
+      # r0.xyz /= r0.www
  169: div r1.z, r1.y, r1.x
  170: div r0.xyz, r0.xyzx, r0.wwww
+
+                                                                # texture sample of the very weird texture at r1.xy into r0.w
+                                                                # this seems to be being used to scale r0.xyz
  171: sample_l(texture2d)(float,float,float,float) r0.w, r1.xzxx, texture13.yzwx, sampler13, l(0)
  172: mul r0.xyz, r0.wwww, r0.xyzx
+                                                                 # write to normal (with normal map packing)
  173: mad o1.xyz, r0.xyzx, l(0.500000, 0.500000, 0.500000, 0.000000), l(0.500000, 0.500000, 0.500000, 0.000000)
- 174: mov o0.w, cb4_v17.x
- 175: mov o2.w, l(0)
+
+ 174: mov o0.w, cb4_v17.x                                       # write to o0.w (diffuse.a) with a value straight from the constant buffer (0)
+ 175: mov o2.w, l(0)                                            # unknown_o2.w = 0
  176: ret
 
 

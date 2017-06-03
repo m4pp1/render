@@ -32,6 +32,12 @@ public:
         DirectX::XMFLOAT4       m_matDiffuseColour; // tbh, weird to have this in the pixel shader. this is just per the stolen original
         DirectX::XMFLOAT4       m_matSpecularColourShininess; // .rgb = colour, .a = shininess
         float                   m_reflectivity;
+        float                   m_detailPower;
+        float                   m_detailRange;
+        float                   m_pad;
+        float                   m_detailTile0[2];
+        float                   m_detailTile1[2];
+        float                   m_detailTile2[2];
     };
 
     VertexConstantBufferData*   GetVertexConstantBufferCache() { return &m_vertexConstantBufferCache; }

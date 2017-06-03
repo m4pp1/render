@@ -36,6 +36,18 @@ void ProcessTexture(Material* material, char* type, char* textureName)
     {
         material->SetMaterialSlotData(MaterialSlotID_Normal0, textureSetup);
     }
+    else if (!strcmp(type, "DetailNormal"))
+    {
+        material->SetMaterialSlotData(MaterialSlotID_DetailNormal0, textureSetup);
+    }
+    else if (!strcmp(type, "DetailNormal1"))
+    {
+        material->SetMaterialSlotData(MaterialSlotID_DetailNormal1, textureSetup);
+    }
+    else if (!strcmp(type, "DetailNormal2"))
+    {
+        material->SetMaterialSlotData(MaterialSlotID_DetailNormal2, textureSetup);
+    }
 }
 
 // video::SMaterial CW3ENTMeshFileLoader::ReadIMaterialProperty(io::IReadFile* file)
@@ -50,13 +62,11 @@ Material* ProcessIMaterial(const LoadContext& ctx, int materialIndex)
     matSetup.m_cullMode = /*CullMode_Front;*/CullMode_None;
 
     Material* material = MaterialManager::Alloc(matSetup);
-    {
-        Material::PixelConstantBufferData* pixelData = material->GetPixelConstantBufferCache();
-        pixelData->m_matAmbientColour = DirectX::XMFLOAT4(1, 1, 1, 1);
-        pixelData->m_matDiffuseColour = DirectX::XMFLOAT4(1, 1, 1, 1);
-        pixelData->m_matSpecularColourShininess = DirectX::XMFLOAT4(1, 1, 1, 100.0f);
-        material->UpdateConstantBufferDataFromCache();
-    }
+    Material::PixelConstantBufferData* pixelData = material->GetPixelConstantBufferCache();
+
+    pixelData->m_matAmbientColour = DirectX::XMFLOAT4(1, 1, 1, 1);
+    pixelData->m_matDiffuseColour = DirectX::XMFLOAT4(1, 1, 1, 1);
+    pixelData->m_matSpecularColourShininess = DirectX::XMFLOAT4(1, 1, 1, 100.0f);
 
     Log("IMaterial\n");
 
@@ -100,6 +110,13 @@ Material* ProcessIMaterial(const LoadContext& ctx, int materialIndex)
             fread(&value, 1, sizeof(float), ctx.fin);
 
             Log("- %s: %.02f\n", chan, value);
+
+            if (!strcmp(chan, "DetailPower"))
+                pixelData->m_detailPower = value;
+            else if (!strcmp(chan, "DetailRange"))
+                pixelData->m_detailRange = value;
+            else if (!strcmp(chan, "RSpecScale"))
+                pixelData->m_matSpecularColourShininess.w = (1.0f / value) * 20.0f; // magic nubmers :(
         }
         else if (!strcmp(type, "Color")) // see MaterialsExplorer.cpp
         {
@@ -115,6 +132,20 @@ Material* ProcessIMaterial(const LoadContext& ctx, int materialIndex)
             fread(&rgba[3], 1, sizeof(u8), ctx.fin);
 
             Log("- %s: {%02x, %02x, %02x, %02x}\n", chan, rgba[0], rgba[1], rgba[2], rgba[3]);
+
+            float frgba[4];
+            for (int i = 0; i < 4; ++i)
+            {
+                frgba[i] = float(rgba[i]) / 255.0f;
+            }
+
+            if (!strcmp(chan, "SpecularColor"))
+            {
+                pixelData->m_matSpecularColourShininess.x = frgba[0];
+                pixelData->m_matSpecularColourShininess.y = frgba[1];
+                pixelData->m_matSpecularColourShininess.z = frgba[2];
+            }
+
         }
         else if (!strcmp(type, "Vector") || !strcmp(type, "Color")) // see MaterialsExplorer.cpp
         {
@@ -130,6 +161,22 @@ Material* ProcessIMaterial(const LoadContext& ctx, int materialIndex)
             fread(&xyzw[3], 1, sizeof(float), ctx.fin);
 
             Log("- %s: {%.02f, %.02f, %.02f, %.02f}\n", chan, xyzw[0], xyzw[1], xyzw[2], xyzw[3]);
+
+            if (!strcmp(chan, "DetailTile"))
+            {
+                pixelData->m_detailTile0[0] = xyzw[0];
+                pixelData->m_detailTile0[1] = xyzw[1];
+            }
+            else if (!strcmp(chan, "DetailTile1"))
+            {
+                pixelData->m_detailTile1[0] = xyzw[0];
+                pixelData->m_detailTile1[1] = xyzw[1];
+            }
+            else if (!strcmp(chan, "DetailTile2"))
+            {
+                pixelData->m_detailTile2[0] = xyzw[0];
+                pixelData->m_detailTile2[1] = xyzw[1];
+            }
         }
         else
         {
@@ -138,6 +185,8 @@ Material* ProcessIMaterial(const LoadContext& ctx, int materialIndex)
 
         fseek(ctx.fin, back + propHeader.size, SEEK_SET);
     }
+
+    material->UpdateConstantBufferDataFromCache();
 
     return material;
 }

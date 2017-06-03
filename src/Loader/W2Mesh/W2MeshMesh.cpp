@@ -368,7 +368,25 @@ bool ReadMesh(const LoadContext& ctx, const CookedData& cookedData, const MeshIn
     if (material->GetMaterialSlotData(MaterialSlotID_Normal0))
     {
         vertexSetup.AddTextureDefines("NORMAL_TEXTURE", 0);
-        pixelSetup.AddTextureDefines("NORMAL_TEXTURE", 0);
+        pixelSetup.AddTextureDefines ("NORMAL_TEXTURE", 0);
+    }
+
+    if (material->GetMaterialSlotData(MaterialSlotID_DetailNormal0))
+    {
+        vertexSetup.AddTextureDefines("DETAIL_NORMAL_TEXTURE_0", 0);
+        pixelSetup.AddTextureDefines ("DETAIL_NORMAL_TEXTURE_0", 0);
+    }
+
+    if (material->GetMaterialSlotData(MaterialSlotID_DetailNormal1))
+    {
+        vertexSetup.AddTextureDefines("DETAIL_NORMAL_TEXTURE_1", 0);
+        pixelSetup.AddTextureDefines ("DETAIL_NORMAL_TEXTURE_1", 0);
+    }
+
+    if (material->GetMaterialSlotData(MaterialSlotID_DetailNormal2))
+    {
+        vertexSetup.AddTextureDefines("DETAIL_NORMAL_TEXTURE_2", 0);
+        pixelSetup.AddTextureDefines ("DETAIL_NORMAL_TEXTURE_2", 0);
     }
 
     vertexSetup.AddDefine("LIGHTING", "1");
