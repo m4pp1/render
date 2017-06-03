@@ -191,12 +191,13 @@ vs_5_0
    3: mad r1.xyzw, v5.xyzw, l(2.000000, 2.000000, 2.000000, 2.000000), l(-1.000000, -1.000000, -1.000000, -1.000000)
 
                                                   # i'm assuming this is building the bitangent into r2 using 
-                                                  # Gram-Schmidt orthogonalize, ie.
-                                                  # tangent[a] = (t - n * Dot(n, t)).Normalize();
+                                                  # BiNormal = normalize(cross(vNormal, vTangent));
 
+      # temp = normalize( (normal.yzx * tangent.zyx) - (normal.zyx * tangent.yzx)  )
+      # the normalize(cross()) above generates this exact code (except for the * r1.wwww)
    4: mul r2.xyz, r0.zxyz, r1.yzxy                # r2.xyz =  normal.zxy * tangent.yzx
    5: mad r2.xyz, r0.yzxy, r1.zxyz, -r2.xyzx      # r2.xyz = (normal.yzx * tangent.zxy) - r2.xyz
-   6: mul r2.xyz, r1.wwww, r2.xyzx                # r2.xyz = normal.www * tangent.xyz
+   6: mul r2.xyz, r1.wwww, r2.xyzx                # r2.xyz = normal.www * r2.xyz
    7: dp3 r0.w, r2.xyzx, r2.xyzx                  # r0.w = dot(r2.xyz, r2.xyz)  } r0.w = length(r2.xyz)
    8: rsq r0.w, r0.w                              # r0.w = sqrt(r0.w)           }
    9: mul r2.xyz, r0.wwww, r2.xyzx                # r2.xyz *= length
@@ -483,6 +484,13 @@ ps_5_0
    0: sample_indexable(texture2d)(float,float,float,float) r0.xyzw, v1.xyxx, texture1.xyzw, sampler0  # normal
 
       # SAMPLE DETAIL1
+      # DetailTile.xy looks to be literal uv scale
+      # r1.xy = BaseUV * DetailTile1.xy
+      # r2.xy = { 1 + abs(DetailRotation1), DetailRotation1 }
+      # r3.x  = dot(r2.xy, r1.xy)
+      # r2.z  = -DetailRotation1
+      # r3.y  = dot(r2.zx, r1.xy)
+      # assuming cb4[1].x == cb_v1.x
    1: mul r1.xy, v1.xyxx, cb4_v0.xyxx             # r1.xy = normal_uv * DetailTile1.xy   (yup, cb4[0])
    2: add r2.x, l(1.000000), -abs(cb4[1].x)       # r2.x = 1.0f + -abs(cb4[1].x)    = 1-abs(0) = 0 (cb4[1].x=0) DetailRotation1?
    3: mov r2.y, cb4_v1.x                          # r2.y = cb4_v1.x                 = 0 (cb4[1].x=0)
@@ -680,3 +688,43 @@ y=r, z=g, w=b
 
 
 
+
+
+#### from above, build binormal
+
+                                                  # i'm assuming this is building the bitangent into r2 using 
+                                                  # Gram-Schmidt orthogonalize, ie.
+                                                  # tangent[a] = (t - n * Dot(n, t)).Normalize();
+
+      # temp = normalize( (normal.yzx * tangent.zyx) - (normal.zyx * tangent.yzx)  )
+   4: mul r2.xyz, r0.zxyz, r1.yzxy                # r2.xyz =  normal.zxy * tangent.yzx
+   5: mad r2.xyz, r0.yzxy, r1.zxyz, -r2.xyzx      # r2.xyz = (normal.yzx * tangent.zxy) - r2.xyz
+   6: mul r2.xyz, r1.wwww, r2.xyzx                # r2.xyz = normal.www * r2.xyz
+   7: dp3 r0.w, r2.xyzx, r2.xyzx                  # r0.w = dot(r2.xyz, r2.xyz)  } r0.w = length(r2.xyz)
+   8: rsq r0.w, r0.w                              # r0.w = sqrt(r0.w)           }
+   9: mul r2.xyz, r0.wwww, r2.xyzx                # r2.xyz *= length
+
+=== so my crappy guess was
+
+      vBiNormal = normalize(vTangent - vNormal * dot(vNormal, vTangent));
+   9: dp3 r0.w, r0.xyzx, r1.xyzx
+  10: mad r0.xyz, -r0.xyzx, r0.wwww, r1.xyzx
+  11: dp3 r0.w, r0.xyzx, r0.xyzx
+  12: rsq r0.w, r0.w
+  13: mul r0.xyz, r0.wwww, r0.xyzx
+
+=== how about  
+
+      vBiNormal = cross(vNormal, vTangent);
+   9: mul r2.xyz, r0.zxyz, r1.yzxy
+  10: mad r0.xyz, r0.yzxy, r1.zxyz, -r2.xyzx
+
+=== then adding the normalize
+      float3 vBiNormal = normalize(cross(vNormal, vTangent));
+   9: mul r2.xyz, r0.zxyz, r1.yzxy
+  10: mad r0.xyz, r0.yzxy, r1.zxyz, -r2.xyzx
+  11: dp3 r0.w, r0.xyzx, r0.xyzx
+  12: rsq r0.w, r0.w
+  13: mul r0.xyz, r0.wwww, r0.xyzx
+
+we're still missing the multiply by r1.www, but otherwise its the same

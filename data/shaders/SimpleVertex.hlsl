@@ -181,10 +181,7 @@ VS_OUTPUT main(VS_INPUT Input)
     #endif
 
     #if defined(HAS_TANGENTS) && !defined(HAS_BINORMALS)
-    // build binormal via Gram-Schmidt orthogonalize
-    // (t - n * Dot(n, t)).Normalize()
-    float3 vBiNormal;
-    vBiNormal = normalize(vTangent - vNormal * dot(vNormal, vTangent));
+    float3 vBiNormal = normalize(cross(vNormal, vTangent));
     #endif
 
     Output.vNormal   = normalize(mul(vNormal,   xform)); // need normalize() in case of world matrix having scale in (TODO: probably we should move this to PS anyway due to lerping inaccuracies)
