@@ -116,7 +116,11 @@ Material* ProcessIMaterial(const LoadContext& ctx, int materialIndex)
             else if (!strcmp(chan, "DetailRange"))
                 pixelData->m_detailRange = value;
             else if (!strcmp(chan, "RSpecScale"))
-                pixelData->m_matSpecularColourShininess.w = (1.0f / value) * 20.0f; // magic nubmers :(
+            {
+                if (value != 0)
+                    pixelData->m_matSpecularColourShininess.w = (1.0f / value) * 20.0f; // magic nubmers :(
+                // else .. something
+            }
         }
         else if (!strcmp(type, "Color")) // see MaterialsExplorer.cpp
         {

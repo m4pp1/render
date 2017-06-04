@@ -898,3 +898,60 @@ ps_5_0
   13: mul r0.xyz, r0.wwww, r0.xyzx
 
 we're still missing the multiply by r1.www, but otherwise its the same
+
+####
+
+doesn't have anything visible in materials explorer
+    he_01_wa__triss.w2mesh          # looks a bit like bunches. no materials
+
+ctx.nameTable
+.strings[]
++   [2] 0x000001e5ea14c5c7 "materials"  char *
++   [3] 0x000001e5ea14c5d1 "array:2,0,handle:IMaterial" char *
++   [4] 0x000001e5ea14c5ec "CMaterialInstance"  char *
+
+
+.files[]
++   [0] 0x000001e5ea14c9d8 "characters\\models\\common\\materials\\eyes\\eye__iris__bottle_green.w2mi"  char *
++   [1] 0x000001e5ea14ca1d "characters\\models\\common\\materials\\eyes\\component__shadow.w2mi"  char *
++   [2] 0x000001e5ea14ca5c "characters\\models\\common\\materials\\teeth\\teeth_woman_white.w2mi" char *
++   [3] 0x000001e5ea14ca9c "characters\\models\\common\\materials\\eyes\\component__skin_eye.w2mi"  char *
++   [4] 0x000001e5ea14cadd "characters\\models\\common\\materials\\eyes\\eye__iris__bottle_green__lod.w2mi" char *
++   [5] 0x000001e5ea14cb27 "characters\\models\\common\\materials\\teeth\\teeth_woman_white__lod.w2mi"  char *
++   [6] 0x000001e5ea14cb6c "characters\\models\\common\\materials\\eyes\\component__eyelashes_long.w2mi"  char *
+
+only has one chunk and it's a CMesh
+
+k, but it does have a "materials" header inside the mesh
+
+ProcessMaterials() is going to get 7 materials (the ones above)
+we'll have a file id for each
+
+C:\src\witcherconverter\W2ENT_QT\CW3ENTMeshFileLoader.cpp
+
+eye__iris__bottle_green.w2mi
+  has a CMaterialInstance
+  inside that is a 
+    baseMaterial  file = 0x000002e6a2b4bfc8 "characters\\models\\common\\materials\\base_materials\\base_eye.w2mi"
+    IMaterial
+      handle:ITexture   
+        Diffuse
+        filename = 0x000002e6a2b4c008 "characters\\models\\common\\textures\\eyes\\eye_d04.xbm"
+
+had to make a dummy 
+- normal.png
+- eye_meat_d01.png
+
+###
+
+w2mesh now supports links to w2mi files
+
+- support "materials" chunk
+- TODO: sort out std::shared_ptr<> or similar
+  clone/refcount mechanism is really clunky
+- bodge for things without specular
+- manually copy in linked assets and 
+  textures they link to
+- TODO: remove dummies: 
+  - normal.png
+  - eye_meat_d01.png

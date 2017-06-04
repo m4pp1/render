@@ -60,8 +60,10 @@ const char* g_models[] =
     "models\\Olga Segova\\olga.obj",
     "models\\witcher3\\triss1_export\\triss1.obj",
     "models\\witcher3\\triss1_w2mesh\\body_01_wa__triss.w2mesh",
+    "models\\witcher3\\triss1_w2mesh\\he_01_wa__triss.w2mesh",
+    "models\\witcher3\\triss1_w2mesh\\eye__iris__bottle_green.w2mi",
 };
-const char* g_forceModel = /*"models\\acc\\PC_Orelov.psk"*/"models\\witcher3\\triss1_w2mesh\\body_01_wa__triss.w2mesh";
+const char* g_forceModel = /*"models\\acc\\PC_Orelov.psk"*//*"models\\witcher3\\triss1_w2mesh\\body_01_wa__triss.w2mesh"*/"models\\witcher3\\triss1_w2mesh\\he_01_wa__triss.w2mesh";
 const int IDM_FirstModel = 5000; // seems out of the way of anything we create in resource editor
 HMENU g_modelMenu;
 bool g_forceReload = false;
@@ -340,6 +342,20 @@ redo:
         }
 
         scene.Import(name, loadFlags);
+
+        if (!strcmp(name, "models\\witcher3\\triss1_w2mesh\\body_01_wa__triss.w2mesh"))
+        {
+            // load some skin too
+            // 1/4 = ?
+            // 2 = bloody hands
+            //scene.Import("models\\witcher3\\triss1_w2mesh\\t_04_wa__body_triss.w2mesh", loadFlags);
+
+            // head
+            scene.Import("models\\witcher3\\triss1_w2mesh\\h_01_wa__triss.w2mesh", loadFlags);
+
+            // hair
+            scene.Import("models\\witcher3\\triss1_w2mesh\\he_01_wa__triss.w2mesh", loadFlags);
+        }
 #endif
 
         if (!sceneHasLights)

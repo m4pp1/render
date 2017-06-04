@@ -1,6 +1,8 @@
 #include "stdafx.h"
 #include "Loader/W2Mesh/W2MeshMesh.h"
+#include "Loader/W2Mesh/W2MeshLoader.h"
 #include "SceneObject/MeshSceneObject.h"
+#include "System/FileSystem.h"
 
 #include "Mesh/Mesh.h"
 #include "Material/Material.h"
@@ -161,6 +163,7 @@ struct MeshInfo
     MeshInfo()
         : firstVertex(0)
         , firstIndex(0)
+        , materialID(0)
     {
     }
 
@@ -351,6 +354,7 @@ bool ReadMesh(const LoadContext& ctx, const CookedData& cookedData, const MeshIn
     }
 
     // clunky way of cloning a material
+    assert(meshInfo.materialID <= materials.size());
     std::string materialName = materials[meshInfo.materialID]->GetName();
     Material* material = MaterialManager::GetAndAddRef(materialName);
 
@@ -468,11 +472,47 @@ bool ReadMesh(const LoadContext& ctx, const CookedData& cookedData, const MeshIn
     return true;
 }
 
+// void CW3ENTMeshFileLoader::ReadMaterialsProperty(io::IReadFile* file)
+void ProcessMaterials(const LoadContext& ctx, std::vector<Material*>& materials)
+{
+    s32 numChunks;
+    fread(&numChunks, sizeof(s32), 1, ctx.fin);
+
+    for (int i = 0; i < numChunks; ++i)
+    {
+        u8 matFileID;
+        fread(&matFileID, sizeof(u8), 1, ctx.fin);
+        matFileID = 255 - matFileID;
+
+        assert(matFileID < ctx.nameTable.files.size());
+        // these point to .w2mi files
+        // materials explorer can't load these
+
+        const char* pathedFilename = ctx.nameTable.files[matFileID];
+
+        std::string dir, name, ext;
+        FileSystem::SplitFilename(pathedFilename, dir, name, ext);
+
+        std::string localFilename = name;
+        localFilename.append(".");
+        localFilename.append(ext);
+
+        Material* material = ImportW2MIMaterial(localFilename.c_str());
+        assert(material);
+
+        materials.push_back(material);
+
+        fseek(ctx.fin, 3, SEEK_CUR);
+    }
+}
+
 // void CW3ENTMeshFileLoader::W3_CMesh(io::IReadFile* file, W3_DataInfos infos)
-void ProcessMesh(const LoadContext& ctx, const ContentChunkHeader& chunk, const std::vector<Material*> materials)
+void ProcessMesh(const LoadContext& ctx, const ContentChunkHeader& chunk, const std::vector<Material*>& materials)
 {
     CookedData cookedData;
     std::vector<MeshInfo> meshInfoArray;
+    std::vector<Material*> localMaterials;
+    std::vector<Material*> allMaterials = materials;
     bool isStatic = false;
 
     PropertyHeader header;
@@ -488,7 +528,14 @@ void ProcessMesh(const LoadContext& ctx, const ContentChunkHeader& chunk, const 
         }
         else if (!strcmp(header.name, "materials"))
         {
-            // ReadMaterialsProperty(file);
+            std::vector<Material*> newMaterials;
+            ProcessMaterials(ctx, newMaterials);
+
+            for (std::vector<Material*>::iterator iter = newMaterials.begin(); iter != newMaterials.end(); ++iter)
+            {
+                localMaterials.push_back(*iter);
+                allMaterials.push_back(*iter);
+            }
         }
         else if (!strcmp(header.name, "isStatic"))
         {
@@ -508,9 +555,14 @@ void ProcessMesh(const LoadContext& ctx, const ContentChunkHeader& chunk, const 
 
     for (int i = 0; i < meshInfoArray.size(); ++i)
     {
-        if (ReadMesh(ctx, cookedData, meshInfoArray[i], materials))
+        if (ReadMesh(ctx, cookedData, meshInfoArray[i], allMaterials))
         {
             //return; // bail out on the first mesh, for now
         }
+    }
+
+    for (int i = 0; i < localMaterials.size(); ++i)
+    {
+        MaterialManager::Free(localMaterials[i]);
     }
 }

@@ -110,7 +110,7 @@ namespace Resources
 
             if (!strcmp(ext.c_str(), "psk"))
                 ImportPSK(name.c_str(), resource->m_master);
-            else if (!strcmp(ext.c_str(), "w2mesh"))
+            else if (!strcmp(ext.c_str(), "w2mesh") || !strcmp(ext.c_str(), "w2mi"))
                 ImportW2Mesh(name.c_str(), resource->m_master);
             else
                 AssImpLoadScene(name.c_str(), resource->m_master, resourceLoadFlags);

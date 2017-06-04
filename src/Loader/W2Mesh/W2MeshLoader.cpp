@@ -7,6 +7,7 @@
 
 #include "SceneObject/SceneObject.h"
 #include "Material/MaterialManager.h"
+#include "Material/Material.h"
 
 //
 struct MeshRoot
@@ -31,84 +32,120 @@ struct MeshRoot
     }
 };
 
+class W2MeshLoader
+{
+public:
+    W2MeshLoader(const char* filename, SceneObject* attachObject)
+    {
+        FILE* fin;
+
+        if (!fopen_s(&fin, filename, "rb"))
+        {
+            // void loadTW3StringsAndFiles()
+
+            MeshRoot root;
+            root.Load(fin);
+
+            LoadContext ctx;
+            ctx.attachObject = attachObject;
+            ctx.filename = filename;
+            ctx.fin = fin;
+            ctx.nameTable.Load(
+                fin,
+                root.data[MeshRoot::ROOT_StringChunkOffs],
+                root.data[MeshRoot::ROOT_StringChunkSize],
+                root.data[MeshRoot::ROOT_NumFiles]);
+
+            // CW3ENTMeshFileLoader::W3_load
+
+            int contentChunkOffs = root.data[MeshRoot::ROOT_ContentChunkOffs];
+            int contentNumChunks = root.data[MeshRoot::ROOT_ContentNumChunks];
+
+            enum Pass
+            {
+                Pass_Materials,
+                Pass_Meshes,
+
+                num_Pass
+            };
+
+            for (int pass = 0; pass < num_Pass; ++pass)
+            {
+                fseek(fin, contentChunkOffs, SEEK_SET);
+                for (size_t i = 0; i < contentNumChunks; ++i)
+                {
+                    ContentChunkHeader chunkHeader;
+                    fread(&chunkHeader, 1, sizeof(chunkHeader), fin);
+
+                    char* dataTypeName = ctx.nameTable.strings[chunkHeader.dataType];
+                    int savePos = ftell(fin);
+
+                    fseek(fin, chunkHeader.offset, SEEK_SET);
+                    u8 dummy = fgetc(fin); // nb. +1 is a fudge applied in each function in the original
+
+                    switch (pass)
+                    {
+                    case Pass_Materials:
+                        if (!strcmp(dataTypeName, "CMaterialInstance"))
+                        {
+                            Material* material = ProcessMaterialInstance(ctx, chunkHeader, (int)m_materials.size());
+                            m_materials.push_back(material);
+                        }
+                        break;
+
+                    case Pass_Meshes:
+                        if (!strcmp(dataTypeName, "CMesh") && attachObject)
+                        {
+                            ProcessMesh(ctx, chunkHeader, m_materials);
+                        }
+                    }
+
+                    fseek(fin, savePos, SEEK_SET);
+                }
+            }
+
+            //
+            fclose(fin);
+        }
+    }
+    ~W2MeshLoader()
+    {
+        for (int i = 0; i < m_materials.size(); ++i)
+        {
+            MaterialManager::Free(m_materials[i]);
+        }
+    }
+
+    const std::vector<Material*>& GetMaterials() const
+    {
+        return m_materials;
+    }
+
+private:
+    std::vector<Material*> m_materials;
+};
+
+Material* ImportW2MIMaterial(const char* filename)
+{
+    W2MeshLoader loader(filename, NULL);
+    const std::vector<Material*>& materials = loader.GetMaterials();
+
+    if (materials.size())
+    {
+        Material* mat = materials[0];
+
+        // clunky way of cloning a material
+        std::string materialName = mat->GetName();
+        Material* material = MaterialManager::GetAndAddRef(materialName);
+
+        return mat;
+    }
+
+    return NULL;
+}
+
 // bool CW3ENTMeshFileLoader::W3_load(io::IReadFile* file)
 void ImportW2Mesh(const char* filename, SceneObject* attachObject)
 {
-    FILE* fin;
-    
-    if (!fopen_s(&fin, filename, "rb"))
-    {
-        // void loadTW3StringsAndFiles()
-
-        MeshRoot root;
-        root.Load(fin);
-
-        LoadContext ctx;
-        ctx.attachObject = attachObject;
-        ctx.filename = filename;
-        ctx.fin = fin;
-        ctx.nameTable.Load(
-            fin,
-            root.data[MeshRoot::ROOT_StringChunkOffs],
-            root.data[MeshRoot::ROOT_StringChunkSize],
-            root.data[MeshRoot::ROOT_NumFiles]);
-
-        // CW3ENTMeshFileLoader::W3_load
-
-        int contentChunkOffs = root.data[MeshRoot::ROOT_ContentChunkOffs];
-        int contentNumChunks = root.data[MeshRoot::ROOT_ContentNumChunks];
-
-        enum Pass
-        {
-            Pass_Materials,
-            Pass_Meshes,
-
-            num_Pass
-        };
-
-        std::vector<Material*> materials;
-
-        for (int pass = 0; pass < num_Pass; ++pass)
-        {
-            fseek(fin, contentChunkOffs, SEEK_SET);
-            for (size_t i = 0; i < contentNumChunks; ++i)
-            {
-                ContentChunkHeader chunkHeader;
-                fread(&chunkHeader, 1, sizeof(chunkHeader), fin);
-
-                char* dataTypeName = ctx.nameTable.strings[chunkHeader.dataType];
-                int savePos = ftell(fin);
-
-                fseek(fin, chunkHeader.offset, SEEK_SET);
-                u8 dummy = fgetc(fin); // nb. +1 is a fudge applied in each function in the original
-
-                switch (pass)
-                {
-                case Pass_Materials:
-                    if (!strcmp(dataTypeName, "CMaterialInstance"))
-                    {
-                        Material* material = ProcessMaterialInstance(ctx, chunkHeader, (int)materials.size());
-                        materials.push_back(material);
-                    }
-                    break;
-
-                case Pass_Meshes:
-                    if (!strcmp(dataTypeName, "CMesh"))
-                    {
-                        ProcessMesh(ctx, chunkHeader, materials);
-                    }
-                }
-
-                fseek(fin, savePos, SEEK_SET);
-            }
-        }
-
-        for (int i = 0; i < materials.size(); ++i)
-        {
-            MaterialManager::Free(materials[i]);
-        }
-
-        //
-        fclose(fin);
-    }
+    W2MeshLoader loader(filename, attachObject);
 }

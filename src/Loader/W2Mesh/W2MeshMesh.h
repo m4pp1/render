@@ -3,4 +3,4 @@
 
 class Material;
 
-void ProcessMesh(const LoadContext& ctx, const ContentChunkHeader& chunk, const std::vector<Material*> materials);
+void ProcessMesh(const LoadContext& ctx, const ContentChunkHeader& chunk, const std::vector<Material*>& materials);
