@@ -358,6 +358,9 @@ redo:
             scene.Import("models\\witcher3\\triss1_w2mesh\\h_01_wa__triss.w2mesh", loadFlags);
 
             // hair
+            scene.Import("models\\witcher3\\triss1_w2mesh\\c_01_wa__triss.w2mesh", loadFlags);
+
+            // eyes, mouth etc
             scene.Import("models\\witcher3\\triss1_w2mesh\\he_01_wa__triss.w2mesh", loadFlags);
 
             // chest and hands
