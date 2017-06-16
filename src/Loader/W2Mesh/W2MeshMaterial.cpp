@@ -1,11 +1,15 @@
 #include "stdafx.h"
-#include "W2MeshMaterial.h"
+#include "Loader/W2Mesh/W2MeshMaterial.h"
+#include "Loader/W2Mesh/W2MeshLoader.h"
+#include "System/FileSystem.h"
 #include "DebugUtil/Log.h"
 
 #include "Material/MaterialSetup.h"
 #include "Material/MaterialSlot.h"
 #include "Material/MaterialManager.h"
 #include "Material/Material.h"
+#include "Texture/TextureManager.h"
+#include "Texture/Texture.h"
 
 //
 void ProcessTexture(Material* material, char* type, char* textureName)
@@ -16,11 +20,25 @@ void ProcessTexture(Material* material, char* type, char* textureName)
     size_t path = filename.find_last_of('\\');
     filename = filename.substr(path + 1);
 
+    // xbm pointer to release
+    Texture* xbm = NULL;
+
     // fix extension
     size_t index = filename.find(".xbm");
-    if (index != std::string::npos)
+    assert(index != std::string::npos);
+
+    std::string pngFilename(filename);
+    pngFilename.replace(index, 4, ".png");
+
+    if (FileSystem::Exists(pngFilename))
     {
-        filename.replace(index, 4, ".png");
+       filename = pngFilename;
+    }
+    else
+    {
+        xbm = ImportXBM(filename.c_str()); // note: will return a cloned (addref'd) Texture
+        assert(xbm);
+        filename = xbm->GetName();
     }
 
     // build
@@ -48,6 +66,9 @@ void ProcessTexture(Material* material, char* type, char* textureName)
     {
         material->SetMaterialSlotData(MaterialSlotID_DetailNormal2, textureSetup);
     }
+
+    if (xbm)
+        TextureManager::Free(xbm);
 }
 
 // video::SMaterial CW3ENTMeshFileLoader::ReadIMaterialProperty(io::IReadFile* file)

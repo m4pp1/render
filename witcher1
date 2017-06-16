@@ -955,3 +955,98 @@ w2mesh now supports links to w2mi files
 - TODO: remove dummies: 
   - normal.png
   - eye_meat_d01.png
+
+### xbm loading
+
+single chunk
+dataTypeName = 0x0000025b592865d1 "CBitmapTexture"
+
+void CW2ENTMeshFileLoader::TEXTURE(io::IReadFile* fileXBM, core::stringc filenameDDS, core::array<int> data, core::array<core::stringc> stringsXBM)
+
++   name  0x000001dff34d5b60 "width"  char *
++   type  0x000001dff34d5b66 "Uint32" char *
+    size  8 int
+
++   name  0x000001ec60dc5cdd "height" char *
++   type  0x000001ec60dc5cd6 "Uint32" char *
+    size  8 int
+
++   name  0x000001ec60dc5ce4 "compression"  char *
++   type  0x000001ec60dc5cf0 "ETextureCompression"  char *
+    size  6 int
+
++   name  0x000001ec60dc5d11 "textureGroup" char *
++   type  0x000001ec60dc5d1e "CName"  char *
+    size  6 int
+
++   name  0x000001ec60dc5d33 "textureCacheKey"  char *
++   type  0x000001ec60dc5cd6 "Uint32" char *
+    size  8 int
+
+    /* This format works like the w2ent format
+    The first character (4octets) are the ID of the file type, and next there are the adress and the size of the differents sections of the file :
+    - The string list : begin at data[2] and data[3] size
+    - The data : begin at data[4] and data[5] size
+    */
+
+...
+        fileXBM->seek(2, true);  //readUnsignedChars(fileXBM, 2);
+...
+
+well, i have the string offsets as 7/8 (they have 2,3)
+i have the data at 19/20, they have 4,5
+
+filename = 0x000000bff0afc980 "normal.xbm"
+savePos = 427
+fpos = 454
+fpos = 0x000001c6
+
+## reversing to try and find a file pointer
+
+first we have the 
+struct ContentChunkHeader
+{
+    u16             dataType;
+    char            pad[6];
+    int             size;
+    int             offset;
+    char            pad2[8];
+};
+
++   [0] 0x000001ddc224b3f0 "" char *
++   [1] 0x000001ddc224b3f1 "CBitmapTexture" char *
++   [2] 0x000001ddc224b400 "width"  char *
++   [3] 0x000001ddc224b406 "Uint32" char *
++   [4] 0x000001ddc224b40d "height" char *
++   [5] 0x000001ddc224b414 "compression"  char *
++   [6] 0x000001ddc224b420 "ETextureCompression"  char *
++   [7] 0x000001ddc224b434 "TCM_DXTAlpha" char *
++   [8] 0x000001ddc224b441 "textureGroup" char *
++   [9] 0x000001ddc224b44e "CName"  char *
++   [10]  0x000001ddc224b454 "NormalmapGloss" char *
++   [11]  0x000001ddc224b463 "textureCacheKey"  char *
+
+PropertyHeader format: 
+  u16 name;       width=2
+  u16 type;       uint32=3
+  s32 offset;
+next pos = offset - 4
+
+27 hex = 0x1b
+
+eye_d04.xbm doesn't have "importFile" either
+it says TCM_DXTNoAlpha
+which is 
+
+\x44\x58\x54\x31 = DXT1
+DXT1 (also known as Block Compression 1 or BC1) is the smallest variation of S3TC, storing 16 input pixels in 64 bits of output, consisting of two 16-bit RGB 5:6:5 color values {\displaystyle c_{0}} c_{0} and {\displaystyle c_{1}} c_{1}, and a 4x4 two bit lookup table.
+64/8 = 8 bytes for 16 pixels
+so 2:1
+256*256 = 65536 /2 = 32768
+
+saving the .png i have as dxt1 in paint.net i get a 43,832 byte file
+actually the input file is only 1,358 bytes
+so it must be more efficient than that
+
+at end of loading normal.xbm
+fpos = 0x1e8

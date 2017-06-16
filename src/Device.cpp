@@ -548,7 +548,7 @@ void Device::RenderFullScreenShader(FullScreenShader fullScreenShader)
     m_fullScreenShader[fullScreenShader]->Render(this);
 }
 
-Texture* Device::CreateTexture(const std::string& filename, const bool isCubeMap, const bool forceLinear, const bool forceWICLoader)
+Texture* Device::CreateTexture(const std::string& filename, const bool isCubeMap, const bool forceLinear, const bool forceWICLoader, const bool stripPath)
 {
     if (isCubeMap)
     {
@@ -584,7 +584,7 @@ Texture* Device::CreateTexture(const std::string& filename, const bool isCubeMap
             std::wstring wName;
             wName.assign(sideName.begin(), sideName.end());
 
-            result[i] = LoadTexture(wName.c_str(), forceLinear, forceWICLoader);
+            result[i] = LoadTexture(wName.c_str(), forceLinear, forceWICLoader, stripPath);
             assert(result[i].view);
 
             if (i == 0)
@@ -656,7 +656,7 @@ Texture* Device::CreateTexture(const std::string& filename, const bool isCubeMap
             if (*iter == '\\')
                 *iter = '/';
 
-        LoadTextureResult result = LoadTexture(wName.c_str(), forceLinear, forceWICLoader);
+        LoadTextureResult result = LoadTexture(wName.c_str(), forceLinear, forceWICLoader, stripPath);
 
         if (result.view)
         {
@@ -863,14 +863,17 @@ Material* Device::CreateMaterial(const MaterialSetup& setup)
     return new DX11Material(setup);
 }
 
-Device::LoadTextureResult Device::LoadTexture(LPCTSTR srcFile, const bool forceLinear, const bool forceWICLoader)
+Device::LoadTextureResult Device::LoadTexture(LPCTSTR srcFile, const bool forceLinear, const bool forceWICLoader, const bool stripPath)
 {
     Device::LoadTextureResult result;
 
     // most samples i have seem to try to load from full paths, generally the textures are in the same dir
-    LPCTSTR lastSlash = wcsrchr(srcFile, L'/');
-    if (lastSlash)
-        srcFile = lastSlash + 1;
+    if (stripPath)
+    {
+        LPCTSTR lastSlash = wcsrchr(srcFile, L'/');
+        if (lastSlash)
+            srcFile = lastSlash + 1;
+    }
 
     // we could use D3DX11CreateShaderResourceViewFromFile(), but D3DX isn't in Windows8+
     // see https://msdn.microsoft.com/en-us/library/windows/desktop/ff476283(v=vs.85).aspx

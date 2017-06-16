@@ -4,10 +4,13 @@
 #include "Loader/W2Mesh/W2MeshCommon.h"
 #include "Loader/W2Mesh/W2MeshMaterial.h"
 #include "Loader/W2Mesh/W2MeshMesh.h"
+#include "Loader/W2Mesh/W2MeshXBM.h"
 
 #include "SceneObject/SceneObject.h"
 #include "Material/MaterialManager.h"
 #include "Material/Material.h"
+#include "Texture/TextureManager.h"
+#include "Texture/Texture.h"
 
 //
 struct MeshRoot
@@ -63,6 +66,7 @@ public:
 
             enum Pass
             {
+                Pass_Textures,
                 Pass_Materials,
                 Pass_Meshes,
 
@@ -93,11 +97,20 @@ public:
                         }
                         break;
 
+                    case Pass_Textures:
+                        if (!strcmp(dataTypeName, "CBitmapTexture"))
+                        {
+                            Texture* texture = ProcessBitmapTexture(ctx, savePos);
+                            m_textures.push_back(texture);
+                        }
+                        break;
+
                     case Pass_Meshes:
                         if (!strcmp(dataTypeName, "CMesh") && attachObject)
                         {
                             ProcessMesh(ctx, chunkHeader, m_materials);
                         }
+                        break;
                     }
 
                     fseek(fin, savePos, SEEK_SET);
@@ -114,6 +127,11 @@ public:
         {
             MaterialManager::Free(m_materials[i]);
         }
+
+        for (int i = 0; i < m_textures.size(); ++i)
+        {
+            TextureManager::Free(m_textures[i]);
+        }
     }
 
     const std::vector<Material*>& GetMaterials() const
@@ -121,9 +139,34 @@ public:
         return m_materials;
     }
 
+    const std::vector<Texture*>& GetTextures() const
+    {
+        return m_textures;
+    }
+
 private:
     std::vector<Material*> m_materials;
+    std::vector<Texture*> m_textures;
 };
+
+Texture* ImportXBM(const char* filename)
+{
+    W2MeshLoader loader(filename, NULL);
+    std::vector<Texture*> textures = loader.GetTextures();
+
+    if (textures.size())
+    {
+        Texture* texture = textures[0];
+
+        // clunky way of cloning a texture
+        std::string name = texture->GetName();
+        Texture* cloneTexture = TextureManager::Load(name, false, false, false, false);
+
+        return cloneTexture;
+    }
+
+    return NULL;
+}
 
 Material* ImportW2MIMaterial(const char* filename)
 {
@@ -135,10 +178,10 @@ Material* ImportW2MIMaterial(const char* filename)
         Material* mat = materials[0];
 
         // clunky way of cloning a material
-        std::string materialName = mat->GetName();
-        Material* material = MaterialManager::GetAndAddRef(materialName);
+        std::string name = mat->GetName();
+        Material* cloneMaterial = MaterialManager::GetAndAddRef(name);
 
-        return mat;
+        return cloneMaterial;
     }
 
     return NULL;

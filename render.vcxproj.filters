@@ -426,6 +426,9 @@
     <ClCompile Include="src\Loader\W2Mesh\W2MeshSkeleton.cpp">
       <Filter>Renderer\Loader\W2Mesh</Filter>
     </ClCompile>
+    <ClCompile Include="src\Loader\W2Mesh\W2MeshXBM.cpp">
+      <Filter>Renderer\Loader\W2Mesh</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="src\Device.h">
@@ -916,6 +919,9 @@
       <Filter>Renderer\Loader\W2Mesh</Filter>
     </ClInclude>
     <ClInclude Include="src\Loader\W2Mesh\W2MeshSkeleton.h">
+      <Filter>Renderer\Loader\W2Mesh</Filter>
+    </ClInclude>
+    <ClInclude Include="src\Loader\W2Mesh\W2MeshXBM.h">
       <Filter>Renderer\Loader\W2Mesh</Filter>
     </ClInclude>
   </ItemGroup>
