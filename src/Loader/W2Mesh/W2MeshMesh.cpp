@@ -482,27 +482,31 @@ void ProcessMaterials(const LoadContext& ctx, std::vector<Material*>& materials)
     {
         u8 matFileID;
         fread(&matFileID, sizeof(u8), 1, ctx.fin);
+        fseek(ctx.fin, 3, SEEK_CUR);
+
         matFileID = 255 - matFileID;
 
-        assert(matFileID < ctx.nameTable.files.size());
-        // these point to .w2mi files
-        // materials explorer can't load these
+        if (matFileID < ctx.nameTable.files.size())
+        {
 
-        const char* pathedFilename = ctx.nameTable.files[matFileID];
+            // these point to .w2mi files
+            // materials explorer can't load these
 
-        std::string dir, name, ext;
-        FileSystem::SplitFilename(pathedFilename, dir, name, ext);
+            const char* pathedFilename = ctx.nameTable.files[matFileID];
 
-        std::string localFilename = name;
-        localFilename.append(".");
-        localFilename.append(ext);
+            std::string dir, name, ext;
+            FileSystem::SplitFilename(pathedFilename, dir, name, ext);
 
-        Material* material = ImportW2MIMaterial(localFilename.c_str());
-        assert(material);
+            std::string localFilename = name;
+            localFilename.append(".");
+            localFilename.append(ext);
 
-        materials.push_back(material);
+            Material* material = ImportW2MIMaterial(localFilename.c_str());
+            assertm(material, "failed importing material file: %s", localFilename.c_str());
 
-        fseek(ctx.fin, 3, SEEK_CUR);
+            materials.push_back(material);
+        }
+        // else: possibly there is a problem here, if so it's not handled by witcherconverter either
     }
 }
 

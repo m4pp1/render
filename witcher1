@@ -21,7 +21,7 @@ C:\witcherex\Uncooked\characters\models\main_npc\triss
     necklace_01_wa__triss.w2mesh    # diamond pendant
     necklace_02_wa__triss.w2mesh    # another
     t_01_wa__body_triss.w2mesh      # chest and hands? white and no material data present
-    t_01_wa__body_triss.w2mesh      # same with 3 materials, 2 valid
+    t_02_wa__body_triss.w2mesh      # same with 3 materials, 2 valid
     t_04_wa__body_triss.w2mesh      # chest and hands for the body dress?
 /models/common/woman_average/body/model/a0_01_wa__body.w2mesh
   a0_01_wa__body.w2mesh             # arms

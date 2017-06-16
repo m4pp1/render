@@ -37,7 +37,7 @@ void ProcessTexture(Material* material, char* type, char* textureName)
     else
     {
         xbm = ImportXBM(filename.c_str()); // note: will return a cloned (addref'd) Texture
-        assert(xbm);
+        assertm(xbm, "failed importing xbm file: %s", filename.c_str());
         filename = xbm->GetName();
     }
 

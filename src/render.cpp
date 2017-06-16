@@ -65,8 +65,8 @@ const char* g_models[] =
 };
 const char* g_forceModel = 
     //"models\\acc\\PC_Orelov.psk"
-    //"models\\witcher3\\triss1_w2mesh\\body_01_wa__triss.w2mesh"
-    "models\\witcher3\\triss1_w2mesh\\he_01_wa__triss.w2mesh"
+    "models\\witcher3\\triss1_w2mesh\\body_01_wa__triss.w2mesh"
+    //"models\\witcher3\\triss1_w2mesh\\he_01_wa__triss.w2mesh"
     ;
 const int IDM_FirstModel = 5000; // seems out of the way of anything we create in resource editor
 HMENU g_modelMenu;
@@ -359,6 +359,9 @@ redo:
 
             // hair
             scene.Import("models\\witcher3\\triss1_w2mesh\\he_01_wa__triss.w2mesh", loadFlags);
+
+            // chest and hands
+            scene.Import("models\\witcher3\\triss1_w2mesh\\t_02_wa__body_triss.w2mesh", loadFlags);
         }
 #endif
 
