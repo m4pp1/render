@@ -87,6 +87,18 @@ DXGI_FORMAT SRGBiseFormat(DXGI_FORMAT format)
     return format;
 }
 
+bool IsCompressedFormat(DXGI_FORMAT format)
+{
+    switch (format)
+    {
+    case DXGI_FORMAT_BC1_UNORM:
+    case DXGI_FORMAT_BC3_UNORM:
+        return true;
+    }
+
+    return false;
+}
+
 float SRGBiseChannel(float val)
 {
 #ifdef USE_SRGB
@@ -444,7 +456,7 @@ void Device::InternalSetRenderTargets(UINT numViews, ID3D11RenderTargetView *con
     viewport.MinDepth = 0.0f;
     viewport.MaxDepth = 1.0f;
 
-    m_immediateContext->RSSetViewports(1, &viewport);
+    InternalSetViewport(viewport);
 
     tex2D->Release();
     resource->Release();
@@ -463,7 +475,21 @@ void Device::SetupViewport()
     viewport.MinDepth = 0.0f;
     viewport.MaxDepth = 1.0f;
 
+    InternalSetViewport(viewport);
+}
+
+void Device::InternalSetViewport(const D3D11_VIEWPORT& viewport)
+{
     m_immediateContext->RSSetViewports(1, &viewport);
+
+    // update some cache variables
+    m_viewportRect.left = (LONG)(viewport.TopLeftX);
+    m_viewportRect.top = (LONG)(viewport.TopLeftY);
+    m_viewportRect.right = (LONG)(viewport.TopLeftX + viewport.Width);
+    m_viewportRect.bottom = (LONG)(viewport.TopLeftY + viewport.Height);
+
+    // update scissor rect from m_viewportRect
+    SetDefaultScissor();
 }
 
 void Device::CreateConstantBuffers()
@@ -896,6 +922,8 @@ Device::LoadTextureResult Device::LoadTexture(LPCTSTR srcFile, const bool forceL
 
         assert(SUCCEEDED(hr));
 
+        bool generateMipMaps = (!IsCompressedFormat(meta.format));
+
         if (forceLinear == false)
             meta.format = SRGBiseFormat(meta.format);
 
@@ -918,15 +946,121 @@ Device::LoadTextureResult Device::LoadTexture(LPCTSTR srcFile, const bool forceL
         {
             const DirectX::Image* image = scratch.GetImage(mip, 0, 0);
 
-            size_t w = meta.width << mip;
-            size_t h = meta.height << mip;
-
             D3D11_SUBRESOURCE_DATA sub;
             sub.pSysMem = image->pixels;
             sub.SysMemPitch = (UINT)image->rowPitch;
             sub.SysMemSlicePitch = (UINT)image->slicePitch;
 
-            subArray.push_back(sub);
+            subArray.push_back(sub); // pretty sure we should increase MipLevels too
+        }
+
+        // pad with generated mipmaps
+        std::vector<uint8_t*> generatedMipMaps;
+        if (generateMipMaps && desc.MipLevels == 1)
+        {
+            const DirectX::Image* baseImage = scratch.GetImage(0, 0, 0);
+            uint8_t* prevImageBytes = baseImage->pixels;
+            size_t bytesPerPixel = baseImage->rowPitch / baseImage->width;
+            for (unsigned int currMip = 0; true; ++currMip)
+            {
+                unsigned int nextMip = currMip + 1;
+
+                size_t currW = (meta.width >> currMip);
+                size_t currH = (meta.height >> currMip);
+
+                size_t nextW = (meta.width >> nextMip);
+                size_t nextH = (meta.height >> nextMip);
+
+                if (!nextW || !nextH)
+                    break;
+
+                size_t pixelsNumBytes = nextW * nextH * bytesPerPixel;
+                uint8_t* pixels = new uint8_t[pixelsNumBytes];
+
+                // allocate a source texture and fill with prevImage
+                D3D11_TEXTURE2D_DESC sourceDesc(desc);
+                sourceDesc.MipLevels = 1;
+                sourceDesc.ArraySize = 1;
+                sourceDesc.Width = (UINT)currW;
+                sourceDesc.Height = (UINT)currH;
+
+                D3D11_SUBRESOURCE_DATA sourceData;
+                sourceData.pSysMem = prevImageBytes;
+                sourceData.SysMemPitch = (UINT)subArray[0].SysMemPitch >> currMip;
+                sourceData.SysMemSlicePitch = sourceData.SysMemPitch * (UINT)currH;
+
+                ID3D11Texture2D* dxSourceTexture;
+                hr = m_device->CreateTexture2D(&sourceDesc, &sourceData, &dxSourceTexture);
+                assert(SUCCEEDED(hr));
+
+                D3D11_SHADER_RESOURCE_VIEW_DESC sourceViewDesc;
+                sourceViewDesc.Format = meta.format;
+                sourceViewDesc.ViewDimension = D3D11_SRV_DIMENSION_TEXTURE2D;
+                sourceViewDesc.Texture2D.MipLevels = 1;
+                sourceViewDesc.Texture2D.MostDetailedMip = 0;
+
+                ID3D11ShaderResourceView* sourceView;
+                hr = m_device->CreateShaderResourceView(dxSourceTexture, &sourceViewDesc, &sourceView);
+                assert(SUCCEEDED(hr));
+
+                Texture* sourceTexture = DX11Texture::Create(m_device, "tempSource", dxSourceTexture, sourceView, sourceDesc.Width, sourceDesc.Height, Texture::Texture2D);
+
+                // source sampler
+                TextureSamplerSetup sourceTextureSetup;
+                sourceTextureSetup.m_uAddressing = sourceTextureSetup.m_vAddressing = TextureSamplerSetup::Addressing_Clamp;
+                TextureSampler* sourceSampler = CreateTextureSampler(sourceTextureSetup);
+
+                // create and set target
+                DX11RenderTargetTexture* targetTexture = (DX11RenderTargetTexture*)InternalCreateRenderTarget(ResourceName("tempTarget"), (unsigned int)nextW, (unsigned int)nextH, desc.Format);
+                Texture* targets[] = { targetTexture };
+                SetRenderTargets(&targets[0], ARRAY_SIZE(targets), NULL);
+
+                // set source
+                SetPixelShaderResource(0, sourceTexture, sourceSampler);
+
+                // render it
+                RenderFullScreenShader(FullScreenShader_Copy);
+
+                // create a readable version
+                Texture* targetTextureForReading = CreateStagingTextureToRead(targetTexture);
+                CopyTexture(targetTexture, targetTextureForReading);
+
+                // copy target to pixels
+                UINT targetRowPitch, targetDepthPitch;
+                void* targetBytes = Map(targetTextureForReading, 0, true, false, &targetRowPitch, &targetDepthPitch);
+
+                uint8_t* rowSrc = (uint8_t*)targetBytes;
+                uint8_t* rowDst = pixels;
+                for (unsigned int y = 0; y < nextH; ++y)
+                {
+                    memcpy(rowDst, rowSrc, nextW * bytesPerPixel);
+                    rowSrc += targetRowPitch;
+                    rowDst += nextW * bytesPerPixel;
+                }
+
+                Unmap(targetTextureForReading, 0);
+
+                // release everything
+                delete targetTextureForReading;
+                delete targetTexture;
+
+                delete sourceTexture;
+                delete sourceSampler;
+
+                // create the sub-image
+                D3D11_SUBRESOURCE_DATA targetSub;
+                targetSub.pSysMem = pixels;
+                targetSub.SysMemPitch = (UINT)subArray[0].SysMemPitch >> nextMip;
+                targetSub.SysMemSlicePitch = (UINT)subArray[0].SysMemSlicePitch >> nextMip;
+
+                // add to arrays
+                subArray.push_back(targetSub);
+                generatedMipMaps.push_back(pixels);
+
+                // next mipmap
+                prevImageBytes = pixels;
+                desc.MipLevels++;
+            }
         }
 
         ID3D11Texture2D* dxTexture;
@@ -938,13 +1072,17 @@ Device::LoadTextureResult Device::LoadTexture(LPCTSTR srcFile, const bool forceL
         D3D11_SHADER_RESOURCE_VIEW_DESC viewDesc;
         viewDesc.Format = meta.format;
         viewDesc.ViewDimension = D3D11_SRV_DIMENSION_TEXTURE2D;
-        viewDesc.Texture2D.MipLevels = (UINT)meta.mipLevels;
+        viewDesc.Texture2D.MipLevels = (UINT)desc.MipLevels;
         viewDesc.Texture2D.MostDetailedMip = 0;
 
         result.resource = dxTexture;
 
         hr = m_device->CreateShaderResourceView(dxTexture, &viewDesc, &result.view);
         assert(SUCCEEDED(hr));
+
+        // free up the mipmaps
+        for (std::vector<uint8_t*>::const_iterator iter = generatedMipMaps.begin(); iter != generatedMipMaps.end(); ++iter)
+            delete *iter;
     }
     else
     {
@@ -1458,17 +1596,20 @@ D3D11_RECT Device::CalcScissorRect(const DirectX::XMFLOAT3& posVS, float radius)
     bSS = 1.0f - bSS;
 
     // scale up to screen coordinates
-    lSS *= (float)GetWidth();
-    rSS *= (float)GetWidth();
-    tSS *= (float)GetHeight();
-    bSS *= (float)GetHeight();
+    float w = (float)(m_viewportRect.right - m_viewportRect.left);
+    float h = (float)(m_viewportRect.bottom - m_viewportRect.top);
+
+    lSS *= w;
+    rSS *= w;
+    tSS *= h;
+    bSS *= h;
 
     // finally, convert to integers and fill structure
     D3D11_RECT rect;
-    rect.left =     (LONG)lSS;
-    rect.right =    (LONG)rSS;
-    rect.top =      (LONG)tSS;
-    rect.bottom =   (LONG)bSS;
+    rect.left =     (LONG)lSS + m_viewportRect.left;
+    rect.right =    (LONG)rSS + m_viewportRect.left;
+    rect.top =      (LONG)tSS + m_viewportRect.top;
+    rect.bottom =   (LONG)bSS + m_viewportRect.top;
 
     return rect;
 }
@@ -1612,14 +1753,7 @@ void Device::DebugRenderLight(const Light& light, Camera* camera)
 
 void Device::SetDefaultScissor()
 {
-    D3D11_RECT rect;
-
-    rect.left = 0;
-    rect.right = GetWidth();
-    rect.top = 0;
-    rect.bottom = GetHeight();
-
-    m_immediateContext->RSSetScissorRects(1, &rect);
+    m_immediateContext->RSSetScissorRects(1, &m_viewportRect);
 }
 
 void Device::SetDeferredLights(const Light* lights, const size_t numLights)

@@ -1050,3 +1050,147 @@ so it must be more efficient than that
 
 at end of loading normal.xbm
 fpos = 0x1e8
+
+###
+
+should generate mipmaps
+- in Device::LoadTexture(), for non-wic path see
+          // TODO: we should probably generate (gamma correct) mips if missing
+- after that loop we want to generate additional mip levels          
+- use algorithm from http://filmicworlds.com/blog/gamma-and-mipmapping/
+  ie. the one including the pow()
+  
+
+D3D11 ERROR: ID3D11DeviceContext::Map: Map cannot be called with MAP_WRITE_DISCARD access, because the Resource was not created with the D3D11_CPU_ACCESS_WRITE flag. [ RESOURCE_MANIPULATION ERROR #2097210: RESOURCE_MAP_INVALIDMAPTYPE]
+
+targetRowPitch = 128
+nextH = 16
+
+currW = 32, bytesPerPixel = 4, 32*4 = 128
+sourceData.SysMemPitch = 128
+
+sourceData.SysMemSlicePitch = 16384
+
+targetRowPitch = 128
+targetDepthPitch = 2048
+            sourceData.SysMemSlicePitch = sourceData.SysMemPitch * (UINT)currH;
+
+D3D11 ERROR: ID3D11Device::CreateTexture2D: The format (0x4e, BC3_UNORM_SRGB) cannot be bound as a RenderTarget, or cast to a format that could be bound as a RenderTarget. Therefore this format does not support D3D11_BIND_RENDER_TARGET. [ STATE_CREATION ERROR #92: CREATETEXTURE2D_UNSUPPORTEDFORMAT]
+
+
+can't use BC3_UNORM_SRGB as a render target
+so we'd have to render to a temporary, then copy to it
+CopyResource can't copy to different textures, so that doesn't work either
+
+so, you're reduced to changing the texture format
+
+hmm, actually only tripped up on bc3 textures, which have come from xbm files
+
+meta.format = DXGI_FORMAT_BC3_UNORM_SRGB (78)
+
+when we read out the texture we just wrote to, we don't get anything
+- CreateStagingTextureToRead() is used elsewhere to read from adaptedLum
+- after downscale, we use m_adaptedLumTarget as a target, then a source
+
+ah, we also have
+        device->CopyTexture(m_adaptedLumTarget, m_readableAdaptedLumTarget);
+
+###
+
+i use LOD Clamp
+0 - FLT_MAX
+with MIN_MAG_MIP_LINEAR
+but so does witcher and that seems okay
+
+it uses
+ANISOTROPIC 8x mostly
+also MIN_MAG_MIP_POINT for one sampler
+
+lol wtf: 
+
+https://stackoverflow.com/questions/31226292/directx-11-mipmaps
+  desc.MiscFlags = D3D11_RESOURCE_MISC_GENERATE_MIPS;
+^^ looks like this is only for render targets
+
+sourceData.SysMemSlicePitch = 16,777,216
+
+1024*1024*4 = 4,194,304
+ie. 4Mb
+
+2048*2048*4 = 16,777,216
+* 0.75 =      12,582,912
+
+for a 4096 square image it breaks in an even weirder way
+u ends at 0.5
+v ends at 0.37
+
+
+"viewport/scissor" overlay looks relvant
+maybe the viewport is set acccording to the window (ie. windows window) size?
+
+we call SetRenderTargets()
+->
+InternalSetRenderTargets()
+->
+RSSetViewports()
+viewport does seem to be set to 0,0, 2048,2048, 0, 1
+
+scissor rect is still 0,1024,0,768
+
+        if (lightingConfig->m_lightFlagsPoint == 1)
+            m_immediateContext->RSSetScissorRects(1, &scissorRect);
+        else
+            SetDefaultScissor();
+
+void Device::SetDefaultScissor()
+in fact sets the scissor for the current buffer
+
+
+
+void Device::SetGlobalLights(const DirectX::XMFLOAT3& ambient, const Light* lights, const size_t numLights, const LightingConfig* lightingConfig, const bool setScissorRect)
+            m_immediateContext->RSSetScissorRects(1, &scissorRect);
+
+void Device::SetDefaultScissor()
+    D3D11_RECT rect;
+
+    rect.left = 0;
+    rect.right = GetWidth();
+    rect.top = 0;
+    rect.bottom = GetHeight();
+
+    m_immediateContext->RSSetScissorRects(1, &rect);
+
+we also have
+D3D11_RECT Device::CalcScissorRect(const DirectX::XMFLOAT3& posVS, float radius)
+
+this also uses
+    lSS *= (float)GetWidth();
+    rSS *= (float)GetWidth();
+    tSS *= (float)GetHeight();
+    bSS *= (float)GetHeight();
+
+even though it should definitely use the viewport size >_<
+
+so basically, whenever we change the viewport 
+we should set some viewport dimensions (and update the scissor from that?)
+also SetDefaultScissor and CalcScissorRect() should use that viewport data
+
+
+a couple of things set the viewport, via RSSetViewports()
+void Device::InternalSetRenderTargets(UINT numViews, ID3D11RenderTargetView *const *ppRenderTargetViews, ID3D11DepthStencilView *pDepthStencilView)
+void Device::SetupViewport()
+
+there's a chance we might not call the former i guess, so we should handle both
+eg.
+InternalSetViewport(D3D11_VIEWPORT)
+this should probably instead set a D3D11_RECT, so we can use it easily in the scissor funcitons
+
+###
+
+tga/dds mips (w/ fix for large viewports)
+
+- nb. don't try to generate mipmaps for compressed formats
+- nb. when we SetRenderTargets() we don't set the scissor rect
+  so if you use a render target larger than the back buffer, it's cropped
+- same issue for dynamically set clip rects (they should use the viewport dimensions)
+- mipmap generation, only for tga/dds path currently

@@ -250,6 +250,7 @@ private:
     void UnmapGenericBuffer(class DX11Buffer* buffer);
 
     void InternalSetRenderTargets(UINT numViews, struct ID3D11RenderTargetView *const *ppRenderTargetViews, struct ID3D11DepthStencilView *pDepthStencilView);
+    void InternalSetViewport(const struct D3D11_VIEWPORT& viewport);
     RECT CalcScissorRect(const DirectX::XMFLOAT3 & posVS, float radius); // doesn't like return of D3D11_RECT
     Texture* InternalCreateRenderTarget(const ResourceName& debugName, const unsigned int width, const unsigned int height, enum DXGI_FORMAT format, struct ID3D11Texture2D* existingTexture = NULL, bool existingIsBackBuffer = false);
     void DebugRenderLight(const Light& light, Camera* camera);
@@ -259,6 +260,7 @@ private:
 
     unsigned int m_width;
     unsigned int m_height;
+    RECT m_viewportRect;
     LightingConfig m_lightingConfig;
 
     struct IDXGISwapChain* m_swapChain;
