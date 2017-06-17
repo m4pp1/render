@@ -105,8 +105,8 @@ Mesh* AssImpLoadMesh(const struct aiMesh* mesh, const struct aiMaterial* srcMate
 
         if (hasTangents)
         {
-            vertexSetup.AddDefine("HAS_TANGENTS_AND_BINORMAL", "1");
-            pixelSetup.AddDefine("HAS_TANGENTS_AND_BINORMAL", "1");
+            vertexSetup.AddDefine("HAS_TANGENTS_AND_BINORMALS", "1");
+            pixelSetup.AddDefine("HAS_TANGENTS_AND_BINORMALS", "1");
         }
     }
 

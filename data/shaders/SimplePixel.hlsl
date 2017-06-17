@@ -82,7 +82,7 @@ struct PS_INPUT // TODO: it sucks we have to duplciate this in SimpleVertex and 
 {
     #if defined(LIGHTING) || defined(USE_POSITION_AS_NORMAL)
     float3 vNormal      : NORMAL;
-    #ifdef HAS_TANGENTS_AND_BINORMAL
+    #ifdef HAS_TANGENTS_AND_BINORMALS
     float3 vBiNormal    : BINORMAL;
     float3 vTangent     : TANGENT;
     #endif

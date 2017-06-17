@@ -405,7 +405,7 @@ bool ReadMesh(const LoadContext& ctx, const CookedData& cookedData, const MeshIn
     pixelSetup.AddDefine("SPECULAR_LIGHTING", "1");
 
     vertexSetup.AddDefine("HAS_TANGENTS", "1");
-    pixelSetup.AddDefine("HAS_TANGENTS_AND_BINORMAL", "1");
+    pixelSetup.AddDefine("HAS_TANGENTS_AND_BINORMALS", "1");
 
     std::unique_ptr<ShaderCode> vertexShaderCode = std::unique_ptr<ShaderCode>(device->Compile(vertexSetup));
     std::unique_ptr<ShaderCode> pixelShaderCode = std::unique_ptr<ShaderCode>(device->Compile(pixelSetup));

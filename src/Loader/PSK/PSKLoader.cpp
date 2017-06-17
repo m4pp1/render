@@ -274,8 +274,8 @@ void ImportPSK(const char* filename, SceneObject* attachObject)
 
     if (hasNormalTexture)
     {
-        vertexSetup.AddDefine("HAS_TANGENTS_AND_BINORMAL", "1");
-        pixelSetup.AddDefine ("HAS_TANGENTS_AND_BINORMAL", "1");
+        vertexSetup.AddDefine("HAS_TANGENTS_AND_BINORMALS", "1");
+        pixelSetup.AddDefine ("HAS_TANGENTS_AND_BINORMALS", "1");
     }
 
     Device* device = Device::Get();
