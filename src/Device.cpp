@@ -1027,9 +1027,24 @@ void Device::CreateLoadTextureResult(LPCTSTR srcFile, struct D3D11_TEXTURE2D_DES
         delete *iter;
 }
 
+const UINT CountBits(const UINT uint)
+{
+    UINT bits = 0;
+
+    for (UINT mask = 1; mask; mask <<= 1)
+        if (uint & mask)
+            ++bits;
+
+    return bits;
+}
+
 const bool ShouldGenerateMipMaps(const D3D11_TEXTURE2D_DESC& desc)
 {
-    return (!IsCompressedFormat(desc.Format)) && (desc.MipLevels == 1);
+    return 
+        (!IsCompressedFormat(desc.Format)) && // we can't write to compressed textures
+        (desc.MipLevels == 1) && // no point if it already has mipmaps
+        (desc.Width == desc.Height) && // hack: 
+        (CountBits(desc.Width) == 1) && (CountBits(desc.Height) == 1); // hack: currently only works on ^2 textures
 }
 
 Device::LoadTextureResult Device::LoadTexture(LPCTSTR srcFile, const bool forceLinear, const bool forceWICLoader, const bool stripPath)
