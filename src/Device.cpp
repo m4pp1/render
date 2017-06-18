@@ -93,6 +93,8 @@ bool IsCompressedFormat(DXGI_FORMAT format)
     {
     case DXGI_FORMAT_BC1_UNORM:
     case DXGI_FORMAT_BC3_UNORM:
+    case DXGI_FORMAT_BC1_UNORM_SRGB:
+    case DXGI_FORMAT_BC3_UNORM_SRGB:
         return true;
     }
 
@@ -889,6 +891,147 @@ Material* Device::CreateMaterial(const MaterialSetup& setup)
     return new DX11Material(setup);
 }
 
+void Device::CreateLoadTextureResult(LPCTSTR srcFile, struct D3D11_TEXTURE2D_DESC& baseDesc, std::vector<D3D11_SUBRESOURCE_DATA>& subArray, bool generateMips, Device::LoadTextureResult& result)
+{
+    HRESULT hr;
+
+    // pad with generated mipmaps
+    std::vector<uint8_t*> generatedMipMaps;
+    if (generateMips)
+    {
+        uint8_t* prevImageBytes = (uint8_t*)subArray[0].pSysMem;
+        size_t bytesPerPixel = subArray[0].SysMemPitch / baseDesc.Width;
+        for (unsigned int currMip = 0; true; ++currMip)
+        {
+            unsigned int nextMip = currMip + 1;
+
+            size_t currW = (baseDesc.Width >> currMip);
+            size_t currH = (baseDesc.Height >> currMip);
+
+            size_t nextW = (baseDesc.Width >> nextMip);
+            size_t nextH = (baseDesc.Height >> nextMip);
+
+            if (!nextW || !nextH)
+                break;
+
+            size_t pixelsNumBytes = nextW * nextH * bytesPerPixel;
+            uint8_t* pixels = new uint8_t[pixelsNumBytes];
+
+            // allocate a source texture and fill with prevImage
+            D3D11_TEXTURE2D_DESC sourceDesc(baseDesc);
+            sourceDesc.MipLevels = 1;
+            sourceDesc.ArraySize = 1;
+            sourceDesc.Width = (UINT)currW;
+            sourceDesc.Height = (UINT)currH;
+
+            D3D11_SUBRESOURCE_DATA sourceData;
+            sourceData.pSysMem = prevImageBytes;
+            sourceData.SysMemPitch = (UINT)subArray[0].SysMemPitch >> currMip;
+            sourceData.SysMemSlicePitch = sourceData.SysMemPitch * (UINT)currH;
+
+            ID3D11Texture2D* dxSourceTexture;
+            hr = m_device->CreateTexture2D(&sourceDesc, &sourceData, &dxSourceTexture);
+            assert(SUCCEEDED(hr));
+
+            D3D11_SHADER_RESOURCE_VIEW_DESC sourceViewDesc;
+            sourceViewDesc.Format = baseDesc.Format;
+            sourceViewDesc.ViewDimension = D3D11_SRV_DIMENSION_TEXTURE2D;
+            sourceViewDesc.Texture2D.MipLevels = 1;
+            sourceViewDesc.Texture2D.MostDetailedMip = 0;
+
+            ID3D11ShaderResourceView* sourceView;
+            hr = m_device->CreateShaderResourceView(dxSourceTexture, &sourceViewDesc, &sourceView);
+            assert(SUCCEEDED(hr));
+
+            Texture* sourceTexture = DX11Texture::Create(
+                m_device, "tempSource", dxSourceTexture, sourceView, sourceDesc.Width, sourceDesc.Height, Texture::Texture2D);
+
+            // source sampler
+            TextureSamplerSetup sourceTextureSetup;
+            sourceTextureSetup.m_uAddressing = sourceTextureSetup.m_vAddressing = TextureSamplerSetup::Addressing_Clamp;
+            TextureSampler* sourceSampler = CreateTextureSampler(sourceTextureSetup);
+
+            // create and set target
+            DX11RenderTargetTexture* targetTexture = (DX11RenderTargetTexture*)InternalCreateRenderTarget(
+                ResourceName("tempTarget"), (unsigned int)nextW, (unsigned int)nextH, baseDesc.Format);
+            Texture* targets[] = { targetTexture };
+            SetRenderTargets(&targets[0], ARRAY_SIZE(targets), NULL);
+
+            // set source
+            SetPixelShaderResource(0, sourceTexture, sourceSampler);
+
+            // render it
+            RenderFullScreenShader(FullScreenShader_Copy);
+
+            // create a readable version
+            Texture* targetTextureForReading = CreateStagingTextureToRead(targetTexture);
+            CopyTexture(targetTexture, targetTextureForReading);
+
+            // copy target to pixels
+            UINT targetRowPitch, targetDepthPitch;
+            void* targetBytes = Map(targetTextureForReading, 0, true, false, &targetRowPitch, &targetDepthPitch);
+
+            uint8_t* rowSrc = (uint8_t*)targetBytes;
+            uint8_t* rowDst = pixels;
+            for (unsigned int y = 0; y < nextH; ++y)
+            {
+                memcpy(rowDst, rowSrc, nextW * bytesPerPixel);
+                rowSrc += targetRowPitch;
+                rowDst += nextW * bytesPerPixel;
+            }
+
+            Unmap(targetTextureForReading, 0);
+
+            // release everything
+            delete targetTextureForReading;
+            delete targetTexture;
+
+            delete sourceTexture;
+            delete sourceSampler;
+
+            // create the sub-image
+            D3D11_SUBRESOURCE_DATA targetSub;
+            targetSub.pSysMem = pixels;
+            targetSub.SysMemPitch = (UINT)subArray[0].SysMemPitch >> nextMip;
+            targetSub.SysMemSlicePitch = (UINT)subArray[0].SysMemSlicePitch >> nextMip;
+
+            // add to arrays
+            subArray.push_back(targetSub);
+            generatedMipMaps.push_back(pixels);
+
+            // next mipmap
+            prevImageBytes = pixels;
+            baseDesc.MipLevels++;
+        }
+    }
+
+    ID3D11Texture2D* dxTexture;
+    hr = m_device->CreateTexture2D(&baseDesc, &subArray[0], &dxTexture);
+    assert(SUCCEEDED(hr));
+
+    SetDebugObjectName(dxTexture, srcFile);
+
+    D3D11_SHADER_RESOURCE_VIEW_DESC viewDesc;
+    viewDesc.Format = baseDesc.Format;
+    viewDesc.ViewDimension = D3D11_SRV_DIMENSION_TEXTURE2D;
+    viewDesc.Texture2D.MipLevels = (UINT)baseDesc.MipLevels;
+    viewDesc.Texture2D.MostDetailedMip = 0;
+
+    result.resource = dxTexture;
+
+    hr = m_device->CreateShaderResourceView(dxTexture, &viewDesc, &result.view);
+    assert(SUCCEEDED(hr));
+
+    // free up the mipmaps
+    for (std::vector<uint8_t*>::const_iterator iter = generatedMipMaps.begin(); iter != generatedMipMaps.end(); ++iter)
+        delete *iter;
+}
+
+const bool ShouldGenerateMipMaps(const D3D11_TEXTURE2D_DESC& desc)
+{
+    return (!IsCompressedFormat(desc.Format)) && (desc.MipLevels == 1);
+}
+
 Device::LoadTextureResult Device::LoadTexture(LPCTSTR srcFile, const bool forceLinear, const bool forceWICLoader, const bool stripPath)
 {
     Device::LoadTextureResult result;
@@ -922,8 +1065,6 @@ Device::LoadTextureResult Device::LoadTexture(LPCTSTR srcFile, const bool forceL
 
         assert(SUCCEEDED(hr));
 
-        bool generateMipMaps = (!IsCompressedFormat(meta.format));
-
         if (forceLinear == false)
             meta.format = SRGBiseFormat(meta.format);
 
@@ -940,7 +1081,7 @@ Device::LoadTextureResult Device::LoadTexture(LPCTSTR srcFile, const bool forceL
         desc.CPUAccessFlags = 0;
         desc.MiscFlags = 0;
 
-        // TODO: we should probably generate (gamma correct) mips if missing
+        // use provided bitmaps
         std::vector<D3D11_SUBRESOURCE_DATA> subArray;
         for (unsigned int mip = 0; mip < meta.mipLevels; ++mip)
         {
@@ -954,135 +1095,9 @@ Device::LoadTextureResult Device::LoadTexture(LPCTSTR srcFile, const bool forceL
             subArray.push_back(sub); // pretty sure we should increase MipLevels too
         }
 
-        // pad with generated mipmaps
-        std::vector<uint8_t*> generatedMipMaps;
-        if (generateMipMaps && desc.MipLevels == 1)
-        {
-            const DirectX::Image* baseImage = scratch.GetImage(0, 0, 0);
-            uint8_t* prevImageBytes = baseImage->pixels;
-            size_t bytesPerPixel = baseImage->rowPitch / baseImage->width;
-            for (unsigned int currMip = 0; true; ++currMip)
-            {
-                unsigned int nextMip = currMip + 1;
-
-                size_t currW = (meta.width >> currMip);
-                size_t currH = (meta.height >> currMip);
-
-                size_t nextW = (meta.width >> nextMip);
-                size_t nextH = (meta.height >> nextMip);
-
-                if (!nextW || !nextH)
-                    break;
-
-                size_t pixelsNumBytes = nextW * nextH * bytesPerPixel;
-                uint8_t* pixels = new uint8_t[pixelsNumBytes];
-
-                // allocate a source texture and fill with prevImage
-                D3D11_TEXTURE2D_DESC sourceDesc(desc);
-                sourceDesc.MipLevels = 1;
-                sourceDesc.ArraySize = 1;
-                sourceDesc.Width = (UINT)currW;
-                sourceDesc.Height = (UINT)currH;
-
-                D3D11_SUBRESOURCE_DATA sourceData;
-                sourceData.pSysMem = prevImageBytes;
-                sourceData.SysMemPitch = (UINT)subArray[0].SysMemPitch >> currMip;
-                sourceData.SysMemSlicePitch = sourceData.SysMemPitch * (UINT)currH;
-
-                ID3D11Texture2D* dxSourceTexture;
-                hr = m_device->CreateTexture2D(&sourceDesc, &sourceData, &dxSourceTexture);
-                assert(SUCCEEDED(hr));
-
-                D3D11_SHADER_RESOURCE_VIEW_DESC sourceViewDesc;
-                sourceViewDesc.Format = meta.format;
-                sourceViewDesc.ViewDimension = D3D11_SRV_DIMENSION_TEXTURE2D;
-                sourceViewDesc.Texture2D.MipLevels = 1;
-                sourceViewDesc.Texture2D.MostDetailedMip = 0;
-
-                ID3D11ShaderResourceView* sourceView;
-                hr = m_device->CreateShaderResourceView(dxSourceTexture, &sourceViewDesc, &sourceView);
-                assert(SUCCEEDED(hr));
-
-                Texture* sourceTexture = DX11Texture::Create(m_device, "tempSource", dxSourceTexture, sourceView, sourceDesc.Width, sourceDesc.Height, Texture::Texture2D);
-
-                // source sampler
-                TextureSamplerSetup sourceTextureSetup;
-                sourceTextureSetup.m_uAddressing = sourceTextureSetup.m_vAddressing = TextureSamplerSetup::Addressing_Clamp;
-                TextureSampler* sourceSampler = CreateTextureSampler(sourceTextureSetup);
-
-                // create and set target
-                DX11RenderTargetTexture* targetTexture = (DX11RenderTargetTexture*)InternalCreateRenderTarget(ResourceName("tempTarget"), (unsigned int)nextW, (unsigned int)nextH, desc.Format);
-                Texture* targets[] = { targetTexture };
-                SetRenderTargets(&targets[0], ARRAY_SIZE(targets), NULL);
-
-                // set source
-                SetPixelShaderResource(0, sourceTexture, sourceSampler);
-
-                // render it
-                RenderFullScreenShader(FullScreenShader_Copy);
-
-                // create a readable version
-                Texture* targetTextureForReading = CreateStagingTextureToRead(targetTexture);
-                CopyTexture(targetTexture, targetTextureForReading);
-
-                // copy target to pixels
-                UINT targetRowPitch, targetDepthPitch;
-                void* targetBytes = Map(targetTextureForReading, 0, true, false, &targetRowPitch, &targetDepthPitch);
-
-                uint8_t* rowSrc = (uint8_t*)targetBytes;
-                uint8_t* rowDst = pixels;
-                for (unsigned int y = 0; y < nextH; ++y)
-                {
-                    memcpy(rowDst, rowSrc, nextW * bytesPerPixel);
-                    rowSrc += targetRowPitch;
-                    rowDst += nextW * bytesPerPixel;
-                }
-
-                Unmap(targetTextureForReading, 0);
-
-                // release everything
-                delete targetTextureForReading;
-                delete targetTexture;
-
-                delete sourceTexture;
-                delete sourceSampler;
-
-                // create the sub-image
-                D3D11_SUBRESOURCE_DATA targetSub;
-                targetSub.pSysMem = pixels;
-                targetSub.SysMemPitch = (UINT)subArray[0].SysMemPitch >> nextMip;
-                targetSub.SysMemSlicePitch = (UINT)subArray[0].SysMemSlicePitch >> nextMip;
-
-                // add to arrays
-                subArray.push_back(targetSub);
-                generatedMipMaps.push_back(pixels);
-
-                // next mipmap
-                prevImageBytes = pixels;
-                desc.MipLevels++;
-            }
-        }
-
-        ID3D11Texture2D* dxTexture;
-        hr = m_device->CreateTexture2D(&desc, &subArray[0], &dxTexture);
-        assert(SUCCEEDED(hr));
-
-        SetDebugObjectName(dxTexture, srcFile);
-
-        D3D11_SHADER_RESOURCE_VIEW_DESC viewDesc;
-        viewDesc.Format = meta.format;
-        viewDesc.ViewDimension = D3D11_SRV_DIMENSION_TEXTURE2D;
-        viewDesc.Texture2D.MipLevels = (UINT)desc.MipLevels;
-        viewDesc.Texture2D.MostDetailedMip = 0;
-
-        result.resource = dxTexture;
-
-        hr = m_device->CreateShaderResourceView(dxTexture, &viewDesc, &result.view);
-        assert(SUCCEEDED(hr));
-
-        // free up the mipmaps
-        for (std::vector<uint8_t*>::const_iterator iter = generatedMipMaps.begin(); iter != generatedMipMaps.end(); ++iter)
-            delete *iter;
+        // generate mipmaps if necessary and finish up
+        bool generateMipMaps = ShouldGenerateMipMaps(desc);
+        CreateLoadTextureResult(srcFile, desc, subArray, generateMipMaps, result);
     }
     else
     {
@@ -1112,18 +1127,35 @@ Device::LoadTextureResult Device::LoadTexture(LPCTSTR srcFile, const bool forceL
         #endif
         assertm(SUCCEEDED(hr), "failed to load \'%ls\'", srcFile);
 
-        SetDebugObjectName(result.resource, srcFile);
-
-        #if 1 // debug: see what desc.Format comes out
-        ID3D11Texture2D* texture2D = NULL;
-        result.resource->QueryInterface<ID3D11Texture2D>(&texture2D);
-        assert(texture2D);
-
+        //
         D3D11_TEXTURE2D_DESC desc;
-        texture2D->GetDesc(&desc);
+        PopulateDesc(result.resource, desc);
 
-        texture2D->Release();
-        #endif
+        // forceLinear is a bit of a hack, if you're forcing linear, its likely to be a special texture
+        if (ShouldGenerateMipMaps(desc) && !forceLinear)
+        {
+            // create a temporary 'Texture', so we can reuse CreateStagingTextureToRead()
+            // otherwise we'll be unable to lock the texture for reading (to get the top level mip)
+            Texture* tempTexture = DX11Texture::Create(m_device, "temp", result.resource, result.view, desc.Width, desc.Height, DX11Texture::Type_Readable);
+            DX11Texture* stagingTexture = (DX11Texture*)CreateStagingTextureToRead(tempTexture);
+            CopyTexture(tempTexture, stagingTexture);
+
+            D3D11_SUBRESOURCE_DATA topMipData;
+            topMipData.pSysMem = InternalMap(stagingTexture->m_resource, 0, true, false, &topMipData.SysMemPitch, &topMipData.SysMemSlicePitch);
+
+            std::vector<D3D11_SUBRESOURCE_DATA> subArray;
+            subArray.push_back(topMipData);
+
+            CreateLoadTextureResult(srcFile, desc, subArray, true, result);
+
+            m_immediateContext->Unmap(result.resource, 0);
+
+            delete tempTexture;
+            delete stagingTexture;
+        }
+
+        //
+        SetDebugObjectName(result.resource, srcFile);
     }
 
     SetDebugObjectName(result.view, srcFile);
@@ -1308,6 +1340,7 @@ void Device::UnmapGenericBuffer(DX11Buffer* buffer)
     m_immediateContext->Unmap(buffer->m_d3dBuffer, 0);
 }
 
+// note: this doesn't do CopyTexture(), probably it should
 Texture* Device::CreateStagingTextureToRead(Texture* srcTexture)
 {
     HRESULT hres;
@@ -1344,15 +1377,20 @@ void* Device::Map(Texture* texture, UINT lod, bool read, bool write, UINT* rowPi
 {
     assert(!read || texture->GetType() == DX11Texture::Type_Readable); // can only read from textures created from CreateStagingTextureToRead()
 
+    DX11Texture* nativeTexture = (DX11Texture*)texture;
+    ID3D11Resource* resource = nativeTexture->m_resource;
+
+    return InternalMap(resource, lod, read, write, rowPitch, depthPitch);
+}
+
+void* Device::InternalMap(ID3D11Resource* resource, UINT lod, bool read, bool write, UINT* rowPitch, UINT* depthPitch)
+{
     D3D11_MAP mapping = D3D11_MAP_READ_WRITE;
     if (read && !write)
         mapping = D3D11_MAP_READ; // only if DX11Texture::Type_Readable
     if (write && !read)
         mapping = D3D11_MAP_WRITE_DISCARD;
 
-    DX11Texture* nativeTexture = (DX11Texture*)texture;
-    ID3D11Resource* resource = nativeTexture->m_resource;
-    
     D3D11_MAPPED_SUBRESOURCE mappedResource = { 0 };
     HRESULT hr = m_immediateContext->Map(resource, lod, mapping, 0, &mappedResource);
     assert(SUCCEEDED(hr));

@@ -228,6 +228,7 @@ protected:
         struct ID3D11ShaderResourceView*   view;
     };
 
+    void CreateLoadTextureResult(LPCTSTR srcFile, struct D3D11_TEXTURE2D_DESC& baseImage, std::vector<struct D3D11_SUBRESOURCE_DATA>& subArray, bool generateMips, Device::LoadTextureResult& result);
     LoadTextureResult LoadTexture(LPCTSTR srcFile, const bool forceLinear, const bool forceWICLoader, const bool stripPath); // pass forceLinear=true for normal maps, or anything which isn't srgb
     void PopulateDesc(struct ID3D11Resource* resource, struct D3D11_TEXTURE2D_DESC& desc);
     
@@ -248,6 +249,7 @@ private:
 
     void* MapGenericBuffer(class DX11Buffer* buffer);
     void UnmapGenericBuffer(class DX11Buffer* buffer);
+    void* InternalMap(struct ID3D11Resource* resource, UINT lod, bool read, bool write, UINT* rowPitch, UINT* depthPitch);
 
     void InternalSetRenderTargets(UINT numViews, struct ID3D11RenderTargetView *const *ppRenderTargetViews, struct ID3D11DepthStencilView *pDepthStencilView);
     void InternalSetViewport(const struct D3D11_VIEWPORT& viewport);
