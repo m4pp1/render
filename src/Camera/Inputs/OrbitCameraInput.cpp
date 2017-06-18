@@ -63,17 +63,17 @@ void OrbitCameraInput::UpdateVarsFromInputs(const Input::State& state, Camera* c
     //sceneCentre = DirectX::XMVectorAdd(sceneCentre, DirectX::XMLoadFloat3(&move));
 
     float mouseX = (float)state.m_mouseMoveX * commonData.m_mouseSpeedMultiplier;
-    float mouseZ = (float)state.m_mouseMoveY * commonData.m_mouseSpeedMultiplier;
+    float mouseY = (float)state.m_mouseMoveY * commonData.m_mouseSpeedMultiplier;
     //Log("%.02f %.02f\n", mouseX, mouseX);
     if (state.m_mouseButtons & Input::State::MouseButtonL)
     {
         m_cameraRot.x += mouseX * commonData.m_rotateSpeed;
-        m_cameraRot.z += mouseZ * commonData.m_rotateSpeed;
+        m_cameraRot.z += mouseY * commonData.m_rotateSpeed;
     }
     else if (state.m_mouseButtons & Input::State::MouseButtonR)
     {
         move.x -= mouseX * commonData.m_moveSpeed;
-        move.z -= mouseZ * commonData.m_moveSpeed;
+        move.y += mouseY * commonData.m_moveSpeed;
     }
     m_cameraZoom -= state.m_mouseWheel * commonData.m_moveSpeed * commonData.m_mouseSpeedMultiplier;
 
