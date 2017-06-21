@@ -357,6 +357,9 @@ redo:
             // 2 = bloody hands
             //scene.Import("models\\witcher3\\triss1_w2mesh\\t_04_wa__body_triss.w2mesh", loadFlags);
 
+            // sleeves
+            scene.Import("models\\witcher3\\triss1_w2mesh\\body_01_wa__triss_sleeve.w2mesh", loadFlags);
+
             // head
             scene.Import("models\\witcher3\\triss1_w2mesh\\h_01_wa__triss.w2mesh", loadFlags);
 
