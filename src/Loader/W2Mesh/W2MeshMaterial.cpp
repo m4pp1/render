@@ -66,6 +66,10 @@ void ProcessTexture(Material* material, char* type, char* textureName)
     {
         material->SetMaterialSlotData(MaterialSlotID_DetailNormal2, textureSetup);
     }
+    else if (!strcmp(type, "SpecularTexture"))
+    {
+        material->SetMaterialSlotData(MaterialSlotID_Specular0, textureSetup);
+    }
 
     if (xbm)
         TextureManager::Free(xbm);

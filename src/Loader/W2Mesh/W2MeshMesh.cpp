@@ -393,6 +393,12 @@ bool ReadMesh(const LoadContext& ctx, const CookedData& cookedData, const MeshIn
         pixelSetup.AddTextureDefines ("DETAIL_NORMAL_TEXTURE_2", 0);
     }
 
+    if (material->GetMaterialSlotData(MaterialSlotID_Specular0))
+    {
+        vertexSetup.AddTextureDefines("SPECULAR_TEXTURE", 0);
+        pixelSetup.AddTextureDefines ("SPECULAR_TEXTURE", 0);
+    }
+
     vertexSetup.AddDefine("LIGHTING", "1");
     pixelSetup.AddDefine("LIGHTING", "1");
 

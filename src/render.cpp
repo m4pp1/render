@@ -371,6 +371,9 @@ redo:
 
             // chest and hands
             scene.Import("models\\witcher3\\triss1_w2mesh\\t_02_wa__body_triss.w2mesh", loadFlags);
+
+            // necklace
+            scene.Import("models\\witcher3\\triss1_w2mesh\\necklace_01_wa__triss.w2mesh", loadFlags);
         }
 #endif
 
