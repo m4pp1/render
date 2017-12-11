@@ -12,10 +12,13 @@ class TextureSampler;
 class ConstantBuffer;
 class UnitSphere;
 class DepthStencilState;
+class WaterPostProcess;
 
 class Landscape : public TweakClass
 {
 public:
+	friend class WaterPostProcess;
+
     Landscape(Device* device, const char* heightMap, const char* seaMask);
     ~Landscape();
 
@@ -23,7 +26,6 @@ public:
 
     void            RenderSky(Device* device);
     void            RenderTerrain(Device* device);
-    void            RenderWater(Device* device);
 
     virtual void    TweakEventRaised(int id) { RebuildConstantBuffers(); }
 
@@ -42,6 +44,7 @@ private:
 
     Terrain*        m_terrain;
     Water*          m_water;
+	WaterPostProcess*	m_waterPostProcess;
 
     Texture*        m_heightTexture;
     Texture*        m_roughnessTexture;

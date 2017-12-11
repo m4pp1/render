@@ -26,7 +26,7 @@ PostProcessStack::~PostProcessStack()
     }
 }
 
-void PostProcessStack::AddPostProcess(Device* device, PostProcess* effect, const bool enabled)
+void PostProcessStack::AddPostProcess(Device* device, PostProcess* effect, const int flags)
 {
     assert(m_stack.size() < MaxStackSize); // when we reach stack size, we'll resize the array which will break the tweakable bools
 
@@ -35,7 +35,7 @@ void PostProcessStack::AddPostProcess(Device* device, PostProcess* effect, const
     std::string inputName = effect->GetName();
     inputName.append("InputTexture");
 
-    item.m_enabled = enabled;
+    item.m_enabled = ((flags & Flag_StartDisabled) == 0);
     item.m_effect = effect;
     item.m_texture = device->CreateRenderTarget(
         ResourceName(inputName),
@@ -43,7 +43,10 @@ void PostProcessStack::AddPostProcess(Device* device, PostProcess* effect, const
         device->GetHeight(),
         effect->GetFormat());
 
-    m_stack.push_back(item);
+	if (flags & Flag_AddToHead)
+		m_stack.insert(m_stack.begin(), item);
+	else
+		m_stack.push_back(item);
 
     #ifdef TWEAK_ENABLED
     std::string tweakName = "PostProc.";
@@ -56,18 +59,31 @@ void PostProcessStack::AddPostProcess(Device* device, PostProcess* effect, const
     #endif
 }
 
+void PostProcessStack::RemovePostProcess(Device* device, PostProcess* effect)
+{
+	StackItemVector::iterator iter = FindEffect(effect);
+	assertm(iter != m_stack.end(), "effect not found");
+	m_stack.erase(iter);
+}
+
 void PostProcessStack::SetPostProcessEnabled(PostProcess* effect, bool enabled)
+{
+	StackItemVector::iterator iter = FindEffect(effect);
+	assertm(iter != m_stack.end(), "effect not found");
+	iter->m_enabled = enabled;
+}
+
+PostProcessStack::StackItemVector::iterator PostProcessStack::FindEffect(PostProcess* effect)
 {
     for(std::vector<StackItem>::iterator iter = m_stack.begin(); iter != m_stack.end(); ++iter)
     {
         if (iter->m_effect == effect)
         {
-            iter->m_enabled = enabled;
-            return;
+			return iter;
         }
     }
 
-    assert(false);
+	return m_stack.end();
 }
 
 Texture* PostProcessStack::GetHead(Device* device)

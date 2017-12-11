@@ -33,6 +33,7 @@ class FullScreenEffect;
 class PostProcessStack;
 class ToneMap;
 class GodRays;
+class PostProcess;
 
 class Device
 {
@@ -152,6 +153,10 @@ public:
     Texture* CreateStagingTextureToRead(Texture* srcTexture); // to read from an existing texture, use this, then CopyTexture from original to this, then Map() for read
     void* Map(Texture* texture, UINT lod, bool read, bool write, UINT* rowPitch = NULL, UINT* depthPitch = NULL);
     void Unmap(Texture* texture, UINT lod);
+
+	void AddPostProcess(PostProcess* postProcess, const int postProcessFlags); // only for use during setup
+	void RemovePostProcess(PostProcess* postProcess);
+    Texture* GetDepthStencilTexture() const; // please don't let this leak everywhere :(
 
     void BeginFrame();
 

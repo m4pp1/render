@@ -3,6 +3,8 @@
 
 #include "Landscape/Terrain.h"
 #include "Landscape/Water.h"
+#include "Feature/PostProcess/PostProcessStack.h"
+#include "Feature/PostProcess/PostProcess.h"
 #include "Texture/TextureManager.h"
 #include "Texture/TextureSampler.h"
 #include "Buffer/ConstantBuffer.h"
@@ -18,6 +20,29 @@
 #include "Texture/Texture.h"
 
 //#define DEBUG_SKY
+
+class WaterPostProcess : public PostProcess
+{
+public:
+	WaterPostProcess(Landscape* landscape, Water* water)
+		: m_landscape(landscape)
+		, m_water(water)
+	{
+	}
+
+	virtual const Device::RenderTargetFormat GetFormat() const { return Device::RenderTargetFormat_BackBufferCompatible; }
+	virtual const char* GetName() const { return "Water"; }
+
+	virtual void Render(Device* device, Texture* source, Texture* target)
+	{
+		m_landscape->RenderCommon(device);
+		m_water->Render(device, source, target);
+	}
+
+private:
+	Landscape* m_landscape;
+	Water* m_water;
+};
 
 Landscape::Landscape(Device* device, const char* heightMap, const char* seaMask)
     : m_scale(20.0f)
@@ -88,7 +113,11 @@ Landscape::Landscape(Device* device, const char* heightMap, const char* seaMask)
     // components
     m_terrain = new Terrain(device);
     m_water = new Water(device);
-    m_sky = new UnitSphere(device, 32, 32, false, true, m_skyMaterial);
+
+	m_waterPostProcess = new WaterPostProcess(this, m_water);
+	device->AddPostProcess(m_waterPostProcess, PostProcessStack::Flag_AddToHead);
+
+	m_sky = new UnitSphere(device, 32, 32, false, true, m_skyMaterial);
     m_sun = new UnitSphere(device, 32, 32, false, true, m_sunMaterial, &sunDefines);
 
     // tweakables
@@ -115,7 +144,10 @@ Landscape::~Landscape()
 
     delete m_sampler;
 
-    delete m_terrain;
+	Device::Get()->RemovePostProcess(m_waterPostProcess);
+	delete m_waterPostProcess;
+
+	delete m_terrain;
     delete m_water;
 
     TextureManager::Free(m_heightTexture);
@@ -187,12 +219,6 @@ void Landscape::RenderTerrain(Device* device)
 {
     RenderCommon(device);
     m_terrain->Render(device);
-}
-
-void Landscape::RenderWater(Device* device)
-{
-    RenderCommon(device);
-    m_water->Render(device);
 }
 
 void Landscape::RebuildConstantBuffers()

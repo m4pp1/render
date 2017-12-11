@@ -183,9 +183,17 @@ void Water::Update(const float dt)
         m_vertexCBCopy.m_time += 10.0f;
 }
 
-void Water::Render(Device * device)
+void Water::Render(Device * device, Texture* source, Texture* target)
 {
     ScopedDebugEvent marker(device, "Water");
+
+    // hack: we need to fill areas not covered by water geometry
+    device->CopyTexture(source, target);
+
+#if 1
+	// set targets
+	Texture* mrt[] = { target };
+	device->SetRenderTargets(mrt, ARRAY_SIZE(mrt), device->GetDepthStencilTexture());
 
     //device->PushRasteriserState(m_rasteriserState);
     device->PushBlendState(m_blendState);
@@ -207,6 +215,7 @@ void Water::Render(Device * device)
     device->SetVertexBuffer(m_vertexBuffer);
 
     device->SetPixelShaderResource(0, m_waterTexture, m_sampler);
+	device->SetPixelShaderResource(1, source, m_sampler);
 
     device->SetIndexBuffer(m_indexBuffer);
 
@@ -215,6 +224,7 @@ void Water::Render(Device * device)
 
     device->PopBlendState();
     //device->PopRasteriserState();
+#endif
 
     //
 

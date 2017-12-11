@@ -20,8 +20,8 @@ public:
     Water(Device* device);
     ~Water();
 
-    void Update(const float dt);
-    void Render(Device* device);
+	void Update(const float dt);
+	void Render(Device* device, Texture* source, Texture* target);
 
     void RebuildAllShaders(Device* device);
 

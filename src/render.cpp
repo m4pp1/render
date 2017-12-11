@@ -30,8 +30,8 @@ float ambient = 0.2f;
 
 //#define GLOBAL_POS_LIGHT
 //#define SKINANDBONES_REF_TEST
-//#define TERRAIN_TEST
-#define TERRAIN_TEST_GOD_RAYS
+#define TERRAIN_TEST
+//#define TERRAIN_TEST_GOD_RAYS
 
 const char* g_models[] =
 {
@@ -494,16 +494,13 @@ redo:
             landscape.RenderTerrain(&device);
             #endif
 
-            device.ApplyDeferredLighting(); // ... and all postprocessing passes
-
-            #ifdef TERRAIN_TEST // render water in transparent pass
-            landscape.RenderWater(&device);
-            #endif
+            device.ApplyDeferredLighting(); 
 
             //Sphere::Queue(sceneCentre, 20.0f, true); // test sphere
 
             CameraInput::DebugRender(&device);
 
+			// apply postprocessing, then present
             device.Present();
 
             if (/*GetAsyncKeyState('R') || */dummy.m_needsReload || g_forceReload)

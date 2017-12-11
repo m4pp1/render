@@ -10,10 +10,14 @@ class PostProcess;
 class PostProcessStack : public TweakClass
 {
 public:
+	static const int Flag_AddToHead     = 0x01; // else, add to tail
+	static const int Flag_StartDisabled = 0x02;
+
     PostProcessStack(Texture* backBuffer);
     ~PostProcessStack();
 
-    void AddPostProcess(Device* device, PostProcess* effect, const bool enabled = true);
+    void AddPostProcess(Device* device, PostProcess* effect, const int flags = 0);
+	void RemovePostProcess(Device* device, PostProcess* effect);
     void SetPostProcessEnabled(PostProcess* effect, bool enabled);
 
     Texture* GetHead(Device* device);
@@ -32,6 +36,8 @@ private:
         bool m_enabled;
     };
     typedef std::vector<StackItem> StackItemVector;
+
+	StackItemVector::iterator FindEffect(PostProcess* effect);
 
 private:
     Texture* GetTargetFor(Device* device, int stackItem) const;

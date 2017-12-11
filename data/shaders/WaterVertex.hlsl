@@ -36,6 +36,7 @@ struct VertexOut
     float       opacity : TEXCOORD1;
     float4      posView : TEXCOORD2;
     float       inland  : TEXCOORD3;
+    float3      normalProj : TEXCOORD4;
 };
 
 float sine(float f)
@@ -99,6 +100,7 @@ VertexOut main( VertexIn input )
     //
     output.normal = GetNormal(input.uv);
     output.normal = mul(output.normal, (float3x3)g_mWorldView);
+    output.normalProj = mul(output.normal, (float3x3)g_mWorldViewProjection);
 
     // uv
     output.uv = input.uv * g_tiling;

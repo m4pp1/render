@@ -191,12 +191,12 @@ Device::Device(HWND hWnd, const unsigned int width, const unsigned int height, c
     #ifdef GOD_RAYS
     assert(m_deferredLighting);
     m_godRays = new GodRays(this, m_depthStencilTexture); // nb. will be deleted by EffectStack
-    m_effectStack->AddPostProcess(this, m_godRays, false);
+    m_effectStack->AddPostProcess(this, m_godRays, PostProcessStack::Flag_StartDisabled);
     #endif
 
     #ifdef TOON
     assert(m_deferredLighting);
-    m_effectStack->AddPostProcess(this, new Toon(this, m_deferredLighting->GetDiffuse(), m_deferredLighting->GetNormal(), m_depthStencilTexture), false);
+    m_effectStack->AddPostProcess(this, new Toon(this, m_deferredLighting->GetDiffuse(), m_deferredLighting->GetNormal(), m_depthStencilTexture), PostProcessStack::Flag_StartDisabled);
     #endif
 
     #ifdef ANTI_ALIAS
@@ -209,7 +209,7 @@ Device::Device(HWND hWnd, const unsigned int width, const unsigned int height, c
     #endif
 
     #ifdef CHROMATIC_SHIFT
-    m_effectStack->AddPostProcess(this, new ChromaticShift(this), false);
+    m_effectStack->AddPostProcess(this, new ChromaticShift(this), PostProcessStack::Flag_StartDisabled);
     #endif
 
     Locators::Init(this);
@@ -1427,6 +1427,21 @@ void Device::Unmap(Texture* texture, UINT lod)
     ID3D11Resource* resource = nativeTexture->m_resource;
 
     m_immediateContext->Unmap(resource, lod);
+}
+
+void Device::AddPostProcess(PostProcess* postProcess, const int postProcessFlags)
+{
+	m_effectStack->AddPostProcess(this, postProcess, postProcessFlags);
+}
+
+void Device::RemovePostProcess(PostProcess* postProcess)
+{
+	m_effectStack->RemovePostProcess(this, postProcess);
+}
+
+Texture* Device::GetDepthStencilTexture() const
+{
+    return m_depthStencilTexture;
 }
 
 // TODO: anything called BeginFrame() should really be called BeginView(), same applies to PerFrame stuff
