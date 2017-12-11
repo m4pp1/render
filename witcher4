@@ -1,0 +1,53 @@
+colour pass #2 is the main pass
+
+inputs:
+- vs has a 8,488,608 byte structured buffer
+our inputs are generally 2048x2048, 1024x1024, 512x512
+outputs are 1920x1080 (x4 = 8294400 tbh quite close)
+saved as vertex_structured_buffer.raw
+tbh, is mostly blank
+
+outputs
+- o0: diffuse.rgb and transparency in .a
+- o1: normal.rgb and unknown.a
+- o2: specular.rgb, .a=0
+- o3: depth/stencil
+
+
+
+colour pass #7 is the lighting pass
+second draw call draws quite a bit light
+it's stenciled and blend add too
+
+texture1 is diffuse.rgb with transparency in .a
+texture2 is normal, possibly spec power in .a doesn't really look like it
+texture3 input looks like specular colour, iirc this was blue on the upper sleeves
+	yeah, the colours (if not luminances) match roughly what i have
+	we see a lot more detail in there though, suggesting some texture is affecting it, or it's already lit (unlikely)
+	yeah, i'd say it was a texture, we can see criss-cross
+	these are quite pronounced in a0.b
+	what's curious though, is it clearly can support specular textures but is choosing not to use them here
+	maybe its just a mono specular power
+
+	there's a lot of detail in normal.a too
+	actually in ternms of detail, there's way more in normal.a than there is in a0.b
+	looking at her jacket top on the lhs of the texture we can see detail there which looks like it's in spec
+	tough to call, it's very similar in a0.b
+	a0.b seems to have the more boolean stuff like her jacket top and the stitching
+	but i can see a lot of the blue sleeve detailing in normal.a
+
+texture4 is some kind of ao: R=var, G=0, B=A=1
+texture5 is depth/stencil
+	input stencil buffer is quite interesting when viewed,
+	- skin: 0x83
+	- hair: 0x03 and 0x83
+	- body: 0x03
+	- grassy background: 0x40
+
+note necklace explicitly has a _s01 texture, also has some interesting properties in materials explorer
+- RSpecBase = -0.1, RSpecScale = 1.2 (ie. high)
+- DetailPower: 0, DetailRange: 5
+- DetailAlbedoPower: 2 (not seen before)
+
+nb. seems a bit weird W2MeshMaterial.cpp adds all the material slots
+but then we set the defines in W2MeshMesh.cpp

@@ -1,0 +1,58 @@
+  10615   m4  brown top: d01, n01, detailmap_leather_04 (so maybe mat4), body_01_wa__triss_a01, detailmap_leather_01, ?!
+  10629   m5  brown upper trousers: d01, n01, detailmap_cloth_04 (so maybe mat5?), a01, ?!
+  10643   m2  studs: d01, n01, detailmap_metal_03?, a01, ?
+  10658   1/3 fur trim, shoulders, jacket trim: d01, n01, detailmap_cloth_02, a01, detailmap_cloth_01, ?
+  10672   1/3 green cloth: d01, n01, detailmap_cloth_02, a01, detailmap_cloth_01, ?
+
+																VVVVVVV
+                        m1            m2          m3          m4            m5          m6				cb4_
+Diffuse                 d01																				---
+Normal                  n01																				---
+TintMask                a01																				---
+Translucency            0             1           0           0             0           0				v17
+DetailPower             0.7           1           0.8         1             0.6         0.8				?v2?
+SpecularColor           71,71,71,255  226..       109,178.183 255,238,218   145         143,189,232		v11
+RSpecScale              0.2           0.95        0.4         0.3           0.3         0.13			v13
+RSpecBase               0.0           -0.1        0           -0.1          0           0				v14
+DetailRange             5             5           5														v3
+ColorShift_BlendColors  0             0           0         											?v15?
+ColorShift_KeepGrey     1             1           1														?v16?
+AmbientPower            0.5           1           0.5         2             0.4         0.4				v10
+DetailNormal1           cloth_02      metal_03    cloth_02    leather_04    leather_01  leather_01		---
+DetailTile1             15,15,15,1    25,25,25,1  20,20,15    25,25,1       25,25,1     25,25,1			v0
+DetailRotation1         0             0           0           											v1
+DetailNormal2           cloth_01      metal_03    cloth_01    leather_02    leather_02  leather_02		---
+DetailTile2             20,20,25,1    10,10,10,1  15,15,25    30,30,1,1     30,30,1,1   3030,1,1		v4
+DetailRotation2         0             0           0														?v5?
+DetailNormal                          metal_03                              cloth_04					---
+DetailTile                            50,50,50,1                            16,16,1
+FresnelStrenght                                                             0.25
+AOPower                                                                     0.4
+FresnelPower                                                                1.7
+DetailAlbedoPower                                                                       2
+ColorShift_Enabled      -             -           -           -             -           1
+
+nb. only m5 uses FresnelStrenght and FresnelPower
+can't see 0.25 or 1.7 in cbuffer4 AT ALL
+cb2_v5.z has 0.4 (could be AOPower)
+can't see it in cb1 at all, that looks like matrices (values with a load of prcision)
+
+so we're interested in m4 for the top         (presumably IMaterial #2 in witcher2.txt)
+cb4_v0  25,25,1,1         	DetailTile1
+cb4_v1  0,0,0,0           	DetailRotation1?        << seems very likely
+cb4_v2  1,1,1,1                                   	<< DetailPower. confirmed on first two draws. asm matches
+cb4_v3  5,5,5,5           	DetailRange
+cb4_v4  30,30,1,1         	DetailTile2
+cb4_v5  0,0,0,0           	DetailRotation2?
+cb4_v6  2,2,2,2           	AmbientPower?			<< no
+cb4_v7  0,0,0,0
+cb4_v8  1,1,1,1           	DetailPower?            << no
+cb4_v9  1,1,1,1
+cb4_v10 2,2,2,2           	AmbientPower?			<< yes
+cb4_v11 1,0.93,0.85,1     	SpecularColor
+cb4_v12 0,0,0,0
+cb4_v13 0.3,0.3,0.3,0.3   	RSpecScale				<< (yes, tediously confirmed)
+cb4_v14 -.1,-.1,-.1,-.1   	RSpecBase				<< (as above)
+cb4_v15 0,0,0,0										<< might be ColorShift_BlendColors. would need another object to test
+cb4_v16 1,1,1,1										<< might be ColorShift_KeepGrey. as above
+cb4_v17 0,0,0,0										Translucency (last line of shader, writes to o0.w, also confirmed in render output)
