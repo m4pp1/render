@@ -54,6 +54,7 @@ private:
         DirectX::XMFLOAT3   m_specularRGB;
         float               m_specularPower;
         float               m_inlandLumBoost;
+        DirectX::XMFLOAT2   m_oneOverScreenSize;
     };
 
 private:

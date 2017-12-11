@@ -6,6 +6,7 @@ cbuffer cbData : register(b4)
     float       g_padding;
     float4      g_specular;
     float       g_inlandLumBoost;
+    float2      g_oneOverScreenSize;
 };
 
 struct PixelIn
@@ -29,46 +30,23 @@ float4 main(PixelIn input) : SV_TARGET
 {
     input.normal = normalize(input.normal);
 
-#if 1
-    float2 screenSize = float2(1024, 768);
-
     float4 screenPos = input.pos;
-    screenPos.xy /= screenSize;
-
+    screenPos.xy *= g_oneOverScreenSize;
 
     float2 proj = screenPos.xy;
-    float2 refract = (input.normalProj.xz / screenSize);// *float2(0.075, 0.075f);
+    float2 refract = (input.normalProj.xz * g_oneOverScreenSize);
     float2 refractPos = proj + refract;
 
     float4 diffuse = g_colourTexture.Sample(g_colourSampler, refractPos);
     diffuse.rgb *= g_colourMul;
     diffuse.a = input.opacity;
 
-    //diffuse.rg = (input.normal.xy * float2(0.5f, 0.5f)) + float2(0.5f, 0.5f);
-    //diffuse.b = 0;
-
-    //float3 colour = diffuse.rgb;
     float3 colour = ApplyLighting(
         input.posView.xyz,
         input.normal,
         diffuse.rgb,
         g_specular.rgb,
         g_specular.a);
-
-#else
-    float4 diffuse = g_waterColourTexture.Sample(g_waterColourSampler, input.uv);
-    diffuse.rgb *= g_colourMul;
-    diffuse.a = input.opacity;
-
-    float3 colour = ApplyLighting(
-        input.posView.xyz,
-        input.normal,
-        diffuse.rgb,
-        g_specular.rgb,
-        g_specular.a);
-
-    colour.rgb += diffuse.rgb * (g_inlandLumBoost * input.inland);
-#endif
 
     return float4(colour, diffuse.a);
 }
