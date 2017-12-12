@@ -137,12 +137,18 @@ Water::Water(Device * device)
     // tile
     m_vertexCBCopy.m_waterVars[0].x = 1.0f;
     m_vertexCBCopy.m_waterVars[1].x = 0.25f;
+    if (NumWaterLayer > 2) 
+        m_vertexCBCopy.m_waterVars[2].x = 0.05f;
     // ampl
     m_vertexCBCopy.m_waterVars[0].y = 0.85f;
     m_vertexCBCopy.m_waterVars[1].y = 0.5f;
+    if (NumWaterLayer > 2)
+        m_vertexCBCopy.m_waterVars[2].y = 0.2f;
     // speed
     m_vertexCBCopy.m_waterVars[0].z = 0.03f;
     m_vertexCBCopy.m_waterVars[1].z = 0.02f;
+    if (NumWaterLayer > 2)
+        m_vertexCBCopy.m_waterVars[2].z = 0.01f;
 
     // pixel constant buffer
     m_pixelConstantBuffer = device->CreateConstantBuffer(ResourceName("WaterPCB"), NULL, sizeof(PixelCB), true);
@@ -210,12 +216,6 @@ Water::~Water()
 void Water::Update(const float dt)
 {
     m_vertexCBCopy.m_time += dt;
-
-    if (GetAsyncKeyState('9'))
-        m_vertexCBCopy.m_time = 0.0f;
-
-    if (GetAsyncKeyState('0'))
-        m_vertexCBCopy.m_time += 10.0f;
 }
 
 void Water::Render(Device * device, Texture* source, Texture* target)
