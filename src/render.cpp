@@ -32,6 +32,7 @@ float ambient = 0.2f;
 //#define SKINANDBONES_REF_TEST
 #define TERRAIN_TEST
 //#define TERRAIN_TEST_GOD_RAYS
+#define TERRAIN_TEST_WATER_EDGE
 
 const char* g_models[] =
 {
@@ -291,17 +292,6 @@ redo:
 #elif defined(TERRAIN_TEST)
         Landscape landscape(&device, "0011-emergent-landscapes-blur.jpg", "seamask-blur.tga");
 
-        #ifdef TERRAIN_TEST_GOD_RAYS
-        CameraInput::SetRot(DirectX::XMFLOAT3(/*0.78f, 0.0f, 0.02f*/7.55f, 0.0f, 0.12f));
-        CameraInput::SetZoom(15.5f);
-        CameraInput::NextCamera();
-        #else
-        CameraInput::SetRot(DirectX::XMFLOAT3(0.06f, 0, 0.67f));
-        CameraInput::SetZoom(15.5f);
-        #endif
-
-        CameraInput::SetupForTerrain();
-
         device.HACK_EnableGodRays(true);
 #else
         device.HACK_SetToneMapLumContrib(0);
@@ -403,6 +393,25 @@ redo:
             #else
             CameraInput::SetPos(DirectX::XMFLOAT3(0, 1.0f, 0));
             #endif
+
+            #ifdef TERRAIN_TEST_GOD_RAYS
+            CameraInput::SetRot(DirectX::XMFLOAT3(/*0.78f, 0.0f, 0.02f*/7.55f, 0.0f, 0.12f));
+            CameraInput::SetZoom(15.5f);
+            CameraInput::NextCamera();
+            #else
+
+            #ifdef TERRAIN_TEST_WATER_EDGE
+                CameraInput::SetOrbitCamera(false);
+                CameraInput::SetPos(DirectX::XMFLOAT3(-9.48f, 0.57f, -0.29f));
+                CameraInput::SetRot(DirectX::XMFLOAT3(-4.73f, 0, 0.09f));
+            #else
+                CameraInput::SetRot(DirectX::XMFLOAT3(0.06f, 0, 0.67f));
+                CameraInput::SetZoom(15.5f);
+            #endif
+
+            #endif
+
+            CameraInput::SetupForTerrain();
         #endif
 
         Camera camera;

@@ -19,6 +19,7 @@ public:
 
     virtual const char* GetName() const { return "Bloom"; }
     virtual void Render(Device* device, Texture* source, Texture* target);
+    virtual const Device::RenderTargetFormat GetFormat() const { return Device::RenderTargetFormat_BackBufferCompatible; } // potentially buggy way to force all bloom targets to clamp
 
 private:
     void Blur(Device* device, Texture* inBuffer, Texture* outBuffer, float xMul, float yMul, float lumMul);

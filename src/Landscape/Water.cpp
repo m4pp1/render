@@ -140,6 +140,9 @@ Water::Water(Device * device)
     m_pixelCBCopy.m_specularPower = 20.0f;
     m_pixelCBCopy.m_inlandLumBoost = 0.7f;
     m_pixelCBCopy.m_oneOverScreenSize = DirectX::XMFLOAT2(1.0f / device->GetWidth(), 1.0f / device->GetHeight());
+    m_pixelCBCopy.m_refractScale = 8.0f;
+    m_pixelCBCopy.m_distScaleMul = 0.37f;
+    m_pixelCBCopy.m_distScaleAdd = 0.1f;
 
     // tweakables
     RegisterRangedFloat("Landscape.Water.SeaLevel",  m_vertexCBCopy.m_seaLevel, 0.0f, 10.0f);
@@ -156,6 +159,9 @@ Water::Water(Device * device)
     RegisterRangedFloat3("Landscape.Water.SpecColour", m_pixelCBCopy.m_specularRGB, TweakClass::AxisType_RGB, 0, 1);
     RegisterRangedFloat("Landscape.Water.SpecPower", m_pixelCBCopy.m_specularPower, 0, 10.0f);
     RegisterRangedFloat("Landscape.Water.InlandLumBoost", m_pixelCBCopy.m_inlandLumBoost, 0, 1.0f);
+    RegisterRangedFloat("Landscape.Water.RefractScale", m_pixelCBCopy.m_refractScale, 0, 1.0f);
+    RegisterRangedFloat("Landscape.Water.DistScaleMul", m_pixelCBCopy.m_distScaleMul, 0, 1.0f);
+    RegisterRangedFloat("Landscape.Water.DistScaleAdd", m_pixelCBCopy.m_distScaleAdd, -1, 1.0f);
 }
 
 Water::~Water()

@@ -55,6 +55,9 @@ private:
         float               m_specularPower;
         float               m_inlandLumBoost;
         DirectX::XMFLOAT2   m_oneOverScreenSize;
+        float               m_refractScale;
+        float               m_distScaleMul;
+        float               m_distScaleAdd;
     };
 
 private:

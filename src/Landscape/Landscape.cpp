@@ -30,7 +30,6 @@ public:
 	{
 	}
 
-	virtual const Device::RenderTargetFormat GetFormat() const { return Device::RenderTargetFormat_BackBufferCompatible; }
 	virtual const char* GetName() const { return "Water"; }
 
 	virtual void Render(Device* device, Texture* source, Texture* target)

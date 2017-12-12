@@ -8,6 +8,7 @@ namespace CameraInput
     void        Init();
 
     // accessors for stale code
+    void        SetOrbitCamera(bool orbit);
     void        SetRot(const DirectX::XMFLOAT3& rot);
     void        SetZoom(const float zoom);
     void        SetPos(const DirectX::XMFLOAT3& pos);

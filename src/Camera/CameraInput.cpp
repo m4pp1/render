@@ -17,8 +17,10 @@ float MouseSpeedMultiplier = 0.1f;
 OrbitCameraInput    g_orbitCameraInput;
 FlyCameraInput      g_flyCameraInput;
 
+typedef std::vector<BaseCameraInput*> CameraVector;
+
 BaseCameraInput*                g_activeCameraInput = NULL;
-std::vector<BaseCameraInput*>   g_allCameras;
+CameraVector                    g_allCameras;
 bool                            g_firstUpdate;
 
 void CameraInput::Init()
@@ -40,6 +42,16 @@ void CameraInput::Init()
     #endif
 
     g_firstUpdate = true;
+}
+
+void CameraInput::SetOrbitCamera(bool orbit)
+{
+    if (orbit)
+        g_activeCameraInput = &g_orbitCameraInput;
+    else
+        g_activeCameraInput = &g_flyCameraInput;
+
+    //g_firstUpdate = true;
 }
 
 void CameraInput::SetRot(const DirectX::XMFLOAT3& rot)
@@ -102,7 +114,7 @@ void CameraInput::Update(Device* device, Camera* camera, float dt)
 
 void CameraInput::NextCamera()
 {
-    std::vector<BaseCameraInput*>::iterator iter = std::find(g_allCameras.begin(), g_allCameras.end(), g_activeCameraInput);
+    CameraVector::iterator iter = std::find(g_allCameras.begin(), g_allCameras.end(), g_activeCameraInput);
     assert(iter != g_allCameras.end());
 
     while (true)
