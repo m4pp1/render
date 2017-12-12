@@ -62,7 +62,7 @@ float3 SampleLayer(float2 uv)
 float3 Sample(float2 baseUV)
 {
     float3 normal = float3(0, 0, 0);
-    float roughness = g_roughnessTexture.SampleLevel(g_roughnessSampler, baseUV, 0).r +g_roughnessBoost;
+    float roughness = saturate(g_roughnessTexture.SampleLevel(g_roughnessSampler, baseUV, 0).r +g_roughnessBoost);
 
     for (int i = 0; i < NumWaterLayer; ++i)
     {

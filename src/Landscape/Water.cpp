@@ -127,7 +127,7 @@ Water::Water(Device * device)
     m_vertexCBCopy.m_frequency = 3.0f;
     m_vertexCBCopy.m_time = 0.0f;
     m_vertexCBCopy.m_tiling = 9.35f;
-    m_vertexCBCopy.m_roughnessBoost = 0.15f;
+    m_vertexCBCopy.m_roughnessBoost = 0.23f;
     m_vertexCBCopy.m_opacityControl = 0.18f;
     m_vertexCBCopy.m_opacityBoost = 0.8f;
     m_vertexCBCopy.m_pixelSize.x = 1.0f / m_subDiv;
