@@ -7,10 +7,10 @@ class TweakControl;
 class TweakGroup
 {
 public:
-    TweakGroup(HINSTANCE hInst, HWND hWndParent, HFONT hFont, const char* name);
+    TweakGroup(HINSTANCE hInst, HWND hWndParent, HFONT hFont, const std::string& parentName, const char* name);
     ~TweakGroup();
 
-    TweakGroup* BuildPath(const char* fullName);
+    TweakGroup* BuildPathTo(const char* fullName);
     HWND GetHWND() { return m_hWnd; }
     void AddTweakControl(TweakControl* control) { m_controls.push_back(control); }
 
@@ -21,7 +21,7 @@ public:
     int Reposition();
 
 private:
-    static void RegisterClass(HINSTANCE hInst);
+    static void RegisterWindowClass(HINSTANCE hInst);
     static LRESULT CALLBACK StaticWndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam);
     bool WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam, LRESULT& lResult);
 
@@ -43,6 +43,7 @@ private:
 
 private:
     std::string m_name;
+    std::string m_fullName;
     HINSTANCE m_hInst;
     HFONT m_hFont;
     HWND m_hWnd;

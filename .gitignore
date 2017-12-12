@@ -243,3 +243,4 @@ ModelManifest.xml
 
 # generated psk normals files
 *.psk.normals
+TweakOpenGroups.txt

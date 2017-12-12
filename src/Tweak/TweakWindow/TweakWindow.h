@@ -27,6 +27,9 @@ public:
 
     void Reposition();
 
+    void SetGroupOpen(const std::string& name, bool open);
+    bool IsGroupOpen(const std::string& name);
+
     HBITMAP GetGroupOpenBitmap(const bool open) const { return m_groupOpenBitmap[open ? 1 : 0]; }
 
     static void ReportLastError(const LPTSTR lpszFunction);
@@ -34,6 +37,8 @@ public:
     static const int FontHeight = 13;
 
 private:
+    void LoadOpenGroups();
+
     TweakControl* CreateControl(TweakBase* var, HWND hWndParent, int y);
 
     static LRESULT CALLBACK StaticWndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam);
@@ -42,6 +47,7 @@ private:
     void RealculateScrollBar();
     void HandleScroll(int requestType, int thumbVal);
 
+    static const char* OpenGroupsFilename;
     static const int WindowWidth = 256;
     static TweakWindow* m_instance;
 
@@ -51,4 +57,7 @@ private:
     TweakGroup* m_root;
     HBITMAP m_groupOpenBitmap[2];
     int m_lastHeight;
+
+    typedef std::map<std::string, bool> OpenGroupMap;
+    OpenGroupMap m_openGroups;
 };

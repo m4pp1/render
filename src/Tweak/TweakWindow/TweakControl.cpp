@@ -17,7 +17,7 @@ const bool ShowControlBorder = 0;
 const char* TweakControl::m_className = "TweakControl";
 bool TweakControl::m_isRegistered = false;
 
-void TweakControl::RegisterClass(HINSTANCE hInst)
+void TweakControl::RegisterWindowClass(HINSTANCE hInst)
 {
     WNDCLASSEXA wcex;
 
@@ -44,7 +44,7 @@ TweakControl::TweakControl(HINSTANCE hInst, HWND hWndParent, HFONT hFont, TweakB
 {
     if (!m_isRegistered)
     {
-        RegisterClass(hInst);
+        RegisterWindowClass(hInst);
         m_isRegistered = true;
     }
 

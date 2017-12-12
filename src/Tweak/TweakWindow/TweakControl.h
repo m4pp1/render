@@ -42,7 +42,7 @@ protected:
     void SetTip(HWND hWnd, const std::string& text);
 
 private:
-    static void RegisterClass(HINSTANCE hInst);
+    static void RegisterWindowClass(HINSTANCE hInst);
     static LRESULT CALLBACK StaticWndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam);
 
     static const char* m_className;

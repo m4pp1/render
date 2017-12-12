@@ -23,7 +23,7 @@ struct StackString
 const char* TweakGroup::m_className = "TweakGroup";
 bool TweakGroup::m_isRegistered = false;
 
-void TweakGroup::RegisterClass(HINSTANCE hInst)
+void TweakGroup::RegisterWindowClass(HINSTANCE hInst)
 {
     WNDCLASSEXA wcex;
 
@@ -44,17 +44,27 @@ void TweakGroup::RegisterClass(HINSTANCE hInst)
     RegisterClassExA(&wcex);
 }
 
-TweakGroup::TweakGroup(HINSTANCE hInst, HWND hWndParent, HFONT hFont, const char* name)
-    : m_name(name) 
+TweakGroup::TweakGroup(HINSTANCE hInst, HWND hWndParent, HFONT hFont, const std::string& parentName, const char* name)
+    : m_name(name)
     , m_hInst(hInst)
     , m_hFont(hFont)
-    , m_open(true)
 {
     if (!m_isRegistered)
     {
-        RegisterClass(hInst);
+        RegisterWindowClass(hInst);
         m_isRegistered = true;
     }
+
+    if (parentName.length())
+        m_fullName = parentName + "." + m_name;
+    else
+        m_fullName = m_name;
+
+#if 0
+    m_open = true;
+#else
+    m_open = TweakWindow::Get()->IsGroupOpen(m_fullName);
+#endif
 
     RECT parentClientRect;
     GetClientRect(hWndParent, &parentClientRect);
@@ -137,6 +147,7 @@ bool TweakGroup::WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam, 
         if ((HWND)lParam == m_hCollapseButton && HIWORD(wParam) == BN_CLICKED)
         {
             m_open = !m_open;
+            TweakWindow::Get()->SetGroupOpen(m_fullName, m_open);
             TweakWindow::Get()->Reposition();
         }
         break;
@@ -169,7 +180,7 @@ bool TweakGroup::WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam, 
     return false;
 }
 
-TweakGroup* TweakGroup::BuildPath(const char* fullName)
+TweakGroup* TweakGroup::BuildPathTo(const char* fullName)
 {
     const char* dot = strchr(fullName, '.');
     if (dot)
@@ -184,18 +195,18 @@ TweakGroup* TweakGroup::BuildPath(const char* fullName)
 
             if (childGroup->m_name == base.m_str)
             {
-                return childGroup->BuildPath(dot + 1);
+                return childGroup->BuildPathTo(dot + 1);
             }
         }
 
         // 'base' does not exist at this level
         // so create it
-        TweakGroup* newChild = new TweakGroup(m_hInst, m_hWnd, m_hFont, base.m_str);
+        TweakGroup* newChild = new TweakGroup(m_hInst, m_hWnd, m_hFont, m_fullName, base.m_str);
 
         m_children.push_back(newChild);
 
         // and recurse
-        return newChild->BuildPath(dot + 1);
+        return newChild->BuildPathTo(dot + 1);
     }
     else
     {
@@ -329,6 +340,8 @@ int TweakGroup::Reposition(int startY, int indent)
             TweakControl* childControl = *iter;
             int controlHeight = childControl->GetHeight();
 
+            ShowWindow(childControl->GetHWND(), SW_SHOW);
+
             RECT groupRect;
             GetClientRect(m_hWnd, &groupRect);
             int width = (groupRect.right - groupRect.left) - (ControlIndent * 2);
@@ -352,6 +365,12 @@ int TweakGroup::Reposition(int startY, int indent)
             TweakGroup* childGroup = (*iter);
 
             ShowWindow(childGroup->m_hWnd, SW_HIDE);
+        }
+
+        for (std::vector<TweakControl*>::iterator iter = m_controls.begin(); iter != m_controls.end(); ++iter)
+        {
+            TweakControl* childControl = *iter;
+            ShowWindow(childControl->GetHWND(), SW_HIDE);
         }
     }
 

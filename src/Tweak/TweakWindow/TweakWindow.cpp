@@ -7,9 +7,11 @@
 #include "Tweak/TweakWindow/TweakGroup.h"
 #include "Tweak/TweakSystem/TweakSystem.h"
 #include "Tweak/TweakSystem/TweakVar.h"
+#include "System/FileSystem.h"
 #include "DebugUtil/Log.h"
 #include "../resource.h"
 
+const char* TweakWindow::OpenGroupsFilename = "TweakOpenGroups.txt";
 TweakWindow* TweakWindow::m_instance = NULL;
 
 TweakWindow::TweakWindow(HWND hMainWnd, HINSTANCE hInst, int nCmdShow)
@@ -79,7 +81,9 @@ TweakWindow::TweakWindow(HWND hMainWnd, HINSTANCE hInst, int nCmdShow)
         FF_DONTCARE,
         L"Tahoma");
 
-    m_root = new TweakGroup(m_hInst, m_hWnd, m_hFont, "Root");
+    LoadOpenGroups();
+
+    m_root = new TweakGroup(m_hInst, m_hWnd, m_hFont, "", "Root");
 
     m_groupOpenBitmap[0] = (HBITMAP)LoadImage(GetModuleHandle(NULL), MAKEINTRESOURCE(IDB_TWEAK_UNCHECKED), IMAGE_BITMAP, 0, 0, LR_DEFAULTCOLOR | LR_LOADMAP3DCOLORS | LR_LOADTRANSPARENT);
     m_groupOpenBitmap[1] = (HBITMAP)LoadImage(GetModuleHandle(NULL), MAKEINTRESOURCE(IDB_TWEAK_CHECKED), IMAGE_BITMAP, 0, 0, LR_DEFAULTCOLOR | LR_LOADMAP3DCOLORS | LR_LOADTRANSPARENT);
@@ -100,7 +104,7 @@ TweakWindow::~TweakWindow()
 
 void TweakWindow::Register(TweakBase* var)
 {
-    TweakGroup* leafGroup = m_root->BuildPath(var->GetName());
+    TweakGroup* leafGroup = m_root->BuildPathTo(var->GetName());
 
     TweakControl* control = CreateControl(var, leafGroup->GetHWND(), 0);
     control->UpdateFromVar();
@@ -121,6 +125,52 @@ void TweakWindow::NotifyChangedExternally(TweakBase* var)
 {
     TweakControl* control = m_root->FindControlForTweakVar(var);
     control->UpdateFromVar();
+}
+
+void TweakWindow::LoadOpenGroups()
+{
+    std::string opendb = FileSystem::GetAppDataPath() + "\\" + OpenGroupsFilename;
+    FILE* fin;
+    
+    if (!fopen_s(&fin, opendb.c_str(), "rt"))
+    {
+        while (!feof(fin))
+        {
+            char line[512];
+            fgets(line, sizeof(line), fin);
+            if (strlen(line))
+            {
+                line[strlen(line) - 1] = 0;
+                m_openGroups[line] = true;
+            }
+        }
+        fclose(fin);
+    }
+}
+
+void TweakWindow::SetGroupOpen(const std::string& name, bool open)
+{
+    m_openGroups[name] = open;
+
+    std::string opendb = FileSystem::GetAppDataPath() + "\\" + OpenGroupsFilename;
+    FILE* fout;
+    if (!fopen_s(&fout, opendb.c_str(), "wt"))
+    {
+        for (OpenGroupMap::const_iterator iter = m_openGroups.begin(); iter != m_openGroups.end(); ++iter)
+            if (iter->second)
+                fputs((iter->first + "\n").c_str(), fout);
+        fclose(fout);
+    }
+}
+
+bool TweakWindow::IsGroupOpen(const std::string& name)
+{
+    OpenGroupMap::iterator iter = m_openGroups.find(name);
+
+    if (iter != m_openGroups.end())
+        return iter->second;
+
+    return false;
 }
 
 LRESULT CALLBACK TweakWindow::StaticWndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam)
