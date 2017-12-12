@@ -32,19 +32,27 @@ private:
         DirectX::XMFLOAT2   m_uv;
     };
 
+    static const int NumWaterLayer = 2;
+
     struct VertexCB
     {
         float       m_seaLevel;
         float       m_amplitude;
         float       m_frequency;
         float       m_roughFrequency;
+
         float       m_roughAmplitude;
         float       m_time;
         float       m_tiling;
         float       m_roughnessBoost;
+
         float       m_opacityControl;
         float       m_opacityBoost;
         DirectX::XMFLOAT2   m_pixelSize;
+
+        DirectX::XMFLOAT4   m_waterVars[NumWaterLayer];
+        float       m_waterSpeed;
+        float       m_waterNormalY;
     };
 
     struct PixelCB
@@ -64,6 +72,7 @@ private:
     static int m_subDiv;
 
     Texture*        m_waterTexture;
+    Texture*        m_waterNormal;
     TextureSampler* m_sampler;
     
     VertexShader*   m_vertexShader;

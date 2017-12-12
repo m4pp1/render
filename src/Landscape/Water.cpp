@@ -28,6 +28,7 @@ Water::Water(Device * device)
     // textures
     FileSystem::PushCWD("terrain");
     m_waterTexture = TextureManager::Load("seamless-water-texture-animation-design-ideas-1.dds", false, false);
+    m_waterNormal = TextureManager::Load("water-normalmap.bmp", false, true);
     FileSystem::PopCWD();
 
     // samplers
@@ -120,7 +121,7 @@ Water::Water(Device * device)
     m_vertexConstantBuffer = device->CreateConstantBuffer(ResourceName("WaterVCB"), NULL, sizeof(VertexCB), true);
 
     m_vertexCBCopy.m_seaLevel = 0.16f;
-    m_vertexCBCopy.m_amplitude = 0.03f;
+    m_vertexCBCopy.m_amplitude = 20.0f;
     m_vertexCBCopy.m_roughFrequency = 0.05f;
     m_vertexCBCopy.m_roughAmplitude = 0.95f;
     m_vertexCBCopy.m_frequency = 3.0f;
@@ -131,6 +132,17 @@ Water::Water(Device * device)
     m_vertexCBCopy.m_opacityBoost = 0.8f;
     m_vertexCBCopy.m_pixelSize.x = 1.0f / m_subDiv;
     m_vertexCBCopy.m_pixelSize.y = 1.0f / m_subDiv;
+    m_vertexCBCopy.m_waterSpeed = 0.1f;
+    m_vertexCBCopy.m_waterNormalY = 1.5f;
+    // tile
+    m_vertexCBCopy.m_waterVars[0].x = 1.0f;
+    m_vertexCBCopy.m_waterVars[1].x = 0.25f;
+    // ampl
+    m_vertexCBCopy.m_waterVars[0].y = 0.85f;
+    m_vertexCBCopy.m_waterVars[1].y = 0.5f;
+    // speed
+    m_vertexCBCopy.m_waterVars[0].z = 0.03f;
+    m_vertexCBCopy.m_waterVars[1].z = 0.02f;
 
     // pixel constant buffer
     m_pixelConstantBuffer = device->CreateConstantBuffer(ResourceName("WaterPCB"), NULL, sizeof(PixelCB), true);
@@ -146,7 +158,7 @@ Water::Water(Device * device)
 
     // tweakables
     RegisterRangedFloat("Landscape.Water.SeaLevel",  m_vertexCBCopy.m_seaLevel, 0.0f, 10.0f);
-    RegisterRangedFloat("Landscape.Water.Amplitude", m_vertexCBCopy.m_amplitude, 0.0f, 10.0f);
+    RegisterRangedFloat("Landscape.Water.Amplitude", m_vertexCBCopy.m_amplitude, 0.0f, 40.0f);
     RegisterRangedFloat("Landscape.Water.Frequency", m_vertexCBCopy.m_frequency, 0.0f, 10.0f);
     RegisterRangedFloat("Landscape.Water.RoughFrequency", m_vertexCBCopy.m_roughFrequency, 0.0f, 1.0f);
     RegisterRangedFloat("Landscape.Water.RoughAmplitude", m_vertexCBCopy.m_roughAmplitude, 0.0f, 1.0f);
@@ -154,6 +166,21 @@ Water::Water(Device * device)
     RegisterRangedFloat("Landscape.Water.RoughBoost", m_vertexCBCopy.m_roughnessBoost, 0.0f, 0.2f);
     RegisterRangedFloat("Landscape.Water.OpacityControl", m_vertexCBCopy.m_opacityControl, 0.0f, 1.0f);
     RegisterRangedFloat("Landscape.Water.OpacityBoost", m_vertexCBCopy.m_opacityBoost, 0.0f, 1.0f);
+    //RegisterRangedFloat("Landscape.Water.WaterSpeed", m_vertexCBCopy.m_waterSpeed, 0.0f, 1.0f);
+    RegisterRangedFloat("Landscape.Water.WaterNormalY", m_vertexCBCopy.m_waterNormalY, 0.0f, 1.0f);
+    for (int i = 0; i < NumWaterLayer; ++i)
+    {
+        char a[256];
+
+        sprintf_s(a, "Landscape.Water.Tile[%d]", i);
+        RegisterRangedFloat(a, m_vertexCBCopy.m_waterVars[i].x, 0.0f, 1.0f);
+
+        sprintf_s(a, "Landscape.Water.Ampl[%d]", i);
+        RegisterRangedFloat(a, m_vertexCBCopy.m_waterVars[i].y, 0.0f, 1.0f);
+
+        sprintf_s(a, "Landscape.Water.Speed[%d]", i);
+        RegisterRangedFloat(a, m_vertexCBCopy.m_waterVars[i].z, 0.0f, 0.1f);
+    }
 
     RegisterRangedFloat3("Landscape.Water.ColourMul", m_pixelCBCopy.m_colourMul, TweakClass::AxisType_RGB, 0, 1);
     RegisterRangedFloat3("Landscape.Water.SpecColour", m_pixelCBCopy.m_specularRGB, TweakClass::AxisType_RGB, 0, 1);
@@ -176,6 +203,7 @@ Water::~Water()
     delete m_blendState;
 
     TextureManager::Free(m_waterTexture);
+    TextureManager::Free(m_waterNormal);
     delete m_sampler;
 }
 
@@ -223,6 +251,8 @@ void Water::Render(Device * device, Texture* source, Texture* target)
 
     device->SetPixelShaderResource(0, m_waterTexture, m_sampler);
 	device->SetPixelShaderResource(1, source, m_sampler);
+
+    device->SetVertexShaderResource(2, m_waterNormal, m_sampler); // move to landscape?
 
     device->SetIndexBuffer(m_indexBuffer);
 

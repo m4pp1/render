@@ -9,6 +9,9 @@ SamplerState g_heightSampler : register(s0);
 Texture2D    g_roughnessTexture : register(t1);
 SamplerState g_roughnessSampler : register(s1);
 
+Texture2D    g_waterTexture : register(t2);
+SamplerState g_waterSampler : register(s2);
+
 float SampleGround(float2 uv)
 {
     float height = g_heightTexture.SampleLevel(g_heightSampler, uv, 0).r;

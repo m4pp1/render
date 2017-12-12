@@ -47,9 +47,6 @@ float4 main(PixelIn input) : SV_TARGET
 
     diffuse.rgb = (diffuse.rgb * (1.0f - distScale)) + (g_colourMul * distScale);
     diffuse.a = 1.0f;
-#else
-    float4 diffuse = float4(input.normal.xyz, 1);
-#endif
 
     float3 colour = ApplyLighting(
         input.posView.xyz,
@@ -59,4 +56,7 @@ float4 main(PixelIn input) : SV_TARGET
         g_specular.a);
 
     return float4(colour, diffuse.a);
+#else
+    return float4(input.normal.xyz, 1);
+#endif
 }
