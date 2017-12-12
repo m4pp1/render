@@ -25,8 +25,8 @@ struct PixelIn
 Texture2D    g_waterColourTexture : register(t0);
 SamplerState g_waterColourSampler : register(s0);
 
-Texture2D    g_colourTexture : register(t1);
-SamplerState g_colourSampler : register(s1);
+Texture2D    g_backgroundTexture : register(t1);
+SamplerState g_backgroundSampler : register(s1);
 
 float4 main(PixelIn input) : SV_TARGET
 {
@@ -40,12 +40,14 @@ float4 main(PixelIn input) : SV_TARGET
     float2 refractPos = proj + refract;
 
 #if 1
-    float4 diffuse = g_colourTexture.Sample(g_colourSampler, refractPos);
+    float4 background = g_backgroundTexture.Sample(g_backgroundSampler, refractPos);
+    float4 water = g_waterColourTexture.Sample(g_waterColourSampler, input.uv);
 
     float distScale = input.posView.w;
     distScale = saturate((distScale * g_distScaleMul) + g_distScaleAdd);
 
-    diffuse.rgb = (diffuse.rgb * (1.0f - distScale)) + (g_colourMul * distScale);
+    float4 diffuse;
+    diffuse.rgb = (background.rgb * (1.0f - distScale)) + (water * distScale);
     diffuse.a = 1.0f;
 
     float3 colour = ApplyLighting(

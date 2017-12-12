@@ -127,7 +127,7 @@ Water::Water(Device * device)
     m_vertexCBCopy.m_frequency = 3.0f;
     m_vertexCBCopy.m_time = 0.0f;
     m_vertexCBCopy.m_tiling = 9.35f;
-    m_vertexCBCopy.m_roughnessBoost = 0.0f;
+    m_vertexCBCopy.m_roughnessBoost = 0.15f;
     m_vertexCBCopy.m_opacityControl = 0.18f;
     m_vertexCBCopy.m_opacityBoost = 0.8f;
     m_vertexCBCopy.m_pixelSize.x = 1.0f / m_subDiv;
@@ -159,15 +159,15 @@ Water::Water(Device * device)
     // tweakables
     RegisterRangedFloat("Landscape.Water.SeaLevel",  m_vertexCBCopy.m_seaLevel, 0.0f, 10.0f);
     RegisterRangedFloat("Landscape.Water.Amplitude", m_vertexCBCopy.m_amplitude, 0.0f, 40.0f);
-    RegisterRangedFloat("Landscape.Water.Frequency", m_vertexCBCopy.m_frequency, 0.0f, 10.0f);
+    //RegisterRangedFloat("Landscape.Water.Frequency", m_vertexCBCopy.m_frequency, 0.0f, 10.0f);
     RegisterRangedFloat("Landscape.Water.RoughFrequency", m_vertexCBCopy.m_roughFrequency, 0.0f, 1.0f);
     RegisterRangedFloat("Landscape.Water.RoughAmplitude", m_vertexCBCopy.m_roughAmplitude, 0.0f, 1.0f);
-    RegisterRangedFloat("Landscape.Water.Tiling",    m_vertexCBCopy.m_tiling, 0.0f, 10.0f);
-    RegisterRangedFloat("Landscape.Water.RoughBoost", m_vertexCBCopy.m_roughnessBoost, 0.0f, 0.2f);
-    RegisterRangedFloat("Landscape.Water.OpacityControl", m_vertexCBCopy.m_opacityControl, 0.0f, 1.0f);
-    RegisterRangedFloat("Landscape.Water.OpacityBoost", m_vertexCBCopy.m_opacityBoost, 0.0f, 1.0f);
+    RegisterRangedFloat("Landscape.Water.SeaTexTiling",    m_vertexCBCopy.m_tiling, 0.0f, 10.0f);
+    RegisterRangedFloat("Landscape.Water.RoughBoost", m_vertexCBCopy.m_roughnessBoost, 0.0f, 0.5f);
+    //RegisterRangedFloat("Landscape.Water.OpacityControl", m_vertexCBCopy.m_opacityControl, 0.0f, 1.0f);
+    //RegisterRangedFloat("Landscape.Water.OpacityBoost", m_vertexCBCopy.m_opacityBoost, 0.0f, 1.0f);
     //RegisterRangedFloat("Landscape.Water.WaterSpeed", m_vertexCBCopy.m_waterSpeed, 0.0f, 1.0f);
-    RegisterRangedFloat("Landscape.Water.WaterNormalY", m_vertexCBCopy.m_waterNormalY, 0.0f, 1.0f);
+    RegisterRangedFloat("Landscape.Water.WaterNormalY", m_vertexCBCopy.m_waterNormalY, 0.0f, 2.0f);
     for (int i = 0; i < NumWaterLayer; ++i)
     {
         char a[256];

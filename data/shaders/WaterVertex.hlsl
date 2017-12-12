@@ -1,7 +1,5 @@
 #include "LandscapeVertex.hlsl"
 
-#define WATER_TEXTURE
-
 cbuffer cbPerObjectGeneric : register(b1)
 {
     matrix        g_mWorldViewProjection    : packoffset(c0);
@@ -48,13 +46,6 @@ struct VertexOut
     float       inland  : TEXCOORD3;
 };
 
-float sine(float f)
-{
-    float pi = 3.1415f;
-    return sin(fmod(f, 2.0 * pi)); // sine seems to get less precise as time goes on, so apply a modulus
-}
-
-#ifdef WATER_TEXTURE
 float3 SampleLayer(float2 uv)
 {
     float3 texNormal = g_waterTexture.SampleLevel(g_waterSampler, uv, 0).rgb;
@@ -71,11 +62,12 @@ float3 SampleLayer(float2 uv)
 float3 Sample(float2 baseUV)
 {
     float3 normal = float3(0, 0, 0);
+    float roughness = g_roughnessTexture.SampleLevel(g_roughnessSampler, baseUV, 0).r +g_roughnessBoost;
 
     for (int i = 0; i < NumWaterLayer; ++i)
     {
         float tile  = g_waterVars[i].x;
-        float ampl  = g_waterVars[i].y;
+        float ampl  = g_waterVars[i].y * roughness;
         float speed = g_waterVars[i].z;
 
         float2 uv = baseUV * tile + (g_time * speed);
@@ -89,78 +81,24 @@ float3 Sample(float2 baseUV)
 
     return normal;
 }
-#else
-float Sample(float2 uv)
-{
-    // accidental emergent design: as the 'roughness' falls off over the coastal area, 
-    // this causes frequency to vary in such a way as to appear to create high frequency waves approaching the coast
-
-    float roughness = g_roughnessTexture.SampleLevel(g_roughnessSampler, uv, 0).r;// +g_roughnessBoost;
-
-    float frequency = g_frequency * (roughness * g_roughFrequency + (1.0f - g_roughFrequency));
-    float amplitude = g_amplitude * (roughness * g_roughAmplitude + (1.0f - g_roughAmplitude));
-
-    float y = g_seaLevel;
-
-    y += sine((uv.x + uv.y + g_time) * frequency) * amplitude;
-
-    return y;
-}
-
-float3 GetNormal(float2 uv)
-{
-    float2 offsets[4] =
-    {
-        float2(-1, 0),
-        float2( 1, 0),
-        float2( 0, 1),
-        float2( 0,-1)
-    };
-
-    float heightT = Sample(uv + offsets[0] * g_pixelSize).r;
-    float heightB = Sample(uv + offsets[1] * g_pixelSize).r;
-    float heightL = Sample(uv + offsets[2] * g_pixelSize).r;
-    float heightR = Sample(uv + offsets[3] * g_pixelSize).r;
-
-    float3 normal;
-    normal.x = (heightR - heightL);
-    normal.z = (heightB - heightT);
-    normal.y = 1.0f - sqrt((normal.x*normal.x) + (normal.z * normal.z));
-    normal = normalize(normal);
-
-    return normal;
-}
-#endif
 
 VertexOut main( VertexIn input )
 {
     VertexOut output;
 
     // position for wave
-#ifdef WATER_TEXTURE
     float2 uv = input.uv;
-    //float scaledTime = g_time * g_waterSpeed;
-    //uv += float2(scaledTime, scaledTime);
-
     float3 normal = Sample(uv);
 
     input.pos.y = g_seaLevel;
     input.pos.y += (1.0f - normal.y) * g_amplitude;
-#else
-    input.pos.y = Sample(input.uv);
-#endif
 
     output.pos = float4(input.pos, 1);
     output.pos = mul(output.pos, g_mWorldViewProjection);
     output.posView = mul(output.pos, g_mWorldView);
 
     //
-#ifdef WATER_TEXTURE
-    output.normal = normal;
-#else
-    output.normal = GetNormal(input.uv);
-#endif
-    output.normal = mul(output.normal, (float3x3)g_mWorldView);
+    output.normal = mul(normal, (float3x3)g_mWorldView);
 
     // uv
     output.uv = input.uv * g_tiling;
