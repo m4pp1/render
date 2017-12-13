@@ -68,6 +68,12 @@ void FlyCameraInput::UpdateVarsFromInputs(const Input::State& state, Camera* cam
     m_cameraRot.x -= (Input::Held(VK_LEFT))  ? commonData.m_rotateSpeed * 0.5f : 0;
     m_cameraRot.x += (Input::Held(VK_RIGHT)) ? commonData.m_rotateSpeed * 0.5f : 0;
 
+    if (state.m_mouseButtons & Input::State::MouseButtonL)
+    {
+        m_cameraRot.x += commonData.m_rotateSpeed * state.m_mouseMoveX * 0.5f;
+        m_cameraRot.z += commonData.m_rotateSpeed * state.m_mouseMoveY * 0.5f;
+    }
+
     DirectX::XMMATRIX rot = DirectX::XMMatrixRotationRollPitchYaw(m_cameraRot.z, m_cameraRot.x, 0);
     DirectX::XMStoreFloat3(&m_cameraLook, rot.r[2]);
     DirectX::XMStoreFloat3(&m_cameraRight, rot.r[0]);
@@ -84,6 +90,13 @@ void FlyCameraInput::UpdateVarsFromInputs(const Input::State& state, Camera* cam
     move.x += (Input::Held('d')) ? commonData.m_moveSpeed : 0;
     move.y += (Input::Held('p')) ? commonData.m_moveSpeed : 0;
     move.y -= (Input::Held('l')) ? commonData.m_moveSpeed : 0;
+    move.y += (Input::Held('q')) ? commonData.m_moveSpeed : 0;
+    move.y -= (Input::Held('e')) ? commonData.m_moveSpeed : 0;
+
+    if (Input::Held(VK_SHIFT))
+        move.x *= 2.0f, move.y *= 2.0f, move.z *= 4.0f;
+
+    move.z += state.m_mouseWheel * commonData.m_moveSpeed;
 
     DirectX::XMMATRIX viewMatrix = DirectX::XMMatrixInverse(NULL, camera->GetViewMatrix());
     viewMatrix.r[3] = DirectX::g_XMIdentityR3;
