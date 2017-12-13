@@ -154,7 +154,7 @@ public:
     void* Map(Texture* texture, UINT lod, bool read, bool write, UINT* rowPitch = NULL, UINT* depthPitch = NULL);
     void Unmap(Texture* texture, UINT lod);
 
-	void AddPostProcess(PostProcess* postProcess, const int postProcessFlags); // only for use during setup
+	void AddPostProcess(PostProcess* postProcess, const int postProcessFlags, const int forcedIndex = -1); // only for use during setup
 	void RemovePostProcess(PostProcess* postProcess);
     Texture* GetDepthStencilTexture() const; // please don't let this leak everywhere :(
 

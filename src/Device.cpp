@@ -1429,9 +1429,9 @@ void Device::Unmap(Texture* texture, UINT lod)
     m_immediateContext->Unmap(resource, lod);
 }
 
-void Device::AddPostProcess(PostProcess* postProcess, const int postProcessFlags)
+void Device::AddPostProcess(PostProcess* postProcess, const int postProcessFlags, const int forcedIndex)
 {
-	m_effectStack->AddPostProcess(this, postProcess, postProcessFlags);
+	m_effectStack->AddPostProcess(this, postProcess, postProcessFlags, forcedIndex);
 }
 
 void Device::RemovePostProcess(PostProcess* postProcess)

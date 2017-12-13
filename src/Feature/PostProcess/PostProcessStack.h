@@ -10,13 +10,12 @@ class PostProcess;
 class PostProcessStack : public TweakClass
 {
 public:
-	static const int Flag_AddToHead     = 0x01; // else, add to tail
-	static const int Flag_StartDisabled = 0x02;
+	static const int Flag_StartDisabled = 0x01;
 
     PostProcessStack(Texture* backBuffer);
     ~PostProcessStack();
 
-    void AddPostProcess(Device* device, PostProcess* effect, const int flags = 0);
+    void AddPostProcess(Device* device, PostProcess* effect, const int flags = 0, const int forcedIndex = -1); // index -1 = add to tail
 	void RemovePostProcess(Device* device, PostProcess* effect);
     void SetPostProcessEnabled(PostProcess* effect, bool enabled);
 
@@ -33,7 +32,6 @@ private:
 
         PostProcess* m_effect;
         Texture* m_texture; // ultimately we can be more efficient than this, by just creating a couple and toggling
-        bool m_enabled;
     };
     typedef std::vector<StackItem> StackItemVector;
 

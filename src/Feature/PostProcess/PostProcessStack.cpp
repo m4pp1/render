@@ -8,7 +8,7 @@
 
 bool PostProcessStack::StackItem::Enabled(Device* device) const
 {
-    return m_enabled && m_effect->ShouldBeRendered(device);
+    return m_effect->ShouldBeRendered(device);
 }
 
 PostProcessStack::PostProcessStack(Texture* backBuffer)
@@ -26,7 +26,7 @@ PostProcessStack::~PostProcessStack()
     }
 }
 
-void PostProcessStack::AddPostProcess(Device* device, PostProcess* effect, const int flags)
+void PostProcessStack::AddPostProcess(Device* device, PostProcess* effect, const int flags, const int forcedIndex)
 {
     assert(m_stack.size() < MaxStackSize); // when we reach stack size, we'll resize the array which will break the tweakable bools
 
@@ -35,7 +35,7 @@ void PostProcessStack::AddPostProcess(Device* device, PostProcess* effect, const
     std::string inputName = effect->GetName();
     inputName.append("InputTexture");
 
-    item.m_enabled = ((flags & Flag_StartDisabled) == 0);
+    effect->m_enabled = ((flags & Flag_StartDisabled) == 0);
     item.m_effect = effect;
     item.m_texture = device->CreateRenderTarget(
         ResourceName(inputName),
@@ -43,9 +43,18 @@ void PostProcessStack::AddPostProcess(Device* device, PostProcess* effect, const
         device->GetHeight(),
         effect->GetFormat());
 
-	if (flags & Flag_AddToHead)
-		m_stack.insert(m_stack.begin(), item);
-	else
+    if (forcedIndex != -1)
+    {
+        StackItemVector::iterator iter = m_stack.begin();
+        for (int i = 0; i < forcedIndex; ++i)
+        {
+            assert(iter != m_stack.end());
+            ++iter;
+        }
+
+		m_stack.insert(iter, item);
+    }
+    else
 		m_stack.push_back(item);
 
     #ifdef TWEAK_ENABLED
@@ -55,7 +64,7 @@ void PostProcessStack::AddPostProcess(Device* device, PostProcess* effect, const
     tweakName.append(" (enable this pass)");
 
     StackItem& pushedItem = m_stack.back();
-    RegisterBool(tweakName.c_str(), pushedItem.m_enabled);
+    RegisterBool(tweakName.c_str(), effect->m_enabled);
     #endif
 }
 
@@ -70,7 +79,7 @@ void PostProcessStack::SetPostProcessEnabled(PostProcess* effect, bool enabled)
 {
 	StackItemVector::iterator iter = FindEffect(effect);
 	assertm(iter != m_stack.end(), "effect not found");
-	iter->m_enabled = enabled;
+	effect->m_enabled = enabled;
 }
 
 PostProcessStack::StackItemVector::iterator PostProcessStack::FindEffect(PostProcess* effect)

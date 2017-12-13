@@ -83,12 +83,13 @@ void GodRays::SetSunPosition(const DirectX::XMFLOAT3& sunPosition, float sunRadi
 
 bool GodRays::ShouldBeRendered(Device* device) const
 {
-    // check it's in front of us
+    // check it's in front of us (tbh, this could be dot product, testing against fov and it'd be much better)
+    // atm it's just serving as a proof of concept for overridable ShouldBeRendered()
     DirectX::XMVECTOR sunVec = DirectX::XMLoadFloat3(&m_sunPosition);
     sunVec = DirectX::XMVector3TransformCoord(sunVec, device->GetCamera()->GetViewMatrix());
     bool enabled = (DirectX::XMVectorGetZ(sunVec) > 0);
 
-    return enabled;
+    return enabled && PostProcess::ShouldBeRendered(device);
 }
 
 void GodRays::Render(Device* device, Texture* in, Texture* out)

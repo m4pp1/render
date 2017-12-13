@@ -114,7 +114,7 @@ Landscape::Landscape(Device* device, const char* heightMap, const char* seaMask)
     m_water = new Water(device);
 
 	m_waterPostProcess = new WaterPostProcess(this, m_water);
-	device->AddPostProcess(m_waterPostProcess, PostProcessStack::Flag_AddToHead);
+	device->AddPostProcess(m_waterPostProcess, 0, 1); // add after tonemap (fairly awful way of specifying this)
 
 	m_sky = new UnitSphere(device, 32, 32, false, true, m_skyMaterial);
     m_sun = new UnitSphere(device, 32, 32, false, true, m_sunMaterial, &sunDefines);
