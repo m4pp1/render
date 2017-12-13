@@ -188,15 +188,15 @@ Device::Device(HWND hWnd, const unsigned int width, const unsigned int height, c
     m_effectStack->AddPostProcess(this, new SSAO(this, m_depthStencilTexture, m_deferredLighting->GetNormal()), true);
     #endif
 
+    #ifdef TOON
+    assert(m_deferredLighting);
+    m_effectStack->AddPostProcess(this, new Toon(this, m_deferredLighting->GetDiffuse(), m_deferredLighting->GetNormal(), m_depthStencilTexture), PostProcessStack::Flag_StartDisabled);
+    #endif
+
     #ifdef GOD_RAYS
     assert(m_deferredLighting);
     m_godRays = new GodRays(this, m_depthStencilTexture); // nb. will be deleted by EffectStack
     m_effectStack->AddPostProcess(this, m_godRays, PostProcessStack::Flag_StartDisabled);
-    #endif
-
-    #ifdef TOON
-    assert(m_deferredLighting);
-    m_effectStack->AddPostProcess(this, new Toon(this, m_deferredLighting->GetDiffuse(), m_deferredLighting->GetNormal(), m_depthStencilTexture), PostProcessStack::Flag_StartDisabled);
     #endif
 
     #ifdef ANTI_ALIAS
