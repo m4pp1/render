@@ -28,8 +28,6 @@ private:
 
     struct StackItem
     {
-        bool Enabled(Device* device) const;
-
         PostProcess* m_effect;
         Texture* m_texture; // ultimately we can be more efficient than this, by just creating a couple and toggling
     };

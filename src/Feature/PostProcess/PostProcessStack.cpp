@@ -6,11 +6,6 @@
 #include "Texture/Texture.h"
 #include "Device.h"
 
-bool PostProcessStack::StackItem::Enabled(Device* device) const
-{
-    return m_effect->ShouldBeRendered(device);
-}
-
 PostProcessStack::PostProcessStack(Texture* backBuffer)
     :   m_backBuffer(backBuffer)
 {
@@ -99,7 +94,7 @@ Texture* PostProcessStack::GetHead(Device* device)
 {
     for (unsigned int i = 0; i < m_stack.size(); ++i)
     {
-        if (m_stack[i].Enabled(device))
+        if (m_stack[i].m_effect->m_enabled)
             return m_stack[i].m_texture;
     }
 
@@ -112,7 +107,7 @@ void PostProcessStack::Render(Device* device)
     {
         StackItem& item = m_stack[i];
 
-        if (item.Enabled(device))
+        if (item.m_effect->m_enabled)
         {
             Texture* source = item.m_texture;
             Texture* target = GetTargetFor(device, i);
@@ -128,7 +123,7 @@ Texture* PostProcessStack::GetTargetFor(Device* device, int stackItemIndex) cons
     {
         const StackItem& nextStackItem = m_stack[stackItemIndex + 1];
 
-        if (nextStackItem.Enabled(device))
+        if (nextStackItem.m_effect->m_enabled)
             return nextStackItem.m_texture;
     }
 
