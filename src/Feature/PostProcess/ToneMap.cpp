@@ -176,7 +176,7 @@ ToneMap::ToneMap(Device* device)
     m_cbCopy.m_d = 0.2f;
     m_cbCopy.m_e = 0.01f;// 0.02f;
     m_cbCopy.m_f = 0.3f;
-    m_cbCopy.m_exposureBias = 2.0f;
+    m_cbCopy.m_exposureBias = 1.5f;//2.0f;
     m_cbCopy.m_w = 11.2f;
 #else
     m_cbCopy.m_a = 10.0f;
