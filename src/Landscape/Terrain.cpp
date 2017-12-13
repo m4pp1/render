@@ -118,6 +118,10 @@ Terrain::Terrain(Device* device)
         *iptr++ = i; // first vertex of second row
     }
 
+    assert(iptr - indices == numIndices);
+    for (iptr = indices; iptr < indices + numIndices; ++iptr)
+        assert(*iptr < m_numVertices);
+
     m_indexBuffer = device->CreateIndexBuffer(ResourceName("WaterIB"), indices, (UINT)numIndices);
     m_numIndices = numIndices;
 
