@@ -193,12 +193,6 @@ Device::Device(HWND hWnd, const unsigned int width, const unsigned int height, c
     m_effectStack->AddPostProcess(this, new Toon(this, m_deferredLighting->GetDiffuse(), m_deferredLighting->GetNormal(), m_depthStencilTexture), PostProcessStack::Flag_StartDisabled);
     #endif
 
-    #ifdef GOD_RAYS
-    assert(m_deferredLighting);
-    m_godRays = new GodRays(this, m_depthStencilTexture); // nb. will be deleted by EffectStack
-    m_effectStack->AddPostProcess(this, m_godRays, PostProcessStack::Flag_StartDisabled);
-    #endif
-
     #ifdef ANTI_ALIAS
     assert(m_deferredLighting);
     m_effectStack->AddPostProcess(this, new AntiAlias(this, m_deferredLighting->GetNormal()));
@@ -206,6 +200,12 @@ Device::Device(HWND hWnd, const unsigned int width, const unsigned int height, c
 
     #ifdef BLOOM
     m_effectStack->AddPostProcess(this, new Bloom(this));
+    #endif
+
+    #ifdef GOD_RAYS
+    assert(m_deferredLighting);
+    m_godRays = new GodRays(this, m_depthStencilTexture); // nb. will be deleted by EffectStack
+    m_effectStack->AddPostProcess(this, m_godRays, PostProcessStack::Flag_StartDisabled);
     #endif
 
     #ifdef CHROMATIC_SHIFT
