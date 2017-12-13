@@ -49,25 +49,22 @@ Bloom::~Bloom()
 
 void Bloom::Render(Device* device, Texture* source, Texture* target)
 {
-    if (GetAsyncKeyState(VK_TAB) == 0)
-    {
-        device->PushDebugEvent("Bloom:HBlur");
-        Blur(device, source, m_hOutput, 1.0f, 0.0f, 1.0f);
-        device->PopDebugEvent();
+    device->PushDebugEvent("Bloom");
 
-        device->PushDebugEvent("Bloom:VBlur");
-        Blur(device, m_hOutput, m_vOutput, 0.0f, 1.0f, m_value);
-        device->PopDebugEvent();
+    device->PushDebugEvent("HBlur");
+    Blur(device, source, m_hOutput, 1.0f, 0.0f, 1.0f);
+    device->PopDebugEvent();
 
-        device->PushDebugEvent("Bloom:Add");
-        device->CopyTexture(source, target); // bit lame: hopefully we can get effect stack to support effects like this, where we effectively don't need a target
-        Add(device, m_vOutput, target);
-        device->PopDebugEvent();
-    }
-    else
-    {
-        device->CopyTexture(source, target);
-    }
+    device->PushDebugEvent("VBlur");
+    Blur(device, m_hOutput, m_vOutput, 0.0f, 1.0f, m_value);
+    device->PopDebugEvent();
+
+    device->PushDebugEvent("Add");
+    device->CopyTexture(source, target); // bit lame: hopefully we can get effect stack to support effects like this, where we effectively don't need a target
+    Add(device, m_vOutput, target);
+    device->PopDebugEvent();
+
+    device->PopDebugEvent();
 }
 
 void Bloom::Blur(Device* device, Texture* inBuffer, Texture* outBuffer, float xMul, float yMul, float lumMul)
