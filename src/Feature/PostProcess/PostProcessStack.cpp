@@ -94,7 +94,7 @@ Texture* PostProcessStack::GetHead(Device* device)
 {
     for (unsigned int i = 0; i < m_stack.size(); ++i)
     {
-        if (m_stack[i].m_effect->m_enabled)
+        if (m_stack[i].m_effect->ShouldBeRendered(device))
             return m_stack[i].m_texture;
     }
 
@@ -107,7 +107,7 @@ void PostProcessStack::Render(Device* device)
     {
         StackItem& item = m_stack[i];
 
-        if (item.m_effect->m_enabled)
+        if (item.m_effect->ShouldBeRendered(device))
         {
             Texture* source = item.m_texture;
             Texture* target = GetTargetFor(device, i);
@@ -123,7 +123,7 @@ Texture* PostProcessStack::GetTargetFor(Device* device, int stackItemIndex) cons
     {
         const StackItem& nextStackItem = m_stack[stackItemIndex + 1];
 
-        if (nextStackItem.m_effect->m_enabled)
+        if (nextStackItem.m_effect->ShouldBeRendered(device))
             return nextStackItem.m_texture;
     }
 
