@@ -157,7 +157,7 @@ Water::Water(Device * device)
     // pixel constant buffer
     m_pixelConstantBuffer = device->CreateConstantBuffer(ResourceName("WaterPCB"), NULL, sizeof(PixelCB), true);
 
-    m_pixelCBCopy.m_colourMul = DirectX::XMFLOAT3(0.06f, 0.24f, 0.66f);
+    m_pixelCBCopy.m_colourMul = DirectX::XMFLOAT3(0.21f, 0.38f, 0.71f);
     m_pixelCBCopy.m_specularRGB = DirectX::XMFLOAT3(0.05f, 0.05f, 0.02f);
     m_pixelCBCopy.m_specularPower = 1000.0f;
     m_pixelCBCopy.m_inlandLumBoost = 0.7f;
