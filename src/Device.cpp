@@ -418,11 +418,16 @@ void Device::SetRenderTargets(Texture** renderTargets, unsigned int numRenderTar
 
     for (unsigned int i = 0; i < numRenderTargets; ++i)
     {
-        assert(renderTargets[i]->GetType() == Texture::RenderTarget);
-        DX11RenderTargetTexture* deviceTarget = (DX11RenderTargetTexture*)renderTargets[i];
+        Texture* renderTarget = renderTargets[i];
 
-        assert(deviceTarget);
-        rtView[i] = deviceTarget->m_renderTargetView;
+        if (renderTarget)
+        {
+            assert(renderTarget->GetType() == Texture::RenderTarget);
+            DX11RenderTargetTexture* deviceTarget = (DX11RenderTargetTexture*)renderTarget;
+
+            assert(deviceTarget);
+            rtView[i] = deviceTarget->m_renderTargetView;
+        }
     }
 
     ID3D11DepthStencilView* dsView = NULL;
@@ -568,6 +573,9 @@ void Device::CreateFullScreenShaders()
 
     defines.push_back("COPY_RRR");
     m_fullScreenShader[FullScreenShader_CopyRRR] = new FullScreenEffect(this, "CopyVertex.hlsl", "CopyPixel.hlsl", defines);
+
+    defines.clear();
+    m_fullScreenShader[FullScreenShader_LineariseDepth] = new FullScreenEffect(this, "CopyVertex.hlsl", "LineariseDepthPixel.hlsl", defines);
 }
 
 void Device::DestroyFullScreenShaders()

@@ -86,6 +86,7 @@ public:
     {
         FullScreenShader_Copy,
         FullScreenShader_CopyRRR,
+        FullScreenShader_LineariseDepth,
 
         num_FullScreenShader
     };

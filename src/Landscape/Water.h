@@ -64,13 +64,13 @@ private:
         float               m_inlandLumBoost;
         DirectX::XMFLOAT2   m_oneOverScreenSize;
         float               m_refractScale;
-        float               m_distScaleMul;
-        float               m_distScaleAdd;
+        float               m_distScaleDiv;
     };
 
 private:
     static int m_subDiv;
 
+    Texture*        m_linearDepth;
     Texture*        m_waterTexture;
     Texture*        m_waterNormal;
     TextureSampler* m_sampler;

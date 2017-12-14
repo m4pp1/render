@@ -37,6 +37,9 @@ struct VertexOut
     float3      uv4     : TEXCOORD5;
     float3      normalWorld : TEXCOORD6;
     float2      uvBase  : TEXCOORD7;
+#ifdef DEFERRED_LIGHTING_DEBUG_POS_BUFFER
+    float3      posView : TEXCOORD8;
+#endif
 };
 
 VertexOut main( VertexIn Input )
@@ -86,6 +89,10 @@ VertexOut main( VertexIn Input )
     Output.uv3 = float3(pos * g_textureTiling3);
     Output.uv4 = float3(pos * g_textureTiling4);
     Output.normalWorld = mul(normal, (float3x3)g_mWorld);
+
+#ifdef DEFERRED_LIGHTING_DEBUG_POS_BUFFER
+    Output.posView = mul(Input.pos, g_mWorldView);
+#endif
 
     //
     return Output;

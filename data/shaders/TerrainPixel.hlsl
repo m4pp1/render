@@ -22,6 +22,9 @@ struct PixelIn
     float3      uv4     : TEXCOORD5;
     float3      normalWorld : TEXCOORD6;
     float2      uvBase  : TEXCOORD7;
+#ifdef DEFERRED_LIGHTING_DEBUG_POS_BUFFER
+    float3      posView : TEXCOORD8;
+#endif
 };
 
 Texture2D    g_colourTextureSand : register(t0);
@@ -170,6 +173,10 @@ PS_OUTPUT main(PixelIn Input)
         float3(0, 0, 0),
         1);
     output.finalColour.a = colour.a;
+#endif
+
+#ifdef DEFERRED_LIGHTING_DEBUG_POS_BUFFER
+    output.position = float4(Input.posView, 1);
 #endif
 
     return output;

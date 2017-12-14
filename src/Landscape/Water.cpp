@@ -13,6 +13,7 @@
 #include "Buffer/VertexLayoutSetup.h"
 #include "Buffer/VertexBuffer.h"
 #include "Buffer/IndexBuffer.h"
+#include "Texture/Texture.h"
 
 #include "State/RasteriserState.h"
 #include "State/BlendState.h"
@@ -25,6 +26,9 @@ int Water::m_subDiv = 128;
 
 Water::Water(Device * device)
 {
+    // probably this could be lower resolution
+    m_linearDepth = device->CreateRenderTarget(ResourceName("LinearDepth"), device->GetWidth(), device->GetHeight(), Device::RenderTargetFormat_R_Float);
+
     // textures
     FileSystem::PushCWD("terrain");
     m_waterTexture = TextureManager::Load("seamless-water-texture-animation-design-ideas-1.dds", false, false);
@@ -159,8 +163,7 @@ Water::Water(Device * device)
     m_pixelCBCopy.m_inlandLumBoost = 0.7f;
     m_pixelCBCopy.m_oneOverScreenSize = DirectX::XMFLOAT2(1.0f / device->GetWidth(), 1.0f / device->GetHeight());
     m_pixelCBCopy.m_refractScale = 8.0f;
-    m_pixelCBCopy.m_distScaleMul = 0.37f;
-    m_pixelCBCopy.m_distScaleAdd = 0.1f;
+    m_pixelCBCopy.m_distScaleDiv = 0.2f;
 
     // tweakables
     RegisterRangedFloat("Landscape.Water.SeaLevel",  m_vertexCBCopy.m_seaLevel, 0.0f, 10.0f);
@@ -193,8 +196,7 @@ Water::Water(Device * device)
     RegisterRangedFloat("Landscape.Water.SpecPower", m_pixelCBCopy.m_specularPower, 0, 20.0f);
     //RegisterRangedFloat("Landscape.Water.InlandLumBoost", m_pixelCBCopy.m_inlandLumBoost, 0, 1.0f);
     RegisterRangedFloat("Landscape.Water.RefractScale", m_pixelCBCopy.m_refractScale, 0, 10.0f);
-    RegisterRangedFloat("Landscape.Water.DistScaleMul", m_pixelCBCopy.m_distScaleMul, 0, 1.0f);
-    RegisterRangedFloat("Landscape.Water.DistScaleAdd", m_pixelCBCopy.m_distScaleAdd, -1, 1.0f);
+    RegisterRangedFloat("Landscape.Water.DistScaleDiv", m_pixelCBCopy.m_distScaleDiv, 0, 1.0f);
 }
 
 Water::~Water()
@@ -211,6 +213,8 @@ Water::~Water()
     TextureManager::Free(m_waterTexture);
     TextureManager::Free(m_waterNormal);
     delete m_sampler;
+
+    delete m_linearDepth;
 }
 
 void Water::Update(const float dt)
@@ -222,47 +226,69 @@ void Water::Render(Device * device, Texture* source, Texture* target)
 {
     ScopedDebugEvent marker(device, "Water");
 
+    // prepare linear depth texture
+    {
+        ScopedDebugEvent marker(device, "LinearDepth");
+
+        Texture* mrt[] = { m_linearDepth };
+        device->SetRenderTargets(mrt, ARRAY_SIZE(mrt), NULL);
+
+        device->SetPixelShaderResource(0, device->GetDepthStencilTexture(), m_sampler);
+        device->RenderFullScreenShader(Device::FullScreenShader_LineariseDepth);
+    }
+
     // hack: we need to fill areas not covered by water geometry
-    device->CopyTexture(source, target);
+    {
+        ScopedDebugEvent marker(device, "CopyBG");
 
-#if 1
-	// set targets
-    device->ClearShaderResources(); // warning fix
-	Texture* mrt[] = { target, device->GetDeferredNormalsTexture() };
-	device->SetRenderTargets(mrt, ARRAY_SIZE(mrt), device->GetDepthStencilTexture());
+        device->ClearShaderResources(); // warning fix
+        Texture* mrt[] = { target };
+        device->SetRenderTargets(mrt, ARRAY_SIZE(mrt), NULL);
 
-    //device->PushRasteriserState(m_rasteriserState);
-    device->PushBlendState(m_blendState);
+        device->SetPixelShaderResource(0, source, m_sampler);
+        device->RenderFullScreenShader(Device::FullScreenShader_Copy);
+    }
 
-    VertexCB* vcb = (VertexCB*)device->Map(m_vertexConstantBuffer);
-    memcpy(vcb, &m_vertexCBCopy, sizeof(m_vertexCBCopy));
-    device->Unmap(m_vertexConstantBuffer);
+    {
+        ScopedDebugEvent marker(device, "WaterGeom");
+        // set targets
+        device->ClearShaderResources(); // warning fix
+        Texture* mrt[] = { target, device->GetDeferredNormalsTexture() };
+        device->SetRenderTargets(mrt, ARRAY_SIZE(mrt), device->GetDepthStencilTexture());
 
-    PixelCB* pcb = (PixelCB*)device->Map(m_pixelConstantBuffer);
-    memcpy(pcb, &m_pixelCBCopy, sizeof(m_pixelCBCopy));
-    device->Unmap(m_pixelConstantBuffer);
+        //device->PushRasteriserState(m_rasteriserState);
+        device->PushBlendState(m_blendState);
 
-    device->SetVertexConstantBuffer(Device::VertexConstantBufferID_PostProcess, m_vertexConstantBuffer);
-    device->SetPixelConstantBuffer(Device::PixelConstantBufferID_PostProcess, m_pixelConstantBuffer);
+        VertexCB* vcb = (VertexCB*)device->Map(m_vertexConstantBuffer);
+        memcpy(vcb, &m_vertexCBCopy, sizeof(m_vertexCBCopy));
+        device->Unmap(m_vertexConstantBuffer);
 
-    device->SetVertexShader(m_vertexShader);
-    device->SetPixelShader(m_pixelShader);
+        PixelCB* pcb = (PixelCB*)device->Map(m_pixelConstantBuffer);
+        memcpy(pcb, &m_pixelCBCopy, sizeof(m_pixelCBCopy));
+        device->Unmap(m_pixelConstantBuffer);
 
-    device->SetVertexBuffer(m_vertexBuffer);
+        device->SetVertexConstantBuffer(Device::VertexConstantBufferID_PostProcess, m_vertexConstantBuffer);
+        device->SetPixelConstantBuffer(Device::PixelConstantBufferID_PostProcess, m_pixelConstantBuffer);
 
-    device->SetPixelShaderResource(0, m_waterTexture, m_sampler);
-	device->SetPixelShaderResource(1, source, m_sampler);
+        device->SetVertexShader(m_vertexShader);
+        device->SetPixelShader(m_pixelShader);
 
-    device->SetVertexShaderResource(2, m_waterNormal, m_sampler); // move to landscape?
+        device->SetVertexBuffer(m_vertexBuffer);
 
-    device->SetIndexBuffer(m_indexBuffer);
+        device->SetPixelShaderResource(0, m_waterTexture, m_sampler);
+        device->SetPixelShaderResource(1, source, m_sampler);
+        device->SetPixelShaderResource(2, m_linearDepth, m_sampler);
 
-    device->SetTopology(Device::Topology_TriStrip);
-    device->DrawIndexed((UINT)m_numIndices, 0, 0);
+        device->SetVertexShaderResource(2, m_waterNormal, m_sampler); // move to landscape?
 
-    device->PopBlendState();
-    //device->PopRasteriserState();
-#endif
+        device->SetIndexBuffer(m_indexBuffer);
+
+        device->SetTopology(Device::Topology_TriStrip);
+        device->DrawIndexed((UINT)m_numIndices, 0, 0);
+
+        device->PopBlendState();
+        //device->PopRasteriserState();
+    }
 
     //
 

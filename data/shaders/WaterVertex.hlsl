@@ -90,12 +90,12 @@ VertexOut main( VertexIn input )
     float2 uv = input.uv;
     float3 normal = Sample(uv);
 
-    input.pos.y = g_seaLevel;
-    input.pos.y += (1.0f - normal.y) * g_amplitude;
+    float4 pos = float4(input.pos, 1);
+    pos.y = g_seaLevel;
+    pos.y += (1.0f - normal.y) * g_amplitude;
 
-    output.pos = float4(input.pos, 1);
-    output.pos = mul(output.pos, g_mWorldViewProjection);
-    output.posView = mul(output.pos, g_mWorldView);
+    output.pos = mul(pos, g_mWorldViewProjection);
+    output.posView = mul(pos, g_mWorldView);
 
     //
     output.normal = mul(normal, (float3x3)g_mWorldView);
@@ -106,7 +106,7 @@ VertexOut main( VertexIn input )
     // opacity
     float groundHeight = SampleGround(input.uv);
     
-    output.opacity = saturate((input.pos.y - groundHeight) / g_opacityControl + g_opacityBoost);
+    output.opacity = saturate((pos.y - groundHeight) / g_opacityControl + g_opacityBoost);
 
     // inland
     output.inland = 1.0f - g_roughnessTexture.SampleLevel(g_roughnessSampler, input.uv, 0).r;

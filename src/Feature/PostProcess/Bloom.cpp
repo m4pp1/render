@@ -60,7 +60,14 @@ void Bloom::Render(Device* device, Texture* source, Texture* target)
     device->PopDebugEvent();
 
     device->PushDebugEvent("Add");
+#if 0
     device->CopyTexture(source, target); // bit lame: hopefully we can get effect stack to support effects like this, where we effectively don't need a target
+#else
+    Texture* mrt[] = { target };
+    device->SetRenderTargets(mrt, ARRAY_SIZE(mrt), NULL);
+    device->SetPixelShaderResource(0, source, m_blurTextureSampler);
+    device->RenderFullScreenShader(Device::FullScreenShader_Copy);
+#endif
     Add(device, m_vOutput, target);
     device->PopDebugEvent();
 

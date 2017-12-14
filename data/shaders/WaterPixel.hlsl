@@ -8,8 +8,7 @@ cbuffer cbData : register(b4)
     float       g_inlandLumBoost;
     float2      g_oneOverScreenSize;
     float       g_refractScale;
-    float       g_distScaleMul;
-    float       g_distScaleAdd;
+    float       g_distScaleDiv;
 };
 
 struct PixelIn
@@ -34,7 +33,10 @@ SamplerState g_waterColourSampler : register(s0);
 Texture2D    g_backgroundTexture : register(t1);
 SamplerState g_backgroundSampler : register(s1);
 
-PixelOut main(PixelIn input) : SV_TARGET
+Texture2D    g_depthTexture : register(t2);
+SamplerState g_depthSampler : register(s2);
+
+PixelOut main(PixelIn input)
 {
     PixelOut output;
 
@@ -49,13 +51,14 @@ PixelOut main(PixelIn input) : SV_TARGET
 
 #if 1
     float4 background = g_backgroundTexture.Sample(g_backgroundSampler, refractPos);
-    float4 water = g_waterColourTexture.Sample(g_waterColourSampler, input.uv);
+    float4 water = /*float4(g_colourMul,1);*/g_waterColourTexture.Sample(g_waterColourSampler, input.uv);
+    float depth = g_depthTexture.Sample(g_depthSampler, screenPos.xy).r;
 
-    float distScale = input.posView.w;
-    distScale = saturate((distScale * g_distScaleMul) + g_distScaleAdd);
+    float distScale = depth - input.posView.z;
+    distScale = saturate(distScale / g_distScaleDiv);
 
     float4 diffuse;
-    diffuse.rgb = (background.rgb * (1.0f - distScale)) + (water * distScale);
+    diffuse.rgb = (background.rgb * (1.0f - distScale)) + (water.rgb * distScale);
     diffuse.a = 1.0f;
 
     float3 colour = ApplyLighting(
@@ -67,7 +70,10 @@ PixelOut main(PixelIn input) : SV_TARGET
 
     output.colour = float4(colour, diffuse.a);
 #else
-    output.colour = float4(input.normal.xyz, 1);
+    float oldDepth = g_depthTexture.Sample(g_depthSampler, screenPos.xy).r;
+    float newDepth = input.posView.z;
+
+    output.colour = float4(oldDepth, newDepth, 0, 1);
 #endif
     output.normal = float4(input.normal, 1);
 
