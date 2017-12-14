@@ -125,7 +125,7 @@ Water::Water(Device * device)
     m_vertexConstantBuffer = device->CreateConstantBuffer(ResourceName("WaterVCB"), NULL, sizeof(VertexCB), true);
 
     m_vertexCBCopy.m_seaLevel = 0.16f;
-    m_vertexCBCopy.m_amplitude = 20.0f;
+    m_vertexCBCopy.m_amplitude = 10.0f;
     m_vertexCBCopy.m_roughFrequency = 0.05f;
     m_vertexCBCopy.m_roughAmplitude = 0.95f;
     m_vertexCBCopy.m_frequency = 3.0f;
@@ -163,7 +163,7 @@ Water::Water(Device * device)
     m_pixelCBCopy.m_inlandLumBoost = 0.7f;
     m_pixelCBCopy.m_oneOverScreenSize = DirectX::XMFLOAT2(1.0f / device->GetWidth(), 1.0f / device->GetHeight());
     m_pixelCBCopy.m_refractScale = 24.0f;
-    m_pixelCBCopy.m_distScaleDiv = 0.15f;
+    m_pixelCBCopy.m_distScaleDiv = 0.2f;
 
     // tweakables
     RegisterRangedFloat("Landscape.Water.SeaLevel",  m_vertexCBCopy.m_seaLevel, 0.0f, 10.0f);
