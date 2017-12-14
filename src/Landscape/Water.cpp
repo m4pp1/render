@@ -228,7 +228,7 @@ void Water::Render(Device * device, Texture* source, Texture* target)
 #if 1
 	// set targets
     device->ClearShaderResources(); // warning fix
-	Texture* mrt[] = { target };
+	Texture* mrt[] = { target, device->GetDeferredNormalsTexture() };
 	device->SetRenderTargets(mrt, ARRAY_SIZE(mrt), device->GetDepthStencilTexture());
 
     //device->PushRasteriserState(m_rasteriserState);

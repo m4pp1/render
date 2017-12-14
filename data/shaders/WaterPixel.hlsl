@@ -22,14 +22,22 @@ struct PixelIn
     float       inland  : TEXCOORD3;
 };
 
+struct PixelOut
+{
+    float4 colour : SV_TARGET0;
+    float4 normal : SV_TARGET1;
+};
+
 Texture2D    g_waterColourTexture : register(t0);
 SamplerState g_waterColourSampler : register(s0);
 
 Texture2D    g_backgroundTexture : register(t1);
 SamplerState g_backgroundSampler : register(s1);
 
-float4 main(PixelIn input) : SV_TARGET
+PixelOut main(PixelIn input) : SV_TARGET
 {
+    PixelOut output;
+
     input.normal = normalize(input.normal);
 
     float4 screenPos = input.pos;
@@ -57,8 +65,11 @@ float4 main(PixelIn input) : SV_TARGET
         g_specular.rgb,
         g_specular.a);
 
-    return float4(colour, diffuse.a);
+    output.colour = float4(colour, diffuse.a);
 #else
-    return float4(input.normal.xyz, 1);
+    output.colour = float4(input.normal.xyz, 1);
 #endif
+    output.normal = float4(input.normal, 1);
+
+    return output;
 }

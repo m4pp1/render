@@ -1451,6 +1451,11 @@ Texture* Device::GetDepthStencilTexture() const
     return m_depthStencilTexture;
 }
 
+Texture* Device::GetDeferredNormalsTexture() const
+{
+    return m_deferredLighting->GetNormal();
+}
+
 // TODO: anything called BeginFrame() should really be called BeginView(), same applies to PerFrame stuff
 void Device::BeginFrame()
 {
