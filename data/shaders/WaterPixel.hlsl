@@ -45,17 +45,20 @@ PixelOut main(PixelIn input)
     float4 screenPos = input.pos;
     screenPos.xy *= g_oneOverScreenSize;
 
+    // calculate blend
+    float terrainDepth = g_depthTexture.Sample(g_depthSampler, screenPos.xy).r;
+    float waterDepth = input.posView.z;
+    float distScale = terrainDepth - waterDepth;
+    distScale = saturate(distScale / g_distScaleDiv);
+
+    //
     float2 proj = screenPos.xy;
-    float2 refract = (input.normal.xz * g_oneOverScreenSize) * g_refractScale;
+    float2 refract = (input.normal.xz * g_oneOverScreenSize) * g_refractScale * distScale;
     float2 refractPos = proj + refract;
 
 #if 1
     float4 background = g_backgroundTexture.Sample(g_backgroundSampler, refractPos);
     float4 water = /*float4(g_colourMul,1);*/g_waterColourTexture.Sample(g_waterColourSampler, input.uv);
-    float depth = g_depthTexture.Sample(g_depthSampler, screenPos.xy).r;
-
-    float distScale = depth - input.posView.z;
-    distScale = saturate(distScale / g_distScaleDiv);
 
     float4 diffuse;
     diffuse.rgb = (background.rgb * (1.0f - distScale)) + (water.rgb * distScale);
