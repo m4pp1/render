@@ -45,7 +45,7 @@ SSAO::SSAO(Device* device, Texture* depthTexture, Texture* normalTexture)
     m_cbCopy.g_scale = 1.0f;
     m_cbCopy.g_bias = 0.73f;//0.01f;
     m_cbCopy.g_sampleRadius = 2.0f;//0.05f; (this is already divided by z, so it probably doesn't need to be so small)
-    m_cbCopy.g_intensity = 0.7f;
+    m_cbCopy.g_intensity = 0.32f;
 
     RegisterRangedFloat("PostProc.SSAO.sampleRadius (radius around the point to sample, will be divided by z)", m_cbCopy.g_sampleRadius, 0.01f, 2);
     RegisterRangedFloat("PostProc.SSAO.bias (higher values reduce use of normal)", m_cbCopy.g_bias, 0, 1);

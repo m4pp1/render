@@ -130,7 +130,7 @@ Water::Water(Device * device)
     m_vertexCBCopy.m_roughAmplitude = 0.95f;
     m_vertexCBCopy.m_frequency = 3.0f;
     m_vertexCBCopy.m_time = 0.0f;
-    m_vertexCBCopy.m_tiling = 9.35f;
+    m_vertexCBCopy.m_tiling = 30.0f;
     m_vertexCBCopy.m_roughnessBoost = 0.29f;
     m_vertexCBCopy.m_opacityControl = 0.18f;
     m_vertexCBCopy.m_opacityBoost = 0.8f;
@@ -139,8 +139,8 @@ Water::Water(Device * device)
     m_vertexCBCopy.m_waterSpeed = 0.1f;
     m_vertexCBCopy.m_waterNormalY = 1.16f;
     // tile
-    m_vertexCBCopy.m_waterVars[0].x = 2.0f;
-    m_vertexCBCopy.m_waterVars[1].x = 0.75f;
+    m_vertexCBCopy.m_waterVars[0].x = 4.0f;
+    m_vertexCBCopy.m_waterVars[1].x = 1.75f;
     if (NumWaterLayer > 2) 
         m_vertexCBCopy.m_waterVars[2].x = 0.05f;
     // ampl
@@ -191,7 +191,7 @@ Water::Water(Device * device)
         RegisterRangedFloat(a, m_vertexCBCopy.m_waterVars[i].z, 0.0f, 0.1f);
     }
 
-    //RegisterRangedFloat3("Landscape.Water.ColourMul", m_pixelCBCopy.m_colourMul, TweakClass::AxisType_RGB, 0, 1);
+    RegisterRangedFloat3("Landscape.Water.ColourMul", m_pixelCBCopy.m_colourMul, TweakClass::AxisType_RGB, 0, 1);
     RegisterRangedFloat3("Landscape.Water.SpecColour", m_pixelCBCopy.m_specularRGB, TweakClass::AxisType_RGB, 0, 1);
     RegisterRangedFloat("Landscape.Water.SpecPower", m_pixelCBCopy.m_specularPower, 0, 1000.0f);
     //RegisterRangedFloat("Landscape.Water.InlandLumBoost", m_pixelCBCopy.m_inlandLumBoost, 0, 1.0f);

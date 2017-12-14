@@ -192,7 +192,7 @@ Device::Device(HWND hWnd, const unsigned int width, const unsigned int height, c
 
     #ifdef USE_SSAO
     assert(m_deferredLighting);
-    m_effectStack->AddPostProcess(this, new SSAO(this, m_depthStencilTexture, m_deferredLighting->GetNormal()), true);
+    m_effectStack->AddPostProcess(this, new SSAO(this, m_depthStencilTexture, m_deferredLighting->GetNormal()), 0);
     #endif
 
     #ifdef ANTI_ALIAS
