@@ -58,7 +58,7 @@ PixelOut main(PixelIn input)
 
 #if 1
     float4 background = g_backgroundTexture.Sample(g_backgroundSampler, refractPos);
-    float4 water = /*float4(g_colourMul,1);*/g_waterColourTexture.Sample(g_waterColourSampler, input.uv);
+    float4 water = g_waterColourTexture.Sample(g_waterColourSampler, input.uv) * float4(g_colourMul, 1);
 
     float4 diffuse;
     diffuse.rgb = (background.rgb * (1.0f - distScale)) + (water.rgb * distScale);
