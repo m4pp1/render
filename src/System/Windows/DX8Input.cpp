@@ -5,7 +5,7 @@
 
 //
 
-//#define DEBUG_LOG_JOYSTICK
+#define DEBUG_LOG_JOYSTICK
 //#define DEBUG_LOG_KEYBOARD_MOUSE
 
 //
@@ -330,16 +330,19 @@ void Input::Update()
         DeadZone(state.lY);
         DeadZone(state.lRx);
         DeadZone(state.lRy);
+        DeadZone(state.lZ);
 
         g_state.m_padLX = float(state.lX) / 1000.0f;
         g_state.m_padLY = float(state.lY) / 1000.0f;
         g_state.m_padRX = float(state.lRx) / 1000.0f;
         g_state.m_padRY = float(state.lRy) / 1000.0f;
+
+        g_state.m_padShoulder = float(state.lZ) / 1000.0f;
     }
 
     #ifdef DEBUG_LOG_JOYSTICK
-    Log("lX:%d, lY:%d lRx:%d lRy:%d\n", state.lX, state.lY, state.lRx, state.lRy);
-    Log("%.04f, %.04f %.04f %.04f\n", g_state.m_padLX, g_state.m_padLY, g_state.m_padRX, g_state.m_padRY);
+    Log("lX:%d,lY:%d lRx:%d,lRy:%d\n", state.lX, state.lY, state.lRx, state.lRy);
+    Log("%.04f, %.04f %.04f,%.04f %.04f\n", g_state.m_padLX, g_state.m_padLY, g_state.m_padRX, g_state.m_padRY, g_state.m_padShoulder);
     #endif
 
     #ifdef DEBUG_LOG_KEYBOARD_MOUSE

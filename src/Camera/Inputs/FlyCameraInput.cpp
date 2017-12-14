@@ -79,7 +79,9 @@ void FlyCameraInput::UpdateVarsFromInputs(const Input::State& state, Camera* cam
     DirectX::XMStoreFloat3(&m_cameraRight, rot.r[0]);
 
     DirectX::XMFLOAT3 move;
+    DirectX::XMFLOAT3 absMove;
     move.x = move.y = move.z = 0;
+    absMove.x = absMove.y = absMove.z = 0;
 
     move.x += state.m_padRX * commonData.m_moveSpeed;
     move.z -= state.m_padRY * commonData.m_moveSpeed;
@@ -98,11 +100,14 @@ void FlyCameraInput::UpdateVarsFromInputs(const Input::State& state, Camera* cam
 
     move.z += state.m_mouseWheel * commonData.m_moveSpeed;
 
+    absMove.y -= state.m_padShoulder * commonData.m_moveSpeed;
+
     DirectX::XMMATRIX viewMatrix = DirectX::XMMatrixInverse(NULL, camera->GetViewMatrix());
     viewMatrix.r[3] = DirectX::g_XMIdentityR3;
     DirectX::XMVECTOR moveWorld = DirectX::XMVector4Transform(DirectX::XMLoadFloat3(&move), viewMatrix);
 
     moveWorld = DirectX::XMVectorAdd(moveWorld, DirectX::XMLoadFloat3(&m_cameraPos));
+    moveWorld = DirectX::XMVectorAdd(moveWorld, DirectX::XMLoadFloat3(&absMove));
     DirectX::XMStoreFloat3(&m_cameraPos, moveWorld);
 }
 

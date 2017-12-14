@@ -12,6 +12,7 @@ namespace Input
         float               m_padLY;
         float               m_padRX;
         float               m_padRY;
+        float               m_padShoulder;
 
         int                 m_mouseMoveX;
         int                 m_mouseMoveY;
