@@ -37,7 +37,8 @@
 #include "Feature/PostProcess/AntiAlias.h"
 #include "Feature/PostProcess/Bloom.h"
 #include "Feature/PostProcess/ChromaticShift.h"
-#include "Feature/PostProcess/Toon.h"
+#include "Feature/PostProcess/ToonShading.h"
+#include "Feature/PostProcess/ToonOutline.h"
 #include "Feature/PostProcess/ToneMap.h"
 #include "Feature/PostProcess/SSAO.h"
 #include "Feature/PostProcess/GodRays.h"
@@ -183,14 +184,15 @@ Device::Device(HWND hWnd, const unsigned int width, const unsigned int height, c
     m_toneMap = new ToneMap(this); // nb. will be deleted by EffectStack
     m_effectStack->AddPostProcess(this, m_toneMap);
 
+    #ifdef TOON
+    assert(m_deferredLighting);
+    ToonShading* toonShading = new ToonShading(this, m_deferredLighting->GetDiffuse());
+    m_effectStack->AddPostProcess(this, toonShading, PostProcessStack::Flag_StartDisabled);
+    #endif
+
     #ifdef USE_SSAO
     assert(m_deferredLighting);
     m_effectStack->AddPostProcess(this, new SSAO(this, m_depthStencilTexture, m_deferredLighting->GetNormal()), true);
-    #endif
-
-    #ifdef TOON
-    assert(m_deferredLighting);
-    m_effectStack->AddPostProcess(this, new Toon(this, m_deferredLighting->GetDiffuse(), m_deferredLighting->GetNormal(), m_depthStencilTexture), PostProcessStack::Flag_StartDisabled);
     #endif
 
     #ifdef ANTI_ALIAS
@@ -206,6 +208,11 @@ Device::Device(HWND hWnd, const unsigned int width, const unsigned int height, c
     assert(m_deferredLighting);
     m_godRays = new GodRays(this, m_depthStencilTexture); // nb. will be deleted by EffectStack
     m_effectStack->AddPostProcess(this, m_godRays, PostProcessStack::Flag_StartDisabled);
+    #endif
+
+    #ifdef TOON
+    assert(m_deferredLighting);
+    m_effectStack->AddPostProcess(this, new ToonOutline(this, toonShading, m_deferredLighting->GetNormal(), m_depthStencilTexture), PostProcessStack::Flag_NoTweakGroup);
     #endif
 
     #ifdef CHROMATIC_SHIFT

@@ -11,6 +11,7 @@ class PostProcessStack : public TweakClass
 {
 public:
 	static const int Flag_StartDisabled = 0x01;
+    static const int Flag_NoTweakGroup  = 0x02;
 
     PostProcessStack(Texture* backBuffer);
     ~PostProcessStack();

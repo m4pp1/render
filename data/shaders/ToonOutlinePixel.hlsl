@@ -1,19 +1,13 @@
 #include "Lighting.hlsl"
 
-Texture2D    g_lightingTexture : register(t0);
-SamplerState g_lightingSampler : register(s0);
+Texture2D    g_colourTexture : register(t0);
+SamplerState g_colourSampler : register(s0);
 
-Texture2D    g_diffuseTexture : register(t1);
-SamplerState g_diffuseSampler : register(s1);
+Texture2D    g_normalTexture : register(t1);
+SamplerState g_normalSampler : register(s1);
 
-Texture2D    g_normalTexture : register(t2);
-SamplerState g_normalSampler : register(s2);
-
-Texture2D    g_depthTexture : register(t3);
-SamplerState g_depthSampler : register(s3);
-
-Texture2D    g_toonLumTexture : register(t4);
-SamplerState g_toonLumSampler : register(s4);
+Texture2D    g_depthTexture : register(t2);
+SamplerState g_depthSampler : register(s2);
 
 cbuffer cbEffect : register(b4)
 {
@@ -77,37 +71,16 @@ float neighbourSampleR(Texture2D tex, SamplerState samp, float2 uv)
     return factor;
 }
 
-static const float3 LUM_CONVERT = float3(0.299f, 0.587f, 0.114f);
-
-float toon(float lumIn)
-{
-    return g_toonLumTexture.Sample(g_toonLumSampler, float2(lumIn, 0)).r;
-}
-
 float4 main(PS_INPUT Input) : SV_TARGET
 {
-    float3 colour;
-
-    // main toon shading
-
-    float3 litColour = g_lightingTexture.Sample(g_lightingSampler, Input.uv).rgb;
-    float3 difColour = g_diffuseTexture.Sample(g_diffuseSampler, Input.uv).rgb;
-    float litLum = dot(litColour, LUM_CONVERT);
-    float difLum = dot(difColour, LUM_CONVERT);
-    float lum = litLum / difLum;
-
-    lum = toon(lum);
-
-    colour = difColour * lum;
-
-    // outline
+    float4 colour = g_colourTexture.Sample(g_colourSampler, Input.uv);
 
     float factor = 0;
     factor += neighbourSampleRGB(g_normalTexture, g_normalSampler, Input.uv) * g_normalMult;
     factor += neighbourSampleR(g_depthTexture, g_depthSampler, Input.uv) * g_depthMult;
 
     if (factor > g_outlineThreshold)
-        colour = float3(0, 0, 0); // 1,1,1 also looks okay, but obviously blooms
+        colour = float4(0, 0, 0, 0); // 1,1,1 also looks okay
 
-    return float4(colour, 1);
+    return colour;
 }

@@ -53,13 +53,16 @@ void PostProcessStack::AddPostProcess(Device* device, PostProcess* effect, const
 		m_stack.push_back(item);
 
     #ifdef TWEAK_ENABLED
-    std::string tweakName = "PostProc.";
-    tweakName.append(effect->GetName());
-    tweakName.append(".Enabled");
-    tweakName.append(" (enable this pass)");
+    if ((flags & Flag_NoTweakGroup) == 0)
+    {
+        std::string tweakName = "PostProc.";
+        tweakName.append(effect->GetName());
+        tweakName.append(".Enabled");
+        tweakName.append(" (enable this pass)");
 
-    StackItem& pushedItem = m_stack.back();
-    RegisterBool(tweakName.c_str(), effect->m_enabled);
+        StackItem& pushedItem = m_stack.back();
+        RegisterBool(tweakName.c_str(), effect->m_enabled);
+    }
     #endif
 }
 

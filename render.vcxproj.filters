@@ -317,9 +317,6 @@
     <ClCompile Include="src\Feature\PostProcess\PostProcessStack.cpp">
       <Filter>Renderer\Feature\PostProcess</Filter>
     </ClCompile>
-    <ClCompile Include="src\Feature\PostProcess\Toon.cpp">
-      <Filter>Renderer\Feature\PostProcess</Filter>
-    </ClCompile>
     <ClCompile Include="src\contrib\DirectXTex\src\DirectXTexDDS.cpp">
       <Filter>contrib\DirectXTex\Src</Filter>
     </ClCompile>
@@ -428,6 +425,12 @@
     </ClCompile>
     <ClCompile Include="src\Loader\W2Mesh\W2MeshXBM.cpp">
       <Filter>Renderer\Loader\W2Mesh</Filter>
+    </ClCompile>
+    <ClCompile Include="src\Feature\PostProcess\ToonShading.cpp">
+      <Filter>Renderer\Feature\PostProcess</Filter>
+    </ClCompile>
+    <ClCompile Include="src\Feature\PostProcess\ToonOutline.cpp">
+      <Filter>Renderer\Feature\PostProcess</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
@@ -791,9 +794,6 @@
     <ClInclude Include="src\Feature\PostProcess\PostProcessStack.h">
       <Filter>Renderer\Feature\PostProcess</Filter>
     </ClInclude>
-    <ClInclude Include="src\Feature\PostProcess\Toon.h">
-      <Filter>Renderer\Feature\PostProcess</Filter>
-    </ClInclude>
     <ClInclude Include="src\contrib\DirectXTex\src\DDS.h">
       <Filter>contrib\DirectXTex\Src</Filter>
     </ClInclude>
@@ -924,6 +924,12 @@
     <ClInclude Include="src\Loader\W2Mesh\W2MeshXBM.h">
       <Filter>Renderer\Loader\W2Mesh</Filter>
     </ClInclude>
+    <ClInclude Include="src\Feature\PostProcess\ToonShading.h">
+      <Filter>Renderer\Feature\PostProcess</Filter>
+    </ClInclude>
+    <ClInclude Include="src\Feature\PostProcess\ToonOutline.h">
+      <Filter>Renderer\Feature\PostProcess</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <None Include="src\contrib\assimp\include\color4.inl">
@@ -991,9 +997,6 @@
     <FxCompile Include="data\shaders\ToneMapPixel.hlsl">
       <Filter>Shaders\PostProc</Filter>
     </FxCompile>
-    <FxCompile Include="data\shaders\ToonPixel.hlsl">
-      <Filter>Shaders\PostProc</Filter>
-    </FxCompile>
     <FxCompile Include="data\shaders\SSAOPixel.hlsl">
       <Filter>Shaders\PostProc</Filter>
     </FxCompile>
@@ -1022,6 +1025,12 @@
       <Filter>Shaders\PostProc</Filter>
     </FxCompile>
     <FxCompile Include="data\shaders\GodRaysPixel.hlsl">
+      <Filter>Shaders\PostProc</Filter>
+    </FxCompile>
+    <FxCompile Include="data\shaders\ToonOutlinePixel.hlsl">
+      <Filter>Shaders\PostProc</Filter>
+    </FxCompile>
+    <FxCompile Include="data\shaders\ToonShadingPixel.hlsl">
       <Filter>Shaders\PostProc</Filter>
     </FxCompile>
   </ItemGroup>
