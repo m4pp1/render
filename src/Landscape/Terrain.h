@@ -3,6 +3,8 @@
 
 #include "Tweak/TweakClass.h"
 
+#define TERRAIN_DYNAMIC_BLENDS
+
 class Device;
 class Texture;
 class TextureSampler;
@@ -57,6 +59,12 @@ private:
     {
         float               m_forceRockAngle;
         DirectX::XMFLOAT3   m_mudNoiseTiling;
+#ifdef TERRAIN_DYNAMIC_BLENDS
+        float               m_startSand;
+        float               m_startGrass;
+        float               m_startRock;
+        float               m_startSnow;
+#endif
     };
 
     Texture*        m_waterTexture;

@@ -60,6 +60,10 @@ Terrain::Terrain(Device* device)
     pixelSetup.AddDefine("SPECULAR_LIGHTING", "1");
 #endif
 
+#ifdef TERRAIN_DYNAMIC_BLENDS
+    pixelSetup.AddDefine("TERRAIN_DYNAMIC_BLENDS", "1");
+#endif
+
     std::unique_ptr<ShaderCode> vertexShaderCode = std::unique_ptr<ShaderCode>(device->Compile(vertexSetup));
     std::unique_ptr<ShaderCode> pixelShaderCode = std::unique_ptr<ShaderCode>(device->Compile(pixelSetup));
 
@@ -149,6 +153,18 @@ Terrain::Terrain(Device* device)
     RegisterRangedFloat("Landscape.Terrain.TileRock", m_vertexCBCopy.m_textureTiling[BlendTexture_Rock], 1.0f, 8.0f);
     RegisterRangedFloat("Landscape.Terrain.TileSnow", m_vertexCBCopy.m_textureTiling[BlendTexture_Snow], 1.0f, 8.0f);
     RegisterRangedFloat("Landscape.Terrain.TileMud", m_vertexCBCopy.m_textureTiling[BlendTexture_Mud], 1.0f, 8.0f);
+
+#ifdef TERRAIN_DYNAMIC_BLENDS
+    m_pixelCBCopy.m_startSand = 0.21f;
+    m_pixelCBCopy.m_startGrass = 0.31f;
+    m_pixelCBCopy.m_startRock = 0.56f;
+    m_pixelCBCopy.m_startSnow = 0.875f;
+
+    RegisterRangedFloat("Landscape.Terrain.HeightSand", m_pixelCBCopy.m_startSand, 0.0f, 1.0f);
+    RegisterRangedFloat("Landscape.Terrain.HeightGrass", m_pixelCBCopy.m_startGrass, 0.0f, 1.0f);
+    RegisterRangedFloat("Landscape.Terrain.HeightRock", m_pixelCBCopy.m_startRock, 0.0f, 1.0f);
+    RegisterRangedFloat("Landscape.Terrain.HeightSnow", m_pixelCBCopy.m_startSnow, 0.0f, 1.0f);
+#endif
 
     RegisterRangedFloat("Landscape.Terrain.ForceRockAngle", m_pixelCBCopy.m_forceRockAngle, 0.0f, 1.0f);
     RegisterRangedFloat3("Landscape.Terrain.MudNoiseTiling", m_pixelCBCopy.m_mudNoiseTiling, TweakClass::AxisType_XYZ, 0.0f, 1.0f);

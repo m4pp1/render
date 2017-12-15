@@ -6,6 +6,13 @@ cbuffer cbData : register(b4)
 {
     float       g_forceRockAngle;
     float3      g_mudNoiseTiling;
+
+#ifdef TERRAIN_DYNAMIC_BLENDS // define set from cpp
+    float       g_startSand;
+    float       g_startGrass;
+    float       g_startRock;
+    float       g_startSnow;
+#endif
 };
 
 static const float g_transition = 0.1f;
@@ -114,10 +121,13 @@ PS_OUTPUT main(PixelIn Input)
     float4 colourSnow  = float4(1, 1, 1, 1);
     #endif
 
+#ifdef TERRAIN_DYNAMIC_BLENDS
+#else
     float g_startSand = 0.21f;
     float g_startGrass = 0.31f;
     float g_startRock = 0.56f;
     float g_startSnow = 0.875f;
+#endif
 
     float g_widthSand  = (g_startGrass - g_startSand);
     float g_widthGrass = (g_startRock  - g_startGrass);
