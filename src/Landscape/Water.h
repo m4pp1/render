@@ -36,23 +36,15 @@ private:
 
     struct VertexCB
     {
-        float       m_seaLevel;
-        float       m_amplitude;
-        float       m_frequency;
-        float       m_roughFrequency;
-
-        float       m_roughAmplitude;
-        float       m_time;
-        float       m_tiling;
-        float       m_roughnessBoost;
-
-        float       m_opacityControl;
-        float       m_opacityBoost;
-        DirectX::XMFLOAT2   m_pixelSize;
-
         DirectX::XMFLOAT4   m_waterVars[NumWaterLayer];
-        float       m_waterSpeed;
-        float       m_waterNormalY;
+
+        float               m_seaLevel;
+        float               m_amplitude;
+        float               m_time;
+        float               m_tiling;
+        float               m_roughnessBoost;
+        DirectX::XMFLOAT2   m_pixelSize;
+        float               m_waterNormalY;
     };
 
     struct PixelCB

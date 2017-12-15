@@ -11,22 +11,14 @@ static const int NumWaterLayer = 2;
 
 cbuffer cbData : register(b4)
 {
+    float4      g_waterVars[NumWaterLayer]; // any array is padded as if it's a float4, so we might as well use float4
+
     float       g_seaLevel;
     float       g_amplitude;
-    float       g_frequency;
-    float       g_roughFrequency;
-
-    float       g_roughAmplitude;
     float       g_time;
     float       g_tiling;
     float       g_roughnessBoost;
-
-    float       g_opacityControl;
-    float       g_opacityBoost;
     float2      g_pixelSize;
-
-    float4      g_waterVars[NumWaterLayer]; // any array is padded as if it's a float4, so we might as well use float4
-    float       g_waterSpeed;
     float       g_waterNormalY;
 };
 
@@ -41,9 +33,8 @@ struct VertexOut
     float4      pos     : SV_POSITION;
     float3      normal  : NORMAL;
     float2      uv      : TEXCOORD0;
-    float       opacity : TEXCOORD1;
-    float4      posView : TEXCOORD2;
-    float       inland  : TEXCOORD3;
+    float4      posView : TEXCOORD1;
+    float       inland  : TEXCOORD2;
 };
 
 float3 SampleLayer(float2 uv)
@@ -106,7 +97,7 @@ VertexOut main( VertexIn input )
     // opacity
     float groundHeight = SampleGround(input.uv);
     
-    output.opacity = saturate((pos.y - groundHeight) / g_opacityControl + g_opacityBoost);
+    //output.opacity = saturate((pos.y - groundHeight) / g_opacityControl + g_opacityBoost);
 
     // inland
     output.inland = 1.0f - g_roughnessTexture.SampleLevel(g_roughnessSampler, input.uv, 0).r;

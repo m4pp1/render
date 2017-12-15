@@ -16,9 +16,8 @@ struct PixelIn
     float4      pos     : SV_POSITION;
     float3      normal  : NORMAL;
     float2      uv      : TEXCOORD0;
-    float       opacity : TEXCOORD1;
-    float4      posView : TEXCOORD2;
-    float       inland  : TEXCOORD3;
+    float4      posView : TEXCOORD1;
+    float       inland  : TEXCOORD2;
 };
 
 struct PixelOut
