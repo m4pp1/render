@@ -168,7 +168,7 @@ ToneMap::ToneMap(Device* device)
     m_textureSampler = device->CreateTextureSampler(samplerSetup);
 
     m_cbCopy.m_maxLum = 0.65f;
-    m_cbCopy.m_lumContribution = 0.75f;
+    m_cbCopy.m_lumContribution = 0.5f;
 #ifdef HABLE
     m_cbCopy.m_a = 0.22f;//0.15f;
     m_cbCopy.m_b = 0.3f;// 0.5f;
