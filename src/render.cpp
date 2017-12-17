@@ -238,6 +238,11 @@ public:
         m_camera = new Camera();
         m_target = device->CreateRenderTarget(ResourceName("ReflectedTarget"), device->GetWidth(), device->GetHeight(), Device::RenderTargetFormat_BackBufferCompatible);
         m_landscape.SetReflectionTexture(m_target);
+
+        // clunky copy
+        Camera::PerspectiveVars cameraPerspectiveVars;
+        cameraPerspectiveVars.m_aspect = device->GetAspect();
+        m_camera->SetPerspectiveVars(cameraPerspectiveVars);
     }
 
     ~ReflectedScene()
