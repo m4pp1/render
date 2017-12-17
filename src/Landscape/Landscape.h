@@ -4,6 +4,7 @@
 #include "Tweak/TweakClass.h"
 
 class Device;
+class Camera;
 class Terrain;
 class Water;
 class Material;
@@ -24,6 +25,9 @@ public:
 
     void            Update(const float dt, const DirectX::XMFLOAT3& globalLightVector);
 
+    void            SetReflectionTexture(Texture* texture);
+    void            SetReflectionCamera(Device* device, Camera* camera);
+
     void            RenderSky(Device* device);
     void            RenderTerrain(Device* device);
 
@@ -32,6 +36,7 @@ public:
     void            RebuildAllShaders(Device* device);
 
     const DirectX::XMFLOAT3& GetSunPosition() const { return m_sunPosition; }
+    float           GetSeaLevel() const;
 
 private:
     void            RenderCommon(Device* device);

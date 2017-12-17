@@ -471,8 +471,6 @@ void DeferredLighting::ApplyLighting(Texture* lightTarget, Texture* depthStencil
 
     // restore the zbuffer
     m_device->ClearShaderResources();
-
-    m_device->PopDebugEvent();
 }
 
 // TODO: fix decl order

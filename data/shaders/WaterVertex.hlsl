@@ -3,7 +3,7 @@
 cbuffer cbPerObjectGeneric : register(b1)
 {
     matrix        g_mWorldViewProjection    : packoffset(c0);
-    matrix        g_mWorld                  : packoffset(c4); // previous is matrix, so c offset is 4
+    matrix        g_mWorld                  : packoffset(c4); // previous is matrix, so c offset is 4 (floats)
     matrix        g_mWorldView              : packoffset(c8);
 };
 
@@ -22,6 +22,11 @@ cbuffer cbData : register(b4)
     float       g_waterNormalY;
 };
 
+cbuffer cbReflection : register(b6) // VertexConstantBufferID_Reflection
+{
+    matrix      g_reflectionMatrix;
+}
+
 struct VertexIn
 {
     float3      pos     : POSITION;
@@ -35,6 +40,7 @@ struct VertexOut
     float2      uv      : TEXCOORD0;
     float4      posView : TEXCOORD1;
     float       inland  : TEXCOORD2;
+    float4      reflPosView : TEXCOORD3;
 };
 
 float3 SampleLayer(float2 uv)
@@ -89,14 +95,16 @@ VertexOut main( VertexIn input )
     output.posView = mul(pos, g_mWorldView);
 
     //
+    output.reflPosView = mul(pos, g_reflectionMatrix);
+
+    //
     output.normal = mul(normal, (float3x3)g_mWorldView);
 
     // uv
     output.uv = input.uv * g_tiling;
 
     // opacity
-    float groundHeight = SampleGround(input.uv);
-    
+    //float groundHeight = SampleGround(input.uv);
     //output.opacity = saturate((pos.y - groundHeight) / g_opacityControl + g_opacityBoost);
 
     // inland

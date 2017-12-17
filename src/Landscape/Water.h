@@ -4,6 +4,7 @@
 #include "Tweak/TweakClass.h"
 
 class Device;
+class Camera;
 class Texture;
 class TextureSampler;
 class VertexShader;
@@ -20,10 +21,15 @@ public:
     Water(Device* device);
     ~Water();
 
+    void SetReflectionTexture(Texture* texture);
+    void SetReflectionCamera(Device* device, DirectX::XMMATRIX worldMatrix, Camera* camera);
+
 	void Update(const float dt);
 	void Render(Device* device, Texture* source, Texture* target);
 
     void RebuildAllShaders(Device* device);
+
+    float GetSeaLevel() const;
 
 private:
     struct Vertex
@@ -59,12 +65,18 @@ private:
         float               m_distScaleDiv;
     };
 
+    struct ReflectionVertexCB
+    {
+        DirectX::XMMATRIX   m_reflectionMatrix;
+    };
+
 private:
     static int m_subDiv;
 
     Texture*        m_linearDepth;
     Texture*        m_waterTexture;
     Texture*        m_waterNormal;
+    Texture*        m_reflectionTexture;
     TextureSampler* m_sampler;
     
     VertexShader*   m_vertexShader;
@@ -73,6 +85,7 @@ private:
     VertexBuffer*	m_vertexBuffer;
     IndexBuffer*    m_indexBuffer;
 
+    ConstantBuffer* m_vertexReflectionConstantBuffer;
     ConstantBuffer* m_vertexConstantBuffer;
     ConstantBuffer* m_pixelConstantBuffer;
 

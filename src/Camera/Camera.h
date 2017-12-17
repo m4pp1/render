@@ -27,6 +27,7 @@ public:
 
     const DirectX::XMMATRIX& GetViewMatrix() const { return m_viewMatrix; }
     const DirectX::XMVECTOR& GetEyePos() const { return m_eyePos; }
+    const DirectX::XMVECTOR& GetAtPos() const { return m_atPos; }
     const DirectX::XMMATRIX& GetPerspectiveMatrix() const { return m_perspectiveMatrix; }
     float GetZNear() const { return m_zNear; }
     float GetZFar() const { return m_zFar; }
@@ -35,6 +36,6 @@ public:
 private:
     DirectX::XMMATRIX m_viewMatrix;
     DirectX::XMMATRIX m_perspectiveMatrix;
-    DirectX::XMVECTOR m_eyePos;
+    DirectX::XMVECTOR m_eyePos, m_atPos;
     float m_zNear, m_zFar, m_aspect;
 };

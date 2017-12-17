@@ -18,6 +18,7 @@ struct PixelIn
     float2      uv      : TEXCOORD0;
     float4      posView : TEXCOORD1;
     float       inland  : TEXCOORD2;
+    float4      reflPosView : TEXCOORD3;
 };
 
 struct PixelOut
@@ -34,6 +35,9 @@ SamplerState g_backgroundSampler : register(s1);
 
 Texture2D    g_depthTexture : register(t2);
 SamplerState g_depthSampler : register(s2);
+
+Texture2D    g_reflectionTexture : register(t3);
+SamplerState g_reflectionSampler : register(s3);
 
 PixelOut main(PixelIn input)
 {
@@ -55,7 +59,7 @@ PixelOut main(PixelIn input)
     float2 refract = (input.normal.xz * g_oneOverScreenSize) * g_refractScale * distScale;
     float2 refractPos = proj + refract;
 
-#if 1
+#if 0
     float4 background = g_backgroundTexture.Sample(g_backgroundSampler, refractPos);
     float4 water = g_waterColourTexture.Sample(g_waterColourSampler, input.uv) * float4(g_colourMul, 1);
 
@@ -71,11 +75,19 @@ PixelOut main(PixelIn input)
         g_specular.a);
 
     output.colour = float4(colour, diffuse.a);
-#else
+#elif 0
     float oldDepth = g_depthTexture.Sample(g_depthSampler, screenPos.xy).r;
     float newDepth = input.posView.z;
 
     output.colour = float4(oldDepth, newDepth, 0, 1);
+#elif 0
+    float2 reflectedUV = float2(screenPos.x, 1.0f - screenPos.y);
+    output.colour = g_reflectionTexture.Sample(g_reflectionSampler, reflectedUV);
+#else
+    float2 reflectedUV;
+    reflectedUV.x = (( input.reflPosView.x / input.reflPosView.w) * 0.5f) + 0.5f;
+    reflectedUV.y = ((-input.reflPosView.y / input.reflPosView.w) * 0.5f) + 0.5f;
+    output.colour = g_reflectionTexture.Sample(g_reflectionSampler, reflectedUV);
 #endif
     output.normal = float4(input.normal, 1);
 

@@ -47,6 +47,11 @@
 #include "contrib/DirectXTex/src/WICTextureLoader.h" // something portable accross win7 to win10 which also supports jpg
 #include "contrib/DirectXTex/src/DirectXTex.h"
 
+#ifdef NDEBUG
+#else
+    #define DEBUG_USE_DEBUG_MARKER_VECTOR // validation only
+#endif
+
 #pragma comment(lib, "D3D11.lib")
 
 const bool DeviceDebug_ReportLeaks = 1;
@@ -1464,6 +1469,15 @@ Texture* Device::GetDeferredNormalsTexture() const
     return m_deferredLighting->GetNormal();
 }
 
+DirectX::XMMATRIX Device::BuildWorldViewProjectionMatrix(const DirectX::XMMATRIX& worldMatrix, Camera* camera)
+{
+    PerObjectVertexConstantBuffer cb;
+
+    BuildPerObjectVertexConstantBuffer(&cb, worldMatrix, camera);
+
+    return cb.m_worldViewProjection;
+}
+
 // TODO: anything called BeginFrame() should really be called BeginView(), same applies to PerFrame stuff
 void Device::BeginFrame()
 {
@@ -1856,6 +1870,24 @@ void Device::RestoreGlobalLightingConstantBuffer()
     SetPixelConstantBuffer(PixelConstantBufferID_Lighting, m_lightingPixelConstantBuffer);
 }
 
+void Device::BuildPerObjectVertexConstantBuffer(PerObjectVertexConstantBuffer* cb, const DirectX::XMMATRIX& worldMatrix, Camera* camera)
+{
+    cb->m_world =
+        XMMatrixTranspose(m_worldMatrix);
+    cb->m_worldView =
+        XMMatrixTranspose(
+            m_worldMatrix *
+            camera->GetViewMatrix());
+    /*cb->m_worldViewProjection = DirectX::XMMatrixMultiply(m_worldMatrix,camera->GetViewMatrix());
+    cb->m_worldViewProjection = DirectX::XMMatrixMultiply(cb->m_worldViewProjection, camera->GetPerspectiveMatrix());
+    cb->m_worldViewProjection = XMMatrixTranspose(cb->m_worldViewProjection);*/
+    cb->m_worldViewProjection =
+        XMMatrixTranspose(
+            m_worldMatrix *
+            camera->GetViewMatrix() *
+            camera->GetPerspectiveMatrix());
+}
+
 void Device::SetPerObjectConstants(const DirectX::XMMATRIX& objectWorldMatrix)
 {
     m_worldMatrix = objectWorldMatrix;
@@ -1865,20 +1897,7 @@ void Device::SetPerObjectConstants(const DirectX::XMMATRIX& objectWorldMatrix)
     {
         ConstantBufferMapHelper<PerObjectVertexConstantBuffer> vertex(this, m_perObjectVertexConstantBuffer);
         PerObjectVertexConstantBuffer* cb = vertex.GetData();
-        cb->m_world = 
-            XMMatrixTranspose(m_worldMatrix);
-        cb->m_worldView =
-            XMMatrixTranspose(
-                m_worldMatrix *
-                camera->GetViewMatrix());
-        /*cb->m_worldViewProjection = DirectX::XMMatrixMultiply(m_worldMatrix,camera->GetViewMatrix());
-        cb->m_worldViewProjection = DirectX::XMMatrixMultiply(cb->m_worldViewProjection, camera->GetPerspectiveMatrix());
-        cb->m_worldViewProjection = XMMatrixTranspose(cb->m_worldViewProjection);*/
-        cb->m_worldViewProjection =
-            XMMatrixTranspose(
-                m_worldMatrix *
-                camera->GetViewMatrix() *
-                camera->GetPerspectiveMatrix());
+        BuildPerObjectVertexConstantBuffer(cb, objectWorldMatrix, camera);
     }
     SetVertexConstantBuffer(VertexConstantBufferID_PerObjectGeneric, m_perObjectVertexConstantBuffer);
 
@@ -2010,12 +2029,20 @@ void Device::PushDebugEvent(const char* text)
 
         m_annotation->BeginEvent(buffer);
     }
+
+    #ifdef DEBUG_USE_DEBUG_MARKER_VECTOR
+    m_debugMarkers.push_back(text);
+    #endif
 }
 
 void Device::PopDebugEvent()
 {
     if (m_annotation)
         m_annotation->EndEvent();
+
+    #ifdef DEBUG_USE_DEBUG_MARKER_VECTOR
+    m_debugMarkers.pop_back();
+    #endif
 }
 
 void Device::Draw(UINT vertexCount, UINT startVertexLocation)
@@ -2043,10 +2070,10 @@ void Device::CopyTexture(Texture* src, Texture* dst)
     m_immediateContext->CopyResource(dxDst->m_resource, dxSrc->m_resource);
 }
 
-void Device::ApplyDeferredLighting()
+void Device::ApplyDeferredLighting(Texture* overrideTarget)
 {
 #ifdef DEFERRED_LIGHTING
-    Texture* target = m_effectStack->GetHead(this); // backbuffer if stack empty, else first target on stack
+    Texture* target = overrideTarget ? overrideTarget : m_effectStack->GetHead(this); // backbuffer if stack empty, else first target on stack
 
     m_deferredLighting->ApplyLighting(target, m_depthStencilTexture);
 #endif

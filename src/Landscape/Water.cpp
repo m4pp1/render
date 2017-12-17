@@ -25,6 +25,7 @@
 int Water::m_subDiv = 128;
 
 Water::Water(Device * device)
+    :   m_reflectionTexture(NULL)
 {
     // probably this could be lower resolution
     m_linearDepth = device->CreateRenderTarget(ResourceName("LinearDepth"), device->GetWidth(), device->GetHeight(), Device::RenderTargetFormat_R_Float);
@@ -121,6 +122,9 @@ Water::Water(Device * device)
 
     delete[] indices;
 
+    //
+    m_vertexReflectionConstantBuffer = device->CreateConstantBuffer(ResourceName("WaterReflVCB"), NULL, sizeof(ReflectionVertexCB), true);
+
     // vertex constant buffer
     m_vertexConstantBuffer = device->CreateConstantBuffer(ResourceName("WaterVCB"), NULL, sizeof(VertexCB), true);
 
@@ -189,6 +193,10 @@ Water::Water(Device * device)
 
 Water::~Water()
 {
+    delete m_vertexReflectionConstantBuffer;
+    delete m_vertexConstantBuffer;
+    delete m_pixelConstantBuffer;
+
     delete m_vertexShader;
     delete m_pixelShader;
 
@@ -203,6 +211,18 @@ Water::~Water()
     delete m_sampler;
 
     delete m_linearDepth;
+}
+
+void Water::SetReflectionTexture(Texture* texture)
+{
+    m_reflectionTexture = texture;
+}
+
+void Water::SetReflectionCamera(Device* device, DirectX::XMMATRIX worldMatrix, Camera* camera)
+{
+    ReflectionVertexCB* vcb = (ReflectionVertexCB*)device->Map(m_vertexReflectionConstantBuffer);
+    vcb->m_reflectionMatrix = device->BuildWorldViewProjectionMatrix(worldMatrix, camera);
+    device->Unmap(m_vertexReflectionConstantBuffer);
 }
 
 void Water::Update(const float dt)
@@ -255,6 +275,9 @@ void Water::Render(Device * device, Texture* source, Texture* target)
         memcpy(pcb, &m_pixelCBCopy, sizeof(m_pixelCBCopy));
         device->Unmap(m_pixelConstantBuffer);
 
+        // tbh, if we're copying in the buffers each frame then having an extra CB is a bit pointless
+        device->SetVertexConstantBuffer(Device::VertexConstantBufferID_Reflection, m_vertexReflectionConstantBuffer);
+
         device->SetVertexConstantBuffer(Device::VertexConstantBufferID_PostProcess, m_vertexConstantBuffer);
         device->SetPixelConstantBuffer(Device::PixelConstantBufferID_PostProcess, m_pixelConstantBuffer);
 
@@ -266,6 +289,7 @@ void Water::Render(Device * device, Texture* source, Texture* target)
         device->SetPixelShaderResource(0, m_waterTexture, m_sampler);
         device->SetPixelShaderResource(1, source, m_sampler);
         device->SetPixelShaderResource(2, m_linearDepth, m_sampler);
+        device->SetPixelShaderResource(3, m_reflectionTexture, m_sampler);
 
         device->SetVertexShaderResource(2, m_waterNormal, m_sampler); // move to landscape?
 
@@ -288,4 +312,9 @@ void Water::Render(Device * device, Texture* source, Texture* target)
 void Water::RebuildAllShaders(Device* device)
 {
     device->RecompileShaders(&m_vertexShader, &m_pixelShader);
+}
+
+float Water::GetSeaLevel() const
+{
+    return m_vertexCBCopy.m_seaLevel;
 }

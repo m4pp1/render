@@ -17,6 +17,7 @@ Camera::Camera()
 void Camera::LookAt(const DirectX::XMVECTOR& eye, const DirectX::XMVECTOR& at, const DirectX::XMVECTOR& up)
 {
     m_eyePos = eye;
+    m_atPos = at;
 
     // EyePosition, FocusPosition (ie. it will convert this into a direction), UpDirection
     m_viewMatrix = DirectX::XMMatrixLookAtLH(eye, at, up);

@@ -70,6 +70,7 @@ public:
         VertexConstantBufferID_PerObjectBones,      // 3
         VertexConstantBufferID_PostProcess,         // 4
         VertexConstantBufferID_LandscapeShared,     // 5
+        VertexConstantBufferID_Reflection,          // 6
     };
 
     enum PixelConstantBufferID
@@ -80,6 +81,7 @@ public:
         PixelConstantBufferID_Lighting,             // 3
         PixelConstantBufferID_PostProcess,          // 4
         PixelConstantBufferID_LandscapeShared,      // 5
+        PixelConstantBufferID_Reflection,           // 6
     };
 
     enum FullScreenShader
@@ -159,6 +161,7 @@ public:
 	void RemovePostProcess(PostProcess* postProcess);
     Texture* GetDepthStencilTexture() const; // please don't let this leak everywhere :(
     Texture* GetDeferredNormalsTexture() const;
+    DirectX::XMMATRIX BuildWorldViewProjectionMatrix(const DirectX::XMMATRIX& worldMatrix, Camera* camera);
 
     void BeginFrame();
 
@@ -221,7 +224,7 @@ public:
     // only really necessary for DEFERRED_LIGHTING. 
     // indicates the main gbuffer pass is completed, it should apply lighting
     // then set the default targets ready for transparent / debug opaque rendering.
-    void ApplyDeferredLighting();
+    void ApplyDeferredLighting(Texture* overrideTarget = NULL); // supplied texture is a bodge, this would be suitable for deferred only
 
     void Present();
 
@@ -277,6 +280,7 @@ private:
     struct ID3D11DeviceContext* m_immediateContext;
 
     struct ID3DUserDefinedAnnotation* m_annotation;
+    std::vector<std::string> m_debugMarkers;
 
     class DX11DepthStencilTexture* m_depthStencilTexture;
     DepthStencilState* m_depthStencilState;
@@ -381,6 +385,10 @@ private:
 
     Texture* m_nullTexture;
     TextureSampler* m_nullSampler;
+
+private:
+    // clunky declaration after PerObjectVertexConstantBuffer has been defined
+    void BuildPerObjectVertexConstantBuffer(PerObjectVertexConstantBuffer* cb, const DirectX::XMMATRIX& worldMatrix, Camera* camera);
 };
 
 class ScopedDebugEvent

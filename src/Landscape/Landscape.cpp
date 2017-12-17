@@ -168,15 +168,27 @@ void Landscape::Update(const float dt, const DirectX::XMFLOAT3& globalLightVecto
     m_sunPosition = pos;
 }
 
-void Landscape::RenderCommon(Device* device)
+void Landscape::SetReflectionTexture(Texture* texture)
 {
-    DirectX::XMMATRIX scaleMatrix = DirectX::XMMatrixScaling(m_scale, m_heightScale, m_scale);
+    m_water->SetReflectionTexture(texture);
+}
+
+void Landscape::SetReflectionCamera(Device* device, Camera* camera)
+{
+    DirectX::XMMATRIX scaleMatrix = DirectX::XMMatrixScaling(m_scale, m_heightScale, m_scale); // [DUPED] y is weird, surely this would be more useful as: m_scale * m_heightScale
+
+    m_water->SetReflectionCamera(device, scaleMatrix, camera);
+}
+
+void Landscape::RenderCommon(Device* device) // this makes no sense any more, split it
+{
+    DirectX::XMMATRIX scaleMatrix = DirectX::XMMatrixScaling(m_scale, m_heightScale, m_scale); // [DUPED] y is weird, surely this would be more useful as: m_scale * m_heightScale
     device->SetPerObjectConstants(scaleMatrix);
 
-    device->SetVertexShaderResource(0, m_heightTexture, m_sampler);
-    device->SetVertexShaderResource(1, m_roughnessTexture, m_sampler);
+    device->SetVertexShaderResource(0, m_heightTexture, m_sampler);     // water doesn't need this
+    device->SetVertexShaderResource(1, m_roughnessTexture, m_sampler);  // terrain doesn't need this
 
-    device->SetVertexConstantBuffer(Device::VertexConstantBufferID_LandscapeShared, m_vertexConstantBuffer);
+    device->SetVertexConstantBuffer(Device::VertexConstantBufferID_LandscapeShared, m_vertexConstantBuffer); // underSeaThreshold isn't used any more
 }
 
 void Landscape::RenderSky(Device* device)
@@ -236,4 +248,9 @@ void Landscape::RebuildAllShaders(Device* device)
 {
     m_terrain->RebuildAllShaders(device);
     m_water->RebuildAllShaders(device);
+}
+
+float Landscape::GetSeaLevel() const
+{
+    return m_water->GetSeaLevel();
 }

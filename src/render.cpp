@@ -21,6 +21,7 @@
 #include "Light/Light.h"
 #include "Resources/Resources.h"
 #include "Landscape/Landscape.h"
+#include "Texture/Texture.h"
 
 #include <math.h>
 
@@ -227,6 +228,84 @@ private:
     float m_float;
 };
 
+#ifdef TERRAIN_TEST
+class ReflectedScene
+{
+public:
+    ReflectedScene(Device* device, Landscape& landscape)
+        : m_landscape(landscape)
+    {
+        m_camera = new Camera();
+        m_target = device->CreateRenderTarget(ResourceName("ReflectedTarget"), device->GetWidth(), device->GetHeight(), Device::RenderTargetFormat_BackBufferCompatible);
+        m_landscape.SetReflectionTexture(m_target);
+    }
+
+    ~ReflectedScene()
+    {
+        delete m_target;
+        delete m_camera;
+    }
+
+    void Render(Device* device, Camera* defaultCamera)
+    {
+        ScopedDebugEvent scope(device, "ReflectedScene");
+
+        UpdateCamera(defaultCamera);
+
+        device->BeginFrame(); // deferred: clear and set mrt target
+        device->SetCamera(m_camera);
+        device->SetPerFrameConstants();
+        m_landscape.RenderSky(device);
+        m_landscape.RenderTerrain(device);
+        device->ApplyDeferredLighting(m_target); // deferred: render to effectStack head
+        //device->Present();
+
+        // set reflection camera, for use in main scene render
+        m_landscape.SetReflectionCamera(device, m_camera);
+
+        // restore original camera
+        device->SetCamera(defaultCamera);
+    }
+
+private:
+    void UpdateCamera(Camera* defaultCamera)
+    {
+        // build a reflection matrix, which will replace the view matrix
+        // see http://www.rastertek.com/dx11tut27.html CameraClass::RenderReflection()
+        float seaLevel = m_landscape.GetSeaLevel();
+
+        // get positions from defaultCamera to DirectX::XMFLOAT3s
+        DirectX::XMVECTOR xDefaultEye = defaultCamera->GetEyePos();
+        DirectX::XMFLOAT3 defaultEye;
+        DirectX::XMStoreFloat3(&defaultEye, xDefaultEye);
+
+        DirectX::XMVECTOR xDefaultAt = defaultCamera->GetAtPos();
+        //DirectX::XMFLOAT3 defaultAt;
+        //DirectX::XMStoreFloat3(&defaultAt, xDefaultAt);
+
+        // calculate new 'pos'
+        DirectX::XMFLOAT3 newEye = defaultEye;
+        newEye.y = -newEye.y + (seaLevel * 2.0f);
+
+        DirectX::XMVECTOR xNewEye = DirectX::XMLoadFloat3(&newEye);
+
+        // calculate new 'at'
+        //DirectX::XMVECTOR xOldRelativeAt = DirectX::XMVectorSubtract(xDefaultAt, xDefaultEye);
+        //DirectX::XMVECTOR xNewAbsoluteAt = DirectX::XMVectorAdd(DirectX::XMLoadFloat3(&newEye), xOldRelativeAt);
+
+        // calculate new 'up'
+        DirectX::XMVECTOR xUp = DirectX::XMLoadFloat3(&DirectX::XMFLOAT3(0, 1, 0));
+
+        // update camera
+        m_camera->LookAt(xNewEye, /*xNewAbsoluteAt*/xDefaultAt, xUp);
+    }
+
+    Landscape& m_landscape;
+    Texture* m_target;
+    Camera* m_camera;
+};
+#endif
+
 int APIENTRY wWinMain(_In_ HINSTANCE hInstance,
                      _In_opt_ HINSTANCE hPrevInstance,
                      _In_ LPWSTR    lpCmdLine,
@@ -291,6 +370,7 @@ redo:
         SceneObject* obj = scene.Import("models\\box.ms3d"); g_cameraZoom = 20.0f;
 #elif defined(TERRAIN_TEST)
         Landscape landscape(&device, "0011-emergent-landscapes-blur.jpg", "seamask-blur.tga");
+        ReflectedScene reflectedScene(&device, landscape);
 
         device.HACK_EnableGodRays(true);
 #else
@@ -469,6 +549,15 @@ redo:
             TweakSystem::Get().Poll();
             #endif
 
+            #ifdef TERRAIN_TEST
+            reflectedScene.Render(&device, &camera);
+            #endif
+
+            #ifdef TERRAIN_TEST
+            ScopedDebugEvent main(&device, "MainScene");
+            //device.PushDebugEvent("MainScene");
+            #endif
+
             device.BeginFrame();
 
             device.SetPerFrameConstants();
@@ -511,6 +600,10 @@ redo:
 
 			// apply postprocessing, then present
             device.Present();
+
+            #ifdef TERRAIN_TEST
+            //device.PopDebugEvent();
+            #endif
 
             if (/*GetAsyncKeyState('R') || */dummy.m_needsReload || g_forceReload)
             {
