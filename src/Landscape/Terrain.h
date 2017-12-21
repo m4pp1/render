@@ -20,7 +20,7 @@ public:
     Terrain(Device* device);
     ~Terrain();
 
-    void Render(Device* device);
+    void Render(Device* device, const DirectX::XMFLOAT4* clipPlane = NULL);
 
     virtual void TweakEventRaised(int id) { RebuildPixelConstantBuffer(); }
 
@@ -50,6 +50,7 @@ private:
 
     struct VertexCB
     {
+        DirectX::XMFLOAT4   m_clipPlane;
         float               m_pixelSize;
         float               m_padding;
         float               m_textureTiling[num_BlendTexture];

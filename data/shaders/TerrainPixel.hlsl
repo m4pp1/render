@@ -32,6 +32,9 @@ struct PixelIn
 #ifdef DEFERRED_LIGHTING_DEBUG_POS_BUFFER
     float3      posView : TEXCOORD8;
 #endif
+#ifdef CLIPPING
+    float       clip    : SV_ClipDistance0;
+#endif
 };
 
 Texture2D    g_colourTextureSand : register(t0);

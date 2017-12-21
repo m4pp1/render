@@ -226,10 +226,19 @@ void Landscape::RenderSky(Device* device)
     device->PopDepthStencilState();
 }
 
-void Landscape::RenderTerrain(Device* device)
+void Landscape::RenderTerrain(Device* device, bool seaClip)
 {
     RenderCommon(device);
-    m_terrain->Render(device);
+
+    if (seaClip)
+    {
+        // for an up vector, clip anything *below* sealevel
+        DirectX::XMFLOAT4 clipPlane = DirectX::XMFLOAT4(0, 1, 0, -GetSeaLevel());
+
+        m_terrain->Render(device, &clipPlane);
+    }
+    else
+        m_terrain->Render(device);
 }
 
 void Landscape::RebuildConstantBuffers()

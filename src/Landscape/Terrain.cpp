@@ -12,6 +12,7 @@
 #include "Buffer/VertexBuffer.h"
 #include "Buffer/IndexBuffer.h"
 #include "Buffer/ConstantBuffer.h"
+#include "Camera/Camera.h"
 #include "Device.h"
 #include "DeviceOptions.h"
 
@@ -63,6 +64,9 @@ Terrain::Terrain(Device* device)
 #ifdef TERRAIN_DYNAMIC_BLENDS
     pixelSetup.AddDefine("TERRAIN_DYNAMIC_BLENDS", "1");
 #endif
+
+    vertexSetup.AddDefine("CLIPPING", "1");
+    pixelSetup.AddDefine("CLIPPING", "1");
 
     std::unique_ptr<ShaderCode> vertexShaderCode = std::unique_ptr<ShaderCode>(device->Compile(vertexSetup));
     std::unique_ptr<ShaderCode> pixelShaderCode = std::unique_ptr<ShaderCode>(device->Compile(pixelSetup));
@@ -135,6 +139,7 @@ Terrain::Terrain(Device* device)
     m_vertexConstantBuffer = device->CreateConstantBuffer(ResourceName("TerrainVCB"), NULL, sizeof(VertexCB), true);
     m_pixelConstantBuffer = device->CreateConstantBuffer(ResourceName("TerrainPCB"), NULL, sizeof(PixelCB), true);
 
+    m_vertexCBCopy.m_clipPlane = DirectX::XMFLOAT4(0, 1, 0, 1.0f); // TEMP
     m_vertexCBCopy.m_pixelSize = 1.0f / m_subDiv;
     m_vertexCBCopy.m_textureTiling[BlendTexture_Sand] = 3.0f;
     m_vertexCBCopy.m_textureTiling[BlendTexture_Grass] = 3.5f;
@@ -148,6 +153,10 @@ Terrain::Terrain(Device* device)
     RebuildPixelConstantBuffer();
 
     // tweakables
+    RegisterRangedFloat3("Landscape.Terrain.ClipNormal", (DirectX::XMFLOAT3&)m_vertexCBCopy.m_clipPlane, TweakClass::AxisType_XYZ, 0.0f, 1.0f);
+    RegisterRangedFloat ("Landscape.Terrain.ClipDist", m_vertexCBCopy.m_clipPlane.w, -1.0f, 1.0f);
+
+
     RegisterRangedFloat("Landscape.Terrain.TileSand", m_vertexCBCopy.m_textureTiling[BlendTexture_Sand], 1.0f, 8.0f);
     RegisterRangedFloat("Landscape.Terrain.TileGrass", m_vertexCBCopy.m_textureTiling[BlendTexture_Grass], 1.0f, 8.0f);
     RegisterRangedFloat("Landscape.Terrain.TileRock", m_vertexCBCopy.m_textureTiling[BlendTexture_Rock], 1.0f, 8.0f);
@@ -201,13 +210,23 @@ void Terrain::RebuildPixelConstantBuffer()
     device->Unmap(m_pixelConstantBuffer);
 }
 
-void Terrain::Render(Device* device)
+void Terrain::Render(Device* device, const DirectX::XMFLOAT4* clipPlane)
 {
     ScopedDebugEvent marker(device, "Terrain");
 
     for (UINT i = 0; i < num_BlendTexture; ++i)
         device->SetPixelShaderResource(i, m_blendTexture[i], m_blendSampler);
     device->SetPixelShaderResource(num_BlendTexture, m_noise, m_blendSampler);
+
+    // >> clunky: CLIPPING
+    VertexCB* vcb = (VertexCB*)device->Map(m_vertexConstantBuffer);
+    memcpy(vcb, &m_vertexCBCopy, sizeof(m_vertexCBCopy));
+    if (clipPlane)
+        vcb->m_clipPlane = *clipPlane;
+    else
+        vcb->m_clipPlane = DirectX::XMFLOAT4(0, 0, 0, 1.0f); // clips nothing in my world
+    device->Unmap(m_vertexConstantBuffer);
+    // <<
 
     device->SetVertexConstantBuffer(Device::VertexConstantBufferID_PostProcess, m_vertexConstantBuffer);
     device->SetPixelConstantBuffer(Device::PixelConstantBufferID_PostProcess, m_pixelConstantBuffer);

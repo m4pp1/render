@@ -262,7 +262,7 @@ public:
         device->SetPerFrameConstants();
         scene.Render(device); // this is going to render the text, which isn't good
         m_landscape.RenderSky(device);
-        m_landscape.RenderTerrain(device);
+        m_landscape.RenderTerrain(device, true);
         device->ApplyDeferredLighting(m_target); // deferred: render to effectStack head
         //device->Present();
 
@@ -597,7 +597,7 @@ redo:
             landscape.Update(dt, defaultGlobalLights.GetGlobalLightVector());
 
             landscape.RenderSky(&device);
-            landscape.RenderTerrain(&device);
+            landscape.RenderTerrain(&device, false);
             #endif
 
             device.ApplyDeferredLighting(); 

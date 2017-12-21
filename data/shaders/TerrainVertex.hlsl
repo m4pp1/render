@@ -9,6 +9,7 @@ cbuffer cbPerObjectGeneric : register(b1)
 
 cbuffer cbData : register(b4)
 {
+    float4      g_clipPlane;
     float       g_pixelSize;
     float       g_padding;
     //float       g_textureTiling[5];
@@ -39,6 +40,9 @@ struct VertexOut
     float2      uvBase  : TEXCOORD7;
 #ifdef DEFERRED_LIGHTING_DEBUG_POS_BUFFER
     float3      posView : TEXCOORD8;
+#endif
+#ifdef CLIPPING
+    float       clip    : SV_ClipDistance0;
 #endif
 };
 
@@ -92,6 +96,11 @@ VertexOut main( VertexIn Input )
 
 #ifdef DEFERRED_LIGHTING_DEBUG_POS_BUFFER
     Output.posView = mul(Input.pos, g_mWorldView);
+#endif
+
+#ifdef CLIPPING
+    float4 pos4 = float4(Input.pos, 1);
+    Output.clip = dot(mul(pos4, g_mWorld), g_clipPlane);
 #endif
 
     //

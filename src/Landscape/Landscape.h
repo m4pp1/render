@@ -29,7 +29,7 @@ public:
     void            SetReflectionCamera(Device* device, Camera* camera);
 
     void            RenderSky(Device* device);
-    void            RenderTerrain(Device* device);
+    void            RenderTerrain(Device* device, bool seaClip);
 
     virtual void    TweakEventRaised(int id) { RebuildConstantBuffers(); }
 
