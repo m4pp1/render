@@ -149,9 +149,11 @@ Device::Device(HWND hWnd, const unsigned int width, const unsigned int height, c
     ,   m_height(height)
     ,   m_lightingConfig(lightingConfig)
     ,   m_activeCamera(NULL)
-    ,   m_depthStencilTexture(NULL)
+    ,   m_mainDepthStencilTexture(NULL)
+    ,   m_frameDepthStencilTexture(NULL)
     ,   m_annotation(NULL)
-    ,   m_deferredLighting(NULL)
+    ,   m_mainDeferredLighting(NULL)
+    ,   m_frameDeferredLighting(NULL)
 {
     assert(!sm_device);
     sm_device = this;
@@ -183,26 +185,26 @@ Device::Device(HWND hWnd, const unsigned int width, const unsigned int height, c
     m_effectStack = new PostProcessStack(m_backBuffer);
 
     #ifdef DEFERRED_LIGHTING
-    m_deferredLighting = new DeferredLighting(this, lightingConfig);
+    m_mainDeferredLighting = new DeferredLighting(this, lightingConfig, GetWidth(), GetHeight());
     #endif
 
     m_toneMap = new ToneMap(this); // nb. will be deleted by EffectStack
     m_effectStack->AddPostProcess(this, m_toneMap);
 
     #ifdef TOON
-    assert(m_deferredLighting);
-    ToonShading* toonShading = new ToonShading(this, m_deferredLighting->GetDiffuse());
+    assert(m_mainDeferredLighting);
+    ToonShading* toonShading = new ToonShading(this, m_mainDeferredLighting->GetDiffuse());
     m_effectStack->AddPostProcess(this, toonShading, PostProcessStack::Flag_StartDisabled);
     #endif
 
     #ifdef USE_SSAO
-    assert(m_deferredLighting);
-    m_effectStack->AddPostProcess(this, new SSAO(this, m_depthStencilTexture, m_deferredLighting->GetNormal()), 0);
+    assert(m_mainDeferredLighting);
+    m_effectStack->AddPostProcess(this, new SSAO(this, m_mainDepthStencilTexture, m_mainDeferredLighting->GetNormal()), 0);
     #endif
 
     #ifdef ANTI_ALIAS
-    assert(m_deferredLighting);
-    m_effectStack->AddPostProcess(this, new AntiAlias(this, m_deferredLighting->GetNormal()));
+    assert(m_mainDeferredLighting);
+    m_effectStack->AddPostProcess(this, new AntiAlias(this, m_mainDeferredLighting->GetNormal()));
     #endif
 
     #ifdef BLOOM
@@ -210,14 +212,14 @@ Device::Device(HWND hWnd, const unsigned int width, const unsigned int height, c
     #endif
 
     #ifdef GOD_RAYS
-    assert(m_deferredLighting);
-    m_godRays = new GodRays(this, m_depthStencilTexture); // nb. will be deleted by EffectStack
+    assert(m_mainDeferredLighting);
+    m_godRays = new GodRays(this, m_mainDepthStencilTexture); // nb. will be deleted by EffectStack
     m_effectStack->AddPostProcess(this, m_godRays, PostProcessStack::Flag_StartDisabled);
     #endif
 
     #ifdef TOON
-    assert(m_deferredLighting);
-    m_effectStack->AddPostProcess(this, new ToonOutline(this, toonShading, m_deferredLighting->GetNormal(), m_depthStencilTexture), PostProcessStack::Flag_NoTweakGroup);
+    assert(m_mainDeferredLighting);
+    m_effectStack->AddPostProcess(this, new ToonOutline(this, toonShading, m_mainDeferredLighting->GetNormal(), m_mainDepthStencilTexture), PostProcessStack::Flag_NoTweakGroup);
     #endif
 
     #ifdef CHROMATIC_SHIFT
@@ -240,7 +242,7 @@ Device::~Device()
     delete m_effectStack;
 
     #ifdef DEFERRED_LIGHTING
-    delete m_deferredLighting;
+    delete m_mainDeferredLighting;
     #endif
 
     Resources::Done();
@@ -283,7 +285,7 @@ Device::~Device()
     assert(m_depthStencilStateStack.size() == 1);
     delete m_depthStencilState;
     delete m_debugDepthStencilState;
-    delete m_depthStencilTexture;
+    delete m_mainDepthStencilTexture;
 
     // CreateEventMarkerInterface
     if (m_annotation)
@@ -386,7 +388,7 @@ void Device::CreateEventMarkerInterface()
 // refer to this when we want to read from depth buffer (affects Format and BindFlags)
 void Device::CreateDefaultDepthBuffer()
 {
-    m_depthStencilTexture = (DX11DepthStencilTexture*)CreateDepthBuffer(ResourceName("DefaultDepthBuffer"), m_width, m_height);
+    m_mainDepthStencilTexture = (DX11DepthStencilTexture*)CreateDepthBuffer(ResourceName("DefaultDepthBuffer"), m_width, m_height);
 
     // create the state
     DepthStencilStateSetup dsSetup;
@@ -1461,12 +1463,12 @@ void Device::RemovePostProcess(PostProcess* postProcess)
 
 Texture* Device::GetDepthStencilTexture() const
 {
-    return m_depthStencilTexture;
+    return m_frameDepthStencilTexture;
 }
 
 Texture* Device::GetDeferredNormalsTexture() const
 {
-    return m_deferredLighting->GetNormal();
+    return m_frameDeferredLighting->GetNormal();
 }
 
 DirectX::XMMATRIX Device::BuildWorldViewProjectionMatrix(const DirectX::XMMATRIX& worldMatrix, Camera* camera)
@@ -1479,10 +1481,13 @@ DirectX::XMMATRIX Device::BuildWorldViewProjectionMatrix(const DirectX::XMMATRIX
 }
 
 // TODO: anything called BeginFrame() should really be called BeginView(), same applies to PerFrame stuff
-void Device::BeginFrame()
+void Device::BeginFrame(DeferredLighting* frameDeferredLighting, Texture* frameDepthStencilTexture)
 {
+    m_frameDeferredLighting = frameDeferredLighting ? frameDeferredLighting : m_mainDeferredLighting;
+    m_frameDepthStencilTexture = frameDepthStencilTexture ? (DX11DepthStencilTexture*)frameDepthStencilTexture : m_mainDepthStencilTexture;
+
 #ifdef DEFERRED_LIGHTING
-    m_deferredLighting->SetupMainPass(m_depthStencilTexture);
+    m_frameDeferredLighting->SetupMainPass(m_frameDepthStencilTexture);
 #else
     // set the render target as the back buffer
     assert(m_depthStencilTexture);
@@ -1633,7 +1638,7 @@ void Device::SetPerFrameConstants()
     SetPixelConstantBuffer(PixelConstantBufferID_PerFrame, m_perFramePixelConstantBuffer);
 
     #ifdef DEFERRED_LIGHTING
-    m_deferredLighting->SetPerFrameDeferredConstants(camera, (const DirectX::XMFLOAT4*)g_clearColour);
+    m_frameDeferredLighting->SetPerFrameDeferredConstants(camera, (const DirectX::XMFLOAT4*)g_clearColour);
     #endif
 }
 
@@ -1861,7 +1866,7 @@ void Device::SetDefaultScissor()
 void Device::SetDeferredLights(const Light* lights, const size_t numLights)
 {
 #ifdef DEFERRED_LIGHTING
-    m_deferredLighting->SetDeferredLights(lights, numLights);
+    m_frameDeferredLighting->SetDeferredLights(lights, numLights);
 #endif
 }
 
@@ -2074,9 +2079,9 @@ void Device::ApplyDeferredLighting(Texture* overrideRenderTarget, Texture* overr
 {
 #ifdef DEFERRED_LIGHTING
     Texture* renderTarget = overrideRenderTarget ? overrideRenderTarget : m_effectStack->GetHead(this); // backbuffer if stack empty, else first target on stack
-    Texture* depthStencil = overrideDepthStencil ? overrideDepthStencil : m_depthStencilTexture;
+    Texture* depthStencil = overrideDepthStencil ? overrideDepthStencil : m_frameDepthStencilTexture;
 
-    m_deferredLighting->ApplyLighting(renderTarget, depthStencil);
+    m_frameDeferredLighting->ApplyLighting(renderTarget, depthStencil);
 #endif
 }
 
@@ -2110,7 +2115,7 @@ void Device::Present()
 
         // explicitly set back buffer and depth stencil
         Texture* mrt[] = { m_backBuffer };
-        SetRenderTargets(mrt, ARRAY_SIZE(mrt), m_depthStencilTexture);
+        SetRenderTargets(mrt, ARRAY_SIZE(mrt), m_mainDepthStencilTexture);
 
         //PushDepthStencilState(m_debugDepthStencilState, 0); // debugs render without depth test
 
@@ -2142,7 +2147,7 @@ void Device::RebuildAllShaders()
     Mesh::RebuildAllShaders(this);
 
 #ifdef DEFERRED_LIGHTING
-    m_deferredLighting->RebuildShaders(this);
+    m_mainDeferredLighting->RebuildShaders(this);
 #endif
 
     FullScreenEffect::RebuildAllShaders(this);

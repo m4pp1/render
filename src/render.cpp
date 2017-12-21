@@ -22,6 +22,7 @@
 #include "Resources/Resources.h"
 #include "Landscape/Landscape.h"
 #include "Texture/Texture.h"
+#include "Feature/DeferredLighting.h"
 
 #include <math.h>
 
@@ -142,12 +143,12 @@ public:
         m_name = passName;
     }
 
-    void Render(Device* device, Camera* camera, Scene& scene, const ViewLighting& viewLighting)
+    void Render(Device* device, Camera* camera, Scene& scene, const ViewLighting& viewLighting, DeferredLighting* deferredLighting = NULL, Texture* depthStencilTexture = NULL)
     {
         if (m_name)
             device->PushDebugEvent(m_name);
 
-        device->BeginFrame(/*overrideDeferredLighting*/);
+        device->BeginFrame(deferredLighting, depthStencilTexture);
         device->SetCamera(camera);
         device->SetPerFrameConstants();
         viewLighting.SetOnDevice(device);
@@ -308,15 +309,19 @@ private:
 class ReflectedView : View
 {
 public:
-    ReflectedView(Device* device, Landscape& landscape)
+    ReflectedView(Device* device, Landscape& landscape, LightingConfig lightingConfig)
         : m_landscape(landscape)
+        , m_deferredLighting(NULL)
         , m_depthStencil(NULL)
     {
         SetViewName("ReflectedView");
 
-        const int downscale = 1;
+        const int downscale = 2;
         int w = device->GetWidth() / downscale;
         int h = device->GetHeight() / downscale;
+
+        if (downscale != 1)
+            m_deferredLighting = new DeferredLighting(device, lightingConfig, w, h);
 
         m_camera = new Camera();
         m_renderTarget = device->CreateRenderTarget(ResourceName("ReflectedTarget"), w, h, Device::RenderTargetFormat_BackBufferCompatible);
@@ -336,13 +341,14 @@ public:
     {
         delete m_renderTarget;
         delete m_camera;
+        delete m_deferredLighting;
     }
 
     void Render(Device* device, Camera* defaultCamera, Scene& scene, ViewLighting& viewLighting)
     {
         UpdateCamera(defaultCamera);
 
-        View::Render(device, m_camera, scene, viewLighting);
+        View::Render(device, m_camera, scene, viewLighting, m_deferredLighting, m_depthStencil);
 
         m_landscape.RenderSky(device);
         m_landscape.RenderTerrain(device, true);
@@ -388,6 +394,7 @@ private:
     }
 
     Landscape& m_landscape;
+    DeferredLighting* m_deferredLighting;
     Texture* m_renderTarget;
     Texture* m_depthStencil;
     Camera* m_camera;
@@ -458,7 +465,7 @@ redo:
         SceneObject* obj = scene.Import("models\\box.ms3d"); g_cameraZoom = 20.0f;
 #elif defined(TERRAIN_TEST)
         Landscape landscape(&device, "0011-emergent-landscapes-blur.jpg", "seamask-blur.tga");
-        ReflectedView reflectedView(&device, landscape);
+        ReflectedView reflectedView(&device, landscape, lightingConfig);
 
         device.HACK_EnableGodRays(true);
 #else

@@ -40,21 +40,21 @@ const unsigned int HugeLightSubDiv = 32;
 // the higher the value, the more redundant pixels we shade, but we lower our vertex shader hit
 const float LightRadiusMultiplier = 1.1f;
 
-DeferredLighting::DeferredLighting(Device* device, const LightingConfig& globalLightingConfig)
+DeferredLighting::DeferredLighting(Device* device, const LightingConfig& globalLightingConfig, const int width, const int height)
     :   m_device(device)
 {
     m_numDeferredLights = 0;
 
-    m_targetDiffuse = device->CreateRenderTarget(ResourceName("DeferredDiffuse"), device->GetWidth(), device->GetHeight(), Device::RenderTargetFormat_ARGB_Float);
-    m_targetSpecular = device->CreateRenderTarget(ResourceName("DeferredSpecular"), device->GetWidth(), device->GetHeight(), Device::RenderTargetFormat_ARGB_U8);
+    m_targetDiffuse = device->CreateRenderTarget(ResourceName("DeferredDiffuse"), width, height, Device::RenderTargetFormat_ARGB_Float);
+    m_targetSpecular = device->CreateRenderTarget(ResourceName("DeferredSpecular"), width, height, Device::RenderTargetFormat_ARGB_U8);
     #ifdef DEFERRED_LIGHTING_FLOAT_NORMALS
-    m_targetNormal = device->CreateRenderTarget(ResourceName("DeferredNormal"), device->GetWidth(), device->GetHeight(), Device::RenderTargetFormat_ARGB_Float);
+    m_targetNormal = device->CreateRenderTarget(ResourceName("DeferredNormal"), width, height, Device::RenderTargetFormat_ARGB_Float);
     #else
-    m_targetNormal = device->CreateRenderTarget(ResourceName("DeferredNormal"), device->GetWidth(), device->GetHeight(), Device::RenderTargetFormat_ARGB_U8_Linear);
+    m_targetNormal = device->CreateRenderTarget(ResourceName("DeferredNormal"), width, height, Device::RenderTargetFormat_ARGB_U8_Linear);
     #endif
     #ifdef DEFERRED_LIGHTING_DEBUG_POS_BUFFER
-    m_targetPosition1 = device->CreateRenderTarget(ResourceName("DeferredPos1"), device->GetWidth(), device->GetHeight(), Device::RenderTargetFormat_ARGB_Float);
-    m_targetPosition2 = device->CreateRenderTarget(ResourceName("DeferredPos2"), device->GetWidth(), device->GetHeight(), Device::RenderTargetFormat_ARGB_Float);
+    m_targetPosition1 = device->CreateRenderTarget(ResourceName("DeferredPos1"), width, height, Device::RenderTargetFormat_ARGB_Float);
+    m_targetPosition2 = device->CreateRenderTarget(ResourceName("DeferredPos2"), width, height, Device::RenderTargetFormat_ARGB_Float);
     #endif
 
     m_deferredLightingPixelConstantBuffer = device->CreateConstantBuffer(ResourceName("deferredLightingPCB"), NULL, sizeof(DeferredLightingPixelConstantBuffer), true);

@@ -163,7 +163,7 @@ public:
     Texture* GetDeferredNormalsTexture() const;
     DirectX::XMMATRIX BuildWorldViewProjectionMatrix(const DirectX::XMMATRIX& worldMatrix, Camera* camera);
 
-    void BeginFrame();
+    void BeginFrame(DeferredLighting* frameDeferredLighting = NULL, Texture* frameDepthStencilTexture = NULL);
 
     void SetCamera(Camera* camera);
     Camera* GetCamera() { return m_activeCamera ? m_activeCamera : m_nullCamera; }
@@ -282,7 +282,8 @@ private:
     struct ID3DUserDefinedAnnotation* m_annotation;
     std::vector<std::string> m_debugMarkers;
 
-    class DX11DepthStencilTexture* m_depthStencilTexture;
+    class DX11DepthStencilTexture* m_mainDepthStencilTexture;
+    class DX11DepthStencilTexture* m_frameDepthStencilTexture;
     DepthStencilState* m_depthStencilState;
     DepthStencilState* m_debugDepthStencilState;
 
@@ -379,7 +380,8 @@ private:
     UnitSphere* m_noGBufferUnitSphere;
 
     PostProcessStack* m_effectStack;
-    DeferredLighting* m_deferredLighting;
+    DeferredLighting* m_mainDeferredLighting;
+    DeferredLighting* m_frameDeferredLighting;
     ToneMap* m_toneMap;
     GodRays* m_godRays;
 

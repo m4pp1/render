@@ -23,7 +23,7 @@ class FullScreenEffect;
 class DeferredLighting
 {
 public:
-    DeferredLighting(Device* device, const LightingConfig& lightingConfig);
+    DeferredLighting(Device* device, const LightingConfig& lightingConfig, const int width, const int height);
     ~DeferredLighting();
 
     void RebuildShaders(Device* device);
