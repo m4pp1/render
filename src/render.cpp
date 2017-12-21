@@ -251,7 +251,7 @@ public:
         delete m_camera;
     }
 
-    void Render(Device* device, Camera* defaultCamera)
+    void Render(Device* device, Camera* defaultCamera, Scene& scene)
     {
         ScopedDebugEvent scope(device, "ReflectedScene");
 
@@ -260,6 +260,7 @@ public:
         device->BeginFrame(); // deferred: clear and set mrt target
         device->SetCamera(m_camera);
         device->SetPerFrameConstants();
+        scene.Render(device); // this is going to render the text, which isn't good
         m_landscape.RenderSky(device);
         m_landscape.RenderTerrain(device);
         device->ApplyDeferredLighting(m_target); // deferred: render to effectStack head
@@ -546,6 +547,8 @@ redo:
 
             CameraInput::Update(&device, &camera, dt);
 
+            scene.Update(dt);
+
             #ifdef SKINANDBONES_REF_TEST
             DirectX::XMMATRIX objRot = DirectX::XMMatrixRotationRollPitchYaw(0.5f, 0, 0.5f);
             obj->SetLocalMatrix(objRot);
@@ -556,7 +559,7 @@ redo:
             #endif
 
             #ifdef TERRAIN_TEST
-            reflectedScene.Render(&device, &camera);
+            reflectedScene.Render(&device, &camera, scene);
             #endif
 
             #ifdef TERRAIN_TEST
@@ -588,7 +591,6 @@ redo:
             Locators::Queue(matrix);
             #endif
 
-            scene.Update(dt);
             scene.Render(&device);
 
             #ifdef TERRAIN_TEST
