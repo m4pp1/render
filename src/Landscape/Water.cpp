@@ -162,8 +162,8 @@ Water::Water(Device * device)
     m_pixelCBCopy.m_oneOverScreenSize = DirectX::XMFLOAT2(1.0f / device->GetWidth(), 1.0f / device->GetHeight());
     m_pixelCBCopy.m_refractScale = 20.0f;
     m_pixelCBCopy.m_distScaleDiv = 0.2f;
-    m_pixelCBCopy.m_fresnelScale = 0.3f;
-    m_pixelCBCopy.m_fresnelBias = 0.1f;
+    m_pixelCBCopy.m_fresnelScale = 0.1f;
+    m_pixelCBCopy.m_fresnelBias = 0.2f;
     m_pixelCBCopy.m_fresnelPower = 5.0f;
 
     // tweakables
@@ -193,9 +193,9 @@ Water::Water(Device * device)
     RegisterRangedFloat("Landscape.Water.RefractScale", m_pixelCBCopy.m_refractScale, 0, 30.0f);
     RegisterRangedFloat("Landscape.Water.DistScaleDiv", m_pixelCBCopy.m_distScaleDiv, 0, 1.0f);
 
-    RegisterRangedFloat("Landscape.Water.FresnelScale", m_pixelCBCopy.m_fresnelScale, 0, 1.0f);
-    RegisterRangedFloat("Landscape.Water.FresnelBias", m_pixelCBCopy.m_fresnelBias, 0, 1.0f);
-    RegisterRangedFloat("Landscape.Water.FresnelPower", m_pixelCBCopy.m_fresnelPower, 0, 10.0f);
+    RegisterRangedFloat("Landscape.Water.FresnelScale (used to scale additive reflection effect)", m_pixelCBCopy.m_fresnelScale, 0, 1.0f);
+    RegisterRangedFloat("Landscape.Water.FresnelBias (base fresnel, to add)", m_pixelCBCopy.m_fresnelBias, 0, 1.0f);
+    RegisterRangedFloat("Landscape.Water.FresnelPower (power to raise fresnel effect too)", m_pixelCBCopy.m_fresnelPower, 0, 10.0f);
 }
 
 Water::~Water()
