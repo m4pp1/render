@@ -1873,17 +1873,17 @@ void Device::RestoreGlobalLightingConstantBuffer()
 void Device::BuildPerObjectVertexConstantBuffer(PerObjectVertexConstantBuffer* cb, const DirectX::XMMATRIX& worldMatrix, Camera* camera)
 {
     cb->m_world =
-        XMMatrixTranspose(m_worldMatrix);
+        XMMatrixTranspose(worldMatrix);
     cb->m_worldView =
         XMMatrixTranspose(
-            m_worldMatrix *
+            worldMatrix *
             camera->GetViewMatrix());
     /*cb->m_worldViewProjection = DirectX::XMMatrixMultiply(m_worldMatrix,camera->GetViewMatrix());
     cb->m_worldViewProjection = DirectX::XMMatrixMultiply(cb->m_worldViewProjection, camera->GetPerspectiveMatrix());
     cb->m_worldViewProjection = XMMatrixTranspose(cb->m_worldViewProjection);*/
     cb->m_worldViewProjection =
         XMMatrixTranspose(
-            m_worldMatrix *
+            worldMatrix *
             camera->GetViewMatrix() *
             camera->GetPerspectiveMatrix());
 }

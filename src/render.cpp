@@ -295,14 +295,15 @@ private:
         DirectX::XMVECTOR xNewEye = DirectX::XMLoadFloat3(&newEye);
 
         // calculate new 'at'
-        //DirectX::XMVECTOR xOldRelativeAt = DirectX::XMVectorSubtract(xDefaultAt, xDefaultEye);
-        //DirectX::XMVECTOR xNewAbsoluteAt = DirectX::XMVectorAdd(DirectX::XMLoadFloat3(&newEye), xOldRelativeAt);
+        DirectX::XMVECTOR xOldRelativeAt = DirectX::XMVectorSubtract(xDefaultAt, xDefaultEye);
+        xOldRelativeAt = DirectX::XMVectorMultiply(xOldRelativeAt, DirectX::XMLoadFloat3(&DirectX::XMFLOAT3(1, -1, 1)));
+        DirectX::XMVECTOR xNewAbsoluteAt = DirectX::XMVectorAdd(DirectX::XMLoadFloat3(&newEye), xOldRelativeAt);
 
         // calculate new 'up'
         DirectX::XMVECTOR xUp = DirectX::XMLoadFloat3(&DirectX::XMFLOAT3(0, 1, 0));
 
         // update camera
-        m_camera->LookAt(xNewEye, /*xNewAbsoluteAt*/xDefaultAt, xUp);
+        m_camera->LookAt(xNewEye, xNewAbsoluteAt, xUp);
     }
 
     Landscape& m_landscape;
