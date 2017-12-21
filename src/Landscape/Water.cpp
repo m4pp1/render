@@ -162,6 +162,9 @@ Water::Water(Device * device)
     m_pixelCBCopy.m_oneOverScreenSize = DirectX::XMFLOAT2(1.0f / device->GetWidth(), 1.0f / device->GetHeight());
     m_pixelCBCopy.m_refractScale = 20.0f;
     m_pixelCBCopy.m_distScaleDiv = 0.2f;
+    m_pixelCBCopy.m_fresnelScale = 0.3f;
+    m_pixelCBCopy.m_fresnelBias = 0.1f;
+    m_pixelCBCopy.m_fresnelPower = 5.0f;
 
     // tweakables
     RegisterRangedFloat ("Landscape.Water.Texture.SeaTexTiling", m_vertexCBCopy.m_tiling, 0.0f, 10.0f);
@@ -189,6 +192,10 @@ Water::Water(Device * device)
     RegisterRangedFloat("Landscape.Water.SeaLevel", m_vertexCBCopy.m_seaLevel, 0.0f, 10.0f);
     RegisterRangedFloat("Landscape.Water.RefractScale", m_pixelCBCopy.m_refractScale, 0, 30.0f);
     RegisterRangedFloat("Landscape.Water.DistScaleDiv", m_pixelCBCopy.m_distScaleDiv, 0, 1.0f);
+
+    RegisterRangedFloat("Landscape.Water.FresnelScale", m_pixelCBCopy.m_fresnelScale, 0, 1.0f);
+    RegisterRangedFloat("Landscape.Water.FresnelBias", m_pixelCBCopy.m_fresnelBias, 0, 1.0f);
+    RegisterRangedFloat("Landscape.Water.FresnelPower", m_pixelCBCopy.m_fresnelPower, 0, 10.0f);
 }
 
 Water::~Water()

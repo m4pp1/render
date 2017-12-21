@@ -63,6 +63,9 @@ private:
         DirectX::XMFLOAT2   m_oneOverScreenSize;
         float               m_refractScale;
         float               m_distScaleDiv;
+        float               m_fresnelScale;
+        float               m_fresnelBias;
+        float               m_fresnelPower;
     };
 
     struct ReflectionVertexCB

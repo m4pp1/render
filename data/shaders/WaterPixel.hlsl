@@ -9,6 +9,9 @@ cbuffer cbData : register(b4)
     float2      g_oneOverScreenSize;
     float       g_refractScale;
     float       g_distScaleDiv;
+    float       g_fresnelScale;
+    float       g_fresnelBias;
+    float       g_fresnelPower;
 };
 
 struct PixelIn
@@ -39,6 +42,14 @@ SamplerState g_depthSampler : register(s2);
 Texture2D    g_reflectionTexture : register(t3);
 SamplerState g_reflectionSampler : register(s3);
 
+half Fresnel(half NdotL, half fresnelBias, half fresnelPow)
+{
+    half facing = (1.0 - NdotL);
+
+    return max(fresnelBias +
+        (1.0 - fresnelBias) * pow(facing, fresnelPow), 0.0);
+}
+
 PixelOut main(PixelIn input)
 {
     PixelOut output;
@@ -54,12 +65,11 @@ PixelOut main(PixelIn input)
     float distScale = terrainDepth - waterDepth;
     distScale = saturate(distScale / g_distScaleDiv);
 
-    //
+    // refraction
     float2 proj = screenPos.xy;
     float2 refract = (input.normal.xz * g_oneOverScreenSize) * g_refractScale * distScale;
     float2 refractPos = proj + refract;
 
-#if 0
     float4 background = g_backgroundTexture.Sample(g_backgroundSampler, refractPos);
     float4 water = g_waterColourTexture.Sample(g_waterColourSampler, input.uv) * float4(g_colourMul, 1);
 
@@ -67,28 +77,28 @@ PixelOut main(PixelIn input)
     diffuse.rgb = (background.rgb * (1.0f - distScale)) + (water.rgb * distScale);
     diffuse.a = 1.0f;
 
-    float3 colour = ApplyLighting(
+    float3 refractColour = ApplyLighting(
         input.posView.xyz,
         input.normal,
         diffuse.rgb,
         g_specular.rgb,
         g_specular.a);
 
-    output.colour = float4(colour, diffuse.a);
-#elif 0
-    float oldDepth = g_depthTexture.Sample(g_depthSampler, screenPos.xy).r;
-    float newDepth = input.posView.z;
-
-    output.colour = float4(oldDepth, newDepth, 0, 1);
-#elif 0
-    float2 reflectedUV = float2(screenPos.x, 1.0f - screenPos.y);
-    output.colour = g_reflectionTexture.Sample(g_reflectionSampler, reflectedUV);
-#else
+    // reflection
     float2 reflectedUV;
     reflectedUV.x = (( input.reflPosView.x / input.reflPosView.w) * 0.5f) + 0.5f;
     reflectedUV.y = ((-input.reflPosView.y / input.reflPosView.w) * 0.5f) + 0.5f;
-    output.colour = g_reflectionTexture.Sample(g_reflectionSampler, reflectedUV);
-#endif
+    float3 reflectColour = g_reflectionTexture.Sample(g_reflectionSampler, reflectedUV).rgb;
+
+    // blend in reflection from fresnel
+    float3 vertexToEye = normalize(-input.posView.xyz); // double negative [copied from SimplePixel.hlsl]. note: inner -ve is because it's eye_object - posView, but eye_object is at 0,0,0
+    float NdotL = max(dot(vertexToEye, input.normal), 0); // input normal is already view space
+    float facing = (1.0f - NdotL);
+    float fresnel = Fresnel(NdotL, g_fresnelBias, g_fresnelPower) * g_fresnelScale;
+
+    output.colour.rgb = refractColour + (reflectColour * fresnel);
+    //output.colour.rgb = fresnel;
+    output.colour.a = 1;
     output.normal = float4(input.normal, 1);
 
     return output;
