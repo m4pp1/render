@@ -45,3 +45,13 @@ inline void SetDebugObjectName(_In_ ID3D11DeviceChild* resource, const std::stri
 {
     SetDebugObjectName(resource, name.c_str());
 }
+
+inline void GetDebugObjectName(ID3D11DeviceChild* resource, char* buf, const int bufSz)
+{
+#ifdef DEBUG_USE_OBJECT_NAMES
+    UINT dwBufSz = bufSz;
+    HRESULT hr = resource->GetPrivateData(WKPDID_D3DDebugObjectName, &dwBufSz, buf);
+    buf[dwBufSz] = 0;
+    assert(SUCCEEDED(hr));
+#endif
+}

@@ -1033,5 +1033,8 @@
     <FxCompile Include="data\shaders\ToonShadingPixel.hlsl">
       <Filter>Shaders\PostProc</Filter>
     </FxCompile>
+    <FxCompile Include="data\shaders\LineariseDepthPixel.hlsl">
+      <Filter>Shaders</Filter>
+    </FxCompile>
   </ItemGroup>
 </Project>

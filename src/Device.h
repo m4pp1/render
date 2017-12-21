@@ -224,7 +224,7 @@ public:
     // only really necessary for DEFERRED_LIGHTING. 
     // indicates the main gbuffer pass is completed, it should apply lighting
     // then set the default targets ready for transparent / debug opaque rendering.
-    void ApplyDeferredLighting(Texture* overrideTarget = NULL); // supplied texture is a bodge, this would be suitable for deferred only
+    void ApplyDeferredLighting(Texture* overrideRenderTarget = NULL, Texture* overrideDepthStencil = NULL); // supplied textures are a bodge, this would be suitable for deferred only
 
     void Present();
 

@@ -90,6 +90,82 @@ BOOL                InitInstance(HINSTANCE, int, HWND&);
 LRESULT CALLBACK    WndProc(HWND, UINT, WPARAM, LPARAM);
 INT_PTR CALLBACK    About(HWND, UINT, WPARAM, LPARAM);
 
+struct ViewLighting
+{
+    ViewLighting()
+        : m_numGlobalLights(0)
+        , m_numDeferredLights(0)
+    {
+    }
+
+    void SetGlobalLights(const DirectX::XMFLOAT3& ambientLight, const Light* lights, int numLights)
+    {
+        m_ambientLight = ambientLight;
+        m_numGlobalLights = min(numLights, MaxGlobalLights);
+        memcpy(&m_globalLights, lights, sizeof(Light) * m_numGlobalLights);
+    }
+
+    void SetDeferredLights(const Light* lights, int numLights)
+    {
+        m_numDeferredLights = min(numLights, MaxDeferredLights);
+        memcpy(&m_deferredLights, lights, sizeof(Light) * m_numDeferredLights);
+    }
+
+    void SetOnDevice(Device* device) const
+    {
+        device->SetGlobalLights(m_ambientLight, &m_globalLights[0], m_numGlobalLights);
+        device->SetDeferredLights(m_deferredLights, m_numDeferredLights);
+    }
+
+private:
+    DirectX::XMFLOAT3   m_ambientLight;
+
+    static const int    MaxGlobalLights = 64;
+    Light               m_globalLights[MaxGlobalLights];
+    int                 m_numGlobalLights;
+
+    static const int    MaxDeferredLights = 64;
+    Light               m_deferredLights[MaxDeferredLights];
+    int                 m_numDeferredLights;
+};
+
+class View
+{
+public:
+    View()
+        : m_name(NULL)
+    {
+    }
+
+    void SetViewName(const char* passName)
+    {
+        m_name = passName;
+    }
+
+    void Render(Device* device, Camera* camera, Scene& scene, const ViewLighting& viewLighting)
+    {
+        if (m_name)
+            device->PushDebugEvent(m_name);
+
+        device->BeginFrame(/*overrideDeferredLighting*/);
+        device->SetCamera(camera);
+        device->SetPerFrameConstants();
+        viewLighting.SetOnDevice(device);
+        scene.Render(device); // Scene can't be const?
+    }
+
+    void PostRender(Device* device, Texture* overrideRenderTarget = NULL, Texture* overrideDepthStencil = NULL)
+    {
+        device->ApplyDeferredLighting(overrideRenderTarget, overrideDepthStencil);
+
+        if (m_name)
+            device->PopDebugEvent();
+    }
+
+private:
+    const char* m_name;
+};
+
 class DefaultGlobalLights : public TweakClass
 {
 public:
@@ -126,7 +202,7 @@ public:
         RegisterBool("GlobalLight.WorldSpace", m_global.m_worldSpaceDirectional);
     }
 
-    void Set(Device& device)
+    void Set(Device& device, ViewLighting& viewLighting)
     {
         DirectX::XMFLOAT3 ambientLight = DirectX::XMFLOAT3(ambient, ambient, ambient);
 
@@ -135,7 +211,7 @@ public:
         m_global.SetName(m_global.m_isPoint ? "WorldPosLight" : (m_global.m_worldSpaceDirectional ? "WorldDirLight" : "ViewDirLight"));
         #endif
 
-        device.SetGlobalLights(ambientLight, &m_global, 1);
+        viewLighting.SetGlobalLights(ambientLight, &m_global, 1);
     }
 
     const DirectX::XMFLOAT3& GetGlobalLightVector() const { return m_global.m_vector; }
@@ -144,7 +220,7 @@ private:
     Light m_global;
 };
 
-void SetDeferredLights(Device& device, Camera& camera, DirectX::XMVECTOR sceneCentre, float sceneRadius, const float dt)
+void SetDeferredLights(ViewLighting& viewLighting, Camera& camera, DirectX::XMVECTOR sceneCentre, float sceneRadius, const float dt)
 {
     static float time = 0;
 
@@ -190,7 +266,7 @@ void SetDeferredLights(Device& device, Camera& camera, DirectX::XMVECTOR sceneCe
     DirectX::XMStoreFloat3(&deferredLights[0].m_vector, pos);
 #endif
 
-    device.SetDeferredLights(deferredLights, numDeferredLights);
+    viewLighting.SetDeferredLights(deferredLights, numDeferredLights);
     
     time += dt;
 }
@@ -229,15 +305,26 @@ private:
 };
 
 #ifdef TERRAIN_TEST
-class ReflectedScene
+class ReflectedView : View
 {
 public:
-    ReflectedScene(Device* device, Landscape& landscape)
+    ReflectedView(Device* device, Landscape& landscape)
         : m_landscape(landscape)
+        , m_depthStencil(NULL)
     {
+        SetViewName("ReflectedView");
+
+        const int downscale = 1;
+        int w = device->GetWidth() / downscale;
+        int h = device->GetHeight() / downscale;
+
         m_camera = new Camera();
-        m_target = device->CreateRenderTarget(ResourceName("ReflectedTarget"), device->GetWidth(), device->GetHeight(), Device::RenderTargetFormat_BackBufferCompatible);
-        m_landscape.SetReflectionTexture(m_target);
+        m_renderTarget = device->CreateRenderTarget(ResourceName("ReflectedTarget"), w, h, Device::RenderTargetFormat_BackBufferCompatible);
+
+        if (downscale != 1)
+            m_depthStencil = device->CreateDepthBuffer(ResourceName("ReflectedDS"), w, h);
+
+        m_landscape.SetReflectionTexture(m_renderTarget);
 
         // clunky copy
         Camera::PerspectiveVars cameraPerspectiveVars;
@@ -245,32 +332,27 @@ public:
         m_camera->SetPerspectiveVars(cameraPerspectiveVars);
     }
 
-    ~ReflectedScene()
+    ~ReflectedView()
     {
-        delete m_target;
+        delete m_renderTarget;
         delete m_camera;
     }
 
-    void Render(Device* device, Camera* defaultCamera, Scene& scene)
+    void Render(Device* device, Camera* defaultCamera, Scene& scene, ViewLighting& viewLighting)
     {
         ScopedDebugEvent scope(device, "ReflectedScene");
 
         UpdateCamera(defaultCamera);
 
-        device->BeginFrame(); // deferred: clear and set mrt target
-        device->SetCamera(m_camera);
-        device->SetPerFrameConstants();
-        scene.Render(device); // this is going to render the text, which isn't good
+        View::Render(device, m_camera, scene, viewLighting);
+
         m_landscape.RenderSky(device);
         m_landscape.RenderTerrain(device, true);
-        device->ApplyDeferredLighting(m_target); // deferred: render to effectStack head
-        //device->Present();
+
+        View::PostRender(device, m_renderTarget, m_depthStencil); // deferred: render to effectStack head
 
         // set reflection camera, for use in main scene render
         m_landscape.SetReflectionCamera(device, m_camera);
-
-        // restore original camera
-        device->SetCamera(defaultCamera);
     }
 
 private:
@@ -308,7 +390,8 @@ private:
     }
 
     Landscape& m_landscape;
-    Texture* m_target;
+    Texture* m_renderTarget;
+    Texture* m_depthStencil;
     Camera* m_camera;
 };
 #endif
@@ -377,7 +460,7 @@ redo:
         SceneObject* obj = scene.Import("models\\box.ms3d"); g_cameraZoom = 20.0f;
 #elif defined(TERRAIN_TEST)
         Landscape landscape(&device, "0011-emergent-landscapes-blur.jpg", "seamask-blur.tga");
-        ReflectedScene reflectedScene(&device, landscape);
+        ReflectedView reflectedView(&device, landscape);
 
         device.HACK_EnableGodRays(true);
 #else
@@ -506,6 +589,12 @@ redo:
         cameraPerspectiveVars.m_aspect = device.GetAspect();
         camera.SetPerspectiveVars(cameraPerspectiveVars);
 
+        //
+        View mainView;
+        #ifdef TERRAIN_TEST
+        mainView.SetViewName("MainView");
+        #endif
+
         // create the timer after all the loading has happened
         Timer timer;
 
@@ -547,6 +636,11 @@ redo:
 
             CameraInput::Update(&device, &camera, dt);
 
+            ViewLighting viewLighting;
+            defaultGlobalLights.Set(device, viewLighting); // setup a default set of lights, which can then be overriden by Scene::Update()
+            if (dummy.m_debugDeferredLights)
+                SetDeferredLights(viewLighting, camera, sceneCentre, sceneRadius, dt);
+
             scene.Update(dt);
 
             #ifdef SKINANDBONES_REF_TEST
@@ -559,39 +653,15 @@ redo:
             #endif
 
             #ifdef TERRAIN_TEST
-            reflectedScene.Render(&device, &camera, scene);
+            reflectedView.Render(&device, &camera, scene, viewLighting);
             #endif
 
-            #ifdef TERRAIN_TEST
-            ScopedDebugEvent main(&device, "MainScene");
-            //device.PushDebugEvent("MainScene");
-            #endif
-
-            device.BeginFrame();
-
-            device.SetPerFrameConstants();
-
-            // set lights
-            // note: if lights exist in the scene, they will override these
-            if (!sceneHasLights)
-            {
-                defaultGlobalLights.Set(device);
-            }
-
-            #ifdef SKINANDBONES_REF_TEST
-            #else
-            if (dummy.m_debugDeferredLights)
-                SetDeferredLights(device, camera, sceneCentre, sceneRadius, dt);
-            else
-                device.SetDeferredLights(NULL, 0);
-            #endif
+            mainView.Render(&device, &camera, scene, viewLighting);
 
             #if 0
             DirectX::XMMATRIX matrix = DirectX::XMMatrixTranslationFromVector(sceneCentre);
             Locators::Queue(matrix);
             #endif
-
-            scene.Render(&device);
 
             #ifdef TERRAIN_TEST
             landscape.Update(dt, defaultGlobalLights.GetGlobalLightVector());
@@ -600,7 +670,7 @@ redo:
             landscape.RenderTerrain(&device, false);
             #endif
 
-            device.ApplyDeferredLighting(); 
+            mainView.PostRender(&device);
 
             //Sphere::Queue(sceneCentre, 20.0f, true); // test sphere
 

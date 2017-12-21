@@ -2070,17 +2070,35 @@ void Device::CopyTexture(Texture* src, Texture* dst)
     m_immediateContext->CopyResource(dxDst->m_resource, dxSrc->m_resource);
 }
 
-void Device::ApplyDeferredLighting(Texture* overrideTarget)
+void Device::ApplyDeferredLighting(Texture* overrideRenderTarget, Texture* overrideDepthStencil)
 {
 #ifdef DEFERRED_LIGHTING
-    Texture* target = overrideTarget ? overrideTarget : m_effectStack->GetHead(this); // backbuffer if stack empty, else first target on stack
+    Texture* renderTarget = overrideRenderTarget ? overrideRenderTarget : m_effectStack->GetHead(this); // backbuffer if stack empty, else first target on stack
+    Texture* depthStencil = overrideDepthStencil ? overrideDepthStencil : m_depthStencilTexture;
 
-    m_deferredLighting->ApplyLighting(target, m_depthStencilTexture);
+    m_deferredLighting->ApplyLighting(renderTarget, depthStencil);
 #endif
 }
 
 void Device::Present()
 {
+    #ifdef NDEBUG
+    #else
+    if (m_depthStencilStateStack.size() != 1)
+    {
+        char buf[256];
+        for (std::vector<DepthStencilStateAndStencilRef>::const_iterator iter = m_depthStencilStateStack.begin(); iter != m_depthStencilStateStack.end(); ++iter)
+        {
+            const DepthStencilStateAndStencilRef& ref = *iter;
+            DepthStencilState* state = ref.m_state;
+            DX11DepthStencilState* dxState = (DX11DepthStencilState*)state;
+
+            GetDebugObjectName(dxState->m_state, buf, sizeof(buf));
+        }
+        assert(false);
+    }
+    #endif
+
     m_effectStack->Render(this);
 
     // render anything which should happen after the deferred render (eg. debug things)
