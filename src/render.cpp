@@ -340,8 +340,6 @@ public:
 
     void Render(Device* device, Camera* defaultCamera, Scene& scene, ViewLighting& viewLighting)
     {
-        ScopedDebugEvent scope(device, "ReflectedScene");
-
         UpdateCamera(defaultCamera);
 
         View::Render(device, m_camera, scene, viewLighting);
