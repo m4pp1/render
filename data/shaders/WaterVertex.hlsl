@@ -41,11 +41,11 @@ struct VertexOut
     float4      reflPosView : TEXCOORD3;
 };
 
-Texture2D    g_roughnessTexture : register(t1);
-SamplerState g_roughnessSampler : register(s1);
+Texture2D    g_roughnessTexture : register(t0);
+SamplerState g_roughnessSampler : register(s0);
 
-Texture2D    g_waterTexture : register(t2);
-SamplerState g_waterSampler : register(s2);
+Texture2D    g_waterTexture : register(t1);
+SamplerState g_waterSampler : register(s1);
 
 float3 SampleLayer(float2 uv)
 {

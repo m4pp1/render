@@ -298,14 +298,13 @@ void Water::Render(Device * device, const DirectX::XMMATRIX& matrix, Texture* so
 
         device->SetVertexBuffer(m_vertexBuffer);
 
-        device->SetVertexShaderResource(1, m_roughnessTexture, m_sampler);
+        device->SetVertexShaderResource(0, m_roughnessTexture, m_sampler);
+        device->SetVertexShaderResource(1, m_waterNormal, m_sampler); // move to landscape?
 
         device->SetPixelShaderResource(0, m_waterTexture, m_sampler);
         device->SetPixelShaderResource(1, source, m_sampler);
         device->SetPixelShaderResource(2, m_linearDepth, m_sampler);
         device->SetPixelShaderResource(3, m_reflectionTexture, m_sampler);
-
-        device->SetVertexShaderResource(2, m_waterNormal, m_sampler); // move to landscape?
 
         device->SetIndexBuffer(m_indexBuffer);
 
