@@ -143,6 +143,9 @@
     <Filter Include="Renderer\Loader\W2Mesh">
       <UniqueIdentifier>{6b0d8d1e-c946-4a23-8b7b-216ad7019cc4}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Renderer\View">
+      <UniqueIdentifier>{c930c64e-91af-49de-a0bd-25bce452347f}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <Text Include="ReadMe.txt" />
@@ -431,6 +434,15 @@
     </ClCompile>
     <ClCompile Include="src\Feature\PostProcess\ToonOutline.cpp">
       <Filter>Renderer\Feature\PostProcess</Filter>
+    </ClCompile>
+    <ClCompile Include="src\View\View.cpp">
+      <Filter>Renderer\View</Filter>
+    </ClCompile>
+    <ClCompile Include="src\View\ViewLighting.cpp">
+      <Filter>Renderer\View</Filter>
+    </ClCompile>
+    <ClCompile Include="src\View\ReflectedView.cpp">
+      <Filter>Renderer\View</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
@@ -929,6 +941,15 @@
     </ClInclude>
     <ClInclude Include="src\Feature\PostProcess\ToonOutline.h">
       <Filter>Renderer\Feature\PostProcess</Filter>
+    </ClInclude>
+    <ClInclude Include="src\View\View.h">
+      <Filter>Renderer\View</Filter>
+    </ClInclude>
+    <ClInclude Include="src\View\ViewLighting.h">
+      <Filter>Renderer\View</Filter>
+    </ClInclude>
+    <ClInclude Include="src\View\ReflectedView.h">
+      <Filter>Renderer\View</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>

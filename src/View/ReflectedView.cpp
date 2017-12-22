@@ -1,0 +1,90 @@
+#include "stdafx.h"
+#include "View/ReflectedView.h"
+#include "Landscape/Landscape.h" // not good
+#include "Feature/DeferredLighting.h"
+#include "Device.h"
+#include "Camera/Camera.h"
+#include "Texture/Texture.h"
+
+ReflectedView::ReflectedView(Device* device, Landscape* landscape, const LightingConfig& lightingConfig)
+    : m_landscape(landscape)
+    , m_deferredLighting(NULL)
+    , m_depthStencil(NULL)
+{
+    SetViewName("ReflectedView");
+
+    const int downscale = 2;
+    int w = device->GetWidth() / downscale;
+    int h = device->GetHeight() / downscale;
+
+    if (downscale != 1)
+        m_deferredLighting = new DeferredLighting(device, lightingConfig, w, h);
+
+    m_camera = new Camera();
+    m_renderTarget = device->CreateRenderTarget(ResourceName("ReflectedTarget"), w, h, Device::RenderTargetFormat_BackBufferCompatible);
+
+    if (downscale != 1)
+        m_depthStencil = device->CreateDepthBuffer(ResourceName("ReflectedDS"), w, h);
+
+    m_landscape->SetReflectionTexture(m_renderTarget);
+
+    // clunky copy
+    Camera::PerspectiveVars cameraPerspectiveVars;
+    cameraPerspectiveVars.m_aspect = device->GetAspect();
+    m_camera->SetPerspectiveVars(cameraPerspectiveVars);
+}
+
+ReflectedView::~ReflectedView()
+{
+    delete m_renderTarget;
+    delete m_camera;
+    delete m_deferredLighting;
+}
+
+void ReflectedView::Render(Device* device, Camera* defaultCamera, Scene& scene, ViewLighting& viewLighting)
+{
+    UpdateCamera(defaultCamera);
+
+    View::Render(device, m_camera, scene, viewLighting, m_deferredLighting, m_depthStencil);
+
+    m_landscape->RenderSky(device);
+    m_landscape->RenderTerrain(device, true);
+
+    View::PostRender(device, m_renderTarget, m_depthStencil); // deferred: render to effectStack head
+
+    // set reflection camera, for use in main scene render
+    m_landscape->SetReflectionCamera(device, m_camera);
+}
+
+void ReflectedView::UpdateCamera(Camera* defaultCamera)
+{
+    // build a reflection matrix, which will replace the view matrix
+    // see http://www.rastertek.com/dx11tut27.html CameraClass::RenderReflection()
+    float seaLevel = m_landscape->GetSeaLevel();
+
+    // get positions from defaultCamera to DirectX::XMFLOAT3s
+    DirectX::XMVECTOR xDefaultEye = defaultCamera->GetEyePos();
+    DirectX::XMFLOAT3 defaultEye;
+    DirectX::XMStoreFloat3(&defaultEye, xDefaultEye);
+
+    DirectX::XMVECTOR xDefaultAt = defaultCamera->GetAtPos();
+    //DirectX::XMFLOAT3 defaultAt;
+    //DirectX::XMStoreFloat3(&defaultAt, xDefaultAt);
+
+    // calculate new 'pos'
+    DirectX::XMFLOAT3 newEye = defaultEye;
+    newEye.y = -newEye.y + (seaLevel * 2.0f);
+
+    DirectX::XMVECTOR xNewEye = DirectX::XMLoadFloat3(&newEye);
+
+    // calculate new 'at'
+    DirectX::XMVECTOR xOldRelativeAt = DirectX::XMVectorSubtract(xDefaultAt, xDefaultEye);
+    xOldRelativeAt = DirectX::XMVectorMultiply(xOldRelativeAt, DirectX::XMLoadFloat3(&DirectX::XMFLOAT3(1, -1, 1)));
+    DirectX::XMVECTOR xNewAbsoluteAt = DirectX::XMVectorAdd(DirectX::XMLoadFloat3(&newEye), xOldRelativeAt);
+
+    // calculate new 'up'
+    DirectX::XMVECTOR xUp = DirectX::XMLoadFloat3(&DirectX::XMFLOAT3(0, 1, 0));
+
+    // update camera
+    m_camera->LookAt(xNewEye, xNewAbsoluteAt, xUp);
+}

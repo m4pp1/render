@@ -23,6 +23,9 @@
 #include "Landscape/Landscape.h"
 #include "Texture/Texture.h"
 #include "Feature/DeferredLighting.h"
+#include "View/View.h"
+#include "View/ViewLighting.h"
+#include "View/ReflectedView.h"
 
 #include <math.h>
 
@@ -90,82 +93,6 @@ ATOM                MyRegisterClass(HINSTANCE hInstance);
 BOOL                InitInstance(HINSTANCE, int, HWND&);
 LRESULT CALLBACK    WndProc(HWND, UINT, WPARAM, LPARAM);
 INT_PTR CALLBACK    About(HWND, UINT, WPARAM, LPARAM);
-
-struct ViewLighting
-{
-    ViewLighting()
-        : m_numGlobalLights(0)
-        , m_numDeferredLights(0)
-    {
-    }
-
-    void SetGlobalLights(const DirectX::XMFLOAT3& ambientLight, const Light* lights, int numLights)
-    {
-        m_ambientLight = ambientLight;
-        m_numGlobalLights = min(numLights, MaxGlobalLights);
-        memcpy(&m_globalLights, lights, sizeof(Light) * m_numGlobalLights);
-    }
-
-    void SetDeferredLights(const Light* lights, int numLights)
-    {
-        m_numDeferredLights = min(numLights, MaxDeferredLights);
-        memcpy(&m_deferredLights, lights, sizeof(Light) * m_numDeferredLights);
-    }
-
-    void SetOnDevice(Device* device) const
-    {
-        device->SetGlobalLights(m_ambientLight, &m_globalLights[0], m_numGlobalLights);
-        device->SetDeferredLights(m_deferredLights, m_numDeferredLights);
-    }
-
-private:
-    DirectX::XMFLOAT3   m_ambientLight;
-
-    static const int    MaxGlobalLights = 64;
-    Light               m_globalLights[MaxGlobalLights];
-    int                 m_numGlobalLights;
-
-    static const int    MaxDeferredLights = 64;
-    Light               m_deferredLights[MaxDeferredLights];
-    int                 m_numDeferredLights;
-};
-
-class View
-{
-public:
-    View()
-        : m_name(NULL)
-    {
-    }
-
-    void SetViewName(const char* passName)
-    {
-        m_name = passName;
-    }
-
-    void Render(Device* device, Camera* camera, Scene& scene, const ViewLighting& viewLighting, DeferredLighting* deferredLighting = NULL, Texture* depthStencilTexture = NULL)
-    {
-        if (m_name)
-            device->PushDebugEvent(m_name);
-
-        device->BeginFrame(deferredLighting, depthStencilTexture);
-        device->SetCamera(camera);
-        device->SetPerFrameConstants();
-        viewLighting.SetOnDevice(device);
-        scene.Render(device); // Scene can't be const?
-    }
-
-    void PostRender(Device* device, Texture* overrideRenderTarget = NULL, Texture* overrideDepthStencil = NULL)
-    {
-        device->ApplyDeferredLighting(overrideRenderTarget, overrideDepthStencil);
-
-        if (m_name)
-            device->PopDebugEvent();
-    }
-
-private:
-    const char* m_name;
-};
 
 class DefaultGlobalLights : public TweakClass
 {
@@ -305,102 +232,6 @@ private:
     float m_float;
 };
 
-#ifdef TERRAIN_TEST
-class ReflectedView : View
-{
-public:
-    ReflectedView(Device* device, Landscape& landscape, LightingConfig lightingConfig)
-        : m_landscape(landscape)
-        , m_deferredLighting(NULL)
-        , m_depthStencil(NULL)
-    {
-        SetViewName("ReflectedView");
-
-        const int downscale = 2;
-        int w = device->GetWidth() / downscale;
-        int h = device->GetHeight() / downscale;
-
-        if (downscale != 1)
-            m_deferredLighting = new DeferredLighting(device, lightingConfig, w, h);
-
-        m_camera = new Camera();
-        m_renderTarget = device->CreateRenderTarget(ResourceName("ReflectedTarget"), w, h, Device::RenderTargetFormat_BackBufferCompatible);
-
-        if (downscale != 1)
-            m_depthStencil = device->CreateDepthBuffer(ResourceName("ReflectedDS"), w, h);
-
-        m_landscape.SetReflectionTexture(m_renderTarget);
-
-        // clunky copy
-        Camera::PerspectiveVars cameraPerspectiveVars;
-        cameraPerspectiveVars.m_aspect = device->GetAspect();
-        m_camera->SetPerspectiveVars(cameraPerspectiveVars);
-    }
-
-    ~ReflectedView()
-    {
-        delete m_renderTarget;
-        delete m_camera;
-        delete m_deferredLighting;
-    }
-
-    void Render(Device* device, Camera* defaultCamera, Scene& scene, ViewLighting& viewLighting)
-    {
-        UpdateCamera(defaultCamera);
-
-        View::Render(device, m_camera, scene, viewLighting, m_deferredLighting, m_depthStencil);
-
-        m_landscape.RenderSky(device);
-        m_landscape.RenderTerrain(device, true);
-
-        View::PostRender(device, m_renderTarget, m_depthStencil); // deferred: render to effectStack head
-
-        // set reflection camera, for use in main scene render
-        m_landscape.SetReflectionCamera(device, m_camera);
-    }
-
-private:
-    void UpdateCamera(Camera* defaultCamera)
-    {
-        // build a reflection matrix, which will replace the view matrix
-        // see http://www.rastertek.com/dx11tut27.html CameraClass::RenderReflection()
-        float seaLevel = m_landscape.GetSeaLevel();
-
-        // get positions from defaultCamera to DirectX::XMFLOAT3s
-        DirectX::XMVECTOR xDefaultEye = defaultCamera->GetEyePos();
-        DirectX::XMFLOAT3 defaultEye;
-        DirectX::XMStoreFloat3(&defaultEye, xDefaultEye);
-
-        DirectX::XMVECTOR xDefaultAt = defaultCamera->GetAtPos();
-        //DirectX::XMFLOAT3 defaultAt;
-        //DirectX::XMStoreFloat3(&defaultAt, xDefaultAt);
-
-        // calculate new 'pos'
-        DirectX::XMFLOAT3 newEye = defaultEye;
-        newEye.y = -newEye.y + (seaLevel * 2.0f);
-
-        DirectX::XMVECTOR xNewEye = DirectX::XMLoadFloat3(&newEye);
-
-        // calculate new 'at'
-        DirectX::XMVECTOR xOldRelativeAt = DirectX::XMVectorSubtract(xDefaultAt, xDefaultEye);
-        xOldRelativeAt = DirectX::XMVectorMultiply(xOldRelativeAt, DirectX::XMLoadFloat3(&DirectX::XMFLOAT3(1, -1, 1)));
-        DirectX::XMVECTOR xNewAbsoluteAt = DirectX::XMVectorAdd(DirectX::XMLoadFloat3(&newEye), xOldRelativeAt);
-
-        // calculate new 'up'
-        DirectX::XMVECTOR xUp = DirectX::XMLoadFloat3(&DirectX::XMFLOAT3(0, 1, 0));
-
-        // update camera
-        m_camera->LookAt(xNewEye, xNewAbsoluteAt, xUp);
-    }
-
-    Landscape& m_landscape;
-    DeferredLighting* m_deferredLighting;
-    Texture* m_renderTarget;
-    Texture* m_depthStencil;
-    Camera* m_camera;
-};
-#endif
-
 int APIENTRY wWinMain(_In_ HINSTANCE hInstance,
                      _In_opt_ HINSTANCE hPrevInstance,
                      _In_ LPWSTR    lpCmdLine,
@@ -465,7 +296,7 @@ redo:
         SceneObject* obj = scene.Import("models\\box.ms3d"); g_cameraZoom = 20.0f;
 #elif defined(TERRAIN_TEST)
         Landscape landscape(&device, "0011-emergent-landscapes-blur.jpg", "seamask-blur.tga");
-        ReflectedView reflectedView(&device, landscape, lightingConfig);
+        ReflectedView reflectedView(&device, &landscape, lightingConfig);
 
         device.HACK_EnableGodRays(true);
 #else
