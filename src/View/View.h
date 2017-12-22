@@ -25,7 +25,7 @@ public:
         m_name = passName;
     }
 
-    void Render(Device* device, Camera* camera, Scene& scene, const ViewLighting& viewLighting, DeferredLighting* deferredLighting = NULL, Texture* depthStencilTexture = NULL);
+    void Render(Device* device, Camera* camera, Scene& scene, const ViewLighting& viewLighting, bool isClippingPass, DeferredLighting* deferredLighting = NULL, Texture* depthStencilTexture = NULL);
     void PostRender(Device* device, Scene& scene, Texture* overrideRenderTarget = NULL, Texture* overrideDepthStencil = NULL);
 
 private:

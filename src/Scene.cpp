@@ -51,6 +51,16 @@ void Scene::Render(Device* device, const int sceneRenderPass)
     m_root->RenderRecursive(device, sceneRenderPass);
 }
 
+void Scene::AddObject(SceneObject* object)
+{
+    m_root->AddChild(object);
+}
+
+void Scene::RemoveObject(SceneObject* object)
+{
+    m_root->RemoveChild(object);
+}
+
 SceneObject* Scene::Import(const char* filename, unsigned int resourceLoadFlags)
 {
     struct SceneDump

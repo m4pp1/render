@@ -298,6 +298,8 @@ redo:
         Landscape landscape(&device, "0011-emergent-landscapes-blur.jpg", "seamask-blur.tga");
         ReflectedView reflectedView(&device, &landscape, lightingConfig);
 
+        scene.AddObject(&landscape);
+
         device.HACK_EnableGodRays(true);
 #else
         device.HACK_SetToneMapLumContrib(0);
@@ -496,7 +498,7 @@ redo:
             reflectedView.Render(&device, &camera, scene, viewLighting);
             #endif
 
-            mainView.Render(&device, &camera, scene, viewLighting);
+            mainView.Render(&device, &camera, scene, viewLighting, false);
 
             #if 0
             DirectX::XMMATRIX matrix = DirectX::XMMatrixTranslationFromVector(sceneCentre);
@@ -504,13 +506,13 @@ redo:
             #endif
 
             #ifdef TERRAIN_TEST
-            landscape.RenderSky(&device);
-            landscape.RenderTerrain(&device, false);
+            //landscape.RenderSky(&device);
+            //landscape.RenderTerrain(&device, false);
             #endif
 
             mainView.PostRender(&device, scene);
 
-            landscape.RenderWater(&device);
+            //landscape.RenderWater(&device);
 
             //Sphere::Queue(sceneCentre, 20.0f, true); // test sphere
 
@@ -525,12 +527,20 @@ redo:
 
             if (/*GetAsyncKeyState('R') || */dummy.m_needsReload || g_forceReload)
             {
+                #ifdef TERRAIN_TEST
+                scene.RemoveObject(&landscape); // LANDSCAPE_FIXME: bodge to avoid object on stack getting 'delete'd during scene shutdown
+                #endif
+
                 dummy.m_needsReload = false;
                 g_forceReload = false;
 
                 goto redo;
             }
         }
+
+        #ifdef TERRAIN_TEST
+        scene.RemoveObject(&landscape); // LANDSCAPE_FIXME: bodge to avoid object on stack getting 'delete'd during scene shutdown
+        #endif
     }
 
     Input::Done();

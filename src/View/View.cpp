@@ -5,12 +5,12 @@
 #include "SceneRenderPass.h"
 #include "Device.h"
 
-void View::Render(Device* device, Camera* camera, Scene& scene, const ViewLighting& viewLighting, DeferredLighting* deferredLighting, Texture* depthStencilTexture)
+void View::Render(Device* device, Camera* camera, Scene& scene, const ViewLighting& viewLighting, bool isClippingPass, DeferredLighting* deferredLighting, Texture* depthStencilTexture)
 {
     if (m_name)
         device->PushDebugEvent(m_name);
 
-    device->BeginFrame(deferredLighting, depthStencilTexture);
+    device->BeginFrame(isClippingPass, deferredLighting, depthStencilTexture);
     device->SetCamera(camera);
     device->SetPerFrameConstants();
     viewLighting.SetOnDevice(device);

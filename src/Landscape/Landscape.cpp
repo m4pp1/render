@@ -11,6 +11,7 @@
 #include "State/DepthStencilState.h"
 #include "Mesh/UnitSphere.h"
 #include "System/FileSystem.h"
+#include "SceneRenderPass.h"
 #include "Device.h"
 
 #include "Material/MaterialSetup.h"
@@ -22,7 +23,8 @@
 //#define DEBUG_SKY
 
 Landscape::Landscape(Device* device, const char* heightMap, const char* seaMask)
-    : m_scale(20.0f)
+    : SceneObject()
+    , m_scale(20.0f)
     , m_heightScale(1.0f)
     , m_skyScale(2.0f)
     , m_sunDistance(25.0f)
@@ -132,6 +134,21 @@ void Landscape::SetReflectionTexture(Texture* texture)
 void Landscape::SetReflectionCamera(Device* device, Camera* camera)
 {
     m_water->SetReflectionCamera(device, m_matrix, camera);
+}
+
+void Landscape::Render(Device* device, const int sceneRenderPass)
+{
+    switch(sceneRenderPass)
+    {
+    case SceneRenderPass_Main:
+        RenderSky(device);
+        RenderTerrain(device, device->IsClippingPass());
+        break;
+
+    case SceneRenderPass_Transparent:
+        RenderWater(device);
+        break;
+    }
 }
 
 void Landscape::RenderSky(Device* device)

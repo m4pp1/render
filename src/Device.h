@@ -162,7 +162,7 @@ public:
     Texture* GetTransparentPassTarget(); // could be const? needs EffectStack::GetHead() to be const
     DirectX::XMMATRIX BuildWorldViewProjectionMatrix(const DirectX::XMMATRIX& worldMatrix, Camera* camera);
 
-    void BeginFrame(DeferredLighting* frameDeferredLighting = NULL, Texture* frameDepthStencilTexture = NULL);
+    void BeginFrame(bool isClippingPass, DeferredLighting* frameDeferredLighting = NULL, Texture* frameDepthStencilTexture = NULL);
 
     void SetCamera(Camera* camera);
     Camera* GetCamera() { return m_activeCamera ? m_activeCamera : m_nullCamera; }
@@ -211,6 +211,8 @@ public:
 
     void PushDebugEvent(const char* text);
     void PopDebugEvent();
+
+    bool IsClippingPass() const { return m_isClippingPass; }
 
     void Draw(UINT vertexCount, UINT startVertexLocation);
     void DrawIndexed(UINT vertexCount, UINT startIndexLocation, UINT baseVertexLocation);
@@ -386,6 +388,8 @@ private:
 
     Texture* m_nullTexture;
     TextureSampler* m_nullSampler;
+
+    bool m_isClippingPass;
 
 private:
     // clunky declaration after PerObjectVertexConstantBuffer has been defined

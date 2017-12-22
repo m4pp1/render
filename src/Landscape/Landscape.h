@@ -1,6 +1,7 @@
 #include "stdafx.h"
 #pragma once
 
+#include "SceneObject/SceneObject.h"
 #include "Tweak/TweakClass.h"
 
 class Device;
@@ -15,7 +16,7 @@ class UnitSphere;
 class DepthStencilState;
 class WaterPostProcess;
 
-class Landscape : public TweakClass
+class Landscape : public SceneObject, public TweakClass
 {
 public:
 	friend class WaterPostProcess;
@@ -28,9 +29,7 @@ public:
     void            SetReflectionTexture(Texture* texture);
     void            SetReflectionCamera(Device* device, Camera* camera);
 
-    void            RenderSky(Device* device);
-    void            RenderTerrain(Device* device, bool seaClip);
-    void            RenderWater(Device* device);
+    virtual void    Render(Device* device, const int sceneRenderPass);
 
     virtual void    TweakEventRaised(int id) { RebuildConstantBuffers(); }
 
@@ -40,6 +39,10 @@ public:
     float           GetSeaLevel() const;
 
 private:
+    void            RenderSky(Device* device);
+    void            RenderTerrain(Device* device, bool seaClip);
+    void            RenderWater(Device* device);
+
     void            RebuildConstantBuffers();
     
     struct VertexCB

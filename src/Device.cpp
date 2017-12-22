@@ -154,6 +154,7 @@ Device::Device(HWND hWnd, const unsigned int width, const unsigned int height, c
     ,   m_annotation(NULL)
     ,   m_mainDeferredLighting(NULL)
     ,   m_frameDeferredLighting(NULL)
+    ,   m_isClippingPass(false)
 {
     assert(!sm_device);
     sm_device = this;
@@ -1486,8 +1487,10 @@ DirectX::XMMATRIX Device::BuildWorldViewProjectionMatrix(const DirectX::XMMATRIX
 }
 
 // TODO: anything called BeginFrame() should really be called BeginView(), same applies to PerFrame stuff
-void Device::BeginFrame(DeferredLighting* frameDeferredLighting, Texture* frameDepthStencilTexture)
+void Device::BeginFrame(bool isClippingPass, DeferredLighting* frameDeferredLighting, Texture* frameDepthStencilTexture)
 {
+    m_isClippingPass = isClippingPass;
+
     m_frameDeferredLighting = frameDeferredLighting ? frameDeferredLighting : m_mainDeferredLighting;
     m_frameDepthStencilTexture = frameDepthStencilTexture ? (DX11DepthStencilTexture*)frameDepthStencilTexture : m_mainDepthStencilTexture;
 

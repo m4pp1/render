@@ -13,6 +13,8 @@ public:
     ~Scene();
 
     SceneObject* Import(const char* filename, unsigned int resourceLoadFlags = 0);
+    void AddObject(SceneObject* object);
+    void RemoveObject(SceneObject* object);
 
     void Update(float dt);
     void Render(Device* device, const int sceneRenderPass);
