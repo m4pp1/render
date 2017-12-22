@@ -240,7 +240,7 @@ void Water::Update(const float dt)
     m_vertexCBCopy.m_time += dt;
 }
 
-void Water::Render(Device * device, Texture* source, Texture* target)
+void Water::Render(Device * device, const DirectX::XMMATRIX& matrix, Texture* source, Texture* target)
 {
     ScopedDebugEvent marker(device, "Water");
 
@@ -273,6 +273,8 @@ void Water::Render(Device * device, Texture* source, Texture* target)
         device->ClearShaderResources(); // warning fix
         Texture* mrt[] = { target, device->GetDeferredNormalsTexture() };
         device->SetRenderTargets(mrt, ARRAY_SIZE(mrt), device->GetDepthStencilTexture());
+
+        device->SetPerObjectConstants(matrix);
 
         //device->PushRasteriserState(m_rasteriserState);
         device->PushBlendState(m_blendState);

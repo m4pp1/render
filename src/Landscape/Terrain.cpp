@@ -212,9 +212,11 @@ void Terrain::RebuildPixelConstantBuffer()
     device->Unmap(m_pixelConstantBuffer);
 }
 
-void Terrain::Render(Device* device, const DirectX::XMFLOAT4* clipPlane)
+void Terrain::Render(Device* device, const DirectX::XMMATRIX& matrix, const DirectX::XMFLOAT4* clipPlane)
 {
     ScopedDebugEvent marker(device, "Terrain");
+
+    device->SetPerObjectConstants(matrix);
 
     device->SetVertexShaderResource(0, m_heightTexture, m_heightMapSampler);
 

@@ -25,7 +25,7 @@ public:
     void SetReflectionCamera(Device* device, DirectX::XMMATRIX worldMatrix, Camera* camera);
 
 	void Update(const float dt);
-	void Render(Device* device, Texture* source, Texture* target);
+	void Render(Device* device, const DirectX::XMMATRIX& matrix, Texture* source, Texture* target);
 
     void RebuildAllShaders(Device* device);
 

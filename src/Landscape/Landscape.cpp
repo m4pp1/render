@@ -38,8 +38,7 @@ public:
 
 	virtual void Render(Device* device, Texture* source, Texture* target)
 	{
-        device->SetPerObjectConstants(m_matrix);
-        m_water->Render(device, source, target);
+        m_water->Render(device, m_matrix, source, target);
 	}
 
 private:
@@ -204,17 +203,17 @@ void Landscape::RenderSky(Device* device)
 
 void Landscape::RenderTerrain(Device* device, bool seaClip)
 {
-    device->SetPerObjectConstants(m_matrix);
+    DirectX::XMFLOAT4* clipPlanePtr = NULL;
+    DirectX::XMFLOAT4 clipPlane;
 
     if (seaClip)
     {
         // for an up vector, clip anything *below* sealevel
-        DirectX::XMFLOAT4 clipPlane = DirectX::XMFLOAT4(0, 1, 0, -GetSeaLevel());
-
-        m_terrain->Render(device, &clipPlane);
+        clipPlane = DirectX::XMFLOAT4(0, 1, 0, -GetSeaLevel());
+        clipPlanePtr = &clipPlane;
     }
-    else
-        m_terrain->Render(device);
+
+    m_terrain->Render(device, m_matrix, clipPlanePtr);
 }
 
 void Landscape::RebuildConstantBuffers()

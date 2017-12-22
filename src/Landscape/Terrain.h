@@ -20,7 +20,7 @@ public:
     Terrain(Device* device, const char* heightMap);
     ~Terrain();
 
-    void Render(Device* device, const DirectX::XMFLOAT4* clipPlane = NULL);
+    void Render(Device* device, const DirectX::XMMATRIX& matrix, const DirectX::XMFLOAT4* clipPlane = NULL);
 
     virtual void TweakEventRaised(int id) { RebuildPixelConstantBuffer(); }
 
