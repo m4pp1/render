@@ -64,6 +64,7 @@ private:
     float           m_scale;
     float           m_heightScale;
     float           m_skyScale;
+    DirectX::XMMATRIX   m_matrix;
 
     float               m_sunDistance;
     float               m_sunHeightBodge;

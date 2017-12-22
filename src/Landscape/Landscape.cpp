@@ -137,6 +137,8 @@ Landscape::~Landscape()
 
 void Landscape::Update(const float dt, const DirectX::XMFLOAT3& globalLightVector)
 {
+    m_matrix = DirectX::XMMatrixScaling(m_scale, m_heightScale, m_scale); // y is weird, surely this would be more useful as: m_scale * m_heightScale
+
     m_water->Update(dt);
 
     DirectX::XMFLOAT3 pos(globalLightVector);
@@ -157,15 +159,12 @@ void Landscape::SetReflectionTexture(Texture* texture)
 
 void Landscape::SetReflectionCamera(Device* device, Camera* camera)
 {
-    DirectX::XMMATRIX scaleMatrix = DirectX::XMMatrixScaling(m_scale, m_heightScale, m_scale); // [DUPED] y is weird, surely this would be more useful as: m_scale * m_heightScale
-
-    m_water->SetReflectionCamera(device, scaleMatrix, camera);
+    m_water->SetReflectionCamera(device, m_matrix, camera);
 }
 
 void Landscape::RenderCommon(Device* device) // this makes no sense any more, split it
 {
-    DirectX::XMMATRIX scaleMatrix = DirectX::XMMatrixScaling(m_scale, m_heightScale, m_scale); // [DUPED] y is weird, surely this would be more useful as: m_scale * m_heightScale
-    device->SetPerObjectConstants(scaleMatrix);
+    device->SetPerObjectConstants(m_matrix);
 }
 
 void Landscape::RenderSky(Device* device)
