@@ -25,22 +25,26 @@ class WaterPostProcess : public PostProcess
 {
 public:
 	WaterPostProcess(Landscape* landscape, Water* water)
-		: m_landscape(landscape)
-		, m_water(water)
+		: m_water(water)
 	{
 	}
 
 	virtual const char* GetName() const { return "Water"; }
 
+    void SetMatrix(const DirectX::XMMATRIX& matrix)
+    {
+        m_matrix = matrix;
+    }
+
 	virtual void Render(Device* device, Texture* source, Texture* target)
 	{
-		m_landscape->RenderCommon(device);
-		m_water->Render(device, source, target);
+        device->SetPerObjectConstants(m_matrix);
+        m_water->Render(device, source, target);
 	}
 
 private:
-	Landscape* m_landscape;
 	Water* m_water;
+    DirectX::XMMATRIX m_matrix;
 };
 
 Landscape::Landscape(Device* device, const char* heightMap, const char* seaMask)
@@ -138,6 +142,7 @@ Landscape::~Landscape()
 void Landscape::Update(const float dt, const DirectX::XMFLOAT3& globalLightVector)
 {
     m_matrix = DirectX::XMMatrixScaling(m_scale, m_heightScale, m_scale); // y is weird, surely this would be more useful as: m_scale * m_heightScale
+    m_waterPostProcess->SetMatrix(m_matrix);
 
     m_water->Update(dt);
 
@@ -160,11 +165,6 @@ void Landscape::SetReflectionTexture(Texture* texture)
 void Landscape::SetReflectionCamera(Device* device, Camera* camera)
 {
     m_water->SetReflectionCamera(device, m_matrix, camera);
-}
-
-void Landscape::RenderCommon(Device* device) // this makes no sense any more, split it
-{
-    device->SetPerObjectConstants(m_matrix);
 }
 
 void Landscape::RenderSky(Device* device)
@@ -204,7 +204,7 @@ void Landscape::RenderSky(Device* device)
 
 void Landscape::RenderTerrain(Device* device, bool seaClip)
 {
-    RenderCommon(device);
+    device->SetPerObjectConstants(m_matrix);
 
     if (seaClip)
     {

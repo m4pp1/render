@@ -39,7 +39,6 @@ public:
     float           GetSeaLevel() const;
 
 private:
-    void            RenderCommon(Device* device);
     void            RebuildConstantBuffers();
     
     struct VertexCB
