@@ -505,14 +505,7 @@ redo:
             Locators::Queue(matrix);
             #endif
 
-            #ifdef TERRAIN_TEST
-            //landscape.RenderSky(&device);
-            //landscape.RenderTerrain(&device, false);
-            #endif
-
             mainView.PostRender(&device, scene);
-
-            //landscape.RenderWater(&device);
 
             //Sphere::Queue(sceneCentre, 20.0f, true); // test sphere
 
