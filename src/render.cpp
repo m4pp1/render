@@ -25,7 +25,7 @@
 #include "Feature/DeferredLighting.h"
 #include "View/View.h"
 #include "View/ViewLighting.h"
-#include "View/ReflectedView.h"
+#include "View/ReflectionView.h"
 
 #include <math.h>
 
@@ -296,7 +296,7 @@ redo:
         SceneObject* obj = scene.Import("models\\box.ms3d"); g_cameraZoom = 20.0f;
 #elif defined(TERRAIN_TEST)
         Landscape landscape(&device, "0011-emergent-landscapes-blur.jpg", "seamask-blur.tga");
-        ReflectedView reflectedView(&device, lightingConfig);
+        ReflectionView reflectionView(&device, lightingConfig);
 
         scene.AddObject(&landscape);
 
@@ -495,7 +495,7 @@ redo:
             #endif
 
             #ifdef TERRAIN_TEST
-            reflectedView.Render(&device, &camera, scene, viewLighting);
+            reflectionView.Render(&device, &camera, scene, viewLighting);
             #endif
 
             mainView.Render(&device, &camera, scene, viewLighting);

@@ -6,11 +6,11 @@ class Device;
 class Landscape;
 class LightingConfig;
 
-class ReflectedView : View
+class ReflectionView : View
 {
 public:
-    ReflectedView(Device* device, const LightingConfig& lightingConfig);
-    virtual ~ReflectedView();
+    ReflectionView(Device* device, const LightingConfig& lightingConfig);
+    virtual ~ReflectionView();
 
     static void Landscape_SetVars(float seaLevel, const DirectX::XMMATRIX& landscapeMatrix);
     static void Water_GetVars(DirectX::XMMATRIX& landscapeMatrix, Camera** cameraPtr, Texture** reflectionTexture);

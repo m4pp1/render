@@ -21,7 +21,7 @@
 #include "DebugUtil/Text.h"
 #include "System/FileSystem.h"
 #include "Water.h"
-#include "View/ReflectedView.h"
+#include "View/ReflectionView.h"
 
 int Water::m_subDiv = 128;
 
@@ -248,11 +248,11 @@ void Water::Render(Device * device, const DirectX::XMMATRIX& matrix, Texture* ta
 {
     ScopedDebugEvent marker(device, "Water");
 
-    // get ReflectedView data
+    // get ReflectionView data
     DirectX::XMMATRIX landscapeMatrix;
     Camera* camera;
     Texture* reflectionTexture;
-    ReflectedView::Water_GetVars(landscapeMatrix, &camera, &reflectionTexture);
+    ReflectionView::Water_GetVars(landscapeMatrix, &camera, &reflectionTexture);
 
     // set reflection constant buffer (tbh this isn't really used globally at all :P)
     {
