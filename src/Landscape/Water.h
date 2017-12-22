@@ -18,7 +18,7 @@ class BlendState;
 class Water : public TweakClass
 {
 public:
-    Water(Device* device);
+    Water(Device* device, const char* seaMask);
     ~Water();
 
     void SetReflectionTexture(Texture* texture);
@@ -76,6 +76,7 @@ private:
 private:
     static int m_subDiv;
 
+    Texture*        m_roughnessTexture;
     Texture*        m_linearDepth;
     Texture*        m_waterTexture;
     Texture*        m_waterNormal;

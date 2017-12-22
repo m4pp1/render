@@ -1,5 +1,3 @@
-#include "LandscapeVertex.hlsl"
-
 cbuffer cbPerObjectGeneric : register(b1)
 {
     matrix        g_mWorldViewProjection    : packoffset(c0);
@@ -22,7 +20,7 @@ cbuffer cbData : register(b4)
     float       g_waterNormalY;
 };
 
-cbuffer cbReflection : register(b6) // VertexConstantBufferID_Reflection
+cbuffer cbReflection : register(b5) // VertexConstantBufferID_Reflection
 {
     matrix      g_reflectionMatrix;
 }
@@ -42,6 +40,12 @@ struct VertexOut
     float       inland  : TEXCOORD2;
     float4      reflPosView : TEXCOORD3;
 };
+
+Texture2D    g_roughnessTexture : register(t1);
+SamplerState g_roughnessSampler : register(s1);
+
+Texture2D    g_waterTexture : register(t2);
+SamplerState g_waterSampler : register(s2);
 
 float3 SampleLayer(float2 uv)
 {
@@ -102,10 +106,6 @@ VertexOut main( VertexIn input )
 
     // uv
     output.uv = input.uv * g_tiling;
-
-    // opacity
-    //float groundHeight = SampleGround(input.uv);
-    //output.opacity = saturate((pos.y - groundHeight) / g_opacityControl + g_opacityBoost);
 
     // inland
     output.inland = 1.0f - g_roughnessTexture.SampleLevel(g_roughnessSampler, input.uv, 0).r;

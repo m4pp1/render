@@ -17,7 +17,7 @@ class ConstantBuffer;
 class Terrain : public TweakClass
 {
 public:
-    Terrain(Device* device);
+    Terrain(Device* device, const char* heightMap);
     ~Terrain();
 
     void Render(Device* device, const DirectX::XMFLOAT4* clipPlane = NULL);
@@ -52,7 +52,6 @@ private:
     {
         DirectX::XMFLOAT4   m_clipPlane;
         float               m_pixelSize;
-        float               m_padding;
         float               m_textureTiling[num_BlendTexture];
     };
 
@@ -68,6 +67,7 @@ private:
 #endif
     };
 
+    Texture*        m_heightTexture;
     Texture*        m_waterTexture;
     TextureSampler* m_heightMapSampler;
 

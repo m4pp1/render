@@ -24,7 +24,7 @@
 
 int Water::m_subDiv = 128;
 
-Water::Water(Device * device)
+Water::Water(Device * device, const char* seaMask)
     :   m_reflectionTexture(NULL)
 {
     // probably this could be lower resolution
@@ -32,6 +32,7 @@ Water::Water(Device * device)
 
     // textures
     FileSystem::PushCWD("terrain");
+    m_roughnessTexture = TextureManager::Load(seaMask, false, true);
     m_waterTexture = TextureManager::Load("seamless-water-texture-animation-design-ideas-1.dds", false, false);
     m_waterNormal = TextureManager::Load("water-normalmap.bmp", false, true);
     FileSystem::PopCWD();
@@ -218,6 +219,8 @@ Water::~Water()
     delete m_sampler;
 
     delete m_linearDepth;
+
+    TextureManager::Free(m_roughnessTexture);
 }
 
 void Water::SetReflectionTexture(Texture* texture)
@@ -292,6 +295,8 @@ void Water::Render(Device * device, Texture* source, Texture* target)
         device->SetPixelShader(m_pixelShader);
 
         device->SetVertexBuffer(m_vertexBuffer);
+
+        device->SetVertexShaderResource(1, m_roughnessTexture, m_sampler);
 
         device->SetPixelShaderResource(0, m_waterTexture, m_sampler);
         device->SetPixelShaderResource(1, source, m_sampler);

@@ -52,16 +52,6 @@ Landscape::Landscape(Device* device, const char* heightMap, const char* seaMask)
     , m_sunScale(0.25f)
     , m_sunLuma(500.0f)
 {
-    // textures
-    m_heightTexture = TextureManager::Load(heightMap, false, true);
-    m_roughnessTexture = TextureManager::Load(seaMask, false, true);
-
-    // samplers
-    TextureSamplerSetup samplerSetup;
-    samplerSetup.m_uAddressing = TextureSamplerSetup::Addressing_Clamp;
-    samplerSetup.m_vAddressing = TextureSamplerSetup::Addressing_Clamp;
-    m_sampler = device->CreateTextureSampler(samplerSetup);
-
     // states
     DepthStencilStateSetup dssSetup;
     dssSetup.m_depthTest = false;
@@ -105,13 +95,11 @@ Landscape::Landscape(Device* device, const char* heightMap, const char* seaMask)
     // constant buffers
     m_vertexConstantBuffer = device->CreateConstantBuffer(ResourceName("LandscapeVCB"), NULL, sizeof(VertexCB), true);
 
-    m_vertexCBCopy.m_underSeaThreshold = 0.15f;
-
     RebuildConstantBuffers();
 
     // components
-    m_terrain = new Terrain(device);
-    m_water = new Water(device);
+    m_terrain = new Terrain(device, heightMap);
+    m_water = new Water(device, seaMask);
 
 	m_waterPostProcess = new WaterPostProcess(this, m_water);
 	device->AddPostProcess(m_waterPostProcess, 0, 2); // add after tonemap & toon (tbh shouldn't really be a post-process)
@@ -122,7 +110,6 @@ Landscape::Landscape(Device* device, const char* heightMap, const char* seaMask)
     // tweakables
     RegisterRangedFloat("Landscape.XZScale", m_scale, 0.5f, 50.0f);
     RegisterRangedFloat("Landscape.YScale", m_heightScale, 0.5f, 4.0f);
-    //RegisterRangedFloat("Landscape.UnderSeaTheshold", m_vertexCBCopy.m_underSeaThreshold, 0.5f, 4.0f);
 
     RegisterRangedFloat("Landscape.Sun.Distance", m_sunDistance, 0, 50.0f);
     RegisterRangedFloat("Landscape.Sun.HeightBodge (if 0, uses actual sun height)", m_sunHeightBodge, 0, 50.0f);
@@ -141,16 +128,11 @@ Landscape::~Landscape()
 
     delete m_vertexConstantBuffer;
 
-    delete m_sampler;
-
 	Device::Get()->RemovePostProcess(m_waterPostProcess);
 	delete m_waterPostProcess;
 
 	delete m_terrain;
     delete m_water;
-
-    TextureManager::Free(m_heightTexture);
-    TextureManager::Free(m_roughnessTexture);
 }
 
 void Landscape::Update(const float dt, const DirectX::XMFLOAT3& globalLightVector)
@@ -184,11 +166,6 @@ void Landscape::RenderCommon(Device* device) // this makes no sense any more, sp
 {
     DirectX::XMMATRIX scaleMatrix = DirectX::XMMatrixScaling(m_scale, m_heightScale, m_scale); // [DUPED] y is weird, surely this would be more useful as: m_scale * m_heightScale
     device->SetPerObjectConstants(scaleMatrix);
-
-    device->SetVertexShaderResource(0, m_heightTexture, m_sampler);     // water doesn't need this
-    device->SetVertexShaderResource(1, m_roughnessTexture, m_sampler);  // terrain doesn't need this
-
-    device->SetVertexConstantBuffer(Device::VertexConstantBufferID_LandscapeShared, m_vertexConstantBuffer); // underSeaThreshold isn't used any more
 }
 
 void Landscape::RenderSky(Device* device)

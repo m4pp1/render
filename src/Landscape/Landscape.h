@@ -51,10 +51,6 @@ private:
     Water*          m_water;
 	WaterPostProcess*	m_waterPostProcess;
 
-    Texture*        m_heightTexture;
-    Texture*        m_roughnessTexture;
-    TextureSampler* m_sampler;
-
     ConstantBuffer* m_vertexConstantBuffer;
     VertexCB        m_vertexCBCopy;
 
