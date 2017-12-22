@@ -6,6 +6,8 @@
 #include "Camera/Camera.h"
 #include "Texture/Texture.h"
 
+const int ReflectionDownscale = 2;
+
 ReflectedView::ReflectedView(Device* device, Landscape* landscape, const LightingConfig& lightingConfig)
     : m_landscape(landscape)
     , m_deferredLighting(NULL)
@@ -13,25 +15,26 @@ ReflectedView::ReflectedView(Device* device, Landscape* landscape, const Lightin
 {
     SetViewName("ReflectedView");
 
-    const int downscale = 2;
-    int w = device->GetWidth() / downscale;
-    int h = device->GetHeight() / downscale;
-
-    if (downscale != 1)
-        m_deferredLighting = new DeferredLighting(device, lightingConfig, w, h);
-
+    // setup camera
     m_camera = new Camera();
-    m_renderTarget = device->CreateRenderTarget(ResourceName("ReflectedTarget"), w, h, Device::RenderTargetFormat_BackBufferCompatible);
-
-    if (downscale != 1)
-        m_depthStencil = device->CreateDepthBuffer(ResourceName("ReflectedDS"), w, h);
-
-    m_landscape->SetReflectionTexture(m_renderTarget);
-
     // clunky copy
     Camera::PerspectiveVars cameraPerspectiveVars;
     cameraPerspectiveVars.m_aspect = device->GetAspect();
     m_camera->SetPerspectiveVars(cameraPerspectiveVars);
+
+    // setup target etc
+    int w = device->GetWidth() / ReflectionDownscale;
+    int h = device->GetHeight() / ReflectionDownscale;
+
+    if (ReflectionDownscale != 1)
+        m_deferredLighting = new DeferredLighting(device, lightingConfig, w, h);
+
+    m_renderTarget = device->CreateRenderTarget(ResourceName("ReflectedTarget"), w, h, Device::RenderTargetFormat_BackBufferCompatible);
+
+    if (ReflectionDownscale != 1)
+        m_depthStencil = device->CreateDepthBuffer(ResourceName("ReflectedDS"), w, h);
+
+    m_landscape->SetReflectionTexture(m_renderTarget);
 }
 
 ReflectedView::~ReflectedView()
@@ -68,8 +71,6 @@ void ReflectedView::UpdateCamera(Camera* defaultCamera)
     DirectX::XMStoreFloat3(&defaultEye, xDefaultEye);
 
     DirectX::XMVECTOR xDefaultAt = defaultCamera->GetAtPos();
-    //DirectX::XMFLOAT3 defaultAt;
-    //DirectX::XMStoreFloat3(&defaultAt, xDefaultAt);
 
     // calculate new 'pos'
     DirectX::XMFLOAT3 newEye = defaultEye;
@@ -77,7 +78,7 @@ void ReflectedView::UpdateCamera(Camera* defaultCamera)
 
     DirectX::XMVECTOR xNewEye = DirectX::XMLoadFloat3(&newEye);
 
-    // calculate new 'at'
+    // calculate new 'at' (y flip of old 'at')
     DirectX::XMVECTOR xOldRelativeAt = DirectX::XMVectorSubtract(xDefaultAt, xDefaultEye);
     xOldRelativeAt = DirectX::XMVectorMultiply(xOldRelativeAt, DirectX::XMLoadFloat3(&DirectX::XMFLOAT3(1, -1, 1)));
     DirectX::XMVECTOR xNewAbsoluteAt = DirectX::XMVectorAdd(DirectX::XMLoadFloat3(&newEye), xOldRelativeAt);
