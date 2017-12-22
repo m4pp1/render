@@ -21,11 +21,11 @@
 #include "DebugUtil/Text.h"
 #include "System/FileSystem.h"
 #include "Water.h"
+#include "View/ReflectedView.h"
 
 int Water::m_subDiv = 128;
 
 Water::Water(Device * device, const char* seaMask)
-    :   m_reflectionTexture(NULL)
 {
     m_backgroundTexture = device->CreateRenderTarget(ResourceName("LinearDepth"), device->GetWidth(), device->GetHeight(), Device::RenderTargetFormat_ARGB_Float);
 
@@ -239,18 +239,6 @@ void Water::AddLightingDefines(ShaderCodeSetup& setup)
     setup.AddDefine("SPECULAR_LIGHTING", "1");
 }
 
-void Water::SetReflectionTexture(Texture* texture)
-{
-    m_reflectionTexture = texture;
-}
-
-void Water::SetReflectionCamera(Device* device, DirectX::XMMATRIX worldMatrix, Camera* camera)
-{
-    ReflectionVertexCB* vcb = (ReflectionVertexCB*)device->Map(m_vertexReflectionConstantBuffer);
-    vcb->m_reflectionMatrix = device->BuildWorldViewProjectionMatrix(worldMatrix, camera);
-    device->Unmap(m_vertexReflectionConstantBuffer);
-}
-
 void Water::Update(const float dt)
 {
     m_vertexCBCopy.m_time += dt;
@@ -259,6 +247,19 @@ void Water::Update(const float dt)
 void Water::Render(Device * device, const DirectX::XMMATRIX& matrix, Texture* target)
 {
     ScopedDebugEvent marker(device, "Water");
+
+    // get ReflectedView data
+    DirectX::XMMATRIX landscapeMatrix;
+    Camera* camera;
+    Texture* reflectionTexture;
+    ReflectedView::Water_GetVars(landscapeMatrix, &camera, &reflectionTexture);
+
+    // set reflection constant buffer (tbh this isn't really used globally at all :P)
+    {
+        ReflectionVertexCB* vcb = (ReflectionVertexCB*)device->Map(m_vertexReflectionConstantBuffer);
+        vcb->m_reflectionMatrix = device->BuildWorldViewProjectionMatrix(landscapeMatrix, camera);
+        device->Unmap(m_vertexReflectionConstantBuffer);
+    }
 
     // prepare linear depth texture
     {
@@ -345,7 +346,7 @@ void Water::Render(Device * device, const DirectX::XMMATRIX& matrix, Texture* ta
 
             device->SetPixelShader(m_reflectionPixelShader);
 
-            device->SetPixelShaderResource(0, m_reflectionTexture, m_sampler);
+            device->SetPixelShaderResource(0, reflectionTexture, m_sampler);
 
             device->DrawIndexed((UINT)m_numIndices, 0, 0);
 

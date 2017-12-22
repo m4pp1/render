@@ -22,9 +22,6 @@ public:
     Water(Device* device, const char* seaMask);
     ~Water();
 
-    void SetReflectionTexture(Texture* texture);
-    void SetReflectionCamera(Device* device, DirectX::XMMATRIX worldMatrix, Camera* camera);
-
 	void Update(const float dt);
 	void Render(Device* device, const DirectX::XMMATRIX& matrix, Texture* target);
 
@@ -88,7 +85,6 @@ private:
     Texture*        m_waterTexture;
     Texture*        m_waterNormal;
     Texture*        m_backgroundTexture;
-    Texture*        m_reflectionTexture;
     TextureSampler* m_sampler;
     
     VertexShader*   m_vertexShader;

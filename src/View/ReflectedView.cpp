@@ -8,11 +8,14 @@
 
 const int ReflectionDownscale = 2;
 
-ReflectedView::ReflectedView(Device* device, Landscape* landscape, const LightingConfig& lightingConfig)
-    : m_landscape(landscape)
-    , m_deferredLighting(NULL)
+ReflectedView* g_reflectedView;
+
+ReflectedView::ReflectedView(Device* device, const LightingConfig& lightingConfig)
+    : m_deferredLighting(NULL)
     , m_depthStencil(NULL)
 {
+    g_reflectedView = this;
+
     SetViewName("ReflectedView");
 
     // setup camera
@@ -33,8 +36,6 @@ ReflectedView::ReflectedView(Device* device, Landscape* landscape, const Lightin
 
     if (ReflectionDownscale != 1)
         m_depthStencil = device->CreateDepthBuffer(ResourceName("ReflectedDS"), w, h);
-
-    m_landscape->SetReflectionTexture(m_renderTarget);
 }
 
 ReflectedView::~ReflectedView()
@@ -42,6 +43,21 @@ ReflectedView::~ReflectedView()
     delete m_renderTarget;
     delete m_camera;
     delete m_deferredLighting;
+
+    g_reflectedView = NULL;
+}
+
+void ReflectedView::Landscape_SetVars(float seaLevel, const DirectX::XMMATRIX& landscapeMatrix)
+{
+    g_reflectedView->m_seaLevel = seaLevel;
+    g_reflectedView->m_landscapeMatrix = landscapeMatrix;
+}
+
+void ReflectedView::Water_GetVars(DirectX::XMMATRIX& landscapeMatrix, Camera** cameraPtr, Texture** reflectionTexture)
+{
+    landscapeMatrix = g_reflectedView->m_landscapeMatrix;
+    *cameraPtr = g_reflectedView->m_camera;
+    *reflectionTexture = g_reflectedView->m_renderTarget;
 }
 
 void ReflectedView::Render(Device* device, Camera* defaultCamera, Scene& scene, ViewLighting& viewLighting)
@@ -56,17 +72,12 @@ void ReflectedView::Render(Device* device, Camera* defaultCamera, Scene& scene, 
     viewVars.m_depthStencilTexture = m_depthStencil;
 
     View::InternalRender(device, m_camera, scene, viewLighting, &viewVars);
-
-    // set reflection camera, for use in main scene render
-    m_landscape->SetReflectionCamera(device, m_camera);
 }
 
+// build a reflection matrix, which will replace the view matrix
+// see http://www.rastertek.com/dx11tut27.html CameraClass::RenderReflection()
 void ReflectedView::UpdateCamera(Camera* defaultCamera)
 {
-    // build a reflection matrix, which will replace the view matrix
-    // see http://www.rastertek.com/dx11tut27.html CameraClass::RenderReflection()
-    float seaLevel = m_landscape->GetSeaLevel();
-
     // get positions from defaultCamera to DirectX::XMFLOAT3s
     DirectX::XMVECTOR xDefaultEye = defaultCamera->GetEyePos();
     DirectX::XMFLOAT3 defaultEye;
@@ -76,7 +87,7 @@ void ReflectedView::UpdateCamera(Camera* defaultCamera)
 
     // calculate new 'pos'
     DirectX::XMFLOAT3 newEye = defaultEye;
-    newEye.y = -newEye.y + (seaLevel * 2.0f);
+    newEye.y = -newEye.y + (m_seaLevel * 2.0f);
 
     DirectX::XMVECTOR xNewEye = DirectX::XMLoadFloat3(&newEye);
 

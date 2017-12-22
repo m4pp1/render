@@ -12,6 +12,7 @@
 #include "Mesh/UnitSphere.h"
 #include "System/FileSystem.h"
 #include "SceneRenderPass.h"
+#include "View/ReflectedView.h"
 #include "Device.h"
 
 #include "Material/MaterialSetup.h"
@@ -114,6 +115,7 @@ Landscape::~Landscape()
 void Landscape::Update(const float dt, const DirectX::XMFLOAT3& globalLightVector)
 {
     m_matrix = DirectX::XMMatrixScaling(m_scale, m_heightScale, m_scale); // y is weird, surely this would be more useful as: m_scale * m_heightScale
+    ReflectedView::Landscape_SetVars(GetSeaLevel(), m_matrix);
 
     m_water->Update(dt);
 
@@ -126,16 +128,6 @@ void Landscape::Update(const float dt, const DirectX::XMFLOAT3& globalLightVecto
         pos.y = m_sunHeightBodge; // interim hack
 
     m_sunPosition = pos;
-}
-
-void Landscape::SetReflectionTexture(Texture* texture)
-{
-    m_water->SetReflectionTexture(texture);
-}
-
-void Landscape::SetReflectionCamera(Device* device, Camera* camera)
-{
-    m_water->SetReflectionCamera(device, m_matrix, camera);
 }
 
 void Landscape::Render(Device* device, const int sceneRenderPass)

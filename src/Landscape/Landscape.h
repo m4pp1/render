@@ -26,9 +26,6 @@ public:
 
     void            Update(const float dt, const DirectX::XMFLOAT3& globalLightVector);
 
-    void            SetReflectionTexture(Texture* texture);
-    void            SetReflectionCamera(Device* device, Camera* camera);
-
     virtual void    Render(Device* device, const int sceneRenderPass);
 
     virtual void    TweakEventRaised(int id) { RebuildConstantBuffers(); }

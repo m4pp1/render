@@ -296,7 +296,7 @@ redo:
         SceneObject* obj = scene.Import("models\\box.ms3d"); g_cameraZoom = 20.0f;
 #elif defined(TERRAIN_TEST)
         Landscape landscape(&device, "0011-emergent-landscapes-blur.jpg", "seamask-blur.tga");
-        ReflectedView reflectedView(&device, &landscape, lightingConfig);
+        ReflectedView reflectedView(&device, lightingConfig);
 
         scene.AddObject(&landscape);
 
