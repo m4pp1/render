@@ -295,10 +295,10 @@ redo:
 #if defined(SKINANDBONES_REF_TEST)
         SceneObject* obj = scene.Import("models\\box.ms3d"); g_cameraZoom = 20.0f;
 #elif defined(TERRAIN_TEST)
-        Landscape landscape(&device, "0011-emergent-landscapes-blur.jpg", "seamask-blur.tga");
+        Landscape* landscapeSceneObject = new Landscape(&device, "0011-emergent-landscapes-blur.jpg", "seamask-blur.tga");
         ReflectionView reflectionView(&device, lightingConfig);
 
-        scene.AddObject(&landscape);
+        scene.AddObject(landscapeSceneObject);
 
         device.HACK_EnableGodRays(true);
 #else
@@ -463,7 +463,7 @@ redo:
             {
                 device.RebuildAllShaders();
                 #if defined(TERRAIN_TEST)
-                landscape.RebuildAllShaders(&device);
+                landscapeSceneObject->RebuildAllShaders(&device);
                 #endif
             }
             lastRebuild = rebuild;
@@ -482,7 +482,7 @@ redo:
             scene.Update(dt);
 
             #ifdef TERRAIN_TEST
-            landscape.Update(dt, defaultGlobalLights.GetGlobalLightVector());
+            landscapeSceneObject->Update(dt, defaultGlobalLights.GetGlobalLightVector()); // TODO: this shouldn't exist!
             #endif
 
             #ifdef SKINANDBONES_REF_TEST
@@ -518,20 +518,12 @@ redo:
 
             if (/*GetAsyncKeyState('R') || */dummy.m_needsReload || g_forceReload)
             {
-                #ifdef TERRAIN_TEST
-                scene.RemoveObject(&landscape); // LANDSCAPE_FIXME: bodge to avoid object on stack getting 'delete'd during scene shutdown
-                #endif
-
                 dummy.m_needsReload = false;
                 g_forceReload = false;
 
                 goto redo;
             }
         }
-
-        #ifdef TERRAIN_TEST
-        scene.RemoveObject(&landscape); // LANDSCAPE_FIXME: bodge to avoid object on stack getting 'delete'd during scene shutdown
-        #endif
     }
 
     Input::Done();
