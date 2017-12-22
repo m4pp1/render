@@ -980,6 +980,9 @@
     <None Include="src\Material\Material.inl">
       <Filter>Renderer\Material</Filter>
     </None>
+    <None Include="data\shaders\WaterCommon.hlsli">
+      <Filter>Shaders\Landscape</Filter>
+    </None>
   </ItemGroup>
   <ItemGroup>
     <FxCompile Include="data\shaders\DeferredLightingPixel.hlsl">
@@ -1033,9 +1036,6 @@
     <FxCompile Include="data\shaders\CopyVertex.hlsl">
       <Filter>Shaders\BuiltIn</Filter>
     </FxCompile>
-    <FxCompile Include="data\shaders\WaterPixel.hlsl">
-      <Filter>Shaders\Landscape</Filter>
-    </FxCompile>
     <FxCompile Include="data\shaders\WaterVertex.hlsl">
       <Filter>Shaders\Landscape</Filter>
     </FxCompile>
@@ -1053,6 +1053,12 @@
     </FxCompile>
     <FxCompile Include="data\shaders\LineariseDepthPixel.hlsl">
       <Filter>Shaders</Filter>
+    </FxCompile>
+    <FxCompile Include="data\shaders\WaterRefractionPixel.hlsl">
+      <Filter>Shaders\Landscape</Filter>
+    </FxCompile>
+    <FxCompile Include="data\shaders\WaterReflectionPixel.hlsl">
+      <Filter>Shaders\Landscape</Filter>
     </FxCompile>
   </ItemGroup>
 </Project>

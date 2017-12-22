@@ -1,3 +1,5 @@
+#include "WaterCommon.hlsli"
+
 cbuffer cbPerObjectGeneric : register(b1)
 {
     matrix        g_mWorldViewProjection    : packoffset(c0);
@@ -29,16 +31,6 @@ struct VertexIn
 {
     float3      pos     : POSITION;
     float2      uv      : TEXCOORD0;
-};
-
-struct VertexOut
-{
-    float4      pos     : SV_POSITION;
-    float3      normal  : NORMAL;
-    float2      uv      : TEXCOORD0;
-    float4      posView : TEXCOORD1;
-    float       inland  : TEXCOORD2;
-    float4      reflPosView : TEXCOORD3;
 };
 
 Texture2D    g_roughnessTexture : register(t0);
@@ -83,9 +75,9 @@ float3 Sample(float2 baseUV)
     return normal;
 }
 
-VertexOut main( VertexIn input )
+WaterVertexToPixel main( VertexIn input )
 {
-    VertexOut output;
+    WaterVertexToPixel output;
 
     // position for wave
     float2 uv = input.uv;

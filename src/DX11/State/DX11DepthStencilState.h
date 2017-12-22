@@ -22,7 +22,7 @@ public:
 
         dsDesc.DepthEnable = setup.m_depthTest ? TRUE : FALSE;
         dsDesc.DepthWriteMask = setup.m_depthWrite ? D3D11_DEPTH_WRITE_MASK_ALL : D3D11_DEPTH_WRITE_MASK_ZERO;
-        dsDesc.DepthFunc = setup.m_depthTest ? D3D11_COMPARISON_LESS : D3D11_COMPARISON_ALWAYS;
+        dsDesc.DepthFunc = setup.m_depthTest ? D3D11_COMPARISON_LESS_EQUAL : D3D11_COMPARISON_ALWAYS; // was _LESS
 
         dsDesc.StencilEnable = FALSE;
         dsDesc.StencilReadMask = 0;

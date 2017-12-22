@@ -14,6 +14,7 @@ class IndexBuffer;
 class ConstantBuffer;
 class RasteriserState;
 class BlendState;
+class ShaderCodeSetup;
 
 class Water : public TweakClass
 {
@@ -25,7 +26,7 @@ public:
     void SetReflectionCamera(Device* device, DirectX::XMMATRIX worldMatrix, Camera* camera);
 
 	void Update(const float dt);
-	void Render(Device* device, const DirectX::XMMATRIX& matrix, Texture* source, Texture* target);
+	void Render(Device* device, const DirectX::XMMATRIX& matrix, Texture* target);
 
     void RebuildAllShaders(Device* device);
 
@@ -53,7 +54,7 @@ private:
         float               m_waterNormalY;
     };
 
-    struct PixelCB
+    struct RefractionPixelCB
     {
         DirectX::XMFLOAT3   m_colourMul;
         float               m_padding;
@@ -63,6 +64,10 @@ private:
         DirectX::XMFLOAT2   m_oneOverScreenSize;
         float               m_refractScale;
         float               m_distScaleDiv;
+    };
+
+    struct ReflectionPixelCB
+    {
         float               m_fresnelScale;
         float               m_fresnelBias;
         float               m_fresnelPower;
@@ -74,6 +79,8 @@ private:
     };
 
 private:
+    void            AddLightingDefines(ShaderCodeSetup& setup);
+
     static int m_subDiv;
 
     Texture*        m_roughnessTexture;
@@ -84,21 +91,25 @@ private:
     TextureSampler* m_sampler;
     
     VertexShader*   m_vertexShader;
-    PixelShader*    m_pixelShader;
+    PixelShader*    m_refractionPixelShader;
+    PixelShader*    m_reflectionPixelShader;
 
     VertexBuffer*	m_vertexBuffer;
     IndexBuffer*    m_indexBuffer;
 
     ConstantBuffer* m_vertexReflectionConstantBuffer;
     ConstantBuffer* m_vertexConstantBuffer;
-    ConstantBuffer* m_pixelConstantBuffer;
+    ConstantBuffer* m_refractionPixelConstantBuffer;
+    ConstantBuffer* m_reflectionPixelConstantBuffer;
 
     size_t          m_numVertices;
     size_t          m_numIndices;
 
     VertexCB        m_vertexCBCopy;
-    PixelCB         m_pixelCBCopy;
+    RefractionPixelCB         m_refractionPixelCBCopy;
+    ReflectionPixelCB         m_reflectionPixelCBCopy;
 
     RasteriserState*m_rasteriserState;
-    BlendState*     m_blendState;
+    BlendState*     m_refractionBlendState;
+    BlendState*     m_reflectionBlendState;
 };

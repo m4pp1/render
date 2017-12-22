@@ -30,6 +30,7 @@ public:
 
     void            RenderSky(Device* device);
     void            RenderTerrain(Device* device, bool seaClip);
+    void            RenderWater(Device* device);
 
     virtual void    TweakEventRaised(int id) { RebuildConstantBuffers(); }
 
@@ -48,7 +49,6 @@ private:
 
     Terrain*        m_terrain;
     Water*          m_water;
-	WaterPostProcess*	m_waterPostProcess;
 
     ConstantBuffer* m_vertexConstantBuffer;
     VertexCB        m_vertexCBCopy;

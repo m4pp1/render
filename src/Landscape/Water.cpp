@@ -47,21 +47,25 @@ Water::Water(Device * device, const char* seaMask)
     setup.m_wireframe = true;
     m_rasteriserState = device->CreateRasteriserState(ResourceName("waterWireframeRS"), setup);
 
-    BlendStateSetup bsSetup;
-    bsSetup.AlphaBlend = true;
-    m_blendState = device->CreateBlendState(ResourceName("WaterBS"), bsSetup);
+    BlendStateSetup refractBsSetup;
+    refractBsSetup.AlphaBlend = true;
+    m_refractionBlendState = device->CreateBlendState(ResourceName("WaterRefractBS"), refractBsSetup);
+
+    BlendStateSetup reflectBsSetup;
+    reflectBsSetup.AdditiveBlend = true;
+    m_reflectionBlendState = device->CreateBlendState(ResourceName("WaterReflectBS"), reflectBsSetup);
 
     // shaders
     ShaderCodeSetup vertexSetup(ShaderType_Vertex, "WaterVertex.hlsl", true);
-    ShaderCodeSetup pixelSetup(ShaderType_Pixel, "WaterPixel.hlsl", true);
+    ShaderCodeSetup refractionPixelSetup(ShaderType_Pixel, "WaterRefractionPixel.hlsl", true);
+    ShaderCodeSetup reflectionPixelSetup(ShaderType_Pixel, "WaterReflectionPixel.hlsl", true);
 
-    pixelSetup.AddDefine("LIGHTING", "1");
-    pixelSetup.AddDefine("AMBIENT_LIGHTING", "1");
-    pixelSetup.AddDefine("DIFFUSE_LIGHTING", "1");
-    pixelSetup.AddDefine("SPECULAR_LIGHTING", "1");
+    AddLightingDefines(refractionPixelSetup);
+    AddLightingDefines(reflectionPixelSetup);
 
     std::unique_ptr<ShaderCode> vertexShaderCode = std::unique_ptr<ShaderCode>(device->Compile(vertexSetup));
-    std::unique_ptr<ShaderCode> pixelShaderCode = std::unique_ptr<ShaderCode>(device->Compile(pixelSetup));
+    std::unique_ptr<ShaderCode> refractionPixelShaderCode = std::unique_ptr<ShaderCode>(device->Compile(refractionPixelSetup));
+    std::unique_ptr<ShaderCode> reflectionPixelShaderCode = std::unique_ptr<ShaderCode>(device->Compile(reflectionPixelSetup));
 
     VertexLayoutSetup layoutSetup;
     layoutSetup.Add(VertexLayoutSetup::Semantic_Position, 0, VertexLayoutSetup::Format_Float3);
@@ -71,7 +75,8 @@ Water::Water(Device * device, const char* seaMask)
     assert(layout->GetStructSize() == sizeof(Vertex));
 
     m_vertexShader = device->CreateVertexShader(vertexShaderCode.get());
-    m_pixelShader = device->CreatePixelShader(pixelShaderCode.get());
+    m_refractionPixelShader = device->CreatePixelShader(refractionPixelShaderCode.get());
+    m_reflectionPixelShader = device->CreatePixelShader(reflectionPixelShaderCode.get());
 
     // vertex buffer
     size_t numVertices = (m_subDiv + 1) * (m_subDiv + 1);
@@ -154,24 +159,26 @@ Water::Water(Device * device, const char* seaMask)
         m_vertexCBCopy.m_waterVars[2].z = 0.01f;
 
     // pixel constant buffer
-    m_pixelConstantBuffer = device->CreateConstantBuffer(ResourceName("WaterPCB"), NULL, sizeof(PixelCB), true);
+    m_refractionPixelConstantBuffer = device->CreateConstantBuffer(ResourceName("WaterRefractionPCB"), NULL, sizeof(RefractionPixelCB), true);
+    m_reflectionPixelConstantBuffer = device->CreateConstantBuffer(ResourceName("WaterReflectionPCB"), NULL, sizeof(ReflectionPixelCB), true);
 
-    m_pixelCBCopy.m_colourMul = DirectX::XMFLOAT3(0.21f, 0.38f, 0.71f);
-    m_pixelCBCopy.m_specularRGB = DirectX::XMFLOAT3(0.05f, 0.05f, 0.02f);
-    m_pixelCBCopy.m_specularPower = 1000.0f;
-    m_pixelCBCopy.m_inlandLumBoost = 0.7f;
-    m_pixelCBCopy.m_oneOverScreenSize = DirectX::XMFLOAT2(1.0f / device->GetWidth(), 1.0f / device->GetHeight());
-    m_pixelCBCopy.m_refractScale = 20.0f;
-    m_pixelCBCopy.m_distScaleDiv = 0.2f;
-    m_pixelCBCopy.m_fresnelScale = 0.1f;
-    m_pixelCBCopy.m_fresnelBias = 0.2f;
-    m_pixelCBCopy.m_fresnelPower = 5.0f;
+    m_refractionPixelCBCopy.m_colourMul = DirectX::XMFLOAT3(0.21f, 0.38f, 0.71f);
+    m_refractionPixelCBCopy.m_specularRGB = DirectX::XMFLOAT3(0.05f, 0.05f, 0.02f);
+    m_refractionPixelCBCopy.m_specularPower = 1000.0f;
+    m_refractionPixelCBCopy.m_inlandLumBoost = 0.7f;
+    m_refractionPixelCBCopy.m_oneOverScreenSize = DirectX::XMFLOAT2(1.0f / device->GetWidth(), 1.0f / device->GetHeight());
+    m_refractionPixelCBCopy.m_refractScale = 20.0f;
+    m_refractionPixelCBCopy.m_distScaleDiv = 0.2f;
+
+    m_reflectionPixelCBCopy.m_fresnelScale = 0.1f;
+    m_reflectionPixelCBCopy.m_fresnelBias = 0.2f;
+    m_reflectionPixelCBCopy.m_fresnelPower = 5.0f;
 
     // tweakables
     RegisterRangedFloat ("Landscape.Water.Texture.SeaTexTiling", m_vertexCBCopy.m_tiling, 0.0f, 10.0f);
-    RegisterRangedFloat3("Landscape.Water.Texture.ColourMul", m_pixelCBCopy.m_colourMul, TweakClass::AxisType_RGB, 0, 1);
-    RegisterRangedFloat3("Landscape.Water.Texture.SpecColour", m_pixelCBCopy.m_specularRGB, TweakClass::AxisType_RGB, 0, 1);
-    RegisterRangedFloat ("Landscape.Water.Texture.SpecPower", m_pixelCBCopy.m_specularPower, 0, 1000.0f);
+    RegisterRangedFloat3("Landscape.Water.Texture.ColourMul", m_refractionPixelCBCopy.m_colourMul, TweakClass::AxisType_RGB, 0, 1);
+    RegisterRangedFloat3("Landscape.Water.Texture.SpecColour", m_refractionPixelCBCopy.m_specularRGB, TweakClass::AxisType_RGB, 0, 1);
+    RegisterRangedFloat ("Landscape.Water.Texture.SpecPower", m_refractionPixelCBCopy.m_specularPower, 0, 1000.0f);
 
     RegisterRangedFloat("Landscape.Water.Roughness.Amplitude", m_vertexCBCopy.m_amplitude, 0.0f, 40.0f);
     RegisterRangedFloat("Landscape.Water.Roughness.RoughBoost", m_vertexCBCopy.m_roughnessBoost, 0.0f, 1.0f);
@@ -191,28 +198,31 @@ Water::Water(Device * device, const char* seaMask)
     }
 
     RegisterRangedFloat("Landscape.Water.SeaLevel", m_vertexCBCopy.m_seaLevel, 0.0f, 10.0f);
-    RegisterRangedFloat("Landscape.Water.RefractScale", m_pixelCBCopy.m_refractScale, 0, 30.0f);
-    RegisterRangedFloat("Landscape.Water.DistScaleDiv", m_pixelCBCopy.m_distScaleDiv, 0, 1.0f);
+    RegisterRangedFloat("Landscape.Water.RefractScale", m_refractionPixelCBCopy.m_refractScale, 0, 30.0f);
+    RegisterRangedFloat("Landscape.Water.DistScaleDiv", m_refractionPixelCBCopy.m_distScaleDiv, 0, 1.0f);
 
-    RegisterRangedFloat("Landscape.Water.FresnelScale (used to scale additive reflection effect)", m_pixelCBCopy.m_fresnelScale, 0, 1.0f);
-    RegisterRangedFloat("Landscape.Water.FresnelBias (base fresnel, to add)", m_pixelCBCopy.m_fresnelBias, 0, 1.0f);
-    RegisterRangedFloat("Landscape.Water.FresnelPower (power to raise fresnel effect too)", m_pixelCBCopy.m_fresnelPower, 0, 10.0f);
+    RegisterRangedFloat("Landscape.Water.FresnelScale (used to scale additive reflection effect)", m_reflectionPixelCBCopy.m_fresnelScale, 0, 1.0f);
+    RegisterRangedFloat("Landscape.Water.FresnelBias (base fresnel, to add)", m_reflectionPixelCBCopy.m_fresnelBias, 0, 1.0f);
+    RegisterRangedFloat("Landscape.Water.FresnelPower (power to raise fresnel effect too)", m_reflectionPixelCBCopy.m_fresnelPower, 0, 10.0f);
 }
 
 Water::~Water()
 {
     delete m_vertexReflectionConstantBuffer;
     delete m_vertexConstantBuffer;
-    delete m_pixelConstantBuffer;
+    delete m_reflectionPixelConstantBuffer;
+    delete m_refractionPixelConstantBuffer;
 
     delete m_vertexShader;
-    delete m_pixelShader;
+    delete m_refractionPixelShader;
+    delete m_reflectionPixelShader;
 
     delete m_vertexBuffer;
     delete m_indexBuffer;
 
     delete m_rasteriserState;
-    delete m_blendState;
+    delete m_reflectionBlendState;
+    delete m_refractionBlendState;
 
     TextureManager::Free(m_waterTexture);
     TextureManager::Free(m_waterNormal);
@@ -221,6 +231,14 @@ Water::~Water()
     delete m_linearDepth;
 
     TextureManager::Free(m_roughnessTexture);
+}
+
+void Water::AddLightingDefines(ShaderCodeSetup& setup)
+{
+    setup.AddDefine("LIGHTING", "1");
+    setup.AddDefine("AMBIENT_LIGHTING", "1");
+    setup.AddDefine("DIFFUSE_LIGHTING", "1");
+    setup.AddDefine("SPECULAR_LIGHTING", "1");
 }
 
 void Water::SetReflectionTexture(Texture* texture)
@@ -240,7 +258,7 @@ void Water::Update(const float dt)
     m_vertexCBCopy.m_time += dt;
 }
 
-void Water::Render(Device * device, const DirectX::XMMATRIX& matrix, Texture* source, Texture* target)
+void Water::Render(Device * device, const DirectX::XMMATRIX& matrix, Texture* target)
 {
     ScopedDebugEvent marker(device, "Water");
 
@@ -255,18 +273,6 @@ void Water::Render(Device * device, const DirectX::XMMATRIX& matrix, Texture* so
         device->RenderFullScreenShader(Device::FullScreenShader_LineariseDepth);
     }
 
-    // hack: we need to fill areas not covered by water geometry
-    {
-        ScopedDebugEvent marker(device, "CopyBG");
-
-        device->ClearShaderResources(); // warning fix
-        Texture* mrt[] = { target };
-        device->SetRenderTargets(mrt, ARRAY_SIZE(mrt), NULL);
-
-        device->SetPixelShaderResource(0, source, m_sampler);
-        device->RenderFullScreenShader(Device::FullScreenShader_Copy);
-    }
-
     {
         ScopedDebugEvent marker(device, "WaterGeom");
         // set targets
@@ -276,42 +282,67 @@ void Water::Render(Device * device, const DirectX::XMMATRIX& matrix, Texture* so
 
         device->SetPerObjectConstants(matrix);
 
-        //device->PushRasteriserState(m_rasteriserState);
-        device->PushBlendState(m_blendState);
+        // common vertex stuff
+        {
+            VertexCB* vcb = (VertexCB*)device->Map(m_vertexConstantBuffer);
+            memcpy(vcb, &m_vertexCBCopy, sizeof(m_vertexCBCopy));
+            device->Unmap(m_vertexConstantBuffer);
 
-        VertexCB* vcb = (VertexCB*)device->Map(m_vertexConstantBuffer);
-        memcpy(vcb, &m_vertexCBCopy, sizeof(m_vertexCBCopy));
-        device->Unmap(m_vertexConstantBuffer);
+            // tbh, if we're copying in the buffers each frame then having an extra CB is a bit pointless
+            device->SetVertexConstantBuffer(Device::VertexConstantBufferID_Reflection, m_vertexReflectionConstantBuffer);
+            device->SetVertexConstantBuffer(Device::VertexConstantBufferID_PostProcess, m_vertexConstantBuffer);
 
-        PixelCB* pcb = (PixelCB*)device->Map(m_pixelConstantBuffer);
-        memcpy(pcb, &m_pixelCBCopy, sizeof(m_pixelCBCopy));
-        device->Unmap(m_pixelConstantBuffer);
+            device->SetVertexShaderResource(0, m_roughnessTexture, m_sampler);
+            device->SetVertexShaderResource(1, m_waterNormal, m_sampler); // move to landscape?
 
-        // tbh, if we're copying in the buffers each frame then having an extra CB is a bit pointless
-        device->SetVertexConstantBuffer(Device::VertexConstantBufferID_Reflection, m_vertexReflectionConstantBuffer);
-
-        device->SetVertexConstantBuffer(Device::VertexConstantBufferID_PostProcess, m_vertexConstantBuffer);
-        device->SetPixelConstantBuffer(Device::PixelConstantBufferID_PostProcess, m_pixelConstantBuffer);
-
-        device->SetVertexShader(m_vertexShader);
-        device->SetPixelShader(m_pixelShader);
+            device->SetVertexShader(m_vertexShader);
+        }
 
         device->SetVertexBuffer(m_vertexBuffer);
-
-        device->SetVertexShaderResource(0, m_roughnessTexture, m_sampler);
-        device->SetVertexShaderResource(1, m_waterNormal, m_sampler); // move to landscape?
-
-        device->SetPixelShaderResource(0, m_waterTexture, m_sampler);
-        device->SetPixelShaderResource(1, source, m_sampler);
-        device->SetPixelShaderResource(2, m_linearDepth, m_sampler);
-        device->SetPixelShaderResource(3, m_reflectionTexture, m_sampler);
-
         device->SetIndexBuffer(m_indexBuffer);
-
         device->SetTopology(Device::Topology_TriStrip);
-        device->DrawIndexed((UINT)m_numIndices, 0, 0);
 
-        device->PopBlendState();
+        //device->PushRasteriserState(m_rasteriserState);
+
+        // refraction pass
+        {
+            device->PushBlendState(m_refractionBlendState);
+
+            RefractionPixelCB* pcb = (RefractionPixelCB*)device->Map(m_refractionPixelConstantBuffer);
+            memcpy(pcb, &m_refractionPixelCBCopy, sizeof(m_refractionPixelCBCopy));
+            device->Unmap(m_refractionPixelConstantBuffer);
+
+            device->SetPixelConstantBuffer(Device::PixelConstantBufferID_PostProcess, m_refractionPixelConstantBuffer);
+
+            device->SetPixelShader(m_refractionPixelShader);
+
+            device->SetPixelShaderResource(0, m_waterTexture, m_sampler);
+            device->SetPixelShaderResource(1, m_linearDepth, m_sampler);
+
+            device->DrawIndexed((UINT)m_numIndices, 0, 0);
+
+            device->PopBlendState();
+        }
+
+        // reflection pass
+        {
+            device->PushBlendState(m_reflectionBlendState);
+
+            RefractionPixelCB* pcb = (RefractionPixelCB*)device->Map(m_reflectionPixelConstantBuffer);
+            memcpy(pcb, &m_reflectionPixelCBCopy, sizeof(m_reflectionPixelCBCopy));
+            device->Unmap(m_reflectionPixelConstantBuffer);
+
+            device->SetPixelConstantBuffer(Device::PixelConstantBufferID_PostProcess, m_reflectionPixelConstantBuffer);
+
+            device->SetPixelShader(m_reflectionPixelShader);
+
+            device->SetPixelShaderResource(0, m_reflectionTexture, m_sampler);
+
+            device->DrawIndexed((UINT)m_numIndices, 0, 0);
+
+            device->PopBlendState();
+        }
+
         //device->PopRasteriserState();
     }
 
@@ -324,7 +355,8 @@ void Water::Render(Device * device, const DirectX::XMMATRIX& matrix, Texture* so
 
 void Water::RebuildAllShaders(Device* device)
 {
-    device->RecompileShaders(&m_vertexShader, &m_pixelShader);
+    device->RecompileShaders(&m_vertexShader, &m_refractionPixelShader);
+    device->RecompileShaders(&m_vertexShader, &m_reflectionPixelShader);
 }
 
 float Water::GetSeaLevel() const

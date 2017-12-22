@@ -21,31 +21,6 @@
 
 //#define DEBUG_SKY
 
-class WaterPostProcess : public PostProcess
-{
-public:
-	WaterPostProcess(Landscape* landscape, Water* water)
-		: m_water(water)
-	{
-	}
-
-	virtual const char* GetName() const { return "Water"; }
-
-    void SetMatrix(const DirectX::XMMATRIX& matrix)
-    {
-        m_matrix = matrix;
-    }
-
-	virtual void Render(Device* device, Texture* source, Texture* target)
-	{
-        m_water->Render(device, m_matrix, source, target);
-	}
-
-private:
-	Water* m_water;
-    DirectX::XMMATRIX m_matrix;
-};
-
 Landscape::Landscape(Device* device, const char* heightMap, const char* seaMask)
     : m_scale(20.0f)
     , m_heightScale(1.0f)
@@ -104,9 +79,6 @@ Landscape::Landscape(Device* device, const char* heightMap, const char* seaMask)
     m_terrain = new Terrain(device, heightMap);
     m_water = new Water(device, seaMask);
 
-	m_waterPostProcess = new WaterPostProcess(this, m_water);
-	device->AddPostProcess(m_waterPostProcess, 0, 2); // add after tonemap & toon (tbh shouldn't really be a post-process)
-
 	m_sky = new UnitSphere(device, 32, 32, false, true, m_skyMaterial);
     m_sun = new UnitSphere(device, 32, 32, false, true, m_sunMaterial, &sunDefines);
 
@@ -131,9 +103,6 @@ Landscape::~Landscape()
 
     delete m_vertexConstantBuffer;
 
-	Device::Get()->RemovePostProcess(m_waterPostProcess);
-	delete m_waterPostProcess;
-
 	delete m_terrain;
     delete m_water;
 }
@@ -141,7 +110,6 @@ Landscape::~Landscape()
 void Landscape::Update(const float dt, const DirectX::XMFLOAT3& globalLightVector)
 {
     m_matrix = DirectX::XMMatrixScaling(m_scale, m_heightScale, m_scale); // y is weird, surely this would be more useful as: m_scale * m_heightScale
-    m_waterPostProcess->SetMatrix(m_matrix);
 
     m_water->Update(dt);
 
@@ -214,6 +182,11 @@ void Landscape::RenderTerrain(Device* device, bool seaClip)
     }
 
     m_terrain->Render(device, m_matrix, clipPlanePtr);
+}
+
+void Landscape::RenderWater(Device* device)
+{
+    m_water->Render(device, m_matrix, device->GetTransparentPassTarget());
 }
 
 void Landscape::RebuildConstantBuffers()

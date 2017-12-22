@@ -159,6 +159,7 @@ public:
 	void RemovePostProcess(PostProcess* postProcess);
     Texture* GetDepthStencilTexture() const; // please don't let this leak everywhere :(
     Texture* GetDeferredNormalsTexture() const;
+    Texture* GetTransparentPassTarget(); // could be const? needs EffectStack::GetHead() to be const
     DirectX::XMMATRIX BuildWorldViewProjectionMatrix(const DirectX::XMMATRIX& worldMatrix, Camera* camera);
 
     void BeginFrame(DeferredLighting* frameDeferredLighting = NULL, Texture* frameDepthStencilTexture = NULL);

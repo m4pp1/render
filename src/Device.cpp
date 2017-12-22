@@ -1471,6 +1471,11 @@ Texture* Device::GetDeferredNormalsTexture() const
     return m_frameDeferredLighting->GetNormal();
 }
 
+Texture* Device::GetTransparentPassTarget()
+{
+    return m_effectStack->GetHead(this);
+}
+
 DirectX::XMMATRIX Device::BuildWorldViewProjectionMatrix(const DirectX::XMMATRIX& worldMatrix, Camera* camera)
 {
     PerObjectVertexConstantBuffer cb;

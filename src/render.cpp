@@ -479,6 +479,10 @@ redo:
 
             scene.Update(dt);
 
+            #ifdef TERRAIN_TEST
+            landscape.Update(dt, defaultGlobalLights.GetGlobalLightVector());
+            #endif
+
             #ifdef SKINANDBONES_REF_TEST
             DirectX::XMMATRIX objRot = DirectX::XMMatrixRotationRollPitchYaw(0.5f, 0, 0.5f);
             obj->SetLocalMatrix(objRot);
@@ -500,13 +504,13 @@ redo:
             #endif
 
             #ifdef TERRAIN_TEST
-            landscape.Update(dt, defaultGlobalLights.GetGlobalLightVector());
-
             landscape.RenderSky(&device);
             landscape.RenderTerrain(&device, false);
             #endif
 
             mainView.PostRender(&device);
+
+            landscape.RenderWater(&device);
 
             //Sphere::Queue(sceneCentre, 20.0f, true); // test sphere
 
