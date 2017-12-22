@@ -48,9 +48,7 @@ void ReflectedView::Render(Device* device, Camera* defaultCamera, Scene& scene, 
 {
     UpdateCamera(defaultCamera);
 
-    View::Render(device, m_camera, scene, viewLighting, true, m_deferredLighting, m_depthStencil);
-
-    View::PostRender(device, scene, m_renderTarget, m_depthStencil); // deferred: render to effectStack head
+    View::InternalRender(device, m_camera, scene, viewLighting, true, m_deferredLighting, m_renderTarget, m_depthStencil);
 
     // set reflection camera, for use in main scene render
     m_landscape->SetReflectionCamera(device, m_camera);

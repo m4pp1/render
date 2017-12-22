@@ -498,14 +498,12 @@ redo:
             reflectedView.Render(&device, &camera, scene, viewLighting);
             #endif
 
-            mainView.Render(&device, &camera, scene, viewLighting, false);
+            mainView.Render(&device, &camera, scene, viewLighting);
 
             #if 0
             DirectX::XMMATRIX matrix = DirectX::XMMatrixTranslationFromVector(sceneCentre);
             Locators::Queue(matrix);
             #endif
-
-            mainView.PostRender(&device, scene);
 
             //Sphere::Queue(sceneCentre, 20.0f, true); // test sphere
 

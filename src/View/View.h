@@ -25,8 +25,10 @@ public:
         m_name = passName;
     }
 
-    void Render(Device* device, Camera* camera, Scene& scene, const ViewLighting& viewLighting, bool isClippingPass, DeferredLighting* deferredLighting = NULL, Texture* depthStencilTexture = NULL);
-    void PostRender(Device* device, Scene& scene, Texture* overrideRenderTarget = NULL, Texture* overrideDepthStencil = NULL);
+    virtual void Render(Device* device, Camera* camera, Scene& scene, const ViewLighting& viewLighting);
+
+protected:
+    void InternalRender(Device* device, Camera* camera, Scene& scene, const ViewLighting& viewLighting, bool isClippingPass, DeferredLighting* deferredLighting = NULL, Texture* overrideRenderTarget = NULL, Texture* overrideDepthStencil = NULL);
 
 private:
     const char* m_name;

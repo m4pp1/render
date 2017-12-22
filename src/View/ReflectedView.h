@@ -12,7 +12,7 @@ public:
     ReflectedView(Device* device, Landscape* landscape, const LightingConfig& lightingConfig);
     virtual ~ReflectedView();
 
-    void Render(Device* device, Camera* defaultCamera, Scene& scene, ViewLighting& viewLighting);
+    virtual void Render(Device* device, Camera* defaultCamera, Scene& scene, ViewLighting& viewLighting);
 
 private:
     void UpdateCamera(Camera* defaultCamera);
