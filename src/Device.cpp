@@ -1879,13 +1879,12 @@ void Device::BuildPerObjectVertexConstantBuffer(PerObjectVertexConstantBuffer* c
 {
     cb->m_world =
         XMMatrixTranspose(worldMatrix);
+
     cb->m_worldView =
         XMMatrixTranspose(
             worldMatrix *
             camera->GetViewMatrix());
-    /*cb->m_worldViewProjection = DirectX::XMMatrixMultiply(m_worldMatrix,camera->GetViewMatrix());
-    cb->m_worldViewProjection = DirectX::XMMatrixMultiply(cb->m_worldViewProjection, camera->GetPerspectiveMatrix());
-    cb->m_worldViewProjection = XMMatrixTranspose(cb->m_worldViewProjection);*/
+
     cb->m_worldViewProjection =
         XMMatrixTranspose(
             worldMatrix *
