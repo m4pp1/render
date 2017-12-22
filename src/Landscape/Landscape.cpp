@@ -32,6 +32,8 @@ Landscape::Landscape(Device* device, const char* heightMap, const char* seaMask)
     , m_sunScale(0.25f)
     , m_sunLuma(500.0f)
 {
+    SetName("Landscape");
+
     // states
     DepthStencilStateSetup dssSetup;
     dssSetup.m_depthTest = false;
@@ -146,7 +148,8 @@ void Landscape::Render(Device* device, const int sceneRenderPass)
         break;
 
     case SceneRenderPass_Transparent:
-        RenderWater(device);
+        if (device->IsClippingPass() == false) // only render in main view (TODO: this is a bit clunky)
+            RenderWater(device);
         break;
     }
 }

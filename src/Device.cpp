@@ -150,11 +150,9 @@ Device::Device(HWND hWnd, const unsigned int width, const unsigned int height, c
     ,   m_lightingConfig(lightingConfig)
     ,   m_activeCamera(NULL)
     ,   m_mainDepthStencilTexture(NULL)
-    ,   m_frameDepthStencilTexture(NULL)
     ,   m_annotation(NULL)
     ,   m_mainDeferredLighting(NULL)
-    ,   m_frameDeferredLighting(NULL)
-    ,   m_isClippingPass(false)
+    ,   m_frameViewVars(NULL)
 {
     assert(!sm_device);
     sm_device = this;
@@ -231,6 +229,11 @@ Device::Device(HWND hWnd, const unsigned int width, const unsigned int height, c
     Text::Init(this);
     Line::Init(this);
     Sphere::Init(this);
+
+    m_defaultViewVars.m_isClippingPass = false;
+    m_defaultViewVars.m_deferredLighting = m_mainDeferredLighting;
+    m_defaultViewVars.m_renderTargetTexture = m_effectStack->GetHead(this); // this should cope with stack being dynamic? (ie. update elsewhere)
+    m_defaultViewVars.m_depthStencilTexture = m_mainDepthStencilTexture;
 }
 
 Device::~Device()
@@ -1464,12 +1467,12 @@ void Device::RemovePostProcess(PostProcess* postProcess)
 
 Texture* Device::GetDepthStencilTexture() const
 {
-    return m_frameDepthStencilTexture;
+    return m_frameViewVars->m_depthStencilTexture;
 }
 
 Texture* Device::GetDeferredNormalsTexture() const
 {
-    return m_frameDeferredLighting->GetNormal();
+    return m_frameViewVars->m_deferredLighting->GetNormal();
 }
 
 Texture* Device::GetTransparentPassTarget()
@@ -1487,15 +1490,12 @@ DirectX::XMMATRIX Device::BuildWorldViewProjectionMatrix(const DirectX::XMMATRIX
 }
 
 // TODO: anything called BeginFrame() should really be called BeginView(), same applies to PerFrame stuff
-void Device::BeginFrame(bool isClippingPass, DeferredLighting* frameDeferredLighting, Texture* frameDepthStencilTexture)
+void Device::BeginFrame(ViewVars* customViewVars)
 {
-    m_isClippingPass = isClippingPass;
-
-    m_frameDeferredLighting = frameDeferredLighting ? frameDeferredLighting : m_mainDeferredLighting;
-    m_frameDepthStencilTexture = frameDepthStencilTexture ? (DX11DepthStencilTexture*)frameDepthStencilTexture : m_mainDepthStencilTexture;
+    m_frameViewVars = customViewVars ? customViewVars : &m_defaultViewVars;
 
 #ifdef DEFERRED_LIGHTING
-    m_frameDeferredLighting->SetupMainPass(m_frameDepthStencilTexture);
+    m_frameViewVars->m_deferredLighting->SetupMainPass(m_frameViewVars->m_depthStencilTexture);
 #else
     // set the render target as the back buffer
     assert(m_depthStencilTexture);
@@ -1646,7 +1646,7 @@ void Device::SetPerFrameConstants()
     SetPixelConstantBuffer(PixelConstantBufferID_PerFrame, m_perFramePixelConstantBuffer);
 
     #ifdef DEFERRED_LIGHTING
-    m_frameDeferredLighting->SetPerFrameDeferredConstants(camera, (const DirectX::XMFLOAT4*)g_clearColour);
+    m_frameViewVars->m_deferredLighting->SetPerFrameDeferredConstants(camera, (const DirectX::XMFLOAT4*)g_clearColour);
     #endif
 }
 
@@ -1874,7 +1874,7 @@ void Device::SetDefaultScissor()
 void Device::SetDeferredLights(const Light* lights, const size_t numLights)
 {
 #ifdef DEFERRED_LIGHTING
-    m_frameDeferredLighting->SetDeferredLights(lights, numLights);
+    m_frameViewVars->m_deferredLighting->SetDeferredLights(lights, numLights);
 #endif
 }
 
@@ -2082,13 +2082,12 @@ void Device::CopyTexture(Texture* src, Texture* dst)
     m_immediateContext->CopyResource(dxDst->m_resource, dxSrc->m_resource);
 }
 
-void Device::ApplyDeferredLighting(Texture* overrideRenderTarget, Texture* overrideDepthStencil)
+void Device::ApplyDeferredLighting()
 {
 #ifdef DEFERRED_LIGHTING
-    Texture* renderTarget = overrideRenderTarget ? overrideRenderTarget : m_effectStack->GetHead(this); // backbuffer if stack empty, else first target on stack
-    Texture* depthStencil = overrideDepthStencil ? overrideDepthStencil : m_frameDepthStencilTexture;
-
-    m_frameDeferredLighting->ApplyLighting(renderTarget, depthStencil);
+    m_frameViewVars->m_deferredLighting->ApplyLighting(
+        m_frameViewVars->m_renderTargetTexture,
+        m_frameViewVars->m_depthStencilTexture);
 #endif
 }
 

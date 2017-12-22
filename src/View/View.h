@@ -1,5 +1,6 @@
 #pragma once
 #include "stdafx.h"
+#include "Device.h" // unusually include Device.h in a header, for it's ViewVars
 
 class Device;
 class Camera;
@@ -28,7 +29,7 @@ public:
     virtual void Render(Device* device, Camera* camera, Scene& scene, const ViewLighting& viewLighting);
 
 protected:
-    void InternalRender(Device* device, Camera* camera, Scene& scene, const ViewLighting& viewLighting, bool isClippingPass, DeferredLighting* deferredLighting = NULL, Texture* overrideRenderTarget = NULL, Texture* overrideDepthStencil = NULL);
+    void InternalRender(Device* device, Camera* camera, Scene& scene, const ViewLighting& viewLighting, Device::ViewVars* viewVars);
 
 private:
     const char* m_name;

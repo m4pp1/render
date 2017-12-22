@@ -48,7 +48,14 @@ void ReflectedView::Render(Device* device, Camera* defaultCamera, Scene& scene, 
 {
     UpdateCamera(defaultCamera);
 
-    View::InternalRender(device, m_camera, scene, viewLighting, true, m_deferredLighting, m_renderTarget, m_depthStencil);
+    Device::ViewVars viewVars;
+
+    viewVars.m_isClippingPass = true;
+    viewVars.m_deferredLighting = m_deferredLighting;
+    viewVars.m_renderTargetTexture = m_renderTarget;
+    viewVars.m_depthStencilTexture = m_depthStencil;
+
+    View::InternalRender(device, m_camera, scene, viewLighting, &viewVars);
 
     // set reflection camera, for use in main scene render
     m_landscape->SetReflectionCamera(device, m_camera);

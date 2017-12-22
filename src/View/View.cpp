@@ -7,16 +7,16 @@
 
 void View::Render(Device* device, Camera* camera, Scene& scene, const ViewLighting& viewLighting)
 {
-    InternalRender(device, camera, scene, viewLighting, false);
+    InternalRender(device, camera, scene, viewLighting, NULL);
 }
 
-void View::InternalRender(Device* device, Camera* camera, Scene& scene, const ViewLighting& viewLighting, bool isClippingPass, DeferredLighting* deferredLighting, Texture* overrideRenderTarget, Texture* overrideDepthStencil)
+void View::InternalRender(Device* device, Camera* camera, Scene& scene, const ViewLighting& viewLighting, Device::ViewVars* viewVars)
 {
     if (m_name)
         device->PushDebugEvent(m_name);
 
     // setup
-    device->BeginFrame(isClippingPass, deferredLighting, overrideDepthStencil);
+    device->BeginFrame(viewVars);
     device->SetCamera(camera);
     device->SetPerFrameConstants();
     viewLighting.SetOnDevice(device);
@@ -25,7 +25,7 @@ void View::InternalRender(Device* device, Camera* camera, Scene& scene, const Vi
     scene.Render(device, SceneRenderPass_Main); // Scene can't be const?
 
     // light to target
-    device->ApplyDeferredLighting(overrideRenderTarget, overrideDepthStencil);
+    device->ApplyDeferredLighting();
 
     // transparent render
     scene.Render(device, SceneRenderPass_Transparent);

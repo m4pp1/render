@@ -103,6 +103,14 @@ public:
         num_RenderTargetFormat
     };
 
+    struct ViewVars
+    {
+        bool m_isClippingPass;
+        DeferredLighting* m_deferredLighting;
+        Texture* m_renderTargetTexture;
+        Texture* m_depthStencilTexture;
+    };
+
     static const float s_specPowerRangeMin;
     static const float s_specPowerRangeMax;
 
@@ -162,7 +170,7 @@ public:
     Texture* GetTransparentPassTarget(); // could be const? needs EffectStack::GetHead() to be const
     DirectX::XMMATRIX BuildWorldViewProjectionMatrix(const DirectX::XMMATRIX& worldMatrix, Camera* camera);
 
-    void BeginFrame(bool isClippingPass, DeferredLighting* frameDeferredLighting = NULL, Texture* frameDepthStencilTexture = NULL);
+    void BeginFrame(ViewVars* customViewVars = NULL);
 
     void SetCamera(Camera* camera);
     Camera* GetCamera() { return m_activeCamera ? m_activeCamera : m_nullCamera; }
@@ -212,7 +220,7 @@ public:
     void PushDebugEvent(const char* text);
     void PopDebugEvent();
 
-    bool IsClippingPass() const { return m_isClippingPass; }
+    bool IsClippingPass() const { return m_frameViewVars->m_isClippingPass; }
 
     void Draw(UINT vertexCount, UINT startVertexLocation);
     void DrawIndexed(UINT vertexCount, UINT startIndexLocation, UINT baseVertexLocation);
@@ -225,7 +233,7 @@ public:
     // only really necessary for DEFERRED_LIGHTING. 
     // indicates the main gbuffer pass is completed, it should apply lighting
     // then set the default targets ready for transparent / debug opaque rendering.
-    void ApplyDeferredLighting(Texture* overrideRenderTarget = NULL, Texture* overrideDepthStencil = NULL); // supplied textures are a bodge, this would be suitable for deferred only
+    void ApplyDeferredLighting();
 
     void Present();
 
@@ -284,7 +292,6 @@ private:
     std::vector<std::string> m_debugMarkers;
 
     class DX11DepthStencilTexture* m_mainDepthStencilTexture;
-    class DX11DepthStencilTexture* m_frameDepthStencilTexture;
     DepthStencilState* m_depthStencilState;
     DepthStencilState* m_debugDepthStencilState;
 
@@ -382,14 +389,14 @@ private:
 
     PostProcessStack* m_effectStack;
     DeferredLighting* m_mainDeferredLighting;
-    DeferredLighting* m_frameDeferredLighting;
     ToneMap* m_toneMap;
     GodRays* m_godRays;
 
     Texture* m_nullTexture;
     TextureSampler* m_nullSampler;
 
-    bool m_isClippingPass;
+    ViewVars m_defaultViewVars;
+    ViewVars* m_frameViewVars;
 
 private:
     // clunky declaration after PerObjectVertexConstantBuffer has been defined
