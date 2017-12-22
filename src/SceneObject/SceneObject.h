@@ -33,7 +33,7 @@ public:
     void SetName(const std::string& name) { m_name = name; }
 
     void UpdateRecursive(Scene* scene, float dt); // does this even make sense
-    void RenderRecursive(Device* device);
+    void RenderRecursive(Device* device, const int sceneRenderPass);
 
     const Bounds& GetLocalBounds() const { return m_bounds; }
     Bounds GetWorldBounds() const { return m_bounds.Transform(m_matrix); }
@@ -45,7 +45,7 @@ protected:
     bool IsClone() const { return m_isClone; }
 
     virtual void Update(Scene* scene, float dt) {}
-    virtual void Render(Device* device) {}
+    virtual void Render(Device* device, const int sceneRenderPass) {}
 
     Bounds m_bounds;
     std::string m_name;

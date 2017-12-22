@@ -951,6 +951,9 @@
     <ClInclude Include="src\View\ReflectedView.h">
       <Filter>Renderer\View</Filter>
     </ClInclude>
+    <ClInclude Include="src\SceneRenderPass.h">
+      <Filter>Renderer</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <None Include="src\contrib\assimp\include\color4.inl">

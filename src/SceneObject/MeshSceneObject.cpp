@@ -1,5 +1,6 @@
 #include "stdafx.h"
 #include "SceneObject/MeshSceneObject.h"
+#include "SceneRenderPass.h"
 #include "Mesh/Animation/Instance/MeshAnimator.h"
 #include "Mesh/Mesh.h"
 
@@ -38,15 +39,18 @@ void MeshSceneObject::Update(Scene* scene, float dt)
         m_meshAnimator->Update(dt);
 }
 
-void MeshSceneObject::Render(Device* device)
+void MeshSceneObject::Render(Device* device, const int sceneRenderPass)
 {
-    if (m_meshAnimator)
+    if (sceneRenderPass == SceneRenderPass_Main)
     {
-        if (MeshSceneObjectDebug_RenderSkeleton)
-            m_meshAnimator->DebugRender(device, GetWorldMatrix());
+        if (m_meshAnimator)
+        {
+            if (MeshSceneObjectDebug_RenderSkeleton)
+                m_meshAnimator->DebugRender(device, GetWorldMatrix());
 
-        m_meshAnimator->PreRender(device);
+            m_meshAnimator->PreRender(device);
+        }
+
+        m_mesh->Render(device, GetWorldMatrix());
     }
-
-    m_mesh->Render(device, GetWorldMatrix());
 }

@@ -2,6 +2,7 @@
 #include "View/View.h"
 #include "View/ViewLighting.h"
 #include "Scene.h"
+#include "SceneRenderPass.h"
 #include "Device.h"
 
 void View::Render(Device* device, Camera* camera, Scene& scene, const ViewLighting& viewLighting, DeferredLighting* deferredLighting, Texture* depthStencilTexture)
@@ -13,12 +14,14 @@ void View::Render(Device* device, Camera* camera, Scene& scene, const ViewLighti
     device->SetCamera(camera);
     device->SetPerFrameConstants();
     viewLighting.SetOnDevice(device);
-    scene.Render(device); // Scene can't be const?
+    scene.Render(device, SceneRenderPass_Main); // Scene can't be const?
 }
 
-void View::PostRender(Device* device, Texture* overrideRenderTarget, Texture* overrideDepthStencil)
+void View::PostRender(Device* device, Scene& scene, Texture* overrideRenderTarget, Texture* overrideDepthStencil)
 {
     device->ApplyDeferredLighting(overrideRenderTarget, overrideDepthStencil);
+
+    scene.Render(device, SceneRenderPass_Transparent);
 
     if (m_name)
         device->PopDebugEvent();

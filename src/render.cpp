@@ -508,7 +508,7 @@ redo:
             landscape.RenderTerrain(&device, false);
             #endif
 
-            mainView.PostRender(&device);
+            mainView.PostRender(&device, scene);
 
             landscape.RenderWater(&device);
 

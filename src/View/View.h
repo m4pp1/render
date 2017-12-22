@@ -26,7 +26,7 @@ public:
     }
 
     void Render(Device* device, Camera* camera, Scene& scene, const ViewLighting& viewLighting, DeferredLighting* deferredLighting = NULL, Texture* depthStencilTexture = NULL);
-    void PostRender(Device* device, Texture* overrideRenderTarget = NULL, Texture* overrideDepthStencil = NULL);
+    void PostRender(Device* device, Scene& scene, Texture* overrideRenderTarget = NULL, Texture* overrideDepthStencil = NULL);
 
 private:
     const char* m_name;

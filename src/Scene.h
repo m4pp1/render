@@ -15,7 +15,7 @@ public:
     SceneObject* Import(const char* filename, unsigned int resourceLoadFlags = 0);
 
     void Update(float dt);
-    void Render(Device* device);
+    void Render(Device* device, const int sceneRenderPass);
 
     Bounds CalcBounds() const;
 

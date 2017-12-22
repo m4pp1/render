@@ -33,8 +33,9 @@ void Scene::Update(float dt)
     m_root->UpdateRecursive(this, dt);
 }
 
-void Scene::Render(Device* device)
+void Scene::Render(Device* device, const int sceneRenderPass)
 {
+    // this should definitely not be here
     float dt = 0;
     for (size_t i = 0; i < m_recentDT.size(); ++i)
         dt += m_recentDT[i];
@@ -43,10 +44,11 @@ void Scene::Render(Device* device)
     sprintf_s(a, "%.02f fps", 1.0f / dt);
     Text::Render2D(a, DirectX::XMLoadFloat3(&DirectX::XMFLOAT3(-1.0f, -1.0f, 0)), DirectX::XMFLOAT4(1, 1, 1, 1));
 
+    // this should probably not be here
     if (m_gatheredLights.size())
         SetSceneLights(device);
 
-    m_root->RenderRecursive(device);
+    m_root->RenderRecursive(device, sceneRenderPass);
 }
 
 SceneObject* Scene::Import(const char* filename, unsigned int resourceLoadFlags)

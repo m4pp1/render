@@ -64,7 +64,7 @@ void SceneObject::UpdateRecursive(Scene* scene, float dt)
     }
 }
 
-void SceneObject::RenderRecursive(Device* device)
+void SceneObject::RenderRecursive(Device* device, const int sceneRenderPass)
 {
     #ifdef DEBUG_USE_EVENT_MARKERS
     std::string eventText("object node:");
@@ -78,10 +78,10 @@ void SceneObject::RenderRecursive(Device* device)
     if (SceneObjectDebug_RenderNames)
         Text::Render3D(m_name.c_str(), GetWorldMatrix().r[3], DirectX::XMFLOAT4(1, 1, 1, 1));
 
-    Render(device);
+    Render(device, sceneRenderPass);
 
     for (SceneObjectList::iterator iter = m_children.begin(); iter != m_children.end(); ++iter)
     {
-        (*iter)->RenderRecursive(device);
+        (*iter)->RenderRecursive(device, sceneRenderPass);
     }
 }
