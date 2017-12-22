@@ -21,8 +21,11 @@ struct PixelOut
 Texture2D    g_waterColourTexture : register(t0);
 SamplerState g_waterColourSampler : register(s0);
 
-Texture2D    g_depthTexture : register(t1);
-SamplerState g_depthSampler : register(s1);
+Texture2D    g_backgroundTexture : register(t1);
+SamplerState g_backgroundSampler : register(s1);
+
+Texture2D    g_depthTexture : register(t2);
+SamplerState g_depthSampler : register(s2);
 
 PixelOut main(WaterVertexToPixel input)
 {
@@ -43,6 +46,7 @@ PixelOut main(WaterVertexToPixel input)
     float2 refractPos = proj + refract;
 
     // colour and lighting
+    float4 background = g_backgroundTexture.Sample(g_backgroundSampler, refractPos);
     float4 water = g_waterColourTexture.Sample(g_waterColourSampler, input.uv) * float4(g_colourMul, 1);
 
     float3 refractColour = ApplyLighting(
@@ -53,8 +57,9 @@ PixelOut main(WaterVertexToPixel input)
         g_specular.a);
 
     PixelOut output;
-    output.colour = float4(refractColour, distScale);
-    output.normal = float4(input.normal, 1); // force alpha to 1 as we're blending
+    output.colour.rgb = (background.rgb * (1.0f - distScale)) + (water.rgb * distScale);
+    output.colour.a = 1.0f;
+    output.normal = float4(input.normal, 1);
 
     return output;
 }

@@ -27,6 +27,8 @@ int Water::m_subDiv = 128;
 Water::Water(Device * device, const char* seaMask)
     :   m_reflectionTexture(NULL)
 {
+    m_backgroundTexture = device->CreateRenderTarget(ResourceName("LinearDepth"), device->GetWidth(), device->GetHeight(), Device::RenderTargetFormat_ARGB_Float);
+
     // probably this could be lower resolution
     m_linearDepth = device->CreateRenderTarget(ResourceName("LinearDepth"), device->GetWidth(), device->GetHeight(), Device::RenderTargetFormat_R_Float);
 
@@ -46,10 +48,6 @@ Water::Water(Device * device, const char* seaMask)
     setup.m_cullMode = CullMode_Back;
     setup.m_wireframe = true;
     m_rasteriserState = device->CreateRasteriserState(ResourceName("waterWireframeRS"), setup);
-
-    BlendStateSetup refractBsSetup;
-    refractBsSetup.AlphaBlend = true;
-    m_refractionBlendState = device->CreateBlendState(ResourceName("WaterRefractBS"), refractBsSetup);
 
     BlendStateSetup reflectBsSetup;
     reflectBsSetup.AdditiveBlend = true;
@@ -222,13 +220,13 @@ Water::~Water()
 
     delete m_rasteriserState;
     delete m_reflectionBlendState;
-    delete m_refractionBlendState;
 
     TextureManager::Free(m_waterTexture);
     TextureManager::Free(m_waterNormal);
     delete m_sampler;
 
     delete m_linearDepth;
+    delete m_backgroundTexture;
 
     TextureManager::Free(m_roughnessTexture);
 }
@@ -273,8 +271,18 @@ void Water::Render(Device * device, const DirectX::XMMATRIX& matrix, Texture* ta
         device->RenderFullScreenShader(Device::FullScreenShader_LineariseDepth);
     }
 
+    // copy: this is unfortunate, but does promote the use of blending for transparent passes (which is a good thing!)
     {
-        ScopedDebugEvent marker(device, "WaterGeom");
+        ScopedDebugEvent marker(device, "CopyBackground");
+
+        Texture* mrt[] = { m_backgroundTexture };
+        device->SetRenderTargets(mrt, ARRAY_SIZE(mrt), NULL);
+
+        device->SetPixelShaderResource(0, target, m_sampler);
+        device->RenderFullScreenShader(Device::FullScreenShader_Copy);
+    }
+
+    {
         // set targets
         device->ClearShaderResources(); // warning fix
         Texture* mrt[] = { target, device->GetDeferredNormalsTexture() };
@@ -304,9 +312,9 @@ void Water::Render(Device * device, const DirectX::XMMATRIX& matrix, Texture* ta
 
         //device->PushRasteriserState(m_rasteriserState);
 
-        // refraction pass
+        // refraction pass: simply overwrite pixels
         {
-            device->PushBlendState(m_refractionBlendState);
+            ScopedDebugEvent marker(device, "Refraction");
 
             RefractionPixelCB* pcb = (RefractionPixelCB*)device->Map(m_refractionPixelConstantBuffer);
             memcpy(pcb, &m_refractionPixelCBCopy, sizeof(m_refractionPixelCBCopy));
@@ -317,15 +325,16 @@ void Water::Render(Device * device, const DirectX::XMMATRIX& matrix, Texture* ta
             device->SetPixelShader(m_refractionPixelShader);
 
             device->SetPixelShaderResource(0, m_waterTexture, m_sampler);
-            device->SetPixelShaderResource(1, m_linearDepth, m_sampler);
+            device->SetPixelShaderResource(1, m_backgroundTexture, m_sampler);
+            device->SetPixelShaderResource(2, m_linearDepth, m_sampler);
 
             device->DrawIndexed((UINT)m_numIndices, 0, 0);
-
-            device->PopBlendState();
         }
 
-        // reflection pass
+        // reflection pass: additive blend
         {
+            ScopedDebugEvent marker(device, "Reflection");
+
             device->PushBlendState(m_reflectionBlendState);
 
             RefractionPixelCB* pcb = (RefractionPixelCB*)device->Map(m_reflectionPixelConstantBuffer);

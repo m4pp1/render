@@ -87,6 +87,7 @@ private:
     Texture*        m_linearDepth;
     Texture*        m_waterTexture;
     Texture*        m_waterNormal;
+    Texture*        m_backgroundTexture;
     Texture*        m_reflectionTexture;
     TextureSampler* m_sampler;
     
@@ -110,6 +111,5 @@ private:
     ReflectionPixelCB         m_reflectionPixelCBCopy;
 
     RasteriserState*m_rasteriserState;
-    BlendState*     m_refractionBlendState;
     BlendState*     m_reflectionBlendState;
 };
