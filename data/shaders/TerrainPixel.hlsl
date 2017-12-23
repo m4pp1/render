@@ -37,23 +37,11 @@ struct PixelIn
 #endif
 };
 
-Texture2D    g_colourTextureSand : register(t0);
-SamplerState g_colourSamplerSand : register(s0);
+Texture2DArray  g_colourTexture : register(t0);
+SamplerState    g_colourSampler : register(s0);
 
-Texture2D    g_colourTextureGrass : register(t1);
-SamplerState g_colourSamplerGrass : register(s1);
-
-Texture2D    g_colourTextureRock : register(t2);
-SamplerState g_colourSamplerRock : register(s2);
-
-Texture2D    g_colourTextureSnow : register(t3);
-SamplerState g_colourSamplerSnow : register(s3);
-
-Texture2D    g_colourTextureMud : register(t4);
-SamplerState g_colourSamplerMud : register(s4);
-
-Texture2D    g_colourTextureNoise : register(t5);
-SamplerState g_colourSamplerNoise : register(s5);
+Texture2D    g_colourTextureNoise : register(t1);
+SamplerState g_colourSamplerNoise : register(s1);
 
 struct PS_OUTPUT
 {
@@ -78,7 +66,7 @@ float Ramp(float x, float mid, float width)
     return max(0.0f, min(1.0f, b));
 }
 
-float4 TextureSample(Texture2D tex, SamplerState samp, float3 uv, float3 normal)
+float4 TextureSample(Texture2DArray tex, int index, SamplerState samp, float3 uv, float3 normal)
 {
 #ifdef TRI_PLANAR_TEXTURE_PROJECTION
     float3 blendWeights = abs(normal);
@@ -90,9 +78,9 @@ float4 TextureSample(Texture2D tex, SamplerState samp, float3 uv, float3 normal)
     float2 uv2 = uv.xz;
     float2 uv3 = uv.yz;
 
-    float4 col1 = tex.Sample(samp, uv1);
-    float4 col2 = tex.Sample(samp, uv2);
-    float4 col3 = tex.Sample(samp, uv3);
+    float4 col1 = tex.Sample(samp, float3(uv1, index));
+    float4 col2 = tex.Sample(samp, float3(uv2, index));
+    float4 col3 = tex.Sample(samp, float3(uv3, index));
 
     //return float4(blendWeights, 1);
     return 
@@ -112,11 +100,11 @@ PS_OUTPUT main(PixelIn Input)
     Input.normalWorld = normalize(Input.normalWorld);
 
     #if 1 // texture samples
-    float4 colourSand  = TextureSample(g_colourTextureSand,  g_colourSamplerSand,  Input.uv0, Input.normalWorld);
-    float4 colourGrass = TextureSample(g_colourTextureGrass, g_colourSamplerGrass, Input.uv1, Input.normalWorld);
-    float4 colourRock  = TextureSample(g_colourTextureRock,  g_colourSamplerRock,  Input.uv2, Input.normalWorld);
-    float4 colourSnow  = TextureSample(g_colourTextureSnow,  g_colourSamplerSnow,  Input.uv3, Input.normalWorld);
-    float4 colourMud   = TextureSample(g_colourTextureMud,   g_colourSamplerMud,   Input.uv4, Input.normalWorld);
+    float4 colourSand  = TextureSample(g_colourTexture, 0, g_colourSampler, Input.uv0, Input.normalWorld);
+    float4 colourGrass = TextureSample(g_colourTexture, 1, g_colourSampler, Input.uv1, Input.normalWorld);
+    float4 colourRock  = TextureSample(g_colourTexture, 2, g_colourSampler, Input.uv2, Input.normalWorld);
+    float4 colourSnow  = TextureSample(g_colourTexture, 3, g_colourSampler, Input.uv3, Input.normalWorld);
+    float4 colourMud   = TextureSample(g_colourTexture, 4, g_colourSampler, Input.uv4, Input.normalWorld);
     #else // replace textures with flat colours (if we remove 'water', so we have 4 channels, we could store blend/channel in a 4 channel texture)
     float4 colourSand  = float4(1, 1, 0, 1);
     float4 colourGrass = float4(0, 1, 0, 1);

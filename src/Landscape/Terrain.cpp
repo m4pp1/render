@@ -20,15 +20,6 @@
 
 int Terrain::m_subDiv = 1024;
 
-const char* Terrain::m_blendTextureFilename[Terrain::num_BlendTexture]
-{
-    "Ground10_1.dds",//"Stones_01_UV_H_CM_1.jpg",//"13-beach-brown-sand-seamless.jpg",
-    "ef238b5a703395ae88807b1e5eb4c5ad.dds",//"3-lawn-seamless-grass-texture.jpg",
-    "Rock_02_UV_H_CM_1.dds",
-    "Ice Cube.jpg",
-    "Dirt cracked 00 seamless.dds",//"patchygrass_1.jpg",
-};
-
 Terrain::Terrain(Device* device, const char* heightMap)
 {
     // textures
@@ -61,10 +52,14 @@ Terrain::Terrain(Device* device, const char* heightMap)
     }
 #endif
 
-    for (size_t i = 0; i < num_BlendTexture; ++i)
-    {
-        m_blendTexture[i] = TextureManager::Load(m_blendTextureFilename[i], false, false);
-    }
+    std::vector<std::string> filenames;
+    filenames.resize(num_BlendTexture);
+    filenames[BlendTexture_Sand] = "Ground10_1.jpg";//"Stones_01_UV_H_CM_1.jpg",//"13-beach-brown-sand-seamless.jpg";
+    filenames[BlendTexture_Grass] = "ef238b5a703395ae88807b1e5eb4c5ad.jpg";//"3-lawn-seamless-grass-texture.jpg";
+    filenames[BlendTexture_Rock] = "Rock_02_UV_H_CM_1.jpg";
+    filenames[BlendTexture_Snow] = "Ice Cube.jpg";
+    filenames[BlendTexture_Mud] = "Dirt cracked 00 seamless.jpg";//"patchygrass_1.jpg";
+    m_blendTextureArray = TextureManager::LoadArray("landscape", filenames, false);
     FileSystem::PopCWD();
 
     // samplers
@@ -207,8 +202,7 @@ Terrain::Terrain(Device* device, const char* heightMap)
 
 Terrain::~Terrain()
 {
-    for (size_t i = 0; i < num_BlendTexture; ++i)
-        TextureManager::Free(m_blendTexture[i]);
+    TextureManager::Free(m_blendTextureArray);
 
     TextureManager::Free(m_heightTexture);
     TextureManager::Free(m_noise);
@@ -245,9 +239,8 @@ void Terrain::Render(Device* device, const DirectX::XMMATRIX& matrix, const Dire
 
     device->SetVertexShaderResource(0, m_heightTexture, m_heightMapSampler);
 
-    for (UINT i = 0; i < num_BlendTexture; ++i)
-        device->SetPixelShaderResource(i, m_blendTexture[i], m_blendSampler);
-    device->SetPixelShaderResource(num_BlendTexture, m_noise, m_blendSampler);
+    device->SetPixelShaderResource(0, m_blendTextureArray, m_blendSampler);
+    device->SetPixelShaderResource(1, m_noise, m_blendSampler);
 
     // >> clunky: CLIPPING
     VertexCB* vcb = (VertexCB*)device->Map(m_vertexConstantBuffer);

@@ -70,11 +70,12 @@ const char* g_models[] =
     "models\\witcher3\\triss1_w2mesh\\eye__iris__bottle_green.w2mi",
 };
 const char* g_forceModel = 
+    "models\\ladybug\\a\\ladybug.fbx"
     //"models\\Lara_Croft\\Lara_Croft.obj"
     //"models\\monkey\\monkey.obj"
     //"models\\duck.dae"
     //"models\\acc\\PC_Orelov.psk"
-    "models\\witcher3\\triss1_w2mesh\\body_01_wa__triss.w2mesh"
+    //"models\\witcher3\\triss1_w2mesh\\body_01_wa__triss.w2mesh"
     //"models\\witcher3\\triss1_w2mesh\\he_01_wa__triss.w2mesh"
     ;
 const int IDM_FirstModel = 5000; // seems out of the way of anything we create in resource editor

@@ -71,8 +71,7 @@ private:
     Texture*        m_waterTexture;
     TextureSampler* m_heightMapSampler;
 
-    static const char*  m_blendTextureFilename[num_BlendTexture];
-    Texture*            m_blendTexture[num_BlendTexture];
+    Texture*            m_blendTextureArray;
     TextureSampler*     m_blendSampler;
     Texture*            m_noise;
 
