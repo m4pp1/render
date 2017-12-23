@@ -18,6 +18,9 @@
 
 #include "System/FileSystem.h"
 
+// slooooow!
+//#define LANDSCAPE_NORMAL_MAPS
+
 int Terrain::m_subDiv = 1024;
 
 Terrain::Terrain(Device* device, const char* heightMap)
@@ -59,7 +62,18 @@ Terrain::Terrain(Device* device, const char* heightMap)
     filenames[BlendTexture_Rock] = "Rock_02_UV_H_CM_1.jpg";
     filenames[BlendTexture_Snow] = "Ice Cube.jpg";
     filenames[BlendTexture_Mud] = "Dirt cracked 00 seamless.jpg";//"patchygrass_1.jpg";
-    m_blendTextureArray = TextureManager::LoadArray("landscape", filenames, false);
+
+    m_blendTextureArray = TextureManager::LoadArray("landscapeColour", filenames, false);
+
+    const char* ext = ".jpg";
+    for (std::vector<std::string>::iterator iter = filenames.begin(); iter != filenames.end(); ++iter)
+    {
+        std::string& name = (*iter);
+        size_t pos = name.find(ext);
+        name = name.replace(pos, strlen(ext), ".normal.png");
+    }
+    m_normalTextureArray = TextureManager::LoadArray("landscapeNormal", filenames, true);
+
     FileSystem::PopCWD();
 
     // samplers
@@ -84,6 +98,10 @@ Terrain::Terrain(Device* device, const char* heightMap)
 
 #ifdef TERRAIN_DYNAMIC_BLENDS
     pixelSetup.AddDefine("TERRAIN_DYNAMIC_BLENDS", "1");
+#endif
+
+#ifdef LANDSCAPE_NORMAL_MAPS
+    pixelSetup.AddDefine("LANDSCAPE_NORMAL_MAPS", "1");
 #endif
 
     vertexSetup.AddDefine("CLIPPING", "1");
@@ -167,9 +185,15 @@ Terrain::Terrain(Device* device, const char* heightMap)
     m_vertexCBCopy.m_textureTiling[BlendTexture_Rock] = 1.35f;
     m_vertexCBCopy.m_textureTiling[BlendTexture_Snow] = 1.0f;
     m_vertexCBCopy.m_textureTiling[BlendTexture_Mud] = 3.0f;
+    // pic in https://gamedev.stackexchange.com/questions/51399/what-are-normal-tangent-and-binormal-vectors-and-how-are-they-used
+    m_vertexCBCopy.m_tangentMatrix = DirectX::XMMatrixTranspose(DirectX::XMMatrixRotationRollPitchYaw(0, 0, (float)-M_PI / 2.0f));
+    m_vertexCBCopy.m_binormalMatrix = DirectX::XMMatrixTranspose(DirectX::XMMatrixRotationRollPitchYaw((float)M_PI / 2.0f, 0, 0));
 
     m_pixelCBCopy.m_forceRockAngle = 0.44f;
     m_pixelCBCopy.m_mudNoiseTiling = DirectX::XMFLOAT3(3.0f, 1.0f, 1.0f);
+    m_pixelCBCopy.m_normalMapInfluence = 0.85f;
+    m_pixelCBCopy.m_normalZBias = 3.5f;
+    m_pixelCBCopy.m_normalZFalloff = 10.0f;
 
     RebuildPixelConstantBuffer();
 
@@ -178,11 +202,11 @@ Terrain::Terrain(Device* device, const char* heightMap)
     RegisterRangedFloat ("Landscape.Terrain.ClipDist", m_vertexCBCopy.m_clipPlane.w, -1.0f, 1.0f);
 
 
-    RegisterRangedFloat("Landscape.Terrain.TileSand", m_vertexCBCopy.m_textureTiling[BlendTexture_Sand], 1.0f, 8.0f);
-    RegisterRangedFloat("Landscape.Terrain.TileGrass", m_vertexCBCopy.m_textureTiling[BlendTexture_Grass], 1.0f, 8.0f);
-    RegisterRangedFloat("Landscape.Terrain.TileRock", m_vertexCBCopy.m_textureTiling[BlendTexture_Rock], 1.0f, 8.0f);
-    RegisterRangedFloat("Landscape.Terrain.TileSnow", m_vertexCBCopy.m_textureTiling[BlendTexture_Snow], 1.0f, 8.0f);
-    RegisterRangedFloat("Landscape.Terrain.TileMud", m_vertexCBCopy.m_textureTiling[BlendTexture_Mud], 1.0f, 8.0f);
+    RegisterRangedFloat("Landscape.Terrain.Tile.Sand", m_vertexCBCopy.m_textureTiling[BlendTexture_Sand], 1.0f, 8.0f);
+    RegisterRangedFloat("Landscape.Terrain.Tile.Grass", m_vertexCBCopy.m_textureTiling[BlendTexture_Grass], 1.0f, 8.0f);
+    RegisterRangedFloat("Landscape.Terrain.Tile.Rock", m_vertexCBCopy.m_textureTiling[BlendTexture_Rock], 1.0f, 8.0f);
+    RegisterRangedFloat("Landscape.Terrain.Tile.Snow", m_vertexCBCopy.m_textureTiling[BlendTexture_Snow], 1.0f, 8.0f);
+    RegisterRangedFloat("Landscape.Terrain.Tile.Mud", m_vertexCBCopy.m_textureTiling[BlendTexture_Mud], 1.0f, 8.0f);
 
 #ifdef TERRAIN_DYNAMIC_BLENDS
     m_pixelCBCopy.m_startSand = 0.21f;
@@ -190,19 +214,23 @@ Terrain::Terrain(Device* device, const char* heightMap)
     m_pixelCBCopy.m_startRock = 0.56f;
     m_pixelCBCopy.m_startSnow = 0.875f;
 
-    RegisterRangedFloat("Landscape.Terrain.HeightSand", m_pixelCBCopy.m_startSand, 0.0f, 1.0f);
-    RegisterRangedFloat("Landscape.Terrain.HeightGrass", m_pixelCBCopy.m_startGrass, 0.0f, 1.0f);
-    RegisterRangedFloat("Landscape.Terrain.HeightRock", m_pixelCBCopy.m_startRock, 0.0f, 1.0f);
-    RegisterRangedFloat("Landscape.Terrain.HeightSnow", m_pixelCBCopy.m_startSnow, 0.0f, 1.0f);
+    RegisterRangedFloat("Landscape.Terrain.Height.Sand", m_pixelCBCopy.m_startSand, 0.0f, 1.0f);
+    RegisterRangedFloat("Landscape.Terrain.Height.Grass", m_pixelCBCopy.m_startGrass, 0.0f, 1.0f);
+    RegisterRangedFloat("Landscape.Terrain.Height.Rock", m_pixelCBCopy.m_startRock, 0.0f, 1.0f);
+    RegisterRangedFloat("Landscape.Terrain.Height.Snow", m_pixelCBCopy.m_startSnow, 0.0f, 1.0f);
 #endif
 
     RegisterRangedFloat("Landscape.Terrain.ForceRockAngle", m_pixelCBCopy.m_forceRockAngle, 0.0f, 1.0f);
-    RegisterRangedFloat3("Landscape.Terrain.MudNoiseTiling", m_pixelCBCopy.m_mudNoiseTiling, TweakClass::AxisType_XYZ, 0.0f, 1.0f);
+    RegisterRangedFloat3("Landscape.Terrain.Tile.MudNoise", m_pixelCBCopy.m_mudNoiseTiling, TweakClass::AxisType_XYZ, 0.0f, 1.0f);
+    RegisterRangedFloat("Landscape.Terrain.Normal.MapInfluence", m_pixelCBCopy.m_normalMapInfluence, 0.0f, 1.0f);
+    RegisterRangedFloat("Landscape.Terrain.Normal.ZBias", m_pixelCBCopy.m_normalZBias, 0.0f, 20.0f);
+    RegisterRangedFloat("Landscape.Terrain.Normal.ZFalloff", m_pixelCBCopy.m_normalZFalloff, 0.0f, 10.0f);
 }
 
 Terrain::~Terrain()
 {
     TextureManager::Free(m_blendTextureArray);
+    TextureManager::Free(m_normalTextureArray);
 
     TextureManager::Free(m_heightTexture);
     TextureManager::Free(m_noise);
@@ -240,7 +268,8 @@ void Terrain::Render(Device* device, const DirectX::XMMATRIX& matrix, const Dire
     device->SetVertexShaderResource(0, m_heightTexture, m_heightMapSampler);
 
     device->SetPixelShaderResource(0, m_blendTextureArray, m_blendSampler);
-    device->SetPixelShaderResource(1, m_noise, m_blendSampler);
+    device->SetPixelShaderResource(1, m_normalTextureArray, m_blendSampler);
+    device->SetPixelShaderResource(2, m_noise, m_blendSampler);
 
     // >> clunky: CLIPPING
     VertexCB* vcb = (VertexCB*)device->Map(m_vertexConstantBuffer);

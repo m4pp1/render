@@ -1,11 +1,15 @@
 #include "Lighting.hlsl"
 
+// workaround simple planar sampling by sampling in 3 axes, and weighting by normal
 #define TRI_PLANAR_TEXTURE_PROJECTION
 
 cbuffer cbData : register(b4)
 {
     float       g_forceRockAngle;
     float3      g_mudNoiseTiling;
+    float       g_normalMapInfluence;
+    float       g_normalZBias;
+    float       g_normalZFalloff;
 
 #ifdef TERRAIN_DYNAMIC_BLENDS // define set from cpp
     float       g_startSand;
@@ -21,6 +25,8 @@ struct PixelIn
 {
     float4      pos     : SV_POSITION;
     float3      normal  : NORMAL;
+    float3      binormal: BINORMAL;
+    float3      tangent : TANGENT;
     float       height  : TEXCOORD0;
     float3      uv0     : TEXCOORD1;
     float3      uv1     : TEXCOORD2;
@@ -29,9 +35,9 @@ struct PixelIn
     float3      uv4     : TEXCOORD5;
     float3      normalWorld : TEXCOORD6;
     float2      uvBase  : TEXCOORD7;
-#ifdef DEFERRED_LIGHTING_DEBUG_POS_BUFFER
+//#ifdef DEFERRED_LIGHTING_DEBUG_POS_BUFFER
     float3      posView : TEXCOORD8;
-#endif
+//#endif
 #ifdef CLIPPING
     float       clip    : SV_ClipDistance0;
 #endif
@@ -40,8 +46,11 @@ struct PixelIn
 Texture2DArray  g_colourTexture : register(t0);
 SamplerState    g_colourSampler : register(s0);
 
-Texture2D    g_colourTextureNoise : register(t1);
-SamplerState g_colourSamplerNoise : register(s1);
+Texture2DArray  g_normalTexture : register(t1);
+SamplerState    g_normalSampler : register(s1);
+
+Texture2D    g_colourTextureNoise : register(t2);
+SamplerState g_colourSamplerNoise : register(s2);
 
 struct PS_OUTPUT
 {
@@ -66,7 +75,14 @@ float Ramp(float x, float mid, float width)
     return max(0.0f, min(1.0f, b));
 }
 
-float4 TextureSample(Texture2DArray tex, int index, SamplerState samp, float3 uv, float3 normal)
+float4 SampleNormal(Texture2DArray tex, SamplerState samp, float3 uvi)
+{
+    float4 vBump = tex.Sample(samp, uvi);
+    vBump = (vBump * 2.0f) - 1.0f;
+    return vBump;
+}
+
+void TextureSample(Texture2DArray colourTex, SamplerState colourSamp, Texture2DArray normalTex, SamplerState normalSamp, int index, float3 uv, float3 normal, out float4 colourPix, out float4 normalPix)
 {
 #ifdef TRI_PLANAR_TEXTURE_PROJECTION
     float3 blendWeights = abs(normal);
@@ -78,17 +94,26 @@ float4 TextureSample(Texture2DArray tex, int index, SamplerState samp, float3 uv
     float2 uv2 = uv.xz;
     float2 uv3 = uv.yz;
 
-    float4 col1 = tex.Sample(samp, float3(uv1, index));
-    float4 col2 = tex.Sample(samp, float3(uv2, index));
-    float4 col3 = tex.Sample(samp, float3(uv3, index));
+    float4 col1 = colourTex.Sample(colourSamp, float3(uv1, index));
+    float4 col2 = colourTex.Sample(colourSamp, float3(uv2, index));
+    float4 col3 = colourTex.Sample(colourSamp, float3(uv3, index));
 
-    //return float4(blendWeights, 1);
-    return 
+    float4 nrm1 = SampleNormal(normalTex, normalSamp, float3(uv1, index));
+    float4 nrm2 = SampleNormal(normalTex, normalSamp, float3(uv2, index));
+    float4 nrm3 = SampleNormal(normalTex, normalSamp, float3(uv3, index));
+
+    colourPix = 
         col1 * blendWeights.xxxx +
         col2 * blendWeights.yyyy +
         col3 * blendWeights.zzzz;
+
+    normalPix = 
+        nrm1 * blendWeights.xxxx +
+        nrm2 * blendWeights.yyyy +
+        nrm3 * blendWeights.zzzz;
 #else
-    return tex.Sample(samp, uv.xz);
+    colourPix = colourTex.Sample(colourSamp, float3(uv.xz, index));
+    normalPix = SampleNormal(normalTex, normalSamp, float3(uv.xz, index));
 #endif
 }
 
@@ -99,17 +124,20 @@ PS_OUTPUT main(PixelIn Input)
     Input.normal = normalize(Input.normal);
     Input.normalWorld = normalize(Input.normalWorld);
 
+    float4 colourSand, colourGrass, colourRock, colourSnow, colourMud;
+    float4 normalSand, normalGrass, normalRock, normalSnow, normalMud;
+
     #if 1 // texture samples
-    float4 colourSand  = TextureSample(g_colourTexture, 0, g_colourSampler, Input.uv0, Input.normalWorld);
-    float4 colourGrass = TextureSample(g_colourTexture, 1, g_colourSampler, Input.uv1, Input.normalWorld);
-    float4 colourRock  = TextureSample(g_colourTexture, 2, g_colourSampler, Input.uv2, Input.normalWorld);
-    float4 colourSnow  = TextureSample(g_colourTexture, 3, g_colourSampler, Input.uv3, Input.normalWorld);
-    float4 colourMud   = TextureSample(g_colourTexture, 4, g_colourSampler, Input.uv4, Input.normalWorld);
+    TextureSample(g_colourTexture, g_colourSampler, g_normalTexture, g_normalSampler, 0, Input.uv0, Input.normalWorld, colourSand,  normalSand);
+    TextureSample(g_colourTexture, g_colourSampler, g_normalTexture, g_normalSampler, 1, Input.uv1, Input.normalWorld, colourGrass, normalGrass);
+    TextureSample(g_colourTexture, g_colourSampler, g_normalTexture, g_normalSampler, 2, Input.uv2, Input.normalWorld, colourRock,  normalRock);
+    TextureSample(g_colourTexture, g_colourSampler, g_normalTexture, g_normalSampler, 3, Input.uv3, Input.normalWorld, colourSnow,  normalSnow);
+    TextureSample(g_colourTexture, g_colourSampler, g_normalTexture, g_normalSampler, 4, Input.uv4, Input.normalWorld, colourMud,   normalMud);
     #else // replace textures with flat colours (if we remove 'water', so we have 4 channels, we could store blend/channel in a 4 channel texture)
-    float4 colourSand  = float4(1, 1, 0, 1);
-    float4 colourGrass = float4(0, 1, 0, 1);
-    float4 colourRock  = float4(1, 0, 0, 1);
-    float4 colourSnow  = float4(1, 1, 1, 1);
+    colourSand  = float4(1, 1, 0, 1);
+    colourGrass = float4(0, 1, 0, 1);
+    colourRock  = float4(1, 0, 0, 1);
+    colourSnow  = float4(1, 1, 1, 1);
     #endif
 
 #ifdef TERRAIN_DYNAMIC_BLENDS
@@ -134,6 +162,7 @@ PS_OUTPUT main(PixelIn Input)
     float blendSnow =  Ramp(Input.height, 1.0f,       (1.0f - g_startSnow) * 2.0f);
 
     float4 colour;
+    float4 normal;
 
     // mud to grass calculation
     float blendMud = g_colourTextureNoise.Sample(g_colourSamplerNoise, Input.uvBase).r * 1.5f;
@@ -141,23 +170,47 @@ PS_OUTPUT main(PixelIn Input)
 
     // lerp between colours
     if (Input.height < g_startGrass - g_transition)
+    {
         colour = colourSand;
+        normal = normalSand;
+    }
     else if (Input.height < g_startRock - g_transition)
+    {
         colour = lerp(colourSand, colourGrass, 1.0f - blendSand);
+        normal = lerp(normalSand, normalGrass, 1.0f - blendSand);
+    }
     else if (Input.height < g_startSnow - g_transition)
+    {
         colour = lerp(colourGrass, colourRock, 1.0f - blendGrass);
+        normal = lerp(normalGrass, normalRock, 1.0f - blendGrass);
+    }
     else
+    {
         colour = lerp(colourRock, colourSnow, 1.0f - blendRock);
+        normal = lerp(normalRock, normalSnow, 1.0f - blendRock);
+    }
 
     // force blend towards rock for non-upright normals (ie. sheer faces)
     float verticality = dot(Input.normalWorld, float3(0, 1, 0));
     float rockBlend = saturate(1.0f - (verticality / g_forceRockAngle));
     colour = lerp(colour, colourRock, rockBlend);
+    normal = lerp(normal, normalRock, rockBlend);
 
     // finally FORCE snow for high points
     blendSnow = (Input.height - g_startSnow) / (1.0f - g_startSnow);
     blendSnow = max(blendSnow, 0);
     colour = lerp(colour, colourSnow, blendSnow);
+    normal = lerp(normal, normalSnow, blendSnow);
+
+    // normal maps fade off over distance
+    float fade = g_normalMapInfluence - saturate((Input.posView.z + g_normalZBias) / g_normalZFalloff) * g_normalMapInfluence;
+    float3 vertexNormal = Input.normal;
+    float3 pixelNormal = 
+        // from SimplePixel.hlsl
+        normal.x * normalize(Input.tangent) +
+        normal.y * normalize(Input.binormal) +
+        normal.z * normalize(Input.normal);
+    normal = float4(lerp(vertexNormal, pixelNormal, fade), 1);
 
 #ifdef DEFERRED_LIGHTING
     output.diffuseColour = colour;
@@ -165,7 +218,12 @@ PS_OUTPUT main(PixelIn Input)
     float specular = 0.05f;
     output.specularColour = float4(specular, specular, specular, 1);
 
+    #ifdef LANDSCAPE_NORMAL_MAPS
+    output.normal = PackNormal(normal);
+    #else // optimiser should throw away all the normal work we've done
     output.normal = PackNormal(Input.normal);
+    #endif
+
 #else
     output.finalColour.rgb = ApplyLighting(
         Input.pos.xyz,

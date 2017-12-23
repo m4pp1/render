@@ -53,12 +53,17 @@ private:
         DirectX::XMFLOAT4   m_clipPlane;
         float               m_pixelSize;
         float               m_textureTiling[num_BlendTexture];
+        DirectX::XMMATRIX   m_tangentMatrix;
+        DirectX::XMMATRIX   m_binormalMatrix;
     };
 
     struct PixelCB
     {
         float               m_forceRockAngle;
         DirectX::XMFLOAT3   m_mudNoiseTiling;
+        float               m_normalMapInfluence;
+        float               m_normalZBias;
+        float               m_normalZFalloff;
 #ifdef TERRAIN_DYNAMIC_BLENDS
         float               m_startSand;
         float               m_startGrass;
@@ -72,6 +77,7 @@ private:
     TextureSampler* m_heightMapSampler;
 
     Texture*            m_blendTextureArray;
+    Texture*            m_normalTextureArray;
     TextureSampler*     m_blendSampler;
     Texture*            m_noise;
 

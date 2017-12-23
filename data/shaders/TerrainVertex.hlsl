@@ -15,6 +15,8 @@ cbuffer cbData : register(b4)
     float       g_textureTiling2;
     float       g_textureTiling3;
     float       g_textureTiling4;
+    matrix      g_tangentMatrix;
+    matrix      g_binormalMatrix;
 };
 
 struct VertexIn
@@ -27,6 +29,8 @@ struct VertexOut
 {
     float4      pos     : SV_POSITION;
     float3      normal  : NORMAL;
+    float3      binormal: BINORMAL;
+    float3      tangent : TANGENT;
     float       height  : TEXCOORD0;
     float3      uv0     : TEXCOORD1;
     float3      uv1     : TEXCOORD2;
@@ -35,9 +39,9 @@ struct VertexOut
     float3      uv4     : TEXCOORD5;
     float3      normalWorld : TEXCOORD6;
     float2      uvBase  : TEXCOORD7;
-#ifdef DEFERRED_LIGHTING_DEBUG_POS_BUFFER
+//#ifdef DEFERRED_LIGHTING_DEBUG_POS_BUFFER
     float3      posView : TEXCOORD8;
-#endif
+//#endif
 #ifdef CLIPPING
     float       clip    : SV_ClipDistance0;
 #endif
@@ -99,6 +103,9 @@ VertexOut main( VertexIn Input )
     normal = normalize(normal);
 
     Output.normal = mul(normal, (float3x3)g_mWorldView);
+    // weird, but hopefully ok
+    Output.binormal = mul(Output.normal, g_binormalMatrix);
+    Output.tangent = mul(Output.normal, g_tangentMatrix);
 
     //
     float3 pos = mul(Input.pos, (float3x3)g_mWorld);
@@ -111,12 +118,13 @@ VertexOut main( VertexIn Input )
     Output.uv4 = float3(pos * g_textureTiling4);
     Output.normalWorld = mul(normal, (float3x3)g_mWorld);
 
-#ifdef DEFERRED_LIGHTING_DEBUG_POS_BUFFER
-    Output.posView = mul(Input.pos, g_mWorldView);
-#endif
+    float4 pos4 = float4(Input.pos, 1);
+
+//#ifdef DEFERRED_LIGHTING_DEBUG_POS_BUFFER
+    Output.posView = mul(pos4, g_mWorldView);
+//#endif
 
 #ifdef CLIPPING
-    float4 pos4 = float4(Input.pos, 1);
     Output.clip = dot(mul(pos4, g_mWorld), g_clipPlane);
 #endif
 
