@@ -679,6 +679,8 @@ Texture* Device::CreateTextureArray(const std::string& name, const std::vector<s
 
     DX11Texture* deviceTexture = DX11Texture::Create(m_device, name, dxDstTexture, dxView, desc.Width, desc.Height, Texture::CubeMap);
 
+    delete[] result;
+
     return deviceTexture;
 }
 
