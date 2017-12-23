@@ -1196,7 +1196,7 @@ Device::LoadTextureResult Device::LoadTexture(LPCTSTR srcFile, const bool forceL
 
             CreateLoadTextureResult(srcFile, desc, subArray, true, result);
 
-            m_immediateContext->Unmap(result.resource, 0);
+            m_immediateContext->Unmap(/*result.resource*/stagingTexture->m_resource, 0);
 
             delete tempTexture;
             delete stagingTexture;
