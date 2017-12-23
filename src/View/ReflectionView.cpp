@@ -6,6 +6,14 @@
 #include "Camera/Camera.h"
 #include "Texture/Texture.h"
 
+// we can save some memory bandwidth with U8 if we don't need HDR water
+#if 1
+int ReflectionView::RenderTargetFormat = Device::RenderTargetFormat_ARGB_U8;
+#else
+int ReflectionView::RenderTargetFormat = Device::RenderTargetFormat_ARGB_Float;
+#endif
+
+// also saves some bandwidth and blurs a little
 const int ReflectionDownscale = 2;
 
 ReflectionView* g_ReflectionView;
@@ -32,7 +40,7 @@ ReflectionView::ReflectionView(Device* device, const LightingConfig& lightingCon
     if (ReflectionDownscale != 1)
         m_deferredLighting = new DeferredLighting(device, lightingConfig, w, h);
 
-    m_renderTarget = device->CreateRenderTarget(ResourceName("ReflectedTarget"), w, h, Device::RenderTargetFormat_BackBufferCompatible);
+    m_renderTarget = device->CreateRenderTarget(ResourceName("ReflectedTarget"), w, h, (Device::RenderTargetFormat)RenderTargetFormat);
 
     if (ReflectionDownscale != 1)
         m_depthStencil = device->CreateDepthBuffer(ResourceName("ReflectedDS"), w, h);

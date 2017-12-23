@@ -27,7 +27,7 @@ int Water::m_subDiv = 128;
 
 Water::Water(Device * device, const char* seaMask)
 {
-    m_backgroundTexture = device->CreateRenderTarget(ResourceName("LinearDepth"), device->GetWidth(), device->GetHeight(), Device::RenderTargetFormat_ARGB_Float);
+    m_backgroundTexture = device->CreateRenderTarget(ResourceName("LinearDepth"), device->GetWidth(), device->GetHeight(), (Device::RenderTargetFormat)ReflectionView::RenderTargetFormat);
 
     // probably this could be lower resolution
     m_linearDepth = device->CreateRenderTarget(ResourceName("LinearDepth"), device->GetWidth(), device->GetHeight(), Device::RenderTargetFormat_R_Float);
