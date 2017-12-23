@@ -5,6 +5,7 @@
 class Device;
 class Landscape;
 class LightingConfig;
+class PostProcess;
 
 class ReflectionView : View
 {
@@ -25,6 +26,9 @@ private:
     Texture* m_renderTarget;
     Texture* m_depthStencil;
     Camera* m_camera;
+
+    Texture* m_blurRenderTarget;
+    PostProcess* m_antiAlias;
 
     float m_seaLevel;
     DirectX::XMMATRIX m_landscapeMatrix;

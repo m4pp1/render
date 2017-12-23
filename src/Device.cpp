@@ -234,6 +234,7 @@ Device::Device(HWND hWnd, const unsigned int width, const unsigned int height, c
     m_defaultViewVars.m_deferredLighting = m_mainDeferredLighting;
     m_defaultViewVars.m_renderTargetTexture = m_effectStack->GetHead(this); // this should cope with stack being dynamic? (ie. update elsewhere)
     m_defaultViewVars.m_depthStencilTexture = m_mainDepthStencilTexture;
+    m_frameViewVars = &m_defaultViewVars; // startup fudge
 }
 
 Device::~Device()
@@ -1493,6 +1494,15 @@ DirectX::XMMATRIX Device::BuildWorldViewProjectionMatrix(const DirectX::XMMATRIX
 void Device::BeginFrame(ViewVars* customViewVars)
 {
     m_frameViewVars = customViewVars ? customViewVars : &m_defaultViewVars;
+
+    // cheeky fixup as data is non-const (we could copy data instead)
+    if (customViewVars)
+    {
+        if (customViewVars->m_depthStencilTexture == NULL)
+            customViewVars->m_depthStencilTexture = m_defaultViewVars.m_depthStencilTexture;
+        if (customViewVars->m_deferredLighting == NULL)
+            customViewVars->m_deferredLighting = m_defaultViewVars.m_deferredLighting;
+    }
 
 #ifdef DEFERRED_LIGHTING
     m_frameViewVars->m_deferredLighting->SetupMainPass(m_frameViewVars->m_depthStencilTexture);

@@ -4,6 +4,7 @@
 #include "Device.h"
 #include "Camera/Camera.h"
 #include "Texture/Texture.h"
+#include "Feature/PostProcess/AntiAlias.h"
 
 // we can save some memory bandwidth with U8 if we don't need HDR water
 #if 1
@@ -12,14 +13,19 @@ int ReflectionView::RenderTargetFormat = Device::RenderTargetFormat_ARGB_U8;
 int ReflectionView::RenderTargetFormat = Device::RenderTargetFormat_ARGB_Float;
 #endif
 
-// also saves some bandwidth and blurs a little
-const int ReflectionDownscale = 2;
+// setting to true also saves some bandwidth and blurs a little
+const bool ReflectionDownscale = true; // if reflection is more visible, this is worth doing
+const float ReflectionDownscaleFactor = 0.5f;
+
+// will only used if ReflectionDownscale == false
+const bool ReflectionBlur = true;
 
 ReflectionView* g_ReflectionView;
 
 ReflectionView::ReflectionView(Device* device, const LightingConfig& lightingConfig)
     : m_deferredLighting(NULL)
     , m_depthStencil(NULL)
+    , m_blurRenderTarget(NULL)
 {
     g_ReflectionView = this;
 
@@ -33,20 +39,37 @@ ReflectionView::ReflectionView(Device* device, const LightingConfig& lightingCon
     m_camera->SetPerspectiveVars(cameraPerspectiveVars);
 
     // setup target etc
-    int w = device->GetWidth() / ReflectionDownscale;
-    int h = device->GetHeight() / ReflectionDownscale;
+    int w = device->GetWidth();
+    int h = device->GetHeight();
 
-    if (ReflectionDownscale != 1)
+    if (ReflectionDownscale)
+    {
+        w = (int)((float)(w)* ReflectionDownscaleFactor);
+        h = (int)((float)(h)* ReflectionDownscaleFactor);
+    }
+
+    if (ReflectionDownscale)
         m_deferredLighting = new DeferredLighting(device, lightingConfig, w, h);
 
     m_renderTarget = device->CreateRenderTarget(ResourceName("ReflectedTarget"), w, h, (Device::RenderTargetFormat)RenderTargetFormat);
 
-    if (ReflectionDownscale != 1)
+    if (ReflectionDownscale)
+    {
         m_depthStencil = device->CreateDepthBuffer(ResourceName("ReflectedDS"), w, h);
+    }
+    else if (ReflectionBlur)
+    {
+        // nb. this will leak an extra set of Tweakables into PostProc
+        m_blurRenderTarget = device->CreateRenderTarget(ResourceName("ReflectedBlurTarget"), w, h, (Device::RenderTargetFormat)RenderTargetFormat);
+        m_antiAlias = new AntiAlias(device, device->GetDeferredNormalsTexture());
+    }
 }
 
 ReflectionView::~ReflectionView()
 {
+    delete m_antiAlias;
+    delete m_blurRenderTarget;
+
     delete m_renderTarget;
     delete m_camera;
     delete m_deferredLighting;
@@ -65,6 +88,9 @@ void ReflectionView::Water_GetVars(DirectX::XMMATRIX& landscapeMatrix, Camera** 
     landscapeMatrix = g_ReflectionView->m_landscapeMatrix;
     *cameraPtr = g_ReflectionView->m_camera;
     *reflectionTexture = g_ReflectionView->m_renderTarget;
+
+    if (!ReflectionDownscale && ReflectionBlur)
+        *reflectionTexture = g_ReflectionView->m_blurRenderTarget;
 }
 
 void ReflectionView::Render(Device* device, Camera* defaultCamera, Scene& scene, ViewLighting& viewLighting)
@@ -79,6 +105,9 @@ void ReflectionView::Render(Device* device, Camera* defaultCamera, Scene& scene,
     viewVars.m_depthStencilTexture = m_depthStencil;
 
     View::InternalRender(device, m_camera, scene, viewLighting, &viewVars);
+
+    if (!ReflectionDownscale && ReflectionBlur)
+        m_antiAlias->Render(device, m_renderTarget, m_blurRenderTarget);
 }
 
 // build a reflection matrix, which will replace the view matrix
