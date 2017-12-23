@@ -98,7 +98,7 @@ public:
         RenderTargetFormat_ARGB_U8,
         RenderTargetFormat_ARGB_U8_Linear,
         RenderTargetFormat_R_Float,
-        RenderTargetFormat_R_U8,
+        RenderTargetFormat_R_U8_Linear,
 
         num_RenderTargetFormat
     };

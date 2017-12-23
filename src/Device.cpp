@@ -763,6 +763,11 @@ Texture* Device::CreateRenderTarget(const ResourceName& debugName, const unsigne
         #endif
         break;
 
+    case RenderTargetFormat_R_U8_Linear:
+        dxFormat = DXGI_FORMAT_R8_UNORM;
+        applySRGB = false; // there is no non-linear (SRGB) version
+        break;
+
     default:
         assert(0);
         break;

@@ -34,7 +34,32 @@ Terrain::Terrain(Device* device, const char* heightMap)
     // textures
     FileSystem::PushCWD("terrain");
     m_noise = TextureManager::Load("mud.png", false, true);
+#if 0
     m_heightTexture = TextureManager::Load(heightMap, false, true);
+#else
+    // optimise heightmap texture down to resolution we'll sample at, and single-channel
+    {
+        // load temp texture
+        Texture* temp = TextureManager::Load(heightMap, false, true);
+
+        // create a mono texture
+        m_heightTexture = device->CreateRenderTarget(ResourceName("MonoHeight"), m_subDiv, m_subDiv, Device::RenderTargetFormat_R_U8_Linear);
+
+        // create an interpolated sampler (smoothing)
+        TextureSamplerSetup samplerSetup;
+        samplerSetup.m_interpolate = true;
+        TextureSampler* sampler = device->CreateTextureSampler(samplerSetup);
+
+        // render from temp to m_heightTexture
+        Texture* targets[] = { m_heightTexture };
+        device->SetRenderTargets(targets, ARRAY_SIZE(targets), NULL);
+        device->SetPixelShaderResource(0, temp, sampler);
+        device->RenderFullScreenShader(Device::FullScreenShader_Copy);
+
+        TextureManager::Free(temp);
+        delete sampler;
+    }
+#endif
 
     for (size_t i = 0; i < num_BlendTexture; ++i)
     {
