@@ -604,6 +604,84 @@ void Device::RenderFullScreenShader(FullScreenShader fullScreenShader)
     m_fullScreenShader[fullScreenShader]->Render(this);
 }
 
+Texture* Device::CreateTextureArray(const std::string& name, const std::vector<std::string>& filenames, const bool forceLinear, const bool forceWICLoader, const bool stripPath)
+{
+    size_t numFaces = filenames.size();
+    LoadTextureResult* result = new LoadTextureResult[numFaces];
+
+    D3D11_TEXTURE2D_DESC firstFaceDesc;
+
+    for (unsigned int i = 0; i < numFaces; ++i)
+    {
+        const std::string& sideName = filenames[i];
+
+        std::wstring wName;
+        wName.assign(sideName.begin(), sideName.end());
+
+        result[i] = LoadTexture(wName.c_str(), forceLinear, forceWICLoader, stripPath, true);
+        assert(result[i].view);
+
+        if (i == 0)
+        {
+            PopulateDesc(result[i].resource, firstFaceDesc);
+        }
+        else
+        {
+            D3D11_TEXTURE2D_DESC desc;
+            PopulateDesc(result[i].resource, desc);
+            assert(desc.Width == firstFaceDesc.Width);
+            assert(desc.Height == firstFaceDesc.Height);
+        }
+    }
+
+    D3D11_TEXTURE2D_DESC desc;
+    desc.Width = firstFaceDesc.Width;
+    desc.Height = firstFaceDesc.Height;
+    desc.MipLevels = firstFaceDesc.MipLevels;
+    desc.ArraySize = (UINT)numFaces;
+    desc.Format = firstFaceDesc.Format;
+    desc.SampleDesc.Count = 1;
+    desc.SampleDesc.Quality = 0;
+    desc.Usage = D3D11_USAGE_DEFAULT;
+    desc.BindFlags = D3D11_BIND_SHADER_RESOURCE;
+    desc.CPUAccessFlags = 0;
+    desc.MiscFlags = D3D11_RESOURCE_MISC_TEXTURECUBE;
+
+    ID3D11Texture2D* dxDstTexture;
+    HRESULT hr = m_device->CreateTexture2D(&desc, NULL, &dxDstTexture);
+    assert(SUCCEEDED(hr));
+
+    SetDebugObjectName(dxDstTexture, name);
+
+    for (unsigned int i = 0; i < numFaces; ++i)
+    {
+        m_immediateContext->CopySubresourceRegion(
+            dxDstTexture,
+            i,
+            0, 0, 0,
+            result[i].resource,
+            0,
+            NULL);
+
+        result[i].resource->Release();
+        result[i].view->Release();
+    }
+
+    D3D11_SHADER_RESOURCE_VIEW_DESC viewDesc;
+    viewDesc.Format = desc.Format;
+    viewDesc.ViewDimension = D3D11_SRV_DIMENSION_TEXTURECUBE;
+    viewDesc.TextureCube.MipLevels = desc.MipLevels;
+    viewDesc.TextureCube.MostDetailedMip = 0;
+
+    ID3D11ShaderResourceView* dxView = NULL;
+    hr = m_device->CreateShaderResourceView(dxDstTexture, &viewDesc, &dxView);
+    assert(SUCCEEDED(hr));
+
+    DX11Texture* deviceTexture = DX11Texture::Create(m_device, name, dxDstTexture, dxView, desc.Width, desc.Height, Texture::CubeMap);
+
+    return deviceTexture;
+}
+
 Texture* Device::CreateTexture(const std::string& filename, const bool isCubeMap, const bool forceLinear, const bool forceWICLoader, const bool stripPath)
 {
     if (isCubeMap)
@@ -627,8 +705,7 @@ Texture* Device::CreateTexture(const std::string& filename, const bool isCubeMap
         std::string baseName(filename);
         baseName.resize(ext - filename.c_str());
 
-        LoadTextureResult result[numFaces];
-        D3D11_TEXTURE2D_DESC firstFaceDesc;
+        std::vector<std::string> filenames;
 
         for (unsigned int i = 0; i < numFaces; ++i)
         {
@@ -637,71 +714,10 @@ Texture* Device::CreateTexture(const std::string& filename, const bool isCubeMap
             sideName.append(axisNames[i]);
             sideName.append(ext);
 
-            std::wstring wName;
-            wName.assign(sideName.begin(), sideName.end());
-
-            result[i] = LoadTexture(wName.c_str(), forceLinear, forceWICLoader, stripPath, true);
-            assert(result[i].view);
-
-            if (i == 0)
-            {
-                PopulateDesc(result[i].resource, firstFaceDesc);
-            }
-            else
-            {
-                D3D11_TEXTURE2D_DESC desc;
-                PopulateDesc(result[i].resource, desc);
-                assert(desc.Width == firstFaceDesc.Width);
-                assert(desc.Height == firstFaceDesc.Height);
-            }
+            filenames.push_back(sideName);
         }
 
-        D3D11_TEXTURE2D_DESC desc;
-        desc.Width = firstFaceDesc.Width;
-        desc.Height = firstFaceDesc.Height;
-        desc.MipLevels = firstFaceDesc.MipLevels;
-        desc.ArraySize = numFaces;
-        desc.Format = firstFaceDesc.Format;
-        desc.SampleDesc.Count = 1;
-        desc.SampleDesc.Quality = 0;
-        desc.Usage = D3D11_USAGE_DEFAULT;
-        desc.BindFlags = D3D11_BIND_SHADER_RESOURCE;
-        desc.CPUAccessFlags = 0;
-        desc.MiscFlags = D3D11_RESOURCE_MISC_TEXTURECUBE;
-
-        ID3D11Texture2D* dxDstTexture;
-        HRESULT hr = m_device->CreateTexture2D(&desc, NULL, &dxDstTexture);
-        assert(SUCCEEDED(hr));
-
-        SetDebugObjectName(dxDstTexture, filename);
-
-        for(unsigned int i = 0; i < numFaces; ++i)
-        {
-            m_immediateContext->CopySubresourceRegion(
-                dxDstTexture,
-                i,
-                0, 0, 0,
-                result[i].resource,
-                0,
-                NULL);
-
-            result[i].resource->Release();
-            result[i].view->Release();
-        }
-
-        D3D11_SHADER_RESOURCE_VIEW_DESC viewDesc;
-        viewDesc.Format = desc.Format;
-        viewDesc.ViewDimension = D3D11_SRV_DIMENSION_TEXTURECUBE;
-        viewDesc.TextureCube.MipLevels = desc.MipLevels;
-        viewDesc.TextureCube.MostDetailedMip = 0;
-
-        ID3D11ShaderResourceView* dxView = NULL;
-        hr = m_device->CreateShaderResourceView(dxDstTexture, &viewDesc, &dxView);
-        assert(SUCCEEDED(hr));
-
-        DX11Texture* deviceTexture = DX11Texture::Create(m_device, filename, dxDstTexture, dxView, desc.Width, desc.Height, Texture::CubeMap);
-
-        return deviceTexture;
+        return CreateTextureArray(filename, filenames, forceLinear, forceWICLoader, stripPath);
     }
     else
     {
