@@ -13,7 +13,7 @@ class Texture;
 class AntiAlias : public PostProcess, public TweakClass
 {
 public:
-    AntiAlias(Device* device, Texture* normals);
+    AntiAlias(Device* device, Texture* normals, const char* tweakPrefix = "PostProc");
     ~AntiAlias();
 
     virtual const char* GetName() const { return "AntiAlias"; }

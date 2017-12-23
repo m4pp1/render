@@ -7,7 +7,8 @@
 #include "Texture/TextureSampler.h"
 #include "Texture/Texture.h"
 
-AntiAlias::AntiAlias(Device* device, Texture* normals)
+// tbh 'tweakPrefix' is a bit of a bodge, it seems be preferable if we could separate the TweakClass from the implementation
+AntiAlias::AntiAlias(Device* device, Texture* normals, const char* tweakPrefix)
     :   m_offsetScale(0.55f)
     ,   m_extraBlur(0.1f)
     ,   m_normals(normals)
@@ -21,8 +22,8 @@ AntiAlias::AntiAlias(Device* device, Texture* normals)
     TextureSamplerSetup samplerSetup;
     m_antiAliasTextureSampler = device->CreateTextureSampler(samplerSetup); // TODO: bad sampler? should we have a point sampler instead?
 
-    RegisterRangedFloat("PostProc.AntiAlias.offsetScale", m_offsetScale, 0.01f, 1.0f);
-    RegisterRangedFloat("PostProc.AntiAlias.extraBlur", m_extraBlur, 0.0f, 2.0f);
+    RegisterRangedFloat( (std::string(tweakPrefix) + ".AntiAlias.offsetScale").c_str(), m_offsetScale, 0.01f, 1.0f);
+    RegisterRangedFloat( (std::string(tweakPrefix) + ".AntiAlias.extraBlur").c_str(), m_extraBlur, 0.0f, 2.0f);
 }
 
 AntiAlias::~AntiAlias()

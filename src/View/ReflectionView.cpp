@@ -59,7 +59,7 @@ ReflectionView::ReflectionView(Device* device, const LightingConfig& lightingCon
     {
         // nb. this will leak an extra set of Tweakables into PostProc
         m_blurRenderTarget = device->CreateRenderTarget(ResourceName("ReflectedBlurTarget"), w, h, (Device::RenderTargetFormat)RenderTargetFormat);
-        m_antiAlias = new AntiAlias(device, device->GetDeferredNormalsTexture());
+        m_antiAlias = new AntiAlias(device, device->GetDeferredNormalsTexture(), "Landscape.Water.Reflect"); // weird name, but AA reuse like this not ideal
     }
 }
 
