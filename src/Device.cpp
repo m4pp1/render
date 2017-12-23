@@ -618,7 +618,7 @@ Texture* Device::CreateTextureArray(const std::string& name, const std::vector<s
         std::wstring wName;
         wName.assign(sideName.begin(), sideName.end());
 
-        result[i] = LoadTexture(wName.c_str(), forceLinear, forceWICLoader, stripPath, true);
+        result[i] = LoadTexture(wName.c_str(), forceLinear, forceWICLoader, stripPath);
         assert(result[i].view);
 
         if (i == 0)
@@ -653,18 +653,23 @@ Texture* Device::CreateTextureArray(const std::string& name, const std::vector<s
 
     SetDebugObjectName(dxDstTexture, name);
 
-    for (unsigned int i = 0; i < numFaces; ++i)
+    for (UINT face = 0; face < numFaces; ++face)
     {
-        m_immediateContext->CopySubresourceRegion(
-            dxDstTexture,
-            i,
-            0, 0, 0,
-            result[i].resource,
-            0,
-            NULL);
+        for (UINT mip = 0; mip < desc.MipLevels; ++mip)
+        {
+            UINT dstIndex = face * desc.MipLevels + mip;
 
-        result[i].resource->Release();
-        result[i].view->Release();
+            m_immediateContext->CopySubresourceRegion(
+                dxDstTexture,
+                dstIndex,
+                0, 0, 0,
+                result[face].resource,
+                mip,
+                NULL);
+        }
+
+        result[face].resource->Release();
+        result[face].view->Release();
     }
 
     D3D11_SHADER_RESOURCE_VIEW_DESC viewDesc;
@@ -730,7 +735,7 @@ Texture* Device::CreateTexture(const std::string& filename, const bool isCubeMap
             if (*iter == '\\')
                 *iter = '/';
 
-        LoadTextureResult result = LoadTexture(wName.c_str(), forceLinear, forceWICLoader, stripPath, false);
+        LoadTextureResult result = LoadTexture(wName.c_str(), forceLinear, forceWICLoader, stripPath);
 
         if (result.view)
         {
@@ -1098,7 +1103,7 @@ const bool ShouldGenerateMipMaps(const D3D11_TEXTURE2D_DESC& desc)
         (CountBits(desc.Width) == 1) && (CountBits(desc.Height) == 1); // hack: currently only works on ^2 textures
 }
 
-Device::LoadTextureResult Device::LoadTexture(LPCTSTR srcFile, const bool forceLinear, const bool forceWICLoader, const bool stripPath, const bool isTextureArray)
+Device::LoadTextureResult Device::LoadTexture(LPCTSTR srcFile, const bool forceLinear, const bool forceWICLoader, const bool stripPath)
 {
     Device::LoadTextureResult result;
 
@@ -1198,7 +1203,7 @@ Device::LoadTextureResult Device::LoadTexture(LPCTSTR srcFile, const bool forceL
         PopulateDesc(result.resource, desc);
 
         // forceLinear is a bit of a hack, if you're forcing linear, its likely to be a special texture
-        if (ShouldGenerateMipMaps(desc) && !forceLinear && !isTextureArray) // BUG-HACK: isTextureArray check is just a hack, mipmap code doesn't work with texture arrays for some reason
+        if (ShouldGenerateMipMaps(desc) && !forceLinear)
         {
             // create a temporary 'Texture', so we can reuse CreateStagingTextureToRead()
             // otherwise we'll be unable to lock the texture for reading (to get the top level mip)

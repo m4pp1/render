@@ -253,7 +253,7 @@ protected:
     };
 
     void CreateLoadTextureResult(LPCTSTR srcFile, struct D3D11_TEXTURE2D_DESC& baseImage, std::vector<struct D3D11_SUBRESOURCE_DATA>& subArray, bool generateMips, Device::LoadTextureResult& result);
-    LoadTextureResult LoadTexture(LPCTSTR srcFile, const bool forceLinear, const bool forceWICLoader, const bool stripPath, const bool isTextureArray); // pass forceLinear=true for normal maps, or anything which isn't srgb
+    LoadTextureResult LoadTexture(LPCTSTR srcFile, const bool forceLinear, const bool forceWICLoader, const bool stripPath); // pass forceLinear=true for normal maps, or anything which isn't srgb
     void PopulateDesc(struct ID3D11Resource* resource, struct D3D11_TEXTURE2D_DESC& desc);
     
 private:
