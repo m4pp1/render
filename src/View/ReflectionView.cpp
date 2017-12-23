@@ -14,7 +14,7 @@ int ReflectionView::RenderTargetFormat = Device::RenderTargetFormat_ARGB_Float;
 #endif
 
 // setting to true also saves some bandwidth and blurs a little
-const bool ReflectionDownscale = true; // if reflection is more visible, this is worth doing
+const bool ReflectionDownscale = false; // if reflection is more visible, this is worth doing
 const float ReflectionDownscaleFactor = 0.5f;
 
 // will only used if ReflectionDownscale == false

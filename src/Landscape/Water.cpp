@@ -166,9 +166,9 @@ Water::Water(Device * device, const char* seaMask)
     m_refractionPixelCBCopy.m_inlandLumBoost = 0.7f;
     m_refractionPixelCBCopy.m_oneOverScreenSize = DirectX::XMFLOAT2(1.0f / device->GetWidth(), 1.0f / device->GetHeight());
     m_refractionPixelCBCopy.m_refractScale = 20.0f;
-    m_refractionPixelCBCopy.m_distScaleDiv = 0.2f;
+    m_refractionPixelCBCopy.m_distScaleDiv = 0.35f;
 
-    m_reflectionPixelCBCopy.m_fresnelScale = 0.1f;
+    m_reflectionPixelCBCopy.m_fresnelScale = 0.5f;
     m_reflectionPixelCBCopy.m_fresnelBias = 0.2f;
     m_reflectionPixelCBCopy.m_fresnelPower = 5.0f;
 
