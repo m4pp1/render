@@ -106,6 +106,8 @@ Texture* PostProcessStack::GetHead(Device* device)
 
 void PostProcessStack::Render(Device* device)
 {
+    ScopedDebugEvent scope(device, "Post processing");
+
     for (unsigned int i = 0; i < m_stack.size(); ++i)
     {
         StackItem& item = m_stack[i];

@@ -2124,7 +2124,7 @@ void Device::Present()
 
     // render anything which should happen after the deferred render (eg. debug things)
     {
-        ScopedDebugEvent overlay(this, "Overlay");
+        ScopedDebugEvent overlay(this, "Debug overlay");
 
         // TODO: possibly SetRenderTargets() should ALWAYS do this?
         ClearShaderResources();

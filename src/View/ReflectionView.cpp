@@ -29,8 +29,6 @@ ReflectionView::ReflectionView(Device* device, const LightingConfig& lightingCon
 {
     g_ReflectionView = this;
 
-    SetViewName("ReflectionView");
-
     // setup camera
     m_camera = new Camera();
     // clunky copy
@@ -95,6 +93,8 @@ void ReflectionView::Water_GetVars(DirectX::XMMATRIX& landscapeMatrix, Camera** 
 
 void ReflectionView::Render(Device* device, Camera* defaultCamera, Scene& scene, ViewLighting& viewLighting)
 {
+    ScopedDebugEvent scope(device, "ReflectionView"); // preferable to calling SetName(), which would mean the 'AA' isn't wrapped
+
     UpdateCamera(defaultCamera);
 
     Device::ViewVars viewVars;
