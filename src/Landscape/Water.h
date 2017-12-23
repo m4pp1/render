@@ -65,7 +65,7 @@ private:
 
     struct ReflectionPixelCB
     {
-        float               m_fresnelScale;
+        float               m_reflectScale;
         float               m_fresnelBias;
         float               m_fresnelPower;
     };

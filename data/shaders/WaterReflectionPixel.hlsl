@@ -2,7 +2,7 @@
 
 cbuffer cbData : register(b4)
 {
-    float       g_fresnelScale;
+    float       g_reflectScale;
     float       g_fresnelBias;
     float       g_fresnelPower;
 };
@@ -30,7 +30,7 @@ float4 main(WaterVertexToPixel input) : SV_TARGET
     float3 vertexToEye = normalize(-input.posView.xyz); // double negative [copied from SimplePixel.hlsl]. note: inner -ve is because it's eye_object - posView, but eye_object is at 0,0,0
     float NdotL = max(dot(vertexToEye, input.normal), 0); // input normal is already view space
     float facing = (1.0f - NdotL);
-    float fresnel = Fresnel(NdotL, g_fresnelBias, g_fresnelPower) * g_fresnelScale;
+    float fresnel = Fresnel(NdotL, g_fresnelBias, g_fresnelPower) * g_reflectScale;
 
     return float4(reflectColour * fresnel, 0);
 }

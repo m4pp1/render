@@ -168,7 +168,7 @@ Water::Water(Device * device, const char* seaMask)
     m_refractionPixelCBCopy.m_refractScale = 20.0f;
     m_refractionPixelCBCopy.m_distScaleDiv = 0.35f;
 
-    m_reflectionPixelCBCopy.m_fresnelScale = 0.5f;
+    m_reflectionPixelCBCopy.m_reflectScale = 0.5f;
     m_reflectionPixelCBCopy.m_fresnelBias = 0.2f;
     m_reflectionPixelCBCopy.m_fresnelPower = 5.0f;
 
@@ -196,12 +196,12 @@ Water::Water(Device * device, const char* seaMask)
     }
 
     RegisterRangedFloat("Landscape.Water.SeaLevel", m_vertexCBCopy.m_seaLevel, 0.0f, 10.0f);
-    RegisterRangedFloat("Landscape.Water.RefractScale", m_refractionPixelCBCopy.m_refractScale, 0, 30.0f);
-    RegisterRangedFloat("Landscape.Water.DistScaleDiv", m_refractionPixelCBCopy.m_distScaleDiv, 0, 1.0f);
+    RegisterRangedFloat("Landscape.Water.Refract.Scale", m_refractionPixelCBCopy.m_refractScale, 0, 30.0f);
+    RegisterRangedFloat("Landscape.Water.Refract.DistScaleDiv", m_refractionPixelCBCopy.m_distScaleDiv, 0, 1.0f);
 
-    RegisterRangedFloat("Landscape.Water.FresnelScale (used to scale additive reflection effect)", m_reflectionPixelCBCopy.m_fresnelScale, 0, 1.0f);
-    RegisterRangedFloat("Landscape.Water.FresnelBias (base fresnel, to add)", m_reflectionPixelCBCopy.m_fresnelBias, 0, 1.0f);
-    RegisterRangedFloat("Landscape.Water.FresnelPower (power to raise fresnel effect too)", m_reflectionPixelCBCopy.m_fresnelPower, 0, 10.0f);
+    RegisterRangedFloat("Landscape.Water.Reflect.Scale (used to scale additive reflection effect)", m_reflectionPixelCBCopy.m_reflectScale, 0, 1.0f);
+    RegisterRangedFloat("Landscape.Water.Reflect.FresnelBias (base fresnel, to add)", m_reflectionPixelCBCopy.m_fresnelBias, 0, 1.0f);
+    RegisterRangedFloat("Landscape.Water.Reflect.FresnelPower (power to raise fresnel effect too)", m_reflectionPixelCBCopy.m_fresnelPower, 0, 10.0f);
 }
 
 Water::~Water()
