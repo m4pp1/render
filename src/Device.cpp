@@ -640,7 +640,7 @@ Texture* Device::CreateTexture(const std::string& filename, const bool isCubeMap
             std::wstring wName;
             wName.assign(sideName.begin(), sideName.end());
 
-            result[i] = LoadTexture(wName.c_str(), forceLinear, forceWICLoader, stripPath);
+            result[i] = LoadTexture(wName.c_str(), forceLinear, forceWICLoader, stripPath, true);
             assert(result[i].view);
 
             if (i == 0)
@@ -712,7 +712,7 @@ Texture* Device::CreateTexture(const std::string& filename, const bool isCubeMap
             if (*iter == '\\')
                 *iter = '/';
 
-        LoadTextureResult result = LoadTexture(wName.c_str(), forceLinear, forceWICLoader, stripPath);
+        LoadTextureResult result = LoadTexture(wName.c_str(), forceLinear, forceWICLoader, stripPath, false);
 
         if (result.view)
         {
@@ -1080,7 +1080,7 @@ const bool ShouldGenerateMipMaps(const D3D11_TEXTURE2D_DESC& desc)
         (CountBits(desc.Width) == 1) && (CountBits(desc.Height) == 1); // hack: currently only works on ^2 textures
 }
 
-Device::LoadTextureResult Device::LoadTexture(LPCTSTR srcFile, const bool forceLinear, const bool forceWICLoader, const bool stripPath)
+Device::LoadTextureResult Device::LoadTexture(LPCTSTR srcFile, const bool forceLinear, const bool forceWICLoader, const bool stripPath, const bool isTextureArray)
 {
     Device::LoadTextureResult result;
 
@@ -1180,7 +1180,7 @@ Device::LoadTextureResult Device::LoadTexture(LPCTSTR srcFile, const bool forceL
         PopulateDesc(result.resource, desc);
 
         // forceLinear is a bit of a hack, if you're forcing linear, its likely to be a special texture
-        if (ShouldGenerateMipMaps(desc) && !forceLinear)
+        if (ShouldGenerateMipMaps(desc) && !forceLinear && !isTextureArray) // BUG-HACK: isTextureArray check is just a hack, mipmap code doesn't work with texture arrays for some reason
         {
             // create a temporary 'Texture', so we can reuse CreateStagingTextureToRead()
             // otherwise we'll be unable to lock the texture for reading (to get the top level mip)
