@@ -134,7 +134,7 @@ void LandscapeSceneObject::Render(Device* device, const int sceneRenderPass)
 {
     switch(sceneRenderPass)
     {
-    case SceneRenderPass_Main:
+    case SceneRenderPass_Opaque:
         RenderSky(device);
         RenderTerrain(device, device->IsClippingPass());
         break;

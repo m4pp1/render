@@ -22,7 +22,7 @@ void View::InternalRender(Device* device, Camera* camera, Scene& scene, const Vi
     viewLighting.SetOnDevice(device);
 
     // main pass render
-    scene.Render(device, SceneRenderPass_Main); // Scene can't be const?
+    scene.Render(device, SceneRenderPass_Opaque); // Scene can't be const?
 
     // light to target
     device->ApplyDeferredLighting();

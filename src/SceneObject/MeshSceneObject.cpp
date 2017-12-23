@@ -41,7 +41,7 @@ void MeshSceneObject::Update(Scene* scene, float dt)
 
 void MeshSceneObject::Render(Device* device, const int sceneRenderPass)
 {
-    if (sceneRenderPass == SceneRenderPass_Main)
+    if (sceneRenderPass == SceneRenderPass_Opaque)
     {
         if (m_meshAnimator)
         {

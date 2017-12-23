@@ -6,6 +6,7 @@
 #include "DebugUtil/Text.h"
 #include "DebugUtil/Log.h"
 #include "Resources/Resources.h"
+#include "SceneRenderPass.h"
 
 const bool SceneDebug_CreateMultipleInstances = 0;
 
@@ -35,6 +36,8 @@ void Scene::Update(float dt)
 
 void Scene::Render(Device* device, const int sceneRenderPass)
 {
+    ScopedDebugEvent scope(device, GetSceneRenderPassName((SceneRenderPass)sceneRenderPass));
+
     // this should definitely not be here
     float dt = 0;
     for (size_t i = 0; i < m_recentDT.size(); ++i)

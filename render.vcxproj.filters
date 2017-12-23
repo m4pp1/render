@@ -444,6 +444,9 @@
     <ClCompile Include="src\Landscape\LandscapeSceneObject.cpp">
       <Filter>Renderer\Landscape</Filter>
     </ClCompile>
+    <ClCompile Include="src\SceneRenderPass.cpp">
+      <Filter>Renderer</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="src\Device.h">
