@@ -1,5 +1,5 @@
 #include "stdafx.h"
-#include "Landscape/Landscape.h"
+#include "Landscape/LandscapeSceneObject.h"
 
 #include "Landscape/Terrain.h"
 #include "Landscape/Water.h"
@@ -23,7 +23,7 @@
 
 //#define DEBUG_SKY
 
-Landscape::Landscape(Device* device, const char* heightMap, const char* seaMask)
+LandscapeSceneObject::LandscapeSceneObject(Device* device, const char* heightMap, const char* seaMask)
     : SceneObject()
     , m_scale(20.0f)
     , m_heightScale(1.0f)
@@ -97,7 +97,7 @@ Landscape::Landscape(Device* device, const char* heightMap, const char* seaMask)
     RegisterRangedFloat("Landscape.Sun.Luminance", m_sunLuma, 0, 50);
 }
 
-Landscape::~Landscape()
+LandscapeSceneObject::~LandscapeSceneObject()
 {
     MaterialManager::Free(m_skyMaterial);
     MaterialManager::Free(m_sunMaterial);
@@ -112,7 +112,7 @@ Landscape::~Landscape()
     delete m_water;
 }
 
-void Landscape::Update(const float dt, const DirectX::XMFLOAT3& globalLightVector)
+void LandscapeSceneObject::Update(const float dt, const DirectX::XMFLOAT3& globalLightVector)
 {
     m_matrix = DirectX::XMMatrixScaling(m_scale, m_heightScale, m_scale); // y is weird, surely this would be more useful as: m_scale * m_heightScale
     ReflectionView::Landscape_SetVars(GetSeaLevel(), m_matrix);
@@ -130,7 +130,7 @@ void Landscape::Update(const float dt, const DirectX::XMFLOAT3& globalLightVecto
     m_sunPosition = pos;
 }
 
-void Landscape::Render(Device* device, const int sceneRenderPass)
+void LandscapeSceneObject::Render(Device* device, const int sceneRenderPass)
 {
     switch(sceneRenderPass)
     {
@@ -146,7 +146,7 @@ void Landscape::Render(Device* device, const int sceneRenderPass)
     }
 }
 
-void Landscape::RenderSky(Device* device)
+void LandscapeSceneObject::RenderSky(Device* device)
 {
     device->SetSunPosition(m_sunPosition, m_sunScale);
 
@@ -181,7 +181,7 @@ void Landscape::RenderSky(Device* device)
     device->PopDepthStencilState();
 }
 
-void Landscape::RenderTerrain(Device* device, bool seaClip)
+void LandscapeSceneObject::RenderTerrain(Device* device, bool seaClip)
 {
     DirectX::XMFLOAT4* clipPlanePtr = NULL;
     DirectX::XMFLOAT4 clipPlane;
@@ -196,12 +196,12 @@ void Landscape::RenderTerrain(Device* device, bool seaClip)
     m_terrain->Render(device, m_matrix, clipPlanePtr);
 }
 
-void Landscape::RenderWater(Device* device)
+void LandscapeSceneObject::RenderWater(Device* device)
 {
     m_water->Render(device, m_matrix, device->GetTransparentPassTarget());
 }
 
-void Landscape::RebuildConstantBuffers()
+void LandscapeSceneObject::RebuildConstantBuffers()
 {
     Device* device = Device::Get();
 
@@ -213,13 +213,13 @@ void Landscape::RebuildConstantBuffers()
     m_sunMaterial->UpdateConstantBufferDataFromCache();
 }
 
-void Landscape::RebuildAllShaders(Device* device)
+void LandscapeSceneObject::RebuildAllShaders(Device* device)
 {
     m_terrain->RebuildAllShaders(device);
     m_water->RebuildAllShaders(device);
 }
 
-float Landscape::GetSeaLevel() const
+float LandscapeSceneObject::GetSeaLevel() const
 {
     return m_water->GetSeaLevel();
 }

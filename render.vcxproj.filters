@@ -375,9 +375,6 @@
     <ClCompile Include="src\Landscape\Water.cpp">
       <Filter>Renderer\Landscape</Filter>
     </ClCompile>
-    <ClCompile Include="src\Landscape\Landscape.cpp">
-      <Filter>Renderer\Landscape</Filter>
-    </ClCompile>
     <ClCompile Include="src\System\Windows\DX8Input.cpp">
       <Filter>Renderer\System\Windows</Filter>
     </ClCompile>
@@ -443,6 +440,9 @@
     </ClCompile>
     <ClCompile Include="src\View\ReflectionView.cpp">
       <Filter>Renderer\View</Filter>
+    </ClCompile>
+    <ClCompile Include="src\Landscape\LandscapeSceneObject.cpp">
+      <Filter>Renderer\Landscape</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
@@ -870,9 +870,6 @@
     <ClInclude Include="src\Landscape\Water.h">
       <Filter>Renderer\Landscape</Filter>
     </ClInclude>
-    <ClInclude Include="src\Landscape\Landscape.h">
-      <Filter>Renderer\Landscape</Filter>
-    </ClInclude>
     <ClInclude Include="src\System\Input.h">
       <Filter>Renderer\System</Filter>
     </ClInclude>
@@ -953,6 +950,9 @@
     </ClInclude>
     <ClInclude Include="src\View\ReflectionView.h">
       <Filter>Renderer\View</Filter>
+    </ClInclude>
+    <ClInclude Include="src\Landscape\LandscapeSceneObject.h">
+      <Filter>Renderer\Landscape</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>

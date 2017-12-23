@@ -1,6 +1,5 @@
 #include "stdafx.h"
 #include "View/ReflectionView.h"
-#include "Landscape/Landscape.h" // not good
 #include "Feature/DeferredLighting.h"
 #include "Device.h"
 #include "Camera/Camera.h"

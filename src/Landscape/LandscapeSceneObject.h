@@ -16,13 +16,13 @@ class UnitSphere;
 class DepthStencilState;
 class WaterPostProcess;
 
-class Landscape : public SceneObject, public TweakClass
+class LandscapeSceneObject : public SceneObject, public TweakClass
 {
 public:
 	friend class WaterPostProcess;
 
-    Landscape(Device* device, const char* heightMap, const char* seaMask);
-    ~Landscape();
+    LandscapeSceneObject(Device* device, const char* heightMap, const char* seaMask);
+    ~LandscapeSceneObject();
 
     void            Update(const float dt, const DirectX::XMFLOAT3& globalLightVector);
 

@@ -20,7 +20,7 @@
 #include "DebugUtil/Text.h"
 #include "Light/Light.h"
 #include "Resources/Resources.h"
-#include "Landscape/Landscape.h"
+#include "Landscape/LandscapeSceneObject.h"
 #include "Texture/Texture.h"
 #include "Feature/DeferredLighting.h"
 #include "View/View.h"
@@ -295,7 +295,7 @@ redo:
 #if defined(SKINANDBONES_REF_TEST)
         SceneObject* obj = scene.Import("models\\box.ms3d"); g_cameraZoom = 20.0f;
 #elif defined(TERRAIN_TEST)
-        Landscape* landscapeSceneObject = new Landscape(&device, "0011-emergent-landscapes-blur.jpg", "seamask-blur.tga");
+        LandscapeSceneObject* landscapeSceneObject = new LandscapeSceneObject(&device, "0011-emergent-landscapes-blur.jpg", "seamask-blur.tga");
         ReflectionView reflectionView(&device, lightingConfig);
 
         scene.AddObject(landscapeSceneObject);
