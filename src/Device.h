@@ -220,6 +220,10 @@ public:
     void PushDebugEvent(const char* text);
     void PopDebugEvent();
 
+    void BeginScenePass(const int sceneRenderPass);
+    void EndScenePass();
+    bool IsScenePassWireframe();
+
     bool IsClippingPass() const { return m_frameViewVars->m_isClippingPass; }
 
     void Draw(UINT vertexCount, UINT startVertexLocation);
@@ -397,6 +401,8 @@ private:
 
     ViewVars m_defaultViewVars;
     ViewVars* m_frameViewVars;
+
+    bool m_debugWireframe;
 
 private:
     // clunky declaration after PerObjectVertexConstantBuffer has been defined

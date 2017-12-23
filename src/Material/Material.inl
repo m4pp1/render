@@ -26,7 +26,7 @@ inline void Material::PreRender(Device* device)
 {
     RasteriserOptions rop = ROP_Default;
     #ifdef MATERIAL_CREATE_DEBUG_ROP
-    if (GetAsyncKeyState('Z'))
+    if (device->IsScenePassWireframe())
         rop = ROP_Debug;
     #endif
 

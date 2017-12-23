@@ -38,6 +38,8 @@ void Scene::Render(Device* device, const int sceneRenderPass)
 {
     ScopedDebugEvent scope(device, GetSceneRenderPassName((SceneRenderPass)sceneRenderPass));
 
+    device->BeginScenePass(sceneRenderPass);
+
     // this should definitely not be here
     float dt = 0;
     for (size_t i = 0; i < m_recentDT.size(); ++i)
@@ -52,6 +54,8 @@ void Scene::Render(Device* device, const int sceneRenderPass)
         SetSceneLights(device);
 
     m_root->RenderRecursive(device, sceneRenderPass);
+
+    device->EndScenePass();
 }
 
 void Scene::AddObject(SceneObject* object)

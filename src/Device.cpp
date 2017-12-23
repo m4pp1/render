@@ -153,6 +153,7 @@ Device::Device(HWND hWnd, const unsigned int width, const unsigned int height, c
     ,   m_annotation(NULL)
     ,   m_mainDeferredLighting(NULL)
     ,   m_frameViewVars(NULL)
+    ,   m_debugWireframe(false)
 {
     assert(!sm_device);
     sm_device = this;
@@ -2065,6 +2066,25 @@ void Device::PopDebugEvent()
     #ifdef DEBUG_USE_DEBUG_MARKER_VECTOR
     m_debugMarkers.pop_back();
     #endif
+}
+
+void Device::BeginScenePass(const int sceneRenderPass)
+{
+    m_debugWireframe = (GetAsyncKeyState('Z') != 0); // TODO: move to start of frame, or something
+
+    if (m_debugWireframe)
+        PushRasteriserState(m_wireframeRasteriserState);
+}
+
+void Device::EndScenePass()
+{
+    if (m_debugWireframe)
+        PopRasteriserState();
+}
+
+bool Device::IsScenePassWireframe()
+{
+    return m_debugWireframe;
 }
 
 void Device::Draw(UINT vertexCount, UINT startVertexLocation)
