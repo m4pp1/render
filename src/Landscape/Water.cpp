@@ -23,7 +23,7 @@
 #include "Water.h"
 #include "View/ReflectionView.h"
 
-int Water::m_subDiv = 128;
+int Water::m_subDiv = 256;
 
 Water::Water(Device * device, const char* seaMask)
 {
@@ -36,7 +36,7 @@ Water::Water(Device * device, const char* seaMask)
     FileSystem::PushCWD("terrain");
     m_roughnessTexture = TextureManager::Load(seaMask, false, true);
     m_waterTexture = TextureManager::Load("seamless-water-texture-animation-design-ideas-1.dds", false, false);
-    m_waterNormal = TextureManager::Load("water-normalmap.bmp", false, true);
+    m_waterNormal = TextureManager::Load("water 0340normal.jpg", false, true);
     FileSystem::PopCWD();
 
     // samplers
@@ -136,23 +136,23 @@ Water::Water(Device * device, const char* seaMask)
     m_vertexCBCopy.m_amplitude = 10.0f;
     m_vertexCBCopy.m_time = 0.0f;
     m_vertexCBCopy.m_tiling = 30.0f;
-    m_vertexCBCopy.m_roughnessBoost = 0.29f;
+    m_vertexCBCopy.m_roughnessBoost = 0.4f;
     m_vertexCBCopy.m_pixelSize.x = 1.0f / m_subDiv;
     m_vertexCBCopy.m_pixelSize.y = 1.0f / m_subDiv;
-    m_vertexCBCopy.m_waterNormalY = 1.16f;
+    m_vertexCBCopy.m_waterNormalY = 1.0f;
     // tile
-    m_vertexCBCopy.m_waterVars[0].x = 4.0f;
-    m_vertexCBCopy.m_waterVars[1].x = 1.75f;
+    m_vertexCBCopy.m_waterVars[0].x = 2.0f;
+    m_vertexCBCopy.m_waterVars[1].x = 16.0f;
     if (NumWaterLayer > 2) 
         m_vertexCBCopy.m_waterVars[2].x = 0.05f;
     // ampl
-    m_vertexCBCopy.m_waterVars[0].y = 0.85f;
-    m_vertexCBCopy.m_waterVars[1].y = 0.5f;
+    m_vertexCBCopy.m_waterVars[0].y = 0.19f;
+    m_vertexCBCopy.m_waterVars[1].y = 0.02f;
     if (NumWaterLayer > 2)
         m_vertexCBCopy.m_waterVars[2].y = 0.2f;
     // speed
-    m_vertexCBCopy.m_waterVars[0].z = 0.03f;
-    m_vertexCBCopy.m_waterVars[1].z = 0.02f;
+    m_vertexCBCopy.m_waterVars[0].z = 0.01f;
+    m_vertexCBCopy.m_waterVars[1].z = 0.03f;
     if (NumWaterLayer > 2)
         m_vertexCBCopy.m_waterVars[2].z = 0.01f;
 
@@ -168,7 +168,7 @@ Water::Water(Device * device, const char* seaMask)
     m_refractionPixelCBCopy.m_refractScale = 20.0f;
     m_refractionPixelCBCopy.m_distScaleDiv = 0.35f;
 
-    m_reflectionPixelCBCopy.m_reflectScale = 0.5f;
+    m_reflectionPixelCBCopy.m_reflectScale = 0.6f;
     m_reflectionPixelCBCopy.m_fresnelBias = 0.2f;
     m_reflectionPixelCBCopy.m_fresnelPower = 5.0f;
 
