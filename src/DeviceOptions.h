@@ -1,3 +1,4 @@
+// consider 'enabled features', not DebugOptions
 #pragma once
 
 #define USE_SRGB

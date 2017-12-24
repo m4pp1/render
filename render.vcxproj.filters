@@ -758,9 +758,6 @@
     <ClInclude Include="src\DebugUtil\Options\MeshOptions.h">
       <Filter>Renderer\DebugUtil\Options</Filter>
     </ClInclude>
-    <ClInclude Include="src\DebugUtil\Options\DeviceOptions.h">
-      <Filter>Renderer\DebugUtil\Options</Filter>
-    </ClInclude>
     <ClInclude Include="src\DX11\Texture\DX11RenderTargetTexture.h">
       <Filter>Renderer\DX11\Texture</Filter>
     </ClInclude>
@@ -956,6 +953,9 @@
     </ClInclude>
     <ClInclude Include="src\Landscape\LandscapeSceneObject.h">
       <Filter>Renderer\Landscape</Filter>
+    </ClInclude>
+    <ClInclude Include="src\DebugUtil\Options\DebugOptions.h">
+      <Filter>Renderer\DebugUtil\Options</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>

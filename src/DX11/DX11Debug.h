@@ -1,6 +1,6 @@
 #pragma once
 #include "stdafx.h"
-#include "DebugUtil/Options/DeviceOptions.h"
+#include "DebugUtil/Options/DebugOptions.h"
 #include <d3d11.h>
 
 inline char* unwiden(LPCTSTR wideName)

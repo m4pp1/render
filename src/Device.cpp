@@ -26,7 +26,8 @@
 #include "DebugUtil/Text.h"
 #include "DebugUtil/Line.h"
 #include "DebugUtil/Sphere.h"
-#include "DebugUtil/Options/DeviceOptions.h"
+#include "DebugUtil/Options/DebugOptions.h"
+#include "DeviceOptions.h"
 #include "Resources/Resources.h"
 #include "Light/Light.h"
 #include "Mesh/Mesh.h"
@@ -42,15 +43,11 @@
 #include "Feature/PostProcess/ToneMap.h"
 #include "Feature/PostProcess/SSAO.h"
 #include "Feature/PostProcess/GodRays.h"
-#include "DeviceOptions.h"
 
 #include "contrib/DirectXTex/src/WICTextureLoader.h" // something portable accross win7 to win10 which also supports jpg
 #include "contrib/DirectXTex/src/DirectXTex.h"
 
-#ifdef NDEBUG
-#else
-    #define DEBUG_USE_DEBUG_MARKER_VECTOR // validation only
-#endif
+// where possible, device DEFINES should go in DeviceOptions.h, or DebugUtil/Options/* for debugs
 
 #pragma comment(lib, "D3D11.lib")
 
@@ -382,7 +379,7 @@ void Device::CreateSwapChain(HWND hWnd)
         assert(false);
     }
 
-#ifdef DEBUG_CREATE_DEBUG_DEVICE
+#if defined(DEBUG_CREATE_DEBUG_DEVICE) && defined(DEBUG_BREAK_ON_ERROR)
     ID3D11Debug* debugDev;
     if (SUCCEEDED(m_device->QueryInterface(__uuidof(ID3D11Debug), reinterpret_cast<void**>(&debugDev))))
     {
