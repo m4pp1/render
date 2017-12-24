@@ -230,7 +230,7 @@ Device::Device(HWND hWnd, const unsigned int width, const unsigned int height, c
 
     m_defaultViewVars.m_isClippingPass = false;
     m_defaultViewVars.m_deferredLighting = m_mainDeferredLighting;
-    m_defaultViewVars.m_renderTargetTexture = m_effectStack->GetHead(this); // this should cope with stack being dynamic? (ie. update elsewhere)
+    m_defaultViewVars.m_renderTargetTexture = NULL;
     m_defaultViewVars.m_depthStencilTexture = m_mainDepthStencilTexture;
     m_frameViewVars = &m_defaultViewVars; // startup fudge
 }
@@ -1558,6 +1558,10 @@ void Device::BeginFrame(ViewVars* customViewVars)
             customViewVars->m_depthStencilTexture = m_defaultViewVars.m_depthStencilTexture;
         if (customViewVars->m_deferredLighting == NULL)
             customViewVars->m_deferredLighting = m_defaultViewVars.m_deferredLighting;
+    }
+    else
+    {
+        m_defaultViewVars.m_renderTargetTexture = m_effectStack->GetHead(this);
     }
 
 #ifdef DEFERRED_LIGHTING
