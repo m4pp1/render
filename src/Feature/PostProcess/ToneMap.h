@@ -68,7 +68,9 @@ private:
     ConstantBuffer* m_adaptedLumConstantBuffer;
     float m_tau;
 
-    Texture* m_readableAdaptedLumTarget;
+    static const int NumStagingTextures = 4; // 4 seemed to be the magic number to stop Map() stalling
+    Texture* m_readableAdaptedLumTarget[NumStagingTextures];
+    int m_stagingFrame;
     class Graph* m_graph;
 
     PixelConstantBufferData m_cbCopy;

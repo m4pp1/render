@@ -19,7 +19,7 @@
  * DYNAMIC_EXPOSURE define uses repeated downscaling of the render output to get the scene luminance,
  * we compare this against a baseline, then use it to contribute to an overall luminance scale
  * to simulate exposure (or the pupil size adjusting as we enter a light room from a dark one).
- * should probably also interpolate this, per CalcAdaptedLumPS () in http://www.xnainfo.com/content.php?content=28#download
+ * should probably also interpolate this, per CalcAdaptedLumPS () in http://www.xnainfo.com/content.php?content=28#download (beware: domain swatted!)
  */
 
 #include "stdafx.h"
@@ -33,6 +33,9 @@
 #include "Device.h"
 #include "contrib/OpenEXR.IlmBase/Half/half.h"
 
+#include "DebugUtil/Log.h"
+#include "System/Timer.h"
+
 #include "Shader/ShaderCodeSetup.h"
 #include "Shader/ShaderCode.h"
 #include "Shader/VertexShader.h"
@@ -43,6 +46,7 @@
 
 #define HABLE // else STEVEM (see header comment)
 #define DYNAMIC_EXPOSURE // else simply use ExposureBias
+//#define PROFILE_STAGING_BUFFER
 
 class Graph
 {
@@ -159,8 +163,11 @@ ToneMap::ToneMap(Device* device)
 
     RebuildReduceTextures(device);
     m_adaptedLumTarget = device->CreateRenderTarget(ResourceName("adaptedLum"), 1, 1, Device::RenderTargetFormat_ARGB_Float);
-    m_readableAdaptedLumTarget = device->CreateStagingTextureToRead(m_adaptedLumTarget);
     m_lastLowest = device->CreateRenderTarget(ResourceName("lastLowest"), 1, 1, Device::RenderTargetFormat_ARGB_Float);
+
+    for(int i = 0; i < NumStagingTextures; ++i)
+        m_readableAdaptedLumTarget[i] = device->CreateStagingTextureToRead(m_adaptedLumTarget);
+    m_stagingFrame = 0;
 
     TextureSamplerSetup samplerSetup;
     samplerSetup.m_uAddressing = TextureSamplerSetup::Addressing_Clamp;
@@ -226,7 +233,8 @@ ToneMap::~ToneMap()
     for (size_t i = 0; i < m_reduceTextures.size(); ++i)
         delete m_reduceTextures[i];
     delete m_lastLowest;
-    delete m_readableAdaptedLumTarget;
+    for(int i = 0; i < NumStagingTextures; ++i)
+        delete m_readableAdaptedLumTarget[i];
     delete m_adaptedLumTarget;
 }
 
@@ -301,6 +309,13 @@ void ToneMap::Render(Device* device, Texture* in, Texture* out)
 
         device->RenderFullScreenShader(Device::FullScreenShader_Copy);
     }
+
+    // copy to a readable target
+    {
+        int writeFrame = m_stagingFrame % NumStagingTextures;
+        device->CopyTexture(m_adaptedLumTarget, m_readableAdaptedLumTarget[writeFrame]);
+        m_stagingFrame++;
+    }
 }
 
 void ToneMap::Downscale(Device* device, Texture* input)
@@ -366,15 +381,29 @@ float ToneMap::Tone(float x) const
 
 void ToneMap::RenderGraph(Device* device)
 {
+    #ifdef PROFILE_STAGING_BUFFER
+    Timer timer;
+    float mapTime, updateTime, unmapTime, setTime, renderTime;
+    bool updated = false;
+    #endif
+
     float lum = 1.0f;
 
+    if (m_stagingFrame >= NumStagingTextures)
     {
-        // copy to a readable target
-        device->CopyTexture(m_adaptedLumTarget, m_readableAdaptedLumTarget);
+        int readFrame = (m_stagingFrame - (NumStagingTextures)) % NumStagingTextures;
+        Texture* readableAdaptedLumTarget = m_readableAdaptedLumTarget[readFrame];
+
+        #ifdef PROFILE_STAGING_BUFFER
+        updated = true;
+        #endif
 
         // map it, so it's readable and convert the half16 to floats
         UINT rowPitch, depthPitch;
-        unsigned short* lumBytes = (unsigned short*)device->Map(m_readableAdaptedLumTarget, 0, true, false, &rowPitch, &depthPitch);
+        unsigned short* lumBytes = (unsigned short*)device->Map(readableAdaptedLumTarget, 0, true, false, &rowPitch, &depthPitch);
+        #ifdef PROFILE_STAGING_BUFFER
+        mapTime = timer.Update();
+        #endif
         float f[4];
         for (unsigned int i = 0; i < 4; ++i, lumBytes)
         {
@@ -382,7 +411,13 @@ void ToneMap::RenderGraph(Device* device)
             h.setBits(lumBytes[i]);
             f[i] = h;
         }
-        device->Unmap(m_readableAdaptedLumTarget, 0);
+        #ifdef PROFILE_STAGING_BUFFER
+        updateTime = timer.Update();
+        #endif
+        device->Unmap(readableAdaptedLumTarget, 0);
+        #ifdef PROFILE_STAGING_BUFFER
+        unmapTime = timer.Update();
+        #endif
 
         // replicate the lum conversion done in the shader
         DirectX::XMFLOAT3 LUM_CONVERT = DirectX::XMFLOAT3(0.299f, 0.587f, 0.114f);
@@ -414,7 +449,18 @@ void ToneMap::RenderGraph(Device* device)
     float graphScale = 0.2f;
     DirectX::XMMATRIX matrix = DirectX::XMMatrixScaling(graphScale, graphScale, 1.0f);
     matrix *= DirectX::XMMatrixTranslation(0.9f - graphScale, 0.9f - graphScale, 0.0f);
+
+    #ifdef PROFILE_STAGING_BUFFER
+    setTime = timer.Update();
+    #endif
     m_graph->Render(device, matrix);
+
+    #ifdef PROFILE_STAGING_BUFFER
+    renderTime = timer.Update();
+
+    if (updated)
+        Log("Graph.Render() mapTime=%.04f, updateTime=%.04f, unmapTime=%.04f, setTime=%.04f, renderTime=%.04f\n", mapTime, updateTime, unmapTime, setTime, renderTime);
+    #endif
 }
 
 void ToneMap::RebuildReduceTextures(Device* device)
