@@ -1223,7 +1223,7 @@ Device::LoadTextureResult Device::LoadTexture(LPCTSTR srcFile, const bool forceL
             &result.resource,
             &result.view);
         #endif
-        assertm(SUCCEEDED(hr), "failed to load \'%ls\'", srcFile);
+        assertm(SUCCEEDED(hr), "failed to load \'%ls\', hResult=%08x", srcFile, hr);
 
         //
         D3D11_TEXTURE2D_DESC desc;
