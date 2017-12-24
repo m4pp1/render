@@ -23,6 +23,9 @@ struct VertexIn
 {
     float3      pos     : POSITION;
     float2      uv      : TEXCOORD0;
+#ifdef CPU_TERRAIN
+    float3      normal  : NORMAL;
+#endif
 };
 
 struct VertexOut
@@ -71,8 +74,12 @@ VertexOut main( VertexIn Input )
 {
     VertexOut Output;
 
+#ifdef CPU_TERRAIN
+    float height = Input.pos.y;
+#else
     float height = SampleGround(Input.uv);
     Input.pos.y = height;
+#endif
 
     //
     Output.pos = float4(Input.pos, 1);
@@ -82,6 +89,13 @@ VertexOut main( VertexIn Input )
     float maxHeight = (float)146 / (float)255;
     Output.height = height / maxHeight;
 
+#ifdef CPU_TERRAIN
+    float3 normal = Input.normal;
+
+    Output.normal = mul(normal, (float3x3)g_mWorldView);
+    Output.binormal = mul(Output.normal, g_binormalMatrix);
+    Output.tangent = mul(Output.normal, g_tangentMatrix);
+#else
     //
     float2 offsets[4] =
     {
@@ -106,6 +120,7 @@ VertexOut main( VertexIn Input )
     // weird, but hopefully ok
     Output.binormal = mul(Output.normal, g_binormalMatrix);
     Output.tangent = mul(Output.normal, g_tangentMatrix);
+#endif
 
     //
     float3 pos = mul(Input.pos, (float3x3)g_mWorld);

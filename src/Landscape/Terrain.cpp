@@ -3,6 +3,7 @@
 
 #include "Texture/TextureSampler.h"
 #include "Texture/TextureManager.h"
+#include "Texture/Texture.h"
 #include "Shader/ShaderCode.h"
 #include "Shader/ShaderCodeSetup.h"
 #include "Shader/VertexShader.h"
@@ -22,6 +23,46 @@
 //#define LANDSCAPE_NORMAL_MAPS
 
 int Terrain::m_subDiv = 1024;
+
+#ifdef CPU_TERRAIN
+class LandscapeSampler
+{
+public:
+    LandscapeSampler(Device* device, Texture* texture, int subDiv)
+        : m_device(device)
+        , m_subDiv(subDiv)
+    {
+        m_staging = device->CreateStagingTextureToRead(texture);
+        m_device->CopyTexture(texture, m_staging);
+
+        UINT depthPitch;
+        m_bytes = (BYTE*)m_device->Map(m_staging, 0, true, false, &m_rowPitch, &depthPitch);
+    }
+    ~LandscapeSampler()
+    {
+        m_device->Unmap(m_staging, 0);
+        delete m_staging;
+    }
+
+    float Sample(float u, float v)
+    {
+        int x = (int)(u * (float)m_subDiv);
+        int y = (int)(v * (float)m_subDiv);
+
+        x = max(0, min(x, m_subDiv - 1));
+        y = (m_subDiv - 1) - max(0, min(y, m_subDiv - 1));
+
+        return (float)(m_bytes[y * m_rowPitch + x]) / 255.0f;
+    }
+
+private:
+    Device* m_device;
+    int m_subDiv;
+    Texture* m_staging;
+    BYTE* m_bytes;
+    UINT m_rowPitch;
+};
+#endif
 
 Terrain::Terrain(Device* device, const char* heightMap)
 {
@@ -104,6 +145,11 @@ Terrain::Terrain(Device* device, const char* heightMap)
     pixelSetup.AddDefine("LANDSCAPE_NORMAL_MAPS", "1");
 #endif
 
+#ifdef CPU_TERRAIN
+    vertexSetup.AddDefine("CPU_TERRAIN", "1");
+    pixelSetup.AddDefine("CPU_TERRAIN", "1");
+#endif
+
     vertexSetup.AddDefine("CLIPPING", "1");
     pixelSetup.AddDefine("CLIPPING", "1");
 
@@ -113,6 +159,9 @@ Terrain::Terrain(Device* device, const char* heightMap)
     VertexLayoutSetup layoutSetup;
     layoutSetup.Add(VertexLayoutSetup::Semantic_Position, 0, VertexLayoutSetup::Format_Float3);
     layoutSetup.Add(VertexLayoutSetup::Semantic_TexCoord, 0, VertexLayoutSetup::Format_Float2);
+#ifdef CPU_TERRAIN
+    layoutSetup.Add(VertexLayoutSetup::Semantic_Normal,   0, VertexLayoutSetup::Format_Float3);
+#endif
 
     std::unique_ptr<VertexLayout> layout = std::unique_ptr<VertexLayout>(device->CreateLayout(layoutSetup, vertexShaderCode.get()));
     assert(layout->GetStructSize() == sizeof(Vertex));
@@ -121,6 +170,19 @@ Terrain::Terrain(Device* device, const char* heightMap)
     m_pixelShader = device->CreatePixelShader(pixelShaderCode.get());
 
     // vertex buffer
+#ifdef CPU_TERRAIN
+    LandscapeSampler sampler(device, m_heightTexture, m_subDiv);
+
+    DirectX::XMFLOAT2 offsets[4] =
+    {
+        DirectX::XMFLOAT2(-1, 0),
+        DirectX::XMFLOAT2( 1, 0),
+        DirectX::XMFLOAT2( 0, 1),
+        DirectX::XMFLOAT2( 0,-1)
+    };
+    float pixelSize = 1.0f / m_subDiv;
+#endif
+
     size_t numVertices = (m_subDiv + 1) * (m_subDiv + 1);
     Vertex* vertices = new Vertex[numVertices];
     Vertex* v = vertices;
@@ -135,8 +197,24 @@ Terrain::Terrain(Device* device, const char* heightMap)
             float zf = vf - 0.5f;
 
             v->m_pos = DirectX::XMFLOAT3(xf, 0.0f, zf);
+            #ifdef CPU_TERRAIN
+            v->m_pos.y = sampler.Sample(uf, vf);
+            #endif
 
             v->m_uv = DirectX::XMFLOAT2(uf, 1.0f - vf);
+
+            #ifdef CPU_TERRAIN
+            float heightT = sampler.Sample(uf + offsets[0].x * pixelSize, vf + offsets[0].y * pixelSize);// / (146.0f / 255.0f);
+            float heightB = sampler.Sample(uf + offsets[1].x * pixelSize, vf + offsets[1].y * pixelSize);// / (146.0f / 255.0f);
+            float heightL = sampler.Sample(uf + offsets[2].x * pixelSize, vf + offsets[2].y * pixelSize);// / (146.0f / 255.0f);
+            float heightR = sampler.Sample(uf + offsets[3].x * pixelSize, vf + offsets[3].y * pixelSize);// / (146.0f / 255.0f);
+
+            DirectX::XMFLOAT3 normal;
+            normal.x = (heightR - heightL);
+            normal.z = (heightB - heightT);
+            normal.y = 1.0f - sqrt((normal.x*normal.x) + (normal.z * normal.z));
+            DirectX::XMStoreFloat3(&v->m_normal, DirectX::XMVector3Normalize(DirectX::XMLoadFloat3(&normal)));
+            #endif
 
             v++;
         }

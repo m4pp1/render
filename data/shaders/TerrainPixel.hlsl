@@ -138,6 +138,7 @@ PS_OUTPUT main(PixelIn Input)
     colourGrass = float4(0, 1, 0, 1);
     colourRock  = float4(1, 0, 0, 1);
     colourSnow  = float4(1, 1, 1, 1);
+    colourMud   = float4(0.5, 0.25, 0, 1);
     #endif
 
 #ifdef TERRAIN_DYNAMIC_BLENDS
@@ -214,6 +215,7 @@ PS_OUTPUT main(PixelIn Input)
 
 #ifdef DEFERRED_LIGHTING
     output.diffuseColour = colour;
+    //output.diffuseColour = float4(1, 1, 1, 1);
 
     float specular = 0.05f;
     output.specularColour = float4(specular, specular, specular, 1);

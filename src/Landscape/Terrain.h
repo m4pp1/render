@@ -4,6 +4,7 @@
 #include "Tweak/TweakClass.h"
 
 #define TERRAIN_DYNAMIC_BLENDS
+#define CPU_TERRAIN
 
 class Device;
 class Texture;
@@ -46,6 +47,9 @@ private:
     {
         DirectX::XMFLOAT3   m_pos;
         DirectX::XMFLOAT2   m_uv;
+        #ifdef CPU_TERRAIN
+        DirectX::XMFLOAT3   m_normal;
+        #endif
     };
 
     struct VertexCB
