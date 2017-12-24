@@ -205,13 +205,21 @@ PS_OUTPUT main(PixelIn Input)
 
     // normal maps fade off over distance
     float fade = g_normalMapInfluence - saturate((Input.posView.z + g_normalZBias) / g_normalZFalloff) * g_normalMapInfluence;
-    float3 vertexNormal = Input.normal;
-    float3 pixelNormal = 
-        // from SimplePixel.hlsl
-        normal.x * normalize(Input.tangent) +
-        normal.y * normalize(Input.binormal) +
-        normal.z * normalize(Input.normal);
-    normal = float4(lerp(vertexNormal, pixelNormal, fade), 1);
+    if (fade > 0.01f)
+    {
+        float3 vertexNormal = Input.normal;
+        float3 pixelNormal =
+            // from SimplePixel.hlsl
+            normal.x * normalize(Input.tangent) +
+            normal.y * normalize(Input.binormal) +
+            normal.z * normalize(Input.normal);
+        normal = float4(lerp(vertexNormal, pixelNormal, fade), 1);
+    }
+    else
+    {
+        normal = float4(Input.normal, 1); // ie. throw away the normal we just calculated
+    }
+    //colour = fade;
 
 #ifdef DEFERRED_LIGHTING
     output.diffuseColour = colour;

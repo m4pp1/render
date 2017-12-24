@@ -106,6 +106,7 @@ Terrain::Terrain(Device* device, const char* heightMap)
 
     m_blendTextureArray = TextureManager::LoadArray("landscapeColour", filenames, false);
 
+    // http://cpetry.github.io/NormalMap-Online/
     const char* ext = ".jpg";
     for (std::vector<std::string>::iterator iter = filenames.begin(); iter != filenames.end(); ++iter)
     {
