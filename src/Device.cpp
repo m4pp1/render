@@ -2221,7 +2221,11 @@ void Device::Present()
         //PopDepthStencilState();
     }
 
+#ifdef DEBUG_DISABLE_FPS_CAP
+    m_swapChain->Present(0, 0);
+#else
     m_swapChain->Present(1, 0);
+#endif
 }
 
 void Device::SetSunPosition(const DirectX::XMFLOAT3& sunPosition, float radius)

@@ -10,4 +10,6 @@
     #define DEBUG_ALLOW_SHADER_REBUILD
 
     #define DEBUG_USE_DEBUG_MARKER_VECTOR // validation only
+
+    #define DEBUG_DISABLE_FPS_CAP
 #endif
