@@ -120,7 +120,5 @@
     <Property Name="EnableToolsExtResourceNaming" Value="True" />
     <Property Name="EnableToolsExtStartEndRangeTrace" Value="True" />
     <Property Name="ExtensionsToSynchronize" Value="*;" />
-    <Property Name="StartTrigger" Value="AfterSpecifiedTime" />
-    <Property Name="StartTriggerDuration" Value="2" />
     <Property Name="WorkingDirectory" Value="C:\src\render\/data" />
 </Model>
