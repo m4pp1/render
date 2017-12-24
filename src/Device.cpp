@@ -1223,8 +1223,8 @@ Device::LoadTextureResult Device::LoadTexture(LPCTSTR srcFile, const bool forceL
         HRESULT hr = DirectX::CreateWICTextureFromFile(
             m_device,
             srcFile,
-            &texture,
-            &view);
+            &result.resource,
+            &result.view);
         #endif
         assertm(SUCCEEDED(hr), "failed to load \'%ls\'", srcFile);
 
