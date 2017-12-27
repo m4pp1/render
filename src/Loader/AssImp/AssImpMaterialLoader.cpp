@@ -165,6 +165,9 @@ Material* AssImpLoadMaterial(aiMaterial* data, const std::string& name)
                         texType = aiTextureType_NORMALS;
 
                     MaterialSlotID materialSlotID = Convert(texType, t);
+                    size_t index = textureSetup.m_path.find("NormalMap.png");
+                    if (index != -1)
+                        textureSetup.m_path.replace(index, 13, "NormalMap.dds");
                     material->SetMaterialSlotData(materialSlotID, textureSetup);
                 }
             }

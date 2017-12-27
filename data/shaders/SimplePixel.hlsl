@@ -153,7 +153,7 @@ float3 Reflect(
 float3 SampleNormal(Texture2D tex, SamplerState samp, float2 uv)
 {
     float3 vBump = tex.Sample(samp, uv).xyz;
-    vBump = (vBump * 2.0f) - 1.0f;
+    vBump = vBump.xyz;//vBump = (vBump * 2.0f) - 1.0f;
     return vBump;
 }
 

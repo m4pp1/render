@@ -38,6 +38,7 @@ namespace DirectX
         WIC_LOADER_DEFAULT      = 0,
         WIC_LOADER_FORCE_SRGB   = 0x1,
         WIC_LOADER_IGNORE_SRGB  = 0x2,
+        WIC_LOADER_NORMAL_MAP   = 0x4   // MAPPY_WIC_NORMAL_MAPS
     };
 
     // Standard version

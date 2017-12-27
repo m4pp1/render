@@ -43,6 +43,7 @@
 #include "Feature/PostProcess/ToneMap.h"
 #include "Feature/PostProcess/SSAO.h"
 #include "Feature/PostProcess/GodRays.h"
+#include "System/FileSystem.h"
 
 #include "contrib/DirectXTex/src/WICTextureLoader.h" // something portable accross win7 to win10 which also supports jpg
 #include "contrib/DirectXTex/src/DirectXTex.h"
@@ -1194,7 +1195,7 @@ Device::LoadTextureResult Device::LoadTexture(LPCTSTR srcFile, const bool forceL
         }
 
         // generate mipmaps if necessary and finish up
-        bool generateMipMaps = ShouldGenerateMipMaps(desc);
+        bool generateMipMaps = false;// ShouldGenerateMipMaps(desc);
         CreateLoadTextureResult(srcFile, desc, subArray, generateMipMaps, result);
     }
     else
@@ -1204,6 +1205,11 @@ Device::LoadTextureResult Device::LoadTexture(LPCTSTR srcFile, const bool forceL
 
         if (forceLinear)
             loadFlags = DirectX::WIC_LOADER_IGNORE_SRGB;
+
+        std::string cwd = FileSystem::GetCWD();
+
+        if (wcsstr(srcFile, L".normal.png") || wcsstr(srcFile, L"NormalMap.png"))
+            loadFlags |= DirectX::WIC_LOADER_NORMAL_MAP;
 
         HRESULT hr = DirectX::CreateWICTextureFromFileEx(
             m_device,

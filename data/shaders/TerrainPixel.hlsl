@@ -92,7 +92,7 @@ float Ramp(float x, float mid, float width)
 float4 SampleNormal(Texture2DArray tex, SamplerState samp, float3 uvi)
 {
     float4 vBump = tex.Sample(samp, uvi);
-    vBump = (vBump * 2.0f) - 1.0f;
+    vBump = vBump.zyxw;//vBump = (vBump * 2.0f) - 1.0f;
     return vBump;
 }
 
