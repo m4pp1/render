@@ -6,6 +6,7 @@
 #define TERRAIN_DYNAMIC_BLENDS
 #define CPU_TERRAIN
 //#define CPU_BLEND // nb. is a per-vertex blend
+//#define NON_DEPENDANT_READS // slows down
 
 class Device;
 class Texture;

@@ -165,6 +165,11 @@ Terrain::Terrain(Device* device, const char* heightMap)
     pixelSetup.AddDefine("CPU_BLEND", "1");
 #endif
 
+#ifdef NON_DEPENDANT_READS
+    vertexSetup.AddDefine("NON_DEPENDANT_READS", "1");
+    pixelSetup.AddDefine("NON_DEPENDANT_READS", "1");
+#endif
+
     vertexSetup.AddDefine("CLIPPING", "1");
     pixelSetup.AddDefine("CLIPPING", "1");
 
