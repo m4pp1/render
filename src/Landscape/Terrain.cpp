@@ -62,6 +62,15 @@ private:
     BYTE* m_bytes;
     UINT m_rowPitch;
 };
+
+static const float g_transition = 0.1f;
+
+float Ramp(float x, float mid, float width)
+{
+    float a = 1.0f - (abs(x - mid) / g_transition);
+    float b = a + ((width * 0.5f) / g_transition);
+    return max(0.0f, min(1.0f, b));
+}
 #endif
 
 Terrain::Terrain(Device* device, const char* heightMap)
@@ -151,6 +160,11 @@ Terrain::Terrain(Device* device, const char* heightMap)
     pixelSetup.AddDefine("CPU_TERRAIN", "1");
 #endif
 
+#ifdef CPU_BLEND
+    vertexSetup.AddDefine("CPU_BLEND", "1");
+    pixelSetup.AddDefine("CPU_BLEND", "1");
+#endif
+
     vertexSetup.AddDefine("CLIPPING", "1");
     pixelSetup.AddDefine("CLIPPING", "1");
 
@@ -162,6 +176,9 @@ Terrain::Terrain(Device* device, const char* heightMap)
     layoutSetup.Add(VertexLayoutSetup::Semantic_TexCoord, 0, VertexLayoutSetup::Format_Float2);
 #ifdef CPU_TERRAIN
     layoutSetup.Add(VertexLayoutSetup::Semantic_Normal,   0, VertexLayoutSetup::Format_Float3);
+    #ifdef CPU_BLEND
+    layoutSetup.Add(VertexLayoutSetup::Semantic_TexCoord, 1, VertexLayoutSetup::Format_Byte4);
+    #endif
 #endif
 
     std::unique_ptr<VertexLayout> layout = std::unique_ptr<VertexLayout>(device->CreateLayout(layoutSetup, vertexShaderCode.get()));
@@ -182,6 +199,22 @@ Terrain::Terrain(Device* device, const char* heightMap)
         DirectX::XMFLOAT2( 0,-1)
     };
     float pixelSize = 1.0f / m_subDiv;
+
+    float g_startSand = 0.21f;
+    float g_startGrass = 0.31f;
+    float g_startRock = 0.56f;
+    float g_startSnow = 0.875f;
+
+    float g_widthSand = (g_startGrass - g_startSand);
+    float g_widthGrass = (g_startRock - g_startGrass);
+    float g_widthRock = (g_startSnow - g_startRock);
+
+    float g_midSand = g_startSand + g_widthSand / 2.0f;
+    float g_midGrass = g_startGrass + g_widthGrass / 2.0f;
+    float g_midRock = g_startRock + g_widthRock / 2.0f;
+
+    float g_forceRockAngle = 0.985f; // higher number = more likely to be rock
+    float g_test = 0.42f;
 #endif
 
     size_t numVertices = (m_subDiv + 1) * (m_subDiv + 1);
@@ -199,22 +232,97 @@ Terrain::Terrain(Device* device, const char* heightMap)
 
             v->m_pos = DirectX::XMFLOAT3(xf, 0.0f, zf);
             #ifdef CPU_TERRAIN
-            v->m_pos.y = sampler.Sample(uf, vf);
+            float y = sampler.Sample(uf, vf);
+            v->m_pos.y = y;
             #endif
 
             v->m_uv = DirectX::XMFLOAT2(uf, 1.0f - vf);
 
             #ifdef CPU_TERRAIN
-            float heightT = sampler.Sample(uf + offsets[0].x * pixelSize, vf + offsets[0].y * pixelSize);// / (146.0f / 255.0f);
-            float heightB = sampler.Sample(uf + offsets[1].x * pixelSize, vf + offsets[1].y * pixelSize);// / (146.0f / 255.0f);
-            float heightL = sampler.Sample(uf + offsets[2].x * pixelSize, vf + offsets[2].y * pixelSize);// / (146.0f / 255.0f);
-            float heightR = sampler.Sample(uf + offsets[3].x * pixelSize, vf + offsets[3].y * pixelSize);// / (146.0f / 255.0f);
+            float heightT = sampler.Sample(uf + offsets[0].x * pixelSize, vf + offsets[0].y * pixelSize) / (146.0f / 255.0f);
+            float heightB = sampler.Sample(uf + offsets[1].x * pixelSize, vf + offsets[1].y * pixelSize) / (146.0f / 255.0f);
+            float heightL = sampler.Sample(uf + offsets[2].x * pixelSize, vf + offsets[2].y * pixelSize) / (146.0f / 255.0f);
+            float heightR = sampler.Sample(uf + offsets[3].x * pixelSize, vf + offsets[3].y * pixelSize) / (146.0f / 255.0f);
 
             DirectX::XMFLOAT3 normal;
             normal.x = (heightR - heightL);
             normal.z = (heightB - heightT);
             normal.y = 1.0f - sqrt((normal.x*normal.x) + (normal.z * normal.z));
-            DirectX::XMStoreFloat3(&v->m_normal, DirectX::XMVector3Normalize(DirectX::XMLoadFloat3(&normal)));
+            DirectX::XMVECTOR xNormal = DirectX::XMVector3Normalize(DirectX::XMLoadFloat3(&normal));
+            DirectX::XMStoreFloat3(&v->m_normal, xNormal);
+            
+            #ifdef CPU_BLEND
+            float height = y / (146.0f / 255.0f);
+            float blendSand  = Ramp(height, g_midSand, g_widthSand);
+            float blendGrass = Ramp(height, g_midGrass, g_widthGrass);
+            float blendRock  = Ramp(height, g_midRock, g_widthRock);
+            float blendSnow  = Ramp(height, 1.0f, (1.0f - g_startSnow) * 2.0f);
+
+            if (height < g_startGrass - g_transition)
+            {
+                blendSand = 1;
+                blendGrass = blendRock = blendSnow = 0;
+            }
+            else if (height < g_startRock - g_transition)
+            {
+                float b = blendSand;
+                blendSand = b;
+                blendGrass = 1 - b;
+                blendRock = blendSnow = 0;
+            }
+            else if (height < g_startSnow - g_transition)
+            {
+                float b = blendGrass;
+                blendSand = 0;
+                blendGrass = b;
+                blendRock = 1 - b;
+                blendSnow= 0;
+            }
+            else
+            {
+                float b = blendRock;
+
+                blendSand = blendGrass = 0;
+                blendRock = b;
+                blendSnow = 1 - b;
+            }
+
+            // force blend towards rock for non-upright normals (ie. sheer faces)
+            float verticality;
+            DirectX::XMStoreFloat(&verticality, DirectX::XMVector3Dot(xNormal, DirectX::g_XMIdentityR1));
+            //verticality = asinf(verticality / (float)M_PI_2);
+
+            float blendRockBase = 0;// blendRock;
+            //blendRock += (verticality < g_forceRockAngle) ? 1.0f : 0.0f;
+            blendRock += 1.0f - min(max(verticality / g_forceRockAngle, 0.0f), 1.0f);
+            if (verticality < g_test)
+                verticality = g_test;
+            if (blendRock > 1.0f)
+                blendRock = blendRock;
+            blendRock = min(max(blendRock, 0), 1);
+            blendSand  *= 1.0f - blendRock;
+            blendGrass *= 1.0f - blendRock;
+            blendSnow  *= 1.0f - blendRock;
+
+            assert(blendSand >= 0.0f && blendGrass >= 0.0f && blendRock >= 0.0f && blendSnow >= 0.0f);
+            assert(blendSand <= 1.0f && blendGrass <= 1.0f && blendRock <= 1.0f && blendSnow <= 1.0f);
+
+            // finally FORCE snow for high points (chav around what the upright code did)
+            blendSnow = (height - g_startSnow) / (1.0f - g_startSnow);
+            blendSnow = max(blendSnow, 0);
+
+            blendSand *= 1.0f - blendSnow;
+            blendGrass *= 1.0f - blendSnow;
+            blendRock *= 1.0f - blendSnow;
+
+            v->m_blend[0] = (BYTE)(blendSand  * 255.0f);
+            v->m_blend[1] = (BYTE)(blendGrass * 255.0f);
+            v->m_blend[2] = (BYTE)(blendRock  * 255.0f);
+            v->m_blend[3] = (BYTE)(blendSnow  * 255.0f);
+
+            //v->m_normal = DirectX::XMFLOAT3(0, 1, 0);
+            #endif
+
             #endif
 
             v++;

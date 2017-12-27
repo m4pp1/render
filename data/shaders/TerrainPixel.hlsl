@@ -38,6 +38,9 @@ struct PixelIn
 //#ifdef DEFERRED_LIGHTING_DEBUG_POS_BUFFER
     float3      posView : TEXCOORD8;
 //#endif
+#ifdef CPU_BLEND
+    float4      blend   : TEXCOORD9;
+#endif
 #ifdef CLIPPING
     float       clip    : SV_ClipDistance0;
 #endif
@@ -149,6 +152,22 @@ PS_OUTPUT main(PixelIn Input)
     float g_startSnow = 0.875f;
 #endif
 
+#ifdef CPU_BLEND
+    float4 colour;
+    float4 normal;
+
+    colour =
+        colourSand  * Input.blend[0] +
+        colourGrass * Input.blend[1] +
+        colourRock  * Input.blend[2] +
+        colourSnow  * Input.blend[3];
+
+    normal =
+        normalSand  * Input.blend[0] +
+        normalGrass * Input.blend[1] +
+        normalRock  * Input.blend[2] +
+        normalSnow  * Input.blend[3];
+#else
     float g_widthSand  = (g_startGrass - g_startSand);
     float g_widthGrass = (g_startRock  - g_startGrass);
     float g_widthRock  = (g_startSnow  - g_startRock);
@@ -202,6 +221,7 @@ PS_OUTPUT main(PixelIn Input)
     blendSnow = max(blendSnow, 0);
     colour = lerp(colour, colourSnow, blendSnow);
     normal = lerp(normal, normalSnow, blendSnow);
+#endif
 
     // normal maps fade off over distance
     float fade = g_normalMapInfluence - saturate((Input.posView.z + g_normalZBias) / g_normalZFalloff) * g_normalMapInfluence;

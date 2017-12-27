@@ -25,6 +25,9 @@ struct VertexIn
     float2      uv      : TEXCOORD0;
 #ifdef CPU_TERRAIN
     float3      normal  : NORMAL;
+    #ifdef CPU_BLEND
+    float4      blend   : TEXCOORD1;
+    #endif
 #endif
 };
 
@@ -45,6 +48,9 @@ struct VertexOut
 //#ifdef DEFERRED_LIGHTING_DEBUG_POS_BUFFER
     float3      posView : TEXCOORD8;
 //#endif
+#ifdef CPU_BLEND
+    float4      blend   : TEXCOORD9;
+#endif
 #ifdef CLIPPING
     float       clip    : SV_ClipDistance0;
 #endif
@@ -118,8 +124,8 @@ VertexOut main( VertexIn Input )
 
     Output.normal = mul(normal, (float3x3)g_mWorldView);
     // weird, but hopefully ok
-    Output.binormal = mul(Output.normal, g_binormalMatrix);
-    Output.tangent = mul(Output.normal, g_tangentMatrix);
+    Output.binormal = mul(Output.normal, (float3x3)g_binormalMatrix);
+    Output.tangent = mul(Output.normal, (float3x3)g_tangentMatrix);
 #endif
 
     //
@@ -141,6 +147,10 @@ VertexOut main( VertexIn Input )
 
 #ifdef CLIPPING
     Output.clip = dot(mul(pos4, g_mWorld), g_clipPlane);
+#endif
+
+#ifdef CPU_BLEND
+    Output.blend = Input.blend;
 #endif
 
     //

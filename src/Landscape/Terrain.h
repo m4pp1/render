@@ -5,6 +5,7 @@
 
 #define TERRAIN_DYNAMIC_BLENDS
 #define CPU_TERRAIN
+//#define CPU_BLEND // nb. is a per-vertex blend
 
 class Device;
 class Texture;
@@ -49,6 +50,9 @@ private:
         DirectX::XMFLOAT2   m_uv;
         #ifdef CPU_TERRAIN
         DirectX::XMFLOAT3   m_normal;
+        #ifdef CPU_BLEND
+        BYTE                m_blend[4];
+        #endif
         #endif
     };
 
