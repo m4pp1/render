@@ -37,7 +37,6 @@ struct VertexOut
     float3      normal  : NORMAL;
     float3      binormal: BINORMAL;
     float3      tangent : TANGENT;
-    float       height  : TEXCOORD0;
 #ifdef NON_DEPENDANT_READS
     float4      uv0     : TEXCOORD1;
     float4      uv1     : TEXCOORD2;
@@ -57,7 +56,7 @@ struct VertexOut
     float3      normalWorld : TEXCOORD9;
     float2      uvBase  : TEXCOORD10;
 //#ifdef DEFERRED_LIGHTING_DEBUG_POS_BUFFER
-    float3      posView : TEXCOORD11;
+    float4      posView : TEXCOORD11; // height stored in posView.w
 //#endif
 #ifdef CPU_BLEND
     float4      blend   : TEXCOORD12;
@@ -104,7 +103,7 @@ VertexOut main( VertexIn Input )
 
     //
     float maxHeight = (float)146 / (float)255;
-    Output.height = height / maxHeight;
+    Output.posView.w = height / maxHeight;
 
 #ifdef CPU_TERRAIN
     float3 normal = Input.normal;
@@ -173,7 +172,7 @@ VertexOut main( VertexIn Input )
     float4 pos4 = float4(Input.pos, 1);
 
 //#ifdef DEFERRED_LIGHTING_DEBUG_POS_BUFFER
-    Output.posView = (float3)mul(pos4, g_mWorldView);
+    Output.posView.xyz = (float3)mul(pos4, g_mWorldView);
 //#endif
 
 #ifdef CLIPPING

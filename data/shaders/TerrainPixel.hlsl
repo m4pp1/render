@@ -27,7 +27,7 @@ struct PixelIn
     float3      normal  : NORMAL;
     float3      binormal: BINORMAL;
     float3      tangent : TANGENT;
-    float       height  : TEXCOORD0;
+    //float       height  : TEXCOORD0;
 #ifdef NON_DEPENDANT_READS
     float4      uv0     : TEXCOORD1;
     float4      uv1     : TEXCOORD2;
@@ -47,7 +47,7 @@ struct PixelIn
     float3      normalWorld : TEXCOORD9;
     float2      uvBase  : TEXCOORD10;
 //#ifdef DEFERRED_LIGHTING_DEBUG_POS_BUFFER
-    float3      posView : TEXCOORD11;
+    float4      posView : TEXCOORD11; // height stored in posView.w
 //#endif
 #ifdef CPU_BLEND
     float4      blend   : TEXCOORD12;
@@ -178,6 +178,8 @@ PS_OUTPUT main(PixelIn Input)
     float g_startSnow = 0.875f;
 #endif
 
+    float height = Input.posView.w;//Input.height;
+
 #ifdef CPU_BLEND
     float4 colour;
     float4 normal;
@@ -202,10 +204,10 @@ PS_OUTPUT main(PixelIn Input)
     float g_midGrass = g_startGrass + g_widthGrass / 2.0f;
     float g_midRock  = g_startRock  + g_widthRock / 2.0f;
 
-    float blendSand  = Ramp(Input.height, g_midSand,  g_widthSand);
-    float blendGrass = Ramp(Input.height, g_midGrass, g_widthGrass);
-    float blendRock  = Ramp(Input.height, g_midRock,  g_widthRock);
-    float blendSnow =  Ramp(Input.height, 1.0f,       (1.0f - g_startSnow) * 2.0f);
+    float blendSand  = Ramp(height, g_midSand,  g_widthSand);
+    float blendGrass = Ramp(height, g_midGrass, g_widthGrass);
+    float blendRock  = Ramp(height, g_midRock,  g_widthRock);
+    float blendSnow =  Ramp(height, 1.0f,       (1.0f - g_startSnow) * 2.0f);
 
     float4 colour;
     float4 normal;
@@ -215,17 +217,17 @@ PS_OUTPUT main(PixelIn Input)
     colourGrass = lerp(colourGrass, colourMud, saturate(blendMud));
 
     // lerp between colours
-    if (Input.height < g_startGrass - g_transition)
+    if (height < g_startGrass - g_transition)
     {
         colour = colourSand;
         normal = normalSand;
     }
-    else if (Input.height < g_startRock - g_transition)
+    else if (height < g_startRock - g_transition)
     {
         colour = lerp(colourSand, colourGrass, 1.0f - blendSand);
         normal = lerp(normalSand, normalGrass, 1.0f - blendSand);
     }
-    else if (Input.height < g_startSnow - g_transition)
+    else if (height < g_startSnow - g_transition)
     {
         colour = lerp(colourGrass, colourRock, 1.0f - blendGrass);
         normal = lerp(normalGrass, normalRock, 1.0f - blendGrass);
@@ -243,7 +245,7 @@ PS_OUTPUT main(PixelIn Input)
     normal = lerp(normal, normalRock, rockBlend);
 
     // finally FORCE snow for high points
-    blendSnow = (Input.height - g_startSnow) / (1.0f - g_startSnow);
+    blendSnow = (height - g_startSnow) / (1.0f - g_startSnow);
     blendSnow = max(blendSnow, 0);
     colour = lerp(colour, colourSnow, blendSnow);
     normal = lerp(normal, normalSnow, blendSnow);

@@ -20,7 +20,7 @@
 #include "System/FileSystem.h"
 
 // slooooow!
-//#define LANDSCAPE_NORMAL_MAPS
+#define LANDSCAPE_NORMAL_MAPS
 
 int Terrain::m_subDiv = 1024;
 
