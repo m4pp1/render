@@ -262,6 +262,9 @@ void ImportPSK(const char* filename, SceneObject* attachObject)
         {
             vertexSetup.AddTextureDefines("NORMAL_TEXTURE", 0);
             pixelSetup.AddTextureDefines ("NORMAL_TEXTURE", 0);
+
+            if (material->GetMaterialSlotData(MaterialSlotID_Normal0)->m_isX2Bias)
+                pixelSetup.AddDefine("NORMAL_TEXTURE_ALREADY_X2BIASED", "1");
         }
     }
 

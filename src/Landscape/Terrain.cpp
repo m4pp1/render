@@ -133,9 +133,10 @@ Terrain::Terrain(Device* device, const char* heightMap)
         name = name.replace(pos, strlen(ext), ".normal.png");
     }
     TextureSetup normalTextureSetup;
+    int normalTextureLoadResult;
     normalTextureSetup.InitArray("landscapeNormal", filenames);
     normalTextureSetup.m_forceLinear = true;
-    m_normalTextureArray = TextureManager::Load(normalTextureSetup);
+    m_normalTextureArray = TextureManager::Load(normalTextureSetup, &normalTextureLoadResult);
 
     FileSystem::PopCWD();
 
@@ -165,6 +166,9 @@ Terrain::Terrain(Device* device, const char* heightMap)
 
 #ifdef LANDSCAPE_NORMAL_MAPS
     pixelSetup.AddDefine("LANDSCAPE_NORMAL_MAPS", "1");
+
+    if (normalTextureLoadResult & Device::LoadResult_IsX2Bias)
+        pixelSetup.AddDefine("NORMAL_TEXTURE_ALREADY_X2BIASED", "1");
 #endif
 
 #ifdef CPU_TERRAIN

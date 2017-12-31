@@ -35,13 +35,13 @@ Texture* TextureManager::FindAndAddRef(const std::string& name)
     return NULL;
 }
 
-Texture* TextureManager::InternalLoad(const TextureSetup& setup)
+Texture* TextureManager::InternalLoad(const TextureSetup& setup, int* loadResult)
 {
     Texture* existingTexture = FindAndAddRef(setup.m_name);
     if (existingTexture)
         return existingTexture;
 
-    Texture* newTexture = Device::Get()->CreateTexture(setup);
+    Texture* newTexture = Device::Get()->CreateTexture(setup, loadResult);
     m_textures.push_back(newTexture);
     return newTexture;
 }

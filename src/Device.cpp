@@ -620,7 +620,7 @@ void Device::RenderFullScreenShader(FullScreenShader fullScreenShader)
     m_fullScreenShader[fullScreenShader]->Render(this);
 }
 
-Texture* Device::CreateTexture(const TextureSetup& setup)
+Texture* Device::CreateTexture(const TextureSetup& setup, int* loadResult)
 {
     if (setup.m_filenames.size() > 1)
     {
@@ -731,6 +731,9 @@ Texture* Device::CreateTexture(const TextureSetup& setup)
                 *iter = '/';
 
         LoadTextureResult result = LoadTexture(wName.c_str(), setup.m_forceLinear, setup.m_forceWICLoader, setup.m_stripPath);
+
+        if (loadResult)
+            *loadResult = result.resultFlags;
 
         if (result.view)
         {
@@ -1101,6 +1104,7 @@ const bool ShouldGenerateMipMaps(const D3D11_TEXTURE2D_DESC& desc)
 Device::LoadTextureResult Device::LoadTexture(LPCTSTR srcFile, const bool forceLinear, const bool forceWICLoader, const bool stripPath)
 {
     Device::LoadTextureResult result;
+    result.resultFlags = 0;
 
     // most samples i have seem to try to load from full paths, generally the textures are in the same dir
     if (stripPath)
@@ -1130,6 +1134,19 @@ Device::LoadTextureResult Device::LoadTexture(LPCTSTR srcFile, const bool forceL
             hr = DirectX::LoadFromDDSFile(srcFile, 0, &meta, scratch);
 
         assert(SUCCEEDED(hr));
+
+        switch (meta.format)
+        {
+        case DXGI_FORMAT_R16G16B16A16_SNORM:
+        case DXGI_FORMAT_R8G8B8A8_SNORM:
+        case DXGI_FORMAT_R16G16_SNORM:
+        case DXGI_FORMAT_R8G8_SNORM:
+        case DXGI_FORMAT_R16_SNORM:
+        case DXGI_FORMAT_R8_SNORM:
+        case DXGI_FORMAT_BC4_SNORM:
+        case DXGI_FORMAT_BC5_SNORM:
+            result.resultFlags |= LoadResult_IsX2Bias;
+        }
 
         if (forceLinear == false)
             meta.format = SRGBiseFormat(meta.format);

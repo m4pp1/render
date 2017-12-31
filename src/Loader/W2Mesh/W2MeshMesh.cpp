@@ -369,10 +369,14 @@ bool ReadMesh(const LoadContext& ctx, const CookedData& cookedData, const MeshIn
 
     vertexSetup.AddDefine("UNSIGNED_NORMAL_ETC", "1");
 
-    if (material->GetMaterialSlotData(MaterialSlotID_Normal0))
+    const MaterialSlotData* normalSlotData = material->GetMaterialSlotData(MaterialSlotID_Normal0);
+    if (normalSlotData)
     {
         vertexSetup.AddTextureDefines("NORMAL_TEXTURE", 0);
         pixelSetup.AddTextureDefines ("NORMAL_TEXTURE", 0);
+
+        if (normalSlotData->m_isX2Bias)
+            pixelSetup.AddDefine("NORMAL_TEXTURE_ALREADY_X2BIASED", "1");
     }
 
     if (material->GetMaterialSlotData(MaterialSlotID_DetailNormal0))

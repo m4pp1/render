@@ -100,7 +100,11 @@ Mesh* AssImpLoadMesh(const struct aiMesh* mesh, const struct aiMaterial* srcMate
         AddMaterialSlotDefinesIfPresent("SPECULAR_TEXTURE",  material->GetMaterialSlotData(MaterialSlotID_Specular0), mesh, vertexSetup, pixelSetup);
         AddMaterialSlotDefinesIfPresent("REFLECT_TEXTURE",   material->GetMaterialSlotData(MaterialSlotID_Reflect0), mesh, vertexSetup, pixelSetup); // TODO: this doesn't use a UV channel, so we shouldn't mark it as used
 
-        if (material->GetMaterialSlotData(MaterialSlotID_Normal0) || material->GetMaterialSlotData(MaterialSlotID_Height0) || material->GetMaterialSlotData(MaterialSlotID_Specular0))
+        const MaterialSlotData* normalSlotData = material->GetMaterialSlotData(MaterialSlotID_Normal0);
+        if (normalSlotData && normalSlotData->m_isX2Bias)
+            pixelSetup.AddDefine("NORMAL_TEXTURE_ALREADY_X2BIASED", "1");
+        
+        if (normalSlotData || material->GetMaterialSlotData(MaterialSlotID_Height0) || material->GetMaterialSlotData(MaterialSlotID_Specular0))
             assert(hasTangents); // pixel shader will fail without these
 
         if (hasTangents)

@@ -33,4 +33,5 @@ public:
     Texture* m_texture;
     TextureSampler* m_sampler;
     unsigned int m_uvChannel;
+    bool m_isX2Bias;
 };
