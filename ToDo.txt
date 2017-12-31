@@ -1,7 +1,7 @@
 notepad:
 
-- branch snorm_experiments_see_readme back to master and delete
-- binormal_and_tangent_from_cpu_slow retested, renderdoc is busy reading mesh after capture
+x branch snorm_experiments_see_readme back to master and delete
+x binormal_and_tangent_from_cpu_slow retested, renderdoc is busy reading mesh after capture [still worse]
 - water can also use _SNORM texture
 
 - move landscape back to using dds files
@@ -32,4 +32,9 @@ readme.txt
 - consider: clipping define, so we can avoid clipping altogether in main pass
   currently we just set a semi-harmless clipping plane
   this would mean landscape (and probably other objects) would have to have a different shader in each pass
+
+nowhere
 - clipping only implemented for landscape!
+- lighting on the landscape is wrong. this /changed/ after generating landscape normals, 
+  but was actually wrong (according to the sun position) before too
+  

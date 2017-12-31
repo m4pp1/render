@@ -45,9 +45,10 @@ Water::Water(Device * device, const char* seaMask)
     m_waterTexture = TextureManager::Load(waterTextureSetup);
 
     TextureSetup waterNormalTextureSetup;
-    waterNormalTextureSetup.Init("water 0340normal.jpg");
+    int waterLoadResult;
+    waterNormalTextureSetup.Init("water 0340normal.dds"); // nb. had to texconv to png, *then* dds, or i got strange results
     waterNormalTextureSetup.m_forceLinear = true;
-    m_waterNormal = TextureManager::Load(waterNormalTextureSetup);
+    m_waterNormal = TextureManager::Load(waterNormalTextureSetup, &waterLoadResult);
 
     FileSystem::PopCWD();
 
@@ -72,6 +73,9 @@ Water::Water(Device * device, const char* seaMask)
 
     AddLightingDefines(refractionPixelSetup);
     AddLightingDefines(reflectionPixelSetup);
+
+    if (waterLoadResult & Device::LoadResult_IsX2Bias)
+        vertexSetup.AddDefine("NORMAL_TEXTURE_ALREADY_X2BIASED", "1");
 
     std::unique_ptr<ShaderCode> vertexShaderCode = std::unique_ptr<ShaderCode>(device->Compile(vertexSetup));
     std::unique_ptr<ShaderCode> refractionPixelShaderCode = std::unique_ptr<ShaderCode>(device->Compile(refractionPixelSetup));

@@ -42,7 +42,10 @@ SamplerState g_waterSampler : register(s1);
 float3 SampleLayer(float2 uv)
 {
     float3 texNormal = g_waterTexture.SampleLevel(g_waterSampler, uv, 0).rgb;
+#ifdef NORMAL_TEXTURE_ALREADY_X2BIASED
+#else
     texNormal.rg = (texNormal.rg * 2.0f) - 1.0f;
+#endif
 
     float3 normal;
     normal.x = texNormal.r;
