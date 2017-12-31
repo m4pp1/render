@@ -1206,10 +1206,6 @@ Device::LoadTextureResult Device::LoadTexture(LPCTSTR srcFile, const bool forceL
 
         std::string cwd = FileSystem::GetCWD();
 
-        // TODO: REMOVE ME!
-        if (wcsstr(srcFile, L".normal.png") || wcsstr(srcFile, L"NormalMap.png"))
-            loadFlags |= DirectX::WIC_LOADER_NORMAL_MAP;
-
         HRESULT hr = DirectX::CreateWICTextureFromFileEx(
             m_device,
             srcFile,

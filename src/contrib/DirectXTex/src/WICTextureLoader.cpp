@@ -441,21 +441,6 @@ namespace
         if (!bpp)
             return E_FAIL;
 
-        // >> MAPPY_WIC_NORMAL_MAPS
-        if (loadFlags & WIC_LOADER_NORMAL_MAP)
-        {
-            // rgb: good
-            if (format == DXGI_FORMAT_R8G8B8A8_UNORM)
-                format =  DXGI_FORMAT_R8G8B8A8_SNORM;
-
-            // bgr: broken, but worth testing
-            if (format == DXGI_FORMAT_B8G8R8A8_UNORM)
-            {
-                format = DXGI_FORMAT_R8G8B8A8_SNORM;
-            }
-        }
-        // << MAPPY_WIC_NORMAL_MAPS
-
         // Handle sRGB formats
         if (loadFlags & WIC_LOADER_FORCE_SRGB)
         {
