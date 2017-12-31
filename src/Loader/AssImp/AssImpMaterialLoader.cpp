@@ -22,7 +22,7 @@ TextureSamplerSetup::Addressing Convert(aiTextureMapMode mapMode)
     return TextureSamplerSetup::num_Addressing;
 }
 
-void PopulateTextureSetup(TextureSetup& textureSetup, aiMaterial* materialData, const aiTextureType textureType, const unsigned int textureIndex)
+void PopulateTextureSetup(MaterialTextureSetup& textureSetup, aiMaterial* materialData, const aiTextureType textureType, const unsigned int textureIndex)
 {
     aiString path;
     aiTextureMapping mapping = aiTextureMapping_UV;
@@ -35,7 +35,7 @@ void PopulateTextureSetup(TextureSetup& textureSetup, aiMaterial* materialData, 
     assert(result == aiReturn_SUCCESS);
     assert(mapping == aiTextureMapping_UV);
 
-    textureSetup.m_path = path.C_Str();
+    textureSetup.Init(path.C_Str());
 
     textureSetup.m_sampler.m_uAddressing = Convert(mapMode[0]);
     textureSetup.m_sampler.m_vAddressing = Convert(mapMode[1]);
@@ -152,7 +152,7 @@ Material* AssImpLoadMaterial(aiMaterial* data, const std::string& name)
             {
                 for (unsigned int t = 0; t < data->GetTextureCount(texType); ++t)
                 {
-                    TextureSetup textureSetup;
+                    MaterialTextureSetup textureSetup;
                     PopulateTextureSetup(textureSetup, data, texType, t);
 
                     if (texType == aiTextureType_NORMALS ||
@@ -165,9 +165,12 @@ Material* AssImpLoadMaterial(aiMaterial* data, const std::string& name)
                         texType = aiTextureType_NORMALS;
 
                     MaterialSlotID materialSlotID = Convert(texType, t);
-                    size_t index = textureSetup.m_path.find("NormalMap.png");
+                    // >> HACK for cube/normal
+                    std::string& firstPath = textureSetup.m_filenames[0];
+                    size_t index = firstPath.find("NormalMap.png");
                     if (index != -1)
-                        textureSetup.m_path.replace(index, 13, "NormalMap.dds");
+                        firstPath.replace(index, 13, "NormalMap.dds");
+                    // << HACK
                     material->SetMaterialSlotData(materialSlotID, textureSetup);
                 }
             }
@@ -176,9 +179,9 @@ Material* AssImpLoadMaterial(aiMaterial* data, const std::string& name)
                 Log("%s: material ignored texture type %d\n", name.c_str(), texType);
                 for (unsigned int t = 0; t < data->GetTextureCount(texType); ++t)
                 {
-                    TextureSetup textureSetup;
+                    MaterialTextureSetup textureSetup;
                     PopulateTextureSetup(textureSetup, data, texType, t);
-                    Log("- %s\n", textureSetup.m_path.c_str());
+                    Log("- %s\n", textureSetup.m_filenames[0].c_str());
                 }
             }
         }
@@ -204,8 +207,8 @@ Material* AssImpLoadMaterial(aiMaterial* data, const std::string& name)
                 pixelData->m_reflectivity *= 0.3f;
             }
 
-            TextureSetup textureSetup;
-            textureSetup.m_path = "SwissCastle.jpg"; // png is blurred, jpg is clean
+            MaterialTextureSetup textureSetup;
+            textureSetup.Init("SwissCastle.jpg"); // png is blurred, jpg is clean
             textureSetup.m_isCubeMap = true;
             textureSetup.m_sampler.m_uAddressing = TextureSamplerSetup::Addressing_Clamp;
             textureSetup.m_sampler.m_vAddressing = TextureSamplerSetup::Addressing_Clamp;
@@ -216,8 +219,8 @@ Material* AssImpLoadMaterial(aiMaterial* data, const std::string& name)
 
         if (AssImpLoaderHack_Get() == UntexturedBox)
         {
-            TextureSetup textureSetup;
-            textureSetup.m_path = "Tiles.png";
+            MaterialTextureSetup textureSetup;
+            textureSetup.Init("Tiles.png");
             material->SetMaterialSlotData(MaterialSlotID_Diffuse0, textureSetup);
             pixelData->m_matDiffuseColour = DirectX::XMFLOAT4(1, 1, 1, 1);
         }
@@ -225,8 +228,8 @@ Material* AssImpLoadMaterial(aiMaterial* data, const std::string& name)
         // it really sucks AssImp can't get this data out
         if (AssImpLoaderHack_Get() == FXComposerSphere)
         {
-            TextureSetup textureSetup;
-            textureSetup.m_path = "Default_color.dds";
+            MaterialTextureSetup textureSetup;
+            textureSetup.Init("Default_color.dds");
             material->SetMaterialSlotData(MaterialSlotID_Diffuse0, textureSetup);
         }
 
@@ -235,15 +238,16 @@ Material* AssImpLoadMaterial(aiMaterial* data, const std::string& name)
         {
             if (data->GetTextureCount(aiTextureType_DIFFUSE) == 1)
             {
-                TextureSetup textureSetup;
+                MaterialTextureSetup textureSetup;
                 PopulateTextureSetup(textureSetup, data, aiTextureType_DIFFUSE, 0);
 
-                size_t diffuseLen = strlen(textureSetup.m_path.c_str());
+                std::string textureSetupPath = textureSetup.m_filenames[0];
+                size_t diffuseLen = strlen(textureSetupPath.c_str());
 
                 const char* suffix = "_dm.dds";
                 size_t suffixLen = strlen(suffix);
 
-                char* diffuseSuffix = (char*)textureSetup.m_path.c_str() + diffuseLen - suffixLen;
+                char* diffuseSuffix = (char*)textureSetupPath.c_str() + diffuseLen - suffixLen;
 
                 // if it has a diffuse map
                 if (diffuseLen > suffixLen && !strcmp(diffuseSuffix, suffix))
@@ -253,7 +257,7 @@ Material* AssImpLoadMaterial(aiMaterial* data, const std::string& name)
 
                     material->SetMaterialSlotData(MaterialSlotID_Specular0, textureSetup);
 
-                    float spec = (strstr(textureSetup.m_path.c_str(), "head")) ? 0.2f : 1.0f;
+                    float spec = (strstr(textureSetupPath.c_str(), "head")) ? 0.2f : 1.0f;
                     pixelData->m_matSpecularColourShininess.x = spec;
                     pixelData->m_matSpecularColourShininess.y = spec;
                     pixelData->m_matSpecularColourShininess.z = spec;
@@ -310,11 +314,11 @@ Material* AssImpLoadMaterial(aiMaterial* data, const std::string& name)
                 size_t offset = textureName.find("d01.png");
                 if (offset != std::string::npos)
                 {
-                    TextureSetup textureSetup;
-                    textureSetup.m_path = textureName.replace(offset, 7, "n01.dds");
+                    MaterialTextureSetup textureSetup;
+                    textureSetup.Init(textureName.replace(offset, 7, "n01.dds"));
                     textureSetup.m_forceWICLoader = true;
 
-                    if (FileSystem::Exists(textureSetup.m_path))
+                    if (FileSystem::Exists(textureSetup.m_filenames[0]))
                     {
                         material->SetMaterialSlotData(MaterialSlotID_Normal0, textureSetup);
                     }

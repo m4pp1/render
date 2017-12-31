@@ -16,7 +16,7 @@ public:
 
     const std::string&          GetName() const { return m_name; }
 
-    void                        SetMaterialSlotData(const MaterialSlotID slotID, const TextureSetup& textureSetup);
+    void                        SetMaterialSlotData(const MaterialSlotID slotID, const MaterialTextureSetup& textureSetup);
     const MaterialSlotData*     GetMaterialSlotData(const MaterialSlotID slotID) const { assert(slotID < num_MaterialSlotID); return m_materialSlotData[slotID].Get(); }
 
     // see cbPerObjectMaterial in SimpleVertex.hlsl

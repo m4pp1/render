@@ -447,6 +447,9 @@
     <ClCompile Include="src\SceneRenderPass.cpp">
       <Filter>Renderer</Filter>
     </ClCompile>
+    <ClCompile Include="src\Texture\TextureSetup.cpp">
+      <Filter>Renderer\Texture</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="src\Device.h">
@@ -956,6 +959,9 @@
     </ClInclude>
     <ClInclude Include="src\DebugUtil\Options\DebugOptions.h">
       <Filter>Renderer\DebugUtil\Options</Filter>
+    </ClInclude>
+    <ClInclude Include="src\Texture\TextureSetup.h">
+      <Filter>Renderer\Texture</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>

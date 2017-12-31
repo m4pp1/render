@@ -13,6 +13,7 @@
 #include "Material/Material.h"
 #include "SceneObject/MeshSceneObject.h"
 #include "Device.h"
+#include "System/FileSystem.h"
 
 typedef char ANSICHAR;
 typedef UINT16 _WORD;
@@ -187,23 +188,26 @@ void ImportPSK(const char* filename, SceneObject* attachObject)
             VMaterial* srcMaterial = &mats[0];
 
             {
-                TextureSetup textureSetup;
-                textureSetup.m_path = srcMaterial->MaterialName;
-                textureSetup.m_path.append(".tga");
+                std::string filename = srcMaterial->MaterialName;
+                filename.append(".tga");
+
+                MaterialTextureSetup textureSetup;
+                textureSetup.Init(filename);
 
                 material->SetMaterialSlotData(MaterialSlotID_Diffuse0, textureSetup);
             }
 
             if (PSKLoaderDebug_UseNormalMap)
             {
-                TextureSetup textureSetup;
-                textureSetup.m_path = srcMaterial->MaterialName;
-                textureSetup.m_path.append("_N");
-                textureSetup.m_path.append(".tga");
+                std::string filename = srcMaterial->MaterialName;
+                filename.append("_N");
+                filename.append(".tga");
+
+                MaterialTextureSetup textureSetup;
+                textureSetup.Init(filename);
                 textureSetup.m_forceLinear = true;
 
-                FILE* fin;
-                if (!fopen_s(&fin, textureSetup.m_path.c_str(), "rb"))
+                if (FileSystem::Exists(filename.c_str()))
                 {
                     material->SetMaterialSlotData(MaterialSlotID_Normal0, textureSetup);
                     hasNormalTexture = true;

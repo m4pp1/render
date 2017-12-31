@@ -68,8 +68,8 @@ namespace Text
         g_material = MaterialManager::Alloc(materialSetup);
         assert(g_material);
 
-        TextureSetup textureSetup;
-        textureSetup.m_path = "ibmcgafont.tga"; // thanks http://dwarffortresswiki.org/Tileset_repository#8.C3.978
+        MaterialTextureSetup textureSetup;
+        textureSetup.Init("ibmcgafont.tga"); // thanks http://dwarffortresswiki.org/Tileset_repository#8.C3.978
         textureSetup.m_sampler.m_interpolate = false;
         textureSetup.m_sampler.m_uAddressing = TextureSamplerSetup::Addressing_Clamp;
         textureSetup.m_sampler.m_vAddressing = TextureSamplerSetup::Addressing_Clamp;

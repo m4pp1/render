@@ -1,7 +1,7 @@
 #pragma once
 #include "stdafx.h"
 
-struct TextureSetup;
+struct MaterialTextureSetup;
 class Texture;
 class TextureSampler;
 
@@ -25,7 +25,7 @@ public:
     MaterialSlotData() : m_texture(NULL) {}
     ~MaterialSlotData() { Free(); }
 
-    void Init(const TextureSetup& setup);
+    void Init(const MaterialTextureSetup& setup);
     void Free();
 
     const MaterialSlotData* Get() const { return (m_texture != NULL) ? this : NULL; }

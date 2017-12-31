@@ -42,8 +42,8 @@ void ProcessTexture(Material* material, char* type, char* textureName)
     }
 
     // build
-    TextureSetup textureSetup;
-    textureSetup.m_path = filename;
+    MaterialTextureSetup textureSetup;
+    textureSetup.Init(filename);
 
     // apply if necessary
     if (!strcmp(type, "Diffuse"))

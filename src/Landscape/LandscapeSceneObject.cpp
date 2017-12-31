@@ -51,11 +51,11 @@ LandscapeSceneObject::LandscapeSceneObject(Device* device, const char* heightMap
 
     m_skyMaterial = MaterialManager::Alloc(matSetup);
 
-    TextureSetup texSetup;
+    MaterialTextureSetup texSetup;
 #if 0//def DEBUG_SKY
-    texSetup.m_path = "rgGradient.png";
+    texSetup.Init("rgGradient.png");
 #else
-    texSetup.m_path = "sky_daytime_blue.jpg";
+    texSetup.Init("sky_daytime_blue.jpg");
 #endif
 
     m_skyMaterial->SetMaterialSlotData(MaterialSlotID_Diffuse0, texSetup);
@@ -66,7 +66,7 @@ LandscapeSceneObject::LandscapeSceneObject(Device* device, const char* heightMap
     matSetup.m_cullMode = CullMode_Back;
     m_sunMaterial = MaterialManager::Alloc(matSetup);
 
-    texSetup.m_path = "sun.jpg";
+    texSetup.Init("sun.jpg");
 
     std::vector<std::string> sunDefines;
     sunDefines.push_back("OBJECT_COLOUR");

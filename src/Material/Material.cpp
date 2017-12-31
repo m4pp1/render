@@ -42,7 +42,7 @@ Material::~Material()
     delete m_pixelConstantBuffer;
 }
 
-void Material::SetMaterialSlotData(const MaterialSlotID slotID, const TextureSetup& textureSetup)
+void Material::SetMaterialSlotData(const MaterialSlotID slotID, const MaterialTextureSetup& textureSetup)
 {
     assert(slotID < num_MaterialSlotID);
 

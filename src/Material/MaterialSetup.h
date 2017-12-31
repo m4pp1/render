@@ -1,22 +1,16 @@
 #pragma once
 #include "stdafx.h"
+#include "Texture/TextureSetup.h"
 #include "Texture/TextureSampler.h"
 #include "State/RasteriserState.h"
 
-struct TextureSetup
+struct MaterialTextureSetup : TextureSetup
 {
-    TextureSetup()
-        : m_isCubeMap(false)
-        , m_forceLinear(false)
-        , m_forceWICLoader(false)
-        , m_uvSource(0)
+    MaterialTextureSetup() 
+        : m_uvSource(0)
     {
     }
 
-    std::string             m_path;
-    bool                    m_isCubeMap;
-    bool                    m_forceLinear; // otherwise if USE_SRGB is defined, we will load as SRGB texture
-    bool                    m_forceWICLoader;   // hack for witcher exporter, which exports as png files but with dds extension
     TextureSamplerSetup     m_sampler;
     unsigned int            m_uvSource; // ie. 0=TEXCOORD0 etc
 };
