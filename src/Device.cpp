@@ -622,12 +622,16 @@ void Device::RenderFullScreenShader(FullScreenShader fullScreenShader)
 
 Texture* Device::CreateTexture(const TextureSetup& setup, int* loadResult)
 {
+    if (loadResult)
+        *loadResult = 0;
+
     if (setup.m_filenames.size() > 1)
     {
         size_t numFaces = setup.m_filenames.size();
         LoadTextureResult* result = new LoadTextureResult[numFaces];
 
         D3D11_TEXTURE2D_DESC firstFaceDesc;
+        bool is_x2bias;
 
         for (unsigned int i = 0; i < numFaces; ++i)
         {
@@ -639,9 +643,15 @@ Texture* Device::CreateTexture(const TextureSetup& setup, int* loadResult)
             result[i] = LoadTexture(wName.c_str(), setup.m_forceLinear, setup.m_forceWICLoader, setup.m_stripPath);
             assert(result[i].view);
 
+            if (loadResult)
+                *loadResult |= result[i].resultFlags;
+
+            bool side_is_x2bias = (result[i].resultFlags & LoadResult_IsX2Bias);
+
             if (i == 0)
             {
                 PopulateDesc(result[i].resource, firstFaceDesc);
+                is_x2bias = side_is_x2bias;
             }
             else
             {
@@ -649,6 +659,7 @@ Texture* Device::CreateTexture(const TextureSetup& setup, int* loadResult)
                 PopulateDesc(result[i].resource, desc);
                 assert(desc.Width == firstFaceDesc.Width);
                 assert(desc.Height == firstFaceDesc.Height);
+                assert(side_is_x2bias == is_x2bias);
             }
         }
 
@@ -733,7 +744,7 @@ Texture* Device::CreateTexture(const TextureSetup& setup, int* loadResult)
         LoadTextureResult result = LoadTexture(wName.c_str(), setup.m_forceLinear, setup.m_forceWICLoader, setup.m_stripPath);
 
         if (loadResult)
-            *loadResult = result.resultFlags;
+            *loadResult |= result.resultFlags;
 
         if (result.view)
         {
@@ -1104,7 +1115,6 @@ const bool ShouldGenerateMipMaps(const D3D11_TEXTURE2D_DESC& desc)
 Device::LoadTextureResult Device::LoadTexture(LPCTSTR srcFile, const bool forceLinear, const bool forceWICLoader, const bool stripPath)
 {
     Device::LoadTextureResult result;
-    result.resultFlags = 0;
 
     // most samples i have seem to try to load from full paths, generally the textures are in the same dir
     if (stripPath)
@@ -1196,6 +1206,7 @@ Device::LoadTextureResult Device::LoadTexture(LPCTSTR srcFile, const bool forceL
 
         std::string cwd = FileSystem::GetCWD();
 
+        // TODO: REMOVE ME!
         if (wcsstr(srcFile, L".normal.png") || wcsstr(srcFile, L"NormalMap.png"))
             loadFlags |= DirectX::WIC_LOADER_NORMAL_MAP;
 

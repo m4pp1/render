@@ -125,12 +125,13 @@ Terrain::Terrain(Device* device, const char* heightMap)
     m_blendTextureArray = TextureManager::Load(blendTextureSetup);
 
     // normal textures generated using http://cpetry.github.io/NormalMap-Online/
+    // then run through "texconv -f R8G8B8A8_SNORM" to force SNORM to optimise normal map read
     const char* ext = ".jpg";
     for (std::vector<std::string>::iterator iter = filenames.begin(); iter != filenames.end(); ++iter)
     {
         std::string& name = (*iter);
         size_t pos = name.find(ext);
-        name = name.replace(pos, strlen(ext), ".normal.png");
+        name = name.replace(pos, strlen(ext), ".normal.dds");
     }
     TextureSetup normalTextureSetup;
     int normalTextureLoadResult;

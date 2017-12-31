@@ -249,6 +249,8 @@ public:
 protected:
     struct LoadTextureResult
     {
+        LoadTextureResult() : resultFlags(0) {}
+
         struct ID3D11Resource*              resource;
         struct ID3D11ShaderResourceView*    view;
         int                                 resultFlags;
