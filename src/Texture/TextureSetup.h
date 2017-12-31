@@ -16,7 +16,7 @@ struct TextureSetup
     void        InitArray(const std::string& name, const std::vector<std::string>& filenames);
 
     bool        m_isCubeMap;
-    bool        m_forceLinear;      // otherwise if USE_SRGB is defined, we will load as SRGB texture
+    bool        m_forceLinear;      // set this for normal maps (otherwise, if USE_SRGB is defined, we will load as SRGB texture)
     bool        m_forceWICLoader;   // hack for witcher exporter, which exports as png files but with dds extension
     bool        m_stripPath;
 
