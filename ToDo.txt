@@ -2,14 +2,14 @@ notepad:
 
 x branch snorm_experiments_see_readme back to master and delete
 x binormal_and_tangent_from_cpu_slow retested, renderdoc is busy reading mesh after capture [still worse]
-- water can also use _SNORM texture
+x water can also use _SNORM texture
 
 - move landscape back to using dds files
   these should be able to be dxt compressed (somehow this got mixed before)
   and will likely give better mipmap results
 - RebuildAllShaders() is a mess, extra indirection should render this unnecessary
 
-- Landscape::Render() "clunky"
+- Landscape::Render() "clunky" (re: test used to check for water being "IsClippingPass() == false") [not that bad tbh]
 - LandscapeSceneObject::Update() called manually!
 - cleanup Device for PostProc etc publics, these were only necessary when water was a postproc pass
 - consider: two transparent passes with explicit blend modes
@@ -28,6 +28,7 @@ x i had an old comment "this is going to render the text which isn't good" marke
 - output/Output consistency in shaders
 
 readme.txt
+- there's a TODO block right at the top of the file :P
 - see "TODO: still!"
 - consider: clipping define, so we can avoid clipping altogether in main pass
   currently we just set a semi-harmless clipping plane
@@ -37,4 +38,6 @@ nowhere
 - clipping only implemented for landscape!
 - lighting on the landscape is wrong. this /changed/ after generating landscape normals, 
   but was actually wrong (according to the sun position) before too
-  
+- paint your own terrain: heightmap (maybe random), textures (if we're using blending)
+- the copying of the lighting from render.cpp -> View -> Scene -> Device is a bit crummy
+- MeshSceneObjectDebug_RenderSkeleton should probably be a tweakable

@@ -1,3 +1,5 @@
+// design intention is View is an optional helper layer, if you wanted to use Device directly instead that should be ok
+
 #pragma once
 #include "stdafx.h"
 #include "Device.h" // unusually include Device.h in a header, for it's ViewVars
