@@ -166,12 +166,15 @@ Material* AssImpLoadMaterial(aiMaterial* data, const std::string& name)
                         texType = aiTextureType_NORMALS;
 
                     MaterialSlotID materialSlotID = Convert(texType, t);
-                    // >> HACK for cube/normal
-                    std::string& firstPath = textureSetup.m_filenames[0];
-                    size_t index = firstPath.find("NormalMap.png");
-                    if (index != -1)
-                        firstPath.replace(index, 13, "NormalMap.dds");
-                    // << HACK
+                    if (AssImpLoaderHack_Get() == ClaraCubeWithDuplicatedVertices)
+                    {
+                        // we have spec and normmal versions of cube, we can't actually tell them apart
+                        // but this check will suffice. the normal map we redirect to has been through texconv, so it's in _SNORM texture
+                        std::string& firstPath = textureSetup.m_filenames[0];
+                        size_t index = firstPath.find("NormalMap.png");
+                        if (index != -1)
+                            firstPath.replace(index, 13, "NormalMap.dds");
+                    }
                     material->SetMaterialSlotData(materialSlotID, textureSetup);
                 }
             }

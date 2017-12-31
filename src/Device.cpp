@@ -1135,6 +1135,9 @@ Device::LoadTextureResult Device::LoadTexture(LPCTSTR srcFile, const bool forceL
 
         assert(SUCCEEDED(hr));
 
+        // to force a dds to be _SNORM (which means we can avoid the x2bias, ie. *2 -1) use:
+        // C:\src\DirectXTex-master\Texconv\Bin\Desktop_2015\x64\Debug\texconv.exe -y -f R8G8B8A8_SNORM NormalMap.png
+        // i'd noted before that it needs -x2bias, but that doesn't seem as important
         switch (meta.format)
         {
         case DXGI_FORMAT_R16G16B16A16_SNORM:
