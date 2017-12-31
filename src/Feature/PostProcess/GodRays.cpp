@@ -48,7 +48,9 @@ GodRays::GodRays(Device* device, Texture* depthStencilBuffer)
 
     m_occlusionTarget = device->CreateRenderTarget(ResourceName("GodRaysTemp"), device->GetWidth(), device->GetHeight(), Device::RenderTargetFormat_ARGB_U8);
 
-    m_glowSprite = TextureManager::Load("Glow.png", false, false);
+    TextureSetup glowTextureSetup;
+    glowTextureSetup.Init("Glow.png");
+    m_glowSprite = TextureManager::Load(glowTextureSetup);
 
     m_cbCopy.m_exposure = 0.2f;
     m_cbCopy.m_colour = DirectX::XMFLOAT3(1.0f, 0.8f, 0);

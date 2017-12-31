@@ -131,7 +131,9 @@ Texture* ProcessBitmapTexture(struct LoadContext& ctx, int savePos)
 
             delete[] buf;
 
-            Texture* texture = TextureManager::Load(tempFilename, false, false, false, false);
+            TextureSetup textureSetup;
+            textureSetup.Init(tempFilename);
+            Texture* texture = TextureManager::Load(textureSetup);
             remove(tempFilename);
             return texture;
         }

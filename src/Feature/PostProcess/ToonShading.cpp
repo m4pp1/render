@@ -27,7 +27,10 @@ ToonShading::ToonShading(Device* device, Texture* diffuse)
     m_cbCopy.m_pixelSize.x = 1.0f / (float)device->GetWidth();
     m_cbCopy.m_pixelSize.y = 1.0f / (float)device->GetHeight();
 
-    m_toonLumTexture = TextureManager::Load("ToonLum.bmp", false, true);
+    TextureSetup toonLumSetup;
+    toonLumSetup.Init("ToonLum.bmp");
+    toonLumSetup.m_forceLinear = true;
+    m_toonLumTexture = TextureManager::Load(toonLumSetup);
 
     RebuildPixelConstantBuffer();
 }

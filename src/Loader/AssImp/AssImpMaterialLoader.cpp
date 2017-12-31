@@ -36,6 +36,7 @@ void PopulateTextureSetup(MaterialTextureSetup& textureSetup, aiMaterial* materi
     assert(mapping == aiTextureMapping_UV);
 
     textureSetup.Init(path.C_Str());
+    textureSetup.m_stripPath = true;
 
     textureSetup.m_sampler.m_uAddressing = Convert(mapMode[0]);
     textureSetup.m_sampler.m_vAddressing = Convert(mapMode[1]);
@@ -208,8 +209,7 @@ Material* AssImpLoadMaterial(aiMaterial* data, const std::string& name)
             }
 
             MaterialTextureSetup textureSetup;
-            textureSetup.Init("SwissCastle.jpg"); // png is blurred, jpg is clean
-            textureSetup.m_isCubeMap = true;
+            textureSetup.InitCubeMap("SwissCastle.jpg"); // png is blurred, jpg is clean
             textureSetup.m_sampler.m_uAddressing = TextureSamplerSetup::Addressing_Clamp;
             textureSetup.m_sampler.m_vAddressing = TextureSamplerSetup::Addressing_Clamp;
             textureSetup.m_uvSource = 0;

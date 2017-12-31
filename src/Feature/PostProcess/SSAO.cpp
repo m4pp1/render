@@ -36,7 +36,10 @@ SSAO::SSAO(Device* device, Texture* depthTexture, Texture* normalTexture)
     samplerSetup.m_interpolate = true;
     m_depthSampler = device->CreateTextureSampler(samplerSetup);
 
-    m_randomNormalTexture = TextureManager::Load("RandomNormal.jpg", false, true);
+    TextureSetup randomNormalSetup;
+    randomNormalSetup.Init("RandomNormal.jpg");
+    randomNormalSetup.m_forceLinear = true;
+    m_randomNormalTexture = TextureManager::Load(randomNormalSetup);
 
     m_cbCopy.g_screenSize.x = (float)device->GetWidth();
     m_cbCopy.g_screenSize.y = (float)device->GetHeight();

@@ -77,14 +77,21 @@ Terrain::Terrain(Device* device, const char* heightMap)
 {
     // textures
     FileSystem::PushCWD("terrain");
-    m_noise = TextureManager::Load("mud.png", false, true);
+    TextureSetup mudSetup;
+    mudSetup.Init("mud.png");
+    mudSetup.m_forceLinear = true;
+    m_noise = TextureManager::Load(mudSetup);
+
+    TextureSetup heightMapSetup;
+    heightMapSetup.Init(heightMap);
+    heightMapSetup.m_forceLinear = true;
 #if 0
-    m_heightTexture = TextureManager::Load(heightMap, false, true);
+    m_heightTexture = TextureManager::Load(heightMapSetup);
 #else
     // optimise heightmap texture down to resolution we'll sample at, and single-channel
     {
         // load temp texture
-        Texture* temp = TextureManager::Load(heightMap, false, true);
+        Texture* temp = TextureManager::Load(heightMapSetup);
 
         // create a mono texture
         m_heightTexture = device->CreateRenderTarget(ResourceName("MonoHeight"), m_subDiv, m_subDiv, Device::RenderTargetFormat_R_U8_Linear);
@@ -113,9 +120,11 @@ Terrain::Terrain(Device* device, const char* heightMap)
     filenames[BlendTexture_Snow] = "Ice Cube.jpg";
     filenames[BlendTexture_Mud] = "Dirt cracked 00 seamless.jpg";//"patchygrass_1.jpg";
 
-    m_blendTextureArray = TextureManager::LoadArray("landscapeColour", filenames, false);
+    TextureSetup blendTextureSetup;
+    blendTextureSetup.InitArray("landscapeColour", filenames);
+    m_blendTextureArray = TextureManager::Load(blendTextureSetup);
 
-    // http://cpetry.github.io/NormalMap-Online/
+    // normal textures generated using http://cpetry.github.io/NormalMap-Online/
     const char* ext = ".jpg";
     for (std::vector<std::string>::iterator iter = filenames.begin(); iter != filenames.end(); ++iter)
     {
@@ -123,7 +132,10 @@ Terrain::Terrain(Device* device, const char* heightMap)
         size_t pos = name.find(ext);
         name = name.replace(pos, strlen(ext), ".normal.png");
     }
-    m_normalTextureArray = TextureManager::LoadArray("landscapeNormal", filenames, true);
+    TextureSetup normalTextureSetup;
+    normalTextureSetup.InitArray("landscapeNormal", filenames);
+    normalTextureSetup.m_forceLinear = true;
+    m_normalTextureArray = TextureManager::Load(normalTextureSetup);
 
     FileSystem::PopCWD();
 

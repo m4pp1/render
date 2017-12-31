@@ -159,8 +159,9 @@ Texture* ImportXBM(const char* filename)
         Texture* texture = textures[0];
 
         // clunky way of cloning a texture
-        std::string name = texture->GetName();
-        Texture* cloneTexture = TextureManager::Load(name, false, false, false, false);
+        TextureSetup textureSetup;
+        textureSetup.Init(texture->GetName());
+        Texture* cloneTexture = TextureManager::Load(textureSetup);
 
         return cloneTexture;
     }

@@ -35,24 +35,13 @@ Texture* TextureManager::FindAndAddRef(const std::string& name)
     return NULL;
 }
 
-Texture* TextureManager::InternalLoad(const std::string& name, const bool isCubeMap, const bool forceLinear, const bool forceWICLoader, const bool stripPath)
+Texture* TextureManager::InternalLoad(const TextureSetup& setup)
 {
-    Texture* existingTexture = FindAndAddRef(name);
+    Texture* existingTexture = FindAndAddRef(setup.m_name);
     if (existingTexture)
         return existingTexture;
 
-    Texture* newTexture = Device::Get()->CreateTexture(name, isCubeMap, forceLinear, forceWICLoader, stripPath);
-    m_textures.push_back(newTexture);
-    return newTexture;
-}
-
-Texture* TextureManager::InternalLoadArray(const std::string& name, const std::vector<std::string>& filenames, const bool forceLinear, const bool forceWICLoader, const bool stripPath)
-{
-    Texture* existingTexture = FindAndAddRef(name);
-    if (existingTexture)
-        return existingTexture;
-
-    Texture* newTexture = Device::Get()->CreateTextureArray(name, filenames, false, forceLinear, forceWICLoader, stripPath);
+    Texture* newTexture = Device::Get()->CreateTexture(setup);
     m_textures.push_back(newTexture);
     return newTexture;
 }

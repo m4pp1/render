@@ -18,6 +18,7 @@ class VertexShader;
 class PixelShader;
 class Camera;
 class Texture;
+struct TextureSetup;
 class Material;
 struct MaterialSetup;
 struct Light;
@@ -141,8 +142,7 @@ public:
     VertexShader* CreateVertexShader(ShaderCode* shaderCode, bool assertOnError = true);
     PixelShader* CreatePixelShader(ShaderCode* shaderCode, bool assertOnError = true);
 
-    Texture* CreateTexture(const std::string& filename, const bool isCubeMap, const bool forceLinear, const bool forceWICLoader, const bool stripPath = true); // see LoadTexture(), below, for forceLinear meaning. favour TextureManager
-    Texture* Device::CreateTextureArray(const std::string& name, const std::vector<std::string>& filenames, const bool isCubeMap, const bool forceLinear, const bool forceWICLoader, const bool stripPath = true);
+    Texture* CreateTexture(const TextureSetup& setup); // see LoadTexture(), below, for forceLinear meaning. favour using TextureManager::Load() instead
     TextureSampler* CreateTextureSampler(const TextureSamplerSetup& samplerSetup);
     Texture* CreateRenderTarget(const ResourceName& debugName, const unsigned int width, const unsigned int height, RenderTargetFormat format);
     Texture* CreateDepthBuffer(const ResourceName& debugName, const unsigned int width, const unsigned int height);

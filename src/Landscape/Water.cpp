@@ -34,9 +34,21 @@ Water::Water(Device * device, const char* seaMask)
 
     // textures
     FileSystem::PushCWD("terrain");
-    m_roughnessTexture = TextureManager::Load(seaMask, false, true);
-    m_waterTexture = TextureManager::Load("seamless-water-texture-animation-design-ideas-1.dds", false, false);
-    m_waterNormal = TextureManager::Load("water 0340normal.jpg", false, true);
+
+    TextureSetup roughnessTextureSetup;
+    roughnessTextureSetup.Init(seaMask);
+    roughnessTextureSetup.m_forceLinear = true;
+    m_roughnessTexture = TextureManager::Load(roughnessTextureSetup);
+
+    TextureSetup waterTextureSetup;
+    waterTextureSetup.Init("seamless-water-texture-animation-design-ideas-1.dds");
+    m_waterTexture = TextureManager::Load(waterTextureSetup);
+
+    TextureSetup waterNormalTextureSetup;
+    waterNormalTextureSetup.Init("water 0340normal.jpg");
+    waterNormalTextureSetup.m_forceLinear = true;
+    m_waterNormal = TextureManager::Load(waterNormalTextureSetup);
+
     FileSystem::PopCWD();
 
     // samplers
