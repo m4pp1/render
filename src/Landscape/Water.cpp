@@ -157,18 +157,18 @@ Water::Water(Device * device, const char* seaMask)
     m_vertexCBCopy.m_pixelSize.y = 1.0f / m_subDiv;
     m_vertexCBCopy.m_waterNormalY = 1.0f;
     // tile
-    m_vertexCBCopy.m_waterVars[0].x = 2.0f;
-    m_vertexCBCopy.m_waterVars[1].x = 16.0f;
+    m_vertexCBCopy.m_waterVars[0].x = 0.65f;
+    m_vertexCBCopy.m_waterVars[1].x = 1.0f;
     if (NumWaterLayer > 2) 
         m_vertexCBCopy.m_waterVars[2].x = 0.05f;
     // ampl
     m_vertexCBCopy.m_waterVars[0].y = 0.19f;
-    m_vertexCBCopy.m_waterVars[1].y = 0.02f;
+    m_vertexCBCopy.m_waterVars[1].y = 0.12f;
     if (NumWaterLayer > 2)
         m_vertexCBCopy.m_waterVars[2].y = 0.2f;
     // speed
     m_vertexCBCopy.m_waterVars[0].z = 0.01f;
-    m_vertexCBCopy.m_waterVars[1].z = 0.03f;
+    m_vertexCBCopy.m_waterVars[1].z = 0.01f;
     if (NumWaterLayer > 2)
         m_vertexCBCopy.m_waterVars[2].z = 0.01f;
 
