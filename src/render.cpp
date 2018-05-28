@@ -460,7 +460,7 @@ redo:
 
             #ifdef DEBUG_ALLOW_SHADER_REBUILD
             static bool lastRebuild = false;
-            bool rebuild = (Input::Pressed('r') && Input::Held(VK_CONTROL));
+            bool rebuild = (Input::Pressed('R') && Input::Held(VK_CONTROL));
             if (rebuild && !lastRebuild)
             {
                 device.RebuildAllShaders();

@@ -47,12 +47,12 @@ void OrbitCameraInput::UpdateCameraFromVars(Camera* camera)
 
 void OrbitCameraInput::UpdateVarsFromInputs(const Input::State& state, Camera* camera, const CommonCameraData& commonData)
 {
-    m_cameraRot.z += (Input::Held('w')) ? commonData.m_rotateSpeed : 0;
-    m_cameraRot.z -= (Input::Held('s')) ? commonData.m_rotateSpeed : 0;
-    m_cameraRot.x -= (Input::Held('a')) ? commonData.m_rotateSpeed : 0;
-    m_cameraRot.x += (Input::Held('d')) ? commonData.m_rotateSpeed : 0;
-    m_cameraZoom +=  (Input::Held('p')) ? commonData.m_moveSpeed : 0;
-    m_cameraZoom -=  (Input::Held('l')) ? commonData.m_moveSpeed : 0;
+    m_cameraRot.z += (Input::Held('W')) ? commonData.m_rotateSpeed : 0;
+    m_cameraRot.z -= (Input::Held('S')) ? commonData.m_rotateSpeed : 0;
+    m_cameraRot.x -= (Input::Held('A')) ? commonData.m_rotateSpeed : 0;
+    m_cameraRot.x += (Input::Held('D')) ? commonData.m_rotateSpeed : 0;
+    m_cameraZoom +=  (Input::Held('P')) ? commonData.m_moveSpeed : 0;
+    m_cameraZoom -=  (Input::Held('L')) ? commonData.m_moveSpeed : 0;
 
     DirectX::XMFLOAT3 move;
     move.x = move.y = move.z = 0;
