@@ -6,7 +6,7 @@
 //
 
 //#define DEBUG_LOG_JOYSTICK
-#define DEBUG_LOG_KEYBOARD_MOUSE
+//#define DEBUG_LOG_KEYBOARD_MOUSE
 
 //
 // DirectInput joystick code
@@ -233,6 +233,7 @@ LPDIRECTINPUTDEVICE8 Joystick::s_pJoystick = nullptr;
 LPDIRECTINPUT8 Joystick::s_pDirectInput = nullptr;
 
 //-----------------------------------------------------------------------------
+// props: http://www.rastertek.com/dx11tut13.html
 class Keyboard
 {
 public:
@@ -275,6 +276,12 @@ public:
                 }
             }
 
+            // map to generic shift
+            if (dikState[DIK_LSHIFT])
+                keyboardState[VK_SHIFT] = dikState[DIK_LSHIFT];
+            else if (dikState[DIK_RSHIFT])
+                keyboardState[VK_SHIFT] = dikState[DIK_LSHIFT];
+
             return true;
         }
 
@@ -310,8 +317,8 @@ private:
         {
             if ((hres == DIERR_INPUTLOST) || (hres == DIERR_NOTACQUIRED))
                 s_pKeyboard->Acquire();
-            else
-                return false;
+
+            return false;
         }
 
         return true;
@@ -402,9 +409,76 @@ private:
 IDirectInputDevice8* Keyboard::s_pKeyboard;
 
 //-----------------------------------------------------------------------------
+// props: http://www.rastertek.com/dx11tut13.html
+class Mouse
+{
+public:
+    static Mouse* Create(HWND hDlg, LPDIRECTINPUT8 pDirectInput)
+    {
+        HRESULT hres = Init(hDlg, pDirectInput);
+        if (FAILED(hres))
+            return NULL;
+
+        return new Mouse();
+    }
+
+    ~Mouse()
+    {
+        if (s_pMouse)
+        {
+            s_pMouse->Unacquire();
+            SAFE_RELEASE(s_pMouse);
+        }
+    }
+
+    bool Update(DIMOUSESTATE& mouseState)
+    {
+        HRESULT hres = s_pMouse->GetDeviceState(sizeof(mouseState), (LPVOID)&mouseState);
+        if (FAILED(hres))
+        {
+            if ((hres == DIERR_INPUTLOST) || (hres == DIERR_NOTACQUIRED))
+                s_pMouse->Acquire();
+            
+            return false;
+        }
+
+        // TODO: maintain mouse x/y by adding m_mouseState.IX/IY deltas and clamp to screen/window size
+
+        return true;
+    }
+
+private:
+    static HRESULT Init(HWND hDlg, LPDIRECTINPUT8 pDirectInput)
+    {
+        HRESULT hres = pDirectInput->CreateDevice(GUID_SysMouse, &s_pMouse, NULL);
+        if (FAILED(hres))
+            return hres;
+
+        hres = s_pMouse->SetDataFormat(&c_dfDIMouse);
+        if (FAILED(hres))
+            return hres;
+
+        hres = s_pMouse->SetCooperativeLevel(hDlg, DISCL_FOREGROUND | DISCL_NONEXCLUSIVE);
+        if (FAILED(hres))
+            return hres;
+
+        hres = s_pMouse->Acquire();
+        if (FAILED(hres))
+            return hres;
+
+        return hres;
+    }
+
+    static IDirectInputDevice8* s_pMouse;
+};
+
+IDirectInputDevice8* Mouse::s_pMouse;
+
+//-----------------------------------------------------------------------------
 LPDIRECTINPUT8          g_pDI = nullptr;
 Joystick*               g_pJoystick = nullptr;
 Keyboard*               g_pKeyboard = nullptr;
+Mouse*                  g_pMouse = nullptr;
 
 //-----------------------------------------------------------------------------
 // Name: InitDirectInput()
@@ -423,16 +497,7 @@ HRESULT InitDirectInput(HWND hDlg)
 
     g_pJoystick = Joystick::Create(hDlg, g_pDI);
     g_pKeyboard = Keyboard::Create(hDlg, g_pDI);
-
-    return hr;
-}
-
-HRESULT InternalUpdate(DIJOYSTATE2& js)
-{
-    HRESULT hr = S_OK;
-
-    if (g_pJoystick)
-        hr = g_pJoystick->Update(js);
+    g_pMouse = Mouse::Create(hDlg, g_pDI);
 
     return hr;
 }
@@ -444,6 +509,9 @@ VOID FreeDirectInput()
 
     delete g_pKeyboard;
     g_pKeyboard = NULL;
+
+    delete g_pMouse;
+    g_pMouse = NULL;
 
     SAFE_RELEASE(g_pDI);
 }
@@ -473,37 +541,8 @@ Input::State    g_state;
 
 LRESULT StaticWndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam)
 {
-    static INT g_lastMouseX, g_lastMouseY;
-
     switch (message)
     {
-    case WM_LBUTTONDOWN:
-        g_lastMouseX = GET_X_LPARAM(lParam);
-        g_lastMouseY = GET_Y_LPARAM(lParam);
-        break;
-    case WM_MOUSEMOVE:
-        {
-            INT currMouseX = GET_X_LPARAM(lParam);
-            INT currMouseY = GET_Y_LPARAM(lParam);
-            g_state.m_mouseMoveX = currMouseX - g_lastMouseX;
-            g_state.m_mouseMoveY = currMouseY - g_lastMouseY;
-            g_lastMouseX = currMouseX;
-            g_lastMouseY = currMouseY;
-
-            g_state.m_mouseButtons = 0;
-            if (wParam & MK_LBUTTON) g_state.m_mouseButtons |= Input::State::MouseButtonL;
-            if (wParam & MK_RBUTTON) g_state.m_mouseButtons |= Input::State::MouseButtonR;
-        }
-        break;
-    case WM_MOUSEWHEEL:
-        {
-            INT fwKeys = GET_KEYSTATE_WPARAM(wParam);
-            INT zDelta = GET_WHEEL_DELTA_WPARAM(wParam);
-            g_state.m_mouseWheel += zDelta;
-            return 0;
-        }
-        break;
-
     case WM_ACTIVATE:
         // clunky bit of joystick code
         if (WA_INACTIVE != wParam && g_pJoystick)
@@ -546,31 +585,37 @@ void Input::PreMessageLoopUpdate()
 // nb. mouse and keyboard inputs will have been updated during wndproc
 void Input::Update()
 {
-    DIJOYSTATE2 state;
-    HRESULT hr = InternalUpdate(state);
+    HRESULT hr = S_OK;
+
+    // joystick
+    DIJOYSTATE2 joyState;
+
+    if (g_pJoystick)
+        hr = g_pJoystick->Update(joyState);
 
     if (hr == S_OK)
     {
-        DeadZone(state.lX);
-        DeadZone(state.lY);
-        DeadZone(state.lRx);
-        DeadZone(state.lRy);
-        DeadZone(state.lZ);
+        DeadZone(joyState.lX);
+        DeadZone(joyState.lY);
+        DeadZone(joyState.lRx);
+        DeadZone(joyState.lRy);
+        DeadZone(joyState.lZ);
 
-        g_state.m_padLX = float(state.lX) / 1000.0f;
-        g_state.m_padLY = float(state.lY) / 1000.0f;
-        g_state.m_padRX = float(state.lRx) / 1000.0f;
-        g_state.m_padRY = float(state.lRy) / 1000.0f;
+        g_state.m_padLX = float(joyState.lX) / 1000.0f;
+        g_state.m_padLY = float(joyState.lY) / 1000.0f;
+        g_state.m_padRX = float(joyState.lRx) / 1000.0f;
+        g_state.m_padRY = float(joyState.lRy) / 1000.0f;
 
-        g_state.m_padShoulder = float(state.lZ) / 1000.0f;
+        g_state.m_padShoulder = float(joyState.lZ) / 1000.0f;
     }
-
-    g_pKeyboard->Update(g_keyStates);
 
     #ifdef DEBUG_LOG_JOYSTICK
     Log("lX:%d,lY:%d lRx:%d,lRy:%d\n", state.lX, state.lY, state.lRx, state.lRy);
     Log("%.04f, %.04f %.04f,%.04f %.04f\n", g_state.m_padLX, g_state.m_padLY, g_state.m_padRX, g_state.m_padRY, g_state.m_padShoulder);
     #endif
+
+    // keyboard
+    g_pKeyboard->Update(g_keyStates);
 
     #ifdef DEBUG_LOG_KEYBOARD_MOUSE
     OutputDebugStringA("Keys: ");
@@ -587,6 +632,18 @@ void Input::Update()
 
     OutputDebugStringA("\n");
     #endif
+
+    // mouse
+    DIMOUSESTATE mouseState = { 0 };
+    g_pMouse->Update(mouseState);
+    g_state.m_mouseMoveX = mouseState.lX;
+    g_state.m_mouseMoveY = mouseState.lY;
+    g_state.m_mouseWheel = mouseState.lZ;
+    g_state.m_mouseButtons = 0;
+    if (mouseState.rgbButtons[0])
+        g_state.m_mouseButtons |= Input::State::MouseButtonL;
+    if (mouseState.rgbButtons[1])
+        g_state.m_mouseButtons |= Input::State::MouseButtonR;
 }
 
 const Input::State& Input::GetState()
