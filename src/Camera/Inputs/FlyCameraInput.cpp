@@ -92,8 +92,8 @@ void FlyCameraInput::UpdateVarsFromInputs(const Input::State& state, Camera* cam
     move.x += (Input::Held('d')) ? commonData.m_moveSpeed : 0;
     move.y += (Input::Held('p')) ? commonData.m_moveSpeed : 0;
     move.y -= (Input::Held('l')) ? commonData.m_moveSpeed : 0;
-    move.y += (Input::Held('q')) ? commonData.m_moveSpeed : 0;
-    move.y -= (Input::Held('e')) ? commonData.m_moveSpeed : 0;
+    move.y -= (Input::Held('q')) ? commonData.m_moveSpeed : 0;
+    move.y += (Input::Held('e')) ? commonData.m_moveSpeed : 0;
 
     if (Input::Held(VK_SHIFT))
         move.x *= 2.0f, move.y *= 2.0f, move.z *= 4.0f;
