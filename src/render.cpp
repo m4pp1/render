@@ -456,7 +456,10 @@ redo:
                 }
             }
 
-            Input::Update();
+            float dt = timer.Update();
+            dt = min(dt, 1.0f / 60.0f); // clamp maximum timestep to 30fps. largely for debugging
+
+            Input::Update(dt);
 
             #ifdef DEBUG_ALLOW_SHADER_REBUILD
             static bool lastRebuild = false;
@@ -470,9 +473,6 @@ redo:
             }
             lastRebuild = rebuild;
             #endif
-
-            float dt = timer.Update();
-            dt = min(dt, 1.0f / 30.0f); // clamp maximum timestep to 30fps. largely for debugging
 
             CameraInput::Update(&device, &camera, dt);
 

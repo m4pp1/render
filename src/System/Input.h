@@ -23,7 +23,7 @@ namespace Input
     void                    Init(HWND hMainWnd);
 
     void                    PreMessageLoopUpdate();
-    void                    Update();
+    void                    Update(float dt);
 
     const State&            GetState();
 

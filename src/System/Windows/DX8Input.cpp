@@ -87,7 +87,11 @@ HWND            g_hWnd;
 WNDPROC         g_hOldWndProc;
 byte            g_oldKeyStates[256] = { 0 };
 byte            g_keyStates[256] = { 0 };
+float           g_autoRepeat[256] = { 0 };
 Input::State    g_state;
+
+float           g_keyboardDelay = 1.0f;
+float           g_keyboardRepeat = 0.5f;
 
 LRESULT StaticWndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam)
 {
@@ -116,6 +120,14 @@ void Input::Init(HWND hMainWnd)
 
     g_hWnd = hMainWnd;
     g_hOldWndProc = (WNDPROC)SetWindowLongPtr(hMainWnd, GWLP_WNDPROC, (LONG_PTR)StaticWndProc);
+
+    FILTERKEYS filterKeys;
+    filterKeys.cbSize = sizeof(filterKeys);
+    if (SystemParametersInfo(SPI_GETFILTERKEYS, 0, &filterKeys, 0))
+    {
+        g_keyboardDelay = (float)filterKeys.iDelayMSec / 1000.0f;
+        g_keyboardRepeat = (float)filterKeys.iRepeatMSec / 1000.0f;
+    }
 }
 
 void Input::Done()
@@ -133,7 +145,7 @@ void Input::PreMessageLoopUpdate()
 }
 
 // nb. mouse and keyboard inputs will have been updated during wndproc
-void Input::Update()
+void Input::Update(float dt)
 {
     HRESULT hr = S_OK;
 
@@ -166,7 +178,40 @@ void Input::Update()
 
     // keyboard
     if (g_pKeyboard)
+    {
         g_pKeyboard->Update(g_keyStates);
+
+        // auto-repeat logic
+        for (int i = 0; i < 256; ++i)
+        {
+            float& repeat = g_autoRepeat[i];
+
+            if (Held(i))
+            {
+                bool retrigger = false;
+
+                if (Pressed(i))
+                    repeat = g_keyboardDelay;
+
+                if (repeat != 0)
+                {
+                    repeat -= dt;
+                    if (repeat < 0)
+                    {
+                        retrigger = true;
+                        repeat += g_keyboardRepeat;
+                    }
+                }
+
+                if (retrigger)
+                    g_oldKeyStates[i] = false;
+            }
+            else
+            {
+                repeat = 0;
+            }
+        }
+    }
 
     #ifdef DEBUG_LOG_KEYBOARD_MOUSE
     OutputDebugStringA("Keys: ");
