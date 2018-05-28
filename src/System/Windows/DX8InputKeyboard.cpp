@@ -11,7 +11,7 @@ Keyboard* Keyboard::Create(HWND hDlg, LPDIRECTINPUT8 pDirectInput)
     if (FAILED(hres))
         return NULL;
 
-    return new Keyboard();
+    return new Keyboard(hDlg);
 }
 
 HRESULT Keyboard::Init(HWND hDlg, LPDIRECTINPUT8 pDirectInput)
@@ -67,6 +67,10 @@ bool Keyboard::Update(KeyboardState& keyboardState)
             keyboardState[VK_SHIFT] = dikState[DIK_LSHIFT];
         else if (dikState[DIK_RSHIFT])
             keyboardState[VK_SHIFT] = dikState[DIK_LSHIFT];
+
+        // handle alt-f4
+        if ((dikState[DIK_LALT] || dikState[DIK_RALT]) && dikState[DIK_F4])
+            PostQuitMessage(0);
 
         return true;
     }

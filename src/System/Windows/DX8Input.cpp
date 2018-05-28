@@ -165,7 +165,8 @@ void Input::Update()
     #endif
 
     // keyboard
-    g_pKeyboard->Update(g_keyStates);
+    if (g_pKeyboard)
+        g_pKeyboard->Update(g_keyStates);
 
     #ifdef DEBUG_LOG_KEYBOARD_MOUSE
     OutputDebugStringA("Keys: ");
