@@ -450,6 +450,15 @@
     <ClCompile Include="src\Texture\TextureSetup.cpp">
       <Filter>Renderer\Texture</Filter>
     </ClCompile>
+    <ClCompile Include="src\System\Windows\DX8InputKeyboard.cpp">
+      <Filter>Renderer\System\Windows</Filter>
+    </ClCompile>
+    <ClCompile Include="src\System\Windows\DX8InputMouse.cpp">
+      <Filter>Renderer\System\Windows</Filter>
+    </ClCompile>
+    <ClCompile Include="src\System\Windows\DX8InputJoystick.cpp">
+      <Filter>Renderer\System\Windows</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="src\Device.h">
@@ -962,6 +971,18 @@
     </ClInclude>
     <ClInclude Include="src\Texture\TextureSetup.h">
       <Filter>Renderer\Texture</Filter>
+    </ClInclude>
+    <ClInclude Include="src\System\Windows\DX8InputKeyboard.h">
+      <Filter>Renderer\System\Windows</Filter>
+    </ClInclude>
+    <ClInclude Include="src\System\Windows\DX8InputMouse.h">
+      <Filter>Renderer\System\Windows</Filter>
+    </ClInclude>
+    <ClInclude Include="src\System\Windows\DX8InputJoystick.h">
+      <Filter>Renderer\System\Windows</Filter>
+    </ClInclude>
+    <ClInclude Include="src\System\Windows\DX8InputVersion.h">
+      <Filter>Renderer\System\Windows</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>
