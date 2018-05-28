@@ -163,14 +163,19 @@ Water::Water(Device * device, const char* seaMask)
         m_vertexCBCopy.m_waterVars[2].x = 0.05f;
     // ampl
     m_vertexCBCopy.m_waterVars[0].y = 0.19f;
-    m_vertexCBCopy.m_waterVars[1].y = 0.12f;
+    m_vertexCBCopy.m_waterVars[1].y = 0.1f;
     if (NumWaterLayer > 2)
         m_vertexCBCopy.m_waterVars[2].y = 0.2f;
-    // speed
-    m_vertexCBCopy.m_waterVars[0].z = 0.01f;
-    m_vertexCBCopy.m_waterVars[1].z = 0.01f;
+    // speedu
+    m_vertexCBCopy.m_waterVars[0].z =  0.01f;
+    m_vertexCBCopy.m_waterVars[1].z = -0.01f;
     if (NumWaterLayer > 2)
         m_vertexCBCopy.m_waterVars[2].z = 0.01f;
+    // speedv
+    m_vertexCBCopy.m_waterVars[0].w =  0.01f;
+    m_vertexCBCopy.m_waterVars[1].w = -0.01f;
+    if (NumWaterLayer > 2)
+        m_vertexCBCopy.m_waterVars[2].w = 0.01f;
 
     // pixel constant buffer
     m_refractionPixelConstantBuffer = device->CreateConstantBuffer(ResourceName("WaterRefractionPCB"), NULL, sizeof(RefractionPixelCB), true);
@@ -207,8 +212,11 @@ Water::Water(Device * device, const char* seaMask)
         sprintf_s(a, "Landscape.Water.Roughness.Ampl[%d]", i);
         RegisterRangedFloat(a, m_vertexCBCopy.m_waterVars[i].y, 0.0f, 1.0f);
 
-        sprintf_s(a, "Landscape.Water.Roughness.Speed[%d]", i);
-        RegisterRangedFloat(a, m_vertexCBCopy.m_waterVars[i].z, 0.0f, 0.1f);
+        sprintf_s(a, "Landscape.Water.Roughness.SpeedU[%d]", i);
+        RegisterRangedFloat(a, m_vertexCBCopy.m_waterVars[i].z, -0.01f, 0.01f);
+
+        sprintf_s(a, "Landscape.Water.Roughness.SpeedV[%d]", i);
+        RegisterRangedFloat(a, m_vertexCBCopy.m_waterVars[i].w, -0.01f, 0.01f);
     }
 
     RegisterRangedFloat("Landscape.Water.SeaLevel", m_vertexCBCopy.m_seaLevel, 0.0f, 10.0f);

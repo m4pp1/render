@@ -64,9 +64,9 @@ float3 Sample(float2 baseUV)
     {
         float tile  = g_waterVars[i].x;
         float ampl  = g_waterVars[i].y * roughness;
-        float speed = g_waterVars[i].z;
+        float2 speed = g_waterVars[i].zw;
 
-        float2 uv = baseUV * tile + (g_time * speed);
+        float2 uv = baseUV * tile + (speed * g_time);
         float3 n = SampleLayer(uv);
 
         normal += n * ampl * (1.0f / (float)NumWaterLayer);
