@@ -90,8 +90,8 @@ byte            g_keyStates[256] = { 0 };
 float           g_autoRepeat[256] = { 0 };
 Input::State    g_state;
 
-float           g_keyboardDelay = 1.0f;
-float           g_keyboardRepeat = 0.5f;
+float           g_keyboardDelay = 0.5f;
+float           g_keyboardRepeat = 0.1f;
 
 LRESULT StaticWndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam)
 {
@@ -121,13 +121,13 @@ void Input::Init(HWND hMainWnd)
     g_hWnd = hMainWnd;
     g_hOldWndProc = (WNDPROC)SetWindowLongPtr(hMainWnd, GWLP_WNDPROC, (LONG_PTR)StaticWndProc);
 
-    FILTERKEYS filterKeys;
+    /*FILTERKEYS filterKeys;
     filterKeys.cbSize = sizeof(filterKeys);
     if (SystemParametersInfo(SPI_GETFILTERKEYS, 0, &filterKeys, 0))
     {
         g_keyboardDelay = (float)filterKeys.iDelayMSec / 1000.0f;
         g_keyboardRepeat = (float)filterKeys.iRepeatMSec / 1000.0f;
-    }
+    }*/
 }
 
 void Input::Done()
