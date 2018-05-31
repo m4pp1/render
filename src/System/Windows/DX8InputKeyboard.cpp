@@ -24,7 +24,7 @@ HRESULT Keyboard::Init(HWND hDlg, LPDIRECTINPUT8 pDirectInput)
     if (FAILED(hres))
         return hres;
 
-    hres = s_pKeyboard->SetCooperativeLevel(hDlg, DISCL_FOREGROUND | DISCL_EXCLUSIVE);
+    hres = s_pKeyboard->SetCooperativeLevel(hDlg, DISCL_FOREGROUND | DISCL_NONEXCLUSIVE);
     if (FAILED(hres))
         return hres;
 
@@ -67,10 +67,6 @@ bool Keyboard::Update(KeyboardState& keyboardState)
             keyboardState[VK_SHIFT] = dikState[DIK_LSHIFT];
         else if (dikState[DIK_RSHIFT])
             keyboardState[VK_SHIFT] = dikState[DIK_LSHIFT];
-
-        // handle alt-f4
-        if ((dikState[DIK_LALT] || dikState[DIK_RALT]) && dikState[DIK_F4])
-            PostQuitMessage(0);
 
         return true;
     }
