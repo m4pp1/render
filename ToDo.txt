@@ -43,3 +43,6 @@ nowhere
 - MeshSceneObjectDebug_RenderSkeleton should probably be a tweakable
 - on-screen texture viewer would be nice. ideally we could pick textures from the tweak ui, but keyboard would be fallback
 - https://blogs.msdn.microsoft.com/shawnhar/2008/10/30/dxt-compression-for-normalmaps/ << use 2 channel normal maps and dxt?
+- note: tweak window crashes in release
+- Scene and SceneRenderPass should move Scene/
+- View/ probably passes about ViewCuller or similar, or maybe that's part of Scene. we need something more abstract than Frustum

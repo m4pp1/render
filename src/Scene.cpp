@@ -34,7 +34,7 @@ void Scene::Update(float dt)
     m_root->UpdateRecursive(this, dt);
 }
 
-void Scene::Render(Device* device, const int sceneRenderPass)
+void Scene::Render(Device* device, Frustum* frustum, const int sceneRenderPass)
 {
     ScopedDebugEvent scope(device, GetSceneRenderPassName((SceneRenderPass)sceneRenderPass));
 
@@ -53,7 +53,7 @@ void Scene::Render(Device* device, const int sceneRenderPass)
     if (m_gatheredLights.size())
         SetSceneLights(device);
 
-    m_root->RenderRecursive(device, sceneRenderPass);
+    m_root->RenderRecursive(device, frustum, sceneRenderPass);
 
     device->EndScenePass();
 }

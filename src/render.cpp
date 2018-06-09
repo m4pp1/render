@@ -234,6 +234,46 @@ private:
     float m_float;
 };
 
+#ifdef TERRAIN_TEST
+class PlaceholderCullableObjects
+{
+public:
+    PlaceholderCullableObjects(Scene& scene)
+    {
+        // from default POV, these are
+        DirectX::XMFLOAT3 pos[] =
+        {
+            { +5, 0, +5 },  // top left
+            { +5, 0, -5 },  // top right
+            { -5, 0, +5 },  // bottom left
+            { -5, 0, -5 },  // bottom right
+        };
+
+        const char* name[]=
+        {
+            "TL",
+            "TR",
+            "BL",
+            "BR",
+        };
+
+        for (int i = 0; i < ARRAY_SIZE(pos); ++i)
+        {
+            int loadFlags = 0;
+            SceneObject* object = scene.Import("models\\cube\\normal\\cube.fbx", loadFlags);
+
+            DirectX::XMMATRIX matrix = DirectX::XMMatrixTranslationFromVector(DirectX::XMLoadFloat3(&pos[i]));
+            object->SetLocalMatrix(matrix);
+            object->SetName(name[i]);
+        }
+    }
+
+    void Update()
+    {
+    }
+};
+#endif
+
 int APIENTRY wWinMain(_In_ HINSTANCE hInstance,
                      _In_opt_ HINSTANCE hPrevInstance,
                      _In_ LPWSTR    lpCmdLine,
@@ -301,6 +341,8 @@ redo:
         ReflectionView reflectionView(&device, lightingConfig);
 
         scene.AddObject(landscapeSceneObject);
+
+        PlaceholderCullableObjects cullables(scene);
 
         device.HACK_EnableGodRays(true);
 #else
@@ -484,6 +526,7 @@ redo:
             scene.Update(dt);
 
             #ifdef TERRAIN_TEST
+            cullables.Update();
             landscapeSceneObject->Update(dt, defaultGlobalLights.GetGlobalLightVector()); // TODO: this shouldn't exist!
             #endif
 

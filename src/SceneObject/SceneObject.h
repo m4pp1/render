@@ -6,6 +6,7 @@ class Device;
 class SceneObject;
 class Resource;
 class Scene;
+class Frustum;
 namespace Resources { SceneObject* CreateInstance(Resource* resource); }
 
 class SceneObject : public AlignedClass
@@ -33,16 +34,19 @@ public:
     void SetName(const std::string& name) { m_name = name; }
 
     void UpdateRecursive(Scene* scene, float dt); // does this even make sense
-    void RenderRecursive(Device* device, const int sceneRenderPass);
+    void RenderRecursive(Device* device, const Frustum* frustum, const int sceneRenderPass);
 
+    // BUG: these don't recurse down, so you only get the bounding for the current object
     const Bounds& GetLocalBounds() const { return m_bounds; }
-    Bounds GetWorldBounds() const { return m_bounds.Transform(m_matrix); }
+    Bounds GetWorldBounds() const { return m_bounds.Transform(GetWorldMatrix()); } // slow!
 
 protected:
     // for Resources
     SceneObject(SceneObject* cloneSource);
     virtual SceneObject* CloneSelf() { return new SceneObject(this); }
     bool IsClone() const { return m_isClone; }
+
+    virtual bool IsVisible(const Frustum* frustum) const; // HACK: virtual until frustum test finalised
 
     virtual void Update(Scene* scene, float dt) {}
     virtual void Render(Device* device, const int sceneRenderPass) {}

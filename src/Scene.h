@@ -5,6 +5,7 @@
 #include "Light/Light.h"
 
 class Device;
+class Frustum;
 
 class Scene
 {
@@ -17,7 +18,7 @@ public:
     void RemoveObject(SceneObject* object);
 
     void Update(float dt);
-    void Render(Device* device, const int sceneRenderPass);
+    void Render(Device* device, Frustum* frustum, const int sceneRenderPass);
 
     Bounds CalcBounds() const;
 

@@ -64,8 +64,9 @@ public:
         if (m_init)
         {
             ret.m_init = true;
-            ret.m_min = DirectX::XMVector4Transform(m_min, matrix);
-            ret.m_max = DirectX::XMVector4Transform(m_max, matrix);
+            // previously used XMVector4Transform() but that relies on .w != 0
+            ret.m_min = DirectX::XMVector3TransformCoord(m_min, matrix);
+            ret.m_max = DirectX::XMVector3TransformCoord(m_max, matrix);
         }
 
         return ret;
@@ -100,6 +101,20 @@ public:
         }
 
         return radius;
+    }
+
+    // taken from https://github.com/matt77hias/MAGE/blob/95b031752f559f40d397f27d47150e93735dfd59/MAGE/Math/src/geometry/bounding_volume.cpp
+    // for use in Frustum tests
+    DirectX::XMVECTOR MinPointAlongNormal(DirectX::XMVECTOR n) const
+    {
+        const DirectX::XMVECTOR control = DirectX::XMVectorGreaterOrEqual(n, DirectX::XMVectorZero());
+        return DirectX::XMVectorSelect(m_max, m_min, control);
+    }
+
+    DirectX::XMVECTOR MaxPointAlongNormal(DirectX::XMVECTOR n) const
+    {
+        const DirectX::XMVECTOR control = DirectX::XMVectorGreaterOrEqual(n, DirectX::XMVectorZero());
+        return DirectX::XMVectorSelect(m_min, m_max, control);
     }
 
 private:

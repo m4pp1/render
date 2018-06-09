@@ -459,6 +459,9 @@
     <ClCompile Include="src\System\Windows\DX8InputJoystick.cpp">
       <Filter>Renderer\System\Windows</Filter>
     </ClCompile>
+    <ClCompile Include="src\Camera\Frustum.cpp">
+      <Filter>Renderer\Camera</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="src\Device.h">
@@ -983,6 +986,9 @@
     </ClInclude>
     <ClInclude Include="src\System\Windows\DX8InputVersion.h">
       <Filter>Renderer\System\Windows</Filter>
+    </ClInclude>
+    <ClInclude Include="src\Camera\Frustum.h">
+      <Filter>Renderer\Camera</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>

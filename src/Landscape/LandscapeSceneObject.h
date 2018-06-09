@@ -35,6 +35,8 @@ public:
     const DirectX::XMFLOAT3& GetSunPosition() const { return m_sunPosition; }
     float           GetSeaLevel() const;
 
+    virtual bool    IsVisible(const Frustum* frustum) const { return true; } // HACK: virtual until frustum test finalised
+
 private:
     void            RenderSky(Device* device);
     void            RenderTerrain(Device* device, bool seaClip);
