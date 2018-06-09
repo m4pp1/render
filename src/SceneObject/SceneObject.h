@@ -46,7 +46,7 @@ protected:
     virtual SceneObject* CloneSelf() { return new SceneObject(this); }
     bool IsClone() const { return m_isClone; }
 
-    virtual bool IsVisible(const Frustum* frustum) const; // HACK: virtual until frustum test finalised
+    bool IsVisible(const Frustum* frustum) const;
 
     virtual void Update(Scene* scene, float dt) {}
     virtual void Render(Device* device, const int sceneRenderPass) {}

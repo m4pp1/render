@@ -117,6 +117,12 @@ void LandscapeSceneObject::Update(const float dt, const DirectX::XMFLOAT3& globa
     m_matrix = DirectX::XMMatrixScaling(m_scale, m_heightScale, m_scale); // y is weird, surely this would be more useful as: m_scale * m_heightScale
     ReflectionView::Landscape_SetVars(GetSeaLevel(), m_matrix);
 
+    float xzHalf = m_scale / 2.0f;
+    float yHalf = m_heightScale / 2.0f;
+    m_bounds.Set(
+        DirectX::XMLoadFloat3(&DirectX::XMFLOAT3(-xzHalf, -yHalf, -xzHalf)),
+        DirectX::XMLoadFloat3(&DirectX::XMFLOAT3(+xzHalf, +yHalf, +xzHalf)));
+
     m_water->Update(dt);
 
     DirectX::XMFLOAT3 pos(globalLightVector);

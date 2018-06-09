@@ -16,6 +16,7 @@ public:
 
     void Set(const DirectX::XMVECTOR bmin, const DirectX::XMVECTOR bmax)
     {
+        m_init = true;
         m_min = bmin;
         m_max = bmax;
     }
