@@ -14,6 +14,7 @@
 #include "State/BlendState.h"
 #include "State/DepthStencilState.h"
 #include "State/RasteriserState.h"
+#include <DirectXMath.h>
 
 namespace Text
 {
@@ -222,6 +223,8 @@ namespace Text
     {
         DirectX::XMMATRIX matrix = g_inverseViewMatrix;
         matrix.r[3] = pos;
+
+        assertm(DirectX::XMVectorGetW(pos) != 0, "text with .w==0 will not be visible");
 
         matrix = DirectX::XMMatrixMultiply(matrix, g_viewPerspMatrix);
 
