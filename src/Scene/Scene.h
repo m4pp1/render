@@ -6,6 +6,7 @@
 
 class Device;
 class Frustum;
+class ResourceParams;
 
 class Scene
 {
@@ -13,7 +14,7 @@ public:
     Scene();
     ~Scene();
 
-    SceneObject* Import(const char* filename, unsigned int resourceLoadFlags = 0);
+    SceneObject* Import(const char* filename, const ResourceParams& params);
     void AddObject(SceneObject* object);
     void RemoveObject(SceneObject* object);
 

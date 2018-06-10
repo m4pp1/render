@@ -70,7 +70,7 @@ void Scene::RemoveObject(SceneObject* object)
     m_root->RemoveChild(object);
 }
 
-SceneObject* Scene::Import(const char* filename, unsigned int resourceLoadFlags)
+SceneObject* Scene::Import(const char* filename, const ResourceParams& params)
 {
     struct SceneDump
     {
@@ -89,7 +89,7 @@ SceneObject* Scene::Import(const char* filename, unsigned int resourceLoadFlags)
         }
     };
 
-    Resource* resource = Resources::Load(filename, resourceLoadFlags);
+    Resource* resource = Resources::Load(filename, params);
     SceneObject* ret = NULL;
 
     size_t numInstancesToLoad = SceneDebug_CreateMultipleInstances ? 2 : 1;

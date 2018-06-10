@@ -1,6 +1,7 @@
 // TODO: multiple material support (involves splitting tris by material, then generating unique vertices per mesh)
 
 #include "stdafx.h"
+#include "Loader/PSK/PSKLoader.h"
 #include "SceneObject/SceneObject.h"
 #include "DebugUtil/Log.h"
 #include "Mesh/Mesh.h"
@@ -134,7 +135,7 @@ void BuildBiNormalsAndTangents(const std::vector<VPoint>& pointNormals, std::vec
     }
 }
 
-void ImportPSK(const char* filename, SceneObject* attachObject)
+void ImportPSK(const char* filename, const ResourceParams& params, SceneObject* attachObject)
 {
     FILE* fin;
     errno_t error = fopen_s(&fin, filename, "rb");

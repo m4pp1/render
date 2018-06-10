@@ -259,8 +259,8 @@ public:
 
         for (int i = 0; i < ARRAY_SIZE(pos); ++i)
         {
-            int loadFlags = 0;
-            SceneObject* object = scene.Import("models\\cube\\normal\\cube.fbx", loadFlags);
+            ResourceParams params(0);
+            SceneObject* object = scene.Import("models\\cube\\normal\\cube.fbx", params);
 
             DirectX::XMMATRIX matrix = DirectX::XMMatrixTranslationFromVector(DirectX::XMLoadFloat3(&pos[i]));
             object->SetLocalMatrix(matrix);
@@ -354,11 +354,11 @@ redo:
 
         if (strstr(name, "duck"))
         {
-            loadFlags = Resources::LoadFlags_NoLights; CameraInput::SetRot(DirectX::XMFLOAT3(-2.86f, 0, 0.38f)); CameraInput::SetZoom(1.56f); ambient = 0.01f;
+            loadFlags = ResourceParams::LoadFlags_NoLights; CameraInput::SetRot(DirectX::XMFLOAT3(-2.86f, 0, 0.38f)); CameraInput::SetZoom(1.56f); ambient = 0.01f;
         }
         else if (strstr(name, "bob.md5mesh"))
         {
-            loadFlags = Resources::LoadFlags_NoLights; CameraInput::SetZoom(50.0f);
+            loadFlags = ResourceParams::LoadFlags_NoLights; CameraInput::SetZoom(50.0f);
         }
         else if (strstr(name, "ladybug"))
         {
@@ -390,7 +390,8 @@ redo:
             ambient = 0.3f;
         }
 
-        scene.Import(name, loadFlags);
+        ResourceParams params(loadFlags);
+        scene.Import(name, params);
 
         if (!strcmp(name, "models\\witcher3\\triss1_w2mesh\\body_01_wa__triss.w2mesh"))
         {

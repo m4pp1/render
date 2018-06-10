@@ -23,12 +23,12 @@
 
 //#define DEBUG_ADD_ALL_ASSIMP_VIEWER_FLAGS
 
-SceneObject* CreateSceneObject(const aiScene* srcScene, const aiNode* srcNode, SceneObject* sceneObjectParent, unsigned int resourceLoadFlags)
+SceneObject* CreateSceneObject(const aiScene* srcScene, const aiNode* srcNode, SceneObject* sceneObjectParent, const ResourceParams& params)
 {
     const aiLight* srcLight = FindLightInScene(srcScene, srcNode->mName);
     SceneObject* dstSceneObject;
 
-    if ((srcLight) && ((resourceLoadFlags & Resources::LoadFlags_NoLights) == 0))
+    if ((srcLight) && ((params.m_loadFlags & ResourceParams::LoadFlags_NoLights) == 0))
         dstSceneObject = CreateLight(srcNode, srcLight);
     else
         dstSceneObject = new SceneObject();
@@ -41,7 +41,7 @@ SceneObject* CreateSceneObject(const aiScene* srcScene, const aiNode* srcNode, S
     return dstSceneObject;
 }
 
-void RecursiveImport(const char* filename, const aiScene* srcScene, const aiNode* srcNode, SceneObject* dstParent, unsigned int resourceLoadFlags)
+void RecursiveImport(const char* filename, const aiScene* srcScene, const aiNode* srcNode, SceneObject* dstParent, const ResourceParams& params)
 {
     DirectX::XMMATRIX dstMatrix = AssImpGetNodeLocalMatrix(srcNode);
     dstParent->SetLocalMatrix(dstMatrix);
@@ -97,13 +97,13 @@ void RecursiveImport(const char* filename, const aiScene* srcScene, const aiNode
         }
 
         const aiNode* srcChild = srcNode->mChildren[i];
-        SceneObject* dstChild = CreateSceneObject(srcScene, srcChild, dstParent, resourceLoadFlags);
+        SceneObject* dstChild = CreateSceneObject(srcScene, srcChild, dstParent, params);
 
-        RecursiveImport(filename, srcScene, srcChild, dstChild, resourceLoadFlags);
+        RecursiveImport(filename, srcScene, srcChild, dstChild, params);
     }
 }
 
-void AssImpLoadScene(const char* filename, SceneObject* attachObject, unsigned int resourceLoadFlags)
+void AssImpLoadScene(const char* filename, const ResourceParams& params, SceneObject* attachObject)
 {
     AssImpLoaderHack_Set(filename);
 
@@ -147,7 +147,7 @@ void AssImpLoadScene(const char* filename, SceneObject* attachObject, unsigned i
     }
     else
     {
-        RecursiveImport(filename, scene, scene->mRootNode, attachObject, resourceLoadFlags);
+        RecursiveImport(filename, scene, scene->mRootNode, attachObject, params);
 
         //AssImpLoadLights(scene, attachObject);
 

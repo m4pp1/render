@@ -33,7 +33,6 @@ public:
         : SceneObject(cloneSource)
         , m_isMaster(false)
     {
-
     }
 
     // important: public method
@@ -49,13 +48,15 @@ private:
 class Resource
 {
 public:
-    Resource(const std::string& name)
+    Resource(const std::string& name, const ResourceParams& params)
         :   m_name(name)
+        ,   m_params(params)
         ,   m_master(new SceneObjectRoot)
         ,   m_loadedRefCount(1)
     {
         m_master->SetName(name);
     }
+
     ~Resource()
     {
         assert(m_instancedClones.size() == 0); // everthing should have been deleted from the Scene by the time we get here
@@ -63,6 +64,7 @@ public:
     }
 
     std::string m_name;
+    ResourceParams m_params;
     SceneObjectRoot* m_master;
     unsigned int m_loadedRefCount;
     typedef std::vector<SceneObject*> InstanceVector;
@@ -86,12 +88,12 @@ namespace Resources
         g_resources.clear();
     }
 
-    Resource* Load(const char* filename, unsigned int resourceLoadFlags)
+    Resource* Load(const char* filename, const ResourceParams& params)
     {
         for (ResourceVector::iterator iter = g_resources.begin(); iter != g_resources.end(); ++iter)
         {
             Resource* resource = *iter;
-            if (resource->m_name == filename)
+            if (resource->m_name == filename && resource->m_params.Matches(params))
             {
                 resource->m_loadedRefCount++;
                 return resource;
@@ -106,14 +108,14 @@ namespace Resources
             name.append(".");
             name.append(ext);
 
-            Resource* resource = new Resource(filename);
+            Resource* resource = new Resource(filename, params);
 
             if (!strcmp(ext.c_str(), "psk"))
-                ImportPSK(name.c_str(), resource->m_master);
+                ImportPSK(name.c_str(), params, resource->m_master);
             else if (!strcmp(ext.c_str(), "w2mesh") || !strcmp(ext.c_str(), "w2mi"))
-                ImportW2Mesh(name.c_str(), resource->m_master);
+                ImportW2Mesh(name.c_str(), params, resource->m_master);
             else
-                AssImpLoadScene(name.c_str(), resource->m_master, resourceLoadFlags);
+                AssImpLoadScene(name.c_str(), params, resource->m_master);
 
             FileSystem::PopCWD();
 

@@ -1,5 +1,6 @@
 // mostly sourced from W2ENT_QT: The Witcher 3D models converter
 #include "stdafx.h"
+#include "Loader/W2Mesh/W2MeshLoader.h"
 #include "DebugUtil/Log.h"
 #include "Loader/W2Mesh/W2MeshCommon.h"
 #include "Loader/W2Mesh/W2MeshMaterial.h"
@@ -189,7 +190,7 @@ Material* ImportW2MIMaterial(const char* filename)
 }
 
 // bool CW3ENTMeshFileLoader::W3_load(io::IReadFile* file)
-void ImportW2Mesh(const char* filename, SceneObject* attachObject)
+void ImportW2Mesh(const char* filename, const ResourceParams& params, SceneObject* attachObject)
 {
     W2MeshLoader loader(filename, attachObject);
 
