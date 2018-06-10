@@ -8,7 +8,7 @@
 #include "System/Input.h"
 #include "System/Timer.h"
 #include "Device.h"
-#include "Scene.h"
+#include "Scene/Scene.h"
 #include "Camera/Camera.h"
 #include "Camera/CameraInput.h"
 #include "Tweak/Tweak.h"

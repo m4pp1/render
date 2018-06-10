@@ -2,8 +2,8 @@
 #include "View/View.h"
 #include "View/ViewLighting.h"
 #include "Camera/Frustum.h"
-#include "Scene.h"
-#include "SceneRenderPass.h"
+#include "Scene/Scene.h"
+#include "Scene/SceneRenderPass.h"
 #include "Device.h"
 
 void View::Render(Device* device, Camera* camera, Scene& scene, const ViewLighting& viewLighting)

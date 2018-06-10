@@ -1,7 +1,6 @@
 #include "stdafx.h"
 #include "SceneObject/LightSceneObject.h"
-
-#include "Scene.h"
+#include "Scene/Scene.h"
 
 LightSceneObject::LightSceneObject(const Light& light)
     :   SceneObject()

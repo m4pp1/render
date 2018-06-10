@@ -146,6 +146,9 @@
     <Filter Include="Renderer\View">
       <UniqueIdentifier>{c930c64e-91af-49de-a0bd-25bce452347f}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Renderer\Scene">
+      <UniqueIdentifier>{01c36ccc-c279-43f7-bed2-6942909e98c5}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <Text Include="ReadMe.txt" />
@@ -174,9 +177,6 @@
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="src\Device.cpp">
-      <Filter>Renderer</Filter>
-    </ClCompile>
-    <ClCompile Include="src\Scene.cpp">
       <Filter>Renderer</Filter>
     </ClCompile>
     <ClCompile Include="src\SceneObject\SceneObject.cpp">
@@ -444,9 +444,6 @@
     <ClCompile Include="src\Landscape\LandscapeSceneObject.cpp">
       <Filter>Renderer\Landscape</Filter>
     </ClCompile>
-    <ClCompile Include="src\SceneRenderPass.cpp">
-      <Filter>Renderer</Filter>
-    </ClCompile>
     <ClCompile Include="src\Texture\TextureSetup.cpp">
       <Filter>Renderer\Texture</Filter>
     </ClCompile>
@@ -461,6 +458,12 @@
     </ClCompile>
     <ClCompile Include="src\Camera\Frustum.cpp">
       <Filter>Renderer\Camera</Filter>
+    </ClCompile>
+    <ClCompile Include="src\Scene\Scene.cpp">
+      <Filter>Renderer\Scene</Filter>
+    </ClCompile>
+    <ClCompile Include="src\Scene\SceneRenderPass.cpp">
+      <Filter>Renderer\Scene</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
@@ -565,9 +568,6 @@
     </ClInclude>
     <ClInclude Include="src\contrib\assimp\include\version.h">
       <Filter>contrib\assimp\include</Filter>
-    </ClInclude>
-    <ClInclude Include="src\Scene.h">
-      <Filter>Renderer</Filter>
     </ClInclude>
     <ClInclude Include="src\SceneObject\SceneObject.h">
       <Filter>Renderer\SceneObject</Filter>
@@ -960,9 +960,6 @@
     <ClInclude Include="src\View\ViewLighting.h">
       <Filter>Renderer\View</Filter>
     </ClInclude>
-    <ClInclude Include="src\SceneRenderPass.h">
-      <Filter>Renderer</Filter>
-    </ClInclude>
     <ClInclude Include="src\View\ReflectionView.h">
       <Filter>Renderer\View</Filter>
     </ClInclude>
@@ -989,6 +986,12 @@
     </ClInclude>
     <ClInclude Include="src\Camera\Frustum.h">
       <Filter>Renderer\Camera</Filter>
+    </ClInclude>
+    <ClInclude Include="src\Scene\Scene.h">
+      <Filter>Renderer\Scene</Filter>
+    </ClInclude>
+    <ClInclude Include="src\Scene\SceneRenderPass.h">
+      <Filter>Renderer\Scene</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>

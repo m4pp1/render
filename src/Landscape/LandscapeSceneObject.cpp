@@ -11,7 +11,7 @@
 #include "State/DepthStencilState.h"
 #include "Mesh/UnitSphere.h"
 #include "System/FileSystem.h"
-#include "SceneRenderPass.h"
+#include "Scene/SceneRenderPass.h"
 #include "View/ReflectionView.h"
 #include "Device.h"
 
