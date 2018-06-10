@@ -390,6 +390,9 @@ void Device::CreateSwapChain(HWND hWnd)
         {
             d3dInfoQueue->SetBreakOnSeverity(D3D11_MESSAGE_SEVERITY_CORRUPTION, true);
             d3dInfoQueue->SetBreakOnSeverity(D3D11_MESSAGE_SEVERITY_ERROR, true);
+            #ifdef DEBUG_BREAK_ON_WARNING
+            d3dInfoQueue->SetBreakOnSeverity(D3D11_MESSAGE_SEVERITY_WARNING, true);
+            #endif
 
             d3dInfoQueue->Release();
         }
@@ -1324,7 +1327,10 @@ ShaderCode* Device::Compile(const ShaderCodeSetup& setup, LightingConfig* overri
     {
         // apply engine-wide defines
         #ifdef DEFERRED_LIGHTING
-        AddShaderDefineToVector(engineDefines, "DEFERRED_LIGHTING", "1");
+        if (setup.HasDefine("PREVENT_DEFERRED_LIGHTING"))
+            ; // workaround for ResourceParams::LoadFlags_ForceTransparent
+        else
+            AddShaderDefineToVector(engineDefines, "DEFERRED_LIGHTING", "1");
         #endif
 
         #ifdef DEFERRED_LIGHTING_DEBUG_POS_BUFFER

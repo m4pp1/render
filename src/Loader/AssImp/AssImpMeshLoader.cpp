@@ -77,8 +77,6 @@ Mesh* AssImpLoadMesh(const struct aiMesh* mesh, const ResourceParams& params, co
     ShaderCodeSetup vertexSetup(ShaderType_Vertex, "SimpleVertex.hlsl");
     ShaderCodeSetup pixelSetup(ShaderType_Pixel, "SimplePixel.hlsl");
 
-    params.ApplyToShaderCodeSetup(vertexSetup, pixelSetup);
-
     AddMaterialSlotDefinesIfPresent("DIFFUSE_TEXTURE", material->GetMaterialSlotData(MaterialSlotID_Diffuse0), mesh, vertexSetup, pixelSetup);
 
     pixelSetup.AddDefine("AMBIENT_LIGHTING", "1");
@@ -131,6 +129,9 @@ Mesh* AssImpLoadMesh(const struct aiMesh* mesh, const ResourceParams& params, co
 
     if (hasBones)
         vertexSetup.AddDefine("SKINNING", "1");
+
+    // apply params, now everything else is done
+    params.ApplyToShaderCodeSetup(vertexSetup, pixelSetup);
 
     Device* device = Device::Get();
 

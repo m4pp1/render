@@ -7,6 +7,7 @@
 #include "DebugUtil/Log.h"
 #include "Loader/AssImp/AssImpLoaderHacks.h"
 #include "System/FileSystem.h"
+#include "Resources/ResourceParams.h"
 
 #include "contrib/assimp/include/material.h"
 
@@ -59,10 +60,13 @@ MaterialSlotID Convert(const aiTextureType textureType, const size_t index)
     return num_MaterialSlotID;
 }
 
-Material* AssImpLoadMaterial(aiMaterial* data, const std::string& name)
+Material* AssImpLoadMaterial(aiMaterial* data, const std::string& name, const ResourceParams& params)
 {
     MaterialSetup materialSetup;
     materialSetup.m_name = name;
+
+    // TODO: copy me to other loaders
+    params.ApplyToMaterialSetup(materialSetup);
 
     // *some* materials specify a name
     aiString materialName;

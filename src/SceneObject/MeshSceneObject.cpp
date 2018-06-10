@@ -3,6 +3,7 @@
 #include "Scene/SceneRenderPass.h"
 #include "Mesh/Animation/Instance/MeshAnimator.h"
 #include "Mesh/Mesh.h"
+#include "Material/Material.inl"
 
 const bool MeshSceneObjectDebug_RenderSkeleton = 0; // individual flags are inside Skeleton.cpp
 
@@ -41,7 +42,10 @@ void MeshSceneObject::Update(Scene* scene, float dt)
 
 bool MeshSceneObject::Render(Device* device, const DirectX::XMMATRIX& worldMatrix, const int sceneRenderPass)
 {
-    if (sceneRenderPass == SceneRenderPass_Opaque)
+    Material* material = m_mesh->GetMaterial();
+    SceneRenderPass wantedPass = (SceneRenderPass)material->GetSceneRenderPass();
+
+    if (sceneRenderPass == wantedPass)
     {
         if (m_meshAnimator)
         {

@@ -36,6 +36,7 @@ public:
 
     const AnimationSet* GetAnimationSet() const { return m_animationSet; }
     const Bounds& GetBounds() const { return m_bounds; }
+    Material* GetMaterial() { return m_material; }
 
 private:
     VertexBuffer* m_vertexBuffer;

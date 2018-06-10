@@ -1,5 +1,6 @@
 #pragma once
 #include "Material/Material.h"
+#include "Scene/SceneRenderPass.h"
 #include "Device.h"
 
 inline void Material::UpdateConstantBufferDataFromCache()
@@ -22,6 +23,15 @@ inline void Material::UpdateConstantBufferDataFromCache()
     }
 }
 
+inline const int Material::GetSceneRenderPass() const
+{
+    // force into transparent pass if blend state set to alpha
+    if (m_blendState == Blend_Alpha)
+        return SceneRenderPass_Transparent;
+
+    return SceneRenderPass_Opaque;
+}
+
 inline void Material::PreRender(Device* device)
 {
     RasteriserOptions rop = ROP_Default;
@@ -30,7 +40,8 @@ inline void Material::PreRender(Device* device)
         rop = ROP_Debug;
     #endif
 
-    device->PushRasteriserState(m_rasteriserState[rop][m_cullMode]);
+    device->PushBlendState(m_blendStates[m_blendState]);
+    device->PushRasteriserState(m_rasteriserStates[rop][m_cullMode]);
     device->SetVertexConstantBuffer(Device::VertexConstantBufferID_PerObjectMaterial, m_vertexConstantBuffer);
     device->SetPixelConstantBuffer(Device::PixelConstantBufferID_PerObjectMaterial, m_pixelConstantBuffer);
 }
@@ -38,4 +49,5 @@ inline void Material::PreRender(Device* device)
 inline void Material::PostRender(Device* device)
 {
     device->PopRasteriserState();
+    device->PopBlendState();
 }

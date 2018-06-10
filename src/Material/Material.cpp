@@ -4,10 +4,12 @@
 #include "Texture/Texture.h"
 #include "Texture/TextureSampler.h"
 #include "State/RasteriserState.h"
+#include "State/BlendState.h"
 #include "Buffer/ConstantBuffer.h"
 #include "Device.h"
 
-RasteriserState* Material::m_rasteriserState[num_ROP][num_CullMode];
+RasteriserState*    Material::m_rasteriserStates[num_ROP][num_CullMode];
+BlendState*         Material::m_blendStates[2];
 
 void Material::StaticInit(Device* device)
 {
@@ -18,27 +20,37 @@ void Material::StaticInit(Device* device)
 
         sprintf_s(resName, "Material-CullMode%d-Default", cull);
         rasteriserStateSetup.m_cullMode = (CullMode)cull;
-        m_rasteriserState[ROP_Default][cull] = device->CreateRasteriserState(ResourceName(resName), rasteriserStateSetup);
+        m_rasteriserStates[ROP_Default][cull] = device->CreateRasteriserState(ResourceName(resName), rasteriserStateSetup);
 
         #ifdef MATERIAL_CREATE_DEBUG_ROP
         sprintf_s(resName, "Material-CullMode%d-Wireframe", cull);
         rasteriserStateSetup.m_wireframe = true;
-        m_rasteriserState[ROP_Debug][cull] = device->CreateRasteriserState(ResourceName(resName), rasteriserStateSetup);
+        m_rasteriserStates[ROP_Debug][cull] = device->CreateRasteriserState(ResourceName(resName), rasteriserStateSetup);
         #endif
     }
+
+    BlendStateSetup blendStateSetup;
+    m_blendStates[Blend_Default] = device->CreateBlendState(ResourceName("Material-BlendState0"), blendStateSetup);
+
+    blendStateSetup.AlphaBlend = true;
+    m_blendStates[Blend_Alpha] = device->CreateBlendState(ResourceName("Material-BlendState1"), blendStateSetup);
 }
 
 void Material::StaticDone()
 {
     for (int cull = 0; cull < num_CullMode; ++cull)
         for (unsigned int rop = 0; rop < num_ROP; ++rop)
-            delete m_rasteriserState[rop][cull];
+            delete m_rasteriserStates[rop][cull];
+
+    for (int i = 0; i < num_Blend; ++i)
+        delete m_blendStates[i];
 }
 
 Material::Material(const MaterialSetup& setup)
     :   m_name(setup.m_name)
     ,   m_refCount(1)
     ,   m_cullMode(setup.m_cullMode)
+    ,   m_blendState(setup.m_forceTransparent ? Blend_Alpha : Blend_Default)
 {
     Device* device = Device::Get();
 

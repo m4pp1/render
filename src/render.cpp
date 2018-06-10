@@ -245,7 +245,7 @@ public:
         DirectX::XMFLOAT3 pos[] =
         {
             { +5, 0, +5 },  // top left
-#if 0
+#if 1
             { +5, 0, -5 },  // top right
             { -5, 0, +5 },  // bottom left
             { -5, 0, -5 },  // bottom right
@@ -269,6 +269,7 @@ public:
             scene.AddObject(wrapper);
 
             ResourceParams params;
+            params.SetFlags(ResourceParams::LoadFlags_ForceTransparent);
             params.AddPixelShaderDefine(ShaderDefine("OBJECT_FADE", ""));
             params.SetAttachObject(wrapper);
 

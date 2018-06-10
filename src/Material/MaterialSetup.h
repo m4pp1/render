@@ -21,9 +21,11 @@ struct MaterialSetup
 {
     MaterialSetup()
         :   m_cullMode(CullMode_Back)
+        ,   m_forceTransparent(false)
     {
     }
 
     std::string                 m_name;
     CullMode                    m_cullMode;
+    bool                        m_forceTransparent;
 };

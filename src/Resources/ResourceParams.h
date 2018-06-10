@@ -2,12 +2,14 @@
 #include "Shader/ShaderCodeSetup.h"
 
 class SceneObject;
+struct MaterialSetup;
 
 class ResourceParams
 {
 public:
     static const unsigned int LoadFlags_Default     = 0;
     static const unsigned int LoadFlags_NoLights    = 1;
+    static const unsigned int LoadFlags_ForceTransparent = 2;
 
     ResourceParams()
         : m_loadFlags(0)
@@ -27,6 +29,7 @@ public:
     void AddPixelShaderDefine(const ShaderDefine& define) { m_pixelShaderDefines.push_back(define); }
 
     void ApplyToShaderCodeSetup(ShaderCodeSetup& vertex, ShaderCodeSetup& pixel) const;
+    void ApplyToMaterialSetup(MaterialSetup& materialSetup) const;
 
 private:
     int m_loadFlags;

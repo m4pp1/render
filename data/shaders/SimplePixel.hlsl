@@ -264,7 +264,7 @@ void main(PS_INPUT Input, out PS_OUTPUT Output)
     #endif
 
     #ifdef OBJECT_FADE 
-    colour.rgb *= g_fade;//colour.a *= g_fade;
+    colour.a *= g_fade;//colour.rgb *= g_fade;
     #endif
 
 #ifdef DEFERRED_LIGHTING

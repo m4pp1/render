@@ -6,6 +6,7 @@
 
 struct MaterialSetup;
 class RasteriserState;
+class BlendState;
 class ConstantBuffer;
 
 class Material
@@ -48,6 +49,8 @@ public:
     PixelConstantBufferData*    GetPixelConstantBufferCache() { return &m_pixelConstantBufferCache; }
     void                        UpdateConstantBufferDataFromCache();
 
+    const int                   GetSceneRenderPass() const;
+
     void                        PreRender(Device* device);  // set states
     void                        PostRender(Device* device); // restore state
 
@@ -72,13 +75,23 @@ private:
         num_ROP
     };
 
+    enum BlendStates
+    {
+        Blend_Default,
+        Blend_Alpha,
+
+        num_Blend
+    };
+
 protected:
-    static RasteriserState*     m_rasteriserState[num_ROP][num_CullMode];
+    static RasteriserState*     m_rasteriserStates[num_ROP][num_CullMode];
+    static BlendState*          m_blendStates[num_Blend];
 
     MaterialSlotData            m_materialSlotData[num_MaterialSlotID];
     ConstantBuffer*             m_vertexConstantBuffer;
     ConstantBuffer*             m_pixelConstantBuffer;
     CullMode                    m_cullMode;
+    int                         m_blendState;
 
     VertexConstantBufferData    m_vertexConstantBufferCache;
     PixelConstantBufferData     m_pixelConstantBufferCache;

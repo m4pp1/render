@@ -1,5 +1,6 @@
 #include "stdafx.h"
 #include "Resources/ResourceParams.h"
+#include "Material/MaterialSetup.h"
 
 bool ResourceParams::Matches(const ResourceParams& other) const
 {
@@ -16,4 +17,13 @@ void ResourceParams::ApplyToShaderCodeSetup(ShaderCodeSetup& vertex, ShaderCodeS
 
     for (ShaderDefineVector::const_iterator iter = m_pixelShaderDefines.begin(); iter != m_pixelShaderDefines.end(); ++iter)
         pixel.AddDefine(iter->name.c_str(), iter->definition.c_str());
+
+    if (m_loadFlags & ResourceParams::LoadFlags_ForceTransparent)
+        pixel.AddDefine("PREVENT_DEFERRED_LIGHTING", "");
+}
+
+void ResourceParams::ApplyToMaterialSetup(MaterialSetup& materialSetup) const
+{
+    if (m_loadFlags & ResourceParams::LoadFlags_ForceTransparent)
+        materialSetup.m_forceTransparent = true;
 }
