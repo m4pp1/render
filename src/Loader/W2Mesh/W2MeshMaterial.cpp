@@ -12,7 +12,7 @@
 #include "Texture/Texture.h"
 
 //
-void ProcessTexture(Material* material, char* type, char* textureName)
+void ProcessTexture(const LoadContext& ctx, Material* material, char* type, char* textureName)
 {
     std::string filename = textureName;
 
@@ -36,7 +36,7 @@ void ProcessTexture(Material* material, char* type, char* textureName)
     }
     else
     {
-        xbm = ImportXBM(filename.c_str()); // note: will return a cloned (addref'd) Texture
+        xbm = ImportXBM(filename.c_str(), *ctx.resourceParams); // note: will return a cloned (addref'd) Texture
         assertm(xbm, "failed importing xbm file: %s", filename.c_str());
         filename = xbm->GetName();
     }
@@ -125,7 +125,7 @@ Material* ProcessIMaterial(const LoadContext& ctx, int materialIndex)
             assert(texID < ctx.nameTable.files.size());
 
             char* filename = ctx.nameTable.files[texID];
-            ProcessTexture(material, chan, filename);
+            ProcessTexture(ctx, material, chan, filename);
 
             Log("- %s: %s\n", chan, filename);
         }

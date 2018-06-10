@@ -258,6 +258,10 @@ void main(PS_INPUT Input, out PS_OUTPUT Output)
     colour *= Input.vColour;
     #endif
 
+    #ifdef PROOF_OF_CONCEPT_RESOURCE_PARAM
+    colour *= float4(1, 0, 0, 1);
+    #endif
+
 #ifdef DEFERRED_LIGHTING
     //
     // deferred lighting

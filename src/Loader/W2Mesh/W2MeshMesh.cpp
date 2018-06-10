@@ -364,6 +364,8 @@ bool ReadMesh(const LoadContext& ctx, const CookedData& cookedData, const MeshIn
     ShaderCodeSetup vertexSetup(ShaderType_Vertex, "SimpleVertex.hlsl");
     ShaderCodeSetup pixelSetup(ShaderType_Pixel, "SimplePixel.hlsl");
 
+    ctx.resourceParams->ApplyToShaderCodeSetup(vertexSetup, pixelSetup);
+
     vertexSetup.AddTextureDefines("DIFFUSE_TEXTURE", 0);
     pixelSetup.AddTextureDefines("DIFFUSE_TEXTURE", 0);
 
@@ -511,7 +513,7 @@ void ProcessMaterials(const LoadContext& ctx, std::vector<Material*>& materials)
             localFilename.append(".");
             localFilename.append(ext);
 
-            Material* material = ImportW2MIMaterial(localFilename.c_str());
+            Material* material = ImportW2MIMaterial(localFilename.c_str(), *ctx.resourceParams);
             assertm(material, "failed importing material file: %s", localFilename.c_str());
 
             materials.push_back(material);

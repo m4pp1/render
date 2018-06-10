@@ -2,6 +2,7 @@
 #include "stdafx.h"
 #include "System/Types.h"
 
+class ResourceParams;
 class SceneObject;
 
 struct NameTable
@@ -19,6 +20,7 @@ struct LoadContext
     const char*     filename;
     FILE*           fin;
     NameTable       nameTable;
+    const ResourceParams* resourceParams;
     SceneObject*    attachObject;
 };
 

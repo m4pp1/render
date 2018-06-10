@@ -254,6 +254,8 @@ void ImportPSK(const char* filename, const ResourceParams& params, SceneObject* 
     ShaderCodeSetup vertexSetup(ShaderType_Vertex, "SimpleVertex.hlsl");
     ShaderCodeSetup pixelSetup(ShaderType_Pixel, "SimplePixel.hlsl");
 
+    params.ApplyToShaderCodeSetup(vertexSetup, pixelSetup);
+
     if (mats.size())
     {
         vertexSetup.AddTextureDefines("DIFFUSE_TEXTURE", 0);

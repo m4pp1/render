@@ -13,6 +13,7 @@
 #include "Material/MaterialManager.h"
 #include "Mesh/Animation/Skeleton.h"
 #include "Mesh/Animation/Instance/MeshAnimator.h"
+#include "Resources/ResourceParams.h"
 
 #include "contrib/assimp/include/mesh.h"
 #include "contrib/assimp/include/material.h"
@@ -39,7 +40,7 @@ void AddMaterialSlotDefinesIfPresent(const char* name, const MaterialSlotData* s
     }
 }
 
-Mesh* AssImpLoadMesh(const struct aiMesh* mesh, const struct aiMaterial* srcMaterial, Material* material, const struct aiScene* srcScene, const struct aiNode* meshNode)
+Mesh* AssImpLoadMesh(const struct aiMesh* mesh, const ResourceParams& params, const struct aiMaterial* srcMaterial, Material* material, const struct aiScene* srcScene, const struct aiNode* meshNode)
 {
     if (AssImpLoaderHack_Get() == ClaraCubeWithDuplicatedVertices)
         const_cast<aiMesh*>(mesh)->mNumVertices = 24; // hack for cube.fbx
@@ -75,6 +76,8 @@ Mesh* AssImpLoadMesh(const struct aiMesh* mesh, const struct aiMaterial* srcMate
     // the return is then refcounted using something easy to automatically release
     ShaderCodeSetup vertexSetup(ShaderType_Vertex, "SimpleVertex.hlsl");
     ShaderCodeSetup pixelSetup(ShaderType_Pixel, "SimplePixel.hlsl");
+
+    params.ApplyToShaderCodeSetup(vertexSetup, pixelSetup);
 
     AddMaterialSlotDefinesIfPresent("DIFFUSE_TEXTURE", material->GetMaterialSlotData(MaterialSlotID_Diffuse0), mesh, vertexSetup, pixelSetup);
 

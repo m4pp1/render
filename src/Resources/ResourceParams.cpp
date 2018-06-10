@@ -1,0 +1,19 @@
+#include "stdafx.h"
+#include "Resources/ResourceParams.h"
+
+bool ResourceParams::Matches(const ResourceParams& other) const
+{
+    return
+        m_loadFlags == other.m_loadFlags &&
+        m_vertexShaderDefines == other.m_vertexShaderDefines &&
+        m_pixelShaderDefines == other.m_pixelShaderDefines;
+}
+
+void ResourceParams::ApplyToShaderCodeSetup(ShaderCodeSetup& vertex, ShaderCodeSetup& pixel) const
+{
+    for (ShaderDefineVector::const_iterator iter = m_vertexShaderDefines.begin(); iter != m_vertexShaderDefines.end(); ++iter)
+        vertex.AddDefine(iter->name.c_str(), iter->definition.c_str());
+
+    for (ShaderDefineVector::const_iterator iter = m_pixelShaderDefines.begin(); iter != m_pixelShaderDefines.end(); ++iter)
+        pixel.AddDefine(iter->name.c_str(), iter->definition.c_str());
+}

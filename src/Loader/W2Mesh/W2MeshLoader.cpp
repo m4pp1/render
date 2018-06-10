@@ -39,7 +39,7 @@ struct MeshRoot
 class W2MeshLoader
 {
 public:
-    W2MeshLoader(const char* filename, SceneObject* attachObject)
+    W2MeshLoader(const char* filename, const ResourceParams& params, SceneObject* attachObject)
     {
         FILE* fin;
 
@@ -52,6 +52,7 @@ public:
 
             LoadContext ctx;
             ctx.attachObject = attachObject;
+            ctx.resourceParams = &params;
             ctx.filename = filename;
             ctx.fin = fin;
             ctx.nameTable.Load(
@@ -150,9 +151,9 @@ private:
     std::vector<Texture*> m_textures;
 };
 
-Texture* ImportXBM(const char* filename)
+Texture* ImportXBM(const char* filename, const ResourceParams& params)
 {
-    W2MeshLoader loader(filename, NULL);
+    W2MeshLoader loader(filename, params, NULL);
     std::vector<Texture*> textures = loader.GetTextures();
 
     if (textures.size())
@@ -170,9 +171,9 @@ Texture* ImportXBM(const char* filename)
     return NULL;
 }
 
-Material* ImportW2MIMaterial(const char* filename)
+Material* ImportW2MIMaterial(const char* filename, const ResourceParams& params)
 {
-    W2MeshLoader loader(filename, NULL);
+    W2MeshLoader loader(filename, params, NULL);
     const std::vector<Material*>& materials = loader.GetMaterials();
 
     if (materials.size())
@@ -192,7 +193,7 @@ Material* ImportW2MIMaterial(const char* filename)
 // bool CW3ENTMeshFileLoader::W3_load(io::IReadFile* file)
 void ImportW2Mesh(const char* filename, const ResourceParams& params, SceneObject* attachObject)
 {
-    W2MeshLoader loader(filename, attachObject);
+    W2MeshLoader loader(filename, params, attachObject);
 
     DirectX::XMMATRIX matrix = attachObject->GetLocalMatrix();
     matrix *= DirectX::XMMatrixRotationX(-(float)M_PI / 2.0f); // so default rotation rotates around waist

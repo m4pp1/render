@@ -259,7 +259,9 @@ public:
 
         for (int i = 0; i < ARRAY_SIZE(pos); ++i)
         {
-            ResourceParams params(0);
+            ResourceParams params;
+            params.AddPixelShaderDefine(ShaderDefine("PROOF_OF_CONCEPT_RESOURCE_PARAM", ""));
+
             SceneObject* object = scene.Import("models\\cube\\normal\\cube.fbx", params);
 
             DirectX::XMMATRIX matrix = DirectX::XMMatrixTranslationFromVector(DirectX::XMLoadFloat3(&pos[i]));
@@ -390,7 +392,8 @@ redo:
             ambient = 0.3f;
         }
 
-        ResourceParams params(loadFlags);
+        ResourceParams params;
+        params.SetFlags(loadFlags);
         scene.Import(name, params);
 
         if (!strcmp(name, "models\\witcher3\\triss1_w2mesh\\body_01_wa__triss.w2mesh"))
@@ -398,25 +401,25 @@ redo:
             // load some skin too
             // 1/4 = ?
             // 2 = bloody hands
-            //scene.Import("models\\witcher3\\triss1_w2mesh\\t_04_wa__body_triss.w2mesh", loadFlags);
+            //scene.Import("models\\witcher3\\triss1_w2mesh\\t_04_wa__body_triss.w2mesh", params);
 
             // sleeves
-            scene.Import("models\\witcher3\\triss1_w2mesh\\body_01_wa__triss_sleeve.w2mesh", loadFlags);
+            scene.Import("models\\witcher3\\triss1_w2mesh\\body_01_wa__triss_sleeve.w2mesh", params);
 
             // head
-            scene.Import("models\\witcher3\\triss1_w2mesh\\h_01_wa__triss.w2mesh", loadFlags);
+            scene.Import("models\\witcher3\\triss1_w2mesh\\h_01_wa__triss.w2mesh", params);
 
             // hair
-            scene.Import("models\\witcher3\\triss1_w2mesh\\c_01_wa__triss.w2mesh", loadFlags);
+            scene.Import("models\\witcher3\\triss1_w2mesh\\c_01_wa__triss.w2mesh", params);
 
             // eyes, mouth etc
-            scene.Import("models\\witcher3\\triss1_w2mesh\\he_01_wa__triss.w2mesh", loadFlags);
+            scene.Import("models\\witcher3\\triss1_w2mesh\\he_01_wa__triss.w2mesh", params);
 
             // chest and hands
-            scene.Import("models\\witcher3\\triss1_w2mesh\\t_02_wa__body_triss.w2mesh", loadFlags);
+            scene.Import("models\\witcher3\\triss1_w2mesh\\t_02_wa__body_triss.w2mesh", params);
 
             // necklace
-            scene.Import("models\\witcher3\\triss1_w2mesh\\necklace_01_wa__triss.w2mesh", loadFlags);
+            scene.Import("models\\witcher3\\triss1_w2mesh\\necklace_01_wa__triss.w2mesh", params);
         }
 #endif
 

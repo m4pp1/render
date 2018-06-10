@@ -465,6 +465,9 @@
     <ClCompile Include="src\Scene\SceneRenderPass.cpp">
       <Filter>Renderer\Scene</Filter>
     </ClCompile>
+    <ClCompile Include="src\Resources\ResourceParams.cpp">
+      <Filter>Renderer\Resources</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="src\Device.h">

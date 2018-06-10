@@ -11,6 +11,10 @@ enum ShaderType
 
 struct ShaderDefine
 {
+    ShaderDefine(const std::string& _name, const std::string& _definition) { name = _name; definition = _definition; }
+    ShaderDefine() {}
+    bool operator==(const ShaderDefine& other) const { return name == other.name && definition == other.definition; }
+
     std::string name;
     std::string definition;
 };

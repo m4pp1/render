@@ -28,7 +28,7 @@ SceneObject* CreateSceneObject(const aiScene* srcScene, const aiNode* srcNode, S
     const aiLight* srcLight = FindLightInScene(srcScene, srcNode->mName);
     SceneObject* dstSceneObject;
 
-    if ((srcLight) && ((params.m_loadFlags & ResourceParams::LoadFlags_NoLights) == 0))
+    if ((srcLight) && ((params.GetFlags() & ResourceParams::LoadFlags_NoLights) == 0))
         dstSceneObject = CreateLight(srcNode, srcLight);
     else
         dstSceneObject = new SceneObject();
@@ -41,7 +41,7 @@ SceneObject* CreateSceneObject(const aiScene* srcScene, const aiNode* srcNode, S
     return dstSceneObject;
 }
 
-void RecursiveImport(const char* filename, const aiScene* srcScene, const aiNode* srcNode, SceneObject* dstParent, const ResourceParams& params)
+void RecursiveImport(const char* filename, const ResourceParams& params, const aiScene* srcScene, const aiNode* srcNode, SceneObject* dstParent)
 {
     DirectX::XMMATRIX dstMatrix = AssImpGetNodeLocalMatrix(srcNode);
     dstParent->SetLocalMatrix(dstMatrix);
@@ -64,7 +64,7 @@ void RecursiveImport(const char* filename, const aiScene* srcScene, const aiNode
 
         Material* dstMaterial = AssImpLoadMaterial(srcMaterial, materialName);
 
-        Mesh* dstMesh = AssImpLoadMesh(srcMesh, srcMaterial, dstMaterial, srcScene, srcNode);
+        Mesh* dstMesh = AssImpLoadMesh(srcMesh, params, srcMaterial, dstMaterial, srcScene, srcNode);
         MeshSceneObject* meshSceneObject = new MeshSceneObject(dstMesh);
 
         std::string meshName = srcMesh->mName.C_Str();
@@ -99,7 +99,7 @@ void RecursiveImport(const char* filename, const aiScene* srcScene, const aiNode
         const aiNode* srcChild = srcNode->mChildren[i];
         SceneObject* dstChild = CreateSceneObject(srcScene, srcChild, dstParent, params);
 
-        RecursiveImport(filename, srcScene, srcChild, dstChild, params);
+        RecursiveImport(filename, params, srcScene, srcChild, dstChild);
     }
 }
 
@@ -147,7 +147,7 @@ void AssImpLoadScene(const char* filename, const ResourceParams& params, SceneOb
     }
     else
     {
-        RecursiveImport(filename, scene, scene->mRootNode, attachObject, params);
+        RecursiveImport(filename, params, scene, scene->mRootNode, attachObject);
 
         //AssImpLoadLights(scene, attachObject);
 
