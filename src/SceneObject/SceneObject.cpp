@@ -77,10 +77,6 @@ bool SceneObject::IsVisible(const Frustum* frustum, const DirectX::XMMATRIX& wor
     return visible;
 }
 
-// TODO: really this should pass the matrix down as it is called recursively
-// this would solve the silly situation we have now where all derived SceneObject types
-// are calling GetWorldMatrix() in their Render() function
-// and also in the IsVisible() function above
 void SceneObject::RenderRecursive(Device* device, const Frustum* frustum, const DirectX::XMMATRIX& parentMatrix, const int sceneRenderPass)
 {
     DirectX::XMMATRIX worldMatrix = m_matrix * parentMatrix;
