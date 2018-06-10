@@ -30,7 +30,7 @@ inline void Material::PreRender(Device* device)
         rop = ROP_Debug;
     #endif
 
-    device->PushRasteriserState(m_rasteriserState[rop]);
+    device->PushRasteriserState(m_rasteriserState[rop][m_cullMode]);
     device->SetVertexConstantBuffer(Device::VertexConstantBufferID_PerObjectMaterial, m_vertexConstantBuffer);
     device->SetPixelConstantBuffer(Device::PixelConstantBufferID_PerObjectMaterial, m_pixelConstantBuffer);
 }

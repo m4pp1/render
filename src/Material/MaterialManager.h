@@ -1,13 +1,14 @@
 #pragma once
 #include "stdafx.h"
 
+class Device;
 class Material;
 struct MaterialSetup;
 
 class MaterialManager
 {
 public:
-    MaterialManager();
+    MaterialManager(Device* device);
     ~MaterialManager();
 
     static Material* GetAndAddRef(const std::string& name) { assert(sm_this); return sm_this->InternalGetAndAddRef(name); }

@@ -6,14 +6,18 @@
 
 MaterialManager* MaterialManager::sm_this = NULL;
 
-MaterialManager::MaterialManager()
+MaterialManager::MaterialManager(Device* device)
 {
     assert(sm_this == NULL);
     sm_this = this;
+
+    Material::StaticInit(device);
 }
 
 MaterialManager::~MaterialManager()
 {
+    Material::StaticDone();
+
     assert(m_materials.size() == 0); // should all be freed by this point
 
     assert(sm_this);

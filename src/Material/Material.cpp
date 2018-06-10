@@ -7,9 +7,38 @@
 #include "Buffer/ConstantBuffer.h"
 #include "Device.h"
 
+RasteriserState* Material::m_rasteriserState[num_ROP][num_CullMode];
+
+void Material::StaticInit(Device* device)
+{
+    for (int cull = 0; cull < num_CullMode; ++cull)
+    {
+        RasteriserStateSetup rasteriserStateSetup;
+        char resName[64];
+
+        sprintf_s(resName, "Material-CullMode%d-Default", cull);
+        rasteriserStateSetup.m_cullMode = (CullMode)cull;
+        m_rasteriserState[ROP_Default][cull] = device->CreateRasteriserState(ResourceName(resName), rasteriserStateSetup);
+
+        #ifdef MATERIAL_CREATE_DEBUG_ROP
+        sprintf_s(resName, "Material-CullMode%d-Wireframe", cull);
+        rasteriserStateSetup.m_wireframe = true;
+        m_rasteriserState[ROP_Debug][cull] = device->CreateRasteriserState(ResourceName(resName), rasteriserStateSetup);
+        #endif
+    }
+}
+
+void Material::StaticDone()
+{
+    for (int cull = 0; cull < num_CullMode; ++cull)
+        for (unsigned int rop = 0; rop < num_ROP; ++rop)
+            delete m_rasteriserState[rop][cull];
+}
+
 Material::Material(const MaterialSetup& setup)
     :   m_name(setup.m_name)
     ,   m_refCount(1)
+    ,   m_cullMode(setup.m_cullMode)
 {
     Device* device = Device::Get();
 
@@ -21,23 +50,11 @@ Material::Material(const MaterialSetup& setup)
     pbName.append("PB");
     m_pixelConstantBuffer = device->CreateConstantBuffer(ResourceName(pbName), NULL, sizeof(PixelConstantBufferData), true);
 
-    RasteriserStateSetup rasteriserStateSetup;
-    rasteriserStateSetup.m_cullMode = setup.m_cullMode;
-    m_rasteriserState[ROP_Default] = device->CreateRasteriserState(ResourceName(setup.m_name), rasteriserStateSetup);
-
-    #ifdef MATERIAL_CREATE_DEBUG_ROP
-    rasteriserStateSetup.m_wireframe = true;
-    m_rasteriserState[ROP_Debug] = device->CreateRasteriserState(ResourceName(setup.m_name), rasteriserStateSetup);
-    #endif
-
     m_pixelConstantBufferCache.m_matSpecularColourShininess = DirectX::XMFLOAT4(0, 0, 0, Device::s_specPowerRangeMin);
 }
 
 Material::~Material()
 {
-    for(unsigned int i = 0; i < num_ROP; ++i)
-        delete m_rasteriserState[i];
-    
     delete m_vertexConstantBuffer;
     delete m_pixelConstantBuffer;
 }

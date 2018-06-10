@@ -1,6 +1,7 @@
 #pragma once
 #include "stdafx.h"
 #include "Material/MaterialSlot.h"
+#include "State/RasteriserState.h"
 #include "DebugUtil/Options/MeshOptions.h"
 
 struct MaterialSetup;
@@ -13,6 +14,9 @@ public:
     friend class MaterialManager;
     friend class Device;
     friend class Mesh;
+
+    static void                 StaticInit(Device* device);
+    static void                 StaticDone();
 
     const std::string&          GetName() const { return m_name; }
 
@@ -69,10 +73,12 @@ private:
     };
 
 protected:
+    static RasteriserState*     m_rasteriserState[num_ROP][num_CullMode];
+
     MaterialSlotData            m_materialSlotData[num_MaterialSlotID];
     ConstantBuffer*             m_vertexConstantBuffer;
     ConstantBuffer*             m_pixelConstantBuffer;
-    RasteriserState*            m_rasteriserState[num_ROP];
+    CullMode                    m_cullMode;
 
     VertexConstantBufferData    m_vertexConstantBufferCache;
     PixelConstantBufferData     m_pixelConstantBufferCache;

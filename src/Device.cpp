@@ -174,7 +174,7 @@ Device::Device(HWND hWnd, const unsigned int width, const unsigned int height, c
     CreateNullTextureAndSampler();
     CreateFullScreenShaders();
 
-    m_materialManager = new MaterialManager;
+    m_materialManager = new MaterialManager(this);
     m_textureManager = new TextureManager;
     Resources::Init();
 

@@ -6,6 +6,8 @@ enum CullMode
     CullMode_Back,
     CullMode_Front,
     CullMode_None,
+
+    num_CullMode
 };
 
 class RasteriserStateSetup
