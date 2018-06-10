@@ -993,6 +993,9 @@
     <ClInclude Include="src\Scene\SceneRenderPass.h">
       <Filter>Renderer\Scene</Filter>
     </ClInclude>
+    <ClInclude Include="src\Scene\SceneVisTest.h">
+      <Filter>Renderer\Scene</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <None Include="src\contrib\assimp\include\color4.inl">

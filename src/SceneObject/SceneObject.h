@@ -6,7 +6,7 @@ class Device;
 class SceneObject;
 class Resource;
 class Scene;
-class Frustum;
+class SceneVisTest;
 namespace Resources { SceneObject* CreateInstance(Resource* resource); }
 
 class SceneObject : public AlignedClass
@@ -34,7 +34,7 @@ public:
     void SetName(const std::string& name) { m_name = name; }
 
     void UpdateRecursive(Scene* scene, float dt); // does this even make sense
-    void RenderRecursive(Device* device, const Frustum* frustum, const DirectX::XMMATRIX& parentMatrix, int sceneRenderPass);
+    void RenderRecursive(Device* device, const SceneVisTest& visTest, const DirectX::XMMATRIX& parentMatrix, int sceneRenderPass);
 
     // BUG: GetWorldBounds() doesn't recurse down, so you only get the bounding for the current object
     // Scene::CalcBounds() could function as a basis for fix
@@ -47,7 +47,7 @@ protected:
     virtual SceneObject* CloneSelf() { return new SceneObject(this); }
     bool IsClone() const { return m_isClone; }
 
-    bool IsVisible(const Frustum* frustum, const DirectX::XMMATRIX& worldMatrix) const;
+    bool IsVisible(const SceneVisTest& visTest, const DirectX::XMMATRIX& worldMatrix) const;
 
     virtual void Update(Scene* scene, float dt) {}
     virtual void Render(Device* device, const DirectX::XMMATRIX& worldMatrix, const int sceneRenderPass) {}

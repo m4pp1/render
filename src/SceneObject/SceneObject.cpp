@@ -1,7 +1,7 @@
 #include "stdafx.h"
 #include "SceneObject/SceneObject.h"
+#include "Scene/SceneVisTest.h"
 #include "Device.h"
-#include "Camera/Frustum.h"
 #include "DebugUtil/Locators.h"
 #include "DebugUtil/Text.h"
 #include "Resources/Resources.h"
@@ -65,23 +65,23 @@ void SceneObject::UpdateRecursive(Scene* scene, float dt)
     }
 }
 
-bool SceneObject::IsVisible(const Frustum* frustum, const DirectX::XMMATRIX& worldMatrix) const
+bool SceneObject::IsVisible(const SceneVisTest& visTest, const DirectX::XMMATRIX& worldMatrix) const
 {
     #if 0 // point: just for proof of concept
-    bool visible = frustum->Test(worldMatrix.r[3], 0.5f);
+    bool visible = visTest.IsVisible(worldMatrix.r[3], 0.5f);
     #else
     Bounds worldBounds = GetLocalBounds().Transform(worldMatrix);
-    bool visible = frustum->Test(worldBounds);
+    bool visible = visTest.IsVisible(worldBounds);
     #endif
 
     return visible;
 }
 
-void SceneObject::RenderRecursive(Device* device, const Frustum* frustum, const DirectX::XMMATRIX& parentMatrix, const int sceneRenderPass)
+void SceneObject::RenderRecursive(Device* device, const SceneVisTest& visTest, const DirectX::XMMATRIX& parentMatrix, const int sceneRenderPass)
 {
     DirectX::XMMATRIX worldMatrix = m_matrix * parentMatrix;
 
-    if (IsVisible(frustum, worldMatrix))
+    if (IsVisible(visTest, worldMatrix))
     {
         #ifdef DEBUG_USE_EVENT_MARKERS
         std::string eventText("object node:");
@@ -100,6 +100,6 @@ void SceneObject::RenderRecursive(Device* device, const Frustum* frustum, const 
 
     for (SceneObjectList::iterator iter = m_children.begin(); iter != m_children.end(); ++iter)
     {
-        (*iter)->RenderRecursive(device, frustum, worldMatrix, sceneRenderPass);
+        (*iter)->RenderRecursive(device, visTest, worldMatrix, sceneRenderPass);
     }
 }

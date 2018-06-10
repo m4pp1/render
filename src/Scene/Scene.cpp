@@ -6,7 +6,8 @@
 #include "DebugUtil/Text.h"
 #include "DebugUtil/Log.h"
 #include "Resources/Resources.h"
-#include "SceneRenderPass.h"
+#include "Scene/SceneRenderPass.h"
+#include "Scene/SceneVisTest.h"
 
 const bool SceneDebug_CreateMultipleInstances = 0;
 
@@ -53,7 +54,8 @@ void Scene::Render(Device* device, Frustum* frustum, const int sceneRenderPass)
     if (m_gatheredLights.size())
         SetSceneLights(device);
 
-    m_root->RenderRecursive(device, frustum, DirectX::XMMatrixIdentity(), sceneRenderPass);
+    SceneVisTest visTest(*frustum);
+    m_root->RenderRecursive(device, visTest, DirectX::XMMatrixIdentity(), sceneRenderPass);
 
     device->EndScenePass();
 }
