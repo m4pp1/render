@@ -36,7 +36,8 @@ public:
     void UpdateRecursive(Scene* scene, float dt); // does this even make sense
     void RenderRecursive(Device* device, const Frustum* frustum, const DirectX::XMMATRIX& parentMatrix, int sceneRenderPass);
 
-    // BUG: these don't recurse down, so you only get the bounding for the current object
+    // BUG: GetWorldBounds() doesn't recurse down, so you only get the bounding for the current object
+    // Scene::CalcBounds() could function as a basis for fix
     const Bounds& GetLocalBounds() const { return m_bounds; }
     Bounds GetWorldBounds() const { return m_bounds.Transform(GetWorldMatrix()); } // slow!
 
