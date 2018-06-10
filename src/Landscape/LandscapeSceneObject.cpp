@@ -136,7 +136,8 @@ void LandscapeSceneObject::Update(const float dt, const DirectX::XMFLOAT3& globa
     m_sunPosition = pos;
 }
 
-void LandscapeSceneObject::Render(Device* device, const int sceneRenderPass)
+// note: this ignores worldMatrix
+void LandscapeSceneObject::Render(Device* device, const DirectX::XMMATRIX& worldMatrix, const int sceneRenderPass)
 {
     switch(sceneRenderPass)
     {
@@ -173,7 +174,6 @@ void LandscapeSceneObject::RenderSky(Device* device)
         #endif
 
         m_sky->Render(device, matrix);
-
     }
 
     {

@@ -34,7 +34,7 @@ public:
     void SetName(const std::string& name) { m_name = name; }
 
     void UpdateRecursive(Scene* scene, float dt); // does this even make sense
-    void RenderRecursive(Device* device, const Frustum* frustum, const int sceneRenderPass);
+    void RenderRecursive(Device* device, const Frustum* frustum, const DirectX::XMMATRIX& parentMatrix, int sceneRenderPass);
 
     // BUG: these don't recurse down, so you only get the bounding for the current object
     const Bounds& GetLocalBounds() const { return m_bounds; }
@@ -46,10 +46,10 @@ protected:
     virtual SceneObject* CloneSelf() { return new SceneObject(this); }
     bool IsClone() const { return m_isClone; }
 
-    bool IsVisible(const Frustum* frustum) const;
+    bool IsVisible(const Frustum* frustum, const DirectX::XMMATRIX& worldMatrix) const;
 
     virtual void Update(Scene* scene, float dt) {}
-    virtual void Render(Device* device, const int sceneRenderPass) {}
+    virtual void Render(Device* device, const DirectX::XMMATRIX& worldMatrix, const int sceneRenderPass) {}
 
     Bounds m_bounds;
     std::string m_name;

@@ -16,7 +16,7 @@ protected:
     virtual SceneObject* CloneSelf() { return new MeshSceneObject(this); }
 
     void Update(Scene* scene, float dt);
-    void Render(Device* device, const int sceneRenderPass);
+    void Render(Device* device, const DirectX::XMMATRIX& worldMatrix, const int sceneRenderPass);
 
 private:
     Mesh* m_mesh;

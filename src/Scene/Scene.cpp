@@ -53,7 +53,7 @@ void Scene::Render(Device* device, Frustum* frustum, const int sceneRenderPass)
     if (m_gatheredLights.size())
         SetSceneLights(device);
 
-    m_root->RenderRecursive(device, frustum, sceneRenderPass);
+    m_root->RenderRecursive(device, frustum, DirectX::XMMatrixIdentity(), sceneRenderPass);
 
     device->EndScenePass();
 }
