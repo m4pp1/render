@@ -90,13 +90,14 @@ SceneObject* Scene::Import(const char* filename, const ResourceParams& params)
     };
 
     Resource* resource = Resources::Load(filename, params);
+    SceneObject* parent = params.GetAttachObject() ? params.GetAttachObject() : m_root;
     SceneObject* ret = NULL;
 
     size_t numInstancesToLoad = SceneDebug_CreateMultipleInstances ? 2 : 1;
     for(size_t i = 0; i < numInstancesToLoad; i++)
     {
         SceneObject* instance = Resources::CreateInstance(resource);
-        m_root->AddChild(instance);
+        parent->AddChild(instance);
 
         if (!ret)
             ret = instance; // obviously this will only return the first for SceneDebug_CreateMultipleInstances

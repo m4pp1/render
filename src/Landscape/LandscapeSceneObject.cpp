@@ -137,7 +137,7 @@ void LandscapeSceneObject::Update(const float dt, const DirectX::XMFLOAT3& globa
 }
 
 // note: this ignores worldMatrix
-void LandscapeSceneObject::Render(Device* device, const DirectX::XMMATRIX& worldMatrix, const int sceneRenderPass)
+bool LandscapeSceneObject::Render(Device* device, const DirectX::XMMATRIX& worldMatrix, const int sceneRenderPass)
 {
     switch(sceneRenderPass)
     {
@@ -151,6 +151,8 @@ void LandscapeSceneObject::Render(Device* device, const DirectX::XMMATRIX& world
             RenderWater(device);
         break;
     }
+
+    return true;
 }
 
 void LandscapeSceneObject::RenderSky(Device* device)

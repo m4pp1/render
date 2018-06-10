@@ -26,7 +26,7 @@ public:
 
     void            Update(const float dt, const DirectX::XMFLOAT3& globalLightVector);
 
-    virtual void    Render(Device* device, const DirectX::XMMATRIX& worldMatrix, const int sceneRenderPass);
+    virtual bool    Render(Device* device, const DirectX::XMMATRIX& worldMatrix, const int sceneRenderPass);
 
     virtual void    TweakEventRaised(int id) { RebuildConstantBuffers(); }
 

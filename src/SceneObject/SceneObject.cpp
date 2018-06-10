@@ -80,6 +80,7 @@ bool SceneObject::IsVisible(const SceneVisTest& visTest, const DirectX::XMMATRIX
 void SceneObject::RenderRecursive(Device* device, const SceneVisTest& visTest, const DirectX::XMMATRIX& parentMatrix, const int sceneRenderPass)
 {
     DirectX::XMMATRIX worldMatrix = m_matrix * parentMatrix;
+    bool renderChildren = true;
 
     if (IsVisible(visTest, worldMatrix))
     {
@@ -95,11 +96,14 @@ void SceneObject::RenderRecursive(Device* device, const SceneVisTest& visTest, c
         if (SceneObjectDebug_RenderNames)
             Text::Render3D(m_name.c_str(), worldMatrix.r[3], DirectX::XMFLOAT4(1, 1, 1, 1));
 
-        Render(device, worldMatrix, sceneRenderPass);
+        renderChildren = Render(device, worldMatrix, sceneRenderPass);
     }
 
-    for (SceneObjectList::iterator iter = m_children.begin(); iter != m_children.end(); ++iter)
+    if (renderChildren)
     {
-        (*iter)->RenderRecursive(device, visTest, worldMatrix, sceneRenderPass);
+        for (SceneObjectList::iterator iter = m_children.begin(); iter != m_children.end(); ++iter)
+        {
+            (*iter)->RenderRecursive(device, visTest, worldMatrix, sceneRenderPass);
+        }
     }
 }

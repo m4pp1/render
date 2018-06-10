@@ -39,7 +39,7 @@ void MeshSceneObject::Update(Scene* scene, float dt)
         m_meshAnimator->Update(dt);
 }
 
-void MeshSceneObject::Render(Device* device, const DirectX::XMMATRIX& worldMatrix, const int sceneRenderPass)
+bool MeshSceneObject::Render(Device* device, const DirectX::XMMATRIX& worldMatrix, const int sceneRenderPass)
 {
     if (sceneRenderPass == SceneRenderPass_Opaque)
     {
@@ -53,4 +53,6 @@ void MeshSceneObject::Render(Device* device, const DirectX::XMMATRIX& worldMatri
 
         m_mesh->Render(device, worldMatrix);
     }
+
+    return true;
 }

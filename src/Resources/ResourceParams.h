@@ -1,6 +1,8 @@
 #pragma once
 #include "Shader/ShaderCodeSetup.h"
 
+class SceneObject;
+
 class ResourceParams
 {
 public:
@@ -9,6 +11,7 @@ public:
 
     ResourceParams()
         : m_loadFlags(0)
+        , m_parent(NULL)
     {
     }
 
@@ -17,6 +20,9 @@ public:
     void SetFlags(const int loadFlags) { m_loadFlags = loadFlags; }
     const int GetFlags() const { return m_loadFlags; }
 
+    void SetAttachObject(SceneObject* parent) { m_parent = parent; }
+    SceneObject* GetAttachObject() const { return m_parent; }
+
     void AddVertexShaderDefine(const ShaderDefine& define) { m_vertexShaderDefines.push_back(define); }
     void AddPixelShaderDefine(const ShaderDefine& define) { m_pixelShaderDefines.push_back(define); }
 
@@ -24,6 +30,7 @@ public:
 
 private:
     int m_loadFlags;
+    SceneObject* m_parent;
     ShaderDefineVector m_vertexShaderDefines;
     ShaderDefineVector m_pixelShaderDefines;
 };

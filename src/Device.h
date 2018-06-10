@@ -71,6 +71,7 @@ public:
         VertexConstantBufferID_PerObjectBones,      // 3
         VertexConstantBufferID_PostProcess,         // 4
         VertexConstantBufferID_Reflection,          // 5
+        VertexConstantBufferID_User,                // 6
     };
 
     enum PixelConstantBufferID
@@ -81,6 +82,7 @@ public:
         PixelConstantBufferID_Lighting,             // 3
         PixelConstantBufferID_PostProcess,          // 4
         PixelConstantBufferID_Reflection,           // 5
+        PixelConstantBufferID_User,                 // 6
     };
 
     enum FullScreenShader

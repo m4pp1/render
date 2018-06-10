@@ -29,6 +29,11 @@ cbuffer cbPerObjectMaterial : register(b2)
     float2  g_vDetailTile2          : packoffset(c5.x);
 };
 
+cbuffer cbPerObjectUser : register(b6)
+{
+    float   g_fade;
+}
+
 //--------------------------------------------------------------------------------------
 // Textures and Samplers
 //--------------------------------------------------------------------------------------
@@ -258,8 +263,8 @@ void main(PS_INPUT Input, out PS_OUTPUT Output)
     colour *= Input.vColour;
     #endif
 
-    #ifdef PROOF_OF_CONCEPT_RESOURCE_PARAM
-    colour *= float4(1, 0, 0, 1);
+    #ifdef OBJECT_FADE 
+    colour.rgb *= g_fade;//colour.a *= g_fade;
     #endif
 
 #ifdef DEFERRED_LIGHTING

@@ -50,7 +50,7 @@ protected:
     bool IsVisible(const SceneVisTest& visTest, const DirectX::XMMATRIX& worldMatrix) const;
 
     virtual void Update(Scene* scene, float dt) {}
-    virtual void Render(Device* device, const DirectX::XMMATRIX& worldMatrix, const int sceneRenderPass) {}
+    virtual bool Render(Device* device, const DirectX::XMMATRIX& worldMatrix, const int sceneRenderPass) { return true; }
 
     Bounds m_bounds;
     std::string m_name;
