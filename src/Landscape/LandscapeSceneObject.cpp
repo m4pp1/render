@@ -69,7 +69,7 @@ LandscapeSceneObject::LandscapeSceneObject(Device* device, const char* heightMap
     texSetup.Init("sun.jpg");
 
     std::vector<std::string> sunDefines;
-    sunDefines.push_back("OBJECT_COLOUR");
+    sunDefines.push_back("DIFFUSE_COLOUR");
 
     m_sunMaterial->SetMaterialSlotData(MaterialSlotID_Diffuse0, texSetup);
     m_sunMaterial->GetPixelConstantBufferCache()->m_matDiffuseColour = DirectX::XMFLOAT4(m_sunLuma, m_sunLuma, m_sunLuma, 1.0f);

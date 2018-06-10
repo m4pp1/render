@@ -250,7 +250,7 @@ void main(PS_INPUT Input, out PS_OUTPUT Output)
     colour = g_diffuseTexture.Sample(g_diffuseSampler, DIFFUSE_TEXTURE_TEXCOORD);
     #endif
 
-    #ifdef OBJECT_COLOUR
+    #ifdef DIFFUSE_COLOUR
     colour *= g_vDiffuseColour;
     #endif
 

@@ -122,8 +122,8 @@ Mesh* AssImpLoadMesh(const struct aiMesh* mesh, const struct aiMaterial* srcMate
 
     if (hasMeshColour)
     {
-        vertexSetup.AddDefine("OBJECT_COLOUR", "1");
-        pixelSetup.AddDefine("OBJECT_COLOUR", "1");
+        vertexSetup.AddDefine("DIFFUSE_COLOUR", "1");
+        pixelSetup.AddDefine("DIFFUSE_COLOUR", "1");
     }
 
     if (hasBones)
