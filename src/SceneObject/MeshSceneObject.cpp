@@ -23,6 +23,8 @@ MeshSceneObject::MeshSceneObject(MeshSceneObject* cloneSource)
     ,   m_mesh(cloneSource->m_mesh)
     ,   m_meshAnimator(cloneSource->m_meshAnimator ? new MeshAnimator(cloneSource->m_meshAnimator->GetAnimationSet()) : NULL)
 {
+    Material* material = m_mesh->GetMaterial();
+    m_sceneRenderPassMask = (1 << material->GetSceneRenderPass());
 }
 
 MeshSceneObject::~MeshSceneObject()
@@ -40,23 +42,19 @@ void MeshSceneObject::Update(Scene* scene, float dt)
         m_meshAnimator->Update(dt);
 }
 
-bool MeshSceneObject::Render(Device* device, const DirectX::XMMATRIX& worldMatrix, const int sceneRenderPass)
+void MeshSceneObject::Render(Device* device, const DirectX::XMMATRIX& worldMatrix, const float opacity, const int sceneRenderPass)
 {
-    Material* material = m_mesh->GetMaterial();
-    SceneRenderPass wantedPass = (SceneRenderPass)material->GetSceneRenderPass();
+    // TODO: this is weird
+    if ((1 << sceneRenderPass) != m_sceneRenderPassMask)
+        return;
 
-    if (sceneRenderPass == wantedPass)
+    if (m_meshAnimator)
     {
-        if (m_meshAnimator)
-        {
-            if (MeshSceneObjectDebug_RenderSkeleton)
-                m_meshAnimator->DebugRender(device, GetWorldMatrix());
+        if (MeshSceneObjectDebug_RenderSkeleton)
+            m_meshAnimator->DebugRender(device, GetWorldMatrix());
 
-            m_meshAnimator->PreRender(device);
-        }
-
-        m_mesh->Render(device, worldMatrix);
+        m_meshAnimator->PreRender(device);
     }
 
-    return true;
+    m_mesh->Render(device, worldMatrix, opacity);
 }

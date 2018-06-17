@@ -71,7 +71,6 @@ public:
         VertexConstantBufferID_PerObjectBones,      // 3
         VertexConstantBufferID_PostProcess,         // 4
         VertexConstantBufferID_Reflection,          // 5
-        VertexConstantBufferID_User,                // 6
     };
 
     enum PixelConstantBufferID
@@ -82,7 +81,6 @@ public:
         PixelConstantBufferID_Lighting,             // 3
         PixelConstantBufferID_PostProcess,          // 4
         PixelConstantBufferID_Reflection,           // 5
-        PixelConstantBufferID_User,                 // 6
     };
 
     enum FullScreenShader
@@ -192,7 +190,7 @@ public:
     size_t GetLightingPixelConstantBufferSize() const { return sizeof(LightingPixelConstantBuffer); }
     void RestoreGlobalLightingConstantBuffer();
 
-    void SetPerObjectConstants(const DirectX::XMMATRIX& objectWorldMatrix);
+    void SetPerObjectConstants(const DirectX::XMMATRIX& objectWorldMatrix, const float opacity = 1.0f); // TBH probably promote opacity to ObjectColour
 
     // if your shader uses depthStencil as a texture source (ie. a 'ShaderResource'), you need to set readOnlyDepthStencil or dx will NULL the input texture
     void SetRenderTargets(Texture** renderTargets, unsigned int numRenderTargets, Texture* depthStencil, const bool readOnlyDepthStencil = false);
@@ -341,6 +339,7 @@ private:
     // see cbPerObjectGeneric in SimplePixel.hlsl
     struct PerObjectPixelConstantBuffer
     {
+        float               m_opacity;
     };
 
     // see cbLighting in Lighting.hlsh (used by both forward and deferred rendering)

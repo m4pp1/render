@@ -16,7 +16,7 @@ protected:
     virtual SceneObject* CloneSelf() { return new LightSceneObject(this); }
 
     void Update(Scene* scene, float dt);
-    bool Render(Device* device, const DirectX::XMMATRIX& worldMatrix, const int sceneRenderPass) { return true; }
+    void Render(Device* device, const DirectX::XMMATRIX& worldMatrix, const int sceneRenderPass) {}
 
 private:
     void SetLightVector();

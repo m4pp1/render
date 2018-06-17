@@ -7,6 +7,8 @@
 class Device;
 class Frustum;
 class ResourceParams;
+struct ScenePassGatherData;
+struct SceneGatherData;
 
 class Scene
 {
@@ -19,7 +21,7 @@ public:
     void RemoveObject(SceneObject* object);
 
     void Update(float dt);
-    void Render(Device* device, Frustum* frustum, const int sceneRenderPass);
+    void Render(Device* device);
 
     Bounds CalcBounds() const;
 
@@ -27,6 +29,8 @@ public:
 
 private:
     void SetSceneLights(Device* device);
+    void Gather(Camera* camera, Frustum* frustum, SceneGatherData& gatherData) const;
+    void RenderPass(Device* device, const ScenePassGatherData& gatherData, const int sceneRenderPass) const;
 
     SceneObject* m_root;
 

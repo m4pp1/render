@@ -468,9 +468,6 @@
     <ClCompile Include="src\Resources\ResourceParams.cpp">
       <Filter>Renderer\Resources</Filter>
     </ClCompile>
-    <ClCompile Include="src\SceneObject\FadeCullSceneObject.cpp">
-      <Filter>Renderer\SceneObject</Filter>
-    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="src\Device.h">
@@ -1005,8 +1002,8 @@
     <ClInclude Include="src\Resources\ResourceParams.h">
       <Filter>Renderer\Resources</Filter>
     </ClInclude>
-    <ClInclude Include="src\SceneObject\FadeCullSceneObject.h">
-      <Filter>Renderer\SceneObject</Filter>
+    <ClInclude Include="src\Scene\SceneGather.h">
+      <Filter>Renderer\Scene</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>

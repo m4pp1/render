@@ -9,7 +9,6 @@
 #include "System/Timer.h"
 #include "Device.h"
 #include "Scene/Scene.h"
-#include "SceneObject/FadeCullSceneObject.h"
 #include "Camera/Camera.h"
 #include "Camera/CameraInput.h"
 #include "Tweak/Tweak.h"
@@ -265,19 +264,15 @@ public:
 
         for (int i = 0; i < ARRAY_SIZE(pos); ++i)
         {
-            SceneObject* wrapper = new FadeCullSceneObject(fadeDist, cullDist);
-            scene.AddObject(wrapper);
-
             ResourceParams params;
             params.SetFlags(ResourceParams::LoadFlags_ForceTransparent);
             params.AddPixelShaderDefine(ShaderDefine("OBJECT_FADE", ""));
-            params.SetAttachObject(wrapper);
 
             SceneObject* object = scene.Import("models\\cube\\normal\\cube.fbx", params);
+            object->SetCullAndFadeDistances(cullDist, fadeDist);
 
             DirectX::XMMATRIX matrix = DirectX::XMMatrixTranslationFromVector(DirectX::XMLoadFloat3(&pos[i]));
-            wrapper->SetLocalMatrix(matrix);
-            wrapper->SetName(name[i]);
+            object->SetLocalMatrix(matrix);
         }
     }
 

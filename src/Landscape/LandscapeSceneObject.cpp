@@ -35,6 +35,11 @@ LandscapeSceneObject::LandscapeSceneObject(Device* device, const char* heightMap
 {
     SetName("Landscape");
 
+    //
+    m_sceneRenderPassMask =
+        (1 << SceneRenderPass_Opaque) |
+        (1 << SceneRenderPass_Transparent);
+
     // states
     DepthStencilStateSetup dssSetup;
     dssSetup.m_depthTest = false;
@@ -137,7 +142,7 @@ void LandscapeSceneObject::Update(const float dt, const DirectX::XMFLOAT3& globa
 }
 
 // note: this ignores worldMatrix
-bool LandscapeSceneObject::Render(Device* device, const DirectX::XMMATRIX& worldMatrix, const int sceneRenderPass)
+void LandscapeSceneObject::Render(Device* device, const DirectX::XMMATRIX& worldMatrix, const float opacity, const int sceneRenderPass)
 {
     switch(sceneRenderPass)
     {
@@ -151,8 +156,6 @@ bool LandscapeSceneObject::Render(Device* device, const DirectX::XMMATRIX& world
             RenderWater(device);
         break;
     }
-
-    return true;
 }
 
 void LandscapeSceneObject::RenderSky(Device* device)

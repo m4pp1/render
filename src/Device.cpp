@@ -1961,6 +1961,7 @@ void Device::RestoreGlobalLightingConstantBuffer()
     SetPixelConstantBuffer(PixelConstantBufferID_Lighting, m_lightingPixelConstantBuffer);
 }
 
+// TODO: this is excessive, we can split object from view/proj at the cost of an extra multiply in the vertex shader
 void Device::BuildPerObjectVertexConstantBuffer(PerObjectVertexConstantBuffer* cb, const DirectX::XMMATRIX& worldMatrix, Camera* camera)
 {
     cb->m_world =
@@ -1978,7 +1979,7 @@ void Device::BuildPerObjectVertexConstantBuffer(PerObjectVertexConstantBuffer* c
             camera->GetPerspectiveMatrix());
 }
 
-void Device::SetPerObjectConstants(const DirectX::XMMATRIX& objectWorldMatrix)
+void Device::SetPerObjectConstants(const DirectX::XMMATRIX& objectWorldMatrix, const float opacity)
 {
     m_worldMatrix = objectWorldMatrix;
 
@@ -1994,8 +1995,9 @@ void Device::SetPerObjectConstants(const DirectX::XMMATRIX& objectWorldMatrix)
     {
         ConstantBufferMapHelper<PerObjectPixelConstantBuffer> pixel(this, m_perObjectPixelConstantBuffer);
         PerObjectPixelConstantBuffer* cb = pixel.GetData();
+        cb->m_opacity = opacity;
     }
-    SetPixelConstantBuffer(PixelConstantBufferID_PerObjectGeneric, m_perObjectVertexConstantBuffer);
+    SetPixelConstantBuffer(PixelConstantBufferID_PerObjectGeneric, m_perObjectPixelConstantBuffer);
 }
 
 void Device::ClearShaderResources()

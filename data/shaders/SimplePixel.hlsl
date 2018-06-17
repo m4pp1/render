@@ -10,6 +10,7 @@ cbuffer cbPerFrame : register(b0)
 
 cbuffer cbPerObjectGeneric : register(b1)
 {
+    float   g_fade;
 }
 
 cbuffer cbPerObjectMaterial : register(b2)
@@ -28,11 +29,6 @@ cbuffer cbPerObjectMaterial : register(b2)
     float2  g_vDetailTile1          : packoffset(c4.z);
     float2  g_vDetailTile2          : packoffset(c5.x);
 };
-
-cbuffer cbPerObjectUser : register(b6)
-{
-    float   g_fade;
-}
 
 //--------------------------------------------------------------------------------------
 // Textures and Samplers

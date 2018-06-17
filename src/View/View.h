@@ -1,4 +1,4 @@
-// design intention is View is an optional helper layer, if you wanted to use Device directly instead that should be ok
+// design intention is View is an optional helper layer, if you wanted to use Scene directly instead that should be ok
 
 #pragma once
 #include "stdafx.h"

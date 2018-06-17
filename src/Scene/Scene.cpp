@@ -8,6 +8,7 @@
 #include "Resources/Resources.h"
 #include "Scene/SceneRenderPass.h"
 #include "Scene/SceneVisTest.h"
+#include "Scene/SceneGather.h"
 
 const bool SceneDebug_CreateMultipleInstances = 0;
 
@@ -35,13 +36,9 @@ void Scene::Update(float dt)
     m_root->UpdateRecursive(this, dt);
 }
 
-void Scene::Render(Device* device, Frustum* frustum, const int sceneRenderPass)
+void Scene::Render(Device* device)
 {
-    ScopedDebugEvent scope(device, GetSceneRenderPassName((SceneRenderPass)sceneRenderPass));
-
-    device->BeginScenePass(sceneRenderPass);
-
-    // this should definitely not be here
+    // this should probably not be here
     float dt = 0;
     for (size_t i = 0; i < m_recentDT.size(); ++i)
         dt += m_recentDT[i];
@@ -50,12 +47,43 @@ void Scene::Render(Device* device, Frustum* frustum, const int sceneRenderPass)
     sprintf_s(a, "%.02f fps", 1.0f / dt);
     Text::Render2D(a, DirectX::XMLoadFloat3(&DirectX::XMFLOAT3(-1.0f, -1.0f, 0)), DirectX::XMFLOAT4(1, 1, 1, 1));
 
-    // this should probably not be here
+    // set lights to be used by all passes
     if (m_gatheredLights.size())
         SetSceneLights(device);
 
+    // build culling object (ultimately could be octree etc)
+    Camera* camera = device->GetCamera();
+    Frustum frustum(*camera);
+    SceneGatherData gatherData;
+    Gather(camera, &frustum, gatherData);
+
+    // main pass render
+    RenderPass(device, gatherData.m_pass[SceneRenderPass_Opaque], SceneRenderPass_Opaque); // Scene can't be const?
+
+    // light to target
+    device->ApplyDeferredLighting();
+
+    // transparent render
+    RenderPass(device, gatherData.m_pass[SceneRenderPass_Transparent], SceneRenderPass_Transparent);
+}
+
+void Scene::Gather(Camera* camera, Frustum* frustum, SceneGatherData& gatherData) const
+{
     SceneVisTest visTest(*frustum);
-    m_root->RenderRecursive(device, visTest, DirectX::XMMatrixIdentity(), sceneRenderPass);
+    m_root->GatherRecursive(camera, visTest, DirectX::XMMatrixIdentity(), gatherData);
+}
+
+void Scene::RenderPass(Device* device, const ScenePassGatherData& gatherData, const int sceneRenderPass) const
+{
+    ScopedDebugEvent scope(device, GetSceneRenderPassName((SceneRenderPass)sceneRenderPass));
+
+    device->BeginScenePass(sceneRenderPass);
+
+    for (ObjectGatherDataVector::const_iterator iter = gatherData.m_objects.begin(); iter != gatherData.m_objects.end(); ++iter)
+    {
+        const SceneObjectGatherData& data = *iter;
+        data.m_sceneObject->RenderObject(device, data, sceneRenderPass);
+    }
 
     device->EndScenePass();
 }

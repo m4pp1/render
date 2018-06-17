@@ -6,7 +6,10 @@ class Device;
 class SceneObject;
 class Resource;
 class Scene;
+class Camera;
 class SceneVisTest;
+struct SceneGatherData;
+struct SceneObjectGatherData;
 namespace Resources { SceneObject* CreateInstance(Resource* resource); }
 
 class SceneObject : public AlignedClass
@@ -14,6 +17,7 @@ class SceneObject : public AlignedClass
 public:
     typedef std::list<SceneObject*> SceneObjectList;
     friend SceneObject* Resources::CreateInstance(Resource* resource);
+    friend class Scene; // hack for now, we might as well expose SceneObject::Render()
 
     SceneObject();
     virtual ~SceneObject();
@@ -33,8 +37,11 @@ public:
     const std::string& GetName() const { return m_name; }
     void SetName(const std::string& name) { m_name = name; }
 
+    void SetCullAndFadeDistances(float cullDist, float fadeDist);
+
     void UpdateRecursive(Scene* scene, float dt); // does this even make sense
-    void RenderRecursive(Device* device, const SceneVisTest& visTest, const DirectX::XMMATRIX& parentMatrix, int sceneRenderPass);
+    void GatherRecursive(Camera* camera, const SceneVisTest& visTest, const DirectX::XMMATRIX& parentMatrix, SceneGatherData& gatherData);
+    void RenderObject(Device* device, const SceneObjectGatherData& data, const int sceneRenderPass);
 
     // BUG: GetWorldBounds() doesn't recurse down, so you only get the bounding for the current object
     // Scene::CalcBounds() could function as a basis for fix
@@ -47,18 +54,22 @@ protected:
     virtual SceneObject* CloneSelf() { return new SceneObject(this); }
     bool IsClone() const { return m_isClone; }
 
-    bool IsVisible(const SceneVisTest& visTest, const DirectX::XMMATRIX& worldMatrix) const;
-
     virtual void Update(Scene* scene, float dt) {}
-    virtual bool Render(Device* device, const DirectX::XMMATRIX& worldMatrix, const int sceneRenderPass) { return true; }
+    virtual void Render(Device* device, const DirectX::XMMATRIX& worldMatrix, const float opacity, const int sceneRenderPass) {}
 
     Bounds m_bounds;
     std::string m_name;
     DirectX::XMMATRIX m_matrix;
+    int m_sceneRenderPassMask;
 
     SceneObject* m_parent;
     SceneObjectList m_children;
 
 private:
+    bool PassedFrustumTest(const SceneVisTest& visTest, const DirectX::XMMATRIX& worldMatrix) const;
+    bool PassedCullTest(Camera* camera, const DirectX::XMMATRIX& worldMatrix, float& fade) const;
+
     bool m_isClone;
+    float m_cullDist;
+    float m_fadeDist;
 };

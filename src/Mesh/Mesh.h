@@ -30,7 +30,7 @@ public:
         MeshDebugData* debugData);
     ~Mesh();
 
-    void Render(Device* device, const DirectX::XMMATRIX& matrix);
+    void Render(Device* device, const DirectX::XMMATRIX& matrix, const float opacity);
 
     static void RebuildAllShaders(Device* device);
 
