@@ -98,7 +98,7 @@ void TweakControlRangedFloat::UpdateScrollBar()
     GetMinMax(minVal, maxVal);
 
     // clamp
-    value = max(minVal, min(maxVal, value));
+    value = std::max(minVal, std::min(maxVal, value));
 
     // scale
     float range = maxVal - minVal;

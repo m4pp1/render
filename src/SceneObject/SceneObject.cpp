@@ -7,11 +7,6 @@
 #include "DebugUtil/Text.h"
 #include "Resources/Resources.h"
 
-// this should really be somewhere else
-#undef min
-#undef max
-#include <limits>
-
 const bool SceneObjectDebug_RenderLocators = 0;
 const bool SceneObjectDebug_RenderNames = 0;
 

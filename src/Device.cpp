@@ -1761,10 +1761,10 @@ D3D11_RECT Device::CalcScissorRect(const DirectX::XMFLOAT3& posVS, float radius)
     bVS.z = (bVS.y < 0.0f) ? (bVS.z - radius) : (bVS.z + radius);
 
     // z clip plane clamp
-    lVS.z = min(max(lVS.z, zNear), zFar);
-    rVS.z = min(max(rVS.z, zNear), zFar);
-    tVS.z = min(max(tVS.z, zNear), zFar);
-    bVS.z = min(max(bVS.z, zNear), zFar);
+    lVS.z = std::min(std::max(lVS.z, zNear), zFar);
+    rVS.z = std::min(std::max(rVS.z, zNear), zFar);
+    tVS.z = std::min(std::max(tVS.z, zNear), zFar);
+    bVS.z = std::min(std::max(bVS.z, zNear), zFar);
 
     // convert to clipspace using (just the fov from) perspective transform
     float lCS = lVS.x * proj.r[0].m128_f32[0] / lVS.z;
@@ -1773,10 +1773,10 @@ D3D11_RECT Device::CalcScissorRect(const DirectX::XMFLOAT3& posVS, float radius)
     float bCS = bVS.y * proj.r[1].m128_f32[1] / bVS.z;
 
     // 2d clip space clamp
-    lCS = min(max(lCS, -1.0f), 1.0f);
-    rCS = min(max(rCS, -1.0f), 1.0f);
-    tCS = min(max(tCS, -1.0f), 1.0f);
-    bCS = min(max(bCS, -1.0f), 1.0f);
+    lCS = std::min(std::max(lCS, -1.0f), 1.0f);
+    rCS = std::min(std::max(rCS, -1.0f), 1.0f);
+    tCS = std::min(std::max(tCS, -1.0f), 1.0f);
+    bCS = std::min(std::max(bCS, -1.0f), 1.0f);
 
     // convert to screen coordinates (ie. 0..1)
     float lSS = lCS * 0.5f + 0.5f;

@@ -28,6 +28,13 @@
 #include <list>
 #include <map>
 
+// we'll use std::min(), std::max() rather than the c macro versions
+// also pull std::numeric_limits<float>::max() from algorithm
+#undef min
+#undef max
+#include <limits>
+#include <algorithm>
+
 // shared_ptr, unique_ptr etc
 #include <memory>
 

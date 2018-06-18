@@ -328,8 +328,8 @@ void ToneMap::Downscale(Device* device, Texture* input)
         VertexBuffer* quadVB = m_reduceEffect->GetVertexBuffer();
         FullScreenEffect::QuadVertex* v = (FullScreenEffect::QuadVertex*)device->Map(quadVB);
 
-        float xstep = 1.0f / max(1.0f, (float)( input->GetWidth()  ));
-        float ystep = 1.0f / max(1.0f, (float)( input->GetHeight() ));
+        float xstep = 1.0f / std::max(1.0f, (float)( input->GetWidth()  ));
+        float ystep = 1.0f / std::max(1.0f, (float)( input->GetHeight() ));
         float xmin = xstep / 2.0f, xmax = 1.0f - xstep / 2.0f;
         float ymin = ystep / 2.0f, ymax = 1.0f - ystep / 2.0f;
 
@@ -426,7 +426,7 @@ void ToneMap::RenderGraph(Device* device)
         DirectX::XMVECTOR outVec = DirectX::XMVector3Dot(lumVec, adaptedLumRGB);
         DirectX::XMStoreFloat(&lum, outVec);
 
-        lum = min(1.0f, lum);
+        lum = std::min(1.0f, lum);
         lum = (lum * m_cbCopy.m_lumContribution) + (1.0f - m_cbCopy.m_lumContribution);
     }
 
@@ -469,7 +469,7 @@ void ToneMap::RebuildReduceTextures(Device* device)
 
     Device::RenderTargetFormat format = Device::RenderTargetFormat_ARGB_Float;
 
-    unsigned int minDim = min(device->GetWidth(), device->GetHeight());
+    unsigned int minDim = std::min(device->GetWidth(), device->GetHeight());
     unsigned int numReduce = 1;
     while ((1U << numReduce) < minDim)
         numReduce++;
@@ -478,8 +478,8 @@ void ToneMap::RebuildReduceTextures(Device* device)
     unsigned int h = 1 << numReduce;
     while(true)
     {
-        w = max(1, w / 2);
-        h = max(1, h / 2);
+        w = std::max(1U, w / 2U);
+        h = std::max(1U, h / 2U);
 
         Texture* texture = device->CreateRenderTarget(ResourceName("TMReduce"), w, h, format);
         m_reduceTextures.push_back(texture);

@@ -60,8 +60,8 @@ void FlyCameraInput::UpdateVarsFromInputs(const Input::State& state, Camera* cam
     m_cameraRot.x += state.m_padLX * commonData.m_rotateSpeed * 1.5f;
     m_cameraRot.z -= state.m_padLY * commonData.m_rotateSpeed * 1.5f;
 
-    m_cameraRot.z = min(m_cameraRot.z, 1.0f);
-    m_cameraRot.z = max(m_cameraRot.z, -1.0f);
+    m_cameraRot.z = std::min(m_cameraRot.z, 1.0f);
+    m_cameraRot.z = std::max(m_cameraRot.z, -1.0f);
 
     m_cameraRot.z -= (Input::Held(VK_UP))    ? commonData.m_rotateSpeed * 0.5f : 0;
     m_cameraRot.z += (Input::Held(VK_DOWN))  ? commonData.m_rotateSpeed * 0.5f : 0;

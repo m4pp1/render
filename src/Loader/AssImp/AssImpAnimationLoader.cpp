@@ -14,9 +14,9 @@ AnimationChannel* ProcessAnimationChannel(const aiNodeAnim* aiChannel, SkeletonB
 
     // nb. we use two keys and pad below if there was previously only one;
     // this means we always have a 'next' node to interpolate to
-    size_t numPositionKeys = max(aiChannel->mNumPositionKeys, 2);
-    size_t numRotationKeys = max(aiChannel->mNumRotationKeys, 2);
-    size_t numScaleKeys = max(aiChannel->mNumScalingKeys, 2);
+    size_t numPositionKeys = std::max(aiChannel->mNumPositionKeys, 2U);
+    size_t numRotationKeys = std::max(aiChannel->mNumRotationKeys, 2U);
+    size_t numScaleKeys = std::max(aiChannel->mNumScalingKeys, 2U);
 
     {
         posKeys->keys.resize(numPositionKeys);

@@ -88,13 +88,13 @@ public:
 
         if (m_init)
         {
-            radius =     fabsf(DirectX::XMVectorGetX(m_min));
-            radius = max(fabsf(DirectX::XMVectorGetY(m_min)), radius);
-            radius = max(fabsf(DirectX::XMVectorGetZ(m_min)), radius);
+            radius =          fabsf(DirectX::XMVectorGetX(m_min));
+            radius = std::max(fabsf(DirectX::XMVectorGetY(m_min)), radius);
+            radius = std::max(fabsf(DirectX::XMVectorGetZ(m_min)), radius);
 
-            radius =     fabsf(DirectX::XMVectorGetX(m_max));
-            radius = max(fabsf(DirectX::XMVectorGetY(m_max)), radius);
-            radius = max(fabsf(DirectX::XMVectorGetZ(m_max)), radius);
+            radius =          fabsf(DirectX::XMVectorGetX(m_max));
+            radius = std::max(fabsf(DirectX::XMVectorGetY(m_max)), radius);
+            radius = std::max(fabsf(DirectX::XMVectorGetZ(m_max)), radius);
         }
         else
         {

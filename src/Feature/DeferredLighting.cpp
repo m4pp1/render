@@ -476,7 +476,7 @@ void DeferredLighting::ApplyLighting(Texture* lightTarget, Texture* depthStencil
 // TODO: fix decl order
 void DeferredLighting::SetDeferredLights(const Light* lights, const size_t numLights)
 {
-    size_t numLightsClipped = min(numLights, MaxDeferredLights);
+    size_t numLightsClipped = std::min(numLights, MaxDeferredLights);
 
     memcpy(m_deferredLights, lights, sizeof(Light) * numLightsClipped);
     m_numDeferredLights = numLightsClipped;

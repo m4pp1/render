@@ -293,8 +293,8 @@ void TweakWindow::HandleScroll(int requestType, int thumbVal)
         break;
     }
 
-    newPos = max(newPos, 0);
-    newPos = min(newPos, scrollInfo.nMax - (int)scrollInfo.nPage);
+    newPos = std::max(newPos, 0);
+    newPos = std::min(newPos, scrollInfo.nMax - (int)scrollInfo.nPage);
 
     ScrollWindow(m_hWnd, 0, -(newPos - oldPos), NULL, NULL);
     SetScrollPos(m_hWnd, SB_VERT, newPos, TRUE);

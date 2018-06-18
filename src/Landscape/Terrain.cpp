@@ -49,8 +49,8 @@ public:
         int x = (int)(u * (float)m_subDiv);
         int y = (int)(v * (float)m_subDiv);
 
-        x = max(0, min(x, m_subDiv - 1));
-        y = (m_subDiv - 1) - max(0, min(y, m_subDiv - 1));
+        x = std::max(0, std::min(x, m_subDiv - 1));
+        y = (m_subDiv - 1) - std::max(0, std::min(y, m_subDiv - 1));
 
         return (float)(m_bytes[y * m_rowPitch + x]) / 255.0f;
     }
@@ -69,7 +69,7 @@ float Ramp(float x, float mid, float width)
 {
     float a = 1.0f - (abs(x - mid) / g_transition);
     float b = a + ((width * 0.5f) / g_transition);
-    return max(0.0f, min(1.0f, b));
+    return std::max(0.0f, std::min(1.0f, b));
 }
 #endif
 
@@ -316,12 +316,12 @@ Terrain::Terrain(Device* device, const char* heightMap)
 
             float blendRockBase = 0;// blendRock;
             //blendRock += (verticality < g_forceRockAngle) ? 1.0f : 0.0f;
-            blendRock += 1.0f - min(max(verticality / g_forceRockAngle, 0.0f), 1.0f);
+            blendRock += 1.0f - std::min(std::max(verticality / g_forceRockAngle, 0.0f), 1.0f);
             if (verticality < g_test)
                 verticality = g_test;
             if (blendRock > 1.0f)
                 blendRock = blendRock;
-            blendRock = min(max(blendRock, 0), 1);
+            blendRock = std::min(std::max(blendRock, 0.0f), 1.0f);
             blendSand  *= 1.0f - blendRock;
             blendGrass *= 1.0f - blendRock;
             blendSnow  *= 1.0f - blendRock;
@@ -331,7 +331,7 @@ Terrain::Terrain(Device* device, const char* heightMap)
 
             // finally FORCE snow for high points (chav around what the upright code did)
             blendSnow = (height - g_startSnow) / (1.0f - g_startSnow);
-            blendSnow = max(blendSnow, 0);
+            blendSnow = std::max(blendSnow, 0.0f);
 
             blendSand *= 1.0f - blendSnow;
             blendGrass *= 1.0f - blendSnow;
