@@ -239,7 +239,7 @@ namespace Text
         g_device->PushDepthStencilState(g_depthStencilState, 0);
         g_device->PushRasteriserState(g_rasteriserState);
 
-        g_device->SetPerObjectConstants(DirectX::XMMatrixIdentity());
+        g_device->SetObjectRenderData(ObjectRenderData());
         g_device->SetMaterial(g_material);
         g_device->SetTopology(Device::Topology_TriList);
 

@@ -14,6 +14,7 @@ class Device;
 class Skeleton;
 class AnimationSet;
 struct MeshDebugData;
+struct ObjectRenderData;
 
 class Mesh : public AlignedClass
 {
@@ -30,7 +31,7 @@ public:
         MeshDebugData* debugData);
     ~Mesh();
 
-    void Render(Device* device, const DirectX::XMMATRIX& matrix, const float opacity);
+    void Render(Device* device, const ObjectRenderData& objectRenderData);
 
     static void RebuildAllShaders(Device* device);
 

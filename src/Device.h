@@ -37,6 +37,24 @@ class GodRays;
 class PostProcess;
 enum SceneRenderPass;
 
+struct ObjectRenderData
+{
+    ObjectRenderData(const DirectX::XMMATRIX& matrix, float opacity = 1.0f)
+        : m_worldMatrix(matrix)
+        , m_opacity(1.0f)
+    {
+    }
+
+    ObjectRenderData()
+        : m_worldMatrix(DirectX::XMMatrixIdentity())
+        , m_opacity(1.0f)
+    {
+    }
+
+    DirectX::XMMATRIX   m_worldMatrix;
+    float               m_opacity;            // TBH probably promote opacity to ObjectColour
+};
+
 class Device
 {
 public:
@@ -191,7 +209,7 @@ public:
     size_t GetLightingPixelConstantBufferSize() const { return sizeof(LightingPixelConstantBuffer); }
     void RestoreGlobalLightingConstantBuffer();
 
-    void SetPerObjectConstants(const DirectX::XMMATRIX& objectWorldMatrix, const float opacity = 1.0f); // TBH probably promote opacity to ObjectColour
+    void SetObjectRenderData(const ObjectRenderData& renderData); 
 
     // if your shader uses depthStencil as a texture source (ie. a 'ShaderResource'), you need to set readOnlyDepthStencil or dx will NULL the input texture
     void SetRenderTargets(Texture** renderTargets, unsigned int numRenderTargets, Texture* depthStencil, const bool readOnlyDepthStencil = false);

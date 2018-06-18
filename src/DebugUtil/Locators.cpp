@@ -102,7 +102,7 @@ namespace Locators
 
         for (DirectX::XMMATRIX* matrix = &g_locators[0]; matrix < &g_locators[g_numLocators]; ++matrix)
         {
-            m_device->SetPerObjectConstants(*matrix);
+            m_device->SetObjectRenderData(ObjectRenderData(*matrix));
             m_device->Draw(6, 0);
         }
     }

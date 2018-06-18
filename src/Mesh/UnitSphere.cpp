@@ -205,7 +205,7 @@ UnitSphere::~UnitSphere()
 
 void UnitSphere::Render(Device* device, const DirectX::XMMATRIX& matrix)
 {
-    device->SetPerObjectConstants(matrix);
+    device->SetObjectRenderData(ObjectRenderData(matrix));
 
     if (m_material)
     {

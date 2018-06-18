@@ -122,7 +122,7 @@ public:
         device->SetVertexShader(m_vertexShader);
         device->SetPixelShader(m_pixelShader);
 
-        device->SetPerObjectConstants(matrix);
+        device->SetObjectRenderData(ObjectRenderData(matrix));
 
         device->SetTopology(Device::Topology_LineList);
         device->Draw((UINT)m_numVertices, 0);

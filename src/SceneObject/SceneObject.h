@@ -8,6 +8,7 @@ class Resource;
 class Scene;
 class Camera;
 class SceneVisTest;
+struct ObjectRenderData;
 struct SceneGatherData;
 struct SceneObjectGatherData;
 namespace Resources { SceneObject* CreateInstance(Resource* resource); }
@@ -56,7 +57,7 @@ protected:
     bool IsClone() const { return m_isClone; }
 
     virtual void Update(Scene* scene, float dt) {}
-    virtual void Render(Device* device, const DirectX::XMMATRIX& worldMatrix, const float opacity, const SceneRenderPass sceneRenderPass) {}
+    virtual void Render(Device* device, const ObjectRenderData& renderData, const SceneRenderPass sceneRenderPass) {}
 
     Bounds m_bounds;
     std::string m_name;

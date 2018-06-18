@@ -89,7 +89,7 @@ namespace Line
         memcpy(vertex, &g_vertices[0], sizeof(Vertex) * g_numVertices);
         g_device->Unmap(g_vertexBuffer);
 
-        g_device->SetPerObjectConstants(DirectX::XMMatrixIdentity());
+        g_device->SetObjectRenderData(ObjectRenderData());
         g_device->SetVertexShader(g_vertexShader);
         g_device->SetPixelShader(g_pixelShader);
         g_device->SetVertexBuffer(g_vertexBuffer);

@@ -94,13 +94,13 @@ void Mesh::RebuildAllShaders(Device* device)
     #endif
 }
 
-void Mesh::Render(Device* device, const DirectX::XMMATRIX& matrix, const float opacity)
+void Mesh::Render(Device* device, const ObjectRenderData& objectRenderData)
 {
     // note, for an animated object: before calling this, you need to have called 
     // - MeshAnimator::Update() to build all the bone matrices (TODO: clearly there are instancing issues to be resolved here)
     // - MeshAnimator::PreRender() on the device to set the bone matrix constant buffer
 
-    device->SetPerObjectConstants(matrix, opacity);
+    device->SetObjectRenderData(objectRenderData);
     
     m_material->PreRender(device);
 
@@ -116,7 +116,7 @@ void Mesh::Render(Device* device, const DirectX::XMMATRIX& matrix, const float o
 
     #ifdef MESH_DEBUG
     if (MeshDebug_RenderNormals)
-        RenderMeshDebug(device, matrix);
+        RenderMeshDebug(device, objectRenderData.m_worldMatrix);
     #endif
 }
 

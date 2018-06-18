@@ -117,8 +117,8 @@ void SceneObject::GatherRecursive(Camera* camera, const SceneVisTest& visTest, c
     {
         SceneObjectGatherData objectGatherData;
         objectGatherData.m_sceneObject = this;
-        objectGatherData.m_worldMatrix = worldMatrix;
-        objectGatherData.m_fade = fade;
+        objectGatherData.m_renderData.m_worldMatrix = worldMatrix;
+        objectGatherData.m_renderData.m_opacity = fade;
 
         for (int pass = 0, passMask = 1; pass < num_SceneRenderPass; ++pass, passMask <<= 1)
         {
@@ -138,7 +138,7 @@ void SceneObject::GatherRecursive(Camera* camera, const SceneVisTest& visTest, c
 
 void SceneObject::RenderObject(Device* device, const SceneObjectGatherData& data, const SceneRenderPass sceneRenderPass)
 {
-    const DirectX::XMMATRIX& worldMatrix = data.m_worldMatrix;
+    const DirectX::XMMATRIX& worldMatrix = data.m_renderData.m_worldMatrix;
 
 #ifdef DEBUG_USE_EVENT_MARKERS
     std::string eventText("object node:");
@@ -152,5 +152,5 @@ void SceneObject::RenderObject(Device* device, const SceneObjectGatherData& data
     if (SceneObjectDebug_RenderNames)
         Text::Render3D(m_name.c_str(), worldMatrix.r[3], DirectX::XMFLOAT4(1, 1, 1, 1));
 
-    Render(device, worldMatrix, data.m_fade, sceneRenderPass);
+    Render(device, data.m_renderData, sceneRenderPass);
 }

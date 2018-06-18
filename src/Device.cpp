@@ -1979,23 +1979,23 @@ void Device::BuildPerObjectVertexConstantBuffer(PerObjectVertexConstantBuffer* c
             camera->GetPerspectiveMatrix());
 }
 
-void Device::SetPerObjectConstants(const DirectX::XMMATRIX& objectWorldMatrix, const float opacity)
+void Device::SetObjectRenderData(const ObjectRenderData& renderData)
 {
-    m_worldMatrix = objectWorldMatrix;
+    m_worldMatrix = renderData.m_worldMatrix;
 
     Camera* camera = GetCamera();
 
     {
         ConstantBufferMapHelper<PerObjectVertexConstantBuffer> vertex(this, m_perObjectVertexConstantBuffer);
         PerObjectVertexConstantBuffer* cb = vertex.GetData();
-        BuildPerObjectVertexConstantBuffer(cb, objectWorldMatrix, camera);
+        BuildPerObjectVertexConstantBuffer(cb, m_worldMatrix, camera);
     }
     SetVertexConstantBuffer(VertexConstantBufferID_PerObjectGeneric, m_perObjectVertexConstantBuffer);
 
     {
         ConstantBufferMapHelper<PerObjectPixelConstantBuffer> pixel(this, m_perObjectPixelConstantBuffer);
         PerObjectPixelConstantBuffer* cb = pixel.GetData();
-        cb->m_opacity = opacity;
+        cb->m_opacity = renderData.m_opacity;
     }
     SetPixelConstantBuffer(PixelConstantBufferID_PerObjectGeneric, m_perObjectPixelConstantBuffer);
 }

@@ -472,7 +472,7 @@ void Terrain::Render(Device* device, const DirectX::XMMATRIX& matrix, const Dire
 {
     ScopedDebugEvent marker(device, "Terrain");
 
-    device->SetPerObjectConstants(matrix);
+    device->SetObjectRenderData(ObjectRenderData(matrix));
 
     device->SetVertexShaderResource(0, m_heightTexture, m_heightMapSampler);
 

@@ -313,7 +313,7 @@ void Water::Render(Device * device, const DirectX::XMMATRIX& matrix, Texture* ta
         Texture* mrt[] = { target, device->GetDeferredNormalsTexture() };
         device->SetRenderTargets(mrt, ARRAY_SIZE(mrt), device->GetDepthStencilTexture());
 
-        device->SetPerObjectConstants(matrix);
+        device->SetObjectRenderData(ObjectRenderData(matrix));
 
         // common vertex stuff
         {
