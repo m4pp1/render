@@ -7,8 +7,7 @@
 class Device;
 class Frustum;
 class ResourceParams;
-struct ScenePassGatherData;
-struct SceneGatherData;
+class SceneGather;
 
 class Scene
 {
@@ -29,8 +28,7 @@ public:
 
 private:
     void SetSceneLights(Device* device);
-    void Gather(Camera* camera, Frustum* frustum, SceneGatherData& gatherData) const;
-    void RenderPass(Device* device, const ScenePassGatherData& gatherData, const SceneRenderPass sceneRenderPass) const;
+    void RenderPass(Device* device, const SceneRenderPass sceneRenderPass) const;
 
     SceneObject* m_root;
 
@@ -38,4 +36,5 @@ private:
     std::vector<float> m_recentDT;
 
     std::vector<Light*> m_gatheredLights;
+    SceneGather* m_sceneGather;
 };

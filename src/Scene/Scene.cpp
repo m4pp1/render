@@ -8,7 +8,8 @@
 #include "Resources/Resources.h"
 #include "Scene/SceneRenderPass.h"
 #include "Scene/SceneVisTest.h"
-#include "Scene/SceneGather.h"
+#include "Scene/Gather/NullSceneGather.h"
+#include "Scene/Gather/FrustumCulledSceneGather.h"
 
 const bool SceneDebug_CreateMultipleInstances = 0;
 
@@ -18,10 +19,14 @@ Scene::Scene()
     m_recentDT.reserve(SmoothFrames);
 
     m_root->SetName("root");
+
+    m_sceneGather = new NullSceneGather();
+    //m_sceneGather = new FrustumCulledSceneGather();
 }
 
 Scene::~Scene()
 {
+    delete m_sceneGather;
     delete m_root;
 }
 
@@ -53,37 +58,25 @@ void Scene::Render(Device* device)
 
     // build culling object (ultimately could be octree etc)
     Camera* camera = device->GetCamera();
-    Frustum frustum(*camera);
-    SceneGatherData gatherData;
-    Gather(camera, &frustum, gatherData);
+    m_sceneGather->Init(camera, m_root);
 
     // main pass render
-    RenderPass(device, gatherData.m_pass[SceneRenderPass_Opaque], SceneRenderPass_Opaque);
+    RenderPass(device, SceneRenderPass_Opaque);
 
     // light to target
     device->ApplyDeferredLighting();
 
     // transparent render
-    RenderPass(device, gatherData.m_pass[SceneRenderPass_Transparent], SceneRenderPass_Transparent);
+    RenderPass(device, SceneRenderPass_Transparent);
 }
 
-void Scene::Gather(Camera* camera, Frustum* frustum, SceneGatherData& gatherData) const
-{
-    SceneVisTest visTest(*frustum);
-    m_root->GatherRecursive(camera, visTest, DirectX::XMMatrixIdentity(), gatherData);
-}
-
-void Scene::RenderPass(Device* device, const ScenePassGatherData& gatherData, const SceneRenderPass sceneRenderPass) const
+void Scene::RenderPass(Device* device, const SceneRenderPass sceneRenderPass) const
 {
     ScopedDebugEvent scope(device, GetSceneRenderPassName(sceneRenderPass));
 
     device->BeginScenePass(sceneRenderPass);
 
-    for (ObjectGatherDataVector::const_iterator iter = gatherData.m_objects.begin(); iter != gatherData.m_objects.end(); ++iter)
-    {
-        const SceneObjectGatherData& data = *iter;
-        data.m_sceneObject->RenderObject(device, data.m_renderData, sceneRenderPass);
-    }
+    m_sceneGather->RenderPass(device, sceneRenderPass);
 
     device->EndScenePass();
 }

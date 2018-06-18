@@ -17,7 +17,7 @@ public:
         return m_frustum.Test(worldBounds);
     }
 
-    bool IsVisible(const DirectX::XMVECTOR& point, float radius)
+    bool IsVisible(const DirectX::XMVECTOR& point, float radius) const
     {
         return m_frustum.Test(point, radius);
     }

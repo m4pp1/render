@@ -19,7 +19,8 @@ class SceneObject : public AlignedClass
 public:
     typedef std::list<SceneObject*> SceneObjectList;
     friend SceneObject* Resources::CreateInstance(Resource* resource);
-    friend class Scene; // hack for now, we might as well expose SceneObject::Render()
+    friend class NullSceneGather;
+    friend class FrustumCulledSceneGather;
 
     SceneObject();
     virtual ~SceneObject();
@@ -42,7 +43,6 @@ public:
     void SetCullAndFadeDistances(float cullDist, float fadeDist);
 
     void UpdateRecursive(Scene* scene, float dt); // does this even make sense
-    void GatherRecursive(Camera* camera, const SceneVisTest& visTest, const DirectX::XMMATRIX& parentMatrix, SceneGatherData& gatherData);
     void RenderObject(Device* device, const ObjectRenderData& data, const SceneRenderPass sceneRenderPass);
 
     // BUG: GetWorldBounds() doesn't recurse down, so you only get the bounding for the current object
@@ -68,9 +68,6 @@ protected:
     SceneObjectList m_children;
 
 private:
-    bool PassedFrustumTest(const SceneVisTest& visTest, const DirectX::XMMATRIX& worldMatrix) const;
-    bool PassedCullTest(Camera* camera, const DirectX::XMMATRIX& worldMatrix, float& fade) const;
-
     bool m_isClone;
     float m_cullDist;
     float m_fadeDist;

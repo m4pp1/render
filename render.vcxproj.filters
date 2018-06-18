@@ -149,6 +149,9 @@
     <Filter Include="Renderer\Scene">
       <UniqueIdentifier>{01c36ccc-c279-43f7-bed2-6942909e98c5}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Renderer\Scene\Gather">
+      <UniqueIdentifier>{95f687a3-f9fc-444f-a9b1-2bd4d0bcfadc}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <Text Include="ReadMe.txt" />
@@ -467,6 +470,12 @@
     </ClCompile>
     <ClCompile Include="src\Resources\ResourceParams.cpp">
       <Filter>Renderer\Resources</Filter>
+    </ClCompile>
+    <ClCompile Include="src\Scene\Gather\NullSceneGather.cpp">
+      <Filter>Renderer\Scene\Gather</Filter>
+    </ClCompile>
+    <ClCompile Include="src\Scene\Gather\FrustumCulledSceneGather.cpp">
+      <Filter>Renderer\Scene\Gather</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
@@ -1002,8 +1011,14 @@
     <ClInclude Include="src\Resources\ResourceParams.h">
       <Filter>Renderer\Resources</Filter>
     </ClInclude>
-    <ClInclude Include="src\Scene\SceneGather.h">
-      <Filter>Renderer\Scene</Filter>
+    <ClInclude Include="src\Scene\Gather\BaseSceneGather.h">
+      <Filter>Renderer\Scene\Gather</Filter>
+    </ClInclude>
+    <ClInclude Include="src\Scene\Gather\NullSceneGather.h">
+      <Filter>Renderer\Scene\Gather</Filter>
+    </ClInclude>
+    <ClInclude Include="src\Scene\Gather\FrustumCulledSceneGather.h">
+      <Filter>Renderer\Scene\Gather</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>
