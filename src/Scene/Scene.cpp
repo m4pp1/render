@@ -82,7 +82,7 @@ void Scene::RenderPass(Device* device, const ScenePassGatherData& gatherData, co
     for (ObjectGatherDataVector::const_iterator iter = gatherData.m_objects.begin(); iter != gatherData.m_objects.end(); ++iter)
     {
         const SceneObjectGatherData& data = *iter;
-        data.m_sceneObject->RenderObject(device, data, sceneRenderPass);
+        data.m_sceneObject->RenderObject(device, data.m_renderData, sceneRenderPass);
     }
 
     device->EndScenePass();

@@ -108,6 +108,7 @@ bool SceneObject::PassedCullTest(Camera* camera, const DirectX::XMMATRIX& worldM
     return true;
 }
 
+// TODO: this feels like it should be in SceneGather.cpp/h, or at least Scene.cpp
 void SceneObject::GatherRecursive(Camera* camera, const SceneVisTest& visTest, const DirectX::XMMATRIX& parentMatrix, SceneGatherData& gatherData)
 {
     DirectX::XMMATRIX worldMatrix = m_matrix * parentMatrix;
@@ -136,9 +137,9 @@ void SceneObject::GatherRecursive(Camera* camera, const SceneVisTest& visTest, c
     }
 }
 
-void SceneObject::RenderObject(Device* device, const SceneObjectGatherData& data, const SceneRenderPass sceneRenderPass)
+void SceneObject::RenderObject(Device* device, const ObjectRenderData& data, const SceneRenderPass sceneRenderPass)
 {
-    const DirectX::XMMATRIX& worldMatrix = data.m_renderData.m_worldMatrix;
+    const DirectX::XMMATRIX& worldMatrix = data.m_worldMatrix;
 
 #ifdef DEBUG_USE_EVENT_MARKERS
     std::string eventText("object node:");
@@ -152,5 +153,5 @@ void SceneObject::RenderObject(Device* device, const SceneObjectGatherData& data
     if (SceneObjectDebug_RenderNames)
         Text::Render3D(m_name.c_str(), worldMatrix.r[3], DirectX::XMFLOAT4(1, 1, 1, 1));
 
-    Render(device, data.m_renderData, sceneRenderPass);
+    Render(device, data, sceneRenderPass);
 }
