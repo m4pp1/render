@@ -8,6 +8,7 @@ struct MaterialSetup;
 class RasteriserState;
 class BlendState;
 class ConstantBuffer;
+enum SceneRenderPass;
 
 class Material
 {
@@ -49,7 +50,7 @@ public:
     PixelConstantBufferData*    GetPixelConstantBufferCache() { return &m_pixelConstantBufferCache; }
     void                        UpdateConstantBufferDataFromCache();
 
-    const int                   GetSceneRenderPass() const;
+    const SceneRenderPass       GetSceneRenderPass() const;
 
     void                        PreRender(Device* device);  // set states
     void                        PostRender(Device* device); // restore state

@@ -58,7 +58,7 @@ void Scene::Render(Device* device)
     Gather(camera, &frustum, gatherData);
 
     // main pass render
-    RenderPass(device, gatherData.m_pass[SceneRenderPass_Opaque], SceneRenderPass_Opaque); // Scene can't be const?
+    RenderPass(device, gatherData.m_pass[SceneRenderPass_Opaque], SceneRenderPass_Opaque);
 
     // light to target
     device->ApplyDeferredLighting();
@@ -73,9 +73,9 @@ void Scene::Gather(Camera* camera, Frustum* frustum, SceneGatherData& gatherData
     m_root->GatherRecursive(camera, visTest, DirectX::XMMatrixIdentity(), gatherData);
 }
 
-void Scene::RenderPass(Device* device, const ScenePassGatherData& gatherData, const int sceneRenderPass) const
+void Scene::RenderPass(Device* device, const ScenePassGatherData& gatherData, const SceneRenderPass sceneRenderPass) const
 {
-    ScopedDebugEvent scope(device, GetSceneRenderPassName((SceneRenderPass)sceneRenderPass));
+    ScopedDebugEvent scope(device, GetSceneRenderPassName(sceneRenderPass));
 
     device->BeginScenePass(sceneRenderPass);
 

@@ -141,7 +141,7 @@ void SceneObject::GatherRecursive(Camera* camera, const SceneVisTest& visTest, c
     }
 }
 
-void SceneObject::RenderObject(Device* device, const SceneObjectGatherData& data, const int sceneRenderPass)
+void SceneObject::RenderObject(Device* device, const SceneObjectGatherData& data, const SceneRenderPass sceneRenderPass)
 {
     const DirectX::XMMATRIX& worldMatrix = data.m_worldMatrix;
 

@@ -142,7 +142,7 @@ void LandscapeSceneObject::Update(const float dt, const DirectX::XMFLOAT3& globa
 }
 
 // note: this ignores worldMatrix
-void LandscapeSceneObject::Render(Device* device, const DirectX::XMMATRIX& worldMatrix, const float opacity, const int sceneRenderPass)
+void LandscapeSceneObject::Render(Device* device, const DirectX::XMMATRIX& worldMatrix, const float opacity, const SceneRenderPass sceneRenderPass)
 {
     switch(sceneRenderPass)
     {

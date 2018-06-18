@@ -23,7 +23,7 @@ inline void Material::UpdateConstantBufferDataFromCache()
     }
 }
 
-inline const int Material::GetSceneRenderPass() const
+inline const SceneRenderPass Material::GetSceneRenderPass() const
 {
     // force into transparent pass if blend state set to alpha
     if (m_blendState == Blend_Alpha)

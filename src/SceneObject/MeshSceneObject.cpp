@@ -42,11 +42,9 @@ void MeshSceneObject::Update(Scene* scene, float dt)
         m_meshAnimator->Update(dt);
 }
 
-void MeshSceneObject::Render(Device* device, const DirectX::XMMATRIX& worldMatrix, const float opacity, const int sceneRenderPass)
+void MeshSceneObject::Render(Device* device, const DirectX::XMMATRIX& worldMatrix, const float opacity, const SceneRenderPass sceneRenderPass)
 {
-    // TODO: this is weird
-    if ((1 << sceneRenderPass) != m_sceneRenderPassMask)
-        return;
+    assert((1 << sceneRenderPass) == m_sceneRenderPassMask);
 
     if (m_meshAnimator)
     {

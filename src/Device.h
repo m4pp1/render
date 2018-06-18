@@ -35,6 +35,7 @@ class PostProcessStack;
 class ToneMap;
 class GodRays;
 class PostProcess;
+enum SceneRenderPass;
 
 class Device
 {
@@ -222,7 +223,7 @@ public:
     void PushDebugEvent(const char* text);
     void PopDebugEvent();
 
-    void BeginScenePass(const int sceneRenderPass);
+    void BeginScenePass(const SceneRenderPass sceneRenderPass);
     void EndScenePass();
     bool IsScenePassWireframe();
 

@@ -30,7 +30,7 @@ public:
 private:
     void SetSceneLights(Device* device);
     void Gather(Camera* camera, Frustum* frustum, SceneGatherData& gatherData) const;
-    void RenderPass(Device* device, const ScenePassGatherData& gatherData, const int sceneRenderPass) const;
+    void RenderPass(Device* device, const ScenePassGatherData& gatherData, const SceneRenderPass sceneRenderPass) const;
 
     SceneObject* m_root;
 

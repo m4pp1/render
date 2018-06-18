@@ -1,7 +1,8 @@
 #pragma once
 #include "stdafx.h"
 
-// TODO: this might be better off directly as a bitmask
+// 'pass' is index
+// 'passmask' is eg. (1 << SceneRenderPass_Opaque)
 enum SceneRenderPass
 {
     SceneRenderPass_Opaque,

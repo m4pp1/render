@@ -2137,7 +2137,7 @@ void Device::PopDebugEvent()
     #endif
 }
 
-void Device::BeginScenePass(const int sceneRenderPass)
+void Device::BeginScenePass(const SceneRenderPass sceneRenderPass)
 {
     m_debugWireframe = (GetAsyncKeyState('Z') != 0); // TODO: move to start of frame, or something
 
