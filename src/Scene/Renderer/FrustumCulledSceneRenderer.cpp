@@ -1,6 +1,5 @@
 #include "stdafx.h"
 #include "Scene/Renderer/FrustumCulledSceneRenderer.h"
-#include "Scene/SceneVisTest.h"
 #include "SceneObject/SceneObject.h"
 #include "Camera/Frustum.h"
 
@@ -16,19 +15,18 @@ FrustumCulledSceneRenderer::FrustumCulledSceneRenderer()
 void FrustumCulledSceneRenderer::Init(Camera* camera, SceneObject* root)
 {
     Frustum frustum(*camera);
-    SceneVisTest sceneVisTest(frustum); // TOOD: tbh SceneVisTest isn't doing much work here, possibly it'll be more useful when using an octree
 
     for (int pass = 0; pass < num_SceneRenderPass; ++pass)
         m_sceneGatherData.m_pass[pass].m_objects.clear();
 
-    Gather(camera, sceneVisTest, root, DirectX::XMMatrixIdentity());
+    Gather(camera, frustum, root, DirectX::XMMatrixIdentity());
 }
 
-void FrustumCulledSceneRenderer::Gather(Camera* camera, SceneVisTest& sceneVisTest, SceneObject* sceneObject, const DirectX::XMMATRIX& parentMatrix)
+void FrustumCulledSceneRenderer::Gather(Camera* camera, const Frustum& frustum, SceneObject* sceneObject, const DirectX::XMMATRIX& parentMatrix)
 {
     DirectX::XMMATRIX worldMatrix = sceneObject->GetLocalMatrix() * parentMatrix;
 
-    if (PassedFrustumTest(sceneObject, worldMatrix, sceneVisTest))
+    if (PassedFrustumTest(frustum, sceneObject, worldMatrix))
     {
         SceneObjectGatherData objectGatherData;
 
@@ -51,18 +49,23 @@ void FrustumCulledSceneRenderer::Gather(Camera* camera, SceneVisTest& sceneVisTe
     SceneObject::SceneObjectList children = sceneObject->m_children;
     for (SceneObject::SceneObjectList::iterator iter = children.begin(); iter != children.end(); ++iter)
     {
-        Gather(camera, sceneVisTest, *iter, worldMatrix);
+        Gather(camera, frustum, *iter, worldMatrix);
     }
 }
 
-bool FrustumCulledSceneRenderer::PassedFrustumTest(SceneObject* sceneObject, const DirectX::XMMATRIX& worldMatrix, const SceneVisTest& visTest) const
+bool FrustumCulledSceneRenderer::PassedFrustumTest(const Frustum& frustum, SceneObject* sceneObject, const DirectX::XMMATRIX& worldMatrix) const
 {
-#if 0 // point: just for proof of concept
-    return visTest.IsVisible(worldMatrix.r[3], 0.5f);
-#else
-    Bounds worldBounds = sceneObject->GetLocalBounds().Transform(worldMatrix);
-    return visTest.IsVisible(worldBounds);
-#endif
+    switch (m_cullTest)
+    {
+    case ECullTest_Point:
+        return frustum.Test(worldMatrix.r[3], 0.5f);
+
+    case ECullTest_BoundBox:
+        Bounds worldBounds = sceneObject->GetLocalBounds().Transform(worldMatrix);
+        return frustum.Test(worldBounds);
+    }
+
+    return true;
 }
 
 void FrustumCulledSceneRenderer::RenderPass(Device* device, const SceneRenderPass sceneRenderPass) const

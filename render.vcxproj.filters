@@ -1005,9 +1005,6 @@
     <ClInclude Include="src\Scene\SceneRenderPass.h">
       <Filter>Renderer\Scene</Filter>
     </ClInclude>
-    <ClInclude Include="src\Scene\SceneVisTest.h">
-      <Filter>Renderer\Scene</Filter>
-    </ClInclude>
     <ClInclude Include="src\Resources\ResourceParams.h">
       <Filter>Renderer\Resources</Filter>
     </ClInclude>

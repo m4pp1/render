@@ -6,7 +6,7 @@
 #include "Device.h"
 
 class SceneObject;
-class SceneVisTest;
+class Frustum;
 
 class FrustumCulledSceneRenderer : public SceneRenderer
 {
@@ -17,8 +17,17 @@ public:
     void RenderPass(Device* device, const SceneRenderPass sceneRenderPass) const;
 
 private:
-    void Gather(Camera* camera, SceneVisTest& sceneVisTest, SceneObject* sceneObject, const DirectX::XMMATRIX& parentMatrix);
-    bool PassedFrustumTest(SceneObject* sceneObject, const DirectX::XMMATRIX& worldMatrix, const SceneVisTest& visTest) const;
+    void Gather(Camera* camera, const Frustum& frustum, SceneObject* sceneObject, const DirectX::XMMATRIX& parentMatrix);
+    bool PassedFrustumTest(const Frustum& frustum, SceneObject* sceneObject, const DirectX::XMMATRIX& worldMatrix) const;
+
+private:
+    enum ECullTest
+    {
+        ECullTest_Point,
+        ECullTest_BoundBox,
+    };
+
+    static const ECullTest m_cullTest = ECullTest_BoundBox;
 
 private:
     // data for one SceneObject
