@@ -1011,13 +1011,13 @@
     <ClInclude Include="src\Resources\ResourceParams.h">
       <Filter>Renderer\Resources</Filter>
     </ClInclude>
-    <ClInclude Include="src\Scene\Renderer\BaseSceneRenderer.h">
-      <Filter>Renderer\Scene\Renderer</Filter>
-    </ClInclude>
     <ClInclude Include="src\Scene\Renderer\FrustumCulledSceneRenderer.h">
       <Filter>Renderer\Scene\Renderer</Filter>
     </ClInclude>
     <ClInclude Include="src\Scene\Renderer\ImmediateSceneRenderer.h">
+      <Filter>Renderer\Scene\Renderer</Filter>
+    </ClInclude>
+    <ClInclude Include="src\Scene\Renderer\SceneRenderer.h">
       <Filter>Renderer\Scene\Renderer</Filter>
     </ClInclude>
   </ItemGroup>

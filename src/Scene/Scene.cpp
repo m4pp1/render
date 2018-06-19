@@ -7,7 +7,7 @@
 #include "DebugUtil/Log.h"
 #include "Resources/Resources.h"
 #include "Scene/SceneRenderPass.h"
-#include "Scene/Renderer/BaseSceneRenderer.h"
+#include "Scene/Renderer/SceneRenderer.h"
 
 const bool SceneDebug_CreateMultipleInstances = 0;
 

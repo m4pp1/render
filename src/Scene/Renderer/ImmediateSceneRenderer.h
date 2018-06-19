@@ -1,6 +1,6 @@
 #pragma once
 #include "stdafx.h"
-#include "Scene/Renderer/BaseSceneRenderer.h"
+#include "Scene/Renderer/SceneRenderer.h"
 #include "SceneObject/SceneObject.h"
 #include "Device.h"
 
