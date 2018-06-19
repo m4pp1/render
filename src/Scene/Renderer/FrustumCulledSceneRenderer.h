@@ -11,7 +11,7 @@ class SceneVisTest;
 class FrustumCulledSceneRenderer : public SceneRenderer
 {
 public:
-    FrustumCulledSceneRenderer() {}
+    FrustumCulledSceneRenderer();
 
     void Init(Camera* camera, SceneObject* root);
     void RenderPass(Device* device, const SceneRenderPass sceneRenderPass) const;

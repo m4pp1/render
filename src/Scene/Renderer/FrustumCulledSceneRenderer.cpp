@@ -4,6 +4,15 @@
 #include "SceneObject/SceneObject.h"
 #include "Camera/Frustum.h"
 
+// try to avoid dynamic allocation
+const size_t ReservedObjects = 1024;
+
+FrustumCulledSceneRenderer::FrustumCulledSceneRenderer()
+{
+    for (int pass = 0; pass < num_SceneRenderPass; ++pass)
+        m_sceneGatherData.m_pass[pass].m_objects.reserve(ReservedObjects);
+}
+
 void FrustumCulledSceneRenderer::Init(Camera* camera, SceneObject* root)
 {
     Frustum frustum(*camera);
