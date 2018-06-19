@@ -268,7 +268,7 @@ void Water::Update(const float dt)
     m_vertexCBCopy.m_time += dt;
 }
 
-void Water::Render(Device * device, const DirectX::XMMATRIX& matrix, Texture* target)
+void Water::Render(Device * device, const DirectX::XMMATRIX& matrix, Texture* target) const
 {
     ScopedDebugEvent marker(device, "Water");
 

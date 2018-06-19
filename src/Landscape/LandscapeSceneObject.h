@@ -26,7 +26,7 @@ public:
 
     void            Update(const float dt, const DirectX::XMFLOAT3& globalLightVector);
 
-    virtual void    Render(Device* device, const ObjectRenderData& objectRenderData, const SceneRenderPass sceneRenderPass);
+    virtual void    Render(Device* device, const ObjectRenderData& objectRenderData, const SceneRenderPass sceneRenderPass) const;
 
     virtual void    TweakEventRaised(int id) { RebuildConstantBuffers(); }
 
@@ -36,9 +36,9 @@ public:
     float           GetSeaLevel() const;
 
 private:
-    void            RenderSky(Device* device);
-    void            RenderTerrain(Device* device, bool seaClip);
-    void            RenderWater(Device* device);
+    void            RenderSky(Device* device) const;
+    void            RenderTerrain(Device* device, bool seaClip) const;
+    void            RenderWater(Device* device) const;
 
     void            RebuildConstantBuffers();
     

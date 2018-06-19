@@ -23,7 +23,7 @@ public:
     ~Water();
 
 	void Update(const float dt);
-	void Render(Device* device, const DirectX::XMMATRIX& matrix, Texture* target);
+	void Render(Device* device, const DirectX::XMMATRIX& matrix, Texture* target) const;
 
     void RebuildAllShaders(Device* device);
 

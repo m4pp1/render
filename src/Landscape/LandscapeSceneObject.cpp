@@ -142,7 +142,7 @@ void LandscapeSceneObject::Update(const float dt, const DirectX::XMFLOAT3& globa
 }
 
 // note: this ignores worldMatrix
-void LandscapeSceneObject::Render(Device* device, const ObjectRenderData& objectRenderData, const SceneRenderPass sceneRenderPass)
+void LandscapeSceneObject::Render(Device* device, const ObjectRenderData& objectRenderData, const SceneRenderPass sceneRenderPass) const
 {
     switch(sceneRenderPass)
     {
@@ -158,7 +158,7 @@ void LandscapeSceneObject::Render(Device* device, const ObjectRenderData& object
     }
 }
 
-void LandscapeSceneObject::RenderSky(Device* device)
+void LandscapeSceneObject::RenderSky(Device* device) const
 {
     device->SetSunPosition(m_sunPosition, m_sunScale);
 
@@ -192,7 +192,7 @@ void LandscapeSceneObject::RenderSky(Device* device)
     device->PopDepthStencilState();
 }
 
-void LandscapeSceneObject::RenderTerrain(Device* device, bool seaClip)
+void LandscapeSceneObject::RenderTerrain(Device* device, bool seaClip) const
 {
     DirectX::XMFLOAT4* clipPlanePtr = NULL;
     DirectX::XMFLOAT4 clipPlane;
@@ -207,7 +207,7 @@ void LandscapeSceneObject::RenderTerrain(Device* device, bool seaClip)
     m_terrain->Render(device, m_matrix, clipPlanePtr);
 }
 
-void LandscapeSceneObject::RenderWater(Device* device)
+void LandscapeSceneObject::RenderWater(Device* device) const
 {
     m_water->Render(device, m_matrix, device->GetTransparentPassTarget());
 }

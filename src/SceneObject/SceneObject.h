@@ -59,7 +59,7 @@ protected:
     bool IsClone() const { return m_isClone; }
 
     virtual void Update(Scene* scene, float dt) {}
-    virtual void Render(Device* device, const ObjectRenderData& renderData, const SceneRenderPass sceneRenderPass) {}
+    virtual void Render(Device* device, const ObjectRenderData& renderData, const SceneRenderPass sceneRenderPass) const {}
 
     Bounds m_bounds;
     std::string m_name;

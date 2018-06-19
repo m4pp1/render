@@ -468,7 +468,7 @@ void Terrain::RebuildPixelConstantBuffer()
     device->Unmap(m_pixelConstantBuffer);
 }
 
-void Terrain::Render(Device* device, const DirectX::XMMATRIX& matrix, const DirectX::XMFLOAT4* clipPlane)
+void Terrain::Render(Device* device, const DirectX::XMMATRIX& matrix, const DirectX::XMFLOAT4* clipPlane) const
 {
     ScopedDebugEvent marker(device, "Terrain");
 
