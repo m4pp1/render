@@ -1,16 +1,16 @@
 #pragma once
 #include "stdafx.h"
-#include "Scene/Gather/BaseSceneGather.h"
+#include "Scene/Renderer/BaseSceneRenderer.h"
 #include "Scene/SceneRenderPass.h"
 #include "Device.h"
 
 class SceneObject;
 class SceneVisTest;
 
-class FrustumCulledSceneGather : public SceneGather
+class FrustumCulledSceneRenderer : public SceneRenderer
 {
 public:
-    FrustumCulledSceneGather() {}
+    FrustumCulledSceneRenderer() {}
 
     void Init(Camera* camera, SceneObject* root);
     void RenderPass(Device* device, const SceneRenderPass sceneRenderPass);

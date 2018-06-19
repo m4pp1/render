@@ -1,10 +1,10 @@
 #include "stdafx.h"
-#include "Scene/Gather/FrustumCulledSceneGather.h"
+#include "Scene/Renderer/FrustumCulledSceneRenderer.h"
 #include "Scene/SceneVisTest.h"
 #include "SceneObject/SceneObject.h"
 #include "Camera/Frustum.h"
 
-void FrustumCulledSceneGather::Init(Camera* camera, SceneObject* root)
+void FrustumCulledSceneRenderer::Init(Camera* camera, SceneObject* root)
 {
     Frustum frustum(*camera);
     SceneVisTest sceneVisTest(frustum); // TOOD: tbh SceneVisTest isn't doing much work here, possibly it'll be more useful when using an octree
@@ -15,7 +15,7 @@ void FrustumCulledSceneGather::Init(Camera* camera, SceneObject* root)
     Gather(camera, sceneVisTest, root, DirectX::XMMatrixIdentity());
 }
 
-void FrustumCulledSceneGather::Gather(Camera* camera, SceneVisTest& sceneVisTest, SceneObject* sceneObject, const DirectX::XMMATRIX& parentMatrix)
+void FrustumCulledSceneRenderer::Gather(Camera* camera, SceneVisTest& sceneVisTest, SceneObject* sceneObject, const DirectX::XMMATRIX& parentMatrix)
 {
     DirectX::XMMATRIX worldMatrix = sceneObject->GetLocalMatrix() * parentMatrix;
 
@@ -46,7 +46,7 @@ void FrustumCulledSceneGather::Gather(Camera* camera, SceneVisTest& sceneVisTest
     }
 }
 
-bool FrustumCulledSceneGather::PassedFrustumTest(SceneObject* sceneObject, const DirectX::XMMATRIX& worldMatrix, const SceneVisTest& visTest)
+bool FrustumCulledSceneRenderer::PassedFrustumTest(SceneObject* sceneObject, const DirectX::XMMATRIX& worldMatrix, const SceneVisTest& visTest)
 {
 #if 0 // point: just for proof of concept
     return visTest.IsVisible(worldMatrix.r[3], 0.5f);
@@ -56,7 +56,7 @@ bool FrustumCulledSceneGather::PassedFrustumTest(SceneObject* sceneObject, const
 #endif
 }
 
-void FrustumCulledSceneGather::RenderPass(Device* device, const SceneRenderPass sceneRenderPass)
+void FrustumCulledSceneRenderer::RenderPass(Device* device, const SceneRenderPass sceneRenderPass)
 {
     const ScenePassGatherData& passGatherData = m_sceneGatherData.m_pass[sceneRenderPass];
 

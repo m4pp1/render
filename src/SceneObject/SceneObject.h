@@ -19,8 +19,8 @@ class SceneObject : public AlignedClass
 public:
     typedef std::list<SceneObject*> SceneObjectList;
     friend SceneObject* Resources::CreateInstance(Resource* resource);
-    friend class ImmediateSceneGather;
-    friend class FrustumCulledSceneGather;
+    friend class ImmediateSceneRenderer;
+    friend class FrustumCulledSceneRenderer;
 
     SceneObject();
     virtual ~SceneObject();

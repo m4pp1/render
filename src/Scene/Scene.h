@@ -7,12 +7,12 @@
 class Device;
 class Frustum;
 class ResourceParams;
-class SceneGather;
+class SceneRenderer;
 
 class Scene
 {
 public:
-    Scene(SceneGather* gather);
+    Scene(SceneRenderer* gather);
     ~Scene();
 
     SceneObject* Import(const char* filename, const ResourceParams& params);
@@ -36,5 +36,5 @@ private:
     std::vector<float> m_recentDT;
 
     std::vector<Light*> m_gatheredLights;
-    SceneGather* m_sceneGather;
+    SceneRenderer* m_sceneGather;
 };

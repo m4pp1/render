@@ -7,11 +7,11 @@
 #include "DebugUtil/Log.h"
 #include "Resources/Resources.h"
 #include "Scene/SceneRenderPass.h"
-#include "Scene/Gather/BaseSceneGather.h"
+#include "Scene/Renderer/BaseSceneRenderer.h"
 
 const bool SceneDebug_CreateMultipleInstances = 0;
 
-Scene::Scene(SceneGather* gather)
+Scene::Scene(SceneRenderer* gather)
     :   m_root(new SceneObject)
     ,   m_sceneGather(gather)
 {

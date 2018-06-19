@@ -9,8 +9,8 @@
 #include "System/Timer.h"
 #include "Device.h"
 #include "Scene/Scene.h"
-#include "Scene/Gather/ImmediateSceneGather.h"
-#include "Scene/Gather/FrustumCulledSceneGather.h"
+#include "Scene/Renderer/ImmediateSceneRenderer.h"
+#include "Scene/Renderer/FrustumCulledSceneRenderer.h"
 #include "Camera/Camera.h"
 #include "Camera/CameraInput.h"
 #include "Tweak/Tweak.h"
@@ -335,8 +335,8 @@ redo:
     {
         DefaultGlobalLights defaultGlobalLights;
         DummyTweakClass dummy;
-        Scene scene(new ImmediateSceneGather());
-        //Scene scene(new FrustumCulledSceneGather());
+        //Scene scene(new ImmediateSceneRenderer());
+        Scene scene(new FrustumCulledSceneRenderer());
 
         bool sceneHasLights = false; // TODO: improve on this
 

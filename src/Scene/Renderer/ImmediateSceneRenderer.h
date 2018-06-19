@@ -1,13 +1,13 @@
 #pragma once
 #include "stdafx.h"
-#include "Scene/Gather/BaseSceneGather.h"
+#include "Scene/Renderer/BaseSceneRenderer.h"
 #include "SceneObject/SceneObject.h"
 #include "Device.h"
 
-class ImmediateSceneGather : public SceneGather
+class ImmediateSceneRenderer : public SceneRenderer
 {
 public:
-    ImmediateSceneGather() {}
+    ImmediateSceneRenderer() {}
 
     void Init(Camera* camera, SceneObject* root);
     void RenderPass(Device* device, const SceneRenderPass sceneRenderPass);
