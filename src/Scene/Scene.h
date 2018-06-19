@@ -12,7 +12,7 @@ class SceneGather;
 class Scene
 {
 public:
-    Scene();
+    Scene(SceneGather* gather);
     ~Scene();
 
     SceneObject* Import(const char* filename, const ResourceParams& params);

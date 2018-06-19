@@ -7,21 +7,18 @@
 #include "DebugUtil/Log.h"
 #include "Resources/Resources.h"
 #include "Scene/SceneRenderPass.h"
-#include "Scene/SceneVisTest.h"
-#include "Scene/Gather/NullSceneGather.h"
-#include "Scene/Gather/FrustumCulledSceneGather.h"
+#include "Scene/Gather/BaseSceneGather.h"
 
 const bool SceneDebug_CreateMultipleInstances = 0;
 
-Scene::Scene()
+Scene::Scene(SceneGather* gather)
     :   m_root(new SceneObject)
+    ,   m_sceneGather(gather)
 {
     m_recentDT.reserve(SmoothFrames);
 
     m_root->SetName("root");
 
-    m_sceneGather = new NullSceneGather();
-    //m_sceneGather = new FrustumCulledSceneGather();
 }
 
 Scene::~Scene()

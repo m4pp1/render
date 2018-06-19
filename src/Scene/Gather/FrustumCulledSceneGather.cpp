@@ -17,29 +17,23 @@ void FrustumCulledSceneGather::Init(Camera* camera, SceneObject* root)
 
 void FrustumCulledSceneGather::Gather(Camera* camera, SceneVisTest& sceneVisTest, SceneObject* sceneObject, const DirectX::XMMATRIX& parentMatrix)
 {
-    // build world matrix
     DirectX::XMMATRIX worldMatrix = sceneObject->GetLocalMatrix() * parentMatrix;
 
-    bool passedFrustumTest = PassedFrustumTest(sceneObject, worldMatrix, sceneVisTest);
-
-    float opacity;
-    bool passedCullTest = PassedCullTest(sceneObject, worldMatrix, camera, opacity);
-
-    if (passedFrustumTest && passedCullTest)
+    if (PassedFrustumTest(sceneObject, worldMatrix, sceneVisTest))
     {
-        // add to gatherData.m_pass[pass].m_objects[]
         SceneObjectGatherData objectGatherData;
-        objectGatherData.m_sceneObject = sceneObject;
-        objectGatherData.m_renderData.m_worldMatrix = worldMatrix;
-        objectGatherData.m_renderData.m_opacity = opacity;
 
-        const int objectPassMask = sceneObject->m_sceneRenderPassMask;
-        for (int pass = 0, testPassMask = 1; pass < num_SceneRenderPass; ++pass, testPassMask <<= 1)
+        objectGatherData.m_sceneObject = sceneObject;
+        if (sceneObject->GatherObjectRenderData(camera, worldMatrix, objectGatherData.m_renderData))
         {
-            if (objectPassMask & testPassMask)
+            const int objectPassMask = sceneObject->m_sceneRenderPassMask;
+            for (int pass = 0, testPassMask = 1; pass < num_SceneRenderPass; ++pass, testPassMask <<= 1)
             {
-                ScenePassGatherData& passGatherData = m_sceneGatherData.m_pass[pass];
-                passGatherData.m_objects.push_back(objectGatherData);
+                if (objectPassMask & testPassMask)
+                {
+                    ScenePassGatherData& passGatherData = m_sceneGatherData.m_pass[pass];
+                    passGatherData.m_objects.push_back(objectGatherData);
+                }
             }
         }
     }
@@ -60,23 +54,6 @@ bool FrustumCulledSceneGather::PassedFrustumTest(SceneObject* sceneObject, const
     Bounds worldBounds = sceneObject->GetLocalBounds().Transform(worldMatrix);
     return visTest.IsVisible(worldBounds);
 #endif
-}
-
-// TODO: this fade calculation should move to SceneObject and be reused by NullSceneGather
-bool FrustumCulledSceneGather::PassedCullTest(SceneObject* sceneObject, const DirectX::XMMATRIX& worldMatrix, Camera* camera, float& opacity)
-{
-    const DirectX::XMMATRIX& cameraView = camera->GetViewMatrix();
-    DirectX::XMMATRIX modelView = worldMatrix * cameraView;
-    float z = DirectX::XMVectorGetZ(modelView.r[3]);
-
-    const float cullDist = sceneObject->m_cullDist;
-    const float fadeDist = sceneObject->m_fadeDist;
-
-    if (z > cullDist)
-        return false;
-
-    opacity = (z < fadeDist) ? 1.0f : (1.0f - ((z - fadeDist) / (cullDist - fadeDist)));
-    return true;
 }
 
 void FrustumCulledSceneGather::RenderPass(Device* device, const SceneRenderPass sceneRenderPass)

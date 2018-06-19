@@ -43,6 +43,8 @@ public:
     void SetCullAndFadeDistances(float cullDist, float fadeDist);
 
     void UpdateRecursive(Scene* scene, float dt); // does this even make sense
+
+    bool GatherObjectRenderData(Camera* camera, DirectX::XMMATRIX worldMatrix, ObjectRenderData& data) const;
     void RenderObject(Device* device, const ObjectRenderData& data, const SceneRenderPass sceneRenderPass);
 
     // BUG: GetWorldBounds() doesn't recurse down, so you only get the bounding for the current object

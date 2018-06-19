@@ -40,7 +40,6 @@ private:
     void Gather(Camera* camera, SceneVisTest& sceneVisTest, SceneObject* sceneObject, const DirectX::XMMATRIX& parentMatrix);
     
     bool PassedFrustumTest(SceneObject* sceneObject, const DirectX::XMMATRIX& worldMatrix, const SceneVisTest& visTest);
-    bool PassedCullTest(SceneObject* sceneObject, const DirectX::XMMATRIX& worldMatrix, Camera* camera, float& opacity);
 
     SceneGatherData m_sceneGatherData;
 };

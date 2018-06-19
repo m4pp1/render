@@ -18,12 +18,9 @@ void NullSceneGather::RenderObject(Device* device, SceneObject* sceneObject, con
 
     if (sceneObject->m_sceneRenderPassMask & (1 << sceneRenderPass))
     {
-        // tbh we should probably still build the ObjectRenderData from within SceneObject
         ObjectRenderData renderData;
-        renderData.m_worldMatrix = worldMatrix;
-        renderData.m_opacity = 1.0f;
-
-        sceneObject->RenderObject(device, renderData, sceneRenderPass);
+        if (sceneObject->GatherObjectRenderData(device->GetCamera(), worldMatrix, renderData))
+            sceneObject->RenderObject(device, renderData, sceneRenderPass);
     }
 
     SceneObject::SceneObjectList children = sceneObject->m_children;

@@ -5,6 +5,7 @@
 #include "DebugUtil/Locators.h"
 #include "DebugUtil/Text.h"
 #include "Resources/Resources.h"
+#include "Camera/Camera.h"
 
 const bool SceneObjectDebug_RenderLocators = 0;
 const bool SceneObjectDebug_RenderNames = 0;
@@ -80,6 +81,20 @@ void SceneObject::SetCullAndFadeDistances(float cullDist, float fadeDist)
     {
         (*iter)->SetCullAndFadeDistances(cullDist, fadeDist);
     }
+}
+
+bool SceneObject::GatherObjectRenderData(Camera* camera, DirectX::XMMATRIX worldMatrix, ObjectRenderData& data) const
+{
+    const DirectX::XMMATRIX& cameraView = camera->GetViewMatrix();
+    DirectX::XMMATRIX modelView = worldMatrix * cameraView;
+    float z = DirectX::XMVectorGetZ(modelView.r[3]);
+
+    if (z > m_cullDist)
+        return false;
+
+    data.m_worldMatrix = worldMatrix;
+    data.m_opacity = (z < m_fadeDist) ? 1.0f : (1.0f - ((z - m_fadeDist) / (m_cullDist - m_fadeDist)));
+    return true;
 }
 
 void SceneObject::RenderObject(Device* device, const ObjectRenderData& data, const SceneRenderPass sceneRenderPass)
