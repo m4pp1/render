@@ -19,7 +19,7 @@ class SceneObject : public AlignedClass
 public:
     typedef std::list<SceneObject*> SceneObjectList;
     friend SceneObject* Resources::CreateInstance(Resource* resource);
-    friend class NullSceneGather;
+    friend class ImmediateSceneGather;
     friend class FrustumCulledSceneGather;
 
     SceneObject();

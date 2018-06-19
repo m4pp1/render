@@ -4,10 +4,10 @@
 #include "SceneObject/SceneObject.h"
 #include "Device.h"
 
-class NullSceneGather : public SceneGather
+class ImmediateSceneGather : public SceneGather
 {
 public:
-    NullSceneGather() {}
+    ImmediateSceneGather() {}
 
     void Init(Camera* camera, SceneObject* root);
     void RenderPass(Device* device, const SceneRenderPass sceneRenderPass);

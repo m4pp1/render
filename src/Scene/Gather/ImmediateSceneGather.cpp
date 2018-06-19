@@ -1,18 +1,18 @@
 #include "stdafx.h"
-#include "Scene/Gather/NullSceneGather.h"
+#include "Scene/Gather/ImmediateSceneGather.h"
 #include "SceneObject/SceneObject.h"
 
-void NullSceneGather::Init(Camera* camera, SceneObject* root)
+void ImmediateSceneGather::Init(Camera* camera, SceneObject* root)
 {
     m_root = root;
 }
 
-void NullSceneGather::RenderPass(Device* device, const SceneRenderPass sceneRenderPass)
+void ImmediateSceneGather::RenderPass(Device* device, const SceneRenderPass sceneRenderPass)
 {
     RenderObject(device, m_root, DirectX::XMMatrixIdentity(), sceneRenderPass);
 }
 
-void NullSceneGather::RenderObject(Device* device, SceneObject* sceneObject, const DirectX::XMMATRIX& parentMatrix, const SceneRenderPass sceneRenderPass) const
+void ImmediateSceneGather::RenderObject(Device* device, SceneObject* sceneObject, const DirectX::XMMATRIX& parentMatrix, const SceneRenderPass sceneRenderPass) const
 {
     DirectX::XMMATRIX worldMatrix = sceneObject->GetLocalMatrix() * parentMatrix;
 

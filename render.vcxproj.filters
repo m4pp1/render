@@ -471,10 +471,10 @@
     <ClCompile Include="src\Resources\ResourceParams.cpp">
       <Filter>Renderer\Resources</Filter>
     </ClCompile>
-    <ClCompile Include="src\Scene\Gather\NullSceneGather.cpp">
+    <ClCompile Include="src\Scene\Gather\FrustumCulledSceneGather.cpp">
       <Filter>Renderer\Scene\Gather</Filter>
     </ClCompile>
-    <ClCompile Include="src\Scene\Gather\FrustumCulledSceneGather.cpp">
+    <ClCompile Include="src\Scene\Gather\ImmediateSceneGather.cpp">
       <Filter>Renderer\Scene\Gather</Filter>
     </ClCompile>
   </ItemGroup>
@@ -1014,10 +1014,10 @@
     <ClInclude Include="src\Scene\Gather\BaseSceneGather.h">
       <Filter>Renderer\Scene\Gather</Filter>
     </ClInclude>
-    <ClInclude Include="src\Scene\Gather\NullSceneGather.h">
+    <ClInclude Include="src\Scene\Gather\FrustumCulledSceneGather.h">
       <Filter>Renderer\Scene\Gather</Filter>
     </ClInclude>
-    <ClInclude Include="src\Scene\Gather\FrustumCulledSceneGather.h">
+    <ClInclude Include="src\Scene\Gather\ImmediateSceneGather.h">
       <Filter>Renderer\Scene\Gather</Filter>
     </ClInclude>
   </ItemGroup>
