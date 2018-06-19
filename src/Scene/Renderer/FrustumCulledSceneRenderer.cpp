@@ -46,7 +46,7 @@ void FrustumCulledSceneRenderer::Gather(Camera* camera, SceneVisTest& sceneVisTe
     }
 }
 
-bool FrustumCulledSceneRenderer::PassedFrustumTest(SceneObject* sceneObject, const DirectX::XMMATRIX& worldMatrix, const SceneVisTest& visTest)
+bool FrustumCulledSceneRenderer::PassedFrustumTest(SceneObject* sceneObject, const DirectX::XMMATRIX& worldMatrix, const SceneVisTest& visTest) const
 {
 #if 0 // point: just for proof of concept
     return visTest.IsVisible(worldMatrix.r[3], 0.5f);
@@ -56,7 +56,7 @@ bool FrustumCulledSceneRenderer::PassedFrustumTest(SceneObject* sceneObject, con
 #endif
 }
 
-void FrustumCulledSceneRenderer::RenderPass(Device* device, const SceneRenderPass sceneRenderPass)
+void FrustumCulledSceneRenderer::RenderPass(Device* device, const SceneRenderPass sceneRenderPass) const
 {
     const ScenePassGatherData& passGatherData = m_sceneGatherData.m_pass[sceneRenderPass];
 

@@ -13,5 +13,5 @@ public:
     SceneRenderer() {}
 
     virtual void Init(Camera* camera, SceneObject* root) {}
-    virtual void RenderPass(Device* device, const SceneRenderPass sceneRenderPass) = 0; // could be const function if Render() was const
+    virtual void RenderPass(Device* device, const SceneRenderPass sceneRenderPass) const = 0;
 };

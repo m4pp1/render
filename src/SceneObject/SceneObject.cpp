@@ -97,7 +97,7 @@ bool SceneObject::GatherObjectRenderData(Camera* camera, DirectX::XMMATRIX world
     return true;
 }
 
-void SceneObject::RenderObject(Device* device, const ObjectRenderData& data, const SceneRenderPass sceneRenderPass)
+void SceneObject::RenderObject(Device* device, const ObjectRenderData& data, const SceneRenderPass sceneRenderPass) const
 {
     const DirectX::XMMATRIX& worldMatrix = data.m_worldMatrix;
 

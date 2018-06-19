@@ -7,7 +7,7 @@ void ImmediateSceneRenderer::Init(Camera* camera, SceneObject* root)
     m_root = root;
 }
 
-void ImmediateSceneRenderer::RenderPass(Device* device, const SceneRenderPass sceneRenderPass)
+void ImmediateSceneRenderer::RenderPass(Device* device, const SceneRenderPass sceneRenderPass) const
 {
     RenderObject(device, m_root, DirectX::XMMatrixIdentity(), sceneRenderPass);
 }

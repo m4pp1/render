@@ -45,7 +45,7 @@ public:
     void UpdateRecursive(Scene* scene, float dt); // does this even make sense
 
     bool GatherObjectRenderData(Camera* camera, DirectX::XMMATRIX worldMatrix, ObjectRenderData& data) const;
-    void RenderObject(Device* device, const ObjectRenderData& data, const SceneRenderPass sceneRenderPass);
+    void RenderObject(Device* device, const ObjectRenderData& data, const SceneRenderPass sceneRenderPass) const;
 
     // BUG: GetWorldBounds() doesn't recurse down, so you only get the bounding for the current object
     // Scene::CalcBounds() could function as a basis for fix

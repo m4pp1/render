@@ -14,11 +14,11 @@ public:
     FrustumCulledSceneRenderer() {}
 
     void Init(Camera* camera, SceneObject* root);
-    void RenderPass(Device* device, const SceneRenderPass sceneRenderPass);
+    void RenderPass(Device* device, const SceneRenderPass sceneRenderPass) const;
 
 private:
     void Gather(Camera* camera, SceneVisTest& sceneVisTest, SceneObject* sceneObject, const DirectX::XMMATRIX& parentMatrix);
-    bool PassedFrustumTest(SceneObject* sceneObject, const DirectX::XMMATRIX& worldMatrix, const SceneVisTest& visTest);
+    bool PassedFrustumTest(SceneObject* sceneObject, const DirectX::XMMATRIX& worldMatrix, const SceneVisTest& visTest) const;
 
 private:
     // data for one SceneObject

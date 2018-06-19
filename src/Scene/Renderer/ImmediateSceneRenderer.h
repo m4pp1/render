@@ -11,7 +11,7 @@ public:
     ImmediateSceneRenderer() {}
 
     void Init(Camera* camera, SceneObject* root);
-    void RenderPass(Device* device, const SceneRenderPass sceneRenderPass);
+    void RenderPass(Device* device, const SceneRenderPass sceneRenderPass) const;
 
 private:
     void RenderObject(Device* device, SceneObject* sceneObject, const DirectX::XMMATRIX& parentMatrix, const SceneRenderPass sceneRenderPass) const;
