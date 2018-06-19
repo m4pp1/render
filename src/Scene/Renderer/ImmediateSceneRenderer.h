@@ -1,3 +1,4 @@
+// simple SceneRenderer: calls RenderObject() immediately on objects whic match the pass
 #pragma once
 #include "stdafx.h"
 #include "Scene/Renderer/SceneRenderer.h"

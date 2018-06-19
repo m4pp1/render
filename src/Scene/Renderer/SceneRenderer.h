@@ -1,3 +1,4 @@
+// by abstracting this we can optionally avoid list maintenence
 #pragma once
 #include "stdafx.h"
 

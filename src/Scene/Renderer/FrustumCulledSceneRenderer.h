@@ -1,3 +1,4 @@
+// more complex SceneRenderer: queues rendering so we can frustum test it and ultimately apply sorting
 #pragma once
 #include "stdafx.h"
 #include "Scene/Renderer/SceneRenderer.h"

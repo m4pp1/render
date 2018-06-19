@@ -11,9 +11,9 @@
 
 const bool SceneDebug_CreateMultipleInstances = 0;
 
-Scene::Scene(SceneRenderer* gather)
+Scene::Scene(SceneRenderer* renderer)
     :   m_root(new SceneObject)
-    ,   m_sceneGather(gather)
+    ,   m_sceneRenderer(renderer)
 {
     m_recentDT.reserve(SmoothFrames);
 
@@ -23,7 +23,7 @@ Scene::Scene(SceneRenderer* gather)
 
 Scene::~Scene()
 {
-    delete m_sceneGather;
+    delete m_sceneRenderer;
     delete m_root;
 }
 
@@ -55,7 +55,7 @@ void Scene::Render(Device* device)
 
     // build culling object (ultimately could be octree etc)
     Camera* camera = device->GetCamera();
-    m_sceneGather->Init(camera, m_root);
+    m_sceneRenderer->Init(camera, m_root);
 
     // main pass render
     RenderPass(device, SceneRenderPass_Opaque);
@@ -73,7 +73,7 @@ void Scene::RenderPass(Device* device, const SceneRenderPass sceneRenderPass) co
 
     device->BeginScenePass(sceneRenderPass);
 
-    m_sceneGather->RenderPass(device, sceneRenderPass);
+    m_sceneRenderer->RenderPass(device, sceneRenderPass);
 
     device->EndScenePass();
 }

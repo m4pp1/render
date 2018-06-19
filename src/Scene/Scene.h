@@ -12,7 +12,7 @@ class SceneRenderer;
 class Scene
 {
 public:
-    Scene(SceneRenderer* gather);
+    Scene(SceneRenderer* renderer);
     ~Scene();
 
     SceneObject* Import(const char* filename, const ResourceParams& params);
@@ -36,5 +36,5 @@ private:
     std::vector<float> m_recentDT;
 
     std::vector<Light*> m_gatheredLights;
-    SceneRenderer* m_sceneGather;
+    SceneRenderer* m_sceneRenderer;
 };
