@@ -1,0 +1,87 @@
+#include "stdafx.h"
+#include "Buffer.h"
+#include "LogicalDevice.h"
+#include "CommandBuffer.h"
+
+// init supplied data via staging buffer
+void Buffer::Init(LogicalDevice* logicalDevice, CommandBuffer* commandBuffer, const void* inData, const VkDeviceSize inDataSize, const VkBufferUsageFlagBits bufferFlags)
+{
+	VkDevice vkLogicalDevice = logicalDevice->GetDevice();
+
+	// create staging buffer and copy in data
+	Buffer staging;
+	staging.InitCopy(logicalDevice, inData, inDataSize, VK_BUFFER_USAGE_TRANSFER_SRC_BIT, VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT);
+
+	// create device buffer
+	InitBase(logicalDevice, inDataSize, VK_BUFFER_USAGE_TRANSFER_DST_BIT | bufferFlags, VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT);
+
+	// copy staging buffer to the device buffer
+	Copy(commandBuffer, logicalDevice, staging, *this, inDataSize);
+
+	// free the staging buffers
+	staging.Done(logicalDevice);
+}
+
+// init supplied data and copy
+void Buffer::InitCopy(LogicalDevice* logicalDevice, const void* inData, const VkDeviceSize inDataSize, VkBufferUsageFlags usage, VkMemoryPropertyFlags properties)
+{
+	VkDevice vkLogicalDevice = logicalDevice->GetDevice();
+
+	InitBase(logicalDevice, inDataSize, usage, properties);
+
+	// copy data to staging buffer
+	void* mappedData = Map(vkLogicalDevice, 0, inDataSize);
+	memcpy(mappedData, inData, (size_t)inDataSize);
+	Unmap(vkLogicalDevice);
+}
+
+// basic allocation: support funciton
+void Buffer::InitBase(LogicalDevice* logicalDevice, VkDeviceSize size, VkBufferUsageFlags usage, VkMemoryPropertyFlags properties)
+{
+	VkDevice vkLogicalDevice = logicalDevice->GetDevice();
+
+	// create buffer with supplied properties
+	VkBufferCreateInfo bufferInfo = {};
+	bufferInfo.sType = VK_STRUCTURE_TYPE_BUFFER_CREATE_INFO;
+	bufferInfo.size = size;
+	bufferInfo.usage = usage; // eg. VK_BUFFER_USAGE_VERTEX_BUFFER_BIT
+	bufferInfo.sharingMode = VK_SHARING_MODE_EXCLUSIVE; // purely for graphics queue
+
+	VK_CHECK(vkCreateBuffer(vkLogicalDevice, &bufferInfo, nullptr, &vkBuffer));
+
+	// request requirements for BUFFER
+	VkMemoryRequirements memRequirements;
+	vkGetBufferMemoryRequirements(vkLogicalDevice, vkBuffer, &memRequirements);
+
+	// allocate memory
+	vkMemory = logicalDevice->Alloc(memRequirements, properties);
+
+	// associate memory with buffer
+	VK_CHECK(vkBindBufferMemory(vkLogicalDevice, vkBuffer, vkMemory, 0));
+}
+
+void Buffer::Done(LogicalDevice* logicalDevice)
+{
+	vkDestroyBuffer(logicalDevice->GetDevice(), vkBuffer, nullptr);
+	logicalDevice->Free(vkMemory);
+}
+
+// if we're dealing with short lived buffers, create command pool with VK_COMMAND_POOL_CREATE_TRANSIENT_BIT
+void Buffer::Copy(CommandBuffer* commandBuffer, LogicalDevice* logicalDevice, const Buffer& srcBuffer, Buffer& dstBuffer, VkDeviceSize size)
+{
+	commandBuffer->Begin(true);
+
+	// issue the copy (move this to CommandBuffer api?)
+	VkBufferCopy copyRegion = {};
+	copyRegion.srcOffset = 0; // Optional
+	copyRegion.dstOffset = 0; // Optional
+	copyRegion.size = size;
+	vkCmdCopyBuffer(commandBuffer->Get(), srcBuffer.vkBuffer, dstBuffer.vkBuffer, 1, &copyRegion);
+
+	commandBuffer->End();
+	logicalDevice->GetQueue()->Submit(commandBuffer->Get());
+
+	// https://github.com/SaschaWillems/Vulkan/blob/master/examples/triangle/triangle.cpp
+	// in flushCommandBuffer() it instead uses a temporary fence, which we then wait on instead of waiting for the whole queue
+	logicalDevice->GetQueue()->Wait();
+}

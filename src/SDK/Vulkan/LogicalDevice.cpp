@@ -1,0 +1,116 @@
+#include "stdafx.h"
+#include "LogicalDevice.h"
+#include "WindowSurface.h"
+#include "Instance.h"
+#include "PhysicalDevice.h"
+
+//
+// QueueFamilies
+// note: 
+// - this is a bit sloppy, vulkan-tutorial.com does additional work, purporting to support separate 
+//   indices for graphics and present, but then gives up at the last minute.
+//   i'm giving up earlier, as what's the point :P
+//
+
+struct QueueFamilyIndices
+{
+	QueueFamilyIndices(VkPhysicalDevice vkPhysicalDevice, VkSurfaceKHR surface)
+		: m_graphicsAndPresentFamily(-1)
+	{
+		uint32_t queueFamilyCount = 0;
+		vkGetPhysicalDeviceQueueFamilyProperties(vkPhysicalDevice, &queueFamilyCount, nullptr);
+
+		std::vector<VkQueueFamilyProperties> queueFamilies(queueFamilyCount);
+		vkGetPhysicalDeviceQueueFamilyProperties(vkPhysicalDevice, &queueFamilyCount, queueFamilies.data());
+
+		int index = 0;
+		for (std::vector<VkQueueFamilyProperties>::const_iterator iter = queueFamilies.begin(); iter != queueFamilies.end(); ++iter, ++index)
+		{
+			VkQueueFamilyProperties queueFamily = *iter;
+
+			VkBool32 presentSupport = false;
+			vkGetPhysicalDeviceSurfaceSupportKHR(vkPhysicalDevice, index, surface, &presentSupport);
+
+			bool validQueueForGraphicsFamily = (queueFamily.queueCount && queueFamily.queueFlags & VK_QUEUE_GRAPHICS_BIT);
+			bool validQueueForPresentFamily = (presentSupport != 0);
+
+			if (validQueueForGraphicsFamily && validQueueForPresentFamily)
+				m_graphicsAndPresentFamily = index;
+		}
+	}
+
+	uint32_t m_graphicsAndPresentFamily;
+};
+
+LogicalDevice::LogicalDevice(VkPhysicalDevice vkPhysicalDevice, WindowSurface* windowSurface, const bool enableValidationLayers)
+	: m_vkPhysicalDevice(vkPhysicalDevice)
+	, m_vkDevice(CreateLogicalDevice(vkPhysicalDevice, windowSurface, enableValidationLayers)) // nb. this *writes* m_vkQueue
+	, m_graphicsAndPresentQueue(m_vkQueue)
+{
+}
+
+VkDevice LogicalDevice::CreateLogicalDevice(VkPhysicalDevice vkPhysicalDevice, WindowSurface* windowSurface, const bool enableValidationLayers)
+{
+	QueueFamilyIndices queueFamilyIndices(vkPhysicalDevice, windowSurface->Get());
+
+	VkDeviceQueueCreateInfo queueCreateInfo = {};
+	queueCreateInfo.sType = VK_STRUCTURE_TYPE_DEVICE_QUEUE_CREATE_INFO;
+	queueCreateInfo.queueFamilyIndex = queueFamilyIndices.m_graphicsAndPresentFamily;
+	queueCreateInfo.queueCount = 1;
+
+	float queuePriority = 1.0f;
+	queueCreateInfo.pQueuePriorities = &queuePriority;
+
+	VkPhysicalDeviceFeatures deviceFeatures = {};
+	deviceFeatures.samplerAnisotropy = VK_TRUE;
+
+	// note: this duplicates the layer setup in InitInstance()
+	// we could share the struct instead?
+	// i've not bothered setting the extensions either and it doesn't seem to mind?!
+	std::vector<const char*> requiredLayers;
+	if (enableValidationLayers)
+		requiredLayers.push_back(Instance::ValidationLayerName);
+	std::vector<const char*> requiredExtensions;
+	requiredExtensions.push_back(VK_KHR_SWAPCHAIN_EXTENSION_NAME);
+
+	VkDeviceCreateInfo deviceCreateInfo = {};
+	deviceCreateInfo.sType = VK_STRUCTURE_TYPE_DEVICE_CREATE_INFO;
+	deviceCreateInfo.pQueueCreateInfos = &queueCreateInfo;
+	deviceCreateInfo.queueCreateInfoCount = 1;
+	deviceCreateInfo.pEnabledFeatures = &deviceFeatures;
+	deviceCreateInfo.enabledLayerCount = (uint32_t)requiredLayers.size();
+	deviceCreateInfo.ppEnabledLayerNames = requiredLayers.data();
+	deviceCreateInfo.enabledExtensionCount = (uint32_t)requiredExtensions.size();
+	deviceCreateInfo.ppEnabledExtensionNames = requiredExtensions.data();
+
+	VkDevice vkLogicalDevice;
+	VK_CHECK(vkCreateDevice(vkPhysicalDevice, &deviceCreateInfo, nullptr, &vkLogicalDevice));
+
+	// fetch the queue, while we still have queueFamilyIndices
+	m_graphicsAndPresentQueueIndex = queueFamilyIndices.m_graphicsAndPresentFamily;
+
+	m_vkQueue = nullptr;
+	vkGetDeviceQueue(vkLogicalDevice, queueFamilyIndices.m_graphicsAndPresentFamily, 0, &m_vkQueue);
+	assert(m_vkQueue);
+
+	return vkLogicalDevice;
+}
+
+LogicalDevice::~LogicalDevice()
+{
+	// really we should destroy the queue before the device, fortunately queue doesn't require destruction
+	vkDestroyDevice(m_vkDevice, nullptr);
+}
+
+VkDeviceMemory LogicalDevice::Alloc(const VkMemoryRequirements& memRequirements, VkMemoryPropertyFlags properties)
+{
+	VkMemoryAllocateInfo allocInfo = {};
+	allocInfo.sType = VK_STRUCTURE_TYPE_MEMORY_ALLOCATE_INFO;
+	allocInfo.allocationSize = memRequirements.size;
+	allocInfo.memoryTypeIndex = PhysicalDevice::FindMemoryType(m_vkPhysicalDevice, memRequirements.memoryTypeBits, properties);
+
+	VkDeviceMemory memory;
+	VK_CHECK(vkAllocateMemory(m_vkDevice, &allocInfo, nullptr, &memory));
+
+	return memory;
+}

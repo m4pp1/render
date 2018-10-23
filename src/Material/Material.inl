@@ -5,6 +5,9 @@
 
 inline void Material::UpdateConstantBufferDataFromCache()
 {
+#ifdef VULKAN
+	// VULKAN_TODO: fix this later
+#else
     Device* device = Device::Get();
 
     assert(m_pixelConstantBufferCache.m_matSpecularColourShininess.w >= Device::s_specPowerRangeMin);
@@ -21,6 +24,7 @@ inline void Material::UpdateConstantBufferDataFromCache()
         memcpy(data, &m_pixelConstantBufferCache, sizeof(m_pixelConstantBufferCache));
         device->Unmap(m_pixelConstantBuffer);
     }
+#endif
 }
 
 inline const SceneRenderPass Material::GetSceneRenderPass() const

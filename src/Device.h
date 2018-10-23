@@ -1,6 +1,10 @@
 #pragma once
 #include <DirectXMath.h>
 
+#ifdef VULKAN
+#include "SDK/Vulkan/Device_VulkanIncludes.h"
+#endif
+
 #include "DebugUtil/ResourceName.h"
 #include "Light/LightingConfig.h"
 #include "Light/Light.h"
@@ -266,7 +270,9 @@ public:
     void RebuildAllShaders();
 
 protected:
-    struct LoadTextureResult
+#ifdef VULKAN
+#else
+	struct LoadTextureResult
     {
         LoadTextureResult() : resultFlags(0) {}
 
@@ -275,26 +281,33 @@ protected:
         int                                 resultFlags;
     };
 
-    void CreateLoadTextureResult(LPCTSTR srcFile, struct D3D11_TEXTURE2D_DESC& baseImage, std::vector<struct D3D11_SUBRESOURCE_DATA>& subArray, bool generateMips, Device::LoadTextureResult& result);
+	void CreateLoadTextureResult(LPCTSTR srcFile, struct D3D11_TEXTURE2D_DESC& baseImage, std::vector<struct D3D11_SUBRESOURCE_DATA>& subArray, bool generateMips, Device::LoadTextureResult& result);
     LoadTextureResult LoadTexture(LPCTSTR srcFile, const bool forceLinear, const bool forceWICLoader, const bool stripPath);
     void PopulateDesc(struct ID3D11Resource* resource, struct D3D11_TEXTURE2D_DESC& desc);
+#endif
     
 private:
-    void CreateSwapChain(HWND hWnd);
-    void CreateEventMarkerInterface();
-    void CreateDefaultDepthBuffer();
-    void CreateBackBuffer();
-    void SetupViewport();
-    void CreateConstantBuffers();
-    void CreateNullCamera();
-    void CreateDefaultRasterizerState();
-    void CreateDefaultBlendState();
+#ifdef VULKAN
+	void CreateNullCamera();
+#else
+	void CreateSwapChain(HWND hWnd);
+	void CreateEventMarkerInterface();
+	void CreateDefaultDepthBuffer();
+	void CreateBackBuffer();
+	void SetupViewport();
+	void CreateConstantBuffers();
+	void CreateNullCamera();
+	void CreateDefaultRasterizerState();
+	void CreateDefaultBlendState();
+#endif
     void CreateNullTextureAndSampler();
 
     void CreateFullScreenShaders();
     void DestroyFullScreenShaders();
 
-    void* MapGenericBuffer(class DX11Buffer* buffer);
+#ifdef VULKAN
+#else
+	void* MapGenericBuffer(class DX11Buffer* buffer);
     void UnmapGenericBuffer(class DX11Buffer* buffer);
     void* InternalMap(struct ID3D11Resource* resource, UINT lod, bool read, bool write, UINT* rowPitch, UINT* depthPitch);
 
@@ -303,6 +316,7 @@ private:
     RECT CalcScissorRect(const DirectX::XMFLOAT3 & posVS, float radius); // doesn't like return of D3D11_RECT
     Texture* InternalCreateRenderTarget(const ResourceName& debugName, const unsigned int width, const unsigned int height, enum DXGI_FORMAT format, struct ID3D11Texture2D* existingTexture = NULL, bool existingIsBackBuffer = false);
     void DebugRenderLight(const Light& light, Camera* camera);
+#endif
 
 private:
     static Device* sm_device;
@@ -312,14 +326,21 @@ private:
     RECT m_viewportRect;
     LightingConfig m_lightingConfig;
 
+#ifdef VULKAN
+	#include "SDK/Vulkan/Device_VulkanPrivate.h"
+#else
     struct IDXGISwapChain* m_swapChain;
     struct ID3D11Device* m_device;
     struct ID3D11DeviceContext* m_immediateContext;
 
     struct ID3DUserDefinedAnnotation* m_annotation;
-    std::vector<std::string> m_debugMarkers;
+#endif
+	std::vector<std::string> m_debugMarkers;
 
-    class DX11DepthStencilTexture* m_mainDepthStencilTexture;
+#ifdef VULKAN
+	class DX11DepthStencilTexture* m_mainDepthStencilTexture;
+#else
+#endif
     DepthStencilState* m_depthStencilState;
     DepthStencilState* m_debugDepthStencilState;
 

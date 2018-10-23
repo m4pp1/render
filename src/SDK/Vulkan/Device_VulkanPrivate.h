@@ -1,0 +1,71 @@
+#pragma once
+
+
+void StubDraw();
+void UpdateUniformBuffers(uint32_t currentImage);
+void CreateVertexBuffer(const Vertex* pVertices, size_t numVertices, Buffer& vertexBuffer);
+void CreateIndexBuffer(const std::vector<uint16_t>& indices, Buffer& indexBuffer);
+
+void InitSwapChain();
+void DoneSwapChain();
+void RecreateSwapChain();
+
+void InitDepthResources();
+void DoneDepthResources();
+
+void InitRenderPass();
+void DoneRenderPass();
+
+void InitDescriptorSetLayout();
+void DoneDescriptorSetLayout();
+
+void InitUniformBuffers();
+void DoneUniformBuffers();
+
+void InitDescriptorPool();
+void DoneDescriptorPool();
+
+void InitDescriptorSets();
+void DoneDescriptorSets();
+
+void InitGraphicsPipeline();
+void DoneGraphicsPipeline();
+
+void InitCommandBuffers();
+void DoneCommandBuffers();
+void RecordCommandBuffers();
+void RecordCommandBuffer(CommandBuffer* commandBuffer, VkFramebuffer vkFramebuffer, VkDescriptorSet vkDescriptorSet);
+void QueuePassCommands(CommandBuffer* commandBuffer, VkDescriptorSet vkDescriptorSet);
+
+VkShaderModule CreateShaderModule(const char* name);
+
+
+Instance* m_instance;
+WindowSurface* m_windowSurface;
+VkPhysicalDevice m_foundPhysicalDevice;
+LogicalDevice* m_logicalDevice;
+SwapChain* m_swapChain;
+
+CommandPool* m_mainCommandPool;
+CommandPool* m_tempCommandPool;
+CommandBuffer* m_tempCommandBuffer;
+
+VkRenderPass m_renderPass;
+VkDescriptorSetLayout m_descriptorSetLayout;
+VkPipelineLayout m_pipelineLayout;
+VkPipeline m_graphicsPipeline;
+
+std::vector<Buffer> m_uniformBuffers;
+std::vector<VkDescriptorSet> m_descriptorSets;
+VkDescriptorPool m_descriptorPool;
+
+Image m_depthImage;
+ImageView m_depthImageView;
+
+Buffer m_vertexBuffer, m_indexBuffer;
+Image m_image;
+ImageView m_imageView;
+ImageSampler m_imageSampler;
+
+HWND m_hWnd;
+bool m_frameBufferResized;

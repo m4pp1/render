@@ -152,6 +152,15 @@
     <Filter Include="Renderer\Scene\Renderer">
       <UniqueIdentifier>{8f933e92-47e4-4e5c-987a-5a46e26dcd7e}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Renderer\SDK">
+      <UniqueIdentifier>{ea9a50ec-9c43-4240-8728-8eccaad9a1ec}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Renderer\SDK\Vulkan">
+      <UniqueIdentifier>{194a6403-19b2-4567-aa1f-ab0f776794d3}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="contrib\stb">
+      <UniqueIdentifier>{fd0ae413-da35-4af2-91f8-3260f3b361a3}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <Text Include="ReadMe.txt" />
@@ -179,9 +188,6 @@
     </Image>
   </ItemGroup>
   <ItemGroup>
-    <ClCompile Include="src\Device.cpp">
-      <Filter>Renderer</Filter>
-    </ClCompile>
     <ClCompile Include="src\SceneObject\SceneObject.cpp">
       <Filter>Renderer\SceneObject</Filter>
     </ClCompile>
@@ -476,6 +482,39 @@
     </ClCompile>
     <ClCompile Include="src\Scene\Renderer\ImmediateSceneRenderer.cpp">
       <Filter>Renderer\Scene\Renderer</Filter>
+    </ClCompile>
+    <ClCompile Include="src\SDK\Vulkan\Buffer.cpp">
+      <Filter>Renderer\SDK\Vulkan</Filter>
+    </ClCompile>
+    <ClCompile Include="src\SDK\Vulkan\Callstack.cpp">
+      <Filter>Renderer\SDK\Vulkan</Filter>
+    </ClCompile>
+    <ClCompile Include="src\SDK\Vulkan\Image.cpp">
+      <Filter>Renderer\SDK\Vulkan</Filter>
+    </ClCompile>
+    <ClCompile Include="src\SDK\Vulkan\Instance.cpp">
+      <Filter>Renderer\SDK\Vulkan</Filter>
+    </ClCompile>
+    <ClCompile Include="src\SDK\Vulkan\LogicalDevice.cpp">
+      <Filter>Renderer\SDK\Vulkan</Filter>
+    </ClCompile>
+    <ClCompile Include="src\SDK\Vulkan\PhysicalDevice.cpp">
+      <Filter>Renderer\SDK\Vulkan</Filter>
+    </ClCompile>
+    <ClCompile Include="src\SDK\Vulkan\SwapChain.cpp">
+      <Filter>Renderer\SDK\Vulkan</Filter>
+    </ClCompile>
+    <ClCompile Include="src\SDK\Vulkan\WindowSurface.cpp">
+      <Filter>Renderer\SDK\Vulkan</Filter>
+    </ClCompile>
+    <ClCompile Include="src\DX11\Device_DX11.cpp">
+      <Filter>Renderer\DX11</Filter>
+    </ClCompile>
+    <ClCompile Include="src\SDK\Vulkan\Device_Vulkan.cpp">
+      <Filter>Renderer\SDK\Vulkan</Filter>
+    </ClCompile>
+    <ClCompile Include="src\DeviceCommon.cpp">
+      <Filter>Renderer</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
@@ -1016,6 +1055,54 @@
     </ClInclude>
     <ClInclude Include="src\Scene\Renderer\SceneRenderer.h">
       <Filter>Renderer\Scene\Renderer</Filter>
+    </ClInclude>
+    <ClInclude Include="src\SDK\Vulkan\Buffer.h">
+      <Filter>Renderer\SDK\Vulkan</Filter>
+    </ClInclude>
+    <ClInclude Include="src\SDK\Vulkan\Callstack.h">
+      <Filter>Renderer\SDK\Vulkan</Filter>
+    </ClInclude>
+    <ClInclude Include="src\SDK\Vulkan\CommandBuffer.h">
+      <Filter>Renderer\SDK\Vulkan</Filter>
+    </ClInclude>
+    <ClInclude Include="src\SDK\Vulkan\CommandPool.h">
+      <Filter>Renderer\SDK\Vulkan</Filter>
+    </ClInclude>
+    <ClInclude Include="src\SDK\Vulkan\Image.h">
+      <Filter>Renderer\SDK\Vulkan</Filter>
+    </ClInclude>
+    <ClInclude Include="src\SDK\Vulkan\ImageSampler.h">
+      <Filter>Renderer\SDK\Vulkan</Filter>
+    </ClInclude>
+    <ClInclude Include="src\SDK\Vulkan\ImageView.h">
+      <Filter>Renderer\SDK\Vulkan</Filter>
+    </ClInclude>
+    <ClInclude Include="src\SDK\Vulkan\Instance.h">
+      <Filter>Renderer\SDK\Vulkan</Filter>
+    </ClInclude>
+    <ClInclude Include="src\SDK\Vulkan\LogicalDevice.h">
+      <Filter>Renderer\SDK\Vulkan</Filter>
+    </ClInclude>
+    <ClInclude Include="src\SDK\Vulkan\PhysicalDevice.h">
+      <Filter>Renderer\SDK\Vulkan</Filter>
+    </ClInclude>
+    <ClInclude Include="src\SDK\Vulkan\Queue.h">
+      <Filter>Renderer\SDK\Vulkan</Filter>
+    </ClInclude>
+    <ClInclude Include="src\SDK\Vulkan\SwapChain.h">
+      <Filter>Renderer\SDK\Vulkan</Filter>
+    </ClInclude>
+    <ClInclude Include="src\SDK\Vulkan\VulkanCommon.h">
+      <Filter>Renderer\SDK\Vulkan</Filter>
+    </ClInclude>
+    <ClInclude Include="src\SDK\Vulkan\WindowSurface.h">
+      <Filter>Renderer\SDK\Vulkan</Filter>
+    </ClInclude>
+    <ClInclude Include="src\SDK\Vulkan\Device_VulkanPrivate.h">
+      <Filter>Renderer\SDK\Vulkan</Filter>
+    </ClInclude>
+    <ClInclude Include="src\SDK\Vulkan\Device_VulkanIncludes.h">
+      <Filter>Renderer\SDK\Vulkan</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>

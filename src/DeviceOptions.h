@@ -3,7 +3,7 @@
 
 #define USE_SRGB
 
-#define DEFERRED_LIGHTING
+//#define DEFERRED_LIGHTING // disabled for vulkan
 //#define DEFERRED_LIGHTING_DEBUG_POS_BUFFER
 
 #define DEFERRED_LIGHTING_FLOAT_NORMALS // specular highlights pixelate without this

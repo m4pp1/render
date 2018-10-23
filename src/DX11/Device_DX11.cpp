@@ -55,11 +55,7 @@
 
 const bool DeviceDebug_ReportLeaks = 1;
 
-Device* Device::sm_device = NULL;
 float g_clearColour[4] = { 0, 0.2f, 0.4f, 1.0f };
-
-const float Device::s_specPowerRangeMin = 0.1f;
-const float Device::s_specPowerRangeMax = 1000.0f;
 
 DXGI_FORMAT SRGBiseFormat(DXGI_FORMAT format)
 {
@@ -1697,13 +1693,6 @@ void Device::SetTopology(Topology topology)
     default:                assert(0);                                          break;
     }
     m_immediateContext->IASetPrimitiveTopology(dxTopology);
-}
-
-void Device::SetCamera(Camera* camera)
-{
-    m_activeCamera = camera;
-
-    Text::SetViewMatrix(camera->GetViewMatrix(), camera->GetPerspectiveMatrix());
 }
 
 void Device::SetPerFrameConstants()

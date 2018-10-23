@@ -37,9 +37,9 @@ float ambient = 0.2f;
 
 //#define GLOBAL_POS_LIGHT
 //#define SKINANDBONES_REF_TEST
-#define TERRAIN_TEST
+//#define TERRAIN_TEST
 //#define TERRAIN_TEST_GOD_RAYS
-#define TERRAIN_TEST_WATER_EDGE
+//#define TERRAIN_TEST_WATER_EDGE
 
 const char* g_models[] =
 {
@@ -402,6 +402,9 @@ redo:
             ambient = 0.3f;
         }
 
+#ifdef VULKAN
+		// VULKAN_TODO: load something once we're ticking
+#else
         ResourceParams params;
         params.SetFlags(loadFlags);
         scene.Import(name, params);
@@ -431,6 +434,7 @@ redo:
             // necklace
             scene.Import("models\\witcher3\\triss1_w2mesh\\necklace_01_wa__triss.w2mesh", params);
         }
+#endif
 #endif
 
         if (!sceneHasLights)
@@ -569,7 +573,8 @@ redo:
             CameraInput::DebugRender(&device);
 
 			// apply postprocessing, then present
-            device.Present();
+			if (!quit)
+				device.Present();
 
             #ifdef TERRAIN_TEST
             //device.PopDebugEvent();
