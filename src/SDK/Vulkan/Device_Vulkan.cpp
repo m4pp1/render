@@ -38,14 +38,14 @@
 #include <glm/gtc/matrix_transform.hpp>
 #include <chrono>
 
-#include "SDK/Vulkan/VulkanCommon.h"
-#include "SDK/Vulkan/Instance.h"
-#include "SDK/Vulkan/WindowSurface.h"
-#include "SDK/Vulkan/PhysicalDevice.h"
-#include "SDK/Vulkan/LogicalDevice.h"
-#include "SDK/Vulkan/SwapChain.h"
-#include "SDK/Vulkan/CommandPool.h"
-#include "SDK/Vulkan/CommandBuffer.h"
+#include "SDK/Vulkan/Abstractions/VulkanCommon.h"
+#include "SDK/Vulkan/Abstractions/Instance.h"
+#include "SDK/Vulkan/Abstractions/WindowSurface.h"
+#include "SDK/Vulkan/Abstractions/PhysicalDevice.h"
+#include "SDK/Vulkan/Abstractions/LogicalDevice.h"
+#include "SDK/Vulkan/Abstractions/SwapChain.h"
+#include "SDK/Vulkan/Abstractions/CommandPool.h"
+#include "SDK/Vulkan/Abstractions/CommandBuffer.h"
 
 #include "Buffer/VertexLayout.h"
 #include "Buffer/VertexBuffer.h"
