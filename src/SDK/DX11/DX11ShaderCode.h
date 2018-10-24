@@ -1,6 +1,6 @@
 #pragma once
 #include "stdafx.h"
-#include "DX11/DX11Debug.h"
+#include "SDK/DX11/DX11Debug.h"
 #include "Shader/ShaderCode.h"
 #include "DebugUtil/Log.h"
 #include <d3d11.h>

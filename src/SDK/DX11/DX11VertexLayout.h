@@ -2,7 +2,7 @@
 #include "stdafx.h"
 #include "Buffer/VertexLayout.h"
 #include "Buffer/VertexLayoutSetup.h"
-#include "DX11/DX11ShaderCode.h"
+#include "SDK/DX11/DX11ShaderCode.h"
 #include <d3d11.h>
 
 class DX11VertexLayout : public VertexLayout

@@ -44,9 +44,6 @@
     <Filter Include="Renderer\Buffer">
       <UniqueIdentifier>{7c0e0b78-8002-4458-862c-cb503cc8a017}</UniqueIdentifier>
     </Filter>
-    <Filter Include="Renderer\DX11">
-      <UniqueIdentifier>{a05b2295-149a-436e-a8d5-7baeba9ef7e7}</UniqueIdentifier>
-    </Filter>
     <Filter Include="Renderer\Shader">
       <UniqueIdentifier>{5ebd8b9f-a422-4e1f-897e-6e879a7ff490}</UniqueIdentifier>
     </Filter>
@@ -77,20 +74,11 @@
     <Filter Include="Renderer\Resources">
       <UniqueIdentifier>{e1ae7f5c-3cef-4fc7-8e90-c9eb9b7f298a}</UniqueIdentifier>
     </Filter>
-    <Filter Include="Renderer\DX11\State">
-      <UniqueIdentifier>{2b7be698-819e-4280-937a-b5d197e41b24}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Renderer\DX11\Buffer">
-      <UniqueIdentifier>{c6a99acc-b8a0-43f9-99ac-954f4887fae4}</UniqueIdentifier>
-    </Filter>
     <Filter Include="Renderer\Loader\PSK">
       <UniqueIdentifier>{c1770898-5b78-44a5-9b39-46608556a4d5}</UniqueIdentifier>
     </Filter>
     <Filter Include="Renderer\DebugUtil\Options">
       <UniqueIdentifier>{58b8bb52-3d2a-49fa-a963-2e22a868d642}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Renderer\DX11\Texture">
-      <UniqueIdentifier>{455e2e7d-d1b3-4bfc-a8f2-705cc6e5eb2b}</UniqueIdentifier>
     </Filter>
     <Filter Include="Renderer\Light">
       <UniqueIdentifier>{a70bf832-f93b-4d19-9b3b-d3aac8073828}</UniqueIdentifier>
@@ -163,6 +151,18 @@
     </Filter>
     <Filter Include="Shaders\VulkanStub">
       <UniqueIdentifier>{d4bc7358-0a51-400f-9e54-09abb173c9f4}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Renderer\SDK\DX11">
+      <UniqueIdentifier>{e41c7a1d-e085-431e-b0ba-755a477dd5c3}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Renderer\SDK\DX11\Buffer">
+      <UniqueIdentifier>{b31045b6-87f4-42de-9549-d07257525a51}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Renderer\SDK\DX11\State">
+      <UniqueIdentifier>{08bbb586-da59-475d-b4f3-aa6639736cea}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Renderer\SDK\DX11\Texture">
+      <UniqueIdentifier>{36c82cd9-9667-4a9a-9cd7-3273b2129b41}</UniqueIdentifier>
     </Filter>
   </ItemGroup>
   <ItemGroup>
@@ -510,14 +510,14 @@
     <ClCompile Include="src\SDK\Vulkan\WindowSurface.cpp">
       <Filter>Renderer\SDK\Vulkan</Filter>
     </ClCompile>
-    <ClCompile Include="src\DX11\Device_DX11.cpp">
-      <Filter>Renderer\DX11</Filter>
-    </ClCompile>
     <ClCompile Include="src\SDK\Vulkan\Device_Vulkan.cpp">
       <Filter>Renderer\SDK\Vulkan</Filter>
     </ClCompile>
     <ClCompile Include="src\DeviceCommon.cpp">
       <Filter>Renderer</Filter>
+    </ClCompile>
+    <ClCompile Include="src\SDK\DX11\Device_DX11.cpp">
+      <Filter>Renderer\SDK\DX11</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
@@ -668,9 +668,6 @@
     <ClInclude Include="src\Buffer\VertexLayoutSetup.h">
       <Filter>Renderer\Buffer</Filter>
     </ClInclude>
-    <ClInclude Include="src\DX11\DX11VertexLayout.h">
-      <Filter>Renderer\DX11</Filter>
-    </ClInclude>
     <ClInclude Include="src\Texture\TextureSampler.h">
       <Filter>Renderer\Texture</Filter>
     </ClInclude>
@@ -686,17 +683,8 @@
     <ClInclude Include="src\Shader\PixelShader.h">
       <Filter>Renderer\Shader</Filter>
     </ClInclude>
-    <ClInclude Include="src\DX11\DX11VertexShader.h">
-      <Filter>Renderer\DX11</Filter>
-    </ClInclude>
-    <ClInclude Include="src\DX11\DX11PixelShader.h">
-      <Filter>Renderer\DX11</Filter>
-    </ClInclude>
     <ClInclude Include="src\Shader\ShaderCodeSetup.h">
       <Filter>Renderer\Shader</Filter>
-    </ClInclude>
-    <ClInclude Include="src\DX11\DX11ShaderCode.h">
-      <Filter>Renderer\DX11</Filter>
     </ClInclude>
     <ClInclude Include="src\Maths\Bounds.h">
       <Filter>Renderer\Maths</Filter>
@@ -767,9 +755,6 @@
     <ClInclude Include="src\DebugUtil\ResourceName.h">
       <Filter>Renderer\DebugUtil</Filter>
     </ClInclude>
-    <ClInclude Include="src\DX11\DX11Debug.h">
-      <Filter>Renderer\DX11</Filter>
-    </ClInclude>
     <ClInclude Include="src\Mesh\Animation\AnimationSet.h">
       <Filter>Renderer\Mesh\Animation</Filter>
     </ClInclude>
@@ -781,9 +766,6 @@
     </ClInclude>
     <ClInclude Include="src\DebugUtil\Log.h">
       <Filter>Renderer\DebugUtil</Filter>
-    </ClInclude>
-    <ClInclude Include="src\DX11\DX11Material.h">
-      <Filter>Renderer\DX11</Filter>
     </ClInclude>
     <ClInclude Include="src\Loader\AssImp\AssImpLoaderHacks.h">
       <Filter>Renderer\Loader\AssImp</Filter>
@@ -797,27 +779,6 @@
     <ClInclude Include="src\State\DepthStencilState.h">
       <Filter>Renderer\State</Filter>
     </ClInclude>
-    <ClInclude Include="src\DX11\Buffer\DX11Buffer.h">
-      <Filter>Renderer\DX11\Buffer</Filter>
-    </ClInclude>
-    <ClInclude Include="src\DX11\Buffer\DX11ConstantBuffer.h">
-      <Filter>Renderer\DX11\Buffer</Filter>
-    </ClInclude>
-    <ClInclude Include="src\DX11\Buffer\DX11IndexBuffer.h">
-      <Filter>Renderer\DX11\Buffer</Filter>
-    </ClInclude>
-    <ClInclude Include="src\DX11\Buffer\DX11VertexBuffer.h">
-      <Filter>Renderer\DX11\Buffer</Filter>
-    </ClInclude>
-    <ClInclude Include="src\DX11\State\DX11BlendState.h">
-      <Filter>Renderer\DX11\State</Filter>
-    </ClInclude>
-    <ClInclude Include="src\DX11\State\DX11DepthStencilState.h">
-      <Filter>Renderer\DX11\State</Filter>
-    </ClInclude>
-    <ClInclude Include="src\DX11\State\DX11RasteriserState.h">
-      <Filter>Renderer\DX11\State</Filter>
-    </ClInclude>
     <ClInclude Include="src\Loader\PSK\PSKLoader.h">
       <Filter>Renderer\Loader\PSK</Filter>
     </ClInclude>
@@ -826,18 +787,6 @@
     </ClInclude>
     <ClInclude Include="src\DebugUtil\Options\MeshOptions.h">
       <Filter>Renderer\DebugUtil\Options</Filter>
-    </ClInclude>
-    <ClInclude Include="src\DX11\Texture\DX11RenderTargetTexture.h">
-      <Filter>Renderer\DX11\Texture</Filter>
-    </ClInclude>
-    <ClInclude Include="src\DX11\Texture\DX11Texture.h">
-      <Filter>Renderer\DX11\Texture</Filter>
-    </ClInclude>
-    <ClInclude Include="src\DX11\Texture\DX11TextureSampler.h">
-      <Filter>Renderer\DX11\Texture</Filter>
-    </ClInclude>
-    <ClInclude Include="src\DX11\Texture\DX11DepthStencilTexture.h">
-      <Filter>Renderer\DX11\Texture</Filter>
     </ClInclude>
     <ClInclude Include="src\Light\Light.h">
       <Filter>Renderer\Light</Filter>
@@ -1106,6 +1055,57 @@
     </ClInclude>
     <ClInclude Include="src\SDK\Vulkan\Device_VulkanIncludes.h">
       <Filter>Renderer\SDK\Vulkan</Filter>
+    </ClInclude>
+    <ClInclude Include="src\SDK\DX11\DX11Debug.h">
+      <Filter>Renderer\SDK\DX11</Filter>
+    </ClInclude>
+    <ClInclude Include="src\SDK\DX11\DX11Material.h">
+      <Filter>Renderer\SDK\DX11</Filter>
+    </ClInclude>
+    <ClInclude Include="src\SDK\DX11\DX11PixelShader.h">
+      <Filter>Renderer\SDK\DX11</Filter>
+    </ClInclude>
+    <ClInclude Include="src\SDK\DX11\DX11ShaderCode.h">
+      <Filter>Renderer\SDK\DX11</Filter>
+    </ClInclude>
+    <ClInclude Include="src\SDK\DX11\DX11VertexLayout.h">
+      <Filter>Renderer\SDK\DX11</Filter>
+    </ClInclude>
+    <ClInclude Include="src\SDK\DX11\DX11VertexShader.h">
+      <Filter>Renderer\SDK\DX11</Filter>
+    </ClInclude>
+    <ClInclude Include="src\SDK\DX11\Buffer\DX11Buffer.h">
+      <Filter>Renderer\SDK\DX11\Buffer</Filter>
+    </ClInclude>
+    <ClInclude Include="src\SDK\DX11\Buffer\DX11ConstantBuffer.h">
+      <Filter>Renderer\SDK\DX11\Buffer</Filter>
+    </ClInclude>
+    <ClInclude Include="src\SDK\DX11\Buffer\DX11IndexBuffer.h">
+      <Filter>Renderer\SDK\DX11\Buffer</Filter>
+    </ClInclude>
+    <ClInclude Include="src\SDK\DX11\Buffer\DX11VertexBuffer.h">
+      <Filter>Renderer\SDK\DX11\Buffer</Filter>
+    </ClInclude>
+    <ClInclude Include="src\SDK\DX11\Texture\DX11DepthStencilTexture.h">
+      <Filter>Renderer\SDK\DX11\Texture</Filter>
+    </ClInclude>
+    <ClInclude Include="src\SDK\DX11\Texture\DX11RenderTargetTexture.h">
+      <Filter>Renderer\SDK\DX11\Texture</Filter>
+    </ClInclude>
+    <ClInclude Include="src\SDK\DX11\Texture\DX11Texture.h">
+      <Filter>Renderer\SDK\DX11\Texture</Filter>
+    </ClInclude>
+    <ClInclude Include="src\SDK\DX11\Texture\DX11TextureSampler.h">
+      <Filter>Renderer\SDK\DX11\Texture</Filter>
+    </ClInclude>
+    <ClInclude Include="src\SDK\DX11\State\DX11BlendState.h">
+      <Filter>Renderer\SDK\DX11\State</Filter>
+    </ClInclude>
+    <ClInclude Include="src\SDK\DX11\State\DX11DepthStencilState.h">
+      <Filter>Renderer\SDK\DX11\State</Filter>
+    </ClInclude>
+    <ClInclude Include="src\SDK\DX11\State\DX11RasteriserState.h">
+      <Filter>Renderer\SDK\DX11\State</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>

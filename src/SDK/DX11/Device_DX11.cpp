@@ -3,20 +3,20 @@
 #include "stdafx.h"
 #include "Device.h"
 #include "Camera/Camera.h"
-#include "DX11/Buffer/DX11VertexBuffer.h"
-#include "DX11/Buffer/DX11IndexBuffer.h"
-#include "DX11/Buffer/DX11ConstantBuffer.h"
-#include "DX11/Texture/DX11Texture.h"
-#include "DX11/Texture/DX11RenderTargetTexture.h"
-#include "DX11/Texture/DX11DepthStencilTexture.h"
-#include "DX11/Texture/DX11TextureSampler.h"
-#include "DX11/DX11ShaderCode.h"
-#include "DX11/DX11VertexShader.h"
-#include "DX11/DX11PixelShader.h"
-#include "DX11/State/DX11BlendState.h"
-#include "DX11/State/DX11RasteriserState.h"
-#include "DX11/State/DX11DepthStencilState.h"
-#include "DX11/DX11Material.h"
+#include "SDK/DX11/Buffer/DX11VertexBuffer.h"
+#include "SDK/DX11/Buffer/DX11IndexBuffer.h"
+#include "SDK/DX11/Buffer/DX11ConstantBuffer.h"
+#include "SDK/DX11/Texture/DX11Texture.h"
+#include "SDK/DX11/Texture/DX11RenderTargetTexture.h"
+#include "SDK/DX11/Texture/DX11DepthStencilTexture.h"
+#include "SDK/DX11/Texture/DX11TextureSampler.h"
+#include "SDK/DX11/DX11ShaderCode.h"
+#include "SDK/DX11/DX11VertexShader.h"
+#include "SDK/DX11/DX11PixelShader.h"
+#include "SDK/DX11/State/DX11BlendState.h"
+#include "SDK/DX11/State/DX11RasteriserState.h"
+#include "SDK/DX11/State/DX11DepthStencilState.h"
+#include "SDK/DX11/DX11Material.h"
 #include "Material/MaterialManager.h"
 #include "Material/Material.h"
 #include "Texture/TextureManager.h"
@@ -1575,11 +1575,11 @@ void Device::BeginView(ViewVars* customViewVars)
     m_frameViewVars->m_deferredLighting->SetupMainPass(m_frameViewVars->m_depthStencilTexture);
 #else
     // set the render target as the back buffer
-    assert(m_depthStencilTexture);
+    assert(m_frameViewVars->m_depthStencilTexture);
 
     Texture* head = m_effectStack->GetHead(this);
     Texture* mrt[] = { head };
-    SetRenderTargets(mrt, ARRAY_SIZE(mrt), m_depthStencilTexture);
+    SetRenderTargets(mrt, ARRAY_SIZE(mrt), m_frameViewVars->m_depthStencilTexture);
 
     ClearRenderTarget(head, NULL);
 #endif

@@ -1,8 +1,8 @@
 #pragma once
 #include "stdafx.h"
 #include "Material/Material.h"
-#include "DX11/Texture/DX11Texture.h"
-#include "DX11/Texture/DX11TextureSampler.h"
+#include "SDK/DX11/Texture/DX11Texture.h"
+#include "SDK/DX11/Texture/DX11TextureSampler.h"
 
 class DX11Material : public Material
 {

@@ -1,8 +1,8 @@
 #pragma once
 #include "stdafx.h"
 #include "Buffer/VertexBuffer.h"
-#include "DX11/Buffer/DX11Buffer.h"
-#include "DX11/DX11VertexLayout.h"
+#include "SDK/DX11/Buffer/DX11Buffer.h"
+#include "SDK/DX11/DX11VertexLayout.h"
 #include <d3d11.h>
 
 class DX11VertexBuffer : public VertexBuffer, public DX11Buffer

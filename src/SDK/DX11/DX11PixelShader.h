@@ -1,7 +1,7 @@
 #pragma once
 #include "Shader/PixelShader.h"
-#include "DX11/DX11ShaderCode.h"
-#include "DX11/DX11Debug.h"
+#include "SDK/DX11/DX11ShaderCode.h"
+#include "SDK/DX11/DX11Debug.h"
 #include <d3d11.h>
 
 class DX11PixelShader : public PixelShader

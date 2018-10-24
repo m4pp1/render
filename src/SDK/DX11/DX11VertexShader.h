@@ -1,6 +1,6 @@
 #pragma once
 #include "Shader/VertexShader.h"
-#include "DX11/DX11ShaderCode.h"
+#include "SDK/DX11/DX11ShaderCode.h"
 #include <d3d11.h>
 
 class DX11VertexShader : public VertexShader

@@ -341,8 +341,8 @@ private:
 	std::vector<std::string> m_debugMarkers;
 
 #ifdef VULKAN
-	class DX11DepthStencilTexture* m_mainDepthStencilTexture;
 #else
+	class DX11DepthStencilTexture* m_mainDepthStencilTexture;
 #endif
     DepthStencilState* m_depthStencilState;
     DepthStencilState* m_debugDepthStencilState;

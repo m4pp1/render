@@ -1,7 +1,7 @@
 #pragma once
 #include "stdafx.h"
 #include "Buffer/ConstantBuffer.h"
-#include "DX11/Buffer/DX11Buffer.h"
+#include "SDK/DX11/Buffer/DX11Buffer.h"
 
 class DX11ConstantBuffer : public ConstantBuffer, public DX11Buffer
 {
