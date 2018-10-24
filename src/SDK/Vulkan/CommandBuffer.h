@@ -68,9 +68,9 @@ public:
 		vkCmdBindVertexBuffers(m_vkCommandBuffer, 0, 1, vertexBuffers, offsets);
 	}
 
-	void BindIndexBuffer(VkBuffer& vkIndexBuffer)
+	void BindIndexBuffer(VkBuffer& vkIndexBuffer, VkIndexType indexType)
 	{
-		vkCmdBindIndexBuffer(m_vkCommandBuffer, vkIndexBuffer, 0, VK_INDEX_TYPE_UINT16);
+		vkCmdBindIndexBuffer(m_vkCommandBuffer, vkIndexBuffer, 0, indexType);
 	}
 
 	void BindDescriptorSets(VkPipelineLayout vkPipelineLayout, size_t firstDescriptorSet, size_t numDescriptorSets, const VkDescriptorSet* descriptorSets)

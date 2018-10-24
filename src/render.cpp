@@ -402,7 +402,7 @@ redo:
             ambient = 0.3f;
         }
 
-#ifdef VULKAN
+#if defined(VULKAN) && 0
 		// VULKAN_TODO: load something once we're ticking
 #else
         ResourceParams params;
@@ -556,6 +556,8 @@ redo:
             #ifdef TWEAK_ENABLED
             TweakSystem::Get().Poll();
             #endif
+
+			device.BeginFrame();
 
             #ifdef TERRAIN_TEST
             reflectionView.Render(&device, &camera, scene, viewLighting);

@@ -65,6 +65,11 @@ Mesh* AssImpLoadMesh(const struct aiMesh* mesh, const ResourceParams& params, co
     bool hasMeshColour = false;
     bool hasBones = (MeshLoaderDebug_LoadWeights) && (mesh->mNumBones != 0);
 
+#ifdef VULKAN
+	hasNormals = false;
+	hasTangents = false;
+#endif
+
     aiColor3D diffuseColour;
     if (srcMaterial->Get(AI_MATKEY_COLOR_DIFFUSE, diffuseColour) == aiReturn_SUCCESS)
         hasMeshColour = true;
@@ -150,16 +155,16 @@ Mesh* AssImpLoadMesh(const struct aiMesh* mesh, const ResourceParams& params, co
     if (hasUV1)
         layoutSetup.Add(VertexLayoutSetup::Semantic_TexCoord, 1, VertexLayoutSetup::Format_Float2);
 
-    if (hasNormals)
-        layoutSetup.Add(VertexLayoutSetup::Semantic_Normal,   0, VertexLayoutSetup::Format_Float3);
+	if (hasNormals)
+		layoutSetup.Add(VertexLayoutSetup::Semantic_Normal,   0, VertexLayoutSetup::Format_Float3);
 
-    if (hasTangents)
-    {
-        layoutSetup.Add(VertexLayoutSetup::Semantic_BiNormal, 0, VertexLayoutSetup::Format_Float3);
-        layoutSetup.Add(VertexLayoutSetup::Semantic_Tangent,  0, VertexLayoutSetup::Format_Float3);
-    }
+	if (hasTangents)
+	{
+		layoutSetup.Add(VertexLayoutSetup::Semantic_BiNormal, 0, VertexLayoutSetup::Format_Float3);
+		layoutSetup.Add(VertexLayoutSetup::Semantic_Tangent,  0, VertexLayoutSetup::Format_Float3);
+	}
 
-    if (hasVertexColours)
+	if (hasVertexColours)
         layoutSetup.Add(VertexLayoutSetup::Semantic_Colour, 0, VertexLayoutSetup::Format_Float4);
 
     if (hasBones)

@@ -1,7 +1,9 @@
 #pragma once
 
+friend class VulkanGenericBuffer;
 
-void StubDraw();
+void StubDrawBegin();
+void StubDrawEnd();
 void UpdateUniformBuffers(uint32_t currentImage);
 void CreateVertexBuffer(const Vertex* pVertices, size_t numVertices, Buffer& vertexBuffer);
 void CreateIndexBuffer(const std::vector<uint16_t>& indices, Buffer& indexBuffer);
@@ -33,8 +35,8 @@ void DoneGraphicsPipeline();
 
 void InitCommandBuffers();
 void DoneCommandBuffers();
-void RecordCommandBuffers();
-void RecordCommandBuffer(CommandBuffer* commandBuffer, VkFramebuffer vkFramebuffer, VkDescriptorSet vkDescriptorSet);
+void BeginRecordCommandBuffer(CommandBuffer* commandBuffer, VkFramebuffer vkFramebuffer, VkDescriptorSet vkDescriptorSet);
+void EndRecordCommandBuffer(CommandBuffer* commandBuffer);
 void QueuePassCommands(CommandBuffer* commandBuffer, VkDescriptorSet vkDescriptorSet);
 
 VkShaderModule CreateShaderModule(const char* name);
@@ -69,3 +71,7 @@ ImageSampler m_imageSampler;
 
 HWND m_hWnd;
 bool m_frameBufferResized;
+
+// per frame status
+int m_acquiredImageIndex;
+CommandBuffer* m_currCommandBuffer;

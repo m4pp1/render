@@ -161,6 +161,9 @@
     <Filter Include="contrib\stb">
       <UniqueIdentifier>{fd0ae413-da35-4af2-91f8-3260f3b361a3}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Shaders\VulkanStub">
+      <UniqueIdentifier>{d4bc7358-0a51-400f-9e54-09abb173c9f4}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <Text Include="ReadMe.txt" />
@@ -1142,6 +1145,7 @@
     <None Include="data\ShaderBase.dgsl">
       <Filter>Shaders</Filter>
     </None>
+    <None Include=".gitignore" />
   </ItemGroup>
   <ItemGroup>
     <FxCompile Include="data\shaders\DeferredLightingPixel.hlsl">
@@ -1219,5 +1223,13 @@
     <FxCompile Include="data\shaders\WaterReflectionPixel.hlsl">
       <Filter>Shaders\Landscape</Filter>
     </FxCompile>
+  </ItemGroup>
+  <ItemGroup>
+    <CustomBuild Include="data\shaders\shader.frag">
+      <Filter>Shaders\VulkanStub</Filter>
+    </CustomBuild>
+    <CustomBuild Include="data\shaders\shader.vert">
+      <Filter>Shaders\VulkanStub</Filter>
+    </CustomBuild>
   </ItemGroup>
 </Project>

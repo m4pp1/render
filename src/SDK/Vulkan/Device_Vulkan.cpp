@@ -47,7 +47,14 @@
 #include "SDK/Vulkan/CommandPool.h"
 #include "SDK/Vulkan/CommandBuffer.h"
 
+#include "Buffer/VertexLayout.h"
+#include "Buffer/VertexBuffer.h"
+#include "Buffer/IndexBuffer.h"
+
 #pragma comment(lib, "vulkan-1.lib")
+
+
+//#define RENDER_STUB_GEOMETRY
 
 #include "Material/Material.h"
 class VulkanMaterial : public Material
@@ -62,16 +69,16 @@ public:
 struct Vertex
 {
 	glm::vec3 pos;
-	glm::vec3 colour;
+	//glm::vec3 colour;
 	glm::vec2 texCoord;
 };
 
 const std::vector<Vertex> g_vertices =
 {
-	{ { -0.5f, -0.5f, 0.0f },{ 1.0f, 0.0f, 0.0f },{ 0.0f, 0.0f } },
-	{ { 0.5f, -0.5f, 0.0f },{ 0.0f, 1.0f, 0.0f },{ 1.0f, 0.0f } },
-	{ { 0.5f,  0.5f, 0.0f },{ 0.0f, 0.0f, 1.0f },{ 1.0f, 1.0f } },
-	{ { -0.5f,  0.5f, 0.0f },{ 1.0f, 1.0f, 1.0f },{ 0.0f, 1.0f } },
+	{ { -0.5f, -0.5f, 0.0f },/*{ 1.0f, 0.0f, 0.0f },*/{ 0.0f, 0.0f } },
+	{ {  0.5f, -0.5f, 0.0f },/*{ 0.0f, 1.0f, 0.0f },*/{ 1.0f, 0.0f } },
+	{ {  0.5f,  0.5f, 0.0f },/*{ 0.0f, 0.0f, 1.0f },*/{ 1.0f, 1.0f } },
+	{ { -0.5f,  0.5f, 0.0f },/*{ 1.0f, 1.0f, 1.0f },*/{ 0.0f, 1.0f } },
 };
 
 const std::vector<uint16_t> g_indices =
@@ -96,6 +103,7 @@ Device::Device(HWND hWnd, const unsigned int width, const unsigned int height, c
 	: m_hWnd(hWnd)
 	, m_frameBufferResized(false)
 	, m_foundPhysicalDevice(VK_NULL_HANDLE)
+	, m_currCommandBuffer(nullptr)
 {
 	assert(!sm_device);
 	sm_device = this;
@@ -163,7 +171,7 @@ Device::~Device()
 	sm_device = NULL;
 }
 
-void Device::StubDraw()
+void Device::StubDrawBegin()
 {
 	VkResult result;
 
@@ -185,11 +193,21 @@ void Device::StubDraw()
 	UpdateUniformBuffers(imageIndex);
 
 	CommandBuffer* commandBuffer = m_swapChain->GetCommandBuffers()[imageIndex];
-	RecordCommandBuffer(
+	BeginRecordCommandBuffer(
 		commandBuffer,
 		m_swapChain->GetFrameBuffer(imageIndex),
 		m_descriptorSets[imageIndex]);
-	result = m_swapChain->Submit(imageIndex, commandBuffer->Get());
+
+	// save for StubDrawEnd()
+	m_acquiredImageIndex = imageIndex;
+	m_currCommandBuffer = commandBuffer;
+}
+
+void Device::StubDrawEnd()
+{
+	EndRecordCommandBuffer(m_currCommandBuffer);
+
+	VkResult result = m_swapChain->Submit(m_acquiredImageIndex, m_currCommandBuffer->Get());
 
 	if (result == VK_ERROR_OUT_OF_DATE_KHR || result == VK_SUBOPTIMAL_KHR || m_frameBufferResized)
 	{
@@ -200,6 +218,8 @@ void Device::StubDraw()
 		assert(result == VK_SUCCESS);
 
 	m_swapChain->NextFrame();
+
+	m_currCommandBuffer = nullptr;
 }
 
 void Device::UpdateUniformBuffers(uint32_t currentImage)
@@ -644,6 +664,18 @@ void Device::InitGraphicsPipeline()
 	bindingDescription.stride = sizeof(Vertex);
 	bindingDescription.inputRate = VK_VERTEX_INPUT_RATE_VERTEX; // or VK_VERTEX_INPUT_RATE_INSTANCE
 
+#if 1
+	std::array<VkVertexInputAttributeDescription, 2> attributeDescriptions = {};
+	attributeDescriptions[0].binding = 0;
+	attributeDescriptions[0].location = 0;
+	attributeDescriptions[0].format = VK_FORMAT_R32G32B32_SFLOAT;
+	attributeDescriptions[0].offset = offsetof(Vertex, pos);
+
+	attributeDescriptions[1].binding = 0;
+	attributeDescriptions[1].location = 1;
+	attributeDescriptions[1].format = VK_FORMAT_R32G32_SFLOAT;
+	attributeDescriptions[1].offset = offsetof(Vertex, texCoord);
+#else
 	std::array<VkVertexInputAttributeDescription, 3> attributeDescriptions = {};
 	attributeDescriptions[0].binding = 0;
 	attributeDescriptions[0].location = 0;
@@ -659,6 +691,7 @@ void Device::InitGraphicsPipeline()
 	attributeDescriptions[2].location = 2;
 	attributeDescriptions[2].format = VK_FORMAT_R32G32_SFLOAT;
 	attributeDescriptions[2].offset = offsetof(Vertex, texCoord);
+#endif
 
 	// vertex input
 	VkPipelineVertexInputStateCreateInfo vertexInputInfo = {};
@@ -843,22 +876,7 @@ void Device::DoneCommandBuffers()
 	m_swapChain->DoneCommandBuffers();
 }
 
-void Device::RecordCommandBuffers()
-{
-	SwapChain::TCommandBuffersArray& commandBuffers = m_swapChain->GetCommandBuffers();
-	for (size_t i = 0; i < commandBuffers.size(); i++)
-	{
-		CommandBuffer* commandBuffer = commandBuffers[i];
-		VkCommandBuffer vkCommandBuffer = commandBuffer->Get();
-
-		RecordCommandBuffer(
-			commandBuffer,
-			m_swapChain->GetFrameBuffer(i), // attachments
-			m_descriptorSets[i]);
-	}
-}
-
-void Device::RecordCommandBuffer(CommandBuffer* commandBuffer, VkFramebuffer vkFramebuffer, VkDescriptorSet vkDescriptorSet)
+void Device::BeginRecordCommandBuffer(CommandBuffer* commandBuffer, VkFramebuffer vkFramebuffer, VkDescriptorSet vkDescriptorSet)
 {
 	commandBuffer->Begin(false);
 
@@ -881,6 +899,10 @@ void Device::RecordCommandBuffer(CommandBuffer* commandBuffer, VkFramebuffer vkF
 	commandBuffer->BeginPass(renderPassInfo);
 
 	QueuePassCommands(commandBuffer, vkDescriptorSet);
+}
+
+void Device::EndRecordCommandBuffer(CommandBuffer* commandBuffer)
+{
 	commandBuffer->EndPass();
 
 	commandBuffer->End();
@@ -894,13 +916,14 @@ void Device::QueuePassCommands(CommandBuffer* commandBuffer, VkDescriptorSet vkD
 
 	commandBuffer->BindPipeline(m_graphicsPipeline);
 	commandBuffer->BindVertexBuffer(m_graphicsPipeline, m_vertexBuffer.vkBuffer);
-	commandBuffer->BindIndexBuffer(m_indexBuffer.vkBuffer);
+	commandBuffer->BindIndexBuffer(m_indexBuffer.vkBuffer, VK_INDEX_TYPE_UINT16);
 	commandBuffer->BindDescriptorSets(
 		m_pipelineLayout, // descriptor sets can be used with any pipeline
 		0, // first set index
 		1, // number of sets
 		&vkDescriptorSet);
 
+#ifdef RENDER_STUB_GEOMETRY
 	//commandBuffer->Draw(3);
 	commandBuffer->DrawIndexed(g_indices.size());
 
@@ -908,6 +931,7 @@ void Device::QueuePassCommands(CommandBuffer* commandBuffer, VkDescriptorSet vkD
 	pushConstants.model[3][2] += 0.5f; // a little closer
 	commandBuffer->PushConstants(m_pipelineLayout, VK_SHADER_STAGE_VERTEX_BIT, &pushConstants, sizeof(pushConstants));
 	commandBuffer->DrawIndexed(g_indices.size());
+#endif
 }
 
 
@@ -1283,19 +1307,76 @@ DepthStencilState* Device::CreateDepthStencilState(const ResourceName& debugName
 	return /*DX11DepthStencilState::Create(m_device, debugName, setup);*/NULL;
 }
 
+class VulkanVertexLayout : public VertexLayout
+{
+public:
+	VulkanVertexLayout()
+		: VertexLayout(sizeof(Vertex))
+	{
+	}
+};
+
 VertexLayout* Device::CreateLayout(const VertexLayoutSetup& setup, class ShaderCode* vertexShaderCode)
 {
-	return /*DX11VertexLayout::Create(m_device, setup, vertexShaderCode);*/NULL;
+	return /*DX11VertexLayout::Create(m_device, setup, vertexShaderCode);*/new VulkanVertexLayout();
 }
+
+class VulkanGenericBuffer
+{
+public:
+	VulkanGenericBuffer(LogicalDevice* logicalDevice, CommandBuffer* tempCommandBuffer, const ResourceName& debugName, const void* data, const UINT structSize, const UINT num, const VkBufferUsageFlagBits usage)
+	{
+		size_t bufferSize = structSize * num;
+		m_buffer.Init(logicalDevice, tempCommandBuffer, data, bufferSize, VK_BUFFER_USAGE_VERTEX_BUFFER_BIT);
+	}
+	~VulkanGenericBuffer()
+	{
+		m_buffer.Done(Device::sm_device->m_logicalDevice);
+	}
+
+	Buffer m_buffer;
+};
+
+class VulkanVertexBuffer : public VertexBuffer, public VulkanGenericBuffer
+{
+public:
+	VulkanVertexBuffer(LogicalDevice* logicalDevice, CommandBuffer* tempCommandBuffer, const ResourceName& debugName, const void* data, const UINT structSize, const UINT num)
+		: VulkanGenericBuffer(logicalDevice, tempCommandBuffer, debugName, data, structSize, num, VK_BUFFER_USAGE_VERTEX_BUFFER_BIT)
+	{
+	}
+};
+
+class VulkanIndexBuffer : public IndexBuffer, public VulkanGenericBuffer
+{
+public:
+	VulkanIndexBuffer(LogicalDevice* logicalDevice, CommandBuffer* tempCommandBuffer, const ResourceName& debugName, const void* data, const UINT structSize, const UINT num)
+		: VulkanGenericBuffer(logicalDevice, tempCommandBuffer, debugName, data, structSize, num, VK_BUFFER_USAGE_INDEX_BUFFER_BIT)
+	{
+	}
+};
 
 VertexBuffer* Device::CreateVertexBuffer(const ResourceName& debugName, const void* data, const UINT structSize, const UINT num, class VertexLayout* layout, const bool isDynamic)
 {
-	return /*DX11VertexBuffer::Create(m_device, debugName, data, num, layout, isDynamic);*/NULL;
+	//return /*DX11VertexBuffer::Create(m_device, debugName, data, num, layout, isDynamic);*/NULL;
+	return new VulkanVertexBuffer(
+		m_logicalDevice,
+		m_tempCommandBuffer,
+		debugName,
+		data,
+		structSize,
+		num);
 }
 
 IndexBuffer* Device::CreateIndexBuffer(const ResourceName& debugName, const void* data, const UINT num)
 {
-	return /*DX11IndexBuffer::Create(m_device, debugName, data, num);*/NULL;
+	//return /*DX11IndexBuffer::Create(m_device, debugName, data, num);*/NULL;
+	return new VulkanIndexBuffer(
+		m_logicalDevice,
+		m_tempCommandBuffer,
+		debugName,
+		data,
+		(UINT)sizeof(UINT32),
+		num);
 }
 
 ConstantBuffer* Device::CreateConstantBuffer(const ResourceName& debugName, const void* data, const UINT num, const bool isDynamic)
@@ -1503,11 +1584,15 @@ DirectX::XMMATRIX Device::BuildWorldViewProjectionMatrix(const DirectX::XMMATRIX
 	return cb.m_worldViewProjection;
 }
 
-// TODO: anything called BeginFrame() should really be called BeginView(), same applies to PerFrame stuff
-void Device::BeginFrame(ViewVars* customViewVars)
+void Device::BeginFrame()
 {
-	/*m_frameViewVars = customViewVars ? customViewVars : &m_defaultViewVars;
+	StubDrawBegin();
+}
 
+void Device::BeginView(ViewVars* customViewVars)
+{
+	m_frameViewVars = customViewVars ? customViewVars : &m_defaultViewVars;
+/*
 	// cheeky fixup as data is non-const (we could copy data instead)
 	if (customViewVars)
 	{
@@ -1540,6 +1625,11 @@ void Device::BeginFrame(ViewVars* customViewVars)
 	Locators::BeginFrame();
 	Text::BeginFrame();
 	Sphere::BeginFrame();*/
+}
+
+void Device::EndView()
+{
+
 }
 
 void Device::ClearRenderTarget(Texture* texture, float* clearColour4)
@@ -1613,6 +1703,9 @@ void Device::SetVertexBuffer(VertexBuffer* vertexBuffer)
 
 						// Set the input layout
 	m_immediateContext->IASetInputLayout(deviceVertexBuffer->m_vertexLayout);*/
+
+	VulkanVertexBuffer* deviceVertexBuffer = (VulkanVertexBuffer*)vertexBuffer;
+	m_currCommandBuffer->BindVertexBuffer(m_graphicsPipeline, deviceVertexBuffer->m_buffer.vkBuffer);
 }
 
 void Device::SetIndexBuffer(IndexBuffer* indexBuffer)
@@ -1620,6 +1713,9 @@ void Device::SetIndexBuffer(IndexBuffer* indexBuffer)
 	/*DX11IndexBuffer* deviceIndexBuffer = (DX11IndexBuffer*)indexBuffer;
 
 	m_immediateContext->IASetIndexBuffer(deviceIndexBuffer->m_d3dBuffer, DXGI_FORMAT_R32_UINT, 0);*/
+
+	VulkanIndexBuffer* deviceIndexBuffer = (VulkanIndexBuffer*)indexBuffer;
+	m_currCommandBuffer->BindIndexBuffer(deviceIndexBuffer->m_buffer.vkBuffer, VK_INDEX_TYPE_UINT32);
 }
 
 void Device::SetVertexConstantBuffer(const UINT slot, ConstantBuffer* constantBuffer)
@@ -1975,6 +2071,7 @@ void Device::Draw(UINT vertexCount, UINT startVertexLocation)
 void Device::DrawIndexed(UINT vertexCount, UINT startIndexLocation, UINT baseVertexLocation)
 {
 	/*m_immediateContext->DrawIndexed(vertexCount, startIndexLocation, baseVertexLocation);*/
+	m_currCommandBuffer->DrawIndexed(vertexCount); // am i actually getting a vertex count or index count?
 }
 
 void Device::DrawUnitSphere(const DirectX::XMMATRIX matrix)
@@ -2003,7 +2100,7 @@ void Device::ApplyDeferredLighting()
 
 void Device::Present()
 {
-	StubDraw();
+	StubDrawEnd();
 	/*
 #ifdef NDEBUG
 #else

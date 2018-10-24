@@ -195,7 +195,8 @@ public:
     Texture* GetTransparentPassTarget(); // could be const? needs EffectStack::GetHead() to be const
     DirectX::XMMATRIX BuildWorldViewProjectionMatrix(const DirectX::XMMATRIX& worldMatrix, Camera* camera);
 
-    void BeginFrame(ViewVars* customViewVars = NULL);
+	void BeginFrame();
+    void BeginView(ViewVars* customViewVars = NULL);
 
     void SetCamera(Camera* camera);
     Camera* GetCamera() { return m_activeCamera ? m_activeCamera : m_nullCamera; }
@@ -263,6 +264,8 @@ public:
     // indicates the main gbuffer pass is completed, it should apply lighting
     // then set the default targets ready for transparent / debug opaque rendering.
     void ApplyDeferredLighting();
+
+	void EndView(); // tbh, slightly unsure of the sequencing of this relative to ApplyDeferredLighting()
 
     void Present();
 

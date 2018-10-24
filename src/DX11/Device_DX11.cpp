@@ -1550,8 +1550,11 @@ DirectX::XMMATRIX Device::BuildWorldViewProjectionMatrix(const DirectX::XMMATRIX
     return cb.m_worldViewProjection;
 }
 
-// TODO: anything called BeginFrame() should really be called BeginView(), same applies to PerFrame stuff
-void Device::BeginFrame(ViewVars* customViewVars)
+void Device::BeginFrame()
+{
+}
+
+void Device::BeginView(ViewVars* customViewVars)
 {
     m_frameViewVars = customViewVars ? customViewVars : &m_defaultViewVars;
 
@@ -2177,6 +2180,10 @@ void Device::ApplyDeferredLighting()
         m_frameViewVars->m_renderTargetTexture,
         m_frameViewVars->m_depthStencilTexture);
 #endif
+}
+
+void Device::EndView()
+{
 }
 
 void Device::Present()

@@ -11,7 +11,8 @@ void AssImpLoaderHack_Set(const char* sceneFilename)
     if (!strcmp(sceneFilename, "cube.fbx") ||
         !strcmp(sceneFilename, "cube.fbx"))
     {
-        g_assImpLoaderHack = ClaraCubeWithDuplicatedVertices;
+		//these are not duplicated, idk what i was thinking >_<
+        //g_assImpLoaderHack = ClaraCubeWithDuplicatedVertices;
     }
     else if (!strcmp(sceneFilename, "Karen_Suit.dae"))
     {

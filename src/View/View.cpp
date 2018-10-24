@@ -15,12 +15,14 @@ void View::InternalRender(Device* device, Camera* camera, Scene& scene, const Vi
     if (m_name)
         device->PushDebugEvent(m_name);
 
-    device->BeginFrame(viewVars);
+    device->BeginView(viewVars);
     device->SetCamera(camera);
     device->SetPerFrameConstants();
     viewLighting.SetOnDevice(device);
 
     scene.Render(device);
+
+	device->EndView();
 
     if (m_name)
         device->PopDebugEvent();
