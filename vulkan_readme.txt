@@ -188,6 +188,109 @@ first loaded geom render (no materials, fixed fmt)
   - RecordCommandBuffer() also splits in two
   - VulkanVertexLayout placeholder
   - VulkanGenericBuffer helper
-  - VulkanVertexBuffer, CreateVertexBuffer()
-  - VulkanIndexBuffer, CreateIndexBuffer()
+  - VulkanVertexBuffer, CreateVertexBuffer(), SetVertexBuffer()
+  - VulkanIndexBuffer, CreateIndexBuffer(), SetIndexBuffer()
   - BeginFrame() starts render, Present() ends it
+
+
+  ###
+
+# called by Water.cpp
+DirectX::XMMATRIX Device::BuildWorldViewProjectionMatrix(const DirectX::XMMATRIX& worldMatrix, Camera* camera)
+{
+	PerObjectVertexConstantBuffer cb;
+
+	BuildPerObjectVertexConstantBuffer(&cb, worldMatrix, camera);
+
+	return cb.m_worldViewProjection;
+}
+
+# called from SetObjectRenderData
+# ie. it's called every object currently
+void Device::BuildPerObjectVertexConstantBuffer(PerObjectVertexConstantBuffer* cb, const DirectX::XMMATRIX& worldMatrix, Camera* camera)
+{
+	/*cb->m_world =
+		XMMatrixTranspose(worldMatrix);
+
+	cb->m_worldView =
+		XMMatrixTranspose(
+			worldMatrix *
+			camera->GetViewMatrix());
+
+	cb->m_worldViewProjection =
+		XMMatrixTranspose(
+			worldMatrix *
+			camera->GetViewMatrix() *
+			camera->GetPerspectiveMatrix());*/
+}
+
+# m_worldMatrix not used outside this function
+void Device::SetObjectRenderData(const ObjectRenderData& renderData)
+{
+	/*m_worldMatrix = renderData.m_worldMatrix;
+
+	Camera* camera = GetCamera();
+
+	{
+		ConstantBufferMapHelper<PerObjectVertexConstantBuffer> vertex(this, m_perObjectVertexConstantBuffer);
+		PerObjectVertexConstantBuffer* cb = vertex.GetData();
+		BuildPerObjectVertexConstantBuffer(cb, m_worldMatrix, camera);
+	}
+	SetVertexConstantBuffer(VertexConstantBufferID_PerObjectGeneric, m_perObjectVertexConstantBuffer);
+
+	{
+		ConstantBufferMapHelper<PerObjectPixelConstantBuffer> pixel(this, m_perObjectPixelConstantBuffer);
+		PerObjectPixelConstantBuffer* cb = pixel.GetData();
+		cb->m_opacity = renderData.m_opacity;
+	}
+	SetPixelConstantBuffer(PixelConstantBufferID_PerObjectGeneric, m_perObjectPixelConstantBuffer);*/
+}
+
+so, really
+- BeginView() should set the view and proj matrices in my global UB
+- SetObjectRenderData() should set push buffer
+
+
+	m_modelMatrix = glm::rotate(glm::mat4(1.0f), time * glm::radians(90.0f), glm::vec3(0.0f, 0.0f, 1.0f));
+
+	PushConstants pushConstants;
+	pushConstants.model = m_modelMatrix;
+	commandBuffer->PushConstants(m_pipelineLayout, VK_SHADER_STAGE_VERTEX_BIT, &pushConstants, sizeof(pushConstants));
+
+void Device::SetCamera(Camera* camera)
+void Device::SetObjectRenderData(const ObjectRenderData& renderData)
+
+viewTranspose
++		[0]	{m128_f32=0x0000007da110afc0 {1.00000000, 0.000000000, 0.000000000, 0.000000000} m128_u64=0x0000007da110afc0 {...} ...}	__m128
++		[1]	{m128_f32=0x0000007da110afd0 {0.000000000, 1.00000000, 0.000000000, 0.000000000} m128_u64=0x0000007da110afd0 {...} ...}	__m128
++		[2]	{m128_f32=0x0000007da110afe0 {0.000000000, 0.000000000, 1.00000000, 1.00000000} m128_u64=0x0000007da110afe0 {...} ...}	__m128
++		[3]	{m128_f32=0x0000007da110aff0 {0.000000000, 0.000000000, 0.000000000, 1.00000000} m128_u64=0x0000007da110aff0 {...} ...}	__m128
+
+projTranspose
++		[0]	{m128_f32=0x0000007da110b020 {-nan(ind), 0.000000000, 0.000000000, 0.000000000} m128_u64=0x0000007da110b020 {...} ...}	__m128
++		[1]	{m128_f32=0x0000007da110b030 {0.000000000, 2.41421342, 0.000000000, 0.000000000} m128_u64=0x0000007da110b030 {...} ...}	__m128
++		[2]	{m128_f32=0x0000007da110b040 {0.000000000, 0.000000000, 1.00001001, -0.100001000} m128_u64=0x0000007da110b040 {...} ...}	__m128
++		[3]	{m128_f32=0x0000007da110b050 {0.000000000, 0.000000000, 1.00000000, 0.000000000} m128_u64=0x0000007da110b050 {...} ...}	__m128
+
+ubo.view
++		[0]	{x=1.00000000 y=0.000000000 z=0.000000000 ...}	glm::vec<4,float,0>
++		[1]	{x=0.000000000 y=1.00000000 z=0.000000000 ...}	glm::vec<4,float,0>
++		[2]	{x=0.000000000 y=0.000000000 z=1.00000000 ...}	glm::vec<4,float,0>
++		[3]	{x=0.000000000 y=0.000000000 z=0.000000000 ...}	glm::vec<4,float,0>
+ubo.proj
++		[0]	{x=-nan(ind) y=0.000000000 z=0.000000000 ...}	glm::vec<4,float,0>
++		[1]	{x=0.000000000 y=2.41421342 z=0.000000000 ...}	glm::vec<4,float,0>
++		[2]	{x=0.000000000 y=0.000000000 z=1.00001001 ...}	glm::vec<4,float,0>
++		[3]	{x=0.000000000 y=0.000000000 z=1.00000000 ...}	glm::vec<4,float,0>
+
+vs original
+view
++		[0]	{x=1.00000000 y=0.000000000 z=-0.000000000 ...}	glm::vec<4,float,0>
++		[1]	{x=-0.000000000 y=1.00000000 z=-0.000000000 ...}	glm::vec<4,float,0>
++		[2]	{x=0.000000000 y=0.000000000 z=1.00000000 ...}	glm::vec<4,float,0>
++		[3]	{x=-0.000000000 y=-0.000000000 z=-2.00000000 ...}	glm::vec<4,float,0>
+proj
++		[0]	{x=1.81066012 y=0.000000000 z=0.000000000 ...}	glm::vec<4,float,0>
++		[1]	{x=0.000000000 y=-2.41421342 z=0.000000000 ...}	glm::vec<4,float,0>
++		[2]	{x=0.000000000 y=0.000000000 z=-1.01010108 ...}	glm::vec<4,float,0>
++		[3]	{x=0.000000000 y=0.000000000 z=-0.101010107 ...}	glm::vec<4,float,0>

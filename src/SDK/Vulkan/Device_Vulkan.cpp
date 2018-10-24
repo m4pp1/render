@@ -55,6 +55,7 @@
 
 
 //#define RENDER_STUB_GEOMETRY
+//#define RENDER_STUB_CAMEREA
 
 #include "Material/Material.h"
 class VulkanMaterial : public Material
@@ -100,7 +101,18 @@ struct PushConstants
 glm::mat4 m_modelMatrix; // kludge: kinda is a global
 
 Device::Device(HWND hWnd, const unsigned int width, const unsigned int height, const LightingConfig& lightingConfig)
-	: m_hWnd(hWnd)
+	// common stuff
+	: m_width(width)
+	, m_height(height)
+	, m_lightingConfig(lightingConfig)
+	, m_activeCamera(NULL)
+	, m_mainDepthStencilTexture(NULL)
+	//, m_annotation(NULL)
+	, m_mainDeferredLighting(NULL)
+	, m_frameViewVars(NULL)
+	, m_debugWireframe(false)
+	// vulkan
+	, m_hWnd(hWnd)
 	, m_frameBufferResized(false)
 	, m_foundPhysicalDevice(VK_NULL_HANDLE)
 	, m_currCommandBuffer(nullptr)
@@ -224,6 +236,7 @@ void Device::StubDrawEnd()
 
 void Device::UpdateUniformBuffers(uint32_t currentImage)
 {
+#ifdef RENDER_STUB_CAMEREA
 	static auto startTime = std::chrono::high_resolution_clock::now();
 
 	auto currentTime = std::chrono::high_resolution_clock::now();
@@ -244,6 +257,7 @@ void Device::UpdateUniformBuffers(uint32_t currentImage)
 	void* data = uniformBuffer.Map(vkLogicalDevice, 0, sizeof(ubo));
 	memcpy(data, &ubo, sizeof(ubo));
 	uniformBuffer.Unmap(vkLogicalDevice);
+#endif
 }
 
 void Device::CreateVertexBuffer(const Vertex* pVertices, size_t numVertices, Buffer& vertexBuffer)
@@ -1592,6 +1606,7 @@ void Device::BeginFrame()
 void Device::BeginView(ViewVars* customViewVars)
 {
 	m_frameViewVars = customViewVars ? customViewVars : &m_defaultViewVars;
+
 /*
 	// cheeky fixup as data is non-const (we could copy data instead)
 	if (customViewVars)
@@ -1626,6 +1641,26 @@ void Device::BeginView(ViewVars* customViewVars)
 	Text::BeginFrame();
 	Sphere::BeginFrame();*/
 }
+
+void Device::SetCamera(Camera* camera)
+{
+	m_activeCamera = camera;
+
+	Text::SetViewMatrix(camera->GetViewMatrix(), camera->GetPerspectiveMatrix());
+
+	// vulkan extras: set view and proj in uniform buffer
+	UniformBuffer ubo = {};
+	memcpy(&ubo.view, &camera->GetViewMatrix(), sizeof(ubo.view));
+	memcpy(&ubo.proj, &camera->GetPerspectiveMatrix(), sizeof(ubo.proj));
+	ubo.proj[1][1] *= -1; // fudge for glm using negated y axis
+
+	VkDevice vkLogicalDevice = m_logicalDevice->GetDevice();
+	Buffer& uniformBuffer = m_uniformBuffers[m_acquiredImageIndex];
+	void* data = uniformBuffer.Map(vkLogicalDevice, 0, sizeof(ubo));
+	memcpy(data, &ubo, sizeof(ubo));
+	uniformBuffer.Unmap(vkLogicalDevice);
+}
+
 
 void Device::EndView()
 {
@@ -1888,9 +1923,9 @@ void Device::BuildPerObjectVertexConstantBuffer(PerObjectVertexConstantBuffer* c
 
 void Device::SetObjectRenderData(const ObjectRenderData& renderData)
 {
-	/*m_worldMatrix = renderData.m_worldMatrix;
+	m_worldMatrix = renderData.m_worldMatrix;
 
-	Camera* camera = GetCamera();
+	/*Camera* camera = GetCamera();
 
 	{
 		ConstantBufferMapHelper<PerObjectVertexConstantBuffer> vertex(this, m_perObjectVertexConstantBuffer);
@@ -1905,6 +1940,11 @@ void Device::SetObjectRenderData(const ObjectRenderData& renderData)
 		cb->m_opacity = renderData.m_opacity;
 	}
 	SetPixelConstantBuffer(PixelConstantBufferID_PerObjectGeneric, m_perObjectPixelConstantBuffer);*/
+
+	// vulkan extras: set push constants
+	PushConstants pushConstants;
+	memcpy(&pushConstants.model, &m_worldMatrix, sizeof(pushConstants.model));
+	m_currCommandBuffer->PushConstants(m_pipelineLayout, VK_SHADER_STAGE_VERTEX_BIT, &pushConstants, sizeof(pushConstants));
 }
 
 void Device::ClearShaderResources()

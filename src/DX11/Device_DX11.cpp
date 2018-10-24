@@ -1592,6 +1592,13 @@ void Device::BeginView(ViewVars* customViewVars)
     Sphere::BeginFrame();
 }
 
+void Device::SetCamera(Camera* camera)
+{
+	m_activeCamera = camera;
+
+	Text::SetViewMatrix(camera->GetViewMatrix(), camera->GetPerspectiveMatrix());
+}
+
 void Device::ClearRenderTarget(Texture* texture, float* clearColour4)
 {
     assert(texture->GetType() == Texture::RenderTarget);

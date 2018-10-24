@@ -35,9 +35,3 @@ Device* Device::sm_device = NULL;
 const float Device::s_specPowerRangeMin = 0.1f;
 const float Device::s_specPowerRangeMax = 1000.0f;
 
-void Device::SetCamera(Camera* camera)
-{
-	m_activeCamera = camera;
-
-	Text::SetViewMatrix(camera->GetViewMatrix(), camera->GetPerspectiveMatrix());
-}
