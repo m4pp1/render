@@ -23,7 +23,7 @@ layout(push_constant) uniform pushConstants
 } pc;
 #endif
 
-// 'set' lets you vary descriptors per object, lets you avoid binding per draw call
+// set 0 is the Global set
 layout(set = 0, binding = 0) uniform UniformBufferObject
 {
 #ifdef MODEL_MATRIX_IN_PUSH_CONSTANTS

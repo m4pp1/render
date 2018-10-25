@@ -174,3 +174,79 @@ soooo, things to do
 - try multiple textures in stubbed code
 - start on state code
 - more flexible vertex buffers (tbh, that's a part of state really)
+
+
+OBJ ERROR : For device 0x2b6ff43c000, DeviceMemory object 0x3d has not been destroyed. The Vulkan spec states: All child objects created on device must have been destroyed prior to destroying device (https://www.khronos.org/registry/vulkan/specs/1.1-extensions/html/vkspec.html#VUID-vkDestroyDevice-device-00378)
+LEAK! see previous line for resource, see below for callstack
+  @00007ff782906e30 LogicalDevice::Alloc (c:\src\render\src\sdk\vulkan\abstractions\logicaldevice.cpp#113)
+  @00007ff7828c2f00 Buffer::InitBase (c:\src\render\src\sdk\vulkan\abstractions\buffer.cpp#57)
+  @00007ff7828c2da0 Buffer::Init (c:\src\render\src\sdk\vulkan\abstractions\buffer.cpp#19)
+  @00007ff782946550 VulkanGenericBuffer::VulkanGenericBuffer (c:\src\render\src\sdk\vulkan\device_vulkanbuffer.cpp#14)
+  @00007ff782946710 VulkanVertexBuffer::VulkanVertexBuffer (c:\src\render\src\sdk\vulkan\device_vulkanbuffer.cpp#28)
+  @00007ff782946ee0 Device::CreateVertexBuffer (c:\src\render\src\sdk\vulkan\device_vulkanbuffer.cpp#44)
+  @00007ff782842250 AssImpLoadMesh (c:\src\render\src\loader\assimp\assimpmeshloader.cpp#263)
+  @00007ff782849080 RecursiveImport (c:\src\render\src\loader\assimp\assimpsceneloader.cpp#67)
+  @00007ff782849080 RecursiveImport (c:\src\render\src\loader\assimp\assimpsceneloader.cpp#103)
+  @00007ff782848a00 AssImpLoadScene (c:\src\render\src\loader\assimp\assimpsceneloader.cpp#154)
+  @00007ff7828aada0 Resources::Load (c:\src\render\src\resources\resources.cpp#120)
+  @00007ff7828be9d0 Scene::Import (c:\src\render\src\scene\scene.cpp#110)
+  @00007ff78289f370 wWinMain (c:\src\render\src\render.cpp#412)
+  @00007ff7829828e0 invoke_main (f:\dd\vctools\crt\vcstartup\src\startup\exe_common.inl#118)
+  @00007ff782982690 __scrt_common_main_seh (f:\dd\vctools\crt\vcstartup\src\startup\exe_common.inl#253)
+  @00007ff782982670 __scrt_common_main (f:\dd\vctools\crt\vcstartup\src\startup\exe_common.inl#296)
+  @00007ff782982920 wWinMainCRTStartup (f:\dd\vctools\crt\vcstartup\src\startup\exe_wwinmain.cpp#17)
+  @00007ffd274a3020 BaseThreadInitThunk
+  @00007ffd296f1440 RtlUserThreadStart
+
+if i can make a single DescriptorSetLayout to cover everything, then all Pipelines will be compatible
+- so, i already have m_globalDescriptorSetLayout
+
+DX11Texture : public Texture
+    ID3D11ShaderResourceView* m_shaderResourceView;
+    ID3D11Resource* m_resource;
+
+DX11TextureSampler : public TextureSampler
+
+Material
+
+broad brief:
+- really we should try and broaden Material so that everything can use it (it's basically our DescriptorSet)
+  so it needs to have a flexible amount of constant buffer (probably split by vp/fp for dx11).
+- we might want to make a BasicMaterial which has: all the stuff i have in the PCBD and all the usual slots
+
+// don't think we need MaterialSlotData any more. what is referring to the: texture, sampler, uv channel, "x2bias"
+
+// MaterialTextureSetup exists already and is pretty much ok. m_uvSource becomes our samplerIndex
+
+// - MaterialSetup *does* currently contain: m_cullMode, m_forceTransparent
+//   those are parts of the pipeline state, so that has to move   
+// - MaterialSetup doesn't contain the Textures, Textures are assigned afterwards (into MaterialSlotData)
+//   this needs fixing
+class MaterialSetup
+{
+	size_t 	m_numVertUniformBytes;
+	size_t	m_numFragUniformBytes;
+	std::vector<MaterialTextureSetup>	m_vertTextures;	// m_uvSource still makes sense in this context
+	std::vector<MaterialTextureSetup>	m_fragTextures;
+};
+
+// - Material currently takes a MaterialSetup
+//   and then creates its own VCB and PCB
+//   clearly these need to be part of the DescriptorSet
+//   so shouldn't be created there
+// - definitely MaterialSlotData accessors go
+// - PreRender and PostRender() should really go, because none of the things its setting make sense any more.
+//   clearly the states go, as they are pipelinestate
+//   so that only leaves setting the VCB/PCB which is definitely device specific
+// - the constant buffers become dx11 specific
+// - i guess GetSceneRenderPass() can stay
+class Material
+{
+};
+
+// this is where we start adding in helpful defaults
+class StandardMaterial
+{
+	// MaterialSlotID moves here
+	// the vcb and pcb can come here, though the upload mechanism must change
+};

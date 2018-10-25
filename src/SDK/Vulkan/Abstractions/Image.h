@@ -16,6 +16,8 @@ struct Image
 
 	VkImage			vkImage;
 	VkDeviceMemory	vkMemory;
+	int				m_width, m_height;
+	VkFormat		m_format;
 
 	static const VkFormat sDepthFormat = VK_FORMAT_D24_UNORM_S8_UINT;
 

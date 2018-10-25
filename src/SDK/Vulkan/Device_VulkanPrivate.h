@@ -2,6 +2,8 @@
 
 friend class VulkanGenericBuffer;
 friend class VulkanPipelineState;
+friend class VulkanTexture;
+friend class VulkanTextureSampler;
 
 void StubDrawBegin();
 void StubDrawEnd();
@@ -54,14 +56,18 @@ CommandPool* m_tempCommandPool;
 CommandBuffer* m_tempCommandBuffer;
 
 VkRenderPass m_renderPass;
-DescriptorSetLayout m_globalDescriptorSetLayout, m_tempMaterialDescriptorSetLayout;
+DescriptorSetLayout m_globalDescriptorSetLayout, m_materialDescriptorSetLayout;
 
 VkPipelineLayout m_pipelineLayout;
 PipelineState* m_graphicsPipeline;
 
 std::vector<Buffer> m_uniformBuffers;
 DescriptorSet m_globalDescriptorSet, m_tempMaterialDescriptorSet;
-DescriptorPool m_globalDescriptorPool, m_tempMaterialDescriptorPool;
+DescriptorPool m_globalDescriptorPool, m_materialDescriptorPool;
+
+const int MaxMaterialSamplers_Vert = 2;
+const int MaxMaterialSamplers_Frag = 2;
+const int MaxMaterialSamplers_Total = MaxMaterialSamplers_Vert + MaxMaterialSamplers_Frag;
 
 Image m_depthImage;
 ImageView m_depthImageView;

@@ -534,6 +534,9 @@
     <ClCompile Include="src\SDK\Vulkan\Device_VulkanPipeline.cpp">
       <Filter>Renderer\SDK\Vulkan</Filter>
     </ClCompile>
+    <ClCompile Include="src\SDK\Vulkan\Device_VulkanTexture.cpp">
+      <Filter>Renderer\SDK\Vulkan</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="src\Device.h">

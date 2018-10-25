@@ -33,7 +33,7 @@ void Image::InitFromFile(LogicalDevice* logicalDevice, CommandBuffer* commandBuf
 		logicalDevice, 
 		texWidth, 
 		texHeight, 
-		VK_FORMAT_R8G8B8A8_UNORM,
+		VK_FORMAT_R8G8B8A8_UNORM, // TODO: support some more formats
 		VkImageUsageFlagBits(VK_IMAGE_USAGE_TRANSFER_DST_BIT | VK_IMAGE_USAGE_SAMPLED_BIT)); // is a target and will also be sampled)
 
 	// transition image to optimal layout for a destination
@@ -130,6 +130,11 @@ void Image::Init(LogicalDevice* logicalDevice, uint32_t width, uint32_t height, 
 
 	// bind the image to the memory
 	vkBindImageMemory(vkLogicalDevice, vkImage, vkMemory, 0);
+
+	// set members
+	m_width = width;
+	m_height = height;
+	m_format = format;
 }
 
 void Image::Done(LogicalDevice* logicalDevice)
