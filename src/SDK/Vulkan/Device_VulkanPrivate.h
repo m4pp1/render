@@ -72,6 +72,18 @@ ImageSampler m_imageSampler;
 HWND m_hWnd;
 bool m_frameBufferResized;
 
+// temp placement
+struct UniformBuffer
+{
+	glm::mat4 view;
+	glm::mat4 proj;
+};
+
+struct PushConstants
+{
+	glm::mat4 model;
+};
+
 // per frame status
 int m_acquiredImageIndex;
 CommandBuffer* m_currCommandBuffer;

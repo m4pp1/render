@@ -48,8 +48,6 @@
 #include "SDK/Vulkan/Abstractions/CommandBuffer.h"
 
 #include "Buffer/VertexLayout.h"
-#include "Buffer/VertexBuffer.h"
-#include "Buffer/IndexBuffer.h"
 
 #pragma comment(lib, "vulkan-1.lib")
 
@@ -85,17 +83,6 @@ const std::vector<Vertex> g_vertices =
 const std::vector<uint16_t> g_indices =
 {
 	0, 1, 2, 2, 3, 0,
-};
-
-struct UniformBuffer
-{
-	glm::mat4 view;
-	glm::mat4 proj;
-};
-
-struct PushConstants
-{
-	glm::mat4 model;
 };
 
 glm::mat4 m_modelMatrix; // kludge: kinda is a global
@@ -181,57 +168,6 @@ Device::~Device()
 
 	assert(sm_device);
 	sm_device = NULL;
-}
-
-void Device::StubDrawBegin()
-{
-	VkResult result;
-
-	// cpu/gpu sync
-	m_swapChain->Sync();
-
-	// get an image from the swap chain
-	uint32_t imageIndex;
-	result = m_swapChain->Acquire(imageIndex);
-
-	if (result == VK_ERROR_OUT_OF_DATE_KHR)
-	{
-		RecreateSwapChain();
-		return;
-	}
-	else
-		assert(result == VK_SUCCESS || result == VK_SUBOPTIMAL_KHR);
-
-	UpdateUniformBuffers(imageIndex);
-
-	CommandBuffer* commandBuffer = m_swapChain->GetCommandBuffers()[imageIndex];
-	BeginRecordCommandBuffer(
-		commandBuffer,
-		m_swapChain->GetFrameBuffer(imageIndex),
-		m_descriptorSets[imageIndex]);
-
-	// save for StubDrawEnd()
-	m_acquiredImageIndex = imageIndex;
-	m_currCommandBuffer = commandBuffer;
-}
-
-void Device::StubDrawEnd()
-{
-	EndRecordCommandBuffer(m_currCommandBuffer);
-
-	VkResult result = m_swapChain->Submit(m_acquiredImageIndex, m_currCommandBuffer->Get());
-
-	if (result == VK_ERROR_OUT_OF_DATE_KHR || result == VK_SUBOPTIMAL_KHR || m_frameBufferResized)
-	{
-		m_frameBufferResized = false;
-		RecreateSwapChain();
-	}
-	else
-		assert(result == VK_SUCCESS);
-
-	m_swapChain->NextFrame();
-
-	m_currCommandBuffer = nullptr;
 }
 
 void Device::UpdateUniformBuffers(uint32_t currentImage)
@@ -1335,64 +1271,6 @@ VertexLayout* Device::CreateLayout(const VertexLayoutSetup& setup, class ShaderC
 	return /*DX11VertexLayout::Create(m_device, setup, vertexShaderCode);*/new VulkanVertexLayout();
 }
 
-class VulkanGenericBuffer
-{
-public:
-	VulkanGenericBuffer(LogicalDevice* logicalDevice, CommandBuffer* tempCommandBuffer, const ResourceName& debugName, const void* data, const UINT structSize, const UINT num, const VkBufferUsageFlagBits usage)
-	{
-		size_t bufferSize = structSize * num;
-		m_buffer.Init(logicalDevice, tempCommandBuffer, data, bufferSize, VK_BUFFER_USAGE_VERTEX_BUFFER_BIT);
-	}
-	~VulkanGenericBuffer()
-	{
-		m_buffer.Done(Device::sm_device->m_logicalDevice);
-	}
-
-	Buffer m_buffer;
-};
-
-class VulkanVertexBuffer : public VertexBuffer, public VulkanGenericBuffer
-{
-public:
-	VulkanVertexBuffer(LogicalDevice* logicalDevice, CommandBuffer* tempCommandBuffer, const ResourceName& debugName, const void* data, const UINT structSize, const UINT num)
-		: VulkanGenericBuffer(logicalDevice, tempCommandBuffer, debugName, data, structSize, num, VK_BUFFER_USAGE_VERTEX_BUFFER_BIT)
-	{
-	}
-};
-
-class VulkanIndexBuffer : public IndexBuffer, public VulkanGenericBuffer
-{
-public:
-	VulkanIndexBuffer(LogicalDevice* logicalDevice, CommandBuffer* tempCommandBuffer, const ResourceName& debugName, const void* data, const UINT structSize, const UINT num)
-		: VulkanGenericBuffer(logicalDevice, tempCommandBuffer, debugName, data, structSize, num, VK_BUFFER_USAGE_INDEX_BUFFER_BIT)
-	{
-	}
-};
-
-VertexBuffer* Device::CreateVertexBuffer(const ResourceName& debugName, const void* data, const UINT structSize, const UINT num, class VertexLayout* layout, const bool isDynamic)
-{
-	//return /*DX11VertexBuffer::Create(m_device, debugName, data, num, layout, isDynamic);*/NULL;
-	return new VulkanVertexBuffer(
-		m_logicalDevice,
-		m_tempCommandBuffer,
-		debugName,
-		data,
-		structSize,
-		num);
-}
-
-IndexBuffer* Device::CreateIndexBuffer(const ResourceName& debugName, const void* data, const UINT num)
-{
-	//return /*DX11IndexBuffer::Create(m_device, debugName, data, num);*/NULL;
-	return new VulkanIndexBuffer(
-		m_logicalDevice,
-		m_tempCommandBuffer,
-		debugName,
-		data,
-		(UINT)sizeof(UINT32),
-		num);
-}
-
 ConstantBuffer* Device::CreateConstantBuffer(const ResourceName& debugName, const void* data, const UINT num, const bool isDynamic)
 {
 	return /*DX11ConstantBuffer::Create(m_device, debugName, data, num, isDynamic);*/NULL;
@@ -1589,84 +1467,6 @@ Texture* Device::GetTransparentPassTarget()
 	/*return m_effectStack->GetHead(this);*/return NULL;
 }
 
-DirectX::XMMATRIX Device::BuildWorldViewProjectionMatrix(const DirectX::XMMATRIX& worldMatrix, Camera* camera)
-{
-	PerObjectVertexConstantBuffer cb;
-
-	BuildPerObjectVertexConstantBuffer(&cb, worldMatrix, camera);
-
-	return cb.m_worldViewProjection;
-}
-
-void Device::BeginFrame()
-{
-	StubDrawBegin();
-}
-
-void Device::BeginView(ViewVars* customViewVars)
-{
-	m_frameViewVars = customViewVars ? customViewVars : &m_defaultViewVars;
-
-/*
-	// cheeky fixup as data is non-const (we could copy data instead)
-	if (customViewVars)
-	{
-		if (customViewVars->m_depthStencilTexture == NULL)
-			customViewVars->m_depthStencilTexture = m_defaultViewVars.m_depthStencilTexture;
-		if (customViewVars->m_deferredLighting == NULL)
-			customViewVars->m_deferredLighting = m_defaultViewVars.m_deferredLighting;
-	}
-	else
-	{
-		m_defaultViewVars.m_renderTargetTexture = m_effectStack->GetHead(this);
-	}
-
-#ifdef DEFERRED_LIGHTING
-	m_frameViewVars->m_deferredLighting->SetupMainPass(m_frameViewVars->m_depthStencilTexture);
-#else
-	// set the render target as the back buffer
-	assert(m_depthStencilTexture);
-
-	Texture* head = m_effectStack->GetHead(this);
-	Texture* mrt[] = { head };
-	SetRenderTargets(mrt, ARRAY_SIZE(mrt), m_depthStencilTexture);
-
-	ClearRenderTarget(head, NULL);
-#endif
-
-	ClearCurrentDepthStencil();
-
-	Line::BeginFrame();
-	Locators::BeginFrame();
-	Text::BeginFrame();
-	Sphere::BeginFrame();*/
-}
-
-void Device::SetCamera(Camera* camera)
-{
-	m_activeCamera = camera;
-
-	Text::SetViewMatrix(camera->GetViewMatrix(), camera->GetPerspectiveMatrix());
-
-	// vulkan extras: set view and proj in uniform buffer
-	UniformBuffer ubo = {};
-	memcpy(&ubo.view, &camera->GetViewMatrix(), sizeof(ubo.view));
-	memcpy(&ubo.proj, &camera->GetPerspectiveMatrix(), sizeof(ubo.proj));
-	ubo.proj[1][1] *= -1; // fudge for glm using negated y axis
-
-	VkDevice vkLogicalDevice = m_logicalDevice->GetDevice();
-	Buffer& uniformBuffer = m_uniformBuffers[m_acquiredImageIndex];
-	void* data = uniformBuffer.Map(vkLogicalDevice, 0, sizeof(ubo));
-	memcpy(data, &ubo, sizeof(ubo));
-	uniformBuffer.Unmap(vkLogicalDevice);
-}
-
-
-void Device::EndView()
-{
-
-}
-
 void Device::ClearRenderTarget(Texture* texture, float* clearColour4)
 {
 #if 0
@@ -1718,39 +1518,6 @@ void Device::SetPixelShader(PixelShader* shader)
 {
 	/*DX11PixelShader* devicePixelShader = (DX11PixelShader*)shader;
 	m_immediateContext->PSSetShader(devicePixelShader->m_pixelShader, NULL, 0);*/
-}
-
-void Device::SetVertexBuffer(VertexBuffer* vertexBuffer)
-{
-	/*DX11VertexBuffer* deviceVertexBuffer = (DX11VertexBuffer*)vertexBuffer;
-
-	// https://msdn.microsoft.com/en-us/library/windows/desktop/bb205117(v=vs.85).aspx#Create_Input_Buffers
-	UINT stride = deviceVertexBuffer->m_stride;
-	UINT offset = 0;
-
-	ID3D11Buffer* dxBuffer = deviceVertexBuffer->m_d3dBuffer;
-	m_immediateContext->IASetVertexBuffers(
-		0,              // the first input slot for binding
-		1,              // the number of buffers in the array
-		&dxBuffer,      // the array of vertex buffers
-		&stride,        // array of stride values, one for each buffer
-		&offset);       // array of offset values, one for each buffer
-
-						// Set the input layout
-	m_immediateContext->IASetInputLayout(deviceVertexBuffer->m_vertexLayout);*/
-
-	VulkanVertexBuffer* deviceVertexBuffer = (VulkanVertexBuffer*)vertexBuffer;
-	m_currCommandBuffer->BindVertexBuffer(m_graphicsPipeline, deviceVertexBuffer->m_buffer.vkBuffer);
-}
-
-void Device::SetIndexBuffer(IndexBuffer* indexBuffer)
-{
-	/*DX11IndexBuffer* deviceIndexBuffer = (DX11IndexBuffer*)indexBuffer;
-
-	m_immediateContext->IASetIndexBuffer(deviceIndexBuffer->m_d3dBuffer, DXGI_FORMAT_R32_UINT, 0);*/
-
-	VulkanIndexBuffer* deviceIndexBuffer = (VulkanIndexBuffer*)indexBuffer;
-	m_currCommandBuffer->BindIndexBuffer(deviceIndexBuffer->m_buffer.vkBuffer, VK_INDEX_TYPE_UINT32);
 }
 
 void Device::SetVertexConstantBuffer(const UINT slot, ConstantBuffer* constantBuffer)
@@ -1919,32 +1686,6 @@ void Device::BuildPerObjectVertexConstantBuffer(PerObjectVertexConstantBuffer* c
 			worldMatrix *
 			camera->GetViewMatrix() *
 			camera->GetPerspectiveMatrix());*/
-}
-
-void Device::SetObjectRenderData(const ObjectRenderData& renderData)
-{
-	m_worldMatrix = renderData.m_worldMatrix;
-
-	/*Camera* camera = GetCamera();
-
-	{
-		ConstantBufferMapHelper<PerObjectVertexConstantBuffer> vertex(this, m_perObjectVertexConstantBuffer);
-		PerObjectVertexConstantBuffer* cb = vertex.GetData();
-		BuildPerObjectVertexConstantBuffer(cb, m_worldMatrix, camera);
-	}
-	SetVertexConstantBuffer(VertexConstantBufferID_PerObjectGeneric, m_perObjectVertexConstantBuffer);
-
-	{
-		ConstantBufferMapHelper<PerObjectPixelConstantBuffer> pixel(this, m_perObjectPixelConstantBuffer);
-		PerObjectPixelConstantBuffer* cb = pixel.GetData();
-		cb->m_opacity = renderData.m_opacity;
-	}
-	SetPixelConstantBuffer(PixelConstantBufferID_PerObjectGeneric, m_perObjectPixelConstantBuffer);*/
-
-	// vulkan extras: set push constants
-	PushConstants pushConstants;
-	memcpy(&pushConstants.model, &m_worldMatrix, sizeof(pushConstants.model));
-	m_currCommandBuffer->PushConstants(m_pipelineLayout, VK_SHADER_STAGE_VERTEX_BIT, &pushConstants, sizeof(pushConstants));
 }
 
 void Device::ClearShaderResources()
@@ -2136,61 +1877,6 @@ void Device::ApplyDeferredLighting()
 		m_frameViewVars->m_renderTargetTexture,
 		m_frameViewVars->m_depthStencilTexture);
 #endif
-}
-
-void Device::Present()
-{
-	StubDrawEnd();
-	/*
-#ifdef NDEBUG
-#else
-	if (m_depthStencilStateStack.size() != 1)
-	{
-		char buf[256];
-		for (std::vector<DepthStencilStateAndStencilRef>::const_iterator iter = m_depthStencilStateStack.begin(); iter != m_depthStencilStateStack.end(); ++iter)
-		{
-			const DepthStencilStateAndStencilRef& ref = *iter;
-			DepthStencilState* state = ref.m_state;
-			DX11DepthStencilState* dxState = (DX11DepthStencilState*)state;
-
-			GetDebugObjectName(dxState->m_state, buf, sizeof(buf));
-		}
-		assert(false);
-	}
-#endif
-
-	m_effectStack->Render(this);
-
-	// render anything which should happen after the deferred render (eg. debug things)
-	{
-		ScopedDebugEvent overlay(this, "Debug overlay");
-
-		// TODO: possibly SetRenderTargets() should ALWAYS do this?
-		ClearShaderResources();
-
-		// explicitly set back buffer and depth stencil
-		Texture* mrt[] = { m_backBuffer };
-		SetRenderTargets(mrt, ARRAY_SIZE(mrt), m_mainDepthStencilTexture);
-
-		//PushDepthStencilState(m_debugDepthStencilState, 0); // debugs render without depth test
-
-		Line::RenderAll();
-		Locators::RenderAll();
-		Text::RenderAll();
-
-		PushRasteriserState(m_wireframeRasteriserState);
-		Sphere::RenderAll();
-		PopRasteriserState();
-
-		//PopDepthStencilState();
-	}
-
-#ifdef DEBUG_DISABLE_FPS_CAP
-	m_swapChain->Present(0, 0);
-#else
-	m_swapChain->Present(1, 0);
-#endif
-*/
 }
 
 void Device::SetSunPosition(const DirectX::XMFLOAT3& sunPosition, float radius)

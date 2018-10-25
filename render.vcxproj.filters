@@ -522,6 +522,15 @@
     <ClCompile Include="src\SDK\Vulkan\Abstractions\WindowSurface.cpp">
       <Filter>Renderer\SDK\Vulkan\Abstractions</Filter>
     </ClCompile>
+    <ClCompile Include="src\SDK\Vulkan\Device_VulkanDraw.cpp">
+      <Filter>Renderer\SDK\Vulkan</Filter>
+    </ClCompile>
+    <ClCompile Include="src\SDK\Vulkan\Device_VulkanBuffer.cpp">
+      <Filter>Renderer\SDK\Vulkan</Filter>
+    </ClCompile>
+    <ClCompile Include="src\SDK\Vulkan\Device_VulkcanMatrix.cpp">
+      <Filter>Renderer\SDK\Vulkan</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="src\Device.h">
