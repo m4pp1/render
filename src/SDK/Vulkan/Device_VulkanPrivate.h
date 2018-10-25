@@ -53,13 +53,14 @@ CommandPool* m_tempCommandPool;
 CommandBuffer* m_tempCommandBuffer;
 
 VkRenderPass m_renderPass;
-VkDescriptorSetLayout m_globalDescriptorSetLayout, m_tempMaterialDescriptorSetLayout;
+DescriptorSetLayout m_globalDescriptorSetLayout, m_tempMaterialDescriptorSetLayout;
+
 VkPipelineLayout m_pipelineLayout;
 VkPipeline m_graphicsPipeline;
 
 std::vector<Buffer> m_uniformBuffers;
-std::vector<VkDescriptorSet> m_globalDescriptorSets, m_tempMaterialDescriptorSets;
-VkDescriptorPool m_globalDescriptorPool, m_tempMaterialDescriptorPool;
+DescriptorSet m_globalDescriptorSet, m_tempMaterialDescriptorSet;
+DescriptorPool m_globalDescriptorPool, m_tempMaterialDescriptorPool;
 
 Image m_depthImage;
 ImageView m_depthImageView;

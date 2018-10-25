@@ -6,6 +6,9 @@
 #include "Abstractions/ImageView.h"
 #include "Abstractions/ImageSampler.h"
 #include "Abstractions/Buffer.h"
+#include "Abstractions/DescriptorSetLayout.h"
+#include "Abstractions/DescriptorPool.h"
+#include "Abstractions/DescriptorSet.h"
 
 struct Vertex;
 

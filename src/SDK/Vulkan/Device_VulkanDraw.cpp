@@ -28,8 +28,8 @@ void Device::StubDrawBegin()
 	BeginRecordCommandBuffer(
 		commandBuffer,
 		m_swapChain->GetFrameBuffer(imageIndex),
-		m_globalDescriptorSets[imageIndex],
-		m_tempMaterialDescriptorSets[imageIndex]);
+		m_globalDescriptorSet.Get(imageIndex),
+		m_tempMaterialDescriptorSet.Get(imageIndex));
 
 	// save for StubDrawEnd()
 	m_acquiredImageIndex = imageIndex;

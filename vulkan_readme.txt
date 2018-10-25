@@ -113,3 +113,58 @@ split several things into 'global' and 'tempMaterial' descriptor sets
 we still currently just have one
 - PipelineLayout (needs both DescriptorSetLayouts): DSL layout inputs
 - Pipeline (PipelineLayout, RenderPass): state for rendering
+
+
+DescriptorSetLayout
+	struct Bindings
+	{
+		std::vector<VkDescriptorSetLayoutBinding> m_bindings;
+		void AddUniformBuffers(int index, int count, VkShaderStageFlagBits stage);
+		void AddSamplerLayouts(int index, int count, VkShaderStageFlagBits stage);
+	};
+
+	void Init(const std::vector<Binding>& bindings);
+	void Done();
+
+	VkDescriptorSetLayout m_vkDescriptorSetLayout;
+
+DescriptorPool
+	struct PoolSizes
+	{
+		std::vector<VkDescriptorPoolSize> m_poolSizes;
+		void AddUniformBuffers(size_t count);
+		void AddSamplerLayouts(size_t count);
+	};
+
+	void Init(const PoolSizes& pairs);
+	void Done();
+
+	VkDescriptorPool m_vkDescriptorPool;
+
+DescriptorSet
+	struct DescriptorWrites
+	{
+		std::vector<VkWriteDescriptorSet> m_writes;
+		std::vector<VkDescriptorBufferInfo> m_buffers;
+		std::vector<VkDescriptorImageInfo> m_images;
+
+		void SetUniformBuffer(int bindingIndex, VkBuffer buffer, int offset, int size);
+		void SetImage(VkSampler sampler, VkImageView m_imageView, VkImageLayout m_layout);
+	};
+
+	void Init(const DescriptorSetLayout& vkDescriptorSetLayout, size_t numSwapIndex);
+	void Write(const DescriptorWrites& descriptorWrites);
+	void Done();
+
+	std::vector<VkDescriptorSet> m_descriptorSets;
+
+
+Invalid Buffer Object 0x7ffc37b37c48. The Vulkan spec states: buffer must be a valid VkBuffer handle (https://www.khronos.org/registry/vulkan/specs/1.1-extensions/html/vkspec.html#VUID-VkDescriptorBufferInfo-buffer-parameter)
+Exception thrown: read access violation.
+buffer_state was nullptr.
+
+Descriptor[SetLayout|Pool|Set] abstractions
+
+- slightly sucks we need to init each DS (but the pointers do vary)
+- tbh i'm not entirely sure how well this will work for multiple textures
+- turns out i don't have material uniforms yet, so used same UBO in both DescriptorSets

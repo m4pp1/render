@@ -1,0 +1,96 @@
+// DescriptorSet: an instance of a DescriptorSetLayout, with actual bindings applied(eg.image pointers)
+
+#pragma once
+#include "stdafx.h"
+#include "VulkanCommon.h"
+
+struct DescriptorSet
+{
+	struct DescriptorWrites
+	{
+		DescriptorWrites(VkDescriptorSet descriptorSet)
+			: m_descriptorSet(descriptorSet)
+		{
+		}
+
+		VkDescriptorSet m_descriptorSet;
+		std::vector<VkWriteDescriptorSet> m_writes;
+		std::vector<VkDescriptorBufferInfo> m_buffers;
+		std::vector<VkDescriptorImageInfo> m_images;
+
+		// tbh: could pass the Buffer directly
+		void SetUniformBuffer(int bindingIndex, VkBuffer vkBuffer, int offset, int size)
+		{
+			VkDescriptorBufferInfo bufferInfo = {};
+			bufferInfo.buffer = vkBuffer;
+			bufferInfo.offset = offset;
+			bufferInfo.range = size;
+			m_buffers.push_back(bufferInfo);
+
+			VkWriteDescriptorSet descriptorWrite = {};
+			descriptorWrite.sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET;
+			descriptorWrite.dstSet = m_descriptorSet;
+			descriptorWrite.dstBinding = bindingIndex; // binding index as it appears in the vertex shader "layout(binding = 0) uniform UniformBufferObject"
+			descriptorWrite.dstArrayElement = 0; // it's a single element array (ie. not an array)
+			descriptorWrite.descriptorType = VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER;
+			descriptorWrite.descriptorCount = 1; // can set >1
+			descriptorWrite.pBufferInfo = &m_buffers.back();
+			m_writes.push_back(descriptorWrite);
+		}
+
+		// tbh: could pass the ImageView and ImageSampler
+		void SetImage(int bindingIndex, VkSampler vkSampler, VkImageView vkImageView, VkImageLayout layout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL)
+		{
+			VkDescriptorImageInfo imageInfo = {};
+			imageInfo.imageLayout = layout;
+			imageInfo.imageView = vkImageView;
+			imageInfo.sampler = vkSampler;
+			m_images.push_back(imageInfo);
+
+			VkWriteDescriptorSet descriptorWrite = {};
+			descriptorWrite.sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET;
+			descriptorWrite.dstSet = m_descriptorSet;
+			descriptorWrite.dstBinding = bindingIndex; // binding index as it appears in the vertex shader "layout(binding = 0) uniform UniformBufferObject"
+			descriptorWrite.dstArrayElement = 0; // it's a single element array (ie. not an array)
+			descriptorWrite.descriptorType = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER;
+			descriptorWrite.descriptorCount = 1; // can set >1
+			descriptorWrite.pImageInfo = &m_images.back();
+			m_writes.push_back(descriptorWrite);
+		}
+	};
+
+	void Init(VkDevice vkLogicalDevice, VkDescriptorSetLayout vkDescriptorSetLayout, VkDescriptorPool vkDescriptorPool, size_t numSwapIndex)
+	{
+		std::vector<VkDescriptorSetLayout> layouts(numSwapIndex, vkDescriptorSetLayout); // funky, second param is thing to copy!
+
+		VkDescriptorSetAllocateInfo allocInfo = {};
+		allocInfo.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_ALLOCATE_INFO;
+		allocInfo.descriptorPool = vkDescriptorPool;
+		allocInfo.descriptorSetCount = static_cast<uint32_t>(numSwapIndex);
+		allocInfo.pSetLayouts = layouts.data();
+
+		// allocate a descriptor set per swap chain index, directly into m_descriptorSets[]
+		m_descriptorSets.resize(numSwapIndex);
+		VkResult result = vkAllocateDescriptorSets(vkLogicalDevice, &allocInfo, m_descriptorSets.data());
+		assert(result == VK_SUCCESS);
+	}
+
+	void Write(VkDevice vkLogicalDevice, const DescriptorWrites& descriptorWrites)
+	{
+		vkUpdateDescriptorSets(
+			vkLogicalDevice,
+			(uint32_t)descriptorWrites.m_writes.size(),
+			descriptorWrites.m_writes.data(), // will also accept VkCopyDescriptorSet, to copy descriptors
+			0,
+			nullptr);
+	}
+
+	void Done()
+	{
+		// TODO: currently freed with pool, but could be manually freed
+	}
+
+	VkDescriptorSet Get(size_t swapIndex) const { return m_descriptorSets[swapIndex]; }
+
+	std::vector<VkDescriptorSet> m_descriptorSets;
+};

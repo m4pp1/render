@@ -1119,6 +1119,15 @@
     <ClInclude Include="src\SDK\Vulkan\Abstractions\WindowSurface.h">
       <Filter>Renderer\SDK\Vulkan\Abstractions</Filter>
     </ClInclude>
+    <ClInclude Include="src\SDK\Vulkan\Abstractions\DescriptorSetLayout.h">
+      <Filter>Renderer\SDK\Vulkan\Abstractions</Filter>
+    </ClInclude>
+    <ClInclude Include="src\SDK\Vulkan\Abstractions\DescriptorPool.h">
+      <Filter>Renderer\SDK\Vulkan\Abstractions</Filter>
+    </ClInclude>
+    <ClInclude Include="src\SDK\Vulkan\Abstractions\DescriptorSet.h">
+      <Filter>Renderer\SDK\Vulkan\Abstractions</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <None Include="src\contrib\assimp\include\color4.inl">
