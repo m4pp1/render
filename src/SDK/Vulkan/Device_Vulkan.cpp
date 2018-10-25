@@ -378,36 +378,54 @@ void Device::DoneRenderPass()
 
 void Device::InitDescriptorSetLayout()
 {
-	VkResult result;
+	{
+		VkDescriptorSetLayoutBinding uboLayoutBinding = {};
+		uboLayoutBinding.binding = GlobalDescriptorSetBinding_VertGlobalUniforms;
+		uboLayoutBinding.descriptorType = VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER;
+		uboLayoutBinding.descriptorCount = 1;
+		uboLayoutBinding.stageFlags = VK_SHADER_STAGE_VERTEX_BIT; // can be a bitmask apparently
+		uboLayoutBinding.pImmutableSamplers = nullptr; // Optional TODO: revisit when we're texturing
 
-	VkDescriptorSetLayoutBinding uboLayoutBinding = {};
-	uboLayoutBinding.binding = 0;
-	uboLayoutBinding.descriptorType = VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER;
-	uboLayoutBinding.descriptorCount = 1;
-	uboLayoutBinding.stageFlags = VK_SHADER_STAGE_VERTEX_BIT; // can be a bitmask apparently
-	uboLayoutBinding.pImmutableSamplers = nullptr; // Optional TODO: revisit when we're texturing
+		std::array<VkDescriptorSetLayoutBinding, 1> bindings = { uboLayoutBinding };
 
-	VkDescriptorSetLayoutBinding samplerLayoutBinding = {};
-	samplerLayoutBinding.binding = 1;
-	samplerLayoutBinding.descriptorCount = 1;
-	samplerLayoutBinding.descriptorType = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER;
-	samplerLayoutBinding.pImmutableSamplers = nullptr;
-	samplerLayoutBinding.stageFlags = VK_SHADER_STAGE_FRAGMENT_BIT; // we'll be sampling in the *fragment* shader
+		VkDescriptorSetLayoutCreateInfo layoutInfo = {};
+		layoutInfo.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_LAYOUT_CREATE_INFO;
+		layoutInfo.bindingCount = static_cast<uint32_t>(bindings.size());
+		layoutInfo.pBindings = bindings.data();
 
-	std::array<VkDescriptorSetLayoutBinding, 2> bindings = { uboLayoutBinding, samplerLayoutBinding };
+		VK_CHECK(vkCreateDescriptorSetLayout(m_logicalDevice->GetDevice(), &layoutInfo, nullptr, &m_globalDescriptorSetLayout));
+	}
 
-	VkDescriptorSetLayoutCreateInfo layoutInfo = {};
-	layoutInfo.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_LAYOUT_CREATE_INFO;
-	layoutInfo.bindingCount = static_cast<uint32_t>(bindings.size());
-	layoutInfo.pBindings = bindings.data();
+	{
+		VkDescriptorSetLayoutBinding uboLayoutBinding = {};
+		uboLayoutBinding.binding = MaterialDescriptorSetBinding_FragMaterialUniforms;
+		uboLayoutBinding.descriptorType = VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER;
+		uboLayoutBinding.descriptorCount = 1;
+		uboLayoutBinding.stageFlags = /*VK_SHADER_STAGE_VERTEX_BIT*/VK_SHADER_STAGE_FRAGMENT_BIT; // can be a bitmask apparently
+		uboLayoutBinding.pImmutableSamplers = nullptr; // Optional TODO: revisit when we're texturing
 
-	result = vkCreateDescriptorSetLayout(m_logicalDevice->GetDevice(), &layoutInfo, nullptr, &m_descriptorSetLayout);
-	assert(result == VK_SUCCESS);
+		VkDescriptorSetLayoutBinding samplerLayoutBinding = {};
+		samplerLayoutBinding.binding = MaterialDescriptorSetBinding_FragDiffuse;
+		samplerLayoutBinding.descriptorCount = 1;
+		samplerLayoutBinding.descriptorType = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER;
+		samplerLayoutBinding.pImmutableSamplers = nullptr;
+		samplerLayoutBinding.stageFlags = VK_SHADER_STAGE_FRAGMENT_BIT; // we'll be sampling in the *fragment* shader
+
+		std::array<VkDescriptorSetLayoutBinding, 2> bindings = { uboLayoutBinding, samplerLayoutBinding };
+
+		VkDescriptorSetLayoutCreateInfo layoutInfo = {};
+		layoutInfo.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_LAYOUT_CREATE_INFO;
+		layoutInfo.bindingCount = static_cast<uint32_t>(bindings.size());
+		layoutInfo.pBindings = bindings.data();
+
+		VK_CHECK(vkCreateDescriptorSetLayout(m_logicalDevice->GetDevice(), &layoutInfo, nullptr, &m_tempMaterialDescriptorSetLayout));
+	}
 }
 
 void Device::DoneDescriptorSetLayout()
 {
-	vkDestroyDescriptorSetLayout(m_logicalDevice->GetDevice(), m_descriptorSetLayout, nullptr);
+	vkDestroyDescriptorSetLayout(m_logicalDevice->GetDevice(), m_globalDescriptorSetLayout, nullptr);
+	vkDestroyDescriptorSetLayout(m_logicalDevice->GetDevice(), m_tempMaterialDescriptorSetLayout, nullptr);
 }
 
 //
@@ -452,25 +470,43 @@ void Device::DoneUniformBuffers()
 
 void Device::InitDescriptorPool()
 {
-	std::array<VkDescriptorPoolSize, 2> poolSizes = {};
-	poolSizes[0].type = VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER;
-	poolSizes[0].descriptorCount = static_cast<uint32_t>(m_swapChain->GetNum());
-	poolSizes[1].type = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER;
-	poolSizes[1].descriptorCount = static_cast<uint32_t>(m_swapChain->GetNum());
+	{
+		std::array<VkDescriptorPoolSize, 1> poolSizes = {};
+		poolSizes[0].type = VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER;
+		poolSizes[0].descriptorCount = static_cast<uint32_t>(m_swapChain->GetNum());
 
-	VkDescriptorPoolCreateInfo poolInfo = {};
-	poolInfo.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_POOL_CREATE_INFO;
-	poolInfo.poolSizeCount = (uint32_t)poolSizes.size();
-	poolInfo.pPoolSizes = poolSizes.data();
-	poolInfo.maxSets = (uint32_t)m_swapChain->GetNum(); // to be able to free individual descriptor sets, set VK_DESCRIPTOR_POOL_CREATE_FREE_DESCRIPTOR_SET_BIT in flags
+		VkDescriptorPoolCreateInfo poolInfo = {};
+		poolInfo.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_POOL_CREATE_INFO;
+		poolInfo.poolSizeCount = (uint32_t)poolSizes.size();
+		poolInfo.pPoolSizes = poolSizes.data();
+		poolInfo.maxSets = (uint32_t)m_swapChain->GetNum(); // to be able to free individual descriptor sets, set VK_DESCRIPTOR_POOL_CREATE_FREE_DESCRIPTOR_SET_BIT in flags
 
-	VkResult result = vkCreateDescriptorPool(m_logicalDevice->GetDevice(), &poolInfo, nullptr, &m_descriptorPool);
-	assert(result == VK_SUCCESS);
+		VkResult result = vkCreateDescriptorPool(m_logicalDevice->GetDevice(), &poolInfo, nullptr, &m_globalDescriptorPool);
+		assert(result == VK_SUCCESS);
+	}
+
+	{
+		std::array<VkDescriptorPoolSize, 2> poolSizes = {};
+		poolSizes[0].type = VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER;
+		poolSizes[0].descriptorCount = static_cast<uint32_t>(m_swapChain->GetNum());
+		poolSizes[1].type = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER;
+		poolSizes[1].descriptorCount = static_cast<uint32_t>(m_swapChain->GetNum());
+
+		VkDescriptorPoolCreateInfo poolInfo = {};
+		poolInfo.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_POOL_CREATE_INFO;
+		poolInfo.poolSizeCount = (uint32_t)poolSizes.size();
+		poolInfo.pPoolSizes = poolSizes.data();
+		poolInfo.maxSets = (uint32_t)m_swapChain->GetNum(); // to be able to free individual descriptor sets, set VK_DESCRIPTOR_POOL_CREATE_FREE_DESCRIPTOR_SET_BIT in flags
+
+		VkResult result = vkCreateDescriptorPool(m_logicalDevice->GetDevice(), &poolInfo, nullptr, &m_tempMaterialDescriptorPool);
+		assert(result == VK_SUCCESS);
+	}
 }
 
 void Device::DoneDescriptorPool()
 {
-	vkDestroyDescriptorPool(m_logicalDevice->GetDevice(), m_descriptorPool, nullptr);
+	vkDestroyDescriptorPool(m_logicalDevice->GetDevice(), m_globalDescriptorPool, nullptr);
+	vkDestroyDescriptorPool(m_logicalDevice->GetDevice(), m_tempMaterialDescriptorPool, nullptr);
 }
 
 //
@@ -481,59 +517,111 @@ void Device::DoneDescriptorPool()
 void Device::InitDescriptorSets()
 {
 	size_t numChainImages = m_swapChain->GetNum();
-	std::vector<VkDescriptorSetLayout> layouts(numChainImages, m_descriptorSetLayout); // funky, second param is thing to copy!
 
-	VkDescriptorSetAllocateInfo allocInfo = {};
-	allocInfo.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_ALLOCATE_INFO;
-	allocInfo.descriptorPool = m_descriptorPool;
-	allocInfo.descriptorSetCount = static_cast<uint32_t>(numChainImages);
-	allocInfo.pSetLayouts = layouts.data();
-
-	// allocate a descriptor set per swap chain index, directly into m_descriptorSets[]
-	m_descriptorSets.resize(numChainImages);
-	VkResult result = vkAllocateDescriptorSets(m_logicalDevice->GetDevice(), &allocInfo, m_descriptorSets.data());
-	assert(result == VK_SUCCESS);
-
-	// fill them
-	for (size_t i = 0; i < numChainImages; i++)
 	{
-		VkDescriptorBufferInfo bufferInfo = {};
-		bufferInfo.buffer = m_uniformBuffers[i].vkBuffer;
-		bufferInfo.offset = 0;
-		bufferInfo.range = sizeof(UniformBuffer);
+		std::vector<VkDescriptorSetLayout> layouts(numChainImages, m_globalDescriptorSetLayout); // funky, second param is thing to copy!
 
-		VkDescriptorImageInfo imageInfo = {};
-		imageInfo.imageLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
-		imageInfo.imageView = m_imageView.vkImageView;
-		imageInfo.sampler = m_imageSampler.m_vkSampler;
+		VkDescriptorSetAllocateInfo allocInfo = {};
+		allocInfo.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_ALLOCATE_INFO;
+		allocInfo.descriptorPool = m_globalDescriptorPool;
+		allocInfo.descriptorSetCount = static_cast<uint32_t>(numChainImages);
+		allocInfo.pSetLayouts = layouts.data();
 
-		std::array<VkWriteDescriptorSet, 2> descriptorWrites = {};
-		// descriptorWrite.pBufferInfo = &bufferInfo;	// for descriptors that refer to buffer data
-		// descriptorWrite.pImageInfo = nullptr;		// for descriptors that refer to image data
-		// descriptorWrite.pTexelBufferView = nullptr;	// for descriptors that refer to buffer views
+		// allocate a descriptor set per swap chain index, directly into m_descriptorSets[]
+		m_globalDescriptorSets.resize(numChainImages);
+		VkResult result = vkAllocateDescriptorSets(m_logicalDevice->GetDevice(), &allocInfo, m_globalDescriptorSets.data());
+		assert(result == VK_SUCCESS);
 
-		descriptorWrites[0].sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET;
-		descriptorWrites[0].dstSet = m_descriptorSets[i];
-		descriptorWrites[0].dstBinding = 0; // binding index as it appears in the vertex shader "layout(binding = 0) uniform UniformBufferObject"
-		descriptorWrites[0].dstArrayElement = 0; // it's a single element array (ie. not an array)
-		descriptorWrites[0].descriptorType = VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER;
-		descriptorWrites[0].descriptorCount = 1; // can set >1
-		descriptorWrites[0].pBufferInfo = &bufferInfo;
+		// fill them
+		for (size_t i = 0; i < numChainImages; i++)
+		{
+			VkDescriptorBufferInfo bufferInfo = {};
+			bufferInfo.buffer = m_uniformBuffers[i].vkBuffer;
+			bufferInfo.offset = 0;
+			bufferInfo.range = sizeof(UniformBuffer);
 
-		descriptorWrites[1].sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET;
-		descriptorWrites[1].dstSet = m_descriptorSets[i];
-		descriptorWrites[1].dstBinding = 1;
-		descriptorWrites[1].dstArrayElement = 0;
-		descriptorWrites[1].descriptorType = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER;
-		descriptorWrites[1].descriptorCount = 1;
-		descriptorWrites[1].pImageInfo = &imageInfo;
+			VkDescriptorImageInfo imageInfo = {};
+			imageInfo.imageLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
+			imageInfo.imageView = m_imageView.vkImageView;
+			imageInfo.sampler = m_imageSampler.m_vkSampler;
 
-		vkUpdateDescriptorSets(
-			m_logicalDevice->GetDevice(),
-			(uint32_t)descriptorWrites.size(),
-			descriptorWrites.data(), // will also accept VkCopyDescriptorSet, to copy descriptors
-			0,
-			nullptr);
+			std::array<VkWriteDescriptorSet, 1> descriptorWrites = {};
+			// descriptorWrite.pBufferInfo = &bufferInfo;	// for descriptors that refer to buffer data
+			// descriptorWrite.pImageInfo = nullptr;		// for descriptors that refer to image data
+			// descriptorWrite.pTexelBufferView = nullptr;	// for descriptors that refer to buffer views
+
+			descriptorWrites[0].sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET;
+			descriptorWrites[0].dstSet = m_globalDescriptorSets[i];
+			descriptorWrites[0].dstBinding = GlobalDescriptorSetBinding_VertGlobalUniforms; // binding index as it appears in the vertex shader "layout(binding = 0) uniform UniformBufferObject"
+			descriptorWrites[0].dstArrayElement = 0; // it's a single element array (ie. not an array)
+			descriptorWrites[0].descriptorType = VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER;
+			descriptorWrites[0].descriptorCount = 1; // can set >1
+			descriptorWrites[0].pBufferInfo = &bufferInfo;
+
+			vkUpdateDescriptorSets(
+				m_logicalDevice->GetDevice(),
+				(uint32_t)descriptorWrites.size(),
+				descriptorWrites.data(), // will also accept VkCopyDescriptorSet, to copy descriptors
+				0,
+				nullptr);
+		}
+	}
+
+	{
+		std::vector<VkDescriptorSetLayout> layouts(numChainImages, m_tempMaterialDescriptorSetLayout); // funky, second param is thing to copy!
+
+		VkDescriptorSetAllocateInfo allocInfo = {};
+		allocInfo.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_ALLOCATE_INFO;
+		allocInfo.descriptorPool = m_tempMaterialDescriptorPool;
+		allocInfo.descriptorSetCount = static_cast<uint32_t>(numChainImages);
+		allocInfo.pSetLayouts = layouts.data();
+
+		// allocate a descriptor set per swap chain index, directly into m_descriptorSets[]
+		m_tempMaterialDescriptorSets.resize(numChainImages);
+		VkResult result = vkAllocateDescriptorSets(m_logicalDevice->GetDevice(), &allocInfo, m_tempMaterialDescriptorSets.data());
+		assert(result == VK_SUCCESS);
+
+		// fill them
+		for (size_t i = 0; i < numChainImages; i++)
+		{
+			VkDescriptorBufferInfo bufferInfo = {};
+			bufferInfo.buffer = m_uniformBuffers[i].vkBuffer;
+			bufferInfo.offset = 0;
+			bufferInfo.range = sizeof(UniformBuffer);
+
+			VkDescriptorImageInfo imageInfo = {};
+			imageInfo.imageLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
+			imageInfo.imageView = m_imageView.vkImageView;
+			imageInfo.sampler = m_imageSampler.m_vkSampler;
+
+			std::array<VkWriteDescriptorSet, 2> descriptorWrites = {};
+			// descriptorWrite.pBufferInfo = &bufferInfo;	// for descriptors that refer to buffer data
+			// descriptorWrite.pImageInfo = nullptr;		// for descriptors that refer to image data
+			// descriptorWrite.pTexelBufferView = nullptr;	// for descriptors that refer to buffer views
+
+			descriptorWrites[0].sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET;
+			descriptorWrites[0].dstSet = m_tempMaterialDescriptorSets[i];
+			descriptorWrites[0].dstBinding = MaterialDescriptorSetBinding_FragMaterialUniforms; // binding index as it appears in the vertex shader "layout(binding = 0) uniform UniformBufferObject"
+			descriptorWrites[0].dstArrayElement = 0; // it's a single element array (ie. not an array)
+			descriptorWrites[0].descriptorType = VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER;
+			descriptorWrites[0].descriptorCount = 1; // can set >1
+			descriptorWrites[0].pBufferInfo = &bufferInfo;
+
+			descriptorWrites[1].sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET;
+			descriptorWrites[1].dstSet = m_tempMaterialDescriptorSets[i];
+			descriptorWrites[1].dstBinding = MaterialDescriptorSetBinding_FragDiffuse;
+			descriptorWrites[1].dstArrayElement = 0;
+			descriptorWrites[1].descriptorType = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER;
+			descriptorWrites[1].descriptorCount = 1;
+			descriptorWrites[1].pImageInfo = &imageInfo;
+
+			vkUpdateDescriptorSets(
+				m_logicalDevice->GetDevice(),
+				(uint32_t)descriptorWrites.size(),
+				descriptorWrites.data(), // will also accept VkCopyDescriptorSet, to copy descriptors
+				0,
+				nullptr);
+		}
 	}
 }
 
@@ -728,19 +816,6 @@ void Device::InitGraphicsPipeline()
 	colorBlending.blendConstants[2] = 0.0f; // Optional
 	colorBlending.blendConstants[3] = 0.0f; // Optional
 
-											// Dynamic state
-											// TODO: these are the values straight from the sample code, we'd want scissor in here too
-	VkDynamicState dynamicStates[] =
-	{
-		VK_DYNAMIC_STATE_VIEWPORT,
-		VK_DYNAMIC_STATE_LINE_WIDTH
-	};
-
-	VkPipelineDynamicStateCreateInfo dynamicState = {};
-	dynamicState.sType = VK_STRUCTURE_TYPE_PIPELINE_DYNAMIC_STATE_CREATE_INFO;
-	dynamicState.dynamicStateCount = 2;
-	dynamicState.pDynamicStates = dynamicStates;
-
 	//
 	VkPipelineDepthStencilStateCreateInfo depthStencil = {};
 	depthStencil.sType = VK_STRUCTURE_TYPE_PIPELINE_DEPTH_STENCIL_STATE_CREATE_INFO;
@@ -756,11 +831,31 @@ void Device::InitGraphicsPipeline()
 	depthStencil.front = {}; // Optional
 	depthStencil.back = {}; // Optional
 
-							// TODO: this isn't using any of the above, so clearly is incomlete at this point
+	// Dynamic state
+	// TODO: these are the values straight from the sample code, we'd want scissor in here too
+	VkDynamicState dynamicStates[] =
+	{
+		VK_DYNAMIC_STATE_VIEWPORT,
+		VK_DYNAMIC_STATE_LINE_WIDTH
+	};
+
+	VkPipelineDynamicStateCreateInfo dynamicState = {};
+	dynamicState.sType = VK_STRUCTURE_TYPE_PIPELINE_DYNAMIC_STATE_CREATE_INFO;
+	dynamicState.dynamicStateCount = 2;
+	dynamicState.pDynamicStates = dynamicStates;
+
+	//
+	std::array<VkDescriptorSetLayout, 2> setLayouts =
+	{
+		m_globalDescriptorSetLayout,
+		m_tempMaterialDescriptorSetLayout,
+	};
+
+	// TODO: this isn't using dynamicStates yet
 	VkPipelineLayoutCreateInfo pipelineLayoutInfo = {};
 	pipelineLayoutInfo.sType = VK_STRUCTURE_TYPE_PIPELINE_LAYOUT_CREATE_INFO;
-	pipelineLayoutInfo.setLayoutCount = 1;
-	pipelineLayoutInfo.pSetLayouts = &m_descriptorSetLayout;
+	pipelineLayoutInfo.setLayoutCount = (uint32_t)setLayouts.size();
+	pipelineLayoutInfo.pSetLayouts = setLayouts.data();
 
 	std::array<VkPushConstantRange, 1> ranges =
 	{
@@ -826,7 +921,7 @@ void Device::DoneCommandBuffers()
 	m_swapChain->DoneCommandBuffers();
 }
 
-void Device::BeginRecordCommandBuffer(CommandBuffer* commandBuffer, VkFramebuffer vkFramebuffer, VkDescriptorSet vkDescriptorSet)
+void Device::BeginRecordCommandBuffer(CommandBuffer* commandBuffer, VkFramebuffer vkFramebuffer, VkDescriptorSet vkGlobalDescriptorSet, VkDescriptorSet vkTempMaterialDescriptorSet)
 {
 	commandBuffer->Begin(false);
 
@@ -848,7 +943,7 @@ void Device::BeginRecordCommandBuffer(CommandBuffer* commandBuffer, VkFramebuffe
 
 	commandBuffer->BeginPass(renderPassInfo);
 
-	QueuePassCommands(commandBuffer, vkDescriptorSet);
+	QueuePassCommands(commandBuffer, vkGlobalDescriptorSet, vkTempMaterialDescriptorSet);
 }
 
 void Device::EndRecordCommandBuffer(CommandBuffer* commandBuffer)
@@ -858,7 +953,7 @@ void Device::EndRecordCommandBuffer(CommandBuffer* commandBuffer)
 	commandBuffer->End();
 }
 
-void Device::QueuePassCommands(CommandBuffer* commandBuffer, VkDescriptorSet vkDescriptorSet)
+void Device::QueuePassCommands(CommandBuffer* commandBuffer, VkDescriptorSet vkGlobalDescriptorSet, VkDescriptorSet vkTempMaterialDescriptorSet)
 {
 	PushConstants pushConstants;
 	pushConstants.model = m_modelMatrix;
@@ -867,11 +962,17 @@ void Device::QueuePassCommands(CommandBuffer* commandBuffer, VkDescriptorSet vkD
 	commandBuffer->BindPipeline(m_graphicsPipeline);
 	commandBuffer->BindVertexBuffer(m_graphicsPipeline, m_vertexBuffer.vkBuffer);
 	commandBuffer->BindIndexBuffer(m_indexBuffer.vkBuffer, VK_INDEX_TYPE_UINT16);
+
+	std::array<VkDescriptorSet, 2> descriptorSets = 
+	{
+		vkGlobalDescriptorSet,
+		vkTempMaterialDescriptorSet
+	};
 	commandBuffer->BindDescriptorSets(
 		m_pipelineLayout, // descriptor sets can be used with any pipeline
 		0, // first set index
-		1, // number of sets
-		&vkDescriptorSet);
+		descriptorSets.size(), // number of sets
+		descriptorSets.data());
 
 #ifdef RENDER_STUB_GEOMETRY
 	//commandBuffer->Draw(3);

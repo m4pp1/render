@@ -102,3 +102,14 @@ https://developer.samsung.com/game/usage
 Mat & DS abstraction working
 split UBO
 split files
+
+
+separating global state from per-material state
+
+split several things into 'global' and 'tempMaterial' descriptor sets
+- DescriptorSetLayout: UBO and shader use. per-binding is: type (ubo/sampler), stage (vert/frag)
+- DescriptorPool: how many of each type of type we need for a pool
+- DescriptorSet (needs DescriptorSetLayout): an instance of a DescriptorSetLayout, with actual bindings applied (eg. image pointers)
+we still currently just have one
+- PipelineLayout (needs both DescriptorSetLayouts): DSL layout inputs
+- Pipeline (PipelineLayout, RenderPass): state for rendering

@@ -35,9 +35,9 @@ void DoneGraphicsPipeline();
 
 void InitCommandBuffers();
 void DoneCommandBuffers();
-void BeginRecordCommandBuffer(CommandBuffer* commandBuffer, VkFramebuffer vkFramebuffer, VkDescriptorSet vkDescriptorSet);
+void BeginRecordCommandBuffer(CommandBuffer* commandBuffer, VkFramebuffer vkFramebuffer, VkDescriptorSet vkGlobalDescriptorSet, VkDescriptorSet vkTempMaterialDescriptorSet);
 void EndRecordCommandBuffer(CommandBuffer* commandBuffer);
-void QueuePassCommands(CommandBuffer* commandBuffer, VkDescriptorSet vkDescriptorSet);
+void QueuePassCommands(CommandBuffer* commandBuffer, VkDescriptorSet vkGlobalDescriptorSet, VkDescriptorSet vkTempMaterialDescriptorSet);
 
 VkShaderModule CreateShaderModule(const char* name);
 
@@ -53,13 +53,13 @@ CommandPool* m_tempCommandPool;
 CommandBuffer* m_tempCommandBuffer;
 
 VkRenderPass m_renderPass;
-VkDescriptorSetLayout m_descriptorSetLayout;
+VkDescriptorSetLayout m_globalDescriptorSetLayout, m_tempMaterialDescriptorSetLayout;
 VkPipelineLayout m_pipelineLayout;
 VkPipeline m_graphicsPipeline;
 
 std::vector<Buffer> m_uniformBuffers;
-std::vector<VkDescriptorSet> m_descriptorSets;
-VkDescriptorPool m_descriptorPool;
+std::vector<VkDescriptorSet> m_globalDescriptorSets, m_tempMaterialDescriptorSets;
+VkDescriptorPool m_globalDescriptorPool, m_tempMaterialDescriptorPool;
 
 Image m_depthImage;
 ImageView m_depthImageView;
@@ -82,6 +82,24 @@ struct UniformBuffer
 struct PushConstants
 {
 	glm::mat4 model;
+};
+
+//
+enum DescriptorSets
+{
+	DescriptorSet_Global,
+	DescriptorSet_Material,
+};
+
+enum GlobalDescriptorSetBindings
+{
+	GlobalDescriptorSetBinding_VertGlobalUniforms, // view & proj
+};
+
+enum MaterialDescriptorSetBindings
+{
+	MaterialDescriptorSetBinding_FragMaterialUniforms,
+	MaterialDescriptorSetBinding_FragDiffuse,
 };
 
 // per frame status
