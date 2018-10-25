@@ -32,6 +32,7 @@ class RasteriserState;
 class RasteriserStateSetup;
 class DepthStencilState;
 class DepthStencilStateSetup;
+class PipelineState;
 class UnitSphere;
 class DeferredLighting;
 class FullScreenEffect;
@@ -176,7 +177,18 @@ public:
     RasteriserState* CreateRasteriserState(const ResourceName& debugName, const RasteriserStateSetup& setup);
     DepthStencilState* CreateDepthStencilState(const ResourceName& debugName, const DepthStencilStateSetup& setup);
 
-    void RecompileShaders(VertexShader** vertexShaderRef, PixelShader** pixelShaderRef, LightingConfig* overrideLightingConfig = NULL);
+	// TODO: material setup, multisample setup
+	PipelineState* CreatePipelineState(
+		const ShaderCodeSetup& vertexCodeSetup,
+		const ShaderCodeSetup& fragmentCodeSetup,
+		const LightingConfig* overrideLightingConfig,
+		const VertexLayoutSetup& vertexLayoutSetup,
+		const Topology topology,
+		const RasteriserStateSetup& rasterization,
+		const DepthStencilStateSetup& depthStencil,
+		const BlendStateSetup& blend);
+
+	void RecompileShaders(VertexShader** vertexShaderRef, PixelShader** pixelShaderRef, LightingConfig* overrideLightingConfig = NULL);
 
     void* Map(VertexBuffer* vertexBuffer);
     void Unmap(VertexBuffer* vertexBuffer);
@@ -221,27 +233,31 @@ public:
 
     void SetDefaultScissor();
 
-    void SetVertexBuffer(VertexBuffer* vertexBuffer);
+	void SetPipelineState(PipelineState* pipelineState); // ensure you set pipeline *before* VertexBuffer
+
+	void SetVertexBuffer(VertexBuffer* vertexBuffer);
     void SetIndexBuffer(IndexBuffer* indexBuffer);
-    void SetVertexConstantBuffer(const UINT slot, ConstantBuffer* constantBuffer);
-    void SetPixelConstantBuffer(const UINT slot, ConstantBuffer* constantBuffer);
-    void SetVertexShader(VertexShader* shader);
-    void SetPixelShader(PixelShader* shader);
-    void SetTopology(Topology topology);
 
-    void ClearShaderResources();
-    void SetVertexShaderResource(const UINT slot, Texture* texture, TextureSampler* sampler);
-    void SetPixelShaderResource(const UINT slot, Texture* texture, TextureSampler* sampler);
-    void SetMaterial(Material* material);
+	/*LEGACY:*/ void SetVertexConstantBuffer(const UINT slot, ConstantBuffer* constantBuffer);
+	/*LEGACY:*/ void SetPixelConstantBuffer(const UINT slot, ConstantBuffer* constantBuffer);
+	/*LEGACY:*/ void SetVertexShader(VertexShader* shader);
+	/*LEGACY:*/ void SetPixelShader(PixelShader* shader);
+	/*LEGACY:*/ void SetTopology(Topology topology);
 
-    void PushBlendState(BlendState* state);
-    void PopBlendState();
+	/*LEGACY:*/ void ClearShaderResources();
+    /*LEGACY:*/ void SetVertexShaderResource(const UINT slot, Texture* texture, TextureSampler* sampler);
+    /*LEGACY:*/ void SetPixelShaderResource(const UINT slot, Texture* texture, TextureSampler* sampler);
 
-    void PushRasteriserState(RasteriserState* state);
-    void PopRasteriserState();
+	void SetMaterial(Material* material);
 
-    void PushDepthStencilState(DepthStencilState* state, unsigned int stencilRef);
-    void PopDepthStencilState();
+    /*LEGACY:*/ void PushBlendState(BlendState* state);
+    /*LEGACY:*/ void PopBlendState();
+
+    /*LEGACY:*/ void PushRasteriserState(RasteriserState* state);
+    /*LEGACY:*/ void PopRasteriserState();
+
+    /*LEGACY:*/ void PushDepthStencilState(DepthStencilState* state, unsigned int stencilRef);
+    /*LEGACY:*/ void PopDepthStencilState();
 
     void PushDebugEvent(const char* text);
     void PopDebugEvent();

@@ -168,3 +168,9 @@ Descriptor[SetLayout|Pool|Set] abstractions
 - slightly sucks we need to init each DS (but the pointers do vary)
 - tbh i'm not entirely sure how well this will work for multiple textures
 - turns out i don't have material uniforms yet, so used same UBO in both DescriptorSets
+
+
+soooo, things to do
+- try multiple textures in stubbed code
+- start on state code
+- more flexible vertex buffers (tbh, that's a part of state really)

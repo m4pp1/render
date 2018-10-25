@@ -82,7 +82,7 @@ void Device::SetVertexBuffer(VertexBuffer* vertexBuffer)
 	m_immediateContext->IASetInputLayout(deviceVertexBuffer->m_vertexLayout);*/
 
 	VulkanVertexBuffer* deviceVertexBuffer = (VulkanVertexBuffer*)vertexBuffer;
-	m_currCommandBuffer->BindVertexBuffer(m_graphicsPipeline, deviceVertexBuffer->m_buffer.vkBuffer);
+	m_currCommandBuffer->BindVertexBuffer(m_currPipeline, deviceVertexBuffer->m_buffer.vkBuffer);
 }
 
 void Device::SetIndexBuffer(IndexBuffer* indexBuffer)

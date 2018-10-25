@@ -1,6 +1,7 @@
 #pragma once
 
 friend class VulkanGenericBuffer;
+friend class VulkanPipelineState;
 
 void StubDrawBegin();
 void StubDrawEnd();
@@ -56,7 +57,7 @@ VkRenderPass m_renderPass;
 DescriptorSetLayout m_globalDescriptorSetLayout, m_tempMaterialDescriptorSetLayout;
 
 VkPipelineLayout m_pipelineLayout;
-VkPipeline m_graphicsPipeline;
+PipelineState* m_graphicsPipeline;
 
 std::vector<Buffer> m_uniformBuffers;
 DescriptorSet m_globalDescriptorSet, m_tempMaterialDescriptorSet;
@@ -106,3 +107,4 @@ enum MaterialDescriptorSetBindings
 // per frame status
 int m_acquiredImageIndex;
 CommandBuffer* m_currCommandBuffer;
+VkPipeline m_currPipeline;

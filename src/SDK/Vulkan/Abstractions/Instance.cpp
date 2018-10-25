@@ -169,7 +169,7 @@ VKAPI_ATTR VkBool32 VKAPI_CALL Instance::DebugCallback(
 				m_allocatedObjects.erase(iter);
 			}
 		}
-		else if (sscanf_s(text, "OBJ ERROR : For device 0x%08x, DeviceMemory object 0x%x has not been destroyed.", &globalId, &objId) == 2)
+		else if (sscanf_s(text, "OBJ ERROR : For device 0x%08x, DeviceMemory object 0x%x has not been destroyed.", &globalId, &objId) == 2) // TODO: remove %08x to fix leaks
 		{
 			// leak (should probably add object name logging too)
 			VkDebugUtilsObjectNameInfoEXT* obj = pCallbackData->pObjects;
