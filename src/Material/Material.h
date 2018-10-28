@@ -1,8 +1,15 @@
+// Material base class.
+// Materials will be created by the Device from a MaterialSetup (? << we need something to hold engine data, ie. the DescriptorSet)
+// Device will derive this class to store any additional data (?)
+// Materials hold no State, just the uniform buffers and textures.
+// i think for now i won't handle dynamic uniform data as it needs to be double (or more) buffered, 
+// so i think we tend to end up with materials which are fixed, or have data set per frame (and no middle ground)
 #pragma once
 #include "stdafx.h"
 #include "Material/MaterialSlot.h"
 #include "State/RasteriserState.h"
 #include "DebugUtil/Options/MeshOptions.h"
+#include "Scene/SceneRenderPass.h" // or just use an int?
 
 struct MaterialSetup;
 class RasteriserState;
@@ -22,9 +29,13 @@ public:
 
     const std::string&          GetName() const { return m_name; }
 
-    void                        SetMaterialSlotData(const MaterialSlotID slotID, const MaterialTextureSetup& textureSetup);
-    const MaterialSlotData*     GetMaterialSlotData(const MaterialSlotID slotID) const { assert(slotID < num_MaterialSlotID); return m_materialSlotData[slotID].Get(); }
+	bool						HasMaterialSlot(const int index) const;
 
+	/* LEGACY
+    void                        SetMaterialSlotData(const MaterialSlotID slotID, const MaterialTextureSetup& textureSetup);
+    const MaterialSlotData*     GetMaterialSlotData(const MaterialSlotID slotID) const { assert(slotID < num_MaterialSlotID); return m_materialSlotData[slotID].Get(); }*/
+
+	/*
     // see cbPerObjectMaterial in SimpleVertex.hlsl
     struct VertexConstantBufferData
     {
@@ -48,12 +59,14 @@ public:
 
     VertexConstantBufferData*   GetVertexConstantBufferCache() { return &m_vertexConstantBufferCache; }
     PixelConstantBufferData*    GetPixelConstantBufferCache() { return &m_pixelConstantBufferCache; }
-    void                        UpdateConstantBufferDataFromCache();
+    void                        UpdateConstantBufferDataFromCache();*/
 
     const SceneRenderPass       GetSceneRenderPass() const;
 
+	/* LEGACY: if this exists at all, it needs to be through Device interface, eg. Device::PushMaterial(Material*) and PopMaterial()
     void                        PreRender(Device* device);  // set states
     void                        PostRender(Device* device); // restore state
+	*/
 
 protected:
     Material(const MaterialSetup& setup);
@@ -65,8 +78,10 @@ protected:
 private:
     std::string                 m_name;
     ULONG                       m_refCount;
+	SceneRenderPass				m_sceneRenderPass;
+	int							m_hasMaterialSlots;
 
-    enum RasteriserOptions
+    /*enum RasteriserOptions
     {
         ROP_Default,
         #ifdef MATERIAL_CREATE_DEBUG_ROP
@@ -82,9 +97,10 @@ private:
         Blend_Alpha,
 
         num_Blend
-    };
+    };*/
 
 protected:
+	/*
     static RasteriserState*     m_rasteriserStates[num_ROP][num_CullMode];
     static BlendState*          m_blendStates[num_Blend];
 
@@ -96,4 +112,5 @@ protected:
 
     VertexConstantBufferData    m_vertexConstantBufferCache;
     PixelConstantBufferData     m_pixelConstantBufferCache;
+	*/
 };

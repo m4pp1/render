@@ -102,7 +102,7 @@ void Mesh::Render(Device* device, const ObjectRenderData& objectRenderData)
 
     device->SetObjectRenderData(objectRenderData);
     
-    m_material->PreRender(device);
+	device->SetMaterial(m_material);//m_material->PreRender(device);
 
     device->SetVertexShader(m_vertexShader);
     device->SetPixelShader(m_pixelShader);
@@ -112,7 +112,7 @@ void Mesh::Render(Device* device, const ObjectRenderData& objectRenderData)
     device->SetTopology(Device::Topology_TriList);
     device->DrawIndexed(m_numIndices, 0, 0);
 
-    m_material->PostRender(device);
+    //m_material->PostRender(device); // TODO: PopMaterial
 
     #ifdef MESH_DEBUG
     if (MeshDebug_RenderNormals)

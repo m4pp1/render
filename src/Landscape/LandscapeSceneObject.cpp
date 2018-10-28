@@ -33,7 +33,8 @@ LandscapeSceneObject::LandscapeSceneObject(Device* device, const char* heightMap
     , m_sunScale(0.25f)
     , m_sunLuma(500.0f)
 {
-    SetName("Landscape");
+#if 0 // MAT_TODO:
+	SetName("Landscape");
 
     //
     m_sceneRenderPassMask =
@@ -100,11 +101,13 @@ LandscapeSceneObject::LandscapeSceneObject(Device* device, const char* heightMap
     RegisterRangedFloat("Landscape.Sun.HeightBodge (if 0, uses actual sun height)", m_sunHeightBodge, 0, 50.0f);
     RegisterRangedFloat("Landscape.Sun.Scale", m_sunScale, 0, 4.0f);
     RegisterRangedFloat("Landscape.Sun.Luminance", m_sunLuma, 0, 50);
+#endif
 }
 
 LandscapeSceneObject::~LandscapeSceneObject()
 {
-    MaterialManager::Free(m_skyMaterial);
+#if 0 // MAT_TODO:
+	MaterialManager::Free(m_skyMaterial);
     MaterialManager::Free(m_sunMaterial);
 
     delete m_sun;
@@ -115,6 +118,7 @@ LandscapeSceneObject::~LandscapeSceneObject()
 
 	delete m_terrain;
     delete m_water;
+#endif
 }
 
 void LandscapeSceneObject::Update(const float dt, const DirectX::XMFLOAT3& globalLightVector)
@@ -214,6 +218,7 @@ void LandscapeSceneObject::RenderWater(Device* device) const
 
 void LandscapeSceneObject::RebuildConstantBuffers()
 {
+#if 0 // MAT_TODO:
     Device* device = Device::Get();
 
     VertexCB* vcb = (VertexCB*)device->Map(m_vertexConstantBuffer);
@@ -222,6 +227,7 @@ void LandscapeSceneObject::RebuildConstantBuffers()
 
     m_sunMaterial->GetPixelConstantBufferCache()->m_matDiffuseColour = DirectX::XMFLOAT4(m_sunLuma, m_sunLuma, m_sunLuma, 1.0f);
     m_sunMaterial->UpdateConstantBufferDataFromCache();
+#endif
 }
 
 void LandscapeSceneObject::RebuildAllShaders(Device* device)

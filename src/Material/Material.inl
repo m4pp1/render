@@ -3,6 +3,7 @@
 #include "Scene/SceneRenderPass.h"
 #include "Device.h"
 
+/* LEGACY:
 inline void Material::UpdateConstantBufferDataFromCache()
 {
 #ifdef VULKAN
@@ -25,17 +26,21 @@ inline void Material::UpdateConstantBufferDataFromCache()
         device->Unmap(m_pixelConstantBuffer);
     }
 #endif
-}
+}*/
 
 inline const SceneRenderPass Material::GetSceneRenderPass() const
 {
+/* LEGACY: although, we definitely want that, it just can't
     // force into transparent pass if blend state set to alpha
     if (m_blendState == Blend_Alpha)
         return SceneRenderPass_Transparent;
 
-    return SceneRenderPass_Opaque;
+		return SceneRenderPass_Opaque;
+*/
+	return m_sceneRenderPass;
 }
 
+/* LEGACY: move to Device::Push/PopMaterial funcs
 inline void Material::PreRender(Device* device)
 {
     RasteriserOptions rop = ROP_Default;
@@ -55,3 +60,4 @@ inline void Material::PostRender(Device* device)
     device->PopRasteriserState();
     device->PopBlendState();
 }
+*/

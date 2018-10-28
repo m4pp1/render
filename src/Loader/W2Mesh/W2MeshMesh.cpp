@@ -244,7 +244,8 @@ void ProcessChunks(const LoadContext& ctx, std::vector<MeshInfo>& meshInfoArray)
 // bool CW3ENTMeshFileLoader::W3_ReadBuffer(io::IReadFile* file, SBufferInfos bufferInfos, SMeshInfos meshInfos)
 bool ReadMesh(const LoadContext& ctx, const CookedData& cookedData, const MeshInfo& meshInfo, const std::vector<Material*> materials)
 {
-    RenderChunk bufferInfo;
+#if 0 // MAT_TODO: lets fix assimp first
+	RenderChunk bufferInfo;
     u32 firstVertexOffset = 0;
     u32 firstIndexOffset = 0;
     {
@@ -482,6 +483,9 @@ bool ReadMesh(const LoadContext& ctx, const CookedData& cookedData, const MeshIn
     fclose(bufferFin);
 
     return true;
+#else
+	return false;
+#endif
 }
 
 // void CW3ENTMeshFileLoader::ReadMaterialsProperty(io::IReadFile* file)

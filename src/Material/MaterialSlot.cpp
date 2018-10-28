@@ -4,6 +4,7 @@
 #include "Texture/TextureManager.h"
 #include "Device.h"
 
+/* LEGACY
 void MaterialSlotData::Init(const MaterialTextureSetup& setup)
 {
     assert(m_texture == NULL); // no support for reassigning slots. could add Free() if necessary
@@ -25,3 +26,4 @@ void MaterialSlotData::Free()
         m_texture = NULL;
     }
 }
+*/

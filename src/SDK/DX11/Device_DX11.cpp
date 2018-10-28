@@ -170,9 +170,7 @@ Device::Device(HWND hWnd, const unsigned int width, const unsigned int height, c
     CreateNullTextureAndSampler();
     CreateFullScreenShaders();
 
-    m_materialManager = new MaterialManager(this);
-    m_textureManager = new TextureManager;
-    Resources::Init();
+	InitCommon();
 
     const int SphereSubdiv = 8;
     m_noGBufferUnitSphere = new UnitSphere(this, SphereSubdiv, SphereSubdiv, false, false);
@@ -246,9 +244,7 @@ Device::~Device()
     delete m_mainDeferredLighting;
     #endif
 
-    Resources::Done();
-    delete m_textureManager;
-    delete m_materialManager;
+	DoneCommon();
 
     delete m_noGBufferUnitSphere;
 

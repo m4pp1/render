@@ -19,7 +19,7 @@ struct DescriptorSet
 		std::vector<VkDescriptorImageInfo> m_images;
 
 		// tbh: could pass the Buffer directly
-		void SetUniformBuffer(int bindingIndex, VkBuffer vkBuffer, int offset, int size)
+		void SetUniformBuffer(int bindingIndex, VkBuffer vkBuffer, int offset, size_t size)
 		{
 			VkDescriptorBufferInfo bufferInfo = {};
 			bufferInfo.buffer = vkBuffer;

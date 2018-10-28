@@ -1,6 +1,7 @@
 #pragma once
 #include "stdafx.h"
 
+/* LEGACY
 struct MaterialTextureSetup;
 class Texture;
 class TextureSampler;
@@ -35,3 +36,4 @@ public:
     unsigned int m_uvChannel;
     bool m_isX2Bias;
 };
+*/

@@ -137,6 +137,7 @@ void BuildBiNormalsAndTangents(const std::vector<VPoint>& pointNormals, std::vec
 
 void ImportPSK(const char* filename, const ResourceParams& params, SceneObject* attachObject)
 {
+#if 0 // MAT_TODO: lets fix assimp first
     FILE* fin;
     errno_t error = fopen_s(&fin, filename, "rb");
 
@@ -403,4 +404,5 @@ void ImportPSK(const char* filename, const ResourceParams& params, SceneObject* 
     MeshSceneObject* sceneObject = new MeshSceneObject(mesh);
     sceneObject->SetName("main");
     attachObject->AddChild(sceneObject);
+#endif
 }

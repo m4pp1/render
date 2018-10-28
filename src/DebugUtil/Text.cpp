@@ -56,7 +56,7 @@ namespace Text
     void Init(Device* device)
     {
         g_device = device;
-
+#if 0 // MAT_TODO:
         float fontPixels = 16.0f;
         float displayCharsX = device->GetWidth()  / fontPixels;
         float displayCharsY = device->GetHeight() / fontPixels;
@@ -134,11 +134,13 @@ namespace Text
         RasteriserStateSetup rasteriserStateSetup;
         rasteriserStateSetup.m_cullMode = CullMode_None; // TODO: fixme - this shouldn't be necessary
         g_rasteriserState = device->CreateRasteriserState(ResourceName("textRS"), rasteriserStateSetup);
+#endif
     }
 
     void Done()
     {
-        delete g_rasteriserState;
+#if 0 // MAT_TODO:
+		delete g_rasteriserState;
         delete g_depthStencilState;
         delete g_blendState;
 
@@ -148,6 +150,7 @@ namespace Text
         delete g_vertexBuffer;
         delete g_vertexShader;
         delete g_pixelShader;
+#endif
 
         g_device = NULL;
     }

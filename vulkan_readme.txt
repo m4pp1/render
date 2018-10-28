@@ -250,3 +250,118 @@ class StandardMaterial
 	// MaterialSlotID moves here
 	// the vcb and pcb can come here, though the upload mechanism must change
 };
+
+#if 0 // MAT_TODO:
+
+
+vkUpdateDescriptorSets() failed write update validation for Descriptor Set 0x31 with error: Attempting write update to descriptor set 0000000000000031 binding #0 with type VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER but update type is VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER. The Vulkan spec states: descriptorType must match the type of dstBinding within dstSet (https://www.khronos.org/registry/vulkan/specs/1.1-extensions/html/vkspec.html#VUID-VkWriteDescriptorSet-descriptorType-00319)
+Exception thrown at 0x00007FFCD949CBC3 (VkLayer_core_validation.dll) in render.exe: 0xC0000005: Access violation reading location 0x0000000000000000.
+
+so, when we made the descriptor set layout...
+		bindings.AddUniformBuffers(MaterialDescriptorSetBinding_FragMaterialUniforms, 1, VK_SHADER_STAGE_FRAGMENT_BIT);
+		bindings.AddSamplerLayouts(MaterialDescriptorSetBinding_FragDiffuse, MaxMaterialSamplers_Vert, VK_SHADER_STAGE_VERTEX_BIT);
+		bindings.AddSamplerLayouts(MaterialDescriptorSetBinding_FragDiffuse, MaxMaterialSamplers_Frag, VK_SHADER_STAGE_FRAGMENT_BIT);
+		m_materialDescriptorSetLayout.Init(m_logicalDevice->GetDevice(), bindings);
+
+###
+Unable to allocate 3 descriptorSets from pool 0x2d. This pool only has 0 descriptorSets remaining. The Vulkan spec states: descriptorSetCount must not be greater than the number of sets that are currently available for allocation in descriptorPool (https://www.khronos.org/registry/vulkan/specs/1.1-extensions/html/vkspec.html#VUID-VkDescriptorSetAllocateInfo-descriptorSetCount-00306)
+Unable to allocate 3 descriptors of type VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER from pool 0x2d. This pool only has 0 descriptors of this type remaining. The Vulkan spec states: descriptorPool must have enough free descriptor capacity remaining to allocate the descriptor sets of the specified layouts (https://www.khronos.org/registry/vulkan/specs/1.1-extensions/html/vkspec.html#VUID-VkDescriptorSetAllocateInfo-descriptorPool-00307)
+Assertion failed!
+
+		DescriptorPool::PoolSizes poolSizes(m_swapChain->GetNum());
+		poolSizes.AddUniformBuffers(1);
+		poolSizes.AddSamplerLayouts(MaxMaterialSamplers_Total);
+
+		m_materialDescriptorPool.Init(m_logicalDevice->GetDevice(), poolSizes);
+
+ok, i think i've misunderstood DescriptorPool, 
+it's just how many of each resource we need - ie. the layout is irrelevant
+
+
+
+Unable to allocate 3 descriptorSets from pool 0x2d. This pool only has 0 descriptorSets remaining. The Vulkan spec states: descriptorSetCount must not be greater than the number of sets that are currently available for allocation in descriptorPool (https://www.khronos.org/registry/vulkan/specs/1.1-extensions/html/vkspec.html#VUID-VkDescriptorSetAllocateInfo-descriptorSetCount-00306)
+Assertion failed!
+
+afaik we've created
+pools
+InitDescriptorPool
+- m_globalDescriptorPool
+	a single uniform buffer (* numSwapIndex)
+- m_materialDescriptorPool
++		[0]	{type=VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER (6) descriptorCount=768 }	VkDescriptorPoolSize
++		[1]	{type=VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER (1) descriptorCount=3072 }	VkDescriptorPoolSize
+descriptorsets
+- InitDescriptorSets
+  - creates m_globalDescriptorSet for 3 swaps and writes them
+  - CreateMaterial(temp)
+- temp material (3 material slots)
+  - VulkanMaterial creates an m_descriptorSet for m_materialDescriptorSetLayout in m_materialDescriptorPool with numSwapImages 3
+    - calls DescriptorSet::Init() to fill 3 descriptor sets
+- custom material (3 slots)
+  - VulkanMaterial
+    - calls DescriptorSet::Init(), supplying the m_aterialDescriptorSetLayout and the m_materialDescriptorPool
+
+m_globalDescriptorPool = {m_vkDescriptorPool=0x000000000000002c {...} }
+m_materialDescriptorPool = {m_vkDescriptorPool=0x000000000000002d {...} }
+		poolInfo.maxSets = (uint32_t)poolSizes.m_chainSize; // to be able to free individual descriptor sets, set VK_DESCRIPTOR_POOL_CREATE_FREE_DESCRIPTOR_SET_BIT in flags
+
+###
+
+problem loading files (has bad path)
+Device::CreateTexture() in dx11 
+Device::LoadTexture()
+
+###
+
+descriptorSet #0 being bound is not compatible with overlapping descriptorSetLayout at index 0 of pipelineLayout 0x14 due to: DescriptorSetLayout 0000000000000012 has 1 descriptors, but DescriptorSetLayout 0000000000000013, which comes from pipelineLayout, has 3 descriptors.. The Vulkan spec states: Each element of pDescriptorSets must have been allocated with a VkDescriptorSetLayout that matches (is the same as, or identically defined as) the VkDescriptorSetLayout at set n in layout, where n is the sum of firstSet and the index into pDescriptorSets (https://www.khronos.org/registry/vulkan/specs/1.1-extensions/html/vkspec.html#VUID-vkCmdBindDescriptorSets-pDescriptorSets-00358)
+descriptorSet #2 being bound is not compatible with overlapping descriptorSetLayout at index 2 of pipelineLayout 0x14 due to: VkPipelineLayout (0000000000000014) only contains 2 setLayouts corresponding to sets 0-1, but you're attempting to bind set to index 2. The Vulkan spec states: Each element of pDescriptorSets must have been allocated with a VkDescriptorSetLayout that matches (is the same as, or identically defined as) the VkDescriptorSetLayout at set n in layout, where n is the sum of firstSet and the index into pDescriptorSets (https://www.khronos.org/registry/vulkan/specs/1.1-extensions/html/vkspec.html#VUID-vkCmdBindDescriptorSets-pDescriptorSets-00358)
+Exception thrown at 0x00007FFCDC89ED2A (VkLayer_core_validation.dll) in render.exe: 0xC0000005: Access violation reading location 0xFFFFFFFFFFFFFFFF.
+
+###
+
+k, can restart a scene and load duck
+duck seems to use reverse culling. where is this?
+- from AI_MATKEY_TWOSIDED it has no AI_MATKEY_TWOSIDED, so i set CullMode_None (admittedly: only to a local)
+
+teapots screw up because they don't have a UV
+k, so we need potenatially a different pipeline per mesh, definitely per vertex format
+so we should be gathering state for the mesh somehow (i guess some will come from the material)
+then the mesh will create its layout (ultimately, we probably pool these)
+
+###
+
+basics of Material rework. single tex/mat only
+- MaterialSetup contains everything we need to create a Material
+  this includes uniforms and texture slots
+- GenericMaterial will handle most imported materials (so we know the slots and uniform buffer format)
+- AssImpMaterialLoader: started off, basically we just do more work in the MaterialSetup
+- AssImpMeshLoader: pretty sketchy use of multi-material, idk if this will work
+- some Device common code
+- DescriptorPool: 
+  - tbh i hadn't understood this at all, it's just pool sizes, it doesn't relate to format AT ALL
+  - also we need to specify maxSets (max descriptor sets we can allocate * numSwapIndex), 
+    this is totally separate from the pool sizes
+- move VulkanTexture out so i can reuse in VulkanMaterial
+- use stub image stuff out and use a Material instead
+- fix the DescriptorPool setup
+- we don't need to pass around descriptor sets everywhere now
+
+functional todo
+- i don't think i've got m_uvSource setup correctly, will need to play with multi-texture
+- i've not tested uniform buffers, so they probably don't work
+- probably we want Push/Pop material & fix dx11 material. also in Mesh.cpp and UnitSphere.cpp/h
+- AssImpMaterialLoader
+  - lots of incomplete patches
+  - dx11 will need to actually send up its constant buffers
+- PSKLoader butchered out
+- M2MeshMaterial and W2MeshMesh butchered out
+- Material*: 
+  - figure out how to support wireframe and alt cull modes
+  - idk if scene pass stuff will actually work
+    it feels like this should be in the mesh, not the material maybe?
+  - clearly lots of LEGACY stuff
+
+"MAT_TODO:" mark a bunch of stuff which uses Material
+- Text
+- LandscapeSceneObject (for m_skyMaterial)
+- AssImpMaterialLoader: figure out how to get the cull mode somewhere useful

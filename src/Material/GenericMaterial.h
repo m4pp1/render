@@ -1,0 +1,43 @@
+// Materials created through importers have a fairly fixed set expectations.
+// ie. we know what texture slots we'll have and our uniform buffer requirements
+// (maybe ImportedMaterial is a better name?)
+#pragma once
+#include "stdafx.h"
+
+// for use in imported materials.
+// material slots (hopefully) map directly to MaterialTextureSetup.m_uvSource.
+enum GenericMaterialSlotID
+{
+	// TODO: add a Generic prefix to the enum?
+	MaterialSlotID_Diffuse0 = 0,
+	MaterialSlotID_Normal0,
+	MaterialSlotID_Specular0,
+	MaterialSlotID_Height0,
+	MaterialSlotID_Reflect0,
+	MaterialSlotID_DetailNormal0,
+	MaterialSlotID_DetailNormal1,
+	MaterialSlotID_DetailNormal2,
+
+	num_MaterialSlotID
+};
+
+// TODO: possibly move to Vert/Frag naming scheme?
+struct GenericMaterialVertexConstantBufferData
+{
+	DirectX::XMVECTOR       m_oneOverHeightMapSize;
+};
+
+// see cbPerObjectMaterial in SimplePixel.hlsl
+struct GenericMaterialPixelConstantBufferData
+{
+	DirectX::XMFLOAT4       m_matAmbientColour;
+	DirectX::XMFLOAT4       m_matDiffuseColour; // tbh, weird to have this in the pixel shader. this is just per the stolen original
+	DirectX::XMFLOAT4       m_matSpecularColourShininess; // .rgb = colour, .a = shininess
+	float                   m_reflectivity;
+	float                   m_detailPower;
+	float                   m_detailRange;
+	float                   m_pad;
+	float                   m_detailTile0[2];
+	float                   m_detailTile1[2];
+	float                   m_detailTile2[2];
+};

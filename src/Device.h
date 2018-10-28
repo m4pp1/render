@@ -306,6 +306,9 @@ protected:
 #endif
     
 private:
+	void InitCommon();
+	void DoneCommon();
+
 #ifdef VULKAN
 	void CreateNullCamera();
 #else

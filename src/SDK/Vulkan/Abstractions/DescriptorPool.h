@@ -34,13 +34,13 @@ struct DescriptorPool
 		}
 	};
 
-	void Init(VkDevice vkLogicalDevice, const PoolSizes& poolSizes)
+	void Init(VkDevice vkLogicalDevice, const PoolSizes& poolSizes, const size_t maxSets)
 	{
 		VkDescriptorPoolCreateInfo poolInfo = {};
 		poolInfo.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_POOL_CREATE_INFO;
 		poolInfo.poolSizeCount = (uint32_t)poolSizes.m_poolSizes.size();
 		poolInfo.pPoolSizes = poolSizes.m_poolSizes.data();
-		poolInfo.maxSets = (uint32_t)poolSizes.m_chainSize; // to be able to free individual descriptor sets, set VK_DESCRIPTOR_POOL_CREATE_FREE_DESCRIPTOR_SET_BIT in flags
+		poolInfo.maxSets = (uint32_t)maxSets; // to be able to free individual descriptor sets, set VK_DESCRIPTOR_POOL_CREATE_FREE_DESCRIPTOR_SET_BIT in flags
 
 		VkResult result = vkCreateDescriptorPool(vkLogicalDevice, &poolInfo, nullptr, &m_vkDescriptorPool);
 		assert(result == VK_SUCCESS);

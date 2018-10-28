@@ -167,6 +167,9 @@
     <Filter Include="Renderer\SDK\Vulkan\Abstractions">
       <UniqueIdentifier>{96cd645d-ad12-43c7-842b-f03c2dc11470}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Renderer\SDK\Vulkan\DeviceTypes">
+      <UniqueIdentifier>{8732b3a5-0ebd-4cd7-85d1-d70befe99131}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <Text Include="ReadMe.txt" />
@@ -535,6 +538,9 @@
       <Filter>Renderer\SDK\Vulkan</Filter>
     </ClCompile>
     <ClCompile Include="src\SDK\Vulkan\Device_VulkanTexture.cpp">
+      <Filter>Renderer\SDK\Vulkan</Filter>
+    </ClCompile>
+    <ClCompile Include="src\SDK\Vulkan\Device_VulkanMaterial.cpp">
       <Filter>Renderer\SDK\Vulkan</Filter>
     </ClCompile>
   </ItemGroup>
@@ -1136,6 +1142,12 @@
     </ClInclude>
     <ClInclude Include="src\State\PipelineState.h">
       <Filter>Renderer\State</Filter>
+    </ClInclude>
+    <ClInclude Include="src\Material\GenericMaterial.h">
+      <Filter>Renderer\Material</Filter>
+    </ClInclude>
+    <ClInclude Include="src\SDK\Vulkan\DeviceTypes\VulkanTexture.h">
+      <Filter>Renderer\SDK\Vulkan\DeviceTypes</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>

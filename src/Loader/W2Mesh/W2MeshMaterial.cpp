@@ -14,7 +14,8 @@
 //
 void ProcessTexture(const LoadContext& ctx, Material* material, char* type, char* textureName)
 {
-    std::string filename = textureName;
+#if 0 // MAT_TODO: lets fix assimp first
+	std::string filename = textureName;
 
     // strip path
     size_t path = filename.find_last_of('\\');
@@ -73,12 +74,14 @@ void ProcessTexture(const LoadContext& ctx, Material* material, char* type, char
 
     if (xbm)
         TextureManager::Free(xbm);
+#endif
 }
 
 // video::SMaterial CW3ENTMeshFileLoader::ReadIMaterialProperty(io::IReadFile* file)
 Material* ProcessIMaterial(const LoadContext& ctx, int materialIndex)
 {
-    char suffix[8];
+#if 0 // MAT_TODO: lets fix assimp first
+	char suffix[8];
     sprintf_s(suffix, "#%d", materialIndex);
 
     MaterialSetup matSetup;
@@ -218,6 +221,9 @@ Material* ProcessIMaterial(const LoadContext& ctx, int materialIndex)
     material->UpdateConstantBufferDataFromCache();
 
     return material;
+#else
+	return NULL;
+#endif
 }
 
 // video::SMaterial CW3ENTMeshFileLoader::W3_CMaterialInstance(io::IReadFile* file, W3_DataInfos infos)

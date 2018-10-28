@@ -19,6 +19,8 @@
 #include "DeviceOptions.h"
 #include "Resources/Resources.h"
 #include "Light/Light.h"
+#include "Material/MaterialSetup.h"
+#include "Material/GenericMaterial.h"
 #include "Mesh/Mesh.h"
 #include "Mesh/UnitSphere.h"
 #include "Feature/FullScreenEffect.h"
@@ -56,16 +58,6 @@
 
 //#define RENDER_STUB_GEOMETRY
 //#define RENDER_STUB_CAMEREA
-
-#include "Material/Material.h"
-class VulkanMaterial : public Material
-{
-public:
-	VulkanMaterial(const MaterialSetup& setup)
-		: Material(setup)
-	{
-	}
-};
 
 const std::vector<Vertex> g_vertices =
 {
@@ -112,9 +104,9 @@ Device::Device(HWND hWnd, const unsigned int width, const unsigned int height, c
 	m_tempCommandPool = new CommandPool(m_logicalDevice, VK_COMMAND_POOL_CREATE_TRANSIENT_BIT | VK_COMMAND_POOL_CREATE_RESET_COMMAND_BUFFER_BIT);
 	m_tempCommandBuffer = new CommandBuffer(m_logicalDevice->GetDevice(), m_tempCommandPool->Get());
 	InitSwapChain();
-	m_image.InitFromFile(m_logicalDevice, m_tempCommandBuffer, "texture.jpg");
+	/*m_image.InitFromFile(m_logicalDevice, m_tempCommandBuffer, "texture.jpg");
 	m_imageView.Init(m_logicalDevice->GetDevice(), m_image.vkImage, VK_IMAGE_VIEW_TYPE_2D, VK_FORMAT_R8G8B8A8_UNORM, VK_IMAGE_ASPECT_COLOR_BIT);
-	m_imageSampler.Init(m_logicalDevice->GetDevice());
+	m_imageSampler.Init(m_logicalDevice->GetDevice());*/
 	CreateVertexBuffer(g_vertices.data(), g_vertices.size(), m_vertexBuffer); // we reference m_vertexBuffer in InitCommandBuffers()
 	CreateIndexBuffer(g_indices, m_indexBuffer);
 	InitUniformBuffers();
@@ -123,9 +115,7 @@ Device::Device(HWND hWnd, const unsigned int width, const unsigned int height, c
 	InitCommandBuffers();
 
 	// generic stuff....
-	m_materialManager = new MaterialManager(this);
-	m_textureManager = new TextureManager;
-	Resources::Init();
+	InitCommon();
 
 /*
 	Locators::Init(this);
@@ -145,6 +135,8 @@ Device::~Device()
 {
 	vkDeviceWaitIdle(m_logicalDevice->GetDevice());
 
+	DoneCommon();
+
 	m_indexBuffer.Done(m_logicalDevice);
 	m_vertexBuffer.Done(m_logicalDevice);
 
@@ -153,9 +145,9 @@ Device::~Device()
 	DoneDescriptorSets();
 	DoneDescriptorPool();
 	DoneUniformBuffers();
-	m_imageSampler.Done(m_logicalDevice->GetDevice());
+	/*m_imageSampler.Done(m_logicalDevice->GetDevice());
 	m_imageView.Done(m_logicalDevice->GetDevice());
-	m_image.Done(m_logicalDevice);
+	m_image.Done(m_logicalDevice);*/
 	delete m_tempCommandBuffer;
 	delete m_tempCommandPool;
 	delete m_mainCommandPool;
@@ -388,7 +380,7 @@ void Device::InitDescriptorSetLayout()
 	{
 		DescriptorSetLayout::Bindings bindings;
 		bindings.AddUniformBuffers(MaterialDescriptorSetBinding_FragMaterialUniforms, 1, VK_SHADER_STAGE_FRAGMENT_BIT);
-		bindings.AddSamplerLayouts(MaterialDescriptorSetBinding_FragDiffuse, MaxMaterialSamplers_Vert, VK_SHADER_STAGE_VERTEX_BIT);
+		//bindings.AddSamplerLayouts(MaterialDescriptorSetBinding_FragDiffuse, MaxMaterialSamplers_Vert, VK_SHADER_STAGE_VERTEX_BIT); // MAT_TODO: surely this means the indices overlap?!
 		bindings.AddSamplerLayouts(MaterialDescriptorSetBinding_FragDiffuse, MaxMaterialSamplers_Frag, VK_SHADER_STAGE_FRAGMENT_BIT);
 
 		m_materialDescriptorSetLayout.Init(m_logicalDevice->GetDevice(), bindings);
@@ -443,19 +435,21 @@ void Device::DoneUniformBuffers()
 
 void Device::InitDescriptorPool()
 {
+	size_t numSwapIndex = m_swapChain->GetNum();
+
 	{
-		DescriptorPool::PoolSizes poolSizes(m_swapChain->GetNum());
+		DescriptorPool::PoolSizes poolSizes(numSwapIndex);
 		poolSizes.AddUniformBuffers(1);
 
-		m_globalDescriptorPool.Init(m_logicalDevice->GetDevice(), poolSizes);
+		m_globalDescriptorPool.Init(m_logicalDevice->GetDevice(), poolSizes, numSwapIndex * 1);
 	}
 
 	{
 		DescriptorPool::PoolSizes poolSizes(m_swapChain->GetNum());
-		poolSizes.AddUniformBuffers(1);
-		poolSizes.AddSamplerLayouts(MaxMaterialSamplers_Total);
+		poolSizes.AddUniformBuffers(MaxMaterials * 1);
+		poolSizes.AddSamplerLayouts(MaxMaterials * MaxMaterialSamplers_Total);
 
-		m_materialDescriptorPool.Init(m_logicalDevice->GetDevice(), poolSizes);
+		m_materialDescriptorPool.Init(m_logicalDevice->GetDevice(), poolSizes, numSwapIndex * MaxMaterials);
 	}
 }
 
@@ -489,7 +483,7 @@ void Device::InitDescriptorSets()
 		}
 	}
 
-	{
+	/*{
 		m_tempMaterialDescriptorSet.Init(vkLogicalDevice, m_materialDescriptorSetLayout.Get(), m_materialDescriptorPool.Get(), numSwapImages);
 
 		for (size_t i = 0; i < numSwapImages; i++)
@@ -500,11 +494,22 @@ void Device::InitDescriptorSets()
 
 			m_globalDescriptorSet.Write(vkLogicalDevice, descriptorWrites);
 		}
-	}
+	}*/
+	MaterialSetup materialSetup;
+	materialSetup.m_name = "temp";
+
+	MaterialTextureSetup diffuseSetup;
+	diffuseSetup.m_name = "temp";
+	diffuseSetup.Init("texture.jpg");
+	diffuseSetup.m_uvSource = MaterialSlotID_Diffuse0;
+	materialSetup.SetTexture(MaterialSlotID_Diffuse0, diffuseSetup);
+
+	m_tempMaterial = CreateMaterial(materialSetup); // MAT_TODO: use MaterialManager?
 }
 
 void Device::DoneDescriptorSets()
 {
+	delete m_tempMaterial; // MAT_TODO: use MaterialManager?
 }
 
 //
@@ -625,7 +630,7 @@ void Device::DoneCommandBuffers()
 	m_swapChain->DoneCommandBuffers();
 }
 
-void Device::BeginRecordCommandBuffer(CommandBuffer* commandBuffer, VkFramebuffer vkFramebuffer, VkDescriptorSet vkGlobalDescriptorSet, VkDescriptorSet vkTempMaterialDescriptorSet)
+void Device::BeginRecordCommandBuffer(CommandBuffer* commandBuffer, VkFramebuffer vkFramebuffer/*, VkDescriptorSet vkGlobalDescriptorSet, VkDescriptorSet vkTempMaterialDescriptorSet*/)
 {
 	commandBuffer->Begin(false);
 
@@ -647,7 +652,7 @@ void Device::BeginRecordCommandBuffer(CommandBuffer* commandBuffer, VkFramebuffe
 
 	commandBuffer->BeginPass(renderPassInfo);
 
-	QueuePassCommands(commandBuffer, vkGlobalDescriptorSet, vkTempMaterialDescriptorSet);
+	QueuePassCommands(commandBuffer/*, vkGlobalDescriptorSet, vkTempMaterialDescriptorSet*/);
 }
 
 void Device::EndRecordCommandBuffer(CommandBuffer* commandBuffer)
@@ -657,7 +662,7 @@ void Device::EndRecordCommandBuffer(CommandBuffer* commandBuffer)
 	commandBuffer->End();
 }
 
-void Device::QueuePassCommands(CommandBuffer* commandBuffer, VkDescriptorSet vkGlobalDescriptorSet, VkDescriptorSet vkTempMaterialDescriptorSet)
+void Device::QueuePassCommands(CommandBuffer* commandBuffer/*, VkDescriptorSet vkGlobalDescriptorSet, VkDescriptorSet vkTempMaterialDescriptorSet*/)
 {
 	PushConstants pushConstants;
 	pushConstants.model = m_modelMatrix;
@@ -669,7 +674,7 @@ void Device::QueuePassCommands(CommandBuffer* commandBuffer, VkDescriptorSet vkG
 	commandBuffer->BindIndexBuffer(m_indexBuffer.vkBuffer, VK_INDEX_TYPE_UINT16);
 #endif
 
-	std::array<VkDescriptorSet, 2> descriptorSets = 
+	/*std::array<VkDescriptorSet, 2> descriptorSets = 
 	{
 		vkGlobalDescriptorSet,
 		vkTempMaterialDescriptorSet
@@ -678,7 +683,8 @@ void Device::QueuePassCommands(CommandBuffer* commandBuffer, VkDescriptorSet vkG
 		m_pipelineLayout, // descriptor sets can be used with any pipeline
 		0, // first set index
 		descriptorSets.size(), // number of sets
-		descriptorSets.data());
+		descriptorSets.data());*/
+	SetMaterial(m_tempMaterial);
 
 #ifdef RENDER_STUB_GEOMETRY
 	//commandBuffer->Draw(3);
@@ -900,11 +906,6 @@ Texture* Device::CreateDepthBuffer(const ResourceName& debugName, const unsigned
 		desc.Width, desc.Height,
 		Texture::DepthBuffer);
 	return deviceTexture;*/return NULL;
-}
-
-Material* Device::CreateMaterial(const MaterialSetup& setup)
-{
-	/*return new DX11Material(setup);*/return new VulkanMaterial(setup);
 }
 
 BlendState* Device::CreateBlendState(const ResourceName& debugName, const BlendStateSetup& setup)
@@ -1383,21 +1384,6 @@ void Device::SetPixelShaderResource(const UINT slot, Texture* texture, TextureSa
 
 	m_immediateContext->PSSetShaderResources((UINT)slot, 1, &nativeTexture->m_shaderResourceView);
 	m_immediateContext->PSSetSamplers((UINT)slot, 1, &nativeSampler->m_samplerState);*/
-}
-
-void Device::SetMaterial(Material* material)
-{
-	/*assert(material);
-
-	for (unsigned int i = 0; i < num_MaterialSlotID; ++i)
-	{
-		const MaterialSlotData* slotData = material->GetMaterialSlotData((MaterialSlotID)i);
-
-		if (slotData)
-		{
-			SetPixelShaderResource(i, slotData->m_texture, slotData->m_sampler);
-		}
-	}*/
 }
 
 void Device::PushBlendState(BlendState* state)

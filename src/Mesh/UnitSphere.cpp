@@ -209,7 +209,7 @@ void UnitSphere::Render(Device* device, const DirectX::XMMATRIX& matrix)
 
     if (m_material)
     {
-        m_material->PreRender(device);
+        //m_material->PreRender(device);
         device->SetMaterial(m_material);
     }
 
@@ -219,6 +219,6 @@ void UnitSphere::Render(Device* device, const DirectX::XMMATRIX& matrix)
     device->SetTopology(Device::Topology_TriStrip);
     device->Draw((UINT)m_numVertices, 0);
 
-    if (m_material)
-        m_material->PostRender(device);
+    /*if (m_material)
+        m_material->PostRender(device);*/ // TODO: PopMaterial
 }

@@ -24,6 +24,10 @@ void ResourceParams::ApplyToShaderCodeSetup(ShaderCodeSetup& vertex, ShaderCodeS
 
 void ResourceParams::ApplyToMaterialSetup(MaterialSetup& materialSetup) const
 {
-    if (m_loadFlags & ResourceParams::LoadFlags_ForceTransparent)
-        materialSetup.m_forceTransparent = true;
+	if (m_loadFlags & ResourceParams::LoadFlags_ForceTransparent)
+	{
+		// TODO: needs more thought?
+		/*materialSetup.m_forceTransparent = true;*/
+		materialSetup.m_sceneRenderPass = SceneRenderPass_Transparent;
+	}
 }

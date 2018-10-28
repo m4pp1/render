@@ -3,6 +3,7 @@
 #include "Material/MaterialSetup.h"
 #include "Material/Material.h"
 #include "Material/Material.inl"
+#include "Material/GenericMaterial.h"
 #include "Texture/Texture.h"
 #include "DebugUtil/Log.h"
 #include "Loader/AssImp/AssImpLoaderHacks.h"
@@ -46,7 +47,7 @@ void PopulateTextureSetup(MaterialTextureSetup& textureSetup, aiMaterial* materi
     textureSetup.m_uvSource = texCoordIndex;
 }
 
-MaterialSlotID Convert(const aiTextureType textureType, const size_t index)
+GenericMaterialSlotID Convert(const aiTextureType textureType, const size_t index)
 {
     switch (textureType)
     {
@@ -64,6 +65,8 @@ Material* AssImpLoadMaterial(aiMaterial* data, const std::string& name, const Re
 {
     MaterialSetup materialSetup;
     materialSetup.m_name = name;
+	materialSetup.m_numVertUniformBytes = sizeof(GenericMaterialVertexConstantBufferData);
+	materialSetup.m_numFragUniformBytes = sizeof(GenericMaterialPixelConstantBufferData);
 
     // TODO: copy me to other loaders
     params.ApplyToMaterialSetup(materialSetup);
@@ -75,51 +78,54 @@ Material* AssImpLoadMaterial(aiMaterial* data, const std::string& name, const Re
         materialSetup.m_name = materialName.C_Str();
     }
 
+	// check if material already exists
     Material* material = MaterialManager::GetAndAddRef(materialSetup.m_name);
     if (material == NULL)
     {
         // bare minimum to create the material
+
+		//
         int isTwoSided;
+		CullMode cullMode;
         if (data->Get(AI_MATKEY_TWOSIDED, isTwoSided) == aiReturn_SUCCESS)
-            materialSetup.m_cullMode = (isTwoSided != 0) ? CullMode_None : CullMode_Back;
+            cullMode = (isTwoSided != 0) ? CullMode_None : CullMode_Back;
         else
-            materialSetup.m_cullMode = CullMode_None;
+            cullMode = CullMode_None;
+		// ^^ MAT_TODO: idk how to get this out, needs to be in a pipeline
 
-        material = MaterialManager::Alloc(materialSetup);
-        assert(material);
+		GenericMaterialVertexConstantBufferData vertData;
+		GenericMaterialPixelConstantBufferData fragData;
 
-        // setup material constants
-        Material::VertexConstantBufferData* vertexData = material->GetVertexConstantBufferCache();
-        Material::PixelConstantBufferData* pixelData = material->GetPixelConstantBufferCache();
         {
-            pixelData->m_reflectivity = 1.0f;
-            //if (data->Get(AI_MATKEY_REFLECTIVITY, materialSetup.m_reflectivity) == aiReturn_SUCCESS) // always 0
-            ;
+            fragData.m_reflectivity = 1.0f;
+
+            /*if (data->Get(AI_MATKEY_REFLECTIVITY, materialSetup.m_reflectivity) == aiReturn_SUCCESS) // always 0
+				;*/
 
             aiColor3D ambientColour;
             if (data->Get(AI_MATKEY_COLOR_AMBIENT, ambientColour) == aiReturn_SUCCESS)
             {
-                pixelData->m_matAmbientColour.x = ambientColour.r;
-                pixelData->m_matAmbientColour.y = ambientColour.g;
-                pixelData->m_matAmbientColour.z = ambientColour.b;
+                fragData.m_matAmbientColour.x = ambientColour.r;
+                fragData.m_matAmbientColour.y = ambientColour.g;
+                fragData.m_matAmbientColour.z = ambientColour.b;
             }
 
             aiColor3D diffuseColour;
             if (data->Get(AI_MATKEY_COLOR_DIFFUSE, diffuseColour) == aiReturn_SUCCESS)
             {
-                pixelData->m_matDiffuseColour.x = diffuseColour.r;
-                pixelData->m_matDiffuseColour.y = diffuseColour.g;
-                pixelData->m_matDiffuseColour.z = diffuseColour.b;
-                pixelData->m_matDiffuseColour.w = 1.0f;
+                fragData.m_matDiffuseColour.x = diffuseColour.r;
+                fragData.m_matDiffuseColour.y = diffuseColour.g;
+                fragData.m_matDiffuseColour.z = diffuseColour.b;
+                fragData.m_matDiffuseColour.w = 1.0f;
             }
 
             aiColor3D specularColour;
             if (data->Get(AI_MATKEY_COLOR_SPECULAR, specularColour) == aiReturn_SUCCESS)
             {
-                pixelData->m_matSpecularColourShininess.x = specularColour.r;
-                pixelData->m_matSpecularColourShininess.y = specularColour.g;
-                pixelData->m_matSpecularColourShininess.z = specularColour.b;
-                pixelData->m_matSpecularColourShininess.w = 1.0f;
+                fragData.m_matSpecularColourShininess.x = specularColour.r;
+                fragData.m_matSpecularColourShininess.y = specularColour.g;
+                fragData.m_matSpecularColourShininess.z = specularColour.b;
+                fragData.m_matSpecularColourShininess.w = 1.0f;
 
                 float shininessStrength;
                 if (data->Get(AI_MATKEY_SHININESS, shininessStrength) == aiReturn_SUCCESS)
@@ -130,7 +136,7 @@ Material* AssImpLoadMaterial(aiMaterial* data, const std::string& name, const Re
                         Log("%s: hacked zero shininessStrength to %.02f\n", materialSetup.m_name.c_str(), shininessStrength);
                     }
 
-                    pixelData->m_matSpecularColourShininess.w = shininessStrength; // the lower the number, the quicker we go to white
+                    fragData.m_matSpecularColourShininess.w = shininessStrength; // the lower the number, the quicker we go to white
                 }
 
                 // not really sure about this. when absent, specularColour is fine
@@ -141,9 +147,9 @@ Material* AssImpLoadMaterial(aiMaterial* data, const std::string& name, const Re
                 if (data->Get(AI_MATKEY_SHININESS_STRENGTH, shininessPercent) == aiReturn_SUCCESS)
                 {
                     float multiplier = (shininessPercent);
-                    pixelData->m_matSpecularColourShininess.x *= multiplier;
-                    pixelData->m_matSpecularColourShininess.y *= multiplier;
-                    pixelData->m_matSpecularColourShininess.z *= multiplier;
+                    fragData.m_matSpecularColourShininess.x *= multiplier;
+                    fragData.m_matSpecularColourShininess.y *= multiplier;
+                    fragData.m_matSpecularColourShininess.z *= multiplier;
                 }
             }
         }
@@ -169,7 +175,7 @@ Material* AssImpLoadMaterial(aiMaterial* data, const std::string& name, const Re
                     if (AssImpLoaderHack_Get() == LaraCroftNormalsMarkedAsHeightMaps && texType == aiTextureType_HEIGHT)
                         texType = aiTextureType_NORMALS;
 
-                    MaterialSlotID materialSlotID = Convert(texType, t);
+                    GenericMaterialSlotID materialSlotID = Convert(texType, t);
                     if (AssImpLoaderHack_Get() == ClaraCubeWithDuplicatedVertices)
                     {
                         // we have spec and normmal versions of cube, we can't actually tell them apart
@@ -179,8 +185,10 @@ Material* AssImpLoadMaterial(aiMaterial* data, const std::string& name, const Re
                         if (index != -1)
                             firstPath.replace(index, 13, "NormalMap.dds");
                     }
-                    material->SetMaterialSlotData(materialSlotID, textureSetup);
-                }
+                    
+					//LEGACY:material->SetMaterialSlotData(materialSlotID, textureSetup);
+					materialSetup.SetTexture(textureSetup.m_uvSource, textureSetup); // MAT_TODO: do slots map perfectly here?
+				}
             }
             else if (data->GetTextureCount(texType))
             {
@@ -200,19 +208,19 @@ Material* AssImpLoadMaterial(aiMaterial* data, const std::string& name, const Re
         {
             {
                 if (materialSetup.m_name == "Wings")
-                    pixelData->m_reflectivity = 0.7f;
+					fragData.m_reflectivity = 0.7f;
                 else if (materialSetup.m_name == "Thorax")
-                    pixelData->m_reflectivity = 0.6f;
+					fragData.m_reflectivity = 0.6f;
                 else if (materialSetup.m_name == "Head")
-                    pixelData->m_reflectivity = 0.6f;
+					fragData.m_reflectivity = 0.6f;
                 else if (materialSetup.m_name == "Body Limbs")
-                    pixelData->m_reflectivity = 0.6f;
+					fragData.m_reflectivity = 0.6f;
                 else if (materialSetup.m_name == "Leaf")
-                    pixelData->m_reflectivity = 0.95f;
+					fragData.m_reflectivity = 0.95f;
                 else
                     assert(0);
 
-                pixelData->m_reflectivity *= 0.3f;
+				fragData.m_reflectivity *= 0.3f;
             }
 
             MaterialTextureSetup textureSetup;
@@ -221,15 +229,19 @@ Material* AssImpLoadMaterial(aiMaterial* data, const std::string& name, const Re
             textureSetup.m_sampler.m_vAddressing = TextureSamplerSetup::Addressing_Clamp;
             textureSetup.m_uvSource = 0;
 
-            material->SetMaterialSlotData(MaterialSlotID_Reflect0, textureSetup);
-        }
+            //material->SetMaterialSlotData(MaterialSlotID_Reflect0, textureSetup);
+			materialSetup.SetTexture(textureSetup.m_uvSource, textureSetup); // MAT_TODO: do slots map perfectly here?
+		}
 
         if (AssImpLoaderHack_Get() == UntexturedBox)
         {
             MaterialTextureSetup textureSetup;
             textureSetup.Init("Tiles.png");
-            material->SetMaterialSlotData(MaterialSlotID_Diffuse0, textureSetup);
-            pixelData->m_matDiffuseColour = DirectX::XMFLOAT4(1, 1, 1, 1);
+            /*LEGACY:material->SetMaterialSlotData(MaterialSlotID_Diffuse0, textureSetup);
+            pixelData->m_matDiffuseColour = DirectX::XMFLOAT4(1, 1, 1, 1);*/
+			fragData.m_matDiffuseColour = DirectX::XMFLOAT4(1, 1, 1, 1);
+			textureSetup.m_uvSource = MaterialSlotID_Diffuse0;
+			materialSetup.SetTexture(textureSetup.m_uvSource, textureSetup); // MAT_TODO: do slots map perfectly here?
         }
 
         // it really sucks AssImp can't get this data out
@@ -237,10 +249,13 @@ Material* AssImpLoadMaterial(aiMaterial* data, const std::string& name, const Re
         {
             MaterialTextureSetup textureSetup;
             textureSetup.Init("Default_color.dds");
-            material->SetMaterialSlotData(MaterialSlotID_Diffuse0, textureSetup);
-        }
+            //material->SetMaterialSlotData(MaterialSlotID_Diffuse0, textureSetup);
+			textureSetup.m_uvSource = MaterialSlotID_Diffuse0;
+			materialSetup.SetTexture(textureSetup.m_uvSource, textureSetup); // MAT_TODO: do slots map perfectly here?
+		}
 
-        // bodge in the unreferenced specular maps
+        /* MAT_TODO: fixme
+		// TODO: bodge in the unreferenced specular maps
         if (AssImpLoaderHack_Get() == AlexWithGarbageDiffuse)
         {
             if (data->GetTextureCount(aiTextureType_DIFFUSE) == 1)
@@ -283,10 +298,10 @@ Material* AssImpLoadMaterial(aiMaterial* data, const std::string& name, const Re
                 }
 
                 // jacket texture seems to get lost without this
-                pixelData->m_matAmbientColour.x = pixelData->m_matAmbientColour.y = pixelData->m_matAmbientColour.z = 0.7f; // 0.588
-                pixelData->m_matDiffuseColour.x = pixelData->m_matDiffuseColour.y = pixelData->m_matDiffuseColour.z = 1.0f; // 0.588
+                fragData.m_matAmbientColour.x = fragData.m_matAmbientColour.y = fragData.m_matAmbientColour.z = 0.7f; // 0.588
+                fragData.m_matDiffuseColour.x = fragData.m_matDiffuseColour.y = fragData.m_matDiffuseColour.z = 1.0f; // 0.588
             }
-        }
+        }*/
 
         if (AssImpLoaderHack_Get() == OlgaZeroSpecular)
         {
@@ -298,11 +313,12 @@ Material* AssImpLoadMaterial(aiMaterial* data, const std::string& name, const Re
                 //pixelData->m_matSpecularColourShininess.w = 100.0f;
             }
 
-            pixelData->m_matSpecularColourShininess.x = spec;
-            pixelData->m_matSpecularColourShininess.y = spec;
-            pixelData->m_matSpecularColourShininess.z = spec;
+            fragData.m_matSpecularColourShininess.x = spec;
+            fragData.m_matSpecularColourShininess.y = spec;
+            fragData.m_matSpecularColourShininess.z = spec;
         }
 
+		/* MAT_TODO: fix normals
         if (AssImpLoaderHack_Get() == WitcherAsset)
         {
             const MaterialSlotData* diffuseSlotData  = material->GetMaterialSlotData(MaterialSlotID_Diffuse0);
@@ -331,10 +347,17 @@ Material* AssImpLoadMaterial(aiMaterial* data, const std::string& name, const Re
                     }
                 }
             }
-        }
+        }*/
 
+		materialSetup.SetVertUniformBytes(&vertData, sizeof(vertData));
+		materialSetup.SetFragUniformBytes(&fragData, sizeof(fragData));
+
+		material = MaterialManager::Alloc(materialSetup);
+		assert(material);
+
+		/* LEGACY:
         // finalise
-        material->UpdateConstantBufferDataFromCache();
+        material->UpdateConstantBufferDataFromCache();*/
     }
 
     return material;
