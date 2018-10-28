@@ -9,6 +9,7 @@
 #include "Material/MaterialManager.h"
 #include "Mesh/Animation/Skeleton.h"
 #include "Mesh/Animation/AnimationSet.h"
+#include "State/PipelineState.h"
 #include "Device.h"
 #include "DebugUtil/Log.h"
 #ifdef MESH_DEBUG
@@ -25,6 +26,7 @@ std::vector<Mesh*> g_allMeshes;
 #endif
 
 Mesh::Mesh(
+    PipelineState* pipelineState,
     VertexBuffer* vertexBuffer,
     IndexBuffer* indexBuffer,
     unsigned int numIndices,
@@ -34,7 +36,8 @@ Mesh::Mesh(
     Material* material,
     const Bounds& bounds,
     MeshDebugData* debugData)
-    :   m_vertexBuffer(vertexBuffer)
+    :   m_pipelineState(pipelineState)
+    ,   m_vertexBuffer(vertexBuffer)
     ,   m_indexBuffer(indexBuffer)
     ,   m_numIndices(numIndices)
     ,   m_vertexShader(vertexShader)
@@ -77,6 +80,8 @@ Mesh::~Mesh()
     delete m_indexBuffer;
 
     delete m_animationSet;
+
+    delete m_pipelineState; // MAT_TODO: probably we can cache these
 }
 
 void Mesh::RebuildAllShaders(Device* device)
@@ -102,10 +107,11 @@ void Mesh::Render(Device* device, const ObjectRenderData& objectRenderData)
 
     device->SetObjectRenderData(objectRenderData);
     
+    device->SetPipelineState(m_pipelineState);
 	device->SetMaterial(m_material);//m_material->PreRender(device);
 
-    device->SetVertexShader(m_vertexShader);
-    device->SetPixelShader(m_pixelShader);
+    device->SetVertexShader(m_vertexShader);    // LEGACY
+    device->SetPixelShader(m_pixelShader);      // LEGACY
     device->SetVertexBuffer(m_vertexBuffer);
     device->SetIndexBuffer(m_indexBuffer);
     device->SetMaterial(m_material);

@@ -365,3 +365,21 @@ functional todo
 - Text
 - LandscapeSceneObject (for m_skyMaterial)
 - AssImpMaterialLoader: figure out how to get the cull mode somewhere useful
+
+###
+
+first thing i'd like to do is get Teapots working, as it supports a couple of layouts
+so i think this leads to multiple pipelines (now: maybe just create pipelie per mesh)
+
+so, where do we store the pipeline.
+i guess in the Mesh
+
+however, how do i then toggle wireframe, for example.
+i guess we can just make two Pipelines just as we made two Materials before
+
+
+TODO: normalise tab/space usage
+
+
+    ShaderCodeSetup vertexSetup(ShaderType_Vertex, "SimpleVertex.hlsl");
+    ShaderCodeSetup pixelSetup(ShaderType_Pixel, "SimplePixel.hlsl");

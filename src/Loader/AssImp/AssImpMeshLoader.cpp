@@ -15,6 +15,8 @@
 #include "Mesh/Animation/Skeleton.h"
 #include "Mesh/Animation/Instance/MeshAnimator.h"
 #include "Resources/ResourceParams.h"
+#include "State/DepthStencilState.h"
+#include "State/BlendState.h"
 
 #include "contrib/assimp/include/mesh.h"
 #include "contrib/assimp/include/material.h"
@@ -80,8 +82,8 @@ Mesh* AssImpLoadMesh(const struct aiMesh* mesh, const ResourceParams& params, co
     // TODO: reuse: we need a pool of these. nb. relative path is also a hack
     // probably we'd hash the Setup as that contains all the info
     // the return is then refcounted using something easy to automatically release
-    ShaderCodeSetup vertexSetup(ShaderType_Vertex, "SimpleVertex.hlsl");
-    ShaderCodeSetup pixelSetup(ShaderType_Pixel, "SimplePixel.hlsl");
+    ShaderCodeSetup vertexSetup(ShaderType_Vertex, "SimpleVertex.hlsl", true);
+    ShaderCodeSetup pixelSetup(ShaderType_Pixel, "SimplePixel.hlsl", true);
 
     AddMaterialSlotDefinesIfPresent("DIFFUSE_TEXTURE", material, MaterialSlotID_Diffuse0, mesh, vertexSetup, pixelSetup);
 
@@ -291,6 +293,19 @@ Mesh* AssImpLoadMesh(const struct aiMesh* mesh, const ResourceParams& params, co
         }
     }
 
+    RasteriserStateSetup rasteriserStateSetup; // MAT_TODO: something with cull mode (from material?)
+    DepthStencilStateSetup depthStencilStateSetup;
+    BlendStateSetup blendStateSetup;
+    PipelineState* pipelineState = device->CreatePipelineState(
+        vertexSetup,
+        pixelSetup,
+        NULL, // MAT_TODO: ?
+        layoutSetup, // shouldn't this take a Layout?
+        Device::Topology::Topology_TriList,
+        rasteriserStateSetup,
+        depthStencilStateSetup,
+        blendStateSetup);
+
 #ifdef MESH_DEBUG
     MeshDebugData debugData;
     debugData.m_layout = layoutSetup;
@@ -299,6 +314,7 @@ Mesh* AssImpLoadMesh(const struct aiMesh* mesh, const ResourceParams& params, co
 #endif
 
     Mesh* newMesh = new Mesh(
+        pipelineState,
         vertexBuffer,
         indexBuffer,
         numIndices,

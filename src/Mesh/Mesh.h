@@ -13,6 +13,7 @@ class Material;
 class Device;
 class Skeleton;
 class AnimationSet;
+class PipelineState;
 struct MeshDebugData;
 struct ObjectRenderData;
 
@@ -20,11 +21,12 @@ class Mesh : public AlignedClass
 {
 public:
     Mesh(
+        PipelineState* pipelineState,
         VertexBuffer* vertexBuffer,
         IndexBuffer* indexBuffer,
         unsigned int numIndices,
-        VertexShader* vertexShader,
-        PixelShader* pixelShader,
+        VertexShader* vertexShader,     // LEGACY
+        PixelShader* pixelShader,       // LEGACY
         AnimationSet* animationSet,
         Material* material,
         const Bounds& bounds,
@@ -40,6 +42,8 @@ public:
     Material* GetMaterial() { return m_material; }
 
 private:
+    PipelineState* m_pipelineState;
+
     VertexBuffer* m_vertexBuffer;
     IndexBuffer* m_indexBuffer;
     unsigned int m_numIndices;

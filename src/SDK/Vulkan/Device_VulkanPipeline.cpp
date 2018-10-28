@@ -1,6 +1,7 @@
 #include "stdafx.h"
 #include "Device.h"
 #include "State/PipelineState.h"
+#include "System/FileSystem.h"
 #include "SDK/Vulkan/Abstractions/LogicalDevice.h"
 #include "SDK/Vulkan/Abstractions/SwapChain.h"
 #include "SDK/Vulkan/Abstractions/CommandBuffer.h"
@@ -144,8 +145,10 @@ private:
 		VkShaderModule& vertShaderModule,
 		VkShaderModule& fragShaderModule)
 	{
-		vertShaderModule = CreateShaderModule(vkLogicalDevice, "vert.spv");
-		fragShaderModule = CreateShaderModule(vkLogicalDevice, "frag.spv");
+        FileSystem::PushCWD(FileSystem::GetAppDataPath()); // TODO: should only happen if path was forced, but that flag is long gone
+		vertShaderModule = CreateShaderModule(vkLogicalDevice, "shaders/vulkan-vert.spv");
+		fragShaderModule = CreateShaderModule(vkLogicalDevice, "shaders/vulkan-frag.spv");
+        FileSystem::PopCWD();
 
 		VkPipelineShaderStageCreateInfo vertShaderStageInfo = {};
 		vertShaderStageInfo.sType = VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO;
