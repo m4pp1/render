@@ -18,10 +18,3 @@ class LogicalDevice;
 class SwapChain;
 class CommandPool;
 class CommandBuffer;
-
-struct Vertex
-{
-	glm::vec3 pos;
-	//glm::vec3 colour;
-	glm::vec2 texCoord;
-};

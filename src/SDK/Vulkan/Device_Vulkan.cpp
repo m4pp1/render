@@ -50,6 +50,7 @@
 #include "SDK/Vulkan/Abstractions/SwapChain.h"
 #include "SDK/Vulkan/Abstractions/CommandPool.h"
 #include "SDK/Vulkan/Abstractions/CommandBuffer.h"
+#include "SDK/Vulkan/DeviceTypes/VulkanVertexLayout.h"
 
 #include "Buffer/VertexLayout.h"
 
@@ -58,19 +59,6 @@
 
 //#define RENDER_STUB_GEOMETRY
 //#define RENDER_STUB_CAMEREA
-
-const std::vector<Vertex> g_vertices =
-{
-	{ { -0.5f, -0.5f, 0.0f },/*{ 1.0f, 0.0f, 0.0f },*/{ 0.0f, 0.0f } },
-	{ {  0.5f, -0.5f, 0.0f },/*{ 0.0f, 1.0f, 0.0f },*/{ 1.0f, 0.0f } },
-	{ {  0.5f,  0.5f, 0.0f },/*{ 0.0f, 0.0f, 1.0f },*/{ 1.0f, 1.0f } },
-	{ { -0.5f,  0.5f, 0.0f },/*{ 1.0f, 1.0f, 1.0f },*/{ 0.0f, 1.0f } },
-};
-
-const std::vector<uint16_t> g_indices =
-{
-	0, 1, 2, 2, 3, 0,
-};
 
 glm::mat4 m_modelMatrix; // kludge: kinda is a global
 
@@ -104,11 +92,6 @@ Device::Device(HWND hWnd, const unsigned int width, const unsigned int height, c
 	m_tempCommandPool = new CommandPool(m_logicalDevice, VK_COMMAND_POOL_CREATE_TRANSIENT_BIT | VK_COMMAND_POOL_CREATE_RESET_COMMAND_BUFFER_BIT);
 	m_tempCommandBuffer = new CommandBuffer(m_logicalDevice->GetDevice(), m_tempCommandPool->Get());
 	InitSwapChain();
-	/*m_image.InitFromFile(m_logicalDevice, m_tempCommandBuffer, "texture.jpg");
-	m_imageView.Init(m_logicalDevice->GetDevice(), m_image.vkImage, VK_IMAGE_VIEW_TYPE_2D, VK_FORMAT_R8G8B8A8_UNORM, VK_IMAGE_ASPECT_COLOR_BIT);
-	m_imageSampler.Init(m_logicalDevice->GetDevice());*/
-	CreateVertexBuffer(g_vertices.data(), g_vertices.size(), m_vertexBuffer); // we reference m_vertexBuffer in InitCommandBuffers()
-	CreateIndexBuffer(g_indices, m_indexBuffer);
 	InitUniformBuffers();
 	InitDescriptorPool();
 	InitDescriptorSets();
@@ -137,17 +120,11 @@ Device::~Device()
 
 	DoneCommon();
 
-	m_indexBuffer.Done(m_logicalDevice);
-	m_vertexBuffer.Done(m_logicalDevice);
-
 	DoneSwapChain();
 
 	DoneDescriptorSets();
 	DoneDescriptorPool();
 	DoneUniformBuffers();
-	/*m_imageSampler.Done(m_logicalDevice->GetDevice());
-	m_imageView.Done(m_logicalDevice->GetDevice());
-	m_image.Done(m_logicalDevice);*/
 	delete m_tempCommandBuffer;
 	delete m_tempCommandPool;
 	delete m_mainCommandPool;
@@ -184,18 +161,6 @@ void Device::UpdateUniformBuffers(uint32_t currentImage)
 	memcpy(data, &ubo, sizeof(ubo));
 	uniformBuffer.Unmap(vkLogicalDevice);
 #endif
-}
-
-void Device::CreateVertexBuffer(const Vertex* pVertices, size_t numVertices, Buffer& vertexBuffer)
-{
-	size_t bufferSize = sizeof(Vertex) * numVertices;
-	vertexBuffer.Init(m_logicalDevice, m_tempCommandBuffer, pVertices, bufferSize, VK_BUFFER_USAGE_VERTEX_BUFFER_BIT);
-}
-
-void Device::CreateIndexBuffer(const std::vector<uint16_t>& indices, Buffer& indexBuffer)
-{
-	size_t bufferSize = sizeof(indices[0]) * indices.size();
-	indexBuffer.Init(m_logicalDevice, m_tempCommandBuffer, indices.data(), bufferSize, VK_BUFFER_USAGE_INDEX_BUFFER_BIT);
 }
 
 void Device::RecreateSwapChain()
@@ -560,6 +525,12 @@ VkShaderModule Device::CreateShaderModule(const char* name)
 
 void Device::InitGraphicsPipeline()
 {
+    //
+    VertexLayoutSetup vertexLayoutSetup;
+    vertexLayoutSetup.Add(VertexLayoutSetup::Semantic_Position, 0, VertexLayoutSetup::Format_Float3);
+    vertexLayoutSetup.Add(VertexLayoutSetup::Semantic_TexCoord, 0, VertexLayoutSetup::Format_Float2);
+    VertexLayout* vertexLayout = CreateLayout(vertexLayoutSetup, NULL);
+
 	//
 	std::array<VkDescriptorSetLayout, 2> setLayouts =
 	{
@@ -590,11 +561,6 @@ void Device::InitGraphicsPipeline()
 	//
 	ShaderCodeSetup vertShaderSetup(ShaderType_Vertex, "vert.spv");
 	ShaderCodeSetup fragShaderSetup(ShaderType_Vertex, "frag.spv");
-
-	VertexLayoutSetup layoutSetup;
-	layoutSetup.Add(VertexLayoutSetup::Semantic_Position, 0, VertexLayoutSetup::Format_Float3);
-	layoutSetup.Add(VertexLayoutSetup::Semantic_TexCoord, 0, VertexLayoutSetup::Format_Float2);
-
 	RasteriserStateSetup rasteriserSetup;
 	DepthStencilStateSetup depthStencilSetup;
 	BlendStateSetup blendSetup;
@@ -603,11 +569,13 @@ void Device::InitGraphicsPipeline()
 		vertShaderSetup,
 		fragShaderSetup,
 		NULL,
-		layoutSetup,
+		vertexLayout,
 		Topology::Topology_TriList,
 		rasteriserSetup,
 		depthStencilSetup,
 		blendSetup);
+
+    delete vertexLayout;
 }
 
 void Device::DoneGraphicsPipeline()
@@ -923,18 +891,18 @@ DepthStencilState* Device::CreateDepthStencilState(const ResourceName& debugName
 	return /*DX11DepthStencilState::Create(m_device, debugName, setup);*/NULL;
 }
 
-class VulkanVertexLayout : public VertexLayout
+/*class VulkanVertexLayout : public VertexLayout
 {
 public:
 	VulkanVertexLayout()
 		: VertexLayout(sizeof(Vertex))
 	{
 	}
-};
+};*/
 
 VertexLayout* Device::CreateLayout(const VertexLayoutSetup& setup, class ShaderCode* vertexShaderCode)
 {
-	return /*DX11VertexLayout::Create(m_device, setup, vertexShaderCode);*/new VulkanVertexLayout();
+	return /*DX11VertexLayout::Create(m_device, setup, vertexShaderCode);*/new VulkanVertexLayout(setup);
 }
 
 ConstantBuffer* Device::CreateConstantBuffer(const ResourceName& debugName, const void* data, const UINT num, const bool isDynamic)

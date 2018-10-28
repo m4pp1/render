@@ -5,6 +5,7 @@
 #include "SDK/Vulkan/Abstractions/LogicalDevice.h"
 #include "SDK/Vulkan/Abstractions/SwapChain.h"
 #include "SDK/Vulkan/Abstractions/CommandBuffer.h"
+#include "SDK/Vulkan/DeviceTypes/VulkanVertexLayout.h"
 
 class VulkanPipelineState : public PipelineState
 {
@@ -17,7 +18,7 @@ public:
 		const ShaderCodeSetup& vertexCodeSetup,
 		const ShaderCodeSetup& fragmentCodeSetup,
 		const LightingConfig* overrideLightingConfig,
-		const VertexLayoutSetup& vertexLayoutSetup,
+		const VertexLayout* vertexLayout,
 		const Device::Topology topology,
 		const RasteriserStateSetup& rasterizationSetup,
 		const DepthStencilStateSetup& depthStencilSetup,
@@ -30,7 +31,7 @@ public:
 		PopulateShaderStages(shaderStages, vkLogicalDevice, vertexCodeSetup, fragmentCodeSetup, overrideLightingConfig, vertShaderModule, fragShaderModule);
 
 		VkPipelineVertexInputStateCreateInfo vertexInputState = {};
-		PopulateVertexInputState(vertexInputState, vertexLayoutSetup);
+		PopulateVertexInputState(vertexInputState, vertexLayout);
 
 		VkPipelineInputAssemblyStateCreateInfo inputAssembly = {};
 		PopulateInputAssembly(inputAssembly, topology);
@@ -168,29 +169,11 @@ private:
 
 	void PopulateVertexInputState(
 		VkPipelineVertexInputStateCreateInfo& vertexInputState,
-		const VertexLayoutSetup& vertexLayoutSetup)
+		const VertexLayout* vertexLayout)
 	{
-		m_inputBindingDescription = {};
-		m_inputBindingDescription.binding = 0; // index into array of bindings
-		m_inputBindingDescription.stride = sizeof(Vertex);
-		m_inputBindingDescription.inputRate = VK_VERTEX_INPUT_RATE_VERTEX; // or VK_VERTEX_INPUT_RATE_INSTANCE
+        VulkanVertexLayout* deviceVertexLayout = (VulkanVertexLayout*)vertexLayout;
 
-		m_inputAttributeDescriptions.resize(2);
-		m_inputAttributeDescriptions[0].binding = 0;
-		m_inputAttributeDescriptions[0].location = 0;
-		m_inputAttributeDescriptions[0].format = VK_FORMAT_R32G32B32_SFLOAT;
-		m_inputAttributeDescriptions[0].offset = offsetof(Vertex, pos);
-
-		m_inputAttributeDescriptions[1].binding = 0;
-		m_inputAttributeDescriptions[1].location = 1;
-		m_inputAttributeDescriptions[1].format = VK_FORMAT_R32G32_SFLOAT;
-		m_inputAttributeDescriptions[1].offset = offsetof(Vertex, texCoord);
-
-		vertexInputState.sType = VK_STRUCTURE_TYPE_PIPELINE_VERTEX_INPUT_STATE_CREATE_INFO;
-		vertexInputState.vertexBindingDescriptionCount = 1;
-		vertexInputState.pVertexBindingDescriptions = &m_inputBindingDescription;
-		vertexInputState.vertexAttributeDescriptionCount = (uint32_t)m_inputAttributeDescriptions.size();
-		vertexInputState.pVertexAttributeDescriptions = m_inputAttributeDescriptions.data();
+        vertexInputState = deviceVertexLayout->m_createInfo;
 	}
 
 	void PopulateInputAssembly(
@@ -320,7 +303,7 @@ PipelineState* Device::CreatePipelineState(
 	const ShaderCodeSetup& vertexCodeSetup,
 	const ShaderCodeSetup& fragmentCodeSetup,
 	const LightingConfig* overrideLightingConfig,
-	const VertexLayoutSetup& vertexLayoutSetup,
+	const VertexLayout* vertexLayout,
 	const Topology topology,
 	const RasteriserStateSetup& rasterization,
 	const DepthStencilStateSetup& depthStencil,
@@ -332,7 +315,7 @@ PipelineState* Device::CreatePipelineState(
 		m_renderPass,
 		m_swapChain,
 		vertexCodeSetup, fragmentCodeSetup, overrideLightingConfig,
-		vertexLayoutSetup,
+        vertexLayout,
 		topology,
 		rasterization,
 		depthStencil,

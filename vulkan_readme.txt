@@ -383,3 +383,34 @@ TODO: normalise tab/space usage
 
     ShaderCodeSetup vertexSetup(ShaderType_Vertex, "SimpleVertex.hlsl");
     ShaderCodeSetup pixelSetup(ShaderType_Pixel, "SimplePixel.hlsl");
+
+ShaderCodeSetup::ShaderCodeSetup(const ShaderType type, std::string filename, const bool forceAppPath)
+
+
+next
+- derive a VertexLayout abstraction, per DX11VertexLayout
+- use it in CreatePipelineState()
+
+hmm
+- we need a layout to create a vertex buffer?
+- we need a layout to create a pipeline
+
+
+
+class DX11VertexLayout : public VertexLayout
+    ID3D11InputLayout* m_layout;
+    static DX11VertexLayout* Create(ID3D11Device* device, const VertexLayoutSetup& setup, class ShaderCode* vertexShaderCode)
+class DX11VertexBuffer : public VertexBuffer, public DX11Buffer
+    DX11VertexBuffer(DX11VertexLayout* deviceLayout)
+        m_vertexLayout = deviceLayout->m_layout;
+        m_vertexLayout->AddRef();
+
+# pipeline layouts aren't relevant
+VkPipelineLayout
+	VkPipelineLayoutCreateInfo pipelineLayoutInfo = {};
+	pipelineLayoutInfo.sType = VK_STRUCTURE_TYPE_PIPELINE_LAYOUT_CREATE_INFO;
+	pipelineLayoutInfo.setLayoutCount = (uint32_t)setLayouts.size();
+	pipelineLayoutInfo.pSetLayouts = setLayouts.data();
+	pipelineLayoutInfo.pushConstantRangeCount = (uint32_t)ranges.size();
+	pipelineLayoutInfo.pPushConstantRanges = ranges.data();
+

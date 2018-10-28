@@ -182,7 +182,7 @@ public:
 		const ShaderCodeSetup& vertexCodeSetup,
 		const ShaderCodeSetup& fragmentCodeSetup,
 		const LightingConfig* overrideLightingConfig,
-		const VertexLayoutSetup& vertexLayoutSetup,
+		const VertexLayout* vertexLayout,
 		const Topology topology,
 		const RasteriserStateSetup& rasterization,
 		const DepthStencilStateSetup& depthStencil,

@@ -9,8 +9,6 @@ friend class VulkanMaterial;
 void StubDrawBegin();
 void StubDrawEnd();
 void UpdateUniformBuffers(uint32_t currentImage);
-void CreateVertexBuffer(const Vertex* pVertices, size_t numVertices, Buffer& vertexBuffer);
-void CreateIndexBuffer(const std::vector<uint16_t>& indices, Buffer& indexBuffer);
 
 void InitSwapChain();
 void DoneSwapChain();
@@ -75,11 +73,6 @@ const int MaxMaterialSamplers_Total = MaxMaterialSamplers_Vert + MaxMaterialSamp
 
 Image m_depthImage;
 ImageView m_depthImageView;
-
-Buffer m_vertexBuffer, m_indexBuffer;
-/*Image m_image;
-ImageView m_imageView;
-ImageSampler m_imageSampler;*/
 
 HWND m_hWnd;
 bool m_frameBufferResized;

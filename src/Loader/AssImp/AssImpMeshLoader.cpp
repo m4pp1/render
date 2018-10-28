@@ -300,7 +300,7 @@ Mesh* AssImpLoadMesh(const struct aiMesh* mesh, const ResourceParams& params, co
         vertexSetup,
         pixelSetup,
         NULL, // MAT_TODO: ?
-        layoutSetup, // shouldn't this take a Layout?
+        layout.get(),
         Device::Topology::Topology_TriList,
         rasteriserStateSetup,
         depthStencilStateSetup,

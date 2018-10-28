@@ -1149,6 +1149,9 @@
     <ClInclude Include="src\SDK\Vulkan\DeviceTypes\VulkanTexture.h">
       <Filter>Renderer\SDK\Vulkan\DeviceTypes</Filter>
     </ClInclude>
+    <ClInclude Include="src\SDK\Vulkan\DeviceTypes\VulkanVertexLayout.h">
+      <Filter>Renderer\SDK\Vulkan\DeviceTypes</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <None Include="src\contrib\assimp\include\color4.inl">
