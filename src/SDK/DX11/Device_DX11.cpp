@@ -1582,6 +1582,7 @@ void Device::BeginView(ViewVars* customViewVars)
 
     ClearCurrentDepthStencil();
 
+    // should these be in BeginFrame?
     Line::BeginFrame();
     Locators::BeginFrame();
     Text::BeginFrame();

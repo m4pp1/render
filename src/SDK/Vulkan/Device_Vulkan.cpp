@@ -97,6 +97,8 @@ Device::Device(HWND hWnd, const unsigned int width, const unsigned int height, c
 	InitDescriptorSets();
 	InitCommandBuffers();
 
+    m_stagingBuffer.vkBuffer = nullptr;
+
 	// generic stuff....
 	InitCommon();
 
@@ -112,11 +114,15 @@ Device::Device(HWND hWnd, const unsigned int width, const unsigned int height, c
 //	m_defaultViewVars.m_depthStencilTexture = m_mainDepthStencilTexture;
 	m_frameViewVars = &m_defaultViewVars; // startup fudge
 */
+
+    ///Text::Init(this); // TODO: move to common code
 }
 
 Device::~Device()
 {
 	vkDeviceWaitIdle(m_logicalDevice->GetDevice());
+
+    ///Text::Done(); // TODO: move to common code
 
 	DoneCommon();
 
@@ -210,6 +216,8 @@ void Device::DoneSwapChain()
 
 void Device::InitDepthResources()
 {
+    VkImageAspectFlagBits aspectFlags = (VkImageAspectFlagBits)(VK_IMAGE_ASPECT_DEPTH_BIT | VK_IMAGE_ASPECT_STENCIL_BIT);
+
 	assert(m_swapChain->GetExtent().width);
 	m_depthImage.InitDepthBuffer(
 		m_logicalDevice,
@@ -220,11 +228,11 @@ void Device::InitDepthResources()
 		m_depthImage.vkImage,
 		VK_IMAGE_VIEW_TYPE_2D,
 		Image::sDepthFormat,
-		VK_IMAGE_ASPECT_DEPTH_BIT | VK_IMAGE_ASPECT_STENCIL_BIT);
+        aspectFlags);
 
 	// seems weird
 	m_tempCommandBuffer->Begin(true);
-	m_depthImage.TransitionImageLayout(m_tempCommandBuffer->Get(), Image::sDepthFormat, VK_IMAGE_LAYOUT_UNDEFINED, VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL);
+	m_depthImage.TransitionImageLayout(m_tempCommandBuffer->Get(), Image::sDepthFormat, VK_IMAGE_LAYOUT_UNDEFINED, VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL, aspectFlags);
 	m_tempCommandBuffer->End();
 
 	Queue* queue = m_logicalDevice->GetQueue();
@@ -346,7 +354,13 @@ void Device::InitDescriptorSetLayout()
 		DescriptorSetLayout::Bindings bindings;
 		bindings.AddUniformBuffers(MaterialDescriptorSetBinding_FragMaterialUniforms, 1, VK_SHADER_STAGE_FRAGMENT_BIT);
 		//bindings.AddSamplerLayouts(MaterialDescriptorSetBinding_FragDiffuse, MaxMaterialSamplers_Vert, VK_SHADER_STAGE_VERTEX_BIT); // MAT_TODO: surely this means the indices overlap?!
-		bindings.AddSamplerLayouts(MaterialDescriptorSetBinding_FragDiffuse, MaxMaterialSamplers_Frag, VK_SHADER_STAGE_FRAGMENT_BIT);
+
+        #if 0 // add multiple descriptors, but at a fixed index: produces errors
+        bindings.AddSamplerLayouts(MaterialDescriptorSetBinding_FragDiffuse, MaxMaterialSamplers_Frag, VK_SHADER_STAGE_FRAGMENT_BIT);
+        #else // add a descriptor per binding index, starting at MaterialDescriptorSetBinding_FragDiffuse
+        for(size_t i = 0; i < MaxMaterialSamplers_Frag; ++i)
+		    bindings.AddSamplerLayouts(MaterialDescriptorSetBinding_FragDiffuse + (int)i, 1, VK_SHADER_STAGE_FRAGMENT_BIT);
+        #endif
 
 		m_materialDescriptorSetLayout.Init(m_logicalDevice->GetDevice(), bindings);
 	}
@@ -460,6 +474,7 @@ void Device::InitDescriptorSets()
 			m_globalDescriptorSet.Write(vkLogicalDevice, descriptorWrites);
 		}
 	}*/
+    /*
 	MaterialSetup materialSetup;
 	materialSetup.m_name = "temp";
 
@@ -470,11 +485,12 @@ void Device::InitDescriptorSets()
 	materialSetup.SetTexture(MaterialSlotID_Diffuse0, diffuseSetup);
 
 	m_tempMaterial = CreateMaterial(materialSetup); // MAT_TODO: use MaterialManager?
+    */
 }
 
 void Device::DoneDescriptorSets()
 {
-	delete m_tempMaterial; // MAT_TODO: use MaterialManager?
+	/*delete m_tempMaterial; // MAT_TODO: use MaterialManager?*/
 }
 
 //
@@ -652,7 +668,7 @@ void Device::QueuePassCommands(CommandBuffer* commandBuffer/*, VkDescriptorSet v
 		0, // first set index
 		descriptorSets.size(), // number of sets
 		descriptorSets.data());*/
-	SetMaterial(m_tempMaterial);
+	/*SetMaterial(m_tempMaterial);*/
 
 #ifdef RENDER_STUB_GEOMETRY
 	//commandBuffer->Draw(3);
@@ -999,18 +1015,6 @@ void Device::RecompileShaders(VertexShader** vertexShaderRef, PixelShader** pixe
 		delete pixelShader;
 	}
 #endif*/
-}
-
-void* Device::Map(VertexBuffer* vertexBuffer)
-{
-	/*DX11VertexBuffer* deviceBuffer = (DX11VertexBuffer*)vertexBuffer;
-	return MapGenericBuffer(deviceBuffer);*/return NULL;
-}
-
-void Device::Unmap(VertexBuffer* vertexBuffer)
-{
-	/*DX11VertexBuffer* deviceBuffer = (DX11VertexBuffer*)vertexBuffer;
-	UnmapGenericBuffer(deviceBuffer);*/
 }
 
 void* Device::Map(ConstantBuffer* constantBuffer)

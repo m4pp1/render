@@ -1,5 +1,6 @@
 #include "stdafx.h"
 #include "Device.h"
+#include "DebugUtil/Text.h"
 #include "SDK/Vulkan/Abstractions/SwapChain.h"
 #include "SDK/Vulkan/Abstractions/CommandBuffer.h"
 
@@ -95,9 +96,9 @@ void Device::BeginView(ViewVars* customViewVars)
 	ClearCurrentDepthStencil();
 
 	Line::BeginFrame();
-	Locators::BeginFrame();
-	Text::BeginFrame();
-	Sphere::BeginFrame();*/
+	Locators::BeginFrame();*/
+	///Text::BeginFrame(); // TODO: should be BeginView?
+	/*Sphere::BeginFrame();*/
 }
 
 void Device::EndView()
@@ -107,7 +108,6 @@ void Device::EndView()
 
 void Device::Present()
 {
-	StubDrawEnd();
 	/*
 	#ifdef NDEBUG
 	#else
@@ -142,10 +142,10 @@ void Device::Present()
 	//PushDepthStencilState(m_debugDepthStencilState, 0); // debugs render without depth test
 
 	Line::RenderAll();
-	Locators::RenderAll();
-	Text::RenderAll();
+	Locators::RenderAll();*/
+	///Text::RenderAll();
 
-	PushRasteriserState(m_wireframeRasteriserState);
+	/*PushRasteriserState(m_wireframeRasteriserState);
 	Sphere::RenderAll();
 	PopRasteriserState();
 
@@ -158,5 +158,7 @@ void Device::Present()
 	m_swapChain->Present(1, 0);
 	#endif
 	*/
+
+    StubDrawEnd();
 }
 

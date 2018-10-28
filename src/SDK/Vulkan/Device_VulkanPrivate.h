@@ -64,7 +64,7 @@ PipelineState* m_graphicsPipeline;
 std::vector<Buffer> m_uniformBuffers;
 DescriptorSet m_globalDescriptorSet/*, m_tempMaterialDescriptorSet*/;
 DescriptorPool m_globalDescriptorPool, m_materialDescriptorPool;
-Material* m_tempMaterial;
+/*Material* m_tempMaterial;*/
 
 const int MaxMaterials = 256;
 const int MaxMaterialSamplers_Vert = 2;
@@ -111,3 +111,5 @@ enum MaterialDescriptorSetBindings
 int m_acquiredImageIndex;
 CommandBuffer* m_currCommandBuffer;
 VkPipeline m_currPipeline;
+
+Buffer m_stagingBuffer;

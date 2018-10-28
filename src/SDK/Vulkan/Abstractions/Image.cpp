@@ -39,7 +39,7 @@ void Image::InitFromFile(LogicalDevice* logicalDevice, CommandBuffer* commandBuf
 	// transition image to optimal layout for a destination
 	{
 		commandBuffer->Begin(true);
-		TransitionImageLayout(commandBuffer->Get(), VK_FORMAT_R8G8B8A8_UNORM, VK_IMAGE_LAYOUT_UNDEFINED, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL);
+		TransitionImageLayout(commandBuffer->Get(), VK_FORMAT_R8G8B8A8_UNORM, VK_IMAGE_LAYOUT_UNDEFINED, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, VK_IMAGE_ASPECT_COLOR_BIT);
 		commandBuffer->End();
 		queue->Submit(commandBuffer->Get());
 		queue->Wait();
@@ -83,7 +83,7 @@ void Image::InitFromFile(LogicalDevice* logicalDevice, CommandBuffer* commandBuf
 	// transition image to optimal layout for a shader to read from
 	{
 		commandBuffer->Begin(true);
-		TransitionImageLayout(commandBuffer->Get(), VK_FORMAT_R8G8B8A8_UNORM, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
+		TransitionImageLayout(commandBuffer->Get(), VK_FORMAT_R8G8B8A8_UNORM, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL, VK_IMAGE_ASPECT_COLOR_BIT);
 		commandBuffer->End();
 		queue->Submit(commandBuffer->Get());
 		queue->Wait();
@@ -144,7 +144,7 @@ void Image::Done(LogicalDevice* logicalDevice)
 	logicalDevice->Free(vkMemory);
 }
 
-void Image::TransitionImageLayout(VkCommandBuffer commandBuffer, VkFormat format, VkImageLayout oldLayout, VkImageLayout newLayout)
+void Image::TransitionImageLayout(VkCommandBuffer commandBuffer, VkFormat format, VkImageLayout oldLayout, VkImageLayout newLayout, VkImageAspectFlagBits aspectFlags)
 {
 	// image barrier
 	VkImageMemoryBarrier barrier = {};
@@ -156,7 +156,7 @@ void Image::TransitionImageLayout(VkCommandBuffer commandBuffer, VkFormat format
 	barrier.dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;	// "
 
 	barrier.image = vkImage;
-	barrier.subresourceRange.aspectMask = VK_IMAGE_ASPECT_COLOR_BIT;
+	barrier.subresourceRange.aspectMask = /*VK_IMAGE_ASPECT_COLOR_BIT*/aspectFlags;
 	barrier.subresourceRange.baseMipLevel = 0;
 	barrier.subresourceRange.levelCount = 1; // not an image array
 	barrier.subresourceRange.baseArrayLayer = 0;

@@ -12,7 +12,7 @@ struct Image
 	void InitDepthBuffer(LogicalDevice* logicalDevice, uint32_t width, uint32_t height);
 	void Done(LogicalDevice* logicalDevice);
 
-	void TransitionImageLayout(VkCommandBuffer commandBuffer, VkFormat format, VkImageLayout oldLayout, VkImageLayout newLayout);
+	void TransitionImageLayout(VkCommandBuffer commandBuffer, VkFormat format, VkImageLayout oldLayout, VkImageLayout newLayout, VkImageAspectFlagBits aspectFlags);
 
 	VkImage			vkImage;
 	VkDeviceMemory	vkMemory;

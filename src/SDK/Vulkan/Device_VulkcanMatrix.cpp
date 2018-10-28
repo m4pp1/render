@@ -7,6 +7,7 @@
 
 void Device::SetCamera(Camera* camera)
 {
+    // TODO: *some* of this should be in common code
 	m_activeCamera = camera;
 
 	Text::SetViewMatrix(camera->GetViewMatrix(), camera->GetPerspectiveMatrix());

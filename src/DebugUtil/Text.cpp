@@ -11,9 +11,11 @@
 #include "Material/MaterialSetup.h"
 #include "Material/MaterialManager.h"
 #include "Material/Material.h"
+#include "Material/GenericMaterial.h"
 #include "State/BlendState.h"
 #include "State/DepthStencilState.h"
 #include "State/RasteriserState.h"
+#include "State/PipelineState.h"
 #include <DirectXMath.h>
 
 namespace Text
@@ -45,9 +47,11 @@ namespace Text
     } g_vertices[MaxVertices];
     size_t g_numVertices = 0;
 
+    PipelineState* g_pipelineState;
+    /*LEGACY:
     BlendState* g_blendState;
     DepthStencilState* g_depthStencilState;
-    RasteriserState* g_rasteriserState;
+    RasteriserState* g_rasteriserState;*/
     DirectX::XMMATRIX g_inverseViewMatrix;
     DirectX::XMMATRIX g_viewPerspMatrix;
 
@@ -56,27 +60,30 @@ namespace Text
     void Init(Device* device)
     {
         g_device = device;
-#if 0 // MAT_TODO:
+
         float fontPixels = 16.0f;
         float displayCharsX = device->GetWidth()  / fontPixels;
         float displayCharsY = device->GetHeight() / fontPixels;
         g_2dCharW = 1.0f / displayCharsX;
         g_2dCharH = 1.0f / displayCharsY;
 
+        // material
         MaterialSetup materialSetup;
         materialSetup.m_name = "text";
 
-        g_material = MaterialManager::Alloc(materialSetup);
-        assert(g_material);
-
         MaterialTextureSetup textureSetup;
         textureSetup.Init("ibmcgafont.tga"); // thanks http://dwarffortresswiki.org/Tileset_repository#8.C3.978
+        textureSetup.m_uvSource = MaterialSlotID_Diffuse0;
         textureSetup.m_sampler.m_interpolate = false;
         textureSetup.m_sampler.m_uAddressing = TextureSamplerSetup::Addressing_Clamp;
         textureSetup.m_sampler.m_vAddressing = TextureSamplerSetup::Addressing_Clamp;
 
-        g_material->SetMaterialSlotData(MaterialSlotID_Diffuse0, textureSetup);
+        materialSetup.SetTexture(MaterialSlotID_Diffuse0, textureSetup);
     
+        g_material = MaterialManager::Alloc(materialSetup);
+        assert(g_material);
+
+        // vertices
         ShaderCodeSetup vertexSetup(ShaderType_Vertex, "SimpleVertex.hlsl");
         ShaderCodeSetup pixelSetup(ShaderType_Pixel, "SimplePixel.hlsl");
 
@@ -123,26 +130,35 @@ namespace Text
             g_indexBuffer = device->CreateIndexBuffer(ResourceName("textIB"), &indices, MaxIndices);
         }
 
+        // pipeline
+
         BlendStateSetup blendStateSetup;
         blendStateSetup.AlphaBlend = TRUE;
-        g_blendState = device->CreateBlendState(ResourceName("textBS"), blendStateSetup);
+        /*g_blendState = device->CreateBlendState(ResourceName("textBS"), blendStateSetup);*/
 
         DepthStencilStateSetup dsStateSetup;
         dsStateSetup.m_depthTest = dsStateSetup.m_depthWrite = false;
-        g_depthStencilState = device->CreateDepthStencilState(ResourceName("textDSS"), dsStateSetup);
+        /*g_depthStencilState = device->CreateDepthStencilState(ResourceName("textDSS"), dsStateSetup);*/
 
         RasteriserStateSetup rasteriserStateSetup;
         rasteriserStateSetup.m_cullMode = CullMode_None; // TODO: fixme - this shouldn't be necessary
-        g_rasteriserState = device->CreateRasteriserState(ResourceName("textRS"), rasteriserStateSetup);
-#endif
+        /*g_rasteriserState = device->CreateRasteriserState(ResourceName("textRS"), rasteriserStateSetup);*/
+        g_pipelineState = device->CreatePipelineState(
+            vertexSetup,
+            pixelSetup,
+            NULL,
+            layout.get(),
+            Device::Topology_TriList,
+            rasteriserStateSetup,
+            dsStateSetup,
+            blendStateSetup);
     }
 
     void Done()
     {
-#if 0 // MAT_TODO:
-		delete g_rasteriserState;
+        /*delete g_rasteriserState;
         delete g_depthStencilState;
-        delete g_blendState;
+        delete g_blendState;*/delete g_pipelineState;
 
         MaterialManager::Free(g_material);
 
@@ -150,7 +166,6 @@ namespace Text
         delete g_vertexBuffer;
         delete g_vertexShader;
         delete g_pixelShader;
-#endif
 
         g_device = NULL;
     }
@@ -238,9 +253,9 @@ namespace Text
     {
         ScopedDebugEvent scope(g_device, "Text");
 
-        g_device->PushBlendState(g_blendState);
+        /*g_device->PushBlendState(g_blendState);
         g_device->PushDepthStencilState(g_depthStencilState, 0);
-        g_device->PushRasteriserState(g_rasteriserState);
+        g_device->PushRasteriserState(g_rasteriserState);*/g_device->SetPipelineState(g_pipelineState);
 
         g_device->SetObjectRenderData(ObjectRenderData());
         g_device->SetMaterial(g_material);
@@ -258,8 +273,8 @@ namespace Text
         size_t numIndices = (g_numVertices / VerticesPerChar) * IndicesPerChar;
         g_device->DrawIndexed((UINT)numIndices, 0, 0);
 
-        g_device->PopRasteriserState();
+        /*g_device->PopRasteriserState();
         g_device->PopDepthStencilState();
-        g_device->PopBlendState();
+        g_device->PopBlendState();*/
     }
 }

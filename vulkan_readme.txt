@@ -414,3 +414,103 @@ VkPipelineLayout
 	pipelineLayoutInfo.pushConstantRangeCount = (uint32_t)ranges.size();
 	pipelineLayoutInfo.pPushConstantRanges = ranges.data();
 
+k, i /could/ do multi-texturing (eg. normals) at this point
+but i think it might be useful to have some debug text
+
+        g_material = MaterialManager::Alloc(materialSetup);
+        assert(g_material);
+
+hmm, Text::RenderAll() is called in Present(), this is a bit late
+it uses map() too
+
+Mapping Memory without VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT set: mem obj 0x56. The Vulkan spec states: memory must have been created with a memory type that reports VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT (https://www.khronos.org/registry/vulkan/specs/1.1-extensions/html/vkspec.html#VUID-vkMapMemory-memory-00682)
+Assertion failed!
+
+
+
+vkCmdPipelineBarrier(): Image barrier 0x00000007003FADF0 references image 0x18 of format VK_FORMAT_D24_UNORM_S8_UINT 
+	that must have the depth and stencil aspects set, but its aspectMask is 0x1. The Vulkan spec states: If image has a depth/stencil format with both depth and stencil components, then the aspectMask member of subresourceRange must include both VK_IMAGE_ASPECT_DEPTH_BIT and VK_IMAGE_ASPECT_STENCIL_BIT (https://www.khronos.org/registry/vulkan/specs/1.1-extensions/html/vkspec.html#VUID-VkImageMemoryBarrier-image-01207)
+
+
+Invalid usage flag for Buffer 0x85 used by vkCmdBindIndexBuffer(). 
+	In this case, Buffer should have VK_BUFFER_USAGE_INDEX_BUFFER_BIT set during creation. 
+	The Vulkan spec states: buffer must have been created with the VK_BUFFER_USAGE_INDEX_BUFFER_BIT flag (https://www.khronos.org/registry/vulkan/specs/1.1-extensions/html/vkspec.html#VUID-vkCmdBindIndexBuffer-buffer-00433)
+
+###
+
+Vertex attribute at location 8 not consumed by vertex shader
+^^ will have to resolve later. happens for Text
+
+
+Descriptor set 0x5e bound as set #1 encountered the following validation error at vkCmdDrawIndexed() time: Descriptor in binding #1 at global descriptor index 2 is being used in draw but has not been updated.
+
+>	render.exe!VulkanMaterial::VulkanMaterial(const MaterialSetup & setup) Line 24	C++
+ 	render.exe!Device::CreateMaterial(const MaterialSetup & setup) Line 89	C++
+ 	render.exe!MaterialManager::InternalAlloc(const MaterialSetup & setup) Line 50	C++
+ 	render.exe!MaterialManager::Alloc(const MaterialSetup & setup) Line 15	C++
+ 	render.exe!AssImpLoadMaterial(aiMaterial * data, const std::basic_string<char,std::char_traits<char>,std::allocator<char> > & name, const ResourceParams & params) Line 355	C++
+ 	render.exe!RecursiveImport(const char * filename, const ResourceParams & params, const aiScene * srcScene, const aiNode * srcNode, SceneObject * dstParent) Line 65	C++
+ 	render.exe!RecursiveImport(const char * filename, const ResourceParams & params, const aiScene * srcScene, const aiNode * srcNode, SceneObject * dstParent) Line 103	C++
+ 	render.exe!AssImpLoadScene(const char * filename, const ResourceParams & params, SceneObject * attachObject) Line 154	C++
+ 	render.exe!Resources::Load(const char * filename, const ResourceParams & params) Line 120	C++
+ 	render.exe!Scene::Import(const char * filename, const ResourceParams & params) Line 110	C++
+ 	render.exe!wWinMain(HINSTANCE__ * hInstance, HINSTANCE__ * hPrevInstance, wchar_t * lpCmdLine, int nCmdShow) Line 412	C++
+ 	[External Code]	
+5e is the first descriptor assimp creates
+materialSetup
+	has vertUniformBytes and fragUniformBytes (apparently)
+	vertTextures[] empty
+	fragTextures[].size = 1
+if i remove the texture reference, the error goes away
+yet it its
+layout(set = 1, binding = 1) uniform sampler2D diffuseSampler;
+
+				descriptorWrites.SetImage(
+					Device::MaterialDescriptorSetBinding_FragDiffuse + textureSetup.m_uvSource,	# textureSetup.m_uvSource = 0
+					slot.m_sampler->m_imageSampler.m_vkSampler, 
+					slot.m_texture->m_imageView.vkImageView);
+
+we go around like this
+Descriptor set 0x29 bound as set #1 encountered the following validation error at vkCmdDrawIndexed() time: Descriptor in binding #1 at global descriptor index 2 is being used in draw but has not been updated.
+Descriptor set 0x2a bound as set #1 encountered the following validation error at vkCmdDrawIndexed() time: Descriptor in binding #1 at global descriptor index 2 is being used in draw but has not been updated.
+Descriptor set 0x2b bound as set #1 encountered the following validation error at vkCmdDrawIndexed() time: Descriptor in binding #1 at global descriptor index 2 is being used in draw but has not been updated.
+
+if i instead butcher like this
+				descriptorWrites.SetImage(
+					Device::MaterialDescriptorSetBinding_FragDiffuse + 1 + textureSetup.m_uvSource,
+					slot.m_sampler->m_imageSampler.m_vkSampler, 
+					slot.m_texture->m_imageView.vkImageView);
+ie. add "+ 1"
+i instead get
+	vkUpdateDescriptorSets() failed write update validation for Descriptor Set 0x29 with error: DescriptorSet 0000000000000029 does not have binding 2. The Vulkan spec states: dstBinding must be less than or equal to the maximum value of binding of all VkDescriptorSetLayoutBinding structures specified when dstSet's descriptor set layout was created (https://www.khronos.org/registry/vulkan/specs/1.1-extensions/html/vkspec.html#VUID-VkWriteDescriptorSet-dstBinding-00315)
+
+if i change it to sample from binding 0; i get no error but it's clearly black
+
+Descriptor set 0x2b bound as set #1 encountered the following validation error at vkCmdDrawIndexed() time: Descriptor in binding #1 at global descriptor index 2 is being used in draw but has not been updated.
+set 1 is the vkMaterialDescriptorSet
+binding 1 i would have though is the texture, ie Device::MaterialDescriptorSetBinding_FragDiffuse = MaterialDescriptorSetBinding_FragDiffuse (1)
+
+ok, this is the fix
+		bindings.AddSamplerLayouts(MaterialDescriptorSetBinding_FragDiffuse, /*MaxMaterialSamplers_Frag*/1, VK_SHADER_STAGE_FRAGMENT_BIT);
+so i'm using a fixed DescriptorSetLayout (m_materialDescriptorSetLayout), and the diffuse layout i'm adding has a descriptor count of 2 but i only set 1, we get a moan
+but tbh, why do i want more than one descriptor for a single binding index
+
+
+fix some errors, some other wip
+
+- shader.frag: remove reference to second texture
+- shader.vert: remove MODEL_MATRIX_IN_PUSH_CONSTANTS
+- Text.cpp: start sorting out material/state usage
+- Device_DX11.cpp: comment
+- Buffer: add m_size, we need this to update the buffer later
+- Image: fix so TransitionImageLayout() can update depthstencils
+- Device_Vulkan.cpp: 
+  - stub m_stagingBuffer
+  - fix so TransitionImageLayout() can update depthstencils
+  - fix descriptor setup
+  - remove m_tempMaterial <<<
+  - move Map/Unmap(VertexBuffer*) out
+- Device_VulkanBuffer: 
+  - fix accidental hardcoded Usage
+  - add skeletal Map() implementation
+  - stub some Text calls

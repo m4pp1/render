@@ -58,6 +58,9 @@ void Buffer::InitBase(LogicalDevice* logicalDevice, VkDeviceSize size, VkBufferU
 
 	// associate memory with buffer
 	VK_CHECK(vkBindBufferMemory(vkLogicalDevice, vkBuffer, vkMemory, 0));
+
+    // TODO: this is a fudge for map() tbh
+    m_size = size;
 }
 
 void Buffer::Done(LogicalDevice* logicalDevice)

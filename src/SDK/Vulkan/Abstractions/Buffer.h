@@ -30,4 +30,5 @@ struct Buffer
 
 	VkBuffer		vkBuffer;
 	VkDeviceMemory	vkMemory;
+    VkDeviceSize    m_size;
 };

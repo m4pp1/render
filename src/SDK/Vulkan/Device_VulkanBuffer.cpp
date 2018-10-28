@@ -2,6 +2,7 @@
 #include "Device.h"
 #include "Buffer/VertexBuffer.h"
 #include "Buffer/IndexBuffer.h"
+#include "SDK/Vulkan/Abstractions/LogicalDevice.h"
 #include "SDK/Vulkan/Abstractions/CommandBuffer.h"
 
 class VulkanGenericBuffer
@@ -10,7 +11,7 @@ public:
 	VulkanGenericBuffer(LogicalDevice* logicalDevice, CommandBuffer* tempCommandBuffer, const ResourceName& debugName, const void* data, const UINT structSize, const UINT num, const VkBufferUsageFlagBits usage)
 	{
 		size_t bufferSize = structSize * num;
-		m_buffer.Init(logicalDevice, tempCommandBuffer, data, bufferSize, VK_BUFFER_USAGE_VERTEX_BUFFER_BIT);
+		m_buffer.Init(logicalDevice, tempCommandBuffer, data, bufferSize, usage);
 	}
 	~VulkanGenericBuffer()
 	{
@@ -95,3 +96,27 @@ void Device::SetIndexBuffer(IndexBuffer* indexBuffer)
 	m_currCommandBuffer->BindIndexBuffer(deviceIndexBuffer->m_buffer.vkBuffer, VK_INDEX_TYPE_UINT32);
 }
 
+// bodged together from bits in Buffer
+void* Device::Map(VertexBuffer* vertexBuffer)
+{
+    VulkanVertexBuffer* deviceVertexBuffer = (VulkanVertexBuffer*)vertexBuffer;
+
+    assert(m_stagingBuffer.vkBuffer == nullptr); // can only map() a single buffer with this weird approach
+
+    m_stagingBuffer.InitBase(m_logicalDevice, deviceVertexBuffer->m_buffer.m_size, VK_BUFFER_USAGE_TRANSFER_SRC_BIT, VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT);
+
+    return m_stagingBuffer.Map(m_logicalDevice->GetDevice(), 0, deviceVertexBuffer->m_buffer.m_size);
+}
+
+void Device::Unmap(VertexBuffer* vertexBuffer)
+{
+    VulkanVertexBuffer* deviceVertexBuffer = (VulkanVertexBuffer*)vertexBuffer;
+
+    assert(m_stagingBuffer.vkBuffer != nullptr);
+
+    m_stagingBuffer.Unmap(m_logicalDevice->GetDevice());
+    m_stagingBuffer.Copy(m_tempCommandBuffer, m_logicalDevice, m_stagingBuffer, deviceVertexBuffer->m_buffer, deviceVertexBuffer->m_buffer.m_size);
+
+    m_stagingBuffer.Done(m_logicalDevice);
+    m_stagingBuffer.vkBuffer = nullptr;
+}
