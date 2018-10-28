@@ -1,6 +1,9 @@
 #include "stdafx.h"
 #include "Device.h"
 #include "State/PipelineState.h"
+#include "State/RasteriserState.h"
+#include "State/DepthStencilState.h"
+#include "State/BlendState.h"
 #include "System/FileSystem.h"
 #include "SDK/Vulkan/Abstractions/LogicalDevice.h"
 #include "SDK/Vulkan/Abstractions/SwapChain.h"
@@ -219,8 +222,17 @@ private:
 		rasterizationState.polygonMode = VK_POLYGON_MODE_FILL; // VK_POLYGON_MODE_LINE for wireframe (needs wideLines)
 		rasterizationState.lineWidth = 1.0f;
 
-		rasterizationState.cullMode = VK_CULL_MODE_BACK_BIT;
-		rasterizationState.frontFace = VK_FRONT_FACE_COUNTER_CLOCKWISE;
+        if (rasterizationSetup.m_cullMode == CullMode_None)
+        {
+            rasterizationState.cullMode = VK_CULL_MODE_NONE;
+            rasterizationState.frontFace = VK_FRONT_FACE_COUNTER_CLOCKWISE;
+        }
+        else
+        {
+            // TODO: CullMode_Back
+            rasterizationState.cullMode = VK_CULL_MODE_BACK_BIT;
+            rasterizationState.frontFace = VK_FRONT_FACE_COUNTER_CLOCKWISE;
+        }
 
 		rasterizationState.depthBiasEnable = VK_FALSE;
 		rasterizationState.depthBiasConstantFactor = 0.0f; // Optional

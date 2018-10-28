@@ -8,24 +8,49 @@
 class VulkanGenericBuffer
 {
 public:
-	VulkanGenericBuffer(LogicalDevice* logicalDevice, CommandBuffer* tempCommandBuffer, const ResourceName& debugName, const void* data, const UINT structSize, const UINT num, const VkBufferUsageFlagBits usage)
+	VulkanGenericBuffer(LogicalDevice* logicalDevice, CommandBuffer* tempCommandBuffer, const ResourceName& debugName, const void* data, const UINT structSize, const UINT num, const VkBufferUsageFlagBits usage, const bool isDynamic)
+        : m_isDynamic(isDynamic)
 	{
 		size_t bufferSize = structSize * num;
+
+        if (m_isDynamic)
+            m_stagingBuffer.InitBase(logicalDevice, bufferSize, VK_BUFFER_USAGE_TRANSFER_SRC_BIT, VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT);
+
 		m_buffer.Init(logicalDevice, tempCommandBuffer, data, bufferSize, usage);
 	}
+
 	~VulkanGenericBuffer()
 	{
 		m_buffer.Done(Device::sm_device->m_logicalDevice);
-	}
 
-	Buffer m_buffer;
+        if (m_isDynamic)
+            m_stagingBuffer.Done(Device::sm_device->m_logicalDevice);
+    }
+
+    void* Map(LogicalDevice* logicalDevice)
+    {
+        assert(m_isDynamic);
+
+        return m_stagingBuffer.Map(logicalDevice->GetDevice(), 0, m_stagingBuffer.m_size);
+    }
+
+    void Unmap(LogicalDevice* logicalDevice, CommandBuffer* tempCommandBuffer)
+    {
+        assert(m_isDynamic);
+
+        m_stagingBuffer.Unmap(logicalDevice->GetDevice());
+        m_stagingBuffer.Copy(tempCommandBuffer, logicalDevice, m_stagingBuffer, m_buffer, m_buffer.m_size);
+    }
+
+    Buffer m_buffer, m_stagingBuffer;
+    bool m_isDynamic;
 };
 
 class VulkanVertexBuffer : public VertexBuffer, public VulkanGenericBuffer
 {
 public:
-	VulkanVertexBuffer(LogicalDevice* logicalDevice, CommandBuffer* tempCommandBuffer, const ResourceName& debugName, const void* data, const UINT structSize, const UINT num)
-		: VulkanGenericBuffer(logicalDevice, tempCommandBuffer, debugName, data, structSize, num, VK_BUFFER_USAGE_VERTEX_BUFFER_BIT)
+	VulkanVertexBuffer(LogicalDevice* logicalDevice, CommandBuffer* tempCommandBuffer, const ResourceName& debugName, const void* data, const UINT structSize, const UINT num, const bool isDynamic)
+		: VulkanGenericBuffer(logicalDevice, tempCommandBuffer, debugName, data, structSize, num, VK_BUFFER_USAGE_VERTEX_BUFFER_BIT, isDynamic)
 	{
 	}
 };
@@ -33,8 +58,8 @@ public:
 class VulkanIndexBuffer : public IndexBuffer, public VulkanGenericBuffer
 {
 public:
-	VulkanIndexBuffer(LogicalDevice* logicalDevice, CommandBuffer* tempCommandBuffer, const ResourceName& debugName, const void* data, const UINT structSize, const UINT num)
-		: VulkanGenericBuffer(logicalDevice, tempCommandBuffer, debugName, data, structSize, num, VK_BUFFER_USAGE_INDEX_BUFFER_BIT)
+	VulkanIndexBuffer(LogicalDevice* logicalDevice, CommandBuffer* tempCommandBuffer, const ResourceName& debugName, const void* data, const UINT structSize, const UINT num, const bool isDynamic)
+		: VulkanGenericBuffer(logicalDevice, tempCommandBuffer, debugName, data, structSize, num, VK_BUFFER_USAGE_INDEX_BUFFER_BIT, isDynamic)
 	{
 	}
 };
@@ -48,7 +73,8 @@ VertexBuffer* Device::CreateVertexBuffer(const ResourceName& debugName, const vo
 		debugName,
 		data,
 		structSize,
-		num);
+		num,
+        isDynamic);
 }
 
 IndexBuffer* Device::CreateIndexBuffer(const ResourceName& debugName, const void* data, const UINT num)
@@ -60,7 +86,8 @@ IndexBuffer* Device::CreateIndexBuffer(const ResourceName& debugName, const void
 		debugName,
 		data,
 		(UINT)sizeof(UINT32),
-		num);
+		num,
+        false);
 }
 
 void Device::SetVertexBuffer(VertexBuffer* vertexBuffer)
@@ -101,22 +128,16 @@ void* Device::Map(VertexBuffer* vertexBuffer)
 {
     VulkanVertexBuffer* deviceVertexBuffer = (VulkanVertexBuffer*)vertexBuffer;
 
-    assert(m_stagingBuffer.vkBuffer == nullptr); // can only map() a single buffer with this weird approach
+    //assert(m_stagingBuffer.vkBuffer == nullptr); // can only map() a single buffer with this weird approach
 
-    m_stagingBuffer.InitBase(m_logicalDevice, deviceVertexBuffer->m_buffer.m_size, VK_BUFFER_USAGE_TRANSFER_SRC_BIT, VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT);
-
-    return m_stagingBuffer.Map(m_logicalDevice->GetDevice(), 0, deviceVertexBuffer->m_buffer.m_size);
+    return deviceVertexBuffer->Map(m_logicalDevice);
 }
 
 void Device::Unmap(VertexBuffer* vertexBuffer)
 {
     VulkanVertexBuffer* deviceVertexBuffer = (VulkanVertexBuffer*)vertexBuffer;
 
-    assert(m_stagingBuffer.vkBuffer != nullptr);
+    //assert(m_stagingBuffer.vkBuffer != nullptr);
 
-    m_stagingBuffer.Unmap(m_logicalDevice->GetDevice());
-    m_stagingBuffer.Copy(m_tempCommandBuffer, m_logicalDevice, m_stagingBuffer, deviceVertexBuffer->m_buffer, deviceVertexBuffer->m_buffer.m_size);
-
-    m_stagingBuffer.Done(m_logicalDevice);
-    m_stagingBuffer.vkBuffer = nullptr;
+    deviceVertexBuffer->Unmap(m_logicalDevice, m_tempCommandBuffer);
 }

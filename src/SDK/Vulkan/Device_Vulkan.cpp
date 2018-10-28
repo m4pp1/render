@@ -115,14 +115,14 @@ Device::Device(HWND hWnd, const unsigned int width, const unsigned int height, c
 	m_frameViewVars = &m_defaultViewVars; // startup fudge
 */
 
-    ///Text::Init(this); // TODO: move to common code
+    Text::Init(this); // TODO: move to common code
 }
 
 Device::~Device()
 {
 	vkDeviceWaitIdle(m_logicalDevice->GetDevice());
 
-    ///Text::Done(); // TODO: move to common code
+    Text::Done(); // TODO: move to common code
 
 	DoneCommon();
 

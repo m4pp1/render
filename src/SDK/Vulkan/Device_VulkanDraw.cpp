@@ -97,7 +97,7 @@ void Device::BeginView(ViewVars* customViewVars)
 
 	Line::BeginFrame();
 	Locators::BeginFrame();*/
-	///Text::BeginFrame(); // TODO: should be BeginView?
+	Text::BeginFrame(); // TODO: should be BeginView?
 	/*Sphere::BeginFrame();*/
 }
 
@@ -143,7 +143,7 @@ void Device::Present()
 
 	Line::RenderAll();
 	Locators::RenderAll();*/
-	///Text::RenderAll();
+	Text::RenderAll();
 
 	/*PushRasteriserState(m_wireframeRasteriserState);
 	Sphere::RenderAll();

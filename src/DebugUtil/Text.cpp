@@ -123,8 +123,8 @@ namespace Text
                 *ind++ = (quad + 2);
                 // second tri: 123
                 *ind++ = (quad + 1);
-                *ind++ = (quad + 2);
                 *ind++ = (quad + 3);
+                *ind++ = (quad + 2);
             }
 
             g_indexBuffer = device->CreateIndexBuffer(ResourceName("textIB"), &indices, MaxIndices);
@@ -141,7 +141,7 @@ namespace Text
         /*g_depthStencilState = device->CreateDepthStencilState(ResourceName("textDSS"), dsStateSetup);*/
 
         RasteriserStateSetup rasteriserStateSetup;
-        rasteriserStateSetup.m_cullMode = CullMode_None; // TODO: fixme - this shouldn't be necessary
+        //rasteriserStateSetup.m_cullMode = CullMode_None; // TODO: fixme - this shouldn't be necessary. 'second tri' order is wrong somehow
         /*g_rasteriserState = device->CreateRasteriserState(ResourceName("textRS"), rasteriserStateSetup);*/
         g_pipelineState = device->CreatePipelineState(
             vertexSetup,
@@ -261,8 +261,8 @@ namespace Text
         g_device->SetMaterial(g_material);
         g_device->SetTopology(Device::Topology_TriList);
 
-        g_device->SetVertexShader(g_vertexShader);
-        g_device->SetPixelShader(g_pixelShader);
+        /*g_device->SetVertexShader(g_vertexShader);
+        g_device->SetPixelShader(g_pixelShader);*/
         g_device->SetVertexBuffer(g_vertexBuffer);
         g_device->SetIndexBuffer(g_indexBuffer);
 

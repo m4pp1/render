@@ -496,7 +496,7 @@ so i'm using a fixed DescriptorSetLayout (m_materialDescriptorSetLayout), and th
 but tbh, why do i want more than one descriptor for a single binding index
 
 
-fix some errors, some other wip
+fix some errors, Text wip
 
 - shader.frag: remove reference to second texture
 - shader.vert: remove MODEL_MATRIX_IN_PUSH_CONSTANTS
@@ -514,3 +514,22 @@ fix some errors, some other wip
   - fix accidental hardcoded Usage
   - add skeletal Map() implementation
   - stub some Text calls
+
+###
+
+Text: 
+- (startup error) declares colour semantic, but then doesn't use it in the vertex shader
+- dtor: Invalidating a command buffer that's currently being recorded: 0x21c87182fc8.
+- should be rendered without some xform
+- Map/Unmap() are working, but noisy
+x only half the text is visible, i think this is why i have set cullmode
+  x fixed cull mode
+  x fixed tri order
+x text isn't updating for some reason. map() only working once?
+  - should i have 3 vertex buffers? one per swapChainIndex?
+  - maybe creating vertex buffers on the fly is bad?
+    it does sounds kinda bad
+
+NO_WORLD_VIEW_PROJECTION_TRANSFORM
+- dynamic shader compilation?
+- just clear a matric?
