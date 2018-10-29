@@ -302,23 +302,45 @@ private:
 	{
 		m_colorBlendAttachment = {};
 		m_colorBlendAttachment.colorWriteMask = VK_COLOR_COMPONENT_R_BIT | VK_COLOR_COMPONENT_G_BIT | VK_COLOR_COMPONENT_B_BIT | VK_COLOR_COMPONENT_A_BIT;
-		m_colorBlendAttachment.blendEnable = VK_FALSE;
-		m_colorBlendAttachment.srcColorBlendFactor = VK_BLEND_FACTOR_ONE; // Optional
-		m_colorBlendAttachment.dstColorBlendFactor = VK_BLEND_FACTOR_ZERO; // Optional
-		m_colorBlendAttachment.colorBlendOp = VK_BLEND_OP_ADD; // Optional
-		m_colorBlendAttachment.srcAlphaBlendFactor = VK_BLEND_FACTOR_ONE; // Optional
-		m_colorBlendAttachment.dstAlphaBlendFactor = VK_BLEND_FACTOR_ZERO; // Optional
-		m_colorBlendAttachment.alphaBlendOp = VK_BLEND_OP_ADD; // Optional
+		m_colorBlendAttachment.blendEnable = blend.AlphaBlend || blend.AdditiveBlend;
+
+        if (blend.AlphaBlend)
+        {
+            m_colorBlendAttachment.srcColorBlendFactor =    VK_BLEND_FACTOR_SRC_ALPHA;
+            m_colorBlendAttachment.dstColorBlendFactor =    VK_BLEND_FACTOR_ONE_MINUS_SRC_ALPHA;
+            m_colorBlendAttachment.colorBlendOp =           VK_BLEND_OP_ADD;
+            m_colorBlendAttachment.srcAlphaBlendFactor =    VK_BLEND_FACTOR_ONE;    // dx: zero?
+            m_colorBlendAttachment.dstAlphaBlendFactor =    VK_BLEND_FACTOR_ZERO;   // dx: one?
+            m_colorBlendAttachment.alphaBlendOp =           VK_BLEND_OP_ADD;
+        }
+        else if (blend.AdditiveBlend)
+        {
+            m_colorBlendAttachment.srcColorBlendFactor =    VK_BLEND_FACTOR_ONE;
+            m_colorBlendAttachment.dstColorBlendFactor =    VK_BLEND_FACTOR_ONE;
+            m_colorBlendAttachment.colorBlendOp =           VK_BLEND_OP_ADD;
+            m_colorBlendAttachment.srcAlphaBlendFactor =    VK_BLEND_FACTOR_ONE;    // dx: zero?
+            m_colorBlendAttachment.dstAlphaBlendFactor =    VK_BLEND_FACTOR_ZERO;   // dx: one?
+            m_colorBlendAttachment.alphaBlendOp =           VK_BLEND_OP_ADD;
+        }
+        else
+        {
+            m_colorBlendAttachment.srcColorBlendFactor =    VK_BLEND_FACTOR_ONE;
+            m_colorBlendAttachment.dstColorBlendFactor =    VK_BLEND_FACTOR_ZERO;
+            m_colorBlendAttachment.colorBlendOp =           VK_BLEND_OP_ADD;
+            m_colorBlendAttachment.srcAlphaBlendFactor =    VK_BLEND_FACTOR_ONE;
+            m_colorBlendAttachment.dstAlphaBlendFactor =    VK_BLEND_FACTOR_ZERO;
+            m_colorBlendAttachment.alphaBlendOp =           VK_BLEND_OP_ADD;
+        }
 
 		colourBlending.sType = VK_STRUCTURE_TYPE_PIPELINE_COLOR_BLEND_STATE_CREATE_INFO;
 		colourBlending.logicOpEnable = VK_FALSE;
 		colourBlending.logicOp = VK_LOGIC_OP_COPY; // Optional
 		colourBlending.attachmentCount = 1;
 		colourBlending.pAttachments = &m_colorBlendAttachment;
-		colourBlending.blendConstants[0] = 0.0f; // Optional
-		colourBlending.blendConstants[1] = 0.0f; // Optional
-		colourBlending.blendConstants[2] = 0.0f; // Optional
-		colourBlending.blendConstants[3] = 0.0f; // Optional
+		colourBlending.blendConstants[0] = 1.0f; // Optional
+		colourBlending.blendConstants[1] = 1.0f; // Optional
+		colourBlending.blendConstants[2] = 1.0f; // Optional
+		colourBlending.blendConstants[3] = 1.0f; // Optional
 	}
 
 	void PopulateDepthStencilState(

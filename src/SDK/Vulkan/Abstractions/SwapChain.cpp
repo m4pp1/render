@@ -119,7 +119,7 @@ void SwapChain::InitSwapChain()
 	createInfo.imageArrayLayers = 1; // 2 for stereo
 	createInfo.imageUsage = VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT; // VK_IMAGE_USAGE_TRANSFER_DST_BIT for post-processing
 
-																	// we only support a single queue (m_graphicsAndPresentQueue), so don't bother with VK_SHARING_MODE_CONCURRENT fallback
+    // we only support a single queue (m_graphicsAndPresentQueue), so don't bother with VK_SHARING_MODE_CONCURRENT fallback
 	createInfo.imageSharingMode = VK_SHARING_MODE_EXCLUSIVE;
 	createInfo.queueFamilyIndexCount = 0; // Optional
 	createInfo.pQueueFamilyIndices = nullptr; // Optional

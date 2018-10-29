@@ -14,5 +14,5 @@ void main()
 {
 	//outColor = vec4(fragColor, 1.0);
     //outColor = vec4(fragTexCoord, 0.0, 1.0);
-	outColor = vec4(fragColor * texture(diffuseSampler, fragTexCoord).rgb, 1.0f);
+	outColor = vec4(fragColor,1.0f) * texture(diffuseSampler, fragTexCoord);
 }
