@@ -91,7 +91,7 @@ Material* AssImpLoadMaterial(aiMaterial* data, const std::string& name, const Re
             cullMode = (isTwoSided != 0) ? CullMode_None : CullMode_Back;
         else
             cullMode = CullMode_None;
-		// ^^ MAT_TODO: idk how to get this out, needs to be in a pipeline
+		// ^^ MAT_TODO: see cullmode comment in AssImpMeshLoader
 
 		GenericMaterialVertexConstantBufferData vertData;
 		GenericMaterialPixelConstantBufferData fragData;

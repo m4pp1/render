@@ -293,7 +293,7 @@ Mesh* AssImpLoadMesh(const struct aiMesh* mesh, const ResourceParams& params, co
         }
     }
 
-    RasteriserStateSetup rasteriserStateSetup; // MAT_TODO: something with cull mode (from material?)
+    RasteriserStateSetup rasteriserStateSetup; // MAT_TODO: read cull mode from srcMaterial (not our Material itself, which is shared)
     DepthStencilStateSetup depthStencilStateSetup;
     BlendStateSetup blendStateSetup;
     PipelineState* pipelineState = device->CreatePipelineState(
