@@ -21,18 +21,20 @@ public:
 
 		m_descriptorSet.Init(vkLogicalDevice, device->m_materialDescriptorSetLayout.Get(), device->m_materialDescriptorPool.Get(), numSwapIndex);
 
+        if (setup.m_numFragUniformBytes)
+        {
+            // TODO: possibly we should make this handle null and init to 0
+            // TODO: should we have a uniform buffer per swap index?
+            m_fragUniformBuffer.Init(logicalDevice, device->m_tempCommandBuffer, setup.m_fragUniformBytes, setup.m_numFragUniformBytes, VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT);
+        }
+
 		for (size_t swapIndex = 0; swapIndex < numSwapIndex; ++swapIndex)
 		{
 			DescriptorSet::DescriptorWrites descriptorWrites(m_descriptorSet.Get(swapIndex));
 			// for DescriptorSet indices, see setup of m_materialDescriptorSetLayout in Device::InitDescriptorSetLayout()
 
 			if (setup.m_numFragUniformBytes)
-			{
-				// TODO: possibly we should make this handle null and init to 0
-				m_fragUniformBuffer.Init(logicalDevice, device->m_tempCommandBuffer, setup.m_fragUniformBytes, setup.m_numFragUniformBytes, VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT);
-
 				descriptorWrites.SetUniformBuffer(Device::MaterialDescriptorSetBinding_FragMaterialUniforms, m_fragUniformBuffer.vkBuffer, 0, setup.m_numFragUniformBytes);
-			}
 
 			// TODO: m_vertTextures
 
@@ -59,6 +61,8 @@ public:
 	}
 	~VulkanMaterial()
 	{
+        m_fragUniformBuffer.Done(Device::sm_device->m_logicalDevice);
+
 		for (std::vector<TextureSlot>::iterator iter = m_slots.begin(); iter != m_slots.end(); ++iter)
 		{
 			delete iter->m_sampler;

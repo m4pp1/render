@@ -629,3 +629,43 @@ but if i do call Present() then Submit() returns
 	which calls vkGetPhysicalDeviceSurfaceCapabilitiesKHR()
 	which returned
 	 		result	VK_ERROR_SURFACE_LOST_KHR (-1000000000)	VkResult
+
+###
+
+OBJ ERROR : For device 0x179f221b180, DeviceMemory object 0x51 has not been destroyed. The Vulkan spec states: All child objects created on device must have been destroyed prior to destroying device (https://www.khronos.org/registry/vulkan/specs/1.1-extensions/html/vkspec.html#VUID-vkDestroyDevice-device-00378)
+LEAK! see previous line for resource, see below for callstack
+  @00007ffcd9cde596 ???
+  @00007ffcd9ce0293 ???
+  @00007ffcd9c7604d ???
+  @00007ffcd9c91c1d ???
+  @00007ffccf0bda8a ???
+  @00007ffcc71da768 ???
+  @00007ff77ec040e0 LogicalDevice::Alloc (c:\src\render\src\sdk\vulkan\abstractions\logicaldevice.cpp#113)
+  @00007ff77ebc13b0 Buffer::InitBase (c:\src\render\src\sdk\vulkan\abstractions\buffer.cpp#57)
+  @00007ff77ebc1250 Buffer::Init (c:\src\render\src\sdk\vulkan\abstractions\buffer.cpp#19)
+  @00007ff77ec42c90 VulkanMaterial::VulkanMaterial (c:\src\render\src\sdk\vulkan\device_vulkanmaterial.cpp#34)
+  @00007ff77ec44500 Device::CreateMaterial (c:\src\render\src\sdk\vulkan\device_vulkanmaterial.cpp#89)
+  @00007ff77eb8a450 MaterialManager::InternalAlloc (c:\src\render\src\material\materialmanager.cpp#50)
+  @00007ff77eb12a20 MaterialManager::Alloc (c:\src\render\src\material\materialmanager.h#15)
+  @00007ff77eb51c10 AssImpLoadMaterial (c:\src\render\src\loader\assimp\assimpmaterialloader.cpp#355)
+  @00007ff77eb5e8c0 RecursiveImport (c:\src\render\src\loader\assimp\assimpsceneloader.cpp#65)
+  @00007ff77eb5e8c0 RecursiveImport (c:\src\render\src\loader\assimp\assimpsceneloader.cpp#103)
+  @00007ff77eb5e240 AssImpLoadScene (c:\src\render\src\loader\assimp\assimpsceneloader.cpp#154)
+  @00007ff77eba9260 Resources::Load (c:\src\render\src\resources\resources.cpp#120)
+  @00007ff77ebbce80 Scene::Import (c:\src\render\src\scene\scene.cpp#110)
+  @00007ff77eb9d830 wWinMain (c:\src\render\src\render.cpp#412)
+  @00007ff77ec8e910 invoke_main (f:\dd\vctools\crt\vcstartup\src\startup\exe_common.inl#118)
+  @00007ff77ec8e6c0 __scrt_common_main_seh (f:\dd\vctools\crt\vcstartup\src\startup\exe_common.inl#253)
+  @00007ff77ec8e6a0 __scrt_common_main (f:\dd\vctools\crt\vcstartup\src\startup\exe_common.inl#296)
+  @00007ff77ec8e950 wWinMainCRTStartup (f:\dd\vctools\crt\vcstartup\src\startup\exe_wwinmain.cpp#17)
+  @00007ffd274a3020 BaseThreadInitThunk
+  @00007ffd296f1440 RtlUserThreadStart
+
+  	VulkanMaterial(const MaterialSetup& setup)
+			if (setup.m_numFragUniformBytes)
+			{
+				// TODO: possibly we should make this handle null and init to 0
+				m_fragUniformBuffer.Init(logicalDevice, device->m_tempCommandBuffer, setup.m_fragUniformBytes, setup.m_numFragUniformBytes, VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT);
+
+				descriptorWrites.SetUniformBuffer(Device::MaterialDescriptorSetBinding_FragMaterialUniforms, m_fragUniformBuffer.vkBuffer, 0, setup.m_numFragUniformBytes);
+			}
