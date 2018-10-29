@@ -1,5 +1,6 @@
 #version 450
 #extension GL_ARB_separate_shader_objects : enable
+#extension GL_GOOGLE_include_directive : enable
 
 out gl_PerVertex
 {
@@ -31,7 +32,12 @@ void main()
 {
 	mat4 model = pc.model;
 
+//#ifdef NO_WORLD_VIEW_PROJECTION_TRANSFORM
+//	gl_Position = vec4(inPosition, 1.0);
+//#else
 	gl_Position = ubo.proj * ubo.view * model * vec4(inPosition, 1.0);
+//#endif
+
 	fragColor = vec3(1,1,1);//inColor;
 	fragTexCoord = inTexCoord;
 }

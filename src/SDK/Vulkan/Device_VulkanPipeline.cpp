@@ -1,5 +1,6 @@
 #include "stdafx.h"
 #include "Device.h"
+#include "Shader/ShaderCodeSetup.h"
 #include "State/PipelineState.h"
 #include "State/RasteriserState.h"
 #include "State/DepthStencilState.h"
@@ -9,6 +10,9 @@
 #include "SDK/Vulkan/Abstractions/SwapChain.h"
 #include "SDK/Vulkan/Abstractions/CommandBuffer.h"
 #include "SDK/Vulkan/DeviceTypes/VulkanVertexLayout.h"
+#include "SDK/Vulkan/GLSLang/GLSLangCompiler.h"
+
+#define DYNAMIC_COMPILATION
 
 class VulkanPipelineState : public PipelineState
 {
@@ -120,13 +124,49 @@ private:
 		return buf;
 	}
 
+    std::string DefineToLine(const ShaderDefine& define)
+    {
+        return std::string("#define ") + define.name + " " + define.definition + "\n";
+    }
+
+    const char* ShaderDefineVectorToString(const ShaderDefineVector& shaderDefinesVector)
+    {
+        size_t numBytes = 0;
+        for (ShaderDefineVector::const_iterator iter = shaderDefinesVector.begin(); iter != shaderDefinesVector.end(); ++iter)
+            numBytes += DefineToLine(*iter).length();
+        numBytes++;
+
+        char* bytes = new char[numBytes], *c = bytes;
+        memset(bytes, 0x42, numBytes);
+        for (ShaderDefineVector::const_iterator iter = shaderDefinesVector.begin(); iter != shaderDefinesVector.end(); ++iter)
+        {
+            std::string line = DefineToLine(*iter).c_str();
+            size_t lineBytes = line.length();
+
+            memcpy(c, line.c_str(), lineBytes);
+            c += lineBytes;
+        }
+
+        *c = 0;
+        return bytes;
+    }
+
 	VkShaderModule CreateShaderModule(
 		VkDevice vkLogicalDevice,
-		const char* name)
+        const ShaderCodeSetup& shaderCodeSetup,
+		const char* filename)
 	{
-		size_t size;
+#ifdef DYNAMIC_COMPILATION
+        const char* definesString = ShaderDefineVectorToString(shaderCodeSetup.GetDefines());
+
+        const std::vector<unsigned int> bufferInts = CompileGLSL(filename, definesString);
+        char* buffer = (char*)bufferInts.data();
+        size_t size = bufferInts.size() * sizeof(unsigned int);
+#else
+        size_t size;
 		char* buffer = LoadFile(name, size);
 		assert(buffer);
+#endif
 
 		VkShaderModuleCreateInfo createInfo = {};
 		createInfo.sType = VK_STRUCTURE_TYPE_SHADER_MODULE_CREATE_INFO;
@@ -150,8 +190,13 @@ private:
 		VkShaderModule& fragShaderModule)
 	{
         FileSystem::PushCWD(FileSystem::GetAppDataPath()); // TODO: should only happen if path was forced, but that flag is long gone
-		vertShaderModule = CreateShaderModule(vkLogicalDevice, "shaders/vulkan-vert.spv");
+#ifdef DYNAMIC_COMPILATION
+        vertShaderModule = CreateShaderModule(vkLogicalDevice, vertexCodeSetup, "shaders/shader.vert");
+        fragShaderModule = CreateShaderModule(vkLogicalDevice, fragmentCodeSetup, "shaders/shader.frag");
+#else
+        vertShaderModule = CreateShaderModule(vkLogicalDevice, "shaders/vulkan-vert.spv");
 		fragShaderModule = CreateShaderModule(vkLogicalDevice, "shaders/vulkan-frag.spv");
+#endif
         FileSystem::PopCWD();
 
 		VkPipelineShaderStageCreateInfo vertShaderStageInfo = {};

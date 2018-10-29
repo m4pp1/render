@@ -170,6 +170,9 @@
     <Filter Include="Renderer\SDK\Vulkan\DeviceTypes">
       <UniqueIdentifier>{8732b3a5-0ebd-4cd7-85d1-d70befe99131}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Renderer\SDK\Vulkan\glslang">
+      <UniqueIdentifier>{f764bcd1-e6c5-483e-b9cd-9f63dea2c864}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <Text Include="ReadMe.txt" />
@@ -542,6 +545,9 @@
     </ClCompile>
     <ClCompile Include="src\SDK\Vulkan\Device_VulkanMaterial.cpp">
       <Filter>Renderer\SDK\Vulkan</Filter>
+    </ClCompile>
+    <ClCompile Include="src\SDK\Vulkan\glslang\GLSLangCompiler.cpp">
+      <Filter>Renderer\SDK\Vulkan\glslang</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
@@ -1151,6 +1157,9 @@
     </ClInclude>
     <ClInclude Include="src\SDK\Vulkan\DeviceTypes\VulkanVertexLayout.h">
       <Filter>Renderer\SDK\Vulkan\DeviceTypes</Filter>
+    </ClInclude>
+    <ClInclude Include="src\SDK\Vulkan\glslang\GLSLangCompiler.h">
+      <Filter>Renderer\SDK\Vulkan\glslang</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>

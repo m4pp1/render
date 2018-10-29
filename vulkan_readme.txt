@@ -533,3 +533,70 @@ x text isn't updating for some reason. map() only working once?
 NO_WORLD_VIEW_PROJECTION_TRANSFORM
 - dynamic shader compilation?
 - just clear a matric?
+
+###
+
+glslang
+	C:\VulkanSDK\1.1.85.0\glslang\README.md
+		Instead of building manually, you can also download the binaries for your
+		platform directly from the [master-tot release][master-tot-release] on GitHub.
+		Those binaries are automatically uploaded by the buildbots after successful
+		testing and they always reflect the current top of the tree of the master
+		branch.
+	https://github.com/KhronosGroup/glslang/releases
+		has the actual built releases they refer to
+		https://github.com/KhronosGroup/glslang/releases/download/master-tot/glslang-master-windows-x64-Release.zip
+		
+1>glslang.lib(ShaderLang.obj) : error LNK2038: mismatch detected for '_ITERATOR_DEBUG_LEVEL': value '0' doesn't match value '2' in VertexLayoutSetup.obj
+1>glslang.lib(ShaderLang.obj) : error LNK2038: mismatch detected for '	': value 'MD_DynamicRelease' doesn't match value 'MDd_DynamicDebug' in VertexLayoutSetup.obj
+
+my debug has: Multi-threaded Debug DLL (/MDd)		
+
+
+SPIRV_TOOLS_EXTRA_DEFINITIONS=/D_ITERATOR_DEBUG_LEVEL=0 # something like this mentioned in spirv-tools/README.md
+cmake $SOURCE_DIR -DCMAKE_INSTALL_PREFIX="$(pwd)/install" -G "Visual Studio 14 2015 Win64" -DCMAKE_C_FLAGS_DEBUG:INTERNAL="/MDd" -D_ITERATOR_DEBUG_LEVEL=2
+
+
+cmake --build . --config Debug --target install
+
+ngg, wut there's a build.md which looks simpler
+	To build glslang, do the following from a PowerShell command prompt:
+	```
+	PS > cd C:\VulkanSDK\<version>\glslang
+	PS > mkdir build
+	PS > cd build
+	PS > cmake -G "Visual Studio 12 Win64" ..		# changed to 14
+	```
+
+    void setEntryPoint(const char* entryPoint);
+
+            case 'D':
+                if (argv[0][2] == 0)
+                    Options |= EOptionReadHlsl;
+                else
+                    UserPreamble.addDef(getStringOperand("-D<macro> macro name"));
+                break;
+->
+    // #define...
+    void addDef(std::string def)
+    {
+        text.append("#define ");
+        fixLine(def);
+
+        Processes.push_back("D");
+        Processes.back().append(def);
+
+        // The first "=" needs to turn into a space
+        const size_t equal = def.find_first_of("=");
+        if (equal != def.npos)
+            def[equal] = ' ';
+
+        text.append(def);
+        text.append("\n");
+    }
+
+            if (UserPreamble.isSet())
+            shader->setPreamble(UserPreamble.get());
+
+        1234567890123456
+line = "#define FOO BAR\n"

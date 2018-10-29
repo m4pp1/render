@@ -581,6 +581,9 @@ void Device::InitGraphicsPipeline()
 	DepthStencilStateSetup depthStencilSetup;
 	BlendStateSetup blendSetup;
 
+    //vertShaderSetup.AddDefine("FOO", "BAR");
+    //vertShaderSetup.AddDefine("WOO", "YAY");
+
 	m_graphicsPipeline = CreatePipelineState(
 		vertShaderSetup,
 		fragShaderSetup,

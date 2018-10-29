@@ -36,6 +36,8 @@ public:
 
     bool HasDefine(const std::string& name) const;
 
+    ShaderDefineVector GetDefines() const { return m_defines; }
+
 protected:
     const ShaderType m_type;
     std::string m_file;
