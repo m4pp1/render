@@ -38,9 +38,12 @@ void Device::StubDrawBegin()
 		m_tempMaterialDescriptorSet.Get(imageIndex)*/);
 }
 
-void Device::StubDrawEnd()
+void Device::StubDrawEnd(bool isQuitting)
 {
 	EndRecordCommandBuffer(m_currCommandBuffer);
+
+    if (isQuitting)
+        return; // abort before the submit, it'll just fail anyway
 
 	VkResult result = m_swapChain->Submit(m_acquiredImageIndex, m_currCommandBuffer->Get());
 
@@ -106,7 +109,7 @@ void Device::EndView()
 
 }
 
-void Device::Present()
+void Device::Present(bool isQuitting)
 {
 	/*
 	#ifdef NDEBUG
@@ -159,6 +162,6 @@ void Device::Present()
 	#endif
 	*/
 
-    StubDrawEnd();
+    StubDrawEnd(isQuitting);
 }
 

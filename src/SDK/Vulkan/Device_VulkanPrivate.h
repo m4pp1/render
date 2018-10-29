@@ -7,7 +7,7 @@ friend class VulkanTextureSampler;
 friend class VulkanMaterial;
 
 void StubDrawBegin();
-void StubDrawEnd();
+void StubDrawEnd(bool isQuitting);
 void UpdateUniformBuffers(uint32_t currentImage);
 
 void InitSwapChain();

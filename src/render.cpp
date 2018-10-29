@@ -575,8 +575,7 @@ redo:
             CameraInput::DebugRender(&device);
 
 			// apply postprocessing, then present
-			if (!quit)
-				device.Present();
+			device.Present(quit);
 
             #ifdef TERRAIN_TEST
             //device.PopDebugEvent();

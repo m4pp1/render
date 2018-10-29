@@ -520,8 +520,8 @@ fix some errors, Text wip
 Text: 
 - (startup error) declares colour semantic, but then doesn't use it in the vertex shader
 - dtor: Invalidating a command buffer that's currently being recorded: 0x21c87182fc8.
-- should be rendered without some xform
-- Map/Unmap() are working, but noisy
+x should be rendered without some xform
+x Map/Unmap() are working, but noisy
 x only half the text is visible, i think this is why i have set cullmode
   x fixed cull mode
   x fixed tri order
@@ -608,3 +608,24 @@ k, back to test
 - pc is identity
 
 shader is still doing xform, so i must have forgotten to change that :P
+- ah, text may actually be upside down and back to font (ie. last row/col of matrix wrong)
+
+###
+
+Vertex attribute at location 8 not consumed by vertex shader
+Assertion failed!
+
+
+
+Invalidating a command buffer that's currently being recorded: 0x1ccc6943df8.
+
+	m_swapChain->NextFrame();
+	m_currCommandBuffer = nullptr;
+
+seems to happen because i haven't called Present()
+but if i do call Present() then Submit() returns
+	result = VK_ERROR_OUT_OF_DATE_KHR (-1000001004)
+	and tries to RecreateSwapChain
+	which calls vkGetPhysicalDeviceSurfaceCapabilitiesKHR()
+	which returned
+	 		result	VK_ERROR_SURFACE_LOST_KHR (-1000000000)	VkResult

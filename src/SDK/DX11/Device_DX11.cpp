@@ -2190,7 +2190,7 @@ void Device::EndView()
 {
 }
 
-void Device::Present()
+void Device::Present(bool isQuitting)
 {
     #ifdef NDEBUG
     #else
