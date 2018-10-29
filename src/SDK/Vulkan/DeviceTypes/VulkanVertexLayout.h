@@ -8,13 +8,13 @@ const int VulkanLayout_MaxTexCoord = 8;
 
 enum EVulkanLocation
 {
-    EVulkanLayout_Position,
-    EVulkanLayout_Normal,
-    EVulkanLayout_BiNormal,
-    EVulkanLayout_Tangent,
-    EVulkanLayout_BlendIndices,
-    EVulkanLayout_BlendWeight,
-    EVulkanLayout_ColourBase    = 8,
+    EVulkanLayout_Position,             // 0
+    EVulkanLayout_Normal,               // 1
+    EVulkanLayout_BiNormal,             // 2
+    EVulkanLayout_Tangent,              // 3
+    EVulkanLayout_BlendIndices,         // 4
+    EVulkanLayout_BlendWeight,          // 5
+    EVulkanLayout_ColourBase    = 8,    // 8
     EVulkanLayout_TexCoordBase  = /*16*/ EVulkanLayout_ColourBase + VulkanLayout_MaxColours,
 };
 

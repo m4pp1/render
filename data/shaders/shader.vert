@@ -9,11 +9,12 @@ out gl_PerVertex
 
 // for localtion indices, see EVulkanLocation in VulkanVertexLayout.h
 layout(location = 0) in vec3 inPosition;
-//layout(location = 1) in vec3 inColor;
-//layout(location = 2) in vec2 inTexCoord;
+#ifdef VERTEX_COLOURS
+layout(location = 8) in vec4 inColor;
+#endif
 layout(location = 12) in vec2 inTexCoord;
 
-layout(location = 0) out vec3 fragColor;
+layout(location = 0) out vec4 fragColor;
 layout(location = 1) out vec2 fragTexCoord;
 
 layout(push_constant) uniform pushConstants
@@ -46,6 +47,11 @@ void main()
 	gl_Position = ubo.proj * ubo.view * model * vec4(inPosition, 1.0);
 #endif
 
-	fragColor = vec3(1,1,1);//inColor;
+#ifdef VERTEX_COLOURS
+	fragColor = inColor;
+#else
+	fragColor = vec4(1,1,1,1);
+#endif
+
 	fragTexCoord = inTexCoord;
 }
