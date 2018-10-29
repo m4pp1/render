@@ -3,7 +3,7 @@
 #include "Buffer/VertexLayout.h"
 #include "Buffer/VertexLayoutSetup.h"
 
-const int VulkanLayout_MaxColours = 8;
+const int VulkanLayout_MaxColours = 4; // renderdoc seems to freak out when EVulkanLayout_TexCoordBase gives numbers >= 16
 const int VulkanLayout_MaxTexCoord = 8;
 
 enum EVulkanLocation
