@@ -600,3 +600,11 @@ ngg, wut there's a build.md which looks simpler
 
         1234567890123456
 line = "#define FOO BAR\n"
+
+###
+
+k, back to test
+- view and proj clearly have data in
+- pc is identity
+
+shader is still doing xform, so i must have forgotten to change that :P

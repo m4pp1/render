@@ -32,11 +32,19 @@ void main()
 {
 	mat4 model = pc.model;
 
-//#ifdef NO_WORLD_VIEW_PROJECTION_TRANSFORM
-//	gl_Position = vec4(inPosition, 1.0);
-//#else
+#ifdef NO_WORLD_VIEW_PROJECTION_TRANSFORM
+	mat4 fix = 
+	{
+		vec4(1,0,0,0),
+		vec4(0,-1,0,0),
+		vec4(0,0,1,0),
+		vec4(0,0,0,1)
+	};
+
+	gl_Position = fix * vec4(inPosition, 1.0);
+#else
 	gl_Position = ubo.proj * ubo.view * model * vec4(inPosition, 1.0);
-//#endif
+#endif
 
 	fragColor = vec3(1,1,1);//inColor;
 	fragTexCoord = inTexCoord;
