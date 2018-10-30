@@ -1279,10 +1279,10 @@
     </FxCompile>
   </ItemGroup>
   <ItemGroup>
-    <CustomBuild Include="data\shaders\shader.frag">
+    <CustomBuild Include="data\shaders\shader.frag.hlsl">
       <Filter>Shaders\VulkanStub</Filter>
     </CustomBuild>
-    <CustomBuild Include="data\shaders\shader.vert">
+    <CustomBuild Include="data\shaders\shader.vert.hlsl">
       <Filter>Shaders\VulkanStub</Filter>
     </CustomBuild>
   </ItemGroup>

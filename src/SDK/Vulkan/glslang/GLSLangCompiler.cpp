@@ -34,6 +34,8 @@
 #pragma comment(lib, "OSDependentd.lib")
 #pragma comment(lib, "OGLCompilerd.lib")
 
+#define FORCE_HLSL
+
 bool glslangInitialized;
 
 // TODO: reuse, exists elsewhere
@@ -91,7 +93,7 @@ EShLanguage GetShaderStage(const char* stage)
     }
 }
 
-const std::vector<unsigned int> CompileGLSL(const char* filename, const char* definesString)
+const std::vector<unsigned int> CompileGLSL(const char* filename, EShLanguage language, const char* definesString)
 {
     if (!glslangInitialized)
     {
@@ -107,24 +109,35 @@ const std::vector<unsigned int> CompileGLSL(const char* filename, const char* de
     const char* stage = GetSuffix(filename);
     assert(stage);
     stage++;
-    EShLanguage ShaderType = GetShaderStage(stage);
+    EShLanguage ShaderType = language;//GetShaderStage(stage);
 
     // glslang setup
     glslang::TShader Shader(ShaderType);
     Shader.setStringsWithLengths(&bytes, (int*)&fileSize, 1); // setStringsWithLengths() would avoid
     Shader.setPreamble(definesString);
+#ifdef FORCE_HLSL
+    Shader.setEntryPoint("main"); // TODO: crufty hardcode
+#endif
 
     int ClientInputSemanticsVersion = 100; // maps to, say, #define VULKAN 100
     glslang::EShTargetClientVersion VulkanClientVersion = glslang::EShTargetVulkan_1_0;
     glslang::EShTargetLanguageVersion TargetVersion = glslang::EShTargetSpv_1_0;
 
+#ifdef FORCE_HLSL
+    Shader.setEnvInput(glslang::EShSourceHlsl, ShaderType, glslang::EShClientVulkan, ClientInputSemanticsVersion);
+#else
     Shader.setEnvInput(glslang::EShSourceGlsl, ShaderType, glslang::EShClientVulkan, ClientInputSemanticsVersion);
+#endif
     Shader.setEnvClient(glslang::EShClientVulkan, VulkanClientVersion);
     Shader.setEnvTarget(glslang::EShTargetSpv, TargetVersion);
 
     TBuiltInResource Resources;
     Resources = glslang::DefaultTBuiltInResource;
+#ifdef FORCE_HLSL
+    EShMessages messages = (EShMessages)(EShMsgSpvRules | EShMsgVulkanRules | EShMsgReadHlsl);
+#else
     EShMessages messages = (EShMessages)(EShMsgSpvRules | EShMsgVulkanRules);
+#endif
 
     const int DefaultVersion = 100;
 

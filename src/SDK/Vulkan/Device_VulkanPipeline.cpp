@@ -13,6 +13,7 @@
 #include "SDK/Vulkan/GLSLang/GLSLangCompiler.h"
 
 #define DYNAMIC_COMPILATION
+#define DEBUG_WRITE_SPIRV
 
 class VulkanPipelineState : public PipelineState
 {
@@ -154,18 +155,28 @@ private:
 	VkShaderModule CreateShaderModule(
 		VkDevice vkLogicalDevice,
         const ShaderCodeSetup& shaderCodeSetup,
+        EShLanguage language,
 		const char* filename)
 	{
 #ifdef DYNAMIC_COMPILATION
         const char* definesString = ShaderDefineVectorToString(shaderCodeSetup.GetDefines());
 
-        const std::vector<unsigned int> bufferInts = CompileGLSL(filename, definesString);
+        const std::vector<unsigned int> bufferInts = CompileGLSL(filename, language, definesString);
         char* buffer = (char*)bufferInts.data();
         size_t size = bufferInts.size() * sizeof(unsigned int);
 #else
         size_t size;
-		char* buffer = LoadFile(name, size);
+		char* buffer = LoadFile(filename, size);
 		assert(buffer);
+#endif
+
+#ifdef DEBUG_WRITE_SPIRV
+        FILE* fout;
+        if (!fopen_s(&fout, "plap.bin", "wb"))
+        {
+            fwrite(buffer, size, 1, fout);
+            fclose(fout);
+        }
 #endif
 
 		VkShaderModuleCreateInfo createInfo = {};
@@ -191,11 +202,11 @@ private:
 	{
         FileSystem::PushCWD(FileSystem::GetAppDataPath()); // TODO: should only happen if path was forced, but that flag is long gone
 #ifdef DYNAMIC_COMPILATION
-        vertShaderModule = CreateShaderModule(vkLogicalDevice, vertexCodeSetup, "shaders/shader.vert");
-        fragShaderModule = CreateShaderModule(vkLogicalDevice, fragmentCodeSetup, "shaders/shader.frag");
+        vertShaderModule = CreateShaderModule(vkLogicalDevice, vertexCodeSetup, EShLangVertex, "shaders/shader.vert.hlsl");
+        fragShaderModule = CreateShaderModule(vkLogicalDevice, fragmentCodeSetup, EShLangFragment, "shaders/shader.frag.hlsl");
 #else
-        vertShaderModule = CreateShaderModule(vkLogicalDevice, "shaders/vulkan-vert.spv");
-		fragShaderModule = CreateShaderModule(vkLogicalDevice, "shaders/vulkan-frag.spv");
+        vertShaderModule = CreateShaderModule(vkLogicalDevice, vertexCodeSetup, EShLangVertex, "shaders/vulkan-vert.spv");
+		fragShaderModule = CreateShaderModule(vkLogicalDevice, fragmentCodeSetup, EShLangFragment, "shaders/vulkan-frag.spv");
 #endif
         FileSystem::PopCWD();
 

@@ -669,3 +669,320 @@ LEAK! see previous line for resource, see below for callstack
 
 				descriptorWrites.SetUniformBuffer(Device::MaterialDescriptorSetBinding_FragMaterialUniforms, m_fragUniformBuffer.vkBuffer, 0, setup.m_numFragUniformBytes);
 			}
+
+###
+
+https://www.khronos.org/assets/uploads/developers/library/2018-gdc-webgl-and-gltf/2-Vulkan-HLSL-There-and-Back-Again_Mar18.pdf
+	Two SPIR-V extensions
+	- SPV_GOOGLE_decorate_string
+	- OpDecorateStringGOOGLE - decorates variable with string
+	- OpMemberDecorateStringGOOGLE - decorate struct member with string
+	- SPV_GOOGLE_hlsl_functionality1
+	- HlslCounterBufferGOOGLE - link a counter buffer to a UAV resource that has an
+	associated counter
+	- HlslSemanticGOOGLE - decorate an input or output variable id with a string 		<<<
+	  representing semantic as defined in the HLSL source
+	  # next page shows practicle example of this, we can kinda see position tie up (though indices are weird)
+	  # i'm less even clear how the buffers are working
+yeah, they also advocate data is read by reflection (SPIRV-Reflect)	  
+you can get the offsets out! i guess Ali isn't yet
+yeah, they're visible on hte next page
+
+ok, my cbuffers i markup like this
+	cbuffer cbPerFrame : register(b0)
+	{
+	    // unused
+	};
+then i refer to them in code by enum
+    enum VertexConstantBufferID
+    {
+        VertexConstantBufferID_PerFrame,            // 0
+        VertexConstantBufferID_PerObjectGeneric,    // 1
+        VertexConstantBufferID_PerObjectMaterial,   // 2
+        VertexConstantBufferID_PerObjectBones,      // 3
+        VertexConstantBufferID_PostProcess,         // 4
+        VertexConstantBufferID_Reflection,          // 5
+    };
+and call SetVertexConstantBuffer()
+so if i can get it to mark these up, at least with the cb index
+though tbh: the shader only has a cbid
+yet in code, i'll have (binding, set)
+
+i'm /guessing/ from the code there that they are just counting up the bindings
+and since you can reflect the name, 
+then resolve the name into a (set, binding) in code
+you get the mapping done for you
+
+mostly i think i'd be happy with
+- try starting to use hlsl and see what's viable
+- maybe initially use markup on the attributes, with reflection later
+- markup the constant buffers (likely tbh they change anyway, kinda depends how push constants fit in)
+
+https://antiagainst.github.io/post/hlsl-for-vulkan-resources/
+
+decorate
+	https://antiagainst.github.io/post/hlsl-for-vulkan-semantic-strings-and-location-numbers/
+	hlsl_functionality1: Decorate
+
+hlsl mapping to vulkan
+	https://antiagainst.github.io/post/shader-toolchain-hlsl-in-vulkan/
+	https://github.com/Microsoft/DirectXShaderCompiler/blob/master/docs/SPIR-V.rst#hlsl-types
+
+-D enables hlsl parsing
+- doesn't like out
+- or location
+- or layout(push_constant)
+
+
+typedef enum {
+    EShSourceNone,
+    EShSourceGlsl,
+    EShSourceHlsl,
+} EShSource;                  // if EShLanguage were EShStage, this could be EShLanguage instead
+
+struct TInputLanguage {
+    EShSource languageFamily; // redundant information with other input, this one overrides when not EShSourceNone
+    EShLanguage stage;        // redundant information with other input, this one overrides when not EShSourceNone
+    EShClient dialect;
+    int dialectVersion;       // version of client's language definition, not the client (when not EShClientNone)
+};
+
+    void setEnvInput(EShSource lang, EShLanguage envStage, EShClient client, int version)
+    {
+        environment.input.languageFamily = lang;
+        environment.input.stage = envStage;
+        environment.input.dialect = client;
+        environment.input.dialectVersion = version;
+    }
+
+
+    if (Options & EOptionReadHlsl)
+        messages = (EShMessages)(messages | EShMsgReadHlsl);
+
+    if ((Options & EOptionReadHlsl) && !((Options & EOptionOutputPreprocessed) || (Options & EOptionSpv)))
+        Error("ERROR: HLSL requires SPIR-V code generation (or preprocessing only)");
+
+
+    if (Options & EOptionSpv)
+        messages = (EShMessages)(messages | EShMsgSpvRules);		# EOptionSpv (set by setVulkanSpv and setOpenGlSpv )
+    if (Options & EOptionVulkanRules)
+        messages = (EShMessages)(messages | EShMsgVulkanRules);		# EOptionVulkanRules (set by setVulkanSpv and setOpenGlSpv )
+setVulkanSpv() called if 
+- target-env is vulkan 1.0 or 1.0
+- -H
+- -V set (ours is!)
+
+okay, EShMsgReadHlsl was the key
+we've built some shaders
+idk if they will work on android etc atm
+
+
+OBJ[0x1a] : CREATE ShaderModule object 0x15
+OBJ[0x1b] : CREATE ShaderModule object 0x16
+No entrypoint found named `main` for stage VK_SHADER_STAGE_VERTEX_BIT.. 
+	The Vulkan spec states: pName must be the name of an OpEntryPoint in module with an execution model that matches stage 
+	(https://www.khronos.org/registry/vulkan/specs/1.1-extensions/html/vkspec.html#VUID-VkPipelineShaderStageCreateInfo-pName-00707)
+Assertion failed!
+
+Program: C:\src\render\x64\VulkanDebug\render.exe
+File: c:\src\render\src\sdk\vulkan\abstractions\instance.cpp
+Line: 200
+
+Expression: false
+
+For information on how your program can cause an assertion
+failure, see the Visual C++ documentation on asserts
+
+so in shader.vert.hlsl i have
+	gl_PerVertex main(VSInput input)
+and when i create the shader i specify
+		VkPipelineShaderStageCreateInfo vertShaderStageInfo = {};
+		vertShaderStageInfo.sType = VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO;
+		vertShaderStageInfo.stage = VK_SHADER_STAGE_VERTEX_BIT;
+		vertShaderStageInfo.module = vertShaderModule;
+		vertShaderStageInfo.pName = "main";
+
+https://www.khronos.org/assets/uploads/developers/library/2018-gdc-webgl-and-gltf/2-Vulkan-HLSL-There-and-Back-Again_Mar18.pdf
+	shows spirv-dis
+that's part of vulkan sdk
+	c:\VulkanSDK\1.1.85.0\bin\spirv-dis.exe C:\src\render\data\shaders\vulkan-vert.spv
+
+               OpEntryPoint Vertex 
+               		%main "main" 
+               		%input_position %input_inColor %input_texCoord 
+               		%_entryPointOutput_gl_Position %_entryPointOutput_fragColor %_entryPointOutput_fragTexCoord
+
+               OpSource HLSL 500
+               OpName %main "main"
+
+               OpName %input_position "input.position"
+               OpName %input_inColor "input.inColor"
+               OpName %input_texCoord "input.texCoord"
+               OpName %_entryPointOutput_gl_Position "@entryPointOutput.gl_Position"
+               OpName %_entryPointOutput_fragColor "@entryPointOutput.fragColor"
+               OpName %_entryPointOutput_fragTexCoord "@entryPointOutput.fragTexCoord"
+
+               OpDecorate %input_position Location 0
+               OpDecorate %input_inColor Location 8
+               OpDecorate %input_texCoord Location 12
+               OpDecorate %_entryPointOutput_gl_Position Location 0			## bit mad
+               OpDecorate %_entryPointOutput_fragColor Location 0
+               OpDecorate %_entryPointOutput_fragTexCoord Location 1
+
+ok, i guess lets first see if i can create a pipeline with the spv i produced externally..
+nope :P
+	Vertex shader consumes input at location 8 but not provided
+	Assertion failed!
+k, i forgot to ifdef it
+next problem
+	Vertex attribute at location 8 not consumed by vertex shader
+	Assertion failed!
+hmm, ok, well it ran, but it's black :P
+renderdoc: looks weird that position and fragColor are location 0, so removed fragColor
+
+ok, lets compare shaders then :P
+
+
+vert
+	bad (curr)
+		#version 450
+
+		layout(set = 0, binding = 0, std140) uniform ubo
+		{
+		    layout(row_major) mat4 view;
+		    layout(row_major) mat4 proj;
+		} _32;
+
+		layout(push_constant, std430) uniform pc
+		{
+		    layout(row_major) mat4 model;
+		} _22;
+
+		layout(location = 0) in vec3 input_position;
+		layout(location = 12) in vec2 input_texCoord;
+		layout(location = 0) out vec4 _entryPointOutput_gl_Position;
+		layout(location = 1) out vec2 _entryPointOutput_fragTexCoord;
+
+		void main()
+		{
+		    _entryPointOutput_gl_Position = ((_32.proj * _32.view) * _22.model) * vec4(input_position, 1.0);
+		    _entryPointOutput_fragTexCoord = input_texCoord;
+		}
+	good (old)
+		#version 450
+
+		layout(set = 0, binding = 0, std140) uniform UniformBufferObject
+		{
+		    mat4 view;
+		    mat4 proj;
+		} ubo;
+
+		layout(push_constant, std430) uniform pushConstants
+		{
+		    mat4 model;
+		} pc;
+
+		layout(location = 0) in vec3 inPosition;
+		layout(location = 0) out vec4 fragColor;
+		layout(location = 1) out vec2 fragTexCoord;
+		layout(location = 12) in vec2 inTexCoord;
+
+		void main()
+		{
+		    mat4 model = pc.model;
+		    gl_Position = ((ubo.proj * ubo.view) * model) * vec4(inPosition, 1.0);
+		    fragColor = vec4(1.0);
+		    fragTexCoord = inTexCoord;
+		}
+	most obvious difference is row_major
+	forcing in column_major, it still seems to ignore it
+frag
+	bad (curr)
+		#version 450
+
+		layout(set = 1, binding = 1) uniform texture2D diffuseTexture;
+		layout(set = 1, binding = 1) uniform sampler diffuseSampler;
+
+		layout(location = 0) in vec4 input_gl_Position;
+		layout(location = 1) in vec2 input_fragTexCoord;
+		layout(location = 0) out vec4 _entryPointOutput_outColor;
+
+		void main()
+		{
+		    _entryPointOutput_outColor = texture(sampler2D(diffuseTexture, diffuseSampler), input_fragTexCoord);
+		}
+	good (old)
+		#version 450
+
+		layout(set = 1, binding = 1) uniform sampler2D diffuseSampler;
+
+		layout(location = 0) out vec4 outColor;
+		layout(location = 0) in vec4 fragColor;
+		layout(location = 1) in vec2 fragTexCoord;
+
+		void main()
+		{
+		    outColor = fragColor * texture(diffuseSampler, fragTexCoord);
+		}
+
+ok, it's loading the spv files, but nothing on screen
+ah yeah, i thought it might be a column major problem
+
+Applying row_major or column_major attributes to a stand-alone matrix will be ignored by the compiler because RowMajor and ColMajor 
+decorations in SPIR-V are only allowed to be applied to members of structures. A warning will be issued by the compiler.
+^ mine is a structure
+^ but i'm using column_major not ColMajor 
+
+	output.gl_Position = transpose(proj) * transpose(view) * model * float4(input.position, 1.0);
+looks ok in vs out
+
+vp
+layout(location = 0) in vec3 input_position;
+layout(location = 12) in vec2 input_texCoord;
+layout(location = 0) out vec4 _entryPointOutput_gl_Position;
+layout(location = 1) out vec2 _entryPointOutput_fragTexCoord;
+
+fp
+layout(location = 0) in vec4 input_gl_Position;
+layout(location = 1) in vec2 input_fragTexCoord;
+layout(location = 0) out vec4 _entryPointOutput_outColor;
+
+
+ah, ok, in good
+output signiture is
+									index 	reg 	type 	sysvalue 	mask 	used
+- gl_PerVertex.input_gl_Position			-		float4	Position 	rgba 	rgba
+- fragColor 								0		float4 	Undefined	rgba 	rgba
+- fragTexCoord 								1		float2 	Undefined 	rg 		rg
+
+in bad, we jsut output to reg 0, SysValue undefined
+
+ok, slapping ": SV_POSITION" on the end seems enough
+
+ok, can mostly resurrect except
+- NO_WORLD_VIEW_PROJECTION_TRANSFORM doesn't work, because we can't build shaders dynamically
+- we have to transpose() everything because 'column_major' is ignored
+  ^ ok, other way around. if we explicitly specify 'row_major' then it works as i'd expect
+
+so lets enable DYNAMIC_COMPILATION
+once again fails with
+No entrypoint found named `main` for stage VK_SHADER_STAGE_VERTEX_BIT.. The Vulkan spec states: pName must be the name of an OpEntryPoint in module with an execution model that matches stage (https://www.khronos.org/registry/vulkan/specs/1.1-extensions/html/vkspec.html#VUID-VkPipelineShaderStageCreateInfo-pName-00707)
+Assertion failed!
+
+made code.disasm vs data.disasm
+code.disasm is practically empty
+certainly, there is no main in there, so fair enough!
+
+the shader text goes in ok
+PreprocessedCStr even looks to have main in it
+however, it's only producing 127*4 = 628 bytes
+
+    void setEntryPoint(const char* entryPoint);
+
+switch to hlsl with vulkan markup
+
+- note: matrices need explicit row_major markup currently
+- GLSLangCompiler now needs to explicitly take vert/frag,
+  it can't be decuded from extension
+- force EntryPoint or no code is generated :P
+- tbh is dxc a better compiler? idk
