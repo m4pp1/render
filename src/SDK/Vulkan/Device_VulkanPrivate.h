@@ -61,7 +61,7 @@ DescriptorSetLayout m_globalDescriptorSetLayout, m_materialDescriptorSetLayout;
 VkPipelineLayout m_pipelineLayout;
 PipelineState* m_graphicsPipeline;
 
-std::vector<Buffer> m_uniformBuffers;
+std::vector<Buffer> m_vertGlobalUniforms, m_lightingUniforms;
 DescriptorSet m_globalDescriptorSet/*, m_tempMaterialDescriptorSet*/;
 DescriptorPool m_globalDescriptorPool, m_materialDescriptorPool;
 /*Material* m_tempMaterial;*/
@@ -78,11 +78,32 @@ HWND m_hWnd;
 bool m_frameBufferResized;
 
 // temp placement
-struct UniformBuffer
+struct VertGlobalUniforms
 {
 	glm::mat4 view;
 	glm::mat4 proj;
 };
+
+// TODO: is there any point in trying to reflect these from the shader to generated headers? << dx11 portable?
+/* these exist in Device.h anyway :P
+struct LightData
+{
+    glm::vec3   m_vLightPosDir;
+    float       m_fLightInvRadiusSquare;
+
+    glm::vec3   m_vLightColour;
+    float       m_fPadding2;
+};
+
+struct LightingUniforms
+{
+    glm::vec2   m_vDepthPlanes;
+    glm::vec2   m_specPowerRange;
+    glm::vec3   m_vAmbient;
+    float       m_fPadding1;
+
+    LightData   m_lights[4];
+};*/
 
 struct PushConstants
 {
@@ -99,12 +120,13 @@ enum DescriptorSets
 enum GlobalDescriptorSetBindings
 {
 	GlobalDescriptorSetBinding_VertGlobalUniforms, // view & proj
+    GlobalDescriptorSetBinding_LightingUniforms,
 };
 
 enum MaterialDescriptorSetBindings
 {
 	MaterialDescriptorSetBinding_FragMaterialUniforms,
-	MaterialDescriptorSetBinding_FragDiffuse,
+	MaterialDescriptorSetBinding_FragDiffuseTexture,
 };
 
 // per frame status

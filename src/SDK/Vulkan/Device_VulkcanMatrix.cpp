@@ -14,13 +14,13 @@ void Device::SetCamera(Camera* camera)
 
 	// vulkan extras: set view and proj in uniform buffer
 	// TODO: the buffer should become device local, it's not much harder to update and avoids sync
-	UniformBuffer ubo = {};
+	VertGlobalUniforms ubo = {};
 	memcpy(&ubo.view, &camera->GetViewMatrix(), sizeof(ubo.view));
 	memcpy(&ubo.proj, &camera->GetPerspectiveMatrix(), sizeof(ubo.proj));
 	ubo.proj[1][1] *= -1; // fudge for glm using negated y axis
 
 	VkDevice vkLogicalDevice = m_logicalDevice->GetDevice();
-	Buffer& uniformBuffer = m_uniformBuffers[m_acquiredImageIndex];
+	Buffer& uniformBuffer = m_vertGlobalUniforms[m_acquiredImageIndex];
 	void* data = uniformBuffer.Map(vkLogicalDevice, 0, sizeof(ubo));
 	memcpy(data, &ubo, sizeof(ubo));
 	uniformBuffer.Unmap(vkLogicalDevice);

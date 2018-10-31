@@ -13,18 +13,27 @@ struct DescriptorSet
 		{
 		}
 
+        ~DescriptorWrites()
+        {
+            for (std::vector<VkDescriptorBufferInfo*>::iterator iter = m_buffers.begin(); iter != m_buffers.end(); ++iter)
+                delete *iter;
+
+            for (std::vector<VkDescriptorImageInfo*>::iterator iter = m_images.begin(); iter != m_images.end(); ++iter)
+                delete *iter;
+        }
+
 		VkDescriptorSet m_descriptorSet;
 		std::vector<VkWriteDescriptorSet> m_writes;
-		std::vector<VkDescriptorBufferInfo> m_buffers;
-		std::vector<VkDescriptorImageInfo> m_images;
+		std::vector<VkDescriptorBufferInfo*> m_buffers;
+		std::vector<VkDescriptorImageInfo*> m_images;
 
 		// tbh: could pass the Buffer directly
 		void SetUniformBuffer(int bindingIndex, VkBuffer vkBuffer, int offset, size_t size)
 		{
-			VkDescriptorBufferInfo bufferInfo = {};
-			bufferInfo.buffer = vkBuffer;
-			bufferInfo.offset = offset;
-			bufferInfo.range = size;
+            VkDescriptorBufferInfo* bufferInfo = new VkDescriptorBufferInfo;
+			bufferInfo->buffer = vkBuffer;
+			bufferInfo->offset = offset;
+			bufferInfo->range = size;
 			m_buffers.push_back(bufferInfo);
 
 			VkWriteDescriptorSet descriptorWrite = {};
@@ -34,17 +43,17 @@ struct DescriptorSet
 			descriptorWrite.dstArrayElement = 0; // it's a single element array (ie. not an array)
 			descriptorWrite.descriptorType = VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER;
 			descriptorWrite.descriptorCount = 1; // can set >1
-			descriptorWrite.pBufferInfo = &m_buffers.back();
+			descriptorWrite.pBufferInfo = bufferInfo;
 			m_writes.push_back(descriptorWrite);
 		}
 
 		// tbh: could pass the ImageView and ImageSampler
 		void SetImage(int bindingIndex, VkSampler vkSampler, VkImageView vkImageView, VkImageLayout layout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL)
 		{
-			VkDescriptorImageInfo imageInfo = {};
-			imageInfo.imageLayout = layout;
-			imageInfo.imageView = vkImageView;
-			imageInfo.sampler = vkSampler;
+            VkDescriptorImageInfo* imageInfo = new VkDescriptorImageInfo;
+			imageInfo->imageLayout = layout;
+			imageInfo->imageView = vkImageView;
+			imageInfo->sampler = vkSampler;
 			m_images.push_back(imageInfo);
 
 			VkWriteDescriptorSet descriptorWrite = {};
@@ -54,7 +63,7 @@ struct DescriptorSet
 			descriptorWrite.dstArrayElement = 0; // it's a single element array (ie. not an array)
 			descriptorWrite.descriptorType = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER;
 			descriptorWrite.descriptorCount = 1; // can set >1
-			descriptorWrite.pImageInfo = &m_images.back();
+			descriptorWrite.pImageInfo = imageInfo;
 			m_writes.push_back(descriptorWrite);
 		}
 	};

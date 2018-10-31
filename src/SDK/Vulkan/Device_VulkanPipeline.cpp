@@ -382,8 +382,6 @@ private:
 
 	// TODO: move these into a temp struct or something
 	// they only exist to avoid references to dead stack objects
-	VkVertexInputBindingDescription m_inputBindingDescription;
-	std::vector<VkVertexInputAttributeDescription> m_inputAttributeDescriptions;
 	VkViewport m_viewport;
 	VkRect2D m_scissor;
 	VkPipelineColorBlendAttachmentState m_colorBlendAttachment;

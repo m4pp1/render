@@ -1,5 +1,5 @@
 #pragma once
-#include <glm/glm.hpp> // hopefully temp: just for UniformBuffer and PushConstants
+#include <glm/glm.hpp> // hopefully temp: just for VertGlobalUniforms and PushConstants
 
 #include "Abstractions/VulkanCommon.h" // may regret this, but it'll save a lot of forward tedium
 #include "Abstractions/Image.h"

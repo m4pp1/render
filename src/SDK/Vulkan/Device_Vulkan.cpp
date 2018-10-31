@@ -151,7 +151,7 @@ void Device::UpdateUniformBuffers(uint32_t currentImage)
 	auto currentTime = std::chrono::high_resolution_clock::now();
 	float time = std::chrono::duration<float, std::chrono::seconds::period>(currentTime - startTime).count();
 
-	UniformBuffer ubo = {};
+	VertGlobalUniforms ubo = {};
 	m_modelMatrix = glm::rotate(glm::mat4(1.0f), time * glm::radians(90.0f), glm::vec3(0.0f, 0.0f, 1.0f));
 
 	ubo.view = glm::lookAt(glm::vec3(0.0f, 0.0f, 2.0f), glm::vec3(0.0f, 0.0f, 0.0f), glm::vec3(0.0f, 1.0f, 0.0f));
@@ -341,13 +341,16 @@ void Device::DoneRenderPass()
 
 void Device::InitDescriptorSetLayout()
 {
+    // DescriptorSet_Global
 	{
 		DescriptorSetLayout::Bindings bindings;
 		bindings.AddUniformBuffers(GlobalDescriptorSetBinding_VertGlobalUniforms, 1, VK_SHADER_STAGE_VERTEX_BIT);
+        bindings.AddUniformBuffers(GlobalDescriptorSetBinding_LightingUniforms, 1, VK_SHADER_STAGE_FRAGMENT_BIT);
 
 		m_globalDescriptorSetLayout.Init(m_logicalDevice->GetDevice(), bindings);
 	}
 
+    // DescriptorSet_Material
 	// the intention is that m_materialDescriptorSetLayout is compatible with all material types
 	// so this holds the maximum amount of bindings we could ever need
 	{
@@ -359,7 +362,7 @@ void Device::InitDescriptorSetLayout()
         bindings.AddSamplerLayouts(MaterialDescriptorSetBinding_FragDiffuse, MaxMaterialSamplers_Frag, VK_SHADER_STAGE_FRAGMENT_BIT);
         #else // add a descriptor per binding index, starting at MaterialDescriptorSetBinding_FragDiffuse
         for(size_t i = 0; i < MaxMaterialSamplers_Frag; ++i)
-		    bindings.AddSamplerLayouts(MaterialDescriptorSetBinding_FragDiffuse + (int)i, 1, VK_SHADER_STAGE_FRAGMENT_BIT);
+		    bindings.AddSamplerLayouts(MaterialDescriptorSetBinding_FragDiffuseTexture + (int)i, 1, VK_SHADER_STAGE_FRAGMENT_BIT);
         #endif
 
 		m_materialDescriptorSetLayout.Init(m_logicalDevice->GetDevice(), bindings);
@@ -384,25 +387,41 @@ void Device::DoneDescriptorSetLayout()
 
 void Device::InitUniformBuffers()
 {
-	VkDeviceSize bufferSize = sizeof(UniformBuffer);
 	size_t numChainImages = m_swapChain->GetNum();
 
-	m_uniformBuffers.resize(numChainImages);
+    m_vertGlobalUniforms.resize(numChainImages);
+    m_lightingUniforms.resize(numChainImages);
 
 	for (size_t i = 0; i < numChainImages; i++)
 	{
-		m_uniformBuffers[i].InitBase(
-			m_logicalDevice,
-			bufferSize,
-			VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT,
-			VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT);
-	}
+        // TODO: can we maybe make a multi-buffered type, parameterised by the buffer type?
+        {
+            VkDeviceSize bufferSize = sizeof(VertGlobalUniforms);
+            m_vertGlobalUniforms[i].InitBase(
+                m_logicalDevice,
+                bufferSize,
+                VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT,
+                VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT);
+        }
+
+        {
+            VkDeviceSize bufferSize = sizeof(LightingPixelConstantBuffer); // TODO: not a great name for vulkan :P
+            m_lightingUniforms[i].InitBase(
+                m_logicalDevice,
+                bufferSize,
+                VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT,
+                VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT);
+        }
+    }
 }
 
 void Device::DoneUniformBuffers()
 {
-	for (size_t i = 0; i < m_swapChain->GetNum(); i++)
-		m_uniformBuffers[i].Done(m_logicalDevice);
+    for (size_t i = 0; i < m_swapChain->GetNum(); i++)
+    {
+        m_vertGlobalUniforms[i].Done(m_logicalDevice);
+        m_lightingUniforms[i].Done(m_logicalDevice);
+    }
 }
 
 //
@@ -418,7 +437,7 @@ void Device::InitDescriptorPool()
 
 	{
 		DescriptorPool::PoolSizes poolSizes(numSwapIndex);
-		poolSizes.AddUniformBuffers(1);
+		poolSizes.AddUniformBuffers(2); // GlobalDescriptorSetBinding_VertGlobalUniforms and GlobalDescriptorSetBinding_Lighting
 
 		m_globalDescriptorPool.Init(m_logicalDevice->GetDevice(), poolSizes, numSwapIndex * 1);
 	}
@@ -456,19 +475,20 @@ void Device::InitDescriptorSets()
 		for (size_t i = 0; i < numSwapImages; i++)
 		{
 			DescriptorSet::DescriptorWrites descriptorWrites(m_globalDescriptorSet.m_descriptorSets[i]);
-			descriptorWrites.SetUniformBuffer(GlobalDescriptorSetBinding_VertGlobalUniforms, m_uniformBuffers[i].vkBuffer, 0, sizeof(UniformBuffer));
+			descriptorWrites.SetUniformBuffer(GlobalDescriptorSetBinding_VertGlobalUniforms, m_vertGlobalUniforms[i].vkBuffer, 0, sizeof(VertGlobalUniforms));
+            descriptorWrites.SetUniformBuffer(GlobalDescriptorSetBinding_LightingUniforms, m_lightingUniforms[i].vkBuffer, 0, sizeof(LightingPixelConstantBuffer));
 
 			m_globalDescriptorSet.Write(vkLogicalDevice, descriptorWrites);
 		}
 	}
 
-	/*{
+	/*{ TODO: remove all traces of this
 		m_tempMaterialDescriptorSet.Init(vkLogicalDevice, m_materialDescriptorSetLayout.Get(), m_materialDescriptorPool.Get(), numSwapImages);
 
 		for (size_t i = 0; i < numSwapImages; i++)
 		{
 			DescriptorSet::DescriptorWrites descriptorWrites(m_tempMaterialDescriptorSet.m_descriptorSets[i]);
-			descriptorWrites.SetUniformBuffer(MaterialDescriptorSetBinding_FragMaterialUniforms, m_uniformBuffers[i].vkBuffer, 0, sizeof(UniformBuffer)); // shouldn't be setting this buffer
+			descriptorWrites.SetUniformBuffer(MaterialDescriptorSetBinding_FragMaterialUniforms, m_vertGlobalUniforms[i].vkBuffer, 0, sizeof(VertGlobalUniforms)); // shouldn't be setting this buffer
 			descriptorWrites.SetImage(MaterialDescriptorSetBinding_FragDiffuse, m_imageSampler.m_vkSampler, m_imageView.vkImageView, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
 
 			m_globalDescriptorSet.Write(vkLogicalDevice, descriptorWrites);
@@ -500,6 +520,7 @@ void Device::DoneDescriptorSets()
 // we get a guaranteed minimum 128 bytes (so i'd thought fade, but possibly model matrix too)
 //
 
+/* TODO: remove dead code
 char* LoadFile(const char* name, size_t& size)
 {
 	FILE* fin;
@@ -537,7 +558,7 @@ VkShaderModule Device::CreateShaderModule(const char* name)
 	assert(result == VK_SUCCESS);
 
 	return shaderModule;
-}
+}*/
 
 void Device::InitGraphicsPipeline()
 {
@@ -1211,8 +1232,39 @@ void Device::SetPerFrameConstants()
 #endif*/
 }
 
+// TODO: see SetCamera(), some sharing of uniforms setup?
 void Device::SetGlobalLights(const DirectX::XMFLOAT3& ambient, const Light* lights, const size_t numLights, const LightingConfig* lightingConfig, const bool setScissorRect)
 {
+    lightingConfig = &m_lightingConfig; // TODO: incorrect, see dx11 code below
+
+    Camera* camera = GetCamera();
+
+    DirectX::XMMATRIX viewMatrixRotation = camera->GetViewMatrix();
+    viewMatrixRotation.r[3] = DirectX::g_XMIdentityR3; // clear out the translation
+
+    LightingPixelConstantBuffer cb;
+
+    for (unsigned int i = 0, mask = 1; i < lightingConfig->m_numLights; ++i, mask <<= 1)
+    {
+        const Light& srcLight = lights[i];
+        LightData& dstLightData = cb.m_lights[i];
+
+        DirectX::XMVECTOR vec = DirectX::XMLoadFloat3(&srcLight.m_vector);
+        vec = DirectX::XMVector3Normalize(vec);
+
+        if (srcLight.m_worldSpaceDirectional)
+            vec = DirectX::XMVector3TransformCoord(vec, viewMatrixRotation);
+
+        DirectX::XMStoreFloat3(&dstLightData.m_lightPosDir, vec);
+    }
+
+    VkDevice vkLogicalDevice = m_logicalDevice->GetDevice();
+    Buffer& uniformBuffer = m_lightingUniforms[m_acquiredImageIndex];
+    void* data = uniformBuffer.Map(vkLogicalDevice, 0, sizeof(cb));
+    memcpy(data, &cb, sizeof(cb));
+    uniformBuffer.Unmap(vkLogicalDevice);
+
+
 	/*ConstantBuffer* lightingPixelConstantBuffer = m_lightingPixelConstantBuffer;
 	const bool useDebugs = 1;
 

@@ -986,3 +986,246 @@ switch to hlsl with vulkan markup
   it can't be decuded from extension
 - force EntryPoint or no code is generated :P
 - tbh is dxc a better compiler? idk
+
+probably best to do some more work on Material now
++		[0]	{location=0 binding=0 format=VK_FORMAT_R32G32B32_SFLOAT (106) ...}	VkVertexInputAttributeDescription
++		[1]	{location=12 binding=0 format=VK_FORMAT_R32G32_SFLOAT (103) ...}	VkVertexInputAttributeDescription
++		[2]	{location=1 binding=0 format=VK_FORMAT_R32G32B32_SFLOAT (106) ...}	VkVertexInputAttributeDescription
++		[3]	{location=2 binding=0 format=VK_FORMAT_R32G32B32_SFLOAT (106) ...}	VkVertexInputAttributeDescription
++		[4]	{location=3 binding=0 format=VK_FORMAT_R32G32B32_SFLOAT (106) ...}	VkVertexInputAttributeDescription
+
+layoutSetup	{m_elements={ size=5 } }	VertexLayoutSetup
++		[0]	{m_semantic=Semantic_Position (0) m_semanticIndex=0 m_format=Format_Float3 (1) }	VertexLayoutSetup::Element
++		[1]	{m_semantic=Semantic_TexCoord (1) m_semanticIndex=0 m_format=Format_Float2 (0) }	VertexLayoutSetup::Element
++		[2]	{m_semantic=Semantic_Normal (2) m_semanticIndex=0 m_format=Format_Float3 (1) }	VertexLayoutSetup::Element
++		[3]	{m_semantic=Semantic_BiNormal (3) m_semanticIndex=0 m_format=Format_Float3 (1) }	VertexLayoutSetup::Element
++		[4]	{m_semantic=Semantic_Tangent (4) m_semanticIndex=0 m_format=Format_Float3 (1) }	VertexLayoutSetup::Element
+
+vertexSetup.m_defines
++		[0]	{name="DIFFUSE_TEXTURE" definition="1" }	ShaderDefine
++		[1]	{name="DIFFUSE_TEXTURE_TEXCOORD" definition="Input.vTexCoord0" }	ShaderDefine
++		[2]	{name="HAS_UV_CHANNEL_0" definition="1" }	ShaderDefine
++		[3]	{name="LIGHTING" definition="1" }	ShaderDefine
++		[4]	{name="DIFFUSE_LIGHTING" definition="1" }	ShaderDefine
++		[5]	{name="SPECULAR_LIGHTING" definition="1" }	ShaderDefine
++		[6]	{name="HAS_TANGENTS_AND_BINORMALS" definition="1" }	ShaderDefine
++		[7]	{name="DIFFUSE_COLOUR" definition="1" }	ShaderDefine
+[aside: SM shouldn't be part of vertexSetup]
+
+vertex shader writes to output location 3.0 which is not consumed by fragment shader
+
+
+    #ifdef LIGHTING
+    colour.rgb = ApplyLighting(
+        Input.vPositionView,
+        Input.vNormal,
+        colour.rgb, // diffuse
+        specColour,
+        g_vMatSpecularShininess);
+    #endif
+->
+float3 ApplyLighting(
+    float3 vPositionView,
+    float3 vNormalView,
+    float3 vDiffuseColour,
+    float3 vSpecularColour,
+    float  fSpecularPower )
+{
+    // pack data up into a struct so the code looks cleaner
+    // in practice the optimiser is insanely good at removing all this)
+    PixelData pix;
+    pix.vPositionView = vPositionView;
+    pix.vNormalView = vNormalView;						<<
+    pix.vDiffuseColour = GammaToLinear(vDiffuseColour);	<<
+    pix.vSpecularColour = vSpecularColour;
+    pix.fSpecularPower = fSpecularPower;
+
+    float3 colour = float3(0, 0, 0);
+    
+    #if defined(AMBIENT_LIGHTING)
+    colour += pix.vDiffuseColour * g_vAmbient;
+    #endif
+
+    #if   defined(APPLY_LIGHT_DIR_0)
+    colour += ApplyDirLight(pix, g_lights[0]);
+    #elif defined(APPLY_LIGHT_POS_0)
+    colour += ApplyPosLight(pix, g_lights[0]);
+    #endif
+->
+float3 ApplyDirLight(
+    PixelData pix,
+    LightData light)
+{
+    return ApplyLightHelper(pix, light.m_vLightPosDir, light.m_vLightColour);
+}
+->
+float3 ApplyLightHelper(
+    PixelData pix,
+    float3 vLightDirView,
+    float3 vLightColour)
+{
+    float3 vColour = pix.vDiffuseColour;
+
+    #ifdef DIFFUSE_LIGHTING
+    float fDiffuse = saturate(dot(vLightDirView, pix.vNormalView));		<<<
+    vColour *= fDiffuse;
+    #endif
+
+    #if defined(SPECULAR_LIGHTING) && 1
+    if (fDiffuse > 0) // needed? (yup, otherwise we specular light the backface - only really an issue for two-sided stuff)
+    {
+        // additional ref, per http://stackoverflow.com/questions/26639402/specular-reflection-in-hlsl
+
+        float3 vertexToEye = normalize(-pix.vPositionView);
+
+        #ifdef CHEAP_BLINN_PHONG // Blinn–Phong
+        float3 L = vLightDirView; // nb. not negated. so presumably my light vector is wrong
+        float3 halfVector = normalize(L + vertexToEye);
+        float fSpecular = saturate(dot(pix.vNormalView, halfVector));
+        #else // full Phong (reflect() is expensive)
+        float3 lightReflect = normalize(reflect(-vLightDirView, pix.vNormalView));
+        float fSpecular = saturate(dot(vertexToEye, lightReflect));
+        #endif
+
+        fSpecular = pow(fSpecular, pix.fSpecularPower);
+
+        vColour += (pix.vSpecularColour * fSpecular);
+    }
+    #endif
+
+    return vColour * vLightColour;
+}
+
+Device holds m_uniformBuffers[]
+- created in InitUniformBuffers()
+- assigned in InitDescriptorSets()
+i must have UBs in material, so can't i reuse that (hopefully an array?)
+- VulkanMaterial makes a single 'Buffer m_fragUniformBuffer;'
+
+
+vkUpdateDescriptorSets(): pDescriptorWrites[0].pBufferInfo[0].offset (0xdddddddddddddddd) must be a multiple of device limit minUniformBufferOffsetAlignment 0x100. The Vulkan spec states: If descriptorType is VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER or VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER_DYNAMIC, the offset member of each element of pBufferInfo must be a multiple of VkPhysicalDeviceLimits::minUniformBufferOffsetAlignment (https://www.khronos.org/registry/vulkan/specs/1.1-extensions/html/vkspec.html#VUID-VkWriteDescriptorSet-descriptorType-00327)
+Assertion failed!
+
+ok, so this
+		for (size_t i = 0; i < numSwapImages; i++)
+		{
+			DescriptorSet::DescriptorWrites descriptorWrites(m_globalDescriptorSet.m_descriptorSets[i]);
+			descriptorWrites.SetUniformBuffer(GlobalDescriptorSetBinding_VertGlobalUniforms, m_vertGlobalUniforms[i].vkBuffer, 0, sizeof(VertGlobalUniforms));
+            descriptorWrites.SetUniformBuffer(GlobalDescriptorSetBinding_LightingUniforms, m_lightingUniforms[i].vkBuffer, 0, sizeof(LightingPixelConstantBuffer));
+
+			m_globalDescriptorSet.Write(vkLogicalDevice, descriptorWrites);
+		}
+->
+		void SetUniformBuffer(int bindingIndex, VkBuffer vkBuffer, int offset, size_t size)
+			# create a VkDescriptorBufferInfo and add it to m_buffers
+			# now add m_buffers.back() to m_writes
+			# *however* m_buffers is a vector<>, so the moment it resizes we fail
+			# so either we resize() the vectors in advance, or we store pointers
+
+
+vertex shader writes to output location 3.0 which is not consumed by fragment shader
+Assertion failed!
+
+ok, so we now need to set (i think, just)
+    float3 vLightDirView = g_lights[0].m_vLightPosDir;
+
+    void SetGlobalLights(const DirectX::XMFLOAT3& ambient, const Light* lights, const size_t numLights, const LightingConfig* lightingConfig = NULL, const bool setScissorRect = false);
+    void SetDeferredLights(const Light* lights, const size_t numLights); // confusing this is Light* while other is Light** ?
+
+
+struct VertGlobalUniforms
+{
+	glm::mat4 view;		// 4*4*4=64
+	glm::mat4 proj;
+}; // so size IS 128
+
+    struct LightData // 32 bytes
+    {
+        DirectX::XMFLOAT3   m_lightPosDir;
+        float               m_lightInvRadiusSquare;
+
+        DirectX::XMFLOAT3   m_lightColour;
+        float               m_padding;
+    };
+
+    static const unsigned int MaxLights = 4;
+    struct LightingPixelConstantBuffer // 32 bytes + (4 * 32) = 160 bytes. so wtf is writing 88 bytes!!?!
+    {
+        DirectX::XMFLOAT2   m_depthPlanes;
+        DirectX::XMFLOAT2   m_specPowerRange;
+
+        DirectX::XMFLOAT3   m_ambient;
+        float               m_padding1;
+
+        LightData           m_lights[MaxLights];
+    };
+
+void Device::SetGlobalLights(const DirectX::XMFLOAT3& ambient, const Light* lights, const size_t numLights, const LightingConfig* lightingConfig, const bool setScissorRect)
+	LightingPixelConstantBuffer cb; # 160 bytes
+...
+    VkDevice vkLogicalDevice = m_logicalDevice->GetDevice();
+    Buffer& uniformBuffer = m_lightingUniforms[m_acquiredImageIndex];
+    void* data = uniformBuffer.Map(vkLogicalDevice, 0, sizeof(cb));
+    memcpy(data, &cb, sizeof(cb));
+    uniformBuffer.Unmap(vkLogicalDevice);
+
+renderdoc says when the buffer was created it was 88 bytes
+yet
+            VkDeviceSize bufferSize = sizeof(LightingPixelConstantBuffer); // TODO: not a great name for vulkan :P
+            m_lightingUniforms[i].InitBase(
+                m_logicalDevice,
+                bufferSize,
+                VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT,
+                VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT);
+i'm going to guess that the materials buffer is 88 bytes and somehow sets have got muddled
+yup
+		sizeof(GenericMaterialPixelConstantBufferData)	88	unsigned __int64
+
+gah, it even says its in set 1 in the UB setup >_<
+// binding,set
+[[vk::binding(0, 1)]] cbuffer cbLighting : register(b3)
+^^ so i've got the indices the wrong way around
+
+so, our g_lights[0].m_vLightPos
+	0.40825
+	0.8165
+	-0.40825
+
+in SetGlobalLights()
+	srcLight
++		m_vector	{x=0.500000000 y=1.00000000 z=-0.500000000 }	DirectX::XMFLOAT3
++		m_colour	{x=1.00000000 y=1.00000000 z=1.00000000 }	DirectX::XMFLOAT3
+normalised light vector
+	vec = {m128_f32=0x000000bbe1ffb2b0 {0.408248276, 0.816496551, -0.408248276, 0.000000000} m128_u64=0x000000bbe1ffb2b0 {...} ...}
+
+k, which is exactly what is stored	
+
+vs: the output normal matches the input normal, which is correct - as the camera is unmoved
+
+https://renderdoc.org/vulkan-in-30-minutes.html
+
+###
+
+first lighting, many TODO:s
+
+- hlsl
+  - cruft in some lighting sections from original hsls code
+  - add some comments about binding and set usage (TODO: potentially we could use defines for these?)
+- AssImpMeshLoader
+  - can enable normals, but not tangents yet (TODO:)
+- fix DescriptorSet::DescriptorWrites() for array resize changing pointers
+- Device_Vulkan
+  - rename UniformBuffer struct to VertGlobalUniformes
+  - rename MaterialDescriptorSetBinding_FragDiffuse to MaterialDescriptorSetBinding_FragDiffuseTexture
+  - InitDescriptorSetLayout()
+    - add comments to show what we're creating
+    - create GlobalDescriptorSetBinding_LightingUniforms too (in the global descriptor, for now)
+  - m_uniformBuffers -> m_vertGlobalUniforms
+  - add m_lightingUniforms (TODO: code sharing for these)
+  - remove some more of m_tempMaterialDescriptorSet (TODO: fully remove)
+  - ditto for Device::CreateShaderModule
+  - stub Device::SetGlobalLights() (TODO: move to new Lights file?)
+- VulkanMaterial: add note (TODO: uniform buffer needs to be tripple buffered and share code with other uniform buffers)
+- VulkanPipeline housekeeping
+- VulkanPrivate.h: add a note about maybe reflecting structures to headers
+- render.cpp: switch to a simple light to test lighting

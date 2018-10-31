@@ -49,7 +49,7 @@ public:
 				slot.m_sampler = (VulkanTextureSampler*)Device::sm_device->CreateTextureSampler(textureSetup.m_sampler);
 
 				descriptorWrites.SetImage(
-					Device::MaterialDescriptorSetBinding_FragDiffuse + textureSetup.m_uvSource,
+					Device::MaterialDescriptorSetBinding_FragDiffuseTexture + textureSetup.m_uvSource,
 					slot.m_sampler->m_imageSampler.m_vkSampler, 
 					slot.m_texture->m_imageView.vkImageView);
 
@@ -77,7 +77,7 @@ public:
 	DescriptorSet m_descriptorSet;
 
 	//TODO: Buffer m_vertUniformBuffer;
-	Buffer m_fragUniformBuffer;
+	Buffer m_fragUniformBuffer; // TODO: i think we need 3 of these too really. really we should share & recycle code uniform buffer code in Device_Vulkan
 
 	struct TextureSlot
 	{

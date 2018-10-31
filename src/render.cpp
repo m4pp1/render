@@ -108,8 +108,8 @@ public:
         //DirectX::XMStoreFloat3(&light.m_vector, camera.GetEyePos()); m_global.m_radius = 150.0f;
         m_global.m_isPoint = true;
         #else
-        //m_global.m_vector = DirectX::XMFLOAT3(-1, 1.0f, 0);
-        m_global.m_vector = DirectX::XMFLOAT3(0.5f, 1.0f, -0.5f);
+        m_global.m_vector = DirectX::XMFLOAT3(0, 0.0f, 1);
+        //m_global.m_vector = DirectX::XMFLOAT3(0.5f, 1.0f, -0.5f);
         m_global.m_isPoint = false;
         #endif
 

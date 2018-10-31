@@ -2,14 +2,32 @@
 //#extension GL_ARB_separate_shader_objects : enable
 //#extension GL_GOOGLE_include_directive : enable
 
+// this is weird
+#if defined(HAS_TANGENTS_AND_BINORMALS)
+#define HAS_TANGENTS
+#define HAS_BINORMALS
+#endif
+
 struct VSInput
 {
     // for localtion indices, see EVulkanLocation in VulkanVertexLayout.h
-    [[vk::location(0)]]  float3 position : POSITION;
-    #ifdef VERTEX_COLOURS
-    [[vk::location(8)]]  float4 inColor  : COLOR;
+    [[vk::location(0)]]  float3 position    : POSITION;
+
+    #ifdef LIGHTING
+    [[vk::location(1)]]  float3 vNormal     : NORMAL;
+    #ifdef HAS_BINORMALS
+    [[vk::location(2)]]  float3 vBiNormal   : BINORMAL;
     #endif
-    [[vk::location(12)]] float2 texCoord : TEXCOORD0;
+    #ifdef HAS_TANGENTS
+    [[vk::location(3)]]  float3 vTangent    : TANGENT;
+    #endif
+    #endif
+
+    #ifdef VERTEX_COLOURS
+    [[vk::location(8)]]  float4 inColor     : COLOR;
+    #endif
+
+    [[vk::location(12)]] float2 texCoord    : TEXCOORD0;
 };
 
 [[vk::push_constant]] cbuffer pc
@@ -18,7 +36,7 @@ struct VSInput
 };
 
 // binding,set
-// set 0 is the Global set
+// set 0 is the Global set (ie. GlobalDescriptorSetBinding_VertGlobalUniforms, DescriptorSet_Global)
 [[vk::binding(0,0)]] cbuffer ubo
 {
 	row_major float4x4 view;
@@ -30,11 +48,19 @@ struct VSOutput
     float4 gl_Position : SV_POSITION;
     [[vk::location(0)]] float4 fragColor;
     [[vk::location(1)]] float2 fragTexCoord;
+
+    #if defined(LIGHTING) || defined(USE_POSITION_AS_NORMAL)
+    [[vk::location(2)]] float3 vNormal      : NORMAL;
+    #ifdef HAS_TANGENTS
+    [[vk::location(3)]] float3 vBiNormal    : BINORMAL;
+    [[vk::location(4)]] float3 vTangent     : TANGENT;
+    #endif
+    #endif
 };
 
-VSOutput main(VSInput input)
+VSOutput main(VSInput Input)
 {
-    VSOutput output;
+    VSOutput Output;
     
     float4x4 model = model;
 
@@ -47,18 +73,52 @@ VSOutput main(VSInput input)
 		float4(0,0,0,1)
 	};
 
-    output.gl_Position = fix * float4(input.position, 1.0);
+    Output.gl_Position = fix * float4(Input.position, 1.0);
 #else
-	output.gl_Position = (proj) * (view) * model * float4(input.position, 1.0);
+	Output.gl_Position = (proj) * (view) * model * float4(Input.position, 1.0);
 #endif
 
 #ifdef VERTEX_COLOURS
-	output.fragColor = input.inColor;
+	Output.fragColor = Input.inColor;
 #else
-    output.fragColor = float4(1,1,1,1);
+    Output.fragColor = float4(1,1,1,1);
 #endif
 
-    output.fragTexCoord = input.texCoord;
+    Output.fragTexCoord = Input.texCoord;
 
-    return output;
+    float4x4 xform = view * model; // is order reversed?
+
+#ifdef LIGHTING
+    float3 vNormal = Input.vNormal;
+    #ifdef HAS_TANGENTS
+    float3 vTangent = Input.vTangent;
+    #endif
+    #ifdef HAS_BINORMALS
+    float3 vBiNormal = Input.vBiNormal;
+    #endif
+
+    #ifdef UNSIGNED_NORMAL_ETC
+    vNormal   = (vNormal   * 2.0f) - 1.0f;
+    #ifdef HAS_TANGENTS
+    vTangent  = (vTangent  * 2.0f) - 1.0f;
+    #endif
+    #ifdef HAS_BINORMALS
+    vBiNormal = (vBiNormal * 2.0f) - 1.0f;
+    #endif
+    #endif
+
+    #if defined(HAS_TANGENTS) && !defined(HAS_BINORMALS)
+    float3 vBiNormal = normalize(cross(vNormal, vTangent));
+    #endif
+
+    Output.vNormal   = normalize(mul(vNormal,   xform)); // need normalize() in case of world matrix having scale in (TODO: probably we should move this to PS anyway due to lerping inaccuracies)
+    #ifdef HAS_TANGENTS
+    Output.vBiNormal = normalize(mul(vBiNormal, xform));
+    Output.vTangent  = normalize(mul(vTangent,  xform));
+    #endif
+#elif defined(USE_POSITION_AS_NORMAL)
+    Output.vNormal   = normalize(mul(Input.vPosition, xform));
+#endif
+
+    return Output;
 }
