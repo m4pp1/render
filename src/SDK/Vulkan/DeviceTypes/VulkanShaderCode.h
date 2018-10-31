@@ -6,7 +6,7 @@
 #include "SDK/Vulkan/GLSLang/GLSLangCompiler.h"
 
 #define DYNAMIC_COMPILATION
-#define DEBUG_WRITE_SPIRV
+//#define DEBUG_WRITE_SPIRV
 
 class VulkanShaderCode : public ShaderCode
 {
