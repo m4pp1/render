@@ -24,9 +24,11 @@ public:
 
         if (setup.m_numFragUniformBytes)
         {
-            // TODO: possibly we should make this handle null and init to 0
-            // TODO: should we have a uniform buffer per swap index?
-            m_fragUniformBuffer.Init(logicalDevice, device->m_tempCommandBuffer, setup.m_fragUniformBytes, setup.m_numFragUniformBytes, VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT);
+            m_fragUniformBuffer.Init(logicalDevice, numSwapIndex, setup.m_numFragUniformBytes);
+
+            // TODO: this is a pretty crummy initial fill
+            for (size_t swapIndex = 0; swapIndex < numSwapIndex; ++swapIndex)
+                m_fragUniformBuffer.UpdateRaw(logicalDevice, setup.m_fragUniformBytes, swapIndex);
         }
 
 		for (size_t swapIndex = 0; swapIndex < numSwapIndex; ++swapIndex)
@@ -35,7 +37,7 @@ public:
 			// for DescriptorSet indices, see setup of m_materialDescriptorSetLayout in Device::InitDescriptorSetLayout()
 
 			if (setup.m_numFragUniformBytes)
-				descriptorWrites.SetUniformBuffer(Device::MaterialDescriptorSetBinding_FragMaterialUniforms, m_fragUniformBuffer.vkBuffer, 0, setup.m_numFragUniformBytes);
+                m_fragUniformBuffer.AddDescriptorWrite(descriptorWrites, Device::MaterialDescriptorSetBinding_FragMaterialUniforms, swapIndex);
 
 			// TODO: m_vertTextures
 
@@ -78,7 +80,7 @@ public:
 	DescriptorSet m_descriptorSet;
 
 	//TODO: Buffer m_vertUniformBuffer;
-	Buffer m_fragUniformBuffer; // TODO: i think we need 3 of these too really. really we should share & recycle code uniform buffer code in Device_Vulkan
+    UniformBuffer m_fragUniformBuffer;
 
 	struct TextureSlot
 	{

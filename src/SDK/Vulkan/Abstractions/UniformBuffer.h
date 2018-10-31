@@ -3,15 +3,15 @@
 #pragma once
 #include "stdafx.h"
 #include "Buffer.h"
+#include "LogicalDevice.h"
 #include "DescriptorSet.h"
 
-template<typename T>
+// where possible favour TypedUniformBuffer
+// ugh: this is forcibly HOST_COHERENT (but still an improvement on block copying code), consider reworking to reuse a set of VulkanGenericBuffer
 struct UniformBuffer
 {
-    void Init(LogicalDevice* logicalDevice, size_t numSwapIndex)
+    void Init(LogicalDevice* logicalDevice, size_t numSwapIndex, size_t bufferSize)
     {
-        VkDeviceSize bufferSize = sizeof(T);
-
         m_buffer.resize(numSwapIndex);
         for (size_t i = 0; i < numSwapIndex; i++)
         {
@@ -33,18 +33,33 @@ struct UniformBuffer
 
     void AddDescriptorWrite(DescriptorSet::DescriptorWrites& descriptorWrites, int bindingIndex, size_t swapIndex)
     {
-        descriptorWrites.SetUniformBuffer(bindingIndex, m_buffer[swapIndex].vkBuffer, 0, sizeof(T));
+        descriptorWrites.SetUniformBuffer(bindingIndex, m_buffer[swapIndex].vkBuffer, 0, m_buffer[swapIndex].m_size);
+    }
+
+    void UpdateRaw(LogicalDevice* logicalDevice, const void* newData, size_t swapIndex)
+    {
+        VkDevice vkLogicalDevice = logicalDevice->GetDevice();
+        Buffer& uniformBuffer = m_buffer[swapIndex];
+        size_t bufferSize = uniformBuffer.m_size;
+
+        void* data = uniformBuffer.Map(vkLogicalDevice, 0, bufferSize);
+        memcpy(data, newData, bufferSize);
+        uniformBuffer.Unmap(vkLogicalDevice);
+    }
+
+    std::vector<Buffer>     m_buffer;
+};
+
+template<typename T>
+struct TypedUniformBuffer : public UniformBuffer
+{
+    void Init(LogicalDevice* logicalDevice, size_t numSwapIndex)
+    {
+        UniformBuffer::Init(logicalDevice, numSwapIndex, sizeof(T));
     }
 
     void Update(LogicalDevice* logicalDevice, const T& newData, size_t swapIndex)
     {
-        VkDevice vkLogicalDevice = logicalDevice->GetDevice();
-        Buffer& uniformBuffer = m_buffer[swapIndex];
-
-        void* data = uniformBuffer.Map(vkLogicalDevice, 0, sizeof(T));
-        memcpy(data, &newData, sizeof(T));
-        uniformBuffer.Unmap(vkLogicalDevice);
+        UniformBuffer::UpdateRaw(logicalDevice, &newData, swapIndex);
     }
-
-    std::vector<Buffer>      m_buffer;
 };

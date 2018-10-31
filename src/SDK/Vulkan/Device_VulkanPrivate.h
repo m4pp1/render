@@ -110,8 +110,8 @@ enum MaterialDescriptorSetBindings
 };
 
 //std::vector<Buffer> m_vertGlobalUniforms, m_lightingUniforms;
-UniformBuffer<VertGlobalUniforms> m_vertGlobalUniforms;
-UniformBuffer<LightingPixelConstantBuffer> m_lightingUniforms; // TODO: LightingPixelConstantBuffer not a great name for vulkan :P
+TypedUniformBuffer<VertGlobalUniforms> m_vertGlobalUniforms;
+TypedUniformBuffer<LightingPixelConstantBuffer> m_lightingUniforms; // TODO: LightingPixelConstantBuffer not a great name for vulkan :P
 
 // per frame status
 int m_acquiredImageIndex;
