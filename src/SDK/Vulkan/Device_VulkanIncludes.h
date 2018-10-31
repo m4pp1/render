@@ -9,6 +9,7 @@
 #include "Abstractions/DescriptorSetLayout.h"
 #include "Abstractions/DescriptorPool.h"
 #include "Abstractions/DescriptorSet.h"
+#include "Abstractions/UniformBuffer.h"
 
 struct Vertex;
 

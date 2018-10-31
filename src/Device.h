@@ -349,7 +349,6 @@ private:
     LightingConfig m_lightingConfig;
 
 #ifdef VULKAN
-	#include "SDK/Vulkan/Device_VulkanPrivate.h"
 #else
     struct IDXGISwapChain* m_swapChain;
     struct ID3D11Device* m_device;
@@ -471,6 +470,10 @@ private:
     ViewVars* m_frameViewVars;
 
     bool m_debugWireframe;
+
+#ifdef VULKAN
+#include "SDK/Vulkan/Device_VulkanPrivate.h"
+#endif
 
 private:
     // clunky declaration after PerObjectVertexConstantBuffer has been defined

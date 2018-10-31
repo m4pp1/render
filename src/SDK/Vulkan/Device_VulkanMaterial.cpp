@@ -6,6 +6,7 @@
 #include "SDK/Vulkan/Abstractions/DescriptorSet.h"
 #include "SDK/Vulkan/Abstractions/SwapChain.h"
 #include "SDK/Vulkan/Abstractions/CommandBuffer.h"
+#include "SDK/Vulkan/Abstractions/UniformBuffer.h"
 #include "SDK/Vulkan/DeviceTypes/VulkanTexture.h"
 
 class VulkanMaterial : public Material

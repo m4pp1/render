@@ -19,11 +19,7 @@ void Device::SetCamera(Camera* camera)
 	memcpy(&ubo.proj, &camera->GetPerspectiveMatrix(), sizeof(ubo.proj));
 	ubo.proj[1][1] *= -1; // fudge for glm using negated y axis
 
-	VkDevice vkLogicalDevice = m_logicalDevice->GetDevice();
-	Buffer& uniformBuffer = m_vertGlobalUniforms[m_acquiredImageIndex];
-	void* data = uniformBuffer.Map(vkLogicalDevice, 0, sizeof(ubo));
-	memcpy(data, &ubo, sizeof(ubo));
-	uniformBuffer.Unmap(vkLogicalDevice);
+    m_vertGlobalUniforms.Update(m_logicalDevice, ubo, m_acquiredImageIndex);
 }
 
 void Device::SetObjectRenderData(const ObjectRenderData& renderData)

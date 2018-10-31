@@ -1161,6 +1161,9 @@
     <ClInclude Include="src\SDK\Vulkan\glslang\GLSLangCompiler.h">
       <Filter>Renderer\SDK\Vulkan\glslang</Filter>
     </ClInclude>
+    <ClInclude Include="src\SDK\Vulkan\Abstractions\UniformBuffer.h">
+      <Filter>Renderer\SDK\Vulkan\Abstractions</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <None Include="src\contrib\assimp\include\color4.inl">

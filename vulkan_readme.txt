@@ -1229,3 +1229,5 @@ first lighting, many TODO:s
 - VulkanPipeline housekeeping
 - VulkanPrivate.h: add a note about maybe reflecting structures to headers
 - render.cpp: switch to a simple light to test lighting
+
+reuse UniformBuffer code

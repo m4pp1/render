@@ -387,41 +387,16 @@ void Device::DoneDescriptorSetLayout()
 
 void Device::InitUniformBuffers()
 {
-	size_t numChainImages = m_swapChain->GetNum();
+	size_t numSwapIndex = m_swapChain->GetNum();
 
-    m_vertGlobalUniforms.resize(numChainImages);
-    m_lightingUniforms.resize(numChainImages);
-
-	for (size_t i = 0; i < numChainImages; i++)
-	{
-        // TODO: can we maybe make a multi-buffered type, parameterised by the buffer type?
-        {
-            VkDeviceSize bufferSize = sizeof(VertGlobalUniforms);
-            m_vertGlobalUniforms[i].InitBase(
-                m_logicalDevice,
-                bufferSize,
-                VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT,
-                VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT);
-        }
-
-        {
-            VkDeviceSize bufferSize = sizeof(LightingPixelConstantBuffer); // TODO: not a great name for vulkan :P
-            m_lightingUniforms[i].InitBase(
-                m_logicalDevice,
-                bufferSize,
-                VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT,
-                VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT);
-        }
-    }
+    m_vertGlobalUniforms.Init(m_logicalDevice, numSwapIndex);
+    m_lightingUniforms.Init(m_logicalDevice, numSwapIndex);
 }
 
 void Device::DoneUniformBuffers()
 {
-    for (size_t i = 0; i < m_swapChain->GetNum(); i++)
-    {
-        m_vertGlobalUniforms[i].Done(m_logicalDevice);
-        m_lightingUniforms[i].Done(m_logicalDevice);
-    }
+    m_vertGlobalUniforms.Done(m_logicalDevice);
+    m_lightingUniforms.Done(m_logicalDevice);
 }
 
 //
@@ -475,8 +450,8 @@ void Device::InitDescriptorSets()
 		for (size_t i = 0; i < numSwapImages; i++)
 		{
 			DescriptorSet::DescriptorWrites descriptorWrites(m_globalDescriptorSet.m_descriptorSets[i]);
-			descriptorWrites.SetUniformBuffer(GlobalDescriptorSetBinding_VertGlobalUniforms, m_vertGlobalUniforms[i].vkBuffer, 0, sizeof(VertGlobalUniforms));
-            descriptorWrites.SetUniformBuffer(GlobalDescriptorSetBinding_LightingUniforms, m_lightingUniforms[i].vkBuffer, 0, sizeof(LightingPixelConstantBuffer));
+            m_vertGlobalUniforms.AddDescriptorWrite(descriptorWrites, GlobalDescriptorSetBinding_VertGlobalUniforms, i);
+            m_lightingUniforms.AddDescriptorWrite(descriptorWrites, GlobalDescriptorSetBinding_LightingUniforms, i);
 
 			m_globalDescriptorSet.Write(vkLogicalDevice, descriptorWrites);
 		}
@@ -1258,11 +1233,7 @@ void Device::SetGlobalLights(const DirectX::XMFLOAT3& ambient, const Light* ligh
         DirectX::XMStoreFloat3(&dstLightData.m_lightPosDir, vec);
     }
 
-    VkDevice vkLogicalDevice = m_logicalDevice->GetDevice();
-    Buffer& uniformBuffer = m_lightingUniforms[m_acquiredImageIndex];
-    void* data = uniformBuffer.Map(vkLogicalDevice, 0, sizeof(cb));
-    memcpy(data, &cb, sizeof(cb));
-    uniformBuffer.Unmap(vkLogicalDevice);
+    m_lightingUniforms.Update(m_logicalDevice, cb, m_acquiredImageIndex);
 
 
 	/*ConstantBuffer* lightingPixelConstantBuffer = m_lightingPixelConstantBuffer;
