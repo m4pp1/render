@@ -33,9 +33,7 @@ void Device::StubDrawBegin()
 
 	BeginRecordCommandBuffer(
 		commandBuffer,
-		m_swapChain->GetFrameBuffer(imageIndex)/*,
-		m_globalDescriptorSet.Get(imageIndex),
-		m_tempMaterialDescriptorSet.Get(imageIndex)*/);
+		m_swapChain->GetFrameBuffer(imageIndex));
 }
 
 void Device::StubDrawEnd(bool isQuitting)

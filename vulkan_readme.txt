@@ -1222,7 +1222,7 @@ first lighting, many TODO:s
     - create GlobalDescriptorSetBinding_LightingUniforms too (in the global descriptor, for now)
   - m_uniformBuffers -> m_vertGlobalUniforms
   x add m_lightingUniforms (TODO: code sharing for these)
-  - remove some more of m_tempMaterialDescriptorSet (TODO: fully remove)
+  x remove some more of m_tempMaterialDescriptorSet (TODO: fully remove)
   - ditto for Device::CreateShaderModule
   - stub Device::SetGlobalLights() (TODO: move to new Lights file?)
 x VulkanMaterial: add note (TODO: uniform buffer needs to be tripple buffered and share code with other uniform buffers)

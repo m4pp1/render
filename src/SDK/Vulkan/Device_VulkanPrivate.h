@@ -37,11 +37,9 @@ void DoneGraphicsPipeline();
 
 void InitCommandBuffers();
 void DoneCommandBuffers();
-void BeginRecordCommandBuffer(CommandBuffer* commandBuffer, VkFramebuffer vkFramebuffer/*, VkDescriptorSet vkGlobalDescriptorSet, VkDescriptorSet vkTempMaterialDescriptorSet*/);
+void BeginRecordCommandBuffer(CommandBuffer* commandBuffer, VkFramebuffer vkFramebuffer);
 void EndRecordCommandBuffer(CommandBuffer* commandBuffer);
-void QueuePassCommands(CommandBuffer* commandBuffer/*, VkDescriptorSet vkGlobalDescriptorSet, VkDescriptorSet vkTempMaterialDescriptorSet*/);
-
-VkShaderModule CreateShaderModule(const char* name);
+void QueuePassCommands(CommandBuffer* commandBuffer);
 
 void BindDescriptorSet(DescriptorSet* descriptorSet);
 
@@ -61,9 +59,8 @@ DescriptorSetLayout m_globalDescriptorSetLayout, m_materialDescriptorSetLayout;
 VkPipelineLayout m_pipelineLayout;
 PipelineState* m_graphicsPipeline;
 
-DescriptorSet m_globalDescriptorSet/*, m_tempMaterialDescriptorSet*/;
+DescriptorSet m_globalDescriptorSet;
 DescriptorPool m_globalDescriptorPool, m_materialDescriptorPool;
-/*Material* m_tempMaterial;*/
 
 const int MaxMaterials = 256;
 const int MaxMaterialSamplers_Vert = 2;

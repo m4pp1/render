@@ -456,36 +456,10 @@ void Device::InitDescriptorSets()
 			m_globalDescriptorSet.Write(vkLogicalDevice, descriptorWrites);
 		}
 	}
-
-	/*{ TODO: remove all traces of this
-		m_tempMaterialDescriptorSet.Init(vkLogicalDevice, m_materialDescriptorSetLayout.Get(), m_materialDescriptorPool.Get(), numSwapImages);
-
-		for (size_t i = 0; i < numSwapImages; i++)
-		{
-			DescriptorSet::DescriptorWrites descriptorWrites(m_tempMaterialDescriptorSet.m_descriptorSets[i]);
-			descriptorWrites.SetUniformBuffer(MaterialDescriptorSetBinding_FragMaterialUniforms, m_vertGlobalUniforms[i].vkBuffer, 0, sizeof(VertGlobalUniforms)); // shouldn't be setting this buffer
-			descriptorWrites.SetImage(MaterialDescriptorSetBinding_FragDiffuse, m_imageSampler.m_vkSampler, m_imageView.vkImageView, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
-
-			m_globalDescriptorSet.Write(vkLogicalDevice, descriptorWrites);
-		}
-	}*/
-    /*
-	MaterialSetup materialSetup;
-	materialSetup.m_name = "temp";
-
-	MaterialTextureSetup diffuseSetup;
-	diffuseSetup.m_name = "temp";
-	diffuseSetup.Init("texture.jpg");
-	diffuseSetup.m_uvSource = MaterialSlotID_Diffuse0;
-	materialSetup.SetTexture(MaterialSlotID_Diffuse0, diffuseSetup);
-
-	m_tempMaterial = CreateMaterial(materialSetup); // MAT_TODO: use MaterialManager?
-    */
 }
 
 void Device::DoneDescriptorSets()
 {
-	/*delete m_tempMaterial; // MAT_TODO: use MaterialManager?*/
 }
 
 //
@@ -494,46 +468,6 @@ void Device::DoneDescriptorSets()
 // also pushConstants: these are reset per pass and seem to be for high-frequency (eg. per model) change data
 // we get a guaranteed minimum 128 bytes (so i'd thought fade, but possibly model matrix too)
 //
-
-/* TODO: remove dead code
-char* LoadFile(const char* name, size_t& size)
-{
-	FILE* fin;
-	char* buf = nullptr;
-
-	errno_t error = fopen_s(&fin, name, "rb");
-	if (!error)
-	{
-		fseek(fin, 0, SEEK_END);
-		size = ftell(fin);
-		rewind(fin);
-
-		buf = new char[size];
-		fread(buf, 1, size, fin);
-
-		fclose(fin);
-	}
-
-	return buf;
-}
-
-VkShaderModule Device::CreateShaderModule(const char* name)
-{
-	size_t size;
-	char* buffer = LoadFile(name, size);
-	assert(buffer);
-
-	VkShaderModuleCreateInfo createInfo = {};
-	createInfo.sType = VK_STRUCTURE_TYPE_SHADER_MODULE_CREATE_INFO;
-	createInfo.codeSize = size;
-	createInfo.pCode = reinterpret_cast<const uint32_t*>(buffer);
-
-	VkShaderModule shaderModule;
-	VkResult result = vkCreateShaderModule(m_logicalDevice->GetDevice(), &createInfo, nullptr, &shaderModule);
-	assert(result == VK_SUCCESS);
-
-	return shaderModule;
-}*/
 
 void Device::InitGraphicsPipeline()
 {
@@ -613,7 +547,7 @@ void Device::DoneCommandBuffers()
 	m_swapChain->DoneCommandBuffers();
 }
 
-void Device::BeginRecordCommandBuffer(CommandBuffer* commandBuffer, VkFramebuffer vkFramebuffer/*, VkDescriptorSet vkGlobalDescriptorSet, VkDescriptorSet vkTempMaterialDescriptorSet*/)
+void Device::BeginRecordCommandBuffer(CommandBuffer* commandBuffer, VkFramebuffer vkFramebuffer)
 {
 	commandBuffer->Begin(false);
 
@@ -635,7 +569,7 @@ void Device::BeginRecordCommandBuffer(CommandBuffer* commandBuffer, VkFramebuffe
 
 	commandBuffer->BeginPass(renderPassInfo);
 
-	QueuePassCommands(commandBuffer/*, vkGlobalDescriptorSet, vkTempMaterialDescriptorSet*/);
+	QueuePassCommands(commandBuffer);
 }
 
 void Device::EndRecordCommandBuffer(CommandBuffer* commandBuffer)
@@ -645,7 +579,7 @@ void Device::EndRecordCommandBuffer(CommandBuffer* commandBuffer)
 	commandBuffer->End();
 }
 
-void Device::QueuePassCommands(CommandBuffer* commandBuffer/*, VkDescriptorSet vkGlobalDescriptorSet, VkDescriptorSet vkTempMaterialDescriptorSet*/)
+void Device::QueuePassCommands(CommandBuffer* commandBuffer)
 {
 	PushConstants pushConstants;
 	pushConstants.model = m_modelMatrix;
@@ -656,18 +590,6 @@ void Device::QueuePassCommands(CommandBuffer* commandBuffer/*, VkDescriptorSet v
 	commandBuffer->BindVertexBuffer(m_graphicsPipeline, m_vertexBuffer.vkBuffer);
 	commandBuffer->BindIndexBuffer(m_indexBuffer.vkBuffer, VK_INDEX_TYPE_UINT16);
 #endif
-
-	/*std::array<VkDescriptorSet, 2> descriptorSets = 
-	{
-		vkGlobalDescriptorSet,
-		vkTempMaterialDescriptorSet
-	};
-	commandBuffer->BindDescriptorSets(
-		m_pipelineLayout, // descriptor sets can be used with any pipeline
-		0, // first set index
-		descriptorSets.size(), // number of sets
-		descriptorSets.data());*/
-	/*SetMaterial(m_tempMaterial);*/
 
 #ifdef RENDER_STUB_GEOMETRY
 	//commandBuffer->Draw(3);
