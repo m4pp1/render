@@ -1,0 +1,46 @@
+#pragma once
+#include "stdafx.h"
+#include "SDK/Vulkan/Abstractions/LogicalDevice.h"
+#include "SDK/Vulkan/Abstractions/CommandBuffer.h"
+#include "DebugUtil/ResourceName.h"
+
+class VulkanGenericBuffer
+{
+public:
+    VulkanGenericBuffer(LogicalDevice* logicalDevice, CommandBuffer* tempCommandBuffer, const ResourceName& debugName, const void* data, const UINT structSize, const UINT num, const VkBufferUsageFlagBits usage, const bool isDynamic)
+        : m_isDynamic(isDynamic)
+    {
+        size_t bufferSize = structSize * num;
+
+        if (m_isDynamic)
+            m_stagingBuffer.InitBase(logicalDevice, bufferSize, VK_BUFFER_USAGE_TRANSFER_SRC_BIT, VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT);
+
+        m_buffer.Init(logicalDevice, tempCommandBuffer, data, bufferSize, usage);
+    }
+
+    ~VulkanGenericBuffer()
+    {
+        m_buffer.Done(Device::sm_device->m_logicalDevice);
+
+        if (m_isDynamic)
+            m_stagingBuffer.Done(Device::sm_device->m_logicalDevice);
+    }
+
+    void* Map(LogicalDevice* logicalDevice)
+    {
+        assert(m_isDynamic);
+
+        return m_stagingBuffer.Map(logicalDevice->GetDevice(), 0, m_stagingBuffer.m_size);
+    }
+
+    void Unmap(LogicalDevice* logicalDevice, CommandBuffer* tempCommandBuffer)
+    {
+        assert(m_isDynamic);
+
+        m_stagingBuffer.Unmap(logicalDevice->GetDevice());
+        m_stagingBuffer.Copy(tempCommandBuffer, logicalDevice, m_stagingBuffer, m_buffer, m_buffer.m_size);
+    }
+
+    Buffer m_buffer, m_stagingBuffer;
+    bool m_isDynamic;
+};

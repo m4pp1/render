@@ -1164,6 +1164,12 @@
     <ClInclude Include="src\SDK\Vulkan\Abstractions\UniformBuffer.h">
       <Filter>Renderer\SDK\Vulkan\Abstractions</Filter>
     </ClInclude>
+    <ClInclude Include="src\SDK\Vulkan\DeviceTypes\VulkanGenericBuffer.h">
+      <Filter>Renderer\SDK\Vulkan\DeviceTypes</Filter>
+    </ClInclude>
+    <ClInclude Include="src\SDK\Vulkan\DeviceTypes\VulkanMaterial.h">
+      <Filter>Renderer\SDK\Vulkan\DeviceTypes</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <None Include="src\contrib\assimp\include\color4.inl">
