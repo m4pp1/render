@@ -1231,3 +1231,5 @@ x VulkanMaterial: add note (TODO: uniform buffer needs to be tripple buffered an
 - render.cpp: switch to a simple light to test lighting
 
 reuse UniformBuffer code
+
+SetPerFrameConstants should be SetPerViewConstants or part of BeginView()
