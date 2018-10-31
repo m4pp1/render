@@ -1229,3 +1229,8 @@ x VulkanMaterial: add note (TODO: uniform buffer needs to be tripple buffered an
 - VulkanPipeline housekeeping
 - VulkanPrivate.h: add a note about maybe reflecting structures to headers
 - render.cpp: switch to a simple light to test lighting
+
+todo
+- split lighting out into its own UniformBuffer?
+  or possibly PushConstants? (nah, it's 160 bytes)
+  
