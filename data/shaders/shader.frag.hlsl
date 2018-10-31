@@ -8,13 +8,17 @@ struct PSInput
     [[vk::location(0)]] float4 fragColor;
     [[vk::location(1)]] float2 fragTexCoord;
 
-#if defined(LIGHTING) || defined(USE_POSITION_AS_NORMAL)
+    #if defined(LIGHTING) || defined(USE_POSITION_AS_NORMAL)
     [[vk::location(2)]] float3 vNormal      : NORMAL;
-#ifdef HAS_TANGENTS
+    #ifdef HAS_TANGENTS
     [[vk::location(3)]] float3 vBiNormal    : BINORMAL;
     [[vk::location(4)]] float3 vTangent     : TANGENT;
-#endif
-#endif
+    #endif
+    #endif
+
+    #if defined(SPECULAR_LIGHTING) || defined(DEFERRED_LIGHTING) // deferred lighting needs vPositionView.z to write to LinearDepth
+    [[vk::location(5)]] float3 vPositionView : TEXCOORD3;
+    #endif
 };
 
 // binding,set
@@ -41,11 +45,11 @@ PSOutput main(PSInput Input)
 #ifdef LIGHTING
     float3 vNormalView = Input.vNormal;
     colour.rgb = ApplyLighting(
-        float3(0, 0, 0),    // TODO: vPositionView
+        Input.vPositionView,
         vNormalView,
         colour.rgb,
         float3(1, 1, 1),    // TODO: vSpecularColour
-        1);                 // TODO: fSpecularPower
+        100.0f);            // TODO: fSpecularPower
 #endif
 
     Output.outColor = colour;

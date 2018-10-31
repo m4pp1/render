@@ -1244,7 +1244,7 @@ this was being done in Device::Compile() which isn't being used any more
 tbh could resurrect it
 
 
-use Lighting.hlsl for lighting
+use Lighting.hlsl for lighting!
 
 - Lighting.hlsl: add binding (note: seemed to need to be on same ling as cbuffer decl)
 - shader.frag.hlsl: 
@@ -1255,4 +1255,57 @@ use Lighting.hlsl for lighting
 - Device_VulkanPipeline.cpp, VulkanShaderCode.h
   - create a ShaderCode abstraction rather than trying to shim it in the Pipeline code
   - THE IMPORTANT BIT: Device::Compile() can now add the lighting defines to the shader
-  
+
+for spec we need
+- a model with SPECULAR_LIGHTING << current one has it
+- [v->p] Input.vPositionView
+- [from material, or texture ultimately] vSpecularColour, fSpecularPower
+
+specularColour = {r=0.0250980388 g=0.0250980388 b=0.0250980388 }
+
+fragData.m_matDiffuseColour = {x=0.690196097 y=0.690196097 z=0.690196097 ...}
+fragData.m_matSpecularColourShininess = {x=1.25490189 y=1.25490189 z=0.0250980388 ...}
+
+
+inline void Material::UpdateConstantBufferDataFromCache()
+{
+#ifdef VULKAN
+	// VULKAN_TODO: fix this later
+#else
+    Device* device = Device::Get();
+
+    assert(m_pixelConstantBufferCache.m_matSpecularColourShininess.w >= Device::s_specPowerRangeMin);
+    assert(m_pixelConstantBufferCache.m_matSpecularColourShininess.w <= Device::s_specPowerRangeMax);
+
+cbuffer cbPerObjectMaterial : register(b2)
+{
+    float4  g_vAmbientColour        : packoffset(c0);
+    float4  g_vDiffuseColour        : packoffset(c1);
+
+    float3  g_vMatSpecularColour    : packoffset(c2);
+    float   g_vMatSpecularShininess : packoffset(c2.w);
+
+    float   g_fReflectivity         : packoffset(c3.x);
+    float   g_fDetailPower          : packoffset(c3.y);
+    float   g_fDetailRange          : packoffset(c3.z);
+
+    float2  g_vDetailTile0          : packoffset(c4.x);
+    float2  g_vDetailTile1          : packoffset(c4.z);
+    float2  g_vDetailTile2          : packoffset(c5.x);
+};
+<-
+    // see cbPerObjectMaterial in SimplePixel.hlsl
+    struct PixelConstantBufferData
+    {
+        DirectX::XMFLOAT4       m_matAmbientColour;
+        DirectX::XMFLOAT4       m_matDiffuseColour; // tbh, weird to have this in the pixel shader. this is just per the stolen original
+        DirectX::XMFLOAT4       m_matSpecularColourShininess; // .rgb = colour, .a = shininess
+        float                   m_reflectivity;
+        float                   m_detailPower;
+        float                   m_detailRange;
+        float                   m_pad;
+        float                   m_detailTile0[2];
+        float                   m_detailTile1[2];
+        float                   m_detailTile2[2];
+    };
+    
