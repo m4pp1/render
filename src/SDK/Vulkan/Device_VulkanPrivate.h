@@ -5,6 +5,7 @@ friend class VulkanPipelineState;
 friend class VulkanTexture;
 friend class VulkanTextureSampler;
 friend class VulkanMaterial;
+friend class VulkanShaderCode;
 
 void StubDrawBegin();
 void StubDrawEnd(bool isQuitting);

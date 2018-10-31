@@ -14,7 +14,13 @@ struct LightData
     float       m_fPadding2;
 };
 
+// binding,set
+// we'll put this in set 0, it should move to set 2 (ie. GlobalDescriptorSetBinding_Lighting, DescriptorSet_Global)
+#ifdef YAY_VULKAN
+[[vk::binding(1, 0)]] cbuffer cbLighting : register(b3)
+#else
 cbuffer cbLighting : register(b3)
+#endif
 {
     float2      g_vDepthPlanes;
     float2      g_specPowerRange;

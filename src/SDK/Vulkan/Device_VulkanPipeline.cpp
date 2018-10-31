@@ -1,6 +1,7 @@
 #include "stdafx.h"
 #include "Device.h"
 #include "Shader/ShaderCodeSetup.h"
+#include "Shader/ShaderCode.h"
 #include "State/PipelineState.h"
 #include "State/RasteriserState.h"
 #include "State/DepthStencilState.h"
@@ -10,10 +11,7 @@
 #include "SDK/Vulkan/Abstractions/SwapChain.h"
 #include "SDK/Vulkan/Abstractions/CommandBuffer.h"
 #include "SDK/Vulkan/DeviceTypes/VulkanVertexLayout.h"
-#include "SDK/Vulkan/GLSLang/GLSLangCompiler.h"
-
-#define DYNAMIC_COMPILATION
-#define DEBUG_WRITE_SPIRV
+#include "SDK/Vulkan/DeviceTypes/VulkanShaderCode.h"
 
 class VulkanPipelineState : public PipelineState
 {
@@ -23,8 +21,8 @@ public:
 		VkPipelineLayout vkPipelineLayout,
 		VkRenderPass vkRenderPass,
 		SwapChain* swapChain,
-		const ShaderCodeSetup& vertexCodeSetup,
-		const ShaderCodeSetup& fragmentCodeSetup,
+        VulkanShaderCode* vertexCode,
+        VulkanShaderCode* fragmentCode,
 		const LightingConfig* overrideLightingConfig,
 		const VertexLayout* vertexLayout,
 		const Device::Topology topology,
@@ -36,7 +34,7 @@ public:
 		VkShaderModule fragShaderModule;
 
 		std::vector<VkPipelineShaderStageCreateInfo> shaderStages;
-		PopulateShaderStages(shaderStages, vkLogicalDevice, vertexCodeSetup, fragmentCodeSetup, overrideLightingConfig, vertShaderModule, fragShaderModule);
+		PopulateShaderStages(shaderStages, vkLogicalDevice, vertexCode, fragmentCode, overrideLightingConfig, vertShaderModule, fragShaderModule);
 
 		VkPipelineVertexInputStateCreateInfo vertexInputState = {};
 		PopulateVertexInputState(vertexInputState, vertexLayout);
@@ -90,10 +88,6 @@ public:
 		pipelineInfo.basePipelineIndex = -1; // Optional (alternate mechanism, by index)
 
 		VK_CHECK(vkCreateGraphicsPipelines(vkLogicalDevice, VK_NULL_HANDLE, 1, &pipelineInfo, nullptr, &m_graphicsPipeline)); // second param is pipeline cache
-
-		// cleanup
-		vkDestroyShaderModule(vkLogicalDevice, fragShaderModule, nullptr);
-		vkDestroyShaderModule(vkLogicalDevice, vertShaderModule, nullptr);
 	}
 
 	~VulkanPipelineState()
@@ -104,122 +98,25 @@ public:
 	VkPipeline Get() const { return m_graphicsPipeline; }
 
 private:
-	char* LoadFile(const char* name, size_t& size)
-	{
-		FILE* fin;
-		char* buf = nullptr;
-
-		errno_t error = fopen_s(&fin, name, "rb");
-		if (!error)
-		{
-			fseek(fin, 0, SEEK_END);
-			size = ftell(fin);
-			rewind(fin);
-
-			buf = new char[size];
-			fread(buf, 1, size, fin);
-
-			fclose(fin);
-		}
-
-		return buf;
-	}
-
-    std::string DefineToLine(const ShaderDefine& define)
-    {
-        return std::string("#define ") + define.name + " " + define.definition + "\n";
-    }
-
-    const char* ShaderDefineVectorToString(const ShaderDefineVector& shaderDefinesVector)
-    {
-        size_t numBytes = 0;
-        for (ShaderDefineVector::const_iterator iter = shaderDefinesVector.begin(); iter != shaderDefinesVector.end(); ++iter)
-            numBytes += DefineToLine(*iter).length();
-        numBytes++;
-
-        char* bytes = new char[numBytes], *c = bytes;
-        memset(bytes, 0x42, numBytes);
-        for (ShaderDefineVector::const_iterator iter = shaderDefinesVector.begin(); iter != shaderDefinesVector.end(); ++iter)
-        {
-            std::string line = DefineToLine(*iter).c_str();
-            size_t lineBytes = line.length();
-
-            memcpy(c, line.c_str(), lineBytes);
-            c += lineBytes;
-        }
-
-        *c = 0;
-        return bytes;
-    }
-
-	VkShaderModule CreateShaderModule(
-		VkDevice vkLogicalDevice,
-        const ShaderCodeSetup& shaderCodeSetup,
-        EShLanguage language,
-		const char* filename)
-	{
-#ifdef DYNAMIC_COMPILATION
-        const char* definesString = ShaderDefineVectorToString(shaderCodeSetup.GetDefines());
-
-        const std::vector<unsigned int> bufferInts = CompileGLSL(filename, language, definesString);
-        char* buffer = (char*)bufferInts.data();
-        size_t size = bufferInts.size() * sizeof(unsigned int);
-#else
-        size_t size;
-		char* buffer = LoadFile(filename, size);
-		assert(buffer);
-#endif
-
-#ifdef DEBUG_WRITE_SPIRV
-        FILE* fout;
-        if (!fopen_s(&fout, "plap.bin", "wb"))
-        {
-            fwrite(buffer, size, 1, fout);
-            fclose(fout);
-        }
-#endif
-
-		VkShaderModuleCreateInfo createInfo = {};
-		createInfo.sType = VK_STRUCTURE_TYPE_SHADER_MODULE_CREATE_INFO;
-		createInfo.codeSize = size;
-		createInfo.pCode = reinterpret_cast<const uint32_t*>(buffer);
-
-		VkShaderModule shaderModule;
-		VkResult result = vkCreateShaderModule(vkLogicalDevice, &createInfo, nullptr, &shaderModule);
-		assert(result == VK_SUCCESS);
-
-		return shaderModule;
-	}
-
 	void PopulateShaderStages(
 		std::vector<VkPipelineShaderStageCreateInfo>& shaderStages,
 		VkDevice vkLogicalDevice,
-		const ShaderCodeSetup& vertexCodeSetup,
-		const ShaderCodeSetup& fragmentCodeSetup,
+        VulkanShaderCode* vertexCode,
+        VulkanShaderCode* fragmentCode,
 		const LightingConfig* overrideLightingConfig,
 		VkShaderModule& vertShaderModule,
 		VkShaderModule& fragShaderModule)
 	{
-        FileSystem::PushCWD(FileSystem::GetAppDataPath()); // TODO: should only happen if path was forced, but that flag is long gone
-#ifdef DYNAMIC_COMPILATION
-        vertShaderModule = CreateShaderModule(vkLogicalDevice, vertexCodeSetup, EShLangVertex, "shaders/shader.vert.hlsl");
-        fragShaderModule = CreateShaderModule(vkLogicalDevice, fragmentCodeSetup, EShLangFragment, "shaders/shader.frag.hlsl");
-#else
-        vertShaderModule = CreateShaderModule(vkLogicalDevice, vertexCodeSetup, EShLangVertex, "shaders/vulkan-vert.spv");
-		fragShaderModule = CreateShaderModule(vkLogicalDevice, fragmentCodeSetup, EShLangFragment, "shaders/vulkan-frag.spv");
-#endif
-        FileSystem::PopCWD();
-
 		VkPipelineShaderStageCreateInfo vertShaderStageInfo = {};
 		vertShaderStageInfo.sType = VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO;
 		vertShaderStageInfo.stage = VK_SHADER_STAGE_VERTEX_BIT;
-		vertShaderStageInfo.module = vertShaderModule;
+		vertShaderStageInfo.module = vertexCode->m_vkShaderModule;
 		vertShaderStageInfo.pName = "main";
 
 		VkPipelineShaderStageCreateInfo fragShaderStageInfo = {};
 		fragShaderStageInfo.sType = VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO;
 		fragShaderStageInfo.stage = VK_SHADER_STAGE_FRAGMENT_BIT;
-		fragShaderStageInfo.module = fragShaderModule;
+		fragShaderStageInfo.module = fragmentCode->m_vkShaderModule;
 		fragShaderStageInfo.pName = "main";
 
 		shaderStages.push_back(vertShaderStageInfo);
@@ -387,9 +284,62 @@ private:
 	VkPipelineColorBlendAttachmentState m_colorBlendAttachment;
 };
 
+ShaderCode* Device::Compile(const ShaderCodeSetup& setup, LightingConfig* overrideLightingConfig, bool assertOnError)
+{
+    LightingConfig& lightingConfig = overrideLightingConfig ? *overrideLightingConfig : m_lightingConfig;
+    ShaderDefineVector engineDefines;
+
+    if (setup.HasDefine("LIGHTING"))
+    {
+        // apply engine-wide defines
+        #ifdef DEFERRED_LIGHTING
+        if (setup.HasDefine("PREVENT_DEFERRED_LIGHTING"))
+        ; // workaround for ResourceParams::LoadFlags_ForceTransparent
+        else
+        AddShaderDefineToVector(engineDefines, "DEFERRED_LIGHTING", "1");
+        #endif
+
+        #ifdef DEFERRED_LIGHTING_DEBUG_POS_BUFFER
+        AddShaderDefineToVector(engineDefines, "DEFERRED_LIGHTING_DEBUG_POS_BUFFER", "1");
+        #endif
+
+        #ifdef DEFERRED_LIGHTING_FLOAT_NORMALS
+        AddShaderDefineToVector(engineDefines, "DEFERRED_LIGHTING_FLOAT_NORMALS", "1");
+        #endif
+
+        for (unsigned int i = 0, mask = 1; i < lightingConfig.m_numLights; ++i, mask <<= 1)
+        {
+            std::string define;
+            define.append("APPLY_LIGHT_");
+
+            if (lightingConfig.m_lightFlagsPoint & mask)
+            define.append("POS_");
+            else
+            define.append("DIR_");
+
+            char index[2];
+            index[0] = '0' + i;
+            index[1] = 0;
+            assert(index[0] <= '9');
+            define.append(index);
+
+            AddShaderDefineToVector(engineDefines, define, "1");
+        }
+    }
+    // else we'll assume it's something to be done after lighting (eg. debug rendering)
+
+    VulkanShaderCode* ret;
+
+    FileSystem::PushCWD(FileSystem::GetAppDataPath()); // TODO: should only happen if path was forced, but that flag is long gone
+    ret = VulkanShaderCode::Create(m_logicalDevice->GetDevice(), setup, engineDefines);
+    FileSystem::PopCWD();
+
+    return ret;
+}
+
 PipelineState* Device::CreatePipelineState(
-	const ShaderCodeSetup& vertexCodeSetup,
-	const ShaderCodeSetup& fragmentCodeSetup,
+	const ShaderCode* vertexCode,
+	const ShaderCode* fragmentCode,
 	const LightingConfig* overrideLightingConfig,
 	const VertexLayout* vertexLayout,
 	const Topology topology,
@@ -402,7 +352,7 @@ PipelineState* Device::CreatePipelineState(
 		m_pipelineLayout,
 		m_renderPass,
 		m_swapChain,
-		vertexCodeSetup, fragmentCodeSetup, overrideLightingConfig,
+		(VulkanShaderCode*)vertexCode, (VulkanShaderCode*)fragmentCode, overrideLightingConfig,
         vertexLayout,
 		topology,
 		rasterization,

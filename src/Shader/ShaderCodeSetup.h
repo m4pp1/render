@@ -25,6 +25,7 @@ class ShaderCodeSetup
 {
 public:
     friend class DX11ShaderCode; // TODO: lame. fixme
+    friend class VulkanShaderCode; // as above ;)
 
     ShaderCodeSetup(const ShaderType type, std::string filename, const bool forceAppPath = true);
 

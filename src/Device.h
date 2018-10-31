@@ -179,8 +179,8 @@ public:
 
 	// TODO: material setup, multisample setup
 	PipelineState* CreatePipelineState(
-		const ShaderCodeSetup& vertexCodeSetup,
-		const ShaderCodeSetup& fragmentCodeSetup,
+		const ShaderCode* vertexCode,
+		const ShaderCode* fragmentCode,
 		const LightingConfig* overrideLightingConfig,
 		const VertexLayout* vertexLayout,
 		const Topology topology,

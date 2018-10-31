@@ -1,5 +1,6 @@
 //#version 450
 //#extension GL_ARB_separate_shader_objects : enable
+#include "Lighting.hlsl"
 
 struct PSInput
 {
@@ -23,47 +24,10 @@ struct PSInput
 
 //layout(set = 1, binding = 2) uniform sampler2D normalSampler;
 
-// >> lighting
-struct LightData
-{
-    float3      m_vLightPosDir;
-    float       m_fLightInvRadiusSquare;
-
-    float3      m_vLightColour;
-    float       m_fPadding2;
-};
-
-// binding,set
-// we'll put this in set 0, it should move to set 2 (ie. GlobalDescriptorSetBinding_Lighting, DescriptorSet_Global)
-[[vk::binding(1, 0)]] cbuffer cbLighting : register(b3)
-{
-    float2      g_vDepthPlanes;
-    float2      g_specPowerRange;
-
-    float3      g_vAmbient;
-    float       g_fPadding1;
-
-    LightData   g_lights[4];
-};
-// <<
-
 struct PSOutput
 {
     [[vk::location(0)]] float4 outColor;
 };
-
-float3 ApplyLighting(
-    float3 vNormalView,
-    float3 vDiffuseColour)
-{
-    float3 vColour = vDiffuseColour;
-    float3 vLightDirView = g_lights[0].m_vLightPosDir;
-
-    float fDiffuse = saturate(dot(vLightDirView, vNormalView));
-    vColour *= fDiffuse;
-
-    return vColour;
-}
 
 PSOutput main(PSInput Input)
 {
@@ -76,7 +40,12 @@ PSOutput main(PSInput Input)
 
 #ifdef LIGHTING
     float3 vNormalView = Input.vNormal;
-    colour.rgb = ApplyLighting(vNormalView, colour.rgb);
+    colour.rgb = ApplyLighting(
+        float3(0, 0, 0),    // TODO: vPositionView
+        vNormalView,
+        colour.rgb,
+        float3(1, 1, 1),    // TODO: vSpecularColour
+        1);                 // TODO: fSpecularPower
 #endif
 
     Output.outColor = colour;

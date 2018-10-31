@@ -11,6 +11,7 @@
 #include "State/BlendState.h"
 #include "State/DepthStencilState.h"
 #include "State/Pipelinestate.h"
+#include "Shader/ShaderCode.h"
 #include "DebugUtil/Locators.h"
 #include "DebugUtil/Text.h"
 #include "DebugUtil/Line.h"
@@ -506,17 +507,20 @@ void Device::InitGraphicsPipeline()
 
 	//
 	ShaderCodeSetup vertShaderSetup(ShaderType_Vertex, "vert.spv");
-	ShaderCodeSetup fragShaderSetup(ShaderType_Vertex, "frag.spv");
+	ShaderCodeSetup fragShaderSetup(ShaderType_Pixel, "frag.spv");
 	RasteriserStateSetup rasteriserSetup;
 	DepthStencilStateSetup depthStencilSetup;
 	BlendStateSetup blendSetup;
+
+    std::unique_ptr<ShaderCode> vertexShaderCode = std::unique_ptr<ShaderCode>(Compile(vertShaderSetup));
+    std::unique_ptr<ShaderCode> pixelShaderCode = std::unique_ptr<ShaderCode>(Compile(fragShaderSetup));
 
     //vertShaderSetup.AddDefine("FOO", "BAR");
     //vertShaderSetup.AddDefine("WOO", "YAY");
 
 	m_graphicsPipeline = CreatePipelineState(
-		vertShaderSetup,
-		fragShaderSetup,
+        vertexShaderCode.get(),
+		pixelShaderCode.get(),
 		NULL,
 		vertexLayout,
 		Topology::Topology_TriList,
@@ -845,54 +849,6 @@ VertexLayout* Device::CreateLayout(const VertexLayoutSetup& setup, class ShaderC
 ConstantBuffer* Device::CreateConstantBuffer(const ResourceName& debugName, const void* data, const UINT num, const bool isDynamic)
 {
 	return /*DX11ConstantBuffer::Create(m_device, debugName, data, num, isDynamic);*/NULL;
-}
-
-ShaderCode* Device::Compile(const ShaderCodeSetup& setup, LightingConfig* overrideLightingConfig, bool assertOnError)
-{
-	/*
-		LightingConfig& lightingConfig = overrideLightingConfig ? *overrideLightingConfig : m_lightingConfig;
-		ShaderDefineVector engineDefines;
-
-		if (setup.HasDefine("LIGHTING"))
-		{
-			// apply engine-wide defines
-	#ifdef DEFERRED_LIGHTING
-			if (setup.HasDefine("PREVENT_DEFERRED_LIGHTING"))
-				; // workaround for ResourceParams::LoadFlags_ForceTransparent
-			else
-				AddShaderDefineToVector(engineDefines, "DEFERRED_LIGHTING", "1");
-	#endif
-
-	#ifdef DEFERRED_LIGHTING_DEBUG_POS_BUFFER
-			AddShaderDefineToVector(engineDefines, "DEFERRED_LIGHTING_DEBUG_POS_BUFFER", "1");
-	#endif
-
-	#ifdef DEFERRED_LIGHTING_FLOAT_NORMALS
-			AddShaderDefineToVector(engineDefines, "DEFERRED_LIGHTING_FLOAT_NORMALS", "1");
-	#endif
-
-			for (unsigned int i = 0, mask = 1; i < lightingConfig.m_numLights; ++i, mask <<= 1)
-			{
-				std::string define;
-				define.append("APPLY_LIGHT_");
-
-				if (lightingConfig.m_lightFlagsPoint & mask)
-					define.append("POS_");
-				else
-					define.append("DIR_");
-
-				char index[2];
-				index[0] = '0' + i;
-				index[1] = 0;
-				assert(index[0] <= '9');
-				define.append(index);
-
-				AddShaderDefineToVector(engineDefines, define, "1");
-			}
-		}
-		// else we'll assume it's something to be done after lighting (eg. debug rendering)
-
-		return DX11ShaderCode::Create(m_device, setup, engineDefines, assertOnError);*/return NULL;
 }
 
 VertexShader* Device::CreateVertexShader(ShaderCode* shaderCode, bool assertOnError)

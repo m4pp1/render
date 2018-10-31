@@ -1233,4 +1233,26 @@ x VulkanMaterial: add note (TODO: uniform buffer needs to be tripple buffered an
 todo
 - split lighting out into its own UniformBuffer?
   or possibly PushConstants? (nah, it's 160 bytes)
+
+        ShaderDefineVector defines(shaderCodeSetup.GetDefines());
+        defines.push_back(ShaderDefine("VULKAN", "1"));
+
+        const char* definesString = ShaderDefineVectorToString(defines);
+
+APPLY_LIGHT_ not being defined any more
+this was being done in Device::Compile() which isn't being used any more
+tbh could resurrect it
+
+
+use Lighting.hlsl for lighting
+
+- Lighting.hlsl: add binding (note: seemed to need to be on same ling as cbuffer decl)
+- shader.frag.hlsl: 
+  - remove (now duplicated) lighting structs
+  - use proper ApplyLighting()
+- Text.cpp, AssImpMeshLoader.cpp, Device_Vulkan.cpp
+  - CreatePipelineState() takes ShaderCode*
+- Device_VulkanPipeline.cpp, VulkanShaderCode.h
+  - create a ShaderCode abstraction rather than trying to shim it in the Pipeline code
+  - THE IMPORTANT BIT: Device::Compile() can now add the lighting defines to the shader
   

@@ -297,8 +297,8 @@ Mesh* AssImpLoadMesh(const struct aiMesh* mesh, const ResourceParams& params, co
     DepthStencilStateSetup depthStencilStateSetup;
     BlendStateSetup blendStateSetup;
     PipelineState* pipelineState = device->CreatePipelineState(
-        vertexSetup,
-        pixelSetup,
+        vertexShaderCode.get(),
+        pixelShaderCode.get(),
         NULL, // MAT_TODO: ?
         layout.get(),
         Device::Topology::Topology_TriList,
