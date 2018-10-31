@@ -1702,7 +1702,7 @@ void Device::SetTopology(Topology topology)
     m_immediateContext->IASetPrimitiveTopology(dxTopology);
 }
 
-void Device::SetPerFrameConstants()
+void Device::SetPerViewConstants()
 {
     Camera* camera = GetCamera();
 

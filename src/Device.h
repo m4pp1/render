@@ -218,7 +218,7 @@ public:
 
     // these two functions work will use the current camera to set per frame data
     // so must be called at least per frame (TODO: rename them somehow? eg. For/FromCurrentCamera)
-    void SetPerFrameConstants();
+    void SetPerViewConstants();
     void SetGlobalLights(const DirectX::XMFLOAT3& ambient, const Light* lights, const size_t numLights, const LightingConfig* lightingConfig = NULL, const bool setScissorRect = false);
     void SetDeferredLights(const Light* lights, const size_t numLights); // confusing this is Light* while other is Light** ?
 

@@ -1109,7 +1109,7 @@ void Device::SetTopology(Topology topology)
 
 // TODO: these are per-view constants
 // if these are still in teh same place in dx11, it needs fixing
-void Device::SetPerFrameConstants()
+void Device::SetPerViewConstants()
 {
 	Camera* camera = GetCamera();
 	

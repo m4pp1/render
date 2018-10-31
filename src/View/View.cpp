@@ -17,7 +17,7 @@ void View::InternalRender(Device* device, Camera* camera, Scene& scene, const Vi
 
     device->BeginView(viewVars);
     device->SetCamera(camera);
-    device->SetPerFrameConstants();
+    device->SetPerViewConstants();
     viewLighting.SetOnDevice(device);
 
     scene.Render(device);
