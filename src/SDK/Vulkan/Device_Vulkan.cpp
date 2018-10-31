@@ -1107,8 +1107,8 @@ void Device::SetTopology(Topology topology)
 	m_immediateContext->IASetPrimitiveTopology(dxTopology);*/
 }
 
-// TODO: these are per-view constants
-// if these are still in teh same place in dx11, it needs fixing
+// TODO: i've now moved this code to SetCamera
+// probably should do the same in dx11 and remove thus function
 void Device::SetPerViewConstants()
 {
 	Camera* camera = GetCamera();

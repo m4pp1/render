@@ -1224,12 +1224,8 @@ first lighting, many TODO:s
   x add m_lightingUniforms (TODO: code sharing for these)
   x remove some more of m_tempMaterialDescriptorSet (TODO: fully remove)
   - ditto for Device::CreateShaderModule
-  - stub Device::SetGlobalLights() (TODO: move to new Lights file?)
+  x stub Device::SetGlobalLights() (TODO: move to new Lights file?)
 x VulkanMaterial: add note (TODO: uniform buffer needs to be tripple buffered and share code with other uniform buffers)
 - VulkanPipeline housekeeping
 - VulkanPrivate.h: add a note about maybe reflecting structures to headers
 - render.cpp: switch to a simple light to test lighting
-
-reuse UniformBuffer code
-
-SetPerFrameConstants should be SetPerViewConstants or part of BeginView()
