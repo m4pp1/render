@@ -7,8 +7,8 @@
 #include "RenderAPI/Vulkan/Abstractions/SwapChain.h"
 #include "RenderAPI/Vulkan/Abstractions/CommandBuffer.h"
 #include "RenderAPI/Vulkan/Abstractions/UniformBuffer.h"
-#include "RenderAPI/Vulkan/DeviceTypes/VulkanTexture.h"
-#include "RenderAPI/Vulkan/DeviceTypes/VulkanMaterial.h"
+#include "RenderAPI/Vulkan/Components/Types/VulkanTexture.h"
+#include "RenderAPI/Vulkan/Components/Types/VulkanMaterial.h"
 
 Material* Device::CreateMaterial(const MaterialSetup& setup)
 {

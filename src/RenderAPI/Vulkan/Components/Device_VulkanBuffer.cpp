@@ -4,7 +4,7 @@
 #include "RenderAPI/Base/Buffer/IndexBuffer.h"
 #include "RenderAPI/Vulkan/Abstractions/LogicalDevice.h"
 #include "RenderAPI/Vulkan/Abstractions/CommandBuffer.h"
-#include "RenderAPI/Vulkan/DeviceTypes/VulkanGenericBuffer.h"
+#include "RenderAPI/Vulkan/Components/Types/VulkanGenericBuffer.h"
 
 class VulkanVertexBuffer : public VertexBuffer, public VulkanGenericBuffer
 {

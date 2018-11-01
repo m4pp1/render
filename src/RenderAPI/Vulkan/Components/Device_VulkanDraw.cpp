@@ -23,8 +23,6 @@ void Device::StubDrawBegin()
 	else
 		assert(result == VK_SUCCESS || result == VK_SUBOPTIMAL_KHR);
 
-	UpdateUniformBuffers(imageIndex);
-
 	CommandBuffer* commandBuffer = m_swapChain->GetCommandBuffers()[imageIndex];
 
 	// save for StubDrawEnd()
@@ -161,5 +159,17 @@ void Device::Present(bool isQuitting)
 	*/
 
     StubDrawEnd(isQuitting);
+}
+
+void Device::Draw(UINT vertexCount, UINT startVertexLocation)
+{
+    /*m_immediateContext->Draw(vertexCount, startVertexLocation);*/
+    m_currCommandBuffer->Draw(vertexCount);
+}
+
+void Device::DrawIndexed(UINT vertexCount, UINT startIndexLocation, UINT baseVertexLocation)
+{
+    /*m_immediateContext->DrawIndexed(vertexCount, startIndexLocation, baseVertexLocation);*/
+    m_currCommandBuffer->DrawIndexed(vertexCount); // am i actually getting a vertex count or index count? (pretty sure it's an index count)
 }
 

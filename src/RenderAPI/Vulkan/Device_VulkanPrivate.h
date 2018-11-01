@@ -1,3 +1,4 @@
+// included in 'private' section of Device.h
 #pragma once
 
 friend class VulkanGenericBuffer;
@@ -9,7 +10,6 @@ friend class VulkanShaderCode;
 
 void StubDrawBegin();
 void StubDrawEnd(bool isQuitting);
-void UpdateUniformBuffers(uint32_t currentImage);
 
 void InitSwapChain();
 void DoneSwapChain();
