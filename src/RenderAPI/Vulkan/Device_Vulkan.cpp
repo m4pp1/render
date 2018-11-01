@@ -19,7 +19,7 @@
 #include "Renderer/DebugUtil/Options/DebugOptions.h"
 #include "RenderAPI/DeviceOptions.h"
 #include "Renderer/Resources/Resources.h"
-#include "Renderer/Light/Light.h"
+#include "RenderAPI/Core/Light/Light.h"
 #include "RenderAPI/Base/Material/MaterialSetup.h"
 #include "Renderer/Material/GenericMaterial.h"
 #include "Renderer/Mesh/Mesh.h"

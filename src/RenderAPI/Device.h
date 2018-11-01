@@ -5,9 +5,9 @@
 #include "RenderAPI/Vulkan/Device_VulkanIncludes.h"
 #endif
 
-#include "Renderer/DebugUtil/ResourceName.h"
-#include "Renderer/Light/LightingConfig.h"
-#include "Renderer/Light/Light.h"
+#include "RenderAPI/Core/ResourceName.h"
+#include "RenderAPI/Core/Light/LightingConfig.h"
+#include "RenderAPI/Core/Light/Light.h"
 
 class VertexLayout;
 class VertexLayoutSetup;

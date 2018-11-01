@@ -1,8 +1,8 @@
 #include "stdafx.h"
 #pragma once
 
-#include "Renderer/Light/LightingConfig.h"
-#include "Renderer/Light/Light.h" // TODO: remove?
+#include "RenderAPI/Core/Light/LightingConfig.h"
+#include "RenderAPI/Core/Light/Light.h" // TODO: remove?
 
 //#define DEFERRED_LIGHTING_DEBUG_POS_BUFFER
 

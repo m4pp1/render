@@ -2,7 +2,7 @@
 #include "stdafx.h"
 #include "RenderAPI/Vulkan/Abstractions/LogicalDevice.h"
 #include "RenderAPI/Vulkan/Abstractions/CommandBuffer.h"
-#include "Renderer/DebugUtil/ResourceName.h"
+#include "RenderAPI/Core/ResourceName.h"
 
 class VulkanGenericBuffer
 {

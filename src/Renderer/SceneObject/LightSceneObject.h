@@ -1,7 +1,7 @@
 #pragma once
 #include "stdafx.h"
 #include "Renderer/SceneObject/SceneObject.h"
-#include "Renderer/Light/Light.h"
+#include "RenderAPI/Core/Light/Light.h"
 
 class LightSceneObject : public SceneObject
 {

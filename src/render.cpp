@@ -20,7 +20,7 @@
 #include "System/Log.h"
 #include "Renderer/DebugUtil/Sphere.h"
 #include "Renderer/DebugUtil/Text.h"
-#include "Renderer/Light/Light.h"
+#include "RenderAPI/Core/Light/Light.h"
 #include "Renderer/Resources/Resources.h"
 #include "Renderer/Landscape/LandscapeSceneObject.h"
 #include "RenderAPI/Base/Texture/Texture.h"

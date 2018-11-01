@@ -1,6 +1,6 @@
 #pragma once
 #include "stdafx.h"
-#include "Renderer/Light/Light.h"
+#include "RenderAPI/Core/Light/Light.h"
 
 class Device;
 

@@ -104,9 +104,6 @@
     <Filter Include="Renderer\Landscape">
       <UniqueIdentifier>{2dd0fbc1-0aa3-4f6d-8bcc-c4b2b321a2d6}</UniqueIdentifier>
     </Filter>
-    <Filter Include="Renderer\Light">
-      <UniqueIdentifier>{092b12ba-1414-4dba-b943-43bc0f7448b2}</UniqueIdentifier>
-    </Filter>
     <Filter Include="Renderer\Loader">
       <UniqueIdentifier>{17a4c03c-abd3-4f70-9773-772e25e06a45}</UniqueIdentifier>
     </Filter>
@@ -187,6 +184,9 @@
     </Filter>
     <Filter Include="RenderAPI\Core\Camera">
       <UniqueIdentifier>{15358b3e-d595-4a8e-be22-e27f0a0879d4}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="RenderAPI\Core\Light">
+      <UniqueIdentifier>{2a2b2100-a9b6-43ce-a660-ffe946561534}</UniqueIdentifier>
     </Filter>
   </ItemGroup>
   <ItemGroup>
@@ -909,9 +909,6 @@
     <ClInclude Include="src\Renderer\DebugUtil\Locators.h">
       <Filter>Renderer\DebugUtil</Filter>
     </ClInclude>
-    <ClInclude Include="src\Renderer\DebugUtil\ResourceName.h">
-      <Filter>Renderer\DebugUtil</Filter>
-    </ClInclude>
     <ClInclude Include="src\Renderer\DebugUtil\Sphere.h">
       <Filter>Renderer\DebugUtil</Filter>
     </ClInclude>
@@ -974,12 +971,6 @@
     </ClInclude>
     <ClInclude Include="src\Renderer\Landscape\Water.h">
       <Filter>Renderer\Landscape</Filter>
-    </ClInclude>
-    <ClInclude Include="src\Renderer\Light\Light.h">
-      <Filter>Renderer\Light</Filter>
-    </ClInclude>
-    <ClInclude Include="src\Renderer\Light\LightingConfig.h">
-      <Filter>Renderer\Light</Filter>
     </ClInclude>
     <ClInclude Include="src\Renderer\Loader\AssImp\AssImpAnimationLoader.h">
       <Filter>Renderer\Loader\AssImp</Filter>
@@ -1193,6 +1184,15 @@
     </ClInclude>
     <ClInclude Include="src\RenderAPI\Core\Camera\Frustum.h">
       <Filter>RenderAPI\Core\Camera</Filter>
+    </ClInclude>
+    <ClInclude Include="src\RenderAPI\Core\Light\Light.h">
+      <Filter>RenderAPI\Core\Light</Filter>
+    </ClInclude>
+    <ClInclude Include="src\RenderAPI\Core\Light\LightingConfig.h">
+      <Filter>RenderAPI\Core\Light</Filter>
+    </ClInclude>
+    <ClInclude Include="src\RenderAPI\Core\ResourceName.h">
+      <Filter>RenderAPI\Core</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>

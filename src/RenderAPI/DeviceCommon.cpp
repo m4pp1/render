@@ -14,7 +14,7 @@
 #include "Renderer/DebugUtil/Options/DebugOptions.h"
 #include "RenderAPI/DeviceOptions.h"
 #include "Renderer/Resources/Resources.h"
-#include "Renderer/Light/Light.h"
+#include "RenderAPI/Core/Light/Light.h"
 #include "Renderer/Mesh/Mesh.h"
 #include "Renderer/Mesh/UnitSphere.h"
 #include "Renderer/Feature/FullScreenEffect.h"
