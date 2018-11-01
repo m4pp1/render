@@ -2,7 +2,7 @@
 #include "stdafx.h"
 #include "Renderer/Feature/PostProcess/ToonShading.h"
 #include "Renderer/Feature/FullScreenEffect.h"
-#include "Renderer/DebugUtil/Text.h"
+#include "RenderAPI/Core/Debug/Text.h"
 #include "Renderer/Texture/TextureManager.h"
 #include "RenderAPI/Base/Texture/TextureSampler.h"
 #include "RenderAPI/Base/Texture/Texture.h"

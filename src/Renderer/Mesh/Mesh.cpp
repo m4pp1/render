@@ -13,7 +13,7 @@
 #include "RenderAPI/Device.h"
 #include "System/Log.h"
 #ifdef MESH_DEBUG
-#include "Renderer/DebugUtil/Line.h"
+#include "RenderAPI/Core/Debug/Line.h"
 #endif
 
 #ifdef MESH_DEBUG

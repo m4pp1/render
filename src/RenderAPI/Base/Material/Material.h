@@ -8,7 +8,7 @@
 #include "stdafx.h"
 #include "RenderAPI/Base/Material/MaterialSlot.h"
 #include "RenderAPI/Base/State/RasteriserState.h"
-#include "Renderer/DebugUtil/Options/MeshOptions.h"
+#include "RenderAPI/Core/Debug/Options/MeshOptions.h"
 #include "Renderer/Scene/SceneRenderPass.h" // or just use an int?
 
 struct MaterialSetup;

@@ -3,7 +3,7 @@
 #include "RenderAPI/Device.h"
 #include "RenderAPI/Base/Buffer/VertexBuffer.h"
 #include "Renderer/Texture/TextureManager.h"
-#include "Renderer/DebugUtil/Text.h"
+#include "RenderAPI/Core/Debug/Text.h"
 #include "System/Log.h"
 #include "Renderer/Resources/Resources.h"
 #include "Renderer/Scene/SceneRenderPass.h"

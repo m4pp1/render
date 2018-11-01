@@ -95,9 +95,6 @@
     <Filter Include="Renderer\Camera">
       <UniqueIdentifier>{b90e9aaa-8ab7-4b36-b6c4-0424a377c300}</UniqueIdentifier>
     </Filter>
-    <Filter Include="Renderer\DebugUtil">
-      <UniqueIdentifier>{9e48a999-d2e0-443a-956a-9b3b9253e52b}</UniqueIdentifier>
-    </Filter>
     <Filter Include="Renderer\Feature">
       <UniqueIdentifier>{a6086f20-7ac0-40a3-b695-50bcc2a813fa}</UniqueIdentifier>
     </Filter>
@@ -133,9 +130,6 @@
     </Filter>
     <Filter Include="Renderer\Camera\Inputs">
       <UniqueIdentifier>{91dd6c7e-df89-4481-9aeb-763b98c376a8}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Renderer\DebugUtil\Options">
-      <UniqueIdentifier>{eb229bf1-add1-41ef-9ec5-914f20f6e504}</UniqueIdentifier>
     </Filter>
     <Filter Include="Renderer\Feature\PostProcess">
       <UniqueIdentifier>{828b2dcb-6478-420a-a277-11d1bdaeeefc}</UniqueIdentifier>
@@ -187,6 +181,12 @@
     </Filter>
     <Filter Include="RenderAPI\Core\Light">
       <UniqueIdentifier>{2a2b2100-a9b6-43ce-a660-ffe946561534}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="RenderAPI\Core\Debug">
+      <UniqueIdentifier>{843df64e-74d0-4481-a4c1-f00d0cb7a6d5}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="RenderAPI\Core\Debug\Options">
+      <UniqueIdentifier>{6c2fdede-5a03-45ea-8e3b-8c0fed8bdda4}</UniqueIdentifier>
     </Filter>
   </ItemGroup>
   <ItemGroup>
@@ -329,18 +329,6 @@
     </ClCompile>
     <ClCompile Include="src\Renderer\Camera\Inputs\OrbitCameraInput.cpp">
       <Filter>Renderer\Camera\Inputs</Filter>
-    </ClCompile>
-    <ClCompile Include="src\Renderer\DebugUtil\Line.cpp">
-      <Filter>Renderer\DebugUtil</Filter>
-    </ClCompile>
-    <ClCompile Include="src\Renderer\DebugUtil\Locators.cpp">
-      <Filter>Renderer\DebugUtil</Filter>
-    </ClCompile>
-    <ClCompile Include="src\Renderer\DebugUtil\Sphere.cpp">
-      <Filter>Renderer\DebugUtil</Filter>
-    </ClCompile>
-    <ClCompile Include="src\Renderer\DebugUtil\Text.cpp">
-      <Filter>Renderer\DebugUtil</Filter>
     </ClCompile>
     <ClCompile Include="src\Renderer\Feature\DeferredLighting.cpp">
       <Filter>Renderer\Feature</Filter>
@@ -566,6 +554,18 @@
     </ClCompile>
     <ClCompile Include="src\RenderAPI\Core\Camera\Frustum.cpp">
       <Filter>RenderAPI\Core\Camera</Filter>
+    </ClCompile>
+    <ClCompile Include="src\RenderAPI\Core\Debug\Line.cpp">
+      <Filter>RenderAPI\Core\Debug</Filter>
+    </ClCompile>
+    <ClCompile Include="src\RenderAPI\Core\Debug\Locators.cpp">
+      <Filter>RenderAPI\Core\Debug</Filter>
+    </ClCompile>
+    <ClCompile Include="src\RenderAPI\Core\Debug\Sphere.cpp">
+      <Filter>RenderAPI\Core\Debug</Filter>
+    </ClCompile>
+    <ClCompile Include="src\RenderAPI\Core\Debug\Text.cpp">
+      <Filter>RenderAPI\Core\Debug</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
@@ -903,30 +903,6 @@
     <ClInclude Include="src\Renderer\Camera\Inputs\OrbitCameraInput.h">
       <Filter>Renderer\Camera\Inputs</Filter>
     </ClInclude>
-    <ClInclude Include="src\Renderer\DebugUtil\Line.h">
-      <Filter>Renderer\DebugUtil</Filter>
-    </ClInclude>
-    <ClInclude Include="src\Renderer\DebugUtil\Locators.h">
-      <Filter>Renderer\DebugUtil</Filter>
-    </ClInclude>
-    <ClInclude Include="src\Renderer\DebugUtil\Sphere.h">
-      <Filter>Renderer\DebugUtil</Filter>
-    </ClInclude>
-    <ClInclude Include="src\Renderer\DebugUtil\Text.h">
-      <Filter>Renderer\DebugUtil</Filter>
-    </ClInclude>
-    <ClInclude Include="src\Renderer\DebugUtil\Options\DebugOptions.h">
-      <Filter>Renderer\DebugUtil\Options</Filter>
-    </ClInclude>
-    <ClInclude Include="src\Renderer\DebugUtil\Options\LightOptions.h">
-      <Filter>Renderer\DebugUtil\Options</Filter>
-    </ClInclude>
-    <ClInclude Include="src\Renderer\DebugUtil\Options\MeshOptions.h">
-      <Filter>Renderer\DebugUtil\Options</Filter>
-    </ClInclude>
-    <ClInclude Include="src\Renderer\DebugUtil\Options\TweakOptions.h">
-      <Filter>Renderer\DebugUtil\Options</Filter>
-    </ClInclude>
     <ClInclude Include="src\Renderer\Feature\DeferredLighting.h">
       <Filter>Renderer\Feature</Filter>
     </ClInclude>
@@ -1193,6 +1169,30 @@
     </ClInclude>
     <ClInclude Include="src\RenderAPI\Core\ResourceName.h">
       <Filter>RenderAPI\Core</Filter>
+    </ClInclude>
+    <ClInclude Include="src\RenderAPI\Core\Debug\Line.h">
+      <Filter>RenderAPI\Core\Debug</Filter>
+    </ClInclude>
+    <ClInclude Include="src\RenderAPI\Core\Debug\Locators.h">
+      <Filter>RenderAPI\Core\Debug</Filter>
+    </ClInclude>
+    <ClInclude Include="src\RenderAPI\Core\Debug\Sphere.h">
+      <Filter>RenderAPI\Core\Debug</Filter>
+    </ClInclude>
+    <ClInclude Include="src\RenderAPI\Core\Debug\Text.h">
+      <Filter>RenderAPI\Core\Debug</Filter>
+    </ClInclude>
+    <ClInclude Include="src\RenderAPI\Core\Debug\Options\DebugOptions.h">
+      <Filter>RenderAPI\Core\Debug\Options</Filter>
+    </ClInclude>
+    <ClInclude Include="src\RenderAPI\Core\Debug\Options\LightOptions.h">
+      <Filter>RenderAPI\Core\Debug\Options</Filter>
+    </ClInclude>
+    <ClInclude Include="src\RenderAPI\Core\Debug\Options\MeshOptions.h">
+      <Filter>RenderAPI\Core\Debug\Options</Filter>
+    </ClInclude>
+    <ClInclude Include="src\RenderAPI\Core\Debug\Options\TweakOptions.h">
+      <Filter>RenderAPI\Core\Debug\Options</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>

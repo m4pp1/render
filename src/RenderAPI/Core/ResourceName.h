@@ -1,6 +1,6 @@
 #pragma once
 #include "stdafx.h"
-#include "Renderer/DebugUtil/Options/DebugOptions.h"
+#include "RenderAPI/Core/Debug/Options/DebugOptions.h"
 
 class ResourceName
 {

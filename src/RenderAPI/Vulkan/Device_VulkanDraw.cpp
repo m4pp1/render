@@ -1,6 +1,6 @@
 #include "stdafx.h"
 #include "RenderAPI/Device.h"
-#include "Renderer/DebugUtil/Text.h"
+#include "RenderAPI/Core/Debug/Text.h"
 #include "RenderAPI/Vulkan/Abstractions/SwapChain.h"
 #include "RenderAPI/Vulkan/Abstractions/CommandBuffer.h"
 

@@ -6,7 +6,7 @@
 #include "RenderAPI/Device.h"
 #include "Renderer/Camera/Inputs/FlyCameraInput.h"
 #include "Renderer/Camera/Inputs/OrbitCameraInput.h"
-#include "Renderer/DebugUtil/Text.h"
+#include "RenderAPI/Core/Debug/Text.h"
 
 #define DEFAULT_ORBIT_CAMERA
 

@@ -5,7 +5,7 @@
 #include "RenderAPI/Base/Texture/TextureSampler.h"
 #include "Renderer/Texture/TextureManager.h"
 #include "RenderAPI/Base/Texture/Texture.h"
-#include "Renderer/DebugUtil/Text.h"
+#include "RenderAPI/Core/Debug/Text.h"
 #include "RenderAPI/Base/Buffer/ConstantBuffer.h"
 #include "RenderAPI/Device.h"
 

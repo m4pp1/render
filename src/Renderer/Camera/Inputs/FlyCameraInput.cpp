@@ -3,7 +3,7 @@
 
 #include "RenderAPI/Core/Camera/Camera.h"
 #include "RenderAPI/Device.h"
-#include "Renderer/DebugUtil/Text.h"
+#include "RenderAPI/Core/Debug/Text.h"
 
 FlyCameraInput::FlyCameraInput()
     : BaseCameraInput()
