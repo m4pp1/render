@@ -1348,5 +1348,5 @@ all: fixed uvsource/materialid mess
 - Loaders: set m_materialSlotID, fix AddMaterialSlotDefinesIfPresent() to use slot->channel mapping
 - fixes for vulkan build
 - TODO:
-  - probably give MaterialTextureSetup a ctor which takes slot
+  x probably give MaterialTextureSetup a ctor which takes slot
   - remove m_hasMaterialSlots remnants

@@ -163,7 +163,8 @@ Material* AssImpLoadMaterial(aiMaterial* data, const std::string& name, const Re
             {
                 for (unsigned int t = 0; t < data->GetTextureCount(texType); ++t)
                 {
-                    MaterialTextureSetup textureSetup;
+                    GenericMaterialSlotID materialSlotID = Convert(texType, t);
+                    MaterialTextureSetup textureSetup(materialSlotID);
                     PopulateTextureSetup(textureSetup, data, texType, t);
 
                     if (texType == aiTextureType_NORMALS ||
@@ -175,7 +176,6 @@ Material* AssImpLoadMaterial(aiMaterial* data, const std::string& name, const Re
                     if (AssImpLoaderHack_Get() == LaraCroftNormalsMarkedAsHeightMaps && texType == aiTextureType_HEIGHT)
                         texType = aiTextureType_NORMALS;
 
-                    GenericMaterialSlotID materialSlotID = Convert(texType, t);
                     if (AssImpLoaderHack_Get() == ClaraCubeWithDuplicatedVertices)
                     {
                         // we have spec and normmal versions of cube, we can't actually tell them apart
@@ -187,8 +187,7 @@ Material* AssImpLoadMaterial(aiMaterial* data, const std::string& name, const Re
                     }
                     
 					//LEGACY:material->SetMaterialSlotData(materialSlotID, textureSetup);
-                    textureSetup.m_materialSlotID = materialSlotID;
-                    materialSetup.SetTexture(textureSetup); // MAT_TODO: do slots map perfectly here?
+                    materialSetup.SetTexture(textureSetup);
 				}
             }
             else if (data->GetTextureCount(texType))
@@ -196,7 +195,8 @@ Material* AssImpLoadMaterial(aiMaterial* data, const std::string& name, const Re
                 Log("%s: material ignored texture type %d\n", name.c_str(), texType);
                 for (unsigned int t = 0; t < data->GetTextureCount(texType); ++t)
                 {
-                    MaterialTextureSetup textureSetup;
+                    GenericMaterialSlotID materialSlotID = Convert(texType, t);
+                    MaterialTextureSetup textureSetup(materialSlotID);
                     PopulateTextureSetup(textureSetup, data, texType, t);
                     Log("- %s\n", textureSetup.m_filenames[0].c_str());
                 }
@@ -224,38 +224,35 @@ Material* AssImpLoadMaterial(aiMaterial* data, const std::string& name, const Re
 				fragData.m_reflectivity *= 0.3f;
             }
 
-            MaterialTextureSetup textureSetup;
+            MaterialTextureSetup textureSetup(MaterialSlotID_Reflect0);
             textureSetup.InitCubeMap("SwissCastle.jpg"); // png is blurred, jpg is clean
             textureSetup.m_sampler.m_uAddressing = TextureSamplerSetup::Addressing_Clamp;
             textureSetup.m_sampler.m_vAddressing = TextureSamplerSetup::Addressing_Clamp;
             textureSetup.m_uvSource = 0;
 
             //material->SetMaterialSlotData(MaterialSlotID_Reflect0, textureSetup);
-            textureSetup.m_materialSlotID = MaterialSlotID_Reflect0;
-			materialSetup.SetTexture(textureSetup); // MAT_TODO: do slots map perfectly here?
+			materialSetup.SetTexture(textureSetup);
 		}
 
         if (AssImpLoaderHack_Get() == UntexturedBox)
         {
-            MaterialTextureSetup textureSetup;
+            MaterialTextureSetup textureSetup(MaterialSlotID_Diffuse0);
             textureSetup.Init("Tiles.png");
             /*LEGACY:material->SetMaterialSlotData(MaterialSlotID_Diffuse0, textureSetup);
             pixelData->m_matDiffuseColour = DirectX::XMFLOAT4(1, 1, 1, 1);*/
 			fragData.m_matDiffuseColour = DirectX::XMFLOAT4(1, 1, 1, 1);
 			textureSetup.m_uvSource = 0;
-            textureSetup.m_materialSlotID = MaterialSlotID_Diffuse0;
-			materialSetup.SetTexture(textureSetup); // MAT_TODO: do slots map perfectly here?
+			materialSetup.SetTexture(textureSetup);
         }
 
         // it really sucks AssImp can't get this data out
         if (AssImpLoaderHack_Get() == FXComposerSphere)
         {
-            MaterialTextureSetup textureSetup;
+            MaterialTextureSetup textureSetup(MaterialSlotID_Diffuse0);
             textureSetup.Init("Default_color.dds");
             //material->SetMaterialSlotData(MaterialSlotID_Diffuse0, textureSetup);
 			textureSetup.m_uvSource = 0;
-            textureSetup.m_materialSlotID = MaterialSlotID_Diffuse0;
-            materialSetup.SetTexture(textureSetup); // MAT_TODO: do slots map perfectly here?
+            materialSetup.SetTexture(textureSetup);
 		}
 
         /* MAT_TODO: fixme

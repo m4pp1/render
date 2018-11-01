@@ -7,8 +7,9 @@
 
 struct MaterialTextureSetup : TextureSetup
 {
-    MaterialTextureSetup() // possibly we should pass a materialSlotID to ctor to enforce it being set
-        : m_uvSource(0)
+    MaterialTextureSetup(unsigned int materialSlotID)
+        : m_materialSlotID(materialSlotID)
+        , m_uvSource(0)
     {
     }
 
