@@ -1423,3 +1423,6 @@ vulkan
             rasterizationState.cullMode = VK_CULL_MODE_BACK_BIT;
             rasterizationState.frontFace = VK_FRONT_FACE_COUNTER_CLOCKWISE; << even the sample code says clockwise. i think i went mad
 if i flip that, everything is black until i change the light (at which point everything looks fine)
+
+
+        clearColour4 = g_clearColour;

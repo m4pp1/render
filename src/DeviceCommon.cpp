@@ -32,6 +32,8 @@
 
 Device* Device::sm_device = NULL;
 
+float Device::s_clearColour[4] = { 0, 0.2f, 0.4f, 1.0f };
+
 const float Device::s_specPowerRangeMin = 0.1f;
 const float Device::s_specPowerRangeMax = 1000.0f;
 

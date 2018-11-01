@@ -566,7 +566,7 @@ void Device::BeginRecordCommandBuffer(CommandBuffer* commandBuffer, VkFramebuffe
 	renderPassInfo.renderArea.extent = m_swapChain->GetExtent();
 
 	std::array<VkClearValue, 2> clearValues = {};
-	clearValues[0].color = { 0.0f, 0.0f, 0.0f, 1.0f };
+    clearValues[0].color = { s_clearColour[0], s_clearColour[1], s_clearColour[2], s_clearColour[3] };
 	clearValues[1].depthStencil = { 1.0f, 0 };
 
 	renderPassInfo.clearValueCount = (uint32_t)clearValues.size();

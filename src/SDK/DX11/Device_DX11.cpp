@@ -57,8 +57,6 @@
 
 const bool DeviceDebug_ReportLeaks = 1;
 
-float g_clearColour[4] = { 0, 0.2f, 0.4f, 1.0f };
-
 DXGI_FORMAT SRGBiseFormat(DXGI_FORMAT format)
 {
 #ifdef USE_SRGB
@@ -1624,7 +1622,7 @@ void Device::ClearRenderTarget(Texture* texture, float* clearColour4)
     assert(texture->GetType() == Texture::RenderTarget);
 
     if (clearColour4 == NULL)
-        clearColour4 = g_clearColour;
+        clearColour4 = s_clearColour;
 
     DX11RenderTargetTexture* dxTexture = (DX11RenderTargetTexture*)texture;
 

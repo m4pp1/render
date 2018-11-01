@@ -344,6 +344,7 @@ private:
 
 private:
     static Device* sm_device;
+    static float s_clearColour[4];
 
     unsigned int m_width;
     unsigned int m_height;
