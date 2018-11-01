@@ -67,7 +67,7 @@ public:
         {
             const MaterialSlotData& slotData = *iter;
 
-            device->SetPixelShaderResource(slotData.m_uvChannel, slotData.m_texture, slotData.m_sampler);
+            device->SetPixelShaderResource(slotData.m_materialSlotID, slotData.m_texture, slotData.m_sampler);
         }
     }
 
@@ -84,6 +84,7 @@ public:
 
         Texture* m_texture;
         TextureSampler* m_sampler;
+        unsigned int m_materialSlotID;
         unsigned int m_uvChannel;
         bool m_isX2Bias;
     };
@@ -101,6 +102,7 @@ inline void DX11Material::MaterialSlotData::Init(const MaterialTextureSetup& set
     int result;
     m_texture = TextureManager::Load(setup, &result);
     m_sampler = Device::Get()->CreateTextureSampler(setup.m_sampler);
+    m_materialSlotID = setup.m_materialSlotID;
     m_uvChannel = setup.m_uvSource;
     m_isX2Bias = (result & Device::LoadResult_IsX2Bias);
 }

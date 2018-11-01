@@ -1328,3 +1328,25 @@ fix up dx11 path a bit, works but no lighting
     and code in Material::SetMaterialSlotData()
 
 ah, i've binned lightingConfig from PipelineState, does that matter?
+
+
+problem
+                    MaterialTextureSetup textureSetup;
+                    PopulateTextureSetup(textureSetup, data, texType, t); << we get the texture coordinate index from the aiMaterial inside this function
+					...
+					materialSetup.SetTexture(textureSetup.m_uvSource, textureSetup); // MAT_TODO: do slots map perfectly here?
+the uv source is being used as the material type
+
+
+all: fixed uvsource/materialid mess
+
+- i'd optimistically hoped they were the same thing
+- MaterialTextureSetup now has an m_materialSlotID
+- MaterialTextureSetup::SetTexture() uses the textureSetup.m_materialSlotID to compare (not the m_uvSource)
+- Material creates & exposes materialSlotID -> uvChannel mapping
+- DX11Material now sets textures from m_materialSlotID not m_uvChannel
+- Loaders: set m_materialSlotID, fix AddMaterialSlotDefinesIfPresent() to use slot->channel mapping
+- fixes for vulkan build
+- TODO:
+  - probably give MaterialTextureSetup a ctor which takes slot
+  - remove m_hasMaterialSlots remnants

@@ -56,7 +56,7 @@ Material::Material(const MaterialSetup& setup)
     :   m_name(setup.m_name)
     ,   m_refCount(1)
 	,	m_sceneRenderPass(setup.m_sceneRenderPass)
-	,	m_hasMaterialSlots(0)
+	//,	m_hasMaterialSlots(0)
 /*
     ,   m_cullMode(setup.m_cullMode)
     ,   m_blendState(setup.m_forceTransparent ? Blend_Alpha : Blend_Default)
@@ -77,14 +77,19 @@ Material::Material(const MaterialSetup& setup)
 */
 
 	// TODO: this is very stub, we only scan frag textures
-	for (std::vector<MaterialTextureSetup>::const_iterator iter = setup.m_fragTextures.begin(); iter != setup.m_fragTextures.end(); ++iter)
-	{
-		int index = iter->m_uvSource;
-		int bit = (1 << index);
+    int maxMaterialSlotID = -1;
+    for (std::vector<MaterialTextureSetup>::const_iterator iter = setup.m_fragTextures.begin(); iter != setup.m_fragTextures.end(); ++iter)
+        maxMaterialSlotID = std::max(maxMaterialSlotID, (int)iter->m_materialSlotID);
 
-		if (bit)
-			m_hasMaterialSlots |= bit;
-	}
+    if (maxMaterialSlotID != -1)
+    {
+        m_materialSlotToUVChannel.resize(maxMaterialSlotID + 1);
+        for (std::vector<int>::iterator iter = m_materialSlotToUVChannel.begin(); iter != m_materialSlotToUVChannel.end(); ++iter)
+            *iter = -1;
+
+        for (std::vector<MaterialTextureSetup>::const_iterator iter = setup.m_fragTextures.begin(); iter != setup.m_fragTextures.end(); ++iter)
+            m_materialSlotToUVChannel[iter->m_materialSlotID] = iter->m_uvSource;
+    }
 }
 
 Material::~Material()
@@ -93,10 +98,21 @@ Material::~Material()
     delete m_pixelConstantBuffer;*/
 }
 
-bool Material::HasMaterialSlot(const int index) const
+bool Material::GetUVChannelForMaterialSlotID(const int materialSlotID, unsigned int& uvChannel) const
 {
-	int bit = (1 << index);
-	return ((m_hasMaterialSlots & bit) != 0);
+    if (HasMaterialSlot(materialSlotID))
+    {
+        uvChannel = (unsigned int)m_materialSlotToUVChannel[materialSlotID];
+        return true;
+    }
+
+    return false;
+}
+
+// TODO: move to header so GetUVChannelForMaterialSlotID() can inline it?
+bool Material::HasMaterialSlot(const int materialSlotID) const
+{
+    return (materialSlotID < m_materialSlotToUVChannel.size() && m_materialSlotToUVChannel[materialSlotID] != -1);
 }
 
 // TODO: something needs to create/destroy all the Textures, as MaterialSlot ctor/dtor did

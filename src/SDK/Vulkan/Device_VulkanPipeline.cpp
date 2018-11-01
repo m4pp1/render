@@ -18,6 +18,7 @@ class VulkanPipelineState : public PipelineState
 public:
 	VulkanPipelineState(
 		VkDevice vkLogicalDevice,
+        ResourceName resourceName, // TODO: something with this
 		VkPipelineLayout vkPipelineLayout,
 		VkRenderPass vkRenderPass,
 		SwapChain* swapChain,
@@ -338,7 +339,8 @@ ShaderCode* Device::Compile(const ShaderCodeSetup& setup, LightingConfig* overri
 }
 
 PipelineState* Device::CreatePipelineState(
-	const ShaderCode* vertexCode,
+    const ResourceName& resourceName,
+    const ShaderCode* vertexCode,
 	const ShaderCode* fragmentCode,
 	const LightingConfig* overrideLightingConfig,
 	const VertexLayout* vertexLayout,
@@ -349,7 +351,8 @@ PipelineState* Device::CreatePipelineState(
 {
 	return new VulkanPipelineState(
 		m_logicalDevice->GetDevice(),
-		m_pipelineLayout,
+        resourceName,
+        m_pipelineLayout,
 		m_renderPass,
 		m_swapChain,
 		(VulkanShaderCode*)vertexCode, (VulkanShaderCode*)fragmentCode, overrideLightingConfig,

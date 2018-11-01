@@ -26,20 +26,19 @@ const bool MeshLoaderDebug_AllowSpecular = 1;
 
 void AddMaterialSlotDefinesIfPresent(const char* name, Material* material, GenericMaterialSlotID slotId, const struct aiMesh* mesh, ShaderCodeSetup& vertexSetup, ShaderCodeSetup& pixelSetup)
 {
-    if (material->HasMaterialSlot(slotId))
+    unsigned int uvChannel;
+    if (material->GetUVChannelForMaterialSlotID(slotId, uvChannel))
     {
-		unsigned int channel = slotId;//slotData->m_uvChannel; // MAT_TODO: more to do here?
-
         if (AssImpLoaderHack_Get() == KarenMeshWithInvalidUVChannel)
-            channel = 0;
+            uvChannel = 0;
 
         //if (AssImpLoaderHack_Get() == AlexWithGarbageDiffuse && !mesh->GetNumUVChannels())
         //    return;
 
-        assert(channel < mesh->GetNumUVChannels());
+        assert(uvChannel < mesh->GetNumUVChannels());
 
-        vertexSetup.AddTextureDefines(name, channel);
-        pixelSetup.AddTextureDefines(name, channel);
+        vertexSetup.AddTextureDefines(name, uvChannel);
+        pixelSetup.AddTextureDefines(name, uvChannel);
     }
 }
 
@@ -114,8 +113,12 @@ Mesh* AssImpLoadMesh(const struct aiMesh* mesh, const ResourceParams& params, co
         if (normalSlotData && normalSlotData->m_isX2Bias)
             pixelSetup.AddDefine("NORMAL_TEXTURE_ALREADY_X2BIASED", "1");*/
         
+#ifdef VULKAN
+        // hacked out assert until tangents working
+#else
         if (material->HasMaterialSlot(MaterialSlotID_Normal0) || material->HasMaterialSlot(MaterialSlotID_Height0) || material->HasMaterialSlot(MaterialSlotID_Specular0))
             assert(hasTangents); // pixel shader will fail without these
+#endif
 
         if (hasTangents)
         {

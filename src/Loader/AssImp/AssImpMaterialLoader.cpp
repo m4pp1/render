@@ -187,7 +187,8 @@ Material* AssImpLoadMaterial(aiMaterial* data, const std::string& name, const Re
                     }
                     
 					//LEGACY:material->SetMaterialSlotData(materialSlotID, textureSetup);
-					materialSetup.SetTexture(textureSetup.m_uvSource, textureSetup); // MAT_TODO: do slots map perfectly here?
+                    textureSetup.m_materialSlotID = materialSlotID;
+                    materialSetup.SetTexture(textureSetup); // MAT_TODO: do slots map perfectly here?
 				}
             }
             else if (data->GetTextureCount(texType))
@@ -230,7 +231,8 @@ Material* AssImpLoadMaterial(aiMaterial* data, const std::string& name, const Re
             textureSetup.m_uvSource = 0;
 
             //material->SetMaterialSlotData(MaterialSlotID_Reflect0, textureSetup);
-			materialSetup.SetTexture(textureSetup.m_uvSource, textureSetup); // MAT_TODO: do slots map perfectly here?
+            textureSetup.m_materialSlotID = MaterialSlotID_Reflect0;
+			materialSetup.SetTexture(textureSetup); // MAT_TODO: do slots map perfectly here?
 		}
 
         if (AssImpLoaderHack_Get() == UntexturedBox)
@@ -240,8 +242,9 @@ Material* AssImpLoadMaterial(aiMaterial* data, const std::string& name, const Re
             /*LEGACY:material->SetMaterialSlotData(MaterialSlotID_Diffuse0, textureSetup);
             pixelData->m_matDiffuseColour = DirectX::XMFLOAT4(1, 1, 1, 1);*/
 			fragData.m_matDiffuseColour = DirectX::XMFLOAT4(1, 1, 1, 1);
-			textureSetup.m_uvSource = MaterialSlotID_Diffuse0;
-			materialSetup.SetTexture(textureSetup.m_uvSource, textureSetup); // MAT_TODO: do slots map perfectly here?
+			textureSetup.m_uvSource = 0;
+            textureSetup.m_materialSlotID = MaterialSlotID_Diffuse0;
+			materialSetup.SetTexture(textureSetup); // MAT_TODO: do slots map perfectly here?
         }
 
         // it really sucks AssImp can't get this data out
@@ -250,8 +253,9 @@ Material* AssImpLoadMaterial(aiMaterial* data, const std::string& name, const Re
             MaterialTextureSetup textureSetup;
             textureSetup.Init("Default_color.dds");
             //material->SetMaterialSlotData(MaterialSlotID_Diffuse0, textureSetup);
-			textureSetup.m_uvSource = MaterialSlotID_Diffuse0;
-			materialSetup.SetTexture(textureSetup.m_uvSource, textureSetup); // MAT_TODO: do slots map perfectly here?
+			textureSetup.m_uvSource = 0;
+            textureSetup.m_materialSlotID = MaterialSlotID_Diffuse0;
+            materialSetup.SetTexture(textureSetup); // MAT_TODO: do slots map perfectly here?
 		}
 
         /* MAT_TODO: fixme

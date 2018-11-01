@@ -77,8 +77,9 @@ namespace Text
         textureSetup.m_sampler.m_interpolate = false;
         textureSetup.m_sampler.m_uAddressing = TextureSamplerSetup::Addressing_Clamp;
         textureSetup.m_sampler.m_vAddressing = TextureSamplerSetup::Addressing_Clamp;
+        textureSetup.m_materialSlotID = MaterialSlotID_Diffuse0;
 
-        materialSetup.SetTexture(MaterialSlotID_Diffuse0, textureSetup);
+        materialSetup.SetTexture(textureSetup);
     
         g_material = MaterialManager::Alloc(materialSetup);
         assert(g_material);

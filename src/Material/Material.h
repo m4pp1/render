@@ -29,7 +29,8 @@ public:
 
     const std::string&          GetName() const { return m_name; }
 
-	bool						HasMaterialSlot(const int index) const;
+	bool						HasMaterialSlot(const int materialSlotID) const;
+    bool                        GetUVChannelForMaterialSlotID(const int materialSlotID, unsigned int& uvChannel) const;
 
 	/* LEGACY
     void                        SetMaterialSlotData(const MaterialSlotID slotID, const MaterialTextureSetup& textureSetup);
@@ -79,7 +80,9 @@ private:
     std::string                 m_name;
     ULONG                       m_refCount;
 	SceneRenderPass				m_sceneRenderPass;
-	int							m_hasMaterialSlots;
+
+    //int							m_hasMaterialSlots;
+    std::vector<int>            m_materialSlotToUVChannel;
 
     /*enum RasteriserOptions
     {

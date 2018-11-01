@@ -519,6 +519,7 @@ void Device::InitGraphicsPipeline()
     //vertShaderSetup.AddDefine("WOO", "YAY");
 
 	m_graphicsPipeline = CreatePipelineState(
+        ResourceName("PLACEHOLDER"),
         vertexShaderCode.get(),
 		pixelShaderCode.get(),
 		NULL,

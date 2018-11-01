@@ -7,12 +7,13 @@
 
 struct MaterialTextureSetup : TextureSetup
 {
-    MaterialTextureSetup() 
+    MaterialTextureSetup() // possibly we should pass a materialSlotID to ctor to enforce it being set
         : m_uvSource(0)
     {
     }
 
     TextureSamplerSetup     m_sampler;
+    unsigned int            m_materialSlotID;    // eg. GenericMaterialSlotID
     unsigned int            m_uvSource; // ie. 0=TEXCOORD0 etc (likely this is the binding index in Vulkan)
 };
 
@@ -35,12 +36,11 @@ struct MaterialSetup
     /*CullMode                    m_cullMode;
     bool                        m_forceTransparent;*/
 
-	void SetTexture(unsigned int materialSlotId, const MaterialTextureSetup& textureSetup)
+	void SetTexture(const MaterialTextureSetup& textureSetup)
 	{
-		assert(textureSetup.m_uvSource == materialSlotId); // tbd
 		for (std::vector<MaterialTextureSetup>::iterator iter = m_fragTextures.begin(); iter != m_fragTextures.end(); ++iter)
 		{
-			if (iter->m_uvSource == materialSlotId)
+			if (iter->m_materialSlotID == textureSetup.m_materialSlotID)
 			{
 				*iter = textureSetup;
 				return;
