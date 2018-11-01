@@ -1173,6 +1173,9 @@
     <ClInclude Include="src\SDK\Vulkan\DeviceTypes\VulkanMaterial.h">
       <Filter>Renderer\SDK\Vulkan\DeviceTypes</Filter>
     </ClInclude>
+    <ClInclude Include="src\SDK\DX11\DX11PipelineState.h">
+      <Filter>Renderer\SDK\DX11</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <None Include="src\contrib\assimp\include\color4.inl">
