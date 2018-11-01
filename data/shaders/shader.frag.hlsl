@@ -49,8 +49,10 @@ struct PSInput
 
 // binding,set
 // set 1 is the Material set (ie. MaterialDescriptorSetBinding_FragDiffuseTexture + MaterialSlotID_Diffuse0, DescriptorSet_Material)
+#ifdef DIFFUSE_TEXTURE
 [[vk::binding(0, 1)]] Texture2D     g_diffuseTexture;
 [[vk::binding(0, 1)]] sampler2D     g_diffuseSampler;
+#endif
 
 #ifdef NORMAL_TEXTURE
 // set 1 is the Material set (ie. MaterialDescriptorSetBinding_FragDiffuseTexture + MaterialSlotID_Normal0, DescriptorSet_Material)

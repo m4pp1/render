@@ -1482,7 +1482,7 @@ lets 'av some normals!
   x TODO: that's actually a bit stupid, fix in next commit << changed my mind
 - shaders modified to consistently use HAS_UV_CHANNEL_x
   and to NORMAL_TEXTURE
-  - TODO: we should use DIFFUSE_TEXTURE too
+  x TODO: we should use DIFFUSE_TEXTURE too
 - add normal map sampling
   - TODO: try and remember what NORMAL_TEXTURE_ALREADY_X2BIASED is for
 - fix copy/paste error preventing tangents/binormals making it to fragment shader
