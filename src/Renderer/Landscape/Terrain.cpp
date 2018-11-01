@@ -14,7 +14,7 @@
 #include "RenderAPI/Core/Camera/Camera.h"
 #include "RenderAPI/Device.h"
 #include "RenderAPI/DeviceOptions.h"
-#include "Renderer/Texture/TextureManager.h"
+#include "RenderAPI/Core/Manager/TextureManager.h"
 
 #include "System/FileSystem.h"
 

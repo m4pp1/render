@@ -1,5 +1,5 @@
 #include "stdafx.h"
-#include "Renderer/Texture/TextureManager.h"
+#include "RenderAPI/Core/Manager/TextureManager.h"
 #include "RenderAPI/Base/Texture/Texture.h"
 #include "RenderAPI/Device.h"
 

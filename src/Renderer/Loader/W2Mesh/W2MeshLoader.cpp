@@ -7,9 +7,9 @@
 #include "Renderer/Loader/W2Mesh/W2MeshXBM.h"
 
 #include "Renderer/SceneObject/SceneObject.h"
-#include "Renderer/Material/MaterialManager.h"
+#include "RenderAPI/Core/Manager/MaterialManager.h"
 #include "RenderAPI/Base/Material/Material.h"
-#include "Renderer/Texture/TextureManager.h"
+#include "RenderAPI/Core/Manager/TextureManager.h"
 #include "RenderAPI/Base/Texture/Texture.h"
 #include "System/Log.h"
 

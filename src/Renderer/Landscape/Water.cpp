@@ -16,7 +16,7 @@
 #include "RenderAPI/Base/Buffer/ConstantBuffer.h"
 
 #include "RenderAPI/Base/Texture/TextureSampler.h"
-#include "Renderer/Texture/TextureManager.h"
+#include "RenderAPI/Core/Manager/TextureManager.h"
 #include "RenderAPI/Base/Texture/Texture.h"
 #include "RenderAPI/Core/Debug/Text.h"
 #include "Renderer/View/ReflectionView.h"

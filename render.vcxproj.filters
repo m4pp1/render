@@ -122,9 +122,6 @@
     <Filter Include="Renderer\SceneObject">
       <UniqueIdentifier>{b616544a-4142-41c4-95a0-28fd97706933}</UniqueIdentifier>
     </Filter>
-    <Filter Include="Renderer\Texture">
-      <UniqueIdentifier>{ecee929f-197d-485d-adec-125618919f0d}</UniqueIdentifier>
-    </Filter>
     <Filter Include="Renderer\View">
       <UniqueIdentifier>{01e2c0bd-3395-414b-9a56-040205efcf8b}</UniqueIdentifier>
     </Filter>
@@ -187,6 +184,9 @@
     </Filter>
     <Filter Include="RenderAPI\Core\Debug\Options">
       <UniqueIdentifier>{6c2fdede-5a03-45ea-8e3b-8c0fed8bdda4}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="RenderAPI\Core\Manager">
+      <UniqueIdentifier>{86d24392-b4fe-4496-bab5-4783566a030a}</UniqueIdentifier>
     </Filter>
   </ItemGroup>
   <ItemGroup>
@@ -420,9 +420,6 @@
     <ClCompile Include="src\Renderer\Loader\W2Mesh\W2MeshXBM.cpp">
       <Filter>Renderer\Loader\W2Mesh</Filter>
     </ClCompile>
-    <ClCompile Include="src\Renderer\Material\MaterialManager.cpp">
-      <Filter>Renderer\Material</Filter>
-    </ClCompile>
     <ClCompile Include="src\Renderer\Mesh\Mesh.cpp">
       <Filter>Renderer\Mesh</Filter>
     </ClCompile>
@@ -473,9 +470,6 @@
     </ClCompile>
     <ClCompile Include="src\Renderer\SceneObject\SceneObject.cpp">
       <Filter>Renderer\SceneObject</Filter>
-    </ClCompile>
-    <ClCompile Include="src\Renderer\Texture\TextureManager.cpp">
-      <Filter>Renderer\Texture</Filter>
     </ClCompile>
     <ClCompile Include="src\Renderer\View\ReflectionView.cpp">
       <Filter>Renderer\View</Filter>
@@ -566,6 +560,12 @@
     </ClCompile>
     <ClCompile Include="src\RenderAPI\Core\Debug\Text.cpp">
       <Filter>RenderAPI\Core\Debug</Filter>
+    </ClCompile>
+    <ClCompile Include="src\RenderAPI\Core\Manager\MaterialManager.cpp">
+      <Filter>RenderAPI\Core\Manager</Filter>
+    </ClCompile>
+    <ClCompile Include="src\RenderAPI\Core\Manager\TextureManager.cpp">
+      <Filter>RenderAPI\Core\Manager</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
@@ -996,9 +996,6 @@
     <ClInclude Include="src\Renderer\Material\GenericMaterial.h">
       <Filter>Renderer\Material</Filter>
     </ClInclude>
-    <ClInclude Include="src\Renderer\Material\MaterialManager.h">
-      <Filter>Renderer\Material</Filter>
-    </ClInclude>
     <ClInclude Include="src\Renderer\Mesh\Mesh.h">
       <Filter>Renderer\Mesh</Filter>
     </ClInclude>
@@ -1061,9 +1058,6 @@
     </ClInclude>
     <ClInclude Include="src\Renderer\SceneObject\SceneObject.h">
       <Filter>Renderer\SceneObject</Filter>
-    </ClInclude>
-    <ClInclude Include="src\Renderer\Texture\TextureManager.h">
-      <Filter>Renderer\Texture</Filter>
     </ClInclude>
     <ClInclude Include="src\Renderer\View\ReflectionView.h">
       <Filter>Renderer\View</Filter>
@@ -1193,6 +1187,12 @@
     </ClInclude>
     <ClInclude Include="src\RenderAPI\Core\Debug\Options\TweakOptions.h">
       <Filter>RenderAPI\Core\Debug\Options</Filter>
+    </ClInclude>
+    <ClInclude Include="src\RenderAPI\Core\Manager\MaterialManager.h">
+      <Filter>RenderAPI\Core\Manager</Filter>
+    </ClInclude>
+    <ClInclude Include="src\RenderAPI\Core\Manager\TextureManager.h">
+      <Filter>RenderAPI\Core\Manager</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>

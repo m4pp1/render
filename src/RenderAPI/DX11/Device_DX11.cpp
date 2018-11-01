@@ -18,9 +18,9 @@
 #include "RenderAPI/DX11/State/DX11DepthStencilState.h"
 #include "RenderAPI/DX11/DX11PipelineState.h"
 #include "RenderAPI/DX11/DX11Material.h"
-#include "Renderer/Material/MaterialManager.h" // DEP_TODO: 
+#include "RenderAPI/Core/Manager/MaterialManager.h"
 #include "RenderAPI/Base/Material/Material.h"
-#include "Renderer/Texture/TextureManager.h" // DEP_TODO: 
+#include "RenderAPI/Core/Manager/TextureManager.h"
 #include "RenderAPI/Base/Texture/TextureSetup.h"
 #include "RenderAPI/Base/Texture/Texture.h"
 #include "RenderAPI/Base/State/BlendState.h"

@@ -10,7 +10,7 @@
 #include "RenderAPI/Base/Buffer/VertexLayoutSetup.h"
 #include "RenderAPI/Base/Material/Material.h"
 #include "RenderAPI/Base/Material/MaterialSlot.h"
-#include "Renderer/Material/MaterialManager.h"
+#include "RenderAPI/Core/Manager/MaterialManager.h"
 #include "Renderer/Material/GenericMaterial.h"
 #include "Renderer/Mesh/Animation/Skeleton.h"
 #include "Renderer/Mesh/Animation/Instance/MeshAnimator.h"

@@ -2,7 +2,7 @@
 #include "Scene.h"
 #include "RenderAPI/Device.h"
 #include "RenderAPI/Base/Buffer/VertexBuffer.h"
-#include "Renderer/Texture/TextureManager.h"
+#include "RenderAPI/Core/Manager/TextureManager.h"
 #include "RenderAPI/Core/Debug/Text.h"
 #include "System/Log.h"
 #include "Renderer/Resources/Resources.h"

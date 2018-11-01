@@ -3,9 +3,9 @@
 #include "System/Log.h"
 
 #include "RenderAPI/Core/Camera/Camera.h"
-#include "Renderer/Material/MaterialManager.h" // DEP_TODO: 
+#include "RenderAPI/Core/Manager/MaterialManager.h"
 #include "RenderAPI/Base/Material/Material.h"
-#include "Renderer/Texture/TextureManager.h"
+#include "RenderAPI/Core/Manager/TextureManager.h"
 #include "RenderAPI/Base/Texture/TextureSetup.h"
 #include "RenderAPI/Base/Texture/Texture.h"
 #include "RenderAPI/Base/State/BlendState.h"

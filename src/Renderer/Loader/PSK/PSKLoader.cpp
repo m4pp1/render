@@ -10,7 +10,7 @@
 #include "RenderAPI/Base/Buffer/VertexLayoutSetup.h"
 #include "RenderAPI/Base/Material/MaterialSetup.h"
 #include "RenderAPI/Base/Material/MaterialSlot.h"
-#include "Renderer/Material/MaterialManager.h"
+#include "RenderAPI/Core/Manager/MaterialManager.h"
 #include "RenderAPI/Base/Material/Material.h"
 #include "Renderer/Material/GenericMaterial.h"
 #include "RenderAPI/Base/State/DepthStencilState.h"

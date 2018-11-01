@@ -8,7 +8,7 @@
 #include "Renderer/Loader/W2Mesh/W2MeshCommon.h"
 #include <io.h>
 
-#include "Renderer/Texture/TextureManager.h"
+#include "RenderAPI/Core/Manager/TextureManager.h"
 
 // ref CW2ENTMeshFileLoader::TEXTURE() but tbh little is taken from there
 Texture* ProcessBitmapTexture(struct LoadContext& ctx, int savePos)
