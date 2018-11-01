@@ -1,0 +1,87 @@
+// Material base class.
+// Materials will be created by the Device from a MaterialSetup (? << we need something to hold engine data, ie. the DescriptorSet)
+// Device will derive this class to store any additional data (?)
+// Materials hold no State, just the uniform buffers and textures.
+// i think for now i won't handle dynamic uniform data as it needs to be double (or more) buffered, 
+// so i think we tend to end up with materials which are fixed, or have data set per frame (and no middle ground)
+#pragma once
+#include "stdafx.h"
+#include "Renderer/Material/MaterialSlot.h"
+#include "RenderAPI/Base/State/RasteriserState.h"
+#include "Renderer/DebugUtil/Options/MeshOptions.h"
+#include "Renderer/Scene/SceneRenderPass.h" // or just use an int?
+
+struct MaterialSetup;
+class RasteriserState;
+class BlendState;
+class ConstantBuffer;
+enum SceneRenderPass;
+
+class Material
+{
+public:
+    friend class MaterialManager;
+    friend class Device;
+    friend class Mesh;
+
+    static void                 StaticInit(Device* device);
+    static void                 StaticDone();
+
+    const std::string&          GetName() const { return m_name; }
+
+	bool						HasMaterialSlot(const int materialSlotID) const;
+    bool                        GetUVChannelForMaterialSlotID(const int materialSlotID, unsigned int& uvChannel) const;
+
+	/*
+    // see cbPerObjectMaterial in SimpleVertex.hlsl
+    struct VertexConstantBufferData
+    {
+        DirectX::XMVECTOR       m_oneOverHeightMapSize;
+    };
+
+    VertexConstantBufferData*   GetVertexConstantBufferCache() { return &m_vertexConstantBufferCache; }
+    PixelConstantBufferData*    GetPixelConstantBufferCache() { return &m_pixelConstantBufferCache; }
+    void                        UpdateConstantBufferDataFromCache();*/
+
+    const SceneRenderPass       GetSceneRenderPass() const;
+
+protected:
+    Material(const MaterialSetup& setup);
+    virtual ~Material();
+
+    void                        AddRef();
+    ULONG                       Release();
+
+private:
+    std::string                 m_name;
+    ULONG                       m_refCount;
+	SceneRenderPass				m_sceneRenderPass;
+
+    std::vector<int>            m_materialSlotToUVChannel;
+
+    /*enum RasteriserOptions
+    {
+        ROP_Default,
+        #ifdef MATERIAL_CREATE_DEBUG_ROP
+        ROP_Debug,
+        #endif
+
+        num_ROP
+    };
+
+    enum BlendStates
+    {
+        Blend_Default,
+        Blend_Alpha,
+
+        num_Blend
+    };*/
+
+protected:
+	/*
+    static RasteriserState*     m_rasteriserStates[num_ROP][num_CullMode];
+    static BlendState*          m_blendStates[num_Blend];
+
+    int                         m_blendState;
+	*/
+};

@@ -1,0 +1,50 @@
+#include "stdafx.h"
+#include "RenderAPI/Device.h"
+#include "Renderer/Material/MaterialSetup.h"
+#include "Renderer/Material/Material.h"
+#include "RenderAPI/Vulkan/Abstractions/LogicalDevice.h"
+#include "RenderAPI/Vulkan/Abstractions/DescriptorSet.h"
+#include "RenderAPI/Vulkan/Abstractions/SwapChain.h"
+#include "RenderAPI/Vulkan/Abstractions/CommandBuffer.h"
+#include "RenderAPI/Vulkan/Abstractions/UniformBuffer.h"
+#include "RenderAPI/Vulkan/DeviceTypes/VulkanTexture.h"
+#include "RenderAPI/Vulkan/DeviceTypes/VulkanMaterial.h"
+
+Material* Device::CreateMaterial(const MaterialSetup& setup)
+{
+	return new VulkanMaterial(setup);
+}
+
+// set pipeline before material
+void Device::SetMaterial(Material* material)
+{
+	VulkanMaterial* deviceMaterial = (VulkanMaterial*)material;
+	DescriptorSet descriptorSet = deviceMaterial->Get();
+
+	/*assert(material);
+
+	for (unsigned int i = 0; i < num_MaterialSlotID; ++i)
+	{
+	const MaterialSlotData* slotData = material->GetMaterialSlotData((MaterialSlotID)i);
+
+	if (slotData)
+	{
+	SetPixelShaderResource(i, slotData->m_texture, slotData->m_sampler);
+	}
+	}*/
+
+
+	VkDescriptorSet vkGlobalDescriptorSet = m_globalDescriptorSet.m_descriptorSets[m_acquiredImageIndex];
+	VkDescriptorSet vkMaterialDescriptorSet = descriptorSet.m_descriptorSets[m_acquiredImageIndex];
+
+	std::array<VkDescriptorSet, 2> descriptorSets =
+	{
+		vkGlobalDescriptorSet,
+		vkMaterialDescriptorSet
+	};
+	m_currCommandBuffer->BindDescriptorSets(
+		m_globalPipelineLayout, // descriptor sets can be used with any pipeline << feels like we should have a separate layout for materials...
+		0, // first set index
+		descriptorSets.size(), // number of sets
+		descriptorSets.data());
+}

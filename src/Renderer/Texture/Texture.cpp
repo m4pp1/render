@@ -1,0 +1,23 @@
+#include "stdafx.h"
+#include "Renderer/Texture/Texture.h"
+#include "RenderAPI/Device.h"
+
+Texture::Texture(const std::string& name, UINT width, UINT height, Type type)
+    :   m_name(name)
+    ,   m_type(type)
+    ,   m_width(width)
+    ,   m_height(height)
+    ,   m_refCount(1)
+{
+}
+
+void Texture::AddRef()
+{
+    ++m_refCount;
+}
+
+ULONG Texture::Release()
+{
+    assert(m_refCount);
+    return --m_refCount;
+}

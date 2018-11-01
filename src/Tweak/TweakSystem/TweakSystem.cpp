@@ -3,7 +3,7 @@
 #include "Tweak/TweakSystem/TweakVar.h"
 #include "Tweak/TweakWindow/TweakWindow.h"
 #include "Tweak/TweakClass.h"
-#include "DebugUtil/Log.h"
+#include "System/Log.h"
 
 TweakSystem TweakSystem::g_tweak;
 

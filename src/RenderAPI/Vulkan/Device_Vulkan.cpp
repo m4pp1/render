@@ -1,0 +1,1283 @@
+#include "stdafx.h"
+#include "RenderAPI/Device.h"
+#include "System/Log.h"
+
+#include "RenderAPI/Base/Camera/Camera.h"
+#include "Renderer/Material/MaterialManager.h"
+#include "Renderer/Material/Material.h"
+#include "Renderer/Texture/TextureManager.h"
+#include "Renderer/Texture/TextureSetup.h"
+#include "Renderer/Texture/Texture.h"
+#include "RenderAPI/Base/State/BlendState.h"
+#include "RenderAPI/Base/State/DepthStencilState.h"
+#include "RenderAPI/Base/State/PipelineState.h"
+#include "RenderAPI/Base/Shader/ShaderCode.h"
+#include "Renderer/DebugUtil/Locators.h"
+#include "Renderer/DebugUtil/Text.h"
+#include "Renderer/DebugUtil/Line.h"
+#include "Renderer/DebugUtil/Sphere.h"
+#include "Renderer/DebugUtil/Options/DebugOptions.h"
+#include "RenderAPI/DeviceOptions.h"
+#include "Renderer/Resources/Resources.h"
+#include "Renderer/Light/Light.h"
+#include "Renderer/Material/MaterialSetup.h"
+#include "Renderer/Material/GenericMaterial.h"
+#include "Renderer/Mesh/Mesh.h"
+#include "Renderer/Mesh/UnitSphere.h"
+#include "Renderer/Feature/FullScreenEffect.h"
+#include "Renderer/Feature/DeferredLighting.h"
+#include "Renderer/Feature/PostProcess/PostProcessStack.h"
+#include "Renderer/Feature/PostProcess/AntiAlias.h"
+#include "Renderer/Feature/PostProcess/Bloom.h"
+#include "Renderer/Feature/PostProcess/ChromaticShift.h"
+#include "Renderer/Feature/PostProcess/ToonShading.h"
+#include "Renderer/Feature/PostProcess/ToonOutline.h"
+#include "Renderer/Feature/PostProcess/ToneMap.h"
+#include "Renderer/Feature/PostProcess/SSAO.h"
+#include "Renderer/Feature/PostProcess/GodRays.h"
+#include "System/FileSystem.h"
+
+#define GLM_FORCE_RADIANS
+#define GLM_FORCE_DEPTH_ZERO_TO_ONE
+#include <glm/glm.hpp>
+#include <glm/gtc/matrix_transform.hpp>
+#include <chrono>
+
+#include "RenderAPI/Vulkan/Abstractions/VulkanCommon.h"
+#include "RenderAPI/Vulkan/Abstractions/Instance.h"
+#include "RenderAPI/Vulkan/Abstractions/WindowSurface.h"
+#include "RenderAPI/Vulkan/Abstractions/PhysicalDevice.h"
+#include "RenderAPI/Vulkan/Abstractions/LogicalDevice.h"
+#include "RenderAPI/Vulkan/Abstractions/SwapChain.h"
+#include "RenderAPI/Vulkan/Abstractions/CommandPool.h"
+#include "RenderAPI/Vulkan/Abstractions/CommandBuffer.h"
+#include "RenderAPI/Vulkan/DeviceTypes/VulkanVertexLayout.h"
+
+#include "RenderAPI/Base/Buffer/VertexLayout.h"
+
+#pragma comment(lib, "vulkan-1.lib")
+
+
+//#define RENDER_STUB_GEOMETRY
+//#define RENDER_STUB_CAMEREA
+
+glm::mat4 m_modelMatrix; // kludge: kinda is a global
+
+Device::Device(HWND hWnd, const unsigned int width, const unsigned int height, const LightingConfig& lightingConfig)
+	// common stuff
+	: m_width(width)
+	, m_height(height)
+	, m_lightingConfig(lightingConfig)
+	, m_activeCamera(NULL)
+	//, m_mainDepthStencilTexture(NULL)
+	//, m_annotation(NULL)
+	, m_mainDeferredLighting(NULL)
+	, m_frameViewVars(NULL)
+	, m_debugWireframe(false)
+	// vulkan
+	, m_hWnd(hWnd)
+	, m_frameBufferResized(false)
+	, m_foundPhysicalDevice(VK_NULL_HANDLE)
+	, m_currCommandBuffer(nullptr)
+{
+	assert(!sm_device);
+	sm_device = this;
+
+	m_instance = new Instance();
+	m_windowSurface = new WindowSurface(m_instance, hWnd);
+	m_foundPhysicalDevice = PhysicalDevice::Find(m_instance->Get(), m_windowSurface->Get());
+	m_logicalDevice = new LogicalDevice(m_foundPhysicalDevice, m_windowSurface, m_instance->ValidationLayersEnabled());
+	m_swapChain = new SwapChain(m_foundPhysicalDevice, m_logicalDevice, m_windowSurface);
+
+	m_mainCommandPool = new CommandPool(m_logicalDevice, VK_COMMAND_POOL_CREATE_RESET_COMMAND_BUFFER_BIT);
+	m_tempCommandPool = new CommandPool(m_logicalDevice, VK_COMMAND_POOL_CREATE_TRANSIENT_BIT | VK_COMMAND_POOL_CREATE_RESET_COMMAND_BUFFER_BIT);
+	m_tempCommandBuffer = new CommandBuffer(m_logicalDevice->GetDevice(), m_tempCommandPool->Get());
+	InitSwapChain();
+	InitUniformBuffers();
+	InitDescriptorPool();
+	InitDescriptorSets();
+	InitCommandBuffers();
+
+    m_stagingBuffer.vkBuffer = nullptr;
+
+	// generic stuff....
+	InitCommon();
+
+/*
+	Locators::Init(this);
+	Text::Init(this);
+	Line::Init(this);
+	Sphere::Init(this);
+
+	m_defaultViewVars.m_isClippingPass = false;
+	m_defaultViewVars.m_deferredLighting = m_mainDeferredLighting;
+	m_defaultViewVars.m_renderTargetTexture = NULL;
+//	m_defaultViewVars.m_depthStencilTexture = m_mainDepthStencilTexture;
+	m_frameViewVars = &m_defaultViewVars; // startup fudge
+*/
+
+    Text::Init(this); // TODO: move to common code
+}
+
+Device::~Device()
+{
+	vkDeviceWaitIdle(m_logicalDevice->GetDevice());
+
+    Text::Done(); // TODO: move to common code
+
+	DoneCommon();
+
+	DoneSwapChain();
+
+	DoneDescriptorSets();
+	DoneDescriptorPool();
+	DoneUniformBuffers();
+	delete m_tempCommandBuffer;
+	delete m_tempCommandPool;
+	delete m_mainCommandPool;
+	delete m_swapChain;
+	delete m_logicalDevice;
+	delete m_windowSurface;
+	delete m_instance;
+
+	assert(sm_device);
+	sm_device = NULL;
+}
+
+void Device::UpdateUniformBuffers(uint32_t currentImage)
+{
+#ifdef RENDER_STUB_CAMEREA
+	static auto startTime = std::chrono::high_resolution_clock::now();
+
+	auto currentTime = std::chrono::high_resolution_clock::now();
+	float time = std::chrono::duration<float, std::chrono::seconds::period>(currentTime - startTime).count();
+
+	VertGlobalUniforms ubo = {};
+	m_modelMatrix = glm::rotate(glm::mat4(1.0f), time * glm::radians(90.0f), glm::vec3(0.0f, 0.0f, 1.0f));
+
+	ubo.view = glm::lookAt(glm::vec3(0.0f, 0.0f, 2.0f), glm::vec3(0.0f, 0.0f, 0.0f), glm::vec3(0.0f, 1.0f, 0.0f));
+
+	ubo.proj = glm::perspective(glm::radians(45.0f), m_swapChain->GetExtent().width / (float)m_swapChain->GetExtent().height, 0.1f, 10.0f);
+	ubo.proj[1][1] *= -1; // fudge for glm using negated y axis
+
+						  // sample code actually advocates using 'push constants' instead
+	VkDevice vkLogicalDevice = m_logicalDevice->GetDevice();
+	Buffer& uniformBuffer = m_uniformBuffers[currentImage];
+
+	void* data = uniformBuffer.Map(vkLogicalDevice, 0, sizeof(ubo));
+	memcpy(data, &ubo, sizeof(ubo));
+	uniformBuffer.Unmap(vkLogicalDevice);
+#endif
+}
+
+void Device::RecreateSwapChain()
+{
+#if 0 // idle while width|height is zero, this is impractical for me as i can't tick the wndproc
+	SwapChainSupport swapChainSupport(m_foundPhysicalDevice, m_windowSurface);
+	VkExtent2D extent = swapChainSupport.ChooseSwapExtent(m_hWnd);
+	while (!extent.width || !extent.height)
+	{
+
+	}
+#endif
+
+	DoneCommandBuffers();
+	DoneSwapChain();
+
+	InitSwapChain();
+	InitCommandBuffers();
+}
+
+void Device::InitSwapChain()
+{
+	m_swapChain->InitDynamicResources();
+	InitRenderPass();
+	InitDescriptorSetLayout(); // doesn't strictly need re-creating, but is very coupled to InitGlobalPipelineLayout() anyway
+	InitGlobalPipelineLayout();
+	InitDepthResources();
+	m_swapChain->InitFrameBuffers(m_renderPass, m_depthImageView.vkImageView);
+}
+
+void Device::DoneSwapChain()
+{
+	vkDeviceWaitIdle(m_logicalDevice->GetDevice());
+
+	// SyncObjects and CommandPool can remain
+	m_swapChain->DoneFrameBuffers();
+	DoneDepthResources();
+	DoneGlobalPipelineLayout();
+	DoneDescriptorSetLayout(); // doesn't strictly need re-creating, but is very coupled to InitGlobalPipelineLayout() anyway
+	DoneRenderPass();
+	m_swapChain->DoneDynamicResources();
+}
+
+//
+//
+//
+
+void Device::InitDepthResources()
+{
+    VkImageAspectFlagBits aspectFlags = (VkImageAspectFlagBits)(VK_IMAGE_ASPECT_DEPTH_BIT | VK_IMAGE_ASPECT_STENCIL_BIT);
+
+	assert(m_swapChain->GetExtent().width);
+	m_depthImage.InitDepthBuffer(
+		m_logicalDevice,
+		m_swapChain->GetExtent().width,
+		m_swapChain->GetExtent().height);
+	m_depthImageView.Init(
+		m_logicalDevice->GetDevice(),
+		m_depthImage.vkImage,
+		VK_IMAGE_VIEW_TYPE_2D,
+		Image::sDepthFormat,
+        aspectFlags);
+
+	// seems weird
+	m_tempCommandBuffer->Begin(true);
+	m_depthImage.TransitionImageLayout(m_tempCommandBuffer->Get(), Image::sDepthFormat, VK_IMAGE_LAYOUT_UNDEFINED, VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL, aspectFlags);
+	m_tempCommandBuffer->End();
+
+	Queue* queue = m_logicalDevice->GetQueue();
+	queue->Submit(m_tempCommandBuffer->Get());
+	queue->Wait();
+}
+
+void Device::DoneDepthResources()
+{
+	m_depthImageView.Done(m_logicalDevice->GetDevice());
+	m_depthImage.Done(m_logicalDevice);
+}
+
+//
+// RenderPass
+//
+
+void Device::InitRenderPass()
+{
+	// sub-passes
+	// "subsequent rendering operations that depend on the contents of framebuffers in previous passes, for example a sequence of post-processing effects that are applied one after another.
+	//  If you group these rendering operations into one render pass, then Vulkan is able to reorder the operations and conserve memory bandwidth for possibly better performance. 
+	//  For our very first triangle, however, we'll stick to a single subpass."
+	// sub-passes allow us to reuse the buffer and offer better performance than separate passes
+	VkAttachmentReference colorAttachmentRef = {};
+	colorAttachmentRef.attachment = 0; // attachment index
+	colorAttachmentRef.layout = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL; // which layout to have during a subpass that uses this reference
+
+	VkAttachmentReference depthAttachmentRef = {};
+	depthAttachmentRef.attachment = 1;
+	depthAttachmentRef.layout = VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL;
+
+	VkSubpassDescription subpass = {};
+	subpass.pipelineBindPoint = VK_PIPELINE_BIND_POINT_GRAPHICS; // _COMPUTE is another option
+
+																 // these attachments are the targets we'll write to in the fragment shader "layout(location = 0) out vec4 outColor"
+																 // other attachments
+																 // - pResolveAttachments: multisample
+																 // - pDepthStencilAttachment: depth stencil
+																 // - pPreserveAttachments: unused by this subpass, needs preserving
+	subpass.colorAttachmentCount = 1;
+	subpass.pColorAttachments = &colorAttachmentRef;
+	subpass.pDepthStencilAttachment = &depthAttachmentRef;
+
+	// subpass dependencies (ie. dependencies between subpasses)
+	VkSubpassDependency dependency = {};
+	dependency.srcSubpass = VK_SUBPASS_EXTERNAL; // dependency index (or magic value indicating implicit subpass before/after the render pass)
+	dependency.dstSubpass = 0; // first sub-pass
+
+	dependency.srcStageMask = VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT; // wait for swap chain to finish reading image
+	dependency.srcAccessMask = 0;
+
+	dependency.dstStageMask = VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT; // operations which should wait on this. prevent transition happening until necessary
+	dependency.dstAccessMask = VK_ACCESS_COLOR_ATTACHMENT_READ_BIT | VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT;
+
+	// render pass
+	VkAttachmentDescription colorAttachment = {};
+	colorAttachment.format = m_swapChain->GetFormat();
+	colorAttachment.samples = VK_SAMPLE_COUNT_1_BIT; // no multisample
+
+													 // colour and depth
+	colorAttachment.loadOp = VK_ATTACHMENT_LOAD_OP_CLEAR; // clear values on load (can likely avoid on some passes)
+	colorAttachment.storeOp = VK_ATTACHMENT_STORE_OP_STORE; // ?
+
+															// TODO: stencil
+	colorAttachment.stencilLoadOp = VK_ATTACHMENT_LOAD_OP_DONT_CARE;
+	colorAttachment.stencilStoreOp = VK_ATTACHMENT_STORE_OP_DONT_CARE;
+
+	colorAttachment.initialLayout = VK_IMAGE_LAYOUT_UNDEFINED; // layout the image will have before the render pass begins (undefined, as we clear it)
+	colorAttachment.finalLayout = VK_IMAGE_LAYOUT_PRESENT_SRC_KHR; // layout to automatically transition to when the render pass finishes (present, as we'll present it to swap chain afterwards)
+
+	VkAttachmentDescription depthAttachment = {};
+	depthAttachment.format = Image::sDepthFormat;
+	depthAttachment.samples = VK_SAMPLE_COUNT_1_BIT;
+	depthAttachment.loadOp = VK_ATTACHMENT_LOAD_OP_CLEAR;
+	depthAttachment.storeOp = VK_ATTACHMENT_STORE_OP_DONT_CARE;			// reckless
+	depthAttachment.stencilLoadOp = VK_ATTACHMENT_LOAD_OP_DONT_CARE;	// reckless
+	depthAttachment.stencilStoreOp = VK_ATTACHMENT_STORE_OP_DONT_CARE;	// reckless
+	depthAttachment.initialLayout = VK_IMAGE_LAYOUT_UNDEFINED;
+	depthAttachment.finalLayout = VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL;
+
+	std::array<VkAttachmentDescription, 2> attachments = { colorAttachment, depthAttachment };
+
+	VkRenderPassCreateInfo renderPassInfo = {};
+	renderPassInfo.sType = VK_STRUCTURE_TYPE_RENDER_PASS_CREATE_INFO;
+	renderPassInfo.attachmentCount = (uint32_t)attachments.size();
+	renderPassInfo.pAttachments = attachments.data();
+	renderPassInfo.subpassCount = 1;
+	renderPassInfo.pSubpasses = &subpass;
+	renderPassInfo.dependencyCount = 1;
+	renderPassInfo.pDependencies = &dependency;
+
+	VkResult result = vkCreateRenderPass(m_logicalDevice->GetDevice(), &renderPassInfo, nullptr, &m_renderPass);
+	assert(result == VK_SUCCESS);
+}
+
+void Device::DoneRenderPass()
+{
+	vkDestroyRenderPass(m_logicalDevice->GetDevice(), m_renderPass, nullptr);
+}
+
+//
+// DescriptorSetLayout: effectively part of of GraphicsPipeline, describing its descriptor inputs.
+// however, it's also used as input to the DescriptorSet
+//
+
+void Device::InitDescriptorSetLayout()
+{
+    // DescriptorSet_Global
+	{
+		DescriptorSetLayout::Bindings bindings;
+		bindings.AddUniformBuffers(GlobalDescriptorSetBinding_VertGlobalUniforms, 1, VK_SHADER_STAGE_VERTEX_BIT);
+        bindings.AddUniformBuffers(GlobalDescriptorSetBinding_LightingUniforms, 1, VK_SHADER_STAGE_FRAGMENT_BIT);
+
+		m_globalDescriptorSetLayout.Init(m_logicalDevice->GetDevice(), bindings);
+	}
+
+    // DescriptorSet_Material
+	// the intention is that m_materialDescriptorSetLayout is compatible with all material types
+	// so this holds the maximum amount of bindings we could ever need
+	{
+		DescriptorSetLayout::Bindings bindings;
+
+        #if 0 // add multiple descriptors, but at a fixed index: produces errors
+        bindings.AddSamplerLayouts(MaterialDescriptorSetBinding_FragDiffuse, MaxMaterialSamplers_Frag, VK_SHADER_STAGE_FRAGMENT_BIT);
+        #else // add a descriptor per binding index, starting at MaterialDescriptorSetBinding_FragDiffuse
+        for(size_t i = 0; i < MaxMaterialSamplers_Frag; ++i)
+		    bindings.AddSamplerLayouts(MaterialDescriptorSetBinding_FragFirstMaterialSlotTexture + (int)i, 1, VK_SHADER_STAGE_FRAGMENT_BIT);
+        #endif
+        //bindings.AddSamplerLayouts(MaterialDescriptorSetBinding_FragDiffuse, MaxMaterialSamplers_Vert, VK_SHADER_STAGE_VERTEX_BIT); // MAT_TODO: surely this means the indices overlap?!
+
+        bindings.AddUniformBuffers(MaterialDescriptorSetBinding_FragMaterialUniforms, 1, VK_SHADER_STAGE_FRAGMENT_BIT);
+
+		m_materialDescriptorSetLayout.Init(m_logicalDevice->GetDevice(), bindings);
+	}
+}
+
+void Device::DoneDescriptorSetLayout()
+{
+	m_globalDescriptorSetLayout.Done(m_logicalDevice->GetDevice());
+	m_materialDescriptorSetLayout.Done(m_logicalDevice->GetDevice());
+}
+
+//
+// UniformBuffers: largely recycling Buffer here.
+// note: 
+// - we've chosen HOST_VISIBLE which is slow, but i guess easier to map.
+// - we /may/ be better off avoiding this, and writing via staging & command buffer instead
+// - or vkCmdUpdateBuffers() "The source data is copied from the user pointer to the command buffer when the command is called"
+//   but "is only allowed outside of a render pass"
+// - or using push constants, which seem to have limited size
+//
+
+void Device::InitUniformBuffers()
+{
+	size_t numSwapIndex = m_swapChain->GetNum();
+
+    m_vertGlobalUniforms.Init(m_logicalDevice, numSwapIndex);
+    m_lightingUniforms.Init(m_logicalDevice, numSwapIndex);
+}
+
+void Device::DoneUniformBuffers()
+{
+    m_vertGlobalUniforms.Done(m_logicalDevice);
+    m_lightingUniforms.Done(m_logicalDevice);
+}
+
+//
+// DescriptorPool (to hold our descriptors)
+// https://github.com/SaschaWillems/Vulkan/blob/master/examples/triangle/triangle.cpp suggests we can get away with a single descriptor pool
+// to "tell the API the number of max. requested descriptors per type", which sounds less annoying.
+// otherwise, i can imagine we could consider the pool to effectively describe a Material where DescriptorSet is a MaterialInstance.
+//
+
+void Device::InitDescriptorPool()
+{
+	size_t numSwapIndex = m_swapChain->GetNum();
+
+	{
+		DescriptorPool::PoolSizes poolSizes(numSwapIndex);
+		poolSizes.AddUniformBuffers(2); // GlobalDescriptorSetBinding_VertGlobalUniforms and GlobalDescriptorSetBinding_Lighting
+
+		m_globalDescriptorPool.Init(m_logicalDevice->GetDevice(), poolSizes, numSwapIndex * 1);
+	}
+
+	{
+		DescriptorPool::PoolSizes poolSizes(m_swapChain->GetNum());
+		poolSizes.AddUniformBuffers(MaxMaterials * 1);
+		poolSizes.AddSamplerLayouts(MaxMaterials * MaxMaterialSamplers_Total);
+
+		m_materialDescriptorPool.Init(m_logicalDevice->GetDevice(), poolSizes, numSwapIndex * MaxMaterials);
+	}
+}
+
+void Device::DoneDescriptorPool()
+{
+	m_globalDescriptorPool.Done(m_logicalDevice->GetDevice());
+	m_materialDescriptorPool.Done(m_logicalDevice->GetDevice());
+}
+
+//
+// DescriptorSets (nb. freed with descriptor pool)
+// these are all the 'uniform + texture' inputs to a GraphicsPipeline
+//
+
+void Device::InitDescriptorSets()
+{
+	VkDevice vkLogicalDevice = m_logicalDevice->GetDevice();
+	size_t numSwapImages = m_swapChain->GetNum();
+
+	{
+		m_globalDescriptorSet.Init(vkLogicalDevice, m_globalDescriptorSetLayout.Get(), m_globalDescriptorPool.Get(), numSwapImages);
+
+		// sucks that we need a loop, but we have a corresponding array of uniform buffers to set
+		// can we make the uniform buffer an array somehow (specifying count)?
+		for (size_t i = 0; i < numSwapImages; i++)
+		{
+			DescriptorSet::DescriptorWrites descriptorWrites(m_globalDescriptorSet.m_descriptorSets[i]);
+            m_vertGlobalUniforms.AddDescriptorWrite(descriptorWrites, GlobalDescriptorSetBinding_VertGlobalUniforms, i);
+            m_lightingUniforms.AddDescriptorWrite(descriptorWrites, GlobalDescriptorSetBinding_LightingUniforms, i);
+
+			m_globalDescriptorSet.Write(vkLogicalDevice, descriptorWrites);
+		}
+	}
+}
+
+void Device::DoneDescriptorSets()
+{
+}
+
+//
+// all GraphicsPipelines need to have an associated PipelineLayout,
+// this describes the descriptor layouts used by the pipeline.
+// 
+// for an easy life i'll just make one PipelineLayout with enough space to cover
+// - some global data
+// - some per-material data
+// - some push constants
+// and use it for everything
+//
+
+void Device::InitGlobalPipelineLayout()
+{
+	std::array<VkDescriptorSetLayout, 2> setLayouts =
+	{
+		m_globalDescriptorSetLayout.Get(),
+		m_materialDescriptorSetLayout.Get(),
+	};
+
+	VkPipelineLayoutCreateInfo pipelineLayoutInfo = {};
+	pipelineLayoutInfo.sType = VK_STRUCTURE_TYPE_PIPELINE_LAYOUT_CREATE_INFO;
+	pipelineLayoutInfo.setLayoutCount = (uint32_t)setLayouts.size();
+	pipelineLayoutInfo.pSetLayouts = setLayouts.data();
+
+    // pushConstants: these are reset per pass and seem to be for high-frequency (eg. per model) change data
+    // we get a guaranteed minimum 128 bytes (so i'd thought fade, but possibly model matrix too)
+    std::array<VkPushConstantRange, 1> ranges =
+	{
+		{
+			VK_SHADER_STAGE_VERTEX_BIT,
+			0,
+			sizeof(PushConstants)
+		}
+	};
+	pipelineLayoutInfo.pushConstantRangeCount = (uint32_t)ranges.size();
+	pipelineLayoutInfo.pPushConstantRanges = ranges.data();
+
+	VkResult result = vkCreatePipelineLayout(m_logicalDevice->GetDevice(), &pipelineLayoutInfo, nullptr, &m_globalPipelineLayout);
+	assert(result == VK_SUCCESS);
+}
+
+void Device::DoneGlobalPipelineLayout()
+{
+	vkDestroyPipelineLayout(m_logicalDevice->GetDevice(), m_globalPipelineLayout, nullptr);
+}
+
+//
+// CommandBuffer (these reference a VkFrameBuffer, so we need multiple ones)
+//
+
+void Device::InitCommandBuffers()
+{
+	m_swapChain->InitCommandBuffers(m_mainCommandPool);
+}
+
+void Device::DoneCommandBuffers()
+{
+	m_swapChain->DoneCommandBuffers();
+}
+
+void Device::BeginRecordCommandBuffer(CommandBuffer* commandBuffer, VkFramebuffer vkFramebuffer)
+{
+	commandBuffer->Begin(false);
+
+	// start render pass
+	VkRenderPassBeginInfo renderPassInfo = {};
+	renderPassInfo.sType = VK_STRUCTURE_TYPE_RENDER_PASS_BEGIN_INFO;
+	renderPassInfo.renderPass = m_renderPass;
+	renderPassInfo.framebuffer = vkFramebuffer;
+
+	renderPassInfo.renderArea.offset = { 0, 0 };
+	renderPassInfo.renderArea.extent = m_swapChain->GetExtent();
+
+	std::array<VkClearValue, 2> clearValues = {};
+    clearValues[0].color = { s_clearColour[0], s_clearColour[1], s_clearColour[2], s_clearColour[3] };
+	clearValues[1].depthStencil = { 1.0f, 0 };
+
+	renderPassInfo.clearValueCount = (uint32_t)clearValues.size();
+	renderPassInfo.pClearValues = clearValues.data(); // values for VK_ATTACHMENT_LOAD_OP_CLEAR
+
+	commandBuffer->BeginPass(renderPassInfo);
+}
+
+void Device::EndRecordCommandBuffer(CommandBuffer* commandBuffer)
+{
+	commandBuffer->EndPass();
+
+	commandBuffer->End();
+}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+// Tonemap's DYNAMIC_EXPOSURE doesn't work well in the viewer scene
+void Device::HACK_SetToneMapLumContrib(float value)
+{
+	//m_toneMap->SetLumContrib(value);
+}
+
+void Device::HACK_EnableGodRays(bool value)
+{
+	//m_effectStack->SetPostProcessEnabled(m_godRays, value);
+}
+
+void Device::SetRenderTargets(Texture** renderTargets, unsigned int numRenderTargets, Texture* depthStencil, const bool readOnlyDepthStencil)
+{
+/*
+	ID3D11RenderTargetView* rtView[MaxRenderTargets] = { 0 };
+	assert(numRenderTargets <= MaxRenderTargets);
+
+	for (unsigned int i = 0; i < numRenderTargets; ++i)
+	{
+		Texture* renderTarget = renderTargets[i];
+
+		if (renderTarget)
+		{
+			assert(renderTarget->GetType() == Texture::RenderTarget);
+			DX11RenderTargetTexture* deviceTarget = (DX11RenderTargetTexture*)renderTarget;
+
+			assert(deviceTarget);
+			rtView[i] = deviceTarget->m_renderTargetView;
+		}
+	}
+
+	ID3D11DepthStencilView* dsView = NULL;
+	if (depthStencil)
+	{
+		DX11DepthStencilTexture* deviceDepthStencil = (DX11DepthStencilTexture*)depthStencil;
+
+		assert(depthStencil->GetType() == Texture::DepthBuffer);
+		dsView = readOnlyDepthStencil ? deviceDepthStencil->m_depthStencilViewReadOnly : deviceDepthStencil->m_depthStencilView;
+	}
+
+	InternalSetRenderTargets(MaxRenderTargets, &rtView[0], dsView);
+*/
+}
+
+void Device::CreateNullCamera()
+{
+/*
+	Camera::PerspectiveVars nullPerspectiveVars;
+	nullPerspectiveVars.m_aspect = GetAspect();
+	m_nullCamera = new Camera;
+	m_nullCamera->SetPerspectiveVars(nullPerspectiveVars);
+*/
+}
+
+void Device::CreateFullScreenShaders()
+{
+	/*memset(m_fullScreenShader, 0, sizeof(m_fullScreenShader));
+
+	std::vector<std::string> defines;
+	m_fullScreenShader[FullScreenShader_Copy] = new FullScreenEffect(this, "CopyVertex.hlsl", "CopyPixel.hlsl", defines);
+
+	defines.push_back("COPY_RRR");
+	m_fullScreenShader[FullScreenShader_CopyRRR] = new FullScreenEffect(this, "CopyVertex.hlsl", "CopyPixel.hlsl", defines);
+
+	defines.clear();
+	m_fullScreenShader[FullScreenShader_LineariseDepth] = new FullScreenEffect(this, "CopyVertex.hlsl", "LineariseDepthPixel.hlsl", defines);*/
+}
+
+void Device::DestroyFullScreenShaders()
+{
+	/*for (unsigned int i = 0; i < num_FullScreenShader; ++i)
+	{
+		delete m_fullScreenShader[i];
+	}*/
+}
+
+void Device::RenderFullScreenShader(FullScreenShader fullScreenShader)
+{
+	/*m_fullScreenShader[fullScreenShader]->Render(this);*/
+}
+
+Texture* Device::CreateRenderTarget(const ResourceName& debugName, const unsigned int width, const unsigned int height, RenderTargetFormat format)
+{
+	/*DXGI_FORMAT dxFormat;
+	bool applySRGB = true;
+
+	switch (format)
+	{
+	case RenderTargetFormat_BackBufferCompatible:
+	{
+		D3D11_RENDER_TARGET_VIEW_DESC desc;
+		m_backBuffer->m_renderTargetView->GetDesc(&desc);
+
+		dxFormat = desc.Format;
+	}
+	break;
+
+	case RenderTargetFormat_ARGB_Float:
+#ifdef DEVICE_USE_32BIT_FLOAT_TARGETS
+		dxFormat = DXGI_FORMAT_R32G32B32A32_FLOAT;
+#else
+		dxFormat = DXGI_FORMAT_R16G16B16A16_FLOAT;
+#endif
+		break;
+
+	case RenderTargetFormat_ARGB_U8:
+	case RenderTargetFormat_ARGB_U8_Linear:
+		dxFormat = DXGI_FORMAT_R8G8B8A8_UNORM;
+		applySRGB = (format != RenderTargetFormat_ARGB_U8_Linear);
+		break;
+
+	case RenderTargetFormat_R_Float:
+#ifdef DEVICE_USE_32BIT_FLOAT_TARGETS
+		dxFormat = DXGI_FORMAT_R32_FLOAT;
+#else
+		dxFormat = DXGI_FORMAT_R16_FLOAT;
+#endif
+		break;
+
+	case RenderTargetFormat_R_U8_Linear:
+		dxFormat = DXGI_FORMAT_R8_UNORM;
+		applySRGB = false; // there is no non-linear (SRGB) version
+		break;
+
+	default:
+		assert(0);
+		break;
+	}
+
+	if (applySRGB)
+		dxFormat = SRGBiseFormat(dxFormat);
+
+	return InternalCreateRenderTarget(debugName, width, height, dxFormat);*/return NULL;
+}
+
+Texture* Device::CreateDepthBuffer(const ResourceName& debugName, const unsigned int width, const unsigned int height)
+{
+	/*
+	// Texture (nb. compatible formats cribbed from http://www.gamedev.net/topic/604931-directx-11-depth-stencil/)
+	D3D11_TEXTURE2D_DESC desc;
+	desc.Width = width;
+	desc.Height = height;
+	desc.MipLevels = 1;
+	desc.ArraySize = 1;
+	desc.Format = DXGI_FORMAT_R24G8_TYPELESS;
+	desc.SampleDesc.Count = 1;
+	desc.SampleDesc.Quality = 0;
+	desc.Usage = D3D11_USAGE_DEFAULT;
+	desc.BindFlags = D3D11_BIND_DEPTH_STENCIL | D3D11_BIND_SHADER_RESOURCE;
+	desc.CPUAccessFlags = 0;
+	desc.MiscFlags = 0;
+
+	ID3D11Texture2D* dxDstTexture;
+	HRESULT hr = m_device->CreateTexture2D(&desc, NULL, &dxDstTexture);
+	assert(SUCCEEDED(hr));
+
+#ifdef DEBUG_USE_OBJECT_NAMES
+	SetDebugObjectName(dxDstTexture, debugName.m_text);
+#endif
+
+	// SRV
+	D3D11_SHADER_RESOURCE_VIEW_DESC srViewDesc;
+	srViewDesc.Format = DXGI_FORMAT_R24_UNORM_X8_TYPELESS;
+	srViewDesc.ViewDimension = D3D11_SRV_DIMENSION_TEXTURE2D;
+	srViewDesc.TextureCube.MipLevels = desc.MipLevels;
+	srViewDesc.TextureCube.MostDetailedMip = 0;
+
+	ID3D11ShaderResourceView* dxShaderResourceView = NULL;
+	hr = m_device->CreateShaderResourceView(dxDstTexture, &srViewDesc, &dxShaderResourceView);
+	assert(SUCCEEDED(hr));
+
+	// DSV
+	D3D11_DEPTH_STENCIL_VIEW_DESC dsViewDesc;
+	dsViewDesc.Format = DXGI_FORMAT_D24_UNORM_S8_UINT;
+	dsViewDesc.ViewDimension = D3D11_DSV_DIMENSION_TEXTURE2D;
+	dsViewDesc.Texture2D.MipSlice = 0;
+	dsViewDesc.Flags = 0;
+
+	ID3D11DepthStencilView* dxDepthStencilView = NULL;
+	hr = m_device->CreateDepthStencilView(dxDstTexture, &dsViewDesc, &dxDepthStencilView);
+	assert(SUCCEEDED(hr));
+
+	// read only DSV (thanks MJP: https://www.gamedev.net/topic/589695-directx11-and-deferred-rendering/page-2#entry4747808)
+	dsViewDesc.Flags = D3D11_DSV_READ_ONLY_DEPTH | D3D11_DSV_READ_ONLY_DEPTH;
+	ID3D11DepthStencilView* dxDepthStencilViewReadOnly = NULL;
+	hr = m_device->CreateDepthStencilView(dxDstTexture, &dsViewDesc, &dxDepthStencilViewReadOnly);
+	assert(SUCCEEDED(hr));
+
+	//
+	DX11DepthStencilTexture* deviceTexture = DX11DepthStencilTexture::Create(
+		m_device, "DepthStencil",
+		dxDstTexture,
+		dxShaderResourceView,
+		dxDepthStencilView, dxDepthStencilViewReadOnly,
+		desc.Width, desc.Height,
+		Texture::DepthBuffer);
+	return deviceTexture;*/return NULL;
+}
+
+BlendState* Device::CreateBlendState(const ResourceName& debugName, const BlendStateSetup& setup)
+{
+	return /*DX11BlendState::Create(m_device, debugName, setup);*/NULL;
+}
+
+RasteriserState* Device::CreateRasteriserState(const ResourceName& debugName, const RasteriserStateSetup& setup)
+{
+	return /*DX11RasteriserState::Create(m_device, debugName, setup);*/NULL;
+}
+
+DepthStencilState* Device::CreateDepthStencilState(const ResourceName& debugName, const DepthStencilStateSetup& setup)
+{
+	return /*DX11DepthStencilState::Create(m_device, debugName, setup);*/NULL;
+}
+
+/*class VulkanVertexLayout : public VertexLayout
+{
+public:
+	VulkanVertexLayout()
+		: VertexLayout(sizeof(Vertex))
+	{
+	}
+};*/
+
+VertexLayout* Device::CreateLayout(const VertexLayoutSetup& setup, class ShaderCode* vertexShaderCode)
+{
+	return /*DX11VertexLayout::Create(m_device, setup, vertexShaderCode);*/new VulkanVertexLayout(setup);
+}
+
+ConstantBuffer* Device::CreateConstantBuffer(const ResourceName& debugName, const void* data, const UINT num, const bool isDynamic)
+{
+	return /*DX11ConstantBuffer::Create(m_device, debugName, data, num, isDynamic);*/NULL;
+}
+
+VertexShader* Device::CreateVertexShader(ShaderCode* shaderCode, bool assertOnError)
+{
+	/*return DX11VertexShader::Create(m_device, shaderCode, assertOnError);*/return NULL;
+}
+
+PixelShader* Device::CreatePixelShader(ShaderCode* shaderCode, bool assertOnError)
+{
+	/*return DX11PixelShader::Create(m_device, shaderCode, assertOnError);*/return NULL;
+}
+
+void Device::RecompileShaders(VertexShader** vertexShaderRef, PixelShader** pixelShaderRef, LightingConfig* overrideLightingConfig)
+{
+/*#ifdef DEBUG_ALLOW_SHADER_REBUILD
+	DX11VertexShader* deviceVertexShader = (DX11VertexShader*)*vertexShaderRef;
+	DX11PixelShader* devicePixelShader = (DX11PixelShader*)*pixelShaderRef;
+
+	VertexShader* vertexShader = NULL;
+	PixelShader* pixelShader = NULL;
+
+	std::unique_ptr<ShaderCode> vertexShaderCode = std::unique_ptr<ShaderCode>(Compile(deviceVertexShader->m_shaderCodeSetup, overrideLightingConfig, false));
+	if (vertexShaderCode.get())
+		vertexShader = CreateVertexShader(vertexShaderCode.get(), false);
+
+	std::unique_ptr<ShaderCode> pixelShaderCode = std::unique_ptr<ShaderCode>(Compile(devicePixelShader->m_shaderCodeSetup, overrideLightingConfig, false));
+	if (pixelShaderCode.get())
+		pixelShader = CreatePixelShader(pixelShaderCode.get(), false);
+
+	if (vertexShaderCode && pixelShaderCode)
+	{
+		delete *vertexShaderRef;
+		delete *pixelShaderRef;
+
+		*vertexShaderRef = vertexShader;
+		*pixelShaderRef = pixelShader;
+	}
+	else
+	{
+		delete vertexShader;
+		delete pixelShader;
+	}
+#endif*/
+}
+
+void* Device::Map(ConstantBuffer* constantBuffer)
+{
+	/*DX11ConstantBuffer* deviceBuffer = (DX11ConstantBuffer*)constantBuffer;
+	return MapGenericBuffer(deviceBuffer);*/return NULL;
+}
+
+void Device::Unmap(ConstantBuffer* constantBuffer)
+{
+	/*DX11ConstantBuffer* deviceBuffer = (DX11ConstantBuffer*)constantBuffer;
+	UnmapGenericBuffer(deviceBuffer);*/
+}
+
+// note: this doesn't do CopyTexture(), probably it should
+Texture* Device::CreateStagingTextureToRead(Texture* srcTexture)
+{
+	/*HRESULT hres;
+
+	DX11Texture* deviceSrcTexture = (DX11Texture*)srcTexture;
+	ID3D11Resource* dxSrcResource = deviceSrcTexture->m_resource;
+
+	ID3D11Texture2D* dxSrcTexture2D = NULL;
+	hres = dxSrcResource->QueryInterface(__uuidof(ID3D11Texture2D), (LPVOID*)&dxSrcTexture2D);
+	assert(SUCCEEDED(hres));
+
+	D3D11_TEXTURE2D_DESC desc = { 0 };
+	dxSrcTexture2D->GetDesc(&desc);
+
+	desc.CPUAccessFlags = D3D11_CPU_ACCESS_READ;
+	desc.Usage = D3D11_USAGE_STAGING;
+	desc.BindFlags = 0;
+
+	ID3D11Texture2D* dxDstTexture2D = NULL;
+	hres = m_device->CreateTexture2D(&desc, NULL, &dxDstTexture2D);
+	assert(SUCCEEDED(hres));
+
+	std::string name = srcTexture->GetName();
+	name.append("-staging");
+
+	Texture* dstTexture = DX11Texture::Create(m_device, name, dxDstTexture2D, NULL, desc.Width, desc.Height, DX11Texture::Type_Readable);
+
+	dxSrcTexture2D->Release();
+
+	return dstTexture;*/return NULL;
+}
+
+void* Device::Map(Texture* texture, UINT lod, bool read, bool write, UINT* rowPitch, UINT* depthPitch)
+{
+	/*assert(!read || texture->GetType() == DX11Texture::Type_Readable); // can only read from textures created from CreateStagingTextureToRead()
+
+	DX11Texture* nativeTexture = (DX11Texture*)texture;
+	ID3D11Resource* resource = nativeTexture->m_resource;
+
+	return InternalMap(resource, lod, read, write, rowPitch, depthPitch);*/return NULL;
+}
+
+void Device::Unmap(Texture* texture, UINT lod)
+{
+	/*DX11Texture* nativeTexture = (DX11Texture*)texture;
+	ID3D11Resource* resource = nativeTexture->m_resource;
+
+	m_immediateContext->Unmap(resource, lod);*/
+}
+
+void Device::AddPostProcess(PostProcess* postProcess, const int postProcessFlags, const int forcedIndex)
+{
+	/*m_effectStack->AddPostProcess(this, postProcess, postProcessFlags, forcedIndex);*/
+}
+
+void Device::RemovePostProcess(PostProcess* postProcess)
+{
+	/*m_effectStack->RemovePostProcess(this, postProcess);*/
+}
+
+Texture* Device::GetDepthStencilTexture() const
+{
+	/*return m_frameViewVars->m_depthStencilTexture;*/return NULL;
+}
+
+Texture* Device::GetDeferredNormalsTexture() const
+{
+	/*return m_frameViewVars->m_deferredLighting->GetNormal();*/return NULL;
+}
+
+Texture* Device::GetTransparentPassTarget()
+{
+	/*return m_effectStack->GetHead(this);*/return NULL;
+}
+
+void Device::ClearRenderTarget(Texture* texture, float* clearColour4)
+{
+#if 0
+	assert(texture->GetType() == Texture::RenderTarget);
+
+	if (clearColour4 == NULL)
+		clearColour4 = g_clearColour;
+
+	DX11RenderTargetTexture* dxTexture = (DX11RenderTargetTexture*)texture;
+
+#ifdef USE_SRGB
+	float srgbClearColour4[4];
+	bool srgbise = dxTexture->m_format == DXGI_FORMAT_R8G8B8A8_UNORM_SRGB;
+
+#ifdef DEFERRED_LIGHTING
+	Texture* effectHeadTexture = m_effectStack->GetHead(this);
+	DX11RenderTargetTexture* deviceHeadTexture = (DX11RenderTargetTexture*)effectHeadTexture;
+
+	if (texture->GetName() == "DeferredDiffuse" /*&& deviceHeadTexture->m_format == DXGI_FORMAT_R8G8B8A8_UNORM_SRGB*/)
+		srgbise = true; // we'll CopyTexture from it, so the clear colour needs fixing
+#endif
+
+	if (srgbise)
+	{
+		srgbClearColour4[0] = SRGBiseChannel(clearColour4[0]);
+		srgbClearColour4[1] = SRGBiseChannel(clearColour4[1]);
+		srgbClearColour4[2] = SRGBiseChannel(clearColour4[2]);
+		srgbClearColour4[3] = clearColour4[3];
+		clearColour4 = srgbClearColour4;
+	}
+#endif
+
+	m_immediateContext->ClearRenderTargetView(dxTexture->m_renderTargetView, clearColour4);
+#endif
+}
+
+void Device::ClearCurrentDepthStencil()
+{
+	//m_immediateContext->ClearDepthStencilView(m_currentRenderTargets.m_depthStencilView, D3D11_CLEAR_DEPTH | D3D11_CLEAR_STENCIL, 1.0f, 0);
+}
+
+void Device::SetVertexShader(VertexShader* shader)
+{
+	/*DX11VertexShader* deviceVertexShader = (DX11VertexShader*)shader;
+	m_immediateContext->VSSetShader(deviceVertexShader->m_vertexShader, NULL, 0);*/
+}
+
+void Device::SetPixelShader(PixelShader* shader)
+{
+	/*DX11PixelShader* devicePixelShader = (DX11PixelShader*)shader;
+	m_immediateContext->PSSetShader(devicePixelShader->m_pixelShader, NULL, 0);*/
+}
+
+void Device::SetVertexConstantBuffer(const UINT slot, ConstantBuffer* constantBuffer)
+{
+	/*DX11ConstantBuffer* deviceConstantBuffer = (DX11ConstantBuffer*)constantBuffer;
+
+	m_immediateContext->VSSetConstantBuffers(slot, 1, &deviceConstantBuffer->m_d3dBuffer);*/
+}
+
+void Device::SetPixelConstantBuffer(const UINT slot, ConstantBuffer* constantBuffer)
+{
+	/*DX11ConstantBuffer* deviceConstantBuffer = (DX11ConstantBuffer*)constantBuffer;
+
+	m_immediateContext->PSSetConstantBuffers(slot, 1, &deviceConstantBuffer->m_d3dBuffer);*/
+}
+
+void Device::SetTopology(Topology topology)
+{
+	/*D3D_PRIMITIVE_TOPOLOGY dxTopology = D3D_PRIMITIVE_TOPOLOGY_UNDEFINED;
+	switch (topology)
+	{
+	case Topology_Points:   dxTopology = D3D_PRIMITIVE_TOPOLOGY_POINTLIST;      break;
+	case Topology_TriList:  dxTopology = D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST;   break;
+	case Topology_TriStrip: dxTopology = D3D_PRIMITIVE_TOPOLOGY_TRIANGLESTRIP;  break;
+	case Topology_LineList: dxTopology = D3D_PRIMITIVE_TOPOLOGY_LINELIST;       break;
+	default:                assert(0);                                          break;
+	}
+	m_immediateContext->IASetPrimitiveTopology(dxTopology);*/
+}
+
+// TODO: i've now moved this code to SetCamera
+// probably should do the same in dx11 and remove thus function
+void Device::SetPerViewConstants()
+{
+	Camera* camera = GetCamera();
+	
+	/*{
+		ConstantBufferMapHelper<PerFrameVertexConstantBuffer> vertex(this, m_perFrameVertexConstantBuffer);
+	}
+	SetVertexConstantBuffer(VertexConstantBufferID_PerFrame, m_perFrameVertexConstantBuffer);
+
+	{
+		ConstantBufferMapHelper<PerFramePixelConstantBuffer> pixel(this, m_perFramePixelConstantBuffer);
+		PerFramePixelConstantBuffer* cb = pixel.GetData();
+
+		cb->m_invView = DirectX::XMMatrixTranspose(DirectX::XMMatrixInverse(NULL, camera->GetViewMatrix()));
+	}
+	SetPixelConstantBuffer(PixelConstantBufferID_PerFrame, m_perFramePixelConstantBuffer);
+
+#ifdef DEFERRED_LIGHTING
+	m_frameViewVars->m_deferredLighting->SetPerFrameDeferredConstants(camera, (const DirectX::XMFLOAT4*)g_clearColour);
+#endif*/
+}
+
+void Device::SetDefaultScissor()
+{
+	/*m_immediateContext->RSSetScissorRects(1, &m_viewportRect);*/
+}
+
+void Device::SetDeferredLights(const Light* lights, const size_t numLights)
+{
+#ifdef DEFERRED_LIGHTING
+	m_frameViewVars->m_deferredLighting->SetDeferredLights(lights, numLights);
+#endif
+}
+
+void Device::RestoreGlobalLightingConstantBuffer()
+{
+	/*SetPixelConstantBuffer(PixelConstantBufferID_Lighting, m_lightingPixelConstantBuffer);*/
+}
+
+// TODO: this is excessive, we can split object from view/proj at the cost of an extra multiply in the vertex shader
+void Device::BuildPerObjectVertexConstantBuffer(PerObjectVertexConstantBuffer* cb, const DirectX::XMMATRIX& worldMatrix, Camera* camera)
+{
+	/*cb->m_world =
+		XMMatrixTranspose(worldMatrix);
+
+	cb->m_worldView =
+		XMMatrixTranspose(
+			worldMatrix *
+			camera->GetViewMatrix());
+
+	cb->m_worldViewProjection =
+		XMMatrixTranspose(
+			worldMatrix *
+			camera->GetViewMatrix() *
+			camera->GetPerspectiveMatrix());*/
+}
+
+void Device::ClearShaderResources()
+{
+	/*ID3D11ShaderResourceView* rtv[MaxRenderTargets];
+	memset(&rtv, 0, sizeof(rtv));
+
+	m_immediateContext->PSSetShaderResources(0, MaxRenderTargets, &rtv[0]);*/
+}
+
+void Device::SetVertexShaderResource(const UINT slot, Texture* texture, TextureSampler* sampler)
+{
+	/*DX11Texture* nativeTexture = (DX11Texture*)texture;
+	DX11TextureSampler* nativeSampler = (DX11TextureSampler*)sampler;
+
+	m_immediateContext->VSSetShaderResources((UINT)slot, 1, &nativeTexture->m_shaderResourceView);
+	m_immediateContext->VSSetSamplers((UINT)slot, 1, &nativeSampler->m_samplerState);*/
+}
+
+void Device::SetPixelShaderResource(const UINT slot, Texture* texture, TextureSampler* sampler)
+{
+	/*if (texture == NULL)
+	{
+		texture = m_nullTexture;
+		sampler = m_nullSampler;
+	}
+
+	DX11Texture* nativeTexture = (DX11Texture*)texture;
+	DX11TextureSampler* nativeSampler = (DX11TextureSampler*)sampler;
+
+	m_immediateContext->PSSetShaderResources((UINT)slot, 1, &nativeTexture->m_shaderResourceView);
+	m_immediateContext->PSSetSamplers((UINT)slot, 1, &nativeSampler->m_samplerState);*/
+}
+
+void Device::PushBlendState(BlendState* state)
+{
+	/*DX11BlendState* deviceState = (DX11BlendState*)state;
+
+	m_blendStateStack.push_back(state);
+	m_immediateContext->OMSetBlendState(deviceState->m_state, NULL, 0xffffffff);*/
+}
+
+void Device::PopBlendState()
+{
+	/*m_blendStateStack.pop_back();
+
+	assert(m_blendStateStack.size());
+	BlendState* state = m_blendStateStack.back();
+	DX11BlendState* deviceState = (DX11BlendState*)state;
+
+	m_immediateContext->OMSetBlendState(deviceState->m_state, NULL, 0xffffffff);*/
+}
+
+void Device::PushRasteriserState(RasteriserState* state)
+{
+	/*DX11RasteriserState* deviceState = (DX11RasteriserState*)state;
+
+	m_rasteriserStateStack.push_back(state);
+	m_immediateContext->RSSetState(deviceState->m_state);*/
+}
+
+void Device::PopRasteriserState()
+{
+	/*m_rasteriserStateStack.pop_back();
+
+	assert(m_rasteriserStateStack.size());
+	RasteriserState* state = m_rasteriserStateStack.back();
+	DX11RasteriserState* deviceState = (DX11RasteriserState*)state;
+
+	m_immediateContext->RSSetState(deviceState->m_state);*/
+}
+
+void Device::PushDepthStencilState(DepthStencilState* state, unsigned int stencilRef)
+{
+	/*DX11DepthStencilState* deviceState = (DX11DepthStencilState*)state;
+
+	DepthStencilStateAndStencilRef data;
+	data.m_state = state;
+	data.m_stencilRef = stencilRef;
+	m_depthStencilStateStack.push_back(data);
+
+	m_immediateContext->OMSetDepthStencilState(deviceState->m_state, stencilRef);*/
+}
+
+void Device::PopDepthStencilState()
+{
+	/*m_depthStencilStateStack.pop_back();
+
+	assert(m_depthStencilStateStack.size());
+
+	DepthStencilStateAndStencilRef& state = m_depthStencilStateStack.back();
+	DX11DepthStencilState* deviceState = (DX11DepthStencilState*)state.m_state;
+	UINT stencilRef = state.m_stencilRef;
+
+	m_immediateContext->OMSetDepthStencilState(deviceState->m_state, state.m_stencilRef);*/
+}
+
+void Device::PushDebugEvent(const char* text)
+{
+	/*if (m_annotation)
+	{
+		const size_t bufferCount = 256;
+		wchar_t buffer[bufferCount];
+		size_t numConverted;
+		mbstowcs_s(&numConverted, buffer, text, bufferCount);
+
+		m_annotation->BeginEvent(buffer);
+	}*/
+
+#ifdef DEBUG_USE_DEBUG_MARKER_VECTOR
+	m_debugMarkers.push_back(text);
+#endif
+}
+
+void Device::PopDebugEvent()
+{
+	/*if (m_annotation)
+		m_annotation->EndEvent();*/
+
+#ifdef DEBUG_USE_DEBUG_MARKER_VECTOR
+	m_debugMarkers.pop_back();
+#endif
+}
+
+void Device::BeginScenePass(const SceneRenderPass sceneRenderPass)
+{
+	m_debugWireframe = (GetAsyncKeyState('Z') != 0); // TODO: move to start of frame, or something
+
+	if (m_debugWireframe)
+		PushRasteriserState(m_wireframeRasteriserState);
+}
+
+void Device::EndScenePass()
+{
+	if (m_debugWireframe)
+		PopRasteriserState();
+}
+
+bool Device::IsScenePassWireframe()
+{
+	return m_debugWireframe;
+}
+
+void Device::Draw(UINT vertexCount, UINT startVertexLocation)
+{
+	/*m_immediateContext->Draw(vertexCount, startVertexLocation);*/
+}
+
+void Device::DrawIndexed(UINT vertexCount, UINT startIndexLocation, UINT baseVertexLocation)
+{
+	/*m_immediateContext->DrawIndexed(vertexCount, startIndexLocation, baseVertexLocation);*/
+	m_currCommandBuffer->DrawIndexed(vertexCount); // am i actually getting a vertex count or index count?
+}
+
+void Device::DrawUnitSphere(const DirectX::XMMATRIX matrix)
+{
+	/*m_noGBufferUnitSphere->Render(this, matrix);*/
+}
+
+void Device::CopyTexture(Texture* src, Texture* dst)
+{
+	/*DX11Texture* dxDst = (DX11Texture*)dst;
+	DX11Texture* dxSrc = (DX11Texture*)src;
+
+	assert(dst->GetType() == Texture::RenderTarget || dst->GetType() == DX11Texture::Type_Readable);
+
+	m_immediateContext->CopyResource(dxDst->m_resource, dxSrc->m_resource);*/
+}
+
+void Device::ApplyDeferredLighting()
+{
+#ifdef DEFERRED_LIGHTING
+	m_frameViewVars->m_deferredLighting->ApplyLighting(
+		m_frameViewVars->m_renderTargetTexture,
+		m_frameViewVars->m_depthStencilTexture);
+#endif
+}
+
+void Device::SetSunPosition(const DirectX::XMFLOAT3& sunPosition, float radius)
+{
+#ifdef GOD_RAYS
+	m_godRays->SetSunPosition(sunPosition, radius);
+#endif
+}
+
+void Device::RebuildAllShaders()
+{
+	Log("Rebuilding shaders...\n");
+
+	Mesh::RebuildAllShaders(this);
+
+#ifdef DEFERRED_LIGHTING
+	m_mainDeferredLighting->RebuildShaders(this);
+#endif
+
+	FullScreenEffect::RebuildAllShaders(this);
+}
+
+ScopedDebugEvent::ScopedDebugEvent(class Device* device, const char* text)
+{
+#ifdef DEBUG_USE_EVENT_MARKERS
+	m_device = device;
+	m_device->PushDebugEvent(text);
+#endif
+}
+
+ScopedDebugEvent::~ScopedDebugEvent()
+{
+#ifdef DEBUG_USE_EVENT_MARKERS
+	m_device->PopDebugEvent();
+#endif
+}

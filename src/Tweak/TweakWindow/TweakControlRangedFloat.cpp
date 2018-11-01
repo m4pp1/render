@@ -1,7 +1,7 @@
 #include "stdafx.h"
 #include "Tweak/TweakWindow/TweakControlRangedFloat.h"
 #include "Tweak/TweakWindow/TweakWindow.h"
-#include "DebugUtil/Log.h"
+#include "System/Log.h"
 #include <CommCtrl.h>
 
 static const int EditWidth = 40;

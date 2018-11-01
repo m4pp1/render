@@ -1,0 +1,21 @@
+// simple SceneRenderer: calls RenderObject() immediately on objects whic match the pass
+#pragma once
+#include "stdafx.h"
+#include "Renderer/Scene/Renderer/SceneRenderer.h"
+#include "Renderer/SceneObject/SceneObject.h"
+#include "RenderAPI/Device.h"
+
+class ImmediateSceneRenderer : public SceneRenderer
+{
+public:
+    ImmediateSceneRenderer() {}
+
+    void Init(Camera* camera, SceneObject* root);
+    void RenderPass(Device* device, const SceneRenderPass sceneRenderPass) const;
+
+private:
+    void RenderObject(Device* device, SceneObject* sceneObject, const DirectX::XMMATRIX& parentMatrix, const SceneRenderPass sceneRenderPass) const;
+
+private:
+    SceneObject* m_root;
+};
