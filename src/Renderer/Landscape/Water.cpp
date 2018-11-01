@@ -1,6 +1,7 @@
 #include "stdafx.h"
 #include "Renderer/Landscape/Water.h"
 #include "Renderer/Landscape/Terrain.h"
+#include "Renderer/View/ReflectionView.h"
 
 #include "RenderAPI/Device.h"
 #include "RenderAPI/Base/Shader/ShaderCode.h"
@@ -14,12 +15,10 @@
 #include "RenderAPI/Base/State/RasteriserState.h"
 #include "RenderAPI/Base/State/BlendState.h"
 #include "RenderAPI/Base/Buffer/ConstantBuffer.h"
-
 #include "RenderAPI/Base/Texture/TextureSampler.h"
-#include "RenderAPI/Core/Manager/TextureManager.h"
 #include "RenderAPI/Base/Texture/Texture.h"
+#include "RenderAPI/Core/Manager/TextureManager.h"
 #include "RenderAPI/Core/Debug/Text.h"
-#include "Renderer/View/ReflectionView.h"
 #include "System/FileSystem.h"
 
 int Water::m_subDiv = 256;

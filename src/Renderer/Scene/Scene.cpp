@@ -1,13 +1,13 @@
 #include "stdafx.h"
-#include "Scene.h"
+#include "Renderer/Scene/Scene.h"
+#include "Renderer/Resources/Resources.h"
+#include "Renderer/Scene/SceneRenderPass.h"
+#include "Renderer/Scene/Renderer/SceneRenderer.h"
 #include "RenderAPI/Device.h"
 #include "RenderAPI/Base/Buffer/VertexBuffer.h"
 #include "RenderAPI/Core/Manager/TextureManager.h"
 #include "RenderAPI/Core/Debug/Text.h"
 #include "System/Log.h"
-#include "Renderer/Resources/Resources.h"
-#include "Renderer/Scene/SceneRenderPass.h"
-#include "Renderer/Scene/Renderer/SceneRenderer.h"
 
 const bool SceneDebug_CreateMultipleInstances = 0;
 

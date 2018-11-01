@@ -1,11 +1,11 @@
 #include "stdafx.h"
 #include "Renderer/SceneObject/SceneObject.h"
 #include "Renderer/Scene/SceneRenderPass.h"
-#include "RenderAPI/Device.h"
+#include "Renderer/Resources/Resources.h"
 #include "RenderAPI/Core/Debug/Locators.h"
 #include "RenderAPI/Core/Debug/Text.h"
-#include "Renderer/Resources/Resources.h"
 #include "RenderAPI/Core/Camera/Camera.h"
+#include "RenderAPI/Device.h"
 
 const bool SceneObjectDebug_RenderLocators = 0;
 const bool SceneObjectDebug_RenderNames = 0;

@@ -3,13 +3,13 @@
 #include "Renderer/Feature/PostProcess/ToonOutline.h"
 #include "Renderer/Feature/PostProcess/ToonShading.h"
 
-#include "RenderAPI/Device.h"
-#include "Renderer/Feature/FullScreenEffect.h"
 #include "RenderAPI/Base/Buffer/ConstantBuffer.h"
 #include "RenderAPI/Core/Manager/TextureManager.h"
 #include "RenderAPI/Base/Texture/TextureSampler.h"
 #include "RenderAPI/Base/Texture/Texture.h"
 #include "RenderAPI/Core/Debug/Text.h"
+#include "RenderAPI/Device.h"
+#include "Renderer/Feature/FullScreenEffect.h"
 
 ToonOutline::ToonOutline(Device* device, ToonShading* toonShading, Texture* normals, Texture* depthStencil)
     : m_toonShading(toonShading)

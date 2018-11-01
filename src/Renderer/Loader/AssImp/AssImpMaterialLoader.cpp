@@ -3,10 +3,10 @@
 #include "RenderAPI/Base/Material/MaterialSetup.h"
 #include "RenderAPI/Base/Material/Material.h"
 #include "RenderAPI/Base/Material/Material.inl"
-#include "Renderer/Material/GenericMaterial.h"
 #include "RenderAPI/Base/Texture/Texture.h"
 #include "Renderer/Loader/AssImp/AssImpLoaderHacks.h"
 #include "Renderer/Resources/ResourceParams.h"
+#include "Renderer/Material/GenericMaterial.h"
 #include "System/FileSystem.h"
 #include "System/Log.h"
 

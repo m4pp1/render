@@ -1,5 +1,7 @@
 #include "stdafx.h"
 #include "Renderer/Mesh/Mesh.h"
+#include "Renderer/Mesh/Animation/Skeleton.h"
+#include "Renderer/Mesh/Animation/AnimationSet.h"
 #include "RenderAPI/Base/Shader/VertexShader.h"
 #include "RenderAPI/Base/Shader/PixelShader.h"
 #include "RenderAPI/Base/Buffer/VertexBuffer.h"
@@ -7,14 +9,12 @@
 #include "RenderAPI/Base/Material/Material.h"
 #include "RenderAPI/Base/Material/Material.inl"
 #include "RenderAPI/Core/Manager/MaterialManager.h"
-#include "Renderer/Mesh/Animation/Skeleton.h"
-#include "Renderer/Mesh/Animation/AnimationSet.h"
 #include "RenderAPI/Base/State/PipelineState.h"
 #include "RenderAPI/Device.h"
-#include "System/Log.h"
 #ifdef MESH_DEBUG
 #include "RenderAPI/Core/Debug/Line.h"
 #endif
+#include "System/Log.h"
 
 #ifdef MESH_DEBUG
 const bool MeshDebug_RenderNormals = 0;

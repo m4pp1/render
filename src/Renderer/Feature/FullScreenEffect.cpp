@@ -1,6 +1,5 @@
 #include "stdafx.h"
 #include "Renderer/Feature/FullScreenEffect.h"
-#include "RenderAPI/Device.h"
 #include "RenderAPI/Base/Shader/ShaderCode.h"
 #include "RenderAPI/Base/Shader/ShaderCodeSetup.h"
 #include "RenderAPI/Base/Shader/VertexShader.h"
@@ -8,6 +7,7 @@
 #include "RenderAPI/Base/Buffer/VertexLayout.h"
 #include "RenderAPI/Base/Buffer/VertexLayoutSetup.h"
 #include "RenderAPI/Base/Buffer/VertexBuffer.h"
+#include "RenderAPI/Device.h"
 
 FullScreenEffect::QuadVertex FullScreenEffect::s_quadVertexBuffer[FullScreenEffect::QuadVertex::Num] =
 {

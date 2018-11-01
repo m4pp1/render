@@ -4,14 +4,14 @@
 #include "Renderer/SceneObject/MeshSceneObject.h"
 #include "System/FileSystem.h"
 
-#include "Renderer/Mesh/Mesh.h"
-#include "RenderAPI/Base/Material/Material.h"
 #include "RenderAPI/Core/Manager/MaterialManager.h"
+#include "RenderAPI/Base/Material/Material.h"
 #include "RenderAPI/Base/Shader/ShaderCode.h"
 #include "RenderAPI/Base/Buffer/VertexLayout.h"
 #include "RenderAPI/Base/Buffer/VertexLayoutSetup.h"
-#include "Renderer/SceneObject/MeshSceneObject.h"
 #include "RenderAPI/Device.h"
+#include "Renderer/Mesh/Mesh.h"
+#include "Renderer/SceneObject/MeshSceneObject.h"
 
 struct Vector4
 {

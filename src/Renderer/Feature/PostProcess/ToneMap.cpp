@@ -26,16 +26,10 @@
 #include "Renderer/Feature/PostProcess/ToneMap.h"
 
 #include "Renderer/Feature/FullScreenEffect.h"
-#include "RenderAPI/Base/Texture/TextureSampler.h"
 #include "RenderAPI/Core/Manager/TextureManager.h"
+#include "RenderAPI/Base/Texture/TextureSampler.h"
 #include "RenderAPI/Base/Texture/Texture.h"
 #include "RenderAPI/Base/Buffer/ConstantBuffer.h"
-#include "RenderAPI/Device.h"
-#include "contrib/OpenEXR.IlmBase/Half/half.h"
-
-#include "System/Log.h"
-#include "System/Timer.h"
-
 #include "RenderAPI/Base/Shader/ShaderCodeSetup.h"
 #include "RenderAPI/Base/Shader/ShaderCode.h"
 #include "RenderAPI/Base/Shader/VertexShader.h"
@@ -43,6 +37,11 @@
 #include "RenderAPI/Base/Buffer/VertexLayoutSetup.h"
 #include "RenderAPI/Base/Buffer/VertexLayout.h"
 #include "RenderAPI/Base/Buffer/VertexBuffer.h"
+#include "RenderAPI/Device.h"
+#include "contrib/OpenEXR.IlmBase/Half/half.h"
+#include "System/Log.h"
+#include "System/Timer.h"
+
 
 #define HABLE // else STEVEM (see header comment)
 #define DYNAMIC_EXPOSURE // else simply use ExposureBias
