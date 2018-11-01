@@ -58,7 +58,6 @@ Material::Material(const MaterialSetup& setup)
 	,	m_sceneRenderPass(setup.m_sceneRenderPass)
 	//,	m_hasMaterialSlots(0)
 /*
-    ,   m_cullMode(setup.m_cullMode)
     ,   m_blendState(setup.m_forceTransparent ? Blend_Alpha : Blend_Default)
 */
 {

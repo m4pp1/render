@@ -27,15 +27,13 @@ struct MaterialSetup
         : m_numVertUniformBytes(0)
 		, m_numFragUniformBytes(0)
 		, m_sceneRenderPass(SceneRenderPass_Opaque)
-		/*m_cullMode(CullMode_Back)				// MAT_TODO: figure out how to handle this
-        ,   m_forceTransparent(false)*/
+		/*,   m_forceTransparent(false)*/
     {
     }
 
     std::string                 m_name;
 	SceneRenderPass				m_sceneRenderPass;	// i think we need something like this for sorting
-    /*CullMode                    m_cullMode;
-    bool                        m_forceTransparent;*/
+    /*bool                        m_forceTransparent;*/
 
 	void SetTexture(const MaterialTextureSetup& textureSetup)
 	{

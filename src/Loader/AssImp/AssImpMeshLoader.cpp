@@ -299,9 +299,18 @@ Mesh* AssImpLoadMesh(const struct aiMesh* mesh, const ResourceParams& params, co
     std::string pipelineName = material->GetName();
     pipelineName.append("Pipeline"); // does this already have "Material" on the end?
 
-    RasteriserStateSetup rasteriserStateSetup; // MAT_TODO: read cull mode from srcMaterial (not our Material itself, which is shared)
+    RasteriserStateSetup rasteriserStateSetup;
     DepthStencilStateSetup depthStencilStateSetup;
     BlendStateSetup blendStateSetup;
+
+    int isTwoSided;
+    CullMode cullMode;
+    if (srcMaterial->Get(AI_MATKEY_TWOSIDED, isTwoSided) == aiReturn_SUCCESS)
+        cullMode = (isTwoSided != 0) ? CullMode_None : CullMode_Back;
+    else
+        cullMode = CullMode_None;
+    rasteriserStateSetup.m_cullMode = cullMode;
+
     PipelineState* pipelineState = device->CreatePipelineState(
         pipelineName,
         vertexShaderCode.get(),

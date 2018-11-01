@@ -82,17 +82,6 @@ Material* AssImpLoadMaterial(aiMaterial* data, const std::string& name, const Re
     Material* material = MaterialManager::GetAndAddRef(materialSetup.m_name);
     if (material == NULL)
     {
-        // bare minimum to create the material
-
-		//
-        int isTwoSided;
-		CullMode cullMode;
-        if (data->Get(AI_MATKEY_TWOSIDED, isTwoSided) == aiReturn_SUCCESS)
-            cullMode = (isTwoSided != 0) ? CullMode_None : CullMode_Back;
-        else
-            cullMode = CullMode_None;
-		// ^^ MAT_TODO: see cullmode comment in AssImpMeshLoader
-
 		GenericMaterialVertexConstantBufferData vertData;
 		GenericMaterialPixelConstantBufferData fragData;
 

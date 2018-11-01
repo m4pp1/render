@@ -110,7 +110,6 @@ protected:
     MaterialSlotData            m_materialSlotData[num_MaterialSlotID];
     ConstantBuffer*             m_vertexConstantBuffer;
     ConstantBuffer*             m_pixelConstantBuffer;
-    CullMode                    m_cullMode;
     int                         m_blendState;
 
     VertexConstantBufferData    m_vertexConstantBufferCache;
