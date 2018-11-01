@@ -65,8 +65,6 @@ Material* AssImpLoadMaterial(aiMaterial* data, const std::string& name, const Re
 {
     MaterialSetup materialSetup;
     materialSetup.m_name = name;
-	materialSetup.m_numVertUniformBytes = sizeof(GenericMaterialVertexConstantBufferData);
-	materialSetup.m_numFragUniformBytes = sizeof(GenericMaterialPixelConstantBufferData);
 
     // TODO: copy me to other loaders
     params.ApplyToMaterialSetup(materialSetup);

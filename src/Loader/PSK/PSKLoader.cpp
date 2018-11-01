@@ -12,6 +12,10 @@
 #include "Material/MaterialSlot.h"
 #include "Material/MaterialManager.h"
 #include "Material/Material.h"
+#include "Material/GenericMaterial.h"
+#include "State/DepthStencilState.h"
+#include "State/BlendState.h"
+#include "State/RasteriserState.h"
 #include "SceneObject/MeshSceneObject.h"
 #include "Device.h"
 #include "System/FileSystem.h"
@@ -137,7 +141,6 @@ void BuildBiNormalsAndTangents(const std::vector<VPoint>& pointNormals, std::vec
 
 void ImportPSK(const char* filename, const ResourceParams& params, SceneObject* attachObject)
 {
-#if 0 // MAT_TODO: lets fix assimp first
     FILE* fin;
     errno_t error = fopen_s(&fin, filename, "rb");
 
@@ -172,18 +175,16 @@ void ImportPSK(const char* filename, const ResourceParams& params, SceneObject* 
     bool hasNormalTexture = false;
     MaterialSetup matSetup;
     matSetup.m_name = filename;
-    matSetup.m_cullMode = CullMode_None;
 
     Material* material = MaterialManager::GetAndAddRef(matSetup.m_name);
     if (!material)
     {
-        material = MaterialManager::Alloc(matSetup);
+        GenericMaterialVertexConstantBufferData vertData;
+        GenericMaterialPixelConstantBufferData fragData;
 
-        Material::PixelConstantBufferData* pixelData = material->GetPixelConstantBufferCache();
-        pixelData->m_matAmbientColour = DirectX::XMFLOAT4(1, 1, 1, 1);
-        pixelData->m_matDiffuseColour = DirectX::XMFLOAT4(1, 1, 1, 1);
-        pixelData->m_matSpecularColourShininess = DirectX::XMFLOAT4(1, 1, 1, 100.0f);
-        material->UpdateConstantBufferDataFromCache();
+        fragData.m_matAmbientColour = DirectX::XMFLOAT4(1, 1, 1, 1);
+        fragData.m_matDiffuseColour = DirectX::XMFLOAT4(1, 1, 1, 1);
+        fragData.m_matSpecularColourShininess = DirectX::XMFLOAT4(1, 1, 1, 100.0f);
 
         if (mats.size())
         {
@@ -193,10 +194,10 @@ void ImportPSK(const char* filename, const ResourceParams& params, SceneObject* 
                 std::string filename = srcMaterial->MaterialName;
                 filename.append(".tga");
 
-                MaterialTextureSetup textureSetup;
+                MaterialTextureSetup textureSetup(MaterialSlotID_Diffuse0);
                 textureSetup.Init(filename);
 
-                material->SetMaterialSlotData(MaterialSlotID_Diffuse0, textureSetup);
+                matSetup.SetTexture(textureSetup);
             }
 
             if (PSKLoaderDebug_UseNormalMap)
@@ -205,17 +206,22 @@ void ImportPSK(const char* filename, const ResourceParams& params, SceneObject* 
                 filename.append("_N");
                 filename.append(".tga");
 
-                MaterialTextureSetup textureSetup;
+                MaterialTextureSetup textureSetup(MaterialSlotID_Normal0);
                 textureSetup.Init(filename);
                 textureSetup.m_forceLinear = true;
 
                 if (FileSystem::Exists(filename.c_str()))
                 {
-                    material->SetMaterialSlotData(MaterialSlotID_Normal0, textureSetup);
+                    matSetup.SetTexture(textureSetup);
                     hasNormalTexture = true;
                 }
             }
+
+            matSetup.SetVertUniformBytes(&vertData, sizeof(vertData));
+            matSetup.SetFragUniformBytes(&vertData, sizeof(vertData));
         }
+
+        material = MaterialManager::Alloc(matSetup);
     }
 
     std::vector<VPoint> pointNormals;
@@ -265,8 +271,9 @@ void ImportPSK(const char* filename, const ResourceParams& params, SceneObject* 
             vertexSetup.AddTextureDefines("NORMAL_TEXTURE", 0);
             pixelSetup.AddTextureDefines ("NORMAL_TEXTURE", 0);
 
-            if (material->GetMaterialSlotData(MaterialSlotID_Normal0)->m_isX2Bias)
-                pixelSetup.AddDefine("NORMAL_TEXTURE_ALREADY_X2BIASED", "1");
+            // MAT_TODO: not sure what to do here
+            //if (material->GetMaterialSlotData(MaterialSlotID_Normal0)->m_isX2Bias)
+            //    pixelSetup.AddDefine("NORMAL_TEXTURE_ALREADY_X2BIASED", "1");
         }
     }
 
@@ -377,6 +384,22 @@ void ImportPSK(const char* filename, const ResourceParams& params, SceneObject* 
         }
     }
 
+    RasteriserStateSetup rasteriserStateSetup;
+    DepthStencilStateSetup depthStencilStateSetup;
+    BlendStateSetup blendStateSetup;
+    rasteriserStateSetup.m_cullMode = CullMode_None;
+
+    PipelineState* pipelineState = device->CreatePipelineState(
+        ResourceName(filename),
+        vertexShaderCode.get(),
+        pixelShaderCode.get(),
+        NULL, // MAT_TODO: ?
+        layout.get(),
+        Device::Topology::Topology_TriList,
+        rasteriserStateSetup,
+        depthStencilStateSetup,
+        blendStateSetup);
+
     #ifdef MESH_DEBUG
     MeshDebugData debugData;
     debugData.m_layout = layoutSetup;
@@ -385,6 +408,7 @@ void ImportPSK(const char* filename, const ResourceParams& params, SceneObject* 
     #endif
 
     Mesh* mesh = new Mesh(
+        pipelineState,
         vertexBuffer,
         indexBuffer,
         numIndices,
@@ -404,5 +428,4 @@ void ImportPSK(const char* filename, const ResourceParams& params, SceneObject* 
     MeshSceneObject* sceneObject = new MeshSceneObject(mesh);
     sceneObject->SetName("main");
     attachObject->AddChild(sceneObject);
-#endif
 }
