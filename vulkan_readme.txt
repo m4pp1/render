@@ -1493,3 +1493,20 @@ lets 'av some normals!
 - same for QueuePassCommands, totally redundant
 - up MaxMaterialSamplers_Frag to 8
 - use Orelov now he works
+
+
+the major obstacle at the moment to moving to SimplerVertex/Pixel is the matrices
+tbh i should probably just move over to using the newer ones
+
+soo, maybe first lets fix a couple of things
+- switch vk to column major matrices
+- switch dx to using same matrix setup as vk
+- move over to using SimplerVertex/Pixel
+
+elsewhere, split
+- Renderer (move the files too?)
+- System (thb, Log should probably move to System)
+- RenderAPI
+  - dx/vulkan
+- Tweak
+- contrib

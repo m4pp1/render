@@ -5,6 +5,9 @@
 #include "SDK/Vulkan/Abstractions/CommandBuffer.h"
 #include "SDK/Vulkan/Abstractions/LogicalDevice.h"
 
+// if this is disabled, you'll need to specify 'row_major' on the respective shader matrices
+#define USE_TRANSPOSED_MATRICES
+
 void Device::SetCamera(Camera* camera)
 {
     // TODO: *some* of this should be in common code
@@ -15,8 +18,13 @@ void Device::SetCamera(Camera* camera)
 	// vulkan extras: set view and proj in uniform buffer
 	// TODO: the buffer should become device local, it's not much harder to update and avoids sync
 	VertGlobalUniforms ubo = {};
-	memcpy(&ubo.view, &camera->GetViewMatrix(), sizeof(ubo.view));
-	memcpy(&ubo.proj, &camera->GetPerspectiveMatrix(), sizeof(ubo.proj));
+#ifdef USE_TRANSPOSED_MATRICES
+	memcpy(&ubo.view, &XMMatrixTranspose(camera->GetViewMatrix()), sizeof(ubo.view));
+	memcpy(&ubo.proj, &XMMatrixTranspose(camera->GetPerspectiveMatrix()), sizeof(ubo.proj));
+#else
+    memcpy(&ubo.view, &camera->GetViewMatrix(), sizeof(ubo.view));
+    memcpy(&ubo.proj, &camera->GetPerspectiveMatrix(), sizeof(ubo.proj));
+#endif
 	ubo.proj[1][1] *= -1; // fudge for glm using negated y axis
 
     m_vertGlobalUniforms.Update(m_logicalDevice, ubo, m_acquiredImageIndex);
@@ -44,7 +52,11 @@ void Device::SetObjectRenderData(const ObjectRenderData& renderData)
 
 	// vulkan extras: set push constants
 	PushConstants pushConstants;
-	memcpy(&pushConstants.model, &m_worldMatrix, sizeof(pushConstants.model));
+#ifdef USE_TRANSPOSED_MATRICES
+    memcpy(&pushConstants.model, &XMMatrixTranspose(m_worldMatrix), sizeof(pushConstants.model));
+#else
+    memcpy(&pushConstants.model, &m_worldMatrix, sizeof(pushConstants.model));
+#endif
 	m_currCommandBuffer->PushConstants(m_globalPipelineLayout, VK_SHADER_STAGE_VERTEX_BIT, &pushConstants, sizeof(pushConstants));
 }
 

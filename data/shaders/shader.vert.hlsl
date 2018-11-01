@@ -39,15 +39,15 @@ struct VSInput
 
 [[vk::push_constant]] cbuffer pc
 {
-	row_major float4x4 model; // nb. matrices all need row_major, might be simpler just to use column major and tranpose everything, per dx11 path
+	float4x4 model;
 };
 
 // binding,set
 // set 0 is the Global set (ie. GlobalDescriptorSetBinding_VertGlobalUniforms, DescriptorSet_Global)
 [[vk::binding(0,0)]] cbuffer ubo
 {
-	row_major float4x4 view;
-    row_major float4x4 proj;
+	float4x4 view;
+    float4x4 proj;
 };
 
 struct VSOutput
