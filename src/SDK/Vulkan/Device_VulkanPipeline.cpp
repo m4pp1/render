@@ -352,7 +352,7 @@ PipelineState* Device::CreatePipelineState(
 	return new VulkanPipelineState(
 		m_logicalDevice->GetDevice(),
         resourceName,
-        m_pipelineLayout,
+        m_globalPipelineLayout,
 		m_renderPass,
 		m_swapChain,
 		(VulkanShaderCode*)vertexCode, (VulkanShaderCode*)fragmentCode, overrideLightingConfig,

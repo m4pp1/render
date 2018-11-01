@@ -49,8 +49,9 @@ public:
                 slot.m_texture = (VulkanTexture*)Device::sm_device->CreateTexture(textureSetup, &loadResult);
                 slot.m_sampler = (VulkanTextureSampler*)Device::sm_device->CreateTextureSampler(textureSetup.m_sampler);
 
+                assertm(textureSetup.m_materialSlotID < Device::MaxMaterialSamplers_Frag, "too many material slots. increase MaxMaterialSamplers_Frag (and cbPerObjectMaterial binding id)?");
                 descriptorWrites.SetImage(
-                    Device::MaterialDescriptorSetBinding_FragDiffuseTexture + textureSetup.m_uvSource,
+                    Device::MaterialDescriptorSetBinding_FragFirstMaterialSlotTexture + textureSetup.m_materialSlotID,
                     slot.m_sampler->m_imageSampler.m_vkSampler,
                     slot.m_texture->m_imageView.vkImageView);
 

@@ -6,11 +6,18 @@ struct PSInput
 {
     float4 gl_Position;
     [[vk::location(0)]] float4 fragColor;
-    [[vk::location(1)]] float2 fragTexCoord;
+
+    #ifdef HAS_UV_CHANNEL_0
+    [[vk::location(12)]] float2 vTexCoord0  : TEXCOORD0;
+    #endif
+
+    #ifdef HAS_UV_CHANNEL_1
+    [[vk::location(13)]] float2 vTexCoord1  : TEXCOORD1;
+    #endif
 
     #if defined(LIGHTING) || defined(USE_POSITION_AS_NORMAL)
     [[vk::location(2)]] float3 vNormal      : NORMAL;
-    #ifdef HAS_TANGENTS
+    #ifdef HAS_TANGENTS_AND_BINORMALS
     [[vk::location(3)]] float3 vBiNormal    : BINORMAL;
     [[vk::location(4)]] float3 vTangent     : TANGENT;
     #endif
@@ -23,7 +30,7 @@ struct PSInput
 
 // binding,set
 // set 1 is the Material set (ie. MaterialDescriptorSetBinding_FragMaterialUniforms, DescriptorSet_Material)
-[[vk::binding(0, 1)]] cbuffer cbPerObjectMaterial : register(b2)
+[[vk::binding(8, 1)]] cbuffer cbPerObjectMaterial : register(b2)
 {
     float4  g_vAmbientColour        : packoffset(c0);
     float4  g_vDiffuseColour        : packoffset(c1);
@@ -41,9 +48,15 @@ struct PSInput
 };
 
 // binding,set
-// set 1 is the Material set (ie. MaterialDescriptorSetBinding_FragDiffuseTexture, DescriptorSet_Material)
-[[vk::binding(1, 1)]] Texture2D diffuseTexture;
-[[vk::binding(1, 1)]] sampler2D diffuseSampler;
+// set 1 is the Material set (ie. MaterialDescriptorSetBinding_FragDiffuseTexture + MaterialSlotID_Diffuse0, DescriptorSet_Material)
+[[vk::binding(0, 1)]] Texture2D     g_diffuseTexture;
+[[vk::binding(0, 1)]] sampler2D     g_diffuseSampler;
+
+#ifdef NORMAL_TEXTURE
+// set 1 is the Material set (ie. MaterialDescriptorSetBinding_FragDiffuseTexture + MaterialSlotID_Normal0, DescriptorSet_Material)
+[[vk::binding(1, 1)]] Texture2D     g_normalTexture;
+[[vk::binding(1, 1)]] SamplerState  g_normalSampler;
+#endif
 
 //layout(set = 1, binding = 2) uniform sampler2D normalSampler;
 
@@ -52,14 +65,42 @@ struct PSOutput
     [[vk::location(0)]] float4 outColor;
 };
 
+float3 SampleNormal(Texture2D tex, SamplerState samp, float2 uv)
+{
+    float3 vBump = tex.Sample(samp, uv).xyz;
+#ifdef NORMAL_TEXTURE_ALREADY_X2BIASED
+    vBump = vBump.xyz;
+#else
+    vBump = vBump = (vBump * 2.0f) - 1.0f;
+#endif
+    return vBump;
+}
+
 PSOutput main(PSInput Input)
 {
     PSOutput Output;
 
-    float4 colour;
-    //vDiffuseColour = vec4(fragColor, 1.0);
-    //vDiffuseColour = vec4(fragTexCoord, 0.0, 1.0);
-    colour = Input.fragColor * diffuseTexture.Sample(diffuseSampler, Input.fragTexCoord);
+    #ifdef NORMAL_TEXTURE
+    {
+        float2 normalUV = NORMAL_TEXTURE_TEXCOORD;
+        float3 vBump = SampleNormal(g_normalTexture, g_normalSampler, normalUV);
+
+        // transform texture space to world space
+        Input.vNormal =
+            vBump.x * Input.vTangent +
+            vBump.y * Input.vBiNormal +
+            vBump.z * Input.vNormal;
+        Input.vNormal = normalize(Input.vNormal);
+    }
+    #endif
+
+    float4 colour = float4(1, 1, 1, 1);
+
+#ifdef DIFFUSE_TEXTURE
+    colour = g_diffuseTexture.Sample(g_diffuseSampler, DIFFUSE_TEXTURE_TEXCOORD);
+#endif
+
+    colour *= Input.fragColor;
 
 #ifdef DIFFUSE_COLOUR
     colour *= g_vDiffuseColour;

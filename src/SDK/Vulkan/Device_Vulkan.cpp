@@ -192,8 +192,8 @@ void Device::InitSwapChain()
 {
 	m_swapChain->InitDynamicResources();
 	InitRenderPass();
-	InitDescriptorSetLayout(); // doesn't strictly need re-creating, but is very coupled to InitGraphicsPipeline() anyway
-	InitGraphicsPipeline();
+	InitDescriptorSetLayout(); // doesn't strictly need re-creating, but is very coupled to InitGlobalPipelineLayout() anyway
+	InitGlobalPipelineLayout();
 	InitDepthResources();
 	m_swapChain->InitFrameBuffers(m_renderPass, m_depthImageView.vkImageView);
 }
@@ -205,8 +205,8 @@ void Device::DoneSwapChain()
 	// SyncObjects and CommandPool can remain
 	m_swapChain->DoneFrameBuffers();
 	DoneDepthResources();
-	DoneGraphicsPipeline();
-	DoneDescriptorSetLayout(); // doesn't strictly need re-creating, but is very coupled to InitGraphicsPipeline() anyway
+	DoneGlobalPipelineLayout();
+	DoneDescriptorSetLayout(); // doesn't strictly need re-creating, but is very coupled to InitGlobalPipelineLayout() anyway
 	DoneRenderPass();
 	m_swapChain->DoneDynamicResources();
 }
@@ -356,15 +356,16 @@ void Device::InitDescriptorSetLayout()
 	// so this holds the maximum amount of bindings we could ever need
 	{
 		DescriptorSetLayout::Bindings bindings;
-		bindings.AddUniformBuffers(MaterialDescriptorSetBinding_FragMaterialUniforms, 1, VK_SHADER_STAGE_FRAGMENT_BIT);
-		//bindings.AddSamplerLayouts(MaterialDescriptorSetBinding_FragDiffuse, MaxMaterialSamplers_Vert, VK_SHADER_STAGE_VERTEX_BIT); // MAT_TODO: surely this means the indices overlap?!
 
         #if 0 // add multiple descriptors, but at a fixed index: produces errors
         bindings.AddSamplerLayouts(MaterialDescriptorSetBinding_FragDiffuse, MaxMaterialSamplers_Frag, VK_SHADER_STAGE_FRAGMENT_BIT);
         #else // add a descriptor per binding index, starting at MaterialDescriptorSetBinding_FragDiffuse
         for(size_t i = 0; i < MaxMaterialSamplers_Frag; ++i)
-		    bindings.AddSamplerLayouts(MaterialDescriptorSetBinding_FragDiffuseTexture + (int)i, 1, VK_SHADER_STAGE_FRAGMENT_BIT);
+		    bindings.AddSamplerLayouts(MaterialDescriptorSetBinding_FragFirstMaterialSlotTexture + (int)i, 1, VK_SHADER_STAGE_FRAGMENT_BIT);
         #endif
+        //bindings.AddSamplerLayouts(MaterialDescriptorSetBinding_FragDiffuse, MaxMaterialSamplers_Vert, VK_SHADER_STAGE_VERTEX_BIT); // MAT_TODO: surely this means the indices overlap?!
+
+        bindings.AddUniformBuffers(MaterialDescriptorSetBinding_FragMaterialUniforms, 1, VK_SHADER_STAGE_FRAGMENT_BIT);
 
 		m_materialDescriptorSetLayout.Init(m_logicalDevice->GetDevice(), bindings);
 	}
@@ -464,34 +465,32 @@ void Device::DoneDescriptorSets()
 }
 
 //
-// GraphicsPipeline: pretty much all state for a render (shaders, format, topology, viewport/scissor, rasterisation, blend)
-// we can use dynamicState to specify what can be controlled externally
-// also pushConstants: these are reset per pass and seem to be for high-frequency (eg. per model) change data
-// we get a guaranteed minimum 128 bytes (so i'd thought fade, but possibly model matrix too)
+// all GraphicsPipelines need to have an associated PipelineLayout,
+// this describes the descriptor layouts used by the pipeline.
+// 
+// for an easy life i'll just make one PipelineLayout with enough space to cover
+// - some global data
+// - some per-material data
+// - some push constants
+// and use it for everything
 //
 
-void Device::InitGraphicsPipeline()
+void Device::InitGlobalPipelineLayout()
 {
-    //
-    VertexLayoutSetup vertexLayoutSetup;
-    vertexLayoutSetup.Add(VertexLayoutSetup::Semantic_Position, 0, VertexLayoutSetup::Format_Float3);
-    vertexLayoutSetup.Add(VertexLayoutSetup::Semantic_TexCoord, 0, VertexLayoutSetup::Format_Float2);
-    VertexLayout* vertexLayout = CreateLayout(vertexLayoutSetup, NULL);
-
-	//
 	std::array<VkDescriptorSetLayout, 2> setLayouts =
 	{
 		m_globalDescriptorSetLayout.Get(),
 		m_materialDescriptorSetLayout.Get(),
 	};
 
-	// TODO: this isn't using dynamicStates yet
 	VkPipelineLayoutCreateInfo pipelineLayoutInfo = {};
 	pipelineLayoutInfo.sType = VK_STRUCTURE_TYPE_PIPELINE_LAYOUT_CREATE_INFO;
 	pipelineLayoutInfo.setLayoutCount = (uint32_t)setLayouts.size();
 	pipelineLayoutInfo.pSetLayouts = setLayouts.data();
 
-	std::array<VkPushConstantRange, 1> ranges =
+    // pushConstants: these are reset per pass and seem to be for high-frequency (eg. per model) change data
+    // we get a guaranteed minimum 128 bytes (so i'd thought fade, but possibly model matrix too)
+    std::array<VkPushConstantRange, 1> ranges =
 	{
 		{
 			VK_SHADER_STAGE_VERTEX_BIT,
@@ -502,40 +501,13 @@ void Device::InitGraphicsPipeline()
 	pipelineLayoutInfo.pushConstantRangeCount = (uint32_t)ranges.size();
 	pipelineLayoutInfo.pPushConstantRanges = ranges.data();
 
-	VkResult result = vkCreatePipelineLayout(m_logicalDevice->GetDevice(), &pipelineLayoutInfo, nullptr, &m_pipelineLayout);
+	VkResult result = vkCreatePipelineLayout(m_logicalDevice->GetDevice(), &pipelineLayoutInfo, nullptr, &m_globalPipelineLayout);
 	assert(result == VK_SUCCESS);
-
-	//
-	ShaderCodeSetup vertShaderSetup(ShaderType_Vertex, "vert.spv");
-	ShaderCodeSetup fragShaderSetup(ShaderType_Pixel, "frag.spv");
-	RasteriserStateSetup rasteriserSetup;
-	DepthStencilStateSetup depthStencilSetup;
-	BlendStateSetup blendSetup;
-
-    std::unique_ptr<ShaderCode> vertexShaderCode = std::unique_ptr<ShaderCode>(Compile(vertShaderSetup));
-    std::unique_ptr<ShaderCode> pixelShaderCode = std::unique_ptr<ShaderCode>(Compile(fragShaderSetup));
-
-    //vertShaderSetup.AddDefine("FOO", "BAR");
-    //vertShaderSetup.AddDefine("WOO", "YAY");
-
-	m_graphicsPipeline = CreatePipelineState(
-        ResourceName("PLACEHOLDER"),
-        vertexShaderCode.get(),
-		pixelShaderCode.get(),
-		NULL,
-		vertexLayout,
-		Topology::Topology_TriList,
-		rasteriserSetup,
-		depthStencilSetup,
-		blendSetup);
-
-    delete vertexLayout;
 }
 
-void Device::DoneGraphicsPipeline()
+void Device::DoneGlobalPipelineLayout()
 {
-	delete m_graphicsPipeline;
-	vkDestroyPipelineLayout(m_logicalDevice->GetDevice(), m_pipelineLayout, nullptr);
+	vkDestroyPipelineLayout(m_logicalDevice->GetDevice(), m_globalPipelineLayout, nullptr);
 }
 
 //
@@ -573,8 +545,6 @@ void Device::BeginRecordCommandBuffer(CommandBuffer* commandBuffer, VkFramebuffe
 	renderPassInfo.pClearValues = clearValues.data(); // values for VK_ATTACHMENT_LOAD_OP_CLEAR
 
 	commandBuffer->BeginPass(renderPassInfo);
-
-	QueuePassCommands(commandBuffer);
 }
 
 void Device::EndRecordCommandBuffer(CommandBuffer* commandBuffer)
@@ -584,28 +554,6 @@ void Device::EndRecordCommandBuffer(CommandBuffer* commandBuffer)
 	commandBuffer->End();
 }
 
-void Device::QueuePassCommands(CommandBuffer* commandBuffer)
-{
-	PushConstants pushConstants;
-	pushConstants.model = m_modelMatrix;
-	commandBuffer->PushConstants(m_pipelineLayout, VK_SHADER_STAGE_VERTEX_BIT, &pushConstants, sizeof(pushConstants));
-
-	SetPipelineState(m_graphicsPipeline);
-#ifdef RENDER_STUB_GEOMETRY
-	commandBuffer->BindVertexBuffer(m_graphicsPipeline, m_vertexBuffer.vkBuffer);
-	commandBuffer->BindIndexBuffer(m_indexBuffer.vkBuffer, VK_INDEX_TYPE_UINT16);
-#endif
-
-#ifdef RENDER_STUB_GEOMETRY
-	//commandBuffer->Draw(3);
-	commandBuffer->DrawIndexed(g_indices.size());
-
-	pushConstants.model[3][0] -= 0.5f; // x offset to left
-	pushConstants.model[3][2] += 0.5f; // a little closer
-	commandBuffer->PushConstants(m_pipelineLayout, VK_SHADER_STAGE_VERTEX_BIT, &pushConstants, sizeof(pushConstants));
-	commandBuffer->DrawIndexed(g_indices.size());
-#endif
-}
 
 
 

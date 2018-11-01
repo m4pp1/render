@@ -33,14 +33,13 @@ void DoneDescriptorPool();
 void InitDescriptorSets();
 void DoneDescriptorSets();
 
-void InitGraphicsPipeline();
-void DoneGraphicsPipeline();
+void InitGlobalPipelineLayout();
+void DoneGlobalPipelineLayout();
 
 void InitCommandBuffers();
 void DoneCommandBuffers();
 void BeginRecordCommandBuffer(CommandBuffer* commandBuffer, VkFramebuffer vkFramebuffer);
 void EndRecordCommandBuffer(CommandBuffer* commandBuffer);
-void QueuePassCommands(CommandBuffer* commandBuffer);
 
 void BindDescriptorSet(DescriptorSet* descriptorSet);
 
@@ -57,16 +56,15 @@ CommandBuffer* m_tempCommandBuffer;
 VkRenderPass m_renderPass;
 DescriptorSetLayout m_globalDescriptorSetLayout, m_materialDescriptorSetLayout;
 
-VkPipelineLayout m_pipelineLayout;
-PipelineState* m_graphicsPipeline;
+VkPipelineLayout m_globalPipelineLayout;
 
 DescriptorSet m_globalDescriptorSet;
 DescriptorPool m_globalDescriptorPool, m_materialDescriptorPool;
 
-const int MaxMaterials = 256;
-const int MaxMaterialSamplers_Vert = 2;
-const int MaxMaterialSamplers_Frag = 2;
-const int MaxMaterialSamplers_Total = MaxMaterialSamplers_Vert + MaxMaterialSamplers_Frag;
+static const int MaxMaterials = 256;
+static const int MaxMaterialSamplers_Vert = 2;
+static const int MaxMaterialSamplers_Frag = 8;
+static const int MaxMaterialSamplers_Total = MaxMaterialSamplers_Vert + MaxMaterialSamplers_Frag;
 
 Image m_depthImage;
 ImageView m_depthImageView;
@@ -103,8 +101,8 @@ enum GlobalDescriptorSetBindings
 
 enum MaterialDescriptorSetBindings
 {
-	MaterialDescriptorSetBinding_FragMaterialUniforms,
-	MaterialDescriptorSetBinding_FragDiffuseTexture,
+    MaterialDescriptorSetBinding_FragFirstMaterialSlotTexture,
+    MaterialDescriptorSetBinding_FragMaterialUniforms = MaterialDescriptorSetBinding_FragFirstMaterialSlotTexture + MaxMaterialSamplers_Frag,
 };
 
 //std::vector<Buffer> m_vertGlobalUniforms, m_lightingUniforms;

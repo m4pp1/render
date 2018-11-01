@@ -43,7 +43,7 @@ void Device::SetMaterial(Material* material)
 		vkMaterialDescriptorSet
 	};
 	m_currCommandBuffer->BindDescriptorSets(
-		m_pipelineLayout, // descriptor sets can be used with any pipeline << feels like we should have a separate layout for materials...
+		m_globalPipelineLayout, // descriptor sets can be used with any pipeline << feels like we should have a separate layout for materials...
 		0, // first set index
 		descriptorSets.size(), // number of sets
 		descriptorSets.data());

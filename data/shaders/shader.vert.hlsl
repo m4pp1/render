@@ -2,7 +2,7 @@
 //#extension GL_ARB_separate_shader_objects : enable
 //#extension GL_GOOGLE_include_directive : enable
 
-// this is weird
+// this is weird. i'll go further; i hate this
 #if defined(HAS_TANGENTS_AND_BINORMALS)
 #define HAS_TANGENTS
 #define HAS_BINORMALS
@@ -27,7 +27,14 @@ struct VSInput
     [[vk::location(8)]]  float4 inColor     : COLOR;
     #endif
 
-    [[vk::location(12)]] float2 texCoord    : TEXCOORD0;
+    #ifdef HAS_UV_CHANNEL_0
+    [[vk::location(12)]] float2 vTexCoord0  : TEXCOORD0;
+    #endif
+
+    #ifdef HAS_UV_CHANNEL_1
+    [[vk::location(13)]] float2 vTexCoord1  : TEXCOORD1;
+    #endif
+
 };
 
 [[vk::push_constant]] cbuffer pc
@@ -47,7 +54,14 @@ struct VSOutput
 {
     float4 gl_Position : SV_POSITION;
     [[vk::location(0)]] float4 fragColor;
-    [[vk::location(1)]] float2 fragTexCoord;
+
+    #ifdef HAS_UV_CHANNEL_0
+    [[vk::location(12)]] float2 vTexCoord0  : TEXCOORD0;
+    #endif
+
+    #ifdef HAS_UV_CHANNEL_1
+    [[vk::location(13)]] float2 vTexCoord1  : TEXCOORD1;
+    #endif
 
     #if defined(LIGHTING) || defined(USE_POSITION_AS_NORMAL)
     [[vk::location(2)]] float3 vNormal      : NORMAL;
@@ -88,7 +102,13 @@ VSOutput main(VSInput Input)
     Output.fragColor = float4(1,1,1,1);
 #endif
 
-    Output.fragTexCoord = Input.texCoord;
+#ifdef HAS_UV_CHANNEL_0
+    Output.vTexCoord0 = Input.vTexCoord0;
+#endif
+
+#ifdef HAS_UV_CHANNEL_1
+    Output.vTexCoord1 = Input.vTexCoord1;
+#endif
 
     float4x4 xform = view * model; // is order reversed?
 

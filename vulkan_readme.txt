@@ -1426,3 +1426,70 @@ if i flip that, everything is black until i change the light (at which point eve
 
 
         clearColour4 = g_clearColour;
+
+orelov
+vertex shader writes to output location 3.0 which is not consumed by fragment shader
+^ location 3 is binormal
+- binormal is used by
+  - heightmap
+  - if we have a normal texture (i bet we should do)
+- ok, i filter tangents in assimp too
+
+my shader needs
+
+        float2 normalUV = NORMAL_TEXTURE_TEXCOORD;
+
+k, i have a horrible claggy graphicspipeline, that does want to go
+but it's clinging to a pipelineLayout, which is used by
+- Device::SetMaterial()'s m_currCommandBuffer->BindDescriptorSets() call
+- Device::CreatePipelineState() which has to pass it to VulkanPipelineState for vkCreateGraphicsPipelines()
+- Device::SetObjectRenderData() which uses it to set the push constants
+so iirc i was going to have an uber-layout, so lets try that again
+^ it should be called m_globalPipelineLayout or something for clarity <<<<<
+^ getting confused between pipelinelayout and vertexlayout.
+
+
+GLSL Parsing Failed for: shaders/shader.frag.hlsl
+ERROR: 0:90: 'vTangent' : no such field in structure 
+ERROR: 0:90: '' : Could not perform requested binary operation 
+ERROR: 0:90: 'assignment expression' : Expected 
+(null)(90): error at column 43, HLSL parsing failed.
+ERROR: 4 compilation errors.  No code generated.
+
++		[0]	{name="DIFFUSE_TEXTURE" definition="1" }	ShaderDefine
++		[1]	{name="DIFFUSE_TEXTURE_TEXCOORD" definition="Input.vTexCoord0" }	ShaderDefine
++		[2]	{name="HAS_UV_CHANNEL_0" definition="1" }	ShaderDefine
++		[3]	{name="NORMAL_TEXTURE" definition="1" }	ShaderDefine
++		[4]	{name="NORMAL_TEXTURE_TEXCOORD" definition="Input.vTexCoord0" }	ShaderDefine
++		[5]	{name="HAS_UV_CHANNEL_0" definition="1" }	ShaderDefine
+>>		[6]	{name="LIGHTING" definition="1" }	ShaderDefine
++		[7]	{name="AMBIENT_LIGHTING" definition="1" }	ShaderDefine
++		[8]	{name="DIFFUSE_LIGHTING" definition="1" }	ShaderDefine
++		[9]	{name="SPECULAR_LIGHTING" definition="1" }	ShaderDefine
++		[10]	{name="HAS_TANGENTS_AND_BINORMALS" definition="1" }	ShaderDefine
++		[11]	{name="YAY_VULKAN" definition="1" }	ShaderDefine
++		[12]	{name="APPLY_LIGHT_DIR_0" definition="1" }	ShaderDefine
+
+#if defined(HAS_TANGENTS_AND_BINORMALS)
+    #define HAS_TANGENTS
+    #define HAS_BINORMALS
+#endif
+
+
+lets 'av some normals!
+
+- moved textures to find binding, material information will follow
+  - TODO: that's actually a bit stupid, fix in next commit
+- shaders modified to consistently use HAS_UV_CHANNEL_x
+  and to NORMAL_TEXTURE
+  - TODO: we should use DIFFUSE_TEXTURE too
+- add normal map sampling
+  - TODO: try and remember what NORMAL_TEXTURE_ALREADY_X2BIASED is for
+- fix copy/paste error preventing tangents/binormals making it to fragment shader
+- [Init/Done]GraphicsPipeline() renamed to InitGlobalPipelineLayout()
+  and all the other legacy code in it gutted
+- the humble m_pipelineLayout renamed to m_globalPipelineLayout
+  so i remember it's actually important. it also gets a glorious comment
+- same for QueuePassCommands, totally redundant
+- up MaxMaterialSamplers_Frag to 8
+- use Orelov now he works
