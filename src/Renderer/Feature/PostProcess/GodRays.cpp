@@ -15,7 +15,7 @@
 #include "RenderAPI/Base/Texture/Texture.h"
 #include "RenderAPI/Base/Buffer/ConstantBuffer.h"
 #include "RenderAPI/Base/State/DepthStencilState.h"
-#include "RenderAPI/Base/Camera/Camera.h"
+#include "RenderAPI/Core/Camera/Camera.h"
 #include "RenderAPI/Device.h"
 
 #include "RenderAPI/Base/Shader/ShaderCodeSetup.h"

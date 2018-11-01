@@ -2,7 +2,7 @@
 
 #include "stdafx.h"
 #include "RenderAPI/Device.h"
-#include "RenderAPI/Base/Camera/Camera.h"
+#include "RenderAPI/Core/Camera/Camera.h"
 #include "RenderAPI/DX11/Buffer/DX11VertexBuffer.h"
 #include "RenderAPI/DX11/Buffer/DX11IndexBuffer.h"
 #include "RenderAPI/DX11/Buffer/DX11ConstantBuffer.h"

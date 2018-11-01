@@ -1,7 +1,7 @@
 #include "stdafx.h"
 #include "Renderer/View/View.h"
 #include "Renderer/View/ViewLighting.h"
-#include "RenderAPI/Base/Camera/Frustum.h"
+#include "RenderAPI/Core/Camera/Frustum.h"
 #include "Renderer/Scene/Scene.h"
 #include "RenderAPI/Device.h"
 

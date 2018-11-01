@@ -1,7 +1,7 @@
 // very basics (for wrong dx): http://www.directxtutorial.com/Lesson.aspx?lessonid=9-4-5
 
 #include "stdafx.h"
-#include "RenderAPI/Base/Camera/Camera.h"
+#include "RenderAPI/Core/Camera/Camera.h"
 
 Camera::Camera()
 {

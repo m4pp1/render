@@ -2,7 +2,7 @@
 #include "Renderer/Camera/CameraInput.h"
 
 #include "System/Input.h"
-#include "RenderAPI/Base/Camera/Camera.h"
+#include "RenderAPI/Core/Camera/Camera.h"
 #include "RenderAPI/Device.h"
 #include "Renderer/Camera/Inputs/FlyCameraInput.h"
 #include "Renderer/Camera/Inputs/OrbitCameraInput.h"

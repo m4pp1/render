@@ -1,7 +1,7 @@
 #include "stdafx.h"
 #include "RenderAPI/Device.h"
 #include "Renderer/DebugUtil/Text.h"
-#include "RenderAPI/Base/Camera/Camera.h"
+#include "RenderAPI/Core/Camera/Camera.h"
 #include "RenderAPI/Vulkan/Abstractions/CommandBuffer.h"
 #include "RenderAPI/Vulkan/Abstractions/LogicalDevice.h"
 

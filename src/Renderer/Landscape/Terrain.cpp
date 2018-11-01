@@ -12,7 +12,7 @@
 #include "RenderAPI/Base/Buffer/VertexBuffer.h"
 #include "RenderAPI/Base/Buffer/IndexBuffer.h"
 #include "RenderAPI/Base/Buffer/ConstantBuffer.h"
-#include "RenderAPI/Base/Camera/Camera.h"
+#include "RenderAPI/Core/Camera/Camera.h"
 #include "RenderAPI/Device.h"
 #include "RenderAPI/DeviceOptions.h"
 

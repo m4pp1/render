@@ -1,7 +1,7 @@
 #include "stdafx.h"
 #include "Renderer/Scene/Renderer/FrustumCulledSceneRenderer.h"
 #include "Renderer/SceneObject/SceneObject.h"
-#include "RenderAPI/Base/Camera/Frustum.h"
+#include "RenderAPI/Core/Camera/Frustum.h"
 
 // try to avoid dynamic allocation
 const size_t ReservedObjects = 1024;

@@ -1,6 +1,6 @@
 #pragma once
 #include "stdafx.h"
-#include "RenderAPI/Base/Camera/Camera.h"
+#include "RenderAPI/Core/Camera/Camera.h"
 #include "Maths/Bounds.h"
 
 class Frustum

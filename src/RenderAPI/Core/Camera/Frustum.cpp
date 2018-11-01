@@ -29,7 +29,7 @@
  */
 
 #include "stdafx.h"
-#include "RenderAPI/Base/Camera/Frustum.h"
+#include "RenderAPI/Core/Camera/Frustum.h"
 
 Frustum::Frustum(const Camera& camera)
 {

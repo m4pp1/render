@@ -5,7 +5,7 @@
 #include "Renderer/DebugUtil/Locators.h"
 #include "Renderer/DebugUtil/Text.h"
 #include "Renderer/Resources/Resources.h"
-#include "RenderAPI/Base/Camera/Camera.h"
+#include "RenderAPI/Core/Camera/Camera.h"
 
 const bool SceneObjectDebug_RenderLocators = 0;
 const bool SceneObjectDebug_RenderNames = 0;

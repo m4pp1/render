@@ -15,7 +15,7 @@
 #include "RenderAPI/Base/State/DepthStencilState.h"
 #include "RenderAPI/Base/State/BlendState.h"
 #include "RenderAPI/Base/State/RasteriserState.h"
-#include "RenderAPI/Base/Camera/Camera.h"
+#include "RenderAPI/Core/Camera/Camera.h"
 #include "RenderAPI/Device.h"
 #include "RenderAPI/DeviceOptions.h"
 

@@ -86,9 +86,6 @@
     <Filter Include="RenderAPI\Base\Buffer">
       <UniqueIdentifier>{3043ea47-e711-42eb-8c56-b31281231070}</UniqueIdentifier>
     </Filter>
-    <Filter Include="RenderAPI\Base\Camera">
-      <UniqueIdentifier>{1b236516-5e72-442c-a228-6cdd2ee0af63}</UniqueIdentifier>
-    </Filter>
     <Filter Include="RenderAPI\Base\Shader">
       <UniqueIdentifier>{8a1f5183-ea82-4332-b383-b4fb76f8c50d}</UniqueIdentifier>
     </Filter>
@@ -184,6 +181,12 @@
     </Filter>
     <Filter Include="RenderAPI\Base\Texture">
       <UniqueIdentifier>{1e02b625-69c3-48f4-9da1-c47e7adb7e7c}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="RenderAPI\Core">
+      <UniqueIdentifier>{106480a2-7c56-460d-8dea-556c7ebd519b}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="RenderAPI\Core\Camera">
+      <UniqueIdentifier>{15358b3e-d595-4a8e-be22-e27f0a0879d4}</UniqueIdentifier>
     </Filter>
   </ItemGroup>
   <ItemGroup>
@@ -314,12 +317,6 @@
     </ClCompile>
     <ClCompile Include="src\RenderAPI\Base\Buffer\VertexLayoutSetup.cpp">
       <Filter>RenderAPI\Base\Buffer</Filter>
-    </ClCompile>
-    <ClCompile Include="src\RenderAPI\Base\Camera\Camera.cpp">
-      <Filter>RenderAPI\Base\Camera</Filter>
-    </ClCompile>
-    <ClCompile Include="src\RenderAPI\Base\Camera\Frustum.cpp">
-      <Filter>RenderAPI\Base\Camera</Filter>
     </ClCompile>
     <ClCompile Include="src\RenderAPI\Base\Shader\ShaderCodeSetup.cpp">
       <Filter>RenderAPI\Base\Shader</Filter>
@@ -563,6 +560,12 @@
     </ClCompile>
     <ClCompile Include="src\RenderAPI\Base\Texture\TextureSetup.cpp">
       <Filter>RenderAPI\Base\Texture</Filter>
+    </ClCompile>
+    <ClCompile Include="src\RenderAPI\Core\Camera\Camera.cpp">
+      <Filter>RenderAPI\Core\Camera</Filter>
+    </ClCompile>
+    <ClCompile Include="src\RenderAPI\Core\Camera\Frustum.cpp">
+      <Filter>RenderAPI\Core\Camera</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
@@ -860,12 +863,6 @@
     </ClInclude>
     <ClInclude Include="src\RenderAPI\Base\Buffer\VertexLayoutSetup.h">
       <Filter>RenderAPI\Base\Buffer</Filter>
-    </ClInclude>
-    <ClInclude Include="src\RenderAPI\Base\Camera\Camera.h">
-      <Filter>RenderAPI\Base\Camera</Filter>
-    </ClInclude>
-    <ClInclude Include="src\RenderAPI\Base\Camera\Frustum.h">
-      <Filter>RenderAPI\Base\Camera</Filter>
     </ClInclude>
     <ClInclude Include="src\RenderAPI\Base\Shader\PixelShader.h">
       <Filter>RenderAPI\Base\Shader</Filter>
@@ -1190,6 +1187,12 @@
     </ClInclude>
     <ClInclude Include="src\RenderAPI\Base\Texture\TextureSetup.h">
       <Filter>RenderAPI\Base\Texture</Filter>
+    </ClInclude>
+    <ClInclude Include="src\RenderAPI\Core\Camera\Camera.h">
+      <Filter>RenderAPI\Core\Camera</Filter>
+    </ClInclude>
+    <ClInclude Include="src\RenderAPI\Core\Camera\Frustum.h">
+      <Filter>RenderAPI\Core\Camera</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>

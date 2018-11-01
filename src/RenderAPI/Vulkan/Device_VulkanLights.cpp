@@ -1,6 +1,6 @@
 #include "stdafx.h"
 #include "RenderAPI/Device.h"
-#include "RenderAPI/Base/Camera/Camera.h"
+#include "RenderAPI/Core/Camera/Camera.h"
 
 // TODO: stubbed for now, this is effectively what the dx11 version does too
 DirectX::XMFLOAT3 SRGBiseColour(const DirectX::XMFLOAT3& colour)

@@ -1,6 +1,6 @@
 #include "stdafx.h"
 #include "RenderAPI/Device.h"
-#include "RenderAPI/Base/Camera/Camera.h"
+#include "RenderAPI/Core/Camera/Camera.h"
 #include "Renderer/Material/MaterialManager.h"
 #include "RenderAPI/Base/Material/Material.h"
 #include "Renderer/Texture/TextureManager.h"
