@@ -2,12 +2,12 @@
 #include "Renderer/Loader/W2Mesh/W2MeshMaterial.h"
 #include "Renderer/Loader/W2Mesh/W2MeshLoader.h"
 
-#include "Renderer/Material/MaterialSetup.h"
-#include "Renderer/Material/MaterialSlot.h"
+#include "RenderAPI/Base/Material/MaterialSetup.h"
+#include "RenderAPI/Base/Material/MaterialSlot.h"
 #include "Renderer/Material/MaterialManager.h"
-#include "Renderer/Material/Material.h"
+#include "RenderAPI/Base/Material/Material.h"
 #include "Renderer/Texture/TextureManager.h"
-#include "Renderer/Texture/Texture.h"
+#include "RenderAPI/Base/Texture/Texture.h"
 #include "System/FileSystem.h"
 #include "System/Log.h"
 

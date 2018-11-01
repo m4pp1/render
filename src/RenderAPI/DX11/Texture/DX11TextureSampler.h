@@ -1,5 +1,5 @@
 #pragma once
-#include "Renderer/Texture/TextureSampler.h"
+#include "RenderAPI/Base/Texture/TextureSampler.h"
 #include <d3d11.h>
 
 class DX11TextureSampler : public TextureSampler

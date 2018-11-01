@@ -1,6 +1,6 @@
 #include "stdafx.h"
 #include "Renderer/Texture/TextureManager.h"
-#include "Renderer/Texture/Texture.h"
+#include "RenderAPI/Base/Texture/Texture.h"
 #include "RenderAPI/Device.h"
 
 TextureManager* TextureManager::sm_this = NULL;

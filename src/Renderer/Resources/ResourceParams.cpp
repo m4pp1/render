@@ -1,6 +1,6 @@
 #include "stdafx.h"
 #include "Renderer/Resources/ResourceParams.h"
-#include "Renderer/Material/MaterialSetup.h"
+#include "RenderAPI/Base/Material/MaterialSetup.h"
 
 bool ResourceParams::Matches(const ResourceParams& other) const
 {

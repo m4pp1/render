@@ -1,5 +1,5 @@
 #pragma once
-#include "Renderer/Material/Material.h"
+#include "RenderAPI/Base/Material/Material.h"
 #include "Renderer/Scene/SceneRenderPass.h"
 #include "RenderAPI/Device.h"
 

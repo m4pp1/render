@@ -1,6 +1,6 @@
 #include "stdafx.h"
-#include "Renderer/Material/MaterialSlot.h"
-#include "Renderer/Material/MaterialSetup.h"
+#include "RenderAPI/Base/Material/MaterialSlot.h"
+#include "RenderAPI/Base/Material/MaterialSetup.h"
 #include "Renderer/Texture/TextureManager.h"
 #include "RenderAPI/Device.h"
 

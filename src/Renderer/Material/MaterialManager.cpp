@@ -1,7 +1,7 @@
 #include "stdafx.h"
 #include "Renderer/Material/MaterialManager.h"
-#include "Renderer/Material/MaterialSetup.h"
-#include "Renderer/Material/Material.h"
+#include "RenderAPI/Base/Material/MaterialSetup.h"
+#include "RenderAPI/Base/Material/Material.h"
 #include "RenderAPI/Device.h"
 
 MaterialManager* MaterialManager::sm_this = NULL;

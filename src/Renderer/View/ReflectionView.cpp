@@ -3,7 +3,7 @@
 #include "Renderer/Feature/DeferredLighting.h"
 #include "RenderAPI/Device.h"
 #include "RenderAPI/Base/Camera/Camera.h"
-#include "Renderer/Texture/Texture.h"
+#include "RenderAPI/Base/Texture/Texture.h"
 #include "Renderer/Feature/PostProcess/AntiAlias.h"
 
 // we can save some memory bandwidth with U8 if we don't need HDR water

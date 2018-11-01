@@ -1,6 +1,6 @@
 #pragma once
 #include "stdafx.h"
-#include "Renderer/Texture/TextureSetup.h"
+#include "RenderAPI/Base/Texture/TextureSetup.h"
 
 class Texture;
 

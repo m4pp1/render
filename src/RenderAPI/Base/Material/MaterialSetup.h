@@ -1,7 +1,7 @@
 #pragma once
 #include "stdafx.h"
-#include "Renderer/Texture/TextureSetup.h"
-#include "Renderer/Texture/TextureSampler.h"
+#include "RenderAPI/Base/Texture/TextureSetup.h"
+#include "RenderAPI/Base/Texture/TextureSampler.h"
 #include "RenderAPI/Base/State/RasteriserState.h"
 #include "Renderer/Scene/SceneRenderPass.h" // or just use an int?
 

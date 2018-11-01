@@ -3,8 +3,8 @@
 #include "RenderAPI/Vulkan/Abstractions/LogicalDevice.h"
 #include "RenderAPI/Vulkan/Abstractions/CommandBuffer.h"
 #include "Renderer/DebugUtil/ResourceName.h"
-#include "Renderer/Material/Material.h"
-#include "Renderer/Material/MaterialSetup.h"
+#include "RenderAPI/Base/Material/Material.h"
+#include "RenderAPI/Base/Material/MaterialSetup.h"
 #include "RenderAPI/Device.h"
 
 class VulkanMaterial : public Material

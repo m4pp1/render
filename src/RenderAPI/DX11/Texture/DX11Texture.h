@@ -1,6 +1,6 @@
 #pragma once
 #include "stdafx.h"
-#include "Renderer/Texture/Texture.h"
+#include "RenderAPI/Base/Texture/Texture.h"
 #include "RenderAPI/Device.h"
 #include <d3d11.h>
 

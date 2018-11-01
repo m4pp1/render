@@ -1,7 +1,7 @@
 #pragma once
-#include "Renderer/Texture/Texture.h"
-#include "Renderer/Texture/TextureSetup.h"
-#include "Renderer/Texture/TextureSampler.h"
+#include "RenderAPI/Base/Texture/Texture.h"
+#include "RenderAPI/Base/Texture/TextureSetup.h"
+#include "RenderAPI/Base/Texture/TextureSampler.h"
 #include "RenderAPI/Vulkan/Abstractions/LogicalDevice.h"
 #include "RenderAPI/Vulkan/Abstractions/Image.h"
 #include "RenderAPI/Vulkan/Abstractions/ImageSampler.h"

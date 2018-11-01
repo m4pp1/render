@@ -10,9 +10,9 @@
 #include "Renderer/Feature/PostProcess/GodRays.h"
 
 #include "Renderer/Feature/FullScreenEffect.h"
-#include "Renderer/Texture/TextureSampler.h"
+#include "RenderAPI/Base/Texture/TextureSampler.h"
 #include "Renderer/Texture/TextureManager.h"
-#include "Renderer/Texture/Texture.h"
+#include "RenderAPI/Base/Texture/Texture.h"
 #include "RenderAPI/Base/Buffer/ConstantBuffer.h"
 #include "RenderAPI/Base/State/DepthStencilState.h"
 #include "RenderAPI/Base/Camera/Camera.h"

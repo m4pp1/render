@@ -7,8 +7,8 @@
 #include "RenderAPI/Base/Shader/ShaderCode.h"
 #include "RenderAPI/Base/Shader/VertexShader.h"
 #include "RenderAPI/Base/Shader/PixelShader.h"
-#include "Renderer/Material/Material.h"
-#include "Renderer/Material/Material.inl"
+#include "RenderAPI/Base/Material/Material.h"
+#include "RenderAPI/Base/Material/Material.inl"
 #include "RenderAPI/Device.h"
 
 // geometry is a zig zag of orange segments wrapping a sphere

@@ -3,7 +3,7 @@
 
 #include "Renderer/Feature/PostProcess/PostProcess.h"
 #include "Tweak/Tweak.h"
-#include "Renderer/Texture/Texture.h"
+#include "RenderAPI/Base/Texture/Texture.h"
 #include "RenderAPI/Device.h"
 
 PostProcessStack::PostProcessStack(Texture* backBuffer)

@@ -179,6 +179,12 @@
     <Filter Include="Tweak\TweakWindow">
       <UniqueIdentifier>{378f236f-835b-44aa-bebd-e17fc9d1d16b}</UniqueIdentifier>
     </Filter>
+    <Filter Include="RenderAPI\Base\Material">
+      <UniqueIdentifier>{d35f3929-4f85-4493-b32e-3723ffd2f444}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="RenderAPI\Base\Texture">
+      <UniqueIdentifier>{1e02b625-69c3-48f4-9da1-c47e7adb7e7c}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <Text Include="ReadMe.txt" />
@@ -429,13 +435,7 @@
     <ClCompile Include="src\Renderer\Loader\W2Mesh\W2MeshXBM.cpp">
       <Filter>Renderer\Loader\W2Mesh</Filter>
     </ClCompile>
-    <ClCompile Include="src\Renderer\Material\Material.cpp">
-      <Filter>Renderer\Material</Filter>
-    </ClCompile>
     <ClCompile Include="src\Renderer\Material\MaterialManager.cpp">
-      <Filter>Renderer\Material</Filter>
-    </ClCompile>
-    <ClCompile Include="src\Renderer\Material\MaterialSlot.cpp">
       <Filter>Renderer\Material</Filter>
     </ClCompile>
     <ClCompile Include="src\Renderer\Mesh\Mesh.cpp">
@@ -489,13 +489,7 @@
     <ClCompile Include="src\Renderer\SceneObject\SceneObject.cpp">
       <Filter>Renderer\SceneObject</Filter>
     </ClCompile>
-    <ClCompile Include="src\Renderer\Texture\Texture.cpp">
-      <Filter>Renderer\Texture</Filter>
-    </ClCompile>
     <ClCompile Include="src\Renderer\Texture\TextureManager.cpp">
-      <Filter>Renderer\Texture</Filter>
-    </ClCompile>
-    <ClCompile Include="src\Renderer\Texture\TextureSetup.cpp">
       <Filter>Renderer\Texture</Filter>
     </ClCompile>
     <ClCompile Include="src\Renderer\View\ReflectionView.cpp">
@@ -557,6 +551,18 @@
     </ClCompile>
     <ClCompile Include="src\Tweak\TweakSystem\TweakVar.cpp">
       <Filter>Tweak\TweakSystem</Filter>
+    </ClCompile>
+    <ClCompile Include="src\RenderAPI\Base\Material\Material.cpp">
+      <Filter>RenderAPI\Base\Material</Filter>
+    </ClCompile>
+    <ClCompile Include="src\RenderAPI\Base\Material\MaterialSlot.cpp">
+      <Filter>RenderAPI\Base\Material</Filter>
+    </ClCompile>
+    <ClCompile Include="src\RenderAPI\Base\Texture\Texture.cpp">
+      <Filter>RenderAPI\Base\Texture</Filter>
+    </ClCompile>
+    <ClCompile Include="src\RenderAPI\Base\Texture\TextureSetup.cpp">
+      <Filter>RenderAPI\Base\Texture</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
@@ -1026,16 +1032,7 @@
     <ClInclude Include="src\Renderer\Material\GenericMaterial.h">
       <Filter>Renderer\Material</Filter>
     </ClInclude>
-    <ClInclude Include="src\Renderer\Material\Material.h">
-      <Filter>Renderer\Material</Filter>
-    </ClInclude>
     <ClInclude Include="src\Renderer\Material\MaterialManager.h">
-      <Filter>Renderer\Material</Filter>
-    </ClInclude>
-    <ClInclude Include="src\Renderer\Material\MaterialSetup.h">
-      <Filter>Renderer\Material</Filter>
-    </ClInclude>
-    <ClInclude Include="src\Renderer\Material\MaterialSlot.h">
       <Filter>Renderer\Material</Filter>
     </ClInclude>
     <ClInclude Include="src\Renderer\Mesh\Mesh.h">
@@ -1101,16 +1098,7 @@
     <ClInclude Include="src\Renderer\SceneObject\SceneObject.h">
       <Filter>Renderer\SceneObject</Filter>
     </ClInclude>
-    <ClInclude Include="src\Renderer\Texture\Texture.h">
-      <Filter>Renderer\Texture</Filter>
-    </ClInclude>
     <ClInclude Include="src\Renderer\Texture\TextureManager.h">
-      <Filter>Renderer\Texture</Filter>
-    </ClInclude>
-    <ClInclude Include="src\Renderer\Texture\TextureSampler.h">
-      <Filter>Renderer\Texture</Filter>
-    </ClInclude>
-    <ClInclude Include="src\Renderer\Texture\TextureSetup.h">
       <Filter>Renderer\Texture</Filter>
     </ClInclude>
     <ClInclude Include="src\Renderer\View\ReflectionView.h">
@@ -1185,6 +1173,24 @@
     <ClInclude Include="src\Tweak\TweakSystem\TweakVar.h">
       <Filter>Tweak\TweakSystem</Filter>
     </ClInclude>
+    <ClInclude Include="src\RenderAPI\Base\Material\Material.h">
+      <Filter>RenderAPI\Base\Material</Filter>
+    </ClInclude>
+    <ClInclude Include="src\RenderAPI\Base\Material\MaterialSetup.h">
+      <Filter>RenderAPI\Base\Material</Filter>
+    </ClInclude>
+    <ClInclude Include="src\RenderAPI\Base\Material\MaterialSlot.h">
+      <Filter>RenderAPI\Base\Material</Filter>
+    </ClInclude>
+    <ClInclude Include="src\RenderAPI\Base\Texture\Texture.h">
+      <Filter>RenderAPI\Base\Texture</Filter>
+    </ClInclude>
+    <ClInclude Include="src\RenderAPI\Base\Texture\TextureSampler.h">
+      <Filter>RenderAPI\Base\Texture</Filter>
+    </ClInclude>
+    <ClInclude Include="src\RenderAPI\Base\Texture\TextureSetup.h">
+      <Filter>RenderAPI\Base\Texture</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <None Include="src\contrib\assimp\include\color4.inl">
@@ -1221,8 +1227,8 @@
       <Filter>Shaders</Filter>
     </None>
     <None Include=".gitignore" />
-    <None Include="src\Renderer\Material\Material.inl">
-      <Filter>Renderer\Material</Filter>
+    <None Include="src\RenderAPI\Base\Material\Material.inl">
+      <Filter>RenderAPI\Base\Material</Filter>
     </None>
   </ItemGroup>
   <ItemGroup>

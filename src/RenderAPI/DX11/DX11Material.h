@@ -1,7 +1,7 @@
 #pragma once
 #include "stdafx.h"
-#include "Renderer/Material/Material.h"
-#include "Renderer/Material/MaterialSetup.h"
+#include "RenderAPI/Base/Material/Material.h"
+#include "RenderAPI/Base/Material/MaterialSetup.h"
 #include "RenderAPI/DX11/Texture/DX11Texture.h"
 #include "RenderAPI/DX11/Texture/DX11TextureSampler.h"
 #include "Renderer/Texture/TextureManager.h"

@@ -6,7 +6,7 @@
 // so i think we tend to end up with materials which are fixed, or have data set per frame (and no middle ground)
 #pragma once
 #include "stdafx.h"
-#include "Renderer/Material/MaterialSlot.h"
+#include "RenderAPI/Base/Material/MaterialSlot.h"
 #include "RenderAPI/Base/State/RasteriserState.h"
 #include "Renderer/DebugUtil/Options/MeshOptions.h"
 #include "Renderer/Scene/SceneRenderPass.h" // or just use an int?

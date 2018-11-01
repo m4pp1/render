@@ -8,9 +8,9 @@
 
 #include "Renderer/SceneObject/SceneObject.h"
 #include "Renderer/Material/MaterialManager.h"
-#include "Renderer/Material/Material.h"
+#include "RenderAPI/Base/Material/Material.h"
 #include "Renderer/Texture/TextureManager.h"
-#include "Renderer/Texture/Texture.h"
+#include "RenderAPI/Base/Texture/Texture.h"
 #include "System/Log.h"
 
 //

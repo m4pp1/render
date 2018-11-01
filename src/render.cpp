@@ -23,7 +23,7 @@
 #include "Renderer/Light/Light.h"
 #include "Renderer/Resources/Resources.h"
 #include "Renderer/Landscape/LandscapeSceneObject.h"
-#include "Renderer/Texture/Texture.h"
+#include "RenderAPI/Base/Texture/Texture.h"
 #include "Renderer/Feature/DeferredLighting.h"
 #include "Renderer/View/View.h"
 #include "Renderer/View/ViewLighting.h"

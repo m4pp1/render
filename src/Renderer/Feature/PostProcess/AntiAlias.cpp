@@ -1,8 +1,8 @@
 #include "stdafx.h"
 #include "Renderer/Feature/PostProcess/AntiAlias.h"
 #include "Renderer/Feature/FullScreenEffect.h"
-#include "Renderer/Texture/TextureSampler.h"
-#include "Renderer/Texture/Texture.h"
+#include "RenderAPI/Base/Texture/TextureSampler.h"
+#include "RenderAPI/Base/Texture/Texture.h"
 #include "RenderAPI/Device.h"
 #include "RenderAPI/Base/Buffer/ConstantBuffer.h"
 
