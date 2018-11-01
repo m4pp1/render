@@ -30,7 +30,7 @@ struct PSInput
 
 // binding,set
 // set 1 is the Material set (ie. MaterialDescriptorSetBinding_FragMaterialUniforms, DescriptorSet_Material)
-[[vk::binding(8, 1)]] cbuffer cbPerObjectMaterial : register(b2)
+[[vk::binding(16, 1)]] cbuffer cbPerObjectMaterial : register(b2)
 {
     float4  g_vAmbientColour        : packoffset(c0);
     float4  g_vDiffuseColour        : packoffset(c1);

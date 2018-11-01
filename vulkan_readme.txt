@@ -1479,7 +1479,7 @@ ERROR: 4 compilation errors.  No code generated.
 lets 'av some normals!
 
 - moved textures to find binding, material information will follow
-  - TODO: that's actually a bit stupid, fix in next commit
+  x TODO: that's actually a bit stupid, fix in next commit << changed my mind
 - shaders modified to consistently use HAS_UV_CHANNEL_x
   and to NORMAL_TEXTURE
   - TODO: we should use DIFFUSE_TEXTURE too
