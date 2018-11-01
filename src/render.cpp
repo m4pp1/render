@@ -72,11 +72,11 @@ const char* g_models[] =
     "models\\witcher3\\triss1_w2mesh\\eye__iris__bottle_green.w2mi",
 };
 const char* g_forceModel = 
-    "models\\cube\\normal\\cube.fbx"
+    //"models\\cube\\normal\\cube.fbx"
     //"models\\ladybug\\a\\ladybug.fbx"
     //"models\\Lara_Croft\\Lara_Croft.obj"
     //"models\\monkey\\monkey.obj"
-    //"models\\duck.dae"
+    "models\\duck.dae"
     //"models\\acc\\PC_Orelov.psk"
     //"models\\witcher3\\triss1_w2mesh\\body_01_wa__triss.w2mesh"
     //"models\\witcher3\\triss1_w2mesh\\he_01_wa__triss.w2mesh"
@@ -108,7 +108,7 @@ public:
         //DirectX::XMStoreFloat3(&light.m_vector, camera.GetEyePos()); m_global.m_radius = 150.0f;
         m_global.m_isPoint = true;
         #else
-        m_global.m_vector = DirectX::XMFLOAT3(0, 0.0f, 1);
+        m_global.m_vector = DirectX::XMFLOAT3(0, 0.0f, -1);
         //m_global.m_vector = DirectX::XMFLOAT3(0.5f, 1.0f, -0.5f);
         m_global.m_isPoint = false;
         #endif

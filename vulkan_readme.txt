@@ -1396,3 +1396,30 @@ dark
 
 if i change the global light to world space, it's very bright ;)
 may have a lighting bug
+
+duck is back to front on vulkan
+
+- AssImpMaterialLoader.cpp
+	cullMode = CullMode_Back (0)	# only because isTwoSided was false
+	# never copied anywhere: aaah, it's written to materialSetup.m_cullMode
+
+- no culling: bob, ladybird, lara
+
+there are no normals in my stream :P
+dx definitely has normals
+yeah i do, clicked on the wrong object :P
+
+cull mode:	back
+front ccw: 	tick
+
+while on dx: 'front ccw' is unticked
+
+dx11 code
+        case CullMode_Back:     desc.CullMode = D3D11_CULL_BACK; break;
+        case CullMode_Front:    desc.CullMode = D3D11_CULL_FRONT; break;
+        case CullMode_None:     desc.CullMode = D3D11_CULL_NONE; break;
+        desc.FrontCounterClockwise = FALSE;
+vulkan
+            rasterizationState.cullMode = VK_CULL_MODE_BACK_BIT;
+            rasterizationState.frontFace = VK_FRONT_FACE_COUNTER_CLOCKWISE; << even the sample code says clockwise. i think i went mad
+if i flip that, everything is black until i change the light (at which point everything looks fine)
