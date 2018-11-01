@@ -39,25 +39,3 @@ inline const SceneRenderPass Material::GetSceneRenderPass() const
 */
 	return m_sceneRenderPass;
 }
-
-/* LEGACY: move to Device::Push/PopMaterial funcs
-inline void Material::PreRender(Device* device)
-{
-    RasteriserOptions rop = ROP_Default;
-    #ifdef MATERIAL_CREATE_DEBUG_ROP
-    if (device->IsScenePassWireframe())
-        rop = ROP_Debug;
-    #endif
-
-    device->PushBlendState(m_blendStates[m_blendState]);
-    device->PushRasteriserState(m_rasteriserStates[rop][m_cullMode]);
-    device->SetVertexConstantBuffer(Device::VertexConstantBufferID_PerObjectMaterial, m_vertexConstantBuffer);
-    device->SetPixelConstantBuffer(Device::PixelConstantBufferID_PerObjectMaterial, m_pixelConstantBuffer);
-}
-
-inline void Material::PostRender(Device* device)
-{
-    device->PopRasteriserState();
-    device->PopBlendState();
-}
-*/

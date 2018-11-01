@@ -32,10 +32,6 @@ public:
 	bool						HasMaterialSlot(const int materialSlotID) const;
     bool                        GetUVChannelForMaterialSlotID(const int materialSlotID, unsigned int& uvChannel) const;
 
-	/* LEGACY
-    void                        SetMaterialSlotData(const MaterialSlotID slotID, const MaterialTextureSetup& textureSetup);
-    const MaterialSlotData*     GetMaterialSlotData(const MaterialSlotID slotID) const { assert(slotID < num_MaterialSlotID); return m_materialSlotData[slotID].Get(); }*/
-
 	/*
     // see cbPerObjectMaterial in SimpleVertex.hlsl
     struct VertexConstantBufferData
@@ -43,31 +39,11 @@ public:
         DirectX::XMVECTOR       m_oneOverHeightMapSize;
     };
 
-    // see cbPerObjectMaterial in SimplePixel.hlsl
-    struct PixelConstantBufferData
-    {
-        DirectX::XMFLOAT4       m_matAmbientColour;
-        DirectX::XMFLOAT4       m_matDiffuseColour; // tbh, weird to have this in the pixel shader. this is just per the stolen original
-        DirectX::XMFLOAT4       m_matSpecularColourShininess; // .rgb = colour, .a = shininess
-        float                   m_reflectivity;
-        float                   m_detailPower;
-        float                   m_detailRange;
-        float                   m_pad;
-        float                   m_detailTile0[2];
-        float                   m_detailTile1[2];
-        float                   m_detailTile2[2];
-    };
-
     VertexConstantBufferData*   GetVertexConstantBufferCache() { return &m_vertexConstantBufferCache; }
     PixelConstantBufferData*    GetPixelConstantBufferCache() { return &m_pixelConstantBufferCache; }
     void                        UpdateConstantBufferDataFromCache();*/
 
     const SceneRenderPass       GetSceneRenderPass() const;
-
-	/* LEGACY: if this exists at all, it needs to be through Device interface, eg. Device::PushMaterial(Material*) and PopMaterial()
-    void                        PreRender(Device* device);  // set states
-    void                        PostRender(Device* device); // restore state
-	*/
 
 protected:
     Material(const MaterialSetup& setup);
@@ -81,7 +57,6 @@ private:
     ULONG                       m_refCount;
 	SceneRenderPass				m_sceneRenderPass;
 
-    //int							m_hasMaterialSlots;
     std::vector<int>            m_materialSlotToUVChannel;
 
     /*enum RasteriserOptions
@@ -107,12 +82,6 @@ protected:
     static RasteriserState*     m_rasteriserStates[num_ROP][num_CullMode];
     static BlendState*          m_blendStates[num_Blend];
 
-    MaterialSlotData            m_materialSlotData[num_MaterialSlotID];
-    ConstantBuffer*             m_vertexConstantBuffer;
-    ConstantBuffer*             m_pixelConstantBuffer;
     int                         m_blendState;
-
-    VertexConstantBufferData    m_vertexConstantBufferCache;
-    PixelConstantBufferData     m_pixelConstantBufferCache;
 	*/
 };
