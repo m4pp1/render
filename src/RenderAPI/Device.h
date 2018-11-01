@@ -5,7 +5,7 @@
 #include "RenderAPI/Vulkan/Device_VulkanIncludes.h"
 #endif
 
-#include "RenderAPI/Core/ResourceName.h"
+#include "RenderAPI/Core/Debug/ResourceName.h"
 #include "RenderAPI/Core/Light/LightingConfig.h"
 #include "RenderAPI/Core/Light/Light.h"
 

@@ -9,7 +9,7 @@
 #include "RenderAPI/Base/Material/MaterialSlot.h"
 #include "RenderAPI/Base/State/RasteriserState.h"
 #include "RenderAPI/Core/Debug/Options/MeshOptions.h"
-#include "Renderer/Scene/SceneRenderPass.h" // or just use an int?
+#include "Renderer/Scene/SceneRenderPass.h" // DEP_TODO: or just use an int?
 
 struct MaterialSetup;
 class RasteriserState;

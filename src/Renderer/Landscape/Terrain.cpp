@@ -1,7 +1,6 @@
 #include "stdafx.h"
 #include "Renderer/Landscape/Terrain.h"
 #include "RenderAPI/Base/Texture/TextureSampler.h"
-#include "Renderer/Texture/TextureManager.h"
 #include "RenderAPI/Base/Texture/Texture.h"
 #include "RenderAPI/Base/Shader/ShaderCode.h"
 #include "RenderAPI/Base/Shader/ShaderCodeSetup.h"
@@ -15,6 +14,7 @@
 #include "RenderAPI/Core/Camera/Camera.h"
 #include "RenderAPI/Device.h"
 #include "RenderAPI/DeviceOptions.h"
+#include "Renderer/Texture/TextureManager.h"
 
 #include "System/FileSystem.h"
 
