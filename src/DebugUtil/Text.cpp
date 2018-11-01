@@ -144,6 +144,7 @@ namespace Text
         //rasteriserStateSetup.m_cullMode = CullMode_None; // TODO: fixme - this shouldn't be necessary. 'second tri' order is wrong somehow
         /*g_rasteriserState = device->CreateRasteriserState(ResourceName("textRS"), rasteriserStateSetup);*/
         g_pipelineState = device->CreatePipelineState(
+            materialSetup.m_name,
             vertexShaderCode.get(),
             pixelShaderCode.get(),
             NULL,

@@ -293,10 +293,14 @@ Mesh* AssImpLoadMesh(const struct aiMesh* mesh, const ResourceParams& params, co
         }
     }
 
+    std::string pipelineName = material->GetName();
+    pipelineName.append("Pipeline"); // does this already have "Material" on the end?
+
     RasteriserStateSetup rasteriserStateSetup; // MAT_TODO: read cull mode from srcMaterial (not our Material itself, which is shared)
     DepthStencilStateSetup depthStencilStateSetup;
     BlendStateSetup blendStateSetup;
     PipelineState* pipelineState = device->CreatePipelineState(
+        pipelineName,
         vertexShaderCode.get(),
         pixelShaderCode.get(),
         NULL, // MAT_TODO: ?

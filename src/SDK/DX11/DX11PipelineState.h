@@ -14,6 +14,7 @@ class DX11PipelineState : public PipelineState
 public:
     DX11PipelineState(
         Device* device,
+        const ResourceName& resourceName,
         const ShaderCode* vertexCode,
         const ShaderCode* fragmentCode,
         const LightingConfig* overrideLightingConfig,   // TODO:
@@ -27,10 +28,17 @@ public:
         m_vertexShader = DX11VertexShader::Create(device->m_device, (ShaderCode*)vertexCode, true);
         m_pixelShader = DX11PixelShader::Create(device->m_device, (ShaderCode*)fragmentCode, true);
 
-        // TODO: all these need names, see DX11Material (so, the pipeline also needs a name)
-        m_rasteriserState = DX11RasteriserState::Create(device->m_device, ResourceName("TODO"), rasterization);
-        m_depthStencilState = DX11DepthStencilState::Create(device->m_device, ResourceName("TODO"), depthStencil);
-        m_blendState = DX11BlendState::Create(device->m_device, ResourceName("TODO"), blend);
+        std::string rsName(resourceName.m_text);
+        rsName.append("RS");
+        m_rasteriserState = DX11RasteriserState::Create(device->m_device, ResourceName(rsName), rasterization);
+
+        std::string dsName(resourceName.m_text);
+        dsName.append("DS");
+        m_depthStencilState = DX11DepthStencilState::Create(device->m_device, ResourceName(dsName), depthStencil);
+
+        std::string bsName(resourceName.m_text);
+        bsName.append("BS");
+        m_blendState = DX11BlendState::Create(device->m_device, ResourceName(bsName), blend);
     }
 
     ~DX11PipelineState()

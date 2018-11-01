@@ -1292,6 +1292,7 @@ DepthStencilState* Device::CreateDepthStencilState(const ResourceName& debugName
 }
 
 PipelineState* Device::CreatePipelineState(
+    const ResourceName& resourceName,
     const ShaderCode* vertexCode,
     const ShaderCode* fragmentCode,
     const LightingConfig* overrideLightingConfig,
@@ -1301,7 +1302,7 @@ PipelineState* Device::CreatePipelineState(
     const DepthStencilStateSetup& depthStencil,
     const BlendStateSetup& blend)
 {
-    return new DX11PipelineState(this, vertexCode, fragmentCode, overrideLightingConfig, vertexLayout, topology, rasterization, depthStencil, blend);
+    return new DX11PipelineState(this, resourceName, vertexCode, fragmentCode, overrideLightingConfig, vertexLayout, topology, rasterization, depthStencil, blend);
 }
 
 void Device::SetPipelineState(PipelineState* pipelineState)

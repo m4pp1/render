@@ -180,6 +180,7 @@ public:
 
 	// TODO: material setup, multisample setup
 	PipelineState* CreatePipelineState(
+        const ResourceName& resourceName,
 		const ShaderCode* vertexCode,
 		const ShaderCode* fragmentCode,
 		const LightingConfig* overrideLightingConfig,

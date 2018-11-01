@@ -1326,3 +1326,5 @@ fix up dx11 path a bit, works but no lighting
   - figure out a way to set m_matSpecularColourShininess when dirtied
   - same for m_pixelConstantBufferCache.m_matSpecularColourShininess.w
     and code in Material::SetMaterialSlotData()
+
+ah, i've binned lightingConfig from PipelineState, does that matter?
