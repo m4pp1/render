@@ -57,7 +57,7 @@ struct VSOutput
     #endif
     #endif
 
-    #if defined(SPECULAR_LIGHTING) || defined(DEFERRED_LIGHTING) // deferred lighting needs vPositionView.z to write to LinearDepth
+    #if defined(LIGHTING)
     [[vk::location(5)]] float3 vPositionView : TEXCOORD3;
     #endif
 };
@@ -92,7 +92,7 @@ VSOutput main(VSInput Input)
 
     float4x4 xform = view * model; // is order reversed?
 
-#if defined(SPECULAR_LIGHTING) || defined(DEFERRED_LIGHTING)
+#if defined(LIGHTING)
     Output.vPositionView = mul(Input.position, xform).xyz;
 #endif
 

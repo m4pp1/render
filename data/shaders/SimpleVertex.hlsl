@@ -91,7 +91,7 @@ struct VS_OUTPUT
     float2 vTexCoord2   : TEXCOORD2;
     #endif
 
-    #if defined(SPECULAR_LIGHTING) || defined(DEFERRED_LIGHTING)
+    #if defined(LIGHTING)
     float3 vPositionView : TEXCOORD3;
     #endif
 
@@ -141,7 +141,7 @@ VS_OUTPUT main(VS_INPUT Input)
 
     float4x4 xform = g_mWorldView;
 
-    #if defined(SPECULAR_LIGHTING) || defined(DEFERRED_LIGHTING)
+    #if defined(LIGHTING)
     Output.vPositionView = mul(outPosition, xform).xyz;
     #endif
 

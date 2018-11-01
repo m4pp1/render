@@ -1350,3 +1350,49 @@ all: fixed uvsource/materialid mess
 - TODO:
   x probably give MaterialTextureSetup a ctor which takes slot
   - remove m_hasMaterialSlots remnants
+
+###
+
+k, comparing dx11 against original version
+- alarmingly similar outside deferred render
+- the animated guy crashes in both too
+
+    #ifdef LIGHTING
+    colour.rgb = ApplyLighting(
+        Input.vPositionView,
+        Input.vNormal,
+        colour.rgb, // diffuse
+        specColour,
+        g_vMatSpecularShininess);
+    #endif
+vPositionView is only passed through if
+    #if defined(SPECULAR_LIGHTING) || defined(DEFERRED_LIGHTING) // deferred lighting needs vPositionView.z to write to LinearDepth
+
+setup.m_defines
++		[0]	{name="DIFFUSE_TEXTURE" definition="1" }	ShaderDefine
++		[1]	{name="DIFFUSE_TEXTURE_TEXCOORD" definition="Input.vTexCoord0" }	ShaderDefine
++		[2]	{name="HAS_UV_CHANNEL_0" definition="1" }	ShaderDefine
++		[3]	{name="AMBIENT_LIGHTING" definition="1" }	ShaderDefine
++		[4]	{name="LIGHTING" definition="1" }	ShaderDefine
++		[5]	{name="DIFFUSE_LIGHTING" definition="1" }	ShaderDefine
++		[6]	{name="HAS_TANGENTS_AND_BINORMALS" definition="1" }	ShaderDefine
+
+yeah it's used in the forward rendering path so seems ok
+granted you don't actually need it unless you have specular lighting
+- ah, except if it's a pos light
+- meh, let's pass it through then
+
+remaining dx11 issues
+- obviously duck is very dark, same for karen_suit
+- kadeblader(sp?) crashes in DrawIndexed()
+	D3D11 ERROR: ID3D11DeviceContext::DrawIndexed: 
+	The Shader Resource View dimension declared in the shader code (TEXTURECUBE) does not match the view type bound to slot 4 of the Pixel Shader unit (TEXTURE2D).  
+	This mismatch is invalid if the shader actually uses the view (e.g. it is not skipped due to shader code branching). 
+	[ EXECUTION ERROR #354: DEVICE_DRAW_VIEW_DIMENSION_MISMATCH]
+- spec_cube has no lighting
+- shaojun is missing (loader removed?)
+dark
+- tonemap is definitely a part of it
+
+if i change the global light to world space, it's very bright ;)
+may have a lighting bug

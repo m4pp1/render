@@ -16,7 +16,7 @@ struct PSInput
     #endif
     #endif
 
-    #if defined(SPECULAR_LIGHTING) || defined(DEFERRED_LIGHTING) // deferred lighting needs vPositionView.z to write to LinearDepth
+    #if defined(LIGHTING) // deferred lighting needs vPositionView.z to write to LinearDepth. forward needs it for specular and point lights
     [[vk::location(5)]] float3 vPositionView : TEXCOORD3;
     #endif
 };
