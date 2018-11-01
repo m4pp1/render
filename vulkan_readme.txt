@@ -1321,7 +1321,7 @@ fix up dx11 path a bit, works but no lighting
   had to edit vcxproj manually for some reason
 - TODO
   x DX11PipelineState needs moving out to own file
-  - DX11PipelineState needs a name, and sub-resource names
+  x DX11PipelineState needs a name, and sub-resource names
   - figure out a way to set stencil ref
   - figure out a way to set m_matSpecularColourShininess when dirtied
   - same for m_pixelConstantBufferCache.m_matSpecularColourShininess.w

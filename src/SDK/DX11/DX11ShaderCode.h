@@ -51,7 +51,7 @@ public:
             data.Definition = iter->definition.c_str();
             outDefines.push_back(data);
 
-            #ifdef DEBUG_USE_OBJECT_NAMES
+            #if defined(DEBUG_USE_OBJECT_NAMES) && 0 // TODO: disabled while renderdoc makes window large enough to show whole string (insanely long!)
             description.append("#");
             description.append(data.Name);
             description.append("=");
