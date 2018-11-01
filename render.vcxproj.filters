@@ -1,699 +1,709 @@
 ﻿<?xml version="1.0" encoding="utf-8"?>
 <Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
   <ItemGroup>
-    <Filter Include="Resource Files">
-      <UniqueIdentifier>{67DA6AB6-F800-4c08-8B7A-83BB121AAD01}</UniqueIdentifier>
-      <Extensions>rc;ico;cur;bmp;dlg;rc2;rct;bin;rgs;gif;jpg;jpeg;jpe;resx;tiff;tif;png;wav;mfcribbon-ms</Extensions>
-    </Filter>
-    <Filter Include="Shaders">
-      <UniqueIdentifier>{8a3857f7-e2c0-4ccd-a9bd-9ffbba1ab08f}</UniqueIdentifier>
-    </Filter>
     <Filter Include="clag">
       <UniqueIdentifier>{0e34c142-cd2d-4fe9-892d-833b43f0675a}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="contrib">
-      <UniqueIdentifier>{227ad6a0-2a18-46c6-867e-279549ccdb05}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="contrib\assimp">
-      <UniqueIdentifier>{0a32a06b-1507-4605-899d-2f5bde2c2a85}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="contrib\assimp\include">
-      <UniqueIdentifier>{8458c77d-5c20-4027-b5d7-4ec19e3bd79f}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="contrib\DirectXTex">
-      <UniqueIdentifier>{cff44be9-1a05-4a7b-a66e-a5fba7755790}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="contrib\DirectXTex\Src">
-      <UniqueIdentifier>{7d953b16-d6c0-46db-9d36-d2ba1b3cda4d}</UniqueIdentifier>
     </Filter>
     <Filter Include="clag\very">
       <UniqueIdentifier>{2e950688-a0c1-415b-8ef2-60f436ef3298}</UniqueIdentifier>
     </Filter>
-    <Filter Include="Shaders\PostProc">
+    <Filter Include="clag\Resource Files">
+      <UniqueIdentifier>{67DA6AB6-F800-4c08-8B7A-83BB121AAD01}</UniqueIdentifier>
+      <Extensions>rc;ico;cur;bmp;dlg;rc2;rct;bin;rgs;gif;jpg;jpeg;jpe;resx;tiff;tif;png;wav;mfcribbon-ms</Extensions>
+    </Filter>
+    <Filter Include="Data">
+      <UniqueIdentifier>{71018be1-7e19-437f-9fa7-da8f50e512ee}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Data\Shaders">
+      <UniqueIdentifier>{8a3857f7-e2c0-4ccd-a9bd-9ffbba1ab08f}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Data\Shaders\PostProc">
       <UniqueIdentifier>{dca51cf6-4f4e-4d20-8558-ea6ec834c475}</UniqueIdentifier>
     </Filter>
-    <Filter Include="Shaders\BuiltIn">
+    <Filter Include="Data\Shaders\BuiltIn">
       <UniqueIdentifier>{c530b554-6f81-44e0-a06b-325add6d995e}</UniqueIdentifier>
     </Filter>
-    <Filter Include="Shaders\Landscape">
+    <Filter Include="Data\Shaders\Landscape">
       <UniqueIdentifier>{97475382-4e1f-41c5-b4ae-9a3de4b3f41c}</UniqueIdentifier>
     </Filter>
-    <Filter Include="contrib\OpenEXR.IlmBase">
-      <UniqueIdentifier>{e17ee7bd-5f85-46b3-accc-5d9d0c3b3906}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="contrib\OpenEXR.IlmBase\Half">
-      <UniqueIdentifier>{748f7c0c-5ea4-489b-9411-0f3b6d5a472e}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="contrib\stb">
-      <UniqueIdentifier>{fd0ae413-da35-4af2-91f8-3260f3b361a3}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Shaders\VulkanStub">
+    <Filter Include="Data\Shaders\VulkanStub">
       <UniqueIdentifier>{d4bc7358-0a51-400f-9e54-09abb173c9f4}</UniqueIdentifier>
     </Filter>
-    <Filter Include="RenderAPI">
-      <UniqueIdentifier>{d2ab194a-b7b9-4605-926c-582ab517df0e}</UniqueIdentifier>
+    <Filter Include="src">
+      <UniqueIdentifier>{01c52aef-2724-478e-a6b2-2d6742568292}</UniqueIdentifier>
     </Filter>
-    <Filter Include="RenderAPI\DX11">
-      <UniqueIdentifier>{2ff26b14-8236-41f3-85de-31b45a6cc297}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="RenderAPI\DX11\Buffer">
-      <UniqueIdentifier>{b3822c0d-5064-4951-857a-27314b0e4228}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="RenderAPI\DX11\State">
-      <UniqueIdentifier>{1a31702d-8173-48b3-99c5-7d2a6bf743d7}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="RenderAPI\DX11\Texture">
-      <UniqueIdentifier>{4e0a98f8-d615-4adf-a52f-aaaf13cbf042}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="RenderAPI\Vulkan">
-      <UniqueIdentifier>{a1774ee7-9967-4446-a236-472ef83187d8}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="RenderAPI\Vulkan\Abstractions">
-      <UniqueIdentifier>{98a0a326-86d0-4348-bc42-7edbe5debd02}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="RenderAPI\Vulkan\DeviceTypes">
-      <UniqueIdentifier>{ef82aa2a-c368-44b6-9bc5-dfe671a65dc3}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="RenderAPI\Vulkan\glslang">
-      <UniqueIdentifier>{2b32d405-dca2-4c97-92bc-386421163a06}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Renderer">
-      <UniqueIdentifier>{8b804739-42d8-402d-af32-39619c5c4390}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="RenderAPI\Base">
-      <UniqueIdentifier>{57094733-836d-4953-a21b-3ee1a24ee19d}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="RenderAPI\Base\Buffer">
-      <UniqueIdentifier>{3043ea47-e711-42eb-8c56-b31281231070}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="RenderAPI\Base\Shader">
-      <UniqueIdentifier>{8a1f5183-ea82-4332-b383-b4fb76f8c50d}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="RenderAPI\Base\State">
-      <UniqueIdentifier>{df476448-6559-4de4-9697-62a6fe90c3ec}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Renderer\Camera">
-      <UniqueIdentifier>{b90e9aaa-8ab7-4b36-b6c4-0424a377c300}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Renderer\Feature">
-      <UniqueIdentifier>{a6086f20-7ac0-40a3-b695-50bcc2a813fa}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Renderer\Landscape">
-      <UniqueIdentifier>{2dd0fbc1-0aa3-4f6d-8bcc-c4b2b321a2d6}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Renderer\Loader">
-      <UniqueIdentifier>{17a4c03c-abd3-4f70-9773-772e25e06a45}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Renderer\Material">
-      <UniqueIdentifier>{7440c5fd-92a2-4606-903f-917c2821a714}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Maths">
+    <Filter Include="src\Maths">
       <UniqueIdentifier>{e32ec5a9-da96-4156-bc2b-99628d31c4f3}</UniqueIdentifier>
     </Filter>
-    <Filter Include="Renderer\Mesh">
-      <UniqueIdentifier>{9f3cdd80-53b8-4d5b-83ee-4cc23cf102aa}</UniqueIdentifier>
+    <Filter Include="src\contrib">
+      <UniqueIdentifier>{227ad6a0-2a18-46c6-867e-279549ccdb05}</UniqueIdentifier>
     </Filter>
-    <Filter Include="Renderer\Resources">
-      <UniqueIdentifier>{a3d696f4-a67f-4286-8fbf-c632c281950f}</UniqueIdentifier>
+    <Filter Include="src\contrib\assimp">
+      <UniqueIdentifier>{0a32a06b-1507-4605-899d-2f5bde2c2a85}</UniqueIdentifier>
     </Filter>
-    <Filter Include="Renderer\Scene">
-      <UniqueIdentifier>{9ecfabfa-5c56-408a-9431-1c3cf6190adc}</UniqueIdentifier>
+    <Filter Include="src\contrib\assimp\include">
+      <UniqueIdentifier>{8458c77d-5c20-4027-b5d7-4ec19e3bd79f}</UniqueIdentifier>
     </Filter>
-    <Filter Include="Renderer\SceneObject">
-      <UniqueIdentifier>{b616544a-4142-41c4-95a0-28fd97706933}</UniqueIdentifier>
+    <Filter Include="src\contrib\DirectXTex">
+      <UniqueIdentifier>{cff44be9-1a05-4a7b-a66e-a5fba7755790}</UniqueIdentifier>
     </Filter>
-    <Filter Include="Renderer\View">
-      <UniqueIdentifier>{01e2c0bd-3395-414b-9a56-040205efcf8b}</UniqueIdentifier>
+    <Filter Include="src\contrib\DirectXTex\Src">
+      <UniqueIdentifier>{7d953b16-d6c0-46db-9d36-d2ba1b3cda4d}</UniqueIdentifier>
     </Filter>
-    <Filter Include="Renderer\Camera\Inputs">
-      <UniqueIdentifier>{91dd6c7e-df89-4481-9aeb-763b98c376a8}</UniqueIdentifier>
+    <Filter Include="src\contrib\OpenEXR.IlmBase">
+      <UniqueIdentifier>{e17ee7bd-5f85-46b3-accc-5d9d0c3b3906}</UniqueIdentifier>
     </Filter>
-    <Filter Include="Renderer\Feature\PostProcess">
-      <UniqueIdentifier>{828b2dcb-6478-420a-a277-11d1bdaeeefc}</UniqueIdentifier>
+    <Filter Include="src\contrib\OpenEXR.IlmBase\Half">
+      <UniqueIdentifier>{748f7c0c-5ea4-489b-9411-0f3b6d5a472e}</UniqueIdentifier>
     </Filter>
-    <Filter Include="Renderer\Loader\AssImp">
-      <UniqueIdentifier>{3ad43470-edad-4604-a2f7-aa484a73a66c}</UniqueIdentifier>
+    <Filter Include="src\contrib\stb">
+      <UniqueIdentifier>{fd0ae413-da35-4af2-91f8-3260f3b361a3}</UniqueIdentifier>
     </Filter>
-    <Filter Include="Renderer\Loader\PSK">
-      <UniqueIdentifier>{8ae68a55-5e04-436e-bda0-9ef41ada6980}</UniqueIdentifier>
+    <Filter Include="src\RenderAPI">
+      <UniqueIdentifier>{d2ab194a-b7b9-4605-926c-582ab517df0e}</UniqueIdentifier>
     </Filter>
-    <Filter Include="Renderer\Loader\W2Mesh">
-      <UniqueIdentifier>{51cad4fe-bf0b-41ac-9c44-f2b0f37eba98}</UniqueIdentifier>
+    <Filter Include="src\RenderAPI\DX11">
+      <UniqueIdentifier>{2ff26b14-8236-41f3-85de-31b45a6cc297}</UniqueIdentifier>
     </Filter>
-    <Filter Include="Renderer\Mesh\Animation">
-      <UniqueIdentifier>{b4d4d9a9-f908-46d4-a9ce-d8d8b89dd34f}</UniqueIdentifier>
+    <Filter Include="src\RenderAPI\DX11\Buffer">
+      <UniqueIdentifier>{b3822c0d-5064-4951-857a-27314b0e4228}</UniqueIdentifier>
     </Filter>
-    <Filter Include="Renderer\Mesh\Animation\Instance">
-      <UniqueIdentifier>{1e01ba6c-78b1-4491-8a1a-e8a413c29047}</UniqueIdentifier>
+    <Filter Include="src\RenderAPI\DX11\State">
+      <UniqueIdentifier>{1a31702d-8173-48b3-99c5-7d2a6bf743d7}</UniqueIdentifier>
     </Filter>
-    <Filter Include="Renderer\Scene\Renderer">
-      <UniqueIdentifier>{c9720cfc-6fb2-4c7d-a863-b48a804303cf}</UniqueIdentifier>
+    <Filter Include="src\RenderAPI\DX11\Texture">
+      <UniqueIdentifier>{4e0a98f8-d615-4adf-a52f-aaaf13cbf042}</UniqueIdentifier>
     </Filter>
-    <Filter Include="System">
-      <UniqueIdentifier>{1a0f541d-561a-404e-97a5-b423595000b9}</UniqueIdentifier>
+    <Filter Include="src\RenderAPI\Vulkan">
+      <UniqueIdentifier>{a1774ee7-9967-4446-a236-472ef83187d8}</UniqueIdentifier>
     </Filter>
-    <Filter Include="System\Windows">
-      <UniqueIdentifier>{b19bea20-1463-4172-a52d-19ca41aa0b63}</UniqueIdentifier>
+    <Filter Include="src\RenderAPI\Vulkan\Abstractions">
+      <UniqueIdentifier>{98a0a326-86d0-4348-bc42-7edbe5debd02}</UniqueIdentifier>
     </Filter>
-    <Filter Include="Tweak">
-      <UniqueIdentifier>{72309d18-5411-4462-8248-1ad915fd96e8}</UniqueIdentifier>
+    <Filter Include="src\RenderAPI\Vulkan\DeviceTypes">
+      <UniqueIdentifier>{ef82aa2a-c368-44b6-9bc5-dfe671a65dc3}</UniqueIdentifier>
     </Filter>
-    <Filter Include="Tweak\TweakSystem">
-      <UniqueIdentifier>{136c8e72-4b47-4060-a10d-f24d07e32dbd}</UniqueIdentifier>
+    <Filter Include="src\RenderAPI\Vulkan\glslang">
+      <UniqueIdentifier>{2b32d405-dca2-4c97-92bc-386421163a06}</UniqueIdentifier>
     </Filter>
-    <Filter Include="Tweak\TweakWindow">
-      <UniqueIdentifier>{378f236f-835b-44aa-bebd-e17fc9d1d16b}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="RenderAPI\Base\Material">
-      <UniqueIdentifier>{d35f3929-4f85-4493-b32e-3723ffd2f444}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="RenderAPI\Base\Texture">
-      <UniqueIdentifier>{1e02b625-69c3-48f4-9da1-c47e7adb7e7c}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="RenderAPI\Core">
-      <UniqueIdentifier>{106480a2-7c56-460d-8dea-556c7ebd519b}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="RenderAPI\Core\Camera">
-      <UniqueIdentifier>{15358b3e-d595-4a8e-be22-e27f0a0879d4}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="RenderAPI\Core\Light">
-      <UniqueIdentifier>{2a2b2100-a9b6-43ce-a660-ffe946561534}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="RenderAPI\Core\Debug">
-      <UniqueIdentifier>{843df64e-74d0-4481-a4c1-f00d0cb7a6d5}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="RenderAPI\Core\Debug\Options">
-      <UniqueIdentifier>{6c2fdede-5a03-45ea-8e3b-8c0fed8bdda4}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="RenderAPI\Core\Manager">
-      <UniqueIdentifier>{86d24392-b4fe-4496-bab5-4783566a030a}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="RenderAPI\Vulkan\Components">
+    <Filter Include="src\RenderAPI\Vulkan\Components">
       <UniqueIdentifier>{87ebe145-f131-4db4-aa62-3a80e91fdbbf}</UniqueIdentifier>
     </Filter>
-    <Filter Include="RenderAPI\Vulkan\Components\Types">
+    <Filter Include="src\RenderAPI\Vulkan\Components\Types">
       <UniqueIdentifier>{c4bf5474-972b-4029-b32a-ed5658ab8883}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="src\RenderAPI\Base">
+      <UniqueIdentifier>{57094733-836d-4953-a21b-3ee1a24ee19d}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="src\RenderAPI\Base\Buffer">
+      <UniqueIdentifier>{3043ea47-e711-42eb-8c56-b31281231070}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="src\RenderAPI\Base\Shader">
+      <UniqueIdentifier>{8a1f5183-ea82-4332-b383-b4fb76f8c50d}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="src\RenderAPI\Base\State">
+      <UniqueIdentifier>{df476448-6559-4de4-9697-62a6fe90c3ec}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="src\RenderAPI\Base\Material">
+      <UniqueIdentifier>{d35f3929-4f85-4493-b32e-3723ffd2f444}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="src\RenderAPI\Base\Texture">
+      <UniqueIdentifier>{1e02b625-69c3-48f4-9da1-c47e7adb7e7c}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="src\RenderAPI\Core">
+      <UniqueIdentifier>{106480a2-7c56-460d-8dea-556c7ebd519b}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="src\RenderAPI\Core\Camera">
+      <UniqueIdentifier>{15358b3e-d595-4a8e-be22-e27f0a0879d4}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="src\RenderAPI\Core\Light">
+      <UniqueIdentifier>{2a2b2100-a9b6-43ce-a660-ffe946561534}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="src\RenderAPI\Core\Debug">
+      <UniqueIdentifier>{843df64e-74d0-4481-a4c1-f00d0cb7a6d5}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="src\RenderAPI\Core\Debug\Options">
+      <UniqueIdentifier>{6c2fdede-5a03-45ea-8e3b-8c0fed8bdda4}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="src\RenderAPI\Core\Manager">
+      <UniqueIdentifier>{86d24392-b4fe-4496-bab5-4783566a030a}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="src\Renderer">
+      <UniqueIdentifier>{8b804739-42d8-402d-af32-39619c5c4390}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="src\Renderer\Camera">
+      <UniqueIdentifier>{b90e9aaa-8ab7-4b36-b6c4-0424a377c300}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="src\Renderer\Camera\Inputs">
+      <UniqueIdentifier>{91dd6c7e-df89-4481-9aeb-763b98c376a8}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="src\Renderer\Feature">
+      <UniqueIdentifier>{a6086f20-7ac0-40a3-b695-50bcc2a813fa}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="src\Renderer\Feature\PostProcess">
+      <UniqueIdentifier>{828b2dcb-6478-420a-a277-11d1bdaeeefc}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="src\Renderer\Landscape">
+      <UniqueIdentifier>{2dd0fbc1-0aa3-4f6d-8bcc-c4b2b321a2d6}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="src\Renderer\Loader">
+      <UniqueIdentifier>{17a4c03c-abd3-4f70-9773-772e25e06a45}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="src\Renderer\Loader\AssImp">
+      <UniqueIdentifier>{3ad43470-edad-4604-a2f7-aa484a73a66c}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="src\Renderer\Loader\PSK">
+      <UniqueIdentifier>{8ae68a55-5e04-436e-bda0-9ef41ada6980}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="src\Renderer\Loader\W2Mesh">
+      <UniqueIdentifier>{51cad4fe-bf0b-41ac-9c44-f2b0f37eba98}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="src\Renderer\Material">
+      <UniqueIdentifier>{7440c5fd-92a2-4606-903f-917c2821a714}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="src\Renderer\Mesh">
+      <UniqueIdentifier>{9f3cdd80-53b8-4d5b-83ee-4cc23cf102aa}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="src\Renderer\Mesh\Animation">
+      <UniqueIdentifier>{b4d4d9a9-f908-46d4-a9ce-d8d8b89dd34f}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="src\Renderer\Mesh\Animation\Instance">
+      <UniqueIdentifier>{1e01ba6c-78b1-4491-8a1a-e8a413c29047}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="src\Renderer\Resources">
+      <UniqueIdentifier>{a3d696f4-a67f-4286-8fbf-c632c281950f}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="src\Renderer\Scene">
+      <UniqueIdentifier>{9ecfabfa-5c56-408a-9431-1c3cf6190adc}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="src\Renderer\Scene\Renderer">
+      <UniqueIdentifier>{c9720cfc-6fb2-4c7d-a863-b48a804303cf}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="src\Renderer\SceneObject">
+      <UniqueIdentifier>{b616544a-4142-41c4-95a0-28fd97706933}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="src\Renderer\View">
+      <UniqueIdentifier>{01e2c0bd-3395-414b-9a56-040205efcf8b}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="src\System">
+      <UniqueIdentifier>{1a0f541d-561a-404e-97a5-b423595000b9}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="src\System\Windows">
+      <UniqueIdentifier>{b19bea20-1463-4172-a52d-19ca41aa0b63}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="src\Tweak">
+      <UniqueIdentifier>{72309d18-5411-4462-8248-1ad915fd96e8}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="src\Tweak\TweakSystem">
+      <UniqueIdentifier>{136c8e72-4b47-4060-a10d-f24d07e32dbd}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="src\Tweak\TweakWindow">
+      <UniqueIdentifier>{378f236f-835b-44aa-bebd-e17fc9d1d16b}</UniqueIdentifier>
     </Filter>
   </ItemGroup>
   <ItemGroup>
     <Text Include="ReadMe.txt" />
     <Text Include="src\contrib\assimp\readme.txt">
-      <Filter>contrib\assimp</Filter>
+      <Filter>src\contrib\assimp</Filter>
     </Text>
+    <Text Include="ToDo.txt" />
+    <Text Include="ReadMeVulkan.txt" />
   </ItemGroup>
   <ItemGroup>
     <ResourceCompile Include="render.rc">
-      <Filter>Resource Files</Filter>
+      <Filter>clag\Resource Files</Filter>
     </ResourceCompile>
   </ItemGroup>
   <ItemGroup>
     <Image Include="small.ico">
-      <Filter>Resource Files</Filter>
+      <Filter>clag\Resource Files</Filter>
     </Image>
     <Image Include="render.ico">
-      <Filter>Resource Files</Filter>
+      <Filter>clag\Resource Files</Filter>
     </Image>
     <Image Include="TweakChecked.bmp">
-      <Filter>Resource Files</Filter>
+      <Filter>clag\Resource Files</Filter>
     </Image>
     <Image Include="TweakUnchecked.bmp">
-      <Filter>Resource Files</Filter>
+      <Filter>clag\Resource Files</Filter>
     </Image>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="src\contrib\DirectXTex\src\WICTextureLoader.cpp">
-      <Filter>contrib\DirectXTex\Src</Filter>
+      <Filter>src\contrib\DirectXTex\Src</Filter>
     </ClCompile>
     <ClCompile Include="src\contrib\DirectXTex\src\DirectXTexTGA.cpp">
-      <Filter>contrib\DirectXTex\Src</Filter>
+      <Filter>src\contrib\DirectXTex\Src</Filter>
     </ClCompile>
     <ClCompile Include="src\contrib\DirectXTex\src\DirectXTexUtil.cpp">
-      <Filter>contrib\DirectXTex\Src</Filter>
+      <Filter>src\contrib\DirectXTex\Src</Filter>
     </ClCompile>
     <ClCompile Include="src\contrib\DirectXTex\src\DirectXTexImage.cpp">
-      <Filter>contrib\DirectXTex\Src</Filter>
+      <Filter>src\contrib\DirectXTex\Src</Filter>
     </ClCompile>
     <ClCompile Include="src\contrib\DirectXTex\src\DirectXTexConvert.cpp">
-      <Filter>contrib\DirectXTex\Src</Filter>
+      <Filter>src\contrib\DirectXTex\Src</Filter>
     </ClCompile>
     <ClCompile Include="src\contrib\DirectXTex\src\DirectXTexMipmaps.cpp">
-      <Filter>contrib\DirectXTex\Src</Filter>
+      <Filter>src\contrib\DirectXTex\Src</Filter>
     </ClCompile>
     <ClCompile Include="src\contrib\DirectXTex\src\DirectXTexCompress.cpp">
-      <Filter>contrib\DirectXTex\Src</Filter>
+      <Filter>src\contrib\DirectXTex\Src</Filter>
     </ClCompile>
     <ClCompile Include="src\contrib\DirectXTex\src\BC.cpp">
-      <Filter>contrib\DirectXTex\Src</Filter>
+      <Filter>src\contrib\DirectXTex\Src</Filter>
     </ClCompile>
     <ClCompile Include="src\contrib\DirectXTex\src\BC4BC5.cpp">
-      <Filter>contrib\DirectXTex\Src</Filter>
+      <Filter>src\contrib\DirectXTex\Src</Filter>
     </ClCompile>
     <ClCompile Include="src\contrib\DirectXTex\src\BC6HBC7.cpp">
-      <Filter>contrib\DirectXTex\Src</Filter>
+      <Filter>src\contrib\DirectXTex\Src</Filter>
     </ClCompile>
     <ClCompile Include="src\stdafx.cpp">
       <Filter>clag\very</Filter>
     </ClCompile>
     <ClCompile Include="src\contrib\DirectXTex\src\DirectXTexDDS.cpp">
-      <Filter>contrib\DirectXTex\Src</Filter>
+      <Filter>src\contrib\DirectXTex\Src</Filter>
     </ClCompile>
-    <ClCompile Include="src\render.cpp" />
     <ClCompile Include="src\contrib\OpenEXR.IlmBase\Half\half.cpp">
-      <Filter>contrib\OpenEXR.IlmBase\Half</Filter>
+      <Filter>src\contrib\OpenEXR.IlmBase\Half</Filter>
     </ClCompile>
     <ClCompile Include="src\contrib\OpenEXR.IlmBase\Half\toFloat.cpp">
-      <Filter>contrib\OpenEXR.IlmBase\Half</Filter>
+      <Filter>src\contrib\OpenEXR.IlmBase\Half</Filter>
     </ClCompile>
     <ClCompile Include="src\RenderAPI\DX11\Device_DX11.cpp">
-      <Filter>RenderAPI\DX11</Filter>
+      <Filter>src\RenderAPI\DX11</Filter>
     </ClCompile>
     <ClCompile Include="src\RenderAPI\Vulkan\Abstractions\Buffer.cpp">
-      <Filter>RenderAPI\Vulkan\Abstractions</Filter>
+      <Filter>src\RenderAPI\Vulkan\Abstractions</Filter>
     </ClCompile>
     <ClCompile Include="src\RenderAPI\Vulkan\Abstractions\Callstack.cpp">
-      <Filter>RenderAPI\Vulkan\Abstractions</Filter>
+      <Filter>src\RenderAPI\Vulkan\Abstractions</Filter>
     </ClCompile>
     <ClCompile Include="src\RenderAPI\Vulkan\Abstractions\Image.cpp">
-      <Filter>RenderAPI\Vulkan\Abstractions</Filter>
+      <Filter>src\RenderAPI\Vulkan\Abstractions</Filter>
     </ClCompile>
     <ClCompile Include="src\RenderAPI\Vulkan\Abstractions\Instance.cpp">
-      <Filter>RenderAPI\Vulkan\Abstractions</Filter>
+      <Filter>src\RenderAPI\Vulkan\Abstractions</Filter>
     </ClCompile>
     <ClCompile Include="src\RenderAPI\Vulkan\Abstractions\LogicalDevice.cpp">
-      <Filter>RenderAPI\Vulkan\Abstractions</Filter>
+      <Filter>src\RenderAPI\Vulkan\Abstractions</Filter>
     </ClCompile>
     <ClCompile Include="src\RenderAPI\Vulkan\Abstractions\PhysicalDevice.cpp">
-      <Filter>RenderAPI\Vulkan\Abstractions</Filter>
+      <Filter>src\RenderAPI\Vulkan\Abstractions</Filter>
     </ClCompile>
     <ClCompile Include="src\RenderAPI\Vulkan\Abstractions\SwapChain.cpp">
-      <Filter>RenderAPI\Vulkan\Abstractions</Filter>
+      <Filter>src\RenderAPI\Vulkan\Abstractions</Filter>
     </ClCompile>
     <ClCompile Include="src\RenderAPI\Vulkan\Abstractions\WindowSurface.cpp">
-      <Filter>RenderAPI\Vulkan\Abstractions</Filter>
+      <Filter>src\RenderAPI\Vulkan\Abstractions</Filter>
     </ClCompile>
     <ClCompile Include="src\RenderAPI\Vulkan\glslang\GLSLangCompiler.cpp">
-      <Filter>RenderAPI\Vulkan\glslang</Filter>
+      <Filter>src\RenderAPI\Vulkan\glslang</Filter>
     </ClCompile>
     <ClCompile Include="src\RenderAPI\Vulkan\Device_Vulkan.cpp">
-      <Filter>RenderAPI\Vulkan</Filter>
+      <Filter>src\RenderAPI\Vulkan</Filter>
     </ClCompile>
     <ClCompile Include="src\RenderAPI\DeviceCommon.cpp">
-      <Filter>RenderAPI</Filter>
+      <Filter>src\RenderAPI</Filter>
     </ClCompile>
     <ClCompile Include="src\RenderAPI\Base\Buffer\VertexLayoutSetup.cpp">
-      <Filter>RenderAPI\Base\Buffer</Filter>
+      <Filter>src\RenderAPI\Base\Buffer</Filter>
     </ClCompile>
     <ClCompile Include="src\RenderAPI\Base\Shader\ShaderCodeSetup.cpp">
-      <Filter>RenderAPI\Base\Shader</Filter>
+      <Filter>src\RenderAPI\Base\Shader</Filter>
     </ClCompile>
     <ClCompile Include="src\Renderer\Camera\CameraInput.cpp">
-      <Filter>Renderer\Camera</Filter>
+      <Filter>src\Renderer\Camera</Filter>
     </ClCompile>
     <ClCompile Include="src\Renderer\Camera\Inputs\FlyCameraInput.cpp">
-      <Filter>Renderer\Camera\Inputs</Filter>
+      <Filter>src\Renderer\Camera\Inputs</Filter>
     </ClCompile>
     <ClCompile Include="src\Renderer\Camera\Inputs\OrbitCameraInput.cpp">
-      <Filter>Renderer\Camera\Inputs</Filter>
+      <Filter>src\Renderer\Camera\Inputs</Filter>
     </ClCompile>
     <ClCompile Include="src\Renderer\Feature\DeferredLighting.cpp">
-      <Filter>Renderer\Feature</Filter>
+      <Filter>src\Renderer\Feature</Filter>
     </ClCompile>
     <ClCompile Include="src\Renderer\Feature\FullScreenEffect.cpp">
-      <Filter>Renderer\Feature</Filter>
+      <Filter>src\Renderer\Feature</Filter>
     </ClCompile>
     <ClCompile Include="src\Renderer\Feature\PostProcess\AntiAlias.cpp">
-      <Filter>Renderer\Feature\PostProcess</Filter>
+      <Filter>src\Renderer\Feature\PostProcess</Filter>
     </ClCompile>
     <ClCompile Include="src\Renderer\Feature\PostProcess\Bloom.cpp">
-      <Filter>Renderer\Feature\PostProcess</Filter>
+      <Filter>src\Renderer\Feature\PostProcess</Filter>
     </ClCompile>
     <ClCompile Include="src\Renderer\Feature\PostProcess\ChromaticShift.cpp">
-      <Filter>Renderer\Feature\PostProcess</Filter>
+      <Filter>src\Renderer\Feature\PostProcess</Filter>
     </ClCompile>
     <ClCompile Include="src\Renderer\Feature\PostProcess\GodRays.cpp">
-      <Filter>Renderer\Feature\PostProcess</Filter>
+      <Filter>src\Renderer\Feature\PostProcess</Filter>
     </ClCompile>
     <ClCompile Include="src\Renderer\Feature\PostProcess\PostProcess.cpp">
-      <Filter>Renderer\Feature\PostProcess</Filter>
+      <Filter>src\Renderer\Feature\PostProcess</Filter>
     </ClCompile>
     <ClCompile Include="src\Renderer\Feature\PostProcess\PostProcessStack.cpp">
-      <Filter>Renderer\Feature\PostProcess</Filter>
+      <Filter>src\Renderer\Feature\PostProcess</Filter>
     </ClCompile>
     <ClCompile Include="src\Renderer\Feature\PostProcess\SSAO.cpp">
-      <Filter>Renderer\Feature\PostProcess</Filter>
+      <Filter>src\Renderer\Feature\PostProcess</Filter>
     </ClCompile>
     <ClCompile Include="src\Renderer\Feature\PostProcess\ToneMap.cpp">
-      <Filter>Renderer\Feature\PostProcess</Filter>
+      <Filter>src\Renderer\Feature\PostProcess</Filter>
     </ClCompile>
     <ClCompile Include="src\Renderer\Feature\PostProcess\ToonOutline.cpp">
-      <Filter>Renderer\Feature\PostProcess</Filter>
+      <Filter>src\Renderer\Feature\PostProcess</Filter>
     </ClCompile>
     <ClCompile Include="src\Renderer\Feature\PostProcess\ToonShading.cpp">
-      <Filter>Renderer\Feature\PostProcess</Filter>
+      <Filter>src\Renderer\Feature\PostProcess</Filter>
     </ClCompile>
     <ClCompile Include="src\Renderer\Landscape\LandscapeSceneObject.cpp">
-      <Filter>Renderer\Landscape</Filter>
+      <Filter>src\Renderer\Landscape</Filter>
     </ClCompile>
     <ClCompile Include="src\Renderer\Landscape\Terrain.cpp">
-      <Filter>Renderer\Landscape</Filter>
+      <Filter>src\Renderer\Landscape</Filter>
     </ClCompile>
     <ClCompile Include="src\Renderer\Landscape\Water.cpp">
-      <Filter>Renderer\Landscape</Filter>
+      <Filter>src\Renderer\Landscape</Filter>
     </ClCompile>
     <ClCompile Include="src\Renderer\Loader\AssImp\AssImpAnimationLoader.cpp">
-      <Filter>Renderer\Loader\AssImp</Filter>
+      <Filter>src\Renderer\Loader\AssImp</Filter>
     </ClCompile>
     <ClCompile Include="src\Renderer\Loader\AssImp\AssImpHelper.cpp">
-      <Filter>Renderer\Loader\AssImp</Filter>
+      <Filter>src\Renderer\Loader\AssImp</Filter>
     </ClCompile>
     <ClCompile Include="src\Renderer\Loader\AssImp\AssImpLightLoader.cpp">
-      <Filter>Renderer\Loader\AssImp</Filter>
+      <Filter>src\Renderer\Loader\AssImp</Filter>
     </ClCompile>
     <ClCompile Include="src\Renderer\Loader\AssImp\AssImpLoaderHacks.cpp">
-      <Filter>Renderer\Loader\AssImp</Filter>
+      <Filter>src\Renderer\Loader\AssImp</Filter>
     </ClCompile>
     <ClCompile Include="src\Renderer\Loader\AssImp\AssImpMaterialLoader.cpp">
-      <Filter>Renderer\Loader\AssImp</Filter>
+      <Filter>src\Renderer\Loader\AssImp</Filter>
     </ClCompile>
     <ClCompile Include="src\Renderer\Loader\AssImp\AssImpMeshLoader.cpp">
-      <Filter>Renderer\Loader\AssImp</Filter>
+      <Filter>src\Renderer\Loader\AssImp</Filter>
     </ClCompile>
     <ClCompile Include="src\Renderer\Loader\AssImp\AssImpSceneLoader.cpp">
-      <Filter>Renderer\Loader\AssImp</Filter>
+      <Filter>src\Renderer\Loader\AssImp</Filter>
     </ClCompile>
     <ClCompile Include="src\Renderer\Loader\AssImp\AssImpSkinnedSkeletonLoader.cpp">
-      <Filter>Renderer\Loader\AssImp</Filter>
+      <Filter>src\Renderer\Loader\AssImp</Filter>
     </ClCompile>
     <ClCompile Include="src\Renderer\Loader\PSK\PSKLoader.cpp">
-      <Filter>Renderer\Loader\PSK</Filter>
+      <Filter>src\Renderer\Loader\PSK</Filter>
     </ClCompile>
     <ClCompile Include="src\Renderer\Loader\W2Mesh\W2MeshCommon.cpp">
-      <Filter>Renderer\Loader\W2Mesh</Filter>
+      <Filter>src\Renderer\Loader\W2Mesh</Filter>
     </ClCompile>
     <ClCompile Include="src\Renderer\Loader\W2Mesh\W2MeshLoader.cpp">
-      <Filter>Renderer\Loader\W2Mesh</Filter>
+      <Filter>src\Renderer\Loader\W2Mesh</Filter>
     </ClCompile>
     <ClCompile Include="src\Renderer\Loader\W2Mesh\W2MeshMaterial.cpp">
-      <Filter>Renderer\Loader\W2Mesh</Filter>
+      <Filter>src\Renderer\Loader\W2Mesh</Filter>
     </ClCompile>
     <ClCompile Include="src\Renderer\Loader\W2Mesh\W2MeshMesh.cpp">
-      <Filter>Renderer\Loader\W2Mesh</Filter>
+      <Filter>src\Renderer\Loader\W2Mesh</Filter>
     </ClCompile>
     <ClCompile Include="src\Renderer\Loader\W2Mesh\W2MeshSkeleton.cpp">
-      <Filter>Renderer\Loader\W2Mesh</Filter>
+      <Filter>src\Renderer\Loader\W2Mesh</Filter>
     </ClCompile>
     <ClCompile Include="src\Renderer\Loader\W2Mesh\W2MeshXBM.cpp">
-      <Filter>Renderer\Loader\W2Mesh</Filter>
+      <Filter>src\Renderer\Loader\W2Mesh</Filter>
     </ClCompile>
     <ClCompile Include="src\Renderer\Mesh\Mesh.cpp">
-      <Filter>Renderer\Mesh</Filter>
+      <Filter>src\Renderer\Mesh</Filter>
     </ClCompile>
     <ClCompile Include="src\Renderer\Mesh\UnitSphere.cpp">
-      <Filter>Renderer\Mesh</Filter>
+      <Filter>src\Renderer\Mesh</Filter>
     </ClCompile>
     <ClCompile Include="src\Renderer\Mesh\Animation\Instance\MeshAnimator.cpp">
-      <Filter>Renderer\Mesh\Animation\Instance</Filter>
+      <Filter>src\Renderer\Mesh\Animation\Instance</Filter>
     </ClCompile>
     <ClCompile Include="src\Renderer\Mesh\Animation\Animation.cpp">
-      <Filter>Renderer\Mesh\Animation</Filter>
+      <Filter>src\Renderer\Mesh\Animation</Filter>
     </ClCompile>
     <ClCompile Include="src\Renderer\Mesh\Animation\AnimationChannel.cpp">
-      <Filter>Renderer\Mesh\Animation</Filter>
+      <Filter>src\Renderer\Mesh\Animation</Filter>
     </ClCompile>
     <ClCompile Include="src\Renderer\Mesh\Animation\AnimationSet.cpp">
-      <Filter>Renderer\Mesh\Animation</Filter>
+      <Filter>src\Renderer\Mesh\Animation</Filter>
     </ClCompile>
     <ClCompile Include="src\Renderer\Mesh\Animation\Skeleton.cpp">
-      <Filter>Renderer\Mesh\Animation</Filter>
+      <Filter>src\Renderer\Mesh\Animation</Filter>
     </ClCompile>
     <ClCompile Include="src\Renderer\Mesh\Animation\SkeletonBone.cpp">
-      <Filter>Renderer\Mesh\Animation</Filter>
+      <Filter>src\Renderer\Mesh\Animation</Filter>
     </ClCompile>
     <ClCompile Include="src\Renderer\Resources\ResourceParams.cpp">
-      <Filter>Renderer\Resources</Filter>
+      <Filter>src\Renderer\Resources</Filter>
     </ClCompile>
     <ClCompile Include="src\Renderer\Resources\Resources.cpp">
-      <Filter>Renderer\Resources</Filter>
+      <Filter>src\Renderer\Resources</Filter>
     </ClCompile>
     <ClCompile Include="src\Renderer\Scene\Scene.cpp">
-      <Filter>Renderer\Scene</Filter>
+      <Filter>src\Renderer\Scene</Filter>
     </ClCompile>
     <ClCompile Include="src\Renderer\Scene\SceneRenderPass.cpp">
-      <Filter>Renderer\Scene</Filter>
+      <Filter>src\Renderer\Scene</Filter>
     </ClCompile>
     <ClCompile Include="src\Renderer\Scene\Renderer\FrustumCulledSceneRenderer.cpp">
-      <Filter>Renderer\Scene\Renderer</Filter>
+      <Filter>src\Renderer\Scene\Renderer</Filter>
     </ClCompile>
     <ClCompile Include="src\Renderer\Scene\Renderer\ImmediateSceneRenderer.cpp">
-      <Filter>Renderer\Scene\Renderer</Filter>
+      <Filter>src\Renderer\Scene\Renderer</Filter>
     </ClCompile>
     <ClCompile Include="src\Renderer\SceneObject\LightSceneObject.cpp">
-      <Filter>Renderer\SceneObject</Filter>
+      <Filter>src\Renderer\SceneObject</Filter>
     </ClCompile>
     <ClCompile Include="src\Renderer\SceneObject\MeshSceneObject.cpp">
-      <Filter>Renderer\SceneObject</Filter>
+      <Filter>src\Renderer\SceneObject</Filter>
     </ClCompile>
     <ClCompile Include="src\Renderer\SceneObject\SceneObject.cpp">
-      <Filter>Renderer\SceneObject</Filter>
+      <Filter>src\Renderer\SceneObject</Filter>
     </ClCompile>
     <ClCompile Include="src\Renderer\View\ReflectionView.cpp">
-      <Filter>Renderer\View</Filter>
+      <Filter>src\Renderer\View</Filter>
     </ClCompile>
     <ClCompile Include="src\Renderer\View\View.cpp">
-      <Filter>Renderer\View</Filter>
+      <Filter>src\Renderer\View</Filter>
     </ClCompile>
     <ClCompile Include="src\Renderer\View\ViewLighting.cpp">
-      <Filter>Renderer\View</Filter>
+      <Filter>src\Renderer\View</Filter>
     </ClCompile>
     <ClCompile Include="src\System\Windows\DX8Input.cpp">
-      <Filter>System\Windows</Filter>
+      <Filter>src\System\Windows</Filter>
     </ClCompile>
     <ClCompile Include="src\System\Windows\DX8InputJoystick.cpp">
-      <Filter>System\Windows</Filter>
+      <Filter>src\System\Windows</Filter>
     </ClCompile>
     <ClCompile Include="src\System\Windows\DX8InputKeyboard.cpp">
-      <Filter>System\Windows</Filter>
+      <Filter>src\System\Windows</Filter>
     </ClCompile>
     <ClCompile Include="src\System\Windows\DX8InputMouse.cpp">
-      <Filter>System\Windows</Filter>
+      <Filter>src\System\Windows</Filter>
     </ClCompile>
     <ClCompile Include="src\System\Windows\FileSystem.cpp">
-      <Filter>System\Windows</Filter>
+      <Filter>src\System\Windows</Filter>
     </ClCompile>
     <ClCompile Include="src\System\Windows\Timer.cpp">
-      <Filter>System\Windows</Filter>
+      <Filter>src\System\Windows</Filter>
     </ClCompile>
     <ClCompile Include="src\System\Windows\WindowsLog.cpp">
-      <Filter>System\Windows</Filter>
+      <Filter>src\System\Windows</Filter>
     </ClCompile>
     <ClCompile Include="src\Tweak\TweakClass.cpp">
-      <Filter>Tweak</Filter>
+      <Filter>src\Tweak</Filter>
     </ClCompile>
     <ClCompile Include="src\Tweak\TweakWindow\TweakControl.cpp">
-      <Filter>Tweak\TweakWindow</Filter>
+      <Filter>src\Tweak\TweakWindow</Filter>
     </ClCompile>
     <ClCompile Include="src\Tweak\TweakWindow\TweakControlBool.cpp">
-      <Filter>Tweak\TweakWindow</Filter>
+      <Filter>src\Tweak\TweakWindow</Filter>
     </ClCompile>
     <ClCompile Include="src\Tweak\TweakWindow\TweakControlCallback.cpp">
-      <Filter>Tweak\TweakWindow</Filter>
+      <Filter>src\Tweak\TweakWindow</Filter>
     </ClCompile>
     <ClCompile Include="src\Tweak\TweakWindow\TweakControlFloat.cpp">
-      <Filter>Tweak\TweakWindow</Filter>
+      <Filter>src\Tweak\TweakWindow</Filter>
     </ClCompile>
     <ClCompile Include="src\Tweak\TweakWindow\TweakControlRangedFloat.cpp">
-      <Filter>Tweak\TweakWindow</Filter>
+      <Filter>src\Tweak\TweakWindow</Filter>
     </ClCompile>
     <ClCompile Include="src\Tweak\TweakWindow\TweakGroup.cpp">
-      <Filter>Tweak\TweakWindow</Filter>
+      <Filter>src\Tweak\TweakWindow</Filter>
     </ClCompile>
     <ClCompile Include="src\Tweak\TweakWindow\TweakWindow.cpp">
-      <Filter>Tweak\TweakWindow</Filter>
+      <Filter>src\Tweak\TweakWindow</Filter>
     </ClCompile>
     <ClCompile Include="src\Tweak\TweakSystem\TweakSystem.cpp">
-      <Filter>Tweak\TweakSystem</Filter>
+      <Filter>src\Tweak\TweakSystem</Filter>
     </ClCompile>
     <ClCompile Include="src\Tweak\TweakSystem\TweakVar.cpp">
-      <Filter>Tweak\TweakSystem</Filter>
+      <Filter>src\Tweak\TweakSystem</Filter>
     </ClCompile>
     <ClCompile Include="src\RenderAPI\Base\Material\Material.cpp">
-      <Filter>RenderAPI\Base\Material</Filter>
+      <Filter>src\RenderAPI\Base\Material</Filter>
     </ClCompile>
     <ClCompile Include="src\RenderAPI\Base\Material\MaterialSlot.cpp">
-      <Filter>RenderAPI\Base\Material</Filter>
+      <Filter>src\RenderAPI\Base\Material</Filter>
     </ClCompile>
     <ClCompile Include="src\RenderAPI\Base\Texture\Texture.cpp">
-      <Filter>RenderAPI\Base\Texture</Filter>
+      <Filter>src\RenderAPI\Base\Texture</Filter>
     </ClCompile>
     <ClCompile Include="src\RenderAPI\Base\Texture\TextureSetup.cpp">
-      <Filter>RenderAPI\Base\Texture</Filter>
+      <Filter>src\RenderAPI\Base\Texture</Filter>
     </ClCompile>
     <ClCompile Include="src\RenderAPI\Core\Camera\Camera.cpp">
-      <Filter>RenderAPI\Core\Camera</Filter>
+      <Filter>src\RenderAPI\Core\Camera</Filter>
     </ClCompile>
     <ClCompile Include="src\RenderAPI\Core\Camera\Frustum.cpp">
-      <Filter>RenderAPI\Core\Camera</Filter>
+      <Filter>src\RenderAPI\Core\Camera</Filter>
     </ClCompile>
     <ClCompile Include="src\RenderAPI\Core\Debug\Line.cpp">
-      <Filter>RenderAPI\Core\Debug</Filter>
+      <Filter>src\RenderAPI\Core\Debug</Filter>
     </ClCompile>
     <ClCompile Include="src\RenderAPI\Core\Debug\Locators.cpp">
-      <Filter>RenderAPI\Core\Debug</Filter>
+      <Filter>src\RenderAPI\Core\Debug</Filter>
     </ClCompile>
     <ClCompile Include="src\RenderAPI\Core\Debug\Sphere.cpp">
-      <Filter>RenderAPI\Core\Debug</Filter>
+      <Filter>src\RenderAPI\Core\Debug</Filter>
     </ClCompile>
     <ClCompile Include="src\RenderAPI\Core\Debug\Text.cpp">
-      <Filter>RenderAPI\Core\Debug</Filter>
+      <Filter>src\RenderAPI\Core\Debug</Filter>
     </ClCompile>
     <ClCompile Include="src\RenderAPI\Core\Manager\MaterialManager.cpp">
-      <Filter>RenderAPI\Core\Manager</Filter>
+      <Filter>src\RenderAPI\Core\Manager</Filter>
     </ClCompile>
     <ClCompile Include="src\RenderAPI\Core\Manager\TextureManager.cpp">
-      <Filter>RenderAPI\Core\Manager</Filter>
+      <Filter>src\RenderAPI\Core\Manager</Filter>
     </ClCompile>
     <ClCompile Include="src\RenderAPI\Vulkan\Components\Device_VulkanBuffer.cpp">
-      <Filter>RenderAPI\Vulkan\Components</Filter>
+      <Filter>src\RenderAPI\Vulkan\Components</Filter>
     </ClCompile>
     <ClCompile Include="src\RenderAPI\Vulkan\Components\Device_VulkanDraw.cpp">
-      <Filter>RenderAPI\Vulkan\Components</Filter>
+      <Filter>src\RenderAPI\Vulkan\Components</Filter>
     </ClCompile>
     <ClCompile Include="src\RenderAPI\Vulkan\Components\Device_VulkanLights.cpp">
-      <Filter>RenderAPI\Vulkan\Components</Filter>
+      <Filter>src\RenderAPI\Vulkan\Components</Filter>
     </ClCompile>
     <ClCompile Include="src\RenderAPI\Vulkan\Components\Device_VulkanMaterial.cpp">
-      <Filter>RenderAPI\Vulkan\Components</Filter>
+      <Filter>src\RenderAPI\Vulkan\Components</Filter>
     </ClCompile>
     <ClCompile Include="src\RenderAPI\Vulkan\Components\Device_VulkanPipeline.cpp">
-      <Filter>RenderAPI\Vulkan\Components</Filter>
+      <Filter>src\RenderAPI\Vulkan\Components</Filter>
     </ClCompile>
     <ClCompile Include="src\RenderAPI\Vulkan\Components\Device_VulkanTexture.cpp">
-      <Filter>RenderAPI\Vulkan\Components</Filter>
+      <Filter>src\RenderAPI\Vulkan\Components</Filter>
     </ClCompile>
     <ClCompile Include="src\RenderAPI\Vulkan\Components\Device_VulkcanMatrix.cpp">
-      <Filter>RenderAPI\Vulkan\Components</Filter>
+      <Filter>src\RenderAPI\Vulkan\Components</Filter>
     </ClCompile>
     <ClCompile Include="src\RenderAPI\Vulkan\Components\Device_VulkanStub.cpp">
-      <Filter>RenderAPI\Vulkan\Components</Filter>
+      <Filter>src\RenderAPI\Vulkan\Components</Filter>
     </ClCompile>
     <ClCompile Include="src\RenderAPI\Vulkan\Components\Device_VulkanCompile.cpp">
-      <Filter>RenderAPI\Vulkan\Components</Filter>
+      <Filter>src\RenderAPI\Vulkan\Components</Filter>
+    </ClCompile>
+    <ClCompile Include="src\render.cpp">
+      <Filter>src</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="src\contrib\assimp\include\ai_assert.h">
-      <Filter>contrib\assimp\include</Filter>
+      <Filter>src\contrib\assimp\include</Filter>
     </ClInclude>
     <ClInclude Include="src\contrib\assimp\include\anim.h">
-      <Filter>contrib\assimp\include</Filter>
+      <Filter>src\contrib\assimp\include</Filter>
     </ClInclude>
     <ClInclude Include="src\contrib\assimp\include\camera.h">
-      <Filter>contrib\assimp\include</Filter>
+      <Filter>src\contrib\assimp\include</Filter>
     </ClInclude>
     <ClInclude Include="src\contrib\assimp\include\cexport.h">
-      <Filter>contrib\assimp\include</Filter>
+      <Filter>src\contrib\assimp\include</Filter>
     </ClInclude>
     <ClInclude Include="src\contrib\assimp\include\cfileio.h">
-      <Filter>contrib\assimp\include</Filter>
+      <Filter>src\contrib\assimp\include</Filter>
     </ClInclude>
     <ClInclude Include="src\contrib\assimp\include\cimport.h">
-      <Filter>contrib\assimp\include</Filter>
+      <Filter>src\contrib\assimp\include</Filter>
     </ClInclude>
     <ClInclude Include="src\contrib\assimp\include\color4.h">
-      <Filter>contrib\assimp\include</Filter>
+      <Filter>src\contrib\assimp\include</Filter>
     </ClInclude>
     <ClInclude Include="src\contrib\assimp\include\config.h">
-      <Filter>contrib\assimp\include</Filter>
+      <Filter>src\contrib\assimp\include</Filter>
     </ClInclude>
     <ClInclude Include="src\contrib\assimp\include\DefaultLogger.hpp">
-      <Filter>contrib\assimp\include</Filter>
+      <Filter>src\contrib\assimp\include</Filter>
     </ClInclude>
     <ClInclude Include="src\contrib\assimp\include\defs.h">
-      <Filter>contrib\assimp\include</Filter>
+      <Filter>src\contrib\assimp\include</Filter>
     </ClInclude>
     <ClInclude Include="src\contrib\assimp\include\Exporter.hpp">
-      <Filter>contrib\assimp\include</Filter>
+      <Filter>src\contrib\assimp\include</Filter>
     </ClInclude>
     <ClInclude Include="src\contrib\assimp\include\Importer.hpp">
-      <Filter>contrib\assimp\include</Filter>
+      <Filter>src\contrib\assimp\include</Filter>
     </ClInclude>
     <ClInclude Include="src\contrib\assimp\include\importerdesc.h">
-      <Filter>contrib\assimp\include</Filter>
+      <Filter>src\contrib\assimp\include</Filter>
     </ClInclude>
     <ClInclude Include="src\contrib\assimp\include\IOStream.hpp">
-      <Filter>contrib\assimp\include</Filter>
+      <Filter>src\contrib\assimp\include</Filter>
     </ClInclude>
     <ClInclude Include="src\contrib\assimp\include\IOSystem.hpp">
-      <Filter>contrib\assimp\include</Filter>
+      <Filter>src\contrib\assimp\include</Filter>
     </ClInclude>
     <ClInclude Include="src\contrib\assimp\include\light.h">
-      <Filter>contrib\assimp\include</Filter>
+      <Filter>src\contrib\assimp\include</Filter>
     </ClInclude>
     <ClInclude Include="src\contrib\assimp\include\Logger.hpp">
-      <Filter>contrib\assimp\include</Filter>
+      <Filter>src\contrib\assimp\include</Filter>
     </ClInclude>
     <ClInclude Include="src\contrib\assimp\include\LogStream.hpp">
-      <Filter>contrib\assimp\include</Filter>
+      <Filter>src\contrib\assimp\include</Filter>
     </ClInclude>
     <ClInclude Include="src\contrib\assimp\include\material.h">
-      <Filter>contrib\assimp\include</Filter>
+      <Filter>src\contrib\assimp\include</Filter>
     </ClInclude>
     <ClInclude Include="src\contrib\assimp\include\matrix3x3.h">
-      <Filter>contrib\assimp\include</Filter>
+      <Filter>src\contrib\assimp\include</Filter>
     </ClInclude>
     <ClInclude Include="src\contrib\assimp\include\matrix4x4.h">
-      <Filter>contrib\assimp\include</Filter>
+      <Filter>src\contrib\assimp\include</Filter>
     </ClInclude>
     <ClInclude Include="src\contrib\assimp\include\mesh.h">
-      <Filter>contrib\assimp\include</Filter>
+      <Filter>src\contrib\assimp\include</Filter>
     </ClInclude>
     <ClInclude Include="src\contrib\assimp\include\metadata.h">
-      <Filter>contrib\assimp\include</Filter>
+      <Filter>src\contrib\assimp\include</Filter>
     </ClInclude>
     <ClInclude Include="src\contrib\assimp\include\NullLogger.hpp">
-      <Filter>contrib\assimp\include</Filter>
+      <Filter>src\contrib\assimp\include</Filter>
     </ClInclude>
     <ClInclude Include="src\contrib\assimp\include\postprocess.h">
-      <Filter>contrib\assimp\include</Filter>
+      <Filter>src\contrib\assimp\include</Filter>
     </ClInclude>
     <ClInclude Include="src\contrib\assimp\include\ProgressHandler.hpp">
-      <Filter>contrib\assimp\include</Filter>
+      <Filter>src\contrib\assimp\include</Filter>
     </ClInclude>
     <ClInclude Include="src\contrib\assimp\include\quaternion.h">
-      <Filter>contrib\assimp\include</Filter>
+      <Filter>src\contrib\assimp\include</Filter>
     </ClInclude>
     <ClInclude Include="src\contrib\assimp\include\scene.h">
-      <Filter>contrib\assimp\include</Filter>
+      <Filter>src\contrib\assimp\include</Filter>
     </ClInclude>
     <ClInclude Include="src\contrib\assimp\include\texture.h">
-      <Filter>contrib\assimp\include</Filter>
+      <Filter>src\contrib\assimp\include</Filter>
     </ClInclude>
     <ClInclude Include="src\contrib\assimp\include\types.h">
-      <Filter>contrib\assimp\include</Filter>
+      <Filter>src\contrib\assimp\include</Filter>
     </ClInclude>
     <ClInclude Include="src\contrib\assimp\include\vector2.h">
-      <Filter>contrib\assimp\include</Filter>
+      <Filter>src\contrib\assimp\include</Filter>
     </ClInclude>
     <ClInclude Include="src\contrib\assimp\include\vector3.h">
-      <Filter>contrib\assimp\include</Filter>
+      <Filter>src\contrib\assimp\include</Filter>
     </ClInclude>
     <ClInclude Include="src\contrib\assimp\include\version.h">
-      <Filter>contrib\assimp\include</Filter>
+      <Filter>src\contrib\assimp\include</Filter>
     </ClInclude>
     <ClInclude Include="src\contrib\DirectXTex\src\WICTextureLoader.h">
-      <Filter>contrib\DirectXTex\Src</Filter>
+      <Filter>src\contrib\DirectXTex\Src</Filter>
     </ClInclude>
     <ClInclude Include="src\contrib\DirectXTex\src\DirectXTex.h">
-      <Filter>contrib\DirectXTex\Src</Filter>
+      <Filter>src\contrib\DirectXTex\Src</Filter>
     </ClInclude>
     <ClInclude Include="src\contrib\DirectXTex\src\DirectXTexP.h">
-      <Filter>contrib\DirectXTex\Src</Filter>
+      <Filter>src\contrib\DirectXTex\Src</Filter>
     </ClInclude>
     <ClInclude Include="src\contrib\DirectXTex\src\Filters.h">
-      <Filter>contrib\DirectXTex\Src</Filter>
+      <Filter>src\contrib\DirectXTex\Src</Filter>
     </ClInclude>
     <ClInclude Include="src\contrib\DirectXTex\src\BC.h">
-      <Filter>contrib\DirectXTex\Src</Filter>
+      <Filter>src\contrib\DirectXTex\Src</Filter>
     </ClInclude>
     <ClInclude Include="src\render.h">
       <Filter>clag\very</Filter>
@@ -708,642 +718,644 @@
       <Filter>clag\very</Filter>
     </ClInclude>
     <ClInclude Include="src\contrib\DirectXTex\src\DDS.h">
-      <Filter>contrib\DirectXTex\Src</Filter>
+      <Filter>src\contrib\DirectXTex\Src</Filter>
     </ClInclude>
-    <ClInclude Include="resource.h" />
     <ClInclude Include="src\contrib\OpenEXR.IlmBase\Half\half.h">
-      <Filter>contrib\OpenEXR.IlmBase\Half</Filter>
+      <Filter>src\contrib\OpenEXR.IlmBase\Half</Filter>
     </ClInclude>
     <ClInclude Include="src\contrib\OpenEXR.IlmBase\Half\halfExport.h">
-      <Filter>contrib\OpenEXR.IlmBase\Half</Filter>
+      <Filter>src\contrib\OpenEXR.IlmBase\Half</Filter>
     </ClInclude>
     <ClInclude Include="src\contrib\OpenEXR.IlmBase\Half\halfFunction.h">
-      <Filter>contrib\OpenEXR.IlmBase\Half</Filter>
+      <Filter>src\contrib\OpenEXR.IlmBase\Half</Filter>
     </ClInclude>
     <ClInclude Include="src\contrib\OpenEXR.IlmBase\Half\halfLimits.h">
-      <Filter>contrib\OpenEXR.IlmBase\Half</Filter>
+      <Filter>src\contrib\OpenEXR.IlmBase\Half</Filter>
     </ClInclude>
     <ClInclude Include="src\RenderAPI\DX11\DX11Debug.h">
-      <Filter>RenderAPI\DX11</Filter>
+      <Filter>src\RenderAPI\DX11</Filter>
     </ClInclude>
     <ClInclude Include="src\RenderAPI\DX11\DX11Material.h">
-      <Filter>RenderAPI\DX11</Filter>
+      <Filter>src\RenderAPI\DX11</Filter>
     </ClInclude>
     <ClInclude Include="src\RenderAPI\DX11\DX11PipelineState.h">
-      <Filter>RenderAPI\DX11</Filter>
+      <Filter>src\RenderAPI\DX11</Filter>
     </ClInclude>
     <ClInclude Include="src\RenderAPI\DX11\DX11PixelShader.h">
-      <Filter>RenderAPI\DX11</Filter>
+      <Filter>src\RenderAPI\DX11</Filter>
     </ClInclude>
     <ClInclude Include="src\RenderAPI\DX11\DX11ShaderCode.h">
-      <Filter>RenderAPI\DX11</Filter>
+      <Filter>src\RenderAPI\DX11</Filter>
     </ClInclude>
     <ClInclude Include="src\RenderAPI\DX11\DX11VertexLayout.h">
-      <Filter>RenderAPI\DX11</Filter>
+      <Filter>src\RenderAPI\DX11</Filter>
     </ClInclude>
     <ClInclude Include="src\RenderAPI\DX11\DX11VertexShader.h">
-      <Filter>RenderAPI\DX11</Filter>
+      <Filter>src\RenderAPI\DX11</Filter>
     </ClInclude>
     <ClInclude Include="src\RenderAPI\DX11\Buffer\DX11Buffer.h">
-      <Filter>RenderAPI\DX11\Buffer</Filter>
+      <Filter>src\RenderAPI\DX11\Buffer</Filter>
     </ClInclude>
     <ClInclude Include="src\RenderAPI\DX11\Buffer\DX11ConstantBuffer.h">
-      <Filter>RenderAPI\DX11\Buffer</Filter>
+      <Filter>src\RenderAPI\DX11\Buffer</Filter>
     </ClInclude>
     <ClInclude Include="src\RenderAPI\DX11\Buffer\DX11IndexBuffer.h">
-      <Filter>RenderAPI\DX11\Buffer</Filter>
+      <Filter>src\RenderAPI\DX11\Buffer</Filter>
     </ClInclude>
     <ClInclude Include="src\RenderAPI\DX11\Buffer\DX11VertexBuffer.h">
-      <Filter>RenderAPI\DX11\Buffer</Filter>
+      <Filter>src\RenderAPI\DX11\Buffer</Filter>
     </ClInclude>
     <ClInclude Include="src\RenderAPI\DX11\State\DX11BlendState.h">
-      <Filter>RenderAPI\DX11\State</Filter>
+      <Filter>src\RenderAPI\DX11\State</Filter>
     </ClInclude>
     <ClInclude Include="src\RenderAPI\DX11\State\DX11DepthStencilState.h">
-      <Filter>RenderAPI\DX11\State</Filter>
+      <Filter>src\RenderAPI\DX11\State</Filter>
     </ClInclude>
     <ClInclude Include="src\RenderAPI\DX11\State\DX11RasteriserState.h">
-      <Filter>RenderAPI\DX11\State</Filter>
+      <Filter>src\RenderAPI\DX11\State</Filter>
     </ClInclude>
     <ClInclude Include="src\RenderAPI\DX11\Texture\DX11DepthStencilTexture.h">
-      <Filter>RenderAPI\DX11\Texture</Filter>
+      <Filter>src\RenderAPI\DX11\Texture</Filter>
     </ClInclude>
     <ClInclude Include="src\RenderAPI\DX11\Texture\DX11RenderTargetTexture.h">
-      <Filter>RenderAPI\DX11\Texture</Filter>
+      <Filter>src\RenderAPI\DX11\Texture</Filter>
     </ClInclude>
     <ClInclude Include="src\RenderAPI\DX11\Texture\DX11Texture.h">
-      <Filter>RenderAPI\DX11\Texture</Filter>
+      <Filter>src\RenderAPI\DX11\Texture</Filter>
     </ClInclude>
     <ClInclude Include="src\RenderAPI\DX11\Texture\DX11TextureSampler.h">
-      <Filter>RenderAPI\DX11\Texture</Filter>
+      <Filter>src\RenderAPI\DX11\Texture</Filter>
     </ClInclude>
     <ClInclude Include="src\RenderAPI\Vulkan\Abstractions\Buffer.h">
-      <Filter>RenderAPI\Vulkan\Abstractions</Filter>
+      <Filter>src\RenderAPI\Vulkan\Abstractions</Filter>
     </ClInclude>
     <ClInclude Include="src\RenderAPI\Vulkan\Abstractions\Callstack.h">
-      <Filter>RenderAPI\Vulkan\Abstractions</Filter>
+      <Filter>src\RenderAPI\Vulkan\Abstractions</Filter>
     </ClInclude>
     <ClInclude Include="src\RenderAPI\Vulkan\Abstractions\CommandBuffer.h">
-      <Filter>RenderAPI\Vulkan\Abstractions</Filter>
+      <Filter>src\RenderAPI\Vulkan\Abstractions</Filter>
     </ClInclude>
     <ClInclude Include="src\RenderAPI\Vulkan\Abstractions\CommandPool.h">
-      <Filter>RenderAPI\Vulkan\Abstractions</Filter>
+      <Filter>src\RenderAPI\Vulkan\Abstractions</Filter>
     </ClInclude>
     <ClInclude Include="src\RenderAPI\Vulkan\Abstractions\DescriptorPool.h">
-      <Filter>RenderAPI\Vulkan\Abstractions</Filter>
+      <Filter>src\RenderAPI\Vulkan\Abstractions</Filter>
     </ClInclude>
     <ClInclude Include="src\RenderAPI\Vulkan\Abstractions\DescriptorSet.h">
-      <Filter>RenderAPI\Vulkan\Abstractions</Filter>
+      <Filter>src\RenderAPI\Vulkan\Abstractions</Filter>
     </ClInclude>
     <ClInclude Include="src\RenderAPI\Vulkan\Abstractions\DescriptorSetLayout.h">
-      <Filter>RenderAPI\Vulkan\Abstractions</Filter>
+      <Filter>src\RenderAPI\Vulkan\Abstractions</Filter>
     </ClInclude>
     <ClInclude Include="src\RenderAPI\Vulkan\Abstractions\Image.h">
-      <Filter>RenderAPI\Vulkan\Abstractions</Filter>
+      <Filter>src\RenderAPI\Vulkan\Abstractions</Filter>
     </ClInclude>
     <ClInclude Include="src\RenderAPI\Vulkan\Abstractions\ImageSampler.h">
-      <Filter>RenderAPI\Vulkan\Abstractions</Filter>
+      <Filter>src\RenderAPI\Vulkan\Abstractions</Filter>
     </ClInclude>
     <ClInclude Include="src\RenderAPI\Vulkan\Abstractions\ImageView.h">
-      <Filter>RenderAPI\Vulkan\Abstractions</Filter>
+      <Filter>src\RenderAPI\Vulkan\Abstractions</Filter>
     </ClInclude>
     <ClInclude Include="src\RenderAPI\Vulkan\Abstractions\Instance.h">
-      <Filter>RenderAPI\Vulkan\Abstractions</Filter>
+      <Filter>src\RenderAPI\Vulkan\Abstractions</Filter>
     </ClInclude>
     <ClInclude Include="src\RenderAPI\Vulkan\Abstractions\LogicalDevice.h">
-      <Filter>RenderAPI\Vulkan\Abstractions</Filter>
+      <Filter>src\RenderAPI\Vulkan\Abstractions</Filter>
     </ClInclude>
     <ClInclude Include="src\RenderAPI\Vulkan\Abstractions\PhysicalDevice.h">
-      <Filter>RenderAPI\Vulkan\Abstractions</Filter>
+      <Filter>src\RenderAPI\Vulkan\Abstractions</Filter>
     </ClInclude>
     <ClInclude Include="src\RenderAPI\Vulkan\Abstractions\Queue.h">
-      <Filter>RenderAPI\Vulkan\Abstractions</Filter>
+      <Filter>src\RenderAPI\Vulkan\Abstractions</Filter>
     </ClInclude>
     <ClInclude Include="src\RenderAPI\Vulkan\Abstractions\SwapChain.h">
-      <Filter>RenderAPI\Vulkan\Abstractions</Filter>
+      <Filter>src\RenderAPI\Vulkan\Abstractions</Filter>
     </ClInclude>
     <ClInclude Include="src\RenderAPI\Vulkan\Abstractions\UniformBuffer.h">
-      <Filter>RenderAPI\Vulkan\Abstractions</Filter>
+      <Filter>src\RenderAPI\Vulkan\Abstractions</Filter>
     </ClInclude>
     <ClInclude Include="src\RenderAPI\Vulkan\Abstractions\VulkanCommon.h">
-      <Filter>RenderAPI\Vulkan\Abstractions</Filter>
+      <Filter>src\RenderAPI\Vulkan\Abstractions</Filter>
     </ClInclude>
     <ClInclude Include="src\RenderAPI\Vulkan\Abstractions\WindowSurface.h">
-      <Filter>RenderAPI\Vulkan\Abstractions</Filter>
+      <Filter>src\RenderAPI\Vulkan\Abstractions</Filter>
     </ClInclude>
     <ClInclude Include="src\RenderAPI\Vulkan\DeviceTypes\VulkanGenericBuffer.h">
-      <Filter>RenderAPI\Vulkan\DeviceTypes</Filter>
+      <Filter>src\RenderAPI\Vulkan\DeviceTypes</Filter>
     </ClInclude>
     <ClInclude Include="src\RenderAPI\Vulkan\DeviceTypes\VulkanMaterial.h">
-      <Filter>RenderAPI\Vulkan\DeviceTypes</Filter>
+      <Filter>src\RenderAPI\Vulkan\DeviceTypes</Filter>
     </ClInclude>
     <ClInclude Include="src\RenderAPI\Vulkan\DeviceTypes\VulkanShaderCode.h">
-      <Filter>RenderAPI\Vulkan\DeviceTypes</Filter>
+      <Filter>src\RenderAPI\Vulkan\DeviceTypes</Filter>
     </ClInclude>
     <ClInclude Include="src\RenderAPI\Vulkan\DeviceTypes\VulkanTexture.h">
-      <Filter>RenderAPI\Vulkan\DeviceTypes</Filter>
+      <Filter>src\RenderAPI\Vulkan\DeviceTypes</Filter>
     </ClInclude>
     <ClInclude Include="src\RenderAPI\Vulkan\DeviceTypes\VulkanVertexLayout.h">
-      <Filter>RenderAPI\Vulkan\DeviceTypes</Filter>
+      <Filter>src\RenderAPI\Vulkan\DeviceTypes</Filter>
     </ClInclude>
     <ClInclude Include="src\RenderAPI\Vulkan\glslang\GLSLangCompiler.h">
-      <Filter>RenderAPI\Vulkan\glslang</Filter>
+      <Filter>src\RenderAPI\Vulkan\glslang</Filter>
     </ClInclude>
     <ClInclude Include="src\RenderAPI\Vulkan\Device_VulkanIncludes.h">
-      <Filter>RenderAPI\Vulkan</Filter>
+      <Filter>src\RenderAPI\Vulkan</Filter>
     </ClInclude>
     <ClInclude Include="src\RenderAPI\Vulkan\Device_VulkanPrivate.h">
-      <Filter>RenderAPI\Vulkan</Filter>
+      <Filter>src\RenderAPI\Vulkan</Filter>
     </ClInclude>
     <ClInclude Include="src\RenderAPI\Device.h">
-      <Filter>RenderAPI</Filter>
+      <Filter>src\RenderAPI</Filter>
     </ClInclude>
     <ClInclude Include="src\RenderAPI\DeviceOptions.h">
-      <Filter>RenderAPI</Filter>
+      <Filter>src\RenderAPI</Filter>
     </ClInclude>
     <ClInclude Include="src\RenderAPI\Base\Buffer\ConstantBuffer.h">
-      <Filter>RenderAPI\Base\Buffer</Filter>
+      <Filter>src\RenderAPI\Base\Buffer</Filter>
     </ClInclude>
     <ClInclude Include="src\RenderAPI\Base\Buffer\IndexBuffer.h">
-      <Filter>RenderAPI\Base\Buffer</Filter>
+      <Filter>src\RenderAPI\Base\Buffer</Filter>
     </ClInclude>
     <ClInclude Include="src\RenderAPI\Base\Buffer\VertexBuffer.h">
-      <Filter>RenderAPI\Base\Buffer</Filter>
+      <Filter>src\RenderAPI\Base\Buffer</Filter>
     </ClInclude>
     <ClInclude Include="src\RenderAPI\Base\Buffer\VertexLayout.h">
-      <Filter>RenderAPI\Base\Buffer</Filter>
+      <Filter>src\RenderAPI\Base\Buffer</Filter>
     </ClInclude>
     <ClInclude Include="src\RenderAPI\Base\Buffer\VertexLayoutSetup.h">
-      <Filter>RenderAPI\Base\Buffer</Filter>
+      <Filter>src\RenderAPI\Base\Buffer</Filter>
     </ClInclude>
     <ClInclude Include="src\RenderAPI\Base\Shader\PixelShader.h">
-      <Filter>RenderAPI\Base\Shader</Filter>
+      <Filter>src\RenderAPI\Base\Shader</Filter>
     </ClInclude>
     <ClInclude Include="src\RenderAPI\Base\Shader\ShaderCode.h">
-      <Filter>RenderAPI\Base\Shader</Filter>
+      <Filter>src\RenderAPI\Base\Shader</Filter>
     </ClInclude>
     <ClInclude Include="src\RenderAPI\Base\Shader\ShaderCodeSetup.h">
-      <Filter>RenderAPI\Base\Shader</Filter>
+      <Filter>src\RenderAPI\Base\Shader</Filter>
     </ClInclude>
     <ClInclude Include="src\RenderAPI\Base\Shader\VertexShader.h">
-      <Filter>RenderAPI\Base\Shader</Filter>
+      <Filter>src\RenderAPI\Base\Shader</Filter>
     </ClInclude>
     <ClInclude Include="src\RenderAPI\Base\State\BlendState.h">
-      <Filter>RenderAPI\Base\State</Filter>
+      <Filter>src\RenderAPI\Base\State</Filter>
     </ClInclude>
     <ClInclude Include="src\RenderAPI\Base\State\DepthStencilState.h">
-      <Filter>RenderAPI\Base\State</Filter>
+      <Filter>src\RenderAPI\Base\State</Filter>
     </ClInclude>
     <ClInclude Include="src\RenderAPI\Base\State\PipelineState.h">
-      <Filter>RenderAPI\Base\State</Filter>
+      <Filter>src\RenderAPI\Base\State</Filter>
     </ClInclude>
     <ClInclude Include="src\RenderAPI\Base\State\RasteriserState.h">
-      <Filter>RenderAPI\Base\State</Filter>
+      <Filter>src\RenderAPI\Base\State</Filter>
     </ClInclude>
     <ClInclude Include="src\Maths\Bounds.h">
-      <Filter>Maths</Filter>
+      <Filter>src\Maths</Filter>
     </ClInclude>
     <ClInclude Include="src\Renderer\Camera\CameraInput.h">
-      <Filter>Renderer\Camera</Filter>
+      <Filter>src\Renderer\Camera</Filter>
     </ClInclude>
     <ClInclude Include="src\Renderer\Camera\Inputs\BaseCameraInput.h">
-      <Filter>Renderer\Camera\Inputs</Filter>
+      <Filter>src\Renderer\Camera\Inputs</Filter>
     </ClInclude>
     <ClInclude Include="src\Renderer\Camera\Inputs\FlyCameraInput.h">
-      <Filter>Renderer\Camera\Inputs</Filter>
+      <Filter>src\Renderer\Camera\Inputs</Filter>
     </ClInclude>
     <ClInclude Include="src\Renderer\Camera\Inputs\OrbitCameraInput.h">
-      <Filter>Renderer\Camera\Inputs</Filter>
+      <Filter>src\Renderer\Camera\Inputs</Filter>
     </ClInclude>
     <ClInclude Include="src\Renderer\Feature\DeferredLighting.h">
-      <Filter>Renderer\Feature</Filter>
+      <Filter>src\Renderer\Feature</Filter>
     </ClInclude>
     <ClInclude Include="src\Renderer\Feature\FullScreenEffect.h">
-      <Filter>Renderer\Feature</Filter>
+      <Filter>src\Renderer\Feature</Filter>
     </ClInclude>
     <ClInclude Include="src\Renderer\Feature\PostProcess\AntiAlias.h">
-      <Filter>Renderer\Feature\PostProcess</Filter>
+      <Filter>src\Renderer\Feature\PostProcess</Filter>
     </ClInclude>
     <ClInclude Include="src\Renderer\Feature\PostProcess\Bloom.h">
-      <Filter>Renderer\Feature\PostProcess</Filter>
+      <Filter>src\Renderer\Feature\PostProcess</Filter>
     </ClInclude>
     <ClInclude Include="src\Renderer\Feature\PostProcess\ChromaticShift.h">
-      <Filter>Renderer\Feature\PostProcess</Filter>
+      <Filter>src\Renderer\Feature\PostProcess</Filter>
     </ClInclude>
     <ClInclude Include="src\Renderer\Feature\PostProcess\GodRays.h">
-      <Filter>Renderer\Feature\PostProcess</Filter>
+      <Filter>src\Renderer\Feature\PostProcess</Filter>
     </ClInclude>
     <ClInclude Include="src\Renderer\Feature\PostProcess\PostProcess.h">
-      <Filter>Renderer\Feature\PostProcess</Filter>
+      <Filter>src\Renderer\Feature\PostProcess</Filter>
     </ClInclude>
     <ClInclude Include="src\Renderer\Feature\PostProcess\PostProcessStack.h">
-      <Filter>Renderer\Feature\PostProcess</Filter>
+      <Filter>src\Renderer\Feature\PostProcess</Filter>
     </ClInclude>
     <ClInclude Include="src\Renderer\Feature\PostProcess\SSAO.h">
-      <Filter>Renderer\Feature\PostProcess</Filter>
+      <Filter>src\Renderer\Feature\PostProcess</Filter>
     </ClInclude>
     <ClInclude Include="src\Renderer\Feature\PostProcess\ToneMap.h">
-      <Filter>Renderer\Feature\PostProcess</Filter>
+      <Filter>src\Renderer\Feature\PostProcess</Filter>
     </ClInclude>
     <ClInclude Include="src\Renderer\Feature\PostProcess\ToonOutline.h">
-      <Filter>Renderer\Feature\PostProcess</Filter>
+      <Filter>src\Renderer\Feature\PostProcess</Filter>
     </ClInclude>
     <ClInclude Include="src\Renderer\Feature\PostProcess\ToonShading.h">
-      <Filter>Renderer\Feature\PostProcess</Filter>
+      <Filter>src\Renderer\Feature\PostProcess</Filter>
     </ClInclude>
     <ClInclude Include="src\Renderer\Landscape\LandscapeSceneObject.h">
-      <Filter>Renderer\Landscape</Filter>
+      <Filter>src\Renderer\Landscape</Filter>
     </ClInclude>
     <ClInclude Include="src\Renderer\Landscape\Terrain.h">
-      <Filter>Renderer\Landscape</Filter>
+      <Filter>src\Renderer\Landscape</Filter>
     </ClInclude>
     <ClInclude Include="src\Renderer\Landscape\Water.h">
-      <Filter>Renderer\Landscape</Filter>
+      <Filter>src\Renderer\Landscape</Filter>
     </ClInclude>
     <ClInclude Include="src\Renderer\Loader\AssImp\AssImpAnimationLoader.h">
-      <Filter>Renderer\Loader\AssImp</Filter>
+      <Filter>src\Renderer\Loader\AssImp</Filter>
     </ClInclude>
     <ClInclude Include="src\Renderer\Loader\AssImp\AssImpHelper.h">
-      <Filter>Renderer\Loader\AssImp</Filter>
+      <Filter>src\Renderer\Loader\AssImp</Filter>
     </ClInclude>
     <ClInclude Include="src\Renderer\Loader\AssImp\AssImpLightLoader.h">
-      <Filter>Renderer\Loader\AssImp</Filter>
+      <Filter>src\Renderer\Loader\AssImp</Filter>
     </ClInclude>
     <ClInclude Include="src\Renderer\Loader\AssImp\AssImpLoaderHacks.h">
-      <Filter>Renderer\Loader\AssImp</Filter>
+      <Filter>src\Renderer\Loader\AssImp</Filter>
     </ClInclude>
     <ClInclude Include="src\Renderer\Loader\AssImp\AssImpMaterialLoader.h">
-      <Filter>Renderer\Loader\AssImp</Filter>
+      <Filter>src\Renderer\Loader\AssImp</Filter>
     </ClInclude>
     <ClInclude Include="src\Renderer\Loader\AssImp\AssImpMeshLoader.h">
-      <Filter>Renderer\Loader\AssImp</Filter>
+      <Filter>src\Renderer\Loader\AssImp</Filter>
     </ClInclude>
     <ClInclude Include="src\Renderer\Loader\AssImp\AssImpSceneLoader.h">
-      <Filter>Renderer\Loader\AssImp</Filter>
+      <Filter>src\Renderer\Loader\AssImp</Filter>
     </ClInclude>
     <ClInclude Include="src\Renderer\Loader\AssImp\AssImpSkinnedSkeletonLoader.h">
-      <Filter>Renderer\Loader\AssImp</Filter>
+      <Filter>src\Renderer\Loader\AssImp</Filter>
     </ClInclude>
     <ClInclude Include="src\Renderer\Loader\PSK\PSKLoader.h">
-      <Filter>Renderer\Loader\PSK</Filter>
+      <Filter>src\Renderer\Loader\PSK</Filter>
     </ClInclude>
     <ClInclude Include="src\Renderer\Loader\W2Mesh\W2MeshCommon.h">
-      <Filter>Renderer\Loader\W2Mesh</Filter>
+      <Filter>src\Renderer\Loader\W2Mesh</Filter>
     </ClInclude>
     <ClInclude Include="src\Renderer\Loader\W2Mesh\W2MeshLoader.h">
-      <Filter>Renderer\Loader\W2Mesh</Filter>
+      <Filter>src\Renderer\Loader\W2Mesh</Filter>
     </ClInclude>
     <ClInclude Include="src\Renderer\Loader\W2Mesh\W2MeshMaterial.h">
-      <Filter>Renderer\Loader\W2Mesh</Filter>
+      <Filter>src\Renderer\Loader\W2Mesh</Filter>
     </ClInclude>
     <ClInclude Include="src\Renderer\Loader\W2Mesh\W2MeshMesh.h">
-      <Filter>Renderer\Loader\W2Mesh</Filter>
+      <Filter>src\Renderer\Loader\W2Mesh</Filter>
     </ClInclude>
     <ClInclude Include="src\Renderer\Loader\W2Mesh\W2MeshSkeleton.h">
-      <Filter>Renderer\Loader\W2Mesh</Filter>
+      <Filter>src\Renderer\Loader\W2Mesh</Filter>
     </ClInclude>
     <ClInclude Include="src\Renderer\Loader\W2Mesh\W2MeshXBM.h">
-      <Filter>Renderer\Loader\W2Mesh</Filter>
+      <Filter>src\Renderer\Loader\W2Mesh</Filter>
     </ClInclude>
     <ClInclude Include="src\Renderer\Material\GenericMaterial.h">
-      <Filter>Renderer\Material</Filter>
+      <Filter>src\Renderer\Material</Filter>
     </ClInclude>
     <ClInclude Include="src\Renderer\Mesh\Mesh.h">
-      <Filter>Renderer\Mesh</Filter>
+      <Filter>src\Renderer\Mesh</Filter>
     </ClInclude>
     <ClInclude Include="src\Renderer\Mesh\MeshDebugData.h">
-      <Filter>Renderer\Mesh</Filter>
+      <Filter>src\Renderer\Mesh</Filter>
     </ClInclude>
     <ClInclude Include="src\Renderer\Mesh\UnitSphere.h">
-      <Filter>Renderer\Mesh</Filter>
+      <Filter>src\Renderer\Mesh</Filter>
     </ClInclude>
     <ClInclude Include="src\Renderer\Mesh\Animation\Instance\MeshAnimator.h">
-      <Filter>Renderer\Mesh\Animation\Instance</Filter>
+      <Filter>src\Renderer\Mesh\Animation\Instance</Filter>
     </ClInclude>
     <ClInclude Include="src\Renderer\Mesh\Animation\Animation.h">
-      <Filter>Renderer\Mesh\Animation</Filter>
+      <Filter>src\Renderer\Mesh\Animation</Filter>
     </ClInclude>
     <ClInclude Include="src\Renderer\Mesh\Animation\AnimationChannel.h">
-      <Filter>Renderer\Mesh\Animation</Filter>
+      <Filter>src\Renderer\Mesh\Animation</Filter>
     </ClInclude>
     <ClInclude Include="src\Renderer\Mesh\Animation\AnimationKey.h">
-      <Filter>Renderer\Mesh\Animation</Filter>
+      <Filter>src\Renderer\Mesh\Animation</Filter>
     </ClInclude>
     <ClInclude Include="src\Renderer\Mesh\Animation\AnimationKeys.h">
-      <Filter>Renderer\Mesh\Animation</Filter>
+      <Filter>src\Renderer\Mesh\Animation</Filter>
     </ClInclude>
     <ClInclude Include="src\Renderer\Mesh\Animation\AnimationSet.h">
-      <Filter>Renderer\Mesh\Animation</Filter>
+      <Filter>src\Renderer\Mesh\Animation</Filter>
     </ClInclude>
     <ClInclude Include="src\Renderer\Mesh\Animation\Skeleton.h">
-      <Filter>Renderer\Mesh\Animation</Filter>
+      <Filter>src\Renderer\Mesh\Animation</Filter>
     </ClInclude>
     <ClInclude Include="src\Renderer\Mesh\Animation\SkeletonBone.h">
-      <Filter>Renderer\Mesh\Animation</Filter>
+      <Filter>src\Renderer\Mesh\Animation</Filter>
     </ClInclude>
     <ClInclude Include="src\Renderer\Resources\ResourceParams.h">
-      <Filter>Renderer\Resources</Filter>
+      <Filter>src\Renderer\Resources</Filter>
     </ClInclude>
     <ClInclude Include="src\Renderer\Resources\Resources.h">
-      <Filter>Renderer\Resources</Filter>
+      <Filter>src\Renderer\Resources</Filter>
     </ClInclude>
     <ClInclude Include="src\Renderer\Scene\Scene.h">
-      <Filter>Renderer\Scene</Filter>
+      <Filter>src\Renderer\Scene</Filter>
     </ClInclude>
     <ClInclude Include="src\Renderer\Scene\SceneRenderPass.h">
-      <Filter>Renderer\Scene</Filter>
+      <Filter>src\Renderer\Scene</Filter>
     </ClInclude>
     <ClInclude Include="src\Renderer\Scene\Renderer\FrustumCulledSceneRenderer.h">
-      <Filter>Renderer\Scene\Renderer</Filter>
+      <Filter>src\Renderer\Scene\Renderer</Filter>
     </ClInclude>
     <ClInclude Include="src\Renderer\Scene\Renderer\ImmediateSceneRenderer.h">
-      <Filter>Renderer\Scene\Renderer</Filter>
+      <Filter>src\Renderer\Scene\Renderer</Filter>
     </ClInclude>
     <ClInclude Include="src\Renderer\Scene\Renderer\SceneRenderer.h">
-      <Filter>Renderer\Scene\Renderer</Filter>
+      <Filter>src\Renderer\Scene\Renderer</Filter>
     </ClInclude>
     <ClInclude Include="src\Renderer\SceneObject\LightSceneObject.h">
-      <Filter>Renderer\SceneObject</Filter>
+      <Filter>src\Renderer\SceneObject</Filter>
     </ClInclude>
     <ClInclude Include="src\Renderer\SceneObject\MeshSceneObject.h">
-      <Filter>Renderer\SceneObject</Filter>
+      <Filter>src\Renderer\SceneObject</Filter>
     </ClInclude>
     <ClInclude Include="src\Renderer\SceneObject\SceneObject.h">
-      <Filter>Renderer\SceneObject</Filter>
+      <Filter>src\Renderer\SceneObject</Filter>
     </ClInclude>
     <ClInclude Include="src\Renderer\View\ReflectionView.h">
-      <Filter>Renderer\View</Filter>
+      <Filter>src\Renderer\View</Filter>
     </ClInclude>
     <ClInclude Include="src\Renderer\View\View.h">
-      <Filter>Renderer\View</Filter>
+      <Filter>src\Renderer\View</Filter>
     </ClInclude>
     <ClInclude Include="src\Renderer\View\ViewLighting.h">
-      <Filter>Renderer\View</Filter>
+      <Filter>src\Renderer\View</Filter>
     </ClInclude>
     <ClInclude Include="src\System\FileSystem.h">
-      <Filter>System</Filter>
+      <Filter>src\System</Filter>
     </ClInclude>
     <ClInclude Include="src\System\Input.h">
-      <Filter>System</Filter>
+      <Filter>src\System</Filter>
     </ClInclude>
     <ClInclude Include="src\System\Log.h">
-      <Filter>System</Filter>
+      <Filter>src\System</Filter>
     </ClInclude>
     <ClInclude Include="src\System\Timer.h">
-      <Filter>System</Filter>
+      <Filter>src\System</Filter>
     </ClInclude>
     <ClInclude Include="src\System\Types.h">
-      <Filter>System</Filter>
+      <Filter>src\System</Filter>
     </ClInclude>
     <ClInclude Include="src\System\Windows\DX8InputJoystick.h">
-      <Filter>System\Windows</Filter>
+      <Filter>src\System\Windows</Filter>
     </ClInclude>
     <ClInclude Include="src\System\Windows\DX8InputKeyboard.h">
-      <Filter>System\Windows</Filter>
+      <Filter>src\System\Windows</Filter>
     </ClInclude>
     <ClInclude Include="src\System\Windows\DX8InputMouse.h">
-      <Filter>System\Windows</Filter>
+      <Filter>src\System\Windows</Filter>
     </ClInclude>
     <ClInclude Include="src\System\Windows\DX8InputVersion.h">
-      <Filter>System\Windows</Filter>
+      <Filter>src\System\Windows</Filter>
     </ClInclude>
     <ClInclude Include="src\System\Windows\Timer.Windows.h">
-      <Filter>System\Windows</Filter>
+      <Filter>src\System\Windows</Filter>
     </ClInclude>
     <ClInclude Include="src\Tweak\Tweak.h">
-      <Filter>Tweak</Filter>
+      <Filter>src\Tweak</Filter>
     </ClInclude>
     <ClInclude Include="src\Tweak\TweakClass.h">
-      <Filter>Tweak</Filter>
+      <Filter>src\Tweak</Filter>
     </ClInclude>
     <ClInclude Include="src\Tweak\TweakWindow\TweakControl.h">
-      <Filter>Tweak\TweakWindow</Filter>
+      <Filter>src\Tweak\TweakWindow</Filter>
     </ClInclude>
     <ClInclude Include="src\Tweak\TweakWindow\TweakControlBool.h">
-      <Filter>Tweak\TweakWindow</Filter>
+      <Filter>src\Tweak\TweakWindow</Filter>
     </ClInclude>
     <ClInclude Include="src\Tweak\TweakWindow\TweakControlCallback.h">
-      <Filter>Tweak\TweakWindow</Filter>
+      <Filter>src\Tweak\TweakWindow</Filter>
     </ClInclude>
     <ClInclude Include="src\Tweak\TweakWindow\TweakControlFloat.h">
-      <Filter>Tweak\TweakWindow</Filter>
+      <Filter>src\Tweak\TweakWindow</Filter>
     </ClInclude>
     <ClInclude Include="src\Tweak\TweakWindow\TweakControlRangedFloat.h">
-      <Filter>Tweak\TweakWindow</Filter>
+      <Filter>src\Tweak\TweakWindow</Filter>
     </ClInclude>
     <ClInclude Include="src\Tweak\TweakWindow\TweakGroup.h">
-      <Filter>Tweak\TweakWindow</Filter>
+      <Filter>src\Tweak\TweakWindow</Filter>
     </ClInclude>
     <ClInclude Include="src\Tweak\TweakWindow\TweakWindow.h">
-      <Filter>Tweak\TweakWindow</Filter>
+      <Filter>src\Tweak\TweakWindow</Filter>
     </ClInclude>
     <ClInclude Include="src\Tweak\TweakSystem\TweakSystem.h">
-      <Filter>Tweak\TweakSystem</Filter>
+      <Filter>src\Tweak\TweakSystem</Filter>
     </ClInclude>
     <ClInclude Include="src\Tweak\TweakSystem\TweakVar.h">
-      <Filter>Tweak\TweakSystem</Filter>
+      <Filter>src\Tweak\TweakSystem</Filter>
     </ClInclude>
     <ClInclude Include="src\RenderAPI\Base\Material\Material.h">
-      <Filter>RenderAPI\Base\Material</Filter>
+      <Filter>src\RenderAPI\Base\Material</Filter>
     </ClInclude>
     <ClInclude Include="src\RenderAPI\Base\Material\MaterialSetup.h">
-      <Filter>RenderAPI\Base\Material</Filter>
+      <Filter>src\RenderAPI\Base\Material</Filter>
     </ClInclude>
     <ClInclude Include="src\RenderAPI\Base\Material\MaterialSlot.h">
-      <Filter>RenderAPI\Base\Material</Filter>
+      <Filter>src\RenderAPI\Base\Material</Filter>
     </ClInclude>
     <ClInclude Include="src\RenderAPI\Base\Texture\Texture.h">
-      <Filter>RenderAPI\Base\Texture</Filter>
+      <Filter>src\RenderAPI\Base\Texture</Filter>
     </ClInclude>
     <ClInclude Include="src\RenderAPI\Base\Texture\TextureSampler.h">
-      <Filter>RenderAPI\Base\Texture</Filter>
+      <Filter>src\RenderAPI\Base\Texture</Filter>
     </ClInclude>
     <ClInclude Include="src\RenderAPI\Base\Texture\TextureSetup.h">
-      <Filter>RenderAPI\Base\Texture</Filter>
+      <Filter>src\RenderAPI\Base\Texture</Filter>
     </ClInclude>
     <ClInclude Include="src\RenderAPI\Core\Camera\Camera.h">
-      <Filter>RenderAPI\Core\Camera</Filter>
+      <Filter>src\RenderAPI\Core\Camera</Filter>
     </ClInclude>
     <ClInclude Include="src\RenderAPI\Core\Camera\Frustum.h">
-      <Filter>RenderAPI\Core\Camera</Filter>
+      <Filter>src\RenderAPI\Core\Camera</Filter>
     </ClInclude>
     <ClInclude Include="src\RenderAPI\Core\Light\Light.h">
-      <Filter>RenderAPI\Core\Light</Filter>
+      <Filter>src\RenderAPI\Core\Light</Filter>
     </ClInclude>
     <ClInclude Include="src\RenderAPI\Core\Light\LightingConfig.h">
-      <Filter>RenderAPI\Core\Light</Filter>
+      <Filter>src\RenderAPI\Core\Light</Filter>
     </ClInclude>
     <ClInclude Include="src\RenderAPI\Core\ResourceName.h">
-      <Filter>RenderAPI\Core</Filter>
+      <Filter>src\RenderAPI\Core</Filter>
     </ClInclude>
     <ClInclude Include="src\RenderAPI\Core\Debug\Line.h">
-      <Filter>RenderAPI\Core\Debug</Filter>
+      <Filter>src\RenderAPI\Core\Debug</Filter>
     </ClInclude>
     <ClInclude Include="src\RenderAPI\Core\Debug\Locators.h">
-      <Filter>RenderAPI\Core\Debug</Filter>
+      <Filter>src\RenderAPI\Core\Debug</Filter>
     </ClInclude>
     <ClInclude Include="src\RenderAPI\Core\Debug\Sphere.h">
-      <Filter>RenderAPI\Core\Debug</Filter>
+      <Filter>src\RenderAPI\Core\Debug</Filter>
     </ClInclude>
     <ClInclude Include="src\RenderAPI\Core\Debug\Text.h">
-      <Filter>RenderAPI\Core\Debug</Filter>
+      <Filter>src\RenderAPI\Core\Debug</Filter>
     </ClInclude>
     <ClInclude Include="src\RenderAPI\Core\Debug\Options\DebugOptions.h">
-      <Filter>RenderAPI\Core\Debug\Options</Filter>
+      <Filter>src\RenderAPI\Core\Debug\Options</Filter>
     </ClInclude>
     <ClInclude Include="src\RenderAPI\Core\Debug\Options\LightOptions.h">
-      <Filter>RenderAPI\Core\Debug\Options</Filter>
+      <Filter>src\RenderAPI\Core\Debug\Options</Filter>
     </ClInclude>
     <ClInclude Include="src\RenderAPI\Core\Debug\Options\MeshOptions.h">
-      <Filter>RenderAPI\Core\Debug\Options</Filter>
+      <Filter>src\RenderAPI\Core\Debug\Options</Filter>
     </ClInclude>
     <ClInclude Include="src\RenderAPI\Core\Debug\Options\TweakOptions.h">
-      <Filter>RenderAPI\Core\Debug\Options</Filter>
+      <Filter>src\RenderAPI\Core\Debug\Options</Filter>
     </ClInclude>
     <ClInclude Include="src\RenderAPI\Core\Manager\MaterialManager.h">
-      <Filter>RenderAPI\Core\Manager</Filter>
+      <Filter>src\RenderAPI\Core\Manager</Filter>
     </ClInclude>
     <ClInclude Include="src\RenderAPI\Core\Manager\TextureManager.h">
-      <Filter>RenderAPI\Core\Manager</Filter>
+      <Filter>src\RenderAPI\Core\Manager</Filter>
     </ClInclude>
     <ClInclude Include="src\RenderAPI\Vulkan\Components\Types\VulkanGenericBuffer.h">
-      <Filter>RenderAPI\Vulkan\Components\Types</Filter>
+      <Filter>src\RenderAPI\Vulkan\Components\Types</Filter>
     </ClInclude>
     <ClInclude Include="src\RenderAPI\Vulkan\Components\Types\VulkanMaterial.h">
-      <Filter>RenderAPI\Vulkan\Components\Types</Filter>
+      <Filter>src\RenderAPI\Vulkan\Components\Types</Filter>
     </ClInclude>
     <ClInclude Include="src\RenderAPI\Vulkan\Components\Types\VulkanShaderCode.h">
-      <Filter>RenderAPI\Vulkan\Components\Types</Filter>
+      <Filter>src\RenderAPI\Vulkan\Components\Types</Filter>
     </ClInclude>
     <ClInclude Include="src\RenderAPI\Vulkan\Components\Types\VulkanTexture.h">
-      <Filter>RenderAPI\Vulkan\Components\Types</Filter>
+      <Filter>src\RenderAPI\Vulkan\Components\Types</Filter>
     </ClInclude>
     <ClInclude Include="src\RenderAPI\Vulkan\Components\Types\VulkanVertexLayout.h">
-      <Filter>RenderAPI\Vulkan\Components\Types</Filter>
+      <Filter>src\RenderAPI\Vulkan\Components\Types</Filter>
+    </ClInclude>
+    <ClInclude Include="resource.h">
+      <Filter>clag</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <None Include="src\contrib\assimp\include\color4.inl">
-      <Filter>contrib\assimp\include</Filter>
+      <Filter>src\contrib\assimp\include</Filter>
     </None>
     <None Include="src\contrib\assimp\include\material.inl">
-      <Filter>contrib\assimp\include</Filter>
+      <Filter>src\contrib\assimp\include</Filter>
     </None>
     <None Include="src\contrib\assimp\include\matrix3x3.inl">
-      <Filter>contrib\assimp\include</Filter>
+      <Filter>src\contrib\assimp\include</Filter>
     </None>
     <None Include="src\contrib\assimp\include\matrix4x4.inl">
-      <Filter>contrib\assimp\include</Filter>
+      <Filter>src\contrib\assimp\include</Filter>
     </None>
     <None Include="src\contrib\assimp\include\quaternion.inl">
-      <Filter>contrib\assimp\include</Filter>
+      <Filter>src\contrib\assimp\include</Filter>
     </None>
     <None Include="src\contrib\assimp\include\vector2.inl">
-      <Filter>contrib\assimp\include</Filter>
+      <Filter>src\contrib\assimp\include</Filter>
     </None>
     <None Include="src\contrib\assimp\include\vector3.inl">
-      <Filter>contrib\assimp\include</Filter>
+      <Filter>src\contrib\assimp\include</Filter>
     </None>
     <None Include="src\contrib\DirectXTex\src\DirectXTex.inl">
-      <Filter>contrib\DirectXTex\Src</Filter>
+      <Filter>src\contrib\DirectXTex\Src</Filter>
     </None>
     <None Include="data\shaders\WaterCommon.hlsli">
-      <Filter>Shaders\Landscape</Filter>
+      <Filter>Data\Shaders\Landscape</Filter>
     </None>
     <None Include="data\Shader.dgsl">
-      <Filter>Shaders</Filter>
+      <Filter>Data\Shaders</Filter>
     </None>
     <None Include="data\ShaderBase.dgsl">
-      <Filter>Shaders</Filter>
+      <Filter>Data\Shaders</Filter>
     </None>
     <None Include=".gitignore" />
     <None Include="src\RenderAPI\Base\Material\Material.inl">
-      <Filter>RenderAPI\Base\Material</Filter>
+      <Filter>src\RenderAPI\Base\Material</Filter>
     </None>
   </ItemGroup>
   <ItemGroup>
     <FxCompile Include="data\shaders\DeferredLightingPixel.hlsl">
-      <Filter>Shaders</Filter>
+      <Filter>Data\Shaders</Filter>
     </FxCompile>
     <FxCompile Include="data\shaders\DeferredLightingVertex.hlsl">
-      <Filter>Shaders</Filter>
+      <Filter>Data\Shaders</Filter>
     </FxCompile>
     <FxCompile Include="data\shaders\Lighting.hlsl">
-      <Filter>Shaders</Filter>
+      <Filter>Data\Shaders</Filter>
     </FxCompile>
     <FxCompile Include="data\shaders\SimplePixel.hlsl">
-      <Filter>Shaders</Filter>
+      <Filter>Data\Shaders</Filter>
     </FxCompile>
     <FxCompile Include="data\shaders\SimpleVertex.hlsl">
-      <Filter>Shaders</Filter>
+      <Filter>Data\Shaders</Filter>
     </FxCompile>
     <FxCompile Include="data\shaders\AntiAliasPixel.hlsl">
-      <Filter>Shaders\PostProc</Filter>
+      <Filter>Data\Shaders\PostProc</Filter>
     </FxCompile>
     <FxCompile Include="data\shaders\BlurPixel.hlsl">
-      <Filter>Shaders\PostProc</Filter>
+      <Filter>Data\Shaders\PostProc</Filter>
     </FxCompile>
     <FxCompile Include="data\shaders\BlurVertex.hlsl">
-      <Filter>Shaders\PostProc</Filter>
+      <Filter>Data\Shaders\PostProc</Filter>
     </FxCompile>
     <FxCompile Include="data\shaders\ChromaticShiftVertex.hlsl">
-      <Filter>Shaders\PostProc</Filter>
+      <Filter>Data\Shaders\PostProc</Filter>
     </FxCompile>
     <FxCompile Include="data\shaders\ChromaticShiftPixel.hlsl">
-      <Filter>Shaders\PostProc</Filter>
+      <Filter>Data\Shaders\PostProc</Filter>
     </FxCompile>
     <FxCompile Include="data\shaders\GenericUVVertex.hlsl">
-      <Filter>Shaders\PostProc</Filter>
+      <Filter>Data\Shaders\PostProc</Filter>
     </FxCompile>
     <FxCompile Include="data\shaders\ToneMapPixel.hlsl">
-      <Filter>Shaders\PostProc</Filter>
+      <Filter>Data\Shaders\PostProc</Filter>
     </FxCompile>
     <FxCompile Include="data\shaders\SSAOPixel.hlsl">
-      <Filter>Shaders\PostProc</Filter>
+      <Filter>Data\Shaders\PostProc</Filter>
     </FxCompile>
     <FxCompile Include="data\shaders\TerrainVertex.hlsl">
-      <Filter>Shaders\Landscape</Filter>
+      <Filter>Data\Shaders\Landscape</Filter>
     </FxCompile>
     <FxCompile Include="data\shaders\TerrainPixel.hlsl">
-      <Filter>Shaders\Landscape</Filter>
+      <Filter>Data\Shaders\Landscape</Filter>
     </FxCompile>
     <FxCompile Include="data\shaders\CopyPixel.hlsl">
-      <Filter>Shaders\BuiltIn</Filter>
+      <Filter>Data\Shaders\BuiltIn</Filter>
     </FxCompile>
     <FxCompile Include="data\shaders\CopyVertex.hlsl">
-      <Filter>Shaders\BuiltIn</Filter>
+      <Filter>Data\Shaders\BuiltIn</Filter>
     </FxCompile>
     <FxCompile Include="data\shaders\WaterVertex.hlsl">
-      <Filter>Shaders\Landscape</Filter>
+      <Filter>Data\Shaders\Landscape</Filter>
     </FxCompile>
     <FxCompile Include="data\shaders\ToneMapCalcAdaptedLumPixel.hlsl">
-      <Filter>Shaders\PostProc</Filter>
+      <Filter>Data\Shaders\PostProc</Filter>
     </FxCompile>
     <FxCompile Include="data\shaders\GodRaysPixel.hlsl">
-      <Filter>Shaders\PostProc</Filter>
+      <Filter>Data\Shaders\PostProc</Filter>
     </FxCompile>
     <FxCompile Include="data\shaders\ToonOutlinePixel.hlsl">
-      <Filter>Shaders\PostProc</Filter>
+      <Filter>Data\Shaders\PostProc</Filter>
     </FxCompile>
     <FxCompile Include="data\shaders\ToonShadingPixel.hlsl">
-      <Filter>Shaders\PostProc</Filter>
+      <Filter>Data\Shaders\PostProc</Filter>
     </FxCompile>
     <FxCompile Include="data\shaders\LineariseDepthPixel.hlsl">
-      <Filter>Shaders</Filter>
+      <Filter>Data\Shaders</Filter>
     </FxCompile>
     <FxCompile Include="data\shaders\WaterRefractionPixel.hlsl">
-      <Filter>Shaders\Landscape</Filter>
+      <Filter>Data\Shaders\Landscape</Filter>
     </FxCompile>
     <FxCompile Include="data\shaders\WaterReflectionPixel.hlsl">
-      <Filter>Shaders\Landscape</Filter>
+      <Filter>Data\Shaders\Landscape</Filter>
     </FxCompile>
   </ItemGroup>
   <ItemGroup>
     <CustomBuild Include="data\shaders\shader.frag.hlsl">
-      <Filter>Shaders\VulkanStub</Filter>
+      <Filter>Data\Shaders\VulkanStub</Filter>
     </CustomBuild>
     <CustomBuild Include="data\shaders\shader.vert.hlsl">
-      <Filter>Shaders\VulkanStub</Filter>
+      <Filter>Data\Shaders\VulkanStub</Filter>
     </CustomBuild>
   </ItemGroup>
 </Project>
