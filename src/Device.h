@@ -64,6 +64,7 @@ class Device
 {
 public:
     friend class DX11Texture;
+    friend class DX11PipelineState;
 
     static const unsigned int MaxInfluencesPerBone = 4;
     static const unsigned int MaxBonesPerMesh = 64;

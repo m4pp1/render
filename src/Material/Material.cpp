@@ -73,7 +73,7 @@ Material::Material(const MaterialSetup& setup)
     pbName.append("PB");
     m_pixelConstantBuffer = device->CreateConstantBuffer(ResourceName(pbName), NULL, sizeof(PixelConstantBufferData), true);
 
-    m_pixelConstantBufferCache.m_matSpecularColourShininess = DirectX::XMFLOAT4(0, 0, 0, Device::s_specPowerRangeMin);
+    m_pixelConstantBufferCache.m_matSpecularColourShininess = DirectX::XMFLOAT4(0, 0, 0, Device::s_specPowerRangeMin); <<<<<<<<<<<<<<<<<<
 */
 
 	// TODO: this is very stub, we only scan frag textures

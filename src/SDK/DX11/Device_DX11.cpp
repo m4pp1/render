@@ -23,6 +23,7 @@
 #include "Texture/TextureSetup.h"
 #include "Texture/Texture.h"
 #include "State/BlendState.h"
+#include "State/PipelineState.h"
 #include "DebugUtil/Locators.h"
 #include "DebugUtil/Text.h"
 #include "DebugUtil/Line.h"
@@ -244,7 +245,7 @@ Device::~Device()
     delete m_mainDeferredLighting;
     #endif
 
-	DoneCommon();
+    DoneCommon();
 
     delete m_noGBufferUnitSphere;
 
@@ -948,7 +949,7 @@ Texture* Device::CreateDepthBuffer(const ResourceName& debugName, const unsigned
 
 Material* Device::CreateMaterial(const MaterialSetup& setup)
 {
-    return new DX11Material(setup);
+    return new DX11Material(this, setup);
 }
 
 void Device::CreateLoadTextureResult(LPCTSTR srcFile, struct D3D11_TEXTURE2D_DESC& baseDesc, std::vector<D3D11_SUBRESOURCE_DATA>& subArray, bool generateMips, Device::LoadTextureResult& result)
@@ -1287,6 +1288,77 @@ RasteriserState* Device::CreateRasteriserState(const ResourceName& debugName, co
 DepthStencilState* Device::CreateDepthStencilState(const ResourceName& debugName, const DepthStencilStateSetup& setup)
 {
     return DX11DepthStencilState::Create(m_device, debugName, setup);
+}
+
+class DX11PipelineState : public PipelineState
+{
+public:
+    DX11PipelineState(
+        Device* device,
+        const ShaderCode* vertexCode,
+        const ShaderCode* fragmentCode,
+        const LightingConfig* overrideLightingConfig,   // TODO:
+        const VertexLayout* vertexLayout,
+        const Device::Topology topology,
+        const RasteriserStateSetup& rasterization,
+        const DepthStencilStateSetup& depthStencil,
+        const BlendStateSetup& blend)
+        : m_topology(topology)
+    {
+        m_vertexShader = DX11VertexShader::Create(device->m_device, (ShaderCode*)vertexCode, true); // crappy cast
+        m_pixelShader = DX11PixelShader::Create(device->m_device, (ShaderCode*)fragmentCode, true); // crappy cast
+        // TODO: all these need names, see DX11Material (so, the pipeline also needs a name)
+        m_rasteriserState = DX11RasteriserState::Create(device->m_device, ResourceName("TODO"), rasterization); 
+        m_depthStencilState = DX11DepthStencilState::Create(device->m_device, ResourceName("TODO"), depthStencil);
+        m_blendState = DX11BlendState::Create(device->m_device, ResourceName("TODO"), blend);
+    }
+
+    ~DX11PipelineState()
+    {
+        delete m_blendState;
+        delete m_depthStencilState;
+        delete m_rasteriserState;
+        delete m_pixelShader;
+        delete m_vertexShader;
+    }
+
+    void Set(Device* device, ID3D11DeviceContext* immediateContext)
+    {
+        immediateContext->VSSetShader(m_vertexShader->m_vertexShader, NULL, 0);
+        immediateContext->PSSetShader(m_pixelShader->m_pixelShader, NULL, 0);
+
+        immediateContext->OMSetBlendState(m_blendState->m_state, NULL, 0xffffffff);
+        immediateContext->RSSetState(m_rasteriserState->m_state);
+        immediateContext->OMSetDepthStencilState(m_depthStencilState->m_state, /*stencilRef*/0); // TODO: stencilRef somehow
+    }
+
+private:
+    DX11VertexShader* m_vertexShader;
+    DX11PixelShader* m_pixelShader;
+    DX11RasteriserState* m_rasteriserState;
+    DX11DepthStencilState* m_depthStencilState;
+    DX11BlendState* m_blendState;
+    Device::Topology m_topology;
+};
+
+PipelineState* Device::CreatePipelineState(
+    const ShaderCode* vertexCode,
+    const ShaderCode* fragmentCode,
+    const LightingConfig* overrideLightingConfig,
+    const VertexLayout* vertexLayout,
+    const Device::Topology topology,
+    const RasteriserStateSetup& rasterization,
+    const DepthStencilStateSetup& depthStencil,
+    const BlendStateSetup& blend)
+{
+    return new DX11PipelineState(this, vertexCode, fragmentCode, overrideLightingConfig, vertexLayout, topology, rasterization, depthStencil, blend);
+}
+
+void Device::SetPipelineState(PipelineState* pipelineState)
+{
+    DX11PipelineState* devicePipelineState = (DX11PipelineState*)pipelineState;
+    assert(devicePipelineState);
+    devicePipelineState->Set(this, m_immediateContext);
 }
 
 // semantics: https://msdn.microsoft.com/en-us/library/windows/desktop/bb509647(v=vs.85).aspx
@@ -2030,17 +2102,10 @@ void Device::SetPixelShaderResource(const UINT slot, Texture* texture, TextureSa
 
 void Device::SetMaterial(Material* material)
 {
-    assert(material);
+    DX11Material* deviceMaterial = (DX11Material*)material;
+    assert(deviceMaterial);
 
-    for (unsigned int i = 0; i < num_MaterialSlotID; ++i)
-    {
-        const MaterialSlotData* slotData = material->GetMaterialSlotData((MaterialSlotID)i);
-
-        if (slotData)
-        {
-            SetPixelShaderResource(i, slotData->m_texture, slotData->m_sampler);
-        }
-    }
+    deviceMaterial->Set(this);
 }
 
 void Device::PushBlendState(BlendState* state)

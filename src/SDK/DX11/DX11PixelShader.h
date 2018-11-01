@@ -22,7 +22,7 @@ public:
         m_pixelShader->Release();
     }
 
-    static PixelShader* Create(ID3D11Device* device, ShaderCode* shaderCode, const bool assertOnError)
+    static DX11PixelShader* Create(ID3D11Device* device, ShaderCode* shaderCode, const bool assertOnError)
     {
         DX11ShaderCode* deviceShaderCode = (DX11ShaderCode*)shaderCode;
 
