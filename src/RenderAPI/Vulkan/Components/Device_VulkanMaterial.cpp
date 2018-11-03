@@ -36,12 +36,17 @@ void Device::SetMaterial(Material* material)
 
 	VkDescriptorSet vkGlobalDescriptorSet = m_globalDescriptorSet.m_descriptorSets[m_acquiredImageIndex];
 	VkDescriptorSet vkMaterialDescriptorSet = descriptorSet.m_descriptorSets[m_acquiredImageIndex];
+    VkDescriptorSet vkLightingDescriptorSet = m_lightingDescriptorSet.m_descriptorSets[m_acquiredImageIndex];
 
-	std::array<VkDescriptorSet, 2> descriptorSets =
+	std::array<VkDescriptorSet, num_DescriptorSet> descriptorSets =
 	{
 		vkGlobalDescriptorSet,
-		vkMaterialDescriptorSet
+		vkMaterialDescriptorSet,
+        vkLightingDescriptorSet,
 	};
+    for (int i = 0; i < num_DescriptorSet; ++i)
+        assert(descriptorSets[i]);
+
 	m_currCommandBuffer->BindDescriptorSets(
 		m_globalPipelineLayout, // descriptor sets can be used with any pipeline << feels like we should have a separate layout for materials...
 		0, // first set index

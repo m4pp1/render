@@ -300,11 +300,11 @@ void Device::InitDescriptorSetLayout()
     // DescriptorSet_Global
 	{
 		DescriptorSetLayout::Bindings bindings;
+
         bindings.AddUniformBuffers(GlobalDescriptorSetBinding_VertGlobalUniforms,   1, VK_SHADER_STAGE_VERTEX_BIT);
-        bindings.AddUniformBuffers(GlobalDescriptorSetBinding_LightingUniforms,     1, VK_SHADER_STAGE_FRAGMENT_BIT);   // TODO: move out to own descriptor set
         bindings.AddUniformBuffers(GlobalDescriptorSetBinding_ObjectMatrixUniforms, 1, VK_SHADER_STAGE_VERTEX_BIT);
 
-		m_globalDescriptorSetLayout.Init(m_logicalDevice->GetDevice(), bindings);
+		m_descriptorSetLayout[DescriptorSet_Global].Init(m_logicalDevice->GetDevice(), bindings);
 	}
 
     // DescriptorSet_Material
@@ -323,14 +323,23 @@ void Device::InitDescriptorSetLayout()
 
         bindings.AddUniformBuffers(MaterialDescriptorSetBinding_FragMaterialUniforms, 1, VK_SHADER_STAGE_FRAGMENT_BIT);
 
-		m_materialDescriptorSetLayout.Init(m_logicalDevice->GetDevice(), bindings);
+		m_descriptorSetLayout[DescriptorSet_Material].Init(m_logicalDevice->GetDevice(), bindings);
 	}
+
+    // DescriptorSet_Lighting
+    {
+        DescriptorSetLayout::Bindings bindings;
+
+        bindings.AddUniformBuffers(LightingDescriptorSetBinding_LightingUniforms, 1, VK_SHADER_STAGE_FRAGMENT_BIT);
+
+        m_descriptorSetLayout[DescriptorSet_Lighting].Init(m_logicalDevice->GetDevice(), bindings);
+    }
 }
 
 void Device::DoneDescriptorSetLayout()
 {
-	m_globalDescriptorSetLayout.Done(m_logicalDevice->GetDevice());
-	m_materialDescriptorSetLayout.Done(m_logicalDevice->GetDevice());
+    for(size_t i = 0; i < num_DescriptorSet; ++i)
+	    m_descriptorSetLayout[i].Done(m_logicalDevice->GetDevice());
 }
 
 //
@@ -370,26 +379,36 @@ void Device::InitDescriptorPool()
 {
 	size_t numSwapIndex = m_swapChain->GetNum();
 
+    // DescriptorSet_Global
 	{
 		DescriptorPool::PoolSizes poolSizes(numSwapIndex);
 		poolSizes.AddUniformBuffers(num_GlobalDescriptorSetBinding);
 
-		m_globalDescriptorPool.Init(m_logicalDevice->GetDevice(), poolSizes, numSwapIndex * 1);
+        m_descriptorPool[DescriptorSet_Global].Init(m_logicalDevice->GetDevice(), poolSizes, numSwapIndex * 1);
 	}
 
+    // DescriptorSet_Material
 	{
 		DescriptorPool::PoolSizes poolSizes(m_swapChain->GetNum());
-		poolSizes.AddUniformBuffers(MaxMaterials * 1);
-		poolSizes.AddSamplerLayouts(MaxMaterials * MaxMaterialSamplers_Total);
+		poolSizes.AddUniformBuffers(MaxMaterials * 1);                          // per material: one uniform
+		poolSizes.AddSamplerLayouts(MaxMaterials * MaxMaterialSamplers_Total);  // per material: MaxMaterialSamplers_Total samplers
 
-		m_materialDescriptorPool.Init(m_logicalDevice->GetDevice(), poolSizes, numSwapIndex * MaxMaterials);
+        m_descriptorPool[DescriptorSet_Material].Init(m_logicalDevice->GetDevice(), poolSizes, numSwapIndex * MaxMaterials);
 	}
+
+    // DescriptorSet_Lighting
+    {
+        DescriptorPool::PoolSizes poolSizes(numSwapIndex);
+        poolSizes.AddUniformBuffers(num_LightingDescriptorSetBinding);
+
+        m_descriptorPool[DescriptorSet_Lighting].Init(m_logicalDevice->GetDevice(), poolSizes, numSwapIndex * 1);
+    }
 }
 
 void Device::DoneDescriptorPool()
 {
-	m_globalDescriptorPool.Done(m_logicalDevice->GetDevice());
-	m_materialDescriptorPool.Done(m_logicalDevice->GetDevice());
+    for (size_t i = 0; i < num_DescriptorSet; ++i)
+        m_descriptorPool[i].Done(m_logicalDevice->GetDevice());
 }
 
 //
@@ -402,23 +421,42 @@ void Device::InitDescriptorSets()
 	VkDevice vkLogicalDevice = m_logicalDevice->GetDevice();
 	size_t numSwapImages = m_swapChain->GetNum();
 
-    // for the global descriptor set
+    // DescriptorSet_Global
     // - for each swapImage: bind in each uniform buffer at its appropriate index
 	{
-		m_globalDescriptorSet.Init(vkLogicalDevice, m_globalDescriptorSetLayout.Get(), m_globalDescriptorPool.Get(), numSwapImages);
+        DescriptorSets descriptorSetIndex = DescriptorSet_Global;
+        DescriptorSet& descriptorSet = m_globalDescriptorSet;
 
-		// sucks that we need a loop, but we have a corresponding array of uniform buffers to set
-		// can we make the uniform buffer an array somehow (specifying count)?
+        descriptorSet.Init(vkLogicalDevice, m_descriptorSetLayout[descriptorSetIndex].Get(), m_descriptorPool[descriptorSetIndex].Get(), numSwapImages);
+
 		for (size_t i = 0; i < numSwapImages; i++)
 		{
-			DescriptorSet::DescriptorWrites descriptorWrites(m_globalDescriptorSet.m_descriptorSets[i]);
+			DescriptorSet::DescriptorWrites descriptorWrites(descriptorSet.m_descriptorSets[i]);
             m_vertGlobalUniforms.AddDescriptorWrite(descriptorWrites, GlobalDescriptorSetBinding_VertGlobalUniforms, i);
-            m_lightingUniforms.AddDescriptorWrite(descriptorWrites, GlobalDescriptorSetBinding_LightingUniforms, i);
             m_objectMatrixUniforms.AddDescriptorWrite(descriptorWrites, GlobalDescriptorSetBinding_ObjectMatrixUniforms, i);
 
-			m_globalDescriptorSet.Write(vkLogicalDevice, descriptorWrites);
+            descriptorSet.Write(vkLogicalDevice, descriptorWrites);
 		}
 	}
+
+    // DescriptorSet_Material is handled in VulkanMaterial.h
+
+    // DescriptorSet_Lighting
+    // - for each swapImage: bind in each uniform buffer at its appropriate index
+    {
+        DescriptorSets descriptorSetIndex = DescriptorSet_Lighting;
+        DescriptorSet& descriptorSet = m_lightingDescriptorSet;
+
+        descriptorSet.Init(vkLogicalDevice, m_descriptorSetLayout[descriptorSetIndex].Get(), m_descriptorPool[descriptorSetIndex].Get(), numSwapImages);
+
+        for (size_t i = 0; i < numSwapImages; i++)
+        {
+            DescriptorSet::DescriptorWrites descriptorWrites(descriptorSet.m_descriptorSets[i]);
+            m_lightingUniforms.AddDescriptorWrite(descriptorWrites, LightingDescriptorSetBinding_LightingUniforms, i);
+
+            descriptorSet.Write(vkLogicalDevice, descriptorWrites);
+        }
+    }
 }
 
 void Device::DoneDescriptorSets()
@@ -438,11 +476,14 @@ void Device::DoneDescriptorSets()
 
 void Device::InitGlobalPipelineLayout()
 {
-	std::array<VkDescriptorSetLayout, 2> setLayouts =
+	std::array<VkDescriptorSetLayout, num_DescriptorSet> setLayouts =
 	{
-		m_globalDescriptorSetLayout.Get(),
-		m_materialDescriptorSetLayout.Get(),
+		m_descriptorSetLayout[DescriptorSet_Global].Get(),
+        m_descriptorSetLayout[DescriptorSet_Material].Get(),
+        m_descriptorSetLayout[DescriptorSet_Lighting].Get(),
 	};
+    for (int i = 0; i < num_DescriptorSet; ++i)
+        assert(setLayouts[i]);
 
 	VkPipelineLayoutCreateInfo pipelineLayoutInfo = {};
 	pipelineLayoutInfo.sType = VK_STRUCTURE_TYPE_PIPELINE_LAYOUT_CREATE_INFO;

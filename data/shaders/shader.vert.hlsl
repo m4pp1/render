@@ -1,6 +1,7 @@
 //#version 450
 //#extension GL_ARB_separate_shader_objects : enable
 //#extension GL_GOOGLE_include_directive : enable
+#include "VulkanBindings.hlsl"
 
 // this is weird. i'll go further; i hate this
 #if defined(HAS_TANGENTS_AND_BINORMALS)
@@ -46,7 +47,7 @@ struct PerObjectData
 
 // binding,set
 // set 0 is the Global set (ie. GlobalDescriptorSetBinding_ObjectMatrixUniforms, DescriptorSet_Global)
-[[vk::binding(2, 0)]] cbuffer objectDataUBO
+[[vk::binding(GlobalDescriptorSetBinding_ObjectMatrixUniforms, DescriptorSet_Global)]] cbuffer objectDataUBO
 {
     PerObjectData gObjectData[256];
 };
@@ -58,7 +59,7 @@ struct PerObjectData
 
 // binding,set
 // set 0 is the Global set (ie. GlobalDescriptorSetBinding_VertGlobalUniforms, DescriptorSet_Global)
-[[vk::binding(0,0)]] cbuffer ubo
+[[vk::binding(GlobalDescriptorSetBinding_VertGlobalUniforms, DescriptorSet_Global)]] cbuffer ubo
 {
 	float4x4 view;
     float4x4 proj;

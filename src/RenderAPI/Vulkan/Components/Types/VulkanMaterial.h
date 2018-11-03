@@ -18,7 +18,7 @@ public:
         VkDevice vkLogicalDevice = logicalDevice->GetDevice();
         size_t numSwapIndex = device->m_swapChain->GetNum();
 
-        m_descriptorSet.Init(vkLogicalDevice, device->m_materialDescriptorSetLayout.Get(), device->m_materialDescriptorPool.Get(), numSwapIndex);
+        m_descriptorSet.Init(vkLogicalDevice, device->m_descriptorSetLayout[Device::DescriptorSet_Material].Get(), device->m_descriptorPool[Device::DescriptorSet_Material].Get(), numSwapIndex);
 
         if (setup.m_numFragUniformBytes)
         {

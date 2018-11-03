@@ -57,12 +57,9 @@ CommandPool* m_tempCommandPool;
 CommandBuffer* m_tempCommandBuffer;
 
 VkRenderPass m_renderPass;
-DescriptorSetLayout m_globalDescriptorSetLayout, m_materialDescriptorSetLayout;
 
 VkPipelineLayout m_globalPipelineLayout;
 
-DescriptorSet m_globalDescriptorSet;
-DescriptorPool m_globalDescriptorPool, m_materialDescriptorPool;
 
 static const int MaxMaterials = 256;
 static const int MaxMaterialSamplers_Frag = 8;
@@ -103,12 +100,17 @@ enum DescriptorSets
 {
 	DescriptorSet_Global,
 	DescriptorSet_Material,
+    DescriptorSet_Lighting,
+
+    num_DescriptorSet
 };
+DescriptorSetLayout m_descriptorSetLayout[num_DescriptorSet];
+DescriptorPool m_descriptorPool[num_DescriptorSet];
+DescriptorSet m_globalDescriptorSet, m_lightingDescriptorSet;
 
 enum GlobalDescriptorSetBindings
 {
 	GlobalDescriptorSetBinding_VertGlobalUniforms, // view & proj
-    GlobalDescriptorSetBinding_LightingUniforms,
     GlobalDescriptorSetBinding_ObjectMatrixUniforms,
 
     num_GlobalDescriptorSetBinding
@@ -120,6 +122,13 @@ enum MaterialDescriptorSetBindings
     MaterialDescriptorSetBinding_FragFirstMaterialSlotTexture,
     MaterialDescriptorSetBinding_VertFirstMaterialSlotTexture   = MaterialDescriptorSetBinding_FragFirstMaterialSlotTexture + MaxMaterialSamplers_Frag,
     MaterialDescriptorSetBinding_FragMaterialUniforms           = MaterialDescriptorSetBinding_VertFirstMaterialSlotTexture + MaxMaterialSamplers_Vert,
+};
+
+enum LightingDescriptorSetBindings
+{
+    LightingDescriptorSetBinding_LightingUniforms,
+
+    num_LightingDescriptorSetBinding
 };
 
 //std::vector<Buffer> m_vertGlobalUniforms, m_lightingUniforms;

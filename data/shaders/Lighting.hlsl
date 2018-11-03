@@ -1,3 +1,4 @@
+#include "VulkanBindings.hlsl"
 //--------------------------------------------------------------------------------------
 // Globals
 //--------------------------------------------------------------------------------------
@@ -17,7 +18,7 @@ struct LightData
 // binding,set
 // we'll put this in set 0, it should move to set 2 (ie. GlobalDescriptorSetBinding_Lighting, DescriptorSet_Global)
 #ifdef YAY_VULKAN
-[[vk::binding(1, 0)]] cbuffer cbLighting : register(b3)
+[[vk::binding(LightingDescriptorSetBinding_LightingUniforms, DescriptorSet_Lighting)]] cbuffer cbLighting : register(b3)
 #else
 cbuffer cbLighting : register(b3)
 #endif

@@ -1,5 +1,6 @@
 //#version 450
 //#extension GL_ARB_separate_shader_objects : enable
+#include "VulkanBindings.hlsl"
 #include "Lighting.hlsl"
 
 struct PSInput
@@ -30,7 +31,7 @@ struct PSInput
 
 // binding,set
 // set 1 is the Material set (ie. MaterialDescriptorSetBinding_FragMaterialUniforms, DescriptorSet_Material)
-[[vk::binding(16, 1)]] cbuffer cbPerObjectMaterial : register(b2)
+[[vk::binding(MaterialDescriptorSetBinding_FragMaterialUniforms, DescriptorSet_Material)]] cbuffer cbPerObjectMaterial : register(b2)
 {
     float4  g_vAmbientColour        : packoffset(c0);
     float4  g_vDiffuseColour        : packoffset(c1);
@@ -50,17 +51,15 @@ struct PSInput
 // binding,set
 // set 1 is the Material set (ie. MaterialDescriptorSetBinding_FragDiffuseTexture + MaterialSlotID_Diffuse0, DescriptorSet_Material)
 #ifdef DIFFUSE_TEXTURE
-[[vk::binding(0, 1)]] Texture2D     g_diffuseTexture;
-[[vk::binding(0, 1)]] sampler2D     g_diffuseSampler;
+[[vk::binding(MaterialDescriptorSet_DiffuseTexture, DescriptorSet_Material)]] Texture2D     g_diffuseTexture;
+[[vk::binding(MaterialDescriptorSet_DiffuseTexture, DescriptorSet_Material)]] sampler2D     g_diffuseSampler;
 #endif
 
 #ifdef NORMAL_TEXTURE
 // set 1 is the Material set (ie. MaterialDescriptorSetBinding_FragDiffuseTexture + MaterialSlotID_Normal0, DescriptorSet_Material)
-[[vk::binding(1, 1)]] Texture2D     g_normalTexture;
-[[vk::binding(1, 1)]] SamplerState  g_normalSampler;
+[[vk::binding(MaterialDescriptorSet_NormalTexture, DescriptorSet_Material)]] Texture2D     g_normalTexture;
+[[vk::binding(MaterialDescriptorSet_NormalTexture, DescriptorSet_Material)]] SamplerState  g_normalSampler;
 #endif
-
-//layout(set = 1, binding = 2) uniform sampler2D normalSampler;
 
 struct PSOutput
 {
