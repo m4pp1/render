@@ -28,14 +28,14 @@ public:
     const DirectX::XMMATRIX& GetViewMatrix() const { return m_viewMatrix; }
     const DirectX::XMVECTOR& GetEyePos() const { return m_eyePos; }
     const DirectX::XMVECTOR& GetAtPos() const { return m_atPos; }
-    const DirectX::XMMATRIX& GetPerspectiveMatrix() const { return m_perspectiveMatrix; } // TODO: rename to proj?
+    const DirectX::XMMATRIX& GetProjMatrix() const { return m_projMatrix; }
     float GetZNear() const { return m_zNear; }
     float GetZFar() const { return m_zFar; }
     float GetAspect() const { return m_aspect; }
 
 private:
     DirectX::XMMATRIX m_viewMatrix;
-    DirectX::XMMATRIX m_perspectiveMatrix;
+    DirectX::XMMATRIX m_projMatrix;
     DirectX::XMVECTOR m_eyePos, m_atPos;
     float m_zNear, m_zFar, m_aspect;
 };

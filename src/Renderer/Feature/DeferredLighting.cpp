@@ -241,7 +241,7 @@ void DeferredLighting::RebuildShaders(Device* device)
 
 void DeferredLighting::SetPerFrameDeferredConstants(Camera* camera, const DirectX::XMFLOAT4* clearColour)
 {
-    DirectX::XMMATRIX matInvProj = DirectX::XMMatrixTranspose(DirectX::XMMatrixInverse(NULL, camera->GetPerspectiveMatrix()));
+    DirectX::XMMATRIX matInvProj = DirectX::XMMatrixTranspose(DirectX::XMMatrixInverse(NULL, camera->GetProjMatrix()));
 
     m_lightingCamera = camera;
 
@@ -420,9 +420,9 @@ void DeferredLighting::ApplyLighting(Texture* lightTarget, Texture* depthStencil
 
                 // set cb0 again, with additional stuff for points
                 DeferredLightingVertexConstantBuffer* cb = (DeferredLightingVertexConstantBuffer*)m_device->Map(m_deferredLightingVertexConstantBuffer);
-                cb->m_matInvProjection = DirectX::XMMatrixTranspose(DirectX::XMMatrixInverse(NULL, m_lightingCamera->GetPerspectiveMatrix()));
+                cb->m_matInvProjection = DirectX::XMMatrixTranspose(DirectX::XMMatrixInverse(NULL, m_lightingCamera->GetProjMatrix()));
                 cb->m_matWorldView = DirectX::XMMatrixTranspose(sphereMatrix * m_lightingCamera->GetViewMatrix());
-                cb->m_matProjection = DirectX::XMMatrixTranspose(m_lightingCamera->GetPerspectiveMatrix());
+                cb->m_matProjection = DirectX::XMMatrixTranspose(m_lightingCamera->GetProjMatrix());
                 m_device->Unmap(m_deferredLightingVertexConstantBuffer);
                 m_device->SetVertexConstantBuffer(0, m_deferredLightingVertexConstantBuffer);
 

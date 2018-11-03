@@ -502,7 +502,7 @@ void Device::BuildPerObjectVertexConstantBuffer(PerObjectVertexConstantBuffer* c
     XMMatrixTranspose(
     worldMatrix *
     camera->GetViewMatrix() *
-    camera->GetPerspectiveMatrix());*/
+    camera->GetProjMatrix());*/
 }
 
 void Device::ClearShaderResources()

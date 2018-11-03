@@ -25,7 +25,7 @@ void Camera::LookAt(const DirectX::XMVECTOR& eye, const DirectX::XMVECTOR& at, c
 
 void Camera::SetPerspectiveVars(const PerspectiveVars& perspectiveVars)
 {
-    m_perspectiveMatrix = DirectX::XMMatrixPerspectiveFovLH(
+    m_projMatrix = DirectX::XMMatrixPerspectiveFovLH(
         perspectiveVars.m_fovy,
         perspectiveVars.m_aspect,
         perspectiveVars.m_zNear,

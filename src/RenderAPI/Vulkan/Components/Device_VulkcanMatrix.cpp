@@ -58,17 +58,17 @@ void Device::SetCamera(Camera* camera)
     // TODO: *some* of this should be in common code
 	m_activeCamera = camera;
 
-	Text::SetViewMatrix(camera->GetViewMatrix(), camera->GetPerspectiveMatrix());
+	Text::SetViewMatrix(camera->GetViewMatrix(), camera->GetProjMatrix());
 
 	// vulkan extras: set view and proj in uniform buffer
 	// TODO: the buffer should become device local, it's not much harder to update and avoids sync
 	VertGlobalUniforms ubo = {};
 #ifdef USE_TRANSPOSED_MATRICES
 	memcpy(&ubo.view, &XMMatrixTranspose(camera->GetViewMatrix()), sizeof(ubo.view));
-	memcpy(&ubo.proj, &XMMatrixTranspose(camera->GetPerspectiveMatrix()), sizeof(ubo.proj));
+	memcpy(&ubo.proj, &XMMatrixTranspose(camera->GetProjMatrix()), sizeof(ubo.proj));
 #else
     memcpy(&ubo.view, &camera->GetViewMatrix(), sizeof(ubo.view));
-    memcpy(&ubo.proj, &camera->GetPerspectiveMatrix(), sizeof(ubo.proj));
+    memcpy(&ubo.proj, &camera->GetProjMatrix(), sizeof(ubo.proj));
 #endif
 	ubo.proj[1][1] *= -1; // fudge for glm using negated y axis
 
@@ -100,7 +100,7 @@ void Device::SetObjectRenderData(const ObjectRenderData& renderData)
     PerObjectData& data = m_mappedObjectData[objectIndex];
 
     DirectX::XMMATRIX view = m_activeCamera->GetViewMatrix();
-    DirectX::XMMATRIX proj = m_activeCamera->GetPerspectiveMatrix();
+    DirectX::XMMATRIX proj = m_activeCamera->GetProjMatrix();
     proj.r[1].m128_f32[1] *= -1; // fudge for glm using negated y axis
 
     DirectX::XMMATRIX modelView = m_worldMatrix * view;

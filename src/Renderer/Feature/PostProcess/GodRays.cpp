@@ -100,7 +100,7 @@ void GodRays::Render(Device* device, Texture* in, Texture* out)
 
     Camera* camera = device->GetCamera();
     const DirectX::XMMATRIX& viewMatrix = camera->GetViewMatrix();
-    const DirectX::XMMATRIX& perspMatrix = camera->GetPerspectiveMatrix();
+    const DirectX::XMMATRIX& perspMatrix = camera->GetProjMatrix();
     DirectX::XMMATRIX viewPerspMatrix = viewMatrix * perspMatrix;
 
     BuildOcclusionTexture(device, in, viewPerspMatrix);

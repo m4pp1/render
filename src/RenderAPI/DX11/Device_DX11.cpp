@@ -1614,7 +1614,7 @@ void Device::SetCamera(Camera* camera)
 {
 	m_activeCamera = camera;
 
-	Text::SetViewMatrix(camera->GetViewMatrix(), camera->GetPerspectiveMatrix());
+	Text::SetViewMatrix(camera->GetViewMatrix(), camera->GetProjMatrix());
 }
 
 void Device::ClearRenderTarget(Texture* texture, float* clearColour4)
@@ -1754,7 +1754,7 @@ D3D11_RECT Device::CalcScissorRect(const DirectX::XMFLOAT3& posVS, float radius)
     float zNear = camera->GetZNear();
     float zFar = camera->GetZFar();
 
-    const DirectX::XMMATRIX& proj = camera->GetPerspectiveMatrix();
+    const DirectX::XMMATRIX& proj = camera->GetProjMatrix();
 
     DirectX::XMFLOAT4 centreVS = DirectX::XMFLOAT4(posVS.x, posVS.y, posVS.z, 1.0f);
 
@@ -1993,7 +1993,7 @@ void Device::BuildPerObjectVertexConstantBuffer(PerObjectVertexConstantBuffer* c
         XMMatrixTranspose(
             worldMatrix *
             camera->GetViewMatrix() *
-            camera->GetPerspectiveMatrix());
+            camera->GetProjMatrix());
 }
 
 void Device::SetObjectRenderData(const ObjectRenderData& renderData)

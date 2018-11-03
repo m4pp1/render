@@ -34,7 +34,7 @@
 Frustum::Frustum(const Camera& camera)
 {
     const DirectX::XMMATRIX& view = camera.GetViewMatrix();
-    const DirectX::XMMATRIX& proj = camera.GetPerspectiveMatrix();
+    const DirectX::XMMATRIX& proj = camera.GetProjMatrix();
     DirectX::XMMATRIX viewProj = DirectX::XMMatrixMultiply(view, proj);
 
     viewProj = DirectX::XMMatrixTranspose(viewProj);
