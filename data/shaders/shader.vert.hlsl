@@ -37,9 +37,23 @@ struct VSInput
 
 };
 
+struct PerObjectData
+{
+    matrix model;
+    matrix modelView;
+    matrix modelViewProj;
+};
+
+// binding,set
+// set 0 is the Global set (ie. GlobalDescriptorSetBinding_ObjectMatrixUniforms, DescriptorSet_Global)
+[[vk::binding(2, 0)]] cbuffer objectDataUBO
+{
+    PerObjectData gObjectData[256];
+};
+
 [[vk::push_constant]] cbuffer pc
 {
-	float4x4 model;
+    uint gObjectIndex;
 };
 
 // binding,set
@@ -80,7 +94,15 @@ VSOutput main(VSInput Input)
 {
     VSOutput Output;
     
-    float4x4 model = model;
+    PerObjectData data = gObjectData[gObjectIndex];
+    matrix model = data.model;
+#if 1 // view and proj from objects[]
+    matrix modelView = data.modelView;
+    matrix modelViewProj = data.modelViewProj;
+#else // view and proj from view globals
+    matrix modelView = mul(model, view);
+    matrix modelViewProj = mul(modelView, proj);
+#endif
 
 #ifdef NO_WORLD_VIEW_PROJECTION_TRANSFORM
     float4x4 fix =
@@ -93,7 +115,7 @@ VSOutput main(VSInput Input)
 
     Output.gl_Position = fix * float4(Input.position, 1.0);
 #else
-	Output.gl_Position = (proj) * (view) * model * float4(Input.position, 1.0);
+    Output.gl_Position = modelViewProj * float4(Input.position, 1.0); // tbh, i'd expect those terms the other way around
 #endif
 
 #ifdef VERTEX_COLOURS
@@ -110,7 +132,7 @@ VSOutput main(VSInput Input)
     Output.vTexCoord1 = Input.vTexCoord1;
 #endif
 
-    float4x4 xform = view * model; // is order reversed?
+    float4x4 xform = modelView;// view * model;
 
 #if defined(LIGHTING)
     Output.vPositionView = mul(Input.position, xform).xyz;

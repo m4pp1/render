@@ -59,6 +59,7 @@ Device::Device(HWND hWnd, const unsigned int width, const unsigned int height, c
 	, m_frameBufferResized(false)
 	, m_foundPhysicalDevice(VK_NULL_HANDLE)
 	, m_currCommandBuffer(nullptr)
+    , m_mappedObjectData(nullptr)
 {
 	assert(!sm_device);
 	sm_device = this;
@@ -299,8 +300,9 @@ void Device::InitDescriptorSetLayout()
     // DescriptorSet_Global
 	{
 		DescriptorSetLayout::Bindings bindings;
-		bindings.AddUniformBuffers(GlobalDescriptorSetBinding_VertGlobalUniforms, 1, VK_SHADER_STAGE_VERTEX_BIT);
-        bindings.AddUniformBuffers(GlobalDescriptorSetBinding_LightingUniforms, 1, VK_SHADER_STAGE_FRAGMENT_BIT);
+        bindings.AddUniformBuffers(GlobalDescriptorSetBinding_VertGlobalUniforms,   1, VK_SHADER_STAGE_VERTEX_BIT);
+        bindings.AddUniformBuffers(GlobalDescriptorSetBinding_LightingUniforms,     1, VK_SHADER_STAGE_FRAGMENT_BIT);   // TODO: move out to own descriptor set
+        bindings.AddUniformBuffers(GlobalDescriptorSetBinding_ObjectMatrixUniforms, 1, VK_SHADER_STAGE_VERTEX_BIT);
 
 		m_globalDescriptorSetLayout.Init(m_logicalDevice->GetDevice(), bindings);
 	}
@@ -347,12 +349,15 @@ void Device::InitUniformBuffers()
 
     m_vertGlobalUniforms.Init(m_logicalDevice, numSwapIndex);
     m_lightingUniforms.Init(m_logicalDevice, numSwapIndex);
+    static_assert(sizeof(PerObjectData) * MaxObjectsPerScene <= 65536, "exceeded UBO size, consider SSBO or adjust constants");
+    m_objectMatrixUniforms.Init(m_logicalDevice, numSwapIndex, sizeof(PerObjectData) * MaxObjectsPerScene);
 }
 
 void Device::DoneUniformBuffers()
 {
     m_vertGlobalUniforms.Done(m_logicalDevice);
     m_lightingUniforms.Done(m_logicalDevice);
+    m_objectMatrixUniforms.Done(m_logicalDevice);
 }
 
 //
@@ -367,7 +372,7 @@ void Device::InitDescriptorPool()
 
 	{
 		DescriptorPool::PoolSizes poolSizes(numSwapIndex);
-		poolSizes.AddUniformBuffers(2); // GlobalDescriptorSetBinding_VertGlobalUniforms and GlobalDescriptorSetBinding_Lighting
+		poolSizes.AddUniformBuffers(num_GlobalDescriptorSetBinding);
 
 		m_globalDescriptorPool.Init(m_logicalDevice->GetDevice(), poolSizes, numSwapIndex * 1);
 	}
@@ -397,6 +402,8 @@ void Device::InitDescriptorSets()
 	VkDevice vkLogicalDevice = m_logicalDevice->GetDevice();
 	size_t numSwapImages = m_swapChain->GetNum();
 
+    // for the global descriptor set
+    // - for each swapImage: bind in each uniform buffer at its appropriate index
 	{
 		m_globalDescriptorSet.Init(vkLogicalDevice, m_globalDescriptorSetLayout.Get(), m_globalDescriptorPool.Get(), numSwapImages);
 
@@ -407,6 +414,7 @@ void Device::InitDescriptorSets()
 			DescriptorSet::DescriptorWrites descriptorWrites(m_globalDescriptorSet.m_descriptorSets[i]);
             m_vertGlobalUniforms.AddDescriptorWrite(descriptorWrites, GlobalDescriptorSetBinding_VertGlobalUniforms, i);
             m_lightingUniforms.AddDescriptorWrite(descriptorWrites, GlobalDescriptorSetBinding_LightingUniforms, i);
+            m_objectMatrixUniforms.AddDescriptorWrite(descriptorWrites, GlobalDescriptorSetBinding_ObjectMatrixUniforms, i);
 
 			m_globalDescriptorSet.Write(vkLogicalDevice, descriptorWrites);
 		}

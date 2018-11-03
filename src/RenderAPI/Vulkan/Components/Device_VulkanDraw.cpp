@@ -29,6 +29,8 @@ void Device::StubDrawBegin()
 	m_acquiredImageIndex = imageIndex;
 	m_currCommandBuffer = commandBuffer;
 
+    VulkanMatrix_BeginFrame();
+
 	BeginRecordCommandBuffer(
 		commandBuffer,
 		m_swapChain->GetFrameBuffer(imageIndex));
@@ -36,6 +38,8 @@ void Device::StubDrawBegin()
 
 void Device::StubDrawEnd(bool isQuitting)
 {
+    VulkanMatrix_EndFrame();
+
 	EndRecordCommandBuffer(m_currCommandBuffer);
 
     if (isQuitting)

@@ -43,6 +43,9 @@ void EndRecordCommandBuffer(CommandBuffer* commandBuffer);
 
 void BindDescriptorSet(DescriptorSet* descriptorSet);
 
+void VulkanMatrix_BeginFrame();
+void VulkanMatrix_EndFrame();
+
 Instance* m_instance;
 WindowSurface* m_windowSurface;
 VkPhysicalDevice m_foundPhysicalDevice;
@@ -81,9 +84,18 @@ struct VertGlobalUniforms
 
 // TODO: is there any point in trying to reflect LightData and LightingUniforms from the shader to generated headers? << dx11 portable?
 
+static const int MaxObjectsPerScene = 256;
+struct PerObjectData
+{
+    glm::mat4 model;
+    glm::mat4 modelView;
+    glm::mat4 modelViewProj;
+};
+static const size_t TotalPerObjectDataSize = sizeof(PerObjectData) * MaxObjectsPerScene;
+
 struct PushConstants
 {
-	glm::mat4 model;
+    unsigned int objectIndex;
 };
 
 //
@@ -97,6 +109,9 @@ enum GlobalDescriptorSetBindings
 {
 	GlobalDescriptorSetBinding_VertGlobalUniforms, // view & proj
     GlobalDescriptorSetBinding_LightingUniforms,
+    GlobalDescriptorSetBinding_ObjectMatrixUniforms,
+
+    num_GlobalDescriptorSetBinding
 };
 
 enum MaterialDescriptorSetBindings
@@ -110,6 +125,10 @@ enum MaterialDescriptorSetBindings
 //std::vector<Buffer> m_vertGlobalUniforms, m_lightingUniforms;
 TypedUniformBuffer<VertGlobalUniforms> m_vertGlobalUniforms;
 TypedUniformBuffer<LightingPixelConstantBuffer> m_lightingUniforms; // TODO: LightingPixelConstantBuffer not a great name for vulkan :P
+UniformBuffer m_objectMatrixUniforms;
+
+unsigned int m_nextObjectIndex;
+PerObjectData* m_mappedObjectData;
 
 // per frame status
 int m_acquiredImageIndex;
