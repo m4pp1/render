@@ -6,10 +6,14 @@ class Queue
 {
 public:
 	Queue(VkQueue queue)
-		: m_vkQueue(queue)
 	{
-		assert(queue);
 	}
+
+    void Init(VkQueue queue)
+    {
+        assert(queue);
+        m_vkQueue = queue;
+    }
 
 	void Submit(VkCommandBuffer vkCommandBuffer)
 	{

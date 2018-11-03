@@ -3,10 +3,18 @@
 #include "Instance.h"
 #include <vulkan_win32.h>
 
-WindowSurface::WindowSurface(Instance* instance, HWND hWnd)
-	: m_instance(instance)
-	, m_hWnd(hWnd)
+WindowSurface::WindowSurface()
+    : m_instance(nullptr)
+    , m_hWnd(nullptr)
+    , m_vkWindowSurface(nullptr)
 {
+}
+
+void WindowSurface::Init(Instance* instance, HWND hWnd)
+{
+    m_instance = instance;
+    m_hWnd = hWnd;
+
 	VkWin32SurfaceCreateInfoKHR createInfo = {};
 	createInfo.sType = VK_STRUCTURE_TYPE_WIN32_SURFACE_CREATE_INFO_KHR;
 	createInfo.hwnd = hWnd;
@@ -15,7 +23,7 @@ WindowSurface::WindowSurface(Instance* instance, HWND hWnd)
 	VK_CHECK(vkCreateWin32SurfaceKHR(instance->Get(), &createInfo, nullptr, &m_vkWindowSurface));
 }
 
-WindowSurface::~WindowSurface()
+void WindowSurface::Done()
 {
 	vkDestroySurfaceKHR(m_instance->Get(), m_vkWindowSurface, nullptr);
 }

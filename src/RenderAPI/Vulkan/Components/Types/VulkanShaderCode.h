@@ -86,7 +86,7 @@ public:
 
     ~VulkanShaderCode()
     {
-        vkDestroyShaderModule(Device::sm_device->m_logicalDevice->GetDevice(), m_vkShaderModule, nullptr);
+        vkDestroyShaderModule(gVulkan.GetVkDevice(), m_vkShaderModule, nullptr);
     }
 
     VkShaderModule m_vkShaderModule;

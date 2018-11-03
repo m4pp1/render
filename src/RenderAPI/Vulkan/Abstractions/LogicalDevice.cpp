@@ -42,11 +42,24 @@ struct QueueFamilyIndices
 	uint32_t m_graphicsAndPresentFamily;
 };
 
-LogicalDevice::LogicalDevice(VkPhysicalDevice vkPhysicalDevice, WindowSurface* windowSurface, const bool enableValidationLayers)
-	: m_vkPhysicalDevice(vkPhysicalDevice)
-	, m_vkDevice(CreateLogicalDevice(vkPhysicalDevice, windowSurface, enableValidationLayers)) // nb. this *writes* m_vkQueue
-	, m_graphicsAndPresentQueue(m_vkQueue)
+LogicalDevice::LogicalDevice()
+	: m_vkPhysicalDevice(nullptr)
+	, m_vkDevice(nullptr)
+	, m_graphicsAndPresentQueue(nullptr)
 {
+}
+
+void LogicalDevice::Init(VkPhysicalDevice vkPhysicalDevice, WindowSurface* windowSurface, const bool enableValidationLayers)
+{
+    m_vkPhysicalDevice = vkPhysicalDevice;
+    m_vkDevice = CreateLogicalDevice(vkPhysicalDevice, windowSurface, enableValidationLayers); // nb. this *writes* m_vkQueue
+    m_graphicsAndPresentQueue.Init(m_vkQueue);
+}
+
+void LogicalDevice::Done()
+{
+    // really we should destroy the queue before the device, fortunately queue doesn't require destruction
+    vkDestroyDevice(m_vkDevice, nullptr);
 }
 
 VkDevice LogicalDevice::CreateLogicalDevice(VkPhysicalDevice vkPhysicalDevice, WindowSurface* windowSurface, const bool enableValidationLayers)
@@ -94,12 +107,6 @@ VkDevice LogicalDevice::CreateLogicalDevice(VkPhysicalDevice vkPhysicalDevice, W
 	assert(m_vkQueue);
 
 	return vkLogicalDevice;
-}
-
-LogicalDevice::~LogicalDevice()
-{
-	// really we should destroy the queue before the device, fortunately queue doesn't require destruction
-	vkDestroyDevice(m_vkDevice, nullptr);
 }
 
 VkDeviceMemory LogicalDevice::Alloc(const VkMemoryRequirements& memRequirements, VkMemoryPropertyFlags properties)

@@ -1233,6 +1233,9 @@
     <ClInclude Include="src\RenderAPI\Vulkan\Abstractions\UniformBufferChain.h">
       <Filter>src\RenderAPI\Vulkan\Abstractions</Filter>
     </ClInclude>
+    <ClInclude Include="src\RenderAPI\Vulkan\Device_Vulkan.h">
+      <Filter>src\RenderAPI\Vulkan</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <None Include="src\contrib\assimp\include\color4.inl">

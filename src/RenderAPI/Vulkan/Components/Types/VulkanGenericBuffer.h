@@ -1,5 +1,6 @@
 #pragma once
 #include "stdafx.h"
+#include "RenderAPI/Vulkan/Device_Vulkan.h"
 #include "RenderAPI/Vulkan/Abstractions/LogicalDevice.h"
 #include "RenderAPI/Vulkan/Abstractions/CommandBuffer.h"
 #include "RenderAPI/Core/Debug/ResourceName.h"
@@ -20,10 +21,10 @@ public:
 
     ~VulkanGenericBuffer()
     {
-        m_buffer.Done(Device::sm_device->m_logicalDevice);
+        m_buffer.Done(&gVulkan.m_logicalDevice);
 
         if (m_isDynamic)
-            m_stagingBuffer.Done(Device::sm_device->m_logicalDevice);
+            m_stagingBuffer.Done(&gVulkan.m_logicalDevice);
     }
 
     void* Map(LogicalDevice* logicalDevice)

@@ -1,19 +1,19 @@
 #include "stdafx.h"
-#include "RenderAPI/Device.h"
+#include "RenderAPI/Vulkan/Device_Vulkan.h"
 #include "RenderAPI/Core/Debug/Text.h"
 #include "RenderAPI/Vulkan/Abstractions/SwapChain.h"
 #include "RenderAPI/Vulkan/Abstractions/CommandBuffer.h"
 
-void Device::StubDrawBegin()
+void Vulkan::StubDrawBegin()
 {
 	VkResult result;
 
 	// cpu/gpu sync
-	m_swapChain->Sync();
+	m_swapChain.Sync();
 
 	// get an image from the swap chain
 	uint32_t imageIndex;
-	result = m_swapChain->Acquire(imageIndex);
+	result = m_swapChain.Acquire(imageIndex);
 
 	if (result == VK_ERROR_OUT_OF_DATE_KHR)
 	{
@@ -23,7 +23,7 @@ void Device::StubDrawBegin()
 	else
 		assert(result == VK_SUCCESS || result == VK_SUBOPTIMAL_KHR);
 
-	CommandBuffer* commandBuffer = m_swapChain->GetCommandBuffers()[imageIndex];
+	CommandBuffer* commandBuffer = m_swapChain.GetCommandBuffers()[imageIndex];
 
 	// save for StubDrawEnd()
 	m_acquiredImageIndex = imageIndex;
@@ -33,10 +33,10 @@ void Device::StubDrawBegin()
 
 	BeginRecordCommandBuffer(
 		commandBuffer,
-		m_swapChain->GetFrameBuffer(imageIndex));
+		m_swapChain.GetFrameBuffer(imageIndex));
 }
 
-void Device::StubDrawEnd(bool isQuitting)
+void Vulkan::StubDrawEnd(bool isQuitting)
 {
     VulkanMatrix_EndFrame();
 
@@ -45,7 +45,7 @@ void Device::StubDrawEnd(bool isQuitting)
     if (isQuitting)
         return; // abort before the submit, it'll just fail anyway
 
-	VkResult result = m_swapChain->Submit(m_acquiredImageIndex, m_currCommandBuffer->Get());
+	VkResult result = m_swapChain.Submit(m_acquiredImageIndex, m_currCommandBuffer->Get());
 
 	if (result == VK_ERROR_OUT_OF_DATE_KHR || result == VK_SUBOPTIMAL_KHR || m_frameBufferResized)
 	{
@@ -55,14 +55,14 @@ void Device::StubDrawEnd(bool isQuitting)
 	else
 		assert(result == VK_SUCCESS);
 
-	m_swapChain->NextFrame();
+	m_swapChain.NextFrame();
 
 	m_currCommandBuffer = nullptr;
 }
 
 void Device::BeginFrame()
 {
-	StubDrawBegin();
+	gVulkan.StubDrawBegin();
 }
 
 void Device::BeginView(ViewVars* customViewVars)
@@ -162,18 +162,18 @@ void Device::Present(bool isQuitting)
 	#endif
 	*/
 
-    StubDrawEnd(isQuitting);
+    gVulkan.StubDrawEnd(isQuitting);
 }
 
 void Device::Draw(UINT vertexCount, UINT startVertexLocation)
 {
     /*m_immediateContext->Draw(vertexCount, startVertexLocation);*/
-    m_currCommandBuffer->Draw(vertexCount);
+    gVulkan.m_currCommandBuffer->Draw(vertexCount);
 }
 
 void Device::DrawIndexed(UINT vertexCount, UINT startIndexLocation, UINT baseVertexLocation)
 {
     /*m_immediateContext->DrawIndexed(vertexCount, startIndexLocation, baseVertexLocation);*/
-    m_currCommandBuffer->DrawIndexed(vertexCount); // am i actually getting a vertex count or index count? (pretty sure it's an index count)
+    gVulkan.m_currCommandBuffer->DrawIndexed(vertexCount); // am i actually getting a vertex count or index count? (pretty sure it's an index count)
 }
 

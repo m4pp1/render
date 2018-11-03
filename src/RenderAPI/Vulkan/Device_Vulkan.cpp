@@ -1,5 +1,6 @@
 #include "stdafx.h"
 #include "RenderAPI/Device.h"
+#include "RenderAPI/Vulkan/Device_Vulkan.h"
 #include "System/Log.h"
 
 #include "RenderAPI/Core/Camera/Camera.h"
@@ -22,13 +23,9 @@
 #include "RenderAPI/DeviceOptions.h"
 
 #include "RenderAPI/Vulkan/Abstractions/VulkanCommon.h"
-#include "RenderAPI/Vulkan/Abstractions/Instance.h"
-#include "RenderAPI/Vulkan/Abstractions/WindowSurface.h"
-#include "RenderAPI/Vulkan/Abstractions/PhysicalDevice.h"
-#include "RenderAPI/Vulkan/Abstractions/LogicalDevice.h"
-#include "RenderAPI/Vulkan/Abstractions/SwapChain.h"
 #include "RenderAPI/Vulkan/Abstractions/CommandPool.h"
 #include "RenderAPI/Vulkan/Abstractions/CommandBuffer.h"
+#include "RenderAPI/Vulkan/Abstractions/Image.h"
 #include "RenderAPI/Vulkan/Components/Types/VulkanVertexLayout.h"
 
 #include "Renderer/Material/GenericMaterial.h" // DEP_TODO: 
@@ -43,6 +40,8 @@
 
 #pragma comment(lib, "vulkan-1.lib")
 
+Vulkan gVulkan;
+
 Device::Device(HWND hWnd, const unsigned int width, const unsigned int height, const LightingConfig& lightingConfig)
 	// common stuff
 	: m_width(width)
@@ -54,32 +53,11 @@ Device::Device(HWND hWnd, const unsigned int width, const unsigned int height, c
 	, m_mainDeferredLighting(NULL)
 	, m_frameViewVars(NULL)
 	, m_debugWireframe(false)
-	// vulkan
-	, m_hWnd(hWnd)
-	, m_frameBufferResized(false)
-	, m_foundPhysicalDevice(VK_NULL_HANDLE)
-	, m_currCommandBuffer(nullptr)
-    , m_mappedObjectData(nullptr)
 {
 	assert(!sm_device);
 	sm_device = this;
 
-	m_instance = new Instance();
-	m_windowSurface = new WindowSurface(m_instance, hWnd);
-	m_foundPhysicalDevice = PhysicalDevice::Find(m_instance->Get(), m_windowSurface->Get());
-	m_logicalDevice = new LogicalDevice(m_foundPhysicalDevice, m_windowSurface, m_instance->ValidationLayersEnabled());
-	m_swapChain = new SwapChain(m_foundPhysicalDevice, m_logicalDevice, m_windowSurface);
-
-	m_mainCommandPool = new CommandPool(m_logicalDevice, VK_COMMAND_POOL_CREATE_RESET_COMMAND_BUFFER_BIT);
-	m_tempCommandPool = new CommandPool(m_logicalDevice, VK_COMMAND_POOL_CREATE_TRANSIENT_BIT | VK_COMMAND_POOL_CREATE_RESET_COMMAND_BUFFER_BIT);
-	m_tempCommandBuffer = new CommandBuffer(m_logicalDevice->GetDevice(), m_tempCommandPool->Get());
-	InitSwapChain();
-	InitUniformBuffers();
-	InitDescriptorPool();
-	InitDescriptorSets();
-	InitCommandBuffers();
-
-    m_stagingBuffer.vkBuffer = nullptr;
+    gVulkan.Init(hWnd);
 
 	// generic stuff....
 	InitCommon();
@@ -100,32 +78,63 @@ Device::Device(HWND hWnd, const unsigned int width, const unsigned int height, c
     Text::Init(this); // TODO: move to common code
 }
 
+void Vulkan::Init(HWND hWnd)
+{
+    m_hWnd = hWnd;
+
+    m_windowSurface.Init(&m_instance, hWnd);
+    m_foundPhysicalDevice = PhysicalDevice::Find(m_instance.Get(), m_windowSurface.Get());
+    m_logicalDevice.Init(gVulkan.m_foundPhysicalDevice, &m_windowSurface, m_instance.ValidationLayersEnabled());
+    m_swapChain.Init(m_foundPhysicalDevice, &m_logicalDevice, &m_windowSurface);
+
+    m_mainCommandPool = new CommandPool(&gVulkan.m_logicalDevice, VK_COMMAND_POOL_CREATE_RESET_COMMAND_BUFFER_BIT);
+    m_tempCommandPool = new CommandPool(&gVulkan.m_logicalDevice, VK_COMMAND_POOL_CREATE_TRANSIENT_BIT | VK_COMMAND_POOL_CREATE_RESET_COMMAND_BUFFER_BIT);
+    m_tempCommandBuffer = new CommandBuffer(gVulkan.m_logicalDevice.GetDevice(), m_tempCommandPool->Get());
+    InitSwapChain();
+    InitUniformBuffers();
+    InitDescriptorPool();
+    InitDescriptorSets();
+    InitCommandBuffers();
+
+    m_stagingBuffer.vkBuffer = nullptr;
+}
+
+void Vulkan::Wait()
+{
+    vkDeviceWaitIdle(gVulkan.m_logicalDevice.GetDevice());
+}
+
+void Vulkan::Done()
+{
+    DoneSwapChain();
+
+    DoneDescriptorSets();
+    DoneDescriptorPool();
+    DoneUniformBuffers();
+    delete m_tempCommandBuffer;
+    delete m_tempCommandPool;
+    delete m_mainCommandPool;
+
+    m_swapChain.Done();
+    m_logicalDevice.Done();
+    m_windowSurface.Done();
+}
+
 Device::~Device()
 {
-	vkDeviceWaitIdle(m_logicalDevice->GetDevice());
+    gVulkan.Wait();
 
     Text::Done(); // TODO: move to common code
 
 	DoneCommon();
 
-	DoneSwapChain();
-
-	DoneDescriptorSets();
-	DoneDescriptorPool();
-	DoneUniformBuffers();
-	delete m_tempCommandBuffer;
-	delete m_tempCommandPool;
-	delete m_mainCommandPool;
-	delete m_swapChain;
-	delete m_logicalDevice;
-	delete m_windowSurface;
-	delete m_instance;
+    gVulkan.Done();
 
 	assert(sm_device);
 	sm_device = NULL;
 }
 
-void Device::RecreateSwapChain()
+void Vulkan::RecreateSwapChain()
 {
 #if 0 // idle while width|height is zero, this is impractical for me as i can't tick the wndproc
 	SwapChainSupport swapChainSupport(m_foundPhysicalDevice, m_windowSurface);
@@ -143,44 +152,45 @@ void Device::RecreateSwapChain()
 	InitCommandBuffers();
 }
 
-void Device::InitSwapChain()
+void Vulkan::InitSwapChain()
 {
-	m_swapChain->InitDynamicResources();
+    gVulkan.m_swapChain.InitDynamicResources();
 	InitRenderPass();
 	InitDescriptorSetLayout(); // doesn't strictly need re-creating, but is very coupled to InitGlobalPipelineLayout() anyway
 	InitGlobalPipelineLayout();
 	InitDepthResources();
-	m_swapChain->InitFrameBuffers(m_renderPass, m_depthImageView.vkImageView);
+    gVulkan.m_swapChain.InitFrameBuffers(m_renderPass, m_depthImageView.vkImageView);
 }
 
-void Device::DoneSwapChain()
+void Vulkan::DoneSwapChain()
 {
-	vkDeviceWaitIdle(m_logicalDevice->GetDevice());
+	vkDeviceWaitIdle(gVulkan.GetVkDevice());
 
 	// SyncObjects and CommandPool can remain
-	m_swapChain->DoneFrameBuffers();
+    gVulkan.m_swapChain.DoneFrameBuffers();
 	DoneDepthResources();
 	DoneGlobalPipelineLayout();
 	DoneDescriptorSetLayout(); // doesn't strictly need re-creating, but is very coupled to InitGlobalPipelineLayout() anyway
 	DoneRenderPass();
-	m_swapChain->DoneDynamicResources();
+    gVulkan.m_swapChain.DoneDynamicResources();
 }
 
 //
 //
 //
 
-void Device::InitDepthResources()
+void Vulkan::InitDepthResources()
 {
     VkImageAspectFlagBits aspectFlags = (VkImageAspectFlagBits)(VK_IMAGE_ASPECT_DEPTH_BIT | VK_IMAGE_ASPECT_STENCIL_BIT);
 
-	assert(m_swapChain->GetExtent().width);
+    VkExtent2D vkExtent = gVulkan.m_swapChain.GetExtent();
+	assert(vkExtent.width);
 	m_depthImage.InitDepthBuffer(
-		m_logicalDevice,
-		m_swapChain->GetExtent().width,
-		m_swapChain->GetExtent().height);
+		&gVulkan.m_logicalDevice,
+		vkExtent.width,
+		vkExtent.height);
 	m_depthImageView.Init(
-		m_logicalDevice->GetDevice(),
+        gVulkan.GetVkDevice(),
 		m_depthImage.vkImage,
 		VK_IMAGE_VIEW_TYPE_2D,
 		Image::sDepthFormat,
@@ -191,22 +201,22 @@ void Device::InitDepthResources()
 	m_depthImage.TransitionImageLayout(m_tempCommandBuffer->Get(), Image::sDepthFormat, VK_IMAGE_LAYOUT_UNDEFINED, VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL, aspectFlags);
 	m_tempCommandBuffer->End();
 
-	Queue* queue = m_logicalDevice->GetQueue();
+	Queue* queue = gVulkan.GetQueue();
 	queue->Submit(m_tempCommandBuffer->Get());
 	queue->Wait();
 }
 
-void Device::DoneDepthResources()
+void Vulkan::DoneDepthResources()
 {
-	m_depthImageView.Done(m_logicalDevice->GetDevice());
-	m_depthImage.Done(m_logicalDevice);
+	m_depthImageView.Done(GetVkDevice());
+	m_depthImage.Done(&m_logicalDevice);
 }
 
 //
 // RenderPass
 //
 
-void Device::InitRenderPass()
+void Vulkan::InitRenderPass()
 {
 	// sub-passes
 	// "subsequent rendering operations that depend on the contents of framebuffers in previous passes, for example a sequence of post-processing effects that are applied one after another.
@@ -246,7 +256,7 @@ void Device::InitRenderPass()
 
 	// render pass
 	VkAttachmentDescription colorAttachment = {};
-	colorAttachment.format = m_swapChain->GetFormat();
+	colorAttachment.format = m_swapChain.GetFormat();
 	colorAttachment.samples = VK_SAMPLE_COUNT_1_BIT; // no multisample
 
 	// colour and depth
@@ -281,13 +291,13 @@ void Device::InitRenderPass()
 	renderPassInfo.dependencyCount = 1;
 	renderPassInfo.pDependencies = &dependency;
 
-	VkResult result = vkCreateRenderPass(m_logicalDevice->GetDevice(), &renderPassInfo, nullptr, &m_renderPass);
+	VkResult result = vkCreateRenderPass(GetVkDevice(), &renderPassInfo, nullptr, &m_renderPass);
 	assert(result == VK_SUCCESS);
 }
 
-void Device::DoneRenderPass()
+void Vulkan::DoneRenderPass()
 {
-	vkDestroyRenderPass(m_logicalDevice->GetDevice(), m_renderPass, nullptr);
+	vkDestroyRenderPass(GetVkDevice(), m_renderPass, nullptr);
 }
 
 //
@@ -295,7 +305,7 @@ void Device::DoneRenderPass()
 // however, it's also used as input to the DescriptorSet
 //
 
-void Device::InitDescriptorSetLayout()
+void Vulkan::InitDescriptorSetLayout()
 {
     // DescriptorSet_Global
 	{
@@ -304,7 +314,7 @@ void Device::InitDescriptorSetLayout()
         bindings.AddUniformBuffers(GlobalDescriptorSetBinding_VertGlobalUniforms,   1, VK_SHADER_STAGE_VERTEX_BIT);
         bindings.AddUniformBuffers(GlobalDescriptorSetBinding_ObjectMatrixUniforms, 1, VK_SHADER_STAGE_VERTEX_BIT);
 
-		m_descriptorSetLayout[DescriptorSet_Global].Init(m_logicalDevice->GetDevice(), bindings);
+		m_descriptorSetLayout[DescriptorSet_Global].Init(GetVkDevice(), bindings);
 	}
 
     // DescriptorSet_Material
@@ -323,7 +333,7 @@ void Device::InitDescriptorSetLayout()
 
         bindings.AddUniformBuffers(MaterialDescriptorSetBinding_FragMaterialUniforms, 1, VK_SHADER_STAGE_FRAGMENT_BIT);
 
-		m_descriptorSetLayout[DescriptorSet_Material].Init(m_logicalDevice->GetDevice(), bindings);
+		m_descriptorSetLayout[DescriptorSet_Material].Init(GetVkDevice(), bindings);
 	}
 
     // DescriptorSet_Lighting
@@ -332,14 +342,14 @@ void Device::InitDescriptorSetLayout()
 
         bindings.AddUniformBuffers(LightingDescriptorSetBinding_LightingUniforms, 1, VK_SHADER_STAGE_FRAGMENT_BIT);
 
-        m_descriptorSetLayout[DescriptorSet_Lighting].Init(m_logicalDevice->GetDevice(), bindings);
+        m_descriptorSetLayout[DescriptorSet_Lighting].Init(GetVkDevice(), bindings);
     }
 }
 
-void Device::DoneDescriptorSetLayout()
+void Vulkan::DoneDescriptorSetLayout()
 {
     for(size_t i = 0; i < num_DescriptorSet; ++i)
-	    m_descriptorSetLayout[i].Done(m_logicalDevice->GetDevice());
+	    m_descriptorSetLayout[i].Done(GetVkDevice());
 }
 
 //
@@ -352,21 +362,21 @@ void Device::DoneDescriptorSetLayout()
 // - or using push constants, which seem to have limited size
 //
 
-void Device::InitUniformBuffers()
+void Vulkan::InitUniformBuffers()
 {
-	size_t numSwapIndex = m_swapChain->GetNum();
+	size_t numSwapIndex = m_swapChain.GetNum();
 
-    m_vertGlobalUniformChain.Init(m_logicalDevice, numSwapIndex);
-    m_lightingGlobalUniformChain.Init(m_logicalDevice, numSwapIndex);
+    m_vertGlobalUniformChain.Init(&m_logicalDevice, numSwapIndex);
+    m_lightingGlobalUniformChain.Init(&m_logicalDevice, numSwapIndex);
     static_assert(sizeof(PerObjectData) * MaxObjectsPerScene <= 65536, "exceeded UBO size, consider SSBO or adjust constants");
-    m_objectMatrixUniforms.Init(m_logicalDevice, numSwapIndex, sizeof(PerObjectData) * MaxObjectsPerScene);
+    m_objectMatrixUniforms.Init(&m_logicalDevice, numSwapIndex, sizeof(PerObjectData) * MaxObjectsPerScene);
 }
 
-void Device::DoneUniformBuffers()
+void Vulkan::DoneUniformBuffers()
 {
-    m_vertGlobalUniformChain.Done(m_logicalDevice);
-    m_lightingGlobalUniformChain.Done(m_logicalDevice);
-    m_objectMatrixUniforms.Done(m_logicalDevice);
+    m_vertGlobalUniformChain.Done(&m_logicalDevice);
+    m_lightingGlobalUniformChain.Done(&m_logicalDevice);
+    m_objectMatrixUniforms.Done(&m_logicalDevice);
 }
 
 //
@@ -375,25 +385,25 @@ void Device::DoneUniformBuffers()
 // to "tell the API the number of max. requested descriptors per type", which sounds less annoying.
 //
 
-void Device::InitDescriptorPool()
+void Vulkan::InitDescriptorPool()
 {
-	size_t numSwapIndex = m_swapChain->GetNum();
+	size_t numSwapIndex = m_swapChain.GetNum();
 
     // DescriptorSet_Global
 	{
 		DescriptorPool::PoolSizes poolSizes(numSwapIndex);
 		poolSizes.AddUniformBuffers(num_GlobalDescriptorSetBinding);
 
-        m_descriptorPool[DescriptorSet_Global].Init(m_logicalDevice->GetDevice(), poolSizes, numSwapIndex * 1);
+        m_descriptorPool[DescriptorSet_Global].Init(GetVkDevice(), poolSizes, numSwapIndex * 1);
 	}
 
     // DescriptorSet_Material
 	{
-		DescriptorPool::PoolSizes poolSizes(m_swapChain->GetNum());
+		DescriptorPool::PoolSizes poolSizes(numSwapIndex);
 		poolSizes.AddUniformBuffers(MaxMaterials * 1);                          // per material: one uniform
 		poolSizes.AddSamplerLayouts(MaxMaterials * MaxMaterialSamplers_Total);  // per material: MaxMaterialSamplers_Total samplers
 
-        m_descriptorPool[DescriptorSet_Material].Init(m_logicalDevice->GetDevice(), poolSizes, numSwapIndex * MaxMaterials);
+        m_descriptorPool[DescriptorSet_Material].Init(GetVkDevice(), poolSizes, numSwapIndex * MaxMaterials);
 	}
 
     // DescriptorSet_Lighting
@@ -401,14 +411,14 @@ void Device::InitDescriptorPool()
         DescriptorPool::PoolSizes poolSizes(numSwapIndex);
         poolSizes.AddUniformBuffers(num_LightingDescriptorSetBinding);
 
-        m_descriptorPool[DescriptorSet_Lighting].Init(m_logicalDevice->GetDevice(), poolSizes, numSwapIndex * 1);
+        m_descriptorPool[DescriptorSet_Lighting].Init(GetVkDevice(), poolSizes, numSwapIndex * 1);
     }
 }
 
-void Device::DoneDescriptorPool()
+void Vulkan::DoneDescriptorPool()
 {
     for (size_t i = 0; i < num_DescriptorSet; ++i)
-        m_descriptorPool[i].Done(m_logicalDevice->GetDevice());
+        m_descriptorPool[i].Done(GetVkDevice());
 }
 
 //
@@ -416,10 +426,10 @@ void Device::DoneDescriptorPool()
 // these are all the 'uniform + texture' inputs to a GraphicsPipeline
 //
 
-void Device::InitDescriptorSets()
+void Vulkan::InitDescriptorSets()
 {
-	VkDevice vkLogicalDevice = m_logicalDevice->GetDevice();
-	size_t numSwapImages = m_swapChain->GetNum();
+	VkDevice vkLogicalDevice = GetVkDevice();
+	size_t numSwapImages = m_swapChain.GetNum();
 
     // DescriptorSet_Global
     // - for each swapImage: bind in each uniform buffer at its appropriate index
@@ -459,7 +469,7 @@ void Device::InitDescriptorSets()
     }
 }
 
-void Device::DoneDescriptorSets()
+void Vulkan::DoneDescriptorSets()
 {
 }
 
@@ -474,7 +484,7 @@ void Device::DoneDescriptorSets()
 // and use it for everything
 //
 
-void Device::InitGlobalPipelineLayout()
+void Vulkan::InitGlobalPipelineLayout()
 {
 	std::array<VkDescriptorSetLayout, num_DescriptorSet> setLayouts =
 	{
@@ -503,30 +513,30 @@ void Device::InitGlobalPipelineLayout()
 	pipelineLayoutInfo.pushConstantRangeCount = (uint32_t)ranges.size();
 	pipelineLayoutInfo.pPushConstantRanges = ranges.data();
 
-	VkResult result = vkCreatePipelineLayout(m_logicalDevice->GetDevice(), &pipelineLayoutInfo, nullptr, &m_globalPipelineLayout);
+	VkResult result = vkCreatePipelineLayout(GetVkDevice(), &pipelineLayoutInfo, nullptr, &m_globalPipelineLayout);
 	assert(result == VK_SUCCESS);
 }
 
-void Device::DoneGlobalPipelineLayout()
+void Vulkan::DoneGlobalPipelineLayout()
 {
-	vkDestroyPipelineLayout(m_logicalDevice->GetDevice(), m_globalPipelineLayout, nullptr);
+	vkDestroyPipelineLayout(GetVkDevice(), m_globalPipelineLayout, nullptr);
 }
 
 //
 // CommandBuffer (these reference a VkFrameBuffer, so we need multiple ones)
 //
 
-void Device::InitCommandBuffers()
+void Vulkan::InitCommandBuffers()
 {
-	m_swapChain->InitCommandBuffers(m_mainCommandPool);
+	m_swapChain.InitCommandBuffers(m_mainCommandPool);
 }
 
-void Device::DoneCommandBuffers()
+void Vulkan::DoneCommandBuffers()
 {
-	m_swapChain->DoneCommandBuffers();
+	m_swapChain.DoneCommandBuffers();
 }
 
-void Device::BeginRecordCommandBuffer(CommandBuffer* commandBuffer, VkFramebuffer vkFramebuffer)
+void Vulkan::BeginRecordCommandBuffer(CommandBuffer* commandBuffer, VkFramebuffer vkFramebuffer)
 {
 	commandBuffer->Begin(false);
 
@@ -537,10 +547,10 @@ void Device::BeginRecordCommandBuffer(CommandBuffer* commandBuffer, VkFramebuffe
 	renderPassInfo.framebuffer = vkFramebuffer;
 
 	renderPassInfo.renderArea.offset = { 0, 0 };
-	renderPassInfo.renderArea.extent = m_swapChain->GetExtent();
+	renderPassInfo.renderArea.extent = m_swapChain.GetExtent();
 
 	std::array<VkClearValue, 2> clearValues = {};
-    clearValues[0].color = { s_clearColour[0], s_clearColour[1], s_clearColour[2], s_clearColour[3] };
+    clearValues[0].color = { Device::s_clearColour[0], Device::s_clearColour[1], Device::s_clearColour[2], Device::s_clearColour[3] };
 	clearValues[1].depthStencil = { 1.0f, 0 };
 
 	renderPassInfo.clearValueCount = (uint32_t)clearValues.size();
@@ -549,7 +559,7 @@ void Device::BeginRecordCommandBuffer(CommandBuffer* commandBuffer, VkFramebuffe
 	commandBuffer->BeginPass(renderPassInfo);
 }
 
-void Device::EndRecordCommandBuffer(CommandBuffer* commandBuffer)
+void Vulkan::EndRecordCommandBuffer(CommandBuffer* commandBuffer)
 {
 	commandBuffer->EndPass();
 

@@ -1,5 +1,6 @@
 #include "stdafx.h"
 #include "RenderAPI/Device.h"
+#include "RenderAPI/Vulkan/Device_Vulkan.h"
 #include "RenderAPI/Base/Shader/ShaderCodeSetup.h"
 #include "RenderAPI/Base/Shader/ShaderCode.h"
 #include "RenderAPI/Base/State/PipelineState.h"
@@ -93,7 +94,7 @@ public:
 
 	~VulkanPipelineState()
 	{
-		vkDestroyPipeline(Device::sm_device->m_logicalDevice->GetDevice(), m_graphicsPipeline, nullptr);
+		vkDestroyPipeline(gVulkan.GetVkDevice(), m_graphicsPipeline, nullptr);
 	}
 
 	VkPipeline Get() const { return m_graphicsPipeline; }
@@ -297,11 +298,11 @@ PipelineState* Device::CreatePipelineState(
 	const BlendStateSetup& blend)
 {
 	return new VulkanPipelineState(
-		m_logicalDevice->GetDevice(),
+		gVulkan.GetVkDevice(),
         resourceName,
-        m_globalPipelineLayout,
-		m_renderPass,
-		m_swapChain,
+        gVulkan.m_globalPipelineLayout,
+		gVulkan.m_renderPass,
+		&gVulkan.m_swapChain,
 		(VulkanShaderCode*)vertexCode, (VulkanShaderCode*)fragmentCode, overrideLightingConfig,
         vertexLayout,
 		topology,
@@ -315,6 +316,6 @@ void Device::SetPipelineState(PipelineState* pipelineState)
 	VulkanPipelineState* devicePipelineState = (VulkanPipelineState*)pipelineState;
 	VkPipeline vkPipeline = devicePipelineState->Get();
 
-	m_currCommandBuffer->BindPipeline(vkPipeline);
-	m_currPipeline = vkPipeline;
+	gVulkan.m_currCommandBuffer->BindPipeline(vkPipeline);
+	gVulkan.m_currPipeline = vkPipeline;
 }

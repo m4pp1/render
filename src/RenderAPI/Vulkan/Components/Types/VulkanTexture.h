@@ -13,13 +13,13 @@ public:
 		: Texture(name, width, height, type)
 		, m_image(image)
 	{
-		m_imageView.Init(Device::sm_device->m_logicalDevice->GetDevice(), m_image.vkImage, VK_IMAGE_VIEW_TYPE_2D, image.m_format, VK_IMAGE_ASPECT_COLOR_BIT);
+		m_imageView.Init(gVulkan.GetVkDevice(), m_image.vkImage, VK_IMAGE_VIEW_TYPE_2D, image.m_format, VK_IMAGE_ASPECT_COLOR_BIT);
 	}
 	~VulkanTexture()
 	{
 		// TODO: consistency fail
-		m_imageView.Done(Device::sm_device->m_logicalDevice->GetDevice());
-		m_image.Done(Device::sm_device->m_logicalDevice);
+		m_imageView.Done(gVulkan.GetVkDevice());
+		m_image.Done(&gVulkan.m_logicalDevice);
 	}
 
 	Image m_image;
@@ -32,11 +32,11 @@ public:
 	VulkanTextureSampler(const TextureSamplerSetup& samplerSetup)
 	{
 		// TODO: use the samplerSetup!
-		m_imageSampler.Init(Device::sm_device->m_logicalDevice->GetDevice());
+		m_imageSampler.Init(gVulkan.GetVkDevice());
 	}
 	~VulkanTextureSampler()
 	{
-		m_imageSampler.Done(Device::sm_device->m_logicalDevice->GetDevice());
+		m_imageSampler.Done(gVulkan.GetVkDevice());
 	}
 
 	ImageSampler m_imageSampler;

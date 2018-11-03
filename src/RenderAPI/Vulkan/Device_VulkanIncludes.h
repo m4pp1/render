@@ -1,3 +1,4 @@
+/*
 // included at top of Device.h
 #pragma once
 #include <glm/glm.hpp> // hopefully temp: just for VertGlobalUniforms and PushConstants
@@ -20,3 +21,4 @@ class LogicalDevice;
 class SwapChain;
 class CommandPool;
 class CommandBuffer;
+*/

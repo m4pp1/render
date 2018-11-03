@@ -1,3 +1,5 @@
+// construction moved to Init() so we can have static instance
+
 #pragma once
 #include "stdafx.h"
 #include "VulkanCommon.h"
@@ -7,11 +9,13 @@ class Instance;
 class WindowSurface
 {
 public:
-	WindowSurface(Instance* instance, HWND hWnd);
-	~WindowSurface();
+    WindowSurface();
 
-	VkSurfaceKHR Get() const { return m_vkWindowSurface; }
-	HWND GetHWND() { return m_hWnd; }
+    void Init(Instance* instance, HWND hWnd);
+    void Done();
+
+    VkSurfaceKHR Get() const { assert(m_vkWindowSurface); return m_vkWindowSurface; }
+    HWND GetHWND() { assert(m_hWnd); return m_hWnd; }
 
 private:
 	Instance* m_instance;

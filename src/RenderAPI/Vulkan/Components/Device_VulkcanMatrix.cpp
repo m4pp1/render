@@ -27,28 +27,29 @@
 
 #include "stdafx.h"
 #include "RenderAPI/Device.h"
-#include "RenderAPI/Core/Debug/Text.h"
-#include "RenderAPI/Core/Camera/Camera.h"
+#include "RenderAPI/Vulkan/Device_Vulkan.h"
 #include "RenderAPI/Vulkan/Abstractions/CommandBuffer.h"
 #include "RenderAPI/Vulkan/Abstractions/LogicalDevice.h"
+#include "RenderAPI/Core/Debug/Text.h"
+#include "RenderAPI/Core/Camera/Camera.h"
 
 // if this is disabled, you'll need to specify 'row_major' on the respective shader matrices
 #define USE_TRANSPOSED_MATRICES
 
-void Device::VulkanMatrix_BeginFrame()
+void Vulkan::VulkanMatrix_BeginFrame()
 {
     m_nextObjectIndex = 0;
 
     // we have a separate uniform buffer per swap image, so we can safely modify it
     Buffer& perFrameObjectsBuffer = m_objectMatrixUniforms.m_buffer[m_acquiredImageIndex];
-    m_mappedObjectData = (PerObjectData*)perFrameObjectsBuffer.Map(m_logicalDevice->GetDevice(), 0, TotalPerObjectDataSize);
+    m_mappedObjectData = (PerObjectData*)perFrameObjectsBuffer.Map(GetVkDevice(), 0, TotalPerObjectDataSize);
 }
 
-void Device::VulkanMatrix_EndFrame()
+void Vulkan::VulkanMatrix_EndFrame()
 {
     // since all Buffers are currently host visible & coherent, we don't need to manually upload
     Buffer& perFrameObjectsBuffer = m_objectMatrixUniforms.m_buffer[m_acquiredImageIndex];
-    perFrameObjectsBuffer.Unmap(m_logicalDevice->GetDevice());
+    perFrameObjectsBuffer.Unmap(GetVkDevice());
 
     m_mappedObjectData = nullptr;
 }
@@ -62,7 +63,7 @@ void Device::SetCamera(Camera* camera)
 
 	// vulkan extras: set view and proj in uniform buffer
 	// TODO: the buffer should become device local, it's not much harder to update and avoids sync
-	VertGlobalUniforms ubo = {};
+	Vulkan::VertGlobalUniforms ubo = {};
 #ifdef USE_TRANSPOSED_MATRICES
 	memcpy(&ubo.view, &XMMatrixTranspose(camera->GetViewMatrix()), sizeof(ubo.view));
 	memcpy(&ubo.proj, &XMMatrixTranspose(camera->GetProjMatrix()), sizeof(ubo.proj));
@@ -72,7 +73,7 @@ void Device::SetCamera(Camera* camera)
 #endif
 	ubo.proj[1][1] *= -1; // fudge for glm using negated y axis
 
-    m_vertGlobalUniformChain.Update(m_logicalDevice, ubo, m_acquiredImageIndex);
+    gVulkan.m_vertGlobalUniformChain.Update(&gVulkan.m_logicalDevice, ubo, gVulkan.m_acquiredImageIndex);
 }
 
 void Device::SetObjectRenderData(const ObjectRenderData& renderData)
@@ -95,9 +96,9 @@ void Device::SetObjectRenderData(const ObjectRenderData& renderData)
 	}
 	SetPixelConstantBuffer(PixelConstantBufferID_PerObjectGeneric, m_perObjectPixelConstantBuffer);*/
 
-    assert(m_nextObjectIndex < MaxObjectsPerScene);
-    unsigned int objectIndex = m_nextObjectIndex++;
-    PerObjectData& data = m_mappedObjectData[objectIndex];
+    assert(gVulkan.m_nextObjectIndex < Vulkan::MaxObjectsPerScene);
+    unsigned int objectIndex = gVulkan.m_nextObjectIndex++;
+    Vulkan::PerObjectData& data = gVulkan.m_mappedObjectData[objectIndex];
 
     DirectX::XMMATRIX view = m_activeCamera->GetViewMatrix();
     DirectX::XMMATRIX proj = m_activeCamera->GetProjMatrix();
@@ -117,9 +118,9 @@ void Device::SetObjectRenderData(const ObjectRenderData& renderData)
 #endif
 
 	// vulkan extras: set push constants
-	PushConstants pushConstants;
+	Vulkan::PushConstants pushConstants;
     pushConstants.objectIndex = objectIndex;
-	m_currCommandBuffer->PushConstants(m_globalPipelineLayout, VK_SHADER_STAGE_VERTEX_BIT, &pushConstants, sizeof(pushConstants));
+    gVulkan.m_currCommandBuffer->PushConstants(gVulkan.m_globalPipelineLayout, VK_SHADER_STAGE_VERTEX_BIT, &pushConstants, sizeof(pushConstants));
 }
 
 DirectX::XMMATRIX Device::BuildWorldViewProjectionMatrix(const DirectX::XMMATRIX& worldMatrix, Camera* camera)

@@ -73,6 +73,7 @@ public:
     Device(HWND hWnd, const unsigned int width, const unsigned int height, const LightingConfig& lightingConfig);
     ~Device();
 
+    static float s_clearColour[4];
     static Device* Get() { assert(sm_device); return sm_device; } // bit on the fence whether this is good or not, but we do need it in some weird places (eg. texture loading)
     const LightingConfig& GetLightingConfig() const { return m_lightingConfig; }
     void HACK_SetToneMapLumContrib(float value);
@@ -290,6 +291,30 @@ public:
     void SetSunPosition(const DirectX::XMFLOAT3& sunPosition, float radius);
     void RebuildAllShaders();
 
+public:
+    // see cbLighting in Lighting.hlsh (used by both forward and deferred rendering)
+    // frequency (eg. per object, per frame) you set this is up to caller
+    struct LightData
+    {
+        DirectX::XMFLOAT3   m_lightPosDir;
+        float               m_lightInvRadiusSquare;
+
+        DirectX::XMFLOAT3   m_lightColour;
+        float               m_padding;
+    };
+
+    static const unsigned int MaxLights = 4;
+    struct MultiLightData
+    {
+        DirectX::XMFLOAT2   m_depthPlanes;
+        DirectX::XMFLOAT2   m_specPowerRange;
+
+        DirectX::XMFLOAT3   m_ambient;
+        float               m_padding1;
+
+        LightData           m_lights[MaxLights];
+    };
+
 protected:
 #ifdef VULKAN
 #else
@@ -344,7 +369,6 @@ private:
 
 private:
     static Device* sm_device;
-    static float s_clearColour[4];
 
     unsigned int m_width;
     unsigned int m_height;
@@ -406,28 +430,7 @@ private:
         float               m_opacity;
     };
 
-    // see cbLighting in Lighting.hlsh (used by both forward and deferred rendering)
-    // frequency (eg. per object, per frame) you set this is up to caller
-    struct LightData
-    {
-        DirectX::XMFLOAT3   m_lightPosDir;
-        float               m_lightInvRadiusSquare;
-
-        DirectX::XMFLOAT3   m_lightColour;
-        float               m_padding;
-    };
-
-    static const unsigned int MaxLights = 4;
-    struct LightingPixelConstantBuffer
-    {
-        DirectX::XMFLOAT2   m_depthPlanes;
-        DirectX::XMFLOAT2   m_specPowerRange;
-
-        DirectX::XMFLOAT3   m_ambient;
-        float               m_padding1;
-
-        LightData           m_lights[MaxLights];
-    };
+    typedef MultiLightData LightingPixelConstantBuffer;
 
     FullScreenEffect* m_fullScreenShader[num_FullScreenShader];
 

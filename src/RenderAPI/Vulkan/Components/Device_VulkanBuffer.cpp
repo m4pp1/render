@@ -27,8 +27,8 @@ public:
 VertexBuffer* Device::CreateVertexBuffer(const ResourceName& debugName, const void* data, const UINT structSize, const UINT num, class VertexLayout* layout, const bool isDynamic)
 {
 	return new VulkanVertexBuffer(
-		m_logicalDevice,
-		m_tempCommandBuffer,
+        &gVulkan.m_logicalDevice,
+        gVulkan.m_tempCommandBuffer,
 		debugName,
 		data,
 		structSize,
@@ -39,8 +39,8 @@ VertexBuffer* Device::CreateVertexBuffer(const ResourceName& debugName, const vo
 IndexBuffer* Device::CreateIndexBuffer(const ResourceName& debugName, const void* data, const UINT num)
 {
 	return new VulkanIndexBuffer(
-		m_logicalDevice,
-		m_tempCommandBuffer,
+        &gVulkan.m_logicalDevice,
+        gVulkan.m_tempCommandBuffer,
 		debugName,
 		data,
 		(UINT)sizeof(UINT32),
@@ -51,13 +51,13 @@ IndexBuffer* Device::CreateIndexBuffer(const ResourceName& debugName, const void
 void Device::SetVertexBuffer(VertexBuffer* vertexBuffer)
 {
 	VulkanVertexBuffer* deviceVertexBuffer = (VulkanVertexBuffer*)vertexBuffer;
-	m_currCommandBuffer->BindVertexBuffer(m_currPipeline, deviceVertexBuffer->m_buffer.vkBuffer);
+    gVulkan.m_currCommandBuffer->BindVertexBuffer(gVulkan.m_currPipeline, deviceVertexBuffer->m_buffer.vkBuffer);
 }
 
 void Device::SetIndexBuffer(IndexBuffer* indexBuffer)
 {
 	VulkanIndexBuffer* deviceIndexBuffer = (VulkanIndexBuffer*)indexBuffer;
-	m_currCommandBuffer->BindIndexBuffer(deviceIndexBuffer->m_buffer.vkBuffer, VK_INDEX_TYPE_UINT32);
+    gVulkan.m_currCommandBuffer->BindIndexBuffer(deviceIndexBuffer->m_buffer.vkBuffer, VK_INDEX_TYPE_UINT32);
 }
 
 // bodged together from bits in Buffer
@@ -65,12 +65,12 @@ void* Device::Map(VertexBuffer* vertexBuffer)
 {
     VulkanVertexBuffer* deviceVertexBuffer = (VulkanVertexBuffer*)vertexBuffer;
 
-    return deviceVertexBuffer->Map(m_logicalDevice);
+    return deviceVertexBuffer->Map(&gVulkan.m_logicalDevice);
 }
 
 void Device::Unmap(VertexBuffer* vertexBuffer)
 {
     VulkanVertexBuffer* deviceVertexBuffer = (VulkanVertexBuffer*)vertexBuffer;
 
-    deviceVertexBuffer->Unmap(m_logicalDevice, m_tempCommandBuffer);
+    deviceVertexBuffer->Unmap(&gVulkan.m_logicalDevice, gVulkan.m_tempCommandBuffer);
 }

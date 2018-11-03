@@ -8,8 +8,10 @@ class WindowSurface;
 class LogicalDevice
 {
 public:
-	LogicalDevice(VkPhysicalDevice vkPhysicalDevice, WindowSurface* windowSurface, const bool enableValidationLayers);
-	~LogicalDevice();
+    LogicalDevice();
+
+	void Init(VkPhysicalDevice vkPhysicalDevice, WindowSurface* windowSurface, const bool enableValidationLayers);
+    void Done();
 
 	VkDeviceMemory Alloc(const VkMemoryRequirements& memRequirements, VkMemoryPropertyFlags properties);
 	void Free(VkDeviceMemory vkMemory) { vkFreeMemory(m_vkDevice, vkMemory, nullptr); }

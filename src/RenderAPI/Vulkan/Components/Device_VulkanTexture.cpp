@@ -1,5 +1,6 @@
 #include "stdafx.h"
 #include "RenderAPI/Device.h"
+#include "RenderAPI/Vulkan/Device_Vulkan.h"
 #include "RenderAPI/Vulkan/Components/Types/VulkanTexture.h"
 
 Texture* Device::CreateTexture(const TextureSetup& setup, int* loadResult)
@@ -17,7 +18,7 @@ Texture* Device::CreateTexture(const TextureSetup& setup, int* loadResult)
 	}
 
 	Image image;
-	image.InitFromFile(m_logicalDevice, m_tempCommandBuffer, filename);
+	image.InitFromFile(&gVulkan.m_logicalDevice, gVulkan.m_tempCommandBuffer, filename);
 
 	return new VulkanTexture(image, setup.m_name, image.m_width, image.m_height, Texture::Texture2D);
 }

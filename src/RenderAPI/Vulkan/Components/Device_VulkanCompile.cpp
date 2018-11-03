@@ -1,7 +1,8 @@
 #include "stdafx.h"
 #include "RenderAPI/Device.h"
-#include "RenderAPI/Base/Shader/ShaderCodeSetup.h"
+#include "RenderAPI/Vulkan/Device_Vulkan.h"
 #include "RenderAPI/Vulkan/Components/Types/VulkanShaderCode.h"
+#include "RenderAPI/Base/Shader/ShaderCodeSetup.h"
 #include "System/FileSystem.h"
 
 ShaderCode* Device::Compile(const ShaderCodeSetup& setup, LightingConfig* overrideLightingConfig, bool assertOnError)
@@ -51,7 +52,7 @@ ShaderCode* Device::Compile(const ShaderCodeSetup& setup, LightingConfig* overri
     VulkanShaderCode* ret;
 
     FileSystem::PushCWD(FileSystem::GetAppDataPath()); // TODO: should only happen if path was forced, but that flag is long gone
-    ret = VulkanShaderCode::Create(m_logicalDevice->GetDevice(), setup, engineDefines);
+    ret = VulkanShaderCode::Create(gVulkan.GetVkDevice(), setup, engineDefines);
     FileSystem::PopCWD();
 
     return ret;

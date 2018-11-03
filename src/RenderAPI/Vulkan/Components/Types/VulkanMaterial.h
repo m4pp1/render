@@ -15,20 +15,19 @@ public:
     VulkanMaterial(const MaterialSetup& setup)
         : Material(setup)
     {
-        Device* device = Device::sm_device;
-        LogicalDevice* logicalDevice = device->m_logicalDevice;
-        VkDevice vkLogicalDevice = logicalDevice->GetDevice();
-        size_t numSwapIndex = device->m_swapChain->GetNum();
+        LogicalDevice& logicalDevice = gVulkan.m_logicalDevice;
+        VkDevice vkLogicalDevice = gVulkan.GetVkDevice();
+        size_t numSwapIndex = gVulkan.m_swapChain.GetNum();
 
-        m_descriptorSet.Init(vkLogicalDevice, device->m_descriptorSetLayout[Device::DescriptorSet_Material].Get(), device->m_descriptorPool[Device::DescriptorSet_Material].Get(), numSwapIndex);
+        m_descriptorSet.Init(vkLogicalDevice, gVulkan.m_descriptorSetLayout[Vulkan::DescriptorSet_Material].Get(), gVulkan.m_descriptorPool[Vulkan::DescriptorSet_Material].Get(), numSwapIndex);
 
         if (setup.m_numFragUniformBytes)
         {
-            m_fragUniformBuffer.Init(logicalDevice, numSwapIndex, setup.m_numFragUniformBytes);
+            m_fragUniformBuffer.Init(&logicalDevice, numSwapIndex, setup.m_numFragUniformBytes);
 
             // TODO: this is a pretty crummy initial fill
             for (size_t swapIndex = 0; swapIndex < numSwapIndex; ++swapIndex)
-                m_fragUniformBuffer.UpdateRaw(logicalDevice, setup.m_fragUniformBytes, swapIndex);
+                m_fragUniformBuffer.UpdateRaw(&logicalDevice, setup.m_fragUniformBytes, swapIndex);
         }
 
         for (size_t swapIndex = 0; swapIndex < numSwapIndex; ++swapIndex)
@@ -37,7 +36,7 @@ public:
             // for DescriptorSet indices, see setup of m_materialDescriptorSetLayout in Device::InitDescriptorSetLayout()
 
             if (setup.m_numFragUniformBytes)
-                m_fragUniformBuffer.AddDescriptorWrite(descriptorWrites, Device::MaterialDescriptorSetBinding_FragMaterialUniforms, swapIndex);
+                m_fragUniformBuffer.AddDescriptorWrite(descriptorWrites, Vulkan::MaterialDescriptorSetBinding_FragMaterialUniforms, swapIndex);
 
             // TODO: m_vertTextures
 
@@ -51,9 +50,9 @@ public:
                 slot.m_texture = (VulkanTexture*)Device::sm_device->CreateTexture(textureSetup, &loadResult);
                 slot.m_sampler = (VulkanTextureSampler*)Device::sm_device->CreateTextureSampler(textureSetup.m_sampler);
 
-                assertm(textureSetup.m_materialSlotID < Device::MaxMaterialSamplers_Frag, "too many material slots. increase MaxMaterialSamplers_Frag (and cbPerObjectMaterial binding id)?");
+                assertm(textureSetup.m_materialSlotID < Vulkan::MaxMaterialSamplers_Frag, "too many material slots. increase MaxMaterialSamplers_Frag (and cbPerObjectMaterial binding id)?");
                 descriptorWrites.SetImage(
-                    Device::MaterialDescriptorSetBinding_FragFirstMaterialSlotTexture + textureSetup.m_materialSlotID,
+                    Vulkan::MaterialDescriptorSetBinding_FragFirstMaterialSlotTexture + textureSetup.m_materialSlotID,
                     slot.m_sampler->m_imageSampler.m_vkSampler,
                     slot.m_texture->m_imageView.vkImageView);
 
@@ -65,7 +64,7 @@ public:
     }
     ~VulkanMaterial()
     {
-        m_fragUniformBuffer.Done(Device::sm_device->m_logicalDevice);
+        m_fragUniformBuffer.Done(&gVulkan.m_logicalDevice);
 
         for (std::vector<TextureSlot>::iterator iter = m_slots.begin(); iter != m_slots.end(); ++iter)
         {

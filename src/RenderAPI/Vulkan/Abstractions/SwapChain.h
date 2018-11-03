@@ -11,8 +11,9 @@ class CommandBuffer;
 class SwapChain
 {
 public:
-	SwapChain(VkPhysicalDevice physicalDevice, LogicalDevice* logicalDevice, WindowSurface* windowSurface);
-	~SwapChain();
+	SwapChain();
+    void Init(VkPhysicalDevice physicalDevice, LogicalDevice* logicalDevice, WindowSurface* windowSurface);
+    void Done();
 
 	void InitDynamicResources();
 	void DoneDynamicResources();

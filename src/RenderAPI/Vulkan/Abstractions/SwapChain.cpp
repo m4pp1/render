@@ -8,16 +8,25 @@
 
 static const int MaxFramesInFlight = 2;
 
-SwapChain::SwapChain(VkPhysicalDevice physicalDevice, LogicalDevice* logicalDevice, WindowSurface* windowSurface)
-	: m_vkPhysicalDevice(physicalDevice)
-	, m_logicalDevice(logicalDevice)
-	, m_windowSurface(windowSurface)
+SwapChain::SwapChain()
+	: m_vkPhysicalDevice(nullptr)
+	, m_logicalDevice(nullptr)
+	, m_windowSurface(nullptr)
 	, m_currentFrame(0)
 {
-	InitSyncObjects();
 }
 
-SwapChain::~SwapChain()
+void SwapChain::Init(VkPhysicalDevice physicalDevice, LogicalDevice* logicalDevice, WindowSurface* windowSurface)
+{
+    m_vkPhysicalDevice = physicalDevice;
+    m_logicalDevice = logicalDevice;
+    m_windowSurface = windowSurface;
+    m_currentFrame = 0;
+
+    InitSyncObjects();
+}
+
+void SwapChain::Done()
 {
 	//Cleanup(); << cleanup should have already been called externally
 	DoneSyncObjects();
