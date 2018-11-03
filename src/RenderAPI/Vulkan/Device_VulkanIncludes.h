@@ -9,8 +9,8 @@
 #include "RenderAPI/Vulkan/Abstractions/Buffer.h"
 #include "RenderAPI/Vulkan/Abstractions/DescriptorSetLayout.h"
 #include "RenderAPI/Vulkan/Abstractions/DescriptorPool.h"
-#include "RenderAPI/Vulkan/Abstractions/DescriptorSet.h"
-#include "RenderAPI/Vulkan/Abstractions/UniformBuffer.h"
+#include "RenderAPI/Vulkan/Abstractions/DescriptorSetChain.h"
+#include "RenderAPI/Vulkan/Abstractions/UniformBufferChain.h"
 
 struct Vertex;
 

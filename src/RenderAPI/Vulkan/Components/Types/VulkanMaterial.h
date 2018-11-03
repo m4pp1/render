@@ -2,6 +2,8 @@
 #include "stdafx.h"
 #include "RenderAPI/Vulkan/Abstractions/LogicalDevice.h"
 #include "RenderAPI/Vulkan/Abstractions/CommandBuffer.h"
+#include "RenderAPI/Vulkan/Abstractions/DescriptorSetChain.h"
+#include "RenderAPI/Vulkan/Abstractions/UniformBufferChain.h"
 #include "RenderAPI/Core/Debug/ResourceName.h"
 #include "RenderAPI/Base/Material/Material.h"
 #include "RenderAPI/Base/Material/MaterialSetup.h"
@@ -31,7 +33,7 @@ public:
 
         for (size_t swapIndex = 0; swapIndex < numSwapIndex; ++swapIndex)
         {
-            DescriptorSet::DescriptorWrites descriptorWrites(m_descriptorSet.Get(swapIndex));
+            DescriptorSetChain::DescriptorWrites descriptorWrites(m_descriptorSet.Get(swapIndex));
             // for DescriptorSet indices, see setup of m_materialDescriptorSetLayout in Device::InitDescriptorSetLayout()
 
             if (setup.m_numFragUniformBytes)
@@ -74,12 +76,12 @@ public:
         m_descriptorSet.Done();
     }
 
-    DescriptorSet Get() const { return m_descriptorSet; }
+    DescriptorSetChain Get() const { return m_descriptorSet; }
 
-    DescriptorSet m_descriptorSet;
+    DescriptorSetChain m_descriptorSet;
 
     //TODO: Buffer m_vertUniformBuffer;
-    UniformBuffer m_fragUniformBuffer;
+    UniformBufferChain m_fragUniformBuffer;
 
     struct TextureSlot
     {

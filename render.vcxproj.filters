@@ -801,9 +801,6 @@
     <ClInclude Include="src\RenderAPI\Vulkan\Abstractions\DescriptorPool.h">
       <Filter>src\RenderAPI\Vulkan\Abstractions</Filter>
     </ClInclude>
-    <ClInclude Include="src\RenderAPI\Vulkan\Abstractions\DescriptorSet.h">
-      <Filter>src\RenderAPI\Vulkan\Abstractions</Filter>
-    </ClInclude>
     <ClInclude Include="src\RenderAPI\Vulkan\Abstractions\DescriptorSetLayout.h">
       <Filter>src\RenderAPI\Vulkan\Abstractions</Filter>
     </ClInclude>
@@ -829,9 +826,6 @@
       <Filter>src\RenderAPI\Vulkan\Abstractions</Filter>
     </ClInclude>
     <ClInclude Include="src\RenderAPI\Vulkan\Abstractions\SwapChain.h">
-      <Filter>src\RenderAPI\Vulkan\Abstractions</Filter>
-    </ClInclude>
-    <ClInclude Include="src\RenderAPI\Vulkan\Abstractions\UniformBuffer.h">
       <Filter>src\RenderAPI\Vulkan\Abstractions</Filter>
     </ClInclude>
     <ClInclude Include="src\RenderAPI\Vulkan\Abstractions\VulkanCommon.h">
@@ -1232,6 +1226,12 @@
     </ClInclude>
     <ClInclude Include="resource.h">
       <Filter>clag</Filter>
+    </ClInclude>
+    <ClInclude Include="src\RenderAPI\Vulkan\Abstractions\DescriptorSetChain.h">
+      <Filter>src\RenderAPI\Vulkan\Abstractions</Filter>
+    </ClInclude>
+    <ClInclude Include="src\RenderAPI\Vulkan\Abstractions\UniformBufferChain.h">
+      <Filter>src\RenderAPI\Vulkan\Abstractions</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>

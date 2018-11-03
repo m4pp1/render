@@ -3,10 +3,10 @@
 #include "RenderAPI/Base/Material/MaterialSetup.h"
 #include "RenderAPI/Base/Material/Material.h"
 #include "RenderAPI/Vulkan/Abstractions/LogicalDevice.h"
-#include "RenderAPI/Vulkan/Abstractions/DescriptorSet.h"
+#include "RenderAPI/Vulkan/Abstractions/DescriptorSetChain.h"
 #include "RenderAPI/Vulkan/Abstractions/SwapChain.h"
 #include "RenderAPI/Vulkan/Abstractions/CommandBuffer.h"
-#include "RenderAPI/Vulkan/Abstractions/UniformBuffer.h"
+#include "RenderAPI/Vulkan/Abstractions/UniformBufferChain.h"
 #include "RenderAPI/Vulkan/Components/Types/VulkanTexture.h"
 #include "RenderAPI/Vulkan/Components/Types/VulkanMaterial.h"
 
@@ -19,7 +19,7 @@ Material* Device::CreateMaterial(const MaterialSetup& setup)
 void Device::SetMaterial(Material* material)
 {
 	VulkanMaterial* deviceMaterial = (VulkanMaterial*)material;
-	DescriptorSet descriptorSet = deviceMaterial->Get();
+	DescriptorSetChain descriptorSetChain = deviceMaterial->Get();
 
 	/*assert(material);
 
@@ -34,9 +34,9 @@ void Device::SetMaterial(Material* material)
 	}*/
 
 
-	VkDescriptorSet vkGlobalDescriptorSet = m_globalDescriptorSet.m_descriptorSets[m_acquiredImageIndex];
-	VkDescriptorSet vkMaterialDescriptorSet = descriptorSet.m_descriptorSets[m_acquiredImageIndex];
-    VkDescriptorSet vkLightingDescriptorSet = m_lightingDescriptorSet.m_descriptorSets[m_acquiredImageIndex];
+	VkDescriptorSet vkGlobalDescriptorSet = m_globalDescriptorSetChain.m_descriptorSets[m_acquiredImageIndex];
+	VkDescriptorSet vkMaterialDescriptorSet = descriptorSetChain.m_descriptorSets[m_acquiredImageIndex];
+    VkDescriptorSet vkLightingDescriptorSet = m_lightingDescriptorSetChain.m_descriptorSets[m_acquiredImageIndex];
 
 	std::array<VkDescriptorSet, num_DescriptorSet> descriptorSets =
 	{

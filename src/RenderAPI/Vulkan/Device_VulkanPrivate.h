@@ -41,7 +41,7 @@ void DoneCommandBuffers();
 void BeginRecordCommandBuffer(CommandBuffer* commandBuffer, VkFramebuffer vkFramebuffer);
 void EndRecordCommandBuffer(CommandBuffer* commandBuffer);
 
-void BindDescriptorSet(DescriptorSet* descriptorSet);
+void BindDescriptorSet(DescriptorSetChain* descriptorSet);
 
 void VulkanMatrix_BeginFrame();
 void VulkanMatrix_EndFrame();
@@ -106,7 +106,7 @@ enum DescriptorSets
 };
 DescriptorSetLayout m_descriptorSetLayout[num_DescriptorSet];
 DescriptorPool m_descriptorPool[num_DescriptorSet];
-DescriptorSet m_globalDescriptorSet, m_lightingDescriptorSet;
+DescriptorSetChain m_globalDescriptorSetChain, m_lightingDescriptorSetChain;
 
 enum GlobalDescriptorSetBindings
 {
@@ -131,10 +131,10 @@ enum LightingDescriptorSetBindings
     num_LightingDescriptorSetBinding
 };
 
-//std::vector<Buffer> m_vertGlobalUniforms, m_lightingUniforms;
-TypedUniformBuffer<VertGlobalUniforms> m_vertGlobalUniforms;
-TypedUniformBuffer<LightingPixelConstantBuffer> m_lightingUniforms; // TODO: LightingPixelConstantBuffer not a great name for vulkan :P
-UniformBuffer m_objectMatrixUniforms;
+//std::vector<Buffer> m_vertGlobalUniformChain, m_lightingGlobalUniformChain;
+TypedUniformBufferChain<VertGlobalUniforms> m_vertGlobalUniformChain;
+TypedUniformBufferChain<LightingPixelConstantBuffer> m_lightingGlobalUniformChain; // TODO: LightingPixelConstantBuffer not a great name for vulkan :P
+UniformBufferChain m_objectMatrixUniforms;
 
 unsigned int m_nextObjectIndex;
 PerObjectData* m_mappedObjectData;

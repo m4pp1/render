@@ -72,7 +72,7 @@ void Device::SetCamera(Camera* camera)
 #endif
 	ubo.proj[1][1] *= -1; // fudge for glm using negated y axis
 
-    m_vertGlobalUniforms.Update(m_logicalDevice, ubo, m_acquiredImageIndex);
+    m_vertGlobalUniformChain.Update(m_logicalDevice, ubo, m_acquiredImageIndex);
 }
 
 void Device::SetObjectRenderData(const ObjectRenderData& renderData)

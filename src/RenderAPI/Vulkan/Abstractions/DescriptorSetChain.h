@@ -4,7 +4,7 @@
 #include "stdafx.h"
 #include "VulkanCommon.h"
 
-struct DescriptorSet
+struct DescriptorSetChain
 {
 	struct DescriptorWrites
 	{

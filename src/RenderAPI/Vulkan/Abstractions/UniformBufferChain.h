@@ -4,11 +4,11 @@
 #include "stdafx.h"
 #include "Buffer.h"
 #include "LogicalDevice.h"
-#include "DescriptorSet.h"
+#include "DescriptorSetChain.h"
 
-// where possible favour TypedUniformBuffer
+// where possible favour TypedUniformBufferChain
 // ugh: this is forcibly HOST_COHERENT (but still an improvement on block copying code), consider reworking to reuse a set of VulkanGenericBuffer
-struct UniformBuffer
+struct UniformBufferChain
 {
     void Init(LogicalDevice* logicalDevice, size_t numSwapIndex, size_t bufferSize)
     {
@@ -31,7 +31,7 @@ struct UniformBuffer
         }
     }
 
-    void AddDescriptorWrite(DescriptorSet::DescriptorWrites& descriptorWrites, int bindingIndex, size_t swapIndex)
+    void AddDescriptorWrite(DescriptorSetChain::DescriptorWrites& descriptorWrites, int bindingIndex, size_t swapIndex)
     {
         descriptorWrites.SetUniformBuffer(bindingIndex, m_buffer[swapIndex].vkBuffer, 0, m_buffer[swapIndex].m_size);
     }
@@ -51,15 +51,15 @@ struct UniformBuffer
 };
 
 template<typename T>
-struct TypedUniformBuffer : public UniformBuffer
+struct TypedUniformBufferChain : public UniformBufferChain
 {
     void Init(LogicalDevice* logicalDevice, size_t numSwapIndex)
     {
-        UniformBuffer::Init(logicalDevice, numSwapIndex, sizeof(T));
+        UniformBufferChain::Init(logicalDevice, numSwapIndex, sizeof(T));
     }
 
     void Update(LogicalDevice* logicalDevice, const T& newData, size_t swapIndex)
     {
-        UniformBuffer::UpdateRaw(logicalDevice, &newData, swapIndex);
+        UniformBufferChain::UpdateRaw(logicalDevice, &newData, swapIndex);
     }
 };

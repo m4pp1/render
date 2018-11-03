@@ -81,7 +81,7 @@ void Device::SetGlobalLights(const DirectX::XMFLOAT3& ambient, const Light* ligh
         #endif
     }
 
-    m_lightingUniforms.Update(m_logicalDevice, cb, m_acquiredImageIndex);
+    m_lightingGlobalUniformChain.Update(m_logicalDevice, cb, m_acquiredImageIndex);
 
     #ifdef DEFERRED_LIGHTING // DEFERRED_LIGHTING_TODO: this function is for forward rendering too, scissor code shouldn't really be in here
     if (setScissorRect)
