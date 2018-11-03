@@ -80,17 +80,8 @@
     <Filter Include="src\RenderAPI\Vulkan\Abstractions">
       <UniqueIdentifier>{98a0a326-86d0-4348-bc42-7edbe5debd02}</UniqueIdentifier>
     </Filter>
-    <Filter Include="src\RenderAPI\Vulkan\DeviceTypes">
-      <UniqueIdentifier>{ef82aa2a-c368-44b6-9bc5-dfe671a65dc3}</UniqueIdentifier>
-    </Filter>
     <Filter Include="src\RenderAPI\Vulkan\glslang">
       <UniqueIdentifier>{2b32d405-dca2-4c97-92bc-386421163a06}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="src\RenderAPI\Vulkan\Components">
-      <UniqueIdentifier>{87ebe145-f131-4db4-aa62-3a80e91fdbbf}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="src\RenderAPI\Vulkan\Components\Types">
-      <UniqueIdentifier>{c4bf5474-972b-4029-b32a-ed5658ab8883}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\RenderAPI\Base">
       <UniqueIdentifier>{57094733-836d-4953-a21b-3ee1a24ee19d}</UniqueIdentifier>
@@ -208,6 +199,9 @@
     </Text>
     <Text Include="ToDo.txt" />
     <Text Include="ReadMeVulkan.txt" />
+    <Text Include="src\RenderAPI\Vulkan\ReadMe.txt">
+      <Filter>src\RenderAPI\Vulkan</Filter>
+    </Text>
   </ItemGroup>
   <ItemGroup>
     <ResourceCompile Include="render.rc">
@@ -300,9 +294,6 @@
     </ClCompile>
     <ClCompile Include="src\RenderAPI\Vulkan\glslang\GLSLangCompiler.cpp">
       <Filter>src\RenderAPI\Vulkan\glslang</Filter>
-    </ClCompile>
-    <ClCompile Include="src\RenderAPI\Vulkan\Device_Vulkan.cpp">
-      <Filter>src\RenderAPI\Vulkan</Filter>
     </ClCompile>
     <ClCompile Include="src\RenderAPI\DeviceCommon.cpp">
       <Filter>src\RenderAPI</Filter>
@@ -559,35 +550,41 @@
     <ClCompile Include="src\RenderAPI\Core\Manager\TextureManager.cpp">
       <Filter>src\RenderAPI\Core\Manager</Filter>
     </ClCompile>
-    <ClCompile Include="src\RenderAPI\Vulkan\Components\Device_VulkanBuffer.cpp">
-      <Filter>src\RenderAPI\Vulkan\Components</Filter>
-    </ClCompile>
-    <ClCompile Include="src\RenderAPI\Vulkan\Components\Device_VulkanDraw.cpp">
-      <Filter>src\RenderAPI\Vulkan\Components</Filter>
-    </ClCompile>
-    <ClCompile Include="src\RenderAPI\Vulkan\Components\Device_VulkanLights.cpp">
-      <Filter>src\RenderAPI\Vulkan\Components</Filter>
-    </ClCompile>
-    <ClCompile Include="src\RenderAPI\Vulkan\Components\Device_VulkanMaterial.cpp">
-      <Filter>src\RenderAPI\Vulkan\Components</Filter>
-    </ClCompile>
-    <ClCompile Include="src\RenderAPI\Vulkan\Components\Device_VulkanPipeline.cpp">
-      <Filter>src\RenderAPI\Vulkan\Components</Filter>
-    </ClCompile>
-    <ClCompile Include="src\RenderAPI\Vulkan\Components\Device_VulkanTexture.cpp">
-      <Filter>src\RenderAPI\Vulkan\Components</Filter>
-    </ClCompile>
-    <ClCompile Include="src\RenderAPI\Vulkan\Components\Device_VulkcanMatrix.cpp">
-      <Filter>src\RenderAPI\Vulkan\Components</Filter>
-    </ClCompile>
-    <ClCompile Include="src\RenderAPI\Vulkan\Components\Device_VulkanStub.cpp">
-      <Filter>src\RenderAPI\Vulkan\Components</Filter>
-    </ClCompile>
-    <ClCompile Include="src\RenderAPI\Vulkan\Components\Device_VulkanCompile.cpp">
-      <Filter>src\RenderAPI\Vulkan\Components</Filter>
-    </ClCompile>
     <ClCompile Include="src\render.cpp">
       <Filter>src</Filter>
+    </ClCompile>
+    <ClCompile Include="src\RenderAPI\Vulkan\VulkanDevice.cpp">
+      <Filter>src\RenderAPI\Vulkan</Filter>
+    </ClCompile>
+    <ClCompile Include="src\RenderAPI\Vulkan\Vulkan.cpp">
+      <Filter>src\RenderAPI\Vulkan</Filter>
+    </ClCompile>
+    <ClCompile Include="src\RenderAPI\Vulkan\VulkanDeviceBuffer.cpp">
+      <Filter>src\RenderAPI\Vulkan</Filter>
+    </ClCompile>
+    <ClCompile Include="src\RenderAPI\Vulkan\VulkanDeviceCompile.cpp">
+      <Filter>src\RenderAPI\Vulkan</Filter>
+    </ClCompile>
+    <ClCompile Include="src\RenderAPI\Vulkan\VulkanDeviceDraw.cpp">
+      <Filter>src\RenderAPI\Vulkan</Filter>
+    </ClCompile>
+    <ClCompile Include="src\RenderAPI\Vulkan\VulkanDeviceLights.cpp">
+      <Filter>src\RenderAPI\Vulkan</Filter>
+    </ClCompile>
+    <ClCompile Include="src\RenderAPI\Vulkan\VulkanDeviceMaterial.cpp">
+      <Filter>src\RenderAPI\Vulkan</Filter>
+    </ClCompile>
+    <ClCompile Include="src\RenderAPI\Vulkan\VulkanDeviceMatrix.cpp">
+      <Filter>src\RenderAPI\Vulkan</Filter>
+    </ClCompile>
+    <ClCompile Include="src\RenderAPI\Vulkan\VulkanDevicePipeline.cpp">
+      <Filter>src\RenderAPI\Vulkan</Filter>
+    </ClCompile>
+    <ClCompile Include="src\RenderAPI\Vulkan\VulkanDeviceStub.cpp">
+      <Filter>src\RenderAPI\Vulkan</Filter>
+    </ClCompile>
+    <ClCompile Include="src\RenderAPI\Vulkan\VulkanDeviceTexture.cpp">
+      <Filter>src\RenderAPI\Vulkan</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
@@ -834,29 +831,8 @@
     <ClInclude Include="src\RenderAPI\Vulkan\Abstractions\WindowSurface.h">
       <Filter>src\RenderAPI\Vulkan\Abstractions</Filter>
     </ClInclude>
-    <ClInclude Include="src\RenderAPI\Vulkan\DeviceTypes\VulkanGenericBuffer.h">
-      <Filter>src\RenderAPI\Vulkan\DeviceTypes</Filter>
-    </ClInclude>
-    <ClInclude Include="src\RenderAPI\Vulkan\DeviceTypes\VulkanMaterial.h">
-      <Filter>src\RenderAPI\Vulkan\DeviceTypes</Filter>
-    </ClInclude>
-    <ClInclude Include="src\RenderAPI\Vulkan\DeviceTypes\VulkanShaderCode.h">
-      <Filter>src\RenderAPI\Vulkan\DeviceTypes</Filter>
-    </ClInclude>
-    <ClInclude Include="src\RenderAPI\Vulkan\DeviceTypes\VulkanTexture.h">
-      <Filter>src\RenderAPI\Vulkan\DeviceTypes</Filter>
-    </ClInclude>
-    <ClInclude Include="src\RenderAPI\Vulkan\DeviceTypes\VulkanVertexLayout.h">
-      <Filter>src\RenderAPI\Vulkan\DeviceTypes</Filter>
-    </ClInclude>
     <ClInclude Include="src\RenderAPI\Vulkan\glslang\GLSLangCompiler.h">
       <Filter>src\RenderAPI\Vulkan\glslang</Filter>
-    </ClInclude>
-    <ClInclude Include="src\RenderAPI\Vulkan\Device_VulkanIncludes.h">
-      <Filter>src\RenderAPI\Vulkan</Filter>
-    </ClInclude>
-    <ClInclude Include="src\RenderAPI\Vulkan\Device_VulkanPrivate.h">
-      <Filter>src\RenderAPI\Vulkan</Filter>
     </ClInclude>
     <ClInclude Include="src\RenderAPI\Device.h">
       <Filter>src\RenderAPI</Filter>
@@ -1209,21 +1185,6 @@
     <ClInclude Include="src\RenderAPI\Core\Manager\TextureManager.h">
       <Filter>src\RenderAPI\Core\Manager</Filter>
     </ClInclude>
-    <ClInclude Include="src\RenderAPI\Vulkan\Components\Types\VulkanGenericBuffer.h">
-      <Filter>src\RenderAPI\Vulkan\Components\Types</Filter>
-    </ClInclude>
-    <ClInclude Include="src\RenderAPI\Vulkan\Components\Types\VulkanMaterial.h">
-      <Filter>src\RenderAPI\Vulkan\Components\Types</Filter>
-    </ClInclude>
-    <ClInclude Include="src\RenderAPI\Vulkan\Components\Types\VulkanShaderCode.h">
-      <Filter>src\RenderAPI\Vulkan\Components\Types</Filter>
-    </ClInclude>
-    <ClInclude Include="src\RenderAPI\Vulkan\Components\Types\VulkanTexture.h">
-      <Filter>src\RenderAPI\Vulkan\Components\Types</Filter>
-    </ClInclude>
-    <ClInclude Include="src\RenderAPI\Vulkan\Components\Types\VulkanVertexLayout.h">
-      <Filter>src\RenderAPI\Vulkan\Components\Types</Filter>
-    </ClInclude>
     <ClInclude Include="resource.h">
       <Filter>clag</Filter>
     </ClInclude>
@@ -1233,7 +1194,28 @@
     <ClInclude Include="src\RenderAPI\Vulkan\Abstractions\UniformBufferChain.h">
       <Filter>src\RenderAPI\Vulkan\Abstractions</Filter>
     </ClInclude>
-    <ClInclude Include="src\RenderAPI\Vulkan\Device_Vulkan.h">
+    <ClInclude Include="src\RenderAPI\Vulkan\Vulkan.h">
+      <Filter>src\RenderAPI\Vulkan</Filter>
+    </ClInclude>
+    <ClInclude Include="src\RenderAPI\Vulkan\VulkanDeviceBuffer.h">
+      <Filter>src\RenderAPI\Vulkan</Filter>
+    </ClInclude>
+    <ClInclude Include="src\RenderAPI\Vulkan\VulkanDeviceCompile.h">
+      <Filter>src\RenderAPI\Vulkan</Filter>
+    </ClInclude>
+    <ClInclude Include="src\RenderAPI\Vulkan\VulkanDeviceMaterial.h">
+      <Filter>src\RenderAPI\Vulkan</Filter>
+    </ClInclude>
+    <ClInclude Include="src\RenderAPI\Vulkan\VulkanDeviceTexture.h">
+      <Filter>src\RenderAPI\Vulkan</Filter>
+    </ClInclude>
+    <ClInclude Include="src\RenderAPI\DeviceLight.h">
+      <Filter>src\RenderAPI</Filter>
+    </ClInclude>
+    <ClInclude Include="src\RenderAPI\Vulkan\VulkanDevicePipeline.h">
+      <Filter>src\RenderAPI\Vulkan</Filter>
+    </ClInclude>
+    <ClInclude Include="src\RenderAPI\Vulkan\VulkanDeviceVertexLayout.h">
       <Filter>src\RenderAPI\Vulkan</Filter>
     </ClInclude>
   </ItemGroup>

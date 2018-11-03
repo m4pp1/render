@@ -1,7 +1,7 @@
 #include "stdafx.h"
 #include "RenderAPI/Device.h"
-#include "RenderAPI/Vulkan/Device_Vulkan.h"
-#include "RenderAPI/Vulkan/Components/Types/VulkanTexture.h"
+#include "RenderAPI/Vulkan/Vulkan.h"
+#include "RenderAPI/Vulkan/VulkanDeviceTexture.h"
 
 Texture* Device::CreateTexture(const TextureSetup& setup, int* loadResult)
 {

@@ -9,4 +9,4 @@ friend class VulkanTextureSampler;
 friend class VulkanShaderCode;
 
 */
-friend class VulkanMaterial;
+//friend class VulkanMaterial;

@@ -3,8 +3,8 @@
 #include "RenderAPI/Base/Buffer/VertexLayout.h"
 #include "RenderAPI/Base/Buffer/VertexLayoutSetup.h"
 
-const int VulkanLayout_MaxColours = 4; // renderdoc seems to freak out when EVulkanLayout_TexCoordBase gives numbers >= 16
-const int VulkanLayout_MaxTexCoord = 8;
+const int VulkanLayout_MaxColours =     4; // renderdoc seems to freak out when EVulkanLayout_TexCoordBase gives numbers >= 16
+const int VulkanLayout_MaxTexCoord =    8;
 
 enum EVulkanLocation
 {
@@ -15,7 +15,7 @@ enum EVulkanLocation
     EVulkanLayout_BlendIndices,         // 4
     EVulkanLayout_BlendWeight,          // 5
     EVulkanLayout_ColourBase    = 8,    // 8
-    EVulkanLayout_TexCoordBase  = /*16*/ EVulkanLayout_ColourBase + VulkanLayout_MaxColours,
+    EVulkanLayout_TexCoordBase  =       /*12*/ EVulkanLayout_ColourBase + VulkanLayout_MaxColours,
 };
 
 class VulkanVertexLayout : public VertexLayout

@@ -1,68 +1,13 @@
 #include "stdafx.h"
-#include "RenderAPI/Vulkan/Device_Vulkan.h"
+#include "RenderAPI/Device.h"
+#include "RenderAPI/Vulkan/Vulkan.h"
 #include "RenderAPI/Core/Debug/Text.h"
 #include "RenderAPI/Vulkan/Abstractions/SwapChain.h"
 #include "RenderAPI/Vulkan/Abstractions/CommandBuffer.h"
 
-void Vulkan::StubDrawBegin()
-{
-	VkResult result;
-
-	// cpu/gpu sync
-	m_swapChain.Sync();
-
-	// get an image from the swap chain
-	uint32_t imageIndex;
-	result = m_swapChain.Acquire(imageIndex);
-
-	if (result == VK_ERROR_OUT_OF_DATE_KHR)
-	{
-		RecreateSwapChain();
-		return;
-	}
-	else
-		assert(result == VK_SUCCESS || result == VK_SUBOPTIMAL_KHR);
-
-	CommandBuffer* commandBuffer = m_swapChain.GetCommandBuffers()[imageIndex];
-
-	// save for StubDrawEnd()
-	m_acquiredImageIndex = imageIndex;
-	m_currCommandBuffer = commandBuffer;
-
-    VulkanMatrix_BeginFrame();
-
-	BeginRecordCommandBuffer(
-		commandBuffer,
-		m_swapChain.GetFrameBuffer(imageIndex));
-}
-
-void Vulkan::StubDrawEnd(bool isQuitting)
-{
-    VulkanMatrix_EndFrame();
-
-	EndRecordCommandBuffer(m_currCommandBuffer);
-
-    if (isQuitting)
-        return; // abort before the submit, it'll just fail anyway
-
-	VkResult result = m_swapChain.Submit(m_acquiredImageIndex, m_currCommandBuffer->Get());
-
-	if (result == VK_ERROR_OUT_OF_DATE_KHR || result == VK_SUBOPTIMAL_KHR || m_frameBufferResized)
-	{
-		m_frameBufferResized = false;
-		RecreateSwapChain();
-	}
-	else
-		assert(result == VK_SUCCESS);
-
-	m_swapChain.NextFrame();
-
-	m_currCommandBuffer = nullptr;
-}
-
 void Device::BeginFrame()
 {
-	gVulkan.StubDrawBegin();
+	gVulkan.BeginFrame();
 }
 
 void Device::BeginView(ViewVars* customViewVars)
@@ -162,7 +107,7 @@ void Device::Present(bool isQuitting)
 	#endif
 	*/
 
-    gVulkan.StubDrawEnd(isQuitting);
+    gVulkan.Present(isQuitting);
 }
 
 void Device::Draw(UINT vertexCount, UINT startVertexLocation)

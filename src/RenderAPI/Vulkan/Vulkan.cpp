@@ -1,6 +1,6 @@
 #include "stdafx.h"
 #include "RenderAPI/Device.h"
-#include "RenderAPI/Vulkan/Device_Vulkan.h"
+#include "RenderAPI/Vulkan/Vulkan.h"
 #include "System/Log.h"
 
 #include "RenderAPI/Core/Camera/Camera.h"
@@ -26,7 +26,6 @@
 #include "RenderAPI/Vulkan/Abstractions/CommandPool.h"
 #include "RenderAPI/Vulkan/Abstractions/CommandBuffer.h"
 #include "RenderAPI/Vulkan/Abstractions/Image.h"
-#include "RenderAPI/Vulkan/Components/Types/VulkanVertexLayout.h"
 
 #include "Renderer/Material/GenericMaterial.h" // DEP_TODO: 
 #include "Renderer/Resources/Resources.h" // DEP_TODO: 
@@ -41,42 +40,6 @@
 #pragma comment(lib, "vulkan-1.lib")
 
 Vulkan gVulkan;
-
-Device::Device(HWND hWnd, const unsigned int width, const unsigned int height, const LightingConfig& lightingConfig)
-	// common stuff
-	: m_width(width)
-	, m_height(height)
-	, m_lightingConfig(lightingConfig)
-	, m_activeCamera(NULL)
-	//, m_mainDepthStencilTexture(NULL)
-	//, m_annotation(NULL)
-	, m_mainDeferredLighting(NULL)
-	, m_frameViewVars(NULL)
-	, m_debugWireframe(false)
-{
-	assert(!sm_device);
-	sm_device = this;
-
-    gVulkan.Init(hWnd);
-
-	// generic stuff....
-	InitCommon();
-
-/*
-	Locators::Init(this);
-	Text::Init(this);
-	Line::Init(this);
-	Sphere::Init(this);
-
-	m_defaultViewVars.m_isClippingPass = false;
-	m_defaultViewVars.m_deferredLighting = m_mainDeferredLighting;
-	m_defaultViewVars.m_renderTargetTexture = NULL;
-//	m_defaultViewVars.m_depthStencilTexture = m_mainDepthStencilTexture;
-	m_frameViewVars = &m_defaultViewVars; // startup fudge
-*/
-
-    Text::Init(this); // TODO: move to common code
-}
 
 void Vulkan::Init(HWND hWnd)
 {
@@ -118,20 +81,6 @@ void Vulkan::Done()
     m_swapChain.Done();
     m_logicalDevice.Done();
     m_windowSurface.Done();
-}
-
-Device::~Device()
-{
-    gVulkan.Wait();
-
-    Text::Done(); // TODO: move to common code
-
-	DoneCommon();
-
-    gVulkan.Done();
-
-	assert(sm_device);
-	sm_device = NULL;
 }
 
 void Vulkan::RecreateSwapChain()
@@ -566,9 +515,84 @@ void Vulkan::EndRecordCommandBuffer(CommandBuffer* commandBuffer)
 	commandBuffer->End();
 }
 
+//
+// Draw
+//
 
-
-VertexLayout* Device::CreateLayout(const VertexLayoutSetup& setup, class ShaderCode* vertexShaderCode)
+void Vulkan::BeginFrame()
 {
-    return new VulkanVertexLayout(setup);
+    VkResult result;
+
+    // cpu/gpu sync
+    m_swapChain.Sync();
+
+    // get an image from the swap chain
+    uint32_t imageIndex;
+    result = m_swapChain.Acquire(imageIndex);
+
+    if (result == VK_ERROR_OUT_OF_DATE_KHR)
+    {
+        RecreateSwapChain();
+        return;
+    }
+    else
+        assert(result == VK_SUCCESS || result == VK_SUBOPTIMAL_KHR);
+
+    CommandBuffer* commandBuffer = m_swapChain.GetCommandBuffers()[imageIndex];
+
+    // save for Present()
+    m_acquiredImageIndex = imageIndex;
+    m_currCommandBuffer = commandBuffer;
+
+    MatrixBeginFrame();
+
+    BeginRecordCommandBuffer(
+        commandBuffer,
+        m_swapChain.GetFrameBuffer(imageIndex));
+}
+
+void Vulkan::Present(bool isQuitting)
+{
+    MatrixEndFrame();
+
+    EndRecordCommandBuffer(m_currCommandBuffer);
+
+    if (isQuitting)
+        return; // abort before the submit, it'll just fail anyway
+
+    VkResult result = m_swapChain.Submit(m_acquiredImageIndex, m_currCommandBuffer->Get());
+
+    if (result == VK_ERROR_OUT_OF_DATE_KHR || result == VK_SUBOPTIMAL_KHR || m_frameBufferResized)
+    {
+        m_frameBufferResized = false;
+        RecreateSwapChain();
+    }
+    else
+        assert(result == VK_SUCCESS);
+
+    m_swapChain.NextFrame();
+
+    m_currCommandBuffer = nullptr;
+}
+
+//
+// Matrix
+//
+
+void Vulkan::MatrixBeginFrame()
+{
+    m_nextObjectIndex = 0;
+
+    // we have a separate uniform buffer per swap image, so we can safely modify it
+    Buffer& perFrameObjectsBuffer = m_objectMatrixUniforms.m_buffer[m_acquiredImageIndex];
+    m_mappedObjectData = (PerObjectData*)perFrameObjectsBuffer.Map(GetVkDevice(), 0, TotalPerObjectDataSize);
+}
+
+void Vulkan::MatrixEndFrame()
+{
+    // since all Buffers are currently host visible & coherent, we don't need to manually upload
+    Buffer& perFrameObjectsBuffer = m_objectMatrixUniforms.m_buffer[m_acquiredImageIndex];
+    perFrameObjectsBuffer.Unmap(GetVkDevice());
+
+    m_mappedObjectData = nullptr;
 }

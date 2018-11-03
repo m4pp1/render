@@ -27,7 +27,7 @@
 
 #include "stdafx.h"
 #include "RenderAPI/Device.h"
-#include "RenderAPI/Vulkan/Device_Vulkan.h"
+#include "RenderAPI/Vulkan/Vulkan.h"
 #include "RenderAPI/Vulkan/Abstractions/CommandBuffer.h"
 #include "RenderAPI/Vulkan/Abstractions/LogicalDevice.h"
 #include "RenderAPI/Core/Debug/Text.h"
@@ -35,24 +35,6 @@
 
 // if this is disabled, you'll need to specify 'row_major' on the respective shader matrices
 #define USE_TRANSPOSED_MATRICES
-
-void Vulkan::VulkanMatrix_BeginFrame()
-{
-    m_nextObjectIndex = 0;
-
-    // we have a separate uniform buffer per swap image, so we can safely modify it
-    Buffer& perFrameObjectsBuffer = m_objectMatrixUniforms.m_buffer[m_acquiredImageIndex];
-    m_mappedObjectData = (PerObjectData*)perFrameObjectsBuffer.Map(GetVkDevice(), 0, TotalPerObjectDataSize);
-}
-
-void Vulkan::VulkanMatrix_EndFrame()
-{
-    // since all Buffers are currently host visible & coherent, we don't need to manually upload
-    Buffer& perFrameObjectsBuffer = m_objectMatrixUniforms.m_buffer[m_acquiredImageIndex];
-    perFrameObjectsBuffer.Unmap(GetVkDevice());
-
-    m_mappedObjectData = nullptr;
-}
 
 void Device::SetCamera(Camera* camera)
 {

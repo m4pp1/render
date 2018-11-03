@@ -5,8 +5,8 @@
 // ie. they are not initialised until their Init() function is called
 // the main obstacle is we don't have an HWND at startup
 
+#pragma once
 #include "stdafx.h"
-#include "RenderAPI/Device.h"
 #include "RenderAPI/Vulkan/Abstractions/Instance.h"
 #include "RenderAPI/Vulkan/Abstractions/WindowSurface.h"
 #include "RenderAPI/Vulkan/Abstractions/PhysicalDevice.h"
@@ -19,7 +19,7 @@
 #include "RenderAPI/Vulkan/Abstractions/Image.h"
 #include <glm/glm.hpp>
 
-struct DescriptorSetChain;
+class Device;
 
 struct Vulkan
 {
@@ -38,9 +38,6 @@ struct Vulkan
 
     VkDevice            GetVkDevice() { return m_logicalDevice.GetDevice(); }
     Queue*              GetQueue() { return m_logicalDevice.GetQueue(); }
-
-    void StubDrawBegin();
-    void StubDrawEnd(bool isQuitting);
 
     void InitSwapChain();
     void DoneSwapChain();
@@ -72,10 +69,11 @@ struct Vulkan
     void BeginRecordCommandBuffer(CommandBuffer* commandBuffer, VkFramebuffer vkFramebuffer);
     void EndRecordCommandBuffer(CommandBuffer* commandBuffer);
 
-    void BindDescriptorSet(DescriptorSetChain* descriptorSet);
+    void MatrixBeginFrame();
+    void MatrixEndFrame();
 
-    void VulkanMatrix_BeginFrame();
-    void VulkanMatrix_EndFrame();
+    void BeginFrame();
+    void Present(bool isQuitting);
 
     // static data
     Instance            m_instance;
@@ -83,6 +81,9 @@ struct Vulkan
     VkPhysicalDevice    m_foundPhysicalDevice;
     LogicalDevice       m_logicalDevice;
     SwapChain           m_swapChain;
+
+    // probably try and avoid this as it's a bit mad
+    Device* g_device;
 
     // dynamic data
     CommandPool* m_mainCommandPool;
@@ -165,7 +166,7 @@ struct Vulkan
 
     //std::vector<Buffer> m_vertGlobalUniformChain, m_lightingGlobalUniformChain;
     TypedUniformBufferChain<VertGlobalUniforms> m_vertGlobalUniformChain;
-    TypedUniformBufferChain<Device::MultiLightData> m_lightingGlobalUniformChain; // TODO: LightingPixelConstantBuffer not a great name for vulkan :P
+    TypedUniformBufferChain<MultiLightData> m_lightingGlobalUniformChain; // TODO: LightingPixelConstantBuffer not a great name for vulkan :P
     UniformBufferChain m_objectMatrixUniforms;
 
     unsigned int m_nextObjectIndex;

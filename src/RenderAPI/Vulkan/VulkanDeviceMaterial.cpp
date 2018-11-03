@@ -1,15 +1,7 @@
 #include "stdafx.h"
 #include "RenderAPI/Device.h"
-#include "RenderAPI/Vulkan/Device_Vulkan.h"
-#include "RenderAPI/Vulkan/Abstractions/LogicalDevice.h"
-#include "RenderAPI/Vulkan/Abstractions/DescriptorSetChain.h"
-#include "RenderAPI/Vulkan/Abstractions/SwapChain.h"
-#include "RenderAPI/Vulkan/Abstractions/CommandBuffer.h"
-#include "RenderAPI/Vulkan/Abstractions/UniformBufferChain.h"
-#include "RenderAPI/Vulkan/Components/Types/VulkanTexture.h"
-#include "RenderAPI/Vulkan/Components/Types/VulkanMaterial.h"
-#include "RenderAPI/Base/Material/MaterialSetup.h"
-#include "RenderAPI/Base/Material/Material.h"
+#include "RenderAPI/Vulkan/Vulkan.h"
+#include "RenderAPI/Vulkan/VulkanDeviceMaterial.h"
 
 Material* Device::CreateMaterial(const MaterialSetup& setup)
 {

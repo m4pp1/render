@@ -1,3 +1,5 @@
+// functions from dx11 awaiting implementation (or deprecation)
+
 #include "stdafx.h"
 #include "RenderAPI/Device.h"
 #include "Renderer/Mesh/Mesh.h" // DEP_TODO: 

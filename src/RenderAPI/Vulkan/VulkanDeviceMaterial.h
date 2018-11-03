@@ -1,5 +1,7 @@
 #pragma once
 #include "stdafx.h"
+#include "RenderAPI/Vulkan/Vulkan.h"
+#include "RenderAPI/Vulkan/VulkanDeviceTexture.h"
 #include "RenderAPI/Vulkan/Abstractions/LogicalDevice.h"
 #include "RenderAPI/Vulkan/Abstractions/CommandBuffer.h"
 #include "RenderAPI/Vulkan/Abstractions/DescriptorSetChain.h"
@@ -47,8 +49,8 @@ public:
 
                 TextureSlot slot;
 
-                slot.m_texture = (VulkanTexture*)Device::sm_device->CreateTexture(textureSetup, &loadResult);
-                slot.m_sampler = (VulkanTextureSampler*)Device::sm_device->CreateTextureSampler(textureSetup.m_sampler);
+                slot.m_texture = (VulkanTexture*)gVulkan.g_device->CreateTexture(textureSetup, &loadResult);
+                slot.m_sampler = (VulkanTextureSampler*)gVulkan.g_device->CreateTextureSampler(textureSetup.m_sampler);
 
                 assertm(textureSetup.m_materialSlotID < Vulkan::MaxMaterialSamplers_Frag, "too many material slots. increase MaxMaterialSamplers_Frag (and cbPerObjectMaterial binding id)?");
                 descriptorWrites.SetImage(
@@ -62,6 +64,7 @@ public:
             m_descriptorSet.Write(vkLogicalDevice, descriptorWrites);
         }
     }
+
     ~VulkanMaterial()
     {
         m_fragUniformBuffer.Done(&gVulkan.m_logicalDevice);
@@ -79,7 +82,7 @@ public:
 
     DescriptorSetChain m_descriptorSet;
 
-    //TODO: Buffer m_vertUniformBuffer;
+    //UniformBufferChain m_vertUniformBuffer; // TODO:
     UniformBufferChain m_fragUniformBuffer;
 
     struct TextureSlot

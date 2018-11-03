@@ -1,6 +1,6 @@
 #include "stdafx.h"
 #include "RenderAPI/Device.h"
-#include "RenderAPI/Vulkan/Device_Vulkan.h"
+#include "RenderAPI/Vulkan/Vulkan.h"
 #include "RenderAPI/Core/Camera/Camera.h"
 
 // TODO: stubbed for now, this is effectively what the dx11 version does too

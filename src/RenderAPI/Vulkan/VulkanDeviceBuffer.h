@@ -1,8 +1,10 @@
 #pragma once
 #include "stdafx.h"
-#include "RenderAPI/Vulkan/Device_Vulkan.h"
+#include "RenderAPI/Vulkan/Vulkan.h"
 #include "RenderAPI/Vulkan/Abstractions/LogicalDevice.h"
 #include "RenderAPI/Vulkan/Abstractions/CommandBuffer.h"
+#include "RenderAPI/Base/Buffer/VertexBuffer.h"
+#include "RenderAPI/Base/Buffer/IndexBuffer.h"
 #include "RenderAPI/Core/Debug/ResourceName.h"
 
 class VulkanGenericBuffer
@@ -44,4 +46,22 @@ public:
 
     Buffer m_buffer, m_stagingBuffer;
     bool m_isDynamic;
+};
+
+class VulkanVertexBuffer : public VertexBuffer, public VulkanGenericBuffer
+{
+public:
+    VulkanVertexBuffer(LogicalDevice* logicalDevice, CommandBuffer* tempCommandBuffer, const ResourceName& debugName, const void* data, const UINT structSize, const UINT num, const bool isDynamic)
+        : VulkanGenericBuffer(logicalDevice, tempCommandBuffer, debugName, data, structSize, num, VK_BUFFER_USAGE_VERTEX_BUFFER_BIT, isDynamic)
+    {
+    }
+};
+
+class VulkanIndexBuffer : public IndexBuffer, public VulkanGenericBuffer
+{
+public:
+    VulkanIndexBuffer(LogicalDevice* logicalDevice, CommandBuffer* tempCommandBuffer, const ResourceName& debugName, const void* data, const UINT structSize, const UINT num, const bool isDynamic)
+        : VulkanGenericBuffer(logicalDevice, tempCommandBuffer, debugName, data, structSize, num, VK_BUFFER_USAGE_INDEX_BUFFER_BIT, isDynamic)
+    {
+    }
 };
