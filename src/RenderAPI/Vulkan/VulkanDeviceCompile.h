@@ -22,7 +22,7 @@ public:
         {
         case ShaderType_Vertex:
             #ifdef DYNAMIC_COMPILATION
-            filename = "shaders/shader.vert.hlsl";
+            filename = "shaders/SimpleVertex.hlsl";
             #else
             filename = "shaders/vulkan-vert.spv";
             #endif
@@ -30,7 +30,7 @@ public:
             break;
         case ShaderType_Pixel:
             #ifdef DYNAMIC_COMPILATION
-            filename = "shaders/shader.frag.hlsl";
+            filename = "shaders/SimplePixel.hlsl";
             #else
             filename = "shaders/vulkan-frag.spv";
             #endif

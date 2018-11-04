@@ -169,6 +169,8 @@ const std::vector<unsigned int> CompileGLSL(const char* filename, EShLanguage la
         Log("%s\n", Shader.getInfoLog());
         Log("%s\n", Shader.getInfoDebugLog());
 
+        //Log("%s\n", PreprocessedCStr);
+
         assert(false);
         // TODO: somehow return invalid
     }

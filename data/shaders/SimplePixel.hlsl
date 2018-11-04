@@ -1,4 +1,5 @@
 #include "Lighting.hlsl"
+#include "SimpleShared.hlsl"
 
 //--------------------------------------------------------------------------------------
 // Globals
@@ -11,9 +12,9 @@ cbuffer cbPerFrame : register(b0)
 cbuffer cbPerObjectGeneric : register(b1)
 {
     float   g_fade;
-}
+};
 
-cbuffer cbPerObjectMaterial : register(b2)
+VK_BINDING(MaterialDescriptorSetBinding_FragMaterialUniforms, DescriptorSet_Material) cbuffer cbPerObjectMaterial : register(b2)
 {
     float4  g_vAmbientColour        : packoffset(c0);
     float4  g_vDiffuseColour        : packoffset(c1);
@@ -32,91 +33,53 @@ cbuffer cbPerObjectMaterial : register(b2)
 
 //--------------------------------------------------------------------------------------
 // Textures and Samplers
+// for texture/samplers, see 'TextureSlot' enum
+// tbh we could probably do some of this with reflection too
 //--------------------------------------------------------------------------------------
 
-// for texture/samplers, see 'TextureSlot' enum
-
 #ifdef DIFFUSE_TEXTURE
-Texture2D    g_diffuseTexture : register(t0);
-SamplerState g_diffuseSampler : register(s0);
+VK_BINDING(MaterialDescriptorSet_DiffuseTexture, DescriptorSet_Material) Texture2D    g_diffuseTexture : register(t0);
+VK_BINDING(MaterialDescriptorSet_DiffuseTexture, DescriptorSet_Material) SamplerState g_diffuseSampler : register(s0);
 #endif
 
 #ifdef NORMAL_TEXTURE
-Texture2D    g_normalTexture : register(t1);
-SamplerState g_normalSampler : register(s1);
+VK_BINDING(MaterialDescriptorSet_NormalTexture,  DescriptorSet_Material) Texture2D    g_normalTexture : register(t1);
+VK_BINDING(MaterialDescriptorSet_NormalTexture,  DescriptorSet_Material) SamplerState g_normalSampler : register(s1);
 #endif
 
 #ifdef SPECULAR_TEXTURE
-Texture2D    g_specularTexture : register(t2);
-SamplerState g_specularSampler : register(s2);
+VK_BINDING(MaterialDescriptorSet_Specular,       DescriptorSet_Material) Texture2D    g_specularTexture : register(t2);
+VK_BINDING(MaterialDescriptorSet_Specular,       DescriptorSet_Material) SamplerState g_specularSampler : register(s2);
 #endif
 
 #ifdef HEIGHTMAP_TEXTURE
-Texture2D    g_heightTexture : register(t3);
-SamplerState g_heightSampler : register(s3);
+VK_BINDING(MaterialDescriptorSet_Height,         DescriptorSet_Material) Texture2D    g_heightTexture : register(t3);
+VK_BINDING(MaterialDescriptorSet_Height,         DescriptorSet_Material) SamplerState g_heightSampler : register(s3);
 #endif
 
 #ifdef REFLECT_TEXTURE
-TextureCube  g_reflectTexture : register(t4);
-SamplerState g_reflectSampler : register(s4);
+VK_BINDING(MaterialDescriptorSet_Reflect,        DescriptorSet_Material) TextureCube  g_reflectTexture : register(t4);
+VK_BINDING(MaterialDescriptorSet_Reflect,        DescriptorSet_Material) SamplerState g_reflectSampler : register(s4);
 #endif
 
 #ifdef DETAIL_NORMAL_TEXTURE_0
-Texture2D    g_detailNormal0Texture : register(t5);
-SamplerState g_detailNormal0Sampler : register(s5);
+VK_BINDING(MaterialDescriptorSet_DetailNormal0,  DescriptorSet_Material) Texture2D    g_detailNormal0Texture : register(t5);
+VK_BINDING(MaterialDescriptorSet_DetailNormal0,  DescriptorSet_Material) SamplerState g_detailNormal0Sampler : register(s5);
 #endif
 
 #ifdef DETAIL_NORMAL_TEXTURE_1
-Texture2D    g_detailNormal1Texture : register(t6);
-SamplerState g_detailNormal1Sampler : register(s6);
+VK_BINDING(MaterialDescriptorSet_DetailNormal1,  DescriptorSet_Material) Texture2D    g_detailNormal1Texture : register(t6);
+VK_BINDING(MaterialDescriptorSet_DetailNormal1,  DescriptorSet_Material) SamplerState g_detailNormal1Sampler : register(s6);
 #endif
 
 #ifdef DETAIL_NORMAL_TEXTURE_2
-Texture2D    g_detailNormal2Texture : register(t7);
-SamplerState g_detailNormal2Sampler : register(s7);
+VK_BINDING(MaterialDescriptorSet_DetailNormal2,  DescriptorSet_Material) Texture2D    g_detailNormal2Texture : register(t7);
+VK_BINDING(MaterialDescriptorSet_DetailNormal2,  DescriptorSet_Material) SamplerState g_detailNormal2Sampler : register(s7);
 #endif
 
 //--------------------------------------------------------------------------------------
-// Input / Output structures
+// Fragment shader output (do these need locations?)
 //--------------------------------------------------------------------------------------
-struct PS_INPUT // TODO: it sucks we have to duplciate this in SimpleVertex and SimplePixel
-{
-    #if defined(LIGHTING) || defined(USE_POSITION_AS_NORMAL)
-    float3 vNormal      : NORMAL;
-    #ifdef HAS_TANGENTS_AND_BINORMALS
-    float3 vBiNormal    : BINORMAL;
-    float3 vTangent     : TANGENT;
-    #endif
-    #endif
-
-    #ifdef HAS_UV_CHANNEL_0
-    float2 vTexCoord0   : TEXCOORD0;
-    #endif
-
-    #ifdef HAS_UV_CHANNEL_1
-    float2 vTexCoord1   : TEXCOORD1;
-    #endif
-
-    #ifdef HAS_UV_CHANNEL_2
-    float2 vTexCoord2   : TEXCOORD2;
-    #endif
-
-    #if defined(LIGHTING) // deferred lighting needs vPositionView.z to write to LinearDepth. forward needs it for specular and point lights
-    float3 vPositionView : TEXCOORD3;
-    #endif
-
-    #ifdef HEIGHTMAP_TEXTURE
-    float2 vTexCoordT : TEXCOORD4;
-    float2 vTexCoordB : TEXCOORD5;
-    float2 vTexCoordL : TEXCOORD6;
-    float2 vTexCoordR : TEXCOORD7;
-    #endif
-
-    #ifdef VERTEX_COLOURS
-    float4 vColour      : COLOR0;
-    #endif
-};
-
 struct PS_OUTPUT
 {
 #ifdef DEFERRED_LIGHTING
@@ -171,7 +134,7 @@ float3 SampleDetailNormal(Texture2D tex, SamplerState samp, float2 uv)
 //--------------------------------------------------------------------------------------
 // Pixel Shader
 //--------------------------------------------------------------------------------------
-void main(PS_INPUT Input, out PS_OUTPUT Output)
+void main(VS_TO_FS Input, out PS_OUTPUT Output)
 {
     #ifdef HEIGHTMAP_TEXTURE
     {
@@ -301,7 +264,7 @@ void main(PS_INPUT Input, out PS_OUTPUT Output)
     // forward rendering code
     //
 
-    float3 specColour = float3(1, 1, 1);
+    float3 specColour = float3(1, 1, 1); // TODO: surely this should default to g_vMatSpecularColour?!
 
     #ifdef SPECULAR_TEXTURE
     specColour *= g_specularTexture.Sample(g_specularSampler, SPECULAR_TEXTURE_TEXCOORD).rrr;

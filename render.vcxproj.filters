@@ -1337,6 +1337,12 @@
     <FxCompile Include="data\shaders\VulkanBindings.hlsl">
       <Filter>Data\Shaders\VulkanStub</Filter>
     </FxCompile>
+    <FxCompile Include="data\shaders\VulkanSemantics.hlsl">
+      <Filter>Data\Shaders\VulkanStub</Filter>
+    </FxCompile>
+    <FxCompile Include="data\shaders\SimpleShared.hlsl">
+      <Filter>Data\Shaders</Filter>
+    </FxCompile>
   </ItemGroup>
   <ItemGroup>
     <CustomBuild Include="data\shaders\shader.frag.hlsl">

@@ -1,22 +1,76 @@
-#if defined(HAS_TANGENTS_AND_BINORMALS)
-    #define HAS_TANGENTS
-    #define HAS_BINORMALS
+#include "SimpleShared.hlsl"
+
+//--------------------------------------------------------------------------------------
+// Platform variations to fill MatrixData (move into other files?)
+//--------------------------------------------------------------------------------------
+struct MatrixData
+{
+    matrix model;
+    matrix modelView;
+    matrix modelViewProj;
+};
+
+#ifdef YAY_VULKAN
+    struct PerObjectData
+    {
+        matrix model;
+        matrix modelView;
+        matrix modelViewProj;
+    };
+
+    // binding,set
+    // set 0 is the Global set (ie. GlobalDescriptorSetBinding_ObjectMatrixUniforms, DescriptorSet_Global)
+    [[vk::binding(GlobalDescriptorSetBinding_ObjectMatrixUniforms, DescriptorSet_Global)]] cbuffer objectDataUBO
+    {
+        PerObjectData gObjectData[256];
+    };
+
+    [[vk::push_constant]] cbuffer pc
+    {
+        uint gObjectIndex;
+    };
+
+    // binding,set
+    // set 0 is the Global set (ie. GlobalDescriptorSetBinding_VertGlobalUniforms, DescriptorSet_Global)
+    [[vk::binding(GlobalDescriptorSetBinding_VertGlobalUniforms, DescriptorSet_Global)]] cbuffer ubo
+    {
+        float4x4 view;
+        float4x4 proj;
+    };
+
+    void FillMatrixData(inout MatrixData matrixData)
+    {
+        PerObjectData data = gObjectData[gObjectIndex];
+
+        matrixData.model = data.model;
+        matrixData.modelView = data.modelView;
+        matrixData.modelViewProj = data.modelViewProj;
+    }
+#else
+    // tbh hoping some of this these structures can become shared
+    cbuffer cbPerFrame : register(b0)
+    {
+        // unused
+    };
+
+    cbuffer cbPerObjectGeneric : register(b1)
+    {
+        matrix        mWorldViewProjection    : packoffset(c0);
+        matrix        mWorld                  : packoffset(c4); // previous is matrix, so c offset is 4
+        matrix        mWorldView              : packoffset(c8);
+    };
+
+    void FillMatrixData(inout MatrixData matrixData)
+    {
+        matrixData.model = mWorld;
+        matrixData.modelView = mWorldView;
+        matrixData.modelViewProj = mWorldViewProjection;
+    }
 #endif
 
 //--------------------------------------------------------------------------------------
 // Globals
 //--------------------------------------------------------------------------------------
-cbuffer cbPerFrame : register(b0)
-{
-    // unused
-};
-
-cbuffer cbPerObjectGeneric : register(b1)
-{
-    matrix        g_mWorldViewProjection    : packoffset(c0);
-    matrix        g_mWorld                  : packoffset(c4); // previous is matrix, so c offset is 4
-    matrix        g_mWorldView              : packoffset(c8);
-};
 
 cbuffer cbPerObjectMaterial : register(b2)
 {
@@ -31,96 +85,54 @@ cbuffer cbSkinning : register(b3)
 #endif
 
 //--------------------------------------------------------------------------------------
-// Input / Output structures
+// Vertex input format
 //--------------------------------------------------------------------------------------
 struct VS_INPUT
 {
-    float4 vPosition    : POSITION;
+    VK_LOCATION(EVulkanLayout_Position)        float4 vPosition    : POSITION;
 
     #ifdef LIGHTING
-    float3 vNormal      : NORMAL;
+    VK_LOCATION(EVulkanLayout_Normal)          float3 vNormal      : NORMAL;
     #ifdef HAS_BINORMALS
-    float3 vBiNormal    : BINORMAL;
+    VK_LOCATION(EVulkanLayout_BiNormal)        float3 vBiNormal    : BINORMAL;
     #endif
     #ifdef HAS_TANGENTS
-    float3 vTangent     : TANGENT;
+    VK_LOCATION(EVulkanLayout_Tangent)         float3 vTangent     : TANGENT;
     #endif
     #endif
 
     #ifdef HAS_UV_CHANNEL_0
-    float2 vTexCoord0   : TEXCOORD0;
+    VK_LOCATION(EVulkanLayout_TexCoord0)       float2 vTexCoord0   : TEXCOORD0;
     #endif
 
     #ifdef HAS_UV_CHANNEL_1
-    float2 vTexCoord1   : TEXCOORD1;
+    VK_LOCATION(EVulkanLayout_TexCoord1)       float2 vTexCoord1   : TEXCOORD1;
     #endif
 
     #ifdef HAS_UV_CHANNEL_2
-    float2 vTexCoord2   : TEXCOORD2;
+    VK_LOCATION(EVulkanLayout_TexCoord2)       float2 vTexCoord2   : TEXCOORD2;
     #endif
 
     #ifdef VERTEX_COLOURS
-    float4 vColour      : COLOR0;
+    VK_LOCATION(EVulkanLayout_Colour0)         float4 vColour      : COLOR0;
     #endif
 
     #ifdef SKINNING
-    float4 vBlendIndices : BLENDINDICES;
-    float4 vBlendWeights : BLENDWEIGHT;
+    VK_LOCATION(EVulkanLayout_BlendIndices)    float4 vBlendIndices : BLENDINDICES;
+    VK_LOCATION(EVulkanLayout_BlendWeight)     float4 vBlendWeights : BLENDWEIGHT;
     #endif
-};
-
-struct VS_OUTPUT
-{
-    #if defined(LIGHTING) || defined(USE_POSITION_AS_NORMAL)
-    float3 vNormal      : NORMAL;
-    #ifdef HAS_TANGENTS
-    float3 vBiNormal    : BINORMAL;
-    float3 vTangent     : TANGENT;
-    #endif
-    #endif
-
-    #ifdef HAS_UV_CHANNEL_0
-    float2 vTexCoord0   : TEXCOORD0;
-    #endif
-
-    #ifdef HAS_UV_CHANNEL_1
-    float2 vTexCoord1   : TEXCOORD1;
-    #endif
-
-    #ifdef HAS_UV_CHANNEL_2
-    float2 vTexCoord2   : TEXCOORD2;
-    #endif
-
-    #if defined(LIGHTING)
-    float3 vPositionView : TEXCOORD3;
-    #endif
-
-    #ifdef HEIGHTMAP_TEXTURE
-    float2 vTexCoordT : TEXCOORD4;
-    float2 vTexCoordB : TEXCOORD5;
-    float2 vTexCoordL : TEXCOORD6;
-    float2 vTexCoordR : TEXCOORD7;
-    #endif
-
-    #ifdef VERTEX_COLOURS
-    float4 vColour      : COLOR0;
-    #endif
-
-    float4 vPositionClip    : SV_POSITION;
-
-    //float4 vSize        : PSIZE; // http://answers.unity3d.com/questions/807548/how-do-i-use-psize-in-a-unity-454-shader.html (tbh, didn't help)
 };
 
 //--------------------------------------------------------------------------------------
 // Vertex Shader
 //--------------------------------------------------------------------------------------
-VS_OUTPUT main(VS_INPUT Input)
+VS_TO_FS main(VS_INPUT Input)
 {
-    VS_OUTPUT Output;
+    VS_TO_FS Output;
 
     Input.vPosition.w = 1.0f; // TODO: fix in ALL source data
 
-    float4 outPosition;
+    float4 outPosition; // TODO: terrible name
 
     #ifdef SKINNING
     outPosition  = mul(Input.vPosition, g_boneMatrix[Input.vBlendIndices.x]) * Input.vBlendWeights.x;
@@ -131,15 +143,30 @@ VS_OUTPUT main(VS_INPUT Input)
     outPosition = Input.vPosition;
     #endif
 
+    MatrixData matrixData;
+    FillMatrixData(matrixData);
+
     #ifdef NO_WORLD_VIEW_PROJECTION_TRANSFORM
     Output.vPositionClip = outPosition;
-    #elif defined(NO_VIEW_PROJECTION_TRANSFORM)
-    Output.vPositionClip = mul(outPosition, g_mWorld);
-    #else
-    Output.vPositionClip = mul(outPosition, g_mWorldViewProjection);
+    #ifdef YAY_VULKAN
+    //float4x4 fix =
+    //{
+    //    float4(1,0,0,0),
+    //    float4(0,-1,0,0),
+    //    float4(0,0,1,0),
+    //    float4(0,0,0,1)
+    //};
+    //Output.vPositionClip = fix * outPosition;
+    //outPosition.z = (outPosition.z + outPosition.w) / 2.0;
     #endif
 
-    float4x4 xform = g_mWorldView;
+    #elif defined(NO_VIEW_PROJECTION_TRANSFORM)
+    Output.vPositionClip = mul(outPosition, matrixData.model);
+    #else
+    Output.vPositionClip = mul(outPosition, matrixData.modelViewProj);
+    #endif
+
+    float4x4 xform = matrixData.modelView;
 
     #if defined(LIGHTING)
     Output.vPositionView = mul(outPosition, xform).xyz;
