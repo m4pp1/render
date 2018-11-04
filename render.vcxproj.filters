@@ -26,9 +26,6 @@
     <Filter Include="Data\Shaders\Landscape">
       <UniqueIdentifier>{97475382-4e1f-41c5-b4ae-9a3de4b3f41c}</UniqueIdentifier>
     </Filter>
-    <Filter Include="Data\Shaders\VulkanStub">
-      <UniqueIdentifier>{d4bc7358-0a51-400f-9e54-09abb173c9f4}</UniqueIdentifier>
-    </Filter>
     <Filter Include="src">
       <UniqueIdentifier>{01c52aef-2724-478e-a6b2-2d6742568292}</UniqueIdentifier>
     </Filter>
@@ -1334,22 +1331,14 @@
     <FxCompile Include="data\shaders\WaterReflectionPixel.hlsl">
       <Filter>Data\Shaders\Landscape</Filter>
     </FxCompile>
-    <FxCompile Include="data\shaders\VulkanBindings.hlsl">
-      <Filter>Data\Shaders\VulkanStub</Filter>
-    </FxCompile>
-    <FxCompile Include="data\shaders\VulkanSemantics.hlsl">
-      <Filter>Data\Shaders\VulkanStub</Filter>
-    </FxCompile>
     <FxCompile Include="data\shaders\SimpleShared.hlsl">
       <Filter>Data\Shaders</Filter>
     </FxCompile>
-  </ItemGroup>
-  <ItemGroup>
-    <CustomBuild Include="data\shaders\shader.frag.hlsl">
-      <Filter>Data\Shaders\VulkanStub</Filter>
-    </CustomBuild>
-    <CustomBuild Include="data\shaders\shader.vert.hlsl">
-      <Filter>Data\Shaders\VulkanStub</Filter>
-    </CustomBuild>
+    <FxCompile Include="data\shaders\VulkanBindings.hlsl">
+      <Filter>Data\Shaders</Filter>
+    </FxCompile>
+    <FxCompile Include="data\shaders\VulkanSemantics.hlsl">
+      <Filter>Data\Shaders</Filter>
+    </FxCompile>
   </ItemGroup>
 </Project>
