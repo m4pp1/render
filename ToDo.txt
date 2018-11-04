@@ -52,14 +52,14 @@ vulkan
   - any MAT_TODO
   - NORMAL_TEXTURE_ALREADY_X2BIASED
   - UpdateConstantBufferDataFromCache(), m_matSpecularColourShininess and other dynamic update things
-- move dx11 to using vulkan's matrix setup (separate view, proj, world)
-- move over to dx11's shader files and fix any errors
+x move dx11 to using vulkan's matrix setup (separate view, proj, world) [changed my mind, this was worse :P]
+x move over to dx11's shader files and fix any errors
 - skinning
 - stencil ref
 - lighting override? what is this for (deferred light sets?)
 - Device::SetGlobalLights() has all kinds of weird deferred bits in it
-- kill "#define HAS_TANGENTS", too weird
-- do we need to use macros to mask [[vk::]] from VS compiler
+x kill "#define HAS_TANGENTS", too weird [moved into common header, it'll do for now]
+x do we need to use macros to mask [[vk::]] from VS compiler
 
 long term
 - any DEP_TODO
@@ -69,14 +69,14 @@ long term
 - mark api functions as legacy and deprecate
 - reflect shader vars to build headers?
 - /maybe/ reflect semantics to bind, it's a bit messy
-- consider using defines for binding/sets in shader files
 - don't hardcode the shader names
 - fix w2mesh loader
 - fix landscape
 - fix more of RenderAPI/Core/Debug/
 - wireframe: i think this probably means we need two of all pipelines
 - pooling of many things
-- debug markers and resource names
+x vulkan debug markers
+- vulkan resource names
 - are we done with AssImpMaterialLoader patches? what doesn't load
 - ScenePass has buried itself inside RenderAPI
 - normalise tab/space usage

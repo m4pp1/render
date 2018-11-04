@@ -1,5 +1,6 @@
 #include "stdafx.h"
 #include "PhysicalDevice.h"
+#include "System/Log.h"
 
 VkPhysicalDevice PhysicalDevice::Find(VkInstance vkInstance, VkSurfaceKHR vkSurface)
 {
@@ -20,6 +21,36 @@ VkPhysicalDevice PhysicalDevice::Find(VkInstance vkInstance, VkSurfaceKHR vkSurf
 
 		VkPhysicalDeviceFeatures deviceFeatures;
 		vkGetPhysicalDeviceFeatures(vkPhysicalDevice, &deviceFeatures);
+
+        #if 0
+        // global device extensions (ie. not connected to a layer)
+        uint32_t propertyCount;
+        vkEnumerateDeviceExtensionProperties(vkPhysicalDevice, nullptr, &propertyCount, nullptr);
+        std::vector<VkExtensionProperties> extensions(propertyCount);
+        vkEnumerateDeviceExtensionProperties(vkPhysicalDevice, nullptr, &propertyCount, extensions.data());
+
+        for (uint32_t j = 0; j < propertyCount; ++j)
+            Log("- %s#%d\n", extensions[j].extensionName, extensions[j].specVersion);
+
+        // vkEnumerateDeviceLayerProperties for given layer
+        uint32_t layerPropertyCount;
+        vkEnumerateDeviceLayerProperties(vkPhysicalDevice, &layerPropertyCount, nullptr);
+        std::vector<VkLayerProperties> layerProperties(layerPropertyCount);
+        vkEnumerateDeviceLayerProperties(vkPhysicalDevice, &layerPropertyCount, layerProperties.data());
+        for (uint32_t i = 0; i < layerPropertyCount; ++i)
+        {
+            const char* layerName = layerProperties[i].layerName;
+            Log("Layer: %s\n", layerName);
+
+            uint32_t propertyCount;
+            vkEnumerateDeviceExtensionProperties(vkPhysicalDevice, layerName, &propertyCount, nullptr);
+            std::vector<VkExtensionProperties> extensions(propertyCount);
+            vkEnumerateDeviceExtensionProperties(vkPhysicalDevice, layerName, &propertyCount, extensions.data());
+
+            for (uint32_t j = 0; j < propertyCount; ++j)
+                Log("- %s#%d\n", extensions[j].extensionName, extensions[j].specVersion);
+        }
+        #endif
 
 		PhysicalDevice::SwapChainSupport swapChainSupport(vkPhysicalDevice, vkSurface);
 

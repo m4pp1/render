@@ -64,3 +64,25 @@ VertexLayout* Device::CreateLayout(const VertexLayoutSetup& setup, class ShaderC
 {
     return new VulkanVertexLayout(setup);
 }
+
+//
+//
+//
+
+void Device::PushDebugEvent(const char* text)
+{
+    gVulkan.MarkerBegin(text);
+
+#ifdef DEBUG_USE_DEBUG_MARKER_VECTOR
+    m_debugMarkers.push_back(text);
+#endif
+}
+
+void Device::PopDebugEvent()
+{
+    gVulkan.MarkerEnd();
+
+#ifdef DEBUG_USE_DEBUG_MARKER_VECTOR
+    m_debugMarkers.pop_back();
+#endif
+}

@@ -59,6 +59,8 @@ void Vulkan::Init(HWND hWnd)
     InitCommandBuffers();
 
     m_stagingBuffer.vkBuffer = nullptr;
+
+    MarkerInit();
 }
 
 void Vulkan::Wait()
@@ -594,4 +596,35 @@ void Vulkan::MatrixEndFrame()
     perFrameObjectsBuffer.Unmap(GetVkDevice());
 
     m_mappedObjectData = nullptr;
+}
+
+//
+// Debug Markers
+//
+
+void Vulkan::MarkerInit()
+{
+    VkDevice vkDevice = GetVkDevice();
+    m_markerBeginFunc = (PFN_vkCmdDebugMarkerBeginEXT)vkGetDeviceProcAddr(vkDevice, "vkCmdDebugMarkerBeginEXT");
+    m_markerEndFunc = (PFN_vkCmdDebugMarkerEndEXT)vkGetDeviceProcAddr(vkDevice, "vkCmdDebugMarkerEndEXT");
+}
+
+void Vulkan::MarkerBegin(const char* text)
+{
+    if (m_markerBeginFunc)
+    {
+        VkDebugMarkerMarkerInfoEXT markerInfo = {}; // conveniently initialises color to 0 'ignored'
+        markerInfo.sType = VK_STRUCTURE_TYPE_DEBUG_MARKER_MARKER_INFO_EXT;
+        markerInfo.pMarkerName = text;
+
+        m_markerBeginFunc(m_currCommandBuffer->Get(), &markerInfo);
+    }
+}
+
+void Vulkan::MarkerEnd()
+{
+    if (m_markerEndFunc)
+    {
+        m_markerEndFunc(m_currCommandBuffer->Get());
+    }
 }

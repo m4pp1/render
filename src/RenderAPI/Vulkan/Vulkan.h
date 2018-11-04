@@ -17,6 +17,7 @@
 #include "RenderAPI/Vulkan/Abstractions/DescriptorSetChain.h"
 #include "RenderAPI/Vulkan/Abstractions/UniformBufferChain.h"
 #include "RenderAPI/Vulkan/Abstractions/Image.h"
+#include "RenderAPI/Vulkan/Abstractions/CommandBuffer.h"
 #include <glm/glm.hpp>
 
 class Device;
@@ -75,6 +76,10 @@ struct Vulkan
     void BeginFrame();
     void Present(bool isQuitting);
 
+    void MarkerInit();
+    void MarkerBegin(const char* text);
+    void MarkerEnd();
+
     // static data
     Instance            m_instance;
     WindowSurface       m_windowSurface;
@@ -86,6 +91,9 @@ struct Vulkan
     Device* g_device;
 
     // dynamic data
+    PFN_vkCmdDebugMarkerBeginEXT m_markerBeginFunc;
+    PFN_vkCmdDebugMarkerEndEXT m_markerEndFunc;
+
     CommandPool* m_mainCommandPool;
     CommandPool* m_tempCommandPool;
     CommandBuffer* m_tempCommandBuffer;

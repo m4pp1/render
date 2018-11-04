@@ -2275,18 +2275,3 @@ void Device::RebuildAllShaders()
 
     FullScreenEffect::RebuildAllShaders(this);
 }
-
-ScopedDebugEvent::ScopedDebugEvent(class Device* device, const char* text)
-{
-#ifdef DEBUG_USE_EVENT_MARKERS
-    m_device = device;
-    m_device->PushDebugEvent(text);
-#endif
-}
-
-ScopedDebugEvent::~ScopedDebugEvent()
-{
-#ifdef DEBUG_USE_EVENT_MARKERS
-    m_device->PopDebugEvent();
-#endif
-}

@@ -602,33 +602,6 @@ void Device::PopDepthStencilState()
     m_immediateContext->OMSetDepthStencilState(deviceState->m_state, state.m_stencilRef);*/
 }
 
-void Device::PushDebugEvent(const char* text)
-{
-    /*if (m_annotation)
-    {
-    const size_t bufferCount = 256;
-    wchar_t buffer[bufferCount];
-    size_t numConverted;
-    mbstowcs_s(&numConverted, buffer, text, bufferCount);
-
-    m_annotation->BeginEvent(buffer);
-    }*/
-
-#ifdef DEBUG_USE_DEBUG_MARKER_VECTOR
-    m_debugMarkers.push_back(text);
-#endif
-}
-
-void Device::PopDebugEvent()
-{
-    /*if (m_annotation)
-    m_annotation->EndEvent();*/
-
-#ifdef DEBUG_USE_DEBUG_MARKER_VECTOR
-    m_debugMarkers.pop_back();
-#endif
-}
-
 void Device::BeginScenePass(const SceneRenderPass sceneRenderPass)
 {
     m_debugWireframe = (GetAsyncKeyState('Z') != 0); // TODO: move to start of frame, or something
@@ -690,19 +663,4 @@ void Device::RebuildAllShaders()
 #endif
 
     FullScreenEffect::RebuildAllShaders(this);
-}
-
-ScopedDebugEvent::ScopedDebugEvent(class Device* device, const char* text)
-{
-#ifdef DEBUG_USE_EVENT_MARKERS
-    m_device = device;
-    m_device->PushDebugEvent(text);
-#endif
-}
-
-ScopedDebugEvent::~ScopedDebugEvent()
-{
-#ifdef DEBUG_USE_EVENT_MARKERS
-    m_device->PopDebugEvent();
-#endif
 }

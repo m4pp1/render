@@ -1,5 +1,6 @@
 #include "stdafx.h"
 #include "Instance.h"
+#include "System/Log.h"
 
 #ifdef NDEBUG
 const bool EnableValidationLayers = false;
@@ -35,7 +36,8 @@ Instance::Instance()
 	if (SupportsValidationLayers())
 	{
 		requiredExtensions.push_back(VK_EXT_DEBUG_UTILS_EXTENSION_NAME);
-		requiredLayers.push_back(ValidationLayerName);
+        requiredExtensions.push_back(VK_EXT_DEBUG_REPORT_EXTENSION_NAME);
+        requiredLayers.push_back(ValidationLayerName);
 		m_validationLayersEnabled = true;
 	}
 
@@ -75,13 +77,30 @@ bool Instance::SupportsValidationLayers()
 	std::vector<VkLayerProperties> availableLayers(numLayers);
 	vkEnumerateInstanceLayerProperties(&numLayers, availableLayers.data());
 
+    bool found = false;
+
 	for (std::vector<VkLayerProperties>::const_iterator iter = availableLayers.begin(); iter != availableLayers.end(); ++iter)
 	{
-		if (!strcmp(iter->layerName, ValidationLayerName))
-			return true;
+        #if 0
+        Log("Layer: %s\n", iter->layerName);
+        const char* layerName = iter->layerName; // passing 'nullptr' instead gets global ones
+
+        uint32_t numExtensionProperties;
+        vkEnumerateInstanceExtensionProperties(iter->layerName, &numExtensionProperties, nullptr);
+
+        std::vector<VkExtensionProperties> availableExtensionProperties(numExtensionProperties);
+        vkEnumerateInstanceExtensionProperties(iter->layerName, &numExtensionProperties, availableExtensionProperties.data());
+
+        for (uint32_t i = 0; i < numExtensionProperties; ++i)
+            Log("- %s#%d\n", availableExtensionProperties[i].extensionName, availableExtensionProperties[i].specVersion);
+
+        #endif
+
+        if (!strcmp(iter->layerName, ValidationLayerName))
+            found = true;
 	}
 
-	return false;
+	return found;
 }
 
 void Instance::InitDebugCallback()

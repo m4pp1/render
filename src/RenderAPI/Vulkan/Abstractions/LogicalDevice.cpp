@@ -81,10 +81,13 @@ VkDevice LogicalDevice::CreateLogicalDevice(VkPhysicalDevice vkPhysicalDevice, W
 	// we could share the struct instead?
 	// i've not bothered setting the extensions either and it doesn't seem to mind?!
 	std::vector<const char*> requiredLayers;
-	if (enableValidationLayers)
-		requiredLayers.push_back(Instance::ValidationLayerName);
 	std::vector<const char*> requiredExtensions;
 	requiredExtensions.push_back(VK_KHR_SWAPCHAIN_EXTENSION_NAME);
+    if (enableValidationLayers)
+    {
+        requiredLayers.push_back(Instance::ValidationLayerName);
+        requiredExtensions.push_back(VK_EXT_DEBUG_MARKER_EXTENSION_NAME); // specify VK_EXT_DEBUG_REPORT_EXTENSION_NAME on your Instance or this won't work
+    }
 
 	VkDeviceCreateInfo deviceCreateInfo = {};
 	deviceCreateInfo.sType = VK_STRUCTURE_TYPE_DEVICE_CREATE_INFO;
