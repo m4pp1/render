@@ -68,7 +68,7 @@ namespace Text
         g_2dCharH = 1.0f / displayCharsY;
 
         // material
-        MaterialSetup materialSetup;
+        GenericMaterialSetup materialSetup;
         materialSetup.m_name = "text";
 
         MaterialTextureSetup textureSetup(MaterialSlotID_Diffuse0);

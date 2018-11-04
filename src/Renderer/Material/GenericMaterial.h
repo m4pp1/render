@@ -3,6 +3,7 @@
 // (maybe ImportedMaterial is a better name?)
 #pragma once
 #include "stdafx.h"
+#include "RenderAPI/Base/Material/MaterialSetup.h"
 
 // for use in imported materials.
 // material slots (hopefully) map directly to MaterialTextureSetup.m_uvSource.
@@ -30,6 +31,12 @@ struct GenericMaterialVertexConstantBufferData
 // see cbPerObjectMaterial in SimplePixel.hlsl
 struct GenericMaterialPixelConstantBufferData
 {
+    void InitDefaults()
+    {
+        // DEFERRED_LIGHTING will need this initialised to something
+        m_matSpecularColourShininess = DirectX::XMFLOAT4(0, 0, 0, 0);
+    }
+
 	DirectX::XMFLOAT4       m_matAmbientColour;
 	DirectX::XMFLOAT4       m_matDiffuseColour; // tbh, weird to have this in the pixel shader. this is just per the stolen original
 	DirectX::XMFLOAT4       m_matSpecularColourShininess; // .rgb = colour, .a = shininess
@@ -40,4 +47,17 @@ struct GenericMaterialPixelConstantBufferData
 	float                   m_detailTile0[2];
 	float                   m_detailTile1[2];
 	float                   m_detailTile2[2];
+};
+
+struct GenericMaterialSetup : MaterialSetup
+{
+    GenericMaterialVertexConstantBufferData m_genericVert;
+    GenericMaterialPixelConstantBufferData  m_genericFrag;
+
+    GenericMaterialSetup()
+    {
+        m_genericFrag.InitDefaults();
+        SetVertUniformBytes(&m_genericVert, sizeof(m_genericVert));
+        SetFragUniformBytes(&m_genericFrag, sizeof(m_genericFrag));
+    }
 };

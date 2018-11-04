@@ -63,7 +63,7 @@ GenericMaterialSlotID Convert(const aiTextureType textureType, const size_t inde
 
 Material* AssImpLoadMaterial(aiMaterial* data, const std::string& name, const ResourceParams& params)
 {
-    MaterialSetup materialSetup;
+    GenericMaterialSetup materialSetup;
     materialSetup.m_name = name;
 
     // TODO: copy me to other loaders
@@ -80,8 +80,8 @@ Material* AssImpLoadMaterial(aiMaterial* data, const std::string& name, const Re
     Material* material = MaterialManager::GetAndAddRef(materialSetup.m_name);
     if (material == NULL)
     {
-		GenericMaterialVertexConstantBufferData vertData;
-		GenericMaterialPixelConstantBufferData fragData;
+        GenericMaterialVertexConstantBufferData& vertData = materialSetup.m_genericVert;
+        GenericMaterialPixelConstantBufferData& fragData = materialSetup.m_genericFrag;
 
         {
             fragData.m_reflectivity = 1.0f;
@@ -336,9 +336,6 @@ Material* AssImpLoadMaterial(aiMaterial* data, const std::string& name, const Re
                 }
             }
         }*/
-
-		materialSetup.SetVertUniformBytes(&vertData, sizeof(vertData));
-		materialSetup.SetFragUniformBytes(&fragData, sizeof(fragData));
 
 		material = MaterialManager::Alloc(materialSetup);
 		assert(material);

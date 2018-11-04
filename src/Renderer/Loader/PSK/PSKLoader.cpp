@@ -173,14 +173,14 @@ void ImportPSK(const char* filename, const ResourceParams& params, SceneObject* 
 
     // create the material early, so we know if we have a normal texture or not
     bool hasNormalTexture = false;
-    MaterialSetup matSetup;
+    GenericMaterialSetup matSetup;
     matSetup.m_name = filename;
 
     Material* material = MaterialManager::GetAndAddRef(matSetup.m_name);
     if (!material)
     {
-        GenericMaterialVertexConstantBufferData vertData;
-        GenericMaterialPixelConstantBufferData fragData;
+        GenericMaterialVertexConstantBufferData& vertData = matSetup.m_genericVert;
+        GenericMaterialPixelConstantBufferData& fragData = matSetup.m_genericFrag;
 
         fragData.m_matAmbientColour = DirectX::XMFLOAT4(1, 1, 1, 1);
         fragData.m_matDiffuseColour = DirectX::XMFLOAT4(1, 1, 1, 1);
@@ -216,9 +216,6 @@ void ImportPSK(const char* filename, const ResourceParams& params, SceneObject* 
                     hasNormalTexture = true;
                 }
             }
-
-            matSetup.SetVertUniformBytes(&vertData, sizeof(vertData));
-            matSetup.SetFragUniformBytes(&vertData, sizeof(vertData));
         }
 
         material = MaterialManager::Alloc(matSetup);
