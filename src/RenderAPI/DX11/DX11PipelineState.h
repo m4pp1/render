@@ -8,7 +8,7 @@
 #include "RenderAPI/DX11/State/DX11RasteriserState.h"
 #include "RenderAPI/DX11/DX11VertexShader.h"
 #include "RenderAPI/DX11/DX11PixelShader.h"
-#include "RenderAPI/Core/Debug/ResourceName.h"
+#include "RenderAPI/Core/DebugUtil/ResourceName.h"
 
 class DX11PipelineState : public PipelineState
 {

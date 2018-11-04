@@ -6,7 +6,7 @@
 #include "RenderAPI/Device.h"
 #include "RenderAPI/Base/Buffer/VertexBuffer.h"
 #include "RenderAPI/Core/Manager/TextureManager.h"
-#include "RenderAPI/Core/Debug/Text.h"
+#include "RenderAPI/Core/DebugUtil/Text.h"
 #include "System/Log.h"
 
 const bool SceneDebug_CreateMultipleInstances = 0;

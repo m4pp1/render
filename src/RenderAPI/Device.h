@@ -1,7 +1,7 @@
 #pragma once
 #include <DirectXMath.h>
 
-#include "RenderAPI/Core/Debug/ResourceName.h"
+#include "RenderAPI/Core/DebugUtil/ResourceName.h"
 #include "RenderAPI/Core/Light/LightingConfig.h"
 #include "RenderAPI/Core/Light/Light.h"
 #include "RenderAPI/DeviceLight.h"

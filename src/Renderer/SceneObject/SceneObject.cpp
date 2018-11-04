@@ -2,8 +2,8 @@
 #include "Renderer/SceneObject/SceneObject.h"
 #include "Renderer/Scene/SceneRenderPass.h"
 #include "Renderer/Resources/Resources.h"
-#include "RenderAPI/Core/Debug/Locators.h"
-#include "RenderAPI/Core/Debug/Text.h"
+#include "RenderAPI/Core/DebugUtil/Locators.h"
+#include "RenderAPI/Core/DebugUtil/Text.h"
 #include "RenderAPI/Core/Camera/Camera.h"
 #include "RenderAPI/Device.h"
 

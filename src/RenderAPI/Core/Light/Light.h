@@ -1,7 +1,7 @@
 #include "stdafx.h"
 #pragma once
 
-#include "RenderAPI/Core/Debug/Options/LightOptions.h"
+#include "RenderAPI/Core/DebugUtil/Options/LightOptions.h"
 
 class Camera;
 

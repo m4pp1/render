@@ -1,7 +1,7 @@
 #include "stdafx.h"
 #include "RenderAPI/Device.h"
 #include "RenderAPI/Vulkan/Vulkan.h"
-#include "RenderAPI/Core/Debug/Text.h"
+#include "RenderAPI/Core/DebugUtil/Text.h"
 #include "RenderAPI/Vulkan/VulkanDeviceVertexLayout.h"
 
 Device::Device(HWND hWnd, const unsigned int width, const unsigned int height, const LightingConfig& lightingConfig)

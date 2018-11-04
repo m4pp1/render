@@ -1,6 +1,6 @@
 #pragma once
 #include "stdafx.h"
-#include "RenderAPI/Core/Debug/Options/DebugOptions.h"
+#include "RenderAPI/Core/DebugUtil/Options/DebugOptions.h"
 #include <d3d11.h>
 
 inline char* unwiden(LPCTSTR wideName)

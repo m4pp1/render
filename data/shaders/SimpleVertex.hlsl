@@ -149,14 +149,14 @@ VS_TO_FS main(VS_INPUT Input)
     #ifdef NO_WORLD_VIEW_PROJECTION_TRANSFORM
     Output.vPositionClip = outPosition;
     #ifdef YAY_VULKAN
-    //float4x4 fix =
-    //{
-    //    float4(1,0,0,0),
-    //    float4(0,-1,0,0),
-    //    float4(0,0,1,0),
-    //    float4(0,0,0,1)
-    //};
-    //Output.vPositionClip = fix * outPosition;
+    float4x4 fix =
+    {
+        float4(1,0,0,0),
+        float4(0,-1,0,0),
+        float4(0,0,1,0),
+        float4(0,0,0,1)
+    };
+    Output.vPositionClip = fix * outPosition;
     //outPosition.z = (outPosition.z + outPosition.w) / 2.0;
     #endif
 

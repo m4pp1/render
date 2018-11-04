@@ -2,7 +2,7 @@
 #include "Renderer/Camera/Inputs/FlyCameraInput.h"
 
 #include "RenderAPI/Core/Camera/Camera.h"
-#include "RenderAPI/Core/Debug/Text.h"
+#include "RenderAPI/Core/DebugUtil/Text.h"
 #include "RenderAPI/Device.h"
 
 FlyCameraInput::FlyCameraInput()

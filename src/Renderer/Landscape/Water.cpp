@@ -18,7 +18,7 @@
 #include "RenderAPI/Base/Texture/TextureSampler.h"
 #include "RenderAPI/Base/Texture/Texture.h"
 #include "RenderAPI/Core/Manager/TextureManager.h"
-#include "RenderAPI/Core/Debug/Text.h"
+#include "RenderAPI/Core/DebugUtil/Text.h"
 #include "System/FileSystem.h"
 
 int Water::m_subDiv = 256;

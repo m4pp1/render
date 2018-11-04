@@ -107,12 +107,6 @@
     <Filter Include="src\RenderAPI\Core\Light">
       <UniqueIdentifier>{2a2b2100-a9b6-43ce-a660-ffe946561534}</UniqueIdentifier>
     </Filter>
-    <Filter Include="src\RenderAPI\Core\Debug">
-      <UniqueIdentifier>{843df64e-74d0-4481-a4c1-f00d0cb7a6d5}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="src\RenderAPI\Core\Debug\Options">
-      <UniqueIdentifier>{6c2fdede-5a03-45ea-8e3b-8c0fed8bdda4}</UniqueIdentifier>
-    </Filter>
     <Filter Include="src\RenderAPI\Core\Manager">
       <UniqueIdentifier>{86d24392-b4fe-4496-bab5-4783566a030a}</UniqueIdentifier>
     </Filter>
@@ -187,6 +181,12 @@
     </Filter>
     <Filter Include="src\Tweak\TweakWindow">
       <UniqueIdentifier>{378f236f-835b-44aa-bebd-e17fc9d1d16b}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="src\RenderAPI\Core\DebugUtil">
+      <UniqueIdentifier>{843df64e-74d0-4481-a4c1-f00d0cb7a6d5}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="src\RenderAPI\Core\DebugUtil\Options">
+      <UniqueIdentifier>{6c2fdede-5a03-45ea-8e3b-8c0fed8bdda4}</UniqueIdentifier>
     </Filter>
   </ItemGroup>
   <ItemGroup>
@@ -529,18 +529,6 @@
     <ClCompile Include="src\RenderAPI\Core\Camera\Frustum.cpp">
       <Filter>src\RenderAPI\Core\Camera</Filter>
     </ClCompile>
-    <ClCompile Include="src\RenderAPI\Core\Debug\Line.cpp">
-      <Filter>src\RenderAPI\Core\Debug</Filter>
-    </ClCompile>
-    <ClCompile Include="src\RenderAPI\Core\Debug\Locators.cpp">
-      <Filter>src\RenderAPI\Core\Debug</Filter>
-    </ClCompile>
-    <ClCompile Include="src\RenderAPI\Core\Debug\Sphere.cpp">
-      <Filter>src\RenderAPI\Core\Debug</Filter>
-    </ClCompile>
-    <ClCompile Include="src\RenderAPI\Core\Debug\Text.cpp">
-      <Filter>src\RenderAPI\Core\Debug</Filter>
-    </ClCompile>
     <ClCompile Include="src\RenderAPI\Core\Manager\MaterialManager.cpp">
       <Filter>src\RenderAPI\Core\Manager</Filter>
     </ClCompile>
@@ -582,6 +570,18 @@
     </ClCompile>
     <ClCompile Include="src\RenderAPI\Vulkan\VulkanDeviceTexture.cpp">
       <Filter>src\RenderAPI\Vulkan</Filter>
+    </ClCompile>
+    <ClCompile Include="src\RenderAPI\Core\DebugUtil\Line.cpp">
+      <Filter>src\RenderAPI\Core\DebugUtil</Filter>
+    </ClCompile>
+    <ClCompile Include="src\RenderAPI\Core\DebugUtil\Locators.cpp">
+      <Filter>src\RenderAPI\Core\DebugUtil</Filter>
+    </ClCompile>
+    <ClCompile Include="src\RenderAPI\Core\DebugUtil\Sphere.cpp">
+      <Filter>src\RenderAPI\Core\DebugUtil</Filter>
+    </ClCompile>
+    <ClCompile Include="src\RenderAPI\Core\DebugUtil\Text.cpp">
+      <Filter>src\RenderAPI\Core\DebugUtil</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
@@ -1152,30 +1152,6 @@
     <ClInclude Include="src\RenderAPI\Core\ResourceName.h">
       <Filter>src\RenderAPI\Core</Filter>
     </ClInclude>
-    <ClInclude Include="src\RenderAPI\Core\Debug\Line.h">
-      <Filter>src\RenderAPI\Core\Debug</Filter>
-    </ClInclude>
-    <ClInclude Include="src\RenderAPI\Core\Debug\Locators.h">
-      <Filter>src\RenderAPI\Core\Debug</Filter>
-    </ClInclude>
-    <ClInclude Include="src\RenderAPI\Core\Debug\Sphere.h">
-      <Filter>src\RenderAPI\Core\Debug</Filter>
-    </ClInclude>
-    <ClInclude Include="src\RenderAPI\Core\Debug\Text.h">
-      <Filter>src\RenderAPI\Core\Debug</Filter>
-    </ClInclude>
-    <ClInclude Include="src\RenderAPI\Core\Debug\Options\DebugOptions.h">
-      <Filter>src\RenderAPI\Core\Debug\Options</Filter>
-    </ClInclude>
-    <ClInclude Include="src\RenderAPI\Core\Debug\Options\LightOptions.h">
-      <Filter>src\RenderAPI\Core\Debug\Options</Filter>
-    </ClInclude>
-    <ClInclude Include="src\RenderAPI\Core\Debug\Options\MeshOptions.h">
-      <Filter>src\RenderAPI\Core\Debug\Options</Filter>
-    </ClInclude>
-    <ClInclude Include="src\RenderAPI\Core\Debug\Options\TweakOptions.h">
-      <Filter>src\RenderAPI\Core\Debug\Options</Filter>
-    </ClInclude>
     <ClInclude Include="src\RenderAPI\Core\Manager\MaterialManager.h">
       <Filter>src\RenderAPI\Core\Manager</Filter>
     </ClInclude>
@@ -1214,6 +1190,33 @@
     </ClInclude>
     <ClInclude Include="src\RenderAPI\Vulkan\VulkanDeviceVertexLayout.h">
       <Filter>src\RenderAPI\Vulkan</Filter>
+    </ClInclude>
+    <ClInclude Include="src\RenderAPI\Core\DebugUtil\Line.h">
+      <Filter>src\RenderAPI\Core\DebugUtil</Filter>
+    </ClInclude>
+    <ClInclude Include="src\RenderAPI\Core\DebugUtil\Locators.h">
+      <Filter>src\RenderAPI\Core\DebugUtil</Filter>
+    </ClInclude>
+    <ClInclude Include="src\RenderAPI\Core\DebugUtil\resourcename.h">
+      <Filter>src\RenderAPI\Core\DebugUtil</Filter>
+    </ClInclude>
+    <ClInclude Include="src\RenderAPI\Core\DebugUtil\Sphere.h">
+      <Filter>src\RenderAPI\Core\DebugUtil</Filter>
+    </ClInclude>
+    <ClInclude Include="src\RenderAPI\Core\DebugUtil\Text.h">
+      <Filter>src\RenderAPI\Core\DebugUtil</Filter>
+    </ClInclude>
+    <ClInclude Include="src\RenderAPI\Core\DebugUtil\Options\DebugOptions.h">
+      <Filter>src\RenderAPI\Core\DebugUtil\Options</Filter>
+    </ClInclude>
+    <ClInclude Include="src\RenderAPI\Core\DebugUtil\Options\LightOptions.h">
+      <Filter>src\RenderAPI\Core\DebugUtil\Options</Filter>
+    </ClInclude>
+    <ClInclude Include="src\RenderAPI\Core\DebugUtil\Options\MeshOptions.h">
+      <Filter>src\RenderAPI\Core\DebugUtil\Options</Filter>
+    </ClInclude>
+    <ClInclude Include="src\RenderAPI\Core\DebugUtil\Options\TweakOptions.h">
+      <Filter>src\RenderAPI\Core\DebugUtil\Options</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>

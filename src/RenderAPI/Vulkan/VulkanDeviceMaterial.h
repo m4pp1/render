@@ -6,7 +6,7 @@
 #include "RenderAPI/Vulkan/Abstractions/CommandBuffer.h"
 #include "RenderAPI/Vulkan/Abstractions/DescriptorSetChain.h"
 #include "RenderAPI/Vulkan/Abstractions/UniformBufferChain.h"
-#include "RenderAPI/Core/Debug/ResourceName.h"
+#include "RenderAPI/Core/DebugUtil/ResourceName.h"
 #include "RenderAPI/Base/Material/Material.h"
 #include "RenderAPI/Base/Material/MaterialSetup.h"
 #include "RenderAPI/Device.h"

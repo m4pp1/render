@@ -12,7 +12,7 @@
 #include "RenderAPI/Base/State/PipelineState.h"
 #include "RenderAPI/Device.h"
 #ifdef MESH_DEBUG
-#include "RenderAPI/Core/Debug/Line.h"
+#include "RenderAPI/Core/DebugUtil/Line.h"
 #endif
 #include "System/Log.h"
 

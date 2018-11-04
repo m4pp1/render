@@ -5,7 +5,7 @@
 #include "RenderAPI/Vulkan/Abstractions/CommandBuffer.h"
 #include "RenderAPI/Base/Buffer/VertexBuffer.h"
 #include "RenderAPI/Base/Buffer/IndexBuffer.h"
-#include "RenderAPI/Core/Debug/ResourceName.h"
+#include "RenderAPI/Core/DebugUtil/ResourceName.h"
 
 class VulkanGenericBuffer
 {

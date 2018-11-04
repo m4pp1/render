@@ -179,9 +179,13 @@ private:
             rasterizationState.cullMode = VK_CULL_MODE_NONE;
             rasterizationState.frontFace = VK_FRONT_FACE_CLOCKWISE;
         }
+        else if (rasterizationSetup.m_cullMode == CullMode_Front)
+        {
+            rasterizationState.cullMode = VK_CULL_MODE_FRONT_BIT;
+            rasterizationState.frontFace = VK_FRONT_FACE_CLOCKWISE;
+        }
         else
         {
-            // TODO: CullMode_Back
             rasterizationState.cullMode = VK_CULL_MODE_BACK_BIT;
             rasterizationState.frontFace = VK_FRONT_FACE_CLOCKWISE;
         }
