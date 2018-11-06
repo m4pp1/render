@@ -27,7 +27,7 @@ void ResourceParams::ApplyToMaterialSetup(MaterialSetup& materialSetup) const
 	if (m_loadFlags & ResourceParams::LoadFlags_ForceTransparent)
 	{
 		// TODO: needs more thought?
-		/*materialSetup.m_forceTransparent = true;*/
+		/*materialSetup.m_forceTransparent = true;*/ // << see "this is quite strange" remark in AssImpMeshLoader
 		materialSetup.m_sceneRenderPass = SceneRenderPass_Transparent;
 	}
 }

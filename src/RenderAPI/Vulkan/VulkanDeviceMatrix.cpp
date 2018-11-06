@@ -104,7 +104,8 @@ void Device::SetObjectRenderData(const ObjectRenderData& renderData)
 	// vulkan extras: set push constants
 	Vulkan::PushConstants pushConstants;
     pushConstants.objectIndex = objectIndex;
-    gVulkan.m_currCommandBuffer->PushConstants(gVulkan.m_globalPipelineLayout, VK_SHADER_STAGE_VERTEX_BIT, &pushConstants, sizeof(pushConstants));
+    pushConstants.fade = renderData.m_opacity;
+    gVulkan.m_currCommandBuffer->PushConstants(gVulkan.m_globalPipelineLayout, Vulkan::PushConstantsStageMask, &pushConstants, sizeof(pushConstants));
 }
 
 DirectX::XMMATRIX Device::BuildWorldViewProjectionMatrix(const DirectX::XMMATRIX& worldMatrix, Camera* camera)

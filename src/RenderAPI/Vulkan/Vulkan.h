@@ -132,9 +132,11 @@ struct Vulkan
     };
     static const size_t TotalPerObjectDataSize = sizeof(PerObjectData) * MaxObjectsPerScene;
 
+    static const VkShaderStageFlagBits PushConstantsStageMask = (VkShaderStageFlagBits)(VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT);
     struct PushConstants
     {
         unsigned int objectIndex;
+        float fade;
     };
 
     //

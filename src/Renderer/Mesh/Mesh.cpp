@@ -108,7 +108,7 @@ void Mesh::Render(Device* device, const ObjectRenderData& objectRenderData)
     device->SetObjectRenderData(objectRenderData);
     
     device->SetPipelineState(m_pipelineState);
-	device->SetMaterial(m_material);//m_material->PreRender(device);
+	//m_material->PreRender(device);
 
     device->SetVertexShader(m_vertexShader);    // LEGACY
     device->SetPixelShader(m_pixelShader);      // LEGACY

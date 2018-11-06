@@ -14,7 +14,7 @@ class PipelineState;
 class UnitSphere
 {
 public:
-    static float* CreateSphereVertices(int ySteps, int xSteps, const bool hemisphere, size_t& numVertices, bool includeUV0);
+    static float* CreateSphereVertices(int ySteps, int xSteps, const bool hemisphere, size_t& numVertices, bool includeUV0, size_t& structSize);
 
     UnitSphere(
         Device* device,

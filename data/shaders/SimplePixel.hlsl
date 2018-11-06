@@ -19,10 +19,13 @@ cbuffer cbPerFrame : register(b0)
 };
 #endif
 
+#ifdef YAY_VULKAN
+#else
 cbuffer cbPerObjectGeneric : register(b1)
 {
     float   g_fade;
 };
+#endif
 
 VK_BINDING(MaterialDescriptorSetBinding_FragMaterialUniforms, DescriptorSet_Material) cbuffer cbPerObjectMaterial : register(b2)
 {

@@ -13,7 +13,7 @@
 #include "RenderAPI/Device.h"
 
 // geometry is a zig zag of orange segments wrapping a sphere
-float* UnitSphere::CreateSphereVertices(int ySteps, int xSteps, const bool hemisphere, size_t& numVertices, bool includeUV0)
+float* UnitSphere::CreateSphereVertices(int ySteps, int xSteps, const bool hemisphere, size_t& numVertices, bool includeUV0, size_t& structSize)
 {
     struct CartesianHelp
     {
@@ -63,6 +63,8 @@ float* UnitSphere::CreateSphereVertices(int ySteps, int xSteps, const bool hemis
     numVertices = ((xIter * 2) + 2) * (ySteps * 2) + 1;
 
     size_t numFloatsPerVertex = includeUV0 ? 5 : 3;
+    structSize = numFloatsPerVertex * sizeof(float);
+
     float* vertices = new float[numVertices * numFloatsPerVertex], *v = vertices;
 
     float halfPi = (float)M_PI_2;       // 90 degrees
@@ -141,8 +143,8 @@ UnitSphere::UnitSphere(
     std::vector<std::string>* defines)
     : m_material(material)
 {
-    size_t numVertices;
-    float* vertices = CreateSphereVertices(ySteps, xSteps, hemisphere, numVertices, (material != NULL));
+    size_t numVertices, numVertexBytes;
+    float* vertices = CreateSphereVertices(ySteps, xSteps, hemisphere, numVertices, (material != NULL), numVertexBytes);
 
     ShaderCodeSetup vertexSetup(ShaderType_Vertex, "SimpleVertex.hlsl");
     ShaderCodeSetup pixelSetup(ShaderType_Pixel, "SimplePixel.hlsl"); // nb. no defines, so will just fill with white
@@ -209,7 +211,7 @@ UnitSphere::UnitSphere(
         bsSetup);
 #endif
 
-    m_vertexBuffer = device->CreateVertexBuffer(ResourceName("sphereVB"), vertices, (UINT)sizeof(DirectX::XMFLOAT3), (UINT)numVertices, layout.get(), false);
+    m_vertexBuffer = device->CreateVertexBuffer(ResourceName("sphereVB"), vertices, (UINT)numVertexBytes, (UINT)numVertices, layout.get(), false);
 
     m_numVertices = numVertices;
 
@@ -233,20 +235,24 @@ void UnitSphere::Render(Device* device, const DirectX::XMMATRIX& matrix)
 {
     device->SetObjectRenderData(ObjectRenderData(matrix));
 
+    device->SetPipelineState(m_pipeline);
+
+#if 0
+    device->SetVertexShader(m_vertexShader);
+    device->SetPixelShader(m_pixelShader);
+#endif
+    device->SetVertexBuffer(m_vertexBuffer);
+#if 0
+    device->SetTopology(Device::Topology_TriStrip);
+#else
+#endif
+
     if (m_material)
     {
         //m_material->PreRender(device);
         device->SetMaterial(m_material);
     }
-
-#if 0
-    device->SetVertexShader(m_vertexShader);
-    device->SetPixelShader(m_pixelShader);
-    device->SetVertexBuffer(m_vertexBuffer);
-    device->SetTopology(Device::Topology_TriStrip);
-#else
-    device->SetPipelineState(m_pipeline);
-#endif
+    
     device->Draw((UINT)m_numVertices, 0);
 
     /*if (m_material)

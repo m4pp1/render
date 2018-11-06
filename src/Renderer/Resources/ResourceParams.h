@@ -10,6 +10,7 @@ public:
     static const unsigned int LoadFlags_Default     = 0;
     static const unsigned int LoadFlags_NoLights    = 1;
     static const unsigned int LoadFlags_ForceTransparent = 2;
+    static const unsigned int LoadFlags_ForceBackfaceCulling = 4;
 
     ResourceParams()
         : m_loadFlags(0)

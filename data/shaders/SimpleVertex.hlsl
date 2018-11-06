@@ -25,11 +25,6 @@ struct MatrixData
         PerObjectData gObjectData[256];
     };
 
-    [[vk::push_constant]] cbuffer pc
-    {
-        uint gObjectIndex;
-    };
-
     // binding,set
     // set 0 is the Global set (ie. GlobalDescriptorSetBinding_VertGlobalUniforms, DescriptorSet_Global)
     [[vk::binding(GlobalDescriptorSetBinding_VertGlobalUniforms, DescriptorSet_Global)]] cbuffer ubo

@@ -306,6 +306,15 @@ Mesh* AssImpLoadMesh(const struct aiMesh* mesh, const ResourceParams& params, co
         cullMode = CullMode_None;
     rasteriserStateSetup.m_cullMode = cullMode;
 
+    // TODO: this is quite strange
+    // this should be being handled in something like ResourceParams::ApplyToMaterialSetup() eg. ApplyToPipelineSetup()
+    if (params.GetFlags() & ResourceParams::LoadFlags_ForceTransparent)
+        blendStateSetup.AlphaBlend = true;
+
+    // no idea why cube has no backface culling
+    if (params.GetFlags() & ResourceParams::LoadFlags_ForceBackfaceCulling)
+        rasteriserStateSetup.m_cullMode = CullMode_Back;
+
     PipelineState* pipelineState = device->CreatePipelineState(
         pipelineName,
         vertexShaderCode.get(),

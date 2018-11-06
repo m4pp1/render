@@ -91,7 +91,7 @@ public:
 		vkCmdPushConstants(
 			m_vkCommandBuffer,
 			vkPipelineLayout,
-			VK_SHADER_STAGE_VERTEX_BIT,
+			stage,
 			offset,
 			size,
 			pData);

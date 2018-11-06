@@ -456,7 +456,7 @@ void Vulkan::InitGlobalPipelineLayout()
     std::array<VkPushConstantRange, 1> ranges =
 	{
 		{
-			VK_SHADER_STAGE_VERTEX_BIT,
+            PushConstantsStageMask,
 			0,
 			sizeof(PushConstants)
 		}

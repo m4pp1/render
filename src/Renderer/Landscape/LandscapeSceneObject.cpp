@@ -140,7 +140,9 @@ LandscapeSceneObject::~LandscapeSceneObject()
 void LandscapeSceneObject::Update(const float dt, const DirectX::XMFLOAT3& globalLightVector)
 {
     m_matrix = DirectX::XMMatrixScaling(m_scale, m_heightScale, m_scale); // y is weird, surely this would be more useful as: m_scale * m_heightScale
+#ifdef USE_WATER
     ReflectionView::Landscape_SetVars(GetSeaLevel(), m_matrix);
+#endif
 
     float xzHalf = m_scale / 2.0f;
     float yHalf = m_heightScale / 2.0f;
@@ -148,7 +150,9 @@ void LandscapeSceneObject::Update(const float dt, const DirectX::XMFLOAT3& globa
         DirectX::XMLoadFloat3(&DirectX::XMFLOAT3(-xzHalf, -yHalf, -xzHalf)),
         DirectX::XMLoadFloat3(&DirectX::XMFLOAT3(+xzHalf, +yHalf, +xzHalf)));
 
+#ifdef USE_WATER
     m_water->Update(dt);
+#endif
 
     DirectX::XMFLOAT3 pos(globalLightVector);
     pos.x *= m_sunDistance;

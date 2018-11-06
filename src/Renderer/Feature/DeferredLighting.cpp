@@ -123,9 +123,10 @@ DeferredLighting::DeferredLighting(Device* device, const LightingConfig& globalL
         if (i == LightingPixelShader_SinglePoint || i == LightingPixelShader_SinglePointHuge)
         {
             int subdiv = (i == LightingPixelShader_SinglePointHuge) ? HugeLightSubDiv : LightSubdiv;
-            float* vertices = UnitSphere::CreateSphereVertices(subdiv, subdiv, false, lightingShader.m_numVertices, false);
+            size_t numVertexBytes;
+            float* vertices = UnitSphere::CreateSphereVertices(subdiv, subdiv, false, lightingShader.m_numVertices, false, numVertexBytes);
 
-            lightingShader.m_vertexBuffer = device->CreateVertexBuffer(ResourceName("lightVB"), vertices, sizeof(DirectX::XMFLOAT3), (UINT)lightingShader.m_numVertices, layout.get(), false);
+            lightingShader.m_vertexBuffer = device->CreateVertexBuffer(ResourceName("lightVB"), vertices, (UINT)numVertexBytes, (UINT)lightingShader.m_numVertices, layout.get(), false);
 
             delete[] vertices;
         }
