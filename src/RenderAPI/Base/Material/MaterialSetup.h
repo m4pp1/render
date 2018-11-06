@@ -5,6 +5,8 @@
 #include "RenderAPI/Base/State/RasteriserState.h"
 #include "Renderer/Scene/SceneRenderPass.h" // DEP_TODO: or just use an int?
 
+class Texture;
+
 struct MaterialTextureSetup : TextureSetup
 {
     MaterialTextureSetup(unsigned int materialSlotID)
@@ -59,6 +61,8 @@ struct MaterialSetup
 		m_fragUniformBytes = pBytes;
 		m_numFragUniformBytes = numBytes;
 	}
+
+    virtual void TextureLoaded(const MaterialTextureSetup& texSetup, const Texture* texture) {};
 
 	// TODO: possibly we hide some of this data
 	void*								m_vertUniformBytes;

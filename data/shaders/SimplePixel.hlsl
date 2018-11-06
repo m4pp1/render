@@ -4,10 +4,20 @@
 //--------------------------------------------------------------------------------------
 // Globals
 //--------------------------------------------------------------------------------------
+#ifdef YAY_VULKAN
+// this is a bit weird, surely at least it should be shared?
+VK_BINDING(GlobalDescriptorSetBinding_VertGlobalUniforms, DescriptorSet_Global) cbuffer ubo
+{
+    float4x4 view;
+    float4x4 proj;
+    float4x4 g_mInvView;
+};
+#else
 cbuffer cbPerFrame : register(b0)
 {
     matrix  g_mInvView              : packoffset(c0);
 };
+#endif
 
 cbuffer cbPerObjectGeneric : register(b1)
 {

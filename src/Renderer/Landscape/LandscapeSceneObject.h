@@ -13,8 +13,9 @@ class Texture;
 class TextureSampler;
 class ConstantBuffer;
 class UnitSphere;
-class DepthStencilState;
+//class DepthStencilState;
 class WaterPostProcess;
+class PipelineState;
 
 class LandscapeSceneObject : public SceneObject, public TweakClass
 {
@@ -55,10 +56,12 @@ private:
 
     UnitSphere*     m_sky;
     Material*       m_skyMaterial;
-    DepthStencilState*  m_skyDepthStencilState;
+    //PipelineState*  m_skyPipeline;
+  //  DepthStencilState*  m_skyDepthStencilState;
 
     UnitSphere*     m_sun;
     Material*       m_sunMaterial;
+    PipelineState*  m_sunPipeline;
 
     float           m_scale;
     float           m_heightScale;

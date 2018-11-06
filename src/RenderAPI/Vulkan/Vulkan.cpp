@@ -148,7 +148,7 @@ void Vulkan::InitDepthResources()
 
 	// seems weird
 	m_tempCommandBuffer->Begin(true);
-	m_depthImage.TransitionImageLayout(m_tempCommandBuffer->Get(), Image::sDepthFormat, VK_IMAGE_LAYOUT_UNDEFINED, VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL, aspectFlags);
+	m_depthImage.TransitionImageLayout(m_tempCommandBuffer->Get(), 1, Image::sDepthFormat, VK_IMAGE_LAYOUT_UNDEFINED, VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL, aspectFlags);
 	m_tempCommandBuffer->End();
 
 	Queue* queue = gVulkan.GetQueue();
@@ -261,7 +261,7 @@ void Vulkan::InitDescriptorSetLayout()
 	{
 		DescriptorSetLayout::Bindings bindings;
 
-        bindings.AddUniformBuffers(GlobalDescriptorSetBinding_VertGlobalUniforms,   1, VK_SHADER_STAGE_VERTEX_BIT);
+        bindings.AddUniformBuffers(GlobalDescriptorSetBinding_VertGlobalUniforms,   1, VkShaderStageFlagBits(VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT));
         bindings.AddUniformBuffers(GlobalDescriptorSetBinding_ObjectMatrixUniforms, 1, VK_SHADER_STAGE_VERTEX_BIT);
 
 		m_descriptorSetLayout[DescriptorSet_Global].Init(GetVkDevice(), bindings);
@@ -282,6 +282,7 @@ void Vulkan::InitDescriptorSetLayout()
         //bindings.AddSamplerLayouts(MaterialDescriptorSetBinding_FragDiffuse, MaxMaterialSamplers_Vert, VK_SHADER_STAGE_VERTEX_BIT); // MAT_TODO: surely this means the indices overlap?!
 
         bindings.AddUniformBuffers(MaterialDescriptorSetBinding_FragMaterialUniforms, 1, VK_SHADER_STAGE_FRAGMENT_BIT);
+        bindings.AddUniformBuffers(MaterialDescriptorSetBinding_VertMaterialUniforms, 1, VK_SHADER_STAGE_VERTEX_BIT);
 
 		m_descriptorSetLayout[DescriptorSet_Material].Init(GetVkDevice(), bindings);
 	}

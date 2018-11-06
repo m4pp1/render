@@ -42,7 +42,7 @@ Material* MaterialManager::InternalGetAndAddRef(const std::string& name)
     return NULL;
 }
 
-Material* MaterialManager::InternalAlloc(const MaterialSetup& setup)
+Material* MaterialManager::InternalAlloc(MaterialSetup& setup)
 {
     assert(setup.m_name.size()); // caching is done by name, so callers need to provide one
     assert(InternalGetAndAddRef(setup.m_name) == NULL); // note: in release, this will leak a reference to the old object. this case shouldn't be allowed anyway.

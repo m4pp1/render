@@ -3,7 +3,7 @@
 #include "RenderAPI/Vulkan/Vulkan.h"
 #include "RenderAPI/Vulkan/VulkanDeviceMaterial.h"
 
-Material* Device::CreateMaterial(const MaterialSetup& setup)
+Material* Device::CreateMaterial(MaterialSetup& setup)
 {
 	return new VulkanMaterial(setup);
 }

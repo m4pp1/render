@@ -7,39 +7,89 @@
 #define STB_IMAGE_IMPLEMENTATION // effectively: produce code, not just prototypes
 #include "contrib/stb/stb_image.h"
 
-void Image::InitFromFile(LogicalDevice* logicalDevice, CommandBuffer* commandBuffer, const char* filename)
+void Image::InitFromFile(LogicalDevice* logicalDevice, CommandBuffer* commandBuffer, std::vector<std::string> filenames, VkImageCreateFlags flags)
 {
 	VkDevice vkLogicalDevice = logicalDevice->GetDevice();
 	Queue* queue = logicalDevice->GetQueue();
 
-	// stbi: load image
+    assert(filenames.size());
+
 	int texWidth, texHeight, texChannels;
-	stbi_uc* pixels = stbi_load(filename, &texWidth, &texHeight, &texChannels, STBI_rgb_alpha);
-	VkDeviceSize imageSize = texWidth * texHeight * 4;
-	assert(pixels);
+    VkDeviceSize imageSize;
+    bool first = true;
+
+    std::vector<stbi_uc*> pixels;
+    for (std::vector<std::string>::const_iterator iter = filenames.begin(); iter != filenames.end(); ++iter, first = false)
+    {
+        const char* filename = iter->c_str();
+
+        // stbi: load image
+        int thisTexWidth, thisTexHeight, thisTexChannels;
+        stbi_uc* thisPixels = stbi_load(filename, &thisTexWidth, &thisTexHeight, &thisTexChannels, STBI_rgb_alpha);
+        assert(thisPixels);
+
+        VkDeviceSize thisImageSize = thisTexWidth * thisTexHeight * 4;
+
+        if (first)
+        {
+            imageSize = thisImageSize;
+            texWidth = thisTexWidth;
+            texHeight = thisTexHeight;
+            texChannels = thisTexChannels;
+        }
+        else
+            assert(thisImageSize == imageSize && thisTexWidth == texWidth && thisTexHeight == texHeight && thisTexChannels == texChannels);
+
+        pixels.push_back(thisPixels);
+    }
+
+    stbi_uc* allPixels = pixels[0];
+
+    if (filenames.size() > 1)
+    {
+        allPixels = new stbi_uc[imageSize * pixels.size()];
+
+        stbi_uc* writePtr = allPixels;
+        for (std::vector<stbi_uc*>::const_iterator iter = pixels.begin(); iter != pixels.end(); ++iter)
+        {
+            stbi_uc* pixels = *iter;
+
+            memcpy(writePtr, pixels, imageSize);
+            writePtr += imageSize;
+
+            // stbi: free image
+            stbi_image_free(pixels);
+        }
+
+        imageSize *= pixels.size();
+    }
 
 	// copy to staging buffer
 	Buffer staging;
 	{
-		staging.InitCopy(logicalDevice, pixels, imageSize,
+		staging.InitCopy(logicalDevice, allPixels, imageSize,
 			VK_BUFFER_USAGE_TRANSFER_SRC_BIT, VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT);
 	}
 
-	// stbi: free image
-	stbi_image_free(pixels);
+    if (filenames.size() > 1)
+        delete[] allPixels;
+    else
+        stbi_image_free(pixels[0]);
 
 	// create vkImage
 	Init(
 		logicalDevice, 
 		texWidth, 
 		texHeight, 
+        (uint32_t)pixels.size(),
 		VK_FORMAT_R8G8B8A8_UNORM, // TODO: support some more formats
-		VkImageUsageFlagBits(VK_IMAGE_USAGE_TRANSFER_DST_BIT | VK_IMAGE_USAGE_SAMPLED_BIT)); // is a target and will also be sampled)
+        flags,
+        VkImageUsageFlagBits(VK_IMAGE_USAGE_TRANSFER_DST_BIT | VK_IMAGE_USAGE_SAMPLED_BIT)); // is a target and will also be sampled)
 
 	// transition image to optimal layout for a destination
 	{
 		commandBuffer->Begin(true);
-		TransitionImageLayout(commandBuffer->Get(), VK_FORMAT_R8G8B8A8_UNORM, VK_IMAGE_LAYOUT_UNDEFINED, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, VK_IMAGE_ASPECT_COLOR_BIT);
+		TransitionImageLayout(commandBuffer->Get(), (uint32_t)pixels.size(), VK_FORMAT_R8G8B8A8_UNORM, VK_IMAGE_LAYOUT_UNDEFINED, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, VK_IMAGE_ASPECT_COLOR_BIT);
 		commandBuffer->End();
 		queue->Submit(commandBuffer->Get());
 		queue->Wait();
@@ -57,7 +107,7 @@ void Image::InitFromFile(LogicalDevice* logicalDevice, CommandBuffer* commandBuf
 		region.imageSubresource.aspectMask = VK_IMAGE_ASPECT_COLOR_BIT;
 		region.imageSubresource.mipLevel = 0;
 		region.imageSubresource.baseArrayLayer = 0;
-		region.imageSubresource.layerCount = 1;
+		region.imageSubresource.layerCount = (uint32_t)pixels.size();
 
 		region.imageOffset = { 0, 0, 0 };
 		region.imageExtent =
@@ -83,7 +133,7 @@ void Image::InitFromFile(LogicalDevice* logicalDevice, CommandBuffer* commandBuf
 	// transition image to optimal layout for a shader to read from
 	{
 		commandBuffer->Begin(true);
-		TransitionImageLayout(commandBuffer->Get(), VK_FORMAT_R8G8B8A8_UNORM, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL, VK_IMAGE_ASPECT_COLOR_BIT);
+		TransitionImageLayout(commandBuffer->Get(), (uint32_t)pixels.size(), VK_FORMAT_R8G8B8A8_UNORM, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL, VK_IMAGE_ASPECT_COLOR_BIT);
 		commandBuffer->End();
 		queue->Submit(commandBuffer->Get());
 		queue->Wait();
@@ -95,10 +145,10 @@ void Image::InitFromFile(LogicalDevice* logicalDevice, CommandBuffer* commandBuf
 
 void Image::InitDepthBuffer(LogicalDevice* logicalDevice, uint32_t width, uint32_t height)
 {
-	Init(logicalDevice, width, height, sDepthFormat, VK_IMAGE_USAGE_DEPTH_STENCIL_ATTACHMENT_BIT);
+	Init(logicalDevice, width, height, 1, sDepthFormat, 0, VK_IMAGE_USAGE_DEPTH_STENCIL_ATTACHMENT_BIT);
 }
 
-void Image::Init(LogicalDevice* logicalDevice, uint32_t width, uint32_t height, VkFormat format, VkImageUsageFlagBits usage)
+void Image::Init(LogicalDevice* logicalDevice, uint32_t width, uint32_t height, uint32_t arrayLayers, VkFormat format, VkImageCreateFlags flags, VkImageUsageFlagBits usage)
 {
 	VkDevice vkLogicalDevice = logicalDevice->GetDevice();
 
@@ -109,7 +159,7 @@ void Image::Init(LogicalDevice* logicalDevice, uint32_t width, uint32_t height, 
 	imageInfo.extent.height = static_cast<uint32_t>(height);
 	imageInfo.extent.depth = 1;
 	imageInfo.mipLevels = 1;
-	imageInfo.arrayLayers = 1;
+	imageInfo.arrayLayers = arrayLayers;
 
 	imageInfo.format = format;
 	imageInfo.tiling = VK_IMAGE_TILING_OPTIMAL; // or VK_IMAGE_TILING_LINEAR for (more conventional) row-major order
@@ -117,7 +167,7 @@ void Image::Init(LogicalDevice* logicalDevice, uint32_t width, uint32_t height, 
 	imageInfo.usage = usage;
 	imageInfo.sharingMode = VK_SHARING_MODE_EXCLUSIVE; // single queue family usage
 	imageInfo.samples = VK_SAMPLE_COUNT_1_BIT; // no multisample
-	imageInfo.flags = 0; // eg. sparse
+	imageInfo.flags = flags; // eg. sparse
 
 	VK_CHECK(vkCreateImage(vkLogicalDevice, &imageInfo, nullptr, &vkImage));
 
@@ -144,7 +194,7 @@ void Image::Done(LogicalDevice* logicalDevice)
 	logicalDevice->Free(vkMemory);
 }
 
-void Image::TransitionImageLayout(VkCommandBuffer commandBuffer, VkFormat format, VkImageLayout oldLayout, VkImageLayout newLayout, VkImageAspectFlagBits aspectFlags)
+void Image::TransitionImageLayout(VkCommandBuffer commandBuffer, uint32_t arrayLayers, VkFormat format, VkImageLayout oldLayout, VkImageLayout newLayout, VkImageAspectFlagBits aspectFlags)
 {
 	// image barrier
 	VkImageMemoryBarrier barrier = {};
@@ -160,7 +210,7 @@ void Image::TransitionImageLayout(VkCommandBuffer commandBuffer, VkFormat format
 	barrier.subresourceRange.baseMipLevel = 0;
 	barrier.subresourceRange.levelCount = 1; // not an image array
 	barrier.subresourceRange.baseArrayLayer = 0;
-	barrier.subresourceRange.layerCount = 1; // no multisample
+	barrier.subresourceRange.layerCount = arrayLayers; // no multisample
 
 	VkPipelineStageFlags sourceStage;
 	VkPipelineStageFlags destinationStage;

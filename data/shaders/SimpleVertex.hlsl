@@ -72,7 +72,7 @@ struct MatrixData
 // Globals
 //--------------------------------------------------------------------------------------
 
-cbuffer cbPerObjectMaterial : register(b2)
+VK_BINDING(MaterialDescriptorSetBinding_VertMaterialUniforms, DescriptorSet_Material) cbuffer cbPerObjectMaterial : register(b2)
 {
     float4        g_mOneOverHeightMapSize   : packoffset(c0); // eg. 256 pixels -> 1/256 (nb. just float4, not matrix. next should be c13)
 };

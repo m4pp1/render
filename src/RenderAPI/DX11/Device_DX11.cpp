@@ -172,8 +172,10 @@ Device::Device(HWND hWnd, const unsigned int width, const unsigned int height, c
 
 	InitCommon();
 
+#if 0 // TODO: fixme: UnitSphere now needs a Pipeline
     const int SphereSubdiv = 8;
     m_noGBufferUnitSphere = new UnitSphere(this, SphereSubdiv, SphereSubdiv, false, false);
+#endif
 
     m_effectStack = new PostProcessStack(m_backBuffer);
 
@@ -946,7 +948,7 @@ Texture* Device::CreateDepthBuffer(const ResourceName& debugName, const unsigned
     return deviceTexture;
 }
 
-Material* Device::CreateMaterial(const MaterialSetup& setup)
+Material* Device::CreateMaterial(MaterialSetup& setup)
 {
     return new DX11Material(this, setup);
 }

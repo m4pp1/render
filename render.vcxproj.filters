@@ -583,6 +583,9 @@
     <ClCompile Include="src\RenderAPI\Core\DebugUtil\Text.cpp">
       <Filter>src\RenderAPI\Core\DebugUtil</Filter>
     </ClCompile>
+    <ClCompile Include="src\Renderer\Material\GenericMaterial.cpp">
+      <Filter>src\Renderer\Material</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="src\contrib\assimp\include\ai_assert.h">

@@ -60,4 +60,6 @@ struct GenericMaterialSetup : MaterialSetup
         SetVertUniformBytes(&m_genericVert, sizeof(m_genericVert));
         SetFragUniformBytes(&m_genericFrag, sizeof(m_genericFrag));
     }
+
+    void TextureLoaded(const MaterialTextureSetup& texSetup, const Texture* texture);
 };

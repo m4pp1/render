@@ -48,6 +48,7 @@ nowhere
 - View/ probably passes about ViewCuller or similar, or maybe that's part of Scene. we need something more abstract than Frustum
 
 vulkan
+- what is going on with the duplication in the cube model :S
 - complete material abstration
   - any MAT_TODO
   - NORMAL_TEXTURE_ALREADY_X2BIASED
@@ -55,6 +56,10 @@ vulkan
 x move dx11 to using vulkan's matrix setup (separate view, proj, world) [changed my mind, this was worse :P]
 x move over to dx11's shader files and fix any errors
 - skinning
+  - this becomes interesting as it writes to the bone matrix buffer then submits
+    when we have lots of instances... we upload the vb repeatedly?!
+	surely we instance it.
+	https://developer.samsung.com/game/renderpasses talks about making this a batchable process
 - stencil ref
 - lighting override? what is this for (deferred light sets?)
 - Device::SetGlobalLights() has all kinds of weird deferred bits in it
@@ -74,7 +79,7 @@ long term
 - fix landscape
 - fix more of RenderAPI/Core/Debug/
 - wireframe: i think this probably means we need two of all pipelines
-- pooling of many things
+- pooling of many things - ie. hash things, (eg. pipelines) and reuse them
 x vulkan debug markers
 - vulkan resource names
 - are we done with AssImpMaterialLoader patches? what doesn't load

@@ -20,6 +20,7 @@
     #define MaterialDescriptorSetBinding_FragFirstMaterialSlotTexture   0
     #define MaterialDescriptorSetBinding_VertFirstMaterialSlotTexture   8   // MaxMaterialSamplers_Frag
     #define MaterialDescriptorSetBinding_FragMaterialUniforms           16  // MaxMaterialSamplers_Frag + MaxMaterialSamplers_Vert
+    #define MaterialDescriptorSetBinding_VertMaterialUniforms           17
 
     // DescriptorSet_Lighting bindings
     #define LightingDescriptorSetBinding_LightingUniforms   0

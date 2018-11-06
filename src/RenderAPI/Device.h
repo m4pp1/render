@@ -170,7 +170,7 @@ public:
     TextureSampler* CreateTextureSampler(const TextureSamplerSetup& samplerSetup);
     Texture* CreateRenderTarget(const ResourceName& debugName, const unsigned int width, const unsigned int height, RenderTargetFormat format);
     Texture* CreateDepthBuffer(const ResourceName& debugName, const unsigned int width, const unsigned int height);
-    Material* CreateMaterial(const MaterialSetup& setup);
+    Material* CreateMaterial(MaterialSetup& setup); // non-const because we send a callback to setup.TextureLoaded()
 
     BlendState* CreateBlendState(const ResourceName& debugName, const BlendStateSetup& setup);
     RasteriserState* CreateRasteriserState(const ResourceName& debugName, const RasteriserStateSetup& setup);

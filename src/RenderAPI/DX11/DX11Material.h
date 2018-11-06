@@ -9,11 +9,24 @@
 class DX11Material : public Material
 {
 public:
-    DX11Material(Device* device, const MaterialSetup& setup)
+    DX11Material(Device* device, MaterialSetup& setup)
         : Material(setup)
         , m_vertexConstantBuffer(nullptr)
         , m_pixelConstantBuffer(nullptr)
     {
+        // textures first: the TextureLoaded() callback may update the uniform buffers
+        for (std::vector<MaterialTextureSetup>::const_iterator iter = setup.m_fragTextures.begin(); iter != setup.m_fragTextures.end(); ++iter)
+        {
+            const MaterialTextureSetup& texSetup = *iter;
+            
+            MaterialSlotData slotData;
+            slotData.Init(texSetup); // TODO: nothing in Material::SetMaterialSlotData() is handled
+
+            setup.TextureLoaded(texSetup, slotData.m_texture); // MAT_TODO: this is weird. /possibly/ we should expose the textures to the Material and callback there.
+
+            m_materialSlotData.push_back(slotData);
+        }
+
         if (setup.m_numVertUniformBytes)
         {
             std::string vbName(setup.m_name);
@@ -30,18 +43,6 @@ public:
 
         // TODO: ?!
         //m_pixelConstantBufferCache.m_matSpecularColourShininess = DirectX::XMFLOAT4(0, 0, 0, Device::s_specPowerRangeMin);
-
-        for (std::vector<MaterialTextureSetup>::const_iterator iter = setup.m_fragTextures.begin(); iter != setup.m_fragTextures.end(); ++iter)
-        {
-            const MaterialTextureSetup& setup = *iter;
-            
-            MaterialSlotData slotData;
-            slotData.Init(setup); // TODO: nothing in Material::SetMaterialSlotData() is handled
-
-            m_materialSlotData.push_back(slotData);
-        }
-
-        // TODO: cull mode and blending from Material (though not here, needs to be PipelineState :P)
     }
 
     ~DX11Material()

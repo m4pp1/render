@@ -18,7 +18,7 @@ const bool ReflectionDownscale = false; // if reflection is more visible, this i
 const float ReflectionDownscaleFactor = 0.5f;
 
 // will only used if ReflectionDownscale == false
-const bool ReflectionBlur = true;
+const bool ReflectionBlur = false;//true; // MAT_TODO: disabled until FullScreenEffect usable
 
 ReflectionView* g_ReflectionView;
 

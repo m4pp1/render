@@ -7,6 +7,7 @@
 #include "Renderer/Mesh/UnitSphere.h"
 #include "Renderer/Scene/SceneRenderPass.h"
 #include "Renderer/View/ReflectionView.h"
+#include "Renderer/Material/GenericMaterial.h"
 #include "RenderAPI/Core/Manager/TextureManager.h"
 #include "RenderAPI/Core/Manager/MaterialManager.h"
 #include "RenderAPI/Core/Manager/TextureManager.h"
@@ -16,9 +17,12 @@
 #include "RenderAPI/Base/State/DepthStencilState.h"
 #include "RenderAPI/Base/Material/MaterialSetup.h"
 #include "RenderAPI/Base/Material/Material.h"
+#include "RenderAPI/Base/State/PipelineState.h"
 #include "RenderAPI/Device.h"
 #include "System/FileSystem.h"
 
+//#define USE_TERRAIN
+//#define USE_WATER
 //#define DEBUG_SKY
 
 LandscapeSceneObject::LandscapeSceneObject(Device* device, const char* heightMap, const char* seaMask)
@@ -31,7 +35,6 @@ LandscapeSceneObject::LandscapeSceneObject(Device* device, const char* heightMap
     , m_sunScale(0.25f)
     , m_sunLuma(500.0f)
 {
-#if 0 // MAT_TODO:
 	SetName("Landscape");
 
     //
@@ -39,45 +42,58 @@ LandscapeSceneObject::LandscapeSceneObject(Device* device, const char* heightMap
         (1 << SceneRenderPass_Opaque) |
         (1 << SceneRenderPass_Transparent);
 
-    // states
-    DepthStencilStateSetup dssSetup;
-    dssSetup.m_depthTest = false;
-    dssSetup.m_stencilWrite = false;
-    m_skyDepthStencilState = device->CreateDepthStencilState(ResourceName("SkyDSS"), dssSetup);
+    // sky
+    {
+        // material
+        GenericMaterialSetup matSetup;
+        matSetup.m_name = "LandscapeSky";
 
-    // sky material
-    MaterialSetup matSetup;
-    matSetup.m_name = "LandscapeSky";
-#ifdef DEBUG_SKY
-#else
-    matSetup.m_cullMode = CullMode_Front;
-#endif
+        MaterialTextureSetup texSetup(MaterialSlotID_Diffuse0);
+        #if 0//def DEBUG_SKY
+        texSetup.Init("rgGradient.png");
+        #else
+        texSetup.Init("sky_daytime_blue.jpg");
+        #endif
+        matSetup.SetTexture(texSetup);
 
-    m_skyMaterial = MaterialManager::Alloc(matSetup);
+        m_skyMaterial = MaterialManager::Alloc(matSetup);
 
-    MaterialTextureSetup texSetup;
-#if 0//def DEBUG_SKY
-    texSetup.Init("rgGradient.png");
-#else
-    texSetup.Init("sky_daytime_blue.jpg");
-#endif
+        // state and object
+        RasteriserStateSetup rsSetup;
+        DepthStencilStateSetup dsSetup;
+        BlendStateSetup bsSetup;
 
-    m_skyMaterial->SetMaterialSlotData(MaterialSlotID_Diffuse0, texSetup);
-    m_skyMaterial->UpdateConstantBufferDataFromCache();
+        dsSetup.m_depthTest = false;
+        dsSetup.m_stencilWrite = false;
 
-    // sun material
-    matSetup.m_name = "Sun";
-    matSetup.m_cullMode = CullMode_Back;
-    m_sunMaterial = MaterialManager::Alloc(matSetup);
+        rsSetup.m_cullMode = CullMode_Front;
 
-    texSetup.Init("sun.jpg");
+        m_sky = new UnitSphere(device, rsSetup, dsSetup, bsSetup, 32, 32, false, true, m_skyMaterial);
+    }
 
-    std::vector<std::string> sunDefines;
-    sunDefines.push_back("DIFFUSE_COLOUR");
+    {
+        // material
+        GenericMaterialSetup matSetup;
+        matSetup.m_name = "Sun";
 
-    m_sunMaterial->SetMaterialSlotData(MaterialSlotID_Diffuse0, texSetup);
-    m_sunMaterial->GetPixelConstantBufferCache()->m_matDiffuseColour = DirectX::XMFLOAT4(m_sunLuma, m_sunLuma, m_sunLuma, 1.0f);
-    m_sunMaterial->UpdateConstantBufferDataFromCache();
+        MaterialTextureSetup texSetup(MaterialSlotID_Diffuse0);
+        texSetup.Init("sun.jpg");
+
+        matSetup.SetTexture(texSetup);
+        matSetup.m_genericFrag.m_matDiffuseColour = DirectX::XMFLOAT4(m_sunLuma, m_sunLuma, m_sunLuma, 1.0f);
+
+        m_sunMaterial = MaterialManager::Alloc(matSetup);
+
+        // state and object
+        RasteriserStateSetup rsSetup;
+        DepthStencilStateSetup dsSetup;
+        BlendStateSetup bsSetup;
+
+        std::vector<std::string> sunDefines;
+        sunDefines.push_back("DIFFUSE_COLOUR");
+
+        m_sun = new UnitSphere(device, rsSetup, dsSetup, bsSetup, 32, 32, false, true, m_sunMaterial, &sunDefines);
+    }
 
     // constant buffers
     m_vertexConstantBuffer = device->CreateConstantBuffer(ResourceName("LandscapeVCB"), NULL, sizeof(VertexCB), true);
@@ -85,11 +101,12 @@ LandscapeSceneObject::LandscapeSceneObject(Device* device, const char* heightMap
     RebuildConstantBuffers();
 
     // components
+#ifdef USE_TERRAIN
     m_terrain = new Terrain(device, heightMap);
+#endif
+#ifdef USE_WATER
     m_water = new Water(device, seaMask);
-
-	m_sky = new UnitSphere(device, 32, 32, false, true, m_skyMaterial);
-    m_sun = new UnitSphere(device, 32, 32, false, true, m_sunMaterial, &sunDefines);
+#endif
 
     // tweakables
     RegisterRangedFloat("Landscape.XZScale", m_scale, 0.5f, 50.0f);
@@ -99,22 +116,23 @@ LandscapeSceneObject::LandscapeSceneObject(Device* device, const char* heightMap
     RegisterRangedFloat("Landscape.Sun.HeightBodge (if 0, uses actual sun height)", m_sunHeightBodge, 0, 50.0f);
     RegisterRangedFloat("Landscape.Sun.Scale", m_sunScale, 0, 4.0f);
     RegisterRangedFloat("Landscape.Sun.Luminance", m_sunLuma, 0, 50);
-#endif
 }
 
 LandscapeSceneObject::~LandscapeSceneObject()
 {
-#if 0 // MAT_TODO:
 	MaterialManager::Free(m_skyMaterial);
     MaterialManager::Free(m_sunMaterial);
 
     delete m_sun;
     delete m_sky;
-    delete m_skyDepthStencilState;
+    //delete m_skyDepthStencilState;
 
     delete m_vertexConstantBuffer;
 
-	delete m_terrain;
+#ifdef USE_TERRAIN
+    delete m_terrain;
+#endif
+#ifdef USE_WATER
     delete m_water;
 #endif
 }
@@ -164,7 +182,7 @@ void LandscapeSceneObject::RenderSky(Device* device) const
 {
     device->SetSunPosition(m_sunPosition, m_sunScale);
 
-    device->PushDepthStencilState(m_skyDepthStencilState, 0);
+    //device->PushDepthStencilState(m_skyDepthStencilState, 0);
 
     {
         ScopedDebugEvent marker(device, "Sky");
@@ -191,11 +209,12 @@ void LandscapeSceneObject::RenderSky(Device* device) const
         m_sun->Render(device, matrix);
     }
 
-    device->PopDepthStencilState();
+    //device->PopDepthStencilState();
 }
 
 void LandscapeSceneObject::RenderTerrain(Device* device, bool seaClip) const
 {
+#ifdef USE_TERRAIN
     DirectX::XMFLOAT4* clipPlanePtr = NULL;
     DirectX::XMFLOAT4 clipPlane;
 
@@ -207,11 +226,14 @@ void LandscapeSceneObject::RenderTerrain(Device* device, bool seaClip) const
     }
 
     m_terrain->Render(device, m_matrix, clipPlanePtr);
+#endif
 }
 
 void LandscapeSceneObject::RenderWater(Device* device) const
 {
+#ifdef USE_WATER
     m_water->Render(device, m_matrix, device->GetTransparentPassTarget());
+#endif
 }
 
 void LandscapeSceneObject::RebuildConstantBuffers()

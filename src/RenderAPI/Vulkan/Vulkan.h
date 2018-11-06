@@ -118,6 +118,7 @@ struct Vulkan
     {
         glm::mat4 view;
         glm::mat4 proj;
+        glm::mat4 invView;
     };
 
     // TODO: is there any point in trying to reflect LightData and LightingUniforms from the shader to generated headers? << dx11 portable?
@@ -163,6 +164,7 @@ struct Vulkan
         MaterialDescriptorSetBinding_FragFirstMaterialSlotTexture,
         MaterialDescriptorSetBinding_VertFirstMaterialSlotTexture = MaterialDescriptorSetBinding_FragFirstMaterialSlotTexture + MaxMaterialSamplers_Frag,
         MaterialDescriptorSetBinding_FragMaterialUniforms = MaterialDescriptorSetBinding_VertFirstMaterialSlotTexture + MaxMaterialSamplers_Vert,
+        MaterialDescriptorSetBinding_VertMaterialUniforms
     };
 
     enum LightingDescriptorSetBindings

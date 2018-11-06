@@ -8,11 +8,11 @@ class Queue;
 
 struct Image
 {
-	void InitFromFile(LogicalDevice* logicalDevice, CommandBuffer* commandBuffer, const char* filename);
+	void InitFromFile(LogicalDevice* logicalDevice, CommandBuffer* commandBuffer, std::vector<std::string> filenames, VkImageCreateFlags flags);
 	void InitDepthBuffer(LogicalDevice* logicalDevice, uint32_t width, uint32_t height);
 	void Done(LogicalDevice* logicalDevice);
 
-	void TransitionImageLayout(VkCommandBuffer commandBuffer, VkFormat format, VkImageLayout oldLayout, VkImageLayout newLayout, VkImageAspectFlagBits aspectFlags);
+	void TransitionImageLayout(VkCommandBuffer commandBuffer, uint32_t arrayLayers, VkFormat format, VkImageLayout oldLayout, VkImageLayout newLayout, VkImageAspectFlagBits aspectFlags);
 
 	VkImage			vkImage;
 	VkDeviceMemory	vkMemory;
@@ -22,5 +22,5 @@ struct Image
 	static const VkFormat sDepthFormat = VK_FORMAT_D24_UNORM_S8_UINT;
 
 private:
-	void Init(LogicalDevice* logicalDevice, uint32_t width, uint32_t height, VkFormat format, VkImageUsageFlagBits usage);
+	void Init(LogicalDevice* logicalDevice, uint32_t width, uint32_t height, uint32_t arrayLayers, VkFormat format, VkImageCreateFlags flags, VkImageUsageFlagBits usage);
 };

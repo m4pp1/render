@@ -49,9 +49,11 @@ void Device::SetCamera(Camera* camera)
 #ifdef USE_TRANSPOSED_MATRICES
 	memcpy(&ubo.view, &XMMatrixTranspose(camera->GetViewMatrix()), sizeof(ubo.view));
 	memcpy(&ubo.proj, &XMMatrixTranspose(camera->GetProjMatrix()), sizeof(ubo.proj));
+    memcpy(&ubo.invView, &XMMatrixTranspose(DirectX::XMMatrixInverse(NULL, camera->GetViewMatrix())), sizeof(ubo.invView));
 #else
     memcpy(&ubo.view, &camera->GetViewMatrix(), sizeof(ubo.view));
     memcpy(&ubo.proj, &camera->GetProjMatrix(), sizeof(ubo.proj));
+    memcpy(&ubo.invView, &DirectX::XMMatrixInverse(NULL, camera->GetViewMatrix()), sizeof(ubo.invView));
 #endif
 	ubo.proj[1][1] *= -1; // fudge for glm using negated y axis
 

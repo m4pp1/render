@@ -9,6 +9,7 @@
 #include "RenderAPI/Base/Shader/PixelShader.h"
 #include "RenderAPI/Base/Material/Material.h"
 #include "RenderAPI/Base/Material/Material.inl"
+#include "RenderAPI/Base/State/PipelineState.h"
 #include "RenderAPI/Device.h"
 
 // geometry is a zig zag of orange segments wrapping a sphere
@@ -129,7 +130,15 @@ float* UnitSphere::CreateSphereVertices(int ySteps, int xSteps, const bool hemis
     return vertices;
 }
 
-UnitSphere::UnitSphere(Device* device, int ySteps, int xSteps, const bool hemisphere, const bool inGBufferPass, Material* material, std::vector<std::string>* defines)
+UnitSphere::UnitSphere(
+    Device* device,
+    const RasteriserStateSetup& rsSetup,
+    const DepthStencilStateSetup& dsSetup,
+    const BlendStateSetup& bsSetup,
+    int ySteps, int xSteps, const bool hemisphere, 
+    const bool inGBufferPass, 
+    Material* material, 
+    std::vector<std::string>* defines)
     : m_material(material)
 {
     size_t numVertices;
@@ -141,10 +150,10 @@ UnitSphere::UnitSphere(Device* device, int ySteps, int xSteps, const bool hemisp
     if (inGBufferPass) // output normals etc, otherwise set to false for rendering afterwards (unlit)
     {
         vertexSetup.AddDefine("USE_POSITION_AS_NORMAL", "1");
-        vertexSetup.AddDefine("DEFERRED_LIGHTING", "1");
+        //wtf:vertexSetup.AddDefine("DEFERRED_LIGHTING", "1");
 
         pixelSetup.AddDefine("USE_POSITION_AS_NORMAL", "1");
-        pixelSetup.AddDefine("DEFERRED_LIGHTING", "1"); // this is pretty weird to be fair, we don't want LIGHTING (vertices to be lit), but we do want it to output all the other channels (normal etc)
+        //wtf:pixelSetup.AddDefine("DEFERRED_LIGHTING", "1"); // this is pretty weird to be fair, we don't want LIGHTING (vertices to be lit), but we do want it to output all the other channels (normal etc)
         // ^^ TODO: that can't be right
 
         if (defines)
@@ -184,8 +193,21 @@ UnitSphere::UnitSphere(Device* device, int ySteps, int xSteps, const bool hemisp
     std::unique_ptr<VertexLayout> layout = std::unique_ptr<VertexLayout>(device->CreateLayout(layoutSetup, vertexShaderCode.get()));
     assert(layout->GetStructSize() == layoutSize);
 
+#if 0
     m_vertexShader = device->CreateVertexShader(vertexShaderCode.get());
     m_pixelShader = device->CreatePixelShader(pixelShaderCode.get());
+#else
+    m_pipeline = device->CreatePipelineState(
+        ResourceName("UnitSphere"),
+        vertexShaderCode.get(),
+        pixelShaderCode.get(),
+        nullptr,
+        layout.get(),
+        Device::Topology_TriStrip,
+        rsSetup,
+        dsSetup,
+        bsSetup);
+#endif
 
     m_vertexBuffer = device->CreateVertexBuffer(ResourceName("sphereVB"), vertices, (UINT)sizeof(DirectX::XMFLOAT3), (UINT)numVertices, layout.get(), false);
 
@@ -199,8 +221,12 @@ UnitSphere::~UnitSphere()
 {
     delete m_vertexBuffer;
 
+#if 0
     delete m_vertexShader;
     delete m_pixelShader;
+#else
+    delete m_pipeline;
+#endif
 }
 
 void UnitSphere::Render(Device* device, const DirectX::XMMATRIX& matrix)
@@ -213,10 +239,14 @@ void UnitSphere::Render(Device* device, const DirectX::XMMATRIX& matrix)
         device->SetMaterial(m_material);
     }
 
+#if 0
     device->SetVertexShader(m_vertexShader);
     device->SetPixelShader(m_pixelShader);
     device->SetVertexBuffer(m_vertexBuffer);
     device->SetTopology(Device::Topology_TriStrip);
+#else
+    device->SetPipelineState(m_pipeline);
+#endif
     device->Draw((UINT)m_numVertices, 0);
 
     /*if (m_material)
