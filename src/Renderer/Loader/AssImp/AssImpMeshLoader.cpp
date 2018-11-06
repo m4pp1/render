@@ -67,11 +67,6 @@ Mesh* AssImpLoadMesh(const struct aiMesh* mesh, const ResourceParams& params, co
     bool hasMeshColour = false;
     bool hasBones = (MeshLoaderDebug_LoadWeights) && (mesh->mNumBones != 0);
 
-#ifdef VULKAN
-	//hasNormals = false;
-	hasTangents = false; // TODO: for now we have to keep this to hack around a warning that they are unused in fragment shader
-#endif
-
     aiColor3D diffuseColour;
     if (srcMaterial->Get(AI_MATKEY_COLOR_DIFFUSE, diffuseColour) == aiReturn_SUCCESS)
         hasMeshColour = true;
