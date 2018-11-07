@@ -5,6 +5,8 @@
 #include "stdafx.h"
 #include "RenderAPI/Base/Material/MaterialSetup.h"
 
+class ConstantBuffer;
+
 // for use in imported materials.
 // material slots (hopefully) map directly to MaterialTextureSetup.m_uvSource.
 enum GenericMaterialSlotID
@@ -57,8 +59,10 @@ struct GenericMaterialSetup : MaterialSetup
     GenericMaterialSetup()
     {
         m_genericFrag.InitDefaults();
-        SetVertUniformBytes(&m_genericVert, sizeof(m_genericVert));
-        SetFragUniformBytes(&m_genericFrag, sizeof(m_genericFrag));
+
+        // TODO: just using current slots for now, reorder & fix me
+        AddConstantBuffer(17, ConstantBufferSetup::ShaderType_Vert, &m_genericVert, sizeof(m_genericVert));
+        AddConstantBuffer(16, ConstantBufferSetup::ShaderType_Frag, &m_genericFrag, sizeof(m_genericFrag));
     }
 
     void TextureLoaded(const MaterialTextureSetup& texSetup, const Texture* texture);

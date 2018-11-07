@@ -23,11 +23,10 @@ public:
 
         m_descriptorSet.Init(vkLogicalDevice, gVulkan.m_descriptorSetLayout[Vulkan::DescriptorSet_Material].Get(), gVulkan.m_descriptorPool[Vulkan::DescriptorSet_Material].Get(), numSwapIndex);
 
-        if (setup.m_numVertUniformBytes)
-            m_vertUniformBuffer.Init(&logicalDevice, numSwapIndex, setup.m_numVertUniformBytes);
+        m_uniformBuffers.resize(setup.m_constantBufferSetup.size());
 
-        if (setup.m_numFragUniformBytes)
-            m_fragUniformBuffer.Init(&logicalDevice, numSwapIndex, setup.m_numFragUniformBytes);
+        for(int i = 0; i < setup.m_constantBufferSetup.size(); ++i)
+            m_uniformBuffers[i].Init(&logicalDevice, numSwapIndex, setup.m_constantBufferSetup[i].m_num);
 
         // load textures (once!)
         for (std::vector<MaterialTextureSetup>::const_iterator iter = setup.m_fragTextures.begin(); iter != setup.m_fragTextures.end(); ++iter)
@@ -65,16 +64,13 @@ public:
                     slot.m_texture->m_imageView.vkImageView);
             }
 
-            if (setup.m_numVertUniformBytes)
+            for (int i = 0; i < setup.m_constantBufferSetup.size(); ++i)
             {
-                m_vertUniformBuffer.UpdateRaw(&logicalDevice, gVulkan.m_tempCommandBuffer, setup.m_vertUniformBytes, swapIndex); // TODO: it's insane to flush the temp command buffer in an inner loop
-                m_vertUniformBuffer.AddDescriptorWrite(descriptorWrites, Vulkan::MaterialDescriptorSetBinding_VertMaterialUniforms, swapIndex);
-            }
+                const ConstantBufferSetup& cbSetup = setup.m_constantBufferSetup[i];
+                UniformBufferChain& ubo = m_uniformBuffers[i];
 
-            if (setup.m_numFragUniformBytes)
-            {
-                m_fragUniformBuffer.UpdateRaw(&logicalDevice, gVulkan.m_tempCommandBuffer, setup.m_fragUniformBytes, swapIndex);
-                m_fragUniformBuffer.AddDescriptorWrite(descriptorWrites, Vulkan::MaterialDescriptorSetBinding_FragMaterialUniforms, swapIndex);
+                ubo.UpdateRaw(&logicalDevice, gVulkan.m_tempCommandBuffer, cbSetup.m_bytes, swapIndex); // TODO: it's insane to flush the temp command buffer in an inner loop
+                ubo.AddDescriptorWrite(descriptorWrites, cbSetup.m_bufferID, swapIndex); // nb. cbSetup.m_bufferID must be set to an internal vulkan id, not good
             }
 
             m_descriptorSet.Write(vkLogicalDevice, descriptorWrites);
@@ -83,13 +79,13 @@ public:
 
     ~VulkanMaterial()
     {
-        m_vertUniformBuffer.Done(&gVulkan.m_logicalDevice);
-        m_fragUniformBuffer.Done(&gVulkan.m_logicalDevice);
+        for (UniformBufferChain& ubo : m_uniformBuffers)
+            ubo.Done(&gVulkan.m_logicalDevice);
 
-        for (std::vector<TextureSlot>::iterator iter = m_slots.begin(); iter != m_slots.end(); ++iter)
+        for (TextureSlot& slot : m_slots)
         {
-            delete iter->m_sampler;
-            delete iter->m_texture;
+            delete slot.m_sampler;
+            delete slot.m_texture;
         }
 
         m_descriptorSet.Done();
@@ -98,9 +94,7 @@ public:
     DescriptorSetChain Get() const { return m_descriptorSet; }
 
     DescriptorSetChain m_descriptorSet;
-
-    UniformBufferChain m_vertUniformBuffer;
-    UniformBufferChain m_fragUniformBuffer;
+    std::vector<UniformBufferChain> m_uniformBuffers;
 
     struct TextureSlot
     {

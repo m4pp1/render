@@ -20,15 +20,28 @@ struct MaterialTextureSetup : TextureSetup
     unsigned int            m_uvSource; // ie. 0=TEXCOORD0 etc (likely this is the binding index in Vulkan)
 };
 
+struct ConstantBufferSetup
+{
+    enum EShaderType
+    {
+        ShaderType_Vert,
+        ShaderType_Frag,
+    };
+
+    uint32_t                m_bufferID;
+    EShaderType             m_shaderType;
+
+    void*                   m_bytes;
+    size_t                  m_num;
+};
+
 // bare minimum to setup a Material, we should use this wherever we wish to set Texture(s).
 // actual uniform data will be written in later (? - potentially we could pass the buffer in here)
 // no state belongs here, only textures and uniform data.
 struct MaterialSetup
 {
     MaterialSetup()
-        : m_numVertUniformBytes(0)
-		, m_numFragUniformBytes(0)
-		, m_sceneRenderPass(SceneRenderPass_Opaque)
+        : m_sceneRenderPass(SceneRenderPass_Opaque)
 		/*,   m_forceTransparent(false)*/
     {
     }
@@ -50,26 +63,25 @@ struct MaterialSetup
 		m_fragTextures.push_back(textureSetup);
 	}
 
-	void SetVertUniformBytes(void* pBytes, size_t numBytes)
-	{
-		m_vertUniformBytes = pBytes;
-		m_numVertUniformBytes = numBytes;
-	}
-	
-	void SetFragUniformBytes(void* pBytes, size_t numBytes)
-	{
-		m_fragUniformBytes = pBytes;
-		m_numFragUniformBytes = numBytes;
-	}
+    void AddConstantBuffer(uint32_t bufferID, ConstantBufferSetup::EShaderType shaderType, void* bytes, size_t num)
+    {
+        ConstantBufferSetup cbSetup;
+        cbSetup.m_bufferID = bufferID;
+        cbSetup.m_shaderType = shaderType;
+        cbSetup.m_bytes = bytes;
+        cbSetup.m_num = num;
+        AddConstantBuffer(cbSetup);
+    }
+
+    void AddConstantBuffer(const ConstantBufferSetup& cbSetup)
+    {
+        m_constantBufferSetup.push_back(cbSetup);
+    }
 
     virtual void TextureLoaded(const MaterialTextureSetup& texSetup, const Texture* texture) {};
 
 	// TODO: possibly we hide some of this data
-	void*								m_vertUniformBytes;
-	size_t 								m_numVertUniformBytes;
-
-	void*								m_fragUniformBytes;
-	size_t								m_numFragUniformBytes;
+    std::vector<ConstantBufferSetup>    m_constantBufferSetup;
 
 	std::vector<MaterialTextureSetup>	m_vertTextures;	// m_uvSource still makes sense in this context
 	std::vector<MaterialTextureSetup>	m_fragTextures;
