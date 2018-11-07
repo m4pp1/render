@@ -82,7 +82,7 @@ void Device::SetGlobalLights(const DirectX::XMFLOAT3& ambient, const Light* ligh
         #endif
     }
 
-    gVulkan.m_lightingGlobalUniformChain.Update(&gVulkan.m_logicalDevice, cb, gVulkan.m_acquiredImageIndex);
+    gVulkan.m_lightingGlobalUniformChain.Update(&gVulkan.m_logicalDevice, gVulkan.m_tempCommandBuffer, cb, gVulkan.m_acquiredImageIndex);
 
     #ifdef DEFERRED_LIGHTING // DEFERRED_LIGHTING_TODO: this function is for forward rendering too, scissor code shouldn't really be in here
     if (setScissorRect)

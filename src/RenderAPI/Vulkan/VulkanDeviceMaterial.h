@@ -67,13 +67,13 @@ public:
 
             if (setup.m_numVertUniformBytes)
             {
-                m_vertUniformBuffer.UpdateRaw(&logicalDevice, setup.m_vertUniformBytes, swapIndex);
+                m_vertUniformBuffer.UpdateRaw(&logicalDevice, gVulkan.m_tempCommandBuffer, setup.m_vertUniformBytes, swapIndex); // TODO: it's insane to flush the temp command buffer in an inner loop
                 m_vertUniformBuffer.AddDescriptorWrite(descriptorWrites, Vulkan::MaterialDescriptorSetBinding_VertMaterialUniforms, swapIndex);
             }
 
             if (setup.m_numFragUniformBytes)
             {
-                m_fragUniformBuffer.UpdateRaw(&logicalDevice, setup.m_fragUniformBytes, swapIndex);
+                m_fragUniformBuffer.UpdateRaw(&logicalDevice, gVulkan.m_tempCommandBuffer, setup.m_fragUniformBytes, swapIndex);
                 m_fragUniformBuffer.AddDescriptorWrite(descriptorWrites, Vulkan::MaterialDescriptorSetBinding_FragMaterialUniforms, swapIndex);
             }
 

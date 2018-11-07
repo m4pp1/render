@@ -489,7 +489,9 @@ void Vulkan::DoneCommandBuffers()
 
 void Vulkan::BeginRecordCommandBuffer(CommandBuffer* commandBuffer, VkFramebuffer vkFramebuffer)
 {
-	commandBuffer->Begin(false);
+    MatrixBeginFrame(commandBuffer);
+
+    commandBuffer->Begin(false);
 
 	// start render pass
 	VkRenderPassBeginInfo renderPassInfo = {};
@@ -513,6 +515,8 @@ void Vulkan::BeginRecordCommandBuffer(CommandBuffer* commandBuffer, VkFramebuffe
 void Vulkan::EndRecordCommandBuffer(CommandBuffer* commandBuffer)
 {
 	commandBuffer->EndPass();
+
+    MatrixEndFrame(commandBuffer);
 
 	commandBuffer->End();
 }
@@ -546,8 +550,6 @@ void Vulkan::BeginFrame()
     m_acquiredImageIndex = imageIndex;
     m_currCommandBuffer = commandBuffer;
 
-    MatrixBeginFrame();
-
     BeginRecordCommandBuffer(
         commandBuffer,
         m_swapChain.GetFrameBuffer(imageIndex));
@@ -555,8 +557,6 @@ void Vulkan::BeginFrame()
 
 void Vulkan::Present(bool isQuitting)
 {
-    MatrixEndFrame();
-
     EndRecordCommandBuffer(m_currCommandBuffer);
 
     if (isQuitting)
@@ -581,20 +581,20 @@ void Vulkan::Present(bool isQuitting)
 // Matrix
 //
 
-void Vulkan::MatrixBeginFrame()
+void Vulkan::MatrixBeginFrame(CommandBuffer* commandBuffer)
 {
     m_nextObjectIndex = 0;
 
     // we have a separate uniform buffer per swap image, so we can safely modify it
-    Buffer& perFrameObjectsBuffer = m_objectMatrixUniforms.m_buffer[m_acquiredImageIndex];
-    m_mappedObjectData = (PerObjectData*)perFrameObjectsBuffer.Map(GetVkDevice(), 0, TotalPerObjectDataSize);
+    m_mappedObjectData = (PerObjectData*)m_objectMatrixUniforms.MapStagingBuffer(&m_logicalDevice);
 }
 
-void Vulkan::MatrixEndFrame()
+void Vulkan::MatrixEndFrame(CommandBuffer* commandBuffer)
 {
-    // since all Buffers are currently host visible & coherent, we don't need to manually upload
-    Buffer& perFrameObjectsBuffer = m_objectMatrixUniforms.m_buffer[m_acquiredImageIndex];
-    perFrameObjectsBuffer.Unmap(GetVkDevice());
+    m_objectMatrixUniforms.UnmapStagingBuffer(&m_logicalDevice);
+    // explicitly immediately upload the current contents of the cb to the uniform buffer
+    // as we will change it on subsequent frames
+    m_objectMatrixUniforms.CopyStagingToLive(&m_logicalDevice, m_tempCommandBuffer, m_acquiredImageIndex, true);
 
     m_mappedObjectData = nullptr;
 }

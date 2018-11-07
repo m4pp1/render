@@ -26,7 +26,8 @@ struct Buffer
 	}
 
 
-	static void Copy(CommandBuffer* commandBuffer, LogicalDevice* logicalDevice, const Buffer& srcBuffer, Buffer& dstBuffer, VkDeviceSize size);
+    static void CopyNoWait(CommandBuffer* commandBuffer, LogicalDevice* logicalDevice, const Buffer& srcBuffer, Buffer& dstBuffer, VkDeviceSize size);
+	static void CopyAndWait(CommandBuffer* commandBuffer, LogicalDevice* logicalDevice, const Buffer& srcBuffer, Buffer& dstBuffer, VkDeviceSize size);
 
 	VkBuffer		vkBuffer;
 	VkDeviceMemory	vkMemory;

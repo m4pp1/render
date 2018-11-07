@@ -36,12 +36,12 @@ public:
         return m_stagingBuffer.Map(logicalDevice->GetDevice(), 0, m_stagingBuffer.m_size);
     }
 
-    void Unmap(LogicalDevice* logicalDevice, CommandBuffer* tempCommandBuffer)
+    void Unmap(LogicalDevice* logicalDevice, CommandBuffer* commandBuffer)
     {
         assert(m_isDynamic);
 
         m_stagingBuffer.Unmap(logicalDevice->GetDevice());
-        m_stagingBuffer.Copy(tempCommandBuffer, logicalDevice, m_stagingBuffer, m_buffer, m_buffer.m_size);
+        m_stagingBuffer.CopyAndWait(commandBuffer, logicalDevice, m_stagingBuffer, m_buffer, m_buffer.m_size);
     }
 
     Buffer m_buffer, m_stagingBuffer;

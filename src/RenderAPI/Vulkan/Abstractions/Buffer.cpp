@@ -16,7 +16,7 @@ void Buffer::Init(LogicalDevice* logicalDevice, CommandBuffer* commandBuffer, co
 	InitBase(logicalDevice, inDataSize, VK_BUFFER_USAGE_TRANSFER_DST_BIT | bufferFlags, VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT);
 
 	// copy staging buffer to the device buffer
-	Copy(commandBuffer, logicalDevice, staging, *this, inDataSize);
+	CopyAndWait(commandBuffer, logicalDevice, staging, *this, inDataSize);
 
 	// free the staging buffers
 	staging.Done(logicalDevice);
@@ -69,17 +69,21 @@ void Buffer::Done(LogicalDevice* logicalDevice)
 	logicalDevice->Free(vkMemory);
 }
 
-// if we're dealing with short lived buffers, create command pool with VK_COMMAND_POOL_CREATE_TRANSIENT_BIT
-void Buffer::Copy(CommandBuffer* commandBuffer, LogicalDevice* logicalDevice, const Buffer& srcBuffer, Buffer& dstBuffer, VkDeviceSize size)
+void Buffer::CopyNoWait(CommandBuffer* commandBuffer, LogicalDevice* logicalDevice, const Buffer& srcBuffer, Buffer& dstBuffer, VkDeviceSize size)
+{
+    // issue the copy (TODO: move this to CommandBuffer api?)
+    VkBufferCopy copyRegion = {};
+    copyRegion.srcOffset = 0; // Optional
+    copyRegion.dstOffset = 0; // Optional
+    copyRegion.size = size;
+    vkCmdCopyBuffer(commandBuffer->Get(), srcBuffer.vkBuffer, dstBuffer.vkBuffer, 1, &copyRegion);
+}
+
+void Buffer::CopyAndWait(CommandBuffer* commandBuffer, LogicalDevice* logicalDevice, const Buffer& srcBuffer, Buffer& dstBuffer, VkDeviceSize size)
 {
 	commandBuffer->Begin(true);
 
-	// issue the copy (move this to CommandBuffer api?)
-	VkBufferCopy copyRegion = {};
-	copyRegion.srcOffset = 0; // Optional
-	copyRegion.dstOffset = 0; // Optional
-	copyRegion.size = size;
-	vkCmdCopyBuffer(commandBuffer->Get(), srcBuffer.vkBuffer, dstBuffer.vkBuffer, 1, &copyRegion);
+    CopyNoWait(commandBuffer, logicalDevice, srcBuffer, dstBuffer, size);
 
 	commandBuffer->End();
 	logicalDevice->GetQueue()->Submit(commandBuffer->Get());

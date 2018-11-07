@@ -7,19 +7,21 @@
 #include "DescriptorSetChain.h"
 
 // where possible favour TypedUniformBufferChain
-// ugh: this is forcibly HOST_COHERENT (but still an improvement on block copying code), consider reworking to reuse a set of VulkanGenericBuffer
+// TODO: merge with VulkanGenericBuffer
 struct UniformBufferChain
 {
     void Init(LogicalDevice* logicalDevice, size_t numSwapIndex, size_t bufferSize)
     {
+        m_stagingBuffer.InitBase(logicalDevice, bufferSize, VK_BUFFER_USAGE_TRANSFER_SRC_BIT, VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT);
+
         m_buffer.resize(numSwapIndex);
         for (size_t i = 0; i < numSwapIndex; i++)
         {
             m_buffer[i].InitBase(
                 logicalDevice,
                 bufferSize,
-                VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT,
-                VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT);
+                VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT | VK_BUFFER_USAGE_TRANSFER_DST_BIT,
+                VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT);
         }
     }
 
@@ -29,6 +31,8 @@ struct UniformBufferChain
         {
             iter->Done(logicalDevice);
         }
+
+        m_stagingBuffer.Done(logicalDevice);
     }
 
     void AddDescriptorWrite(DescriptorSetChain::DescriptorWrites& descriptorWrites, int bindingIndex, size_t swapIndex)
@@ -36,18 +40,34 @@ struct UniformBufferChain
         descriptorWrites.SetUniformBuffer(bindingIndex, m_buffer[swapIndex].vkBuffer, 0, m_buffer[swapIndex].m_size);
     }
 
-    void UpdateRaw(LogicalDevice* logicalDevice, const void* newData, size_t swapIndex)
+    void* MapStagingBuffer(LogicalDevice* logicalDevice)
     {
-        VkDevice vkLogicalDevice = logicalDevice->GetDevice();
-        Buffer& uniformBuffer = m_buffer[swapIndex];
-        size_t bufferSize = uniformBuffer.m_size;
+        return m_stagingBuffer.Map(logicalDevice->GetDevice(), 0, m_stagingBuffer.m_size);
+    }
 
-        void* data = uniformBuffer.Map(vkLogicalDevice, 0, bufferSize);
-        memcpy(data, newData, bufferSize);
-        uniformBuffer.Unmap(vkLogicalDevice);
+    void UnmapStagingBuffer(LogicalDevice* logicalDevice)
+    {
+        m_stagingBuffer.Unmap(logicalDevice->GetDevice());
+    }
+
+    void CopyStagingToLive(LogicalDevice* logicalDevice, CommandBuffer* commandBuffer, size_t swapIndex, bool wait)
+    {
+        if (wait)
+            m_stagingBuffer.CopyAndWait(commandBuffer, logicalDevice, m_stagingBuffer, m_buffer[swapIndex], m_stagingBuffer.m_size);
+        else
+            m_stagingBuffer.CopyNoWait(commandBuffer, logicalDevice, m_stagingBuffer, m_buffer[swapIndex], m_stagingBuffer.m_size);
+    }
+
+    void UpdateRaw(LogicalDevice* logicalDevice, CommandBuffer* commandBuffer, const void* newData, size_t swapIndex)
+    {
+        void* data = MapStagingBuffer(logicalDevice);
+        memcpy(data, newData, m_stagingBuffer.m_size);
+        UnmapStagingBuffer(logicalDevice);
+        CopyStagingToLive(logicalDevice, commandBuffer, swapIndex, true);
     }
 
     std::vector<Buffer>     m_buffer;
+    Buffer                  m_stagingBuffer;
 };
 
 template<typename T>
@@ -58,8 +78,8 @@ struct TypedUniformBufferChain : public UniformBufferChain
         UniformBufferChain::Init(logicalDevice, numSwapIndex, sizeof(T));
     }
 
-    void Update(LogicalDevice* logicalDevice, const T& newData, size_t swapIndex)
+    void Update(LogicalDevice* logicalDevice, CommandBuffer* commandBuffer, const T& newData, size_t swapIndex)
     {
-        UniformBufferChain::UpdateRaw(logicalDevice, &newData, swapIndex);
+        UniformBufferChain::UpdateRaw(logicalDevice, commandBuffer, &newData, swapIndex);
     }
 };

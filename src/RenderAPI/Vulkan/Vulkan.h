@@ -70,8 +70,8 @@ struct Vulkan
     void BeginRecordCommandBuffer(CommandBuffer* commandBuffer, VkFramebuffer vkFramebuffer);
     void EndRecordCommandBuffer(CommandBuffer* commandBuffer);
 
-    void MatrixBeginFrame();
-    void MatrixEndFrame();
+    void MatrixBeginFrame(CommandBuffer* commandBuffer);
+    void MatrixEndFrame(CommandBuffer* commandBuffer);
 
     void BeginFrame();
     void Present(bool isQuitting);
