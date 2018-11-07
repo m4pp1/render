@@ -4,9 +4,13 @@
 #include "Tweak/TweakClass.h"
 
 #define TERRAIN_DYNAMIC_BLENDS
+#ifdef VULKAN
+// TERRAIN_TODO: reading textures
+#else
 #define CPU_TERRAIN
 #define CPU_BLEND // nb. is a per-vertex blend
 //#define NON_DEPENDANT_READS // slows down
+#endif
 
 class Device;
 class Texture;
