@@ -362,8 +362,8 @@ bool ReadMesh(const LoadContext& ctx, const CookedData& cookedData, const MeshIn
     //
     Device* device = Device::Get();
 
-    ShaderCodeSetup vertexSetup(ShaderType_Vertex, "SimpleVertex.hlsl");
-    ShaderCodeSetup pixelSetup(ShaderType_Pixel, "SimplePixel.hlsl");
+    ShaderCodeSetup vertexSetup(ShaderType_Vert, "SimpleVertex.hlsl");
+    ShaderCodeSetup pixelSetup(ShaderType_Frag, "SimplePixel.hlsl");
 
     ctx.resourceParams->ApplyToShaderCodeSetup(vertexSetup, pixelSetup);
 

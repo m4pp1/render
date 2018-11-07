@@ -277,12 +277,14 @@ void Vulkan::InitDescriptorSetLayout()
         bindings.AddSamplerLayouts(MaterialDescriptorSetBinding_FragDiffuse, MaxMaterialSamplers_Frag, VK_SHADER_STAGE_FRAGMENT_BIT);
         #else // add a descriptor per binding index, starting at MaterialDescriptorSetBinding_FragDiffuse
         for(size_t i = 0; i < MaxMaterialSamplers_Frag; ++i)
-		    bindings.AddSamplerLayouts(MaterialDescriptorSetBinding_FragFirstMaterialSlotTexture + (int)i, 1, VK_SHADER_STAGE_FRAGMENT_BIT);
+		    bindings.AddSamplerLayouts(MaterialDescriptorSetBinding_FirstFragMaterialSlotTexture + (int)i, 1, VK_SHADER_STAGE_FRAGMENT_BIT);
         #endif
-        //bindings.AddSamplerLayouts(MaterialDescriptorSetBinding_FragDiffuse, MaxMaterialSamplers_Vert, VK_SHADER_STAGE_VERTEX_BIT); // MAT_TODO: surely this means the indices overlap?!
 
-        bindings.AddUniformBuffers(MaterialDescriptorSetBinding_FragMaterialUniforms, 1, VK_SHADER_STAGE_FRAGMENT_BIT);
-        bindings.AddUniformBuffers(MaterialDescriptorSetBinding_VertMaterialUniforms, 1, VK_SHADER_STAGE_VERTEX_BIT);
+        for (size_t i = 0; i < MaxMaterialUniformBuffers_Vert; ++i)
+            bindings.AddUniformBuffers(MaterialDescriptorSetBinding_FirstVertMaterialUniformBuffer + (int)i, 1, VK_SHADER_STAGE_FRAGMENT_BIT);
+
+        for (size_t i = 0; i < MaxMaterialUniformBuffers_Frag; ++i)
+            bindings.AddUniformBuffers(MaterialDescriptorSetBinding_FirstFragMaterialUniformBuffer + (int)i, 1, VK_SHADER_STAGE_FRAGMENT_BIT);
 
 		m_descriptorSetLayout[DescriptorSet_Material].Init(GetVkDevice(), bindings);
 	}
@@ -351,8 +353,8 @@ void Vulkan::InitDescriptorPool()
     // DescriptorSet_Material
 	{
 		DescriptorPool::PoolSizes poolSizes(numSwapIndex);
-		poolSizes.AddUniformBuffers(MaxMaterials * 1);                          // per material: one uniform
-		poolSizes.AddSamplerLayouts(MaxMaterials * MaxMaterialSamplers_Total);  // per material: MaxMaterialSamplers_Total samplers
+        poolSizes.AddUniformBuffers(MaxMaterials * MaxMaterialUniformBuffers_Total);    // per material: MaxMaterialUniformBuffers_Total uniform buffers (*numSwapImage?)
+		poolSizes.AddSamplerLayouts(MaxMaterials * MaxMaterialSamplers_Total);          // per material: MaxMaterialSamplers_Total samplers
 
         m_descriptorPool[DescriptorSet_Material].Init(GetVkDevice(), poolSizes, numSwapIndex * MaxMaterials);
 	}

@@ -255,8 +255,8 @@ void ImportPSK(const char* filename, const ResourceParams& params, SceneObject* 
     if (hasNormalTexture)
         BuildBiNormalsAndTangents(pointNormals, tangents, biNormals);
 
-    ShaderCodeSetup vertexSetup(ShaderType_Vertex, "SimpleVertex.hlsl");
-    ShaderCodeSetup pixelSetup(ShaderType_Pixel, "SimplePixel.hlsl");
+    ShaderCodeSetup vertexSetup(ShaderType_Vert, "SimpleVertex.hlsl");
+    ShaderCodeSetup pixelSetup(ShaderType_Frag, "SimplePixel.hlsl");
 
     if (mats.size())
     {

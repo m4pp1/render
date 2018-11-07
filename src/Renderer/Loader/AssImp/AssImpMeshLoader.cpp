@@ -76,8 +76,8 @@ Mesh* AssImpLoadMesh(const struct aiMesh* mesh, const ResourceParams& params, co
     // TODO: reuse: we need a pool of these. nb. relative path is also a hack
     // probably we'd hash the Setup as that contains all the info
     // the return is then refcounted using something easy to automatically release
-    ShaderCodeSetup vertexSetup(ShaderType_Vertex, "SimpleVertex.hlsl", true);
-    ShaderCodeSetup pixelSetup(ShaderType_Pixel, "SimplePixel.hlsl", true);
+    ShaderCodeSetup vertexSetup(ShaderType_Vert, "SimpleVertex.hlsl", true);
+    ShaderCodeSetup pixelSetup(ShaderType_Frag, "SimplePixel.hlsl", true);
 
     AddMaterialSlotDefinesIfPresent("DIFFUSE_TEXTURE", material, MaterialSlotID_Diffuse0, mesh, vertexSetup, pixelSetup);
 

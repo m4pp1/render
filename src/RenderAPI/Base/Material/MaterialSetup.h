@@ -3,9 +3,17 @@
 #include "RenderAPI/Base/Texture/TextureSetup.h"
 #include "RenderAPI/Base/Texture/TextureSampler.h"
 #include "RenderAPI/Base/State/RasteriserState.h"
+#include "RenderAPI/Base/Shader/ShaderType.h"
 #include "Renderer/Scene/SceneRenderPass.h" // DEP_TODO: or just use an int?
 
 class Texture;
+
+// somewhat wastefully, these come from my original dx enumerations so start at 2
+// note these may not be the slots which will be used in vulkan, as frag has an offset
+enum MaterialUniformSlots
+{
+    MaterialUniformSlot_Default = 2,
+};
 
 struct MaterialTextureSetup : TextureSetup
 {
@@ -22,14 +30,8 @@ struct MaterialTextureSetup : TextureSetup
 
 struct ConstantBufferSetup
 {
-    enum EShaderType
-    {
-        ShaderType_Vert,
-        ShaderType_Frag,
-    };
-
     uint32_t                m_bufferID;
-    EShaderType             m_shaderType;
+    ShaderType              m_shaderType;
 
     void*                   m_bytes;
     size_t                  m_num;
@@ -63,7 +65,7 @@ struct MaterialSetup
 		m_fragTextures.push_back(textureSetup);
 	}
 
-    void AddConstantBuffer(uint32_t bufferID, ConstantBufferSetup::EShaderType shaderType, void* bytes, size_t num)
+    void AddConstantBuffer(uint32_t bufferID, ShaderType shaderType, void* bytes, size_t num)
     {
         ConstantBufferSetup cbSetup;
         cbSetup.m_bufferID = bufferID;

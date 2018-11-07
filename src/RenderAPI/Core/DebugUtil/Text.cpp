@@ -84,8 +84,8 @@ namespace Text
         assert(g_material);
 
         // vertices
-        ShaderCodeSetup vertexSetup(ShaderType_Vertex, "SimpleVertex.hlsl");
-        ShaderCodeSetup pixelSetup(ShaderType_Pixel, "SimplePixel.hlsl");
+        ShaderCodeSetup vertexSetup(ShaderType_Vert, "SimpleVertex.hlsl");
+        ShaderCodeSetup pixelSetup(ShaderType_Frag, "SimplePixel.hlsl");
 
         vertexSetup.AddDefine("VERTEX_COLOURS", "1");
         pixelSetup.AddDefine("VERTEX_COLOURS", "1");

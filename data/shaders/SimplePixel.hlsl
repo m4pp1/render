@@ -27,7 +27,7 @@ cbuffer cbPerObjectGeneric : register(b1)
 };
 #endif
 
-VK_BINDING(MaterialDescriptorSetBinding_FragMaterialUniforms, DescriptorSet_Material) cbuffer cbPerObjectMaterial : register(b2)
+VK_BINDING(MaterialDescriptorSetBinding_FirstFragMaterialUniformBuffer + MaterialUniformSlot_Default, DescriptorSet_Material) cbuffer cbPerObjectMaterial : register(b2)
 {
     float4  g_vAmbientColour        : packoffset(c0);
     float4  g_vDiffuseColour        : packoffset(c1);

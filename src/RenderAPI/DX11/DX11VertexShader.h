@@ -26,7 +26,7 @@ public:
         DX11ShaderCode* deviceShaderCode = (DX11ShaderCode*)shaderCode;
 
         assert(deviceShaderCode);
-        assert(deviceShaderCode->m_type == ShaderType_Vertex);
+        assert(deviceShaderCode->m_type == ShaderType_Vert);
 
         ID3D11VertexShader* dxShader;
         HRESULT hr = device->CreateVertexShader(

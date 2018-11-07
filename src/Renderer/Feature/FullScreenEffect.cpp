@@ -24,8 +24,8 @@ std::vector<FullScreenEffect*> g_allEffect;
 
 FullScreenEffect::FullScreenEffect(Device* device, const std::string& vertexShaderName, const std::string& pixelShaderName, const std::vector<std::string>& defines)
 {
-    ShaderCodeSetup vertexSetup(ShaderType_Vertex, vertexShaderName.c_str(), true);
-    ShaderCodeSetup pixelSetup(ShaderType_Pixel, pixelShaderName.c_str(), true);
+    ShaderCodeSetup vertexSetup(ShaderType_Vert, vertexShaderName.c_str(), true);
+    ShaderCodeSetup pixelSetup(ShaderType_Frag, pixelShaderName.c_str(), true);
 
     for (std::vector<std::string>::const_iterator iter = defines.begin(); iter != defines.end(); ++iter)
     {

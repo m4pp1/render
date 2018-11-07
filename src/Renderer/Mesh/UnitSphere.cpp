@@ -146,8 +146,8 @@ UnitSphere::UnitSphere(
     size_t numVertices, numVertexBytes;
     float* vertices = CreateSphereVertices(ySteps, xSteps, hemisphere, numVertices, (material != NULL), numVertexBytes);
 
-    ShaderCodeSetup vertexSetup(ShaderType_Vertex, "SimpleVertex.hlsl");
-    ShaderCodeSetup pixelSetup(ShaderType_Pixel, "SimplePixel.hlsl"); // nb. no defines, so will just fill with white
+    ShaderCodeSetup vertexSetup(ShaderType_Vert, "SimpleVertex.hlsl");
+    ShaderCodeSetup pixelSetup(ShaderType_Frag, "SimplePixel.hlsl"); // nb. no defines, so will just fill with white
     
     if (inGBufferPass) // output normals etc, otherwise set to false for rendering afterwards (unlit)
     {

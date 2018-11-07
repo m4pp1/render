@@ -104,8 +104,13 @@ struct Vulkan
     VkPipelineLayout m_globalPipelineLayout;
 
     static const int MaxMaterials = 256;
-    static const int MaxMaterialSamplers_Frag = 8;
+
+    static const int MaxMaterialUniformBuffers_Vert = 4;
+    static const int MaxMaterialUniformBuffers_Frag = 4;
+    static const int MaxMaterialUniformBuffers_Total = MaxMaterialUniformBuffers_Vert + MaxMaterialUniformBuffers_Frag;
+
     static const int MaxMaterialSamplers_Vert = 8;
+    static const int MaxMaterialSamplers_Frag = 8;
     static const int MaxMaterialSamplers_Total = MaxMaterialSamplers_Vert + MaxMaterialSamplers_Frag;
 
     Image m_depthImage;
@@ -164,10 +169,10 @@ struct Vulkan
     enum MaterialDescriptorSetBindings
     {
         // although it's weird to have the uniforms at the end (complicating renumbering), it does mean that fragment slots line up with GenericMaterialSlotID
-        MaterialDescriptorSetBinding_FragFirstMaterialSlotTexture,
-        MaterialDescriptorSetBinding_VertFirstMaterialSlotTexture = MaterialDescriptorSetBinding_FragFirstMaterialSlotTexture + MaxMaterialSamplers_Frag,
-        MaterialDescriptorSetBinding_FragMaterialUniforms = MaterialDescriptorSetBinding_VertFirstMaterialSlotTexture + MaxMaterialSamplers_Vert,
-        MaterialDescriptorSetBinding_VertMaterialUniforms
+        MaterialDescriptorSetBinding_FirstVertMaterialUniformBuffer,
+        MaterialDescriptorSetBinding_FirstFragMaterialUniformBuffer = MaterialDescriptorSetBinding_FirstVertMaterialUniformBuffer + MaxMaterialUniformBuffers_Vert,
+        MaterialDescriptorSetBinding_FirstVertMaterialSlotTexture   = MaterialDescriptorSetBinding_FirstFragMaterialUniformBuffer + MaxMaterialUniformBuffers_Frag,
+        MaterialDescriptorSetBinding_FirstFragMaterialSlotTexture   = MaterialDescriptorSetBinding_FirstVertMaterialSlotTexture   + MaxMaterialSamplers_Vert,
     };
 
     enum LightingDescriptorSetBindings

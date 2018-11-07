@@ -14,6 +14,20 @@
 class VulkanMaterial : public Material
 {
 public:
+    static const int OffsetForShaderType(ShaderType shaderType)
+    {
+        switch (shaderType)
+        {
+        case ShaderType_Vert:
+            return Vulkan::MaterialDescriptorSetBinding_FirstVertMaterialUniformBuffer;
+        case ShaderType_Frag:
+            return Vulkan::MaterialDescriptorSetBinding_FirstFragMaterialUniformBuffer;
+        default:
+            assert(false);
+        }
+        return 0;
+    }
+
     VulkanMaterial(MaterialSetup& setup)
         : Material(setup)
     {
@@ -30,7 +44,7 @@ public:
             const ConstantBufferSetup& cbSetup = setup.m_constantBufferSetup[i];
             UniformBufferSlot& ubSlot = m_uniformSlots[i];
 
-            ubSlot.m_id = cbSetup.m_bufferID;
+            ubSlot.m_id = cbSetup.m_bufferID + OffsetForShaderType(cbSetup.m_shaderType);
 
             ubSlot.m_dirty.resize(numSwapIndex);
             for (auto& dirty : ubSlot.m_dirty)
@@ -70,7 +84,7 @@ public:
                 TextureSlot& slot = m_textureSlots[textureSlotID];
 
                 descriptorWrites.SetImage(
-                    Vulkan::MaterialDescriptorSetBinding_FragFirstMaterialSlotTexture + textureSetup.m_materialSlotID,
+                    Vulkan::MaterialDescriptorSetBinding_FirstFragMaterialSlotTexture + textureSetup.m_materialSlotID,
                     slot.m_sampler->m_imageSampler.m_vkSampler,
                     slot.m_texture->m_imageView.vkImageView);
             }
@@ -81,7 +95,7 @@ public:
                 UniformBufferSlot& ubSlot = m_uniformSlots[i];
 
                 ubSlot.m_chain.UpdateRaw(&logicalDevice, gVulkan.m_tempCommandBuffer, cbSetup.m_bytes, swapIndex); // TODO: it's insane to flush the temp command buffer in an inner loop
-                ubSlot.m_chain.AddDescriptorWrite(descriptorWrites, cbSetup.m_bufferID, swapIndex); // nb. cbSetup.m_bufferID must be set to an internal vulkan id, not good
+                ubSlot.m_chain.AddDescriptorWrite(descriptorWrites, (int)ubSlot.m_id, swapIndex); // nb. cbSetup.m_bufferID must be set to an internal vulkan id, not good
             }
 
             m_descriptorSet.Write(vkLogicalDevice, descriptorWrites);

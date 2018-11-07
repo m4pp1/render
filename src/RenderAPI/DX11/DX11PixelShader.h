@@ -27,7 +27,7 @@ public:
         DX11ShaderCode* deviceShaderCode = (DX11ShaderCode*)shaderCode;
 
         assert(deviceShaderCode);
-        assert(deviceShaderCode->m_type == ShaderType_Pixel);
+        assert(deviceShaderCode->m_type == ShaderType_Frag);
 
         ID3D11PixelShader* dxShader;
         HRESULT hr = device->CreatePixelShader(

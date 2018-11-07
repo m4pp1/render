@@ -8,18 +8,18 @@ Material* Device::CreateMaterial(MaterialSetup& setup)
 	return new VulkanMaterial(setup);
 }
 
-void* Device::Map(Material* material, const size_t id)
+void* Device::Map(Material* material, ShaderType shaderType, const size_t id)
 {
     assertm(gVulkan.m_isRecording == false, "cannot map a buffer during render");
 
     VulkanMaterial* deviceMaterial = (VulkanMaterial*)material;
-    return deviceMaterial->Map(&gVulkan.m_logicalDevice, id);
+    return deviceMaterial->Map(&gVulkan.m_logicalDevice, id + VulkanMaterial::OffsetForShaderType(shaderType));
 }
 
-void Device::Unmap(Material* material, const size_t id)
+void Device::Unmap(Material* material, ShaderType shaderType, const size_t id)
 {
     VulkanMaterial* deviceMaterial = (VulkanMaterial*)material;
-    deviceMaterial->Unmap(&gVulkan.m_logicalDevice, id);
+    deviceMaterial->Unmap(&gVulkan.m_logicalDevice, id + VulkanMaterial::OffsetForShaderType(shaderType));
 }
 
 // set pipeline before material

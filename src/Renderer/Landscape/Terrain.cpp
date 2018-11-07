@@ -153,8 +153,8 @@ Terrain::Terrain(Device* device, const char* heightMap)
     m_heightMapSampler = device->CreateTextureSampler(samplerSetup);
 
     // shaders
-    ShaderCodeSetup vertexSetup(ShaderType_Vertex, "TerrainVertex.hlsl", true);
-    ShaderCodeSetup pixelSetup(ShaderType_Pixel, "TerrainPixel.hlsl", true);
+    ShaderCodeSetup vertexSetup(ShaderType_Vert, "TerrainVertex.hlsl", true);
+    ShaderCodeSetup pixelSetup(ShaderType_Frag, "TerrainPixel.hlsl", true);
 
     pixelSetup.AddDefine("LIGHTING", "1");
 

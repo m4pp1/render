@@ -60,9 +60,8 @@ struct GenericMaterialSetup : MaterialSetup
     {
         m_genericFrag.InitDefaults();
 
-        // TODO: just using current slots for now, reorder & fix me
-        AddConstantBuffer(17, ConstantBufferSetup::ShaderType_Vert, &m_genericVert, sizeof(m_genericVert));
-        AddConstantBuffer(16, ConstantBufferSetup::ShaderType_Frag, &m_genericFrag, sizeof(m_genericFrag));
+        AddConstantBuffer(MaterialUniformSlot_Default, ShaderType_Vert, &m_genericVert, sizeof(m_genericVert));
+        AddConstantBuffer(MaterialUniformSlot_Default, ShaderType_Frag, &m_genericFrag, sizeof(m_genericFrag));
     }
 
     void TextureLoaded(const MaterialTextureSetup& texSetup, const Texture* texture);

@@ -4,6 +4,7 @@
 #include "RenderAPI/Core/DebugUtil/ResourceName.h"
 #include "RenderAPI/Core/Light/LightingConfig.h"
 #include "RenderAPI/Core/Light/Light.h"
+#include "RenderAPI/Base/Shader/ShaderType.h"
 #include "RenderAPI/DeviceLight.h"
 
 class VertexLayout;
@@ -196,8 +197,8 @@ public:
     void* Map(ConstantBuffer* constantBuffer);
     void Unmap(ConstantBuffer* constantBuffer);
 
-    void* Map(Material* material, const size_t id);
-    void Unmap(Material* material, const size_t id);
+    void* Map(Material* material, ShaderType shaderType, const size_t id);
+    void Unmap(Material* material, ShaderType shaderType, const size_t id);
 
     Texture* CreateStagingTextureToRead(Texture* srcTexture); // to read from an existing texture, use this, then CopyTexture from original to this, then Map() for read
     void* Map(Texture* texture, UINT lod, bool read, bool write, UINT* rowPitch = NULL, UINT* depthPitch = NULL);

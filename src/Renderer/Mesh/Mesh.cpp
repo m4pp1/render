@@ -108,11 +108,11 @@ void Mesh::DebugUpdate(float dt)
         badTimer += dt; // this will be updated by each objects in the scene >_<
 
         Device* device = Device::Get();
-        GenericMaterialPixelConstantBufferData* ptr = (GenericMaterialPixelConstantBufferData*)device->Map(m_material, 16);
+        GenericMaterialPixelConstantBufferData* ptr = (GenericMaterialPixelConstantBufferData*)device->Map(m_material, ShaderType_Frag, MaterialUniformSlot_Default);
 
         ptr->m_matDiffuseColour.x = sinf(badTimer);
 
-        device->Unmap(m_material, 16);
+        device->Unmap(m_material, ShaderType_Frag, MaterialUniformSlot_Default);
     }
 }
 

@@ -14,13 +14,16 @@
     #define GlobalDescriptorSetBinding_ObjectMatrixUniforms 1
 
     // DescriptorSet_Material bindings
-    #define MaxMaterialSamplers_Frag 8
-    #define MaxMaterialSamplers_Vert 8
+    #define MaxMaterialUniformBuffers_Vert 4
+    #define MaxMaterialUniformBuffers_Frag 4
 
-    #define MaterialDescriptorSetBinding_FragFirstMaterialSlotTexture   0
-    #define MaterialDescriptorSetBinding_VertFirstMaterialSlotTexture   8   // MaxMaterialSamplers_Frag
-    #define MaterialDescriptorSetBinding_FragMaterialUniforms           16  // MaxMaterialSamplers_Frag + MaxMaterialSamplers_Vert
-    #define MaterialDescriptorSetBinding_VertMaterialUniforms           17
+    #define MaxMaterialSamplers_Vert 8
+    #define MaxMaterialSamplers_Frag 8
+
+    /*  0 */ #define MaterialDescriptorSetBinding_FirstVertMaterialUniformBuffer    0
+    /*  4 */ #define MaterialDescriptorSetBinding_FirstFragMaterialUniformBuffer    MaterialDescriptorSetBinding_FirstVertMaterialUniformBuffer + MaxMaterialUniformBuffers_Vert
+    /*  8 */ #define MaterialDescriptorSetBinding_FirstVertMaterialSlotTexture      MaterialDescriptorSetBinding_FirstFragMaterialUniformBuffer + MaxMaterialUniformBuffers_Frag
+    /* 16 */ #define MaterialDescriptorSetBinding_FirstFragMaterialSlotTexture      MaterialDescriptorSetBinding_FirstVertMaterialSlotTexture + MaxMaterialSamplers_Vert
 
     // DescriptorSet_Lighting bindings
     #define LightingDescriptorSetBinding_LightingUniforms   0
@@ -30,14 +33,18 @@
     // see enum GenericMaterialSlotID (reuse naming?)
     //
 
-    #define MaterialDescriptorSet_DiffuseTexture    0
-    #define MaterialDescriptorSet_NormalTexture     1
-    #define MaterialDescriptorSet_Specular          2
-    #define MaterialDescriptorSet_Height            3
-    #define MaterialDescriptorSet_Reflect           4
-    #define MaterialDescriptorSet_DetailNormal0     5
-    #define MaterialDescriptorSet_DetailNormal1     6
-    #define MaterialDescriptorSet_DetailNormal2     7
+    /* 16 */ #define MaterialDescriptorSet_DiffuseTexture    MaterialDescriptorSetBinding_FirstFragMaterialSlotTexture + 0
+    /* 17 */ #define MaterialDescriptorSet_NormalTexture     MaterialDescriptorSetBinding_FirstFragMaterialSlotTexture + 1
+    /* 18 */ #define MaterialDescriptorSet_Specular          MaterialDescriptorSetBinding_FirstFragMaterialSlotTexture + 2
+    /* 19 */ #define MaterialDescriptorSet_Height            MaterialDescriptorSetBinding_FirstFragMaterialSlotTexture + 3
+    /* 20 */ #define MaterialDescriptorSet_Reflect           MaterialDescriptorSetBinding_FirstFragMaterialSlotTexture + 4
+    /* 21 */ #define MaterialDescriptorSet_DetailNormal0     MaterialDescriptorSetBinding_FirstFragMaterialSlotTexture + 5
+    /* 22 */ #define MaterialDescriptorSet_DetailNormal1     MaterialDescriptorSetBinding_FirstFragMaterialSlotTexture + 6
+    /* 23 */ #define MaterialDescriptorSet_DetailNormal2     MaterialDescriptorSetBinding_FirstFragMaterialSlotTexture + 7
+
+    //
+    #define MaterialUniformSlot_Default 2
+
 #else
     #define VK_BINDING(BINDING_ID, SET_ID)
 #endif

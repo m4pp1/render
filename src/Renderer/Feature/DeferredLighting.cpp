@@ -69,8 +69,8 @@ DeferredLighting::DeferredLighting(Device* device, const LightingConfig& globalL
     {
         LightingShader& lightingShader = m_lightingShader[i];
 
-        ShaderCodeSetup vertexSetup(ShaderType_Vertex, "DeferredLightingVertex.hlsl", true);
-        ShaderCodeSetup pixelSetup(ShaderType_Pixel, "DeferredLightingPixel.hlsl", true);
+        ShaderCodeSetup vertexSetup(ShaderType_Vert, "DeferredLightingVertex.hlsl", true);
+        ShaderCodeSetup pixelSetup(ShaderType_Frag, "DeferredLightingPixel.hlsl", true);
 
         vertexSetup.AddDefine("LIGHTING", "1");
         pixelSetup.AddDefine("LIGHTING", "1");

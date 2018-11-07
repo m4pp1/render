@@ -1221,6 +1221,9 @@
     <ClInclude Include="src\RenderAPI\Core\DebugUtil\Options\TweakOptions.h">
       <Filter>src\RenderAPI\Core\DebugUtil\Options</Filter>
     </ClInclude>
+    <ClInclude Include="src\RenderAPI\Base\Shader\ShaderType.h">
+      <Filter>src\RenderAPI\Base\Shader</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <None Include="src\contrib\assimp\include\color4.inl">

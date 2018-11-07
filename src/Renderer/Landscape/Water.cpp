@@ -65,9 +65,9 @@ Water::Water(Device * device, const char* seaMask)
     m_reflectionBlendState = device->CreateBlendState(ResourceName("WaterReflectBS"), reflectBsSetup);
 
     // shaders
-    ShaderCodeSetup vertexSetup(ShaderType_Vertex, "WaterVertex.hlsl", true);
-    ShaderCodeSetup refractionPixelSetup(ShaderType_Pixel, "WaterRefractionPixel.hlsl", true);
-    ShaderCodeSetup reflectionPixelSetup(ShaderType_Pixel, "WaterReflectionPixel.hlsl", true);
+    ShaderCodeSetup vertexSetup(ShaderType_Vert, "WaterVertex.hlsl", true);
+    ShaderCodeSetup refractionPixelSetup(ShaderType_Frag, "WaterRefractionPixel.hlsl", true);
+    ShaderCodeSetup reflectionPixelSetup(ShaderType_Frag, "WaterReflectionPixel.hlsl", true);
 
     AddLightingDefines(refractionPixelSetup);
     AddLightingDefines(reflectionPixelSetup);

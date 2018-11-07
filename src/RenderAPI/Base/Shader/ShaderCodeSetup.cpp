@@ -18,10 +18,10 @@ ShaderCodeSetup::ShaderCodeSetup(const ShaderType type, std::string filename, co
     assert(type < ShaderType::num_ShaderType);
     switch (type)
     {
-    case ShaderType_Vertex:
+    case ShaderType_Vert:
         m_profile = "vs_4_0";
         break;
-    case ShaderType_Pixel:
+    case ShaderType_Frag:
         m_profile = "ps_4_0";
         break;
     }

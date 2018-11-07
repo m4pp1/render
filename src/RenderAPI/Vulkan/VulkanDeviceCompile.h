@@ -20,7 +20,7 @@ public:
         EShLanguage language;
         switch (shaderCodeSetup.m_type)
         {
-        case ShaderType_Vertex:
+        case ShaderType_Vert:
             #ifdef DYNAMIC_COMPILATION
             filename = "shaders/SimpleVertex.hlsl";
             #else
@@ -28,7 +28,7 @@ public:
             #endif
             language = EShLangVertex;
             break;
-        case ShaderType_Pixel:
+        case ShaderType_Frag:
             #ifdef DYNAMIC_COMPILATION
             filename = "shaders/SimplePixel.hlsl";
             #else

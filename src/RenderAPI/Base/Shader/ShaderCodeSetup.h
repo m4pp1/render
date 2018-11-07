@@ -1,13 +1,6 @@
 #pragma once
 #include "stdafx.h"
-
-enum ShaderType
-{
-    ShaderType_Vertex,
-    ShaderType_Pixel,
-
-    num_ShaderType
-};
+#include "RenderAPI/Base/Shader/ShaderType.h"
 
 struct ShaderDefine
 {
