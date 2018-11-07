@@ -33,6 +33,7 @@ public:
         MeshDebugData* debugData);
     ~Mesh();
 
+    void DebugUpdate(float dt); // TODO: temp - remove me
     void Render(Device* device, const ObjectRenderData& objectRenderData);
 
     static void RebuildAllShaders(Device* device);

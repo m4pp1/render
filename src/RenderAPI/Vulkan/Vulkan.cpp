@@ -26,6 +26,7 @@
 #include "RenderAPI/Vulkan/Abstractions/CommandPool.h"
 #include "RenderAPI/Vulkan/Abstractions/CommandBuffer.h"
 #include "RenderAPI/Vulkan/Abstractions/Image.h"
+#include "RenderAPI/Vulkan/VulkanDeviceMaterial.h"
 
 #include "Renderer/Resources/Resources.h" // DEP_TODO: 
 #include "System/FileSystem.h"
@@ -43,6 +44,7 @@ Vulkan gVulkan;
 void Vulkan::Init(HWND hWnd)
 {
     m_hWnd = hWnd;
+    m_isRecording = false;
 
     m_windowSurface.Init(&m_instance, hWnd);
     m_foundPhysicalDevice = PhysicalDevice::Find(m_instance.Get(), m_windowSurface.Get());
@@ -57,8 +59,6 @@ void Vulkan::Init(HWND hWnd)
     InitDescriptorPool();
     InitDescriptorSets();
     InitCommandBuffers();
-
-    m_stagingBuffer.vkBuffer = nullptr;
 
     MarkerInit();
 }
@@ -489,6 +489,8 @@ void Vulkan::DoneCommandBuffers()
 
 void Vulkan::BeginRecordCommandBuffer(CommandBuffer* commandBuffer, VkFramebuffer vkFramebuffer)
 {
+    m_isRecording = true;
+
     MatrixBeginFrame(commandBuffer);
 
     commandBuffer->Begin(false);
@@ -519,6 +521,8 @@ void Vulkan::EndRecordCommandBuffer(CommandBuffer* commandBuffer)
     MatrixEndFrame(commandBuffer);
 
 	commandBuffer->End();
+
+    m_isRecording = false;
 }
 
 //
@@ -549,6 +553,10 @@ void Vulkan::BeginFrame()
     // save for Present()
     m_acquiredImageIndex = imageIndex;
     m_currCommandBuffer = commandBuffer;
+
+    // slightly gratuitous but avoids figuring out which materials are in the scene in advance
+    for (VulkanMaterial* material : m_allMaterials)
+        material->UploadIfDirty(&m_logicalDevice, imageIndex);
 
     BeginRecordCommandBuffer(
         commandBuffer,

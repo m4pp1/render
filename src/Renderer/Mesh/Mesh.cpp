@@ -11,6 +11,7 @@
 #include "RenderAPI/Core/Manager/MaterialManager.h"
 #include "RenderAPI/Base/State/PipelineState.h"
 #include "RenderAPI/Device.h"
+#include "Renderer/Material/GenericMaterial.h" // DEBUG: remove me
 #ifdef MESH_DEBUG
 #include "RenderAPI/Core/DebugUtil/Line.h"
 #endif
@@ -97,6 +98,22 @@ void Mesh::RebuildAllShaders(Device* device)
             &mesh->m_pixelShader);
     }
     #endif
+}
+
+void Mesh::DebugUpdate(float dt)
+{
+    if (GetAsyncKeyState('C'))
+    {
+        static float badTimer = 0;
+        badTimer += dt; // this will be updated by each objects in the scene >_<
+
+        Device* device = Device::Get();
+        GenericMaterialPixelConstantBufferData* ptr = (GenericMaterialPixelConstantBufferData*)device->Map(m_material, 16);
+
+        ptr->m_matDiffuseColour.x = sinf(badTimer);
+
+        device->Unmap(m_material, 16);
+    }
 }
 
 void Mesh::Render(Device* device, const ObjectRenderData& objectRenderData)

@@ -38,6 +38,8 @@ MeshSceneObject::~MeshSceneObject()
 
 void MeshSceneObject::Update(Scene* scene, float dt)
 {
+    m_mesh->DebugUpdate(dt);
+
     if (m_meshAnimator)
         m_meshAnimator->Update(dt);
 }

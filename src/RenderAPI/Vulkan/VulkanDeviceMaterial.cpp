@@ -8,28 +8,30 @@ Material* Device::CreateMaterial(MaterialSetup& setup)
 	return new VulkanMaterial(setup);
 }
 
+void* Device::Map(Material* material, const size_t id)
+{
+    assertm(gVulkan.m_isRecording == false, "cannot map a buffer during render");
+
+    VulkanMaterial* deviceMaterial = (VulkanMaterial*)material;
+    return deviceMaterial->Map(&gVulkan.m_logicalDevice, id);
+}
+
+void Device::Unmap(Material* material, const size_t id)
+{
+    VulkanMaterial* deviceMaterial = (VulkanMaterial*)material;
+    deviceMaterial->Unmap(&gVulkan.m_logicalDevice, id);
+}
+
 // set pipeline before material
 void Device::SetMaterial(Material* material)
 {
 	VulkanMaterial* deviceMaterial = (VulkanMaterial*)material;
-	DescriptorSetChain descriptorSetChain = deviceMaterial->Get();
+    int swapIndex = gVulkan.m_acquiredImageIndex;
 
-	/*assert(material);
-
-	for (unsigned int i = 0; i < num_MaterialSlotID; ++i)
-	{
-	const MaterialSlotData* slotData = material->GetMaterialSlotData((MaterialSlotID)i);
-
-	if (slotData)
-	{
-	SetPixelShaderResource(i, slotData->m_texture, slotData->m_sampler);
-	}
-	}*/
-
-
-	VkDescriptorSet vkGlobalDescriptorSet = gVulkan.m_globalDescriptorSetChain.m_descriptorSets[gVulkan.m_acquiredImageIndex];
-	VkDescriptorSet vkMaterialDescriptorSet = descriptorSetChain.m_descriptorSets[gVulkan.m_acquiredImageIndex];
-    VkDescriptorSet vkLightingDescriptorSet = gVulkan.m_lightingDescriptorSetChain.m_descriptorSets[gVulkan.m_acquiredImageIndex];
+    DescriptorSetChain descriptorSetChain = deviceMaterial->Get();
+    VkDescriptorSet vkGlobalDescriptorSet   = gVulkan.m_globalDescriptorSetChain.m_descriptorSets[swapIndex];
+	VkDescriptorSet vkMaterialDescriptorSet = descriptorSetChain.m_descriptorSets[swapIndex];
+    VkDescriptorSet vkLightingDescriptorSet = gVulkan.m_lightingDescriptorSetChain.m_descriptorSets[swapIndex];
 
 	std::array<VkDescriptorSet, Vulkan::num_DescriptorSet> descriptorSets =
 	{
@@ -41,7 +43,7 @@ void Device::SetMaterial(Material* material)
         assert(descriptorSets[i]);
 
 	gVulkan.m_currCommandBuffer->BindDescriptorSets(
-        gVulkan.m_globalPipelineLayout, // descriptor sets can be used with any pipeline << feels like we should have a separate layout for materials...
+        gVulkan.m_globalPipelineLayout, // descriptor sets can be used with any pipeline with a compatible layout
 		0, // first set index
 		descriptorSets.size(), // number of sets
 		descriptorSets.data());

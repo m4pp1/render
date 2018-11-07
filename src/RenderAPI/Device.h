@@ -196,6 +196,9 @@ public:
     void* Map(ConstantBuffer* constantBuffer);
     void Unmap(ConstantBuffer* constantBuffer);
 
+    void* Map(Material* material, const size_t id);
+    void Unmap(Material* material, const size_t id);
+
     Texture* CreateStagingTextureToRead(Texture* srcTexture); // to read from an existing texture, use this, then CopyTexture from original to this, then Map() for read
     void* Map(Texture* texture, UINT lod, bool read, bool write, UINT* rowPitch = NULL, UINT* depthPitch = NULL);
     void Unmap(Texture* texture, UINT lod);

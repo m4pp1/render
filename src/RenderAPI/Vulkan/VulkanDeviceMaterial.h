@@ -23,10 +23,21 @@ public:
 
         m_descriptorSet.Init(vkLogicalDevice, gVulkan.m_descriptorSetLayout[Vulkan::DescriptorSet_Material].Get(), gVulkan.m_descriptorPool[Vulkan::DescriptorSet_Material].Get(), numSwapIndex);
 
-        m_uniformBuffers.resize(setup.m_constantBufferSetup.size());
+        m_uniformSlots.resize(setup.m_constantBufferSetup.size());
 
-        for(int i = 0; i < setup.m_constantBufferSetup.size(); ++i)
-            m_uniformBuffers[i].Init(&logicalDevice, numSwapIndex, setup.m_constantBufferSetup[i].m_num);
+        for (int i = 0; i < setup.m_constantBufferSetup.size(); ++i)
+        {
+            const ConstantBufferSetup& cbSetup = setup.m_constantBufferSetup[i];
+            UniformBufferSlot& ubSlot = m_uniformSlots[i];
+
+            ubSlot.m_id = cbSetup.m_bufferID;
+
+            ubSlot.m_dirty.resize(numSwapIndex);
+            for (auto& dirty : ubSlot.m_dirty)
+                dirty = false;
+
+            ubSlot.m_chain.Init(&logicalDevice, numSwapIndex, cbSetup.m_num);
+        }
 
         // load textures (once!)
         for (std::vector<MaterialTextureSetup>::const_iterator iter = setup.m_fragTextures.begin(); iter != setup.m_fragTextures.end(); ++iter)
@@ -42,7 +53,7 @@ public:
 
             setup.TextureLoaded(textureSetup, slot.m_texture); // MAT_TODO: this is weird. /possibly/ we should expose the textures to the Material and callback there.
 
-            m_slots.push_back(slot);
+            m_textureSlots.push_back(slot);
         }
 
         for (size_t swapIndex = 0; swapIndex < numSwapIndex; ++swapIndex)
@@ -56,7 +67,7 @@ public:
             for (std::vector<MaterialTextureSetup>::const_iterator iter = setup.m_fragTextures.begin(); iter != setup.m_fragTextures.end(); ++iter, ++textureSlotID)
             {
                 const MaterialTextureSetup& textureSetup = *iter;
-                TextureSlot& slot = m_slots[textureSlotID];
+                TextureSlot& slot = m_textureSlots[textureSlotID];
 
                 descriptorWrites.SetImage(
                     Vulkan::MaterialDescriptorSetBinding_FragFirstMaterialSlotTexture + textureSetup.m_materialSlotID,
@@ -67,22 +78,28 @@ public:
             for (int i = 0; i < setup.m_constantBufferSetup.size(); ++i)
             {
                 const ConstantBufferSetup& cbSetup = setup.m_constantBufferSetup[i];
-                UniformBufferChain& ubo = m_uniformBuffers[i];
+                UniformBufferSlot& ubSlot = m_uniformSlots[i];
 
-                ubo.UpdateRaw(&logicalDevice, gVulkan.m_tempCommandBuffer, cbSetup.m_bytes, swapIndex); // TODO: it's insane to flush the temp command buffer in an inner loop
-                ubo.AddDescriptorWrite(descriptorWrites, cbSetup.m_bufferID, swapIndex); // nb. cbSetup.m_bufferID must be set to an internal vulkan id, not good
+                ubSlot.m_chain.UpdateRaw(&logicalDevice, gVulkan.m_tempCommandBuffer, cbSetup.m_bytes, swapIndex); // TODO: it's insane to flush the temp command buffer in an inner loop
+                ubSlot.m_chain.AddDescriptorWrite(descriptorWrites, cbSetup.m_bufferID, swapIndex); // nb. cbSetup.m_bufferID must be set to an internal vulkan id, not good
             }
 
             m_descriptorSet.Write(vkLogicalDevice, descriptorWrites);
         }
+
+        gVulkan.m_allMaterials.push_back(this);
     }
 
     ~VulkanMaterial()
     {
-        for (UniformBufferChain& ubo : m_uniformBuffers)
-            ubo.Done(&gVulkan.m_logicalDevice);
+        std::list<VulkanMaterial*>::iterator iter = std::find(gVulkan.m_allMaterials.begin(), gVulkan.m_allMaterials.end(), this);
+        assert(iter != gVulkan.m_allMaterials.end());
+        gVulkan.m_allMaterials.erase(iter);
 
-        for (TextureSlot& slot : m_slots)
+        for (UniformBufferSlot& slot : m_uniformSlots)
+            slot.m_chain.Done(&gVulkan.m_logicalDevice);
+
+        for (TextureSlot& slot : m_textureSlots)
         {
             delete slot.m_sampler;
             delete slot.m_texture;
@@ -93,15 +110,76 @@ public:
 
     DescriptorSetChain Get() const { return m_descriptorSet; }
 
+    void* Map(LogicalDevice* logicalDevice, const size_t id)
+    {
+        UniformBufferSlot* uboSlot = GetUniformBufferSlot(id);
+        assert(uboSlot);
+
+        return uboSlot->m_chain.MapStagingBuffer(logicalDevice);
+    }
+
+    void Unmap(LogicalDevice* logicalDevice, const size_t id)
+    {
+        UniformBufferSlot* uboSlot = GetUniformBufferSlot(id);
+        assert(uboSlot);
+
+        uboSlot->m_chain.UnmapStagingBuffer(logicalDevice);
+
+        for (auto& dirty : uboSlot->m_dirty)
+            dirty = true;
+    }
+
+    void UploadIfDirty(LogicalDevice* logicalDevice, const int swapIndex)
+    {
+        bool anyDirty = false;
+        for (UniformBufferSlot& slot : m_uniformSlots)
+            if (slot.m_dirty[swapIndex])
+                anyDirty = true;
+
+        if (anyDirty)
+        {
+            DescriptorSetChain::DescriptorWrites descriptorWrites(m_descriptorSet.Get(swapIndex));
+
+            for (UniformBufferSlot& slot : m_uniformSlots)
+            {
+                if (slot.m_dirty[swapIndex])
+                {
+                    slot.m_chain.CopyStagingToLive(logicalDevice, gVulkan.m_tempCommandBuffer, swapIndex, true); // TODO: it's insane to flush the temp command buffer in an inner loop
+                    slot.m_chain.AddDescriptorWrite(descriptorWrites, (int)slot.m_id, swapIndex); // nb. cbSetup.m_bufferID must be set to an internal vulkan id, not good
+
+                    slot.m_dirty[swapIndex] = false;
+                }
+            }
+
+            m_descriptorSet.Write(logicalDevice->GetDevice(), descriptorWrites);
+        }
+    }
+
+private:
     DescriptorSetChain m_descriptorSet;
-    std::vector<UniformBufferChain> m_uniformBuffers;
 
     struct TextureSlot
     {
         VulkanTexture*			m_texture;
         VulkanTextureSampler*	m_sampler;
     };
+    std::vector<TextureSlot> m_textureSlots;
 
-    std::vector<TextureSlot> m_slots;
+    struct UniformBufferSlot
+    {
+        size_t                  m_id;
+        UniformBufferChain      m_chain;
+        std::vector<bool>       m_dirty;
+    };
+    std::vector<UniformBufferSlot> m_uniformSlots;
+
+    UniformBufferSlot* GetUniformBufferSlot(size_t index)
+    {
+        for (UniformBufferSlot& slot : m_uniformSlots)
+            if (slot.m_id == index)
+                return &slot;
+
+        return nullptr;
+    }
 };
 

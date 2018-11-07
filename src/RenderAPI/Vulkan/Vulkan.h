@@ -21,6 +21,7 @@
 #include <glm/glm.hpp>
 
 class Device;
+class VulkanMaterial;
 
 struct Vulkan
 {
@@ -189,7 +190,8 @@ struct Vulkan
     CommandBuffer* m_currCommandBuffer;
     VkPipeline m_currPipeline;
 
-    Buffer m_stagingBuffer;
+    bool m_isRecording;
+    std::list<VulkanMaterial*> m_allMaterials;
 };
 
 extern Vulkan gVulkan;
