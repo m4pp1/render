@@ -11,9 +11,9 @@ class DX11Material : public Material
 public:
     DX11Material(Device* device, MaterialSetup& setup)
         : Material(setup)
-        , m_vertexConstantBuffer(nullptr)
-        , m_pixelConstantBuffer(nullptr)
     {
+        memset(m_constantBuffer, 0, sizeof(m_constantBuffer));
+
         // textures first: the TextureLoaded() callback may update the uniform buffers
         for (std::vector<MaterialTextureSetup>::const_iterator iter = setup.m_fragTextures.begin(); iter != setup.m_fragTextures.end(); ++iter)
         {
@@ -27,18 +27,33 @@ public:
             m_materialSlotData.push_back(slotData);
         }
 
-        if (setup.m_numVertUniformBytes)
+        for (std::vector<ConstantBufferSetup>::const_iterator iter = setup.m_constantBufferSetup.begin(); iter != setup.m_constantBufferSetup.end(); ++iter)
         {
-            std::string vbName(setup.m_name);
-            vbName.append("VB");
-            m_vertexConstantBuffer = device->CreateConstantBuffer(ResourceName(vbName), setup.m_vertUniformBytes, (UINT)setup.m_numVertUniformBytes, true);
-        }
+            const ConstantBufferSetup& cbSetup = *iter;
 
-        if (setup.m_numFragUniformBytes)
-        {
-            std::string pbName(setup.m_name);
-            pbName.append("PB");
-            m_pixelConstantBuffer = device->CreateConstantBuffer(ResourceName(pbName), setup.m_fragUniformBytes, (UINT)setup.m_numFragUniformBytes, true);
+            std::string resName(setup.m_name);
+
+            switch (cbSetup.m_shaderType)
+            {
+            case ShaderType_Vert:
+                resName.append("VCB");
+                break;
+            case ShaderType_Frag:
+                resName.append("PCB");
+                break;
+            default:
+                assert(false);
+            }
+
+            assert(cbSetup.m_bufferID < MaxConstantBufferID);
+            ConstantBufferSlotData& cbSlot = m_constantBuffer[cbSetup.m_shaderType][cbSetup.m_bufferID];
+
+            cbSlot.m_num = cbSetup.m_num;
+
+            cbSlot.m_buffer = new unsigned char[cbSetup.m_num];
+            memcpy(cbSlot.m_buffer, cbSetup.m_bytes, cbSetup.m_num);
+
+            cbSlot.m_constantBuffer = device->CreateConstantBuffer(ResourceName(resName), cbSetup.m_bytes, (UINT)cbSetup.m_num, true);
         }
 
         // TODO: ?!
@@ -48,21 +63,45 @@ public:
     ~DX11Material()
     {
         for (std::vector<MaterialSlotData>::iterator iter = m_materialSlotData.begin(); iter != m_materialSlotData.end(); ++iter)
-        {
             iter->Free();
-        }
+    }
 
-        delete m_vertexConstantBuffer;
-        delete m_pixelConstantBuffer;
+    // returns our local buffer
+    void* Map(Device* device, ShaderType shaderType, const size_t id)
+    {
+        assert(id < MaxConstantBufferID);
+        assert(shaderType < num_ShaderType);
+
+        ConstantBufferSlotData& slot = m_constantBuffer[shaderType][id];
+        assert(slot.m_constantBuffer);
+        
+        return slot.m_buffer;
+    }
+
+    // copies our local buffer up to the constant buffer
+    void Unmap(Device* device, ShaderType shaderType, const size_t id)
+    {
+        assert(id < MaxConstantBufferID);
+        assert(shaderType < num_ShaderType);
+
+        ConstantBufferSlotData& slot = m_constantBuffer[shaderType][id];
+        assert(slot.m_constantBuffer);
+
+        void* pBytes = device->Map(slot.m_constantBuffer);
+        memcpy(pBytes, slot.m_buffer, slot.m_num);
+        device->Unmap(slot.m_constantBuffer);
     }
 
     void Set(Device* device)
     {
-        if (m_vertexConstantBuffer)
-            device->SetVertexConstantBuffer(Device::VertexConstantBufferID_PerObjectMaterial, m_vertexConstantBuffer);
-        
-        if (m_pixelConstantBuffer)
-            device->SetPixelConstantBuffer(Device::PixelConstantBufferID_PerObjectMaterial, m_pixelConstantBuffer);
+        for (unsigned int cb = 0; cb < MaxConstantBufferID; ++cb)
+        {
+            if (m_constantBuffer[ShaderType_Vert][cb].m_constantBuffer)
+                device->SetVertexConstantBuffer(cb, m_constantBuffer[ShaderType_Vert][cb].m_constantBuffer);
+
+            if (m_constantBuffer[ShaderType_Frag][cb].m_constantBuffer)
+                device->SetPixelConstantBuffer(cb, m_constantBuffer[ShaderType_Frag][cb].m_constantBuffer);
+        }
 
         for (std::vector<MaterialSlotData>::iterator iter = m_materialSlotData.begin(); iter != m_materialSlotData.end(); ++iter)
         {
@@ -92,9 +131,20 @@ public:
 
     std::vector<MaterialSlotData> m_materialSlotData;
 
-    // TODO: some way of updating this
-    ConstantBuffer* m_vertexConstantBuffer;
-    ConstantBuffer* m_pixelConstantBuffer;
+    struct ConstantBufferSlotData
+    {
+        ~ConstantBufferSlotData()
+        {
+            delete[] m_buffer;
+        }
+
+        ConstantBuffer* m_constantBuffer;
+        void*           m_buffer;
+        size_t          m_num;
+    };
+
+    static const int MaxConstantBufferID = 4;
+    ConstantBufferSlotData m_constantBuffer[num_ShaderType][MaxConstantBufferID];
 };
 
 inline void DX11Material::MaterialSlotData::Init(const MaterialTextureSetup& setup)

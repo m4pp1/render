@@ -323,7 +323,9 @@ void Device::HACK_SetToneMapLumContrib(float value)
 
 void Device::HACK_EnableGodRays(bool value)
 {
+#ifdef GOD_RAYS
     m_effectStack->SetPostProcessEnabled(m_godRays, value);
+#endif
 }
 
 void Device::CreateSwapChain(HWND hWnd)
@@ -1445,6 +1447,18 @@ void Device::Unmap(ConstantBuffer* constantBuffer)
 {
     DX11ConstantBuffer* deviceBuffer = (DX11ConstantBuffer*)constantBuffer;
     UnmapGenericBuffer(deviceBuffer);
+}
+
+void* Device::Map(Material* material, ShaderType shaderType, const size_t id)
+{
+    DX11Material* deviceMaterial = (DX11Material*)material;
+    return deviceMaterial->Map(this, shaderType, id);
+}
+
+void Device::Unmap(Material* material, ShaderType shaderType, const size_t id)
+{
+    DX11Material* deviceMaterial = (DX11Material*)material;
+    deviceMaterial->Unmap(this, shaderType, id);
 }
 
 void* Device::MapGenericBuffer(DX11Buffer* buffer)
