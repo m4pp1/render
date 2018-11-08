@@ -137,9 +137,6 @@ Terrain::Terrain(Device* device, const char* heightMap)
     blendTextureSetup.InitArray("landscapeColour", filenames);
     materialSetup.m_fragTextures.push_back(blendTextureSetup);//m_blendTextureArray = TextureManager::Load(blendTextureSetup);
 
-#ifdef VULKAN
-    // TERRAIN_TODO: implement dds loading with SNORM handling
-#else
     // normal textures generated using http://cpetry.github.io/NormalMap-Online/
     // then run through "texconv -f R8G8B8A8_SNORM" to force SNORM to optimise normal map read
     const char* ext = ".jpg";
@@ -147,9 +144,13 @@ Terrain::Terrain(Device* device, const char* heightMap)
     {
         std::string& name = (*iter);
         size_t pos = name.find(ext);
+#ifdef VULKAN
+        // TERRAIN_TODO: implement dds loading with SNORM handling
+        name = name.replace(pos, strlen(ext), ".normal.png");
+#else
         name = name.replace(pos, strlen(ext), ".normal.dds");
-    }
 #endif
+    }
     MaterialTextureSetup normalTextureSetup(FragMaterialSlot_NormalArray);
     //int normalTextureLoadResult;
     normalTextureSetup.InitArray("landscapeNormal", filenames);
