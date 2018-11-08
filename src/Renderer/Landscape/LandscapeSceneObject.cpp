@@ -23,6 +23,8 @@
 
 #define USE_TERRAIN
 //#define USE_WATER
+#define USE_SUN
+#define USE_SKY
 //#define DEBUG_SKY
 
 LandscapeSceneObject::LandscapeSceneObject(Device* device, const char* heightMap, const char* seaMask)
@@ -43,6 +45,7 @@ LandscapeSceneObject::LandscapeSceneObject(Device* device, const char* heightMap
         (1 << SceneRenderPass_Transparent);
 
     // sky
+#ifdef USE_SKY
     {
         // material
         GenericMaterialSetup matSetup;
@@ -70,7 +73,9 @@ LandscapeSceneObject::LandscapeSceneObject(Device* device, const char* heightMap
 
         m_sky = new UnitSphere(device, rsSetup, dsSetup, bsSetup, 32, 32, false, true, m_skyMaterial);
     }
+#endif
 
+#ifdef USE_SUN
     {
         // material
         GenericMaterialSetup matSetup;
@@ -94,6 +99,7 @@ LandscapeSceneObject::LandscapeSceneObject(Device* device, const char* heightMap
 
         m_sun = new UnitSphere(device, rsSetup, dsSetup, bsSetup, 32, 32, false, true, m_sunMaterial, &sunDefines);
     }
+#endif
 
     // constant buffers
     m_vertexConstantBuffer = device->CreateConstantBuffer(ResourceName("LandscapeVCB"), NULL, sizeof(VertexCB), true);
@@ -120,12 +126,16 @@ LandscapeSceneObject::LandscapeSceneObject(Device* device, const char* heightMap
 
 LandscapeSceneObject::~LandscapeSceneObject()
 {
-	MaterialManager::Free(m_skyMaterial);
+#ifdef USE_SUN
     MaterialManager::Free(m_sunMaterial);
-
     delete m_sun;
+#endif
+
+#ifdef USE_SKY
+    MaterialManager::Free(m_skyMaterial);
     delete m_sky;
     //delete m_skyDepthStencilState;
+#endif
 
     delete m_vertexConstantBuffer;
 
@@ -188,6 +198,7 @@ void LandscapeSceneObject::RenderSky(Device* device) const
 
     //device->PushDepthStencilState(m_skyDepthStencilState, 0);
 
+#ifdef USE_SKY
     {
         ScopedDebugEvent marker(device, "Sky");
 
@@ -204,7 +215,9 @@ void LandscapeSceneObject::RenderSky(Device* device) const
 
         m_sky->Render(device, matrix);
     }
+#endif
 
+#ifdef USE_SUN
     {
         ScopedDebugEvent marker(device, "Sun");
 
@@ -214,6 +227,7 @@ void LandscapeSceneObject::RenderSky(Device* device) const
     }
 
     //device->PopDepthStencilState();
+#endif
 }
 
 void LandscapeSceneObject::RenderTerrain(Device* device, bool seaClip) const

@@ -208,9 +208,9 @@ void Image::TransitionImageLayout(VkCommandBuffer commandBuffer, uint32_t arrayL
 	barrier.image = vkImage;
 	barrier.subresourceRange.aspectMask = /*VK_IMAGE_ASPECT_COLOR_BIT*/aspectFlags;
 	barrier.subresourceRange.baseMipLevel = 0;
-	barrier.subresourceRange.levelCount = 1; // not an image array
+	barrier.subresourceRange.levelCount = 1; // no multisample
 	barrier.subresourceRange.baseArrayLayer = 0;
-	barrier.subresourceRange.layerCount = arrayLayers; // no multisample
+	barrier.subresourceRange.layerCount = arrayLayers; // may be image array
 
 	VkPipelineStageFlags sourceStage;
 	VkPipelineStageFlags destinationStage;

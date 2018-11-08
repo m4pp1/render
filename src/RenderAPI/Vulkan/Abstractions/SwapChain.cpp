@@ -167,7 +167,7 @@ void SwapChain::InitImageViews()
 		VkImage& image = m_vkSwapChainImages[i];
 		ImageView& imageView = m_swapChainImageViews[i];
 
-		imageView.Init(m_logicalDevice->GetDevice(), image, VK_IMAGE_VIEW_TYPE_2D, m_swapChainImageFormat, VK_IMAGE_ASPECT_COLOR_BIT);
+		imageView.Init(m_logicalDevice->GetDevice(), image, VK_IMAGE_VIEW_TYPE_2D, m_swapChainImageFormat, VK_IMAGE_ASPECT_COLOR_BIT, 1 /* 2 for stero */);
 	}
 }
 

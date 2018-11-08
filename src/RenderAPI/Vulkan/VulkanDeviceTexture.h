@@ -9,22 +9,27 @@
 class VulkanTexture : public Texture
 {
 public:
-	VulkanTexture(const Image& image, const std::string& name, UINT width, UINT height, Type type)
+	VulkanTexture(const Image& image, const std::string& name, UINT width, UINT height, Type type, int layerCount)
 		: Texture(name, width, height, type)
 		, m_image(image)
 	{
-        VkImageViewType imageType;
+        VkImageViewType vkImageType;
         switch (type)
         {
         case Texture::Texture2D:
-            imageType = VK_IMAGE_VIEW_TYPE_2D;
+            if (layerCount > 1)
+                vkImageType = VK_IMAGE_VIEW_TYPE_2D_ARRAY;
+            else
+                vkImageType = VK_IMAGE_VIEW_TYPE_2D;
             break;
         case Texture::CubeMap:
-            imageType = VK_IMAGE_VIEW_TYPE_CUBE;
+            vkImageType = VK_IMAGE_VIEW_TYPE_CUBE;
             break;
+        default:
+            assert(false);
         }
 
-		m_imageView.Init(gVulkan.GetVkDevice(), m_image.vkImage, imageType, image.m_format, VK_IMAGE_ASPECT_COLOR_BIT);
+		m_imageView.Init(gVulkan.GetVkDevice(), m_image.vkImage, vkImageType, image.m_format, VK_IMAGE_ASPECT_COLOR_BIT, layerCount);
 	}
 	~VulkanTexture()
 	{

@@ -144,7 +144,8 @@ void Vulkan::InitDepthResources()
 		m_depthImage.vkImage,
 		VK_IMAGE_VIEW_TYPE_2D,
 		Image::sDepthFormat,
-        aspectFlags);
+        aspectFlags,
+        1);
 
 	// seems weird
 	m_tempCommandBuffer->Begin(true);
