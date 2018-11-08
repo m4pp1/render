@@ -9,29 +9,24 @@
 class DX11Material : public Material
 {
 public:
-    DX11Material(Device* device, MaterialSetup& setup)
-        : Material(setup)
+    DX11Material(Device* device, MaterialSetup& matSetup)
+        : Material(matSetup)
     {
         memset(m_constantBuffer, 0, sizeof(m_constantBuffer));
 
         // textures first: the TextureLoaded() callback may update the uniform buffers
-        for (std::vector<MaterialTextureSetup>::const_iterator iter = setup.m_fragTextures.begin(); iter != setup.m_fragTextures.end(); ++iter)
-        {
-            const MaterialTextureSetup& texSetup = *iter;
-            
-            MaterialSlotData slotData;
-            slotData.Init(texSetup); // TODO: nothing in Material::SetMaterialSlotData() is handled
+        for (const MaterialTextureSetup& texSetup : matSetup.m_vertTextures)
+            LoadTexture(ShaderType_Vert, matSetup, texSetup);
 
-            setup.TextureLoaded(texSetup, slotData.m_texture); // MAT_TODO: this is weird. /possibly/ we should expose the textures to the Material and callback there.
+        for (const MaterialTextureSetup& texSetup : matSetup.m_fragTextures)
+            LoadTexture(ShaderType_Frag, matSetup, texSetup);
 
-            m_materialSlotData.push_back(slotData);
-        }
-
-        for (std::vector<ConstantBufferSetup>::const_iterator iter = setup.m_constantBufferSetup.begin(); iter != setup.m_constantBufferSetup.end(); ++iter)
+        // now the constant buffers
+        for (std::vector<ConstantBufferSetup>::const_iterator iter = matSetup.m_constantBufferSetup.begin(); iter != matSetup.m_constantBufferSetup.end(); ++iter)
         {
             const ConstantBufferSetup& cbSetup = *iter;
 
-            std::string resName(setup.m_name);
+            std::string resName(matSetup.m_name);
 
             switch (cbSetup.m_shaderType)
             {
@@ -62,8 +57,9 @@ public:
 
     ~DX11Material()
     {
-        for (std::vector<MaterialSlotData>::iterator iter = m_materialSlotData.begin(); iter != m_materialSlotData.end(); ++iter)
-            iter->Free();
+        for(int shaderType = 0; shaderType < num_ShaderType; ++shaderType)
+            for (MaterialSlotData& slotData : m_materialSlotData[shaderType])
+                slotData.Free();
     }
 
     // returns our local buffer
@@ -103,12 +99,21 @@ public:
                 device->SetPixelConstantBuffer(cb, m_constantBuffer[ShaderType_Frag][cb].m_constantBuffer);
         }
 
-        for (std::vector<MaterialSlotData>::iterator iter = m_materialSlotData.begin(); iter != m_materialSlotData.end(); ++iter)
-        {
-            const MaterialSlotData& slotData = *iter;
+        for (MaterialSlotData& slotData : m_materialSlotData[ShaderType_Vert])
+            device->SetVertexShaderResource(slotData.m_materialSlotID, slotData.m_texture, slotData.m_sampler);
 
+        for (MaterialSlotData& slotData : m_materialSlotData[ShaderType_Frag])
             device->SetPixelShaderResource(slotData.m_materialSlotID, slotData.m_texture, slotData.m_sampler);
-        }
+    }
+
+    void LoadTexture(const ShaderType shaderType, MaterialSetup& matSetup, const MaterialTextureSetup& texSetup)
+    {
+        MaterialSlotData slotData;
+        slotData.Init(texSetup); // TODO: nothing in Material::SetMaterialSlotData() is handled
+
+        matSetup.TextureLoaded(texSetup, slotData.m_texture); // MAT_TODO: this is weird. /possibly/ we should expose the textures to the Material and callback there.
+
+        m_materialSlotData[shaderType].push_back(slotData);
     }
 
     class MaterialSlotData
@@ -129,7 +134,7 @@ public:
         bool m_isX2Bias;
     };
 
-    std::vector<MaterialSlotData> m_materialSlotData;
+    std::vector<MaterialSlotData> m_materialSlotData[num_ShaderType];
 
     struct ConstantBufferSlotData
     {
