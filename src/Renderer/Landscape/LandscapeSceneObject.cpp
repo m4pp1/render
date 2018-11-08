@@ -21,7 +21,7 @@
 #include "RenderAPI/Device.h"
 #include "System/FileSystem.h"
 
-//#define USE_TERRAIN
+#define USE_TERRAIN
 //#define USE_WATER
 //#define DEBUG_SKY
 

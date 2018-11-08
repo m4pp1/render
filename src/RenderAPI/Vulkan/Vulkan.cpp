@@ -273,15 +273,14 @@ void Vulkan::InitDescriptorSetLayout()
 	{
 		DescriptorSetLayout::Bindings bindings;
 
-        #if 0 // add multiple descriptors, but at a fixed index: produces errors
-        bindings.AddSamplerLayouts(MaterialDescriptorSetBinding_FragDiffuse, MaxMaterialSamplers_Frag, VK_SHADER_STAGE_FRAGMENT_BIT);
-        #else // add a descriptor per binding index, starting at MaterialDescriptorSetBinding_FragDiffuse
+        for (size_t i = 0; i < MaxMaterialSamplers_Vert; ++i)
+            bindings.AddSamplerLayouts(MaterialDescriptorSetBinding_FirstVertMaterialSlotTexture + (int)i, 1, VK_SHADER_STAGE_VERTEX_BIT);
+
         for(size_t i = 0; i < MaxMaterialSamplers_Frag; ++i)
 		    bindings.AddSamplerLayouts(MaterialDescriptorSetBinding_FirstFragMaterialSlotTexture + (int)i, 1, VK_SHADER_STAGE_FRAGMENT_BIT);
-        #endif
 
         for (size_t i = 0; i < MaxMaterialUniformBuffers_Vert; ++i)
-            bindings.AddUniformBuffers(MaterialDescriptorSetBinding_FirstVertMaterialUniformBuffer + (int)i, 1, VK_SHADER_STAGE_FRAGMENT_BIT);
+            bindings.AddUniformBuffers(MaterialDescriptorSetBinding_FirstVertMaterialUniformBuffer + (int)i, 1, VK_SHADER_STAGE_VERTEX_BIT);
 
         for (size_t i = 0; i < MaxMaterialUniformBuffers_Frag; ++i)
             bindings.AddUniformBuffers(MaterialDescriptorSetBinding_FirstFragMaterialUniformBuffer + (int)i, 1, VK_SHADER_STAGE_FRAGMENT_BIT);

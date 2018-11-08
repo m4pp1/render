@@ -143,7 +143,7 @@ public:
         size_t          m_num;
     };
 
-    static const int MaxConstantBufferID = 4;
+    static const int MaxConstantBufferID = 6;
     ConstantBufferSlotData m_constantBuffer[num_ShaderType][MaxConstantBufferID];
 };
 

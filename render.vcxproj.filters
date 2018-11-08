@@ -1349,5 +1349,14 @@
     <FxCompile Include="data\shaders\VulkanSemantics.hlsl">
       <Filter>Data\Shaders</Filter>
     </FxCompile>
+    <FxCompile Include="data\shaders\TerrainCommon.hlsl">
+      <Filter>Data\Shaders\Landscape</Filter>
+    </FxCompile>
+    <FxCompile Include="data\shaders\MatrixCommon.hlsl">
+      <Filter>Data\Shaders</Filter>
+    </FxCompile>
+    <FxCompile Include="data\shaders\PushConstants.hlsl">
+      <Filter>Data\Shaders</Filter>
+    </FxCompile>
   </ItemGroup>
 </Project>

@@ -11,8 +11,12 @@
 #include "RenderAPI/Base/Buffer/VertexBuffer.h"
 #include "RenderAPI/Base/Buffer/IndexBuffer.h"
 #include "RenderAPI/Base/Buffer/ConstantBuffer.h"
+#include "RenderAPI/Base/Material/MaterialSetup.h"
+#include "RenderAPI/Base/Material/Material.h"
+#include "RenderAPI/Base/State/PipelineState.h"
 #include "RenderAPI/Core/Camera/Camera.h"
 #include "RenderAPI/Core/Manager/TextureManager.h"
+#include "RenderAPI/Core/Manager/MaterialManager.h"
 #include "RenderAPI/Device.h"
 #include "RenderAPI/DeviceOptions.h"
 
@@ -74,18 +78,27 @@ float Ramp(float x, float mid, float width)
 
 Terrain::Terrain(Device* device, const char* heightMap)
 {
-    // textures
+    MaterialSetup materialSetup;
+    materialSetup.m_name = "Terrain"; // MAT_TODO: if a name is mandatory, it should be part of the ctor
+
+    //
+    // material
+    //
+
     FileSystem::PushCWD("terrain");
-    TextureSetup mudSetup;
+    MaterialTextureSetup mudSetup(FragMaterialSlot_Noise);
     mudSetup.Init("mud.png");
     mudSetup.m_forceLinear = true;
-    m_noise = TextureManager::Load(mudSetup);
+    materialSetup.m_fragTextures.push_back(mudSetup);//m_noise = TextureManager::Load(mudSetup);
 
-    TextureSetup heightMapSetup;
+    MaterialTextureSetup heightMapSetup(VertMaterialSlot_Height);
     heightMapSetup.Init(heightMap);
     heightMapSetup.m_forceLinear = true;
-#if 0
-    m_heightTexture = TextureManager::Load(heightMapSetup);
+    heightMapSetup.m_sampler.m_uAddressing = TextureSamplerSetup::Addressing_Clamp;
+    heightMapSetup.m_sampler.m_vAddressing = TextureSamplerSetup::Addressing_Clamp;
+#if 1 // TERRAIN_TODO: fix alternate code path
+    //m_heightTexture = TextureManager::Load(heightMapSetup);
+    materialSetup.m_vertTextures.push_back(heightMapSetup);
 #else
     // optimise heightmap texture down to resolution we'll sample at, and single-channel
     {
@@ -111,6 +124,7 @@ Terrain::Terrain(Device* device, const char* heightMap)
     }
 #endif
 
+    MaterialTextureSetup blendTextureSetup(FragMaterialSlot_DiffuseArray);
     std::vector<std::string> filenames;
     filenames.resize(num_BlendTexture);
     filenames[BlendTexture_Sand] = "Ground10_1.jpg";//"Stones_01_UV_H_CM_1.jpg",//"13-beach-brown-sand-seamless.jpg";
@@ -119,9 +133,9 @@ Terrain::Terrain(Device* device, const char* heightMap)
     filenames[BlendTexture_Snow] = "Ice Cube.jpg";
     filenames[BlendTexture_Mud] = "Dirt cracked 00 seamless.jpg";//"patchygrass_1.jpg";
 
-    TextureSetup blendTextureSetup;
+    //TextureSetup blendTextureSetup;
     blendTextureSetup.InitArray("landscapeColour", filenames);
-    m_blendTextureArray = TextureManager::Load(blendTextureSetup);
+    materialSetup.m_fragTextures.push_back(blendTextureSetup);//m_blendTextureArray = TextureManager::Load(blendTextureSetup);
 
 #ifdef VULKAN
     // TERRAIN_TODO: implement dds loading with SNORM handling
@@ -136,23 +150,32 @@ Terrain::Terrain(Device* device, const char* heightMap)
         name = name.replace(pos, strlen(ext), ".normal.dds");
     }
 #endif
-    TextureSetup normalTextureSetup;
-    int normalTextureLoadResult;
+    MaterialTextureSetup normalTextureSetup(FragMaterialSlot_NormalArray);
+    //int normalTextureLoadResult;
     normalTextureSetup.InitArray("landscapeNormal", filenames);
     normalTextureSetup.m_forceLinear = true;
-    m_normalTextureArray = TextureManager::Load(normalTextureSetup, &normalTextureLoadResult);
+    materialSetup.m_fragTextures.push_back(normalTextureSetup);//m_normalTextureArray = TextureManager::Load(normalTextureSetup, &normalTextureLoadResult);
+
+    // samplers
+    //TextureSamplerSetup samplerSetup;
+    //m_blendSampler = device->CreateTextureSampler(samplerSetup);
+    //
+    //samplerSetup.m_uAddressing = TextureSamplerSetup::Addressing_Clamp;
+    //samplerSetup.m_vAddressing = TextureSamplerSetup::Addressing_Clamp;
+    //m_heightMapSampler = device->CreateTextureSampler(samplerSetup);
+
+    // these aren't setup yet, not ideal
+    materialSetup.AddConstantBuffer(4, ShaderType_Vert, &m_vertexCBCopy, sizeof(m_vertexCBCopy));
+    materialSetup.AddConstantBuffer(4, ShaderType_Frag, &m_pixelCBCopy, sizeof(m_pixelCBCopy));
+
+    m_material = MaterialManager::Alloc(materialSetup); // MAT_TODO: materials seemingly have to be alloc/free'd using the MaterialManager, so Device::CreateMaterial() is effectively invalid
 
     FileSystem::PopCWD();
 
-    // samplers
-    TextureSamplerSetup samplerSetup;
-    m_blendSampler = device->CreateTextureSampler(samplerSetup);
+    //
+    // pipeline
+    //
 
-    samplerSetup.m_uAddressing = TextureSamplerSetup::Addressing_Clamp;
-    samplerSetup.m_vAddressing = TextureSamplerSetup::Addressing_Clamp;
-    m_heightMapSampler = device->CreateTextureSampler(samplerSetup);
-
-    // shaders
     ShaderCodeSetup vertexSetup(ShaderType_Vert, "TerrainVertex.hlsl", true);
     ShaderCodeSetup pixelSetup(ShaderType_Frag, "TerrainPixel.hlsl", true);
 
@@ -209,8 +232,22 @@ Terrain::Terrain(Device* device, const char* heightMap)
     std::unique_ptr<VertexLayout> layout = std::unique_ptr<VertexLayout>(device->CreateLayout(layoutSetup, vertexShaderCode.get()));
     assert(layout->GetStructSize() == sizeof(Vertex));
 
-    m_vertexShader = device->CreateVertexShader(vertexShaderCode.get());
-    m_pixelShader = device->CreatePixelShader(pixelShaderCode.get());
+    //m_vertexShader = device->CreateVertexShader(vertexShaderCode.get());
+    //m_pixelShader = device->CreatePixelShader(pixelShaderCode.get());
+    RasteriserStateSetup rsSetup;
+    DepthStencilStateSetup dsSetup;
+    BlendStateSetup bsSetup;
+
+    m_pipeline = device->CreatePipelineState(
+        ResourceName("Landscape"),
+        vertexShaderCode.get(),
+        pixelShaderCode.get(),
+        nullptr,
+        layout.get(),
+        Device::Topology_TriStrip,
+        rsSetup,
+        dsSetup,
+        bsSetup);
 
     // vertex buffer
 #ifdef CPU_TERRAIN
@@ -386,9 +423,13 @@ Terrain::Terrain(Device* device, const char* heightMap)
 
     delete[] indices;
 
+    //
     // constant buffer
-    m_vertexConstantBuffer = device->CreateConstantBuffer(ResourceName("TerrainVCB"), NULL, sizeof(VertexCB), true);
-    m_pixelConstantBuffer = device->CreateConstantBuffer(ResourceName("TerrainPCB"), NULL, sizeof(PixelCB), true);
+    //
+    // TERRAIN_TODO: if there is to be a memory backed version of the constant buffers
+    // available, then for tweak to be usable, it really has to be exposed without us
+    // having to keep it Map()d
+    //
 
     m_vertexCBCopy.m_clipPlane = DirectX::XMFLOAT4(0, 1, 0, 1.0f); // TEMP
     m_vertexCBCopy.m_pixelSize = 1.0f / m_subDiv;
@@ -441,27 +482,31 @@ Terrain::Terrain(Device* device, const char* heightMap)
 
 Terrain::~Terrain()
 {
-    TextureManager::Free(m_blendTextureArray);
-    TextureManager::Free(m_normalTextureArray);
+    delete m_pipeline;
+    MaterialManager::Free(m_material); // MAT_TODO: tbh this is weird
 
-    TextureManager::Free(m_heightTexture);
-    TextureManager::Free(m_noise);
-    delete m_heightMapSampler;
+    //TextureManager::Free(m_blendTextureArray);
+    //TextureManager::Free(m_normalTextureArray);
+
+    //TextureManager::Free(m_heightTexture);
+    //TextureManager::Free(m_noise);
+    //delete m_heightMapSampler;
 
     delete m_vertexBuffer;
     delete m_indexBuffer;
 
-    delete m_vertexShader;
-    delete m_pixelShader;
+    //delete m_vertexShader;
+    //delete m_pixelShader;
     
-    delete m_vertexConstantBuffer;
-    delete m_pixelConstantBuffer;
+    //delete m_vertexConstantBuffer;
+    //delete m_pixelConstantBuffer;
 }
 
 void Terrain::RebuildPixelConstantBuffer()
 {
     Device* device = Device::Get();
 
+#if 0
     VertexCB* vcb = (VertexCB*)device->Map(m_vertexConstantBuffer);
     memcpy(vcb, &m_vertexCBCopy, sizeof(m_vertexCBCopy));
     device->Unmap(m_vertexConstantBuffer);
@@ -469,6 +514,15 @@ void Terrain::RebuildPixelConstantBuffer()
     PixelCB* pcb = (PixelCB*)device->Map(m_pixelConstantBuffer);
     memcpy(pcb, &m_pixelCBCopy, sizeof(m_pixelCBCopy));
     device->Unmap(m_pixelConstantBuffer);
+#else
+    VertexCB* vcb = (VertexCB*)device->Map(m_material, ShaderType_Vert, 4);
+    memcpy(vcb, &m_vertexCBCopy, sizeof(m_vertexCBCopy));
+    device->Unmap(m_material, ShaderType_Vert, 4);
+
+    VertexCB* pcb = (VertexCB*)device->Map(m_material, ShaderType_Frag, 4);
+    memcpy(pcb, &m_pixelCBCopy, sizeof(m_pixelCBCopy));
+    device->Unmap(m_material, ShaderType_Frag, 4);
+#endif
 }
 
 void Terrain::Render(Device* device, const DirectX::XMMATRIX& matrix, const DirectX::XMFLOAT4* clipPlane) const
@@ -477,37 +531,41 @@ void Terrain::Render(Device* device, const DirectX::XMMATRIX& matrix, const Dire
 
     device->SetObjectRenderData(ObjectRenderData(matrix));
 
-    device->SetVertexShaderResource(0, m_heightTexture, m_heightMapSampler);
+    device->SetPipelineState(m_pipeline);
+    device->SetMaterial(m_material);
 
-    device->SetPixelShaderResource(0, m_blendTextureArray, m_blendSampler);
-    device->SetPixelShaderResource(1, m_normalTextureArray, m_blendSampler);
-    device->SetPixelShaderResource(2, m_noise, m_blendSampler);
+    //device->SetVertexShaderResource(0, m_heightTexture, m_heightMapSampler);
+    //
+    //device->SetPixelShaderResource(0, m_blendTextureArray, m_blendSampler);
+    //device->SetPixelShaderResource(1, m_normalTextureArray, m_blendSampler);
+    //device->SetPixelShaderResource(2, m_noise, m_blendSampler);
 
+    // TERRAIN_TODO: fix me (somehow!?)
     // >> clunky: CLIPPING
-    VertexCB* vcb = (VertexCB*)device->Map(m_vertexConstantBuffer);
-    memcpy(vcb, &m_vertexCBCopy, sizeof(m_vertexCBCopy));
-    if (clipPlane)
-        vcb->m_clipPlane = *clipPlane;
-    else
-        vcb->m_clipPlane = DirectX::XMFLOAT4(0, 0, 0, 1.0f); // clips nothing in my world
-    device->Unmap(m_vertexConstantBuffer);
+    //VertexCB* vcb = (VertexCB*)device->Map(m_vertexConstantBuffer);
+    //memcpy(vcb, &m_vertexCBCopy, sizeof(m_vertexCBCopy));
+    //if (clipPlane)
+    //    vcb->m_clipPlane = *clipPlane;
+    //else
+    //    vcb->m_clipPlane = DirectX::XMFLOAT4(0, 0, 0, 1.0f); // clips nothing in my world
+    //device->Unmap(m_vertexConstantBuffer);
     // <<
 
-    device->SetVertexConstantBuffer(Device::VertexConstantBufferID_PostProcess, m_vertexConstantBuffer);
-    device->SetPixelConstantBuffer(Device::PixelConstantBufferID_PostProcess, m_pixelConstantBuffer);
+    //device->SetVertexConstantBuffer(Device::VertexConstantBufferID_PostProcess, m_vertexConstantBuffer);
+    //device->SetPixelConstantBuffer(Device::PixelConstantBufferID_PostProcess, m_pixelConstantBuffer);
 
-    device->SetVertexShader(m_vertexShader);
-    device->SetPixelShader(m_pixelShader);
+    //device->SetVertexShader(m_vertexShader);
+    //device->SetPixelShader(m_pixelShader);
 
     device->SetVertexBuffer(m_vertexBuffer);
-
     device->SetIndexBuffer(m_indexBuffer);
 
-    device->SetTopology(Device::Topology_TriStrip);
+    //device->SetTopology(Device::Topology_TriStrip);
     device->DrawIndexed((UINT)m_numIndices, 0, 0);
 }
 
 void Terrain::RebuildAllShaders(Device* device)
 {
-    device->RecompileShaders(&m_vertexShader, &m_pixelShader);
+    // TERRAIN_TODO: tbh this feels like it should happen behind the scenes anyway
+    //device->RecompileShaders(&m_vertexShader, &m_pixelShader);
 }

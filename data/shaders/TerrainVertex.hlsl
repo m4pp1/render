@@ -1,11 +1,9 @@
-cbuffer cbPerObjectGeneric : register(b1)
-{
-    matrix        g_mWorldViewProjection    : packoffset(c0);
-    matrix        g_mWorld                  : packoffset(c4); // previous is matrix, so c offset is 4
-    matrix        g_mWorldView              : packoffset(c8);
-};
+#include "TerrainCommon.hlsl"
+#include "VulkanBindings.hlsl"
+#include "VulkanSemantics.hlsl"
+#include "MatrixCommon.hlsl"
 
-cbuffer cbData : register(b4)
+VK_BINDING(MaterialDescriptorSetBinding_FirstVertMaterialUniformBuffer + 4, DescriptorSet_Material) cbuffer cbData : register(b4)
 {
     float4      g_clipPlane;
     float       g_pixelSize;
@@ -15,59 +13,26 @@ cbuffer cbData : register(b4)
     float       g_textureTiling2;
     float       g_textureTiling3;
     float       g_textureTiling4;
-    matrix      g_tangentMatrix;
+    matrix      g_tangentMatrix;    // MAT_TODO: reusable? or too much data
     matrix      g_binormalMatrix;
 };
 
 struct VertexIn
 {
-    float3      pos     : POSITION;
-    float2      uv      : TEXCOORD0;
+    VK_LOCATION(EVulkanLayout_Position)     float3      pos     : POSITION;
+    VK_LOCATION(EVulkanLayout_TexCoord0)    float2      uv      : TEXCOORD0;
+
 #ifdef CPU_TERRAIN
-    float3      normal  : NORMAL;
+    VK_LOCATION(EVulkanLayout_Normal)       float3      normal  : NORMAL;
     #ifdef CPU_BLEND
-    float4      blend   : TEXCOORD1;
+    VK_LOCATION(EVulkanLayout_TexCoord1)    float4      blend   : TEXCOORD1;
     #endif
 #endif
 };
 
-struct VertexOut
-{
-    float4      pos     : SV_POSITION;
-    float3      normal  : NORMAL;
-    float3      binormal: BINORMAL;
-    float3      tangent : TANGENT;
-#ifdef NON_DEPENDANT_READS
-    float4      uv0     : TEXCOORD1;
-    float4      uv1     : TEXCOORD2;
-    float4      uv2     : TEXCOORD3;
-    float4      uv3     : TEXCOORD4;
-    float4      uv4     : TEXCOORD5;
-    float4      uv5     : TEXCOORD6;
-    float4      uv6     : TEXCOORD7;
-    float4      uv7     : TEXCOORD8;
-#else
-    float3      uv0     : TEXCOORD1;
-    float3      uv1     : TEXCOORD2;
-    float3      uv2     : TEXCOORD3;
-    float3      uv3     : TEXCOORD4;
-    float3      uv4     : TEXCOORD5;
-#endif
-    float3      normalWorld : TEXCOORD9;
-    float2      uvBase  : TEXCOORD10;
-//#ifdef DEFERRED_LIGHTING_DEBUG_POS_BUFFER
-    float4      posView : TEXCOORD11; // height stored in posView.w
-//#endif
-#ifdef CPU_BLEND
-    float4      blend   : TEXCOORD12;
-#endif
-#ifdef CLIPPING
-    float       clip    : SV_ClipDistance0;
-#endif
-};
-
-Texture2D    g_heightTexture : register(t0);
-SamplerState g_heightSampler : register(s0);
+// MAT_TODO: i guess possibly we could auto-offset for vertex and fragment and use the registers directly?
+VK_BINDING(MaterialDescriptorSetBinding_FirstVertMaterialSlotTexture + 0, DescriptorSet_Material)   Texture2D    g_heightTexture : register(t0);
+VK_BINDING(MaterialDescriptorSetBinding_FirstVertMaterialSlotTexture + 0, DescriptorSet_Material)   SamplerState g_heightSampler : register(s0);
 
 float SampleGround(float2 uv)
 {
@@ -86,9 +51,12 @@ float SampleGround(float2 uv)
     return height;
 }
 
-VertexOut main( VertexIn Input )
+VertexToPixel main( VertexIn Input )
 {
-    VertexOut Output;
+    VertexToPixel Output;
+
+    MatrixData matrixData;
+    FillMatrixData(matrixData);
 
 #ifdef CPU_TERRAIN
     float height = Input.pos.y;
@@ -99,7 +67,7 @@ VertexOut main( VertexIn Input )
 
     //
     Output.pos = float4(Input.pos, 1);
-    Output.pos = mul(Output.pos, g_mWorldViewProjection);
+    Output.pos = mul(Output.pos, matrixData.modelViewProj);
 
     //
     float maxHeight = (float)146 / (float)255;
@@ -132,14 +100,14 @@ VertexOut main( VertexIn Input )
     normal.y = 1.0f - sqrt((normal.x*normal.x) + (normal.z * normal.z));
     normal = normalize(normal);
 
-    Output.normal = mul(normal, (float3x3)g_mWorldView);
+    Output.normal = mul(normal, (float3x3)matrixData.modelView);
     // weird, but hopefully ok
     Output.binormal = mul(Output.normal, (float3x3)g_binormalMatrix);
     Output.tangent = mul(Output.normal, (float3x3)g_tangentMatrix);
 #endif
 
     //
-    float3 pos = mul(Input.pos, (float3x3)g_mWorld);
+    float3 pos = mul(Input.pos, (float3x3)matrixData.model);
 
     Output.uvBase = Input.uv;
 #ifdef NON_DEPENDANT_READS
@@ -167,16 +135,16 @@ VertexOut main( VertexIn Input )
     Output.uv3 = float3(pos * g_textureTiling3);
     Output.uv4 = float3(pos * g_textureTiling4);
 #endif
-    Output.normalWorld = mul(normal, (float3x3)g_mWorld);
+    Output.normalWorld = mul(normal, (float3x3)matrixData.model);
 
     float4 pos4 = float4(Input.pos, 1);
 
 //#ifdef DEFERRED_LIGHTING_DEBUG_POS_BUFFER
-    Output.posView.xyz = (float3)mul(pos4, g_mWorldView);
+    Output.posView.xyz = (float3)mul(pos4, matrixData.modelView);
 //#endif
 
 #ifdef CLIPPING
-    Output.clip = dot(mul(pos4, g_mWorld), g_clipPlane);
+    Output.clip = dot(mul(pos4, matrixData.model), g_clipPlane);
 #endif
 
 #ifdef CPU_BLEND

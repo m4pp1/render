@@ -21,19 +21,19 @@ public:
         switch (shaderCodeSetup.m_type)
         {
         case ShaderType_Vert:
-            #ifdef DYNAMIC_COMPILATION
+            /*#ifdef DYNAMIC_COMPILATION
             filename = "shaders/SimpleVertex.hlsl";
             #else
             filename = "shaders/vulkan-vert.spv";
-            #endif
+            #endif*/
             language = EShLangVertex;
             break;
         case ShaderType_Frag:
-            #ifdef DYNAMIC_COMPILATION
+            /*#ifdef DYNAMIC_COMPILATION
             filename = "shaders/SimplePixel.hlsl";
             #else
             filename = "shaders/vulkan-frag.spv";
-            #endif
+            #endif*/
             language = EShLangFragment;
             break;
         default:

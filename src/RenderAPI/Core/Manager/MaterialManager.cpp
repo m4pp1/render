@@ -66,11 +66,13 @@ void MaterialManager::InternalFree(Material* material)
                 iter = m_materials.erase(iter);
                 delete mat;
             }
-            break;
+            return;
         }
         else
         {
             ++iter;
         }
     }
+
+    assertm(false, "MaterialManager tried to free a material which was not registered");
 }

@@ -105,8 +105,8 @@ struct Vulkan
 
     static const int MaxMaterials = 256;
 
-    static const int MaxMaterialUniformBuffers_Vert = 4;
-    static const int MaxMaterialUniformBuffers_Frag = 4;
+    static const int MaxMaterialUniformBuffers_Vert = 6;
+    static const int MaxMaterialUniformBuffers_Frag = 6;
     static const int MaxMaterialUniformBuffers_Total = MaxMaterialUniformBuffers_Vert + MaxMaterialUniformBuffers_Frag;
 
     static const int MaxMaterialSamplers_Vert = 8;

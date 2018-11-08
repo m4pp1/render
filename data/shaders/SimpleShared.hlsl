@@ -48,12 +48,3 @@ struct VS_TO_FS
 
     //float4 vSize        : PSIZE; // http://answers.unity3d.com/questions/807548/how-do-i-use-psize-in-a-unity-454-shader.html (tbh, didn't help)
 };
-
-#ifdef YAY_VULKAN
-// struct Vulkan::PushConstants
-[[vk::push_constant]] cbuffer pc
-{
-    uint gObjectIndex;
-    float g_fade;
-};
-#endif

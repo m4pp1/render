@@ -1,9 +1,11 @@
+#include "TerrainCommon.hlsl"
+#include "VulkanBindings.hlsl"
 #include "Lighting.hlsl"
 
 // workaround simple planar sampling by sampling in 3 axes, and weighting by normal
 #define TRI_PLANAR_TEXTURE_PROJECTION
 
-cbuffer cbData : register(b4)
+VK_BINDING(MaterialDescriptorSetBinding_FirstFragMaterialUniformBuffer + 4, DescriptorSet_Material) cbuffer cbData : register(b4)
 {
     float       g_forceRockAngle;
     float3      g_mudNoiseTiling;
@@ -21,50 +23,14 @@ cbuffer cbData : register(b4)
 
 static const float g_transition = 0.1f;
 
-struct PixelIn
-{
-    float4      pos     : SV_POSITION;
-    float3      normal  : NORMAL;
-    float3      binormal: BINORMAL;
-    float3      tangent : TANGENT;
-    //float       height  : TEXCOORD0;
-#ifdef NON_DEPENDANT_READS
-    float4      uv0     : TEXCOORD1;
-    float4      uv1     : TEXCOORD2;
-    float4      uv2     : TEXCOORD3;
-    float4      uv3     : TEXCOORD4;
-    float4      uv4     : TEXCOORD5;
-    float4      uv5     : TEXCOORD6;
-    float4      uv6     : TEXCOORD7;
-    float4      uv7     : TEXCOORD8;
-#else
-    float3      uv0     : TEXCOORD1;
-    float3      uv1     : TEXCOORD2;
-    float3      uv2     : TEXCOORD3;
-    float3      uv3     : TEXCOORD4;
-    float3      uv4     : TEXCOORD5;
-#endif
-    float3      normalWorld : TEXCOORD9;
-    float2      uvBase  : TEXCOORD10;
-//#ifdef DEFERRED_LIGHTING_DEBUG_POS_BUFFER
-    float4      posView : TEXCOORD11; // height stored in posView.w
-//#endif
-#ifdef CPU_BLEND
-    float4      blend   : TEXCOORD12;
-#endif
-#ifdef CLIPPING
-    float       clip    : SV_ClipDistance0;
-#endif
-};
+VK_BINDING(MaterialDescriptorSetBinding_FirstFragMaterialSlotTexture + 0, DescriptorSet_Material)   Texture2DArray  g_colourTexture : register(t0);
+VK_BINDING(MaterialDescriptorSetBinding_FirstFragMaterialSlotTexture + 0, DescriptorSet_Material)   SamplerState    g_colourSampler : register(s0);
 
-Texture2DArray  g_colourTexture : register(t0);
-SamplerState    g_colourSampler : register(s0);
+VK_BINDING(MaterialDescriptorSetBinding_FirstFragMaterialSlotTexture + 1, DescriptorSet_Material)   Texture2DArray  g_normalTexture : register(t1);
+VK_BINDING(MaterialDescriptorSetBinding_FirstFragMaterialSlotTexture + 1, DescriptorSet_Material)   SamplerState    g_normalSampler : register(s1);
 
-Texture2DArray  g_normalTexture : register(t1);
-SamplerState    g_normalSampler : register(s1);
-
-Texture2D    g_colourTextureNoise : register(t2);
-SamplerState g_colourSamplerNoise : register(s2);
+VK_BINDING(MaterialDescriptorSetBinding_FirstFragMaterialSlotTexture + 2, DescriptorSet_Material)   Texture2D    g_colourTextureNoise : register(t2);
+VK_BINDING(MaterialDescriptorSetBinding_FirstFragMaterialSlotTexture + 2, DescriptorSet_Material)   SamplerState g_colourSamplerNoise : register(s2);
 
 struct PS_OUTPUT
 {
@@ -73,10 +39,9 @@ struct PS_OUTPUT
     float4 specularColour   : SV_TARGET1;
     float4 normal           : SV_TARGET2;
 
-#ifdef DEFERRED_LIGHTING_DEBUG_POS_BUFFER
+    #ifdef DEFERRED_LIGHTING_DEBUG_POS_BUFFER
     float4 position         : SV_TARGET3;
-#endif
-
+    #endif
 #else
     float4 finalColour      : SV_TARGET;
 #endif
@@ -138,7 +103,7 @@ void TextureSample(Texture2DArray colourTex, SamplerState colourSamp, Texture2DA
 #endif
 }
 
-PS_OUTPUT main(PixelIn Input)
+PS_OUTPUT main(VertexToPixel Input)
 {
     PS_OUTPUT output;
 

@@ -4,7 +4,7 @@
 #include "Tweak/TweakClass.h"
 
 #define TERRAIN_DYNAMIC_BLENDS
-#ifdef VULKAN
+#if 1//def VULKAN
 // TERRAIN_TODO: reading textures
 #else
 #define CPU_TERRAIN
@@ -13,13 +13,15 @@
 #endif
 
 class Device;
-class Texture;
-class TextureSampler;
-class VertexShader;
-class PixelShader;
+//class Texture;
+//class TextureSampler;
+//class VertexShader;
+//class PixelShader;
 class VertexBuffer;
 class IndexBuffer;
-class ConstantBuffer;
+//class ConstantBuffer;
+class Material;
+class PipelineState;
 
 class Terrain : public TweakClass
 {
@@ -35,6 +37,18 @@ public:
 
 private:
     void RebuildPixelConstantBuffer();
+
+    enum VertMaterialSlot
+    {
+        VertMaterialSlot_Height,
+    };
+
+    enum FragMaterialSlot
+    {
+        FragMaterialSlot_DiffuseArray,
+        FragMaterialSlot_NormalArray,
+        FragMaterialSlot_Noise,
+    };
 
     enum BlendTextures
     {
@@ -85,17 +99,16 @@ private:
 #endif
     };
 
-    Texture*        m_heightTexture;
-    Texture*        m_waterTexture;
-    TextureSampler* m_heightMapSampler;
+    //Texture*        m_heightTexture;
+    //TextureSampler* m_heightMapSampler;
 
-    Texture*            m_blendTextureArray;
-    Texture*            m_normalTextureArray;
-    TextureSampler*     m_blendSampler;
-    Texture*            m_noise;
+    //Texture*            m_blendTextureArray;
+    //Texture*            m_normalTextureArray;
+    //TextureSampler*     m_blendSampler;
+    //Texture*            m_noise;
 
-    VertexShader*   m_vertexShader;
-    PixelShader*    m_pixelShader;
+    //VertexShader*   m_vertexShader;
+    //PixelShader*    m_pixelShader;
 
     VertexBuffer*	m_vertexBuffer;
     IndexBuffer*    m_indexBuffer;
@@ -103,8 +116,11 @@ private:
     size_t          m_numVertices;
     size_t          m_numIndices;
 
-    ConstantBuffer* m_vertexConstantBuffer;
-    ConstantBuffer* m_pixelConstantBuffer;
+    //ConstantBuffer* m_vertexConstantBuffer;
+    //ConstantBuffer* m_pixelConstantBuffer;
+
+    Material*       m_material;
+    PipelineState*  m_pipeline;
 
     VertexCB        m_vertexCBCopy;
     PixelCB         m_pixelCBCopy;

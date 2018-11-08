@@ -54,21 +54,11 @@ public:
         }
 
         // load textures (once!)
-        for (std::vector<MaterialTextureSetup>::const_iterator iter = setup.m_fragTextures.begin(); iter != setup.m_fragTextures.end(); ++iter)
-        {
-            const MaterialTextureSetup& textureSetup = *iter;
-            int loadResult;
+        for (const MaterialTextureSetup& textureSetup : setup.m_vertTextures)
+            LoadTexture(ShaderType_Vert, setup, textureSetup, Vulkan::MaxMaterialSamplers_Vert);
 
-            TextureSlot slot;
-            slot.m_texture = (VulkanTexture*)gVulkan.g_device->CreateTexture(textureSetup, &loadResult);
-            slot.m_sampler = (VulkanTextureSampler*)gVulkan.g_device->CreateTextureSampler(textureSetup.m_sampler);
-
-            assertm(textureSetup.m_materialSlotID < Vulkan::MaxMaterialSamplers_Frag, "too many material slots. increase MaxMaterialSamplers_Frag (and cbPerObjectMaterial binding id)?");
-
-            setup.TextureLoaded(textureSetup, slot.m_texture); // MAT_TODO: this is weird. /possibly/ we should expose the textures to the Material and callback there.
-
-            m_textureSlots.push_back(slot);
-        }
+        for (const MaterialTextureSetup& textureSetup : setup.m_fragTextures)
+            LoadTexture(ShaderType_Frag, setup, textureSetup, Vulkan::MaxMaterialSamplers_Frag);
 
         for (size_t swapIndex = 0; swapIndex < numSwapIndex; ++swapIndex)
         {
@@ -76,18 +66,11 @@ public:
             DescriptorSetChain::DescriptorWrites descriptorWrites(m_descriptorSet.Get(swapIndex));
 
             // textures first: the TextureLoaded() callback may update the uniform buffers
-            // TODO: m_vertTextures
-            int textureSlotID = 0;
-            for (std::vector<MaterialTextureSetup>::const_iterator iter = setup.m_fragTextures.begin(); iter != setup.m_fragTextures.end(); ++iter, ++textureSlotID)
-            {
-                const MaterialTextureSetup& textureSetup = *iter;
-                TextureSlot& slot = m_textureSlots[textureSlotID];
+            for (size_t textureSlotID = 0; textureSlotID < setup.m_vertTextures.size(); ++textureSlotID)
+                WriteTexture(ShaderType_Vert, setup.m_vertTextures[textureSlotID], textureSlotID, Vulkan::MaterialDescriptorSetBinding_FirstVertMaterialSlotTexture, descriptorWrites);
 
-                descriptorWrites.SetImage(
-                    Vulkan::MaterialDescriptorSetBinding_FirstFragMaterialSlotTexture + textureSetup.m_materialSlotID,
-                    slot.m_sampler->m_imageSampler.m_vkSampler,
-                    slot.m_texture->m_imageView.vkImageView);
-            }
+            for(size_t textureSlotID = 0; textureSlotID < setup.m_fragTextures.size(); ++textureSlotID)
+                WriteTexture(ShaderType_Frag, setup.m_fragTextures[textureSlotID], textureSlotID, Vulkan::MaterialDescriptorSetBinding_FirstFragMaterialSlotTexture, descriptorWrites);
 
             for (int i = 0; i < setup.m_constantBufferSetup.size(); ++i)
             {
@@ -113,11 +96,12 @@ public:
         for (UniformBufferSlot& slot : m_uniformSlots)
             slot.m_chain.Done(&gVulkan.m_logicalDevice);
 
-        for (TextureSlot& slot : m_textureSlots)
-        {
-            delete slot.m_sampler;
-            delete slot.m_texture;
-        }
+        for(int shaderType = 0; shaderType < num_ShaderType; ++shaderType)
+            for (TextureSlot& slot : m_textureSlots[shaderType])
+            {
+                delete slot.m_sampler;
+                delete slot.m_texture;
+            }
 
         m_descriptorSet.Done();
     }
@@ -170,6 +154,31 @@ public:
     }
 
 private:
+    void LoadTexture(ShaderType shaderType, MaterialSetup& matSetup, const MaterialTextureSetup& textureSetup, const size_t limit)
+    {
+        int loadResult;
+
+        TextureSlot slot;
+        slot.m_texture = (VulkanTexture*)gVulkan.g_device->CreateTexture(textureSetup, &loadResult);
+        slot.m_sampler = (VulkanTextureSampler*)gVulkan.g_device->CreateTextureSampler(textureSetup.m_sampler);
+
+        assertm(textureSetup.m_materialSlotID < limit, "too many material slots. increase MaxMaterialSamplers_X (and cbPerObjectMaterial binding id)?");
+
+        matSetup.TextureLoaded(textureSetup, slot.m_texture); // MAT_TODO: this is weird. /possibly/ we should expose the textures to the Material and callback there.
+
+        m_textureSlots[shaderType].push_back(slot);
+    }
+
+    void WriteTexture(ShaderType shaderType, const MaterialTextureSetup& textureSetup, size_t textureSlotID, int bindingOffset, DescriptorSetChain::DescriptorWrites& descriptorWrites)
+    {
+        TextureSlot& slot = m_textureSlots[shaderType][textureSlotID];
+
+        descriptorWrites.SetImage(
+            bindingOffset + textureSetup.m_materialSlotID,
+            slot.m_sampler->m_imageSampler.m_vkSampler,
+            slot.m_texture->m_imageView.vkImageView);
+    }
+
     DescriptorSetChain m_descriptorSet;
 
     struct TextureSlot
@@ -177,7 +186,7 @@ private:
         VulkanTexture*			m_texture;
         VulkanTextureSampler*	m_sampler;
     };
-    std::vector<TextureSlot> m_textureSlots;
+    std::vector<TextureSlot> m_textureSlots[num_ShaderType];
 
     struct UniformBufferSlot
     {
