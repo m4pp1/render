@@ -31,8 +31,6 @@ Mesh::Mesh(
     VertexBuffer* vertexBuffer,
     IndexBuffer* indexBuffer,
     unsigned int numIndices,
-    VertexShader* vertexShader,
-    PixelShader* pixelShader,
     AnimationSet* animationSet,
     Material* material,
     const Bounds& bounds,
@@ -41,8 +39,6 @@ Mesh::Mesh(
     ,   m_vertexBuffer(vertexBuffer)
     ,   m_indexBuffer(indexBuffer)
     ,   m_numIndices(numIndices)
-    ,   m_vertexShader(vertexShader)
-    ,   m_pixelShader(pixelShader)
     ,   m_animationSet(animationSet)
     ,   m_material(material)
     ,   m_bounds(bounds)
@@ -74,9 +70,6 @@ Mesh::~Mesh()
 
     MaterialManager::Free(m_material);
 
-    delete m_vertexShader;
-    delete m_pixelShader;
-
     delete m_vertexBuffer;
     delete m_indexBuffer;
 
@@ -87,7 +80,7 @@ Mesh::~Mesh()
 
 void Mesh::RebuildAllShaders(Device* device)
 {
-    #ifdef DEBUG_ALLOW_SHADER_REBUILD
+    /*#ifdef DEBUG_ALLOW_SHADER_REBUILD
     Log("Rebuilding shaders...\n");
     for(std::vector<Mesh*>::iterator iter = g_allMeshes.begin(); iter != g_allMeshes.end(); ++iter)
     {
@@ -97,7 +90,7 @@ void Mesh::RebuildAllShaders(Device* device)
             &mesh->m_vertexShader, 
             &mesh->m_pixelShader);
     }
-    #endif
+    #endif*/
 }
 
 void Mesh::DebugUpdate(float dt)
@@ -125,17 +118,13 @@ void Mesh::Render(Device* device, const ObjectRenderData& objectRenderData)
     device->SetObjectRenderData(objectRenderData);
     
     device->SetPipelineState(m_pipelineState);
-	//m_material->PreRender(device);
 
-    device->SetVertexShader(m_vertexShader);    // LEGACY
-    device->SetPixelShader(m_pixelShader);      // LEGACY
     device->SetVertexBuffer(m_vertexBuffer);
     device->SetIndexBuffer(m_indexBuffer);
-    device->SetMaterial(m_material);
-    device->SetTopology(Device::Topology_TriList);
-    device->DrawIndexed(m_numIndices, 0, 0);
 
-    //m_material->PostRender(device); // TODO: PopMaterial
+    device->SetMaterial(m_material);
+
+    device->DrawIndexed(m_numIndices, 0, 0);
 
     #ifdef MESH_DEBUG
     if (MeshDebug_RenderNormals)

@@ -409,8 +409,6 @@ void ImportPSK(const char* filename, const ResourceParams& params, SceneObject* 
         vertexBuffer,
         indexBuffer,
         numIndices,
-        vertexShader,
-        pixelShader,
         NULL,
         material,
         bounds,

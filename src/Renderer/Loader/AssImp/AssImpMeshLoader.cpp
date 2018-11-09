@@ -338,8 +338,6 @@ Mesh* AssImpLoadMesh(const struct aiMesh* mesh, const ResourceParams& params, co
         vertexBuffer,
         indexBuffer,
         numIndices,
-        vertexShader,
-        pixelShader,
         animSet,
         material,
         bounds,

@@ -25,8 +25,6 @@ public:
         VertexBuffer* vertexBuffer,
         IndexBuffer* indexBuffer,
         unsigned int numIndices,
-        VertexShader* vertexShader,     // LEGACY
-        PixelShader* pixelShader,       // LEGACY
         AnimationSet* animationSet,
         Material* material,
         const Bounds& bounds,
@@ -48,9 +46,6 @@ private:
     VertexBuffer* m_vertexBuffer;
     IndexBuffer* m_indexBuffer;
     unsigned int m_numIndices;
-
-    VertexShader* m_vertexShader;
-    PixelShader* m_pixelShader;
 
     AnimationSet* m_animationSet;
 
