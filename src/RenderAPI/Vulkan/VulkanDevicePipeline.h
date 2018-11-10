@@ -20,41 +20,38 @@ public:
         VkPipelineLayout vkPipelineLayout,
         VkRenderPass vkRenderPass,
         SwapChain* swapChain,
-        VulkanShaderCode* vertexCode,
-        VulkanShaderCode* fragmentCode,
-        const LightingConfig* overrideLightingConfig,
-        const VertexLayout* vertexLayout,
-        const Device::Topology topology,
-        const RasteriserStateSetup& rasterizationSetup,
-        const DepthStencilStateSetup& depthStencilSetup,
-        const BlendStateSetup& blendSetup)
+        const PipelineStateSetup& pipelineStateSetup)
     {
         VkShaderModule vertShaderModule;
         VkShaderModule fragShaderModule;
 
         std::vector<VkPipelineShaderStageCreateInfo> shaderStages;
-        PopulateShaderStages(shaderStages, vkLogicalDevice, vertexCode, fragmentCode, overrideLightingConfig, vertShaderModule, fragShaderModule);
+        PopulateShaderStages(shaderStages, vkLogicalDevice, 
+            (VulkanShaderCode*)pipelineStateSetup.m_vertexCode, 
+            (VulkanShaderCode*)pipelineStateSetup.m_fragmentCode,
+            pipelineStateSetup.m_overrideLightingConfig,
+            vertShaderModule, fragShaderModule);
 
         VkPipelineVertexInputStateCreateInfo vertexInputState = {};
-        PopulateVertexInputState(vertexInputState, vertexLayout);
+        PopulateVertexInputState(vertexInputState, (VulkanVertexLayout*)pipelineStateSetup.m_vertexLayout);
 
         VkPipelineInputAssemblyStateCreateInfo inputAssembly = {};
-        PopulateInputAssembly(inputAssembly, topology);
+        PopulateInputAssembly(inputAssembly, pipelineStateSetup.m_topology);
 
         VkPipelineViewportStateCreateInfo viewportState = {};
         PopulateViewportState(viewportState, swapChain);
 
         VkPipelineRasterizationStateCreateInfo rasterizationState = {};
-        PopulateRasterizationState(rasterizationState, rasterizationSetup);
+        PopulateRasterizationState(rasterizationState, pipelineStateSetup.m_rasterization);
 
         VkPipelineMultisampleStateCreateInfo multisampleState = {};
         PopulateMultisampleState(multisampleState);
 
         VkPipelineColorBlendStateCreateInfo colourBlendState = {};
-        PopulateColorBlend(colourBlendState, blendSetup);
+        PopulateColorBlend(colourBlendState, pipelineStateSetup.m_blend);
 
         VkPipelineDepthStencilStateCreateInfo depthStencilState = {};
-        PopulateDepthStencilState(depthStencilState, depthStencilSetup);
+        PopulateDepthStencilState(depthStencilState, pipelineStateSetup.m_depthStencil);
 
         std::vector<VkDynamicState> dynamicStateVector;
         PopulateDynamicState(dynamicStateVector);

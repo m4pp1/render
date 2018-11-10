@@ -247,20 +247,13 @@ Terrain::Terrain(Device* device, const char* heightMap)
     std::unique_ptr<VertexLayout> layout = std::unique_ptr<VertexLayout>(device->CreateLayout(layoutSetup, vertexShaderCode.get()));
     assert(layout->GetStructSize() == sizeof(Vertex));
 
-    RasteriserStateSetup rsSetup;
-    DepthStencilStateSetup dsSetup;
-    BlendStateSetup bsSetup;
-
-    m_pipeline = device->CreatePipelineState(
-        ResourceName("Landscape"),
+    PipelineStateSetup pipelineStateSetup(
         vertexShaderCode.get(),
         pixelShaderCode.get(),
-        nullptr,
         layout.get(),
-        Device::Topology_TriStrip,
-        rsSetup,
-        dsSetup,
-        bsSetup);
+        Device::Topology_TriStrip);
+
+    m_pipeline = device->CreatePipelineState(ResourceName("Landscape"), pipelineStateSetup);
 
     // vertex buffer
 #ifdef CPU_TERRAIN

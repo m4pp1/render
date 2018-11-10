@@ -15,8 +15,7 @@
 #include "RenderAPI/Base/Buffer/VertexLayoutSetup.h"
 #include "RenderAPI/Base/Material/Material.h"
 #include "RenderAPI/Base/Material/MaterialSlot.h"
-#include "RenderAPI/Base/State/DepthStencilState.h"
-#include "RenderAPI/Base/State/BlendState.h"
+#include "RenderAPI/Base/State/PipelineState.h"
 
 #include "contrib/assimp/include/mesh.h"
 #include "contrib/assimp/include/material.h"
@@ -298,9 +297,11 @@ Mesh* AssImpLoadMesh(const struct aiMesh* mesh, const ResourceParams& params, co
     std::string pipelineName = material->GetName();
     pipelineName.append("Pipeline"); // does this already have "Material" on the end?
 
-    RasteriserStateSetup rasteriserStateSetup;
-    DepthStencilStateSetup depthStencilStateSetup;
-    BlendStateSetup blendStateSetup;
+    PipelineStateSetup pipelineStateSetup(
+        vertexShaderCode.get(),
+        pixelShaderCode.get(),
+        layout.get(),
+        Device::Topology_TriList);
 
     int isTwoSided;
     CullMode cullMode;
@@ -308,27 +309,18 @@ Mesh* AssImpLoadMesh(const struct aiMesh* mesh, const ResourceParams& params, co
         cullMode = (isTwoSided != 0) ? CullMode_None : CullMode_Back;
     else
         cullMode = CullMode_None;
-    rasteriserStateSetup.m_cullMode = cullMode;
+    pipelineStateSetup.m_rasterization.m_cullMode = cullMode;
+
+    // no idea why cube has no backface culling
+    if (params.GetFlags() & ResourceParams::LoadFlags_ForceBackfaceCulling)
+        pipelineStateSetup.m_rasterization.m_cullMode = CullMode_Back;
 
     // TODO: this is quite strange
     // this should be being handled in something like ResourceParams::ApplyToMaterialSetup() eg. ApplyToPipelineSetup()
     if (params.GetFlags() & ResourceParams::LoadFlags_ForceTransparent)
-        blendStateSetup.AlphaBlend = true;
+        pipelineStateSetup.m_blend.AlphaBlend = true;
 
-    // no idea why cube has no backface culling
-    if (params.GetFlags() & ResourceParams::LoadFlags_ForceBackfaceCulling)
-        rasteriserStateSetup.m_cullMode = CullMode_Back;
-
-    PipelineState* pipelineState = device->CreatePipelineState(
-        pipelineName,
-        vertexShaderCode.get(),
-        pixelShaderCode.get(),
-        NULL, // MAT_TODO: ?
-        layout.get(),
-        Device::Topology::Topology_TriList,
-        rasteriserStateSetup,
-        depthStencilStateSetup,
-        blendStateSetup);
+    PipelineState* pipelineState = device->CreatePipelineState(pipelineName, pipelineStateSetup);
 
 #ifdef MESH_DEBUG
     MeshDebugData debugData;

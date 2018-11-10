@@ -30,6 +30,7 @@ class RasteriserState;
 class RasteriserStateSetup;
 class DepthStencilState;
 class DepthStencilStateSetup;
+class PipelineStateSetup;
 class PipelineState;
 class UnitSphere;
 class DeferredLighting;
@@ -178,16 +179,7 @@ public:
     DepthStencilState* CreateDepthStencilState(const ResourceName& debugName, const DepthStencilStateSetup& setup);
 
 	// TODO: material setup, multisample setup
-	PipelineState* CreatePipelineState(
-        const ResourceName& resourceName,
-		const ShaderCode* vertexCode,
-		const ShaderCode* fragmentCode,
-		const LightingConfig* overrideLightingConfig,
-		const VertexLayout* vertexLayout,
-		const Topology topology,
-		const RasteriserStateSetup& rasterization,
-		const DepthStencilStateSetup& depthStencil,
-		const BlendStateSetup& blend);
+    PipelineState* CreatePipelineState(const ResourceName& resourceName, const PipelineStateSetup& setup);
 
 	void RecompileShaders(VertexShader** vertexShaderRef, PixelShader** pixelShaderRef, LightingConfig* overrideLightingConfig = NULL);
 

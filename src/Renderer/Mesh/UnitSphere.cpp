@@ -199,16 +199,16 @@ UnitSphere::UnitSphere(
     m_vertexShader = device->CreateVertexShader(vertexShaderCode.get());
     m_pixelShader = device->CreatePixelShader(pixelShaderCode.get());
 #else
-    m_pipeline = device->CreatePipelineState(
-        ResourceName("UnitSphere"),
+    PipelineStateSetup pipelineStateSetup(
         vertexShaderCode.get(),
         pixelShaderCode.get(),
-        nullptr,
         layout.get(),
-        Device::Topology_TriStrip,
-        rsSetup,
-        dsSetup,
-        bsSetup);
+        Device::Topology_TriStrip);
+    pipelineStateSetup.m_rasterization = rsSetup;
+    pipelineStateSetup.m_depthStencil = dsSetup;
+    pipelineStateSetup.m_blend = bsSetup;
+
+    m_pipeline = device->CreatePipelineState(ResourceName("UnitSphere"), pipelineStateSetup);
 #endif
 
     m_vertexBuffer = device->CreateVertexBuffer(ResourceName("sphereVB"), vertices, (UINT)numVertexBytes, (UINT)numVertices, layout.get(), false);

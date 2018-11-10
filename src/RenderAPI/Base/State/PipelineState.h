@@ -1,11 +1,40 @@
 #pragma once
 #include "stdafx.h"
-// include some helpers
-// probably Pipeline should be initialised with a PipelineStateSetup
-// this would make it less tedious to create a pipeline with default states
+#include "RenderAPI/Device.h" // DEP_TODO: for Topology
 #include "RenderAPI/Base/State/RasteriserState.h"
 #include "RenderAPI/Base/State/DepthStencilState.h"
 #include "RenderAPI/Base/State/BlendState.h"
+
+class PipelineStateSetup
+{
+public:
+    friend class DX11PipelineState;
+    friend class VulkanPipelineState;
+
+    PipelineStateSetup(
+        const ShaderCode* vertexCode,
+        const ShaderCode* fragmentCode,
+        const VertexLayout* vertexLayout,
+        const Device::Topology topology)
+        : m_vertexCode(vertexCode)
+        , m_fragmentCode(fragmentCode)
+        , m_vertexLayout(vertexLayout)
+        , m_topology(topology)
+    {
+    }
+
+    const LightingConfig*   m_overrideLightingConfig;
+    RasteriserStateSetup    m_rasterization;
+    DepthStencilStateSetup  m_depthStencil;
+    BlendStateSetup         m_blend;
+
+private:
+    const ShaderCode*       m_vertexCode;
+    const ShaderCode*       m_fragmentCode;
+    const VertexLayout*     m_vertexLayout;
+    const Device::Topology  m_topology;
+};
+
 
 class PipelineState
 {

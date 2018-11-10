@@ -131,27 +131,17 @@ namespace Text
         }
 
         // pipeline
-
-        BlendStateSetup blendStateSetup;
-        blendStateSetup.AlphaBlend = TRUE;
-        /*g_blendState = device->CreateBlendState(ResourceName("textBS"), blendStateSetup);*/
-
-        DepthStencilStateSetup dsStateSetup;
-        dsStateSetup.m_depthTest = dsStateSetup.m_depthWrite = false;
-        /*g_depthStencilState = device->CreateDepthStencilState(ResourceName("textDSS"), dsStateSetup);*/
-
-        RasteriserStateSetup rasteriserStateSetup;
-        /*g_rasteriserState = device->CreateRasteriserState(ResourceName("textRS"), rasteriserStateSetup);*/
-        g_pipelineState = device->CreatePipelineState(
-            materialSetup.m_name,
+        PipelineStateSetup pipelineStateSetup(
             vertexShaderCode.get(),
             pixelShaderCode.get(),
-            NULL,
             layout.get(),
-            Device::Topology_TriList,
-            rasteriserStateSetup,
-            dsStateSetup,
-            blendStateSetup);
+            Device::Topology_TriList);
+
+        pipelineStateSetup.m_blend.AlphaBlend = TRUE;
+        pipelineStateSetup.m_depthStencil.m_depthTest = FALSE;
+        pipelineStateSetup.m_depthStencil.m_depthWrite = FALSE;
+
+        g_pipelineState = device->CreatePipelineState(materialSetup.m_name, pipelineStateSetup);
     }
 
     void Done()

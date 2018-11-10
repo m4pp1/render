@@ -5,14 +5,7 @@
 
 PipelineState* Device::CreatePipelineState(
     const ResourceName& resourceName,
-    const ShaderCode* vertexCode,
-	const ShaderCode* fragmentCode,
-	const LightingConfig* overrideLightingConfig,
-	const VertexLayout* vertexLayout,
-	const Topology topology,
-	const RasteriserStateSetup& rasterization,
-	const DepthStencilStateSetup& depthStencil,
-	const BlendStateSetup& blend)
+    const PipelineStateSetup& pipelineStateSetup)
 {
 	return new VulkanPipelineState(
 		gVulkan.GetVkDevice(),
@@ -20,12 +13,7 @@ PipelineState* Device::CreatePipelineState(
         gVulkan.m_globalPipelineLayout,
 		gVulkan.m_renderPass,
 		&gVulkan.m_swapChain,
-		(VulkanShaderCode*)vertexCode, (VulkanShaderCode*)fragmentCode, overrideLightingConfig,
-        vertexLayout,
-		topology,
-		rasterization,
-		depthStencil,
-		blend);
+        pipelineStateSetup);
 }
 
 void Device::SetPipelineState(PipelineState* pipelineState)

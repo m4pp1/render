@@ -13,9 +13,7 @@
 #include "RenderAPI/Base/Material/MaterialSetup.h"
 #include "RenderAPI/Base/Material/MaterialSlot.h"
 #include "RenderAPI/Base/Material/Material.h"
-#include "RenderAPI/Base/State/DepthStencilState.h"
-#include "RenderAPI/Base/State/BlendState.h"
-#include "RenderAPI/Base/State/RasteriserState.h"
+#include "RenderAPI/Base/State/PipelineState.h"
 #include "RenderAPI/Device.h"
 #include "System/FileSystem.h"
 #include "System/Log.h"
@@ -381,21 +379,14 @@ void ImportPSK(const char* filename, const ResourceParams& params, SceneObject* 
         }
     }
 
-    RasteriserStateSetup rasteriserStateSetup;
-    DepthStencilStateSetup depthStencilStateSetup;
-    BlendStateSetup blendStateSetup;
-    rasteriserStateSetup.m_cullMode = CullMode_None;
-
-    PipelineState* pipelineState = device->CreatePipelineState(
-        ResourceName(filename),
+    PipelineStateSetup pipelineStateSetup(
         vertexShaderCode.get(),
         pixelShaderCode.get(),
-        NULL, // MAT_TODO: ?
         layout.get(),
-        Device::Topology::Topology_TriList,
-        rasteriserStateSetup,
-        depthStencilStateSetup,
-        blendStateSetup);
+        Device::Topology::Topology_TriList);
+    pipelineStateSetup.m_rasterization.m_cullMode = CullMode_None;
+
+    PipelineState* pipelineState = device->CreatePipelineState(ResourceName(filename), pipelineStateSetup);
 
     #ifdef MESH_DEBUG
     MeshDebugData debugData;

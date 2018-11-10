@@ -107,7 +107,7 @@ quirks
   need one buffer
 - fix skybox: isn't locked to camera
 - clean all the gunk out of Landscape when i'm done
-- we should have a PipelineStateSetup
+> we should have a PipelineStateSetup
 - something about MaterialManager vs calling CreateMaterial directly
   - either we remove CreateMaterial() from public interface
   - or we remove MaterialManager from it
@@ -115,7 +115,7 @@ quirks
 - [todod] MaterialSetup ctor should take name to force you to set it?
 - any TERRAIN_TODO:
   - scale down target: temp render target & full screen pass
-  - CPU_BLEND depends on CPU_TERRAIN
+  x CPU_BLEND depends on CPU_TERRAIN
   - none of the tweak stuff works (i assume!), 
     plus we don't set clipPlane (used by reflection render?)
 - group all the copies into some buffer << not sure what this meant. definitely heavy tempCommandBuffer flushing is poor
