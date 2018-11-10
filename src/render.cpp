@@ -298,6 +298,13 @@ int APIENTRY wWinMain(_In_ HINSTANCE hInstance,
     // Initialize global strings
     LoadStringW(hInstance, IDS_APP_TITLE, szTitle, MAX_LOADSTRING);
     LoadStringW(hInstance, IDC_RENDER, szWindowClass, MAX_LOADSTRING);
+
+#ifdef VULKAN
+    wcscat_s(szTitle, L" - Vulkan");
+#else
+    wcscat_s(szTitle, L" - DX11");
+#endif
+
     MyRegisterClass(hInstance);
 
     // Perform application initialization:
