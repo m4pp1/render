@@ -179,14 +179,6 @@ Terrain::Terrain(Device* device, const char* heightMap)
     normalTextureSetup.m_forceLinear = true;
     materialSetup.SetTexture(ShaderType_Frag, normalTextureSetup);//m_normalTextureArray = TextureManager::Load(normalTextureSetup, &normalTextureLoadResult);
 
-    // samplers
-    //TextureSamplerSetup samplerSetup;
-    //m_blendSampler = device->CreateTextureSampler(samplerSetup);
-    //
-    //samplerSetup.m_uAddressing = TextureSamplerSetup::Addressing_Clamp;
-    //samplerSetup.m_vAddressing = TextureSamplerSetup::Addressing_Clamp;
-    //m_heightMapSampler = device->CreateTextureSampler(samplerSetup);
-
     // these aren't setup yet, not ideal
     materialSetup.AddConstantBuffer(4, ShaderType_Vert, &m_vertexCBCopy, sizeof(m_vertexCBCopy));
     materialSetup.AddConstantBuffer(4, ShaderType_Frag, &m_pixelCBCopy, sizeof(m_pixelCBCopy));
@@ -255,8 +247,6 @@ Terrain::Terrain(Device* device, const char* heightMap)
     std::unique_ptr<VertexLayout> layout = std::unique_ptr<VertexLayout>(device->CreateLayout(layoutSetup, vertexShaderCode.get()));
     assert(layout->GetStructSize() == sizeof(Vertex));
 
-    //m_vertexShader = device->CreateVertexShader(vertexShaderCode.get());
-    //m_pixelShader = device->CreatePixelShader(pixelShaderCode.get());
     RasteriserStateSetup rsSetup;
     DepthStencilStateSetup dsSetup;
     BlendStateSetup bsSetup;
@@ -507,38 +497,16 @@ Terrain::Terrain(Device* device, const char* heightMap)
 Terrain::~Terrain()
 {
     delete m_pipeline;
-    MaterialManager::Free(m_material); // MAT_TODO: tbh this is weird
-
-    //TextureManager::Free(m_blendTextureArray);
-    //TextureManager::Free(m_normalTextureArray);
-
-    //TextureManager::Free(m_heightTexture);
-    //TextureManager::Free(m_noise);
-    //delete m_heightMapSampler;
+    MaterialManager::Free(m_material);
 
     delete m_vertexBuffer;
     delete m_indexBuffer;
-
-    //delete m_vertexShader;
-    //delete m_pixelShader;
-    
-    //delete m_vertexConstantBuffer;
-    //delete m_pixelConstantBuffer;
 }
 
 void Terrain::RebuildPixelConstantBuffer()
 {
     Device* device = Device::Get();
 
-#if 0
-    VertexCB* vcb = (VertexCB*)device->Map(m_vertexConstantBuffer);
-    memcpy(vcb, &m_vertexCBCopy, sizeof(m_vertexCBCopy));
-    device->Unmap(m_vertexConstantBuffer);
-
-    PixelCB* pcb = (PixelCB*)device->Map(m_pixelConstantBuffer);
-    memcpy(pcb, &m_pixelCBCopy, sizeof(m_pixelCBCopy));
-    device->Unmap(m_pixelConstantBuffer);
-#else
     VertexCB* vcb = (VertexCB*)device->Map(m_material, ShaderType_Vert, 4);
     memcpy(vcb, &m_vertexCBCopy, sizeof(m_vertexCBCopy));
     device->Unmap(m_material, ShaderType_Vert, 4);
@@ -546,7 +514,6 @@ void Terrain::RebuildPixelConstantBuffer()
     VertexCB* pcb = (VertexCB*)device->Map(m_material, ShaderType_Frag, 4);
     memcpy(pcb, &m_pixelCBCopy, sizeof(m_pixelCBCopy));
     device->Unmap(m_material, ShaderType_Frag, 4);
-#endif
 }
 
 void Terrain::Render(Device* device, const DirectX::XMMATRIX& matrix, const DirectX::XMFLOAT4* clipPlane) const
@@ -557,12 +524,6 @@ void Terrain::Render(Device* device, const DirectX::XMMATRIX& matrix, const Dire
 
     device->SetPipelineState(m_pipeline);
     device->SetMaterial(m_material);
-
-    //device->SetVertexShaderResource(0, m_heightTexture, m_heightMapSampler);
-    //
-    //device->SetPixelShaderResource(0, m_blendTextureArray, m_blendSampler);
-    //device->SetPixelShaderResource(1, m_normalTextureArray, m_blendSampler);
-    //device->SetPixelShaderResource(2, m_noise, m_blendSampler);
 
     // TERRAIN_TODO: fix me (somehow!?)
     // >> clunky: CLIPPING
@@ -575,16 +536,9 @@ void Terrain::Render(Device* device, const DirectX::XMMATRIX& matrix, const Dire
     //device->Unmap(m_vertexConstantBuffer);
     // <<
 
-    //device->SetVertexConstantBuffer(Device::VertexConstantBufferID_PostProcess, m_vertexConstantBuffer);
-    //device->SetPixelConstantBuffer(Device::PixelConstantBufferID_PostProcess, m_pixelConstantBuffer);
-
-    //device->SetVertexShader(m_vertexShader);
-    //device->SetPixelShader(m_pixelShader);
-
     device->SetVertexBuffer(m_vertexBuffer);
     device->SetIndexBuffer(m_indexBuffer);
 
-    //device->SetTopology(Device::Topology_TriStrip);
     device->DrawIndexed((UINT)m_numIndices, 0, 0);
 }
 
