@@ -8,6 +8,7 @@ struct TextureSetup
         , m_forceLinear(false)
         , m_forceWICLoader(false)
         , m_stripPath(false)
+        , m_allowMapRead(false)
     {
     }
 
@@ -19,6 +20,7 @@ struct TextureSetup
     bool        m_forceLinear;      // set this for normal maps (otherwise, if USE_SRGB is defined, we will load as SRGB texture)
     bool        m_forceWICLoader;   // hack for witcher exporter, which exports as png files but with dds extension
     bool        m_stripPath;
+    bool        m_allowMapRead;
 
     std::string m_name;
     std::vector<std::string> m_filenames;

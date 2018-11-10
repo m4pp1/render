@@ -29,7 +29,7 @@ Texture* Device::CreateTexture(const TextureSetup& setup, int* loadResult)
         flags = (VkImageCreateFlagBits)0;
 
 	Image image;
-	image.InitFromFile(&gVulkan.m_logicalDevice, gVulkan.m_tempCommandBuffer, unpathedFilenames, flags);
+	image.InitFromFile(&gVulkan.m_logicalDevice, gVulkan.m_tempCommandBuffer, unpathedFilenames, flags, setup.m_allowMapRead);
 
 	return new VulkanTexture(image, setup.m_name, image.m_width, image.m_height, setup.m_isCubeMap ? Texture::CubeMap : Texture::Texture2D, (int)setup.m_filenames.size(), false);
 }

@@ -7,7 +7,7 @@
 #define STB_IMAGE_IMPLEMENTATION // effectively: produce code, not just prototypes
 #include "contrib/stb/stb_image.h"
 
-void Image::InitFromFile(LogicalDevice* logicalDevice, CommandBuffer* commandBuffer, std::vector<std::string> filenames, VkImageCreateFlags flags)
+void Image::InitFromFile(LogicalDevice* logicalDevice, CommandBuffer* commandBuffer, std::vector<std::string> filenames, VkImageCreateFlags flags, bool allowRead)
 {
 	VkDevice vkLogicalDevice = logicalDevice->GetDevice();
 	Queue* queue = logicalDevice->GetQueue();
@@ -77,15 +77,18 @@ void Image::InitFromFile(LogicalDevice* logicalDevice, CommandBuffer* commandBuf
         stbi_image_free(pixels[0]);
 
 	// create vkImage
+    uint32_t usageFlags = VK_IMAGE_USAGE_TRANSFER_DST_BIT | VK_IMAGE_USAGE_SAMPLED_BIT;
+    if (allowRead)
+        usageFlags |= VK_IMAGE_USAGE_TRANSFER_SRC_BIT;
 	Init(
 		logicalDevice, 
 		texWidth, 
 		texHeight, 
         (uint32_t)pixels.size(),
 		VK_FORMAT_R8G8B8A8_UNORM, // TODO: support some more formats
-        VK_IMAGE_TILING_OPTIMAL,
+        VK_IMAGE_TILING_OPTIMAL, // we could use TextureSetup.m_forceLinear here to force VK_IMAGE_TILING_LINEAR
         flags,
-        VkImageUsageFlagBits(/*TEMP>>*/VK_IMAGE_USAGE_TRANSFER_SRC_BIT | /*TEMP<<*/VK_IMAGE_USAGE_TRANSFER_DST_BIT | VK_IMAGE_USAGE_SAMPLED_BIT)); // is a target and will also be sampled)
+        VkImageUsageFlagBits(usageFlags)); // is a target and will also be sampled)
 
 	// transition image to optimal layout for a destination
 	{
