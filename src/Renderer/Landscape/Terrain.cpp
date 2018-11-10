@@ -27,6 +27,7 @@
 // slooooow!
 //#define LANDSCAPE_NORMAL_MAPS
 //#define DOWNSCALE_TEXTURE
+#define MAP_WITHOUT_STAGING
 
 #ifdef DOWNSCALE_TEXTURE
 int Terrain::m_subDiv = 1024;
@@ -44,20 +45,27 @@ public:
         : m_device(device)
         , m_subDiv(subDiv)
     {
+        #ifdef MAP_WITHOUT_STAGING
+        m_staging = texture;
+        #else
         m_staging = device->CreateStagingTextureToRead(texture);
         m_device->CopyTexture(texture, m_staging);
+        #endif
 
         UINT depthPitch;
         m_bytes = (BYTE*)m_device->Map(m_staging, 0, true, false, &m_rowPitch, &depthPitch);
 
-#if 0
+        #if 0
         WriteTGA("plap.tga", m_bytes, texture->GetWidth(), texture->GetHeight(), 32);
-#endif
+        #endif
     }
     ~LandscapeSampler()
     {
         m_device->Unmap(m_staging, 0);
+        #ifdef MAP_WITHOUT_STAGING
+        #else
         delete m_staging;
+        #endif
     }
 
     float Sample(float u, float v)

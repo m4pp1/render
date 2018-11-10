@@ -9,9 +9,10 @@
 class VulkanTexture : public Texture
 {
 public:
-	VulkanTexture(const Image& image, const std::string& name, UINT width, UINT height, Type type, int layerCount, bool needsImageView)
+	VulkanTexture(const Image& image, const std::string& name, UINT width, UINT height, Type type, int layerCount, bool isExclusivelyStagingTexture)
 		: Texture(name, width, height, type)
 		, m_image(image)
+        , m_isExclusivelyStagingTexture(isExclusivelyStagingTexture)
 	{
         VkImageViewType vkImageType;
         switch (type)
@@ -29,10 +30,10 @@ public:
             assert(false);
         }
 
-        if (needsImageView)
-            m_imageView.Init(gVulkan.GetVkDevice(), m_image.vkImage, vkImageType, image.m_format, VK_IMAGE_ASPECT_COLOR_BIT, layerCount);
-        else
+        if (isExclusivelyStagingTexture)
             m_imageView.vkImageView = nullptr;
+        else
+            m_imageView.Init(gVulkan.GetVkDevice(), m_image.vkImage, vkImageType, image.m_format, VK_IMAGE_ASPECT_COLOR_BIT, layerCount);
 	}
 	~VulkanTexture()
 	{
@@ -43,21 +44,32 @@ public:
         m_image.Done(&gVulkan.m_logicalDevice);
 	}
 
-    // if this is being done frequently, you may want to cache the staging buffer
+    // - if this is being done frequently, you may want to cache the staging buffer
+    // - slightly suprised this works on non-staging buffers, either the image to buffer handles converting it to VK_IMAGE_TILING_LINEAR 
+    //   or VK_IMAGE_TILING_OPTIMAL doesn't differ for me
     void* MapRead(LogicalDevice* logicalDevice, CommandBuffer* commandBuffer, Queue* queue, UINT* rowPitch, UINT* depthPitch)
     {
+        void* returnBuffer = nullptr;
+
         // transition the image for reading
         {
             CommandBufferBlock cmdBlock(commandBuffer, queue);
+
+            VkImageLayout srcLayout;
+            if (m_isExclusivelyStagingTexture)
+                srcLayout = VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL;
+            else
+                srcLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
 
             m_image.TransitionImageLayout(
                 cmdBlock.Get(),
                 m_image.m_layers,
                 m_image.m_format,
-                VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL,
+                srcLayout, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL,
                 VK_IMAGE_ASPECT_COLOR_BIT);
         }
 
+        // copy the image to our staging buffer
         {
             CommandBufferBlock cmdBlock(commandBuffer, queue);
 
@@ -75,11 +87,26 @@ public:
                 m_image.vkImage,
                 VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL,
                 m_staging.vkBuffer,
-                1,//VK_IMAGE_USAGE_TRANSFER_DST_BIT,
+                1,
                 &bufferImageCopy);
 
-            return m_staging.Map(logicalDevice->GetDevice(), 0, m_image.m_size);
+            returnBuffer = m_staging.Map(logicalDevice->GetDevice(), 0, m_image.m_size);
         }
+
+        // transition back to shader_read
+        if (m_isExclusivelyStagingTexture == false)
+        {
+            CommandBufferBlock cmdBlock(commandBuffer, queue);
+
+            m_image.TransitionImageLayout(
+                cmdBlock.Get(),
+                m_image.m_layers,
+                m_image.m_format,
+                VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,
+                VK_IMAGE_ASPECT_COLOR_BIT);
+        }
+
+        return returnBuffer;
     }
 
     void Unmap(LogicalDevice* logicalDevice)
@@ -90,6 +117,7 @@ public:
 
 	Image m_image;
 	ImageView m_imageView;
+    bool m_isExclusivelyStagingTexture;
     Buffer m_staging;
 };
 
