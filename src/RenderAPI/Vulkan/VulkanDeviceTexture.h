@@ -183,8 +183,7 @@ class VulkanTextureSampler : public TextureSampler
 public:
 	VulkanTextureSampler(const TextureSamplerSetup& samplerSetup)
 	{
-		// TODO: use the samplerSetup!
-		m_imageSampler.Init(gVulkan.GetVkDevice());
+		m_imageSampler.Init(gVulkan.GetVkDevice(), samplerSetup);
 	}
 	~VulkanTextureSampler()
 	{

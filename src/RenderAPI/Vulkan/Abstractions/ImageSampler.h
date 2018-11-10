@@ -10,15 +10,15 @@
 struct ImageSampler
 {
 	// additional params to follow, will just stick with defaults for now
-	void Init(VkDevice vkLogicalDevice)
+    void Init(VkDevice vkLogicalDevice, const TextureSamplerSetup& samplerSetup)
 	{
 		VkSamplerCreateInfo samplerInfo = {};
 		samplerInfo.sType = VK_STRUCTURE_TYPE_SAMPLER_CREATE_INFO;
-		samplerInfo.magFilter = VK_FILTER_LINEAR;	// how to interpolate magnified texels (more fragments than textures), ie. by oversampling (alt: VK_FILTER_NEAREST)
-		samplerInfo.minFilter = VK_FILTER_LINEAR;	// how to interpolate minified texels, ie. by undersampling
+		samplerInfo.magFilter = samplerSetup.m_interpolate ? VK_FILTER_LINEAR : VK_FILTER_NEAREST;	// how to interpolate magnified texels (more fragments than textures), ie. by oversampling (alt: VK_FILTER_NEAREST)
+		samplerInfo.minFilter = samplerSetup.m_interpolate ? VK_FILTER_LINEAR : VK_FILTER_NEAREST;	// how to interpolate minified texels, ie. by undersampling
 
-		samplerInfo.addressModeU = VK_SAMPLER_ADDRESS_MODE_REPEAT;
-		samplerInfo.addressModeV = VK_SAMPLER_ADDRESS_MODE_REPEAT;
+		samplerInfo.addressModeU = ConvertToVk(samplerSetup.m_uAddressing);
+		samplerInfo.addressModeV = ConvertToVk(samplerSetup.m_vAddressing);
 		samplerInfo.addressModeW = VK_SAMPLER_ADDRESS_MODE_REPEAT;
 
 		samplerInfo.anisotropyEnable = VK_TRUE;	// enable anisotropic filtering (for when we have more texels than fragments)
@@ -31,7 +31,7 @@ struct ImageSampler
 		samplerInfo.compareEnable = VK_FALSE; // useful in shadow maps
 		samplerInfo.compareOp = VK_COMPARE_OP_ALWAYS;
 
-		samplerInfo.mipmapMode = VK_SAMPLER_MIPMAP_MODE_LINEAR;
+		samplerInfo.mipmapMode = samplerSetup.m_interpolate ? VK_SAMPLER_MIPMAP_MODE_LINEAR : VK_SAMPLER_MIPMAP_MODE_NEAREST;
 		samplerInfo.mipLodBias = 0.0f;
 		samplerInfo.minLod = 0.0f;
 		samplerInfo.maxLod = 0.0f;
@@ -43,6 +43,21 @@ struct ImageSampler
 	{
 		vkDestroySampler(vkLogicalDevice, m_vkSampler, nullptr);
 	}
+
+    VkSamplerAddressMode ConvertToVk(TextureSamplerSetup::Addressing addressing)
+    {
+        switch (addressing)
+        {
+        case TextureSamplerSetup::Addressing::Addressing_Wrap:
+            return VK_SAMPLER_ADDRESS_MODE_REPEAT;
+        case TextureSamplerSetup::Addressing::Addressing_Clamp:
+            return VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE;
+        case TextureSamplerSetup::Addressing::Addressing_Mirror:
+            return VK_SAMPLER_ADDRESS_MODE_MIRRORED_REPEAT;
+        }
+        assert(false);
+        return VK_SAMPLER_ADDRESS_MODE_REPEAT;
+    }
 
 	VkSampler m_vkSampler;
 };
