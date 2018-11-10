@@ -28,8 +28,8 @@ public:
         return 0;
     }
 
-    VulkanMaterial(MaterialSetup& setup) // TODO: rename setup to materialSetup
-        : Material(setup)
+    VulkanMaterial(MaterialSetup& materialSetup)
+        : Material(materialSetup)
     {
         LogicalDevice& logicalDevice = gVulkan.m_logicalDevice;
         VkDevice vkLogicalDevice = gVulkan.GetVkDevice();
@@ -37,11 +37,11 @@ public:
 
         m_descriptorSet.Init(vkLogicalDevice, gVulkan.m_descriptorSetLayout[Vulkan::DescriptorSet_Material].Get(), gVulkan.m_descriptorPool[Vulkan::DescriptorSet_Material].Get(), numSwapIndex);
 
-        m_uniformSlots.resize(setup.m_constantBufferSetup.size());
+        m_uniformSlots.resize(materialSetup.m_constantBufferSetup.size());
 
-        for (int i = 0; i < setup.m_constantBufferSetup.size(); ++i)
+        for (int i = 0; i < materialSetup.m_constantBufferSetup.size(); ++i)
         {
-            const ConstantBufferSetup& cbSetup = setup.m_constantBufferSetup[i];
+            const ConstantBufferSetup& cbSetup = materialSetup.m_constantBufferSetup[i];
             UniformBufferSlot& ubSlot = m_uniformSlots[i];
 
             ubSlot.m_id = cbSetup.m_bufferID + OffsetForShaderType(cbSetup.m_shaderType);
@@ -55,9 +55,9 @@ public:
 
         // load textures (once!)
         std::vector<ResolvedTexture> resolvedTextures[num_ShaderType];
-        LoadTextureArray(setup, ShaderType_Vert, setup.m_vertTextures, Vulkan::MaxMaterialSamplers_Vert, resolvedTextures[ShaderType_Vert]);
-        LoadTextureArray(setup, ShaderType_Frag, setup.m_fragTextures, Vulkan::MaxMaterialSamplers_Frag, resolvedTextures[ShaderType_Frag]);
-        SetTextures(setup, resolvedTextures);
+        LoadTextureArray(materialSetup, ShaderType_Vert, materialSetup.m_vertTextures, Vulkan::MaxMaterialSamplers_Vert, resolvedTextures[ShaderType_Vert]);
+        LoadTextureArray(materialSetup, ShaderType_Frag, materialSetup.m_fragTextures, Vulkan::MaxMaterialSamplers_Frag, resolvedTextures[ShaderType_Frag]);
+        SetTextures(materialSetup, resolvedTextures);
 
         for (size_t swapIndex = 0; swapIndex < numSwapIndex; ++swapIndex)
         {
@@ -65,15 +65,15 @@ public:
             DescriptorSetChain::DescriptorWrites descriptorWrites(m_descriptorSet.Get(swapIndex));
 
             // textures first: the TextureLoaded() callback may update the uniform buffers
-            for (size_t textureSlotID = 0; textureSlotID < setup.m_vertTextures.size(); ++textureSlotID)
-                WriteTexture(ShaderType_Vert, setup.m_vertTextures[textureSlotID], textureSlotID, Vulkan::MaterialDescriptorSetBinding_FirstVertMaterialSlotTexture, descriptorWrites);
+            for (size_t textureSlotID = 0; textureSlotID < materialSetup.m_vertTextures.size(); ++textureSlotID)
+                WriteTexture(ShaderType_Vert, materialSetup.m_vertTextures[textureSlotID], textureSlotID, Vulkan::MaterialDescriptorSetBinding_FirstVertMaterialSlotTexture, descriptorWrites);
 
-            for(size_t textureSlotID = 0; textureSlotID < setup.m_fragTextures.size(); ++textureSlotID)
-                WriteTexture(ShaderType_Frag, setup.m_fragTextures[textureSlotID], textureSlotID, Vulkan::MaterialDescriptorSetBinding_FirstFragMaterialSlotTexture, descriptorWrites);
+            for(size_t textureSlotID = 0; textureSlotID < materialSetup.m_fragTextures.size(); ++textureSlotID)
+                WriteTexture(ShaderType_Frag, materialSetup.m_fragTextures[textureSlotID], textureSlotID, Vulkan::MaterialDescriptorSetBinding_FirstFragMaterialSlotTexture, descriptorWrites);
 
-            for (int i = 0; i < setup.m_constantBufferSetup.size(); ++i)
+            for (int i = 0; i < materialSetup.m_constantBufferSetup.size(); ++i)
             {
-                const ConstantBufferSetup& cbSetup = setup.m_constantBufferSetup[i];
+                const ConstantBufferSetup& cbSetup = materialSetup.m_constantBufferSetup[i];
                 UniformBufferSlot& ubSlot = m_uniformSlots[i];
 
                 ubSlot.m_chain.UpdateRaw(&logicalDevice, gVulkan.m_tempCommandBuffer, cbSetup.m_bytes, swapIndex); // TODO: it's insane to flush the temp command buffer in an inner loop

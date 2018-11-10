@@ -9,23 +9,23 @@
 class DX11Material : public Material
 {
 public:
-    DX11Material(Device* device, MaterialSetup& matSetup)
-        : Material(matSetup)
+    DX11Material(Device* device, MaterialSetup& materialSetup)
+        : Material(materialSetup)
     {
         memset(m_constantBuffer, 0, sizeof(m_constantBuffer));
 
         // textures first: the TextureLoaded() callback may update the uniform buffers
         std::vector<ResolvedTexture> resolvedTextures[num_ShaderType];
-        LoadTextureArray(ShaderType_Vert, matSetup, matSetup.m_vertTextures, resolvedTextures[ShaderType_Vert]);
-        LoadTextureArray(ShaderType_Frag, matSetup, matSetup.m_fragTextures, resolvedTextures[ShaderType_Frag]);
-        SetTextures(matSetup, resolvedTextures);
+        LoadTextureArray(ShaderType_Vert, materialSetup, materialSetup.m_vertTextures, resolvedTextures[ShaderType_Vert]);
+        LoadTextureArray(ShaderType_Frag, materialSetup, materialSetup.m_fragTextures, resolvedTextures[ShaderType_Frag]);
+        SetTextures(materialSetup, resolvedTextures);
 
         // now the constant buffers
-        for (std::vector<ConstantBufferSetup>::const_iterator iter = matSetup.m_constantBufferSetup.begin(); iter != matSetup.m_constantBufferSetup.end(); ++iter)
+        for (std::vector<ConstantBufferSetup>::const_iterator iter = materialSetup.m_constantBufferSetup.begin(); iter != materialSetup.m_constantBufferSetup.end(); ++iter)
         {
             const ConstantBufferSetup& cbSetup = *iter;
 
-            std::string resName(matSetup.m_name);
+            std::string resName(materialSetup.m_name);
 
             switch (cbSetup.m_shaderType)
             {
@@ -105,17 +105,17 @@ public:
             device->SetPixelShaderResource(slotData.m_materialSlotID, slotData.m_texture, slotData.m_sampler);
     }
 
-    void LoadTextureArray(const ShaderType shaderType, MaterialSetup& matSetup, const std::vector<MaterialTextureSetup>& texSetupVec, std::vector<ResolvedTexture>& resolvedTextures)
+    void LoadTextureArray(const ShaderType shaderType, MaterialSetup& materialSetup, const std::vector<MaterialTextureSetup>& textureSetupVec, std::vector<ResolvedTexture>& resolvedTextures)
     {
-        unsigned int requiredSlots = matSetup.GetRequiredSlots(shaderType);
+        unsigned int requiredSlots = materialSetup.GetRequiredSlots(shaderType);
 
         if (requiredSlots > 0)
         {
             resolvedTextures.resize(requiredSlots);
             memset(resolvedTextures.data(), 0, resolvedTextures.size() * sizeof(resolvedTextures[0]));
 
-            for (const MaterialTextureSetup& texSetup : texSetupVec)
-                LoadTexture(shaderType, matSetup, texSetup, resolvedTextures);
+            for (const MaterialTextureSetup& texSetup : textureSetupVec)
+                LoadTexture(shaderType, materialSetup, texSetup, resolvedTextures);
         }
     }
 
