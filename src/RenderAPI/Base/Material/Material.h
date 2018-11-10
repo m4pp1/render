@@ -32,8 +32,8 @@ public:
 
     const std::string&          GetName() const { return m_name; }
 
-	bool						HasMaterialSlot(const int materialSlotID) const;
-    bool                        GetUVChannelForMaterialSlotID(const int materialSlotID, unsigned int& uvChannel) const;
+	bool						HasMaterialSlot(ShaderType shaderType, const int materialSlotID) const;
+    bool                        GetUVChannelForMaterialSlotID(ShaderType shaderType, const int materialSlotID, unsigned int& uvChannel) const;
     Texture*                    GetTexture(ShaderType shaderType, const int materialSlotID);
 
 	/*
@@ -61,7 +61,7 @@ protected:
         Texture*                        m_texture;
     };
 
-    void                        SetTextures(MaterialSetup& materialSetup, const std::vector<ResolvedTexture>* shaderTextures);
+    void                        SetTextures(MaterialSetup& materialSetup, const std::vector<ResolvedTexture>* resolvedShaderTextures);
 
     void                        AddRef();
     ULONG                       Release();
@@ -71,8 +71,18 @@ private:
     ULONG                       m_refCount;
 	SceneRenderPass				m_sceneRenderPass;
 
-    std::vector<int>            m_materialSlotToUVChannel;
-    std::vector<Texture*>       m_textures[num_ShaderType];
+    struct TextureSlot
+    {
+        TextureSlot()
+            : m_texture(NULL)
+            , m_uvChannel(-1)
+        {
+        }
+
+        Texture*                m_texture;
+        unsigned int            m_uvChannel;
+    };
+    std::vector<TextureSlot>    m_textureSlots[num_ShaderType];
 
     /*enum RasteriserOptions
     {

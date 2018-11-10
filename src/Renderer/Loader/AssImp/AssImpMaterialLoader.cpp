@@ -176,7 +176,7 @@ Material* AssImpLoadMaterial(aiMaterial* data, const std::string& name, const Re
                     #endif
                     
 					//LEGACY:material->SetMaterialSlotData(materialSlotID, textureSetup);
-                    materialSetup.SetTexture(textureSetup);
+                    materialSetup.SetTexture(ShaderType_Frag, textureSetup);
 				}
             }
             else if (data->GetTextureCount(texType))
@@ -220,7 +220,7 @@ Material* AssImpLoadMaterial(aiMaterial* data, const std::string& name, const Re
             textureSetup.m_uvSource = 0;
 
             //material->SetMaterialSlotData(MaterialSlotID_Reflect0, textureSetup);
-			materialSetup.SetTexture(textureSetup);
+			materialSetup.SetTexture(ShaderType_Frag, textureSetup);
 		}
 
         if (AssImpLoaderHack_Get() == UntexturedBox)
@@ -231,7 +231,7 @@ Material* AssImpLoadMaterial(aiMaterial* data, const std::string& name, const Re
             pixelData->m_matDiffuseColour = DirectX::XMFLOAT4(1, 1, 1, 1);*/
 			fragData.m_matDiffuseColour = DirectX::XMFLOAT4(1, 1, 1, 1);
 			textureSetup.m_uvSource = 0;
-			materialSetup.SetTexture(textureSetup);
+			materialSetup.SetTexture(ShaderType_Frag, textureSetup);
         }
 
         // it really sucks AssImp can't get this data out
@@ -241,7 +241,7 @@ Material* AssImpLoadMaterial(aiMaterial* data, const std::string& name, const Re
             textureSetup.Init("Default_color.dds");
             //material->SetMaterialSlotData(MaterialSlotID_Diffuse0, textureSetup);
 			textureSetup.m_uvSource = 0;
-            materialSetup.SetTexture(textureSetup);
+            materialSetup.SetTexture(ShaderType_Frag, textureSetup);
 		}
 
         /* MAT_TODO: fixme

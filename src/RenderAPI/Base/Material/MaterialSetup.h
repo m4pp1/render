@@ -42,6 +42,9 @@ struct ConstantBufferSetup
 // no state belongs here, only textures and uniform data.
 struct MaterialSetup
 {
+    friend class DX11Material;
+    friend class VulkanMaterial;
+
     MaterialSetup()
         : m_sceneRenderPass(SceneRenderPass_Opaque)
 		/*,   m_forceTransparent(false)*/
@@ -52,9 +55,11 @@ struct MaterialSetup
 	SceneRenderPass				m_sceneRenderPass;	// i think we need something like this for sorting
     /*bool                        m_forceTransparent;*/
 
-    void SetTexture(const MaterialTextureSetup& textureSetup)
+    void SetTexture(ShaderType shaderType, const MaterialTextureSetup& textureSetup)
 	{
-		for (std::vector<MaterialTextureSetup>::iterator iter = m_fragTextures.begin(); iter != m_fragTextures.end(); ++iter)
+        std::vector<MaterialTextureSetup>& existingTextureSetups = m_textures[shaderType];
+
+		for (std::vector<MaterialTextureSetup>::iterator iter = existingTextureSetups.begin(); iter != existingTextureSetups.end(); ++iter)
 		{
 			if (iter->m_materialSlotID == textureSetup.m_materialSlotID)
 			{
@@ -63,7 +68,7 @@ struct MaterialSetup
 			}
 		}
 
-		m_fragTextures.push_back(textureSetup);
+        existingTextureSetups.push_back(textureSetup);
 	}
 
     void AddConstantBuffer(uint32_t bufferID, ShaderType shaderType, void* bytes, size_t num)
@@ -84,17 +89,11 @@ struct MaterialSetup
     int GetRequiredSlots(ShaderType shaderType) const
     {
         unsigned int requiredSlots = 0;
-        switch (shaderType)
-        {
-        case ShaderType_Vert:
-            for (const MaterialTextureSetup& texSetup : m_vertTextures)
-                requiredSlots = std::max(requiredSlots, texSetup.m_materialSlotID + 1);
-            break;
-        case ShaderType_Frag:
-            for (const MaterialTextureSetup& texSetup : m_fragTextures)
-                requiredSlots = std::max(requiredSlots, texSetup.m_materialSlotID + 1);
-            break;
-        }
+
+        assert(shaderType < num_ShaderType);
+
+        for (const MaterialTextureSetup& texSetup : m_textures[shaderType])
+            requiredSlots = std::max(requiredSlots, texSetup.m_materialSlotID + 1);
 
         return requiredSlots;
     }
@@ -102,11 +101,7 @@ struct MaterialSetup
     // callback fired by Device when a Texture loads, allows you to update your uniforms (eg. dimensions) prior to their upload
     virtual void TextureLoaded(const MaterialTextureSetup& texSetup, const Texture* texture) {};
 
-	// TODO: possibly we hide some of this data
+private:
     std::vector<ConstantBufferSetup>    m_constantBufferSetup;
-
-    // TODO: combine these into single array by shaderType?
-    // then fix CountRequiredSlots
-	std::vector<MaterialTextureSetup>	m_vertTextures;	// m_uvSource still makes sense in this context
-	std::vector<MaterialTextureSetup>	m_fragTextures;
+	std::vector<MaterialTextureSetup>	m_textures[num_ShaderType];
 };

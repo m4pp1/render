@@ -16,8 +16,8 @@ public:
 
         // textures first: the TextureLoaded() callback may update the uniform buffers
         std::vector<ResolvedTexture> resolvedTextures[num_ShaderType];
-        LoadTextureArray(ShaderType_Vert, materialSetup, materialSetup.m_vertTextures, resolvedTextures[ShaderType_Vert]);
-        LoadTextureArray(ShaderType_Frag, materialSetup, materialSetup.m_fragTextures, resolvedTextures[ShaderType_Frag]);
+        for (size_t shaderType = 0; shaderType < num_ShaderType; ++shaderType)
+            LoadTextureArray((ShaderType)shaderType, materialSetup, materialSetup.m_textures[shaderType], resolvedTextures[shaderType]);
         SetTextures(materialSetup, resolvedTextures);
 
         // now the constant buffers

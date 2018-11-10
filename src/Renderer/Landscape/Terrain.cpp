@@ -89,7 +89,7 @@ Terrain::Terrain(Device* device, const char* heightMap)
     MaterialTextureSetup mudSetup(FragMaterialSlot_Noise);
     mudSetup.Init("mud.png");
     mudSetup.m_forceLinear = true;
-    materialSetup.m_fragTextures.push_back(mudSetup);//m_noise = TextureManager::Load(mudSetup);
+    materialSetup.SetTexture(ShaderType_Frag, mudSetup);//m_noise = TextureManager::Load(mudSetup);
 
     MaterialTextureSetup heightMapSetup(VertMaterialSlot_Height);
     heightMapSetup.Init(heightMap);
@@ -98,7 +98,7 @@ Terrain::Terrain(Device* device, const char* heightMap)
     heightMapSetup.m_sampler.m_vAddressing = TextureSamplerSetup::Addressing_Clamp;
 #if 1 // TERRAIN_TODO: fix alternate code path
     //m_heightTexture = TextureManager::Load(heightMapSetup);
-    materialSetup.m_vertTextures.push_back(heightMapSetup);
+    materialSetup.SetTexture(ShaderType_Vert, heightMapSetup);
 #else
     // optimise heightmap texture down to resolution we'll sample at, and single-channel
     {
@@ -135,7 +135,7 @@ Terrain::Terrain(Device* device, const char* heightMap)
 
     //TextureSetup blendTextureSetup;
     blendTextureSetup.InitArray("landscapeColour", filenames);
-    materialSetup.m_fragTextures.push_back(blendTextureSetup);//m_blendTextureArray = TextureManager::Load(blendTextureSetup);
+    materialSetup.SetTexture(ShaderType_Frag, blendTextureSetup);//m_blendTextureArray = TextureManager::Load(blendTextureSetup);
 
     // normal textures generated using http://cpetry.github.io/NormalMap-Online/
     // then run through "texconv -f R8G8B8A8_SNORM" to force SNORM to optimise normal map read
@@ -155,7 +155,7 @@ Terrain::Terrain(Device* device, const char* heightMap)
     //int normalTextureLoadResult;
     normalTextureSetup.InitArray("landscapeNormal", filenames);
     normalTextureSetup.m_forceLinear = true;
-    materialSetup.m_fragTextures.push_back(normalTextureSetup);//m_normalTextureArray = TextureManager::Load(normalTextureSetup, &normalTextureLoadResult);
+    materialSetup.SetTexture(ShaderType_Frag, normalTextureSetup);//m_normalTextureArray = TextureManager::Load(normalTextureSetup, &normalTextureLoadResult);
 
     // samplers
     //TextureSamplerSetup samplerSetup;

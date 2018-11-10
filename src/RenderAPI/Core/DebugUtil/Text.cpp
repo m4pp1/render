@@ -78,7 +78,7 @@ namespace Text
         textureSetup.m_sampler.m_uAddressing = TextureSamplerSetup::Addressing_Clamp;
         textureSetup.m_sampler.m_vAddressing = TextureSamplerSetup::Addressing_Clamp;
 
-        materialSetup.SetTexture(textureSetup);
+        materialSetup.SetTexture(ShaderType_Frag, textureSetup);
     
         g_material = MaterialManager::Alloc(materialSetup);
         assert(g_material);

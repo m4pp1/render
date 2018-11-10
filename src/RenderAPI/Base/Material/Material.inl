@@ -6,7 +6,7 @@
 inline Texture* Material::GetTexture(ShaderType shaderType, const int materialSlotID)
 {
     assert(shaderType < num_ShaderType);
-    return m_textures[shaderType][materialSlotID]; // let std::vector handle the bounds test
+    return m_textureSlots[shaderType][materialSlotID].m_texture; // let std::vector handle the bounds test
 }
 
 /* LEGACY:

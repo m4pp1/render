@@ -55,8 +55,8 @@ public:
 
         // load textures (once!)
         std::vector<ResolvedTexture> resolvedTextures[num_ShaderType];
-        LoadTextureArray(materialSetup, ShaderType_Vert, materialSetup.m_vertTextures, Vulkan::MaxMaterialSamplers_Vert, resolvedTextures[ShaderType_Vert]);
-        LoadTextureArray(materialSetup, ShaderType_Frag, materialSetup.m_fragTextures, Vulkan::MaxMaterialSamplers_Frag, resolvedTextures[ShaderType_Frag]);
+        for(size_t shaderType = 0; shaderType < num_ShaderType; ++shaderType)
+            LoadTextureArray(materialSetup, (ShaderType)shaderType, materialSetup.m_textures[shaderType], Vulkan::MaxMaterialSamplers_Vert, resolvedTextures[shaderType]);
         SetTextures(materialSetup, resolvedTextures);
 
         for (size_t swapIndex = 0; swapIndex < numSwapIndex; ++swapIndex)
@@ -65,12 +65,17 @@ public:
             DescriptorSetChain::DescriptorWrites descriptorWrites(m_descriptorSet.Get(swapIndex));
 
             // textures first: the TextureLoaded() callback may update the uniform buffers
-            for (size_t textureSlotID = 0; textureSlotID < materialSetup.m_vertTextures.size(); ++textureSlotID)
-                WriteTexture(ShaderType_Vert, materialSetup.m_vertTextures[textureSlotID], textureSlotID, Vulkan::MaterialDescriptorSetBinding_FirstVertMaterialSlotTexture, descriptorWrites);
+            int offsets[num_ShaderType] = 
+            {
+                Vulkan::MaterialDescriptorSetBinding_FirstVertMaterialSlotTexture,
+                Vulkan::MaterialDescriptorSetBinding_FirstFragMaterialSlotTexture,
+            };
+                
+            for (size_t shaderType = 0; shaderType < num_ShaderType; ++shaderType)
+                for (size_t textureSlotID = 0; textureSlotID < materialSetup.m_textures[shaderType].size(); ++textureSlotID)
+                    WriteTexture((ShaderType)shaderType, materialSetup.m_textures[shaderType][textureSlotID], textureSlotID, offsets[shaderType], descriptorWrites);
 
-            for(size_t textureSlotID = 0; textureSlotID < materialSetup.m_fragTextures.size(); ++textureSlotID)
-                WriteTexture(ShaderType_Frag, materialSetup.m_fragTextures[textureSlotID], textureSlotID, Vulkan::MaterialDescriptorSetBinding_FirstFragMaterialSlotTexture, descriptorWrites);
-
+            // constant buffers
             for (int i = 0; i < materialSetup.m_constantBufferSetup.size(); ++i)
             {
                 const ConstantBufferSetup& cbSetup = materialSetup.m_constantBufferSetup[i];
@@ -80,6 +85,7 @@ public:
                 ubSlot.m_chain.AddDescriptorWrite(descriptorWrites, (int)ubSlot.m_id, swapIndex); // nb. cbSetup.m_bufferID must be set to an internal vulkan id, not good
             }
 
+            // write descriptors
             m_descriptorSet.Write(vkLogicalDevice, descriptorWrites);
         }
 

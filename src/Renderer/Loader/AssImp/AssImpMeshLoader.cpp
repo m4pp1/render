@@ -27,7 +27,7 @@ const bool MeshLoaderDebug_AllowSpecular = 1;
 void AddMaterialSlotDefinesIfPresent(const char* name, Material* material, GenericMaterialSlotID slotId, const struct aiMesh* mesh, ShaderCodeSetup& vertexSetup, ShaderCodeSetup& pixelSetup)
 {
     unsigned int uvChannel;
-    if (material->GetUVChannelForMaterialSlotID(slotId, uvChannel))
+    if (material->GetUVChannelForMaterialSlotID(ShaderType_Frag, slotId, uvChannel)) // TODO: doesn't handle vertex slots in any way :S
     {
         if (AssImpLoaderHack_Get() == KarenMeshWithInvalidUVChannel)
             uvChannel = 0;
@@ -111,8 +111,12 @@ Mesh* AssImpLoadMesh(const struct aiMesh* mesh, const ResourceParams& params, co
 #ifdef VULKAN
         // hacked out assert until tangents working
 #else
-        if (material->HasMaterialSlot(MaterialSlotID_Normal0) || material->HasMaterialSlot(MaterialSlotID_Height0) || material->HasMaterialSlot(MaterialSlotID_Specular0))
+        if (material->HasMaterialSlot(ShaderType_Frag, MaterialSlotID_Normal0) ||
+            material->HasMaterialSlot(ShaderType_Frag, MaterialSlotID_Height0) ||
+            material->HasMaterialSlot(ShaderType_Frag, MaterialSlotID_Specular0))
+        {
             assert(hasTangents); // pixel shader will fail without these
+        }
 #endif
 
         if (hasTangents)

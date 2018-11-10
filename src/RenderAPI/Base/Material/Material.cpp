@@ -47,8 +47,8 @@ void Material::StaticDone()
         for (unsigned int rop = 0; rop < num_ROP; ++rop)
             delete m_rasteriserStates[rop][cull];
 
-    for (int i = 0; i < num_Blend; ++i)
-        delete m_blendStates[i];
+    for (int shaderType = 0; shaderType < num_Blend; ++shaderType)
+        delete m_blendStates[shaderType];
 */
 }
 
@@ -73,21 +73,6 @@ Material::Material(const MaterialSetup& setup)
 
     m_pixelConstantBufferCache.m_matSpecularColourShininess = DirectX::XMFLOAT4(0, 0, 0, Device::s_specPowerRangeMin); <<<<<<<<<<<<<<<<<<
 */
-
-	// TODO: this is very stub, we only scan frag textures
-    int maxMaterialSlotID = -1;
-    for (std::vector<MaterialTextureSetup>::const_iterator iter = setup.m_fragTextures.begin(); iter != setup.m_fragTextures.end(); ++iter)
-        maxMaterialSlotID = std::max(maxMaterialSlotID, (int)iter->m_materialSlotID);
-
-    if (maxMaterialSlotID != -1)
-    {
-        m_materialSlotToUVChannel.resize(maxMaterialSlotID + 1);
-        for (std::vector<int>::iterator iter = m_materialSlotToUVChannel.begin(); iter != m_materialSlotToUVChannel.end(); ++iter)
-            *iter = -1;
-
-        for (std::vector<MaterialTextureSetup>::const_iterator iter = setup.m_fragTextures.begin(); iter != setup.m_fragTextures.end(); ++iter)
-            m_materialSlotToUVChannel[iter->m_materialSlotID] = iter->m_uvSource;
-    }
 }
 
 Material::~Material()
@@ -97,13 +82,14 @@ Material::~Material()
 }
 
 // potentially we could move this code to the ctor if we can rearrange derived classes
-void Material::SetTextures(MaterialSetup& materialSetup, const std::vector<ResolvedTexture>* shaderTextures)
+void Material::SetTextures(MaterialSetup& materialSetup, const std::vector<ResolvedTexture>* resolvedShaderTextures)
 {
-    for (size_t i = 0; i < num_ShaderType; ++i)
+    for (size_t shaderType = 0; shaderType < num_ShaderType; ++shaderType)
     {
-        m_textures[i].resize(shaderTextures[i].size());
+        std::vector<TextureSlot>& textureSlots = m_textureSlots[shaderType];
+        textureSlots.resize(resolvedShaderTextures[shaderType].size());
 
-        for (const ResolvedTexture& resolvedTexture : shaderTextures[i])
+        for (const ResolvedTexture& resolvedTexture : resolvedShaderTextures[shaderType])
         {
             if (resolvedTexture.m_texture)
             {
@@ -113,18 +99,19 @@ void Material::SetTextures(MaterialSetup& materialSetup, const std::vector<Resol
                     *resolvedTexture.m_textureSetup,
                     resolvedTexture.m_texture);
 
-                m_textures[i][slot] = resolvedTexture.m_texture;
+                textureSlots[slot].m_texture   = resolvedTexture.m_texture;
+                textureSlots[slot].m_uvChannel = resolvedTexture.m_textureSetup->m_uvSource;
             }
         }
     }
 }
 
-
-bool Material::GetUVChannelForMaterialSlotID(const int materialSlotID, unsigned int& uvChannel) const
+// this is a bit weird, as HasMaterialSlot() duplicates some of this
+bool Material::GetUVChannelForMaterialSlotID(ShaderType shaderType, const int materialSlotID, unsigned int& uvChannel) const
 {
-    if (HasMaterialSlot(materialSlotID))
+    if (HasMaterialSlot(shaderType, materialSlotID))
     {
-        uvChannel = (unsigned int)m_materialSlotToUVChannel[materialSlotID];
+        uvChannel = m_textureSlots[shaderType][materialSlotID].m_uvChannel;
         return true;
     }
 
@@ -132,55 +119,10 @@ bool Material::GetUVChannelForMaterialSlotID(const int materialSlotID, unsigned 
 }
 
 // TODO: move to header so GetUVChannelForMaterialSlotID() can inline it?
-bool Material::HasMaterialSlot(const int materialSlotID) const
+bool Material::HasMaterialSlot(ShaderType shaderType, const int materialSlotID) const
 {
-    return (materialSlotID < m_materialSlotToUVChannel.size() && m_materialSlotToUVChannel[materialSlotID] != -1);
+    return (materialSlotID < m_textureSlots[shaderType].size() && m_textureSlots[shaderType][materialSlotID].m_uvChannel != -1);
 }
-
-// TODO: something needs to create/destroy all the Textures, as MaterialSlot ctor/dtor did
-// also something needs to init the vertex data, as the case for MaterialSlotID_Height0 does in SetMaterialSlotData() below
-
-/*void Material::SetMaterialSlotData(const MaterialSlotID slotID, const MaterialTextureSetup& textureSetup)
-{
-    assert(slotID < num_MaterialSlotID);
-
-    MaterialSlotData* slotData = &m_materialSlotData[slotID];
-    slotData->Init(textureSetup);
-
-    switch (slotID)
-    {
-    case MaterialSlotID_Diffuse0:
-    case MaterialSlotID_Normal0:
-    case MaterialSlotID_Specular0:
-        // no extra setup necessary
-        break;
-
-    case MaterialSlotID_DetailNormal0:
-    case MaterialSlotID_DetailNormal1:
-    case MaterialSlotID_DetailNormal2:
-        // don't forget to set pixel shader detail vars
-        break;
-
-    case MaterialSlotID_Height0:
-        {
-            VertexConstantBufferData* vertexData = GetVertexConstantBufferCache();
-
-            DirectX::XMFLOAT4 heightData;
-            heightData.x = 1.0f / slotData->m_texture->GetWidth();
-            heightData.y = 1.0f / slotData->m_texture->GetHeight();
-            vertexData->m_oneOverHeightMapSize = DirectX::XMLoadFloat4(&heightData);
-        }
-        break;
-
-    case MaterialSlotID_Reflect0:
-        assert(textureSetup.m_isCubeMap);
-        break;
-
-    default:
-        assert(0);
-        break;
-    }
-}*/
 
 void Material::AddRef()
 {

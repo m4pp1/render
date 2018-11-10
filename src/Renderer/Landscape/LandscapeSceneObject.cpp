@@ -57,7 +57,7 @@ LandscapeSceneObject::LandscapeSceneObject(Device* device, const char* heightMap
         #else
         texSetup.Init("sky_daytime_blue.jpg");
         #endif
-        matSetup.SetTexture(texSetup);
+        matSetup.SetTexture(ShaderType_Frag, texSetup);
 
         m_skyMaterial = MaterialManager::Alloc(matSetup);
 
@@ -84,7 +84,7 @@ LandscapeSceneObject::LandscapeSceneObject(Device* device, const char* heightMap
         MaterialTextureSetup texSetup(MaterialSlotID_Diffuse0);
         texSetup.Init("sun.jpg");
 
-        matSetup.SetTexture(texSetup);
+        matSetup.SetTexture(ShaderType_Frag, texSetup);
         matSetup.m_genericFrag.m_matDiffuseColour = DirectX::XMFLOAT4(m_sunLuma, m_sunLuma, m_sunLuma, 1.0f);
 
         m_sunMaterial = MaterialManager::Alloc(matSetup);

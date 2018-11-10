@@ -197,7 +197,7 @@ void ImportPSK(const char* filename, const ResourceParams& params, SceneObject* 
                 MaterialTextureSetup textureSetup(MaterialSlotID_Diffuse0);
                 textureSetup.Init(filename);
 
-                matSetup.SetTexture(textureSetup);
+                matSetup.SetTexture(ShaderType_Frag, textureSetup);
             }
 
             if (PSKLoaderDebug_UseNormalMap)
@@ -212,7 +212,7 @@ void ImportPSK(const char* filename, const ResourceParams& params, SceneObject* 
 
                 if (FileSystem::Exists(filename.c_str()))
                 {
-                    matSetup.SetTexture(textureSetup);
+                    matSetup.SetTexture(ShaderType_Frag, textureSetup);
                     hasNormalTexture = true;
                 }
             }
