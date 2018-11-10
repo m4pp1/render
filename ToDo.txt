@@ -90,5 +90,32 @@ x vulkan debug markers
 - uniform buffers needn't be in host memory, 
   plus UniformBuffer component is missing some benefits of VertexBuffer (staging buffers)
 - move win32 portions out of 'main'
-- should MaterialManager/TextureManager even be visible things?
-  it feels like you should exclusively use Device methods to get these
+
+quirks
+- LightingPixelConstantBuffer: not a great name for vulkan :P
+- YAY_VULKAN is not a sensible define ;)
+- output exe to root, simplifies renderdoc usage
+- x86 build output dir is messy (does it even work?)
+- fix unit sphere in dx11device
+- fix UnitSphere in dx11 Device
+- fix ReflectionBlur in ReflectionView
+- better LoadFlags_ForceTransparent fix
+- VulkanMaterial should be renamed to VulkanDeviceMaterial?
+  header/class mismatch
+- merge UniformBufferChain and VertexBuffer somehow
+  it will be fiddly because VertexBuffer will generally only
+  need one buffer
+- fix skybox: isn't locked to camera
+- clean all the gunk out of Landscape when i'm done
+- we should have a PipelineStateSetup
+- something about MaterialManager vs calling CreateMaterial directly
+  - either we remove CreateMaterial() from public interface
+  - or we remove MaterialManager from it
+- fix dx11: bloom is crazy
+- [todod] MaterialSetup ctor should take name to force you to set it?
+- any TERRAIN_TODO:
+  - scale down target: temp render target & full screen pass
+  - CPU_BLEND depends on CPU_TERRAIN
+- group all the copies into some buffer << not sure what this meant. definitely heavy tempCommandBuffer flushing is poor
+
+[todod] 
