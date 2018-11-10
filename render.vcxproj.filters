@@ -1230,6 +1230,9 @@
     <ClInclude Include="src\RenderAPI\Base\Shader\ShaderType.h">
       <Filter>src\RenderAPI\Base\Shader</Filter>
     </ClInclude>
+    <ClInclude Include="src\RenderAPI\Core\DebugUtil\WriteTGA.h">
+      <Filter>src\RenderAPI\Core\DebugUtil</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <None Include="src\contrib\assimp\include\color4.inl">

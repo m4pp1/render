@@ -18,6 +18,7 @@
 #include "RenderAPI/Core/Camera/Camera.h"
 #include "RenderAPI/Core/Manager/TextureManager.h"
 #include "RenderAPI/Core/Manager/MaterialManager.h"
+#include "RenderAPI/Core/DebugUtil/WriteTGA.h"
 #include "RenderAPI/Device.h"
 #include "RenderAPI/DeviceOptions.h"
 
@@ -50,35 +51,7 @@ public:
         m_bytes = (BYTE*)m_device->Map(m_staging, 0, true, false, &m_rowPitch, &depthPitch);
 
 #if 0
-        FILE* fout;
-        if (!fopen_s(&fout, "plap.tga", "wb"))
-        {
-            #pragma pack(push,1)
-            struct
-            {
-                char  idlength;
-                char  colourmaptype;
-                char  datatypecode;
-                short int colourmaporigin;
-                short int colourmaplength;
-                char  colourmapdepth;
-                short int x_origin;
-                short int y_origin;
-                short width;
-                short height;
-                char  bitsperpixel;
-                char  imagedescriptor;
-            } tga = { 0 };
-            #pragma pack(pop)
-            tga.datatypecode = 2; // uncompressed rgb
-            tga.width = 2048;
-            tga.height = 2048;
-            tga.bitsperpixel = 32;
-
-            fwrite(&tga, sizeof(tga), 1, fout);
-            fwrite(m_bytes, depthPitch, 1, fout);
-            fclose(fout);
-        }
+        WriteTGA("plap.tga", m_bytes, texture->GetWidth(), texture->GetHeight(), 32);
 #endif
     }
     ~LandscapeSampler()
