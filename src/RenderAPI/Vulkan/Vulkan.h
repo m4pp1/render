@@ -81,6 +81,12 @@ struct Vulkan
     void MarkerBegin(const char* text);
     void MarkerEnd();
 
+    size_t GetBytesPerPixel(VkFormat format) const
+    {
+        assert(format == VK_FORMAT_R8G8B8A8_UNORM);
+        return 4;
+    }
+
     // static data
     Instance            m_instance;
     WindowSurface       m_windowSurface;

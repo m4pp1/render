@@ -47,6 +47,8 @@ public:
     // - if this is being done frequently, you may want to cache the staging buffer
     // - slightly suprised this works on non-staging buffers, either the image to buffer handles converting it to VK_IMAGE_TILING_LINEAR 
     //   or VK_IMAGE_TILING_OPTIMAL doesn't differ for me
+    // - this strategy sounds better if you're doing itrepeatedly
+    //   https://stackoverflow.com/questions/40574668/how-to-update-texture-for-every-frame-in-vulkan
     void* MapRead(LogicalDevice* logicalDevice, CommandBuffer* commandBuffer, Queue* queue, UINT* rowPitch, UINT* depthPitch)
     {
         void* returnBuffer = nullptr;
@@ -74,7 +76,7 @@ public:
             CommandBufferBlock cmdBlock(commandBuffer, queue);
 
             // TODO: handle formats properly
-            *rowPitch = m_image.m_width * 4;
+            *rowPitch = m_image.m_width * (UINT)gVulkan.GetBytesPerPixel(m_image.m_format);
             *depthPitch = *rowPitch * m_image.m_height;
 
             m_staging.InitBase(logicalDevice, m_image.m_size, VK_IMAGE_USAGE_TRANSFER_DST_BIT, VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT);
