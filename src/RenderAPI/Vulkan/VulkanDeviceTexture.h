@@ -115,6 +115,61 @@ public:
         m_staging.Done(logicalDevice);
     }
 
+    static void Copy(VulkanTexture* deviceSrcTexture, VulkanTexture* deviceDstTexture)
+    {
+        VkImageCopy imageCopy = { 0 };
+        imageCopy.srcSubresource.aspectMask = VK_IMAGE_ASPECT_COLOR_BIT;
+        imageCopy.srcSubresource.layerCount = deviceSrcTexture->m_image.m_layers;
+        imageCopy.dstSubresource.aspectMask = VK_IMAGE_ASPECT_COLOR_BIT;
+        imageCopy.dstSubresource.layerCount = deviceDstTexture->m_image.m_layers;
+        imageCopy.extent.width = deviceSrcTexture->m_image.m_width;
+        imageCopy.extent.height = deviceSrcTexture->m_image.m_height;
+        imageCopy.extent.depth = 1; // TODO: 3d images
+
+        {
+            CommandBufferBlock cmdBlock(gVulkan.m_tempCommandBuffer, gVulkan.m_logicalDevice.GetQueue());
+
+            // transition dstTexture to DST_OPTIMAL (for writing)
+            deviceDstTexture->m_image.TransitionImageLayout(
+                cmdBlock.Get(),
+                deviceDstTexture->m_image.m_layers,
+                deviceDstTexture->m_image.m_format,
+                VK_IMAGE_LAYOUT_UNDEFINED, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
+                VK_IMAGE_ASPECT_COLOR_BIT);
+
+            // transition srcTexture to SRC_OPTIMAL (for reading)
+            deviceSrcTexture->m_image.TransitionImageLayout(
+                cmdBlock.Get(),
+                deviceSrcTexture->m_image.m_layers,
+                deviceSrcTexture->m_image.m_format,
+                VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,
+                VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL,
+                VK_IMAGE_ASPECT_COLOR_BIT);
+        }
+
+        {
+            CommandBufferBlock cmdBlock(gVulkan.m_tempCommandBuffer, gVulkan.m_logicalDevice.GetQueue());
+
+            // copy from dest to source
+            vkCmdCopyImage(
+                cmdBlock.Get(),
+                deviceSrcTexture->m_image.vkImage,
+                VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL,
+                deviceDstTexture->m_image.vkImage,
+                VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
+                1, &imageCopy);
+
+            // finally transition source back to SHADER_READ_ONLY_OPTIMAL
+            deviceSrcTexture->m_image.TransitionImageLayout(
+                cmdBlock.Get(),
+                1,
+                deviceSrcTexture->m_image.m_format,
+                VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL,
+                VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,
+                VK_IMAGE_ASPECT_COLOR_BIT);
+        }
+    }
+
 	Image m_image;
 	ImageView m_imageView;
     bool m_isExclusivelyStagingTexture;
