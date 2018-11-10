@@ -76,7 +76,7 @@ VertexToPixel main( VertexIn Input )
 #ifdef CPU_TERRAIN
     float3 normal = Input.normal;
 
-    Output.normal = mul(normal, (float3x3)g_mWorldView);
+    Output.normal = mul(normal, (float3x3)matrixData.modelView);
     Output.binormal = mul(Output.normal, (float3x3)g_binormalMatrix);
     Output.tangent = mul(Output.normal, (float3x3)g_tangentMatrix);
 #else

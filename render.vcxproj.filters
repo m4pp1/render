@@ -188,6 +188,12 @@
     <Filter Include="src\RenderAPI\Core\DebugUtil\Options">
       <UniqueIdentifier>{6c2fdede-5a03-45ea-8e3b-8c0fed8bdda4}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Data\lib">
+      <UniqueIdentifier>{10d1085b-0815-46f6-ab45-4f437181cecf}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Data\lib\debug">
+      <UniqueIdentifier>{46cee01c-4c44-4fc5-9f3a-190920b257ad}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <Text Include="ReadMe.txt" />
@@ -1262,6 +1268,12 @@
     <None Include=".gitignore" />
     <None Include="src\RenderAPI\Base\Material\Material.inl">
       <Filter>src\RenderAPI\Base\Material</Filter>
+    </None>
+    <None Include="src\contrib\assimp\lib\debug\assimpd.dll">
+      <Filter>Data\lib\debug</Filter>
+    </None>
+    <None Include="src\contrib\assimp\lib\debug\assimpd.pdb">
+      <Filter>Data\lib\debug</Filter>
     </None>
   </ItemGroup>
   <ItemGroup>

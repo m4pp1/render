@@ -13,6 +13,7 @@
 #include "RenderAPI/Base/Buffer/ConstantBuffer.h"
 #include "RenderAPI/Base/Material/MaterialSetup.h"
 #include "RenderAPI/Base/Material/Material.h"
+#include "RenderAPI/Base/Material/Material.inl"
 #include "RenderAPI/Base/State/PipelineState.h"
 #include "RenderAPI/Core/Camera/Camera.h"
 #include "RenderAPI/Core/Manager/TextureManager.h"
@@ -24,8 +25,15 @@
 
 // slooooow!
 //#define LANDSCAPE_NORMAL_MAPS
+//#define DOWNSCALE_TEXTURE
 
+#ifdef DOWNSCALE_TEXTURE
 int Terrain::m_subDiv = 1024;
+const int BytesPerPixel = 1;
+#else
+int Terrain::m_subDiv = 2048; // original image size
+const int BytesPerPixel = 4;
+#endif
 
 #ifdef CPU_TERRAIN
 class LandscapeSampler
@@ -40,6 +48,38 @@ public:
 
         UINT depthPitch;
         m_bytes = (BYTE*)m_device->Map(m_staging, 0, true, false, &m_rowPitch, &depthPitch);
+
+#if 0
+        FILE* fout;
+        if (!fopen_s(&fout, "plap.tga", "wb"))
+        {
+            #pragma pack(push,1)
+            struct
+            {
+                char  idlength;
+                char  colourmaptype;
+                char  datatypecode;
+                short int colourmaporigin;
+                short int colourmaplength;
+                char  colourmapdepth;
+                short int x_origin;
+                short int y_origin;
+                short width;
+                short height;
+                char  bitsperpixel;
+                char  imagedescriptor;
+            } tga = { 0 };
+            #pragma pack(pop)
+            tga.datatypecode = 2; // uncompressed rgb
+            tga.width = 2048;
+            tga.height = 2048;
+            tga.bitsperpixel = 32;
+
+            fwrite(&tga, sizeof(tga), 1, fout);
+            fwrite(m_bytes, depthPitch, 1, fout);
+            fclose(fout);
+        }
+#endif
     }
     ~LandscapeSampler()
     {
@@ -55,7 +95,7 @@ public:
         x = std::max(0, std::min(x, m_subDiv - 1));
         y = (m_subDiv - 1) - std::max(0, std::min(y, m_subDiv - 1));
 
-        return (float)(m_bytes[y * m_rowPitch + x]) / 255.0f;
+        return (float)(m_bytes[(y * m_rowPitch) + (x * BytesPerPixel)]) / 255.0f;
     }
 
 private:
@@ -96,7 +136,7 @@ Terrain::Terrain(Device* device, const char* heightMap)
     heightMapSetup.m_forceLinear = true;
     heightMapSetup.m_sampler.m_uAddressing = TextureSamplerSetup::Addressing_Clamp;
     heightMapSetup.m_sampler.m_vAddressing = TextureSamplerSetup::Addressing_Clamp;
-#if 1 // TERRAIN_TODO: fix alternate code path
+#ifndef DOWNSCALE_TEXTURE // TERRAIN_TODO: fix alternate code path
     //m_heightTexture = TextureManager::Load(heightMapSetup);
     materialSetup.SetTexture(ShaderType_Vert, heightMapSetup);
 #else
@@ -252,7 +292,8 @@ Terrain::Terrain(Device* device, const char* heightMap)
 
     // vertex buffer
 #ifdef CPU_TERRAIN
-    LandscapeSampler sampler(device, m_heightTexture, m_subDiv);
+    Texture* heightTexture = m_material->GetTexture(ShaderType_Vert, VertMaterialSlot_Height);
+    LandscapeSampler sampler(device, heightTexture, m_subDiv);
 
     DirectX::XMFLOAT2 offsets[4] =
     {

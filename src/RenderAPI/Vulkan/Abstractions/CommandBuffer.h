@@ -123,3 +123,28 @@ public:
 private:
 	VkCommandBuffer m_vkCommandBuffer;
 };
+
+class CommandBufferBlock
+{
+public:
+    CommandBufferBlock(CommandBuffer* commandBuffer, Queue* queue)
+        : m_commandBuffer(commandBuffer)
+        , m_queue(queue)
+    {
+        commandBuffer->Begin(true);
+
+    }
+    ~CommandBufferBlock()
+    {
+        m_commandBuffer->End();
+
+        m_queue->Submit(m_commandBuffer->Get());
+        m_queue->Wait();
+    }
+
+    VkCommandBuffer Get() { return m_commandBuffer->Get(); }
+
+private:
+    CommandBuffer* m_commandBuffer;
+    Queue* m_queue;
+};

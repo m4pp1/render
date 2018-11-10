@@ -291,57 +291,6 @@ void Device::Unmap(ConstantBuffer* constantBuffer)
     UnmapGenericBuffer(deviceBuffer);*/
 }
 
-// note: this doesn't do CopyTexture(), probably it should
-Texture* Device::CreateStagingTextureToRead(Texture* srcTexture)
-{
-    /*HRESULT hres;
-
-    DX11Texture* deviceSrcTexture = (DX11Texture*)srcTexture;
-    ID3D11Resource* dxSrcResource = deviceSrcTexture->m_resource;
-
-    ID3D11Texture2D* dxSrcTexture2D = NULL;
-    hres = dxSrcResource->QueryInterface(__uuidof(ID3D11Texture2D), (LPVOID*)&dxSrcTexture2D);
-    assert(SUCCEEDED(hres));
-
-    D3D11_TEXTURE2D_DESC desc = { 0 };
-    dxSrcTexture2D->GetDesc(&desc);
-
-    desc.CPUAccessFlags = D3D11_CPU_ACCESS_READ;
-    desc.Usage = D3D11_USAGE_STAGING;
-    desc.BindFlags = 0;
-
-    ID3D11Texture2D* dxDstTexture2D = NULL;
-    hres = m_device->CreateTexture2D(&desc, NULL, &dxDstTexture2D);
-    assert(SUCCEEDED(hres));
-
-    std::string name = srcTexture->GetName();
-    name.append("-staging");
-
-    Texture* dstTexture = DX11Texture::Create(m_device, name, dxDstTexture2D, NULL, desc.Width, desc.Height, DX11Texture::Type_Readable);
-
-    dxSrcTexture2D->Release();
-
-    return dstTexture;*/return NULL;
-}
-
-void* Device::Map(Texture* texture, UINT lod, bool read, bool write, UINT* rowPitch, UINT* depthPitch)
-{
-    /*assert(!read || texture->GetType() == DX11Texture::Type_Readable); // can only read from textures created from CreateStagingTextureToRead()
-
-    DX11Texture* nativeTexture = (DX11Texture*)texture;
-    ID3D11Resource* resource = nativeTexture->m_resource;
-
-    return InternalMap(resource, lod, read, write, rowPitch, depthPitch);*/return NULL;
-}
-
-void Device::Unmap(Texture* texture, UINT lod)
-{
-    /*DX11Texture* nativeTexture = (DX11Texture*)texture;
-    ID3D11Resource* resource = nativeTexture->m_resource;
-
-    m_immediateContext->Unmap(resource, lod);*/
-}
-
 void Device::AddPostProcess(PostProcess* postProcess, const int postProcessFlags, const int forcedIndex)
 {
     /*m_effectStack->AddPostProcess(this, postProcess, postProcessFlags, forcedIndex);*/
@@ -624,16 +573,6 @@ bool Device::IsScenePassWireframe()
 void Device::DrawUnitSphere(const DirectX::XMMATRIX matrix)
 {
     /*m_noGBufferUnitSphere->Render(this, matrix);*/
-}
-
-void Device::CopyTexture(Texture* src, Texture* dst)
-{
-    /*DX11Texture* dxDst = (DX11Texture*)dst;
-    DX11Texture* dxSrc = (DX11Texture*)src;
-
-    assert(dst->GetType() == Texture::RenderTarget || dst->GetType() == DX11Texture::Type_Readable);
-
-    m_immediateContext->CopyResource(dxDst->m_resource, dxSrc->m_resource);*/
 }
 
 void Device::ApplyDeferredLighting()

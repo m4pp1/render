@@ -83,39 +83,23 @@ void Image::InitFromFile(LogicalDevice* logicalDevice, CommandBuffer* commandBuf
 		texHeight, 
         (uint32_t)pixels.size(),
 		VK_FORMAT_R8G8B8A8_UNORM, // TODO: support some more formats
+        VK_IMAGE_TILING_OPTIMAL,
         flags,
-        VkImageUsageFlagBits(VK_IMAGE_USAGE_TRANSFER_DST_BIT | VK_IMAGE_USAGE_SAMPLED_BIT)); // is a target and will also be sampled)
+        VkImageUsageFlagBits(/*TEMP>>*/VK_IMAGE_USAGE_TRANSFER_SRC_BIT | /*TEMP<<*/VK_IMAGE_USAGE_TRANSFER_DST_BIT | VK_IMAGE_USAGE_SAMPLED_BIT)); // is a target and will also be sampled)
 
 	// transition image to optimal layout for a destination
 	{
-		commandBuffer->Begin(true);
+        CommandBufferBlock cmdBlock(commandBuffer, queue);
+
 		TransitionImageLayout(commandBuffer->Get(), (uint32_t)pixels.size(), VK_FORMAT_R8G8B8A8_UNORM, VK_IMAGE_LAYOUT_UNDEFINED, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, VK_IMAGE_ASPECT_COLOR_BIT);
-		commandBuffer->End();
-		queue->Submit(commandBuffer->Get());
-		queue->Wait();
 	}
 
 	// copy the buffer to the image
 	{
-		commandBuffer->Begin(true);
+        CommandBufferBlock cmdBlock(commandBuffer, queue);
 
-		VkBufferImageCopy region = {};
-		region.bufferOffset = 0;		// start offset
-		region.bufferRowLength = 0;		// no padding after each row
-		region.bufferImageHeight = 0;	// no padding after each image
-
-		region.imageSubresource.aspectMask = VK_IMAGE_ASPECT_COLOR_BIT;
-		region.imageSubresource.mipLevel = 0;
-		region.imageSubresource.baseArrayLayer = 0;
-		region.imageSubresource.layerCount = (uint32_t)pixels.size();
-
-		region.imageOffset = { 0, 0, 0 };
-		region.imageExtent =
-		{
-			static_cast<uint32_t>(texWidth),
-			static_cast<uint32_t>(texHeight),
-			1
-		};
+        VkBufferImageCopy region;
+        PopulateBufferImageCopy(region);
 
 		vkCmdCopyBufferToImage(
 			commandBuffer->Get(),
@@ -124,19 +108,12 @@ void Image::InitFromFile(LogicalDevice* logicalDevice, CommandBuffer* commandBuf
 			VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,	// target layout
 			1,
 			&region);
-
-		commandBuffer->End();
-		queue->Submit(commandBuffer->Get());
-		queue->Wait();
 	}
 
 	// transition image to optimal layout for a shader to read from
 	{
-		commandBuffer->Begin(true);
+        CommandBufferBlock cmdBlock(commandBuffer, queue);
 		TransitionImageLayout(commandBuffer->Get(), (uint32_t)pixels.size(), VK_FORMAT_R8G8B8A8_UNORM, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL, VK_IMAGE_ASPECT_COLOR_BIT);
-		commandBuffer->End();
-		queue->Submit(commandBuffer->Get());
-		queue->Wait();
 	}
 
 	// free the staging buffer
@@ -145,10 +122,10 @@ void Image::InitFromFile(LogicalDevice* logicalDevice, CommandBuffer* commandBuf
 
 void Image::InitDepthBuffer(LogicalDevice* logicalDevice, uint32_t width, uint32_t height)
 {
-	Init(logicalDevice, width, height, 1, sDepthFormat, 0, VK_IMAGE_USAGE_DEPTH_STENCIL_ATTACHMENT_BIT);
+	Init(logicalDevice, width, height, 1, sDepthFormat, VK_IMAGE_TILING_OPTIMAL, 0, VK_IMAGE_USAGE_DEPTH_STENCIL_ATTACHMENT_BIT);
 }
 
-void Image::Init(LogicalDevice* logicalDevice, uint32_t width, uint32_t height, uint32_t arrayLayers, VkFormat format, VkImageCreateFlags flags, VkImageUsageFlagBits usage)
+void Image::Init(LogicalDevice* logicalDevice, uint32_t width, uint32_t height, uint32_t arrayLayers, VkFormat format, VkImageTiling tiling, VkImageCreateFlags flags, VkImageUsageFlagBits usage)
 {
 	VkDevice vkLogicalDevice = logicalDevice->GetDevice();
 
@@ -162,7 +139,7 @@ void Image::Init(LogicalDevice* logicalDevice, uint32_t width, uint32_t height, 
 	imageInfo.arrayLayers = arrayLayers;
 
 	imageInfo.format = format;
-	imageInfo.tiling = VK_IMAGE_TILING_OPTIMAL; // or VK_IMAGE_TILING_LINEAR for (more conventional) row-major order
+    imageInfo.tiling = tiling; //VK_IMAGE_TILING_OPTIMAL; // or VK_IMAGE_TILING_LINEAR for (more conventional) row-major order
 	imageInfo.initialLayout = VK_IMAGE_LAYOUT_UNDEFINED; // upload will discard pixels, alt: VK_IMAGE_LAYOUT_PREINITIALIZED (partial uploads)
 	imageInfo.usage = usage;
 	imageInfo.sharingMode = VK_SHARING_MODE_EXCLUSIVE; // single queue family usage
@@ -173,73 +150,125 @@ void Image::Init(LogicalDevice* logicalDevice, uint32_t width, uint32_t height, 
 
 	// request requirements for IMAGE
 	VkMemoryRequirements memRequirements;
-	vkGetImageMemoryRequirements(vkLogicalDevice, vkImage, &memRequirements);
+    vkGetImageMemoryRequirements(vkLogicalDevice, vkImage, &memRequirements);
 
-	// allocate to m_image.memory
-	vkMemory = logicalDevice->Alloc(memRequirements, VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT);
+    // allocate to m_image.memory
+    vkMemory = logicalDevice->Alloc(memRequirements, VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT);
 
-	// bind the image to the memory
-	vkBindImageMemory(vkLogicalDevice, vkImage, vkMemory, 0);
+    // bind the image to the memory
+    vkBindImageMemory(vkLogicalDevice, vkImage, vkMemory, 0);
 
-	// set members
-	m_width = width;
-	m_height = height;
-	m_format = format;
+    // set members
+    m_width = width;
+    m_height = height;
+    m_layers = arrayLayers;
+    m_format = format;
+    m_size = memRequirements.size; // is this actually right?
 }
 
 void Image::Done(LogicalDevice* logicalDevice)
 {
-	// roughly as per Buffer.Done
-	vkDestroyImage(logicalDevice->GetDevice(), vkImage, nullptr);
-	logicalDevice->Free(vkMemory);
+    // roughly as per Buffer.Done
+    vkDestroyImage(logicalDevice->GetDevice(), vkImage, nullptr);
+    logicalDevice->Free(vkMemory);
+}
+
+void Image::PopulateBufferImageCopy(VkBufferImageCopy& region) const
+{
+    memset(&region, 0, sizeof(region));
+
+    region.bufferOffset = 0;		// start offset
+    region.bufferRowLength = 0;		// no padding after each row
+    region.bufferImageHeight = 0;	// no padding after each image
+
+    region.imageSubresource.aspectMask = VK_IMAGE_ASPECT_COLOR_BIT;
+    region.imageSubresource.mipLevel = 0;
+    region.imageSubresource.baseArrayLayer = 0;
+    region.imageSubresource.layerCount = (uint32_t)m_layers;
+
+    region.imageOffset = { 0, 0, 0 };
+    region.imageExtent =
+    {
+        static_cast<uint32_t>(m_width),
+        static_cast<uint32_t>(m_height),
+        1
+    };
 }
 
 void Image::TransitionImageLayout(VkCommandBuffer commandBuffer, uint32_t arrayLayers, VkFormat format, VkImageLayout oldLayout, VkImageLayout newLayout, VkImageAspectFlagBits aspectFlags)
 {
-	// image barrier
-	VkImageMemoryBarrier barrier = {};
-	barrier.sType = VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER;
-	barrier.oldLayout = oldLayout; // VK_IMAGE_LAYOUT_UNDEFINED if previous contents can be discarded
-	barrier.newLayout = newLayout;
+    // image barrier
+    VkImageMemoryBarrier barrier = {};
+    barrier.sType = VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER;
+    barrier.oldLayout = oldLayout; // VK_IMAGE_LAYOUT_UNDEFINED if previous contents can be discarded
+    barrier.newLayout = newLayout;
 
-	barrier.srcQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;	// we're keeping the same queue family
-	barrier.dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;	// "
+    barrier.srcQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;	// we're keeping the same queue family
+    barrier.dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;	// "
 
-	barrier.image = vkImage;
-	barrier.subresourceRange.aspectMask = /*VK_IMAGE_ASPECT_COLOR_BIT*/aspectFlags;
-	barrier.subresourceRange.baseMipLevel = 0;
-	barrier.subresourceRange.levelCount = 1; // no multisample
-	barrier.subresourceRange.baseArrayLayer = 0;
-	barrier.subresourceRange.layerCount = arrayLayers; // may be image array
+    barrier.image = vkImage;
+    barrier.subresourceRange.aspectMask = /*VK_IMAGE_ASPECT_COLOR_BIT*/aspectFlags;
+    barrier.subresourceRange.baseMipLevel = 0;
+    barrier.subresourceRange.levelCount = 1; // no multisample
+    barrier.subresourceRange.baseArrayLayer = 0;
+    barrier.subresourceRange.layerCount = arrayLayers; // may be image array
 
-	VkPipelineStageFlags sourceStage;
-	VkPipelineStageFlags destinationStage;
+    VkPipelineStageFlags sourceStage;
+    VkPipelineStageFlags destinationStage;
 
-	if (oldLayout == VK_IMAGE_LAYOUT_UNDEFINED && newLayout == VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL)
-	{
-		barrier.srcAccessMask = 0;
-		barrier.dstAccessMask = VK_ACCESS_TRANSFER_WRITE_BIT;
+    if (oldLayout == VK_IMAGE_LAYOUT_UNDEFINED && newLayout == VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL)
+    {
+        barrier.srcAccessMask = 0;
+        barrier.dstAccessMask = VK_ACCESS_TRANSFER_WRITE_BIT;
 
-		sourceStage = VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT;
-		destinationStage = VK_PIPELINE_STAGE_TRANSFER_BIT;
-	}
-	else if (oldLayout == VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL && newLayout == VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL)
-	{
-		barrier.srcAccessMask = VK_ACCESS_TRANSFER_WRITE_BIT;
-		barrier.dstAccessMask = VK_ACCESS_SHADER_READ_BIT;
+        sourceStage = VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT;
+        destinationStage = VK_PIPELINE_STAGE_TRANSFER_BIT;
+    }
+    else if (oldLayout == VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL && newLayout == VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL)
+    {
+        barrier.srcAccessMask = VK_ACCESS_TRANSFER_WRITE_BIT;
+        barrier.dstAccessMask = VK_ACCESS_SHADER_READ_BIT;
 
-		sourceStage = VK_PIPELINE_STAGE_TRANSFER_BIT;
-		destinationStage = VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT;
-	}
-	else if (oldLayout == VK_IMAGE_LAYOUT_UNDEFINED && newLayout == VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL)
-	{
-		barrier.srcAccessMask = 0;
-		barrier.dstAccessMask = VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_READ_BIT | VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT;
+        sourceStage = VK_PIPELINE_STAGE_TRANSFER_BIT;
+        destinationStage = VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT;
+    }
+    else if (oldLayout == VK_IMAGE_LAYOUT_UNDEFINED && newLayout == VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL)
+    {
+        barrier.srcAccessMask = 0;
+        barrier.dstAccessMask = VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_READ_BIT | VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT;
 
-		sourceStage = VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT;
-		destinationStage = VK_PIPELINE_STAGE_EARLY_FRAGMENT_TESTS_BIT; // read in early, write in VK_PIPELINE_STAGE_LATE_FRAGMENT_TESTS_BIT
-	}
-	else
+        sourceStage = VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT;
+        destinationStage = VK_PIPELINE_STAGE_EARLY_FRAGMENT_TESTS_BIT; // read in early, write in VK_PIPELINE_STAGE_LATE_FRAGMENT_TESTS_BIT
+    }
+    // guesswork beyond this point. they work, but surely some should have VK_ACCESS_HOST_WRITE_BIT >_<
+    // guess: based on flipping the reverse case
+    else if (oldLayout == VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL && newLayout == VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL)
+    {
+        barrier.srcAccessMask = VK_ACCESS_SHADER_READ_BIT;
+        barrier.dstAccessMask = VK_ACCESS_TRANSFER_READ_BIT;
+
+        sourceStage = VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT;
+        destinationStage = VK_PIPELINE_STAGE_TRANSFER_BIT;
+    }
+    // guess
+    else if (oldLayout == VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL && newLayout == VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL)
+    {
+        barrier.srcAccessMask = VK_ACCESS_TRANSFER_READ_BIT;
+        barrier.dstAccessMask = VK_ACCESS_TRANSFER_WRITE_BIT;
+
+        sourceStage = VK_PIPELINE_STAGE_TRANSFER_BIT;
+        destinationStage = VK_PIPELINE_STAGE_TRANSFER_BIT;
+    }
+    // guess based on VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL to VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL
+    else if (oldLayout == VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL && newLayout == VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL)
+    {
+        barrier.srcAccessMask = VK_ACCESS_TRANSFER_READ_BIT;
+        barrier.dstAccessMask = VK_ACCESS_SHADER_READ_BIT;
+
+        sourceStage = VK_PIPELINE_STAGE_TRANSFER_BIT;
+        destinationStage = VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT;
+    }
+    else
 	{
 		assert(false);
 	}

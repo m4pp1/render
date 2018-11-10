@@ -14,13 +14,17 @@ struct Image
 
 	void TransitionImageLayout(VkCommandBuffer commandBuffer, uint32_t arrayLayers, VkFormat format, VkImageLayout oldLayout, VkImageLayout newLayout, VkImageAspectFlagBits aspectFlags);
 
+    void PopulateBufferImageCopy(VkBufferImageCopy& bufferImageCopy) const; // assumes Init() has been called to set members
+
 	VkImage			vkImage;
 	VkDeviceMemory	vkMemory;
 	int				m_width, m_height;
+    uint32_t        m_layers;
 	VkFormat		m_format;
+    size_t          m_size;
 
 	static const VkFormat sDepthFormat = VK_FORMAT_D24_UNORM_S8_UINT;
 
-private:
-	void Init(LogicalDevice* logicalDevice, uint32_t width, uint32_t height, uint32_t arrayLayers, VkFormat format, VkImageCreateFlags flags, VkImageUsageFlagBits usage);
+//private:
+	void Init(LogicalDevice* logicalDevice, uint32_t width, uint32_t height, uint32_t arrayLayers, VkFormat format, VkImageTiling tiling, VkImageCreateFlags flags, VkImageUsageFlagBits usage);
 };
