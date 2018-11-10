@@ -39,6 +39,7 @@ class PostProcessStack;
 class ToneMap;
 class GodRays;
 class PostProcess;
+class RenderPass;
 enum SceneRenderPass;
 
 struct ObjectRenderData
@@ -195,6 +196,10 @@ public:
     Texture* CreateStagingTextureToRead(Texture* srcTexture); // to read from an existing texture, use this, then CopyTexture from original to this, then Map() for read
     void* Map(Texture* texture, UINT lod, bool read, bool write, UINT* rowPitch = NULL, UINT* depthPitch = NULL);
     void Unmap(Texture* texture, UINT lod);
+
+    RenderPass* CreateRenderPass(const ResourceName& resourceName, const RenderTargetFormat renderTargetFormat);
+    void BeginPass(RenderPass* renderPass);
+    void EndPass(RenderPass* renderPass);
 
 	void AddPostProcess(PostProcess* postProcess, const int postProcessFlags, const int forcedIndex = -1); // only for use during setup
 	void RemovePostProcess(PostProcess* postProcess);

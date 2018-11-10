@@ -11,7 +11,7 @@ PipelineState* Device::CreatePipelineState(
 		gVulkan.GetVkDevice(),
         resourceName,
         gVulkan.m_globalPipelineLayout,
-		gVulkan.m_renderPass,
+		gVulkan.m_vkGlobalRenderPass,
 		&gVulkan.m_swapChain,
         pipelineStateSetup);
 }

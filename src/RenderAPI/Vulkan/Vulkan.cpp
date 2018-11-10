@@ -27,9 +27,12 @@
 #include "RenderAPI/Vulkan/Abstractions/CommandBuffer.h"
 #include "RenderAPI/Vulkan/Abstractions/Image.h"
 #include "RenderAPI/Vulkan/VulkanDeviceMaterial.h"
+#include "RenderAPI/Vulkan/VulkanDeviceRenderPass.h"
 
 #include "Renderer/Resources/Resources.h" // DEP_TODO: 
 #include "System/FileSystem.h"
+
+#define SINGLE_PASS
 
 #define GLM_FORCE_RADIANS
 #define GLM_FORCE_DEPTH_ZERO_TO_ONE
@@ -54,7 +57,13 @@ void Vulkan::Init(HWND hWnd)
     m_mainCommandPool = new CommandPool(&gVulkan.m_logicalDevice, VK_COMMAND_POOL_CREATE_RESET_COMMAND_BUFFER_BIT);
     m_tempCommandPool = new CommandPool(&gVulkan.m_logicalDevice, VK_COMMAND_POOL_CREATE_TRANSIENT_BIT | VK_COMMAND_POOL_CREATE_RESET_COMMAND_BUFFER_BIT);
     m_tempCommandBuffer = new CommandBuffer(gVulkan.m_logicalDevice.GetDevice(), m_tempCommandPool->Get());
-    InitSwapChain();
+#ifdef SINGLE_PASS
+    m_finalRenderPass = new VulkanFinalRenderPass(m_swapChain, true);
+#else
+    m_mainRenderPass = new VulkanExtraRenderPass("main");
+    m_finalRenderPass = new VulkanFinalRenderPass(m_swapChain, false);
+#endif
+    Attach();
     InitUniformBuffers();
     InitDescriptorPool();
     InitDescriptorSets();
@@ -70,7 +79,13 @@ void Vulkan::Wait()
 
 void Vulkan::Done()
 {
-    DoneSwapChain();
+    Detach();
+#ifdef SINGLE_PASS
+    delete m_finalRenderPass;
+#else
+    delete m_finalRenderPass;
+    delete m_mainRenderPass;
+#endif
 
     DoneDescriptorSets();
     DoneDescriptorPool();
@@ -96,159 +111,221 @@ void Vulkan::RecreateSwapChain()
 #endif
 
 	DoneCommandBuffers();
-	DoneSwapChain();
+	Detach();
 
-	InitSwapChain();
+	Attach();
 	InitCommandBuffers();
 }
 
-void Vulkan::InitSwapChain()
+void Vulkan::Attach()
 {
-    gVulkan.m_swapChain.InitDynamicResources();
-	InitRenderPass();
-	InitDescriptorSetLayout(); // doesn't strictly need re-creating, but is very coupled to InitGlobalPipelineLayout() anyway
-	InitGlobalPipelineLayout();
-	InitDepthResources();
-    gVulkan.m_swapChain.InitFrameBuffers(m_renderPass, m_depthImageView.vkImageView);
+    InitDescriptorSetLayout(); // doesn't strictly need re-creating, but is very coupled to InitGlobalPipelineLayout() anyway
+    InitGlobalPipelineLayout();
+
+    m_swapChain.InitSwapChain();
+
+    // nb. any passes will read m_swapChain.GetFormat()
+
+#ifdef SINGLE_PASS
+    // single pass, which has a depthstencil & finalLayout = VK_IMAGE_LAYOUT_PRESENT_SRC_KHR
+    InitGlobalRenderPass();
+
+    // only finalRenderPass actually writes swap chain
+    ((VulkanFinalRenderPass*)m_finalRenderPass)->HackSetFinalPass(m_vkGlobalRenderPass);
+    m_finalRenderPass->Attach(&m_logicalDevice, m_vkGlobalRenderPass, m_swapChain.GetExtent(), m_swapChain.GetNum());
+#else
+    InitGlobalRenderPass();
+    m_mainRenderPass->Attach(&m_logicalDevice, m_vkGlobalRenderPass, m_swapChain.GetExtent(), m_swapChain.GetNum());
+
+    InitFinalRenderPass();
+    ((VulkanFinalRenderPass*)m_finalRenderPass)->HackSetFinalPass(m_vkFinalRenderPass);
+    m_finalRenderPass->Attach(&m_logicalDevice, m_vkGlobalRenderPass, m_swapChain.GetExtent(), m_swapChain.GetNum());
+#endif
 }
 
-void Vulkan::DoneSwapChain()
+void Vulkan::Detach()
 {
 	vkDeviceWaitIdle(gVulkan.GetVkDevice());
 
-	// SyncObjects and CommandPool can remain
-    gVulkan.m_swapChain.DoneFrameBuffers();
-	DoneDepthResources();
+#ifdef SINGLE_PASS
+    m_finalRenderPass->Detach(&m_logicalDevice);
+    DoneGlobalRenderPass();
+#else
+    m_finalRenderPass->Detach(&m_logicalDevice);
+    DoneFinalRenderPass();
+
+    m_mainRenderPass->Detach(&m_logicalDevice);
+    DoneGlobalRenderPass();
+#endif
+
+    gVulkan.m_swapChain.DoneSwapChain(); // SyncObjects and CommandPool can remain
+
 	DoneGlobalPipelineLayout();
 	DoneDescriptorSetLayout(); // doesn't strictly need re-creating, but is very coupled to InitGlobalPipelineLayout() anyway
-	DoneRenderPass();
-    gVulkan.m_swapChain.DoneDynamicResources();
-}
-
-//
-//
-//
-
-void Vulkan::InitDepthResources()
-{
-    VkImageAspectFlagBits aspectFlags = (VkImageAspectFlagBits)(VK_IMAGE_ASPECT_DEPTH_BIT | VK_IMAGE_ASPECT_STENCIL_BIT);
-
-    VkExtent2D vkExtent = gVulkan.m_swapChain.GetExtent();
-	assert(vkExtent.width);
-	m_depthImage.InitDepthBuffer(
-		&gVulkan.m_logicalDevice,
-		vkExtent.width,
-		vkExtent.height);
-	m_depthImageView.Init(
-        gVulkan.GetVkDevice(),
-		m_depthImage.vkImage,
-		VK_IMAGE_VIEW_TYPE_2D,
-		Image::sDepthFormat,
-        aspectFlags,
-        1);
-
-	// seems weird
-	m_tempCommandBuffer->Begin(true);
-	m_depthImage.TransitionImageLayout(m_tempCommandBuffer->Get(), 1, Image::sDepthFormat, VK_IMAGE_LAYOUT_UNDEFINED, VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL, aspectFlags);
-	m_tempCommandBuffer->End();
-
-	Queue* queue = gVulkan.GetQueue();
-	queue->Submit(m_tempCommandBuffer->Get());
-	queue->Wait();
-}
-
-void Vulkan::DoneDepthResources()
-{
-	m_depthImageView.Done(GetVkDevice());
-	m_depthImage.Done(&m_logicalDevice);
 }
 
 //
 // RenderPass
 //
 
-void Vulkan::InitRenderPass()
+void Vulkan::InitGlobalRenderPass()
 {
-	// sub-passes
-	// "subsequent rendering operations that depend on the contents of framebuffers in previous passes, for example a sequence of post-processing effects that are applied one after another.
-	//  If you group these rendering operations into one render pass, then Vulkan is able to reorder the operations and conserve memory bandwidth for possibly better performance. 
-	//  For our very first triangle, however, we'll stick to a single subpass."
-	// sub-passes allow us to reuse the buffer and offer better performance than separate passes
-	VkAttachmentReference colorAttachmentRef = {};
-	colorAttachmentRef.attachment = 0; // attachment index
-	colorAttachmentRef.layout = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL; // which layout to have during a subpass that uses this reference
+    // sub-passes
+    // "subsequent rendering operations that depend on the contents of framebuffers in previous passes, for example a sequence of post-processing effects that are applied one after another.
+    //  If you group these rendering operations into one render pass, then Vulkan is able to reorder the operations and conserve memory bandwidth for possibly better performance. 
+    //  For our very first triangle, however, we'll stick to a single subpass."
+    // sub-passes allow us to reuse the buffer and offer better performance than separate passes
+    VkAttachmentReference colorAttachmentRef = {};
+    colorAttachmentRef.attachment = 0; // attachment index
+    colorAttachmentRef.layout = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL; // which layout to have during a subpass that uses this reference
 
-	VkAttachmentReference depthAttachmentRef = {};
-	depthAttachmentRef.attachment = 1;
-	depthAttachmentRef.layout = VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL;
+    VkAttachmentReference depthAttachmentRef = {};
+    depthAttachmentRef.attachment = 1;
+    depthAttachmentRef.layout = VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL;
 
-	VkSubpassDescription subpass = {};
-	subpass.pipelineBindPoint = VK_PIPELINE_BIND_POINT_GRAPHICS; // _COMPUTE is another option
+    VkSubpassDescription subpass = {};
+    subpass.pipelineBindPoint = VK_PIPELINE_BIND_POINT_GRAPHICS; // _COMPUTE is another option
 
     // these attachments are the targets we'll write to in the fragment shader "layout(location = 0) out vec4 outColor"
     // other attachments
     // - pResolveAttachments: multisample
     // - pDepthStencilAttachment: depth stencil
     // - pPreserveAttachments: unused by this subpass, needs preserving
-	subpass.colorAttachmentCount = 1;
-	subpass.pColorAttachments = &colorAttachmentRef;
-	subpass.pDepthStencilAttachment = &depthAttachmentRef;
+    subpass.colorAttachmentCount = 1;
+    subpass.pColorAttachments = &colorAttachmentRef;
+    subpass.pDepthStencilAttachment = &depthAttachmentRef;
 
-	// subpass dependencies (ie. dependencies between subpasses)
-	VkSubpassDependency dependency = {};
-	dependency.srcSubpass = VK_SUBPASS_EXTERNAL; // dependency index (or magic value indicating implicit subpass before/after the render pass)
-	dependency.dstSubpass = 0; // first sub-pass
+    // subpass dependencies (ie. dependencies between subpasses)
+    VkSubpassDependency dependency = {};
+    dependency.srcSubpass = VK_SUBPASS_EXTERNAL; // dependency index (or magic value indicating implicit subpass before/after the render pass)
+    dependency.dstSubpass = 0; // first sub-pass
 
-	dependency.srcStageMask = VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT; // wait for swap chain to finish reading image
-	dependency.srcAccessMask = 0;
+    dependency.srcStageMask = VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT; // wait for swap chain to finish reading image
+    dependency.srcAccessMask = 0;
 
-	dependency.dstStageMask = VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT; // operations which should wait on this. prevent transition happening until necessary
-	dependency.dstAccessMask = VK_ACCESS_COLOR_ATTACHMENT_READ_BIT | VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT;
+    dependency.dstStageMask = VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT; // operations which should wait on this. prevent transition happening until necessary
+    dependency.dstAccessMask = VK_ACCESS_COLOR_ATTACHMENT_READ_BIT | VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT;
 
-	// render pass
-	VkAttachmentDescription colorAttachment = {};
-	colorAttachment.format = m_swapChain.GetFormat();
-	colorAttachment.samples = VK_SAMPLE_COUNT_1_BIT; // no multisample
+    // render pass
+    VkAttachmentDescription colorAttachment = {};
+    colorAttachment.format = m_swapChain.GetFormat();
+    colorAttachment.samples = VK_SAMPLE_COUNT_1_BIT; // no multisample
 
-	// colour and depth
-	colorAttachment.loadOp = VK_ATTACHMENT_LOAD_OP_CLEAR; // clear values on load (can likely avoid on some passes)
-	colorAttachment.storeOp = VK_ATTACHMENT_STORE_OP_STORE; // ?
+    // colour and depth
+    colorAttachment.loadOp = VK_ATTACHMENT_LOAD_OP_CLEAR; // clear values on load (can likely avoid on some passes)
+    colorAttachment.storeOp = VK_ATTACHMENT_STORE_OP_STORE; // ?
 
-	// TODO: stencil
-	colorAttachment.stencilLoadOp = VK_ATTACHMENT_LOAD_OP_DONT_CARE;
-	colorAttachment.stencilStoreOp = VK_ATTACHMENT_STORE_OP_DONT_CARE;
+    // TODO: stencil
+    colorAttachment.stencilLoadOp = VK_ATTACHMENT_LOAD_OP_DONT_CARE;
+    colorAttachment.stencilStoreOp = VK_ATTACHMENT_STORE_OP_DONT_CARE;
 
-	colorAttachment.initialLayout = VK_IMAGE_LAYOUT_UNDEFINED; // layout the image will have before the render pass begins (undefined, as we clear it)
-	colorAttachment.finalLayout = VK_IMAGE_LAYOUT_PRESENT_SRC_KHR; // layout to automatically transition to when the render pass finishes (present, as we'll present it to swap chain afterwards)
+    colorAttachment.initialLayout = VK_IMAGE_LAYOUT_UNDEFINED; // layout the image will have before the render pass begins (undefined, as we clear it)
+#ifdef SINGLE_PASS
+    colorAttachment.finalLayout = VK_IMAGE_LAYOUT_PRESENT_SRC_KHR; // layout to automatically transition to when the render pass finishes (present, as we'll present it to swap chain afterwards)
+#else
+    colorAttachment.finalLayout = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL; // layout to automatically transition to when the render pass finishes (present, as we'll present it to swap chain afterwards)
+#endif
 
-	VkAttachmentDescription depthAttachment = {};
-	depthAttachment.format = Image::sDepthFormat;
-	depthAttachment.samples = VK_SAMPLE_COUNT_1_BIT;
-	depthAttachment.loadOp = VK_ATTACHMENT_LOAD_OP_CLEAR;
-	depthAttachment.storeOp = VK_ATTACHMENT_STORE_OP_DONT_CARE;			// reckless
-	depthAttachment.stencilLoadOp = VK_ATTACHMENT_LOAD_OP_DONT_CARE;	// reckless
-	depthAttachment.stencilStoreOp = VK_ATTACHMENT_STORE_OP_DONT_CARE;	// reckless
-	depthAttachment.initialLayout = VK_IMAGE_LAYOUT_UNDEFINED;
-	depthAttachment.finalLayout = VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL;
+    VkAttachmentDescription depthAttachment = {};
+    depthAttachment.format = Image::sDepthFormat;
+    depthAttachment.samples = VK_SAMPLE_COUNT_1_BIT;
+    depthAttachment.loadOp = VK_ATTACHMENT_LOAD_OP_CLEAR;
+    depthAttachment.storeOp = VK_ATTACHMENT_STORE_OP_DONT_CARE;			// reckless
+    depthAttachment.stencilLoadOp = VK_ATTACHMENT_LOAD_OP_DONT_CARE;	// reckless
+    depthAttachment.stencilStoreOp = VK_ATTACHMENT_STORE_OP_DONT_CARE;	// reckless
+    depthAttachment.initialLayout = VK_IMAGE_LAYOUT_UNDEFINED;
+    depthAttachment.finalLayout = VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL;
 
-	std::array<VkAttachmentDescription, 2> attachments = { colorAttachment, depthAttachment };
+    std::array<VkAttachmentDescription, 2> attachments = { colorAttachment, depthAttachment };
 
-	VkRenderPassCreateInfo renderPassInfo = {};
-	renderPassInfo.sType = VK_STRUCTURE_TYPE_RENDER_PASS_CREATE_INFO;
-	renderPassInfo.attachmentCount = (uint32_t)attachments.size();
-	renderPassInfo.pAttachments = attachments.data();
-	renderPassInfo.subpassCount = 1;
-	renderPassInfo.pSubpasses = &subpass;
-	renderPassInfo.dependencyCount = 1;
-	renderPassInfo.pDependencies = &dependency;
+    VkRenderPassCreateInfo renderPassInfo = {};
+    renderPassInfo.sType = VK_STRUCTURE_TYPE_RENDER_PASS_CREATE_INFO;
+    renderPassInfo.attachmentCount = (uint32_t)attachments.size();
+    renderPassInfo.pAttachments = attachments.data();
+    renderPassInfo.subpassCount = 1;
+    renderPassInfo.pSubpasses = &subpass;
+    renderPassInfo.dependencyCount = 1;
+    renderPassInfo.pDependencies = &dependency;
 
-	VkResult result = vkCreateRenderPass(GetVkDevice(), &renderPassInfo, nullptr, &m_renderPass);
-	assert(result == VK_SUCCESS);
+    VkResult result = vkCreateRenderPass(GetVkDevice(), &renderPassInfo, nullptr, &m_vkGlobalRenderPass);
+    assert(result == VK_SUCCESS);
 }
 
-void Vulkan::DoneRenderPass()
+void Vulkan::DoneGlobalRenderPass()
 {
-	vkDestroyRenderPass(GetVkDevice(), m_renderPass, nullptr);
+    vkDestroyRenderPass(GetVkDevice(), m_vkGlobalRenderPass, nullptr);
+}
+
+//
+//
+//
+
+void Vulkan::InitFinalRenderPass()
+{
+    // sub-passes
+    VkAttachmentReference colorAttachmentRef = {};
+    colorAttachmentRef.attachment = 0;
+    colorAttachmentRef.layout = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL;
+
+    VkSubpassDescription subpass = {};
+    subpass.pipelineBindPoint = VK_PIPELINE_BIND_POINT_GRAPHICS;
+    subpass.colorAttachmentCount = 1;
+    subpass.pColorAttachments = &colorAttachmentRef;
+    // TODO: subpass.pInputAttachments
+
+    // subpass dependencies (ie. dependencies between subpasses)
+    VkSubpassDependency dependency = {};
+    dependency.srcSubpass = VK_SUBPASS_EXTERNAL;
+    dependency.dstSubpass = 0;
+
+    dependency.srcStageMask = VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT;
+    dependency.srcAccessMask = 0;
+
+    dependency.dstStageMask = VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT;
+    dependency.dstAccessMask = VK_ACCESS_COLOR_ATTACHMENT_READ_BIT | VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT;
+
+    // render pass
+    VkAttachmentDescription colorAttachment = {};
+    colorAttachment.format = m_swapChain.GetFormat();
+    colorAttachment.samples = VK_SAMPLE_COUNT_1_BIT;
+
+    colorAttachment.loadOp = VK_ATTACHMENT_LOAD_OP_CLEAR;
+    colorAttachment.storeOp = VK_ATTACHMENT_STORE_OP_STORE;
+
+    colorAttachment.stencilLoadOp = VK_ATTACHMENT_LOAD_OP_DONT_CARE;
+    colorAttachment.stencilStoreOp = VK_ATTACHMENT_STORE_OP_DONT_CARE;
+
+    colorAttachment.initialLayout = VK_IMAGE_LAYOUT_UNDEFINED;
+    colorAttachment.finalLayout = VK_IMAGE_LAYOUT_PRESENT_SRC_KHR; // !!!!!
+
+    VkAttachmentDescription depthAttachment = {};
+    depthAttachment.format = Image::sDepthFormat;
+    depthAttachment.samples = VK_SAMPLE_COUNT_1_BIT;
+    depthAttachment.loadOp = VK_ATTACHMENT_LOAD_OP_CLEAR;
+    depthAttachment.storeOp = VK_ATTACHMENT_STORE_OP_DONT_CARE;
+    depthAttachment.stencilLoadOp = VK_ATTACHMENT_LOAD_OP_DONT_CARE;
+    depthAttachment.stencilStoreOp = VK_ATTACHMENT_STORE_OP_DONT_CARE;
+    depthAttachment.initialLayout = VK_IMAGE_LAYOUT_UNDEFINED;
+    depthAttachment.finalLayout = VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL;
+
+    std::array<VkAttachmentDescription, 1> attachments = { colorAttachment };
+
+    VkRenderPassCreateInfo renderPassInfo = {};
+    renderPassInfo.sType = VK_STRUCTURE_TYPE_RENDER_PASS_CREATE_INFO;
+    renderPassInfo.attachmentCount = (uint32_t)attachments.size();
+    renderPassInfo.pAttachments = attachments.data();
+    renderPassInfo.subpassCount = 1;
+    renderPassInfo.pSubpasses = &subpass;
+    renderPassInfo.dependencyCount = 1;
+    renderPassInfo.pDependencies = &dependency;
+
+    VkResult result = vkCreateRenderPass(GetVkDevice(), &renderPassInfo, nullptr, &m_vkFinalRenderPass);
+    assert(result == VK_SUCCESS);
+}
+
+void Vulkan::DoneFinalRenderPass()
+{
+    vkDestroyRenderPass(GetVkDevice(), m_vkFinalRenderPass, nullptr);
 }
 
 //
@@ -489,7 +566,7 @@ void Vulkan::DoneCommandBuffers()
 	m_swapChain.DoneCommandBuffers();
 }
 
-void Vulkan::BeginRecordCommandBuffer(CommandBuffer* commandBuffer, VkFramebuffer vkFramebuffer)
+void Vulkan::BeginRecordCommandBuffer(CommandBuffer* commandBuffer)
 {
     m_isRecording = true;
 
@@ -497,11 +574,21 @@ void Vulkan::BeginRecordCommandBuffer(CommandBuffer* commandBuffer, VkFramebuffe
 
     commandBuffer->Begin(false);
 
+    /* need to override to post-process framebuffer
+    if (!gIsSinglePass)
+        vkFrameBuffer = ;*/
+
+    g_device->PushDebugEvent("Main Pass");
+
 	// start render pass
 	VkRenderPassBeginInfo renderPassInfo = {};
 	renderPassInfo.sType = VK_STRUCTURE_TYPE_RENDER_PASS_BEGIN_INFO;
-	renderPassInfo.renderPass = m_renderPass;
-	renderPassInfo.framebuffer = vkFramebuffer;
+    renderPassInfo.renderPass = m_vkGlobalRenderPass; // always write to m_vkGlobalRenderPass regardless of SINGLE_PASS
+#ifdef SINGLE_PASS
+    renderPassInfo.framebuffer = m_finalRenderPass->GetFrameBuffer(m_acquiredImageIndex);
+#else
+    renderPassInfo.framebuffer = m_mainRenderPass->GetFrameBuffer(m_acquiredImageIndex);
+#endif
 
 	renderPassInfo.renderArea.offset = { 0, 0 };
 	renderPassInfo.renderArea.extent = m_swapChain.GetExtent();
@@ -519,6 +606,32 @@ void Vulkan::BeginRecordCommandBuffer(CommandBuffer* commandBuffer, VkFramebuffe
 void Vulkan::EndRecordCommandBuffer(CommandBuffer* commandBuffer)
 {
 	commandBuffer->EndPass();
+    g_device->PopDebugEvent();
+
+#ifdef SINGLE_PASS
+#else
+    {
+        VkRenderPassBeginInfo renderPassInfo = {};
+        renderPassInfo.sType = VK_STRUCTURE_TYPE_RENDER_PASS_BEGIN_INFO;
+        renderPassInfo.renderPass = m_vkFinalRenderPass;
+        renderPassInfo.framebuffer = m_finalRenderPass->GetFrameBuffer(m_acquiredImageIndex);
+
+        renderPassInfo.renderArea.offset = { 0, 0 };
+        renderPassInfo.renderArea.extent = m_swapChain.GetExtent();
+
+        std::array<VkClearValue, 2> clearValues = {};
+        clearValues[0].color = { Device::s_clearColour[0], Device::s_clearColour[1], Device::s_clearColour[2], Device::s_clearColour[3] };
+        clearValues[1].depthStencil = { 1.0f, 0 };
+
+        renderPassInfo.clearValueCount = (uint32_t)clearValues.size();
+        renderPassInfo.pClearValues = clearValues.data(); // values for VK_ATTACHMENT_LOAD_OP_CLEAR
+
+        g_device->PushDebugEvent("Final Pass");
+        commandBuffer->BeginPass(renderPassInfo);
+        commandBuffer->EndPass();
+        g_device->PopDebugEvent();
+    }
+#endif
 
     MatrixEndFrame(commandBuffer);
 
@@ -560,9 +673,7 @@ void Vulkan::BeginFrame()
     for (VulkanMaterial* material : m_allMaterials)
         material->UploadIfDirty(&m_logicalDevice, imageIndex);
 
-    BeginRecordCommandBuffer(
-        commandBuffer,
-        m_swapChain.GetFrameBuffer(imageIndex));
+    BeginRecordCommandBuffer(commandBuffer);
 }
 
 void Vulkan::Present(bool isQuitting)

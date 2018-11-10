@@ -18,10 +18,13 @@
 #include "RenderAPI/Vulkan/Abstractions/UniformBufferChain.h"
 #include "RenderAPI/Vulkan/Abstractions/Image.h"
 #include "RenderAPI/Vulkan/Abstractions/CommandBuffer.h"
+#include "RenderAPI/DeviceLight.h"
 #include <glm/glm.hpp>
 
 class Device;
+class VulkanTexture;
 class VulkanMaterial;
+class VulkanRenderPass;
 
 struct Vulkan
 {
@@ -41,15 +44,15 @@ struct Vulkan
     VkDevice            GetVkDevice() { return m_logicalDevice.GetDevice(); }
     Queue*              GetQueue() { return m_logicalDevice.GetQueue(); }
 
-    void InitSwapChain();
-    void DoneSwapChain();
+    void Attach();
+    void Detach();
     void RecreateSwapChain();
 
-    void InitDepthResources();
-    void DoneDepthResources();
+    void InitGlobalRenderPass();
+    void DoneGlobalRenderPass();
 
-    void InitRenderPass();
-    void DoneRenderPass();
+    void InitFinalRenderPass();
+    void DoneFinalRenderPass();
 
     void InitDescriptorSetLayout();
     void DoneDescriptorSetLayout();
@@ -68,7 +71,7 @@ struct Vulkan
 
     void InitCommandBuffers();
     void DoneCommandBuffers();
-    void BeginRecordCommandBuffer(CommandBuffer* commandBuffer, VkFramebuffer vkFramebuffer);
+    void BeginRecordCommandBuffer(CommandBuffer* commandBuffer);
     void EndRecordCommandBuffer(CommandBuffer* commandBuffer);
 
     void MatrixBeginFrame(CommandBuffer* commandBuffer);
@@ -105,7 +108,8 @@ struct Vulkan
     CommandPool* m_tempCommandPool;
     CommandBuffer* m_tempCommandBuffer;
 
-    VkRenderPass m_renderPass;
+    VkRenderPass    m_vkGlobalRenderPass;    // used by normal rendering
+    VkRenderPass    m_vkFinalRenderPass;     // actually writes to the swap chain
 
     VkPipelineLayout m_globalPipelineLayout;
 
@@ -119,8 +123,8 @@ struct Vulkan
     static const int MaxMaterialSamplers_Frag = 8;
     static const int MaxMaterialSamplers_Total = MaxMaterialSamplers_Vert + MaxMaterialSamplers_Frag;
 
-    Image m_depthImage;
-    ImageView m_depthImageView;
+    VulkanRenderPass*   m_mainRenderPass;
+    VulkanRenderPass*   m_finalRenderPass;
 
     HWND m_hWnd;
     bool m_frameBufferResized;

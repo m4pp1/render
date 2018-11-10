@@ -194,6 +194,9 @@
     <Filter Include="Data\lib\debug">
       <UniqueIdentifier>{46cee01c-4c44-4fc5-9f3a-190920b257ad}</UniqueIdentifier>
     </Filter>
+    <Filter Include="src\RenderAPI\Base\Pass">
+      <UniqueIdentifier>{9224dff9-e733-4e06-a8a3-fee364d7da82}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <Text Include="ReadMe.txt" />
@@ -591,6 +594,9 @@
     </ClCompile>
     <ClCompile Include="src\Renderer\Material\GenericMaterial.cpp">
       <Filter>src\Renderer\Material</Filter>
+    </ClCompile>
+    <ClCompile Include="src\RenderAPI\Vulkan\VulkanDeviceRenderPass.cpp">
+      <Filter>src\RenderAPI\Vulkan</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
@@ -1233,6 +1239,12 @@
     <ClInclude Include="src\RenderAPI\Core\DebugUtil\WriteTGA.h">
       <Filter>src\RenderAPI\Core\DebugUtil</Filter>
     </ClInclude>
+    <ClInclude Include="src\RenderAPI\Base\Pass\RenderPass.h">
+      <Filter>src\RenderAPI\Base\Pass</Filter>
+    </ClInclude>
+    <ClInclude Include="src\RenderAPI\Vulkan\VulkanDeviceRenderPass.h">
+      <Filter>src\RenderAPI\Vulkan</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <None Include="src\contrib\assimp\include\color4.inl">
@@ -1271,12 +1283,6 @@
     <None Include=".gitignore" />
     <None Include="src\RenderAPI\Base\Material\Material.inl">
       <Filter>src\RenderAPI\Base\Material</Filter>
-    </None>
-    <None Include="src\contrib\assimp\lib\debug\assimpd.dll">
-      <Filter>Data\lib\debug</Filter>
-    </None>
-    <None Include="src\contrib\assimp\lib\debug\assimpd.pdb">
-      <Filter>Data\lib\debug</Filter>
     </None>
   </ItemGroup>
   <ItemGroup>
@@ -1373,5 +1379,9 @@
     <FxCompile Include="data\shaders\PushConstants.hlsl">
       <Filter>Data\Shaders</Filter>
     </FxCompile>
+  </ItemGroup>
+  <ItemGroup>
+    <CustomBuild Include="src\contrib\assimp\lib\debug\assimpd.dll" />
+    <CustomBuild Include="src\contrib\assimp\lib\debug\assimpd.pdb" />
   </ItemGroup>
 </Project>

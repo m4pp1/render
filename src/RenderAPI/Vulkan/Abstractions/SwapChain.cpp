@@ -91,18 +91,6 @@ void SwapChain::NextFrame()
 	m_currentFrame = (m_currentFrame + 1) % MaxFramesInFlight;
 }
 
-void SwapChain::InitDynamicResources()
-{
-	InitSwapChain();
-	InitImageViews();
-}
-
-void SwapChain::DoneDynamicResources()
-{
-	DoneImageViews();
-	DoneSwapChain();
-}
-
 void SwapChain::InitSwapChain()
 {
 	PhysicalDevice::SwapChainSupport swapChainSupport(m_vkPhysicalDevice, m_windowSurface->Get());
@@ -156,60 +144,6 @@ void SwapChain::InitSwapChain()
 void SwapChain::DoneSwapChain()
 {
 	vkDestroySwapchainKHR(m_logicalDevice->GetDevice(), m_vkSwapChain, nullptr);
-}
-
-void SwapChain::InitImageViews()
-{
-	m_swapChainImageViews.resize(m_vkSwapChainImages.size());
-
-	for (size_t i = 0; i < m_vkSwapChainImages.size(); i++)
-	{
-		VkImage& image = m_vkSwapChainImages[i];
-		ImageView& imageView = m_swapChainImageViews[i];
-
-		imageView.Init(m_logicalDevice->GetDevice(), image, VK_IMAGE_VIEW_TYPE_2D, m_swapChainImageFormat, VK_IMAGE_ASPECT_COLOR_BIT, 1 /* 2 for stero */);
-	}
-}
-
-void SwapChain::DoneImageViews()
-{
-	for (std::vector<ImageView>::iterator iter = m_swapChainImageViews.begin(); iter != m_swapChainImageViews.end(); ++iter)
-		iter->Done(m_logicalDevice->GetDevice());
-}
-
-//
-// FrameBuffers
-//
-
-void SwapChain::InitFrameBuffers(VkRenderPass renderPass, VkImageView depthImageView)
-{
-	m_vkSwapChainFramebuffers.resize(m_swapChainImageViews.size());
-
-	for (size_t i = 0; i < m_swapChainImageViews.size(); i++)
-	{
-		std::array<VkImageView, 2> attachments =
-		{
-			m_swapChainImageViews[i].vkImageView,
-			depthImageView
-		};
-
-		VkFramebufferCreateInfo framebufferInfo = {};
-		framebufferInfo.sType = VK_STRUCTURE_TYPE_FRAMEBUFFER_CREATE_INFO;
-		framebufferInfo.renderPass = renderPass;
-		framebufferInfo.attachmentCount = (uint32_t)attachments.size();
-		framebufferInfo.pAttachments = attachments.data();
-		framebufferInfo.width = m_swapChainExtent.width;
-		framebufferInfo.height = m_swapChainExtent.height;
-		framebufferInfo.layers = 1;
-
-		VK_CHECK(vkCreateFramebuffer(m_logicalDevice->GetDevice(), &framebufferInfo, nullptr, &m_vkSwapChainFramebuffers[i]));
-	}
-}
-
-void SwapChain::DoneFrameBuffers()
-{
-	for (std::vector<VkFramebuffer>::const_iterator iter = m_vkSwapChainFramebuffers.begin(); iter != m_vkSwapChainFramebuffers.end(); ++iter)
-		vkDestroyFramebuffer(m_logicalDevice->GetDevice(), *iter, nullptr);
 }
 
 //

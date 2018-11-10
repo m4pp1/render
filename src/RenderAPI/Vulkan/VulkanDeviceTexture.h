@@ -5,11 +5,13 @@
 #include "RenderAPI/Vulkan/Abstractions/LogicalDevice.h"
 #include "RenderAPI/Vulkan/Abstractions/Image.h"
 #include "RenderAPI/Vulkan/Abstractions/ImageSampler.h"
+#include "RenderAPI/Vulkan/Abstractions/Buffer.h"
+#include "RenderAPI/Vulkan/Vulkan.h"
 
 class VulkanTexture : public Texture
 {
 public:
-	VulkanTexture(const Image& image, const std::string& name, UINT width, UINT height, Type type, int layerCount, bool isExclusivelyStagingTexture)
+	VulkanTexture(const Image& image, const std::string& name, UINT width, UINT height, Type type, int layerCount, VkImageAspectFlags aspectMask, bool isExclusivelyStagingTexture)
 		: Texture(name, width, height, type)
 		, m_image(image)
         , m_isExclusivelyStagingTexture(isExclusivelyStagingTexture)
@@ -33,7 +35,7 @@ public:
         if (isExclusivelyStagingTexture)
             m_imageView.vkImageView = nullptr;
         else
-            m_imageView.Init(gVulkan.GetVkDevice(), m_image.vkImage, vkImageType, image.m_format, VK_IMAGE_ASPECT_COLOR_BIT, layerCount);
+            m_imageView.Init(gVulkan.GetVkDevice(), m_image.vkImage, vkImageType, image.m_format, aspectMask, layerCount);
 	}
 	~VulkanTexture()
 	{
@@ -171,6 +173,9 @@ public:
                 VK_IMAGE_ASPECT_COLOR_BIT);
         }
     }
+
+    VkImage GetVkImage() { return m_image.vkImage; }
+    VkImageView GetVkImageView() { return m_imageView.vkImageView; }
 
 	Image m_image;
 	ImageView m_imageView;

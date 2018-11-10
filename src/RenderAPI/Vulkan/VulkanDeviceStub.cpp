@@ -98,6 +98,7 @@ void Device::RenderFullScreenShader(FullScreenShader fullScreenShader)
     /*m_fullScreenShader[fullScreenShader]->Render(this);*/
 }
 
+#if 0 // leaving remnants for now
 Texture* Device::CreateRenderTarget(const ResourceName& debugName, const unsigned int width, const unsigned int height, RenderTargetFormat format)
 {
     /*DXGI_FORMAT dxFormat;
@@ -215,6 +216,7 @@ Texture* Device::CreateDepthBuffer(const ResourceName& debugName, const unsigned
     Texture::DepthBuffer);
     return deviceTexture;*/return NULL;
 }
+#endif
 
 BlendState* Device::CreateBlendState(const ResourceName& debugName, const BlendStateSetup& setup)
 {

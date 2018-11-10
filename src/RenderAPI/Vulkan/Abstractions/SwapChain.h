@@ -15,11 +15,8 @@ public:
     void Init(VkPhysicalDevice physicalDevice, LogicalDevice* logicalDevice, WindowSurface* windowSurface);
     void Done();
 
-	void InitDynamicResources();
-	void DoneDynamicResources();
-
-	void InitFrameBuffers(VkRenderPass renderPass, VkImageView depthImageView);
-	void DoneFrameBuffers();
+    void InitSwapChain();
+    void DoneSwapChain();
 
 	void InitCommandBuffers(CommandPool* commandPool);
 	void DoneCommandBuffers();
@@ -29,21 +26,16 @@ public:
 	VkResult Submit(uint32_t imageIndex, VkCommandBuffer vkCommandBuffer);
 	void NextFrame();
 
-	size_t GetNum() { return m_vkSwapChainImages.size(); }
-	VkExtent2D GetExtent() const { return m_swapChainExtent; }
+    std::vector<VkImage>& GetSwapChainImages() { return m_vkSwapChainImages; } // intended for RenderPass
+
+    size_t GetNum() { return m_vkSwapChainImages.size(); }
+    VkExtent2D GetExtent() const { assert(m_swapChainExtent.width); return m_swapChainExtent; }
 	VkFormat GetFormat() const { assert(m_swapChainImageFormat != VK_FORMAT_UNDEFINED);  return m_swapChainImageFormat; }
-	VkFramebuffer GetFrameBuffer(size_t index) { return m_vkSwapChainFramebuffers[index]; }
 
 	typedef std::vector<CommandBuffer*> TCommandBuffersArray;
 	TCommandBuffersArray& GetCommandBuffers() { return m_commandBuffers; }
 
 private:
-	void InitSwapChain();
-	void DoneSwapChain();
-
-	void InitImageViews();
-	void DoneImageViews();
-
 	void InitSyncObjects();
 	void DoneSyncObjects();
 
@@ -58,8 +50,6 @@ private:
 
 	// one per swap chain image
 	std::vector<VkImage> m_vkSwapChainImages;
-	std::vector<ImageView> m_swapChainImageViews;
-	std::vector<VkFramebuffer> m_vkSwapChainFramebuffers;
 	TCommandBuffersArray m_commandBuffers;
 	// one per MaxFramesInFlight
 	std::vector<VkSemaphore> m_vkImageAvailableSemaphore;

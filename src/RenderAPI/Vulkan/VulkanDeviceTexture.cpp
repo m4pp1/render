@@ -31,7 +31,7 @@ Texture* Device::CreateTexture(const TextureSetup& setup, int* loadResult)
 	Image image;
 	image.InitFromFile(&gVulkan.m_logicalDevice, gVulkan.m_tempCommandBuffer, unpathedFilenames, flags, setup.m_allowMapRead);
 
-	return new VulkanTexture(image, setup.m_name, image.m_width, image.m_height, setup.m_isCubeMap ? Texture::CubeMap : Texture::Texture2D, (int)setup.m_filenames.size(), false);
+	return new VulkanTexture(image, setup.m_name, image.m_width, image.m_height, setup.m_isCubeMap ? Texture::CubeMap : Texture::Texture2D, (int)setup.m_filenames.size(), VK_IMAGE_ASPECT_COLOR_BIT, false);
 }
 
 Texture* Device::CreateStagingTextureToRead(Texture* srcTexture)
@@ -54,7 +54,47 @@ Texture* Device::CreateStagingTextureToRead(Texture* srcTexture)
     std::string dstName = srcTexture->GetName();
     dstName.append("staging");
 
-    return new VulkanTexture(dstImage, dstName, srcImage.m_width, srcImage.m_height, Texture::Texture2D, srcImage.m_layers, true);
+    return new VulkanTexture(dstImage, dstName, srcImage.m_width, srcImage.m_height, Texture::Texture2D, srcImage.m_layers, VK_IMAGE_ASPECT_COLOR_BIT, true);
+}
+
+Texture* Device::CreateRenderTarget(const ResourceName& debugName, const unsigned int width, const unsigned int height, RenderTargetFormat format)
+{
+    Image image;
+    image.Init(
+        &gVulkan.m_logicalDevice,
+        width, height, 1,
+        VK_FORMAT_B8G8R8A8_UNORM, // TODO: remove hardcode (hacked to what my current format is)
+        VK_IMAGE_TILING_OPTIMAL,
+        0,
+        VkImageUsageFlagBits(VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT | VK_IMAGE_USAGE_SAMPLED_BIT));
+
+    return new VulkanTexture(image, debugName.m_text, width, height, Texture::Texture2D, 1, VK_IMAGE_ASPECT_COLOR_BIT, false);
+}
+
+Texture* Device::CreateDepthBuffer(const ResourceName& debugName, const unsigned int width, const unsigned int height)
+{
+    VkImageAspectFlagBits aspectFlags = (VkImageAspectFlagBits)(VK_IMAGE_ASPECT_DEPTH_BIT | VK_IMAGE_ASPECT_STENCIL_BIT);
+    VkExtent2D vkExtent = gVulkan.m_swapChain.GetExtent();
+
+    Image image;
+    image.InitDepthBuffer(
+        &gVulkan.m_logicalDevice,
+        vkExtent.width,
+        vkExtent.height);
+
+    VulkanTexture* depthTexture = new VulkanTexture(image, debugName.m_text, width, height, Texture::Texture2D, 1, aspectFlags, false);
+
+    {
+        CommandBufferBlock cmdBlock(gVulkan.m_tempCommandBuffer, gVulkan.GetQueue());
+
+        depthTexture->m_image.TransitionImageLayout(
+            cmdBlock.Get(), 
+            1, Image::sDepthFormat, 
+            VK_IMAGE_LAYOUT_UNDEFINED, VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL, 
+            aspectFlags);
+    }
+
+    return depthTexture;
 }
 
 void Device::CopyTexture(Texture* srcTexture, Texture* dstTexture)
