@@ -24,8 +24,8 @@ struct MaterialTextureSetup : TextureSetup
     }
 
     TextureSamplerSetup     m_sampler;
-    unsigned int            m_materialSlotID;    // eg. GenericMaterialSlotID
-    unsigned int            m_uvSource; // ie. 0=TEXCOORD0 etc (likely this is the binding index in Vulkan)
+    unsigned int            m_materialSlotID;   // eg. GenericMaterialSlotID
+    unsigned int            m_uvSource;         // ie. 0=TEXCOORD0 etc (likely this is the binding index in Vulkan)
 };
 
 struct ConstantBufferSetup
@@ -52,7 +52,7 @@ struct MaterialSetup
 	SceneRenderPass				m_sceneRenderPass;	// i think we need something like this for sorting
     /*bool                        m_forceTransparent;*/
 
-	void SetTexture(const MaterialTextureSetup& textureSetup)
+    void SetTexture(const MaterialTextureSetup& textureSetup)
 	{
 		for (std::vector<MaterialTextureSetup>::iterator iter = m_fragTextures.begin(); iter != m_fragTextures.end(); ++iter)
 		{
@@ -62,6 +62,7 @@ struct MaterialSetup
 				return;
 			}
 		}
+
 		m_fragTextures.push_back(textureSetup);
 	}
 
@@ -80,11 +81,32 @@ struct MaterialSetup
         m_constantBufferSetup.push_back(cbSetup);
     }
 
+    int GetRequiredSlots(ShaderType shaderType) const
+    {
+        unsigned int requiredSlots = 0;
+        switch (shaderType)
+        {
+        case ShaderType_Vert:
+            for (const MaterialTextureSetup& texSetup : m_vertTextures)
+                requiredSlots = std::max(requiredSlots, texSetup.m_materialSlotID + 1);
+            break;
+        case ShaderType_Frag:
+            for (const MaterialTextureSetup& texSetup : m_fragTextures)
+                requiredSlots = std::max(requiredSlots, texSetup.m_materialSlotID + 1);
+            break;
+        }
+
+        return requiredSlots;
+    }
+
+    // callback fired by Device when a Texture loads, allows you to update your uniforms (eg. dimensions) prior to their upload
     virtual void TextureLoaded(const MaterialTextureSetup& texSetup, const Texture* texture) {};
 
 	// TODO: possibly we hide some of this data
     std::vector<ConstantBufferSetup>    m_constantBufferSetup;
 
+    // TODO: combine these into single array by shaderType?
+    // then fix CountRequiredSlots
 	std::vector<MaterialTextureSetup>	m_vertTextures;	// m_uvSource still makes sense in this context
 	std::vector<MaterialTextureSetup>	m_fragTextures;
 };

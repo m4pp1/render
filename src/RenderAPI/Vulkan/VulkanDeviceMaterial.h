@@ -28,7 +28,7 @@ public:
         return 0;
     }
 
-    VulkanMaterial(MaterialSetup& setup)
+    VulkanMaterial(MaterialSetup& setup) // TODO: rename setup to materialSetup
         : Material(setup)
     {
         LogicalDevice& logicalDevice = gVulkan.m_logicalDevice;
@@ -54,11 +54,10 @@ public:
         }
 
         // load textures (once!)
-        for (const MaterialTextureSetup& textureSetup : setup.m_vertTextures)
-            LoadTexture(ShaderType_Vert, setup, textureSetup, Vulkan::MaxMaterialSamplers_Vert);
-
-        for (const MaterialTextureSetup& textureSetup : setup.m_fragTextures)
-            LoadTexture(ShaderType_Frag, setup, textureSetup, Vulkan::MaxMaterialSamplers_Frag);
+        std::vector<ResolvedTexture> resolvedTextures[num_ShaderType];
+        LoadTextureArray(setup, ShaderType_Vert, setup.m_vertTextures, Vulkan::MaxMaterialSamplers_Vert, resolvedTextures[ShaderType_Vert]);
+        LoadTextureArray(setup, ShaderType_Frag, setup.m_fragTextures, Vulkan::MaxMaterialSamplers_Frag, resolvedTextures[ShaderType_Frag]);
+        SetTextures(setup, resolvedTextures);
 
         for (size_t swapIndex = 0; swapIndex < numSwapIndex; ++swapIndex)
         {
@@ -154,7 +153,21 @@ public:
     }
 
 private:
-    void LoadTexture(ShaderType shaderType, MaterialSetup& matSetup, const MaterialTextureSetup& textureSetup, const size_t limit)
+    void LoadTextureArray(MaterialSetup& materialSetup, const ShaderType shaderType, const std::vector<MaterialTextureSetup>& textureSetupVec, const size_t limit, std::vector<ResolvedTexture>& resolvedTextures)
+    {
+        unsigned int requiredSlots = materialSetup.GetRequiredSlots(shaderType);
+
+        if (requiredSlots > 0)
+        {
+            resolvedTextures.resize(requiredSlots);
+            memset(resolvedTextures.data(), 0, resolvedTextures.size() * sizeof(resolvedTextures[0]));
+
+            for (const MaterialTextureSetup& textureSetup : textureSetupVec)
+                LoadTexture(materialSetup, shaderType, textureSetup, limit, resolvedTextures);
+        }
+    }
+
+    void LoadTexture(MaterialSetup& materialSetup, const ShaderType shaderType, const MaterialTextureSetup& textureSetup, const size_t limit, std::vector<ResolvedTexture>& resolvedTextures)
     {
         int loadResult;
 
@@ -164,9 +177,14 @@ private:
 
         assertm(textureSetup.m_materialSlotID < limit, "too many material slots. increase MaxMaterialSamplers_X (and cbPerObjectMaterial binding id)?");
 
-        matSetup.TextureLoaded(textureSetup, slot.m_texture); // MAT_TODO: this is weird. /possibly/ we should expose the textures to the Material and callback there.
+        materialSetup.TextureLoaded(textureSetup, slot.m_texture); // MAT_TODO: this is weird. /possibly/ we should expose the textures to the Material and callback there.
 
         m_textureSlots[shaderType].push_back(slot);
+
+        ResolvedTexture resolved;
+        resolved.m_textureSetup = &textureSetup;
+        resolved.m_texture = slot.m_texture;
+        resolvedTextures[textureSetup.m_materialSlotID] = resolved;
     }
 
     void WriteTexture(ShaderType shaderType, const MaterialTextureSetup& textureSetup, size_t textureSlotID, int bindingOffset, DescriptorSetChain::DescriptorWrites& descriptorWrites)

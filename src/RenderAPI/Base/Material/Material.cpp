@@ -96,6 +96,30 @@ Material::~Material()
     delete m_pixelConstantBuffer;*/
 }
 
+// potentially we could move this code to the ctor if we can rearrange derived classes
+void Material::SetTextures(MaterialSetup& materialSetup, const std::vector<ResolvedTexture>* shaderTextures)
+{
+    for (size_t i = 0; i < num_ShaderType; ++i)
+    {
+        m_textures[i].resize(shaderTextures[i].size());
+
+        for (const ResolvedTexture& resolvedTexture : shaderTextures[i])
+        {
+            if (resolvedTexture.m_texture)
+            {
+                unsigned int slot = resolvedTexture.m_textureSetup->m_materialSlotID;
+
+                materialSetup.TextureLoaded(
+                    *resolvedTexture.m_textureSetup,
+                    resolvedTexture.m_texture);
+
+                m_textures[i][slot] = resolvedTexture.m_texture;
+            }
+        }
+    }
+}
+
+
 bool Material::GetUVChannelForMaterialSlotID(const int materialSlotID, unsigned int& uvChannel) const
 {
     if (HasMaterialSlot(materialSlotID))

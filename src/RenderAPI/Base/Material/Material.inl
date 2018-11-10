@@ -3,6 +3,12 @@
 #include "Renderer/Scene/SceneRenderPass.h" // DEP_TODO: 
 #include "RenderAPI/Device.h"
 
+inline Texture* Material::GetTexture(ShaderType shaderType, const int materialSlotID)
+{
+    assert(shaderType < num_ShaderType);
+    return m_textures[shaderType][materialSlotID]; // let std::vector handle the bounds test
+}
+
 /* LEGACY:
 inline void Material::UpdateConstantBufferDataFromCache()
 {

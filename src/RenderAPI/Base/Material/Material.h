@@ -9,13 +9,16 @@
 #include "RenderAPI/Base/Material/MaterialSlot.h"
 #include "RenderAPI/Base/State/RasteriserState.h"
 #include "RenderAPI/Core/DebugUtil/Options/MeshOptions.h"
+#include "RenderAPI/Base/Shader/ShaderType.h"
 #include "Renderer/Scene/SceneRenderPass.h" // DEP_TODO: or just use an int?
 
 struct MaterialSetup;
+struct MaterialTextureSetup;
 class RasteriserState;
 class BlendState;
 class ConstantBuffer;
 enum SceneRenderPass;
+class Texture;
 
 class Material
 {
@@ -31,6 +34,7 @@ public:
 
 	bool						HasMaterialSlot(const int materialSlotID) const;
     bool                        GetUVChannelForMaterialSlotID(const int materialSlotID, unsigned int& uvChannel) const;
+    Texture*                    GetTexture(ShaderType shaderType, const int materialSlotID);
 
 	/*
     // see cbPerObjectMaterial in SimpleVertex.hlsl
@@ -49,6 +53,16 @@ protected:
     Material(const MaterialSetup& setup);
     virtual ~Material();
 
+    struct ResolvedTexture
+    {
+        ResolvedTexture() : m_texture(nullptr), m_textureSetup(nullptr) {}
+
+        const MaterialTextureSetup*     m_textureSetup;
+        Texture*                        m_texture;
+    };
+
+    void                        SetTextures(MaterialSetup& materialSetup, const std::vector<ResolvedTexture>* shaderTextures);
+
     void                        AddRef();
     ULONG                       Release();
 
@@ -58,6 +72,7 @@ private:
 	SceneRenderPass				m_sceneRenderPass;
 
     std::vector<int>            m_materialSlotToUVChannel;
+    std::vector<Texture*>       m_textures[num_ShaderType];
 
     /*enum RasteriserOptions
     {

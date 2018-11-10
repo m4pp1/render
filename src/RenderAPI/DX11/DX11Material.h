@@ -15,11 +15,10 @@ public:
         memset(m_constantBuffer, 0, sizeof(m_constantBuffer));
 
         // textures first: the TextureLoaded() callback may update the uniform buffers
-        for (const MaterialTextureSetup& texSetup : matSetup.m_vertTextures)
-            LoadTexture(ShaderType_Vert, matSetup, texSetup);
-
-        for (const MaterialTextureSetup& texSetup : matSetup.m_fragTextures)
-            LoadTexture(ShaderType_Frag, matSetup, texSetup);
+        std::vector<ResolvedTexture> resolvedTextures[num_ShaderType];
+        LoadTextureArray(ShaderType_Vert, matSetup, matSetup.m_vertTextures, resolvedTextures[ShaderType_Vert]);
+        LoadTextureArray(ShaderType_Frag, matSetup, matSetup.m_fragTextures, resolvedTextures[ShaderType_Frag]);
+        SetTextures(matSetup, resolvedTextures);
 
         // now the constant buffers
         for (std::vector<ConstantBufferSetup>::const_iterator iter = matSetup.m_constantBufferSetup.begin(); iter != matSetup.m_constantBufferSetup.end(); ++iter)
@@ -106,14 +105,32 @@ public:
             device->SetPixelShaderResource(slotData.m_materialSlotID, slotData.m_texture, slotData.m_sampler);
     }
 
-    void LoadTexture(const ShaderType shaderType, MaterialSetup& matSetup, const MaterialTextureSetup& texSetup)
+    void LoadTextureArray(const ShaderType shaderType, MaterialSetup& matSetup, const std::vector<MaterialTextureSetup>& texSetupVec, std::vector<ResolvedTexture>& resolvedTextures)
+    {
+        unsigned int requiredSlots = matSetup.GetRequiredSlots(shaderType);
+
+        if (requiredSlots > 0)
+        {
+            resolvedTextures.resize(requiredSlots);
+            memset(resolvedTextures.data(), 0, resolvedTextures.size() * sizeof(resolvedTextures[0]));
+
+            for (const MaterialTextureSetup& texSetup : texSetupVec)
+                LoadTexture(shaderType, matSetup, texSetup, resolvedTextures);
+        }
+    }
+
+    void LoadTexture(const ShaderType shaderType, MaterialSetup& materialSetup, const MaterialTextureSetup& textureSetup, std::vector<ResolvedTexture>& resolvedTextures)
     {
         MaterialSlotData slotData;
-        slotData.Init(texSetup); // TODO: nothing in Material::SetMaterialSlotData() is handled
-
-        matSetup.TextureLoaded(texSetup, slotData.m_texture); // MAT_TODO: this is weird. /possibly/ we should expose the textures to the Material and callback there.
-
+        slotData.Init(textureSetup);
         m_materialSlotData[shaderType].push_back(slotData);
+
+        materialSetup.TextureLoaded(textureSetup, slotData.m_texture);
+
+        ResolvedTexture resolved;
+        resolved.m_textureSetup = &textureSetup;
+        resolved.m_texture = slotData.m_texture;
+        resolvedTextures[textureSetup.m_materialSlotID] = resolved;
     }
 
     class MaterialSlotData
