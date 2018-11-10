@@ -27,7 +27,7 @@
 // slooooow!
 //#define LANDSCAPE_NORMAL_MAPS
 //#define DOWNSCALE_TEXTURE
-#define MAP_WITHOUT_STAGING
+//#define MAP_WITHOUT_STAGING // only possible in vulkan
 
 #ifdef DOWNSCALE_TEXTURE
 int Terrain::m_subDiv = 1024;
@@ -115,6 +115,7 @@ Terrain::Terrain(Device* device, const char* heightMap)
     MaterialTextureSetup heightMapSetup(VertMaterialSlot_Height);
     heightMapSetup.Init(heightMap);
     heightMapSetup.m_forceLinear = true;
+    heightMapSetup.m_allowMapRead = true;
     heightMapSetup.m_sampler.m_uAddressing = TextureSamplerSetup::Addressing_Clamp;
     heightMapSetup.m_sampler.m_vAddressing = TextureSamplerSetup::Addressing_Clamp;
 #ifndef DOWNSCALE_TEXTURE // TERRAIN_TODO: fix alternate code path
