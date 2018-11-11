@@ -26,9 +26,9 @@ public:
 	VkResult Submit(uint32_t imageIndex, VkCommandBuffer vkCommandBuffer);
 	void NextFrame();
 
-    std::vector<VkImage>& GetSwapChainImages() { return m_vkSwapChainImages; } // intended for RenderPass
+    const std::vector<VkImage>& GetSwapChainImages() const { return m_vkSwapChainImages; } // intended for RenderPass
 
-    size_t GetNum() { return m_vkSwapChainImages.size(); }
+    size_t GetNum() const { return m_vkSwapChainImages.size(); }
     VkExtent2D GetExtent() const { assert(m_swapChainExtent.width); return m_swapChainExtent; }
 	VkFormat GetFormat() const { assert(m_swapChainImageFormat != VK_FORMAT_UNDEFINED);  return m_swapChainImageFormat; }
 

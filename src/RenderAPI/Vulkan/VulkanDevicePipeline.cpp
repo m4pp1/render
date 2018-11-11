@@ -11,7 +11,7 @@ PipelineState* Device::CreatePipelineState(
 		gVulkan.GetVkDevice(),
         resourceName,
         gVulkan.m_globalPipelineLayout,
-		gVulkan.m_vkGlobalRenderPass,
+		gVulkan.GetCurrentRenderPass(), // TODO: phase this out once Pipeline is reworked to wrapper, holding many lazy-created 'VkPipeline's
 		&gVulkan.m_swapChain,
         pipelineStateSetup);
 }

@@ -48,12 +48,6 @@ struct Vulkan
     void Detach();
     void RecreateSwapChain();
 
-    void InitGlobalRenderPass();
-    void DoneGlobalRenderPass();
-
-    void InitFinalRenderPass();
-    void DoneFinalRenderPass();
-
     void InitDescriptorSetLayout();
     void DoneDescriptorSetLayout();
 
@@ -84,6 +78,8 @@ struct Vulkan
     void MarkerBegin(const char* text);
     void MarkerEnd();
 
+    VkRenderPass GetCurrentRenderPass();
+
     size_t GetBytesPerPixel(VkFormat format) const
     {
         assert(format == VK_FORMAT_R8G8B8A8_UNORM);
@@ -108,9 +104,6 @@ struct Vulkan
     CommandPool* m_tempCommandPool;
     CommandBuffer* m_tempCommandBuffer;
 
-    VkRenderPass    m_vkGlobalRenderPass;    // used by normal rendering
-    VkRenderPass    m_vkFinalRenderPass;     // actually writes to the swap chain
-
     VkPipelineLayout m_globalPipelineLayout;
 
     static const int MaxMaterials = 256;
@@ -122,9 +115,6 @@ struct Vulkan
     static const int MaxMaterialSamplers_Vert = 8;
     static const int MaxMaterialSamplers_Frag = 8;
     static const int MaxMaterialSamplers_Total = MaxMaterialSamplers_Vert + MaxMaterialSamplers_Frag;
-
-    VulkanRenderPass*   m_mainRenderPass;
-    VulkanRenderPass*   m_finalRenderPass;
 
     HWND m_hWnd;
     bool m_frameBufferResized;
