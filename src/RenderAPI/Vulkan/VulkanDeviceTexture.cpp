@@ -66,7 +66,7 @@ Texture* Device::CreateRenderTarget(const ResourceName& debugName, const unsigne
         VK_FORMAT_B8G8R8A8_UNORM, // TODO: remove hardcode (hacked to what my current format is)
         VK_IMAGE_TILING_OPTIMAL,
         0,
-        VkImageUsageFlagBits(VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT | VK_IMAGE_USAGE_SAMPLED_BIT));
+        VkImageUsageFlagBits(VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT | VK_IMAGE_USAGE_SAMPLED_BIT /*RenderPass needs:*/| VK_IMAGE_USAGE_INPUT_ATTACHMENT_BIT));
 
     return new VulkanTexture(image, debugName.m_text, width, height, Texture::Texture2D, 1, VK_IMAGE_ASPECT_COLOR_BIT, false);
 }

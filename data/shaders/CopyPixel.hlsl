@@ -1,15 +1,18 @@
-#ifdef COPY_RRR // annoyingly, this seems to be necessary
-Texture2D<float>    g_colourTexture : register(t0);
-#else
-Texture2D           g_colourTexture : register(t0);
-#endif
+#include "VulkanSemantics.hlsl"
+#include "VulkanBindings.hlsl"
 
-SamplerState g_colourSampler : register(s0);
+#ifdef COPY_RRR // annoyingly, this seems to be necessary
+VK_BINDING(MaterialDescriptorSetBinding_FirstFragMaterialSlotTexture, DescriptorSet_Material)   Texture2D<float>    g_colourTexture : register(t0);
+VK_BINDING(MaterialDescriptorSetBinding_FirstFragMaterialSlotTexture, DescriptorSet_Material)   SamplerState        g_colourSampler : register(s0);
+#else
+VK_BINDING(MaterialDescriptorSetBinding_FirstFragMaterialSlotTexture, DescriptorSet_Material)   Texture2D           g_colourTexture : register(t0);
+VK_BINDING(MaterialDescriptorSetBinding_FirstFragMaterialSlotTexture, DescriptorSet_Material)   SamplerState        g_colourSampler : register(s0);
+#endif
 
 struct PS_INPUT
 {
-    float4  pos : SV_POSITION;
-    float2  uv  : TEXCOORD0;
+    VK_LOCATION(0) float4  pos : SV_POSITION;
+    VK_LOCATION(1) float2  uv  : TEXCOORD0;
 };
 
 float4 main(PS_INPUT Input) : SV_TARGET

@@ -25,6 +25,9 @@ Device::Device(HWND hWnd, const unsigned int width, const unsigned int height, c
     // generic stuff....
     InitCommon();
 
+    // things which can't happen until both gVulkan.Init() and InitCommon() have run
+    gVulkan.PostInit();
+
     /*
     Locators::Init(this);
     Text::Init(this);
@@ -47,6 +50,7 @@ Device::~Device()
 
     Text::Done(); // TODO: move to common code
 
+    gVulkan.PreDone();
     DoneCommon();
 
     gVulkan.Done();

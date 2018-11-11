@@ -32,7 +32,12 @@
 #include "Renderer/Resources/Resources.h" // DEP_TODO: 
 #include "System/FileSystem.h"
 
-#define SINGLE_PASS
+// temp: for PostProcessShader
+#include "RenderAPI/Base/Buffer/VertexLayoutSetup.h"
+#include "RenderAPI/Base/Buffer/VertexLayout.h"
+#include "RenderAPI/Base/Buffer/VertexBuffer.h"
+
+//#define SINGLE_PASS
 
 #define GLM_FORCE_RADIANS
 #define GLM_FORCE_DEPTH_ZERO_TO_ONE
@@ -51,10 +56,130 @@ VulkanRenderPass*   gPassMain;
 VulkanRenderPass*   gPassResolve;
 #endif
 
+// ref: FullScreenEffect.cpp, Mesh.cpp, PSKLoader.cpp
+class PostProcessShader
+{
+public:
+    PostProcessShader(Device* device)
+    {
+        // shaders
+
+        ShaderCodeSetup vertexSetup(ShaderType_Vert, "CopyVertex.hlsl"); // FullScreenEffect actually uses GenericUVVertex.hlsl (also takes float3, not 2 as you'd expect), but this will do
+        ShaderCodeSetup pixelSetup(ShaderType_Frag, "CopyPixel.hlsl");
+
+        m_vertexShaderCode = std::unique_ptr<ShaderCode>(device->Compile(vertexSetup));
+        m_pixelShaderCode = std::unique_ptr<ShaderCode>(device->Compile(pixelSetup));
+
+        // vertex layout
+
+        VertexLayoutSetup layoutSetup;
+        layoutSetup.Add(VertexLayoutSetup::Semantic_Position, 0, VertexLayoutSetup::Format_Float2);
+        layoutSetup.Add(VertexLayoutSetup::Semantic_TexCoord, 0, VertexLayoutSetup::Format_Float2);
+        m_vertexLayout = std::unique_ptr<VertexLayout>(device->CreateLayout(layoutSetup, m_vertexShaderCode.get()));
+
+        // vertex buffer
+
+        struct Vertex
+        {
+            glm::vec2 pos;
+            glm::vec2 uv;
+        };
+
+        const int NumVertex = 4;
+        Vertex quadVertexBuffer[NumVertex] =
+        {
+            //  position    m_texCoord (nb. v was flipped in FullScreenEffect, i've unflipped it here, because vulkan is upside-down)
+            { {-1, -1},     {0, 0} },
+            { {-1,  1},     {0, 1} },
+            { { 1, -1},     {1, 0} },
+            { { 1,  1},     {1, 1} },
+        };
+
+        m_vertexBuffer = device->CreateVertexBuffer(ResourceName("ppVB"), &quadVertexBuffer, (UINT)sizeof(Vertex), (UINT)NumVertex, m_vertexLayout.get(), false);
+    }
+
+    ~PostProcessShader()
+    {
+        delete m_vertexBuffer;
+    }
+
+    void Attach(VulkanRenderPass* inputPass, VulkanRenderPass* outputPass)
+    {
+        // materials
+
+        MaterialSetup matSetup;
+        matSetup.m_name = "PostProc";
+
+        std::vector<Texture*> inputPassTextures;
+        bool ok = inputPass->FillTextures(inputPassTextures);
+        assert(ok);
+
+        for (Texture* inputTexture : inputPassTextures)
+        {
+            matSetup.m_name.append("I"); // shonky way to make each swapIndex's material have a unique name
+
+            MaterialTextureSetup texSetup(0);
+            texSetup.m_existingTexture = inputTexture;
+
+            matSetup.SetTexture(ShaderType_Frag, texSetup);
+
+            m_materials.push_back(MaterialManager::Alloc(matSetup));
+        }
+
+        // pipeline
+        // note: temporarily hack in m_tempRenderPass, so our pipeline is created for the VkRenderPass it will write to
+
+        PipelineStateSetup pipelineStateSetup(
+            m_vertexShaderCode.get(),
+            m_pixelShaderCode.get(),
+            m_vertexLayout.get(),
+            Device::Topology::Topology_TriStrip);
+        pipelineStateSetup.m_rasterization.m_cullMode = CullMode_Front; // my geometry is backfacing
+        
+        gVulkan.m_tempRenderPass = outputPass->GetVkRenderPass();
+        m_pipeline = gVulkan.g_device->CreatePipelineState(ResourceName("ppPipe"), pipelineStateSetup);
+        gVulkan.m_tempRenderPass = nullptr;
+    }
+
+    void Detach()
+    {
+        delete m_pipeline;
+
+        for(Material* material : m_materials)
+            MaterialManager::Free(material);
+
+        m_materials.clear();
+    }
+
+    void Render(Device* device, uint32_t swapIndex)
+    {
+        device->SetPipelineState(m_pipeline);
+        device->SetVertexBuffer(m_vertexBuffer);
+        device->SetMaterial(m_materials[swapIndex]);
+        device->Draw(4, 0);
+    }
+
+    VertexBuffer* m_vertexBuffer;
+
+    // we can't create a Pipeline until the swap chain has attached because
+    // - it references the swap chain (to get the viewport size)
+    // - it references the render pass (actually: one we will subsequently create)
+    // so we need a dynamic pipeline, and must retain these values
+    std::unique_ptr<ShaderCode> m_vertexShaderCode;
+    std::unique_ptr<ShaderCode> m_pixelShaderCode;
+    std::unique_ptr<VertexLayout> m_vertexLayout;
+
+    // recreated with attach
+    std::vector<Material*> m_materials; // new pattern: add [s] on the end of vectors?
+    PipelineState* m_pipeline;
+};
+
 void Vulkan::Init(HWND hWnd)
 {
     m_hWnd = hWnd;
     m_isRecording = false;
+    m_tempRenderPass = nullptr;
+    m_postProcess = nullptr;
 
     m_windowSurface.Init(&m_instance, hWnd);
     m_foundPhysicalDevice = PhysicalDevice::Find(m_instance.Get(), m_windowSurface.Get());
@@ -65,10 +190,10 @@ void Vulkan::Init(HWND hWnd)
     m_tempCommandPool = new CommandPool(&gVulkan.m_logicalDevice, VK_COMMAND_POOL_CREATE_TRANSIENT_BIT | VK_COMMAND_POOL_CREATE_RESET_COMMAND_BUFFER_BIT);
     m_tempCommandBuffer = new CommandBuffer(gVulkan.m_logicalDevice.GetDevice(), m_tempCommandPool->Get());
 #ifdef SINGLE_PASS
-    gPassSingle = (VulkanRenderPass*)g_device->CreateRenderPass(ResourceName("SinglePass"), BakedRenderPass_SingleDefaultAndResolve, Device::RenderTargetFormat_BackBufferCompatible);
+    gPassSingle = (VulkanRenderPass*)g_device->CreateRenderPass(ResourceName("SinglePass"), BakedRenderPass_SingleDefaultAndResolve, Device::RenderTargetFormat_BackBufferCompatible, nullptr);
 #else
-    gPassMain = (VulkanRenderPass*)g_device->CreateRenderPass(ResourceName("MainPass"), BakedRenderPass_Default, Device::RenderTargetFormat_BackBufferCompatible);
-    gPassResolve = (VulkanRenderPass*)g_device->CreateRenderPass(ResourceName("ResolvePass"), BakedRenderPass_Resolve, Device::RenderTargetFormat_BackBufferCompatible);
+    gPassMain = (VulkanRenderPass*)g_device->CreateRenderPass(ResourceName("MainPass"), BakedRenderPass_Default, Device::RenderTargetFormat_BackBufferCompatible, nullptr);
+    gPassResolve = (VulkanRenderPass*)g_device->CreateRenderPass(ResourceName("ResolvePass"), BakedRenderPass_Resolve, Device::RenderTargetFormat_BackBufferCompatible, gPassMain);
 #endif
     Attach();
     InitUniformBuffers();
@@ -79,14 +204,28 @@ void Vulkan::Init(HWND hWnd)
     MarkerInit();
 }
 
+void Vulkan::PostInit()
+{
+    m_postProcess = new PostProcessShader(g_device);
+    m_postProcess->Attach(gPassMain, gPassResolve);
+}
+
 void Vulkan::Wait()
 {
     vkDeviceWaitIdle(gVulkan.m_logicalDevice.GetDevice());
 }
 
+void Vulkan::PreDone()
+{
+    m_postProcess->Detach();
+    delete m_postProcess;
+    m_postProcess = nullptr;
+}
+
 void Vulkan::Done()
 {
     Detach();
+
 #ifdef SINGLE_PASS
     delete gPassSingle;
 #else
@@ -131,11 +270,24 @@ void Vulkan::Attach()
 
     m_swapChain.InitSwapChain();
     VulkanRenderPass::StaticAttach(&m_logicalDevice, m_swapChain);
+
+#ifdef SINGLE_PASS
+#else
+    // Attach() is initially called before m_postProcess can be created (as m_postProcess needs InitDescriptorSets(), which cannot be run until we have a swapchain)
+    if (m_postProcess)
+        m_postProcess->Attach(gPassMain, gPassResolve);
+#endif
 }
 
 void Vulkan::Detach()
 {
 	vkDeviceWaitIdle(gVulkan.GetVkDevice());
+
+#ifdef SINGLE_PASS
+#else
+    if (m_postProcess)
+        m_postProcess->Detach();
+#endif
 
     VulkanRenderPass::StaticDetach(&m_logicalDevice);
     gVulkan.m_swapChain.DoneSwapChain(); // SyncObjects and CommandPool can remain
@@ -146,6 +298,9 @@ void Vulkan::Detach()
 
 VkRenderPass Vulkan::GetCurrentRenderPass()
 {
+    if (m_tempRenderPass)
+        return m_tempRenderPass;
+
 #ifdef SINGLE_PASS
     return gPassSingle->GetVkRenderPass();
 #else
@@ -419,7 +574,12 @@ void Vulkan::EndRecordCommandBuffer(CommandBuffer* commandBuffer)
 #else
     {
         g_device->EndPass(gPassMain);
+
+        // technically
+        // - the clear in gPassResolve is redundant
+        // - for basic post-processing you can roll it into a subpass and save some bandwidth
         g_device->BeginPass(gPassResolve);
+        m_postProcess->Render(g_device, m_acquiredImageIndex);
         g_device->EndPass(gPassResolve);
     }
 #endif

@@ -14,9 +14,10 @@
 class VulkanRenderPass : public RenderPass
 {
 public:
-    VulkanRenderPass(const ResourceName& debugName, BakedRenderPass bakedRenderPass)
+    VulkanRenderPass(const ResourceName& debugName, BakedRenderPass bakedRenderPass, VulkanRenderPass* inputPass)
         : m_bakedRenderPass(bakedRenderPass)
         , m_name(debugName.m_text)
+        , m_inputPass(inputPass)
     {
         s_allRenderPass.push_back(this);
     }
@@ -52,8 +53,8 @@ public:
 
         VkRenderPassBeginInfo renderPassInfo = {};
         renderPassInfo.sType = VK_STRUCTURE_TYPE_RENDER_PASS_BEGIN_INFO;
-        renderPassInfo.renderPass = GetVkRenderPass();
-        renderPassInfo.framebuffer = GetFrameBuffer(swapIndex);
+        renderPassInfo.renderPass = m_vkRenderPass;
+        renderPassInfo.framebuffer = m_frameData[swapIndex].m_vkFrameBuffer;
 
         renderPassInfo.renderArea.offset = { 0, 0 };
         renderPassInfo.renderArea.extent = extent;
@@ -75,8 +76,8 @@ public:
         gVulkan.MarkerEnd();
     }
 
-    VkFramebuffer GetFrameBuffer(size_t swapImage) { return m_frameData[swapImage].m_vkFrameBuffer; }
     VkRenderPass GetVkRenderPass() const { return m_vkRenderPass; }
+    virtual bool FillTextures(std::vector<Texture*>& textures) const { return false; }
 
 private:
     void Attach(LogicalDevice* logicalDevice, const SwapChain& swapChain)
@@ -84,17 +85,19 @@ private:
         const VkExtent2D& extent = swapChain.GetExtent();
 
         m_frameData.resize(swapChain.GetNum());
+        m_vkFormat = swapChain.GetFormat(); // TODO: not very flexible, we should be able to decide this in derived classes
 
         VirtualAttach(logicalDevice, swapChain, m_frameData);
 
         bool needsDepthStencil;
-        m_vkRenderPass = StaticCreateBakedRenderPass(logicalDevice, m_bakedRenderPass, swapChain, &needsDepthStencil);
+        m_vkRenderPass = StaticCreateBakedRenderPass(logicalDevice, m_bakedRenderPass, swapChain, m_inputPass, &needsDepthStencil);
 
         if (needsDepthStencil)
             m_depthStencil = (VulkanTexture*)gVulkan.g_device->CreateDepthBuffer(ResourceName("DS"), extent.width, extent.height);
         else
             m_depthStencil = nullptr;
 
+        int swapIndex = 0;
         for (FrameData& frameData : m_frameData)
         {
             std::vector<VkImageView> attachments;
@@ -102,6 +105,9 @@ private:
 
             if (m_depthStencil)
                 attachments.push_back(m_depthStencil->GetVkImageView());
+
+            if (m_inputPass)
+                attachments.push_back(m_inputPass->m_frameData[swapIndex].m_imageView.vkImageView);
 
             VkFramebufferCreateInfo framebufferInfo = {};
             framebufferInfo.sType = VK_STRUCTURE_TYPE_FRAMEBUFFER_CREATE_INFO;
@@ -113,6 +119,7 @@ private:
             framebufferInfo.layers = 1;
 
             VK_CHECK(vkCreateFramebuffer(logicalDevice->GetDevice(), &framebufferInfo, nullptr, &frameData.m_vkFrameBuffer));
+            swapIndex++;
         }
     }
 
@@ -126,7 +133,7 @@ private:
         delete m_depthStencil;
     }
 
-    static VkRenderPass StaticCreateBakedRenderPass(LogicalDevice* logicalDevice, BakedRenderPass bakedRenderPass, const SwapChain& swapChain, bool* needsDepthStencil)
+    static VkRenderPass StaticCreateBakedRenderPass(LogicalDevice* logicalDevice, BakedRenderPass bakedRenderPass, const SwapChain& swapChain, VulkanRenderPass* inputPass, bool* needsDepthStencil)
     {
         assert(bakedRenderPass < num_BakedRenderPass);
 
@@ -163,25 +170,39 @@ private:
             //  If you group these rendering operations into one render pass, then Vulkan is able to reorder the operations and conserve memory bandwidth for possibly better performance. 
             //  For our very first triangle, however, we'll stick to a single subpass."
             // sub-passes allow us to reuse the buffer and offer better performance than separate passes
-            VkAttachmentReference colorAttachmentRef = {};
-            colorAttachmentRef.attachment = 0; // attachment index
-            colorAttachmentRef.layout = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL; // which layout to have during a subpass that uses this reference
-
-            VkAttachmentReference depthAttachmentRef = {};
-            depthAttachmentRef.attachment = 1;
-            depthAttachmentRef.layout = VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL;
-
             VkSubpassDescription subpass = {};
-            subpass.pipelineBindPoint = VK_PIPELINE_BIND_POINT_GRAPHICS; // _COMPUTE is another option
+            subpass.pipelineBindPoint = VK_PIPELINE_BIND_POINT_GRAPHICS;
 
             // these attachments are the targets we'll write to in the fragment shader "layout(location = 0) out vec4 outColor"
             // other attachments
             // - pResolveAttachments: multisample
             // - pDepthStencilAttachment: depth stencil
             // - pPreserveAttachments: unused by this subpass, needs preserving
+
+            int nextAttachmentIndex = 0; // this means we'll get inconsistent numbering, but VkRenderPassCreateInfo.pAttachments[] doesn't seem to allow for 'gaps'
+
+            VkAttachmentReference colorAttachmentRef = {};
+            colorAttachmentRef.attachment = nextAttachmentIndex++;
+            colorAttachmentRef.layout = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL; // which layout to have during a subpass that uses this reference
             subpass.colorAttachmentCount = 1;
             subpass.pColorAttachments = &colorAttachmentRef;
-            subpass.pDepthStencilAttachment = *needsDepthStencil ? &depthAttachmentRef : nullptr;
+
+            VkAttachmentReference depthAttachmentRef = {};
+            if (*needsDepthStencil)
+            {
+                depthAttachmentRef.attachment = nextAttachmentIndex++;
+                depthAttachmentRef.layout = VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL;
+                subpass.pDepthStencilAttachment = &depthAttachmentRef;
+            }
+
+            VkAttachmentReference inputAttachmentRef = {};
+            if (inputPass)
+            {
+                inputAttachmentRef.attachment = nextAttachmentIndex++;
+                inputAttachmentRef.layout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
+                subpass.pInputAttachments = &inputAttachmentRef;
+                subpass.inputAttachmentCount = inputPass ? 1 : 0;
+            }
 
             // subpass dependencies (ie. dependencies between subpasses)
             VkSubpassDependency dependency = {};
@@ -210,6 +231,20 @@ private:
             colorAttachment.initialLayout = VK_IMAGE_LAYOUT_UNDEFINED; // layout the image will have before the render pass begins (undefined, as we clear it)
             colorAttachment.finalLayout = imageLayout;
 
+            VkAttachmentDescription inputAttachment = {};
+            if (inputPass)
+            {
+                // possibly we can get the attachment to build its own VkAttachmentDescription?
+                inputAttachment.format = inputPass->m_vkFormat;
+                inputAttachment.samples = VK_SAMPLE_COUNT_1_BIT; // no multisample
+                inputAttachment.loadOp = VK_ATTACHMENT_LOAD_OP_LOAD; 
+                inputAttachment.storeOp = VK_ATTACHMENT_STORE_OP_DONT_CARE;
+                inputAttachment.stencilLoadOp = VK_ATTACHMENT_LOAD_OP_DONT_CARE;
+                inputAttachment.stencilStoreOp = VK_ATTACHMENT_STORE_OP_DONT_CARE;
+                inputAttachment.initialLayout = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL;
+                inputAttachment.finalLayout = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL;
+            }
+
             VkAttachmentDescription depthAttachment = {};
             depthAttachment.format = Image::sDepthFormat;
             depthAttachment.samples = VK_SAMPLE_COUNT_1_BIT;
@@ -224,6 +259,8 @@ private:
             attachments.push_back(colorAttachment);
             if (*needsDepthStencil)
                 attachments.push_back(depthAttachment);
+            if (inputPass)
+                attachments.push_back(inputAttachment);
 
             VkRenderPassCreateInfo renderPassInfo = {};
             renderPassInfo.sType = VK_STRUCTURE_TYPE_RENDER_PASS_CREATE_INFO;
@@ -249,6 +286,7 @@ protected:
     // persistent data
     BakedRenderPass         m_bakedRenderPass;
     std::string             m_name;
+    VulkanRenderPass*       m_inputPass;
 
     // transient data
     struct FrameData
@@ -261,6 +299,7 @@ protected:
     VkRenderPass            m_vkRenderPass;
     std::vector<FrameData>  m_frameData;
     VulkanTexture*			m_depthStencil;
+    VkFormat                m_vkFormat;
 
     virtual void VirtualAttach(LogicalDevice* logicalDevice, const SwapChain& swapChain, std::vector<FrameData>& frameData) = 0;
     virtual void VirtualDetach(LogicalDevice* logicalDevice, std::vector<FrameData>& frameData)=0;
@@ -270,8 +309,8 @@ protected:
 class VulkanFinalRenderPass : public VulkanRenderPass
 {
 public:
-    VulkanFinalRenderPass(const ResourceName& debugName, BakedRenderPass bakedRenderPass)
-        : VulkanRenderPass(debugName, bakedRenderPass)
+    VulkanFinalRenderPass(const ResourceName& debugName, BakedRenderPass bakedRenderPass, VulkanRenderPass* inputPass)
+        : VulkanRenderPass(debugName, bakedRenderPass, inputPass)
     {
     }
 
@@ -306,15 +345,26 @@ private:
 class VulkanOtherRenderPass : public VulkanRenderPass
 {
 public:
-    VulkanOtherRenderPass(const ResourceName& debugName, BakedRenderPass bakedRenderPass)
-        : VulkanRenderPass(debugName, bakedRenderPass)
+    VulkanOtherRenderPass(const ResourceName& debugName, BakedRenderPass bakedRenderPass, VulkanRenderPass* inputPass)
+        : VulkanRenderPass(debugName, bakedRenderPass, inputPass)
     {
+    }
+
+    bool FillTextures(std::vector<Texture*>& textures) const
+    {
+        textures.clear();
+
+        for (VulkanTexture* texture : m_textures)
+            textures.push_back(texture);
+
+        return true;
     }
 
 protected:
     void VirtualAttach(LogicalDevice* logicalDevice, const SwapChain& swapChain, std::vector<FrameData>& frameData)
     {
-        m_textures.resize(frameData.size());
+        m_textures.reserve(frameData.size());
+        m_textures.clear();
 
         int i = 0;
         for (FrameData& frameData : m_frameData)

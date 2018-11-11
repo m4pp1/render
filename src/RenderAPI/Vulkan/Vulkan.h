@@ -38,7 +38,9 @@ struct Vulkan
     }
 
     void Init(HWND hWnd);
+    void PostInit();
     void Wait();
+    void PreDone();
     void Done();
 
     VkDevice            GetVkDevice() { return m_logicalDevice.GetDevice(); }
@@ -197,6 +199,10 @@ struct Vulkan
 
     bool m_isRecording;
     std::list<VulkanMaterial*> m_allMaterials;
+
+    // temp
+    VkRenderPass m_tempRenderPass;
+    class PostProcessShader* m_postProcess;
 };
 
 extern Vulkan gVulkan;

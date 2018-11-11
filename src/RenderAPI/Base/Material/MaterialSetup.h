@@ -18,11 +18,13 @@ enum MaterialUniformSlots
 struct MaterialTextureSetup : TextureSetup
 {
     MaterialTextureSetup(unsigned int materialSlotID)
-        : m_materialSlotID(materialSlotID)
+        : m_existingTexture(nullptr)
+        , m_materialSlotID(materialSlotID)
         , m_uvSource(0)
     {
     }
 
+    Texture*                m_existingTexture;
     TextureSamplerSetup     m_sampler;
     unsigned int            m_materialSlotID;   // eg. GenericMaterialSlotID
     unsigned int            m_uvSource;         // ie. 0=TEXCOORD0 etc (likely this is the binding index in Vulkan)

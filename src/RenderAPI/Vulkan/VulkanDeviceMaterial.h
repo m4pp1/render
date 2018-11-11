@@ -105,7 +105,9 @@ public:
             for (TextureSlot& slot : m_textureSlots[shaderType])
             {
                 delete slot.m_sampler;
-                delete slot.m_texture;
+
+                if (slot.m_ownsTexture)
+                    delete slot.m_texture;
             }
 
         m_descriptorSet.Done();
@@ -178,7 +180,13 @@ private:
         int loadResult;
 
         TextureSlot slot;
-        slot.m_texture = (VulkanTexture*)gVulkan.g_device->CreateTexture(textureSetup, &loadResult);
+
+        slot.m_ownsTexture = (textureSetup.m_existingTexture == nullptr);
+        if (textureSetup.m_existingTexture)
+            slot.m_texture = (VulkanTexture*)textureSetup.m_existingTexture;
+        else
+            slot.m_texture = (VulkanTexture*)gVulkan.g_device->CreateTexture(textureSetup, &loadResult);
+
         slot.m_sampler = (VulkanTextureSampler*)gVulkan.g_device->CreateTextureSampler(textureSetup.m_sampler);
 
         assertm(textureSetup.m_materialSlotID < limit, "too many material slots. increase MaxMaterialSamplers_X (and cbPerObjectMaterial binding id)?");
@@ -207,6 +215,7 @@ private:
 
     struct TextureSlot
     {
+        bool                    m_ownsTexture;  // fudge: really these should all be refcounted or use TextureManager
         VulkanTexture*			m_texture;
         VulkanTextureSampler*	m_sampler;
     };
