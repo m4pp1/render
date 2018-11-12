@@ -197,6 +197,7 @@ public:
     void* Map(Texture* texture, UINT lod, bool read, bool write, UINT* rowPitch = NULL, UINT* depthPitch = NULL);
     void Unmap(Texture* texture, UINT lod);
 
+    static RenderPass* s_mainPass; // only RenderAPI should *set* this
     RenderPass* CreateRenderPass(const ResourceName& resourceName, enum BakedRenderPass bakedRenderPass, const RenderTargetFormat renderTargetFormat, RenderPass* inputPass);
     void BeginPass(RenderPass* renderPass);
     void EndPass(RenderPass* renderPass);

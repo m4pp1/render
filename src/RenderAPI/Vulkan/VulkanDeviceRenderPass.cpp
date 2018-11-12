@@ -5,6 +5,8 @@ VkRenderPass                    VulkanRenderPass::s_vkBakedRenderPass[num_BakedR
 std::vector<VulkanRenderPass*>  VulkanRenderPass::s_allRenderPass;
 bool                            VulkanRenderPass::s_attached = false;
 
+RenderPass* Device::s_mainPass = nullptr;
+
 RenderPass* Device::CreateRenderPass(const ResourceName& debugName, enum BakedRenderPass bakedRenderPass, const RenderTargetFormat renderTargetFormat, RenderPass* inputPass)
 {
     return VulkanRenderPass::CreateRenderPass(debugName, bakedRenderPass, renderTargetFormat, inputPass);
@@ -13,8 +15,6 @@ RenderPass* Device::CreateRenderPass(const ResourceName& debugName, enum BakedRe
 void Device::BeginPass(RenderPass* renderPass)
 {
     VulkanRenderPass* deviceRenderPass = (VulkanRenderPass*)renderPass;
-    if (deviceRenderPass == nullptr)
-        deviceRenderPass = gVulkan.GetDefaultRenderPass();
 
     deviceRenderPass->Begin(gVulkan.m_acquiredImageIndex, gVulkan.m_swapChain.GetExtent(), gVulkan.m_currCommandBuffer);
 }
@@ -22,8 +22,6 @@ void Device::BeginPass(RenderPass* renderPass)
 void Device::EndPass(RenderPass* renderPass)
 {
     VulkanRenderPass* deviceRenderPass = (VulkanRenderPass*)renderPass;
-    if (deviceRenderPass == nullptr)
-        deviceRenderPass = gVulkan.GetDefaultRenderPass();
 
     deviceRenderPass->End(gVulkan.m_currCommandBuffer);
 }

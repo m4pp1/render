@@ -191,9 +191,11 @@ void Vulkan::Init(HWND hWnd)
     m_tempCommandBuffer = new CommandBuffer(gVulkan.m_logicalDevice.GetDevice(), m_tempCommandPool->Get());
 #ifdef SINGLE_PASS
     gPassSingle = (VulkanRenderPass*)g_device->CreateRenderPass(ResourceName("SinglePass"), BakedRenderPass_SingleDefaultAndResolve, Device::RenderTargetFormat_BackBufferCompatible, nullptr);
+    Device::s_mainPass = gPassSingle;
 #else
     gPassMain = (VulkanRenderPass*)g_device->CreateRenderPass(ResourceName("MainPass"), BakedRenderPass_Default, Device::RenderTargetFormat_BackBufferCompatible, nullptr);
     gPassResolve = (VulkanRenderPass*)g_device->CreateRenderPass(ResourceName("ResolvePass"), BakedRenderPass_Resolve, Device::RenderTargetFormat_BackBufferCompatible, gPassMain);
+    Device::s_mainPass = gPassMain;
 #endif
     Attach();
     InitUniformBuffers();
@@ -294,15 +296,6 @@ void Vulkan::Detach()
 
 	DoneGlobalPipelineLayout();
 	DoneDescriptorSetLayout(); // doesn't strictly need re-creating, but is very coupled to InitGlobalPipelineLayout() anyway
-}
-
-VulkanRenderPass* Vulkan::GetDefaultRenderPass()
-{
-#ifdef SINGLE_PASS
-    return gPassSingle;
-#else
-    return gPassMain;
-#endif
 }
 
 VkRenderPass Vulkan::GetCurrentRenderPass()
@@ -567,13 +560,7 @@ void Vulkan::BeginRecordCommandBuffer(CommandBuffer* commandBuffer)
     if (!gIsSinglePass)
         vkFrameBuffer = ;*/
 
-	// start render pass
-#ifdef SINGLE_PASS
-    VulkanRenderPass* renderPass = gPassSingle;
-#else
-    VulkanRenderPass* renderPass = gPassMain;
-#endif
-    //g_device->BeginPass(renderPass);
+    // client needs to start a pass, eg. with BeginPass(s_mainPass)
 }
 
 void Vulkan::EndRecordCommandBuffer(CommandBuffer* commandBuffer)
@@ -582,8 +569,6 @@ void Vulkan::EndRecordCommandBuffer(CommandBuffer* commandBuffer)
     gPassSingle->End(commandBuffer);
 #else
     {
-        //g_device->EndPass(gPassMain);
-
         // technically
         // - the clear in gPassResolve is redundant
         // - for basic post-processing you can roll it into a subpass and save some bandwidth

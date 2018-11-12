@@ -571,7 +571,10 @@ redo:
             reflectionView.Render(&device, &camera, scene, viewLighting);
             #endif
 
-            device.BeginPass(nullptr);
+            // we need a Pass, but if we wrap the pass inside the View
+            // - you're forced to use Views, which wasn't the design i wanted
+            // - you can't add you own debug rendering
+            device.BeginPass(Device::s_mainPass);
             {
                 mainView.Render(&device, &camera, scene, viewLighting);
 
@@ -586,7 +589,7 @@ redo:
 
                 device.DebugRender();
             }
-            device.EndPass(nullptr);
+            device.EndPass(Device::s_mainPass);
 
 			// apply postprocessing, then present
 			device.Present(quit);

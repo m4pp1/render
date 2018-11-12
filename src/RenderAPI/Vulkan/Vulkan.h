@@ -80,7 +80,6 @@ struct Vulkan
     void MarkerBegin(const char* text);
     void MarkerEnd();
 
-    VulkanRenderPass* GetDefaultRenderPass(); // TODO: hack for dealing with main scene, remove me
     VkRenderPass GetCurrentRenderPass();
 
     size_t GetBytesPerPixel(VkFormat format) const
