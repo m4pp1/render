@@ -91,7 +91,7 @@ void Device::Present(bool isQuitting)
 
 	Line::RenderAll();
 	Locators::RenderAll();*/
-	Text::RenderAll();
+	//HACK:Text::RenderAll();   << we're not in a RenderPass any more so i've had to hack this out
 
 	/*PushRasteriserState(m_wireframeRasteriserState);
 	Sphere::RenderAll();

@@ -5,6 +5,7 @@
 #include "RenderAPI/Device.h"
 #include "RenderAPI/Core/Camera/Camera.h"
 #include "RenderAPI/Base/Texture/Texture.h"
+#include "RenderAPI/Base/Pass/RenderPass.h"
 
 // we can save some memory bandwidth with U8 if we don't need HDR water
 #if 1
@@ -61,10 +62,14 @@ ReflectionView::ReflectionView(Device* device, const LightingConfig& lightingCon
         m_blurRenderTarget = device->CreateRenderTarget(ResourceName("ReflectedBlurTarget"), w, h, (Device::RenderTargetFormat)RenderTargetFormat);
         m_antiAlias = new AntiAlias(device, device->GetDeferredNormalsTexture(), "Landscape.Water.Reflect"); // weird name, but AA reuse like this not ideal
     }
+
+    m_renderPass = device->CreateRenderPass(ResourceName("Reflection Pass"), BakedRenderPass_Default, Device::RenderTargetFormat_BackBufferCompatible, nullptr);
 }
 
 ReflectionView::~ReflectionView()
 {
+    delete m_renderPass;
+
     delete m_antiAlias;
     delete m_blurRenderTarget;
 
@@ -97,6 +102,8 @@ void ReflectionView::Render(Device* device, Camera* defaultCamera, Scene& scene,
 
     UpdateCamera(defaultCamera);
 
+    device->BeginPass(m_renderPass); // tbh, this is a bit at odds with ViewVars
+
     Device::ViewVars viewVars;
 
     viewVars.m_isClippingPass = true;
@@ -108,6 +115,8 @@ void ReflectionView::Render(Device* device, Camera* defaultCamera, Scene& scene,
 
     if (!ReflectionDownscale && ReflectionBlur)
         m_antiAlias->Render(device, m_renderTarget, m_blurRenderTarget);
+
+    device->EndPass(m_renderPass);
 }
 
 // build a reflection matrix, which will replace the view matrix

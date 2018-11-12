@@ -276,5 +276,9 @@ void LandscapeSceneObject::RebuildAllShaders(Device* device)
 
 float LandscapeSceneObject::GetSeaLevel() const
 {
+#ifdef USE_WATER
     return m_water->GetSeaLevel();
+#else
+    return 0;
+#endif
 }

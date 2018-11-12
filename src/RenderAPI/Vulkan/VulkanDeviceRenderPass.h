@@ -14,16 +14,21 @@
 class VulkanRenderPass : public RenderPass
 {
 public:
+    static RenderPass* CreateRenderPass(const ResourceName& debugName, enum BakedRenderPass bakedRenderPass, const Device::RenderTargetFormat renderTargetFormat, RenderPass* inputPass);
+
     VulkanRenderPass(const ResourceName& debugName, BakedRenderPass bakedRenderPass, VulkanRenderPass* inputPass)
         : m_bakedRenderPass(bakedRenderPass)
         , m_name(debugName.m_text)
         , m_inputPass(inputPass)
+        , m_attached(false)
     {
         s_allRenderPass.push_back(this);
     }
 
     ~VulkanRenderPass()
     {
+        assertm(!m_attached, "call ManualDestructor() from your derived destructor. we can't call Detach() here as the derived class has already been destructed");
+
         std::vector<VulkanRenderPass*>::iterator iter = std::find(s_allRenderPass.begin(), s_allRenderPass.end(), this);
         assert(iter != s_allRenderPass.end());
         s_allRenderPass.erase(iter);
@@ -35,6 +40,8 @@ public:
 
         for (VulkanRenderPass* renderPass : s_allRenderPass)
             renderPass->Attach(logicalDevice, swapChain);
+
+        s_attached = true;
     }
 
     static void StaticDetach(LogicalDevice* logicalDevice)
@@ -45,6 +52,8 @@ public:
         for (size_t i = 0; i < num_BakedRenderPass; ++i)
             if (s_vkBakedRenderPass[i])
                 vkDestroyRenderPass(logicalDevice->GetDevice(), s_vkBakedRenderPass[i], nullptr);
+
+        s_attached = false;
     }
 
     void Begin(uint32_t swapIndex, const VkExtent2D& extent, CommandBuffer* commandBuffer)
@@ -121,6 +130,8 @@ private:
             VK_CHECK(vkCreateFramebuffer(logicalDevice->GetDevice(), &framebufferInfo, nullptr, &frameData.m_vkFrameBuffer));
             swapIndex++;
         }
+
+        m_attached = true;
     }
 
     void Detach(LogicalDevice* logicalDevice)
@@ -131,6 +142,8 @@ private:
             vkDestroyFramebuffer(gVulkan.GetVkDevice(), frameData.m_vkFrameBuffer, nullptr);
 
         delete m_depthStencil;
+
+        m_attached = false;
     }
 
     static VkRenderPass StaticCreateBakedRenderPass(LogicalDevice* logicalDevice, BakedRenderPass bakedRenderPass, const SwapChain& swapChain, VulkanRenderPass* inputPass, bool* needsDepthStencil)
@@ -279,14 +292,23 @@ private:
     }
 
 protected:
+    void ManualDestructor()
+    {
+        if (m_attached)
+            Detach(&gVulkan.m_logicalDevice);
+    }
+
+protected:
     // semi-persistent static data
     static VkRenderPass s_vkBakedRenderPass[num_BakedRenderPass];
     static std::vector<VulkanRenderPass*> s_allRenderPass;
+    static bool s_attached;
 
     // persistent data
     BakedRenderPass         m_bakedRenderPass;
     std::string             m_name;
     VulkanRenderPass*       m_inputPass;
+    bool                    m_attached;
 
     // transient data
     struct FrameData
@@ -312,6 +334,11 @@ public:
     VulkanFinalRenderPass(const ResourceName& debugName, BakedRenderPass bakedRenderPass, VulkanRenderPass* inputPass)
         : VulkanRenderPass(debugName, bakedRenderPass, inputPass)
     {
+    }
+
+    ~VulkanFinalRenderPass()
+    {
+        ManualDestructor();
     }
 
 protected:
@@ -348,6 +375,11 @@ public:
     VulkanOtherRenderPass(const ResourceName& debugName, BakedRenderPass bakedRenderPass, VulkanRenderPass* inputPass)
         : VulkanRenderPass(debugName, bakedRenderPass, inputPass)
     {
+    }
+
+    ~VulkanOtherRenderPass()
+    {
+        ManualDestructor();
     }
 
     bool FillTextures(std::vector<Texture*>& textures) const
@@ -397,3 +429,31 @@ protected:
 
     std::vector<VulkanTexture*> m_textures;
 };
+
+inline RenderPass* VulkanRenderPass::CreateRenderPass(const ResourceName& debugName, enum BakedRenderPass bakedRenderPass, const Device::RenderTargetFormat renderTargetFormat, RenderPass* inputPass)
+{
+    VulkanRenderPass* renderPass = nullptr;
+
+    switch (bakedRenderPass)
+    {
+    case BakedRenderPass_SingleDefaultAndResolve:
+        renderPass = new VulkanFinalRenderPass(debugName, bakedRenderPass, (VulkanRenderPass*)inputPass);
+        break;
+
+    case BakedRenderPass_Default:
+        renderPass = new VulkanOtherRenderPass(debugName, bakedRenderPass, (VulkanRenderPass*)inputPass);
+        break;
+
+    case BakedRenderPass_Resolve:
+        renderPass = new VulkanFinalRenderPass(debugName, bakedRenderPass, (VulkanRenderPass*)inputPass);
+        break;
+    }
+
+    assert(renderPass);
+
+    // if we missed attach, Attach() us now
+    if (s_attached)
+        renderPass->Attach(&gVulkan.m_logicalDevice, gVulkan.m_swapChain);
+
+    return renderPass;
+}

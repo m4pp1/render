@@ -568,10 +568,12 @@ redo:
 			device.BeginFrame();
 
             #ifdef TERRAIN_TEST
-            //reflectionView.Render(&device, &camera, scene, viewLighting);
+            reflectionView.Render(&device, &camera, scene, viewLighting);
             #endif
 
+            device.BeginPass(nullptr);
             mainView.Render(&device, &camera, scene, viewLighting);
+            device.EndPass(nullptr);
 
             #if 0
             DirectX::XMMATRIX matrix = DirectX::XMMatrixTranslationFromVector(sceneCentre);

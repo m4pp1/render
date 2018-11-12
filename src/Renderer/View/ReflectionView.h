@@ -6,6 +6,7 @@ class Device;
 class Landscape;
 class LightingConfig;
 class PostProcess;
+class RenderPass;
 
 class ReflectionView : View
 {
@@ -21,6 +22,8 @@ public:
 
 private:
     void UpdateCamera(Camera* defaultCamera);
+
+    RenderPass* m_renderPass;
 
     DeferredLighting* m_deferredLighting;
     Texture* m_renderTarget;

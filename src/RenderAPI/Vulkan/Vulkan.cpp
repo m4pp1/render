@@ -296,6 +296,15 @@ void Vulkan::Detach()
 	DoneDescriptorSetLayout(); // doesn't strictly need re-creating, but is very coupled to InitGlobalPipelineLayout() anyway
 }
 
+VulkanRenderPass* Vulkan::GetDefaultRenderPass()
+{
+#ifdef SINGLE_PASS
+    return gPassSingle;
+#else
+    return gPassMain;
+#endif
+}
+
 VkRenderPass Vulkan::GetCurrentRenderPass()
 {
     if (m_tempRenderPass)
@@ -564,7 +573,7 @@ void Vulkan::BeginRecordCommandBuffer(CommandBuffer* commandBuffer)
 #else
     VulkanRenderPass* renderPass = gPassMain;
 #endif
-    g_device->BeginPass(renderPass);
+    //g_device->BeginPass(renderPass);
 }
 
 void Vulkan::EndRecordCommandBuffer(CommandBuffer* commandBuffer)
@@ -573,7 +582,7 @@ void Vulkan::EndRecordCommandBuffer(CommandBuffer* commandBuffer)
     gPassSingle->End(commandBuffer);
 #else
     {
-        g_device->EndPass(gPassMain);
+        //g_device->EndPass(gPassMain);
 
         // technically
         // - the clear in gPassResolve is redundant
