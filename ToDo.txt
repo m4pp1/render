@@ -48,6 +48,7 @@ nowhere
 - View/ probably passes about ViewCuller or similar, or maybe that's part of Scene. we need something more abstract than Frustum
 
 vulkan
+- mipmapping!
 - what is going on with the duplication in the cube model :S
 - complete material abstration
   - any MAT_TODO
@@ -92,6 +93,7 @@ x vulkan debug markers
 - move win32 portions out of 'main'
 
 quirks
+- dx: effect stack is inside debug render O_o
 - LightingPixelConstantBuffer: not a great name for vulkan :P
 - YAY_VULKAN is not a sensible define ;)
 - output exe to root, simplifies renderdoc usage

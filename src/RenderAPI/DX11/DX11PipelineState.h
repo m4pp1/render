@@ -13,33 +13,27 @@
 class DX11PipelineState : public PipelineState
 {
 public:
+    // TODO: overrideLightingConfig
     DX11PipelineState(
         Device* device,
         const ResourceName& resourceName,
-        const ShaderCode* vertexCode,
-        const ShaderCode* fragmentCode,
-        const LightingConfig* overrideLightingConfig,   // TODO:
-        const VertexLayout* vertexLayout,
-        const Device::Topology topology,
-        const RasteriserStateSetup& rasterization,
-        const DepthStencilStateSetup& depthStencil,
-        const BlendStateSetup& blend)
-        : m_topology(topology)
+        const PipelineStateSetup& setup)
+        : m_topology(setup.m_topology)
     {
-        m_vertexShader = DX11VertexShader::Create(device->m_device, (ShaderCode*)vertexCode, true);
-        m_pixelShader = DX11PixelShader::Create(device->m_device, (ShaderCode*)fragmentCode, true);
+        m_vertexShader = DX11VertexShader::Create(device->m_device, (ShaderCode*)setup.m_vertexCode, true);
+        m_pixelShader = DX11PixelShader::Create(device->m_device, (ShaderCode*)setup.m_fragmentCode, true);
 
         std::string rsName(resourceName.m_text);
         rsName.append("RS");
-        m_rasteriserState = DX11RasteriserState::Create(device->m_device, ResourceName(rsName), rasterization);
+        m_rasteriserState = DX11RasteriserState::Create(device->m_device, ResourceName(rsName), setup.m_rasterization);
 
         std::string dsName(resourceName.m_text);
         dsName.append("DS");
-        m_depthStencilState = DX11DepthStencilState::Create(device->m_device, ResourceName(dsName), depthStencil);
+        m_depthStencilState = DX11DepthStencilState::Create(device->m_device, ResourceName(dsName), setup.m_depthStencil);
 
         std::string bsName(resourceName.m_text);
         bsName.append("BS");
-        m_blendState = DX11BlendState::Create(device->m_device, ResourceName(bsName), blend);
+        m_blendState = DX11BlendState::Create(device->m_device, ResourceName(bsName), setup.m_blend);
     }
 
     ~DX11PipelineState()

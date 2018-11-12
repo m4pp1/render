@@ -1293,18 +1293,9 @@ DepthStencilState* Device::CreateDepthStencilState(const ResourceName& debugName
     return DX11DepthStencilState::Create(m_device, debugName, setup);
 }
 
-PipelineState* Device::CreatePipelineState(
-    const ResourceName& resourceName,
-    const ShaderCode* vertexCode,
-    const ShaderCode* fragmentCode,
-    const LightingConfig* overrideLightingConfig,
-    const VertexLayout* vertexLayout,
-    const Device::Topology topology,
-    const RasteriserStateSetup& rasterization,
-    const DepthStencilStateSetup& depthStencil,
-    const BlendStateSetup& blend)
+PipelineState* Device::CreatePipelineState(const ResourceName& resourceName, const PipelineStateSetup& setup)
 {
-    return new DX11PipelineState(this, resourceName, vertexCode, fragmentCode, overrideLightingConfig, vertexLayout, topology, rasterization, depthStencil, blend);
+    return new DX11PipelineState(this, resourceName, setup);
 }
 
 void Device::SetPipelineState(PipelineState* pipelineState)
@@ -1312,6 +1303,19 @@ void Device::SetPipelineState(PipelineState* pipelineState)
     DX11PipelineState* devicePipelineState = (DX11PipelineState*)pipelineState;
     assert(devicePipelineState);
     devicePipelineState->Set(this, m_immediateContext);
+}
+
+RenderPass* Device::CreateRenderPass(const ResourceName& debugName, enum BakedRenderPass bakedRenderPass, const RenderTargetFormat renderTargetFormat, RenderPass* inputPass)
+{
+    return nullptr;
+}
+
+void Device::BeginPass(RenderPass* renderPass)
+{
+}
+
+void Device::EndPass(RenderPass* renderPass)
+{
 }
 
 // semantics: https://msdn.microsoft.com/en-us/library/windows/desktop/bb509647(v=vs.85).aspx
@@ -2220,26 +2224,9 @@ void Device::EndView()
 {
 }
 
-void Device::Present(bool isQuitting)
+void Device::DebugRender()
 {
-    #ifdef NDEBUG
-    #else
-    if (m_depthStencilStateStack.size() != 1)
-    {
-        char buf[256];
-        for (std::vector<DepthStencilStateAndStencilRef>::const_iterator iter = m_depthStencilStateStack.begin(); iter != m_depthStencilStateStack.end(); ++iter)
-        {
-            const DepthStencilStateAndStencilRef& ref = *iter;
-            DepthStencilState* state = ref.m_state;
-            DX11DepthStencilState* dxState = (DX11DepthStencilState*)state;
-
-            GetDebugObjectName(dxState->m_state, buf, sizeof(buf));
-        }
-        assert(false);
-    }
-    #endif
-
-    m_effectStack->Render(this);
+    m_effectStack->Render(this); // TODO: this is not a good place for this
 
     // render anything which should happen after the deferred render (eg. debug things)
     {
@@ -2264,6 +2251,27 @@ void Device::Present(bool isQuitting)
 
         //PopDepthStencilState();
     }
+}
+
+void Device::Present(bool isQuitting)
+{
+#ifdef NDEBUG
+#else
+    if (m_depthStencilStateStack.size() != 1)
+    {
+        char buf[256];
+        for (std::vector<DepthStencilStateAndStencilRef>::const_iterator iter = m_depthStencilStateStack.begin(); iter != m_depthStencilStateStack.end(); ++iter)
+        {
+            const DepthStencilStateAndStencilRef& ref = *iter;
+            DepthStencilState* state = ref.m_state;
+            DX11DepthStencilState* dxState = (DX11DepthStencilState*)state;
+
+            GetDebugObjectName(dxState->m_state, buf, sizeof(buf));
+        }
+        assert(false);
+    }
+#endif
+
 
 #ifdef DEBUG_DISABLE_FPS_CAP
     m_swapChain->Present(0, 0);
