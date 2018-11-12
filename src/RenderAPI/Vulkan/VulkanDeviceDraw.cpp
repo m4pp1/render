@@ -54,8 +54,14 @@ void Device::EndView()
 
 }
 
+void Device::DebugRender()
+{
+    Text::RenderAll();
+}
+
 void Device::Present(bool isQuitting)
 {
+    // TODO: remainder of this needs 1/ fixing 2/ moving to DebugRender()
 	/*
 	#ifdef NDEBUG
 	#else
@@ -91,7 +97,6 @@ void Device::Present(bool isQuitting)
 
 	Line::RenderAll();
 	Locators::RenderAll();*/
-	//HACK:Text::RenderAll();   << we're not in a RenderPass any more so i've had to hack this out
 
 	/*PushRasteriserState(m_wireframeRasteriserState);
 	Sphere::RenderAll();

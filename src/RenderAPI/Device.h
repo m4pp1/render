@@ -284,6 +284,8 @@ public:
 
 	void EndView(); // tbh, slightly unsure of the sequencing of this relative to ApplyDeferredLighting()
 
+    void DebugRender();
+
     void Present(bool isQuitting);
 
     void SetSunPosition(const DirectX::XMFLOAT3& sunPosition, float radius);

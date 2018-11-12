@@ -572,17 +572,21 @@ redo:
             #endif
 
             device.BeginPass(nullptr);
-            mainView.Render(&device, &camera, scene, viewLighting);
+            {
+                mainView.Render(&device, &camera, scene, viewLighting);
+
+                #if 0
+                DirectX::XMMATRIX matrix = DirectX::XMMatrixTranslationFromVector(sceneCentre);
+                Locators::Queue(matrix);
+                #endif
+
+                //Sphere::Queue(sceneCentre, 20.0f, true); // test sphere
+
+                CameraInput::DebugRender(&device);
+
+                device.DebugRender();
+            }
             device.EndPass(nullptr);
-
-            #if 0
-            DirectX::XMMATRIX matrix = DirectX::XMMatrixTranslationFromVector(sceneCentre);
-            Locators::Queue(matrix);
-            #endif
-
-            //Sphere::Queue(sceneCentre, 20.0f, true); // test sphere
-
-            CameraInput::DebugRender(&device);
 
 			// apply postprocessing, then present
 			device.Present(quit);
