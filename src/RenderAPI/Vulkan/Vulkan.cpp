@@ -184,6 +184,9 @@ void Vulkan::Init(HWND hWnd)
     m_tempCommandPool = new CommandPool(&gVulkan.m_logicalDevice, VK_COMMAND_POOL_CREATE_TRANSIENT_BIT | VK_COMMAND_POOL_CREATE_RESET_COMMAND_BUFFER_BIT);
     m_tempCommandBuffer = new CommandBuffer(gVulkan.m_logicalDevice.GetDevice(), m_tempCommandPool->Get());
 
+    InitDescriptorSetLayout();
+    InitGlobalPipelineLayout();
+
     Attach(); // call attach before creating render passes, although we can't attach the main pass if we create passes first, we can't attach *anything* without the swap chain
 #ifdef SINGLE_PASS
     {
@@ -251,6 +254,8 @@ void Vulkan::Done()
 #endif
     VulkanRenderPass::DestroyVkRenderPasses();
 
+    DoneGlobalPipelineLayout();
+    DoneDescriptorSetLayout();
     DoneDescriptorSets();
     DoneDescriptorPool();
     DoneUniformBuffers();
@@ -283,10 +288,6 @@ void Vulkan::RecreateSwapChain()
 
 void Vulkan::Attach()
 {
-    // TODO: move these, it's confusing
-    InitDescriptorSetLayout(); // doesn't strictly need re-creating, but is very coupled to InitGlobalPipelineLayout() anyway
-    InitGlobalPipelineLayout();
-
     m_swapChain.InitSwapChain();
     if (VulkanFinalRenderPass::s_finalPass) // ATTACH_LATE
         VulkanFinalRenderPass::s_finalPass->Attach(&m_logicalDevice, m_swapChain);
@@ -311,9 +312,6 @@ void Vulkan::Detach()
 
     VulkanFinalRenderPass::s_finalPass->Detach(&m_logicalDevice);
     gVulkan.m_swapChain.DoneSwapChain(); // SyncObjects and CommandPool can remain
-
-	DoneGlobalPipelineLayout();
-	DoneDescriptorSetLayout(); // doesn't strictly need re-creating, but is very coupled to InitGlobalPipelineLayout() anyway
 }
 
 VkRenderPass Vulkan::GetCurrentRenderPass()
