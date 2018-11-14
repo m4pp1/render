@@ -12,6 +12,7 @@ SwapChain::SwapChain()
 	: m_vkPhysicalDevice(nullptr)
 	, m_logicalDevice(nullptr)
 	, m_windowSurface(nullptr)
+    , m_vkSwapChain(nullptr)
 	, m_currentFrame(0)
 {
 }
@@ -127,9 +128,13 @@ void SwapChain::InitSwapChain()
 	createInfo.presentMode = presentMode;
 	createInfo.clipped = VK_TRUE;
 
-	createInfo.oldSwapchain = VK_NULL_HANDLE; // used when recreating swap chain, eg. from resize (TODO: is there any benefit from doing this)
+    VkSwapchainKHR oldSwapChain = m_vkSwapChain;
+    createInfo.oldSwapchain = oldSwapChain;
 
 	VK_CHECK(vkCreateSwapchainKHR(m_logicalDevice->GetDevice(), &createInfo, nullptr, &m_vkSwapChain));
+
+    if (oldSwapChain)
+        vkDestroySwapchainKHR(m_logicalDevice->GetDevice(), oldSwapChain, nullptr);
 
 	// save off values we'll reuse
 	m_swapChainImageFormat = surfaceFormat.format;

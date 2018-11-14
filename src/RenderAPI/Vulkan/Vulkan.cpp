@@ -245,6 +245,7 @@ void Vulkan::PreDone()
 void Vulkan::Done()
 {
     Detach();
+    gVulkan.m_swapChain.DoneSwapChain();
 
 #ifdef SINGLE_PASS
     delete gPassSingle;
@@ -311,7 +312,7 @@ void Vulkan::Detach()
 #endif
 
     VulkanFinalRenderPass::s_finalPass->Detach(&m_logicalDevice);
-    gVulkan.m_swapChain.DoneSwapChain(); // SyncObjects and CommandPool can remain
+    // *don't* call DoneSwapChain(), the swap chain will be reused in InitSwapChain() if this is a reattach event
 }
 
 VkRenderPass Vulkan::GetCurrentRenderPass()
