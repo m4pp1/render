@@ -39,6 +39,7 @@
 
 //#define SINGLE_PASS
 
+// TODO: is this actually needed? it's confusing
 #define GLM_FORCE_RADIANS
 #define GLM_FORCE_DEPTH_ZERO_TO_ONE
 #include <glm/glm.hpp>
@@ -189,15 +190,30 @@ void Vulkan::Init(HWND hWnd)
     m_mainCommandPool = new CommandPool(&gVulkan.m_logicalDevice, VK_COMMAND_POOL_CREATE_RESET_COMMAND_BUFFER_BIT);
     m_tempCommandPool = new CommandPool(&gVulkan.m_logicalDevice, VK_COMMAND_POOL_CREATE_TRANSIENT_BIT | VK_COMMAND_POOL_CREATE_RESET_COMMAND_BUFFER_BIT);
     m_tempCommandBuffer = new CommandBuffer(gVulkan.m_logicalDevice.GetDevice(), m_tempCommandPool->Get());
+
+    Attach(); // call attach before creating render passes, although we can't attach the main pass if we create passes first, we can't attach *anything* without the swap chain
 #ifdef SINGLE_PASS
-    gPassSingle = (VulkanRenderPass*)g_device->CreateRenderPass(ResourceName("SinglePass"), BakedRenderPass_SingleDefaultAndResolve, Device::RenderTargetFormat_BackBufferCompatible, nullptr);
+    {
+        RenderPassSetup pass;
+        pass.m_finalPass = true;
+        gPassSingle = (VulkanRenderPass*)g_device->CreateRenderPass(ResourceName("SinglePass"), pass);
+    }
     Device::s_mainPass = gPassSingle;
 #else
-    gPassMain = (VulkanRenderPass*)g_device->CreateRenderPass(ResourceName("MainPass"), BakedRenderPass_Default, Device::RenderTargetFormat_BackBufferCompatible, nullptr);
-    gPassResolve = (VulkanRenderPass*)g_device->CreateRenderPass(ResourceName("ResolvePass"), BakedRenderPass_Resolve, Device::RenderTargetFormat_BackBufferCompatible, gPassMain);
+    {
+        RenderPassSetup pass;
+        gPassMain = (VulkanRenderPass*)g_device->CreateRenderPass(ResourceName("MainPass"), pass);
+    }
+    {
+        RenderPassSetup pass;
+        pass.m_finalPass = true;
+        pass.m_depthStencil = false;
+        pass.m_inputPass = gPassMain;
+        gPassResolve = (VulkanRenderPass*)g_device->CreateRenderPass(ResourceName("ResolvePass"), pass);
+    }
     Device::s_mainPass = gPassMain;
 #endif
-    Attach();
+    VulkanFinalRenderPass::s_finalPass->Attach(&m_logicalDevice, m_swapChain); // ATTACH_LATE
     InitUniformBuffers();
     InitDescriptorPool();
     InitDescriptorSets();
@@ -208,8 +224,11 @@ void Vulkan::Init(HWND hWnd)
 
 void Vulkan::PostInit()
 {
+#ifdef SINGLE_PASS
+#else
     m_postProcess = new PostProcessShader(g_device);
     m_postProcess->Attach(gPassMain, gPassResolve);
+#endif
 }
 
 void Vulkan::Wait()
@@ -219,7 +238,10 @@ void Vulkan::Wait()
 
 void Vulkan::PreDone()
 {
+#ifdef SINGLE_PASS
+#else
     m_postProcess->Detach();
+#endif
     delete m_postProcess;
     m_postProcess = nullptr;
 }
@@ -234,6 +256,7 @@ void Vulkan::Done()
     delete gPassMain;
     delete gPassResolve;
 #endif
+    VulkanRenderPass::DestroyVkRenderPasses();
 
     DoneDescriptorSets();
     DoneDescriptorPool();
@@ -267,11 +290,13 @@ void Vulkan::RecreateSwapChain()
 
 void Vulkan::Attach()
 {
+    // TODO: move these, it's confusing
     InitDescriptorSetLayout(); // doesn't strictly need re-creating, but is very coupled to InitGlobalPipelineLayout() anyway
     InitGlobalPipelineLayout();
 
     m_swapChain.InitSwapChain();
-    VulkanRenderPass::StaticAttach(&m_logicalDevice, m_swapChain);
+    if (VulkanFinalRenderPass::s_finalPass) // ATTACH_LATE
+        VulkanFinalRenderPass::s_finalPass->Attach(&m_logicalDevice, m_swapChain);
 
 #ifdef SINGLE_PASS
 #else
@@ -291,7 +316,7 @@ void Vulkan::Detach()
         m_postProcess->Detach();
 #endif
 
-    VulkanRenderPass::StaticDetach(&m_logicalDevice);
+    VulkanFinalRenderPass::s_finalPass->Detach(&m_logicalDevice);
     gVulkan.m_swapChain.DoneSwapChain(); // SyncObjects and CommandPool can remain
 
 	DoneGlobalPipelineLayout();
@@ -566,7 +591,6 @@ void Vulkan::BeginRecordCommandBuffer(CommandBuffer* commandBuffer)
 void Vulkan::EndRecordCommandBuffer(CommandBuffer* commandBuffer)
 {
 #ifdef SINGLE_PASS
-    gPassSingle->End(commandBuffer);
 #else
     {
         // technically

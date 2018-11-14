@@ -63,7 +63,8 @@ ReflectionView::ReflectionView(Device* device, const LightingConfig& lightingCon
         m_antiAlias = new AntiAlias(device, device->GetDeferredNormalsTexture(), "Landscape.Water.Reflect"); // weird name, but AA reuse like this not ideal
     }
 
-    m_renderPass = device->CreateRenderPass(ResourceName("Reflection Pass"), BakedRenderPass_Default, Device::RenderTargetFormat_BackBufferCompatible, nullptr);
+    RenderPassSetup pass;
+    m_renderPass = device->CreateRenderPass(ResourceName("Reflection Pass"), pass);
 }
 
 ReflectionView::~ReflectionView()

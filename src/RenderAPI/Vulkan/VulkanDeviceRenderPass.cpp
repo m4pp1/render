@@ -1,15 +1,15 @@
 #include "stdafx.h"
 #include "RenderAPI/Vulkan/VulkanDeviceRenderPass.h"
 
-VkRenderPass                    VulkanRenderPass::s_vkBakedRenderPass[num_BakedRenderPass];
-std::vector<VulkanRenderPass*>  VulkanRenderPass::s_allRenderPass;
-bool                            VulkanRenderPass::s_attached = false;
+std::vector<VulkanRenderPass::SetupToPass> VulkanRenderPass::s_setupToPass;
+VulkanFinalRenderPass* VulkanFinalRenderPass::s_finalPass;
+
 
 RenderPass* Device::s_mainPass = nullptr;
 
-RenderPass* Device::CreateRenderPass(const ResourceName& debugName, enum BakedRenderPass bakedRenderPass, const RenderTargetFormat renderTargetFormat, RenderPass* inputPass)
+RenderPass* Device::CreateRenderPass(const ResourceName& debugName, const RenderPassSetup& renderPassSetup)
 {
-    return VulkanRenderPass::CreateRenderPass(debugName, bakedRenderPass, renderTargetFormat, inputPass);
+    return VulkanRenderPass::CreateRenderPass(debugName, renderPassSetup);
 }
 
 void Device::BeginPass(RenderPass* renderPass)

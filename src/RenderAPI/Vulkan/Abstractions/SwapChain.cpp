@@ -127,7 +127,7 @@ void SwapChain::InitSwapChain()
 	createInfo.presentMode = presentMode;
 	createInfo.clipped = VK_TRUE;
 
-	createInfo.oldSwapchain = VK_NULL_HANDLE; // used when recreating swap chain, eg. from resize
+	createInfo.oldSwapchain = VK_NULL_HANDLE; // used when recreating swap chain, eg. from resize (TODO: is there any benefit from doing this)
 
 	VK_CHECK(vkCreateSwapchainKHR(m_logicalDevice->GetDevice(), &createInfo, nullptr, &m_vkSwapChain));
 

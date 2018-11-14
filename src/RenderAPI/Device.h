@@ -39,6 +39,7 @@ class PostProcessStack;
 class ToneMap;
 class GodRays;
 class PostProcess;
+struct RenderPassSetup;
 class RenderPass;
 enum SceneRenderPass;
 
@@ -198,7 +199,7 @@ public:
     void Unmap(Texture* texture, UINT lod);
 
     static RenderPass* s_mainPass; // only RenderAPI should *set* this
-    RenderPass* CreateRenderPass(const ResourceName& resourceName, enum BakedRenderPass bakedRenderPass, const RenderTargetFormat renderTargetFormat, RenderPass* inputPass);
+    RenderPass* CreateRenderPass(const ResourceName& resourceName, const RenderPassSetup& renderPassSetup);
     void BeginPass(RenderPass* renderPass);
     void EndPass(RenderPass* renderPass);
 
