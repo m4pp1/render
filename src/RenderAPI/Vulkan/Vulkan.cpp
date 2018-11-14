@@ -187,7 +187,7 @@ void Vulkan::Init(HWND hWnd)
     InitDescriptorSetLayout();
     InitGlobalPipelineLayout();
 
-    Attach(); // call attach before creating render passes, although we can't attach the main pass if we create passes first, we can't attach *anything* without the swap chain
+    m_swapChain.InitSwapChain();
 #ifdef SINGLE_PASS
     {
         RenderPassSetup pass;
@@ -209,7 +209,7 @@ void Vulkan::Init(HWND hWnd)
     }
     Device::s_mainPass = gPassMain;
 #endif
-    VulkanFinalRenderPass::s_finalPass->Attach(&m_logicalDevice, m_swapChain); // ATTACH_LATE
+    Attach();
     InitUniformBuffers();
     InitDescriptorPool();
     InitDescriptorSets();
@@ -289,9 +289,8 @@ void Vulkan::RecreateSwapChain()
 
 void Vulkan::Attach()
 {
-    m_swapChain.InitSwapChain();
-    if (VulkanFinalRenderPass::s_finalPass) // ATTACH_LATE
-        VulkanFinalRenderPass::s_finalPass->Attach(&m_logicalDevice, m_swapChain);
+    m_swapChain.InitSwapChain(); // on first call, we will have already done this, so it's a reattach too
+    VulkanRenderPass::StaticAttach(&m_logicalDevice, m_swapChain);
 
 #ifdef SINGLE_PASS
 #else
@@ -310,8 +309,7 @@ void Vulkan::Detach()
     if (m_postProcess)
         m_postProcess->Detach();
 #endif
-
-    VulkanFinalRenderPass::s_finalPass->Detach(&m_logicalDevice);
+    VulkanRenderPass::StaticDetach(&m_logicalDevice);
     // *don't* call DoneSwapChain(), the swap chain will be reused in InitSwapChain() if this is a reattach event
 }
 

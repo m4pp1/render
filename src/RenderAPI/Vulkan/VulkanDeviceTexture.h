@@ -43,7 +43,8 @@ public:
 		if (m_imageView.vkImageView)
             m_imageView.Done(gVulkan.GetVkDevice());
 
-        m_image.Done(&gVulkan.m_logicalDevice);
+        if (m_image.vkImage)
+            m_image.Done(&gVulkan.m_logicalDevice);
 	}
 
     // - if this is being done frequently, you may want to cache the staging buffer
@@ -172,6 +173,24 @@ public:
                 VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,
                 VK_IMAGE_ASPECT_COLOR_BIT);
         }
+    }
+
+    void InternalResize(int newWidth, int newHeight)
+    {
+        m_width = newWidth;
+        m_height = newHeight;
+    }
+
+    void InternalClear(LogicalDevice* logicalDevice, bool free)
+    {
+        if (free)
+        {
+            m_image.Done(logicalDevice);
+            m_imageView.Done(logicalDevice->GetDevice());
+        }
+
+        m_image.vkImage = nullptr;
+        m_imageView.vkImageView = nullptr;
     }
 
     VkImage GetVkImage() { return m_image.vkImage; }

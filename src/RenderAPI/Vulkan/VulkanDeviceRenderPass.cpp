@@ -1,9 +1,9 @@
 #include "stdafx.h"
 #include "RenderAPI/Vulkan/VulkanDeviceRenderPass.h"
 
-std::vector<VulkanRenderPass::SetupToPass> VulkanRenderPass::s_setupToPass;
-VulkanFinalRenderPass* VulkanFinalRenderPass::s_finalPass;
-
+std::vector<VulkanRenderPass::SetupToPass>  VulkanRenderPass::s_setupToPass;
+std::vector<VulkanRenderPass*>              VulkanRenderPass::s_allRenderPass;
+bool                                        VulkanRenderPass::s_attached;
 
 RenderPass* Device::s_mainPass = nullptr;
 

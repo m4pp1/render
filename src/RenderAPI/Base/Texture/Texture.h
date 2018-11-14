@@ -5,6 +5,7 @@ class Texture
 {
 public:
     friend class TextureManager;
+    friend class VulkanTexture;
 
     virtual ~Texture() {}
 
