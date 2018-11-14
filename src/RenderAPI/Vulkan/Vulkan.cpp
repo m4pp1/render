@@ -39,13 +39,6 @@
 
 //#define SINGLE_PASS
 
-// TODO: is this actually needed? it's confusing
-#define GLM_FORCE_RADIANS
-#define GLM_FORCE_DEPTH_ZERO_TO_ONE
-#include <glm/glm.hpp>
-#include <glm/gtc/matrix_transform.hpp>
-#include <chrono>
-
 #pragma comment(lib, "vulkan-1.lib")
 
 Vulkan gVulkan;
