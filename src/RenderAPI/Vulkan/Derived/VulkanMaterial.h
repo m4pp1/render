@@ -1,7 +1,7 @@
 #pragma once
 #include "stdafx.h"
 #include "RenderAPI/Vulkan/Vulkan.h"
-#include "RenderAPI/Vulkan/VulkanDeviceTexture.h"
+#include "RenderAPI/Vulkan/Derived/VulkanTexture.h" // DEP_TODO: can this go by moving code to cpp?
 #include "RenderAPI/Vulkan/Abstractions/LogicalDevice.h"
 #include "RenderAPI/Vulkan/Abstractions/CommandBuffer.h"
 #include "RenderAPI/Vulkan/Abstractions/DescriptorSetChain.h"

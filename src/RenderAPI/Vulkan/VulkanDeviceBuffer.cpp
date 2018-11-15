@@ -1,7 +1,7 @@
 #include "stdafx.h"
 #include "RenderAPI/Device.h"
 #include "RenderAPI/Vulkan/Vulkan.h"
-#include "RenderAPI/Vulkan/VulkanDeviceBuffer.h"
+#include "RenderAPI/Vulkan/Derived/VulkanBuffer.h"
 #include "RenderAPI/Vulkan/Abstractions/LogicalDevice.h"
 #include "RenderAPI/Vulkan/Abstractions/CommandBuffer.h"
 

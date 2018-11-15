@@ -1,5 +1,5 @@
 #include "stdafx.h"
-#include "RenderAPI/Vulkan/VulkanDeviceRenderPass.h"
+#include "RenderAPI/Vulkan/Derived/VulkanRenderPass.h"
 
 std::vector<VulkanRenderPass::SetupToPass>  VulkanRenderPass::s_setupToPass;
 std::vector<VulkanRenderPass*>              VulkanRenderPass::s_allRenderPass;

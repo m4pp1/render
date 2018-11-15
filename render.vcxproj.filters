@@ -197,6 +197,9 @@
     <Filter Include="src\RenderAPI\Base\Pass">
       <UniqueIdentifier>{9224dff9-e733-4e06-a8a3-fee364d7da82}</UniqueIdentifier>
     </Filter>
+    <Filter Include="src\RenderAPI\Vulkan\Derived">
+      <UniqueIdentifier>{df70d4c5-3552-4506-bed8-3811a1754dc2}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <Text Include="ReadMe.txt" />
@@ -1188,24 +1191,6 @@
     <ClInclude Include="src\RenderAPI\Vulkan\Vulkan.h">
       <Filter>src\RenderAPI\Vulkan</Filter>
     </ClInclude>
-    <ClInclude Include="src\RenderAPI\Vulkan\VulkanDeviceBuffer.h">
-      <Filter>src\RenderAPI\Vulkan</Filter>
-    </ClInclude>
-    <ClInclude Include="src\RenderAPI\Vulkan\VulkanDeviceCompile.h">
-      <Filter>src\RenderAPI\Vulkan</Filter>
-    </ClInclude>
-    <ClInclude Include="src\RenderAPI\Vulkan\VulkanDeviceMaterial.h">
-      <Filter>src\RenderAPI\Vulkan</Filter>
-    </ClInclude>
-    <ClInclude Include="src\RenderAPI\Vulkan\VulkanDeviceTexture.h">
-      <Filter>src\RenderAPI\Vulkan</Filter>
-    </ClInclude>
-    <ClInclude Include="src\RenderAPI\Vulkan\VulkanDevicePipeline.h">
-      <Filter>src\RenderAPI\Vulkan</Filter>
-    </ClInclude>
-    <ClInclude Include="src\RenderAPI\Vulkan\VulkanDeviceVertexLayout.h">
-      <Filter>src\RenderAPI\Vulkan</Filter>
-    </ClInclude>
     <ClInclude Include="src\RenderAPI\Core\DebugUtil\Line.h">
       <Filter>src\RenderAPI\Core\DebugUtil</Filter>
     </ClInclude>
@@ -1242,11 +1227,29 @@
     <ClInclude Include="src\RenderAPI\Base\Pass\RenderPass.h">
       <Filter>src\RenderAPI\Base\Pass</Filter>
     </ClInclude>
-    <ClInclude Include="src\RenderAPI\Vulkan\VulkanDeviceRenderPass.h">
-      <Filter>src\RenderAPI\Vulkan</Filter>
-    </ClInclude>
     <ClInclude Include="src\RenderAPI\DeviceTypes.h">
       <Filter>src\RenderAPI</Filter>
+    </ClInclude>
+    <ClInclude Include="src\RenderAPI\Vulkan\Derived\VulkanVertexLayout.h">
+      <Filter>src\RenderAPI\Vulkan\Derived</Filter>
+    </ClInclude>
+    <ClInclude Include="src\RenderAPI\Vulkan\Derived\VulkanBuffer.h">
+      <Filter>src\RenderAPI\Vulkan\Derived</Filter>
+    </ClInclude>
+    <ClInclude Include="src\RenderAPI\Vulkan\Derived\VulkanShaderCode.h">
+      <Filter>src\RenderAPI\Vulkan\Derived</Filter>
+    </ClInclude>
+    <ClInclude Include="src\RenderAPI\Vulkan\Derived\VulkanMaterial.h">
+      <Filter>src\RenderAPI\Vulkan\Derived</Filter>
+    </ClInclude>
+    <ClInclude Include="src\RenderAPI\Vulkan\Derived\VulkanTexture.h">
+      <Filter>src\RenderAPI\Vulkan\Derived</Filter>
+    </ClInclude>
+    <ClInclude Include="src\RenderAPI\Vulkan\Derived\VulkanPipeline.h">
+      <Filter>src\RenderAPI\Vulkan\Derived</Filter>
+    </ClInclude>
+    <ClInclude Include="src\RenderAPI\Vulkan\Derived\VulkanRenderPass.h">
+      <Filter>src\RenderAPI\Vulkan\Derived</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>

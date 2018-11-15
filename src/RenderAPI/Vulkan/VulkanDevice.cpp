@@ -2,7 +2,7 @@
 #include "RenderAPI/Device.h"
 #include "RenderAPI/Vulkan/Vulkan.h"
 #include "RenderAPI/Core/DebugUtil/Text.h"
-#include "RenderAPI/Vulkan/VulkanDeviceVertexLayout.h"
+#include "RenderAPI/Vulkan/Derived/VulkanVertexLayout.h"
 
 Device::Device(HWND hWnd, const unsigned int width, const unsigned int height, const LightingConfig& lightingConfig)
 // common stuff

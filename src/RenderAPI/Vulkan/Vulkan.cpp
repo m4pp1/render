@@ -26,8 +26,8 @@
 #include "RenderAPI/Vulkan/Abstractions/CommandPool.h"
 #include "RenderAPI/Vulkan/Abstractions/CommandBuffer.h"
 #include "RenderAPI/Vulkan/Abstractions/Image.h"
-#include "RenderAPI/Vulkan/VulkanDeviceMaterial.h"
-#include "RenderAPI/Vulkan/VulkanDeviceRenderPass.h"
+#include "RenderAPI/Vulkan/Derived/VulkanMaterial.h"
+#include "RenderAPI/Vulkan/Derived/VulkanRenderPass.h"
 
 #include "Renderer/Resources/Resources.h" // DEP_TODO: 
 #include "System/FileSystem.h"

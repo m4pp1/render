@@ -1,7 +1,7 @@
 #include "stdafx.h"
 #include "RenderAPI/Device.h"
 #include "RenderAPI/Vulkan/Vulkan.h"
-#include "RenderAPI/Vulkan/VulkanDeviceMaterial.h"
+#include "RenderAPI/Vulkan/Derived/VulkanMaterial.h"
 
 Material* Device::CreateMaterial(MaterialSetup& setup)
 {

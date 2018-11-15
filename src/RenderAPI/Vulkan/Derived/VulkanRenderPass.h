@@ -6,7 +6,7 @@
 #include "RenderAPI/Core/DebugUtil/ResourceName.h"
 #include "RenderAPI/Vulkan/Abstractions/LogicalDevice.h"
 #include "RenderAPI/Vulkan/Abstractions/SwapChain.h"
-#include "RenderAPI/Vulkan/VulkanDeviceTexture.h"
+#include "RenderAPI/Vulkan/Derived/VulkanTexture.h"
 #include "RenderAPI/Vulkan/Vulkan.h"
 #include "RenderAPI/Device.h"
 

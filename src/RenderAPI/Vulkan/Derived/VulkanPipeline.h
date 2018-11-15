@@ -8,8 +8,8 @@
 #include "RenderAPI/Vulkan/Abstractions/LogicalDevice.h"
 #include "RenderAPI/Vulkan/Abstractions/SwapChain.h"
 #include "RenderAPI/Vulkan/Abstractions/CommandBuffer.h"
-#include "RenderAPI/Vulkan/VulkanDeviceVertexLayout.h"
-#include "RenderAPI/Vulkan/VulkanDeviceCompile.h"
+#include "RenderAPI/Vulkan/Derived/VulkanVertexLayout.h" // DEP_TODO:
+#include "RenderAPI/Vulkan/Derived/VulkanShaderCode.h" // DEP_TODO:
 
 class VulkanPipelineState : public PipelineState
 {

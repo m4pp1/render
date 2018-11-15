@@ -1,7 +1,7 @@
 #include "stdafx.h"
 #include "RenderAPI/Device.h"
 #include "RenderAPI/Vulkan/Vulkan.h"
-#include "RenderAPI/Vulkan/VulkanDevicePipeline.h"
+#include "RenderAPI/Vulkan/Derived/VulkanPipeline.h"
 
 PipelineState* Device::CreatePipelineState(
     const ResourceName& resourceName,

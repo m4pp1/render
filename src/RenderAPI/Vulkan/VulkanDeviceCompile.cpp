@@ -1,7 +1,7 @@
 #include "stdafx.h"
 #include "RenderAPI/Device.h"
 #include "RenderAPI/Vulkan/Vulkan.h"
-#include "RenderAPI/Vulkan/VulkanDeviceCompile.h"
+#include "RenderAPI/Vulkan/Derived/VulkanShaderCode.h"
 #include "RenderAPI/Base/Shader/ShaderCodeSetup.h"
 #include "System/FileSystem.h"
 
