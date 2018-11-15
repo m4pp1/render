@@ -35,9 +35,7 @@ class RenderPass
 public:
     friend class VulkanRenderPass;
 
-    virtual ~RenderPass()
-    {
-    }
+    virtual ~RenderPass();
 
     // these will not be exposed for the final pass, 
     // as they are dynamic so i have no way of setting them at construction time

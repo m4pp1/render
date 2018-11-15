@@ -40,8 +40,6 @@ public:
         std::vector<VulkanRenderPass*>::iterator iter = std::find(s_allRenderPass.begin(), s_allRenderPass.end(), this);
         assert(iter != s_allRenderPass.end());
         s_allRenderPass.erase(iter);
-
-        delete m_depthStencil;
     }
 
     static void StaticAttach(LogicalDevice* logicalDevice, const SwapChain& swapChain)

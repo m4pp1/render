@@ -598,6 +598,9 @@
     <ClCompile Include="src\RenderAPI\Vulkan\VulkanDeviceRenderPass.cpp">
       <Filter>src\RenderAPI\Vulkan</Filter>
     </ClCompile>
+    <ClCompile Include="src\RenderAPI\Base\Pass\RenderPass.cpp">
+      <Filter>src\RenderAPI\Base\Pass</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="src\contrib\assimp\include\ai_assert.h">
