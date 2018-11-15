@@ -67,6 +67,16 @@ x move over to dx11's shader files and fix any errors
 x kill "#define HAS_TANGENTS", too weird [moved into common header, it'll do for now]
 x do we need to use macros to mask [[vk::]] from VS compiler
 
+renderPass
+- PostProcessShader should use RenderPass accessors (and FillTextures() should go)
+- PostProcessShader should have a persistent pipeline
+x remove glm stuff from Vulkan.cpp
+x move things out of Attach() which shouldn't be there
+LATER
+- RenderPass formats (and mapping from RenderTargetFormat)
+- really everything which creates a pipeline should specify a render pass.
+  however, we should make this really easy to do (eg. expose a static)
+
 long term
 - any DEP_TODO
 - multi-pass

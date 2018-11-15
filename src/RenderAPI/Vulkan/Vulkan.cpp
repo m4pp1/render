@@ -54,22 +54,22 @@ VulkanRenderPass*   gPassResolve;
 class PostProcessShader
 {
 public:
-    PostProcessShader(Device* device)
+    PostProcessShader(Device* device, VulkanRenderPass* outputPass)
     {
         // shaders
 
         ShaderCodeSetup vertexSetup(ShaderType_Vert, "CopyVertex.hlsl"); // FullScreenEffect actually uses GenericUVVertex.hlsl (also takes float3, not 2 as you'd expect), but this will do
         ShaderCodeSetup pixelSetup(ShaderType_Frag, "CopyPixel.hlsl");
 
-        m_vertexShaderCode = std::unique_ptr<ShaderCode>(device->Compile(vertexSetup));
-        m_pixelShaderCode = std::unique_ptr<ShaderCode>(device->Compile(pixelSetup));
+        std::unique_ptr<ShaderCode> vertexShaderCode = std::unique_ptr<ShaderCode>(device->Compile(vertexSetup));
+        std::unique_ptr<ShaderCode> pixelShaderCode = std::unique_ptr<ShaderCode>(device->Compile(pixelSetup));
 
         // vertex layout
 
         VertexLayoutSetup layoutSetup;
         layoutSetup.Add(VertexLayoutSetup::Semantic_Position, 0, VertexLayoutSetup::Format_Float2);
         layoutSetup.Add(VertexLayoutSetup::Semantic_TexCoord, 0, VertexLayoutSetup::Format_Float2);
-        m_vertexLayout = std::unique_ptr<VertexLayout>(device->CreateLayout(layoutSetup, m_vertexShaderCode.get()));
+        std::unique_ptr<VertexLayout> vertexLayout = std::unique_ptr<VertexLayout>(device->CreateLayout(layoutSetup, vertexShaderCode.get()));
 
         // vertex buffer
 
@@ -89,15 +89,29 @@ public:
             { { 1,  1},     {1, 1} },
         };
 
-        m_vertexBuffer = device->CreateVertexBuffer(ResourceName("ppVB"), &quadVertexBuffer, (UINT)sizeof(Vertex), (UINT)NumVertex, m_vertexLayout.get(), false);
+        m_vertexBuffer = device->CreateVertexBuffer(ResourceName("ppVB"), &quadVertexBuffer, (UINT)sizeof(Vertex), (UINT)NumVertex, vertexLayout.get(), false);
+
+        // pipeline
+
+        PipelineStateSetup pipelineStateSetup(
+            vertexShaderCode.get(),
+            pixelShaderCode.get(),
+            vertexLayout.get(),
+            DeviceTopology_TriStrip);
+        pipelineStateSetup.m_rasterization.m_cullMode = CullMode_Front; // my geometry is backfacing
+
+        gVulkan.m_tempRenderPass = outputPass->GetVkRenderPass();
+        m_pipeline = gVulkan.g_device->CreatePipelineState(ResourceName("ppPipe"), pipelineStateSetup);
+        gVulkan.m_tempRenderPass = nullptr;
     }
 
     ~PostProcessShader()
     {
+        delete m_pipeline;
         delete m_vertexBuffer;
     }
 
-    void Attach(VulkanRenderPass* inputPass, VulkanRenderPass* outputPass)
+    void Attach(VulkanRenderPass* inputPass)
     {
         // materials
 
@@ -125,26 +139,10 @@ public:
                 m_materials.push_back(MaterialManager::Alloc(matSetup));
             }
         }
-
-        // pipeline
-        // note: temporarily hack in m_tempRenderPass, so our pipeline is created for the VkRenderPass it will write to
-
-        PipelineStateSetup pipelineStateSetup(
-            m_vertexShaderCode.get(),
-            m_pixelShaderCode.get(),
-            m_vertexLayout.get(),
-            DeviceTopology_TriStrip);
-        pipelineStateSetup.m_rasterization.m_cullMode = CullMode_Front; // my geometry is backfacing
-        
-        gVulkan.m_tempRenderPass = outputPass->GetVkRenderPass();
-        m_pipeline = gVulkan.g_device->CreatePipelineState(ResourceName("ppPipe"), pipelineStateSetup);
-        gVulkan.m_tempRenderPass = nullptr;
     }
 
     void Detach()
     {
-        delete m_pipeline;
-
         for(Material* material : m_materials)
             MaterialManager::Free(material);
 
@@ -160,14 +158,6 @@ public:
     }
 
     VertexBuffer* m_vertexBuffer;
-
-    // we can't create a Pipeline until the swap chain has attached because
-    // - it references the swap chain (to get the viewport size)
-    // - it references the render pass (actually: one we will subsequently create)
-    // so we need a dynamic pipeline, and must retain these values
-    std::unique_ptr<ShaderCode> m_vertexShaderCode;
-    std::unique_ptr<ShaderCode> m_pixelShaderCode;
-    std::unique_ptr<VertexLayout> m_vertexLayout;
 
     // recreated with attach
     std::vector<Material*> m_materials; // new pattern: add [s] on the end of vectors?
@@ -228,8 +218,8 @@ void Vulkan::PostInit()
 {
 #ifdef SINGLE_PASS
 #else
-    m_postProcess = new PostProcessShader(g_device);
-    m_postProcess->Attach(gPassMain, gPassResolve);
+    m_postProcess = new PostProcessShader(g_device, gPassResolve);
+    m_postProcess->Attach(gPassMain);
 #endif
 }
 
@@ -302,7 +292,7 @@ void Vulkan::Attach()
 #else
     // Attach() is initially called before m_postProcess can be created (as m_postProcess needs InitDescriptorSets(), which cannot be run until we have a swapchain)
     if (m_postProcess)
-        m_postProcess->Attach(gPassMain, gPassResolve);
+        m_postProcess->Attach(gPassMain);
 #endif
 }
 
