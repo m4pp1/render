@@ -96,7 +96,6 @@ public:
     }
 
     VkRenderPass GetVkRenderPass() const { return m_vkRenderPass; }
-    virtual bool FillTextures(std::vector<SwapIndexTextureSet>& swapIndexTextureSets) const { return false; }
 
 protected:
     void EnsureTextureAttached(VulkanTexture* texture, const SwapChain& swapChain)
@@ -443,24 +442,6 @@ protected:
                 deviceTargetTexture->InternalClear(&gVulkan.m_logicalDevice, true);
             }
         }
-    }
-
-    // implemented in derived class to avoid accidental use on swapchain
-    bool FillTextures(std::vector<SwapIndexTextureSet>& dstSwapIndexTextureSets) const
-    {
-        dstSwapIndexTextureSets.reserve(m_swapIndexData.size());
-
-        for (const SwapIndexTextureSet& srcSwapIndexTextures : m_swapIndexTextureSets)
-        {
-            SwapIndexTextureSet dstSwapIndexTextures;
-
-            for (Texture* targetTexture : srcSwapIndexTextures.m_targetTextures)
-                dstSwapIndexTextures.m_targetTextures.push_back(targetTexture);
-
-            dstSwapIndexTextureSets.push_back(dstSwapIndexTextures);
-        }
-
-        return true;
     }
 };
 

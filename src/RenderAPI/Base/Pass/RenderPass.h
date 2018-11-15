@@ -43,7 +43,7 @@ public:
         std::vector<Texture*>   m_targetTextures;
     };
 
-    Texture* GetColourTexture(const size_t swapIndex, const size_t colourIndex) { return m_swapIndexTextureSets[swapIndex].m_targetTextures[colourIndex]; }
+    SwapIndexTextureSet& GetTargetTextures(const size_t swapIndex) { return m_swapIndexTextureSets[swapIndex]; }
     Texture* GetDepthStencil() { return m_depthStencilTexture; }
 
 protected:

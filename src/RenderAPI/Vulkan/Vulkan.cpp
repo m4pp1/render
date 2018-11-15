@@ -111,20 +111,16 @@ public:
         delete m_vertexBuffer;
     }
 
-    void Attach(VulkanRenderPass* inputPass)
+    void Attach(const SwapChain& swapChain, VulkanRenderPass* inputPass)
     {
         // materials
 
         MaterialSetup matSetup;
         matSetup.m_name = "PostProc";
 
-        std::vector<RenderPass::SwapIndexTextureSet> inputPassTextures;
-        bool ok = inputPass->FillTextures(inputPassTextures);
-        assert(ok);
-
-        for (int swapIndex = 0; swapIndex < inputPassTextures.size(); ++swapIndex)
+        for (int swapIndex = 0; swapIndex < swapChain.GetNum(); ++swapIndex)
         {
-            RenderPass::SwapIndexTextureSet& swapIndexTextureSet = inputPassTextures[swapIndex];
+            RenderPass::SwapIndexTextureSet& swapIndexTextureSet = inputPass->GetTargetTextures(swapIndex);
 
             for(int targetTextureIndex = 0; targetTextureIndex < swapIndexTextureSet.m_targetTextures.size(); ++targetTextureIndex)
             {
@@ -219,7 +215,7 @@ void Vulkan::PostInit()
 #ifdef SINGLE_PASS
 #else
     m_postProcess = new PostProcessShader(g_device, gPassResolve);
-    m_postProcess->Attach(gPassMain);
+    m_postProcess->Attach(m_swapChain, gPassMain);
 #endif
 }
 
@@ -292,7 +288,7 @@ void Vulkan::Attach()
 #else
     // Attach() is initially called before m_postProcess can be created (as m_postProcess needs InitDescriptorSets(), which cannot be run until we have a swapchain)
     if (m_postProcess)
-        m_postProcess->Attach(gPassMain);
+        m_postProcess->Attach(m_swapChain, gPassMain);
 #endif
 }
 

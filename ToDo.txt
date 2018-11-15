@@ -68,8 +68,8 @@ x kill "#define HAS_TANGENTS", too weird [moved into common header, it'll do for
 x do we need to use macros to mask [[vk::]] from VS compiler
 
 renderPass
-- PostProcessShader should use RenderPass accessors (and FillTextures() should go)
-- PostProcessShader should have a persistent pipeline
+x PostProcessShader should use RenderPass accessors (and FillTextures() should go)
+x PostProcessShader should have a persistent pipeline
 x remove glm stuff from Vulkan.cpp
 x move things out of Attach() which shouldn't be there
 LATER
