@@ -6,22 +6,22 @@
 
 Texture* Device::CreateTexture(const TextureSetup& setup, int* loadResult)
 {
-	// tbh, it feels a bit like there should be some platform neutral code helping us
+    // tbh, it feels a bit like there should be some platform neutral code helping us
 
-	// most samples i have seem to try to load from full paths, generally the textures are in the same dir
+    // most samples i have seem to try to load from full paths, generally the textures are in the same dir
     std::vector<std::string> unpathedFilenames;
 
     //if (stripPath) // TODO: surely we need to catch this platform neutral? in dx11 i have the same hack in Device::LoadTexture()
     for(std::vector<std::string>::const_iterator iter = setup.m_filenames.begin(); iter != setup.m_filenames.end(); ++iter)
-	{
+    {
         std::string filename = *iter; // nb. *copy*
 
-		const char* lastSlash = strchr(filename.c_str(), L'/');
-		if (lastSlash)
-			filename = lastSlash + 1;
+        const char* lastSlash = strchr(filename.c_str(), L'/');
+        if (lastSlash)
+            filename = lastSlash + 1;
 
         unpathedFilenames.push_back(filename);
-	}
+    }
 
     VkImageCreateFlagBits flags;
     if (setup.m_isCubeMap)
@@ -29,10 +29,10 @@ Texture* Device::CreateTexture(const TextureSetup& setup, int* loadResult)
     else
         flags = (VkImageCreateFlagBits)0;
 
-	Image image;
-	image.InitFromFile(&gVulkan.m_logicalDevice, gVulkan.m_tempCommandBuffer, unpathedFilenames, flags, setup.m_allowMapRead);
+    Image image;
+    image.InitFromFile(&gVulkan.m_logicalDevice, gVulkan.m_tempCommandBuffer, unpathedFilenames, flags, setup.m_allowMapRead);
 
-	return new VulkanTexture(image, setup.m_name, image.m_width, image.m_height, setup.m_isCubeMap ? Texture::CubeMap : Texture::Texture2D, (int)setup.m_filenames.size(), VK_IMAGE_ASPECT_COLOR_BIT, false);
+    return new VulkanTexture(image, setup.m_name, image.m_width, image.m_height, setup.m_isCubeMap ? Texture::CubeMap : Texture::Texture2D, (int)setup.m_filenames.size(), VK_IMAGE_ASPECT_COLOR_BIT, false);
 }
 
 Texture* Device::CreateStagingTextureToRead(Texture* srcTexture)
@@ -110,7 +110,7 @@ void Device::CopyTexture(Texture* srcTexture, Texture* dstTexture)
 
 TextureSampler* Device::CreateTextureSampler(const TextureSamplerSetup& samplerSetup)
 {
-	return new VulkanTextureSampler(samplerSetup);
+    return new VulkanTextureSampler(samplerSetup);
 }
 
 void* Device::Map(Texture* texture, UINT lod, bool read, bool write, UINT* rowPitch, UINT* depthPitch)

@@ -158,10 +158,10 @@ public:
     RasteriserState* CreateRasteriserState(const ResourceName& debugName, const RasteriserStateSetup& setup);
     DepthStencilState* CreateDepthStencilState(const ResourceName& debugName, const DepthStencilStateSetup& setup);
 
-	// TODO: material setup, multisample setup
+    // TODO: material setup, multisample setup
     PipelineState* CreatePipelineState(const ResourceName& resourceName, const PipelineStateSetup& setup);
 
-	void RecompileShaders(VertexShader** vertexShaderRef, PixelShader** pixelShaderRef, LightingConfig* overrideLightingConfig = NULL);
+    void RecompileShaders(VertexShader** vertexShaderRef, PixelShader** pixelShaderRef, LightingConfig* overrideLightingConfig = NULL);
 
     void* Map(VertexBuffer* vertexBuffer);
     void Unmap(VertexBuffer* vertexBuffer);
@@ -181,14 +181,14 @@ public:
     void BeginPass(RenderPass* renderPass);
     void EndPass(RenderPass* renderPass);
 
-	void AddPostProcess(PostProcess* postProcess, const int postProcessFlags, const int forcedIndex = -1); // only for use during setup
-	void RemovePostProcess(PostProcess* postProcess);
+    void AddPostProcess(PostProcess* postProcess, const int postProcessFlags, const int forcedIndex = -1); // only for use during setup
+    void RemovePostProcess(PostProcess* postProcess);
     Texture* GetDepthStencilTexture() const; // please don't let this leak everywhere :(
     Texture* GetDeferredNormalsTexture() const;
     Texture* GetTransparentPassTarget(); // could be const? needs EffectStack::GetHead() to be const
     DirectX::XMMATRIX BuildWorldViewProjectionMatrix(const DirectX::XMMATRIX& worldMatrix, Camera* camera);
 
-	void BeginFrame();
+    void BeginFrame();
     void BeginView(ViewVars* customViewVars = NULL);
 
     void SetCamera(Camera* camera);
@@ -214,22 +214,22 @@ public:
 
     void SetDefaultScissor();
 
-	void SetPipelineState(PipelineState* pipelineState); // ensure you set pipeline *before* VertexBuffer
+    void SetPipelineState(PipelineState* pipelineState); // ensure you set pipeline *before* VertexBuffer
 
-	void SetVertexBuffer(VertexBuffer* vertexBuffer);
+    void SetVertexBuffer(VertexBuffer* vertexBuffer);
     void SetIndexBuffer(IndexBuffer* indexBuffer);
 
-	/*LEGACY:*/ void SetVertexConstantBuffer(const UINT slot, ConstantBuffer* constantBuffer);
-	/*LEGACY:*/ void SetPixelConstantBuffer(const UINT slot, ConstantBuffer* constantBuffer);
-	/*LEGACY:*/ void SetVertexShader(VertexShader* shader);
-	/*LEGACY:*/ void SetPixelShader(PixelShader* shader);
-	/*LEGACY:*/ void SetTopology(DeviceTopology topology);
+    /*LEGACY:*/ void SetVertexConstantBuffer(const UINT slot, ConstantBuffer* constantBuffer);
+    /*LEGACY:*/ void SetPixelConstantBuffer(const UINT slot, ConstantBuffer* constantBuffer);
+    /*LEGACY:*/ void SetVertexShader(VertexShader* shader);
+    /*LEGACY:*/ void SetPixelShader(PixelShader* shader);
+    /*LEGACY:*/ void SetTopology(DeviceTopology topology);
 
-	/*LEGACY:*/ void ClearShaderResources();
+    /*LEGACY:*/ void ClearShaderResources();
     /*LEGACY:*/ void SetVertexShaderResource(const UINT slot, Texture* texture, TextureSampler* sampler);
     /*LEGACY:*/ void SetPixelShaderResource(const UINT slot, Texture* texture, TextureSampler* sampler);
 
-	void SetMaterial(Material* material);
+    void SetMaterial(Material* material);
 
     /*LEGACY:*/ void PushBlendState(BlendState* state);
     /*LEGACY:*/ void PopBlendState();
@@ -262,7 +262,7 @@ public:
     // then set the default targets ready for transparent / debug opaque rendering.
     void ApplyDeferredLighting();
 
-	void EndView(); // tbh, slightly unsure of the sequencing of this relative to ApplyDeferredLighting()
+    void EndView(); // tbh, slightly unsure of the sequencing of this relative to ApplyDeferredLighting()
 
     void DebugRender();
 
@@ -274,7 +274,7 @@ public:
 protected:
 #ifdef VULKAN
 #else
-	struct LoadTextureResult
+    struct LoadTextureResult
     {
         LoadTextureResult() : resultFlags(0) {}
 
@@ -283,27 +283,27 @@ protected:
         int                                 resultFlags;
     };
 
-	void CreateLoadTextureResult(LPCTSTR srcFile, struct D3D11_TEXTURE2D_DESC& baseImage, std::vector<struct D3D11_SUBRESOURCE_DATA>& subArray, bool generateMips, Device::LoadTextureResult& result);
+    void CreateLoadTextureResult(LPCTSTR srcFile, struct D3D11_TEXTURE2D_DESC& baseImage, std::vector<struct D3D11_SUBRESOURCE_DATA>& subArray, bool generateMips, Device::LoadTextureResult& result);
     LoadTextureResult LoadTexture(LPCTSTR srcFile, const bool forceLinear, const bool forceWICLoader, const bool stripPath);
     void PopulateDesc(struct ID3D11Resource* resource, struct D3D11_TEXTURE2D_DESC& desc);
 #endif
     
 private:
-	void InitCommon();
-	void DoneCommon();
+    void InitCommon();
+    void DoneCommon();
 
 #ifdef VULKAN
-	void CreateNullCamera();
+    void CreateNullCamera();
 #else
-	void CreateSwapChain(HWND hWnd);
-	void CreateEventMarkerInterface();
-	void CreateDefaultDepthBuffer();
-	void CreateBackBuffer();
-	void SetupViewport();
-	void CreateConstantBuffers();
-	void CreateNullCamera();
-	void CreateDefaultRasterizerState();
-	void CreateDefaultBlendState();
+    void CreateSwapChain(HWND hWnd);
+    void CreateEventMarkerInterface();
+    void CreateDefaultDepthBuffer();
+    void CreateBackBuffer();
+    void SetupViewport();
+    void CreateConstantBuffers();
+    void CreateNullCamera();
+    void CreateDefaultRasterizerState();
+    void CreateDefaultBlendState();
 #endif
     void CreateNullTextureAndSampler();
 
@@ -312,7 +312,7 @@ private:
 
 #ifdef VULKAN
 #else
-	void* MapGenericBuffer(class DX11Buffer* buffer);
+    void* MapGenericBuffer(class DX11Buffer* buffer);
     void UnmapGenericBuffer(class DX11Buffer* buffer);
     void* InternalMap(struct ID3D11Resource* resource, UINT lod, bool read, bool write, UINT* rowPitch, UINT* depthPitch);
 
@@ -339,11 +339,11 @@ private:
 
     struct ID3DUserDefinedAnnotation* m_annotation;
 #endif
-	std::vector<std::string> m_debugMarkers;
+    std::vector<std::string> m_debugMarkers;
 
 #ifdef VULKAN
 #else
-	class DX11DepthStencilTexture* m_mainDepthStencilTexture;
+    class DX11DepthStencilTexture* m_mainDepthStencilTexture;
 #endif
     DepthStencilState* m_depthStencilState;
     DepthStencilState* m_debugDepthStencilState;

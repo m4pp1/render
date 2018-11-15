@@ -44,9 +44,9 @@ private:
 class PipelineState
 {
 public:
-	virtual ~PipelineState() {}
+    virtual ~PipelineState() {}
 
 protected:
-	PipelineState() {}
-	PipelineState(const PipelineState&);
+    PipelineState() {}
+    PipelineState(const PipelineState&);
 };

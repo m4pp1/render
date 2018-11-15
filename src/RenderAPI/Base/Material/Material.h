@@ -32,11 +32,11 @@ public:
 
     const std::string&          GetName() const { return m_name; }
 
-	bool						HasMaterialSlot(ShaderType shaderType, const int materialSlotID) const;
+    bool						HasMaterialSlot(ShaderType shaderType, const int materialSlotID) const;
     bool                        GetUVChannelForMaterialSlotID(ShaderType shaderType, const int materialSlotID, unsigned int& uvChannel) const;
     Texture*                    GetTexture(ShaderType shaderType, const int materialSlotID);
 
-	/*
+    /*
     // see cbPerObjectMaterial in SimpleVertex.hlsl
     struct VertexConstantBufferData
     {
@@ -69,7 +69,7 @@ protected:
 private:
     std::string                 m_name;
     ULONG                       m_refCount;
-	SceneRenderPass				m_sceneRenderPass;
+    SceneRenderPass				m_sceneRenderPass;
 
     struct TextureSlot
     {
@@ -103,10 +103,10 @@ private:
     };*/
 
 protected:
-	/*
+    /*
     static RasteriserState*     m_rasteriserStates[num_ROP][num_CullMode];
     static BlendState*          m_blendStates[num_Blend];
 
     int                         m_blendState;
-	*/
+    */
 };

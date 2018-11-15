@@ -7,37 +7,37 @@
 
 VertexBuffer* Device::CreateVertexBuffer(const ResourceName& debugName, const void* data, const UINT structSize, const UINT num, class VertexLayout* layout, const bool isDynamic)
 {
-	return new VulkanVertexBuffer(
+    return new VulkanVertexBuffer(
         &gVulkan.m_logicalDevice,
         gVulkan.m_tempCommandBuffer,
-		debugName,
-		data,
-		structSize,
-		num,
+        debugName,
+        data,
+        structSize,
+        num,
         isDynamic);
 }
 
 IndexBuffer* Device::CreateIndexBuffer(const ResourceName& debugName, const void* data, const UINT num)
 {
-	return new VulkanIndexBuffer(
+    return new VulkanIndexBuffer(
         &gVulkan.m_logicalDevice,
         gVulkan.m_tempCommandBuffer,
-		debugName,
-		data,
-		(UINT)sizeof(UINT32),
-		num,
+        debugName,
+        data,
+        (UINT)sizeof(UINT32),
+        num,
         false);
 }
 
 void Device::SetVertexBuffer(VertexBuffer* vertexBuffer)
 {
-	VulkanVertexBuffer* deviceVertexBuffer = (VulkanVertexBuffer*)vertexBuffer;
+    VulkanVertexBuffer* deviceVertexBuffer = (VulkanVertexBuffer*)vertexBuffer;
     gVulkan.m_currCommandBuffer->BindVertexBuffer(gVulkan.m_currPipeline, deviceVertexBuffer->m_buffer.vkBuffer);
 }
 
 void Device::SetIndexBuffer(IndexBuffer* indexBuffer)
 {
-	VulkanIndexBuffer* deviceIndexBuffer = (VulkanIndexBuffer*)indexBuffer;
+    VulkanIndexBuffer* deviceIndexBuffer = (VulkanIndexBuffer*)indexBuffer;
     gVulkan.m_currCommandBuffer->BindIndexBuffer(deviceIndexBuffer->m_buffer.vkBuffer, VK_INDEX_TYPE_UINT32);
 }
 

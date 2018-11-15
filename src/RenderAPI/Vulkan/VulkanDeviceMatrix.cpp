@@ -39,46 +39,46 @@
 void Device::SetCamera(Camera* camera)
 {
     // TODO: *some* of this should be in common code
-	m_activeCamera = camera;
+    m_activeCamera = camera;
 
-	Text::SetViewMatrix(camera->GetViewMatrix(), camera->GetProjMatrix());
+    Text::SetViewMatrix(camera->GetViewMatrix(), camera->GetProjMatrix());
 
-	// vulkan extras: set view and proj in uniform buffer
-	// TODO: the buffer should become device local, it's not much harder to update and avoids sync
-	Vulkan::VertGlobalUniforms ubo = {};
+    // vulkan extras: set view and proj in uniform buffer
+    // TODO: the buffer should become device local, it's not much harder to update and avoids sync
+    Vulkan::VertGlobalUniforms ubo = {};
 #ifdef USE_TRANSPOSED_MATRICES
-	memcpy(&ubo.view, &XMMatrixTranspose(camera->GetViewMatrix()), sizeof(ubo.view));
-	memcpy(&ubo.proj, &XMMatrixTranspose(camera->GetProjMatrix()), sizeof(ubo.proj));
+    memcpy(&ubo.view, &XMMatrixTranspose(camera->GetViewMatrix()), sizeof(ubo.view));
+    memcpy(&ubo.proj, &XMMatrixTranspose(camera->GetProjMatrix()), sizeof(ubo.proj));
     memcpy(&ubo.invView, &XMMatrixTranspose(DirectX::XMMatrixInverse(NULL, camera->GetViewMatrix())), sizeof(ubo.invView));
 #else
     memcpy(&ubo.view, &camera->GetViewMatrix(), sizeof(ubo.view));
     memcpy(&ubo.proj, &camera->GetProjMatrix(), sizeof(ubo.proj));
     memcpy(&ubo.invView, &DirectX::XMMatrixInverse(NULL, camera->GetViewMatrix()), sizeof(ubo.invView));
 #endif
-	ubo.proj[1][1] *= -1; // fudge for glm using negated y axis
+    ubo.proj[1][1] *= -1; // fudge for glm using negated y axis
 
     gVulkan.m_vertGlobalUniformChain.Update(&gVulkan.m_logicalDevice, gVulkan.m_tempCommandBuffer, ubo, gVulkan.m_acquiredImageIndex);
 }
 
 void Device::SetObjectRenderData(const ObjectRenderData& renderData)
 {
-	m_worldMatrix = renderData.m_worldMatrix;
+    m_worldMatrix = renderData.m_worldMatrix;
 
-	/*Camera* camera = GetCamera();
+    /*Camera* camera = GetCamera();
 
-	{
-	ConstantBufferMapHelper<PerObjectVertexConstantBuffer> vertex(this, m_perObjectVertexConstantBuffer);
-	PerObjectVertexConstantBuffer* cb = vertex.GetData();
-	BuildPerObjectVertexConstantBuffer(cb, m_worldMatrix, camera);
-	}
-	SetVertexConstantBuffer(VertexConstantBufferID_PerObjectGeneric, m_perObjectVertexConstantBuffer);
+    {
+    ConstantBufferMapHelper<PerObjectVertexConstantBuffer> vertex(this, m_perObjectVertexConstantBuffer);
+    PerObjectVertexConstantBuffer* cb = vertex.GetData();
+    BuildPerObjectVertexConstantBuffer(cb, m_worldMatrix, camera);
+    }
+    SetVertexConstantBuffer(VertexConstantBufferID_PerObjectGeneric, m_perObjectVertexConstantBuffer);
 
-	{
-	ConstantBufferMapHelper<PerObjectPixelConstantBuffer> pixel(this, m_perObjectPixelConstantBuffer);
-	PerObjectPixelConstantBuffer* cb = pixel.GetData();
-	cb->m_opacity = renderData.m_opacity;
-	}
-	SetPixelConstantBuffer(PixelConstantBufferID_PerObjectGeneric, m_perObjectPixelConstantBuffer);*/
+    {
+    ConstantBufferMapHelper<PerObjectPixelConstantBuffer> pixel(this, m_perObjectPixelConstantBuffer);
+    PerObjectPixelConstantBuffer* cb = pixel.GetData();
+    cb->m_opacity = renderData.m_opacity;
+    }
+    SetPixelConstantBuffer(PixelConstantBufferID_PerObjectGeneric, m_perObjectPixelConstantBuffer);*/
 
     assert(gVulkan.m_nextObjectIndex < Vulkan::MaxObjectsPerScene);
     unsigned int objectIndex = gVulkan.m_nextObjectIndex++;
@@ -101,8 +101,8 @@ void Device::SetObjectRenderData(const ObjectRenderData& renderData)
     memcpy(&data.modelViewProj, modelViewProj, sizeof(modelViewProj));
 #endif
 
-	// vulkan extras: set push constants
-	Vulkan::PushConstants pushConstants;
+    // vulkan extras: set push constants
+    Vulkan::PushConstants pushConstants;
     pushConstants.objectIndex = objectIndex;
     pushConstants.fade = renderData.m_opacity;
     gVulkan.m_currCommandBuffer->PushConstants(gVulkan.m_globalPipelineLayout, Vulkan::PushConstantsStageMask, &pushConstants, sizeof(pushConstants));
@@ -110,9 +110,9 @@ void Device::SetObjectRenderData(const ObjectRenderData& renderData)
 
 DirectX::XMMATRIX Device::BuildWorldViewProjectionMatrix(const DirectX::XMMATRIX& worldMatrix, Camera* camera)
 {
-	PerObjectVertexConstantBuffer cb;
+    PerObjectVertexConstantBuffer cb;
 
-	BuildPerObjectVertexConstantBuffer(&cb, worldMatrix, camera);
+    BuildPerObjectVertexConstantBuffer(&cb, worldMatrix, camera);
 
-	return cb.m_worldViewProjection;
+    return cb.m_worldViewProjection;
 }

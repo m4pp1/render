@@ -13,7 +13,7 @@ inline Texture* Material::GetTexture(ShaderType shaderType, const int materialSl
 inline void Material::UpdateConstantBufferDataFromCache()
 {
 #ifdef VULKAN
-	// VULKAN_TODO: fix this later
+    // VULKAN_TODO: fix this later
 #else
     Device* device = Device::Get();
 
@@ -41,7 +41,7 @@ inline const SceneRenderPass Material::GetSceneRenderPass() const
     if (m_blendState == Blend_Alpha)
         return SceneRenderPass_Transparent;
 
-		return SceneRenderPass_Opaque;
+        return SceneRenderPass_Opaque;
 */
-	return m_sceneRenderPass;
+    return m_sceneRenderPass;
 }

@@ -39,16 +39,16 @@ const float Device::s_specPowerRangeMax = 1000.0f;
 
 void Device::InitCommon()
 {
-	m_materialManager = new MaterialManager(this);
-	m_textureManager = new TextureManager;
-	Resources::Init();
+    m_materialManager = new MaterialManager(this);
+    m_textureManager = new TextureManager;
+    Resources::Init();
 }
 
 void Device::DoneCommon()
 {
-	Resources::Done();
-	delete m_textureManager;
-	delete m_materialManager;
+    Resources::Done();
+    delete m_textureManager;
+    delete m_materialManager;
 }
 
 ScopedDebugEvent::ScopedDebugEvent(class Device* device, const char* text)

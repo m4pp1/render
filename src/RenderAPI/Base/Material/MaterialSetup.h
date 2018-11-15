@@ -49,29 +49,29 @@ struct MaterialSetup
 
     MaterialSetup()
         : m_sceneRenderPass(SceneRenderPass_Opaque)
-		/*,   m_forceTransparent(false)*/
+        /*,   m_forceTransparent(false)*/
     {
     }
 
     std::string                 m_name;
-	SceneRenderPass				m_sceneRenderPass;	// i think we need something like this for sorting
+    SceneRenderPass				m_sceneRenderPass;	// i think we need something like this for sorting
     /*bool                        m_forceTransparent;*/
 
     void SetTexture(ShaderType shaderType, const MaterialTextureSetup& textureSetup)
-	{
+    {
         std::vector<MaterialTextureSetup>& existingTextureSetups = m_textures[shaderType];
 
-		for (std::vector<MaterialTextureSetup>::iterator iter = existingTextureSetups.begin(); iter != existingTextureSetups.end(); ++iter)
-		{
-			if (iter->m_materialSlotID == textureSetup.m_materialSlotID)
-			{
-				*iter = textureSetup;
-				return;
-			}
-		}
+        for (std::vector<MaterialTextureSetup>::iterator iter = existingTextureSetups.begin(); iter != existingTextureSetups.end(); ++iter)
+        {
+            if (iter->m_materialSlotID == textureSetup.m_materialSlotID)
+            {
+                *iter = textureSetup;
+                return;
+            }
+        }
 
         existingTextureSetups.push_back(textureSetup);
-	}
+    }
 
     void AddConstantBuffer(uint32_t bufferID, ShaderType shaderType, void* bytes, size_t num)
     {
@@ -105,5 +105,5 @@ struct MaterialSetup
 
 private:
     std::vector<ConstantBufferSetup>    m_constantBufferSetup;
-	std::vector<MaterialTextureSetup>	m_textures[num_ShaderType];
+    std::vector<MaterialTextureSetup>	m_textures[num_ShaderType];
 };

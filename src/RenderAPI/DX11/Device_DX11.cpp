@@ -171,7 +171,7 @@ Device::Device(HWND hWnd, const unsigned int width, const unsigned int height, c
     CreateNullTextureAndSampler();
     CreateFullScreenShaders();
 
-	InitCommon();
+    InitCommon();
 
 #if 0 // TODO: fixme: UnitSphere now needs a Pipeline
     const int SphereSubdiv = 8;
@@ -1556,12 +1556,12 @@ void Device::Unmap(Texture* texture, UINT lod)
 
 void Device::AddPostProcess(PostProcess* postProcess, const int postProcessFlags, const int forcedIndex)
 {
-	m_effectStack->AddPostProcess(this, postProcess, postProcessFlags, forcedIndex);
+    m_effectStack->AddPostProcess(this, postProcess, postProcessFlags, forcedIndex);
 }
 
 void Device::RemovePostProcess(PostProcess* postProcess)
 {
-	m_effectStack->RemovePostProcess(this, postProcess);
+    m_effectStack->RemovePostProcess(this, postProcess);
 }
 
 Texture* Device::GetDepthStencilTexture() const
@@ -1633,9 +1633,9 @@ void Device::BeginView(ViewVars* customViewVars)
 
 void Device::SetCamera(Camera* camera)
 {
-	m_activeCamera = camera;
+    m_activeCamera = camera;
 
-	Text::SetViewMatrix(camera->GetViewMatrix(), camera->GetProjMatrix());
+    Text::SetViewMatrix(camera->GetViewMatrix(), camera->GetProjMatrix());
 }
 
 void Device::ClearRenderTarget(Texture* texture, float* clearColour4)

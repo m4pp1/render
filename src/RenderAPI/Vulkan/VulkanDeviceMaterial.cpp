@@ -5,7 +5,7 @@
 
 Material* Device::CreateMaterial(MaterialSetup& setup)
 {
-	return new VulkanMaterial(setup);
+    return new VulkanMaterial(setup);
 }
 
 void* Device::Map(Material* material, ShaderType shaderType, const size_t id)
@@ -25,26 +25,26 @@ void Device::Unmap(Material* material, ShaderType shaderType, const size_t id)
 // set pipeline before material
 void Device::SetMaterial(Material* material)
 {
-	VulkanMaterial* deviceMaterial = (VulkanMaterial*)material;
+    VulkanMaterial* deviceMaterial = (VulkanMaterial*)material;
     int swapIndex = gVulkan.m_acquiredImageIndex;
 
     DescriptorSetChain descriptorSetChain = deviceMaterial->Get();
     VkDescriptorSet vkGlobalDescriptorSet   = gVulkan.m_globalDescriptorSetChain.m_descriptorSets[swapIndex];
-	VkDescriptorSet vkMaterialDescriptorSet = descriptorSetChain.m_descriptorSets[swapIndex];
+    VkDescriptorSet vkMaterialDescriptorSet = descriptorSetChain.m_descriptorSets[swapIndex];
     VkDescriptorSet vkLightingDescriptorSet = gVulkan.m_lightingDescriptorSetChain.m_descriptorSets[swapIndex];
 
-	std::array<VkDescriptorSet, Vulkan::num_DescriptorSet> descriptorSets =
-	{
-		vkGlobalDescriptorSet,
-		vkMaterialDescriptorSet,
+    std::array<VkDescriptorSet, Vulkan::num_DescriptorSet> descriptorSets =
+    {
+        vkGlobalDescriptorSet,
+        vkMaterialDescriptorSet,
         vkLightingDescriptorSet,
-	};
+    };
     for (int i = 0; i < Vulkan::num_DescriptorSet; ++i)
         assert(descriptorSets[i]);
 
-	gVulkan.m_currCommandBuffer->BindDescriptorSets(
+    gVulkan.m_currCommandBuffer->BindDescriptorSets(
         gVulkan.m_globalPipelineLayout, // descriptor sets can be used with any pipeline with a compatible layout
-		0, // first set index
-		descriptorSets.size(), // number of sets
-		descriptorSets.data());
+        0, // first set index
+        descriptorSets.size(), // number of sets
+        descriptorSets.data());
 }

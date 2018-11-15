@@ -265,19 +265,19 @@ void Vulkan::Done()
 void Vulkan::RecreateSwapChain()
 {
 #if 0 // idle while width|height is zero, this is impractical for me as i can't tick the wndproc
-	SwapChainSupport swapChainSupport(m_foundPhysicalDevice, m_windowSurface);
-	VkExtent2D extent = swapChainSupport.ChooseSwapExtent(m_hWnd);
-	while (!extent.width || !extent.height)
-	{
+    SwapChainSupport swapChainSupport(m_foundPhysicalDevice, m_windowSurface);
+    VkExtent2D extent = swapChainSupport.ChooseSwapExtent(m_hWnd);
+    while (!extent.width || !extent.height)
+    {
 
-	}
+    }
 #endif
 
-	DoneCommandBuffers();
-	Detach();
+    DoneCommandBuffers();
+    Detach();
 
-	Attach();
-	InitCommandBuffers();
+    Attach();
+    InitCommandBuffers();
 }
 
 void Vulkan::Attach()
@@ -295,7 +295,7 @@ void Vulkan::Attach()
 
 void Vulkan::Detach()
 {
-	vkDeviceWaitIdle(gVulkan.GetVkDevice());
+    vkDeviceWaitIdle(gVulkan.GetVkDevice());
 
 #ifdef SINGLE_PASS
 #else
@@ -326,26 +326,26 @@ VkRenderPass Vulkan::GetCurrentRenderPass()
 void Vulkan::InitDescriptorSetLayout()
 {
     // DescriptorSet_Global
-	{
-		DescriptorSetLayout::Bindings bindings;
+    {
+        DescriptorSetLayout::Bindings bindings;
 
         bindings.AddUniformBuffers(GlobalDescriptorSetBinding_VertGlobalUniforms,   1, VkShaderStageFlagBits(VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT));
         bindings.AddUniformBuffers(GlobalDescriptorSetBinding_ObjectMatrixUniforms, 1, VK_SHADER_STAGE_VERTEX_BIT);
 
-		m_descriptorSetLayout[DescriptorSet_Global].Init(GetVkDevice(), bindings);
-	}
+        m_descriptorSetLayout[DescriptorSet_Global].Init(GetVkDevice(), bindings);
+    }
 
     // DescriptorSet_Material
-	// the intention is that m_materialDescriptorSetLayout is compatible with all material types
-	// so this holds the maximum amount of bindings we could ever need
-	{
-		DescriptorSetLayout::Bindings bindings;
+    // the intention is that m_materialDescriptorSetLayout is compatible with all material types
+    // so this holds the maximum amount of bindings we could ever need
+    {
+        DescriptorSetLayout::Bindings bindings;
 
         for (size_t i = 0; i < MaxMaterialSamplers_Vert; ++i)
             bindings.AddSamplerLayouts(MaterialDescriptorSetBinding_FirstVertMaterialSlotTexture + (int)i, 1, VK_SHADER_STAGE_VERTEX_BIT);
 
         for(size_t i = 0; i < MaxMaterialSamplers_Frag; ++i)
-		    bindings.AddSamplerLayouts(MaterialDescriptorSetBinding_FirstFragMaterialSlotTexture + (int)i, 1, VK_SHADER_STAGE_FRAGMENT_BIT);
+            bindings.AddSamplerLayouts(MaterialDescriptorSetBinding_FirstFragMaterialSlotTexture + (int)i, 1, VK_SHADER_STAGE_FRAGMENT_BIT);
 
         for (size_t i = 0; i < MaxMaterialUniformBuffers_Vert; ++i)
             bindings.AddUniformBuffers(MaterialDescriptorSetBinding_FirstVertMaterialUniformBuffer + (int)i, 1, VK_SHADER_STAGE_VERTEX_BIT);
@@ -353,8 +353,8 @@ void Vulkan::InitDescriptorSetLayout()
         for (size_t i = 0; i < MaxMaterialUniformBuffers_Frag; ++i)
             bindings.AddUniformBuffers(MaterialDescriptorSetBinding_FirstFragMaterialUniformBuffer + (int)i, 1, VK_SHADER_STAGE_FRAGMENT_BIT);
 
-		m_descriptorSetLayout[DescriptorSet_Material].Init(GetVkDevice(), bindings);
-	}
+        m_descriptorSetLayout[DescriptorSet_Material].Init(GetVkDevice(), bindings);
+    }
 
     // DescriptorSet_Lighting
     {
@@ -369,7 +369,7 @@ void Vulkan::InitDescriptorSetLayout()
 void Vulkan::DoneDescriptorSetLayout()
 {
     for(size_t i = 0; i < num_DescriptorSet; ++i)
-	    m_descriptorSetLayout[i].Done(GetVkDevice());
+        m_descriptorSetLayout[i].Done(GetVkDevice());
 }
 
 //
@@ -384,7 +384,7 @@ void Vulkan::DoneDescriptorSetLayout()
 
 void Vulkan::InitUniformBuffers()
 {
-	size_t numSwapIndex = m_swapChain.GetNum();
+    size_t numSwapIndex = m_swapChain.GetNum();
 
     m_vertGlobalUniformChain.Init(&m_logicalDevice, numSwapIndex);
     m_lightingGlobalUniformChain.Init(&m_logicalDevice, numSwapIndex);
@@ -407,24 +407,24 @@ void Vulkan::DoneUniformBuffers()
 
 void Vulkan::InitDescriptorPool()
 {
-	size_t numSwapIndex = m_swapChain.GetNum();
+    size_t numSwapIndex = m_swapChain.GetNum();
 
     // DescriptorSet_Global
-	{
-		DescriptorPool::PoolSizes poolSizes(numSwapIndex);
-		poolSizes.AddUniformBuffers(num_GlobalDescriptorSetBinding);
+    {
+        DescriptorPool::PoolSizes poolSizes(numSwapIndex);
+        poolSizes.AddUniformBuffers(num_GlobalDescriptorSetBinding);
 
         m_descriptorPool[DescriptorSet_Global].Init(GetVkDevice(), poolSizes, numSwapIndex * 1);
-	}
+    }
 
     // DescriptorSet_Material
-	{
-		DescriptorPool::PoolSizes poolSizes(numSwapIndex);
+    {
+        DescriptorPool::PoolSizes poolSizes(numSwapIndex);
         poolSizes.AddUniformBuffers(MaxMaterials * MaxMaterialUniformBuffers_Total);    // per material: MaxMaterialUniformBuffers_Total uniform buffers (*numSwapImage?)
-		poolSizes.AddSamplerLayouts(MaxMaterials * MaxMaterialSamplers_Total);          // per material: MaxMaterialSamplers_Total samplers
+        poolSizes.AddSamplerLayouts(MaxMaterials * MaxMaterialSamplers_Total);          // per material: MaxMaterialSamplers_Total samplers
 
         m_descriptorPool[DescriptorSet_Material].Init(GetVkDevice(), poolSizes, numSwapIndex * MaxMaterials);
-	}
+    }
 
     // DescriptorSet_Lighting
     {
@@ -448,26 +448,26 @@ void Vulkan::DoneDescriptorPool()
 
 void Vulkan::InitDescriptorSets()
 {
-	VkDevice vkLogicalDevice = GetVkDevice();
-	size_t numSwapImages = m_swapChain.GetNum();
+    VkDevice vkLogicalDevice = GetVkDevice();
+    size_t numSwapImages = m_swapChain.GetNum();
 
     // DescriptorSet_Global
     // - for each swapImage: bind in each uniform buffer at its appropriate index
-	{
+    {
         DescriptorSets descriptorSetIndex = DescriptorSet_Global;
         DescriptorSetChain& descriptorSetChain = m_globalDescriptorSetChain;
 
         descriptorSetChain.Init(vkLogicalDevice, m_descriptorSetLayout[descriptorSetIndex].Get(), m_descriptorPool[descriptorSetIndex].Get(), numSwapImages);
 
-		for (size_t i = 0; i < numSwapImages; i++)
-		{
+        for (size_t i = 0; i < numSwapImages; i++)
+        {
             DescriptorSetChain::DescriptorWrites descriptorWrites(descriptorSetChain.m_descriptorSets[i]);
             m_vertGlobalUniformChain.AddDescriptorWrite(descriptorWrites, GlobalDescriptorSetBinding_VertGlobalUniforms, i);
             m_objectMatrixUniforms.AddDescriptorWrite(descriptorWrites, GlobalDescriptorSetBinding_ObjectMatrixUniforms, i);
 
             descriptorSetChain.Write(vkLogicalDevice, descriptorWrites);
-		}
-	}
+        }
+    }
 
     // DescriptorSet_Material is handled in VulkanMaterial.h
 
@@ -506,40 +506,40 @@ void Vulkan::DoneDescriptorSets()
 
 void Vulkan::InitGlobalPipelineLayout()
 {
-	std::array<VkDescriptorSetLayout, num_DescriptorSet> setLayouts =
-	{
-		m_descriptorSetLayout[DescriptorSet_Global].Get(),
+    std::array<VkDescriptorSetLayout, num_DescriptorSet> setLayouts =
+    {
+        m_descriptorSetLayout[DescriptorSet_Global].Get(),
         m_descriptorSetLayout[DescriptorSet_Material].Get(),
         m_descriptorSetLayout[DescriptorSet_Lighting].Get(),
-	};
+    };
     for (int i = 0; i < num_DescriptorSet; ++i)
         assert(setLayouts[i]);
 
-	VkPipelineLayoutCreateInfo pipelineLayoutInfo = {};
-	pipelineLayoutInfo.sType = VK_STRUCTURE_TYPE_PIPELINE_LAYOUT_CREATE_INFO;
-	pipelineLayoutInfo.setLayoutCount = (uint32_t)setLayouts.size();
-	pipelineLayoutInfo.pSetLayouts = setLayouts.data();
+    VkPipelineLayoutCreateInfo pipelineLayoutInfo = {};
+    pipelineLayoutInfo.sType = VK_STRUCTURE_TYPE_PIPELINE_LAYOUT_CREATE_INFO;
+    pipelineLayoutInfo.setLayoutCount = (uint32_t)setLayouts.size();
+    pipelineLayoutInfo.pSetLayouts = setLayouts.data();
 
     // pushConstants: these are reset per pass and seem to be for high-frequency (eg. per model) change data
     // we get a guaranteed minimum 128 bytes (so i'd thought fade, but possibly model matrix too)
     std::array<VkPushConstantRange, 1> ranges =
-	{
-		{
+    {
+        {
             PushConstantsStageMask,
-			0,
-			sizeof(PushConstants)
-		}
-	};
-	pipelineLayoutInfo.pushConstantRangeCount = (uint32_t)ranges.size();
-	pipelineLayoutInfo.pPushConstantRanges = ranges.data();
+            0,
+            sizeof(PushConstants)
+        }
+    };
+    pipelineLayoutInfo.pushConstantRangeCount = (uint32_t)ranges.size();
+    pipelineLayoutInfo.pPushConstantRanges = ranges.data();
 
-	VkResult result = vkCreatePipelineLayout(GetVkDevice(), &pipelineLayoutInfo, nullptr, &m_globalPipelineLayout);
-	assert(result == VK_SUCCESS);
+    VkResult result = vkCreatePipelineLayout(GetVkDevice(), &pipelineLayoutInfo, nullptr, &m_globalPipelineLayout);
+    assert(result == VK_SUCCESS);
 }
 
 void Vulkan::DoneGlobalPipelineLayout()
 {
-	vkDestroyPipelineLayout(GetVkDevice(), m_globalPipelineLayout, nullptr);
+    vkDestroyPipelineLayout(GetVkDevice(), m_globalPipelineLayout, nullptr);
 }
 
 //
@@ -548,12 +548,12 @@ void Vulkan::DoneGlobalPipelineLayout()
 
 void Vulkan::InitCommandBuffers()
 {
-	m_swapChain.InitCommandBuffers(m_mainCommandPool);
+    m_swapChain.InitCommandBuffers(m_mainCommandPool);
 }
 
 void Vulkan::DoneCommandBuffers()
 {
-	m_swapChain.DoneCommandBuffers();
+    m_swapChain.DoneCommandBuffers();
 }
 
 void Vulkan::BeginFrame(CommandBuffer* commandBuffer)
@@ -603,7 +603,7 @@ void Vulkan::EndFrame(CommandBuffer* commandBuffer)
 
     MatrixEndFrame(commandBuffer);
 
-	commandBuffer->End();
+    commandBuffer->End();
 
     m_isRecording = false;
 }

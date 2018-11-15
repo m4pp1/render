@@ -30,8 +30,8 @@ public:
     VkImage GetVkImage() { return m_image.vkImage; }
     VkImageView GetVkImageView() { return m_imageView.vkImageView; }
 
-	Image m_image;
-	ImageView m_imageView;
+    Image m_image;
+    ImageView m_imageView;
     bool m_isExclusivelyStagingTexture;
     Buffer m_staging;
     DeviceRenderTargetFormat m_renderTargetFormat; // if applicable
