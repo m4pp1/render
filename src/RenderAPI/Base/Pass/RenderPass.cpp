@@ -4,8 +4,8 @@
 
 RenderPass::~RenderPass()
 {
-    for (TargetTexture& targetTexture : m_targetTextures)
-        for (Texture* texture : targetTexture.m_swapTexture)
+    for (SwapIndexTextureSet& swapIndexTextureSet : m_swapIndexTextureSets)
+        for (Texture* texture : swapIndexTextureSet.m_targetTextures)
             delete texture;
 
     delete m_depthStencilTexture;

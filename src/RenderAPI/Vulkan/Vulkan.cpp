@@ -104,20 +104,26 @@ public:
         MaterialSetup matSetup;
         matSetup.m_name = "PostProc";
 
-        std::vector<Texture*> inputPassTextures;
+        std::vector<RenderPass::SwapIndexTextureSet> inputPassTextures;
         bool ok = inputPass->FillTextures(inputPassTextures);
         assert(ok);
 
-        for (Texture* inputTexture : inputPassTextures)
+        for (int swapIndex = 0; swapIndex < inputPassTextures.size(); ++swapIndex)
         {
-            matSetup.m_name.append("I"); // shonky way to make each swapIndex's material have a unique name
+            RenderPass::SwapIndexTextureSet& swapIndexTextureSet = inputPassTextures[swapIndex];
 
-            MaterialTextureSetup texSetup(0);
-            texSetup.m_existingTexture = inputTexture;
+            for(int targetTextureIndex = 0; targetTextureIndex < swapIndexTextureSet.m_targetTextures.size(); ++targetTextureIndex)
+            {
+                Texture* targetTexture = swapIndexTextureSet.m_targetTextures[targetTextureIndex];
+                matSetup.m_name.append("I"); // shonky way to make each swapIndex's material have a unique name
 
-            matSetup.SetTexture(ShaderType_Frag, texSetup);
+                MaterialTextureSetup texSetup(targetTextureIndex);
+                texSetup.m_existingTexture = targetTexture;
 
-            m_materials.push_back(MaterialManager::Alloc(matSetup));
+                matSetup.SetTexture(ShaderType_Frag, texSetup);
+
+                m_materials.push_back(MaterialManager::Alloc(matSetup));
+            }
         }
 
         // pipeline

@@ -37,24 +37,23 @@ public:
 
     virtual ~RenderPass();
 
-    // these will not be exposed for the final pass, 
-    // as they are dynamic so i have no way of setting them at construction time
-    Texture* GetColourTexture(const size_t colourIndex, const size_t swapIndex) { return m_targetTextures[colourIndex].m_swapTexture[swapIndex]; }
+    // these will not be exposed for the final pass
+    struct SwapIndexTextureSet
+    {
+        std::vector<Texture*>   m_targetTextures;
+    };
+
+    Texture* GetColourTexture(const size_t swapIndex, const size_t colourIndex) { return m_swapIndexTextureSets[swapIndex].m_targetTextures[colourIndex]; }
     Texture* GetDepthStencil() { return m_depthStencilTexture; }
 
 protected:
-    struct TargetTexture
-    {
-        std::vector<Texture*>   m_swapTexture;
-    };
-
     RenderPass(const RenderPass&);
-    RenderPass(const std::vector<TargetTexture>& colourTextures, Texture* depthStencilTexture) 
-        : m_targetTextures(colourTextures)
+    RenderPass(const std::vector<SwapIndexTextureSet>& colourTextures, Texture* depthStencilTexture)
+        : m_swapIndexTextureSets(colourTextures)
         , m_depthStencilTexture(depthStencilTexture)
     {
     }
 
-    std::vector<TargetTexture> m_targetTextures;
+    std::vector<SwapIndexTextureSet> m_swapIndexTextureSets;
     Texture* m_depthStencilTexture;
 };

@@ -17,11 +17,11 @@ public:
     static RenderPass* CreateRenderPass(const ResourceName& debugName, const RenderPassSetup& renderPassSetup);
 
     VulkanRenderPass(
-        const std::vector<TargetTexture>& targetTextures, Texture* depthStencilTexture,
+        const std::vector<SwapIndexTextureSet>& swapIndexTextures, Texture* depthStencilTexture,
         const SwapChain& swapChain,
         const ResourceName& debugName, 
         const RenderPassSetup& renderPassSetup)
-        : RenderPass(targetTextures, depthStencilTexture)
+        : RenderPass(swapIndexTextures, depthStencilTexture)
         , m_vkRenderPass(FindOrCreateRenderPass(renderPassSetup, swapChain))
         , m_name(debugName.m_text)
         , m_inputPass((VulkanRenderPass*)renderPassSetup.m_inputPass)
@@ -29,7 +29,7 @@ public:
         , m_depthStencil((VulkanTexture*)depthStencilTexture)
         , m_attached(false)
     {
-        m_frameData.resize(swapChain.GetNum());
+        m_swapIndexData.resize(swapChain.GetNum());
         s_allRenderPass.push_back(this);
     }
 
@@ -65,7 +65,7 @@ public:
         VkRenderPassBeginInfo renderPassInfo = {};
         renderPassInfo.sType = VK_STRUCTURE_TYPE_RENDER_PASS_BEGIN_INFO;
         renderPassInfo.renderPass = m_vkRenderPass;
-        renderPassInfo.framebuffer = m_frameData[swapIndex].m_vkFrameBuffer;
+        renderPassInfo.framebuffer = m_swapIndexData[swapIndex].m_vkFrameBuffer;
 
         renderPassInfo.renderArea.offset = { 0, 0 };
         renderPassInfo.renderArea.extent = extent;
@@ -96,7 +96,7 @@ public:
     }
 
     VkRenderPass GetVkRenderPass() const { return m_vkRenderPass; }
-    virtual bool FillTextures(std::vector<Texture*>& textures) const { return false; }
+    virtual bool FillTextures(std::vector<SwapIndexTextureSet>& swapIndexTextureSets) const { return false; }
 
 protected:
     void EnsureTextureAttached(VulkanTexture* texture, const SwapChain& swapChain)
@@ -116,7 +116,7 @@ protected:
 
     void Attach(LogicalDevice* logicalDevice, const SwapChain& swapChain)
     {
-        m_frameData.resize(swapChain.GetNum());
+        m_swapIndexData.resize(swapChain.GetNum());
 
         if (m_depthStencil)
             EnsureTextureAttached(m_depthStencil, swapChain);
@@ -124,16 +124,19 @@ protected:
         VirtualAttach(logicalDevice, swapChain);
 
         int swapIndex = 0;
-        for (FrameData& frameData : m_frameData)
+        for (SwapIndexData& swapIndexData : m_swapIndexData)
         {
             std::vector<VkImageView> attachments;
-            attachments.push_back(frameData.m_imageView.vkImageView);
+
+            for(TargetData& target : swapIndexData.m_targetData)
+                attachments.push_back(target.m_imageView.vkImageView);
 
             if (m_depthStencil)
                 attachments.push_back(m_depthStencil->GetVkImageView());
 
             if (m_inputPass)
-                attachments.push_back(m_inputPass->m_frameData[swapIndex].m_imageView.vkImageView);
+                for(TargetData& input : m_inputPass->m_swapIndexData[swapIndex].m_targetData)
+                    attachments.push_back(input.m_imageView.vkImageView);
 
             VkFramebufferCreateInfo framebufferInfo = {};
             framebufferInfo.sType = VK_STRUCTURE_TYPE_FRAMEBUFFER_CREATE_INFO;
@@ -144,7 +147,7 @@ protected:
             framebufferInfo.height = swapChain.GetExtent().height;
             framebufferInfo.layers = 1;
 
-            VK_CHECK(vkCreateFramebuffer(logicalDevice->GetDevice(), &framebufferInfo, nullptr, &frameData.m_vkFrameBuffer));
+            VK_CHECK(vkCreateFramebuffer(logicalDevice->GetDevice(), &framebufferInfo, nullptr, &swapIndexData.m_vkFrameBuffer));
             swapIndex++;
         }
 
@@ -155,8 +158,8 @@ protected:
     {
         VirtualDetach(logicalDevice);
 
-        for (FrameData& frameData : m_frameData)
-            vkDestroyFramebuffer(gVulkan.GetVkDevice(), frameData.m_vkFrameBuffer, nullptr);
+        for (SwapIndexData& swapIndexData : m_swapIndexData)
+            vkDestroyFramebuffer(gVulkan.GetVkDevice(), swapIndexData.m_vkFrameBuffer, nullptr);
 
         if (m_depthStencil)
             m_depthStencil->InternalClear(&gVulkan.m_logicalDevice, true);
@@ -320,32 +323,37 @@ protected:
     static bool s_attached;
 
     // persistent data
-    std::string             m_name;
-    VulkanRenderPass*       m_inputPass;
-    bool                    m_attached;
+    std::string                 m_name;
+    VulkanRenderPass*           m_inputPass;
+    bool                        m_attached;
 
     // transient data
-    struct FrameData
+    struct TargetData
     {
-        VkImage             m_vkImage;
-        ImageView           m_imageView;
-        VkFramebuffer       m_vkFrameBuffer;
+        VkImage                 m_vkImage;
+        ImageView               m_imageView;
     };
 
-    VkRenderPass            m_vkRenderPass;
-    std::vector<FrameData>  m_frameData;
-    VulkanTexture*			m_depthStencil;
-    VkFormat                m_vkFormat;
+    struct SwapIndexData
+    {
+        std::vector<TargetData> m_targetData;
+        VkFramebuffer           m_vkFrameBuffer;
+    };
+
+    VkRenderPass                m_vkRenderPass;
+    std::vector<SwapIndexData>  m_swapIndexData;
+    VulkanTexture*			    m_depthStencil;
+    VkFormat                    m_vkFormat;
 };
 
 // final pass: pulls VkImage[]s from SwapChain
 class VulkanFinalRenderPass : public VulkanRenderPass
 {
 public:
-    VulkanFinalRenderPass(const std::vector<TargetTexture>& targetTextures, Texture* depthStencilTexture, const SwapChain& swapChain, const ResourceName& debugName, const RenderPassSetup& renderPassSetup)
-        : VulkanRenderPass(targetTextures, depthStencilTexture, swapChain, debugName, renderPassSetup)
+    VulkanFinalRenderPass(const std::vector<SwapIndexTextureSet>& swapIndexTextures, Texture* depthStencilTexture, const SwapChain& swapChain, const ResourceName& debugName, const RenderPassSetup& renderPassSetup)
+        : VulkanRenderPass(swapIndexTextures, depthStencilTexture, swapChain, debugName, renderPassSetup)
     {
-        assert(targetTextures.size() == 0);
+        assertm(swapIndexTextures.size() == 0, "final pass should not receive target textures");
     }
 
     ~VulkanFinalRenderPass()
@@ -357,18 +365,26 @@ protected:
     {
         const std::vector<VkImage>& swapChainImages = swapChain.GetSwapChainImages();
 
-        for (int i = 0; i < m_frameData.size(); ++i)
+        for (int swapIndex = 0; swapIndex < m_swapIndexData.size(); ++swapIndex)
         {
-            m_frameData[i].m_vkImage = swapChainImages[i];
-            m_frameData[i].m_imageView.Init(logicalDevice->GetDevice(), m_frameData[i].m_vkImage, VK_IMAGE_VIEW_TYPE_2D, swapChain.GetFormat(), VK_IMAGE_ASPECT_COLOR_BIT, 1);
+            SwapIndexData& swapIndexData = m_swapIndexData[swapIndex];
+            swapIndexData.m_targetData.resize(1);
+
+            TargetData& targetData = m_swapIndexData[swapIndex].m_targetData[0];
+            targetData.m_vkImage = swapChainImages[swapIndex];
+            targetData.m_imageView.Init(logicalDevice->GetDevice(), targetData.m_vkImage, VK_IMAGE_VIEW_TYPE_2D, swapChain.GetFormat(), VK_IMAGE_ASPECT_COLOR_BIT, 1);
         }
     }
 
     void VirtualDetach(LogicalDevice* logicalDevice)
     {
-        for (FrameData& frameData : m_frameData)
+        for (int swapIndex = 0; swapIndex < m_swapIndexData.size(); ++swapIndex)
         {
-            frameData.m_imageView.Done(logicalDevice->GetDevice());
+            assertm(m_swapIndexData[swapIndex].m_targetData.size() == 1, "final pass should only have one target");
+
+            TargetData& targetData = m_swapIndexData[swapIndex].m_targetData[0];
+
+            targetData.m_imageView.Done(logicalDevice->GetDevice());
         }
     }
 };
@@ -379,8 +395,8 @@ protected:
 class VulkanOtherRenderPass : public VulkanRenderPass
 {
 public:
-    VulkanOtherRenderPass(const std::vector<TargetTexture>& targetTextures, Texture* depthStencilTexture, SwapChain& swapChain, const ResourceName& debugName, const RenderPassSetup& renderPassSetup)
-        : VulkanRenderPass(targetTextures, depthStencilTexture, swapChain, debugName, renderPassSetup)
+    VulkanOtherRenderPass(const std::vector<SwapIndexTextureSet>& swapIndexTextures, Texture* depthStencilTexture, SwapChain& swapChain, const ResourceName& debugName, const RenderPassSetup& renderPassSetup)
+        : VulkanRenderPass(swapIndexTextures, depthStencilTexture, swapChain, debugName, renderPassSetup)
     {
     }
 
@@ -394,17 +410,22 @@ public:
 protected:
     void VirtualAttach(LogicalDevice* logicalDevice, const SwapChain& swapChain)
     {
-        for (TargetTexture& targetTexture : m_targetTextures)
+        for (int swapIndex = 0; swapIndex < swapChain.GetNum(); ++swapIndex)
         {
-            // TODO: this doesn't work with multiple TargetTextures, as m_frameData[] only supports one texture
-            for (int swapIndex = 0; swapIndex < swapChain.GetNum(); ++swapIndex)
+            SwapIndexTextureSet& swapIndexTextures = m_swapIndexTextureSets[swapIndex];
+            SwapIndexData& swapIndexData = m_swapIndexData[swapIndex];
+
+            swapIndexData.m_targetData.resize(swapIndexTextures.m_targetTextures.size());
+
+            for(int targetIndex = 0; targetIndex < swapIndexTextures.m_targetTextures.size(); ++targetIndex)
             {
-                VulkanTexture* texture = (VulkanTexture*)(targetTexture.m_swapTexture[swapIndex]);
+                VulkanTexture* targetTexture = (VulkanTexture*)(swapIndexTextures.m_targetTextures[targetIndex]);
+                TargetData& targetData = swapIndexData.m_targetData[targetIndex];
 
-                EnsureTextureAttached(texture, swapChain);
+                EnsureTextureAttached(targetTexture, swapChain);
 
-                m_frameData[swapIndex].m_vkImage = texture->m_image.vkImage;
-                m_frameData[swapIndex].m_imageView = texture->m_imageView;
+                targetData.m_vkImage   = targetTexture->m_image.vkImage;
+                targetData.m_imageView = targetTexture->m_imageView;
             }
         }
     }
@@ -412,29 +433,32 @@ protected:
     // this is fiddly, we need to keep the Texture pointers, but remove their guts :O
     void VirtualDetach(LogicalDevice* logicalDevice)
     {
-        for (TargetTexture& targetTexture : m_targetTextures)
+        for (SwapIndexTextureSet& swapIndexTextures : m_swapIndexTextureSets)
         {
-            // TODO: this doesn't work with multiple TargetTextures, as m_frameData[] only supports one texture
-            for (int swapIndex = 0; swapIndex < targetTexture.m_swapTexture.size(); ++swapIndex)
+            for (Texture* targetTexture : swapIndexTextures.m_targetTextures)
             {
-                VulkanTexture* texture = (VulkanTexture*)(targetTexture.m_swapTexture[swapIndex]);
-
                 // destroy the internal resources
                 // but keep the Texture, as things are referring to it
-                texture->InternalClear(&gVulkan.m_logicalDevice, true);
+                VulkanTexture* deviceTargetTexture = (VulkanTexture*)targetTexture;
+                deviceTargetTexture->InternalClear(&gVulkan.m_logicalDevice, true);
             }
         }
     }
 
     // implemented in derived class to avoid accidental use on swapchain
-    bool FillTextures(std::vector<Texture*>& textures) const
+    bool FillTextures(std::vector<SwapIndexTextureSet>& dstSwapIndexTextureSets) const
     {
-        textures.reserve(m_frameData.size());
-        assert(m_targetTextures.size() == 1); // caller is only expecting 1 atm
+        dstSwapIndexTextureSets.reserve(m_swapIndexData.size());
 
-        for (const TargetTexture& target : m_targetTextures)
-            for (Texture* texture : target.m_swapTexture)
-                textures.push_back(texture);
+        for (const SwapIndexTextureSet& srcSwapIndexTextures : m_swapIndexTextureSets)
+        {
+            SwapIndexTextureSet dstSwapIndexTextures;
+
+            for (Texture* targetTexture : srcSwapIndexTextures.m_targetTextures)
+                dstSwapIndexTextures.m_targetTextures.push_back(targetTexture);
+
+            dstSwapIndexTextureSets.push_back(dstSwapIndexTextures);
+        }
 
         return true;
     }
@@ -443,7 +467,7 @@ protected:
 inline RenderPass* VulkanRenderPass::CreateRenderPass(const ResourceName& debugName, const RenderPassSetup& renderPassSetup)
 {
     VulkanRenderPass* renderPass = nullptr;
-    std::vector<TargetTexture> targetTextures;
+    std::vector<SwapIndexTextureSet> swapIndexTextures;
     Texture* depthStencilTexture = nullptr;
     SwapChain& swapChain = gVulkan.m_swapChain;
     VkExtent2D extent = swapChain.GetExtent(); // TODO: allow override this
@@ -453,29 +477,31 @@ inline RenderPass* VulkanRenderPass::CreateRenderPass(const ResourceName& debugN
 
     if (renderPassSetup.m_finalPass)
     {
-        renderPass = new VulkanFinalRenderPass(targetTextures, depthStencilTexture, swapChain, debugName, renderPassSetup);
+        renderPass = new VulkanFinalRenderPass(swapIndexTextures, depthStencilTexture, swapChain, debugName, renderPassSetup);
     }
     else
     {
-        std::vector<TargetTexture> targetTextures;
-        for (int target = 0; target < renderPassSetup.m_numTarget; ++target)
+        std::vector<SwapIndexTextureSet> swapIndexTextureSets;
+        for (int swapIndex = 0; swapIndex < swapChain.GetNum(); ++swapIndex)
         {
-            TargetTexture targetTexture;
-            for (int swapIndex = 0; swapIndex < swapChain.GetNum(); ++swapIndex)
+            SwapIndexTextureSet swapIndexTextureSet;
+
+            for (int target = 0; target < renderPassSetup.m_numTarget; ++target)
             {
                 char rtName[100];
                 sprintf_s(rtName, "%s RT %d", debugName.m_text.c_str(), swapIndex);
-                VulkanTexture* texture = (VulkanTexture*)gVulkan.g_device->CreateRenderTarget(
+                VulkanTexture* targetTexture = (VulkanTexture*)gVulkan.g_device->CreateRenderTarget(
                     ResourceName(rtName),
                     extent.width,
                     extent.height,
                     DeviceRenderTargetFormat_BackBufferCompatible); // TODO: should come from RenderPass
-                targetTexture.m_swapTexture.push_back(texture);
+                swapIndexTextureSet.m_targetTextures.push_back(targetTexture);
             }
-            targetTextures.push_back(targetTexture);
+
+            swapIndexTextureSets.push_back(swapIndexTextureSet);
         }
 
-        renderPass = new VulkanOtherRenderPass(targetTextures, depthStencilTexture, swapChain, debugName, renderPassSetup);
+        renderPass = new VulkanOtherRenderPass(swapIndexTextureSets, depthStencilTexture, swapChain, debugName, renderPassSetup);
     }
 
     if (s_attached)
