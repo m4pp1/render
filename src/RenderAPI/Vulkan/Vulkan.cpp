@@ -569,13 +569,29 @@ void Vulkan::DoneCommandBuffers()
 	m_swapChain.DoneCommandBuffers();
 }
 
-void Vulkan::BeginRecordCommandBuffer(CommandBuffer* commandBuffer)
+void Vulkan::BeginFrame(CommandBuffer* commandBuffer)
 {
     m_isRecording = true;
 
     MatrixBeginFrame(commandBuffer);
 
     commandBuffer->Begin(false);
+
+    VkViewport viewport;
+    viewport = {};
+    viewport.x = 0.0f;
+    viewport.y = 0.0f;
+    viewport.width =  (float)m_swapChain.GetExtent().width;
+    viewport.height = (float)m_swapChain.GetExtent().height;
+    viewport.minDepth = 0.0f;
+    viewport.maxDepth = 1.0f;
+    vkCmdSetViewport(commandBuffer->Get(), 0, 1, &viewport);
+
+    VkRect2D scissor;
+    scissor = {}; // nb. we can override scissor (for deferred lighting), and some other pipeline properties
+    scissor.offset = { 0, 0 };
+    scissor.extent = m_swapChain.GetExtent();
+    vkCmdSetScissor(commandBuffer->Get(), 0, 1, &scissor);
 
     /* need to override to post-process framebuffer
     if (!gIsSinglePass)
@@ -584,7 +600,7 @@ void Vulkan::BeginRecordCommandBuffer(CommandBuffer* commandBuffer)
     // client needs to start a pass, eg. with BeginPass(s_mainPass)
 }
 
-void Vulkan::EndRecordCommandBuffer(CommandBuffer* commandBuffer)
+void Vulkan::EndFrame(CommandBuffer* commandBuffer)
 {
 #ifdef SINGLE_PASS
 #else
@@ -638,12 +654,12 @@ void Vulkan::BeginFrame()
     for (VulkanMaterial* material : m_allMaterials)
         material->UploadIfDirty(&m_logicalDevice, imageIndex);
 
-    BeginRecordCommandBuffer(commandBuffer);
+    BeginFrame(commandBuffer);
 }
 
 void Vulkan::Present(bool isQuitting)
 {
-    EndRecordCommandBuffer(m_currCommandBuffer);
+    EndFrame(m_currCommandBuffer);
 
     if (isQuitting)
         return; // abort before the submit, it'll just fail anyway

@@ -73,7 +73,7 @@ public:
         pipelineInfo.pMultisampleState = &multisampleState;
         pipelineInfo.pDepthStencilState = &depthStencilState;
         pipelineInfo.pColorBlendState = &colourBlendState;
-        pipelineInfo.pDynamicState = nullptr; // Optional
+        pipelineInfo.pDynamicState = &dynamicState; // Optional
 
         pipelineInfo.layout = vkPipelineLayout; // reference our layout
 
@@ -152,23 +152,12 @@ private:
         VkPipelineViewportStateCreateInfo& viewportState,
         SwapChain* swapChain)
     {
-        m_viewport = {};
-        m_viewport.x = 0.0f;
-        m_viewport.y = 0.0f;
-        m_viewport.width = (float)swapChain->GetExtent().width;
-        m_viewport.height = (float)swapChain->GetExtent().height;
-        m_viewport.minDepth = 0.0f;
-        m_viewport.maxDepth = 1.0f;
-
-        m_scissor = {}; // nb. we can override scissor (for deferred lighting), and some other pipeline properties
-        m_scissor.offset = { 0, 0 };
-        m_scissor.extent = swapChain->GetExtent();
-
+        // this will be dynamic, so just pass counts
         viewportState.sType = VK_STRUCTURE_TYPE_PIPELINE_VIEWPORT_STATE_CREATE_INFO;
         viewportState.viewportCount = 1;
-        viewportState.pViewports = &m_viewport;
+        viewportState.pViewports = nullptr;
         viewportState.scissorCount = 1;
-        viewportState.pScissors = &m_scissor;
+        viewportState.pScissors = nullptr;
     }
 
     void PopulateRasterizationState(
@@ -283,7 +272,7 @@ private:
     void PopulateDynamicState(std::vector<VkDynamicState>& dynamicState)
     {
         dynamicState.push_back(VK_DYNAMIC_STATE_VIEWPORT);
-        dynamicState.push_back(VK_DYNAMIC_STATE_LINE_WIDTH);
+        dynamicState.push_back(VK_DYNAMIC_STATE_SCISSOR);
     }
 
     VkPipeline m_graphicsPipeline;
