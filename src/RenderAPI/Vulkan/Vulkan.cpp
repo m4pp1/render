@@ -26,8 +26,9 @@
 #include "RenderAPI/Vulkan/Abstractions/CommandPool.h"
 #include "RenderAPI/Vulkan/Abstractions/CommandBuffer.h"
 #include "RenderAPI/Vulkan/Abstractions/Image.h"
+#include "RenderAPI/Vulkan/Derived/RenderPass/VulkanRenderPass.h"
 #include "RenderAPI/Vulkan/Derived/VulkanMaterial.h"
-#include "RenderAPI/Vulkan/Derived/VulkanRenderPass.h"
+#include "RenderAPI/Vulkan/Derived/VulkanTexture.h"
 
 #include "Renderer/Resources/Resources.h" // DEP_TODO: 
 #include "System/FileSystem.h"
@@ -245,7 +246,7 @@ void Vulkan::Done()
     delete gPassMain;
     delete gPassResolve;
 #endif
-    VulkanRenderPass::DestroyVkRenderPasses();
+    VulkanRenderPass::StaticDestroyVkRenderPasses();
 
     DoneGlobalPipelineLayout();
     DoneDescriptorSetLayout();
