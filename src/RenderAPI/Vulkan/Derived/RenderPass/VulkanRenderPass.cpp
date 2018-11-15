@@ -7,6 +7,10 @@
 #include "RenderAPI/Vulkan/Abstractions/SwapChain.h"
 #include "RenderAPI/Device.h"
 
+std::vector<VulkanRenderPass::SetupToPass>  VulkanRenderPass::s_setupToPass;
+std::vector<VulkanRenderPass*>              VulkanRenderPass::s_allRenderPass;
+bool                                        VulkanRenderPass::s_attached;
+
 RenderPass* VulkanRenderPass::CreateRenderPass(const ResourceName& debugName, const RenderPassSetup& renderPassSetup)
 {
     VulkanRenderPass* renderPass = nullptr;
