@@ -101,33 +101,27 @@ public:
     virtual bool FillTextures(std::vector<Texture*>& textures) const { return false; }
 
 protected:
+    void EnsureTextureAttached(VulkanTexture* texture, const SwapChain& swapChain)
+    {
+        if (texture->m_image.vkImage)
+        {
+            // on first attach, we have the valid texture setup during normal construction
+            // so we don't need to do anything here
+        }
+        else
+        {
+            // however, if we've been detached, we'll have had our render target destroyed
+            // so we need to recreate one here, *but* without changing the Texture pointer
+            gVulkan.RecreateTexture(texture, swapChain.GetExtent().width, swapChain.GetExtent().height);
+        }
+    }
+
     void Attach(LogicalDevice* logicalDevice, const SwapChain& swapChain)
     {
         m_frameData.resize(swapChain.GetNum());
 
         if (m_depthStencil)
-        {
-            // TODO: bit of a clunky dupe of VulkanOtherRenderPass::VirtualAttach()
-            if (m_depthStencil->m_image.vkImage)
-            {
-            }
-            else
-            {
-                uint32_t newWidth = swapChain.GetExtent().width;
-                uint32_t newHeight = swapChain.GetExtent().height;
-
-                VulkanTexture* dummyTexture = (VulkanTexture*)gVulkan.g_device->CreateDepthBuffer(
-                    ResourceName("FIXME"), // TODO:
-                    newWidth, newHeight);
-
-                m_depthStencil->InternalResize(newWidth, newHeight);
-                m_depthStencil->m_image = dummyTexture->m_image;
-                m_depthStencil->m_imageView = dummyTexture->m_imageView;
-
-                dummyTexture->InternalClear(&gVulkan.m_logicalDevice, false);
-                delete dummyTexture;
-            }
-        }
+            EnsureTextureAttached(m_depthStencil, swapChain);
 
         VirtualAttach(logicalDevice, swapChain);
 
@@ -409,30 +403,7 @@ protected:
             {
                 VulkanTexture* texture = (VulkanTexture*)(targetTexture.m_swapTexture[swapIndex]);
 
-                if (texture->m_image.vkImage)
-                {
-                    // on first attach, we have the valid texture setup during normal construction
-                    // so we don't need to do anything here
-                }
-                else
-                {
-                    // however, if we've been detached, we'll have had our render target destroyed
-                    // so we need to recreate one here, *but* without changing the Texture pointer
-                    uint32_t newWidth = swapChain.GetExtent().width;
-                    uint32_t newHeight = swapChain.GetExtent().height;
-
-                    VulkanTexture* dummyTexture = (VulkanTexture*)gVulkan.g_device->CreateRenderTarget(
-                        ResourceName("FIXME"), // TODO:
-                        newWidth, newHeight,
-                        Device::RenderTargetFormat_BackBufferCompatible); // TODO
-                    
-                    texture->InternalResize(newWidth, newHeight);
-                    texture->m_image = dummyTexture->m_image;
-                    texture->m_imageView = dummyTexture->m_imageView;
-
-                    dummyTexture->InternalClear(&gVulkan.m_logicalDevice, false);
-                    delete dummyTexture;
-                }
+                EnsureTextureAttached(texture, swapChain);
 
                 m_frameData[swapIndex].m_vkImage = texture->m_image.vkImage;
                 m_frameData[swapIndex].m_imageView = texture->m_imageView;

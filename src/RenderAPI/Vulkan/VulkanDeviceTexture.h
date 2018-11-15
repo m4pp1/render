@@ -20,6 +20,8 @@ public:
         switch (type)
         {
         case Texture::Texture2D:
+        case Texture::DepthBuffer:
+        case Texture::RenderTarget:
             if (layerCount > 1)
                 vkImageType = VK_IMAGE_VIEW_TYPE_2D_ARRAY;
             else

@@ -709,3 +709,32 @@ void Vulkan::MarkerEnd()
         m_markerEndFunc(m_currCommandBuffer->Get());
     }
 }
+
+//
+//
+//
+
+void Vulkan::RecreateTexture(VulkanTexture* existingTexture, uint32_t newWidth, uint32_t newHeight)
+{
+    VulkanTexture* dummyTexture = nullptr;
+
+    switch (existingTexture->GetType())
+    {
+    case Texture::DepthBuffer:
+        dummyTexture = (VulkanTexture*)gVulkan.g_device->CreateDepthBuffer(ResourceName("dummy"), newWidth, newHeight);
+        break;
+    case Texture::RenderTarget:
+        dummyTexture = (VulkanTexture*)gVulkan.g_device->CreateRenderTarget(ResourceName("dummy"), newWidth, newHeight,
+            Device::RenderTargetFormat_BackBufferCompatible); // TODO
+        break;
+    default:
+        assert(false);
+    }
+
+    existingTexture->InternalResize(newWidth, newHeight);
+    existingTexture->m_image = dummyTexture->m_image;
+    existingTexture->m_imageView = dummyTexture->m_imageView;
+
+    dummyTexture->InternalClear(&gVulkan.m_logicalDevice, false);
+    delete dummyTexture;
+}

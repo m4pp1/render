@@ -80,6 +80,8 @@ struct Vulkan
     void MarkerBegin(const char* text);
     void MarkerEnd();
 
+    void RecreateTexture(VulkanTexture* texture, uint32_t newWidth, uint32_t newHeight);
+
     VkRenderPass GetCurrentRenderPass();
 
     size_t GetBytesPerPixel(VkFormat format) const

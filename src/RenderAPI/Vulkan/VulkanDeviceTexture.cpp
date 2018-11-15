@@ -68,7 +68,7 @@ Texture* Device::CreateRenderTarget(const ResourceName& debugName, const unsigne
         0,
         VkImageUsageFlagBits(VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT | VK_IMAGE_USAGE_SAMPLED_BIT /*RenderPass needs:*/| VK_IMAGE_USAGE_INPUT_ATTACHMENT_BIT));
 
-    return new VulkanTexture(image, debugName.m_text, width, height, Texture::Texture2D, 1, VK_IMAGE_ASPECT_COLOR_BIT, false);
+    return new VulkanTexture(image, debugName.m_text, width, height, Texture::RenderTarget, 1, VK_IMAGE_ASPECT_COLOR_BIT, false);
 }
 
 Texture* Device::CreateDepthBuffer(const ResourceName& debugName, const unsigned int width, const unsigned int height)
@@ -82,7 +82,7 @@ Texture* Device::CreateDepthBuffer(const ResourceName& debugName, const unsigned
         vkExtent.width,
         vkExtent.height);
 
-    VulkanTexture* depthTexture = new VulkanTexture(image, debugName.m_text, width, height, Texture::Texture2D, 1, aspectFlags, false);
+    VulkanTexture* depthTexture = new VulkanTexture(image, debugName.m_text, width, height, Texture::DepthBuffer, 1, aspectFlags, false);
 
     {
         CommandBufferBlock cmdBlock(gVulkan.m_tempCommandBuffer, gVulkan.GetQueue());
