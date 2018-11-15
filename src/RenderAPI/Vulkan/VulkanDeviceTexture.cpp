@@ -2,6 +2,7 @@
 #include "RenderAPI/Device.h"
 #include "RenderAPI/Vulkan/Vulkan.h"
 #include "RenderAPI/Vulkan/Derived/VulkanTexture.h"
+#include "RenderAPI/Vulkan/Derived/VulkanTextureSampler.h"
 
 Texture* Device::CreateTexture(const TextureSetup& setup, int* loadResult)
 {

@@ -28,7 +28,7 @@ public:
         struct Format
         {
             VkFormat        format;
-            unsigned int    bytes;
+            unsigned int    bytes;      // TODO: i think baseclass does this?
         } formatLUT[] = 
         {
             { VK_FORMAT_R32G32_SFLOAT,              2 * 4 },    // Format_Float2

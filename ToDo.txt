@@ -101,6 +101,7 @@ x vulkan debug markers
 - uniform buffers needn't be in host memory, 
   plus UniformBuffer component is missing some benefits of VertexBuffer (staging buffers)
 - move win32 portions out of 'main'
+- VulkanVertexLayout: "i think baseclass does this?"
 
 quirks
 - dx: effect stack is inside debug render O_o

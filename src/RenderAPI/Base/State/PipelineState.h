@@ -4,8 +4,11 @@
 #include "RenderAPI/Base/State/RasteriserState.h"
 #include "RenderAPI/Base/State/DepthStencilState.h"
 #include "RenderAPI/Base/State/BlendState.h"
+#include "RenderAPI/DeviceTypes.h"
 
 class LightingConfig;
+class ShaderCode;
+class VertexLayout;
 
 class PipelineStateSetup
 {
