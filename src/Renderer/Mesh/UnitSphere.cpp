@@ -203,7 +203,7 @@ UnitSphere::UnitSphere(
         vertexShaderCode.get(),
         pixelShaderCode.get(),
         layout.get(),
-        Device::Topology_TriStrip);
+        DeviceTopology_TriStrip);
     pipelineStateSetup.m_rasterization = rsSetup;
     pipelineStateSetup.m_depthStencil = dsSetup;
     pipelineStateSetup.m_blend = bsSetup;
@@ -243,7 +243,7 @@ void UnitSphere::Render(Device* device, const DirectX::XMMATRIX& matrix)
 #endif
     device->SetVertexBuffer(m_vertexBuffer);
 #if 0
-    device->SetTopology(Device::Topology_TriStrip);
+    device->SetTopology(DeviceTopology_TriStrip);
 #else
 #endif
 

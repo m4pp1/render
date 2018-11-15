@@ -5,7 +5,7 @@
 #include "RenderAPI/Core/Light/LightingConfig.h"
 #include "RenderAPI/Core/Light/Light.h"
 #include "RenderAPI/Base/Shader/ShaderType.h"
-#include "RenderAPI/DeviceLight.h"
+#include "RenderAPI/DeviceTypes.h"
 
 class VertexLayout;
 class VertexLayoutSetup;
@@ -80,16 +80,6 @@ public:
     void HACK_SetToneMapLumContrib(float value);
     void HACK_EnableGodRays(bool value);
     
-    enum Topology
-    {
-        Topology_Points,
-        Topology_TriList,
-        Topology_TriStrip,
-        Topology_LineList,
-
-        num_Topology
-    };
-
     enum VertexConstantBufferID
     {
         VertexConstantBufferID_PerFrame,            // 0
@@ -117,18 +107,6 @@ public:
         FullScreenShader_LineariseDepth,
 
         num_FullScreenShader
-    };
-
-    enum RenderTargetFormat
-    {
-        RenderTargetFormat_BackBufferCompatible,
-        RenderTargetFormat_ARGB_Float,
-        RenderTargetFormat_ARGB_U8,
-        RenderTargetFormat_ARGB_U8_Linear,
-        RenderTargetFormat_R_Float,
-        RenderTargetFormat_R_U8_Linear,
-
-        num_RenderTargetFormat
     };
 
     struct ViewVars
@@ -172,7 +150,7 @@ public:
     static const int LoadResult_IsX2Bias = 0x01;
     Texture* CreateTexture(const TextureSetup& setup, int* loadResult); // favour using TextureManager::Load()
     TextureSampler* CreateTextureSampler(const TextureSamplerSetup& samplerSetup);
-    Texture* CreateRenderTarget(const ResourceName& debugName, const unsigned int width, const unsigned int height, RenderTargetFormat format);
+    Texture* CreateRenderTarget(const ResourceName& debugName, const unsigned int width, const unsigned int height, DeviceRenderTargetFormat format);
     Texture* CreateDepthBuffer(const ResourceName& debugName, const unsigned int width, const unsigned int height);
     Material* CreateMaterial(MaterialSetup& setup); // non-const because we send a callback to setup.TextureLoaded()
 
@@ -245,7 +223,7 @@ public:
 	/*LEGACY:*/ void SetPixelConstantBuffer(const UINT slot, ConstantBuffer* constantBuffer);
 	/*LEGACY:*/ void SetVertexShader(VertexShader* shader);
 	/*LEGACY:*/ void SetPixelShader(PixelShader* shader);
-	/*LEGACY:*/ void SetTopology(Topology topology);
+	/*LEGACY:*/ void SetTopology(DeviceTopology topology);
 
 	/*LEGACY:*/ void ClearShaderResources();
     /*LEGACY:*/ void SetVertexShaderResource(const UINT slot, Texture* texture, TextureSampler* sampler);

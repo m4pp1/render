@@ -98,7 +98,7 @@ namespace Locators
         m_device->SetVertexShader(m_vertexShader);
         m_device->SetPixelShader(m_pixelShader);
         m_device->SetVertexBuffer(m_vertexBuffer);
-        m_device->SetTopology(Device::Topology_LineList);
+        m_device->SetTopology(DeviceTopology_LineList);
 
         for (DirectX::XMMATRIX* matrix = &g_locators[0]; matrix < &g_locators[g_numLocators]; ++matrix)
         {

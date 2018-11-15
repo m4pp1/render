@@ -62,5 +62,5 @@ private:
     DX11RasteriserState* m_rasteriserState;
     DX11DepthStencilState* m_depthStencilState;
     DX11BlendState* m_blendState;
-    Device::Topology m_topology;
+    DeviceTopology m_topology;
 };

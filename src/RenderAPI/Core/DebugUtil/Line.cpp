@@ -93,7 +93,7 @@ namespace Line
         g_device->SetVertexShader(g_vertexShader);
         g_device->SetPixelShader(g_pixelShader);
         g_device->SetVertexBuffer(g_vertexBuffer);
-        g_device->SetTopology(Device::Topology_LineList);
+        g_device->SetTopology(DeviceTopology_LineList);
         g_device->Draw((UINT)g_numVertices, 0);
     }
 }

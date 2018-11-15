@@ -128,7 +128,7 @@ Terrain::Terrain(Device* device, const char* heightMap)
         Texture* temp = TextureManager::Load(heightMapSetup);
 
         // create a mono texture
-        m_heightTexture = device->CreateRenderTarget(ResourceName("MonoHeight"), m_subDiv, m_subDiv, Device::RenderTargetFormat_R_U8_Linear);
+        m_heightTexture = device->CreateRenderTarget(ResourceName("MonoHeight"), m_subDiv, m_subDiv, DeviceRenderTargetFormat_R_U8_Linear);
 
         // create an interpolated sampler (smoothing)
         TextureSamplerSetup samplerSetup;
@@ -251,7 +251,7 @@ Terrain::Terrain(Device* device, const char* heightMap)
         vertexShaderCode.get(),
         pixelShaderCode.get(),
         layout.get(),
-        Device::Topology_TriStrip);
+        DeviceTopology_TriStrip);
 
     m_pipeline = device->CreatePipelineState(ResourceName("Landscape"), pipelineStateSetup);
 

@@ -301,7 +301,7 @@ Mesh* AssImpLoadMesh(const struct aiMesh* mesh, const ResourceParams& params, co
         vertexShaderCode.get(),
         pixelShaderCode.get(),
         layout.get(),
-        Device::Topology_TriList);
+        DeviceTopology_TriList);
 
     int isTwoSided;
     CullMode cullMode;

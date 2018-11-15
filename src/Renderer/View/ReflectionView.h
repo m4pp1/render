@@ -16,7 +16,7 @@ public:
 
     static void Landscape_SetVars(float seaLevel, const DirectX::XMMATRIX& landscapeMatrix);
     static void Water_GetVars(DirectX::XMMATRIX& landscapeMatrix, Camera** cameraPtr, Texture** reflectionTexture);
-    static int RenderTargetFormat; // Device::RenderTargetFormat
+    static int RenderTargetFormat; // DeviceRenderTargetFormat
 
     virtual void Render(Device* device, Camera* defaultCamera, Scene& scene, ViewLighting& viewLighting);
 

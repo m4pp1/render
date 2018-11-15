@@ -7,6 +7,7 @@
 #include "RenderAPI/Vulkan/Abstractions/ImageSampler.h"
 #include "RenderAPI/Vulkan/Abstractions/Buffer.h"
 #include "RenderAPI/Vulkan/Vulkan.h"
+#include "RenderAPI/DeviceTypes.h"
 
 class VulkanTexture : public Texture
 {
@@ -202,6 +203,7 @@ public:
 	ImageView m_imageView;
     bool m_isExclusivelyStagingTexture;
     Buffer m_staging;
+    DeviceRenderTargetFormat m_renderTargetFormat; // if applicable
 };
 
 class VulkanTextureSampler : public TextureSampler

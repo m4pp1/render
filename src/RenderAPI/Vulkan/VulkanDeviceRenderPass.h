@@ -469,7 +469,7 @@ inline RenderPass* VulkanRenderPass::CreateRenderPass(const ResourceName& debugN
                     ResourceName(rtName),
                     extent.width,
                     extent.height,
-                    Device::RenderTargetFormat_BackBufferCompatible);
+                    DeviceRenderTargetFormat_BackBufferCompatible); // TODO: should come from RenderPass
                 targetTexture.m_swapTexture.push_back(texture);
             }
             targetTextures.push_back(targetTexture);

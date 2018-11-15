@@ -135,7 +135,7 @@ namespace Text
             vertexShaderCode.get(),
             pixelShaderCode.get(),
             layout.get(),
-            Device::Topology_TriList);
+            DeviceTopology_TriList);
 
         pipelineStateSetup.m_blend.AlphaBlend = TRUE;
         pipelineStateSetup.m_depthStencil.m_depthTest = FALSE;
@@ -249,7 +249,7 @@ namespace Text
 
         g_device->SetObjectRenderData(ObjectRenderData());
         g_device->SetMaterial(g_material);
-        g_device->SetTopology(Device::Topology_TriList);
+        g_device->SetTopology(DeviceTopology_TriList);
 
         /*g_device->SetVertexShader(g_vertexShader);
         g_device->SetPixelShader(g_pixelShader);*/

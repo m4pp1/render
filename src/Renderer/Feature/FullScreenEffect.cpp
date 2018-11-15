@@ -89,6 +89,6 @@ void FullScreenEffect::Render(Device* device)
     device->SetVertexShader(m_vertexShader);
     device->SetPixelShader(m_pixelShader);
     device->SetVertexBuffer(m_vertexBuffer);
-    device->SetTopology(Device::Topology_TriStrip);
+    device->SetTopology(DeviceTopology_TriStrip);
     device->Draw(4, 0);
 }

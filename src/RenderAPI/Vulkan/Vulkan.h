@@ -18,7 +18,7 @@
 #include "RenderAPI/Vulkan/Abstractions/UniformBufferChain.h"
 #include "RenderAPI/Vulkan/Abstractions/Image.h"
 #include "RenderAPI/Vulkan/Abstractions/CommandBuffer.h"
-#include "RenderAPI/DeviceLight.h"
+#include "RenderAPI/DeviceTypes.h"
 #include <glm/glm.hpp>
 
 class Device;

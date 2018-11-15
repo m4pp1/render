@@ -130,15 +130,15 @@ private:
 
     void PopulateInputAssembly(
         VkPipelineInputAssemblyStateCreateInfo& inputAssembly,
-        const Device::Topology topology)
+        const DeviceTopology topology)
     {
         inputAssembly.sType = VK_STRUCTURE_TYPE_PIPELINE_INPUT_ASSEMBLY_STATE_CREATE_INFO;
         switch (topology)
         {
-        case Device::Topology_TriList:
+        case DeviceTopology_TriList:
             inputAssembly.topology = VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST;
             break;
-        case Device::Topology_TriStrip:
+        case DeviceTopology_TriStrip:
             inputAssembly.topology = VK_PRIMITIVE_TOPOLOGY_TRIANGLE_STRIP;
             break;
         default:

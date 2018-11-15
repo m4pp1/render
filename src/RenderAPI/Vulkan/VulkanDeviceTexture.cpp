@@ -57,7 +57,7 @@ Texture* Device::CreateStagingTextureToRead(Texture* srcTexture)
     return new VulkanTexture(dstImage, dstName, srcImage.m_width, srcImage.m_height, Texture::Texture2D, srcImage.m_layers, VK_IMAGE_ASPECT_COLOR_BIT, true);
 }
 
-Texture* Device::CreateRenderTarget(const ResourceName& debugName, const unsigned int width, const unsigned int height, RenderTargetFormat format)
+Texture* Device::CreateRenderTarget(const ResourceName& debugName, const unsigned int width, const unsigned int height, DeviceRenderTargetFormat format)
 {
     Image image;
     image.Init(
@@ -68,7 +68,9 @@ Texture* Device::CreateRenderTarget(const ResourceName& debugName, const unsigne
         0,
         VkImageUsageFlagBits(VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT | VK_IMAGE_USAGE_SAMPLED_BIT /*RenderPass needs:*/| VK_IMAGE_USAGE_INPUT_ATTACHMENT_BIT));
 
-    return new VulkanTexture(image, debugName.m_text, width, height, Texture::RenderTarget, 1, VK_IMAGE_ASPECT_COLOR_BIT, false);
+    VulkanTexture* texture = new VulkanTexture(image, debugName.m_text, width, height, Texture::RenderTarget, 1, VK_IMAGE_ASPECT_COLOR_BIT, false);
+    texture->m_renderTargetFormat = format;
+    return texture;
 }
 
 Texture* Device::CreateDepthBuffer(const ResourceName& debugName, const unsigned int width, const unsigned int height)

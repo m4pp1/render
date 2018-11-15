@@ -4,11 +4,11 @@
 // often simpler to debug shaders with this enabled. normally however, we should be using back buffer compatible (generally not float)
 #define DEBUG_FORCE_FLOAT_POST_PROCESSING
 
-const Device::RenderTargetFormat PostProcess::GetFormat() const
+const DeviceRenderTargetFormat PostProcess::GetFormat() const
 {
 #ifdef DEBUG_FORCE_FLOAT_POST_PROCESSING
-    return Device::RenderTargetFormat_ARGB_Float;
+    return DeviceRenderTargetFormat_ARGB_Float;
 #else
-    return Device::RenderTargetFormat_BackBufferCompatible;
+    return DeviceRenderTargetFormat_BackBufferCompatible;
 #endif
 }

@@ -123,7 +123,7 @@ public:
 
         device->SetObjectRenderData(ObjectRenderData(matrix));
 
-        device->SetTopology(Device::Topology_LineList);
+        device->SetTopology(DeviceTopology_LineList);
         device->Draw((UINT)m_numVertices, 0);
     }
 
@@ -161,8 +161,8 @@ ToneMap::ToneMap(Device* device)
     m_adaptedLumConstantBuffer = device->CreateConstantBuffer(ResourceName("ToneMapCalcAdaptedLumPCB"), NULL, sizeof(AdaptedLumPixelConstantBufferData), true);
 
     RebuildReduceTextures(device);
-    m_adaptedLumTarget = device->CreateRenderTarget(ResourceName("adaptedLum"), 1, 1, Device::RenderTargetFormat_ARGB_Float);
-    m_lastLowest = device->CreateRenderTarget(ResourceName("lastLowest"), 1, 1, Device::RenderTargetFormat_ARGB_Float);
+    m_adaptedLumTarget = device->CreateRenderTarget(ResourceName("adaptedLum"), 1, 1, DeviceRenderTargetFormat_ARGB_Float);
+    m_lastLowest = device->CreateRenderTarget(ResourceName("lastLowest"), 1, 1, DeviceRenderTargetFormat_ARGB_Float);
 
     for(int i = 0; i < NumStagingTextures; ++i)
         m_readableAdaptedLumTarget[i] = device->CreateStagingTextureToRead(m_adaptedLumTarget);
@@ -466,7 +466,7 @@ void ToneMap::RebuildReduceTextures(Device* device)
 {
     m_reduceTextures.clear();
 
-    Device::RenderTargetFormat format = Device::RenderTargetFormat_ARGB_Float;
+    DeviceRenderTargetFormat format = DeviceRenderTargetFormat_ARGB_Float;
 
     unsigned int minDim = std::min(device->GetWidth(), device->GetHeight());
     unsigned int numReduce = 1;

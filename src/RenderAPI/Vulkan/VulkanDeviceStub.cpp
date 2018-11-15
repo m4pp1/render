@@ -385,7 +385,7 @@ void Device::SetPixelConstantBuffer(const UINT slot, ConstantBuffer* constantBuf
     m_immediateContext->PSSetConstantBuffers(slot, 1, &deviceConstantBuffer->m_d3dBuffer);*/
 }
 
-void Device::SetTopology(Topology topology)
+void Device::SetTopology(DeviceTopology topology)
 {
     /*D3D_PRIMITIVE_TOPOLOGY dxTopology = D3D_PRIMITIVE_TOPOLOGY_UNDEFINED;
     switch (topology)

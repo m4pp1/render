@@ -587,7 +587,7 @@ void Device::CreateDefaultBlendState()
 
 void Device::CreateNullTextureAndSampler()
 {
-    m_nullTexture = CreateRenderTarget(ResourceName("NullTexture"), 1, 1, RenderTargetFormat_ARGB_U8);
+    m_nullTexture = CreateRenderTarget(ResourceName("NullTexture"), 1, 1, DeviceRenderTargetFormat_ARGB_U8);
     
     TextureSamplerSetup tsSetup;
     m_nullSampler = CreateTextureSampler(tsSetup); // TODO: CreateTextureSampler should probably take a ResourceName (also we should probably expose a default interpolating sampler)
@@ -757,14 +757,14 @@ Texture* Device::CreateTexture(const TextureSetup& setup, int* loadResult)
     }
 }
 
-Texture* Device::CreateRenderTarget(const ResourceName& debugName, const unsigned int width, const unsigned int height, RenderTargetFormat format)
+Texture* Device::CreateRenderTarget(const ResourceName& debugName, const unsigned int width, const unsigned int height, DeviceRenderTargetFormat format)
 {
     DXGI_FORMAT dxFormat;
     bool applySRGB = true;
 
     switch (format)
     {
-    case RenderTargetFormat_BackBufferCompatible:
+    case DeviceRenderTargetFormat_BackBufferCompatible:
         {
             D3D11_RENDER_TARGET_VIEW_DESC desc;
             m_backBuffer->m_renderTargetView->GetDesc(&desc);
@@ -773,7 +773,7 @@ Texture* Device::CreateRenderTarget(const ResourceName& debugName, const unsigne
         }
         break;
 
-    case RenderTargetFormat_ARGB_Float:
+    case DeviceRenderTargetFormat_ARGB_Float:
         #ifdef DEVICE_USE_32BIT_FLOAT_TARGETS
         dxFormat = DXGI_FORMAT_R32G32B32A32_FLOAT;
         #else
@@ -781,13 +781,13 @@ Texture* Device::CreateRenderTarget(const ResourceName& debugName, const unsigne
         #endif
         break;
 
-    case RenderTargetFormat_ARGB_U8:
-    case RenderTargetFormat_ARGB_U8_Linear:
+    case DeviceRenderTargetFormat_ARGB_U8:
+    case DeviceRenderTargetFormat_ARGB_U8_Linear:
         dxFormat = DXGI_FORMAT_R8G8B8A8_UNORM;
-        applySRGB = (format != RenderTargetFormat_ARGB_U8_Linear);
+        applySRGB = (format != DeviceRenderTargetFormat_ARGB_U8_Linear);
         break;
 
-    case RenderTargetFormat_R_Float:
+    case DeviceRenderTargetFormat_R_Float:
         #ifdef DEVICE_USE_32BIT_FLOAT_TARGETS
         dxFormat = DXGI_FORMAT_R32_FLOAT;
         #else
@@ -795,7 +795,7 @@ Texture* Device::CreateRenderTarget(const ResourceName& debugName, const unsigne
         #endif
         break;
 
-    case RenderTargetFormat_R_U8_Linear:
+    case DeviceRenderTargetFormat_R_U8_Linear:
         dxFormat = DXGI_FORMAT_R8_UNORM;
         applySRGB = false; // there is no non-linear (SRGB) version
         break;
@@ -1306,7 +1306,7 @@ void Device::SetPipelineState(PipelineState* pipelineState)
     devicePipelineState->Set(this, m_immediateContext);
 }
 
-RenderPass* Device::CreateRenderPass(const ResourceName& debugName, enum BakedRenderPass bakedRenderPass, const RenderTargetFormat renderTargetFormat, RenderPass* inputPass)
+RenderPass* Device::CreateRenderPass(const ResourceName& debugName, const RenderPassSetup& renderPassSetup)
 {
     return nullptr;
 }
@@ -1730,16 +1730,16 @@ void Device::SetPixelConstantBuffer(const UINT slot, ConstantBuffer* constantBuf
     m_immediateContext->PSSetConstantBuffers(slot, 1, &deviceConstantBuffer->m_d3dBuffer);
 }
 
-void Device::SetTopology(Topology topology)
+void Device::SetTopology(DeviceTopology topology)
 {
     D3D_PRIMITIVE_TOPOLOGY dxTopology = D3D_PRIMITIVE_TOPOLOGY_UNDEFINED;
     switch(topology)
     {
-    case Topology_Points:   dxTopology = D3D_PRIMITIVE_TOPOLOGY_POINTLIST;      break;
-    case Topology_TriList:  dxTopology = D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST;   break;
-    case Topology_TriStrip: dxTopology = D3D_PRIMITIVE_TOPOLOGY_TRIANGLESTRIP;  break;
-    case Topology_LineList: dxTopology = D3D_PRIMITIVE_TOPOLOGY_LINELIST;       break;
-    default:                assert(0);                                          break;
+    case DeviceTopology_Points:   dxTopology = D3D_PRIMITIVE_TOPOLOGY_POINTLIST;      break;
+    case DeviceTopology_TriList:  dxTopology = D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST;   break;
+    case DeviceTopology_TriStrip: dxTopology = D3D_PRIMITIVE_TOPOLOGY_TRIANGLESTRIP;  break;
+    case DeviceTopology_LineList: dxTopology = D3D_PRIMITIVE_TOPOLOGY_LINELIST;       break;
+    default:                      assert(0);                                          break;
     }
     m_immediateContext->IASetPrimitiveTopology(dxTopology);
 }

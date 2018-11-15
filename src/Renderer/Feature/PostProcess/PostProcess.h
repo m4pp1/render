@@ -15,7 +15,7 @@ public:
     PostProcess() : m_enabled(true) {}
     virtual ~PostProcess() {}
 
-    virtual const Device::RenderTargetFormat GetFormat() const;
+    virtual const DeviceRenderTargetFormat GetFormat() const;
     virtual const char* GetName() const = 0;
     virtual bool ShouldBeRendered(Device* device) const { return m_enabled; } // nb. derived classes have their logic first, then fallback to calling this class
     virtual void Render(Device* device, Texture* source, Texture* target) = 0;

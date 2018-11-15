@@ -1,3 +1,5 @@
+// types previously in Device.h
+// moved out to reduce dependencies on Device.h
 #pragma once
 #include "stdafx.h"
 
@@ -22,4 +24,26 @@ struct MultiLightData
     float               m_padding1;
 
     LightData           m_lights[MaxLights];
+};
+
+enum DeviceRenderTargetFormat
+{
+    DeviceRenderTargetFormat_BackBufferCompatible,
+    DeviceRenderTargetFormat_ARGB_Float,
+    DeviceRenderTargetFormat_ARGB_U8,
+    DeviceRenderTargetFormat_ARGB_U8_Linear,
+    DeviceRenderTargetFormat_R_Float,
+    DeviceRenderTargetFormat_R_U8_Linear,
+
+    num_DeviceRenderTargetFormat
+};
+
+enum DeviceTopology
+{
+    DeviceTopology_Points,
+    DeviceTopology_TriList,
+    DeviceTopology_TriStrip,
+    DeviceTopology_LineList,
+
+    num_DeviceTopology
 };

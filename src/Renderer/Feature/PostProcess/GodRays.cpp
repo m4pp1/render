@@ -46,7 +46,7 @@ GodRays::GodRays(Device* device, Texture* depthStencilBuffer)
     dssSetup.m_stencilTest = true;
     m_buildOcclusionDepthStencilState = device->CreateDepthStencilState(ResourceName("GodRayBuildOcclusionDSS"), dssSetup);
 
-    m_occlusionTarget = device->CreateRenderTarget(ResourceName("GodRaysTemp"), device->GetWidth(), device->GetHeight(), Device::RenderTargetFormat_ARGB_U8);
+    m_occlusionTarget = device->CreateRenderTarget(ResourceName("GodRaysTemp"), device->GetWidth(), device->GetHeight(), DeviceRenderTargetFormat_ARGB_U8);
 
     TextureSetup glowTextureSetup;
     glowTextureSetup.Init("Glow.png");

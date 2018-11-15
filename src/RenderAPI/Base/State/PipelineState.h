@@ -1,9 +1,11 @@
 #pragma once
 #include "stdafx.h"
-#include "RenderAPI/Device.h" // DEP_TODO: for Topology
+#include "RenderAPI/DeviceTypes.h"
 #include "RenderAPI/Base/State/RasteriserState.h"
 #include "RenderAPI/Base/State/DepthStencilState.h"
 #include "RenderAPI/Base/State/BlendState.h"
+
+class LightingConfig;
 
 class PipelineStateSetup
 {
@@ -15,7 +17,7 @@ public:
         const ShaderCode* vertexCode,
         const ShaderCode* fragmentCode,
         const VertexLayout* vertexLayout,
-        const Device::Topology topology)
+        const DeviceTopology topology)
         : m_vertexCode(vertexCode)
         , m_fragmentCode(fragmentCode)
         , m_vertexLayout(vertexLayout)
@@ -32,7 +34,7 @@ private:
     const ShaderCode*       m_vertexCode;
     const ShaderCode*       m_fragmentCode;
     const VertexLayout*     m_vertexLayout;
-    const Device::Topology  m_topology;
+    const DeviceTopology    m_topology;
 };
 
 

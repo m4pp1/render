@@ -1200,9 +1200,6 @@
     <ClInclude Include="src\RenderAPI\Vulkan\VulkanDeviceTexture.h">
       <Filter>src\RenderAPI\Vulkan</Filter>
     </ClInclude>
-    <ClInclude Include="src\RenderAPI\DeviceLight.h">
-      <Filter>src\RenderAPI</Filter>
-    </ClInclude>
     <ClInclude Include="src\RenderAPI\Vulkan\VulkanDevicePipeline.h">
       <Filter>src\RenderAPI\Vulkan</Filter>
     </ClInclude>
@@ -1247,6 +1244,9 @@
     </ClInclude>
     <ClInclude Include="src\RenderAPI\Vulkan\VulkanDeviceRenderPass.h">
       <Filter>src\RenderAPI\Vulkan</Filter>
+    </ClInclude>
+    <ClInclude Include="src\RenderAPI\DeviceTypes.h">
+      <Filter>src\RenderAPI</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>

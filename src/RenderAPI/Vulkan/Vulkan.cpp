@@ -127,7 +127,7 @@ public:
             m_vertexShaderCode.get(),
             m_pixelShaderCode.get(),
             m_vertexLayout.get(),
-            Device::Topology::Topology_TriStrip);
+            DeviceTopology_TriStrip);
         pipelineStateSetup.m_rasterization.m_cullMode = CullMode_Front; // my geometry is backfacing
         
         gVulkan.m_tempRenderPass = outputPass->GetVkRenderPass();
@@ -724,8 +724,7 @@ void Vulkan::RecreateTexture(VulkanTexture* existingTexture, uint32_t newWidth, 
         dummyTexture = (VulkanTexture*)gVulkan.g_device->CreateDepthBuffer(ResourceName("dummy"), newWidth, newHeight);
         break;
     case Texture::RenderTarget:
-        dummyTexture = (VulkanTexture*)gVulkan.g_device->CreateRenderTarget(ResourceName("dummy"), newWidth, newHeight,
-            Device::RenderTargetFormat_BackBufferCompatible); // TODO
+        dummyTexture = (VulkanTexture*)gVulkan.g_device->CreateRenderTarget(ResourceName("dummy"), newWidth, newHeight, existingTexture->m_renderTargetFormat);
         break;
     default:
         assert(false);

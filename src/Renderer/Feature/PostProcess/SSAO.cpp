@@ -58,7 +58,7 @@ SSAO::SSAO(Device* device, Texture* depthTexture, Texture* normalTexture)
     RebuildPixelConstantBuffer();
 
     #ifdef DEBUG_OUTPUT_POS_TEXTURE
-    m_testTexture = device->CreateRenderTarget(ResourceName("OutPosition"), device->GetWidth(), device->GetHeight(), Device::RenderTargetFormat_ARGB_Float);
+    m_testTexture = device->CreateRenderTarget(ResourceName("OutPosition"), device->GetWidth(), device->GetHeight(), DeviceRenderTargetFormat_ARGB_Float);
     #endif
 }
 

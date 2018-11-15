@@ -25,10 +25,10 @@ int Water::m_subDiv = 256;
 
 Water::Water(Device * device, const char* seaMask)
 {
-    m_backgroundTexture = device->CreateRenderTarget(ResourceName("LinearDepth"), device->GetWidth(), device->GetHeight(), (Device::RenderTargetFormat)ReflectionView::RenderTargetFormat);
+    m_backgroundTexture = device->CreateRenderTarget(ResourceName("LinearDepth"), device->GetWidth(), device->GetHeight(), (DeviceRenderTargetFormat)ReflectionView::RenderTargetFormat);
 
     // probably this could be lower resolution
-    m_linearDepth = device->CreateRenderTarget(ResourceName("LinearDepth"), device->GetWidth(), device->GetHeight(), Device::RenderTargetFormat_R_Float);
+    m_linearDepth = device->CreateRenderTarget(ResourceName("LinearDepth"), device->GetWidth(), device->GetHeight(), DeviceRenderTargetFormat_R_Float);
 
     // textures
     FileSystem::PushCWD("terrain");
@@ -331,7 +331,7 @@ void Water::Render(Device * device, const DirectX::XMMATRIX& matrix, Texture* ta
 
         device->SetVertexBuffer(m_vertexBuffer);
         device->SetIndexBuffer(m_indexBuffer);
-        device->SetTopology(Device::Topology_TriStrip);
+        device->SetTopology(DeviceTopology_TriStrip);
 
         //device->PushRasteriserState(m_rasteriserState);
 
