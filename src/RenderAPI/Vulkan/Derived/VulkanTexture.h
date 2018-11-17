@@ -11,8 +11,13 @@ class LogicalDevice;
 class VulkanTexture : public Texture
 {
 public:
-    VulkanTexture(const Image& image, const std::string& name, UINT width, UINT height, Type type, int layerCount, VkImageAspectFlags aspectMask, bool isExclusivelyStagingTexture);
+    VulkanTexture(const std::string& name, UINT width, UINT height, Type type);
     ~VulkanTexture();
+
+    void Create(const Image& image, int layerCount, VkImageAspectFlags aspectMask, bool isExclusivelyStagingTexture);
+    void CreateRenderTarget(const unsigned int width, const unsigned int height, DeviceRenderTargetFormat format);
+    void CreateDepthBuffer(const unsigned int width, const unsigned int height);
+    void CreateImageView(const VkImageViewType imageViewType, const VkImageAspectFlags aspectMask, const int layerCount); // protected
 
     void* MapRead(LogicalDevice* logicalDevice, CommandBuffer* commandBuffer, Queue* queue, UINT* rowPitch, UINT* depthPitch);
     void Unmap(LogicalDevice* logicalDevice);

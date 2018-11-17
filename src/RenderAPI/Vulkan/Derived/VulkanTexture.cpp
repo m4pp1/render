@@ -3,24 +3,30 @@
 #include "RenderAPI/Vulkan/Abstractions/LogicalDevice.h"
 #include "RenderAPI/Vulkan/Vulkan.h"
 
-VulkanTexture::VulkanTexture(const Image& image, const std::string& name, UINT width, UINT height, Type type, int layerCount, VkImageAspectFlags aspectMask, bool isExclusivelyStagingTexture)
+VulkanTexture::VulkanTexture(const std::string& name, UINT width, UINT height, Type type)
     : Texture(name, width, height, type)
-    , m_image(image)
-    , m_isExclusivelyStagingTexture(isExclusivelyStagingTexture)
 {
-    VkImageViewType vkImageType;
-    switch (type)
+    InternalClear(&gVulkan.m_logicalDevice, false);
+}
+
+void VulkanTexture::Create(const Image& image, int layerCount, VkImageAspectFlags aspectMask, bool isExclusivelyStagingTexture)
+{
+    m_image = image;
+    m_isExclusivelyStagingTexture = isExclusivelyStagingTexture;
+
+    VkImageViewType vkImageViewType;
+    switch (GetType())
     {
     case Texture::Texture2D:
     case Texture::DepthBuffer:
     case Texture::RenderTarget:
         if (layerCount > 1)
-            vkImageType = VK_IMAGE_VIEW_TYPE_2D_ARRAY;
+            vkImageViewType = VK_IMAGE_VIEW_TYPE_2D_ARRAY;
         else
-            vkImageType = VK_IMAGE_VIEW_TYPE_2D;
+            vkImageViewType = VK_IMAGE_VIEW_TYPE_2D;
         break;
     case Texture::CubeMap:
-        vkImageType = VK_IMAGE_VIEW_TYPE_CUBE;
+        vkImageViewType = VK_IMAGE_VIEW_TYPE_CUBE;
         break;
     default:
         assert(false);
@@ -29,7 +35,55 @@ VulkanTexture::VulkanTexture(const Image& image, const std::string& name, UINT w
     if (isExclusivelyStagingTexture)
         m_imageView.vkImageView = nullptr;
     else
-        m_imageView.Init(gVulkan.GetVkDevice(), m_image.vkImage, vkImageType, image.m_format, aspectMask, layerCount);
+        m_imageView.Init(gVulkan.GetVkDevice(), m_image.vkImage, vkImageViewType, image.m_format, aspectMask, layerCount);
+}
+
+void VulkanTexture::CreateImageView(const VkImageViewType imageViewType, const VkImageAspectFlags aspectMask, const int layerCount)
+{
+    m_imageView.Init(gVulkan.GetVkDevice(), m_image.vkImage, imageViewType, m_image.m_format, aspectMask, layerCount);
+}
+
+void VulkanTexture::CreateRenderTarget(const unsigned int width, const unsigned int height, DeviceRenderTargetFormat format)
+{
+    assert(m_type == Texture::RenderTarget);
+
+    Image image;
+    image.Init(
+        &gVulkan.m_logicalDevice,
+        width, height, 1,
+        VK_FORMAT_B8G8R8A8_UNORM, // TODO: remove hardcode (hacked to what my current format is)
+        VK_IMAGE_TILING_OPTIMAL,
+        0,
+        VkImageUsageFlagBits(VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT | VK_IMAGE_USAGE_SAMPLED_BIT /*RenderPass needs:*/ | VK_IMAGE_USAGE_INPUT_ATTACHMENT_BIT));
+
+    Create(image, 1, VK_IMAGE_ASPECT_COLOR_BIT, false);
+    m_renderTargetFormat = format;
+}
+
+void VulkanTexture::CreateDepthBuffer(const unsigned int width, const unsigned int height)
+{
+    assert(m_type == Texture::DepthBuffer);
+
+    VkImageAspectFlagBits aspectFlags = (VkImageAspectFlagBits)(VK_IMAGE_ASPECT_DEPTH_BIT | VK_IMAGE_ASPECT_STENCIL_BIT);
+    VkExtent2D vkExtent = gVulkan.m_swapChain.GetExtent();
+
+    Image image;
+    image.InitDepthBuffer(
+        &gVulkan.m_logicalDevice,
+        vkExtent.width,
+        vkExtent.height);
+
+    {
+        CommandBufferBlock cmdBlock(gVulkan.m_tempCommandBuffer, gVulkan.GetQueue());
+
+        image.TransitionImageLayout(
+            cmdBlock.Get(),
+            1, Image::sDepthFormat,
+            VK_IMAGE_LAYOUT_UNDEFINED, VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL,
+            aspectFlags);
+    }
+
+    Create(image, 1, aspectFlags, false);
 }
 
 VulkanTexture::~VulkanTexture()
