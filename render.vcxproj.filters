@@ -200,9 +200,6 @@
     <Filter Include="src\RenderAPI\Vulkan\Derived">
       <UniqueIdentifier>{df70d4c5-3552-4506-bed8-3811a1754dc2}</UniqueIdentifier>
     </Filter>
-    <Filter Include="src\RenderAPI\Vulkan\Derived\RenderPass">
-      <UniqueIdentifier>{6aeafac8-e546-4343-bf99-127e4326d5fb}</UniqueIdentifier>
-    </Filter>
   </ItemGroup>
   <ItemGroup>
     <Text Include="ReadMe.txt" />
@@ -622,8 +619,8 @@
     <ClCompile Include="src\RenderAPI\Vulkan\Derived\VulkanPipeline.cpp">
       <Filter>src\RenderAPI\Vulkan\Derived</Filter>
     </ClCompile>
-    <ClCompile Include="src\RenderAPI\Vulkan\Derived\RenderPass\VulkanRenderPass.cpp">
-      <Filter>src\RenderAPI\Vulkan\Derived\RenderPass</Filter>
+    <ClCompile Include="src\RenderAPI\Vulkan\Derived\VulkanRenderPass.cpp">
+      <Filter>src\RenderAPI\Vulkan\Derived</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
@@ -1272,8 +1269,8 @@
     <ClInclude Include="src\RenderAPI\Vulkan\Derived\VulkanTextureSampler.h">
       <Filter>src\RenderAPI\Vulkan\Derived</Filter>
     </ClInclude>
-    <ClInclude Include="src\RenderAPI\Vulkan\Derived\RenderPass\VulkanRenderPass.h">
-      <Filter>src\RenderAPI\Vulkan\Derived\RenderPass</Filter>
+    <ClInclude Include="src\RenderAPI\Vulkan\Derived\VulkanRenderPass.h">
+      <Filter>src\RenderAPI\Vulkan\Derived</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>

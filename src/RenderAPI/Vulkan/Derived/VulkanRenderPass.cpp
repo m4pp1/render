@@ -1,5 +1,5 @@
 #include "stdafx.h"
-#include "RenderAPI/Vulkan/Derived/RenderPass/VulkanRenderPass.h"
+#include "RenderAPI/Vulkan/Derived/VulkanRenderPass.h"
 #include "RenderAPI/Vulkan/Derived/VulkanTexture.h"
 #include "RenderAPI/Vulkan/Abstractions/LogicalDevice.h"
 #include "RenderAPI/Vulkan/Abstractions/SwapChain.h"

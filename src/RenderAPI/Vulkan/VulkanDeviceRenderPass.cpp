@@ -1,5 +1,5 @@
 #include "stdafx.h"
-#include "RenderAPI/Vulkan/Derived/RenderPass/VulkanRenderPass.h"
+#include "RenderAPI/Vulkan/Derived/VulkanRenderPass.h"
 #include "RenderAPI/Device.h"
 
 RenderPass* Device::s_mainPass = nullptr;
