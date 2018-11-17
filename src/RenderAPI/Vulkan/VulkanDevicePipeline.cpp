@@ -7,13 +7,7 @@ PipelineState* Device::CreatePipelineState(
     const ResourceName& resourceName,
     const PipelineStateSetup& pipelineStateSetup)
 {
-    return new VulkanPipelineState(
-        gVulkan.GetVkDevice(),
-        resourceName,
-        gVulkan.m_globalPipelineLayout,
-        gVulkan.GetCurrentRenderPass(), // TODO: phase this out once Pipeline is reworked to wrapper, holding many lazy-created 'VkPipeline's
-        &gVulkan.m_swapChain,
-        pipelineStateSetup);
+    return new VulkanPipelineState(resourceName, pipelineStateSetup);
 }
 
 void Device::SetPipelineState(PipelineState* pipelineState)

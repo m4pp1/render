@@ -25,6 +25,7 @@ class Device;
 class VulkanTexture;
 class VulkanMaterial;
 class VulkanRenderPass;
+class VulkanAttachable;
 
 struct Vulkan
 {
@@ -45,6 +46,9 @@ struct Vulkan
 
     VkDevice            GetVkDevice() { return m_logicalDevice.GetDevice(); }
     Queue*              GetQueue() { return m_logicalDevice.GetQueue(); }
+
+    void RegisterAttachable(VulkanAttachable* attachable);
+    void UnregisterAttachable(VulkanAttachable* attachable);
 
     void Attach();
     void Detach();
@@ -205,6 +209,8 @@ struct Vulkan
     // temp
     VkRenderPass m_tempRenderPass;
     class PostProcessShader* m_postProcess;
+    std::vector<VulkanAttachable*> m_attachables;
+    bool m_attached;
 };
 
 extern Vulkan gVulkan;

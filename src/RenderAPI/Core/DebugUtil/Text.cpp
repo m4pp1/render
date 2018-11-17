@@ -95,14 +95,14 @@ namespace Text
 
         vertexSetup.AddDefine("NO_WORLD_VIEW_PROJECTION_TRANSFORM", "1");
 
-        std::unique_ptr<ShaderCode> vertexShaderCode = std::unique_ptr<ShaderCode>(device->Compile(vertexSetup));
-        std::unique_ptr<ShaderCode> pixelShaderCode = std::unique_ptr<ShaderCode>(device->Compile(pixelSetup));
+        std::shared_ptr<ShaderCode> vertexShaderCode = std::unique_ptr<ShaderCode>(device->Compile(vertexSetup));
+        std::shared_ptr<ShaderCode> pixelShaderCode = std::unique_ptr<ShaderCode>(device->Compile(pixelSetup));
 
         VertexLayoutSetup layoutSetup;
         layoutSetup.Add(VertexLayoutSetup::Semantic_Position, 0, VertexLayoutSetup::Format_Float3);
         layoutSetup.Add(VertexLayoutSetup::Semantic_TexCoord, 0, VertexLayoutSetup::Format_Float2);
         layoutSetup.Add(VertexLayoutSetup::Semantic_Colour, 0, VertexLayoutSetup::Format_Float4);
-        std::unique_ptr<VertexLayout> layout = std::unique_ptr<VertexLayout>(device->CreateLayout(layoutSetup, vertexShaderCode.get()));
+        std::shared_ptr<VertexLayout> layout = std::unique_ptr<VertexLayout>(device->CreateLayout(layoutSetup, vertexShaderCode.get()));
 
         assert(layout->GetStructSize() == sizeof(Vertex));
 
@@ -132,9 +132,9 @@ namespace Text
 
         // pipeline
         PipelineStateSetup pipelineStateSetup(
-            vertexShaderCode.get(),
-            pixelShaderCode.get(),
-            layout.get(),
+            vertexShaderCode,
+            pixelShaderCode,
+            layout,
             DeviceTopology_TriList);
 
         pipelineStateSetup.m_blend.AlphaBlend = TRUE;

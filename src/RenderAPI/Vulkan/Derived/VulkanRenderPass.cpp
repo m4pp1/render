@@ -9,7 +9,7 @@ std::vector<VulkanRenderPass::SetupToPass>  VulkanRenderPass::s_setupToPass;
 std::vector<VulkanRenderPass*>              VulkanRenderPass::s_allRenderPass;
 bool                                        VulkanRenderPass::s_attached;
 
-RenderPass* VulkanRenderPass::CreateRenderPass(const ResourceName& debugName, const RenderPassSetup& renderPassSetup)
+VulkanRenderPass* VulkanRenderPass::CreateRenderPass(const ResourceName& debugName, const RenderPassSetup& renderPassSetup)
 {
     SwapChain& swapChain = gVulkan.m_swapChain;
     VkExtent2D extent = swapChain.GetExtent(); // TODO: allow override this
@@ -74,6 +74,7 @@ VulkanRenderPass::~VulkanRenderPass()
     s_allRenderPass.erase(iter);
 }
 
+/*
 void VulkanRenderPass::StaticAttach(LogicalDevice* logicalDevice, const SwapChain& swapChain)
 {
     for (VulkanRenderPass* renderPass : s_allRenderPass)
@@ -89,6 +90,7 @@ void VulkanRenderPass::StaticDetach(LogicalDevice* logicalDevice)
 
     s_attached = false;
 }
+*/
 
 void VulkanRenderPass::StaticDestroyVkRenderPasses()
 {
@@ -125,21 +127,6 @@ void VulkanRenderPass::End(CommandBuffer* commandBuffer)
     commandBuffer->EndPass();
 
     gVulkan.MarkerEnd();
-}
-
-void VulkanRenderPass::EnsureTextureAttached(VulkanTexture* texture, const SwapChain& swapChain)
-{
-    if (texture->m_image.vkImage)
-    {
-        // on first attach, we have the valid texture setup during normal construction
-        // so we don't need to do anything here
-    }
-    else
-    {
-        // however, if we've been detached, we'll have had our render target destroyed
-        // so we need to recreate one here, *but* without changing the Texture pointer
-        gVulkan.RecreateTexture(texture, swapChain.GetExtent().width, swapChain.GetExtent().height);
-    }
 }
 
 void VulkanRenderPass::Attach(LogicalDevice* logicalDevice, const SwapChain& swapChain)

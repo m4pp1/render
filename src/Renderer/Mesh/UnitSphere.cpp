@@ -177,8 +177,8 @@ UnitSphere::UnitSphere(
         pixelSetup.AddTextureDefines("DIFFUSE_TEXTURE", 0);
     }
 
-    std::unique_ptr<ShaderCode> vertexShaderCode = std::unique_ptr<ShaderCode>(device->Compile(vertexSetup));
-    std::unique_ptr<ShaderCode> pixelShaderCode = std::unique_ptr<ShaderCode>(device->Compile(pixelSetup));
+    std::shared_ptr<ShaderCode> vertexShaderCode = std::unique_ptr<ShaderCode>(device->Compile(vertexSetup));
+    std::shared_ptr<ShaderCode> pixelShaderCode = std::unique_ptr<ShaderCode>(device->Compile(pixelSetup));
 
     VertexLayoutSetup layoutSetup;
     size_t layoutSize = 0;
@@ -192,7 +192,7 @@ UnitSphere::UnitSphere(
         layoutSize += sizeof(DirectX::XMFLOAT2);
     }
 
-    std::unique_ptr<VertexLayout> layout = std::unique_ptr<VertexLayout>(device->CreateLayout(layoutSetup, vertexShaderCode.get()));
+    std::shared_ptr<VertexLayout> layout = std::unique_ptr<VertexLayout>(device->CreateLayout(layoutSetup, vertexShaderCode.get()));
     assert(layout->GetStructSize() == layoutSize);
 
 #if 0
@@ -200,9 +200,9 @@ UnitSphere::UnitSphere(
     m_pixelShader = device->CreatePixelShader(pixelShaderCode.get());
 #else
     PipelineStateSetup pipelineStateSetup(
-        vertexShaderCode.get(),
-        pixelShaderCode.get(),
-        layout.get(),
+        vertexShaderCode,
+        pixelShaderCode,
+        layout,
         DeviceTopology_TriStrip);
     pipelineStateSetup.m_rasterization = rsSetup;
     pipelineStateSetup.m_depthStencil = dsSetup;

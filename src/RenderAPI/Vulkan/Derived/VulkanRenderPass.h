@@ -14,7 +14,7 @@ class VulkanTexture;
 class VulkanRenderPass : public RenderPass
 {
 public:
-    static RenderPass* CreateRenderPass(const ResourceName& debugName, const RenderPassSetup& renderPassSetup);
+    static VulkanRenderPass* CreateRenderPass(const ResourceName& debugName, const RenderPassSetup& renderPassSetup);
 
     VulkanRenderPass(
         const std::vector<SwapIndexTextureSet>& swapIndexTextures, Texture* depthStencilTexture,
@@ -24,8 +24,10 @@ public:
 
     ~VulkanRenderPass();
 
-    static void StaticAttach(LogicalDevice* logicalDevice, const SwapChain& swapChain);
-    static void StaticDetach(LogicalDevice* logicalDevice);
+    //static void StaticAttach(LogicalDevice* logicalDevice, const SwapChain& swapChain);
+    //static void StaticDetach(LogicalDevice* logicalDevice);
+    void Attach(LogicalDevice* logicalDevice, const SwapChain& swapChain);
+    void Detach(LogicalDevice* logicalDevice);
     static void StaticDestroyVkRenderPasses();
 
     void Begin(uint32_t swapIndex, const VkExtent2D& extent, CommandBuffer* commandBuffer);
@@ -34,12 +36,6 @@ public:
     VkRenderPass GetVkRenderPass() const { return m_vkRenderPass; }
 
     bool m_targetsSwapChain;
-
-protected:
-    void EnsureTextureAttached(VulkanTexture* texture, const SwapChain& swapChain);
-
-    void Attach(LogicalDevice* logicalDevice, const SwapChain& swapChain);
-    void Detach(LogicalDevice* logicalDevice);
 
 private:
     void AttachTextures(LogicalDevice* logicalDevice, const SwapChain& swapChain);

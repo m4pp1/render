@@ -28,6 +28,7 @@
 #include "Renderer/View/View.h"
 #include "Renderer/View/ViewLighting.h"
 #include "Renderer/View/ReflectionView.h"
+#include "RenderAPI/Base/Pass/Potato.h"
 
 #include <math.h>
 
@@ -341,6 +342,11 @@ int APIENTRY wWinMain(_In_ HINSTANCE hInstance,
 redo:
     Device device(hWnd, DisplayW, DisplayH, lightingConfig); // additional scope block to ensure device is destructed last
     {
+        Potato* mainScenePotato = device.CreatePotato(ResourceName("main"), true);
+#ifdef TERRAIN_TEST
+        Potato* reflectionPotato = device.CreatePotato(ResourceName("reflection"), false);
+#endif
+
         DefaultGlobalLights defaultGlobalLights;
         DummyTweakClass dummy;
         //Scene scene(new ImmediateSceneRenderer());
@@ -568,13 +574,16 @@ redo:
 			device.BeginFrame();
 
             #ifdef TERRAIN_TEST
+            device.BeginPotato(reflectionPotato);
             reflectionView.Render(&device, &camera, scene, viewLighting);
+            device.EndPotato(reflectionPotato);
             #endif
 
             // we need a Pass, but if we wrap the pass inside the View
             // - you're forced to use Views, which wasn't the design i wanted
             // - you can't add you own debug rendering
-            device.BeginPass(Device::s_mainPass);
+            device.BeginPotato(mainScenePotato);
+            //device.BeginPass(Device::s_mainPass);
             {
                 mainView.Render(&device, &camera, scene, viewLighting);
 
@@ -589,7 +598,8 @@ redo:
 
                 device.DebugRender();
             }
-            device.EndPass(Device::s_mainPass);
+            //device.EndPass(Device::s_mainPass);
+            device.EndPotato(mainScenePotato);
 
 			// apply postprocessing, then present
 			device.Present(quit);
@@ -606,6 +616,11 @@ redo:
                 goto redo;
             }
         }
+
+        delete mainScenePotato;
+#ifdef TERRAIN_TEST
+        delete reflectionPotato;
+#endif
     }
 
     Input::Done();

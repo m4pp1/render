@@ -7,9 +7,30 @@
 #include "RenderAPI/Vulkan/Abstractions/CommandBuffer.h"
 #include "RenderAPI/Vulkan/Vulkan.h"
 
-VulkanPipelineState::VulkanPipelineState(
+// TODO: something with resourceName
+VulkanPipelineState::VulkanPipelineState(ResourceName resourceName, const PipelineStateSetup& pipelineStateSetup)
+    : m_pipelineStateSetup(pipelineStateSetup)
+    , m_graphicsPipeline(nullptr)
+{
+}
+
+VkPipeline VulkanPipelineState::Get()
+{
+    if (!m_graphicsPipeline)
+    {
+        Create(
+            gVulkan.m_logicalDevice.GetDevice(),
+            gVulkan.m_globalPipelineLayout,
+            gVulkan.GetCurrentRenderPass(), // TODO: phase this out once Pipeline is reworked to wrapper, holding many lazy-created 'VkPipeline's
+            &gVulkan.m_swapChain,
+            m_pipelineStateSetup);
+    }
+
+    return m_graphicsPipeline;
+}
+
+void VulkanPipelineState::Create(
     VkDevice vkLogicalDevice,
-    ResourceName resourceName, // TODO: something with this
     VkPipelineLayout vkPipelineLayout,
     VkRenderPass vkRenderPass,
     SwapChain* swapChain,
@@ -20,13 +41,13 @@ VulkanPipelineState::VulkanPipelineState(
 
     std::vector<VkPipelineShaderStageCreateInfo> shaderStages;
     PopulateShaderStages(shaderStages, vkLogicalDevice,
-        (VulkanShaderCode*)pipelineStateSetup.m_vertexCode,
-        (VulkanShaderCode*)pipelineStateSetup.m_fragmentCode,
+        (VulkanShaderCode*)pipelineStateSetup.m_vertexCode.get(),
+        (VulkanShaderCode*)pipelineStateSetup.m_fragmentCode.get(),
         pipelineStateSetup.m_overrideLightingConfig,
         vertShaderModule, fragShaderModule);
 
     VkPipelineVertexInputStateCreateInfo vertexInputState = {};
-    PopulateVertexInputState(vertexInputState, (VulkanVertexLayout*)pipelineStateSetup.m_vertexLayout);
+    PopulateVertexInputState(vertexInputState, (VulkanVertexLayout*)pipelineStateSetup.m_vertexLayout.get());
 
     VkPipelineInputAssemblyStateCreateInfo inputAssembly = {};
     PopulateInputAssembly(inputAssembly, pipelineStateSetup.m_topology);

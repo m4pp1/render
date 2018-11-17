@@ -23,7 +23,7 @@ public:
 private:
     void UpdateCamera(Camera* defaultCamera);
 
-    RenderPass* m_renderPass;
+    //RenderPass* m_renderPass;
 
     DeferredLighting* m_deferredLighting;
     Texture* m_renderTarget;

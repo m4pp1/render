@@ -14,19 +14,19 @@ class SwapChain;
 class VulkanPipelineState : public PipelineState
 {
 public:
-    VulkanPipelineState(
+    VulkanPipelineState(ResourceName resourceName, const PipelineStateSetup& pipelineStateSetup);
+    ~VulkanPipelineState();
+
+    VkPipeline Get(); // mutable?
+
+private:
+    void Create(
         VkDevice vkLogicalDevice,
-        ResourceName resourceName, // TODO: something with this
         VkPipelineLayout vkPipelineLayout,
         VkRenderPass vkRenderPass,
         SwapChain* swapChain,
         const PipelineStateSetup& pipelineStateSetup);
 
-    ~VulkanPipelineState();
-
-    VkPipeline Get() const { return m_graphicsPipeline; }
-
-private:
     void PopulateShaderStages(
         std::vector<VkPipelineShaderStageCreateInfo>& shaderStages,
         VkDevice vkLogicalDevice,
@@ -46,6 +46,7 @@ private:
     void PopulateDynamicState(std::vector<VkDynamicState>& dynamicState);
 
 private:
+    PipelineStateSetup m_pipelineStateSetup;
     VkPipeline m_graphicsPipeline;
 
     // TODO: move these into a temp struct or something

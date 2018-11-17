@@ -42,6 +42,7 @@ class PostProcess;
 struct RenderPassSetup;
 class RenderPass;
 enum SceneRenderPass;
+class Potato;
 
 struct ObjectRenderData
 {
@@ -180,6 +181,11 @@ public:
     RenderPass* CreateRenderPass(const ResourceName& resourceName, const RenderPassSetup& renderPassSetup);
     void BeginPass(RenderPass* renderPass);
     void EndPass(RenderPass* renderPass);
+
+    // whatever this is, i think it replaces AddPostProcess/RemovePostProcess()
+    Potato* CreatePotato(const ResourceName& debugName, const bool isMain);
+    void BeginPotato(Potato* potato);
+    void EndPotato(Potato* potato);
 
     void AddPostProcess(PostProcess* postProcess, const int postProcessFlags, const int forcedIndex = -1); // only for use during setup
     void RemovePostProcess(PostProcess* postProcess);

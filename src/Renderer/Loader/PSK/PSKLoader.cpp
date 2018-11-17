@@ -294,8 +294,8 @@ void ImportPSK(const char* filename, const ResourceParams& params, SceneObject* 
 
     Device* device = Device::Get();
 
-    std::unique_ptr<ShaderCode> vertexShaderCode = std::unique_ptr<ShaderCode>(device->Compile(vertexSetup));
-    std::unique_ptr<ShaderCode> pixelShaderCode = std::unique_ptr<ShaderCode>(device->Compile(pixelSetup));
+    std::shared_ptr<ShaderCode> vertexShaderCode = std::unique_ptr<ShaderCode>(device->Compile(vertexSetup));
+    std::shared_ptr<ShaderCode> pixelShaderCode = std::unique_ptr<ShaderCode>(device->Compile(pixelSetup));
 
     VertexShader* vertexShader = device->CreateVertexShader(vertexShaderCode.get());
     PixelShader* pixelShader = device->CreatePixelShader(pixelShaderCode.get());
@@ -311,7 +311,7 @@ void ImportPSK(const char* filename, const ResourceParams& params, SceneObject* 
         layoutSetup.Add(VertexLayoutSetup::Semantic_Tangent, 0, VertexLayoutSetup::Format_Float3);
     }
 
-    std::unique_ptr<VertexLayout> layout = std::unique_ptr<VertexLayout>(device->CreateLayout(layoutSetup, vertexShaderCode.get()));
+    std::shared_ptr<VertexLayout> layout = std::unique_ptr<VertexLayout>(device->CreateLayout(layoutSetup, vertexShaderCode.get()));
 
     size_t structSize = layout->GetStructSize();
     size_t numFloats = (structSize / sizeof(float)) * vertex.size();
@@ -380,9 +380,9 @@ void ImportPSK(const char* filename, const ResourceParams& params, SceneObject* 
     }
 
     PipelineStateSetup pipelineStateSetup(
-        vertexShaderCode.get(),
-        pixelShaderCode.get(),
-        layout.get(),
+        vertexShaderCode,
+        pixelShaderCode,
+        layout,
         DeviceTopology_TriList);
     pipelineStateSetup.m_rasterization.m_cullMode = CullMode_None;
 

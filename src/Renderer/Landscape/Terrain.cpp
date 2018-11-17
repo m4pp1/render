@@ -231,8 +231,8 @@ Terrain::Terrain(Device* device, const char* heightMap)
     vertexSetup.AddDefine("CLIPPING", "1");
     pixelSetup.AddDefine("CLIPPING", "1");
 
-    std::unique_ptr<ShaderCode> vertexShaderCode = std::unique_ptr<ShaderCode>(device->Compile(vertexSetup));
-    std::unique_ptr<ShaderCode> pixelShaderCode = std::unique_ptr<ShaderCode>(device->Compile(pixelSetup));
+    std::shared_ptr<ShaderCode> vertexShaderCode = std::unique_ptr<ShaderCode>(device->Compile(vertexSetup));
+    std::shared_ptr<ShaderCode> pixelShaderCode = std::unique_ptr<ShaderCode>(device->Compile(pixelSetup));
 
     VertexLayoutSetup layoutSetup;
     layoutSetup.Add(VertexLayoutSetup::Semantic_Position, 0, VertexLayoutSetup::Format_Float3);
@@ -244,13 +244,13 @@ Terrain::Terrain(Device* device, const char* heightMap)
     #endif
 #endif
 
-    std::unique_ptr<VertexLayout> layout = std::unique_ptr<VertexLayout>(device->CreateLayout(layoutSetup, vertexShaderCode.get()));
+    std::shared_ptr<VertexLayout> layout = std::unique_ptr<VertexLayout>(device->CreateLayout(layoutSetup, vertexShaderCode.get()));
     assert(layout->GetStructSize() == sizeof(Vertex));
 
     PipelineStateSetup pipelineStateSetup(
-        vertexShaderCode.get(),
-        pixelShaderCode.get(),
-        layout.get(),
+        vertexShaderCode,
+        pixelShaderCode,
+        layout,
         DeviceTopology_TriStrip);
 
     m_pipeline = device->CreatePipelineState(ResourceName("Landscape"), pipelineStateSetup);

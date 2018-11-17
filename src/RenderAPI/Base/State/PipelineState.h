@@ -17,9 +17,9 @@ public:
     friend class VulkanPipelineState;
 
     PipelineStateSetup(
-        const ShaderCode* vertexCode,
-        const ShaderCode* fragmentCode,
-        const VertexLayout* vertexLayout,
+        std::shared_ptr<const ShaderCode> vertexCode,
+        std::shared_ptr<const ShaderCode> fragmentCode,
+        std::shared_ptr<const VertexLayout> vertexLayout,
         const DeviceTopology topology)
         : m_vertexCode(vertexCode)
         , m_fragmentCode(fragmentCode)
@@ -34,9 +34,9 @@ public:
     BlendStateSetup         m_blend;
 
 private:
-    const ShaderCode*       m_vertexCode;
-    const ShaderCode*       m_fragmentCode;
-    const VertexLayout*     m_vertexLayout;
+    const std::shared_ptr<const ShaderCode>     m_vertexCode;
+    const std::shared_ptr<const ShaderCode>     m_fragmentCode;
+    const std::shared_ptr<const VertexLayout>   m_vertexLayout;
     const DeviceTopology    m_topology;
 };
 

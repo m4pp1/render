@@ -622,6 +622,12 @@
     <ClCompile Include="src\RenderAPI\Vulkan\Derived\VulkanRenderPass.cpp">
       <Filter>src\RenderAPI\Vulkan\Derived</Filter>
     </ClCompile>
+    <ClCompile Include="src\RenderAPI\Vulkan\Derived\VulkanPotato.cpp">
+      <Filter>src\RenderAPI\Vulkan\Derived</Filter>
+    </ClCompile>
+    <ClCompile Include="src\RenderAPI\Vulkan\VulkanDevicePotato.cpp">
+      <Filter>src\RenderAPI\Vulkan</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="src\contrib\assimp\include\ai_assert.h">
@@ -1271,6 +1277,15 @@
     </ClInclude>
     <ClInclude Include="src\RenderAPI\Vulkan\Derived\VulkanRenderPass.h">
       <Filter>src\RenderAPI\Vulkan\Derived</Filter>
+    </ClInclude>
+    <ClInclude Include="src\RenderAPI\Base\Pass\Potato.h">
+      <Filter>src\RenderAPI\Base\Pass</Filter>
+    </ClInclude>
+    <ClInclude Include="src\RenderAPI\Vulkan\Derived\VulkanPotato.h">
+      <Filter>src\RenderAPI\Vulkan\Derived</Filter>
+    </ClInclude>
+    <ClInclude Include="src\RenderAPI\Vulkan\VulkanAttachable.h">
+      <Filter>src\RenderAPI\Vulkan</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>

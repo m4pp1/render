@@ -63,13 +63,13 @@ ReflectionView::ReflectionView(Device* device, const LightingConfig& lightingCon
         m_antiAlias = new AntiAlias(device, device->GetDeferredNormalsTexture(), "Landscape.Water.Reflect"); // weird name, but AA reuse like this not ideal
     }
 
-    RenderPassSetup pass;
-    m_renderPass = device->CreateRenderPass(ResourceName("Reflection Pass"), pass);
+    //RenderPassSetup pass;
+    //m_renderPass = device->CreateRenderPass(ResourceName("Reflection Pass"), pass);
 }
 
 ReflectionView::~ReflectionView()
 {
-    delete m_renderPass;
+    //delete m_renderPass;
 
     delete m_antiAlias;
     delete m_blurRenderTarget;
@@ -103,7 +103,7 @@ void ReflectionView::Render(Device* device, Camera* defaultCamera, Scene& scene,
 
     UpdateCamera(defaultCamera);
 
-    device->BeginPass(m_renderPass); // tbh, this is a bit at odds with ViewVars
+    //device->BeginPass(m_renderPass); // tbh, this is a bit at odds with ViewVars
 
     Device::ViewVars viewVars;
 
@@ -117,7 +117,7 @@ void ReflectionView::Render(Device* device, Camera* defaultCamera, Scene& scene,
     if (!ReflectionDownscale && ReflectionBlur)
         m_antiAlias->Render(device, m_renderTarget, m_blurRenderTarget);
 
-    device->EndPass(m_renderPass);
+    //device->EndPass(m_renderPass);
 }
 
 // build a reflection matrix, which will replace the view matrix
