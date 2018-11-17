@@ -33,16 +33,21 @@ public:
     
     VkRenderPass GetVkRenderPass() const { return m_vkRenderPass; }
 
+    bool m_targetsSwapChain;
+
 protected:
     void EnsureTextureAttached(VulkanTexture* texture, const SwapChain& swapChain);
 
     void Attach(LogicalDevice* logicalDevice, const SwapChain& swapChain);
     void Detach(LogicalDevice* logicalDevice);
 
-    virtual void VirtualAttach(LogicalDevice* logicalDevice, const SwapChain& swapChain) = 0;
-    virtual void VirtualDetach(LogicalDevice* logicalDevice) = 0;
+    //virtual void VirtualAttach(LogicalDevice* logicalDevice, const SwapChain& swapChain) = 0;
+    //virtual void VirtualDetach(LogicalDevice* logicalDevice) = 0;
 
 private:
+    void AttachTextures(LogicalDevice* logicalDevice, const SwapChain& swapChain);
+    void DetachTextures(LogicalDevice* logicalDevice);
+
     struct SetupToPass
     {
         RenderPassSetup     m_setup;
@@ -71,8 +76,8 @@ protected:
 
     struct SwapIndexData
     {
-        std::vector<TargetData> m_targetData;
-        VkFramebuffer           m_vkFrameBuffer;
+        std::vector<TargetData> m_targetData;       // redundant
+        VkFramebuffer           m_vkFrameBuffer;    // so can't we keep these in a separate array?
     };
 
     VkRenderPass                m_vkRenderPass;

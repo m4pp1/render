@@ -46,6 +46,7 @@ void VulkanTexture::CreateImageView(const VkImageViewType imageViewType, const V
 void VulkanTexture::CreateRenderTarget(const unsigned int width, const unsigned int height, DeviceRenderTargetFormat format)
 {
     assert(m_type == Texture::RenderTarget);
+    assert(m_image.vkImage == nullptr);
 
     Image image;
     image.Init(
@@ -63,6 +64,7 @@ void VulkanTexture::CreateRenderTarget(const unsigned int width, const unsigned 
 void VulkanTexture::CreateDepthBuffer(const unsigned int width, const unsigned int height)
 {
     assert(m_type == Texture::DepthBuffer);
+    assert(m_image.vkImage == nullptr);
 
     VkImageAspectFlagBits aspectFlags = (VkImageAspectFlagBits)(VK_IMAGE_ASPECT_DEPTH_BIT | VK_IMAGE_ASPECT_STENCIL_BIT);
     VkExtent2D vkExtent = gVulkan.m_swapChain.GetExtent();

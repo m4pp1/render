@@ -186,6 +186,7 @@ void Vulkan::Init(HWND hWnd)
         RenderPassSetup pass;
         pass.m_finalPass = true;
         gPassSingle = (VulkanRenderPass*)g_device->CreateRenderPass(ResourceName("SinglePass"), pass);
+        gPassSingle->m_targetsSwapChain = true;
     }
     Device::s_mainPass = gPassSingle;
 #else
@@ -199,6 +200,7 @@ void Vulkan::Init(HWND hWnd)
         pass.m_depthStencil = false;
         pass.m_inputPass = gPassMain;
         gPassResolve = (VulkanRenderPass*)g_device->CreateRenderPass(ResourceName("ResolvePass"), pass);
+        gPassResolve->m_targetsSwapChain = true;
     }
     Device::s_mainPass = gPassMain;
 #endif
