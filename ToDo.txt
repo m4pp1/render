@@ -103,6 +103,18 @@ x vulkan debug markers
 - move win32 portions out of 'main'
 - VulkanVertexLayout: "i think baseclass does this?"
 
+command buffer updates
+- buffers should be being updated with vkCmdUpdateBuffer() 
+  not by cpu mapping them with Buffer::CopyNoWait()
+- note: vkCmdUpdateBuffer is only allowed outside of a render pass
+- applies to:
+  - Device::DebugRender() which calls Text::RenderAll()
+  - Device::SetGlobalLights()
+    gVulkan.m_lightingGlobalUniformChain.Update
+  - Device::SetCamera()
+    gVulkan.m_vertGlobalUniformChain.Update
+  - Vulkan::MatrixEndFrame()
+
 quirks
 - dx: effect stack is inside debug render O_o
 - LightingPixelConstantBuffer: not a great name for vulkan :P
