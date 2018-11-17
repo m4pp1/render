@@ -622,12 +622,6 @@
     <ClCompile Include="src\RenderAPI\Vulkan\Derived\VulkanPipeline.cpp">
       <Filter>src\RenderAPI\Vulkan\Derived</Filter>
     </ClCompile>
-    <ClCompile Include="src\RenderAPI\Vulkan\Derived\RenderPass\VulkanFinalRenderPass.cpp">
-      <Filter>src\RenderAPI\Vulkan\Derived\RenderPass</Filter>
-    </ClCompile>
-    <ClCompile Include="src\RenderAPI\Vulkan\Derived\RenderPass\VulkanOtherRenderPass.cpp">
-      <Filter>src\RenderAPI\Vulkan\Derived\RenderPass</Filter>
-    </ClCompile>
     <ClCompile Include="src\RenderAPI\Vulkan\Derived\RenderPass\VulkanRenderPass.cpp">
       <Filter>src\RenderAPI\Vulkan\Derived\RenderPass</Filter>
     </ClCompile>
@@ -1277,12 +1271,6 @@
     </ClInclude>
     <ClInclude Include="src\RenderAPI\Vulkan\Derived\VulkanTextureSampler.h">
       <Filter>src\RenderAPI\Vulkan\Derived</Filter>
-    </ClInclude>
-    <ClInclude Include="src\RenderAPI\Vulkan\Derived\RenderPass\VulkanFinalRenderPass.h">
-      <Filter>src\RenderAPI\Vulkan\Derived\RenderPass</Filter>
-    </ClInclude>
-    <ClInclude Include="src\RenderAPI\Vulkan\Derived\RenderPass\VulkanOtherRenderPass.h">
-      <Filter>src\RenderAPI\Vulkan\Derived\RenderPass</Filter>
     </ClInclude>
     <ClInclude Include="src\RenderAPI\Vulkan\Derived\RenderPass\VulkanRenderPass.h">
       <Filter>src\RenderAPI\Vulkan\Derived\RenderPass</Filter>

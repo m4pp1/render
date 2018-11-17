@@ -1,7 +1,5 @@
 #include "stdafx.h"
 #include "RenderAPI/Vulkan/Derived/RenderPass/VulkanRenderPass.h"
-#include "RenderAPI/Vulkan/Derived/RenderPass/VulkanFinalRenderPass.h"
-#include "RenderAPI/Vulkan/Derived/RenderPass/VulkanOtherRenderPass.h"
 #include "RenderAPI/Vulkan/Derived/VulkanTexture.h"
 #include "RenderAPI/Vulkan/Abstractions/LogicalDevice.h"
 #include "RenderAPI/Vulkan/Abstractions/SwapChain.h"
@@ -20,7 +18,7 @@ RenderPass* VulkanRenderPass::CreateRenderPass(const ResourceName& debugName, co
     Texture* depthStencilTexture = nullptr;
 
     if (renderPassSetup.m_depthStencil)
-        depthStencilTexture = new VulkanTexture("DS", extent.width, extent.height, Texture::DepthBuffer);//(VulkanTexture*)gVulkan.g_device->CreateDepthBuffer(ResourceName("DS"), extent.width, extent.height);
+        depthStencilTexture = new VulkanTexture("DS", extent.width, extent.height, Texture::DepthBuffer);
 
     // create our 'placeholder textures'
     for (int swapIndex = 0; swapIndex < swapChain.GetNum(); ++swapIndex)
@@ -62,8 +60,8 @@ VulkanRenderPass::VulkanRenderPass(
     , m_attached(false)
     , m_targetsSwapChain(false)
 {
-    m_swapIndexData.resize(swapChain.GetNum());
     s_allRenderPass.push_back(this);
+    m_vkFrameBuffers.resize(swapChain.GetNum());
 }
 
 VulkanRenderPass::~VulkanRenderPass()
@@ -107,7 +105,7 @@ void VulkanRenderPass::Begin(uint32_t swapIndex, const VkExtent2D& extent, Comma
     VkRenderPassBeginInfo renderPassInfo = {};
     renderPassInfo.sType = VK_STRUCTURE_TYPE_RENDER_PASS_BEGIN_INFO;
     renderPassInfo.renderPass = m_vkRenderPass;
-    renderPassInfo.framebuffer = m_swapIndexData[swapIndex].m_vkFrameBuffer;
+    renderPassInfo.framebuffer = m_vkFrameBuffers[swapIndex];
 
     renderPassInfo.renderArea.offset = { 0, 0 };
     renderPassInfo.renderArea.extent = extent;
@@ -146,45 +144,31 @@ void VulkanRenderPass::EnsureTextureAttached(VulkanTexture* texture, const SwapC
 
 void VulkanRenderPass::Attach(LogicalDevice* logicalDevice, const SwapChain& swapChain)
 {
-    m_swapIndexData.resize(swapChain.GetNum());
-
-#if 0
-    if (m_depthStencil)
-        EnsureTextureAttached(m_depthStencil, swapChain);
-
-    VirtualAttach(logicalDevice, swapChain);
-#else
     AttachTextures(logicalDevice, swapChain);
-    for (int is = 0; is < m_swapIndexTextureSets.size(); ++is)
+
+    for(int swapIndex = 0; swapIndex < swapChain.GetNum(); ++swapIndex)
     {
-        SwapIndexTextureSet& t = m_swapIndexTextureSets[is];
+        SwapIndexTextureSet& swapIndexTextureSet = m_swapIndexTextureSets[swapIndex];
 
-        m_swapIndexData[is].m_targetData.resize(t.m_targetTextures.size());
-
-        for (int it = 0; it < t.m_targetTextures.size(); ++it)
-        {
-            VulkanTexture* deviceTexture = (VulkanTexture*)t.m_targetTextures[it];
-
-            m_swapIndexData[is].m_targetData[it].m_vkImage = deviceTexture->m_image.vkImage;
-            m_swapIndexData[is].m_targetData[it].m_imageView = deviceTexture->m_imageView;
-        }
-    }
-#endif
-
-    int swapIndex = 0;
-    for (SwapIndexData& swapIndexData : m_swapIndexData)
-    {
         std::vector<VkImageView> attachments;
 
-        for (TargetData& target : swapIndexData.m_targetData)
-            attachments.push_back(target.m_imageView.vkImageView);
+        for (Texture* target : swapIndexTextureSet.m_targetTextures)
+        {
+            VulkanTexture* deviceTarget = (VulkanTexture*)target;
+            attachments.push_back(deviceTarget->m_imageView.vkImageView);
+        }
 
         if (m_depthStencil)
             attachments.push_back(m_depthStencil->GetVkImageView());
 
         if (m_inputPass)
-            for (TargetData& input : m_inputPass->m_swapIndexData[swapIndex].m_targetData)
-                attachments.push_back(input.m_imageView.vkImageView);
+        {
+            for (Texture* target : m_inputPass->m_swapIndexTextureSets[swapIndex].m_targetTextures)
+            {
+                VulkanTexture* deviceTarget = (VulkanTexture*)target;
+                attachments.push_back(deviceTarget->m_imageView.vkImageView);
+            }
+        }
 
         VkFramebufferCreateInfo framebufferInfo = {};
         framebufferInfo.sType = VK_STRUCTURE_TYPE_FRAMEBUFFER_CREATE_INFO;
@@ -195,8 +179,7 @@ void VulkanRenderPass::Attach(LogicalDevice* logicalDevice, const SwapChain& swa
         framebufferInfo.height = swapChain.GetExtent().height;
         framebufferInfo.layers = 1;
 
-        VK_CHECK(vkCreateFramebuffer(logicalDevice->GetDevice(), &framebufferInfo, nullptr, &swapIndexData.m_vkFrameBuffer));
-        swapIndex++;
+        VK_CHECK(vkCreateFramebuffer(logicalDevice->GetDevice(), &framebufferInfo, nullptr, &m_vkFrameBuffers[swapIndex]));
     }
 
     m_attached = true;
@@ -204,27 +187,10 @@ void VulkanRenderPass::Attach(LogicalDevice* logicalDevice, const SwapChain& swa
 
 void VulkanRenderPass::Detach(LogicalDevice* logicalDevice)
 {
-#if 1
     DetachTextures(logicalDevice);
-    for (int is = 0; is < m_swapIndexTextureSets.size(); ++is)
-    {
-        SwapIndexTextureSet& t = m_swapIndexTextureSets[is];
 
-        for (int it = 0; it < t.m_targetTextures.size(); ++it)
-        {
-            m_swapIndexData[is].m_targetData[it].m_vkImage = nullptr;
-            m_swapIndexData[is].m_targetData[it].m_imageView.vkImageView = nullptr;
-        }
-    }
-#endif
-
-    for (SwapIndexData& swapIndexData : m_swapIndexData)
-        vkDestroyFramebuffer(gVulkan.GetVkDevice(), swapIndexData.m_vkFrameBuffer, nullptr);
-
-#if 0
-    if (m_depthStencil)
-        m_depthStencil->InternalClear(&gVulkan.m_logicalDevice, true);
-#endif
+    for (VkFramebuffer& vkFrameBuffer : m_vkFrameBuffers)
+        vkDestroyFramebuffer(gVulkan.GetVkDevice(), vkFrameBuffer, nullptr);
 
     m_attached = false;
 }
@@ -243,7 +209,7 @@ void VulkanRenderPass::AttachTextures(LogicalDevice* logicalDevice, const SwapCh
     {
         const std::vector<VkImage>& swapChainImages = swapChain.GetSwapChainImages();
 
-        for (int swapIndex = 0; swapIndex < m_swapIndexData.size(); ++swapIndex)
+        for (int swapIndex = 0; swapIndex < m_swapIndexTextureSets.size(); ++swapIndex)
         {
             SwapIndexTextureSet& swapIndexTextures = m_swapIndexTextureSets[swapIndex];
 
@@ -259,14 +225,10 @@ void VulkanRenderPass::AttachTextures(LogicalDevice* logicalDevice, const SwapCh
         for (int swapIndex = 0; swapIndex < swapChain.GetNum(); ++swapIndex)
         {
             SwapIndexTextureSet& swapIndexTextures = m_swapIndexTextureSets[swapIndex];
-            //SwapIndexData& swapIndexData = m_swapIndexData[swapIndex];
-
-            //swapIndexData.m_targetData.resize(swapIndexTextures.m_targetTextures.size());
 
             for (int targetIndex = 0; targetIndex < swapIndexTextures.m_targetTextures.size(); ++targetIndex)
             {
                 VulkanTexture* targetTexture = (VulkanTexture*)(swapIndexTextures.m_targetTextures[targetIndex]);
-                //TargetData& targetData = swapIndexData.m_targetData[targetIndex];
 
                 targetTexture->CreateRenderTarget(width, height, DeviceRenderTargetFormat::DeviceRenderTargetFormat_BackBufferCompatible);
             }
@@ -277,7 +239,7 @@ void VulkanRenderPass::AttachTextures(LogicalDevice* logicalDevice, const SwapCh
 // destroy the internal resources but keep the Texture, as things are referring to it
 void VulkanRenderPass::DetachTextures(LogicalDevice* logicalDevice)
 {
-    for (int swapIndex = 0; swapIndex < m_swapIndexData.size(); ++swapIndex)
+    for (int swapIndex = 0; swapIndex < m_swapIndexTextureSets.size(); ++swapIndex)
     {
         SwapIndexTextureSet& swapIndexTextures = m_swapIndexTextureSets[swapIndex];
 

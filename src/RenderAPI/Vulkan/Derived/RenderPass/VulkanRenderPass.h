@@ -41,9 +41,6 @@ protected:
     void Attach(LogicalDevice* logicalDevice, const SwapChain& swapChain);
     void Detach(LogicalDevice* logicalDevice);
 
-    //virtual void VirtualAttach(LogicalDevice* logicalDevice, const SwapChain& swapChain) = 0;
-    //virtual void VirtualDetach(LogicalDevice* logicalDevice) = 0;
-
 private:
     void AttachTextures(LogicalDevice* logicalDevice, const SwapChain& swapChain);
     void DetachTextures(LogicalDevice* logicalDevice);
@@ -66,22 +63,10 @@ protected:
     std::string                 m_name;
     VulkanRenderPass*           m_inputPass;
     bool                        m_attached;
+    VkFormat                    m_vkFormat;
+    VkRenderPass                m_vkRenderPass;
 
     // transient data
-    struct TargetData
-    {
-        VkImage                 m_vkImage;
-        ImageView               m_imageView;
-    };
-
-    struct SwapIndexData
-    {
-        std::vector<TargetData> m_targetData;       // redundant
-        VkFramebuffer           m_vkFrameBuffer;    // so can't we keep these in a separate array?
-    };
-
-    VkRenderPass                m_vkRenderPass;
-    std::vector<SwapIndexData>  m_swapIndexData;
+    std::vector<VkFramebuffer>  m_vkFrameBuffers;
     VulkanTexture*			    m_depthStencil;
-    VkFormat                    m_vkFormat;
 };
