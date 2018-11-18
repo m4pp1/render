@@ -103,6 +103,19 @@ x vulkan debug markers
 - move win32 portions out of 'main'
 - VulkanVertexLayout: "i think baseclass does this?"
 
+postprocess
+- find a name for Potato :P
+- probably move Potato::AddPostProcess() to Device method
+- consider shared_ptr<> usage
+- VulkanPipelineState::Get() could be const and mutable?
+- see VulkanPotato ctor 'isMain' usage
+- implement a PostProcess and hook it up
+  likely it's a VulkanAttachable with a Render()
+- GetMainVkRenderPass() is just moving the hack around ;)
+- VulkanRenderPass needs cleanup, just commented some stuff out
+continued
+
+
 command buffer updates
 - buffers should be being updated with vkCmdUpdateBuffer() 
   not by cpu mapping them with Buffer::CopyNoWait()

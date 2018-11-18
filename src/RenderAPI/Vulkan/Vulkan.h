@@ -26,6 +26,7 @@ class VulkanTexture;
 class VulkanMaterial;
 class VulkanRenderPass;
 class VulkanAttachable;
+class Potato;
 
 struct Vulkan
 {
@@ -77,6 +78,8 @@ struct Vulkan
     void MatrixBeginFrame(CommandBuffer* commandBuffer);
     void MatrixEndFrame(CommandBuffer* commandBuffer);
 
+    void HACK_AddPostProcess(Potato* potato);
+
     void BeginFrame();
     void Present(bool isQuitting);
 
@@ -85,8 +88,6 @@ struct Vulkan
     void MarkerEnd();
 
     void RecreateTexture(VulkanTexture* texture, uint32_t newWidth, uint32_t newHeight);
-
-    VkRenderPass GetCurrentRenderPass();
 
     size_t GetBytesPerPixel(VkFormat format) const
     {
@@ -207,8 +208,8 @@ struct Vulkan
     std::list<VulkanMaterial*> m_allMaterials;
 
     // temp
-    VkRenderPass m_tempRenderPass;
-    class PostProcessShader* m_postProcess;
+    //VkRenderPass m_tempRenderPass;
+    //class PostProcessShader* m_postProcess;
     std::vector<VulkanAttachable*> m_attachables;
     bool m_attached;
 };

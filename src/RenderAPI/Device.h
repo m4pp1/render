@@ -187,6 +187,10 @@ public:
     void BeginPotato(Potato* potato);
     void EndPotato(Potato* potato);
 
+    //
+    void Attach();
+    void Detach();
+
     void AddPostProcess(PostProcess* postProcess, const int postProcessFlags, const int forcedIndex = -1); // only for use during setup
     void RemovePostProcess(PostProcess* postProcess);
     Texture* GetDepthStencilTexture() const; // please don't let this leak everywhere :(

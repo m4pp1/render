@@ -27,6 +27,7 @@
 #include "RenderAPI/Vulkan/Abstractions/CommandBuffer.h"
 #include "RenderAPI/Vulkan/Abstractions/Image.h"
 #include "RenderAPI/Vulkan/Derived/VulkanRenderPass.h"
+#include "RenderAPI/Vulkan/Derived/VulkanPipeline.h"
 #include "RenderAPI/Vulkan/Derived/VulkanMaterial.h"
 #include "RenderAPI/Vulkan/Derived/VulkanTexture.h"
 #include "RenderAPI/Vulkan/Derived/VulkanPotato.h"
@@ -54,11 +55,14 @@ Vulkan gVulkan;
 //#endif
 
 // ref: FullScreenEffect.cpp, Mesh.cpp, PSKLoader.cpp
-class PostProcessShader // TODO: should derive from Attachable
+class CopyPostProcess : public VulkanPostProcess
 {
 public:
-    PostProcessShader(Device* device, VulkanRenderPass* outputPass)
+    CopyPostProcess(Device* device/*, VulkanRenderPass* outputPass*/)
     {
+        RenderPassSetup setup;
+        m_renderPass = VulkanRenderPass::CreateRenderPass(ResourceName("copyRP"), setup);
+
         // shaders
 
         ShaderCodeSetup vertexSetup(ShaderType_Vert, "CopyVertex.hlsl"); // FullScreenEffect actually uses GenericUVVertex.hlsl (also takes float3, not 2 as you'd expect), but this will do
@@ -103,18 +107,18 @@ public:
             DeviceTopology_TriStrip);
         pipelineStateSetup.m_rasterization.m_cullMode = CullMode_Front; // my geometry is backfacing
 
-        gVulkan.m_tempRenderPass = outputPass->GetVkRenderPass();
+        //gVulkan.m_tempRenderPass = outputPass->GetVkRenderPass(); << not required, pipeline is lazy-created
         m_pipeline = gVulkan.g_device->CreatePipelineState(ResourceName("ppPipe"), pipelineStateSetup);
-        gVulkan.m_tempRenderPass = nullptr;
+        //gVulkan.m_tempRenderPass = nullptr;
     }
 
-    ~PostProcessShader()
+    ~CopyPostProcess()
     {
         delete m_pipeline;
         delete m_vertexBuffer;
     }
 
-    void Attach(const SwapChain& swapChain, VulkanRenderPass* inputPass)
+    void Attach(const SwapChain& swapChain, const bool isFinal, VulkanRenderPass* inputPass)
     {
         // materials
 
@@ -138,22 +142,31 @@ public:
                 m_materials.push_back(MaterialManager::Alloc(matSetup));
             }
         }
+        
+        //
+        m_renderPass->Attach(&gVulkan.m_logicalDevice, swapChain, isFinal, inputPass);
     }
 
     void Detach()
     {
+        m_renderPass->Detach(&gVulkan.m_logicalDevice);
+
         for(Material* material : m_materials)
             MaterialManager::Free(material);
 
         m_materials.clear();
     }
 
-    void Render(Device* device, uint32_t swapIndex)
+    void Render(Device* device, const uint32_t swapIndex)
     {
+        m_renderPass->Begin(swapIndex, gVulkan.m_swapChain.GetExtent(), gVulkan.m_currCommandBuffer);
+
         device->SetPipelineState(m_pipeline);
         device->SetVertexBuffer(m_vertexBuffer);
         device->SetMaterial(m_materials[swapIndex]);
         device->Draw(4, 0);
+
+        m_renderPass->End(gVulkan.m_currCommandBuffer);
     }
 
     VertexBuffer* m_vertexBuffer;
@@ -163,12 +176,17 @@ public:
     PipelineState* m_pipeline;
 };
 
+void HACK_AddPostProcess(Potato* potato)
+{
+    gVulkan.HACK_AddPostProcess(potato);
+}
+
 void Vulkan::Init(HWND hWnd)
 {
     m_hWnd = hWnd;
     m_isRecording = false;
-    m_tempRenderPass = nullptr;
-    m_postProcess = nullptr;
+    //m_tempRenderPass = nullptr;
+    //m_postProcess = nullptr;
     m_attached = false;
 
     m_windowSurface.Init(&m_instance, hWnd);
@@ -207,7 +225,7 @@ void Vulkan::Init(HWND hWnd)
 //    }
 //    Device::s_mainPass = gPassMain;
 //#endif
-    Attach();
+    //Attach();
     InitUniformBuffers();
     InitDescriptorPool();
     InitDescriptorSets();
@@ -236,13 +254,13 @@ void Vulkan::PreDone()
 //#else
 //    m_postProcess->Detach();
 //#endif
-    delete m_postProcess;
-    m_postProcess = nullptr;
+//    delete m_postProcess;
+//    m_postProcess = nullptr;
 }
 
 void Vulkan::Done()
 {
-    Detach();
+    assert(!m_attached);//Detach();
     gVulkan.m_swapChain.DoneSwapChain();
 
 //#ifdef SINGLE_PASS
@@ -251,7 +269,6 @@ void Vulkan::Done()
 //    delete gPassMain;
 //    delete gPassResolve;
 //#endif
-    VulkanRenderPass::StaticDestroyVkRenderPasses();
 
     DoneGlobalPipelineLayout();
     DoneDescriptorSetLayout();
@@ -330,15 +347,18 @@ void Vulkan::Detach()
         attachable->Detached(&m_logicalDevice);
     //VulkanRenderPass::StaticDetach(&m_logicalDevice);
 
+    VulkanRenderPass::StaticDestroyVkRenderPasses();
+    VulkanPipelineState::StaticInvalidatePipelines();
+
     // *don't* call DoneSwapChain(), the swap chain will be reused in InitSwapChain() if this is a reattach event
 
     m_attached = false;
 }
 
-VkRenderPass Vulkan::GetCurrentRenderPass()
+/*VkRenderPass Vulkan::GetCurrentRenderPass()
 {
-    if (m_tempRenderPass)
-        return m_tempRenderPass;
+    //if (m_tempRenderPass)
+    //    return m_tempRenderPass;
 
 //#ifdef SINGLE_PASS
 //    return gPassSingle->GetVkRenderPass();
@@ -346,6 +366,15 @@ VkRenderPass Vulkan::GetCurrentRenderPass()
 //    return gPassMain->GetVkRenderPass();
 //#endif
     return VulkanPotato::GetMainVkRenderPass();
+}*/
+
+// tbh, probably we want to manually call Attach() externally, *then* do this
+// probably also AddPostProcess should 
+void Vulkan::HACK_AddPostProcess(Potato* potato)
+{
+    VulkanPotato* devicePotato = (VulkanPotato*)potato;
+    VulkanPostProcess* copy = new CopyPostProcess(g_device);
+    devicePotato->AddPostProcess(copy);
 }
 
 //

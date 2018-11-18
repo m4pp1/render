@@ -286,6 +286,8 @@ public:
 };
 #endif
 
+void HACK_AddPostProcess(Potato* potato);
+
 int APIENTRY wWinMain(_In_ HINSTANCE hInstance,
                      _In_opt_ HINSTANCE hPrevInstance,
                      _In_ LPWSTR    lpCmdLine,
@@ -346,6 +348,9 @@ redo:
 #ifdef TERRAIN_TEST
         Potato* reflectionPotato = device.CreatePotato(ResourceName("reflection"), false);
 #endif
+        HACK_AddPostProcess(mainScenePotato);
+
+        device.Attach();
 
         DefaultGlobalLights defaultGlobalLights;
         DummyTweakClass dummy;
@@ -616,6 +621,8 @@ redo:
                 goto redo;
             }
         }
+
+        device.Detach();
 
         delete mainScenePotato;
 #ifdef TERRAIN_TEST

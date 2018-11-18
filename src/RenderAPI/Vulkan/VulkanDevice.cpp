@@ -64,6 +64,20 @@ Device::~Device()
 //
 //
 
+void Device::Attach()
+{
+    gVulkan.Attach();
+}
+
+void Device::Detach()
+{
+    gVulkan.Detach();
+}
+
+//
+//
+//
+
 VertexLayout* Device::CreateLayout(const VertexLayoutSetup& setup, class ShaderCode* vertexShaderCode)
 {
     return new VulkanVertexLayout(setup);

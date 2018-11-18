@@ -17,6 +17,8 @@ public:
     VulkanPipelineState(ResourceName resourceName, const PipelineStateSetup& pipelineStateSetup);
     ~VulkanPipelineState();
 
+    static void StaticInvalidatePipelines();
+
     VkPipeline Get(); // mutable?
 
 private:
@@ -46,6 +48,10 @@ private:
     void PopulateDynamicState(std::vector<VkDynamicState>& dynamicState);
 
 private:
+    static std::vector<VulkanPipelineState*> s_allPipeline;
+
+    void DestroyPipeline();
+
     PipelineStateSetup m_pipelineStateSetup;
     VkPipeline m_graphicsPipeline;
 

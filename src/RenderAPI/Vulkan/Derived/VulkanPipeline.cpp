@@ -2,26 +2,52 @@
 #include "RenderAPI/Vulkan/Derived/VulkanPipeline.h"
 #include "RenderAPI/Vulkan/Derived/VulkanVertexLayout.h"
 #include "RenderAPI/Vulkan/Derived/VulkanShaderCode.h"
+#include "RenderAPI/Vulkan/Derived/VulkanRenderPass.h"
 #include "RenderAPI/Vulkan/Abstractions/LogicalDevice.h"
 #include "RenderAPI/Vulkan/Abstractions/SwapChain.h"
 #include "RenderAPI/Vulkan/Abstractions/CommandBuffer.h"
 #include "RenderAPI/Vulkan/Vulkan.h"
+
+std::vector<VulkanPipelineState*> VulkanPipelineState::s_allPipeline;
 
 // TODO: something with resourceName
 VulkanPipelineState::VulkanPipelineState(ResourceName resourceName, const PipelineStateSetup& pipelineStateSetup)
     : m_pipelineStateSetup(pipelineStateSetup)
     , m_graphicsPipeline(nullptr)
 {
+    s_allPipeline.push_back(this);
+}
+
+VulkanPipelineState::~VulkanPipelineState()
+{
+    std::vector<VulkanPipelineState*>::iterator iter = std::find(s_allPipeline.begin(), s_allPipeline.end(), this);
+    assert(iter != s_allPipeline.end());
+    s_allPipeline.erase(iter);
+
+    DestroyPipeline();
+}
+
+// TODO: more static functions should have static prefix, it's ace!
+// although vulkan spec states a VkPipeline only needs a VkRenderPass during construction (ie. it can be deleted after),
+// the underlying RenderPass itself would have to remain the same (eg. if 'final pass' changes, the pipeline is no longer valid)
+void VulkanPipelineState::StaticInvalidatePipelines()
+{
+    for (VulkanPipelineState* pipeline : s_allPipeline)
+        pipeline->DestroyPipeline();
 }
 
 VkPipeline VulkanPipelineState::Get()
 {
-    if (!m_graphicsPipeline)
+    VkRenderPass currentRenderPass = VulkanRenderPass::StaticGetVkRenderPass();
+
+    if (m_graphicsPipeline == nullptr)
     {
+        DestroyPipeline();
+
         Create(
             gVulkan.m_logicalDevice.GetDevice(),
             gVulkan.m_globalPipelineLayout,
-            gVulkan.GetCurrentRenderPass(), // TODO: phase this out once Pipeline is reworked to wrapper, holding many lazy-created 'VkPipeline's
+            currentRenderPass,
             &gVulkan.m_swapChain,
             m_pipelineStateSetup);
     }
@@ -100,9 +126,13 @@ void VulkanPipelineState::Create(
     VK_CHECK(vkCreateGraphicsPipelines(vkLogicalDevice, VK_NULL_HANDLE, 1, &pipelineInfo, nullptr, &m_graphicsPipeline)); // second param is pipeline cache
 }
 
-VulkanPipelineState::~VulkanPipelineState()
+void VulkanPipelineState::DestroyPipeline()
 {
-    vkDestroyPipeline(gVulkan.GetVkDevice(), m_graphicsPipeline, nullptr);
+    if (m_graphicsPipeline)
+    {
+        vkDestroyPipeline(gVulkan.GetVkDevice(), m_graphicsPipeline, nullptr);
+        m_graphicsPipeline = nullptr;
+    }
 }
 
 void VulkanPipelineState::PopulateShaderStages(

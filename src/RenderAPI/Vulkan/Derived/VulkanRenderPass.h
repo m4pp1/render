@@ -26,19 +26,17 @@ public:
 
     //static void StaticAttach(LogicalDevice* logicalDevice, const SwapChain& swapChain);
     //static void StaticDetach(LogicalDevice* logicalDevice);
-    void Attach(LogicalDevice* logicalDevice, const SwapChain& swapChain);
+    void Attach(LogicalDevice* logicalDevice, const SwapChain& swapChain, const bool isFinal, RenderPass* inputPass);
     void Detach(LogicalDevice* logicalDevice);
     static void StaticDestroyVkRenderPasses();
 
     void Begin(uint32_t swapIndex, const VkExtent2D& extent, CommandBuffer* commandBuffer);
     void End(CommandBuffer* commandBuffer);
     
-    VkRenderPass GetVkRenderPass() const { return m_vkRenderPass; }
-
-    bool m_targetsSwapChain;
+    static VkRenderPass StaticGetVkRenderPass() { assert(s_vkRenderPass); return s_vkRenderPass; }
 
 private:
-    void AttachTextures(LogicalDevice* logicalDevice, const SwapChain& swapChain);
+    void AttachTextures(LogicalDevice* logicalDevice, const SwapChain& swapChain, const bool isFinal);
     void DetachTextures(LogicalDevice* logicalDevice);
 
     struct SetupToPass
@@ -54,15 +52,18 @@ protected:
     static std::vector<VulkanRenderPass*> s_allRenderPass;
     static std::vector<SetupToPass> s_setupToPass;
     static bool s_attached;
+    static VkRenderPass s_vkRenderPass;
 
     // persistent data
+    RenderPassSetup             m_renderPassSetup;
     std::string                 m_name;
-    VulkanRenderPass*           m_inputPass;
+    //VulkanRenderPass*           m_inputPass;
     bool                        m_attached;
     VkFormat                    m_vkFormat;
-    VkRenderPass                m_vkRenderPass;
 
     // transient data
     std::vector<VkFramebuffer>  m_vkFrameBuffers;
     VulkanTexture*			    m_depthStencil;
+    VkRenderPass                m_vkRenderPass;
+    bool                        m_targetsSwapChain;
 };
