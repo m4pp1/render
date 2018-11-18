@@ -1287,6 +1287,9 @@
     <ClInclude Include="src\RenderAPI\Vulkan\VulkanAttachable.h">
       <Filter>src\RenderAPI\Vulkan</Filter>
     </ClInclude>
+    <ClInclude Include="src\RenderAPI\Base\Pass\PostProcess.h">
+      <Filter>src\RenderAPI\Base\Pass</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <None Include="src\contrib\assimp\include\color4.inl">

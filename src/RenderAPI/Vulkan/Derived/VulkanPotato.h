@@ -5,21 +5,8 @@
 #include "RenderAPI/Vulkan/Abstractions/VulkanCommon.h"
 
 class Device;
+class PostProcess;
 class VulkanRenderPass;
-
-// PostProcess is likely also an Attachable
-// seemingly not, so possibly we want a global list of Potatos, not Attachables
-class VulkanPostProcess
-{
-public:
-    virtual ~VulkanPostProcess() {}
-
-    virtual void Attach(const SwapChain& swapChain, const bool isFinal, VulkanRenderPass* input) = 0;
-    virtual void Detach() = 0;
-    virtual void Render(Device* device, const uint32_t swapIndex) = 0;
-
-    VulkanRenderPass* m_renderPass; // currently: set in derived class, read by VulkanPotato
-};
 
 class VulkanPotato : public Potato, public VulkanAttachable
 {
@@ -28,7 +15,7 @@ public:
     ~VulkanPotato();
 
     //static VkRenderPass GetMainVkRenderPass();
-    void AddPostProcess(VulkanPostProcess* postProcess); // to end
+    void AddPostProcess(PostProcess* postProcess); // to end
 
     void Begin();
     void End(); // post process and end
@@ -41,6 +28,6 @@ protected:
 private:
     static VulkanPotato* s_mainPotato;
     VulkanRenderPass* m_renderPass;
-    std::vector<VulkanPostProcess*> m_postProcess;
+    std::vector<PostProcess*> m_postProcess;
     bool m_attached;
 };

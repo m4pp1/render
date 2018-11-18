@@ -184,6 +184,9 @@ public:
 
     // whatever this is, i think it replaces AddPostProcess/RemovePostProcess()
     Potato* CreatePotato(const ResourceName& debugName, const bool isMain);
+    void AddPostProcess(Potato* potato, PostProcess* postProcess);
+    void AttachRenderPass(RenderPass* renderPass, const bool isFinal, RenderPass* inputPass);
+    void DetachRenderPass(RenderPass* renderPass);
     void BeginPotato(Potato* potato);
     void EndPotato(Potato* potato);
 

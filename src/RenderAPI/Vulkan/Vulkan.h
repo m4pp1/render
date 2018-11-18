@@ -78,8 +78,6 @@ struct Vulkan
     void MatrixBeginFrame(CommandBuffer* commandBuffer);
     void MatrixEndFrame(CommandBuffer* commandBuffer);
 
-    void HACK_AddPostProcess(Potato* potato);
-
     void BeginFrame();
     void Present(bool isQuitting);
 

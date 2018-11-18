@@ -30,6 +30,7 @@ struct RenderPassSetup
     // TODO: const RenderTargetFormat renderTargetFormat, probably per target
 };
 
+// TODO: really swapindex stuff should not have leaked into here
 class RenderPass
 {
 public:
@@ -43,6 +44,7 @@ public:
         std::vector<Texture*>   m_targetTextures;
     };
 
+    size_t GetNumSwapIndex() const { return m_swapIndexTextureSets.size(); }
     SwapIndexTextureSet& GetTargetTextures(const size_t swapIndex) { return m_swapIndexTextureSets[swapIndex]; }
     Texture* GetDepthStencil() { return m_depthStencilTexture; }
 
