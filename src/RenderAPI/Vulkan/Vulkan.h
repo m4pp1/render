@@ -189,7 +189,6 @@ struct Vulkan
         num_LightingDescriptorSetBinding
     };
 
-    //std::vector<Buffer> m_vertGlobalUniformChain, m_lightingGlobalUniformChain;
     TypedUniformBufferChain<VertGlobalUniforms> m_vertGlobalUniformChain;
     TypedUniformBufferChain<MultiLightData> m_lightingGlobalUniformChain; // TODO: LightingPixelConstantBuffer not a great name for vulkan :P
     UniformBufferChain m_objectMatrixUniforms;
@@ -205,9 +204,6 @@ struct Vulkan
     bool m_isRecording;
     std::list<VulkanMaterial*> m_allMaterials;
 
-    // temp
-    //VkRenderPass m_tempRenderPass;
-    //class PostProcessShader* m_postProcess;
     std::vector<VulkanAttachable*> m_attachables;
     bool m_attached;
 };

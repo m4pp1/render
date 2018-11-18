@@ -24,8 +24,6 @@ public:
 
     ~VulkanRenderPass();
 
-    //static void StaticAttach(LogicalDevice* logicalDevice, const SwapChain& swapChain);
-    //static void StaticDetach(LogicalDevice* logicalDevice);
     void Attach(LogicalDevice* logicalDevice, const SwapChain& swapChain, const bool isFinal, RenderPass* inputPass);
     void Detach(LogicalDevice* logicalDevice);
     static void StaticDestroyVkRenderPasses();
@@ -57,7 +55,6 @@ protected:
     // persistent data
     RenderPassSetup             m_renderPassSetup;
     std::string                 m_name;
-    //VulkanRenderPass*           m_inputPass;
     bool                        m_attached;
     VkFormat                    m_vkFormat;
 

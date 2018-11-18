@@ -298,6 +298,7 @@ public:
 #endif
 
 
+// ref: FullScreenEffect.cpp, Mesh.cpp, PSKLoader.cpp
 // TODO: per RenderPass, we shouldn't really be aware of swapIndex
 class CopyPostProcess : public PostProcess
 {

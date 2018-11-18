@@ -40,5 +40,5 @@ void Device::BeginPotato(Potato* potato)
 void Device::EndPotato(Potato* potato)
 {
     VulkanPotato* devicePotato = (VulkanPotato*)potato;
-    devicePotato->End();
+    devicePotato->PostProcessAndEnd();
 }

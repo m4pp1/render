@@ -105,15 +105,35 @@ x vulkan debug markers
 
 postprocess
 - find a name for Potato :P
-- probably move Potato::AddPostProcess() to Device method
+x probably move Potato::AddPostProcess() to Device method
 - consider shared_ptr<> usage
 - VulkanPipelineState::Get() could be const and mutable?
-- see VulkanPotato ctor 'isMain' usage
-- implement a PostProcess and hook it up
+x see VulkanPotato ctor 'isMain' usage
+x implement a PostProcess and hook it up
   likely it's a VulkanAttachable with a Render()
 - GetMainVkRenderPass() is just moving the hack around ;)
-- VulkanRenderPass needs cleanup, just commented some stuff out
+x VulkanRenderPass needs cleanup, just commented some stuff out
 continued
+x create platform neutral PostProcess and abstract out what we can
+- public m_renderPass in VulkanPostProcess is weird
+x remove VulkanPotato::GetMainVkRenderPass() altogether
+x rename VulkanPotato methods with comments
+- probably the list of m_attachables is redundant now,
+  we have a list of Potatos instead
+x remove m_renderPass->m_targetsSwapChain and refs to it [it's meaning changed, it's ok now]
+x same for VulkanPotato::GetMainVkRenderPass()
+x probably we can replace VulkanPotato::s_mainPotato with m_isMainPass
+- /maybe/ remove some members from RenderPassSetup and change to flag params?
+x remove VulkanRenderPass::m_inputPass and other mess
+x remove HACK_AddPostProcess()
+x remove 'temp' from Vulkan.h
+x remove m_tempRenderPass properly
+x remove Vulkan::GetCurrentRenderPass()
+also
+- PostProcess.h doesn't belong in Base/
+x move PostProcess::m_renderPass to accessor, probably it would be GetFirstRenderPass()
+- RenderPass shoudn't really have 'swapIndex' concept
+- Device::AttachRenderPass clunky
 
 
 command buffer updates

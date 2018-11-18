@@ -41,27 +41,14 @@
 #include "RenderAPI/Base/Buffer/VertexLayout.h"
 #include "RenderAPI/Base/Buffer/VertexBuffer.h"
 
-//#define SINGLE_PASS
-
 #pragma comment(lib, "vulkan-1.lib")
 
 Vulkan gVulkan;
-
-//#ifdef SINGLE_PASS
-//VulkanRenderPass*   gPassSingle;
-//#else
-//VulkanRenderPass*   gPassMain;
-//VulkanRenderPass*   gPassResolve;
-//#endif
-
-// ref: FullScreenEffect.cpp, Mesh.cpp, PSKLoader.cpp
 
 void Vulkan::Init(HWND hWnd)
 {
     m_hWnd = hWnd;
     m_isRecording = false;
-    //m_tempRenderPass = nullptr;
-    //m_postProcess = nullptr;
     m_attached = false;
 
     m_windowSurface.Init(&m_instance, hWnd);
@@ -77,30 +64,7 @@ void Vulkan::Init(HWND hWnd)
     InitGlobalPipelineLayout();
 
     m_swapChain.InitSwapChain();
-//#ifdef SINGLE_PASS
-//    {
-//        RenderPassSetup pass;
-//        pass.m_finalPass = true;
-//        gPassSingle = (VulkanRenderPass*)g_device->CreateRenderPass(ResourceName("SinglePass"), pass);
-//        gPassSingle->m_targetsSwapChain = true;
-//    }
-//    Device::s_mainPass = gPassSingle;
-//#else
-//    {
-//        RenderPassSetup pass;
-//        gPassMain = (VulkanRenderPass*)g_device->CreateRenderPass(ResourceName("MainPass"), pass);
-//    }
-//    {
-//        RenderPassSetup pass;
-//        pass.m_finalPass = true;
-//        pass.m_depthStencil = false;
-//        pass.m_inputPass = gPassMain;
-//        gPassResolve = (VulkanRenderPass*)g_device->CreateRenderPass(ResourceName("ResolvePass"), pass);
-//        gPassResolve->m_targetsSwapChain = true;
-//    }
-//    Device::s_mainPass = gPassMain;
-//#endif
-    //Attach();
+
     InitUniformBuffers();
     InitDescriptorPool();
     InitDescriptorSets();
@@ -111,11 +75,6 @@ void Vulkan::Init(HWND hWnd)
 
 void Vulkan::PostInit()
 {
-//#ifdef SINGLE_PASS
-//#else
-//    m_postProcess = new PostProcessShader(g_device, gPassResolve);
-//    m_postProcess->Attach(m_swapChain, gPassMain);
-//#endif
 }
 
 void Vulkan::Wait()
@@ -125,25 +84,12 @@ void Vulkan::Wait()
 
 void Vulkan::PreDone()
 {
-//#ifdef SINGLE_PASS
-//#else
-//    m_postProcess->Detach();
-//#endif
-//    delete m_postProcess;
-//    m_postProcess = nullptr;
 }
 
 void Vulkan::Done()
 {
-    assert(!m_attached);//Detach();
+    assert(!m_attached);
     gVulkan.m_swapChain.DoneSwapChain();
-
-//#ifdef SINGLE_PASS
-//    delete gPassSingle;
-//#else
-//    delete gPassMain;
-//    delete gPassResolve;
-//#endif
 
     DoneGlobalPipelineLayout();
     DoneDescriptorSetLayout();
@@ -197,14 +143,6 @@ void Vulkan::Attach()
     m_swapChain.InitSwapChain(); // on first call, we will have already done this, so it's a reattach too
     for (VulkanAttachable* attachable : m_attachables)
         attachable->Attached(&m_logicalDevice, m_swapChain);
-    //VulkanRenderPass::StaticAttach(&m_logicalDevice, m_swapChain);
-
-//#ifdef SINGLE_PASS
-//#else
-//    // Attach() is initially called before m_postProcess can be created (as m_postProcess needs InitDescriptorSets(), which cannot be run until we have a swapchain)
-//    if (m_postProcess)
-//        m_postProcess->Attach(m_swapChain, gPassMain);
-//#endif
 
     m_attached = true;
 }
@@ -213,14 +151,8 @@ void Vulkan::Detach()
 {
     vkDeviceWaitIdle(gVulkan.GetVkDevice());
 
-//#ifdef SINGLE_PASS
-//#else
-//    if (m_postProcess)
-//        m_postProcess->Detach();
-//#endif
     for (VulkanAttachable* attachable : m_attachables)
         attachable->Detached(&m_logicalDevice);
-    //VulkanRenderPass::StaticDetach(&m_logicalDevice);
 
     VulkanRenderPass::StaticDestroyVkRenderPasses();
     VulkanPipelineState::StaticInvalidatePipelines();
@@ -229,19 +161,6 @@ void Vulkan::Detach()
 
     m_attached = false;
 }
-
-/*VkRenderPass Vulkan::GetCurrentRenderPass()
-{
-    //if (m_tempRenderPass)
-    //    return m_tempRenderPass;
-
-//#ifdef SINGLE_PASS
-//    return gPassSingle->GetVkRenderPass();
-//#else
-//    return gPassMain->GetVkRenderPass();
-//#endif
-    return VulkanPotato::GetMainVkRenderPass();
-}*/
 
 //
 // DescriptorSetLayout: effectively part of of GraphicsPipeline, describing its descriptor inputs.
@@ -514,18 +433,6 @@ void Vulkan::BeginFrame(CommandBuffer* commandBuffer)
 
 void Vulkan::EndFrame(CommandBuffer* commandBuffer)
 {
-//#ifdef SINGLE_PASS
-//#else
-//    {
-//        // technically
-//        // - the clear in gPassResolve is redundant
-//        // - for basic post-processing you can roll it into a subpass and save some bandwidth
-//        g_device->BeginPass(gPassResolve);
-//        m_postProcess->Render(g_device, m_acquiredImageIndex);
-//        g_device->EndPass(gPassResolve);
-//    }
-//#endif
-
     MatrixEndFrame(commandBuffer);
 
     commandBuffer->End();

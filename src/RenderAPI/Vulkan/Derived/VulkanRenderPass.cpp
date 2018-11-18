@@ -41,9 +41,6 @@ VulkanRenderPass* VulkanRenderPass::CreateRenderPass(const ResourceName& debugNa
     VulkanRenderPass* renderPass = new VulkanRenderPass(swapIndexTextureSets, depthStencilTexture, swapChain, debugName, renderPassSetup);
 
     assert(!s_attached);
-    // not sure about this
-    //if (s_attached)
-    //    renderPass->Attach(&gVulkan.m_logicalDevice, swapChain);
 
     return renderPass;
 }
@@ -55,9 +52,8 @@ VulkanRenderPass::VulkanRenderPass(
     const RenderPassSetup& renderPassSetup)
     : RenderPass(swapIndexTextures, depthStencilTexture)
     , m_renderPassSetup(renderPassSetup)
-    , m_vkRenderPass(/*FindOrCreateRenderPass(renderPassSetup, swapChain)*/nullptr)
+    , m_vkRenderPass(nullptr)
     , m_name(debugName.m_text)
-    //, m_inputPass(/*(VulkanRenderPass*)renderPassSetup.m_inputPass*/nullptr)
     , m_vkFormat(swapChain.GetFormat()) // TODO: implement custom formats
     , m_depthStencil((VulkanTexture*)depthStencilTexture)
     , m_attached(false)
@@ -76,24 +72,6 @@ VulkanRenderPass::~VulkanRenderPass()
     assert(iter != s_allRenderPass.end());
     s_allRenderPass.erase(iter);
 }
-
-/*
-void VulkanRenderPass::StaticAttach(LogicalDevice* logicalDevice, const SwapChain& swapChain)
-{
-    for (VulkanRenderPass* renderPass : s_allRenderPass)
-        renderPass->Attach(logicalDevice, swapChain);
-
-    s_attached = true;
-}
-
-void VulkanRenderPass::StaticDetach(LogicalDevice* logicalDevice)
-{
-    for (VulkanRenderPass* renderPass : s_allRenderPass)
-        renderPass->Detach(logicalDevice);
-
-    s_attached = false;
-}
-*/
 
 void VulkanRenderPass::StaticDestroyVkRenderPasses()
 {

@@ -14,11 +14,10 @@ public:
     VulkanPotato(const ResourceName& name, const bool isMain);
     ~VulkanPotato();
 
-    //static VkRenderPass GetMainVkRenderPass();
     void AddPostProcess(PostProcess* postProcess); // to end
 
     void Begin();
-    void End(); // post process and end
+    void PostProcessAndEnd();
 
 protected:
     // VulkanAttachable interface
@@ -26,8 +25,8 @@ protected:
     virtual void Detached(LogicalDevice* logicalDevice);
 
 private:
-    static VulkanPotato* s_mainPotato;
     VulkanRenderPass* m_renderPass;
     std::vector<PostProcess*> m_postProcess;
+    bool m_isMain;
     bool m_attached;
 };
