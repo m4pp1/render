@@ -7,6 +7,7 @@
 class Device;
 class PostProcess;
 class VulkanRenderPass;
+class VulkanPostProcessStack;
 
 class VulkanPotato : public Potato, public VulkanAttachable
 {
@@ -26,7 +27,7 @@ protected:
 
 private:
     VulkanRenderPass* m_renderPass;
-    std::vector<PostProcess*> m_postProcess;
+    VulkanPostProcessStack* m_postProcessStack;
     bool m_isMain;
     bool m_attached;
 };

@@ -303,6 +303,21 @@ public:
 class CopyPostProcess : public PostProcess
 {
 public:
+#if 1
+
+protected:
+    void GatherPassData(std::vector<PassData>& passDatas)
+    {
+        PassData passData;
+        passData.m_inputs.push_back("source");
+        passData.m_output = "copyTarget";
+        passData.m_vertShaderName = "CopyVertex.hlsl";
+        passData.m_fragShaderName = "CopyPixel.hlsl";
+        passData.m_isOutput = true;
+        passDatas.push_back(passData);
+    }
+
+#else
     CopyPostProcess(Device* device/*, VulkanRenderPass* outputPass*/)
     {
         RenderPassSetup setup;
@@ -418,9 +433,8 @@ public:
     // recreated with attach
     std::vector<Material*> m_materials; // new pattern: add [s] on the end of vectors?
     PipelineState* m_pipeline;
+#endif
 };
-
-void HACK_AddPostProcess(Potato* potato);
 
 int APIENTRY wWinMain(_In_ HINSTANCE hInstance,
                      _In_opt_ HINSTANCE hPrevInstance,
@@ -482,7 +496,7 @@ redo:
 #ifdef TERRAIN_TEST
         Potato* reflectionPotato = device.CreatePotato(ResourceName("reflection"), false);
 #endif
-        device.AddPostProcess(mainScenePotato, new CopyPostProcess(&device));
+        device.AddPostProcess(mainScenePotato, new CopyPostProcess);
 
         device.Attach();
 

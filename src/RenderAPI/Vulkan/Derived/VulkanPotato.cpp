@@ -1,6 +1,7 @@
 #include "stdafx.h"
 #include "RenderAPI/Vulkan/Derived/VulkanPotato.h"
 #include "RenderAPI/Vulkan/Derived/VulkanRenderPass.h"
+#include "RenderAPI/Vulkan/Derived/PostProcess/VulkanPostProcessStack.h"
 #include "RenderAPI/Base/Pass/PostProcess.h"
 #include "RenderAPI/Vulkan/Vulkan.h"
 
@@ -12,17 +13,13 @@ VulkanPotato::VulkanPotato(const ResourceName& name, const bool isMain)
     m_renderPass = VulkanRenderPass::CreateRenderPass(name, passSetup);
 
     gVulkan.RegisterAttachable(this);
+
+    m_postProcessStack = new VulkanPostProcessStack;
 }
 
 VulkanPotato::~VulkanPotato()
 {
-    for (PostProcess* postProcess : m_postProcess)
-    {
-        if (m_attached)
-            postProcess->Detach(gVulkan.g_device);
-
-        delete postProcess;
-    }
+    delete m_postProcessStack;
 
     gVulkan.UnregisterAttachable(this);
 
@@ -32,7 +29,7 @@ VulkanPotato::~VulkanPotato()
 void VulkanPotato::AddPostProcess(PostProcess* postProcess)
 {
     assert(!m_attached);
-    m_postProcess.push_back(postProcess);
+    m_postProcessStack->Add(postProcess);
 }
 
 void VulkanPotato::Begin()
@@ -45,26 +42,16 @@ void VulkanPotato::PostProcessAndEnd()
     // End() first, assumption being that no PostProces can work from the main render pass (which is incorrect)
     m_renderPass->End(gVulkan.m_currCommandBuffer);
 
-    for (PostProcess* postProcess : m_postProcess)
-        postProcess->Render(gVulkan.g_device, gVulkan.m_acquiredImageIndex);
+    m_postProcessStack->Render(gVulkan.g_device, gVulkan.m_acquiredImageIndex);
 }
 
 void VulkanPotato::Attached(LogicalDevice* logicalDevice, const SwapChain& swapChain)
 {
-    bool hasPostProcess = (m_postProcess.size() != 0);
+    bool hasPostProcess = m_postProcessStack->HasItems();
 
     m_renderPass->Attach(logicalDevice, swapChain, (m_isMain && !hasPostProcess), nullptr);
 
-    VulkanRenderPass* prev = m_renderPass;
-    for (size_t i = 0; i < m_postProcess.size(); ++i)
-    {
-        PostProcess* postProcess = m_postProcess[i];
-        bool isFinal = m_isMain && (i == m_postProcess.size() - 1);
-
-        postProcess->Attach(gVulkan.g_device, isFinal, prev);
-
-        prev = (VulkanRenderPass*)postProcess->GetFirstRenderPass();
-    }
+    m_postProcessStack->Attach(m_renderPass, swapChain, m_isMain);
 
     m_attached = true;
 }
@@ -73,8 +60,7 @@ void VulkanPotato::Detached(LogicalDevice* logicalDevice)
 {
     m_renderPass->Detach(logicalDevice);
 
-    for (PostProcess* postProcess : m_postProcess)
-        postProcess->Detach(gVulkan.g_device);
+    m_postProcessStack->Detach();
 
     m_attached = false;
 }

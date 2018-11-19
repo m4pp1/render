@@ -178,4 +178,6 @@ quirks
     plus we don't set clipPlane (used by reflection render?)
 - group all the copies into some buffer << not sure what this meant. definitely heavy tempCommandBuffer flushing is poor
 
-[todod] 
+patterns
+- pluralise: std::vector<foo> foos;
+- Static prefix: static void StaticSomething();

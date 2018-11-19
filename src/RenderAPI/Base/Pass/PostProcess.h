@@ -11,14 +11,37 @@ class RenderPass;
 class PostProcess
 {
 public:
+
     virtual ~PostProcess() {}
 
-    virtual void Attach(Device* device, const bool isFinal, RenderPass* input) = 0;
-    virtual void Detach(Device* device) = 0;
-    virtual void Render(Device* device, const uint32_t swapIndex) = 0;
+    struct UniformData
+    {
+        void*                       m_data;
+        size_t                      m_numBytes;
+        bool                        m_dirty;    // set this from your Update()
+    };
 
-    RenderPass* GetFirstRenderPass() { return m_renderPass; }
+    struct PassData
+    {
+        // probably a helper ctor is more useful
+        PassData()
+            : m_output(nullptr)
+            , m_vertShaderName(nullptr)
+            , m_fragShaderName(nullptr)
+            , m_fragUniformData(nullptr)
+        {
+        }
 
-protected:
-    RenderPass* m_renderPass;
+        std::vector<const char*>    m_inputs;
+        const char*                 m_output;
+        const char*                 m_vertShaderName;
+        const char*                 m_fragShaderName;
+        UniformData*                m_fragUniformData;
+        bool                        m_isOutput;
+        // TODO: width, height
+        // TODO: blendMode
+    };
+
+    virtual void Update() {}
+    virtual void GatherPassData(std::vector<PassData>& passDatas) = 0;
 };
