@@ -21,7 +21,7 @@ void Device::AttachRenderPass(RenderPass* renderPass, const bool isFinal, Render
     VulkanRenderPass* deviceRenderPass = (VulkanRenderPass*)renderPass;
     VulkanRenderPass* deviceInputPass = (VulkanRenderPass*)inputPass;
 
-    deviceRenderPass->Attach(&gVulkan.m_logicalDevice, gVulkan.m_swapChain, isFinal, inputPass);
+    deviceRenderPass->Attach(&gVulkan.m_logicalDevice, gVulkan.m_swapChain, gVulkan.m_swapChain.GetExtent(), isFinal, inputPass);
 }
 
 void Device::DetachRenderPass(RenderPass* renderPass)

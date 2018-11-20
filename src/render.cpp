@@ -302,138 +302,37 @@ public:
 // TODO: per RenderPass, we shouldn't really be aware of swapIndex
 class CopyPostProcess : public PostProcess
 {
-public:
-#if 1
-
 protected:
-    void GatherPassData(std::vector<PassData>& passDatas)
+    const char* GatherPassData(const TemplateData& templateData, std::vector<PassData>& passDatas)
     {
-        PassData passData;
+        PassData passData(templateData);
         passData.m_inputs.push_back("source");
         passData.m_output = "copyTarget";
         passData.m_vertShaderName = "CopyVertex.hlsl";
         passData.m_fragShaderName = "CopyPixel.hlsl";
         passData.m_isOutput = true;
         passDatas.push_back(passData);
-    }
 
-#else
-    CopyPostProcess(Device* device/*, VulkanRenderPass* outputPass*/)
+        return "copy";
+    }
+};
+
+class BloomPostProcess : public PostProcess
+{
+public:
+    const char* GatherPassData(const TemplateData& templateData, std::vector<PassData>& passDatas)
     {
-        RenderPassSetup setup;
-        m_renderPass = device->CreateRenderPass(ResourceName("copyRP"), setup);
-
-        // shaders
-
-        ShaderCodeSetup vertexSetup(ShaderType_Vert, "CopyVertex.hlsl"); // FullScreenEffect actually uses GenericUVVertex.hlsl (also takes float3, not 2 as you'd expect), but this will do
-        ShaderCodeSetup pixelSetup(ShaderType_Frag, "CopyPixel.hlsl");
-
-        std::shared_ptr<ShaderCode> vertexShaderCode = std::unique_ptr<ShaderCode>(device->Compile(vertexSetup));
-        std::shared_ptr<ShaderCode> pixelShaderCode = std::unique_ptr<ShaderCode>(device->Compile(pixelSetup));
-
-        // vertex layout
-
-        VertexLayoutSetup layoutSetup;
-        layoutSetup.Add(VertexLayoutSetup::Semantic_Position, 0, VertexLayoutSetup::Format_Float2);
-        layoutSetup.Add(VertexLayoutSetup::Semantic_TexCoord, 0, VertexLayoutSetup::Format_Float2);
-        std::shared_ptr<VertexLayout> vertexLayout = std::unique_ptr<VertexLayout>(device->CreateLayout(layoutSetup, vertexShaderCode.get()));
-
-        // vertex buffer
-
-        struct Vertex
-        {
-            DirectX::XMFLOAT2 pos;
-            DirectX::XMFLOAT2 uv;
-        };
-
-        const int NumVertex = 4;
-        Vertex quadVertexBuffer[NumVertex] =
-        {
-            //  position    m_texCoord (nb. v was flipped in FullScreenEffect, i've unflipped it here, because vulkan is upside-down)
-            { { -1, -1 },{ 0, 0 } },
-            { { -1,  1 },{ 0, 1 } },
-            { {  1, -1 },{ 1, 0 } },
-            { {  1,  1 },{ 1, 1 } },
-        };
-
-        m_vertexBuffer = device->CreateVertexBuffer(ResourceName("ppVB"), &quadVertexBuffer, (UINT)sizeof(Vertex), (UINT)NumVertex, vertexLayout.get(), false);
-
-        // pipeline
-
-        PipelineStateSetup pipelineStateSetup(
-            vertexShaderCode,
-            pixelShaderCode,
-            vertexLayout,
-            DeviceTopology_TriStrip);
-        pipelineStateSetup.m_rasterization.m_cullMode = CullMode_Front; // my geometry is backfacing
-
-        m_pipeline = device->CreatePipelineState(ResourceName("ppPipe"), pipelineStateSetup);
+        PassData reduce(templateData);
+        reduce.m_inputs.push_back("source");
+        reduce.m_output = "reduce";
+        reduce.m_vertShaderName = "CopyVertex.hlsl";
+        reduce.m_fragShaderName = "CopyPixel.hlsl";
+        reduce.m_width /= 2;
+        reduce.m_height /= 2;
+        reduce.m_isOutput = true;
+        passDatas.push_back(reduce);
+        return "reduce";
     }
-
-    ~CopyPostProcess()
-    {
-        delete m_pipeline;
-        delete m_vertexBuffer;
-    }
-
-    void Attach(Device* device/*const SwapChain& swapChain*/, const bool isFinal, RenderPass* inputPass)
-    {
-        // materials
-
-        MaterialSetup matSetup;
-        matSetup.m_name = "PostProc";
-
-        for (int swapIndex = 0; swapIndex < inputPass->GetNumSwapIndex(); ++swapIndex)
-        {
-            RenderPass::SwapIndexTextureSet& swapIndexTextureSet = inputPass->GetTargetTextures(swapIndex);
-
-            for (int targetTextureIndex = 0; targetTextureIndex < swapIndexTextureSet.m_targetTextures.size(); ++targetTextureIndex)
-            {
-                Texture* targetTexture = swapIndexTextureSet.m_targetTextures[targetTextureIndex];
-                matSetup.m_name.append("I"); // shonky way to make each swapIndex's material have a unique name
-
-                MaterialTextureSetup texSetup(targetTextureIndex);
-                texSetup.m_existingTexture = targetTexture;
-
-                matSetup.SetTexture(ShaderType_Frag, texSetup);
-
-                m_materials.push_back(MaterialManager::Alloc(matSetup));
-            }
-        }
-
-        // TODO: this is not good, but this will have to be iterative improvements
-        device->AttachRenderPass(m_renderPass, isFinal, inputPass);//m_renderPass->Attach(&gVulkan.m_logicalDevice, swapChain, isFinal, inputPass);
-    }
-
-    void Detach(Device* device)
-    {
-        device->DetachRenderPass(m_renderPass);//m_renderPass->Detach(&gVulkan.m_logicalDevice);
-
-        for (Material* material : m_materials)
-            MaterialManager::Free(material);
-
-        m_materials.clear();
-    }
-
-    void Render(Device* device, const uint32_t swapIndex)
-    {
-        device->BeginPass(m_renderPass);
-
-        device->SetPipelineState(m_pipeline);
-        device->SetVertexBuffer(m_vertexBuffer);
-        device->SetMaterial(m_materials[swapIndex]);
-        device->Draw(4, 0);
-
-        device->EndPass(m_renderPass);
-    }
-
-    Device* m_device;
-    VertexBuffer* m_vertexBuffer;
-
-    // recreated with attach
-    std::vector<Material*> m_materials; // new pattern: add [s] on the end of vectors?
-    PipelineState* m_pipeline;
-#endif
 };
 
 int APIENTRY wWinMain(_In_ HINSTANCE hInstance,
@@ -496,6 +395,7 @@ redo:
 #ifdef TERRAIN_TEST
         Potato* reflectionPotato = device.CreatePotato(ResourceName("reflection"), false);
 #endif
+        device.AddPostProcess(mainScenePotato, new BloomPostProcess);
         device.AddPostProcess(mainScenePotato, new CopyPostProcess);
 
         device.Attach();

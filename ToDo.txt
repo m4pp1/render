@@ -134,7 +134,9 @@ also
 x move PostProcess::m_renderPass to accessor, probably it would be GetFirstRenderPass()
 - RenderPass shoudn't really have 'swapIndex' concept
 - Device::AttachRenderPass clunky
-
+then
+- deal with multiple inputs
+- actually test it with something non-trivial
 
 command buffer updates
 - buffers should be being updated with vkCmdUpdateBuffer() 

@@ -53,6 +53,29 @@ public:
 		vkCmdEndRenderPass(m_vkCommandBuffer);
 	}
 
+    void SetViewport(const int offsetX, const int offsetY, const int extentX, const int extentY)
+    {
+        VkViewport viewport;
+        viewport = {};
+        viewport.x = (float)offsetX;
+        viewport.y = (float)offsetY;
+        viewport.width = (float)extentX;
+        viewport.height = (float)extentY;
+        viewport.minDepth = 0.0f;
+        viewport.maxDepth = 1.0f;
+        vkCmdSetViewport(m_vkCommandBuffer, 0, 1, &viewport);
+    }
+
+    void SetScissor(const int offsetX, const int offsetY, const int extentX, const int extentY)
+    {
+        VkRect2D scissor;
+        scissor = {}; // nb. we can override scissor (for deferred lighting), and some other pipeline properties
+        scissor.offset = { offsetX, offsetY };
+        scissor.extent.width = extentX;
+        scissor.extent.height = extentY;
+        vkCmdSetScissor(m_vkCommandBuffer, 0, 1, &scissor);
+    }
+
 	void BindPipeline(VkPipeline vkGraphicsPipeline)
 	{
 		// bind a pipeline (second param could be _COMPUTE)

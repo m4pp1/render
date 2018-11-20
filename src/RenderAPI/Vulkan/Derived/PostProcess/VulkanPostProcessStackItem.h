@@ -10,6 +10,8 @@ class Material;
 
 struct BuiltPassData
 {
+    BuiltPassData(const PostProcess::PassData& passData, const char* passName);
+
     void Attach(Device* device, const SwapChain& swapChain, const bool isFinal);
     void Detach();
 
@@ -18,7 +20,8 @@ struct BuiltPassData
     PostProcess::PassData           m_passData;
     int                             m_postProcessIndex;
 
-    const char*                     m_passName;
+    char                            m_passName[256];
+    const char*                     m_targetName;
     VertexBuffer*                   m_vertexBuffer;
     PipelineState*                  m_pipeline;
     PostProcess::UniformData*       m_fragUniformData;

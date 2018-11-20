@@ -26,6 +26,12 @@ Vertex s_quadVertexBuffer[NumVertex] =
     { {  1,  1 },{ 1, 1 } },
 };
 
+BuiltPassData::BuiltPassData(const PostProcess::PassData& passData, const char* passName)
+    : m_passData(passData)
+{
+    strcpy_s(m_passName, passName);
+}
+
 void BuiltPassData::Attach(Device* device, const SwapChain& swapChain, const bool isFinal)
 {
     // shaders
@@ -71,9 +77,9 @@ void BuiltPassData::Attach(Device* device, const SwapChain& swapChain, const boo
     // set passName, for subsequent passes to refer back to
 
     if (m_passData.m_output != "target")
-        m_passName = m_passData.m_output;
+        m_targetName = m_passData.m_output;
     else
-        m_passName = nullptr;
+        m_targetName = nullptr;
 
     // render pass
 
@@ -88,7 +94,7 @@ void BuiltPassData::Attach(Device* device, const SwapChain& swapChain, const boo
     // materials
 
     MaterialSetup matSetup;
-    matSetup.m_name = "PostProc";
+    matSetup.m_name = m_passName;
 
     for (int swapIndex = 0; swapIndex < inputPass->GetNumSwapIndex(); ++swapIndex)
     {
@@ -97,7 +103,10 @@ void BuiltPassData::Attach(Device* device, const SwapChain& swapChain, const boo
         for (int targetTextureIndex = 0; targetTextureIndex < swapIndexTextureSet.m_targetTextures.size(); ++targetTextureIndex)
         {
             Texture* targetTexture = swapIndexTextureSet.m_targetTextures[targetTextureIndex];
-            matSetup.m_name.append("I"); // shonky way to make each swapIndex's material have a unique name
+
+            char targetName[256];
+            sprintf_s(targetName, "%s-tex%d-swap%d", m_passName, targetTextureIndex, swapIndex);
+            matSetup.m_name = targetName;
 
             MaterialTextureSetup texSetup(targetTextureIndex);
             texSetup.m_existingTexture = targetTexture;
@@ -110,7 +119,8 @@ void BuiltPassData::Attach(Device* device, const SwapChain& swapChain, const boo
 
     // attach
 
-    m_renderPass->Attach(&gVulkan.m_logicalDevice, swapChain, isFinal, inputPass);
+    VkExtent2D extent = { m_passData.m_width, m_passData.m_height };
+    m_renderPass->Attach(&gVulkan.m_logicalDevice, swapChain, extent, isFinal, inputPass);
 }
 
 void BuiltPassData::Detach()

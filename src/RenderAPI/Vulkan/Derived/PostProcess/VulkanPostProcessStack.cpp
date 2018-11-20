@@ -14,17 +14,25 @@ VulkanPostProcessStack::~VulkanPostProcessStack()
 
 void VulkanPostProcessStack::Add(PostProcess* postProcess)
 {
-    std::vector<PostProcess::PassData> passDatas;
-    postProcess->GatherPassData(passDatas);
+    VkExtent2D extent = gVulkan.m_swapChain.GetExtent();
+    PostProcess::TemplateData templateData;
+    templateData.m_width = extent.width;
+    templateData.m_height = extent.height;
 
+    std::vector<PostProcess::PassData> passDatas;
+    const char* name = postProcess->GatherPassData(templateData, passDatas);
+
+    int i = 0;
     bool foundOutput = false;
     for (const PostProcess::PassData& passData : passDatas)
     {
         if (passData.m_isOutput)
             foundOutput = true;
 
-        BuiltPassData builtPassData;
-        builtPassData.m_passData = passData;
+        char fullName[256];
+        sprintf_s(fullName, "%s%d", name, i++);
+
+        BuiltPassData builtPassData(passData, fullName);
         builtPassData.m_postProcessIndex = m_nextPostProcessIndex;
         m_builtPassDatas.push_back(builtPassData);
     }
@@ -81,7 +89,7 @@ void VulkanPostProcessStack::Render(Device* device, const size_t swapIndex)
 BuiltPassData* VulkanPostProcessStack::Find(const char* name, size_t abortIndex)
 {
     for (size_t index = 0; index < abortIndex; ++index)
-        if (m_builtPassDatas[index].m_passName == name)
+        if (m_builtPassDatas[index].m_targetName == name)
             return &m_builtPassDatas[index];
 
     assertm(false, "pass not found before us");

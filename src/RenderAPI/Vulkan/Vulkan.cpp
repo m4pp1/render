@@ -408,6 +408,7 @@ void Vulkan::BeginFrame(CommandBuffer* commandBuffer)
 
     commandBuffer->Begin(false);
 
+    /* moved to RenderPass
     VkViewport viewport;
     viewport = {};
     viewport.x = 0.0f;
@@ -423,6 +424,7 @@ void Vulkan::BeginFrame(CommandBuffer* commandBuffer)
     scissor.offset = { 0, 0 };
     scissor.extent = m_swapChain.GetExtent();
     vkCmdSetScissor(commandBuffer->Get(), 0, 1, &scissor);
+    */
 
     /* need to override to post-process framebuffer
     if (!gIsSinglePass)
