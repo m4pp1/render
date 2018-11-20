@@ -24,7 +24,7 @@ public:
 
     ~VulkanRenderPass();
 
-    void Attach(LogicalDevice* logicalDevice, const SwapChain& swapChain, const VkExtent2D& extent, const bool isFinal, RenderPass* inputPass);
+    void Attach(LogicalDevice* logicalDevice, const SwapChain& swapChain, const VkExtent2D& extent, const bool isFinal, RenderPass* inputPass, RenderPass* refOutputPass);
     void Detach(LogicalDevice* logicalDevice);
     static void StaticDestroyVkRenderPasses();
 
@@ -34,7 +34,7 @@ public:
     static VkRenderPass StaticGetVkRenderPass() { assert(s_vkRenderPass); return s_vkRenderPass; }
 
 private:
-    void AttachTextures(LogicalDevice* logicalDevice, const SwapChain& swapChain, const VkExtent2D& extent, const bool isFinal);
+    void AttachTextures(LogicalDevice* logicalDevice, const SwapChain& swapChain, const VkExtent2D& extent, const bool isFinal, RenderPass* refOutputPass);
     void DetachTextures(LogicalDevice* logicalDevice);
 
     struct SetupToPass

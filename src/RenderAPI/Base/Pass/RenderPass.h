@@ -6,11 +6,21 @@ class RenderPass;
 
 struct RenderPassSetup
 {
+    enum LoadOp
+    {
+        LoadOp_Load,        // load original texture
+        LoadOp_Clear,       // explicitly clear texture
+        LoadOp_DontCare,    // previous contents don't matter (as we will overwrite them)
+
+        num_LoadOp
+    };
+
     RenderPassSetup()
         : m_numTarget(1)
         , m_depthStencil(true)
         , m_inputPass(nullptr)
         , m_finalPass(false)
+        , m_loadOp(LoadOp_DontCare)
     {
     }
 
@@ -27,6 +37,7 @@ struct RenderPassSetup
     bool        m_depthStencil;
     RenderPass* m_inputPass;
     bool        m_finalPass;
+    LoadOp      m_loadOp;
     // TODO: const RenderTargetFormat renderTargetFormat, probably per target
 };
 

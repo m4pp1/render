@@ -13,6 +13,7 @@ class Texture;
 enum MaterialUniformSlots
 {
     MaterialUniformSlot_Default = 2,
+    MaterialUniformSlot_Effect = 4,
 };
 
 struct MaterialTextureSetup : TextureSetup

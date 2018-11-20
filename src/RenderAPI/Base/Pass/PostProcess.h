@@ -4,6 +4,7 @@
 
 #pragma once
 #include "stdafx.h"
+#include "RenderAPI/Base/Pass/RenderPass.h" // for LoadOp, could fwd as 'enum'?
 
 class Device;
 class RenderPass;
@@ -16,6 +17,13 @@ public:
 
     struct UniformData
     {
+        void Init(void* data, size_t numBytes)
+        {
+            m_data = data;
+            m_numBytes = numBytes;
+            m_dirty = true;
+        }
+
         void*                       m_data;
         size_t                      m_numBytes;
         bool                        m_dirty;    // set this from your Update()
@@ -27,6 +35,15 @@ public:
         unsigned int                m_height;
     };
 
+    enum BlendMode
+    {
+        BlendMode_None,
+        BlendMode_Add,
+        BlendMode_Alpha,
+        
+        num_BlendMode
+    };
+
     struct PassData
     {
         // probably a helper ctor is more useful
@@ -36,7 +53,10 @@ public:
             , m_output(nullptr)
             , m_vertShaderName(nullptr)
             , m_fragShaderName(nullptr)
+            , m_vertUniformData(nullptr)
             , m_fragUniformData(nullptr)
+            , m_blendMode(BlendMode_None)
+            , m_loadOp(RenderPassSetup::LoadOp_DontCare)
         {
         }
 
@@ -44,10 +64,13 @@ public:
         const char*                 m_output;
         const char*                 m_vertShaderName;
         const char*                 m_fragShaderName;
+        UniformData*                m_vertUniformData;
         UniformData*                m_fragUniformData;
         bool                        m_isOutput;
         unsigned int                m_width;
         unsigned int                m_height;
+        BlendMode                   m_blendMode;
+        RenderPassSetup::LoadOp     m_loadOp;
         // TODO: blendMode
     };
 

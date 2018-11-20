@@ -16,6 +16,9 @@ VulkanMaterial::VulkanMaterial(MaterialSetup& materialSetup)
 
     m_descriptorSet.Init(vkLogicalDevice, gVulkan.m_descriptorSetLayout[Vulkan::DescriptorSet_Material].Get(), gVulkan.m_descriptorPool[Vulkan::DescriptorSet_Material].Get(), numSwapIndex);
 
+    for(VkDescriptorSet vkDescriptorSet : m_descriptorSet.m_descriptorSets)
+        gVulkan.SetObjectName(VK_DEBUG_REPORT_OBJECT_TYPE_DESCRIPTOR_SET_EXT, (uint64_t)vkDescriptorSet, materialSetup.m_name.c_str());
+
     m_uniformSlots.resize(materialSetup.m_constantBufferSetup.size());
 
     for (int i = 0; i < materialSetup.m_constantBufferSetup.size(); ++i)

@@ -70,7 +70,7 @@ void Vulkan::Init(HWND hWnd)
     InitDescriptorSets();
     InitCommandBuffers();
 
-    MarkerInit();
+    InitFunctionPointers();
 }
 
 void Vulkan::PostInit()
@@ -523,15 +523,22 @@ void Vulkan::MatrixEndFrame(CommandBuffer* commandBuffer)
 }
 
 //
-// Debug Markers
+//
 //
 
-void Vulkan::MarkerInit()
+void Vulkan::InitFunctionPointers()
 {
     VkDevice vkDevice = GetVkDevice();
+
     m_markerBeginFunc = (PFN_vkCmdDebugMarkerBeginEXT)vkGetDeviceProcAddr(vkDevice, "vkCmdDebugMarkerBeginEXT");
     m_markerEndFunc = (PFN_vkCmdDebugMarkerEndEXT)vkGetDeviceProcAddr(vkDevice, "vkCmdDebugMarkerEndEXT");
+    
+    m_setObjectNameFunc = (PFN_vkDebugMarkerSetObjectNameEXT)vkGetDeviceProcAddr(vkDevice, "vkDebugMarkerSetObjectNameEXT");
 }
+
+//
+// Debug Markers
+//
 
 void Vulkan::MarkerBegin(const char* text)
 {
@@ -551,6 +558,19 @@ void Vulkan::MarkerEnd()
     {
         m_markerEndFunc(m_currCommandBuffer->Get());
     }
+}
+
+//
+//
+//
+
+void Vulkan::SetObjectName(VkDebugReportObjectTypeEXT objectType, uint64_t object, const char* name)
+{
+    VkDebugMarkerObjectNameInfoEXT marker = { VK_STRUCTURE_TYPE_DEBUG_MARKER_OBJECT_NAME_INFO_EXT };
+    marker.objectType = objectType;
+    marker.object = object;
+    marker.pObjectName = name;
+    m_setObjectNameFunc(m_logicalDevice.GetDevice(), &marker);
 }
 
 //

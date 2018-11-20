@@ -44,6 +44,7 @@
 
     //
     #define MaterialUniformSlot_Default 2
+    #define MaterialUniformSlot_Effect  4
 
 #else
     #define VK_BINDING(BINDING_ID, SET_ID)

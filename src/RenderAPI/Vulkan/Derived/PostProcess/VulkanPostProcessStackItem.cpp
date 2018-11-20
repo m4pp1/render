@@ -32,7 +32,7 @@ BuiltPassData::BuiltPassData(const PostProcess::PassData& passData, const char* 
     strcpy_s(m_passName, passName);
 }
 
-void BuiltPassData::Attach(Device* device, const SwapChain& swapChain, const bool isFinal)
+void BuiltPassData::Attach(Device* device, const SwapChain& swapChain, VulkanRenderPass* forcedOutputPass, const bool isFinal)
 {
     // shaders
 
@@ -67,11 +67,19 @@ void BuiltPassData::Attach(Device* device, const SwapChain& swapChain, const boo
         vertexLayout,
         DeviceTopology_TriStrip);
     pipelineStateSetup.m_rasterization.m_cullMode = CullMode_Front; // my geometry is backfacing
+    switch (m_passData.m_blendMode)
+    {
+    case PostProcess::BlendMode_None:   break;
+    case PostProcess::BlendMode_Add:    pipelineStateSetup.m_blend.AdditiveBlend = true; break;
+    case PostProcess::BlendMode_Alpha:  pipelineStateSetup.m_blend.AlphaBlend = true; break;
+    default:                            assert(false); break;
+    }
 
     m_pipeline = device->CreatePipelineState(ResourceName("ppPipe"), pipelineStateSetup);
 
     // copy uniform pointer
 
+    m_vertUniformData = m_passData.m_vertUniformData;
     m_fragUniformData = m_passData.m_fragUniformData;
 
     // set passName, for subsequent passes to refer back to
@@ -84,7 +92,13 @@ void BuiltPassData::Attach(Device* device, const SwapChain& swapChain, const boo
     // render pass
 
     RenderPassSetup renderPassSetup;
-    m_renderPass = VulkanRenderPass::CreateRenderPass(ResourceName("TEMP"), renderPassSetup);
+    renderPassSetup.m_loadOp = m_passData.m_loadOp;
+
+    char name[256];
+    sprintf_s(name, "%s-%s", m_passName, m_passData.m_output);
+
+    // TODO: somehow get (optional) 'outputPass' textures into this and prevent Attach() overwriting them
+    m_renderPass = VulkanRenderPass::CreateRenderPass(ResourceName(name), renderPassSetup);
 
     // for now, just use the first input
     // TODO: process inputs properly, currently RenderPass::Attach() only takes one input
@@ -112,6 +126,12 @@ void BuiltPassData::Attach(Device* device, const SwapChain& swapChain, const boo
             texSetup.m_existingTexture = targetTexture;
 
             matSetup.SetTexture(ShaderType_Frag, texSetup);
+            
+            if (m_vertUniformData)
+                matSetup.AddConstantBuffer(MaterialUniformSlot_Effect, ShaderType_Vert, m_vertUniformData->m_data, m_vertUniformData->m_numBytes);
+
+            if (m_fragUniformData)
+                matSetup.AddConstantBuffer(MaterialUniformSlot_Effect, ShaderType_Frag, m_fragUniformData->m_data, m_fragUniformData->m_numBytes);
 
             m_materials.push_back(MaterialManager::Alloc(matSetup));
         }
@@ -120,7 +140,7 @@ void BuiltPassData::Attach(Device* device, const SwapChain& swapChain, const boo
     // attach
 
     VkExtent2D extent = { m_passData.m_width, m_passData.m_height };
-    m_renderPass->Attach(&gVulkan.m_logicalDevice, swapChain, extent, isFinal, inputPass);
+    m_renderPass->Attach(&gVulkan.m_logicalDevice, swapChain, extent, isFinal, inputPass, forcedOutputPass);
 }
 
 void BuiltPassData::Detach()
@@ -135,6 +155,14 @@ void BuiltPassData::Detach()
     delete m_vertexBuffer;
     delete m_pipeline;
     delete m_renderPass;
+}
+
+void BuiltPassData::UpdateUniformBuffers()
+{
+    if (m_vertUniformData && m_vertUniformData->m_dirty)
+    {
+
+    }
 }
 
 void BuiltPassData::Render(Device* device, const size_t swapIndex)

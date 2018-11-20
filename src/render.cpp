@@ -320,19 +320,121 @@ protected:
 class BloomPostProcess : public PostProcess
 {
 public:
+    BloomPostProcess()
+    {
+        for (size_t pass = 0; pass < num_BlurPass; ++pass)
+        {
+            m_blurVertUB[pass].Init(&m_blurVertCB[pass], sizeof(m_blurVertCB[pass]));
+            m_blurFragUB[pass].Init(&m_blurFragCB[pass], sizeof(m_blurFragCB[pass]));
+        }
+    }
+
+protected:
     const char* GatherPassData(const TemplateData& templateData, std::vector<PassData>& passDatas)
     {
-        PassData reduce(templateData);
-        reduce.m_inputs.push_back("source");
-        reduce.m_output = "reduce";
-        reduce.m_vertShaderName = "CopyVertex.hlsl";
-        reduce.m_fragShaderName = "CopyPixel.hlsl";
-        reduce.m_width /= 2;
-        reduce.m_height /= 2;
-        reduce.m_isOutput = true;
-        passDatas.push_back(reduce);
-        return "reduce";
+        const int downScale = 4;
+        m_width  = templateData.m_width  / downScale;
+        m_height = templateData.m_height / downScale;
+
+        {
+            PassData reduce(templateData);
+            reduce.m_inputs.push_back("source");
+            reduce.m_output = "reduce";
+            reduce.m_vertShaderName = "CopyVertex.hlsl";
+            reduce.m_fragShaderName = "CopyPixel.hlsl";
+            reduce.m_width = m_width;
+            reduce.m_height = m_height;
+            passDatas.push_back(reduce);
+        }
+
+        {
+            PassData hBlur(templateData);
+            hBlur.m_inputs.push_back("reduce");
+            hBlur.m_output = "hblur";
+            hBlur.m_vertShaderName = "BlurVertex.hlsl";
+            hBlur.m_fragShaderName = "BlurPixel.hlsl";
+            hBlur.m_width = m_width;
+            hBlur.m_height = m_height;
+            hBlur.m_vertUniformData = &m_blurVertUB[BlurPass_H];
+            hBlur.m_fragUniformData = &m_blurFragUB[BlurPass_H];
+            passDatas.push_back(hBlur);
+        }
+
+        {
+            PassData vBlur(templateData);
+            vBlur.m_inputs.push_back("hblur");
+            vBlur.m_output = "vblur";
+            vBlur.m_vertShaderName = "BlurVertex.hlsl";
+            vBlur.m_fragShaderName = "BlurPixel.hlsl";
+            vBlur.m_width = m_width;
+            vBlur.m_height = m_height;
+            vBlur.m_vertUniformData = &m_blurVertUB[BlurPass_V];
+            vBlur.m_fragUniformData = &m_blurFragUB[BlurPass_V];
+            passDatas.push_back(vBlur);
+        }
+
+        {
+            PassData resolve(templateData);
+            resolve.m_inputs.push_back("vblur");
+            resolve.m_output = "source"; // TODO: should really write to "source" (and resolve alias)
+            resolve.m_vertShaderName = "CopyVertex.hlsl";
+            resolve.m_fragShaderName = "CopyPixel.hlsl";
+            resolve.m_width = m_width;
+            resolve.m_height = m_height;
+            resolve.m_isOutput = true;
+            resolve.m_loadOp = RenderPassSetup::LoadOp_Load;
+            resolve.m_blendMode = BlendMode_Add;
+            passDatas.push_back(resolve);
+        }
+
+        return "bloom";
     }
+
+    void Update()
+    {
+        // this uses output width (per original shader), you'd think it should use input width?
+        m_blurVertCB[BlurPass_H].m_pixelSize.x = 1.0f * (1.0f / m_width);
+        m_blurVertCB[BlurPass_H].m_pixelSize.y = 0.0f * (1.0f / m_height);
+        m_blurFragCB[BlurPass_H].m_multiplier = 1.0f;
+
+        m_blurVertCB[BlurPass_V].m_pixelSize.x = 0.0f * (1.0f / m_width);
+        m_blurVertCB[BlurPass_V].m_pixelSize.y = 1.0f * (1.0f / m_height);
+        m_blurFragCB[BlurPass_V].m_multiplier = 0.35f; // TODO: tweakable
+
+        // TODO: probably caller should call us once when it gathers samples to
+        for (size_t pass = 0; pass < num_BlurPass; ++pass)
+        {
+            m_blurVertUB[pass].m_dirty = true;
+            m_blurFragUB[pass].m_dirty = true;
+        }
+    }
+
+    struct BlurVertConstantBuffer
+    {
+        DirectX::XMFLOAT2   m_pixelSize;
+    };
+
+    struct BlurFragConstantBuffer
+    {
+        float               m_multiplier;
+    };
+    
+    enum BlurPass
+    {
+        BlurPass_H,
+        BlurPass_V,
+
+        num_BlurPass
+    };
+
+    BlurVertConstantBuffer m_blurVertCB[num_BlurPass];
+    BlurFragConstantBuffer m_blurFragCB[num_BlurPass];
+
+    UniformData m_blurVertUB[num_BlurPass];
+    UniformData m_blurFragUB[num_BlurPass];
+
+    unsigned int m_width;
+    unsigned int m_height;
 };
 
 int APIENTRY wWinMain(_In_ HINSTANCE hInstance,

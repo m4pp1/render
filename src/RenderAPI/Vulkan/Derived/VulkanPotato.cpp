@@ -49,7 +49,7 @@ void VulkanPotato::Attached(LogicalDevice* logicalDevice, const SwapChain& swapC
 {
     bool hasPostProcess = m_postProcessStack->HasItems();
 
-    m_renderPass->Attach(logicalDevice, swapChain, gVulkan.m_swapChain.GetExtent(), (m_isMain && !hasPostProcess), nullptr);
+    m_renderPass->Attach(logicalDevice, swapChain, gVulkan.m_swapChain.GetExtent(), (m_isMain && !hasPostProcess), nullptr, nullptr);
 
     m_postProcessStack->Attach(m_renderPass, swapChain, m_isMain);
 

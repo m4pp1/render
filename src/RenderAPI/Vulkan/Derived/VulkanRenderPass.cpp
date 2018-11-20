@@ -123,7 +123,7 @@ void VulkanRenderPass::End(CommandBuffer* commandBuffer)
     gVulkan.MarkerEnd();
 }
 
-void VulkanRenderPass::Attach(LogicalDevice* logicalDevice, const SwapChain& swapChain, const VkExtent2D& extent, const bool isFinal, RenderPass* inputPass)
+void VulkanRenderPass::Attach(LogicalDevice* logicalDevice, const SwapChain& swapChain, const VkExtent2D& extent, const bool isFinal, RenderPass* inputPass, RenderPass* refOutputPass)
 {
     RenderPassSetup fullRenderPassSetup(m_renderPassSetup);
     fullRenderPassSetup.m_inputPass = inputPass;
@@ -132,7 +132,7 @@ void VulkanRenderPass::Attach(LogicalDevice* logicalDevice, const SwapChain& swa
 
     m_attachedExtent = extent;
 
-    AttachTextures(logicalDevice, swapChain, extent, isFinal);
+    AttachTextures(logicalDevice, swapChain, extent, isFinal, refOutputPass);
 
     for(int swapIndex = 0; swapIndex < swapChain.GetNum(); ++swapIndex)
     {
@@ -186,16 +186,32 @@ void VulkanRenderPass::Detach(LogicalDevice* logicalDevice)
     m_attached = false;
 }
 
-void VulkanRenderPass::AttachTextures(LogicalDevice* logicalDevice, const SwapChain& swapChain, const VkExtent2D& extent, const bool isFinal)
+void VulkanRenderPass::AttachTextures(LogicalDevice* logicalDevice, const SwapChain& swapChain, const VkExtent2D& extent, const bool isFinal, RenderPass* refOutputPass)
 {
-    if (m_depthStencil)
-    {
+    if (refOutputPass != nullptr)
+        m_depthStencil = (VulkanTexture*)refOutputPass->m_depthStencilTexture;
+    else if (m_depthStencil)
         m_depthStencil->CreateDepthBuffer(extent.width, extent.height);
-    }
 
     m_targetsSwapChain = isFinal;
 
-    if (m_targetsSwapChain)
+    if (refOutputPass != nullptr)
+    {
+        for (int swapIndex = 0; swapIndex < swapChain.GetNum(); ++swapIndex)
+        {
+            SwapIndexTextureSet& swapIndexTextures = m_swapIndexTextureSets[swapIndex];
+
+            for (int targetIndex = 0; targetIndex < swapIndexTextures.m_targetTextures.size(); ++targetIndex)
+            {
+                VulkanTexture* targetTexture = (VulkanTexture*)(swapIndexTextures.m_targetTextures[targetIndex]);
+                VulkanTexture* refTexture = (VulkanTexture*)refOutputPass->m_swapIndexTextureSets[swapIndex].m_targetTextures[targetIndex];
+
+                targetTexture->m_image = refTexture->m_image;
+                targetTexture->m_imageView = refTexture->m_imageView;
+            }
+        }
+    }
+    else if (m_targetsSwapChain)
     {
         const std::vector<VkImage>& swapChainImages = swapChain.GetSwapChainImages();
 
@@ -273,7 +289,7 @@ VkRenderPass VulkanRenderPass::FindOrCreateRenderPass(const RenderPassSetup& ren
         #ifdef USE_INPUTS_AS_FRAME_BUFFER_ATTACHMENTS
         imageLayout = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL;
         #else
-        imageLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
+        imageLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL; // we might want to read from textures we wrote to
         #endif
     }
 
@@ -335,7 +351,12 @@ VkRenderPass VulkanRenderPass::FindOrCreateRenderPass(const RenderPassSetup& ren
     colorAttachment.samples = VK_SAMPLE_COUNT_1_BIT; // no multisample
 
     // colour and depth
-    colorAttachment.loadOp = VK_ATTACHMENT_LOAD_OP_CLEAR; // clear values on load (can likely avoid on some passes)
+    switch (renderPassSetup.m_loadOp)
+    {
+    case RenderPassSetup::LoadOp_Load:      colorAttachment.loadOp = VK_ATTACHMENT_LOAD_OP_LOAD; break;
+    case RenderPassSetup::LoadOp_Clear:     colorAttachment.loadOp = VK_ATTACHMENT_LOAD_OP_CLEAR; break;
+    case RenderPassSetup::LoadOp_DontCare:  colorAttachment.loadOp = VK_ATTACHMENT_LOAD_OP_DONT_CARE; break;
+    }
     colorAttachment.storeOp = VK_ATTACHMENT_STORE_OP_STORE; // ?
 
     // TODO: stencil

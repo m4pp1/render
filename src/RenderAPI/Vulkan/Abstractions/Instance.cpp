@@ -150,8 +150,12 @@ VKAPI_ATTR VkBool32 VKAPI_CALL Instance::DebugCallback(
 	void* pUserData)
 {
 	const char* text = pCallbackData->pMessage;
-	OutputDebugStringA(pCallbackData->pMessage);
-	OutputDebugStringA("\n");
+	Log("%s\n", pCallbackData->pMessage);
+    for (size_t i = 0; i < pCallbackData->objectCount; ++i)
+    {
+        VkDebugUtilsObjectNameInfoEXT* ext = &pCallbackData->pObjects[i];
+        Log("0x%x: %s\n", ext->objectHandle, ext->pObjectName);
+    }
 
 	if (EnableValidationLayers)
 	{

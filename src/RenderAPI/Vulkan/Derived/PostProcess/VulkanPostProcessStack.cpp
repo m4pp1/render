@@ -46,6 +46,9 @@ void VulkanPostProcessStack::Attach(VulkanRenderPass* prevPass, const SwapChain&
 {
     int currentPassIndex = -1;
 
+    for (PostProcess* postProcess : m_postProcess)
+        postProcess->Update();
+
     for (size_t i = 0; i < m_builtPassDatas.size(); ++i)
     {
         BuiltPassData& builtPassData = m_builtPassDatas[i];
@@ -62,12 +65,27 @@ void VulkanPostProcessStack::Attach(VulkanRenderPass* prevPass, const SwapChain&
             if (!strcmp(inputName, "source"))
                 inputPass = prevPass;
             else
-                inputPass = Find(inputName, i)->m_renderPass;
+            {
+                BuiltPassData* inputBuiltPassData = Find(inputName, i);
+                assertm(inputBuiltPassData, "pass not found before us");
+                inputPass = inputBuiltPassData->m_renderPass;
+            }
 
             builtPassData.m_renderPassInputs.push_back(inputPass);
         }
 
-        builtPassData.Attach(gVulkan.g_device, swapChain, isFinal);
+        VulkanRenderPass* outputPass = nullptr;
+        /*TODO:
+        if (!strcmp(builtPassData.m_passData.m_output, "source"))
+            outputPass = prevPass;
+        else
+        {
+            BuiltPassData* outputBuiltPassData = Find(builtPassData.m_passData.m_output, i);
+            if (outputBuiltPassData)
+                outputPass = outputBuiltPassData->m_renderPass;
+        }*/
+
+        builtPassData.Attach(gVulkan.g_device, swapChain, outputPass, isFinal);
 
         if (builtPassData.m_passData.m_isOutput)
             prevPass = builtPassData.m_renderPass;
@@ -92,6 +110,5 @@ BuiltPassData* VulkanPostProcessStack::Find(const char* name, size_t abortIndex)
         if (m_builtPassDatas[index].m_targetName == name)
             return &m_builtPassDatas[index];
 
-    assertm(false, "pass not found before us");
     return nullptr;
 }
