@@ -55,6 +55,7 @@ public:
             , m_fragShaderName(nullptr)
             , m_vertUniformData(nullptr)
             , m_fragUniformData(nullptr)
+            , m_isOutput(false)
             , m_blendMode(BlendMode_None)
             , m_loadOp(RenderPassSetup::LoadOp_DontCare)
         {

@@ -75,7 +75,7 @@ void VulkanPostProcessStack::Attach(VulkanRenderPass* prevPass, const SwapChain&
         }
 
         VulkanRenderPass* outputPass = nullptr;
-        /*TODO:
+        
         if (!strcmp(builtPassData.m_passData.m_output, "source"))
             outputPass = prevPass;
         else
@@ -83,7 +83,7 @@ void VulkanPostProcessStack::Attach(VulkanRenderPass* prevPass, const SwapChain&
             BuiltPassData* outputBuiltPassData = Find(builtPassData.m_passData.m_output, i);
             if (outputBuiltPassData)
                 outputPass = outputBuiltPassData->m_renderPass;
-        }*/
+        }
 
         builtPassData.Attach(gVulkan.g_device, swapChain, outputPass, isFinal);
 

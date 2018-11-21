@@ -26,6 +26,7 @@ protected:
     virtual void Detached(LogicalDevice* logicalDevice);
 
 private:
+    std::string m_name;
     VulkanRenderPass* m_renderPass;
     VulkanPostProcessStack* m_postProcessStack;
     bool m_isMain;

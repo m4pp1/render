@@ -141,6 +141,16 @@ void Vulkan::UnregisterAttachable(VulkanAttachable* attachable)
 void Vulkan::Attach()
 {
     m_swapChain.InitSwapChain(); // on first call, we will have already done this, so it's a reattach too
+
+    // really: this isn't the best place to do this
+    int swapIndex = 0;
+    for (VkImage image : m_swapChain.GetSwapChainImages())
+    {
+        char name[256];
+        sprintf_s(name, "swap%d", swapIndex++);
+        SetObjectName(VK_DEBUG_REPORT_OBJECT_TYPE_IMAGE_EXT, (uint64_t)image, name);
+    }
+
     for (VulkanAttachable* attachable : m_attachables)
         attachable->Attached(&m_logicalDevice, m_swapChain);
 
@@ -564,6 +574,9 @@ void Vulkan::MarkerEnd()
 //
 //
 
+typedef std::map<uint64_t, std::string> ObjectHandleToName;
+ObjectHandleToName gObjectName[VK_DEBUG_REPORT_OBJECT_TYPE_END_RANGE_EXT + 1];
+
 void Vulkan::SetObjectName(VkDebugReportObjectTypeEXT objectType, uint64_t object, const char* name)
 {
     VkDebugMarkerObjectNameInfoEXT marker = { VK_STRUCTURE_TYPE_DEBUG_MARKER_OBJECT_NAME_INFO_EXT };
@@ -571,6 +584,8 @@ void Vulkan::SetObjectName(VkDebugReportObjectTypeEXT objectType, uint64_t objec
     marker.object = object;
     marker.pObjectName = name;
     m_setObjectNameFunc(m_logicalDevice.GetDevice(), &marker);
+
+    gObjectName[objectType][object] = name;
 }
 
 //

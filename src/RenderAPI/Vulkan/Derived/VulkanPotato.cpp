@@ -4,12 +4,16 @@
 #include "RenderAPI/Vulkan/Derived/PostProcess/VulkanPostProcessStack.h"
 #include "RenderAPI/Base/Pass/PostProcess.h"
 #include "RenderAPI/Vulkan/Vulkan.h"
+#include "System/Log.h"
 
 VulkanPotato::VulkanPotato(const ResourceName& name, const bool isMain)
-    : m_isMain(isMain)
+    : m_name(name.m_text)
+    , m_isMain(isMain)
     , m_attached(false)
 {
     RenderPassSetup passSetup;
+    //if (isMain)
+    //    passSetup.m_transitionOutputToRead = true; // HACK! we know bloom's next reference to this texture is a read
     m_renderPass = VulkanRenderPass::CreateRenderPass(name, passSetup);
 
     gVulkan.RegisterAttachable(this);
@@ -34,6 +38,8 @@ void VulkanPotato::AddPostProcess(PostProcess* postProcess)
 
 void VulkanPotato::Begin()
 {
+    Log("Begin potato: %s\n", m_name.c_str());
+
     m_renderPass->Begin(gVulkan.m_acquiredImageIndex, gVulkan.m_swapChain.GetExtent(), gVulkan.m_currCommandBuffer);
 }
 

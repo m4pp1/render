@@ -4,6 +4,7 @@
 #include "RenderAPI/Vulkan/Abstractions/LogicalDevice.h"
 #include "RenderAPI/Vulkan/Abstractions/SwapChain.h"
 #include "RenderAPI/Device.h"
+#include "System/Log.h"
 
 // i think this is something only relevant to subpasses (which i'm not using at time of writing)
 // and it requires input size matches output size, which isn't workable in all cases
@@ -125,6 +126,38 @@ void VulkanRenderPass::End(CommandBuffer* commandBuffer)
 
 void VulkanRenderPass::Attach(LogicalDevice* logicalDevice, const SwapChain& swapChain, const VkExtent2D& extent, const bool isFinal, RenderPass* inputPass, RenderPass* refOutputPass)
 {
+#if 1
+    Log("Pass %s\n", m_name.c_str());
+
+    if (inputPass)
+    {
+        VulkanRenderPass* deviceInputPass = (VulkanRenderPass*)inputPass;
+        VulkanTexture* inputTexture = (VulkanTexture*)(deviceInputPass->GetTargetTextures(0).m_targetTextures[0]);
+        Log("- input: %x:%s \n", inputTexture->m_image.vkImage, inputTexture->GetName().c_str());
+    }
+    else
+        Log("- input: none\n");
+
+    if (refOutputPass)
+    {
+        VulkanRenderPass* deviceRefOutputPass = (VulkanRenderPass*)refOutputPass;
+        VulkanTexture* outputTexture = (VulkanTexture*)(deviceRefOutputPass->GetTargetTextures(0).m_targetTextures[0]);
+        Log("- output: %x:%s (refOutput)\n", outputTexture->m_image.vkImage, outputTexture->GetName().c_str());
+    }
+    else if (isFinal)
+        Log("- output: swap\n");
+    else
+    {
+        VulkanTexture* outputTexture = (VulkanTexture*)(GetTargetTextures(0).m_targetTextures[0]);
+        Log("- output: %x:%s (generated)\n", outputTexture->m_image.vkImage, outputTexture->GetName().c_str());
+    }
+
+    if (m_renderPassSetup.m_transitionOutputToRead)
+        Log("- transition: SHADER_READ_ONLY_OPTIMAL\n");
+    else
+        Log("- transition: COLOR_ATTACHMENT_OPTIMAL\n");
+#endif
+
     RenderPassSetup fullRenderPassSetup(m_renderPassSetup);
     fullRenderPassSetup.m_inputPass = inputPass;
     fullRenderPassSetup.m_finalPass = isFinal;
@@ -270,10 +303,12 @@ void VulkanRenderPass::DetachTextures(LogicalDevice* logicalDevice)
 
 VkRenderPass VulkanRenderPass::FindOrCreateRenderPass(const RenderPassSetup& renderPassSetup, const SwapChain& swapChain)
 {
+#if 0
     // already exists?
     for (const SetupToPass& old : s_setupToPass)
         if (old.m_setup.Matches(renderPassSetup))
             return old.m_vkRenderPass;
+#endif
 
     // no, so create it
     VulkanRenderPass* deviceRenderPass = (VulkanRenderPass*)renderPassSetup.m_inputPass;
@@ -284,12 +319,18 @@ VkRenderPass VulkanRenderPass::FindOrCreateRenderPass(const RenderPassSetup& ren
         // layout to automatically transition to when the render pass finishes (present, as we'll present it to swap chain afterwards)
         imageLayout = VK_IMAGE_LAYOUT_PRESENT_SRC_KHR;
     }
+    else if (renderPassSetup.m_transitionOutputToRead)
+    {
+        // if you know the next reference to this output will be a read
+        imageLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
+    }
     else
     {
         #ifdef USE_INPUTS_AS_FRAME_BUFFER_ATTACHMENTS
         imageLayout = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL;
         #else
-        imageLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL; // we might want to read from textures we wrote to
+        // if you know the next reference to this output will be a write
+        imageLayout = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL;
         #endif
     }
 
@@ -363,7 +404,10 @@ VkRenderPass VulkanRenderPass::FindOrCreateRenderPass(const RenderPassSetup& ren
     colorAttachment.stencilLoadOp = VK_ATTACHMENT_LOAD_OP_DONT_CARE;
     colorAttachment.stencilStoreOp = VK_ATTACHMENT_STORE_OP_DONT_CARE;
 
-    colorAttachment.initialLayout = VK_IMAGE_LAYOUT_UNDEFINED; // layout the image will have before the render pass begins (undefined, as we clear it)
+    if (renderPassSetup.m_loadOp == RenderPassSetup::LoadOp_Load)
+        colorAttachment.initialLayout = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL;
+    else
+        colorAttachment.initialLayout = VK_IMAGE_LAYOUT_UNDEFINED; // layout the image will have before the render pass begins (undefined, as we clear it)
     colorAttachment.finalLayout = imageLayout;
 
 #ifdef USE_INPUTS_AS_FRAME_BUFFER_ATTACHMENTS

@@ -149,12 +149,23 @@ VKAPI_ATTR VkBool32 VKAPI_CALL Instance::DebugCallback(
 	const VkDebugUtilsMessengerCallbackDataEXT* pCallbackData,
 	void* pUserData)
 {
-	const char* text = pCallbackData->pMessage;
-	Log("%s\n", pCallbackData->pMessage);
-    for (size_t i = 0; i < pCallbackData->objectCount; ++i)
+    const char* text = pCallbackData->pMessage;
+
+    if (messageSeverity & (VK_DEBUG_UTILS_MESSAGE_SEVERITY_WARNING_BIT_EXT | VK_DEBUG_UTILS_MESSAGE_SEVERITY_ERROR_BIT_EXT))
     {
-        VkDebugUtilsObjectNameInfoEXT* ext = &pCallbackData->pObjects[i];
-        Log("0x%x: %s\n", ext->objectHandle, ext->pObjectName);
+        Log("%s\n", pCallbackData->pMessage);
+        for (size_t i = 0; i < pCallbackData->objectCount; ++i)
+        {
+            VkDebugUtilsObjectNameInfoEXT* ext = &pCallbackData->pObjects[i];
+            Log("0x%x: %s\n", ext->objectHandle, ext->pObjectName);
+        }
+        /* parse fails
+        int image;
+        if (sscanf_s(pCallbackData->pMessage, "image 0x%x", &image) == 1)
+        {
+        extern std::map<uint64_t, std::string> gObjectName[VK_DEBUG_REPORT_OBJECT_TYPE_END_RANGE_EXT + 1];
+        Log("0x%x: %s\n", image, gObjectName[VK_DEBUG_REPORT_OBJECT_TYPE_IMAGE_EXT][image].c_str());
+        }*/
     }
 
 	if (EnableValidationLayers)

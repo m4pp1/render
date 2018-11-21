@@ -137,6 +137,13 @@ x move PostProcess::m_renderPass to accessor, probably it would be GetFirstRende
 then
 - deal with multiple inputs
 - actually test it with something non-trivial
+and then
+- TODO: in VulkanPostProcessStack, fix for output reuse (and sampling?)
+- finish VulkanRenderPass for refOutput pass, this is going to double-free
+- sampling mode
+- BuiltPassData::UpdateUniformBuffers() impl
+then
+
 
 command buffer updates
 - buffers should be being updated with vkCmdUpdateBuffer() 

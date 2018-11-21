@@ -7,6 +7,7 @@
 #include "RenderAPI/Base/State/PipelineState.h"
 #include "RenderAPI/Base/Material/MaterialSetup.h"
 #include "RenderAPI/Vulkan/Derived/VulkanRenderPass.h"
+#include "RenderAPI/Vulkan/Derived/VulkanTexture.h"
 #include "RenderAPI/Core/Manager/MaterialManager.h"
 #include "RenderAPI/Device.h"
 
@@ -167,6 +168,18 @@ void BuiltPassData::UpdateUniformBuffers()
 
 void BuiltPassData::Render(Device* device, const size_t swapIndex)
 {
+    // TODO: if it's a refOutput pass, transition the image from READ_ONLY_OPTIMAL to COLOR_ATTACHMENT_OPTIMAL
+    if (!strcmp(m_passName, "bloom3"))
+    {
+        VulkanTexture* target = (VulkanTexture*)(m_renderPass->GetTargetTextures(swapIndex).m_targetTextures[0]);
+        target->m_image.TransitionImageLayout(
+            gVulkan.m_currCommandBuffer->Get(),
+            1, target->m_image.m_format,
+            VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,
+            VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL,
+            VK_IMAGE_ASPECT_COLOR_BIT);
+    }
+
     device->BeginPass(m_renderPass);
 
     device->SetPipelineState(m_pipeline);

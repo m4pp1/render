@@ -36,11 +36,8 @@ void VulkanTexture::Create(const Image& image, int layerCount, VkImageAspectFlag
         m_imageView.vkImageView = nullptr;
     else
         m_imageView.Init(gVulkan.GetVkDevice(), m_image.vkImage, vkImageViewType, image.m_format, aspectMask, layerCount);
-}
 
-void VulkanTexture::CreateImageView(const VkImageViewType imageViewType, const VkImageAspectFlags aspectMask, const int layerCount)
-{
-    m_imageView.Init(gVulkan.GetVkDevice(), m_image.vkImage, imageViewType, m_image.m_format, aspectMask, layerCount);
+    UpdateName();
 }
 
 void VulkanTexture::CreateRenderTarget(const unsigned int width, const unsigned int height, DeviceRenderTargetFormat format)
@@ -96,6 +93,12 @@ VulkanTexture::~VulkanTexture()
 
     if (m_image.vkImage)
         m_image.Done(&gVulkan.m_logicalDevice);
+}
+
+void VulkanTexture::UpdateName()
+{
+    gVulkan.SetObjectName(VK_DEBUG_REPORT_OBJECT_TYPE_IMAGE_EXT, (uint64_t)m_image.vkImage, m_name.c_str());
+    gVulkan.SetObjectName(VK_DEBUG_REPORT_OBJECT_TYPE_IMAGE_VIEW_EXT, (uint64_t)m_imageView.vkImageView, m_name.c_str());
 }
 
 // - if this is being done frequently, you may want to cache the staging buffer

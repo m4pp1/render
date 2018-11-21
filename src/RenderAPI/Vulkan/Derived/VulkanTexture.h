@@ -17,12 +17,13 @@ public:
     void Create(const Image& image, int layerCount, VkImageAspectFlags aspectMask, bool isExclusivelyStagingTexture);
     void CreateRenderTarget(const unsigned int width, const unsigned int height, DeviceRenderTargetFormat format);
     void CreateDepthBuffer(const unsigned int width, const unsigned int height);
-    void CreateImageView(const VkImageViewType imageViewType, const VkImageAspectFlags aspectMask, const int layerCount); // protected
 
     void* MapRead(LogicalDevice* logicalDevice, CommandBuffer* commandBuffer, Queue* queue, UINT* rowPitch, UINT* depthPitch);
     void Unmap(LogicalDevice* logicalDevice);
 
     static void Copy(VulkanTexture* deviceSrcTexture, VulkanTexture* deviceDstTexture);
+
+    void UpdateName();
 
     void InternalResize(int newWidth, int newHeight)
     {

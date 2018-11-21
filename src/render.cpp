@@ -379,8 +379,8 @@ protected:
             resolve.m_output = "source"; // TODO: should really write to "source" (and resolve alias)
             resolve.m_vertShaderName = "CopyVertex.hlsl";
             resolve.m_fragShaderName = "CopyPixel.hlsl";
-            resolve.m_width = m_width;
-            resolve.m_height = m_height;
+            //resolve.m_width = m_width;
+            //resolve.m_height = m_height;
             resolve.m_isOutput = true;
             resolve.m_loadOp = RenderPassSetup::LoadOp_Load;
             resolve.m_blendMode = BlendMode_Add;
