@@ -20,6 +20,7 @@ struct RenderPassSetup
         , m_depthStencil(true)
         , m_inputPass(nullptr)
         , m_transitionOutputToRead(true) // next operation on texture we are writing to is a read (generally going to be the case)
+        , m_transitionInputToWrite(false) // otherwise will leave it as read
         , m_finalPass(false)
         , m_loadOp(LoadOp_DontCare)
     {
@@ -33,7 +34,8 @@ struct RenderPassSetup
             (m_inputPass != nullptr) == (other.m_inputPass != nullptr) &&
             m_finalPass == other.m_finalPass &&
             m_loadOp == other.m_loadOp &&
-            m_transitionOutputToRead == other.m_transitionOutputToRead;
+            m_transitionOutputToRead == other.m_transitionOutputToRead &&
+            m_transitionInputToWrite == other.m_transitionInputToWrite;
     }
 
     int         m_numTarget;
@@ -42,6 +44,7 @@ struct RenderPassSetup
     bool        m_finalPass;
     LoadOp      m_loadOp;
     bool        m_transitionOutputToRead;
+    bool        m_transitionInputToWrite;
     // TODO: const RenderTargetFormat renderTargetFormat, probably per target
 };
 

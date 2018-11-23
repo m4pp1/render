@@ -143,6 +143,10 @@ and then
 - sampling mode
 - BuiltPassData::UpdateUniformBuffers() impl
 then
+- fix shutdown (weird reuse)
+- remove bloom3 hardcode and figure out how best to do this
+- move debugs to defines
+- restore code in VulkanRenderPass::FindOrCreateRenderPass() i #if'd out
 
 
 command buffer updates

@@ -14,7 +14,7 @@ class VulkanTexture;
 class VulkanRenderPass : public RenderPass
 {
 public:
-    static VulkanRenderPass* CreateRenderPass(const ResourceName& debugName, const RenderPassSetup& renderPassSetup);
+    static VulkanRenderPass* CreateRenderPass(const ResourceName& debugName, const RenderPassSetup& renderPassSetup, VkExtent2D* overrideExtent);
 
     VulkanRenderPass(
         const std::vector<SwapIndexTextureSet>& swapIndexTextures, Texture* depthStencilTexture,

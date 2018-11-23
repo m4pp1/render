@@ -98,8 +98,10 @@ void BuiltPassData::Attach(Device* device, const SwapChain& swapChain, VulkanRen
     char name[256];
     sprintf_s(name, "%s-%s", m_passName, m_passData.m_output);
 
+    VkExtent2D extent = { m_passData.m_width, m_passData.m_height };
+
     // TODO: somehow get (optional) 'outputPass' textures into this and prevent Attach() overwriting them
-    m_renderPass = VulkanRenderPass::CreateRenderPass(ResourceName(name), renderPassSetup);
+    m_renderPass = VulkanRenderPass::CreateRenderPass(ResourceName(name), renderPassSetup, &extent);
 
     // for now, just use the first input
     // TODO: process inputs properly, currently RenderPass::Attach() only takes one input
@@ -140,7 +142,6 @@ void BuiltPassData::Attach(Device* device, const SwapChain& swapChain, VulkanRen
 
     // attach
 
-    VkExtent2D extent = { m_passData.m_width, m_passData.m_height };
     m_renderPass->Attach(&gVulkan.m_logicalDevice, swapChain, extent, isFinal, inputPass, forcedOutputPass);
 }
 

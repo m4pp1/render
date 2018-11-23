@@ -6,7 +6,7 @@ RenderPass* Device::s_mainPass = nullptr;
 
 RenderPass* Device::CreateRenderPass(const ResourceName& debugName, const RenderPassSetup& renderPassSetup)
 {
-    return VulkanRenderPass::CreateRenderPass(debugName, renderPassSetup);
+    return VulkanRenderPass::CreateRenderPass(debugName, renderPassSetup, nullptr);
 }
 
 void Device::BeginPass(RenderPass* renderPass)

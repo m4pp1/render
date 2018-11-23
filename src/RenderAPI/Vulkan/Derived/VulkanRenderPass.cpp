@@ -8,17 +8,20 @@
 
 // i think this is something only relevant to subpasses (which i'm not using at time of writing)
 // and it requires input size matches output size, which isn't workable in all cases
-//#define USE_INPUTS_AS_FRAME_BUFFER_ATTACHMENTS
+#define USE_INPUTS_AS_FRAME_BUFFER_ATTACHMENTS
 
 std::vector<VulkanRenderPass::SetupToPass>  VulkanRenderPass::s_setupToPass;
 std::vector<VulkanRenderPass*>              VulkanRenderPass::s_allRenderPass;
 bool                                        VulkanRenderPass::s_attached = false;
 VkRenderPass                                VulkanRenderPass::s_vkRenderPass = nullptr;
 
-VulkanRenderPass* VulkanRenderPass::CreateRenderPass(const ResourceName& debugName, const RenderPassSetup& renderPassSetup)
+VulkanRenderPass* VulkanRenderPass::CreateRenderPass(const ResourceName& debugName, const RenderPassSetup& renderPassSetup, VkExtent2D* overrideExtent)
 {
     SwapChain& swapChain = gVulkan.m_swapChain;
-    VkExtent2D extent = swapChain.GetExtent(); // TODO: allow override this
+    VkExtent2D extent = swapChain.GetExtent();
+
+    if (overrideExtent)
+        extent = *overrideExtent;
 
     std::vector<SwapIndexTextureSet> swapIndexTextureSets;
     Texture* depthStencilTexture = nullptr;
@@ -158,9 +161,20 @@ void VulkanRenderPass::Attach(LogicalDevice* logicalDevice, const SwapChain& swa
         Log("- transition: COLOR_ATTACHMENT_OPTIMAL\n");
 #endif
 
+    // actual rule is: inputs cannot be smaller than output
+    bool sizesMatch = true;
+    if (inputPass)
+    {
+        for (Texture* input : inputPass->m_swapIndexTextureSets[0].m_targetTextures)
+            if (input->GetWidth() != extent.width || input->GetHeight() != extent.height)
+                sizesMatch = false;
+    }
+
     RenderPassSetup fullRenderPassSetup(m_renderPassSetup);
-    fullRenderPassSetup.m_inputPass = inputPass;
+    fullRenderPassSetup.m_inputPass = sizesMatch ? inputPass : nullptr;
     fullRenderPassSetup.m_finalPass = isFinal;
+    //if (!strcmp(m_name.c_str(), "bloom0-reduce")) // HACK_MOVED
+    //    fullRenderPassSetup.m_transitionInputToWrite = true;
     m_vkRenderPass = FindOrCreateRenderPass(fullRenderPassSetup, swapChain);
 
     m_attachedExtent = extent;
@@ -183,11 +197,11 @@ void VulkanRenderPass::Attach(LogicalDevice* logicalDevice, const SwapChain& swa
             attachments.push_back(m_depthStencil->GetVkImageView());
 
         #ifdef USE_INPUTS_AS_FRAME_BUFFER_ATTACHMENTS
-        if (inputPass)
+        if (inputPass && sizesMatch)
         {
-            for (Texture* target : inputPass->m_swapIndexTextureSets[swapIndex].m_targetTextures)
+            for (Texture* input : inputPass->m_swapIndexTextureSets[swapIndex].m_targetTextures)
             {
-                VulkanTexture* deviceTarget = (VulkanTexture*)target;
+                VulkanTexture* deviceTarget = (VulkanTexture*)input;
                 attachments.push_back(deviceTarget->m_imageView.vkImageView);
             }
         }
@@ -313,24 +327,24 @@ VkRenderPass VulkanRenderPass::FindOrCreateRenderPass(const RenderPassSetup& ren
     // no, so create it
     VulkanRenderPass* deviceRenderPass = (VulkanRenderPass*)renderPassSetup.m_inputPass;
 
-    VkImageLayout imageLayout;
+    VkImageLayout attachmentFinalLayout;
     if (renderPassSetup.m_finalPass)
     {
         // layout to automatically transition to when the render pass finishes (present, as we'll present it to swap chain afterwards)
-        imageLayout = VK_IMAGE_LAYOUT_PRESENT_SRC_KHR;
+        attachmentFinalLayout = VK_IMAGE_LAYOUT_PRESENT_SRC_KHR;
     }
     else if (renderPassSetup.m_transitionOutputToRead)
     {
         // if you know the next reference to this output will be a read
-        imageLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
+        attachmentFinalLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
     }
     else
     {
         #ifdef USE_INPUTS_AS_FRAME_BUFFER_ATTACHMENTS
-        imageLayout = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL;
+        attachmentFinalLayout = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL;
         #else
         // if you know the next reference to this output will be a write
-        imageLayout = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL;
+        attachmentFinalLayout = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL;
         #endif
     }
 
@@ -408,7 +422,7 @@ VkRenderPass VulkanRenderPass::FindOrCreateRenderPass(const RenderPassSetup& ren
         colorAttachment.initialLayout = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL;
     else
         colorAttachment.initialLayout = VK_IMAGE_LAYOUT_UNDEFINED; // layout the image will have before the render pass begins (undefined, as we clear it)
-    colorAttachment.finalLayout = imageLayout;
+    colorAttachment.finalLayout = attachmentFinalLayout;
 
 #ifdef USE_INPUTS_AS_FRAME_BUFFER_ATTACHMENTS
     VkAttachmentDescription inputAttachment = {};
@@ -421,8 +435,8 @@ VkRenderPass VulkanRenderPass::FindOrCreateRenderPass(const RenderPassSetup& ren
         inputAttachment.storeOp = VK_ATTACHMENT_STORE_OP_DONT_CARE;
         inputAttachment.stencilLoadOp = VK_ATTACHMENT_LOAD_OP_DONT_CARE;
         inputAttachment.stencilStoreOp = VK_ATTACHMENT_STORE_OP_DONT_CARE;
-        inputAttachment.initialLayout = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL;
-        inputAttachment.finalLayout = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL;
+        inputAttachment.initialLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;//VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL;
+        inputAttachment.finalLayout = renderPassSetup.m_transitionInputToWrite ? VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL  : VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
     }
 #endif
 

@@ -14,7 +14,7 @@ VulkanPotato::VulkanPotato(const ResourceName& name, const bool isMain)
     RenderPassSetup passSetup;
     //if (isMain)
     //    passSetup.m_transitionOutputToRead = true; // HACK! we know bloom's next reference to this texture is a read
-    m_renderPass = VulkanRenderPass::CreateRenderPass(name, passSetup);
+    m_renderPass = VulkanRenderPass::CreateRenderPass(name, passSetup, nullptr);
 
     gVulkan.RegisterAttachable(this);
 
