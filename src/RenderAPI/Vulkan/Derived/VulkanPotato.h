@@ -8,6 +8,7 @@ class Device;
 class PostProcess;
 class VulkanRenderPass;
 class VulkanPostProcessStack;
+struct Pass;
 
 class VulkanPotato : public Potato, public VulkanAttachable
 {
@@ -27,8 +28,8 @@ protected:
 
 private:
     std::string m_name;
-    VulkanRenderPass* m_renderPass;
     VulkanPostProcessStack* m_postProcessStack;
+    Pass* m_mainPass;
     bool m_isMain;
     bool m_attached;
 };

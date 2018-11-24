@@ -1,4 +1,5 @@
-// RenderPass holds: the VkRenderPass, a DepthStencil texture, ImageView[]s
+// has Attach scope
+// purely internal now
 
 #pragma once
 #include "stdafx.h"
@@ -14,25 +15,28 @@ class VulkanTexture;
 class VulkanRenderPass : public RenderPass
 {
 public:
-    static VulkanRenderPass* CreateRenderPass(const ResourceName& debugName, const RenderPassSetup& renderPassSetup, VkExtent2D* overrideExtent);
-
     VulkanRenderPass(
-        const std::vector<SwapIndexTextureSet>& swapIndexTextures, Texture* depthStencilTexture,
-        const SwapChain& swapChain,
-        const ResourceName& debugName,
-        const RenderPassSetup& renderPassSetup);
-
+        const RenderPassSetup& renderPassSetup,
+        const SwapChain& swapChain);
     ~VulkanRenderPass();
-
-    void Attach(LogicalDevice* logicalDevice, const SwapChain& swapChain, const VkExtent2D& extent, const bool isFinal, RenderPass* inputPass, RenderPass* refOutputPass);
-    void Detach(LogicalDevice* logicalDevice);
-    static void StaticDestroyVkRenderPasses();
 
     void Begin(uint32_t swapIndex, const VkExtent2D& extent, CommandBuffer* commandBuffer);
     void End(CommandBuffer* commandBuffer);
-    
+
     static VkRenderPass StaticGetVkRenderPass() { assert(s_vkRenderPass); return s_vkRenderPass; }
 
+private:
+    VkRenderPass CreateRenderPass(const RenderPassSetup& renderPassSetup, const SwapChain& swapChain);
+
+    const RenderPassSetup       m_renderPassSetup;
+    std::string                 m_name;
+    std::vector<VkFramebuffer>  m_vkFramebuffers;
+    VkRenderPass                m_vkRenderPass;
+
+#if 0
+    void Attach(LogicalDevice* logicalDevice, const SwapChain& swapChain, const VkExtent2D& extent, const bool isFinal, RenderPass* inputPass, RenderPass* refOutputPass);
+    void Detach(LogicalDevice* logicalDevice);
+    static void StaticDestroyVkRenderPasses();
 private:
     void AttachTextures(LogicalDevice* logicalDevice, const SwapChain& swapChain, const VkExtent2D& extent, const bool isFinal, RenderPass* refOutputPass);
     void DetachTextures(LogicalDevice* logicalDevice);
@@ -50,8 +54,10 @@ protected:
     static std::vector<VulkanRenderPass*> s_allRenderPass;
     static std::vector<SetupToPass> s_setupToPass;
     static bool s_attached;
+#endif
     static VkRenderPass s_vkRenderPass;
 
+#if 0
     // persistent data
     RenderPassSetup             m_renderPassSetup;
     std::string                 m_name;
@@ -64,4 +70,5 @@ protected:
     VulkanTexture*			    m_depthStencil;
     VkRenderPass                m_vkRenderPass;
     bool                        m_targetsSwapChain;
+#endif
 };

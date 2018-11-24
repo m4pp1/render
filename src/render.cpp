@@ -303,15 +303,15 @@ public:
 class CopyPostProcess : public PostProcess
 {
 protected:
-    const char* GatherPassData(const TemplateData& templateData, std::vector<PassData>& passDatas)
+    const char* GatherPassSetups(const TemplateData& templateData, std::vector<PassSetup>& passSetups)
     {
-        PassData passData(templateData);
-        passData.m_inputs.push_back("source");
-        passData.m_output = "copyTarget";
-        passData.m_vertShaderName = "CopyVertex.hlsl";
-        passData.m_fragShaderName = "CopyPixel.hlsl";
-        passData.m_isOutput = true;
-        passDatas.push_back(passData);
+        PassSetup passSetup(templateData, "copy");
+        passSetup.m_inputs.push_back("source");
+        passSetup.m_outputs.push_back("copyTarget");
+        passSetup.m_vertShaderName = "CopyVertex.hlsl";
+        passSetup.m_fragShaderName = "CopyPixel.hlsl";
+        passSetup.m_isResult = true;
+        passSetups.push_back(passSetup);
 
         return "copy";
     }
@@ -330,61 +330,60 @@ public:
     }
 
 protected:
-    const char* GatherPassData(const TemplateData& templateData, std::vector<PassData>& passDatas)
+    const char* GatherPassSetups(const TemplateData& templateData, std::vector<PassSetup>& passSetups)
     {
         const int downScale = 4;
         m_width  = templateData.m_width  / downScale;
         m_height = templateData.m_height / downScale;
 
         {
-            PassData reduce(templateData);
+            PassSetup reduce(templateData, "reduce");
             reduce.m_inputs.push_back("source");
-            reduce.m_output = "reduce";
+            reduce.m_outputs.push_back("reduce");
             reduce.m_vertShaderName = "CopyVertex.hlsl";
             reduce.m_fragShaderName = "CopyPixel.hlsl";
             reduce.m_width = m_width;
             reduce.m_height = m_height;
-            passDatas.push_back(reduce);
+            passSetups.push_back(reduce);
         }
 
         {
-            PassData hBlur(templateData);
+            PassSetup hBlur(templateData, "hblur");
             hBlur.m_inputs.push_back("reduce");
-            hBlur.m_output = "hblur";
+            hBlur.m_outputs.push_back("hblur");
             hBlur.m_vertShaderName = "BlurVertex.hlsl";
             hBlur.m_fragShaderName = "BlurPixel.hlsl";
             hBlur.m_width = m_width;
             hBlur.m_height = m_height;
             hBlur.m_vertUniformData = &m_blurVertUB[BlurPass_H];
             hBlur.m_fragUniformData = &m_blurFragUB[BlurPass_H];
-            passDatas.push_back(hBlur);
+            passSetups.push_back(hBlur);
         }
 
         {
-            PassData vBlur(templateData);
+            PassSetup vBlur(templateData, "vblur");
             vBlur.m_inputs.push_back("hblur");
-            vBlur.m_output = "vblur";
+            vBlur.m_outputs.push_back("vblur");
             vBlur.m_vertShaderName = "BlurVertex.hlsl";
             vBlur.m_fragShaderName = "BlurPixel.hlsl";
             vBlur.m_width = m_width;
             vBlur.m_height = m_height;
             vBlur.m_vertUniformData = &m_blurVertUB[BlurPass_V];
             vBlur.m_fragUniformData = &m_blurFragUB[BlurPass_V];
-            passDatas.push_back(vBlur);
+            passSetups.push_back(vBlur);
         }
 
         {
-            PassData resolve(templateData);
+            PassSetup resolve(templateData, "add");
             resolve.m_inputs.push_back("vblur");
-            resolve.m_output = "source"; // TODO: should really write to "source" (and resolve alias)
+            resolve.m_outputs.push_back("source");
             resolve.m_vertShaderName = "CopyVertex.hlsl";
             resolve.m_fragShaderName = "CopyPixel.hlsl";
             //resolve.m_width = m_width;
             //resolve.m_height = m_height;
-            resolve.m_isOutput = true;
-            resolve.m_loadOp = RenderPassSetup::LoadOp_Load;
+            resolve.m_isResult = true;
             resolve.m_blendMode = BlendMode_Add;
-            passDatas.push_back(resolve);
+            passSetups.push_back(resolve);
         }
 
         return "bloom";

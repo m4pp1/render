@@ -6,19 +6,35 @@
 #include "RenderAPI/Vulkan/Vulkan.h"
 #include "System/Log.h"
 
+class DummyPostProcess : public PostProcess
+{
+public:
+    DummyPostProcess()
+    {
+    }
+
+protected:
+    const char* GatherPassSetups(const TemplateData& templateData, std::vector<PassSetup>& passSetups)
+    {
+        PostProcess::PassSetup mainPassSetup(templateData, "render");
+        mainPassSetup.m_outputs.push_back("scene_colour");
+        mainPassSetup.m_isResult = true;
+        mainPassSetup.m_isMainPass = true;
+        passSetups.push_back(mainPassSetup);
+
+        return "main";
+    }
+};
+
 VulkanPotato::VulkanPotato(const ResourceName& name, const bool isMain)
     : m_name(name.m_text)
+    , m_postProcessStack(new VulkanPostProcessStack)
     , m_isMain(isMain)
     , m_attached(false)
 {
-    RenderPassSetup passSetup;
-    //if (isMain)
-    //    passSetup.m_transitionOutputToRead = true; // HACK! we know bloom's next reference to this texture is a read
-    m_renderPass = VulkanRenderPass::CreateRenderPass(name, passSetup, nullptr);
+    m_postProcessStack->Setup_AddPostProcess(new DummyPostProcess);
 
-    gVulkan.RegisterAttachable(this);
-
-    m_postProcessStack = new VulkanPostProcessStack;
+    gVulkan.RegisterAttachable(this); // TODO: this is surely long past being useful, we register VulkanPotatos
 }
 
 VulkanPotato::~VulkanPotato()
@@ -26,47 +42,40 @@ VulkanPotato::~VulkanPotato()
     delete m_postProcessStack;
 
     gVulkan.UnregisterAttachable(this);
-
-    delete m_renderPass;
 }
 
 void VulkanPotato::AddPostProcess(PostProcess* postProcess)
 {
     assert(!m_attached);
-    m_postProcessStack->Add(postProcess);
-}
-
-void VulkanPotato::Begin()
-{
-    Log("Begin potato: %s\n", m_name.c_str());
-
-    m_renderPass->Begin(gVulkan.m_acquiredImageIndex, gVulkan.m_swapChain.GetExtent(), gVulkan.m_currCommandBuffer);
-}
-
-void VulkanPotato::PostProcessAndEnd()
-{
-    // End() first, assumption being that no PostProces can work from the main render pass (which is incorrect)
-    m_renderPass->End(gVulkan.m_currCommandBuffer);
-
-    m_postProcessStack->Render(gVulkan.g_device, gVulkan.m_acquiredImageIndex);
+    m_postProcessStack->Setup_AddPostProcess(postProcess);
 }
 
 void VulkanPotato::Attached(LogicalDevice* logicalDevice, const SwapChain& swapChain)
 {
-    bool hasPostProcess = m_postProcessStack->HasItems();
-
-    m_renderPass->Attach(logicalDevice, swapChain, gVulkan.m_swapChain.GetExtent(), (m_isMain && !hasPostProcess), nullptr, nullptr);
-
-    m_postProcessStack->Attach(m_renderPass, swapChain, m_isMain);
+    m_mainPass = m_postProcessStack->Attach(swapChain, m_isMain);
 
     m_attached = true;
 }
 
 void VulkanPotato::Detached(LogicalDevice* logicalDevice)
 {
-    m_renderPass->Detach(logicalDevice);
-
     m_postProcessStack->Detach();
 
     m_attached = false;
 }
+
+void VulkanPotato::Begin()
+{
+    Log("Begin potato: %s\n", m_name.c_str());
+
+    m_mainPass->Begin(gVulkan.g_device);//m_mainPass->Begin(gVulkan.m_acquiredImageIndex, gVulkan.m_swapChain.GetExtent(), gVulkan.m_currCommandBuffer);
+}
+
+void VulkanPotato::PostProcessAndEnd()
+{
+    // End() first, assumption being that no PostProces can work from the main render pass (which is incorrect)
+    m_mainPass->End(gVulkan.g_device);//m_mainPass->End(gVulkan.m_currCommandBuffer);
+
+    m_postProcessStack->Render(gVulkan.g_device, gVulkan.m_acquiredImageIndex);
+}
+

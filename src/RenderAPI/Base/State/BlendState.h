@@ -1,6 +1,17 @@
 #pragma once
 #include "stdafx.h"
 
+// isn't used here, but it logically belongs here
+// TODO: use it
+enum BlendMode
+{
+    BlendMode_None,
+    BlendMode_Add,
+    BlendMode_Alpha,
+
+    num_BlendMode
+};
+
 // needs a bit more ;)
 class BlendStateSetup
 {

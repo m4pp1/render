@@ -1,8 +1,10 @@
 #include "stdafx.h"
 #include "RenderAPI/Vulkan/Derived/PostProcess/VulkanPostProcessStack.h"
+#include "RenderAPI/Vulkan/Derived/VulkanTexture.h"
+#include "RenderAPI/Vulkan/Vulkan.h"
+#include "RenderAPI/Device.h"
 
 VulkanPostProcessStack::VulkanPostProcessStack()
-    : m_nextPostProcessIndex(0)
 {
 }
 
@@ -10,105 +12,302 @@ VulkanPostProcessStack::~VulkanPostProcessStack()
 {
     for (PostProcess* postProcess : m_postProcess)
         delete postProcess;
+
+    for (Attachment* attachment : m_attachments)
+    {
+        for (Texture* texture : attachment->m_textures)
+        {
+            VulkanTexture* deviceTexture = (VulkanTexture*)texture;
+            
+            if (attachment->m_isPresent)
+                deviceTexture->m_image.vkImage = nullptr;
+
+            delete texture;
+        }
+        delete attachment;
+    }
+
+    for (Pass* pass : m_passes)
+        delete pass;
 }
 
-void VulkanPostProcessStack::Add(PostProcess* postProcess)
+Pass* VulkanPostProcessStack::Attach(const SwapChain& swapChain, const bool isMainPass)
+{
+    Pass* sourcePass = nullptr;
+    for (PostProcess* postProcess : m_postProcess)
+    {
+        postProcess->Update();
+
+        sourcePass = Attach_AddPostProcess(postProcess, sourcePass);
+    }
+
+    Attach_SetPresentFlags(isMainPass);
+    Attach_SetTransitionToWriteFlags();
+    Attach_CreateRenderTargets();
+    Attach_CreateRenderPasses();
+
+    return m_passes[0];
+}
+
+Pass* VulkanPostProcessStack::Attach_AddPostProcess(PostProcess* postProcess, Pass* sourcePass)
 {
     VkExtent2D extent = gVulkan.m_swapChain.GetExtent();
     PostProcess::TemplateData templateData;
     templateData.m_width = extent.width;
     templateData.m_height = extent.height;
 
-    std::vector<PostProcess::PassData> passDatas;
-    const char* name = postProcess->GatherPassData(templateData, passDatas);
+    std::vector<PostProcess::PassSetup> passSetups;
+    const char* effectName = postProcess->GatherPassSetups(templateData, passSetups);
 
-    int i = 0;
-    bool foundOutput = false;
-    for (const PostProcess::PassData& passData : passDatas)
+    Pass* lastOutputPass = sourcePass;
+    bool isNewEffect = true;
+    size_t numResult = 0;
+    for (const PostProcess::PassSetup& passSetup : passSetups)
     {
-        if (passData.m_isOutput)
-            foundOutput = true;
+        Pass* pass = Attach_AddPassSetup(passSetup, lastOutputPass, isNewEffect);
+        
+        if (passSetup.m_isResult)
+        {
+            numResult++;
+            lastOutputPass = pass;
+        }
 
-        char fullName[256];
-        sprintf_s(fullName, "%s%d", name, i++);
-
-        BuiltPassData builtPassData(passData, fullName);
-        builtPassData.m_postProcessIndex = m_nextPostProcessIndex;
-        m_builtPassDatas.push_back(builtPassData);
+        isNewEffect = false;
     }
+    assertm(numResult == 1, "PostProcess did not have exactly one PassSetup with m_isResult set");
 
-    m_nextPostProcessIndex++;
-
-    m_postProcess.push_back(postProcess);
+    return lastOutputPass;
 }
 
-void VulkanPostProcessStack::Attach(VulkanRenderPass* prevPass, const SwapChain& swapChain, const bool isMainPass)
+Pass* VulkanPostProcessStack::Attach_AddPassSetup(const PostProcess::PassSetup& passSetup, Pass* sourcePass, const bool isNewEffect)
 {
-    int currentPassIndex = -1;
+    Pass* pass = new Pass(passSetup);
 
-    for (PostProcess* postProcess : m_postProcess)
-        postProcess->Update();
+    if (isNewEffect)
+        pass->m_flags |= Pass::Flag_IsNewEffect;
 
-    for (size_t i = 0; i < m_builtPassDatas.size(); ++i)
+    if (passSetup.m_isMainPass)
+        pass->m_flags |= Pass::Flag_IsMainPass;
+
+    for (const char* outputName : passSetup.m_outputs)
     {
-        BuiltPassData& builtPassData = m_builtPassDatas[i];
-        bool isFinal = isMainPass && (i == m_builtPassDatas.size() - 1);
-
-        bool isNewPass = (builtPassData.m_postProcessIndex != currentPassIndex);
-        currentPassIndex = builtPassData.m_postProcessIndex;
-
-        builtPassData.m_renderPassInputs.clear();
-        for (const char* inputName : builtPassData.m_passData.m_inputs)
+        Attachment* attachment = Attach_FindAttachmentByName(outputName, sourcePass);
+        bool isFirstReference = false;
+        if (!attachment)
         {
-            VulkanRenderPass* inputPass;
+            attachment = new Attachment(outputName);
+            attachment->m_width = passSetup.m_width;
+            attachment->m_height = passSetup.m_height;
 
-            if (!strcmp(inputName, "source"))
-                inputPass = prevPass;
-            else
+            m_attachments.push_back(attachment);
+            isFirstReference = true;
+        }
+
+        AttachmentRef attachmentRef(attachment);
+
+        if (isFirstReference)
+            attachmentRef.m_flags |= AttachmentRef::Flag_IsFirstReference;
+
+        if (passSetup.m_isResult)
+        {
+            attachmentRef.m_flags |= AttachmentRef::Flag_IsResult;
+            pass->m_flags |= Pass::Flag_IsResult;
+        }
+
+        pass->m_outputs.push_back(attachmentRef);
+    }
+
+    for (const char* inputName : passSetup.m_inputs)
+    {
+        Attachment* attachment = Attach_FindAttachmentByName(inputName, sourcePass);
+        assert(attachment);
+
+        AttachmentRef attachmentRef(attachment);
+        pass->m_inputs.push_back(attachmentRef);
+    }
+
+    m_passes.push_back(pass);
+    return pass;
+}
+
+Attachment* VulkanPostProcessStack::Attach_FindAttachmentByName(const char* findAttachmentName, Pass* sourcePass)
+{
+    if (!strcmp(findAttachmentName, "source"))
+    {
+        assert(sourcePass->m_outputs.size() == 1);
+        return sourcePass->m_outputs[0].m_attachment;
+    }
+
+    for (Pass* pass : m_passes)
+        for (AttachmentRef& attachmentRef : pass->m_outputs)
+            if (attachmentRef.m_attachment->m_name == findAttachmentName)
+                return attachmentRef.m_attachment;
+
+    return nullptr;
+}
+
+size_t VulkanPostProcessStack::Attach_FindAttachmentIndex(const Attachment* findAttachment) const
+{
+    size_t index = 0;
+    for (const Attachment* attachment : m_attachments)
+    {
+        if (attachment == findAttachment)
+            return index;
+
+        index++;
+    }
+    
+    assert(false);
+    return -1;
+}
+
+void VulkanPostProcessStack::Attach_SetPresentFlags(const bool isMainPass)
+{
+    if (isMainPass)
+    {
+        Pass* lastPass = nullptr;
+        for (Pass* pass : m_passes)
+            if (pass->m_flags & Pass::Flag_IsResult)
+                lastPass = pass;
+
+        assert(lastPass);
+        lastPass->m_flags |= Pass::Flag_IsPresent;
+
+        for (AttachmentRef& attachmentRef : lastPass->m_outputs)
+            attachmentRef.m_attachment->m_isPresent = true;
+    }
+}
+
+void VulkanPostProcessStack::Attach_SetTransitionToWriteFlags()
+{
+    struct AttachmentState
+    {
+        enum State { None, Read, Write };
+
+        AttachmentState()
+            : m_state(None)
+            , m_attachmentRef(nullptr)
+        {
+        }
+
+        State           m_state;
+        AttachmentRef*  m_attachmentRef;
+    };
+    std::vector<AttachmentState> attachmentStates;
+    attachmentStates.resize(m_passes.size());
+
+    for (Pass* pass : m_passes)
+    {
+        for (AttachmentRef& output : pass->m_outputs)
+        {
+            size_t attachmentIndex = Attach_FindAttachmentIndex(output.m_attachment);
+            AttachmentState& lastState = attachmentStates[attachmentIndex];
+
+            switch (lastState.m_state)
             {
-                BuiltPassData* inputBuiltPassData = Find(inputName, i);
-                assertm(inputBuiltPassData, "pass not found before us");
-                inputPass = inputBuiltPassData->m_renderPass;
+            case AttachmentState::None:
+            case AttachmentState::Write:
+                break;
+            case AttachmentState::Read:
+                lastState.m_attachmentRef->m_flags |= AttachmentRef::Flag_TransitionToWrite;
+                break;
             }
 
-            builtPassData.m_renderPassInputs.push_back(inputPass);
+            lastState.m_state = AttachmentState::Read; // we'll transition all outputs to read by default
+            lastState.m_attachmentRef = &output;
         }
 
-        VulkanRenderPass* outputPass = nullptr;
-        
-        if (!strcmp(builtPassData.m_passData.m_output, "source"))
-            outputPass = prevPass;
-        else
+        for (AttachmentRef& input : pass->m_inputs)
         {
-            BuiltPassData* outputBuiltPassData = Find(builtPassData.m_passData.m_output, i);
-            if (outputBuiltPassData)
-                outputPass = outputBuiltPassData->m_renderPass;
+            size_t attachmentIndex = Attach_FindAttachmentIndex(input.m_attachment);
+            AttachmentState& lastState = attachmentStates[attachmentIndex];
+
+            lastState.m_state = AttachmentState::Read;
+            lastState.m_attachmentRef = &input;
+        }
+    }
+}
+
+void VulkanPostProcessStack::Attach_SetCanBindAsInputFlags()
+{
+    for (Pass* pass : m_passes)
+    {
+        Texture* firstOutput = pass->m_outputs[0].m_attachment->m_textures[0];
+
+        for (const AttachmentRef& attachmentRef : pass->m_outputs)
+        {
+            const Attachment* attachment = attachmentRef.m_attachment;
+
+            assert(
+                attachment->m_textures[0]->GetWidth() == firstOutput->GetWidth() &&
+                attachment->m_textures[0]->GetHeight() == firstOutput->GetHeight());
         }
 
-        builtPassData.Attach(gVulkan.g_device, swapChain, outputPass, isFinal);
+        for (AttachmentRef& attachmentRef : pass->m_inputs)
+        {
+            const Attachment* attachment = attachmentRef.m_attachment;
 
-        if (builtPassData.m_passData.m_isOutput)
-            prevPass = builtPassData.m_renderPass;
+            if (attachment->m_textures[0]->GetWidth() == firstOutput->GetWidth() &&
+                attachment->m_textures[0]->GetHeight() == firstOutput->GetHeight())
+            {
+                attachmentRef.m_flags |= AttachmentRef::Flag_CanBindAsInput;
+            }
+        }
     }
+}
+
+void VulkanPostProcessStack::Attach_CreateRenderTargets()
+{
+    const SwapChain& swapChain = gVulkan.m_swapChain;
+    const std::vector<VkImage>& swapChainImages = swapChain.GetSwapChainImages();
+    LogicalDevice* logicalDevice = &gVulkan.m_logicalDevice;
+
+    for (Attachment* attachment : m_attachments)
+    {
+        attachment->m_textures.resize(swapChainImages.size());
+
+        for (size_t swapIndex = 0; swapIndex < swapChainImages.size(); ++swapIndex)
+        {
+            VulkanTexture* deviceTexture = (VulkanTexture*)gVulkan.g_device->CreateRenderTarget(
+                attachment->m_name,
+                attachment->m_width,
+                attachment->m_height,
+                DeviceRenderTargetFormat_BackBufferCompatible);
+
+            // bit weird, but simplest way of doing it
+            if (attachment->m_isPresent)
+            {
+                deviceTexture->InternalClear(logicalDevice, true);
+
+                VkImage vkImage = swapChainImages[swapIndex];
+
+                deviceTexture->m_image.vkImage = vkImage;
+                deviceTexture->m_imageView.Init(logicalDevice->GetDevice(), vkImage, VK_IMAGE_VIEW_TYPE_2D, swapChain.GetFormat(), VK_IMAGE_ASPECT_COLOR_BIT, 1);
+            }
+
+            attachment->m_textures[swapIndex] = deviceTexture;
+        }
+    }
+}
+
+void VulkanPostProcessStack::Attach_CreateRenderPasses()
+{
+    for (Pass* pass : m_passes)
+        pass->Attach(gVulkan.g_device, gVulkan.m_swapChain);
 }
 
 void VulkanPostProcessStack::Detach()
 {
-    for (BuiltPassData& builtPassData : m_builtPassDatas)
-        builtPassData.Detach();
+    for (Pass* pass : m_passes)
+        pass->Detach();
 }
 
 void VulkanPostProcessStack::Render(Device* device, const size_t swapIndex)
 {
-    for (BuiltPassData& builtPassData : m_builtPassDatas)
-        builtPassData.Render(device, swapIndex);
-}
-
-BuiltPassData* VulkanPostProcessStack::Find(const char* name, size_t abortIndex)
-{
-    for (size_t index = 0; index < abortIndex; ++index)
-        if (m_builtPassDatas[index].m_targetName == name)
-            return &m_builtPassDatas[index];
-
-    return nullptr;
+    for (Pass* pass : m_passes)
+    {
+        pass->Begin(device);
+        pass->Render(device, swapIndex);
+        pass->End(device);
+    }
 }

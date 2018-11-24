@@ -1,5 +1,6 @@
 #pragma once
 #include "stdafx.h"
+#include "RenderAPI/Base/State/BlendState.h"
 
 class Texture;
 class RenderPass;
@@ -15,17 +16,33 @@ struct RenderPassSetup
         num_LoadOp
     };
 
-    RenderPassSetup()
-        : m_numTarget(1)
+    struct Base
+    {
+        std::string             m_name;
+        bool                    m_transitionToWrite;
+    };
+
+    struct Input : public Base
+    {
+        std::vector<Texture*>   m_swapTextures; // TODO_MERGE_RENDER_TARGET_SWAP_CHAIN
+        bool                    m_canBindAsInput;
+    };
+
+    struct Output : public Base
+    {
+        std::vector<Texture*>   m_renderTargetSwapTextures; // TODO_MERGE_RENDER_TARGET_SWAP_CHAIN
+        LoadOp                  m_loadOp;
+        BlendMode               m_blendMode;
+        bool                    m_isPresent;
+    };
+
+    RenderPassSetup(const char* name)
+        : m_name(name)
         , m_depthStencil(true)
-        , m_inputPass(nullptr)
-        , m_transitionOutputToRead(true) // next operation on texture we are writing to is a read (generally going to be the case)
-        , m_transitionInputToWrite(false) // otherwise will leave it as read
-        , m_finalPass(false)
-        , m_loadOp(LoadOp_DontCare)
     {
     }
 
+    /* TODO: come back to this
     bool Matches(const RenderPassSetup& other) const
     {
         return
@@ -36,18 +53,25 @@ struct RenderPassSetup
             m_loadOp == other.m_loadOp &&
             m_transitionOutputToRead == other.m_transitionOutputToRead &&
             m_transitionInputToWrite == other.m_transitionInputToWrite;
-    }
+    }*/
 
-    int         m_numTarget;
-    bool        m_depthStencil;
-    RenderPass* m_inputPass;
-    bool        m_finalPass;
-    LoadOp      m_loadOp;
-    bool        m_transitionOutputToRead;
-    bool        m_transitionInputToWrite;
-    // TODO: const RenderTargetFormat renderTargetFormat, probably per target
+    std::string                 m_name;
+    std::vector<Input>          m_inputs;
+    std::vector<Output>         m_outputs;
+    bool                        m_depthStencil; // TODO: i think depth stencil should probably be an output
 };
 
+#if 1 // just gutting the interface for now, i think this becomes largely internal
+class RenderPass
+{
+public:
+    virtual ~RenderPass() {}
+
+protected:
+    RenderPass() {}
+    RenderPass(const RenderPass&);
+};
+#else
 // TODO: really swapindex stuff should not have leaked into here
 class RenderPass
 {
@@ -77,3 +101,4 @@ protected:
     std::vector<SwapIndexTextureSet> m_swapIndexTextureSets;
     Texture* m_depthStencilTexture;
 };
+#endif

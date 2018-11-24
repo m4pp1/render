@@ -4,7 +4,7 @@
 
 #pragma once
 #include "stdafx.h"
-#include "RenderAPI/Base/Pass/RenderPass.h" // for LoadOp, could fwd as 'enum'?
+#include "RenderAPI/Base/State/BlendState.h"
 
 class Device;
 class RenderPass;
@@ -35,46 +35,37 @@ public:
         unsigned int                m_height;
     };
 
-    enum BlendMode
-    {
-        BlendMode_None,
-        BlendMode_Add,
-        BlendMode_Alpha,
-        
-        num_BlendMode
-    };
-
-    struct PassData
+    struct PassSetup
     {
         // probably a helper ctor is more useful
-        PassData(const TemplateData& templateData)
-            : m_width(templateData.m_width)
+        PassSetup(const TemplateData& templateData, const char* name)
+            : m_name(name)
+            , m_width(templateData.m_width)
             , m_height(templateData.m_height)
-            , m_output(nullptr)
             , m_vertShaderName(nullptr)
             , m_fragShaderName(nullptr)
             , m_vertUniformData(nullptr)
             , m_fragUniformData(nullptr)
-            , m_isOutput(false)
+            , m_isResult(false)
             , m_blendMode(BlendMode_None)
-            , m_loadOp(RenderPassSetup::LoadOp_DontCare)
+            , m_isMainPass(false)
         {
         }
 
+        const char*                 m_name;
         std::vector<const char*>    m_inputs;
-        const char*                 m_output;
+        std::vector<const char*>    m_outputs;
         const char*                 m_vertShaderName;
         const char*                 m_fragShaderName;
         UniformData*                m_vertUniformData;
         UniformData*                m_fragUniformData;
-        bool                        m_isOutput;
+        bool                        m_isResult;         // a PostProcess contains a number of PassSetups, only one will be the result (ie. input of next PostProcess). i guess: must be single output
         unsigned int                m_width;
         unsigned int                m_height;
         BlendMode                   m_blendMode;
-        RenderPassSetup::LoadOp     m_loadOp;
-        // TODO: blendMode
+        bool                        m_isMainPass; // is the main pass for this Potato
     };
 
     virtual void Update() {}
-    virtual const char* GatherPassData(const TemplateData& templateData, std::vector<PassData>& passDatas) = 0;
+    virtual const char* GatherPassSetups(const TemplateData& templateData, std::vector<PassSetup>& passSetups) = 0;
 };

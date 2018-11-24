@@ -16,6 +16,7 @@ void Device::AddPostProcess(Potato* potato, PostProcess* postProcess)
     devicePotato->AddPostProcess(postProcess);
 }
 
+/* nuking for now, may never return TODO:
 void Device::AttachRenderPass(RenderPass* renderPass, const bool isFinal, RenderPass* inputPass)
 {
     VulkanRenderPass* deviceRenderPass = (VulkanRenderPass*)renderPass;
@@ -29,7 +30,7 @@ void Device::DetachRenderPass(RenderPass* renderPass)
     VulkanRenderPass* deviceRenderPass = (VulkanRenderPass*)renderPass;
 
     deviceRenderPass->Detach(&gVulkan.m_logicalDevice);
-}
+}*/
 
 void Device::BeginPotato(Potato* potato)
 {

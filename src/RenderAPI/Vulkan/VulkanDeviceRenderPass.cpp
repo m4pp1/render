@@ -4,6 +4,7 @@
 
 RenderPass* Device::s_mainPass = nullptr;
 
+/* nuking for now, may never return (Potato has superceded this)
 RenderPass* Device::CreateRenderPass(const ResourceName& debugName, const RenderPassSetup& renderPassSetup)
 {
     return VulkanRenderPass::CreateRenderPass(debugName, renderPassSetup, nullptr);
@@ -22,3 +23,4 @@ void Device::EndPass(RenderPass* renderPass)
 
     deviceRenderPass->End(gVulkan.m_currCommandBuffer);
 }
+*/

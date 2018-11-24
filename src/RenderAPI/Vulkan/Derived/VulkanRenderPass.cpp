@@ -6,6 +6,69 @@
 #include "RenderAPI/Device.h"
 #include "System/Log.h"
 
+VkRenderPass VulkanRenderPass::s_vkRenderPass = nullptr;
+
+VulkanRenderPass::VulkanRenderPass(
+    const RenderPassSetup& renderPassSetup,
+    const SwapChain& swapChain)
+    : m_renderPassSetup(renderPassSetup)
+    , m_name(renderPassSetup.m_name)
+{
+    m_vkRenderPass = CreateRenderPass(renderPassSetup, swapChain);
+
+    Texture* firstOutput = renderPassSetup.m_outputs[0].m_renderTargetSwapTextures[0];
+    VkExtent2D extent = { firstOutput->GetWidth(), firstOutput->GetHeight() };
+
+    m_vkFramebuffers.resize(swapChain.GetNum());
+
+    for (size_t swapIndex = 0; swapIndex < swapChain.GetNum(); ++swapIndex)
+    {
+        // attachment order should match that in CreateRenderPass
+        std::vector<VkImageView> attachments;
+
+        for (const RenderPassSetup::Output output : renderPassSetup.m_outputs)
+        {
+            VulkanTexture* deviceTexture = (VulkanTexture*)output.m_renderTargetSwapTextures[swapIndex];
+
+            attachments.push_back(deviceTexture->m_imageView.vkImageView);
+        }
+
+        // TODO: depthStencil
+
+        for (const RenderPassSetup::Input& input : renderPassSetup.m_inputs)
+        {
+            if (input.m_canBindAsInput)
+            {
+                VulkanTexture* deviceTexture = (VulkanTexture*)input.m_swapTextures[swapIndex];
+
+                attachments.push_back(deviceTexture->m_imageView.vkImageView);
+            }
+        }
+
+        VkFramebufferCreateInfo framebufferInfo = {};
+        framebufferInfo.sType = VK_STRUCTURE_TYPE_FRAMEBUFFER_CREATE_INFO;
+        framebufferInfo.renderPass = m_vkRenderPass;
+        framebufferInfo.attachmentCount = (uint32_t)attachments.size();
+        framebufferInfo.pAttachments = attachments.data();
+        framebufferInfo.width  = extent.width;
+        framebufferInfo.height = extent.height;
+        framebufferInfo.layers = 1;
+
+        VK_CHECK(vkCreateFramebuffer(gVulkan.GetVkDevice(), &framebufferInfo, nullptr, &m_vkFramebuffers[swapIndex]));
+    }
+}
+
+VulkanRenderPass::~VulkanRenderPass()
+{
+    for (VkFramebuffer& vkFramebuffer : m_vkFramebuffers)
+        vkDestroyFramebuffer(gVulkan.GetVkDevice(), vkFramebuffer, nullptr);
+
+    vkDestroyRenderPass(gVulkan.GetVkDevice(), m_vkRenderPass, nullptr);
+}
+
+
+#if 0
+
 // i think this is something only relevant to subpasses (which i'm not using at time of writing)
 // and it requires input size matches output size, which isn't workable in all cases
 #define USE_INPUTS_AS_FRAME_BUFFER_ATTACHMENTS
@@ -13,7 +76,6 @@
 std::vector<VulkanRenderPass::SetupToPass>  VulkanRenderPass::s_setupToPass;
 std::vector<VulkanRenderPass*>              VulkanRenderPass::s_allRenderPass;
 bool                                        VulkanRenderPass::s_attached = false;
-VkRenderPass                                VulkanRenderPass::s_vkRenderPass = nullptr;
 
 VulkanRenderPass* VulkanRenderPass::CreateRenderPass(const ResourceName& debugName, const RenderPassSetup& renderPassSetup, VkExtent2D* overrideExtent)
 {
@@ -54,16 +116,14 @@ VulkanRenderPass* VulkanRenderPass::CreateRenderPass(const ResourceName& debugNa
 }
 
 VulkanRenderPass::VulkanRenderPass(
-    const std::vector<SwapIndexTextureSet>& swapIndexTextures, Texture* depthStencilTexture,
+    const RenderPassSetup& renderPassSetup,
     const SwapChain& swapChain,
-    const ResourceName& debugName,
-    const RenderPassSetup& renderPassSetup)
-    : RenderPass(swapIndexTextures, depthStencilTexture)
-    , m_renderPassSetup(renderPassSetup)
+    const ResourceName& debugName)
+    : m_renderPassSetup(renderPassSetup)
     , m_vkRenderPass(nullptr)
     , m_name(debugName.m_text)
     , m_vkFormat(swapChain.GetFormat()) // TODO: implement custom formats
-    , m_depthStencil((VulkanTexture*)depthStencilTexture)
+    //, m_depthStencil((VulkanTexture*)depthStencilTexture)
     , m_attached(false)
     , m_targetsSwapChain(false)
 {
@@ -88,6 +148,7 @@ void VulkanRenderPass::StaticDestroyVkRenderPasses()
 
     s_setupToPass.clear();
 }
+#endif
 
 void VulkanRenderPass::Begin(uint32_t swapIndex, const VkExtent2D& extent, CommandBuffer* commandBuffer)
 {
@@ -98,16 +159,18 @@ void VulkanRenderPass::Begin(uint32_t swapIndex, const VkExtent2D& extent, Comma
     VkRenderPassBeginInfo renderPassInfo = {};
     renderPassInfo.sType = VK_STRUCTURE_TYPE_RENDER_PASS_BEGIN_INFO;
     renderPassInfo.renderPass = m_vkRenderPass;
-    renderPassInfo.framebuffer = m_vkFrameBuffers[swapIndex];
+    renderPassInfo.framebuffer = m_vkFramebuffers[swapIndex];
 
+    Texture* firstOutput = m_renderPassSetup.m_outputs[0].m_renderTargetSwapTextures[0];
     renderPassInfo.renderArea.offset = { 0, 0 };
-    renderPassInfo.renderArea.extent = m_attachedExtent;
+    renderPassInfo.renderArea.extent.width  = firstOutput->GetWidth();
+    renderPassInfo.renderArea.extent.height = firstOutput->GetHeight();
 
     std::array<VkClearValue, 2> clearValues = {};
     clearValues[0].color = { Device::s_clearColour[0], Device::s_clearColour[1], Device::s_clearColour[2], Device::s_clearColour[3] };
     clearValues[1].depthStencil = { 1.0f, 0 };
 
-    renderPassInfo.clearValueCount = (uint32_t)(m_depthStencil ? clearValues.size() : 1);
+    renderPassInfo.clearValueCount = 1;//(uint32_t)(m_depthStencil ? clearValues.size() : 1); // TODO: depth stencil
     renderPassInfo.pClearValues = clearValues.data(); // values for VK_ATTACHMENT_LOAD_OP_CLEAR
 
     commandBuffer->BeginPass(renderPassInfo);
@@ -127,6 +190,7 @@ void VulkanRenderPass::End(CommandBuffer* commandBuffer)
     gVulkan.MarkerEnd();
 }
 
+#if 0
 void VulkanRenderPass::Attach(LogicalDevice* logicalDevice, const SwapChain& swapChain, const VkExtent2D& extent, const bool isFinal, RenderPass* inputPass, RenderPass* refOutputPass)
 {
 #if 1
@@ -314,8 +378,9 @@ void VulkanRenderPass::DetachTextures(LogicalDevice* logicalDevice)
     if (m_depthStencil)
         m_depthStencil->InternalClear(&gVulkan.m_logicalDevice, true);
 }
+#endif
 
-VkRenderPass VulkanRenderPass::FindOrCreateRenderPass(const RenderPassSetup& renderPassSetup, const SwapChain& swapChain)
+VkRenderPass VulkanRenderPass::CreateRenderPass(const RenderPassSetup& renderPassSetup, const SwapChain& swapChain)
 {
 #if 0
     // already exists?
@@ -325,34 +390,33 @@ VkRenderPass VulkanRenderPass::FindOrCreateRenderPass(const RenderPassSetup& ren
 #endif
 
     // no, so create it
-    VulkanRenderPass* deviceRenderPass = (VulkanRenderPass*)renderPassSetup.m_inputPass;
+    const RenderPassSetup::Output* singleOutput = &renderPassSetup.m_outputs[0]; // lazy shim for now
 
+    // layout to automatically transition to when the render pass finishes (present, as we'll present it to swap chain afterwards)
     VkImageLayout attachmentFinalLayout;
-    if (renderPassSetup.m_finalPass)
+    if (singleOutput->m_isPresent)
     {
-        // layout to automatically transition to when the render pass finishes (present, as we'll present it to swap chain afterwards)
         attachmentFinalLayout = VK_IMAGE_LAYOUT_PRESENT_SRC_KHR;
     }
-    else if (renderPassSetup.m_transitionOutputToRead)
+    else if (singleOutput->m_transitionToWrite)
     {
-        // if you know the next reference to this output will be a read
-        attachmentFinalLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
+        // assumption is 'next operation is write' is exceptional case
+        attachmentFinalLayout = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL;
     }
     else
     {
-        #ifdef USE_INPUTS_AS_FRAME_BUFFER_ATTACHMENTS
-        attachmentFinalLayout = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL;
-        #else
-        // if you know the next reference to this output will be a write
-        attachmentFinalLayout = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL;
-        #endif
+        // transition to read by default
+        attachmentFinalLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
     }
 
+    //
     // sub-passes
     // "subsequent rendering operations that depend on the contents of framebuffers in previous passes, for example a sequence of post-processing effects that are applied one after another.
     //  If you group these rendering operations into one render pass, then Vulkan is able to reorder the operations and conserve memory bandwidth for possibly better performance. 
     //  For our very first triangle, however, we'll stick to a single subpass."
     // sub-passes allow us to reuse the buffer and offer better performance than separate passes
+    //
+
     VkSubpassDescription subpass = {};
     subpass.pipelineBindPoint = VK_PIPELINE_BIND_POINT_GRAPHICS;
 
@@ -378,18 +442,27 @@ VkRenderPass VulkanRenderPass::FindOrCreateRenderPass(const RenderPassSetup& ren
         subpass.pDepthStencilAttachment = &depthAttachmentRef;
     }
 
-#ifdef USE_INPUTS_AS_FRAME_BUFFER_ATTACHMENTS
-    VkAttachmentReference inputAttachmentRef = {};
-    if (renderPassSetup.m_inputPass)
+    std::vector<VkAttachmentReference> inputAttachmentRefs;
+    for (const RenderPassSetup::Input& input : renderPassSetup.m_inputs)
     {
-        inputAttachmentRef.attachment = nextAttachmentIndex++;
-        inputAttachmentRef.layout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
-        subpass.pInputAttachments = &inputAttachmentRef;
-        subpass.inputAttachmentCount = 1;
-    }
-#endif
+        VkAttachmentReference inputAttachmentRef = {};
 
+        if (input.m_canBindAsInput)
+        {
+            inputAttachmentRef.attachment = nextAttachmentIndex++;
+            inputAttachmentRef.layout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
+
+            inputAttachmentRefs.push_back(inputAttachmentRef);
+        }
+    }
+
+    subpass.pInputAttachments = inputAttachmentRefs.data();
+    subpass.inputAttachmentCount = (uint32_t)inputAttachmentRefs.size();
+
+    //
     // subpass dependencies (ie. dependencies between subpasses)
+    //
+
     VkSubpassDependency dependency = {};
     dependency.srcSubpass = VK_SUBPASS_EXTERNAL; // dependency index (or magic value indicating implicit subpass before/after the render pass)
     dependency.dstSubpass = 0; // first sub-pass
@@ -400,13 +473,16 @@ VkRenderPass VulkanRenderPass::FindOrCreateRenderPass(const RenderPassSetup& ren
     dependency.dstStageMask = VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT; // operations which should wait on this. prevent transition happening until necessary
     dependency.dstAccessMask = VK_ACCESS_COLOR_ATTACHMENT_READ_BIT | VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT;
 
+    //
     // render pass
+    //
+
     VkAttachmentDescription colorAttachment = {};
     colorAttachment.format = swapChain.GetFormat();
     colorAttachment.samples = VK_SAMPLE_COUNT_1_BIT; // no multisample
 
     // colour and depth
-    switch (renderPassSetup.m_loadOp)
+    switch (singleOutput->m_loadOp)
     {
     case RenderPassSetup::LoadOp_Load:      colorAttachment.loadOp = VK_ATTACHMENT_LOAD_OP_LOAD; break;
     case RenderPassSetup::LoadOp_Clear:     colorAttachment.loadOp = VK_ATTACHMENT_LOAD_OP_CLEAR; break;
@@ -418,27 +494,33 @@ VkRenderPass VulkanRenderPass::FindOrCreateRenderPass(const RenderPassSetup& ren
     colorAttachment.stencilLoadOp = VK_ATTACHMENT_LOAD_OP_DONT_CARE;
     colorAttachment.stencilStoreOp = VK_ATTACHMENT_STORE_OP_DONT_CARE;
 
-    if (renderPassSetup.m_loadOp == RenderPassSetup::LoadOp_Load)
+    if (singleOutput->m_loadOp == RenderPassSetup::LoadOp_Load)
         colorAttachment.initialLayout = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL;
     else
         colorAttachment.initialLayout = VK_IMAGE_LAYOUT_UNDEFINED; // layout the image will have before the render pass begins (undefined, as we clear it)
     colorAttachment.finalLayout = attachmentFinalLayout;
 
-#ifdef USE_INPUTS_AS_FRAME_BUFFER_ATTACHMENTS
-    VkAttachmentDescription inputAttachment = {};
-    if (renderPassSetup.m_inputPass)
+    std::vector<VkAttachmentDescription> inputAttachments;
+    for (const RenderPassSetup::Input& input : renderPassSetup.m_inputs)
     {
-        // possibly we can get the attachment to build its own VkAttachmentDescription?
-        inputAttachment.format = deviceRenderPass->m_vkFormat;
-        inputAttachment.samples = VK_SAMPLE_COUNT_1_BIT; // no multisample
-        inputAttachment.loadOp = VK_ATTACHMENT_LOAD_OP_LOAD;
-        inputAttachment.storeOp = VK_ATTACHMENT_STORE_OP_DONT_CARE;
-        inputAttachment.stencilLoadOp = VK_ATTACHMENT_LOAD_OP_DONT_CARE;
-        inputAttachment.stencilStoreOp = VK_ATTACHMENT_STORE_OP_DONT_CARE;
-        inputAttachment.initialLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;//VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL;
-        inputAttachment.finalLayout = renderPassSetup.m_transitionInputToWrite ? VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL  : VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
+        if (input.m_canBindAsInput)
+        {
+            VkAttachmentDescription inputAttachment = {};
+            VulkanTexture* deviceTexture = (VulkanTexture*)input.m_swapTextures[0];
+
+            // possibly we can get the attachment to build its own VkAttachmentDescription?
+            inputAttachment.format = deviceTexture->m_image.m_format;
+            inputAttachment.samples = VK_SAMPLE_COUNT_1_BIT; // no multisample
+            inputAttachment.loadOp = VK_ATTACHMENT_LOAD_OP_LOAD;
+            inputAttachment.storeOp = VK_ATTACHMENT_STORE_OP_DONT_CARE;
+            inputAttachment.stencilLoadOp = VK_ATTACHMENT_LOAD_OP_DONT_CARE;
+            inputAttachment.stencilStoreOp = VK_ATTACHMENT_STORE_OP_DONT_CARE;
+            inputAttachment.initialLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;//VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL;
+            inputAttachment.finalLayout = input.m_transitionToWrite ? VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL : VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
+
+            inputAttachments.push_back(inputAttachment);
+        }
     }
-#endif
 
     VkAttachmentDescription depthAttachment = {};
     depthAttachment.format = Image::sDepthFormat;
@@ -454,10 +536,8 @@ VkRenderPass VulkanRenderPass::FindOrCreateRenderPass(const RenderPassSetup& ren
     attachments.push_back(colorAttachment);
     if (renderPassSetup.m_depthStencil)
         attachments.push_back(depthAttachment);
-#ifdef USE_INPUTS_AS_FRAME_BUFFER_ATTACHMENTS
-    if (renderPassSetup.m_inputPass)
+    for(VkAttachmentDescription inputAttachment : inputAttachments)
         attachments.push_back(inputAttachment);
-#endif
 
     VkRenderPassCreateInfo renderPassInfo = {};
     renderPassInfo.sType = VK_STRUCTURE_TYPE_RENDER_PASS_CREATE_INFO;
@@ -472,10 +552,12 @@ VkRenderPass VulkanRenderPass::FindOrCreateRenderPass(const RenderPassSetup& ren
     VkResult result = vkCreateRenderPass(gVulkan.m_logicalDevice.GetDevice(), &renderPassInfo, nullptr, &vkRenderPass);
     assert(result == VK_SUCCESS);
 
+#if 0
     SetupToPass newSetupToPass;
     newSetupToPass.m_setup = renderPassSetup;
     newSetupToPass.m_vkRenderPass = vkRenderPass;
     s_setupToPass.push_back(newSetupToPass);
+#endif
 
     return vkRenderPass;
 }

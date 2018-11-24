@@ -27,62 +27,152 @@ Vertex s_quadVertexBuffer[NumVertex] =
     { {  1,  1 },{ 1, 1 } },
 };
 
-BuiltPassData::BuiltPassData(const PostProcess::PassData& passData, const char* passName)
-    : m_passData(passData)
+Pass::Pass(const PostProcess::PassSetup& passSetup)
+    : m_name(passSetup.m_name)
+    , m_flags(0)
+    , m_vertShaderName(passSetup.m_vertShaderName)
+    , m_fragShaderName(passSetup.m_fragShaderName)
+    , m_vertUniformData(passSetup.m_vertUniformData)
+    , m_fragUniformData(passSetup.m_fragUniformData)
+    , m_blendMode(passSetup.m_blendMode)
+    , m_vertexBuffer(nullptr)
+    , m_pipeline(nullptr)
 {
-    strcpy_s(m_passName, passName);
 }
 
-void BuiltPassData::Attach(Device* device, const SwapChain& swapChain, VulkanRenderPass* forcedOutputPass, const bool isFinal)
+void Pass::Attach(Device* device, const SwapChain& swapChain)
 {
-    // shaders
-
-    ShaderCodeSetup vertSetup(ShaderType_Vert, m_passData.m_vertShaderName); // FullScreenEffect actually uses GenericUVVertex.hlsl (also takes float3, not 2 as you'd expect), but this will do
-    ShaderCodeSetup fragSetup(ShaderType_Frag, m_passData.m_fragShaderName);
-
-    std::shared_ptr<ShaderCode> vertShaderCode = std::unique_ptr<ShaderCode>(device->Compile(vertSetup));
-    std::shared_ptr<ShaderCode> fragShaderCode = std::unique_ptr<ShaderCode>(device->Compile(fragSetup));
-
-    // vertex layout
-
-    VertexLayoutSetup layoutSetup;
-    layoutSetup.Add(VertexLayoutSetup::Semantic_Position, 0, VertexLayoutSetup::Format_Float2);
-    layoutSetup.Add(VertexLayoutSetup::Semantic_TexCoord, 0, VertexLayoutSetup::Format_Float2);
-    std::shared_ptr<VertexLayout> vertexLayout = std::unique_ptr<VertexLayout>(device->CreateLayout(layoutSetup, vertShaderCode.get()));
-
-    // vertex buffer
-
-    struct Vertex
+    if (m_flags & Flag_IsMainPass)
     {
-        DirectX::XMFLOAT2 pos;
-        DirectX::XMFLOAT2 uv;
-    };
-
-    m_vertexBuffer = device->CreateVertexBuffer(ResourceName("ppVB"), &s_quadVertexBuffer, (UINT)sizeof(Vertex), (UINT)NumVertex, vertexLayout.get(), false);
-
-    // pipeline
-
-    PipelineStateSetup pipelineStateSetup(
-        vertShaderCode,
-        fragShaderCode,
-        vertexLayout,
-        DeviceTopology_TriStrip);
-    pipelineStateSetup.m_rasterization.m_cullMode = CullMode_Front; // my geometry is backfacing
-    switch (m_passData.m_blendMode)
+        m_vertUniformData = nullptr;
+        m_fragUniformData = nullptr;
+    }
+    else
     {
-    case PostProcess::BlendMode_None:   break;
-    case PostProcess::BlendMode_Add:    pipelineStateSetup.m_blend.AdditiveBlend = true; break;
-    case PostProcess::BlendMode_Alpha:  pipelineStateSetup.m_blend.AlphaBlend = true; break;
-    default:                            assert(false); break;
+        // shaders
+
+        ShaderCodeSetup vertSetup(ShaderType_Vert, m_vertShaderName); // FullScreenEffect actually uses GenericUVVertex.hlsl (also takes float3, not 2 as you'd expect), but this will do
+        ShaderCodeSetup fragSetup(ShaderType_Frag, m_fragShaderName);
+
+        std::shared_ptr<ShaderCode> vertShaderCode = std::unique_ptr<ShaderCode>(device->Compile(vertSetup));
+        std::shared_ptr<ShaderCode> fragShaderCode = std::unique_ptr<ShaderCode>(device->Compile(fragSetup));
+
+        // vertex layout
+
+        VertexLayoutSetup layoutSetup;
+        layoutSetup.Add(VertexLayoutSetup::Semantic_Position, 0, VertexLayoutSetup::Format_Float2);
+        layoutSetup.Add(VertexLayoutSetup::Semantic_TexCoord, 0, VertexLayoutSetup::Format_Float2);
+        std::shared_ptr<VertexLayout> vertexLayout = std::unique_ptr<VertexLayout>(device->CreateLayout(layoutSetup, vertShaderCode.get()));
+
+        // vertex buffer
+
+        struct Vertex
+        {
+            DirectX::XMFLOAT2 pos;
+            DirectX::XMFLOAT2 uv;
+        };
+
+        m_vertexBuffer = device->CreateVertexBuffer(ResourceName("ppVB"), &s_quadVertexBuffer, (UINT)sizeof(Vertex), (UINT)NumVertex, vertexLayout.get(), false);
+
+        // pipeline
+
+        PipelineStateSetup pipelineStateSetup(
+            vertShaderCode,
+            fragShaderCode,
+            vertexLayout,
+            DeviceTopology_TriStrip);
+        pipelineStateSetup.m_rasterization.m_cullMode = CullMode_Front; // my geometry is backfacing
+        switch (m_blendMode)
+        {
+        case BlendMode_None:    break;
+        case BlendMode_Add:     pipelineStateSetup.m_blend.AdditiveBlend = true; break;
+        case BlendMode_Alpha:   pipelineStateSetup.m_blend.AlphaBlend = true; break;
+        default:                assert(false); break;
+        }
+
+        m_pipeline = device->CreatePipelineState(ResourceName("ppPipe"), pipelineStateSetup);
+
+        // copy uniform pointer
+
+        m_vertUniformData = m_vertUniformData;
+        m_fragUniformData = m_fragUniformData;
+
+        // create Materials
+
+        for (int swapIndex = 0; swapIndex < swapChain.GetNum(); ++swapIndex)
+        {
+            MaterialSetup matSetup;
+
+            char materialName[256];
+            sprintf_s(materialName, "pass-%s-swap-%d", m_name.c_str(), swapIndex); // TODO: is this genuinely unique?
+            matSetup.m_name = materialName;
+
+            size_t textureIndex = 0;
+            for (AttachmentRef& input : m_inputs)
+            {
+                MaterialTextureSetup texSetup((int)textureIndex);
+                texSetup.m_existingTexture = input.m_attachment->m_textures[swapIndex];
+
+                matSetup.SetTexture(ShaderType_Frag, texSetup);
+            }
+
+            if (m_vertUniformData)
+                matSetup.AddConstantBuffer(MaterialUniformSlot_Effect, ShaderType_Vert, m_vertUniformData->m_data, m_vertUniformData->m_numBytes);
+
+            if (m_fragUniformData)
+                matSetup.AddConstantBuffer(MaterialUniformSlot_Effect, ShaderType_Frag, m_fragUniformData->m_data, m_fragUniformData->m_numBytes);
+
+            m_materials.push_back(MaterialManager::Alloc(matSetup));
+        }
     }
 
-    m_pipeline = device->CreatePipelineState(ResourceName("ppPipe"), pipelineStateSetup);
+    // create RenderPassSetup
 
-    // copy uniform pointer
+    RenderPassSetup renderPassSetup(m_name.c_str());
+    renderPassSetup.m_depthStencil = false; // TODO:
 
-    m_vertUniformData = m_passData.m_vertUniformData;
-    m_fragUniformData = m_passData.m_fragUniformData;
+    for (const AttachmentRef& attachmentRef : m_outputs)
+    {
+        const Attachment* attachment = attachmentRef.m_attachment;
+        RenderPassSetup::Output output;
 
+        output.m_name = attachment->m_name;
+        output.m_blendMode = m_blendMode;
+
+        switch (m_blendMode)
+        {
+        case BlendMode_None:
+            output.m_loadOp = RenderPassSetup::LoadOp_DontCare;
+            break;
+        default:
+            output.m_loadOp = RenderPassSetup::LoadOp_Load;
+            break;
+        }
+
+        output.m_transitionToWrite = ((attachmentRef.m_flags & AttachmentRef::Flag_TransitionToWrite) != 0);
+        output.m_renderTargetSwapTextures = attachment->m_textures;
+        output.m_isPresent = ((m_flags & Pass::Flag_IsPresent) != 0);
+
+        renderPassSetup.m_outputs.push_back(output);
+    }
+
+    for (const AttachmentRef& attachmentRef : m_inputs)
+    {
+        const Attachment* attachment = attachmentRef.m_attachment;
+        RenderPassSetup::Input input;
+
+        input.m_name = attachment->m_name;
+        input.m_transitionToWrite = ((attachmentRef.m_flags & AttachmentRef::Flag_TransitionToWrite) != 0);
+        input.m_swapTextures = attachment->m_textures;
+        input.m_canBindAsInput = ((attachmentRef.m_flags & AttachmentRef::Flag_CanBindAsInput) != 0);
+
+        renderPassSetup.m_inputs.push_back(input);
+    }
+
+    m_renderPass = new VulkanRenderPass(renderPassSetup, gVulkan.m_swapChain);
+
+
+#if 0
     // set passName, for subsequent passes to refer back to
 
     if (m_passData.m_output != "target")
@@ -143,11 +233,12 @@ void BuiltPassData::Attach(Device* device, const SwapChain& swapChain, VulkanRen
     // attach
 
     m_renderPass->Attach(&gVulkan.m_logicalDevice, swapChain, extent, isFinal, inputPass, forcedOutputPass);
+#endif
 }
 
-void BuiltPassData::Detach()
+void Pass::Detach()
 {
-    m_renderPass->Detach(&gVulkan.m_logicalDevice);
+    //m_renderPass->Detach(&gVulkan.m_logicalDevice);
 
     for (Material* material : m_materials)
         MaterialManager::Free(material);
@@ -159,7 +250,7 @@ void BuiltPassData::Detach()
     delete m_renderPass;
 }
 
-void BuiltPassData::UpdateUniformBuffers()
+void Pass::UpdateUniformBuffers()
 {
     if (m_vertUniformData && m_vertUniformData->m_dirty)
     {
@@ -167,9 +258,15 @@ void BuiltPassData::UpdateUniformBuffers()
     }
 }
 
-void BuiltPassData::Render(Device* device, const size_t swapIndex)
+void Pass::Begin(Device* device)
 {
-    // TODO: if it's a refOutput pass, transition the image from READ_ONLY_OPTIMAL to COLOR_ATTACHMENT_OPTIMAL
+    assert(m_renderPass);
+    m_renderPass->Begin(gVulkan.m_acquiredImageIndex, gVulkan.m_swapChain.GetExtent(), gVulkan.m_currCommandBuffer);//device->BeginPass(m_renderPass);
+}
+
+void Pass::Render(Device* device, const size_t swapIndex)
+{
+    /* TODO: if it's a refOutput pass, transition the image from READ_ONLY_OPTIMAL to COLOR_ATTACHMENT_OPTIMAL
     if (!strcmp(m_passName, "bloom3"))
     {
         VulkanTexture* target = (VulkanTexture*)(m_renderPass->GetTargetTextures(swapIndex).m_targetTextures[0]);
@@ -179,14 +276,40 @@ void BuiltPassData::Render(Device* device, const size_t swapIndex)
             VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,
             VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL,
             VK_IMAGE_ASPECT_COLOR_BIT);
+    }*/
+
+    if (m_flags & Flag_IsMainPass)
+        ; // main pass rendered elsewhere
+    else
+    {
+        device->SetPipelineState(m_pipeline);
+        device->SetVertexBuffer(m_vertexBuffer);
+        device->SetMaterial(m_materials[swapIndex]);
+        device->Draw(4, 0);
     }
+}
 
-    device->BeginPass(m_renderPass);
+void Pass::End(Device* device)
+{
+    m_renderPass->End(gVulkan.m_currCommandBuffer);//device->EndPass(m_renderPass);
 
-    device->SetPipelineState(m_pipeline);
-    device->SetVertexBuffer(m_vertexBuffer);
-    device->SetMaterial(m_materials[swapIndex]);
-    device->Draw(4, 0);
+    // manually trasition Attachments which we couldn't layout transition during the RenderPass
+    // because we couldn't use them as input attachments due to size differences
+    for (AttachmentRef& attachmentRef : m_inputs)
+    {
+        Attachment* attachment = attachmentRef.m_attachment;
 
-    device->EndPass(m_renderPass);
+        if ((attachmentRef.m_flags & AttachmentRef::Flag_TransitionToWrite) != 0 &&
+            (attachmentRef.m_flags & AttachmentRef::Flag_CanBindAsInput)    == 0)
+        {
+            VulkanTexture* deviceTexture = (VulkanTexture*)attachment->m_textures[gVulkan.m_acquiredImageIndex];
+
+            deviceTexture->m_image.TransitionImageLayout(
+                gVulkan.m_currCommandBuffer->Get(),
+                1, deviceTexture->m_image.m_format,
+                VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,
+                VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL,
+                VK_IMAGE_ASPECT_COLOR_BIT);
+        }
+    }
 }
