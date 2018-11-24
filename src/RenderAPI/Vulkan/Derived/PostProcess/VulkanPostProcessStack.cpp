@@ -12,23 +12,6 @@ VulkanPostProcessStack::~VulkanPostProcessStack()
 {
     for (PostProcess* postProcess : m_postProcess)
         delete postProcess;
-
-    for (Attachment* attachment : m_attachments)
-    {
-        for (Texture* texture : attachment->m_textures)
-        {
-            VulkanTexture* deviceTexture = (VulkanTexture*)texture;
-            
-            if (attachment->m_isPresent)
-                deviceTexture->m_image.vkImage = nullptr;
-
-            delete texture;
-        }
-        delete attachment;
-    }
-
-    for (Pass* pass : m_passes)
-        delete pass;
 }
 
 Pass* VulkanPostProcessStack::Attach(const SwapChain& swapChain, const bool isMainPass)
@@ -300,6 +283,25 @@ void VulkanPostProcessStack::Detach()
 {
     for (Pass* pass : m_passes)
         pass->Detach();
+
+    for (Attachment* attachment : m_attachments)
+    {
+        for (Texture* texture : attachment->m_textures)
+        {
+            VulkanTexture* deviceTexture = (VulkanTexture*)texture;
+
+            if (attachment->m_isPresent)
+                deviceTexture->m_image.vkImage = nullptr;
+
+            delete texture;
+        }
+        delete attachment;
+    }
+    m_attachments.clear();
+
+    for (Pass* pass : m_passes)
+        delete pass;
+    m_passes.clear();
 }
 
 void VulkanPostProcessStack::Render(Device* device, const size_t swapIndex)
