@@ -278,15 +278,10 @@ void Pass::Render(Device* device, const size_t swapIndex)
             VK_IMAGE_ASPECT_COLOR_BIT);
     }*/
 
-    if (m_flags & Flag_IsMainPass)
-        ; // main pass rendered elsewhere
-    else
-    {
-        device->SetPipelineState(m_pipeline);
-        device->SetVertexBuffer(m_vertexBuffer);
-        device->SetMaterial(m_materials[swapIndex]);
-        device->Draw(4, 0);
-    }
+    device->SetPipelineState(m_pipeline);
+    device->SetVertexBuffer(m_vertexBuffer);
+    device->SetMaterial(m_materials[swapIndex]);
+    device->Draw(4, 0);
 }
 
 void Pass::End(Device* device)

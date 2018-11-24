@@ -66,6 +66,8 @@ void VulkanPotato::Detached(LogicalDevice* logicalDevice)
 
 void VulkanPotato::Begin()
 {
+    gVulkan.MarkerBegin(m_name.c_str());
+
     Log("Begin potato: %s\n", m_name.c_str());
 
     m_mainPass->Begin(gVulkan.g_device);//m_mainPass->Begin(gVulkan.m_acquiredImageIndex, gVulkan.m_swapChain.GetExtent(), gVulkan.m_currCommandBuffer);
@@ -77,5 +79,7 @@ void VulkanPotato::PostProcessAndEnd()
     m_mainPass->End(gVulkan.g_device);//m_mainPass->End(gVulkan.m_currCommandBuffer);
 
     m_postProcessStack->Render(gVulkan.g_device, gVulkan.m_acquiredImageIndex);
+
+    gVulkan.MarkerEnd();
 }
 

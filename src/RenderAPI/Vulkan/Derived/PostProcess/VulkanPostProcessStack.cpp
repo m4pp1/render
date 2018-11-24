@@ -308,8 +308,15 @@ void VulkanPostProcessStack::Render(Device* device, const size_t swapIndex)
 {
     for (Pass* pass : m_passes)
     {
-        pass->Begin(device);
-        pass->Render(device, swapIndex);
-        pass->End(device);
+        if (pass->m_flags & Pass::Flag_IsMainPass)
+        {
+            // main pass rendered elsewhere
+        }
+        else
+        {
+            pass->Begin(device);
+            pass->Render(device, swapIndex);
+            pass->End(device);
+        }
     }
 }
