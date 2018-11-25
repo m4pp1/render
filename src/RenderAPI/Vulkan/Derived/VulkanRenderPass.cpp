@@ -129,27 +129,9 @@ VkRenderPass VulkanRenderPass::FindOrCreateRenderPass(const RenderPassSetup& ren
     for (const SetupToPass& old : s_setupToPass)
         if (old.m_setup.Matches(renderPassSetup))
             return old.m_vkRenderPass;
-#endif
 
     // no, so create it
-    const RenderPassSetup::Output* singleOutput = &renderPassSetup.m_outputs[0]; // lazy shim for now
-
-    // layout to automatically transition to when the render pass finishes (present, as we'll present it to swap chain afterwards)
-    VkImageLayout attachmentFinalLayout;
-    if (singleOutput->m_isPresent)
-    {
-        attachmentFinalLayout = VK_IMAGE_LAYOUT_PRESENT_SRC_KHR;
-    }
-    else if (singleOutput->m_transitionToWrite)
-    {
-        // assumption is 'next operation is write' is exceptional case
-        attachmentFinalLayout = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL;
-    }
-    else
-    {
-        // transition to read by default
-        attachmentFinalLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
-    }
+#endif
 
     //
     // sub-passes
@@ -165,16 +147,22 @@ VkRenderPass VulkanRenderPass::FindOrCreateRenderPass(const RenderPassSetup& ren
     // these attachments are the targets we'll write to in the fragment shader "layout(location = 0) out vec4 outColor"
     // other attachments
     // - pResolveAttachments: multisample
-    // - pDepthStencilAttachment: depth stencil
     // - pPreserveAttachments: unused by this subpass, needs preserving
 
     int nextAttachmentIndex = 0; // this means we'll get inconsistent numbering, but VkRenderPassCreateInfo.pAttachments[] doesn't seem to allow for 'gaps'
 
-    VkAttachmentReference colorAttachmentRef = {};
-    colorAttachmentRef.attachment = nextAttachmentIndex++;
-    colorAttachmentRef.layout = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL; // which layout to have during a subpass that uses this reference
-    subpass.colorAttachmentCount = 1;
-    subpass.pColorAttachments = &colorAttachmentRef;
+    std::vector<VkAttachmentReference> colorAttachmentRefs;
+    for (const RenderPassSetup::Output& output : renderPassSetup.m_outputs)
+    {
+        VkAttachmentReference colorAttachmentRef = {};
+
+        colorAttachmentRef.attachment = nextAttachmentIndex++;
+        colorAttachmentRef.layout = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL; // which layout to have during a subpass that uses this reference
+
+        colorAttachmentRefs.push_back(colorAttachmentRef);
+    }
+    subpass.colorAttachmentCount = (uint32_t)colorAttachmentRefs.size();
+    subpass.pColorAttachments = colorAttachmentRefs.data();
 
     VkAttachmentReference depthAttachmentRef = {};
     if (renderPassSetup.m_depthStencil)
@@ -220,25 +208,47 @@ VkRenderPass VulkanRenderPass::FindOrCreateRenderPass(const RenderPassSetup& ren
     //
 
     // colour
-    VkAttachmentDescription colorAttachment = {};
-    colorAttachment.format = swapChain.GetFormat();
-    colorAttachment.samples = VK_SAMPLE_COUNT_1_BIT; // no multisample
-
-    switch (singleOutput->m_loadOp)
+    std::vector<VkAttachmentDescription> colorAttachments;
+    for (const RenderPassSetup::Output& output : renderPassSetup.m_outputs)
     {
-    case RenderPassSetup::LoadOp_Load:      colorAttachment.loadOp = VK_ATTACHMENT_LOAD_OP_LOAD; break;
-    case RenderPassSetup::LoadOp_Clear:     colorAttachment.loadOp = VK_ATTACHMENT_LOAD_OP_CLEAR; break;
-    case RenderPassSetup::LoadOp_DontCare:  colorAttachment.loadOp = VK_ATTACHMENT_LOAD_OP_DONT_CARE; break;
-    }
-    colorAttachment.storeOp = VK_ATTACHMENT_STORE_OP_STORE;
-    colorAttachment.stencilLoadOp = VK_ATTACHMENT_LOAD_OP_DONT_CARE;
-    colorAttachment.stencilStoreOp = VK_ATTACHMENT_STORE_OP_DONT_CARE;
+        VkAttachmentDescription colorAttachment = {};
+        colorAttachment.format = swapChain.GetFormat();
+        colorAttachment.samples = VK_SAMPLE_COUNT_1_BIT; // no multisample
 
-    if (singleOutput->m_loadOp == RenderPassSetup::LoadOp_Load)
-        colorAttachment.initialLayout = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL;
-    else
-        colorAttachment.initialLayout = VK_IMAGE_LAYOUT_UNDEFINED; // layout the image will have before the render pass begins (undefined, as we clear it)
-    colorAttachment.finalLayout = attachmentFinalLayout;
+        switch (output.m_loadOp)
+        {
+        case RenderPassSetup::LoadOp_Load:      colorAttachment.loadOp = VK_ATTACHMENT_LOAD_OP_LOAD; break;
+        case RenderPassSetup::LoadOp_Clear:     colorAttachment.loadOp = VK_ATTACHMENT_LOAD_OP_CLEAR; break;
+        case RenderPassSetup::LoadOp_DontCare:  colorAttachment.loadOp = VK_ATTACHMENT_LOAD_OP_DONT_CARE; break;
+        }
+        colorAttachment.storeOp = VK_ATTACHMENT_STORE_OP_STORE;
+        colorAttachment.stencilLoadOp = VK_ATTACHMENT_LOAD_OP_DONT_CARE;
+        colorAttachment.stencilStoreOp = VK_ATTACHMENT_STORE_OP_DONT_CARE;
+
+        // layout the image will have before the render pass begins (undefined, as we clear it)
+        if (output.m_loadOp == RenderPassSetup::LoadOp_Load)
+            colorAttachment.initialLayout = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL;
+        else
+            colorAttachment.initialLayout = VK_IMAGE_LAYOUT_UNDEFINED;
+
+        // layout to automatically transition to when the render pass finishes (present, as we'll present it to swap chain afterwards)
+        if (output.m_isPresent)
+        {
+            colorAttachment.finalLayout = VK_IMAGE_LAYOUT_PRESENT_SRC_KHR;
+        }
+        else if (output.m_transitionToWrite)
+        {
+            // assumption is 'next operation is write' is exceptional case
+            colorAttachment.finalLayout = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL;
+        }
+        else
+        {
+            // transition to read by default
+            colorAttachment.finalLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
+        }
+
+        colorAttachments.push_back(colorAttachment);
+    }
 
     // input
     std::vector<VkAttachmentDescription> inputAttachments;
@@ -276,7 +286,8 @@ VkRenderPass VulkanRenderPass::FindOrCreateRenderPass(const RenderPassSetup& ren
 
     // create
     std::vector<VkAttachmentDescription> attachments;
-    attachments.push_back(colorAttachment);
+    for (VkAttachmentDescription colorAttachment : colorAttachments)
+        attachments.push_back(colorAttachment);
     if (renderPassSetup.m_depthStencil)
         attachments.push_back(depthAttachment);
     for(VkAttachmentDescription inputAttachment : inputAttachments)
