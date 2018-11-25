@@ -69,8 +69,6 @@ void VulkanPotato::Begin()
 {
     gVulkan.MarkerBegin(m_name.c_str());
 
-    Log("Begin potato: %s\n", m_name.c_str());
-
     m_mainPass->Begin(gVulkan.g_device);//m_mainPass->Begin(gVulkan.m_acquiredImageIndex, gVulkan.m_swapChain.GetExtent(), gVulkan.m_currCommandBuffer);
 }
 
