@@ -6,6 +6,7 @@
 VulkanTexture::VulkanTexture(const std::string& name, UINT width, UINT height, Type type)
     : Texture(name, width, height, type)
     , m_renderTargetFormat(num_DeviceRenderTargetFormat)
+    , m_targetsSwapChain(false)
 {
     m_images.reserve(MaxImages);
     m_imageViews.reserve(MaxImages);
@@ -103,8 +104,11 @@ void VulkanTexture::CreateDepthBuffer(const unsigned int width, const unsigned i
     Create(1, aspectFlags, false);
 }
 
-void VulkanTexture::CreateImagesFromSwapChain(const SwapChain& swapChain)
+void VulkanTexture::CreateBackBufferRenderTarget(const SwapChain& swapChain)
 {
+    m_renderTargetFormat = DeviceRenderTargetFormat::DeviceRenderTargetFormat_BackBufferCompatible;
+    m_targetsSwapChain = true;
+
     const std::vector<VkImage>& swapChainImages = swapChain.GetSwapChainImages();
     VkDevice logicalDevice = gVulkan.GetVkDevice();
 
@@ -127,8 +131,15 @@ VulkanTexture::~VulkanTexture()
         imageView.Done(gVulkan.GetVkDevice());
     m_imageViews.clear();
 
-    for (Image& image : m_images)
-        image.Done(&gVulkan.m_logicalDevice);
+    if (m_targetsSwapChain)
+    {
+        // SwapChain will delete images
+    }
+    else
+    {
+        for (Image& image : m_images)
+            image.Done(&gVulkan.m_logicalDevice);
+    }
     m_images.clear();
 }
 

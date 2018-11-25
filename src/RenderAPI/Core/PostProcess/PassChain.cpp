@@ -3,10 +3,6 @@
 #include "RenderAPI/Base/Texture/Texture.h"
 #include "RenderAPI/Device.h"
 
-#ifdef VULKAN
-#include "RenderAPI/Vulkan/Derived/VulkanTexture.h"
-#endif
-
 PassChain::PassChain()
 {
 }
@@ -259,22 +255,23 @@ void PassChain::Attach_CreateRenderTargets()
 
     for (Attachment* attachment : m_attachments)
     {
-        Texture* texture = gVulkan.g_device->CreateRenderTarget(
-            attachment->m_name,
-            attachment->m_width,
-            attachment->m_height,
-            DeviceRenderTargetFormat_BackBufferCompatible);
+        Texture* texture;
 
-        #ifdef VULKAN
-        // bit weird, but simplest way of doing it
         if (attachment->m_isPresent)
         {
-            VulkanTexture* deviceTexture = (VulkanTexture*)texture;
-
-            deviceTexture->InternalClear(logicalDevice, true);
-            deviceTexture->CreateImagesFromSwapChain(swapChain);
+            texture = gVulkan.g_device->CreateBackBufferRenderTarget(
+                attachment->m_name,
+                attachment->m_width,
+                attachment->m_height);
         }
-        #endif
+        else
+        {
+            texture = gVulkan.g_device->CreateRenderTarget(
+                attachment->m_name,
+                attachment->m_width,
+                attachment->m_height,
+                DeviceRenderTargetFormat_BackBufferCompatible);
+        }
 
         attachment->m_texture = texture;
     }
@@ -296,17 +293,7 @@ void PassChain::Detach()
 
     for (Attachment* attachment : m_attachments)
     {
-        Texture* texture = attachment->m_texture;
-
-#ifdef VULKAN
-        if (attachment->m_isPresent)
-        {
-            VulkanTexture* deviceTexture = (VulkanTexture*)attachment->m_texture;
-            deviceTexture->m_images.clear();
-        }
-#endif
-
-        delete texture;
+        delete attachment->m_texture;
         delete attachment;
     }
     m_attachments.clear();

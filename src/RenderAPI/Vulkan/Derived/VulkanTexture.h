@@ -16,10 +16,9 @@ public:
     ~VulkanTexture();
 
     void Create(int layerCount, VkImageAspectFlags aspectMask, bool isExclusivelyStagingTexture);
+    void CreateBackBufferRenderTarget(const SwapChain& swapChain);
     void CreateRenderTarget(const unsigned int width, const unsigned int height, DeviceRenderTargetFormat format);
     void CreateDepthBuffer(const unsigned int width, const unsigned int height);
-
-    void CreateImagesFromSwapChain(const SwapChain& swapChain);
 
     void* MapRead(LogicalDevice* logicalDevice, CommandBuffer* commandBuffer, Queue* queue, UINT* rowPitch, UINT* depthPitch);
     void Unmap(LogicalDevice* logicalDevice);
@@ -46,4 +45,5 @@ public:
     bool m_isExclusivelyStagingTexture;
     Buffer m_staging;
     DeviceRenderTargetFormat m_renderTargetFormat; // if applicable
+    bool m_targetsSwapChain;
 };
