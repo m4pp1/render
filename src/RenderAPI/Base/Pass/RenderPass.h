@@ -85,7 +85,6 @@ struct RenderPassSetup
     Texture*                    m_depthStencil; // TODO: depth stencil should probably be an output, but transition rules would differ and we don't need a chain
 };
 
-#if 1 // just gutting the interface for now, i think this becomes largely internal
 class RenderPass
 {
 public:
@@ -95,34 +94,3 @@ protected:
     RenderPass() {}
     RenderPass(const RenderPass&);
 };
-#else
-// TODO: really swapindex stuff should not have leaked into here
-class RenderPass
-{
-public:
-    friend class VulkanRenderPass;
-
-    virtual ~RenderPass();
-
-    // these will not be exposed for the final pass
-    struct SwapIndexTextureSet
-    {
-        std::vector<Texture*>   m_targetTextures;
-    };
-
-    size_t GetNumSwapIndex() const { return m_swapIndexTextureSets.size(); }
-    SwapIndexTextureSet& GetTargetTextures(const size_t swapIndex) { return m_swapIndexTextureSets[swapIndex]; }
-    Texture* GetDepthStencil() { return m_depthStencilTexture; }
-
-protected:
-    RenderPass(const RenderPass&);
-    RenderPass(const std::vector<SwapIndexTextureSet>& colourTextures, Texture* depthStencilTexture)
-        : m_swapIndexTextureSets(colourTextures)
-        , m_depthStencilTexture(depthStencilTexture)
-    {
-    }
-
-    std::vector<SwapIndexTextureSet> m_swapIndexTextureSets;
-    Texture* m_depthStencilTexture;
-};
-#endif

@@ -171,76 +171,10 @@ void Pass::Attach(Device* device, const SwapChain& swapChain)
     }
 
     m_renderPass = new VulkanRenderPass(renderPassSetup, gVulkan.m_swapChain);
-
-
-#if 0
-    // set passName, for subsequent passes to refer back to
-
-    if (m_passData.m_output != "target")
-        m_targetName = m_passData.m_output;
-    else
-        m_targetName = nullptr;
-
-    // render pass
-
-    RenderPassSetup renderPassSetup;
-    renderPassSetup.m_loadOp = m_passData.m_loadOp;
-
-    char name[256];
-    sprintf_s(name, "%s-%s", m_passName, m_passData.m_output);
-
-    VkExtent2D extent = { m_passData.m_width, m_passData.m_height };
-
-    // TODO: somehow get (optional) 'outputPass' textures into this and prevent Attach() overwriting them
-    m_renderPass = VulkanRenderPass::CreateRenderPass(ResourceName(name), renderPassSetup, &extent);
-
-    // for now, just use the first input
-    // TODO: process inputs properly, currently RenderPass::Attach() only takes one input
-
-    VulkanRenderPass* inputPass = (m_renderPassInputs.size() > 0) ? m_renderPassInputs[0] : nullptr;
-
-    // materials
-
-    MaterialSetup matSetup;
-    matSetup.m_name = m_passName;
-
-    for (int swapIndex = 0; swapIndex < inputPass->GetNumSwapIndex(); ++swapIndex)
-    {
-        RenderPass::SwapIndexTextureSet& swapIndexTextureSet = inputPass->GetTargetTextures(swapIndex);
-
-        for (int targetTextureIndex = 0; targetTextureIndex < swapIndexTextureSet.m_targetTextures.size(); ++targetTextureIndex)
-        {
-            Texture* targetTexture = swapIndexTextureSet.m_targetTextures[targetTextureIndex];
-
-            char targetName[256];
-            sprintf_s(targetName, "%s-tex%d-swap%d", m_passName, targetTextureIndex, swapIndex);
-            matSetup.m_name = targetName;
-
-            MaterialTextureSetup texSetup(targetTextureIndex);
-            texSetup.m_existingTexture = targetTexture;
-
-            matSetup.SetTexture(ShaderType_Frag, texSetup);
-            
-            if (m_vertUniformData)
-                matSetup.AddConstantBuffer(MaterialUniformSlot_Effect, ShaderType_Vert, m_vertUniformData->m_data, m_vertUniformData->m_numBytes);
-
-            if (m_fragUniformData)
-                matSetup.AddConstantBuffer(MaterialUniformSlot_Effect, ShaderType_Frag, m_fragUniformData->m_data, m_fragUniformData->m_numBytes);
-
-            m_materials.push_back(MaterialManager::Alloc(matSetup));
-        }
-    }
-
-    // attach
-
-    m_renderPass->Attach(&gVulkan.m_logicalDevice, swapChain, extent, isFinal, inputPass, forcedOutputPass);
-#endif
 }
 
 void Pass::Detach()
 {
-    //m_renderPass->Detach(&gVulkan.m_logicalDevice);
-
     for (Material* material : m_materials)
         MaterialManager::Free(material);
 
@@ -267,18 +201,6 @@ void Pass::Begin(Device* device)
 
 void Pass::Render(Device* device, const size_t swapIndex)
 {
-    /* TODO: if it's a refOutput pass, transition the image from READ_ONLY_OPTIMAL to COLOR_ATTACHMENT_OPTIMAL
-    if (!strcmp(m_passName, "bloom3"))
-    {
-        VulkanTexture* target = (VulkanTexture*)(m_renderPass->GetTargetTextures(swapIndex).m_targetTextures[0]);
-        target->m_image.TransitionImageLayout(
-            gVulkan.m_currCommandBuffer->Get(),
-            1, target->m_image.m_format,
-            VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,
-            VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL,
-            VK_IMAGE_ASPECT_COLOR_BIT);
-    }*/
-
     device->SetPipelineState(m_pipeline);
     device->SetVertexBuffer(m_vertexBuffer);
     device->SetMaterial(m_materials[swapIndex]);
