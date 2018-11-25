@@ -628,9 +628,6 @@
     <ClCompile Include="src\RenderAPI\Core\PostProcess\PassChain.cpp">
       <Filter>src\RenderAPI\Core\PostProcess</Filter>
     </ClCompile>
-    <ClCompile Include="src\RenderAPI\Core\PostProcess\Potato.cpp">
-      <Filter>src\RenderAPI\Core\PostProcess</Filter>
-    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="src\contrib\assimp\include\ai_assert.h">
@@ -1288,9 +1285,6 @@
       <Filter>src\RenderAPI\Core\PostProcess</Filter>
     </ClInclude>
     <ClInclude Include="src\RenderAPI\Core\PostProcess\PostProcess.h">
-      <Filter>src\RenderAPI\Core\PostProcess</Filter>
-    </ClInclude>
-    <ClInclude Include="src\RenderAPI\Core\PostProcess\Potato.h">
       <Filter>src\RenderAPI\Core\PostProcess</Filter>
     </ClInclude>
   </ItemGroup>

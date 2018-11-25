@@ -200,7 +200,7 @@ void Pass::Begin(Device* device)
     device->BeginPass(m_renderPass);
 }
 
-void Pass::Render(Device* device, const size_t swapIndex)
+void Pass::Render(Device* device)
 {
     device->SetPipelineState(m_pipeline);
     device->SetVertexBuffer(m_vertexBuffer);

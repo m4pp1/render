@@ -3,19 +3,64 @@
 #include "RenderAPI/Base/Texture/Texture.h"
 #include "RenderAPI/Device.h"
 
-PassChain::PassChain()
+class DummyPostProcess : public PostProcess
 {
+public:
+    DummyPostProcess()
+    {
+    }
+
+protected:
+    const char* GatherPassSetups(const TemplateData& templateData, std::vector<PassSetup>& passSetups)
+    {
+        PostProcess::PassSetup mainPassSetup(templateData, "render");
+        mainPassSetup.m_outputs.push_back("scene_colour");
+        mainPassSetup.m_isResult = true;
+        mainPassSetup.m_isMainPass = true;
+        mainPassSetup.m_useDepthStencil = true;
+        passSetups.push_back(mainPassSetup);
+
+        return "main";
+    }
+};
+
+std::vector<PassChain*> PassChain::s_allPassChains;
+
+PassChain::PassChain(const ResourceName& name, const bool isMain)
+    : m_name(name.m_text)
+    , m_isMain(isMain)
+    , m_attached(false)
+{
+    Setup_AddPostProcess(new DummyPostProcess);
+
+    s_allPassChains.push_back(this);
 }
 
 PassChain::~PassChain()
 {
     for (PostProcess* postProcess : m_postProcess)
         delete postProcess;
+
+    std::vector<PassChain*>::iterator iter = std::find(s_allPassChains.begin(), s_allPassChains.end(), this);
+    assert(iter != s_allPassChains.end());
+    s_allPassChains.erase(iter);
 }
 
-Pass* PassChain::Attach(const SwapChain& swapChain, const bool isMainPass)
+void PassChain::StaticAttach()
 {
-    Attach_CreateDepthStencil(swapChain);
+    for (PassChain* passChain : s_allPassChains)
+        passChain->Attach();
+}
+
+void PassChain::StaticDetach()
+{
+    for (PassChain* passChain : s_allPassChains)
+        passChain->Detach();
+}
+
+void PassChain::Attach()
+{
+    Attach_CreateDepthStencil(gVulkan.m_swapChain);
 
     Pass* sourcePass = nullptr;
     for (PostProcess* postProcess : m_postProcess)
@@ -25,12 +70,12 @@ Pass* PassChain::Attach(const SwapChain& swapChain, const bool isMainPass)
         sourcePass = Attach_AddPostProcess(postProcess, sourcePass);
     }
 
-    Attach_SetPresentFlags(isMainPass);
+    Attach_SetPresentFlags(m_isMain);
     Attach_SetTransitionToWriteFlags();
     Attach_CreateRenderTargets();
     Attach_CreateRenderPasses();
 
-    return m_passes[0];
+    m_attached = true;
 }
 
 void PassChain::Attach_CreateDepthStencil(const SwapChain& swapChain)
@@ -40,6 +85,8 @@ void PassChain::Attach_CreateDepthStencil(const SwapChain& swapChain)
 
 Pass* PassChain::Attach_AddPostProcess(PostProcess* postProcess, Pass* sourcePass)
 {
+    assert(!m_attached);
+
     VkExtent2D extent = gVulkan.m_swapChain.GetExtent();
     PostProcess::TemplateData templateData;
     templateData.m_width = extent.width;
@@ -301,21 +348,30 @@ void PassChain::Detach()
     for (Pass* pass : m_passes)
         delete pass;
     m_passes.clear();
+
+    m_attached = false;
 }
 
-void PassChain::Render(Device* device, const size_t swapIndex)
+void PassChain::Begin(Device* device)
 {
-    for (Pass* pass : m_passes)
+    device->PushDebugEvent(m_name.c_str());
+
+    m_passes[0]->Begin(device);
+}
+
+void PassChain::PostProcessAndEnd(Device* device)
+{
+    // End() first, assumption being that no PostProces can work from the main render pass (which is incorrect)
+    m_passes[0]->End(gVulkan.g_device);
+
+    for (size_t passIndex = 1; passIndex < m_passes.size(); ++passIndex)
     {
-        if (pass->m_flags & Pass::Flag_IsMainPass)
-        {
-            // main pass rendered elsewhere
-        }
-        else
-        {
-            pass->Begin(device);
-            pass->Render(device, swapIndex);
-            pass->End(device);
-        }
+        Pass* pass = m_passes[passIndex];
+
+        pass->Begin(device);
+        pass->Render(device);
+        pass->End(device);
     }
+
+    device->PopDebugEvent();
 }

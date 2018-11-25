@@ -28,7 +28,7 @@
 #include "Renderer/View/View.h"
 #include "Renderer/View/ViewLighting.h"
 #include "Renderer/View/ReflectionView.h"
-#include "RenderAPI/Core/PostProcess/Potato.h"
+#include "RenderAPI/Core/PostProcess/PassChain.h"
 
 // postproc include
 #include "RenderAPI/Core/PostProcess/PostProcess.h"
@@ -492,12 +492,12 @@ int APIENTRY wWinMain(_In_ HINSTANCE hInstance,
 redo:
     Device device(hWnd, DisplayW, DisplayH, lightingConfig); // additional scope block to ensure device is destructed last
     {
-        Potato mainScenePotato(ResourceName("main"), true);
+        PassChain mainScenePassChain(ResourceName("main"), true);
 #ifdef TERRAIN_TEST
-        Potato reflectionPotato(ResourceName("reflection"), false);
+        PassChain reflectionPassChain(ResourceName("reflection"), false);
 #endif
-        mainScenePotato.AddPostProcess(new BloomPostProcess);
-        mainScenePotato.AddPostProcess(new CopyPostProcess);
+        mainScenePassChain.Setup_AddPostProcess(new BloomPostProcess);
+        mainScenePassChain.Setup_AddPostProcess(new CopyPostProcess);
 
         device.Attach();
 
@@ -728,15 +728,15 @@ redo:
 			device.BeginFrame();
 
             #ifdef TERRAIN_TEST
-            reflectionPotato.Begin();
+            reflectionPassChain.Begin(&device);
             reflectionView.Render(&device, &camera, scene, viewLighting);
-            reflectionPotato.PostProcessAndEnd();
+            reflectionPassChain.PostProcessAndEnd(&device);
             #endif
 
             // we need a Pass, but if we wrap the pass inside the View
             // - you're forced to use Views, which wasn't the design i wanted
             // - you can't add you own debug rendering
-            mainScenePotato.Begin();
+            mainScenePassChain.Begin(&device);
             //device.BeginPass(Device::s_mainPass);
             {
                 mainView.Render(&device, &camera, scene, viewLighting);
@@ -753,7 +753,7 @@ redo:
                 device.DebugRender();
             }
             //device.EndPass(Device::s_mainPass);
-            mainScenePotato.PostProcessAndEnd();
+            mainScenePassChain.PostProcessAndEnd(&device);
 
 			// apply postprocessing, then present
 			device.Present(quit);

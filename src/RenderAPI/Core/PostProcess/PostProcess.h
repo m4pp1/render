@@ -64,7 +64,7 @@ public:
         unsigned int                m_width;
         unsigned int                m_height;
         BlendMode                   m_blendMode;
-        bool                        m_isMainPass; // is the main pass for this Potato
+        bool                        m_isMainPass; // is the main pass for this PassChain
         bool                        m_useDepthStencil;
     };
 

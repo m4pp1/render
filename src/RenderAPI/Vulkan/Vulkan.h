@@ -25,7 +25,6 @@ class Device;
 class VulkanTexture;
 class VulkanMaterial;
 class VulkanRenderPass;
-class Potato;
 
 struct Vulkan
 {

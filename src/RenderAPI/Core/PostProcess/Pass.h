@@ -79,7 +79,7 @@ struct Pass
     void                        UpdateUniformBuffers();
 
     void                        Begin(Device* device);
-    void                        Render(Device* device, const size_t swapIndex);
+    void                        Render(Device* device);
     void                        End(Device* device);
 
     // attachment data

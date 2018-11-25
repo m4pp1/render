@@ -3,21 +3,26 @@
 #include "stdafx.h"
 #include "RenderAPI/Vulkan/Vulkan.h"
 #include "RenderAPI/Core/PostProcess/Pass.h"
+#include "RenderAPI/Core/DebugUtil/ResourceName.h"
 
 class PostProcess;
 
 class PassChain
 {
 public:
-    PassChain();
+    PassChain(const ResourceName& name, const bool isMain);
     ~PassChain();
     
     void Setup_AddPostProcess(PostProcess* postProcess) { m_postProcess.push_back(postProcess); }
 
-    Pass* Attach(const SwapChain& swapChain, const bool isMainPass);
+    static void StaticAttach();
+    static void StaticDetach();
+
+    void Attach();
     void Detach();
 
-    void Render(Device* device, const size_t swapIndex);
+    void Begin(Device* device);
+    void PostProcessAndEnd(Device* device);
 
 private:
     void        Attach_CreateDepthStencil(const SwapChain& swapChain);
@@ -32,11 +37,17 @@ private:
     void        Attach_CreateRenderTargets();
     void        Attach_CreateRenderPasses();
 
+    // static data
+    static std::vector<PassChain*>  s_allPassChains;
+
     // setup
-    std::vector<PostProcess*>   m_postProcess;
+    std::string                     m_name;
+    std::vector<PostProcess*>       m_postProcess;
+    bool                            m_isMain;
+    bool                            m_attached;
 
     // attachment
-    std::vector<Attachment*>    m_attachments;
-    std::vector<Pass*>          m_passes;
-    Texture*                    m_depthStencil;
+    std::vector<Attachment*>        m_attachments;
+    std::vector<Pass*>              m_passes;
+    Texture*                        m_depthStencil;
 };
