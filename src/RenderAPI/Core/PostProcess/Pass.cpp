@@ -121,6 +121,8 @@ void Pass::Attach(Device* device)
             {
                 MaterialTextureSetup texSetup((int)textureIndex);
                 texSetup.m_existingTexture = input.m_attachment->m_texture;
+                texSetup.m_sampler.m_uAddressing = TextureSamplerSetup::Addressing_Clamp;
+                texSetup.m_sampler.m_vAddressing = TextureSamplerSetup::Addressing_Clamp;
 
                 matSetup.SetTexture(ShaderType_Frag, texSetup);
             }
