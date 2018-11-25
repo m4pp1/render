@@ -332,6 +332,7 @@ public:
 protected:
     static const int downScale = 4;
 
+    // TODO: could use a mono texture
     const char* GatherPassSetups(const TemplateData& templateData, std::vector<PassSetup>& passSetups)
     {
         unsigned int width  = templateData.m_width  / downScale;

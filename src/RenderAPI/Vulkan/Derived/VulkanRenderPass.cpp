@@ -212,7 +212,9 @@ VkRenderPass VulkanRenderPass::FindOrCreateRenderPass(const RenderPassSetup& ren
     for (const RenderPassSetup::Output& output : renderPassSetup.m_outputs)
     {
         VkAttachmentDescription colorAttachment = {};
-        colorAttachment.format = swapChain.GetFormat();
+        VulkanTexture* deviceTexture = (VulkanTexture*)output.m_renderTarget;
+
+        colorAttachment.format = deviceTexture->m_images[0].m_format;
         colorAttachment.samples = VK_SAMPLE_COUNT_1_BIT; // no multisample
 
         switch (output.m_loadOp)

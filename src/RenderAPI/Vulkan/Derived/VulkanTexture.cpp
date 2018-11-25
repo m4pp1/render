@@ -3,6 +3,8 @@
 #include "RenderAPI/Vulkan/Abstractions/LogicalDevice.h"
 #include "RenderAPI/Vulkan/Vulkan.h"
 
+//#define FORCE_FLOAT_TEXTURES
+
 VulkanTexture::VulkanTexture(const std::string& name, UINT width, UINT height, Type type)
     : Texture(name, width, height, type)
     , m_renderTargetFormat(num_DeviceRenderTargetFormat)
@@ -64,7 +66,11 @@ void VulkanTexture::CreateRenderTarget(const unsigned int width, const unsigned 
         image.Init(
             &gVulkan.m_logicalDevice,
             width, height, 1,
+#ifdef FORCE_FLOAT_TEXTURES
+            VK_FORMAT_R32G32B32A32_SFLOAT,
+#else
             VK_FORMAT_B8G8R8A8_UNORM, // TODO: remove hardcode (hacked to what my current format is)
+#endif
             VK_IMAGE_TILING_OPTIMAL,
             0,
             VkImageUsageFlagBits(VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT | VK_IMAGE_USAGE_SAMPLED_BIT /*RenderPass needs:*/ | VK_IMAGE_USAGE_INPUT_ATTACHMENT_BIT));
@@ -120,6 +126,7 @@ void VulkanTexture::CreateBackBufferRenderTarget(const SwapChain& swapChain)
     for (size_t swapIndex = 0; swapIndex < swapChain.GetNum(); ++swapIndex)
     {
         m_images[swapIndex].vkImage = swapChainImages[swapIndex];
+        m_images[swapIndex].m_format = swapChain.GetFormat();
         m_imageViews[swapIndex].Init(logicalDevice, m_images[swapIndex].vkImage, VK_IMAGE_VIEW_TYPE_2D, swapChain.GetFormat(), VK_IMAGE_ASPECT_COLOR_BIT, 1);
     }
 }
