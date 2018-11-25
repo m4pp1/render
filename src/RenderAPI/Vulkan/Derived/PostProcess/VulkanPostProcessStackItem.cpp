@@ -38,6 +38,7 @@ Pass::Pass(const PostProcess::PassSetup& passSetup)
     , m_blendMode(passSetup.m_blendMode)
     , m_vertexBuffer(nullptr)
     , m_pipeline(nullptr)
+    , m_material(nullptr)
 {
 }
 
@@ -98,21 +99,20 @@ void Pass::Attach(Device* device, const SwapChain& swapChain)
         m_vertUniformData = m_vertUniformData;
         m_fragUniformData = m_fragUniformData;
 
-        // create Materials
+        // create Material
 
-        for (int swapIndex = 0; swapIndex < swapChain.GetNum(); ++swapIndex)
         {
             MaterialSetup matSetup;
 
             char materialName[256];
-            sprintf_s(materialName, "pass-%s-swap-%d", m_name.c_str(), swapIndex); // TODO: is this genuinely unique?
+            sprintf_s(materialName, "pass-%s", m_name.c_str()); // TODO: is this genuinely unique?
             matSetup.m_name = materialName;
 
             size_t textureIndex = 0;
             for (AttachmentRef& input : m_inputs)
             {
                 MaterialTextureSetup texSetup((int)textureIndex);
-                texSetup.m_existingTexture = input.m_attachment->m_textures[swapIndex];
+                texSetup.m_existingTexture = input.m_attachment->m_texture;
 
                 matSetup.SetTexture(ShaderType_Frag, texSetup);
             }
@@ -123,7 +123,7 @@ void Pass::Attach(Device* device, const SwapChain& swapChain)
             if (m_fragUniformData)
                 matSetup.AddConstantBuffer(MaterialUniformSlot_Effect, ShaderType_Frag, m_fragUniformData->m_data, m_fragUniformData->m_numBytes);
 
-            m_materials.push_back(MaterialManager::Alloc(matSetup));
+            m_material = MaterialManager::Alloc(matSetup);
         }
     }
 
@@ -151,7 +151,7 @@ void Pass::Attach(Device* device, const SwapChain& swapChain)
         }
 
         output.m_transitionToWrite = ((attachmentRef.m_flags & AttachmentRef::Flag_TransitionToWrite) != 0);
-        output.m_renderTargetSwapTextures = attachment->m_textures;
+        output.m_renderTarget = attachment->m_texture;
         output.m_isPresent = ((m_flags & Pass::Flag_IsPresent) != 0);
 
         renderPassSetup.m_outputs.push_back(output);
@@ -164,7 +164,7 @@ void Pass::Attach(Device* device, const SwapChain& swapChain)
 
         input.m_name = attachment->m_name;
         input.m_transitionToWrite = ((attachmentRef.m_flags & AttachmentRef::Flag_TransitionToWrite) != 0);
-        input.m_swapTextures = attachment->m_textures;
+        input.m_texture = attachment->m_texture;
         input.m_canBindAsInput = ((attachmentRef.m_flags & AttachmentRef::Flag_CanBindAsInput) != 0);
 
         renderPassSetup.m_inputs.push_back(input);
@@ -175,10 +175,11 @@ void Pass::Attach(Device* device, const SwapChain& swapChain)
 
 void Pass::Detach()
 {
-    for (Material* material : m_materials)
-        MaterialManager::Free(material);
-
-    m_materials.clear();
+    if (m_material)
+    {
+        MaterialManager::Free(m_material);
+        m_material = nullptr;
+    }
 
     delete m_vertexBuffer;
     delete m_pipeline;
@@ -203,7 +204,7 @@ void Pass::Render(Device* device, const size_t swapIndex)
 {
     device->SetPipelineState(m_pipeline);
     device->SetVertexBuffer(m_vertexBuffer);
-    device->SetMaterial(m_materials[swapIndex]);
+    device->SetMaterial(m_material);
     device->Draw(4, 0);
 }
 
@@ -220,11 +221,12 @@ void Pass::End(Device* device)
         if ((attachmentRef.m_flags & AttachmentRef::Flag_TransitionToWrite) != 0 &&
             (attachmentRef.m_flags & AttachmentRef::Flag_CanBindAsInput)    == 0)
         {
-            VulkanTexture* deviceTexture = (VulkanTexture*)attachment->m_textures[gVulkan.m_acquiredImageIndex];
+            VulkanTexture* deviceTexture = (VulkanTexture*)attachment->m_texture;
+            Image& image = deviceTexture->m_images[gVulkan.m_acquiredImageIndex];
 
-            deviceTexture->m_image.TransitionImageLayout(
+            image.TransitionImageLayout(
                 gVulkan.m_currCommandBuffer->Get(),
-                1, deviceTexture->m_image.m_format,
+                1, image.m_format,
                 VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,
                 VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL,
                 VK_IMAGE_ASPECT_COLOR_BIT);

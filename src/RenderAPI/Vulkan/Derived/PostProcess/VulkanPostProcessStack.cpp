@@ -225,23 +225,23 @@ void VulkanPostProcessStack::Attach_SetCanBindAsInputFlags()
 {
     for (Pass* pass : m_passes)
     {
-        Texture* firstOutput = pass->m_outputs[0].m_attachment->m_textures[0];
+        Texture* firstOutput = pass->m_outputs[0].m_attachment->m_texture;
 
         for (const AttachmentRef& attachmentRef : pass->m_outputs)
         {
             const Attachment* attachment = attachmentRef.m_attachment;
 
             assert(
-                attachment->m_textures[0]->GetWidth() == firstOutput->GetWidth() &&
-                attachment->m_textures[0]->GetHeight() == firstOutput->GetHeight());
+                attachment->m_texture->GetWidth() == firstOutput->GetWidth() &&
+                attachment->m_texture->GetHeight() == firstOutput->GetHeight());
         }
 
         for (AttachmentRef& attachmentRef : pass->m_inputs)
         {
             const Attachment* attachment = attachmentRef.m_attachment;
 
-            if (attachment->m_textures[0]->GetWidth() == firstOutput->GetWidth() &&
-                attachment->m_textures[0]->GetHeight() == firstOutput->GetHeight())
+            if (attachment->m_texture->GetWidth() == firstOutput->GetWidth() &&
+                attachment->m_texture->GetHeight() == firstOutput->GetHeight())
             {
                 attachmentRef.m_flags |= AttachmentRef::Flag_CanBindAsInput;
             }
@@ -252,34 +252,24 @@ void VulkanPostProcessStack::Attach_SetCanBindAsInputFlags()
 void VulkanPostProcessStack::Attach_CreateRenderTargets()
 {
     const SwapChain& swapChain = gVulkan.m_swapChain;
-    const std::vector<VkImage>& swapChainImages = swapChain.GetSwapChainImages();
     LogicalDevice* logicalDevice = &gVulkan.m_logicalDevice;
 
     for (Attachment* attachment : m_attachments)
     {
-        attachment->m_textures.resize(swapChainImages.size());
+        VulkanTexture* deviceTexture = (VulkanTexture*)gVulkan.g_device->CreateRenderTarget(
+            attachment->m_name,
+            attachment->m_width,
+            attachment->m_height,
+            DeviceRenderTargetFormat_BackBufferCompatible);
 
-        for (size_t swapIndex = 0; swapIndex < swapChainImages.size(); ++swapIndex)
+        // bit weird, but simplest way of doing it
+        if (attachment->m_isPresent)
         {
-            VulkanTexture* deviceTexture = (VulkanTexture*)gVulkan.g_device->CreateRenderTarget(
-                attachment->m_name,
-                attachment->m_width,
-                attachment->m_height,
-                DeviceRenderTargetFormat_BackBufferCompatible);
-
-            // bit weird, but simplest way of doing it
-            if (attachment->m_isPresent)
-            {
-                deviceTexture->InternalClear(logicalDevice, true);
-
-                VkImage vkImage = swapChainImages[swapIndex];
-
-                deviceTexture->m_image.vkImage = vkImage;
-                deviceTexture->m_imageView.Init(logicalDevice->GetDevice(), vkImage, VK_IMAGE_VIEW_TYPE_2D, swapChain.GetFormat(), VK_IMAGE_ASPECT_COLOR_BIT, 1);
-            }
-
-            attachment->m_textures[swapIndex] = deviceTexture;
+            deviceTexture->InternalClear(logicalDevice, true);
+            deviceTexture->CreateImagesFromSwapChain(swapChain);
         }
+
+        attachment->m_texture = deviceTexture;
     }
 }
 
@@ -299,15 +289,12 @@ void VulkanPostProcessStack::Detach()
 
     for (Attachment* attachment : m_attachments)
     {
-        for (Texture* texture : attachment->m_textures)
-        {
-            VulkanTexture* deviceTexture = (VulkanTexture*)texture;
+        VulkanTexture* deviceTexture = (VulkanTexture*)attachment->m_texture;
 
-            if (attachment->m_isPresent)
-                deviceTexture->m_image.vkImage = nullptr;
+        if (attachment->m_isPresent)
+            deviceTexture->m_images.clear();
 
-            delete texture;
-        }
+        delete deviceTexture;
         delete attachment;
     }
     m_attachments.clear();

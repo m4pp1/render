@@ -19,7 +19,7 @@ VulkanRenderPass::VulkanRenderPass(
 {
     m_vkRenderPass = FindOrCreateRenderPass(renderPassSetup, swapChain);
 
-    Texture* firstOutput = renderPassSetup.m_outputs[0].m_renderTargetSwapTextures[0];
+    Texture* firstOutput = renderPassSetup.m_outputs[0].m_renderTarget;
     VkExtent2D extent = { firstOutput->GetWidth(), firstOutput->GetHeight() };
 
     m_vkFramebuffers.resize(swapChain.GetNum());
@@ -31,24 +31,24 @@ VulkanRenderPass::VulkanRenderPass(
 
         for (const RenderPassSetup::Output output : renderPassSetup.m_outputs)
         {
-            VulkanTexture* deviceTexture = (VulkanTexture*)output.m_renderTargetSwapTextures[swapIndex];
+            VulkanTexture* deviceTexture = (VulkanTexture*)output.m_renderTarget;
 
-            attachments.push_back(deviceTexture->m_imageView.vkImageView);
+            attachments.push_back(deviceTexture->m_imageViews[swapIndex].vkImageView);
         }
 
         if (renderPassSetup.m_depthStencil)
         {
             VulkanTexture* deviceDepthStencil = (VulkanTexture*)renderPassSetup.m_depthStencil;
-            attachments.push_back(deviceDepthStencil->m_imageView.vkImageView);
+            attachments.push_back(deviceDepthStencil->m_imageViews[0].vkImageView);
         }
 
         for (const RenderPassSetup::Input& input : renderPassSetup.m_inputs)
         {
             if (input.m_canBindAsInput)
             {
-                VulkanTexture* deviceTexture = (VulkanTexture*)input.m_swapTextures[swapIndex];
+                VulkanTexture* deviceTexture = (VulkanTexture*)input.m_texture;
 
-                attachments.push_back(deviceTexture->m_imageView.vkImageView);
+                attachments.push_back(deviceTexture->m_imageViews[swapIndex].vkImageView);
             }
         }
 
@@ -93,7 +93,7 @@ void VulkanRenderPass::Begin(uint32_t swapIndex, const VkExtent2D& extent, Comma
     renderPassInfo.renderPass = m_vkRenderPass;
     renderPassInfo.framebuffer = m_vkFramebuffers[swapIndex];
 
-    Texture* firstOutput = m_renderPassSetup.m_outputs[0].m_renderTargetSwapTextures[0];
+    Texture* firstOutput = m_renderPassSetup.m_outputs[0].m_renderTarget;
     renderPassInfo.renderArea.offset = { 0, 0 };
     renderPassInfo.renderArea.extent.width  = firstOutput->GetWidth();
     renderPassInfo.renderArea.extent.height = firstOutput->GetHeight();
@@ -257,10 +257,10 @@ VkRenderPass VulkanRenderPass::FindOrCreateRenderPass(const RenderPassSetup& ren
         if (input.m_canBindAsInput)
         {
             VkAttachmentDescription inputAttachment = {};
-            VulkanTexture* deviceTexture = (VulkanTexture*)input.m_swapTextures[0];
+            VulkanTexture* deviceTexture = (VulkanTexture*)input.m_texture;
 
             // possibly we can get the attachment to build its own VkAttachmentDescription?
-            inputAttachment.format = deviceTexture->m_image.m_format;
+            inputAttachment.format = deviceTexture->m_images[0].m_format;
             inputAttachment.samples = VK_SAMPLE_COUNT_1_BIT; // no multisample
             inputAttachment.loadOp = VK_ATTACHMENT_LOAD_OP_LOAD;
             inputAttachment.storeOp = VK_ATTACHMENT_STORE_OP_DONT_CARE;

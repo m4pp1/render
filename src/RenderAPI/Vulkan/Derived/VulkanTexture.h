@@ -7,6 +7,7 @@
 #include "RenderAPI/DeviceTypes.h"
 
 class LogicalDevice;
+class SwapChain;
 
 class VulkanTexture : public Texture
 {
@@ -14,9 +15,11 @@ public:
     VulkanTexture(const std::string& name, UINT width, UINT height, Type type);
     ~VulkanTexture();
 
-    void Create(const Image& image, int layerCount, VkImageAspectFlags aspectMask, bool isExclusivelyStagingTexture);
+    void Create(int layerCount, VkImageAspectFlags aspectMask, bool isExclusivelyStagingTexture);
     void CreateRenderTarget(const unsigned int width, const unsigned int height, DeviceRenderTargetFormat format);
     void CreateDepthBuffer(const unsigned int width, const unsigned int height);
+
+    void CreateImagesFromSwapChain(const SwapChain& swapChain);
 
     void* MapRead(LogicalDevice* logicalDevice, CommandBuffer* commandBuffer, Queue* queue, UINT* rowPitch, UINT* depthPitch);
     void Unmap(LogicalDevice* logicalDevice);
@@ -33,11 +36,13 @@ public:
 
     void InternalClear(LogicalDevice* logicalDevice, bool free);
 
-    VkImage GetVkImage() { return m_image.vkImage; }
-    VkImageView GetVkImageView() { return m_imageView.vkImageView; }
+    VkImage GetVkImage(const size_t index) { return m_images[index].vkImage; }
+    VkImageView GetVkImageView(const size_t index) { return m_imageViews[index].vkImageView; }
 
-    Image m_image;
-    ImageView m_imageView;
+    const static size_t MaxImages = 4;
+    std::vector<Image> m_images;
+    std::vector<ImageView> m_imageViews;
+
     bool m_isExclusivelyStagingTexture;
     Buffer m_staging;
     DeviceRenderTargetFormat m_renderTargetFormat; // if applicable

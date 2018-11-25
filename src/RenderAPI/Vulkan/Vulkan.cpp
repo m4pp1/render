@@ -591,8 +591,11 @@ void Vulkan::RecreateTexture(VulkanTexture* existingTexture, uint32_t newWidth, 
     }
 
     existingTexture->InternalResize(newWidth, newHeight);
-    existingTexture->m_image = dummyTexture->m_image;
-    existingTexture->m_imageView = dummyTexture->m_imageView;
+    for (size_t swapIndex = 0; swapIndex < m_swapChain.GetNum(); ++swapIndex)
+    {
+        existingTexture->m_images[swapIndex] = dummyTexture->m_images[swapIndex];
+        existingTexture->m_imageViews[swapIndex] = dummyTexture->m_imageViews[swapIndex];
+    }
 
     dummyTexture->InternalClear(&gVulkan.m_logicalDevice, false);
     delete dummyTexture;

@@ -55,7 +55,7 @@ VulkanMaterial::VulkanMaterial(MaterialSetup& materialSetup)
 
         for (size_t shaderType = 0; shaderType < num_ShaderType; ++shaderType)
             for (size_t textureSlotID = 0; textureSlotID < materialSetup.m_textures[shaderType].size(); ++textureSlotID)
-                WriteTexture((ShaderType)shaderType, materialSetup.m_textures[shaderType][textureSlotID], textureSlotID, offsets[shaderType], descriptorWrites);
+                WriteTexture((ShaderType)shaderType, materialSetup.m_textures[shaderType][textureSlotID], swapIndex, textureSlotID, offsets[shaderType], descriptorWrites);
 
         // constant buffers
         for (int i = 0; i < materialSetup.m_constantBufferSetup.size(); ++i)
@@ -161,12 +161,15 @@ void VulkanMaterial::LoadTexture(MaterialSetup& materialSetup, const ShaderType 
     resolvedTextures[textureSetup.m_materialSlotID] = resolved;
 }
 
-void VulkanMaterial::WriteTexture(ShaderType shaderType, const MaterialTextureSetup& textureSetup, size_t textureSlotID, int bindingOffset, DescriptorSetChain::DescriptorWrites& descriptorWrites)
+void VulkanMaterial::WriteTexture(ShaderType shaderType, const MaterialTextureSetup& textureSetup, size_t swapIndex, size_t textureSlotID, int bindingOffset, DescriptorSetChain::DescriptorWrites& descriptorWrites)
 {
     TextureSlot& slot = m_textureSlots[shaderType][textureSlotID];
+
+    if (slot.m_texture->GetType() != Texture::RenderTarget)
+        swapIndex = 0;
 
     descriptorWrites.SetImage(
         bindingOffset + textureSetup.m_materialSlotID,
         slot.m_sampler->m_imageSampler.m_vkSampler,
-        slot.m_texture->m_imageView.vkImageView);
+        slot.m_texture->m_imageViews[swapIndex].vkImageView);
 }

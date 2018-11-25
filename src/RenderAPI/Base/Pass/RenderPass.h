@@ -29,7 +29,7 @@ struct RenderPassSetup
             return m_canBindAsInput == other.m_canBindAsInput;
         }
 
-        std::vector<Texture*>   m_swapTextures; // TODO_MERGE_RENDER_TARGET_SWAP_CHAIN
+        Texture*                m_texture;
         bool                    m_canBindAsInput;
     };
 
@@ -43,7 +43,7 @@ struct RenderPassSetup
                 m_isPresent == other.m_isPresent;
         }
 
-        std::vector<Texture*>   m_renderTargetSwapTextures; // TODO_MERGE_RENDER_TARGET_SWAP_CHAIN
+        Texture*                m_renderTarget;
         LoadOp                  m_loadOp;
         BlendMode               m_blendMode;
         bool                    m_isPresent;

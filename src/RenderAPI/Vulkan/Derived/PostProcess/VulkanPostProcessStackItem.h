@@ -29,7 +29,7 @@ struct Attachment
     // attachment data
     int                         m_width;
     int                         m_height;
-    std::vector<Texture*>       m_textures; // TODO_MERGE_RENDER_TARGET_SWAP_CHAIN: refactor this so VulkanTexture has multiple images when it's a render target
+    Texture*                    m_texture; // vulkan Texture may contain multiple Images
 };
 
 struct AttachmentRef
@@ -86,5 +86,5 @@ struct Pass
     VertexBuffer*               m_vertexBuffer;
     PipelineState*              m_pipeline;
     VulkanRenderPass*           m_renderPass;
-    std::vector<Material*>      m_materials;
+    Material*                   m_material;
 };
