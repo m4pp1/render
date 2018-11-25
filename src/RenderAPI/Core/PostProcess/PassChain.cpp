@@ -1,20 +1,23 @@
 #include "stdafx.h"
-#include "RenderAPI/Vulkan/Derived/PostProcess/VulkanPostProcessStack.h"
-#include "RenderAPI/Vulkan/Derived/VulkanTexture.h"
-#include "RenderAPI/Vulkan/Vulkan.h"
+#include "RenderAPI/Core/PostProcess/PassChain.h"
+#include "RenderAPI/Base/Texture/Texture.h"
 #include "RenderAPI/Device.h"
 
-VulkanPostProcessStack::VulkanPostProcessStack()
+#ifdef VULKAN
+#include "RenderAPI/Vulkan/Derived/VulkanTexture.h"
+#endif
+
+PassChain::PassChain()
 {
 }
 
-VulkanPostProcessStack::~VulkanPostProcessStack()
+PassChain::~PassChain()
 {
     for (PostProcess* postProcess : m_postProcess)
         delete postProcess;
 }
 
-Pass* VulkanPostProcessStack::Attach(const SwapChain& swapChain, const bool isMainPass)
+Pass* PassChain::Attach(const SwapChain& swapChain, const bool isMainPass)
 {
     Attach_CreateDepthStencil(swapChain);
 
@@ -34,12 +37,12 @@ Pass* VulkanPostProcessStack::Attach(const SwapChain& swapChain, const bool isMa
     return m_passes[0];
 }
 
-void VulkanPostProcessStack::Attach_CreateDepthStencil(const SwapChain& swapChain)
+void PassChain::Attach_CreateDepthStencil(const SwapChain& swapChain)
 {
     m_depthStencil = gVulkan.g_device->CreateDepthBuffer(ResourceName("DepthStencil"), swapChain.GetExtent().width, swapChain.GetExtent().height);
 }
 
-Pass* VulkanPostProcessStack::Attach_AddPostProcess(PostProcess* postProcess, Pass* sourcePass)
+Pass* PassChain::Attach_AddPostProcess(PostProcess* postProcess, Pass* sourcePass)
 {
     VkExtent2D extent = gVulkan.m_swapChain.GetExtent();
     PostProcess::TemplateData templateData;
@@ -69,7 +72,7 @@ Pass* VulkanPostProcessStack::Attach_AddPostProcess(PostProcess* postProcess, Pa
     return lastOutputPass;
 }
 
-Pass* VulkanPostProcessStack::Attach_AddPassSetup(const PostProcess::PassSetup& passSetup, Pass* sourcePass, const bool isNewEffect)
+Pass* PassChain::Attach_AddPassSetup(const PostProcess::PassSetup& passSetup, Pass* sourcePass, const bool isNewEffect)
 {
     Pass* pass = new Pass(passSetup);
 
@@ -123,7 +126,7 @@ Pass* VulkanPostProcessStack::Attach_AddPassSetup(const PostProcess::PassSetup& 
     return pass;
 }
 
-Attachment* VulkanPostProcessStack::Attach_FindAttachmentByName(const char* findAttachmentName, Pass* sourcePass)
+Attachment* PassChain::Attach_FindAttachmentByName(const char* findAttachmentName, Pass* sourcePass)
 {
     if (!strcmp(findAttachmentName, "source"))
     {
@@ -139,7 +142,7 @@ Attachment* VulkanPostProcessStack::Attach_FindAttachmentByName(const char* find
     return nullptr;
 }
 
-size_t VulkanPostProcessStack::Attach_FindAttachmentIndex(const Attachment* findAttachment) const
+size_t PassChain::Attach_FindAttachmentIndex(const Attachment* findAttachment) const
 {
     size_t index = 0;
     for (const Attachment* attachment : m_attachments)
@@ -154,7 +157,7 @@ size_t VulkanPostProcessStack::Attach_FindAttachmentIndex(const Attachment* find
     return -1;
 }
 
-void VulkanPostProcessStack::Attach_SetPresentFlags(const bool isMainPass)
+void PassChain::Attach_SetPresentFlags(const bool isMainPass)
 {
     if (isMainPass)
     {
@@ -171,7 +174,7 @@ void VulkanPostProcessStack::Attach_SetPresentFlags(const bool isMainPass)
     }
 }
 
-void VulkanPostProcessStack::Attach_SetTransitionToWriteFlags()
+void PassChain::Attach_SetTransitionToWriteFlags()
 {
     struct AttachmentState
     {
@@ -221,7 +224,7 @@ void VulkanPostProcessStack::Attach_SetTransitionToWriteFlags()
     }
 }
 
-void VulkanPostProcessStack::Attach_SetCanBindAsInputFlags()
+void PassChain::Attach_SetCanBindAsInputFlags()
 {
     for (Pass* pass : m_passes)
     {
@@ -249,37 +252,41 @@ void VulkanPostProcessStack::Attach_SetCanBindAsInputFlags()
     }
 }
 
-void VulkanPostProcessStack::Attach_CreateRenderTargets()
+void PassChain::Attach_CreateRenderTargets()
 {
     const SwapChain& swapChain = gVulkan.m_swapChain;
     LogicalDevice* logicalDevice = &gVulkan.m_logicalDevice;
 
     for (Attachment* attachment : m_attachments)
     {
-        VulkanTexture* deviceTexture = (VulkanTexture*)gVulkan.g_device->CreateRenderTarget(
+        Texture* texture = gVulkan.g_device->CreateRenderTarget(
             attachment->m_name,
             attachment->m_width,
             attachment->m_height,
             DeviceRenderTargetFormat_BackBufferCompatible);
 
+        #ifdef VULKAN
         // bit weird, but simplest way of doing it
         if (attachment->m_isPresent)
         {
+            VulkanTexture* deviceTexture = (VulkanTexture*)texture;
+
             deviceTexture->InternalClear(logicalDevice, true);
             deviceTexture->CreateImagesFromSwapChain(swapChain);
         }
+        #endif
 
-        attachment->m_texture = deviceTexture;
+        attachment->m_texture = texture;
     }
 }
 
-void VulkanPostProcessStack::Attach_CreateRenderPasses()
+void PassChain::Attach_CreateRenderPasses()
 {
     for (Pass* pass : m_passes)
         pass->Attach(gVulkan.g_device, gVulkan.m_swapChain);
 }
 
-void VulkanPostProcessStack::Detach()
+void PassChain::Detach()
 {
     for (Pass* pass : m_passes)
         pass->Detach();
@@ -289,12 +296,17 @@ void VulkanPostProcessStack::Detach()
 
     for (Attachment* attachment : m_attachments)
     {
-        VulkanTexture* deviceTexture = (VulkanTexture*)attachment->m_texture;
+        Texture* texture = attachment->m_texture;
 
+#ifdef VULKAN
         if (attachment->m_isPresent)
+        {
+            VulkanTexture* deviceTexture = (VulkanTexture*)attachment->m_texture;
             deviceTexture->m_images.clear();
+        }
+#endif
 
-        delete deviceTexture;
+        delete texture;
         delete attachment;
     }
     m_attachments.clear();
@@ -304,7 +316,7 @@ void VulkanPostProcessStack::Detach()
     m_passes.clear();
 }
 
-void VulkanPostProcessStack::Render(Device* device, const size_t swapIndex)
+void PassChain::Render(Device* device, const size_t swapIndex)
 {
     for (Pass* pass : m_passes)
     {

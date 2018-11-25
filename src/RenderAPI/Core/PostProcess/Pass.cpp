@@ -1,5 +1,5 @@
 #include "stdafx.h"
-#include "RenderAPI/Vulkan/Derived/PostProcess/VulkanPostProcessStackItem.h"
+#include "RenderAPI/Core/PostProcess/Pass.h"
 #include "RenderAPI/Base/Buffer/VertexLayoutSetup.h"
 #include "RenderAPI/Base/Buffer/VertexLayout.h"
 #include "RenderAPI/Base/Buffer/VertexBuffer.h"
@@ -197,7 +197,7 @@ void Pass::UpdateUniformBuffers()
 void Pass::Begin(Device* device)
 {
     assert(m_renderPass);
-    m_renderPass->Begin(gVulkan.m_acquiredImageIndex, gVulkan.m_swapChain.GetExtent(), gVulkan.m_currCommandBuffer);//device->BeginPass(m_renderPass);
+    device->BeginPass(m_renderPass);
 }
 
 void Pass::Render(Device* device, const size_t swapIndex)
@@ -210,7 +210,7 @@ void Pass::Render(Device* device, const size_t swapIndex)
 
 void Pass::End(Device* device)
 {
-    m_renderPass->End(gVulkan.m_currCommandBuffer);//device->EndPass(m_renderPass);
+    device->EndPass(m_renderPass);
 
     // manually trasition Attachments which we couldn't layout transition during the RenderPass
     // because we couldn't use them as input attachments due to size differences

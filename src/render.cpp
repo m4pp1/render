@@ -28,10 +28,10 @@
 #include "Renderer/View/View.h"
 #include "Renderer/View/ViewLighting.h"
 #include "Renderer/View/ReflectionView.h"
-#include "RenderAPI/Base/Pass/Potato.h"
+#include "RenderAPI/Core/PostProcess/Potato.h"
 
 // postproc include
-#include "RenderAPI/Base/Pass/PostProcess.h"
+#include "RenderAPI/Core/PostProcess/PostProcess.h"
 #include "RenderAPI/Base/Pass/RenderPass.h"
 #include "RenderAPI/Base/Buffer/VertexLayoutSetup.h"
 #include "RenderAPI/Base/Buffer/VertexLayout.h"
@@ -492,12 +492,12 @@ int APIENTRY wWinMain(_In_ HINSTANCE hInstance,
 redo:
     Device device(hWnd, DisplayW, DisplayH, lightingConfig); // additional scope block to ensure device is destructed last
     {
-        Potato* mainScenePotato = device.CreatePotato(ResourceName("main"), true);
+        Potato mainScenePotato(ResourceName("main"), true);
 #ifdef TERRAIN_TEST
-        Potato* reflectionPotato = device.CreatePotato(ResourceName("reflection"), false);
+        Potato reflectionPotato(ResourceName("reflection"), false);
 #endif
-        device.AddPostProcess(mainScenePotato, new BloomPostProcess);
-        device.AddPostProcess(mainScenePotato, new CopyPostProcess);
+        mainScenePotato.AddPostProcess(new BloomPostProcess);
+        mainScenePotato.AddPostProcess(new CopyPostProcess);
 
         device.Attach();
 
@@ -728,15 +728,15 @@ redo:
 			device.BeginFrame();
 
             #ifdef TERRAIN_TEST
-            device.BeginPotato(reflectionPotato);
+            reflectionPotato.Begin();
             reflectionView.Render(&device, &camera, scene, viewLighting);
-            device.EndPotato(reflectionPotato);
+            reflectionPotato.PostProcessAndEnd();
             #endif
 
             // we need a Pass, but if we wrap the pass inside the View
             // - you're forced to use Views, which wasn't the design i wanted
             // - you can't add you own debug rendering
-            device.BeginPotato(mainScenePotato);
+            mainScenePotato.Begin();
             //device.BeginPass(Device::s_mainPass);
             {
                 mainView.Render(&device, &camera, scene, viewLighting);
@@ -753,7 +753,7 @@ redo:
                 device.DebugRender();
             }
             //device.EndPass(Device::s_mainPass);
-            device.EndPotato(mainScenePotato);
+            mainScenePotato.PostProcessAndEnd();
 
 			// apply postprocessing, then present
 			device.Present(quit);
@@ -772,11 +772,6 @@ redo:
         }
 
         device.Detach();
-
-        delete mainScenePotato;
-#ifdef TERRAIN_TEST
-        delete reflectionPotato;
-#endif
     }
 
     Input::Done();

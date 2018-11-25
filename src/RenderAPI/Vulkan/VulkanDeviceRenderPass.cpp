@@ -2,12 +2,11 @@
 #include "RenderAPI/Vulkan/Derived/VulkanRenderPass.h"
 #include "RenderAPI/Device.h"
 
-RenderPass* Device::s_mainPass = nullptr;
+RenderPass* Device::s_mainPass = nullptr; // TODO: remove me?
 
-/* nuking for now, may never return (Potato has superceded this)
 RenderPass* Device::CreateRenderPass(const ResourceName& debugName, const RenderPassSetup& renderPassSetup)
 {
-    return VulkanRenderPass::CreateRenderPass(debugName, renderPassSetup, nullptr);
+    return new VulkanRenderPass(renderPassSetup, gVulkan.m_swapChain);
 }
 
 void Device::BeginPass(RenderPass* renderPass)
@@ -23,4 +22,3 @@ void Device::EndPass(RenderPass* renderPass)
 
     deviceRenderPass->End(gVulkan.m_currCommandBuffer);
 }
-*/

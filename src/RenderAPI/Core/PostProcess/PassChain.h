@@ -2,15 +2,15 @@
 
 #include "stdafx.h"
 #include "RenderAPI/Vulkan/Vulkan.h"
-#include "RenderAPI/Vulkan/Derived/PostProcess/VulkanPostProcessStackItem.h"
+#include "RenderAPI/Core/PostProcess/Pass.h"
 
 class PostProcess;
 
-class VulkanPostProcessStack
+class PassChain
 {
 public:
-    VulkanPostProcessStack();
-    ~VulkanPostProcessStack();
+    PassChain();
+    ~PassChain();
     
     void Setup_AddPostProcess(PostProcess* postProcess) { m_postProcess.push_back(postProcess); }
 

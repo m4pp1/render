@@ -200,8 +200,8 @@
     <Filter Include="src\RenderAPI\Vulkan\Derived">
       <UniqueIdentifier>{df70d4c5-3552-4506-bed8-3811a1754dc2}</UniqueIdentifier>
     </Filter>
-    <Filter Include="src\RenderAPI\Vulkan\Derived\PostProcess">
-      <UniqueIdentifier>{6a7360c2-e985-47fb-a465-8a6e57ff1d02}</UniqueIdentifier>
+    <Filter Include="src\RenderAPI\Core\PostProcess">
+      <UniqueIdentifier>{0eb6efdc-35c8-461b-be8b-1483e600f9d3}</UniqueIdentifier>
     </Filter>
   </ItemGroup>
   <ItemGroup>
@@ -604,9 +604,6 @@
     <ClCompile Include="src\RenderAPI\Vulkan\VulkanDeviceRenderPass.cpp">
       <Filter>src\RenderAPI\Vulkan</Filter>
     </ClCompile>
-    <ClCompile Include="src\RenderAPI\Base\Pass\RenderPass.cpp">
-      <Filter>src\RenderAPI\Base\Pass</Filter>
-    </ClCompile>
     <ClCompile Include="src\RenderAPI\Vulkan\Derived\VulkanMaterial.cpp">
       <Filter>src\RenderAPI\Vulkan\Derived</Filter>
     </ClCompile>
@@ -625,17 +622,14 @@
     <ClCompile Include="src\RenderAPI\Vulkan\Derived\VulkanRenderPass.cpp">
       <Filter>src\RenderAPI\Vulkan\Derived</Filter>
     </ClCompile>
-    <ClCompile Include="src\RenderAPI\Vulkan\Derived\VulkanPotato.cpp">
-      <Filter>src\RenderAPI\Vulkan\Derived</Filter>
+    <ClCompile Include="src\RenderAPI\Core\PostProcess\Pass.cpp">
+      <Filter>src\RenderAPI\Core\PostProcess</Filter>
     </ClCompile>
-    <ClCompile Include="src\RenderAPI\Vulkan\VulkanDevicePotato.cpp">
-      <Filter>src\RenderAPI\Vulkan</Filter>
+    <ClCompile Include="src\RenderAPI\Core\PostProcess\PassChain.cpp">
+      <Filter>src\RenderAPI\Core\PostProcess</Filter>
     </ClCompile>
-    <ClCompile Include="src\RenderAPI\Vulkan\Derived\PostProcess\VulkanPostProcessStack.cpp">
-      <Filter>src\RenderAPI\Vulkan\Derived\PostProcess</Filter>
-    </ClCompile>
-    <ClCompile Include="src\RenderAPI\Vulkan\Derived\PostProcess\VulkanPostProcessStackItem.cpp">
-      <Filter>src\RenderAPI\Vulkan\Derived\PostProcess</Filter>
+    <ClCompile Include="src\RenderAPI\Core\PostProcess\Potato.cpp">
+      <Filter>src\RenderAPI\Core\PostProcess</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
@@ -1287,20 +1281,17 @@
     <ClInclude Include="src\RenderAPI\Vulkan\Derived\VulkanRenderPass.h">
       <Filter>src\RenderAPI\Vulkan\Derived</Filter>
     </ClInclude>
-    <ClInclude Include="src\RenderAPI\Base\Pass\Potato.h">
-      <Filter>src\RenderAPI\Base\Pass</Filter>
+    <ClInclude Include="src\RenderAPI\Core\PostProcess\Pass.h">
+      <Filter>src\RenderAPI\Core\PostProcess</Filter>
     </ClInclude>
-    <ClInclude Include="src\RenderAPI\Vulkan\Derived\VulkanPotato.h">
-      <Filter>src\RenderAPI\Vulkan\Derived</Filter>
+    <ClInclude Include="src\RenderAPI\Core\PostProcess\PassChain.h">
+      <Filter>src\RenderAPI\Core\PostProcess</Filter>
     </ClInclude>
-    <ClInclude Include="src\RenderAPI\Base\Pass\PostProcess.h">
-      <Filter>src\RenderAPI\Base\Pass</Filter>
+    <ClInclude Include="src\RenderAPI\Core\PostProcess\PostProcess.h">
+      <Filter>src\RenderAPI\Core\PostProcess</Filter>
     </ClInclude>
-    <ClInclude Include="src\RenderAPI\Vulkan\Derived\PostProcess\VulkanPostProcessStack.h">
-      <Filter>src\RenderAPI\Vulkan\Derived\PostProcess</Filter>
-    </ClInclude>
-    <ClInclude Include="src\RenderAPI\Vulkan\Derived\PostProcess\VulkanPostProcessStackItem.h">
-      <Filter>src\RenderAPI\Vulkan\Derived\PostProcess</Filter>
+    <ClInclude Include="src\RenderAPI\Core\PostProcess\Potato.h">
+      <Filter>src\RenderAPI\Core\PostProcess</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>

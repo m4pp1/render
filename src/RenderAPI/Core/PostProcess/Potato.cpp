@@ -1,8 +1,8 @@
 #include "stdafx.h"
-#include "RenderAPI/Vulkan/Derived/VulkanPotato.h"
-#include "RenderAPI/Vulkan/Derived/VulkanRenderPass.h"
-#include "RenderAPI/Vulkan/Derived/PostProcess/VulkanPostProcessStack.h"
-#include "RenderAPI/Base/Pass/PostProcess.h"
+#include "RenderAPI/Core/PostProcess/Potato.h"
+#include "RenderAPI/Core/PostProcess/PassChain.h"
+#include "RenderAPI/Core/PostProcess/PostProcess.h"
+#include "RenderAPI/Base/Pass/RenderPass.h"
 #include "RenderAPI/Vulkan/Vulkan.h"
 #include "System/Log.h"
 
@@ -27,11 +27,11 @@ protected:
     }
 };
 
-std::vector<VulkanPotato*> VulkanPotato::s_allPotatos;
+std::vector<Potato*> Potato::s_allPotatos;
 
-VulkanPotato::VulkanPotato(const ResourceName& name, const bool isMain)
+Potato::Potato(const ResourceName& name, const bool isMain)
     : m_name(name.m_text)
-    , m_postProcessStack(new VulkanPostProcessStack)
+    , m_postProcessStack(new PassChain)
     , m_isMain(isMain)
     , m_attached(false)
 {
@@ -40,58 +40,58 @@ VulkanPotato::VulkanPotato(const ResourceName& name, const bool isMain)
     s_allPotatos.push_back(this);
 }
 
-VulkanPotato::~VulkanPotato()
+Potato::~Potato()
 {
     delete m_postProcessStack;
 
-    std::vector<VulkanPotato*>::iterator iter = std::find(s_allPotatos.begin(), s_allPotatos.end(), this);
+    std::vector<Potato*>::iterator iter = std::find(s_allPotatos.begin(), s_allPotatos.end(), this);
     assert(iter != s_allPotatos.end());
     s_allPotatos.erase(iter);
 }
 
-void VulkanPotato::AddPostProcess(PostProcess* postProcess)
+void Potato::AddPostProcess(PostProcess* postProcess)
 {
     assert(!m_attached);
     m_postProcessStack->Setup_AddPostProcess(postProcess);
 }
 
-void VulkanPotato::StaticAttach()
+void Potato::StaticAttach()
 {
-    for (VulkanPotato* potato : s_allPotatos)
+    for (Potato* potato : s_allPotatos)
         potato->Attached();
 }
 
-void VulkanPotato::StaticDetach()
+void Potato::StaticDetach()
 {
-    for (VulkanPotato* potato : s_allPotatos)
+    for (Potato* potato : s_allPotatos)
         potato->Detached();
 }
 
-void VulkanPotato::Attached()
+void Potato::Attached()
 {
     m_mainPass = m_postProcessStack->Attach(gVulkan.m_swapChain, m_isMain);
 
     m_attached = true;
 }
 
-void VulkanPotato::Detached()
+void Potato::Detached()
 {
     m_postProcessStack->Detach();
 
     m_attached = false;
 }
 
-void VulkanPotato::Begin()
+void Potato::Begin()
 {
     gVulkan.MarkerBegin(m_name.c_str());
 
-    m_mainPass->Begin(gVulkan.g_device);//m_mainPass->Begin(gVulkan.m_acquiredImageIndex, gVulkan.m_swapChain.GetExtent(), gVulkan.m_currCommandBuffer);
+    m_mainPass->Begin(gVulkan.g_device);
 }
 
-void VulkanPotato::PostProcessAndEnd()
+void Potato::PostProcessAndEnd()
 {
     // End() first, assumption being that no PostProces can work from the main render pass (which is incorrect)
-    m_mainPass->End(gVulkan.g_device);//m_mainPass->End(gVulkan.m_currCommandBuffer);
+    m_mainPass->End(gVulkan.g_device);
 
     m_postProcessStack->Render(gVulkan.g_device, gVulkan.m_acquiredImageIndex);
 

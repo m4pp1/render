@@ -30,7 +30,7 @@
 #include "RenderAPI/Vulkan/Derived/VulkanPipeline.h"
 #include "RenderAPI/Vulkan/Derived/VulkanMaterial.h"
 #include "RenderAPI/Vulkan/Derived/VulkanTexture.h"
-#include "RenderAPI/Vulkan/Derived/VulkanPotato.h"
+#include "RenderAPI/Core/PostProcess/Potato.h"
 
 #include "Renderer/Resources/Resources.h" // DEP_TODO: 
 #include "System/FileSystem.h"
@@ -135,7 +135,7 @@ void Vulkan::Attach()
         SetObjectName(VK_DEBUG_REPORT_OBJECT_TYPE_IMAGE_EXT, (uint64_t)image, name);
     }
 
-    VulkanPotato::StaticAttach();
+    Potato::StaticAttach();
 
     m_attached = true;
 }
@@ -144,7 +144,7 @@ void Vulkan::Detach()
 {
     vkDeviceWaitIdle(gVulkan.GetVkDevice());
 
-    VulkanPotato::StaticDetach();
+    Potato::StaticDetach();
 
     VulkanRenderPass::StaticDestroyVkRenderPasses();
     VulkanPipelineState::StaticInvalidatePipelines();

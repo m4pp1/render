@@ -1,6 +1,5 @@
 #include "stdafx.h"
-#include "RenderAPI/Vulkan/Vulkan.h"
-#include "RenderAPI/Base/Pass/PostProcess.h"
+#include "RenderAPI/Core/PostProcess/PostProcess.h"
 #include "RenderAPI/Base/State/BlendState.h"
 
 class Device;
@@ -9,6 +8,7 @@ class VertexBuffer;
 class PipelineState;
 class Material;
 class Texture;
+class RenderPass;
 
 // implicitly first used as an output
 // but it's confusing to name it Target as is later used as an input
@@ -85,6 +85,6 @@ struct Pass
     // attachment data
     VertexBuffer*               m_vertexBuffer;
     PipelineState*              m_pipeline;
-    VulkanRenderPass*           m_renderPass;
+    RenderPass*                 m_renderPass;
     Material*                   m_material;
 };
