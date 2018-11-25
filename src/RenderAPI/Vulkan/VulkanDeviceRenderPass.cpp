@@ -2,8 +2,6 @@
 #include "RenderAPI/Vulkan/Derived/VulkanRenderPass.h"
 #include "RenderAPI/Device.h"
 
-RenderPass* Device::s_mainPass = nullptr; // TODO: remove me?
-
 RenderPass* Device::CreateRenderPass(const ResourceName& debugName, const RenderPassSetup& renderPassSetup)
 {
     return new VulkanRenderPass(renderPassSetup, gVulkan.m_swapChain);

@@ -426,7 +426,7 @@ void Vulkan::BeginFrame(CommandBuffer* commandBuffer)
     if (!gIsSinglePass)
         vkFrameBuffer = ;*/
 
-    // client needs to start a pass, eg. with BeginPass(s_mainPass) << now: something with Potato
+    // client needs to start a pass, eg. with PassChain.Begin(device)
 }
 
 void Vulkan::EndFrame(CommandBuffer* commandBuffer)

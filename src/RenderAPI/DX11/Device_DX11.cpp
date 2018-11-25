@@ -60,7 +60,6 @@
 #pragma comment(lib, "D3D11.lib")
 
 const bool DeviceDebug_ReportLeaks = 1;
-RenderPass* Device::s_mainPass = nullptr; // TODO: really nullptr is not a good default
 
 DXGI_FORMAT SRGBiseFormat(DXGI_FORMAT format)
 {
