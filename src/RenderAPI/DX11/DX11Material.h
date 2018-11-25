@@ -173,7 +173,13 @@ inline void DX11Material::MaterialSlotData::Init(const MaterialTextureSetup& set
 {
     assert(m_texture == NULL); // no support for reassigning slots. could add Free() if necessary
     int result;
-    m_texture = TextureManager::Load(setup, &result);
+    if (setup.m_existingTexture)
+    {
+        m_texture = setup.m_existingTexture;
+        result = 0; // TODO: somehow copy m_isX2Bias from orginal material
+    }
+    else
+        m_texture = TextureManager::Load(setup, &result);
     m_sampler = Device::Get()->CreateTextureSampler(setup.m_sampler);
     m_materialSlotID = setup.m_materialSlotID;
     m_uvChannel = setup.m_uvSource;

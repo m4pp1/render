@@ -20,8 +20,8 @@ public:
         const PipelineStateSetup& setup)
         : m_topology(setup.m_topology)
     {
-        m_vertexShader = DX11VertexShader::Create(device->m_device, (ShaderCode*)setup.m_vertexCode, true);
-        m_pixelShader = DX11PixelShader::Create(device->m_device, (ShaderCode*)setup.m_fragmentCode, true);
+        m_vertexShader = DX11VertexShader::Create(device->m_device, (ShaderCode*)setup.m_vertexCode.get(), true);
+        m_pixelShader = DX11PixelShader::Create(device->m_device, (ShaderCode*)setup.m_fragmentCode.get(), true);
 
         std::string rsName(resourceName.m_text);
         rsName.append("RS");

@@ -46,10 +46,10 @@ PassChain::~PassChain()
     s_allPassChains.erase(iter);
 }
 
-void PassChain::StaticAttach()
+void PassChain::StaticAttach(Device* device)
 {
     for (PassChain* passChain : s_allPassChains)
-        passChain->Attach();
+        passChain->Attach(device);
 }
 
 void PassChain::StaticDetach()
@@ -58,39 +58,38 @@ void PassChain::StaticDetach()
         passChain->Detach();
 }
 
-void PassChain::Attach()
+void PassChain::Attach(Device* device)
 {
-    Attach_CreateDepthStencil(gVulkan.m_swapChain);
+    Attach_CreateDepthStencil(device);
 
     Pass* sourcePass = nullptr;
     for (PostProcess* postProcess : m_postProcess)
     {
         postProcess->Update();
 
-        sourcePass = Attach_AddPostProcess(postProcess, sourcePass);
+        sourcePass = Attach_AddPostProcess(device, postProcess, sourcePass);
     }
 
     Attach_SetPresentFlags(m_isMain);
     Attach_SetTransitionToWriteFlags();
-    Attach_CreateRenderTargets();
-    Attach_CreateRenderPasses();
+    Attach_CreateRenderTargets(device);
+    Attach_CreateRenderPasses(device);
 
     m_attached = true;
 }
 
-void PassChain::Attach_CreateDepthStencil(const SwapChain& swapChain)
+void PassChain::Attach_CreateDepthStencil(Device* device)
 {
-    m_depthStencil = gVulkan.g_device->CreateDepthBuffer(ResourceName("DepthStencil"), swapChain.GetExtent().width, swapChain.GetExtent().height);
+    m_depthStencil = device->CreateDepthBuffer(ResourceName("DepthStencil"), device->GetWidth(), device->GetHeight());
 }
 
-Pass* PassChain::Attach_AddPostProcess(PostProcess* postProcess, Pass* sourcePass)
+Pass* PassChain::Attach_AddPostProcess(Device* device, PostProcess* postProcess, Pass* sourcePass)
 {
     assert(!m_attached);
 
-    VkExtent2D extent = gVulkan.m_swapChain.GetExtent();
     PostProcess::TemplateData templateData;
-    templateData.m_width = extent.width;
-    templateData.m_height = extent.height;
+    templateData.m_width  = device->GetWidth();
+    templateData.m_height = device->GetHeight();
 
     std::vector<PostProcess::PassSetup> passSetups;
     const char* effectName = postProcess->GatherPassSetups(templateData, passSetups);
@@ -295,25 +294,22 @@ void PassChain::Attach_SetCanBindAsInputFlags()
     }
 }
 
-void PassChain::Attach_CreateRenderTargets()
+void PassChain::Attach_CreateRenderTargets(Device* device)
 {
-    const SwapChain& swapChain = gVulkan.m_swapChain;
-    LogicalDevice* logicalDevice = &gVulkan.m_logicalDevice;
-
     for (Attachment* attachment : m_attachments)
     {
         Texture* texture;
 
         if (attachment->m_isPresent)
         {
-            texture = gVulkan.g_device->CreateBackBufferRenderTarget(
+            texture = device->CreateBackBufferRenderTarget(
                 attachment->m_name,
                 attachment->m_width,
                 attachment->m_height);
         }
         else
         {
-            texture = gVulkan.g_device->CreateRenderTarget(
+            texture = device->CreateRenderTarget(
                 attachment->m_name,
                 attachment->m_width,
                 attachment->m_height,
@@ -324,10 +320,10 @@ void PassChain::Attach_CreateRenderTargets()
     }
 }
 
-void PassChain::Attach_CreateRenderPasses()
+void PassChain::Attach_CreateRenderPasses(Device* device)
 {
     for (Pass* pass : m_passes)
-        pass->Attach(gVulkan.g_device, gVulkan.m_swapChain);
+        pass->Attach(device);
 }
 
 void PassChain::Detach()
@@ -354,6 +350,8 @@ void PassChain::Detach()
 
 void PassChain::Begin(Device* device)
 {
+    assert(m_attached);
+
     device->PushDebugEvent(m_name.c_str());
 
     m_passes[0]->Begin(device);
@@ -362,7 +360,7 @@ void PassChain::Begin(Device* device)
 void PassChain::PostProcessAndEnd(Device* device)
 {
     // End() first, assumption being that no PostProces can work from the main render pass (which is incorrect)
-    m_passes[0]->End(gVulkan.g_device);
+    m_passes[0]->End(device);
 
     for (size_t passIndex = 1; passIndex < m_passes.size(); ++passIndex)
     {

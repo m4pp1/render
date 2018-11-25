@@ -73,7 +73,7 @@ struct Pass
     BlendMode                   m_blendMode; // TODO_SPLIT_BLEND_MODE: strictly this should be per-output
 
     // attachment interface
-    void                        Attach(Device* device, const SwapChain& swapChain);
+    void                        Attach(Device* device);
     void                        Detach();
 
     void                        UpdateUniformBuffers();

@@ -1,7 +1,6 @@
 // tbh, as this now encompasses the main pass, it isn't really (just) a PostProcessStack
 
 #include "stdafx.h"
-#include "RenderAPI/Vulkan/Vulkan.h"
 #include "RenderAPI/Core/PostProcess/Pass.h"
 #include "RenderAPI/Core/DebugUtil/ResourceName.h"
 
@@ -15,18 +14,18 @@ public:
     
     void Setup_AddPostProcess(PostProcess* postProcess) { m_postProcess.push_back(postProcess); }
 
-    static void StaticAttach();
+    static void StaticAttach(Device* device);
     static void StaticDetach();
 
-    void Attach();
+    void Attach(Device* device);
     void Detach();
 
     void Begin(Device* device);
     void PostProcessAndEnd(Device* device);
 
 private:
-    void        Attach_CreateDepthStencil(const SwapChain& swapChain);
-    Pass*       Attach_AddPostProcess(PostProcess* postProcess, Pass* sourcePass);
+    void        Attach_CreateDepthStencil(Device* device);
+    Pass*       Attach_AddPostProcess(Device* device, PostProcess* postProcess, Pass* sourcePass);
     Attachment* Attach_FindAttachmentByName(const char* findAttachmentName, Pass* sourcePass);
     Pass*       Attach_AddPassSetup(const PostProcess::PassSetup& passSetup, Pass* sourcePass, const bool isNewEffect);
 
@@ -34,8 +33,8 @@ private:
     void        Attach_SetPresentFlags(const bool isMainPass);
     void        Attach_SetTransitionToWriteFlags();
     void        Attach_SetCanBindAsInputFlags();
-    void        Attach_CreateRenderTargets();
-    void        Attach_CreateRenderPasses();
+    void        Attach_CreateRenderTargets(Device* device);
+    void        Attach_CreateRenderPasses(Device* device);
 
     // static data
     static std::vector<PassChain*>  s_allPassChains;

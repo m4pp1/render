@@ -26,6 +26,7 @@
 #include "RenderAPI/Core/DebugUtil/Options/DebugOptions.h"
 #include "RenderAPI/Core/Manager/TextureManager.h"
 #include "RenderAPI/Core/Light/Light.h"
+#include "RenderAPI/Core/PostProcess/PassChain.h"
 #include "RenderAPI/Base/Material/Material.h"
 #include "RenderAPI/Base/Texture/TextureSetup.h"
 #include "RenderAPI/Base/Texture/Texture.h"
@@ -37,6 +38,7 @@
 #include "Renderer/Mesh/UnitSphere.h" // DEP_TODO: 
 #include "Renderer/Feature/FullScreenEffect.h"
 #include "Renderer/Feature/DeferredLighting.h"
+#ifdef INCOMPATIBLE_LEGACY_POST_PROCESS
 #include "Renderer/Feature/PostProcess/PostProcessStack.h"
 #include "Renderer/Feature/PostProcess/AntiAlias.h"
 #include "Renderer/Feature/PostProcess/Bloom.h"
@@ -46,6 +48,7 @@
 #include "Renderer/Feature/PostProcess/ToneMap.h"
 #include "Renderer/Feature/PostProcess/SSAO.h"
 #include "Renderer/Feature/PostProcess/GodRays.h"
+#endif
 #include "System/FileSystem.h"
 
 #include "contrib/DirectXTex/src/WICTextureLoader.h" // something portable accross win7 to win10 which also supports jpg
@@ -178,6 +181,7 @@ Device::Device(HWND hWnd, const unsigned int width, const unsigned int height, c
     m_noGBufferUnitSphere = new UnitSphere(this, SphereSubdiv, SphereSubdiv, false, false);
 #endif
 
+#ifdef INCOMPATIBLE_LEGACY_POST_PROCESS
     m_effectStack = new PostProcessStack(m_backBuffer);
 
     #ifdef DEFERRED_LIGHTING
@@ -221,6 +225,7 @@ Device::Device(HWND hWnd, const unsigned int width, const unsigned int height, c
     #ifdef CHROMATIC_SHIFT
     m_effectStack->AddPostProcess(this, new ChromaticShift(this), PostProcessStack::Flag_StartDisabled);
     #endif
+#endif
 
     Locators::Init(this);
     Text::Init(this);
@@ -241,7 +246,9 @@ Device::~Device()
     Text::Done();
     Locators::Done();
 
+#ifdef INCOMPATIBLE_LEGACY_POST_PROCESS
     delete m_effectStack;
+#endif
 
     #ifdef DEFERRED_LIGHTING
     delete m_mainDeferredLighting;
@@ -319,7 +326,9 @@ Device::~Device()
 // Tonemap's DYNAMIC_EXPOSURE doesn't work well in the viewer scene
 void Device::HACK_SetToneMapLumContrib(float value)
 {
+#ifdef INCOMPATIBLE_LEGACY_POST_PROCESS
     m_toneMap->SetLumContrib(value);
+#endif
 }
 
 void Device::HACK_EnableGodRays(bool value)
@@ -755,6 +764,11 @@ Texture* Device::CreateTexture(const TextureSetup& setup, int* loadResult)
 
         return NULL;
     }
+}
+
+Texture* Device::CreateBackBufferRenderTarget(const ResourceName& debugName, const unsigned int width, const unsigned int height)
+{
+    return m_backBuffer; // ok?
 }
 
 Texture* Device::CreateRenderTarget(const ResourceName& debugName, const unsigned int width, const unsigned int height, DeviceRenderTargetFormat format)
@@ -1319,6 +1333,16 @@ void Device::EndPass(RenderPass* renderPass)
 {
 }
 
+void Device::Attach()
+{
+    PassChain::StaticAttach(this);
+}
+
+void Device::Detach()
+{
+    PassChain::StaticDetach();
+}
+
 // semantics: https://msdn.microsoft.com/en-us/library/windows/desktop/bb509647(v=vs.85).aspx
 VertexLayout* Device::CreateLayout(const VertexLayoutSetup& setup, class ShaderCode* vertexShaderCode)
 {
@@ -1554,6 +1578,7 @@ void Device::Unmap(Texture* texture, UINT lod)
     m_immediateContext->Unmap(resource, lod);
 }
 
+#ifdef INCOMPATIBLE_LEGACY_POST_PROCESS
 void Device::AddPostProcess(PostProcess* postProcess, const int postProcessFlags, const int forcedIndex)
 {
     m_effectStack->AddPostProcess(this, postProcess, postProcessFlags, forcedIndex);
@@ -1563,6 +1588,7 @@ void Device::RemovePostProcess(PostProcess* postProcess)
 {
     m_effectStack->RemovePostProcess(this, postProcess);
 }
+#endif
 
 Texture* Device::GetDepthStencilTexture() const
 {
@@ -1574,10 +1600,12 @@ Texture* Device::GetDeferredNormalsTexture() const
     return m_frameViewVars->m_deferredLighting->GetNormal();
 }
 
+#ifdef INCOMPATIBLE_LEGACY_POST_PROCESS
 Texture* Device::GetTransparentPassTarget()
 {
     return m_effectStack->GetHead(this);
 }
+#endif
 
 DirectX::XMMATRIX Device::BuildWorldViewProjectionMatrix(const DirectX::XMMATRIX& worldMatrix, Camera* camera)
 {
@@ -1596,6 +1624,12 @@ void Device::BeginView(ViewVars* customViewVars)
 {
     m_frameViewVars = customViewVars ? customViewVars : &m_defaultViewVars;
 
+#ifdef INCOMPATIBLE_LEGACY_POST_PROCESS
+    Texture* target = m_effectStack->GetHead(this);
+#else
+    Texture* target = CreateBackBufferRenderTarget(ResourceName("back"), m_width, m_height);
+#endif
+
     // cheeky fixup as data is non-const (we could copy data instead)
     if (customViewVars)
     {
@@ -1606,7 +1640,7 @@ void Device::BeginView(ViewVars* customViewVars)
     }
     else
     {
-        m_defaultViewVars.m_renderTargetTexture = m_effectStack->GetHead(this);
+        m_defaultViewVars.m_renderTargetTexture = target;
     }
 
 #ifdef DEFERRED_LIGHTING
@@ -1615,7 +1649,7 @@ void Device::BeginView(ViewVars* customViewVars)
     // set the render target as the back buffer
     assert(m_frameViewVars->m_depthStencilTexture);
 
-    Texture* head = m_effectStack->GetHead(this);
+    Texture* head = target;
     Texture* mrt[] = { head };
     SetRenderTargets(mrt, ARRAY_SIZE(mrt), m_frameViewVars->m_depthStencilTexture);
 
@@ -2017,6 +2051,10 @@ void Device::BuildPerObjectVertexConstantBuffer(PerObjectVertexConstantBuffer* c
             camera->GetProjMatrix());
 }
 
+void Device::TransitionTextureForWrite(Texture* texture)
+{
+}
+
 void Device::SetObjectRenderData(const ObjectRenderData& renderData)
 {
     m_worldMatrix = renderData.m_worldMatrix;
@@ -2227,7 +2265,9 @@ void Device::EndView()
 
 void Device::DebugRender()
 {
+#ifdef INCOMPATIBLE_LEGACY_POST_PROCESS
     m_effectStack->Render(this); // TODO: this is not a good place for this
+#endif
 
     // render anything which should happen after the deferred render (eg. debug things)
     {

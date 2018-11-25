@@ -6,8 +6,7 @@
 #include "RenderAPI/Base/Shader/ShaderCode.h"
 #include "RenderAPI/Base/State/PipelineState.h"
 #include "RenderAPI/Base/Material/MaterialSetup.h"
-#include "RenderAPI/Vulkan/Derived/VulkanRenderPass.h"
-#include "RenderAPI/Vulkan/Derived/VulkanTexture.h"
+#include "RenderAPI/Base/Pass/RenderPass.h"
 #include "RenderAPI/Core/Manager/MaterialManager.h"
 #include "RenderAPI/Device.h"
 
@@ -42,7 +41,7 @@ Pass::Pass(const PostProcess::PassSetup& passSetup)
 {
 }
 
-void Pass::Attach(Device* device, const SwapChain& swapChain)
+void Pass::Attach(Device* device)
 {
     if (m_flags & Flag_IsMainPass)
     {
@@ -170,7 +169,7 @@ void Pass::Attach(Device* device, const SwapChain& swapChain)
         renderPassSetup.m_inputs.push_back(input);
     }
 
-    m_renderPass = new VulkanRenderPass(renderPassSetup, gVulkan.m_swapChain);
+    m_renderPass = device->CreateRenderPass(ResourceName(m_name.c_str()), renderPassSetup);
 }
 
 void Pass::Detach()
@@ -196,7 +195,9 @@ void Pass::UpdateUniformBuffers()
 
 void Pass::Begin(Device* device)
 {
+#ifdef VULKAN // dx11 doesn't create RenderPasses
     assert(m_renderPass);
+#endif
     device->BeginPass(m_renderPass);
 }
 
@@ -221,15 +222,7 @@ void Pass::End(Device* device)
         if ((attachmentRef.m_flags & AttachmentRef::Flag_TransitionToWrite) != 0 &&
             (attachmentRef.m_flags & AttachmentRef::Flag_CanBindAsInput)    == 0)
         {
-            VulkanTexture* deviceTexture = (VulkanTexture*)attachment->m_texture;
-            Image& image = deviceTexture->m_images[gVulkan.m_acquiredImageIndex];
-
-            image.TransitionImageLayout(
-                gVulkan.m_currCommandBuffer->Get(),
-                1, image.m_format,
-                VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,
-                VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL,
-                VK_IMAGE_ASPECT_COLOR_BIT);
+            device->TransitionTextureForWrite(attachment->m_texture);
         }
     }
 }

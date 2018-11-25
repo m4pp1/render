@@ -66,6 +66,7 @@ class Device
 public:
     friend class DX11Texture;
     friend class DX11PipelineState;
+    friend struct Vulkan;
 
     static const unsigned int MaxInfluencesPerBone = 4;
     static const unsigned int MaxBonesPerMesh = 64;
@@ -210,6 +211,9 @@ public:
     // accessors for DeferredLighting: it keeps its own lighting constant buffer (with its own lights), then restores the original for the transparent pass
     size_t GetLightingPixelConstantBufferSize() const { return sizeof(LightingPixelConstantBuffer); }
     void RestoreGlobalLightingConstantBuffer();
+
+    // vulkan fudge
+    void TransitionTextureForWrite(Texture* texture);
 
     void SetObjectRenderData(const ObjectRenderData& renderData); 
 

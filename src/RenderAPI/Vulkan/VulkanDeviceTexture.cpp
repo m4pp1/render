@@ -113,3 +113,16 @@ void Device::Unmap(Texture* texture, UINT lod)
 
     return deviceTexture->Unmap(&gVulkan.m_logicalDevice);
 }
+
+void Device::TransitionTextureForWrite(Texture* texture)
+{
+    VulkanTexture* deviceTexture = (VulkanTexture*)texture;
+    Image& image = deviceTexture->m_images[gVulkan.m_acquiredImageIndex];
+
+    image.TransitionImageLayout(
+        gVulkan.m_currCommandBuffer->Get(),
+        1, image.m_format,
+        VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,
+        VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL,
+        VK_IMAGE_ASPECT_COLOR_BIT);
+}

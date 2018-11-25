@@ -126,6 +126,10 @@ void Vulkan::Attach()
 {
     m_swapChain.InitSwapChain(); // on first call, we will have already done this, so it's a reattach too
 
+    // TODO: really this should be in platform neutral code
+    g_device->m_width = m_swapChain.GetExtent().width;
+    g_device->m_height = m_swapChain.GetExtent().height;
+
     // really: this isn't the best place to do this
     int swapIndex = 0;
     for (VkImage image : m_swapChain.GetSwapChainImages())
@@ -135,7 +139,7 @@ void Vulkan::Attach()
         SetObjectName(VK_DEBUG_REPORT_OBJECT_TYPE_IMAGE_EXT, (uint64_t)image, name);
     }
 
-    PassChain::StaticAttach();
+    PassChain::StaticAttach(g_device);
 
     m_attached = true;
 }
