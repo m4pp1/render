@@ -33,7 +33,11 @@ VulkanRenderPass::VulkanRenderPass(
             attachments.push_back(deviceTexture->m_imageView.vkImageView);
         }
 
-        // TODO: depthStencil
+        if (renderPassSetup.m_depthStencil)
+        {
+            VulkanTexture* deviceDepthStencil = (VulkanTexture*)renderPassSetup.m_depthStencil;
+            attachments.push_back(deviceDepthStencil->m_imageView.vkImageView);
+        }
 
         for (const RenderPassSetup::Input& input : renderPassSetup.m_inputs)
         {
@@ -170,7 +174,7 @@ void VulkanRenderPass::Begin(uint32_t swapIndex, const VkExtent2D& extent, Comma
     clearValues[0].color = { Device::s_clearColour[0], Device::s_clearColour[1], Device::s_clearColour[2], Device::s_clearColour[3] };
     clearValues[1].depthStencil = { 1.0f, 0 };
 
-    renderPassInfo.clearValueCount = 1;//(uint32_t)(m_depthStencil ? clearValues.size() : 1); // TODO: depth stencil
+    renderPassInfo.clearValueCount = (uint32_t)(m_renderPassSetup.m_depthStencil ? clearValues.size() : 1);
     renderPassInfo.pClearValues = clearValues.data(); // values for VK_ATTACHMENT_LOAD_OP_CLEAR
 
     commandBuffer->BeginPass(renderPassInfo);
@@ -477,20 +481,18 @@ VkRenderPass VulkanRenderPass::CreateRenderPass(const RenderPassSetup& renderPas
     // render pass
     //
 
+    // colour
     VkAttachmentDescription colorAttachment = {};
     colorAttachment.format = swapChain.GetFormat();
     colorAttachment.samples = VK_SAMPLE_COUNT_1_BIT; // no multisample
 
-    // colour and depth
     switch (singleOutput->m_loadOp)
     {
     case RenderPassSetup::LoadOp_Load:      colorAttachment.loadOp = VK_ATTACHMENT_LOAD_OP_LOAD; break;
     case RenderPassSetup::LoadOp_Clear:     colorAttachment.loadOp = VK_ATTACHMENT_LOAD_OP_CLEAR; break;
     case RenderPassSetup::LoadOp_DontCare:  colorAttachment.loadOp = VK_ATTACHMENT_LOAD_OP_DONT_CARE; break;
     }
-    colorAttachment.storeOp = VK_ATTACHMENT_STORE_OP_STORE; // ?
-
-    // TODO: stencil
+    colorAttachment.storeOp = VK_ATTACHMENT_STORE_OP_STORE;
     colorAttachment.stencilLoadOp = VK_ATTACHMENT_LOAD_OP_DONT_CARE;
     colorAttachment.stencilStoreOp = VK_ATTACHMENT_STORE_OP_DONT_CARE;
 
@@ -500,6 +502,7 @@ VkRenderPass VulkanRenderPass::CreateRenderPass(const RenderPassSetup& renderPas
         colorAttachment.initialLayout = VK_IMAGE_LAYOUT_UNDEFINED; // layout the image will have before the render pass begins (undefined, as we clear it)
     colorAttachment.finalLayout = attachmentFinalLayout;
 
+    // input
     std::vector<VkAttachmentDescription> inputAttachments;
     for (const RenderPassSetup::Input& input : renderPassSetup.m_inputs)
     {
@@ -522,6 +525,7 @@ VkRenderPass VulkanRenderPass::CreateRenderPass(const RenderPassSetup& renderPas
         }
     }
 
+    // depth
     VkAttachmentDescription depthAttachment = {};
     depthAttachment.format = Image::sDepthFormat;
     depthAttachment.samples = VK_SAMPLE_COUNT_1_BIT;
@@ -532,6 +536,7 @@ VkRenderPass VulkanRenderPass::CreateRenderPass(const RenderPassSetup& renderPas
     depthAttachment.initialLayout = VK_IMAGE_LAYOUT_UNDEFINED;
     depthAttachment.finalLayout = VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL;
 
+    // create
     std::vector<VkAttachmentDescription> attachments;
     attachments.push_back(colorAttachment);
     if (renderPassSetup.m_depthStencil)

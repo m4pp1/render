@@ -63,6 +63,7 @@ struct Pass
 
     std::vector<AttachmentRef>  m_inputs;
     std::vector<AttachmentRef>  m_outputs;
+    Texture*                    m_depthStencil;
     int                         m_flags;
 
     const char*                 m_vertShaderName;

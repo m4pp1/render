@@ -20,6 +20,7 @@ protected:
         mainPassSetup.m_outputs.push_back("scene_colour");
         mainPassSetup.m_isResult = true;
         mainPassSetup.m_isMainPass = true;
+        mainPassSetup.m_useDepthStencil = true;
         passSetups.push_back(mainPassSetup);
 
         return "main";

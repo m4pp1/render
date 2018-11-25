@@ -49,6 +49,7 @@ public:
             , m_isResult(false)
             , m_blendMode(BlendMode_None)
             , m_isMainPass(false)
+            , m_useDepthStencil(false)
         {
         }
 
@@ -64,6 +65,7 @@ public:
         unsigned int                m_height;
         BlendMode                   m_blendMode;
         bool                        m_isMainPass; // is the main pass for this Potato
+        bool                        m_useDepthStencil;
     };
 
     virtual void Update() {}

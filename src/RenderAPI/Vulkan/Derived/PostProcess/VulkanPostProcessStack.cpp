@@ -16,6 +16,8 @@ VulkanPostProcessStack::~VulkanPostProcessStack()
 
 Pass* VulkanPostProcessStack::Attach(const SwapChain& swapChain, const bool isMainPass)
 {
+    Attach_CreateDepthStencil(swapChain);
+
     Pass* sourcePass = nullptr;
     for (PostProcess* postProcess : m_postProcess)
     {
@@ -30,6 +32,11 @@ Pass* VulkanPostProcessStack::Attach(const SwapChain& swapChain, const bool isMa
     Attach_CreateRenderPasses();
 
     return m_passes[0];
+}
+
+void VulkanPostProcessStack::Attach_CreateDepthStencil(const SwapChain& swapChain)
+{
+    m_depthStencil = gVulkan.g_device->CreateDepthBuffer(ResourceName("DepthStencil"), swapChain.GetExtent().width, swapChain.GetExtent().height);
 }
 
 Pass* VulkanPostProcessStack::Attach_AddPostProcess(PostProcess* postProcess, Pass* sourcePass)
@@ -71,6 +78,9 @@ Pass* VulkanPostProcessStack::Attach_AddPassSetup(const PostProcess::PassSetup& 
 
     if (passSetup.m_isMainPass)
         pass->m_flags |= Pass::Flag_IsMainPass;
+
+    if (passSetup.m_useDepthStencil)
+        pass->m_depthStencil = m_depthStencil;
 
     for (const char* outputName : passSetup.m_outputs)
     {
@@ -283,6 +293,9 @@ void VulkanPostProcessStack::Detach()
 {
     for (Pass* pass : m_passes)
         pass->Detach();
+
+    delete m_depthStencil;
+    m_depthStencil = nullptr;
 
     for (Attachment* attachment : m_attachments)
     {

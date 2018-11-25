@@ -67,7 +67,7 @@ protected:
     // transient data
     std::vector<VkFramebuffer>  m_vkFrameBuffers;
     VkExtent2D                  m_attachedExtent;
-    VulkanTexture*			    m_depthStencil;
+    VulkanTexture*			    m_useDepthStencil;
     VkRenderPass                m_vkRenderPass;
     bool                        m_targetsSwapChain;
 #endif

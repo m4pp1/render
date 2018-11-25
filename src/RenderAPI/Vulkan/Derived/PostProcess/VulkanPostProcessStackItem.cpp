@@ -29,6 +29,7 @@ Vertex s_quadVertexBuffer[NumVertex] =
 
 Pass::Pass(const PostProcess::PassSetup& passSetup)
     : m_name(passSetup.m_name)
+    , m_depthStencil(nullptr)
     , m_flags(0)
     , m_vertShaderName(passSetup.m_vertShaderName)
     , m_fragShaderName(passSetup.m_fragShaderName)
@@ -129,7 +130,7 @@ void Pass::Attach(Device* device, const SwapChain& swapChain)
     // create RenderPassSetup
 
     RenderPassSetup renderPassSetup(m_name.c_str());
-    renderPassSetup.m_depthStencil = false; // TODO:
+    renderPassSetup.m_depthStencil = m_depthStencil;
 
     for (const AttachmentRef& attachmentRef : m_outputs)
     {

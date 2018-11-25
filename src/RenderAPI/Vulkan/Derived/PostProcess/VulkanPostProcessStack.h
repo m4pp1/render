@@ -20,6 +20,7 @@ public:
     void Render(Device* device, const size_t swapIndex);
 
 private:
+    void        Attach_CreateDepthStencil(const SwapChain& swapChain);
     Pass*       Attach_AddPostProcess(PostProcess* postProcess, Pass* sourcePass);
     Attachment* Attach_FindAttachmentByName(const char* findAttachmentName, Pass* sourcePass);
     Pass*       Attach_AddPassSetup(const PostProcess::PassSetup& passSetup, Pass* sourcePass, const bool isNewEffect);
@@ -37,4 +38,5 @@ private:
     // attachment
     std::vector<Attachment*>    m_attachments;
     std::vector<Pass*>          m_passes;
+    Texture*                    m_depthStencil;
 };

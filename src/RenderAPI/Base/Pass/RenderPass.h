@@ -38,7 +38,7 @@ struct RenderPassSetup
 
     RenderPassSetup(const char* name)
         : m_name(name)
-        , m_depthStencil(true)
+        , m_depthStencil(nullptr)
     {
     }
 
@@ -58,7 +58,7 @@ struct RenderPassSetup
     std::string                 m_name;
     std::vector<Input>          m_inputs;
     std::vector<Output>         m_outputs;
-    bool                        m_depthStencil; // TODO: i think depth stencil should probably be an output
+    Texture*                    m_depthStencil; // TODO: depth stencil should probably be an output, but transition rules would differ and we don't need a chain
 };
 
 #if 1 // just gutting the interface for now, i think this becomes largely internal
