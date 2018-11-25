@@ -115,15 +115,15 @@ x implement a PostProcess and hook it up
 x VulkanRenderPass needs cleanup, just commented some stuff out
 continued
 x create platform neutral PostProcess and abstract out what we can
-- public m_renderPass in VulkanPostProcess is weird
+x public m_renderPass in VulkanPostProcess is weird
 x remove VulkanPotato::GetMainVkRenderPass() altogether
 x rename VulkanPotato methods with comments
-- probably the list of m_attachables is redundant now,
+x probably the list of m_attachables is redundant now,
   we have a list of Potatos instead
 x remove m_renderPass->m_targetsSwapChain and refs to it [it's meaning changed, it's ok now]
 x same for VulkanPotato::GetMainVkRenderPass()
 x probably we can replace VulkanPotato::s_mainPotato with m_isMainPass
-- /maybe/ remove some members from RenderPassSetup and change to flag params?
+x /maybe/ remove some members from RenderPassSetup and change to flag params?
 x remove VulkanRenderPass::m_inputPass and other mess
 x remove HACK_AddPostProcess()
 x remove 'temp' from Vulkan.h
@@ -133,20 +133,41 @@ also
 - PostProcess.h doesn't belong in Base/
 x move PostProcess::m_renderPass to accessor, probably it would be GetFirstRenderPass()
 - RenderPass shoudn't really have 'swapIndex' concept
-- Device::AttachRenderPass clunky
+x Device::AttachRenderPass clunky
 then
-- deal with multiple inputs
+x deal with multiple inputs
 - actually test it with something non-trivial
 and then
-- TODO: in VulkanPostProcessStack, fix for output reuse (and sampling?)
-- finish VulkanRenderPass for refOutput pass, this is going to double-free
+x TODO: in VulkanPostProcessStack, fix for output reuse (and sampling?)
+x finish VulkanRenderPass for refOutput pass, this is going to double-free
 - sampling mode
 - BuiltPassData::UpdateUniformBuffers() impl
 then
-- fix shutdown (weird reuse)
-- remove bloom3 hardcode and figure out how best to do this
+x fix shutdown (weird reuse)
+x remove bloom3 hardcode and figure out how best to do this
 - move debugs to defines
-- restore code in VulkanRenderPass::FindOrCreateRenderPass() i #if'd out
+x restore code in VulkanRenderPass::FindOrCreateRenderPass() i #if'd out
+TODO:
+- use BlendMode in BlendModeSetup
+- TODO_MERGE_RENDER_TARGET_SWAP_CHAIN
+x reinstate RenderPass reuse and VulkanRenderPass::StaticDestroyVkRenderPasses()
+- VulkanPostProcessStack doesn't exclusively refer to PostProcessing any more
+  find a better name
+x probably remove CreateRenderPass from Device.h
+  it's only used internally now [canned: i have plans for this]
+x cleanup RenderPass.h
+x cleanup VulkanPostProcessStackItem
+x cleanup VulkanRenderPass
+x get rid of RegisterAttachable() etc
+x fix depth stencil mess!
+x fix detach issues
+x fix renderdoc mess ;)
+x remove printfs
+x remove TODO: in RenderPass::CreateRenderPass() about stencil buffers
+- assert if first ref to an output is a blend
+x postprocess ctor should be name rather than return value from Gather [canned: it's ok]
+x VulkanRenderPass::FindOrCreateRenderPass() singleOutput
+
 
 
 command buffer updates

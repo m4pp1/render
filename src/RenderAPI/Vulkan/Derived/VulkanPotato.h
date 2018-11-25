@@ -1,7 +1,6 @@
 #include "stdafx.h"
 #include "RenderAPI/Base/Pass/Potato.h"
 #include "RenderAPI/Core/DebugUtil/ResourceName.h"
-#include "RenderAPI/Vulkan/VulkanAttachable.h"
 #include "RenderAPI/Vulkan/Abstractions/VulkanCommon.h"
 
 class Device;
@@ -10,23 +9,27 @@ class VulkanRenderPass;
 class VulkanPostProcessStack;
 struct Pass;
 
-class VulkanPotato : public Potato, public VulkanAttachable
+class VulkanPotato : public Potato
 {
 public:
     VulkanPotato(const ResourceName& name, const bool isMain);
     ~VulkanPotato();
+
+    static void StaticAttach();
+    static void StaticDetach();
 
     void AddPostProcess(PostProcess* postProcess); // to end
 
     void Begin();
     void PostProcessAndEnd();
 
-protected:
-    // VulkanAttachable interface
-    virtual void Attached(LogicalDevice* logicalDevice, const SwapChain& swapChain);
-    virtual void Detached(LogicalDevice* logicalDevice);
+private:
+    virtual void Attached();
+    virtual void Detached();
 
 private:
+    static std::vector<VulkanPotato*> s_allPotatos;
+
     std::string m_name;
     VulkanPostProcessStack* m_postProcessStack;
     Pass* m_mainPass;

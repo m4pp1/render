@@ -31,7 +31,6 @@
 #include "RenderAPI/Vulkan/Derived/VulkanMaterial.h"
 #include "RenderAPI/Vulkan/Derived/VulkanTexture.h"
 #include "RenderAPI/Vulkan/Derived/VulkanPotato.h"
-#include "RenderAPI/Vulkan/VulkanAttachable.h"
 
 #include "Renderer/Resources/Resources.h" // DEP_TODO: 
 #include "System/FileSystem.h"
@@ -123,21 +122,6 @@ void Vulkan::RecreateSwapChain()
     InitCommandBuffers();
 }
 
-void Vulkan::RegisterAttachable(VulkanAttachable* attachable)
-{
-    m_attachables.push_back(attachable);
-
-    if (m_attached)
-        attachable->Attached(&m_logicalDevice, m_swapChain);
-}
-
-void Vulkan::UnregisterAttachable(VulkanAttachable* attachable)
-{
-    std::vector<VulkanAttachable*>::iterator iter = std::find(m_attachables.begin(), m_attachables.end(), attachable);
-    assert(iter != m_attachables.end());
-    m_attachables.erase(iter);
-}
-
 void Vulkan::Attach()
 {
     m_swapChain.InitSwapChain(); // on first call, we will have already done this, so it's a reattach too
@@ -151,8 +135,7 @@ void Vulkan::Attach()
         SetObjectName(VK_DEBUG_REPORT_OBJECT_TYPE_IMAGE_EXT, (uint64_t)image, name);
     }
 
-    for (VulkanAttachable* attachable : m_attachables)
-        attachable->Attached(&m_logicalDevice, m_swapChain);
+    VulkanPotato::StaticAttach();
 
     m_attached = true;
 }
@@ -161,8 +144,7 @@ void Vulkan::Detach()
 {
     vkDeviceWaitIdle(gVulkan.GetVkDevice());
 
-    for (VulkanAttachable* attachable : m_attachables)
-        attachable->Detached(&m_logicalDevice);
+    VulkanPotato::StaticDetach();
 
     VulkanRenderPass::StaticDestroyVkRenderPasses();
     VulkanPipelineState::StaticInvalidatePipelines();

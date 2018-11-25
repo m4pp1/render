@@ -25,7 +25,6 @@ class Device;
 class VulkanTexture;
 class VulkanMaterial;
 class VulkanRenderPass;
-class VulkanAttachable;
 class Potato;
 
 struct Vulkan
@@ -47,9 +46,6 @@ struct Vulkan
 
     VkDevice            GetVkDevice() { return m_logicalDevice.GetDevice(); }
     Queue*              GetQueue() { return m_logicalDevice.GetQueue(); }
-
-    void RegisterAttachable(VulkanAttachable* attachable);
-    void UnregisterAttachable(VulkanAttachable* attachable);
 
     void Attach();
     void Detach();
@@ -208,7 +204,6 @@ struct Vulkan
     bool m_isRecording;
     std::list<VulkanMaterial*> m_allMaterials;
 
-    std::vector<VulkanAttachable*> m_attachables;
     bool m_attached;
 };
 

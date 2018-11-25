@@ -27,6 +27,8 @@ protected:
     }
 };
 
+std::vector<VulkanPotato*> VulkanPotato::s_allPotatos;
+
 VulkanPotato::VulkanPotato(const ResourceName& name, const bool isMain)
     : m_name(name.m_text)
     , m_postProcessStack(new VulkanPostProcessStack)
@@ -35,14 +37,16 @@ VulkanPotato::VulkanPotato(const ResourceName& name, const bool isMain)
 {
     m_postProcessStack->Setup_AddPostProcess(new DummyPostProcess);
 
-    gVulkan.RegisterAttachable(this); // TODO: this is surely long past being useful, we register VulkanPotatos
+    s_allPotatos.push_back(this);
 }
 
 VulkanPotato::~VulkanPotato()
 {
     delete m_postProcessStack;
 
-    gVulkan.UnregisterAttachable(this);
+    std::vector<VulkanPotato*>::iterator iter = std::find(s_allPotatos.begin(), s_allPotatos.end(), this);
+    assert(iter != s_allPotatos.end());
+    s_allPotatos.erase(iter);
 }
 
 void VulkanPotato::AddPostProcess(PostProcess* postProcess)
@@ -51,14 +55,26 @@ void VulkanPotato::AddPostProcess(PostProcess* postProcess)
     m_postProcessStack->Setup_AddPostProcess(postProcess);
 }
 
-void VulkanPotato::Attached(LogicalDevice* logicalDevice, const SwapChain& swapChain)
+void VulkanPotato::StaticAttach()
 {
-    m_mainPass = m_postProcessStack->Attach(swapChain, m_isMain);
+    for (VulkanPotato* potato : s_allPotatos)
+        potato->Attached();
+}
+
+void VulkanPotato::StaticDetach()
+{
+    for (VulkanPotato* potato : s_allPotatos)
+        potato->Detached();
+}
+
+void VulkanPotato::Attached()
+{
+    m_mainPass = m_postProcessStack->Attach(gVulkan.m_swapChain, m_isMain);
 
     m_attached = true;
 }
 
-void VulkanPotato::Detached(LogicalDevice* logicalDevice)
+void VulkanPotato::Detached()
 {
     m_postProcessStack->Detach();
 
