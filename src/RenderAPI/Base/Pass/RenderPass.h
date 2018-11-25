@@ -24,17 +24,32 @@ struct RenderPassSetup
 
     struct Input : public Base
     {
+        bool Matches(const Input& other) const 
+        {
+            return m_canBindAsInput == other.m_canBindAsInput;
+        }
+
         std::vector<Texture*>   m_swapTextures; // TODO_MERGE_RENDER_TARGET_SWAP_CHAIN
         bool                    m_canBindAsInput;
     };
 
     struct Output : public Base
     {
+        bool Matches(const Output& other) const
+        {
+            return
+                m_loadOp == other.m_loadOp &&
+                m_blendMode == other.m_blendMode &&
+                m_isPresent == other.m_isPresent;
+        }
+
         std::vector<Texture*>   m_renderTargetSwapTextures; // TODO_MERGE_RENDER_TARGET_SWAP_CHAIN
         LoadOp                  m_loadOp;
         BlendMode               m_blendMode;
         bool                    m_isPresent;
     };
+
+    RenderPassSetup() {} // don't call this, it's purely for copy ctor
 
     RenderPassSetup(const char* name)
         : m_name(name)
@@ -42,18 +57,27 @@ struct RenderPassSetup
     {
     }
 
-    /* TODO: come back to this
     bool Matches(const RenderPassSetup& other) const
     {
-        return
-            m_numTarget == other.m_numTarget &&
-            m_depthStencil == other.m_depthStencil &&
-            (m_inputPass != nullptr) == (other.m_inputPass != nullptr) &&
-            m_finalPass == other.m_finalPass &&
-            m_loadOp == other.m_loadOp &&
-            m_transitionOutputToRead == other.m_transitionOutputToRead &&
-            m_transitionInputToWrite == other.m_transitionInputToWrite;
-    }*/
+        if (m_inputs.size() != other.m_inputs.size())
+            return false;
+
+        for (size_t i = 0; i < m_inputs.size(); ++i)
+            if (!m_inputs[i].Matches(other.m_inputs[i]))
+                return false;
+
+        if (m_outputs.size() != other.m_outputs.size())
+            return false;
+
+        for (size_t i = 0; i < m_outputs.size(); ++i)
+            if (!m_outputs[i].Matches(other.m_outputs[i]))
+                return false;
+
+        if ((m_depthStencil != nullptr) != (other.m_depthStencil != nullptr))
+            return false;
+
+        return true;
+    }
 
     std::string                 m_name;
     std::vector<Input>          m_inputs;

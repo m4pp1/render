@@ -164,7 +164,7 @@ void Vulkan::Detach()
     for (VulkanAttachable* attachable : m_attachables)
         attachable->Detached(&m_logicalDevice);
 
-    //TODO:VulkanRenderPass::StaticDestroyVkRenderPasses();
+    VulkanRenderPass::StaticDestroyVkRenderPasses();
     VulkanPipelineState::StaticInvalidatePipelines();
 
     // *don't* call DoneSwapChain(), the swap chain will be reused in InitSwapChain() if this is a reattach event

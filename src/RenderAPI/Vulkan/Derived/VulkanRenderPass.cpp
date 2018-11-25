@@ -6,6 +6,9 @@
 #include "RenderAPI/Device.h"
 #include "System/Log.h"
 
+#define REUSE_RENDER_PASS
+
+std::vector<VulkanRenderPass::SetupToPass> VulkanRenderPass::s_setupToPass;
 VkRenderPass VulkanRenderPass::s_vkRenderPass = nullptr;
 
 VulkanRenderPass::VulkanRenderPass(
@@ -14,7 +17,7 @@ VulkanRenderPass::VulkanRenderPass(
     : m_renderPassSetup(renderPassSetup)
     , m_name(renderPassSetup.m_name)
 {
-    m_vkRenderPass = CreateRenderPass(renderPassSetup, swapChain);
+    m_vkRenderPass = FindOrCreateRenderPass(renderPassSetup, swapChain);
 
     Texture* firstOutput = renderPassSetup.m_outputs[0].m_renderTargetSwapTextures[0];
     VkExtent2D extent = { firstOutput->GetWidth(), firstOutput->GetHeight() };
@@ -67,9 +70,11 @@ VulkanRenderPass::~VulkanRenderPass()
     for (VkFramebuffer& vkFramebuffer : m_vkFramebuffers)
         vkDestroyFramebuffer(gVulkan.GetVkDevice(), vkFramebuffer, nullptr);
 
+#ifdef REUSE_RENDER_PASS
+#else
     vkDestroyRenderPass(gVulkan.GetVkDevice(), m_vkRenderPass, nullptr);
+#endif
 }
-
 
 #if 0
 
@@ -144,6 +149,7 @@ VulkanRenderPass::~VulkanRenderPass()
     assert(iter != s_allRenderPass.end());
     s_allRenderPass.erase(iter);
 }
+#endif
 
 void VulkanRenderPass::StaticDestroyVkRenderPasses()
 {
@@ -152,7 +158,6 @@ void VulkanRenderPass::StaticDestroyVkRenderPasses()
 
     s_setupToPass.clear();
 }
-#endif
 
 void VulkanRenderPass::Begin(uint32_t swapIndex, const VkExtent2D& extent, CommandBuffer* commandBuffer)
 {
@@ -384,9 +389,9 @@ void VulkanRenderPass::DetachTextures(LogicalDevice* logicalDevice)
 }
 #endif
 
-VkRenderPass VulkanRenderPass::CreateRenderPass(const RenderPassSetup& renderPassSetup, const SwapChain& swapChain)
+VkRenderPass VulkanRenderPass::FindOrCreateRenderPass(const RenderPassSetup& renderPassSetup, const SwapChain& swapChain)
 {
-#if 0
+#ifdef REUSE_RENDER_PASS
     // already exists?
     for (const SetupToPass& old : s_setupToPass)
         if (old.m_setup.Matches(renderPassSetup))
@@ -557,7 +562,7 @@ VkRenderPass VulkanRenderPass::CreateRenderPass(const RenderPassSetup& renderPas
     VkResult result = vkCreateRenderPass(gVulkan.m_logicalDevice.GetDevice(), &renderPassInfo, nullptr, &vkRenderPass);
     assert(result == VK_SUCCESS);
 
-#if 0
+#ifdef REUSE_RENDER_PASS
     SetupToPass newSetupToPass;
     newSetupToPass.m_setup = renderPassSetup;
     newSetupToPass.m_vkRenderPass = vkRenderPass;

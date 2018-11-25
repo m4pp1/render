@@ -23,10 +23,18 @@ public:
     void Begin(uint32_t swapIndex, const VkExtent2D& extent, CommandBuffer* commandBuffer);
     void End(CommandBuffer* commandBuffer);
 
+    static void StaticDestroyVkRenderPasses();
     static VkRenderPass StaticGetVkRenderPass() { assert(s_vkRenderPass); return s_vkRenderPass; }
 
 private:
-    VkRenderPass CreateRenderPass(const RenderPassSetup& renderPassSetup, const SwapChain& swapChain);
+    VkRenderPass FindOrCreateRenderPass(const RenderPassSetup& renderPassSetup, const SwapChain& swapChain);
+
+    struct SetupToPass
+    {
+        RenderPassSetup     m_setup;
+        VkRenderPass        m_vkRenderPass;
+    };
+    static std::vector<SetupToPass> s_setupToPass;
 
     const RenderPassSetup       m_renderPassSetup;
     std::string                 m_name;
