@@ -20,10 +20,17 @@ const int NumVertex = 4;
 Vertex s_quadVertexBuffer[NumVertex] =
 {
     //  position    m_texCoord (nb. v was flipped in FullScreenEffect, i've unflipped it here, because vulkan is upside-down)
+#ifdef VULKAN
     { { -1, -1 },{ 0, 0 } },
     { { -1,  1 },{ 0, 1 } },
     { {  1, -1 },{ 1, 0 } },
     { {  1,  1 },{ 1, 1 } },
+#else
+    { { -1, -1 },{ 0, 1 } },
+    { { -1,  1 },{ 0, 0 } },
+    { {  1, -1 },{ 1, 1 } },
+    { {  1,  1 },{ 1, 0 } },
+#endif
 };
 
 Pass::Pass(const PostProcess::PassSetup& passSetup)
@@ -82,7 +89,9 @@ void Pass::Attach(Device* device)
             fragShaderCode,
             vertexLayout,
             DeviceTopology_TriStrip);
+#ifdef VULKAN
         pipelineStateSetup.m_rasterization.m_cullMode = CullMode_Front; // my geometry is backfacing
+#endif
         switch (m_blendMode)
         {
         case BlendMode_None:    break;

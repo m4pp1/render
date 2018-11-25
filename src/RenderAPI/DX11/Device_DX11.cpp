@@ -16,6 +16,7 @@
 #include "RenderAPI/DX11/State/DX11BlendState.h"
 #include "RenderAPI/DX11/State/DX11RasteriserState.h"
 #include "RenderAPI/DX11/State/DX11DepthStencilState.h"
+#include "RenderAPI/DX11/Pass/DX11RenderPass.h"
 #include "RenderAPI/DX11/DX11PipelineState.h"
 #include "RenderAPI/DX11/DX11Material.h"
 #include "RenderAPI/Core/Manager/MaterialManager.h"
@@ -1322,15 +1323,19 @@ void Device::SetPipelineState(PipelineState* pipelineState)
 
 RenderPass* Device::CreateRenderPass(const ResourceName& debugName, const RenderPassSetup& renderPassSetup)
 {
-    return nullptr;
+    return new DX11RenderPass(renderPassSetup);
 }
 
 void Device::BeginPass(RenderPass* renderPass)
 {
+    DX11RenderPass* deviceRenderPass = (DX11RenderPass*)renderPass;
+    deviceRenderPass->Begin(this);
 }
 
 void Device::EndPass(RenderPass* renderPass)
 {
+    DX11RenderPass* deviceRenderPass = (DX11RenderPass*)renderPass;
+    deviceRenderPass->End(this);
 }
 
 void Device::Attach()
@@ -1624,12 +1629,6 @@ void Device::BeginView(ViewVars* customViewVars)
 {
     m_frameViewVars = customViewVars ? customViewVars : &m_defaultViewVars;
 
-#ifdef INCOMPATIBLE_LEGACY_POST_PROCESS
-    Texture* target = m_effectStack->GetHead(this);
-#else
-    Texture* target = CreateBackBufferRenderTarget(ResourceName("back"), m_width, m_height);
-#endif
-
     // cheeky fixup as data is non-const (we could copy data instead)
     if (customViewVars)
     {
@@ -1640,7 +1639,9 @@ void Device::BeginView(ViewVars* customViewVars)
     }
     else
     {
-        m_defaultViewVars.m_renderTargetTexture = target;
+#ifdef INCOMPATIBLE_LEGACY_POST_PROCESS
+        m_defaultViewVars.m_renderTargetTexture = m_effectStack->GetHead(this);
+#endif
     }
 
 #ifdef DEFERRED_LIGHTING
@@ -1649,11 +1650,13 @@ void Device::BeginView(ViewVars* customViewVars)
     // set the render target as the back buffer
     assert(m_frameViewVars->m_depthStencilTexture);
 
-    Texture* head = target;
+#ifdef INCOMPATIBLE_LEGACY_POST_PROCESS
+    Texture* head = m_effectStack->GetHead(this);
     Texture* mrt[] = { head };
     SetRenderTargets(mrt, ARRAY_SIZE(mrt), m_frameViewVars->m_depthStencilTexture);
-
     ClearRenderTarget(head, NULL);
+#endif
+
 #endif
 
     ClearCurrentDepthStencil();

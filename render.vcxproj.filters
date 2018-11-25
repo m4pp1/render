@@ -203,6 +203,9 @@
     <Filter Include="src\RenderAPI\Core\PostProcess">
       <UniqueIdentifier>{0eb6efdc-35c8-461b-be8b-1483e600f9d3}</UniqueIdentifier>
     </Filter>
+    <Filter Include="src\RenderAPI\DX11\Pass">
+      <UniqueIdentifier>{4c51eda1-9bd8-4c90-b046-4ff7beaa51c7}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <Text Include="ReadMe.txt" />
@@ -1286,6 +1289,9 @@
     </ClInclude>
     <ClInclude Include="src\RenderAPI\Core\PostProcess\PostProcess.h">
       <Filter>src\RenderAPI\Core\PostProcess</Filter>
+    </ClInclude>
+    <ClInclude Include="src\RenderAPI\DX11\Pass\DX11RenderPass.h">
+      <Filter>src\RenderAPI\DX11\Pass</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>
