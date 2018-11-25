@@ -330,11 +330,12 @@ public:
     }
 
 protected:
+    static const int downScale = 4;
+
     const char* GatherPassSetups(const TemplateData& templateData, std::vector<PassSetup>& passSetups)
     {
-        const int downScale = 4;
-        m_width  = templateData.m_width  / downScale;
-        m_height = templateData.m_height / downScale;
+        unsigned int width  = templateData.m_width  / downScale;
+        unsigned int height = templateData.m_height / downScale;
 
         {
             PassSetup reduce(templateData, "reduce");
@@ -342,8 +343,8 @@ protected:
             reduce.m_outputs.push_back("reduce");
             reduce.m_vertShaderName = "CopyVertex.hlsl";
             reduce.m_fragShaderName = "CopyPixel.hlsl";
-            reduce.m_width = m_width;
-            reduce.m_height = m_height;
+            reduce.m_width = width;
+            reduce.m_height = height;
             passSetups.push_back(reduce);
         }
 
@@ -353,8 +354,8 @@ protected:
             hBlur.m_outputs.push_back("hblur");
             hBlur.m_vertShaderName = "BlurVertex.hlsl";
             hBlur.m_fragShaderName = "BlurPixel.hlsl";
-            hBlur.m_width = m_width;
-            hBlur.m_height = m_height;
+            hBlur.m_width = width;
+            hBlur.m_height = height;
             hBlur.m_vertUniformData = &m_blurVertUB[BlurPass_H];
             hBlur.m_fragUniformData = &m_blurFragUB[BlurPass_H];
             passSetups.push_back(hBlur);
@@ -366,8 +367,8 @@ protected:
             vBlur.m_outputs.push_back("vblur");
             vBlur.m_vertShaderName = "BlurVertex.hlsl";
             vBlur.m_fragShaderName = "BlurPixel.hlsl";
-            vBlur.m_width = m_width;
-            vBlur.m_height = m_height;
+            vBlur.m_width = width;
+            vBlur.m_height = height;
             vBlur.m_vertUniformData = &m_blurVertUB[BlurPass_V];
             vBlur.m_fragUniformData = &m_blurFragUB[BlurPass_V];
             passSetups.push_back(vBlur);
@@ -379,8 +380,6 @@ protected:
             resolve.m_outputs.push_back("source");
             resolve.m_vertShaderName = "CopyVertex.hlsl";
             resolve.m_fragShaderName = "CopyPixel.hlsl";
-            //resolve.m_width = m_width;
-            //resolve.m_height = m_height;
             resolve.m_isResult = true;
             resolve.m_blendMode = BlendMode_Add;
             passSetups.push_back(resolve);
@@ -389,15 +388,18 @@ protected:
         return "bloom";
     }
 
-    void Update()
+    void Update(const TemplateData& templateData)
     {
+        unsigned int width = templateData.m_width / downScale;
+        unsigned int height = templateData.m_height / downScale;
+
         // this uses output width (per original shader), you'd think it should use input width?
-        m_blurVertCB[BlurPass_H].m_pixelSize.x = 1.0f * (1.0f / m_width);
-        m_blurVertCB[BlurPass_H].m_pixelSize.y = 0.0f * (1.0f / m_height);
+        m_blurVertCB[BlurPass_H].m_pixelSize.x = 1.0f * (1.0f / width);
+        m_blurVertCB[BlurPass_H].m_pixelSize.y = 0.0f * (1.0f / height);
         m_blurFragCB[BlurPass_H].m_multiplier = 1.0f;
 
-        m_blurVertCB[BlurPass_V].m_pixelSize.x = 0.0f * (1.0f / m_width);
-        m_blurVertCB[BlurPass_V].m_pixelSize.y = 1.0f * (1.0f / m_height);
+        m_blurVertCB[BlurPass_V].m_pixelSize.x = 0.0f * (1.0f / width);
+        m_blurVertCB[BlurPass_V].m_pixelSize.y = 1.0f * (1.0f / height);
         m_blurFragCB[BlurPass_V].m_multiplier = 0.35f; // TODO: tweakable
 
         // TODO: probably caller should call us once when it gathers samples to
@@ -431,9 +433,6 @@ protected:
 
     UniformData m_blurVertUB[num_BlurPass];
     UniformData m_blurFragUB[num_BlurPass];
-
-    unsigned int m_width;
-    unsigned int m_height;
 };
 
 int APIENTRY wWinMain(_In_ HINSTANCE hInstance,

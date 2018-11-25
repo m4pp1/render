@@ -68,6 +68,6 @@ public:
         bool                        m_useDepthStencil;
     };
 
-    virtual void Update() {}
+    virtual void Update(const TemplateData& templateData) {}
     virtual const char* GatherPassSetups(const TemplateData& templateData, std::vector<PassSetup>& passSetups) = 0;
 };

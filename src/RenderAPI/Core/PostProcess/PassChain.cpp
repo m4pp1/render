@@ -62,10 +62,14 @@ void PassChain::Attach(Device* device)
 {
     Attach_CreateDepthStencil(device);
 
+    PostProcess::TemplateData templateData;
+    templateData.m_width = device->GetWidth();
+    templateData.m_height = device->GetHeight();
+
     Pass* sourcePass = nullptr;
     for (PostProcess* postProcess : m_postProcess)
     {
-        postProcess->Update();
+        postProcess->Update(templateData);
 
         sourcePass = Attach_AddPostProcess(device, postProcess, sourcePass);
     }
