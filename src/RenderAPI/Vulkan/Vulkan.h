@@ -190,7 +190,7 @@ struct Vulkan
 
     TypedUniformBufferChain<VertGlobalUniforms> m_vertGlobalUniformChain;
     TypedUniformBufferChain<MultiLightData> m_lightingGlobalUniformChain; // TODO: LightingPixelConstantBuffer not a great name for vulkan :P
-    UniformBufferChain m_objectMatrixUniforms;
+    UniformBufferChain m_objectMatrixUniformChain;
 
     unsigned int m_nextObjectIndex;
     PerObjectData* m_mappedObjectData;
