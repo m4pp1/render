@@ -42,9 +42,15 @@ void Device::SetMaterial(Material* material)
     for (int i = 0; i < Vulkan::num_DescriptorSet; ++i)
         assert(descriptorSets[i]);
 
+    // TODO: do these values need to be multiplied by their size?
+    std::vector<uint32_t> dynamicOffsets;
+    dynamicOffsets.push_back((uint32_t)gVulkan.m_currVertGlobalUniform);
+    dynamicOffsets.push_back((uint32_t)gVulkan.m_currLightingGlobalUniform);
+
     gVulkan.m_currCommandBuffer->BindDescriptorSets(
         gVulkan.m_globalPipelineLayout, // descriptor sets can be used with any pipeline with a compatible layout
         0, // first set index
         descriptorSets.size(), // number of sets
-        descriptorSets.data());
+        descriptorSets.data(),
+        dynamicOffsets);
 }

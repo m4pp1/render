@@ -169,8 +169,8 @@ void Vulkan::InitDescriptorSetLayout()
     {
         DescriptorSetLayout::Bindings bindings;
 
-        bindings.AddUniformBuffers(GlobalDescriptorSetBinding_VertGlobalUniforms,   1, VkShaderStageFlagBits(VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT));
-        bindings.AddUniformBuffers(GlobalDescriptorSetBinding_ObjectMatrixUniforms, 1, VK_SHADER_STAGE_VERTEX_BIT);
+        bindings.AddUniformBuffers(GlobalDescriptorSetBinding_VertGlobalUniforms,   1, VkShaderStageFlagBits(VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT), true);
+        bindings.AddUniformBuffers(GlobalDescriptorSetBinding_ObjectMatrixUniforms, 1, VK_SHADER_STAGE_VERTEX_BIT, false);
 
         m_descriptorSetLayout[DescriptorSet_Global].Init(GetVkDevice(), bindings);
     }
@@ -188,10 +188,10 @@ void Vulkan::InitDescriptorSetLayout()
             bindings.AddSamplerLayouts(MaterialDescriptorSetBinding_FirstFragMaterialSlotTexture + (int)i, 1, VK_SHADER_STAGE_FRAGMENT_BIT);
 
         for (size_t i = 0; i < MaxMaterialUniformBuffers_Vert; ++i)
-            bindings.AddUniformBuffers(MaterialDescriptorSetBinding_FirstVertMaterialUniformBuffer + (int)i, 1, VK_SHADER_STAGE_VERTEX_BIT);
+            bindings.AddUniformBuffers(MaterialDescriptorSetBinding_FirstVertMaterialUniformBuffer + (int)i, 1, VK_SHADER_STAGE_VERTEX_BIT, false);
 
         for (size_t i = 0; i < MaxMaterialUniformBuffers_Frag; ++i)
-            bindings.AddUniformBuffers(MaterialDescriptorSetBinding_FirstFragMaterialUniformBuffer + (int)i, 1, VK_SHADER_STAGE_FRAGMENT_BIT);
+            bindings.AddUniformBuffers(MaterialDescriptorSetBinding_FirstFragMaterialUniformBuffer + (int)i, 1, VK_SHADER_STAGE_FRAGMENT_BIT, false);
 
         m_descriptorSetLayout[DescriptorSet_Material].Init(GetVkDevice(), bindings);
     }
@@ -200,7 +200,7 @@ void Vulkan::InitDescriptorSetLayout()
     {
         DescriptorSetLayout::Bindings bindings;
 
-        bindings.AddUniformBuffers(LightingDescriptorSetBinding_LightingUniforms, 1, VK_SHADER_STAGE_FRAGMENT_BIT);
+        bindings.AddUniformBuffers(LightingDescriptorSetBinding_LightingUniforms, 1, VK_SHADER_STAGE_FRAGMENT_BIT, true);
 
         m_descriptorSetLayout[DescriptorSet_Lighting].Init(GetVkDevice(), bindings);
     }
@@ -226,10 +226,10 @@ void Vulkan::InitUniformBuffers()
 {
     size_t numSwapIndex = m_swapChain.GetNum();
 
-    m_vertGlobalUniformChain.Init(&m_logicalDevice, numSwapIndex, "VertGlobal");
-    m_lightingGlobalUniformChain.Init(&m_logicalDevice, numSwapIndex, "LightingGlobal");
+    m_vertGlobalUniformChain.Init(&m_logicalDevice, numSwapIndex, true, "VertGlobal");
+    m_lightingGlobalUniformChain.Init(&m_logicalDevice, numSwapIndex, true, "LightingGlobal");
     static_assert(sizeof(PerObjectData) * MaxObjectsPerScene <= 65536, "exceeded UBO size, consider SSBO or adjust constants");
-    m_objectMatrixUniformChain.Init(&m_logicalDevice, numSwapIndex, sizeof(PerObjectData) * MaxObjectsPerScene, "PerObjectData");
+    m_objectMatrixUniformChain.Init(&m_logicalDevice, numSwapIndex, sizeof(PerObjectData) * MaxObjectsPerScene, false, "PerObjectData");
 }
 
 void Vulkan::DoneUniformBuffers()
@@ -252,7 +252,8 @@ void Vulkan::InitDescriptorPool()
     // DescriptorSet_Global
     {
         DescriptorPool::PoolSizes poolSizes(numSwapIndex);
-        poolSizes.AddUniformBuffers(num_GlobalDescriptorSetBinding);
+        poolSizes.AddUniformBuffers(1, true);   // GlobalDescriptorSetBinding_VertGlobalUniforms
+        poolSizes.AddUniformBuffers(1, false);  // GlobalDescriptorSetBinding_ObjectMatrixUniforms
 
         m_descriptorPool[DescriptorSet_Global].Init(GetVkDevice(), poolSizes, numSwapIndex * 1);
     }
@@ -260,8 +261,8 @@ void Vulkan::InitDescriptorPool()
     // DescriptorSet_Material
     {
         DescriptorPool::PoolSizes poolSizes(numSwapIndex);
-        poolSizes.AddUniformBuffers(MaxMaterials * MaxMaterialUniformBuffers_Total);    // per material: MaxMaterialUniformBuffers_Total uniform buffers (*numSwapImage?)
-        poolSizes.AddSamplerLayouts(MaxMaterials * MaxMaterialSamplers_Total);          // per material: MaxMaterialSamplers_Total samplers
+        poolSizes.AddUniformBuffers(MaxMaterials * MaxMaterialUniformBuffers_Total, false); // per material: MaxMaterialUniformBuffers_Total uniform buffers (*numSwapImage?)
+        poolSizes.AddSamplerLayouts(MaxMaterials * MaxMaterialSamplers_Total);              // per material: MaxMaterialSamplers_Total samplers
 
         m_descriptorPool[DescriptorSet_Material].Init(GetVkDevice(), poolSizes, numSwapIndex * MaxMaterials);
     }
@@ -269,7 +270,7 @@ void Vulkan::InitDescriptorPool()
     // DescriptorSet_Lighting
     {
         DescriptorPool::PoolSizes poolSizes(numSwapIndex);
-        poolSizes.AddUniformBuffers(num_LightingDescriptorSetBinding);
+        poolSizes.AddUniformBuffers(1, true);    // LightingDescriptorSetBinding_LightingUniforms
 
         m_descriptorPool[DescriptorSet_Lighting].Init(GetVkDevice(), poolSizes, numSwapIndex * 1);
     }
@@ -401,6 +402,8 @@ void Vulkan::BeginFrame(CommandBuffer* commandBuffer)
     m_isRecording = true;
 
     MatrixBeginFrame(commandBuffer);
+    m_vertGlobalUniformChain.BeginFrame();
+    m_lightingGlobalUniformChain.BeginFrame();
 
     commandBuffer->Begin(false);
 
@@ -432,6 +435,9 @@ void Vulkan::BeginFrame(CommandBuffer* commandBuffer)
 void Vulkan::EndFrame(CommandBuffer* commandBuffer)
 {
     MatrixEndFrame(commandBuffer);
+
+    m_vertGlobalUniformChain.EndFrame(commandBuffer->Get(), m_acquiredImageIndex);
+    m_lightingGlobalUniformChain.EndFrame(commandBuffer->Get(), m_acquiredImageIndex);
 
     commandBuffer->End();
 

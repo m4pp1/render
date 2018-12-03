@@ -28,7 +28,7 @@ struct DescriptorSetChain
 		std::vector<VkDescriptorImageInfo*> m_images;
 
 		// tbh: could pass the Buffer directly
-		void SetUniformBuffer(int bindingIndex, VkBuffer vkBuffer, int offset, size_t size)
+		void SetUniformBuffer(int bindingIndex, VkBuffer vkBuffer, int offset, size_t size, bool dynamic)
 		{
             VkDescriptorBufferInfo* bufferInfo = new VkDescriptorBufferInfo;
 			bufferInfo->buffer = vkBuffer;
@@ -41,7 +41,7 @@ struct DescriptorSetChain
 			descriptorWrite.dstSet = m_descriptorSet;
 			descriptorWrite.dstBinding = bindingIndex; // binding index as it appears in the vertex shader "layout(binding = 0) uniform UniformBufferObject"
 			descriptorWrite.dstArrayElement = 0; // it's a single element array (ie. not an array)
-			descriptorWrite.descriptorType = VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER;
+			descriptorWrite.descriptorType = dynamic ? VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER_DYNAMIC : VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER;
 			descriptorWrite.descriptorCount = 1; // can set >1
 			descriptorWrite.pBufferInfo = bufferInfo;
 			m_writes.push_back(descriptorWrite);

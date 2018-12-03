@@ -17,10 +17,10 @@ struct DescriptorPool
 		{
 		}
 
-		void AddUniformBuffers(size_t count)
+		void AddUniformBuffers(size_t count, const bool dynamic)
 		{
 			VkDescriptorPoolSize poolSize;
-			poolSize.type = VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER;
+			poolSize.type = dynamic ? VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER_DYNAMIC : VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER;
 			poolSize.descriptorCount = static_cast<uint32_t>(m_chainSize * count); // tbh: not too sure about this
 			m_poolSizes.push_back(poolSize);
 

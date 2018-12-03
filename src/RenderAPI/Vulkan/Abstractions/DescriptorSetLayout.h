@@ -11,11 +11,11 @@ struct DescriptorSetLayout
 	{
 		std::vector<VkDescriptorSetLayoutBinding> m_bindings;
 
-		void AddUniformBuffers(int bindingIndex, int count, VkShaderStageFlagBits stage)
+		void AddUniformBuffers(int bindingIndex, int count, VkShaderStageFlagBits stage, bool dynamic)
 		{
 			VkDescriptorSetLayoutBinding uboLayoutBinding = {};
 			uboLayoutBinding.binding = bindingIndex;
-			uboLayoutBinding.descriptorType = VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER;
+			uboLayoutBinding.descriptorType = dynamic ? VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER_DYNAMIC : VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER;
 			uboLayoutBinding.descriptorCount = count;
 			uboLayoutBinding.stageFlags = stage;
 			uboLayoutBinding.pImmutableSamplers = nullptr; // Optional TODO: revisit when we're texturing

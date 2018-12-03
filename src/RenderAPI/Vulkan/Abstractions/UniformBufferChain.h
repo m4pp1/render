@@ -10,8 +10,10 @@
 // TODO: merge with VulkanGenericBuffer
 struct UniformBufferChain
 {
-    void Init(LogicalDevice* logicalDevice, size_t numSwapIndex, size_t bufferSize, const char* debugName)
+    void Init(LogicalDevice* logicalDevice, size_t numSwapIndex, size_t bufferSize, bool dynamic, const char* debugName)
     {
+        m_dynamic = dynamic;
+
         m_stagingBuffer.InitBase(logicalDevice, bufferSize, VK_BUFFER_USAGE_TRANSFER_SRC_BIT, VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT);
         
         m_buffer.resize(numSwapIndex);
@@ -50,7 +52,7 @@ struct UniformBufferChain
 
     void AddDescriptorWrite(DescriptorSetChain::DescriptorWrites& descriptorWrites, int bindingIndex, size_t swapIndex)
     {
-        descriptorWrites.SetUniformBuffer(bindingIndex, m_buffer[swapIndex].vkBuffer, 0, m_buffer[swapIndex].m_size);
+        descriptorWrites.SetUniformBuffer(bindingIndex, m_buffer[swapIndex].vkBuffer, 0, m_buffer[swapIndex].m_size, m_dynamic);
     }
 
     void* MapStagingBuffer(LogicalDevice* logicalDevice)
@@ -79,20 +81,37 @@ struct UniformBufferChain
         CopyStagingToLive(logicalDevice, commandBuffer, swapIndex, true);
     }
 
+    bool                    m_dynamic;
     std::vector<Buffer>     m_buffer;
     Buffer                  m_stagingBuffer;
 };
 
-template<typename T>
+template<typename T, const int Max>
 struct TypedUniformBufferChain : public UniformBufferChain
 {
-    void Init(LogicalDevice* logicalDevice, size_t numSwapIndex, const char* debugName)
+    void Init(LogicalDevice* logicalDevice, size_t numSwapIndex, bool dynamic, const char* debugName)
     {
-        UniformBufferChain::Init(logicalDevice, numSwapIndex, sizeof(T), debugName);
+        UniformBufferChain::Init(logicalDevice, numSwapIndex, sizeof(T) * Max, dynamic, debugName);
     }
 
-    void Update(LogicalDevice* logicalDevice, CommandBuffer* commandBuffer, const T& newData, size_t swapIndex)
+    void BeginFrame()
     {
-        UniformBufferChain::UpdateRaw(logicalDevice, commandBuffer, &newData, swapIndex);
+        m_currIndex = 0;
     }
+
+    size_t Update(LogicalDevice* logicalDevice, CommandBuffer* commandBuffer, const T& newData)
+    {
+        assert(m_currIndex < Max);
+        memcpy(&m_cpuBuffer[m_currIndex], &newData, sizeof(T));
+
+        return m_currIndex++;
+    }
+
+    void EndFrame(VkCommandBuffer vkCommandBuffer, size_t swapIndex)
+    {
+        m_buffer[swapIndex].Update(vkCommandBuffer, &m_cpuBuffer[0]);
+    }
+
+    T   m_cpuBuffer[Max];
+    int m_currIndex;
 };

@@ -57,7 +57,7 @@ void Device::SetCamera(Camera* camera)
 #endif
     ubo.proj[1][1] *= -1; // fudge for glm using negated y axis
 
-    gVulkan.m_vertGlobalUniformChain.Update(&gVulkan.m_logicalDevice, gVulkan.m_tempCommandBuffer, ubo, gVulkan.m_acquiredImageIndex);
+    gVulkan.m_currVertGlobalUniform = gVulkan.m_vertGlobalUniformChain.Update(&gVulkan.m_logicalDevice, gVulkan.m_tempCommandBuffer, ubo);
 }
 
 void Device::SetObjectRenderData(const ObjectRenderData& renderData)

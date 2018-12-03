@@ -32,7 +32,7 @@ VulkanMaterial::VulkanMaterial(MaterialSetup& materialSetup)
         for (auto& dirty : ubSlot.m_dirty)
             dirty = false;
 
-        ubSlot.m_chain.Init(&logicalDevice, numSwapIndex, cbSetup.m_num, materialSetup.m_name.c_str());
+        ubSlot.m_chain.Init(&logicalDevice, numSwapIndex, cbSetup.m_num, false, materialSetup.m_name.c_str());
     }
 
     // load textures (once!)
