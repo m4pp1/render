@@ -42,6 +42,11 @@ struct QueueFamilyIndices
 	uint32_t m_graphicsAndPresentFamily;
 };
 
+// TODO: this should be debug only, and used by debug reporting in Instance
+// for now this is in a global as it's easier to get from the watch window
+typedef std::map<uint64_t, std::string> ObjectHandleToName;
+ObjectHandleToName gObjectName[VK_DEBUG_REPORT_OBJECT_TYPE_END_RANGE_EXT + 1];
+
 LogicalDevice::LogicalDevice()
 	: m_vkPhysicalDevice(nullptr)
 	, m_vkDevice(nullptr)
@@ -54,6 +59,8 @@ void LogicalDevice::Init(VkPhysicalDevice vkPhysicalDevice, WindowSurface* windo
     m_vkPhysicalDevice = vkPhysicalDevice;
     m_vkDevice = CreateLogicalDevice(vkPhysicalDevice, windowSurface, enableValidationLayers); // nb. this *writes* m_vkQueue
     m_graphicsAndPresentQueue.Init(m_vkQueue);
+
+    m_setObjectNameFunc = (PFN_vkDebugMarkerSetObjectNameEXT)vkGetDeviceProcAddr(m_vkDevice, "vkDebugMarkerSetObjectNameEXT");
 }
 
 void LogicalDevice::Done()
@@ -125,4 +132,15 @@ VkDeviceMemory LogicalDevice::Alloc(const VkMemoryRequirements& memRequirements,
 	VK_CHECK(vkAllocateMemory(m_vkDevice, &allocInfo, nullptr, &memory));
 
 	return memory;
+}
+
+void LogicalDevice::SetObjectName(VkDebugReportObjectTypeEXT objectType, uint64_t object, const char* name)
+{
+    VkDebugMarkerObjectNameInfoEXT marker = { VK_STRUCTURE_TYPE_DEBUG_MARKER_OBJECT_NAME_INFO_EXT };
+    marker.objectType = objectType;
+    marker.object = object;
+    marker.pObjectName = name;
+    m_setObjectNameFunc(m_vkDevice, &marker);
+
+    gObjectName[objectType][object] = name;
 }

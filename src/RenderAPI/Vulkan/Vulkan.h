@@ -104,7 +104,6 @@ struct Vulkan
     // dynamic data
     PFN_vkCmdDebugMarkerBeginEXT m_markerBeginFunc;
     PFN_vkCmdDebugMarkerEndEXT m_markerEndFunc;
-    PFN_vkDebugMarkerSetObjectNameEXT m_setObjectNameFunc;
 
     CommandPool* m_mainCommandPool;
     CommandPool* m_tempCommandPool;

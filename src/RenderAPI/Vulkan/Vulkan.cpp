@@ -226,10 +226,10 @@ void Vulkan::InitUniformBuffers()
 {
     size_t numSwapIndex = m_swapChain.GetNum();
 
-    m_vertGlobalUniformChain.Init(&m_logicalDevice, numSwapIndex);
-    m_lightingGlobalUniformChain.Init(&m_logicalDevice, numSwapIndex);
+    m_vertGlobalUniformChain.Init(&m_logicalDevice, numSwapIndex, "VertGlobal");
+    m_lightingGlobalUniformChain.Init(&m_logicalDevice, numSwapIndex, "LightingGlobal");
     static_assert(sizeof(PerObjectData) * MaxObjectsPerScene <= 65536, "exceeded UBO size, consider SSBO or adjust constants");
-    m_objectMatrixUniformChain.Init(&m_logicalDevice, numSwapIndex, sizeof(PerObjectData) * MaxObjectsPerScene);
+    m_objectMatrixUniformChain.Init(&m_logicalDevice, numSwapIndex, sizeof(PerObjectData) * MaxObjectsPerScene, "PerObjectData");
 }
 
 void Vulkan::DoneUniformBuffers()
@@ -528,8 +528,6 @@ void Vulkan::InitFunctionPointers()
 
     m_markerBeginFunc = (PFN_vkCmdDebugMarkerBeginEXT)vkGetDeviceProcAddr(vkDevice, "vkCmdDebugMarkerBeginEXT");
     m_markerEndFunc = (PFN_vkCmdDebugMarkerEndEXT)vkGetDeviceProcAddr(vkDevice, "vkCmdDebugMarkerEndEXT");
-    
-    m_setObjectNameFunc = (PFN_vkDebugMarkerSetObjectNameEXT)vkGetDeviceProcAddr(vkDevice, "vkDebugMarkerSetObjectNameEXT");
 }
 
 //
@@ -560,18 +558,9 @@ void Vulkan::MarkerEnd()
 //
 //
 
-typedef std::map<uint64_t, std::string> ObjectHandleToName;
-ObjectHandleToName gObjectName[VK_DEBUG_REPORT_OBJECT_TYPE_END_RANGE_EXT + 1];
-
 void Vulkan::SetObjectName(VkDebugReportObjectTypeEXT objectType, uint64_t object, const char* name)
 {
-    VkDebugMarkerObjectNameInfoEXT marker = { VK_STRUCTURE_TYPE_DEBUG_MARKER_OBJECT_NAME_INFO_EXT };
-    marker.objectType = objectType;
-    marker.object = object;
-    marker.pObjectName = name;
-    m_setObjectNameFunc(m_logicalDevice.GetDevice(), &marker);
-
-    gObjectName[objectType][object] = name;
+    m_logicalDevice.SetObjectName(objectType, object, name);
 }
 
 //

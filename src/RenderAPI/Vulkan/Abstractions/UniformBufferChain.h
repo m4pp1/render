@@ -10,10 +10,10 @@
 // TODO: merge with VulkanGenericBuffer
 struct UniformBufferChain
 {
-    void Init(LogicalDevice* logicalDevice, size_t numSwapIndex, size_t bufferSize)
+    void Init(LogicalDevice* logicalDevice, size_t numSwapIndex, size_t bufferSize, const char* debugName)
     {
         m_stagingBuffer.InitBase(logicalDevice, bufferSize, VK_BUFFER_USAGE_TRANSFER_SRC_BIT, VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT);
-
+        
         m_buffer.resize(numSwapIndex);
         for (size_t i = 0; i < numSwapIndex; i++)
         {
@@ -22,6 +22,19 @@ struct UniformBufferChain
                 bufferSize,
                 VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT | VK_BUFFER_USAGE_TRANSFER_DST_BIT,
                 VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT);
+        }
+
+        if (debugName)
+        {
+            char name[256];
+            sprintf_s(name, "%s-staging", debugName);
+            logicalDevice->SetObjectName(VK_DEBUG_REPORT_OBJECT_TYPE_BUFFER_EXT, (uint64_t)m_stagingBuffer.vkBuffer, debugName);
+
+            for (size_t i = 0; i < numSwapIndex; i++)
+            {
+                sprintf_s(name, "%s-swapIndex%d", debugName, (int)i);
+                logicalDevice->SetObjectName(VK_DEBUG_REPORT_OBJECT_TYPE_BUFFER_EXT, (uint64_t)m_buffer[i].vkBuffer, name);
+            }
         }
     }
 
@@ -73,9 +86,9 @@ struct UniformBufferChain
 template<typename T>
 struct TypedUniformBufferChain : public UniformBufferChain
 {
-    void Init(LogicalDevice* logicalDevice, size_t numSwapIndex)
+    void Init(LogicalDevice* logicalDevice, size_t numSwapIndex, const char* debugName)
     {
-        UniformBufferChain::Init(logicalDevice, numSwapIndex, sizeof(T));
+        UniformBufferChain::Init(logicalDevice, numSwapIndex, sizeof(T), debugName);
     }
 
     void Update(LogicalDevice* logicalDevice, CommandBuffer* commandBuffer, const T& newData, size_t swapIndex)

@@ -21,6 +21,8 @@ public:
 	Queue* GetQueue() { return &m_graphicsAndPresentQueue; }
 	uint32_t GetQueueIndex() const { return m_graphicsAndPresentQueueIndex; }
 
+    void SetObjectName(VkDebugReportObjectTypeEXT objectType, uint64_t object, const char* name);
+
 private:
 	VkDevice CreateLogicalDevice(VkPhysicalDevice vkPhysicalDevice, WindowSurface* windowSurface, const bool enableValidationLayers);
 
@@ -31,4 +33,6 @@ private:
 
 	uint32_t m_graphicsAndPresentQueueIndex;
 	Queue m_graphicsAndPresentQueue;
+
+    PFN_vkDebugMarkerSetObjectNameEXT m_setObjectNameFunc;
 };
