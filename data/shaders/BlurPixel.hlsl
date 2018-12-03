@@ -32,7 +32,7 @@ float4 main(PS_INPUT Input) : SV_TARGET
     float h = 0.9f;
 
     // nb. dot() vaguely approximates thresholding
-#if 0//def YAY_VULKAN
+#ifdef YAY_VULKAN
     float3 lum = float3(0.3f, 0.59f, 0.11f);
     colour = g_colourTexture.Sample(g_colourSampler, Input.uv0).rgb; output.rgb += dot(colour, lum) * l;
     colour = g_colourTexture.Sample(g_colourSampler, Input.uv1).rgb; output.rgb += dot(colour, lum) * m;

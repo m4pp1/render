@@ -69,7 +69,7 @@ void VulkanTexture::CreateRenderTarget(const unsigned int width, const unsigned 
 #ifdef FORCE_FLOAT_TEXTURES
             VK_FORMAT_R32G32B32A32_SFLOAT,
 #else
-            VK_FORMAT_B8G8R8A8_SRGB,//VK_FORMAT_B8G8R8A8_UNORM, // TODO: remove hardcode (hacked to what my current format is)
+            /*VK_FORMAT_B8G8R8A8_SRGB,*/VK_FORMAT_B8G8R8A8_UNORM, // TODO: remove hardcode (hacked to what my current format is)
 #endif
             VK_IMAGE_TILING_OPTIMAL,
             0,
