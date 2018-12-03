@@ -92,8 +92,10 @@ void CameraInput::Update(Device* device, Camera* camera, float dt)
         g_firstUpdate = false;
     }
 
+#if 0 // this is done in View::InternalRender()
     // set camera to device
     device->SetCamera(camera);
+#endif
 
     // handle cycle through cameras
     if (Input::Pressed(' '))
