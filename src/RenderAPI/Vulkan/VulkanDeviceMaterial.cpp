@@ -44,8 +44,8 @@ void Device::SetMaterial(Material* material)
 
     // TODO: do these values need to be multiplied by their size?
     std::vector<uint32_t> dynamicOffsets;
-    dynamicOffsets.push_back((uint32_t)gVulkan.m_currVertGlobalUniform);
-    dynamicOffsets.push_back((uint32_t)gVulkan.m_currLightingGlobalUniform);
+    dynamicOffsets.push_back((uint32_t)gVulkan.m_vertGlobalUniformChain.GetOffset());
+    dynamicOffsets.push_back((uint32_t)gVulkan.m_lightingGlobalUniformChain.GetOffset());
 
     gVulkan.m_currCommandBuffer->BindDescriptorSets(
         gVulkan.m_globalPipelineLayout, // descriptor sets can be used with any pipeline with a compatible layout

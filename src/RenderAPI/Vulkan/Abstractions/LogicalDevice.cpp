@@ -61,6 +61,10 @@ void LogicalDevice::Init(VkPhysicalDevice vkPhysicalDevice, WindowSurface* windo
     m_graphicsAndPresentQueue.Init(m_vkQueue);
 
     m_setObjectNameFunc = (PFN_vkDebugMarkerSetObjectNameEXT)vkGetDeviceProcAddr(m_vkDevice, "vkDebugMarkerSetObjectNameEXT");
+
+    VkPhysicalDeviceProperties physicalProperties;
+    vkGetPhysicalDeviceProperties(m_vkPhysicalDevice, &physicalProperties);
+    m_uniformBufferAlignment = physicalProperties.limits.minUniformBufferOffsetAlignment;
 }
 
 void LogicalDevice::Done()

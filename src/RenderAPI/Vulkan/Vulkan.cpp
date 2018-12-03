@@ -229,7 +229,7 @@ void Vulkan::InitUniformBuffers()
     m_vertGlobalUniformChain.Init(&m_logicalDevice, numSwapIndex, true, "VertGlobal");
     m_lightingGlobalUniformChain.Init(&m_logicalDevice, numSwapIndex, true, "LightingGlobal");
     static_assert(sizeof(PerObjectData) * MaxObjectsPerScene <= 65536, "exceeded UBO size, consider SSBO or adjust constants");
-    m_objectMatrixUniformChain.Init(&m_logicalDevice, numSwapIndex, sizeof(PerObjectData) * MaxObjectsPerScene, false, "PerObjectData");
+    m_objectMatrixUniformChain.Init(&m_logicalDevice, numSwapIndex, 1, sizeof(PerObjectData) * MaxObjectsPerScene, false, "PerObjectData");
 }
 
 void Vulkan::DoneUniformBuffers()
@@ -405,6 +405,13 @@ void Vulkan::BeginFrame(CommandBuffer* commandBuffer)
     m_vertGlobalUniformChain.BeginFrame();
     m_lightingGlobalUniformChain.BeginFrame();
 
+#if 1 // testing: deliberately use first slot, to check other slots work
+    VertGlobalUniforms dummyMatrices;
+    MultiLightData dummyLights;
+    m_vertGlobalUniformChain.Update(&m_logicalDevice, m_currCommandBuffer, dummyMatrices);
+    m_lightingGlobalUniformChain.Update(&m_logicalDevice, m_currCommandBuffer, dummyLights);
+#endif
+
     commandBuffer->Begin(false);
 
     /* moved to RenderPass
@@ -435,7 +442,6 @@ void Vulkan::BeginFrame(CommandBuffer* commandBuffer)
 void Vulkan::EndFrame(CommandBuffer* commandBuffer)
 {
     MatrixEndFrame(commandBuffer);
-
     m_vertGlobalUniformChain.EndFrame(commandBuffer->Get(), m_acquiredImageIndex);
     m_lightingGlobalUniformChain.EndFrame(commandBuffer->Get(), m_acquiredImageIndex);
 
