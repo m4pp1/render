@@ -153,7 +153,10 @@ void Pass::Attach(Device* device)
         switch (m_blendMode)
         {
         case BlendMode_None:
-            output.m_loadOp = RenderPassSetup::LoadOp_DontCare;
+            if (m_flags & Flag_WritesAllPixels)
+                output.m_loadOp = RenderPassSetup::LoadOp_DontCare;
+            else
+                output.m_loadOp = RenderPassSetup::LoadOp_Clear;
             break;
         default:
             output.m_loadOp = RenderPassSetup::LoadOp_Load;

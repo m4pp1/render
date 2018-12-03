@@ -50,6 +50,7 @@ public:
             , m_blendMode(BlendMode_None)
             , m_isMainPass(false)
             , m_useDepthStencil(false)
+            , m_writesAllPixels(true)
         {
         }
 
@@ -66,6 +67,7 @@ public:
         BlendMode                   m_blendMode;
         bool                        m_isMainPass; // is the main pass for this PassChain
         bool                        m_useDepthStencil;
+        bool                        m_writesAllPixels; // if we write all pixels, we can use LoadOp_DontCare, else must use LoadOp_Clear
     };
 
     virtual void Update(const TemplateData& templateData) {}

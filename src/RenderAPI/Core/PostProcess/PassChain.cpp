@@ -18,6 +18,7 @@ protected:
         mainPassSetup.m_isResult = true;
         mainPassSetup.m_isMainPass = true;
         mainPassSetup.m_useDepthStencil = true;
+        mainPassSetup.m_writesAllPixels = false; // unless we have a working skybox, can't guarantee we write all pixels
         passSetups.push_back(mainPassSetup);
 
         return "main";
@@ -149,6 +150,9 @@ Pass* PassChain::Attach_AddPassSetup(const PostProcess::PassSetup& passSetup, Pa
 
         if (isFirstReference)
             attachmentRef.m_flags |= AttachmentRef::Flag_IsFirstReference;
+
+        if (passSetup.m_writesAllPixels)
+            pass->m_flags |= Pass::Flag_WritesAllPixels;
 
         if (passSetup.m_isResult)
         {

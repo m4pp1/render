@@ -55,6 +55,7 @@ struct Pass
     static const int Flag_IsPresent         = 0x02;
     static const int Flag_IsResult          = 0x04;
     static const int Flag_IsMainPass        = 0x08; // main pass doesn't need vertex buffer etc
+    static const int Flag_WritesAllPixels   = 0x10;
 
     Pass(const PostProcess::PassSetup& passSetup);
 
