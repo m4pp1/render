@@ -16,9 +16,21 @@ public:
         size_t bufferSize = structSize * num;
 
         if (m_isDynamic)
+        {
             m_stagingBuffer.InitBase(logicalDevice, bufferSize, VK_BUFFER_USAGE_TRANSFER_SRC_BIT, VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT);
 
+            #ifdef DEBUG_USE_OBJECT_NAMES
+            std::string stagingName = debugName.m_text;
+            stagingName.append("-staging");
+            gVulkan.SetObjectName(VK_DEBUG_REPORT_OBJECT_TYPE_BUFFER_EXT, (uint64_t)m_stagingBuffer.vkBuffer, stagingName.c_str());
+            #endif
+        }
+
         m_buffer.Init(logicalDevice, tempCommandBuffer, data, bufferSize, usage);
+
+        #ifdef DEBUG_USE_OBJECT_NAMES
+        gVulkan.SetObjectName(VK_DEBUG_REPORT_OBJECT_TYPE_BUFFER_EXT, (uint64_t)m_buffer.vkBuffer, debugName.m_text.c_str());
+        #endif
     }
 
     ~VulkanGenericBuffer()
