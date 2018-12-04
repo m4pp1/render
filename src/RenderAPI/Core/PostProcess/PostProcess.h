@@ -5,14 +5,15 @@
 #pragma once
 #include "stdafx.h"
 #include "RenderAPI/Base/State/BlendState.h"
+#include "Tweak/TweakClass.h"
 
 class Device;
 class RenderPass;
 
-class PostProcess
+class PostProcess : public TweakClass
 {
 public:
-
+    PostProcess(const char* name) : m_name(name) {}
     virtual ~PostProcess() {}
 
     struct UniformData
@@ -71,5 +72,10 @@ public:
     };
 
     virtual void Update(const TemplateData& templateData) {}
-    virtual const char* GatherPassSetups(const TemplateData& templateData, std::vector<PassSetup>& passSetups) = 0;
+    virtual void GatherPassSetups(const TemplateData& templateData, std::vector<PassSetup>& passSetups) = 0;
+
+    const char* GetName() const { return m_name; }
+
+private:
+    const char* m_name;
 };

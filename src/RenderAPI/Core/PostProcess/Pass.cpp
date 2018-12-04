@@ -199,19 +199,25 @@ void Pass::Detach()
     delete m_renderPass;
 }
 
-void Pass::UpdateUniformBuffers()
+void Pass::UpdateUniformBuffers(Device* device)
 {
-    if (m_vertUniformData && m_vertUniformData->m_dirty)
-    {
+    UpdateUniformBuffer(device, ShaderType_Vert, m_vertUniformData);
+    UpdateUniformBuffer(device, ShaderType_Frag, m_fragUniformData);
+}
 
+void Pass::UpdateUniformBuffer(Device* device, ShaderType shaderType, PostProcess::UniformData* uniformData)
+{
+    if (uniformData && uniformData->m_dirty)
+    {
+        void* bytes = device->Map(m_material, shaderType, MaterialUniformSlot_Effect);
+        memcpy(bytes, uniformData->m_data, uniformData->m_numBytes);
+        device->Unmap(m_material, shaderType, MaterialUniformSlot_Effect);
     }
 }
 
 void Pass::Begin(Device* device)
 {
-#ifdef VULKAN // dx11 doesn't create RenderPasses
     assert(m_renderPass);
-#endif
     device->BeginPass(m_renderPass);
 }
 

@@ -20,6 +20,8 @@ public:
     void Attach(Device* device);
     void Detach();
 
+    void UpdateUniformBuffers(Device* device);
+
     void Begin(Device* device);
     void PostProcessAndEnd(Device* device);
 

@@ -209,7 +209,7 @@ quirks
   x CPU_BLEND depends on CPU_TERRAIN
   - none of the tweak stuff works (i assume!), 
     plus we don't set clipPlane (used by reflection render?)
-- group all the copies into some buffer << not sure what this meant. definitely heavy tempCommandBuffer flushing is poor
+x group all the copies into some buffer << not sure what this meant. definitely heavy tempCommandBuffer flushing is poor
 
 patterns
 - pluralise: std::vector<foo> foos;

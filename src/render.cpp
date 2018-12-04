@@ -302,8 +302,11 @@ public:
 // TODO: per RenderPass, we shouldn't really be aware of swapIndex
 class CopyPostProcess : public PostProcess
 {
+public:
+    CopyPostProcess() : PostProcess("copy") {}
+
 protected:
-    const char* GatherPassSetups(const TemplateData& templateData, std::vector<PassSetup>& passSetups)
+    void GatherPassSetups(const TemplateData& templateData, std::vector<PassSetup>& passSetups)
     {
         PassSetup passSetup(templateData, "copy");
         passSetup.m_inputs.push_back("source");
@@ -312,8 +315,6 @@ protected:
         passSetup.m_fragShaderName = "CopyPixel.hlsl";
         passSetup.m_isResult = true;
         passSetups.push_back(passSetup);
-
-        return "copy";
     }
 };
 
@@ -321,19 +322,22 @@ class BloomPostProcess : public PostProcess
 {
 public:
     BloomPostProcess()
+        : PostProcess("Bloom")
     {
         for (size_t pass = 0; pass < num_BlurPass; ++pass)
         {
             m_blurVertUB[pass].Init(&m_blurVertCB[pass], sizeof(m_blurVertCB[pass]));
             m_blurFragUB[pass].Init(&m_blurFragCB[pass], sizeof(m_blurFragCB[pass]));
         }
+
+        RegisterRangedFloat("PostProc.Bloom.Value", m_blurFragCB[BlurPass_V].m_multiplier, 0, 2);
     }
 
 protected:
     static const int downScale = 4;
 
     // TODO: could use a mono texture
-    const char* GatherPassSetups(const TemplateData& templateData, std::vector<PassSetup>& passSetups)
+    void GatherPassSetups(const TemplateData& templateData, std::vector<PassSetup>& passSetups)
     {
         unsigned int width  = templateData.m_width  / downScale;
         unsigned int height = templateData.m_height / downScale;
@@ -385,8 +389,6 @@ protected:
             resolve.m_blendMode = BlendMode_Add;
             passSetups.push_back(resolve);
         }
-
-        return "bloom";
     }
 
     void Update(const TemplateData& templateData)
@@ -401,7 +403,7 @@ protected:
 
         m_blurVertCB[BlurPass_V].m_pixelSize.x = 0.0f * (1.0f / width);
         m_blurVertCB[BlurPass_V].m_pixelSize.y = 1.0f * (1.0f / height);
-        m_blurFragCB[BlurPass_V].m_multiplier = 0.35f; // TODO: tweakable
+        m_blurFragCB[BlurPass_V].m_multiplier = 0.35f;
 
         // TODO: probably caller should call us once when it gathers samples to
         for (size_t pass = 0; pass < num_BlurPass; ++pass)
@@ -736,8 +738,8 @@ redo:
             // we need a Pass, but if we wrap the pass inside the View
             // - you're forced to use Views, which wasn't the design i wanted
             // - you can't add you own debug rendering
+            mainScenePassChain.UpdateUniformBuffers(&device);
             mainScenePassChain.Begin(&device);
-            //device.BeginPass(Device::s_mainPass);
             {
                 mainView.Render(&device, &camera, scene, viewLighting);
 
@@ -752,7 +754,6 @@ redo:
 
                 device.DebugRender();
             }
-            //device.EndPass(Device::s_mainPass);
             mainScenePassChain.PostProcessAndEnd(&device);
 
 			// apply postprocessing, then present

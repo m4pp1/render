@@ -7,11 +7,12 @@ class DummyPostProcess : public PostProcess
 {
 public:
     DummyPostProcess()
+        : PostProcess("Main")
     {
     }
 
 protected:
-    const char* GatherPassSetups(const TemplateData& templateData, std::vector<PassSetup>& passSetups)
+    void GatherPassSetups(const TemplateData& templateData, std::vector<PassSetup>& passSetups)
     {
         PostProcess::PassSetup mainPassSetup(templateData, "render");
         mainPassSetup.m_outputs.push_back("scene_colour");
@@ -20,8 +21,6 @@ protected:
         mainPassSetup.m_useDepthStencil = true;
         mainPassSetup.m_writesAllPixels = false; // unless we have a working skybox, can't guarantee we write all pixels
         passSetups.push_back(mainPassSetup);
-
-        return "main";
     }
 };
 
@@ -97,7 +96,7 @@ Pass* PassChain::Attach_AddPostProcess(Device* device, PostProcess* postProcess,
     templateData.m_height = device->GetHeight();
 
     std::vector<PostProcess::PassSetup> passSetups;
-    const char* effectName = postProcess->GatherPassSetups(templateData, passSetups);
+    postProcess->GatherPassSetups(templateData, passSetups);
 
     Pass* lastOutputPass = sourcePass;
     bool isNewEffect = true;
@@ -354,6 +353,12 @@ void PassChain::Detach()
     m_passes.clear();
 
     m_attached = false;
+}
+
+void PassChain::UpdateUniformBuffers(Device* device)
+{
+    for (Pass* pass : m_passes)
+        pass->UpdateUniformBuffers(device);
 }
 
 void PassChain::Begin(Device* device)

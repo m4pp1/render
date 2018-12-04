@@ -1,6 +1,7 @@
 #include "stdafx.h"
 #include "RenderAPI/Core/PostProcess/PostProcess.h"
 #include "RenderAPI/Base/State/BlendState.h"
+#include "RenderAPI/Base/Shader/ShaderType.h"
 
 class Device;
 class SwapChain;
@@ -77,7 +78,8 @@ struct Pass
     void                        Attach(Device* device);
     void                        Detach();
 
-    void                        UpdateUniformBuffers();
+    void                        UpdateUniformBuffers(Device* device);
+    void                        UpdateUniformBuffer(Device* device, ShaderType shaderType, PostProcess::UniformData* uniformData);
 
     void                        Begin(Device* device);
     void                        Render(Device* device);

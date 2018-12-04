@@ -10,7 +10,7 @@ Material* Device::CreateMaterial(MaterialSetup& setup)
 
 void* Device::Map(Material* material, ShaderType shaderType, const size_t id)
 {
-    assertm(gVulkan.m_isRecording == false, "cannot map a buffer during render");
+    //assertm(gVulkan.m_isRecording == false, "cannot map a buffer during render");
 
     VulkanMaterial* deviceMaterial = (VulkanMaterial*)material;
     return deviceMaterial->Map(&gVulkan.m_logicalDevice, id + VulkanMaterial::OffsetForShaderType(shaderType));
