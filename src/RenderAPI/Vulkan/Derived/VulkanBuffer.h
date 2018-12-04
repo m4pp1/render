@@ -7,6 +7,7 @@
 #include "RenderAPI/Base/Buffer/IndexBuffer.h"
 #include "RenderAPI/Core/DebugUtil/ResourceName.h"
 
+// TODO: this is effectively now the same as BufferWithStaging
 class VulkanGenericBuffer
 {
 public:

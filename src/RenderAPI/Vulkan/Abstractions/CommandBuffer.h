@@ -165,6 +165,7 @@ public:
         m_queue->Wait();
     }
 
+    CommandBuffer* GetBuffer() { return m_commandBuffer; }
     VkCommandBuffer Get() { return m_commandBuffer->Get(); }
 
 private:

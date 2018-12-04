@@ -41,6 +41,19 @@ VulkanMaterial::VulkanMaterial(MaterialSetup& materialSetup)
         LoadTextureArray(materialSetup, (ShaderType)shaderType, materialSetup.m_textures[shaderType], Vulkan::MaxMaterialSamplers_Vert, resolvedTextures[shaderType]);
     SetTextures(materialSetup, resolvedTextures);
 
+    // constant buffers: just allocate and fill m_hostCurrData
+    for (int i = 0; i < materialSetup.m_constantBufferSetup.size(); ++i)
+    {
+        const ConstantBufferSetup& cbSetup = materialSetup.m_constantBufferSetup[i];
+        UniformBufferSlot& ubSlot = m_uniformSlots[i];
+
+        ubSlot.m_hostCurrData = new char[cbSetup.m_num];
+        memcpy(ubSlot.m_hostCurrData, cbSetup.m_bytes, cbSetup.m_num);
+
+        for (size_t swapIndex = 0; swapIndex < numSwapIndex; ++swapIndex)
+            ubSlot.m_dirty[swapIndex] = true;
+    }
+
     for (size_t swapIndex = 0; swapIndex < numSwapIndex; ++swapIndex)
     {
         // for DescriptorSet indices, see setup of m_materialDescriptorSetLayout in Device::InitDescriptorSetLayout()
@@ -57,15 +70,7 @@ VulkanMaterial::VulkanMaterial(MaterialSetup& materialSetup)
             for (size_t textureSlotID = 0; textureSlotID < materialSetup.m_textures[shaderType].size(); ++textureSlotID)
                 WriteTexture((ShaderType)shaderType, materialSetup.m_textures[shaderType][textureSlotID], swapIndex, textureSlotID, offsets[shaderType], descriptorWrites);
 
-        // constant buffers
-        for (int i = 0; i < materialSetup.m_constantBufferSetup.size(); ++i)
-        {
-            const ConstantBufferSetup& cbSetup = materialSetup.m_constantBufferSetup[i];
-            UniformBufferSlot& ubSlot = m_uniformSlots[i];
-
-            ubSlot.m_chain.UpdateRaw(&logicalDevice, gVulkan.m_tempCommandBuffer, cbSetup.m_bytes, swapIndex); // TODO: it's insane to flush the temp command buffer in an inner loop
-            ubSlot.m_chain.AddDescriptorWrite(descriptorWrites, (int)ubSlot.m_id, swapIndex); // nb. cbSetup.m_bufferID must be set to an internal vulkan id, not good
-        }
+        // constant buffers will be uploaded from UploadIfDirty()
 
         // write descriptors
         m_descriptorSet.Write(vkLogicalDevice, descriptorWrites);
@@ -81,7 +86,10 @@ VulkanMaterial::~VulkanMaterial()
     gVulkan.m_allMaterials.erase(iter);
 
     for (UniformBufferSlot& slot : m_uniformSlots)
+    {
         slot.m_chain.Done(&gVulkan.m_logicalDevice);
+        delete[] slot.m_hostCurrData;
+    }
 
     for (int shaderType = 0; shaderType < num_ShaderType; ++shaderType)
         for (TextureSlot& slot : m_textureSlots[shaderType])
@@ -110,8 +118,14 @@ void VulkanMaterial::UploadIfDirty(LogicalDevice* logicalDevice, const int swapI
         {
             if (slot.m_dirty[swapIndex])
             {
-                slot.m_chain.CopyStagingToLive(logicalDevice, gVulkan.m_tempCommandBuffer, swapIndex, true); // TODO: it's insane to flush the temp command buffer in an inner loop
-                slot.m_chain.AddDescriptorWrite(descriptorWrites, (int)slot.m_id, swapIndex); // nb. cbSetup.m_bufferID must be set to an internal vulkan id, not good
+                UniformBufferChain& chain = slot.m_chain;
+                size_t size = chain.m_buffer[swapIndex].GetSize();
+
+                void* dstBytes = slot.m_chain.MapStagingBuffer(logicalDevice, swapIndex);
+                memcpy(dstBytes, slot.m_hostCurrData, size);
+                chain.UnmapStagingBufferAndCopy(logicalDevice, swapIndex, gVulkan.m_currCommandBuffer, false);
+
+                chain.AddDescriptorWrite(descriptorWrites, (int)slot.m_id, swapIndex);
 
                 slot.m_dirty[swapIndex] = false;
             }

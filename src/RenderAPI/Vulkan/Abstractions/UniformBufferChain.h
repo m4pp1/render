@@ -1,4 +1,19 @@
-// a multi-swapchain uniform specific buffer
+// a multi-swapchain uniform specific buffer.
+// we want
+// - per-frame data
+// - data to be uploaded without an explicit sync 
+//   which is only possible otherwise with vkCmdUpdateBuffer(),
+//   which writes data directly to the command buffer, but is limited to 64k
+// hence
+// - we use 'BufferWithStaging', which has a staging buffer per swap index.
+//   clearly this uses more host memory but solves above issues
+// - we're trading command buffer space for staging buffers
+// technically
+// - in cases where we are copying small ammounts of data (<64k)
+//   (eg. material, camera, lights. not: text, object matrices)
+//   we can use a single staging buffer and just multiple device buffers
+//   since we can use Buffer.Update() which inserts the data directly into the command buffer.
+//   i've avoided this for now as it results in more classes.
 
 #pragma once
 #include "stdafx.h"
@@ -15,79 +30,60 @@ struct UniformBufferChain
         m_dynamic = dynamic;
         m_numSlotsPerBuffer = numSlotsPerBuffer;
 
-        m_stagingBuffer.InitBase(logicalDevice, bufferSize, VK_BUFFER_USAGE_TRANSFER_SRC_BIT, VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT);
-        
         m_buffer.resize(numSwapIndex);
-        for (size_t i = 0; i < numSwapIndex; i++)
+        for (size_t swapIndex = 0; swapIndex < numSwapIndex; swapIndex++)
         {
-            m_buffer[i].InitBase(
-                logicalDevice,
-                bufferSize,
-                VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT | VK_BUFFER_USAGE_TRANSFER_DST_BIT,
-                VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT);
-        }
+            m_buffer[swapIndex].Init(logicalDevice, bufferSize, VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT);
 
-        if (debugName)
-        {
-            char name[256];
-            sprintf_s(name, "%s-staging", debugName);
-            logicalDevice->SetObjectName(VK_DEBUG_REPORT_OBJECT_TYPE_BUFFER_EXT, (uint64_t)m_stagingBuffer.m_vkBuffer, debugName);
-
-            for (size_t i = 0; i < numSwapIndex; i++)
+            if (debugName)
             {
-                sprintf_s(name, "%s-swapIndex%d", debugName, (int)i);
-                logicalDevice->SetObjectName(VK_DEBUG_REPORT_OBJECT_TYPE_BUFFER_EXT, (uint64_t)m_buffer[i].m_vkBuffer, name);
+                char name[256];
+                sprintf_s(name, "%s-swapIndex%d-device", debugName, (int)swapIndex);
+                m_buffer[swapIndex].m_deviceBuffer.SetDebugName(logicalDevice, name);
+
+                sprintf_s(name, "%s-swapIndex%d-staging", debugName, (int)swapIndex);
+                m_buffer[swapIndex].m_stagingBuffer.SetDebugName(logicalDevice, name);
             }
         }
     }
 
     void Done(LogicalDevice* logicalDevice)
     {
-        for (std::vector<Buffer>::iterator iter = m_buffer.begin(); iter != m_buffer.end(); ++iter)
+        for (std::vector<BufferWithStaging>::iterator iter = m_buffer.begin(); iter != m_buffer.end(); ++iter)
         {
             iter->Done(logicalDevice);
         }
-
-        m_stagingBuffer.Done(logicalDevice);
     }
 
     void AddDescriptorWrite(DescriptorSetChain::DescriptorWrites& descriptorWrites, int bindingIndex, size_t swapIndex)
     {
-        descriptorWrites.SetUniformBuffer(bindingIndex, m_buffer[swapIndex].m_vkBuffer, 0, m_buffer[swapIndex].m_size / m_numSlotsPerBuffer, m_dynamic);
+        Buffer& deviceBuffer = m_buffer[swapIndex].m_deviceBuffer;
+        descriptorWrites.SetUniformBuffer(
+            bindingIndex, 
+            deviceBuffer.Get(), 
+            0, 
+            deviceBuffer.GetSize() / m_numSlotsPerBuffer,
+            m_dynamic);
     }
 
-    void* MapStagingBuffer(LogicalDevice* logicalDevice)
+    void* MapStagingBuffer(LogicalDevice* logicalDevice, size_t swapIndex)
     {
-        return m_stagingBuffer.Map(logicalDevice, 0, m_stagingBuffer.m_size);
+        BufferWithStaging& bufferWithStaging = m_buffer[swapIndex];
+        return bufferWithStaging.Map(logicalDevice, 0, bufferWithStaging.GetSize());
     }
 
-    void UnmapStagingBuffer(LogicalDevice* logicalDevice)
+    void UnmapStagingBufferAndCopy(LogicalDevice* logicalDevice, size_t swapIndex, CommandBuffer* commandBuffer, bool blocking)
     {
-        m_stagingBuffer.Unmap(logicalDevice);
+        BufferWithStaging& bufferWithStaging = m_buffer[swapIndex];
+        bufferWithStaging.UnmapAndCopy(logicalDevice, commandBuffer, blocking);
     }
 
-    void CopyStagingToLive(LogicalDevice* logicalDevice, CommandBuffer* commandBuffer, size_t swapIndex, bool wait)
-    {
-        if (wait)
-            m_stagingBuffer.CopyAndWait(commandBuffer, logicalDevice, m_stagingBuffer, m_buffer[swapIndex], m_stagingBuffer.m_size);
-        else
-            m_stagingBuffer.CopyNoWait(commandBuffer, logicalDevice, m_stagingBuffer, m_buffer[swapIndex], m_stagingBuffer.m_size);
-    }
-
-    void UpdateRaw(LogicalDevice* logicalDevice, CommandBuffer* commandBuffer, const void* newData, size_t swapIndex)
-    {
-        void* data = MapStagingBuffer(logicalDevice);
-        memcpy(data, newData, m_stagingBuffer.m_size);
-        UnmapStagingBuffer(logicalDevice);
-        CopyStagingToLive(logicalDevice, commandBuffer, swapIndex, true);
-    }
-
-    bool                    m_dynamic;
-    size_t                  m_numSlotsPerBuffer;
-    std::vector<Buffer>     m_buffer;
-    Buffer                  m_stagingBuffer;
+    bool m_dynamic;
+    size_t m_numSlotsPerBuffer;
+    std::vector<BufferWithStaging> m_buffer;
 };
 
+// TODO: MaxSlots, SlotIndex in names?
 template<typename T, const int Max>
 struct TypedUniformBufferChain : public UniformBufferChain
 {
@@ -100,22 +96,18 @@ struct TypedUniformBufferChain : public UniformBufferChain
             m_paddedSingleBufferSize = sizeof(T);
 
         size_t allocSize = m_paddedSingleBufferSize * Max;
-        m_allBuffers = new char[allocSize];
-
         UniformBufferChain::Init(logicalDevice, numSwapIndex, Max, allocSize, dynamic, debugName);
     }
 
     void Done(LogicalDevice* logicalDevice)
     {
-        delete[] m_allBuffers;
-        m_allBuffers = nullptr;
-        
         UniformBufferChain::Done(logicalDevice);
     }
 
-    void BeginFrame()
+    void BeginFrame(LogicalDevice* logicalDevice)
     {
         m_currIndex = -1; // start at invalid index. you must Update() first
+        m_mappedBuffer = (char*)MapStagingBuffer(logicalDevice, gVulkan.m_acquiredImageIndex);
     }
 
     void Update(LogicalDevice* logicalDevice, CommandBuffer* commandBuffer, const T& newData)
@@ -123,7 +115,7 @@ struct TypedUniformBufferChain : public UniformBufferChain
         m_currIndex++;
         assert(m_currIndex < Max);
 
-        char* dst = &m_allBuffers[m_currIndex * m_paddedSingleBufferSize];
+        char* dst = &m_mappedBuffer[m_currIndex * m_paddedSingleBufferSize];
         memcpy(dst, &newData, sizeof(T));
     }
 
@@ -133,14 +125,14 @@ struct TypedUniformBufferChain : public UniformBufferChain
         return m_currIndex * m_paddedSingleBufferSize;
     }
 
-    void EndFrame(VkCommandBuffer vkCommandBuffer, size_t swapIndex)
+    void EndFrame(LogicalDevice* logicalDevice, CommandBuffer* commandBuffer, size_t swapIndex)
     {
-        m_buffer[swapIndex].Update(vkCommandBuffer, m_allBuffers);
+        UnmapStagingBufferAndCopy(logicalDevice, swapIndex, commandBuffer, false);
     }
 
     // fixed data
     size_t  m_paddedSingleBufferSize;
-    char*   m_allBuffers;
+    char*   m_mappedBuffer;
 
     // variable data
     int     m_currIndex;

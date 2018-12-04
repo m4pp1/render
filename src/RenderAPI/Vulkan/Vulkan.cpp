@@ -401,9 +401,10 @@ void Vulkan::BeginFrame(CommandBuffer* commandBuffer)
 {
     m_isRecording = true;
 
+    // we can reset all counters before we start the command buffer
     MatrixBeginFrame(commandBuffer);
-    m_vertGlobalUniformChain.BeginFrame();
-    m_lightingGlobalUniformChain.BeginFrame();
+    m_vertGlobalUniformChain.BeginFrame(&m_logicalDevice);
+    m_lightingGlobalUniformChain.BeginFrame(&m_logicalDevice);
 
 #if 1 // testing: deliberately use first slot, to check other slots work
     VertGlobalUniforms dummyMatrices;
@@ -413,6 +414,11 @@ void Vulkan::BeginFrame(CommandBuffer* commandBuffer)
 #endif
 
     commandBuffer->Begin(false);
+
+    // update the materials inside the command buffer, but outside any VkRenderPass
+    // slightly gratuitous but avoids figuring out which materials are in the scene in advance
+    for (VulkanMaterial* material : m_allMaterials)
+        material->UploadIfDirty(&m_logicalDevice, m_acquiredImageIndex);
 
     /* moved to RenderPass
     VkViewport viewport;
@@ -442,8 +448,8 @@ void Vulkan::BeginFrame(CommandBuffer* commandBuffer)
 void Vulkan::EndFrame(CommandBuffer* commandBuffer)
 {
     MatrixEndFrame(commandBuffer);
-    m_vertGlobalUniformChain.EndFrame(commandBuffer->Get(), m_acquiredImageIndex);
-    m_lightingGlobalUniformChain.EndFrame(commandBuffer->Get(), m_acquiredImageIndex);
+    m_vertGlobalUniformChain.EndFrame(&m_logicalDevice, commandBuffer, m_acquiredImageIndex);
+    m_lightingGlobalUniformChain.EndFrame(&m_logicalDevice, commandBuffer, m_acquiredImageIndex);
 
     commandBuffer->End();
 
@@ -479,10 +485,6 @@ void Vulkan::BeginFrame()
     m_acquiredImageIndex = imageIndex;
     m_currCommandBuffer = commandBuffer;
 
-    // slightly gratuitous but avoids figuring out which materials are in the scene in advance
-    for (VulkanMaterial* material : m_allMaterials)
-        material->UploadIfDirty(&m_logicalDevice, imageIndex);
-
     BeginFrame(commandBuffer);
 }
 
@@ -517,15 +519,16 @@ void Vulkan::MatrixBeginFrame(CommandBuffer* commandBuffer)
     m_nextObjectIndex = 0;
 
     // we have a separate uniform buffer per swap image, so we can safely modify it
-    m_mappedObjectData = (PerObjectData*)m_objectMatrixUniformChain.MapStagingBuffer(&m_logicalDevice);
+    m_mappedObjectData = (PerObjectData*)m_objectMatrixUniformChain.MapStagingBuffer(&m_logicalDevice, m_acquiredImageIndex);
 }
 
 void Vulkan::MatrixEndFrame(CommandBuffer* commandBuffer)
 {
-    m_objectMatrixUniformChain.UnmapStagingBuffer(&m_logicalDevice);
-    // explicitly immediately upload the current contents of the cb to the uniform buffer
-    // as we will change it on subsequent frames
-    m_objectMatrixUniformChain.CopyStagingToLive(&m_logicalDevice, m_tempCommandBuffer, m_acquiredImageIndex, true);
+#if 0 // TODO: fix me. afaik: doesn't work because copies are at end of frame
+    m_objectMatrixUniformChain.UnmapStagingBufferAndCopy(&m_logicalDevice, m_acquiredImageIndex, m_currCommandBuffer, false);
+#else
+    m_objectMatrixUniformChain.UnmapStagingBufferAndCopy(&m_logicalDevice, m_acquiredImageIndex, m_tempCommandBuffer, true);
+#endif
 
     m_mappedObjectData = nullptr;
 }

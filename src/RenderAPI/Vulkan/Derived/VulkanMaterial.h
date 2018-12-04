@@ -23,15 +23,13 @@ public:
         UniformBufferSlot* uboSlot = GetUniformBufferSlot(id);
         assert(uboSlot);
 
-        return uboSlot->m_chain.MapStagingBuffer(logicalDevice);
+        return uboSlot->m_hostCurrData;
     }
 
     void Unmap(LogicalDevice* logicalDevice, const size_t id)
     {
         UniformBufferSlot* uboSlot = GetUniformBufferSlot(id);
         assert(uboSlot);
-
-        uboSlot->m_chain.UnmapStagingBuffer(logicalDevice);
 
         for (auto& dirty : uboSlot->m_dirty)
             dirty = true;
@@ -71,6 +69,7 @@ private:
     struct UniformBufferSlot
     {
         size_t                  m_id;
+        char*                   m_hostCurrData; // to async upload we need staging+device per swapIndex, but we also need a master host copy to use as a source. though see UniformBufferChain header comment
         UniformBufferChain      m_chain;
         std::vector<bool>       m_dirty;
     };

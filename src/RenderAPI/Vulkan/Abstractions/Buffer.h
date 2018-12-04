@@ -6,6 +6,10 @@
 class CommandBuffer;
 class LogicalDevice;
 
+// Buffer: generic interface can be configured as host mappable or device memory.
+// - since you can only write to device memory via host mappable memory, Init() goes via a temporary staging buffer.
+//   and Map()/Update will only work for host mappable memory.
+// - note the two update interfaces, neither can be used during a render pass (afaik: on a command buffer which is in a render pass)
 struct Buffer
 {
 	void Init(LogicalDevice* logicalDevice, CommandBuffer* commandBuffer, const void* inData, const VkDeviceSize inDataSize, const VkBufferUsageFlagBits bufferFlags); // normal use case
@@ -14,7 +18,9 @@ struct Buffer
 
 	void Done(LogicalDevice* logicalDevice);
 
-    // main map interface: requires host sync via Wait call
+    // main update interface: 
+    // - map, write data, unmap, copy
+    // - copy mechanisms use vkCmdCopyBuffer() which can handle >64k
 	void* Map(LogicalDevice* logicalDevice, const int offset, const VkDeviceSize inDataSize)
 	{
 		void* mappedData;
@@ -26,21 +32,64 @@ struct Buffer
 	{
 		vkUnmapMemory(logicalDevice->GetDevice(), m_vkMemory);
 	}
-
     static void CopyNoWait(CommandBuffer* commandBuffer, LogicalDevice* logicalDevice, const Buffer& srcBuffer, Buffer& dstBuffer, VkDeviceSize size);
 	static void CopyAndWait(CommandBuffer* commandBuffer, LogicalDevice* logicalDevice, const Buffer& srcBuffer, Buffer& dstBuffer, VkDeviceSize size);
 
-    // secondary update interface: queued, can only be used outside a render pass
-    // note: vkCmdUpdateBuffer() injects the data into the command buffer, so has a limit of 64k.
-    // afaik we can workaround this using an uber-buffer and vkCmdCopyBuffer() instead.
+    // secondary update interface:
+    // - update data from supplied buffer
+    // - supplied data is inserted directly into the command buffer, which avoids the need for a staging buffer
+    //   but has a limit of 64k.
     void Update(VkCommandBuffer vkCommandBuffer, const void* pInData)
     {
         vkCmdUpdateBuffer(vkCommandBuffer, m_vkBuffer, 0, m_size, pInData);
     }
 
+    void SetDebugName(LogicalDevice* logicalDevice, const char* name)
+    {
+        logicalDevice->SetObjectName(VK_DEBUG_REPORT_OBJECT_TYPE_BUFFER_EXT, (uint64_t)m_vkBuffer, name);
+    }
+
     VkBuffer Get() const { return m_vkBuffer; }
+    VkDeviceSize GetSize() const { return m_size; }
 
 	VkBuffer		m_vkBuffer;
 	VkDeviceMemory	m_vkMemory;
     VkDeviceSize    m_size;
+};
+
+// BufferWithStaging: intended as a dynamic buffer, so the staging buffer persists.
+// - we always Map() via the staging buffer and can then copy to the device buffer (providing we do so outside a RenderPass)
+// - we can avoid 'blocking' if we aren't in a render pass
+struct BufferWithStaging
+{
+    void Init(LogicalDevice* logicalDevice, VkDeviceSize size, const VkBufferUsageFlagBits bufferFlags)
+    {
+        m_stagingBuffer.InitBase(logicalDevice, size, VK_BUFFER_USAGE_TRANSFER_SRC_BIT, VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT);
+        m_deviceBuffer.InitBase(logicalDevice, size, VK_BUFFER_USAGE_TRANSFER_DST_BIT | bufferFlags, VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT);
+    }
+
+    void Done(LogicalDevice* logicalDevice)
+    {
+        m_stagingBuffer.Done(logicalDevice);
+        m_deviceBuffer.Done(logicalDevice);
+    }
+
+    void* Map(LogicalDevice* logicalDevice, const int offset, const VkDeviceSize inDataSize)
+    {
+        return m_stagingBuffer.Map(logicalDevice, offset, inDataSize);
+    }
+
+    void UnmapAndCopy(LogicalDevice* logicalDevice, CommandBuffer* commandBuffer, bool blocking)
+    {
+        m_stagingBuffer.Unmap(logicalDevice);
+        if (blocking)
+            Buffer::CopyAndWait(commandBuffer, logicalDevice, m_stagingBuffer, m_deviceBuffer, m_stagingBuffer.m_size);
+        else
+            Buffer::CopyNoWait(commandBuffer, logicalDevice, m_stagingBuffer, m_deviceBuffer, m_stagingBuffer.m_size);
+    }
+
+    VkDeviceSize GetSize() const { return m_stagingBuffer.m_size; }
+
+    Buffer          m_deviceBuffer;
+    Buffer          m_stagingBuffer;
 };
