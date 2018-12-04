@@ -22,14 +22,14 @@ public:
             #ifdef DEBUG_USE_OBJECT_NAMES
             std::string stagingName = debugName.m_text;
             stagingName.append("-staging");
-            gVulkan.SetObjectName(VK_DEBUG_REPORT_OBJECT_TYPE_BUFFER_EXT, (uint64_t)m_stagingBuffer.vkBuffer, stagingName.c_str());
+            gVulkan.SetObjectName(VK_DEBUG_REPORT_OBJECT_TYPE_BUFFER_EXT, (uint64_t)m_stagingBuffer.m_vkBuffer, stagingName.c_str());
             #endif
         }
 
         m_buffer.Init(logicalDevice, tempCommandBuffer, data, bufferSize, usage);
 
         #ifdef DEBUG_USE_OBJECT_NAMES
-        gVulkan.SetObjectName(VK_DEBUG_REPORT_OBJECT_TYPE_BUFFER_EXT, (uint64_t)m_buffer.vkBuffer, debugName.m_text.c_str());
+        gVulkan.SetObjectName(VK_DEBUG_REPORT_OBJECT_TYPE_BUFFER_EXT, (uint64_t)m_buffer.m_vkBuffer, debugName.m_text.c_str());
         #endif
     }
 

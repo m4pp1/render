@@ -17,13 +17,13 @@ struct Buffer
 	void* Map(VkDevice vkLogicalDevice, const int offset, const VkDeviceSize inDataSize)
 	{
 		void* mappedData;
-		VK_CHECK(vkMapMemory(vkLogicalDevice, vkMemory, offset, inDataSize, 0, &mappedData));
+		VK_CHECK(vkMapMemory(vkLogicalDevice, m_vkMemory, offset, inDataSize, 0, &mappedData));
 
 		return mappedData;
 	}
 	void Unmap(VkDevice vkLogicalDevice)
 	{
-		vkUnmapMemory(vkLogicalDevice, vkMemory);
+		vkUnmapMemory(vkLogicalDevice, m_vkMemory);
 	}
 
     static void CopyNoWait(CommandBuffer* commandBuffer, LogicalDevice* logicalDevice, const Buffer& srcBuffer, Buffer& dstBuffer, VkDeviceSize size);
@@ -34,10 +34,10 @@ struct Buffer
     // afaik we can workaround this using an uber-buffer and vkCmdCopyBuffer() instead.
     void Update(VkCommandBuffer vkCommandBuffer, const void* pInData)
     {
-        vkCmdUpdateBuffer(vkCommandBuffer, vkBuffer, 0, m_size, pInData);
+        vkCmdUpdateBuffer(vkCommandBuffer, m_vkBuffer, 0, m_size, pInData);
     }
 
-	VkBuffer		vkBuffer;
-	VkDeviceMemory	vkMemory;
+	VkBuffer		m_vkBuffer;
+	VkDeviceMemory	m_vkMemory;
     VkDeviceSize    m_size;
 };

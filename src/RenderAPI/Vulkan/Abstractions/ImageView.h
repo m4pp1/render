@@ -25,13 +25,13 @@ struct ImageView
 		viewInfo.subresourceRange.baseArrayLayer = 0;
 		viewInfo.subresourceRange.layerCount = layerCount; // 2 for stereo
 
-		VK_CHECK(vkCreateImageView(vkLogicalDevice, &viewInfo, nullptr, &vkImageView));
+		VK_CHECK(vkCreateImageView(vkLogicalDevice, &viewInfo, nullptr, &m_vkImageView));
 	}
 
 	void Done(VkDevice vkLogicalDevice)
 	{
-		vkDestroyImageView(vkLogicalDevice, vkImageView, nullptr);
+		vkDestroyImageView(vkLogicalDevice, m_vkImageView, nullptr);
 	}
 
-	VkImageView vkImageView;
+	VkImageView m_vkImageView;
 };

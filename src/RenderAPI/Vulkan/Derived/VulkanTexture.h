@@ -35,8 +35,8 @@ public:
 
     void InternalClear(LogicalDevice* logicalDevice, bool free);
 
-    VkImage GetVkImage(const size_t index) { return m_images[index].vkImage; }
-    VkImageView GetVkImageView(const size_t index) { return m_imageViews[index].vkImageView; }
+    VkImage GetVkImage(const size_t index) { return m_images[index].m_vkImage; }
+    VkImageView GetVkImageView(const size_t index) { return m_imageViews[index].m_vkImageView; }
 
     const static size_t MaxImages = 4;
     std::vector<Image> m_images;

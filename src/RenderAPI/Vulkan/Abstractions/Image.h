@@ -16,8 +16,8 @@ struct Image
 
     void PopulateBufferImageCopy(VkBufferImageCopy& bufferImageCopy) const; // assumes Init() has been called to set members
 
-	VkImage			vkImage;
-	VkDeviceMemory	vkMemory;
+	VkImage			m_vkImage;
+	VkDeviceMemory	m_vkMemory;
 	int				m_width, m_height;
     uint32_t        m_layers;
 	VkFormat		m_format;

@@ -47,17 +47,17 @@ void Buffer::InitBase(LogicalDevice* logicalDevice, VkDeviceSize size, VkBufferU
 	bufferInfo.usage = usage; // eg. VK_BUFFER_USAGE_VERTEX_BUFFER_BIT
 	bufferInfo.sharingMode = VK_SHARING_MODE_EXCLUSIVE; // purely for graphics queue
 
-	VK_CHECK(vkCreateBuffer(vkLogicalDevice, &bufferInfo, nullptr, &vkBuffer));
+	VK_CHECK(vkCreateBuffer(vkLogicalDevice, &bufferInfo, nullptr, &m_vkBuffer));
 
 	// request requirements for BUFFER
 	VkMemoryRequirements memRequirements;
-	vkGetBufferMemoryRequirements(vkLogicalDevice, vkBuffer, &memRequirements);
+	vkGetBufferMemoryRequirements(vkLogicalDevice, m_vkBuffer, &memRequirements);
 
 	// allocate memory
-	vkMemory = logicalDevice->Alloc(memRequirements, properties);
+	m_vkMemory = logicalDevice->Alloc(memRequirements, properties);
 
 	// associate memory with buffer
-	VK_CHECK(vkBindBufferMemory(vkLogicalDevice, vkBuffer, vkMemory, 0));
+	VK_CHECK(vkBindBufferMemory(vkLogicalDevice, m_vkBuffer, m_vkMemory, 0));
 
     // TODO: this is a fudge for map() tbh
     m_size = size;
@@ -65,8 +65,8 @@ void Buffer::InitBase(LogicalDevice* logicalDevice, VkDeviceSize size, VkBufferU
 
 void Buffer::Done(LogicalDevice* logicalDevice)
 {
-	vkDestroyBuffer(logicalDevice->GetDevice(), vkBuffer, nullptr);
-	logicalDevice->Free(vkMemory);
+	vkDestroyBuffer(logicalDevice->GetDevice(), m_vkBuffer, nullptr);
+	logicalDevice->Free(m_vkMemory);
 }
 
 void Buffer::CopyNoWait(CommandBuffer* commandBuffer, LogicalDevice* logicalDevice, const Buffer& srcBuffer, Buffer& dstBuffer, VkDeviceSize size)
@@ -76,7 +76,7 @@ void Buffer::CopyNoWait(CommandBuffer* commandBuffer, LogicalDevice* logicalDevi
     copyRegion.srcOffset = 0; // Optional
     copyRegion.dstOffset = 0; // Optional
     copyRegion.size = size;
-    vkCmdCopyBuffer(commandBuffer->Get(), srcBuffer.vkBuffer, dstBuffer.vkBuffer, 1, &copyRegion);
+    vkCmdCopyBuffer(commandBuffer->Get(), srcBuffer.m_vkBuffer, dstBuffer.m_vkBuffer, 1, &copyRegion);
 }
 
 void Buffer::CopyAndWait(CommandBuffer* commandBuffer, LogicalDevice* logicalDevice, const Buffer& srcBuffer, Buffer& dstBuffer, VkDeviceSize size)

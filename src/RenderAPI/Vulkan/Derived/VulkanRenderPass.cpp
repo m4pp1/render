@@ -33,13 +33,13 @@ VulkanRenderPass::VulkanRenderPass(
         {
             VulkanTexture* deviceTexture = (VulkanTexture*)output.m_renderTarget;
 
-            attachments.push_back(deviceTexture->m_imageViews[swapIndex].vkImageView);
+            attachments.push_back(deviceTexture->m_imageViews[swapIndex].m_vkImageView);
         }
 
         if (renderPassSetup.m_depthStencil)
         {
             VulkanTexture* deviceDepthStencil = (VulkanTexture*)renderPassSetup.m_depthStencil;
-            attachments.push_back(deviceDepthStencil->m_imageViews[0].vkImageView);
+            attachments.push_back(deviceDepthStencil->m_imageViews[0].m_vkImageView);
         }
 
         for (const RenderPassSetup::Input& input : renderPassSetup.m_inputs)
@@ -48,7 +48,7 @@ VulkanRenderPass::VulkanRenderPass(
             {
                 VulkanTexture* deviceTexture = (VulkanTexture*)input.m_texture;
 
-                attachments.push_back(deviceTexture->m_imageViews[swapIndex].vkImageView);
+                attachments.push_back(deviceTexture->m_imageViews[swapIndex].m_vkImageView);
             }
         }
 

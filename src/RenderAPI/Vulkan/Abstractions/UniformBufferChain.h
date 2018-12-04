@@ -31,12 +31,12 @@ struct UniformBufferChain
         {
             char name[256];
             sprintf_s(name, "%s-staging", debugName);
-            logicalDevice->SetObjectName(VK_DEBUG_REPORT_OBJECT_TYPE_BUFFER_EXT, (uint64_t)m_stagingBuffer.vkBuffer, debugName);
+            logicalDevice->SetObjectName(VK_DEBUG_REPORT_OBJECT_TYPE_BUFFER_EXT, (uint64_t)m_stagingBuffer.m_vkBuffer, debugName);
 
             for (size_t i = 0; i < numSwapIndex; i++)
             {
                 sprintf_s(name, "%s-swapIndex%d", debugName, (int)i);
-                logicalDevice->SetObjectName(VK_DEBUG_REPORT_OBJECT_TYPE_BUFFER_EXT, (uint64_t)m_buffer[i].vkBuffer, name);
+                logicalDevice->SetObjectName(VK_DEBUG_REPORT_OBJECT_TYPE_BUFFER_EXT, (uint64_t)m_buffer[i].m_vkBuffer, name);
             }
         }
     }
@@ -53,7 +53,7 @@ struct UniformBufferChain
 
     void AddDescriptorWrite(DescriptorSetChain::DescriptorWrites& descriptorWrites, int bindingIndex, size_t swapIndex)
     {
-        descriptorWrites.SetUniformBuffer(bindingIndex, m_buffer[swapIndex].vkBuffer, 0, m_buffer[swapIndex].m_size / m_numSlotsPerBuffer, m_dynamic);
+        descriptorWrites.SetUniformBuffer(bindingIndex, m_buffer[swapIndex].m_vkBuffer, 0, m_buffer[swapIndex].m_size / m_numSlotsPerBuffer, m_dynamic);
     }
 
     void* MapStagingBuffer(LogicalDevice* logicalDevice)

@@ -47,7 +47,7 @@ void VulkanTexture::Create(int layerCount, VkImageAspectFlags aspectMask, bool i
         else
         {
             ImageView imageView;
-            imageView.Init(gVulkan.GetVkDevice(), image.vkImage, vkImageViewType, image.m_format, aspectMask, layerCount);
+            imageView.Init(gVulkan.GetVkDevice(), image.m_vkImage, vkImageViewType, image.m_format, aspectMask, layerCount);
             m_imageViews.push_back(imageView);
         }
     }
@@ -125,9 +125,9 @@ void VulkanTexture::CreateBackBufferRenderTarget(const SwapChain& swapChain)
 
     for (size_t swapIndex = 0; swapIndex < swapChain.GetNum(); ++swapIndex)
     {
-        m_images[swapIndex].vkImage = swapChainImages[swapIndex];
+        m_images[swapIndex].m_vkImage = swapChainImages[swapIndex];
         m_images[swapIndex].m_format = swapChain.GetFormat();
-        m_imageViews[swapIndex].Init(logicalDevice, m_images[swapIndex].vkImage, VK_IMAGE_VIEW_TYPE_2D, swapChain.GetFormat(), VK_IMAGE_ASPECT_COLOR_BIT, 1);
+        m_imageViews[swapIndex].Init(logicalDevice, m_images[swapIndex].m_vkImage, VK_IMAGE_VIEW_TYPE_2D, swapChain.GetFormat(), VK_IMAGE_ASPECT_COLOR_BIT, 1);
     }
 }
 
@@ -153,10 +153,10 @@ VulkanTexture::~VulkanTexture()
 void VulkanTexture::UpdateName()
 {
     for (Image& image : m_images)
-        gVulkan.SetObjectName(VK_DEBUG_REPORT_OBJECT_TYPE_IMAGE_EXT, (uint64_t)image.vkImage, m_name.c_str());
+        gVulkan.SetObjectName(VK_DEBUG_REPORT_OBJECT_TYPE_IMAGE_EXT, (uint64_t)image.m_vkImage, m_name.c_str());
 
     for (ImageView& imageView : m_imageViews)
-        gVulkan.SetObjectName(VK_DEBUG_REPORT_OBJECT_TYPE_IMAGE_VIEW_EXT, (uint64_t)imageView.vkImageView, m_name.c_str());
+        gVulkan.SetObjectName(VK_DEBUG_REPORT_OBJECT_TYPE_IMAGE_VIEW_EXT, (uint64_t)imageView.m_vkImageView, m_name.c_str());
 }
 
 // - if this is being done frequently, you may want to cache the staging buffer
@@ -204,9 +204,9 @@ void* VulkanTexture::MapRead(LogicalDevice* logicalDevice, CommandBuffer* comman
 
         vkCmdCopyImageToBuffer(
             cmdBlock.Get(),
-            image.vkImage,
+            image.m_vkImage,
             VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL,
-            m_staging.vkBuffer,
+            m_staging.m_vkBuffer,
             1,
             &bufferImageCopy);
 
@@ -281,9 +281,9 @@ void VulkanTexture::Copy(VulkanTexture* deviceSrcTexture, VulkanTexture* deviceD
             // copy from dest to source
             vkCmdCopyImage(
                 cmdBlock.Get(),
-                srcImage.vkImage,
+                srcImage.m_vkImage,
                 VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL,
-                dstImage.vkImage,
+                dstImage.m_vkImage,
                 VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
                 1, &imageCopy);
 

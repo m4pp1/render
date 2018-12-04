@@ -171,5 +171,5 @@ void VulkanMaterial::WriteTexture(ShaderType shaderType, const MaterialTextureSe
     descriptorWrites.SetImage(
         bindingOffset + textureSetup.m_materialSlotID,
         slot.m_sampler->m_imageSampler.m_vkSampler,
-        slot.m_texture->m_imageViews[swapIndex].vkImageView);
+        slot.m_texture->m_imageViews[swapIndex].m_vkImageView);
 }

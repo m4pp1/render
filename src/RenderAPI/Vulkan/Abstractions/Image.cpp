@@ -106,8 +106,8 @@ void Image::InitFromFile(LogicalDevice* logicalDevice, CommandBuffer* commandBuf
 
 		vkCmdCopyBufferToImage(
 			commandBuffer->Get(),
-			staging.vkBuffer,
-			vkImage,
+			staging.m_vkBuffer,
+			m_vkImage,
 			VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,	// target layout
 			1,
 			&region);
@@ -149,17 +149,17 @@ void Image::Init(LogicalDevice* logicalDevice, uint32_t width, uint32_t height, 
 	imageInfo.samples = VK_SAMPLE_COUNT_1_BIT; // no multisample
 	imageInfo.flags = flags; // eg. sparse
 
-	VK_CHECK(vkCreateImage(vkLogicalDevice, &imageInfo, nullptr, &vkImage));
+	VK_CHECK(vkCreateImage(vkLogicalDevice, &imageInfo, nullptr, &m_vkImage));
 
 	// request requirements for IMAGE
 	VkMemoryRequirements memRequirements;
-    vkGetImageMemoryRequirements(vkLogicalDevice, vkImage, &memRequirements);
+    vkGetImageMemoryRequirements(vkLogicalDevice, m_vkImage, &memRequirements);
 
     // allocate to m_image.memory
-    vkMemory = logicalDevice->Alloc(memRequirements, VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT);
+    m_vkMemory = logicalDevice->Alloc(memRequirements, VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT);
 
     // bind the image to the memory
-    vkBindImageMemory(vkLogicalDevice, vkImage, vkMemory, 0);
+    vkBindImageMemory(vkLogicalDevice, m_vkImage, m_vkMemory, 0);
 
     // set members
     m_width = width;
@@ -172,8 +172,8 @@ void Image::Init(LogicalDevice* logicalDevice, uint32_t width, uint32_t height, 
 void Image::Done(LogicalDevice* logicalDevice)
 {
     // roughly as per Buffer.Done
-    vkDestroyImage(logicalDevice->GetDevice(), vkImage, nullptr);
-    logicalDevice->Free(vkMemory);
+    vkDestroyImage(logicalDevice->GetDevice(), m_vkImage, nullptr);
+    logicalDevice->Free(m_vkMemory);
 }
 
 void Image::PopulateBufferImageCopy(VkBufferImageCopy& region) const
@@ -209,7 +209,7 @@ void Image::TransitionImageLayout(VkCommandBuffer commandBuffer, uint32_t arrayL
     barrier.srcQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;	// we're keeping the same queue family
     barrier.dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;	// "
 
-    barrier.image = vkImage;
+    barrier.image = m_vkImage;
     barrier.subresourceRange.aspectMask = /*VK_IMAGE_ASPECT_COLOR_BIT*/aspectFlags;
     barrier.subresourceRange.baseMipLevel = 0;
     barrier.subresourceRange.levelCount = 1; // no multisample
