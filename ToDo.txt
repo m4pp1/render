@@ -169,6 +169,9 @@ x postprocess ctor should be name rather than return value from Gather [canned: 
 x VulkanRenderPass::FindOrCreateRenderPass() singleOutput
 - ideally, debugs should come after post processing
 
+- dx11 terrain missing normal maps
+- vk missing mipmaps
+
 command buffer updates
 x buffers should be being updated with vkCmdUpdateBuffer() 
   not by cpu mapping them with Buffer::CopyNoWait()

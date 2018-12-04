@@ -1697,9 +1697,9 @@ void Device::ClearRenderTarget(Texture* texture, float* clearColour4)
 
     if (srgbise)
     {
-        srgbClearColour4[0] = SRGBiseChannel(clearColour4[0]);
-        srgbClearColour4[1] = SRGBiseChannel(clearColour4[1]);
-        srgbClearColour4[2] = SRGBiseChannel(clearColour4[2]);
+        srgbClearColour4[0] = /*SRGBiseChannel*/(clearColour4[0]);
+        srgbClearColour4[1] = /*SRGBiseChannel*/(clearColour4[1]);
+        srgbClearColour4[2] = /*SRGBiseChannel*/(clearColour4[2]);
         srgbClearColour4[3] = clearColour4[3];
         clearColour4 = srgbClearColour4;
     }
