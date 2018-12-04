@@ -104,7 +104,7 @@ x vulkan debug markers
 - VulkanVertexLayout: "i think baseclass does this?"
 
 postprocess
-- find a name for Potato :P
+x find a name for Potato :P
 x probably move Potato::AddPostProcess() to Device method
 - consider shared_ptr<> usage
 - VulkanPipelineState::Get() could be const and mutable?
@@ -130,9 +130,9 @@ x remove 'temp' from Vulkan.h
 x remove m_tempRenderPass properly
 x remove Vulkan::GetCurrentRenderPass()
 also
-- PostProcess.h doesn't belong in Base/
+x PostProcess.h doesn't belong in Base/
 x move PostProcess::m_renderPass to accessor, probably it would be GetFirstRenderPass()
-- RenderPass shoudn't really have 'swapIndex' concept
+x RenderPass shoudn't really have 'swapIndex' concept
 x Device::AttachRenderPass clunky
 then
 x deal with multiple inputs
@@ -151,7 +151,7 @@ TODO:
 - use BlendMode in BlendModeSetup
 - TODO_MERGE_RENDER_TARGET_SWAP_CHAIN
 x reinstate RenderPass reuse and VulkanRenderPass::StaticDestroyVkRenderPasses()
-- VulkanPostProcessStack doesn't exclusively refer to PostProcessing any more
+x VulkanPostProcessStack doesn't exclusively refer to PostProcessing any more
   find a better name
 x probably remove CreateRenderPass from Device.h
   it's only used internally now [canned: i have plans for this]
@@ -167,20 +167,19 @@ x remove TODO: in RenderPass::CreateRenderPass() about stencil buffers
 - assert if first ref to an output is a blend
 x postprocess ctor should be name rather than return value from Gather [canned: it's ok]
 x VulkanRenderPass::FindOrCreateRenderPass() singleOutput
-
-
+- ideally, debugs should come after post processing
 
 command buffer updates
-- buffers should be being updated with vkCmdUpdateBuffer() 
+x buffers should be being updated with vkCmdUpdateBuffer() 
   not by cpu mapping them with Buffer::CopyNoWait()
-- note: vkCmdUpdateBuffer is only allowed outside of a render pass
-- applies to:
-  - Device::DebugRender() which calls Text::RenderAll()
-  - Device::SetGlobalLights()
+x note: vkCmdUpdateBuffer is only allowed outside of a render pass
+x applies to:
+  x Device::DebugRender() which calls Text::RenderAll()
+  x Device::SetGlobalLights()
     gVulkan.m_lightingGlobalUniformChain.Update
-  - Device::SetCamera()
+  x Device::SetCamera()
     gVulkan.m_vertGlobalUniformChain.Update
-  - Vulkan::MatrixEndFrame()
+  x Vulkan::MatrixEndFrame()
 
 quirks
 - dx: effect stack is inside debug render O_o

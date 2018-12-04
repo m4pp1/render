@@ -9,6 +9,7 @@ void Buffer::Init(LogicalDevice* logicalDevice, CommandBuffer* commandBuffer, co
 	VkDevice vkLogicalDevice = logicalDevice->GetDevice();
 
 	// create staging buffer and copy in data
+    // note: we can avoid VK_MEMORY_PROPERTY_HOST_COHERENT_BIT if we use vkFlushMappedMemoryRanges(), see https://github.com/SaschaWillems/Vulkan/tree/master/examples/dynamicuniformbuffer
 	Buffer staging;
 	staging.InitCopy(logicalDevice, inData, inDataSize, VK_BUFFER_USAGE_TRANSFER_SRC_BIT, VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT);
 
