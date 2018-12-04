@@ -62,7 +62,7 @@ void Vulkan::Init(HWND hWnd)
     InitDescriptorSetLayout();
     InitGlobalPipelineLayout();
 
-    m_swapChain.InitSwapChain();
+    m_swapChain.InitSwapChain(&m_logicalDevice);
 
     InitUniformBuffers();
     InitDescriptorPool();
@@ -124,20 +124,11 @@ void Vulkan::RecreateSwapChain()
 
 void Vulkan::Attach()
 {
-    m_swapChain.InitSwapChain(); // on first call, we will have already done this, so it's a reattach too
+    m_swapChain.InitSwapChain(&m_logicalDevice); // on first call, we will have already done this, so it's a reattach too
 
     // TODO: really this should be in platform neutral code
     g_device->m_width = m_swapChain.GetExtent().width;
     g_device->m_height = m_swapChain.GetExtent().height;
-
-    // really: this isn't the best place to do this
-    int swapIndex = 0;
-    for (VkImage image : m_swapChain.GetSwapChainImages())
-    {
-        char name[256];
-        sprintf_s(name, "swap%d", swapIndex++);
-        SetObjectName(VK_DEBUG_REPORT_OBJECT_TYPE_IMAGE_EXT, (uint64_t)image, name);
-    }
 
     PassChain::StaticAttach(g_device);
 
@@ -484,12 +475,12 @@ void Vulkan::BeginFrame()
     else
         assert(result == VK_SUCCESS || result == VK_SUBOPTIMAL_KHR);
 
-    SwapChain::FrameCommandBuffers& commandBuffers = m_swapChain.GetCommandBuffers()[imageIndex];
+    const SwapChain::SwapIndexData& swapIndexData = m_swapChain.GetSwapIndexData()[imageIndex];
 
     // save for Present()
     m_acquiredImageIndex = imageIndex;
-    m_copyCommandBuffer = commandBuffers.m_copyCommandBuffer;
-    m_currCommandBuffer = commandBuffers.m_renderCommandBuffer;
+    m_copyCommandBuffer = swapIndexData.m_copyCommandBuffer;
+    m_currCommandBuffer = swapIndexData.m_renderCommandBuffer;
 
     BeginFrame2();
 }

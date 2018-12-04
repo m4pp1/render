@@ -13,7 +13,7 @@ SwapChain::SwapChain()
 	, m_logicalDevice(nullptr)
 	, m_windowSurface(nullptr)
     , m_vkSwapChain(nullptr)
-	, m_currentFrame(0)
+	, m_inFlightFrame(0)
 {
 }
 
@@ -22,7 +22,7 @@ void SwapChain::Init(VkPhysicalDevice physicalDevice, LogicalDevice* logicalDevi
     m_vkPhysicalDevice = physicalDevice;
     m_logicalDevice = logicalDevice;
     m_windowSurface = windowSurface;
-    m_currentFrame = 0;
+    m_inFlightFrame = 0;
 
     InitSyncObjects();
 }
@@ -35,7 +35,7 @@ void SwapChain::Done()
 
 void SwapChain::Sync()
 {
-	vkWaitForFences(m_logicalDevice->GetDevice(), 1, &m_vkInFlightFences[m_currentFrame], VK_TRUE, std::numeric_limits<uint64_t>::max());
+	vkWaitForFences(m_logicalDevice->GetDevice(), 1, &m_inFlightData[m_inFlightFrame].m_vkFence, VK_TRUE, std::numeric_limits<uint64_t>::max());
 }
 
 VkResult SwapChain::Acquire(uint32_t& imageIndex)
@@ -44,46 +44,24 @@ VkResult SwapChain::Acquire(uint32_t& imageIndex)
 		m_logicalDevice->GetDevice(),
 		m_vkSwapChain,
 		std::numeric_limits<uint64_t>::max(), // timeout (none)
-		m_vkImageAvailableSemaphore[m_currentFrame], VK_NULL_HANDLE, // signalled when presentation has finished using image
+        m_inFlightData[m_inFlightFrame].m_vkImageAvailableSemaphore, VK_NULL_HANDLE, // signalled when presentation has finished using image
 		&imageIndex);
 }
 
 VkResult SwapChain::Submit(uint32_t imageIndex)
 {
+    SwapIndexData& swapIndexData = m_swapIndexData[imageIndex];
+    InFlightData& inFlightData = m_inFlightData[m_inFlightFrame];
+
     // reset the fence, we've already waited on this fence in Sync()
-    VkFence renderFinishedFence = m_vkInFlightFences[m_currentFrame];
+    VkFence renderFinishedFence = inFlightData.m_vkFence;
     vkResetFences(m_logicalDevice->GetDevice(), 1, &renderFinishedFence);
 
     // semaphores
-	VkSemaphore imageAvailableSemaphore = m_vkImageAvailableSemaphore[m_currentFrame];
-    VkSemaphore copyCompletedSemaphore = m_vkCopyCompletedSemaphore[m_currentFrame];
-    VkSemaphore renderFinishedSemaphore = m_vkRenderFinishedSemaphore[m_currentFrame];
+	VkSemaphore imageAvailableSemaphore = inFlightData.m_vkImageAvailableSemaphore;
+    VkSemaphore copyCompletedSemaphore  = inFlightData.m_vkCopyCompletedSemaphore;
+    VkSemaphore renderFinishedSemaphore = inFlightData.m_vkRenderFinishedSemaphore;
 
-#if 0 // legacy: single command buffer
-    {
-        VkSubmitInfo submitInfo = {};
-        submitInfo.sType = VK_STRUCTURE_TYPE_SUBMIT_INFO;
-
-        // pre: wait for imageAvailableSemaphore
-        VkSemaphore waitSemaphores[] = { imageAvailableSemaphore };
-        VkPipelineStageFlags waitStages[] = { VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT };
-        submitInfo.waitSemaphoreCount = 1;
-        submitInfo.pWaitSemaphores = waitSemaphores; // semaphore to wait on before executaion
-        submitInfo.pWaitDstStageMask = waitStages;   // what specifically to wait for for this semaphore
-
-        // main: use m_copyCommandBuffer
-        VkCommandBuffer cmdBuffer = m_commandBuffers[imageIndex].m_renderCommandBuffer->Get();
-        submitInfo.commandBufferCount = 1;
-        submitInfo.pCommandBuffers = &cmdBuffer;
-
-        // post: signal copyCompletedSemaphore
-        submitInfo.pSignalSemaphores = &renderFinishedSemaphore;
-        submitInfo.signalSemaphoreCount = 1;
-
-        // submit without fence signal
-        m_logicalDevice->GetQueue()->Submit(submitInfo, renderFinishedFence);
-    }
-#else // new: copy and render command buffers
     // queue the copy command buffer
     {
         VkSubmitInfo submitInfo = {};
@@ -97,7 +75,7 @@ VkResult SwapChain::Submit(uint32_t imageIndex)
         submitInfo.pWaitDstStageMask = waitStages;   // what specifically to wait for for this semaphore
 
         // main: use m_copyCommandBuffer
-        VkCommandBuffer cmdBuffer = m_commandBuffers[imageIndex].m_copyCommandBuffer->Get();
+        VkCommandBuffer cmdBuffer = swapIndexData.m_copyCommandBuffer->Get();
         submitInfo.commandBufferCount = 1;
         submitInfo.pCommandBuffers = &cmdBuffer;
 
@@ -122,7 +100,7 @@ VkResult SwapChain::Submit(uint32_t imageIndex)
         submitInfo.pWaitDstStageMask = waitStages;
 
         // main: use m_renderCommandBuffer
-        VkCommandBuffer cmdBuffer = m_commandBuffers[imageIndex].m_renderCommandBuffer->Get();
+        VkCommandBuffer cmdBuffer = swapIndexData.m_renderCommandBuffer->Get();
         submitInfo.commandBufferCount = 1;
         submitInfo.pCommandBuffers = &cmdBuffer;
 
@@ -135,7 +113,6 @@ VkResult SwapChain::Submit(uint32_t imageIndex)
             submitInfo,
             renderFinishedFence);
     }
-#endif
 
 	// queue the present
 	// - pre: wait for renderFinishedSemaphore
@@ -147,10 +124,10 @@ VkResult SwapChain::Submit(uint32_t imageIndex)
 
 void SwapChain::NextFrame()
 {
-	m_currentFrame = (m_currentFrame + 1) % MaxFramesInFlight;
+	m_inFlightFrame = (m_inFlightFrame + 1) % MaxFramesInFlight;
 }
 
-void SwapChain::InitSwapChain()
+void SwapChain::InitSwapChain(LogicalDevice* logicalDevice)
 {
 	PhysicalDevice::SwapChainSupport swapChainSupport(m_vkPhysicalDevice, m_windowSurface->Get());
 
@@ -199,9 +176,21 @@ void SwapChain::InitSwapChain()
 	m_swapChainExtent = extent;
 
 	// populate m_vkSwapChainImages
+    std::vector<VkImage> vkSwapChainImages;
 	vkGetSwapchainImagesKHR(m_logicalDevice->GetDevice(), m_vkSwapChain, &imageCount, nullptr);
-	m_vkSwapChainImages.resize(imageCount);
-	vkGetSwapchainImagesKHR(m_logicalDevice->GetDevice(), m_vkSwapChain, &imageCount, m_vkSwapChainImages.data());
+	vkSwapChainImages.resize(imageCount);
+	vkGetSwapchainImagesKHR(m_logicalDevice->GetDevice(), m_vkSwapChain, &imageCount, vkSwapChainImages.data());
+
+    m_swapIndexData.resize(imageCount);
+    for (size_t swapIndex = 0; swapIndex < imageCount; ++swapIndex)
+    {
+        char name[256];
+        sprintf_s(name, "swap%d", (int)swapIndex);
+
+        logicalDevice->SetObjectName(VK_DEBUG_REPORT_OBJECT_TYPE_IMAGE_EXT, (uint64_t)swapIndex, name);
+
+        m_swapIndexData[swapIndex].m_vkSwapChainImage = vkSwapChainImages[swapIndex];
+    }
 }
 
 void SwapChain::DoneSwapChain()
@@ -226,49 +215,47 @@ void SwapChain::InitSyncObjects()
 	fenceInfo.sType = VK_STRUCTURE_TYPE_FENCE_CREATE_INFO;
 	fenceInfo.flags = VK_FENCE_CREATE_SIGNALED_BIT;
 
-	m_vkImageAvailableSemaphore.resize(MaxFramesInFlight);
-    m_vkCopyCompletedSemaphore.resize(MaxFramesInFlight);
-	m_vkRenderFinishedSemaphore.resize(MaxFramesInFlight);
-	m_vkInFlightFences.resize(MaxFramesInFlight);
+    m_inFlightData.resize(MaxFramesInFlight);
 
 	for (int i = 0; i < MaxFramesInFlight; ++i)
 	{
-		VK_CHECK(vkCreateSemaphore(m_logicalDevice->GetDevice(), &semaphoreInfo, nullptr, &m_vkImageAvailableSemaphore[i]));
-        VK_CHECK(vkCreateSemaphore(m_logicalDevice->GetDevice(), &semaphoreInfo, nullptr, &m_vkCopyCompletedSemaphore[i]));
-		VK_CHECK(vkCreateSemaphore(m_logicalDevice->GetDevice(), &semaphoreInfo, nullptr, &m_vkRenderFinishedSemaphore[i]));
-		VK_CHECK(vkCreateFence(m_logicalDevice->GetDevice(), &fenceInfo, nullptr, &m_vkInFlightFences[i]));
+        InFlightData& inFlightData = m_inFlightData[i];
+
+		VK_CHECK(vkCreateSemaphore(m_logicalDevice->GetDevice(), &semaphoreInfo, nullptr, &inFlightData.m_vkImageAvailableSemaphore));
+        VK_CHECK(vkCreateSemaphore(m_logicalDevice->GetDevice(), &semaphoreInfo, nullptr, &inFlightData.m_vkCopyCompletedSemaphore));
+		VK_CHECK(vkCreateSemaphore(m_logicalDevice->GetDevice(), &semaphoreInfo, nullptr, &inFlightData.m_vkRenderFinishedSemaphore));
+		VK_CHECK(vkCreateFence(m_logicalDevice->GetDevice(), &fenceInfo, nullptr, &inFlightData.m_vkFence));
 	}
 }
 
 void SwapChain::DoneSyncObjects()
 {
-	for (int i = 0; i < MaxFramesInFlight; ++i)
+	for(InFlightData& inFlightData : m_inFlightData)
 	{
-		vkDestroySemaphore(m_logicalDevice->GetDevice(), m_vkRenderFinishedSemaphore[i], nullptr);
-        vkDestroySemaphore(m_logicalDevice->GetDevice(), m_vkCopyCompletedSemaphore[i], nullptr);
-        vkDestroySemaphore(m_logicalDevice->GetDevice(), m_vkImageAvailableSemaphore[i], nullptr);
-		vkDestroyFence(m_logicalDevice->GetDevice(), m_vkInFlightFences[i], nullptr);
+		vkDestroySemaphore(m_logicalDevice->GetDevice(), inFlightData.m_vkRenderFinishedSemaphore, nullptr);
+        vkDestroySemaphore(m_logicalDevice->GetDevice(), inFlightData.m_vkCopyCompletedSemaphore, nullptr);
+        vkDestroySemaphore(m_logicalDevice->GetDevice(), inFlightData.m_vkImageAvailableSemaphore, nullptr);
+		vkDestroyFence(m_logicalDevice->GetDevice(), inFlightData.m_vkFence, nullptr);
 	}
 }
 
 void SwapChain::InitCommandBuffers(CommandPool* commandPool)
 {
 	size_t num = GetNum();
-	assert(num);
+	assert(GetNum());
 
-	m_commandBuffers.resize(num);
-    for (size_t i = 0; i < num; ++i)
+    for(SwapIndexData& swapIndexData : m_swapIndexData)
     {
-        m_commandBuffers[i].m_copyCommandBuffer = new CommandBuffer(m_logicalDevice->GetDevice(), commandPool->Get());
-        m_commandBuffers[i].m_renderCommandBuffer = new CommandBuffer(m_logicalDevice->GetDevice(), commandPool->Get());
+        swapIndexData.m_copyCommandBuffer = new CommandBuffer(m_logicalDevice->GetDevice(), commandPool->Get());
+        swapIndexData.m_renderCommandBuffer = new CommandBuffer(m_logicalDevice->GetDevice(), commandPool->Get());
     }
 }
 
 void SwapChain::DoneCommandBuffers()
 {
-    for (size_t i = 0; i < m_commandBuffers.size(); ++i)
+    for (SwapIndexData& swapIndexData : m_swapIndexData)
     {
-        delete m_commandBuffers[i].m_copyCommandBuffer;
-        delete m_commandBuffers[i].m_renderCommandBuffer;
+        delete swapIndexData.m_copyCommandBuffer;
+        delete swapIndexData.m_renderCommandBuffer;
     }
 }

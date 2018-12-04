@@ -115,7 +115,7 @@ void VulkanTexture::CreateBackBufferRenderTarget(const SwapChain& swapChain)
     m_renderTargetFormat = DeviceRenderTargetFormat::DeviceRenderTargetFormat_BackBufferCompatible;
     m_targetsSwapChain = true;
 
-    const std::vector<VkImage>& swapChainImages = swapChain.GetSwapChainImages();
+    const std::vector<SwapChain::SwapIndexData> swapIndexData = swapChain.GetSwapIndexData();
     VkDevice logicalDevice = gVulkan.GetVkDevice();
 
     assert(!m_images.size() && !m_imageViews.size());
@@ -125,7 +125,7 @@ void VulkanTexture::CreateBackBufferRenderTarget(const SwapChain& swapChain)
 
     for (size_t swapIndex = 0; swapIndex < swapChain.GetNum(); ++swapIndex)
     {
-        m_images[swapIndex].m_vkImage = swapChainImages[swapIndex];
+        m_images[swapIndex].m_vkImage = swapIndexData[swapIndex].m_vkSwapChainImage;
         m_images[swapIndex].m_format = swapChain.GetFormat();
         m_imageViews[swapIndex].Init(logicalDevice, m_images[swapIndex].m_vkImage, VK_IMAGE_VIEW_TYPE_2D, swapChain.GetFormat(), VK_IMAGE_ASPECT_COLOR_BIT, 1);
     }
