@@ -388,70 +388,6 @@ void Vulkan::DoneCommandBuffers()
     m_swapChain.DoneCommandBuffers();
 }
 
-void Vulkan::BeginFrame2()
-{
-    m_isRecording = true;
-
-    // we can reset all counters before we start the command buffer
-    m_copyCommandBuffer->Begin(false);
-    MarkerBegin("copy", m_copyCommandBuffer);
-    MatrixBeginFrame(m_copyCommandBuffer);
-    m_vertGlobalUniformChain.BeginFrame(&m_logicalDevice);
-    m_lightingGlobalUniformChain.BeginFrame(&m_logicalDevice);
-
-#if 1 // testing: deliberately use first slot, to check other slots work
-    VertGlobalUniforms dummyMatrices;
-    MultiLightData dummyLights;
-    m_vertGlobalUniformChain.Update(&m_logicalDevice, m_copyCommandBuffer, dummyMatrices);
-    m_lightingGlobalUniformChain.Update(&m_logicalDevice, m_copyCommandBuffer, dummyLights);
-#endif
-
-    m_currCommandBuffer->Begin(false);
-
-    // update the materials inside the command buffer, but outside any VkRenderPass
-    // slightly gratuitous but avoids figuring out which materials are in the scene in advance
-    for (VulkanMaterial* material : m_allMaterials)
-        material->UploadIfDirty(&m_logicalDevice, m_acquiredImageIndex);
-
-    /* moved to RenderPass
-    VkViewport viewport;
-    viewport = {};
-    viewport.x = 0.0f;
-    viewport.y = 0.0f;
-    viewport.width =  (float)m_swapChain.GetExtent().width;
-    viewport.height = (float)m_swapChain.GetExtent().height;
-    viewport.minDepth = 0.0f;
-    viewport.maxDepth = 1.0f;
-    vkCmdSetViewport(commandBuffer->Get(), 0, 1, &viewport);
-
-    VkRect2D scissor;
-    scissor = {}; // nb. we can override scissor (for deferred lighting), and some other pipeline properties
-    scissor.offset = { 0, 0 };
-    scissor.extent = m_swapChain.GetExtent();
-    vkCmdSetScissor(commandBuffer->Get(), 0, 1, &scissor);
-    */
-
-    /* need to override to post-process framebuffer
-    if (!gIsSinglePass)
-        vkFrameBuffer = ;*/
-
-    // client needs to start a pass, eg. with PassChain.Begin(device)
-}
-
-void Vulkan::EndFrame2()
-{
-    MatrixEndFrame(m_copyCommandBuffer);
-    m_vertGlobalUniformChain.EndFrame(&m_logicalDevice, m_copyCommandBuffer, m_acquiredImageIndex);
-    m_lightingGlobalUniformChain.EndFrame(&m_logicalDevice, m_copyCommandBuffer, m_acquiredImageIndex);
-
-    MarkerEnd(m_copyCommandBuffer);
-    m_copyCommandBuffer->End();
-
-    m_currCommandBuffer->End();
-
-    m_isRecording = false;
-}
-
 //
 // Draw
 //
@@ -483,6 +419,48 @@ void Vulkan::BeginFrame()
     m_currCommandBuffer = swapIndexData.m_renderCommandBuffer;
 
     BeginFrame2();
+}
+
+void Vulkan::BeginFrame2()
+{
+    m_isRecording = true;
+
+    // we can reset all counters before we start the command buffer
+    m_copyCommandBuffer->Begin(false);
+    MarkerBegin("copy", m_copyCommandBuffer);
+    MatrixBeginFrame(m_copyCommandBuffer);
+    m_vertGlobalUniformChain.BeginFrame(&m_logicalDevice);
+    m_lightingGlobalUniformChain.BeginFrame(&m_logicalDevice);
+
+#if 1 // testing: deliberately use first slot, to check other slots work
+    VertGlobalUniforms dummyMatrices;
+    MultiLightData dummyLights;
+    m_vertGlobalUniformChain.Update(&m_logicalDevice, m_copyCommandBuffer, dummyMatrices);
+    m_lightingGlobalUniformChain.Update(&m_logicalDevice, m_copyCommandBuffer, dummyLights);
+#endif
+
+    m_currCommandBuffer->Begin(false);
+
+    // update the materials inside the command buffer, but outside any VkRenderPass
+    // slightly gratuitous but avoids figuring out which materials are in the scene in advance
+    for (VulkanMaterial* material : m_allMaterials)
+        material->UploadIfDirty(&m_logicalDevice, m_acquiredImageIndex);
+
+    // client needs to start a pass, eg. with PassChain.Begin(device)
+}
+
+void Vulkan::EndFrame2()
+{
+    MatrixEndFrame(m_copyCommandBuffer);
+    m_vertGlobalUniformChain.EndFrame(&m_logicalDevice, m_copyCommandBuffer, m_acquiredImageIndex);
+    m_lightingGlobalUniformChain.EndFrame(&m_logicalDevice, m_copyCommandBuffer, m_acquiredImageIndex);
+
+    MarkerEnd(m_copyCommandBuffer);
+    m_copyCommandBuffer->End();
+
+    m_currCommandBuffer->End();
+
+    m_isRecording = false;
 }
 
 void Vulkan::Present(bool isQuitting)
