@@ -53,5 +53,5 @@ void Device::Unmap(VertexBuffer* vertexBuffer)
 {
     VulkanVertexBuffer* deviceVertexBuffer = (VulkanVertexBuffer*)vertexBuffer;
 
-    deviceVertexBuffer->Unmap(&gVulkan.m_logicalDevice, gVulkan.m_tempCommandBuffer);
+    deviceVertexBuffer->Unmap(&gVulkan.m_logicalDevice, gVulkan.m_copyCommandBuffer, false);
 }
