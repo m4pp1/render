@@ -58,12 +58,12 @@ struct UniformBufferChain
 
     void* MapStagingBuffer(LogicalDevice* logicalDevice)
     {
-        return m_stagingBuffer.Map(logicalDevice->GetDevice(), 0, m_stagingBuffer.m_size);
+        return m_stagingBuffer.Map(logicalDevice, 0, m_stagingBuffer.m_size);
     }
 
     void UnmapStagingBuffer(LogicalDevice* logicalDevice)
     {
-        m_stagingBuffer.Unmap(logicalDevice->GetDevice());
+        m_stagingBuffer.Unmap(logicalDevice);
     }
 
     void CopyStagingToLive(LogicalDevice* logicalDevice, CommandBuffer* commandBuffer, size_t swapIndex, bool wait)

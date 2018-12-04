@@ -1,6 +1,7 @@
 #pragma once
 #include "stdafx.h"
 #include "VulkanCommon.h"
+#include "LogicalDevice.h"
 
 class CommandBuffer;
 class LogicalDevice;
@@ -14,16 +15,16 @@ struct Buffer
 	void Done(LogicalDevice* logicalDevice);
 
     // main map interface: requires host sync via Wait call
-	void* Map(VkDevice vkLogicalDevice, const int offset, const VkDeviceSize inDataSize)
+	void* Map(LogicalDevice* logicalDevice, const int offset, const VkDeviceSize inDataSize)
 	{
 		void* mappedData;
-		VK_CHECK(vkMapMemory(vkLogicalDevice, m_vkMemory, offset, inDataSize, 0, &mappedData));
+		VK_CHECK(vkMapMemory(logicalDevice->GetDevice(), m_vkMemory, offset, inDataSize, 0, &mappedData));
 
 		return mappedData;
 	}
-	void Unmap(VkDevice vkLogicalDevice)
+	void Unmap(LogicalDevice* logicalDevice)
 	{
-		vkUnmapMemory(vkLogicalDevice, m_vkMemory);
+		vkUnmapMemory(logicalDevice->GetDevice(), m_vkMemory);
 	}
 
     static void CopyNoWait(CommandBuffer* commandBuffer, LogicalDevice* logicalDevice, const Buffer& srcBuffer, Buffer& dstBuffer, VkDeviceSize size);
@@ -36,6 +37,8 @@ struct Buffer
     {
         vkCmdUpdateBuffer(vkCommandBuffer, m_vkBuffer, 0, m_size, pInData);
     }
+
+    VkBuffer Get() const { return m_vkBuffer; }
 
 	VkBuffer		m_vkBuffer;
 	VkDeviceMemory	m_vkMemory;

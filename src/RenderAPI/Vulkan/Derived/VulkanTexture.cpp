@@ -210,7 +210,7 @@ void* VulkanTexture::MapRead(LogicalDevice* logicalDevice, CommandBuffer* comman
             1,
             &bufferImageCopy);
 
-        returnBuffer = m_staging.Map(logicalDevice->GetDevice(), 0, image.m_size);
+        returnBuffer = m_staging.Map(logicalDevice, 0, image.m_size);
     }
 
     // transition back to shader_read
@@ -231,7 +231,7 @@ void* VulkanTexture::MapRead(LogicalDevice* logicalDevice, CommandBuffer* comman
 
 void VulkanTexture::Unmap(LogicalDevice* logicalDevice)
 {
-    m_staging.Unmap(logicalDevice->GetDevice());
+    m_staging.Unmap(logicalDevice);
     m_staging.Done(logicalDevice);
 }
 

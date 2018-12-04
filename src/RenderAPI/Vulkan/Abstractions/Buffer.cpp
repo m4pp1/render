@@ -25,14 +25,12 @@ void Buffer::Init(LogicalDevice* logicalDevice, CommandBuffer* commandBuffer, co
 // init supplied data and copy
 void Buffer::InitCopy(LogicalDevice* logicalDevice, const void* inData, const VkDeviceSize inDataSize, VkBufferUsageFlags usage, VkMemoryPropertyFlags properties)
 {
-	VkDevice vkLogicalDevice = logicalDevice->GetDevice();
-
 	InitBase(logicalDevice, inDataSize, usage, properties);
 
 	// copy data to staging buffer
-	void* mappedData = Map(vkLogicalDevice, 0, inDataSize);
+	void* mappedData = Map(logicalDevice, 0, inDataSize);
 	memcpy(mappedData, inData, (size_t)inDataSize);
-	Unmap(vkLogicalDevice);
+	Unmap(logicalDevice);
 }
 
 // basic allocation: support funciton
