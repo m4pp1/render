@@ -3,11 +3,12 @@
 #include "Buffer.h"
 #include "LogicalDevice.h"
 #include "CommandBuffer.h"
+#include "RenderAPI/DeviceOptions.h"
 
 #define STB_IMAGE_IMPLEMENTATION // effectively: produce code, not just prototypes
 #include "contrib/stb/stb_image.h"
 
-void Image::InitFromFile(LogicalDevice* logicalDevice, CommandBuffer* commandBuffer, std::vector<std::string> filenames, VkImageCreateFlags flags, bool allowRead)
+void Image::InitFromFile(LogicalDevice* logicalDevice, CommandBuffer* commandBuffer, std::vector<std::string> filenames, VkImageCreateFlags flags, bool allowRead, bool forceLinear)
 {
 	VkDevice vkLogicalDevice = logicalDevice->GetDevice();
 	Queue* queue = logicalDevice->GetQueue();
@@ -76,6 +77,14 @@ void Image::InitFromFile(LogicalDevice* logicalDevice, CommandBuffer* commandBuf
     else
         stbi_image_free(pixels[0]);
 
+    //
+    VkFormat vkFormat = VK_FORMAT_R8G8B8A8_UNORM; // TODO: support some more formats
+
+#ifdef USE_SRGB
+    if (!forceLinear)
+        vkFormat = VK_FORMAT_R8G8B8A8_SRGB;
+#endif
+
 	// create vkImage
     uint32_t usageFlags = VK_IMAGE_USAGE_TRANSFER_DST_BIT | VK_IMAGE_USAGE_SAMPLED_BIT;
     if (allowRead)
@@ -85,7 +94,7 @@ void Image::InitFromFile(LogicalDevice* logicalDevice, CommandBuffer* commandBuf
 		texWidth, 
 		texHeight, 
         (uint32_t)pixels.size(),
-		VK_FORMAT_R8G8B8A8_UNORM, // TODO: support some more formats
+        vkFormat,
         VK_IMAGE_TILING_OPTIMAL, // we could use TextureSetup.m_forceLinear here to force VK_IMAGE_TILING_LINEAR
         flags,
         VkImageUsageFlagBits(usageFlags)); // is a target and will also be sampled)
@@ -94,7 +103,7 @@ void Image::InitFromFile(LogicalDevice* logicalDevice, CommandBuffer* commandBuf
 	{
         CommandBufferBlock cmdBlock(commandBuffer, queue);
 
-		TransitionImageLayout(commandBuffer->Get(), (uint32_t)pixels.size(), VK_FORMAT_R8G8B8A8_UNORM, VK_IMAGE_LAYOUT_UNDEFINED, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, VK_IMAGE_ASPECT_COLOR_BIT);
+		TransitionImageLayout(commandBuffer->Get(), (uint32_t)pixels.size(), vkFormat, VK_IMAGE_LAYOUT_UNDEFINED, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, VK_IMAGE_ASPECT_COLOR_BIT);
 	}
 
 	// copy the buffer to the image

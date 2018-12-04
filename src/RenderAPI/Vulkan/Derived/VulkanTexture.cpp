@@ -2,6 +2,7 @@
 #include "RenderAPI/Vulkan/Derived/VulkanTexture.h"
 #include "RenderAPI/Vulkan/Abstractions/LogicalDevice.h"
 #include "RenderAPI/Vulkan/Vulkan.h"
+#include "RenderAPI/DeviceOptions.h"
 
 //#define FORCE_FLOAT_TEXTURES
 
@@ -68,8 +69,10 @@ void VulkanTexture::CreateRenderTarget(const unsigned int width, const unsigned 
             width, height, 1,
 #ifdef FORCE_FLOAT_TEXTURES
             VK_FORMAT_R32G32B32A32_SFLOAT,
+#elif defined(USE_SRGB)
+            VK_FORMAT_B8G8R8A8_SRGB, // TODO: remove hardcode (hacked to what my current format is)
 #else
-            /*VK_FORMAT_B8G8R8A8_SRGB,*/VK_FORMAT_B8G8R8A8_UNORM, // TODO: remove hardcode (hacked to what my current format is)
+            VK_FORMAT_B8G8R8A8_UNORM, // TODO: remove hardcode (hacked to what my current format is)
 #endif
             VK_IMAGE_TILING_OPTIMAL,
             0,

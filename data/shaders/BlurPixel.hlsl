@@ -32,7 +32,7 @@ float4 main(PS_INPUT Input) : SV_TARGET
     float h = 0.9f;
 
     // nb. dot() vaguely approximates thresholding
-#ifdef YAY_VULKAN
+#if 0//def YAY_VULKAN << tbh this code doesn't oversaturate as much, dot(v,v) can exceed as it's (dR*dR)+(dG*dG)+(dB*dB) each channel can produce '1' giving an output of 3
     float3 lum = float3(0.3f, 0.59f, 0.11f);
     colour = g_colourTexture.Sample(g_colourSampler, Input.uv0).rgb; output.rgb += dot(colour, lum) * l;
     colour = g_colourTexture.Sample(g_colourSampler, Input.uv1).rgb; output.rgb += dot(colour, lum) * m;
@@ -51,7 +51,7 @@ float4 main(PS_INPUT Input) : SV_TARGET
     colour = g_colourTexture.Sample(g_colourSampler, Input.uv6).rgb; output.rgb += dot(colour, colour) * l;
 #endif
 
-    output *= 1.0f / (((h + m + l) * 2.0f) + 1.0f);
+    output *= 1.0f / (((h + m + l) * 2.0f) + 1.0f); // we could optimise this out by reducing the l/m/h scales
     output *= multiplier;
     //output = saturate(output);
 
