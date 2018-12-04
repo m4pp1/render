@@ -83,8 +83,9 @@ struct UniformBufferChain
     std::vector<BufferWithStaging> m_buffer;
 };
 
-// TODO: MaxSlots, SlotIndex in names?
-template<typename T, const int Max>
+// as UniformBufferChain, but templated by type and supports a number of slots.
+// slots are then addressed by supplying 'dynamic offsets' to [vk]BindDescriptorSets().
+template<typename T, const int MaxSlots>
 struct TypedUniformBufferChain : public UniformBufferChain
 {
     void Init(LogicalDevice* logicalDevice, size_t numSwapIndex, bool dynamic, const char* debugName)
@@ -95,8 +96,8 @@ struct TypedUniformBufferChain : public UniformBufferChain
         else
             m_paddedSingleBufferSize = sizeof(T);
 
-        size_t allocSize = m_paddedSingleBufferSize * Max;
-        UniformBufferChain::Init(logicalDevice, numSwapIndex, Max, allocSize, dynamic, debugName);
+        size_t allocSize = m_paddedSingleBufferSize * MaxSlots;
+        UniformBufferChain::Init(logicalDevice, numSwapIndex, MaxSlots, allocSize, dynamic, debugName);
     }
 
     void Done(LogicalDevice* logicalDevice)
@@ -106,23 +107,23 @@ struct TypedUniformBufferChain : public UniformBufferChain
 
     void BeginFrame(LogicalDevice* logicalDevice)
     {
-        m_currIndex = -1; // start at invalid index. you must Update() first
+        m_slotIndex = -1; // start at invalid index. you must Update() first
         m_mappedBuffer = (char*)MapStagingBuffer(logicalDevice, gVulkan.m_acquiredImageIndex);
     }
 
     void Update(LogicalDevice* logicalDevice, CommandBuffer* commandBuffer, const T& newData)
     {
-        m_currIndex++;
-        assert(m_currIndex < Max);
+        m_slotIndex++;
+        assert(m_slotIndex < MaxSlots);
 
-        char* dst = &m_mappedBuffer[m_currIndex * m_paddedSingleBufferSize];
+        char* dst = &m_mappedBuffer[m_slotIndex * m_paddedSingleBufferSize];
         memcpy(dst, &newData, sizeof(T));
     }
 
     size_t GetOffset() const
     {
-        assertm(m_currIndex >= 0, "you must Update() to write data before you attempt to reference it");
-        return m_currIndex * m_paddedSingleBufferSize;
+        assertm(m_slotIndex >= 0, "you must Update() to write data before you attempt to reference it");
+        return m_slotIndex * m_paddedSingleBufferSize;
     }
 
     void EndFrame(LogicalDevice* logicalDevice, CommandBuffer* commandBuffer, size_t swapIndex)
@@ -135,5 +136,5 @@ struct TypedUniformBufferChain : public UniformBufferChain
     char*   m_mappedBuffer;
 
     // variable data
-    int     m_currIndex;
+    int     m_slotIndex;
 };
