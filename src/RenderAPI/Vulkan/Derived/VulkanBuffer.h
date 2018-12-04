@@ -7,7 +7,6 @@
 #include "RenderAPI/Base/Buffer/IndexBuffer.h"
 #include "RenderAPI/Core/DebugUtil/ResourceName.h"
 
-// TODO: this is effectively now the same as BufferWithStaging
 class VulkanGenericBuffer
 {
 public:
@@ -18,50 +17,59 @@ public:
 
         if (m_isDynamic)
         {
-            m_stagingBuffer.InitBase(logicalDevice, bufferSize, VK_BUFFER_USAGE_TRANSFER_SRC_BIT, VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT);
+            m_dynamicBuffer.Init(logicalDevice, bufferSize, usage);
+
+            // initial upload is blocking and done via the tempCommandBuffer
+            void* dst = m_dynamicBuffer.Map(logicalDevice, 0, bufferSize);
+            memcpy(dst, data, bufferSize);
+            m_dynamicBuffer.UnmapAndCopy(logicalDevice, gVulkan.m_tempCommandBuffer, true);
 
             #ifdef DEBUG_USE_OBJECT_NAMES
-            std::string stagingName = debugName.m_text;
-            stagingName.append("-staging");
-            gVulkan.SetObjectName(VK_DEBUG_REPORT_OBJECT_TYPE_BUFFER_EXT, (uint64_t)m_stagingBuffer.m_vkBuffer, stagingName.c_str());
+            char name[256];
+            sprintf_s(name, "%s-staging", debugName.m_text.c_str());
+            m_dynamicBuffer.m_stagingBuffer.SetDebugName(logicalDevice, name);
+
+            m_dynamicBuffer.m_deviceBuffer.SetDebugName(logicalDevice, debugName.m_text.c_str());
             #endif
         }
+        else
+        {
+            m_constBuffer.Init(logicalDevice, tempCommandBuffer, data, bufferSize, usage);
 
-        m_buffer.Init(logicalDevice, tempCommandBuffer, data, bufferSize, usage);
-
-        #ifdef DEBUG_USE_OBJECT_NAMES
-        gVulkan.SetObjectName(VK_DEBUG_REPORT_OBJECT_TYPE_BUFFER_EXT, (uint64_t)m_buffer.m_vkBuffer, debugName.m_text.c_str());
-        #endif
+            #ifdef DEBUG_USE_OBJECT_NAMES
+            m_constBuffer.SetDebugName(logicalDevice, debugName.m_text.c_str());
+            #endif
+        }
     }
 
     ~VulkanGenericBuffer()
     {
-        m_buffer.Done(&gVulkan.m_logicalDevice);
-
         if (m_isDynamic)
-            m_stagingBuffer.Done(&gVulkan.m_logicalDevice);
+            m_dynamicBuffer.Done(&gVulkan.m_logicalDevice);
+        else
+            m_constBuffer.Done(&gVulkan.m_logicalDevice);
     }
 
     void* Map(LogicalDevice* logicalDevice)
     {
         assert(m_isDynamic);
-
-        return m_stagingBuffer.Map(logicalDevice, 0, m_stagingBuffer.m_size);
+        return m_dynamicBuffer.Map(logicalDevice, 0, m_dynamicBuffer.GetSize());
     }
 
     void Unmap(LogicalDevice* logicalDevice, CommandBuffer* commandBuffer, bool blocking)
     {
         assert(m_isDynamic);
-
-        m_stagingBuffer.Unmap(logicalDevice);
-        if (blocking)
-            m_stagingBuffer.CopyAndWait(commandBuffer, logicalDevice, m_stagingBuffer, m_buffer, m_buffer.m_size);
-        else
-            m_stagingBuffer.CopyNoWait(commandBuffer, logicalDevice, m_stagingBuffer, m_buffer, m_buffer.m_size);
+        m_dynamicBuffer.UnmapAndCopy(logicalDevice, commandBuffer, blocking);
     }
 
-    Buffer m_buffer, m_stagingBuffer;
-    bool m_isDynamic;
+    VkBuffer Get()
+    {
+        return m_isDynamic ? m_dynamicBuffer.Get() : m_constBuffer.Get();
+    }
+
+    bool                m_isDynamic;
+    Buffer              m_constBuffer;
+    BufferWithStaging   m_dynamicBuffer;
 };
 
 class VulkanVertexBuffer : public VertexBuffer, public VulkanGenericBuffer

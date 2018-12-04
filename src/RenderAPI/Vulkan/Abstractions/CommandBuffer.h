@@ -91,7 +91,7 @@ public:
 		vkCmdBindVertexBuffers(m_vkCommandBuffer, 0, 1, vertexBuffers, offsets);
 	}
 
-	void BindIndexBuffer(VkBuffer& vkIndexBuffer, VkIndexType indexType)
+	void BindIndexBuffer(VkBuffer vkIndexBuffer, VkIndexType indexType)
 	{
 		vkCmdBindIndexBuffer(m_vkCommandBuffer, vkIndexBuffer, 0, indexType);
 	}

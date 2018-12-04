@@ -88,6 +88,7 @@ struct BufferWithStaging
             Buffer::CopyNoWait(commandBuffer, logicalDevice, m_stagingBuffer, m_deviceBuffer, m_stagingBuffer.m_size);
     }
 
+    VkBuffer Get() const { return m_deviceBuffer.Get(); }
     VkDeviceSize GetSize() const { return m_stagingBuffer.m_size; }
 
     Buffer          m_deviceBuffer;
