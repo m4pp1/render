@@ -103,7 +103,7 @@ VulkanMaterial::~VulkanMaterial()
     m_descriptorSet.Done();
 }
 
-void VulkanMaterial::UploadIfDirty(LogicalDevice* logicalDevice, const int swapIndex)
+void VulkanMaterial::UploadIfDirty(LogicalDevice* logicalDevice, const int swapIndex, CommandBuffer* commandBuffer)
 {
     bool anyDirty = false;
     for (UniformBufferSlot& slot : m_uniformSlots)
@@ -123,7 +123,7 @@ void VulkanMaterial::UploadIfDirty(LogicalDevice* logicalDevice, const int swapI
 
                 void* dstBytes = slot.m_chain.MapStagingBuffer(logicalDevice, swapIndex);
                 memcpy(dstBytes, slot.m_hostCurrData, size);
-                chain.UnmapStagingBufferAndCopy(logicalDevice, swapIndex, gVulkan.m_currCommandBuffer, false);
+                chain.UnmapStagingBufferAndCopy(logicalDevice, swapIndex, commandBuffer, false);
 
                 chain.AddDescriptorWrite(descriptorWrites, (int)slot.m_id, swapIndex);
 

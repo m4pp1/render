@@ -18,7 +18,7 @@ public:
     void InitSwapChain(LogicalDevice* logicalDevice);
     void DoneSwapChain();
 
-	void InitCommandBuffers(CommandPool* commandPool);
+	void InitCommandBuffers(LogicalDevice* logicalDevice, CommandPool* commandPool);
 	void DoneCommandBuffers();
 
 	void Sync();

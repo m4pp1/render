@@ -187,7 +187,7 @@ void SwapChain::InitSwapChain(LogicalDevice* logicalDevice)
         char name[256];
         sprintf_s(name, "swap%d", (int)swapIndex);
 
-        logicalDevice->SetObjectName(VK_DEBUG_REPORT_OBJECT_TYPE_IMAGE_EXT, (uint64_t)swapIndex, name);
+        logicalDevice->SetObjectName(VK_DEBUG_REPORT_OBJECT_TYPE_IMAGE_EXT, (uint64_t)vkSwapChainImages[swapIndex], name);
 
         m_swapIndexData[swapIndex].m_vkSwapChainImage = vkSwapChainImages[swapIndex];
     }
@@ -239,15 +239,23 @@ void SwapChain::DoneSyncObjects()
 	}
 }
 
-void SwapChain::InitCommandBuffers(CommandPool* commandPool)
+void SwapChain::InitCommandBuffers(LogicalDevice* logicalDevice, CommandPool* commandPool)
 {
 	size_t num = GetNum();
 	assert(GetNum());
 
-    for(SwapIndexData& swapIndexData : m_swapIndexData)
+    for(size_t swapIndex = 0; swapIndex < num; ++swapIndex)
     {
+        SwapIndexData& swapIndexData = m_swapIndexData[swapIndex];
+        char name[256];
+
+        sprintf_s(name, "copyCmdBuf%d", (int)swapIndex);
         swapIndexData.m_copyCommandBuffer = new CommandBuffer(m_logicalDevice->GetDevice(), commandPool->Get());
+        logicalDevice->SetObjectName(VK_DEBUG_REPORT_OBJECT_TYPE_COMMAND_BUFFER_EXT, (uint64_t)swapIndexData.m_copyCommandBuffer->Get(), name);
+
+        sprintf_s(name, "mainCmdBuf%d", (int)swapIndex);
         swapIndexData.m_renderCommandBuffer = new CommandBuffer(m_logicalDevice->GetDevice(), commandPool->Get());
+        logicalDevice->SetObjectName(VK_DEBUG_REPORT_OBJECT_TYPE_COMMAND_BUFFER_EXT, (uint64_t)swapIndexData.m_renderCommandBuffer->Get(), name);
     }
 }
 

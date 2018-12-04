@@ -380,7 +380,7 @@ void Vulkan::DoneGlobalPipelineLayout()
 
 void Vulkan::InitCommandBuffers()
 {
-    m_swapChain.InitCommandBuffers(m_mainCommandPool);
+    m_swapChain.InitCommandBuffers(&m_logicalDevice, m_mainCommandPool);
 }
 
 void Vulkan::DoneCommandBuffers()
@@ -418,16 +418,15 @@ void Vulkan::BeginFrame()
     m_copyCommandBuffer = swapIndexData.m_copyCommandBuffer;
     m_currCommandBuffer = swapIndexData.m_renderCommandBuffer;
 
-    BeginFrame2();
+    BeginCopyCommandBuffer();
+    BeginMainCommandBuffer();
 }
 
-void Vulkan::BeginFrame2()
+void Vulkan::BeginCopyCommandBuffer()
 {
-    m_isRecording = true;
-
-    // we can reset all counters before we start the command buffer
     m_copyCommandBuffer->Begin(false);
     MarkerBegin("copy", m_copyCommandBuffer);
+
     MatrixBeginFrame(m_copyCommandBuffer);
     m_vertGlobalUniformChain.BeginFrame(&m_logicalDevice);
     m_lightingGlobalUniformChain.BeginFrame(&m_logicalDevice);
@@ -439,17 +438,22 @@ void Vulkan::BeginFrame2()
     m_lightingGlobalUniformChain.Update(&m_logicalDevice, m_copyCommandBuffer, dummyLights);
 #endif
 
-    m_currCommandBuffer->Begin(false);
-
     // update the materials inside the command buffer, but outside any VkRenderPass
     // slightly gratuitous but avoids figuring out which materials are in the scene in advance
     for (VulkanMaterial* material : m_allMaterials)
-        material->UploadIfDirty(&m_logicalDevice, m_acquiredImageIndex);
+        material->UploadIfDirty(&m_logicalDevice, m_acquiredImageIndex, m_copyCommandBuffer);
+}
+
+void Vulkan::BeginMainCommandBuffer()
+{
+    m_isRecording = true;
+    m_currCommandBuffer->Begin(false);
+    MarkerBegin("render");
 
     // client needs to start a pass, eg. with PassChain.Begin(device)
 }
 
-void Vulkan::EndFrame2()
+void Vulkan::EndCopyCommandBuffer()
 {
     MatrixEndFrame(m_copyCommandBuffer);
     m_vertGlobalUniformChain.EndFrame(&m_logicalDevice, m_copyCommandBuffer, m_acquiredImageIndex);
@@ -457,7 +461,11 @@ void Vulkan::EndFrame2()
 
     MarkerEnd(m_copyCommandBuffer);
     m_copyCommandBuffer->End();
+}
 
+void Vulkan::EndMainCommandBuffer()
+{
+    MarkerEnd();
     m_currCommandBuffer->End();
 
     m_isRecording = false;
@@ -465,7 +473,8 @@ void Vulkan::EndFrame2()
 
 void Vulkan::Present(bool isQuitting)
 {
-    EndFrame2();
+    EndCopyCommandBuffer();
+    EndMainCommandBuffer();
 
     if (isQuitting)
         return; // abort before the submit, it'll just fail anyway

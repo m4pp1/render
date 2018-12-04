@@ -35,7 +35,7 @@ public:
             dirty = true;
     }
 
-    void UploadIfDirty(LogicalDevice* logicalDevice, const int swapIndex);
+    void UploadIfDirty(LogicalDevice* logicalDevice, const int swapIndex, CommandBuffer* commandBuffer);
 
     static const int OffsetForShaderType(ShaderType shaderType)
     {
