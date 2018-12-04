@@ -397,23 +397,25 @@ void Vulkan::DoneCommandBuffers()
     m_swapChain.DoneCommandBuffers();
 }
 
-void Vulkan::BeginFrame(CommandBuffer* commandBuffer)
+void Vulkan::BeginFrame2()
 {
     m_isRecording = true;
 
     // we can reset all counters before we start the command buffer
-    MatrixBeginFrame(commandBuffer);
+    m_copyCommandBuffer->Begin(false);
+    MarkerBegin("copy", m_copyCommandBuffer);
+    MatrixBeginFrame(m_copyCommandBuffer);
     m_vertGlobalUniformChain.BeginFrame(&m_logicalDevice);
     m_lightingGlobalUniformChain.BeginFrame(&m_logicalDevice);
 
 #if 1 // testing: deliberately use first slot, to check other slots work
     VertGlobalUniforms dummyMatrices;
     MultiLightData dummyLights;
-    m_vertGlobalUniformChain.Update(&m_logicalDevice, m_currCommandBuffer, dummyMatrices);
-    m_lightingGlobalUniformChain.Update(&m_logicalDevice, m_currCommandBuffer, dummyLights);
+    m_vertGlobalUniformChain.Update(&m_logicalDevice, m_copyCommandBuffer, dummyMatrices);
+    m_lightingGlobalUniformChain.Update(&m_logicalDevice, m_copyCommandBuffer, dummyLights);
 #endif
 
-    commandBuffer->Begin(false);
+    m_currCommandBuffer->Begin(false);
 
     // update the materials inside the command buffer, but outside any VkRenderPass
     // slightly gratuitous but avoids figuring out which materials are in the scene in advance
@@ -445,13 +447,16 @@ void Vulkan::BeginFrame(CommandBuffer* commandBuffer)
     // client needs to start a pass, eg. with PassChain.Begin(device)
 }
 
-void Vulkan::EndFrame(CommandBuffer* commandBuffer)
+void Vulkan::EndFrame2()
 {
-    MatrixEndFrame(commandBuffer);
-    m_vertGlobalUniformChain.EndFrame(&m_logicalDevice, commandBuffer, m_acquiredImageIndex);
-    m_lightingGlobalUniformChain.EndFrame(&m_logicalDevice, commandBuffer, m_acquiredImageIndex);
+    MatrixEndFrame(m_copyCommandBuffer);
+    m_vertGlobalUniformChain.EndFrame(&m_logicalDevice, m_copyCommandBuffer, m_acquiredImageIndex);
+    m_lightingGlobalUniformChain.EndFrame(&m_logicalDevice, m_copyCommandBuffer, m_acquiredImageIndex);
 
-    commandBuffer->End();
+    MarkerEnd(m_copyCommandBuffer);
+    m_copyCommandBuffer->End();
+
+    m_currCommandBuffer->End();
 
     m_isRecording = false;
 }
@@ -479,23 +484,24 @@ void Vulkan::BeginFrame()
     else
         assert(result == VK_SUCCESS || result == VK_SUBOPTIMAL_KHR);
 
-    CommandBuffer* commandBuffer = m_swapChain.GetCommandBuffers()[imageIndex];
+    SwapChain::FrameCommandBuffers& commandBuffers = m_swapChain.GetCommandBuffers()[imageIndex];
 
     // save for Present()
     m_acquiredImageIndex = imageIndex;
-    m_currCommandBuffer = commandBuffer;
+    m_copyCommandBuffer = commandBuffers.m_copyCommandBuffer;
+    m_currCommandBuffer = commandBuffers.m_renderCommandBuffer;
 
-    BeginFrame(commandBuffer);
+    BeginFrame2();
 }
 
 void Vulkan::Present(bool isQuitting)
 {
-    EndFrame(m_currCommandBuffer);
+    EndFrame2();
 
     if (isQuitting)
         return; // abort before the submit, it'll just fail anyway
 
-    VkResult result = m_swapChain.Submit(m_acquiredImageIndex, m_currCommandBuffer->Get());
+    VkResult result = m_swapChain.Submit(m_acquiredImageIndex);
 
     if (result == VK_ERROR_OUT_OF_DATE_KHR || result == VK_SUBOPTIMAL_KHR || m_frameBufferResized)
     {
@@ -524,8 +530,8 @@ void Vulkan::MatrixBeginFrame(CommandBuffer* commandBuffer)
 
 void Vulkan::MatrixEndFrame(CommandBuffer* commandBuffer)
 {
-#if 0 // TODO: fix me. afaik: doesn't work because copies are at end of frame
-    m_objectMatrixUniformChain.UnmapStagingBufferAndCopy(&m_logicalDevice, m_acquiredImageIndex, m_currCommandBuffer, false);
+#if 1 // TODO: fix me. afaik: doesn't work because copies are at end of frame
+    m_objectMatrixUniformChain.UnmapStagingBufferAndCopy(&m_logicalDevice, m_acquiredImageIndex, m_copyCommandBuffer, false);
 #else
     m_objectMatrixUniformChain.UnmapStagingBufferAndCopy(&m_logicalDevice, m_acquiredImageIndex, m_tempCommandBuffer, true);
 #endif
@@ -549,23 +555,29 @@ void Vulkan::InitFunctionPointers()
 // Debug Markers
 //
 
-void Vulkan::MarkerBegin(const char* text)
+void Vulkan::MarkerBegin(const char* text, CommandBuffer* commandBuffer)
 {
     if (m_markerBeginFunc)
     {
+        if (!commandBuffer)
+            commandBuffer = m_currCommandBuffer;
+
         VkDebugMarkerMarkerInfoEXT markerInfo = {}; // conveniently initialises color to 0 'ignored'
         markerInfo.sType = VK_STRUCTURE_TYPE_DEBUG_MARKER_MARKER_INFO_EXT;
         markerInfo.pMarkerName = text;
 
-        m_markerBeginFunc(m_currCommandBuffer->Get(), &markerInfo);
+        m_markerBeginFunc(commandBuffer->Get(), &markerInfo);
     }
 }
 
-void Vulkan::MarkerEnd()
+void Vulkan::MarkerEnd(CommandBuffer* commandBuffer)
 {
     if (m_markerEndFunc)
     {
-        m_markerEndFunc(m_currCommandBuffer->Get());
+        if (!commandBuffer)
+            commandBuffer = m_currCommandBuffer;
+
+        m_markerEndFunc(commandBuffer->Get());
     }
 }
 

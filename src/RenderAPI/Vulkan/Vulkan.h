@@ -67,8 +67,8 @@ struct Vulkan
 
     void InitCommandBuffers();
     void DoneCommandBuffers();
-    void BeginFrame(CommandBuffer* commandBuffer);
-    void EndFrame(CommandBuffer* commandBuffer);
+    void BeginFrame2();
+    void EndFrame2();
 
     void MatrixBeginFrame(CommandBuffer* commandBuffer);
     void MatrixEndFrame(CommandBuffer* commandBuffer);
@@ -78,8 +78,8 @@ struct Vulkan
 
     void InitFunctionPointers();
 
-    void MarkerBegin(const char* text);
-    void MarkerEnd();
+    void MarkerBegin(const char* text, CommandBuffer* commandBuffer = nullptr);
+    void MarkerEnd(CommandBuffer* commandBuffer = nullptr);
 
     void SetObjectName(VkDebugReportObjectTypeEXT objectType, uint64_t object, const char* name);
 
@@ -198,6 +198,7 @@ struct Vulkan
     // per frame status
     int m_acquiredImageIndex;
     CommandBuffer* m_currCommandBuffer;
+    CommandBuffer* m_copyCommandBuffer;
     VkPipeline m_currPipeline;
 
     bool m_isRecording;

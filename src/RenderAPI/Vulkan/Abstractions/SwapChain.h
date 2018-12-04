@@ -23,7 +23,7 @@ public:
 
 	void Sync();
 	VkResult Acquire(uint32_t& imageIndex);
-	VkResult Submit(uint32_t imageIndex, VkCommandBuffer vkCommandBuffer);
+	VkResult Submit(uint32_t imageIndex);
 	void NextFrame();
 
     const std::vector<VkImage>& GetSwapChainImages() const { return m_vkSwapChainImages; } // intended for RenderPass
@@ -32,7 +32,13 @@ public:
     VkExtent2D GetExtent() const { assert(m_swapChainExtent.width); return m_swapChainExtent; }
 	VkFormat GetFormat() const { assert(m_swapChainImageFormat != VK_FORMAT_UNDEFINED);  return m_swapChainImageFormat; }
 
-	typedef std::vector<CommandBuffer*> TCommandBuffersArray;
+    struct FrameCommandBuffers
+    {
+        CommandBuffer*      m_copyCommandBuffer;
+        CommandBuffer*      m_renderCommandBuffer;
+    };
+
+	typedef std::vector<FrameCommandBuffers> TCommandBuffersArray;
 	TCommandBuffersArray& GetCommandBuffers() { return m_commandBuffers; }
 
 private:
@@ -53,7 +59,8 @@ private:
 	TCommandBuffersArray m_commandBuffers;
 	// one per MaxFramesInFlight
 	std::vector<VkSemaphore> m_vkImageAvailableSemaphore;
-	std::vector<VkSemaphore> m_vkRenderFinishedSemaphore;
+    std::vector<VkSemaphore> m_vkCopyCompletedSemaphore;
+    std::vector<VkSemaphore> m_vkRenderFinishedSemaphore;
 	std::vector<VkFence> m_vkInFlightFences;
 	// modulod by MaxFramesInFlight
 	size_t m_currentFrame;

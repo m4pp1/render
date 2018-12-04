@@ -48,36 +48,94 @@ VkResult SwapChain::Acquire(uint32_t& imageIndex)
 		&imageIndex);
 }
 
-VkResult SwapChain::Submit(uint32_t imageIndex, VkCommandBuffer vkCommandBuffer)
+VkResult SwapChain::Submit(uint32_t imageIndex)
 {
-	// semaphores
+    // reset the fence, we've already waited on this fence in Sync()
+    VkFence renderFinishedFence = m_vkInFlightFences[m_currentFrame];
+    vkResetFences(m_logicalDevice->GetDevice(), 1, &renderFinishedFence);
+
+    // semaphores
 	VkSemaphore imageAvailableSemaphore = m_vkImageAvailableSemaphore[m_currentFrame];
-	VkSemaphore renderFinishedSemaphore = m_vkRenderFinishedSemaphore[m_currentFrame];
-	VkFence renderFinishedFence = m_vkInFlightFences[m_currentFrame];
+    VkSemaphore copyCompletedSemaphore = m_vkCopyCompletedSemaphore[m_currentFrame];
+    VkSemaphore renderFinishedSemaphore = m_vkRenderFinishedSemaphore[m_currentFrame];
 
-	// queue the submit the command buffer
-	// - pre:  wait for imageAvailableSemaphore
-	// - post: signal renderFinishedSemaphore & renderFinishedFence (once command buffer execution completed)
-	VkSubmitInfo submitInfo = {};
-	submitInfo.sType = VK_STRUCTURE_TYPE_SUBMIT_INFO;
+#if 0 // legacy: single command buffer
+    {
+        VkSubmitInfo submitInfo = {};
+        submitInfo.sType = VK_STRUCTURE_TYPE_SUBMIT_INFO;
 
-	VkSemaphore waitSemaphores[] = { imageAvailableSemaphore };
-	VkPipelineStageFlags waitStages[] = { VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT };
-	submitInfo.waitSemaphoreCount = 1;
-	submitInfo.pWaitSemaphores = waitSemaphores; // semaphore to wait on before executaion
-	submitInfo.pWaitDstStageMask = waitStages;   // what specifically to wait for for this semaphore
+        // pre: wait for imageAvailableSemaphore
+        VkSemaphore waitSemaphores[] = { imageAvailableSemaphore };
+        VkPipelineStageFlags waitStages[] = { VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT };
+        submitInfo.waitSemaphoreCount = 1;
+        submitInfo.pWaitSemaphores = waitSemaphores; // semaphore to wait on before executaion
+        submitInfo.pWaitDstStageMask = waitStages;   // what specifically to wait for for this semaphore
 
-	submitInfo.commandBufferCount = 1;
-	submitInfo.pCommandBuffers = &vkCommandBuffer;
+        // main: use m_copyCommandBuffer
+        VkCommandBuffer cmdBuffer = m_commandBuffers[imageIndex].m_renderCommandBuffer->Get();
+        submitInfo.commandBufferCount = 1;
+        submitInfo.pCommandBuffers = &cmdBuffer;
 
-	submitInfo.pSignalSemaphores = &renderFinishedSemaphore;
-	submitInfo.signalSemaphoreCount = 1;
+        // post: signal copyCompletedSemaphore
+        submitInfo.pSignalSemaphores = &renderFinishedSemaphore;
+        submitInfo.signalSemaphoreCount = 1;
 
-	vkResetFences(m_logicalDevice->GetDevice(), 1, &renderFinishedFence);
+        // submit without fence signal
+        m_logicalDevice->GetQueue()->Submit(submitInfo, renderFinishedFence);
+    }
+#else // new: copy and render command buffers
+    // queue the copy command buffer
+    {
+        VkSubmitInfo submitInfo = {};
+        submitInfo.sType = VK_STRUCTURE_TYPE_SUBMIT_INFO;
 
-	m_logicalDevice->GetQueue()->Submit(
-		submitInfo,
-		renderFinishedFence);
+        // pre: wait for imageAvailableSemaphore
+        VkSemaphore waitSemaphores[] = { imageAvailableSemaphore };
+        VkPipelineStageFlags waitStages[] = { VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT };
+        submitInfo.waitSemaphoreCount = 1;
+        submitInfo.pWaitSemaphores = waitSemaphores; // semaphore to wait on before executaion
+        submitInfo.pWaitDstStageMask = waitStages;   // what specifically to wait for for this semaphore
+
+        // main: use m_copyCommandBuffer
+        VkCommandBuffer cmdBuffer = m_commandBuffers[imageIndex].m_copyCommandBuffer->Get();
+        submitInfo.commandBufferCount = 1;
+        submitInfo.pCommandBuffers = &cmdBuffer;
+
+        // post: signal copyCompletedSemaphore
+        submitInfo.pSignalSemaphores = &copyCompletedSemaphore;
+        submitInfo.signalSemaphoreCount = 1;
+
+        // submit without fence signal
+        m_logicalDevice->GetQueue()->Submit(submitInfo);
+    }
+
+    // queue the main command buffer
+    {
+        VkSubmitInfo submitInfo = {};
+        submitInfo.sType = VK_STRUCTURE_TYPE_SUBMIT_INFO;
+
+        // pre: wait for copyCompletedSemaphore
+        VkSemaphore waitSemaphores[] = { copyCompletedSemaphore };
+        VkPipelineStageFlags waitStages[] = { VK_PIPELINE_STAGE_ALL_COMMANDS_BIT }; // we just want to wait for the semaphore. is this valid?
+        submitInfo.waitSemaphoreCount = 1;
+        submitInfo.pWaitSemaphores = waitSemaphores;
+        submitInfo.pWaitDstStageMask = waitStages;
+
+        // main: use m_renderCommandBuffer
+        VkCommandBuffer cmdBuffer = m_commandBuffers[imageIndex].m_renderCommandBuffer->Get();
+        submitInfo.commandBufferCount = 1;
+        submitInfo.pCommandBuffers = &cmdBuffer;
+
+        // post: signal renderFinishedSemaphore
+        submitInfo.pSignalSemaphores = &renderFinishedSemaphore;
+        submitInfo.signalSemaphoreCount = 1;
+
+        // also signal renderFinishedFence (once command buffer execution completed)
+        m_logicalDevice->GetQueue()->Submit(
+            submitInfo,
+            renderFinishedFence);
+    }
+#endif
 
 	// queue the present
 	// - pre: wait for renderFinishedSemaphore
@@ -169,12 +227,14 @@ void SwapChain::InitSyncObjects()
 	fenceInfo.flags = VK_FENCE_CREATE_SIGNALED_BIT;
 
 	m_vkImageAvailableSemaphore.resize(MaxFramesInFlight);
+    m_vkCopyCompletedSemaphore.resize(MaxFramesInFlight);
 	m_vkRenderFinishedSemaphore.resize(MaxFramesInFlight);
 	m_vkInFlightFences.resize(MaxFramesInFlight);
 
 	for (int i = 0; i < MaxFramesInFlight; ++i)
 	{
 		VK_CHECK(vkCreateSemaphore(m_logicalDevice->GetDevice(), &semaphoreInfo, nullptr, &m_vkImageAvailableSemaphore[i]));
+        VK_CHECK(vkCreateSemaphore(m_logicalDevice->GetDevice(), &semaphoreInfo, nullptr, &m_vkCopyCompletedSemaphore[i]));
 		VK_CHECK(vkCreateSemaphore(m_logicalDevice->GetDevice(), &semaphoreInfo, nullptr, &m_vkRenderFinishedSemaphore[i]));
 		VK_CHECK(vkCreateFence(m_logicalDevice->GetDevice(), &fenceInfo, nullptr, &m_vkInFlightFences[i]));
 	}
@@ -185,7 +245,8 @@ void SwapChain::DoneSyncObjects()
 	for (int i = 0; i < MaxFramesInFlight; ++i)
 	{
 		vkDestroySemaphore(m_logicalDevice->GetDevice(), m_vkRenderFinishedSemaphore[i], nullptr);
-		vkDestroySemaphore(m_logicalDevice->GetDevice(), m_vkImageAvailableSemaphore[i], nullptr);
+        vkDestroySemaphore(m_logicalDevice->GetDevice(), m_vkCopyCompletedSemaphore[i], nullptr);
+        vkDestroySemaphore(m_logicalDevice->GetDevice(), m_vkImageAvailableSemaphore[i], nullptr);
 		vkDestroyFence(m_logicalDevice->GetDevice(), m_vkInFlightFences[i], nullptr);
 	}
 }
@@ -196,12 +257,18 @@ void SwapChain::InitCommandBuffers(CommandPool* commandPool)
 	assert(num);
 
 	m_commandBuffers.resize(num);
-	for (size_t i = 0; i < num; ++i)
-		m_commandBuffers[i] = new CommandBuffer(m_logicalDevice->GetDevice(), commandPool->Get());
+    for (size_t i = 0; i < num; ++i)
+    {
+        m_commandBuffers[i].m_copyCommandBuffer = new CommandBuffer(m_logicalDevice->GetDevice(), commandPool->Get());
+        m_commandBuffers[i].m_renderCommandBuffer = new CommandBuffer(m_logicalDevice->GetDevice(), commandPool->Get());
+    }
 }
 
 void SwapChain::DoneCommandBuffers()
 {
-	for (size_t i = 0; i < m_commandBuffers.size(); ++i)
-		delete m_commandBuffers[i];
+    for (size_t i = 0; i < m_commandBuffers.size(); ++i)
+    {
+        delete m_commandBuffers[i].m_copyCommandBuffer;
+        delete m_commandBuffers[i].m_renderCommandBuffer;
+    }
 }
