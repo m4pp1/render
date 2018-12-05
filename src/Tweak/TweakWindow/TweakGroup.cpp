@@ -81,7 +81,7 @@ TweakGroup::TweakGroup(HINSTANCE hInst, HWND hWndParent, HFONT hFont, const std:
         NULL,
         hInst,
         this);
-    assert(m_hWnd);
+    assertm(m_hWnd, "failed: GetLastError() returned %d", GetLastError());
 
     //
     int collapseWidth = 15;
