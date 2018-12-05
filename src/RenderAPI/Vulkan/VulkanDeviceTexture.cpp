@@ -16,9 +16,12 @@ Texture* Device::CreateTexture(const TextureSetup& setup, int* loadResult)
     {
         std::string filename = *iter; // nb. *copy*
 
-        const char* lastSlash = strchr(filename.c_str(), L'/');
-        if (lastSlash)
-            filename = lastSlash + 1;
+        if (setup.m_stripPath)
+        {
+            const char* lastSlash = strchr(filename.c_str(), L'/');
+            if (lastSlash)
+                filename = lastSlash + 1;
+        }
 
         unpathedFilenames.push_back(filename);
     }

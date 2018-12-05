@@ -2,8 +2,8 @@
 #include "Renderer/Landscape/LandscapeSceneObject.h"
 #include "Renderer/Landscape/Terrain.h"
 #include "Renderer/Landscape/Water.h"
-#include "Renderer/Feature/PostProcess/PostProcessStack.h"
-#include "Renderer/Feature/PostProcess/PostProcess.h"
+//#include "Renderer/Feature/PostProcess/PostProcessStack.h"
+//#include "Renderer/Feature/PostProcess/PostProcess.h"
 #include "Renderer/Mesh/UnitSphere.h"
 #include "Renderer/Scene/SceneRenderPass.h"
 #include "Renderer/View/ReflectionView.h"
@@ -22,12 +22,12 @@
 #include "System/FileSystem.h"
 
 #define USE_TERRAIN
-//#define USE_WATER
+#define USE_WATER
 #define USE_SUN
 #define USE_SKY
 //#define DEBUG_SKY
 
-LandscapeSceneObject::LandscapeSceneObject(Device* device, const char* heightMap, const char* seaMask)
+LandscapeSceneObject::LandscapeSceneObject(Device* device, const char* heightMap, const char* seaMask, WaterPostProcess* waterPostProcess)
     : SceneObject()
     , m_scale(20.0f)
     , m_heightScale(1.0f)
@@ -110,9 +110,11 @@ LandscapeSceneObject::LandscapeSceneObject(Device* device, const char* heightMap
 #ifdef USE_TERRAIN
     m_terrain = new Terrain(device, heightMap);
 #endif
-#ifdef USE_WATER
-    m_water = new Water(device, seaMask);
-#endif
+//#ifdef USE_WATER
+//    m_water = new Water(device, seaMask);
+//    waterPostProcess->SetWater(m_water);
+//#endif
+    m_water = waterPostProcess;
 
     // tweakables
     RegisterRangedFloat("Landscape.XZScale", m_scale, 0.5f, 50.0f);
@@ -142,9 +144,9 @@ LandscapeSceneObject::~LandscapeSceneObject()
 #ifdef USE_TERRAIN
     delete m_terrain;
 #endif
-#ifdef USE_WATER
-    delete m_water;
-#endif
+//#ifdef USE_WATER
+//    delete m_water;
+//#endif
 }
 
 void LandscapeSceneObject::Update(const float dt, const DirectX::XMFLOAT3& globalLightVector)
@@ -161,7 +163,7 @@ void LandscapeSceneObject::Update(const float dt, const DirectX::XMFLOAT3& globa
         DirectX::XMLoadFloat3(&DirectX::XMFLOAT3(+xzHalf, +yHalf, +xzHalf)));
 
 #ifdef USE_WATER
-    m_water->Update(dt);
+    m_water->LandscapeUpdate(Device::Get(), dt, m_matrix);
 #endif
 
     DirectX::XMFLOAT3 pos(globalLightVector);
@@ -249,9 +251,10 @@ void LandscapeSceneObject::RenderTerrain(Device* device, bool seaClip) const
 
 void LandscapeSceneObject::RenderWater(Device* device) const
 {
-#ifdef USE_WATER
-    m_water->Render(device, m_matrix, device->GetTransparentPassTarget());
-#endif
+// water is now rendered via pass system
+//#ifdef USE_WATER
+//    m_water->Render(device, m_matrix, device->GetTransparentPassTarget());
+//#endif
 }
 
 void LandscapeSceneObject::RebuildConstantBuffers()
@@ -271,7 +274,7 @@ void LandscapeSceneObject::RebuildConstantBuffers()
 void LandscapeSceneObject::RebuildAllShaders(Device* device)
 {
     m_terrain->RebuildAllShaders(device);
-    m_water->RebuildAllShaders(device);
+    //m_water->RebuildAllShaders(device);
 }
 
 float LandscapeSceneObject::GetSeaLevel() const

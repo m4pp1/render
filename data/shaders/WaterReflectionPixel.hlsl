@@ -1,14 +1,15 @@
 #include "WaterCommon.hlsli"
+#include "VulkanBindings.hlsl"
 
-cbuffer cbData : register(b4)
+VK_BINDING(MaterialDescriptorSetBinding_FirstFragMaterialUniformBuffer + 4, DescriptorSet_Material) cbuffer cbData : register(b4)
 {
     float       g_reflectScale;
     float       g_fresnelBias;
     float       g_fresnelPower;
 };
 
-Texture2D    g_reflectionTexture : register(t0);
-SamplerState g_reflectionSampler : register(s0);
+VK_BINDING(MaterialDescriptorSetBinding_FirstFragMaterialSlotTexture + 0, DescriptorSet_Material)   Texture2D    g_reflectionTexture : register(t0);
+VK_BINDING(MaterialDescriptorSetBinding_FirstFragMaterialSlotTexture + 0, DescriptorSet_Material)   SamplerState g_reflectionSampler : register(s0);
 
 half Fresnel(half NdotL, half fresnelBias, half fresnelPow)
 {

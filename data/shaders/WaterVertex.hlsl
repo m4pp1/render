@@ -1,16 +1,15 @@
+#include "VulkanBindings.hlsl"
+#include "VulkanSemantics.hlsl"
+#include "MatrixCommon.hlsl"
 #include "WaterCommon.hlsli"
 
-cbuffer cbPerObjectGeneric : register(b1)
-{
-    matrix        g_mWorldViewProjection    : packoffset(c0);
-    matrix        g_mWorld                  : packoffset(c4); // previous is matrix, so c offset is 4 (floats)
-    matrix        g_mWorldView              : packoffset(c8);
-};
+//#define STRIPPED_DOWN
 
 static const int NumWaterLayer = 2;
 
-cbuffer cbData : register(b4)
+VK_BINDING(MaterialDescriptorSetBinding_FirstVertMaterialUniformBuffer + 4, DescriptorSet_Material) cbuffer cbData : register(b4)
 {
+    matrix      g_reflectionMatrix;         // moved from cbReflection
     float4      g_waterVars[NumWaterLayer]; // any array is padded as if it's a float4, so we might as well use float4
 
     float       g_seaLevel;
@@ -22,25 +21,30 @@ cbuffer cbData : register(b4)
     float       g_waterNormalY;
 };
 
-cbuffer cbReflection : register(b5) // VertexConstantBufferID_Reflection
-{
-    matrix      g_reflectionMatrix;
-}
+//cbuffer cbReflection : register(b5) // VertexConstantBufferID_Reflection
+//{
+//}
 
 struct VertexIn
 {
-    float3      pos     : POSITION;
-    float2      uv      : TEXCOORD0;
+    VK_LOCATION(EVulkanLayout_Position)     float3      pos     : POSITION;
+    VK_LOCATION(EVulkanLayout_TexCoord0)    float2      uv      : TEXCOORD0;
 };
 
-Texture2D    g_roughnessTexture : register(t0);
-SamplerState g_roughnessSampler : register(s0);
+#ifdef STRIPPED_DOWN
+#else
+VK_BINDING(MaterialDescriptorSetBinding_FirstVertMaterialSlotTexture + 0, DescriptorSet_Material)   Texture2D    g_roughnessTexture : register(t0);
+VK_BINDING(MaterialDescriptorSetBinding_FirstVertMaterialSlotTexture + 0, DescriptorSet_Material)   SamplerState g_roughnessSampler : register(s0);
 
-Texture2D    g_waterTexture : register(t1);
-SamplerState g_waterSampler : register(s1);
+VK_BINDING(MaterialDescriptorSetBinding_FirstVertMaterialSlotTexture + 1, DescriptorSet_Material)   Texture2D    g_waterTexture : register(t1);
+VK_BINDING(MaterialDescriptorSetBinding_FirstVertMaterialSlotTexture + 1, DescriptorSet_Material)   SamplerState g_waterSampler : register(s1);
+#endif
 
 float3 SampleLayer(float2 uv)
 {
+#ifdef STRIPPED_DOWN
+    return float3(0, 1, 0);
+#else
     float3 texNormal = g_waterTexture.SampleLevel(g_waterSampler, uv, 0).rgb;
 #ifdef NORMAL_TEXTURE_ALREADY_X2BIASED
 #else
@@ -53,10 +57,14 @@ float3 SampleLayer(float2 uv)
     normal.z = texNormal.g;
 
     return normal;
+#endif
 }
 
 float3 Sample(float2 baseUV)
 {
+#ifdef STRIPPED_DOWN
+    return float3(0, 1, 0);
+#else
     float3 normal = float3(0, 0, 0);
     float roughness = saturate(g_roughnessTexture.SampleLevel(g_roughnessSampler, baseUV, 0).r +g_roughnessBoost);
 
@@ -76,11 +84,15 @@ float3 Sample(float2 baseUV)
     normal = normalize(normal);
 
     return normal;
+#endif
 }
 
 WaterVertexToPixel main( VertexIn input )
 {
     WaterVertexToPixel output;
+
+    MatrixData matrixData;
+    FillMatrixData(matrixData);
 
     // position for wave
     float2 uv = input.uv;
@@ -90,20 +102,24 @@ WaterVertexToPixel main( VertexIn input )
     pos.y = g_seaLevel;
     pos.y += (1.0f - normal.y) * g_amplitude;
 
-    output.pos = mul(pos, g_mWorldViewProjection);
-    output.posView = mul(pos, g_mWorldView);
+    output.pos = mul(pos, matrixData.modelViewProj);
+    output.posView = mul(pos, matrixData.modelView);
 
     //
     output.reflPosView = mul(pos, g_reflectionMatrix);
 
     //
-    output.normal = mul(normal, (float3x3)g_mWorldView);
+    output.normal = mul(normal, (float3x3)matrixData.modelView);
 
     // uv
     output.uv = input.uv * g_tiling;
 
     // inland
+#ifdef STRIPPED_DOWN
+    output.inland = 0.0f;
+#else
     output.inland = 1.0f - g_roughnessTexture.SampleLevel(g_roughnessSampler, input.uv, 0).r;
+#endif
 
     //
     return output;

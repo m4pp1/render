@@ -59,6 +59,7 @@ public:
         const char*                 m_name;
         std::vector<const char*>    m_inputs;
         std::vector<const char*>    m_outputs;
+        //std::vector<const char*>    m_vertInputs;
         int                         m_renderCallbackID;  // if !=0, we'll callback Render() with this id instead of running the below shader
         const char*                 m_vertShaderName;
         const char*                 m_fragShaderName;

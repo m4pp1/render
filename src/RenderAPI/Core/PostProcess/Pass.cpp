@@ -12,7 +12,7 @@
 
 struct Vertex
 {
-    DirectX::XMFLOAT2 pos;
+    DirectX::XMFLOAT3 pos;
     DirectX::XMFLOAT2 uv;
 };
 
@@ -21,10 +21,10 @@ Vertex s_quadVertexBuffer[NumVertex] =
 {
     //  position    m_texCoord (nb. v was flipped in FullScreenEffect, i've unflipped it here, because vulkan is upside-down)
 #ifdef VULKAN
-    { { -1, -1 },{ 0, 0 } },
-    { { -1,  1 },{ 0, 1 } },
-    { {  1, -1 },{ 1, 0 } },
-    { {  1,  1 },{ 1, 1 } },
+    { { -1, -1, 0 },{ 0, 0 } },
+    { { -1,  1, 0 },{ 0, 1 } },
+    { {  1, -1, 0 },{ 1, 0 } },
+    { {  1,  1, 0 },{ 1, 1 } },
 #else
     { { -1, -1 },{ 0, 1 } },
     { { -1,  1 },{ 0, 0 } },
@@ -50,12 +50,12 @@ Pass::Pass(const PostProcess::PassSetup& passSetup)
 
 void Pass::Attach(Device* device)
 {
-    if (m_flags & (Flag_IsMainPass | Flag_IsCallbackPass))
+    if (m_flags & Flag_IsMainPass)
     {
         m_vertUniformData = nullptr;
         m_fragUniformData = nullptr;
     }
-    else
+    else if ( !(m_flags & Flag_IsCallbackPass) || m_vertShaderName )
     {
         // shaders
 
@@ -68,7 +68,7 @@ void Pass::Attach(Device* device)
         // vertex layout
 
         VertexLayoutSetup layoutSetup;
-        layoutSetup.Add(VertexLayoutSetup::Semantic_Position, 0, VertexLayoutSetup::Format_Float2);
+        layoutSetup.Add(VertexLayoutSetup::Semantic_Position, 0, VertexLayoutSetup::Format_Float3); // we actually only use Float2, but this is suitable for water
         layoutSetup.Add(VertexLayoutSetup::Semantic_TexCoord, 0, VertexLayoutSetup::Format_Float2);
         std::shared_ptr<VertexLayout> vertexLayout = std::unique_ptr<VertexLayout>(device->CreateLayout(layoutSetup, vertShaderCode.get()));
 
@@ -76,7 +76,7 @@ void Pass::Attach(Device* device)
 
         struct Vertex
         {
-            DirectX::XMFLOAT2 pos;
+            DirectX::XMFLOAT3 pos; // as above
             DirectX::XMFLOAT2 uv;
         };
 
@@ -92,7 +92,8 @@ void Pass::Attach(Device* device)
             vertexLayout,
             DeviceTopology_TriStrip);
 #ifdef VULKAN
-        pipelineStateSetup.m_rasterization.m_cullMode = CullMode_Front; // my geometry is backfacing
+        if ((m_flags & Flag_IsCallbackPass) == false) // external geometry is likely ok (or doesn't use this code)
+            pipelineStateSetup.m_rasterization.m_cullMode = CullMode_Front; // my geometry is backfacing
 #endif
         switch (m_blendMode)
         {
@@ -131,6 +132,17 @@ void Pass::Attach(Device* device)
                 matSetup.SetTexture(ShaderType_Frag, texSetup);
             }
 
+            if (m_name == "refract-water" || m_name == "reflect-water")
+            {
+                MaterialTextureSetup roughnessTexSetup(0);
+                roughnessTexSetup.Init("terrain/seamask-blur.tga");
+                matSetup.SetTexture(ShaderType_Vert, roughnessTexSetup);
+
+                MaterialTextureSetup heightmapTexSetup(1);
+                heightmapTexSetup.Init("terrain/water 0340normal.png");
+                matSetup.SetTexture(ShaderType_Vert, heightmapTexSetup);
+            }
+
             if (m_vertUniformData)
                 matSetup.AddConstantBuffer(MaterialUniformSlot_Effect, ShaderType_Vert, m_vertUniformData->m_data, m_vertUniformData->m_numBytes);
 
@@ -145,6 +157,9 @@ void Pass::Attach(Device* device)
 
     RenderPassSetup renderPassSetup(m_name.c_str());
     renderPassSetup.m_depthStencil = m_depthStencil;
+
+    if (m_flags & Flag_IsMainPass) // TODO: bit hacky, but will do for now
+        renderPassSetup.m_clearDepthStencil = true;
 
     for (const AttachmentRef& attachmentRef : m_outputs)
     {
@@ -229,6 +244,13 @@ void Pass::Render(Device* device)
 {
     if (m_flags & Flag_IsCallbackPass)
     {
+        if (m_pipeline)
+        {
+            device->SetPipelineState(m_pipeline);
+            // is it ok NOT to set a vertex buffer at this point?
+            device->SetMaterial(m_material);
+        }
+
         m_postProcess->Render(device, m_postProcessPassID);
     }
     else

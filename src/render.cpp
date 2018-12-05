@@ -23,6 +23,7 @@
 #include "RenderAPI/Core/Light/Light.h"
 #include "Renderer/Resources/Resources.h"
 #include "Renderer/Landscape/LandscapeSceneObject.h"
+#include "Renderer/Landscape/Water.h"
 #include "RenderAPI/Base/Texture/Texture.h"
 #include "Renderer/Feature/DeferredLighting.h"
 #include "Renderer/View/View.h"
@@ -583,7 +584,12 @@ redo:
         SceneRenderPostProcess* mainSceneRenderPass = new SceneRenderPostProcess("mainScene");
         mainScenePassChain.Setup_AddPostProcess(mainSceneRenderPass);
 
-        mainScenePassChain.Setup_AddPostProcess(new BloomPostProcess);
+#ifdef TERRAIN_TEST
+        WaterPostProcess* waterPostProcess = new WaterPostProcess(&device);
+        mainScenePassChain.Setup_AddPostProcess(waterPostProcess);
+#endif
+
+        //mainScenePassChain.Setup_AddPostProcess(new BloomPostProcess);
         mainScenePassChain.Setup_AddPostProcess(new DebugPostProcess);
         mainScenePassChain.Setup_AddPostProcess(new CopyPostProcess); // TODO: can we remove this?
 
@@ -605,7 +611,7 @@ redo:
 #if defined(SKINANDBONES_REF_TEST)
         SceneObject* obj = scene.Import("models\\box.ms3d"); g_cameraZoom = 20.0f;
 #elif defined(TERRAIN_TEST)
-        LandscapeSceneObject* landscapeSceneObject = new LandscapeSceneObject(&device, "0011-emergent-landscapes-blur.jpg", "seamask-blur.tga");
+        LandscapeSceneObject* landscapeSceneObject = new LandscapeSceneObject(&device, "0011-emergent-landscapes-blur.jpg", "seamask-blur.tga", waterPostProcess);
         ReflectionView reflectionView(&device, lightingConfig);
 
         scene.AddObject(landscapeSceneObject);

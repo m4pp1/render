@@ -1,35 +1,52 @@
 #include "stdafx.h"
 #pragma once
 
+#include "RenderAPI/Core/PostProcess/PostProcess.h" // temp?
 #include "Tweak/TweakClass.h"
 
 class Device;
 class Camera;
 class Texture;
 class TextureSampler;
-class VertexShader;
-class PixelShader;
+//class VertexShader;
+//class PixelShader;
 class VertexBuffer;
 class IndexBuffer;
-class ConstantBuffer;
+//class ConstantBuffer;
 class RasteriserState;
-class BlendState;
+//class BlendState;
 class ShaderCodeSetup;
+class PipelineState;
+class Material;
 
-class Water : public TweakClass
+class WaterPostProcess : public PostProcess
 {
 public:
-    Water(Device* device, const char* seaMask);
-    ~Water();
+    WaterPostProcess(Device* device);
+    ~WaterPostProcess();
 
-	void Update(const float dt);
-	void Render(Device* device, const DirectX::XMMATRIX& matrix, Texture* target) const;
-
-    void RebuildAllShaders(Device* device);
-
+	void LandscapeUpdate(Device* device, const float dt, const DirectX::XMMATRIX& landscapeMatrix);
     float GetSeaLevel() const;
 
+protected:
+    // PostProcess interface
+    void GatherPassSetups(const TemplateData& templateData, std::vector<PassSetup>& passSetups);
+    void Render(Device* device, const int callbackID);
+
+    enum PassID
+    {
+        PassID_Refraction,
+        PassID_Reflection,
+    };
+
+    UniformData m_VertUB;
+    UniformData m_refractionFragUB;
+    UniformData m_reflectionFragUB;
+
 private:
+    void RenderRefraction(Device* device) const;
+    void RenderReflection(Device* device) const;
+
     struct Vertex
     {
         DirectX::XMFLOAT3   m_pos;
@@ -40,6 +57,7 @@ private:
 
     struct VertexCB
     {
+        DirectX::XMMATRIX   m_reflectionMatrix;         // moved from ReflectionVertexCB
         DirectX::XMFLOAT4   m_waterVars[NumWaterLayer];
 
         float               m_seaLevel;
@@ -70,34 +88,37 @@ private:
         float               m_fresnelPower;
     };
 
-    struct ReflectionVertexCB
-    {
-        DirectX::XMMATRIX   m_reflectionMatrix;
-    };
+    //struct ReflectionVertexCB
+    //{
+    //};
 
 private:
     void            AddLightingDefines(ShaderCodeSetup& setup);
 
     static int m_subDiv;
 
-    Texture*        m_roughnessTexture;
-    Texture*        m_linearDepth;
-    Texture*        m_waterTexture;
-    Texture*        m_waterNormal;
-    Texture*        m_backgroundTexture;
-    TextureSampler* m_sampler;
+    //Texture*        m_roughnessTexture;
+    //Texture*        m_linearDepth;
+    //Texture*        m_waterTexture;
+    //Texture*        m_waterNormal;
+    //Texture*        m_backgroundTexture;
+    //TextureSampler* m_sampler;
     
-    VertexShader*   m_vertexShader;
-    PixelShader*    m_refractionPixelShader;
-    PixelShader*    m_reflectionPixelShader;
+    //VertexShader*   m_vertexShader;
+    //PixelShader*    m_refractionPixelShader;
+    //PixelShader*    m_reflectionPixelShader;
+    //PipelineState*  m_refractionPipeline;
+    //PipelineState*  m_reflectionPipeline;
 
     VertexBuffer*	m_vertexBuffer;
     IndexBuffer*    m_indexBuffer;
 
-    ConstantBuffer* m_vertexReflectionConstantBuffer;
-    ConstantBuffer* m_vertexConstantBuffer;
-    ConstantBuffer* m_refractionPixelConstantBuffer;
-    ConstantBuffer* m_reflectionPixelConstantBuffer;
+    //ConstantBuffer* m_vertexReflectionConstantBuffer;
+    //ConstantBuffer* m_vertexConstantBuffer;
+    //ConstantBuffer* m_refractionPixelConstantBuffer;
+    //ConstantBuffer* m_reflectionPixelConstantBuffer;
+    //Material*       m_reflectionMaterial;
+    //Material*       m_refractionMaterial;
 
     size_t          m_numVertices;
     size_t          m_numIndices;
@@ -106,6 +127,8 @@ private:
     RefractionPixelCB         m_refractionPixelCBCopy;
     ReflectionPixelCB         m_reflectionPixelCBCopy;
 
-    RasteriserState*m_rasteriserState;
-    BlendState*     m_reflectionBlendState;
+    //RasteriserState*m_rasteriserState;
+    //BlendState*     m_reflectionBlendState;
+
+    DirectX::XMMATRIX m_landscapeMatrix;
 };

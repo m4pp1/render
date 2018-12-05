@@ -54,6 +54,7 @@ struct RenderPassSetup
     RenderPassSetup(const char* name)
         : m_name(name)
         , m_depthStencil(nullptr)
+        , m_clearDepthStencil(false)
     {
     }
 
@@ -83,6 +84,7 @@ struct RenderPassSetup
     std::vector<Input>          m_inputs;
     std::vector<Output>         m_outputs;
     Texture*                    m_depthStencil; // TODO: depth stencil should probably be an output, but transition rules would differ and we don't need a chain
+    bool                        m_clearDepthStencil; // needs fleshing out into LoadOp, StoreOp
 };
 
 class RenderPass
