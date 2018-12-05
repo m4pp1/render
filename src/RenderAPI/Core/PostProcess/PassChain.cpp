@@ -3,27 +3,6 @@
 #include "RenderAPI/Base/Texture/Texture.h"
 #include "RenderAPI/Device.h"
 
-class DummyPostProcess : public PostProcess
-{
-public:
-    DummyPostProcess()
-        : PostProcess("Main")
-    {
-    }
-
-protected:
-    void GatherPassSetups(const TemplateData& templateData, std::vector<PassSetup>& passSetups)
-    {
-        PostProcess::PassSetup mainPassSetup(templateData, "render");
-        mainPassSetup.m_outputs.push_back("scene_colour");
-        mainPassSetup.m_isResult = true;
-        mainPassSetup.m_isMainPass = true;
-        mainPassSetup.m_useDepthStencil = true;
-        mainPassSetup.m_writesAllPixels = false; // unless we have a working skybox, can't guarantee we write all pixels
-        passSetups.push_back(mainPassSetup);
-    }
-};
-
 std::vector<PassChain*> PassChain::s_allPassChains;
 
 PassChain::PassChain(const ResourceName& name, const bool isMain)
@@ -31,8 +10,6 @@ PassChain::PassChain(const ResourceName& name, const bool isMain)
     , m_isMain(isMain)
     , m_attached(false)
 {
-    Setup_AddPostProcess(new DummyPostProcess);
-
     s_allPassChains.push_back(this);
 }
 
@@ -373,16 +350,11 @@ void PassChain::Begin(Device* device)
     assert(m_attached);
 
     device->PushDebugEvent(m_name.c_str());
-
-    m_passes[0]->Begin(device);
 }
 
 void PassChain::PostProcessAndEnd(Device* device)
 {
-    // End() first, assumption being that no PostProces can work from the main render pass (which is incorrect)
-    m_passes[0]->End(device);
-
-    for (size_t passIndex = 1; passIndex < m_passes.size(); ++passIndex)
+    for (size_t passIndex = 0; passIndex < m_passes.size(); ++passIndex)
     {
         Pass* pass = m_passes[passIndex];
 

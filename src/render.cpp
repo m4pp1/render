@@ -438,6 +438,51 @@ protected:
     UniformData m_blurFragUB[num_BlurPass];
 };
 
+class SceneRenderPostProcess : public PostProcess
+{
+public:
+    SceneRenderPostProcess(const char* sceneName)
+        : PostProcess(sceneName)
+    {
+    }
+
+    // there's really no need for all of these to be dynamic, 
+    // but since viewLighting is i figured they all might as well be
+    // likely most of this can be const'ed
+    void Configure(View* view, Camera* camera, Scene* scene, ViewLighting* viewLighting)
+    {
+        m_view = view;
+        m_camera = camera;
+        m_scene = scene;
+        m_viewLighting = viewLighting;
+    }
+
+protected:
+    void GatherPassSetups(const TemplateData& templateData, std::vector<PassSetup>& passSetups)
+    {
+        const char* sceneName = GetName();
+        PostProcess::PassSetup mainPassSetup(templateData, sceneName);
+        mainPassSetup.m_outputs.push_back(sceneName);
+        mainPassSetup.m_renderCallbackID = 0;
+        mainPassSetup.m_isResult = true;
+        mainPassSetup.m_isMainPass = true;
+        mainPassSetup.m_useDepthStencil = true;
+        mainPassSetup.m_writesAllPixels = false; // unless we have a working skybox, can't guarantee we write all pixels
+        passSetups.push_back(mainPassSetup);
+    }
+
+    void Render(Device* device, const int callbackID)
+    {
+        m_view->Render(device, m_camera, *m_scene, *m_viewLighting);
+    }
+
+private:
+    View* m_view;
+    Camera* m_camera;
+    Scene* m_scene;
+    ViewLighting* m_viewLighting;
+};
+
 class DebugPostProcess : public PostProcess
 {
 public:
@@ -459,10 +504,10 @@ protected:
 
     void Render(Device* device, const int callbackID)
     {
-#if 0
+        #if 0
         DirectX::XMMATRIX matrix = DirectX::XMMatrixTranslationFromVector(sceneCentre);
         Locators::Queue(matrix);
-#endif
+        #endif
 
         //Sphere::Queue(sceneCentre, 20.0f, true); // test sphere
 
@@ -530,9 +575,14 @@ redo:
     Device device(hWnd, DisplayW, DisplayH, lightingConfig); // additional scope block to ensure device is destructed last
     {
         PassChain mainScenePassChain(ResourceName("main"), true);
+
 #ifdef TERRAIN_TEST
-        PassChain reflectionPassChain(ResourceName("reflection"), false);
+        SceneRenderPostProcess* reflectionSceneRenderPass = new SceneRenderPostProcess("reflectionScene");
+        mainScenePassChain.Setup_AddPostProcess(reflectionSceneRenderPass);
 #endif
+        SceneRenderPostProcess* mainSceneRenderPass = new SceneRenderPostProcess("mainScene");
+        mainScenePassChain.Setup_AddPostProcess(mainSceneRenderPass);
+
         mainScenePassChain.Setup_AddPostProcess(new BloomPostProcess);
         mainScenePassChain.Setup_AddPostProcess(new DebugPostProcess);
         mainScenePassChain.Setup_AddPostProcess(new CopyPostProcess); // TODO: can we remove this?
@@ -766,10 +816,10 @@ redo:
 			device.BeginFrame();
 
             #ifdef TERRAIN_TEST
-            reflectionPassChain.Begin(&device);
-            reflectionView.Render(&device, &camera, scene, viewLighting);
-            reflectionPassChain.PostProcessAndEnd(&device);
+            reflectionSceneRenderPass->Configure(&reflectionView, &camera, &scene, &viewLighting);
             #endif
+
+            mainSceneRenderPass->Configure(&mainView, &camera, &scene, &viewLighting);
 
             // we need a Pass, but if we wrap the pass inside the View
             // - you're forced to use Views, which wasn't the design i wanted
@@ -777,7 +827,7 @@ redo:
             mainScenePassChain.UpdateUniformBuffers(&device);
             mainScenePassChain.Begin(&device);
             {
-                mainView.Render(&device, &camera, scene, viewLighting);
+                //mainView.Render(&device, &camera, scene, viewLighting);
 
                 // debug rendering moved to DebugPostProcess
             }

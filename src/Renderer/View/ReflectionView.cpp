@@ -97,7 +97,7 @@ void ReflectionView::Water_GetVars(DirectX::XMMATRIX& landscapeMatrix, Camera** 
         *reflectionTexture = g_ReflectionView->m_blurRenderTarget;
 }
 
-void ReflectionView::Render(Device* device, Camera* defaultCamera, Scene& scene, ViewLighting& viewLighting)
+void ReflectionView::Render(Device* device, Camera* defaultCamera, Scene& scene, const ViewLighting& viewLighting)
 {
     ScopedDebugEvent scope(device, "ReflectionView"); // preferable to calling SetName(), which would mean the 'AA' isn't wrapped
 

@@ -8,7 +8,7 @@ class LightingConfig;
 class PostProcess;
 class RenderPass;
 
-class ReflectionView : View
+class ReflectionView : public View
 {
 public:
     ReflectionView(Device* device, const LightingConfig& lightingConfig);
@@ -18,7 +18,7 @@ public:
     static void Water_GetVars(DirectX::XMMATRIX& landscapeMatrix, Camera** cameraPtr, Texture** reflectionTexture);
     static int RenderTargetFormat; // DeviceRenderTargetFormat
 
-    virtual void Render(Device* device, Camera* defaultCamera, Scene& scene, ViewLighting& viewLighting);
+    virtual void Render(Device* device, Camera* defaultCamera, Scene& scene, const ViewLighting& viewLighting);
 
 private:
     void UpdateCamera(Camera* defaultCamera);
