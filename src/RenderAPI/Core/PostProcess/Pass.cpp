@@ -80,7 +80,9 @@ void Pass::Attach(Device* device)
             DirectX::XMFLOAT2 uv;
         };
 
-        m_vertexBuffer = device->CreateVertexBuffer(ResourceName("ppVB"), &s_quadVertexBuffer, (UINT)sizeof(Vertex), (UINT)NumVertex, vertexLayout.get(), false);
+        char vbName[256];
+        sprintf_s(vbName, "%s-vb", m_name.c_str());
+        m_vertexBuffer = device->CreateVertexBuffer(ResourceName(vbName), &s_quadVertexBuffer, (UINT)sizeof(Vertex), (UINT)NumVertex, vertexLayout.get(), false);
 
         // pipeline
 
@@ -100,7 +102,9 @@ void Pass::Attach(Device* device)
         default:                assert(false); break;
         }
 
-        m_pipeline = device->CreatePipelineState(ResourceName("ppPipe"), pipelineStateSetup);
+        char pipeName[256];
+        sprintf_s(pipeName, "%s-pipe", m_name.c_str());
+        m_pipeline = device->CreatePipelineState(ResourceName(pipeName), pipelineStateSetup);
 
         // copy uniform pointer
 

@@ -26,7 +26,7 @@ ChromaticShift::ChromaticShift(Device* device)
     TextureSamplerSetup samplerSetup;
     samplerSetup.m_uAddressing = TextureSamplerSetup::Addressing_Clamp;
     samplerSetup.m_vAddressing = TextureSamplerSetup::Addressing_Clamp;
-    m_textureSampler = device->CreateTextureSampler(samplerSetup); // TODO: bad sampler? should we have a point sampler instead?
+    m_textureSampler = device->CreateTextureSampler(samplerSetup, 1); // TODO: bad sampler? should we have a point sampler instead?
 
 #ifdef TEST_IMAGE
     m_testImage = TextureManager::Load("grid.gif", false);

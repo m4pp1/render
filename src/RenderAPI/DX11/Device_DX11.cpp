@@ -1288,7 +1288,7 @@ void Device::PopulateDesc(ID3D11Resource* resource, D3D11_TEXTURE2D_DESC& desc)
     texture2D->Release();
 }
 
-TextureSampler* Device::CreateTextureSampler(const class TextureSamplerSetup& samplerSetup)
+TextureSampler* Device::CreateTextureSampler(const class TextureSamplerSetup& samplerSetup, const size_t mipLevels)
 {
     return DX11TextureSampler::Create(m_device, samplerSetup);
 }

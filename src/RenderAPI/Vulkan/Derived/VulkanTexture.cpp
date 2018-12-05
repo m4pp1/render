@@ -6,8 +6,8 @@
 
 //#define FORCE_FLOAT_TEXTURES
 
-VulkanTexture::VulkanTexture(const std::string& name, UINT width, UINT height, Type type)
-    : Texture(name, width, height, type)
+VulkanTexture::VulkanTexture(const std::string& name, UINT width, UINT height, UINT mipLevels, Type type)
+    : Texture(name, width, height, mipLevels, type)
     , m_renderTargetFormat(num_DeviceRenderTargetFormat)
     , m_targetsSwapChain(false)
 {
@@ -48,7 +48,7 @@ void VulkanTexture::Create(int layerCount, VkImageAspectFlags aspectMask, bool i
         else
         {
             ImageView imageView;
-            imageView.Init(gVulkan.GetVkDevice(), image.m_vkImage, vkImageViewType, image.m_format, aspectMask, layerCount);
+            imageView.Init(gVulkan.GetVkDevice(), image.m_vkImage, vkImageViewType, image.m_format, aspectMask, layerCount, image.m_mipLevels);
             m_imageViews.push_back(imageView);
         }
     }
@@ -67,6 +67,7 @@ void VulkanTexture::CreateRenderTarget(const unsigned int width, const unsigned 
         image.Init(
             &gVulkan.m_logicalDevice,
             width, height, 1,
+            1,
 #ifdef FORCE_FLOAT_TEXTURES
             VK_FORMAT_R32G32B32A32_SFLOAT,
 #elif defined(USE_SRGB)
@@ -104,7 +105,8 @@ void VulkanTexture::CreateDepthBuffer(const unsigned int width, const unsigned i
 
         image.TransitionImageLayout(
             cmdBlock.Get(),
-            1, Image::sDepthFormat,
+            1, 1,
+            Image::sDepthFormat,
             VK_IMAGE_LAYOUT_UNDEFINED, VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL,
             aspectFlags);
     }
@@ -130,7 +132,7 @@ void VulkanTexture::CreateBackBufferRenderTarget(const SwapChain& swapChain)
     {
         m_images[swapIndex].m_vkImage = swapIndexData[swapIndex].m_vkSwapChainImage;
         m_images[swapIndex].m_format = swapChain.GetFormat();
-        m_imageViews[swapIndex].Init(logicalDevice, m_images[swapIndex].m_vkImage, VK_IMAGE_VIEW_TYPE_2D, swapChain.GetFormat(), VK_IMAGE_ASPECT_COLOR_BIT, 1);
+        m_imageViews[swapIndex].Init(logicalDevice, m_images[swapIndex].m_vkImage, VK_IMAGE_VIEW_TYPE_2D, swapChain.GetFormat(), VK_IMAGE_ASPECT_COLOR_BIT, 1, 1);
     }
 }
 
@@ -156,10 +158,20 @@ VulkanTexture::~VulkanTexture()
 void VulkanTexture::UpdateName()
 {
     for (Image& image : m_images)
-        gVulkan.SetObjectName(VK_DEBUG_REPORT_OBJECT_TYPE_IMAGE_EXT, (uint64_t)image.m_vkImage, m_name.c_str());
+    {
+        char name[256];
+        sprintf_s(name, "%s-image", m_name.c_str());
+
+        gVulkan.SetObjectName(VK_DEBUG_REPORT_OBJECT_TYPE_IMAGE_EXT, (uint64_t)image.m_vkImage, name);
+    }
 
     for (ImageView& imageView : m_imageViews)
-        gVulkan.SetObjectName(VK_DEBUG_REPORT_OBJECT_TYPE_IMAGE_VIEW_EXT, (uint64_t)imageView.m_vkImageView, m_name.c_str());
+    {
+        char name[256];
+        sprintf_s(name, "%s-imageView", m_name.c_str());
+
+        gVulkan.SetObjectName(VK_DEBUG_REPORT_OBJECT_TYPE_IMAGE_VIEW_EXT, (uint64_t)imageView.m_vkImageView, name);
+    }
 }
 
 // - if this is being done frequently, you may want to cache the staging buffer
@@ -187,6 +199,7 @@ void* VulkanTexture::MapRead(LogicalDevice* logicalDevice, CommandBuffer* comman
         image.TransitionImageLayout(
             cmdBlock.Get(),
             image.m_layers,
+            image.m_mipLevels,
             image.m_format,
             srcLayout, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL,
             VK_IMAGE_ASPECT_COLOR_BIT);
@@ -224,6 +237,7 @@ void* VulkanTexture::MapRead(LogicalDevice* logicalDevice, CommandBuffer* comman
         image.TransitionImageLayout(
             cmdBlock.Get(),
             image.m_layers,
+            image.m_mipLevels,
             image.m_format,
             VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,
             VK_IMAGE_ASPECT_COLOR_BIT);
@@ -264,6 +278,7 @@ void VulkanTexture::Copy(VulkanTexture* deviceSrcTexture, VulkanTexture* deviceD
             dstImage.TransitionImageLayout(
                 cmdBlock.Get(),
                 dstImage.m_layers,
+                dstImage.m_mipLevels,
                 dstImage.m_format,
                 VK_IMAGE_LAYOUT_UNDEFINED, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
                 VK_IMAGE_ASPECT_COLOR_BIT);
@@ -272,6 +287,7 @@ void VulkanTexture::Copy(VulkanTexture* deviceSrcTexture, VulkanTexture* deviceD
             srcImage.TransitionImageLayout(
                 cmdBlock.Get(),
                 srcImage.m_layers,
+                srcImage.m_mipLevels,
                 srcImage.m_format,
                 VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,
                 VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL,
@@ -294,6 +310,7 @@ void VulkanTexture::Copy(VulkanTexture* deviceSrcTexture, VulkanTexture* deviceD
             srcImage.TransitionImageLayout(
                 cmdBlock.Get(),
                 1,
+                srcImage.m_mipLevels,
                 srcImage.m_format,
                 VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL,
                 VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,

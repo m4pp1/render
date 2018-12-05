@@ -19,7 +19,7 @@ AntiAlias::AntiAlias(Device* device, Texture* normals, const char* tweakPrefix)
     RebuildPixelConstantBuffer();
 
     TextureSamplerSetup samplerSetup;
-    m_antiAliasTextureSampler = device->CreateTextureSampler(samplerSetup); // TODO: bad sampler? should we have a point sampler instead?
+    m_antiAliasTextureSampler = device->CreateTextureSampler(samplerSetup, 1); // TODO: bad sampler? should we have a point sampler instead?
 
     RegisterRangedFloat( (std::string(tweakPrefix) + ".AntiAlias.offsetScale").c_str(), m_offsetScale, 0.01f, 1.0f);
     RegisterRangedFloat( (std::string(tweakPrefix) + ".AntiAlias.extraBlur").c_str(), m_extraBlur, 0.0f, 2.0f);

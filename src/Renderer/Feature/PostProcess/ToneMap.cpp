@@ -171,7 +171,7 @@ ToneMap::ToneMap(Device* device)
     TextureSamplerSetup samplerSetup;
     samplerSetup.m_uAddressing = TextureSamplerSetup::Addressing_Clamp;
     samplerSetup.m_vAddressing = TextureSamplerSetup::Addressing_Clamp;
-    m_textureSampler = device->CreateTextureSampler(samplerSetup);
+    m_textureSampler = device->CreateTextureSampler(samplerSetup, 1);
 
     m_cbCopy.m_maxLum = 0.65f;
     m_cbCopy.m_lumContribution = 0.5f;

@@ -6,7 +6,7 @@
 
 struct ImageView
 {
-	void Init(VkDevice vkLogicalDevice, VkImage vkImage, VkImageViewType vkImageViewType, VkFormat vkFormat, VkImageAspectFlags aspectMask, int layerCount)
+	void Init(VkDevice vkLogicalDevice, VkImage vkImage, VkImageViewType vkImageViewType, VkFormat vkFormat, VkImageAspectFlags aspectMask, uint32_t layerCount, uint32_t mipLevels)
 	{
 		VkImageViewCreateInfo viewInfo = {};
 		viewInfo.sType = VK_STRUCTURE_TYPE_IMAGE_VIEW_CREATE_INFO;
@@ -21,7 +21,7 @@ struct ImageView
 
 		viewInfo.subresourceRange.aspectMask = aspectMask;
 		viewInfo.subresourceRange.baseMipLevel = 0;
-		viewInfo.subresourceRange.levelCount = 1;
+		viewInfo.subresourceRange.levelCount = mipLevels;
 		viewInfo.subresourceRange.baseArrayLayer = 0;
 		viewInfo.subresourceRange.layerCount = layerCount; // 2 for stereo
 

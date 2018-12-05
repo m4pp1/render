@@ -39,7 +39,7 @@ GodRays::GodRays(Device* device, Texture* depthStencilBuffer)
     TextureSamplerSetup samplerSetup;
     samplerSetup.m_uAddressing = TextureSamplerSetup::Addressing_Clamp;
     samplerSetup.m_vAddressing = TextureSamplerSetup::Addressing_Clamp;
-    m_textureSampler = device->CreateTextureSampler(samplerSetup);
+    m_textureSampler = device->CreateTextureSampler(samplerSetup, 1);
 
     DepthStencilStateSetup dssSetup;
     dssSetup.m_depthTest = dssSetup.m_depthWrite = false;

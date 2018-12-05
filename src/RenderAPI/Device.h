@@ -150,7 +150,7 @@ public:
 
     static const int LoadResult_IsX2Bias = 0x01;
     Texture* CreateTexture(const TextureSetup& setup, int* loadResult); // favour using TextureManager::Load()
-    TextureSampler* CreateTextureSampler(const TextureSamplerSetup& samplerSetup);
+    TextureSampler* CreateTextureSampler(const TextureSamplerSetup& samplerSetup, const size_t mipLevels);
     Texture* CreateBackBufferRenderTarget(const ResourceName& debugName, const unsigned int width, const unsigned int height); // there shall be only one
     Texture* CreateRenderTarget(const ResourceName& debugName, const unsigned int width, const unsigned int height, DeviceRenderTargetFormat format);
     Texture* CreateDepthBuffer(const ResourceName& debugName, const unsigned int width, const unsigned int height);

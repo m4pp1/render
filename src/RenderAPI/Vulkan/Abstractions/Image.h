@@ -8,11 +8,11 @@ class Queue;
 
 struct Image
 {
-	void InitFromFile(LogicalDevice* logicalDevice, CommandBuffer* commandBuffer, std::vector<std::string> filenames, VkImageCreateFlags flags, bool allowRead, bool forceLinear);
+	void InitFromFile(LogicalDevice* logicalDevice, CommandBuffer* commandBuffer, std::vector<std::string> filenames, VkImageCreateFlags flags, bool allowRead, bool forceLinear, bool generateMips);
 	void InitDepthBuffer(LogicalDevice* logicalDevice, uint32_t width, uint32_t height);
 	void Done(LogicalDevice* logicalDevice);
 
-	void TransitionImageLayout(VkCommandBuffer commandBuffer, uint32_t arrayLayers, VkFormat format, VkImageLayout oldLayout, VkImageLayout newLayout, VkImageAspectFlagBits aspectFlags);
+	void TransitionImageLayout(VkCommandBuffer commandBuffer, uint32_t arrayLayers, uint32_t mipLevels, VkFormat format, VkImageLayout oldLayout, VkImageLayout newLayout, VkImageAspectFlagBits aspectFlags);
 
     void PopulateBufferImageCopy(VkBufferImageCopy& bufferImageCopy) const; // assumes Init() has been called to set members
 
@@ -20,11 +20,13 @@ struct Image
 	VkDeviceMemory	m_vkMemory;
 	int				m_width, m_height;
     uint32_t        m_layers;
+    uint32_t        m_mipLevels;
 	VkFormat		m_format;
     size_t          m_size;
 
 	static const VkFormat sDepthFormat = VK_FORMAT_D24_UNORM_S8_UINT;
 
 //private:
-	void Init(LogicalDevice* logicalDevice, uint32_t width, uint32_t height, uint32_t arrayLayers, VkFormat format, VkImageTiling tiling, VkImageCreateFlags flags, VkImageUsageFlagBits usage);
+	void Init(LogicalDevice* logicalDevice, uint32_t width, uint32_t height, uint32_t arrayLayers, uint32_t mipLevels, VkFormat format, VkImageTiling tiling, VkImageCreateFlags flags, VkImageUsageFlagBits usage);
+    void GenerateMipMaps(Queue* queue, CommandBuffer* commandBuffer);
 };

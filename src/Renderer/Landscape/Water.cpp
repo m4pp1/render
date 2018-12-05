@@ -52,7 +52,7 @@ Water::Water(Device * device, const char* seaMask)
 
     // samplers
     TextureSamplerSetup samplerSetup;
-    m_sampler = device->CreateTextureSampler(samplerSetup);
+    m_sampler = device->CreateTextureSampler(samplerSetup, m_waterTexture->GetMipLevels());
 
     // states
     RasteriserStateSetup setup;

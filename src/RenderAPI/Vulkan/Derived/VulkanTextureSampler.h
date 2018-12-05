@@ -6,7 +6,7 @@
 class VulkanTextureSampler : public TextureSampler
 {
 public:
-    VulkanTextureSampler(const TextureSamplerSetup& samplerSetup);
+    VulkanTextureSampler(const TextureSamplerSetup& samplerSetup, const size_t mipLevels);
     ~VulkanTextureSampler();
 
     ImageSampler m_imageSampler;

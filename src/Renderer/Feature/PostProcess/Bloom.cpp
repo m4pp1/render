@@ -23,7 +23,7 @@ Bloom::Bloom(Device* device)
     samplerSetup.m_uAddressing = TextureSamplerSetup::Addressing_Clamp;
     samplerSetup.m_vAddressing = TextureSamplerSetup::Addressing_Clamp;
     //samplerSetup.m_interpolate = false;
-    m_blurTextureSampler = device->CreateTextureSampler(samplerSetup); // TODO: bad sampler? should we have a point sampler instead?
+    m_blurTextureSampler = device->CreateTextureSampler(samplerSetup, 1); // TODO: bad sampler? should we have a point sampler instead?
 
     BlendStateSetup blendSetup;
     blendSetup.AdditiveBlend = true;

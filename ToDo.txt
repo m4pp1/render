@@ -66,6 +66,7 @@ x move over to dx11's shader files and fix any errors
 - Device::SetGlobalLights() has all kinds of weird deferred bits in it
 x kill "#define HAS_TANGENTS", too weird [moved into common header, it'll do for now]
 x do we need to use macros to mask [[vk::]] from VS compiler
+- why does renderdoc complain about landscape textures (multi-layer) not having all mips transitioned?
 
 renderPass
 x PostProcessShader should use RenderPass accessors (and FillTextures() should go)

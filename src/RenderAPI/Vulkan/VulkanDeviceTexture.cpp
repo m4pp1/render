@@ -30,9 +30,9 @@ Texture* Device::CreateTexture(const TextureSetup& setup, int* loadResult)
         flags = (VkImageCreateFlagBits)0;
 
     Image image;
-    image.InitFromFile(&gVulkan.m_logicalDevice, gVulkan.m_tempCommandBuffer, unpathedFilenames, flags, setup.m_allowMapRead, setup.m_forceLinear);
+    image.InitFromFile(&gVulkan.m_logicalDevice, gVulkan.m_tempCommandBuffer, unpathedFilenames, flags, setup.m_allowMapRead, setup.m_forceLinear, true);
     
-    VulkanTexture* deviceTexture = new VulkanTexture(setup.m_name, image.m_width, image.m_height, setup.m_isCubeMap ? Texture::CubeMap : Texture::Texture2D);
+    VulkanTexture* deviceTexture = new VulkanTexture(setup.m_name, image.m_width, image.m_height, image.m_mipLevels, setup.m_isCubeMap ? Texture::CubeMap : Texture::Texture2D);
     deviceTexture->m_images.push_back(image);
     deviceTexture->Create((int)setup.m_filenames.size(), VK_IMAGE_ASPECT_COLOR_BIT, false);
     return deviceTexture;
@@ -52,6 +52,7 @@ Texture* Device::CreateStagingTextureToRead(Texture* srcTexture)
     dstImage.Init(
         &gVulkan.m_logicalDevice, 
         srcImage.m_width, srcImage.m_height, srcImage.m_layers,
+        srcImage.m_mipLevels,
         srcImage.m_format, 
         VK_IMAGE_TILING_LINEAR,
         0, 
@@ -60,7 +61,7 @@ Texture* Device::CreateStagingTextureToRead(Texture* srcTexture)
     std::string dstName = srcTexture->GetName();
     dstName.append("staging");
 
-    VulkanTexture* deviceTexture = new VulkanTexture(dstName, srcImage.m_width, srcImage.m_height, Texture::Texture2D);
+    VulkanTexture* deviceTexture = new VulkanTexture(dstName, srcImage.m_width, srcImage.m_height, 1, Texture::Texture2D);
     deviceTexture->m_images.push_back(dstImage);
     deviceTexture->Create(srcImage.m_layers, VK_IMAGE_ASPECT_COLOR_BIT, true);
     return deviceTexture;
@@ -68,21 +69,21 @@ Texture* Device::CreateStagingTextureToRead(Texture* srcTexture)
 
 Texture* Device::CreateBackBufferRenderTarget(const ResourceName& debugName, const unsigned int width, const unsigned int height)
 {
-    VulkanTexture* deviceTexture = new VulkanTexture(debugName.m_text, width, height, Texture::RenderTarget);
+    VulkanTexture* deviceTexture = new VulkanTexture(debugName.m_text, width, height, 1, Texture::RenderTarget);
     deviceTexture->CreateBackBufferRenderTarget(gVulkan.m_swapChain);
     return deviceTexture;
 }
 
 Texture* Device::CreateRenderTarget(const ResourceName& debugName, const unsigned int width, const unsigned int height, DeviceRenderTargetFormat format)
 {
-    VulkanTexture* deviceTexture = new VulkanTexture(debugName.m_text, width, height, Texture::RenderTarget);
+    VulkanTexture* deviceTexture = new VulkanTexture(debugName.m_text, width, height, 1, Texture::RenderTarget);
     deviceTexture->CreateRenderTarget(width, height, format);
     return deviceTexture;
 }
 
 Texture* Device::CreateDepthBuffer(const ResourceName& debugName, const unsigned int width, const unsigned int height)
 {
-    VulkanTexture* deviceTexture = new VulkanTexture(debugName.m_text, width, height, Texture::DepthBuffer);
+    VulkanTexture* deviceTexture = new VulkanTexture(debugName.m_text, width, height, 1, Texture::DepthBuffer);
     deviceTexture->CreateDepthBuffer(width, height);
     return deviceTexture;
 }
@@ -95,9 +96,9 @@ void Device::CopyTexture(Texture* srcTexture, Texture* dstTexture)
     VulkanTexture::Copy(deviceSrcTexture, deviceDstTexture);
 }
 
-TextureSampler* Device::CreateTextureSampler(const TextureSamplerSetup& samplerSetup)
+TextureSampler* Device::CreateTextureSampler(const TextureSamplerSetup& samplerSetup, const size_t mipLevels)
 {
-    return new VulkanTextureSampler(samplerSetup);
+    return new VulkanTextureSampler(samplerSetup, mipLevels);
 }
 
 void* Device::Map(Texture* texture, UINT lod, bool read, bool write, UINT* rowPitch, UINT* depthPitch)
@@ -121,7 +122,8 @@ void Device::TransitionTextureForWrite(Texture* texture)
 
     image.TransitionImageLayout(
         gVulkan.m_currCommandBuffer->Get(),
-        1, image.m_format,
+        image.m_layers, image.m_mipLevels,
+        image.m_format,
         VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,
         VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL,
         VK_IMAGE_ASPECT_COLOR_BIT);

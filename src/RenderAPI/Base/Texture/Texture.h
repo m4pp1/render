@@ -25,9 +25,10 @@ public:
 
     const UINT GetWidth() const { return m_width; }
     const UINT GetHeight() const { return m_height; }
+    const UINT GetMipLevels() const { return m_mipLevels; }
 
 protected:
-    Texture(const std::string& name, UINT width, UINT height, Type type);
+    Texture(const std::string& name, UINT width, UINT height, UINT mipLevels, Type type);
 
     void AddRef();
     ULONG Release();
@@ -37,5 +38,6 @@ private:
     Type m_type;
     UINT m_width;
     UINT m_height;
+    UINT m_mipLevels;
     ULONG m_refCount;
 };

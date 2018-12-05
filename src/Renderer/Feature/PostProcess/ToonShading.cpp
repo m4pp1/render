@@ -21,7 +21,7 @@ ToonShading::ToonShading(Device* device, Texture* diffuse)
     samplerSetup.m_interpolate = false;
     samplerSetup.m_uAddressing = TextureSamplerSetup::Addressing_Clamp;
     samplerSetup.m_vAddressing = TextureSamplerSetup::Addressing_Clamp;
-    m_ToonTextureSampler = device->CreateTextureSampler(samplerSetup);
+    m_ToonTextureSampler = device->CreateTextureSampler(samplerSetup, 1);
 
     m_cbCopy.m_pixelSize.x = 1.0f / (float)device->GetWidth();
     m_cbCopy.m_pixelSize.y = 1.0f / (float)device->GetHeight();

@@ -62,7 +62,7 @@ DeferredLighting::DeferredLighting(Device* device, const LightingConfig& globalL
     m_genericLightingConstantBuffer = device->CreateConstantBuffer(ResourceName("lightingPCB"), NULL, (UINT)device->GetLightingPixelConstantBufferSize(), true);
 
     TextureSamplerSetup samplerSetup;
-    m_textureSampler = device->CreateTextureSampler(samplerSetup);
+    m_textureSampler = device->CreateTextureSampler(samplerSetup, 1);
 
     // create shaders & vertex buffer
     for(unsigned int i = 0; i < num_LightingPixelShader; ++i)

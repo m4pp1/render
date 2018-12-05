@@ -8,10 +8,11 @@
 #define STB_IMAGE_IMPLEMENTATION // effectively: produce code, not just prototypes
 #include "contrib/stb/stb_image.h"
 
-void Image::InitFromFile(LogicalDevice* logicalDevice, CommandBuffer* commandBuffer, std::vector<std::string> filenames, VkImageCreateFlags flags, bool allowRead, bool forceLinear)
+void Image::InitFromFile(LogicalDevice* logicalDevice, CommandBuffer* commandBuffer, std::vector<std::string> filenames, VkImageCreateFlags flags, bool allowRead, bool forceLinear, bool generateMips)
 {
 	VkDevice vkLogicalDevice = logicalDevice->GetDevice();
 	Queue* queue = logicalDevice->GetQueue();
+    uint32_t mipLevels = 1;
 
     assert(filenames.size());
 
@@ -37,6 +38,9 @@ void Image::InitFromFile(LogicalDevice* logicalDevice, CommandBuffer* commandBuf
             texWidth = thisTexWidth;
             texHeight = thisTexHeight;
             texChannels = thisTexChannels;
+
+            if (generateMips)
+                mipLevels = static_cast<uint32_t>(std::floor(std::log2(std::max(texWidth, texHeight)))) + 1;
         }
         else
             assert(thisImageSize == imageSize && thisTexWidth == texWidth && thisTexHeight == texHeight && thisTexChannels == texChannels);
@@ -87,13 +91,14 @@ void Image::InitFromFile(LogicalDevice* logicalDevice, CommandBuffer* commandBuf
 
 	// create vkImage
     uint32_t usageFlags = VK_IMAGE_USAGE_TRANSFER_DST_BIT | VK_IMAGE_USAGE_SAMPLED_BIT;
-    if (allowRead)
+    if (allowRead || generateMips)
         usageFlags |= VK_IMAGE_USAGE_TRANSFER_SRC_BIT;
 	Init(
 		logicalDevice, 
 		texWidth, 
 		texHeight, 
         (uint32_t)pixels.size(),
+        mipLevels,
         vkFormat,
         VK_IMAGE_TILING_OPTIMAL, // we could use TextureSetup.m_forceLinear here to force VK_IMAGE_TILING_LINEAR
         flags,
@@ -103,7 +108,7 @@ void Image::InitFromFile(LogicalDevice* logicalDevice, CommandBuffer* commandBuf
 	{
         CommandBufferBlock cmdBlock(commandBuffer, queue);
 
-		TransitionImageLayout(commandBuffer->Get(), (uint32_t)pixels.size(), vkFormat, VK_IMAGE_LAYOUT_UNDEFINED, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, VK_IMAGE_ASPECT_COLOR_BIT);
+		TransitionImageLayout(commandBuffer->Get(), (uint32_t)pixels.size(), mipLevels, vkFormat, VK_IMAGE_LAYOUT_UNDEFINED, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, VK_IMAGE_ASPECT_COLOR_BIT);
 	}
 
 	// copy the buffer to the image
@@ -117,15 +122,20 @@ void Image::InitFromFile(LogicalDevice* logicalDevice, CommandBuffer* commandBuf
 			commandBuffer->Get(),
 			staging.m_vkBuffer,
 			m_vkImage,
-			VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,	// target layout
+			VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
 			1,
 			&region);
 	}
 
-	// transition image to optimal layout for a shader to read from
+    if (generateMips)
+    {
+        GenerateMipMaps(queue, commandBuffer);
+    }
+    else
 	{
+        // transition image to optimal layout for a shader to read from
         CommandBufferBlock cmdBlock(commandBuffer, queue);
-		TransitionImageLayout(commandBuffer->Get(), (uint32_t)pixels.size(), VK_FORMAT_R8G8B8A8_UNORM, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL, VK_IMAGE_ASPECT_COLOR_BIT);
+		TransitionImageLayout(commandBuffer->Get(), (uint32_t)pixels.size(), mipLevels, vkFormat, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL, VK_IMAGE_ASPECT_COLOR_BIT);
 	}
 
 	// free the staging buffer
@@ -134,10 +144,10 @@ void Image::InitFromFile(LogicalDevice* logicalDevice, CommandBuffer* commandBuf
 
 void Image::InitDepthBuffer(LogicalDevice* logicalDevice, uint32_t width, uint32_t height)
 {
-	Init(logicalDevice, width, height, 1, sDepthFormat, VK_IMAGE_TILING_OPTIMAL, 0, VK_IMAGE_USAGE_DEPTH_STENCIL_ATTACHMENT_BIT);
+	Init(logicalDevice, width, height, 1, 1, sDepthFormat, VK_IMAGE_TILING_OPTIMAL, 0, VK_IMAGE_USAGE_DEPTH_STENCIL_ATTACHMENT_BIT);
 }
 
-void Image::Init(LogicalDevice* logicalDevice, uint32_t width, uint32_t height, uint32_t arrayLayers, VkFormat format, VkImageTiling tiling, VkImageCreateFlags flags, VkImageUsageFlagBits usage)
+void Image::Init(LogicalDevice* logicalDevice, uint32_t width, uint32_t height, uint32_t arrayLayers, uint32_t mipLevels, VkFormat format, VkImageTiling tiling, VkImageCreateFlags flags, VkImageUsageFlagBits usage)
 {
 	VkDevice vkLogicalDevice = logicalDevice->GetDevice();
 
@@ -147,7 +157,7 @@ void Image::Init(LogicalDevice* logicalDevice, uint32_t width, uint32_t height, 
 	imageInfo.extent.width = static_cast<uint32_t>(width);
 	imageInfo.extent.height = static_cast<uint32_t>(height);
 	imageInfo.extent.depth = 1;
-	imageInfo.mipLevels = 1;
+	imageInfo.mipLevels = mipLevels;
 	imageInfo.arrayLayers = arrayLayers;
 
 	imageInfo.format = format;
@@ -174,6 +184,7 @@ void Image::Init(LogicalDevice* logicalDevice, uint32_t width, uint32_t height, 
     m_width = width;
     m_height = height;
     m_layers = arrayLayers;
+    m_mipLevels = mipLevels;
     m_format = format;
     m_size = memRequirements.size; // is this actually right?
 }
@@ -207,7 +218,7 @@ void Image::PopulateBufferImageCopy(VkBufferImageCopy& region) const
     };
 }
 
-void Image::TransitionImageLayout(VkCommandBuffer commandBuffer, uint32_t arrayLayers, VkFormat format, VkImageLayout oldLayout, VkImageLayout newLayout, VkImageAspectFlagBits aspectFlags)
+void Image::TransitionImageLayout(VkCommandBuffer commandBuffer, uint32_t arrayLayers, uint32_t mipLevels, VkFormat format, VkImageLayout oldLayout, VkImageLayout newLayout, VkImageAspectFlagBits aspectFlags)
 {
     // image barrier
     VkImageMemoryBarrier barrier = {};
@@ -219,11 +230,11 @@ void Image::TransitionImageLayout(VkCommandBuffer commandBuffer, uint32_t arrayL
     barrier.dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;	// "
 
     barrier.image = m_vkImage;
-    barrier.subresourceRange.aspectMask = /*VK_IMAGE_ASPECT_COLOR_BIT*/aspectFlags;
+    barrier.subresourceRange.aspectMask = aspectFlags;
     barrier.subresourceRange.baseMipLevel = 0;
-    barrier.subresourceRange.levelCount = 1; // no multisample
+    barrier.subresourceRange.levelCount = mipLevels;
     barrier.subresourceRange.baseArrayLayer = 0;
-    barrier.subresourceRange.layerCount = arrayLayers; // may be image array
+    barrier.subresourceRange.layerCount = arrayLayers;
 
     VkPipelineStageFlags sourceStage;
     VkPipelineStageFlags destinationStage;
@@ -301,4 +312,93 @@ void Image::TransitionImageLayout(VkCommandBuffer commandBuffer, uint32_t arrayL
 		0, nullptr,						// buffer memory barriers
 		1, &barrier						// image memory barriers
 	);
+}
+
+void Image::GenerateMipMaps(Queue* queue, CommandBuffer* commandBuffer)
+{
+    CommandBufferBlock cmdBlock(commandBuffer, queue);
+    VkCommandBuffer vkCommandBuffer = commandBuffer->Get();
+
+    VkImageMemoryBarrier barrier = {};
+    barrier.sType = VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER;
+    barrier.image = m_vkImage;
+    barrier.srcQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
+    barrier.dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
+    barrier.subresourceRange.aspectMask = VK_IMAGE_ASPECT_COLOR_BIT;
+    barrier.subresourceRange.baseArrayLayer = 0;
+    barrier.subresourceRange.layerCount = m_layers;
+    barrier.subresourceRange.levelCount = 1;
+
+    int32_t mipWidth = m_width;
+    int32_t mipHeight = m_height;
+
+    // start from first sub-mip
+    for (uint32_t i = 1; i < m_mipLevels; i++)
+    {
+        // wait for previous mip level to be filled (by initial vkCmdCopyBufferToImage(), or by previous blit command)
+        // and transition it from TRANSFER_DST to TRANSFER_SRC
+        barrier.subresourceRange.baseMipLevel = i - 1;
+        barrier.oldLayout = VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL;
+        barrier.newLayout = VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL;
+        barrier.srcAccessMask = VK_ACCESS_TRANSFER_WRITE_BIT;
+        barrier.dstAccessMask = VK_ACCESS_TRANSFER_READ_BIT;
+
+        vkCmdPipelineBarrier(vkCommandBuffer,
+            VK_PIPELINE_STAGE_TRANSFER_BIT, VK_PIPELINE_STAGE_TRANSFER_BIT, 0,
+            0, nullptr,
+            0, nullptr,
+            1, &barrier);
+
+        // prepare blit from previous level to current level
+        VkImageBlit blit = {};
+
+        blit.srcOffsets[0] = { 0, 0, 0 };
+        blit.srcOffsets[1] = { mipWidth, mipHeight, 1 };
+        blit.srcSubresource.aspectMask = VK_IMAGE_ASPECT_COLOR_BIT;
+        blit.srcSubresource.mipLevel = i - 1;
+        blit.srcSubresource.baseArrayLayer = 0;
+        blit.srcSubresource.layerCount = m_layers;
+
+        blit.dstOffsets[0] = { 0, 0, 0 };
+        blit.dstOffsets[1] = { mipWidth > 1 ? mipWidth / 2 : 1, mipHeight > 1 ? mipHeight / 2 : 1, 1 };
+        blit.dstSubresource.aspectMask = VK_IMAGE_ASPECT_COLOR_BIT;
+        blit.dstSubresource.mipLevel = i;
+        blit.dstSubresource.baseArrayLayer = 0;
+        blit.dstSubresource.layerCount = m_layers;
+
+        vkCmdBlitImage(vkCommandBuffer,
+            m_vkImage, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL,
+            m_vkImage, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
+            1, &blit,
+            VK_FILTER_LINEAR);
+
+        // transition previous mip level from TRANSFER_SRC to SAHDER_READ_ONLY (now we're done with it)
+        barrier.oldLayout = VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL;
+        barrier.newLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
+        barrier.srcAccessMask = VK_ACCESS_TRANSFER_READ_BIT;
+        barrier.dstAccessMask = VK_ACCESS_SHADER_READ_BIT;
+
+        vkCmdPipelineBarrier(vkCommandBuffer,
+            VK_PIPELINE_STAGE_TRANSFER_BIT, VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT, 0,
+            0, nullptr,
+            0, nullptr,
+            1, &barrier);
+
+        // indepdendently reduce dimensions
+        if (mipWidth > 1) mipWidth /= 2;
+        if (mipHeight > 1) mipHeight /= 2;
+    }
+
+    // transition the final mip level to SAHDER_READ_ONLY
+    barrier.subresourceRange.baseMipLevel = m_mipLevels - 1;
+    barrier.oldLayout = VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL;
+    barrier.newLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
+    barrier.srcAccessMask = VK_ACCESS_TRANSFER_WRITE_BIT;
+    barrier.dstAccessMask = VK_ACCESS_SHADER_READ_BIT;
+
+    vkCmdPipelineBarrier(vkCommandBuffer,
+        VK_PIPELINE_STAGE_TRANSFER_BIT, VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT, 0,
+        0, nullptr,
+        0, nullptr,
+        1, &barrier);
 }

@@ -26,15 +26,15 @@ SSAO::SSAO(Device* device, Texture* depthTexture, Texture* normalTexture)
     m_pixelConstantBuffer = device->CreateConstantBuffer(ResourceName("SSAOPCB"), NULL, sizeof(SSAOPixelConstantBuffer), true);
 
     TextureSamplerSetup samplerSetup;
-    m_randomSampler = device->CreateTextureSampler(samplerSetup);
+    m_randomSampler = device->CreateTextureSampler(samplerSetup, 1);
 
     samplerSetup.m_uAddressing = TextureSamplerSetup::Addressing_Clamp;
     samplerSetup.m_vAddressing = TextureSamplerSetup::Addressing_Clamp;
     samplerSetup.m_interpolate = false; // depth could possibly be interpolated, but we can't sensibly interpolate normals (as they're signed)
-    m_textureSampler = device->CreateTextureSampler(samplerSetup);
+    m_textureSampler = device->CreateTextureSampler(samplerSetup, 1);
 
     samplerSetup.m_interpolate = true;
-    m_depthSampler = device->CreateTextureSampler(samplerSetup);
+    m_depthSampler = device->CreateTextureSampler(samplerSetup, 1);
 
     TextureSetup randomNormalSetup;
     randomNormalSetup.Init("RandomNormal.jpg");

@@ -17,7 +17,11 @@ VulkanMaterial::VulkanMaterial(MaterialSetup& materialSetup)
     m_descriptorSet.Init(vkLogicalDevice, gVulkan.m_descriptorSetLayout[Vulkan::DescriptorSet_Material].Get(), gVulkan.m_descriptorPool[Vulkan::DescriptorSet_Material].Get(), numSwapIndex);
 
     for(VkDescriptorSet vkDescriptorSet : m_descriptorSet.m_descriptorSets)
-        gVulkan.SetObjectName(VK_DEBUG_REPORT_OBJECT_TYPE_DESCRIPTOR_SET_EXT, (uint64_t)vkDescriptorSet, materialSetup.m_name.c_str());
+    {
+        char name[256];
+        sprintf_s(name, "%s-ds", materialSetup.m_name.c_str());
+        gVulkan.SetObjectName(VK_DEBUG_REPORT_OBJECT_TYPE_DESCRIPTOR_SET_EXT, (uint64_t)vkDescriptorSet, name);
+    }
 
     m_uniformSlots.resize(materialSetup.m_constantBufferSetup.size());
 
@@ -32,7 +36,10 @@ VulkanMaterial::VulkanMaterial(MaterialSetup& materialSetup)
         for (auto& dirty : ubSlot.m_dirty)
             dirty = false;
 
-        ubSlot.m_chain.Init(&logicalDevice, numSwapIndex, 1, cbSetup.m_num, false, materialSetup.m_name.c_str());
+        char name[256];
+        sprintf_s(name, "%s-%d-%s", materialSetup.m_name.c_str(), i, cbSetup.m_shaderType == ShaderType_Vert ? "vcb" : "fcb");
+
+        ubSlot.m_chain.Init(&logicalDevice, numSwapIndex, 1, cbSetup.m_num, false, name);
     }
 
     // load textures (once!)
@@ -161,7 +168,7 @@ void VulkanMaterial::LoadTexture(MaterialSetup& materialSetup, const ShaderType 
     else
         slot.m_texture = (VulkanTexture*)gVulkan.g_device->CreateTexture(textureSetup, &loadResult);
 
-    slot.m_sampler = (VulkanTextureSampler*)gVulkan.g_device->CreateTextureSampler(textureSetup.m_sampler);
+    slot.m_sampler = (VulkanTextureSampler*)gVulkan.g_device->CreateTextureSampler(textureSetup.m_sampler, slot.m_texture->m_images[0].m_mipLevels);
 
     assertm(textureSetup.m_materialSlotID < limit, "too many material slots. increase MaxMaterialSamplers_X (and cbPerObjectMaterial binding id)?");
 

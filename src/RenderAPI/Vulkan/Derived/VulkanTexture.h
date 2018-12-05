@@ -12,7 +12,7 @@ class SwapChain;
 class VulkanTexture : public Texture
 {
 public:
-    VulkanTexture(const std::string& name, UINT width, UINT height, Type type);
+    VulkanTexture(const std::string& name, UINT width, UINT height, UINT mipLevels, Type type);
     ~VulkanTexture();
 
     void Create(int layerCount, VkImageAspectFlags aspectMask, bool isExclusivelyStagingTexture);
