@@ -29,7 +29,7 @@ private:
     void        Attach_CreateDepthStencil(Device* device);
     Pass*       Attach_AddPostProcess(Device* device, PostProcess* postProcess, Pass* sourcePass);
     Attachment* Attach_FindAttachmentByName(const char* findAttachmentName, Pass* sourcePass);
-    Pass*       Attach_AddPassSetup(const PostProcess::PassSetup& passSetup, Pass* sourcePass, const bool isNewEffect);
+    Pass*       Attach_AddPassSetup(const PostProcess::PassSetup& passSetup, Pass* sourcePass, PostProcess* postProcess, const bool isNewEffect);
 
     size_t      Attach_FindAttachmentIndex(const Attachment* findAttachment) const;
     void        Attach_SetPresentFlags(const bool isMainPass);

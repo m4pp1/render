@@ -56,7 +56,8 @@ struct Pass
     static const int Flag_IsPresent         = 0x02;
     static const int Flag_IsResult          = 0x04;
     static const int Flag_IsMainPass        = 0x08; // main pass doesn't need vertex buffer etc
-    static const int Flag_WritesAllPixels   = 0x10;
+    static const int Flag_IsCallbackPass    = 0x10; // atm: as main pass, but will ultimately mean, needs Render() callback probably has CBs
+    static const int Flag_WritesAllPixels   = 0x20;
 
     Pass(const PostProcess::PassSetup& passSetup);
 
@@ -73,6 +74,9 @@ struct Pass
     PostProcess::UniformData*   m_vertUniformData;
     PostProcess::UniformData*   m_fragUniformData;
     BlendMode                   m_blendMode; // TODO_SPLIT_BLEND_MODE: strictly this should be per-output
+
+    PostProcess*                m_postProcess;
+    int                         m_postProcessPassID;
 
     // attachment interface
     void                        Attach(Device* device);

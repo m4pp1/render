@@ -438,6 +438,41 @@ protected:
     UniformData m_blurFragUB[num_BlurPass];
 };
 
+class DebugPostProcess : public PostProcess
+{
+public:
+    DebugPostProcess()
+        : PostProcess("debug")
+    {
+    }
+
+protected:
+    void GatherPassSetups(const TemplateData& templateData, std::vector<PassSetup>& passSetups)
+    {
+        PassSetup passSetup(templateData, "debug");
+        passSetup.m_outputs.push_back("source");
+        passSetup.m_blendMode = BlendMode_Alpha;
+        passSetup.m_renderCallbackID = 0;
+        passSetup.m_isResult = true;
+        passSetups.push_back(passSetup);
+    }
+
+    void Render(Device* device, const int callbackID)
+    {
+#if 0
+        DirectX::XMMATRIX matrix = DirectX::XMMatrixTranslationFromVector(sceneCentre);
+        Locators::Queue(matrix);
+#endif
+
+        //Sphere::Queue(sceneCentre, 20.0f, true); // test sphere
+
+        CameraInput::DebugRender(device);
+
+        device->DebugRender();
+    }
+};
+
+
 int APIENTRY wWinMain(_In_ HINSTANCE hInstance,
                      _In_opt_ HINSTANCE hPrevInstance,
                      _In_ LPWSTR    lpCmdLine,
@@ -499,7 +534,8 @@ redo:
         PassChain reflectionPassChain(ResourceName("reflection"), false);
 #endif
         mainScenePassChain.Setup_AddPostProcess(new BloomPostProcess);
-        mainScenePassChain.Setup_AddPostProcess(new CopyPostProcess);
+        mainScenePassChain.Setup_AddPostProcess(new DebugPostProcess);
+        mainScenePassChain.Setup_AddPostProcess(new CopyPostProcess); // TODO: can we remove this?
 
         device.Attach();
 
@@ -743,16 +779,7 @@ redo:
             {
                 mainView.Render(&device, &camera, scene, viewLighting);
 
-                #if 0
-                DirectX::XMMATRIX matrix = DirectX::XMMatrixTranslationFromVector(sceneCentre);
-                Locators::Queue(matrix);
-                #endif
-
-                //Sphere::Queue(sceneCentre, 20.0f, true); // test sphere
-
-                CameraInput::DebugRender(&device);
-
-                device.DebugRender();
+                // debug rendering moved to DebugPostProcess
             }
             mainScenePassChain.PostProcessAndEnd(&device);
 

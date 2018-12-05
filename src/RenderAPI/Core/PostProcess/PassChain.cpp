@@ -103,7 +103,7 @@ Pass* PassChain::Attach_AddPostProcess(Device* device, PostProcess* postProcess,
     size_t numResult = 0;
     for (const PostProcess::PassSetup& passSetup : passSetups)
     {
-        Pass* pass = Attach_AddPassSetup(passSetup, lastOutputPass, isNewEffect);
+        Pass* pass = Attach_AddPassSetup(passSetup, lastOutputPass, postProcess, isNewEffect);
         
         if (passSetup.m_isResult)
         {
@@ -118,7 +118,7 @@ Pass* PassChain::Attach_AddPostProcess(Device* device, PostProcess* postProcess,
     return lastOutputPass;
 }
 
-Pass* PassChain::Attach_AddPassSetup(const PostProcess::PassSetup& passSetup, Pass* sourcePass, const bool isNewEffect)
+Pass* PassChain::Attach_AddPassSetup(const PostProcess::PassSetup& passSetup, Pass* sourcePass, PostProcess* postProcess, const bool isNewEffect)
 {
     Pass* pass = new Pass(passSetup);
 
@@ -130,6 +130,13 @@ Pass* PassChain::Attach_AddPassSetup(const PostProcess::PassSetup& passSetup, Pa
 
     if (passSetup.m_useDepthStencil)
         pass->m_depthStencil = m_depthStencil;
+
+    if (passSetup.m_renderCallbackID != -1)
+    {
+        pass->m_flags |= Pass::Flag_IsCallbackPass;
+        pass->m_postProcess = postProcess;
+        pass->m_postProcessPassID = passSetup.m_renderCallbackID;
+    }
 
     for (const char* outputName : passSetup.m_outputs)
     {

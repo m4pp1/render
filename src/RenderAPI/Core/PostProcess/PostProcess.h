@@ -41,6 +41,7 @@ public:
         // probably a helper ctor is more useful
         PassSetup(const TemplateData& templateData, const char* name)
             : m_name(name)
+            , m_renderCallbackID(-1)
             , m_width(templateData.m_width)
             , m_height(templateData.m_height)
             , m_vertShaderName(nullptr)
@@ -58,6 +59,7 @@ public:
         const char*                 m_name;
         std::vector<const char*>    m_inputs;
         std::vector<const char*>    m_outputs;
+        int                         m_renderCallbackID;  // if !=0, we'll callback Render() with this id instead of running the below shader
         const char*                 m_vertShaderName;
         const char*                 m_fragShaderName;
         UniformData*                m_vertUniformData;
@@ -73,6 +75,7 @@ public:
 
     virtual void Update(const TemplateData& templateData) {}
     virtual void GatherPassSetups(const TemplateData& templateData, std::vector<PassSetup>& passSetups) = 0;
+    virtual void Render(Device* device, const int callbackID) {} // called if m_debugCallbackID != -1
 
     const char* GetName() const { return m_name; }
 

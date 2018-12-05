@@ -50,7 +50,7 @@ Pass::Pass(const PostProcess::PassSetup& passSetup)
 
 void Pass::Attach(Device* device)
 {
-    if (m_flags & Flag_IsMainPass)
+    if (m_flags & (Flag_IsMainPass | Flag_IsCallbackPass))
     {
         m_vertUniformData = nullptr;
         m_fragUniformData = nullptr;
@@ -227,10 +227,17 @@ void Pass::Begin(Device* device)
 
 void Pass::Render(Device* device)
 {
-    device->SetPipelineState(m_pipeline);
-    device->SetVertexBuffer(m_vertexBuffer);
-    device->SetMaterial(m_material);
-    device->Draw(4, 0);
+    if (m_flags & Flag_IsCallbackPass)
+    {
+        m_postProcess->Render(device, m_postProcessPassID);
+    }
+    else
+    {
+        device->SetPipelineState(m_pipeline);
+        device->SetVertexBuffer(m_vertexBuffer);
+        device->SetMaterial(m_material);
+        device->Draw(4, 0);
+    }
 }
 
 void Pass::End(Device* device)
