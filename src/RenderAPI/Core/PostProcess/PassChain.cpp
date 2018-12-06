@@ -37,7 +37,7 @@ void PassChain::StaticDetach()
 
 void PassChain::Attach(Device* device)
 {
-    Attach_CreateDepthStencil(device);
+    //Attach_CreateDepthStencil(device);
 
     PostProcess::TemplateData templateData;
     templateData.m_width = device->GetWidth();
@@ -54,15 +54,16 @@ void PassChain::Attach(Device* device)
     Attach_SetPresentFlags(m_isMain);
     Attach_SetTransitionToWriteFlags();
     Attach_CreateRenderTargets(device);
+    Attach_SetCanBindAsInputFlags();
     Attach_CreateRenderPasses(device);
 
     m_attached = true;
 }
 
-void PassChain::Attach_CreateDepthStencil(Device* device)
-{
-    m_depthStencil = device->CreateDepthBuffer(ResourceName("DepthStencil"), device->GetWidth(), device->GetHeight());
-}
+//void PassChain::Attach_CreateDepthStencil(Device* device)
+//{
+//    m_depthStencil = device->CreateDepthBuffer(ResourceName("DepthStencil"), device->GetWidth(), device->GetHeight());
+//}
 
 Pass* PassChain::Attach_AddPostProcess(Device* device, PostProcess* postProcess, Pass* sourcePass)
 {
@@ -105,8 +106,8 @@ Pass* PassChain::Attach_AddPassSetup(const PostProcess::PassSetup& passSetup, Pa
     if (passSetup.m_isMainPass)
         pass->m_flags |= Pass::Flag_IsMainPass;
 
-    if (passSetup.m_useDepthStencil)
-        pass->m_depthStencil = m_depthStencil;
+    //if (passSetup.m_useDepthStencil)
+    //    pass->m_depthStencil = m_depthStencil;
 
     if (passSetup.m_renderCallbackID != -1)
     {
@@ -124,6 +125,7 @@ Pass* PassChain::Attach_AddPassSetup(const PostProcess::PassSetup& passSetup, Pa
             attachment = new Attachment(outputName);
             attachment->m_width = passSetup.m_width;
             attachment->m_height = passSetup.m_height;
+            attachment->m_isDepthStencil = !strcmp(outputName, PostProcess::PassSetup::AttachmentNameDepth);
 
             m_attachments.push_back(attachment);
             isFirstReference = true;
@@ -163,8 +165,18 @@ Attachment* PassChain::Attach_FindAttachmentByName(const char* findAttachmentNam
 {
     if (!strcmp(findAttachmentName, "source"))
     {
-        assert(sourcePass->m_outputs.size() == 1);
-        return sourcePass->m_outputs[0].m_attachment;
+        Attachment* ret = nullptr;
+
+        for (AttachmentRef& attachmentRef : sourcePass->m_outputs)
+            if (attachmentRef.m_attachment->m_isDepthStencil)
+                ;
+            else
+            {
+                assertm(!ret, "source has multiple outputs");
+                ret = attachmentRef.m_attachment;
+            }
+
+        return ret;
     }
 
     for (Pass* pass : m_passes)
@@ -200,10 +212,13 @@ void PassChain::Attach_SetPresentFlags(const bool isMainPass)
                 lastPass = pass;
 
         assert(lastPass);
-        lastPass->m_flags |= Pass::Flag_IsPresent;
+        //lastPass->m_flags |= Pass::Flag_IsPresent;
 
         for (AttachmentRef& attachmentRef : lastPass->m_outputs)
-            attachmentRef.m_attachment->m_isPresent = true;
+            if (attachmentRef.m_attachment->m_isDepthStencil)
+                ;
+            else
+                attachmentRef.m_attachment->m_isPresent = true;
     }
 }
 
@@ -242,7 +257,7 @@ void PassChain::Attach_SetTransitionToWriteFlags()
                 break;
             }
 
-            lastState.m_state = AttachmentState::Read; // we'll transition all outputs to read by default
+            lastState.m_state = AttachmentState::Read; // we'll transition all outputs to read by default (this is a bit weird for depth tbh)
             lastState.m_attachmentRef = &output;
         }
 
@@ -257,6 +272,7 @@ void PassChain::Attach_SetTransitionToWriteFlags()
     }
 }
 
+// TODO: move function to match call order?
 void PassChain::Attach_SetCanBindAsInputFlags()
 {
     for (Pass* pass : m_passes)
@@ -298,6 +314,13 @@ void PassChain::Attach_CreateRenderTargets(Device* device)
                 attachment->m_width,
                 attachment->m_height);
         }
+        else if (attachment->m_isDepthStencil)
+        {
+            texture = device->CreateDepthBuffer(
+                ResourceName("DepthStencil"), 
+                attachment->m_width, 
+                attachment->m_height);
+        }
         else
         {
             texture = device->CreateRenderTarget(
@@ -322,8 +345,8 @@ void PassChain::Detach()
     for (Pass* pass : m_passes)
         pass->Detach();
 
-    delete m_depthStencil;
-    m_depthStencil = nullptr;
+    //delete m_depthStencil;
+    //m_depthStencil = nullptr;
 
     for (Attachment* attachment : m_attachments)
     {

@@ -205,6 +205,7 @@ void WaterPostProcess::GatherPassSetups(const TemplateData& templateData, std::v
         PostProcess::PassSetup passSetup(templateData, "refract-water");
         passSetup.m_inputs.push_back("source");
         passSetup.m_outputs.push_back("refractTarget");
+        passSetup.m_outputs.push_back(PostProcess::PassSetup::AttachmentNameDepth);
         //passSetup.m_vertInputs.push_back("file:terrain/seamask-blur.tga"); // roughness
         //passSetup.m_vertInputs.push_back("file:terrain/0011-emergent-landscapes-blur.jpg"); // water(heightMap)
         // TODO: how to inject defines?
@@ -214,7 +215,6 @@ void WaterPostProcess::GatherPassSetups(const TemplateData& templateData, std::v
         passSetup.m_fragUniformData = &m_refractionFragUB;
         passSetup.m_renderCallbackID = PassID_Refraction;
         passSetup.m_blendMode = BlendMode_Alpha; // tbh, this is just a hack so we set LoadOp_Load the previous contents
-        passSetup.m_useDepthStencil = true;
         passSetup.m_writesAllPixels = false;
         passSetups.push_back(passSetup);
     }

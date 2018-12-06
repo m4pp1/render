@@ -40,21 +40,23 @@ struct RenderPassSetup
             return
                 m_loadOp == other.m_loadOp &&
                 m_blendMode == other.m_blendMode &&
-                m_isPresent == other.m_isPresent;
+                m_isPresent == other.m_isPresent &&
+                m_isDepthStencil == other.m_isDepthStencil;
         }
 
         Texture*                m_renderTarget;
         LoadOp                  m_loadOp;
         BlendMode               m_blendMode;
         bool                    m_isPresent;
+        bool                    m_isDepthStencil;
     };
 
     RenderPassSetup() {} // don't call this, it's purely for copy ctor
 
     RenderPassSetup(const char* name)
         : m_name(name)
-        , m_depthStencil(nullptr)
-        , m_clearDepthStencil(false)
+        //, m_depthStencil(nullptr)
+        //, m_clearDepthStencil(false)
     {
     }
 
@@ -74,8 +76,8 @@ struct RenderPassSetup
             if (!m_outputs[i].Matches(other.m_outputs[i]))
                 return false;
 
-        if ((m_depthStencil != nullptr) != (other.m_depthStencil != nullptr))
-            return false;
+        //if ((m_depthStencil != nullptr) != (other.m_depthStencil != nullptr))
+        //    return false;
 
         return true;
     }
@@ -83,8 +85,8 @@ struct RenderPassSetup
     std::string                 m_name;
     std::vector<Input>          m_inputs;
     std::vector<Output>         m_outputs;
-    Texture*                    m_depthStencil; // TODO: depth stencil should probably be an output, but transition rules would differ and we don't need a chain
-    bool                        m_clearDepthStencil; // needs fleshing out into LoadOp, StoreOp
+    //Texture*                    m_depthStencil; // TODO: depth stencil should probably be an output, but transition rules would differ and we don't need a chain
+    //bool                        m_clearDepthStencil; // needs fleshing out into LoadOp, StoreOp
 };
 
 class RenderPass

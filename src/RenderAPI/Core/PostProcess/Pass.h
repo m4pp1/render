@@ -18,6 +18,7 @@ struct Attachment
     Attachment(const char* name)
         : m_name(name)
         , m_isPresent(false)
+        , m_isDepthStencil(false)
         , m_width(0)
         , m_height(0)
     {
@@ -25,7 +26,8 @@ struct Attachment
 
     // data assigned during setup
     std::string                 m_name;
-    bool                        m_isPresent;
+    bool                        m_isPresent;        // TODO: consider rolling into enum
+    bool                        m_isDepthStencil;   // "
 
     // attachment data
     int                         m_width;
@@ -53,7 +55,7 @@ struct AttachmentRef
 struct Pass
 {
     static const int Flag_IsNewEffect       = 0x01;
-    static const int Flag_IsPresent         = 0x02;
+    //static const int Flag_IsPresent         = 0x02;
     static const int Flag_IsResult          = 0x04;
     static const int Flag_IsMainPass        = 0x08; // main pass doesn't need vertex buffer etc
     static const int Flag_IsCallbackPass    = 0x10; // atm: as main pass, but will ultimately mean, needs Render() callback probably has CBs
@@ -66,7 +68,7 @@ struct Pass
 
     std::vector<AttachmentRef>  m_inputs;
     std::vector<AttachmentRef>  m_outputs;
-    Texture*                    m_depthStencil;
+    //Texture*                    m_depthStencil;
     int                         m_flags;
 
     const char*                 m_vertShaderName;

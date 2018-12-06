@@ -40,4 +40,5 @@ private:
     std::string                     m_name;
     std::vector<VkFramebuffer>      m_vkFramebuffers;
     VkRenderPass                    m_vkRenderPass;
+    std::vector<VkClearValue>       m_clearValues;
 };

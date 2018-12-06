@@ -35,7 +35,7 @@ Vertex s_quadVertexBuffer[NumVertex] =
 
 Pass::Pass(const PostProcess::PassSetup& passSetup)
     : m_name(passSetup.m_name)
-    , m_depthStencil(nullptr)
+    //, m_depthStencil(nullptr)
     , m_flags(0)
     , m_vertShaderName(passSetup.m_vertShaderName)
     , m_fragShaderName(passSetup.m_fragShaderName)
@@ -156,10 +156,10 @@ void Pass::Attach(Device* device)
     // create RenderPassSetup
 
     RenderPassSetup renderPassSetup(m_name.c_str());
-    renderPassSetup.m_depthStencil = m_depthStencil;
+    //renderPassSetup.m_depthStencil = m_depthStencil;
 
-    if (m_flags & Flag_IsMainPass) // TODO: bit hacky, but will do for now
-        renderPassSetup.m_clearDepthStencil = true;
+    //if (m_flags & Flag_IsMainPass) // TODO: bit hacky, but will do for now
+    //    renderPassSetup.m_clearDepthStencil = true;
 
     for (const AttachmentRef& attachmentRef : m_outputs)
     {
@@ -169,22 +169,35 @@ void Pass::Attach(Device* device)
         output.m_name = attachment->m_name;
         output.m_blendMode = m_blendMode;
 
-        switch (m_blendMode)
+        if (attachment->m_isDepthStencil)
         {
-        case BlendMode_None:
-            if (m_flags & Flag_WritesAllPixels)
-                output.m_loadOp = RenderPassSetup::LoadOp_DontCare;
-            else
+            if (m_flags & Flag_IsMainPass)
                 output.m_loadOp = RenderPassSetup::LoadOp_Clear;
-            break;
-        default:
-            output.m_loadOp = RenderPassSetup::LoadOp_Load;
-            break;
+            else
+                output.m_loadOp = RenderPassSetup::LoadOp_Load;
         }
+        else
+        {
+            switch (m_blendMode)
+            {
+            case BlendMode_None:
+                if (m_flags & Flag_WritesAllPixels)
+                    output.m_loadOp = RenderPassSetup::LoadOp_DontCare;
+                else
+                    output.m_loadOp = RenderPassSetup::LoadOp_Clear;
+                break;
+            default:
+                output.m_loadOp = RenderPassSetup::LoadOp_Load;
+                break;
+            }
+        }
+
+        // TODO: m_storeOp based on 'is it ever used again'
 
         output.m_transitionToWrite = ((attachmentRef.m_flags & AttachmentRef::Flag_TransitionToWrite) != 0);
         output.m_renderTarget = attachment->m_texture;
-        output.m_isPresent = ((m_flags & Pass::Flag_IsPresent) != 0);
+        output.m_isPresent = attachment->m_isPresent;//((m_flags & Pass::Flag_IsPresent) != 0);
+        output.m_isDepthStencil = attachment->m_isDepthStencil;
 
         renderPassSetup.m_outputs.push_back(output);
     }

@@ -464,10 +464,10 @@ protected:
         const char* sceneName = GetName();
         PostProcess::PassSetup mainPassSetup(templateData, sceneName);
         mainPassSetup.m_outputs.push_back(sceneName);
+        mainPassSetup.m_outputs.push_back(PostProcess::PassSetup::AttachmentNameDepth); // TODO: potentially we could tag outputs rather than using names
         mainPassSetup.m_renderCallbackID = 0;
         mainPassSetup.m_isResult = true;
         mainPassSetup.m_isMainPass = true;
-        mainPassSetup.m_useDepthStencil = true;
         mainPassSetup.m_writesAllPixels = false; // unless we have a working skybox, can't guarantee we write all pixels
         passSetups.push_back(mainPassSetup);
     }
