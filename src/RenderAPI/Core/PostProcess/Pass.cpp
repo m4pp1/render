@@ -143,6 +143,13 @@ void Pass::Attach(Device* device)
                 matSetup.SetTexture(ShaderType_Vert, heightmapTexSetup);
             }
 
+            if (m_name == "refract-water")
+            {
+                MaterialTextureSetup waterTexSetup(2);
+                waterTexSetup.Init("terrain/seamless-water-texture-animation-design-ideas-1.png");
+                matSetup.SetTexture(ShaderType_Frag, waterTexSetup);
+            }
+
             if (m_vertUniformData)
                 matSetup.AddConstantBuffer(MaterialUniformSlot_Effect, ShaderType_Vert, m_vertUniformData->m_data, m_vertUniformData->m_numBytes);
 

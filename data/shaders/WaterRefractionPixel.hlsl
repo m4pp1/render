@@ -24,13 +24,6 @@ struct PixelOut
 #endif
 };
 
-#ifdef STRIPPED_DOWN
-VK_BINDING(MaterialDescriptorSetBinding_FirstFragMaterialSlotTexture + 0, DescriptorSet_Material)   Texture2D    g_backgroundTexture : register(t0);
-VK_BINDING(MaterialDescriptorSetBinding_FirstFragMaterialSlotTexture + 0, DescriptorSet_Material)   SamplerState g_backgroundSampler : register(s0);
-
-VK_BINDING(MaterialDescriptorSetBinding_FirstFragMaterialSlotTexture + 1, DescriptorSet_Material)   Texture2D    g_depthTexture : register(t1);
-VK_BINDING(MaterialDescriptorSetBinding_FirstFragMaterialSlotTexture + 1, DescriptorSet_Material)   SamplerState g_depthSampler : register(s1);
-#else
 VK_BINDING(MaterialDescriptorSetBinding_FirstFragMaterialSlotTexture + 0, DescriptorSet_Material)   Texture2D    g_backgroundTexture : register(t0);
 VK_BINDING(MaterialDescriptorSetBinding_FirstFragMaterialSlotTexture + 0, DescriptorSet_Material)   SamplerState g_backgroundSampler : register(s0);
 
@@ -39,7 +32,6 @@ VK_BINDING(MaterialDescriptorSetBinding_FirstFragMaterialSlotTexture + 1, Descri
 
 VK_BINDING(MaterialDescriptorSetBinding_FirstFragMaterialSlotTexture + 2, DescriptorSet_Material)   Texture2D    g_waterColourTexture : register(t2);
 VK_BINDING(MaterialDescriptorSetBinding_FirstFragMaterialSlotTexture + 2, DescriptorSet_Material)   SamplerState g_waterColourSampler : register(s2);
-#endif
 
 PixelOut main(WaterVertexToPixel input)
 {
@@ -49,14 +41,10 @@ PixelOut main(WaterVertexToPixel input)
     screenPos.xy *= g_oneOverScreenSize;
 
     // calculate blend
-//#ifdef STRIPPED_DOWN // no depth texture for now. 1/ we can't read depth 2/ it's not linearised yet
-//    float distScale = 1.0f;
-//#else
     float terrainDepth = g_depthTexture.Sample(g_depthSampler, screenPos.xy).r;
     float waterDepth = input.posView.z;
     float distScale = terrainDepth - waterDepth;
     distScale = saturate(distScale / g_distScaleDiv);
-//#endif
 
     // refraction
     float2 proj = screenPos.xy;
@@ -65,11 +53,7 @@ PixelOut main(WaterVertexToPixel input)
 
     // colour and lighting
     float4 background = g_backgroundTexture.Sample(g_backgroundSampler, refractPos);
-#ifdef STRIPPED_DOWN // we can't supply custom texture inputs to render passes yet
-    float4 water = float4(0, 0, 1, 0);
-#else
     float4 water = g_waterColourTexture.Sample(g_waterColourSampler, input.uv) * float4(g_colourMul, 1);
-#endif
 
     float3 refractColour = ApplyLighting(
         input.posView.xyz,
@@ -79,12 +63,10 @@ PixelOut main(WaterVertexToPixel input)
         g_specular.a);
 
     PixelOut output;
-#ifdef STRIPPED_DOWN
-    output.colour.rgb = background.rgb;
-    output.colour.a = 1.0f;
-#else
     output.colour.rgb = (background.rgb * (1.0f - distScale)) + (water.rgb * distScale);
     output.colour.a = 1.0f;
+#ifdef STRIPPED_DOWN
+#else
     output.normal = float4(input.normal, 1);
 #endif
 
