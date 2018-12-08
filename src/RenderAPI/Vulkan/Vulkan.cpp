@@ -437,11 +437,6 @@ void Vulkan::BeginCopyCommandBuffer()
     m_vertGlobalUniformChain.Update(&m_logicalDevice, m_copyCommandBuffer, dummyMatrices);
     m_lightingGlobalUniformChain.Update(&m_logicalDevice, m_copyCommandBuffer, dummyLights);
 #endif
-
-    // update the materials inside the command buffer, but outside any VkRenderPass
-    // slightly gratuitous but avoids figuring out which materials are in the scene in advance
-    for (VulkanMaterial* material : m_allMaterials)
-        material->UploadIfDirty(&m_logicalDevice, m_acquiredImageIndex, m_copyCommandBuffer);
 }
 
 void Vulkan::BeginMainCommandBuffer()

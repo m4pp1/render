@@ -101,8 +101,6 @@ void ReflectionView::Render(Device* device, Camera* defaultCamera, Scene& scene,
 {
     ScopedDebugEvent scope(device, "ReflectionView"); // preferable to calling SetName(), which would mean the 'AA' isn't wrapped
 
-    UpdateCameraFrom(defaultCamera);
-
     //device->BeginPass(m_renderPass); // tbh, this is a bit at odds with ViewVars
 
     Device::ViewVars viewVars;
@@ -120,6 +118,7 @@ void ReflectionView::Render(Device* device, Camera* defaultCamera, Scene& scene,
     //device->EndPass(m_renderPass);
 }
 
+// TODO: move this up to before ReflectionView::Water_GetVars() to clarify sequencing
 // build a reflection matrix, which will replace the view matrix
 // see http://www.rastertek.com/dx11tut27.html CameraClass::RenderReflection()
 void ReflectionView::UpdateCameraFrom(Camera* defaultCamera)

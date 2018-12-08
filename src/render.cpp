@@ -798,6 +798,14 @@ redo:
 
             CameraInput::Update(&device, &camera, dt);
 
+            #ifdef TERRAIN_TEST
+            // during scene update, we'll call LandscapeSceneObject::Update()
+            // (confusingly?) this will call WaterPostProcess::LandscapeUpdate()
+            // which uses ReflectionView::Water_GetVars() to read g_ReflectionView->m_camera().
+            // so we need to update ReflectionView's camera before Scene::Update()
+            reflectionView.UpdateCameraFrom(&camera);
+            #endif
+
             ViewLighting viewLighting;
             defaultGlobalLights.Set(device, viewLighting); // setup a default set of lights, which can then be overriden by Scene::Update()
             if (dummy.m_debugDeferredLights)

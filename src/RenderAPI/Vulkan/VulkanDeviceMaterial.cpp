@@ -28,6 +28,9 @@ void Device::SetMaterial(Material* material)
     VulkanMaterial* deviceMaterial = (VulkanMaterial*)material;
     int swapIndex = gVulkan.m_acquiredImageIndex;
 
+    // upload dirty data to the *copy* command buffer (which will be run before the *curr* command buffer)
+    deviceMaterial->UploadIfDirty(&gVulkan.m_logicalDevice, swapIndex, gVulkan.m_copyCommandBuffer);
+
     DescriptorSetChain descriptorSetChain = deviceMaterial->Get();
     VkDescriptorSet vkGlobalDescriptorSet   = gVulkan.m_globalDescriptorSetChain.m_descriptorSets[swapIndex];
     VkDescriptorSet vkMaterialDescriptorSet = descriptorSetChain.m_descriptorSets[swapIndex];

@@ -82,16 +82,10 @@ VulkanMaterial::VulkanMaterial(MaterialSetup& materialSetup)
         // write descriptors
         m_descriptorSet.Write(vkLogicalDevice, descriptorWrites);
     }
-
-    gVulkan.m_allMaterials.push_back(this);
 }
 
 VulkanMaterial::~VulkanMaterial()
 {
-    std::list<VulkanMaterial*>::iterator iter = std::find(gVulkan.m_allMaterials.begin(), gVulkan.m_allMaterials.end(), this);
-    assert(iter != gVulkan.m_allMaterials.end());
-    gVulkan.m_allMaterials.erase(iter);
-
     for (UniformBufferSlot& slot : m_uniformSlots)
     {
         slot.m_chain.Done(&gVulkan.m_logicalDevice);

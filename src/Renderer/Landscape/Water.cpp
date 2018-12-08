@@ -481,7 +481,12 @@ void WaterPostProcess::LandscapeUpdate(Device* device, const float dt, const Dir
     m_vertexCBCopy.m_time += dt;
     m_landscapeMatrix = landscapeMatrix;
 
-    // may not be the best place to do it, but we have to do it somewhere
+    // - update the vcb & set PostProcess::UniformBufferData::m_dirty
+    // - so when we call PassChain::UpdateUniformBuffers() -> Pass::UpdateUniformBuffers(), it is read and
+    //   it will then Map() the Material, copying the data to the Material's UniformBufferSlot::m_hostCurrData
+    //   and set UniformBufferSlot::m_dirty
+    // - finally, when we Device::SetMaterial(), the UniformBufferSlot::m_dirty flag is checked
+    //   and we copy from UniformBufferSlot::m_hostCurrData to the live uniform buffer
     {
         DirectX::XMMATRIX landscapeMatrix;
         Camera* camera;

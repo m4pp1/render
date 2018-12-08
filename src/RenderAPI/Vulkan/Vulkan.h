@@ -204,7 +204,6 @@ struct Vulkan
     VkPipeline m_currPipeline;
 
     bool m_isRecording;
-    std::list<VulkanMaterial*> m_allMaterials;
 
     bool m_attached;
 };
