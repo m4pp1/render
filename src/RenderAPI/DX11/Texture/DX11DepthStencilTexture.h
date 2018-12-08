@@ -8,7 +8,7 @@ public:
     ID3D11DepthStencilView* m_depthStencilViewReadOnly;
 
     DX11DepthStencilTexture(const std::string& name, UINT width, UINT height, const Type type)
-        :   DX11Texture(name, width, height, type, false)
+        :   DX11Texture(name, width, height, 1, type, false)
     {
 
     }

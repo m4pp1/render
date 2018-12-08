@@ -599,7 +599,7 @@ void Device::CreateNullTextureAndSampler()
     m_nullTexture = CreateRenderTarget(ResourceName("NullTexture"), 1, 1, DeviceRenderTargetFormat_ARGB_U8);
     
     TextureSamplerSetup tsSetup;
-    m_nullSampler = CreateTextureSampler(tsSetup); // TODO: CreateTextureSampler should probably take a ResourceName (also we should probably expose a default interpolating sampler)
+    m_nullSampler = CreateTextureSampler(tsSetup, 1); // TODO: CreateTextureSampler should probably take a ResourceName (also we should probably expose a default interpolating sampler)
 }
 
 void Device::CreateFullScreenShaders()
@@ -733,7 +733,7 @@ Texture* Device::CreateTexture(const TextureSetup& setup, int* loadResult)
         hr = m_device->CreateShaderResourceView(dxDstTexture, &viewDesc, &dxView);
         assert(SUCCEEDED(hr));
 
-        DX11Texture* deviceTexture = DX11Texture::Create(m_device, setup.m_name, dxDstTexture, dxView, desc.Width, desc.Height, Texture::CubeMap);
+        DX11Texture* deviceTexture = DX11Texture::Create(m_device, setup.m_name, dxDstTexture, dxView, desc.Width, desc.Height, desc.MipLevels, Texture::CubeMap);
 
         delete[] result;
 
@@ -759,7 +759,7 @@ Texture* Device::CreateTexture(const TextureSetup& setup, int* loadResult)
         {
             D3D11_TEXTURE2D_DESC desc;
             PopulateDesc(result.resource, desc);
-            return DX11Texture::Create(m_device, filename, result.resource, result.view, desc.Width, desc.Height, Texture::Texture2D);
+            return DX11Texture::Create(m_device, filename, result.resource, result.view, desc.Width, desc.Height, desc.MipLevels, Texture::Texture2D);
         }
 
         return NULL;
@@ -1023,12 +1023,12 @@ void Device::CreateLoadTextureResult(LPCTSTR srcFile, struct D3D11_TEXTURE2D_DES
             assert(SUCCEEDED(hr));
 
             Texture* sourceTexture = DX11Texture::Create(
-                m_device, "tempSource", dxSourceTexture, sourceView, sourceDesc.Width, sourceDesc.Height, Texture::Texture2D);
+                m_device, "tempSource", dxSourceTexture, sourceView, sourceDesc.Width, sourceDesc.Height, sourceViewDesc.Texture2D.MipLevels, Texture::Texture2D);
 
             // source sampler
             TextureSamplerSetup sourceTextureSetup;
             sourceTextureSetup.m_uAddressing = sourceTextureSetup.m_vAddressing = TextureSamplerSetup::Addressing_Clamp;
-            TextureSampler* sourceSampler = CreateTextureSampler(sourceTextureSetup);
+            TextureSampler* sourceSampler = CreateTextureSampler(sourceTextureSetup, sourceViewDesc.Texture2D.MipLevels);
 
             // create and set target
             DX11RenderTargetTexture* targetTexture = (DX11RenderTargetTexture*)InternalCreateRenderTarget(
@@ -1250,7 +1250,7 @@ Device::LoadTextureResult Device::LoadTexture(LPCTSTR srcFile, const bool forceL
         {
             // create a temporary 'Texture', so we can reuse CreateStagingTextureToRead()
             // otherwise we'll be unable to lock the texture for reading (to get the top level mip)
-            Texture* tempTexture = DX11Texture::Create(m_device, "temp", result.resource, result.view, desc.Width, desc.Height, DX11Texture::Type_Readable);
+            Texture* tempTexture = DX11Texture::Create(m_device, "temp", result.resource, result.view, desc.Width, desc.Height, desc.MipLevels, DX11Texture::Type_Readable);
             DX11Texture* stagingTexture = (DX11Texture*)CreateStagingTextureToRead(tempTexture);
             CopyTexture(tempTexture, stagingTexture);
 
@@ -1534,7 +1534,7 @@ Texture* Device::CreateStagingTextureToRead(Texture* srcTexture)
     std::string name = srcTexture->GetName();
     name.append("-staging");
 
-    Texture* dstTexture = DX11Texture::Create(m_device, name, dxDstTexture2D, NULL, desc.Width, desc.Height, DX11Texture::Type_Readable);
+    Texture* dstTexture = DX11Texture::Create(m_device, name, dxDstTexture2D, NULL, desc.Width, desc.Height, desc.MipLevels, DX11Texture::Type_Readable);
 
     dxSrcTexture2D->Release();
 
