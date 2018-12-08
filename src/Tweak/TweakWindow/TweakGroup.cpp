@@ -41,7 +41,8 @@ void TweakGroup::RegisterWindowClass(HINSTANCE hInst)
     wcex.lpszClassName = m_className;
     wcex.hIconSm = 0;
 
-    RegisterClassExA(&wcex);
+    ATOM hClass = RegisterClassExA(&wcex);
+    assert(hClass);
 }
 
 TweakGroup::TweakGroup(HINSTANCE hInst, HWND hWndParent, HFONT hFont, const std::string& parentName, const char* name)

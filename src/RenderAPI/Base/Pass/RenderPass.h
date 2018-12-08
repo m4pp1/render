@@ -20,13 +20,23 @@ struct RenderPassSetup
     {
         std::string             m_name;
         bool                    m_transitionToWrite;
+        bool                    m_isDepthStencil;
+
+        bool Matches(const Base& other) const
+        {
+            return
+                m_transitionToWrite == other.m_transitionToWrite &&
+                m_isDepthStencil == other.m_isDepthStencil;
+        }
     };
 
     struct Input : public Base
     {
         bool Matches(const Input& other) const 
         {
-            return m_canBindAsInput == other.m_canBindAsInput;
+            return 
+                Base::Matches(other) &&
+                m_canBindAsInput == other.m_canBindAsInput;
         }
 
         Texture*                m_texture;
@@ -38,17 +48,16 @@ struct RenderPassSetup
         bool Matches(const Output& other) const
         {
             return
+                Base::Matches(other) &&
                 m_loadOp == other.m_loadOp &&
                 m_blendMode == other.m_blendMode &&
-                m_isPresent == other.m_isPresent &&
-                m_isDepthStencil == other.m_isDepthStencil;
+                m_isPresent == other.m_isPresent;
         }
 
         Texture*                m_renderTarget;
         LoadOp                  m_loadOp;
         BlendMode               m_blendMode;
         bool                    m_isPresent;
-        bool                    m_isDepthStencil;
     };
 
     RenderPassSetup() {} // don't call this, it's purely for copy ctor

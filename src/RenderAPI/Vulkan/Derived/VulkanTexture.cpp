@@ -98,7 +98,8 @@ void VulkanTexture::CreateDepthBuffer(const unsigned int width, const unsigned i
     image.InitDepthBuffer(
         &gVulkan.m_logicalDevice,
         vkExtent.width,
-        vkExtent.height);
+        vkExtent.height,
+        VkImageUsageFlagBits(VK_IMAGE_USAGE_DEPTH_STENCIL_ATTACHMENT_BIT | /*if reading*/ VK_IMAGE_USAGE_SAMPLED_BIT | VK_IMAGE_USAGE_INPUT_ATTACHMENT_BIT));
 
     {
         CommandBufferBlock cmdBlock(gVulkan.m_tempCommandBuffer, gVulkan.GetQueue());
@@ -112,7 +113,7 @@ void VulkanTexture::CreateDepthBuffer(const unsigned int width, const unsigned i
     }
 
     m_images.push_back(image);
-    Create(1, aspectFlags, false);
+    Create(1, aspectFlags & ~VK_IMAGE_ASPECT_STENCIL_BIT, false); // if we specify a combined aspect it fails when we try to create a material to read from it
 }
 
 void VulkanTexture::CreateBackBufferRenderTarget(const SwapChain& swapChain)

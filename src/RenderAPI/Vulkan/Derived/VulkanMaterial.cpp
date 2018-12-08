@@ -189,8 +189,15 @@ void VulkanMaterial::WriteTexture(ShaderType shaderType, const MaterialTextureSe
     if (slot.m_texture->GetType() != Texture::RenderTarget)
         swapIndex = 0;
 
+    VkImageLayout layout;
+    if (slot.m_texture->GetType() == Texture::DepthBuffer)
+        layout = VK_IMAGE_LAYOUT_DEPTH_STENCIL_READ_ONLY_OPTIMAL;
+    else
+        layout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
+
     descriptorWrites.SetImage(
         bindingOffset + textureSetup.m_materialSlotID,
         slot.m_sampler->m_imageSampler.m_vkSampler,
-        slot.m_texture->m_imageViews[swapIndex].m_vkImageView);
+        slot.m_texture->m_imageViews[swapIndex].m_vkImageView,
+        layout);
 }

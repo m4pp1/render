@@ -3,7 +3,7 @@
 
 void Log(const char* format, ...)
 {
-    const size_t bufSz = 512;
+    const size_t bufSz = 2048;
 
     va_list args;
     va_start(args, format);

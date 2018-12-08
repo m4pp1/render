@@ -124,7 +124,7 @@ void Pass::Attach(Device* device)
             size_t textureIndex = 0;
             for (AttachmentRef& input : m_inputs)
             {
-                MaterialTextureSetup texSetup((int)textureIndex);
+                MaterialTextureSetup texSetup((int)textureIndex++);
                 texSetup.m_existingTexture = input.m_attachment->m_texture;
                 texSetup.m_sampler.m_uAddressing = TextureSamplerSetup::Addressing_Clamp;
                 texSetup.m_sampler.m_vAddressing = TextureSamplerSetup::Addressing_Clamp;
@@ -211,6 +211,7 @@ void Pass::Attach(Device* device)
         input.m_transitionToWrite = ((attachmentRef.m_flags & AttachmentRef::Flag_TransitionToWrite) != 0);
         input.m_texture = attachment->m_texture;
         input.m_canBindAsInput = ((attachmentRef.m_flags & AttachmentRef::Flag_CanBindAsInput) != 0);
+        input.m_isDepthStencil = attachment->m_isDepthStencil;
 
         renderPassSetup.m_inputs.push_back(input);
     }

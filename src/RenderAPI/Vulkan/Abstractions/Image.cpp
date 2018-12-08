@@ -142,9 +142,9 @@ void Image::InitFromFile(LogicalDevice* logicalDevice, CommandBuffer* commandBuf
 	staging.Done(logicalDevice);
 }
 
-void Image::InitDepthBuffer(LogicalDevice* logicalDevice, uint32_t width, uint32_t height)
+void Image::InitDepthBuffer(LogicalDevice* logicalDevice, uint32_t width, uint32_t height, VkImageUsageFlagBits usage)
 {
-	Init(logicalDevice, width, height, 1, 1, sDepthFormat, VK_IMAGE_TILING_OPTIMAL, 0, VK_IMAGE_USAGE_DEPTH_STENCIL_ATTACHMENT_BIT);
+	Init(logicalDevice, width, height, 1, 1, sDepthFormat, VK_IMAGE_TILING_OPTIMAL, 0, usage);
 }
 
 void Image::Init(LogicalDevice* logicalDevice, uint32_t width, uint32_t height, uint32_t arrayLayers, uint32_t mipLevels, VkFormat format, VkImageTiling tiling, VkImageCreateFlags flags, VkImageUsageFlagBits usage)

@@ -204,8 +204,9 @@ void WaterPostProcess::GatherPassSetups(const TemplateData& templateData, std::v
     {
         PostProcess::PassSetup passSetup(templateData, "refract-water");
         passSetup.m_inputs.push_back("source");
+        passSetup.m_inputs.push_back(PostProcess::PassSetup::AttachmentNameDepth);
         passSetup.m_outputs.push_back("refractTarget");
-        passSetup.m_outputs.push_back(PostProcess::PassSetup::AttachmentNameDepth);
+        //passSetup.m_outputs.push_back(PostProcess::PassSetup::AttachmentNameDepth); << we may need to write depth, but it can wait for now. if it does then it cannot be an input, so we need to copy (and linearise)
         //passSetup.m_vertInputs.push_back("file:terrain/seamask-blur.tga"); // roughness
         //passSetup.m_vertInputs.push_back("file:terrain/0011-emergent-landscapes-blur.jpg"); // water(heightMap)
         // TODO: how to inject defines?
