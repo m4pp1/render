@@ -186,8 +186,16 @@ void VulkanMaterial::WriteTexture(ShaderType shaderType, const MaterialTextureSe
 {
     TextureSlot& slot = m_textureSlots[shaderType][textureSlotID];
 
-    if (slot.m_texture->GetType() != Texture::RenderTarget)
+    switch (slot.m_texture->GetType())
+    {
+    case Texture::RenderTarget:
+        assert(slot.m_texture->m_imageViews.size() == gVulkan.m_swapChain.GetNum());
+        break;
+    default:
+        assert(slot.m_texture->m_imageViews.size() == 1);
         swapIndex = 0;
+        break;
+    }
 
     VkImageLayout layout;
     if (slot.m_texture->GetType() == Texture::DepthBuffer)
