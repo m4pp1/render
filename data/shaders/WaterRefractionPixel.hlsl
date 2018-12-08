@@ -31,14 +31,14 @@ VK_BINDING(MaterialDescriptorSetBinding_FirstFragMaterialSlotTexture + 0, Descri
 VK_BINDING(MaterialDescriptorSetBinding_FirstFragMaterialSlotTexture + 1, DescriptorSet_Material)   Texture2D    g_depthTexture : register(t1);
 VK_BINDING(MaterialDescriptorSetBinding_FirstFragMaterialSlotTexture + 1, DescriptorSet_Material)   SamplerState g_depthSampler : register(s1);
 #else
-VK_BINDING(MaterialDescriptorSetBinding_FirstFragMaterialSlotTexture + 0, DescriptorSet_Material)   Texture2D    g_waterColourTexture : register(t0);
-VK_BINDING(MaterialDescriptorSetBinding_FirstFragMaterialSlotTexture + 0, DescriptorSet_Material)   SamplerState g_waterColourSampler : register(s0);
+VK_BINDING(MaterialDescriptorSetBinding_FirstFragMaterialSlotTexture + 0, DescriptorSet_Material)   Texture2D    g_backgroundTexture : register(t0);
+VK_BINDING(MaterialDescriptorSetBinding_FirstFragMaterialSlotTexture + 0, DescriptorSet_Material)   SamplerState g_backgroundSampler : register(s0);
 
-VK_BINDING(MaterialDescriptorSetBinding_FirstFragMaterialSlotTexture + 1, DescriptorSet_Material)   Texture2D    g_backgroundTexture : register(t1);
-VK_BINDING(MaterialDescriptorSetBinding_FirstFragMaterialSlotTexture + 1, DescriptorSet_Material)   SamplerState g_backgroundSampler : register(s1);
+VK_BINDING(MaterialDescriptorSetBinding_FirstFragMaterialSlotTexture + 1, DescriptorSet_Material)   Texture2D    g_depthTexture : register(t1);
+VK_BINDING(MaterialDescriptorSetBinding_FirstFragMaterialSlotTexture + 1, DescriptorSet_Material)   SamplerState g_depthSampler : register(s1);
 
-VK_BINDING(MaterialDescriptorSetBinding_FirstFragMaterialSlotTexture + 2, DescriptorSet_Material)   Texture2D    g_depthTexture : register(t2);
-VK_BINDING(MaterialDescriptorSetBinding_FirstFragMaterialSlotTexture + 2, DescriptorSet_Material)   SamplerState g_depthSampler : register(s2);
+VK_BINDING(MaterialDescriptorSetBinding_FirstFragMaterialSlotTexture + 2, DescriptorSet_Material)   Texture2D    g_waterColourTexture : register(t2);
+VK_BINDING(MaterialDescriptorSetBinding_FirstFragMaterialSlotTexture + 2, DescriptorSet_Material)   SamplerState g_waterColourSampler : register(s2);
 #endif
 
 PixelOut main(WaterVertexToPixel input)
@@ -49,14 +49,14 @@ PixelOut main(WaterVertexToPixel input)
     screenPos.xy *= g_oneOverScreenSize;
 
     // calculate blend
-#ifdef STRIPPED_DOWN // no depth texture for now. 1/ we can't read depth 2/ it's not linearised yet
-    float distScale = 1.0f;
-#else
+//#ifdef STRIPPED_DOWN // no depth texture for now. 1/ we can't read depth 2/ it's not linearised yet
+//    float distScale = 1.0f;
+//#else
     float terrainDepth = g_depthTexture.Sample(g_depthSampler, screenPos.xy).r;
     float waterDepth = input.posView.z;
     float distScale = terrainDepth - waterDepth;
     distScale = saturate(distScale / g_distScaleDiv);
-#endif
+//#endif
 
     // refraction
     float2 proj = screenPos.xy;

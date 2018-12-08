@@ -1,12 +1,14 @@
 #include "Lighting.hlsl"
+#include "VulkanBindings.hlsl"
+#include "VulkanSemantics.hlsl"
 
-Texture2D    g_depthTexture : register(t0);
-SamplerState g_depthSampler : register(s0);
+VK_BINDING(MaterialDescriptorSetBinding_FirstFragMaterialSlotTexture + 0, DescriptorSet_Material)   Texture2D    g_depthTexture : register(t0);
+VK_BINDING(MaterialDescriptorSetBinding_FirstFragMaterialSlotTexture + 0, DescriptorSet_Material)   SamplerState g_depthSampler : register(s0);
 
 struct PS_INPUT
 {
-    float4  pos : SV_POSITION;
-    float2  uv  : TEXCOORD0;
+    VK_LOCATION(0) float4  pos : SV_POSITION;
+    VK_LOCATION(1) float2  uv  : TEXCOORD0;
 };
 
 float4 main(PS_INPUT input) : SV_TARGET

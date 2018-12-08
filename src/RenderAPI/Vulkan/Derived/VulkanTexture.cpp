@@ -61,6 +61,27 @@ void VulkanTexture::CreateRenderTarget(const unsigned int width, const unsigned 
     assert(m_type == Texture::RenderTarget);
     assert(!m_images.size());
 
+    VkFormat vkFormat;
+    switch (format)
+    {
+    case DeviceRenderTargetFormat_BackBufferCompatible:
+    case DeviceRenderTargetFormat_ARGB_U8:
+        #ifdef FORCE_FLOAT_TEXTURES
+        vkFormat = VK_FORMAT_R32G32B32A32_SFLOAT;
+        #elif defined(USE_SRGB)
+        vkFormat = VK_FORMAT_B8G8R8A8_SRGB; // TODO: remove hardcode (hacked to what my current format is)
+        #else
+        vkFormat = VK_FORMAT_B8G8R8A8_UNORM; // TODO: remove hardcode (hacked to what my current format is)
+        #endif
+        break;
+    case DeviceRenderTargetFormat_R_Float:
+        vkFormat = VK_FORMAT_R32_SFLOAT;
+        break;
+    default:
+        assert(false);
+        break;
+    }
+
     for (size_t swapIndex = 0; swapIndex < gVulkan.m_swapChain.GetNum(); ++swapIndex)
     {
         Image image;
@@ -68,13 +89,7 @@ void VulkanTexture::CreateRenderTarget(const unsigned int width, const unsigned 
             &gVulkan.m_logicalDevice,
             width, height, 1,
             1,
-#ifdef FORCE_FLOAT_TEXTURES
-            VK_FORMAT_R32G32B32A32_SFLOAT,
-#elif defined(USE_SRGB)
-            VK_FORMAT_B8G8R8A8_SRGB, // TODO: remove hardcode (hacked to what my current format is)
-#else
-            VK_FORMAT_B8G8R8A8_UNORM, // TODO: remove hardcode (hacked to what my current format is)
-#endif
+            vkFormat,
             VK_IMAGE_TILING_OPTIMAL,
             0,
             VkImageUsageFlagBits(VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT | VK_IMAGE_USAGE_SAMPLED_BIT /*RenderPass needs:*/ | VK_IMAGE_USAGE_INPUT_ATTACHMENT_BIT));

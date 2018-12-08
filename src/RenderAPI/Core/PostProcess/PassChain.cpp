@@ -323,11 +323,15 @@ void PassChain::Attach_CreateRenderTargets(Device* device)
         }
         else
         {
+            DeviceRenderTargetFormat targetFormat = DeviceRenderTargetFormat_BackBufferCompatible;
+            if (attachment->m_name == "linearDepth")
+                targetFormat = DeviceRenderTargetFormat_R_Float; // TODO: should be possible to specify externally
+
             texture = device->CreateRenderTarget(
                 attachment->m_name,
                 attachment->m_width,
                 attachment->m_height,
-                DeviceRenderTargetFormat_BackBufferCompatible);
+                targetFormat);
         }
 
         attachment->m_texture = texture;
