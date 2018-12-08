@@ -442,8 +442,10 @@ protected:
 class SceneRenderPostProcess : public PostProcess
 {
 public:
-    SceneRenderPostProcess(const char* sceneName)
+    SceneRenderPostProcess(const char* sceneName, int downscale, const char* depthName)
         : PostProcess(sceneName)
+        , m_downscale(downscale)
+        , m_depthName(depthName)
     {
     }
 
@@ -464,11 +466,13 @@ protected:
         const char* sceneName = GetName();
         PostProcess::PassSetup mainPassSetup(templateData, sceneName);
         mainPassSetup.m_outputs.push_back(sceneName);
-        mainPassSetup.m_outputs.push_back(PostProcess::PassSetup::AttachmentNameDepth); // TODO: potentially we could tag outputs rather than using names
+        mainPassSetup.m_outputs.push_back(m_depthName); // TODO: potentially we could tag outputs rather than using names
         mainPassSetup.m_renderCallbackID = 0;
         mainPassSetup.m_isResult = true;
         mainPassSetup.m_isMainPass = true;
         mainPassSetup.m_writesAllPixels = false; // unless we have a working skybox, can't guarantee we write all pixels
+        mainPassSetup.m_width /= m_downscale;
+        mainPassSetup.m_height /= m_downscale;
         passSetups.push_back(mainPassSetup);
     }
 
@@ -482,6 +486,8 @@ private:
     Camera* m_camera;
     Scene* m_scene;
     ViewLighting* m_viewLighting;
+    int m_downscale;
+    const char* m_depthName;
 };
 
 class DebugPostProcess : public PostProcess
@@ -578,10 +584,10 @@ redo:
         PassChain mainScenePassChain(ResourceName("main"), true);
 
 #ifdef TERRAIN_TEST
-        SceneRenderPostProcess* reflectionSceneRenderPass = new SceneRenderPostProcess("reflectionScene");
+        SceneRenderPostProcess* reflectionSceneRenderPass = new SceneRenderPostProcess("reflectionScene", 2, "reflectionDepth");
         mainScenePassChain.Setup_AddPostProcess(reflectionSceneRenderPass);
 #endif
-        SceneRenderPostProcess* mainSceneRenderPass = new SceneRenderPostProcess("mainScene");
+        SceneRenderPostProcess* mainSceneRenderPass = new SceneRenderPostProcess("mainScene", 1, PostProcess::PassSetup::AttachmentNameDepth);
         mainScenePassChain.Setup_AddPostProcess(mainSceneRenderPass);
 
 #ifdef TERRAIN_TEST

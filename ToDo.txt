@@ -209,10 +209,12 @@ x implement LineariseDepth (or CopyDepth)
 x why does water only work in one direction
 - generally water reflection looks bad, this could just be SRGB
 ...
-- main pass should really be float for bloom to work
-
-
-
+- main pass should really be float for bloom to work (and )
+  ^^ refract-fill-bg-copy, refractTarget need to be f32 as well, for bloom to work
+...
+- ReflectionView.cpp: "none of this is used"
+...
+- remove PassChain.cpp reflectionDepth check
 
 
 command buffer updates

@@ -125,7 +125,9 @@ Pass* PassChain::Attach_AddPassSetup(const PostProcess::PassSetup& passSetup, Pa
             attachment = new Attachment(outputName);
             attachment->m_width = passSetup.m_width;
             attachment->m_height = passSetup.m_height;
-            attachment->m_isDepthStencil = !strcmp(outputName, PostProcess::PassSetup::AttachmentNameDepth);
+            attachment->m_isDepthStencil =
+                !strcmp(outputName, PostProcess::PassSetup::AttachmentNameDepth) ||
+                !strcmp(outputName, "reflectionDepth");
 
             // TODO: this should come from passSetup (eg. so reflection can use argb8)
             if (passSetup.m_isMainPass)
