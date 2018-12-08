@@ -204,6 +204,11 @@ x implement LineariseDepth (or CopyDepth)
 - PassChain.cpp: remove render target format hardcode for linearDepth
 ...
 - Pass.cpp: remove texture hardcode for "refract-water"
+...
+- dynamic offset support for materials for Water.cpp
+- why does water only work in one direction
+- generally water reflection looks bad, this could just be SRGB
+
 
 
 

@@ -29,7 +29,8 @@ public:
     Terrain(Device* device, const char* heightMap);
     ~Terrain();
 
-    void Render(Device* device, const DirectX::XMMATRIX& matrix, const DirectX::XMFLOAT4* clipPlane = NULL) const;
+    void LandscapeUpdate(float seaLevel);
+    void Render(Device* device, const DirectX::XMMATRIX& matrix, bool seaClip) const;
 
     virtual void TweakEventRaised(int id) { RebuildPixelConstantBuffer(); }
 
@@ -119,9 +120,11 @@ private:
     //ConstantBuffer* m_vertexConstantBuffer;
     //ConstantBuffer* m_pixelConstantBuffer;
 
-    Material*       m_material;
+    Material*       m_material[2];
     PipelineState*  m_pipeline;
 
     VertexCB        m_vertexCBCopy;
     PixelCB         m_pixelCBCopy;
+
+    float           m_seaLevel;
 };

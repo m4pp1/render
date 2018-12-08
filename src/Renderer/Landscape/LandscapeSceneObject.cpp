@@ -162,6 +162,7 @@ void LandscapeSceneObject::Update(const float dt, const DirectX::XMFLOAT3& globa
         DirectX::XMLoadFloat3(&DirectX::XMFLOAT3(-xzHalf, -yHalf, -xzHalf)),
         DirectX::XMLoadFloat3(&DirectX::XMFLOAT3(+xzHalf, +yHalf, +xzHalf)));
 
+    m_terrain->LandscapeUpdate(GetSeaLevel());
 #ifdef USE_WATER
     m_water->LandscapeUpdate(Device::Get(), dt, m_matrix);
 #endif
@@ -235,17 +236,7 @@ void LandscapeSceneObject::RenderSky(Device* device) const
 void LandscapeSceneObject::RenderTerrain(Device* device, bool seaClip) const
 {
 #ifdef USE_TERRAIN
-    DirectX::XMFLOAT4* clipPlanePtr = NULL;
-    DirectX::XMFLOAT4 clipPlane;
-
-    if (seaClip)
-    {
-        // for an up vector, clip anything *below* sealevel
-        clipPlane = DirectX::XMFLOAT4(0, 1, 0, -GetSeaLevel());
-        clipPlanePtr = &clipPlane;
-    }
-
-    m_terrain->Render(device, m_matrix, clipPlanePtr);
+    m_terrain->Render(device, m_matrix, seaClip);
 #endif
 }
 
