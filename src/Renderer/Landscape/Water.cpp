@@ -236,12 +236,13 @@ void WaterPostProcess::GatherPassSetups(const TemplateData& templateData, std::v
         PostProcess::PassSetup passSetup(templateData, "reflect-water");
         passSetup.m_inputs.push_back("reflectionScene");
         passSetup.m_outputs.push_back("refractTarget");
+        passSetup.m_outputs.push_back(PostProcess::PassSetup::AttachmentNameDepth); // need for depth test
         // TODO: how to inject defines?
         passSetup.m_vertShaderName = "WaterVertex.hlsl";
         passSetup.m_fragShaderName = "WaterReflectionPixel.hlsl";
         passSetup.m_vertUniformData = &m_VertUB;
         passSetup.m_fragUniformData = &m_reflectionFragUB;
-        passSetup.m_blendMode = BlendMode_Alpha;
+        passSetup.m_blendMode = BlendMode_Add;
         passSetup.m_renderCallbackID = PassID_Reflection;
         passSetup.m_isResult = true;
         passSetups.push_back(passSetup);

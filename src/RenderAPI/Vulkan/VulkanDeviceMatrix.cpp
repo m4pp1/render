@@ -60,6 +60,27 @@ void Device::SetCamera(Camera* camera)
     gVulkan.m_vertGlobalUniformChain.Update(&gVulkan.m_logicalDevice, gVulkan.m_tempCommandBuffer, ubo);
 }
 
+void BuildPerObjectData(DirectX::XMMATRIX worldMatrix, Camera* camera, bool flip, Vulkan::PerObjectData& data)
+{
+    DirectX::XMMATRIX view = camera->GetViewMatrix();
+    DirectX::XMMATRIX proj = camera->GetProjMatrix();
+    if (flip)
+        proj.r[1].m128_f32[1] *= -1; // fudge for glm using negated y axis
+
+    DirectX::XMMATRIX modelView = worldMatrix * view;
+    DirectX::XMMATRIX modelViewProj = modelView * proj;
+
+#ifdef USE_TRANSPOSED_MATRICES
+    memcpy(&data.model, &XMMatrixTranspose(worldMatrix), sizeof(data.model));
+    memcpy(&data.modelView, &XMMatrixTranspose(modelView), sizeof(data.model));
+    memcpy(&data.modelViewProj, &XMMatrixTranspose(modelViewProj), sizeof(data.model));
+#else
+    memcpy(&data.model, m_worldMatrix, sizeof(data.model));
+    memcpy(&data.modelView, modelView, sizeof(modelView));
+    memcpy(&data.modelViewProj, modelViewProj, sizeof(modelViewProj));
+#endif
+}
+
 void Device::SetObjectRenderData(const ObjectRenderData& renderData)
 {
     m_worldMatrix = renderData.m_worldMatrix;
@@ -83,23 +104,7 @@ void Device::SetObjectRenderData(const ObjectRenderData& renderData)
     assert(gVulkan.m_nextObjectIndex < Vulkan::MaxObjectsPerScene);
     unsigned int objectIndex = gVulkan.m_nextObjectIndex++;
     Vulkan::PerObjectData& data = gVulkan.m_mappedObjectData[objectIndex];
-
-    DirectX::XMMATRIX view = m_activeCamera->GetViewMatrix();
-    DirectX::XMMATRIX proj = m_activeCamera->GetProjMatrix();
-    proj.r[1].m128_f32[1] *= -1; // fudge for glm using negated y axis
-
-    DirectX::XMMATRIX modelView = m_worldMatrix * view;
-    DirectX::XMMATRIX modelViewProj = modelView * proj;
-        
-#ifdef USE_TRANSPOSED_MATRICES
-    memcpy(&data.model, &XMMatrixTranspose(m_worldMatrix), sizeof(data.model));
-    memcpy(&data.modelView, &XMMatrixTranspose(modelView), sizeof(data.model));
-    memcpy(&data.modelViewProj, &XMMatrixTranspose(modelViewProj), sizeof(data.model));
-#else
-    memcpy(&data.model, m_worldMatrix, sizeof(data.model));
-    memcpy(&data.modelView, modelView, sizeof(modelView));
-    memcpy(&data.modelViewProj, modelViewProj, sizeof(modelViewProj));
-#endif
+    BuildPerObjectData(m_worldMatrix, m_activeCamera, true, data);
 
     // vulkan extras: set push constants
     Vulkan::PushConstants pushConstants;
@@ -110,9 +115,9 @@ void Device::SetObjectRenderData(const ObjectRenderData& renderData)
 
 DirectX::XMMATRIX Device::BuildWorldViewProjectionMatrix(const DirectX::XMMATRIX& worldMatrix, Camera* camera)
 {
-    PerObjectVertexConstantBuffer cb;
+    Vulkan::PerObjectData data;
 
-    BuildPerObjectVertexConstantBuffer(&cb, worldMatrix, camera);
+    BuildPerObjectData(worldMatrix, camera, false, data);
 
-    return cb.m_worldViewProjection;
+    return *((DirectX::XMMATRIX*)&data.modelViewProj);
 }

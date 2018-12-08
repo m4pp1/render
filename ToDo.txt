@@ -103,6 +103,8 @@ x vulkan debug markers
   plus UniformBuffer component is missing some benefits of VertexBuffer (staging buffers)
 - move win32 portions out of 'main'
 - VulkanVertexLayout: "i think baseclass does this?"
+- dx11 terrain missing normal maps
+x vk missing mipmaps
 
 postprocess
 x find a name for Potato :P
@@ -170,8 +172,41 @@ x postprocess ctor should be name rather than return value from Gather [canned: 
 x VulkanRenderPass::FindOrCreateRenderPass() singleOutput
 - ideally, debugs should come after post processing
 
-- dx11 terrain missing normal maps
-- vk missing mipmaps
+landscape
+- WaterReflectionPixel: fix completely
+x WaterRefractionPixel: fix depth read
+- WaterRefractionPixel: fix water texture read
+- WaterVertex: clean up STRIPPED_DOWN and cbReflection refs
+- RenderPassSetup::m_clearDepthStencil, VulkanRenderPass.cpp: loadop/storeop
+- Pass.cpp: better comment about float3 usage throughout
+- Pass.cpp: better way of dealing with "refract-water" butchery
+- PostProcess.h: implement m_vertInputs[]
+- fix Bloom (broken by this change)
+- Device.h: remove VertexConstantBufferID_Reflection properly
+- LandscapeSceneObject.cpp: clean up all USE_WATER stuff
+- PostProcess doesn't really reflect what it is any more, we use it for the main pass, other views, debug yada
+- Water.cpp: restore any texture loads we are missing
+...
+- i think the camera has gone wrong on the reflectionScene
+- maybe we should have texture types, possibly right up to PostProces 'm_outputs'
+  likely in RenderPassSetup::Output and Attachment (m_isPresent, m_isDepthStencil)
+- store ops in Pass.cpp at least
+- layout transition logic for depth stencil
+  - it should default to staying in write (so the transition logic is for 'to read')
+  - but tbh potentially we could not store it at all (StoreOp)
+- reorder Attach_SetCanBindAsInputFlags(), per comment
+- /should/ we hardcode 'depth' name in PostProcess.h, we don't always want to share
+- cleanup: RenderPass.h, Pass.cpp/h, PassChain.cpp/h, PostProcess.h
+...
+- do we need multiple depth buffers now?
+x implement LineariseDepth (or CopyDepth)
+...
+- PassChain.cpp: remove render target format hardcode for linearDepth
+...
+- Pass.cpp: remove texture hardcode for "refract-water"
+
+
+
 
 command buffer updates
 x buffers should be being updated with vkCmdUpdateBuffer() 
