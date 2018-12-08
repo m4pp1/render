@@ -104,6 +104,55 @@ VulkanMaterial::~VulkanMaterial()
     m_descriptorSet.Done();
 }
 
+void* VulkanMaterial::Map(LogicalDevice* logicalDevice, const ShaderType shaderType, const size_t id)
+{
+    UniformBufferSlot* uboSlot = GetUniformBufferSlot(shaderType, id);
+    assert(uboSlot);
+
+    return uboSlot->m_hostCurrData;
+}
+
+void VulkanMaterial::Unmap(LogicalDevice* logicalDevice, const ShaderType shaderType, const size_t id)
+{
+    UniformBufferSlot* uboSlot = GetUniformBufferSlot(shaderType, id);
+    assert(uboSlot);
+
+    for (auto& dirty : uboSlot->m_dirty)
+        dirty = true;
+}
+
+void VulkanMaterial::Bind()
+{
+    int swapIndex = gVulkan.m_acquiredImageIndex;
+
+    // upload dirty data to the *copy* command buffer (which will be run before the *curr* command buffer)
+    UploadIfDirty(&gVulkan.m_logicalDevice, swapIndex, gVulkan.m_copyCommandBuffer);
+
+    // descriptorSets[]
+    VkDescriptorSet descriptorSets[Vulkan::num_DescriptorSet];
+    memset(descriptorSets, 0, sizeof(descriptorSets));
+
+    descriptorSets[Vulkan::DescriptorSet_Global] = gVulkan.m_globalDescriptorSetChain.m_descriptorSets[swapIndex];
+    descriptorSets[Vulkan::DescriptorSet_Material] = m_descriptorSet.m_descriptorSets[swapIndex];
+    descriptorSets[Vulkan::DescriptorSet_Lighting] = gVulkan.m_lightingDescriptorSetChain.m_descriptorSets[swapIndex];
+
+    for (int i = 0; i < Vulkan::num_DescriptorSet; ++i)
+        assert(descriptorSets[i]);
+
+    // dynamicOffsets[]
+    std::vector<uint32_t> dynamicOffsets;
+    dynamicOffsets.push_back((uint32_t)gVulkan.m_vertGlobalUniformChain.GetOffset());
+    dynamicOffsets.push_back((uint32_t)gVulkan.m_lightingGlobalUniformChain.GetOffset());
+
+    // bind
+    gVulkan.m_currCommandBuffer->BindDescriptorSets(
+        gVulkan.m_globalPipelineLayout, // descriptor sets can be used with any pipeline with a compatible layout
+        0, // first set index
+        Vulkan::num_DescriptorSet,
+        descriptorSets,
+        dynamicOffsets);
+}
+
 void VulkanMaterial::UploadIfDirty(LogicalDevice* logicalDevice, const int swapIndex, CommandBuffer* commandBuffer)
 {
     bool anyDirty = false;

@@ -18,24 +18,15 @@ public:
 
     const DescriptorSetChain& Get() const { return m_descriptorSet; }
 
-    void* Map(LogicalDevice* logicalDevice, const size_t id)
-    {
-        UniformBufferSlot* uboSlot = GetUniformBufferSlot(id);
-        assert(uboSlot);
+    void* Map(LogicalDevice* logicalDevice, const ShaderType shaderType, const size_t id);
+    void Unmap(LogicalDevice* logicalDevice, const ShaderType shaderType, const size_t id);
 
-        return uboSlot->m_hostCurrData;
-    }
+    void Bind();
 
-    void Unmap(LogicalDevice* logicalDevice, const size_t id)
-    {
-        UniformBufferSlot* uboSlot = GetUniformBufferSlot(id);
-        assert(uboSlot);
-
-        for (auto& dirty : uboSlot->m_dirty)
-            dirty = true;
-    }
-
-    void UploadIfDirty(LogicalDevice* logicalDevice, const int swapIndex, CommandBuffer* commandBuffer);
+private:
+    void LoadTextureArray(MaterialSetup& materialSetup, const ShaderType shaderType, const std::vector<MaterialTextureSetup>& textureSetupVec, const size_t limit, std::vector<ResolvedTexture>& resolvedTextures);
+    void LoadTexture(MaterialSetup& materialSetup, const ShaderType shaderType, const MaterialTextureSetup& textureSetup, const size_t limit, std::vector<ResolvedTexture>& resolvedTextures);
+    void WriteTexture(ShaderType shaderType, const MaterialTextureSetup& textureSetup, size_t swapIndex, size_t textureSlotID, int bindingOffset, DescriptorSetChain::DescriptorWrites& descriptorWrites);
 
     static const int OffsetForShaderType(ShaderType shaderType)
     {
@@ -51,10 +42,7 @@ public:
         return 0;
     }
 
-private:
-    void LoadTextureArray(MaterialSetup& materialSetup, const ShaderType shaderType, const std::vector<MaterialTextureSetup>& textureSetupVec, const size_t limit, std::vector<ResolvedTexture>& resolvedTextures);
-    void LoadTexture(MaterialSetup& materialSetup, const ShaderType shaderType, const MaterialTextureSetup& textureSetup, const size_t limit, std::vector<ResolvedTexture>& resolvedTextures);
-    void WriteTexture(ShaderType shaderType, const MaterialTextureSetup& textureSetup, size_t swapIndex, size_t textureSlotID, int bindingOffset, DescriptorSetChain::DescriptorWrites& descriptorWrites);
+    void UploadIfDirty(LogicalDevice* logicalDevice, const int swapIndex, CommandBuffer* commandBuffer);
 
     DescriptorSetChain m_descriptorSet;
 
@@ -75,8 +63,10 @@ private:
     };
     std::vector<UniformBufferSlot> m_uniformSlots;
 
-    UniformBufferSlot* GetUniformBufferSlot(size_t index)
+    UniformBufferSlot* GetUniformBufferSlot(ShaderType shaderType, size_t index)
     {
+        index += OffsetForShaderType(shaderType);
+
         for (UniformBufferSlot& slot : m_uniformSlots)
             if (slot.m_id == index)
                 return &slot;
