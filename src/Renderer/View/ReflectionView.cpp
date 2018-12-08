@@ -41,6 +41,7 @@ ReflectionView::ReflectionView(Device* device, const LightingConfig& lightingCon
     int w = device->GetWidth();
     int h = device->GetHeight();
 
+    // TODO: none of this is used
     if (ReflectionDownscale)
     {
         w = (int)((float)(w)* ReflectionDownscaleFactor);

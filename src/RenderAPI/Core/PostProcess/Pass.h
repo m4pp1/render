@@ -2,6 +2,7 @@
 #include "RenderAPI/Core/PostProcess/PostProcess.h"
 #include "RenderAPI/Base/State/BlendState.h"
 #include "RenderAPI/Base/Shader/ShaderType.h"
+#include "RenderAPI/DeviceTypes.h"
 
 class Device;
 class SwapChain;
@@ -21,6 +22,7 @@ struct Attachment
         , m_isDepthStencil(false)
         , m_width(0)
         , m_height(0)
+        , m_renderTargetFormat(DeviceRenderTargetFormat_BackBufferCompatible)
     {
     }
 
@@ -28,6 +30,7 @@ struct Attachment
     std::string                 m_name;
     bool                        m_isPresent;        // TODO: consider rolling into enum
     bool                        m_isDepthStencil;   // "
+    DeviceRenderTargetFormat    m_renderTargetFormat;
 
     // attachment data
     int                         m_width;

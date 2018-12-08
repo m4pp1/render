@@ -589,7 +589,7 @@ redo:
         mainScenePassChain.Setup_AddPostProcess(waterPostProcess);
 #endif
 
-        //mainScenePassChain.Setup_AddPostProcess(new BloomPostProcess);
+        mainScenePassChain.Setup_AddPostProcess(new BloomPostProcess);
         mainScenePassChain.Setup_AddPostProcess(new DebugPostProcess);
         mainScenePassChain.Setup_AddPostProcess(new CopyPostProcess); // TODO: can we remove this?
 

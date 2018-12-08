@@ -74,6 +74,9 @@ void VulkanTexture::CreateRenderTarget(const unsigned int width, const unsigned 
         vkFormat = VK_FORMAT_B8G8R8A8_UNORM; // TODO: remove hardcode (hacked to what my current format is)
         #endif
         break;
+    case DeviceRenderTargetFormat_ARGB_Float:
+        vkFormat = VK_FORMAT_R32G32B32A32_SFLOAT;
+        break;
     case DeviceRenderTargetFormat_R_Float:
         vkFormat = VK_FORMAT_R32_SFLOAT;
         break;

@@ -127,6 +127,12 @@ Pass* PassChain::Attach_AddPassSetup(const PostProcess::PassSetup& passSetup, Pa
             attachment->m_height = passSetup.m_height;
             attachment->m_isDepthStencil = !strcmp(outputName, PostProcess::PassSetup::AttachmentNameDepth);
 
+            // TODO: this should come from passSetup (eg. so reflection can use argb8)
+            if (passSetup.m_isMainPass)
+                attachment->m_renderTargetFormat = DeviceRenderTargetFormat_ARGB_Float;
+            else if (attachment->m_name == "linearDepth")
+                attachment->m_renderTargetFormat = DeviceRenderTargetFormat_R_Float;
+
             m_attachments.push_back(attachment);
             isFirstReference = true;
         }
@@ -323,15 +329,11 @@ void PassChain::Attach_CreateRenderTargets(Device* device)
         }
         else
         {
-            DeviceRenderTargetFormat targetFormat = DeviceRenderTargetFormat_BackBufferCompatible;
-            if (attachment->m_name == "linearDepth")
-                targetFormat = DeviceRenderTargetFormat_R_Float; // TODO: should be possible to specify externally
-
             texture = device->CreateRenderTarget(
                 attachment->m_name,
                 attachment->m_width,
                 attachment->m_height,
-                targetFormat);
+                attachment->m_renderTargetFormat);
         }
 
         attachment->m_texture = texture;
