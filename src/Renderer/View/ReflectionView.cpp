@@ -101,7 +101,7 @@ void ReflectionView::Render(Device* device, Camera* defaultCamera, Scene& scene,
 {
     ScopedDebugEvent scope(device, "ReflectionView"); // preferable to calling SetName(), which would mean the 'AA' isn't wrapped
 
-    UpdateCamera(defaultCamera);
+    UpdateCameraFrom(defaultCamera);
 
     //device->BeginPass(m_renderPass); // tbh, this is a bit at odds with ViewVars
 
@@ -122,7 +122,7 @@ void ReflectionView::Render(Device* device, Camera* defaultCamera, Scene& scene,
 
 // build a reflection matrix, which will replace the view matrix
 // see http://www.rastertek.com/dx11tut27.html CameraClass::RenderReflection()
-void ReflectionView::UpdateCamera(Camera* defaultCamera)
+void ReflectionView::UpdateCameraFrom(Camera* defaultCamera)
 {
     // get positions from defaultCamera to DirectX::XMFLOAT3s
     DirectX::XMVECTOR xDefaultEye = defaultCamera->GetEyePos();

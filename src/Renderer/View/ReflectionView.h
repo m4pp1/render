@@ -21,7 +21,7 @@ public:
     virtual void Render(Device* device, Camera* defaultCamera, Scene& scene, const ViewLighting& viewLighting);
 
 private:
-    void UpdateCamera(Camera* defaultCamera);
+    void UpdateCameraFrom(Camera* defaultCamera);
 
     //RenderPass* m_renderPass;
 
