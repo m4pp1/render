@@ -175,7 +175,7 @@ x VulkanRenderPass::FindOrCreateRenderPass() singleOutput
 landscape
 - WaterReflectionPixel: fix completely
 x WaterRefractionPixel: fix depth read
-- WaterRefractionPixel: fix water texture read
+x WaterRefractionPixel: fix water texture read
 - WaterVertex: clean up STRIPPED_DOWN and cbReflection refs
 - RenderPassSetup::m_clearDepthStencil, VulkanRenderPass.cpp: loadop/storeop
 - Pass.cpp: better comment about float3 usage throughout
@@ -187,7 +187,7 @@ x WaterRefractionPixel: fix depth read
 - PostProcess doesn't really reflect what it is any more, we use it for the main pass, other views, debug yada
 - Water.cpp: restore any texture loads we are missing
 ...
-- i think the camera has gone wrong on the reflectionScene
+x i think the camera has gone wrong on the reflectionScene [it's fine]
 - maybe we should have texture types, possibly right up to PostProces 'm_outputs'
   likely in RenderPassSetup::Output and Attachment (m_isPresent, m_isDepthStencil)
 - store ops in Pass.cpp at least
@@ -198,7 +198,7 @@ x WaterRefractionPixel: fix depth read
 - /should/ we hardcode 'depth' name in PostProcess.h, we don't always want to share
 - cleanup: RenderPass.h, Pass.cpp/h, PassChain.cpp/h, PostProcess.h
 ...
-- do we need multiple depth buffers now?
+x do we need multiple depth buffers now? [no]
 x implement LineariseDepth (or CopyDepth)
 ...
 - PassChain.cpp: remove render target format hardcode for linearDepth
@@ -206,8 +206,10 @@ x implement LineariseDepth (or CopyDepth)
 - Pass.cpp: remove texture hardcode for "refract-water"
 ...
 - dynamic offset support for materials for Water.cpp
-- why does water only work in one direction
+x why does water only work in one direction
 - generally water reflection looks bad, this could just be SRGB
+...
+- main pass should really be float for bloom to work
 
 
 

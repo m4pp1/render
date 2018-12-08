@@ -136,10 +136,12 @@ void Pass::Attach(Device* device)
             {
                 MaterialTextureSetup roughnessTexSetup(0);
                 roughnessTexSetup.Init("terrain/seamask-blur.tga");
+                roughnessTexSetup.m_forceLinear = true;
                 matSetup.SetTexture(ShaderType_Vert, roughnessTexSetup);
 
                 MaterialTextureSetup heightmapTexSetup(1);
                 heightmapTexSetup.Init("terrain/water 0340normal.png");
+                heightmapTexSetup.m_forceLinear = true;
                 matSetup.SetTexture(ShaderType_Vert, heightmapTexSetup);
             }
 
