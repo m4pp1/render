@@ -128,9 +128,7 @@ Pass* PassChain::Attach_AddPassSetup(const PostProcess::PassSetup& passSetup, Pa
             attachment->m_renderTargetFormat = outputRef.m_format;
             attachment->m_width = passSetup.m_width;
             attachment->m_height = passSetup.m_height;
-            attachment->m_isDepthStencil =
-                !strcmp(outputName, PostProcess::PassSetup::AttachmentNameDepth) ||
-                !strcmp(outputName, "reflectionDepth");
+            attachment->m_isDepthStencil = outputRef.m_isDepth;
 
             m_attachments.push_back(attachment);
             isFirstReference = true;

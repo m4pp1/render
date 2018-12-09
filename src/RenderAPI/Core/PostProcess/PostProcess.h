@@ -93,7 +93,7 @@ public:
         {
             OutputRef(const char* name, bool isDepth, DeviceRenderTargetFormat format = DeviceRenderTargetFormat_ARGB_Float) 
                 : Base(name)
-                , m_isDepth()
+                , m_isDepth(isDepth)
                 , m_format(format)
             {}
 
