@@ -53,6 +53,8 @@ public:
             , m_fragShaderName(nullptr)
             , m_vertUniformData(nullptr)
             , m_fragUniformData(nullptr)
+            , m_vertShaderDefines("")
+            , m_fragShaderDefines("")
             , m_isMainPass(false)
             , m_isResult(false)
             , m_writesAllPixels(true)
@@ -68,8 +70,8 @@ public:
         void AddDepthOutput(const char* name)                                   { m_outputs.push_back(OutputRef(name, true, num_DeviceRenderTargetFormat)); }
         void SetOutputBlend(BlendMode blendMode)                                { m_blendMode = blendMode; } // afaik pipelines define that we can only have a single blend mode for all (non-depth) outputs
         void SetRenderCallback(int callbackID)                                  { m_renderCallbackID = callbackID; }
-        void SetVertShader(const char* name, UniformData* uniformData = nullptr){ m_vertShaderName = name; m_vertUniformData = uniformData; }
-        void SetFragShader(const char* name, UniformData* uniformData = nullptr){ m_fragShaderName = name; m_fragUniformData = uniformData; }
+        void SetVertShader(const char* name, UniformData* uniformData = nullptr, const char* defines = ""){ m_vertShaderName = name; m_vertUniformData = uniformData; m_vertShaderDefines = defines; }
+        void SetFragShader(const char* name, UniformData* uniformData = nullptr, const char* defines = ""){ m_fragShaderName = name; m_fragUniformData = uniformData; m_fragShaderDefines = defines; }
         void SetIsMainPass()                                                    { m_isMainPass = true; } // is the main pass for this PassChain
         void SetIsResult()                                                      { m_isResult = true; } // a PostProcess contains a number of PassSetups, only one will be the result (ie. input of next PostProcess). must be single output
         void SetSize(unsigned int width, unsigned int height)                   { m_width = width; m_height = height; }
@@ -110,7 +112,9 @@ public:
         const char*                 m_fragShaderName;
         UniformData*                m_vertUniformData;
         UniformData*                m_fragUniformData;
-        bool                        m_isMainPass;       
+        const char*                 m_vertShaderDefines;
+        const char*                 m_fragShaderDefines;
+        bool                        m_isMainPass;
         bool                        m_isResult;         
         bool                        m_writesAllPixels;
         BlendMode                   m_blendMode;

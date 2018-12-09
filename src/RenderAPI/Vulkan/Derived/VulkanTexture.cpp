@@ -80,6 +80,13 @@ void VulkanTexture::CreateRenderTarget(const unsigned int width, const unsigned 
     case DeviceRenderTargetFormat_R_Float:
         vkFormat = VK_FORMAT_R32_SFLOAT;
         break;
+    case DeviceRenderTargetFormat_R_U8_Linear:
+        #if defined(USE_SRGB)
+        vkFormat = VK_FORMAT_R8_SRGB;
+        #else
+        vkFormat = VK_FORMAT_R8_UNORM;
+        #endif
+        break;
     default:
         assert(false);
         break;

@@ -41,6 +41,8 @@ Pass::Pass(const PostProcess::PassSetup& passSetup)
     , m_fragShaderName(passSetup.m_fragShaderName)
     , m_vertUniformData(passSetup.m_vertUniformData)
     , m_fragUniformData(passSetup.m_fragUniformData)
+    , m_vertShaderDefines(passSetup.m_vertShaderDefines)
+    , m_fragShaderDefines(passSetup.m_fragShaderDefines)
     , m_blendMode(passSetup.m_blendMode)
     , m_vertexBuffer(nullptr)
     , m_pipeline(nullptr)
@@ -61,6 +63,9 @@ void Pass::Attach(Device* device)
 
         ShaderCodeSetup vertSetup(ShaderType_Vert, m_vertShaderName); // FullScreenEffect actually uses GenericUVVertex.hlsl (also takes float3, not 2 as you'd expect), but this will do
         ShaderCodeSetup fragSetup(ShaderType_Frag, m_fragShaderName);
+
+        if (strlen(m_vertShaderDefines)) vertSetup.AddDefine(m_vertShaderDefines, ""); // TODO: less sloppy
+        if (strlen(m_fragShaderDefines)) fragSetup.AddDefine(m_fragShaderDefines, ""); // TODO: less sloppy
 
         std::shared_ptr<ShaderCode> vertShaderCode = std::unique_ptr<ShaderCode>(device->Compile(vertSetup));
         std::shared_ptr<ShaderCode> fragShaderCode = std::unique_ptr<ShaderCode>(device->Compile(fragSetup));

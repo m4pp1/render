@@ -78,6 +78,8 @@ struct Pass
     const char*                 m_fragShaderName;
     PostProcess::UniformData*   m_vertUniformData;
     PostProcess::UniformData*   m_fragUniformData;
+    const char*                 m_vertShaderDefines;
+    const char*                 m_fragShaderDefines;
     BlendMode                   m_blendMode;
 
     PostProcess*                m_postProcess;

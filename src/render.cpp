@@ -360,7 +360,7 @@ protected:
         {
             PassSetup hBlur(templateData, "hblur");
             hBlur.AddColourInput(reduceTarget);
-            hBlur.AddColourOutput(hBlurTarget, DeviceRenderTargetFormat_ARGB_U8/*, DeviceRenderTargetFormat_DefaultMonoTarget*/); // mono doesn't work, we'd need add to add all channels: define COPY_RRR
+            hBlur.AddColourOutput(hBlurTarget, DeviceRenderTargetFormat_ARGB_U8); // mono doesn't work, we'd need add to add all channels: define COPY_RRR
             hBlur.SetVertShader("BlurVertex.hlsl", &m_blurVertUB[BlurPass_H]);
             hBlur.SetFragShader("BlurPixel.hlsl", &m_blurFragUB[BlurPass_H]);
             hBlur.SetSize(width, height);
@@ -383,7 +383,7 @@ protected:
             resolve.AddColourOutput(PassSetup::AttachmentNameSource);
             resolve.SetOutputBlend(BlendMode_Add);
             resolve.SetVertShader("CopyVertex.hlsl");
-            resolve.SetFragShader("CopyPixel.hlsl");
+            resolve.SetFragShader("CopyPixel.hlsl", nullptr, "COPY_RRR");
             resolve.SetIsResult();
             passSetups.push_back(resolve);
         }
