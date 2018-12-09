@@ -181,7 +181,7 @@ x WaterRefractionPixel: fix water texture read
 - Pass.cpp: better comment about float3 usage throughout
 - Pass.cpp: better way of dealing with "refract-water" butchery
 - PostProcess.h: implement m_vertInputs[]
-- fix Bloom (broken by this change)
+x fix Bloom (broken by this change)
 - Device.h: remove VertexConstantBufferID_Reflection properly
 - LandscapeSceneObject.cpp: clean up all USE_WATER stuff
 - PostProcess doesn't really reflect what it is any more, we use it for the main pass, other views, debug yada
@@ -201,7 +201,7 @@ x i think the camera has gone wrong on the reflectionScene [it's fine]
 x do we need multiple depth buffers now? [no]
 x implement LineariseDepth (or CopyDepth)
 ...
-- PassChain.cpp: remove render target format hardcode for linearDepth
+x PassChain.cpp: remove render target format hardcode for linearDepth
 ...
 - Pass.cpp: remove texture hardcode for "refract-water"
 ...
@@ -214,7 +214,7 @@ x why does water only work in one direction
 ...
 - ReflectionView.cpp: "none of this is used"
 ...
-- remove PassChain.cpp reflectionDepth check
+x remove PassChain.cpp reflectionDepth check
 
 
 command buffer updates

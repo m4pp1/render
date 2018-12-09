@@ -116,24 +116,21 @@ Pass* PassChain::Attach_AddPassSetup(const PostProcess::PassSetup& passSetup, Pa
         pass->m_postProcessPassID = passSetup.m_renderCallbackID;
     }
 
-    for (const char* outputName : passSetup.m_outputs)
+    for (const PostProcess::PassSetup::OutputRef& outputRef : passSetup.m_outputs)
     {
+        const char* outputName = outputRef.m_name;
+
         Attachment* attachment = Attach_FindAttachmentByName(outputName, sourcePass);
         bool isFirstReference = false;
         if (!attachment)
         {
             attachment = new Attachment(outputName);
+            attachment->m_renderTargetFormat = outputRef.m_format;
             attachment->m_width = passSetup.m_width;
             attachment->m_height = passSetup.m_height;
             attachment->m_isDepthStencil =
                 !strcmp(outputName, PostProcess::PassSetup::AttachmentNameDepth) ||
                 !strcmp(outputName, "reflectionDepth");
-
-            // TODO: this should come from passSetup (eg. so reflection can use argb8)
-            if (passSetup.m_isMainPass)
-                attachment->m_renderTargetFormat = DeviceRenderTargetFormat_ARGB_Float;
-            else if (attachment->m_name == "linearDepth")
-                attachment->m_renderTargetFormat = DeviceRenderTargetFormat_R_Float;
 
             m_attachments.push_back(attachment);
             isFirstReference = true;
@@ -156,8 +153,10 @@ Pass* PassChain::Attach_AddPassSetup(const PostProcess::PassSetup& passSetup, Pa
         pass->m_outputs.push_back(attachmentRef);
     }
 
-    for (const char* inputName : passSetup.m_inputs)
+    for (const PostProcess::PassSetup::InputRef& inputRef : passSetup.m_inputs)
     {
+        const char* inputName = inputRef.m_name;
+
         Attachment* attachment = Attach_FindAttachmentByName(inputName, sourcePass);
         assert(attachment);
 
@@ -180,7 +179,7 @@ Attachment* PassChain::Attach_FindAttachmentByName(const char* findAttachmentNam
                 ;
             else
             {
-                assertm(!ret, "source has multiple outputs");
+                assertm(!ret, "source %s has multiple outputs", sourcePass->m_name.c_str());
                 ret = attachmentRef.m_attachment;
             }
 

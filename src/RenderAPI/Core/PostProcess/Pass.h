@@ -78,7 +78,7 @@ struct Pass
     const char*                 m_fragShaderName;
     PostProcess::UniformData*   m_vertUniformData;
     PostProcess::UniformData*   m_fragUniformData;
-    BlendMode                   m_blendMode; // TODO_SPLIT_BLEND_MODE: strictly this should be per-output
+    BlendMode                   m_blendMode;
 
     PostProcess*                m_postProcess;
     int                         m_postProcessPassID;

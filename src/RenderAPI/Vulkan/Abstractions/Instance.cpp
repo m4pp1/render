@@ -231,7 +231,7 @@ VKAPI_ATTR VkBool32 VKAPI_CALL Instance::DebugCallback(
 
 #if 1
 	if (messageSeverity & (VK_DEBUG_UTILS_MESSAGE_SEVERITY_WARNING_BIT_EXT | VK_DEBUG_UTILS_MESSAGE_SEVERITY_ERROR_BIT_EXT))
-		assert(false);
+		assertm(false, text);
 #endif
 
 	return VK_FALSE;

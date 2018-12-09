@@ -5,6 +5,7 @@
 #pragma once
 #include "stdafx.h"
 #include "RenderAPI/Base/State/BlendState.h"
+#include "RenderAPI/DeviceTypes.h"
 #include "Tweak/TweakClass.h"
 
 class Device;
@@ -38,6 +39,9 @@ public:
 
     struct PassSetup
     {
+        friend struct Pass;
+        friend class PassChain;
+
         static constexpr const char* AttachmentNameSource = "source"; // TODO: use me more!
         static constexpr const char* AttachmentNameDepth = "depth";
 
@@ -45,36 +49,73 @@ public:
         PassSetup(const TemplateData& templateData, const char* name)
             : m_name(name)
             , m_renderCallbackID(-1)
-            , m_width(templateData.m_width)
-            , m_height(templateData.m_height)
             , m_vertShaderName(nullptr)
             , m_fragShaderName(nullptr)
             , m_vertUniformData(nullptr)
             , m_fragUniformData(nullptr)
-            , m_isResult(false)
-            , m_blendMode(BlendMode_None)
             , m_isMainPass(false)
-            //, m_useDepthStencil(false)
+            , m_isResult(false)
             , m_writesAllPixels(true)
+            , m_blendMode(BlendMode_None)
+            , m_width(templateData.m_width)
+            , m_height(templateData.m_height)
         {
         }
 
+        void AddColourInput(const char* name)                                   { m_inputs.push_back(name); }
+        void AddDepthInput(const char* name)                                    { m_inputs.push_back(name); }
+        void AddColourOutput(const char* name, DeviceRenderTargetFormat format = DeviceRenderTargetFormat_ARGB_Float) { m_outputs.push_back(OutputRef(name, false, format)); }
+        void AddDepthOutput(const char* name)                                   { m_outputs.push_back(OutputRef(name, true, num_DeviceRenderTargetFormat)); }
+        void SetOutputBlend(BlendMode blendMode)                                { m_blendMode = blendMode; } // afaik pipelines define that we can only have a single blend mode for all (non-depth) outputs
+        void SetRenderCallback(int callbackID)                                  { m_renderCallbackID = callbackID; }
+        void SetVertShader(const char* name, UniformData* uniformData = nullptr){ m_vertShaderName = name; m_vertUniformData = uniformData; }
+        void SetFragShader(const char* name, UniformData* uniformData = nullptr){ m_fragShaderName = name; m_fragUniformData = uniformData; }
+        void SetIsMainPass()                                                    { m_isMainPass = true; } // is the main pass for this PassChain
+        void SetIsResult()                                                      { m_isResult = true; } // a PostProcess contains a number of PassSetups, only one will be the result (ie. input of next PostProcess). must be single output
+        void SetSize(unsigned int width, unsigned int height)                   { m_width = width; m_height = height; }
+        void ReduceSize(int scale)                                              { m_width /= scale; m_height /= scale; }
+        void SetDoesNotWriteAllPixels()                                         { m_writesAllPixels = false; } // if we write all pixels, we can use LoadOp_DontCare, else must use LoadOp_Clear
+
+    private:
+        struct Base
+        {
+            Base(const char* name) : m_name(name) {}
+
+            const char*             m_name;
+        };
+
+        struct InputRef : public Base
+        {
+            InputRef(const char* name) : Base(name) {}
+        };
+
+        struct OutputRef : public Base
+        {
+            OutputRef(const char* name, bool isDepth, DeviceRenderTargetFormat format = DeviceRenderTargetFormat_ARGB_Float) 
+                : Base(name)
+                , m_isDepth()
+                , m_format(format)
+            {}
+
+            bool                        m_isDepth;
+            DeviceRenderTargetFormat    m_format;
+        };
+
+    private:
         const char*                 m_name;
-        std::vector<const char*>    m_inputs;
-        std::vector<const char*>    m_outputs;
-        //std::vector<const char*>    m_vertInputs;
+        std::vector<InputRef>       m_inputs;
+        std::vector<OutputRef>      m_outputs;
         int                         m_renderCallbackID;  // if !=0, we'll callback Render() with this id instead of running the below shader
         const char*                 m_vertShaderName;
         const char*                 m_fragShaderName;
         UniformData*                m_vertUniformData;
         UniformData*                m_fragUniformData;
-        bool                        m_isResult;         // a PostProcess contains a number of PassSetups, only one will be the result (ie. input of next PostProcess). i guess: must be single output
+        bool                        m_isMainPass;       
+        bool                        m_isResult;         
+        bool                        m_writesAllPixels;
+        BlendMode                   m_blendMode;
         unsigned int                m_width;
         unsigned int                m_height;
-        BlendMode                   m_blendMode;
-        bool                        m_isMainPass; // is the main pass for this PassChain
-        //bool                        m_useDepthStencil;
-        bool                        m_writesAllPixels; // if we write all pixels, we can use LoadOp_DontCare, else must use LoadOp_Clear
     };
 
     virtual void Update(const TemplateData& templateData) {}

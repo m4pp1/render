@@ -190,43 +190,43 @@ WaterPostProcess::WaterPostProcess(Device* device/*, const char* seaMask*/)
 
 void WaterPostProcess::GatherPassSetups(const TemplateData& templateData, std::vector<PassSetup>& passSetups)
 {
+    const char* refractTarget = "refractTarget";
+    const char* linearDepthTarget = "linearDepth";
+
     // duplicate source (so we have non-water geometry as a background)
     {
         PostProcess::PassSetup passSetup(templateData, "refract-fill-bg-copy");
-        passSetup.m_inputs.push_back("source");
-        passSetup.m_outputs.push_back("refractTarget");
-        passSetup.m_vertShaderName = "CopyVertex.hlsl";
-        passSetup.m_fragShaderName = "CopyPixel.hlsl";
+        passSetup.AddColourInput(PassSetup::AttachmentNameSource);
+        passSetup.AddColourOutput(refractTarget);
+        passSetup.SetVertShader("CopyVertex.hlsl");
+        passSetup.SetFragShader("CopyPixel.hlsl");
         passSetups.push_back(passSetup);
     }
 
     // duplicate depth buffer (we'll need to sample it and use it for depth testing)
     {
         PostProcess::PassSetup passSetup(templateData, "refract-depth-copy");
-        passSetup.m_inputs.push_back(PostProcess::PassSetup::AttachmentNameDepth);
-        passSetup.m_outputs.push_back("linearDepth");
-        passSetup.m_vertShaderName = "CopyVertex.hlsl";
-        passSetup.m_fragShaderName = "LineariseDepthPixel.hlsl";
+        passSetup.AddColourInput(PostProcess::PassSetup::AttachmentNameDepth); // technically not a colour input
+        passSetup.AddColourOutput(linearDepthTarget, DeviceRenderTargetFormat_R_Float);
+        passSetup.SetVertShader("CopyVertex.hlsl");
+        passSetup.SetFragShader("LineariseDepthPixel.hlsl");
         passSetups.push_back(passSetup);
     }
 
     // refraction: render water geometry, using a shader which will refract the original source
     {
         PostProcess::PassSetup passSetup(templateData, "refract-water");
-        passSetup.m_inputs.push_back("source");
-        passSetup.m_inputs.push_back("linearDepth");
-        passSetup.m_outputs.push_back("refractTarget");
-        passSetup.m_outputs.push_back(PostProcess::PassSetup::AttachmentNameDepth);
+        passSetup.AddColourInput(PassSetup::AttachmentNameSource);
+        passSetup.AddColourInput(linearDepthTarget);
         //passSetup.m_vertInputs.push_back("file:terrain/seamask-blur.tga"); // roughness
         //passSetup.m_vertInputs.push_back("file:terrain/0011-emergent-landscapes-blur.jpg"); // water(heightMap)
-        // TODO: how to inject defines?
-        passSetup.m_vertShaderName = "WaterVertex.hlsl";
-        passSetup.m_fragShaderName = "WaterRefractionPixel.hlsl";
-        passSetup.m_vertUniformData = &m_VertUB;
-        passSetup.m_fragUniformData = &m_refractionFragUB;
-        passSetup.m_renderCallbackID = PassID_Refraction;
-        passSetup.m_blendMode = BlendMode_Alpha; // tbh, this is just a hack so we set LoadOp_Load the previous contents
-        passSetup.m_writesAllPixels = false;
+        passSetup.AddColourOutput(refractTarget);
+        passSetup.AddDepthOutput(PostProcess::PassSetup::AttachmentNameDepth);
+        passSetup.SetOutputBlend(BlendMode_Alpha); // tbh, this is just a hack so we set LoadOp_Load the previous contents
+        passSetup.SetVertShader("WaterVertex.hlsl", &m_VertUB); // TODO: add defines?
+        passSetup.SetFragShader("WaterRefractionPixel.hlsl", &m_refractionFragUB);
+        passSetup.SetRenderCallback(PassID_Refraction);
+        passSetup.SetDoesNotWriteAllPixels();
         passSetups.push_back(passSetup);
     }
 
@@ -234,17 +234,14 @@ void WaterPostProcess::GatherPassSetups(const TemplateData& templateData, std::v
     // this will blend the refracted result of previous pass with reflection (from sampling reflected view)
     {
         PostProcess::PassSetup passSetup(templateData, "reflect-water");
-        passSetup.m_inputs.push_back("reflectionScene");
-        passSetup.m_outputs.push_back("refractTarget");
-        passSetup.m_outputs.push_back(PostProcess::PassSetup::AttachmentNameDepth); // need for depth test
-        // TODO: how to inject defines?
-        passSetup.m_vertShaderName = "WaterVertex.hlsl";
-        passSetup.m_fragShaderName = "WaterReflectionPixel.hlsl";
-        passSetup.m_vertUniformData = &m_VertUB;
-        passSetup.m_fragUniformData = &m_reflectionFragUB;
-        passSetup.m_blendMode = BlendMode_Add;
-        passSetup.m_renderCallbackID = PassID_Reflection;
-        passSetup.m_isResult = true;
+        passSetup.AddColourInput("reflectionScene");
+        passSetup.AddColourOutput(refractTarget);
+        passSetup.AddDepthOutput(PostProcess::PassSetup::AttachmentNameDepth); // need for depth test
+        passSetup.SetOutputBlend(BlendMode_Add);
+        passSetup.SetVertShader("WaterVertex.hlsl", &m_VertUB);
+        passSetup.SetFragShader("WaterReflectionPixel.hlsl", &m_reflectionFragUB);
+        passSetup.SetRenderCallback(PassID_Reflection);
+        passSetup.SetIsResult();
         passSetups.push_back(passSetup);
     }
 }

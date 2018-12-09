@@ -310,11 +310,11 @@ protected:
     void GatherPassSetups(const TemplateData& templateData, std::vector<PassSetup>& passSetups)
     {
         PassSetup passSetup(templateData, "copy");
-        passSetup.m_inputs.push_back("source");
-        passSetup.m_outputs.push_back("copyTarget");
-        passSetup.m_vertShaderName = "CopyVertex.hlsl";
-        passSetup.m_fragShaderName = "CopyPixel.hlsl";
-        passSetup.m_isResult = true;
+        passSetup.AddColourInput(PassSetup::AttachmentNameSource);
+        passSetup.AddColourOutput("copyTarget");
+        passSetup.SetVertShader("CopyVertex.hlsl");
+        passSetup.SetFragShader("CopyPixel.hlsl");
+        passSetup.SetIsResult();
         passSetups.push_back(passSetup);
     }
 };
@@ -343,51 +343,48 @@ protected:
         unsigned int width  = templateData.m_width  / downScale;
         unsigned int height = templateData.m_height / downScale;
 
+        const char* reduceTarget = "reduce";
+        const char* hBlurTarget = "hblur";
+        const char* vBlurTarget = "vblur";
+
         {
             PassSetup reduce(templateData, "reduce");
-            reduce.m_inputs.push_back("source");
-            reduce.m_outputs.push_back("reduce");
-            reduce.m_vertShaderName = "CopyVertex.hlsl";
-            reduce.m_fragShaderName = "CopyPixel.hlsl";
-            reduce.m_width = width;
-            reduce.m_height = height;
+            reduce.AddColourInput(PassSetup::AttachmentNameSource);
+            reduce.AddColourOutput(reduceTarget);
+            reduce.SetVertShader("CopyVertex.hlsl");
+            reduce.SetFragShader("CopyPixel.hlsl");
+            reduce.SetSize(width, height);
             passSetups.push_back(reduce);
         }
 
         {
             PassSetup hBlur(templateData, "hblur");
-            hBlur.m_inputs.push_back("reduce");
-            hBlur.m_outputs.push_back("hblur");
-            hBlur.m_vertShaderName = "BlurVertex.hlsl";
-            hBlur.m_fragShaderName = "BlurPixel.hlsl";
-            hBlur.m_width = width;
-            hBlur.m_height = height;
-            hBlur.m_vertUniformData = &m_blurVertUB[BlurPass_H];
-            hBlur.m_fragUniformData = &m_blurFragUB[BlurPass_H];
+            hBlur.AddColourInput(reduceTarget);
+            hBlur.AddColourOutput(hBlurTarget);
+            hBlur.SetVertShader("BlurVertex.hlsl", &m_blurVertUB[BlurPass_H]);
+            hBlur.SetFragShader("BlurPixel.hlsl", &m_blurVertUB[BlurPass_H]);
+            hBlur.SetSize(width, height);
             passSetups.push_back(hBlur);
         }
 
         {
             PassSetup vBlur(templateData, "vblur");
-            vBlur.m_inputs.push_back("hblur");
-            vBlur.m_outputs.push_back("vblur");
-            vBlur.m_vertShaderName = "BlurVertex.hlsl";
-            vBlur.m_fragShaderName = "BlurPixel.hlsl";
-            vBlur.m_width = width;
-            vBlur.m_height = height;
-            vBlur.m_vertUniformData = &m_blurVertUB[BlurPass_V];
-            vBlur.m_fragUniformData = &m_blurFragUB[BlurPass_V];
+            vBlur.AddColourInput(hBlurTarget);
+            vBlur.AddColourOutput(vBlurTarget);
+            vBlur.SetVertShader("BlurVertex.hlsl", &m_blurVertUB[BlurPass_V]);
+            vBlur.SetFragShader("BlurPixel.hlsl", &m_blurVertUB[BlurPass_V]);
+            vBlur.SetSize(width, height);
             passSetups.push_back(vBlur);
         }
 
         {
             PassSetup resolve(templateData, "add");
-            resolve.m_inputs.push_back("vblur");
-            resolve.m_outputs.push_back("source");
-            resolve.m_vertShaderName = "CopyVertex.hlsl";
-            resolve.m_fragShaderName = "CopyPixel.hlsl";
-            resolve.m_isResult = true;
-            resolve.m_blendMode = BlendMode_Add;
+            resolve.AddColourInput(vBlurTarget);
+            resolve.AddColourOutput(PassSetup::AttachmentNameSource);
+            resolve.SetOutputBlend(BlendMode_Add);
+            resolve.SetVertShader("CopyVertex.hlsl");
+            resolve.SetFragShader("CopyPixel.hlsl");
+            resolve.SetIsResult();
             passSetups.push_back(resolve);
         }
     }
@@ -442,8 +439,9 @@ protected:
 class SceneRenderPostProcess : public PostProcess
 {
 public:
-    SceneRenderPostProcess(const char* sceneName, int downscale, const char* depthName)
+    SceneRenderPostProcess(const char* sceneName, DeviceRenderTargetFormat format, int downscale, const char* depthName)
         : PostProcess(sceneName)
+        , m_format(format)
         , m_downscale(downscale)
         , m_depthName(depthName)
     {
@@ -463,16 +461,14 @@ public:
 protected:
     void GatherPassSetups(const TemplateData& templateData, std::vector<PassSetup>& passSetups)
     {
-        const char* sceneName = GetName();
-        PostProcess::PassSetup mainPassSetup(templateData, sceneName);
-        mainPassSetup.m_outputs.push_back(sceneName);
-        mainPassSetup.m_outputs.push_back(m_depthName); // TODO: potentially we could tag outputs rather than using names
-        mainPassSetup.m_renderCallbackID = 0;
-        mainPassSetup.m_isResult = true;
-        mainPassSetup.m_isMainPass = true;
-        mainPassSetup.m_writesAllPixels = false; // unless we have a working skybox, can't guarantee we write all pixels
-        mainPassSetup.m_width /= m_downscale;
-        mainPassSetup.m_height /= m_downscale;
+        PassSetup mainPassSetup(templateData, GetName());
+        mainPassSetup.AddColourOutput(GetName());
+        mainPassSetup.AddDepthOutput(m_depthName);
+        mainPassSetup.SetRenderCallback(0);
+        mainPassSetup.SetIsMainPass();
+        mainPassSetup.SetIsResult();
+        mainPassSetup.SetDoesNotWriteAllPixels(); // unless we have a working skybox, can't guarantee we write all pixels
+        mainPassSetup.ReduceSize(m_downscale);
         passSetups.push_back(mainPassSetup);
     }
 
@@ -486,6 +482,7 @@ private:
     Camera* m_camera;
     Scene* m_scene;
     ViewLighting* m_viewLighting;
+    DeviceRenderTargetFormat m_format;
     int m_downscale;
     const char* m_depthName;
 };
@@ -502,10 +499,9 @@ protected:
     void GatherPassSetups(const TemplateData& templateData, std::vector<PassSetup>& passSetups)
     {
         PassSetup passSetup(templateData, "debug");
-        passSetup.m_outputs.push_back("source");
-        passSetup.m_blendMode = BlendMode_Alpha;
-        passSetup.m_renderCallbackID = 0;
-        passSetup.m_isResult = true;
+        passSetup.AddColourOutput(PassSetup::AttachmentNameSource);
+        passSetup.SetRenderCallback(0);
+        passSetup.SetIsResult();
         passSetups.push_back(passSetup);
     }
 
@@ -584,10 +580,10 @@ redo:
         PassChain mainScenePassChain(ResourceName("main"), true);
 
 #ifdef TERRAIN_TEST
-        SceneRenderPostProcess* reflectionSceneRenderPass = new SceneRenderPostProcess("reflectionScene", 2, "reflectionDepth");
+        SceneRenderPostProcess* reflectionSceneRenderPass = new SceneRenderPostProcess("reflectionScene", DeviceRenderTargetFormat_ARGB_U8, 2, "reflectionDepth");
         mainScenePassChain.Setup_AddPostProcess(reflectionSceneRenderPass);
 #endif
-        SceneRenderPostProcess* mainSceneRenderPass = new SceneRenderPostProcess("mainScene", 1, PostProcess::PassSetup::AttachmentNameDepth);
+        SceneRenderPostProcess* mainSceneRenderPass = new SceneRenderPostProcess("mainScene", DeviceRenderTargetFormat_ARGB_Float, 1, PostProcess::PassSetup::AttachmentNameDepth);
         mainScenePassChain.Setup_AddPostProcess(mainSceneRenderPass);
 
 #ifdef TERRAIN_TEST
