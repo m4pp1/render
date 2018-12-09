@@ -126,12 +126,37 @@ void VulkanRenderPass::End(CommandBuffer* commandBuffer)
     gVulkan.MarkerEnd();
 }
 
+bool TextureCompatible(Texture* t1, Texture* t2)
+{
+    VulkanTexture* dt1 = (VulkanTexture*)t1;
+    VulkanTexture* dt2 = (VulkanTexture*)t2;
+    return dt1->m_renderTargetFormat == dt2->m_renderTargetFormat;
+}
+
+// we need to check texture compatibility too, as formats are baked into the VkRenderPass
+// but we have no API to do this
+bool VulkanSetupMatches(const RenderPassSetup& oldSetup, const RenderPassSetup& newSetup)
+{
+    if (oldSetup.m_inputs.size() != newSetup.m_inputs.size() || oldSetup.m_outputs.size() != newSetup.m_outputs.size())
+        return false;
+
+    for (size_t i = 0; i < oldSetup.m_inputs.size(); ++i)
+        if (!TextureCompatible(oldSetup.m_inputs[i].m_texture, newSetup.m_inputs[i].m_texture))
+            return false;
+
+    for (size_t i = 0; i < oldSetup.m_outputs.size(); ++i)
+        if (!TextureCompatible(oldSetup.m_outputs[i].m_renderTarget, newSetup.m_outputs[i].m_renderTarget))
+            return false;
+
+    return oldSetup.Matches(newSetup);
+}
+
 VkRenderPass VulkanRenderPass::FindOrCreateRenderPass(const RenderPassSetup& renderPassSetup, const SwapChain& swapChain)
 {
 #ifdef REUSE_RENDER_PASS
     // already exists?
     for (const SetupToPass& old : s_setupToPass)
-        if (old.m_setup.Matches(renderPassSetup))
+        if (VulkanSetupMatches(old.m_setup, renderPassSetup))
             return old.m_vkRenderPass;
 
     // no, so create it

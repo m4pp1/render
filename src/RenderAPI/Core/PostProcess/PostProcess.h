@@ -64,7 +64,7 @@ public:
 
         void AddColourInput(const char* name)                                   { m_inputs.push_back(name); }
         void AddDepthInput(const char* name)                                    { m_inputs.push_back(name); }
-        void AddColourOutput(const char* name, DeviceRenderTargetFormat format = DeviceRenderTargetFormat_ARGB_Float) { m_outputs.push_back(OutputRef(name, false, format)); }
+        void AddColourOutput(const char* name, DeviceRenderTargetFormat format = DeviceRenderTargetFormat_DefaultColourTarget) { m_outputs.push_back(OutputRef(name, false, format)); }
         void AddDepthOutput(const char* name)                                   { m_outputs.push_back(OutputRef(name, true, num_DeviceRenderTargetFormat)); }
         void SetOutputBlend(BlendMode blendMode)                                { m_blendMode = blendMode; } // afaik pipelines define that we can only have a single blend mode for all (non-depth) outputs
         void SetRenderCallback(int callbackID)                                  { m_renderCallbackID = callbackID; }

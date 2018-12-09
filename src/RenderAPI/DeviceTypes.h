@@ -35,7 +35,11 @@ enum DeviceRenderTargetFormat
     DeviceRenderTargetFormat_R_Float,
     DeviceRenderTargetFormat_R_U8_Linear,
 
-    num_DeviceRenderTargetFormat
+    num_DeviceRenderTargetFormat,
+
+    // these could be redefined to _U8 versions if you don't want bloom etc. postprocessing
+    DeviceRenderTargetFormat_DefaultColourTarget = DeviceRenderTargetFormat_ARGB_Float,
+    DeviceRenderTargetFormat_DefaultMonoTarget = DeviceRenderTargetFormat_R_Float,
 };
 
 enum DeviceTopology

@@ -11,18 +11,18 @@
 #else
 void _assertm(const wchar_t* file, unsigned int line, const char* expr, const char* format, ...)
 {
-    char vbuffer[512];
+    char vbuffer[2048];
     va_list args;
     va_start(args, format);
     _vsnprintf_s(vbuffer, sizeof(vbuffer), format, args);
     va_end(args);
 
-    char fbuffer[512];
+    char fbuffer[2048];
     strcpy_s(fbuffer, expr);
     strcat_s(fbuffer, " - ");
     strcat_s(fbuffer, vbuffer);
 
-    wchar_t wbuffer[512];
+    wchar_t wbuffer[2048];
     mbstowcs_s(NULL, wbuffer, fbuffer, ARRAY_SIZE(wbuffer));
 
     _wassert(wbuffer, file, line);
