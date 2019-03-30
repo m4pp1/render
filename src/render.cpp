@@ -350,7 +350,7 @@ protected:
         {
             PassSetup reduce(templateData, "reduce");
             reduce.AddColourInput(PassSetup::AttachmentNameSource);
-            reduce.AddColourOutput(reduceTarget/*, DeviceRenderTargetFormat_DefaultMonoTarget*/);
+            reduce.AddColourOutput(reduceTarget, DeviceRenderTargetFormat_ARGB_U8/*, DeviceRenderTargetFormat_DefaultMonoTarget*/);
             reduce.SetVertShader("CopyVertex.hlsl");
             reduce.SetFragShader("CopyPixel.hlsl");
             reduce.SetSize(width, height);
@@ -360,7 +360,7 @@ protected:
         {
             PassSetup hBlur(templateData, "hblur");
             hBlur.AddColourInput(reduceTarget);
-            hBlur.AddColourOutput(hBlurTarget, DeviceRenderTargetFormat_ARGB_U8); // mono doesn't work, we'd need add to add all channels: define COPY_RRR
+            hBlur.AddColourOutput(hBlurTarget, DeviceRenderTargetFormat_ARGB_Float); // mono doesn't work, we'd need add to add all channels: define COPY_RRR
             hBlur.SetVertShader("BlurVertex.hlsl", &m_blurVertUB[BlurPass_H]);
             hBlur.SetFragShader("BlurPixel.hlsl", &m_blurFragUB[BlurPass_H]);
             hBlur.SetSize(width, height);
@@ -370,7 +370,7 @@ protected:
         {
             PassSetup vBlur(templateData, "vblur");
             vBlur.AddColourInput(hBlurTarget);
-            vBlur.AddColourOutput(vBlurTarget, DeviceRenderTargetFormat_ARGB_U8/*, DeviceRenderTargetFormat_DefaultMonoTarget*/);
+            vBlur.AddColourOutput(vBlurTarget, DeviceRenderTargetFormat_ARGB_Float/*, DeviceRenderTargetFormat_DefaultMonoTarget*/);
             vBlur.SetVertShader("BlurVertex.hlsl", &m_blurVertUB[BlurPass_V]);
             vBlur.SetFragShader("BlurPixel.hlsl", &m_blurFragUB[BlurPass_V]);
             vBlur.SetSize(width, height);
@@ -398,10 +398,12 @@ protected:
         m_blurVertCB[BlurPass_H].m_pixelSize.x = 1.0f * (1.0f / width);
         m_blurVertCB[BlurPass_H].m_pixelSize.y = 0.0f * (1.0f / height);
         m_blurFragCB[BlurPass_H].m_multiplier = 1.0f;
+        m_blurFragCB[BlurPass_H].m_mask = DirectX::XMFLOAT3(1, 1, 1);
 
         m_blurVertCB[BlurPass_V].m_pixelSize.x = 0.0f * (1.0f / width);
         m_blurVertCB[BlurPass_V].m_pixelSize.y = 1.0f * (1.0f / height);
         m_blurFragCB[BlurPass_V].m_multiplier = 0.35f;
+        m_blurFragCB[BlurPass_V].m_mask = DirectX::XMFLOAT3(1, 0, 0);
 
         // TODO: probably caller should call us once when it gathers samples to
         for (size_t pass = 0; pass < num_BlurPass; ++pass)
@@ -418,6 +420,7 @@ protected:
 
     struct BlurFragConstantBuffer
     {
+        DirectX::XMFLOAT3   m_mask; // hack. on the second pass, i think reading from a .r only texture will give .gb=0. i need to fake this
         float               m_multiplier;
     };
     

@@ -3,7 +3,8 @@
 
 VK_BINDING(MaterialDescriptorSetBinding_FirstFragMaterialUniformBuffer + MaterialUniformSlot_Effect, DescriptorSet_Material) cbuffer cbEffect : register(b4)
 {
-    float      multiplier : packoffset(c0);
+    float3      mask        : packoffset(c0);
+    float       multiplier  : packoffset(c0.w);
 };
 
 VK_BINDING(MaterialDescriptorSetBinding_FirstFragMaterialSlotTexture + 0, DescriptorSet_Material)  Texture2D    g_colourTexture : register(t0);
@@ -42,13 +43,13 @@ float4 main(PS_INPUT Input) : SV_TARGET
     colour = g_colourTexture.Sample(g_colourSampler, Input.uv5).rgb; output.rgb += dot(colour, lum) * m;
     colour = g_colourTexture.Sample(g_colourSampler, Input.uv6).rgb; output.rgb += dot(colour, lum) * l;
 #else
-    colour = g_colourTexture.Sample(g_colourSampler, Input.uv0).rgb; output.rgb += dot(colour, colour) * l;
-    colour = g_colourTexture.Sample(g_colourSampler, Input.uv1).rgb; output.rgb += dot(colour, colour) * m;
-    colour = g_colourTexture.Sample(g_colourSampler, Input.uv2).rgb; output.rgb += dot(colour, colour) * h;
-    colour = g_colourTexture.Sample(g_colourSampler, Input.uv3).rgb; output.rgb += dot(colour, colour) * 1.0f;
-    colour = g_colourTexture.Sample(g_colourSampler, Input.uv4).rgb; output.rgb += dot(colour, colour) * h;
-    colour = g_colourTexture.Sample(g_colourSampler, Input.uv5).rgb; output.rgb += dot(colour, colour) * m;
-    colour = g_colourTexture.Sample(g_colourSampler, Input.uv6).rgb; output.rgb += dot(colour, colour) * l;
+    colour = g_colourTexture.Sample(g_colourSampler, Input.uv0).rgb * mask; output.rgb += dot(colour, colour) * l;
+    colour = g_colourTexture.Sample(g_colourSampler, Input.uv1).rgb * mask; output.rgb += dot(colour, colour) * m;
+    colour = g_colourTexture.Sample(g_colourSampler, Input.uv2).rgb * mask; output.rgb += dot(colour, colour) * h;
+    colour = g_colourTexture.Sample(g_colourSampler, Input.uv3).rgb * mask; output.rgb += dot(colour, colour) * 1.0f;
+    colour = g_colourTexture.Sample(g_colourSampler, Input.uv4).rgb * mask; output.rgb += dot(colour, colour) * h;
+    colour = g_colourTexture.Sample(g_colourSampler, Input.uv5).rgb * mask; output.rgb += dot(colour, colour) * m;
+    colour = g_colourTexture.Sample(g_colourSampler, Input.uv6).rgb * mask; output.rgb += dot(colour, colour) * l;
 #endif
 
     output *= 1.0f / (((h + m + l) * 2.0f) + 1.0f); // we could optimise this out by reducing the l/m/h scales
