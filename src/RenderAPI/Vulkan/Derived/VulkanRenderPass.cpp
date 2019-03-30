@@ -34,7 +34,7 @@ VulkanRenderPass::VulkanRenderPass(
             VulkanTexture* deviceTexture = (VulkanTexture*)output.m_renderTarget;
             size_t refSwapIndex = (output.m_isDepthStencil) ? 0 : swapIndex;
 
-            attachments.push_back(deviceTexture->m_imageViews[refSwapIndex].m_vkImageView);
+            attachments.push_back(deviceTexture->m_wImageViews[refSwapIndex].m_vkImageView);
         }
 
         for (const RenderPassSetup::Input& input : renderPassSetup.m_inputs)
@@ -44,7 +44,7 @@ VulkanRenderPass::VulkanRenderPass(
                 VulkanTexture* deviceTexture = (VulkanTexture*)input.m_texture;
                 size_t refSwapIndex = (input.m_isDepthStencil) ? 0 : swapIndex;
 
-                attachments.push_back(deviceTexture->m_imageViews[refSwapIndex].m_vkImageView);
+                attachments.push_back(deviceTexture->m_rImageViews[refSwapIndex].m_vkImageView);
             }
         }
 

@@ -298,7 +298,8 @@ void PassChain::Attach_SetCanBindAsInputFlags()
             const Attachment* attachment = attachmentRef.m_attachment;
 
             if (attachment->m_texture->GetWidth() == firstOutput->GetWidth() &&
-                attachment->m_texture->GetHeight() == firstOutput->GetHeight())
+                attachment->m_texture->GetHeight() == firstOutput->GetHeight() &&
+                attachment->m_texture->HasSwizzle() == false)
             {
                 attachmentRef.m_flags |= AttachmentRef::Flag_CanBindAsInput;
             }

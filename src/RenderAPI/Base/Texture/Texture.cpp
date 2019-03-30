@@ -2,12 +2,13 @@
 #include "RenderAPI/Base/Texture/Texture.h"
 #include "RenderAPI/Device.h"
 
-Texture::Texture(const std::string& name, UINT width, UINT height, UINT mipLevels, Type type)
+Texture::Texture(const std::string& name, UINT width, UINT height, UINT mipLevels, Type type, bool hasSwizzle)
     : m_name(name)
     , m_type(type)
     , m_width(width)
     , m_height(height)
     , m_mipLevels(mipLevels)
+    , m_hasSwizzle(hasSwizzle)
     , m_refCount(1)
 {
 }

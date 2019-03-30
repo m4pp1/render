@@ -6,20 +6,34 @@
 
 //#define FORCE_FLOAT_TEXTURES
 
-VulkanTexture::VulkanTexture(const std::string& name, UINT width, UINT height, UINT mipLevels, Type type)
-    : Texture(name, width, height, mipLevels, type)
+bool VulkanTexture::IsMono(DeviceRenderTargetFormat format)
+{
+    switch (format)
+    {
+    case DeviceRenderTargetFormat_R_Float:
+    case DeviceRenderTargetFormat_R_U8_Linear:
+        return true;
+    }
+
+    return false;
+}
+
+VulkanTexture::VulkanTexture(const std::string& name, UINT width, UINT height, UINT mipLevels, Type type, bool hasSwizzle)
+    : Texture(name, width, height, mipLevels, type, hasSwizzle)
     , m_renderTargetFormat(num_DeviceRenderTargetFormat)
     , m_targetsSwapChain(false)
 {
     m_images.reserve(MaxImages);
-    m_imageViews.reserve(MaxImages);
+    m_rImageViews.reserve(MaxImages);
+    m_wImageViews.reserve(MaxImages);
 
     InternalClear(&gVulkan.m_logicalDevice, false);
 }
 
-void VulkanTexture::Create(int layerCount, VkImageAspectFlags aspectMask, bool isExclusivelyStagingTexture)
+void VulkanTexture::Create(int layerCount, VkImageAspectFlags aspectMask, bool isMono, bool isExclusivelyStagingTexture)
 {
-    assert(!m_imageViews.size());
+    assert(!m_rImageViews.size());
+    assert(!m_wImageViews.size());
 
     for (Image& image : m_images)
     {
@@ -43,13 +57,41 @@ void VulkanTexture::Create(int layerCount, VkImageAspectFlags aspectMask, bool i
             assert(false);
         }
 
+        VkComponentMapping vkWComponentMapping;
+        vkWComponentMapping.r = VK_COMPONENT_SWIZZLE_IDENTITY;
+        vkWComponentMapping.g = VK_COMPONENT_SWIZZLE_IDENTITY;
+        vkWComponentMapping.b = VK_COMPONENT_SWIZZLE_IDENTITY;
+        vkWComponentMapping.a = VK_COMPONENT_SWIZZLE_IDENTITY;
+
+        VkComponentMapping vkRComponentMapping;
+        if (isMono)
+        {
+            // this seems to be how dx11 works
+            vkRComponentMapping.r = VK_COMPONENT_SWIZZLE_IDENTITY;
+            vkRComponentMapping.g = VK_COMPONENT_SWIZZLE_ZERO;
+            vkRComponentMapping.b = VK_COMPONENT_SWIZZLE_ZERO;
+            vkRComponentMapping.a = VK_COMPONENT_SWIZZLE_ZERO;
+        }
+        else
+        {
+            vkRComponentMapping = vkWComponentMapping;
+        }
+
         if (isExclusivelyStagingTexture)
             ;
         else
         {
-            ImageView imageView;
-            imageView.Init(gVulkan.GetVkDevice(), image.m_vkImage, vkImageViewType, image.m_format, aspectMask, layerCount, image.m_mipLevels);
-            m_imageViews.push_back(imageView);
+            {
+                ImageView rImageView;
+                rImageView.Init(gVulkan.GetVkDevice(), image.m_vkImage, vkImageViewType, image.m_format, vkRComponentMapping, aspectMask, layerCount, image.m_mipLevels);
+                m_rImageViews.push_back(rImageView);
+            }
+
+            {
+                ImageView wImageView;
+                wImageView.Init(gVulkan.GetVkDevice(), image.m_vkImage, vkImageViewType, image.m_format, vkWComponentMapping, aspectMask, layerCount, image.m_mipLevels);
+                m_wImageViews.push_back(wImageView);
+            }
         }
     }
 
@@ -62,6 +104,8 @@ void VulkanTexture::CreateRenderTarget(const unsigned int width, const unsigned 
     assert(!m_images.size());
 
     VkFormat vkFormat;
+    bool isMono = IsMono(format);
+
     switch (format)
     {
     case DeviceRenderTargetFormat_BackBufferCompatible:
@@ -107,7 +151,7 @@ void VulkanTexture::CreateRenderTarget(const unsigned int width, const unsigned 
         m_images.push_back(image);
     }
 
-    Create(1, VK_IMAGE_ASPECT_COLOR_BIT, false);
+    Create(1, VK_IMAGE_ASPECT_COLOR_BIT, isMono, false);
     m_renderTargetFormat = format;
 }
 
@@ -138,7 +182,7 @@ void VulkanTexture::CreateDepthBuffer(const unsigned int width, const unsigned i
     }
 
     m_images.push_back(image);
-    Create(1, aspectFlags & ~VK_IMAGE_ASPECT_STENCIL_BIT, false); // if we specify a combined aspect it fails when we try to create a material to read from it
+    Create(1, aspectFlags & ~VK_IMAGE_ASPECT_STENCIL_BIT, false, false); // if we specify a combined aspect it fails when we try to create a material to read from it
 }
 
 void VulkanTexture::CreateBackBufferRenderTarget(const SwapChain& swapChain)
@@ -149,25 +193,37 @@ void VulkanTexture::CreateBackBufferRenderTarget(const SwapChain& swapChain)
     const std::vector<SwapChain::SwapIndexData> swapIndexData = swapChain.GetSwapIndexData();
     VkDevice logicalDevice = gVulkan.GetVkDevice();
 
-    assert(!m_images.size() && !m_imageViews.size());
+    assert(!m_images.size() && !m_rImageViews.size() && !m_wImageViews.size());
 
     m_images.resize(swapChain.GetNum());
-    m_imageViews.resize(swapChain.GetNum());
+    m_rImageViews.resize(swapChain.GetNum());
+    m_wImageViews.resize(swapChain.GetNum());
+
+    VkComponentMapping vkComponentMapping;
+    vkComponentMapping.r = VK_COMPONENT_SWIZZLE_IDENTITY;
+    vkComponentMapping.g = VK_COMPONENT_SWIZZLE_IDENTITY;
+    vkComponentMapping.b = VK_COMPONENT_SWIZZLE_IDENTITY;
+    vkComponentMapping.a = VK_COMPONENT_SWIZZLE_IDENTITY;
 
     for (size_t swapIndex = 0; swapIndex < swapChain.GetNum(); ++swapIndex)
     {
         m_images[swapIndex].m_vkImage = swapIndexData[swapIndex].m_vkSwapChainImage;
         m_images[swapIndex].m_format = swapChain.GetFormat();
-        m_imageViews[swapIndex].Init(logicalDevice, m_images[swapIndex].m_vkImage, VK_IMAGE_VIEW_TYPE_2D, swapChain.GetFormat(), VK_IMAGE_ASPECT_COLOR_BIT, 1, 1);
+        m_rImageViews[swapIndex].Init(logicalDevice, m_images[swapIndex].m_vkImage, VK_IMAGE_VIEW_TYPE_2D, swapChain.GetFormat(), vkComponentMapping, VK_IMAGE_ASPECT_COLOR_BIT, 1, 1);
+        m_wImageViews[swapIndex].Init(logicalDevice, m_images[swapIndex].m_vkImage, VK_IMAGE_VIEW_TYPE_2D, swapChain.GetFormat(), vkComponentMapping, VK_IMAGE_ASPECT_COLOR_BIT, 1, 1);
     }
 }
 
 VulkanTexture::~VulkanTexture()
 {
     // TODO: consistency fail LogicalDevice vs vkLogicalDevice
-    for(ImageView& imageView : m_imageViews)
+    for(ImageView& imageView : m_rImageViews)
         imageView.Done(gVulkan.GetVkDevice());
-    m_imageViews.clear();
+    m_rImageViews.clear();
+
+    for (ImageView& imageView : m_wImageViews)
+        imageView.Done(gVulkan.GetVkDevice());
+    m_wImageViews.clear();
 
     if (m_targetsSwapChain)
     {
@@ -191,10 +247,18 @@ void VulkanTexture::UpdateName()
         gVulkan.SetObjectName(VK_DEBUG_REPORT_OBJECT_TYPE_IMAGE_EXT, (uint64_t)image.m_vkImage, name);
     }
 
-    for (ImageView& imageView : m_imageViews)
+    for (ImageView& imageView : m_rImageViews)
     {
         char name[256];
-        sprintf_s(name, "%s-imageView", m_name.c_str());
+        sprintf_s(name, "%s-imageViewR", m_name.c_str());
+
+        gVulkan.SetObjectName(VK_DEBUG_REPORT_OBJECT_TYPE_IMAGE_VIEW_EXT, (uint64_t)imageView.m_vkImageView, name);
+    }
+
+    for (ImageView& imageView : m_wImageViews)
+    {
+        char name[256];
+        sprintf_s(name, "%s-imageViewW", m_name.c_str());
 
         gVulkan.SetObjectName(VK_DEBUG_REPORT_OBJECT_TYPE_IMAGE_VIEW_EXT, (uint64_t)imageView.m_vkImageView, name);
     }
@@ -352,10 +416,14 @@ void VulkanTexture::InternalClear(LogicalDevice* logicalDevice, bool free)
         for (Image& image : m_images)
             image.Done(logicalDevice);
 
-        for (ImageView& imageView : m_imageViews)
+        for (ImageView& imageView : m_rImageViews)
+            imageView.Done(logicalDevice->GetDevice());
+
+        for (ImageView& imageView : m_wImageViews)
             imageView.Done(logicalDevice->GetDevice());
     }
 
     m_images.clear();
-    m_imageViews.clear();
+    m_rImageViews.clear();
+    m_wImageViews.clear();
 }

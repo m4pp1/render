@@ -14,7 +14,7 @@ public:
     bool m_isBackBuffer;
 
     DX11Texture(const std::string& name, UINT width, UINT height, UINT mipLevels, const Type type, bool isBackBuffer)
-        :   Texture(name, width, height, mipLevels, type)
+        :   Texture(name, width, height, mipLevels, type, false)
         ,   m_isBackBuffer(isBackBuffer)
     {
     }

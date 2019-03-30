@@ -232,10 +232,10 @@ void VulkanMaterial::WriteTexture(ShaderType shaderType, const MaterialTextureSe
     switch (slot.m_texture->GetType())
     {
     case Texture::RenderTarget:
-        assert(slot.m_texture->m_imageViews.size() == gVulkan.m_swapChain.GetNum());
+        assert(slot.m_texture->m_rImageViews.size() == gVulkan.m_swapChain.GetNum());
         break;
     default:
-        assert(slot.m_texture->m_imageViews.size() == 1);
+        assert(slot.m_texture->m_rImageViews.size() == 1);
         swapIndex = 0;
         break;
     }
@@ -249,6 +249,6 @@ void VulkanMaterial::WriteTexture(ShaderType shaderType, const MaterialTextureSe
     descriptorWrites.SetImage(
         bindingOffset + textureSetup.m_materialSlotID,
         slot.m_sampler->m_imageSampler.m_vkSampler,
-        slot.m_texture->m_imageViews[swapIndex].m_vkImageView,
+        slot.m_texture->m_rImageViews[swapIndex].m_vkImageView,
         layout);
 }
