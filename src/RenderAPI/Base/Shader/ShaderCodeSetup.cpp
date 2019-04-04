@@ -62,7 +62,33 @@ void ShaderCodeSetup::AddTextureDefines(const char* name, const unsigned int uvC
 
 void ShaderCodeSetup::AddCommaDelimitedDefinesString(LPCSTR definesString)
 {
-    // TODO:
+    for (const char* token = definesString; token;)
+    {
+        const char* next = strchr(token, ',');
+        size_t length = next ? next - token : strlen(token);
+        if (next)
+            next++;
+
+        char* pairBuffer = new char[length + 1];
+        strncpy_s(pairBuffer, length + 1, token, length);
+        pairBuffer[length] = 0;
+
+        const char* name = pairBuffer;
+        const char* definition = "";
+
+        char* equals = strchr(pairBuffer, '=');
+        if (equals)
+        {
+            *equals = 0;
+            definition = equals + 1;
+        }
+
+        AddDefine(name, definition);
+
+        delete[] pairBuffer;
+
+        token = next;
+    }
 }
 
 bool ShaderCodeSetup::HasDefine(const std::string& name) const

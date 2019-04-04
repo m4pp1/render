@@ -444,6 +444,7 @@ protected:
 
 // TODO: copy header comment from tonemap.cpp
 #define HABLE
+#define TONEMAP_DEBUG
 
 const int NumVertex = 4;
 PostProcess::Vertex s_reducedQuadVertexBuffer[NumVertex] = // block copy of s_quadVertexBuffer
@@ -735,20 +736,30 @@ private:
     void AddToneMapPass(const TemplateData& templateData, std::vector<PassSetup>& passSetups)
     {
         PassSetup passSetup(templateData, "tonemap-apply");
-        const char* defines = "";
+        std::string defines;
 
 #ifdef HABLE
         defines = "HABLE";
 #endif
 
+#ifdef TONEMAP_DEBUG
+        if (defines.length())
+            defines += ",DYNAMIC_EXPOSURE";
+#endif
+
+        if (defines.length())
+            defines += ",TONEMAP_DEBUG";
+
         m_applyFragUB.Init(&m_applyFragCB, sizeof(m_applyFragCB));
 
         passSetup.AddColourInput(PassSetup::AttachmentNameSource);
         passSetup.AddColourInput("tonemap-adapt");
+#ifdef TONEMAP_DEBUG
         passSetup.AddColourOutput("tonemap-output");
+#endif
         passSetup.AddColourOutput("tonemap-debug"); // lol, all outputs have to be the same size, so this is comically enormous
         passSetup.SetVertShader("CopyVertex.hlsl");
-        passSetup.SetFragShader("ToneMapPixel.hlsl", &m_applyFragUB, defines);
+        passSetup.SetFragShader("ToneMapPixel.hlsl", &m_applyFragUB, defines.c_str());
         if (!DummyPass)
             passSetup.SetIsResult();
         passSetups.push_back(passSetup);
@@ -768,18 +779,20 @@ private:
 
     void AddDebugPass(const TemplateData& templateData, std::vector<PassSetup>& passSetups)
     {
+#ifdef TONEMAP_DEBUG
         PassSetup passSetup(templateData, "tonemap-debug");
-#if 1
+    #if 1
         passSetup.AddColourInput("tonemap-debug"); // ramp
-#else
+    #else
         passSetup.AddColourInput("tonemap-last-lowest"); // lum
-#endif
+    #endif
         passSetup.AddColourOutput("tonemap-output");
         passSetup.SetVertShader("CopyVertex.hlsl");
         passSetup.SetFragShader("CopyPixel.hlsl");
         passSetup.SetVertexData(s_reducedQuadVertexBuffer);
         passSetup.SetOutputBlend(BlendMode_Add);
         passSetups.push_back(passSetup);
+#endif
     }
 
     /*void AddPostPass(const TemplateData& templateData, std::vector<PassSetup>& passSetups)

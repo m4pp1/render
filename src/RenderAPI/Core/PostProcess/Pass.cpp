@@ -57,8 +57,8 @@ void Pass::Attach(Device* device)
         ShaderCodeSetup vertSetup(ShaderType_Vert, m_vertShaderName); // FullScreenEffect actually uses GenericUVVertex.hlsl (also takes float3, not 2 as you'd expect), but this will do
         ShaderCodeSetup fragSetup(ShaderType_Frag, m_fragShaderName);
 
-        if (strlen(m_vertShaderDefines)) vertSetup.AddDefine(m_vertShaderDefines, ""); // TODO: less sloppy, eg. AddCommaDelimitedDefinesString()
-        if (strlen(m_fragShaderDefines)) fragSetup.AddDefine(m_fragShaderDefines, ""); // TODO: less sloppy
+        if (m_vertShaderDefines.length()) vertSetup.AddCommaDelimitedDefinesString(m_vertShaderDefines.c_str());
+        if (m_fragShaderDefines.length()) fragSetup.AddCommaDelimitedDefinesString(m_fragShaderDefines.c_str());
 
         std::shared_ptr<ShaderCode> vertShaderCode = std::unique_ptr<ShaderCode>(device->Compile(vertSetup));
         std::shared_ptr<ShaderCode> fragShaderCode = std::unique_ptr<ShaderCode>(device->Compile(fragSetup));

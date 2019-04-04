@@ -3,11 +3,6 @@
 #include "VulkanBindings.hlsl"
 #include "VulkanSemantics.hlsl"
 
-#include "Lighting.hlsl" // TODO: do we need this?
-
-#define TONEMAP_DEBUG // TODO: pass from cpp, we need to support >1 define first :P
-#define DYNAMIC_EXPOSURE // as above
-
 VK_BINDING(MaterialDescriptorSetBinding_FirstFragMaterialSlotTexture + 0, DescriptorSet_Material)  Texture2D    g_colourTexture : register(t0);
 VK_BINDING(MaterialDescriptorSetBinding_FirstFragMaterialSlotTexture + 0, DescriptorSet_Material)  SamplerState g_colourSampler : register(s0);
 

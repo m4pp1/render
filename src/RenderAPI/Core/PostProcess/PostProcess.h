@@ -124,8 +124,8 @@ public:
         const char*                 m_fragShaderName;
         UniformData*                m_vertUniformData;
         UniformData*                m_fragUniformData;
-        const char*                 m_vertShaderDefines;
-        const char*                 m_fragShaderDefines;
+        std::string                 m_vertShaderDefines;
+        std::string                 m_fragShaderDefines;
         bool                        m_isMainPass;
         bool                        m_isResult;         
         bool                        m_writesAllPixels;

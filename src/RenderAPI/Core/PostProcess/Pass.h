@@ -80,8 +80,8 @@ struct Pass
     PostProcess::Vertex*        m_vertexData;
     PostProcess::UniformData*   m_vertUniformData;
     PostProcess::UniformData*   m_fragUniformData;
-    const char*                 m_vertShaderDefines;
-    const char*                 m_fragShaderDefines;
+    std::string                 m_vertShaderDefines;
+    std::string                 m_fragShaderDefines;
     BlendMode                   m_blendMode;
 
     PostProcess*                m_postProcess;
