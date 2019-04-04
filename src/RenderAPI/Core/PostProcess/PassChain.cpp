@@ -109,10 +109,10 @@ Pass* PassChain::Attach_AddPassSetup(const PostProcess::PassSetup& passSetup, Pa
     //if (passSetup.m_useDepthStencil)
     //    pass->m_depthStencil = m_depthStencil;
 
+    pass->m_postProcess = postProcess;
     if (passSetup.m_renderCallbackID != -1)
     {
         pass->m_flags |= Pass::Flag_IsCallbackPass;
-        pass->m_postProcess = postProcess;
         pass->m_postProcessPassID = passSetup.m_renderCallbackID;
     }
 
@@ -384,14 +384,29 @@ void PassChain::Begin(Device* device)
 
 void PassChain::PostProcessAndEnd(Device* device)
 {
+    PostProcess* currPostProcess = nullptr;
+
     for (size_t passIndex = 0; passIndex < m_passes.size(); ++passIndex)
     {
         Pass* pass = m_passes[passIndex];
+
+        PostProcess* nextPostProcess = pass->m_postProcess;
+        if (currPostProcess != pass->m_postProcess)
+        {
+            if (currPostProcess)
+                device->PopDebugEvent();
+
+            device->PushDebugEvent(nextPostProcess->GetName());
+            currPostProcess = nextPostProcess;
+        }
 
         pass->Begin(device);
         pass->Render(device);
         pass->End(device);
     }
+
+    if (currPostProcess)
+        device->PopDebugEvent();
 
     device->PopDebugEvent();
 }
