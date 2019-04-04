@@ -1,9 +1,12 @@
 // PhysicalDevices: enumerable prior to creatinging a LogicalDevice
 // still useful after that point, primarily for caps (notably SwapChainSupport and vkGetPhysicalDeviceMemoryProperties)
 
+// TODO: this file seems quite dependant
+
 #pragma once
 #include "stdafx.h"
 #include "VulkanCommon.h"
+#include "RenderAPI/DeviceOptions.h"
 
 class Instance;
 
@@ -55,7 +58,11 @@ namespace PhysicalDevice
 			{
 				VkSurfaceFormatKHR availableFormat = *iter;
 
-				if (availableFormat.format == VK_FORMAT_B8G8R8A8_UNORM && // nb. might want VK_FORMAT_B8G8R8A8_SRGB at later date
+#ifdef SRGB_PRESENT
+                if (availableFormat.format == VK_FORMAT_B8G8R8A8_SRGB &&
+#else
+                if (availableFormat.format == VK_FORMAT_B8G8R8A8_UNORM &&
+#endif
 					availableFormat.colorSpace == VK_COLOR_SPACE_SRGB_NONLINEAR_KHR)
 				{
 					return availableFormat;

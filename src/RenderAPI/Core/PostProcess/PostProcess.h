@@ -10,6 +10,7 @@
 
 class Device;
 class RenderPass;
+class Material;
 
 class PostProcess : public TweakClass
 {
@@ -37,6 +38,12 @@ public:
         unsigned int                m_height;
     };
 
+    struct Vertex
+    {
+        DirectX::XMFLOAT3 pos;
+        DirectX::XMFLOAT2 uv;
+    };
+
     struct PassSetup
     {
         friend struct Pass;
@@ -49,6 +56,7 @@ public:
         PassSetup(const TemplateData& templateData, const char* name)
             : m_name(name)
             , m_renderCallbackID(-1)
+            , m_vertexData(nullptr)
             , m_vertShaderName(nullptr)
             , m_fragShaderName(nullptr)
             , m_vertUniformData(nullptr)
@@ -58,6 +66,7 @@ public:
             , m_isMainPass(false)
             , m_isResult(false)
             , m_writesAllPixels(true)
+            , m_oneShot(false)
             , m_blendMode(BlendMode_None)
             , m_width(templateData.m_width)
             , m_height(templateData.m_height)
@@ -70,6 +79,7 @@ public:
         void AddDepthOutput(const char* name)                                   { m_outputs.push_back(OutputRef(name, true, num_DeviceRenderTargetFormat)); }
         void SetOutputBlend(BlendMode blendMode)                                { m_blendMode = blendMode; } // afaik pipelines define that we can only have a single blend mode for all (non-depth) outputs
         void SetRenderCallback(int callbackID)                                  { m_renderCallbackID = callbackID; }
+        void SetVertexData(Vertex* vertexData)                                  { m_vertexData = vertexData; }
         void SetVertShader(const char* name, UniformData* uniformData = nullptr, const char* defines = ""){ m_vertShaderName = name; m_vertUniformData = uniformData; m_vertShaderDefines = defines; }
         void SetFragShader(const char* name, UniformData* uniformData = nullptr, const char* defines = ""){ m_fragShaderName = name; m_fragUniformData = uniformData; m_fragShaderDefines = defines; }
         void SetIsMainPass()                                                    { m_isMainPass = true; } // is the main pass for this PassChain
@@ -77,13 +87,14 @@ public:
         void SetSize(unsigned int width, unsigned int height)                   { m_width = width; m_height = height; }
         void ReduceSize(int scale)                                              { m_width /= scale; m_height /= scale; }
         void SetDoesNotWriteAllPixels()                                         { m_writesAllPixels = false; } // if we write all pixels, we can use LoadOp_DontCare, else must use LoadOp_Clear
+        void SetOneShot()                                                       { m_oneShot = true; }
 
     private:
         struct Base
         {
             Base(const char* name) : m_name(name) {}
 
-            const char*             m_name;
+            std::string             m_name;
         };
 
         struct InputRef : public Base
@@ -104,10 +115,11 @@ public:
         };
 
     private:
-        const char*                 m_name;
+        std::string                 m_name;
         std::vector<InputRef>       m_inputs;
         std::vector<OutputRef>      m_outputs;
         int                         m_renderCallbackID;  // if !=0, we'll callback Render() with this id instead of running the below shader
+        Vertex*                     m_vertexData;
         const char*                 m_vertShaderName;
         const char*                 m_fragShaderName;
         UniformData*                m_vertUniformData;
@@ -117,6 +129,7 @@ public:
         bool                        m_isMainPass;
         bool                        m_isResult;         
         bool                        m_writesAllPixels;
+        bool                        m_oneShot;
         BlendMode                   m_blendMode;
         unsigned int                m_width;
         unsigned int                m_height;
@@ -124,7 +137,7 @@ public:
 
     virtual void Update(const TemplateData& templateData) {}
     virtual void GatherPassSetups(const TemplateData& templateData, std::vector<PassSetup>& passSetups) = 0;
-    virtual void Render(Device* device, const int callbackID) {} // called if m_debugCallbackID != -1
+    virtual void Render(Device* device, Material* material, const int callbackID) {} // called if m_debugCallbackID != -1
 
     const char* GetName() const { return m_name; }
 

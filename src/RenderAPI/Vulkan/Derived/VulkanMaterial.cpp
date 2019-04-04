@@ -61,6 +61,7 @@ VulkanMaterial::VulkanMaterial(MaterialSetup& materialSetup)
             ubSlot.m_dirty[swapIndex] = true;
     }
 
+    bool writtenAnyTextures = false;
     for (size_t swapIndex = 0; swapIndex < numSwapIndex; ++swapIndex)
     {
         // for DescriptorSet indices, see setup of m_materialDescriptorSetLayout in Device::InitDescriptorSetLayout()
@@ -74,7 +75,7 @@ VulkanMaterial::VulkanMaterial(MaterialSetup& materialSetup)
         };
 
         for (size_t shaderType = 0; shaderType < num_ShaderType; ++shaderType)
-            for (size_t textureSlotID = 0; textureSlotID < materialSetup.m_textures[shaderType].size(); ++textureSlotID)
+            for (size_t textureSlotID = 0; textureSlotID < materialSetup.m_textures[shaderType].size(); ++textureSlotID, writtenAnyTextures = true)
                 WriteTexture((ShaderType)shaderType, materialSetup.m_textures[shaderType][textureSlotID], swapIndex, textureSlotID, offsets[shaderType], descriptorWrites);
 
         // constant buffers will be uploaded from UploadIfDirty()
@@ -82,6 +83,9 @@ VulkanMaterial::VulkanMaterial(MaterialSetup& materialSetup)
         // write descriptors
         m_descriptorSet.Write(vkLogicalDevice, descriptorWrites);
     }
+
+    // catch "Descriptor Set 0x<> bound but it was never updated. You may want to either update it or not bind it."
+    assertm(writtenAnyTextures || m_uniformSlots.size(), "Material has no textures of ubos, vkUpdateDescriptorSets() will write 0 descriptors then will fail on use saying \"bound but it was never updated\"");
 }
 
 VulkanMaterial::~VulkanMaterial()

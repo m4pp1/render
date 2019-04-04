@@ -118,7 +118,7 @@ Pass* PassChain::Attach_AddPassSetup(const PostProcess::PassSetup& passSetup, Pa
 
     for (const PostProcess::PassSetup::OutputRef& outputRef : passSetup.m_outputs)
     {
-        const char* outputName = outputRef.m_name;
+        const char* outputName = outputRef.m_name.c_str();
 
         Attachment* attachment = Attach_FindAttachmentByName(outputName, sourcePass);
         bool isFirstReference = false;
@@ -153,7 +153,7 @@ Pass* PassChain::Attach_AddPassSetup(const PostProcess::PassSetup& passSetup, Pa
 
     for (const PostProcess::PassSetup::InputRef& inputRef : passSetup.m_inputs)
     {
-        const char* inputName = inputRef.m_name;
+        const char* inputName = inputRef.m_name.c_str();
 
         Attachment* attachment = Attach_FindAttachmentByName(inputName, sourcePass);
         assert(attachment);
@@ -177,8 +177,9 @@ Attachment* PassChain::Attach_FindAttachmentByName(const char* findAttachmentNam
                 ;
             else
             {
-                assertm(!ret, "source %s has multiple outputs", sourcePass->m_name.c_str());
-                ret = attachmentRef.m_attachment;
+                //assertm(!ret, "source %s has multiple outputs", sourcePass->m_name.c_str());
+                //ret = attachmentRef.m_attachment;
+                return attachmentRef.m_attachment; // just use the first one :P
             }
 
         return ret;

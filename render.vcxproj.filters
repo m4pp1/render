@@ -1427,6 +1427,9 @@
     <FxCompile Include="data\shaders\PushConstants.hlsl">
       <Filter>Data\Shaders</Filter>
     </FxCompile>
+    <FxCompile Include="data\shaders\WritePixel.hlsl">
+      <Filter>Data\Shaders\BuiltIn</Filter>
+    </FxCompile>
   </ItemGroup>
   <ItemGroup>
     <CustomBuild Include="src\contrib\assimp\lib\debug\assimpd.dll" />

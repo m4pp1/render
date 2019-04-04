@@ -19,3 +19,6 @@
 #define BLOOM
 
 #define CHROMATIC_SHIFT
+
+// TODO: i think this may be wrong, but it looks better
+#define SRGB_PRESENT

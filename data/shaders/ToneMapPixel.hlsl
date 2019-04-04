@@ -1,16 +1,22 @@
 // see ToneMap.cpp for HABLE definition
 
-#include "Lighting.hlsl"
+#include "VulkanBindings.hlsl"
+#include "VulkanSemantics.hlsl"
 
-Texture2D    g_colourTexture : register(t0);
-SamplerState g_colourSampler : register(s0);
+#include "Lighting.hlsl" // TODO: do we need this?
+
+#define TONEMAP_DEBUG // TODO: pass from cpp, we need to support >1 define first :P
+#define DYNAMIC_EXPOSURE // as above
+
+VK_BINDING(MaterialDescriptorSetBinding_FirstFragMaterialSlotTexture + 0, DescriptorSet_Material)  Texture2D    g_colourTexture : register(t0);
+VK_BINDING(MaterialDescriptorSetBinding_FirstFragMaterialSlotTexture + 0, DescriptorSet_Material)  SamplerState g_colourSampler : register(s0);
 
 #ifdef DYNAMIC_EXPOSURE
-Texture2D    g_downscaleTexture : register(t1);
-SamplerState g_downscaleSampler : register(s1);
+VK_BINDING(MaterialDescriptorSetBinding_FirstFragMaterialSlotTexture + 1, DescriptorSet_Material)  Texture2D    g_downscaleTexture : register(t1);
+VK_BINDING(MaterialDescriptorSetBinding_FirstFragMaterialSlotTexture + 1, DescriptorSet_Material)  SamplerState g_downscaleSampler : register(s1);
 #endif
 
-cbuffer cbEffect : register(b4)
+VK_BINDING(MaterialDescriptorSetBinding_FirstFragMaterialUniformBuffer + MaterialUniformSlot_Effect, DescriptorSet_Material) cbuffer cbEffect : register(b4)
 {
     float   MaxLum;
     float   LumContrib;
@@ -25,8 +31,8 @@ cbuffer cbEffect : register(b4)
 
 struct PS_INPUT
 {
-    float4  pos : SV_POSITION;
-    float2  uv : TEXCOORD0;
+    VK_LOCATION(0) float4  pos : SV_POSITION;
+    VK_LOCATION(1) float2  uv  : TEXCOORD0;
 };
 
 #ifdef DYNAMIC_EXPOSURE
@@ -34,7 +40,7 @@ static const float3 LUM_CONVERT = float3(0.299f, 0.587f, 0.114f);
 
 float GetLuminance()
 {
-    float3 colour = g_downscaleTexture.Sample(g_downscaleSampler, float2(0.5f, 0.5f));
+    float3 colour = g_downscaleTexture.Sample(g_downscaleSampler, float2(0.5f, 0.5f)).rgb;
     float lum = dot(colour, LUM_CONVERT);
 
     return lum / MaxLum;
@@ -52,10 +58,8 @@ float3 ToneMap(float3 x)
 #endif
 }
 
-float4 main(PS_INPUT Input) : SV_TARGET
+float3 ToneMapExposeAndWhiteBalance(float3 colour)
 {
-    float4 colour = g_colourTexture.Sample(g_colourSampler, Input.uv);
-
     colour.rgb = ToneMap(colour.rgb);
 
 #ifdef DYNAMIC_EXPOSURE
@@ -74,4 +78,35 @@ float4 main(PS_INPUT Input) : SV_TARGET
 #endif
 
     return colour;
+}
+
+struct Output
+{
+    float4  colour  : SV_TARGET0;
+#ifdef TONEMAP_DEBUG
+    float4  debug   : SV_TARGET1;
+#endif
+};
+
+Output main(PS_INPUT Input)
+{
+    float4 colour = g_colourTexture.Sample(g_colourSampler, Input.uv);
+
+    Output output;
+    output.colour = float4(ToneMapExposeAndWhiteBalance(colour.rgb), 1);
+
+#ifdef TONEMAP_DEBUG
+    float2 uv = Input.uv;
+    float debugTone = ToneMapExposeAndWhiteBalance(float3(uv.x, uv.x, uv.x)).x; // get tonemap value for this x
+    float debugOut  = ((1.0f - uv.y) < debugTone) ? 1 : 0; // set white if below for this y
+
+    float thresh = 0.05f;
+    if (uv.x < thresh || uv.y < thresh || uv.x > 1.0f - thresh || uv.y > 1.0f - thresh)
+        debugOut = 1.0f;
+
+    debugOut *= 0.2f; // atow we're blending full screen, so tone it down a bit ;P
+    output.debug = float4(debugOut, debugOut, debugOut, debugOut);
+#endif
+
+    return output;
 }

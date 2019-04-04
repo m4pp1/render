@@ -347,6 +347,8 @@ void Device::CreateSwapChain(HWND hWnd)
     sd.BufferDesc.Height = m_height;
 #if 0 // debug
     sd.BufferDesc.Format = DXGI_FORMAT_R16G16B16A16_FLOAT;
+#elif defined(SRGB_PRESENT)
+    sd.BufferDesc.Format = SRGBiseFormat(DXGI_FORMAT_R8G8B8A8_UNORM);
 #else
     sd.BufferDesc.Format = /*SRGBiseFormat*/(DXGI_FORMAT_R8G8B8A8_UNORM); // << i think this SRGBiseFormat might actually be wrong. vulkan doesn't detect an srgb back buffer
 #endif

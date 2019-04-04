@@ -27,6 +27,8 @@ public:
     void Unmap(LogicalDevice* logicalDevice);
 
     static void Copy(VulkanTexture* deviceSrcTexture, VulkanTexture* deviceDstTexture);
+    static void CopyCurrentSwapIndexToStaging(VulkanTexture* deviceSrcTexture, VulkanTexture* deviceDstTexture);
+    static void CopyImage(Image& srcImage, Image& dstImage, const bool immediate); // TODO: we seriously need some 'private' in here
 
     void UpdateName();
 

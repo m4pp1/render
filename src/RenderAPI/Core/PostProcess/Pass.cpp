@@ -10,14 +10,8 @@
 #include "RenderAPI/Core/Manager/MaterialManager.h"
 #include "RenderAPI/Device.h"
 
-struct Vertex
-{
-    DirectX::XMFLOAT3 pos;
-    DirectX::XMFLOAT2 uv;
-};
-
 const int NumVertex = 4;
-Vertex s_quadVertexBuffer[NumVertex] =
+PostProcess::Vertex s_quadVertexBuffer[NumVertex] =
 {
     //  position    m_texCoord (nb. v was flipped in FullScreenEffect, i've unflipped it here, because vulkan is upside-down)
 #ifdef VULKAN
@@ -39,6 +33,7 @@ Pass::Pass(const PostProcess::PassSetup& passSetup)
     , m_flags(0)
     , m_vertShaderName(passSetup.m_vertShaderName)
     , m_fragShaderName(passSetup.m_fragShaderName)
+    , m_vertexData(passSetup.m_vertexData ? passSetup.m_vertexData : s_quadVertexBuffer)
     , m_vertUniformData(passSetup.m_vertUniformData)
     , m_fragUniformData(passSetup.m_fragUniformData)
     , m_vertShaderDefines(passSetup.m_vertShaderDefines)
@@ -48,10 +43,15 @@ Pass::Pass(const PostProcess::PassSetup& passSetup)
     , m_pipeline(nullptr)
     , m_material(nullptr)
 {
+    if (passSetup.m_oneShot)
+        m_flags |= Flag_OneShot;
 }
 
 void Pass::Attach(Device* device)
 {
+    //if (m_name == "tonemap-apply")
+    //    printf("plop\n");
+
     if (m_flags & Flag_IsMainPass)
     {
         m_vertUniformData = nullptr;
@@ -64,7 +64,7 @@ void Pass::Attach(Device* device)
         ShaderCodeSetup vertSetup(ShaderType_Vert, m_vertShaderName); // FullScreenEffect actually uses GenericUVVertex.hlsl (also takes float3, not 2 as you'd expect), but this will do
         ShaderCodeSetup fragSetup(ShaderType_Frag, m_fragShaderName);
 
-        if (strlen(m_vertShaderDefines)) vertSetup.AddDefine(m_vertShaderDefines, ""); // TODO: less sloppy
+        if (strlen(m_vertShaderDefines)) vertSetup.AddDefine(m_vertShaderDefines, ""); // TODO: less sloppy, eg. AddCommaDelimitedDefinesString()
         if (strlen(m_fragShaderDefines)) fragSetup.AddDefine(m_fragShaderDefines, ""); // TODO: less sloppy
 
         std::shared_ptr<ShaderCode> vertShaderCode = std::unique_ptr<ShaderCode>(device->Compile(vertSetup));
@@ -87,7 +87,7 @@ void Pass::Attach(Device* device)
 
         char vbName[256];
         sprintf_s(vbName, "%s-vb", m_name.c_str());
-        m_vertexBuffer = device->CreateVertexBuffer(ResourceName(vbName), &s_quadVertexBuffer, (UINT)sizeof(Vertex), (UINT)NumVertex, vertexLayout.get(), false);
+        m_vertexBuffer = device->CreateVertexBuffer(ResourceName(vbName), m_vertexData, (UINT)sizeof(Vertex), (UINT)NumVertex, vertexLayout.get(), false);
 
         // pipeline
 
@@ -107,6 +107,12 @@ void Pass::Attach(Device* device)
         case BlendMode_Alpha:   pipelineStateSetup.m_blend.AlphaBlend = true; break;
         default:                assert(false); break;
         }
+
+        size_t numOutputs = 0;
+        for (const AttachmentRef& attachmentRef : m_outputs)
+            if (attachmentRef.m_attachment->m_isDepthStencil == false)
+                numOutputs++;
+        pipelineStateSetup.m_numOutputs = numOutputs;
 
         char pipeName[256];
         sprintf_s(pipeName, "%s-pipe", m_name.c_str());
@@ -231,6 +237,9 @@ void Pass::Attach(Device* device)
     }
 
     m_renderPass = device->CreateRenderPass(ResourceName(m_name.c_str()), renderPassSetup);
+
+    if (m_flags & Flag_OneShot)
+        m_renderOnce = true;
 }
 
 void Pass::Detach()
@@ -270,6 +279,14 @@ void Pass::Begin(Device* device)
 
 void Pass::Render(Device* device)
 {
+    if (m_flags & Flag_OneShot)
+    {
+        if (m_renderOnce)
+            m_renderOnce = false;
+        else
+            return;
+    }
+
     if (m_flags & Flag_IsCallbackPass)
     {
         if (m_pipeline)
@@ -279,7 +296,7 @@ void Pass::Render(Device* device)
             device->SetMaterial(m_material);
         }
 
-        m_postProcess->Render(device, m_postProcessPassID);
+        m_postProcess->Render(device, m_material, m_postProcessPassID);
     }
     else
     {

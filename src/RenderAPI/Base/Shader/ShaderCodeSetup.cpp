@@ -60,6 +60,11 @@ void ShaderCodeSetup::AddTextureDefines(const char* name, const unsigned int uvC
     }
 }
 
+void ShaderCodeSetup::AddCommaDelimitedDefinesString(LPCSTR definesString)
+{
+    // TODO:
+}
+
 bool ShaderCodeSetup::HasDefine(const std::string& name) const
 {
     for (ShaderDefineVector::const_iterator iter = m_defines.begin(); iter != m_defines.end(); ++iter)

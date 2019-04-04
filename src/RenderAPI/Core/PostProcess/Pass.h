@@ -63,6 +63,7 @@ struct Pass
     static const int Flag_IsMainPass        = 0x08; // main pass doesn't need vertex buffer etc
     static const int Flag_IsCallbackPass    = 0x10; // atm: as main pass, but will ultimately mean, needs Render() callback probably has CBs
     static const int Flag_WritesAllPixels   = 0x20;
+    static const int Flag_OneShot           = 0x40;
 
     Pass(const PostProcess::PassSetup& passSetup);
 
@@ -76,6 +77,7 @@ struct Pass
 
     const char*                 m_vertShaderName;
     const char*                 m_fragShaderName;
+    PostProcess::Vertex*        m_vertexData;
     PostProcess::UniformData*   m_vertUniformData;
     PostProcess::UniformData*   m_fragUniformData;
     const char*                 m_vertShaderDefines;
@@ -101,4 +103,5 @@ struct Pass
     PipelineState*              m_pipeline;
     RenderPass*                 m_renderPass;
     Material*                   m_material;
+    bool                        m_renderOnce;
 };

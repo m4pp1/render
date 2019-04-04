@@ -146,7 +146,7 @@ void VulkanTexture::CreateRenderTarget(const unsigned int width, const unsigned 
             vkFormat,
             VK_IMAGE_TILING_OPTIMAL,
             0,
-            VkImageUsageFlagBits(VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT | VK_IMAGE_USAGE_SAMPLED_BIT /*RenderPass needs:*/ | VK_IMAGE_USAGE_INPUT_ATTACHMENT_BIT));
+            VkImageUsageFlagBits(VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT | VK_IMAGE_USAGE_SAMPLED_BIT /*RenderPass needs:*/ | VK_IMAGE_USAGE_INPUT_ATTACHMENT_BIT /*TODO:only AdaptLum needs*/ | VK_IMAGE_USAGE_TRANSFER_SRC_BIT));
 
         m_images.push_back(image);
     }
@@ -352,61 +352,81 @@ void VulkanTexture::Copy(VulkanTexture* deviceSrcTexture, VulkanTexture* deviceD
         Image& srcImage = deviceSrcTexture->m_images[swapIndex];
         Image& dstImage = deviceDstTexture->m_images[swapIndex];
 
-        VkImageCopy imageCopy = { 0 };
-        imageCopy.srcSubresource.aspectMask = VK_IMAGE_ASPECT_COLOR_BIT;
-        imageCopy.srcSubresource.layerCount = srcImage.m_layers;
-        imageCopy.dstSubresource.aspectMask = VK_IMAGE_ASPECT_COLOR_BIT;
-        imageCopy.dstSubresource.layerCount = dstImage.m_layers;
-        imageCopy.extent.width = srcImage.m_width;
-        imageCopy.extent.height = srcImage.m_height;
-        imageCopy.extent.depth = 1; // TODO: 3d images
-
-        {
-            CommandBufferBlock cmdBlock(gVulkan.m_tempCommandBuffer, gVulkan.m_logicalDevice.GetQueue());
-
-            // transition dstTexture to DST_OPTIMAL (for writing)
-            dstImage.TransitionImageLayout(
-                cmdBlock.Get(),
-                dstImage.m_layers,
-                dstImage.m_mipLevels,
-                dstImage.m_format,
-                VK_IMAGE_LAYOUT_UNDEFINED, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
-                VK_IMAGE_ASPECT_COLOR_BIT);
-
-            // transition srcTexture to SRC_OPTIMAL (for reading)
-            srcImage.TransitionImageLayout(
-                cmdBlock.Get(),
-                srcImage.m_layers,
-                srcImage.m_mipLevels,
-                srcImage.m_format,
-                VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,
-                VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL,
-                VK_IMAGE_ASPECT_COLOR_BIT);
-        }
-
-        {
-            CommandBufferBlock cmdBlock(gVulkan.m_tempCommandBuffer, gVulkan.m_logicalDevice.GetQueue());
-
-            // copy from dest to source
-            vkCmdCopyImage(
-                cmdBlock.Get(),
-                srcImage.m_vkImage,
-                VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL,
-                dstImage.m_vkImage,
-                VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
-                1, &imageCopy);
-
-            // finally transition source back to SHADER_READ_ONLY_OPTIMAL
-            srcImage.TransitionImageLayout(
-                cmdBlock.Get(),
-                1,
-                srcImage.m_mipLevels,
-                srcImage.m_format,
-                VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL,
-                VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,
-                VK_IMAGE_ASPECT_COLOR_BIT);
-        }
+        CopyImage(srcImage, dstImage, true);
     }
+}
+
+void VulkanTexture::CopyCurrentSwapIndexToStaging(VulkanTexture* deviceSrcTexture, VulkanTexture* deviceDstTexture)
+{
+    assert(deviceDstTexture->m_images.size() == 1);
+
+    Image& srcImage = deviceSrcTexture->m_images[gVulkan.m_acquiredImageIndex];
+    Image& dstImage = deviceDstTexture->m_images[0];
+
+    CopyImage(srcImage, dstImage/*TODO: should be param*/, false);
+}
+
+void VulkanTexture::CopyImage(Image& srcImage, Image& dstImage/*TODO: should be api*/, const bool immediate)
+{
+    VkImageCopy imageCopy = { 0 };
+    imageCopy.srcSubresource.aspectMask = VK_IMAGE_ASPECT_COLOR_BIT;
+    imageCopy.srcSubresource.layerCount = srcImage.m_layers;
+    imageCopy.dstSubresource.aspectMask = VK_IMAGE_ASPECT_COLOR_BIT;
+    imageCopy.dstSubresource.layerCount = dstImage.m_layers;
+    imageCopy.extent.width = srcImage.m_width;
+    imageCopy.extent.height = srcImage.m_height;
+    imageCopy.extent.depth = 1; // TODO: 3d images
+
+    CommandBufferBlock* cmdBlock = nullptr;
+    VkCommandBuffer vkCmdBuffer;
+    if (immediate)
+    {
+        cmdBlock = new CommandBufferBlock(gVulkan.m_tempCommandBuffer, gVulkan.m_logicalDevice.GetQueue());
+        vkCmdBuffer = cmdBlock->Get();
+    }
+    else
+        vkCmdBuffer = gVulkan.m_currCommandBuffer->Get();
+
+    // transition dstTexture to TRANSFER_DST_OPTIMAL (for writing)
+    dstImage.TransitionImageLayout(
+        vkCmdBuffer,
+        dstImage.m_layers,
+        dstImage.m_mipLevels,
+        dstImage.m_format,
+        VK_IMAGE_LAYOUT_UNDEFINED, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
+        VK_IMAGE_ASPECT_COLOR_BIT);
+
+    // transition srcTexture to TRANSFER_SRC_OPTIMAL (for reading)
+    srcImage.TransitionImageLayout(
+        vkCmdBuffer,
+        srcImage.m_layers,
+        srcImage.m_mipLevels,
+        srcImage.m_format,
+        VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,
+        VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL,
+        VK_IMAGE_ASPECT_COLOR_BIT);
+
+    // copy from dest to source
+    vkCmdCopyImage(
+        vkCmdBuffer,
+        srcImage.m_vkImage,
+        VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL,
+        dstImage.m_vkImage,
+        VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
+        1, &imageCopy);
+
+    // finally transition source back to SHADER_READ_ONLY_OPTIMAL
+    srcImage.TransitionImageLayout(
+        vkCmdBuffer,
+        1,
+        srcImage.m_mipLevels,
+        srcImage.m_format,
+        VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL,
+        VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,
+        VK_IMAGE_ASPECT_COLOR_BIT);
+
+    if (immediate)
+        delete cmdBlock;
 }
 
 void VulkanTexture::InternalClear(LogicalDevice* logicalDevice, bool free)

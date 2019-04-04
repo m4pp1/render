@@ -1,10 +1,13 @@
-Texture2D    g_currTexture : register(t0);
-SamplerState g_currSampler : register(s0);
+#include "VulkanBindings.hlsl"
+#include "VulkanSemantics.hlsl"
 
-Texture2D    g_lastTexture : register(t1);
-SamplerState g_lastSampler : register(s1);
+VK_BINDING(MaterialDescriptorSetBinding_FirstFragMaterialSlotTexture + 0, DescriptorSet_Material)  Texture2D    g_currTexture : register(t0);
+VK_BINDING(MaterialDescriptorSetBinding_FirstFragMaterialSlotTexture + 0, DescriptorSet_Material)  SamplerState g_currSampler : register(s0);
 
-cbuffer cbEffect : register(b4)
+VK_BINDING(MaterialDescriptorSetBinding_FirstFragMaterialSlotTexture + 1, DescriptorSet_Material)  Texture2D    g_lastTexture : register(t1);
+VK_BINDING(MaterialDescriptorSetBinding_FirstFragMaterialSlotTexture + 1, DescriptorSet_Material)  SamplerState g_lastSampler : register(s1);
+
+VK_BINDING(MaterialDescriptorSetBinding_FirstFragMaterialUniformBuffer + MaterialUniformSlot_Effect, DescriptorSet_Material) cbuffer cbEffect : register(b4)
 {
     float       g_fDT;
     float       g_tau;

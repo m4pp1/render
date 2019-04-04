@@ -44,7 +44,7 @@ Texture* Device::CreateTexture(const TextureSetup& setup, int* loadResult)
 Texture* Device::CreateStagingTextureToRead(Texture* srcTexture)
 {
     VulkanTexture* deviceSrcTexture = (VulkanTexture*)srcTexture;
-    assert(deviceSrcTexture->m_images.size() == 1);
+    //assert(deviceSrcTexture->m_images.size() == 1); << removing for now, we only need srcImage for dimensions, nothing more
 
     const Image& srcImage = deviceSrcTexture->m_images[0];
     const VkImageUsageFlagBits usage = VkImageUsageFlagBits(
@@ -98,6 +98,14 @@ void Device::CopyTexture(Texture* srcTexture, Texture* dstTexture)
     VulkanTexture* deviceDstTexture = (VulkanTexture*)dstTexture;
 
     VulkanTexture::Copy(deviceSrcTexture, deviceDstTexture);
+}
+
+void Device::CopyCurrentSwapIndexToStaging(Texture* srcTexture, Texture* dstTexture)
+{
+    VulkanTexture* deviceSrcTexture = (VulkanTexture*)srcTexture;
+    VulkanTexture* deviceDstTexture = (VulkanTexture*)dstTexture;
+
+    VulkanTexture::CopyCurrentSwapIndexToStaging(deviceSrcTexture, deviceDstTexture);
 }
 
 TextureSampler* Device::CreateTextureSampler(const TextureSamplerSetup& samplerSetup, const size_t mipLevels)

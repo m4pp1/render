@@ -1,3 +1,4 @@
+// favour CopyVertex.hlsl
 struct VS_INPUT
 {
     float3  pos : POSITION;

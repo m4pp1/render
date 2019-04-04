@@ -33,6 +33,9 @@
 
 // postproc include
 #include "RenderAPI/Core/PostProcess/PostProcess.h"
+#include "RenderAPI/Core/Manager/TextureManager.h"  // for ToneMapProcess, which creates staging textures
+#include "RenderAPI/Base/Material/Material.h"       // for ToneMapProcess, which creates staging textures
+#include "RenderAPI/Base/Material/Material.inl"     // for ToneMapProcess, which creates staging textures
 #include "RenderAPI/Base/Pass/RenderPass.h"
 #include "RenderAPI/Base/Buffer/VertexLayoutSetup.h"
 #include "RenderAPI/Base/Buffer/VertexLayout.h"
@@ -439,6 +442,418 @@ protected:
     UniformData m_blurFragUB[num_BlurPass];
 };
 
+// TODO: copy header comment from tonemap.cpp
+#define HABLE
+
+const int NumVertex = 4;
+PostProcess::Vertex s_reducedQuadVertexBuffer[NumVertex] = // block copy of s_quadVertexBuffer
+{
+    //  position    m_texCoord (nb. v was flipped in FullScreenEffect, i've unflipped it here, because vulkan is upside-down)
+#ifdef VULKAN
+    { { 0.8f, 0.8f, 0 },{ 0, 0 } },
+    { { 0.8f, 0.9f, 0 },{ 0, 1 } },
+    { { 0.9f, 0.8f, 0 },{ 1, 0 } },
+    { { 0.9f, 0.9f, 0 },{ 1, 1 } },
+#else
+    { { 0.8f, 0.8f, 0 },{ 0, 1 } },
+    { { 0.8f, 0.9f, 0 },{ 0, 0 } },
+    { { 0.9f, 0.8f, 0 },{ 1, 1 } },
+    { { 0.9f, 0.9f, 0 },{ 1, 0 } },
+#endif
+};
+
+class ToneMapProcess : public PostProcess
+{
+public:
+    ToneMapProcess()
+        : PostProcess("ToneMap")
+        , m_tau(0.85f)
+    {
+        m_applyFragCB.m_maxLum = 0.65f;
+        m_applyFragCB.m_lumContribution = 0.5f;
+#ifdef HABLE
+        m_applyFragCB.m_a = 0.22f;//0.15f;
+        m_applyFragCB.m_b = 0.3f;// 0.5f;
+        m_applyFragCB.m_c = 0.1f;
+        m_applyFragCB.m_d = 0.2f;
+        m_applyFragCB.m_e = 0.01f;// 0.02f;
+        m_applyFragCB.m_f = 0.3f;
+        m_applyFragCB.m_exposureBias = 1.5f;//2.0f;
+        m_applyFragCB.m_w = 11.2f;
+#else
+        m_applyFragCB.m_a = 10.0f;
+        m_applyFragCB.m_b = 0.3f;
+        m_applyFragCB.m_c = 0.5f;
+        m_applyFragCB.m_d = 1.5f;
+#endif
+
+
+        RegisterRangedFloat("PostProc.ToneMap.MaxLum (maximum luminance to divide calculated luminance by)", m_applyFragCB.m_maxLum, 0, 1);
+        RegisterRangedFloat("PostProc.ToneMap.LumContrib (how much calculated luminance contributes to exposure)", m_applyFragCB.m_lumContribution, 0, 1);
+#ifdef HABLE
+        RegisterRangedFloat("PostProc.ToneMap.A", m_applyFragCB.m_a, 0, 1);
+        RegisterRangedFloat("PostProc.ToneMap.B", m_applyFragCB.m_b, 0, 1);
+        RegisterRangedFloat("PostProc.ToneMap.C", m_applyFragCB.m_c, 0, 1);
+        RegisterRangedFloat("PostProc.ToneMap.D", m_applyFragCB.m_d, 0.01f, 1);
+        RegisterRangedFloat("PostProc.ToneMap.E", m_applyFragCB.m_e, 0, 1);
+        RegisterRangedFloat("PostProc.ToneMap.F", m_applyFragCB.m_f, 0.01f, 1);
+        RegisterRangedFloat("PostProc.ToneMap.exposure (global multiplier)", m_applyFragCB.m_exposureBias, 0, 10);
+        RegisterRangedFloat("PostProc.ToneMap.W (white point)", m_applyFragCB.m_w, 0, 20);
+#else
+        RegisterRangedFloat("PostProc.ToneMap.A", m_applyFragCB.m_a, 0, 10);
+        RegisterRangedFloat("PostProc.ToneMap.B toe", m_applyFragCB.m_b, 0, 2);
+        RegisterRangedFloat("PostProc.ToneMap.C shoulder", m_applyFragCB.m_c, 0, 2);
+        RegisterRangedFloat("PostProc.ToneMap.D", m_applyFragCB.m_d, 0.01f, 10);
+#endif
+
+        RegisterRangedFloat("PostProc.ToneMap.Tau (luminance adaption rate)", m_tau, 0, 1);
+    }
+
+protected:
+    const bool DummyPass = false;
+
+    void GatherPassSetups(const TemplateData& templateData, std::vector<PassSetup>& passSetups)
+    {
+        /*AddPrePass(templateData, passSetups);*/
+        std::string lastPass = AddReducePasses(templateData, passSetups);
+        AddOneShotLastLowerstPass(templateData, passSetups);
+        AddAdaptPass(templateData, passSetups, lastPass);
+        AddToneMapPass(templateData, passSetups);
+        AddUpdateLastLowestPass(templateData, passSetups);
+        /*AddPostPass(templateData, passSetups);*/
+        AddDebugPass(templateData, passSetups);
+
+        if (DummyPass)
+        {
+            // dummy pass, because we need an output
+            PassSetup passSetup(templateData, "tonemap-final");
+            passSetup.AddColourInput(PassSetup::AttachmentNameSource);
+            passSetup.AddColourOutput("dummyTarget");
+            passSetup.SetVertShader("CopyVertex.hlsl");
+            passSetup.SetFragShader("CopyPixel.hlsl");
+            passSetup.SetIsResult();
+            passSetups.push_back(passSetup);
+        }
+    }
+/*
+    void Attached(Device* device)
+    {
+        // we can't trivially lookup textures here, so we'll have to do it in the Render() instead
+        m_stagingFrame = 0;
+    }
+
+    void Detached()
+    {
+        // release resources created in Render()
+        // i *think* this is how they need freeing, need to check how staging textures are created
+        for (Texture* texture : m_staging)
+            TextureManager::Free(texture);
+    }
+*/
+    void Update(const TemplateData& templateData)
+    {
+        m_adaptedLumFragCB.m_dt = 1.0f / 60.0f; // TODO: fix me
+        m_adaptedLumFragCB.m_tau = m_tau;
+
+        m_adaptedLumFragUB.m_dirty = true;
+
+        // TODO: don't need to update constantly
+        m_applyFragUB.m_dirty = true;
+    }
+/*
+    enum CallbackID
+    {
+        CB_PreRender,
+        CB_PostRender,
+    };
+
+    const unsigned int NumStagingTextures = 4; // figure has come from timing in dx11. not ideal to hardcode
+    unsigned int m_stagingFrame;
+
+    void Render(Device* device, Material* material, const int callbackID)
+    {
+        switch (callbackID)
+        {
+        case CB_PreRender:
+            // if we have sufficient in ring buffer, read
+            // tbh, really this should come from checking fences have passed
+            PreRender(device, material);
+            break;
+        case CB_PostRender:
+            // at end: copy "tonemap-adapt" to a staging buffer
+            // (on dx we have a ring of these)
+            PostRender(device, material);
+            break;
+        default:
+            assert(false);
+        }
+    }
+
+    void PreRender(Device* device, Material* material)
+    {
+        if (m_stagingFrame >= NumStagingTextures)
+        {
+            int readFrame = (m_stagingFrame - (NumStagingTextures)) % NumStagingTextures;
+            Texture * readableAdaptedLumTarget = m_staging[readFrame];
+
+            printf("plap\n");
+        }
+    }
+
+    void PostRender(Device* device, Material* material)
+    {
+        // material is the pointer to our source material (adapt)
+        // we need to create staging textures from it, if we don't have them already
+        Texture* sourceTexture = material->GetTexture(ShaderType_Frag, 0);
+
+        if (m_staging.size() == 0)
+        {
+            for (unsigned int i = 0; i < NumStagingTextures; ++i)
+            {
+                Texture* staging = device->CreateStagingTextureToRead(sourceTexture);
+                m_staging.push_back(staging);
+            }
+        }
+
+        // TODO: this is really bad, we layout transition for a start
+        // i think really this should just be a normal shader-based copy
+        // but we need to go through the palava of making a VkFrameBuffer etc to write to it
+        device->CopyCurrentSwapIndexToStaging(sourceTexture, m_staging[m_stagingFrame % NumStagingTextures]);
+    }
+*/
+private:
+    /*void AddPrePass(const TemplateData& templateData, std::vector<PassSetup>& passSetups)
+    {
+        // we don't need any inputs or outputs, just a callback
+        PassSetup passSetup(templateData, "tonemap-pre");
+        // >> TODO: remove hacks
+        passSetup.AddColourInput(PassSetup::AttachmentNameSource);
+        passSetup.AddColourOutput("dummy");
+        // <<
+        passSetup.SetRenderCallback(CB_PreRender);
+        passSetups.push_back(passSetup);
+    }*/
+
+    std::string AddReducePasses(const TemplateData& templateData, std::vector<PassSetup>& passSetups)
+    {
+        std::string lastPassName;
+        unsigned int inputW = templateData.m_width;
+        unsigned int inputH = templateData.m_height;
+
+        unsigned int minDim = std::min(inputW, inputH);
+        unsigned int numReduce = 1;
+        while ((1U << numReduce) < minDim)
+            numReduce++;
+
+        m_reduceVert4.clear();
+        m_reduceVert4.reserve(numReduce);
+
+        unsigned int outputW = 1 << numReduce;
+        unsigned int outputH = 1 << numReduce;
+        for (int i = 0; true; ++i)
+        {
+            outputW = std::max(1U, outputW / 2U);
+            outputH = std::max(1U, outputH / 2U);
+
+            ReduceVert4 reduceVert4;
+            float xstep = 1.0f / std::max(1.0f, (float)(inputW));
+            float ystep = 1.0f / std::max(1.0f, (float)(inputH));
+            float xmin = xstep / 2.0f, xmax = 1.0f - xstep / 2.0f;
+            float ymin = ystep / 2.0f, ymax = 1.0f - ystep / 2.0f;
+
+#ifdef VULKAN
+            float temp = ymin;
+            ymin = ymax;
+            ymax = temp;
+#endif
+
+            reduceVert4.v[0].pos = DirectX::XMFLOAT3(-1, -1, 0);
+            reduceVert4.v[0].uv = DirectX::XMFLOAT2(xmin, ymax);
+
+            reduceVert4.v[1].pos = DirectX::XMFLOAT3(-1, 1, 0);
+            reduceVert4.v[1].uv = DirectX::XMFLOAT2(xmin, ymin);
+
+            reduceVert4.v[2].pos = DirectX::XMFLOAT3(1, -1, 0);
+            reduceVert4.v[2].uv = DirectX::XMFLOAT2(xmax, ymax);
+
+            reduceVert4.v[3].pos = DirectX::XMFLOAT3(1, 1, 0);
+            reduceVert4.v[3].uv = DirectX::XMFLOAT2(xmax, ymin);
+
+            m_reduceVert4.push_back(reduceVert4);
+
+            char passName[256];
+            sprintf_s(passName, "tonemap-reduce-%d", i);
+            PassSetup passSetup(templateData, passName);
+
+            char inputName[256], outputName[256];
+            if (!i)
+                strcpy_s(inputName, PassSetup::AttachmentNameSource);
+            else
+                sprintf_s(inputName, "Reduce%d", i - 1);
+            sprintf_s(outputName, "Reduce%d", i);
+
+            passSetup.AddColourInput(inputName);
+            passSetup.AddColourOutput(outputName);
+            passSetup.SetVertexData(m_reduceVert4.back().v);
+            passSetup.SetVertShader("CopyVertex.hlsl");
+            passSetup.SetFragShader("CopyPixel.hlsl");
+            passSetup.SetSize(outputW, outputH);
+            passSetups.push_back(passSetup);
+
+            inputW = outputW;
+            inputH = outputH;
+
+            if (outputW == 1 && outputH == 1)
+            {
+                lastPassName = outputName;
+                break;
+            }
+        }
+
+        return lastPassName;
+    }
+
+    void AddOneShotLastLowerstPass(const TemplateData& templateData, std::vector<PassSetup>& passSetups)
+    {
+        // we don't need any texture inputs or ubos, so create something to avoid breakage
+        m_oneShotDummyUB.Init(&m_oneShotDummyCB, sizeof(m_oneShotDummyCB));
+
+        // since adapt needs to reference lastLowest before it's been written
+        // we need to create the output early, but only initialise it once.
+        // this also conveniently gives us the chance to clear it.
+        PassSetup passSetup(templateData, "tonemap-oneshot-last-lowest");
+        passSetup.AddColourOutput("tonemap-last-lowest");
+        passSetup.SetVertShader("CopyVertex.hlsl");
+        passSetup.SetFragShader("WritePixel.hlsl", &m_oneShotDummyUB); // write 0
+        passSetup.SetSize(1, 1);
+        passSetup.SetOneShot();
+        passSetups.push_back(passSetup);
+    }
+
+    void AddAdaptPass(const TemplateData& templateData, std::vector<PassSetup>& passSetups, const std::string& lastPassName)
+    {
+        PassSetup passSetup(templateData, "tonemap-adapt");
+
+        m_adaptedLumFragUB.Init(&m_adaptedLumFragCB, sizeof(m_adaptedLumFragCB));
+
+        passSetup.AddColourInput(lastPassName.c_str());
+        passSetup.AddColourInput("tonemap-last-lowest");
+        passSetup.AddColourOutput("tonemap-adapt");
+        passSetup.SetVertShader("CopyVertex.hlsl", nullptr, "NO_UV_WRITE");
+        passSetup.SetFragShader("ToneMapCalcAdaptedLumPixel.hlsl", &m_adaptedLumFragUB);
+        passSetup.SetSize(1, 1);
+        passSetups.push_back(passSetup);
+    }
+
+    void AddToneMapPass(const TemplateData& templateData, std::vector<PassSetup>& passSetups)
+    {
+        PassSetup passSetup(templateData, "tonemap-apply");
+        const char* defines = "";
+
+#ifdef HABLE
+        defines = "HABLE";
+#endif
+
+        m_applyFragUB.Init(&m_applyFragCB, sizeof(m_applyFragCB));
+
+        passSetup.AddColourInput(PassSetup::AttachmentNameSource);
+        passSetup.AddColourInput("tonemap-adapt");
+        passSetup.AddColourOutput("tonemap-output");
+        passSetup.AddColourOutput("tonemap-debug"); // lol, all outputs have to be the same size, so this is comically enormous
+        passSetup.SetVertShader("CopyVertex.hlsl");
+        passSetup.SetFragShader("ToneMapPixel.hlsl", &m_applyFragUB, defines);
+        if (!DummyPass)
+            passSetup.SetIsResult();
+        passSetups.push_back(passSetup);
+    }
+
+    void AddUpdateLastLowestPass(const TemplateData& templateData, std::vector<PassSetup>& passSetups)
+    {
+        PassSetup passSetup(templateData, "tonemap-update-last-lowest");
+
+        passSetup.AddColourInput("tonemap-adapt");
+        passSetup.AddColourOutput("tonemap-last-lowest"); // why "lowest", i can't even remember :S
+        passSetup.SetVertShader("CopyVertex.hlsl");
+        passSetup.SetFragShader("CopyPixel.hlsl");
+        passSetup.SetSize(1, 1);
+        passSetups.push_back(passSetup);
+    }
+
+    void AddDebugPass(const TemplateData& templateData, std::vector<PassSetup>& passSetups)
+    {
+        PassSetup passSetup(templateData, "tonemap-debug");
+#if 1
+        passSetup.AddColourInput("tonemap-debug"); // ramp
+#else
+        passSetup.AddColourInput("tonemap-last-lowest"); // lum
+#endif
+        passSetup.AddColourOutput("tonemap-output");
+        passSetup.SetVertShader("CopyVertex.hlsl");
+        passSetup.SetFragShader("CopyPixel.hlsl");
+        passSetup.SetVertexData(s_reducedQuadVertexBuffer);
+        passSetup.SetOutputBlend(BlendMode_Add);
+        passSetups.push_back(passSetup);
+    }
+
+    /*void AddPostPass(const TemplateData& templateData, std::vector<PassSetup>& passSetups)
+    {
+        PassSetup passSetup(templateData, "tonemap-post");
+        passSetup.AddColourInput("tonemap-adapt");
+        passSetup.AddColourOutput("dummy");         // TODO: remove hack (need a dummy output so we don't crash, really we shouldn't create a pipeline)
+        passSetup.SetVertShader("CopyVertex.hlsl"); // TODO: remove hack (we need a shader, otherwise we won't create a meterial because we're a callback. we need the material in the callback to ref tonemap-adapt)
+        passSetup.SetFragShader("CopyPixel.hlsl");
+        passSetup.SetRenderCallback(CB_PostRender);
+        passSetups.push_back(passSetup);
+    }*/
+
+private:
+    // pre/post
+    std::vector<Texture*>   m_staging;
+
+    // reduce
+    struct ReduceVert4
+    {
+        Vertex v[4];
+    };
+
+    std::vector<ReduceVert4> m_reduceVert4;
+
+    // oneshot
+    struct OneShotDummy
+    {
+    } m_oneShotDummyCB;
+    UniformData m_oneShotDummyUB;
+
+    // adapt
+    struct AdaptedLumFragCB
+    {
+        float       m_dt;
+        float       m_tau;
+    } m_adaptedLumFragCB;
+    UniformData m_adaptedLumFragUB;
+
+    // apply
+    struct ApplyFragCB
+    {
+        float       m_maxLum;
+        float       m_lumContribution;
+        // STEVEM
+        float       m_a;
+        float       m_b;
+        float       m_c;
+        float       m_d;
+        // extra HABLE values
+        float       m_e;
+        float       m_f;
+        float       m_exposureBias;
+        float       m_w;
+    } m_applyFragCB;
+    UniformData m_applyFragUB;
+
+    // tweakables
+    float m_tau; // luminance adaption rate << TODO: surely we might as well just use the cb verion instead?
+};
+
 class SceneRenderPostProcess : public PostProcess
 {
 public:
@@ -475,7 +890,7 @@ protected:
         passSetups.push_back(mainPassSetup);
     }
 
-    void Render(Device* device, const int callbackID)
+    void Render(Device* device, Material* material, const int callbackID)
     {
         m_view->Render(device, m_camera, *m_scene, *m_viewLighting);
     }
@@ -508,7 +923,7 @@ protected:
         passSetups.push_back(passSetup);
     }
 
-    void Render(Device* device, const int callbackID)
+    void Render(Device* device, Material* material, const int callbackID)
     {
         #if 0
         DirectX::XMMATRIX matrix = DirectX::XMMatrixTranslationFromVector(sceneCentre);
@@ -594,6 +1009,7 @@ redo:
         mainScenePassChain.Setup_AddPostProcess(waterPostProcess);
 #endif
 
+        mainScenePassChain.Setup_AddPostProcess(new ToneMapProcess);
         mainScenePassChain.Setup_AddPostProcess(new BloomPostProcess);
         mainScenePassChain.Setup_AddPostProcess(new DebugPostProcess);
         mainScenePassChain.Setup_AddPostProcess(new CopyPostProcess); // TODO: can we remove this?

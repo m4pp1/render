@@ -246,7 +246,7 @@ void WaterPostProcess::GatherPassSetups(const TemplateData& templateData, std::v
     }
 }
 
-void WaterPostProcess::Render(Device* device, const int callbackID)
+void WaterPostProcess::Render(Device* device, Material* material, const int callbackID)
 {
     switch (callbackID)
     {
