@@ -206,6 +206,9 @@
     <Filter Include="src\RenderAPI\DX11\Pass">
       <UniqueIdentifier>{4c51eda1-9bd8-4c90-b046-4ff7beaa51c7}</UniqueIdentifier>
     </Filter>
+    <Filter Include="src\Renderer\PostProcess">
+      <UniqueIdentifier>{7ffaf39b-1475-47f6-80e7-bbe7e7e54eba}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <Text Include="ReadMe.txt" />
@@ -630,6 +633,12 @@
     </ClCompile>
     <ClCompile Include="src\RenderAPI\Core\PostProcess\PassChain.cpp">
       <Filter>src\RenderAPI\Core\PostProcess</Filter>
+    </ClCompile>
+    <ClCompile Include="src\Renderer\PostProcess\BloomPostProcess.cpp">
+      <Filter>src\Renderer\PostProcess</Filter>
+    </ClCompile>
+    <ClCompile Include="src\Renderer\PostProcess\ToneMapPostProcess.cpp">
+      <Filter>src\Renderer\PostProcess</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
@@ -1292,6 +1301,21 @@
     </ClInclude>
     <ClInclude Include="src\RenderAPI\DX11\Pass\DX11RenderPass.h">
       <Filter>src\RenderAPI\DX11\Pass</Filter>
+    </ClInclude>
+    <ClInclude Include="src\Renderer\PostProcess\SceneRendererPostProcess.h">
+      <Filter>src\Renderer\PostProcess</Filter>
+    </ClInclude>
+    <ClInclude Include="src\Renderer\PostProcess\DebugPostProcess.h">
+      <Filter>src\Renderer\PostProcess</Filter>
+    </ClInclude>
+    <ClInclude Include="src\Renderer\PostProcess\CopyPostProcess.h">
+      <Filter>src\Renderer\PostProcess</Filter>
+    </ClInclude>
+    <ClInclude Include="src\Renderer\PostProcess\BloomPostProcess.h">
+      <Filter>src\Renderer\PostProcess</Filter>
+    </ClInclude>
+    <ClInclude Include="src\Renderer\PostProcess\ToneMapPostProcess.h">
+      <Filter>src\Renderer\PostProcess</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>
