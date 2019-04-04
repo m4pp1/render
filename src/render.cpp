@@ -448,18 +448,11 @@ protected:
 const int NumVertex = 4;
 PostProcess::Vertex s_reducedQuadVertexBuffer[NumVertex] = // block copy of s_quadVertexBuffer
 {
-    //  position    m_texCoord (nb. v was flipped in FullScreenEffect, i've unflipped it here, because vulkan is upside-down)
-#ifdef VULKAN
-    { { 0.8f, 0.8f, 0 },{ 0, 0 } },
-    { { 0.8f, 0.9f, 0 },{ 0, 1 } },
-    { { 0.9f, 0.8f, 0 },{ 1, 0 } },
-    { { 0.9f, 0.9f, 0 },{ 1, 1 } },
-#else
+    //  position    m_texCoord
     { { 0.8f, 0.8f, 0 },{ 0, 1 } },
     { { 0.8f, 0.9f, 0 },{ 0, 0 } },
     { { 0.9f, 0.8f, 0 },{ 1, 1 } },
     { { 0.9f, 0.9f, 0 },{ 1, 0 } },
-#endif
 };
 
 class ToneMapProcess : public PostProcess
@@ -660,12 +653,6 @@ private:
             float ystep = 1.0f / std::max(1.0f, (float)(inputH));
             float xmin = xstep / 2.0f, xmax = 1.0f - xstep / 2.0f;
             float ymin = ystep / 2.0f, ymax = 1.0f - ystep / 2.0f;
-
-#ifdef VULKAN
-            float temp = ymin;
-            ymin = ymax;
-            ymax = temp;
-#endif
 
             reduceVert4.v[0].pos = DirectX::XMFLOAT3(-1, -1, 0);
             reduceVert4.v[0].uv = DirectX::XMFLOAT2(xmin, ymax);

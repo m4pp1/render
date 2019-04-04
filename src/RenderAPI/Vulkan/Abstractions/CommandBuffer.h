@@ -57,10 +57,13 @@ public:
     {
         VkViewport viewport;
         viewport = {};
+
+        // -ve height & y fix to avoid vulkan flips elsewhere: VK_KHR_MAINTENANCE1_EXTENSION_NAME
         viewport.x = (float)offsetX;
-        viewport.y = (float)offsetY;
+        viewport.y = (float)offsetY+extentY;
         viewport.width = (float)extentX;
-        viewport.height = (float)extentY;
+        viewport.height = (float)-extentY;
+
         viewport.minDepth = 0.0f;
         viewport.maxDepth = 1.0f;
         vkCmdSetViewport(m_vkCommandBuffer, 0, 1, &viewport);

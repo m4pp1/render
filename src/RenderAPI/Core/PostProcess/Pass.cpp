@@ -13,18 +13,10 @@
 const int NumVertex = 4;
 PostProcess::Vertex s_quadVertexBuffer[NumVertex] =
 {
-    //  position    m_texCoord (nb. v was flipped in FullScreenEffect, i've unflipped it here, because vulkan is upside-down)
-#ifdef VULKAN
-    { { -1, -1, 0 },{ 0, 0 } },
-    { { -1,  1, 0 },{ 0, 1 } },
-    { {  1, -1, 0 },{ 1, 0 } },
-    { {  1,  1, 0 },{ 1, 1 } },
-#else
     { { -1, -1, 0 },{ 0, 1 } },
     { { -1,  1, 0 },{ 0, 0 } },
     { {  1, -1, 0 },{ 1, 1 } },
     { {  1,  1, 0 },{ 1, 0 } },
-#endif
 };
 
 Pass::Pass(const PostProcess::PassSetup& passSetup)
@@ -97,10 +89,7 @@ void Pass::Attach(Device* device)
             fragShaderCode,
             vertexLayout,
             DeviceTopology_TriStrip);
-#ifdef VULKAN
-        if ((m_flags & Flag_IsCallbackPass) == false) // external geometry is likely ok (or doesn't use this code)
-            pipelineStateSetup.m_rasterization.m_cullMode = CullMode_Front; // my geometry is backfacing
-#endif
+
         switch (m_blendMode)
         {
         case BlendMode_None:    break;

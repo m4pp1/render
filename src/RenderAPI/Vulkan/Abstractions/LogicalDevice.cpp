@@ -100,6 +100,7 @@ VkDevice LogicalDevice::CreateLogicalDevice(VkPhysicalDevice vkPhysicalDevice, W
         requiredLayers.push_back(Instance::ValidationLayerName);
         requiredExtensions.push_back(VK_EXT_DEBUG_MARKER_EXTENSION_NAME); // specify VK_EXT_DEBUG_REPORT_EXTENSION_NAME on your Instance or this won't work
         requiredExtensions.push_back(VK_KHR_RELAXED_BLOCK_LAYOUT_EXTENSION_NAME); // allow weird layouts, eg. "float then float3"
+        requiredExtensions.push_back(VK_KHR_MAINTENANCE1_EXTENSION_NAME); // allow negative heights in viewport to avoid position negate and 1-v
     }
 
 	VkDeviceCreateInfo deviceCreateInfo = {};
