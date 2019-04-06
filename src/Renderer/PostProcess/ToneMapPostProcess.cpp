@@ -1,20 +1,16 @@
 /*
  * see https://mynameismjp.wordpress.com/2010/04/30/a-closer-look-at-tone-mapping/
- * - HABLE is the john hable's (uncharted 2) setup. exposure and white balance
+ * - uses john hable's (uncharted 2) setup. exposure and white balance
  *   both additions from the RenderMonkey scene here: http://filmicgames.com/archives/6
- *   i ended up with the values from here: http://frictionalgames.blogspot.co.uk/2012/09/tech-feature-hdr-lightning.html
- *   as MJP's seem to differ, giving quite a washed out look.
+ * - hable's slides: https://www.slideshare.net/ozlael/hable-john-uncharted2-hdr-lighting
+ *   and video: https://www.gdcvault.com/play/1012351/Uncharted-2-HDR
+ *   mmmm, page 97 for ramps
+ *   p142 gives formula and descriptions, p143 gives values
+ * - live are from MJP's sample https://mynameismjp.wordpress.com/the-museum/samples-tutorials-tools/xna-hdr/
+ *   (last zip, ToneMapping.cpp), and are also the ones from hable's slides
+ * - the commented out ones are from http://frictionalgames.blogspot.co.uk/2012/09/tech-feature-hdr-lightning.html
  *
  *   imo: most obviously this adds some toe, so we get nicer blacks and pretty much works as-is.
- *
- * - with it disabled, we use the set from STEVEM's reply to mjp's post
- *   decreasing the toe and shoulder values gives you more of each.
- *   reducing the the mid values (A and D) is a good starting point IMO, the maybe up B and C a bit
- *   he reckons he's managed to remove the pow(2.2), which i'm not actually
- *   doing anyway (though iirc the conversion from srgb/float buffers to the
- *   back buffer format does result in a pow(1/2.2)
- *
- *   imo: this is a lot easier to tweak, though see above notes
  *
  * DYNAMIC_EXPOSURE define uses repeated downscaling of the render output to get the scene luminance,
  * we compare this against a baseline, then use it to contribute to an overall luminance scale
@@ -25,7 +21,6 @@
 #include "stdafx.h"
 #include "Renderer/PostProcess/ToneMapPostProcess.h"
 
-#define HABLE
 #define TONEMAP_DEBUG
 
 const int NumVertex = 4;
@@ -44,7 +39,7 @@ ToneMapProcess::ToneMapProcess()
 {
     m_applyFragCB.m_maxLum = 0.65f;
     m_applyFragCB.m_lumContribution = 0.5f;
-#ifdef HABLE
+
     m_applyFragCB.m_a = 0.22f;//0.15f;
     m_applyFragCB.m_b = 0.3f;// 0.5f;
     m_applyFragCB.m_c = 0.1f;
@@ -53,31 +48,18 @@ ToneMapProcess::ToneMapProcess()
     m_applyFragCB.m_f = 0.3f;
     m_applyFragCB.m_exposureBias = 1.5f;//2.0f;
     m_applyFragCB.m_w = 11.2f;
-#else
-    m_applyFragCB.m_a = 10.0f;
-    m_applyFragCB.m_b = 0.3f;
-    m_applyFragCB.m_c = 0.5f;
-    m_applyFragCB.m_d = 1.5f;
-#endif
-
 
     RegisterRangedFloat("PostProc.ToneMap.MaxLum (maximum luminance to divide calculated luminance by)", m_applyFragCB.m_maxLum, 0, 1);
     RegisterRangedFloat("PostProc.ToneMap.LumContrib (how much calculated luminance contributes to exposure)", m_applyFragCB.m_lumContribution, 0, 1);
-#ifdef HABLE
-    RegisterRangedFloat("PostProc.ToneMap.A", m_applyFragCB.m_a, 0, 1);
-    RegisterRangedFloat("PostProc.ToneMap.B", m_applyFragCB.m_b, 0, 1);
-    RegisterRangedFloat("PostProc.ToneMap.C", m_applyFragCB.m_c, 0, 1);
-    RegisterRangedFloat("PostProc.ToneMap.D", m_applyFragCB.m_d, 0.01f, 1);
-    RegisterRangedFloat("PostProc.ToneMap.E", m_applyFragCB.m_e, 0, 1);
-    RegisterRangedFloat("PostProc.ToneMap.F", m_applyFragCB.m_f, 0.01f, 1);
+
+    RegisterRangedFloat("PostProc.ToneMap.A (shoulder strength)", m_applyFragCB.m_a, 0, 1);
+    RegisterRangedFloat("PostProc.ToneMap.B (linear strength)", m_applyFragCB.m_b, 0, 1);
+    RegisterRangedFloat("PostProc.ToneMap.C (linear angle)", m_applyFragCB.m_c, 0, 1);
+    RegisterRangedFloat("PostProc.ToneMap.D (toe strength)", m_applyFragCB.m_d, 0.01f, 1);
+    RegisterRangedFloat("PostProc.ToneMap.E (toe numerator)", m_applyFragCB.m_e, 0, 1);
+    RegisterRangedFloat("PostProc.ToneMap.F (toe denominator)", m_applyFragCB.m_f, 0.01f, 1);
     RegisterRangedFloat("PostProc.ToneMap.exposure (global multiplier)", m_applyFragCB.m_exposureBias, 0, 10);
     RegisterRangedFloat("PostProc.ToneMap.W (white point)", m_applyFragCB.m_w, 0, 20);
-#else
-    RegisterRangedFloat("PostProc.ToneMap.A", m_applyFragCB.m_a, 0, 10);
-    RegisterRangedFloat("PostProc.ToneMap.B toe", m_applyFragCB.m_b, 0, 2);
-    RegisterRangedFloat("PostProc.ToneMap.C shoulder", m_applyFragCB.m_c, 0, 2);
-    RegisterRangedFloat("PostProc.ToneMap.D", m_applyFragCB.m_d, 0.01f, 10);
-#endif
 
     RegisterRangedFloat("PostProc.ToneMap.Tau (luminance adaption rate)", m_tau, 0, 1);
 }
@@ -225,17 +207,11 @@ void ToneMapProcess::AddToneMapPass(const TemplateData& templateData, std::vecto
     PassSetup passSetup(templateData, "tonemap-apply");
     std::string defines;
 
-#ifdef HABLE
-    defines = "HABLE";
-#endif
-
 #ifdef TONEMAP_DEBUG
-    if (defines.length())
-        defines += ",DYNAMIC_EXPOSURE";
+    defines += ",TONEMAP_DEBUG";
 #endif
 
-    if (defines.length())
-        defines += ",TONEMAP_DEBUG";
+    defines += ",DYNAMIC_EXPOSURE";
 
     m_applyFragUB.Init(&m_applyFragCB, sizeof(m_applyFragCB));
 

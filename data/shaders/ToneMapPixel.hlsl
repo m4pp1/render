@@ -1,5 +1,3 @@
-// see ToneMap.cpp for HABLE definition
-
 #include "VulkanBindings.hlsl"
 #include "VulkanSemantics.hlsl"
 
@@ -15,13 +13,9 @@ VK_BINDING(MaterialDescriptorSetBinding_FirstFragMaterialUniformBuffer + Materia
 {
     float   MaxLum;
     float   LumContrib;
-#ifdef HABLE
     float   A, B, C, D, E, F;
     float   ExposureBias;
     float   W;
-#else
-    float   a, b, c, d;
-#endif
 };
 
 struct PS_INPUT
@@ -44,19 +38,15 @@ float GetLuminance()
 
 float3 ToneMap(float3 x)
 {
-#ifdef HABLE
     float3 y = ((x*(A*x + C*B) + D*E) / (x*(A*x + B) + D*F)) - E / F;
-    return y;//pow(y, 1.0f / 2.2f);
-#else
-    // stevem reply to https://mynameismjp.wordpress.com/2010/04/30/a-closer-look-at-tone-mapping/
-    return (x * (a * x + b)) / (x * (a * x + c) + d);
-#endif
+    return y;//pow(y, 1.0f / 2.2f); << pow() will be done by SRGB_PRESENT
 }
 
 float3 ToneMapExposeAndWhiteBalance(float3 colour)
 {
     colour.rgb = ToneMap(colour.rgb);
 
+    // exposure control
 #ifdef DYNAMIC_EXPOSURE
     float luminance = min(1.0f, GetLuminance());
 
@@ -65,12 +55,11 @@ float3 ToneMapExposeAndWhiteBalance(float3 colour)
     colour.rgb *= luminance;
 #endif
 
-#ifdef HABLE // tbh we should probably run this regardless
     colour.rgb *= ExposureBias;
 
+    // hable's logic
     float3 whiteScale = 1.0f / ToneMap(W);
     colour.rgb *= whiteScale;
-#endif
 
     return colour;
 }

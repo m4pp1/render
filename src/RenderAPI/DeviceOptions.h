@@ -20,5 +20,13 @@
 
 #define CHROMATIC_SHIFT
 
-// TODO: i think this may be wrong, but it looks better
+// i'd had my doubts about this for a while, but if we're sampling textures as srgb, that will pow(2.2)
+// so we need a pow(1/2.2) prior to present.
+// this is what is advocated 
+// - by microsoft: https://docs.microsoft.com/en-us/windows/desktop/direct3ddxgi/converting-data-color-space
+// - by vulkan: https://vulkan-tutorial.com/Drawing_a_triangle/Presentation/Swap_chain
+//   (though their sample shies away from actually using srgb and uses unorm)
+// - my mjp: https://mynameismjp.wordpress.com/the-museum/samples-tutorials-tools/xna-hdr/
+//   in the last zip, DeviceManager.cpp specifies a UNORM_SRGB backbuffer format
+//   passed to dx swapchain create
 #define SRGB_PRESENT

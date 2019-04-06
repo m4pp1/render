@@ -69,23 +69,26 @@ void ShaderCodeSetup::AddCommaDelimitedDefinesString(LPCSTR definesString)
         if (next)
             next++;
 
-        char* pairBuffer = new char[length + 1];
-        strncpy_s(pairBuffer, length + 1, token, length);
-        pairBuffer[length] = 0;
-
-        const char* name = pairBuffer;
-        const char* definition = "";
-
-        char* equals = strchr(pairBuffer, '=');
-        if (equals)
+        if (length)
         {
-            *equals = 0;
-            definition = equals + 1;
+            char* pairBuffer = new char[length + 1];
+            strncpy_s(pairBuffer, length + 1, token, length);
+            pairBuffer[length] = 0;
+
+            const char* name = pairBuffer;
+            const char* definition = "";
+
+            char* equals = strchr(pairBuffer, '=');
+            if (equals)
+            {
+                *equals = 0;
+                definition = equals + 1;
+            }
+
+            AddDefine(name, definition);
+
+            delete[] pairBuffer;
         }
-
-        AddDefine(name, definition);
-
-        delete[] pairBuffer;
 
         token = next;
     }
