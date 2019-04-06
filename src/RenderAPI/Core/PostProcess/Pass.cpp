@@ -229,7 +229,7 @@ void Pass::Attach(Device* device)
     m_renderPass = device->CreateRenderPass(ResourceName(m_name.c_str()), renderPassSetup);
 
     if (m_flags & Flag_OneShot)
-        m_renderOnce = true;
+        m_renderCount = (int)device->GetSwapChainLength();
 }
 
 void Pass::Detach()
@@ -271,8 +271,8 @@ void Pass::Render(Device* device)
 {
     if (m_flags & Flag_OneShot)
     {
-        if (m_renderOnce)
-            m_renderOnce = false;
+        if (m_renderCount > 0)
+            m_renderCount--;
         else
             return;
     }

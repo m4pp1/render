@@ -103,5 +103,5 @@ struct Pass
     PipelineState*              m_pipeline;
     RenderPass*                 m_renderPass;
     Material*                   m_material;
-    bool                        m_renderOnce;
+    int                         m_renderCount;
 };

@@ -2344,3 +2344,8 @@ void Device::RebuildAllShaders()
 
     FullScreenEffect::RebuildAllShaders(this);
 }
+
+size_t Device::GetSwapChainLength() const
+{
+    return 1U;
+}

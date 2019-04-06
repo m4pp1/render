@@ -104,3 +104,12 @@ void Device::PopDebugEvent()
     m_debugMarkers.pop_back();
 #endif
 }
+
+//
+//
+//
+
+size_t Device::GetSwapChainLength() const
+{
+    return gVulkan.m_swapChain.GetNum();
+}

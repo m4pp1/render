@@ -279,6 +279,8 @@ public:
     void SetSunPosition(const DirectX::XMFLOAT3& sunPosition, float radius);
     void RebuildAllShaders();
 
+    size_t GetSwapChainLength() const;
+
 protected:
 #ifdef VULKAN
 #else
