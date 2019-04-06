@@ -4,6 +4,7 @@
 #pragma once
 #include "stdafx.h"
 #include "VulkanCommon.h"
+#include "DeferredDestroy.h"
 
 // "Consider a texture that is mapped to geometry with more fragments than texels."
 // ^^ best example i've ever seen for distinction between fragments and texels
@@ -41,7 +42,7 @@ struct ImageSampler
 
 	void Done(VkDevice vkLogicalDevice)
 	{
-		vkDestroySampler(vkLogicalDevice, m_vkSampler, nullptr);
+        DeferredDestroy::Destroy(m_vkSampler);//vkDestroySampler(vkLogicalDevice, m_vkSampler, nullptr);
 	}
 
     VkSamplerAddressMode ConvertToVk(TextureSamplerSetup::Addressing addressing)

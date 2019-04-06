@@ -2,11 +2,12 @@
 
 #include "stdafx.h"
 #include "RenderAPI/Core/PostProcess/Pass.h"
+#include "RenderAPI/Core/PostProcess/PostProcess.h"
 #include "RenderAPI/Core/DebugUtil/ResourceName.h"
 
 class PostProcess;
 
-class PassChain
+class PassChain : public PostProcess::ToggledCallbackClass
 {
 public:
     PassChain(const ResourceName& name, const bool isMain);
@@ -24,6 +25,9 @@ public:
 
     void Begin(Device* device);
     void PostProcessAndEnd(Device* device);
+
+protected:
+    virtual void EnableToggled();
 
 private:
     //void        Attach_CreateDepthStencil(Device* device);

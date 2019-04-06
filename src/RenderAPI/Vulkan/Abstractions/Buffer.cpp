@@ -2,6 +2,7 @@
 #include "Buffer.h"
 #include "LogicalDevice.h"
 #include "CommandBuffer.h"
+#include "DeferredDestroy.h"
 
 // init supplied data via staging buffer
 void Buffer::Init(LogicalDevice* logicalDevice, CommandBuffer* commandBuffer, const void* inData, const VkDeviceSize inDataSize, const VkBufferUsageFlagBits bufferFlags)
@@ -64,8 +65,8 @@ void Buffer::InitBase(LogicalDevice* logicalDevice, VkDeviceSize size, VkBufferU
 
 void Buffer::Done(LogicalDevice* logicalDevice)
 {
-	vkDestroyBuffer(logicalDevice->GetDevice(), m_vkBuffer, nullptr);
-	logicalDevice->Free(m_vkMemory);
+    DeferredDestroy::Destroy(m_vkBuffer);
+    DeferredDestroy::Destroy(m_vkMemory);
 }
 
 void Buffer::CopyNoWait(CommandBuffer* commandBuffer, LogicalDevice* logicalDevice, const Buffer& srcBuffer, Buffer& dstBuffer, VkDeviceSize size)

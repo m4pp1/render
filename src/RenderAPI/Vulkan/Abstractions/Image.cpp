@@ -3,7 +3,8 @@
 #include "Buffer.h"
 #include "LogicalDevice.h"
 #include "CommandBuffer.h"
-#include "RenderAPI/DeviceOptions.h"
+#include "DeferredDestroy.h"
+#include "RenderAPI/DeviceOptions.h" // TODO: strictly this is an abstraction fail, Abstraction/ is supposed to be self-contained
 
 #define STB_IMAGE_IMPLEMENTATION // effectively: produce code, not just prototypes
 #include "contrib/stb/stb_image.h"
@@ -192,8 +193,8 @@ void Image::Init(LogicalDevice* logicalDevice, uint32_t width, uint32_t height, 
 void Image::Done(LogicalDevice* logicalDevice)
 {
     // roughly as per Buffer.Done
-    vkDestroyImage(logicalDevice->GetDevice(), m_vkImage, nullptr);
-    logicalDevice->Free(m_vkMemory);
+    DeferredDestroy::Destroy(m_vkImage);
+    DeferredDestroy::Destroy(m_vkMemory);
 }
 
 void Image::PopulateBufferImageCopy(VkBufferImageCopy& region) const

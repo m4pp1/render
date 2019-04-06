@@ -3,6 +3,7 @@
 #include "RenderAPI/Vulkan/Derived/VulkanTexture.h"
 #include "RenderAPI/Vulkan/Abstractions/LogicalDevice.h"
 #include "RenderAPI/Vulkan/Abstractions/SwapChain.h"
+#include "RenderAPI/Vulkan/Abstractions/DeferredDestroy.h"
 #include "RenderAPI/Device.h"
 #include "System/Log.h"
 
@@ -76,18 +77,18 @@ VulkanRenderPass::VulkanRenderPass(
 VulkanRenderPass::~VulkanRenderPass()
 {
     for (VkFramebuffer& vkFramebuffer : m_vkFramebuffers)
-        vkDestroyFramebuffer(gVulkan.GetVkDevice(), vkFramebuffer, nullptr);
+        DeferredDestroy::Destroy(vkFramebuffer);
 
 #ifdef REUSE_RENDER_PASS
 #else
-    vkDestroyRenderPass(gVulkan.GetVkDevice(), m_vkRenderPass, nullptr);
+    DeferredDestroy::Destroy(m_vkRenderPass);
 #endif
 }
 
 void VulkanRenderPass::StaticDestroyVkRenderPasses()
 {
     for (SetupToPass& setupToPass : s_setupToPass)
-        vkDestroyRenderPass(gVulkan.GetVkDevice(), setupToPass.m_vkRenderPass, nullptr);
+        DeferredDestroy::Destroy(setupToPass.m_vkRenderPass);
 
     s_setupToPass.clear();
 }
@@ -126,37 +127,22 @@ void VulkanRenderPass::End(CommandBuffer* commandBuffer)
     gVulkan.MarkerEnd();
 }
 
-bool TextureCompatible(Texture* t1, Texture* t2)
+void CRCTexture(RollingCRC& crc, Texture* texture)
 {
-    VulkanTexture* dt1 = (VulkanTexture*)t1;
-    VulkanTexture* dt2 = (VulkanTexture*)t2;
-    return dt1->m_renderTargetFormat == dt2->m_renderTargetFormat;
+    VulkanTexture* deviceTexture = (VulkanTexture*)texture;
+    crc.Add(deviceTexture->m_renderTargetFormat);
 }
 
-// we need to check texture compatibility too, as formats are baked into the VkRenderPass
-// but we have no API to do this
-bool VulkanSetupMatches(const RenderPassSetup& oldSetup, const RenderPassSetup& newSetup)
-{
-    if (oldSetup.m_inputs.size() != newSetup.m_inputs.size() || oldSetup.m_outputs.size() != newSetup.m_outputs.size())
-        return false;
-
-    for (size_t i = 0; i < oldSetup.m_inputs.size(); ++i)
-        if (!TextureCompatible(oldSetup.m_inputs[i].m_texture, newSetup.m_inputs[i].m_texture))
-            return false;
-
-    for (size_t i = 0; i < oldSetup.m_outputs.size(); ++i)
-        if (!TextureCompatible(oldSetup.m_outputs[i].m_renderTarget, newSetup.m_outputs[i].m_renderTarget))
-            return false;
-
-    return oldSetup.Matches(newSetup);
-}
-
-VkRenderPass VulkanRenderPass::FindOrCreateRenderPass(const RenderPassSetup& renderPassSetup, const SwapChain& swapChain)
+VkRenderPass VulkanRenderPass::FindOrCreateRenderPass(const RenderPassSetup& renderPassSetup, const SwapChain& swapChain) const
 {
 #ifdef REUSE_RENDER_PASS
+    RollingCRC newRollingCRC;
+    renderPassSetup.CRC(newRollingCRC);
+    uint32_t new_crc32 = newRollingCRC.Get();
+
     // already exists?
     for (const SetupToPass& old : s_setupToPass)
-        if (VulkanSetupMatches(old.m_setup, renderPassSetup))
+        if (old.m_crc32 == new_crc32)
             return old.m_vkRenderPass;
 
     // no, so create it
@@ -377,6 +363,7 @@ VkRenderPass VulkanRenderPass::FindOrCreateRenderPass(const RenderPassSetup& ren
 #ifdef REUSE_RENDER_PASS
     SetupToPass newSetupToPass;
     newSetupToPass.m_setup = renderPassSetup;
+    newSetupToPass.m_crc32 = new_crc32;
     newSetupToPass.m_vkRenderPass = vkRenderPass;
     s_setupToPass.push_back(newSetupToPass);
 #endif

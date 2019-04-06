@@ -6,6 +6,7 @@
 #include "RenderAPI/Vulkan/Abstractions/LogicalDevice.h"
 #include "RenderAPI/Vulkan/Abstractions/SwapChain.h"
 #include "RenderAPI/Vulkan/Abstractions/CommandBuffer.h"
+#include "RenderAPI/Vulkan/Abstractions/DeferredDestroy.h"
 #include "RenderAPI/Vulkan/Vulkan.h"
 
 std::vector<VulkanPipelineState*> VulkanPipelineState::s_allPipeline;
@@ -130,7 +131,7 @@ void VulkanPipelineState::DestroyPipeline()
 {
     if (m_graphicsPipeline)
     {
-        vkDestroyPipeline(gVulkan.GetVkDevice(), m_graphicsPipeline, nullptr);
+        DeferredDestroy::Destroy(m_graphicsPipeline);
         m_graphicsPipeline = nullptr;
     }
 }

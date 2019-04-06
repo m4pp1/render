@@ -15,8 +15,18 @@ class Material;
 class PostProcess : public TweakClass
 {
 public:
-    PostProcess(const char* name) : m_name(name) {}
-    virtual ~PostProcess() {}
+    PostProcess(const char* name)
+        : m_name(name)
+        , m_enabled(true) 
+        , m_toggledCallbackClass(nullptr)
+    {
+        char tweakName[256];
+        sprintf_s(tweakName, "PostProc.%s.Enabled", m_name);
+        RegisterBool(tweakName, m_enabled, 0);
+    }
+    virtual ~PostProcess()
+    {
+    }
 
     struct UniformData
     {
@@ -140,7 +150,29 @@ public:
     virtual void Render(Device* device, Material* material, const int callbackID) {} // called if m_debugCallbackID != -1
 
     const char* GetName() const { return m_name; }
+    const bool IsEnabled() const { return m_enabled; }
+
+protected:
+    friend class PassChain;
+
+    class ToggledCallbackClass
+    {
+    public:
+        ToggledCallbackClass() {}
+        virtual ~ToggledCallbackClass() {}
+        virtual void EnableToggled() {}
+    };
+
+    void AttachToPassChain(class ToggledCallbackClass* callbackClass) { m_toggledCallbackClass = callbackClass; }
+
+    virtual void TweakEventRaised(int id)
+    {
+        if (id == 0 && m_toggledCallbackClass)
+            m_toggledCallbackClass->EnableToggled();
+    }
 
 private:
     const char* m_name;
+    bool m_enabled;
+    ToggledCallbackClass* m_toggledCallbackClass;
 };

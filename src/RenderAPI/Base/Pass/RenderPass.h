@@ -1,9 +1,12 @@
 #pragma once
 #include "stdafx.h"
 #include "RenderAPI/Base/State/BlendState.h"
+#include "System/crc32.h"
 
 class Texture;
 class RenderPass;
+
+extern void CRCTexture(RollingCRC& crc, Texture* texture);
 
 struct RenderPassSetup
 {
@@ -22,21 +25,20 @@ struct RenderPassSetup
         bool                    m_transitionToWrite;
         bool                    m_isDepthStencil;
 
-        bool Matches(const Base& other) const
+        void CRC(RollingCRC& crc) const
         {
-            return
-                m_transitionToWrite == other.m_transitionToWrite &&
-                m_isDepthStencil == other.m_isDepthStencil;
+            crc.Add(m_transitionToWrite);
+            crc.Add(m_isDepthStencil);
         }
     };
 
     struct Input : public Base
     {
-        bool Matches(const Input& other) const 
+        void CRC(RollingCRC& crc) const
         {
-            return 
-                Base::Matches(other) &&
-                m_canBindAsInput == other.m_canBindAsInput;
+            Base::CRC(crc);
+            CRCTexture(crc, m_texture);
+            crc.Add(m_canBindAsInput);
         }
 
         Texture*                m_texture;
@@ -45,13 +47,13 @@ struct RenderPassSetup
 
     struct Output : public Base
     {
-        bool Matches(const Output& other) const
+        void CRC(RollingCRC& crc) const
         {
-            return
-                Base::Matches(other) &&
-                m_loadOp == other.m_loadOp &&
-                m_blendMode == other.m_blendMode &&
-                m_isPresent == other.m_isPresent;
+            Base::CRC(crc);
+            CRCTexture(crc, m_renderTarget);
+            crc.Add(m_loadOp);
+            crc.Add(m_blendMode);
+            crc.Add(m_isPresent);
         }
 
         Texture*                m_renderTarget;
@@ -69,26 +71,13 @@ struct RenderPassSetup
     {
     }
 
-    bool Matches(const RenderPassSetup& other) const
+    void CRC(RollingCRC& crc) const
     {
-        if (m_inputs.size() != other.m_inputs.size())
-            return false;
+        for (const Input& input : m_inputs)
+            input.CRC(crc);
 
-        for (size_t i = 0; i < m_inputs.size(); ++i)
-            if (!m_inputs[i].Matches(other.m_inputs[i]))
-                return false;
-
-        if (m_outputs.size() != other.m_outputs.size())
-            return false;
-
-        for (size_t i = 0; i < m_outputs.size(); ++i)
-            if (!m_outputs[i].Matches(other.m_outputs[i]))
-                return false;
-
-        //if ((m_depthStencil != nullptr) != (other.m_depthStencil != nullptr))
-        //    return false;
-
-        return true;
+        for (const Output& output : m_outputs)
+            output.CRC(crc);
     }
 
     std::string                 m_name;

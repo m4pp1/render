@@ -640,6 +640,9 @@
     <ClCompile Include="src\Renderer\PostProcess\ToneMapPostProcess.cpp">
       <Filter>src\Renderer\PostProcess</Filter>
     </ClCompile>
+    <ClCompile Include="src\RenderAPI\Vulkan\Abstractions\DeferredDestroy.cpp">
+      <Filter>src\RenderAPI\Vulkan\Abstractions</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="src\contrib\assimp\include\ai_assert.h">
@@ -1316,6 +1319,15 @@
     </ClInclude>
     <ClInclude Include="src\Renderer\PostProcess\ToneMapPostProcess.h">
       <Filter>src\Renderer\PostProcess</Filter>
+    </ClInclude>
+    <ClInclude Include="src\RenderAPI\Vulkan\Abstractions\DeferredDestroy.h">
+      <Filter>src\RenderAPI\Vulkan\Abstractions</Filter>
+    </ClInclude>
+    <ClInclude Include="src\RenderAPI\Vulkan\Abstractions\DeferredDestroyTypes.h">
+      <Filter>src\RenderAPI\Vulkan\Abstractions</Filter>
+    </ClInclude>
+    <ClInclude Include="src\System\crc32.h">
+      <Filter>src\System</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>

@@ -46,9 +46,14 @@ void PassChain::Attach(Device* device)
     Pass* sourcePass = nullptr;
     for (PostProcess* postProcess : m_postProcess)
     {
-        postProcess->Update(templateData);
+        postProcess->AttachToPassChain(this);
 
-        sourcePass = Attach_AddPostProcess(device, postProcess, sourcePass);
+        if (postProcess->IsEnabled())
+        {
+            postProcess->Update(templateData);
+
+            sourcePass = Attach_AddPostProcess(device, postProcess, sourcePass);
+        }
     }
 
     Attach_SetPresentFlags(m_isMain);
@@ -349,6 +354,9 @@ void PassChain::Attach_CreateRenderPasses(Device* device)
 
 void PassChain::Detach()
 {
+    for(PostProcess* postProcess : m_postProcess)
+        postProcess->AttachToPassChain(nullptr);
+
     for (Pass* pass : m_passes)
         pass->Detach();
 
@@ -357,7 +365,18 @@ void PassChain::Detach()
 
     for (Attachment* attachment : m_attachments)
     {
-        delete attachment->m_texture;
+        bool deleteTexture = true;
+
+#ifdef VULKAN
+#else
+        // nasty workaround because dx11's Device::CreateBackBufferRenderTarget() returns the existing back buffer
+        if (attachment->m_isPresent)
+            deleteTexture = false;
+#endif
+
+        if (deleteTexture)
+            delete attachment->m_texture;
+
         delete attachment;
     }
     m_attachments.clear();
@@ -409,4 +428,10 @@ void PassChain::PostProcessAndEnd(Device* device)
         device->PopDebugEvent();
 
     device->PopDebugEvent();
+}
+
+void PassChain::EnableToggled()
+{
+    Detach();
+    Attach(Device::Get());
 }

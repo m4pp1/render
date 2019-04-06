@@ -23,6 +23,7 @@
 #include "RenderAPI/DeviceOptions.h"
 
 #include "RenderAPI/Vulkan/Abstractions/VulkanCommon.h"
+#include "RenderAPI/Vulkan/Abstractions/DeferredDestroy.h"
 #include "RenderAPI/Vulkan/Abstractions/CommandPool.h"
 #include "RenderAPI/Vulkan/Abstractions/CommandBuffer.h"
 #include "RenderAPI/Vulkan/Abstractions/Image.h"
@@ -51,8 +52,11 @@ void Vulkan::Init(HWND hWnd)
     m_attached = false;
 
     m_windowSurface.Init(&m_instance, hWnd);
+
     m_foundPhysicalDevice = PhysicalDevice::Find(m_instance.Get(), m_windowSurface.Get());
     m_logicalDevice.Init(gVulkan.m_foundPhysicalDevice, &m_windowSurface, m_instance.ValidationLayersEnabled());
+    DeferredDestroy::Init(&m_logicalDevice, m_foundPhysicalDevice);
+
     m_swapChain.Init(m_foundPhysicalDevice, &m_logicalDevice, &m_windowSurface);
 
     m_mainCommandPool = new CommandPool(&gVulkan.m_logicalDevice, VK_COMMAND_POOL_CREATE_RESET_COMMAND_BUFFER_BIT);
@@ -100,6 +104,9 @@ void Vulkan::Done()
     delete m_mainCommandPool;
 
     m_swapChain.Done();
+
+    DeferredDestroy::Done();
+
     m_logicalDevice.Done();
     m_windowSurface.Done();
 }
@@ -398,6 +405,9 @@ void Vulkan::BeginFrame()
 
     // cpu/gpu sync
     m_swapChain.Sync();
+
+    // safely cleanup resources
+    DeferredDestroy::Tick(m_swapChain.GetNum());
 
     // get an image from the swap chain
     uint32_t imageIndex;

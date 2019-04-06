@@ -3,6 +3,7 @@
 #pragma once
 #include "stdafx.h"
 #include "VulkanCommon.h"
+#include "DeferredDestroy.h"
 
 struct ImageView
 {
@@ -26,7 +27,7 @@ struct ImageView
 
 	void Done(VkDevice vkLogicalDevice)
 	{
-		vkDestroyImageView(vkLogicalDevice, m_vkImageView, nullptr);
+        DeferredDestroy::Destroy(m_vkImageView);
 	}
 
 	VkImageView m_vkImageView;
