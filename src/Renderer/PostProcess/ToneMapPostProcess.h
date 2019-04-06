@@ -17,7 +17,7 @@ protected:
 
 private:
     std::string AddReducePasses(const TemplateData& templateData, std::vector<PassSetup>& passSetups);
-    void AddOneShotLastLowerstPass(const TemplateData& templateData, std::vector<PassSetup>& passSetups);
+    void AddOneShotLastLowerstPass(const TemplateData& templateData, std::vector<PassSetup>& passSetups, const std::string& lastPassName);
     void AddAdaptPass(const TemplateData& templateData, std::vector<PassSetup>& passSetups, const std::string& lastPassName);
     void AddToneMapPass(const TemplateData& templateData, std::vector<PassSetup>& passSetups);
     void AddUpdateLastLowestPass(const TemplateData& templateData, std::vector<PassSetup>& passSetups);
@@ -34,12 +34,6 @@ private:
     };
 
     std::vector<ReduceVert4> m_reduceVert4;
-
-    // oneshot
-    struct OneShotDummy
-    {
-    } m_oneShotDummyCB;
-    UniformData m_oneShotDummyUB;
 
     // adapt
     struct AdaptedLumFragCB

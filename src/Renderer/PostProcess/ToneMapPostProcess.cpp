@@ -67,7 +67,7 @@ ToneMapProcess::ToneMapProcess()
 void ToneMapProcess::GatherPassSetups(const TemplateData& templateData, std::vector<PassSetup>& passSetups)
 {
     std::string lastPass = AddReducePasses(templateData, passSetups);
-    AddOneShotLastLowerstPass(templateData, passSetups);
+    AddOneShotLastLowerstPass(templateData, passSetups, lastPass);
     AddAdaptPass(templateData, passSetups, lastPass);
     AddToneMapPass(templateData, passSetups);
     AddUpdateLastLowestPass(templateData, passSetups);
@@ -170,18 +170,18 @@ std::string ToneMapProcess::AddReducePasses(const TemplateData& templateData, st
     return lastPassName;
 }
 
-void ToneMapProcess::AddOneShotLastLowerstPass(const TemplateData& templateData, std::vector<PassSetup>& passSetups)
+void ToneMapProcess::AddOneShotLastLowerstPass(const TemplateData& templateData, std::vector<PassSetup>& passSetups, const std::string& lastPassName)
 {
-    // we don't need any texture inputs or ubos, so create something to avoid breakage
-    m_oneShotDummyUB.Init(&m_oneShotDummyCB, sizeof(m_oneShotDummyCB));
-
     // since adapt needs to reference lastLowest before it's been written
     // we need to create the output early, but only initialise it once.
-    // this also conveniently gives us the chance to clear it.
+    //
+    // we could clear it, if we wanted a fade up from black, but since we rebuild the postproc entirely whenever a PostProcess is toggled
+    // it's less distracting to just copy the current value
     PassSetup passSetup(templateData, "tonemap-oneshot-last-lowest");
+    passSetup.AddColourInput(lastPassName.c_str());
     passSetup.AddColourOutput("tonemap-last-lowest");
     passSetup.SetVertShader("CopyVertex.hlsl");
-    passSetup.SetFragShader("WritePixel.hlsl", &m_oneShotDummyUB); // write 0
+    passSetup.SetFragShader("CopyPixel.hlsl");
     passSetup.SetSize(1, 1);
     passSetup.SetOneShot();
     passSetups.push_back(passSetup);
