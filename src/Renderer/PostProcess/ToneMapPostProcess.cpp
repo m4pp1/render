@@ -27,8 +27,8 @@ const int NumVertex = 4;
 PostProcess::Vertex s_reducedQuadVertexBuffer[NumVertex] = // block copy of s_quadVertexBuffer
 {
     //  position    m_texCoord
-    { { 0.8f, 0.8f, 0 },{ 0, 1 } },
-    { { 0.8f, 0.9f, 0 },{ 0, 0 } },
+    { { 0.7f, 0.8f, 0 },{ 0, 1 } },
+    { { 0.7f, 0.9f, 0 },{ 0, 0 } },
     { { 0.9f, 0.8f, 0 },{ 1, 1 } },
     { { 0.9f, 0.9f, 0 },{ 1, 0 } },
 };
@@ -253,7 +253,7 @@ void ToneMapProcess::AddDebugPass(const TemplateData& templateData, std::vector<
     passSetup.SetVertShader("CopyVertex.hlsl");
     passSetup.SetFragShader("CopyPixel.hlsl");
     passSetup.SetVertexData(s_reducedQuadVertexBuffer);
-    passSetup.SetOutputBlend(BlendMode_Add);
+    passSetup.SetOutputBlend(BlendMode_Alpha);
     passSetups.push_back(passSetup);
 #endif
 }

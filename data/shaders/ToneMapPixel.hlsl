@@ -81,15 +81,29 @@ Output main(PS_INPUT Input)
 
 #ifdef TONEMAP_DEBUG
     float2 uv = Input.uv;
-    float debugTone = ToneMapExposeAndWhiteBalance(float3(uv.x, uv.x, uv.x)).x; // get tonemap value for this x
+    float x = (uv.x * 2.0f); // range 0 to 2
+
+    float debugTone = ToneMapExposeAndWhiteBalance(float3(x, x, x)).x; // get tonemap value for this x
     float debugOut  = ((1.0f - uv.y) < debugTone) ? 1 : 0; // set white if below for this y
 
+    output.debug = float4(debugOut, debugOut, debugOut, debugOut);
+
+    //
+    float bg = 0;
+
+    // draw a border
     float thresh = 0.05f;
     if (uv.x < thresh || uv.y < thresh || uv.x > 1.0f - thresh || uv.y > 1.0f - thresh)
-        debugOut = 1.0f;
+        bg = 1.0f;
 
-    debugOut *= 0.2f; // atow we're blending full screen, so tone it down a bit ;P
-    output.debug = float4(debugOut, debugOut, debugOut, debugOut);
+    // draw markers every 1.0
+    if (debugOut == 0)
+        if (frac(x) < thresh || frac(x) > 1.0f - thresh)
+            bg = 1.0f;
+
+    // drwa 
+    output.debug = (debugOut > 0) ? float4(debugOut, debugOut, debugOut, 1) : float4(bg, 0, 0, 1);
+    output.debug.rgb *= 0.2f;
 #endif
 
     return output;
