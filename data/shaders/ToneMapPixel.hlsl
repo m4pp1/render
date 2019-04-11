@@ -81,25 +81,30 @@ Output main(PS_INPUT Input)
 
 #ifdef TONEMAP_DEBUG
     float2 uv = Input.uv;
-    float x = (uv.x * 2.0f); // range 0 to 2
 
-    float debugTone = ToneMapExposeAndWhiteBalance(float3(x, x, x)).x; // get tonemap value for this x
-    float debugOut  = ((1.0f - uv.y) < debugTone) ? 1 : 0; // set white if below for this y
+    float scale = 2.0f; // range 0 to 2
+    uv *= float2(scale, scale);
+
+    float powx = pow(uv.x, 2.2f); 
+
+    float debugTone = ToneMapExposeAndWhiteBalance(float3(powx, powx, powx)).x; // get tonemap value for this x
+    float debugOut  = ((scale - uv.y) < debugTone) ? 1 : 0; // set white if below for this y
 
     output.debug = float4(debugOut, debugOut, debugOut, debugOut);
 
     //
     float bg = 0;
 
-    // draw a border
-    float thresh = 0.05f;
-    if (uv.x < thresh || uv.y < thresh || uv.x > 1.0f - thresh || uv.y > 1.0f - thresh)
-        bg = 1.0f;
-
     // draw markers every 1.0
+    float thresh = 0.05f;
     if (debugOut == 0)
-        if (frac(x) < thresh || frac(x) > 1.0f - thresh)
+    {
+        if (frac(uv.x) < thresh || frac(uv.x) > 1.0f - thresh ||
+            frac(uv.y) < thresh || frac(uv.y) > 1.0f - thresh)
+        {
             bg = 1.0f;
+        }
+    }
 
     // drwa 
     output.debug = (debugOut > 0) ? float4(debugOut, debugOut, debugOut, 1) : float4(bg, 0, 0, 1);
