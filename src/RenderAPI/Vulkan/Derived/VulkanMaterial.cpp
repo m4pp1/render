@@ -2,9 +2,11 @@
 #include "RenderAPI/Vulkan/Derived/VulkanMaterial.h"
 #include "RenderAPI/Vulkan/Derived/VulkanTexture.h"
 #include "RenderAPI/Vulkan/Derived/VulkanTextureSampler.h"
+#include "RenderAPI/Vulkan/Derived/VulkanShaderCode.h"
 #include "RenderAPI/Vulkan/Abstractions/LogicalDevice.h"
 #include "RenderAPI/Vulkan/Abstractions/CommandBuffer.h"
 #include "RenderAPI/Vulkan/Abstractions/DescriptorSetChain.h"
+#include "RenderAPI/Vulkan/Vulkan.h"
 #include "RenderAPI/Device.h"
 
 VulkanMaterial::VulkanMaterial(MaterialSetup& materialSetup)
@@ -125,23 +127,119 @@ void VulkanMaterial::Unmap(LogicalDevice* logicalDevice, const ShaderType shader
         dirty = true;
 }
 
+struct BindValidator
+{
+    BindValidator(const Vulkan::PipelineDebugVars& pipelineDebugVars)
+    {
+        AddPipelineBindings(pipelineDebugVars.m_vertShaderCode);
+        AddPipelineBindings(pipelineDebugVars.m_fragShaderCode);
+    }
+
+    void AddPipelineBindings(VulkanShaderCode* shaderCode)
+    {
+        std::vector<SpvReflectDescriptorBinding*> reflectedBindings;
+        shaderCode->GatherBindings(reflectedBindings);
+
+        for (auto reflectedBinding : reflectedBindings)
+        {
+            Binding binding(reflectedBinding);
+            m_allBindings.push_back(binding);
+        }
+    }
+
+    void ValidateDescriptorSets(const char* materialName, const DescriptorSetChain** chains, size_t numChains)
+    {
+        if (!strcmp(materialName, "pass-tonemap-debug"))
+            materialName = materialName;
+
+        for (Binding& binding : m_allBindings)
+        {
+            bool found = false;
+
+            for (uint32_t set = 0; set < numChains; ++set)
+            {
+                const DescriptorSetChain* chain = chains[set];
+
+                for (const DescriptorSetChain::DebugInfo& write : chain->m_debugInfo)
+                {
+                    if (binding.m_set == set &&
+                        binding.m_binding == write.m_binding)
+                    {
+                        switch (write.m_type)
+                        {
+                        case VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER:
+                        case VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER_DYNAMIC:
+                            assert(binding.m_type == VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER);
+                            break;
+                        case VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER:
+                            assert(binding.m_type == VK_DESCRIPTOR_TYPE_SAMPLED_IMAGE || binding.m_type == VK_DESCRIPTOR_TYPE_SAMPLER);
+                            break;
+                        default:
+                            assert(0);
+                        }
+
+                        found = true;
+                        break;
+                    }
+                }
+            }
+
+            assertm(found, "material:%s set:%d binding:%d name:%s type:%d did not have descriptor write",
+                materialName,
+                binding.m_set,
+                binding.m_binding,
+                binding.m_name,
+                binding.m_type);
+        }
+    }
+
+    struct Binding
+    {
+        Binding(const SpvReflectDescriptorBinding* reflectedBinding)
+        {
+            m_name = reflectedBinding->name;
+            m_typeName = reflectedBinding->type_description->type_name;
+            m_type = (VkDescriptorType)reflectedBinding->descriptor_type;
+            m_set = reflectedBinding->set;
+            m_binding = reflectedBinding->binding;
+        }
+
+        const char*         m_name;
+        const char*         m_typeName;
+        VkDescriptorType    m_type;
+        uint32_t            m_set;
+        uint32_t            m_binding;
+    };
+
+    std::vector<Binding> m_allBindings;
+};
+
 void VulkanMaterial::Bind()
 {
     int swapIndex = gVulkan.m_acquiredImageIndex;
+
+    // check if everything has been set
+    BindValidator validator(gVulkan.m_currPipelineDebugVars);
 
     // upload dirty data to the *copy* command buffer (which will be run before the *curr* command buffer)
     UploadIfDirty(&gVulkan.m_logicalDevice, swapIndex, gVulkan.m_copyCommandBuffer);
 
     // descriptorSets[]
-    VkDescriptorSet descriptorSets[Vulkan::num_DescriptorSet];
-    memset(descriptorSets, 0, sizeof(descriptorSets));
+    const DescriptorSetChain* chains[Vulkan::num_DescriptorSet];
+    memset(chains, 0, sizeof(chains));
 
-    descriptorSets[Vulkan::DescriptorSet_Global] = gVulkan.m_globalDescriptorSetChain.m_descriptorSets[swapIndex];
-    descriptorSets[Vulkan::DescriptorSet_Material] = m_descriptorSet.m_descriptorSets[swapIndex];
-    descriptorSets[Vulkan::DescriptorSet_Lighting] = gVulkan.m_lightingDescriptorSetChain.m_descriptorSets[swapIndex];
+    chains[Vulkan::DescriptorSet_Global] = &gVulkan.m_globalDescriptorSetChain;
+    chains[Vulkan::DescriptorSet_Material] = &m_descriptorSet;
+    chains[Vulkan::DescriptorSet_Lighting] = &gVulkan.m_lightingDescriptorSetChain;
 
     for (int i = 0; i < Vulkan::num_DescriptorSet; ++i)
-        assert(descriptorSets[i]);
+        assert(chains[i]);
+
+    validator.ValidateDescriptorSets(GetName().c_str(), chains, Vulkan::num_DescriptorSet);
+
+    VkDescriptorSet descriptorSets[Vulkan::num_DescriptorSet];
+    for (int i = 0; i < Vulkan::num_DescriptorSet; ++i)
+        descriptorSets[i] = chains[i]->m_descriptorSets[swapIndex];
 
     // dynamicOffsets[]
     std::vector<uint32_t> dynamicOffsets;

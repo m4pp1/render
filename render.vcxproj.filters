@@ -209,6 +209,9 @@
     <Filter Include="src\Renderer\PostProcess">
       <UniqueIdentifier>{7ffaf39b-1475-47f6-80e7-bbe7e7e54eba}</UniqueIdentifier>
     </Filter>
+    <Filter Include="src\contrib\SPIRV-Reflect">
+      <UniqueIdentifier>{3eb06b31-7c23-4c9c-b8dd-3c2bfeb53eb6}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <Text Include="ReadMe.txt" />
@@ -642,6 +645,9 @@
     </ClCompile>
     <ClCompile Include="src\RenderAPI\Vulkan\Abstractions\DeferredDestroy.cpp">
       <Filter>src\RenderAPI\Vulkan\Abstractions</Filter>
+    </ClCompile>
+    <ClCompile Include="src\contrib\SPIRV-Reflect\spirv_reflect.cpp">
+      <Filter>src\contrib\SPIRV-Reflect</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
@@ -1328,6 +1334,9 @@
     </ClInclude>
     <ClInclude Include="src\System\crc32.h">
       <Filter>src\System</Filter>
+    </ClInclude>
+    <ClInclude Include="src\contrib\SPIRV-Reflect\spirv_reflect.h">
+      <Filter>src\contrib\SPIRV-Reflect</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>

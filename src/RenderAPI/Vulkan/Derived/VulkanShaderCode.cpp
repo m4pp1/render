@@ -71,17 +71,23 @@ VulkanShaderCode* VulkanShaderCode::Create(
     VkResult result = vkCreateShaderModule(vkLogicalDevice, &createInfo, nullptr, &shaderModule);
     assert(result == VK_SUCCESS);
 
-    return new VulkanShaderCode(shaderModule);
+    SpvReflectShaderModule reflection;
+    SpvReflectResult reflectionResult = spvReflectCreateShaderModule(size, buffer, &reflection);
+    assert(reflectionResult == SPV_REFLECT_RESULT_SUCCESS);
+
+    return new VulkanShaderCode(shaderModule, reflection);
 }
 
-VulkanShaderCode::VulkanShaderCode(VkShaderModule vkShaderModule)
+VulkanShaderCode::VulkanShaderCode(VkShaderModule vkShaderModule, const SpvReflectShaderModule& reflection)
     : m_vkShaderModule(vkShaderModule)
+    , m_reflection(reflection)
 {
 }
 
 VulkanShaderCode::~VulkanShaderCode()
 {
     vkDestroyShaderModule(gVulkan.GetVkDevice(), m_vkShaderModule, nullptr);
+    spvReflectDestroyShaderModule(&m_reflection);
 }
 
 static char* LoadFile(const char* name, size_t& size)
@@ -125,4 +131,17 @@ const char* VulkanShaderCode::ShaderDefineVectorToString(const ShaderDefineVecto
 
     *c = 0;
     return bytes;
+}
+
+void VulkanShaderCode::GatherBindings(std::vector<SpvReflectDescriptorBinding*>& bindings) const
+{
+    SpvReflectResult result;
+    uint32_t numBindings;
+
+    result = spvReflectEnumerateDescriptorBindings(&m_reflection, &numBindings, nullptr);
+    assert(result == SPV_REFLECT_RESULT_SUCCESS);
+
+    bindings.resize(numBindings);
+    if (numBindings)
+        result = spvReflectEnumerateDescriptorBindings(&m_reflection, &numBindings, &bindings[0]);
 }

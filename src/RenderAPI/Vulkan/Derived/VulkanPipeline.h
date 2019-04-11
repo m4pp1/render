@@ -1,4 +1,5 @@
 #include "stdafx.h"
+#include "RenderAPI/Vulkan/Vulkan.h"
 #include "RenderAPI/Base/Shader/ShaderCodeSetup.h"
 #include "RenderAPI/Base/Shader/ShaderCode.h"
 #include "RenderAPI/Base/State/PipelineState.h"
@@ -18,6 +19,12 @@ public:
     ~VulkanPipelineState();
 
     static void StaticInvalidatePipelines();
+
+    void PopulateDebugVars(Vulkan::PipelineDebugVars& debugVars) const
+    {
+        debugVars.m_vertShaderCode = (VulkanShaderCode*)m_pipelineStateSetup.m_vertexCode.get();
+        debugVars.m_fragShaderCode = (VulkanShaderCode*)m_pipelineStateSetup.m_fragmentCode.get();
+    }
 
     VkPipeline Get(); // mutable?
 

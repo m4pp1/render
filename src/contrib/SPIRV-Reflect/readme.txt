@@ -1,0 +1,5 @@
+- recommended at end of @antiagainst's hlsl talk: https://antiagainst.github.io/post/shader-toolchain-hlsl-in-vulkan/
+- taken from https://github.com/chaoticbob/SPIRV-Reflect
+- rename .c file to .cpp
+- add #include "stdafx.h" to cpp
+- copy include/spirv/unified/spirv.h to base dir

@@ -25,6 +25,7 @@ class Device;
 class VulkanTexture;
 class VulkanMaterial;
 class VulkanRenderPass;
+class VulkanShaderCode;
 
 struct Vulkan
 {
@@ -202,6 +203,11 @@ struct Vulkan
     CommandBuffer* m_currCommandBuffer;
     CommandBuffer* m_copyCommandBuffer;
     VkPipeline m_currPipeline;
+    struct PipelineDebugVars
+    {
+        VulkanShaderCode*   m_vertShaderCode;
+        VulkanShaderCode*   m_fragShaderCode;
+    } m_currPipelineDebugVars;
 
     bool m_isRecording;
 

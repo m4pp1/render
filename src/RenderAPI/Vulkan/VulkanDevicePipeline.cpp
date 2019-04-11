@@ -17,4 +17,5 @@ void Device::SetPipelineState(PipelineState* pipelineState)
 
     gVulkan.m_currCommandBuffer->BindPipeline(vkPipeline);
     gVulkan.m_currPipeline = vkPipeline;
+    devicePipelineState->PopulateDebugVars(gVulkan.m_currPipelineDebugVars);
 }

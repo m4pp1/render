@@ -8,6 +8,12 @@ struct DescriptorSetChain
 {
 	struct DescriptorWrites
 	{
+        DescriptorWrites()
+            : m_descriptorSet(nullptr)
+        {
+
+        }
+
 		DescriptorWrites(VkDescriptorSet descriptorSet)
 			: m_descriptorSet(descriptorSet)
 		{
@@ -30,6 +36,8 @@ struct DescriptorSetChain
 		// tbh: could pass the Buffer directly
 		void SetUniformBuffer(int bindingIndex, VkBuffer vkBuffer, int offset, size_t size, bool dynamic)
 		{
+            assert(m_descriptorSet);
+
             VkDescriptorBufferInfo* bufferInfo = new VkDescriptorBufferInfo;
 			bufferInfo->buffer = vkBuffer;
 			bufferInfo->offset = offset;
@@ -50,6 +58,8 @@ struct DescriptorSetChain
 		// tbh: could pass the ImageView and ImageSampler
 		void SetImage(int bindingIndex, VkSampler vkSampler, VkImageView vkImageView, VkImageLayout layout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL)
 		{
+            assert(m_descriptorSet);
+
             VkDescriptorImageInfo* imageInfo = new VkDescriptorImageInfo;
 			imageInfo->imageLayout = layout;
 			imageInfo->imageView = vkImageView;
@@ -67,6 +77,19 @@ struct DescriptorSetChain
 			m_writes.push_back(descriptorWrite);
 		}
 	};
+
+    struct DebugInfo
+    {
+        bool operator==(const DebugInfo& other)
+        {
+            return
+                m_type == other.m_type &&
+                m_binding == other.m_binding;
+        }
+
+        VkDescriptorType    m_type;
+        int                 m_binding;
+    };
 
 	void Init(VkDevice vkLogicalDevice, VkDescriptorSetLayout vkDescriptorSetLayout, VkDescriptorPool vkDescriptorPool, size_t numSwapIndex)
 	{
@@ -92,6 +115,18 @@ struct DescriptorSetChain
 			descriptorWrites.m_writes.data(), // will also accept VkCopyDescriptorSet, to copy descriptors
 			0,
 			nullptr);
+
+        // optionally(?) populate debug info
+        for (const VkWriteDescriptorSet& write : descriptorWrites.m_writes)
+        {
+            DebugInfo info;
+            info.m_type = write.descriptorType;
+            info.m_binding = write.dstBinding;
+
+            std::vector<DebugInfo>::const_iterator iter = std::find(m_debugInfo.begin(), m_debugInfo.end(), info);
+            if (iter == m_debugInfo.end())
+                m_debugInfo.push_back(info);
+        }
 	}
 
 	void Done()
@@ -102,4 +137,5 @@ struct DescriptorSetChain
 	VkDescriptorSet Get(size_t swapIndex) const { return m_descriptorSets[swapIndex]; }
 
 	std::vector<VkDescriptorSet> m_descriptorSets;
+    std::vector<DebugInfo> m_debugInfo;
 };
