@@ -7,6 +7,7 @@
 #include "RenderAPI/Vulkan/Abstractions/CommandBuffer.h"
 #include "RenderAPI/Vulkan/Abstractions/DescriptorSetChain.h"
 #include "RenderAPI/Vulkan/Vulkan.h"
+#include "RenderAPI/Core/Manager/TextureManager.h"
 #include "RenderAPI/Device.h"
 
 VulkanMaterial::VulkanMaterial(MaterialSetup& materialSetup)
@@ -104,7 +105,7 @@ VulkanMaterial::~VulkanMaterial()
             delete slot.m_sampler;
 
             if (slot.m_ownsTexture)
-                delete slot.m_texture;
+                TextureManager::Free(slot.m_texture);
         }
 
     m_descriptorSet.Done();
@@ -311,7 +312,7 @@ void VulkanMaterial::LoadTexture(MaterialSetup& materialSetup, const ShaderType 
     if (textureSetup.m_existingTexture)
         slot.m_texture = (VulkanTexture*)textureSetup.m_existingTexture;
     else
-        slot.m_texture = (VulkanTexture*)gVulkan.g_device->CreateTexture(textureSetup, &loadResult);
+        slot.m_texture = (VulkanTexture*)TextureManager::Load(textureSetup, &loadResult);
 
     slot.m_sampler = (VulkanTextureSampler*)gVulkan.g_device->CreateTextureSampler(textureSetup.m_sampler, slot.m_texture->m_images[0].m_mipLevels);
 
