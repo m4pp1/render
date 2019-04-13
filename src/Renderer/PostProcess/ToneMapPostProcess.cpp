@@ -20,17 +20,19 @@
 
 #include "stdafx.h"
 #include "Renderer/PostProcess/ToneMapPostProcess.h"
+#include "RenderAPI/Device.h"
 
 #define TONEMAP_DEBUG
 
 const int NumVertex = 4;
+const float h = 0.2f;
 PostProcess::Vertex s_reducedQuadVertexBuffer[NumVertex] = // block copy of s_quadVertexBuffer
 {
     //  position    m_texCoord
-    { { 0.7f, 0.8f, 0 },{ 0, 1 } },
-    { { 0.7f, 0.9f, 0 },{ 0, 0 } },
-    { { 0.9f, 0.8f, 0 },{ 1, 1 } },
-    { { 0.9f, 0.9f, 0 },{ 1, 0 } },
+    { { 0.7f, 0.9f - h, 0 },{ 0, 1 } },
+    { { 0.7f, 0.9f,     0 },{ 0, 0 } },
+    { { 0.9f, 0.9f - h, 0 },{ 1, 1 } },
+    { { 0.9f, 0.9f,     0 },{ 1, 0 } },
 };
 
 ToneMapProcess::ToneMapProcess()
@@ -52,11 +54,11 @@ ToneMapProcess::ToneMapProcess()
     RegisterRangedFloat("PostProc.ToneMap.MaxLum (maximum luminance to divide calculated luminance by)", m_applyFragCB.m_maxLum, 0, 1);
     RegisterRangedFloat("PostProc.ToneMap.LumContrib (how much calculated luminance contributes to exposure)", m_applyFragCB.m_lumContribution, 0, 1);
 
-    RegisterRangedFloat("PostProc.ToneMap.A (shoulder strength)", m_applyFragCB.m_a, 0, 1);
+    RegisterRangedFloat("PostProc.ToneMap.A (shoulder strength)", m_applyFragCB.m_a, 0.01f, 1);
     RegisterRangedFloat("PostProc.ToneMap.B (linear strength)", m_applyFragCB.m_b, 0, 1);
     RegisterRangedFloat("PostProc.ToneMap.C (linear angle)", m_applyFragCB.m_c, 0, 1);
     RegisterRangedFloat("PostProc.ToneMap.D (toe strength)", m_applyFragCB.m_d, 0.01f, 1);
-    RegisterRangedFloat("PostProc.ToneMap.E (toe numerator)", m_applyFragCB.m_e, 0, 1);
+    RegisterRangedFloat("PostProc.ToneMap.E (toe numerator)", m_applyFragCB.m_e, 0.01f, 0.05f);
     RegisterRangedFloat("PostProc.ToneMap.F (toe denominator)", m_applyFragCB.m_f, 0.01f, 1);
     RegisterRangedFloat("PostProc.ToneMap.exposure (global multiplier)", m_applyFragCB.m_exposureBias, 0, 10);
     RegisterRangedFloat("PostProc.ToneMap.W (white point)", m_applyFragCB.m_w, 0, 20);
@@ -72,6 +74,14 @@ void ToneMapProcess::GatherPassSetups(const TemplateData& templateData, std::vec
     AddToneMapPass(templateData, passSetups);
     AddUpdateLastLowestPass(templateData, passSetups);
     AddDebugPass(templateData, passSetups);
+
+    float halfWidth =
+        (s_reducedQuadVertexBuffer[1].pos.y - s_reducedQuadVertexBuffer[0].pos.y) *
+        Device::Get()->GetWidth();
+    float xEnd = s_reducedQuadVertexBuffer[2].pos.x;
+    float xStart = xEnd - (halfWidth / Device::Get()->GetHeight());
+    s_reducedQuadVertexBuffer[0].pos.x = xStart;
+    s_reducedQuadVertexBuffer[1].pos.x = xStart;
 
     if (DummyPass)
     {
@@ -207,20 +217,13 @@ void ToneMapProcess::AddToneMapPass(const TemplateData& templateData, std::vecto
     PassSetup passSetup(templateData, "tonemap-apply");
     std::string defines;
 
-#ifdef TONEMAP_DEBUG
-    defines += ",TONEMAP_DEBUG";
-#endif
-
     defines += ",DYNAMIC_EXPOSURE";
 
     m_applyFragUB.Init(&m_applyFragCB, sizeof(m_applyFragCB));
 
     passSetup.AddColourInput(PassSetup::AttachmentNameSource);
     passSetup.AddColourInput("tonemap-adapt");
-#ifdef TONEMAP_DEBUG
     passSetup.AddColourOutput("tonemap-output");
-#endif
-    passSetup.AddColourOutput("tonemap-debug"); // lol, all outputs have to be the same size, so this is comically enormous
     passSetup.SetVertShader("CopyVertex.hlsl");
     passSetup.SetFragShader("ToneMapPixel.hlsl", &m_applyFragUB, defines.c_str());
     if (!DummyPass)
@@ -242,18 +245,24 @@ void ToneMapProcess::AddUpdateLastLowestPass(const TemplateData& templateData, s
 
 void ToneMapProcess::AddDebugPass(const TemplateData& templateData, std::vector<PassSetup>& passSetups)
 {
-#ifdef TONEMAP_DEBUG
     PassSetup passSetup(templateData, "tonemap-debug");
-#if 1
-    passSetup.AddColourInput("tonemap-debug"); // ramp
+#ifdef TONEMAP_DEBUG
+    std::string defines;
+    defines += ",TONEMAP_DEBUG";
+    defines += ",DYNAMIC_EXPOSURE";
+
+    passSetup.AddColourInput("tonemap-adapt"); // dummy colour texture for slot 0
+    passSetup.AddColourInput("tonemap-adapt");
+    passSetup.AddColourOutput("tonemap-output");
+    passSetup.SetVertShader("CopyVertex.hlsl");
+    passSetup.SetFragShader("ToneMapPixel.hlsl", &m_applyFragUB, defines.c_str());
 #else
     passSetup.AddColourInput("tonemap-last-lowest"); // lum
-#endif
     passSetup.AddColourOutput("tonemap-output");
     passSetup.SetVertShader("CopyVertex.hlsl");
     passSetup.SetFragShader("CopyPixel.hlsl");
+#endif
     passSetup.SetVertexData(s_reducedQuadVertexBuffer);
     passSetup.SetOutputBlend(BlendMode_Alpha);
     passSetups.push_back(passSetup);
-#endif
 }

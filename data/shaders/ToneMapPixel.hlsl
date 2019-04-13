@@ -64,25 +64,14 @@ float3 ToneMapExposeAndWhiteBalance(float3 colour)
     return colour;
 }
 
-struct Output
+float4 main(PS_INPUT Input) : SV_TARGET0
 {
-    float4  colour  : SV_TARGET0;
-#ifdef TONEMAP_DEBUG
-    float4  debug   : SV_TARGET1;
-#endif
-};
-
-Output main(PS_INPUT Input)
-{
-    float4 colour = g_colourTexture.Sample(g_colourSampler, Input.uv);
-
-    Output output;
-    output.colour = float4(ToneMapExposeAndWhiteBalance(colour.rgb), 1);
+    float4 output;
 
 #ifdef TONEMAP_DEBUG
     float2 uv = Input.uv;
 
-    float scale = 2.0f; // range 0 to 2
+    float scale = 3.0f; // graph range: 0..n
     uv *= float2(scale, scale);
 
     float powx = pow(uv.x, 2.2f); 
@@ -90,7 +79,7 @@ Output main(PS_INPUT Input)
     float debugTone = ToneMapExposeAndWhiteBalance(float3(powx, powx, powx)).x; // get tonemap value for this x
     float debugOut  = ((scale - uv.y) < debugTone) ? 1 : 0; // set white if below for this y
 
-    output.debug = float4(debugOut, debugOut, debugOut, debugOut);
+    output = float4(debugOut, debugOut, debugOut, debugOut);
 
     //
     float bg = 0;
@@ -106,9 +95,12 @@ Output main(PS_INPUT Input)
         }
     }
 
-    // drwa 
-    output.debug = (debugOut > 0) ? float4(debugOut, debugOut, debugOut, 1) : float4(bg, 0, 0, 1);
-    output.debug.rgb *= 0.2f;
+    // draw
+    output = (debugOut > 0) ? float4(debugOut, debugOut, debugOut, 1) : float4(bg, 0, 0, 1);
+    output.rgb *= 0.2f;
+#else
+    float4 colour = g_colourTexture.Sample(g_colourSampler, Input.uv);
+    output = float4(ToneMapExposeAndWhiteBalance(colour.rgb), 1);
 #endif
 
     return output;

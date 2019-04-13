@@ -168,7 +168,7 @@ bool TweakGroup::WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam, 
 
             DeleteDC(hMemDC);
         }
-        return 0;
+        return 0; // should this set lResult to 0 and return true;?
 
     case WM_PARENTNOTIFY:
         // send font to child
