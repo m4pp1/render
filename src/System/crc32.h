@@ -33,6 +33,16 @@ public:
         m_crc = crc32_bitwise(data, length, m_crc);
     }
 
+    void Add(char* string)
+    {
+        Add(string, strlen(string));
+    }
+
+    void Add(const char* string)
+    {
+        Add(string, strlen(string));
+    }
+
     template<typename T>
     void Add(T data)
     {

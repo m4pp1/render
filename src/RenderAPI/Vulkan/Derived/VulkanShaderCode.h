@@ -20,8 +20,6 @@ protected:
     VulkanShaderCode(VkShaderModule vkShaderModule, const SpvReflectShaderModule& reflection);
 
 private:
-    static char* LoadFile(const char* name, size_t& size);
-
     static std::string DefineToLine(const ShaderDefine& define)
     {
         return std::string("#define ") + define.name + " " + define.definition + "\n";

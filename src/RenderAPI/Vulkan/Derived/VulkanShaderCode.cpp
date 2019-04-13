@@ -3,9 +3,6 @@
 #include "RenderAPI/Vulkan/GLSLang/GLSLangCompiler.h"
 #include "RenderAPI/Vulkan/Vulkan.h"
 
-#define DYNAMIC_COMPILATION
-//#define DEBUG_WRITE_SPIRV
-
 VulkanShaderCode* VulkanShaderCode::Create(
     VkDevice vkLogicalDevice,
     const ShaderCodeSetup& shaderCodeSetup,
@@ -17,19 +14,9 @@ VulkanShaderCode* VulkanShaderCode::Create(
     switch (shaderCodeSetup.m_type)
     {
     case ShaderType_Vert:
-        /*#ifdef DYNAMIC_COMPILATION
-        filename = "shaders/SimpleVertex.hlsl";
-        #else
-        filename = "shaders/vulkan-vert.spv";
-        #endif*/
         compileOptions.language = EShLangVertex;
         break;
     case ShaderType_Frag:
-        /*#ifdef DYNAMIC_COMPILATION
-        filename = "shaders/SimplePixel.hlsl";
-        #else
-        filename = "shaders/vulkan-frag.spv";
-        #endif*/
         compileOptions.language = EShLangFragment;
         break;
     default:
@@ -37,30 +24,17 @@ VulkanShaderCode* VulkanShaderCode::Create(
         return nullptr;
     }
 
-#ifdef DYNAMIC_COMPILATION
     ShaderDefineVector allDefines(shaderCodeSetup.GetDefines());
     allDefines.push_back(ShaderDefine("YAY_VULKAN", "1"));
     for (ShaderDefineVector::const_iterator iter = engineDefines.begin(); iter != engineDefines.end(); ++iter)
         allDefines.push_back(*iter);
 
     compileOptions.definesString = ShaderDefineVectorToString(allDefines);
+    compileOptions.entryPoint = shaderCodeSetup.m_entryPoint;
 
     size_t size;
     const char* buffer = CompileGLSL(compileOptions, size);
-#else
-    size_t size;
-    char* buffer = LoadFile(filename, size);
     assert(buffer);
-#endif
-
-#ifdef DEBUG_WRITE_SPIRV
-    FILE* fout;
-    if (!fopen_s(&fout, "plap.bin", "wb"))
-    {
-        fwrite(buffer, size, 1, fout);
-        fclose(fout);
-    }
-#endif
 
     VkShaderModuleCreateInfo createInfo = {};
     createInfo.sType = VK_STRUCTURE_TYPE_SHADER_MODULE_CREATE_INFO;
@@ -75,12 +49,12 @@ VulkanShaderCode* VulkanShaderCode::Create(
     SpvReflectResult reflectionResult = spvReflectCreateShaderModule(size, buffer, &reflection);
     assert(reflectionResult == SPV_REFLECT_RESULT_SUCCESS);
 
-#ifdef DYNAMIC_COMPILATION
+    VulkanShaderCode* shaderCode = new VulkanShaderCode(shaderModule, reflection);
+
     delete[] compileOptions.definesString;
     delete[] buffer;
-#endif
 
-    return new VulkanShaderCode(shaderModule, reflection);
+    return shaderCode;
 }
 
 VulkanShaderCode::VulkanShaderCode(VkShaderModule vkShaderModule, const SpvReflectShaderModule& reflection)
@@ -93,27 +67,6 @@ VulkanShaderCode::~VulkanShaderCode()
 {
     vkDestroyShaderModule(gVulkan.GetVkDevice(), m_vkShaderModule, nullptr);
     spvReflectDestroyShaderModule(&m_reflection);
-}
-
-static char* LoadFile(const char* name, size_t& size)
-{
-    FILE* fin;
-    char* buf = nullptr;
-
-    errno_t error = fopen_s(&fin, name, "rb");
-    if (!error)
-    {
-        fseek(fin, 0, SEEK_END);
-        size = ftell(fin);
-        rewind(fin);
-
-        buf = new char[size];
-        fread(buf, 1, size, fin);
-
-        fclose(fin);
-    }
-
-    return buf;
 }
 
 const char* VulkanShaderCode::ShaderDefineVectorToString(const ShaderDefineVector& shaderDefinesVector)
