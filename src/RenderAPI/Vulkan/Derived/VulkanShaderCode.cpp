@@ -45,11 +45,17 @@ VulkanShaderCode* VulkanShaderCode::Create(
     VkResult result = vkCreateShaderModule(vkLogicalDevice, &createInfo, nullptr, &shaderModule);
     assert(result == VK_SUCCESS);
 
+#ifdef VK_REFLECTION
     SpvReflectShaderModule reflection;
     SpvReflectResult reflectionResult = spvReflectCreateShaderModule(size, buffer, &reflection);
     assert(reflectionResult == SPV_REFLECT_RESULT_SUCCESS);
+#endif
 
-    VulkanShaderCode* shaderCode = new VulkanShaderCode(shaderModule, reflection);
+    VulkanShaderCode* shaderCode = new VulkanShaderCode(shaderModule
+#ifdef VK_REFLECTION
+        , reflection
+#endif
+    );
 
     delete[] compileOptions.definesString;
     delete[] buffer;
@@ -57,16 +63,24 @@ VulkanShaderCode* VulkanShaderCode::Create(
     return shaderCode;
 }
 
-VulkanShaderCode::VulkanShaderCode(VkShaderModule vkShaderModule, const SpvReflectShaderModule& reflection)
+VulkanShaderCode::VulkanShaderCode(VkShaderModule vkShaderModule
+#ifdef VK_REFLECTION
+    , const SpvReflectShaderModule& reflection
+#endif
+)
     : m_vkShaderModule(vkShaderModule)
+#ifdef VK_REFLECTION
     , m_reflection(reflection)
+#endif
 {
 }
 
 VulkanShaderCode::~VulkanShaderCode()
 {
     vkDestroyShaderModule(gVulkan.GetVkDevice(), m_vkShaderModule, nullptr);
+#ifdef VK_REFLECTION
     spvReflectDestroyShaderModule(&m_reflection);
+#endif
 }
 
 const char* VulkanShaderCode::ShaderDefineVectorToString(const ShaderDefineVector& shaderDefinesVector)
@@ -91,6 +105,7 @@ const char* VulkanShaderCode::ShaderDefineVectorToString(const ShaderDefineVecto
     return bytes;
 }
 
+#ifdef VK_REFLECTION
 void VulkanShaderCode::GatherBindings(std::vector<SpvReflectDescriptorBinding*>& bindings) const
 {
     SpvReflectResult result;
@@ -103,3 +118,4 @@ void VulkanShaderCode::GatherBindings(std::vector<SpvReflectDescriptorBinding*>&
     if (numBindings)
         result = spvReflectEnumerateDescriptorBindings(&m_reflection, &numBindings, &bindings[0]);
 }
+#endif

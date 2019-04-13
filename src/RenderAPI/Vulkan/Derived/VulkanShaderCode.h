@@ -5,6 +5,8 @@
 #include "RenderAPI/Vulkan/Abstractions/VulkanCommon.h"
 #include "contrib/SPIRV-Reflect/spirv_reflect.h"
 
+#define VK_REFLECTION
+
 class VulkanShaderCode : public ShaderCode
 {
 public:
@@ -14,10 +16,16 @@ public:
 
     VkShaderModule m_vkShaderModule;
 
+    #ifdef VK_REFLECTION
     void GatherBindings(std::vector<SpvReflectDescriptorBinding*>& bindings) const;
+    #endif
 
 protected:
-    VulkanShaderCode(VkShaderModule vkShaderModule, const SpvReflectShaderModule& reflection);
+    VulkanShaderCode(VkShaderModule vkShaderModule
+    #ifdef VK_REFLECTION
+        , const SpvReflectShaderModule& reflection
+    #endif
+    );
 
 private:
     static std::string DefineToLine(const ShaderDefine& define)
@@ -27,5 +35,7 @@ private:
 
     static const char* ShaderDefineVectorToString(const ShaderDefineVector& shaderDefinesVector);
 
+    #ifdef VK_REFLECTION
     SpvReflectShaderModule m_reflection;
+    #endif
 };

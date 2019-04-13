@@ -116,7 +116,7 @@ struct DescriptorSetChain
 			0,
 			nullptr);
 
-        // optionally(?) populate debug info
+        #ifdef VK_DESCRIPTOR_SET_DEBUG_INFO
         for (const VkWriteDescriptorSet& write : descriptorWrites.m_writes)
         {
             DebugInfo info;
@@ -127,6 +127,7 @@ struct DescriptorSetChain
             if (iter == m_debugInfo.end())
                 m_debugInfo.push_back(info);
         }
+        #endif
 	}
 
 	void Done()
@@ -137,5 +138,7 @@ struct DescriptorSetChain
 	VkDescriptorSet Get(size_t swapIndex) const { return m_descriptorSets[swapIndex]; }
 
 	std::vector<VkDescriptorSet> m_descriptorSets;
+    #ifdef VK_DESCRIPTOR_SET_DEBUG_INFO
     std::vector<DebugInfo> m_debugInfo;
+    #endif
 };

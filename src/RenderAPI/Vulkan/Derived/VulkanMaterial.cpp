@@ -10,6 +10,11 @@
 #include "RenderAPI/Core/Manager/TextureManager.h"
 #include "RenderAPI/Device.h"
 
+#if defined(VK_REFLECTION) && defined(VK_DESCRIPTOR_SET_DEBUG_INFO)
+    // preferable to default vulkan error messages
+    #define VK_VALIDATE_BINDINGS
+#endif
+
 VulkanMaterial::VulkanMaterial(MaterialSetup& materialSetup)
     : Material(materialSetup)
 {
@@ -128,6 +133,7 @@ void VulkanMaterial::Unmap(LogicalDevice* logicalDevice, const ShaderType shader
         dirty = true;
 }
 
+#ifdef VK_VALIDATE_BINDINGS
 struct BindValidator
 {
     BindValidator(const Vulkan::PipelineDebugVars& pipelineDebugVars)
@@ -214,13 +220,16 @@ struct BindValidator
 
     std::vector<Binding> m_allBindings;
 };
+#endif
 
 void VulkanMaterial::Bind()
 {
     int swapIndex = gVulkan.m_acquiredImageIndex;
 
     // check if everything has been set
+    #ifdef VK_VALIDATE_BINDINGS
     BindValidator validator(gVulkan.m_currPipelineDebugVars);
+    #endif
 
     // upload dirty data to the *copy* command buffer (which will be run before the *curr* command buffer)
     UploadIfDirty(&gVulkan.m_logicalDevice, swapIndex, gVulkan.m_copyCommandBuffer);
@@ -236,7 +245,9 @@ void VulkanMaterial::Bind()
     for (int i = 0; i < Vulkan::num_DescriptorSet; ++i)
         assert(chains[i]);
 
+    #ifdef VK_VALIDATE_BINDINGS
     validator.ValidateDescriptorSets(GetName().c_str(), chains, Vulkan::num_DescriptorSet);
+    #endif
 
     VkDescriptorSet descriptorSets[Vulkan::num_DescriptorSet];
     for (int i = 0; i < Vulkan::num_DescriptorSet; ++i)
