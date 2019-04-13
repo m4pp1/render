@@ -11,8 +11,9 @@ VulkanShaderCode* VulkanShaderCode::Create(
     const ShaderCodeSetup& shaderCodeSetup,
     const ShaderDefineVector& engineDefines)
 {
-    const char* filename = shaderCodeSetup.m_file.c_str();
-    EShLanguage language;
+    CompileOptions compileOptions;
+
+    compileOptions.filename = shaderCodeSetup.m_file.c_str();
     switch (shaderCodeSetup.m_type)
     {
     case ShaderType_Vert:
@@ -21,7 +22,7 @@ VulkanShaderCode* VulkanShaderCode::Create(
         #else
         filename = "shaders/vulkan-vert.spv";
         #endif*/
-        language = EShLangVertex;
+        compileOptions.language = EShLangVertex;
         break;
     case ShaderType_Frag:
         /*#ifdef DYNAMIC_COMPILATION
@@ -29,7 +30,7 @@ VulkanShaderCode* VulkanShaderCode::Create(
         #else
         filename = "shaders/vulkan-frag.spv";
         #endif*/
-        language = EShLangFragment;
+        compileOptions.language = EShLangFragment;
         break;
     default:
         assertm(false, "invalid shader type");
@@ -42,11 +43,10 @@ VulkanShaderCode* VulkanShaderCode::Create(
     for (ShaderDefineVector::const_iterator iter = engineDefines.begin(); iter != engineDefines.end(); ++iter)
         allDefines.push_back(*iter);
 
-    const char* definesString = ShaderDefineVectorToString(allDefines);
+    compileOptions.definesString = ShaderDefineVectorToString(allDefines);
 
-    const std::vector<unsigned int> bufferInts = CompileGLSL(filename, language, definesString);
-    char* buffer = (char*)bufferInts.data();
-    size_t size = bufferInts.size() * sizeof(unsigned int);
+    size_t size;
+    const char* buffer = CompileGLSL(compileOptions, size);
 #else
     size_t size;
     char* buffer = LoadFile(filename, size);
@@ -74,6 +74,11 @@ VulkanShaderCode* VulkanShaderCode::Create(
     SpvReflectShaderModule reflection;
     SpvReflectResult reflectionResult = spvReflectCreateShaderModule(size, buffer, &reflection);
     assert(reflectionResult == SPV_REFLECT_RESULT_SUCCESS);
+
+#ifdef DYNAMIC_COMPILATION
+    delete[] compileOptions.definesString;
+    delete[] buffer;
+#endif
 
     return new VulkanShaderCode(shaderModule, reflection);
 }

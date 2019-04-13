@@ -1,12 +1,14 @@
 // largely taken from https://forestsharp.com/glslang-cpp/ and c-ified
 
 #include "stdafx.h"
+#include "GLSLangCompiler.h"
 #include <glslang/public/ShaderLang.h>
 #include <SPIRV/GlslangToSpv.h>
 #include <StandAlone/DirStackFileIncluder.h>
 #include <StandAlone/ResourceLimits.h> // default limits are fine
 #include <string.h>
 #include "System/Log.h"
+#include "System/crc32.h"
 
 // to build the libs for your current compiler
 // - see $(VULKANSDK)/glslang/README.me and follow the windows install notes
@@ -93,8 +95,10 @@ EShLanguage GetShaderStage(const char* stage)
     }
 }
 
-const std::vector<unsigned int> CompileGLSL(const char* filename, EShLanguage language, const char* definesString)
+char* CompileGLSL(const CompileOptions& compileOptions, size_t& size)
 {
+    const char* filename = compileOptions.filename;
+
     if (!glslangInitialized)
     {
         glslang::InitializeProcess();
@@ -109,12 +113,12 @@ const std::vector<unsigned int> CompileGLSL(const char* filename, EShLanguage la
     const char* stage = GetSuffix(filename);
     assert(stage);
     stage++;
-    EShLanguage ShaderType = language;//GetShaderStage(stage);
+    EShLanguage ShaderType = compileOptions.language;//GetShaderStage(stage);
 
     // glslang setup
     glslang::TShader Shader(ShaderType);
     Shader.setStringsWithLengths(&bytes, (int*)&fileSize, 1); // setStringsWithLengths() would avoid
-    Shader.setPreamble(definesString);
+    Shader.setPreamble(compileOptions.definesString);
 #ifdef FORCE_HLSL
     Shader.setEntryPoint("main"); // TODO: crufty hardcode
 #endif
@@ -194,5 +198,12 @@ const std::vector<unsigned int> CompileGLSL(const char* filename, EShLanguage la
     glslang::SpvOptions spvOptions;
     glslang::GlslangToSpv(*Program.getIntermediate(ShaderType), SpirV, &logger, &spvOptions);
 
-    return SpirV;
+    // copy out to c buffer
+    size = SpirV.size() * sizeof(unsigned int);
+    char* buffer = new char[size];
+
+    if (buffer)
+        memcpy(buffer, SpirV.data(), size);
+
+    return buffer;
 }
