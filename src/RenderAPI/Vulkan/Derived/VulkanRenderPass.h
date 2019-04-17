@@ -26,20 +26,37 @@ public:
     static VkRenderPass StaticGetVkRenderPass() { assert(s_vkRenderPass); return s_vkRenderPass; }
 
 private:
-    VkRenderPass FindOrCreateRenderPass(const RenderPassSetup& renderPassSetup, const SwapChain& swapChain) const;
-
     struct SetupToPass
     {
+        struct Transition
+        {
+            Transition(VkImageLayout from, VkImageLayout to) : m_from(from), m_to(to) {}
+            Transition() {}
+
+            VkImageLayout           m_from;
+            VkImageLayout           m_to;
+        };
+
         RenderPassSetup             m_setup;            // tbh keeping this data is dangerous, the Texture pointers may have been deleted and by bad luck point to other valid allocations
         uint32_t                    m_crc32;
+        std::vector<Transition>     m_transitions;      // stored in the order we populate 'framebufferInfo.pAttachments'
         VkRenderPass                m_vkRenderPass;
     };
     static std::vector<SetupToPass> s_setupToPass;
     static VkRenderPass             s_vkRenderPass;
+    const SetupToPass* FindOrCreateRenderPass(const RenderPassSetup& renderPassSetup, const SwapChain& swapChain) const;
 
     const RenderPassSetup           m_renderPassSetup;
     std::string                     m_name;
     std::vector<VkFramebuffer>      m_vkFramebuffers;
     VkRenderPass                    m_vkRenderPass;
     std::vector<VkClearValue>       m_clearValues;
+
+    struct TextureTransition : SetupToPass::Transition
+    {
+        TextureTransition(const Transition& src, Texture* texture) : SetupToPass::Transition(src.m_from, src.m_to), m_texture(texture) {}
+
+        Texture* m_texture;
+    };
+    std::vector<TextureTransition>  m_textureTransitions;
 };

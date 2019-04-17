@@ -18,7 +18,8 @@ VulkanRenderPass::VulkanRenderPass(
     : m_renderPassSetup(renderPassSetup)
     , m_name(renderPassSetup.m_name)
 {
-    m_vkRenderPass = FindOrCreateRenderPass(renderPassSetup, swapChain);
+    const SetupToPass* setupToPass = FindOrCreateRenderPass(renderPassSetup, swapChain);
+    m_vkRenderPass = setupToPass->m_vkRenderPass;
 
     Texture* firstOutput = renderPassSetup.m_outputs[0].m_renderTarget;
     VkExtent2D extent = { firstOutput->GetWidth(), firstOutput->GetHeight() };
@@ -36,6 +37,9 @@ VulkanRenderPass::VulkanRenderPass(
             size_t refSwapIndex = (output.m_isDepthStencil) ? 0 : swapIndex;
 
             attachments.push_back(deviceTexture->m_wImageViews[refSwapIndex].m_vkImageView);
+
+            if (swapIndex == 0)
+                m_textureTransitions.push_back(TextureTransition(setupToPass->m_transitions[attachments.size()-1], output.m_renderTarget));
         }
 
         for (const RenderPassSetup::Input& input : renderPassSetup.m_inputs)
@@ -46,8 +50,14 @@ VulkanRenderPass::VulkanRenderPass(
                 size_t refSwapIndex = (input.m_isDepthStencil) ? 0 : swapIndex;
 
                 attachments.push_back(deviceTexture->m_rImageViews[refSwapIndex].m_vkImageView);
+
+                if (swapIndex == 0)
+                    m_textureTransitions.push_back(TextureTransition(setupToPass->m_transitions[attachments.size()-1], input.m_texture));
             }
         }
+
+        if (swapIndex == 0)
+            assert(m_textureTransitions.size() == setupToPass->m_transitions.size());
 
         VkFramebufferCreateInfo framebufferInfo = {};
         framebufferInfo.sType = VK_STRUCTURE_TYPE_FRAMEBUFFER_CREATE_INFO;
@@ -97,6 +107,21 @@ void VulkanRenderPass::Begin(uint32_t swapIndex, const VkExtent2D& extent, Comma
 {
     gVulkan.MarkerBegin(m_name.c_str());
 
+    for (const TextureTransition& transition : m_textureTransitions)
+    {
+        VulkanTexture* tex = (VulkanTexture*)transition.m_texture;
+        Image& image = tex->m_images[(tex->GetType() == VulkanTexture::DepthBuffer) ? 0 : swapIndex];
+
+        // note: it's always valid to set the 'from' as undefined (generally meaning: don't load, ie. clear).
+        // this slightly muddies the assert check, but means we can handle 'undefined' on first frame,
+        // then <whatever is approprate> on subsequent frames.
+        // possibly if we ensure everything is initialised to a suitable layout on the first frame we could remove this ambiguity.
+        assert(transition.m_from == VK_IMAGE_LAYOUT_UNDEFINED || image.m_imageLayout == transition.m_from);
+        
+        // slightly lazy, we should do this in End() really
+        image.m_imageLayout = transition.m_to;
+    }
+
     VkRenderPassBeginInfo renderPassInfo = {};
     renderPassInfo.sType = VK_STRUCTURE_TYPE_RENDER_PASS_BEGIN_INFO;
     renderPassInfo.renderPass = m_vkRenderPass;
@@ -133,7 +158,7 @@ void CRCTexture(RollingCRC& crc, Texture* texture)
     crc.Add(deviceTexture->m_renderTargetFormat);
 }
 
-VkRenderPass VulkanRenderPass::FindOrCreateRenderPass(const RenderPassSetup& renderPassSetup, const SwapChain& swapChain) const
+const VulkanRenderPass::SetupToPass* VulkanRenderPass::FindOrCreateRenderPass(const RenderPassSetup& renderPassSetup, const SwapChain& swapChain) const
 {
 #ifdef REUSE_RENDER_PASS
     RollingCRC newRollingCRC;
@@ -143,7 +168,7 @@ VkRenderPass VulkanRenderPass::FindOrCreateRenderPass(const RenderPassSetup& ren
     // already exists?
     for (const SetupToPass& old : s_setupToPass)
         if (old.m_crc32 == new_crc32)
-            return old.m_vkRenderPass;
+            return &old;
 
     // no, so create it
 #endif
@@ -226,6 +251,7 @@ VkRenderPass VulkanRenderPass::FindOrCreateRenderPass(const RenderPassSetup& ren
     //
     // render pass
     //
+    std::vector<SetupToPass::Transition> transitions;
 
     // colour
     std::vector<VkAttachmentDescription> colorAttachments;
@@ -309,6 +335,7 @@ VkRenderPass VulkanRenderPass::FindOrCreateRenderPass(const RenderPassSetup& ren
 
     // depth (loadOp/StoreOp) & stencil (stencilLoadOp/stencilStoreOp)
     // TODO: we don't always need to (load and) store depth buffer
+    // TODO: tbh it's confusing we don't write depth before input, reorganise code
     VkAttachmentDescription depthAttachment = {};
     if (depthStencil)
     {
@@ -341,11 +368,21 @@ VkRenderPass VulkanRenderPass::FindOrCreateRenderPass(const RenderPassSetup& ren
     // create
     std::vector<VkAttachmentDescription> attachments;
     for (VkAttachmentDescription colorAttachment : colorAttachments)
+    {
         attachments.push_back(colorAttachment);
+        transitions.push_back(SetupToPass::Transition(colorAttachment.initialLayout, colorAttachment.finalLayout));
+    }
     if (depthStencil)
+    {
         attachments.push_back(depthAttachment);
-    for(VkAttachmentDescription inputAttachment : inputAttachments)
+        transitions.push_back(SetupToPass::Transition(depthAttachment.initialLayout, depthAttachment.finalLayout));
+    }
+    for (VkAttachmentDescription inputAttachment : inputAttachments)
+    {
         attachments.push_back(inputAttachment);
+        transitions.push_back(SetupToPass::Transition(inputAttachment.initialLayout, inputAttachment.finalLayout));
+    }
+    assert(transitions.size() == attachments.size());
 
     VkRenderPassCreateInfo renderPassInfo = {};
     renderPassInfo.sType = VK_STRUCTURE_TYPE_RENDER_PASS_CREATE_INFO;
@@ -364,9 +401,10 @@ VkRenderPass VulkanRenderPass::FindOrCreateRenderPass(const RenderPassSetup& ren
     SetupToPass newSetupToPass;
     newSetupToPass.m_setup = renderPassSetup;
     newSetupToPass.m_crc32 = new_crc32;
+    newSetupToPass.m_transitions = transitions;
     newSetupToPass.m_vkRenderPass = vkRenderPass;
     s_setupToPass.push_back(newSetupToPass);
 #endif
 
-    return vkRenderPass;
+    return &s_setupToPass.back();
 }

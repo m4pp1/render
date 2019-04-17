@@ -195,6 +195,8 @@ void Image::Init(LogicalDevice* logicalDevice, uint32_t width, uint32_t height, 
     m_mipLevels = mipLevels;
     m_format = format;
     m_size = memRequirements.size; // is this actually right?
+
+    m_imageLayout = imageInfo.initialLayout;
 }
 
 void Image::Done(LogicalDevice* logicalDevice)
@@ -228,6 +230,8 @@ void Image::PopulateBufferImageCopy(VkBufferImageCopy& region) const
 
 void Image::TransitionImageLayout(VkCommandBuffer commandBuffer, uint32_t arrayLayers, uint32_t mipLevels, VkFormat format, VkImageLayout oldLayout, VkImageLayout newLayout, VkImageAspectFlagBits aspectFlags)
 {
+    assert(m_imageLayout == oldLayout);
+
     // image barrier
     VkImageMemoryBarrier barrier = {};
     barrier.sType = VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER;
@@ -320,6 +324,8 @@ void Image::TransitionImageLayout(VkCommandBuffer commandBuffer, uint32_t arrayL
 		0, nullptr,						// buffer memory barriers
 		1, &barrier						// image memory barriers
 	);
+
+    m_imageLayout = newLayout;
 }
 
 void Image::GenerateMipMaps(Queue* queue, CommandBuffer* commandBuffer)
@@ -397,7 +403,7 @@ void Image::GenerateMipMaps(Queue* queue, CommandBuffer* commandBuffer)
         if (mipHeight > 1) mipHeight /= 2;
     }
 
-    // transition the final mip level to SAHDER_READ_ONLY
+    // transition the final mip level to SHADER_READ_ONLY
     barrier.subresourceRange.baseMipLevel = m_mipLevels - 1;
     barrier.oldLayout = VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL;
     barrier.newLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
@@ -409,4 +415,7 @@ void Image::GenerateMipMaps(Queue* queue, CommandBuffer* commandBuffer)
         0, nullptr,
         0, nullptr,
         1, &barrier);
+
+    // clearly image layout is a bit more nuanced inside this function (ie. varies per mip), but at the end we're fixed
+    m_imageLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
 }

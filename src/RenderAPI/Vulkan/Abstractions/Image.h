@@ -23,6 +23,8 @@ struct Image
     uint32_t        m_mipLevels;
 	VkFormat		m_format;
     size_t          m_size;
+    // strictly: internal
+    VkImageLayout   m_imageLayout; // i had reservations about even trying to store this as we could have any number of command lists running, in practice this code is quite simple ;P
 
 	static const VkFormat sDepthFormat = VK_FORMAT_D24_UNORM_S8_UINT;
 
