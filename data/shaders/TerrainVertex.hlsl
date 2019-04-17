@@ -80,7 +80,7 @@ VertexToPixel main( VertexIn Input )
     Output.binormal = mul(Output.normal, (float3x3)g_binormalMatrix);
     Output.tangent = mul(Output.normal, (float3x3)g_tangentMatrix);
 #else
-    //
+    // normal is calculated in vertex shader by neighbour sampling
     float2 offsets[4] =
     {
         float2(-1, 0),

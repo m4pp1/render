@@ -184,7 +184,7 @@ Terrain::Terrain(Device* device, const char* heightMap)
     materialSetup.AddConstantBuffer(4, ShaderType_Vert, &m_vertexCBCopy, sizeof(m_vertexCBCopy));
     materialSetup.AddConstantBuffer(4, ShaderType_Frag, &m_pixelCBCopy, sizeof(m_pixelCBCopy));
 
-    for (int i = 0; i < 2; ++i)
+    for (int i = 0; i < num_MaterialID; ++i)
     {
         m_material[i] = MaterialManager::Alloc(materialSetup); // MAT_TODO: materials seemingly have to be alloc/free'd using the MaterialManager, so Device::CreateMaterial() is effectively invalid
         materialSetup.m_name.append("-seaClip");
@@ -495,7 +495,7 @@ Terrain::Terrain(Device* device, const char* heightMap)
 Terrain::~Terrain()
 {
     delete m_pipeline;
-    for (int i = 0; i < 2; ++i)
+    for (int i = 0; i < num_MaterialID; ++i)
         MaterialManager::Free(m_material[i]);
 
     delete m_vertexBuffer;
@@ -506,21 +506,21 @@ void Terrain::RebuildPixelConstantBuffer()
 {
     Device* device = Device::Get();
 
-    for (int i = 0; i < 2; ++i)
+    for (int i = 0; i < num_MaterialID; ++i)
     {
         VertexCB* vcb = (VertexCB*)device->Map(m_material[i], ShaderType_Vert, 4);
         memcpy(vcb, &m_vertexCBCopy, sizeof(m_vertexCBCopy));
 
-        if (i == 0)
+        switch ((MaterialID)i)
         {
+        case Material_NoGroundClip:
             vcb->m_clipPlane = DirectX::XMFLOAT4(0, 0, 0, 1.0f); // clips nothing in my world
-        }
-        else
-        {
+            break;
+        case Material_SeaGroundClip:
             // for an up vector, clip anything *below* sealevel
             vcb->m_clipPlane = DirectX::XMFLOAT4(0, 1, 0, -m_seaLevel);
+            break;
         }
-
         device->Unmap(m_material[i], ShaderType_Vert, 4);
 
         VertexCB* pcb = (VertexCB*)device->Map(m_material[i], ShaderType_Frag, 4);
@@ -545,7 +545,7 @@ void Terrain::Render(Device* device, const DirectX::XMMATRIX& matrix, bool seaCl
     device->SetObjectRenderData(ObjectRenderData(matrix));
 
     device->SetPipelineState(m_pipeline);
-    device->SetMaterial(m_material[seaClip ? 1 : 0]);
+    device->SetMaterial(m_material[seaClip ? Material_SeaGroundClip : Material_NoGroundClip]);
 
     // TERRAIN_TODO: fix me (somehow!?)
     // >> clunky: CLIPPING

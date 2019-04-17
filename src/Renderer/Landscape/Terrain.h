@@ -120,7 +120,15 @@ private:
     //ConstantBuffer* m_vertexConstantBuffer;
     //ConstantBuffer* m_pixelConstantBuffer;
 
-    Material*       m_material[2];
+    enum MaterialID
+    {
+        Material_NoGroundClip,  // potentially we could have a version without CLIPPING defined, would require two pipelines
+        Material_SeaGroundClip,
+
+        num_MaterialID
+    };
+
+    Material*       m_material[num_MaterialID];
     PipelineState*  m_pipeline;
 
     VertexCB        m_vertexCBCopy;
