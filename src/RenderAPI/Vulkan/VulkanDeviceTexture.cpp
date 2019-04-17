@@ -100,12 +100,12 @@ void Device::CopyTexture(Texture* srcTexture, Texture* dstTexture)
     VulkanTexture::Copy(deviceSrcTexture, deviceDstTexture);
 }
 
-void Device::CopyCurrentSwapIndexToStaging(Texture* srcTexture, Texture* dstTexture)
+void Device::CopyCurrentSwapIndexToStaging(Texture* srcTexture, Texture* dstTexture, bool immediate)
 {
     VulkanTexture* deviceSrcTexture = (VulkanTexture*)srcTexture;
     VulkanTexture* deviceDstTexture = (VulkanTexture*)dstTexture;
 
-    VulkanTexture::CopyCurrentSwapIndexToStaging(deviceSrcTexture, deviceDstTexture);
+    VulkanTexture::CopyCurrentSwapIndexToStaging(deviceSrcTexture, deviceDstTexture, immediate);
 }
 
 TextureSampler* Device::CreateTextureSampler(const TextureSamplerSetup& samplerSetup, const size_t mipLevels)

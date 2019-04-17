@@ -26,7 +26,7 @@
 
 // slooooow!
 //#define LANDSCAPE_NORMAL_MAPS
-//#define DOWNSCALE_TEXTURE
+//#define DOWNSCALE_TEXTURE // there are several problems here, one is RenderFullScreenShader() doesn't exist so nothing is actually filling the texture. we can't use copytexture for diff sizes
 //#define MAP_WITHOUT_STAGING // only possible in vulkan
 
 #ifdef DOWNSCALE_TEXTURE
@@ -49,7 +49,7 @@ public:
         m_staging = texture;
         #else
         m_staging = device->CreateStagingTextureToRead(texture);
-        m_device->CopyTexture(texture, m_staging);
+        m_device->CopyCurrentSwapIndexToStaging(texture, m_staging, true); // avoid CopyTexture as source has numSwapIndex Images
         #endif
 
         UINT depthPitch;
@@ -119,33 +119,33 @@ Terrain::Terrain(Device* device, const char* heightMap)
     heightMapSetup.m_allowMapRead = true;
     heightMapSetup.m_sampler.m_uAddressing = TextureSamplerSetup::Addressing_Clamp;
     heightMapSetup.m_sampler.m_vAddressing = TextureSamplerSetup::Addressing_Clamp;
-#ifndef DOWNSCALE_TEXTURE // TERRAIN_TODO: fix alternate code path
-    //m_heightTexture = TextureManager::Load(heightMapSetup);
-    materialSetup.SetTexture(ShaderType_Vert, heightMapSetup);
-#else
+#ifdef DOWNSCALE_TEXTURE
     // optimise heightmap texture down to resolution we'll sample at, and single-channel
     {
         // load temp texture
         Texture* temp = TextureManager::Load(heightMapSetup);
 
         // create a mono texture
-        m_heightTexture = device->CreateRenderTarget(ResourceName("MonoHeight"), m_subDiv, m_subDiv, DeviceRenderTargetFormat_R_U8_Linear);
+        Texture* heightTexture = device->CreateRenderTarget(ResourceName("MonoHeight"), m_subDiv, m_subDiv, DeviceRenderTargetFormat_R_U8_Linear);
 
         // create an interpolated sampler (smoothing)
         TextureSamplerSetup samplerSetup;
         samplerSetup.m_interpolate = true;
-        TextureSampler* sampler = device->CreateTextureSampler(samplerSetup);
+        TextureSampler* sampler = device->CreateTextureSampler(samplerSetup, heightTexture->GetMipLevels());
 
         // render from temp to m_heightTexture
-        Texture* targets[] = { m_heightTexture };
+        Texture* targets[] = { heightTexture };
         device->SetRenderTargets(targets, ARRAY_SIZE(targets), NULL);
         device->SetPixelShaderResource(0, temp, sampler);
         device->RenderFullScreenShader(Device::FullScreenShader_Copy);
 
         TextureManager::Free(temp);
         delete sampler;
+
+        heightMapSetup.m_existingTexture = heightTexture;
     }
 #endif
+    materialSetup.SetTexture(ShaderType_Vert, heightMapSetup);
 
     MaterialTextureSetup blendTextureSetup(FragMaterialSlot_DiffuseArray);
     std::vector<std::string> filenames;

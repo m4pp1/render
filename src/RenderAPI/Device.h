@@ -263,7 +263,7 @@ public:
     void DrawUnitSphere(const DirectX::XMMATRIX matrix);
 
     void CopyTexture(Texture* src, Texture* dst);
-    void CopyCurrentSwapIndexToStaging(Texture* src, Texture* dst); // TODO: this isn't good, particularly in its current use case
+    void CopyCurrentSwapIndexToStaging(Texture* src, Texture* dst, bool immediate); // TODO: this isn't good, particularly in its current use case
 
     // only really necessary for DEFERRED_LIGHTING. 
     // indicates the main gbuffer pass is completed, it should apply lighting

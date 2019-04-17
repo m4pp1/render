@@ -125,11 +125,13 @@ void VulkanTexture::CreateRenderTarget(const unsigned int width, const unsigned 
         vkFormat = VK_FORMAT_R32_SFLOAT;
         break;
     case DeviceRenderTargetFormat_R_U8_Linear:
-        #if defined(USE_SRGB)
-        vkFormat = VK_FORMAT_R8_SRGB;
-        #else
+        // vulkan won't create VK_FORMAT_R8_SRGB, plus i used a unorm format on dx11 anyway
+        // so i think below code is a mixup
+        //#if defined(USE_SRGB)
+        //vkFormat = VK_FORMAT_R8_SRGB;
+        //#else
         vkFormat = VK_FORMAT_R8_UNORM;
-        #endif
+        //#endif
         break;
     default:
         assert(false);
@@ -170,6 +172,7 @@ void VulkanTexture::CreateDepthBuffer(const unsigned int width, const unsigned i
         vkExtent.height,
         VkImageUsageFlagBits(VK_IMAGE_USAGE_DEPTH_STENCIL_ATTACHMENT_BIT | /*if reading*/ VK_IMAGE_USAGE_SAMPLED_BIT | VK_IMAGE_USAGE_INPUT_ATTACHMENT_BIT));
 
+    // this could be removed; afaik we exclusively render with Pass currently, which will happily accept it with or without this transition
     {
         CommandBufferBlock cmdBlock(gVulkan.m_tempCommandBuffer, gVulkan.GetQueue());
 
@@ -356,14 +359,14 @@ void VulkanTexture::Copy(VulkanTexture* deviceSrcTexture, VulkanTexture* deviceD
     }
 }
 
-void VulkanTexture::CopyCurrentSwapIndexToStaging(VulkanTexture* deviceSrcTexture, VulkanTexture* deviceDstTexture)
+void VulkanTexture::CopyCurrentSwapIndexToStaging(VulkanTexture* deviceSrcTexture, VulkanTexture* deviceDstTexture, bool immediate)
 {
     assert(deviceDstTexture->m_images.size() == 1);
 
     Image& srcImage = deviceSrcTexture->m_images[gVulkan.m_acquiredImageIndex];
     Image& dstImage = deviceDstTexture->m_images[0];
 
-    CopyImage(srcImage, dstImage/*TODO: should be param*/, false);
+    CopyImage(srcImage, dstImage, immediate);
 }
 
 void VulkanTexture::CopyImage(Image& srcImage, Image& dstImage/*TODO: should be api*/, const bool immediate)
