@@ -262,7 +262,7 @@ Terrain::Terrain(Device* device, const char* heightMap)
 
     // vertex buffer
 #ifdef CPU_TERRAIN
-    Texture* heightTexture = m_material->GetTexture(ShaderType_Vert, VertMaterialSlot_Height);
+    Texture* heightTexture = m_material[0]->GetTexture(ShaderType_Vert, VertMaterialSlot_Height);
     LandscapeSampler sampler(device, heightTexture, m_subDiv);
 
     DirectX::XMFLOAT2 offsets[4] =

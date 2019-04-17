@@ -169,6 +169,13 @@ void Image::Init(LogicalDevice* logicalDevice, uint32_t width, uint32_t height, 
 	imageInfo.samples = VK_SAMPLE_COUNT_1_BIT; // no multisample
 	imageInfo.flags = flags; // eg. sparse
 
+#ifndef NDEBUG
+    // debug: look up the supported details (note all the paramters involved here)
+    VkPhysicalDevice vkPhysicalDevice = logicalDevice->GetPhysicalDevice();
+    VkImageFormatProperties supportedImageProperties;
+    VK_CHECK(vkGetPhysicalDeviceImageFormatProperties(vkPhysicalDevice, format, imageInfo.imageType, tiling, usage, flags, &supportedImageProperties));
+#endif
+
 	VK_CHECK(vkCreateImage(vkLogicalDevice, &imageInfo, nullptr, &m_vkImage));
 
 	// request requirements for IMAGE

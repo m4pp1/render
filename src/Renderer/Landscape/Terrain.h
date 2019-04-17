@@ -6,6 +6,7 @@
 #define TERRAIN_DYNAMIC_BLENDS
 #if 1//def VULKAN
 //#define CPU_TERRAIN
+//#define CPU_BLEND // nb. is a per-vertex blend
 #else
 #define CPU_TERRAIN
 #define CPU_BLEND // nb. is a per-vertex blend

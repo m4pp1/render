@@ -55,7 +55,7 @@ Texture* Device::CreateStagingTextureToRead(Texture* srcTexture)
     dstImage.Init(
         &gVulkan.m_logicalDevice, 
         srcImage.m_width, srcImage.m_height, srcImage.m_layers,
-        srcImage.m_mipLevels,
+        /*srcImage.m_mipLevels*/1, // we can only create VK_IMAGE_TILING_LINEAR with 1 mip level, so force 1 mip level
         srcImage.m_format, 
         VK_IMAGE_TILING_LINEAR,
         0, 
