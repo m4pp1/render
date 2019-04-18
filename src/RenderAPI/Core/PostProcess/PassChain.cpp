@@ -281,6 +281,13 @@ void PassChain::Attach_SetTransitionToWriteFlags()
             lastState.m_attachmentRef = &input;
         }
     }
+
+    // leave everything in write state for consistency (primarily for VK_STRICT_INITIAL_LAYOUT)
+    for (AttachmentState& attachmentState : attachmentStates)
+    {
+        if (attachmentState.m_attachmentRef)
+            attachmentState.m_attachmentRef->m_flags |= AttachmentRef::Flag_TransitionToWrite;
+    }
 }
 
 // TODO: move function to match call order?
@@ -329,7 +336,7 @@ void PassChain::Attach_CreateRenderTargets(Device* device)
         else if (attachment->m_isDepthStencil)
         {
             texture = device->CreateDepthBuffer(
-                ResourceName("DepthStencil"), 
+                attachment->m_name,/*ResourceName("DepthStencil"),*/
                 attachment->m_width, 
                 attachment->m_height);
         }

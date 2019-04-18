@@ -112,11 +112,11 @@ void VulkanRenderPass::Begin(uint32_t swapIndex, const VkExtent2D& extent, Comma
         VulkanTexture* tex = (VulkanTexture*)transition.m_texture;
         const Image& image = tex->GetCurrentSwapImage();
 
-        // note: it's always valid to set the 'from' as undefined (generally meaning: don't load, ie. clear).
-        // this slightly muddies the assert check, but means we can handle 'undefined' on first frame,
-        // then <whatever is approprate> on subsequent frames.
-        // possibly if we ensure everything is initialised to a suitable layout on the first frame we could remove this ambiguity.
+        #ifdef VK_STRICT_INITIAL_LAYOUT
+        assert(image.m_imageLayout == transition.m_from);
+        #else
         assert(transition.m_from == VK_IMAGE_LAYOUT_UNDEFINED || image.m_imageLayout == transition.m_from);
+        #endif
         
         // slightly lazy, we should do this in End() really
         image.m_imageLayout = transition.m_to;
@@ -278,10 +278,14 @@ const VulkanRenderPass::SetupToPass* VulkanRenderPass::FindOrCreateRenderPass(co
             depthAttachment.storeOp = VK_ATTACHMENT_STORE_OP_STORE;
             depthAttachment.stencilStoreOp = VK_ATTACHMENT_STORE_OP_STORE;
 
+            #ifdef VK_STRICT_INITIAL_LAYOUT
+            depthAttachment.initialLayout = VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL;
+            #else
             if (depthStencil->m_loadOp == RenderPassSetup::LoadOp_Load)
                 depthAttachment.initialLayout = VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL;
             else
                 depthAttachment.initialLayout = VK_IMAGE_LAYOUT_UNDEFINED;
+            #endif
 
             // for now we'll mimic normal output behaviour
             if (depthStencil->m_transitionToWrite)
@@ -310,10 +314,17 @@ const VulkanRenderPass::SetupToPass* VulkanRenderPass::FindOrCreateRenderPass(co
             colorAttachment.stencilStoreOp = VK_ATTACHMENT_STORE_OP_DONT_CARE;
 
             // layout the image will have before the render pass begins (undefined, as we clear it)
+            #ifdef VK_STRICT_INITIAL_LAYOUT
+            if (output.m_isPresent)
+                colorAttachment.initialLayout = VK_IMAGE_LAYOUT_PRESENT_SRC_KHR;
+            else
+                colorAttachment.initialLayout = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL;
+            #else
             if (output.m_loadOp == RenderPassSetup::LoadOp_Load)
                 colorAttachment.initialLayout = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL;
             else
                 colorAttachment.initialLayout = VK_IMAGE_LAYOUT_UNDEFINED;
+            #endif
 
             // layout to automatically transition to when the render pass finishes (present, as we'll present it to swap chain afterwards)
             if (output.m_isPresent)

@@ -7,6 +7,10 @@
 #include "RenderAPI/Core/DebugUtil/ResourceName.h"
 #include "RenderAPI/Vulkan/Vulkan.h"
 
+// not strictly necessary, but with this defined our m_imageLayout assert is more precise.
+// without it, we can get away with the resource being in any state when 'transition.m_from == VK_IMAGE_LAYOUT_UNDEFINED'
+#define VK_STRICT_INITIAL_LAYOUT
+
 class LogicalDevice;
 class SwapChain;
 class VulkanTexture;

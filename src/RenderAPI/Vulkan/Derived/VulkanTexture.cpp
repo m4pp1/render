@@ -1,5 +1,6 @@
 #include "stdafx.h"
 #include "RenderAPI/Vulkan/Derived/VulkanTexture.h"
+#include "RenderAPI/Vulkan/Derived/VulkanRenderPass.h" // for VK_STRICT_INITIAL_LAYOUT
 #include "RenderAPI/Vulkan/Abstractions/LogicalDevice.h"
 #include "RenderAPI/Vulkan/Vulkan.h"
 #include "RenderAPI/DeviceOptions.h"
@@ -138,19 +139,34 @@ void VulkanTexture::CreateRenderTarget(const unsigned int width, const unsigned 
         break;
     }
 
-    for (size_t swapIndex = 0; swapIndex < gVulkan.m_swapChain.GetNum(); ++swapIndex)
     {
-        Image image;
-        image.Init(
-            &gVulkan.m_logicalDevice,
-            width, height, 1,
-            1,
-            vkFormat,
-            VK_IMAGE_TILING_OPTIMAL,
-            0,
-            VkImageUsageFlagBits(VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT | VK_IMAGE_USAGE_SAMPLED_BIT /*RenderPass needs:*/ | VK_IMAGE_USAGE_INPUT_ATTACHMENT_BIT /*TODO:only AdaptLum needs*/ | VK_IMAGE_USAGE_TRANSFER_SRC_BIT));
+        #ifdef VK_STRICT_INITIAL_LAYOUT
+        CommandBufferBlock cmdBlock(gVulkan.m_tempCommandBuffer, gVulkan.GetQueue());
+        #endif
 
-        m_images.push_back(image);
+        for (size_t swapIndex = 0; swapIndex < gVulkan.m_swapChain.GetNum(); ++swapIndex)
+        {
+            Image image;
+            image.Init(
+                &gVulkan.m_logicalDevice,
+                width, height, 1,
+                1,
+                vkFormat,
+                VK_IMAGE_TILING_OPTIMAL,
+                0,
+                VkImageUsageFlagBits(VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT | VK_IMAGE_USAGE_SAMPLED_BIT /*RenderPass needs:*/ | VK_IMAGE_USAGE_INPUT_ATTACHMENT_BIT /*TODO:only AdaptLum needs*/ | VK_IMAGE_USAGE_TRANSFER_SRC_BIT));
+
+            #ifdef VK_STRICT_INITIAL_LAYOUT
+            image.TransitionImageLayout(
+                cmdBlock.Get(),
+                1, 1,
+                vkFormat,
+                VK_IMAGE_LAYOUT_UNDEFINED, VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL,
+                VK_IMAGE_ASPECT_COLOR_BIT);
+            #endif
+
+            m_images.push_back(image);
+        }
     }
 
     Create(1, VK_IMAGE_ASPECT_COLOR_BIT, isMono, false);
@@ -172,7 +188,7 @@ void VulkanTexture::CreateDepthBuffer(const unsigned int width, const unsigned i
         vkExtent.height,
         VkImageUsageFlagBits(VK_IMAGE_USAGE_DEPTH_STENCIL_ATTACHMENT_BIT | /*if reading*/ VK_IMAGE_USAGE_SAMPLED_BIT | VK_IMAGE_USAGE_INPUT_ATTACHMENT_BIT));
 
-    // this could be removed; afaik we exclusively render with Pass currently, which will happily accept it with or without this transition
+    #ifdef VK_STRICT_INITIAL_LAYOUT
     {
         CommandBufferBlock cmdBlock(gVulkan.m_tempCommandBuffer, gVulkan.GetQueue());
 
@@ -183,6 +199,7 @@ void VulkanTexture::CreateDepthBuffer(const unsigned int width, const unsigned i
             VK_IMAGE_LAYOUT_UNDEFINED, VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL,
             aspectFlags);
     }
+    #endif
 
     m_images.push_back(image);
     Create(1, aspectFlags & ~VK_IMAGE_ASPECT_STENCIL_BIT, false, false); // if we specify a combined aspect it fails when we try to create a material to read from it
@@ -202,18 +219,32 @@ void VulkanTexture::CreateBackBufferRenderTarget(const SwapChain& swapChain)
     m_rImageViews.resize(swapChain.GetNum());
     m_wImageViews.resize(swapChain.GetNum());
 
-    VkComponentMapping vkComponentMapping;
-    vkComponentMapping.r = VK_COMPONENT_SWIZZLE_IDENTITY;
-    vkComponentMapping.g = VK_COMPONENT_SWIZZLE_IDENTITY;
-    vkComponentMapping.b = VK_COMPONENT_SWIZZLE_IDENTITY;
-    vkComponentMapping.a = VK_COMPONENT_SWIZZLE_IDENTITY;
-
-    for (size_t swapIndex = 0; swapIndex < swapChain.GetNum(); ++swapIndex)
+    #ifdef VK_STRICT_INITIAL_LAYOUT
+    CommandBufferBlock cmdBlock(gVulkan.m_tempCommandBuffer, gVulkan.GetQueue());
+    #endif
     {
-        m_images[swapIndex].m_vkImage = swapIndexData[swapIndex].m_vkSwapChainImage;
-        m_images[swapIndex].m_format = swapChain.GetFormat();
-        m_rImageViews[swapIndex].Init(logicalDevice, m_images[swapIndex].m_vkImage, VK_IMAGE_VIEW_TYPE_2D, swapChain.GetFormat(), vkComponentMapping, VK_IMAGE_ASPECT_COLOR_BIT, 1, 1);
-        m_wImageViews[swapIndex].Init(logicalDevice, m_images[swapIndex].m_vkImage, VK_IMAGE_VIEW_TYPE_2D, swapChain.GetFormat(), vkComponentMapping, VK_IMAGE_ASPECT_COLOR_BIT, 1, 1);
+        VkComponentMapping vkComponentMapping;
+        vkComponentMapping.r = VK_COMPONENT_SWIZZLE_IDENTITY;
+        vkComponentMapping.g = VK_COMPONENT_SWIZZLE_IDENTITY;
+        vkComponentMapping.b = VK_COMPONENT_SWIZZLE_IDENTITY;
+        vkComponentMapping.a = VK_COMPONENT_SWIZZLE_IDENTITY;
+
+        for (size_t swapIndex = 0; swapIndex < swapChain.GetNum(); ++swapIndex)
+        {
+            m_images[swapIndex].m_vkImage = swapIndexData[swapIndex].m_vkSwapChainImage;
+            m_images[swapIndex].m_format = swapChain.GetFormat();
+            m_rImageViews[swapIndex].Init(logicalDevice, m_images[swapIndex].m_vkImage, VK_IMAGE_VIEW_TYPE_2D, swapChain.GetFormat(), vkComponentMapping, VK_IMAGE_ASPECT_COLOR_BIT, 1, 1);
+            m_wImageViews[swapIndex].Init(logicalDevice, m_images[swapIndex].m_vkImage, VK_IMAGE_VIEW_TYPE_2D, swapChain.GetFormat(), vkComponentMapping, VK_IMAGE_ASPECT_COLOR_BIT, 1, 1);
+
+            #ifdef VK_STRICT_INITIAL_LAYOUT
+            m_images[swapIndex].TransitionImageLayout(
+                cmdBlock.Get(),
+                1, 1,
+                swapChain.GetFormat(),
+                VK_IMAGE_LAYOUT_UNDEFINED, VK_IMAGE_LAYOUT_PRESENT_SRC_KHR,
+                VK_IMAGE_ASPECT_COLOR_BIT);
+            #endif
+        }
     }
 }
 
