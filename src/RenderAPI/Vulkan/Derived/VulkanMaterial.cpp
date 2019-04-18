@@ -325,7 +325,7 @@ void VulkanMaterial::LoadTexture(MaterialSetup& materialSetup, const ShaderType 
     else
         slot.m_texture = (VulkanTexture*)TextureManager::Load(textureSetup, &loadResult);
 
-    slot.m_sampler = (VulkanTextureSampler*)gVulkan.g_device->CreateTextureSampler(textureSetup.m_sampler, slot.m_texture->m_images[0].m_mipLevels);
+    slot.m_sampler = (VulkanTextureSampler*)gVulkan.g_device->CreateTextureSampler(textureSetup.m_sampler, slot.m_texture->GetImage(0).m_mipLevels);
 
     assertm(textureSetup.m_materialSlotID < limit, "too many material slots. increase MaxMaterialSamplers_X (and cbPerObjectMaterial binding id)?");
 
@@ -346,10 +346,10 @@ void VulkanMaterial::WriteTexture(ShaderType shaderType, const MaterialTextureSe
     switch (slot.m_texture->GetType())
     {
     case Texture::RenderTarget:
-        assert(slot.m_texture->m_rImageViews.size() == gVulkan.m_swapChain.GetNum());
+        assert(slot.m_texture->GetNumImages() == gVulkan.m_swapChain.GetNum());
         break;
     default:
-        assert(slot.m_texture->m_rImageViews.size() == 1);
+        assert(slot.m_texture->GetNumImages() == 1);
         swapIndex = 0;
         break;
     }
@@ -363,6 +363,6 @@ void VulkanMaterial::WriteTexture(ShaderType shaderType, const MaterialTextureSe
     descriptorWrites.SetImage(
         bindingOffset + textureSetup.m_materialSlotID,
         slot.m_sampler->m_imageSampler.m_vkSampler,
-        slot.m_texture->m_rImageViews[swapIndex].m_vkImageView,
+        slot.m_texture->GetRVkImageView(swapIndex),
         layout);
 }

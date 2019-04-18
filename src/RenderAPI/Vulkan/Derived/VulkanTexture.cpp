@@ -450,3 +450,13 @@ void VulkanTexture::InternalClear(LogicalDevice* logicalDevice, bool free)
     m_rImageViews.clear();
     m_wImageViews.clear();
 }
+
+void VulkanTexture::CopyImagesFrom(VulkanTexture* other)
+{
+    for (size_t swapIndex = 0; swapIndex < gVulkan.m_swapChain.GetNum(); ++swapIndex)
+    {
+        m_images[swapIndex]         = other->m_images[swapIndex];
+        m_rImageViews[swapIndex]    = other->m_rImageViews[swapIndex];
+        m_wImageViews[swapIndex]    = other->m_wImageViews[swapIndex];
+    }
+}

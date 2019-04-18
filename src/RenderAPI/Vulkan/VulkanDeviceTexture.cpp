@@ -36,7 +36,7 @@ Texture* Device::CreateTexture(const TextureSetup& setup, int* loadResult)
     image.InitFromFile(&gVulkan.m_logicalDevice, gVulkan.m_tempCommandBuffer, unpathedFilenames, flags, setup.m_allowMapRead, setup.m_forceLinear, true);
     
     VulkanTexture* deviceTexture = new VulkanTexture(setup.m_name, image.m_width, image.m_height, image.m_mipLevels, setup.m_isCubeMap ? Texture::CubeMap : Texture::Texture2D, false);
-    deviceTexture->m_images.push_back(image);
+    deviceTexture->AddImage(image);
     deviceTexture->Create((int)setup.m_filenames.size(), VK_IMAGE_ASPECT_COLOR_BIT, false, false);
     return deviceTexture;
 }
@@ -46,7 +46,7 @@ Texture* Device::CreateStagingTextureToRead(Texture* srcTexture)
     VulkanTexture* deviceSrcTexture = (VulkanTexture*)srcTexture;
     //assert(deviceSrcTexture->m_images.size() == 1); << removing for now, we only need srcImage for dimensions, nothing more
 
-    const Image& srcImage = deviceSrcTexture->m_images[0];
+    const Image& srcImage = deviceSrcTexture->GetImage(0);
     const VkImageUsageFlagBits usage = VkImageUsageFlagBits(
         VK_IMAGE_USAGE_TRANSFER_DST_BIT | // needs to be a dst, so we can copy from the srcTexture to us
         VK_IMAGE_USAGE_TRANSFER_SRC_BIT); // but must also be a src, so we can copy from this texture, to a staging buffer
@@ -65,7 +65,7 @@ Texture* Device::CreateStagingTextureToRead(Texture* srcTexture)
     dstName.append("staging");
 
     VulkanTexture* deviceTexture = new VulkanTexture(dstName, srcImage.m_width, srcImage.m_height, 1, Texture::Texture2D, false);
-    deviceTexture->m_images.push_back(dstImage);
+    deviceTexture->AddImage(dstImage);
     deviceTexture->Create(srcImage.m_layers, VK_IMAGE_ASPECT_COLOR_BIT, /*TODO:unhack*/false, true);
     return deviceTexture;
 }
@@ -130,7 +130,7 @@ void Device::Unmap(Texture* texture, UINT lod)
 void Device::TransitionTextureForWrite(Texture* texture)
 {
     VulkanTexture* deviceTexture = (VulkanTexture*)texture;
-    Image& image = deviceTexture->m_images[gVulkan.m_acquiredImageIndex];
+    const Image& image = deviceTexture->GetCurrentSwapImage();
 
     image.TransitionImageLayout(
         gVulkan.m_currCommandBuffer->Get(),

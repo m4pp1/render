@@ -34,9 +34,9 @@ VulkanRenderPass::VulkanRenderPass(
         for (const RenderPassSetup::Output output : renderPassSetup.m_outputs)
         {
             VulkanTexture* deviceTexture = (VulkanTexture*)output.m_renderTarget;
-            size_t refSwapIndex = (output.m_isDepthStencil) ? 0 : swapIndex;
+            size_t refSwapIndex = deviceTexture->TranslateSwapIndex(swapIndex);
 
-            attachments.push_back(deviceTexture->m_wImageViews[refSwapIndex].m_vkImageView);
+            attachments.push_back(deviceTexture->GetWVkImageView(refSwapIndex));
 
             if (swapIndex == 0)
                 m_textureTransitions.push_back(TextureTransition(setupToPass->m_transitions[attachments.size()-1], output.m_renderTarget));
@@ -47,9 +47,9 @@ VulkanRenderPass::VulkanRenderPass(
             if (input.m_canBindAsInput)
             {
                 VulkanTexture* deviceTexture = (VulkanTexture*)input.m_texture;
-                size_t refSwapIndex = (input.m_isDepthStencil) ? 0 : swapIndex;
+                size_t refSwapIndex = deviceTexture->TranslateSwapIndex(swapIndex);
 
-                attachments.push_back(deviceTexture->m_rImageViews[refSwapIndex].m_vkImageView);
+                attachments.push_back(deviceTexture->GetRVkImageView(refSwapIndex));
 
                 if (swapIndex == 0)
                     m_textureTransitions.push_back(TextureTransition(setupToPass->m_transitions[attachments.size()-1], input.m_texture));
@@ -110,7 +110,7 @@ void VulkanRenderPass::Begin(uint32_t swapIndex, const VkExtent2D& extent, Comma
     for (const TextureTransition& transition : m_textureTransitions)
     {
         VulkanTexture* tex = (VulkanTexture*)transition.m_texture;
-        Image& image = tex->m_images[(tex->GetType() == VulkanTexture::DepthBuffer) ? 0 : swapIndex];
+        const Image& image = tex->GetCurrentSwapImage();
 
         // note: it's always valid to set the 'from' as undefined (generally meaning: don't load, ie. clear).
         // this slightly muddies the assert check, but means we can handle 'undefined' on first frame,
@@ -155,7 +155,7 @@ void VulkanRenderPass::End(CommandBuffer* commandBuffer)
 void CRCTexture(RollingCRC& crc, Texture* texture)
 {
     VulkanTexture* deviceTexture = (VulkanTexture*)texture;
-    crc.Add(deviceTexture->m_renderTargetFormat);
+    crc.Add(deviceTexture->GetDeviceRenderTargetFormat());
 }
 
 const VulkanRenderPass::SetupToPass* VulkanRenderPass::FindOrCreateRenderPass(const RenderPassSetup& renderPassSetup, const SwapChain& swapChain) const
@@ -296,7 +296,7 @@ const VulkanRenderPass::SetupToPass* VulkanRenderPass::FindOrCreateRenderPass(co
             VkAttachmentDescription colorAttachment = {};
             VulkanTexture* deviceTexture = (VulkanTexture*)output.m_renderTarget;
 
-            colorAttachment.format = deviceTexture->m_images[0].m_format;
+            colorAttachment.format = deviceTexture->GetVkFormat();
             colorAttachment.samples = VK_SAMPLE_COUNT_1_BIT; // no multisample
 
             switch (output.m_loadOp)
@@ -345,7 +345,7 @@ const VulkanRenderPass::SetupToPass* VulkanRenderPass::FindOrCreateRenderPass(co
             VulkanTexture* deviceTexture = (VulkanTexture*)input.m_texture;
 
             // possibly we can get the attachment to build its own VkAttachmentDescription?
-            inputAttachment.format = deviceTexture->m_images[0].m_format;
+            inputAttachment.format = deviceTexture->GetVkFormat();
             inputAttachment.samples = VK_SAMPLE_COUNT_1_BIT; // no multisample
             inputAttachment.loadOp = VK_ATTACHMENT_LOAD_OP_LOAD;
             inputAttachment.storeOp = VK_ATTACHMENT_STORE_OP_DONT_CARE;

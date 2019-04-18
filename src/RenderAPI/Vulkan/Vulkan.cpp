@@ -587,19 +587,14 @@ void Vulkan::RecreateTexture(VulkanTexture* existingTexture, uint32_t newWidth, 
         dummyTexture = (VulkanTexture*)gVulkan.g_device->CreateDepthBuffer(ResourceName("dummy"), newWidth, newHeight);
         break;
     case Texture::RenderTarget:
-        dummyTexture = (VulkanTexture*)gVulkan.g_device->CreateRenderTarget(ResourceName("dummy"), newWidth, newHeight, existingTexture->m_renderTargetFormat);
+        dummyTexture = (VulkanTexture*)gVulkan.g_device->CreateRenderTarget(ResourceName("dummy"), newWidth, newHeight, existingTexture->GetDeviceRenderTargetFormat());
         break;
     default:
         assert(false);
     }
 
     existingTexture->InternalResize(newWidth, newHeight);
-    for (size_t swapIndex = 0; swapIndex < m_swapChain.GetNum(); ++swapIndex)
-    {
-        existingTexture->m_images[swapIndex] = dummyTexture->m_images[swapIndex];
-        existingTexture->m_rImageViews[swapIndex] = dummyTexture->m_rImageViews[swapIndex];
-        existingTexture->m_wImageViews[swapIndex] = dummyTexture->m_wImageViews[swapIndex];
-    }
+    existingTexture->CopyImagesFrom(dummyTexture);
 
     dummyTexture->InternalClear(&gVulkan.m_logicalDevice, false);
     delete dummyTexture;

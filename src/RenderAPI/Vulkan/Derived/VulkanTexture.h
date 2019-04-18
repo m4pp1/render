@@ -4,6 +4,7 @@
 #include "RenderAPI/Vulkan/Abstractions/Image.h"
 #include "RenderAPI/Vulkan/Abstractions/ImageView.h"
 #include "RenderAPI/Vulkan/Abstractions/Buffer.h"
+#include "RenderAPI/Vulkan/Vulkan.h" // not ideal, but we need gVulkan.m_acquiredImageIndex
 #include "RenderAPI/DeviceTypes.h"
 
 class LogicalDevice;
@@ -40,9 +41,35 @@ public:
 
     void InternalClear(LogicalDevice* logicalDevice, bool free);
 
-    VkImage GetVkImage(const size_t index) { return m_images[index].m_vkImage; }
-    //VkImageView GetVkImageView(const size_t index) { return m_imageViews[index].m_vkImageView; }
+    void AddImage(const Image& image) { m_images.push_back(image); }
 
+    size_t GetNumImages() { return m_images.size(); }
+
+    const size_t TranslateSwapIndex(const size_t index) const
+    {
+        return (GetType() == VulkanTexture::DepthBuffer) ? 0 : index;
+    }
+
+    const size_t GetCurrentSwapIndex() const
+    {
+        return TranslateSwapIndex(gVulkan.m_acquiredImageIndex);
+    }
+
+    const Image& GetImage(const size_t index) const { return m_images[index]; }
+    const Image& GetCurrentSwapImage() const { return m_images[GetCurrentSwapIndex()]; }
+
+    VkImage GetVkImage(const size_t index) { return m_images[index].m_vkImage; }
+    
+    VkImageView GetRVkImageView(const size_t index) { return m_rImageViews[index].m_vkImageView; }
+    VkImageView GetWVkImageView(const size_t index) { return m_wImageViews[index].m_vkImageView; }
+
+    const VkFormat GetVkFormat() const { return m_images[0].m_format; }
+
+    const DeviceRenderTargetFormat GetDeviceRenderTargetFormat() const { return m_renderTargetFormat; }
+
+    void CopyImagesFrom(VulkanTexture* other);
+
+private:
     const static size_t MaxImages = 4;
     std::vector<Image> m_images;
 

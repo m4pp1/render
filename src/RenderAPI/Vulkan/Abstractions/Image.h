@@ -12,7 +12,7 @@ struct Image
 	void InitDepthBuffer(LogicalDevice* logicalDevice, uint32_t width, uint32_t height, VkImageUsageFlagBits usage);
 	void Done(LogicalDevice* logicalDevice);
 
-	void TransitionImageLayout(VkCommandBuffer commandBuffer, uint32_t arrayLayers, uint32_t mipLevels, VkFormat format, VkImageLayout oldLayout, VkImageLayout newLayout, VkImageAspectFlagBits aspectFlags);
+	void TransitionImageLayout(VkCommandBuffer commandBuffer, uint32_t arrayLayers, uint32_t mipLevels, VkFormat format, VkImageLayout oldLayout, VkImageLayout newLayout, VkImageAspectFlagBits aspectFlags) const;
 
     void PopulateBufferImageCopy(VkBufferImageCopy& bufferImageCopy) const; // assumes Init() has been called to set members
 
@@ -24,7 +24,7 @@ struct Image
 	VkFormat		m_format;
     size_t          m_size;
     // strictly: internal
-    VkImageLayout   m_imageLayout; // i had reservations about even trying to store this as we could have any number of command lists running, in practice this code is quite simple ;P
+    mutable VkImageLayout m_imageLayout; // i had reservations about even trying to store this as we could have any number of command lists running, in practice this code is quite simple ;P
 
 	static const VkFormat sDepthFormat = VK_FORMAT_D24_UNORM_S8_UINT;
 
