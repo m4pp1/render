@@ -253,52 +253,86 @@ const VulkanRenderPass::SetupToPass* VulkanRenderPass::FindOrCreateRenderPass(co
     //
     std::vector<SetupToPass::Transition> transitions;
 
-    // colour
+    // colour (outputs)
     std::vector<VkAttachmentDescription> colorAttachments;
+
     for (const RenderPassSetup::Output& output : renderPassSetup.m_outputs)
     {
         if (output.m_isDepthStencil)
-            continue;
-
-        VkAttachmentDescription colorAttachment = {};
-        VulkanTexture* deviceTexture = (VulkanTexture*)output.m_renderTarget;
-
-        colorAttachment.format = deviceTexture->m_images[0].m_format;
-        colorAttachment.samples = VK_SAMPLE_COUNT_1_BIT; // no multisample
-
-        switch (output.m_loadOp)
         {
-        case RenderPassSetup::LoadOp_Load:      colorAttachment.loadOp = VK_ATTACHMENT_LOAD_OP_LOAD; break;
-        case RenderPassSetup::LoadOp_Clear:     colorAttachment.loadOp = VK_ATTACHMENT_LOAD_OP_CLEAR; break;
-        case RenderPassSetup::LoadOp_DontCare:  colorAttachment.loadOp = VK_ATTACHMENT_LOAD_OP_DONT_CARE; break;
-        }
-        colorAttachment.storeOp = VK_ATTACHMENT_STORE_OP_STORE;
-        colorAttachment.stencilLoadOp = VK_ATTACHMENT_LOAD_OP_DONT_CARE;
-        colorAttachment.stencilStoreOp = VK_ATTACHMENT_STORE_OP_DONT_CARE;
+            // depth (loadOp/StoreOp) & stencil (stencilLoadOp/stencilStoreOp)
+            // TODO: we don't always need to (load and) store depth buffer
+            VkAttachmentDescription depthAttachment = {};
 
-        // layout the image will have before the render pass begins (undefined, as we clear it)
-        if (output.m_loadOp == RenderPassSetup::LoadOp_Load)
-            colorAttachment.initialLayout = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL;
-        else
-            colorAttachment.initialLayout = VK_IMAGE_LAYOUT_UNDEFINED;
+            depthAttachment.format = Image::sDepthFormat;
+            depthAttachment.samples = VK_SAMPLE_COUNT_1_BIT;
 
-        // layout to automatically transition to when the render pass finishes (present, as we'll present it to swap chain afterwards)
-        if (output.m_isPresent)
-        {
-            colorAttachment.finalLayout = VK_IMAGE_LAYOUT_PRESENT_SRC_KHR;
-        }
-        else if (output.m_transitionToWrite)
-        {
-            // assumption is 'next operation is write' is exceptional case
-            colorAttachment.finalLayout = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL;
+            switch (depthStencil->m_loadOp)
+            {
+            case RenderPassSetup::LoadOp_Load:      depthAttachment.loadOp = VK_ATTACHMENT_LOAD_OP_LOAD; break;
+            case RenderPassSetup::LoadOp_Clear:     depthAttachment.loadOp = VK_ATTACHMENT_LOAD_OP_CLEAR; break;
+            case RenderPassSetup::LoadOp_DontCare:  depthAttachment.loadOp = VK_ATTACHMENT_LOAD_OP_DONT_CARE; break;
+            }
+            depthAttachment.stencilLoadOp = depthAttachment.loadOp;
+
+            depthAttachment.storeOp = VK_ATTACHMENT_STORE_OP_STORE;
+            depthAttachment.stencilStoreOp = VK_ATTACHMENT_STORE_OP_STORE;
+
+            if (depthStencil->m_loadOp == RenderPassSetup::LoadOp_Load)
+                depthAttachment.initialLayout = VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL;
+            else
+                depthAttachment.initialLayout = VK_IMAGE_LAYOUT_UNDEFINED;
+
+            // for now we'll mimic normal output behaviour
+            if (depthStencil->m_transitionToWrite)
+                depthAttachment.finalLayout = VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL;
+            else
+                depthAttachment.finalLayout = VK_IMAGE_LAYOUT_DEPTH_STENCIL_READ_ONLY_OPTIMAL;
+
+            colorAttachments.push_back(depthAttachment);
         }
         else
         {
-            // transition to read by default
-            colorAttachment.finalLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
-        }
+            VkAttachmentDescription colorAttachment = {};
+            VulkanTexture* deviceTexture = (VulkanTexture*)output.m_renderTarget;
 
-        colorAttachments.push_back(colorAttachment);
+            colorAttachment.format = deviceTexture->m_images[0].m_format;
+            colorAttachment.samples = VK_SAMPLE_COUNT_1_BIT; // no multisample
+
+            switch (output.m_loadOp)
+            {
+            case RenderPassSetup::LoadOp_Load:      colorAttachment.loadOp = VK_ATTACHMENT_LOAD_OP_LOAD; break;
+            case RenderPassSetup::LoadOp_Clear:     colorAttachment.loadOp = VK_ATTACHMENT_LOAD_OP_CLEAR; break;
+            case RenderPassSetup::LoadOp_DontCare:  colorAttachment.loadOp = VK_ATTACHMENT_LOAD_OP_DONT_CARE; break;
+            }
+            colorAttachment.storeOp = VK_ATTACHMENT_STORE_OP_STORE;
+            colorAttachment.stencilLoadOp = VK_ATTACHMENT_LOAD_OP_DONT_CARE;
+            colorAttachment.stencilStoreOp = VK_ATTACHMENT_STORE_OP_DONT_CARE;
+
+            // layout the image will have before the render pass begins (undefined, as we clear it)
+            if (output.m_loadOp == RenderPassSetup::LoadOp_Load)
+                colorAttachment.initialLayout = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL;
+            else
+                colorAttachment.initialLayout = VK_IMAGE_LAYOUT_UNDEFINED;
+
+            // layout to automatically transition to when the render pass finishes (present, as we'll present it to swap chain afterwards)
+            if (output.m_isPresent)
+            {
+                colorAttachment.finalLayout = VK_IMAGE_LAYOUT_PRESENT_SRC_KHR;
+            }
+            else if (output.m_transitionToWrite)
+            {
+                // assumption is 'next operation is write' is exceptional case
+                colorAttachment.finalLayout = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL;
+            }
+            else
+            {
+                // transition to read by default
+                colorAttachment.finalLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
+            }
+
+            colorAttachments.push_back(colorAttachment);
+        }
     }
 
     // input
@@ -333,49 +367,12 @@ const VulkanRenderPass::SetupToPass* VulkanRenderPass::FindOrCreateRenderPass(co
         }
     }
 
-    // depth (loadOp/StoreOp) & stencil (stencilLoadOp/stencilStoreOp)
-    // TODO: we don't always need to (load and) store depth buffer
-    // TODO: tbh it's confusing we don't write depth before input, reorganise code
-    VkAttachmentDescription depthAttachment = {};
-    if (depthStencil)
-    {
-        depthAttachment.format = Image::sDepthFormat;
-        depthAttachment.samples = VK_SAMPLE_COUNT_1_BIT;
-
-        switch (depthStencil->m_loadOp)
-        {
-        case RenderPassSetup::LoadOp_Load:      depthAttachment.loadOp = VK_ATTACHMENT_LOAD_OP_LOAD; break;
-        case RenderPassSetup::LoadOp_Clear:     depthAttachment.loadOp = VK_ATTACHMENT_LOAD_OP_CLEAR; break;
-        case RenderPassSetup::LoadOp_DontCare:  depthAttachment.loadOp = VK_ATTACHMENT_LOAD_OP_DONT_CARE; break;
-        }
-        depthAttachment.stencilLoadOp = depthAttachment.loadOp;
-
-        depthAttachment.storeOp = VK_ATTACHMENT_STORE_OP_STORE;
-        depthAttachment.stencilStoreOp = VK_ATTACHMENT_STORE_OP_STORE;
-
-        if (depthStencil->m_loadOp == RenderPassSetup::LoadOp_Load)
-            depthAttachment.initialLayout = VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL;
-        else
-            depthAttachment.initialLayout = VK_IMAGE_LAYOUT_UNDEFINED;
-
-        // for now we'll mimic normal output behaviour
-        if (depthStencil->m_transitionToWrite)
-            depthAttachment.finalLayout = VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL;
-        else
-            depthAttachment.finalLayout = VK_IMAGE_LAYOUT_DEPTH_STENCIL_READ_ONLY_OPTIMAL;
-    }
-
     // create
     std::vector<VkAttachmentDescription> attachments;
     for (VkAttachmentDescription colorAttachment : colorAttachments)
     {
         attachments.push_back(colorAttachment);
         transitions.push_back(SetupToPass::Transition(colorAttachment.initialLayout, colorAttachment.finalLayout));
-    }
-    if (depthStencil)
-    {
-        attachments.push_back(depthAttachment);
-        transitions.push_back(SetupToPass::Transition(depthAttachment.initialLayout, depthAttachment.finalLayout));
     }
     for (VkAttachmentDescription inputAttachment : inputAttachments)
     {
