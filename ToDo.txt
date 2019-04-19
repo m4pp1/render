@@ -171,6 +171,12 @@ x remove TODO: in RenderPass::CreateRenderPass() about stencil buffers
 x postprocess ctor should be name rather than return value from Gather [canned: it's ok]
 x VulkanRenderPass::FindOrCreateRenderPass() singleOutput
 - ideally, debugs should come after post processing
+more
+- VulkanTexture.cpp/h: AdaptLum needs VK_IMAGE_USAGE_TRANSFER_SRC_BIT
+- ideally the tonemap debug would be deferred to be rendered in the debug layer
+  you'd have something like a 'sprite' abstraction
+- i think i'm printing our errors 3 times now (2 would be fine, as assert is clipped)
+> why does VulkanTexture always have 3 Images, it's confusing (see this text in ReadMeVulkan.txt)
 
 landscape
 - WaterReflectionPixel: fix completely
@@ -215,6 +221,7 @@ x why does water only work in one direction
 - ReflectionView.cpp: "none of this is used"
 ...
 x remove PassChain.cpp reflectionDepth check
+- the terrain texturing is actually different to orig code :S
 
 
 command buffer updates
