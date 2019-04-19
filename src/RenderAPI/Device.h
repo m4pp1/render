@@ -148,8 +148,7 @@ public:
     VertexShader* CreateVertexShader(ShaderCode* shaderCode, bool assertOnError = true);
     PixelShader* CreatePixelShader(ShaderCode* shaderCode, bool assertOnError = true);
 
-    static const int LoadResult_IsX2Bias = 0x01;
-    Texture* CreateTexture(const TextureSetup& setup, int* loadResult); // favour using TextureManager::Load()
+    Texture* CreateTexture(const TextureSetup& setup); // favour using TextureManager::Load()
     TextureSampler* CreateTextureSampler(const TextureSamplerSetup& samplerSetup, const size_t mipLevels);
     Texture* CreateBackBufferRenderTarget(const ResourceName& debugName, const unsigned int width, const unsigned int height); // there shall be only one
     Texture* CreateRenderTarget(const ResourceName& debugName, const unsigned int width, const unsigned int height, DeviceRenderTargetFormat format);
@@ -286,11 +285,11 @@ protected:
 #else
     struct LoadTextureResult
     {
-        LoadTextureResult() : resultFlags(0) {}
+        LoadTextureResult() : textureFlags(0) {}
 
         struct ID3D11Resource*              resource;
         struct ID3D11ShaderResourceView*    view;
-        int                                 resultFlags;
+        UINT                                textureFlags;
     };
 
     void CreateLoadTextureResult(LPCTSTR srcFile, struct D3D11_TEXTURE2D_DESC& baseImage, std::vector<struct D3D11_SUBRESOURCE_DATA>& subArray, bool generateMips, Device::LoadTextureResult& result);

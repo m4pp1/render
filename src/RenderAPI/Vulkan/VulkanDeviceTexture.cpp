@@ -4,11 +4,8 @@
 #include "RenderAPI/Vulkan/Derived/VulkanTexture.h"
 #include "RenderAPI/Vulkan/Derived/VulkanTextureSampler.h"
 
-Texture* Device::CreateTexture(const TextureSetup& setup, int* loadResult)
+Texture* Device::CreateTexture(const TextureSetup& setup)
 {
-    if (loadResult)
-        * loadResult = 0;
-
     // tbh, it feels a bit like there should be some platform neutral code helping us
 
     // most samples i have seem to try to load from full paths, generally the textures are in the same dir
@@ -58,9 +55,7 @@ Texture* Device::CreateTexture(const TextureSetup& setup, int* loadResult)
     case VK_FORMAT_BC5_SNORM_BLOCK:
     case VK_FORMAT_EAC_R11_SNORM_BLOCK:
     case VK_FORMAT_EAC_R11G11_SNORM_BLOCK:
-        textureFlags |= Texture::Flag_UNORM;
-        if (loadResult)
-            *loadResult |= LoadResult_IsX2Bias;
+        textureFlags |= Texture::Flag_SNORM;
         break;
     }
 

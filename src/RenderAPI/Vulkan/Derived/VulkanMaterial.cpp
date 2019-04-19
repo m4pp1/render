@@ -315,15 +315,13 @@ void VulkanMaterial::LoadTextureArray(MaterialSetup& materialSetup, const Shader
 
 void VulkanMaterial::LoadTexture(MaterialSetup& materialSetup, const ShaderType shaderType, const MaterialTextureSetup& textureSetup, const size_t limit, std::vector<ResolvedTexture>& resolvedTextures)
 {
-    int loadResult;
-
     TextureSlot slot;
 
     slot.m_ownsTexture = (textureSetup.m_existingTexture == nullptr);
     if (textureSetup.m_existingTexture)
         slot.m_texture = (VulkanTexture*)textureSetup.m_existingTexture;
     else
-        slot.m_texture = (VulkanTexture*)TextureManager::Load(textureSetup, &loadResult);
+        slot.m_texture = (VulkanTexture*)TextureManager::Load(textureSetup);
 
     slot.m_sampler = (VulkanTextureSampler*)gVulkan.g_device->CreateTextureSampler(textureSetup.m_sampler, slot.m_texture->GetImage(0).m_mipLevels);
 

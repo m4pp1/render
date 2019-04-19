@@ -143,15 +143,6 @@ DirectX::XMFLOAT3 SRGBiseColour(const DirectX::XMFLOAT3& colour)
 #endif
 }
 
-// hopefully we can get rid of Device::LoadResult_IsX2Bias and just have LoadResult return Texture::Flags
-UINT LoadResultToTextureFlags(int loadResult)
-{
-    UINT flags = 0;
-    if (loadResult & Device::LoadResult_IsX2Bias)
-        flags |= Texture::Flag_UNORM;
-    return flags;
-}
-
 Device::Device(HWND hWnd, const unsigned int width, const unsigned int height, const LightingConfig& lightingConfig)
     :   m_width(width)
     ,   m_height(height)
@@ -640,11 +631,8 @@ void Device::RenderFullScreenShader(FullScreenShader fullScreenShader)
     m_fullScreenShader[fullScreenShader]->Render(this);
 }
 
-Texture* Device::CreateTexture(const TextureSetup& setup, int* loadResult)
+Texture* Device::CreateTexture(const TextureSetup& setup)
 {
-    if (loadResult)
-        *loadResult = 0;
-
     if (setup.m_filenames.size() > 1)
     {
         size_t numFaces = setup.m_filenames.size();
@@ -663,10 +651,7 @@ Texture* Device::CreateTexture(const TextureSetup& setup, int* loadResult)
             result[i] = LoadTexture(wName.c_str(), setup.m_forceLinear, setup.m_forceWICLoader, setup.m_stripPath);
             assert(result[i].view);
 
-            if (loadResult)
-                *loadResult |= result[i].resultFlags;
-
-            UINT sideTextureFlags = LoadResultToTextureFlags(result[i].resultFlags);
+            UINT sideTextureFlags = result[i].textureFlags;
 
             if (i == 0)
             {
@@ -763,9 +748,6 @@ Texture* Device::CreateTexture(const TextureSetup& setup, int* loadResult)
 
         LoadTextureResult result = LoadTexture(wName.c_str(), setup.m_forceLinear, setup.m_forceWICLoader, setup.m_stripPath);
 
-        if (loadResult)
-            *loadResult |= result.resultFlags;
-
         if (result.view)
         {
             D3D11_TEXTURE2D_DESC desc;
@@ -773,8 +755,7 @@ Texture* Device::CreateTexture(const TextureSetup& setup, int* loadResult)
 
             // bit clunky this is in two places, promote to LoadResult? is LoadResult portable?
             // LoadResult_IsX2Bias is defined in Device.h, i think we should remove it and switch to Texture flags
-            UINT textureFlags = LoadResultToTextureFlags(result.resultFlags);
-            return DX11Texture::Create(m_device, filename, result.resource, result.view, desc.Width, desc.Height, desc.MipLevels, Texture::Texture2D, textureFlags);
+            return DX11Texture::Create(m_device, filename, result.resource, result.view, desc.Width, desc.Height, desc.MipLevels, Texture::Texture2D, result.textureFlags);
         }
 
         return NULL;
@@ -1039,7 +1020,7 @@ void Device::CreateLoadTextureResult(LPCTSTR srcFile, struct D3D11_TEXTURE2D_DES
 
             Texture* sourceTexture = DX11Texture::Create(
                 m_device, "tempSource", dxSourceTexture, sourceView, sourceDesc.Width, sourceDesc.Height, sourceViewDesc.Texture2D.MipLevels, Texture::Texture2D,
-                LoadResultToTextureFlags(result.resultFlags));
+                result.textureFlags);
 
             // source sampler
             TextureSamplerSetup sourceTextureSetup;
@@ -1190,7 +1171,7 @@ Device::LoadTextureResult Device::LoadTexture(LPCTSTR srcFile, const bool forceL
         case DXGI_FORMAT_R8_SNORM:
         case DXGI_FORMAT_BC4_SNORM:
         case DXGI_FORMAT_BC5_SNORM:
-            result.resultFlags |= LoadResult_IsX2Bias;
+            result.textureFlags |= Texture::Flag_SNORM;
         }
 
         if (forceLinear == false)
@@ -1266,7 +1247,7 @@ Device::LoadTextureResult Device::LoadTexture(LPCTSTR srcFile, const bool forceL
         {
             // create a temporary 'Texture', so we can reuse CreateStagingTextureToRead()
             // otherwise we'll be unable to lock the texture for reading (to get the top level mip)
-            Texture* tempTexture = DX11Texture::Create(m_device, "temp", result.resource, result.view, desc.Width, desc.Height, desc.MipLevels, DX11Texture::Type_Readable, LoadResultToTextureFlags(result.resultFlags));
+            Texture* tempTexture = DX11Texture::Create(m_device, "temp", result.resource, result.view, desc.Width, desc.Height, desc.MipLevels, DX11Texture::Type_Readable, result.textureFlags);
             DX11Texture* stagingTexture = (DX11Texture*)CreateStagingTextureToRead(tempTexture);
             CopyTexture(tempTexture, stagingTexture);
 
