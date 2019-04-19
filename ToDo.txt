@@ -177,6 +177,14 @@ more
   you'd have something like a 'sprite' abstraction
 - i think i'm printing our errors 3 times now (2 would be fine, as assert is clipped)
 > why does VulkanTexture always have 3 Images, it's confusing (see this text in ReadMeVulkan.txt)
+- Image.cpp: support loading mips from dds, as we have them anyway
+- Image.cpp: flesh out loader into its own cross-platform library (ie. Loader/ outisde RenderAPI)
+  - standalone dds loader, removing DirectXTex dependency
+  - stbi in common code
+  - tga loader is also currently in DirectXTex, stbi can do this
+- i reckon we can expand on GenericMaterialSetup::m_fragDefines mechanism so that things like common shader
+  defines (eg. DIFFUSE_TEXTURE etc) can be handled generically from GenericMaterial
+  and would then apply to all loaders (AssImp, PSK, W2Mesh)
 
 landscape
 - WaterReflectionPixel: fix completely
