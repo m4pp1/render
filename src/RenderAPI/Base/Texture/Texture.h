@@ -32,8 +32,6 @@ public:
     const UINT GetMipLevels() const { return m_mipLevels; }
     const UINT GetFlags() const { return m_flags; }
 
-    const bool HasSwizzle() const { return m_flags & Flag_HasSwizzle; } // TODO: remove me
-
 protected:
     Texture(const std::string& name, UINT width, UINT height, UINT mipLevels, Type type, UINT flags);
 
