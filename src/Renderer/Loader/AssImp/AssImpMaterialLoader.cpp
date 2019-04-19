@@ -163,7 +163,7 @@ Material* AssImpLoadMaterial(aiMaterial* data, const std::string& name, const Re
                     if (AssImpLoaderHack_Get() == LaraCroftNormalsMarkedAsHeightMaps && texType == aiTextureType_HEIGHT)
                         texType = aiTextureType_NORMALS;
 
-                    #if 0 // MAT_TODO: dds loader support and _SNORM support
+                    #if 1 // note: requires dds loader support and _SNORM support
                     if (AssImpLoaderHack_Get() == ClaraCubeWithDuplicatedVertices)
                     {
                         // we have spec and normmal versions of cube, we can't actually tell them apart

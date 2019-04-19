@@ -19,7 +19,7 @@ namespace Loader
     }
 
     // note: this must use malloc() or the corresponding free() won't work
-    unsigned char* dds_load(char const* filename, int* x, int* y, int* comp, int req_comp, bool& snorm)
+    unsigned char* dds_load(char const* filename, int* x, int* y, int* numChannels, int req_comp, VkFormat& vkFormat, size_t& imageSize)
     {
         size_t len = strlen(filename);
         wchar_t* wideFilename = new wchar_t[len + 1];
@@ -33,37 +33,41 @@ namespace Loader
         *x = (int)meta.width;
         *y = (int)meta.height;
 
-        assert(meta.format == DXGI_FORMAT_R8G8B8A8_SNORM || meta.format == DXGI_FORMAT_R8G8B8A8_UNORM);
-        *comp = STBI_rgb_alpha; // it may not be :P
-
         switch (meta.format)
         {
-        case DXGI_FORMAT_R16G16B16A16_SNORM:
+        case DXGI_FORMAT_R8G8B8A8_UNORM:
+            vkFormat = VK_FORMAT_R8G8B8A8_UNORM;
+            *numChannels = 4;
+            break;
         case DXGI_FORMAT_R8G8B8A8_SNORM:
-        case DXGI_FORMAT_R16G16_SNORM:
-        case DXGI_FORMAT_R8G8_SNORM:
-        case DXGI_FORMAT_R16_SNORM:
-        case DXGI_FORMAT_R8_SNORM:
-        case DXGI_FORMAT_BC4_SNORM:
-        case DXGI_FORMAT_BC5_SNORM:
-            snorm = true;
+            vkFormat = VK_FORMAT_R8G8B8A8_SNORM;
+            *numChannels = 4;
+            break;
+        case DXGI_FORMAT_BC3_UNORM:
+            vkFormat = VK_FORMAT_BC3_UNORM_BLOCK;
+            *numChannels = 1;
+            break;
+        default:
+            assert(false);
         }
 
         size_t size = scratch.GetPixelsSize();
         unsigned char* bytes = (unsigned char*)malloc(size);
         memcpy(bytes, scratch.GetPixels(), size);
 
+        imageSize = size;
         return bytes;
     }
 
-    unsigned char* load(char const* filename, int* x, int* y, int* comp, int req_comp, bool& snorm)
+    unsigned char* load(char const* filename, int* x, int* y, int* numChannels, int req_comp, VkFormat& vkFormat, size_t& imageSize)
     {
-        snorm = false;
-
         if (is_dds(filename))
-            return dds_load(filename, x, y, comp, req_comp, snorm);
+            return dds_load(filename, x, y, numChannels, req_comp, vkFormat, imageSize);
 
-        return stbi_load(filename, x, y, comp, req_comp);
+        vkFormat = VK_FORMAT_R8G8B8A8_UNORM;
+        unsigned char* bytes = stbi_load(filename, x, y, numChannels, req_comp);
+        imageSize = *x * *y * 4;
+        return bytes;
     }
 
     void free(void* retval_from_stbi_load)
@@ -81,22 +85,21 @@ void Image::InitFromFile(LogicalDevice* logicalDevice, CommandBuffer* commandBuf
     assert(filenames.size());
 
 	int texWidth, texHeight, texChannels;
-    VkDeviceSize imageSize;
+    size_t imageSize;
     bool first = true;
 
     std::vector<unsigned char*> pixels;
-    bool snorm;
+    VkFormat vkFormat;
     for (std::vector<std::string>::const_iterator iter = filenames.begin(); iter != filenames.end(); ++iter, first = false)
     {
         const char* filename = iter->c_str();
 
         // stbi: load image
-        bool fileSnorm;
+        VkFormat fileVkFormat;
         int thisTexWidth, thisTexHeight, thisTexChannels;
-        unsigned char* thisPixels = load(filename, &thisTexWidth, &thisTexHeight, &thisTexChannels, Loader::STBI_rgb_alpha, fileSnorm);
+        size_t thisImageSize;
+        unsigned char* thisPixels = load(filename, &thisTexWidth, &thisTexHeight, &thisTexChannels, Loader::STBI_rgb_alpha, fileVkFormat, thisImageSize);
         assert(thisPixels);
-
-        VkDeviceSize thisImageSize = thisTexWidth * thisTexHeight * 4;
 
         if (first)
         {
@@ -104,13 +107,13 @@ void Image::InitFromFile(LogicalDevice* logicalDevice, CommandBuffer* commandBuf
             texWidth = thisTexWidth;
             texHeight = thisTexHeight;
             texChannels = thisTexChannels;
-            snorm = fileSnorm;
+            vkFormat = fileVkFormat;
 
             if (generateMips)
                 mipLevels = static_cast<uint32_t>(std::floor(std::log2(std::max(texWidth, texHeight)))) + 1;
         }
         else
-            assert(thisImageSize == imageSize && thisTexWidth == texWidth && thisTexHeight == texHeight && thisTexChannels == texChannels && snorm == fileSnorm);
+            assert(thisImageSize == imageSize && thisTexWidth == texWidth && thisTexHeight == texHeight && thisTexChannels == texChannels && vkFormat == fileVkFormat);
 
         pixels.push_back(thisPixels);
     }
@@ -149,13 +152,22 @@ void Image::InitFromFile(LogicalDevice* logicalDevice, CommandBuffer* commandBuf
         Loader::free(pixels[0]);
 
     //
-    VkFormat vkFormat = snorm ? VK_FORMAT_R8G8B8A8_SNORM : VK_FORMAT_R8G8B8A8_UNORM; // TODO: support some more formats
-
 #ifdef USE_SRGB
-    if (!forceLinear)
+    if (forceLinear)
+        ;
+    else
     {
-        assert(!snorm);
-        vkFormat = VK_FORMAT_R8G8B8A8_SRGB;
+        switch (vkFormat)
+        {
+        case VK_FORMAT_R8G8B8A8_UNORM:
+            vkFormat = VK_FORMAT_R8G8B8A8_SRGB;
+            break;
+        case VK_FORMAT_BC3_UNORM_BLOCK:
+            vkFormat = VK_FORMAT_BC3_SRGB_BLOCK;
+            break;
+        default:
+            assert(false);
+        }
     }
 #endif
 
@@ -197,7 +209,17 @@ void Image::InitFromFile(LogicalDevice* logicalDevice, CommandBuffer* commandBuf
 			&region);
 	}
 
-    if (generateMips)
+    bool canGenerateMips = true;
+    switch (vkFormat)
+    {
+    case VK_FORMAT_BC3_SRGB_BLOCK:
+    case VK_FORMAT_BC3_UNORM_BLOCK:
+        // The format features of dstImage must contain VK_FORMAT_FEATURE_BLIT_DST_BIT. 
+        canGenerateMips = false;
+        break;
+    }
+
+    if (generateMips && canGenerateMips)
     {
         GenerateMipMaps(queue, commandBuffer);
     }

@@ -16,6 +16,7 @@
 #include "RenderAPI/Base/Material/Material.h"
 #include "RenderAPI/Base/Material/MaterialSlot.h"
 #include "RenderAPI/Base/State/PipelineState.h"
+#include "RenderAPI/Base/Texture/Texture.h"
 
 #include "contrib/assimp/include/mesh.h"
 #include "contrib/assimp/include/material.h"
@@ -38,6 +39,14 @@ void AddMaterialSlotDefinesIfPresent(const char* name, Material* material, Gener
 
         vertexSetup.AddTextureDefines(name, uvChannel);
         pixelSetup.AddTextureDefines(name, uvChannel);
+
+        // TODO: probably move this code to GenericMaterialSetup
+        if (slotId == MaterialSlotID_Normal0)
+        {
+            Texture* texture = material->GetTexture(ShaderType_Frag, slotId);
+            if (texture->GetFlags() & Texture::Flag_SNORM)
+                pixelSetup.AddDefine("NORMAL_TEXTURE_ALREADY_X2BIASED", "1");
+        }
     }
 }
 
@@ -102,11 +111,6 @@ Mesh* AssImpLoadMesh(const struct aiMesh* mesh, const ResourceParams& params, co
         AddMaterialSlotDefinesIfPresent("SPECULAR_TEXTURE",  material, MaterialSlotID_Specular0, mesh, vertexSetup, pixelSetup);
         AddMaterialSlotDefinesIfPresent("REFLECT_TEXTURE",   material, MaterialSlotID_Reflect0, mesh, vertexSetup, pixelSetup); // TODO: this doesn't use a UV channel, so we shouldn't mark it as used
 
-		/*MAT_TODO:
-        const MaterialSlotData* normalSlotData = material->GetMaterialSlotData(MaterialSlotID_Normal0);
-        if (normalSlotData && normalSlotData->m_isX2Bias)
-            pixelSetup.AddDefine("NORMAL_TEXTURE_ALREADY_X2BIASED", "1");*/
-        
 #ifdef VULKAN
         // hacked out assert until tangents working
 #else
