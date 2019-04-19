@@ -1338,6 +1338,9 @@
     <ClInclude Include="src\contrib\SPIRV-Reflect\spirv_reflect.h">
       <Filter>src\contrib\SPIRV-Reflect</Filter>
     </ClInclude>
+    <ClInclude Include="src\contrib\stb\stb_image.h">
+      <Filter>src\contrib\stb</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <None Include="src\contrib\assimp\include\color4.inl">

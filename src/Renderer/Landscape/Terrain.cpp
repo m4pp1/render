@@ -25,7 +25,7 @@
 #include "System/FileSystem.h"
 
 // slooooow!
-//#define LANDSCAPE_NORMAL_MAPS
+#define LANDSCAPE_NORMAL_MAPS
 
 // there are several problems here, one is RenderFullScreenShader() doesn't exist so nothing is actually filling the texture 
 // (recreating it dupes Pass and involves resurrecting FullScreenEffect, which tbh was only ever used for legacy PostProcess,
@@ -175,12 +175,12 @@ Terrain::Terrain(Device* device, const char* heightMap)
     {
         std::string& name = (*iter);
         size_t pos = name.find(ext);
-#ifdef VULKAN
-        // TERRAIN_TODO: implement dds loading with SNORM handling
-        name = name.replace(pos, strlen(ext), ".normal.png");
-#else
+//#ifdef VULKAN
+//        // TERRAIN_TODO: implement dds loading with SNORM handling
+//        name = name.replace(pos, strlen(ext), ".normal.png");
+//#else
         name = name.replace(pos, strlen(ext), ".normal.dds");
-#endif
+//#endif
     }
     MaterialTextureSetup normalTextureSetup(FragMaterialSlot_NormalArray);
     //int normalTextureLoadResult;
@@ -222,7 +222,8 @@ Terrain::Terrain(Device* device, const char* heightMap)
 #ifdef LANDSCAPE_NORMAL_MAPS
     pixelSetup.AddDefine("LANDSCAPE_NORMAL_MAPS", "1");
 
-    if (normalTextureLoadResult & Device::LoadResult_IsX2Bias)
+    Texture* normals = m_material[0]->GetTexture(ShaderType_Frag, FragMaterialSlot_NormalArray);
+    if (normals->GetFlags() & Texture::Flag_UNORM)
         pixelSetup.AddDefine("NORMAL_TEXTURE_ALREADY_X2BIASED", "1");
 #endif
 

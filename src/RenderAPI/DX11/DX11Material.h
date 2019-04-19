@@ -183,7 +183,7 @@ inline void DX11Material::MaterialSlotData::Init(const MaterialTextureSetup& set
     m_sampler = Device::Get()->CreateTextureSampler(setup.m_sampler, m_texture->GetMipLevels());
     m_materialSlotID = setup.m_materialSlotID;
     m_uvChannel = setup.m_uvSource;
-    m_isX2Bias = (result & Device::LoadResult_IsX2Bias);
+    m_isX2Bias = (result & Device::LoadResult_IsX2Bias); // legacy?
 }
 
 inline void DX11Material::MaterialSlotData::Free()

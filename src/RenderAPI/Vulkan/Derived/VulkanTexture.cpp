@@ -19,8 +19,8 @@ bool VulkanTexture::IsMono(DeviceRenderTargetFormat format)
     return false;
 }
 
-VulkanTexture::VulkanTexture(const std::string& name, UINT width, UINT height, UINT mipLevels, Type type, bool hasSwizzle)
-    : Texture(name, width, height, mipLevels, type, hasSwizzle)
+VulkanTexture::VulkanTexture(const std::string& name, UINT width, UINT height, UINT mipLevels, Type type, UINT flags)
+    : Texture(name, width, height, mipLevels, type, flags)
     , m_renderTargetFormat(num_DeviceRenderTargetFormat)
     , m_targetsSwapChain(false)
 {

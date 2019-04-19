@@ -13,7 +13,7 @@ class SwapChain;
 class VulkanTexture : public Texture
 {
 public:
-    VulkanTexture(const std::string& name, UINT width, UINT height, UINT mipLevels, Type type, bool hasSwizzle);
+    VulkanTexture(const std::string& name, UINT width, UINT height, UINT mipLevels, Type type, UINT flags);
     ~VulkanTexture();
 
     static bool IsMono(DeviceRenderTargetFormat format);

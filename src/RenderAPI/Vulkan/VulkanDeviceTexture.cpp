@@ -6,6 +6,9 @@
 
 Texture* Device::CreateTexture(const TextureSetup& setup, int* loadResult)
 {
+    if (loadResult)
+        * loadResult = 0;
+
     // tbh, it feels a bit like there should be some platform neutral code helping us
 
     // most samples i have seem to try to load from full paths, generally the textures are in the same dir
@@ -34,8 +37,34 @@ Texture* Device::CreateTexture(const TextureSetup& setup, int* loadResult)
 
     Image image;
     image.InitFromFile(&gVulkan.m_logicalDevice, gVulkan.m_tempCommandBuffer, unpathedFilenames, flags, setup.m_allowMapRead, setup.m_forceLinear, true);
-    
-    VulkanTexture* deviceTexture = new VulkanTexture(setup.m_name, image.m_width, image.m_height, image.m_mipLevels, setup.m_isCubeMap ? Texture::CubeMap : Texture::Texture2D, false);
+
+    UINT textureFlags = 0;
+    switch (image.m_format)
+    {
+    case VK_FORMAT_R8_SNORM:
+    case VK_FORMAT_R8G8_SNORM:
+    case VK_FORMAT_R8G8B8_SNORM:
+    case VK_FORMAT_B8G8R8_SNORM:
+    case VK_FORMAT_R8G8B8A8_SNORM:
+    case VK_FORMAT_B8G8R8A8_SNORM:
+    case VK_FORMAT_A8B8G8R8_SNORM_PACK32:
+    case VK_FORMAT_A2R10G10B10_SNORM_PACK32:
+    case VK_FORMAT_A2B10G10R10_SNORM_PACK32:
+    case VK_FORMAT_R16_SNORM:
+    case VK_FORMAT_R16G16_SNORM:
+    case VK_FORMAT_R16G16B16_SNORM:
+    case VK_FORMAT_R16G16B16A16_SNORM:
+    case VK_FORMAT_BC4_SNORM_BLOCK:
+    case VK_FORMAT_BC5_SNORM_BLOCK:
+    case VK_FORMAT_EAC_R11_SNORM_BLOCK:
+    case VK_FORMAT_EAC_R11G11_SNORM_BLOCK:
+        textureFlags |= Texture::Flag_UNORM;
+        if (loadResult)
+            *loadResult |= LoadResult_IsX2Bias;
+        break;
+    }
+
+    VulkanTexture* deviceTexture = new VulkanTexture(setup.m_name, image.m_width, image.m_height, image.m_mipLevels, setup.m_isCubeMap ? Texture::CubeMap : Texture::Texture2D, textureFlags);
     deviceTexture->AddImage(image);
     deviceTexture->Create((int)setup.m_filenames.size(), VK_IMAGE_ASPECT_COLOR_BIT, false, false);
     return deviceTexture;
@@ -64,7 +93,7 @@ Texture* Device::CreateStagingTextureToRead(Texture* srcTexture)
     std::string dstName = srcTexture->GetName();
     dstName.append("staging");
 
-    VulkanTexture* deviceTexture = new VulkanTexture(dstName, srcImage.m_width, srcImage.m_height, 1, Texture::Texture2D, false);
+    VulkanTexture* deviceTexture = new VulkanTexture(dstName, srcImage.m_width, srcImage.m_height, 1, Texture::Texture2D, Texture::Flag_None);
     deviceTexture->AddImage(dstImage);
     deviceTexture->Create(srcImage.m_layers, VK_IMAGE_ASPECT_COLOR_BIT, /*TODO:unhack*/false, true);
     return deviceTexture;
@@ -72,22 +101,24 @@ Texture* Device::CreateStagingTextureToRead(Texture* srcTexture)
 
 Texture* Device::CreateBackBufferRenderTarget(const ResourceName& debugName, const unsigned int width, const unsigned int height)
 {
-    VulkanTexture* deviceTexture = new VulkanTexture(debugName.m_text, width, height, 1, Texture::RenderTarget, false);
+    VulkanTexture* deviceTexture = new VulkanTexture(debugName.m_text, width, height, 1, Texture::RenderTarget, Texture::Flag_None);
     deviceTexture->CreateBackBufferRenderTarget(gVulkan.m_swapChain);
     return deviceTexture;
 }
 
 Texture* Device::CreateRenderTarget(const ResourceName& debugName, const unsigned int width, const unsigned int height, DeviceRenderTargetFormat format)
 {
-    bool needsSwizzle = VulkanTexture::NeedsSwizzle(format);
-    VulkanTexture* deviceTexture = new VulkanTexture(debugName.m_text, width, height, 1, Texture::RenderTarget, needsSwizzle);
+    UINT textureFlags = 0;
+    if (VulkanTexture::NeedsSwizzle(format))
+        textureFlags |= Texture::Flag_HasSwizzle;
+    VulkanTexture* deviceTexture = new VulkanTexture(debugName.m_text, width, height, 1, Texture::RenderTarget, textureFlags);
     deviceTexture->CreateRenderTarget(width, height, format);
     return deviceTexture;
 }
 
 Texture* Device::CreateDepthBuffer(const ResourceName& debugName, const unsigned int width, const unsigned int height)
 {
-    VulkanTexture* deviceTexture = new VulkanTexture(debugName.m_text, width, height, 1, Texture::DepthBuffer, false);
+    VulkanTexture* deviceTexture = new VulkanTexture(debugName.m_text, width, height, 1, Texture::DepthBuffer, Texture::Flag_None);
     deviceTexture->CreateDepthBuffer(width, height);
     return deviceTexture;
 }

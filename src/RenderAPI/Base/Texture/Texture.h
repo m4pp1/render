@@ -20,16 +20,22 @@ public:
         num_Type
     };
 
+    static const UINT Flag_None         = 0x0000;
+    static const UINT Flag_HasSwizzle   = 0x0001;
+    static const UINT Flag_UNORM        = 0x0002;
+
     const std::string& GetName() const { return m_name; }
     const Type& GetType() const { return m_type; }
 
     const UINT GetWidth() const { return m_width; }
     const UINT GetHeight() const { return m_height; }
     const UINT GetMipLevels() const { return m_mipLevels; }
-    const bool HasSwizzle() const { return m_hasSwizzle; }
+    const UINT GetFlags() const { return m_flags; }
+
+    const bool HasSwizzle() const { return m_flags & Flag_HasSwizzle; } // TODO: remove me
 
 protected:
-    Texture(const std::string& name, UINT width, UINT height, UINT mipLevels, Type type, bool hasSwizzle);
+    Texture(const std::string& name, UINT width, UINT height, UINT mipLevels, Type type, UINT flags);
 
     void AddRef();
     ULONG Release();
@@ -40,6 +46,6 @@ private:
     UINT m_width;
     UINT m_height;
     UINT m_mipLevels;
-    bool m_hasSwizzle;
+    UINT m_flags;
     ULONG m_refCount;
 };

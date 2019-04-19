@@ -6,8 +6,71 @@
 #include "DeferredDestroy.h"
 #include "RenderAPI/DeviceOptions.h" // TODO: strictly this is an abstraction fail, Abstraction/ is supposed to be self-contained
 
-#define STB_IMAGE_IMPLEMENTATION // effectively: produce code, not just prototypes
-#include "contrib/stb/stb_image.h"
+#include "contrib/DirectXTex/src/DirectXTex.h" // can we use https://gist.github.com/ousttrue/282897 or something similarly lightweight instead? i don't like this dependency
+namespace Loader
+{
+    #define STB_IMAGE_IMPLEMENTATION // effectively: produce code, not just prototypes
+    #include "contrib/stb/stb_image.h"
+
+    bool is_dds(const char* filename)
+    {
+        const char* dot = strrchr(filename, '.');
+        return (dot && !_stricmp(dot + 1, "dds"));
+    }
+
+    // note: this must use malloc() or the corresponding free() won't work
+    unsigned char* dds_load(char const* filename, int* x, int* y, int* comp, int req_comp, bool& snorm)
+    {
+        size_t len = strlen(filename);
+        wchar_t* wideFilename = new wchar_t[len + 1];
+        mbstowcs_s(NULL, wideFilename, len + 1, filename, len);
+
+        DirectX::ScratchImage scratch;
+        DirectX::TexMetadata meta;
+        HRESULT hr = DirectX::LoadFromDDSFile(wideFilename, 0, &meta, scratch);
+
+        // note: this can actually load multiple mips and can handle image arrays, my proto won't handle that though
+        *x = (int)meta.width;
+        *y = (int)meta.height;
+
+        assert(meta.format == DXGI_FORMAT_R8G8B8A8_SNORM || meta.format == DXGI_FORMAT_R8G8B8A8_UNORM);
+        *comp = STBI_rgb_alpha; // it may not be :P
+
+        switch (meta.format)
+        {
+        case DXGI_FORMAT_R16G16B16A16_SNORM:
+        case DXGI_FORMAT_R8G8B8A8_SNORM:
+        case DXGI_FORMAT_R16G16_SNORM:
+        case DXGI_FORMAT_R8G8_SNORM:
+        case DXGI_FORMAT_R16_SNORM:
+        case DXGI_FORMAT_R8_SNORM:
+        case DXGI_FORMAT_BC4_SNORM:
+        case DXGI_FORMAT_BC5_SNORM:
+            snorm = true;
+        }
+
+        size_t size = scratch.GetPixelsSize();
+        unsigned char* bytes = (unsigned char*)malloc(size);
+        memcpy(bytes, scratch.GetPixels(), size);
+
+        return bytes;
+    }
+
+    unsigned char* load(char const* filename, int* x, int* y, int* comp, int req_comp, bool& snorm)
+    {
+        snorm = false;
+
+        if (is_dds(filename))
+            return dds_load(filename, x, y, comp, req_comp, snorm);
+
+        return stbi_load(filename, x, y, comp, req_comp);
+    }
+
+    void free(void* retval_from_stbi_load)
+    {
+        return stbi_image_free(retval_from_stbi_load);
+    }
+}
 
 void Image::InitFromFile(LogicalDevice* logicalDevice, CommandBuffer* commandBuffer, std::vector<std::string> filenames, VkImageCreateFlags flags, bool allowRead, bool forceLinear, bool generateMips)
 {
@@ -21,14 +84,16 @@ void Image::InitFromFile(LogicalDevice* logicalDevice, CommandBuffer* commandBuf
     VkDeviceSize imageSize;
     bool first = true;
 
-    std::vector<stbi_uc*> pixels;
+    std::vector<unsigned char*> pixels;
+    bool snorm;
     for (std::vector<std::string>::const_iterator iter = filenames.begin(); iter != filenames.end(); ++iter, first = false)
     {
         const char* filename = iter->c_str();
 
         // stbi: load image
+        bool fileSnorm;
         int thisTexWidth, thisTexHeight, thisTexChannels;
-        stbi_uc* thisPixels = stbi_load(filename, &thisTexWidth, &thisTexHeight, &thisTexChannels, STBI_rgb_alpha);
+        unsigned char* thisPixels = load(filename, &thisTexWidth, &thisTexHeight, &thisTexChannels, Loader::STBI_rgb_alpha, fileSnorm);
         assert(thisPixels);
 
         VkDeviceSize thisImageSize = thisTexWidth * thisTexHeight * 4;
@@ -39,32 +104,33 @@ void Image::InitFromFile(LogicalDevice* logicalDevice, CommandBuffer* commandBuf
             texWidth = thisTexWidth;
             texHeight = thisTexHeight;
             texChannels = thisTexChannels;
+            snorm = fileSnorm;
 
             if (generateMips)
                 mipLevels = static_cast<uint32_t>(std::floor(std::log2(std::max(texWidth, texHeight)))) + 1;
         }
         else
-            assert(thisImageSize == imageSize && thisTexWidth == texWidth && thisTexHeight == texHeight && thisTexChannels == texChannels);
+            assert(thisImageSize == imageSize && thisTexWidth == texWidth && thisTexHeight == texHeight && thisTexChannels == texChannels && snorm == fileSnorm);
 
         pixels.push_back(thisPixels);
     }
 
-    stbi_uc* allPixels = pixels[0];
+    unsigned char* allPixels = pixels[0];
 
     if (filenames.size() > 1)
     {
-        allPixels = new stbi_uc[imageSize * pixels.size()];
+        allPixels = new unsigned char[imageSize * pixels.size()];
 
-        stbi_uc* writePtr = allPixels;
-        for (std::vector<stbi_uc*>::const_iterator iter = pixels.begin(); iter != pixels.end(); ++iter)
+        unsigned char* writePtr = allPixels;
+        for (std::vector<unsigned char*>::const_iterator iter = pixels.begin(); iter != pixels.end(); ++iter)
         {
-            stbi_uc* pixels = *iter;
+            unsigned char* pixels = *iter;
 
             memcpy(writePtr, pixels, imageSize);
             writePtr += imageSize;
 
             // stbi: free image
-            stbi_image_free(pixels);
+            Loader::free(pixels);
         }
 
         imageSize *= pixels.size();
@@ -80,14 +146,17 @@ void Image::InitFromFile(LogicalDevice* logicalDevice, CommandBuffer* commandBuf
     if (filenames.size() > 1)
         delete[] allPixels;
     else
-        stbi_image_free(pixels[0]);
+        Loader::free(pixels[0]);
 
     //
-    VkFormat vkFormat = VK_FORMAT_R8G8B8A8_UNORM; // TODO: support some more formats
+    VkFormat vkFormat = snorm ? VK_FORMAT_R8G8B8A8_SNORM : VK_FORMAT_R8G8B8A8_UNORM; // TODO: support some more formats
 
 #ifdef USE_SRGB
     if (!forceLinear)
+    {
+        assert(!snorm);
         vkFormat = VK_FORMAT_R8G8B8A8_SRGB;
+    }
 #endif
 
 	// create vkImage

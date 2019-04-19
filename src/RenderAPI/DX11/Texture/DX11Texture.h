@@ -13,8 +13,8 @@ public:
     ID3D11Resource* m_resource;
     bool m_isBackBuffer;
 
-    DX11Texture(const std::string& name, UINT width, UINT height, UINT mipLevels, const Type type, bool isBackBuffer)
-        :   Texture(name, width, height, mipLevels, type, false)
+    DX11Texture(const std::string& name, UINT width, UINT height, UINT mipLevels, const Type type, UINT flags, bool isBackBuffer)
+        :   Texture(name, width, height, mipLevels, type, flags)
         ,   m_isBackBuffer(isBackBuffer)
     {
     }
@@ -27,11 +27,11 @@ public:
         m_resource->Release();
     }
 
-    static DX11Texture* Create(ID3D11Device* device, const std::string& name, ID3D11Resource* resource, ID3D11ShaderResourceView* view, const UINT width, const UINT height, UINT mipLevels, const Type type)
+    static DX11Texture* Create(ID3D11Device* device, const std::string& name, ID3D11Resource* resource, ID3D11ShaderResourceView* view, const UINT width, const UINT height, UINT mipLevels, const Type type, const UINT flags)
     {
         assert(view || type == Type_Readable);
 
-        DX11Texture* deviceTexture = new DX11Texture(name, width, height, mipLevels, type, false);
+        DX11Texture* deviceTexture = new DX11Texture(name, width, height, mipLevels, type, flags, false);
         deviceTexture->m_resource = resource;
         deviceTexture->m_shaderResourceView = view;
         return deviceTexture;

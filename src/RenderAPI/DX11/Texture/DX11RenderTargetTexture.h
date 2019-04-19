@@ -8,7 +8,7 @@ public:
     DXGI_FORMAT m_format;
 
     DX11RenderTargetTexture(const std::string& name, DXGI_FORMAT format, UINT width, UINT height, const Type type, const bool isBackBuffer)
-        :   DX11Texture(name, width, height, 1, type, isBackBuffer)
+        :   DX11Texture(name, width, height, 1, type, Flag_None, isBackBuffer)
         ,   m_format(format)
     {
 
