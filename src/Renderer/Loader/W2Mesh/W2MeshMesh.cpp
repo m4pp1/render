@@ -367,6 +367,10 @@ bool ReadMesh(const LoadContext& ctx, const CookedData& cookedData, const MeshIn
 
     ctx.resourceParams->ApplyToShaderCodeSetup(vertexSetup, pixelSetup);
 
+    SOMETHING LIKE THIS, FROM AssImpLoader etc
+    for (const ShaderDefine& define : matSetup.m_fragDefines)
+        pixelSetup.AddDefine(define.name.c_str(), define.definition.c_str());
+
     vertexSetup.AddTextureDefines("DIFFUSE_TEXTURE", 0);
     pixelSetup.AddTextureDefines("DIFFUSE_TEXTURE", 0);
 

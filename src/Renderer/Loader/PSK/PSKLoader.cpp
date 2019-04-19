@@ -258,6 +258,9 @@ void ImportPSK(const char* filename, const ResourceParams& params, SceneObject* 
 
     if (mats.size())
     {
+        for (const ShaderDefine& define : matSetup.m_fragDefines)
+            pixelSetup.AddDefine(define.name.c_str(), define.definition.c_str());
+
         vertexSetup.AddTextureDefines("DIFFUSE_TEXTURE", 0);
         pixelSetup.AddTextureDefines ("DIFFUSE_TEXTURE", 0);
 
