@@ -387,7 +387,7 @@ redo:
 #if defined(SKINANDBONES_REF_TEST)
         SceneObject* obj = scene.Import("models\\box.ms3d"); g_cameraZoom = 20.0f;
 #elif defined(TERRAIN_TEST)
-        LandscapeSceneObject* landscapeSceneObject = new LandscapeSceneObject(&device, "0011-emergent-landscapes-blur.jpg", "seamask-blur.tga", waterPostProcess);
+        LandscapeSceneObject* landscapeSceneObject = new LandscapeSceneObject(&device, "0011-emergent-landscapes-blur-reduced.jpg", "seamask-blur-reduced.tga", waterPostProcess);
         ReflectionView reflectionView(&device, lightingConfig);
 
         scene.AddObject(landscapeSceneObject);

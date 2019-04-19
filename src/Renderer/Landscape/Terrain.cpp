@@ -26,7 +26,15 @@
 
 // slooooow!
 //#define LANDSCAPE_NORMAL_MAPS
-//#define DOWNSCALE_TEXTURE // there are several problems here, one is RenderFullScreenShader() doesn't exist so nothing is actually filling the texture. we can't use copytexture for diff sizes
+
+// there are several problems here, one is RenderFullScreenShader() doesn't exist so nothing is actually filling the texture 
+// (recreating it dupes Pass and involves resurrecting FullScreenEffect, which tbh was only ever used for legacy PostProcess,
+// which we now don't need)
+// we can't use copytexture for diff sizes
+// as creating a bunch of code just for this seems excessive, i've instead created -reduced versions of the textures which are passed in from render.cpp
+// i couldn't figure a way to get these as single channel (aside: the blur wouldn't have been reduced by this macro anyway)
+//#define DOWNSCALE_TEXTURE 
+
 //#define MAP_WITHOUT_STAGING // only possible in vulkan
 
 #ifdef DOWNSCALE_TEXTURE
