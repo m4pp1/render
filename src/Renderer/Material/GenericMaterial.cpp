@@ -9,9 +9,13 @@ void GenericMaterialSetup::TextureLoaded(const MaterialTextureSetup& textureSetu
     switch (slotID)
     {
     case MaterialSlotID_Diffuse0:
-    case MaterialSlotID_Normal0:
     case MaterialSlotID_Specular0:
         // no extra setup necessary
+        break;
+
+    case MaterialSlotID_Normal0:
+        if (texture->GetFlags() & Texture::Flag_SNORM)
+            m_fragDefines.push_back(ShaderDefine("NORMAL_TEXTURE_ALREADY_X2BIASED", "1"));
         break;
 
     case MaterialSlotID_DetailNormal0:

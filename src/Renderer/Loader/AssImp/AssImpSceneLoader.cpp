@@ -62,9 +62,10 @@ void RecursiveImport(const char* filename, const ResourceParams& params, const a
         if (AssImpLoaderHack_Get() == AlexWithGarbageDiffuse && !strcmp(materialName, "Alex.FBX-material#0"))
             continue; // first model is a nose without any normals, for some reason. model has a nose elsewhere
 
-        Material* dstMaterial = AssImpLoadMaterial(srcMaterial, materialName, params);
+        ShaderDefineVector fragShaderDefines;
+        Material* dstMaterial = AssImpLoadMaterial(srcMaterial, materialName, params, fragShaderDefines);
 
-        Mesh* dstMesh = AssImpLoadMesh(srcMesh, params, srcMaterial, dstMaterial, srcScene, srcNode);
+        Mesh* dstMesh = AssImpLoadMesh(srcMesh, params, srcMaterial, dstMaterial, fragShaderDefines, srcScene, srcNode);
         MeshSceneObject* meshSceneObject = new MeshSceneObject(dstMesh);
 
         std::string meshName = srcMesh->mName.C_Str();

@@ -4,6 +4,7 @@
 #pragma once
 #include "stdafx.h"
 #include "RenderAPI/Base/Material/MaterialSetup.h"
+#include "RenderAPI/Base/Shader/ShaderCodeSetup.h"
 
 class ConstantBuffer;
 
@@ -55,6 +56,7 @@ struct GenericMaterialSetup : MaterialSetup
 {
     GenericMaterialVertexConstantBufferData m_genericVert;
     GenericMaterialPixelConstantBufferData  m_genericFrag;
+    ShaderDefineVector                      m_fragDefines;
 
     GenericMaterialSetup()
     {

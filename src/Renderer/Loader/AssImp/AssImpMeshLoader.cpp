@@ -39,18 +39,10 @@ void AddMaterialSlotDefinesIfPresent(const char* name, Material* material, Gener
 
         vertexSetup.AddTextureDefines(name, uvChannel);
         pixelSetup.AddTextureDefines(name, uvChannel);
-
-        // TODO: probably move this code to GenericMaterialSetup
-        if (slotId == MaterialSlotID_Normal0)
-        {
-            Texture* texture = material->GetTexture(ShaderType_Frag, slotId);
-            if (texture->GetFlags() & Texture::Flag_SNORM)
-                pixelSetup.AddDefine("NORMAL_TEXTURE_ALREADY_X2BIASED", "1");
-        }
     }
 }
 
-Mesh* AssImpLoadMesh(const struct aiMesh* mesh, const ResourceParams& params, const struct aiMaterial* srcMaterial, Material* material, const struct aiScene* srcScene, const struct aiNode* meshNode)
+Mesh* AssImpLoadMesh(const struct aiMesh* mesh, const ResourceParams& params, const struct aiMaterial* srcMaterial, Material* material, const ShaderDefineVector& fragShaderDefines, const struct aiScene* srcScene, const struct aiNode* meshNode)
 {
     if (AssImpLoaderHack_Get() == ClaraCubeWithDuplicatedVertices)
         const_cast<aiMesh*>(mesh)->mNumVertices = 24; // hack for cube.fbx
@@ -86,6 +78,9 @@ Mesh* AssImpLoadMesh(const struct aiMesh* mesh, const ResourceParams& params, co
     // the return is then refcounted using something easy to automatically release
     ShaderCodeSetup vertexSetup(ShaderType_Vert, "SimpleVertex.hlsl", true);
     ShaderCodeSetup pixelSetup(ShaderType_Frag, "SimplePixel.hlsl", true);
+
+    for (const ShaderDefine& define : fragShaderDefines)
+        pixelSetup.AddDefine(define.name.c_str(), define.definition.c_str());
 
     AddMaterialSlotDefinesIfPresent("DIFFUSE_TEXTURE", material, MaterialSlotID_Diffuse0, mesh, vertexSetup, pixelSetup);
 
