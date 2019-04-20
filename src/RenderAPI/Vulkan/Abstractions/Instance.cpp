@@ -156,7 +156,7 @@ VKAPI_ATTR VkBool32 VKAPI_CALL Instance::DebugCallback(
         Log("%s\n", pCallbackData->pMessage);
         for (size_t i = 0; i < pCallbackData->objectCount; ++i)
         {
-            VkDebugUtilsObjectNameInfoEXT* ext = &pCallbackData->pObjects[i];
+            const VkDebugUtilsObjectNameInfoEXT* ext = &pCallbackData->pObjects[i];
             Log("0x%x: %s\n", ext->objectHandle, ext->pObjectName);
         }
         /* parse fails
@@ -168,8 +168,19 @@ VKAPI_ATTR VkBool32 VKAPI_CALL Instance::DebugCallback(
         }*/
     }
 
-	if (EnableValidationLayers)
+	if (EnableValidationLayers && messageSeverity == VK_DEBUG_UTILS_MESSAGE_SEVERITY_INFO_BIT_EXT)
 	{
+#if 1
+        // horrible hack, vulkan is multiply calling my callback
+        // i can see we're in debug_data.debug_callback_list twice, but idk why
+        // i've just spent about 4 hours trying to build validation and can't face any more
+        static char lastMessage[512] = { 0 };
+        if (lastMessage[0])
+            if (!strcmp(lastMessage, text))
+                return VK_FALSE;
+        strcpy_s(lastMessage, text);
+#endif
+
 		char objType[1024];
 		int globalId, objId;
 		if (sscanf_s(text, "OBJ[0x%x] : CREATE %s object 0x%x", &globalId, objType, (unsigned int)sizeof(objType), &objId) == 3)
@@ -177,7 +188,7 @@ VKAPI_ATTR VkBool32 VKAPI_CALL Instance::DebugCallback(
 			// create
 			ULONG callstackHash = m_callstackResolve.RegisterCurrentCallstack(4);
 
-			VkDebugUtilsObjectNameInfoEXT* obj = pCallbackData->pObjects;
+			const VkDebugUtilsObjectNameInfoEXT* obj = pCallbackData->pObjects;
 			for (uint32_t i = 0; i < pCallbackData->objectCount; ++i, ++obj)
 			{
 				AllocatedObjectKey key(obj);
@@ -192,7 +203,7 @@ VKAPI_ATTR VkBool32 VKAPI_CALL Instance::DebugCallback(
 		else if (sscanf_s(text, "OBJ_STAT Destroy %s obj 0x%x", objType, (unsigned int)sizeof(objType), &objId) == 2)
 		{
 			// destroy
-			VkDebugUtilsObjectNameInfoEXT* obj = pCallbackData->pObjects;
+            const VkDebugUtilsObjectNameInfoEXT* obj = pCallbackData->pObjects;
 			for (uint32_t i = 0; i < pCallbackData->objectCount; ++i, ++obj)
 			{
 				AllocatedObjectKey key(obj);
@@ -206,7 +217,7 @@ VKAPI_ATTR VkBool32 VKAPI_CALL Instance::DebugCallback(
 		else if (sscanf_s(text, "OBJ ERROR : For device 0x%x, DeviceMemory object 0x%x has not been destroyed.", &globalId, &objId) == 2)
 		{
 			// leak (should probably add object name logging too)
-			VkDebugUtilsObjectNameInfoEXT* obj = pCallbackData->pObjects;
+            const VkDebugUtilsObjectNameInfoEXT* obj = pCallbackData->pObjects;
 			for (uint32_t i = 0; i < pCallbackData->objectCount; ++i, ++obj)
 			{
 				AllocatedObjectKey key(obj);

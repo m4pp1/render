@@ -43,7 +43,7 @@ private:
 
 	struct AllocatedObjectKey
 	{
-		AllocatedObjectKey(VkDebugUtilsObjectNameInfoEXT* obj)
+		AllocatedObjectKey(const VkDebugUtilsObjectNameInfoEXT* obj)
 		{
 			objectType = obj->objectType;
 			objectHandle = obj->objectHandle;
