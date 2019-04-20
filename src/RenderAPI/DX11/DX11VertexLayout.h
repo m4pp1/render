@@ -34,6 +34,7 @@ public:
             "COLOR",            // Semantic_Colour
             "BLENDINDICES",     // Semantic_BlendIndices
             "BLENDWEIGHT",      // Semantic_BlendWeight
+            nullptr,            // Semantic_Padding
         };
         assert(ARRAYSIZE(elementNames) == VertexLayoutSetup::num_Semantic);
 
@@ -59,15 +60,19 @@ public:
             const Format& format = formats[iter->m_format];
             assert(iter->m_format < VertexLayoutSetup::num_Format);
             assert(iter->m_semantic < VertexLayoutSetup::num_Semantic);
-            dstElement.SemanticName = elementNames[iter->m_semantic];
-            dstElement.SemanticIndex = iter->m_semanticIndex;
-            dstElement.Format = format.format;
-            dstElement.InputSlot = 0;
-            dstElement.AlignedByteOffset = offset;
-            dstElement.InputSlotClass = D3D11_INPUT_PER_VERTEX_DATA;
-            dstElement.InstanceDataStepRate = 0;
+            if (iter->m_semantic != VertexLayoutSetup::Semantic_Padding)
+            {
+                dstElement.SemanticName = elementNames[iter->m_semantic];
+                dstElement.SemanticIndex = iter->m_semanticIndex;
+                dstElement.Format = format.format;
+                dstElement.InputSlot = 0;
+                dstElement.AlignedByteOffset = offset;
+                dstElement.InputSlotClass = D3D11_INPUT_PER_VERTEX_DATA;
+                dstElement.InstanceDataStepRate = 0;
+
+                dstLayout.push_back(dstElement);
+            }
             offset += format.bytes;
-            dstLayout.push_back(dstElement);
         }
 
         ID3D11InputLayout* inputLayout;

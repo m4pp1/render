@@ -13,7 +13,8 @@ std::vector<VulkanPipelineState*> VulkanPipelineState::s_allPipeline;
 
 // TODO: something with resourceName
 VulkanPipelineState::VulkanPipelineState(ResourceName resourceName, const PipelineStateSetup& pipelineStateSetup)
-    : m_pipelineStateSetup(pipelineStateSetup)
+    : m_name(resourceName)
+    , m_pipelineStateSetup(pipelineStateSetup)
     , m_graphicsPipeline(nullptr)
 {
     s_allPipeline.push_back(this);

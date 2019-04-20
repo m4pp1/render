@@ -32,6 +32,7 @@ namespace Loader
         DirectX::ScratchImage scratch;
         DirectX::TexMetadata meta;
         HRESULT hr = DirectX::LoadFromDDSFile(wideFilename, 0, &meta, scratch);
+        assertm(hr == S_OK, "%s: load failed %08x", filename, hr);
 
         // note: this can actually load multiple mips and can handle image arrays, my proto won't handle that though
         *x = (int)meta.width;
@@ -47,12 +48,16 @@ namespace Loader
             vkFormat = VK_FORMAT_R8G8B8A8_SNORM;
             *numChannels = 4;
             break;
+        case DXGI_FORMAT_BC1_UNORM:
+            vkFormat = VK_FORMAT_BC1_RGBA_UNORM_BLOCK;
+            *numChannels = 1;
+            break;
         case DXGI_FORMAT_BC3_UNORM:
             vkFormat = VK_FORMAT_BC3_UNORM_BLOCK;
             *numChannels = 1;
             break;
         default:
-            assert(false);
+            assertm(false, "%08x: unhandled texture format", meta.format);
         }
 
         size_t size = scratch.GetPixelsSize();
@@ -166,6 +171,9 @@ void Image::InitFromFile(LogicalDevice* logicalDevice, CommandBuffer* commandBuf
         case VK_FORMAT_R8G8B8A8_UNORM:
             vkFormat = VK_FORMAT_R8G8B8A8_SRGB;
             break;
+        case VK_FORMAT_BC1_RGBA_UNORM_BLOCK:
+            vkFormat = VK_FORMAT_BC1_RGBA_SRGB_BLOCK;
+            break;
         case VK_FORMAT_BC3_UNORM_BLOCK:
             vkFormat = VK_FORMAT_BC3_SRGB_BLOCK;
             break;
@@ -213,13 +221,12 @@ void Image::InitFromFile(LogicalDevice* logicalDevice, CommandBuffer* commandBuf
 			&region);
 	}
 
-    bool canGenerateMips = true;
+    bool canGenerateMips = false; // The format features of dstImage must contain VK_FORMAT_FEATURE_BLIT_DST_BIT. 
     switch (vkFormat)
     {
-    case VK_FORMAT_BC3_SRGB_BLOCK:
-    case VK_FORMAT_BC3_UNORM_BLOCK:
-        // The format features of dstImage must contain VK_FORMAT_FEATURE_BLIT_DST_BIT. 
-        canGenerateMips = false;
+    case VK_FORMAT_R8G8B8A8_UNORM:
+    case VK_FORMAT_R8G8B8A8_SRGB:
+        canGenerateMips = true;
         break;
     }
 

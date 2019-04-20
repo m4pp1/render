@@ -187,6 +187,19 @@ more
   and would then apply to all loaders (AssImp, PSK, W2Mesh)
 - why is code in 'lastMessage' code in instance.cpp necessary to workaround double messages in new sdk
 - fix TRANSITION_LAYERS_INDIVIDUALLY properly
+TODO:
+- "TODO: yes, lifetime problems :P"
+- MAT_TODO: probably need to get GenericMaterialSetup::m_fragDefines out
+  this is problematic because material lookup is deferred
+  possibly we need to cache that data in the material? (doesn't sound good)
+- ProcessIMaterial() is missing several fragData inits
+- ProcessBitmapTexture() is mad; it writes out a dds then loads it
+  we should have a 'load from memory' method, though it would probably
+  need some hinting, as without a filename, you can't tell the extension (is dds)
+- #include "RenderAPI/Base/Texture/Texture.h" // MAT_TODO: remove me once x2bias resolve
+
+
+
 
 landscape
 - WaterReflectionPixel: fix completely

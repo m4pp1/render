@@ -14,6 +14,7 @@ public:
         Semantic_Colour,
         Semantic_BlendIndices,
         Semantic_BlendWeight,
+        Semantic_Padding,           // workaround for vulkan's pedantry that all vertex attributes are consumed. these count to padding, but should be skipped
         num_Semantic
     };
 

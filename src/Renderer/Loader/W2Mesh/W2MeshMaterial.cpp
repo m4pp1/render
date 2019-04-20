@@ -1,6 +1,7 @@
 #include "stdafx.h"
 #include "Renderer/Loader/W2Mesh/W2MeshMaterial.h"
 #include "Renderer/Loader/W2Mesh/W2MeshLoader.h"
+#include "Renderer/Material/GenericMaterial.h"
 
 #include "RenderAPI/Core/Manager/MaterialManager.h"
 #include "RenderAPI/Core/Manager/TextureManager.h"
@@ -12,9 +13,8 @@
 #include "System/Log.h"
 
 //
-void ProcessTexture(const LoadContext& ctx, Material* material, char* type, char* textureName)
+void ProcessTexture(const LoadContext& ctx, GenericMaterialSetup& materialSetup, char* type, char* textureName)
 {
-#if 0 // MAT_TODO: lets fix assimp first
 	std::string filename = textureName;
 
     // strip path
@@ -43,58 +43,59 @@ void ProcessTexture(const LoadContext& ctx, Material* material, char* type, char
     }
 
     // build
-    MaterialTextureSetup textureSetup;
-    textureSetup.Init(filename);
+    GenericMaterialSlotID slotId = num_MaterialSlotID;
+    if (!strcmp(type, "Diffuse"))
+        slotId = MaterialSlotID_Diffuse0;
+    else if (!strcmp(type, "Normal"))
+        slotId = MaterialSlotID_Normal0;
+    else if (!strcmp(type, "DetailNormal"))
+        slotId = MaterialSlotID_DetailNormal0;
+    else if (!strcmp(type, "DetailNormal1"))
+        slotId = MaterialSlotID_DetailNormal1;
+    else if (!strcmp(type, "DetailNormal2"))
+        slotId = MaterialSlotID_DetailNormal2;
+    else if (!strcmp(type, "SpecularTexture"))
+        slotId = MaterialSlotID_Specular0;
 
     // apply if necessary
-    if (!strcmp(type, "Diffuse"))
+    if (slotId != num_MaterialSlotID)
     {
-        material->SetMaterialSlotData(MaterialSlotID_Diffuse0, textureSetup);
-    }
-    else if (!strcmp(type, "Normal"))
-    {
-        material->SetMaterialSlotData(MaterialSlotID_Normal0, textureSetup);
-    }
-    else if (!strcmp(type, "DetailNormal"))
-    {
-        material->SetMaterialSlotData(MaterialSlotID_DetailNormal0, textureSetup);
-    }
-    else if (!strcmp(type, "DetailNormal1"))
-    {
-        material->SetMaterialSlotData(MaterialSlotID_DetailNormal1, textureSetup);
-    }
-    else if (!strcmp(type, "DetailNormal2"))
-    {
-        material->SetMaterialSlotData(MaterialSlotID_DetailNormal2, textureSetup);
-    }
-    else if (!strcmp(type, "SpecularTexture"))
-    {
-        material->SetMaterialSlotData(MaterialSlotID_Specular0, textureSetup);
-    }
+        MaterialTextureSetup textureSetup(slotId);
 
-    if (xbm)
-        TextureManager::Free(xbm);
-#endif
+        if (xbm)
+        {
+            textureSetup.m_name = filename;
+            textureSetup.m_existingTexture = xbm; // TODO: lifetime problems?
+        }
+        else
+        {
+            textureSetup.Init(filename);
+        }
+
+        materialSetup.SetTexture(ShaderType_Frag, textureSetup);
+    }
+    
+    // TODO: yes, lifetime problems :P
+    //if (xbm)
+    //    TextureManager::Free(xbm);
 }
 
 // video::SMaterial CW3ENTMeshFileLoader::ReadIMaterialProperty(io::IReadFile* file)
 Material* ProcessIMaterial(const LoadContext& ctx, int materialIndex)
 {
-#if 0 // MAT_TODO: lets fix assimp first
 	char suffix[8];
     sprintf_s(suffix, "#%d", materialIndex);
 
-    MaterialSetup matSetup;
+    GenericMaterialSetup matSetup;
     matSetup.m_name = ctx.filename;
     matSetup.m_name.append(suffix);
-    matSetup.m_cullMode = /*CullMode_Front;*/CullMode_None;
 
-    Material* material = MaterialManager::Alloc(matSetup);
-    Material::PixelConstantBufferData* pixelData = material->GetPixelConstantBufferCache();
+    GenericMaterialVertexConstantBufferData& vertData = matSetup.m_genericVert;
+    GenericMaterialPixelConstantBufferData& fragData = matSetup.m_genericFrag;
 
-    pixelData->m_matAmbientColour = DirectX::XMFLOAT4(1, 1, 1, 1);
-    pixelData->m_matDiffuseColour = DirectX::XMFLOAT4(1, 1, 1, 1);
-    pixelData->m_matSpecularColourShininess = DirectX::XMFLOAT4(1, 1, 1, 100.0f);
+    fragData.m_matAmbientColour = DirectX::XMFLOAT4(1, 1, 1, 1);
+    fragData.m_matDiffuseColour = DirectX::XMFLOAT4(1, 1, 1, 1);
+    fragData.m_matSpecularColourShininess = DirectX::XMFLOAT4(1, 1, 1, 100.0f);
 
     Log("IMaterial\n");
 
@@ -128,7 +129,7 @@ Material* ProcessIMaterial(const LoadContext& ctx, int materialIndex)
             assert(texID < ctx.nameTable.files.size());
 
             char* filename = ctx.nameTable.files[texID];
-            ProcessTexture(ctx, material, chan, filename);
+            ProcessTexture(ctx, matSetup, chan, filename);
 
             Log("- %s: %s\n", chan, filename);
         }
@@ -140,13 +141,13 @@ Material* ProcessIMaterial(const LoadContext& ctx, int materialIndex)
             Log("- %s: %.02f\n", chan, value);
 
             if (!strcmp(chan, "DetailPower"))
-                pixelData->m_detailPower = value;
+                fragData.m_detailPower = value;
             else if (!strcmp(chan, "DetailRange"))
-                pixelData->m_detailRange = value;
+                fragData.m_detailRange = value;
             else if (!strcmp(chan, "RSpecScale"))
             {
                 if (value != 0)
-                    pixelData->m_matSpecularColourShininess.w = (1.0f / value) * 20.0f; // magic nubmers :(
+                    fragData.m_matSpecularColourShininess.w = (1.0f / value) * 20.0f; // magic nubmers :(
                 // else .. something
             }
         }
@@ -173,9 +174,9 @@ Material* ProcessIMaterial(const LoadContext& ctx, int materialIndex)
 
             if (!strcmp(chan, "SpecularColor"))
             {
-                pixelData->m_matSpecularColourShininess.x = frgba[0];
-                pixelData->m_matSpecularColourShininess.y = frgba[1];
-                pixelData->m_matSpecularColourShininess.z = frgba[2];
+                fragData.m_matSpecularColourShininess.x = frgba[0];
+                fragData.m_matSpecularColourShininess.y = frgba[1];
+                fragData.m_matSpecularColourShininess.z = frgba[2];
             }
 
         }
@@ -196,18 +197,18 @@ Material* ProcessIMaterial(const LoadContext& ctx, int materialIndex)
 
             if (!strcmp(chan, "DetailTile"))
             {
-                pixelData->m_detailTile0[0] = xyzw[0];
-                pixelData->m_detailTile0[1] = xyzw[1];
+                fragData.m_detailTile0[0] = xyzw[0];
+                fragData.m_detailTile0[1] = xyzw[1];
             }
             else if (!strcmp(chan, "DetailTile1"))
             {
-                pixelData->m_detailTile1[0] = xyzw[0];
-                pixelData->m_detailTile1[1] = xyzw[1];
+                fragData.m_detailTile1[0] = xyzw[0];
+                fragData.m_detailTile1[1] = xyzw[1];
             }
             else if (!strcmp(chan, "DetailTile2"))
             {
-                pixelData->m_detailTile2[0] = xyzw[0];
-                pixelData->m_detailTile2[1] = xyzw[1];
+                fragData.m_detailTile2[0] = xyzw[0];
+                fragData.m_detailTile2[1] = xyzw[1];
             }
         }
         else
@@ -218,12 +219,7 @@ Material* ProcessIMaterial(const LoadContext& ctx, int materialIndex)
         fseek(ctx.fin, back + propHeader.size, SEEK_SET);
     }
 
-    material->UpdateConstantBufferDataFromCache();
-
-    return material;
-#else
-	return NULL;
-#endif
+    return MaterialManager::Alloc(matSetup); // MAT_TODO: probably need to get GenericMaterialSetup::m_fragDefines out
 }
 
 // video::SMaterial CW3ENTMeshFileLoader::W3_CMaterialInstance(io::IReadFile* file, W3_DataInfos infos)

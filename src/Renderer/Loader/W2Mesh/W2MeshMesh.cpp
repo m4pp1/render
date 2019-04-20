@@ -2,6 +2,7 @@
 #include "Renderer/Loader/W2Mesh/W2MeshMesh.h"
 #include "Renderer/Loader/W2Mesh/W2MeshLoader.h"
 #include "Renderer/SceneObject/MeshSceneObject.h"
+#include "Renderer/Material/GenericMaterial.h"
 #include "System/FileSystem.h"
 
 #include "RenderAPI/Core/Manager/MaterialManager.h"
@@ -9,6 +10,8 @@
 #include "RenderAPI/Base/Shader/ShaderCode.h"
 #include "RenderAPI/Base/Buffer/VertexLayout.h"
 #include "RenderAPI/Base/Buffer/VertexLayoutSetup.h"
+#include "RenderAPI/Base/State/PipelineState.h"
+#include "RenderAPI/Base/Texture/Texture.h" // MAT_TODO: remove me once x2bias resolve
 #include "RenderAPI/Device.h"
 #include "Renderer/Mesh/Mesh.h"
 #include "Renderer/SceneObject/MeshSceneObject.h"
@@ -244,7 +247,6 @@ void ProcessChunks(const LoadContext& ctx, std::vector<MeshInfo>& meshInfoArray)
 // bool CW3ENTMeshFileLoader::W3_ReadBuffer(io::IReadFile* file, SBufferInfos bufferInfos, SMeshInfos meshInfos)
 bool ReadMesh(const LoadContext& ctx, const CookedData& cookedData, const MeshInfo& meshInfo, const std::vector<Material*> materials)
 {
-#if 0 // MAT_TODO: lets fix assimp first
 	RenderChunk bufferInfo;
     u32 firstVertexOffset = 0;
     u32 firstIndexOffset = 0;
@@ -367,44 +369,47 @@ bool ReadMesh(const LoadContext& ctx, const CookedData& cookedData, const MeshIn
 
     ctx.resourceParams->ApplyToShaderCodeSetup(vertexSetup, pixelSetup);
 
-    SOMETHING LIKE THIS, FROM AssImpLoader etc
-    for (const ShaderDefine& define : matSetup.m_fragDefines)
-        pixelSetup.AddDefine(define.name.c_str(), define.definition.c_str());
+    //MAT_TODO:SOMETHING LIKE THIS, FROM AssImpLoader etc
+    //MAT_TODO:for (const ShaderDefine& define : matSetup.m_fragDefines)
+    //MAT_TODO:    pixelSetup.AddDefine(define.name.c_str(), define.definition.c_str());
 
-    vertexSetup.AddTextureDefines("DIFFUSE_TEXTURE", 0);
-    pixelSetup.AddTextureDefines("DIFFUSE_TEXTURE", 0);
+    if (material->HasMaterialSlot(ShaderType_Frag, MaterialSlotID_Diffuse0))
+    {
+        vertexSetup.AddTextureDefines("DIFFUSE_TEXTURE", 0);
+        pixelSetup.AddTextureDefines("DIFFUSE_TEXTURE", 0);
+    }
 
     vertexSetup.AddDefine("UNSIGNED_NORMAL_ETC", "1");
 
-    const MaterialSlotData* normalSlotData = material->GetMaterialSlotData(MaterialSlotID_Normal0);
-    if (normalSlotData)
+    if (material->HasMaterialSlot(ShaderType_Frag, MaterialSlotID_Normal0))
     {
+        const Texture* normalTexture = material->GetTexture(ShaderType_Frag, MaterialSlotID_Normal0);
         vertexSetup.AddTextureDefines("NORMAL_TEXTURE", 0);
         pixelSetup.AddTextureDefines ("NORMAL_TEXTURE", 0);
 
-        if (normalSlotData->m_isX2Bias)
+        if (normalTexture->GetFlags())
             pixelSetup.AddDefine("NORMAL_TEXTURE_ALREADY_X2BIASED", "1");
     }
 
-    if (material->GetMaterialSlotData(MaterialSlotID_DetailNormal0))
+    if (material->HasMaterialSlot(ShaderType_Frag, MaterialSlotID_DetailNormal0))
     {
         vertexSetup.AddTextureDefines("DETAIL_NORMAL_TEXTURE_0", 0);
         pixelSetup.AddTextureDefines ("DETAIL_NORMAL_TEXTURE_0", 0);
     }
 
-    if (material->GetMaterialSlotData(MaterialSlotID_DetailNormal1))
+    if (material->HasMaterialSlot(ShaderType_Frag, MaterialSlotID_DetailNormal1))
     {
         vertexSetup.AddTextureDefines("DETAIL_NORMAL_TEXTURE_1", 0);
         pixelSetup.AddTextureDefines ("DETAIL_NORMAL_TEXTURE_1", 0);
     }
 
-    if (material->GetMaterialSlotData(MaterialSlotID_DetailNormal2))
+    if (material->HasMaterialSlot(ShaderType_Frag, MaterialSlotID_DetailNormal2))
     {
         vertexSetup.AddTextureDefines("DETAIL_NORMAL_TEXTURE_2", 0);
         pixelSetup.AddTextureDefines ("DETAIL_NORMAL_TEXTURE_2", 0);
     }
 
-    if (material->GetMaterialSlotData(MaterialSlotID_Specular0))
+    if (material->HasMaterialSlot(ShaderType_Frag, MaterialSlotID_Specular0))
     {
         vertexSetup.AddTextureDefines("SPECULAR_TEXTURE", 0);
         pixelSetup.AddTextureDefines ("SPECULAR_TEXTURE", 0);
@@ -424,8 +429,8 @@ bool ReadMesh(const LoadContext& ctx, const CookedData& cookedData, const MeshIn
     vertexSetup.AddDefine("HAS_TANGENTS", "1");
     pixelSetup.AddDefine("HAS_TANGENTS_AND_BINORMALS", "1");
 
-    std::unique_ptr<ShaderCode> vertexShaderCode = std::unique_ptr<ShaderCode>(device->Compile(vertexSetup));
-    std::unique_ptr<ShaderCode> pixelShaderCode = std::unique_ptr<ShaderCode>(device->Compile(pixelSetup));
+    std::shared_ptr<ShaderCode> vertexShaderCode = std::shared_ptr<ShaderCode>(device->Compile(vertexSetup));
+    std::shared_ptr<ShaderCode> pixelShaderCode = std::shared_ptr<ShaderCode>(device->Compile(pixelSetup));
 
     VertexShader* vertexShader = device->CreateVertexShader(vertexShaderCode.get());
     PixelShader* pixelShader = device->CreatePixelShader(pixelShaderCode.get());
@@ -434,9 +439,30 @@ bool ReadMesh(const LoadContext& ctx, const CookedData& cookedData, const MeshIn
     layoutSetup.Add(VertexLayoutSetup::Semantic_Position, 0, VertexLayoutSetup::Format_Float3);
     layoutSetup.Add(VertexLayoutSetup::Semantic_Normal,   0, VertexLayoutSetup::Format_XYZ10W2);        // MAT_TODO: may break on vulkan, see VK_FORMAT_A2R10G10B10_UNORM_PACK32
     layoutSetup.Add(VertexLayoutSetup::Semantic_Tangent,  0, VertexLayoutSetup::Format_XYZ10W2);
-    layoutSetup.Add(VertexLayoutSetup::Semantic_TexCoord, 0, VertexLayoutSetup::Format_Float2);
+    
+    std::vector<unsigned int> uvChannels;
+    for(int i = 0; i < num_MaterialSlotID; ++i)
+    {
+        if (material->HasMaterialSlot(ShaderType_Frag, i))
+        {
+            unsigned int uvChannel;
+            bool ok = material->GetUVChannelForMaterialSlotID(ShaderType_Frag, i, uvChannel);
+            assert(ok);
 
-    std::unique_ptr<VertexLayout> layout = std::unique_ptr<VertexLayout>(device->CreateLayout(layoutSetup, vertexShaderCode.get()));
+            if (std::find(uvChannels.begin(), uvChannels.end(), uvChannel) == uvChannels.end())
+                uvChannels.push_back(uvChannel);
+        }
+    }
+
+    assert(uvChannels.size() < 2);
+
+    for(unsigned int uvChannel : uvChannels)
+        layoutSetup.Add(VertexLayoutSetup::Semantic_TexCoord, uvChannel, VertexLayoutSetup::Format_Float2);
+
+    if (uvChannels.size() == 0)
+        layoutSetup.Add(VertexLayoutSetup::Semantic_Padding, 0, VertexLayoutSetup::Format_Float2);
+
+    std::shared_ptr<VertexLayout> layout = std::shared_ptr<VertexLayout>(device->CreateLayout(layoutSetup, vertexShaderCode.get()));
 
     size_t structSize = layout->GetStructSize();
     assert(structSize == sizeof(Vertex));
@@ -458,6 +484,16 @@ bool ReadMesh(const LoadContext& ctx, const CookedData& cookedData, const MeshIn
         }
     }
 
+    PipelineStateSetup pipelineStateSetup(
+        vertexShaderCode,
+        pixelShaderCode,
+        layout,
+        DeviceTopology_TriList);
+    pipelineStateSetup.m_rasterization.m_cullMode = CullMode_None;
+
+    std::string pipelineName = materialName + "-pipeline";
+    PipelineState* pipelineState = device->CreatePipelineState(ResourceName(pipelineName.c_str()), pipelineStateSetup);
+
 #ifdef MESH_DEBUG
     MeshDebugData debugData;
     debugData.m_layout = layoutSetup;
@@ -466,11 +502,10 @@ bool ReadMesh(const LoadContext& ctx, const CookedData& cookedData, const MeshIn
 #endif
 
     Mesh* mesh = new Mesh(
+        pipelineState,
         vertexBuffer,
         indexBuffer,
         numIndices,
-        vertexShader,
-        pixelShader,
         NULL,
         material,
         bounds,
@@ -487,9 +522,6 @@ bool ReadMesh(const LoadContext& ctx, const CookedData& cookedData, const MeshIn
     fclose(bufferFin);
 
     return true;
-#else
-	return false;
-#endif
 }
 
 // void CW3ENTMeshFileLoader::ReadMaterialsProperty(io::IReadFile* file)

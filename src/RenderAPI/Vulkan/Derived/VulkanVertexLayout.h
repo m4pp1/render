@@ -60,19 +60,24 @@ public:
         {
             const VertexLayoutSetup::Element& inElement = *iter;
             const Format& format = formatLUT[inElement.m_format];
-            const Location& location = locationLUT[inElement.m_semantic];
 
-            VkVertexInputAttributeDescription outAttribute;
+            if (inElement.m_semantic != VertexLayoutSetup::Semantic_Padding)
+            {
+                const Location& location = locationLUT[inElement.m_semantic];
 
-            outAttribute.binding = 0; 
+                VkVertexInputAttributeDescription outAttribute;
 
-            outAttribute.location = location.base + inElement.m_semanticIndex;
-            assert(inElement.m_semanticIndex < location.max);
+                outAttribute.binding = 0;
 
-            outAttribute.format = format.format;
-            outAttribute.offset = offset;
-            
-            m_inputAttributeDescriptions.push_back(outAttribute);
+                outAttribute.location = location.base + inElement.m_semanticIndex;
+                assert(inElement.m_semanticIndex < location.max);
+
+                outAttribute.format = format.format;
+                outAttribute.offset = offset;
+
+                m_inputAttributeDescriptions.push_back(outAttribute);
+            }
+
             offset += format.bytes;
         }
 

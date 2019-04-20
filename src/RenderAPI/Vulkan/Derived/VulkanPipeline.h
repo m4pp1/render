@@ -59,6 +59,7 @@ private:
 
     void DestroyPipeline();
 
+    ResourceName m_name;
     PipelineStateSetup m_pipelineStateSetup;
     VkPipeline m_graphicsPipeline;
 
