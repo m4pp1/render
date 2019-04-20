@@ -40,7 +40,7 @@ public:
     const std::vector<SwapIndexData>& GetSwapIndexData() const { return m_swapIndexData; }
 
 private:
-	void InitSyncObjects();
+	void InitSyncObjects(LogicalDevice* logicalDevice);
 	void DoneSyncObjects();
 
 private:

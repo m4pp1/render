@@ -8,6 +8,9 @@
 
 static const int MaxFramesInFlight = 2;
 
+// purely for flow debugging, this will break things
+//#define DEBUG_SKIP_COPY
+
 SwapChain::SwapChain()
 	: m_vkPhysicalDevice(nullptr)
 	, m_logicalDevice(nullptr)
@@ -24,7 +27,7 @@ void SwapChain::Init(VkPhysicalDevice physicalDevice, LogicalDevice* logicalDevi
     m_windowSurface = windowSurface;
     m_inFlightFrame = 0;
 
-    InitSyncObjects();
+    InitSyncObjects(logicalDevice);
 }
 
 void SwapChain::Done()
@@ -63,6 +66,8 @@ VkResult SwapChain::Submit(uint32_t imageIndex)
     VkSemaphore renderFinishedSemaphore = inFlightData.m_vkRenderFinishedSemaphore;
 
     // queue the copy command buffer
+#ifdef DEBUG_SKIP_COPY
+#else
     {
         VkSubmitInfo submitInfo = {};
         submitInfo.sType = VK_STRUCTURE_TYPE_SUBMIT_INFO;
@@ -86,6 +91,7 @@ VkResult SwapChain::Submit(uint32_t imageIndex)
         // submit without fence signal
         m_logicalDevice->GetQueue()->Submit(submitInfo);
     }
+#endif
 
     // queue the main command buffer
     {
@@ -93,8 +99,13 @@ VkResult SwapChain::Submit(uint32_t imageIndex)
         submitInfo.sType = VK_STRUCTURE_TYPE_SUBMIT_INFO;
 
         // pre: wait for copyCompletedSemaphore
+#ifdef DEBUG_SKIP_COPY
+        VkSemaphore waitSemaphores[] = { imageAvailableSemaphore };
+        VkPipelineStageFlags waitStages[] = { VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT };
+#else
         VkSemaphore waitSemaphores[] = { copyCompletedSemaphore };
         VkPipelineStageFlags waitStages[] = { VK_PIPELINE_STAGE_ALL_COMMANDS_BIT }; // we just want to wait for the semaphore. is this valid?
+#endif
         submitInfo.waitSemaphoreCount = 1;
         submitInfo.pWaitSemaphores = waitSemaphores;
         submitInfo.pWaitDstStageMask = waitStages;
@@ -206,7 +217,7 @@ void SwapChain::DoneSwapChain()
 // - return image to swap chain for presentation
 // all commands are async, so we need semaphores to control the flow
 
-void SwapChain::InitSyncObjects()
+void SwapChain::InitSyncObjects(LogicalDevice* logicalDevice)
 {
 	VkSemaphoreCreateInfo semaphoreInfo = {};
 	semaphoreInfo.sType = VK_STRUCTURE_TYPE_SEMAPHORE_CREATE_INFO;
@@ -220,12 +231,24 @@ void SwapChain::InitSyncObjects()
 	for (int i = 0; i < MaxFramesInFlight; ++i)
 	{
         InFlightData& inFlightData = m_inFlightData[i];
+        char name[256];
 
+        sprintf_s(name, "sema-imageAvailable%d", i);
 		VK_CHECK(vkCreateSemaphore(m_logicalDevice->GetDevice(), &semaphoreInfo, nullptr, &inFlightData.m_vkImageAvailableSemaphore));
+        logicalDevice->SetObjectName(VK_DEBUG_REPORT_OBJECT_TYPE_SEMAPHORE_EXT,  (uint64_t)inFlightData.m_vkImageAvailableSemaphore, name);
+
+        sprintf_s(name, "sema-copyCompleted%d", i);
         VK_CHECK(vkCreateSemaphore(m_logicalDevice->GetDevice(), &semaphoreInfo, nullptr, &inFlightData.m_vkCopyCompletedSemaphore));
-		VK_CHECK(vkCreateSemaphore(m_logicalDevice->GetDevice(), &semaphoreInfo, nullptr, &inFlightData.m_vkRenderFinishedSemaphore));
-		VK_CHECK(vkCreateFence(m_logicalDevice->GetDevice(), &fenceInfo, nullptr, &inFlightData.m_vkFence));
-	}
+        logicalDevice->SetObjectName(VK_DEBUG_REPORT_OBJECT_TYPE_SEMAPHORE_EXT,  (uint64_t)inFlightData.m_vkCopyCompletedSemaphore, name);
+
+        sprintf_s(name, "sema-renderFinished%d", i);
+        VK_CHECK(vkCreateSemaphore(m_logicalDevice->GetDevice(), &semaphoreInfo, nullptr, &inFlightData.m_vkRenderFinishedSemaphore));
+        logicalDevice->SetObjectName(VK_DEBUG_REPORT_OBJECT_TYPE_SEMAPHORE_EXT,  (uint64_t)inFlightData.m_vkRenderFinishedSemaphore, name);
+
+        sprintf_s(name, "fence%d", i);
+        VK_CHECK(vkCreateFence(m_logicalDevice->GetDevice(), &fenceInfo, nullptr, &inFlightData.m_vkFence));
+        logicalDevice->SetObjectName(VK_DEBUG_REPORT_OBJECT_TYPE_FENCE_EXT, (uint64_t)inFlightData.m_vkFence, name);
+    }
 }
 
 void SwapChain::DoneSyncObjects()

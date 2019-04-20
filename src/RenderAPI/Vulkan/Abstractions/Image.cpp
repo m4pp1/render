@@ -6,6 +6,10 @@
 #include "DeferredDestroy.h"
 #include "RenderAPI/DeviceOptions.h" // TODO: strictly this is an abstraction fail, Abstraction/ is supposed to be self-contained
 
+// TODO: don't understand why this is necessary, but without it renderdoc reports not all the mips have been transitioned for all layers
+// for now, i'm happy the error has gone :P
+#define TRANSITION_LAYERS_INDIVIDUALLY
+
 #include "contrib/DirectXTex/src/DirectXTex.h" // can we use https://gist.github.com/ousttrue/282897 or something similarly lightweight instead? i don't like this dependency
 namespace Loader
 {
@@ -452,53 +456,88 @@ void Image::GenerateMipMaps(Queue* queue, CommandBuffer* commandBuffer)
     barrier.subresourceRange.layerCount = m_layers;
     barrier.subresourceRange.levelCount = 1;
 
-    int32_t mipWidth = m_width;
-    int32_t mipHeight = m_height;
-
-    // start from first sub-mip
-    for (uint32_t i = 1; i < m_mipLevels; i++)
+#ifdef TRANSITION_LAYERS_INDIVIDUALLY
+    for (uint32_t layer = 0; layer < m_layers; ++layer)
     {
-        // wait for previous mip level to be filled (by initial vkCmdCopyBufferToImage(), or by previous blit command)
-        // and transition it from TRANSFER_DST to TRANSFER_SRC
-        barrier.subresourceRange.baseMipLevel = i - 1;
+        barrier.subresourceRange.baseArrayLayer = layer;
+        barrier.subresourceRange.layerCount = 1;
+#endif
+
+        int32_t mipWidth = m_width;
+        int32_t mipHeight = m_height;
+
+        // start from first sub-mip
+        for (uint32_t i = 1; i < m_mipLevels; i++)
+        {
+            // wait for previous mip level to be filled (by initial vkCmdCopyBufferToImage(), or by previous blit command)
+            // and transition it from TRANSFER_DST to TRANSFER_SRC
+            barrier.subresourceRange.baseMipLevel = i - 1;
+            barrier.oldLayout = VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL;
+            barrier.newLayout = VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL;
+            barrier.srcAccessMask = VK_ACCESS_TRANSFER_WRITE_BIT;
+            barrier.dstAccessMask = VK_ACCESS_TRANSFER_READ_BIT;
+
+            vkCmdPipelineBarrier(vkCommandBuffer,
+                VK_PIPELINE_STAGE_TRANSFER_BIT, VK_PIPELINE_STAGE_TRANSFER_BIT, 0,
+                0, nullptr,
+                0, nullptr,
+                1, &barrier);
+
+            // prepare blit from previous level to current level
+            VkImageBlit blit = {};
+
+            blit.srcOffsets[0] = { 0, 0, 0 };
+            blit.srcOffsets[1] = { mipWidth, mipHeight, 1 };
+            blit.srcSubresource.aspectMask = VK_IMAGE_ASPECT_COLOR_BIT;
+            blit.srcSubresource.mipLevel = i - 1;
+#ifdef TRANSITION_LAYERS_INDIVIDUALLY
+            blit.srcSubresource.baseArrayLayer = layer;
+            blit.srcSubresource.layerCount = 1;
+#else
+            blit.srcSubresource.baseArrayLayer = 0;
+            blit.srcSubresource.layerCount = m_layers;
+#endif
+
+            blit.dstOffsets[0] = { 0, 0, 0 };
+            blit.dstOffsets[1] = { mipWidth > 1 ? mipWidth / 2 : 1, mipHeight > 1 ? mipHeight / 2 : 1, 1 };
+            blit.dstSubresource.aspectMask = VK_IMAGE_ASPECT_COLOR_BIT;
+            blit.dstSubresource.mipLevel = i;
+#ifdef TRANSITION_LAYERS_INDIVIDUALLY
+            blit.dstSubresource.baseArrayLayer = layer;
+            blit.dstSubresource.layerCount = 1;
+#else
+            blit.dstSubresource.baseArrayLayer = 0;
+            blit.dstSubresource.layerCount = m_layers;
+#endif
+
+            vkCmdBlitImage(vkCommandBuffer,
+                m_vkImage, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL,
+                m_vkImage, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
+                1, &blit,
+                VK_FILTER_LINEAR);
+
+            // transition previous mip level from TRANSFER_SRC to SAHDER_READ_ONLY (now we're done with it)
+            barrier.oldLayout = VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL;
+            barrier.newLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
+            barrier.srcAccessMask = VK_ACCESS_TRANSFER_READ_BIT;
+            barrier.dstAccessMask = VK_ACCESS_SHADER_READ_BIT;
+
+            vkCmdPipelineBarrier(vkCommandBuffer,
+                VK_PIPELINE_STAGE_TRANSFER_BIT, VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT, 0,
+                0, nullptr,
+                0, nullptr,
+                1, &barrier);
+
+            // indepdendently reduce dimensions
+            if (mipWidth > 1) mipWidth /= 2;
+            if (mipHeight > 1) mipHeight /= 2;
+        }
+
+        // transition the final mip level to SHADER_READ_ONLY
+        barrier.subresourceRange.baseMipLevel = m_mipLevels - 1;
         barrier.oldLayout = VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL;
-        barrier.newLayout = VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL;
-        barrier.srcAccessMask = VK_ACCESS_TRANSFER_WRITE_BIT;
-        barrier.dstAccessMask = VK_ACCESS_TRANSFER_READ_BIT;
-
-        vkCmdPipelineBarrier(vkCommandBuffer,
-            VK_PIPELINE_STAGE_TRANSFER_BIT, VK_PIPELINE_STAGE_TRANSFER_BIT, 0,
-            0, nullptr,
-            0, nullptr,
-            1, &barrier);
-
-        // prepare blit from previous level to current level
-        VkImageBlit blit = {};
-
-        blit.srcOffsets[0] = { 0, 0, 0 };
-        blit.srcOffsets[1] = { mipWidth, mipHeight, 1 };
-        blit.srcSubresource.aspectMask = VK_IMAGE_ASPECT_COLOR_BIT;
-        blit.srcSubresource.mipLevel = i - 1;
-        blit.srcSubresource.baseArrayLayer = 0;
-        blit.srcSubresource.layerCount = m_layers;
-
-        blit.dstOffsets[0] = { 0, 0, 0 };
-        blit.dstOffsets[1] = { mipWidth > 1 ? mipWidth / 2 : 1, mipHeight > 1 ? mipHeight / 2 : 1, 1 };
-        blit.dstSubresource.aspectMask = VK_IMAGE_ASPECT_COLOR_BIT;
-        blit.dstSubresource.mipLevel = i;
-        blit.dstSubresource.baseArrayLayer = 0;
-        blit.dstSubresource.layerCount = m_layers;
-
-        vkCmdBlitImage(vkCommandBuffer,
-            m_vkImage, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL,
-            m_vkImage, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
-            1, &blit,
-            VK_FILTER_LINEAR);
-
-        // transition previous mip level from TRANSFER_SRC to SAHDER_READ_ONLY (now we're done with it)
-        barrier.oldLayout = VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL;
         barrier.newLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
-        barrier.srcAccessMask = VK_ACCESS_TRANSFER_READ_BIT;
+        barrier.srcAccessMask = VK_ACCESS_TRANSFER_WRITE_BIT;
         barrier.dstAccessMask = VK_ACCESS_SHADER_READ_BIT;
 
         vkCmdPipelineBarrier(vkCommandBuffer,
@@ -506,24 +545,9 @@ void Image::GenerateMipMaps(Queue* queue, CommandBuffer* commandBuffer)
             0, nullptr,
             0, nullptr,
             1, &barrier);
-
-        // indepdendently reduce dimensions
-        if (mipWidth > 1) mipWidth /= 2;
-        if (mipHeight > 1) mipHeight /= 2;
+#ifdef TRANSITION_LAYERS_INDIVIDUALLY
     }
-
-    // transition the final mip level to SHADER_READ_ONLY
-    barrier.subresourceRange.baseMipLevel = m_mipLevels - 1;
-    barrier.oldLayout = VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL;
-    barrier.newLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
-    barrier.srcAccessMask = VK_ACCESS_TRANSFER_WRITE_BIT;
-    barrier.dstAccessMask = VK_ACCESS_SHADER_READ_BIT;
-
-    vkCmdPipelineBarrier(vkCommandBuffer,
-        VK_PIPELINE_STAGE_TRANSFER_BIT, VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT, 0,
-        0, nullptr,
-        0, nullptr,
-        1, &barrier);
+#endif
 
     // clearly image layout is a bit more nuanced inside this function (ie. varies per mip), but at the end we're fixed
     m_imageLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;

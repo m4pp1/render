@@ -185,6 +185,8 @@ more
 - i reckon we can expand on GenericMaterialSetup::m_fragDefines mechanism so that things like common shader
   defines (eg. DIFFUSE_TEXTURE etc) can be handled generically from GenericMaterial
   and would then apply to all loaders (AssImp, PSK, W2Mesh)
+- why is code in 'lastMessage' code in instance.cpp necessary to workaround double messages in new sdk
+- fix TRANSITION_LAYERS_INDIVIDUALLY properly
 
 landscape
 - WaterReflectionPixel: fix completely
