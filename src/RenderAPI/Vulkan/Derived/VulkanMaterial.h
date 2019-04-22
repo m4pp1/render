@@ -48,7 +48,6 @@ private:
 
     struct TextureSlot
     {
-        bool                    m_ownsTexture;  // fudge: really these should all be refcounted or use TextureManager
         VulkanTexture*			m_texture;
         VulkanTextureSampler*	m_sampler;
     };

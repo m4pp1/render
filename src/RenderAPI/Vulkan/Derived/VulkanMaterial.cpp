@@ -108,9 +108,7 @@ VulkanMaterial::~VulkanMaterial()
         for (TextureSlot& slot : m_textureSlots[shaderType])
         {
             delete slot.m_sampler;
-
-            //if (slot.m_ownsTexture)
-                TextureManager::Free(slot.m_texture);
+            TextureManager::Free(slot.m_texture);
         }
 
     m_descriptorSet.Done();
@@ -317,7 +315,6 @@ void VulkanMaterial::LoadTexture(MaterialSetup& materialSetup, const ShaderType 
 {
     TextureSlot slot;
 
-    slot.m_ownsTexture = (textureSetup.m_existingTexture == nullptr);
     if (textureSetup.m_existingTexture)
     {
         slot.m_texture = (VulkanTexture*)textureSetup.m_existingTexture;
