@@ -22,10 +22,11 @@ TextureManager::~TextureManager()
     sm_this = NULL;
 }
 
-void TextureManager::InternalRegister(Texture* texture)
+void TextureManager::Register(Texture* texture)
 {
+    assert(sm_this);
     assert(texture->m_refCount == 1);
-    m_textures.push_back(texture);
+    sm_this->m_textures.push_back(texture);
 
 #ifdef DEBUG_TEXTURE_MANAGER
     Log("TextureManager register %08x %s\n", texture, texture->GetName().c_str());
@@ -54,21 +55,23 @@ Texture* TextureManager::FindAndAddRef(const std::string& name)
     return NULL;
 }
 
-Texture* TextureManager::InternalLoad(const TextureSetup& setup)
+Texture* TextureManager::Load(const TextureSetup& setup)
 {
-    Texture* existingTexture = FindAndAddRef(setup.m_name);
+    Texture* existingTexture = sm_this->FindAndAddRef(setup.m_name);
     if (existingTexture)
         return existingTexture;
 
     Texture* newTexture = Device::Get()->CreateTexture(setup);
-    InternalRegister(newTexture);
+    sm_this->Register(newTexture);
     return newTexture;
 }
 
-void TextureManager::InternalFree(Texture* texture)
+void TextureManager::Free(Texture* texture)
 {
-    TextureList::iterator iter = m_textures.begin();
-    while (iter != m_textures.end())
+    TextureList& textures = sm_this->m_textures;
+
+    TextureList::iterator iter = textures.begin();
+    while (iter != textures.end())
     {
         Texture* tex = *iter;
 
@@ -76,7 +79,7 @@ void TextureManager::InternalFree(Texture* texture)
         {
             if (tex->Release() == 0)
             {
-                iter = m_textures.erase(iter);
+                iter = textures.erase(iter);
 
                 #ifdef DEBUG_TEXTURE_MANAGER
                 Log("TextureManager unregister %08x %s\n", texture, texture->GetName().c_str());

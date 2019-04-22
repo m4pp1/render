@@ -1,6 +1,6 @@
-// current intention is *all* Textures be registered with the TextureManager
-// including RenderTargets, DepthBuffers etc
-// only the TextureManager will be able to free these (hence making Texture dtor private)
+// - current intention is *all* Textures be registered with the TextureManager
+//   including RenderTargets, DepthBuffers etc
+// - only the TextureManager will be able to free these (hence making Texture dtor private)
 
 #pragma once
 #include "stdafx.h"
@@ -16,18 +16,14 @@ public:
     TextureManager();
     ~TextureManager();
 
-    static Texture* Load(const TextureSetup& setup) { assert(sm_this); return sm_this->InternalLoad(setup); }
+    static Texture* Load(const TextureSetup& setup);
     static void AddRef(Texture* texture);
-    static void Free(Texture* texture) { assert(sm_this); return sm_this->InternalFree(texture); }
+    static void Free(Texture* texture);
 
 protected:
-    static void Register(Texture* texture) { assert(sm_this); sm_this->InternalRegister(texture); } // for Device
+    static void Register(Texture* texture); // for Device
 
 private:
-    // TODO: probably there is little need to these internal functions, there aren't enough member vars for this to be worthwhile
-    void InternalRegister(Texture* texture);
-    Texture* InternalLoad(const TextureSetup& setup);
-    void InternalFree(Texture* texture);
     Texture* FindAndAddRef(const std::string& name);
 
 private:
