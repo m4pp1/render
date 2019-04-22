@@ -8,77 +8,15 @@
 #include "RenderAPI/Base/Buffer/ConstantBuffer.h"
 #include "RenderAPI/Device.h"
 
-/*
-RasteriserState*    Material::m_rasteriserStates[num_ROP][num_CullMode];
-BlendState*         Material::m_blendStates[2];
-*/
-
-void Material::StaticInit(Device* device)
-{
-/*
-    for (int cull = 0; cull < num_CullMode; ++cull)
-    {
-        RasteriserStateSetup rasteriserStateSetup;
-        char resName[64];
-
-        sprintf_s(resName, "Material-CullMode%d-Default", cull);
-        rasteriserStateSetup.m_cullMode = (CullMode)cull;
-        m_rasteriserStates[ROP_Default][cull] = device->CreateRasteriserState(ResourceName(resName), rasteriserStateSetup);
-
-        #ifdef MATERIAL_CREATE_DEBUG_ROP
-        sprintf_s(resName, "Material-CullMode%d-Wireframe", cull);
-        rasteriserStateSetup.m_wireframe = true;
-        m_rasteriserStates[ROP_Debug][cull] = device->CreateRasteriserState(ResourceName(resName), rasteriserStateSetup);
-        #endif
-    }
-
-    BlendStateSetup blendStateSetup;
-    m_blendStates[Blend_Default] = device->CreateBlendState(ResourceName("Material-BlendState0"), blendStateSetup);
-
-    blendStateSetup.AlphaBlend = true;
-    m_blendStates[Blend_Alpha] = device->CreateBlendState(ResourceName("Material-BlendState1"), blendStateSetup);
-*/
-}
-
-void Material::StaticDone()
-{
-/*
-    for (int cull = 0; cull < num_CullMode; ++cull)
-        for (unsigned int rop = 0; rop < num_ROP; ++rop)
-            delete m_rasteriserStates[rop][cull];
-
-    for (int shaderType = 0; shaderType < num_Blend; ++shaderType)
-        delete m_blendStates[shaderType];
-*/
-}
-
 Material::Material(const MaterialSetup& setup)
     :   m_name(setup.m_name)
     ,   m_refCount(1)
     ,	m_sceneRenderPass(setup.m_sceneRenderPass)
-/*
-    ,   m_blendState(setup.m_forceTransparent ? Blend_Alpha : Blend_Default)
-*/
 {
-/*
-    Device* device = Device::Get();
-
-    std::string vbName(setup.m_name);
-    vbName.append("VB");
-    m_vertexConstantBuffer = device->CreateConstantBuffer(ResourceName(vbName), NULL, sizeof(VertexConstantBufferData), true);
-
-    std::string pbName(setup.m_name);
-    pbName.append("PB");
-    m_pixelConstantBuffer = device->CreateConstantBuffer(ResourceName(pbName), NULL, sizeof(PixelConstantBufferData), true);
-
-    m_pixelConstantBufferCache.m_matSpecularColourShininess = DirectX::XMFLOAT4(0, 0, 0, Device::s_specPowerRangeMin); <<<<<<<<<<<<<<<<<<
-*/
 }
 
 Material::~Material()
 {
-    /*delete m_vertexConstantBuffer;
-    delete m_pixelConstantBuffer;*/
 }
 
 // potentially we could move this code to the ctor if we can rearrange derived classes

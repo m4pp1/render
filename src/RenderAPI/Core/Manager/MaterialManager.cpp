@@ -10,16 +10,10 @@ MaterialManager::MaterialManager(Device* device)
 {
     assert(sm_this == NULL);
     sm_this = this;
-
-    /* TODO: this cannot happen here, likely we remove it entirely
-    Material::StaticInit(device);*/
 }
 
 MaterialManager::~MaterialManager()
 {
-    /* TODO: as ctor
-    Material::StaticDone();*/
-
     assert(m_materials.size() == 0); // should all be freed by this point
 
     assert(sm_this);

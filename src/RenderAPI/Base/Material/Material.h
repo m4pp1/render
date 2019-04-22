@@ -27,9 +27,6 @@ public:
     friend class Device;
     friend class Mesh;
 
-    static void                 StaticInit(Device* device);
-    static void                 StaticDone();
-
     const std::string&          GetName() const { return m_name; }
 
     bool						HasMaterialSlot(ShaderType shaderType, const int materialSlotID) const;
@@ -83,30 +80,4 @@ private:
         unsigned int            m_uvChannel;
     };
     std::vector<TextureSlot>    m_textureSlots[num_ShaderType];
-
-    /*enum RasteriserOptions
-    {
-        ROP_Default,
-        #ifdef MATERIAL_CREATE_DEBUG_ROP
-        ROP_Debug,
-        #endif
-
-        num_ROP
-    };
-
-    enum BlendStates
-    {
-        Blend_Default,
-        Blend_Alpha,
-
-        num_Blend
-    };*/
-
-protected:
-    /*
-    static RasteriserState*     m_rasteriserStates[num_ROP][num_CullMode];
-    static BlendState*          m_blendStates[num_Blend];
-
-    int                         m_blendState;
-    */
 };
