@@ -85,10 +85,6 @@ void Vulkan::Wait()
     vkDeviceWaitIdle(gVulkan.m_logicalDevice.GetDevice());
 }
 
-void Vulkan::PreDone()
-{
-}
-
 void Vulkan::Done()
 {
     assert(!m_attached);

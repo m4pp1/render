@@ -41,7 +41,6 @@ struct Vulkan
     void Init(HWND hWnd);
     void PostInit();
     void Wait();
-    void PreDone();
     void Done();
 
     VkDevice            GetVkDevice() { return m_logicalDevice.GetDevice(); }

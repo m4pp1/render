@@ -49,7 +49,6 @@ Device::~Device()
 
     Text::Done(); // TODO: move to common code
 
-    gVulkan.PreDone();
     DoneCommon();
 
     gVulkan.Done();
