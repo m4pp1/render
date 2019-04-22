@@ -14,7 +14,6 @@ class VulkanTexture : public Texture
 {
 public:
     VulkanTexture(const std::string& name, UINT width, UINT height, UINT mipLevels, Type type, UINT flags);
-    ~VulkanTexture();
 
     static bool IsMono(DeviceRenderTargetFormat format);
     static bool NeedsSwizzle(DeviceRenderTargetFormat format) { return IsMono(format); }
@@ -32,12 +31,6 @@ public:
     static void CopyImage(Image& srcImage, Image& dstImage, const bool immediate); // TODO: we seriously need some 'private' in here
 
     void UpdateName();
-
-    void InternalResize(int newWidth, int newHeight)
-    {
-        m_width = newWidth;
-        m_height = newHeight;
-    }
 
     void InternalClear(LogicalDevice* logicalDevice, bool free);
 
@@ -70,6 +63,8 @@ public:
     void CopyImagesFrom(VulkanTexture* other);
 
 private:
+    ~VulkanTexture();
+
     const static size_t MaxImages = 4;
     std::vector<Image> m_images;
 

@@ -19,6 +19,7 @@ public:
     {
     }
 
+protected:
     ~DX11Texture()
     {
         if (m_isBackBuffer == false && GetType() != Type_Readable)
@@ -27,6 +28,7 @@ public:
         m_resource->Release();
     }
 
+public:
     static DX11Texture* Create(ID3D11Device* device, const std::string& name, ID3D11Resource* resource, ID3D11ShaderResourceView* view, const UINT width, const UINT height, UINT mipLevels, const Type type, const UINT flags)
     {
         assert(view || type == Type_Readable);

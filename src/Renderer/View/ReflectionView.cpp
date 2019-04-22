@@ -3,6 +3,7 @@
 #include "Renderer/Feature/DeferredLighting.h"
 #include "Renderer/Feature/PostProcess/AntiAlias.h"
 #include "RenderAPI/Device.h"
+#include "RenderAPI/Core/Manager/TextureManager.h"
 #include "RenderAPI/Core/Camera/Camera.h"
 #include "RenderAPI/Base/Texture/Texture.h"
 #include "RenderAPI/Base/Pass/RenderPass.h"
@@ -73,9 +74,11 @@ ReflectionView::~ReflectionView()
     //delete m_renderPass;
 
     delete m_antiAlias;
-    delete m_blurRenderTarget;
+    
+    if (m_blurRenderTarget)
+        TextureManager::Free(m_blurRenderTarget);
 
-    delete m_renderTarget;
+    TextureManager::Free(m_renderTarget);
     delete m_camera;
     delete m_deferredLighting;
 

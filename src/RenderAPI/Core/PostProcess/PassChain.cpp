@@ -1,5 +1,6 @@
 #include "stdafx.h"
 #include "RenderAPI/Core/PostProcess/PassChain.h"
+#include "RenderAPI/Core/Manager/TextureManager.h"
 #include "RenderAPI/Base/Texture/Texture.h"
 #include "RenderAPI/Device.h"
 
@@ -383,7 +384,7 @@ void PassChain::Detach()
 #endif
 
         if (deleteTexture)
-            delete attachment->m_texture;
+            TextureManager::Free(attachment->m_texture);
 
         delete attachment;
     }

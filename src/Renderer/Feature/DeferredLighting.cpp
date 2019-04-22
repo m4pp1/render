@@ -15,6 +15,7 @@
 #include "RenderAPI/Base/State/DepthStencilState.h"
 #include "RenderAPI/Base/State/BlendState.h"
 #include "RenderAPI/Base/State/RasteriserState.h"
+#include "RenderAPI/Core/Manager/TextureManager.h"
 #include "RenderAPI/Core/Camera/Camera.h"
 #include "RenderAPI/Device.h"
 #include "RenderAPI/DeviceOptions.h"
@@ -218,9 +219,9 @@ DeferredLighting::~DeferredLighting()
     delete m_deferredLightingPixelConstantBuffer;
     delete m_deferredLightingVertexConstantBuffer;
 
-    delete m_targetDiffuse;
-    delete m_targetSpecular;
-    delete m_targetNormal;
+    TextureManager::Free(m_targetDiffuse);
+    TextureManager::Free(m_targetSpecular);
+    TextureManager::Free(m_targetNormal);
     #ifdef DEFERRED_LIGHTING_DEBUG_POS_BUFFER
     delete m_targetPosition1;
     delete m_targetPosition2;

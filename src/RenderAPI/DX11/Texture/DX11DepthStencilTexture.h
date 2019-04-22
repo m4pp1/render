@@ -13,12 +13,14 @@ public:
 
     }
 
+protected:
     ~DX11DepthStencilTexture()
     {
         m_depthStencilView->Release();
         m_depthStencilViewReadOnly->Release();
     }
 
+public:
     static DX11DepthStencilTexture* Create(
         ID3D11Device* device,
         const std::string& name,

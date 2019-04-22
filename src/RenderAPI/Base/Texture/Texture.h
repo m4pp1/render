@@ -5,9 +5,6 @@ class Texture
 {
 public:
     friend class TextureManager;
-    friend class VulkanTexture;
-
-    virtual ~Texture() {}
 
     // nb. to simplify inheritance, all these types are directly inherited from Texture
     enum Type
@@ -32,8 +29,11 @@ public:
     const UINT GetMipLevels() const { return m_mipLevels; }
     const UINT GetFlags() const { return m_flags; }
 
+    void Resize(UINT width, UINT height) { m_width = width; m_height = height; } // internal use only
+
 protected:
     Texture(const std::string& name, UINT width, UINT height, UINT mipLevels, Type type, UINT flags);
+    virtual ~Texture() {}
 
     void AddRef();
     ULONG Release();

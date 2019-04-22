@@ -172,7 +172,10 @@ inline void DX11Material::MaterialSlotData::Init(const MaterialTextureSetup& set
 {
     assert(m_texture == NULL); // no support for reassigning slots. could add Free() if necessary
     if (setup.m_existingTexture)
+    {
         m_texture = setup.m_existingTexture;
+        TextureManager::AddRef(m_texture);
+    }
     else
         m_texture = TextureManager::Load(setup);
     m_sampler = Device::Get()->CreateTextureSampler(setup.m_sampler, m_texture->GetMipLevels());

@@ -19,11 +19,10 @@ Device::Device(HWND hWnd, const unsigned int width, const unsigned int height, c
     assert(!sm_device);
     sm_device = this;
 
+    InitCommon();
+
     gVulkan.g_device = this;
     gVulkan.Init(hWnd);
-
-    // generic stuff....
-    InitCommon();
 
     // things which can't happen until both gVulkan.Init() and InitCommon() have run
     gVulkan.PostInit();

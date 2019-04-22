@@ -13,7 +13,7 @@
 #include "System/Log.h"
 
 //
-void ProcessTexture(const LoadContext& ctx, GenericMaterialSetup& materialSetup, char* type, char* textureName)
+void ProcessTexture(const LoadContext& ctx, GenericMaterialSetup& materialSetup, char* type, char* textureName, std::vector<Texture*>& loadedTextures)
 {
 	std::string filename = textureName;
 
@@ -65,7 +65,9 @@ void ProcessTexture(const LoadContext& ctx, GenericMaterialSetup& materialSetup,
         if (xbm)
         {
             textureSetup.m_name = filename;
-            textureSetup.m_existingTexture = xbm; // TODO: lifetime problems?
+            textureSetup.m_existingTexture = xbm;
+
+            loadedTextures.push_back(textureSetup.m_existingTexture);
         }
         else
         {
@@ -74,15 +76,20 @@ void ProcessTexture(const LoadContext& ctx, GenericMaterialSetup& materialSetup,
 
         materialSetup.SetTexture(ShaderType_Frag, textureSetup);
     }
-    
-    // TODO: yes, lifetime problems :P
-    //if (xbm)
-    //    TextureManager::Free(xbm);
+    else
+    {
+        if (xbm)
+            TextureManager::Free(xbm);
+    }
 }
 
 // video::SMaterial CW3ENTMeshFileLoader::ReadIMaterialProperty(io::IReadFile* file)
 Material* ProcessIMaterial(const LoadContext& ctx, int materialIndex)
 {
+    // keep ref to these textures until the Material can take ownership.
+    // we could have the TextureSetup keep a refcount, or just move to shared_ptr<>
+    std::vector<Texture*> heldTextures;
+
 	char suffix[8];
     sprintf_s(suffix, "#%d", materialIndex);
 
@@ -129,7 +136,7 @@ Material* ProcessIMaterial(const LoadContext& ctx, int materialIndex)
             assert(texID < ctx.nameTable.files.size());
 
             char* filename = ctx.nameTable.files[texID];
-            ProcessTexture(ctx, matSetup, chan, filename);
+            ProcessTexture(ctx, matSetup, chan, filename, heldTextures);
 
             Log("- %s: %s\n", chan, filename);
         }
@@ -219,7 +226,12 @@ Material* ProcessIMaterial(const LoadContext& ctx, int materialIndex)
         fseek(ctx.fin, back + propHeader.size, SEEK_SET);
     }
 
-    return MaterialManager::Alloc(matSetup); // MAT_TODO: probably need to get GenericMaterialSetup::m_fragDefines out
+    Material* mat = MaterialManager::Alloc(matSetup); // MAT_TODO: probably need to get GenericMaterialSetup::m_fragDefines out
+
+    for(Texture* xbm : heldTextures)
+        TextureManager::Free(xbm);
+
+    return mat;
 }
 
 // video::SMaterial CW3ENTMeshFileLoader::W3_CMaterialInstance(io::IReadFile* file, W3_DataInfos infos)

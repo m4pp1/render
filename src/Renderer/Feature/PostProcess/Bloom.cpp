@@ -5,6 +5,7 @@
 #include "RenderAPI/Base/Texture/Texture.h"
 #include "RenderAPI/Base/Buffer/ConstantBuffer.h"
 #include "RenderAPI/Base/State/BlendState.h"
+#include "RenderAPI/Core/Manager/TextureManager.h"
 #include "RenderAPI/Device.h"
 
 Bloom::Bloom(Device* device)
@@ -42,8 +43,8 @@ Bloom::~Bloom()
 
     delete m_blurEffect;
 
-    delete m_hOutput;
-    delete m_vOutput;
+    TextureManager::Free(m_hOutput);
+    TextureManager::Free(m_vOutput);
 }
 
 void Bloom::Render(Device* device, Texture* source, Texture* target)

@@ -593,9 +593,9 @@ void Vulkan::RecreateTexture(VulkanTexture* existingTexture, uint32_t newWidth, 
         assert(false);
     }
 
-    existingTexture->InternalResize(newWidth, newHeight);
+    existingTexture->Resize(newWidth, newHeight);
     existingTexture->CopyImagesFrom(dummyTexture);
 
     dummyTexture->InternalClear(&gVulkan.m_logicalDevice, false);
-    delete dummyTexture;
+    TextureManager::Free(dummyTexture);
 }

@@ -16,6 +16,7 @@
 #include "RenderAPI/Base/Buffer/ConstantBuffer.h"
 #include "RenderAPI/Base/State/DepthStencilState.h"
 #include "RenderAPI/Core/Camera/Camera.h"
+#include "RenderAPI/Core/Manager/TextureManager.h"
 #include "RenderAPI/Device.h"
 
 #include "RenderAPI/Base/Shader/ShaderCodeSetup.h"
@@ -67,7 +68,7 @@ GodRays::~GodRays()
     TextureManager::Free(m_glowSprite);
 
     delete m_textureSampler;
-    delete m_occlusionTarget;
+    TextureManager::Free(m_occlusionTarget);
 
     delete m_pixelConstantBuffer;
 

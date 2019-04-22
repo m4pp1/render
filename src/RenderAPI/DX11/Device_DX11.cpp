@@ -157,6 +157,8 @@ Device::Device(HWND hWnd, const unsigned int width, const unsigned int height, c
     assert(!sm_device);
     sm_device = this;
 
+    InitCommon();
+
     assert(m_lightingConfig.m_numLights < MaxLights);
 
     m_currentRenderTargets.m_numTargets = 0;
@@ -173,8 +175,6 @@ Device::Device(HWND hWnd, const unsigned int width, const unsigned int height, c
     CreateDefaultBlendState();
     CreateNullTextureAndSampler();
     CreateFullScreenShaders();
-
-    InitCommon();
 
 #if 0 // TODO: fixme: UnitSphere now needs a Pipeline
     const int SphereSubdiv = 8;
@@ -254,8 +254,6 @@ Device::~Device()
     delete m_mainDeferredLighting;
     #endif
 
-    DoneCommon();
-
     delete m_noGBufferUnitSphere;
 
     // CreateFullScreenShaders()
@@ -266,7 +264,7 @@ Device::~Device()
     delete m_defaultBlendState;
 
     // CreateNullTextureAndSampler
-    delete m_nullTexture;
+    TextureManager::Free(m_nullTexture);
     delete m_nullSampler;
 
     // CreateDefaultRasterizerState
@@ -285,14 +283,14 @@ Device::~Device()
     delete m_lightingPixelConstantBuffer;
 
     // CreateBackBuffer
-    delete m_backBuffer;
+    TextureManager::Free(m_backBuffer);
 
     // CreateDepthBuffer
     m_immediateContext->OMSetDepthStencilState(NULL, 0); // failed attempt to fix intref
     assert(m_depthStencilStateStack.size() == 1);
     delete m_depthStencilState;
     delete m_debugDepthStencilState;
-    delete m_mainDepthStencilTexture;
+    TextureManager::Free(m_mainDepthStencilTexture);
 
     // CreateEventMarkerInterface
     if (m_annotation)
@@ -318,6 +316,8 @@ Device::~Device()
     #endif
 
     m_device->Release();
+
+    DoneCommon();
 
     assert(sm_device);
     sm_device = NULL;
@@ -894,7 +894,7 @@ Texture* Device::InternalCreateRenderTarget(const ResourceName& debugName, const
 #endif
 
     DX11RenderTargetTexture* deviceTexture = DX11RenderTargetTexture::Create(m_device, name, dxDstTexture, dxShaderResourceView, dxRenderTargetView, format, width, height, Texture::RenderTarget, existingIsBackBuffer);
-
+    TextureManager::Register(deviceTexture);
     return deviceTexture;
 }
 
@@ -952,12 +952,13 @@ Texture* Device::CreateDepthBuffer(const ResourceName& debugName, const unsigned
 
     // 
     DX11DepthStencilTexture* deviceTexture = DX11DepthStencilTexture::Create(
-        m_device, "DepthStencil", 
+        m_device, debugName.m_text,
         dxDstTexture, 
         dxShaderResourceView, 
         dxDepthStencilView, dxDepthStencilViewReadOnly, 
         desc.Width, desc.Height, 
         Texture::DepthBuffer);
+    TextureManager::Register(deviceTexture);
     return deviceTexture;
 }
 
@@ -1021,6 +1022,7 @@ void Device::CreateLoadTextureResult(LPCTSTR srcFile, struct D3D11_TEXTURE2D_DES
             Texture* sourceTexture = DX11Texture::Create(
                 m_device, "tempSource", dxSourceTexture, sourceView, sourceDesc.Width, sourceDesc.Height, sourceViewDesc.Texture2D.MipLevels, Texture::Texture2D,
                 result.textureFlags);
+            TextureManager::Register(sourceTexture);
 
             // source sampler
             TextureSamplerSetup sourceTextureSetup;
@@ -1059,10 +1061,10 @@ void Device::CreateLoadTextureResult(LPCTSTR srcFile, struct D3D11_TEXTURE2D_DES
             Unmap(targetTextureForReading, 0);
 
             // release everything
-            delete targetTextureForReading;
-            delete targetTexture;
+            TextureManager::Free(targetTextureForReading);
+            TextureManager::Free(targetTexture);
 
-            delete sourceTexture;
+            TextureManager::Free(sourceTexture);
             delete sourceSampler;
 
             // create the sub-image
@@ -1248,6 +1250,7 @@ Device::LoadTextureResult Device::LoadTexture(LPCTSTR srcFile, const bool forceL
             // create a temporary 'Texture', so we can reuse CreateStagingTextureToRead()
             // otherwise we'll be unable to lock the texture for reading (to get the top level mip)
             Texture* tempTexture = DX11Texture::Create(m_device, "temp", result.resource, result.view, desc.Width, desc.Height, desc.MipLevels, DX11Texture::Type_Readable, result.textureFlags);
+            TextureManager::Register(tempTexture);
             DX11Texture* stagingTexture = (DX11Texture*)CreateStagingTextureToRead(tempTexture);
             CopyTexture(tempTexture, stagingTexture);
 
@@ -1261,8 +1264,8 @@ Device::LoadTextureResult Device::LoadTexture(LPCTSTR srcFile, const bool forceL
 
             m_immediateContext->Unmap(/*result.resource*/stagingTexture->m_resource, 0);
 
-            delete tempTexture;
-            delete stagingTexture;
+            TextureManager::Free(tempTexture);
+            TextureManager::Free(stagingTexture);
         }
 
         //
@@ -1532,6 +1535,7 @@ Texture* Device::CreateStagingTextureToRead(Texture* srcTexture)
     name.append("-staging");
 
     Texture* dstTexture = DX11Texture::Create(m_device, name, dxDstTexture2D, NULL, desc.Width, desc.Height, desc.MipLevels, DX11Texture::Type_Readable, srcTexture->GetFlags());
+    TextureManager::Register(dstTexture);
 
     dxSrcTexture2D->Release();
 

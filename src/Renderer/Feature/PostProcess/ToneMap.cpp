@@ -230,11 +230,11 @@ ToneMap::~ToneMap()
     delete m_adaptedLumEffect;
 
     for (size_t i = 0; i < m_reduceTextures.size(); ++i)
-        delete m_reduceTextures[i];
-    delete m_lastLowest;
+        TextureManager::Free(m_reduceTextures[i]);
+    TextureManager::Free(m_lastLowest);
     for(int i = 0; i < NumStagingTextures; ++i)
-        delete m_readableAdaptedLumTarget[i];
-    delete m_adaptedLumTarget;
+        TextureManager::Free(m_readableAdaptedLumTarget[i]);
+    TextureManager::Free(m_adaptedLumTarget);
 }
 
 void ToneMap::SetLumContrib(float value)

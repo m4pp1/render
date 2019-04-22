@@ -3,6 +3,7 @@
 
 #include "Renderer/Feature/PostProcess/PostProcess.h"
 #include "RenderAPI/Base/Texture/Texture.h"
+#include "RenderAPI/Core/Manager/TextureManager.h"
 #include "RenderAPI/Device.h"
 #include "Tweak/Tweak.h"
 
@@ -17,7 +18,7 @@ PostProcessStack::~PostProcessStack()
     for (StackItemVector::const_iterator iter = m_stack.begin(); iter != m_stack.end(); ++iter)
     {
         delete iter->m_effect;
-        delete iter->m_texture;
+        TextureManager::Free(iter->m_texture);
     }
 }
 

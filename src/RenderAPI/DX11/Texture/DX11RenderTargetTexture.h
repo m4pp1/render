@@ -14,11 +14,13 @@ public:
 
     }
 
+protected:
     ~DX11RenderTargetTexture()
     {
         m_renderTargetView->Release();
     }
 
+public:
     static DX11RenderTargetTexture* Create(
         ID3D11Device* device, 
         const std::string& name, 

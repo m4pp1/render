@@ -2,6 +2,9 @@
 #include "RenderAPI/Core/Manager/TextureManager.h"
 #include "RenderAPI/Base/Texture/Texture.h"
 #include "RenderAPI/Device.h"
+#include "System/Log.h"
+
+#define DEBUG_TEXTURE_MANAGER
 
 TextureManager* TextureManager::sm_this = NULL;
 
@@ -17,6 +20,22 @@ TextureManager::~TextureManager()
 
     assert(sm_this);
     sm_this = NULL;
+}
+
+void TextureManager::InternalRegister(Texture* texture)
+{
+    assert(texture->m_refCount == 1);
+    m_textures.push_back(texture);
+
+#ifdef DEBUG_TEXTURE_MANAGER
+    Log("TextureManager register %08x %s\n", texture, texture->GetName().c_str());
+#endif
+}
+
+void TextureManager::AddRef(Texture* texture)
+{
+    assert(sm_this);
+    texture->AddRef();
 }
 
 Texture* TextureManager::FindAndAddRef(const std::string& name)
@@ -42,7 +61,7 @@ Texture* TextureManager::InternalLoad(const TextureSetup& setup)
         return existingTexture;
 
     Texture* newTexture = Device::Get()->CreateTexture(setup);
-    m_textures.push_back(newTexture);
+    InternalRegister(newTexture);
     return newTexture;
 }
 
@@ -58,13 +77,20 @@ void TextureManager::InternalFree(Texture* texture)
             if (tex->Release() == 0)
             {
                 iter = m_textures.erase(iter);
+
+                #ifdef DEBUG_TEXTURE_MANAGER
+                Log("TextureManager unregister %08x %s\n", texture, texture->GetName().c_str());
+                #endif
+
                 delete tex;
             }
-            break;
+            return;
         }
         else
         {
             ++iter;
         }
     }
+
+    assertm(false, "TextureManager tried to free a texture which was not registered");
 }

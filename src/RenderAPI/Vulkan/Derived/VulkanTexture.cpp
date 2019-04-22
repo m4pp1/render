@@ -101,7 +101,7 @@ void VulkanTexture::Create(int layerCount, VkImageAspectFlags aspectMask, bool i
 
 void VulkanTexture::CreateRenderTarget(const unsigned int width, const unsigned int height, DeviceRenderTargetFormat format)
 {
-    assert(m_type == Texture::RenderTarget);
+    assert(GetType() == Texture::RenderTarget);
     assert(!m_images.size());
 
     VkFormat vkFormat;
@@ -175,7 +175,7 @@ void VulkanTexture::CreateRenderTarget(const unsigned int width, const unsigned 
 
 void VulkanTexture::CreateDepthBuffer(const unsigned int width, const unsigned int height)
 {
-    assert(m_type == Texture::DepthBuffer);
+    assert(GetType() == Texture::DepthBuffer);
     assert(!m_images.size());
 
     VkImageAspectFlagBits aspectFlags = (VkImageAspectFlagBits)(VK_IMAGE_ASPECT_DEPTH_BIT | VK_IMAGE_ASPECT_STENCIL_BIT);
@@ -273,28 +273,30 @@ VulkanTexture::~VulkanTexture()
 
 void VulkanTexture::UpdateName()
 {
+    const char* texName = GetName().c_str();
+
     for (Image& image : m_images)
     {
-        char name[256];
-        sprintf_s(name, "%s-image", m_name.c_str());
+        char objName[256];
+        sprintf_s(objName, "%s-image", texName);
 
-        gVulkan.SetObjectName(VK_DEBUG_REPORT_OBJECT_TYPE_IMAGE_EXT, (uint64_t)image.m_vkImage, name);
+        gVulkan.SetObjectName(VK_DEBUG_REPORT_OBJECT_TYPE_IMAGE_EXT, (uint64_t)image.m_vkImage, objName);
     }
 
     for (ImageView& imageView : m_rImageViews)
     {
-        char name[256];
-        sprintf_s(name, "%s-imageViewR", m_name.c_str());
+        char objName[256];
+        sprintf_s(objName, "%s-imageViewR", texName);
 
-        gVulkan.SetObjectName(VK_DEBUG_REPORT_OBJECT_TYPE_IMAGE_VIEW_EXT, (uint64_t)imageView.m_vkImageView, name);
+        gVulkan.SetObjectName(VK_DEBUG_REPORT_OBJECT_TYPE_IMAGE_VIEW_EXT, (uint64_t)imageView.m_vkImageView, objName);
     }
 
     for (ImageView& imageView : m_wImageViews)
     {
-        char name[256];
-        sprintf_s(name, "%s-imageViewW", m_name.c_str());
+        char objName[256];
+        sprintf_s(objName, "%s-imageViewW", texName);
 
-        gVulkan.SetObjectName(VK_DEBUG_REPORT_OBJECT_TYPE_IMAGE_VIEW_EXT, (uint64_t)imageView.m_vkImageView, name);
+        gVulkan.SetObjectName(VK_DEBUG_REPORT_OBJECT_TYPE_IMAGE_VIEW_EXT, (uint64_t)imageView.m_vkImageView, objName);
     }
 }
 

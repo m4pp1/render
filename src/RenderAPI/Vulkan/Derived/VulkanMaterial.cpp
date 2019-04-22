@@ -109,7 +109,7 @@ VulkanMaterial::~VulkanMaterial()
         {
             delete slot.m_sampler;
 
-            if (slot.m_ownsTexture)
+            //if (slot.m_ownsTexture)
                 TextureManager::Free(slot.m_texture);
         }
 
@@ -319,7 +319,10 @@ void VulkanMaterial::LoadTexture(MaterialSetup& materialSetup, const ShaderType 
 
     slot.m_ownsTexture = (textureSetup.m_existingTexture == nullptr);
     if (textureSetup.m_existingTexture)
+    {
         slot.m_texture = (VulkanTexture*)textureSetup.m_existingTexture;
+        TextureManager::AddRef(slot.m_texture);
+    }
     else
         slot.m_texture = (VulkanTexture*)TextureManager::Load(textureSetup);
 
