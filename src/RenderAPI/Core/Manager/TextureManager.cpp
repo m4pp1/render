@@ -4,7 +4,7 @@
 #include "RenderAPI/Device.h"
 #include "System/Log.h"
 
-#define DEBUG_TEXTURE_MANAGER
+//#define DEBUG_TEXTURE_MANAGER
 
 TextureManager* TextureManager::sm_this = NULL;
 
@@ -29,7 +29,7 @@ void TextureManager::Register(Texture* texture)
     sm_this->m_textures.push_back(texture);
 
 #ifdef DEBUG_TEXTURE_MANAGER
-    Log("TextureManager register %08x %s\n", texture, texture->GetName().c_str());
+    Log("TextureManager register %p %s\n", texture, texture->GetName().c_str());
 #endif
 }
 
@@ -82,7 +82,7 @@ void TextureManager::Free(Texture* texture)
                 iter = textures.erase(iter);
 
                 #ifdef DEBUG_TEXTURE_MANAGER
-                Log("TextureManager unregister %08x %s\n", texture, texture->GetName().c_str());
+                Log("TextureManager unregister %p %s\n", texture, texture->GetName().c_str());
                 #endif
 
                 delete tex;
