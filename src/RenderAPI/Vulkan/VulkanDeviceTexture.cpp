@@ -1,6 +1,5 @@
 #include "stdafx.h"
 #include "RenderAPI/Device.h"
-#include "RenderAPI/Core/Manager/TextureManager.h"
 #include "RenderAPI/Vulkan/Vulkan.h"
 #include "RenderAPI/Vulkan/Derived/VulkanTexture.h"
 #include "RenderAPI/Vulkan/Derived/VulkanTextureSampler.h"
@@ -92,7 +91,6 @@ Texture* Device::CreateStagingTextureToRead(Texture* srcTexture)
     VulkanTexture* deviceTexture = new VulkanTexture(dstName, srcImage.m_width, srcImage.m_height, 1, Texture::Texture2D, Texture::Flag_None);
     deviceTexture->AddImage(dstImage);
     deviceTexture->Create(srcImage.m_layers, VK_IMAGE_ASPECT_COLOR_BIT, /*TODO:unhack*/false, true);
-    TextureManager::Register(deviceTexture);
     return deviceTexture;
 }
 
@@ -100,7 +98,6 @@ Texture* Device::CreateBackBufferRenderTarget(const ResourceName& debugName, con
 {
     VulkanTexture* deviceTexture = new VulkanTexture(debugName.m_text, width, height, 1, Texture::RenderTarget, Texture::Flag_None);
     deviceTexture->CreateBackBufferRenderTarget(gVulkan.m_swapChain);
-    TextureManager::Register(deviceTexture);
     return deviceTexture;
 }
 
@@ -111,7 +108,6 @@ Texture* Device::CreateRenderTarget(const ResourceName& debugName, const unsigne
         textureFlags |= Texture::Flag_HasSwizzle;
     VulkanTexture* deviceTexture = new VulkanTexture(debugName.m_text, width, height, 1, Texture::RenderTarget, textureFlags);
     deviceTexture->CreateRenderTarget(width, height, format);
-    TextureManager::Register(deviceTexture);
     return deviceTexture;
 }
 
@@ -119,7 +115,6 @@ Texture* Device::CreateDepthBuffer(const ResourceName& debugName, const unsigned
 {
     VulkanTexture* deviceTexture = new VulkanTexture(debugName.m_text, width, height, 1, Texture::DepthBuffer, Texture::Flag_None);
     deviceTexture->CreateDepthBuffer(width, height);
-    TextureManager::Register(deviceTexture);
     return deviceTexture;
 }
 

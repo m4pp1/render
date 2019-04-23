@@ -894,7 +894,6 @@ Texture* Device::InternalCreateRenderTarget(const ResourceName& debugName, const
 #endif
 
     DX11RenderTargetTexture* deviceTexture = DX11RenderTargetTexture::Create(m_device, name, dxDstTexture, dxShaderResourceView, dxRenderTargetView, format, width, height, Texture::RenderTarget, existingIsBackBuffer);
-    TextureManager::Register(deviceTexture);
     return deviceTexture;
 }
 
@@ -958,7 +957,6 @@ Texture* Device::CreateDepthBuffer(const ResourceName& debugName, const unsigned
         dxDepthStencilView, dxDepthStencilViewReadOnly, 
         desc.Width, desc.Height, 
         Texture::DepthBuffer);
-    TextureManager::Register(deviceTexture);
     return deviceTexture;
 }
 
@@ -1022,7 +1020,6 @@ void Device::CreateLoadTextureResult(LPCTSTR srcFile, struct D3D11_TEXTURE2D_DES
             Texture* sourceTexture = DX11Texture::Create(
                 m_device, "tempSource", dxSourceTexture, sourceView, sourceDesc.Width, sourceDesc.Height, sourceViewDesc.Texture2D.MipLevels, Texture::Texture2D,
                 result.textureFlags);
-            TextureManager::Register(sourceTexture);
 
             // source sampler
             TextureSamplerSetup sourceTextureSetup;
@@ -1250,7 +1247,6 @@ Device::LoadTextureResult Device::LoadTexture(LPCTSTR srcFile, const bool forceL
             // create a temporary 'Texture', so we can reuse CreateStagingTextureToRead()
             // otherwise we'll be unable to lock the texture for reading (to get the top level mip)
             Texture* tempTexture = DX11Texture::Create(m_device, "temp", result.resource, result.view, desc.Width, desc.Height, desc.MipLevels, DX11Texture::Type_Readable, result.textureFlags);
-            TextureManager::Register(tempTexture);
             DX11Texture* stagingTexture = (DX11Texture*)CreateStagingTextureToRead(tempTexture);
             CopyTexture(tempTexture, stagingTexture);
 
@@ -1535,7 +1531,6 @@ Texture* Device::CreateStagingTextureToRead(Texture* srcTexture)
     name.append("-staging");
 
     Texture* dstTexture = DX11Texture::Create(m_device, name, dxDstTexture2D, NULL, desc.Width, desc.Height, desc.MipLevels, DX11Texture::Type_Readable, srcTexture->GetFlags());
-    TextureManager::Register(dstTexture);
 
     dxSrcTexture2D->Release();
 

@@ -62,7 +62,6 @@ Texture* TextureManager::Load(const TextureSetup& setup)
         return existingTexture;
 
     Texture* newTexture = Device::Get()->CreateTexture(setup);
-    sm_this->Register(newTexture);
     return newTexture;
 }
 

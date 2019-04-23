@@ -11,7 +11,8 @@ class Texture;
 class TextureManager
 {
 public:
-    friend class Device;
+    friend class DX11Texture;
+    friend class VulkanTexture;
 
     TextureManager();
     ~TextureManager();
@@ -21,7 +22,7 @@ public:
     static void Free(Texture* texture);
 
 protected:
-    static void Register(Texture* texture); // for Device
+    static void Register(Texture* texture); // for *Texture
 
 private:
     Texture* FindAndAddRef(const std::string& name);

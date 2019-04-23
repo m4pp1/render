@@ -3,6 +3,7 @@
 #include "RenderAPI/Vulkan/Derived/VulkanRenderPass.h" // for VK_STRICT_INITIAL_LAYOUT
 #include "RenderAPI/Vulkan/Abstractions/LogicalDevice.h"
 #include "RenderAPI/Vulkan/Vulkan.h"
+#include "RenderAPI/Core/Manager/TextureManager.h"
 #include "RenderAPI/DeviceOptions.h"
 
 //#define FORCE_FLOAT_TEXTURES
@@ -29,6 +30,8 @@ VulkanTexture::VulkanTexture(const std::string& name, UINT width, UINT height, U
     m_wImageViews.reserve(MaxImages);
 
     InternalClear(&gVulkan.m_logicalDevice, false);
+
+    TextureManager::Register(this);
 }
 
 void VulkanTexture::Create(int layerCount, VkImageAspectFlags aspectMask, bool isMono, bool isExclusivelyStagingTexture)

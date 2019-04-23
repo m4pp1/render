@@ -1,6 +1,7 @@
 #pragma once
 #include "stdafx.h"
 #include "RenderAPI/Base/Texture/Texture.h"
+#include "RenderAPI/Core/Manager/TextureManager.h"
 #include "RenderAPI/Device.h"
 #include <d3d11.h>
 
@@ -17,6 +18,7 @@ public:
         :   Texture(name, width, height, mipLevels, type, flags)
         ,   m_isBackBuffer(isBackBuffer)
     {
+        TextureManager::Register(this);
     }
 
 protected:
