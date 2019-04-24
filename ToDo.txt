@@ -87,13 +87,13 @@ long term
 - reflect shader vars to build headers?
 - /maybe/ reflect semantics to bind, it's a bit messy
 - don't hardcode the shader names
-- fix w2mesh loader
+x fix w2mesh loader
 - fix landscape
 - fix more of RenderAPI/Core/Debug/
 - wireframe: i think this probably means we need two of all pipelines
 - pooling of many things - ie. hash things, (eg. pipelines) and reuse them
 x vulkan debug markers
-- vulkan resource names
+x vulkan resource names
 - are we done with AssImpMaterialLoader patches? what doesn't load
 - ScenePass has buried itself inside RenderAPI
 - normalise tab/space usage
@@ -114,7 +114,7 @@ x probably move Potato::AddPostProcess() to Device method
 x see VulkanPotato ctor 'isMain' usage
 x implement a PostProcess and hook it up
   likely it's a VulkanAttachable with a Render()
-- GetMainVkRenderPass() is just moving the hack around ;)
+x GetMainVkRenderPass() is just moving the hack around ;) << idk what this referred to, but that has gone
 x VulkanRenderPass needs cleanup, just commented some stuff out
 continued
 x create platform neutral PostProcess and abstract out what we can
@@ -139,20 +139,20 @@ x RenderPass shoudn't really have 'swapIndex' concept
 x Device::AttachRenderPass clunky
 then
 x deal with multiple inputs
-- actually test it with something non-trivial
+x actually test it with something non-trivial << it's not complete, but we do a fair bit with pass now
 and then
 x TODO: in VulkanPostProcessStack, fix for output reuse (and sampling?)
 x finish VulkanRenderPass for refOutput pass, this is going to double-free
 - sampling mode
-- BuiltPassData::UpdateUniformBuffers() impl
+x BuiltPassData::UpdateUniformBuffers() impl << PassData::UpdateUniformBuffers has impl now, assumed fixed
 then
 x fix shutdown (weird reuse)
 x remove bloom3 hardcode and figure out how best to do this
-- move debugs to defines
+x move debugs to defines << Pass, PassChain and VulkanRenderPass seem clean, so i'm assuming fixed
 x restore code in VulkanRenderPass::FindOrCreateRenderPass() i #if'd out
 TODO:
 - use BlendMode in BlendModeSetup
-- TODO_MERGE_RENDER_TARGET_SWAP_CHAIN
+x TODO_MERGE_RENDER_TARGET_SWAP_CHAIN << not present, presumed fixed
 x reinstate RenderPass reuse and VulkanRenderPass::StaticDestroyVkRenderPasses()
 x VulkanPostProcessStack doesn't exclusively refer to PostProcessing any more
   find a better name
@@ -188,8 +188,8 @@ more
 - why is code in 'lastMessage' code in instance.cpp necessary to workaround double messages in new sdk
 - fix TRANSITION_LAYERS_INDIVIDUALLY properly
 TODO:
-- "TODO: yes, lifetime problems :P"
-- MAT_TODO: probably need to get GenericMaterialSetup::m_fragDefines out
+x "TODO: yes, lifetime problems :P"
+> MAT_TODO: probably need to get GenericMaterialSetup::m_fragDefines out
   this is problematic because material lookup is deferred
   possibly we need to cache that data in the material? (doesn't sound good)
 - ProcessIMaterial() is missing several fragData inits
@@ -197,6 +197,8 @@ TODO:
   we should have a 'load from memory' method, though it would probably
   need some hinting, as without a filename, you can't tell the extension (is dds)
 - #include "RenderAPI/Base/Texture/Texture.h" // MAT_TODO: remove me once x2bias resolve
+? W2MeshMaterial.cpp: possibly one day TextureSetup would AddRef too, or use shared_ptr
+- there are a lot of leaks with w2meshloader under dx
 
 
 
@@ -236,7 +238,7 @@ x PassChain.cpp: remove render target format hardcode for linearDepth
 ...
 - dynamic offset support for materials for Water.cpp
 x why does water only work in one direction
-- generally water reflection looks bad, this could just be SRGB
+- generally water reflection looks bad, this could just be SRGB << SRGB has def helped, should still compare
 ...
 - main pass should really be float for bloom to work (and )
   ^^ refract-fill-bg-copy, refractTarget need to be f32 as well, for bloom to work
