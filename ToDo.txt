@@ -280,9 +280,15 @@ RenderAPI/Base/
       ^^ what decides uv channel?! it's still in MaterialTextureSetup.m_uvSource
          it's then copied into TextureSlot.m_uvChannel (naming fail)
       ok, so turns out Material doesn't need it, it just keeps track of it
-    - cool, but why are we storing it in DX11Material then :P
-
-
+    x cool, but why are we storing it in DX11Material then :P
+      looks like it's redundant
+        on triss
+        #define DIFFUSE_TEXTURE_TEXCOORD Input.vTexCoord0
+        #define DETAIL_NORMAL_TEXTURE_1_TEXCOORD Input.vTexCoord0
+        #define NORMAL_TEXTURE_TEXCOORD Input.vTexCoord0
+        #define DETAIL_NORMAL_TEXTURE_2_TEXCOORD Input.vTexCoord0
+        there's only one texcoord in the input assembler too.
+        is this right?!
 
   - Material::GetSceneRenderPass() works? if so, can move from .inl
   - MaterialSetup's forceTransparent?
