@@ -261,6 +261,61 @@ x applies to:
     gVulkan.m_vertGlobalUniformChain.Update
   x Vulkan::MatrixEndFrame()
 
+refactor
+data/
+- SimpleVertex/Pixel should probably be renamed GenericVertex/Pixel
+  to match GenericMaterial[Setup]
+RenderAPI/Base/
+- is Base/ConstantBuffer still used?
+- Material:
+  - somehow we've lost all ref to constant buffers in the Material class
+    despite them being present in the MaterialSetup
+    - VulkanMaterial::UniformBufferSlot:    this is all very vulkan specific
+    - DX11Material::ConstantBufferSlotData: still relies on ConstantBuffer
+    how does something external create/update constant buffers
+
+  - where is sampler? this was in MaterialSlot, it still exists in 
+    - DX11Material::MaterialSlotData    Texture, Sampler, materialSlotID, uvChannel
+    - VulkanMaterial::TextureSlot       Texture, Sampler
+      ^^ what decides uv channel?! it's still in MaterialTextureSetup.m_uvSource
+         it's then copied into TextureSlot.m_uvChannel (naming fail)
+      ok, so turns out Material doesn't need it, it just keeps track of it
+      
+
+
+  - Material::GetSceneRenderPass() works? if so, can move from .inl
+  - MaterialSetup's forceTransparent?
+  - MaterialSlot looks like it's satisfied by MaterialSetup,
+    last thing was x2bias
+
+- Pass: where is CRCTexture(). seems to be in Vulkan, we've got away with this because dx doesn't cache RenderPass
+  looks like ds is legacy
+- Shader
+  - ShaderCodeSetup: can we avoid the clunky friending, can you friend a baseclass?
+  - Vert/PixelShader should become Vert/FragShader
+    (same applies to GenericVertex/Pixel.hlsl)
+- RasteriserState: would be nice if we could get wireframe mode back
+RenderAPI/Core/
+- camera: globally it would be nice to move all maths into Maths/ and remove all XMMATRIX/VECTOR usage
+  possibly move to GLM need to be sure it supports intrinsics, there are now row/column issues
+  and we use it suitably so as not to break intrinsics
+- move renderers into RenderAPI/Platforms or Impl/
+- DebugUtil: it's never seemed ideal this is inside RenderAPI
+  presumably some things in RenderAPI need it
+- TextureManager: still not sure about the design here
+  when it's stable, copy to MaterialManager
+- PostProcess: names not ideal, but usable for now
+  can Pass become less 'structy'
+Renderer/
+- Resource seems like it's part of Scene/ (mostly: instancing)
+- SceneObject: ditto
+general
+- are there places where chunks of ReadMe.txts can essentially move into header comments
+- seems a bit of a mix of Setup structs being classes and structs, probably class is better
+- feels like we should have a generic texture loader
+- we have no concept of SRV/ImageView
+
+
 quirks
 - dx: effect stack is inside debug render O_o
 - LightingPixelConstantBuffer: not a great name for vulkan :P

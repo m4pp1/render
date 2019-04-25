@@ -223,6 +223,12 @@
     <Text Include="src\RenderAPI\Vulkan\ReadMe.txt">
       <Filter>src\RenderAPI\Vulkan</Filter>
     </Text>
+    <Text Include="src\RenderAPI\ReadMe.txt">
+      <Filter>src\RenderAPI</Filter>
+    </Text>
+    <Text Include="src\Renderer\ReadMe.txt">
+      <Filter>src\Renderer</Filter>
+    </Text>
   </ItemGroup>
   <ItemGroup>
     <ResourceCompile Include="render.rc">
