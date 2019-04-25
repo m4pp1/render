@@ -57,7 +57,6 @@ protected:
         const MaterialTextureSetup*     m_textureSetup;
         Texture*                        m_texture;
     };
-
     void                        SetTextures(MaterialSetup& materialSetup, const std::vector<ResolvedTexture>* resolvedShaderTextures);
 
     void                        AddRef();
@@ -77,7 +76,7 @@ private:
         }
 
         Texture*                m_texture;
-        unsigned int            m_uvChannel;
+        unsigned int            m_uvChannel;    // note: we retain this, but it only has meaning in the PipelineState (for shader defines)
     };
     std::vector<TextureSlot>    m_textureSlots[num_ShaderType];
 };

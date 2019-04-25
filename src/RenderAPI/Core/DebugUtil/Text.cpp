@@ -73,7 +73,7 @@ namespace Text
 
         MaterialTextureSetup textureSetup(MaterialSlotID_Diffuse0);
         textureSetup.Init("ibmcgafont.tga"); // thanks http://dwarffortresswiki.org/Tileset_repository#8.C3.978
-        textureSetup.m_uvSource = MaterialSlotID_Diffuse0;
+        textureSetup.m_uvChannel = MaterialSlotID_Diffuse0;
         textureSetup.m_sampler.m_interpolate = false;
         textureSetup.m_sampler.m_uAddressing = TextureSamplerSetup::Addressing_Clamp;
         textureSetup.m_sampler.m_vAddressing = TextureSamplerSetup::Addressing_Clamp;

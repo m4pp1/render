@@ -38,7 +38,7 @@ void Material::SetTextures(MaterialSetup& materialSetup, const std::vector<Resol
                     resolvedTexture.m_texture);
 
                 textureSlots[slot].m_texture   = resolvedTexture.m_texture;
-                textureSlots[slot].m_uvChannel = resolvedTexture.m_textureSetup->m_uvSource;
+                textureSlots[slot].m_uvChannel = resolvedTexture.m_textureSetup->m_uvChannel;
             }
         }
     }

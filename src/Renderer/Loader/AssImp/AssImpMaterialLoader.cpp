@@ -44,7 +44,7 @@ void PopulateTextureSetup(MaterialTextureSetup& textureSetup, aiMaterial* materi
     textureSetup.m_sampler.m_vAddressing = Convert(mapMode[1]);
 
     //TEMP_REMOVE:assert(texCoordIndex == 0);
-    textureSetup.m_uvSource = texCoordIndex;
+    textureSetup.m_uvChannel = texCoordIndex;
 }
 
 GenericMaterialSlotID Convert(const aiTextureType textureType, const size_t index)
@@ -217,7 +217,7 @@ Material* AssImpLoadMaterial(aiMaterial* data, const std::string& name, const Re
             textureSetup.InitCubeMap("SwissCastle.jpg"); // png is blurred, jpg is clean
             textureSetup.m_sampler.m_uAddressing = TextureSamplerSetup::Addressing_Clamp;
             textureSetup.m_sampler.m_vAddressing = TextureSamplerSetup::Addressing_Clamp;
-            textureSetup.m_uvSource = 0;
+            textureSetup.m_uvChannel = 0;
 
             //material->SetMaterialSlotData(MaterialSlotID_Reflect0, textureSetup);
 			materialSetup.SetTexture(ShaderType_Frag, textureSetup);
@@ -230,7 +230,7 @@ Material* AssImpLoadMaterial(aiMaterial* data, const std::string& name, const Re
             /*LEGACY:material->SetMaterialSlotData(MaterialSlotID_Diffuse0, textureSetup);
             pixelData->m_matDiffuseColour = DirectX::XMFLOAT4(1, 1, 1, 1);*/
 			fragData.m_matDiffuseColour = DirectX::XMFLOAT4(1, 1, 1, 1);
-			textureSetup.m_uvSource = 0;
+			textureSetup.m_uvChannel = 0;
 			materialSetup.SetTexture(ShaderType_Frag, textureSetup);
         }
 
@@ -240,7 +240,7 @@ Material* AssImpLoadMaterial(aiMaterial* data, const std::string& name, const Re
             MaterialTextureSetup textureSetup(MaterialSlotID_Diffuse0);
             textureSetup.Init("Default_color.dds");
             //material->SetMaterialSlotData(MaterialSlotID_Diffuse0, textureSetup);
-			textureSetup.m_uvSource = 0;
+			textureSetup.m_uvChannel = 0;
             materialSetup.SetTexture(ShaderType_Frag, textureSetup);
 		}
 

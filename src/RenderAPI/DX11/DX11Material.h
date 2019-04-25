@@ -180,7 +180,7 @@ inline void DX11Material::MaterialSlotData::Init(const MaterialTextureSetup& set
         m_texture = TextureManager::Load(setup);
     m_sampler = Device::Get()->CreateTextureSampler(setup.m_sampler, m_texture->GetMipLevels());
     m_materialSlotID = setup.m_materialSlotID;
-    m_uvChannel = setup.m_uvSource;
+    m_uvChannel = setup.m_uvChannel;
 }
 
 inline void DX11Material::MaterialSlotData::Free()
