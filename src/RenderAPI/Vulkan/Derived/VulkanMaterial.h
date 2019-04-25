@@ -24,9 +24,8 @@ public:
     void Bind();
 
 private:
-    void LoadTextureArray(MaterialSetup& materialSetup, const ShaderType shaderType, const std::vector<MaterialTextureSetup>& textureSetupVec, const size_t limit, std::vector<ResolvedTexture>& resolvedTextures);
-    void LoadTexture(MaterialSetup& materialSetup, const ShaderType shaderType, const MaterialTextureSetup& textureSetup, const size_t limit, std::vector<ResolvedTexture>& resolvedTextures);
-    void WriteTexture(ShaderType shaderType, const MaterialTextureSetup& textureSetup, size_t swapIndex, size_t textureSlotID, int bindingOffset, DescriptorSetChain::DescriptorWrites& descriptorWrites);
+    void LoadTextureArray(MaterialSetup& materialSetup, const ShaderType shaderType, const std::vector<MaterialTextureSetup>& textureSetupVec, const size_t limit);
+    void WriteTexture(const TextureSlot& slot, size_t swapIndex, int bindingIndex, DescriptorSetChain::DescriptorWrites& descriptorWrites);
 
     static const int OffsetForShaderType(ShaderType shaderType)
     {
@@ -45,13 +44,6 @@ private:
     void UploadIfDirty(LogicalDevice* logicalDevice, const int swapIndex, CommandBuffer* commandBuffer);
 
     DescriptorSetChain m_descriptorSet;
-
-    struct TextureSlot
-    {
-        VulkanTexture*			m_texture;
-        VulkanTextureSampler*	m_sampler;
-    };
-    std::vector<TextureSlot> m_textureSlots[num_ShaderType];
 
     struct UniformBufferSlot
     {

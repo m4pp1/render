@@ -19,6 +19,7 @@ class BlendState;
 class ConstantBuffer;
 enum SceneRenderPass;
 class Texture;
+class TextureSampler;
 
 class Material
 {
@@ -50,14 +51,23 @@ protected:
     Material(const MaterialSetup& setup);
     virtual ~Material();
 
-    struct ResolvedTexture
+    struct TextureSlot
     {
-        ResolvedTexture() : m_texture(nullptr), m_textureSetup(nullptr) {}
+        TextureSlot()
+            : m_texture(nullptr)
+            , m_sampler(nullptr)
+            , m_uvChannel(-1)
+        {
+        }
 
-        const MaterialTextureSetup*     m_textureSetup;
-        Texture*                        m_texture;
+        void                    Init(const MaterialTextureSetup& setup);
+        void                    Done();
+
+        Texture*                m_texture;
+        TextureSampler*         m_sampler;
+        unsigned int            m_uvChannel;    // note: we retain this, but it only has meaning in the PipelineState (for shader defines)
     };
-    void                        SetTextures(MaterialSetup& materialSetup, const std::vector<ResolvedTexture>* resolvedShaderTextures);
+    std::vector<TextureSlot>    m_textureSlots[num_ShaderType];
 
     void                        AddRef();
     ULONG                       Release();
@@ -66,17 +76,4 @@ private:
     std::string                 m_name;
     ULONG                       m_refCount;
     SceneRenderPass				m_sceneRenderPass;
-
-    struct TextureSlot
-    {
-        TextureSlot()
-            : m_texture(NULL)
-            , m_uvChannel(-1)
-        {
-        }
-
-        Texture*                m_texture;
-        unsigned int            m_uvChannel;    // note: we retain this, but it only has meaning in the PipelineState (for shader defines)
-    };
-    std::vector<TextureSlot>    m_textureSlots[num_ShaderType];
 };

@@ -6,6 +6,7 @@
 #include "RenderAPI/Base/State/RasteriserState.h"
 #include "RenderAPI/Base/State/BlendState.h"
 #include "RenderAPI/Base/Buffer/ConstantBuffer.h"
+#include "RenderAPI/Core/Manager/TextureManager.h"
 #include "RenderAPI/Device.h"
 
 Material::Material(const MaterialSetup& setup)
@@ -17,31 +18,6 @@ Material::Material(const MaterialSetup& setup)
 
 Material::~Material()
 {
-}
-
-// potentially we could move this code to the ctor if we can rearrange derived classes
-void Material::SetTextures(MaterialSetup& materialSetup, const std::vector<ResolvedTexture>* resolvedShaderTextures)
-{
-    for (size_t shaderType = 0; shaderType < num_ShaderType; ++shaderType)
-    {
-        std::vector<TextureSlot>& textureSlots = m_textureSlots[shaderType];
-        textureSlots.resize(resolvedShaderTextures[shaderType].size());
-
-        for (const ResolvedTexture& resolvedTexture : resolvedShaderTextures[shaderType])
-        {
-            if (resolvedTexture.m_texture)
-            {
-                unsigned int slot = resolvedTexture.m_textureSetup->m_materialSlotID;
-
-                materialSetup.TextureLoaded(
-                    *resolvedTexture.m_textureSetup,
-                    resolvedTexture.m_texture);
-
-                textureSlots[slot].m_texture   = resolvedTexture.m_texture;
-                textureSlots[slot].m_uvChannel = resolvedTexture.m_textureSetup->m_uvChannel;
-            }
-        }
-    }
 }
 
 // this is a bit weird, as HasMaterialSlot() duplicates some of this
@@ -71,4 +47,36 @@ ULONG Material::Release()
 {
     assert(m_refCount);
     return --m_refCount;
+}
+
+// Material::TextureSlot
+void Material::TextureSlot::Init(const MaterialTextureSetup& setup)
+{
+    Texture* texture;
+
+    if (setup.m_existingTexture)
+    {
+        texture = setup.m_existingTexture;
+        TextureManager::AddRef(texture);
+    }
+    else
+    {
+        texture = TextureManager::Load(setup);
+    }
+
+    m_texture = texture;
+    m_sampler = Device::Get()->CreateTextureSampler(setup.m_sampler, texture->GetMipLevels());
+    m_uvChannel = setup.m_uvChannel;
+}
+
+void Material::TextureSlot::Done()
+{
+    if (m_texture)
+    {
+        TextureManager::Free(m_texture);
+        m_texture = NULL;
+
+        assert(m_sampler);
+        delete m_sampler;
+    }
 }

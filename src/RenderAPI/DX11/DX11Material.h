@@ -12,15 +12,12 @@ public:
     DX11Material(Device* device, MaterialSetup& materialSetup)
         : Material(materialSetup)
     {
-        memset(m_constantBuffer, 0, sizeof(m_constantBuffer));
-
         // textures first: the TextureLoaded() callback may update the uniform buffers
-        std::vector<ResolvedTexture> resolvedTextures[num_ShaderType];
         for (size_t shaderType = 0; shaderType < num_ShaderType; ++shaderType)
-            LoadTextureArray((ShaderType)shaderType, materialSetup, materialSetup.m_textures[shaderType], resolvedTextures[shaderType]);
-        SetTextures(materialSetup, resolvedTextures);
+            LoadTextureArray((ShaderType)shaderType, materialSetup, materialSetup.m_textures[shaderType]);
 
         // now the constant buffers
+        memset(m_constantBuffer, 0, sizeof(m_constantBuffer));
         for (std::vector<ConstantBufferSetup>::const_iterator iter = materialSetup.m_constantBufferSetup.begin(); iter != materialSetup.m_constantBufferSetup.end(); ++iter)
         {
             const ConstantBufferSetup& cbSetup = *iter;
@@ -56,9 +53,9 @@ public:
 
     ~DX11Material()
     {
-        for(int shaderType = 0; shaderType < num_ShaderType; ++shaderType)
-            for (MaterialSlotData& slotData : m_materialSlotData[shaderType])
-                slotData.Free();
+        for (int shaderType = 0; shaderType < num_ShaderType; ++shaderType)
+            for (TextureSlot& slotData : m_textureSlots[shaderType])
+                slotData.Done();
     }
 
     // returns our local buffer
@@ -69,7 +66,7 @@ public:
 
         ConstantBufferSlotData& slot = m_constantBuffer[shaderType][id];
         assert(slot.m_constantBuffer);
-        
+
         return slot.m_buffer;
     }
 
@@ -89,6 +86,7 @@ public:
 
     void Set(Device* device)
     {
+        // constant buffers
         for (unsigned int cb = 0; cb < MaxConstantBufferID; ++cb)
         {
             if (m_constantBuffer[ShaderType_Vert][cb].m_constantBuffer)
@@ -98,58 +96,54 @@ public:
                 device->SetPixelConstantBuffer(cb, m_constantBuffer[ShaderType_Frag][cb].m_constantBuffer);
         }
 
-        for (MaterialSlotData& slotData : m_materialSlotData[ShaderType_Vert])
-            device->SetVertexShaderResource(slotData.m_materialSlotID, slotData.m_texture, slotData.m_sampler);
+        // shader resources
+        static const int MaxSlots = 8;
+        ID3D11ShaderResourceView* srv[MaxSlots];
+        ID3D11SamplerState*       sampler[MaxSlots];
 
-        for (MaterialSlotData& slotData : m_materialSlotData[ShaderType_Frag])
-            device->SetPixelShaderResource(slotData.m_materialSlotID, slotData.m_texture, slotData.m_sampler);
+        for (int t = 0; t < num_ShaderType; ++t)
+        {
+            const std::vector<TextureSlot>& slots = m_textureSlots[t];
+
+            if (slots.size())
+            {
+                memset(srv, 0, sizeof(srv));
+                memset(sampler, 0, sizeof(sampler));
+
+                assert(slots.size() <= MaxSlots);
+                for (int s = 0; s < slots.size(); ++s)
+                {
+                    if (slots[s].m_texture)
+                    {
+                        srv[s] =     ((DX11Texture*)slots[s].m_texture)->m_shaderResourceView;
+                        sampler[s] = ((DX11TextureSampler*)slots[s].m_sampler)->m_samplerState;
+                    }
+                }
+
+                device->SetShaderResources((ShaderType)t, srv, sampler, (UINT)slots.size());
+            }
+        }
     }
 
-    void LoadTextureArray(const ShaderType shaderType, MaterialSetup& materialSetup, const std::vector<MaterialTextureSetup>& textureSetupVec, std::vector<ResolvedTexture>& resolvedTextures)
+    void LoadTextureArray(const ShaderType shaderType, MaterialSetup& materialSetup, const std::vector<MaterialTextureSetup>& textureSetupVec)
     {
         unsigned int requiredSlots = materialSetup.GetRequiredSlots(shaderType);
 
         if (requiredSlots > 0)
         {
-            resolvedTextures.resize(requiredSlots);
-            memset(resolvedTextures.data(), 0, resolvedTextures.size() * sizeof(resolvedTextures[0]));
+            std::vector<TextureSlot>& textureSlots = m_textureSlots[shaderType];
+            textureSlots.resize(requiredSlots);
 
-            for (const MaterialTextureSetup& texSetup : textureSetupVec)
-                LoadTexture(shaderType, materialSetup, texSetup, resolvedTextures);
+            for (const MaterialTextureSetup& textureSetup : textureSetupVec)
+            {
+                TextureSlot& slot = textureSlots[textureSetup.m_materialSlotID];
+
+                slot.Init(textureSetup);
+
+                materialSetup.TextureLoaded(textureSetup, slot.m_texture);
+            }
         }
     }
-
-    void LoadTexture(const ShaderType shaderType, MaterialSetup& materialSetup, const MaterialTextureSetup& textureSetup, std::vector<ResolvedTexture>& resolvedTextures)
-    {
-        MaterialSlotData slotData;
-        slotData.Init(textureSetup);
-        m_materialSlotData[shaderType].push_back(slotData);
-
-        materialSetup.TextureLoaded(textureSetup, slotData.m_texture);
-
-        ResolvedTexture resolved;
-        resolved.m_textureSetup = &textureSetup;
-        resolved.m_texture = slotData.m_texture;
-        resolvedTextures[textureSetup.m_materialSlotID] = resolved;
-    }
-
-    class MaterialSlotData
-    {
-    public:
-        MaterialSlotData() : m_texture(NULL) {}
-        ~MaterialSlotData() { /*Free(); << removed as we copy ctor this */ }
-
-        void Init(const MaterialTextureSetup& setup);
-        void Free();
-
-        const MaterialSlotData* Get() const { return (m_texture != NULL) ? this : NULL; }
-
-        Texture* m_texture;
-        TextureSampler* m_sampler;
-        unsigned int m_materialSlotID;
-    };
-
-    std::vector<MaterialSlotData> m_materialSlotData[num_ShaderType];
 
     struct ConstantBufferSlotData
     {
@@ -166,29 +160,3 @@ public:
     static const int MaxConstantBufferID = 6;
     ConstantBufferSlotData m_constantBuffer[num_ShaderType][MaxConstantBufferID];
 };
-
-inline void DX11Material::MaterialSlotData::Init(const MaterialTextureSetup& setup)
-{
-    assert(m_texture == NULL); // no support for reassigning slots. could add Free() if necessary
-    if (setup.m_existingTexture)
-    {
-        m_texture = setup.m_existingTexture;
-        TextureManager::AddRef(m_texture);
-    }
-    else
-        m_texture = TextureManager::Load(setup);
-    m_sampler = Device::Get()->CreateTextureSampler(setup.m_sampler, m_texture->GetMipLevels());
-    m_materialSlotID = setup.m_materialSlotID;
-}
-
-inline void DX11Material::MaterialSlotData::Free()
-{
-    if (m_texture)
-    {
-        TextureManager::Free(m_texture);
-        assert(m_sampler);
-        delete m_sampler;
-
-        m_texture = NULL;
-    }
-}

@@ -234,6 +234,10 @@ public:
     /*LEGACY:*/ void ClearShaderResources();
     /*LEGACY:*/ void SetVertexShaderResource(const UINT slot, Texture* texture, TextureSampler* sampler);
     /*LEGACY:*/ void SetPixelShaderResource(const UINT slot, Texture* texture, TextureSampler* sampler);
+#ifdef VULKAN
+#else
+    void SetShaderResources(ShaderType shaderType, struct ID3D11ShaderResourceView* const* srvs, struct ID3D11SamplerState* const* samplers, const UINT num);
+#endif
 
     void SetMaterial(Material* material);
 

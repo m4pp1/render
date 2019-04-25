@@ -2106,6 +2106,23 @@ void Device::SetPixelShaderResource(const UINT slot, Texture* texture, TextureSa
     m_immediateContext->PSSetSamplers((UINT)slot, 1, &nativeSampler->m_samplerState);
 }
 
+void Device::SetShaderResources(ShaderType shaderType, ID3D11ShaderResourceView* const* srvs, ID3D11SamplerState* const* samplers, const UINT num)
+{
+    switch (shaderType)
+    {
+    case ShaderType_Vert:
+        m_immediateContext->VSSetShaderResources((UINT)0, num, srvs);
+        m_immediateContext->VSSetSamplers((UINT)0, num, samplers);
+        break;
+    case ShaderType_Frag:
+        m_immediateContext->PSSetShaderResources((UINT)0, num, srvs);
+        m_immediateContext->PSSetSamplers((UINT)0, num, samplers);
+        break;
+    default:
+        assert(false);
+    }
+}
+
 void Device::SetMaterial(Material* material)
 {
     DX11Material* deviceMaterial = (DX11Material*)material;
