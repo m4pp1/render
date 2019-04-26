@@ -6,7 +6,6 @@
 // so i think we tend to end up with materials which are fixed, or have data set per frame (and no middle ground)
 #pragma once
 #include "stdafx.h"
-#include "RenderAPI/Base/Material/MaterialSlot.h"
 #include "RenderAPI/Base/State/RasteriserState.h"
 #include "RenderAPI/Core/DebugUtil/Options/MeshOptions.h"
 #include "RenderAPI/Base/Shader/ShaderType.h"

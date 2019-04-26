@@ -14,7 +14,6 @@
 #include "RenderAPI/Base/Buffer/VertexLayout.h"
 #include "RenderAPI/Base/Buffer/VertexLayoutSetup.h"
 #include "RenderAPI/Base/Material/Material.h"
-#include "RenderAPI/Base/Material/MaterialSlot.h"
 #include "RenderAPI/Base/State/PipelineState.h"
 #include "RenderAPI/Base/Texture/Texture.h"
 
