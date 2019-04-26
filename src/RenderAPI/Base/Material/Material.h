@@ -1,7 +1,7 @@
 // Material base class.
-// Materials will be created by the Device from a MaterialSetup (? << we need something to hold engine data, ie. the DescriptorSet)
-// Device will derive this class to store any additional data (?)
-// Materials hold no State, just the uniform buffers and textures.
+// Materials are created by the Device from a MaterialSetup.
+// Derived classes fill m_textureSlots[] and store any device additional data.
+// Materials hold little State, just the uniform buffers and textures, you still need a PipelineState to ref this data.
 // i think for now i won't handle dynamic uniform data as it needs to be double (or more) buffered, 
 // so i think we tend to end up with materials which are fixed, or have data set per frame (and no middle ground)
 #pragma once
@@ -33,16 +33,8 @@ public:
     bool                        GetUVChannelForMaterialSlotID(ShaderType shaderType, const int materialSlotID, unsigned int& uvChannel) const;
     Texture*                    GetTexture(ShaderType shaderType, const int materialSlotID);
 
-    /*
-    // see cbPerObjectMaterial in SimpleVertex.hlsl
-    struct VertexConstantBufferData
-    {
-        DirectX::XMVECTOR       m_oneOverHeightMapSize;
-    };
-
-    VertexConstantBufferData*   GetVertexConstantBufferCache() { return &m_vertexConstantBufferCache; }
-    PixelConstantBufferData*    GetPixelConstantBufferCache() { return &m_pixelConstantBufferCache; }
-    void                        UpdateConstantBufferDataFromCache();*/
+    // no uniform buffer access provided here, use Device::Map(Material*, ...) and Unmap() instead
+    // note the derived GenericMaterial provides a standard-ish set of default material properties
 
     const SceneRenderPass       GetSceneRenderPass() const;
 

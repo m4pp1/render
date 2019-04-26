@@ -1,3 +1,4 @@
+// this serves little purpose currently, but GetSceneRenderPass() needs though
 #pragma once
 #include "RenderAPI/Base/Material/Material.h"
 #include "Renderer/Scene/SceneRenderPass.h" // DEP_TODO: 

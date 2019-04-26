@@ -1,3 +1,4 @@
+// i *think* this is now legacy and we exclusively Material::Map() now
 #pragma once
 #include "stdafx.h"
 
