@@ -51,14 +51,14 @@ GenericMaterialSlotID Convert(const aiTextureType textureType, const size_t inde
 {
     switch (textureType)
     {
-    case aiTextureType_DIFFUSE:     assert(index == 0); return MaterialSlotID_Diffuse0;
-    case aiTextureType_SPECULAR:    assert(index == 0); return MaterialSlotID_Specular0;
-    case aiTextureType_NORMALS:     assert(index == 0); return MaterialSlotID_Normal0;
-    case aiTextureType_HEIGHT:      assert(index == 0); return MaterialSlotID_Height0;
-    case aiTextureType_REFLECTION:  assert(index == 0); return MaterialSlotID_Reflect0; // nb. i've yet to repro this
+    case aiTextureType_DIFFUSE:     assert(index == 0); return GenericMaterialSlotID_Diffuse0;
+    case aiTextureType_SPECULAR:    assert(index == 0); return GenericMaterialSlotID_Specular0;
+    case aiTextureType_NORMALS:     assert(index == 0); return GenericMaterialSlotID_Normal0;
+    case aiTextureType_HEIGHT:      assert(index == 0); return GenericMaterialSlotID_Height0;
+    case aiTextureType_REFLECTION:  assert(index == 0); return GenericMaterialSlotID_Reflect0; // nb. i've yet to repro this
     }
 
-    return num_MaterialSlotID;
+    return num_GenericMaterialSlotID;
 }
 
 Material* AssImpLoadMaterial(aiMaterial* data, const std::string& name, const ResourceParams& params, ShaderDefineVector& fragShaderDefines)
@@ -146,7 +146,7 @@ Material* AssImpLoadMaterial(aiMaterial* data, const std::string& name, const Re
         {
             aiTextureType texType = (aiTextureType)tt;
 
-            if (Convert(texType, 0) != num_MaterialSlotID)
+            if (Convert(texType, 0) != num_GenericMaterialSlotID)
             {
                 for (unsigned int t = 0; t < data->GetTextureCount(texType); ++t)
                 {
@@ -213,7 +213,7 @@ Material* AssImpLoadMaterial(aiMaterial* data, const std::string& name, const Re
 				fragData.m_reflectivity *= 0.3f;
             }
 
-            MaterialTextureSetup textureSetup(MaterialSlotID_Reflect0);
+            MaterialTextureSetup textureSetup(GenericMaterialSlotID_Reflect0);
             textureSetup.InitCubeMap("SwissCastle.jpg"); // png is blurred, jpg is clean
             textureSetup.m_sampler.m_uAddressing = TextureSamplerSetup::Addressing_Clamp;
             textureSetup.m_sampler.m_vAddressing = TextureSamplerSetup::Addressing_Clamp;
@@ -225,7 +225,7 @@ Material* AssImpLoadMaterial(aiMaterial* data, const std::string& name, const Re
 
         if (AssImpLoaderHack_Get() == UntexturedBox)
         {
-            MaterialTextureSetup textureSetup(MaterialSlotID_Diffuse0);
+            MaterialTextureSetup textureSetup(GenericMaterialSlotID_Diffuse0);
             textureSetup.Init("Tiles.png");
             /*LEGACY:material->SetMaterialSlotData(MaterialSlotID_Diffuse0, textureSetup);
             pixelData->m_matDiffuseColour = DirectX::XMFLOAT4(1, 1, 1, 1);*/
@@ -237,7 +237,7 @@ Material* AssImpLoadMaterial(aiMaterial* data, const std::string& name, const Re
         // it really sucks AssImp can't get this data out
         if (AssImpLoaderHack_Get() == FXComposerSphere)
         {
-            MaterialTextureSetup textureSetup(MaterialSlotID_Diffuse0);
+            MaterialTextureSetup textureSetup(GenericMaterialSlotID_Diffuse0);
             textureSetup.Init("Default_color.dds");
             //material->SetMaterialSlotData(MaterialSlotID_Diffuse0, textureSetup);
 			textureSetup.m_uvChannel = 0;

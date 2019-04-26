@@ -373,7 +373,7 @@ bool ReadMesh(const LoadContext& ctx, const CookedData& cookedData, const MeshIn
     //MAT_TODO:for (const ShaderDefine& define : matSetup.m_fragDefines)
     //MAT_TODO:    pixelSetup.AddDefine(define.name.c_str(), define.definition.c_str());
 
-    if (material->HasMaterialSlot(ShaderType_Frag, MaterialSlotID_Diffuse0))
+    if (material->HasMaterialSlot(ShaderType_Frag, GenericMaterialSlotID_Diffuse0))
     {
         vertexSetup.AddTextureDefines("DIFFUSE_TEXTURE", 0);
         pixelSetup.AddTextureDefines("DIFFUSE_TEXTURE", 0);
@@ -381,9 +381,9 @@ bool ReadMesh(const LoadContext& ctx, const CookedData& cookedData, const MeshIn
 
     vertexSetup.AddDefine("UNSIGNED_NORMAL_ETC", "1");
 
-    if (material->HasMaterialSlot(ShaderType_Frag, MaterialSlotID_Normal0))
+    if (material->HasMaterialSlot(ShaderType_Frag, GenericMaterialSlotID_Normal0))
     {
-        const Texture* normalTexture = material->GetTexture(ShaderType_Frag, MaterialSlotID_Normal0);
+        const Texture* normalTexture = material->GetTexture(ShaderType_Frag, GenericMaterialSlotID_Normal0);
         vertexSetup.AddTextureDefines("NORMAL_TEXTURE", 0);
         pixelSetup.AddTextureDefines ("NORMAL_TEXTURE", 0);
 
@@ -391,25 +391,25 @@ bool ReadMesh(const LoadContext& ctx, const CookedData& cookedData, const MeshIn
             pixelSetup.AddDefine("NORMAL_TEXTURE_ALREADY_X2BIASED", "1");
     }
 
-    if (material->HasMaterialSlot(ShaderType_Frag, MaterialSlotID_DetailNormal0))
+    if (material->HasMaterialSlot(ShaderType_Frag, GenericMaterialSlotID_DetailNormal0))
     {
         vertexSetup.AddTextureDefines("DETAIL_NORMAL_TEXTURE_0", 0);
         pixelSetup.AddTextureDefines ("DETAIL_NORMAL_TEXTURE_0", 0);
     }
 
-    if (material->HasMaterialSlot(ShaderType_Frag, MaterialSlotID_DetailNormal1))
+    if (material->HasMaterialSlot(ShaderType_Frag, GenericMaterialSlotID_DetailNormal1))
     {
         vertexSetup.AddTextureDefines("DETAIL_NORMAL_TEXTURE_1", 0);
         pixelSetup.AddTextureDefines ("DETAIL_NORMAL_TEXTURE_1", 0);
     }
 
-    if (material->HasMaterialSlot(ShaderType_Frag, MaterialSlotID_DetailNormal2))
+    if (material->HasMaterialSlot(ShaderType_Frag, GenericMaterialSlotID_DetailNormal2))
     {
         vertexSetup.AddTextureDefines("DETAIL_NORMAL_TEXTURE_2", 0);
         pixelSetup.AddTextureDefines ("DETAIL_NORMAL_TEXTURE_2", 0);
     }
 
-    if (material->HasMaterialSlot(ShaderType_Frag, MaterialSlotID_Specular0))
+    if (material->HasMaterialSlot(ShaderType_Frag, GenericMaterialSlotID_Specular0))
     {
         vertexSetup.AddTextureDefines("SPECULAR_TEXTURE", 0);
         pixelSetup.AddTextureDefines ("SPECULAR_TEXTURE", 0);
@@ -441,7 +441,7 @@ bool ReadMesh(const LoadContext& ctx, const CookedData& cookedData, const MeshIn
     layoutSetup.Add(VertexLayoutSetup::Semantic_Tangent,  0, VertexLayoutSetup::Format_XYZ10W2);
     
     std::vector<unsigned int> uvChannels;
-    for(int i = 0; i < num_MaterialSlotID; ++i)
+    for(int i = 0; i < num_GenericMaterialSlotID; ++i)
     {
         if (material->HasMaterialSlot(ShaderType_Frag, i))
         {

@@ -13,16 +13,16 @@ class ConstantBuffer;
 enum GenericMaterialSlotID
 {
 	// TODO: add a Generic prefix to the enum?
-	MaterialSlotID_Diffuse0 = 0,
-	MaterialSlotID_Normal0,
-	MaterialSlotID_Specular0,
-	MaterialSlotID_Height0,
-	MaterialSlotID_Reflect0,
-	MaterialSlotID_DetailNormal0,
-	MaterialSlotID_DetailNormal1,
-	MaterialSlotID_DetailNormal2,
+	GenericMaterialSlotID_Diffuse0 = 0,
+	GenericMaterialSlotID_Normal0,
+	GenericMaterialSlotID_Specular0,
+	GenericMaterialSlotID_Height0,
+	GenericMaterialSlotID_Reflect0,
+	GenericMaterialSlotID_DetailNormal0,
+	GenericMaterialSlotID_DetailNormal1,
+	GenericMaterialSlotID_DetailNormal2,
 
-	num_MaterialSlotID
+	num_GenericMaterialSlotID
 };
 
 // TODO: possibly move to Vert/Frag naming scheme?

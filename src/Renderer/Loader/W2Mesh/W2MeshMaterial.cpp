@@ -43,22 +43,22 @@ void ProcessTexture(const LoadContext& ctx, GenericMaterialSetup& materialSetup,
     }
 
     // build
-    GenericMaterialSlotID slotId = num_MaterialSlotID;
+    GenericMaterialSlotID slotId = num_GenericMaterialSlotID;
     if (!strcmp(type, "Diffuse"))
-        slotId = MaterialSlotID_Diffuse0;
+        slotId = GenericMaterialSlotID_Diffuse0;
     else if (!strcmp(type, "Normal"))
-        slotId = MaterialSlotID_Normal0;
+        slotId = GenericMaterialSlotID_Normal0;
     else if (!strcmp(type, "DetailNormal"))
-        slotId = MaterialSlotID_DetailNormal0;
+        slotId = GenericMaterialSlotID_DetailNormal0;
     else if (!strcmp(type, "DetailNormal1"))
-        slotId = MaterialSlotID_DetailNormal1;
+        slotId = GenericMaterialSlotID_DetailNormal1;
     else if (!strcmp(type, "DetailNormal2"))
-        slotId = MaterialSlotID_DetailNormal2;
+        slotId = GenericMaterialSlotID_DetailNormal2;
     else if (!strcmp(type, "SpecularTexture"))
-        slotId = MaterialSlotID_Specular0;
+        slotId = GenericMaterialSlotID_Specular0;
 
     // apply if necessary
-    if (slotId != num_MaterialSlotID)
+    if (slotId != num_GenericMaterialSlotID)
     {
         MaterialTextureSetup textureSetup(slotId);
 

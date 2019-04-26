@@ -192,7 +192,7 @@ void ImportPSK(const char* filename, const ResourceParams& params, SceneObject* 
                 std::string filename = srcMaterial->MaterialName;
                 filename.append(".tga");
 
-                MaterialTextureSetup textureSetup(MaterialSlotID_Diffuse0);
+                MaterialTextureSetup textureSetup(GenericMaterialSlotID_Diffuse0);
                 textureSetup.Init(filename);
 
                 matSetup.SetTexture(ShaderType_Frag, textureSetup);
@@ -204,7 +204,7 @@ void ImportPSK(const char* filename, const ResourceParams& params, SceneObject* 
                 filename.append("_N");
                 filename.append(".tga");
 
-                MaterialTextureSetup textureSetup(MaterialSlotID_Normal0);
+                MaterialTextureSetup textureSetup(GenericMaterialSlotID_Normal0);
                 textureSetup.Init(filename);
                 textureSetup.m_forceLinear = true;
 

@@ -82,7 +82,7 @@ Mesh* AssImpLoadMesh(const struct aiMesh* mesh, const ResourceParams& params, co
     for (const ShaderDefine& define : fragShaderDefines)
         pixelSetup.AddDefine(define.name.c_str(), define.definition.c_str());
 
-    AddMaterialSlotDefinesIfPresent("DIFFUSE_TEXTURE", material, MaterialSlotID_Diffuse0, mesh, vertexSetup, pixelSetup);
+    AddMaterialSlotDefinesIfPresent("DIFFUSE_TEXTURE", material, GenericMaterialSlotID_Diffuse0, mesh, vertexSetup, pixelSetup);
 
     pixelSetup.AddDefine("AMBIENT_LIGHTING", "1");
 
@@ -101,17 +101,17 @@ Mesh* AssImpLoadMesh(const struct aiMesh* mesh, const ResourceParams& params, co
             pixelSetup.AddDefine ("SPECULAR_LIGHTING", "1");
         }
 
-        AddMaterialSlotDefinesIfPresent("NORMAL_TEXTURE",    material, MaterialSlotID_Normal0, mesh, vertexSetup, pixelSetup);
-        AddMaterialSlotDefinesIfPresent("HEIGHTMAP_TEXTURE", material, MaterialSlotID_Height0, mesh, vertexSetup, pixelSetup);
-        AddMaterialSlotDefinesIfPresent("SPECULAR_TEXTURE",  material, MaterialSlotID_Specular0, mesh, vertexSetup, pixelSetup);
-        AddMaterialSlotDefinesIfPresent("REFLECT_TEXTURE",   material, MaterialSlotID_Reflect0, mesh, vertexSetup, pixelSetup); // TODO: this doesn't use a UV channel, so we shouldn't mark it as used
+        AddMaterialSlotDefinesIfPresent("NORMAL_TEXTURE",    material, GenericMaterialSlotID_Normal0, mesh, vertexSetup, pixelSetup);
+        AddMaterialSlotDefinesIfPresent("HEIGHTMAP_TEXTURE", material, GenericMaterialSlotID_Height0, mesh, vertexSetup, pixelSetup);
+        AddMaterialSlotDefinesIfPresent("SPECULAR_TEXTURE",  material, GenericMaterialSlotID_Specular0, mesh, vertexSetup, pixelSetup);
+        AddMaterialSlotDefinesIfPresent("REFLECT_TEXTURE",   material, GenericMaterialSlotID_Reflect0, mesh, vertexSetup, pixelSetup); // TODO: this doesn't use a UV channel, so we shouldn't mark it as used
 
 #ifdef VULKAN
         // hacked out assert until tangents working
 #else
-        if (material->HasMaterialSlot(ShaderType_Frag, MaterialSlotID_Normal0) ||
-            material->HasMaterialSlot(ShaderType_Frag, MaterialSlotID_Height0) ||
-            material->HasMaterialSlot(ShaderType_Frag, MaterialSlotID_Specular0))
+        if (material->HasMaterialSlot(ShaderType_Frag, GenericMaterialSlotID_Normal0) ||
+            material->HasMaterialSlot(ShaderType_Frag, GenericMaterialSlotID_Height0) ||
+            material->HasMaterialSlot(ShaderType_Frag, GenericMaterialSlotID_Specular0))
         {
             assert(hasTangents); // pixel shader will fail without these
         }
