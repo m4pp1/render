@@ -149,6 +149,9 @@ UnitSphere::UnitSphere(
     ShaderCodeSetup vertexSetup(ShaderType_Vert, "SimpleVertex.hlsl");
     ShaderCodeSetup pixelSetup(ShaderType_Frag, "SimplePixel.hlsl"); // nb. no defines, so will just fill with white
     
+    vertexSetup.AddDefines(material->GetDefines(ShaderType_Vert));
+    pixelSetup.AddDefines(material->GetDefines(ShaderType_Frag));
+
     if (inGBufferPass) // output normals etc, otherwise set to false for rendering afterwards (unlit)
     {
         vertexSetup.AddDefine("USE_POSITION_AS_NORMAL", "1");
@@ -166,15 +169,6 @@ UnitSphere::UnitSphere(
                 pixelSetup.AddDefine(iter->c_str(), "1");
             }
         }
-    }
-
-    if (material)
-    {
-        vertexSetup.AddDefine("HAS_UV_CHANNEL_0", "1");
-        pixelSetup.AddDefine("HAS_UV_CHANNEL_0", "1");
-
-        vertexSetup.AddTextureDefines("DIFFUSE_TEXTURE", 0);
-        pixelSetup.AddTextureDefines("DIFFUSE_TEXTURE", 0);
     }
 
     std::shared_ptr<ShaderCode> vertexShaderCode = std::unique_ptr<ShaderCode>(device->Compile(vertexSetup));

@@ -16,6 +16,10 @@ public:
         for (size_t shaderType = 0; shaderType < num_ShaderType; ++shaderType)
             LoadTextureArray((ShaderType)shaderType, materialSetup, materialSetup.m_textures[shaderType]);
 
+        // copy defines, now MaterialSetup::TextureLoaded() has had the opportunity to add to them
+        for (int shaderType = 0; shaderType < num_ShaderType; ++shaderType)
+            m_defines[shaderType] = materialSetup.m_defines[shaderType];
+
         // now the constant buffers
         memset(m_constantBuffer, 0, sizeof(m_constantBuffer));
         for (std::vector<ConstantBufferSetup>::const_iterator iter = materialSetup.m_constantBufferSetup.begin(); iter != materialSetup.m_constantBufferSetup.end(); ++iter)

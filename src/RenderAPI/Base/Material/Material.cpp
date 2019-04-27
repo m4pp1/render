@@ -14,8 +14,8 @@ Material::Material(const MaterialSetup& setup)
     ,   m_refCount(1)
     ,	m_sceneRenderPass(setup.m_sceneRenderPass)
 {
-    for (int shaderType = 0; shaderType < num_ShaderType; ++shaderType)
-        m_defines[shaderType] = setup.m_defines[shaderType];
+    // note: we don't copy setup.m_defines here, we do it in the platform derived class
+    // this is weird, but it means we can catch defines added during virtual MaterialSetup::TextureLoaded() callback
 }
 
 Material::~Material()

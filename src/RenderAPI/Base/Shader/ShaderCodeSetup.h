@@ -23,7 +23,6 @@ public:
     ShaderCodeSetup(const ShaderType type, std::string filename, const bool forceAppPath = true);
 
     void AddDefine(LPCSTR name, LPCSTR definition);
-    void AddTextureDefines(const char* name, const unsigned int uvChannel);
     void AddDefines(const ShaderDefineVector& defineVector);
     void AddCommaDelimitedDefinesString(LPCSTR definesString);
 

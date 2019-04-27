@@ -112,8 +112,10 @@ struct MaterialSetup
     // callback fired by Device when a Texture loads, allows you to update your uniforms (eg. dimensions) prior to their upload
     virtual void TextureLoaded(const MaterialTextureSetup& texSetup, const Texture* texture) {};
 
+protected:
+    ShaderDefineVector                  m_defines[num_ShaderType];
+
 private:
     std::vector<ConstantBufferSetup>    m_constantBufferSetup;
     std::vector<MaterialTextureSetup>	m_textures[num_ShaderType];
-    ShaderDefineVector                  m_defines[num_ShaderType];
 };

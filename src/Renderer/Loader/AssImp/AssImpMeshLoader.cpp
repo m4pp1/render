@@ -23,24 +23,6 @@
 const bool MeshLoaderDebug_LoadWeights = 1; // disabling will also disable animation
 const bool MeshLoaderDebug_AllowSpecular = 1;
 
-void AddMaterialSlotDefinesIfPresent(const char* name, Material* material, GenericMaterialSlotID slotId, const struct aiMesh* mesh, ShaderCodeSetup& vertexSetup, ShaderCodeSetup& pixelSetup)
-{
-    unsigned int uvChannel;
-    if (material->GetUVChannelForMaterialSlotID(ShaderType_Frag, slotId, uvChannel)) // TODO: doesn't handle vertex slots in any way :S
-    {
-        if (AssImpLoaderHack_Get() == KarenMeshWithInvalidUVChannel)
-            uvChannel = 0;
-
-        //if (AssImpLoaderHack_Get() == AlexWithGarbageDiffuse && !mesh->GetNumUVChannels())
-        //    return;
-
-        assert(uvChannel < mesh->GetNumUVChannels());
-
-        vertexSetup.AddTextureDefines(name, uvChannel);
-        pixelSetup.AddTextureDefines(name, uvChannel);
-    }
-}
-
 Mesh* AssImpLoadMesh(const struct aiMesh* mesh, const ResourceParams& params, const struct aiMaterial* srcMaterial, Material* material, const struct aiScene* srcScene, const struct aiNode* meshNode)
 {
     if (AssImpLoaderHack_Get() == ClaraCubeWithDuplicatedVertices)
@@ -81,7 +63,7 @@ Mesh* AssImpLoadMesh(const struct aiMesh* mesh, const ResourceParams& params, co
     vertexSetup.AddDefines(material->GetDefines(ShaderType_Vert));
     pixelSetup.AddDefines(material->GetDefines(ShaderType_Frag));
 
-    AddMaterialSlotDefinesIfPresent("DIFFUSE_TEXTURE", material, GenericMaterialSlotID_Diffuse0, mesh, vertexSetup, pixelSetup);
+    //AddMaterialSlotDefinesIfPresent("DIFFUSE_TEXTURE", material, GenericMaterialSlotID_Diffuse0, mesh, vertexSetup, pixelSetup);
 
     pixelSetup.AddDefine("AMBIENT_LIGHTING", "1");
 
@@ -100,13 +82,8 @@ Mesh* AssImpLoadMesh(const struct aiMesh* mesh, const ResourceParams& params, co
             pixelSetup.AddDefine ("SPECULAR_LIGHTING", "1");
         }
 
-        AddMaterialSlotDefinesIfPresent("NORMAL_TEXTURE",    material, GenericMaterialSlotID_Normal0, mesh, vertexSetup, pixelSetup);
-        AddMaterialSlotDefinesIfPresent("HEIGHTMAP_TEXTURE", material, GenericMaterialSlotID_Height0, mesh, vertexSetup, pixelSetup);
-        AddMaterialSlotDefinesIfPresent("SPECULAR_TEXTURE",  material, GenericMaterialSlotID_Specular0, mesh, vertexSetup, pixelSetup);
-        AddMaterialSlotDefinesIfPresent("REFLECT_TEXTURE",   material, GenericMaterialSlotID_Reflect0, mesh, vertexSetup, pixelSetup); // TODO: this doesn't use a UV channel, so we shouldn't mark it as used
-
 #ifdef VULKAN
-        // hacked out assert until tangents working
+        // hacked out assert until tangents working << TODO:?!
 #else
         if (material->HasMaterialSlot(ShaderType_Frag, GenericMaterialSlotID_Normal0) ||
             material->HasMaterialSlot(ShaderType_Frag, GenericMaterialSlotID_Height0) ||

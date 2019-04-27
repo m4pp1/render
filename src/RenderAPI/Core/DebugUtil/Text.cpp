@@ -90,8 +90,15 @@ namespace Text
         vertexSetup.AddDefine("VERTEX_COLOURS", "1");
         pixelSetup.AddDefine("VERTEX_COLOURS", "1");
 
+#if 0
         vertexSetup.AddTextureDefines("DIFFUSE_TEXTURE", 0);
         pixelSetup.AddTextureDefines("DIFFUSE_TEXTURE", 0);
+#else // this isn't good, we're effectively faking ugins GenericMaterial because we're inside RenderAPI (which, imo, we shouldn't be anyway)
+        vertexSetup.AddDefine("HAS_UV_CHANNEL_0", "1");
+        pixelSetup.AddDefine("HAS_UV_CHANNEL_0", "1");
+        pixelSetup.AddDefine("DIFFUSE_TEXTURE", "1");
+        pixelSetup.AddDefine("DIFFUSE_TEXTURE_TEXCOORD", "Input.vTexCoord0");
+#endif
 
         vertexSetup.AddDefine("NO_WORLD_VIEW_PROJECTION_TRANSFORM", "1");
 

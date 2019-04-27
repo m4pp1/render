@@ -367,53 +367,12 @@ bool ReadMesh(const LoadContext& ctx, const CookedData& cookedData, const MeshIn
     ShaderCodeSetup vertexSetup(ShaderType_Vert, "SimpleVertex.hlsl");
     ShaderCodeSetup pixelSetup(ShaderType_Frag, "SimplePixel.hlsl");
 
+    vertexSetup.AddDefines(material->GetDefines(ShaderType_Vert));
+    pixelSetup.AddDefines(material->GetDefines(ShaderType_Frag));
+
     ctx.resourceParams->ApplyToShaderCodeSetup(vertexSetup, pixelSetup);
 
-    //MAT_TODO:SOMETHING LIKE THIS, FROM AssImpLoader etc
-    //MAT_TODO:for (const ShaderDefine& define : matSetup.m_fragDefines)
-    //MAT_TODO:    pixelSetup.AddDefine(define.name.c_str(), define.definition.c_str());
-
-    if (material->HasMaterialSlot(ShaderType_Frag, GenericMaterialSlotID_Diffuse0))
-    {
-        vertexSetup.AddTextureDefines("DIFFUSE_TEXTURE", 0);
-        pixelSetup.AddTextureDefines("DIFFUSE_TEXTURE", 0);
-    }
-
     vertexSetup.AddDefine("UNSIGNED_NORMAL_ETC", "1");
-
-    if (material->HasMaterialSlot(ShaderType_Frag, GenericMaterialSlotID_Normal0))
-    {
-        const Texture* normalTexture = material->GetTexture(ShaderType_Frag, GenericMaterialSlotID_Normal0);
-        vertexSetup.AddTextureDefines("NORMAL_TEXTURE", 0);
-        pixelSetup.AddTextureDefines ("NORMAL_TEXTURE", 0);
-
-        if (normalTexture->GetFlags())
-            pixelSetup.AddDefine("NORMAL_TEXTURE_ALREADY_X2BIASED", "1");
-    }
-
-    if (material->HasMaterialSlot(ShaderType_Frag, GenericMaterialSlotID_DetailNormal0))
-    {
-        vertexSetup.AddTextureDefines("DETAIL_NORMAL_TEXTURE_0", 0);
-        pixelSetup.AddTextureDefines ("DETAIL_NORMAL_TEXTURE_0", 0);
-    }
-
-    if (material->HasMaterialSlot(ShaderType_Frag, GenericMaterialSlotID_DetailNormal1))
-    {
-        vertexSetup.AddTextureDefines("DETAIL_NORMAL_TEXTURE_1", 0);
-        pixelSetup.AddTextureDefines ("DETAIL_NORMAL_TEXTURE_1", 0);
-    }
-
-    if (material->HasMaterialSlot(ShaderType_Frag, GenericMaterialSlotID_DetailNormal2))
-    {
-        vertexSetup.AddTextureDefines("DETAIL_NORMAL_TEXTURE_2", 0);
-        pixelSetup.AddTextureDefines ("DETAIL_NORMAL_TEXTURE_2", 0);
-    }
-
-    if (material->HasMaterialSlot(ShaderType_Frag, GenericMaterialSlotID_Specular0))
-    {
-        vertexSetup.AddTextureDefines("SPECULAR_TEXTURE", 0);
-        pixelSetup.AddTextureDefines ("SPECULAR_TEXTURE", 0);
-    }
 
     vertexSetup.AddDefine("LIGHTING", "1");
     pixelSetup.AddDefine("LIGHTING", "1");

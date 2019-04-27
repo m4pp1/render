@@ -46,7 +46,7 @@ float ambient = 0.2f;
 
 //#define GLOBAL_POS_LIGHT
 //#define SKINANDBONES_REF_TEST
-#define TERRAIN_TEST
+//#define TERRAIN_TEST
 //#define TERRAIN_TEST_GOD_RAYS
 #define TERRAIN_TEST_WATER_EDGE
 
@@ -86,10 +86,10 @@ const char* g_forceModel =
     //"models\\ladybug\\a\\ladybug.fbx"
     //"models\\Lara_Croft\\Lara_Croft.obj"
     //"models\\monkey\\monkey.obj"
-    "models\\duck.dae"
+    //"models\\duck.dae"
     //"models\\acc\\PC_ShaoJun.psk"
     //"models\\acc\\PC_Orelov.psk"
-    //"models\\witcher3\\triss1_w2mesh\\body_01_wa__triss.w2mesh"
+    "models\\witcher3\\triss1_w2mesh\\body_01_wa__triss.w2mesh"
     //"models\\witcher3\\triss1_w2mesh\\he_01_wa__triss.w2mesh"
     ;
 const int IDM_FirstModel = 5000; // seems out of the way of anything we create in resource editor

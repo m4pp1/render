@@ -255,24 +255,8 @@ void ImportPSK(const char* filename, const ResourceParams& params, SceneObject* 
     ShaderCodeSetup vertexSetup(ShaderType_Vert, "SimpleVertex.hlsl");
     ShaderCodeSetup pixelSetup(ShaderType_Frag, "SimplePixel.hlsl");
 
-    if (mats.size())
-    {
-        vertexSetup.AddDefines(material->GetDefines(ShaderType_Vert));
-        pixelSetup.AddDefines(material->GetDefines(ShaderType_Frag));
-
-        vertexSetup.AddTextureDefines("DIFFUSE_TEXTURE", 0);
-        pixelSetup.AddTextureDefines ("DIFFUSE_TEXTURE", 0);
-
-        if (hasNormalTexture)
-        {
-            vertexSetup.AddTextureDefines("NORMAL_TEXTURE", 0);
-            pixelSetup.AddTextureDefines ("NORMAL_TEXTURE", 0);
-
-            // MAT_TODO: not sure what to do here
-            //if (material->GetMaterialSlotData(MaterialSlotID_Normal0)->m_isX2Bias)
-            //    pixelSetup.AddDefine("NORMAL_TEXTURE_ALREADY_X2BIASED", "1");
-        }
-    }
+    vertexSetup.AddDefines(material->GetDefines(ShaderType_Vert));
+    pixelSetup.AddDefines(material->GetDefines(ShaderType_Frag));
 
     vertexSetup.AddDefine("LIGHTING", "1");
     pixelSetup.AddDefine ("LIGHTING", "1");

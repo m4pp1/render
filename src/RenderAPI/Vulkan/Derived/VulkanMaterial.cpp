@@ -57,6 +57,10 @@ VulkanMaterial::VulkanMaterial(MaterialSetup& materialSetup)
     for (size_t shaderType = 0; shaderType < num_ShaderType; ++shaderType)
         LoadTextureArray(materialSetup, (ShaderType)shaderType, materialSetup.m_textures[shaderType], Vulkan::MaxMaterialSamplers_Vert); // TODO: count is wrong for _Frag
 
+    // copy defines, now MaterialSetup::TextureLoaded() has had the opportunity to add to them
+    for (int shaderType = 0; shaderType < num_ShaderType; ++shaderType)
+        m_defines[shaderType] = materialSetup.m_defines[shaderType];
+
     // constant buffers: just allocate and fill m_hostCurrData
     for (int i = 0; i < materialSetup.m_constantBufferSetup.size(); ++i)
     {
