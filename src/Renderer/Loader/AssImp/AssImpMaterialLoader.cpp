@@ -61,7 +61,7 @@ GenericMaterialSlotID Convert(const aiTextureType textureType, const size_t inde
     return num_GenericMaterialSlotID;
 }
 
-Material* AssImpLoadMaterial(aiMaterial* data, const std::string& name, const ResourceParams& params, ShaderDefineVector& fragShaderDefines)
+Material* AssImpLoadMaterial(aiMaterial* data, const std::string& name, const ResourceParams& params)
 {
     GenericMaterialSetup materialSetup;
     materialSetup.m_name = name;
@@ -345,8 +345,6 @@ Material* AssImpLoadMaterial(aiMaterial* data, const std::string& name, const Re
 		/* LEGACY:
         // finalise
         material->UpdateConstantBufferDataFromCache();*/
-
-        fragShaderDefines = materialSetup.m_fragDefines;
     }
 
     return material;

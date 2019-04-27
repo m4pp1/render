@@ -268,13 +268,13 @@ data/
 RenderAPI/Base/
 - is Base/ConstantBuffer still used?
 - Material:
-  - somehow we've lost all ref to constant buffers in the Material class
+  x somehow we've lost all ref to constant buffers in the Material class
     despite them being present in the MaterialSetup
     - VulkanMaterial::UniformBufferSlot:    this is all very vulkan specific
     - DX11Material::ConstantBufferSlotData: still relies on ConstantBuffer
     how does something external create/update constant buffers
 
-  - where is sampler? this was in MaterialSlot, it still exists in 
+  x where is sampler? this was in MaterialSlot, it still exists in 
     - DX11Material::MaterialSlotData    Texture, Sampler, materialSlotID, uvChannel
     - VulkanMaterial::TextureSlot       Texture, Sampler
       ^^ what decides uv channel?! it's still in MaterialTextureSetup.m_uvSource
@@ -294,6 +294,16 @@ RenderAPI/Base/
   - MaterialSetup's forceTransparent?
   - MaterialSlot looks like it's satisfied by MaterialSetup,
     last thing was x2bias
+  - Material includes from RenderAPI/ this is an abstraction fail
+    should use c++11 enums tho (yay deps!)
+
+  > need a way to store defines in Material, actually, probably just in GenericMaterial. 
+    they exist in GenericMaterialSetup, so it's a case of transferring them somehow <<
+    we can't derive from Material (as the engine does this), so i think they 
+    do have to go in Material. this isn't the end of the world, uvchannel goes in there.
+
+    - how about Material::ShaderDefineVector m_fragDefines (and extend later)
+      and MaterialSetup::m_fragDefines
 
 - Pass: where is CRCTexture(). seems to be in Vulkan, we've got away with this because dx doesn't cache RenderPass
   looks like ds is legacy

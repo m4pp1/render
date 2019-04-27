@@ -14,6 +14,8 @@ Material::Material(const MaterialSetup& setup)
     ,   m_refCount(1)
     ,	m_sceneRenderPass(setup.m_sceneRenderPass)
 {
+    for (int shaderType = 0; shaderType < num_ShaderType; ++shaderType)
+        m_defines[shaderType] = setup.m_defines[shaderType];
 }
 
 Material::~Material()

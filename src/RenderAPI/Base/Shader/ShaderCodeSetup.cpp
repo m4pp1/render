@@ -40,6 +40,12 @@ void ShaderCodeSetup::AddDefine(LPCSTR name, LPCSTR definition)
     AddShaderDefineToVector(m_defines, name, definition);
 }
 
+void ShaderCodeSetup::AddDefines(const ShaderDefineVector& defineVector)
+{
+    for (const ShaderDefine& define : defineVector)
+        m_defines.push_back(define);
+}
+
 void ShaderCodeSetup::AddTextureDefines(const char* name, const unsigned int uvChannel)
 {
     AddDefine(name, "1");

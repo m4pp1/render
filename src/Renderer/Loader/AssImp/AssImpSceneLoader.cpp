@@ -63,9 +63,9 @@ void RecursiveImport(const char* filename, const ResourceParams& params, const a
             continue; // first model is a nose without any normals, for some reason. model has a nose elsewhere
 
         ShaderDefineVector fragShaderDefines;
-        Material* dstMaterial = AssImpLoadMaterial(srcMaterial, materialName, params, fragShaderDefines);
+        Material* dstMaterial = AssImpLoadMaterial(srcMaterial, materialName, params);
 
-        Mesh* dstMesh = AssImpLoadMesh(srcMesh, params, srcMaterial, dstMaterial, fragShaderDefines, srcScene, srcNode);
+        Mesh* dstMesh = AssImpLoadMesh(srcMesh, params, srcMaterial, dstMaterial, srcScene, srcNode);
         MeshSceneObject* meshSceneObject = new MeshSceneObject(dstMesh);
 
         std::string meshName = srcMesh->mName.C_Str();

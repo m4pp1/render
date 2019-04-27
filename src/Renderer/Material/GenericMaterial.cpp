@@ -15,7 +15,7 @@ void GenericMaterialSetup::TextureLoaded(const MaterialTextureSetup& textureSetu
 
     case GenericMaterialSlotID_Normal0:
         if (texture->GetFlags() & Texture::Flag_SNORM)
-            m_fragDefines.push_back(ShaderDefine("NORMAL_TEXTURE_ALREADY_X2BIASED", "1"));
+            AddDefine(ShaderType_Frag, ShaderDefine("NORMAL_TEXTURE_ALREADY_X2BIASED", "1"));
         break;
 
     case GenericMaterialSlotID_DetailNormal0:

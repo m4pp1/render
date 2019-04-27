@@ -56,7 +56,6 @@ struct GenericMaterialSetup : MaterialSetup
 {
     GenericMaterialVertexConstantBufferData m_genericVert;
     GenericMaterialPixelConstantBufferData  m_genericFrag;
-    ShaderDefineVector                      m_fragDefines;
 
     GenericMaterialSetup()
     {

@@ -5,4 +5,4 @@
 class Material;
 class ResourceParams;
 
-Material* AssImpLoadMaterial(struct aiMaterial* data, const std::string& name, const ResourceParams& params, ShaderDefineVector& fragShaderDefines);
+Material* AssImpLoadMaterial(struct aiMaterial* data, const std::string& name, const ResourceParams& params);

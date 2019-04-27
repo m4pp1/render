@@ -24,6 +24,7 @@ public:
 
     void AddDefine(LPCSTR name, LPCSTR definition);
     void AddTextureDefines(const char* name, const unsigned int uvChannel);
+    void AddDefines(const ShaderDefineVector& defineVector);
     void AddCommaDelimitedDefinesString(LPCSTR definesString);
 
     void SetProfile(LPCSTR profile) { m_profile = profile; }

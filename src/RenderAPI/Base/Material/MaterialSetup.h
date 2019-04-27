@@ -4,6 +4,7 @@
 #include "RenderAPI/Base/Texture/TextureSampler.h"
 #include "RenderAPI/Base/State/RasteriserState.h"
 #include "RenderAPI/Base/Shader/ShaderType.h"
+#include "RenderAPI/Base/Shader/ShaderCodeSetup.h"
 #include "Renderer/Scene/SceneRenderPass.h" // DEP_TODO: or just use an int?
 
 class Texture;
@@ -45,8 +46,9 @@ struct ConstantBufferSetup
 // no state belongs here, only textures and uniform data.
 struct MaterialSetup
 {
-    friend class DX11Material;
-    friend class VulkanMaterial;
+    friend class Material;
+    friend class DX11Material;      // not ideal
+    friend class VulkanMaterial;    // "
 
     MaterialSetup()
         : m_sceneRenderPass(SceneRenderPass_Opaque)
@@ -89,6 +91,12 @@ struct MaterialSetup
         m_constantBufferSetup.push_back(cbSetup);
     }
 
+    void AddDefine(const ShaderType shaderType, const ShaderDefine& shaderDefine)
+    {
+        assert(shaderType < num_ShaderType);
+        m_defines[shaderType].push_back(shaderDefine);
+    }
+
     int GetRequiredSlots(ShaderType shaderType) const
     {
         unsigned int requiredSlots = 0;
@@ -107,4 +115,5 @@ struct MaterialSetup
 private:
     std::vector<ConstantBufferSetup>    m_constantBufferSetup;
     std::vector<MaterialTextureSetup>	m_textures[num_ShaderType];
+    ShaderDefineVector                  m_defines[num_ShaderType];
 };

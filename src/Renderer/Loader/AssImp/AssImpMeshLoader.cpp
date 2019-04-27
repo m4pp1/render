@@ -41,7 +41,7 @@ void AddMaterialSlotDefinesIfPresent(const char* name, Material* material, Gener
     }
 }
 
-Mesh* AssImpLoadMesh(const struct aiMesh* mesh, const ResourceParams& params, const struct aiMaterial* srcMaterial, Material* material, const ShaderDefineVector& fragShaderDefines, const struct aiScene* srcScene, const struct aiNode* meshNode)
+Mesh* AssImpLoadMesh(const struct aiMesh* mesh, const ResourceParams& params, const struct aiMaterial* srcMaterial, Material* material, const struct aiScene* srcScene, const struct aiNode* meshNode)
 {
     if (AssImpLoaderHack_Get() == ClaraCubeWithDuplicatedVertices)
         const_cast<aiMesh*>(mesh)->mNumVertices = 24; // hack for cube.fbx
@@ -78,8 +78,8 @@ Mesh* AssImpLoadMesh(const struct aiMesh* mesh, const ResourceParams& params, co
     ShaderCodeSetup vertexSetup(ShaderType_Vert, "SimpleVertex.hlsl", true);
     ShaderCodeSetup pixelSetup(ShaderType_Frag, "SimplePixel.hlsl", true);
 
-    for (const ShaderDefine& define : fragShaderDefines)
-        pixelSetup.AddDefine(define.name.c_str(), define.definition.c_str());
+    vertexSetup.AddDefines(material->GetDefines(ShaderType_Vert));
+    pixelSetup.AddDefines(material->GetDefines(ShaderType_Frag));
 
     AddMaterialSlotDefinesIfPresent("DIFFUSE_TEXTURE", material, GenericMaterialSlotID_Diffuse0, mesh, vertexSetup, pixelSetup);
 
