@@ -962,7 +962,7 @@ Texture* Device::CreateDepthBuffer(const ResourceName& debugName, const unsigned
 
 Material* Device::CreateMaterial(MaterialSetup& setup)
 {
-    TextureSlots slots;
+    MaterialSlots slots;
     setup.LoadTexturesInto(slots);
 
     return new DX11Material(this, setup, slots);

@@ -4,7 +4,7 @@
 #include "RenderAPI/Core/Manager/TextureManager.h"
 #include "RenderAPI/Device.h"
 
-void TextureSlot::Init(const MaterialTextureSetup& setup)
+void MaterialSlot::Init(const MaterialTextureSetup& setup)
 {
     Texture* texture;
 
@@ -23,7 +23,7 @@ void TextureSlot::Init(const MaterialTextureSetup& setup)
     m_uvChannel = setup.m_uvChannel;
 }
 
-void TextureSlot::Done()
+void MaterialSlot::Done()
 {
     if (m_texture)
     {

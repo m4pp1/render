@@ -3,10 +3,9 @@
 #include "RenderAPI/Base/Material/MaterialSetup.h"
 #include "RenderAPI/Base/Shader/ShaderCodeSetup.h"
 
-// TODO: rename to MaterialSlot
-struct TextureSlot
+struct MaterialSlot
 {
-    TextureSlot()
+    MaterialSlot()
         : m_texture(nullptr)
         , m_sampler(nullptr)
         , m_uvChannel(-1)
@@ -21,7 +20,7 @@ struct TextureSlot
     unsigned int                m_uvChannel;                    // retained purely for PipelineState (for shader defines)
 };
 
-struct TextureSlots
+struct MaterialSlots
 {
-    std::vector<TextureSlot>    m_slots[num_ShaderType];
+    std::vector<MaterialSlot>    m_slots[num_ShaderType];
 };

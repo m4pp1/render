@@ -2,7 +2,7 @@
 #include "RenderAPI/Base/Material/MaterialSetup.h"
 #include "RenderAPI/Base/Material/MaterialSlot.h"
 
-void MaterialSetup::LoadTexturesInto(TextureSlots& slotsOut)
+void MaterialSetup::LoadTexturesInto(MaterialSlots& slotsOut)
 {
     for (size_t shaderType = 0; shaderType < num_ShaderType; ++shaderType)
     {
@@ -10,12 +10,12 @@ void MaterialSetup::LoadTexturesInto(TextureSlots& slotsOut)
 
         if (requiredSlots > 0)
         {
-            std::vector<TextureSlot>& slotArray = slotsOut.m_slots[shaderType];
+            std::vector<MaterialSlot>& slotArray = slotsOut.m_slots[shaderType];
             slotArray.resize(requiredSlots);
 
             for (const MaterialTextureSetup& textureSetup : m_textures[shaderType])
             {
-                TextureSlot& slot = slotArray[textureSetup.m_materialSlotID];
+                MaterialSlot& slot = slotArray[textureSetup.m_materialSlotID];
 
                 // run the loader logic
                 slot.Init(textureSetup);

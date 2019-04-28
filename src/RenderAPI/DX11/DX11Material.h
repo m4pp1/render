@@ -9,8 +9,8 @@
 class DX11Material : public Material
 {
 public:
-    DX11Material(Device* device, const MaterialSetup& materialSetup, const TextureSlots& textureSlots)
-        : Material(materialSetup, textureSlots)
+    DX11Material(Device* device, const MaterialSetup& materialSetup, const MaterialSlots& materialSlots)
+        : Material(materialSetup, materialSlots)
     {
         // textures loaded by caller, then copied by base ctor already
 
@@ -52,7 +52,7 @@ public:
     ~DX11Material()
     {
         for (int shaderType = 0; shaderType < num_ShaderType; ++shaderType)
-            for (TextureSlot& slotData : m_textureSlots.m_slots[shaderType])
+            for (MaterialSlot& slotData : m_materialSlots.m_slots[shaderType])
                 slotData.Done();
     }
 
@@ -101,7 +101,7 @@ public:
 
         for (int t = 0; t < num_ShaderType; ++t)
         {
-            const std::vector<TextureSlot>& slots = m_textureSlots.m_slots[t];
+            const std::vector<MaterialSlot>& slots = m_materialSlots.m_slots[t];
 
             if (slots.size())
             {

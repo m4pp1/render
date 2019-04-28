@@ -15,8 +15,8 @@
     #define VK_VALIDATE_BINDINGS
 #endif
 
-VulkanMaterial::VulkanMaterial(const MaterialSetup& materialSetup, const TextureSlots& textureSlots)
-    : Material(materialSetup, textureSlots)
+VulkanMaterial::VulkanMaterial(const MaterialSetup& materialSetup, const MaterialSlots& materialSlots)
+    : Material(materialSetup, materialSlots)
 {
     LogicalDevice& logicalDevice = gVulkan.m_logicalDevice;
     VkDevice vkLogicalDevice = gVulkan.GetVkDevice();
@@ -83,9 +83,9 @@ VulkanMaterial::VulkanMaterial(const MaterialSetup& materialSetup, const Texture
 
         for (size_t shaderType = 0; shaderType < num_ShaderType; ++shaderType)
         {
-            for (size_t textureSlotID = 0; textureSlotID < m_textureSlots.m_slots[shaderType].size(); ++textureSlotID, writtenAnyTextures = true)
+            for (size_t textureSlotID = 0; textureSlotID < m_materialSlots.m_slots[shaderType].size(); ++textureSlotID, writtenAnyTextures = true)
             {
-                TextureSlot& slot = m_textureSlots.m_slots[shaderType][textureSlotID];
+                MaterialSlot& slot = m_materialSlots.m_slots[shaderType][textureSlotID];
 
                 if (slot.m_texture)
                     WriteTexture(slot, swapIndex, offsets[shaderType] + (int)textureSlotID, descriptorWrites);
@@ -112,7 +112,7 @@ VulkanMaterial::~VulkanMaterial()
 
     // TODO: this could be shared code
     for (int shaderType = 0; shaderType < num_ShaderType; ++shaderType)
-        for (TextureSlot& slot : m_textureSlots.m_slots[shaderType])
+        for (MaterialSlot& slot : m_materialSlots.m_slots[shaderType])
             slot.Done();
 
     m_descriptorSet.Done();
@@ -301,7 +301,7 @@ void VulkanMaterial::UploadIfDirty(LogicalDevice* logicalDevice, const int swapI
     }
 }
 
-void VulkanMaterial::WriteTexture(const TextureSlot& slot, size_t swapIndex, int bindingIndex, DescriptorSetChain::DescriptorWrites& descriptorWrites)
+void VulkanMaterial::WriteTexture(const MaterialSlot& slot, size_t swapIndex, int bindingIndex, DescriptorSetChain::DescriptorWrites& descriptorWrites)
 {
     VulkanTexture* deviceTexture = (VulkanTexture*)slot.m_texture;
     VulkanTextureSampler* deviceSampler = (VulkanTextureSampler*)slot.m_sampler;

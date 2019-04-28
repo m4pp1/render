@@ -5,7 +5,7 @@
 
 Material* Device::CreateMaterial(MaterialSetup& setup)
 {
-    TextureSlots slots;
+    MaterialSlots slots;
     setup.LoadTexturesInto(slots);
 
     return new VulkanMaterial(setup, slots);

@@ -45,10 +45,10 @@ public:
     const SceneRenderPass       GetSceneRenderPass() const;
 
 protected:
-    Material(const MaterialSetup& setup, const TextureSlots& textureSlots);
+    Material(const MaterialSetup& setup, const MaterialSlots& materialSlots);
     virtual ~Material();
 
-    TextureSlots                m_textureSlots;
+    MaterialSlots               m_materialSlots;
     ShaderDefineVector          m_defines[num_ShaderType];      // retained purely for PipelineState
 
     void                        AddRef();

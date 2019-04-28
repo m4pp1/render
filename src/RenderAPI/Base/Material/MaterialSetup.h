@@ -109,7 +109,7 @@ struct MaterialSetup
         return requiredSlots;
     }
 
-    void LoadTexturesInto(struct TextureSlots& slotsOut);
+    void LoadTexturesInto(struct MaterialSlots& slotsOut);
 
 protected:
     // callback fired by Device when a Texture loads, allows you to update your uniforms (eg. dimensions) prior to their upload
