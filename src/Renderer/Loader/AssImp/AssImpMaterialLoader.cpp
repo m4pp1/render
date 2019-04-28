@@ -162,6 +162,9 @@ Material* AssImpLoadMaterial(aiMaterial* data, const std::string& name, const Re
                     if (AssImpLoaderHack_Get() == LaraCroftNormalsMarkedAsHeightMaps && texType == aiTextureType_HEIGHT)
                         texType = aiTextureType_NORMALS;
 
+                    if (AssImpLoaderHack_Get() == KarenMeshWithInvalidUVChannel)
+                        textureSetup.m_uvChannel = 0;
+
                     #if 1 // note: requires dds loader support and _SNORM support
                     if (AssImpLoaderHack_Get() == ClaraCubeWithDuplicatedVertices)
                     {
@@ -242,6 +245,44 @@ Material* AssImpLoadMaterial(aiMaterial* data, const std::string& name, const Re
 			textureSetup.m_uvChannel = 0;
             materialSetup.SetTexture(ShaderType_Frag, textureSetup);
 		}
+
+        // for some reason it's exported norm & spec but the dae doesn't ref them
+        if (AssImpLoaderHack_Get() == KarenMeshWithInvalidUVChannel)
+        {
+            aiTextureType texType = aiTextureType_DIFFUSE;
+            if (data->GetTextureCount(texType))
+            {
+                GenericMaterialSlotID materialSlotID = Convert(texType, 0);
+                MaterialTextureSetup textureSetup(materialSlotID);
+                PopulateTextureSetup(textureSetup, data, texType, 0);
+
+                const char* filename = textureSetup.m_filenames[0].c_str();
+                const char* slash = strrchr(filename, '/');
+                assert(slash);
+                filename = slash + 1;
+                
+                char name[256];
+                strcpy_s(name, filename);
+                size_t offset = strlen(name) - strlen("_dif.tga");
+                char* ext = name + offset;
+
+                strcpy_s(ext, sizeof(name)-offset, "_norm.tga");
+                if (FileSystem::Exists(name))
+                {
+                    MaterialTextureSetup normalSetup(GenericMaterialSlotID_Normal0);
+                    normalSetup.Init(name);
+                    materialSetup.SetTexture(ShaderType_Frag, normalSetup);
+                }
+
+                strcpy_s(ext, sizeof(name) - offset, "_cspec.tga");
+                if (FileSystem::Exists(name))
+                {
+                    MaterialTextureSetup specSetup(GenericMaterialSlotID_Specular0);
+                    specSetup.Init(name);
+                    materialSetup.SetTexture(ShaderType_Frag, specSetup);
+                }
+            }
+        }
 
         /* MAT_TODO: fixme
 		// TODO: bodge in the unreferenced specular maps

@@ -45,11 +45,6 @@ void GenericMaterialSetup::TextureLoaded(const MaterialTextureSetup& textureSetu
 
     const char* define = GetSlotDefine(slotID);
     unsigned int uvChannel = textureSetup.m_uvChannel;
-    // not sure how to handle this, maybe AssImp derives GenericMaterialSetup?
-    //if (AssImpLoaderHack_Get() == KarenMeshWithInvalidUVChannel)
-    //    uvChannel = 0;
-    //if (AssImpLoaderHack_Get() == AlexWithGarbageDiffuse && !mesh->GetNumUVChannels())
-    //    return;
 
     AddTextureDefines(define, uvChannel, m_defines[ShaderType_Vert]);
     AddTextureDefines(define, uvChannel, m_defines[ShaderType_Frag]);

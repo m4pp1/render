@@ -27,8 +27,15 @@ SceneObject* CreateSceneObject(const aiScene* srcScene, const aiNode* srcNode, S
 {
     const aiLight* srcLight = FindLightInScene(srcScene, srcNode->mName);
     SceneObject* dstSceneObject;
+    bool createLight = (srcLight) && ((params.GetFlags() & ResourceParams::LoadFlags_NoLights) == 0);
 
-    if ((srcLight) && ((params.GetFlags() & ResourceParams::LoadFlags_NoLights) == 0))
+#if !defined(DEFERRED_LIGHTING)
+    // karen has too many lights for a non-deferred render
+    if (AssImpLoaderHack_Get() == KarenMeshWithInvalidUVChannel)
+        createLight = false;
+#endif
+
+    if (createLight)
         dstSceneObject = CreateLight(srcNode, srcLight);
     else
         dstSceneObject = new SceneObject();

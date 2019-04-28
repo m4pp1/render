@@ -89,7 +89,8 @@ const char* g_forceModel =
     //"models\\duck.dae"
     //"models\\acc\\PC_ShaoJun.psk"
     //"models\\acc\\PC_Orelov.psk"
-    "models\\witcher3\\triss1_w2mesh\\body_01_wa__triss.w2mesh"
+    "models\\karen\\Karen_Suit.dae"
+    //"models\\witcher3\\triss1_w2mesh\\body_01_wa__triss.w2mesh"
     //"models\\witcher3\\triss1_w2mesh\\he_01_wa__triss.w2mesh"
     ;
 const int IDM_FirstModel = 5000; // seems out of the way of anything we create in resource editor
@@ -418,7 +419,7 @@ redo:
         }
         else if (strstr(name, "Karen_Suit.dae"))
         {
-            CameraInput::SetZoom(1.0f);
+            CameraInput::SetZoom(0.1f);
         }
         else if (strstr(name, "PC_ShaoJun") || strstr(name, "PC_Orelov"))
         {
