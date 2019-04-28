@@ -76,6 +76,7 @@ void OrbitCameraInput::UpdateVarsFromInputs(const Input::State& state, Camera* c
         move.y += mouseY * commonData.m_moveSpeed;
     }
     m_cameraZoom -= state.m_mouseWheel * commonData.m_moveSpeed * commonData.m_mouseSpeedMultiplier;
+    m_cameraZoom = std::max(m_cameraZoom, commonData.m_moveSpeed);
 
     DirectX::XMMATRIX viewMatrix = DirectX::XMMatrixInverse(NULL, camera->GetViewMatrix());
     viewMatrix.r[3] = DirectX::g_XMIdentityR3;
