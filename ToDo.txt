@@ -187,9 +187,9 @@ more
   and would then apply to all loaders (AssImp, PSK, W2Mesh)
 - why is code in 'lastMessage' code in instance.cpp necessary to workaround double messages in new sdk
 - fix TRANSITION_LAYERS_INDIVIDUALLY properly
-TODO:
+w2mesh:
 x "TODO: yes, lifetime problems :P"
-> MAT_TODO: probably need to get GenericMaterialSetup::m_fragDefines out
+x MAT_TODO: probably need to get GenericMaterialSetup::m_fragDefines out
   this is problematic because material lookup is deferred
   possibly we need to cache that data in the material? (doesn't sound good)
 - ProcessIMaterial() is missing several fragData inits
@@ -199,6 +199,12 @@ x "TODO: yes, lifetime problems :P"
 - #include "RenderAPI/Base/Texture/Texture.h" // MAT_TODO: remove me once x2bias resolve
 ? W2MeshMaterial.cpp: possibly one day TextureSetup would AddRef too, or use shared_ptr
 - there are a lot of leaks with w2meshloader under dx
+and then
+- Text.cpp DIFFUSE_TEXTURE setup is bad
+  can we move DebugUtil out? (see "DebugUtil uses inside RenderAPI")
+- we do path stripping in dx code, need same in shared code
+  (really, we should have one texture loader in a lib imo. then fix dds)
+
 
 
 

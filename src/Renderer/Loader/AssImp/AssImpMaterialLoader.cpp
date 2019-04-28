@@ -284,13 +284,14 @@ Material* AssImpLoadMaterial(aiMaterial* data, const std::string& name, const Re
             }
         }
 
-        /* MAT_TODO: fixme
-		// TODO: bodge in the unreferenced specular maps
+        // also used to require an early out elsewhere (during defines setup):
+        // if (AssImpLoaderHack_Get() == AlexWithGarbageDiffuse && !mesh->GetNumUVChannels())
+        // doesn't seem to cause a problem tho
         if (AssImpLoaderHack_Get() == AlexWithGarbageDiffuse)
         {
             if (data->GetTextureCount(aiTextureType_DIFFUSE) == 1)
             {
-                MaterialTextureSetup textureSetup;
+                MaterialTextureSetup textureSetup(GenericMaterialSlotID_Diffuse0);
                 PopulateTextureSetup(textureSetup, data, aiTextureType_DIFFUSE, 0);
 
                 std::string textureSetupPath = textureSetup.m_filenames[0];
@@ -307,9 +308,13 @@ Material* AssImpLoadMaterial(aiMaterial* data, const std::string& name, const Re
                     // add a specular map
                     diffuseSuffix[1] = 's'; // change _dm.dds to _sm.dds
 
-                    material->SetMaterialSlotData(MaterialSlotID_Specular0, textureSetup);
+                    textureSetup.m_materialSlotID = GenericMaterialSlotID_Specular0;
+                    textureSetup.Init(textureSetupPath);
+                    materialSetup.SetTexture(ShaderType_Frag, textureSetup);
 
                     float spec = (strstr(textureSetupPath.c_str(), "head")) ? 0.2f : 1.0f;
+                    GenericMaterialPixelConstantBufferData* pixelData = &materialSetup.m_genericFrag;
+
                     pixelData->m_matSpecularColourShininess.x = spec;
                     pixelData->m_matSpecularColourShininess.y = spec;
                     pixelData->m_matSpecularColourShininess.z = spec;
@@ -319,19 +324,21 @@ Material* AssImpLoadMaterial(aiMaterial* data, const std::string& name, const Re
                 }
 
                 // if it does't have a normal map (for some reason the outer jacket is missing it), add it
-                if (material->GetMaterialSlotData(MaterialSlotID_Height0) == NULL)
+                if (materialSetup.GetTexture(ShaderType_Frag, GenericMaterialSlotID_Height0) == NULL)
                 {
                     // add a specular map
                     diffuseSuffix[1] = 'n'; // change _dm.dds to _sm.dds
 
-                    material->SetMaterialSlotData(MaterialSlotID_Height0, textureSetup);
+                    textureSetup.m_materialSlotID = GenericMaterialSlotID_Height0;
+                    textureSetup.Init(textureSetupPath);
+                    materialSetup.SetTexture(ShaderType_Frag, textureSetup);
                 }
 
                 // jacket texture seems to get lost without this
                 fragData.m_matAmbientColour.x = fragData.m_matAmbientColour.y = fragData.m_matAmbientColour.z = 0.7f; // 0.588
                 fragData.m_matDiffuseColour.x = fragData.m_matDiffuseColour.y = fragData.m_matDiffuseColour.z = 1.0f; // 0.588
             }
-        }*/
+        }
 
         if (AssImpLoaderHack_Get() == OlgaZeroSpecular)
         {
