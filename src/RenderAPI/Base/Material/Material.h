@@ -1,16 +1,14 @@
 // Material base class.
-// Materials are created by the Device from a MaterialSetup.
-// Derived classes fill m_textureSlots[] and store any device additional data.
+// Materials are created by the Device from a MaterialSetup, which may set defines in response to loaded textures,
+// and then provides a MaterialSlots for our (and derived) ctors.
 // Materials hold little State, just the uniform buffers and textures, you still need a PipelineState to ref this data.
-// i think for now i won't handle dynamic uniform data as it needs to be double (or more) buffered, 
-// so i think we tend to end up with materials which are fixed, or have data set per frame (and no middle ground)
-// ie. the derived vulkan implementation can't currently support material instances, but has the advantage that currently
+//
+// derived classes handle dynamic uniform data, but current vulkan impl means it can only be changed once per frame
+// (ie. material, not material instance), this is less flexible but has the advantage that currently
 // we can avoid copying a lot of data to a buffer every frame
 #pragma once
 #include "stdafx.h"
 #include "RenderAPI/Base/Material/MaterialSlot.h"
-#include "RenderAPI/Base/State/RasteriserState.h"           // TODO: redundant?
-#include "RenderAPI/Core/DebugUtil/Options/MeshOptions.h"   // TODO: redundant?
 #include "Renderer/Scene/SceneRenderPass.h" // DEP_TODO: or just use an int? also this includes Renderer/ - abstraction fail!
 
 struct MaterialSetup;
@@ -42,7 +40,7 @@ public:
     // no uniform buffer access provided here, use Device::Map(Material*, ...) and Unmap() instead
     // note the derived GenericMaterial provides a standard-ish set of default material properties
 
-    const SceneRenderPass       GetSceneRenderPass() const;
+    const SceneRenderPass       GetSceneRenderPass() const { return m_sceneRenderPass; }
 
 protected:
     Material(const MaterialSetup& setup, const MaterialSlots& materialSlots);

@@ -3,7 +3,7 @@
 #include "Renderer/Scene/SceneRenderPass.h"
 #include "Renderer/Mesh/Animation/Instance/MeshAnimator.h"
 #include "Renderer/Mesh/Mesh.h"
-#include "RenderAPI/Base/Material/Material.inl"
+#include "RenderAPI/Base/Material/Material.h"
 
 const bool MeshSceneObjectDebug_RenderSkeleton = 0; // individual flags are inside Skeleton.cpp
 

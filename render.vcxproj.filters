@@ -1386,9 +1386,6 @@
       <Filter>Data\Shaders</Filter>
     </None>
     <None Include=".gitignore" />
-    <None Include="src\RenderAPI\Base\Material\Material.inl">
-      <Filter>src\RenderAPI\Base\Material</Filter>
-    </None>
   </ItemGroup>
   <ItemGroup>
     <FxCompile Include="data\shaders\DeferredLightingPixel.hlsl">

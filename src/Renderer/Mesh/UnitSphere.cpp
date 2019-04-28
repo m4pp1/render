@@ -8,7 +8,6 @@
 #include "RenderAPI/Base/Shader/VertexShader.h"
 #include "RenderAPI/Base/Shader/PixelShader.h"
 #include "RenderAPI/Base/Material/Material.h"
-#include "RenderAPI/Base/Material/Material.inl"
 #include "RenderAPI/Base/State/PipelineState.h"
 #include "RenderAPI/Device.h"
 

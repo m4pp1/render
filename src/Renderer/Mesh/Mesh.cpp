@@ -7,7 +7,6 @@
 #include "RenderAPI/Base/Buffer/VertexBuffer.h"
 #include "RenderAPI/Base/Buffer/IndexBuffer.h"
 #include "RenderAPI/Base/Material/Material.h"
-#include "RenderAPI/Base/Material/Material.inl"
 #include "RenderAPI/Core/Manager/MaterialManager.h"
 #include "RenderAPI/Base/State/PipelineState.h"
 #include "RenderAPI/Device.h"

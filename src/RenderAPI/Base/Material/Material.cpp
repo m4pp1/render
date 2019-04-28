@@ -22,7 +22,12 @@ Material::~Material()
 {
 }
 
-// this is a bit weird, as HasMaterialSlot() duplicates some of this
+Texture* Material::GetTexture(ShaderType shaderType, const int materialSlotID)
+{
+    assert(shaderType < num_ShaderType);
+    return m_materialSlots.m_slots[shaderType][materialSlotID].m_texture; // let std::vector handle the bounds test
+}
+
 bool Material::GetUVChannelForMaterialSlotID(ShaderType shaderType, const int materialSlotID, unsigned int& uvChannel) const
 {
     if (HasMaterialSlot(shaderType, materialSlotID))

@@ -2,7 +2,6 @@
 #include "RenderAPI/Core/Manager/MaterialManager.h"
 #include "RenderAPI/Base/Material/MaterialSetup.h"
 #include "RenderAPI/Base/Material/Material.h"
-#include "RenderAPI/Base/Material/Material.inl"
 #include "RenderAPI/Base/Texture/Texture.h"
 #include "Renderer/Loader/AssImp/AssImpLoaderHacks.h"
 #include "Renderer/Resources/ResourceParams.h"
