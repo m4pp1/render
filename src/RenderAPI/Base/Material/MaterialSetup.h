@@ -2,10 +2,8 @@
 #include "stdafx.h"
 #include "RenderAPI/Base/Texture/TextureSetup.h"
 #include "RenderAPI/Base/Texture/TextureSampler.h"
-#include "RenderAPI/Base/State/RasteriserState.h"
-#include "RenderAPI/Base/Shader/ShaderType.h"
 #include "RenderAPI/Base/Shader/ShaderCodeSetup.h"
-#include "Renderer/Scene/SceneRenderPass.h" // DEP_TODO: or just use an int?
+#include "Renderer/Scene/SceneRenderPass.h" // DEP_TODO: or just use an int? also this includes Renderer/ - abstraction fail!
 
 class Texture;
 

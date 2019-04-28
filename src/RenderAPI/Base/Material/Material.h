@@ -9,19 +9,6 @@
 #pragma once
 #include "stdafx.h"
 #include "RenderAPI/Base/Material/MaterialSlot.h"
-#include "Renderer/Scene/SceneRenderPass.h" // DEP_TODO: or just use an int? also this includes Renderer/ - abstraction fail!
-
-struct MaterialSetup;
-struct MaterialTextureSetup;
-class RasteriserState;
-class BlendState;
-class ConstantBuffer;
-enum SceneRenderPass;
-class Texture;
-class TextureSampler;
-
-struct ShaderDefine;
-typedef std::vector<ShaderDefine> ShaderDefineVector;
 
 class Material
 {

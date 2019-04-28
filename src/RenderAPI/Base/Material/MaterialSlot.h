@@ -1,7 +1,6 @@
 #pragma once
 #include "stdafx.h"
 #include "RenderAPI/Base/Material/MaterialSetup.h"
-#include "RenderAPI/Base/Shader/ShaderCodeSetup.h"
 
 struct MaterialSlot
 {
