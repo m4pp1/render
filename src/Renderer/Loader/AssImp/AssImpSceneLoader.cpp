@@ -161,7 +161,7 @@ void AssImpLoadScene(const char* filename, const ResourceParams& params, SceneOb
 
         if (AssImpLoaderHack_Get() == KarenMeshWithInvalidUVChannel)
         {
-            float scale = 3;
+            float scale = 1;
             DirectX::XMMATRIX matrix = attachObject->GetLocalMatrix();
             DirectX::XMMATRIX scaleMatrix = DirectX::XMMatrixScaling(scale, scale, scale);
             DirectX::XMMATRIX newMatrix = DirectX::XMMatrixMultiply(matrix, scaleMatrix);
