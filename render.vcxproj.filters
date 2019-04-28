@@ -652,6 +652,12 @@
     <ClCompile Include="src\contrib\SPIRV-Reflect\spirv_reflect.cpp">
       <Filter>src\contrib\SPIRV-Reflect</Filter>
     </ClCompile>
+    <ClCompile Include="src\RenderAPI\Base\Material\MaterialSetup.cpp">
+      <Filter>src\RenderAPI\Base\Material</Filter>
+    </ClCompile>
+    <ClCompile Include="src\RenderAPI\Base\Material\MaterialSlot.cpp">
+      <Filter>src\RenderAPI\Base\Material</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="src\contrib\assimp\include\ai_assert.h">
@@ -1340,6 +1346,9 @@
     </ClInclude>
     <ClInclude Include="src\contrib\stb\stb_image.h">
       <Filter>src\contrib\stb</Filter>
+    </ClInclude>
+    <ClInclude Include="src\RenderAPI\Base\Material\MaterialSlot.h">
+      <Filter>src\RenderAPI\Base\Material</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>

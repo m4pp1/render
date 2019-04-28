@@ -962,7 +962,10 @@ Texture* Device::CreateDepthBuffer(const ResourceName& debugName, const unsigned
 
 Material* Device::CreateMaterial(MaterialSetup& setup)
 {
-    return new DX11Material(this, setup);
+    TextureSlots slots;
+    setup.LoadTexturesInto(slots);
+
+    return new DX11Material(this, setup, slots);
 }
 
 void Device::CreateLoadTextureResult(LPCTSTR srcFile, struct D3D11_TEXTURE2D_DESC& baseDesc, std::vector<D3D11_SUBRESOURCE_DATA>& subArray, bool generateMips, Device::LoadTextureResult& result)

@@ -5,7 +5,10 @@
 
 Material* Device::CreateMaterial(MaterialSetup& setup)
 {
-    return new VulkanMaterial(setup);
+    TextureSlots slots;
+    setup.LoadTexturesInto(slots);
+
+    return new VulkanMaterial(setup, slots);
 }
 
 void* Device::Map(Material* material, ShaderType shaderType, const size_t id)

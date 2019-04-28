@@ -109,10 +109,12 @@ struct MaterialSetup
         return requiredSlots;
     }
 
+    void LoadTexturesInto(struct TextureSlots& slotsOut);
+
+protected:
     // callback fired by Device when a Texture loads, allows you to update your uniforms (eg. dimensions) prior to their upload
     virtual void TextureLoaded(const MaterialTextureSetup& texSetup, const Texture* texture) {};
 
-protected:
     ShaderDefineVector                  m_defines[num_ShaderType];
 
 private:

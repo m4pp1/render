@@ -8,9 +8,9 @@
 // we can avoid copying a lot of data to a buffer every frame
 #pragma once
 #include "stdafx.h"
-#include "RenderAPI/Base/State/RasteriserState.h"
-#include "RenderAPI/Core/DebugUtil/Options/MeshOptions.h"
-#include "RenderAPI/Base/Shader/ShaderType.h"
+#include "RenderAPI/Base/Material/MaterialSlot.h"
+#include "RenderAPI/Base/State/RasteriserState.h"           // TODO: redundant?
+#include "RenderAPI/Core/DebugUtil/Options/MeshOptions.h"   // TODO: redundant?
 #include "Renderer/Scene/SceneRenderPass.h" // DEP_TODO: or just use an int? also this includes Renderer/ - abstraction fail!
 
 struct MaterialSetup;
@@ -45,26 +45,10 @@ public:
     const SceneRenderPass       GetSceneRenderPass() const;
 
 protected:
-    Material(const MaterialSetup& setup);
+    Material(const MaterialSetup& setup, const TextureSlots& textureSlots);
     virtual ~Material();
 
-    struct TextureSlot
-    {
-        TextureSlot()
-            : m_texture(nullptr)
-            , m_sampler(nullptr)
-            , m_uvChannel(-1)
-        {
-        }
-
-        void                    Init(const MaterialTextureSetup& setup);
-        void                    Done();
-
-        Texture*                m_texture;
-        TextureSampler*         m_sampler;
-        unsigned int            m_uvChannel;                    // retained purely for PipelineState (for shader defines)
-    };
-    std::vector<TextureSlot>    m_textureSlots[num_ShaderType];
+    TextureSlots                m_textureSlots;
     ShaderDefineVector          m_defines[num_ShaderType];      // retained purely for PipelineState
 
     void                        AddRef();

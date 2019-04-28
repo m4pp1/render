@@ -1,4 +1,4 @@
-// this serves little purpose currently, but GetSceneRenderPass() needs though
+// this serves little purpose currently, but GetSceneRenderPass() needs thought
 #pragma once
 #include "RenderAPI/Base/Material/Material.h"
 #include "Renderer/Scene/SceneRenderPass.h" // DEP_TODO: 
@@ -7,7 +7,7 @@
 inline Texture* Material::GetTexture(ShaderType shaderType, const int materialSlotID)
 {
     assert(shaderType < num_ShaderType);
-    return m_textureSlots[shaderType][materialSlotID].m_texture; // let std::vector handle the bounds test
+    return m_textureSlots.m_slots[shaderType][materialSlotID].m_texture; // let std::vector handle the bounds test
 }
 
 inline const SceneRenderPass Material::GetSceneRenderPass() const

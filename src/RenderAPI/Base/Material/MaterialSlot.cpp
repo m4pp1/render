@@ -1,0 +1,36 @@
+#include "stdafx.h"
+#include "RenderAPI/Base/Material/MaterialSlot.h"
+#include "RenderAPI/Base/Texture/Texture.h"
+#include "RenderAPI/Core/Manager/TextureManager.h"
+#include "RenderAPI/Device.h"
+
+void TextureSlot::Init(const MaterialTextureSetup& setup)
+{
+    Texture* texture;
+
+    if (setup.m_existingTexture)
+    {
+        texture = setup.m_existingTexture;
+        TextureManager::AddRef(texture);
+    }
+    else
+    {
+        texture = TextureManager::Load(setup);
+    }
+
+    m_texture = texture;
+    m_sampler = Device::Get()->CreateTextureSampler(setup.m_sampler, texture->GetMipLevels());
+    m_uvChannel = setup.m_uvChannel;
+}
+
+void TextureSlot::Done()
+{
+    if (m_texture)
+    {
+        TextureManager::Free(m_texture);
+        m_texture = NULL;
+
+        assert(m_sampler);
+        delete m_sampler;
+    }
+}

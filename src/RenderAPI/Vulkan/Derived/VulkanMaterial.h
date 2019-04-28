@@ -13,7 +13,7 @@ class VulkanTextureSampler;
 class VulkanMaterial : public Material
 {
 public:
-    VulkanMaterial(MaterialSetup& materialSetup);
+    VulkanMaterial(const MaterialSetup& materialSetup, const TextureSlots& textureSlots);
     ~VulkanMaterial();
 
     const DescriptorSetChain& Get() const { return m_descriptorSet; }
@@ -24,7 +24,6 @@ public:
     void Bind();
 
 private:
-    void LoadTextureArray(MaterialSetup& materialSetup, const ShaderType shaderType, const std::vector<MaterialTextureSetup>& textureSetupVec, const size_t limit);
     void WriteTexture(const TextureSlot& slot, size_t swapIndex, int bindingIndex, DescriptorSetChain::DescriptorWrites& descriptorWrites);
 
     static const int OffsetForShaderType(ShaderType shaderType)

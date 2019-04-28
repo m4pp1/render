@@ -9,16 +9,10 @@
 class DX11Material : public Material
 {
 public:
-    DX11Material(Device* device, MaterialSetup& materialSetup)
-        : Material(materialSetup)
+    DX11Material(Device* device, const MaterialSetup& materialSetup, const TextureSlots& textureSlots)
+        : Material(materialSetup, textureSlots)
     {
-        // textures first: the TextureLoaded() callback may update the uniform buffers
-        for (size_t shaderType = 0; shaderType < num_ShaderType; ++shaderType)
-            LoadTextureArray((ShaderType)shaderType, materialSetup, materialSetup.m_textures[shaderType]);
-
-        // copy defines, now MaterialSetup::TextureLoaded() has had the opportunity to add to them
-        for (int shaderType = 0; shaderType < num_ShaderType; ++shaderType)
-            m_defines[shaderType] = materialSetup.m_defines[shaderType];
+        // textures loaded by caller, then copied by base ctor already
 
         // now the constant buffers
         memset(m_constantBuffer, 0, sizeof(m_constantBuffer));
@@ -58,7 +52,7 @@ public:
     ~DX11Material()
     {
         for (int shaderType = 0; shaderType < num_ShaderType; ++shaderType)
-            for (TextureSlot& slotData : m_textureSlots[shaderType])
+            for (TextureSlot& slotData : m_textureSlots.m_slots[shaderType])
                 slotData.Done();
     }
 
@@ -107,7 +101,7 @@ public:
 
         for (int t = 0; t < num_ShaderType; ++t)
         {
-            const std::vector<TextureSlot>& slots = m_textureSlots[t];
+            const std::vector<TextureSlot>& slots = m_textureSlots.m_slots[t];
 
             if (slots.size())
             {
@@ -125,26 +119,6 @@ public:
                 }
 
                 device->SetShaderResources((ShaderType)t, srv, sampler, (UINT)slots.size());
-            }
-        }
-    }
-
-    void LoadTextureArray(const ShaderType shaderType, MaterialSetup& materialSetup, const std::vector<MaterialTextureSetup>& textureSetupVec)
-    {
-        unsigned int requiredSlots = materialSetup.GetRequiredSlots(shaderType);
-
-        if (requiredSlots > 0)
-        {
-            std::vector<TextureSlot>& textureSlots = m_textureSlots[shaderType];
-            textureSlots.resize(requiredSlots);
-
-            for (const MaterialTextureSetup& textureSetup : textureSetupVec)
-            {
-                TextureSlot& slot = textureSlots[textureSetup.m_materialSlotID];
-
-                slot.Init(textureSetup);
-
-                materialSetup.TextureLoaded(textureSetup, slot.m_texture);
             }
         }
     }

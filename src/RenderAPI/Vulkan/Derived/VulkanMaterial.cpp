@@ -15,8 +15,8 @@
     #define VK_VALIDATE_BINDINGS
 #endif
 
-VulkanMaterial::VulkanMaterial(MaterialSetup& materialSetup)
-    : Material(materialSetup)
+VulkanMaterial::VulkanMaterial(const MaterialSetup& materialSetup, const TextureSlots& textureSlots)
+    : Material(materialSetup, textureSlots)
 {
     LogicalDevice& logicalDevice = gVulkan.m_logicalDevice;
     VkDevice vkLogicalDevice = gVulkan.GetVkDevice();
@@ -53,13 +53,7 @@ VulkanMaterial::VulkanMaterial(MaterialSetup& materialSetup)
         ubSlot.m_chain.Init(&logicalDevice, numSwapIndex, 1, cbSetup.m_num, false, name);
     }
 
-    // load textures (once!)
-    for (size_t shaderType = 0; shaderType < num_ShaderType; ++shaderType)
-        LoadTextureArray(materialSetup, (ShaderType)shaderType, materialSetup.m_textures[shaderType], Vulkan::MaxMaterialSamplers_Vert); // TODO: count is wrong for _Frag
-
-    // copy defines, now MaterialSetup::TextureLoaded() has had the opportunity to add to them
-    for (int shaderType = 0; shaderType < num_ShaderType; ++shaderType)
-        m_defines[shaderType] = materialSetup.m_defines[shaderType];
+    // textures loaded by caller, then copied by base ctor already
 
     // constant buffers: just allocate and fill m_hostCurrData
     for (int i = 0; i < materialSetup.m_constantBufferSetup.size(); ++i)
@@ -89,9 +83,9 @@ VulkanMaterial::VulkanMaterial(MaterialSetup& materialSetup)
 
         for (size_t shaderType = 0; shaderType < num_ShaderType; ++shaderType)
         {
-            for (size_t textureSlotID = 0; textureSlotID < m_textureSlots[shaderType].size(); ++textureSlotID, writtenAnyTextures = true)
+            for (size_t textureSlotID = 0; textureSlotID < m_textureSlots.m_slots[shaderType].size(); ++textureSlotID, writtenAnyTextures = true)
             {
-                TextureSlot& slot = m_textureSlots[shaderType][textureSlotID];
+                TextureSlot& slot = m_textureSlots.m_slots[shaderType][textureSlotID];
 
                 if (slot.m_texture)
                     WriteTexture(slot, swapIndex, offsets[shaderType] + (int)textureSlotID, descriptorWrites);
@@ -116,8 +110,9 @@ VulkanMaterial::~VulkanMaterial()
         delete[] slot.m_hostCurrData;
     }
 
+    // TODO: this could be shared code
     for (int shaderType = 0; shaderType < num_ShaderType; ++shaderType)
-        for (TextureSlot& slot : m_textureSlots[shaderType])
+        for (TextureSlot& slot : m_textureSlots.m_slots[shaderType])
             slot.Done();
 
     m_descriptorSet.Done();
@@ -303,27 +298,6 @@ void VulkanMaterial::UploadIfDirty(LogicalDevice* logicalDevice, const int swapI
         }
 
         m_descriptorSet.Write(logicalDevice->GetDevice(), descriptorWrites);
-    }
-}
-
-void VulkanMaterial::LoadTextureArray(MaterialSetup& materialSetup, const ShaderType shaderType, const std::vector<MaterialTextureSetup>& textureSetupVec, const size_t limit)
-{
-    unsigned int requiredSlots = materialSetup.GetRequiredSlots(shaderType);
-
-    if (requiredSlots > 0)
-    {
-        std::vector<TextureSlot>& textureSlots = m_textureSlots[shaderType];
-        textureSlots.resize(requiredSlots);
-
-        for (const MaterialTextureSetup& textureSetup : textureSetupVec)
-        {
-            TextureSlot& slot = textureSlots[textureSetup.m_materialSlotID];
-            assertm(textureSetup.m_materialSlotID < limit, "too many material slots. increase MaxMaterialSamplers_X (and cbPerObjectMaterial binding id)?");
-
-            slot.Init(textureSetup);
-
-            materialSetup.TextureLoaded(textureSetup, slot.m_texture);
-        }
     }
 }
 
