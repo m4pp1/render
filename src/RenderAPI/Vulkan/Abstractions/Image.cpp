@@ -23,7 +23,7 @@ namespace Loader
     }
 
     // note: this must use malloc() or the corresponding free() won't work
-    unsigned char* dds_load(char const* filename, int* x, int* y, int* numChannels, int req_comp, VkFormat& vkFormat, size_t& imageSize)
+    unsigned char* dds_load(char const* filename, int* x, int* y, int* numChannels, int req_comp, VkFormat& vkFormat, size_t& allMipsImageSize, size_t& imageSize, size_t& numMips)
     {
         size_t len = strlen(filename);
         wchar_t* wideFilename = new wchar_t[len + 1];
@@ -64,18 +64,22 @@ namespace Loader
         unsigned char* bytes = (unsigned char*)malloc(size);
         memcpy(bytes, scratch.GetPixels(), size);
 
-        imageSize = size;
+        allMipsImageSize = size;
+        imageSize = scratch.GetImage(0, 0, 0)->slicePitch;
+        numMips = meta.mipLevels;
         return bytes;
     }
 
-    unsigned char* load(char const* filename, int* x, int* y, int* numChannels, int req_comp, VkFormat& vkFormat, size_t& imageSize)
+    unsigned char* load(char const* filename, int* x, int* y, int* numChannels, int req_comp, VkFormat& vkFormat, size_t& allMipsImageSize, size_t& imageSize, size_t& numMips)
     {
         if (is_dds(filename))
-            return dds_load(filename, x, y, numChannels, req_comp, vkFormat, imageSize);
+            return dds_load(filename, x, y, numChannels, req_comp, vkFormat, allMipsImageSize, imageSize, numMips);
 
         vkFormat = VK_FORMAT_R8G8B8A8_UNORM;
         unsigned char* bytes = stbi_load(filename, x, y, numChannels, req_comp);
-        imageSize = *x * *y * 4;
+        allMipsImageSize = *x * *y * 4;
+        imageSize = allMipsImageSize;
+        numMips = 1;
         return bytes;
     }
 
@@ -94,7 +98,7 @@ void Image::InitFromFile(LogicalDevice* logicalDevice, CommandBuffer* commandBuf
     assert(filenames.size());
 
 	int texWidth, texHeight, texChannels;
-    size_t imageSize;
+    size_t allMipsImageSize, imageSize, loadedMips;
     bool first = true;
 
     std::vector<unsigned char*> pixels;
@@ -106,52 +110,60 @@ void Image::InitFromFile(LogicalDevice* logicalDevice, CommandBuffer* commandBuf
         // stbi: load image
         VkFormat fileVkFormat;
         int thisTexWidth, thisTexHeight, thisTexChannels;
-        size_t thisImageSize;
-        unsigned char* thisPixels = load(filename, &thisTexWidth, &thisTexHeight, &thisTexChannels, Loader::STBI_rgb_alpha, fileVkFormat, thisImageSize);
+        size_t thisAllMipsImageSize, thisImageSize, thisLoadedMips = 0;
+        unsigned char* thisPixels = load(filename, &thisTexWidth, &thisTexHeight, &thisTexChannels, Loader::STBI_rgb_alpha, fileVkFormat, thisAllMipsImageSize, thisImageSize, thisLoadedMips);
         assert(thisPixels);
 
         if (first)
         {
             imageSize = thisImageSize;
+            allMipsImageSize = thisAllMipsImageSize;
             texWidth = thisTexWidth;
             texHeight = thisTexHeight;
             texChannels = thisTexChannels;
             vkFormat = fileVkFormat;
+            loadedMips = thisLoadedMips;
 
             if (generateMips)
                 mipLevels = static_cast<uint32_t>(std::floor(std::log2(std::max(texWidth, texHeight)))) + 1;
         }
         else
-            assert(thisImageSize == imageSize && thisTexWidth == texWidth && thisTexHeight == texHeight && thisTexChannels == texChannels && vkFormat == fileVkFormat);
+            assert(thisAllMipsImageSize == allMipsImageSize && thisTexWidth == texWidth && thisTexHeight == texHeight && thisTexChannels == texChannels && vkFormat == fileVkFormat && thisLoadedMips == loadedMips);
 
         pixels.push_back(thisPixels);
+    }
+
+    if (loadedMips != 1)
+    {
+        mipLevels = (uint32_t)loadedMips;
+        generateMips = false;
     }
 
     unsigned char* allPixels = pixels[0];
 
     if (filenames.size() > 1)
     {
-        allPixels = new unsigned char[imageSize * pixels.size()];
+        allPixels = new unsigned char[allMipsImageSize * pixels.size()];
 
         unsigned char* writePtr = allPixels;
         for (std::vector<unsigned char*>::const_iterator iter = pixels.begin(); iter != pixels.end(); ++iter)
         {
             unsigned char* pixels = *iter;
 
-            memcpy(writePtr, pixels, imageSize);
-            writePtr += imageSize;
+            memcpy(writePtr, pixels, allMipsImageSize);
+            writePtr += allMipsImageSize;
 
             // stbi: free image
             Loader::free(pixels);
         }
 
-        imageSize *= pixels.size();
+        allMipsImageSize *= pixels.size();
     }
 
 	// copy to staging buffer
 	Buffer staging;
 	{
-		staging.InitCopy(logicalDevice, allPixels, imageSize,
+		staging.InitCopy(logicalDevice, allPixels, allMipsImageSize,
 			VK_BUFFER_USAGE_TRANSFER_SRC_BIT, VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT);
 	}
 
@@ -212,13 +224,51 @@ void Image::InitFromFile(LogicalDevice* logicalDevice, CommandBuffer* commandBuf
         VkBufferImageCopy region;
         PopulateBufferImageCopy(region);
 
-		vkCmdCopyBufferToImage(
-			commandBuffer->Get(),
-			staging.m_vkBuffer,
-			m_vkImage,
-			VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
-			1,
-			&region);
+        if (m_layers == 1)
+        {
+            vkCmdCopyBufferToImage(
+                commandBuffer->Get(),
+                staging.m_vkBuffer,
+                m_vkImage,
+                VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
+                1,
+                &region);
+        }
+        else
+        {
+            size_t bpp = imageSize / (texWidth * texHeight);
+
+            region.imageSubresource.layerCount = 1;
+
+            for (uint32_t a = 0; a < m_layers; ++a)
+            {
+                int mipWidth = texWidth;
+                int mipHeight = texHeight;
+
+                region.imageSubresource.baseArrayLayer = a;
+
+                for (uint32_t m = 0; m < loadedMips; ++m)
+                {
+                    region.imageExtent.width = mipWidth;
+                    region.imageExtent.height = mipHeight;
+
+                    region.imageSubresource.mipLevel = m;
+
+                    vkCmdCopyBufferToImage(
+                        commandBuffer->Get(),
+                        staging.m_vkBuffer,
+                        m_vkImage,
+                        VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
+                        1,
+                        &region);
+
+                    region.bufferOffset += mipWidth * mipHeight * bpp;
+
+                    if (mipWidth > 1) mipWidth /= 2;
+                    if (mipHeight > 1) mipHeight /= 2;
+                }
+            }
+        }
 	}
 
     bool canGenerateMips = false; // The format features of dstImage must contain VK_FORMAT_FEATURE_BLIT_DST_BIT. 
