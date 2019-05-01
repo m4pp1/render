@@ -4,90 +4,12 @@
 #include "LogicalDevice.h"
 #include "CommandBuffer.h"
 #include "DeferredDestroy.h"
+#include "RenderAPI/Core/ImageLoader/ImageLoader.h"
 #include "RenderAPI/DeviceOptions.h" // TODO: strictly this is an abstraction fail, Abstraction/ is supposed to be self-contained
 
 // TODO: don't understand why this is necessary, but without it renderdoc reports not all the mips have been transitioned for all layers
 // for now, i'm happy the error has gone :P
 #define TRANSITION_LAYERS_INDIVIDUALLY
-
-#include "contrib/DirectXTex/src/DirectXTex.h" // can we use https://gist.github.com/ousttrue/282897 or something similarly lightweight instead? i don't like this dependency
-namespace Loader
-{
-    #define STB_IMAGE_IMPLEMENTATION // effectively: produce code, not just prototypes
-    #include "contrib/stb/stb_image.h"
-
-    bool is_dds(const char* filename)
-    {
-        const char* dot = strrchr(filename, '.');
-        return (dot && !_stricmp(dot + 1, "dds"));
-    }
-
-    // note: this must use malloc() or the corresponding free() won't work
-    unsigned char* dds_load(char const* filename, int* x, int* y, int* numChannels, int req_comp, VkFormat& vkFormat, size_t& allMipsImageSize, size_t& imageSize, size_t& numMips)
-    {
-        size_t len = strlen(filename);
-        wchar_t* wideFilename = new wchar_t[len + 1];
-        mbstowcs_s(NULL, wideFilename, len + 1, filename, len);
-
-        DirectX::ScratchImage scratch;
-        DirectX::TexMetadata meta;
-        HRESULT hr = DirectX::LoadFromDDSFile(wideFilename, 0, &meta, scratch);
-        assertm(hr == S_OK, "%s: load failed %08x", filename, hr);
-
-        // note: this can actually load multiple mips and can handle image arrays, my proto won't handle that though
-        *x = (int)meta.width;
-        *y = (int)meta.height;
-
-        switch (meta.format)
-        {
-        case DXGI_FORMAT_R8G8B8A8_UNORM:
-            vkFormat = VK_FORMAT_R8G8B8A8_UNORM;
-            *numChannels = 4;
-            break;
-        case DXGI_FORMAT_R8G8B8A8_SNORM:
-            vkFormat = VK_FORMAT_R8G8B8A8_SNORM;
-            *numChannels = 4;
-            break;
-        case DXGI_FORMAT_BC1_UNORM:
-            vkFormat = VK_FORMAT_BC1_RGBA_UNORM_BLOCK;
-            *numChannels = 1;
-            break;
-        case DXGI_FORMAT_BC3_UNORM:
-            vkFormat = VK_FORMAT_BC3_UNORM_BLOCK;
-            *numChannels = 1;
-            break;
-        default:
-            assertm(false, "%08x: unhandled texture format", meta.format);
-        }
-
-        size_t size = scratch.GetPixelsSize();
-        unsigned char* bytes = (unsigned char*)malloc(size);
-        memcpy(bytes, scratch.GetPixels(), size);
-
-        allMipsImageSize = size;
-        imageSize = scratch.GetImage(0, 0, 0)->slicePitch;
-        numMips = meta.mipLevels;
-        return bytes;
-    }
-
-    unsigned char* load(char const* filename, int* x, int* y, int* numChannels, int req_comp, VkFormat& vkFormat, size_t& allMipsImageSize, size_t& imageSize, size_t& numMips)
-    {
-        if (is_dds(filename))
-            return dds_load(filename, x, y, numChannels, req_comp, vkFormat, allMipsImageSize, imageSize, numMips);
-
-        vkFormat = VK_FORMAT_R8G8B8A8_UNORM;
-        unsigned char* bytes = stbi_load(filename, x, y, numChannels, req_comp);
-        allMipsImageSize = *x * *y * 4;
-        imageSize = allMipsImageSize;
-        numMips = 1;
-        return bytes;
-    }
-
-    void free(void* retval_from_stbi_load)
-    {
-        return stbi_image_free(retval_from_stbi_load);
-    }
-}
 
 void Image::InitFromFile(LogicalDevice* logicalDevice, CommandBuffer* commandBuffer, std::vector<std::string> filenames, VkImageCreateFlags flags, bool allowRead, bool forceLinear, bool generateMips)
 {
@@ -97,8 +19,7 @@ void Image::InitFromFile(LogicalDevice* logicalDevice, CommandBuffer* commandBuf
 
     assert(filenames.size());
 
-	int texWidth, texHeight, texChannels;
-    size_t allMipsImageSize, imageSize, loadedMips;
+    ImageLoader::LoadResult result;
     bool first = true;
 
     std::vector<unsigned char*> pixels;
@@ -107,35 +28,35 @@ void Image::InitFromFile(LogicalDevice* logicalDevice, CommandBuffer* commandBuf
     {
         const char* filename = iter->c_str();
 
-        // stbi: load image
-        VkFormat fileVkFormat;
-        int thisTexWidth, thisTexHeight, thisTexChannels;
-        size_t thisAllMipsImageSize, thisImageSize, thisLoadedMips = 0;
-        unsigned char* thisPixels = load(filename, &thisTexWidth, &thisTexHeight, &thisTexChannels, Loader::STBI_rgb_alpha, fileVkFormat, thisAllMipsImageSize, thisImageSize, thisLoadedMips);
-        assert(thisPixels);
+        ImageLoader::LoadResult fileResult;
+        bool ok = ImageLoader::Load(filename, 4, fileResult);
+        assert(ok);
+
+        switch (fileResult.format)
+        {
+        case ImageLoader::R8G8B8A8_UNORM:           vkFormat = VK_FORMAT_R8G8B8A8_UNORM;            break;
+        case ImageLoader::R8G8B8A8_SNORM:           vkFormat = VK_FORMAT_R8G8B8A8_SNORM;            break;
+        case ImageLoader::BC1_RGBA_UNORM_BLOCK:     vkFormat = VK_FORMAT_BC1_RGBA_UNORM_BLOCK;      break;
+        case ImageLoader::BC3_UNORM_BLOCK:          vkFormat = VK_FORMAT_BC3_UNORM_BLOCK;           break;
+        default: assert(false);
+        }
 
         if (first)
         {
-            imageSize = thisImageSize;
-            allMipsImageSize = thisAllMipsImageSize;
-            texWidth = thisTexWidth;
-            texHeight = thisTexHeight;
-            texChannels = thisTexChannels;
-            vkFormat = fileVkFormat;
-            loadedMips = thisLoadedMips;
+            result = fileResult;
 
             if (generateMips)
-                mipLevels = static_cast<uint32_t>(std::floor(std::log2(std::max(texWidth, texHeight)))) + 1;
+                mipLevels = static_cast<uint32_t>(std::floor(std::log2(std::max(fileResult.width, fileResult.height)))) + 1;
         }
         else
-            assert(thisAllMipsImageSize == allMipsImageSize && thisTexWidth == texWidth && thisTexHeight == texHeight && thisTexChannels == texChannels && vkFormat == fileVkFormat && thisLoadedMips == loadedMips);
+            assert(result == fileResult);
 
-        pixels.push_back(thisPixels);
+        pixels.push_back(fileResult.bytes);
     }
 
-    if (loadedMips != 1)
+    if (result.numMips != 1)
     {
-        mipLevels = (uint32_t)loadedMips;
+        mipLevels = (uint32_t)result.numMips;
         generateMips = false;
     }
 
@@ -143,34 +64,33 @@ void Image::InitFromFile(LogicalDevice* logicalDevice, CommandBuffer* commandBuf
 
     if (filenames.size() > 1)
     {
-        allPixels = new unsigned char[allMipsImageSize * pixels.size()];
+        allPixels = new unsigned char[result.allMipsSize * pixels.size()];
 
         unsigned char* writePtr = allPixels;
         for (std::vector<unsigned char*>::const_iterator iter = pixels.begin(); iter != pixels.end(); ++iter)
         {
             unsigned char* pixels = *iter;
 
-            memcpy(writePtr, pixels, allMipsImageSize);
-            writePtr += allMipsImageSize;
+            memcpy(writePtr, pixels, result.allMipsSize);
+            writePtr += result.allMipsSize;
 
-            // stbi: free image
-            Loader::free(pixels);
+            ImageLoader::Free(pixels);
         }
 
-        allMipsImageSize *= pixels.size();
+        result.allMipsSize *= pixels.size();
     }
 
 	// copy to staging buffer
 	Buffer staging;
 	{
-		staging.InitCopy(logicalDevice, allPixels, allMipsImageSize,
+		staging.InitCopy(logicalDevice, allPixels, result.allMipsSize,
 			VK_BUFFER_USAGE_TRANSFER_SRC_BIT, VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT);
 	}
 
     if (filenames.size() > 1)
         delete[] allPixels;
     else
-        Loader::free(pixels[0]);
+        ImageLoader::Free(pixels[0]);
 
     //
 #ifdef USE_SRGB
@@ -201,8 +121,8 @@ void Image::InitFromFile(LogicalDevice* logicalDevice, CommandBuffer* commandBuf
         usageFlags |= VK_IMAGE_USAGE_TRANSFER_SRC_BIT;
 	Init(
 		logicalDevice, 
-		texWidth, 
-		texHeight, 
+		result.width, 
+		result.height, 
         (uint32_t)pixels.size(),
         mipLevels,
         vkFormat,
@@ -236,21 +156,18 @@ void Image::InitFromFile(LogicalDevice* logicalDevice, CommandBuffer* commandBuf
         }
         else
         {
-            size_t bpp = imageSize / (texWidth * texHeight);
-
             region.imageSubresource.layerCount = 1;
 
+            size_t fileOffset = 0;
             for (uint32_t a = 0; a < m_layers; ++a)
             {
-                int mipWidth = texWidth;
-                int mipHeight = texHeight;
-
                 region.imageSubresource.baseArrayLayer = a;
 
-                for (uint32_t m = 0; m < loadedMips; ++m)
+                for (uint32_t m = 0; m < result.numMips; ++m)
                 {
-                    region.imageExtent.width = mipWidth;
-                    region.imageExtent.height = mipHeight;
+                    region.imageExtent.width  = result.mipData[m].width;
+                    region.imageExtent.height = result.mipData[m].height;
+                    region.bufferOffset       = result.mipData[m].offset + fileOffset;
 
                     region.imageSubresource.mipLevel = m;
 
@@ -261,12 +178,9 @@ void Image::InitFromFile(LogicalDevice* logicalDevice, CommandBuffer* commandBuf
                         VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
                         1,
                         &region);
-
-                    region.bufferOffset += mipWidth * mipHeight * bpp;
-
-                    if (mipWidth > 1) mipWidth /= 2;
-                    if (mipHeight > 1) mipHeight /= 2;
                 }
+
+                fileOffset += result.firstMipSize;
             }
         }
 	}
@@ -585,7 +499,7 @@ void Image::GenerateMipMaps(Queue* queue, CommandBuffer* commandBuffer)
                 0, nullptr,
                 1, &barrier);
 
-            // indepdendently reduce dimensions
+            // indepdendently reduce dimensions (TODO: this is stored in ImageLoader::LoadResult::mipData[]
             if (mipWidth > 1) mipWidth /= 2;
             if (mipHeight > 1) mipHeight /= 2;
         }

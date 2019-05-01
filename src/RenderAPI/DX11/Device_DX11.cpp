@@ -27,6 +27,7 @@
 #include "RenderAPI/Core/DebugUtil/Options/DebugOptions.h"
 #include "RenderAPI/Core/Manager/TextureManager.h"
 #include "RenderAPI/Core/Light/Light.h"
+#include "RenderAPI/Core/ImageLoader/ImageLoader.h"
 #include "RenderAPI/Core/PostProcess/PassChain.h"
 #include "RenderAPI/Base/Material/Material.h"
 #include "RenderAPI/Base/Texture/TextureSetup.h"
@@ -51,9 +52,7 @@
 #include "Renderer/Feature/PostProcess/GodRays.h"
 #endif
 #include "System/FileSystem.h"
-
-#include "contrib/DirectXTex/src/WICTextureLoader.h" // something portable accross win7 to win10 which also supports jpg
-#include "contrib/DirectXTex/src/DirectXTex.h"
+#include <d3d11_1.h>
 
 // where possible, device DEFINES should go in DeviceOptions.h, or DebugUtil/Options/* for debugs
 
@@ -1129,6 +1128,7 @@ Device::LoadTextureResult Device::LoadTexture(LPCTSTR srcFile, const bool forceL
 {
     Device::LoadTextureResult result;
 
+    // TODO: this needs moving to ImageLoader (or maybe AssImp)
     // most samples i have seem to try to load from full paths, generally the textures are in the same dir
     if (stripPath)
     {
@@ -1137,54 +1137,41 @@ Device::LoadTextureResult Device::LoadTexture(LPCTSTR srcFile, const bool forceL
             srcFile = lastSlash + 1;
     }
 
-    // we could use D3DX11CreateShaderResourceViewFromFile(), but D3DX isn't in Windows8+
-    // see https://msdn.microsoft.com/en-us/library/windows/desktop/ff476283(v=vs.85).aspx
-    // which advises DirectXTK or DirectXText (the latter loads jpg)
-
-    const wchar_t* tail = srcFile + wcslen(srcFile);
-    bool isTGA = (wcslen(srcFile) > 4 && !wcscmp(tail - 4, L".tga"));
-    bool isDDS = (wcslen(srcFile) > 4 && !wcscmp(tail - 4, L".dds"));
-
-    if ((isTGA || isDDS) && !forceWICLoader)
+    // TODO: do we need any custom code to force linear? what's going on with forceWICLoader?
     {
-        DirectX::ScratchImage scratch;
-        DirectX::TexMetadata meta;
-        HRESULT hr;
-        
-        if (isTGA)
-            hr = DirectX::LoadFromTGAFile(srcFile, &meta, scratch);
-        else
-            hr = DirectX::LoadFromDDSFile(srcFile, 0, &meta, scratch);
+        const size_t bufferCount = 256;
+        char filename[bufferCount];
+        size_t numConverted;
+        wcstombs_s(&numConverted, filename, srcFile, bufferCount);
 
-        assert(SUCCEEDED(hr));
+        ImageLoader::LoadResult imageLoaderResult;
+        bool ok = ImageLoader::Load(filename, 4, imageLoaderResult);
+        assert(ok);
 
-        // to force a dds to be _SNORM (which means we can avoid the x2bias, ie. *2 -1) use:
-        // C:\src\DirectXTex-master\Texconv\Bin\Desktop_2015\x64\Debug\texconv.exe -y -f R8G8B8A8_SNORM NormalMap.png
-        // afaik this is setting dxgiFormat in the DDS_HEADER_DXT10 extended header (xnview doesn't detect this)
-        // i'd noted before that it needs -x2bias, but that doesn't seem as important
-        // converting directly from jpg to dds caused problems for water, going via png helped
-        switch (meta.format)
-        {
-        case DXGI_FORMAT_R16G16B16A16_SNORM:
-        case DXGI_FORMAT_R8G8B8A8_SNORM:
-        case DXGI_FORMAT_R16G16_SNORM:
-        case DXGI_FORMAT_R8G8_SNORM:
-        case DXGI_FORMAT_R16_SNORM:
-        case DXGI_FORMAT_R8_SNORM:
-        case DXGI_FORMAT_BC4_SNORM:
-        case DXGI_FORMAT_BC5_SNORM:
+        if (imageLoaderResult.IsSNORM())
             result.textureFlags |= Texture::Flag_SNORM;
+
+        DXGI_FORMAT format;
+        switch (imageLoaderResult.format)
+        {
+        case ImageLoader::R8G8B8A8_UNORM:       format = DXGI_FORMAT_R8G8B8A8_UNORM;    break;
+        case ImageLoader::R8G8B8A8_SNORM:       format = DXGI_FORMAT_R8G8B8A8_SNORM;    break;
+        case ImageLoader::BC1_RGBA_UNORM_BLOCK: format = DXGI_FORMAT_BC1_UNORM;         break;
+        case ImageLoader::BC3_UNORM_BLOCK:      format = DXGI_FORMAT_BC3_UNORM;         break;
+        default: assert(false);
         }
 
+        #ifdef USE_SRGB
         if (forceLinear == false)
-            meta.format = SRGBiseFormat(meta.format);
+            format = SRGBiseFormat(format);
+        #endif
 
         D3D11_TEXTURE2D_DESC desc;
-        desc.Width = (UINT)meta.width;
-        desc.Height = (UINT)meta.height;
-        desc.MipLevels = (UINT)meta.mipLevels; 
-        desc.ArraySize = (UINT)meta.arraySize;
-        desc.Format = meta.format;
+        desc.Width = (UINT)imageLoaderResult.width;
+        desc.Height = (UINT)imageLoaderResult.height;
+        desc.MipLevels = (UINT)imageLoaderResult.numMips;
+        desc.ArraySize = (UINT)1;
+        desc.Format = format;
         desc.SampleDesc.Count = 1;
         desc.SampleDesc.Quality = 0;
         desc.Usage = D3D11_USAGE_DEFAULT;
@@ -1194,81 +1181,21 @@ Device::LoadTextureResult Device::LoadTexture(LPCTSTR srcFile, const bool forceL
 
         // use provided bitmaps
         std::vector<D3D11_SUBRESOURCE_DATA> subArray;
-        for (unsigned int mip = 0; mip < meta.mipLevels; ++mip)
+        for (unsigned int mip = 0; mip < imageLoaderResult.numMips; ++mip)
         {
-            const DirectX::Image* image = scratch.GetImage(mip, 0, 0);
-
+            const ImageLoader::LoadResult::MipData& mipData = imageLoaderResult.mipData[mip];
             D3D11_SUBRESOURCE_DATA sub;
-            sub.pSysMem = image->pixels;
-            sub.SysMemPitch = (UINT)image->rowPitch;
-            sub.SysMemSlicePitch = (UINT)image->slicePitch;
+
+            sub.pSysMem = imageLoaderResult.bytes + mipData.offset;
+            sub.SysMemPitch = (UINT)mipData.rowPitch;
+            sub.SysMemSlicePitch = (UINT)mipData.size;
 
             subArray.push_back(sub); // pretty sure we should increase MipLevels too
         }
 
         // generate mipmaps if necessary and finish up
-        bool generateMipMaps = false;// ShouldGenerateMipMaps(desc);
+        bool generateMipMaps = ShouldGenerateMipMaps(desc);
         CreateLoadTextureResult(srcFile, desc, subArray, generateMipMaps, result);
-    }
-    else
-    {
-        #ifdef USE_SRGB
-        unsigned int loadFlags = DirectX::WIC_LOADER_FORCE_SRGB;
-
-        if (forceLinear)
-            loadFlags = DirectX::WIC_LOADER_IGNORE_SRGB;
-
-        std::string cwd = FileSystem::GetCWD();
-
-        HRESULT hr = DirectX::CreateWICTextureFromFileEx(
-            m_device,
-            srcFile,
-            0,                          // maxsize: according to https://directxtex.codeplex.com/wikipage?title=WICTextureLoader, 0 is no limit
-            D3D11_USAGE_DEFAULT,        // Usage: as above
-            D3D11_BIND_SHADER_RESOURCE, // BindFlags: as above
-            0,                          // CPUAccessFlags
-            0, // miscFlags
-            loadFlags,
-            &result.resource,
-            &result.view);
-        #else   
-        HRESULT hr = DirectX::CreateWICTextureFromFile(
-            m_device,
-            srcFile,
-            &result.resource,
-            &result.view);
-        #endif
-        assertm(SUCCEEDED(hr), "failed to load \'%ls\', hResult=%08x", srcFile, hr);
-
-        //
-        D3D11_TEXTURE2D_DESC desc;
-        PopulateDesc(result.resource, desc);
-
-        // forceLinear is a bit of a hack, if you're forcing linear, its likely to be a special texture
-        if (ShouldGenerateMipMaps(desc) && !forceLinear)
-        {
-            // create a temporary 'Texture', so we can reuse CreateStagingTextureToRead()
-            // otherwise we'll be unable to lock the texture for reading (to get the top level mip)
-            Texture* tempTexture = DX11Texture::Create(m_device, "temp", result.resource, result.view, desc.Width, desc.Height, desc.MipLevels, DX11Texture::Type_Readable, result.textureFlags);
-            DX11Texture* stagingTexture = (DX11Texture*)CreateStagingTextureToRead(tempTexture);
-            CopyTexture(tempTexture, stagingTexture);
-
-            D3D11_SUBRESOURCE_DATA topMipData;
-            topMipData.pSysMem = InternalMap(stagingTexture->m_resource, 0, true, false, &topMipData.SysMemPitch, &topMipData.SysMemSlicePitch);
-
-            std::vector<D3D11_SUBRESOURCE_DATA> subArray;
-            subArray.push_back(topMipData);
-
-            CreateLoadTextureResult(srcFile, desc, subArray, true, result);
-
-            m_immediateContext->Unmap(/*result.resource*/stagingTexture->m_resource, 0);
-
-            TextureManager::Free(tempTexture);
-            TextureManager::Free(stagingTexture);
-        }
-
-        //
-        SetDebugObjectName(result.resource, srcFile);
     }
 
     SetDebugObjectName(result.view, srcFile);
