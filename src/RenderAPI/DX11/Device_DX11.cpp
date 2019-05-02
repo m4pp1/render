@@ -1128,15 +1128,6 @@ Device::LoadTextureResult Device::LoadTexture(LPCTSTR srcFile, const bool forceL
 {
     Device::LoadTextureResult result;
 
-    // TODO: this needs moving to ImageLoader (or maybe AssImp)
-    // most samples i have seem to try to load from full paths, generally the textures are in the same dir
-    if (stripPath)
-    {
-        LPCTSTR lastSlash = wcsrchr(srcFile, L'/');
-        if (lastSlash)
-            srcFile = lastSlash + 1;
-    }
-
     // TODO: do we need any custom code to force linear? what's going on with forceWICLoader?
     {
         const size_t bufferCount = 256;

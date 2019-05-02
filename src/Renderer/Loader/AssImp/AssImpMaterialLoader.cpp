@@ -36,7 +36,13 @@ void PopulateTextureSetup(MaterialTextureSetup& textureSetup, aiMaterial* materi
     assert(result == aiReturn_SUCCESS);
     assert(mapping == aiTextureMapping_UV);
 
-    textureSetup.Init(path.C_Str());
+    // most samples i have seem to try to load from full paths, generally the textures are in the same dir
+    const char* filename = path.C_Str();
+    const char* lastSlash = strrchr(filename, '/');
+    if (lastSlash)
+        filename = lastSlash + 1;
+
+    textureSetup.Init(filename);
     textureSetup.m_stripPath = true;
 
     textureSetup.m_sampler.m_uAddressing = Convert(mapMode[0]);
@@ -257,10 +263,6 @@ Material* AssImpLoadMaterial(aiMaterial* data, const std::string& name, const Re
                 PopulateTextureSetup(textureSetup, data, texType, 0);
 
                 const char* filename = textureSetup.m_filenames[0].c_str();
-                const char* slash = strrchr(filename, '/');
-                assert(slash);
-                filename = slash + 1;
-                
                 char name[256];
                 strcpy_s(name, filename);
                 size_t offset = strlen(name) - strlen("_dif.tga");
@@ -385,6 +387,9 @@ Material* AssImpLoadMaterial(aiMaterial* data, const std::string& name, const Re
                 }
             }
         }*/
+
+        if (materialSetup.m_name == "Insidemouth_teeth")
+            data = data;
 
 		material = MaterialManager::Alloc(materialSetup);
 		assert(material);
