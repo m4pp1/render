@@ -67,15 +67,19 @@ void VulkanPipelineState::Create(
     VkShaderModule vertShaderModule;
     VkShaderModule fragShaderModule;
 
+    const VulkanShaderCode* vertCode = (const VulkanShaderCode*)pipelineStateSetup.m_vertexCode.get();
+    const VulkanShaderCode* fragCode = (const VulkanShaderCode*)pipelineStateSetup.m_fragmentCode.get();
+    const VulkanVertexLayout* vertLayout = (const VulkanVertexLayout*)pipelineStateSetup.m_vertexLayout.get();
+
     std::vector<VkPipelineShaderStageCreateInfo> shaderStages;
     PopulateShaderStages(shaderStages, vkLogicalDevice,
-        (VulkanShaderCode*)pipelineStateSetup.m_vertexCode.get(),
-        (VulkanShaderCode*)pipelineStateSetup.m_fragmentCode.get(),
+        vertCode,
+        fragCode,
         pipelineStateSetup.m_overrideLightingConfig,
         vertShaderModule, fragShaderModule);
 
     VkPipelineVertexInputStateCreateInfo vertexInputState = {};
-    PopulateVertexInputState(vertexInputState, (VulkanVertexLayout*)pipelineStateSetup.m_vertexLayout.get());
+    PopulateVertexInputState(vertexInputState, vertLayout);
 
     VkPipelineInputAssemblyStateCreateInfo inputAssembly = {};
     PopulateInputAssembly(inputAssembly, pipelineStateSetup.m_topology);
@@ -125,6 +129,33 @@ void VulkanPipelineState::Create(
     pipelineInfo.basePipelineHandle = VK_NULL_HANDLE; // Optional (used for deriving new pipelines from existing ones)
     pipelineInfo.basePipelineIndex = -1; // Optional (alternate mechanism, by index)
 
+#ifdef VK_REFLECTION
+    const VulkanShaderCode* vertexCode = (const VulkanShaderCode*)pipelineStateSetup.m_vertexCode.get();
+    std::vector<SpvReflectInterfaceVariable*> inputAttributes;
+    vertexCode->GatherInputAttributes(inputAttributes);
+
+    for (const VkVertexInputAttributeDescription& findAttr : vertLayout->m_inputAttributeDescriptions)
+    {
+        bool found = false;
+        for (const SpvReflectInterfaceVariable* var : inputAttributes)
+        {
+            if (var->location == findAttr.location)
+            {
+                found = true;
+                break;
+            }
+        }
+        
+        if (!found)
+        {
+            uint32_t semanticIndex;
+            const char* semanticName = VulkanVertexLayout::GetName(findAttr.location, semanticIndex);
+
+            assertm(false, "vertex layout contains data for %s%d which is not consumed by vertex shader", semanticName, semanticIndex);
+        }
+    }
+#endif
+
     VK_CHECK(vkCreateGraphicsPipelines(vkLogicalDevice, VK_NULL_HANDLE, 1, &pipelineInfo, nullptr, &m_graphicsPipeline)); // second param is pipeline cache
 }
 
@@ -140,8 +171,8 @@ void VulkanPipelineState::DestroyPipeline()
 void VulkanPipelineState::PopulateShaderStages(
     std::vector<VkPipelineShaderStageCreateInfo>& shaderStages,
     VkDevice vkLogicalDevice,
-    VulkanShaderCode* vertexCode,
-    VulkanShaderCode* fragmentCode,
+    const VulkanShaderCode* vertexCode,
+    const VulkanShaderCode* fragmentCode,
     const LightingConfig* overrideLightingConfig,
     VkShaderModule& vertShaderModule,
     VkShaderModule& fragShaderModule)

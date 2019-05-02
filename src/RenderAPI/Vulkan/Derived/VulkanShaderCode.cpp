@@ -118,4 +118,17 @@ void VulkanShaderCode::GatherBindings(std::vector<SpvReflectDescriptorBinding*>&
     if (numBindings)
         result = spvReflectEnumerateDescriptorBindings(&m_reflection, &numBindings, &bindings[0]);
 }
+
+void VulkanShaderCode::GatherInputAttributes(std::vector<SpvReflectInterfaceVariable*>& inputAttributes) const
+{
+    SpvReflectResult result;
+    uint32_t numInputs;
+
+    result = spvReflectEnumerateInputVariables(&m_reflection, &numInputs, nullptr);
+    assert(result == SPV_REFLECT_RESULT_SUCCESS);
+
+    inputAttributes.resize(numInputs);
+    if (numInputs)
+        result = spvReflectEnumerateInputVariables(&m_reflection, &numInputs, &inputAttributes[0]);
+}
 #endif

@@ -39,8 +39,8 @@ private:
     void PopulateShaderStages(
         std::vector<VkPipelineShaderStageCreateInfo>& shaderStages,
         VkDevice vkLogicalDevice,
-        VulkanShaderCode* vertexCode,
-        VulkanShaderCode* fragmentCode,
+        const VulkanShaderCode* vertexCode,
+        const VulkanShaderCode* fragmentCode,
         const LightingConfig* overrideLightingConfig,
         VkShaderModule& vertShaderModule,
         VkShaderModule& fragShaderModule);

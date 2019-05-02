@@ -18,6 +18,8 @@ public:
 
     #ifdef VK_REFLECTION
     void GatherBindings(std::vector<SpvReflectDescriptorBinding*>& bindings) const;
+
+    void GatherInputAttributes(std::vector<SpvReflectInterfaceVariable*>& inputAttributes) const;
     #endif
 
 protected:
