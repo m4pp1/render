@@ -45,6 +45,16 @@ bool Material::HasMaterialSlot(ShaderType shaderType, const int materialSlotID) 
     return (materialSlotID < m_materialSlots.m_slots[shaderType].size() && m_materialSlots.m_slots[shaderType][materialSlotID].m_uvChannel != -1);
 }
 
+bool Material::IsUVChannelRequired(ShaderType shaderType, const unsigned int uvChannel) const
+{
+    assert(shaderType < num_ShaderType);
+    for (const MaterialSlot& slot : m_materialSlots.m_slots[shaderType])
+        if (slot.m_uvChannel == uvChannel)
+            return true;
+
+    return false;
+}
+
 void Material::AddRef()
 {
     ++m_refCount;

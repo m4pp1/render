@@ -48,6 +48,13 @@ Mesh* AssImpLoadMesh(const struct aiMesh* mesh, const ResourceParams& params, co
     bool hasMeshColour = false;
     bool hasBones = (MeshLoaderDebug_LoadWeights) && (mesh->mNumBones != 0);
 
+    // remove unused uv channels to avoid vulkan complaining about unused attributes
+    if (hasUV0 && !material->IsUVChannelRequired(ShaderType_Frag, 0))
+        hasUV0 = false;
+
+    if (hasUV1 && !material->IsUVChannelRequired(ShaderType_Frag, 1))
+        hasUV1 = false;
+
     aiColor3D diffuseColour;
     if (srcMaterial->Get(AI_MATKEY_COLOR_DIFFUSE, diffuseColour) == aiReturn_SUCCESS)
         hasMeshColour = true;
@@ -268,6 +275,9 @@ Mesh* AssImpLoadMesh(const struct aiMesh* mesh, const ResourceParams& params, co
             bounds.Union(pos);
         }
     }
+
+    if (material->GetName() == "Insidemouth_teeth")
+        material = material;
 
     std::string pipelineName = material->GetName();
     pipelineName.append("Pipeline"); // does this already have "Material" on the end?

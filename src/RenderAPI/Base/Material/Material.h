@@ -21,6 +21,7 @@ public:
 
     bool                        HasMaterialSlot(ShaderType shaderType, const int materialSlotID) const;
     bool                        GetUVChannelForMaterialSlotID(ShaderType shaderType, const int materialSlotID, unsigned int& uvChannel) const;
+    bool                        IsUVChannelRequired(ShaderType shaderType, const unsigned int uvChannel) const;
     Texture*                    GetTexture(ShaderType shaderType, const int materialSlotID);
     const ShaderDefineVector&   GetDefines(ShaderType shaderType) const { assert(shaderType < num_ShaderType); return m_defines[shaderType]; }
 

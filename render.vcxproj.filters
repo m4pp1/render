@@ -664,6 +664,9 @@
     <ClCompile Include="src\RenderAPI\Core\ImageLoader\ImageLoader.cpp">
       <Filter>src\RenderAPI\Core\ImageLoader</Filter>
     </ClCompile>
+    <ClCompile Include="src\RenderAPI\Vulkan\Derived\VulkanVertexLayout.cpp">
+      <Filter>src\RenderAPI\Vulkan\Derived</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="src\contrib\assimp\include\ai_assert.h">
