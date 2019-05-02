@@ -286,7 +286,7 @@ public:
 
 protected:
 #ifdef VULKAN
-#else
+#elif 0
     struct LoadTextureResult
     {
         LoadTextureResult() : textureFlags(0) {}

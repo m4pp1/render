@@ -83,13 +83,13 @@ const char* g_models[] =
 const char* g_forceModel = 
     //"models\\alex\\Alex.FBX"
     //"models\\cube\\normal\\cube.fbx"
-    //"models\\ladybug\\a\\ladybug.fbx"
+    "models\\ladybug\\a\\ladybug.fbx"
     //"models\\Lara_Croft\\Lara_Croft.obj"
     //"models\\monkey\\monkey.obj"
     //"models\\duck.dae"
     //"models\\acc\\PC_ShaoJun.psk"
     //"models\\acc\\PC_Orelov.psk"
-    "models\\karen\\Karen_Suit.dae"
+    //"models\\karen\\Karen_Suit.dae"
     //"models\\witcher3\\triss1_w2mesh\\body_01_wa__triss.w2mesh"
     //"models\\witcher3\\triss1_w2mesh\\he_01_wa__triss.w2mesh"
     ;

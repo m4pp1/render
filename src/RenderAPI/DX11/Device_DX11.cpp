@@ -632,6 +632,176 @@ void Device::RenderFullScreenShader(FullScreenShader fullScreenShader)
 
 Texture* Device::CreateTexture(const TextureSetup& setup)
 {
+    std::vector<unsigned char*> pixels;
+    ImageLoader::LoadResult result;
+
+    // load all images
+    bool first = true;
+    for (std::vector<std::string>::const_iterator iter = setup.m_filenames.begin(); iter != setup.m_filenames.end(); ++iter, first = false)
+    {
+        const char* filename = iter->c_str();
+
+        ImageLoader::LoadResult fileResult;
+        bool ok = ImageLoader::Load(filename, 4, fileResult);
+        assert(ok);
+
+        if (first)
+            result = fileResult;
+        else
+            assert(result == fileResult);
+
+        pixels.push_back(fileResult.bytes);
+    }
+
+    // set format
+    DXGI_FORMAT format;
+    switch (result.format)
+    {
+    case ImageLoader::R8G8B8A8_UNORM:       format = DXGI_FORMAT_R8G8B8A8_UNORM;    break;
+    case ImageLoader::R8G8B8A8_SNORM:       format = DXGI_FORMAT_R8G8B8A8_SNORM;    break;
+    case ImageLoader::BC1_RGBA_UNORM_BLOCK: format = DXGI_FORMAT_BC1_UNORM;         break;
+    case ImageLoader::BC3_UNORM_BLOCK:      format = DXGI_FORMAT_BC3_UNORM;         break;
+    default: assert(false);
+    }
+
+    // if multiple files, move all into a single linear block: file major, mip minor
+    if (setup.m_filenames.size() > 1)
+    {
+        result.bytes = new unsigned char[result.allMipsSize * pixels.size()];
+
+        unsigned char* writePtr = result.bytes;
+        for (std::vector<unsigned char*>::const_iterator iter = pixels.begin(); iter != pixels.end(); ++iter)
+        {
+            unsigned char* pixels = *iter;
+
+            memcpy(writePtr, pixels, result.allMipsSize);
+            writePtr += result.allMipsSize;
+
+            ImageLoader::Free(pixels);
+        }
+
+        //BAD! result.allMipsSize *= pixels.size();
+    }
+
+    // SRGB handling
+#ifdef USE_SRGB
+    if (setup.m_forceLinear == false)
+        format = SRGBiseFormat(format);
+#endif
+
+    bool generateMips = (result.numMips == 1);
+
+    // build desc
+    D3D11_TEXTURE2D_DESC desc;
+    desc.Width = (UINT)result.width;
+    desc.Height = (UINT)result.height;
+    desc.MipLevels = generateMips ? 0 : (UINT)result.numMips;
+    desc.ArraySize = (UINT)setup.m_filenames.size();
+    desc.Format = format;
+    desc.SampleDesc.Count = 1;
+    desc.SampleDesc.Quality = 0;
+    desc.Usage = D3D11_USAGE_DEFAULT;
+    desc.BindFlags = D3D11_BIND_SHADER_RESOURCE;
+    desc.CPUAccessFlags = 0;
+    desc.MiscFlags = setup.m_isCubeMap ? D3D11_RESOURCE_MISC_TEXTURECUBE : 0;
+
+    // dx seems to want to read more than one element from subArray[], even if we're generating mips
+    // so pad result.mipData with some tolerable data
+    unsigned int writeMips = result.numMips;
+    if (generateMips)
+    {
+        uint32_t mipWidth = result.width;
+        uint32_t mipHeight = result.height;
+
+        uint32_t numMips = static_cast<uint32_t>(std::floor(std::log2(std::max(result.width, result.height)))) + 1;
+        for(unsigned int mip = 0; mip < numMips; ++mip)
+        {
+            result.mipData[mip].rowPitch = mipWidth * result.bytesPerPixel;
+            result.mipData[mip].offset = 0;
+
+            if (mipWidth > 1) mipWidth /= 2;
+            if (mipHeight > 1) mipHeight /= 2;
+        }
+
+        writeMips = numMips;
+    }
+
+    // use provided bitmaps
+    std::vector<D3D11_SUBRESOURCE_DATA> subArray;
+    for (unsigned int a = 0; a < desc.ArraySize; ++a)
+    {
+        for (unsigned int mip = 0; mip < writeMips; ++mip)
+        {
+            const ImageLoader::LoadResult::MipData& mipData = result.mipData[mip];
+            D3D11_SUBRESOURCE_DATA sub;
+
+            sub.pSysMem = result.bytes + mipData.offset + (a * result.allMipsSize);
+            sub.SysMemPitch = (UINT)mipData.rowPitch;
+            sub.SysMemSlicePitch = 0; // only for 3d images
+
+            subArray.push_back(sub); // pretty sure we should increase MipLevels too
+        }
+    }
+
+    // generate mipmaps if required (and possible)
+    if (generateMips)
+    {
+        desc.BindFlags |= D3D11_BIND_RENDER_TARGET;
+        desc.MiscFlags |= D3D11_RESOURCE_MISC_GENERATE_MIPS;
+    }
+
+    // create texture
+    ID3D11Texture2D* dxTexture;
+    HRESULT hr = m_device->CreateTexture2D(&desc, &subArray[0], &dxTexture);
+    assert(SUCCEEDED(hr));
+
+    SetDebugObjectName(dxTexture, setup.m_name);
+
+    // create shader resource view
+    D3D11_SHADER_RESOURCE_VIEW_DESC viewDesc;
+    viewDesc.Format = desc.Format;
+
+    UINT mipLevels = generateMips ? -1 : (UINT)desc.MipLevels;
+    if (setup.m_isCubeMap)
+    {
+        viewDesc.ViewDimension = D3D11_SRV_DIMENSION_TEXTURECUBE;
+        viewDesc.TextureCube.MipLevels = mipLevels;
+        viewDesc.TextureCube.MostDetailedMip = 0;
+    }
+    else if (desc.ArraySize > 1)
+    {
+        viewDesc.ViewDimension = D3D11_SRV_DIMENSION_TEXTURE2DARRAY;
+        viewDesc.Texture2DArray.MostDetailedMip = 0;
+        viewDesc.Texture2DArray.MipLevels = mipLevels;
+        viewDesc.Texture2DArray.FirstArraySlice = 0;
+        viewDesc.Texture2DArray.ArraySize = desc.ArraySize;
+    }
+    else
+    {
+        viewDesc.ViewDimension = D3D11_SRV_DIMENSION_TEXTURE2D;
+        viewDesc.Texture2D.MostDetailedMip = 0;
+        viewDesc.Texture2D.MipLevels = mipLevels;
+    }
+
+    ID3D11ShaderResourceView* dxView;
+    hr = m_device->CreateShaderResourceView(dxTexture, &viewDesc, &dxView);
+    assert(SUCCEEDED(hr));
+    SetDebugObjectName(dxView, setup.m_name);
+
+    // generate mipmaps
+    if (generateMips)
+        m_immediateContext->GenerateMips(dxView);
+
+    // TODO: move to ImageLoader
+    UINT textureFlags = 0;
+    if (result.IsSNORM())
+        textureFlags |= Texture::Flag_SNORM; 
+
+    DX11Texture* deviceTexture = DX11Texture::Create(m_device, setup.m_name, dxTexture, dxView, desc.Width, desc.Height, desc.MipLevels, Texture::CubeMap, textureFlags);
+    return deviceTexture;
+#if 0
+
+
     if (setup.m_filenames.size() > 1)
     {
         size_t numFaces = setup.m_filenames.size();
@@ -738,6 +908,7 @@ Texture* Device::CreateTexture(const TextureSetup& setup)
     {
         std::string filename = setup.m_filenames[0];
 
+        // NO!!!!
         std::wstring wName;
         wName.assign(filename.begin(), filename.end()); // thanks http://blog.mijalko.com/2008/06/convert-stdstring-to-stdwstring.html
 
@@ -759,6 +930,7 @@ Texture* Device::CreateTexture(const TextureSetup& setup)
 
         return NULL;
     }
+#endif
 }
 
 Texture* Device::CreateBackBufferRenderTarget(const ResourceName& debugName, const unsigned int width, const unsigned int height)
@@ -967,6 +1139,7 @@ Material* Device::CreateMaterial(MaterialSetup& setup)
     return new DX11Material(this, setup, slots);
 }
 
+#if 0
 void Device::CreateLoadTextureResult(LPCTSTR srcFile, struct D3D11_TEXTURE2D_DESC& baseDesc, std::vector<D3D11_SUBRESOURCE_DATA>& subArray, bool generateMips, Device::LoadTextureResult& result)
 {
     HRESULT hr;
@@ -1204,6 +1377,7 @@ void Device::PopulateDesc(ID3D11Resource* resource, D3D11_TEXTURE2D_DESC& desc)
 
     texture2D->Release();
 }
+#endif
 
 TextureSampler* Device::CreateTextureSampler(const class TextureSamplerSetup& samplerSetup, const size_t mipLevels)
 {
