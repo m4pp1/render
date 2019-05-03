@@ -8,7 +8,7 @@ class Queue;
 
 struct Image
 {
-	void InitFromFile(LogicalDevice* logicalDevice, CommandBuffer* commandBuffer, std::vector<std::string> filenames, VkImageCreateFlags flags, bool allowRead, bool forceLinear, bool generateMips);
+	void InitFromFile(LogicalDevice* logicalDevice, CommandBuffer* commandBuffer, const std::vector<std::string>& filenames, VkImageCreateFlags flags, bool allowRead, bool forceLinear, bool generateMips);
 	void InitDepthBuffer(LogicalDevice* logicalDevice, uint32_t width, uint32_t height, VkImageUsageFlagBits usage);
 	void Done(LogicalDevice* logicalDevice);
 

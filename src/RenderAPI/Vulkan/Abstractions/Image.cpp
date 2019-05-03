@@ -4,14 +4,14 @@
 #include "LogicalDevice.h"
 #include "CommandBuffer.h"
 #include "DeferredDestroy.h"
-#include "RenderAPI/Core/ImageLoader/ImageLoader.h"
+#include "RenderAPI/Core/ImageLoader/ImageArrayLoader.h" // strictly an abstraction fail too, albeit a less dependant one
 #include "RenderAPI/DeviceOptions.h" // TODO: strictly this is an abstraction fail, Abstraction/ is supposed to be self-contained
 
 // TODO: don't understand why this is necessary, but without it renderdoc reports not all the mips have been transitioned for all layers
 // for now, i'm happy the error has gone :P
 #define TRANSITION_LAYERS_INDIVIDUALLY
 
-void Image::InitFromFile(LogicalDevice* logicalDevice, CommandBuffer* commandBuffer, std::vector<std::string> filenames, VkImageCreateFlags flags, bool allowRead, bool forceLinear, bool generateMips)
+void Image::InitFromFile(LogicalDevice* logicalDevice, CommandBuffer* commandBuffer, const std::vector<std::string>& filenames, VkImageCreateFlags flags, bool allowRead, bool forceLinear, bool generateMips)
 {
 	VkDevice vkLogicalDevice = logicalDevice->GetDevice();
 	Queue* queue = logicalDevice->GetQueue();
@@ -19,78 +19,34 @@ void Image::InitFromFile(LogicalDevice* logicalDevice, CommandBuffer* commandBuf
 
     assert(filenames.size());
 
-    ImageLoader::LoadResult result;
-    bool first = true;
+    ImageArrayLoader arrayLoader(filenames);
+    ImageLoader::LoadResult& imageResult = arrayLoader.imageResult;
 
-    std::vector<unsigned char*> pixels;
     VkFormat vkFormat;
-    for (std::vector<std::string>::const_iterator iter = filenames.begin(); iter != filenames.end(); ++iter, first = false)
+    switch (imageResult.format)
     {
-        const char* filename = iter->c_str();
-
-        ImageLoader::LoadResult fileResult;
-        bool ok = ImageLoader::Load(filename, 4, fileResult);
-        assert(ok);
-
-        switch (fileResult.format)
-        {
-        case ImageLoader::R8G8B8A8_UNORM:           vkFormat = VK_FORMAT_R8G8B8A8_UNORM;            break;
-        case ImageLoader::R8G8B8A8_SNORM:           vkFormat = VK_FORMAT_R8G8B8A8_SNORM;            break;
-        case ImageLoader::BC1_RGBA_UNORM_BLOCK:     vkFormat = VK_FORMAT_BC1_RGBA_UNORM_BLOCK;      break;
-        case ImageLoader::BC3_UNORM_BLOCK:          vkFormat = VK_FORMAT_BC3_UNORM_BLOCK;           break;
-        default: assert(false);
-        }
-
-        if (first)
-        {
-            result = fileResult;
-
-            if (generateMips)
-                mipLevels = static_cast<uint32_t>(std::floor(std::log2(std::max(fileResult.width, fileResult.height)))) + 1;
-        }
-        else
-            assert(result == fileResult);
-
-        pixels.push_back(fileResult.bytes);
+    case ImageLoader::R8G8B8A8_UNORM:           vkFormat = VK_FORMAT_R8G8B8A8_UNORM;            break;
+    case ImageLoader::R8G8B8A8_SNORM:           vkFormat = VK_FORMAT_R8G8B8A8_SNORM;            break;
+    case ImageLoader::BC1_RGBA_UNORM_BLOCK:     vkFormat = VK_FORMAT_BC1_RGBA_UNORM_BLOCK;      break;
+    case ImageLoader::BC3_UNORM_BLOCK:          vkFormat = VK_FORMAT_BC3_UNORM_BLOCK;           break;
+    default: assert(false);
     }
 
-    if (result.numMips != 1)
+    if (generateMips)
+        mipLevels = static_cast<uint32_t>(std::floor(std::log2(std::max(imageResult.width, imageResult.height)))) + 1;
+
+    if (imageResult.numMips != 1)
     {
-        mipLevels = (uint32_t)result.numMips;
+        mipLevels = (uint32_t)imageResult.numMips;
         generateMips = false;
-    }
-
-    unsigned char* allPixels = pixels[0];
-
-    if (filenames.size() > 1)
-    {
-        allPixels = new unsigned char[result.allMipsSize * pixels.size()];
-
-        unsigned char* writePtr = allPixels;
-        for (std::vector<unsigned char*>::const_iterator iter = pixels.begin(); iter != pixels.end(); ++iter)
-        {
-            unsigned char* pixels = *iter;
-
-            memcpy(writePtr, pixels, result.allMipsSize);
-            writePtr += result.allMipsSize;
-
-            ImageLoader::Free(pixels);
-        }
-
-        result.allMipsSize *= pixels.size();
     }
 
 	// copy to staging buffer
 	Buffer staging;
 	{
-		staging.InitCopy(logicalDevice, allPixels, result.allMipsSize,
+		staging.InitCopy(logicalDevice, arrayLoader.allPixels, arrayLoader.allPixelsSize,
 			VK_BUFFER_USAGE_TRANSFER_SRC_BIT, VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT);
 	}
-
-    if (filenames.size() > 1)
-        delete[] allPixels;
-    else
-        ImageLoader::Free(pixels[0]);
 
     //
 #ifdef USE_SRGB
@@ -121,9 +77,9 @@ void Image::InitFromFile(LogicalDevice* logicalDevice, CommandBuffer* commandBuf
         usageFlags |= VK_IMAGE_USAGE_TRANSFER_SRC_BIT;
 	Init(
 		logicalDevice, 
-		result.width, 
-		result.height, 
-        (uint32_t)pixels.size(),
+		imageResult.width, 
+		imageResult.height, 
+        (uint32_t)filenames.size(),
         mipLevels,
         vkFormat,
         VK_IMAGE_TILING_OPTIMAL, // we could use TextureSetup.m_forceLinear here to force VK_IMAGE_TILING_LINEAR
@@ -134,7 +90,7 @@ void Image::InitFromFile(LogicalDevice* logicalDevice, CommandBuffer* commandBuf
 	{
         CommandBufferBlock cmdBlock(commandBuffer, queue);
 
-		TransitionImageLayout(commandBuffer->Get(), (uint32_t)pixels.size(), mipLevels, vkFormat, VK_IMAGE_LAYOUT_UNDEFINED, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, VK_IMAGE_ASPECT_COLOR_BIT);
+		TransitionImageLayout(commandBuffer->Get(), (uint32_t)filenames.size(), mipLevels, vkFormat, VK_IMAGE_LAYOUT_UNDEFINED, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, VK_IMAGE_ASPECT_COLOR_BIT);
 	}
 
 	// copy the buffer to the image
@@ -163,11 +119,11 @@ void Image::InitFromFile(LogicalDevice* logicalDevice, CommandBuffer* commandBuf
             {
                 region.imageSubresource.baseArrayLayer = a;
 
-                for (uint32_t m = 0; m < result.numMips; ++m)
+                for (uint32_t m = 0; m < imageResult.numMips; ++m)
                 {
-                    region.imageExtent.width  = result.mipData[m].width;
-                    region.imageExtent.height = result.mipData[m].height;
-                    region.bufferOffset       = result.mipData[m].offset + fileOffset;
+                    region.imageExtent.width  = imageResult.mipData[m].width;
+                    region.imageExtent.height = imageResult.mipData[m].height;
+                    region.bufferOffset       = imageResult.mipData[m].offset + fileOffset;
 
                     region.imageSubresource.mipLevel = m;
 
@@ -180,7 +136,7 @@ void Image::InitFromFile(LogicalDevice* logicalDevice, CommandBuffer* commandBuf
                         &region);
                 }
 
-                fileOffset += result.firstMipSize;
+                fileOffset += imageResult.firstMipSize;
             }
         }
 	}
@@ -202,7 +158,7 @@ void Image::InitFromFile(LogicalDevice* logicalDevice, CommandBuffer* commandBuf
 	{
         // transition image to optimal layout for a shader to read from
         CommandBufferBlock cmdBlock(commandBuffer, queue);
-		TransitionImageLayout(commandBuffer->Get(), (uint32_t)pixels.size(), mipLevels, vkFormat, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL, VK_IMAGE_ASPECT_COLOR_BIT);
+		TransitionImageLayout(commandBuffer->Get(), (uint32_t)filenames.size(), mipLevels, vkFormat, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL, VK_IMAGE_ASPECT_COLOR_BIT);
 	}
 
 	// free the staging buffer

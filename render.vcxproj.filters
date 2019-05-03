@@ -667,6 +667,9 @@
     <ClCompile Include="src\RenderAPI\Vulkan\Derived\VulkanVertexLayout.cpp">
       <Filter>src\RenderAPI\Vulkan\Derived</Filter>
     </ClCompile>
+    <ClCompile Include="src\RenderAPI\Core\ImageLoader\ImageArrayLoader.cpp">
+      <Filter>src\RenderAPI\Core\ImageLoader</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="src\contrib\assimp\include\ai_assert.h">
@@ -1360,6 +1363,9 @@
       <Filter>src\RenderAPI\Base\Material</Filter>
     </ClInclude>
     <ClInclude Include="src\RenderAPI\Core\ImageLoader\ImageLoader.h">
+      <Filter>src\RenderAPI\Core\ImageLoader</Filter>
+    </ClInclude>
+    <ClInclude Include="src\RenderAPI\Core\ImageLoader\ImageArrayLoader.h">
       <Filter>src\RenderAPI\Core\ImageLoader</Filter>
     </ClInclude>
   </ItemGroup>

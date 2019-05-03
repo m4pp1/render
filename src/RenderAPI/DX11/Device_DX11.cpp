@@ -27,7 +27,7 @@
 #include "RenderAPI/Core/DebugUtil/Options/DebugOptions.h"
 #include "RenderAPI/Core/Manager/TextureManager.h"
 #include "RenderAPI/Core/Light/Light.h"
-#include "RenderAPI/Core/ImageLoader/ImageLoader.h"
+#include "RenderAPI/Core/ImageLoader/ImageArrayLoader.h"
 #include "RenderAPI/Core/PostProcess/PassChain.h"
 #include "RenderAPI/Base/Material/Material.h"
 #include "RenderAPI/Base/Texture/TextureSetup.h"
@@ -632,30 +632,12 @@ void Device::RenderFullScreenShader(FullScreenShader fullScreenShader)
 
 Texture* Device::CreateTexture(const TextureSetup& setup)
 {
-    std::vector<unsigned char*> pixels;
-    ImageLoader::LoadResult result;
-
-    // load all images
-    bool first = true;
-    for (std::vector<std::string>::const_iterator iter = setup.m_filenames.begin(); iter != setup.m_filenames.end(); ++iter, first = false)
-    {
-        const char* filename = iter->c_str();
-
-        ImageLoader::LoadResult fileResult;
-        bool ok = ImageLoader::Load(filename, 4, fileResult);
-        assert(ok);
-
-        if (first)
-            result = fileResult;
-        else
-            assert(result == fileResult);
-
-        pixels.push_back(fileResult.bytes);
-    }
+    ImageArrayLoader arrayLoader(setup.m_filenames);
+    ImageLoader::LoadResult& imageResult = arrayLoader.imageResult;
 
     // set format
     DXGI_FORMAT format;
-    switch (result.format)
+    switch (imageResult.format)
     {
     case ImageLoader::R8G8B8A8_UNORM:       format = DXGI_FORMAT_R8G8B8A8_UNORM;    break;
     case ImageLoader::R8G8B8A8_SNORM:       format = DXGI_FORMAT_R8G8B8A8_SNORM;    break;
@@ -664,38 +646,19 @@ Texture* Device::CreateTexture(const TextureSetup& setup)
     default: assert(false);
     }
 
-    // if multiple files, move all into a single linear block: file major, mip minor
-    if (setup.m_filenames.size() > 1)
-    {
-        result.bytes = new unsigned char[result.allMipsSize * pixels.size()];
-
-        unsigned char* writePtr = result.bytes;
-        for (std::vector<unsigned char*>::const_iterator iter = pixels.begin(); iter != pixels.end(); ++iter)
-        {
-            unsigned char* pixels = *iter;
-
-            memcpy(writePtr, pixels, result.allMipsSize);
-            writePtr += result.allMipsSize;
-
-            ImageLoader::Free(pixels);
-        }
-
-        //BAD! result.allMipsSize *= pixels.size();
-    }
-
     // SRGB handling
 #ifdef USE_SRGB
     if (setup.m_forceLinear == false)
         format = SRGBiseFormat(format);
 #endif
 
-    bool generateMips = (result.numMips == 1);
+    bool generateMips = (imageResult.numMips == 1);
 
     // build desc
     D3D11_TEXTURE2D_DESC desc;
-    desc.Width = (UINT)result.width;
-    desc.Height = (UINT)result.height;
-    desc.MipLevels = generateMips ? 0 : (UINT)result.numMips;
+    desc.Width = (UINT)imageResult.width;
+    desc.Height = (UINT)imageResult.height;
+    desc.MipLevels = generateMips ? 0 : (UINT)imageResult.numMips;
     desc.ArraySize = (UINT)setup.m_filenames.size();
     desc.Format = format;
     desc.SampleDesc.Count = 1;
@@ -707,17 +670,17 @@ Texture* Device::CreateTexture(const TextureSetup& setup)
 
     // dx seems to want to read more than one element from subArray[], even if we're generating mips
     // so pad result.mipData with some tolerable data
-    unsigned int writeMips = result.numMips;
+    unsigned int writeMips = imageResult.numMips;
     if (generateMips)
     {
-        uint32_t mipWidth = result.width;
-        uint32_t mipHeight = result.height;
+        uint32_t mipWidth = imageResult.width;
+        uint32_t mipHeight = imageResult.height;
 
-        uint32_t numMips = static_cast<uint32_t>(std::floor(std::log2(std::max(result.width, result.height)))) + 1;
+        uint32_t numMips = static_cast<uint32_t>(std::floor(std::log2(std::max(imageResult.width, imageResult.height)))) + 1;
         for(unsigned int mip = 0; mip < numMips; ++mip)
         {
-            result.mipData[mip].rowPitch = mipWidth * result.bytesPerPixel;
-            result.mipData[mip].offset = 0;
+            imageResult.mipData[mip].rowPitch = mipWidth * imageResult.bytesPerPixel;
+            imageResult.mipData[mip].offset = 0;
 
             if (mipWidth > 1) mipWidth /= 2;
             if (mipHeight > 1) mipHeight /= 2;
@@ -732,10 +695,10 @@ Texture* Device::CreateTexture(const TextureSetup& setup)
     {
         for (unsigned int mip = 0; mip < writeMips; ++mip)
         {
-            const ImageLoader::LoadResult::MipData& mipData = result.mipData[mip];
+            const ImageLoader::LoadResult::MipData& mipData = imageResult.mipData[mip];
             D3D11_SUBRESOURCE_DATA sub;
 
-            sub.pSysMem = result.bytes + mipData.offset + (a * result.allMipsSize);
+            sub.pSysMem = arrayLoader.allPixels + mipData.offset + (a * imageResult.allMipsSize);
             sub.SysMemPitch = (UINT)mipData.rowPitch;
             sub.SysMemSlicePitch = 0; // only for 3d images
 
@@ -794,7 +757,7 @@ Texture* Device::CreateTexture(const TextureSetup& setup)
 
     // TODO: move to ImageLoader
     UINT textureFlags = 0;
-    if (result.IsSNORM())
+    if (imageResult.IsSNORM())
         textureFlags |= Texture::Flag_SNORM; 
 
     DX11Texture* deviceTexture = DX11Texture::Create(m_device, setup.m_name, dxTexture, dxView, desc.Width, desc.Height, desc.MipLevels, Texture::CubeMap, textureFlags);
