@@ -673,20 +673,11 @@ Texture* Device::CreateTexture(const TextureSetup& setup)
     unsigned int writeMips = imageResult.numMips;
     if (generateMips)
     {
-        uint32_t mipWidth = imageResult.width;
-        uint32_t mipHeight = imageResult.height;
-
-        uint32_t numMips = static_cast<uint32_t>(std::floor(std::log2(std::max(imageResult.width, imageResult.height)))) + 1;
-        for(unsigned int mip = 0; mip < numMips; ++mip)
-        {
-            imageResult.mipData[mip].rowPitch = mipWidth * imageResult.bytesPerPixel;
+        // zero out all the offsets, we're only providing one image and offsets confuse CreateTexture2D
+        for(unsigned int mip = 0; mip < imageResult.maxMips; ++mip)
             imageResult.mipData[mip].offset = 0;
 
-            if (mipWidth > 1) mipWidth /= 2;
-            if (mipHeight > 1) mipHeight /= 2;
-        }
-
-        writeMips = numMips;
+        writeMips = imageResult.maxMips;
     }
 
     // use provided bitmaps

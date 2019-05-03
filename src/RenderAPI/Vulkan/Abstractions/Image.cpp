@@ -33,7 +33,7 @@ void Image::InitFromFile(LogicalDevice* logicalDevice, CommandBuffer* commandBuf
     }
 
     if (generateMips)
-        mipLevels = static_cast<uint32_t>(std::floor(std::log2(std::max(imageResult.width, imageResult.height)))) + 1;
+        mipLevels = imageResult.maxMips;
 
     if (imageResult.numMips != 1)
     {
@@ -152,7 +152,7 @@ void Image::InitFromFile(LogicalDevice* logicalDevice, CommandBuffer* commandBuf
 
     if (generateMips && canGenerateMips)
     {
-        GenerateMipMaps(queue, commandBuffer);
+        GenerateMipMaps(queue, commandBuffer, arrayLoader);
     }
     else
 	{
@@ -368,7 +368,7 @@ void Image::TransitionImageLayout(VkCommandBuffer commandBuffer, uint32_t arrayL
     m_imageLayout = newLayout;
 }
 
-void Image::GenerateMipMaps(Queue* queue, CommandBuffer* commandBuffer)
+void Image::GenerateMipMaps(Queue* queue, CommandBuffer* commandBuffer, const ImageArrayLoader& arrayLoader)
 {
     CommandBufferBlock cmdBlock(commandBuffer, queue);
     VkCommandBuffer vkCommandBuffer = commandBuffer->Get();
@@ -390,12 +390,13 @@ void Image::GenerateMipMaps(Queue* queue, CommandBuffer* commandBuffer)
         barrier.subresourceRange.layerCount = 1;
 #endif
 
-        int32_t mipWidth = m_width;
-        int32_t mipHeight = m_height;
-
         // start from first sub-mip
         for (uint32_t i = 1; i < m_mipLevels; i++)
         {
+            const ImageLoader::LoadResult::MipData& mipData = arrayLoader.imageResult.mipData[i - 1];
+            int32_t mipWidth = mipData.width;
+            int32_t mipHeight = mipData.height;
+
             // wait for previous mip level to be filled (by initial vkCmdCopyBufferToImage(), or by previous blit command)
             // and transition it from TRANSFER_DST to TRANSFER_SRC
             barrier.subresourceRange.baseMipLevel = i - 1;
@@ -454,10 +455,6 @@ void Image::GenerateMipMaps(Queue* queue, CommandBuffer* commandBuffer)
                 0, nullptr,
                 0, nullptr,
                 1, &barrier);
-
-            // indepdendently reduce dimensions (TODO: this is stored in ImageLoader::LoadResult::mipData[]
-            if (mipWidth > 1) mipWidth /= 2;
-            if (mipHeight > 1) mipHeight /= 2;
         }
 
         // transition the final mip level to SHADER_READ_ONLY

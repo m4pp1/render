@@ -27,6 +27,7 @@ namespace ImageLoader
         uint32_t        height;
         uint32_t        bytesPerPixel;
         uint32_t        numChannels;
+        uint32_t        maxMips; // maximum number of mipmaps if we generate down to 1x1
         uint32_t        numMips;
         size_t          firstMipSize;
         MipData         mipData[16];

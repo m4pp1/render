@@ -105,12 +105,13 @@ namespace ImageLoader
         result.height = y;
         result.numChannels = numChannels;
         result.bytesPerPixel = (uint32_t)(result.firstMipSize / (result.width * result.height));
+        result.maxMips = static_cast<uint32_t>(std::floor(std::log2(std::max(result.width, result.height)))) + 1;
 
         assert(result.numMips <= ARRAY_SIZE(result.mipData));
         uint32_t mipWidth = result.width;
         uint32_t mipHeight = result.height;
         size_t bufferOffset = 0;
-        for (uint32_t mip = 0; mip < result.numMips; ++mip)
+        for (uint32_t mip = 0; mip < result.maxMips; ++mip)
         {
             LoadResult::MipData& mipData = result.mipData[mip];
 
@@ -122,6 +123,7 @@ namespace ImageLoader
 
             bufferOffset += mipWidth * mipHeight * result.bytesPerPixel;
 
+            // indepdendently reduce dimensions
             if (mipWidth > 1) mipWidth /= 2;
             if (mipHeight > 1) mipHeight /= 2;
         }

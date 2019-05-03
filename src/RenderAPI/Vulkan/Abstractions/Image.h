@@ -5,6 +5,7 @@
 class LogicalDevice;
 class CommandBuffer;
 class Queue;
+class ImageArrayLoader;
 
 struct Image
 {
@@ -30,5 +31,5 @@ struct Image
 
 //private:
 	void Init(LogicalDevice* logicalDevice, uint32_t width, uint32_t height, uint32_t arrayLayers, uint32_t mipLevels, VkFormat format, VkImageTiling tiling, VkImageCreateFlags flags, VkImageUsageFlagBits usage);
-    void GenerateMipMaps(Queue* queue, CommandBuffer* commandBuffer);
+    void GenerateMipMaps(Queue* queue, CommandBuffer* commandBuffer, const ImageArrayLoader& arrayLoader);
 };
