@@ -307,7 +307,7 @@ Material* AssImpLoadMaterial(aiMaterial* data, const std::string& name, const Re
                 // if it has a diffuse map
                 if (diffuseLen > suffixLen && !strcmp(diffuseSuffix, suffix))
                 {
-                    // add a specular map
+                    // add a specular map (i think this is something more specific: .r=spec, .g=?, .b=0, .a=1, maybe one is pow?
                     diffuseSuffix[1] = 's'; // change _dm.dds to _sm.dds
 
                     textureSetup.m_materialSlotID = GenericMaterialSlotID_Specular0;

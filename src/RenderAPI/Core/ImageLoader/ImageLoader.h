@@ -35,6 +35,7 @@ namespace ImageLoader
         unsigned char*  bytes;
 
         bool IsSNORM() const { return format == R8G8B8A8_SNORM; } // TODO: return Texture::Flags too, ie. Texture::Flag_SNORM etc
+        bool IsCompressed() const;
 
         bool operator==(const LoadResult& other) const
         {

@@ -1,3 +1,4 @@
+// good doc on dds compression formats (with bpp table): http://www.reedbeta.com/blog/understanding-bcn-texture-compression-formats/
 #include "stdafx.h"
 #include "RenderAPI/Core/ImageLoader/ImageLoader.h"
 
@@ -17,7 +18,7 @@ namespace ImageLoader
     }
 
     // note: this must use malloc() or the corresponding free() won't work
-    unsigned char* dds_load(char const* filename, int* x, int* y, int* numChannels, int req_comp, Format& format, size_t& allMipsImageSize, size_t& imageSize, uint32_t& numMips)
+    unsigned char* dds_load(char const* filename, int* x, int* y, int* numChannels, int req_comp, Format& format, size_t& allMipsImageSize, size_t& imageSize, uint32_t& numMips, uint32_t& rowPitchMul)
     {
         size_t len = strlen(filename);
         wchar_t* wideFilename = new wchar_t[len + 1];
@@ -50,10 +51,12 @@ namespace ImageLoader
         case DXGI_FORMAT_BC1_UNORM:
             format = BC1_RGBA_UNORM_BLOCK;
             *numChannels = 1;
+            rowPitchMul = 4; // compressed formats have specific rowPitch requirements
             break;
         case DXGI_FORMAT_BC3_UNORM:
             format = BC3_UNORM_BLOCK;
             *numChannels = 1;
+            rowPitchMul = 4;
             break;
         default:
             assertm(false, "%08x: unhandled texture format", meta.format);
@@ -69,10 +72,10 @@ namespace ImageLoader
         return bytes;
     }
 
-    unsigned char* load(char const* filename, int* x, int* y, int* numChannels, int req_comp, Format& format, size_t& allMipsImageSize, size_t& imageSize, uint32_t& numMips)
+    unsigned char* load(char const* filename, int* x, int* y, int* numChannels, int req_comp, Format& format, size_t& allMipsImageSize, size_t& imageSize, uint32_t& numMips, uint32_t& rowPitchMul)
     {
         if (is_dds(filename))
-            return dds_load(filename, x, y, numChannels, req_comp, format, allMipsImageSize, imageSize, numMips);
+            return dds_load(filename, x, y, numChannels, req_comp, format, allMipsImageSize, imageSize, numMips, rowPitchMul);
 
         format = R8G8B8A8_UNORM;
         unsigned char* bytes = stbi_load(filename, x, y, numChannels, req_comp);
@@ -90,6 +93,7 @@ namespace ImageLoader
     bool Load(const char* filename, const uint32_t requestedNumChannels, LoadResult& result)
     {
         int x, y, numChannels;
+        uint32_t rowPitchMul = 1;
         result.bytes = load(
             filename,
             &x,
@@ -99,12 +103,13 @@ namespace ImageLoader
             result.format,
             result.allMipsSize,
             result.firstMipSize,
-            result.numMips);
+            result.numMips,
+            rowPitchMul);
 
         result.width = x;
         result.height = y;
         result.numChannels = numChannels;
-        result.bytesPerPixel = (uint32_t)(result.firstMipSize / (result.width * result.height));
+        result.bytesPerPixel = (uint32_t)(result.firstMipSize / (result.width * result.height)); // think this will fail on BC1 as we're 0.5 bytes/pixel
         result.maxMips = static_cast<uint32_t>(std::floor(std::log2(std::max(result.width, result.height)))) + 1;
 
         assert(result.numMips <= ARRAY_SIZE(result.mipData));
@@ -118,7 +123,7 @@ namespace ImageLoader
             mipData.width  = mipWidth;
             mipData.height = mipHeight;
             mipData.offset = bufferOffset;
-            mipData.rowPitch = mipWidth * result.bytesPerPixel;
+            mipData.rowPitch = mipWidth * result.bytesPerPixel * rowPitchMul;
             mipData.size = mipData.rowPitch * mipHeight;
 
             bufferOffset += mipWidth * mipHeight * result.bytesPerPixel;
@@ -134,5 +139,21 @@ namespace ImageLoader
     void Free(unsigned char* bytes)
     {
         free(bytes);
+    }
+
+    bool LoadResult::IsCompressed() const
+    {
+        switch (format)
+        {
+        case R8G8B8A8_UNORM:
+        case R8G8B8A8_SNORM:
+            return false;
+        case BC1_RGBA_UNORM_BLOCK:
+        case BC3_UNORM_BLOCK:
+            return true;
+        }
+
+        assert(false);
+        return false;
     }
 }

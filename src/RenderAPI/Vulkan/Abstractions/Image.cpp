@@ -15,7 +15,6 @@ void Image::InitFromFile(LogicalDevice* logicalDevice, CommandBuffer* commandBuf
 {
 	VkDevice vkLogicalDevice = logicalDevice->GetDevice();
 	Queue* queue = logicalDevice->GetQueue();
-    uint32_t mipLevels = 1;
 
     assert(filenames.size());
 
@@ -33,13 +32,9 @@ void Image::InitFromFile(LogicalDevice* logicalDevice, CommandBuffer* commandBuf
     }
 
     if (generateMips)
-        mipLevels = imageResult.maxMips;
+        generateMips = (imageResult.numMips == 1 && imageResult.IsCompressed() == false); // The format features of dstImage must contain VK_FORMAT_FEATURE_BLIT_DST_BIT. 
 
-    if (imageResult.numMips != 1)
-    {
-        mipLevels = (uint32_t)imageResult.numMips;
-        generateMips = false;
-    }
+    uint32_t mipLevels = generateMips ? imageResult.maxMips : imageResult.numMips;
 
 	// copy to staging buffer
 	Buffer staging;
@@ -141,16 +136,7 @@ void Image::InitFromFile(LogicalDevice* logicalDevice, CommandBuffer* commandBuf
         }
 	}
 
-    bool canGenerateMips = false; // The format features of dstImage must contain VK_FORMAT_FEATURE_BLIT_DST_BIT. 
-    switch (vkFormat)
-    {
-    case VK_FORMAT_R8G8B8A8_UNORM:
-    case VK_FORMAT_R8G8B8A8_SRGB:
-        canGenerateMips = true;
-        break;
-    }
-
-    if (generateMips && canGenerateMips)
+    if (generateMips)
     {
         GenerateMipMaps(queue, commandBuffer, arrayLoader);
     }

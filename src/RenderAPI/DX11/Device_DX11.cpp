@@ -652,7 +652,7 @@ Texture* Device::CreateTexture(const TextureSetup& setup)
         format = SRGBiseFormat(format);
 #endif
 
-    bool generateMips = (imageResult.numMips == 1);
+    bool generateMips = (imageResult.numMips == 1 && imageResult.IsCompressed() == false);
 
     // build desc
     D3D11_TEXTURE2D_DESC desc;
