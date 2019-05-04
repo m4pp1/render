@@ -4,9 +4,10 @@ x branch snorm_experiments_see_readme back to master and delete
 x binormal_and_tangent_from_cpu_slow retested, renderdoc is busy reading mesh after capture [still worse]
 x water can also use _SNORM texture
 
-- move landscape back to using dds files
+x move landscape back to using dds files
   these should be able to be dxt compressed (somehow this got mixed before)
   and will likely give better mipmap results
+  ^^ strictly i'm only using these for normals, but we *can* use for diffuse now too
 - RebuildAllShaders() is a mess, extra indirection should render this unnecessary
 
 - Landscape::Render() "clunky" (re: test used to check for water being "IsClippingPass() == false") [not that bad tbh]
@@ -48,7 +49,7 @@ nowhere
 - View/ probably passes about ViewCuller or similar, or maybe that's part of Scene. we need something more abstract than Frustum
 
 vulkan
-- mipmapping!
+x mipmapping!
 - what is going on with the duplication in the cube model :S
 - complete material abstration
   - any MAT_TODO
@@ -66,7 +67,8 @@ x move over to dx11's shader files and fix any errors
 - Device::SetGlobalLights() has all kinds of weird deferred bits in it
 x kill "#define HAS_TANGENTS", too weird [moved into common header, it'll do for now]
 x do we need to use macros to mask [[vk::]] from VS compiler
-- why does renderdoc complain about landscape textures (multi-layer) not having all mips transitioned?
+x why does renderdoc complain about landscape textures (multi-layer) not having all mips transitioned?
+  TRANSITION_LAYERS_INDIVIDUALLY placeholder fix
 
 renderPass
 x PostProcessShader should use RenderPass accessors (and FillTextures() should go)
@@ -171,18 +173,14 @@ x remove TODO: in RenderPass::CreateRenderPass() about stencil buffers
 x postprocess ctor should be name rather than return value from Gather [canned: it's ok]
 x VulkanRenderPass::FindOrCreateRenderPass() singleOutput
 - ideally, debugs should come after post processing
+
 more
 - VulkanTexture.cpp/h: AdaptLum needs VK_IMAGE_USAGE_TRANSFER_SRC_BIT
 - ideally the tonemap debug would be deferred to be rendered in the debug layer
   you'd have something like a 'sprite' abstraction
 - i think i'm printing our errors 3 times now (2 would be fine, as assert is clipped)
 > why does VulkanTexture always have 3 Images, it's confusing (see this text in ReadMeVulkan.txt)
-x Image.cpp: support loading mips from dds, as we have them anyway
-- Image.cpp: flesh out loader into its own cross-platform library (ie. Loader/ outisde RenderAPI)
-  - standalone dds loader, removing DirectXTex dependency
-  - stbi in common code
-  - tga loader is also currently in DirectXTex, stbi can do this
-- i reckon we can expand on GenericMaterialSetup::m_fragDefines mechanism so that things like common shader
+x i reckon we can expand on GenericMaterialSetup::m_fragDefines mechanism so that things like common shader
   defines (eg. DIFFUSE_TEXTURE etc) can be handled generically from GenericMaterial
   and would then apply to all loaders (AssImp, PSK, W2Mesh)
 - why is code in 'lastMessage' code in instance.cpp necessary to workaround double messages in new sdk
@@ -202,8 +200,18 @@ x MAT_TODO: probably need to get GenericMaterialSetup::m_fragDefines out
 and then
 - Text.cpp DIFFUSE_TEXTURE setup is bad
   can we move DebugUtil out? (see "DebugUtil uses inside RenderAPI")
-- we do path stripping in dx code, need same in shared code
+x we do path stripping in dx code, need same in shared code
   (really, we should have one texture loader in a lib imo. then fix dds)
+texture loader
+x Image.cpp: support loading mips from dds, as we have them anyway
+- Image.cpp: flesh out loader into its own cross-platform library (ie. Loader/ outisde RenderAPI)
+  - standalone dds loader, removing DirectXTex dependency
+  x stbi in common code
+  x tga loader is also currently in DirectXTex, stbi can do this
+  - "TODO: do we need any custom code to force linear? what's going on with forceWICLoader?"
+  - ShouldGenerateMips() is probably portable (not sure the ^2 requirement is necessary if we are careful)
+  - ImageLoader should probably return Texture::Flags too. this is a problem because Abstractions/Image is supposedly independant
+
 
 
 
@@ -253,6 +261,7 @@ x why does water only work in one direction
 ...
 x remove PassChain.cpp reflectionDepth check
 - the terrain texturing is actually different to orig code :S
+- cubes aren't culling properly
 
 
 command buffer updates
@@ -295,22 +304,18 @@ RenderAPI/Base/
         #define DETAIL_NORMAL_TEXTURE_2_TEXCOORD Input.vTexCoord0
         there's only one texcoord in the input assembler too.
         is this right?!
-
-  - Material::GetSceneRenderPass() works? if so, can move from .inl
+  x Material::GetSceneRenderPass() works? if so, can move from .inl
   - MaterialSetup's forceTransparent?
-  - MaterialSlot looks like it's satisfied by MaterialSetup,
+  x MaterialSlot looks like it's satisfied by MaterialSetup,
     last thing was x2bias
   - Material includes from RenderAPI/ this is an abstraction fail
     should use c++11 enums tho (yay deps!)
-
-  > need a way to store defines in Material, actually, probably just in GenericMaterial. 
+  x need a way to store defines in Material, actually, probably just in GenericMaterial. 
     they exist in GenericMaterialSetup, so it's a case of transferring them somehow <<
     we can't derive from Material (as the engine does this), so i think they 
     do have to go in Material. this isn't the end of the world, uvchannel goes in there.
-
-    - how about Material::ShaderDefineVector m_fragDefines (and extend later)
+    x how about Material::ShaderDefineVector m_fragDefines (and extend later)
       and MaterialSetup::m_fragDefines
-
 - Pass: where is CRCTexture(). seems to be in Vulkan, we've got away with this because dx doesn't cache RenderPass
   looks like ds is legacy
 - Shader
@@ -335,7 +340,7 @@ Renderer/
 general
 - are there places where chunks of ReadMe.txts can essentially move into header comments
 - seems a bit of a mix of Setup structs being classes and structs, probably class is better
-- feels like we should have a generic texture loader
+x feels like we should have a generic texture loader
 - we have no concept of SRV/ImageView
 
 
@@ -356,11 +361,11 @@ quirks
   need one buffer
 - fix skybox: isn't locked to camera
 - clean all the gunk out of Landscape when i'm done
-> we should have a PipelineStateSetup
+x we should have a PipelineStateSetup
 - something about MaterialManager vs calling CreateMaterial directly
   - either we remove CreateMaterial() from public interface
   - or we remove MaterialManager from it
-- fix dx11: bloom is crazy
+x fix dx11: bloom is crazy
 - [todod] MaterialSetup ctor should take name to force you to set it?
 - any TERRAIN_TODO:
   - scale down target: temp render target & full screen pass
