@@ -1,36 +1,40 @@
 #include "Lighting.hlsl"
+#include "VulkanBindings.hlsl"
+#include "VulkanSemantics.hlsl"
+#include "PushConstants.hlsl"   // necessary?
 
 //--------------------------------------------------------------------------------------
 // Globals
 //--------------------------------------------------------------------------------------
-cbuffer cbPerFrame : register(b0)
+/*LEGACY? cbuffer cbPerFrame : register(b0)
 {
     float4x4    g_matInvProjection      : packoffset(c0);
-};
+};*/
 
 //--------------------------------------------------------------------------------------
 // Textures and Samplers
 //--------------------------------------------------------------------------------------
-Texture2D    g_diffuseTexture : register(t0);
-SamplerState g_diffuseSampler : register(s0);
+VK_BINDING(MaterialDescriptorSetBinding_FirstFragMaterialSlotTexture + 0, DescriptorSet_Material) Texture2D    g_diffuseTexture : register(t0);
+VK_BINDING(MaterialDescriptorSetBinding_FirstFragMaterialSlotTexture + 0, DescriptorSet_Material) SamplerState g_diffuseSampler : register(s0);
 
-Texture2D    g_specularTexture : register(t1);
-SamplerState g_specularSampler : register(s1);
+VK_BINDING(MaterialDescriptorSetBinding_FirstFragMaterialSlotTexture + 1, DescriptorSet_Material) Texture2D    g_specularTexture : register(t1);
+VK_BINDING(MaterialDescriptorSetBinding_FirstFragMaterialSlotTexture + 1, DescriptorSet_Material) SamplerState g_specularSampler : register(s1);
 
-Texture2D    g_normalTexture : register(t2);
-SamplerState g_normalSampler : register(s2);
+VK_BINDING(MaterialDescriptorSetBinding_FirstFragMaterialSlotTexture + 2, DescriptorSet_Material) Texture2D    g_normalTexture : register(t2);
+VK_BINDING(MaterialDescriptorSetBinding_FirstFragMaterialSlotTexture + 2, DescriptorSet_Material) SamplerState g_normalSampler : register(s2);
 
-Texture2D    g_depthTexture : register(t3);
-SamplerState g_depthSampler : register(s3);
+VK_BINDING(MaterialDescriptorSetBinding_FirstFragMaterialSlotTexture + 3, DescriptorSet_Material) Texture2D    g_depthTexture : register(t3);
+VK_BINDING(MaterialDescriptorSetBinding_FirstFragMaterialSlotTexture + 3, DescriptorSet_Material) SamplerState g_depthSampler : register(s3);
 
 //--------------------------------------------------------------------------------------
 // Input / Output structures
 //--------------------------------------------------------------------------------------
 struct PSInput
 {
-    float4 vPosition    : SV_POSITION;
-    float2 vUV          : TEXCOORD0;
-    float3 vViewRay     : TEXCOORD1;
+    /*location not needed*/                     float4 vPosition    : SV_POSITION;
+
+    VK_LOCATION(EVulkanLayout_TexCoord0)        float2 vUV          : TEXCOORD0;
+    VK_LOCATION(EVulkanLayout_TexCoord1)        float3 vViewRay     : TEXCOORD1;
 };
 
 struct PSOutput

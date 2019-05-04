@@ -1,28 +1,33 @@
-cbuffer cbPerFrame : register(b0)
+#include "VulkanBindings.hlsl"
+#include "VulkanSemantics.hlsl"
+#include "MatrixCommon.hlsl"
+
+VK_BINDING(MaterialDescriptorSetBinding_FirstVertMaterialUniformBuffer + MaterialUniformSlot_Effect, DescriptorSet_Material) cbuffer cbEffect : register(b4)
 {
     float4x4    g_matInvProjection      : packoffset(c0);
-    float4x4    g_matWorldView          : packoffset(c4);
-    float4x4    g_projection            : packoffset(c8);
 };
 
 struct VSInput
 {
-    float3 vPosition    : POSITION;
+    VK_LOCATION(EVulkanLayout_Position)         float3 vPosition    : POSITION;
 };
 
 struct VSOutput
 {
-    float4 vPosition    : SV_POSITION;
+    /*location not needed*/                     float4 vPosition    : SV_POSITION;
 
-    float2 vUV          : TEXCOORD0;
-    float3 vViewRay     : TEXCOORD1;
+    VK_LOCATION(EVulkanLayout_TexCoord0)        float2 vUV          : TEXCOORD0;
+    VK_LOCATION(EVulkanLayout_TexCoord1)        float3 vViewRay     : TEXCOORD1;
 };
 
 void main( VSInput Input, out VSOutput Output)
 {
+    MatrixData matrixData;
+    FillMatrixData(matrixData);
+
 #ifdef WORLD_SPACE
     // position is in local space, transform to view space
-    Output.vPosition = mul( float4(Input.vPosition, 1), g_matWorldView);
+    Output.vPosition = mul( float4(Input.vPosition, 1), /*g_matWorldView*/matrixData.modelView);
     float3 positionVS = Output.vPosition.xyz;
 #else
     // position is already in clip space (-1 .. 1)
@@ -39,7 +44,7 @@ void main( VSInput Input, out VSOutput Output)
 
 #ifdef WORLD_SPACE
     // finally transform the position to clip space
-    Output.vPosition = mul(Output.vPosition, g_projection);
+    Output.vPosition = mul(Output.vPosition, /*g_projection*/proj);
 
     // we can use this for the UV too (once we flip Y)
     Output.vUV = Output.vPosition.xy;

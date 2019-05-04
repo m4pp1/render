@@ -13,14 +13,14 @@ ShaderCode* Device::Compile(const ShaderCodeSetup& setup, LightingConfig* overri
     if (setup.HasDefine("LIGHTING"))
     {
         // apply engine-wide defines
-        #ifdef DEFERRED_LIGHTING
+        #if defined(DEFERRED_LIGHTING) || defined(DEFERRED_HACK)
         if (setup.HasDefine("PREVENT_DEFERRED_LIGHTING"))
             ; // workaround for ResourceParams::LoadFlags_ForceTransparent
         else
             AddShaderDefineToVector(engineDefines, "DEFERRED_LIGHTING", "1");
         #endif
 
-        #ifdef DEFERRED_LIGHTING_DEBUG_POS_BUFFER
+        #if defined(DEFERRED_LIGHTING_DEBUG_POS_BUFFER) || defined(DEFERRED_HACK)
         AddShaderDefineToVector(engineDefines, "DEFERRED_LIGHTING_DEBUG_POS_BUFFER", "1");
         #endif
 

@@ -30,9 +30,11 @@
 #include "Renderer/View/ViewLighting.h"
 #include "Renderer/View/ReflectionView.h"
 #include "RenderAPI/Core/PostProcess/PassChain.h"
+#include "RenderAPI/DeviceOptions.h" // DEFERRED_HACK
 
 // postproc include
-#include "Renderer/PostProcess/SceneRendererPostProcess.h"
+#include "Renderer/PostProcess/SceneRender/ForwardSceneRendererPostProcess.h"
+#include "Renderer/PostProcess/SceneRender/DeferredSceneRendererPostProcess.h"
 #include "Renderer/PostProcess/DebugPostProcess.h"
 #include "Renderer/PostProcess/CopyPostProcess.h"
 #include "Renderer/PostProcess/BloomPostProcess.h"
@@ -355,10 +357,14 @@ redo:
         PassChain mainScenePassChain(ResourceName("main"), true);
 
 #ifdef TERRAIN_TEST
-        SceneRenderPostProcess* reflectionSceneRenderPass = new SceneRenderPostProcess("reflectionScene", DeviceRenderTargetFormat_ARGB_U8, 2, "reflectionDepth");
+        SceneRenderPostProcess* reflectionSceneRenderPass = new ForwardSceneRenderPostProcess("reflectionScene", DeviceRenderTargetFormat_ARGB_U8, 2, "reflectionDepth");
         mainScenePassChain.Setup_AddPostProcess(reflectionSceneRenderPass);
 #endif
-        SceneRenderPostProcess* mainSceneRenderPass = new SceneRenderPostProcess("mainScene", DeviceRenderTargetFormat_ARGB_Float, 1, PostProcess::PassSetup::AttachmentNameDepth);
+#ifdef DEFERRED_HACK
+        SceneRenderPostProcess* mainSceneRenderPass = new DeferredSceneRenderPostProcess("mainScene", DeviceRenderTargetFormat_ARGB_Float, 1, PostProcess::PassSetup::AttachmentNameDepth);
+#else
+        SceneRenderPostProcess* mainSceneRenderPass = new ForwardSceneRenderPostProcess("mainScene", DeviceRenderTargetFormat_ARGB_Float, 1, PostProcess::PassSetup::AttachmentNameDepth);
+#endif
         mainScenePassChain.Setup_AddPostProcess(mainSceneRenderPass);
 
 #ifdef TERRAIN_TEST

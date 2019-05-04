@@ -3,6 +3,7 @@
 
 #define USE_SRGB
 
+#define DEFERRED_HACK // this is basically DEFERRED_LIGHTING in its new incarnation, but ultimately it should work without this define (also consider this a search expr)
 //#define DEFERRED_LIGHTING // disabled for vulkan
 //#define DEFERRED_LIGHTING_DEBUG_POS_BUFFER
 

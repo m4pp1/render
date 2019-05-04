@@ -130,28 +130,29 @@ void VulkanPipelineState::Create(
     pipelineInfo.basePipelineIndex = -1; // Optional (alternate mechanism, by index)
 
 #ifdef VK_REFLECTION
-    const VulkanShaderCode* vertexCode = (const VulkanShaderCode*)pipelineStateSetup.m_vertexCode.get();
-    std::vector<SpvReflectInterfaceVariable*> inputAttributes;
-    vertexCode->GatherInputAttributes(inputAttributes);
-
-    for (const VkVertexInputAttributeDescription& findAttr : vertLayout->m_inputAttributeDescriptions)
     {
-        bool found = false;
-        for (const SpvReflectInterfaceVariable* var : inputAttributes)
-        {
-            if (var->location == findAttr.location)
-            {
-                found = true;
-                break;
-            }
-        }
-        
-        if (!found)
-        {
-            uint32_t semanticIndex;
-            const char* semanticName = VulkanVertexLayout::GetName(findAttr.location, semanticIndex);
+        std::vector<SpvReflectInterfaceVariable*> inputAttributes;
+        vertCode->GatherInputAttributes(inputAttributes);
 
-            assertm(false, "vertex layout contains data for %s%d which is not consumed by vertex shader", semanticName, semanticIndex);
+        for (const VkVertexInputAttributeDescription& findAttr : vertLayout->m_inputAttributeDescriptions)
+        {
+            bool found = false;
+            for (const SpvReflectInterfaceVariable* var : inputAttributes)
+            {
+                if (var->location == findAttr.location)
+                {
+                    found = true;
+                    break;
+                }
+            }
+
+            if (!found)
+            {
+                uint32_t semanticIndex;
+                const char* semanticName = VulkanVertexLayout::GetName(findAttr.location, semanticIndex);
+
+                assertm(false, "vertex layout contains data for %s%d which is not consumed by vertex shader", semanticName, semanticIndex);
+            }
         }
     }
 #endif

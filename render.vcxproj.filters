@@ -215,6 +215,9 @@
     <Filter Include="src\RenderAPI\Core\ImageLoader">
       <UniqueIdentifier>{4bcdd578-cbc7-4d33-8ac1-dbcdfeabc715}</UniqueIdentifier>
     </Filter>
+    <Filter Include="src\Renderer\PostProcess\SceneRender">
+      <UniqueIdentifier>{f006977f-6538-4e72-ba3b-4a6d64872d9c}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <Text Include="ReadMe.txt" />
@@ -669,6 +672,9 @@
     </ClCompile>
     <ClCompile Include="src\RenderAPI\Core\ImageLoader\ImageArrayLoader.cpp">
       <Filter>src\RenderAPI\Core\ImageLoader</Filter>
+    </ClCompile>
+    <ClCompile Include="src\Renderer\PostProcess\SceneRender\DeferredSceneRendererPostProcess.cpp">
+      <Filter>src\Renderer\PostProcess\SceneRender</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
@@ -1329,9 +1335,6 @@
     <ClInclude Include="src\RenderAPI\DX11\Pass\DX11RenderPass.h">
       <Filter>src\RenderAPI\DX11\Pass</Filter>
     </ClInclude>
-    <ClInclude Include="src\Renderer\PostProcess\SceneRendererPostProcess.h">
-      <Filter>src\Renderer\PostProcess</Filter>
-    </ClInclude>
     <ClInclude Include="src\Renderer\PostProcess\DebugPostProcess.h">
       <Filter>src\Renderer\PostProcess</Filter>
     </ClInclude>
@@ -1367,6 +1370,15 @@
     </ClInclude>
     <ClInclude Include="src\RenderAPI\Core\ImageLoader\ImageArrayLoader.h">
       <Filter>src\RenderAPI\Core\ImageLoader</Filter>
+    </ClInclude>
+    <ClInclude Include="src\Renderer\PostProcess\SceneRender\BaseSceneRendererPostProcess.h">
+      <Filter>src\Renderer\PostProcess\SceneRender</Filter>
+    </ClInclude>
+    <ClInclude Include="src\Renderer\PostProcess\SceneRender\ForwardSceneRendererPostProcess.h">
+      <Filter>src\Renderer\PostProcess\SceneRender</Filter>
+    </ClInclude>
+    <ClInclude Include="src\Renderer\PostProcess\SceneRender\DeferredSceneRendererPostProcess.h">
+      <Filter>src\Renderer\PostProcess\SceneRender</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>

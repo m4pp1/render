@@ -122,6 +122,7 @@ Pass* PassChain::Attach_AddPassSetup(const PostProcess::PassSetup& passSetup, Pa
         pass->m_postProcessPassID = passSetup.m_renderCallbackID;
     }
 
+    bool firstResult = true;
     for (const PostProcess::PassSetup::OutputRef& outputRef : passSetup.m_outputs)
     {
         const char* outputName = outputRef.m_name.c_str();
@@ -148,10 +149,11 @@ Pass* PassChain::Attach_AddPassSetup(const PostProcess::PassSetup& passSetup, Pa
         if (passSetup.m_writesAllPixels)
             pass->m_flags |= Pass::Flag_WritesAllPixels;
 
-        if (passSetup.m_isResult)
+        if (passSetup.m_isResult && firstResult)
         {
             attachmentRef.m_flags |= AttachmentRef::Flag_IsResult;
             pass->m_flags |= Pass::Flag_IsResult;
+            firstResult = false;
         }
 
         pass->m_outputs.push_back(attachmentRef);
@@ -250,7 +252,7 @@ void PassChain::Attach_SetTransitionToWriteFlags()
         AttachmentRef*  m_attachmentRef;
     };
     std::vector<AttachmentState> attachmentStates;
-    attachmentStates.resize(m_passes.size());
+    attachmentStates.resize(m_attachments.size());
 
     for (Pass* pass : m_passes)
     {
@@ -399,6 +401,15 @@ void PassChain::Detach()
 
 void PassChain::UpdateUniformBuffers(Device* device)
 {
+    // >> TODO: slightly weird placement but it kinda fits the function name
+    PostProcess::TemplateData templateData;
+    templateData.m_width = device->GetWidth();
+    templateData.m_height = device->GetHeight();
+
+    for (PostProcess* postProcess : m_postProcess)
+        postProcess->Update(templateData);
+    // <<
+
     for (Pass* pass : m_passes)
         pass->UpdateUniformBuffers(device);
 }

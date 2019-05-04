@@ -67,7 +67,10 @@ void Pass::Attach(Device* device)
 
         VertexLayoutSetup layoutSetup;
         layoutSetup.Add(VertexLayoutSetup::Semantic_Position, 0, VertexLayoutSetup::Format_Float3); // we actually only use Float2, but this is suitable for water
-        layoutSetup.Add(VertexLayoutSetup::Semantic_TexCoord, 0, VertexLayoutSetup::Format_Float2);
+        if (m_vertShaderName == "DeferredLightingVertex.hlsl") // DEFERRED_HACK
+            layoutSetup.Add(VertexLayoutSetup::Semantic_Padding, 0, VertexLayoutSetup::Format_Float2);
+        else
+            layoutSetup.Add(VertexLayoutSetup::Semantic_TexCoord, 0, VertexLayoutSetup::Format_Float2);
         std::shared_ptr<VertexLayout> vertexLayout = std::unique_ptr<VertexLayout>(device->CreateLayout(layoutSetup, vertShaderCode.get()));
 
         // vertex buffer
@@ -258,6 +261,8 @@ void Pass::UpdateUniformBuffer(Device* device, ShaderType shaderType, PostProces
         void* bytes = device->Map(m_material, shaderType, MaterialUniformSlot_Effect);
         memcpy(bytes, uniformData->m_data, uniformData->m_numBytes);
         device->Unmap(m_material, shaderType, MaterialUniformSlot_Effect);
+
+        uniformData->m_dirty = false;
     }
 }
 

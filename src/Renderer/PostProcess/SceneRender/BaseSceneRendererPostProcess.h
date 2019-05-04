@@ -30,25 +30,12 @@ public:
     }
 
 protected:
-    void GatherPassSetups(const TemplateData& templateData, std::vector<PassSetup>& passSetups)
-    {
-        PassSetup mainPassSetup(templateData, GetName());
-        mainPassSetup.AddColourOutput(GetName());
-        mainPassSetup.AddDepthOutput(m_depthName);
-        mainPassSetup.SetRenderCallback(0);
-        mainPassSetup.SetIsMainPass();
-        mainPassSetup.SetIsResult();
-        mainPassSetup.SetDoesNotWriteAllPixels(); // unless we have a working skybox, can't guarantee we write all pixels
-        mainPassSetup.ReduceSize(m_downscale);
-        passSetups.push_back(mainPassSetup);
-    }
-
     void Render(Device* device, Material* material, const int callbackID)
     {
         m_view->Render(device, m_camera, *m_scene, *m_viewLighting);
     }
 
-private:
+protected:
     View* m_view;
     Camera* m_camera;
     Scene* m_scene;
