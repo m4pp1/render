@@ -284,23 +284,6 @@ public:
 
     size_t GetSwapChainLength() const;
 
-protected:
-#ifdef VULKAN
-#elif 0
-    struct LoadTextureResult
-    {
-        LoadTextureResult() : textureFlags(0) {}
-
-        struct ID3D11Resource*              resource;
-        struct ID3D11ShaderResourceView*    view;
-        UINT                                textureFlags;
-    };
-
-    void CreateLoadTextureResult(LPCTSTR srcFile, struct D3D11_TEXTURE2D_DESC& baseImage, std::vector<struct D3D11_SUBRESOURCE_DATA>& subArray, bool generateMips, Device::LoadTextureResult& result);
-    LoadTextureResult LoadTexture(LPCTSTR srcFile, const bool forceLinear, const bool forceWICLoader, const bool stripPath);
-    void PopulateDesc(struct ID3D11Resource* resource, struct D3D11_TEXTURE2D_DESC& desc);
-#endif
-    
 private:
     void InitCommon();
     void DoneCommon();
