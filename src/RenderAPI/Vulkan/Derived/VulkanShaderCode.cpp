@@ -51,7 +51,9 @@ VulkanShaderCode* VulkanShaderCode::Create(
     assert(reflectionResult == SPV_REFLECT_RESULT_SUCCESS);
 #endif
 
-    VulkanShaderCode* shaderCode = new VulkanShaderCode(shaderModule
+    VulkanShaderCode* shaderCode = new VulkanShaderCode(
+        shaderCodeSetup,
+        shaderModule
 #ifdef VK_REFLECTION
         , reflection
 #endif
@@ -63,12 +65,15 @@ VulkanShaderCode* VulkanShaderCode::Create(
     return shaderCode;
 }
 
-VulkanShaderCode::VulkanShaderCode(VkShaderModule vkShaderModule
+VulkanShaderCode::VulkanShaderCode(
+    const ShaderCodeSetup& shaderCodeSetup,
+    const VkShaderModule vkShaderModule
 #ifdef VK_REFLECTION
     , const SpvReflectShaderModule& reflection
 #endif
 )
-    : m_vkShaderModule(vkShaderModule)
+    : ShaderCode(shaderCodeSetup)
+    , m_vkShaderModule(vkShaderModule)
 #ifdef VK_REFLECTION
     , m_reflection(reflection)
 #endif

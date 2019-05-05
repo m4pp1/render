@@ -16,7 +16,6 @@
 #include "RenderAPI/Base/Material/Material.h"
 #include "RenderAPI/Base/State/PipelineState.h"
 #include "RenderAPI/Base/Texture/Texture.h"
-#include "RenderAPI/DeviceOptions.h" // DEFERRED_HACK
 
 #include "contrib/assimp/include/mesh.h"
 #include "contrib/assimp/include/material.h"
@@ -305,10 +304,6 @@ Mesh* AssImpLoadMesh(const struct aiMesh* mesh, const ResourceParams& params, co
     // this should be being handled in something like ResourceParams::ApplyToMaterialSetup() eg. ApplyToPipelineSetup()
     if (params.GetFlags() & ResourceParams::LoadFlags_ForceTransparent)
         pipelineStateSetup.m_blend.AlphaBlend = true;
-
-#ifdef DEFERRED_HACK
-    pipelineStateSetup.m_numOutputs = 4; // DEFERRED_HACK
-#endif
 
     PipelineState* pipelineState = device->CreatePipelineState(pipelineName, pipelineStateSetup);
 

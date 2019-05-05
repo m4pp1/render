@@ -10,10 +10,18 @@ PipelineState* Device::CreatePipelineState(
     return new VulkanPipelineState(resourceName, pipelineStateSetup);
 }
 
+void Device::SetPipelineStateVariant(const PipelineStateVariant* variant)
+{
+    if (variant)
+        gVulkan.m_currPipelineVariant = *variant;
+    else
+        gVulkan.m_currPipelineVariant = PipelineStateVariant();
+}
+
 void Device::SetPipelineState(PipelineState* pipelineState)
 {
     VulkanPipelineState* devicePipelineState = (VulkanPipelineState*)pipelineState;
-    VkPipeline vkPipeline = devicePipelineState->Get();
+    VkPipeline vkPipeline = devicePipelineState->Get(gVulkan.m_currPipelineVariant);
 
     gVulkan.m_currCommandBuffer->BindPipeline(vkPipeline);
     gVulkan.m_currPipeline = vkPipeline;

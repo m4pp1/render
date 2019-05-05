@@ -32,6 +32,7 @@ Pass::Pass(const PostProcess::PassSetup& passSetup)
     , m_fragShaderDefines(passSetup.m_fragShaderDefines)
     , m_blendMode(passSetup.m_blendMode)
     , m_postProcess(nullptr)
+    , m_pipelineStateVariant(passSetup.m_pipelineStateVariant)
     , m_vertexBuffer(nullptr)
     , m_pipeline(nullptr)
     , m_material(nullptr)
@@ -101,7 +102,7 @@ void Pass::Attach(Device* device)
         default:                assert(false); break;
         }
 
-        size_t numOutputs = 0;
+        uint32_t numOutputs = 0;
         for (const AttachmentRef& attachmentRef : m_outputs)
             if (attachmentRef.m_attachment->m_isDepthStencil == false)
                 numOutputs++;
@@ -282,6 +283,9 @@ void Pass::Render(Device* device)
             return;
     }
 
+    if (m_pipelineStateVariant)
+        device->SetPipelineStateVariant(m_pipelineStateVariant);
+
     if (m_flags & Flag_IsCallbackPass)
     {
         if (m_pipeline)
@@ -300,6 +304,9 @@ void Pass::Render(Device* device)
         device->SetMaterial(m_material);
         device->Draw(4, 0);
     }
+
+    if (m_pipelineStateVariant)
+        device->SetPipelineStateVariant(nullptr);
 }
 
 void Pass::End(Device* device)

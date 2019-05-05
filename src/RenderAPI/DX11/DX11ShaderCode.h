@@ -19,20 +19,18 @@ wchar_t* widen(const char* text)
 class DX11ShaderCode : public ShaderCode
 {
 public:
+    friend class DX11VertexShader; // expose m_setup
+
     ID3DBlob* m_blob;
     ShaderType m_type;
     #ifdef DEBUG_USE_OBJECT_NAMES
     std::string m_description;
     #endif
     
-    #ifdef DEBUG_ALLOW_SHADER_REBUILD
-    ShaderCodeSetup m_setup;
-
-    DX11ShaderCode(const ShaderCodeSetup setup)
-        : m_setup(setup)
+    DX11ShaderCode(const ShaderCodeSetup& setup)
+        : ShaderCode(setup)
     {
     }
-    #endif
 
     ~DX11ShaderCode()
     {

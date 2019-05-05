@@ -23,7 +23,9 @@ public:
     #endif
 
 protected:
-    VulkanShaderCode(VkShaderModule vkShaderModule
+    VulkanShaderCode(
+        const ShaderCodeSetup& shaderCodeSetup,
+        const VkShaderModule vkShaderModule
     #ifdef VK_REFLECTION
         , const SpvReflectShaderModule& reflection
     #endif

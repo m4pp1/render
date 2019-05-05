@@ -20,21 +20,29 @@ public:
 
     static void StaticInvalidatePipelines();
 
-    void PopulateDebugVars(Vulkan::PipelineDebugVars& debugVars) const
+    void PopulateDebugVars(Vulkan::PipelineDebugVars& debugVars) const // TODO: this is probably wrong now we have variants
     {
         debugVars.m_vertShaderCode = (VulkanShaderCode*)m_pipelineStateSetup.m_vertexCode.get();
         debugVars.m_fragShaderCode = (VulkanShaderCode*)m_pipelineStateSetup.m_fragmentCode.get();
     }
 
-    VkPipeline Get(); // mutable?
+    VkPipeline Get(const PipelineStateVariant& variant); // mutable?
 
 private:
-    void Create(
+    struct VariantData
+    {
+        std::shared_ptr<const ShaderCode> m_vertCode;
+        std::shared_ptr<const ShaderCode> m_fragCode;
+        VkPipeline m_vkPipeline;
+    };
+
+    VariantData Create(
         VkDevice vkLogicalDevice,
         VkPipelineLayout vkPipelineLayout,
         VkRenderPass vkRenderPass,
         SwapChain* swapChain,
-        const PipelineStateSetup& pipelineStateSetup);
+        const PipelineStateSetup& pipelineStateSetup,
+        const PipelineStateVariant& variant);
 
     void PopulateShaderStages(
         std::vector<VkPipelineShaderStageCreateInfo>& shaderStages,
@@ -50,7 +58,7 @@ private:
     void PopulateViewportState(VkPipelineViewportStateCreateInfo& viewportState, SwapChain* swapChain);
     void PopulateRasterizationState(VkPipelineRasterizationStateCreateInfo& rasterizationState, const RasteriserStateSetup& rasterizationSetup);
     void PopulateMultisampleState(VkPipelineMultisampleStateCreateInfo& multisampling);
-    void PopulateColorBlend(VkPipelineColorBlendStateCreateInfo& colourBlending, const BlendStateSetup& blend, const size_t numOutputs);
+    void PopulateColorBlend(VkPipelineColorBlendStateCreateInfo& colourBlending, const BlendStateSetup& blend, const uint32_t numOutputs);
     void PopulateDepthStencilState(VkPipelineDepthStencilStateCreateInfo& depthStencil, const DepthStencilStateSetup& depthStencilSetup);
     void PopulateDynamicState(std::vector<VkDynamicState>& dynamicState);
 
@@ -61,7 +69,9 @@ private:
 
     ResourceName m_name;
     PipelineStateSetup m_pipelineStateSetup;
-    VkPipeline m_graphicsPipeline;
+
+    typedef std::map<PipelineStateVariant::HashType, VariantData> VariantHashToData;
+    VariantHashToData m_pipelineMap;
 
     // TODO: move these into a temp struct or something
     // they only exist to avoid references to dead stack objects

@@ -86,6 +86,7 @@ struct Pass
 
     PostProcess*                m_postProcess;
     int                         m_postProcessPassID;
+    const PipelineStateVariant* m_pipelineStateVariant;
 
     // attachment interface
     void                        Attach(Device* device);

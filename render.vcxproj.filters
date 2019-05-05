@@ -364,9 +364,6 @@
     <ClCompile Include="src\Renderer\Feature\PostProcess\GodRays.cpp">
       <Filter>src\Renderer\Feature\PostProcess</Filter>
     </ClCompile>
-    <ClCompile Include="src\Renderer\Feature\PostProcess\PostProcess.cpp">
-      <Filter>src\Renderer\Feature\PostProcess</Filter>
-    </ClCompile>
     <ClCompile Include="src\Renderer\Feature\PostProcess\PostProcessStack.cpp">
       <Filter>src\Renderer\Feature\PostProcess</Filter>
     </ClCompile>
@@ -675,6 +672,12 @@
     </ClCompile>
     <ClCompile Include="src\Renderer\PostProcess\SceneRender\DeferredSceneRendererPostProcess.cpp">
       <Filter>src\Renderer\PostProcess\SceneRender</Filter>
+    </ClCompile>
+    <ClCompile Include="src\RenderAPI\Base\State\PipelineState.cpp">
+      <Filter>src\RenderAPI\Base\State</Filter>
+    </ClCompile>
+    <ClCompile Include="src\Renderer\Feature\PostProcess\PostProcess.cpp">
+      <Filter>src\Renderer\Feature\PostProcess</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>

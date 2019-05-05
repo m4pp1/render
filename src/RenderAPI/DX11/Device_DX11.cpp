@@ -60,6 +60,8 @@
 
 const bool DeviceDebug_ReportLeaks = 1;
 
+PipelineStateVariant gCurrPipelineVariant; // clunky dependency workaround
+
 DXGI_FORMAT SRGBiseFormat(DXGI_FORMAT format)
 {
 #ifdef USE_SRGB
@@ -986,11 +988,19 @@ PipelineState* Device::CreatePipelineState(const ResourceName& resourceName, con
     return new DX11PipelineState(this, resourceName, setup);
 }
 
+void Device::SetPipelineStateVariant(const PipelineStateVariant* variant)
+{
+    if (variant)
+        gCurrPipelineVariant = *variant;
+    else
+        gCurrPipelineVariant = PipelineStateVariant();
+}
+
 void Device::SetPipelineState(PipelineState* pipelineState)
 {
     DX11PipelineState* devicePipelineState = (DX11PipelineState*)pipelineState;
     assert(devicePipelineState);
-    devicePipelineState->Set(this, m_immediateContext);
+    devicePipelineState->Set(this, m_immediateContext, gCurrPipelineVariant);
 }
 
 RenderPass* Device::CreateRenderPass(const ResourceName& debugName, const RenderPassSetup& renderPassSetup)
@@ -1049,14 +1059,14 @@ ShaderCode* Device::Compile(const ShaderCodeSetup& setup, LightingConfig* overri
     if (setup.HasDefine("LIGHTING"))
     {
         // apply engine-wide defines
-        #if defined(DEFERRED_LIGHTING) || defined(DEFERRED_HACK)
+        #if defined(DEFERRED_LIGHTING)
         if (setup.HasDefine("PREVENT_DEFERRED_LIGHTING"))
             ; // workaround for ResourceParams::LoadFlags_ForceTransparent
         else
             AddShaderDefineToVector(engineDefines, "DEFERRED_LIGHTING", "1");
         #endif
 
-        #if defined(DEFERRED_LIGHTING_DEBUG_POS_BUFFER) || defined(DEFERRED_HACK)
+        #if defined(DEFERRED_LIGHTING_DEBUG_POS_BUFFER)
         AddShaderDefineToVector(engineDefines, "DEFERRED_LIGHTING_DEBUG_POS_BUFFER", "1");
         #endif
 

@@ -1,6 +1,7 @@
 #pragma once
 #include "stdafx.h"
 #include "Renderer/PostProcess/SceneRender/BaseSceneRendererPostProcess.h"
+#include "RenderAPI/Base/State/PipelineState.h"
 
 class DeferredSceneRenderPostProcess : public SceneRenderPostProcess
 {
@@ -19,4 +20,7 @@ private:
         DirectX::XMMATRIX       m_matInvProjection;
     } m_lightVertCB;
     PostProcess::UniformData m_lightVertUB;
+
+    PipelineStateVariant m_mainPassPipelineStateVariant;
+    PipelineStateVariant m_applyPassPipelineStateVariant;
 };

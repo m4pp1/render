@@ -269,7 +269,7 @@ void main(VS_TO_FS Input, out PS_OUTPUT Output)
     // depth
     //Output.depth = length(Input.vPositionView.z);
 
-    #ifdef DEFERRED_LIGHTING_DEBUG_POS_BUFFER
+    #if defined(DEFERRED_LIGHTING_DEBUG_POS_BUFFER) && defined(LIGHTING)
     //
     Output.position = float4(Input.vPositionView, 1);
     #endif

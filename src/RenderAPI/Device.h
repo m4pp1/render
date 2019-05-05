@@ -32,6 +32,7 @@ class DepthStencilState;
 class DepthStencilStateSetup;
 class PipelineStateSetup;
 class PipelineState;
+struct PipelineStateVariant;
 class UnitSphere;
 class DeferredLighting;
 class FullScreenEffect;
@@ -220,6 +221,7 @@ public:
 
     void SetDefaultScissor();
 
+    void SetPipelineStateVariant(const PipelineStateVariant* variant); // likely this is done per-scene, that's the frequency i expect these variables to change at. could become a stack of overrides.
     void SetPipelineState(PipelineState* pipelineState); // ensure you set pipeline *before* VertexBuffer
 
     void SetVertexBuffer(VertexBuffer* vertexBuffer);

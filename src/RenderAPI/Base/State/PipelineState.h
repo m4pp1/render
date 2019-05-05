@@ -4,6 +4,7 @@
 #include "RenderAPI/Base/State/RasteriserState.h"
 #include "RenderAPI/Base/State/DepthStencilState.h"
 #include "RenderAPI/Base/State/BlendState.h"
+#include "RenderAPI/Base/Shader/ShaderCodeSetup.h"
 #include "RenderAPI/DeviceTypes.h"
 
 class LightingConfig;
@@ -33,7 +34,7 @@ public:
     RasteriserStateSetup    m_rasterization;
     DepthStencilStateSetup  m_depthStencil;
     BlendStateSetup         m_blend;
-    size_t                  m_numOutputs; // TODO: probably we could remove this if m_blend was a vector. would also mean we could control blend individually in Pass
+    uint32_t                m_numOutputs; // TODO: probably we could remove this if m_blend was a vector. would also mean we could control blend individually in Pass
 
 private:
     const std::shared_ptr<const ShaderCode>     m_vertexCode;
@@ -42,6 +43,20 @@ private:
     const DeviceTopology    m_topology;
 };
 
+// a PipelineState will be bound with a PipelineStateVariant, to allow some runtime flexibility
+struct PipelineStateVariant
+{
+    PipelineStateVariant() : m_numOutputs(1) { RebuildHash(); }
+
+    uint32_t                m_numOutputs;
+    ShaderDefineVector      m_additionalFragDefines;
+    // add things like wireframe (or maybe full 'RasteriserStateSetup* override'), possibly pass specifics
+
+    typedef uint32_t        HashType;
+    HashType                m_hash;
+    void RebuildHash();
+    static HashType DefaultHash() { PipelineStateVariant defaultVariant; defaultVariant.RebuildHash(); return defaultVariant.m_hash; }
+};
 
 class PipelineState
 {

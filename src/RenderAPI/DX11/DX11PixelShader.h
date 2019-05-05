@@ -39,7 +39,7 @@ public:
         if (SUCCEEDED(hr))
         {
             #ifdef DEBUG_ALLOW_SHADER_REBUILD
-            DX11PixelShader* devicePixelShader = new DX11PixelShader(deviceShaderCode->m_setup);
+            DX11PixelShader* devicePixelShader = new DX11PixelShader(deviceShaderCode->GetSetup());
             #else
             DX11PixelShader* devicePixelShader = new DX11PixelShader;
             #endif

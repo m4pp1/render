@@ -37,7 +37,7 @@ struct GenericMaterialPixelConstantBufferData
     void InitDefaults()
     {
         // DEFERRED_LIGHTING will need this initialised to something
-        m_matSpecularColourShininess = DirectX::XMFLOAT4(0, 0, 0, 0);
+        m_matSpecularColourShininess = DirectX::XMFLOAT4(0, 0, 0, 1);
     }
 
 	DirectX::XMFLOAT4       m_matAmbientColour;

@@ -30,7 +30,6 @@
 #include "Renderer/View/ViewLighting.h"
 #include "Renderer/View/ReflectionView.h"
 #include "RenderAPI/Core/PostProcess/PassChain.h"
-#include "RenderAPI/DeviceOptions.h" // DEFERRED_HACK
 
 // postproc include
 #include "Renderer/PostProcess/SceneRender/ForwardSceneRendererPostProcess.h"
@@ -46,9 +45,10 @@ const int DisplayW = 1024;
 const int DisplayH = 768;
 float ambient = 0.2f;
 
+#define USE_DEFERRED_RENDERER
 //#define GLOBAL_POS_LIGHT
 //#define SKINANDBONES_REF_TEST
-//#define TERRAIN_TEST
+#define TERRAIN_TEST
 //#define TERRAIN_TEST_GOD_RAYS
 #define TERRAIN_TEST_WATER_EDGE
 
@@ -360,7 +360,7 @@ redo:
         SceneRenderPostProcess* reflectionSceneRenderPass = new ForwardSceneRenderPostProcess("reflectionScene", DeviceRenderTargetFormat_ARGB_U8, 2, "reflectionDepth");
         mainScenePassChain.Setup_AddPostProcess(reflectionSceneRenderPass);
 #endif
-#ifdef DEFERRED_HACK
+#ifdef USE_DEFERRED_RENDERER
         SceneRenderPostProcess* mainSceneRenderPass = new DeferredSceneRenderPostProcess("mainScene", DeviceRenderTargetFormat_ARGB_Float, 1, PostProcess::PassSetup::AttachmentNameDepth);
 #else
         SceneRenderPostProcess* mainSceneRenderPass = new ForwardSceneRenderPostProcess("mainScene", DeviceRenderTargetFormat_ARGB_Float, 1, PostProcess::PassSetup::AttachmentNameDepth);

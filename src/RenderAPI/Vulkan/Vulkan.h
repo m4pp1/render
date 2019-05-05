@@ -18,6 +18,7 @@
 #include "RenderAPI/Vulkan/Abstractions/UniformBufferChain.h"
 #include "RenderAPI/Vulkan/Abstractions/Image.h"
 #include "RenderAPI/Vulkan/Abstractions/CommandBuffer.h"
+#include "RenderAPI/Base/State/PipelineState.h"
 #include "RenderAPI/DeviceTypes.h"
 #include <glm/glm.hpp>
 
@@ -202,6 +203,7 @@ struct Vulkan
     CommandBuffer* m_currCommandBuffer;
     CommandBuffer* m_copyCommandBuffer;
     VkPipeline m_currPipeline;
+    PipelineStateVariant m_currPipelineVariant;
     struct PipelineDebugVars
     {
         VulkanShaderCode*   m_vertShaderCode;

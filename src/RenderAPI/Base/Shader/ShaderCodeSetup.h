@@ -9,7 +9,7 @@ struct ShaderDefine
     bool operator==(const ShaderDefine& other) const { return name == other.name && definition == other.definition; }
 
     std::string name;
-    std::string definition;
+    std::string definition; // 'value' is better surely?
 };
 typedef std::vector<ShaderDefine> ShaderDefineVector;
 void AddShaderDefineToVector(ShaderDefineVector& defineVector, const std::string& name, const std::string& definition);

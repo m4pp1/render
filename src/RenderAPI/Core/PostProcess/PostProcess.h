@@ -11,6 +11,7 @@
 class Device;
 class RenderPass;
 class Material;
+struct PipelineStateVariant;
 
 class PostProcess : public TweakClass
 {
@@ -80,6 +81,7 @@ public:
             , m_blendMode(BlendMode_None)
             , m_width(templateData.m_width)
             , m_height(templateData.m_height)
+            , m_pipelineStateVariant(nullptr)
         {
         }
 
@@ -98,6 +100,7 @@ public:
         void ReduceSize(int scale)                                              { m_width /= scale; m_height /= scale; }
         void SetDoesNotWriteAllPixels()                                         { m_writesAllPixels = false; } // if we write all pixels, we can use LoadOp_DontCare, else must use LoadOp_Clear
         void SetOneShot()                                                       { m_oneShot = true; }
+        void SetPipelineStateVariant(const PipelineStateVariant& variant)       { m_pipelineStateVariant = &variant; }
 
     private:
         struct Base
@@ -143,6 +146,7 @@ public:
         BlendMode                   m_blendMode;
         unsigned int                m_width;
         unsigned int                m_height;
+        const PipelineStateVariant* m_pipelineStateVariant;
     };
 
     virtual void Update(const TemplateData& templateData) {}

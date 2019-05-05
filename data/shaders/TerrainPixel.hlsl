@@ -257,8 +257,8 @@ PS_OUTPUT main(VertexToPixel Input)
     output.finalColour.a = colour.a;
 #endif
 
-#ifdef DEFERRED_LIGHTING_DEBUG_POS_BUFFER
-    output.position = float4(Input.posView, 1);
+#if defined(DEFERRED_LIGHTING_DEBUG_POS_BUFFER) && defined(LIGHTING)
+    output.position = Input.posView;
 #endif
 
     return output;
