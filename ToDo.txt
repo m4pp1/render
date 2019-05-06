@@ -343,6 +343,31 @@ general
 x feels like we should have a generic texture loader
 - we have no concept of SRV/ImageView
 
+deferred
+func:
+- actually render deferred lights (tbh i'm not actually sure how the default lights are working)
+- see "also ideally a Material(?) would be aware what pass it is rendering in and use an appropriate variant." above (in ReadMeVulkan.txt)
+- probably fix WORLD_SPACE and stencil generally
+- DEFERRED_HACK in AssImpMeshLoader sets m_numOutputs
+tidy:
+- remove DEFERRED_HACK from Pass.cpp (vb padding)
+- remove cbPerFrame from DeferredLightingPixel.hlsl
+- remove the commented blocks referencing g_projection, g_matWorldView from DeferredLightingPixel
+- how much is 'Pass::Flag_IsResult' actually used, same for both IsMains
+- see above: Expression: false - Shader uses descriptor slot 1.2 but descriptor not accessible from stage VK_SHADER_STAGE_FRAGMENT_BIT
+- consider moving code from PassChain::UpdateUniformBuffers()
+- ForwardSceneRender<er>PostProcess.h contains ForwardSceneRenderPostProcess
+- DEFERRED_LIGHTING_DEBUG_POS_BUFFER should be more optional (and less dependant)
+tangent:
+- VulkanPipeline.cpp: /possibly/ we can create the default setup in ctor, per dx11? would be nice
+- possibly expand SetPipelineStateVariant into a stack, likely much later
+- vk: reflection scene uses shrunk depth buffer (reflectionDepth-image is 1024x768 while reflectionScene-image is 512x384)
+- sky doesn't write position properly
+  we have another validation case: vulkan assert is shader has unfulfilled outputs, but not if we give more than it needs
+- terrains marker's are only in transparent pass
+- TERRAIN_TEST water looks bad again
+- rework VulkanRenderPass to use a fixed sized vector, so we can store pointer to SetupToPass data instead
+
 
 quirks
 - dx: effect stack is inside debug render O_o
@@ -378,3 +403,4 @@ patterns
 - pluralise: std::vector<foo> foos;
 - Static prefix: static void StaticSomething();
 - should seriously use static_cast<> more
+- /possibly/ try to avoid gVulkan access in Vulkan/Derived/ classes, pass in objects instead (less deps & cleaner)
