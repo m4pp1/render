@@ -38,7 +38,7 @@ public:
 
         std::string bsName(resourceName.m_text);
         bsName.append("BS");
-        m_blendState = DX11BlendState::Create(device->m_device, ResourceName(bsName), setup.m_blend);
+        m_blendState = DX11BlendState::Create(device->m_device, ResourceName(bsName), setup.m_defaultBlend, setup.m_perPassBlend);
     }
 
     ~DX11PipelineState()

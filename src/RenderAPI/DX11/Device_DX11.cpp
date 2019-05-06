@@ -970,7 +970,8 @@ TextureSampler* Device::CreateTextureSampler(const class TextureSamplerSetup& sa
 
 BlendState* Device::CreateBlendState(const ResourceName& debugName, const BlendStateSetup& setup)
 {
-    return DX11BlendState::Create(m_device, debugName, setup);
+    std::vector<BlendStateSetup> dummyPerPassBlend;
+    return DX11BlendState::Create(m_device, debugName, setup, dummyPerPassBlend);
 }
 
 RasteriserState* Device::CreateRasteriserState(const ResourceName& debugName, const RasteriserStateSetup& setup)
