@@ -28,7 +28,7 @@ public:
 
     static void StaticDestroyVkRenderPasses();
 
-    VkRenderPass Get() const { return m_vkRenderPass; }
+    VkRenderPass Get(uint32_t& numNonDepthOutputs) const { numNonDepthOutputs = m_numNonDepthOutputs;  return m_vkRenderPass; }
 
 private:
     struct SetupToPass
@@ -45,6 +45,7 @@ private:
         RenderPassSetup             m_setup;            // tbh keeping this data is dangerous, the Texture pointers may have been deleted and by bad luck point to other valid allocations
         uint32_t                    m_crc32;
         std::vector<Transition>     m_transitions;      // stored in the order we populate 'framebufferInfo.pAttachments'
+        uint32_t                    m_numNonDepthOutputs;
         VkRenderPass                m_vkRenderPass;
     };
     static std::vector<SetupToPass> s_setupToPass;
@@ -55,6 +56,7 @@ private:
     std::vector<VkFramebuffer>      m_vkFramebuffers;
     VkRenderPass                    m_vkRenderPass;
     std::vector<VkClearValue>       m_clearValues;
+    uint32_t                        m_numNonDepthOutputs;
 
     struct TextureTransition : SetupToPass::Transition
     {

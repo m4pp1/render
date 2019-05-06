@@ -102,11 +102,11 @@ void Pass::Attach(Device* device)
         default:                assert(false); break;
         }
 
-        uint32_t numOutputs = 0;
+        /*uint32_t numOutputs = 0;
         for (const AttachmentRef& attachmentRef : m_outputs)
             if (attachmentRef.m_attachment->m_isDepthStencil == false)
                 numOutputs++;
-        pipelineStateSetup.m_numOutputs = numOutputs;
+        pipelineStateSetup.m_numOutputs = numOutputs;*/
 
         char pipeName[256];
         sprintf_s(pipeName, "%s-pipe", m_name.c_str());

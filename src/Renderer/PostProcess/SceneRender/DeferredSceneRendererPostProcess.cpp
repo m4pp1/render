@@ -30,11 +30,9 @@ DeferredSceneRenderPostProcess::DeferredSceneRenderPostProcess(const char* scene
     #endif
 
     m_mainPassPipelineStateVariant.m_additionalFragDefines = genericDefines;
-    m_mainPassPipelineStateVariant.m_numOutputs = 4;
     m_mainPassPipelineStateVariant.RebuildHash();
 
     m_applyPassPipelineStateVariant.m_additionalFragDefines = genericDefines;
-    m_applyPassPipelineStateVariant.m_numOutputs = 2;
     m_applyPassPipelineStateVariant.RebuildHash();
 }
 

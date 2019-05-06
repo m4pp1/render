@@ -40,15 +40,13 @@ void VulkanPipelineState::StaticInvalidatePipelines()
 
 VkPipeline VulkanPipelineState::Get(VulkanRenderPass* renderPass, const PipelineStateVariant& variant)
 {
-    VkRenderPass vkRenderPass = renderPass->Get();
-
     VariantHashToData::iterator iter = m_pipelineMap.find(variant.m_hash);
     if (iter == m_pipelineMap.end())
     {
         VariantData data = Create(
             gVulkan.m_logicalDevice.GetDevice(),
             gVulkan.m_globalPipelineLayout,
-            vkRenderPass,
+            renderPass,
             &gVulkan.m_swapChain,
             m_pipelineStateSetup,
             variant);
@@ -66,16 +64,19 @@ VkPipeline VulkanPipelineState::Get(VulkanRenderPass* renderPass, const Pipeline
 VulkanPipelineState::VariantData VulkanPipelineState::Create(
     VkDevice vkLogicalDevice,
     VkPipelineLayout vkPipelineLayout,
-    VkRenderPass vkRenderPass,
+    VulkanRenderPass* renderPass,
     SwapChain* swapChain,
     const PipelineStateSetup& pipelineStateSetup,
     const PipelineStateVariant& variant)
 {
+    uint32_t numOutputs;
+    VkRenderPass vkRenderPass = renderPass->Get(numOutputs);
+
     const VulkanVertexLayout* vertLayout = (const VulkanVertexLayout*)pipelineStateSetup.m_vertexLayout.get();
-    uint32_t numOutputs = pipelineStateSetup.m_numOutputs;
+    /*uint32_t numOutputs = pipelineStateSetup.m_numOutputs;
 
     if (variant.m_numOutputs > 1) // bit weird
-        numOutputs = variant.m_numOutputs;
+        numOutputs = variant.m_numOutputs;*/
 
     VariantData variantData;
     variantData.m_vertCode = pipelineStateSetup.m_vertexCode;

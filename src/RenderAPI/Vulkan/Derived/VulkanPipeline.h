@@ -39,7 +39,7 @@ private:
     VariantData Create(
         VkDevice vkLogicalDevice,
         VkPipelineLayout vkPipelineLayout,
-        VkRenderPass vkRenderPass,
+        VulkanRenderPass* renderPass,
         SwapChain* swapChain,
         const PipelineStateSetup& pipelineStateSetup,
         const PipelineStateVariant& variant);

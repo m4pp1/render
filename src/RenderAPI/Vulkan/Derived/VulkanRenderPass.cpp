@@ -14,11 +14,12 @@ std::vector<VulkanRenderPass::SetupToPass> VulkanRenderPass::s_setupToPass;
 VulkanRenderPass::VulkanRenderPass(
     const RenderPassSetup& renderPassSetup,
     const SwapChain& swapChain)
-    : m_renderPassSetup(renderPassSetup)
+    : m_renderPassSetup(renderPassSetup) // it would be preferable to store a pointer to the one in s_setupToPass to avoid duplication, but vector<> usage complicates this
     , m_name(renderPassSetup.m_name)
 {
     const SetupToPass* setupToPass = FindOrCreateRenderPass(renderPassSetup, swapChain);
     m_vkRenderPass = setupToPass->m_vkRenderPass;
+    m_numNonDepthOutputs = setupToPass->m_numNonDepthOutputs;
 
     Texture* firstOutput = renderPassSetup.m_outputs[0].m_renderTarget;
     VkExtent2D extent = { firstOutput->GetWidth(), firstOutput->GetHeight() };
@@ -248,8 +249,9 @@ const VulkanRenderPass::SetupToPass* VulkanRenderPass::FindOrCreateRenderPass(co
     //
     std::vector<SetupToPass::Transition> transitions;
 
-    // colour (outputs)
+    // colour/depth (outputs)
     std::vector<VkAttachmentDescription> colorAttachments;
+    uint32_t numNonDepthOutputs = 0;
 
     for (const RenderPassSetup::Output& output : renderPassSetup.m_outputs)
     {
@@ -338,6 +340,7 @@ const VulkanRenderPass::SetupToPass* VulkanRenderPass::FindOrCreateRenderPass(co
             }
 
             colorAttachments.push_back(colorAttachment);
+            numNonDepthOutputs++;
         }
     }
 
@@ -405,6 +408,7 @@ const VulkanRenderPass::SetupToPass* VulkanRenderPass::FindOrCreateRenderPass(co
     newSetupToPass.m_setup = renderPassSetup;
     newSetupToPass.m_crc32 = new_crc32;
     newSetupToPass.m_transitions = transitions;
+    newSetupToPass.m_numNonDepthOutputs = numNonDepthOutputs;
     newSetupToPass.m_vkRenderPass = vkRenderPass;
     s_setupToPass.push_back(newSetupToPass);
 #endif

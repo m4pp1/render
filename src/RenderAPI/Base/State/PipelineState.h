@@ -26,7 +26,7 @@ public:
         , m_fragmentCode(fragmentCode)
         , m_vertexLayout(vertexLayout)
         , m_topology(topology)
-        , m_numOutputs(1)
+        //, m_numOutputs(1)
     {
     }
 
@@ -34,7 +34,7 @@ public:
     RasteriserStateSetup    m_rasterization;
     DepthStencilStateSetup  m_depthStencil;
     BlendStateSetup         m_blend;
-    uint32_t                m_numOutputs; // TODO: probably we could remove this if m_blend was a vector. would also mean we could control blend individually in Pass
+    //uint32_t                m_numOutputs; // TODO: probably we could remove this if m_blend was a vector. would also mean we could control blend individually in Pass
 
 private:
     const std::shared_ptr<const ShaderCode>     m_vertexCode;
@@ -46,9 +46,8 @@ private:
 // a PipelineState will be bound with a PipelineStateVariant, to allow some runtime flexibility
 struct PipelineStateVariant
 {
-    PipelineStateVariant() : m_numOutputs(1) { RebuildHash(); }
+    PipelineStateVariant() { RebuildHash(); }
 
-    uint32_t                m_numOutputs;
     ShaderDefineVector      m_additionalFragDefines;
     // add things like wireframe (or maybe full 'RasteriserStateSetup* override'), possibly pass specifics
 

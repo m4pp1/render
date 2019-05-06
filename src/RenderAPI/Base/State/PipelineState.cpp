@@ -12,7 +12,5 @@ void PipelineStateVariant::RebuildHash()
         crc.Add(define.definition);
     }
 
-    crc.Add(m_numOutputs);
-
     m_hash = crc.Get();
 }
