@@ -3,6 +3,8 @@
 #include "RenderAPI/Vulkan/Vulkan.h"
 #include "RenderAPI/Vulkan/Derived/VulkanPipeline.h"
 
+PipelineStateVariant gGlobalPipelineVariantData; // little naughty to store this out of gVulkan, but avoids a dep there and a construct and copy here in the general case
+
 PipelineState* Device::CreatePipelineState(
     const ResourceName& resourceName,
     const PipelineStateSetup& pipelineStateSetup)
@@ -13,15 +15,15 @@ PipelineState* Device::CreatePipelineState(
 void Device::SetPipelineStateVariant(const PipelineStateVariant* variant)
 {
     if (variant)
-        gVulkan.m_globalPipelineVariantData = *variant;
+        gGlobalPipelineVariantData = *variant;
     else
-        gVulkan.m_globalPipelineVariantData = PipelineStateVariant();
+        gGlobalPipelineVariantData = PipelineStateVariant();
 }
 
 void Device::SetPipelineState(PipelineState* pipelineState)
 {
     VulkanPipelineState* devicePipelineState = (VulkanPipelineState*)pipelineState;
-    const VulkanPipelineStateVariantData* variantData = devicePipelineState->Get(gVulkan.m_currRenderPass, gVulkan.m_globalPipelineVariantData);
+    const VulkanPipelineStateVariantData* variantData = devicePipelineState->Get(gVulkan.m_currRenderPass, gGlobalPipelineVariantData);
 
     gVulkan.m_currCommandBuffer->BindPipeline(variantData->m_vkPipeline);
     gVulkan.m_currPipeline = variantData;
