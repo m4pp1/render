@@ -73,10 +73,6 @@ VulkanPipelineState::VariantData VulkanPipelineState::Create(
     VkRenderPass vkRenderPass = renderPass->Get(numOutputs);
 
     const VulkanVertexLayout* vertLayout = (const VulkanVertexLayout*)pipelineStateSetup.m_vertexLayout.get();
-    /*uint32_t numOutputs = pipelineStateSetup.m_numOutputs;
-
-    if (variant.m_numOutputs > 1) // bit weird
-        numOutputs = variant.m_numOutputs;*/
 
     VariantData variantData;
     variantData.m_vertCode = pipelineStateSetup.m_vertexCode;
