@@ -31,9 +31,7 @@ public:
 private:
     struct VariantData
     {
-        std::shared_ptr<const ShaderCode> m_vertCode;
-        std::shared_ptr<const ShaderCode> m_fragCode;
-        VkPipeline m_vkPipeline;
+        VkPipeline m_vkPipeline;    // after some cleanup this is the only variant data we need to keep, could remove struct
     };
 
     VariantData Create(

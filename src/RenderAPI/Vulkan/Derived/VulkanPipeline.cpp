@@ -73,26 +73,25 @@ VulkanPipelineState::VariantData VulkanPipelineState::Create(
     VkRenderPass vkRenderPass = renderPass->Get(numOutputs);
 
     const VulkanVertexLayout* vertLayout = (const VulkanVertexLayout*)pipelineStateSetup.m_vertexLayout.get();
-
-    VariantData variantData;
-    variantData.m_vertCode = pipelineStateSetup.m_vertexCode;
-    variantData.m_fragCode = pipelineStateSetup.m_fragmentCode;
+    
+    const ShaderCode* vertCode = pipelineStateSetup.m_vertexCode.get();
+    const ShaderCode* fragCode = pipelineStateSetup.m_fragmentCode.get();
 
     if (variant.m_hash != PipelineStateVariant::DefaultHash())
     {
-        ShaderCodeSetup fragSetup = variantData.m_fragCode->GetSetup();
+        ShaderCodeSetup fragSetup = fragCode->GetSetup();
 
         fragSetup.AddDefines(variant.m_additionalFragDefines);
 
-        variantData.m_fragCode = std::shared_ptr<ShaderCode>(Device::Get()->Compile(fragSetup, nullptr));
+        fragCode = Device::Get()->Compile(fragSetup, nullptr);
     }
 
     std::vector<VkPipelineShaderStageCreateInfo> shaderStages;
     VkShaderModule vertShaderModule;
     VkShaderModule fragShaderModule;
     PopulateShaderStages(shaderStages, vkLogicalDevice,
-        (VulkanShaderCode*)variantData.m_vertCode.get(),
-        (VulkanShaderCode*)variantData.m_fragCode.get(),
+        static_cast<const VulkanShaderCode*>(vertCode),
+        static_cast<const VulkanShaderCode*>(fragCode),
         pipelineStateSetup.m_overrideLightingConfig,
         vertShaderModule, fragShaderModule);
 
@@ -150,7 +149,7 @@ VulkanPipelineState::VariantData VulkanPipelineState::Create(
 #ifdef VK_REFLECTION
     {
         std::vector<SpvReflectInterfaceVariable*> inputAttributes;
-        ((VulkanShaderCode*)variantData.m_vertCode.get())->GatherInputAttributes(inputAttributes);
+        (static_cast<const VulkanShaderCode*>(vertCode))->GatherInputAttributes(inputAttributes);
 
         for (const VkVertexInputAttributeDescription& findAttr : vertLayout->m_inputAttributeDescriptions)
         {
@@ -175,6 +174,7 @@ VulkanPipelineState::VariantData VulkanPipelineState::Create(
     }
 #endif
 
+    VariantData variantData;
     VK_CHECK(vkCreateGraphicsPipelines(vkLogicalDevice, VK_NULL_HANDLE, 1, &pipelineInfo, nullptr, &variantData.m_vkPipeline)); // second param is pipeline cache
     return variantData;
 }

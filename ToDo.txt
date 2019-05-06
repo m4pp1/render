@@ -377,3 +377,4 @@ x group all the copies into some buffer << not sure what this meant. definitely 
 patterns
 - pluralise: std::vector<foo> foos;
 - Static prefix: static void StaticSomething();
+- should seriously use static_cast<> more
