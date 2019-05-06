@@ -34,7 +34,7 @@ protected:
 private:
     static std::string DefineToLine(const ShaderDefine& define)
     {
-        return std::string("#define ") + define.name + " " + define.definition + "\n";
+        return std::string("#define ") + define.name + " " + define.value + "\n";
     }
 
     static const char* ShaderDefineVectorToString(const ShaderDefineVector& shaderDefinesVector);

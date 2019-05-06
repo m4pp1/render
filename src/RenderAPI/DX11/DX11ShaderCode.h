@@ -46,7 +46,7 @@ public:
         {
             D3D_SHADER_MACRO data;
             data.Name = iter->name.c_str();
-            data.Definition = iter->definition.c_str();
+            data.Definition = iter->value.c_str();
             outDefines.push_back(data);
 
             #if defined(DEBUG_USE_OBJECT_NAMES) && 0 // TODO: disabled while renderdoc makes window large enough to show whole string (insanely long!)

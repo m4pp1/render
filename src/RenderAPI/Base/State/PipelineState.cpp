@@ -9,7 +9,7 @@ void PipelineStateVariant::RebuildHash()
     for (const ShaderDefine& define : m_additionalFragDefines)
     {
         crc.Add(define.name);
-        crc.Add(define.definition);
+        crc.Add(define.value);
     }
 
     m_hash = crc.Get();

@@ -4,15 +4,15 @@
 
 struct ShaderDefine
 {
-    ShaderDefine(const std::string& _name, const std::string& _definition) { name = _name; definition = _definition; }
+    ShaderDefine(const std::string& _name, const std::string& _definition) { name = _name; value = _definition; }
     ShaderDefine() {}
-    bool operator==(const ShaderDefine& other) const { return name == other.name && definition == other.definition; }
+    bool operator==(const ShaderDefine& other) const { return name == other.name && value == other.value; }
 
     std::string name;
-    std::string definition; // 'value' is better surely?
+    std::string value;
 };
 typedef std::vector<ShaderDefine> ShaderDefineVector;
-void AddShaderDefineToVector(ShaderDefineVector& defineVector, const std::string& name, const std::string& definition);
+void AddShaderDefineToVector(ShaderDefineVector& defineVector, const std::string& name, const std::string& value);
 
 class ShaderCodeSetup
 {
@@ -22,7 +22,7 @@ public:
 
     ShaderCodeSetup(const ShaderType type, std::string filename, const bool forceAppPath = true);
 
-    void AddDefine(LPCSTR name, LPCSTR definition);
+    void AddDefine(LPCSTR name, LPCSTR value);
     void AddDefines(const ShaderDefineVector& defineVector);
     void AddCommaDelimitedDefinesString(LPCSTR definesString);
 

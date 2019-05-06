@@ -13,10 +13,10 @@ bool ResourceParams::Matches(const ResourceParams& other) const
 void ResourceParams::ApplyToShaderCodeSetup(ShaderCodeSetup& vertex, ShaderCodeSetup& pixel) const
 {
     for (ShaderDefineVector::const_iterator iter = m_vertexShaderDefines.begin(); iter != m_vertexShaderDefines.end(); ++iter)
-        vertex.AddDefine(iter->name.c_str(), iter->definition.c_str());
+        vertex.AddDefine(iter->name.c_str(), iter->value.c_str());
 
     for (ShaderDefineVector::const_iterator iter = m_pixelShaderDefines.begin(); iter != m_pixelShaderDefines.end(); ++iter)
-        pixel.AddDefine(iter->name.c_str(), iter->definition.c_str());
+        pixel.AddDefine(iter->name.c_str(), iter->value.c_str());
 
     if (m_loadFlags & ResourceParams::LoadFlags_ForceTransparent)
         pixel.AddDefine("PREVENT_DEFERRED_LIGHTING", "");

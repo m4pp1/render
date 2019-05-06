@@ -3,11 +3,11 @@
 #include "RenderAPI/Device.h"
 #include "System/FileSystem.h"
 
-void AddShaderDefineToVector(ShaderDefineVector& defineVector, const std::string& name, const std::string& definition)
+void AddShaderDefineToVector(ShaderDefineVector& defineVector, const std::string& name, const std::string& value)
 {
     ShaderDefine temp;
     temp.name = name;
-    temp.definition = definition;
+    temp.value = value;
     defineVector.push_back(temp);
 }
 
@@ -35,9 +35,9 @@ ShaderCodeSetup::ShaderCodeSetup(const ShaderType type, std::string filename, co
     m_file.append(filename);
 }
 
-void ShaderCodeSetup::AddDefine(LPCSTR name, LPCSTR definition)
+void ShaderCodeSetup::AddDefine(LPCSTR name, LPCSTR value)
 {
-    AddShaderDefineToVector(m_defines, name, definition);
+    AddShaderDefineToVector(m_defines, name, value);
 }
 
 void ShaderCodeSetup::AddDefines(const ShaderDefineVector& defineVector)
@@ -62,16 +62,16 @@ void ShaderCodeSetup::AddCommaDelimitedDefinesString(LPCSTR definesString)
             pairBuffer[length] = 0;
 
             const char* name = pairBuffer;
-            const char* definition = "";
+            const char* value = "";
 
             char* equals = strchr(pairBuffer, '=');
             if (equals)
             {
                 *equals = 0;
-                definition = equals + 1;
+                value = equals + 1;
             }
 
-            AddDefine(name, definition);
+            AddDefine(name, value);
 
             delete[] pairBuffer;
         }
