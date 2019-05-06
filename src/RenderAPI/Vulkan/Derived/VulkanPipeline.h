@@ -12,6 +12,14 @@
 class LogicalDevice;
 class SwapChain;
 
+// strictly we only need to keep this for all shaders for BindValidator()
+struct VulkanPipelineStateVariantData
+{
+    std::shared_ptr<const ShaderCode> m_vertCode;
+    std::shared_ptr<const ShaderCode> m_fragCode;
+    VkPipeline m_vkPipeline;
+};
+
 class VulkanPipelineState : public PipelineState
 {
 public:
@@ -20,21 +28,10 @@ public:
 
     static void StaticInvalidatePipelines();
 
-    void PopulateDebugVars(Vulkan::PipelineDebugVars& debugVars) const // TODO: this is probably wrong now we have variants
-    {
-        debugVars.m_vertShaderCode = (VulkanShaderCode*)m_pipelineStateSetup.m_vertexCode.get();
-        debugVars.m_fragShaderCode = (VulkanShaderCode*)m_pipelineStateSetup.m_fragmentCode.get();
-    }
-
-    VkPipeline Get(VulkanRenderPass* renderPass, const PipelineStateVariant& variant); // mutable?
+    const VulkanPipelineStateVariantData* Get(VulkanRenderPass* renderPass, const PipelineStateVariant& variant); // mutable?
 
 private:
-    struct VariantData
-    {
-        VkPipeline m_vkPipeline;    // after some cleanup this is the only variant data we need to keep, could remove struct
-    };
-
-    VariantData Create(
+    VulkanPipelineStateVariantData Create(
         VkDevice vkLogicalDevice,
         VkPipelineLayout vkPipelineLayout,
         VulkanRenderPass* renderPass,
@@ -68,7 +65,7 @@ private:
     ResourceName m_name;
     PipelineStateSetup m_pipelineStateSetup;
 
-    typedef std::map<PipelineStateVariant::HashType, VariantData> VariantHashToData;
+    typedef std::map<PipelineStateVariant::HashType, VulkanPipelineStateVariantData> VariantHashToData;
     VariantHashToData m_pipelineMap;
 
     // TODO: move these into a temp struct or something

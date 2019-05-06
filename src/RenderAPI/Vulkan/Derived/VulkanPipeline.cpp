@@ -38,30 +38,30 @@ void VulkanPipelineState::StaticInvalidatePipelines()
         pipeline->DestroyPipeline();
 }
 
-VkPipeline VulkanPipelineState::Get(VulkanRenderPass* renderPass, const PipelineStateVariant& variant)
+const VulkanPipelineStateVariantData* VulkanPipelineState::Get(VulkanRenderPass* renderPass, const PipelineStateVariant& variant)
 {
     VariantHashToData::iterator iter = m_pipelineMap.find(variant.m_hash);
     if (iter == m_pipelineMap.end())
     {
-        VariantData data = Create(
+        VulkanPipelineStateVariantData data = Create(
             gVulkan.m_logicalDevice.GetDevice(),
             gVulkan.m_globalPipelineLayout,
             renderPass,
             &gVulkan.m_swapChain,
             m_pipelineStateSetup,
             variant);
-        
+
         m_pipelineMap[variant.m_hash] = data;
-        
-        return data.m_vkPipeline;
+
+        return &m_pipelineMap[variant.m_hash];
     }
     else
     {
-        return iter->second.m_vkPipeline;
+        return &iter->second;
     }
 }
 
-VulkanPipelineState::VariantData VulkanPipelineState::Create(
+VulkanPipelineStateVariantData VulkanPipelineState::Create(
     VkDevice vkLogicalDevice,
     VkPipelineLayout vkPipelineLayout,
     VulkanRenderPass* renderPass,
@@ -74,24 +74,25 @@ VulkanPipelineState::VariantData VulkanPipelineState::Create(
 
     const VulkanVertexLayout* vertLayout = (const VulkanVertexLayout*)pipelineStateSetup.m_vertexLayout.get();
     
-    const ShaderCode* vertCode = pipelineStateSetup.m_vertexCode.get();
-    const ShaderCode* fragCode = pipelineStateSetup.m_fragmentCode.get();
+    VulkanPipelineStateVariantData variantData;
+    variantData.m_vertCode = pipelineStateSetup.m_vertexCode;
+    variantData.m_fragCode = pipelineStateSetup.m_fragmentCode;
 
     if (variant.m_hash != PipelineStateVariant::DefaultHash())
     {
-        ShaderCodeSetup fragSetup = fragCode->GetSetup();
+        ShaderCodeSetup fragSetup = variantData.m_fragCode->GetSetup();
 
         fragSetup.AddDefines(variant.m_additionalFragDefines);
 
-        fragCode = Device::Get()->Compile(fragSetup, nullptr);
+        variantData.m_fragCode = std::shared_ptr<ShaderCode>(Device::Get()->Compile(fragSetup, nullptr));
     }
 
     std::vector<VkPipelineShaderStageCreateInfo> shaderStages;
     VkShaderModule vertShaderModule;
     VkShaderModule fragShaderModule;
     PopulateShaderStages(shaderStages, vkLogicalDevice,
-        static_cast<const VulkanShaderCode*>(vertCode),
-        static_cast<const VulkanShaderCode*>(fragCode),
+        static_cast<const VulkanShaderCode*>(variantData.m_vertCode.get()),
+        static_cast<const VulkanShaderCode*>(variantData.m_fragCode.get()),
         pipelineStateSetup.m_overrideLightingConfig,
         vertShaderModule, fragShaderModule);
 
@@ -149,7 +150,7 @@ VulkanPipelineState::VariantData VulkanPipelineState::Create(
 #ifdef VK_REFLECTION
     {
         std::vector<SpvReflectInterfaceVariable*> inputAttributes;
-        (static_cast<const VulkanShaderCode*>(vertCode))->GatherInputAttributes(inputAttributes);
+        (static_cast<const VulkanShaderCode*>(variantData.m_vertCode.get()))->GatherInputAttributes(inputAttributes);
 
         for (const VkVertexInputAttributeDescription& findAttr : vertLayout->m_inputAttributeDescriptions)
         {
@@ -174,14 +175,13 @@ VulkanPipelineState::VariantData VulkanPipelineState::Create(
     }
 #endif
 
-    VariantData variantData;
     VK_CHECK(vkCreateGraphicsPipelines(vkLogicalDevice, VK_NULL_HANDLE, 1, &pipelineInfo, nullptr, &variantData.m_vkPipeline)); // second param is pipeline cache
     return variantData;
 }
 
 void VulkanPipelineState::DestroyPipeline()
 {
-    for(const std::pair<PipelineStateVariant::HashType, VariantData>& pair : m_pipelineMap)
+    for(const std::pair<PipelineStateVariant::HashType, VulkanPipelineStateVariantData>& pair : m_pipelineMap)
         DeferredDestroy::Destroy(pair.second.m_vkPipeline);
 
     m_pipelineMap.clear();

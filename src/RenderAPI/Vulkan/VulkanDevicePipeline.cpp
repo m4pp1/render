@@ -13,17 +13,16 @@ PipelineState* Device::CreatePipelineState(
 void Device::SetPipelineStateVariant(const PipelineStateVariant* variant)
 {
     if (variant)
-        gVulkan.m_currPipelineVariant = *variant;
+        gVulkan.m_globalPipelineVariantData = *variant;
     else
-        gVulkan.m_currPipelineVariant = PipelineStateVariant();
+        gVulkan.m_globalPipelineVariantData = PipelineStateVariant();
 }
 
 void Device::SetPipelineState(PipelineState* pipelineState)
 {
     VulkanPipelineState* devicePipelineState = (VulkanPipelineState*)pipelineState;
-    VkPipeline vkPipeline = devicePipelineState->Get(gVulkan.m_currRenderPass, gVulkan.m_currPipelineVariant);
+    const VulkanPipelineStateVariantData* variantData = devicePipelineState->Get(gVulkan.m_currRenderPass, gVulkan.m_globalPipelineVariantData);
 
-    gVulkan.m_currCommandBuffer->BindPipeline(vkPipeline);
-    gVulkan.m_currPipeline = vkPipeline;
-    devicePipelineState->PopulateDebugVars(gVulkan.m_currPipelineDebugVars);
+    gVulkan.m_currCommandBuffer->BindPipeline(variantData->m_vkPipeline);
+    gVulkan.m_currPipeline = variantData;
 }

@@ -2,6 +2,7 @@
 #include "RenderAPI/Device.h"
 #include "RenderAPI/Vulkan/Vulkan.h"
 #include "RenderAPI/Vulkan/Derived/VulkanBuffer.h"
+#include "RenderAPI/Vulkan/Derived/VulkanPipeline.h"
 #include "RenderAPI/Vulkan/Abstractions/LogicalDevice.h"
 #include "RenderAPI/Vulkan/Abstractions/CommandBuffer.h"
 
@@ -32,7 +33,7 @@ IndexBuffer* Device::CreateIndexBuffer(const ResourceName& debugName, const void
 void Device::SetVertexBuffer(VertexBuffer* vertexBuffer)
 {
     VulkanVertexBuffer* deviceVertexBuffer = (VulkanVertexBuffer*)vertexBuffer;
-    gVulkan.m_currCommandBuffer->BindVertexBuffer(gVulkan.m_currPipeline, deviceVertexBuffer->Get());
+    gVulkan.m_currCommandBuffer->BindVertexBuffer(gVulkan.m_currPipeline->m_vkPipeline, deviceVertexBuffer->Get());
 }
 
 void Device::SetIndexBuffer(IndexBuffer* indexBuffer)

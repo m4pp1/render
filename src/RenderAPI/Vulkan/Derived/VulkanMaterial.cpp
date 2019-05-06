@@ -3,6 +3,7 @@
 #include "RenderAPI/Vulkan/Derived/VulkanTexture.h"
 #include "RenderAPI/Vulkan/Derived/VulkanTextureSampler.h"
 #include "RenderAPI/Vulkan/Derived/VulkanShaderCode.h"
+#include "RenderAPI/Vulkan/Derived/VulkanPipeline.h"
 #include "RenderAPI/Vulkan/Abstractions/LogicalDevice.h"
 #include "RenderAPI/Vulkan/Abstractions/CommandBuffer.h"
 #include "RenderAPI/Vulkan/Abstractions/DescriptorSetChain.h"
@@ -138,16 +139,16 @@ void VulkanMaterial::Unmap(LogicalDevice* logicalDevice, const ShaderType shader
 #ifdef VK_VALIDATE_BINDINGS
 struct BindValidator
 {
-    BindValidator(const Vulkan::PipelineDebugVars& pipelineDebugVars)
+    BindValidator(const VulkanPipelineStateVariantData* currPipeline)
     {
-        AddPipelineBindings(pipelineDebugVars.m_vertShaderCode);
-        AddPipelineBindings(pipelineDebugVars.m_fragShaderCode);
+        AddPipelineBindings(currPipeline->m_vertCode.get());
+        AddPipelineBindings(currPipeline->m_fragCode.get());
     }
 
-    void AddPipelineBindings(VulkanShaderCode* shaderCode)
+    void AddPipelineBindings(const ShaderCode* shaderCode)
     {
         std::vector<SpvReflectDescriptorBinding*> reflectedBindings;
-        shaderCode->GatherBindings(reflectedBindings);
+        (static_cast<const VulkanShaderCode*>(shaderCode))->GatherBindings(reflectedBindings);
 
         for (auto reflectedBinding : reflectedBindings)
         {
@@ -230,7 +231,7 @@ void VulkanMaterial::Bind()
 
     // check if everything has been set
     #ifdef VK_VALIDATE_BINDINGS
-    BindValidator validator(gVulkan.m_currPipelineDebugVars);
+    BindValidator validator(gVulkan.m_currPipeline);
     #endif
 
     // upload dirty data to the *copy* command buffer (which will be run before the *curr* command buffer)
