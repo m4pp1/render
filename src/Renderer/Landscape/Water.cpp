@@ -206,7 +206,7 @@ void WaterPostProcess::GatherPassSetups(const TemplateData& templateData, std::v
     {
         PostProcess::PassSetup passSetup(templateData, "refract-depth-copy");
         passSetup.AddColourInput(PostProcess::PassSetup::AttachmentNameDepth); // technically not a colour input
-        passSetup.AddColourOutput(linearDepthTarget, DeviceRenderTargetFormat_R_Float);
+        passSetup.AddColourOutput(linearDepthTarget, BlendMode_None, DeviceRenderTargetFormat_R_Float);
         passSetup.SetVertShader("CopyVertex.hlsl");
         passSetup.SetFragShader("LineariseDepthPixel.hlsl");
         passSetups.push_back(passSetup);
@@ -219,9 +219,8 @@ void WaterPostProcess::GatherPassSetups(const TemplateData& templateData, std::v
         passSetup.AddColourInput(linearDepthTarget);
         //passSetup.m_vertInputs.push_back("file:terrain/seamask-blur.tga"); // roughness
         //passSetup.m_vertInputs.push_back("file:terrain/0011-emergent-landscapes-blur.jpg"); // water(heightMap)
-        passSetup.AddColourOutput(refractTarget);
+        passSetup.AddColourOutput(refractTarget, BlendMode_Alpha); // tbh, blend mode is just a hack so we set LoadOp_Load the previous contents << FIX ME
         passSetup.AddDepthOutput(PostProcess::PassSetup::AttachmentNameDepth);
-        passSetup.SetOutputBlend(BlendMode_Alpha); // tbh, this is just a hack so we set LoadOp_Load the previous contents
         passSetup.SetVertShader("WaterVertex.hlsl", &m_VertUB); // TODO: add defines?
         passSetup.SetFragShader("WaterRefractionPixel.hlsl", &m_refractionFragUB);
         passSetup.SetRenderCallback(PassID_Refraction);
@@ -234,9 +233,8 @@ void WaterPostProcess::GatherPassSetups(const TemplateData& templateData, std::v
     {
         PostProcess::PassSetup passSetup(templateData, "reflect-water");
         passSetup.AddColourInput("reflectionScene");
-        passSetup.AddColourOutput(refractTarget);
+        passSetup.AddColourOutput(refractTarget, BlendMode_Add);
         passSetup.AddDepthOutput(PostProcess::PassSetup::AttachmentNameDepth); // need for depth test
-        passSetup.SetOutputBlend(BlendMode_Add);
         passSetup.SetVertShader("WaterVertex.hlsl", &m_VertUB);
         passSetup.SetFragShader("WaterReflectionPixel.hlsl", &m_reflectionFragUB);
         passSetup.SetRenderCallback(PassID_Reflection);

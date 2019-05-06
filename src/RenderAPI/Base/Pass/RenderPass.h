@@ -52,13 +52,11 @@ struct RenderPassSetup
             Base::CRC(crc);
             CRCTexture(crc, m_renderTarget);
             crc.Add(m_loadOp);
-            crc.Add(m_blendMode);
             crc.Add(m_isPresent);
         }
 
         Texture*                m_renderTarget;
         LoadOp                  m_loadOp;
-        BlendMode               m_blendMode;
         bool                    m_isPresent;
     };
 

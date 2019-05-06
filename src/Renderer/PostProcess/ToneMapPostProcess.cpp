@@ -253,7 +253,7 @@ void ToneMapProcess::AddDebugPass(const TemplateData& templateData, std::vector<
 
     passSetup.AddColourInput("tonemap-adapt"); // dummy colour texture for slot 0
     passSetup.AddColourInput("tonemap-adapt");
-    passSetup.AddColourOutput("tonemap-output");
+    passSetup.AddColourOutput("tonemap-output", BlendMode_Alpha);
     passSetup.SetVertShader("CopyVertex.hlsl");
     passSetup.SetFragShader("ToneMapPixel.hlsl", &m_applyFragUB, defines.c_str());
 #else
@@ -263,6 +263,5 @@ void ToneMapProcess::AddDebugPass(const TemplateData& templateData, std::vector<
     passSetup.SetFragShader("CopyPixel.hlsl");
 #endif
     passSetup.SetVertexData(s_reducedQuadVertexBuffer);
-    passSetup.SetOutputBlend(BlendMode_Alpha);
     passSetups.push_back(passSetup);
 }

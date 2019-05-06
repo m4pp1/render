@@ -26,7 +26,7 @@ void BloomPostProcess::GatherPassSetups(const TemplateData& templateData, std::v
     {
         PassSetup reduce(templateData, "reduce");
         reduce.AddColourInput(PassSetup::AttachmentNameSource);
-        reduce.AddColourOutput(reduceTarget, DeviceRenderTargetFormat_ARGB_U8);
+        reduce.AddColourOutput(reduceTarget, BlendMode_None, DeviceRenderTargetFormat_ARGB_U8);
         reduce.SetVertShader("CopyVertex.hlsl");
         reduce.SetFragShader("CopyPixel.hlsl");
         reduce.SetSize(width, height);
@@ -36,7 +36,7 @@ void BloomPostProcess::GatherPassSetups(const TemplateData& templateData, std::v
     {
         PassSetup hBlur(templateData, "hblur");
         hBlur.AddColourInput(reduceTarget);
-        hBlur.AddColourOutput(hBlurTarget, DeviceRenderTargetFormat_R_Float);
+        hBlur.AddColourOutput(hBlurTarget, BlendMode_None, DeviceRenderTargetFormat_R_Float);
         hBlur.SetVertShader("BlurVertex.hlsl", &m_blurVertUB[BlurPass_H]);
         hBlur.SetFragShader("BlurPixel.hlsl", &m_blurFragUB[BlurPass_H]);
         hBlur.SetSize(width, height);
@@ -46,7 +46,7 @@ void BloomPostProcess::GatherPassSetups(const TemplateData& templateData, std::v
     {
         PassSetup vBlur(templateData, "vblur");
         vBlur.AddColourInput(hBlurTarget);
-        vBlur.AddColourOutput(vBlurTarget, DeviceRenderTargetFormat_R_Float);
+        vBlur.AddColourOutput(vBlurTarget, BlendMode_None, DeviceRenderTargetFormat_R_Float);
         vBlur.SetVertShader("BlurVertex.hlsl", &m_blurVertUB[BlurPass_V]);
         vBlur.SetFragShader("BlurPixel.hlsl", &m_blurFragUB[BlurPass_V]);
         vBlur.SetSize(width, height);
@@ -56,8 +56,7 @@ void BloomPostProcess::GatherPassSetups(const TemplateData& templateData, std::v
     {
         PassSetup resolve(templateData, "add");
         resolve.AddColourInput(vBlurTarget);
-        resolve.AddColourOutput(PassSetup::AttachmentNameSource);
-        resolve.SetOutputBlend(BlendMode_Add);
+        resolve.AddColourOutput(PassSetup::AttachmentNameSource, BlendMode_Add);
         resolve.SetVertShader("CopyVertex.hlsl");
         resolve.SetFragShader("CopyPixel.hlsl", nullptr, "COPY_RRR");
         resolve.SetIsResult();

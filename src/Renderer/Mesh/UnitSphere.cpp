@@ -199,7 +199,7 @@ UnitSphere::UnitSphere(
         DeviceTopology_TriStrip);
     pipelineStateSetup.m_rasterization = rsSetup;
     pipelineStateSetup.m_depthStencil = dsSetup;
-    pipelineStateSetup.m_blend = bsSetup;
+    pipelineStateSetup.m_defaultBlend = bsSetup;
 
     m_pipeline = device->CreatePipelineState(ResourceName("UnitSphere"), pipelineStateSetup);
 #endif

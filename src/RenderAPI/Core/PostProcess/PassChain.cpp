@@ -143,6 +143,8 @@ Pass* PassChain::Attach_AddPassSetup(const PostProcess::PassSetup& passSetup, Pa
 
         AttachmentRef attachmentRef(attachment);
 
+        attachmentRef.m_blendMode = outputRef.m_blendMode;
+
         if (isFirstReference)
             attachmentRef.m_flags |= AttachmentRef::Flag_IsFirstReference;
 

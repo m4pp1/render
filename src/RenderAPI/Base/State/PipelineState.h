@@ -26,15 +26,14 @@ public:
         , m_fragmentCode(fragmentCode)
         , m_vertexLayout(vertexLayout)
         , m_topology(topology)
-        //, m_numOutputs(1)
     {
     }
 
     const LightingConfig*   m_overrideLightingConfig;
     RasteriserStateSetup    m_rasterization;
     DepthStencilStateSetup  m_depthStencil;
-    BlendStateSetup         m_blend;
-    //uint32_t                m_numOutputs; // TODO: probably we could remove this if m_blend was a vector. would also mean we could control blend individually in Pass
+    BlendStateSetup                 m_defaultBlend;
+    std::vector<BlendStateSetup>    m_perPassBlend; // if contains any elements, use those (mainly for Pass), otherwise we'll just use m_defaultBlend for all
 
 private:
     const std::shared_ptr<const ShaderCode>     m_vertexCode;

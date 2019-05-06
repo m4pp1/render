@@ -144,7 +144,7 @@ namespace Text
             layout,
             DeviceTopology_TriList);
 
-        pipelineStateSetup.m_blend.AlphaBlend = TRUE;
+        pipelineStateSetup.m_defaultBlend.AlphaBlend = TRUE;
         pipelineStateSetup.m_depthStencil.m_depthTest = FALSE;
         pipelineStateSetup.m_depthStencil.m_depthWrite = FALSE;
 

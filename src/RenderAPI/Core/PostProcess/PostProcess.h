@@ -78,7 +78,6 @@ public:
             , m_isResult(false)
             , m_writesAllPixels(true)
             , m_oneShot(false)
-            , m_blendMode(BlendMode_None)
             , m_width(templateData.m_width)
             , m_height(templateData.m_height)
             , m_pipelineStateVariant(nullptr)
@@ -87,9 +86,8 @@ public:
 
         void AddColourInput(const char* name)                                   { m_inputs.push_back(name); }
         void AddDepthInput(const char* name)                                    { m_inputs.push_back(name); }
-        void AddColourOutput(const char* name, DeviceRenderTargetFormat format = DeviceRenderTargetFormat_DefaultColourTarget) { m_outputs.push_back(OutputRef(name, false, format)); }
-        void AddDepthOutput(const char* name)                                   { m_outputs.push_back(OutputRef(name, true, num_DeviceRenderTargetFormat)); }
-        void SetOutputBlend(BlendMode blendMode)                                { m_blendMode = blendMode; } // afaik pipelines define that we can only have a single blend mode for all (non-depth) outputs
+        void AddColourOutput(const char* name, BlendMode blendMode = BlendMode_None, DeviceRenderTargetFormat format = DeviceRenderTargetFormat_DefaultColourTarget) { m_outputs.push_back(OutputRef(name, false, blendMode, format)); }
+        void AddDepthOutput(const char* name)                                   { m_outputs.push_back(OutputRef(name, true, BlendMode_None, num_DeviceRenderTargetFormat)); }
         void SetRenderCallback(int callbackID)                                  { m_renderCallbackID = callbackID; }
         void SetVertexData(Vertex* vertexData)                                  { m_vertexData = vertexData; }
         void SetVertShader(const char* name, UniformData* uniformData = nullptr, const char* defines = ""){ m_vertShaderName = name; m_vertUniformData = uniformData; m_vertShaderDefines = defines; }
@@ -117,13 +115,15 @@ public:
 
         struct OutputRef : public Base
         {
-            OutputRef(const char* name, bool isDepth, DeviceRenderTargetFormat format = DeviceRenderTargetFormat_ARGB_Float) 
+            OutputRef(const char* name, bool isDepth, BlendMode blendMode = BlendMode_None, DeviceRenderTargetFormat format = DeviceRenderTargetFormat_ARGB_Float) 
                 : Base(name)
                 , m_isDepth(isDepth)
+                , m_blendMode(blendMode) // TODO: does this need crc somewhere?
                 , m_format(format)
             {}
 
             bool                        m_isDepth;
+            BlendMode                   m_blendMode;
             DeviceRenderTargetFormat    m_format;
         };
 
@@ -143,7 +143,6 @@ public:
         bool                        m_isResult;         
         bool                        m_writesAllPixels;
         bool                        m_oneShot;
-        BlendMode                   m_blendMode;
         unsigned int                m_width;
         unsigned int                m_height;
         const PipelineStateVariant* m_pipelineStateVariant;

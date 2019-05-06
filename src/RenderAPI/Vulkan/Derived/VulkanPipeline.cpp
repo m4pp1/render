@@ -116,7 +116,7 @@ VulkanPipelineState::VariantData VulkanPipelineState::Create(
     PopulateMultisampleState(multisampleState);
 
     VkPipelineColorBlendStateCreateInfo colourBlendState = {};
-    PopulateColorBlend(colourBlendState, pipelineStateSetup.m_blend, numOutputs);
+    PopulateColorBlend(colourBlendState, pipelineStateSetup.m_defaultBlend, pipelineStateSetup.m_perPassBlend, numOutputs);
 
     VkPipelineDepthStencilStateCreateInfo depthStencilState = {};
     PopulateDepthStencilState(depthStencilState, pipelineStateSetup.m_depthStencil);
@@ -293,13 +293,17 @@ void VulkanPipelineState::PopulateMultisampleState(VkPipelineMultisampleStateCre
     multisampling.alphaToOneEnable = VK_FALSE; // Optional
 }
 
-void VulkanPipelineState::PopulateColorBlend(VkPipelineColorBlendStateCreateInfo& colourBlending, const BlendStateSetup& blend, const uint32_t numOutputs)
+void VulkanPipelineState::PopulateColorBlend(VkPipelineColorBlendStateCreateInfo& colourBlending, const BlendStateSetup& defaultBlend, std::vector<BlendStateSetup> perPassBlend, const uint32_t numOutputs)
 {
     m_colorBlendAttachment.clear();
+
+    if (perPassBlend.size())
+        assert(perPassBlend.size() == numOutputs); // tbh this isn't essential, was just a sanity check
 
     for (size_t i = 0; i < numOutputs; ++i)
     {
         VkPipelineColorBlendAttachmentState colorBlendAttachment = {};
+        BlendStateSetup blend = perPassBlend.size() ? perPassBlend[i] : defaultBlend;
 
         colorBlendAttachment.colorWriteMask = VK_COLOR_COMPONENT_R_BIT | VK_COLOR_COMPONENT_G_BIT | VK_COLOR_COMPONENT_B_BIT | VK_COLOR_COMPONENT_A_BIT;
         colorBlendAttachment.blendEnable = blend.AlphaBlend || blend.AdditiveBlend;

@@ -48,11 +48,13 @@ struct AttachmentRef
     AttachmentRef(Attachment* attachment)
         : m_attachment(attachment)
         , m_flags(0)
+        , m_blendMode(BlendMode_None)
     {
     }
 
     Attachment*                 m_attachment;
     int                         m_flags;
+    BlendMode                   m_blendMode;
 };
 
 struct Pass
@@ -82,7 +84,6 @@ struct Pass
     PostProcess::UniformData*   m_fragUniformData;
     std::string                 m_vertShaderDefines;
     std::string                 m_fragShaderDefines;
-    BlendMode                   m_blendMode;
 
     PostProcess*                m_postProcess;
     int                         m_postProcessPassID;

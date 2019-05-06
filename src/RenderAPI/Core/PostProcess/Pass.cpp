@@ -30,7 +30,6 @@ Pass::Pass(const PostProcess::PassSetup& passSetup)
     , m_fragUniformData(passSetup.m_fragUniformData)
     , m_vertShaderDefines(passSetup.m_vertShaderDefines)
     , m_fragShaderDefines(passSetup.m_fragShaderDefines)
-    , m_blendMode(passSetup.m_blendMode)
     , m_postProcess(nullptr)
     , m_pipelineStateVariant(passSetup.m_pipelineStateVariant)
     , m_vertexBuffer(nullptr)
@@ -94,19 +93,23 @@ void Pass::Attach(Device* device)
             vertexLayout,
             DeviceTopology_TriStrip);
 
-        switch (m_blendMode)
-        {
-        case BlendMode_None:    break;
-        case BlendMode_Add:     pipelineStateSetup.m_blend.AdditiveBlend = true; break;
-        case BlendMode_Alpha:   pipelineStateSetup.m_blend.AlphaBlend = true; break;
-        default:                assert(false); break;
-        }
-
-        /*uint32_t numOutputs = 0;
         for (const AttachmentRef& attachmentRef : m_outputs)
+        {
             if (attachmentRef.m_attachment->m_isDepthStencil == false)
-                numOutputs++;
-        pipelineStateSetup.m_numOutputs = numOutputs;*/
+            {
+                BlendStateSetup blendState;
+
+                switch (attachmentRef.m_blendMode)
+                {
+                case BlendMode_None:    break;
+                case BlendMode_Add:     blendState.AdditiveBlend = true; break;
+                case BlendMode_Alpha:   blendState.AlphaBlend = true; break;
+                default:                assert(false); break;
+                }
+
+                pipelineStateSetup.m_perPassBlend.push_back(blendState);
+            }
+        }
 
         char pipeName[256];
         sprintf_s(pipeName, "%s-pipe", m_name.c_str());
@@ -181,7 +184,7 @@ void Pass::Attach(Device* device)
         RenderPassSetup::Output output;
 
         output.m_name = attachment->m_name;
-        output.m_blendMode = m_blendMode;
+        //output.m_blendMode = m_blendMode;
 
         if (attachment->m_isDepthStencil)
         {
@@ -192,7 +195,7 @@ void Pass::Attach(Device* device)
         }
         else
         {
-            switch (m_blendMode)
+            switch (attachmentRef.m_blendMode)
             {
             case BlendMode_None:
                 if (m_flags & Flag_WritesAllPixels)
