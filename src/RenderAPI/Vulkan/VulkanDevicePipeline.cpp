@@ -21,7 +21,7 @@ void Device::SetPipelineStateVariant(const PipelineStateVariant* variant)
 void Device::SetPipelineState(PipelineState* pipelineState)
 {
     VulkanPipelineState* devicePipelineState = (VulkanPipelineState*)pipelineState;
-    VkPipeline vkPipeline = devicePipelineState->Get(gVulkan.m_currPipelineVariant);
+    VkPipeline vkPipeline = devicePipelineState->Get(gVulkan.m_currRenderPass, gVulkan.m_currPipelineVariant);
 
     gVulkan.m_currCommandBuffer->BindPipeline(vkPipeline);
     gVulkan.m_currPipeline = vkPipeline;

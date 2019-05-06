@@ -10,7 +10,6 @@
 #define REUSE_RENDER_PASS
 
 std::vector<VulkanRenderPass::SetupToPass> VulkanRenderPass::s_setupToPass;
-VkRenderPass VulkanRenderPass::s_vkRenderPass = nullptr;
 
 VulkanRenderPass::VulkanRenderPass(
     const RenderPassSetup& renderPassSetup,
@@ -139,14 +138,10 @@ void VulkanRenderPass::Begin(uint32_t swapIndex, const VkExtent2D& extent, Comma
 
     commandBuffer->SetViewport(renderPassInfo.renderArea.offset.x, renderPassInfo.renderArea.offset.y, renderPassInfo.renderArea.extent.width, renderPassInfo.renderArea.extent.height);
     commandBuffer->SetScissor( renderPassInfo.renderArea.offset.x, renderPassInfo.renderArea.offset.y, renderPassInfo.renderArea.extent.width, renderPassInfo.renderArea.extent.height);
-
-    s_vkRenderPass = m_vkRenderPass;
 }
 
 void VulkanRenderPass::End(CommandBuffer* commandBuffer)
 {
-    s_vkRenderPass = nullptr;
-
     commandBuffer->EndPass();
 
     gVulkan.MarkerEnd();

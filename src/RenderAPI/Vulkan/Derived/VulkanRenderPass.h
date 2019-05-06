@@ -27,7 +27,8 @@ public:
     void End(CommandBuffer* commandBuffer);
 
     static void StaticDestroyVkRenderPasses();
-    static VkRenderPass StaticGetVkRenderPass() { assert(s_vkRenderPass); return s_vkRenderPass; }
+
+    VkRenderPass Get() const { return m_vkRenderPass; }
 
 private:
     struct SetupToPass
@@ -47,7 +48,6 @@ private:
         VkRenderPass                m_vkRenderPass;
     };
     static std::vector<SetupToPass> s_setupToPass;
-    static VkRenderPass             s_vkRenderPass;
     const SetupToPass* FindOrCreateRenderPass(const RenderPassSetup& renderPassSetup, const SwapChain& swapChain) const;
 
     const RenderPassSetup           m_renderPassSetup;

@@ -26,7 +26,7 @@ public:
         debugVars.m_fragShaderCode = (VulkanShaderCode*)m_pipelineStateSetup.m_fragmentCode.get();
     }
 
-    VkPipeline Get(const PipelineStateVariant& variant); // mutable?
+    VkPipeline Get(VulkanRenderPass* renderPass, const PipelineStateVariant& variant); // mutable?
 
 private:
     struct VariantData

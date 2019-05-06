@@ -202,6 +202,7 @@ struct Vulkan
     int m_acquiredImageIndex;
     CommandBuffer* m_currCommandBuffer;
     CommandBuffer* m_copyCommandBuffer;
+    VulkanRenderPass* m_currRenderPass;
     VkPipeline m_currPipeline;
     PipelineStateVariant m_currPipelineVariant;
     struct PipelineDebugVars

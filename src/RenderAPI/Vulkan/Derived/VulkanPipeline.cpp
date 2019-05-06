@@ -38,9 +38,9 @@ void VulkanPipelineState::StaticInvalidatePipelines()
         pipeline->DestroyPipeline();
 }
 
-VkPipeline VulkanPipelineState::Get(const PipelineStateVariant& variant)
+VkPipeline VulkanPipelineState::Get(VulkanRenderPass* renderPass, const PipelineStateVariant& variant)
 {
-    VkRenderPass currentRenderPass = VulkanRenderPass::StaticGetVkRenderPass();
+    VkRenderPass vkRenderPass = renderPass->Get();
 
     VariantHashToData::iterator iter = m_pipelineMap.find(variant.m_hash);
     if (iter == m_pipelineMap.end())
@@ -48,7 +48,7 @@ VkPipeline VulkanPipelineState::Get(const PipelineStateVariant& variant)
         VariantData data = Create(
             gVulkan.m_logicalDevice.GetDevice(),
             gVulkan.m_globalPipelineLayout,
-            currentRenderPass,
+            vkRenderPass,
             &gVulkan.m_swapChain,
             m_pipelineStateSetup,
             variant);

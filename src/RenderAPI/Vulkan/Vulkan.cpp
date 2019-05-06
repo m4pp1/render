@@ -74,6 +74,8 @@ void Vulkan::Init(HWND hWnd)
     InitCommandBuffers();
 
     InitFunctionPointers();
+
+    m_currRenderPass = nullptr;
 }
 
 void Vulkan::PostInit()
