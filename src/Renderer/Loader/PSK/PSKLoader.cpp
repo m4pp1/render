@@ -371,6 +371,8 @@ void ImportPSK(const char* filename, const ResourceParams& params, SceneObject* 
         layout,
         DeviceTopology_TriList);
     pipelineStateSetup.m_rasterization.m_cullMode = CullMode_None;
+    pipelineStateSetup.m_depthStencil.m_stencilWrite = true; // DEFERRED_HACK: all Loaders should render with this. possibly we replace this using the PipelineVariant mechanism
+    // TODO: we need to set the ref value in here too
 
     PipelineState* pipelineState = device->CreatePipelineState(ResourceName(filename), pipelineStateSetup);
 

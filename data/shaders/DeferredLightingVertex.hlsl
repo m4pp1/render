@@ -2,10 +2,15 @@
 #include "VulkanSemantics.hlsl"
 #include "MatrixCommon.hlsl"
 
+//#ifdef WORLD_SPACE
+//#else
+// USE_LIGHT_UBO
 VK_BINDING(MaterialDescriptorSetBinding_FirstVertMaterialUniformBuffer + MaterialUniformSlot_Effect, DescriptorSet_Material) cbuffer cbEffect : register(b4)
 {
     float4x4    g_matInvProjection      : packoffset(c0);
+    float4x4    g_projection            : packoffset(c4);
 };
+//#endif
 
 struct VSInput
 {
@@ -44,7 +49,7 @@ void main( VSInput Input, out VSOutput Output)
 
 #ifdef WORLD_SPACE
     // finally transform the position to clip space
-    Output.vPosition = mul(Output.vPosition, /*g_projection*/proj);
+    Output.vPosition = mul(Output.vPosition, g_projection); // on vulkan, we can use proj
 
     // we can use this for the UV too (once we flip Y)
     Output.vUV = Output.vPosition.xy;

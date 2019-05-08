@@ -85,7 +85,7 @@ public:
 
         immediateContext->OMSetBlendState(m_blendState->m_state, NULL, 0xffffffff);
         immediateContext->RSSetState(m_rasteriserState->m_state);
-        immediateContext->OMSetDepthStencilState(m_depthStencilState->m_state, /*stencilRef*/0); // TODO: stencilRef somehow
+        immediateContext->OMSetDepthStencilState(m_depthStencilState->m_state, m_depthStencilState->m_refVal);
         device->SetTopology(m_topology); // TODO: obviously this is a bit weird
     }
 

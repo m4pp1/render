@@ -9,6 +9,7 @@ class DX11DepthStencilState : public DepthStencilState
 {
 public:
     ID3D11DepthStencilState* m_state;
+    UINT m_refVal;
 
     ~DX11DepthStencilState()
     {
@@ -19,6 +20,7 @@ public:
     {
         // create the state
         D3D11_DEPTH_STENCIL_DESC dsDesc;
+        UINT refVal = 0;
 
         dsDesc.DepthEnable = setup.m_depthTest ? TRUE : FALSE;
         dsDesc.DepthWriteMask = setup.m_depthWrite ? D3D11_DEPTH_WRITE_MASK_ALL : D3D11_DEPTH_WRITE_MASK_ZERO;
@@ -42,6 +44,7 @@ public:
         {
             dsDesc.StencilEnable = TRUE;
             dsDesc.StencilWriteMask = 0x80;
+            refVal = 0xff; // from vk deductions
         }
         else if (setup.m_stencilTest)
         {
@@ -51,6 +54,7 @@ public:
             dsDesc.BackFace.StencilFunc = D3D11_COMPARISON_EQUAL;
             dsDesc.FrontFace.StencilPassOp = D3D11_STENCIL_OP_KEEP;
             dsDesc.BackFace.StencilPassOp = D3D11_STENCIL_OP_KEEP;
+            refVal = 0x80; // from vk deductions
         }
 
         // http://kayru.org/articles/deferred-stencil/
@@ -65,6 +69,7 @@ public:
             dsDesc.FrontFace.StencilFunc = D3D11_COMPARISON_EQUAL; // in practice, this doesn't matter currently as depth will never be greater as undrawn pixel are D=1
             dsDesc.FrontFace.StencilPassOp = D3D11_STENCIL_OP_KEEP;
             dsDesc.FrontFace.StencilDepthFailOp = D3D11_STENCIL_OP_REPLACE;
+            refVal = 0x80 | 0x40; // from vk deductions
         }
 
         if (setup.m_lightPass2) // back faces
@@ -79,6 +84,7 @@ public:
             dsDesc.BackFace.StencilPassOp = D3D11_STENCIL_OP_KEEP; // stencil wasn't set, so noop
             dsDesc.BackFace.StencilFailOp = D3D11_STENCIL_OP_REPLACE; // undo effects of previous pass
             dsDesc.BackFace.StencilDepthFailOp = D3D11_STENCIL_OP_REPLACE;// undo effects of previous pass
+            refVal = 0x80; // from vk deductions
         }
 
         ID3D11DepthStencilState* state;
@@ -91,6 +97,7 @@ public:
 
         DX11DepthStencilState* deviceState = new DX11DepthStencilState;
         deviceState->m_state = state;
+        deviceState->m_refVal = refVal;
         return deviceState;
     }
 };

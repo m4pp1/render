@@ -8,6 +8,7 @@ public:
         : m_name(renderPassSetup.m_name)
         , m_depthStencil(nullptr)
         , m_clearDepthStencil(false)
+        , m_useReadOnlyDepthStencil(false)
     {
         for (const RenderPassSetup::Output& output : renderPassSetup.m_outputs)
         {
@@ -22,6 +23,10 @@ public:
                 m_clearOutputs.push_back(output.m_loadOp == RenderPassSetup::LoadOp_Clear);
             }
         }
+
+        for (const RenderPassSetup::Input& input : renderPassSetup.m_inputs)
+            if (input.m_texture == m_depthStencil)
+                m_useReadOnlyDepthStencil = true;
     }
 
     ~DX11RenderPass()
@@ -39,7 +44,7 @@ public:
             m_outputs.data(),
             (unsigned int)m_outputs.size(),
             m_depthStencil,
-            false);
+            m_useReadOnlyDepthStencil);
 
         if (m_clearDepthStencil)
             device->ClearCurrentDepthStencil();
@@ -56,4 +61,5 @@ private:
     std::vector<bool> m_clearOutputs;
     Texture* m_depthStencil;
     bool m_clearDepthStencil;
+    bool m_useReadOnlyDepthStencil;
 };

@@ -199,7 +199,7 @@ void VulkanTexture::CreateDepthBuffer(const unsigned int width, const unsigned i
             cmdBlock.Get(),
             1, 1,
             Image::sDepthFormat,
-            VK_IMAGE_LAYOUT_UNDEFINED, VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL,
+            VK_IMAGE_LAYOUT_UNDEFINED, /*VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL*/VK_IMAGE_LAYOUT_GENERAL, // HACK_DEPTH_STENCIL_GENERAL
             aspectFlags);
     }
     #endif

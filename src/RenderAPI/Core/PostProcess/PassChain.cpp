@@ -318,7 +318,8 @@ void PassChain::Attach_SetCanBindAsInputFlags()
 
             if (attachment->m_texture->GetWidth() == firstOutput->GetWidth() &&
                 attachment->m_texture->GetHeight() == firstOutput->GetHeight() &&
-                hasSwizzle == false)
+                hasSwizzle == false &&
+                attachment->m_isDepthStencil == false) // HACK_DEPTH_STENCIL_GENERAL
             {
                 attachmentRef.m_flags |= AttachmentRef::Flag_CanBindAsInput;
             }
@@ -456,4 +457,13 @@ void PassChain::EnableToggled()
 {
     Detach();
     Attach(Device::Get());
+}
+
+Texture* PassChain::GetTexture(const std::string& name) const
+{
+    for (const Attachment* attachment : m_attachments)
+        if (attachment->m_name == name)
+            return attachment->m_texture;
+
+    return nullptr;
 }

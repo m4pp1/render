@@ -48,7 +48,7 @@ float ambient = 0.2f;
 #define USE_DEFERRED_RENDERER
 //#define GLOBAL_POS_LIGHT
 //#define SKINANDBONES_REF_TEST
-#define TERRAIN_TEST
+//#define TERRAIN_TEST
 //#define TERRAIN_TEST_GOD_RAYS
 #define TERRAIN_TEST_WATER_EDGE
 
@@ -83,14 +83,14 @@ const char* g_models[] =
     "models\\witcher3\\triss1_w2mesh\\eye__iris__bottle_green.w2mi",
 };
 const char* g_forceModel = 
-    "models\\alex\\Alex.FBX"
+    //"models\\alex\\Alex.FBX"
     //"models\\cube\\normal\\cube.fbx"
     //"models\\ladybug\\a\\ladybug.fbx"
     //"models\\Lara_Croft\\Lara_Croft.obj"
     //"models\\monkey\\monkey.obj"
     //"models\\duck.dae"
     //"models\\acc\\PC_ShaoJun.psk"
-    //"models\\acc\\PC_Orelov.psk"
+    "models\\acc\\PC_Orelov.psk"
     //"models\\karen\\Karen_Suit.dae"
     //"models\\witcher3\\triss1_w2mesh\\body_01_wa__triss.w2mesh"
     //"models\\witcher3\\triss1_w2mesh\\he_01_wa__triss.w2mesh"
@@ -166,7 +166,7 @@ private:
     Light m_global;
 };
 
-void SetDeferredLights(ViewLighting& viewLighting, Camera& camera, DirectX::XMVECTOR sceneCentre, float sceneRadius, const float dt)
+void SetDeferredLights(/*ViewLighting& viewLighting, */DeferredSceneRenderPostProcess& deferred, Camera& camera, DirectX::XMVECTOR sceneCentre, float sceneRadius, const float dt)
 {
     static float time = 0;
 
@@ -212,9 +212,9 @@ void SetDeferredLights(ViewLighting& viewLighting, Camera& camera, DirectX::XMVE
     DirectX::XMStoreFloat3(&deferredLights[0].m_vector, pos);
 #endif
 
-    viewLighting.SetDeferredLights(deferredLights, numDeferredLights);
+    /*viewLighting*/deferred.SetDeferredLights(deferredLights, numDeferredLights);
     
-    time += dt;
+    //time += dt;
 }
 
 class DummyTweakClass : public TweakClass
@@ -222,7 +222,7 @@ class DummyTweakClass : public TweakClass
 public:
     DummyTweakClass()
         : m_needsReload(false)
-        , m_debugDeferredLights(false)
+        , m_debugDeferredLights(true)
     {
         //RegisterFloat("float", m_float, ECallback_Float);
         RegisterCallback("Reload", ECallback_Reload);
@@ -361,7 +361,7 @@ redo:
         mainScenePassChain.Setup_AddPostProcess(reflectionSceneRenderPass);
 #endif
 #ifdef USE_DEFERRED_RENDERER
-        SceneRenderPostProcess* mainSceneRenderPass = new DeferredSceneRenderPostProcess("mainScene", DeviceRenderTargetFormat_ARGB_Float, 1, PostProcess::PassSetup::AttachmentNameDepth);
+        SceneRenderPostProcess* mainSceneRenderPass = new DeferredSceneRenderPostProcess("mainScene", DeviceRenderTargetFormat_ARGB_Float, 1, PostProcess::PassSetup::AttachmentNameDepth, &mainScenePassChain);
 #else
         SceneRenderPostProcess* mainSceneRenderPass = new ForwardSceneRenderPostProcess("mainScene", DeviceRenderTargetFormat_ARGB_Float, 1, PostProcess::PassSetup::AttachmentNameDepth);
 #endif
@@ -592,8 +592,13 @@ redo:
 
             ViewLighting viewLighting;
             defaultGlobalLights.Set(device, viewLighting); // setup a default set of lights, which can then be overriden by Scene::Update()
+#if 0
             if (dummy.m_debugDeferredLights)
                 SetDeferredLights(viewLighting, camera, sceneCentre, sceneRadius, dt);
+#elif defined(USE_DEFERRED_RENDERER)
+            DeferredSceneRenderPostProcess* deferred = (static_cast<DeferredSceneRenderPostProcess*>(mainSceneRenderPass));
+            SetDeferredLights(*deferred, camera, sceneCentre, sceneRadius, dt);
+#endif
 
             scene.Update(dt);
 

@@ -192,7 +192,7 @@ struct Vulkan
 
     static const size_t MaxViews = 4;
     TypedUniformBufferChain<VertGlobalUniforms, MaxViews> m_vertGlobalUniformChain;
-    TypedUniformBufferChain<MultiLightData, MaxViews> m_lightingGlobalUniformChain; // TODO: LightingPixelConstantBuffer not a great name for vulkan :P
+    TypedUniformBufferChain<MultiLightData, MaxViews * 64> m_lightingGlobalUniformChain; // DEFERRED_HACK: 64 lights write this
     UniformBufferChain m_objectMatrixUniformChain;
 
     unsigned int m_nextObjectIndex;

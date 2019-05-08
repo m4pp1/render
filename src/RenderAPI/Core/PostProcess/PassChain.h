@@ -19,6 +19,7 @@ public:
     static void StaticDetach();
 
     void Attach(Device* device);
+    Texture* GetTexture(const std::string& name) const; // hopefully placeholder
     void Detach();
 
     void UpdateUniformBuffers(Device* device);

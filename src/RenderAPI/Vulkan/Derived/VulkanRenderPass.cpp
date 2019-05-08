@@ -8,6 +8,7 @@
 #include "System/Log.h"
 
 #define REUSE_RENDER_PASS
+#define HACK_DEPTH_STENCIL_GENERAL // hack until i can get VK_IMAGE_LAYOUT_DEPTH_READ_ONLY_STENCIL_ATTACHMENT_OPTIMAL working (requires additional transition logic)
 
 std::vector<VulkanRenderPass::SetupToPass> VulkanRenderPass::s_setupToPass;
 
@@ -198,7 +199,11 @@ const VulkanRenderPass::SetupToPass* VulkanRenderPass::FindOrCreateRenderPass(co
         if (output.m_isDepthStencil)
         {
             depthAttachmentRef.attachment = nextAttachmentIndex++;
+#ifdef HACK_DEPTH_STENCIL_GENERAL
+            depthAttachmentRef.layout = VK_IMAGE_LAYOUT_GENERAL;
+#else
             depthAttachmentRef.layout = VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL;
+#endif
             subpass.pDepthStencilAttachment = &depthAttachmentRef;
             depthStencil = &output;
         }
@@ -221,7 +226,11 @@ const VulkanRenderPass::SetupToPass* VulkanRenderPass::FindOrCreateRenderPass(co
         if (input.m_canBindAsInput)
         {
             inputAttachmentRef.attachment = nextAttachmentIndex++;
+#ifdef HACK_DEPTH_STENCIL_GENERAL
+            inputAttachmentRef.layout = input.m_isDepthStencil ? VK_IMAGE_LAYOUT_GENERAL : VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
+#else
             inputAttachmentRef.layout = input.m_isDepthStencil ? VK_IMAGE_LAYOUT_DEPTH_STENCIL_READ_ONLY_OPTIMAL : VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
+#endif
 
             inputAttachmentRefs.push_back(inputAttachmentRef);
         }
@@ -289,6 +298,10 @@ const VulkanRenderPass::SetupToPass* VulkanRenderPass::FindOrCreateRenderPass(co
                 depthAttachment.finalLayout = VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL;
             else
                 depthAttachment.finalLayout = VK_IMAGE_LAYOUT_DEPTH_STENCIL_READ_ONLY_OPTIMAL;
+
+#ifdef HACK_DEPTH_STENCIL_GENERAL
+            depthAttachment.initialLayout = depthAttachment.finalLayout = VK_IMAGE_LAYOUT_GENERAL;
+#endif
 
             colorAttachments.push_back(depthAttachment);
         }
@@ -363,8 +376,12 @@ const VulkanRenderPass::SetupToPass* VulkanRenderPass::FindOrCreateRenderPass(co
 
             if (input.m_isDepthStencil)
             {
+#ifdef HACK_DEPTH_STENCIL_GENERAL
+                inputAttachment.initialLayout = inputAttachment.finalLayout = VK_IMAGE_LAYOUT_GENERAL;
+#else
                 inputAttachment.initialLayout = VK_IMAGE_LAYOUT_DEPTH_STENCIL_READ_ONLY_OPTIMAL;
                 inputAttachment.finalLayout = input.m_transitionToWrite ? VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL : VK_IMAGE_LAYOUT_DEPTH_STENCIL_READ_ONLY_OPTIMAL;
+#endif
             }
             else
             {

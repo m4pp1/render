@@ -141,18 +141,18 @@ struct BindValidator
 {
     BindValidator(const VulkanPipelineStateVariantData* currPipeline)
     {
-        AddPipelineBindings(currPipeline->m_vertCode.get());
-        AddPipelineBindings(currPipeline->m_fragCode.get());
+        AddPipelineBindings(ShaderType_Vert, currPipeline->m_vertCode.get());
+        AddPipelineBindings(ShaderType_Frag, currPipeline->m_fragCode.get());
     }
 
-    void AddPipelineBindings(const ShaderCode* shaderCode)
+    void AddPipelineBindings(const ShaderType shaderType, const ShaderCode* shaderCode)
     {
         std::vector<SpvReflectDescriptorBinding*> reflectedBindings;
         (static_cast<const VulkanShaderCode*>(shaderCode))->GatherBindings(reflectedBindings);
 
         for (auto reflectedBinding : reflectedBindings)
         {
-            Binding binding(reflectedBinding);
+            Binding binding(shaderType, reflectedBinding);
             m_allBindings.push_back(binding);
         }
     }
@@ -194,10 +194,12 @@ struct BindValidator
                 }
             }
 
-            assertm(found, "material:%s set:%d binding:%d name:%s type:%d did not have descriptor write",
+            assertm(found, "material:%s %s set:%d binding:%d name:%s/%s type:%d did not have descriptor write",
                 materialName,
+                binding.m_shaderType == ShaderType_Vert ? "VERT" : "FRAG",
                 binding.m_set,
                 binding.m_binding,
+                binding.m_typeName,
                 binding.m_name,
                 binding.m_type);
         }
@@ -205,7 +207,8 @@ struct BindValidator
 
     struct Binding
     {
-        Binding(const SpvReflectDescriptorBinding* reflectedBinding)
+        Binding(const ShaderType shaderType, const SpvReflectDescriptorBinding* reflectedBinding)
+            : m_shaderType(shaderType)
         {
             m_name = reflectedBinding->name;
             m_typeName = reflectedBinding->type_description->type_name;
@@ -214,6 +217,7 @@ struct BindValidator
             m_binding = reflectedBinding->binding;
         }
 
+        ShaderType          m_shaderType;
         const char*         m_name;
         const char*         m_typeName;
         VkDescriptorType    m_type;
@@ -320,7 +324,7 @@ void VulkanMaterial::WriteTexture(const MaterialSlot& slot, size_t swapIndex, in
 
     VkImageLayout layout;
     if (slot.m_texture->GetType() == Texture::DepthBuffer)
-        layout = VK_IMAGE_LAYOUT_DEPTH_STENCIL_READ_ONLY_OPTIMAL;
+        layout = /*VK_IMAGE_LAYOUT_DEPTH_STENCIL_READ_ONLY_OPTIMAL*/VK_IMAGE_LAYOUT_GENERAL; // HACK_DEPTH_STENCIL_GENERAL
     else
         layout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
 

@@ -93,6 +93,9 @@ void Pass::Attach(Device* device)
             vertexLayout,
             DeviceTopology_TriStrip);
 
+        if (m_name == "mainScene-applyLightGlobal")
+            pipelineStateSetup.m_depthStencil.m_depthWrite = false;
+
         for (const AttachmentRef& attachmentRef : m_outputs)
         {
             if (attachmentRef.m_attachment->m_isDepthStencil == false)
@@ -323,7 +326,8 @@ void Pass::End(Device* device)
         Attachment* attachment = attachmentRef.m_attachment;
 
         if ((attachmentRef.m_flags & AttachmentRef::Flag_TransitionToWrite) != 0 &&
-            (attachmentRef.m_flags & AttachmentRef::Flag_CanBindAsInput)    == 0)
+            (attachmentRef.m_flags & AttachmentRef::Flag_CanBindAsInput)    == 0 &&
+            attachment->m_isDepthStencil == false) // HACK_DEPTH_STENCIL_GENERAL
         {
             device->TransitionTextureForWrite(attachment->m_texture);
         }

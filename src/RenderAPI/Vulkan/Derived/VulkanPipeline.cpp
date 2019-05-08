@@ -349,8 +349,8 @@ void VulkanPipelineState::PopulateColorBlend(VkPipelineColorBlendStateCreateInfo
 void VulkanPipelineState::PopulateDepthStencilState(VkPipelineDepthStencilStateCreateInfo& depthStencil, const DepthStencilStateSetup& depthStencilSetup)
 {
     depthStencil.sType = VK_STRUCTURE_TYPE_PIPELINE_DEPTH_STENCIL_STATE_CREATE_INFO;
-    depthStencil.depthTestEnable = VK_TRUE;
-    depthStencil.depthWriteEnable = VK_TRUE;
+    depthStencil.depthTestEnable = depthStencilSetup.m_depthTest ? VK_TRUE : VK_FALSE;
+    depthStencil.depthWriteEnable = depthStencilSetup.m_depthWrite ? VK_TRUE : VK_FALSE;
     depthStencil.depthCompareOp = VK_COMPARE_OP_LESS_OR_EQUAL;
 
     depthStencil.depthBoundsTestEnable = VK_FALSE;
@@ -358,8 +358,68 @@ void VulkanPipelineState::PopulateDepthStencilState(VkPipelineDepthStencilStateC
     depthStencil.maxDepthBounds = 1.0f; // Optional
 
     depthStencil.stencilTestEnable = VK_FALSE;
-    depthStencil.front = {}; // Optional
-    depthStencil.back = {}; // Optional
+
+    depthStencil.front.failOp = VK_STENCIL_OP_KEEP;
+    depthStencil.front.depthFailOp = VK_STENCIL_OP_KEEP;//D3D11_STENCIL_OP_INCR;
+    depthStencil.front.passOp = VK_STENCIL_OP_REPLACE;
+    depthStencil.front.compareOp = VK_COMPARE_OP_ALWAYS;
+
+    depthStencil.back.failOp = VK_STENCIL_OP_KEEP;
+    depthStencil.back.depthFailOp = VK_STENCIL_OP_KEEP;// D3D11_STENCIL_OP_DECR;
+    depthStencil.back.passOp = VK_STENCIL_OP_REPLACE;
+    depthStencil.back.compareOp = VK_COMPARE_OP_ALWAYS;
+
+    if (depthStencilSetup.m_stencilWrite)
+    {
+        // skybox and unlit = 0x00, lit = 0x80
+        // logic is (iirc): if ((stencilBufferValue & compareMask) == reference) stencilBufferValue |= (writeMask | reference);
+        depthStencil.stencilTestEnable = VK_TRUE;       // dsDesc.StencilEnable = TRUE;
+        // nb. compareOp from above is ALWAYS, so we don't need to set compareMask
+        depthStencil.front.reference = 0xff;
+        depthStencil.front.writeMask = 0x80;            // dsDesc.StencilWriteMask = 0x80;
+    }
+
+    if (depthStencilSetup.m_stencilTest)
+    {
+        // start lighting: light pixels where ((S & 0x80) == 0x80)
+        depthStencil.stencilTestEnable = TRUE;              // dsDesc.StencilEnable = TRUE;
+        depthStencil.front.compareMask = 0x80;              // dsDesc.StencilReadMask = 0x80;
+        depthStencil.front.reference = 0x80;
+        depthStencil.front.compareOp = VK_COMPARE_OP_EQUAL; // dsDesc.FrontFace.StencilFunc = D3D11_COMPARISON_EQUAL;
+        depthStencil.back.compareOp = VK_COMPARE_OP_EQUAL;  // dsDesc.BackFace.StencilFunc = D3D11_COMPARISON_EQUAL;
+        depthStencil.front.passOp = VK_STENCIL_OP_KEEP;     // dsDesc.FrontFace.StencilPassOp = D3D11_STENCIL_OP_KEEP;
+        depthStencil.back.passOp = VK_STENCIL_OP_KEEP;      // dsDesc.BackFace.StencilPassOp = D3D11_STENCIL_OP_KEEP;
+    }
+
+    // http://kayru.org/articles/deferred-stencil/
+    if (depthStencilSetup.m_lightPass1) // front faces
+    {
+        depthStencil.depthWriteEnable = VK_FALSE; // dsDesc.DepthWriteMask = D3D11_DEPTH_WRITE_MASK_ZERO;
+        depthStencil.depthCompareOp = VK_COMPARE_OP_LESS_OR_EQUAL; // dsDesc.DepthFunc = D3D11_COMPARISON_LESS_EQUAL;
+
+        depthStencil.stencilTestEnable = VK_TRUE; // dsDesc.StencilEnable = TRUE;
+        depthStencil.front.compareMask = 0x80; // dsDesc.StencilReadMask = 0x80;  // set ref to 0x80
+        depthStencil.front.writeMask = 0x80; // dsDesc.StencilWriteMask = 0x40; // set for areas of the light volume that are not occluded by scene geometry
+        depthStencil.front.reference = 0x80 | 0x40;
+        depthStencil.front.compareOp = VK_COMPARE_OP_EQUAL; // dsDesc.FrontFace.StencilFunc = D3D11_COMPARISON_EQUAL; // in practice, this doesn't matter currently as depth will never be greater as undrawn pixel are D=1
+        depthStencil.front.passOp = VK_STENCIL_OP_KEEP; // dsDesc.FrontFace.StencilPassOp = D3D11_STENCIL_OP_KEEP;
+        depthStencil.front.depthFailOp = VK_STENCIL_OP_REPLACE; // dsDesc.FrontFace.StencilDepthFailOp = D3D11_STENCIL_OP_REPLACE;
+    }
+
+    if (depthStencilSetup.m_lightPass2) // back faces
+    {
+        depthStencil.depthWriteEnable = VK_FALSE; // dsDesc.DepthWriteMask = D3D11_DEPTH_WRITE_MASK_ZERO;
+        depthStencil.depthCompareOp = VK_COMPARE_OP_GREATER_OR_EQUAL; // dsDesc.DepthFunc = D3D11_COMPARISON_GREATER_EQUAL;
+
+        depthStencil.stencilTestEnable = VK_TRUE;               // dsDesc.StencilEnable = TRUE;
+        depthStencil.back.compareMask = 0x80 | 0x40;            // dsDesc.StencilReadMask = 0x80 | 0x40; // set ref to 0x80 (ie. the bits where stencil wasn't changed)
+        depthStencil.back.writeMask = 0x40;                     // dsDesc.StencilWriteMask = 0x40;
+        depthStencil.back.reference = 0x80;
+        depthStencil.back.compareOp = VK_COMPARE_OP_EQUAL;      // dsDesc.BackFace.StencilFunc = D3D11_COMPARISON_EQUAL;
+        depthStencil.back.passOp = VK_STENCIL_OP_KEEP;          // dsDesc.BackFace.StencilPassOp = D3D11_STENCIL_OP_KEEP; // stencil wasn't set, so noop
+        depthStencil.back.failOp = VK_STENCIL_OP_REPLACE;       // dsDesc.BackFace.StencilFailOp = D3D11_STENCIL_OP_REPLACE; // undo effects of previous pass
+        depthStencil.back.depthFailOp = VK_STENCIL_OP_REPLACE;  // dsDesc.BackFace.StencilDepthFailOp = D3D11_STENCIL_OP_REPLACE;// undo effects of previous pass
+    }
 }
 
 void VulkanPipelineState::PopulateDynamicState(std::vector<VkDynamicState>& dynamicState)
