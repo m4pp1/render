@@ -14,26 +14,31 @@
 #include "RenderAPI/DeviceOptions.h"
 #include "Renderer/Mesh/UnitSphere.h"
 
+// use scissor rects, mostly helps when OptimiseLightStencilMesh disabled
+// output looks weird in renderdoc, but if we hack the fragment shader we can see the scissor is working
+const bool OptimiseLightScissor = true;
+
+// use two pass stencil render: this means we only run the fragment shader for pixels within z range of the light
+// when disabled we draw a fullscreen quad and run the lighting for all fragments
+const bool OptimiseLightStencilMesh = true;
+
 // if this is too low, then the lighting will get cut off at the edge this 
 // low poly sphere we'll use for stencilling, 20 looked good. 16 is probably a bit conservative but looks about okay
 const unsigned int LightSubdiv = 12;
 const unsigned int HugeLightSubDiv = 32;
 
-//#define OPT_LIGHT_SCISSOR // output looks weird in renderdoc, but if we hack the fragment shader we can see the scissor is working
-#define OPT_LIGHT_STENCIL
+// this means we draw the light stencil slightly too large, 
+// but hopefully accounts for the inaccuracies of a lower poly sphere.
+// the higher the value, the more redundant pixels we shade, but we lower our vertex shader hit
+const float LightRadiusMultiplier = 1.1f;
 
-DirectX::XMFLOAT3 s_quadVertexBuffer[4] =
+const DirectX::XMFLOAT3 s_quadVertexBuffer[4] =
 {
     DirectX::XMFLOAT3(-1, -1, 0),
     DirectX::XMFLOAT3(-1,  1, 0),
     DirectX::XMFLOAT3(1, -1, 0),
     DirectX::XMFLOAT3(1,  1, 0),
 };
-
-// this means we draw the light stencil slightly too large, 
-// but hopefully accounts for the inaccuracies of a lower poly sphere.
-// the higher the value, the more redundant pixels we shade, but we lower our vertex shader hit
-const float LightRadiusMultiplier = 1.1f;
 
 DeferredSceneRenderPostProcess::DeferredSceneRenderPostProcess(const char* sceneName, DeviceRenderTargetFormat format, int downscale, const char* depthName, PassChain* passChain)
     : SceneRenderPostProcess(sceneName, format, downscale, depthName)
@@ -307,28 +312,25 @@ void DeferredSceneRenderPostProcess::Render(Device* device, Material* material, 
         // lighting config
         const LightingConfig& lightingConfig = m_lightingConfig[currLight->m_isPoint ? LightingConfigID_Pos : LightingConfigID_Dir];
 
-#ifdef OPT_LIGHT_SCISSOR
-        bool useScissor = true;
-#else
-        bool useScissor = false;
-#endif
-        device->SetGlobalLights(DirectX::XMFLOAT3(0, 0, 0), currLight, 1, &lightingConfig, useScissor);
+        device->SetGlobalLights(DirectX::XMFLOAT3(0, 0, 0), currLight, 1, &lightingConfig, OptimiseLightScissor);
 
         // set vb (clearly, if we sort by type, we can reduce these calls)
         assert(currLight->m_isPoint);
-#ifdef OPT_LIGHT_STENCIL
-        const VB& vb = m_VB[(currLight->m_radius < 500.0f) ? VBID_Regular : VBID_Huge];
-#else
-        const VB& vb = m_VB[VBID_Quad];
-#endif
+        VBID vbid = VBID_Quad;
+        if (OptimiseLightStencilMesh)
+            vbid = (currLight->m_radius < 500.0f) ? VBID_Regular : VBID_Huge;
+        else
+            vbid = VBID_Quad;
+
+        const VB& vb = m_VB[vbid];
         device->SetVertexBuffer(vb.m_vertexBuffer); // nb. no index buffer required
 
         // passes
-#ifdef OPT_LIGHT_STENCIL
-        PipeID pipe = currLight->m_isPoint ? PipeID_PosMesh : PipeID_DirQuad;
-#else
-        PipeID pipe = currLight->m_isPoint ? PipeID_PosQuad : PipeID_DirQuad;
-#endif
+        PipeID pipe;
+        if (OptimiseLightStencilMesh)
+            pipe = currLight->m_isPoint ? PipeID_PosMesh : PipeID_DirQuad;
+        else
+            pipe = currLight->m_isPoint ? PipeID_PosQuad : PipeID_DirQuad;
 
         if (pipe == PipeID_PosMesh)
         {
@@ -336,8 +338,6 @@ void DeferredSceneRenderPostProcess::Render(Device* device, Material* material, 
             {
                 device->SetPipelineState(m_pipe[pipe][pass]);
                 device->SetMaterial(m_lightMaterial);
-
-                // TODO: set the light matrix (complicated, due to buffer reuse. ideally we should use pushconstants instead)
 
                 device->Draw((UINT)vb.m_numVertices, 0);
             }
