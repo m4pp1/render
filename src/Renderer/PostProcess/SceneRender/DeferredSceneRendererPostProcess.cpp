@@ -19,7 +19,9 @@
 const unsigned int LightSubdiv = 12;
 const unsigned int HugeLightSubDiv = 32;
 
-#ifdef OPT_LIGHT_SCISSOR
+//#define OPT_LIGHT_SCISSOR // output looks weird in renderdoc, but if we hack the fragment shader we can see the scissor is working
+
+#ifdef OPT_LIGHT_STENCIL
 #else
 DirectX::XMFLOAT3 s_quadVertexBuffer[4] =
 {
@@ -300,12 +302,16 @@ void DeferredSceneRenderPostProcess::Render(Device* device, Material* material, 
         // lighting config
         const LightingConfig& lightingConfig = m_lightingConfig[currLight->m_isPoint ? LightingConfigID_Pos : LightingConfigID_Dir];
 
+#ifdef OPT_LIGHT_SCISSOR
+        bool useScissor = true;
+#else
         bool useScissor = false;
+#endif
         device->SetGlobalLights(DirectX::XMFLOAT3(0, 0, 0), currLight, 1, &lightingConfig, useScissor);
 
         // set vb (clearly, if we sort by type, we can reduce these calls)
         assert(currLight->m_isPoint);
-#ifdef OPT_LIGHT_SCISSOR
+#ifdef OPT_LIGHT_STENCIL
         const VB& vb = m_VB[(currLight->m_radius < 500.0f) ? VBID_Regular : VBID_Huge];
 #else
         const VB& vb = m_VB[VBID_Quad];
@@ -313,7 +319,7 @@ void DeferredSceneRenderPostProcess::Render(Device* device, Material* material, 
         device->SetVertexBuffer(vb.m_vertexBuffer); // nb. no index buffer required
 
         // passes
-#ifdef OPT_LIGHT_SCISSOR
+#ifdef OPT_LIGHT_STENCIL
         PipeID pipe = currLight->m_isPoint ? PipeID_PosMesh : PipeID_DirQuad;
 #else
         PipeID pipe = currLight->m_isPoint ? PipeID_PosQuad : PipeID_DirQuad;
