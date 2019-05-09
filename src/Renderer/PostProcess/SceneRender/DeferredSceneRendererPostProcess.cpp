@@ -20,9 +20,8 @@ const unsigned int LightSubdiv = 12;
 const unsigned int HugeLightSubDiv = 32;
 
 //#define OPT_LIGHT_SCISSOR // output looks weird in renderdoc, but if we hack the fragment shader we can see the scissor is working
+#define OPT_LIGHT_STENCIL
 
-#ifdef OPT_LIGHT_STENCIL
-#else
 DirectX::XMFLOAT3 s_quadVertexBuffer[4] =
 {
     DirectX::XMFLOAT3(-1, -1, 0),
@@ -30,7 +29,11 @@ DirectX::XMFLOAT3 s_quadVertexBuffer[4] =
     DirectX::XMFLOAT3(1, -1, 0),
     DirectX::XMFLOAT3(1,  1, 0),
 };
-#endif
+
+// this means we draw the light stencil slightly too large, 
+// but hopefully accounts for the inaccuracies of a lower poly sphere.
+// the higher the value, the more redundant pixels we shade, but we lower our vertex shader hit
+const float LightRadiusMultiplier = 1.1f;
 
 DeferredSceneRenderPostProcess::DeferredSceneRenderPostProcess(const char* sceneName, DeviceRenderTargetFormat format, int downscale, const char* depthName, PassChain* passChain)
     : SceneRenderPostProcess(sceneName, format, downscale, depthName)
@@ -208,12 +211,14 @@ void DeferredSceneRenderPostProcess::Attach()
         {
             pipelineSetup.m_rasterization.m_cullMode = CullMode_Back; // cull back faces (ie. draw front faces)
             pipelineSetup.m_depthStencil.m_lightPass1 = true;
+            pipelineSetup.m_defaultBlend.WriteMask = 0;
             m_pipe[i][0] = device->CreatePipelineState(ResourceName("LightPipelinePass0"), pipelineSetup);
 
             pipelineSetup.m_rasterization.m_cullMode = CullMode_Front; // cull front faces (ie. draw back faces)
             pipelineSetup.m_depthStencil.m_lightPass1 = false;
             pipelineSetup.m_depthStencil.m_lightPass2 = true;
-            pipelineSetup.m_defaultBlend.WriteMask = 0;
+            pipelineSetup.m_defaultBlend.WriteMask = 0x0f;
+            pipelineSetup.m_defaultBlend.AdditiveBlend = true;
             m_pipe[i][1] = device->CreatePipelineState(ResourceName("LightPipelinePass1"), pipelineSetup);
         }
         else
@@ -292,7 +297,7 @@ void DeferredSceneRenderPostProcess::Render(Device* device, Material* material, 
     for (; currLight < tailLight; ++currLight)
     {
         // set position (clearly some confusion here ;P)
-        float scale = currLight->m_radius;
+        float scale = currLight->m_radius * LightRadiusMultiplier;
         DirectX::XMMATRIX sphereMatrix = DirectX::XMMatrixScaling(scale, scale, scale);
         sphereMatrix *= DirectX::XMMatrixTranslationFromVector(DirectX::XMLoadFloat3((const DirectX::XMFLOAT3*) & currLight->m_vector));
 

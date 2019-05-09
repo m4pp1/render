@@ -69,6 +69,9 @@ VulkanPipelineStateVariantData VulkanPipelineState::Create(
     const PipelineStateSetup& pipelineStateSetup,
     const PipelineStateVariant& variant)
 {
+    if (m_name.m_text == "LightPipelinePass0")
+        m_name.m_text = m_name.m_text;
+
     uint32_t numOutputs;
     VkRenderPass vkRenderPass = renderPass->Get(numOutputs);
 
@@ -301,7 +304,7 @@ void VulkanPipelineState::PopulateColorBlend(VkPipelineColorBlendStateCreateInfo
         VkPipelineColorBlendAttachmentState colorBlendAttachment = {};
         BlendStateSetup blend = perPassBlend.size() ? perPassBlend[i] : defaultBlend;
 
-        colorBlendAttachment.colorWriteMask = VK_COLOR_COMPONENT_R_BIT | VK_COLOR_COMPONENT_G_BIT | VK_COLOR_COMPONENT_B_BIT | VK_COLOR_COMPONENT_A_BIT;
+        colorBlendAttachment.colorWriteMask = /*VK_COLOR_COMPONENT_R_BIT | VK_COLOR_COMPONENT_G_BIT | VK_COLOR_COMPONENT_B_BIT | VK_COLOR_COMPONENT_A_BIT*/defaultBlend.WriteMask;
         colorBlendAttachment.blendEnable = blend.AlphaBlend || blend.AdditiveBlend;
 
         if (blend.AlphaBlend)
@@ -397,12 +400,12 @@ void VulkanPipelineState::PopulateDepthStencilState(VkPipelineDepthStencilStateC
         depthStencil.depthWriteEnable = VK_FALSE; // dsDesc.DepthWriteMask = D3D11_DEPTH_WRITE_MASK_ZERO;
         depthStencil.depthCompareOp = VK_COMPARE_OP_LESS_OR_EQUAL; // dsDesc.DepthFunc = D3D11_COMPARISON_LESS_EQUAL;
 
-        depthStencil.stencilTestEnable = VK_TRUE; // dsDesc.StencilEnable = TRUE;
-        depthStencil.front.compareMask = 0x80; // dsDesc.StencilReadMask = 0x80;  // set ref to 0x80
-        depthStencil.front.writeMask = 0x80; // dsDesc.StencilWriteMask = 0x40; // set for areas of the light volume that are not occluded by scene geometry
+        depthStencil.stencilTestEnable = VK_TRUE;               // dsDesc.StencilEnable = TRUE;
+        depthStencil.front.compareMask = 0x80;                  // dsDesc.StencilReadMask = 0x80;  // set ref to 0x80
+        depthStencil.front.writeMask = 0x40;                    // dsDesc.StencilWriteMask = 0x40; // set for areas of the light volume that are not occluded by scene geometry
         depthStencil.front.reference = 0x80 | 0x40;
-        depthStencil.front.compareOp = VK_COMPARE_OP_EQUAL; // dsDesc.FrontFace.StencilFunc = D3D11_COMPARISON_EQUAL; // in practice, this doesn't matter currently as depth will never be greater as undrawn pixel are D=1
-        depthStencil.front.passOp = VK_STENCIL_OP_KEEP; // dsDesc.FrontFace.StencilPassOp = D3D11_STENCIL_OP_KEEP;
+        depthStencil.front.compareOp = VK_COMPARE_OP_EQUAL;     // dsDesc.FrontFace.StencilFunc = D3D11_COMPARISON_EQUAL; // in practice, this doesn't matter currently as depth will never be greater as undrawn pixel are D=1
+        depthStencil.front.passOp = VK_STENCIL_OP_KEEP;         // dsDesc.FrontFace.StencilPassOp = D3D11_STENCIL_OP_KEEP;
         depthStencil.front.depthFailOp = VK_STENCIL_OP_REPLACE; // dsDesc.FrontFace.StencilDepthFailOp = D3D11_STENCIL_OP_REPLACE;
     }
 
