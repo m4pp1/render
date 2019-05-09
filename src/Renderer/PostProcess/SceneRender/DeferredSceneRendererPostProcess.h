@@ -34,13 +34,6 @@ private:
         Callback_Lighting,
     };
 
-    struct VertConstantBuffer
-    {
-        DirectX::XMMATRIX       m_matInvProjection;
-        DirectX::XMMATRIX       m_matProjection;
-    } m_lightVertCB;
-    PostProcess::UniformData m_lightVertUB;
-
     PipelineStateVariant m_mainPassPipelineStateVariant;
     PipelineStateVariant m_applyPassPipelineStateVariant;
 

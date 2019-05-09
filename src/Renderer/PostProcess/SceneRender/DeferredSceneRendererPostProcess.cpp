@@ -19,8 +19,6 @@
 const unsigned int LightSubdiv = 12;
 const unsigned int HugeLightSubDiv = 32;
 
-#define USE_LIGHT_UBO // we need this on dx for gProjection
-
 #ifdef OPT_LIGHT_SCISSOR
 #else
 DirectX::XMFLOAT3 s_quadVertexBuffer[4] =
@@ -56,8 +54,6 @@ DeferredSceneRenderPostProcess::DeferredSceneRenderPostProcess(const char* scene
 
     m_depthCopyName = std::string(m_depthName) + "-copy";
 
-    m_lightVertUB.Init(&m_lightVertCB, sizeof(m_lightVertCB));
-
     ShaderDefineVector genericDefines;
     AddShaderDefineToVector(genericDefines, "DEFERRED_LIGHTING", "1");
     AddShaderDefineToVector(genericDefines, "DEFERRED_LIGHTING_DEBUG_POS_BUFFER", "1"); // ideally would have only defined this if LIGHTING also defined, but too fidly, so code will need to ifdef both
@@ -74,12 +70,6 @@ DeferredSceneRenderPostProcess::DeferredSceneRenderPostProcess(const char* scene
 
 void DeferredSceneRenderPostProcess::Update(const DeferredSceneRenderPostProcess::TemplateData& templateData)
 {
-    if (m_camera) // guard: startup calls us before Configure() has been called
-    {
-        m_lightVertCB.m_matInvProjection = DirectX::XMMatrixTranspose(DirectX::XMMatrixInverse(NULL, m_camera->GetProjMatrix()));
-        m_lightVertCB.m_matProjection = DirectX::XMMatrixTranspose(m_camera->GetProjMatrix());
-        m_lightVertUB.m_dirty = true;
-    }
 }
 
 void DeferredSceneRenderPostProcess::GatherPassSetups(const TemplateData& templateData, std::vector<PassSetup>& passSetups)
@@ -119,7 +109,7 @@ void DeferredSceneRenderPostProcess::GatherPassSetups(const TemplateData& templa
         sprintf_s(posOutName, "%s-posout", GetName()); // DEFERRED_LIGHTING_DEBUG_POS_BUFFER (nb. which is set globally currently)
         passSetup.AddColourOutput(posOutName);
 
-        passSetup.SetVertShader("DeferredLightingVertex.hlsl", &m_lightVertUB);
+        passSetup.SetVertShader("DeferredLightingVertex.hlsl");
         passSetup.SetFragShader("DeferredLightingPixel.hlsl", nullptr, "LIGHTING,DIFFUSE_LIGHTING,SPECULAR_LIGHTING,AMBIENT_LIGHTING"); // cbLighting is set by default?
         // since we write all pixels, hopefully that'll mean we LoadOp_DontCare (check)
         passSetup.SetPipelineStateVariant(m_applyPassPipelineStateVariant);
@@ -220,9 +210,6 @@ void DeferredSceneRenderPostProcess::Attach()
     // but this is still definitely clunky
     MaterialSetup matSetup;
     matSetup.m_name = "lightMaterial";
-#ifdef USE_LIGHT_UBO
-    matSetup.AddConstantBuffer(Device::VertexConstantBufferID_PostProcess, ShaderType_Vert, &m_lightVertCB, sizeof(m_lightVertCB)); // i don't think we actually need this, but probably need a Material
-#endif
 
     {
         MaterialTextureSetup texSetup(0);
@@ -277,13 +264,6 @@ void DeferredSceneRenderPostProcess::Render(Device* device, Material* material, 
         Attach();
         m_attached = true;
     }
-
-    // fill lighting constant buffer with data we set in Update()
-#ifdef USE_LIGHT_UBO
-    void* lightCB = device->Map(m_lightMaterial, ShaderType_Vert, Device::VertexConstantBufferID_PostProcess);
-    memcpy(lightCB, &m_lightVertCB, sizeof(m_lightVertCB));
-    device->Unmap(m_lightMaterial, ShaderType_Vert, Device::VertexConstantBufferID_PostProcess);
-#endif
 
     // run through the lights
     const Light* currLight = &m_deferredLights[0];

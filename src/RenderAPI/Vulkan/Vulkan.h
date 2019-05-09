@@ -130,9 +130,8 @@ struct Vulkan
     // temp placement
     struct VertGlobalUniforms
     {
-        glm::mat4 view;
-        glm::mat4 proj;
-        glm::mat4 invView;
+        glm::mat4 view,    proj;
+        glm::mat4 invView, invProj;
     };
 
     // TODO: is there any point in trying to reflect LightData and LightingUniforms from the shader to generated headers? << dx11 portable?

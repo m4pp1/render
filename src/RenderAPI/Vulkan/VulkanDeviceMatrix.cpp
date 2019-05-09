@@ -50,10 +50,12 @@ void Device::SetCamera(Camera* camera)
     memcpy(&ubo.view, &XMMatrixTranspose(camera->GetViewMatrix()), sizeof(ubo.view));
     memcpy(&ubo.proj, &XMMatrixTranspose(camera->GetProjMatrix()), sizeof(ubo.proj));
     memcpy(&ubo.invView, &XMMatrixTranspose(DirectX::XMMatrixInverse(NULL, camera->GetViewMatrix())), sizeof(ubo.invView));
+    memcpy(&ubo.invProj, &XMMatrixTranspose(DirectX::XMMatrixInverse(NULL, camera->GetProjMatrix())), sizeof(ubo.invProj));
 #else
     memcpy(&ubo.view, &camera->GetViewMatrix(), sizeof(ubo.view));
     memcpy(&ubo.proj, &camera->GetProjMatrix(), sizeof(ubo.proj));
     memcpy(&ubo.invView, &DirectX::XMMatrixInverse(NULL, camera->GetViewMatrix()), sizeof(ubo.invView));
+    memcpy(&ubo.invProj, &DirectX::XMMatrixInverse(NULL, camera->GetProjMatrix()), sizeof(ubo.invProj));
 #endif
 
     gVulkan.m_vertGlobalUniformChain.Update(&gVulkan.m_logicalDevice, gVulkan.m_tempCommandBuffer, ubo);

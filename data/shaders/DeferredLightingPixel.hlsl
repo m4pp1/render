@@ -1,15 +1,6 @@
 #include "Lighting.hlsl"
 #include "VulkanBindings.hlsl"
 #include "VulkanSemantics.hlsl"
-#include "PushConstants.hlsl"   // necessary?
-
-//--------------------------------------------------------------------------------------
-// Globals
-//--------------------------------------------------------------------------------------
-/*LEGACY? cbuffer cbPerFrame : register(b0)
-{
-    float4x4    g_matInvProjection      : packoffset(c0);
-};*/
 
 //--------------------------------------------------------------------------------------
 // Textures and Samplers

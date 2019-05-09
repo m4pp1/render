@@ -362,6 +362,8 @@ private:
     // see cbPerFrame in SimpleVertex.hlsl
     struct PerFrameVertexConstantBuffer
     {
+        DirectX::XMMATRIX   m_view,    m_proj;
+        DirectX::XMMATRIX   m_invView, m_invProj;
     };
 
     // see cbPerFrame in SimplePixel.hlsl

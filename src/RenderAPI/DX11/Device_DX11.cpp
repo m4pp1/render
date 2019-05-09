@@ -1470,6 +1470,13 @@ void Device::SetPerViewConstants()
 
     {
         ConstantBufferMapHelper<PerFrameVertexConstantBuffer> vertex(this, m_perFrameVertexConstantBuffer);
+        PerFrameVertexConstantBuffer* cb = vertex.GetData();
+
+        cb->m_view = DirectX::XMMatrixTranspose(camera->GetViewMatrix());
+        cb->m_proj = DirectX::XMMatrixTranspose(camera->GetProjMatrix());
+
+        cb->m_invView = DirectX::XMMatrixTranspose(DirectX::XMMatrixInverse(NULL, camera->GetViewMatrix()));
+        cb->m_invProj = DirectX::XMMatrixTranspose(DirectX::XMMatrixInverse(NULL, camera->GetProjMatrix()));
     }
     SetVertexConstantBuffer(VertexConstantBufferID_PerFrame, m_perFrameVertexConstantBuffer);
 

@@ -1,5 +1,15 @@
 // common *vertex* shader bits
 #include "PushConstants.hlsl"
+#include "VulkanBindings.hlsl"
+
+//--------------------------------------------------------------------------------------
+// Platform neutral, per-view matrices
+//--------------------------------------------------------------------------------------
+VK_BINDING(GlobalDescriptorSetBinding_VertGlobalUniforms, DescriptorSet_Global) cbuffer cbPerView : register(b0)
+{
+    float4x4 g_mView,    g_mProj;
+    float4x4 g_mInvView, g_mInvProj;
+};
 
 //--------------------------------------------------------------------------------------
 // Platform variations to fill MatrixData (move into other files?)
@@ -26,15 +36,6 @@ struct MatrixData
         PerObjectData gObjectData[256];
     };
 
-    // binding,set
-    // set 0 is the Global set (ie. GlobalDescriptorSetBinding_VertGlobalUniforms, DescriptorSet_Global)
-    [[vk::binding(GlobalDescriptorSetBinding_VertGlobalUniforms, DescriptorSet_Global)]] cbuffer ubo
-    {
-        float4x4 view;
-        float4x4 proj;
-        float4x4 g_mInvView;
-    };
-
     void FillMatrixData(inout MatrixData matrixData)
     {
         PerObjectData data = gObjectData[gObjectIndex];
@@ -44,12 +45,6 @@ struct MatrixData
         matrixData.modelViewProj = data.modelViewProj;
     }
 #else
-    // tbh hoping some of this these structures can become shared
-    cbuffer cbPerFrame : register(b0)
-    {
-        // unused
-    };
-
     cbuffer cbPerObjectGeneric : register(b1)
     {
         matrix        mWorldViewProjection    : packoffset(c0);
