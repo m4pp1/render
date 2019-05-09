@@ -46,29 +46,43 @@ private:
     Light m_deferredLights[MaxDeferredLights];
     size_t m_numDeferredLights;
 
-    // pipelines
-#ifdef OPT_LIGHT_SCISSOR
-    static constexpr size_t NumLightPass = 2;
-    PipelineState* m_lightPipeline[NumLightPass];
-#else
-    PipelineState* m_lightPipeline;
-#endif
-
-    //
-    Material* m_lightMaterial;
-
     // vertex buffers
-    enum SphereID
+    enum VBID
     {
-        SphereID_Regular,
-        SphereID_Huge,
+        VBID_Quad,
+        VBID_Regular,
+        VBID_Huge,
         
-        num_SphereID
+        num_VBID
     };
-    struct Sphere
+    struct VB
     {
         size_t          m_numVertices;
         VertexBuffer*   m_vertexBuffer;
-    } m_sphere[num_SphereID];
-    LightingConfig  m_lightingConfig; // should not be global
+    } m_VB[num_VBID];
+
+    // lighting configs
+    enum LightingConfigID
+    {
+        LightingConfigID_Dir,
+        LightingConfigID_Pos,
+
+        num_LightingConfigID
+    };
+    LightingConfig  m_lightingConfig[num_LightingConfigID];
+
+    // pipelines
+    static constexpr size_t MaxLightPass = 2;
+    enum PipeID
+    {
+        PipeID_PosQuad,
+        PipeID_PosMesh,
+        PipeID_DirQuad,
+
+        num_PipeID
+    };
+    PipelineState* m_pipe[num_PipeID][MaxLightPass];
+
+    //
+    Material* m_lightMaterial;
 };

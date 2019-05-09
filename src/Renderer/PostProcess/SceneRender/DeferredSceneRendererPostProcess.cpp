@@ -66,6 +66,9 @@ DeferredSceneRenderPostProcess::DeferredSceneRenderPostProcess(const char* scene
 
     m_applyPassPipelineStateVariant.m_additionalFragDefines = genericDefines;
     m_applyPassPipelineStateVariant.RebuildHash();
+
+    m_lightingConfig[LightingConfigID_Dir].AddDirLight();
+    m_lightingConfig[LightingConfigID_Pos].AddPointLight();
 }
 
 void DeferredSceneRenderPostProcess::Update(const DeferredSceneRenderPostProcess::TemplateData& templateData)
@@ -139,75 +142,91 @@ void DeferredSceneRenderPostProcess::Attach()
 {
     Device* device = Device::Get();
 
-    // TODO: very placeholder
-    m_lightingConfig.AddPointLight();
-
     // shaders
-    ShaderCodeSetup vertSetup(ShaderType_Vert, "DeferredLightingVertex.hlsl");
-    ShaderCodeSetup fragSetup(ShaderType_Frag, "DeferredLightingPixel.hlsl");
+    std::shared_ptr<ShaderCode> vertShaderCode[num_PipeID];
+    std::shared_ptr<ShaderCode> fragShaderCode[num_PipeID];
 
-#ifdef OPT_LIGHT_SCISSOR
-    vertSetup.AddCommaDelimitedDefinesString("WORLD_SPACE");
-    fragSetup.AddCommaDelimitedDefinesString("WORLD_SPACE");
-#endif
+    for (int i = 0; i < num_PipeID; ++i)
+    {
+        ShaderCodeSetup vertSetup(ShaderType_Vert, "DeferredLightingVertex.hlsl");
+        ShaderCodeSetup fragSetup(ShaderType_Frag, "DeferredLightingPixel.hlsl");
+        LightingConfigID lightingConfigID = (i == PipeID_DirQuad) ? LightingConfigID_Dir : LightingConfigID_Pos;
 
-    fragSetup.AddCommaDelimitedDefinesString("DEFERRED_LIGHTING");
+        if (i == PipeID_PosMesh)
+        {
+            vertSetup.AddCommaDelimitedDefinesString("WORLD_SPACE");
+            fragSetup.AddCommaDelimitedDefinesString("WORLD_SPACE");
+        }
 
-    fragSetup.AddCommaDelimitedDefinesString("LIGHTING,DIFFUSE_LIGHTING,SPECULAR_LIGHTING,AMBIENT_LIGHTING");
+        fragSetup.AddCommaDelimitedDefinesString("DEFERRED_LIGHTING");
+        fragSetup.AddCommaDelimitedDefinesString("LIGHTING,DIFFUSE_LIGHTING,SPECULAR_LIGHTING,AMBIENT_LIGHTING");
 
-    std::shared_ptr<ShaderCode> vertShaderCode = std::unique_ptr<ShaderCode>(device->Compile(vertSetup, &m_lightingConfig));
-    std::shared_ptr<ShaderCode> fragShaderCode = std::unique_ptr<ShaderCode>(device->Compile(fragSetup, &m_lightingConfig));
+        vertShaderCode[i] = std::unique_ptr<ShaderCode>(device->Compile(vertSetup, &m_lightingConfig[lightingConfigID]));
+        fragShaderCode[i] = std::unique_ptr<ShaderCode>(device->Compile(fragSetup, &m_lightingConfig[lightingConfigID]));
+    }
 
     // layout
     VertexLayoutSetup layoutSetup;
     layoutSetup.Add(VertexLayoutSetup::Semantic_Position, 0, VertexLayoutSetup::Format_Float3);
 
-    std::shared_ptr<VertexLayout> layout = std::shared_ptr<VertexLayout>(device->CreateLayout(layoutSetup, vertShaderCode.get()));
+    std::shared_ptr<VertexLayout> layout = std::shared_ptr<VertexLayout>(device->CreateLayout(layoutSetup, vertShaderCode[0].get()));
     assert(layout->GetStructSize() == sizeof(DirectX::XMFLOAT3));
 
     // vertex buffers
-    for (size_t i = 0; i < num_SphereID; ++i)
+    for (size_t i = 0; i < num_VBID; ++i)
     {
-        Sphere& sphere = m_sphere[i];
+        VB& vb = m_VB[i];
 
-#ifdef OPT_LIGHT_SCISSOR
-        int subdiv = (i == SphereID_Huge) ? HugeLightSubDiv : LightSubdiv;
-        size_t numBytesPerVertex;
-        float* vertices = UnitSphere::CreateSphereVertices(subdiv, subdiv, false, sphere.m_numVertices, false, numBytesPerVertex);
+        switch ((VBID)i)
+        {
+        case VBID_Quad:
+            vb.m_numVertices = ARRAY_SIZE(s_quadVertexBuffer);
+            vb.m_vertexBuffer = device->CreateVertexBuffer(ResourceName("lightVB"), s_quadVertexBuffer, sizeof(DirectX::XMFLOAT3), ARRAY_SIZE(s_quadVertexBuffer), layout.get(), false);
+            break;
+        case VBID_Regular:
+        case VBID_Huge:
+            {
+                int subdiv = (i == VBID_Huge) ? HugeLightSubDiv : LightSubdiv;
+                size_t numBytesPerVertex;
+                float* vertices = UnitSphere::CreateSphereVertices(subdiv, subdiv, false, vb.m_numVertices, false, numBytesPerVertex);
 
-        sphere.m_vertexBuffer = device->CreateVertexBuffer(ResourceName("lightVB"), vertices, (UINT)numBytesPerVertex, (UINT)sphere.m_numVertices, layout.get(), false);
+                vb.m_vertexBuffer = device->CreateVertexBuffer(ResourceName("lightVB"), vertices, (UINT)numBytesPerVertex, (UINT)vb.m_numVertices, layout.get(), false);
 
-        delete[] vertices;
-#else
-        sphere.m_numVertices = ARRAY_SIZE(s_quadVertexBuffer);
-        sphere.m_vertexBuffer = device->CreateVertexBuffer(ResourceName("lightVB"), s_quadVertexBuffer, sizeof(DirectX::XMFLOAT3), ARRAY_SIZE(s_quadVertexBuffer), layout.get(), false);
-#endif
+                delete[] vertices;
+            }
+        }
     }
 
     // pipelines
-    PipelineStateSetup pipelineSetup(vertShaderCode, fragShaderCode, layout, DeviceTopology_TriStrip);
+    for (int i = 0; i < num_PipeID; ++i)
+    {
+        PipelineStateSetup pipelineSetup(vertShaderCode[i], fragShaderCode[i], layout, DeviceTopology_TriStrip);
 
-#ifdef OPT_LIGHT_SCISSOR
-    pipelineSetup.m_rasterization.m_cullMode = CullMode_Back; // cull back faces (ie. draw front faces)
-    pipelineSetup.m_depthStencil.m_lightPass1 = true;
-    m_lightPipeline[0] = device->CreatePipelineState(ResourceName("LightPipeline0"), pipelineSetup);
+        if (i == PipeID_PosMesh)
+        {
+            pipelineSetup.m_rasterization.m_cullMode = CullMode_Back; // cull back faces (ie. draw front faces)
+            pipelineSetup.m_depthStencil.m_lightPass1 = true;
+            m_pipe[i][0] = device->CreatePipelineState(ResourceName("LightPipelinePass0"), pipelineSetup);
 
-    pipelineSetup.m_rasterization.m_cullMode = CullMode_Front; // cull front faces (ie. draw back faces)
-    pipelineSetup.m_depthStencil.m_lightPass1 = false;
-    pipelineSetup.m_depthStencil.m_lightPass2 = true;
-    pipelineSetup.m_defaultBlend.WriteMask = 0;
-    m_lightPipeline[1] = device->CreatePipelineState(ResourceName("LightPipeline1"), pipelineSetup);
-#else
-    pipelineSetup.m_defaultBlend.AdditiveBlend = true;
-    pipelineSetup.m_depthStencil.m_depthWrite = false;
-    pipelineSetup.m_depthStencil.m_stencilTest = true;
-    m_lightPipeline = device->CreatePipelineState(ResourceName("LightPipeline"), pipelineSetup);
-#endif
+            pipelineSetup.m_rasterization.m_cullMode = CullMode_Front; // cull front faces (ie. draw back faces)
+            pipelineSetup.m_depthStencil.m_lightPass1 = false;
+            pipelineSetup.m_depthStencil.m_lightPass2 = true;
+            pipelineSetup.m_defaultBlend.WriteMask = 0;
+            m_pipe[i][1] = device->CreatePipelineState(ResourceName("LightPipelinePass1"), pipelineSetup);
+        }
+        else
+        {
+            pipelineSetup.m_defaultBlend.AdditiveBlend = true;
+            pipelineSetup.m_depthStencil.m_depthWrite = false;
+            pipelineSetup.m_depthStencil.m_stencilTest = true;
+            m_pipe[i][0] = device->CreatePipelineState(ResourceName("LightPipelineQuad"), pipelineSetup);
+        }
+    }
 
     // material
     // note: although we can get all these, we're playing a bit dangerous re: transitioning
     // it should be ok in this case as we've set them as inputs
-    // but this is still definitely clunky
+    // but this is still definitely clunky << tbh, we could probably even pass the Material through
     MaterialSetup matSetup;
     matSetup.m_name = "lightMaterial";
 
@@ -278,36 +297,46 @@ void DeferredSceneRenderPostProcess::Render(Device* device, Material* material, 
         ObjectRenderData objectRenderData(sphereMatrix);
         device->SetObjectRenderData(objectRenderData);
 
+        // lighting config
+        const LightingConfig& lightingConfig = m_lightingConfig[currLight->m_isPoint ? LightingConfigID_Pos : LightingConfigID_Dir];
+
         bool useScissor = false;
-        device->SetGlobalLights(DirectX::XMFLOAT3(0, 0, 0), currLight, 1, /*&m_pixelShaderLightingConfig[shader]*/&m_lightingConfig, useScissor);
+        device->SetGlobalLights(DirectX::XMFLOAT3(0, 0, 0), currLight, 1, &lightingConfig, useScissor);
 
         // set vb (clearly, if we sort by type, we can reduce these calls)
         assert(currLight->m_isPoint);
-        SphereID sphereID;
-        if (currLight->m_radius < 500.0f)
-            sphereID = SphereID_Regular;
-        else
-            sphereID = SphereID_Huge;
-
-        Sphere& sphere = m_sphere[sphereID];
-        device->SetVertexBuffer(sphere.m_vertexBuffer); // nb. no index buffer required
+#ifdef OPT_LIGHT_SCISSOR
+        const VB& vb = m_VB[(currLight->m_radius < 500.0f) ? VBID_Regular : VBID_Huge];
+#else
+        const VB& vb = m_VB[VBID_Quad];
+#endif
+        device->SetVertexBuffer(vb.m_vertexBuffer); // nb. no index buffer required
 
         // passes
 #ifdef OPT_LIGHT_SCISSOR
-        for (size_t pass = 0; pass < NumLightPass; ++pass)
-        {
-            device->SetPipelineState(m_lightPipeline[pass]);
-
-            // TODO: set the light matrix (complicated, due to buffer reuse. ideally we should use pushconstants instead)
-
-            device->Draw((UINT)m_numVertices, 0);
-
-        }
+        PipeID pipe = currLight->m_isPoint ? PipeID_PosMesh : PipeID_DirQuad;
 #else
-        device->SetPipelineState(m_lightPipeline);
-        device->SetMaterial(m_lightMaterial);
-
-        device->Draw((UINT)sphere.m_numVertices, 0);
+        PipeID pipe = currLight->m_isPoint ? PipeID_PosQuad : PipeID_DirQuad;
 #endif
+
+        if (pipe == PipeID_PosMesh)
+        {
+            for (size_t pass = 0; pass < MaxLightPass; ++pass)
+            {
+                device->SetPipelineState(m_pipe[pipe][pass]);
+                device->SetMaterial(m_lightMaterial);
+
+                // TODO: set the light matrix (complicated, due to buffer reuse. ideally we should use pushconstants instead)
+
+                device->Draw((UINT)vb.m_numVertices, 0);
+            }
+        }
+        else
+        {
+            device->SetPipelineState(m_pipe[pipe][0]);
+            device->SetMaterial(m_lightMaterial);
+
+            device->Draw((UINT)vb.m_numVertices, 0);
+        }
     }
 }
