@@ -7,6 +7,7 @@
 #include "RenderAPI/Base/Texture/TextureSetup.h"
 #include "RenderAPI/Base/Texture/Texture.h"
 #include "RenderAPI/Base/State/BlendState.h"
+#include "RenderAPI/Base/State/PipelineState.h"
 #include "RenderAPI/Core/DebugUtil/Locators.h"
 #include "RenderAPI/Core/DebugUtil/Text.h"
 #include "RenderAPI/Core/DebugUtil/Line.h"
@@ -31,6 +32,7 @@
 #include "System/FileSystem.h"
 
 Device* Device::sm_device = NULL;
+PipelineStateVariantStack gGlobalPipelineVariantStack; // clunky dependency workaround
 
 float Device::s_clearColour[4] = { 0, 0.2f, 0.4f, 1.0f };
 
@@ -49,6 +51,16 @@ void Device::DoneCommon()
     Resources::Done();
     delete m_textureManager;
     delete m_materialManager;
+}
+
+void Device::PushPipelineStateVariant(const PipelineStateVariant& variant)
+{
+    gGlobalPipelineVariantStack.Push(variant);
+}
+
+void Device::PopPipelineStateVariant()
+{
+    gGlobalPipelineVariantStack.Pop();
 }
 
 ScopedDebugEvent::ScopedDebugEvent(class Device* device, const char* text)

@@ -60,7 +60,7 @@
 
 const bool DeviceDebug_ReportLeaks = 1;
 
-PipelineStateVariantStack gGlobalPipelineVariantStack; // clunky dependency workaround
+extern PipelineStateVariantStack gGlobalPipelineVariantStack;
 
 DXGI_FORMAT SRGBiseFormat(DXGI_FORMAT format)
 {
@@ -987,16 +987,6 @@ DepthStencilState* Device::CreateDepthStencilState(const ResourceName& debugName
 PipelineState* Device::CreatePipelineState(const ResourceName& resourceName, const PipelineStateSetup& setup)
 {
     return new DX11PipelineState(this, resourceName, setup);
-}
-
-void Device::PushPipelineStateVariant(const PipelineStateVariant& variant)
-{
-    gGlobalPipelineVariantStack.Push(variant);
-}
-
-void Device::PopPipelineStateVariant()
-{
-    gGlobalPipelineVariantStack.Pop();
 }
 
 void Device::SetPipelineState(PipelineState* pipelineState)
