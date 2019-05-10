@@ -436,9 +436,9 @@ void PassChain::PostProcessAndEnd(Device* device)
         if (currPostProcess != pass->m_postProcess)
         {
             if (currPostProcess)
-                device->PopDebugEvent();
+                End(device, currPostProcess);
 
-            device->PushDebugEvent(nextPostProcess->GetName());
+            Begin(device, nextPostProcess);
             currPostProcess = nextPostProcess;
         }
 
@@ -448,8 +448,20 @@ void PassChain::PostProcessAndEnd(Device* device)
     }
 
     if (currPostProcess)
-        device->PopDebugEvent();
+        End(device, currPostProcess);
 
+    device->PopDebugEvent();
+}
+
+void PassChain::Begin(Device* device, PostProcess* postProc)
+{
+    device->PushDebugEvent(postProc->GetName());
+    postProc->Begin(device);
+}
+
+void PassChain::End(Device* device, PostProcess* postProc)
+{
+    postProc->End(device);
     device->PopDebugEvent();
 }
 

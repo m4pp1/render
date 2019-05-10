@@ -17,12 +17,13 @@ public:
     void SetDeferredLights(const Light* lights, const size_t numLights);
 
 protected:
-    void Update(const TemplateData& templateData);
     void GatherPassSetups(const TemplateData& templateData, std::vector<PassSetup>& passSetups);
     void Render(Device* device, Material* material, const int callbackID);
 
 private:
+    void SetupGenericOutputPass(PassSetup& passSetup) const;
     void Attach();
+    void RenderLights(Device* device);
 
     std::string m_diffuseName, m_normalName, m_specularName, m_positionName;
     std::string m_depthCopyName;
@@ -30,10 +31,13 @@ private:
 
     enum CallbackID
     {
-        Callback_MainScene,
+        Callback_SkyBox,
+        Callback_Opaque,
         Callback_Lighting,
+        Callback_Transparent,
     };
 
+    PipelineStateVariant m_stencilWritePipelineStateVariant;
     PipelineStateVariant m_mainPassPipelineStateVariant;
     PipelineStateVariant m_applyPassPipelineStateVariant;
 

@@ -20,7 +20,7 @@ public:
     static void Water_GetVars(DirectX::XMMATRIX& landscapeMatrix, Camera** cameraPtr, Texture** reflectionTexture);
     static int RenderTargetFormat; // DeviceRenderTargetFormat
 
-    virtual void Render(Device* device, Camera* defaultCamera, Scene& scene, const ViewLighting& viewLighting);
+    virtual void RenderBegin(Device* device, Scene& scene, Camera* camera, const ViewLighting* viewLighting);
 
 private:
     //RenderPass* m_renderPass;

@@ -43,6 +43,9 @@ private:
     void        Attach_CreateRenderTargets(Device* device);
     void        Attach_CreateRenderPasses(Device* device);
 
+    void        Begin(Device* device, PostProcess* postProc);
+    void        End(Device* device, PostProcess* postProc);
+
     // static data
     static std::vector<PassChain*>  s_allPassChains;
 

@@ -1,6 +1,8 @@
 #pragma once
 #include "stdafx.h"
 #include "Renderer/PostProcess/SceneRender/BaseSceneRendererPostProcess.h"
+#include "Renderer/Scene/SceneRenderPass.h"
+#include "RenderAPI/Device.h"
 
 class ForwardSceneRenderPostProcess : public SceneRenderPostProcess
 {
@@ -8,6 +10,16 @@ public:
     ForwardSceneRenderPostProcess(const char* sceneName, DeviceRenderTargetFormat format, int downscale, const char* depthName)
         : SceneRenderPostProcess(sceneName, format, downscale, depthName)
     {
+    }
+
+    void Render(Device* device, Material* material, const int callbackID)
+    {
+        for (int pass = 0; pass < num_SceneRenderPass; ++pass)
+        {
+            ScopedDebugEvent scope(device, GetSceneRenderPassName((SceneRenderPass)pass));
+
+            m_scene->RenderPass(device, (SceneRenderPass)pass);
+        }
     }
 
 protected:

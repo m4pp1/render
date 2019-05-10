@@ -1,6 +1,7 @@
 #pragma once
 #include "stdafx.h"
 #include "RenderAPI/Core/PostProcess/PostProcess.h"
+#include "Renderer/Scene/Scene.h"
 #include "Renderer/View/View.h"
 
 class ViewLighting;
@@ -29,10 +30,14 @@ public:
         m_viewLighting = viewLighting;
     }
 
-protected:
-    void Render(Device* device, Material* material, const int callbackID)
+    void Begin(Device* device)
     {
-        m_view->Render(device, m_camera, *m_scene, *m_viewLighting);
+        m_view->RenderBegin(device, *m_scene, m_camera, m_viewLighting);
+    }
+
+    void End(Device* device)
+    {
+        m_view->RenderEnd(device, *m_scene);
     }
 
 protected:

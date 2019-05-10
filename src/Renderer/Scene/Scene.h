@@ -20,7 +20,10 @@ public:
     void RemoveObject(SceneObject* object);
 
     void Update(float dt);
-    void Render(Device* device);
+
+    void RenderBegin(Device* device);
+    void RenderPass(Device* device, const SceneRenderPass sceneRenderPass) const;
+    void RenderEnd(Device* device);
 
     Bounds CalcBounds() const;
 
@@ -28,7 +31,6 @@ public:
 
 private:
     void SetSceneLights(Device* device);
-    void RenderPass(Device* device, const SceneRenderPass sceneRenderPass) const;
 
     SceneObject* m_root;
 

@@ -2,28 +2,26 @@
 #include "Renderer/View/View.h"
 #include "Renderer/View/ViewLighting.h"
 #include "Renderer/Scene/Scene.h"
-#include "RenderAPI/Core/Camera/Frustum.h"
 #include "RenderAPI/Device.h"
 
-void View::Render(Device* device, Camera* camera, Scene& scene, const ViewLighting& viewLighting)
+void View::RenderBegin(Device* device, Scene& scene, Camera* camera, const ViewLighting* viewLighting)
 {
-    InternalRender(device, camera, scene, viewLighting, NULL);
-}
-
-void View::InternalRender(Device* device, Camera* camera, Scene& scene, const ViewLighting& viewLighting, Device::ViewVars* viewVars)
-{
-    if (m_name)
-        device->PushDebugEvent(m_name);
-
-    device->BeginView(viewVars);
+    device->BeginView(&m_viewVars);
     device->SetCamera(camera);
     device->SetPerViewConstants();
-    viewLighting.SetOnDevice(device);
+    viewLighting->SetOnDevice(device);
 
-    scene.Render(device);
+    scene.RenderBegin(device);
+}
 
-	device->EndView();
+void View::RenderPass(Device* device, Scene& scene, SceneRenderPass sceneRenderPass)
+{
+    scene.RenderPass(device, sceneRenderPass);
+}
 
-    if (m_name)
-        device->PopDebugEvent();
+void View::RenderEnd(Device* device, Scene& scene)
+{
+    scene.RenderEnd(device);
+
+    device->EndView();
 }

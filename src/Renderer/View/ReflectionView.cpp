@@ -31,6 +31,8 @@ ReflectionView::ReflectionView(Device* device, const LightingConfig& lightingCon
 {
     g_ReflectionView = this;
 
+    m_viewVars.m_isClippingPass = true;
+
     // setup camera
     m_camera = new Camera();
     // clunky copy
@@ -130,7 +132,12 @@ void ReflectionView::Water_GetVars(DirectX::XMMATRIX& landscapeMatrix, Camera** 
         *reflectionTexture = g_ReflectionView->m_blurRenderTarget;
 }
 
-void ReflectionView::Render(Device* device, Camera* defaultCamera, Scene& scene, const ViewLighting& viewLighting)
+void ReflectionView::RenderBegin(Device* device, Scene& scene, Camera* camera, const ViewLighting* viewLighting)
+{
+    View::RenderBegin(device, scene, m_camera, viewLighting); // override camera
+}
+
+/*void ReflectionView::Render(Device* device, Camera* defaultCamera, Scene& scene, ScenePassCallback* callback, const ViewLighting& viewLighting)
 {
     ScopedDebugEvent scope(device, "ReflectionView"); // preferable to calling SetName(), which would mean the 'AA' isn't wrapped
 
@@ -143,11 +150,10 @@ void ReflectionView::Render(Device* device, Camera* defaultCamera, Scene& scene,
     viewVars.m_renderTargetTexture = m_renderTarget;
     viewVars.m_depthStencilTexture = m_depthStencil;
 
-    View::InternalRender(device, m_camera, scene, viewLighting, &viewVars);
+    View::InternalRender(device, m_camera, scene, callback, viewLighting, &viewVars);
 
     if (!ReflectionDownscale && ReflectionBlur)
         m_antiAlias->Render(device, m_renderTarget, m_blurRenderTarget);
 
     //device->EndPass(m_renderPass);
-}
-
+}*/

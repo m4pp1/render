@@ -5,7 +5,6 @@
 #include "Renderer/Scene/Renderer/SceneRenderer.h"
 #include "RenderAPI/Device.h"
 #include "RenderAPI/Base/Buffer/VertexBuffer.h"
-#include "RenderAPI/Base/State/PipelineState.h"
 #include "RenderAPI/Core/Manager/TextureManager.h"
 #include "RenderAPI/Core/DebugUtil/Text.h"
 #include "System/Log.h"
@@ -39,7 +38,7 @@ void Scene::Update(float dt)
     m_root->UpdateRecursive(this, dt);
 }
 
-void Scene::Render(Device* device)
+void Scene::RenderBegin(Device* device)
 {
     // this should probably not be here
     float dt = 0;
@@ -57,36 +56,21 @@ void Scene::Render(Device* device)
     // build culling object (ultimately could be octree etc)
     Camera* camera = device->GetCamera();
     m_sceneRenderer->Init(camera, m_root);
-
-    // skybox
-    RenderPass(device, SceneRenderPass_SkyBox);
-
-    // main pass render
-    {
-        PipelineStateVariant stencilWriteVariant;
-        stencilWriteVariant.m_setStencilWrite = true;
-
-        device->PushPipelineStateVariant(stencilWriteVariant); // TODO: possibly we only want this around deferred passes?
-        RenderPass(device, SceneRenderPass_Opaque);
-        device->PopPipelineStateVariant();
-    }
-
-    // light to target
-    device->ApplyDeferredLighting();
-
-    // transparent render
-    RenderPass(device, SceneRenderPass_Transparent);
 }
 
 void Scene::RenderPass(Device* device, const SceneRenderPass sceneRenderPass) const
 {
-    ScopedDebugEvent scope(device, GetSceneRenderPassName(sceneRenderPass));
+    //ScopedDebugEvent scope(device, GetSceneRenderPassName(sceneRenderPass));
 
     device->BeginScenePass(sceneRenderPass);
 
     m_sceneRenderer->RenderPass(device, sceneRenderPass);
 
     device->EndScenePass();
+}
+
+void Scene::RenderEnd(Device* device)
+{
 }
 
 void Scene::AddObject(SceneObject* object)

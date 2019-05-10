@@ -71,6 +71,7 @@ DeferredSceneRenderPostProcess::DeferredSceneRenderPostProcess(const char* scene
     AddShaderDefineToVector(genericDefines, "DEFERRED_LIGHTING_FLOAT_NORMALS", "1");
     #endif
 
+    m_stencilWritePipelineStateVariant.m_setStencilWrite = true;
     m_mainPassPipelineStateVariant.m_additionalFragDefines = genericDefines;
     m_applyPassPipelineStateVariant.m_additionalFragDefines = genericDefines;
 
@@ -78,8 +79,14 @@ DeferredSceneRenderPostProcess::DeferredSceneRenderPostProcess(const char* scene
     m_lightingConfig[LightingConfigID_Pos].AddPointLight();
 }
 
-void DeferredSceneRenderPostProcess::Update(const DeferredSceneRenderPostProcess::TemplateData& templateData)
+void DeferredSceneRenderPostProcess::SetupGenericOutputPass(PassSetup& passSetup) const
 {
+    passSetup.AddColourOutput(m_diffuseName.c_str());
+    passSetup.AddColourOutput(m_specularName.c_str());
+    passSetup.AddColourOutput(m_normalName.c_str());
+    passSetup.AddColourOutput(m_positionName.c_str());
+    passSetup.AddDepthOutput(m_depthName);
+    passSetup.ReduceSize(m_downscale);
 }
 
 void DeferredSceneRenderPostProcess::GatherPassSetups(const TemplateData& templateData, std::vector<PassSetup>& passSetups)
@@ -87,19 +94,23 @@ void DeferredSceneRenderPostProcess::GatherPassSetups(const TemplateData& templa
     char passName[256];
 
     {
-        sprintf_s(passName, "%s-main", GetName());
+        sprintf_s(passName, "%s-skybox", GetName());
 
         PassSetup passSetup(templateData, passName);
-        passSetup.AddColourOutput(m_diffuseName.c_str());
-        passSetup.AddColourOutput(m_specularName.c_str());
-        passSetup.AddColourOutput(m_normalName.c_str());
-        passSetup.AddColourOutput(m_positionName.c_str());
-        passSetup.AddDepthOutput(m_depthName);
-        passSetup.SetRenderCallback(Callback_MainScene);
-        passSetup.SetPipelineStateVariant(m_mainPassPipelineStateVariant);
+        SetupGenericOutputPass(passSetup);
+        passSetup.SetRenderCallback(Callback_SkyBox);
         passSetup.SetIsMainPass(); // indicates we need LoadOp_Load and no shader/ubos created, not to be confused with PassChain::m_isMainPass which is legacy
-        passSetup.SetDoesNotWriteAllPixels(); // unless we have a working skybox, can't guarantee we write all pixels
-        passSetup.ReduceSize(m_downscale);
+        passSetup.SetDoesNotWriteAllPixels(); // TODO: this should write all pixels, even if it's just due to clear
+        passSetups.push_back(passSetup);
+    }
+
+    {
+        sprintf_s(passName, "%s-opqaue", GetName());
+
+        PassSetup passSetup(templateData, passName);
+        SetupGenericOutputPass(passSetup);
+        passSetup.SetRenderCallback(Callback_Opaque);
+        passSetup.SetDoesNotWriteAllPixels();
         passSetups.push_back(passSetup);
     }
 
@@ -122,7 +133,7 @@ void DeferredSceneRenderPostProcess::GatherPassSetups(const TemplateData& templa
         passSetup.SetVertShader("DeferredLightingVertex.hlsl");
         passSetup.SetFragShader("DeferredLightingPixel.hlsl", nullptr, "LIGHTING,DIFFUSE_LIGHTING,SPECULAR_LIGHTING,AMBIENT_LIGHTING"); // cbLighting is set by default?
         // since we write all pixels, hopefully that'll mean we LoadOp_DontCare (check)
-        passSetup.SetPipelineStateVariant(m_applyPassPipelineStateVariant);
+        passSetup.SetPipelineStateVariant(m_applyPassPipelineStateVariant); // we *could* do this manually
         passSetups.push_back(passSetup);
     }
 
@@ -141,6 +152,16 @@ void DeferredSceneRenderPostProcess::GatherPassSetups(const TemplateData& templa
 
         passSetup.SetRenderCallback(Callback_Lighting);
         passSetup.SetIsResult();
+        passSetups.push_back(passSetup);
+    }
+
+    {
+        sprintf_s(passName, "%s-transparent", GetName());
+
+        PassSetup passSetup(templateData, passName);
+        SetupGenericOutputPass(passSetup);
+        passSetup.SetRenderCallback(Callback_Transparent);
+        passSetup.SetDoesNotWriteAllPixels(); // unless we have a working skybox, can't guarantee we write all pixels
         passSetups.push_back(passSetup);
     }
 }
@@ -283,9 +304,34 @@ void DeferredSceneRenderPostProcess::SetDeferredLights(const Light* lights, cons
 
 void DeferredSceneRenderPostProcess::Render(Device* device, Material* material, const int callbackID)
 {
-    if (callbackID == Callback_MainScene)
-        return SceneRenderPostProcess::Render(device, material, callbackID);
+    switch (callbackID)
+    {
+    case Callback_SkyBox:
+        device->PushPipelineStateVariant(m_mainPassPipelineStateVariant);
+        m_scene->RenderPass(device, SceneRenderPass_SkyBox);
+        device->PopPipelineStateVariant();
+        break;
 
+    case Callback_Opaque:
+        device->PushPipelineStateVariant(m_mainPassPipelineStateVariant);
+        device->PushPipelineStateVariant(m_stencilWritePipelineStateVariant);
+        m_scene->RenderPass(device, SceneRenderPass_Opaque);
+        device->PopPipelineStateVariant();
+        device->PopPipelineStateVariant();
+        break;
+
+    case Callback_Lighting:
+        RenderLights(device);
+        break;
+
+    case Callback_Transparent:
+        m_scene->RenderPass(device, SceneRenderPass_Transparent);
+        break;
+    }
+}
+
+void DeferredSceneRenderPostProcess::RenderLights(Device* device)
+{
     // placeholder hack!
     if (!m_attached)
     {
