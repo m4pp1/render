@@ -6,6 +6,7 @@
 #include "RenderAPI/Base/State/BlendState.h"
 #include "RenderAPI/Base/Shader/ShaderCodeSetup.h"
 #include "RenderAPI/DeviceTypes.h"
+#include "System/crc32.h"
 
 class LightingConfig;
 class ShaderCode;
@@ -42,20 +43,6 @@ private:
     const DeviceTopology    m_topology;
 };
 
-// a PipelineState will be bound with a PipelineStateVariant, to allow some runtime flexibility
-struct PipelineStateVariant
-{
-    PipelineStateVariant() { RebuildHash(); }
-
-    ShaderDefineVector      m_additionalFragDefines;
-    // add things like wireframe (or maybe full 'RasteriserStateSetup* override'), possibly pass specifics
-
-    typedef uint32_t        HashType;
-    HashType                m_hash;
-    void RebuildHash();
-    static HashType DefaultHash() { PipelineStateVariant defaultVariant; defaultVariant.RebuildHash(); return defaultVariant.m_hash; }
-};
-
 class PipelineState
 {
 public:
@@ -64,4 +51,81 @@ public:
 protected:
     PipelineState() {}
     PipelineState(const PipelineState&);
+};
+
+// PipelineStateVariant can be push/pop'd globally to allow some runtime flexibility
+// possibly it's clearer to move this out of Base/
+struct PipelineStateVariant
+{
+    PipelineStateVariant()
+        : m_setStencilWrite(false)
+    {
+    }
+
+    ShaderDefineVector      m_additionalFragDefines;
+    bool                    m_setStencilWrite;
+    // add things like wireframe (or maybe full 'RasteriserStateSetup* override'), possibly pass specifics
+
+    void ApplyTo(PipelineStateVariant& other) const
+    {
+        for (const ShaderDefine& define : m_additionalFragDefines)
+            other.m_additionalFragDefines.push_back(define);
+
+        if (m_setStencilWrite)
+            other.m_setStencilWrite = true;
+    }
+
+    void Hash(RollingCRC& crc) const
+    {
+        for (const ShaderDefine& define : m_additionalFragDefines)
+        {
+            crc.Add(define.name);
+            crc.Add(define.value);
+        }
+
+        crc.Add(m_setStencilWrite);
+    }
+};
+
+struct PipelineStateVariantStack
+{
+    PipelineStateVariantStack() : m_hash(0) {}
+
+    void Push(const PipelineStateVariant& variant)
+    {
+        m_stack.push_back(variant);
+        Rebuild();
+    }
+
+    void Pop()
+    {
+        m_stack.pop_back();
+        Rebuild();
+    }
+
+    typedef uint32_t HashType;
+
+    const HashType GetHash() const { return m_hash; }
+    const PipelineStateVariant& GetData() const { return m_data; }
+
+private:
+    // potentially we could store hashes in the variant, 
+    // but i don't imagine we'll push/pop frequently enough for it to be an issue
+    void Rebuild()
+    {
+        RollingCRC crc;
+
+        m_data = PipelineStateVariant();
+        for (const PipelineStateVariant& variant : m_stack)
+        {
+            variant.ApplyTo(m_data);
+            variant.Hash(crc);
+        }
+
+        m_hash = crc.Get();
+    }
+
+    std::vector<PipelineStateVariant>   m_stack;
+    PipelineStateVariant                m_data;
+    HashType                            m_hash;
 };

@@ -72,10 +72,7 @@ DeferredSceneRenderPostProcess::DeferredSceneRenderPostProcess(const char* scene
     #endif
 
     m_mainPassPipelineStateVariant.m_additionalFragDefines = genericDefines;
-    m_mainPassPipelineStateVariant.RebuildHash();
-
     m_applyPassPipelineStateVariant.m_additionalFragDefines = genericDefines;
-    m_applyPassPipelineStateVariant.RebuildHash();
 
     m_lightingConfig[LightingConfigID_Dir].AddDirLight();
     m_lightingConfig[LightingConfigID_Pos].AddPointLight();

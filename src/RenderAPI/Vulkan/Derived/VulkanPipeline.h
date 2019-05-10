@@ -28,7 +28,7 @@ public:
 
     static void StaticInvalidatePipelines();
 
-    const VulkanPipelineStateVariantData* Get(VulkanRenderPass* renderPass, const PipelineStateVariant& variant); // mutable?
+    const VulkanPipelineStateVariantData* Get(VulkanRenderPass* renderPass, const PipelineStateVariantStack& variantStack); // mutable?
 
 private:
     VulkanPipelineStateVariantData Create(
@@ -54,7 +54,7 @@ private:
     void PopulateRasterizationState(VkPipelineRasterizationStateCreateInfo& rasterizationState, const RasteriserStateSetup& rasterizationSetup);
     void PopulateMultisampleState(VkPipelineMultisampleStateCreateInfo& multisampling);
     void PopulateColorBlend(VkPipelineColorBlendStateCreateInfo& colourBlending, const BlendStateSetup& defaultBlend, std::vector<BlendStateSetup> perPassBlend, const uint32_t numOutputs);
-    void PopulateDepthStencilState(VkPipelineDepthStencilStateCreateInfo& depthStencil, const DepthStencilStateSetup& depthStencilSetup);
+    void PopulateDepthStencilState(VkPipelineDepthStencilStateCreateInfo& depthStencil, const DepthStencilStateSetup& depthStencilSetup, const PipelineStateVariant& variant);
     void PopulateDynamicState(std::vector<VkDynamicState>& dynamicState);
 
 private:
@@ -65,7 +65,7 @@ private:
     ResourceName m_name;
     PipelineStateSetup m_pipelineStateSetup;
 
-    typedef std::map<PipelineStateVariant::HashType, VulkanPipelineStateVariantData> VariantHashToData;
+    typedef std::map<PipelineStateVariantStack::HashType, VulkanPipelineStateVariantData> VariantHashToData;
     VariantHashToData m_pipelineMap;
 
     // TODO: move these into a temp struct or something

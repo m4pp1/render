@@ -38,9 +38,10 @@ void VulkanPipelineState::StaticInvalidatePipelines()
         pipeline->DestroyPipeline();
 }
 
-const VulkanPipelineStateVariantData* VulkanPipelineState::Get(VulkanRenderPass* renderPass, const PipelineStateVariant& variant)
+const VulkanPipelineStateVariantData* VulkanPipelineState::Get(VulkanRenderPass* renderPass, const PipelineStateVariantStack& variantStack)
 {
-    VariantHashToData::iterator iter = m_pipelineMap.find(variant.m_hash);
+    const PipelineStateVariantStack::HashType hash = variantStack.GetHash();
+    VariantHashToData::iterator iter = m_pipelineMap.find(hash);
     if (iter == m_pipelineMap.end())
     {
         VulkanPipelineStateVariantData data = Create(
@@ -49,11 +50,11 @@ const VulkanPipelineStateVariantData* VulkanPipelineState::Get(VulkanRenderPass*
             renderPass,
             &gVulkan.m_swapChain,
             m_pipelineStateSetup,
-            variant);
+            variantStack.GetData());
 
-        m_pipelineMap[variant.m_hash] = data;
+        m_pipelineMap[hash] = data;
 
-        return &m_pipelineMap[variant.m_hash];
+        return &m_pipelineMap[hash];
     }
     else
     {
@@ -81,7 +82,7 @@ VulkanPipelineStateVariantData VulkanPipelineState::Create(
     variantData.m_vertCode = pipelineStateSetup.m_vertexCode;
     variantData.m_fragCode = pipelineStateSetup.m_fragmentCode;
 
-    if (variant.m_hash != PipelineStateVariant::DefaultHash())
+    if (variant.m_additionalFragDefines.size())
     {
         ShaderCodeSetup fragSetup = variantData.m_fragCode->GetSetup();
 
@@ -118,7 +119,7 @@ VulkanPipelineStateVariantData VulkanPipelineState::Create(
     PopulateColorBlend(colourBlendState, pipelineStateSetup.m_defaultBlend, pipelineStateSetup.m_perPassBlend, numOutputs);
 
     VkPipelineDepthStencilStateCreateInfo depthStencilState = {};
-    PopulateDepthStencilState(depthStencilState, pipelineStateSetup.m_depthStencil);
+    PopulateDepthStencilState(depthStencilState, pipelineStateSetup.m_depthStencil, variant);
 
     std::vector<VkDynamicState> dynamicStateVector;
     PopulateDynamicState(dynamicStateVector);
@@ -184,7 +185,7 @@ VulkanPipelineStateVariantData VulkanPipelineState::Create(
 
 void VulkanPipelineState::DestroyPipeline()
 {
-    for(const std::pair<PipelineStateVariant::HashType, VulkanPipelineStateVariantData>& pair : m_pipelineMap)
+    for(const std::pair<PipelineStateVariantStack::HashType, VulkanPipelineStateVariantData>& pair : m_pipelineMap)
         DeferredDestroy::Destroy(pair.second.m_vkPipeline);
 
     m_pipelineMap.clear();
@@ -349,7 +350,7 @@ void VulkanPipelineState::PopulateColorBlend(VkPipelineColorBlendStateCreateInfo
     colourBlending.blendConstants[3] = 1.0f; // Optional
 }
 
-void VulkanPipelineState::PopulateDepthStencilState(VkPipelineDepthStencilStateCreateInfo& depthStencil, const DepthStencilStateSetup& depthStencilSetup)
+void VulkanPipelineState::PopulateDepthStencilState(VkPipelineDepthStencilStateCreateInfo& depthStencil, const DepthStencilStateSetup& depthStencilSetup, const PipelineStateVariant& variant)
 {
     depthStencil.sType = VK_STRUCTURE_TYPE_PIPELINE_DEPTH_STENCIL_STATE_CREATE_INFO;
     depthStencil.depthTestEnable = depthStencilSetup.m_depthTest ? VK_TRUE : VK_FALSE;
@@ -372,7 +373,7 @@ void VulkanPipelineState::PopulateDepthStencilState(VkPipelineDepthStencilStateC
     depthStencil.back.passOp = VK_STENCIL_OP_REPLACE;
     depthStencil.back.compareOp = VK_COMPARE_OP_ALWAYS;
 
-    if (depthStencilSetup.m_stencilWrite)
+    if (depthStencilSetup.m_stencilWrite || variant.m_setStencilWrite)
     {
         // skybox and unlit = 0x00, lit = 0x80
         // logic is (iirc): if ((stencilBufferValue & compareMask) == reference) stencilBufferValue |= (writeMask | reference);

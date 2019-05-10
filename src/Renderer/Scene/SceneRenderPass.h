@@ -5,6 +5,7 @@
 // 'passmask' is eg. (1 << SceneRenderPass_Opaque)
 enum SceneRenderPass
 {
+    SceneRenderPass_SkyBox,
     SceneRenderPass_Opaque,
     SceneRenderPass_Transparent,
 

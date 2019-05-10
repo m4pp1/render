@@ -290,7 +290,7 @@ void Pass::Render(Device* device)
     }
 
     if (m_pipelineStateVariant)
-        device->SetPipelineStateVariant(m_pipelineStateVariant);
+        device->PushPipelineStateVariant(*m_pipelineStateVariant); // TODO: for deferred this means the whole scene render will be set deferred *including transparent*
 
     if (m_flags & Flag_IsCallbackPass)
     {
@@ -312,7 +312,7 @@ void Pass::Render(Device* device)
     }
 
     if (m_pipelineStateVariant)
-        device->SetPipelineStateVariant(nullptr);
+        device->PopPipelineStateVariant();
 }
 
 void Pass::End(Device* device)

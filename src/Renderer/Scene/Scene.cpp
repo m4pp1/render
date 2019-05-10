@@ -5,6 +5,7 @@
 #include "Renderer/Scene/Renderer/SceneRenderer.h"
 #include "RenderAPI/Device.h"
 #include "RenderAPI/Base/Buffer/VertexBuffer.h"
+#include "RenderAPI/Base/State/PipelineState.h"
 #include "RenderAPI/Core/Manager/TextureManager.h"
 #include "RenderAPI/Core/DebugUtil/Text.h"
 #include "System/Log.h"
@@ -57,8 +58,18 @@ void Scene::Render(Device* device)
     Camera* camera = device->GetCamera();
     m_sceneRenderer->Init(camera, m_root);
 
+    // skybox
+    RenderPass(device, SceneRenderPass_SkyBox);
+
     // main pass render
-    RenderPass(device, SceneRenderPass_Opaque);
+    {
+        PipelineStateVariant stencilWriteVariant;
+        stencilWriteVariant.m_setStencilWrite = true;
+
+        device->PushPipelineStateVariant(stencilWriteVariant); // TODO: possibly we only want this around deferred passes?
+        RenderPass(device, SceneRenderPass_Opaque);
+        device->PopPipelineStateVariant();
+    }
 
     // light to target
     device->ApplyDeferredLighting();
