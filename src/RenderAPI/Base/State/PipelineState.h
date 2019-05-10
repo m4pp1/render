@@ -89,7 +89,7 @@ struct PipelineStateVariant
 
 struct PipelineStateVariantStack
 {
-    PipelineStateVariantStack() : m_hash(0) {}
+    PipelineStateVariantStack() : m_hash(DefaultHash) {}
 
     void Push(const PipelineStateVariant& variant)
     {
@@ -104,6 +104,7 @@ struct PipelineStateVariantStack
     }
 
     typedef uint32_t HashType;
+    static constexpr HashType DefaultHash = 0;
 
     const HashType GetHash() const { return m_hash; }
     const PipelineStateVariant& GetData() const { return m_data; }

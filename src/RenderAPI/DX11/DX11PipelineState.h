@@ -39,7 +39,7 @@ public:
         bsName.append("BS");
         m_blendState = DX11BlendState::Create(device->m_device, ResourceName(bsName), setup.m_defaultBlend, setup.m_perPassBlend);
 
-        m_pipelineMap[0] = defaultVariant;
+        m_pipelineMap[PipelineStateVariantStack::DefaultHash] = defaultVariant;
     }
 
     ~DX11PipelineState()
@@ -64,7 +64,7 @@ public:
         VariantHashToData::const_iterator iter = m_pipelineMap.find(hash);
         if (iter == m_pipelineMap.end())
         {
-            const VariantData& defaultVariantData = m_pipelineMap[0]; // TODO: could do with a const to indicate 'default'
+            const VariantData& defaultVariantData = m_pipelineMap[PipelineStateVariantStack::DefaultHash];
             VariantData newVariantData = defaultVariantData;
 
             ShaderCodeSetup vertSetup = m_defaultVertexCode.get()->GetSetup();
