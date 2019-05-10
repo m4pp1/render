@@ -370,7 +370,7 @@ void ImportPSK(const char* filename, const ResourceParams& params, SceneObject* 
         pixelShaderCode,
         layout,
         DeviceTopology_TriList);
-    pipelineStateSetup.m_rasterization.m_cullMode = CullMode_None;
+    pipelineStateSetup.m_rasterisation.m_cullMode = CullMode_None;
 
     PipelineState* pipelineState = device->CreatePipelineState(ResourceName(filename), pipelineStateSetup);
 

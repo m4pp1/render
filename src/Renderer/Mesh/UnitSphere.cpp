@@ -197,7 +197,7 @@ UnitSphere::UnitSphere(
         pixelShaderCode,
         layout,
         DeviceTopology_TriStrip);
-    pipelineStateSetup.m_rasterization = rsSetup;
+    pipelineStateSetup.m_rasterisation = rsSetup;
     pipelineStateSetup.m_depthStencil = dsSetup;
     pipelineStateSetup.m_defaultBlend = bsSetup;
 

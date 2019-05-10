@@ -29,7 +29,7 @@ public:
 
         std::string rsName(resourceName.m_text);
         rsName.append("RS");
-        m_rasteriserState = DX11RasteriserState::Create(device->m_device, ResourceName(rsName), setup.m_rasterization);
+        m_rasteriserState = DX11RasteriserState::Create(device->m_device, ResourceName(rsName), setup.m_rasterisation);
 
         std::string dsName(resourceName.m_text);
         dsName.append("DS");

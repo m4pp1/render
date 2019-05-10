@@ -110,7 +110,7 @@ VulkanPipelineStateVariantData VulkanPipelineState::Create(
     PopulateViewportState(viewportState, swapChain);
 
     VkPipelineRasterizationStateCreateInfo rasterizationState = {};
-    PopulateRasterizationState(rasterizationState, pipelineStateSetup.m_rasterization);
+    PopulateRasterizationState(rasterizationState, pipelineStateSetup.m_rasterisation);
 
     VkPipelineMultisampleStateCreateInfo multisampleState = {};
     PopulateMultisampleState(multisampleState);

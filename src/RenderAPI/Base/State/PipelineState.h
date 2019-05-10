@@ -31,7 +31,7 @@ public:
     }
 
     const LightingConfig*   m_overrideLightingConfig;
-    RasteriserStateSetup    m_rasterization;            // TODO: fix american spelling
+    RasteriserStateSetup    m_rasterisation;
     DepthStencilStateSetup  m_depthStencil;
     BlendStateSetup                 m_defaultBlend;
     std::vector<BlendStateSetup>    m_perPassBlend; // if contains any elements, use those (mainly for Pass), otherwise we'll just use m_defaultBlend for all

@@ -211,12 +211,12 @@ void DeferredSceneRenderPostProcess::Attach()
 
         if (i == PipeID_PosMesh)
         {
-            pipelineSetup.m_rasterization.m_cullMode = CullMode_Back; // cull back faces (ie. draw front faces)
+            pipelineSetup.m_rasterisation.m_cullMode = CullMode_Back; // cull back faces (ie. draw front faces)
             pipelineSetup.m_depthStencil.m_lightPass1 = true;
             pipelineSetup.m_defaultBlend.WriteMask = 0;
             m_pipe[i][0] = device->CreatePipelineState(ResourceName("LightPipelinePass0"), pipelineSetup);
 
-            pipelineSetup.m_rasterization.m_cullMode = CullMode_Front; // cull front faces (ie. draw back faces)
+            pipelineSetup.m_rasterisation.m_cullMode = CullMode_Front; // cull front faces (ie. draw back faces)
             pipelineSetup.m_depthStencil.m_lightPass1 = false;
             pipelineSetup.m_depthStencil.m_lightPass2 = true;
             pipelineSetup.m_defaultBlend.WriteMask = 0x0f;

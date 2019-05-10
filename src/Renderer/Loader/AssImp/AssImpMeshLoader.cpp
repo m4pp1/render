@@ -294,11 +294,11 @@ Mesh* AssImpLoadMesh(const struct aiMesh* mesh, const ResourceParams& params, co
         cullMode = (isTwoSided != 0) ? CullMode_None : CullMode_Back;
     else
         cullMode = CullMode_None;
-    pipelineStateSetup.m_rasterization.m_cullMode = cullMode;
+    pipelineStateSetup.m_rasterisation.m_cullMode = cullMode;
 
     // no idea why cube has no backface culling
     if (params.GetFlags() & ResourceParams::LoadFlags_ForceBackfaceCulling)
-        pipelineStateSetup.m_rasterization.m_cullMode = CullMode_Back;
+        pipelineStateSetup.m_rasterisation.m_cullMode = CullMode_Back;
 
     // TODO: this is quite strange
     // this should be being handled in something like ResourceParams::ApplyToMaterialSetup() eg. ApplyToPipelineSetup()

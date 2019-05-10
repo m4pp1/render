@@ -448,7 +448,7 @@ bool ReadMesh(const LoadContext& ctx, const CookedData& cookedData, const MeshIn
         pixelShaderCode,
         layout,
         DeviceTopology_TriList);
-    pipelineStateSetup.m_rasterization.m_cullMode = CullMode_None;
+    pipelineStateSetup.m_rasterisation.m_cullMode = CullMode_None;
 
     std::string pipelineName = materialName + "-pipeline";
     PipelineState* pipelineState = device->CreatePipelineState(ResourceName(pipelineName.c_str()), pipelineStateSetup);
