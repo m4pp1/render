@@ -60,7 +60,7 @@
 
 const bool DeviceDebug_ReportLeaks = 1;
 
-PipelineStateVariant gCurrPipelineVariant; // clunky dependency workaround
+PipelineStateVariantStack gGlobalPipelineVariantStack; // clunky dependency workaround
 
 DXGI_FORMAT SRGBiseFormat(DXGI_FORMAT format)
 {
@@ -989,19 +989,21 @@ PipelineState* Device::CreatePipelineState(const ResourceName& resourceName, con
     return new DX11PipelineState(this, resourceName, setup);
 }
 
-void Device::SetPipelineStateVariant(const PipelineStateVariant* variant)
+void Device::PushPipelineStateVariant(const PipelineStateVariant& variant)
 {
-    if (variant)
-        gCurrPipelineVariant = *variant;
-    else
-        gCurrPipelineVariant = PipelineStateVariant();
+    gGlobalPipelineVariantStack.Push(variant);
+}
+
+void Device::PopPipelineStateVariant()
+{
+    gGlobalPipelineVariantStack.Pop();
 }
 
 void Device::SetPipelineState(PipelineState* pipelineState)
 {
     DX11PipelineState* devicePipelineState = (DX11PipelineState*)pipelineState;
     assert(devicePipelineState);
-    devicePipelineState->Set(this, m_immediateContext, gCurrPipelineVariant);
+    devicePipelineState->Set(this, m_immediateContext, gGlobalPipelineVariantStack);
 }
 
 RenderPass* Device::CreateRenderPass(const ResourceName& debugName, const RenderPassSetup& renderPassSetup)
