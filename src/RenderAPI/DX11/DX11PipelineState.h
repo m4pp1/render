@@ -18,7 +18,8 @@ public:
         Device* device,
         const ResourceName& resourceName,
         const PipelineStateSetup& setup)
-        : m_topology(setup.m_topology)
+        : m_name(resourceName)
+        , m_topology(setup.m_topology)
         , m_defaultVertexCode(setup.m_vertexCode)
         , m_defaultFragmentCode(setup.m_fragmentCode)
         , m_depthStencilStateSetup(setup.m_depthStencil)
@@ -79,7 +80,12 @@ public:
             DepthStencilStateSetup depthStencilSetup(m_depthStencilStateSetup);
             if (variant.m_setStencilWrite)
                 depthStencilSetup.m_stencilWrite = true;
-            newVariantData.m_depthStencilState = DX11DepthStencilState::Create(device->m_device, ResourceName("fixme"), depthStencilSetup);
+            #ifdef DEBUG_USE_OBJECT_NAMES
+            ResourceName dsName(std::string(m_name.m_text) + "DS");
+            #else
+            ResourceName dsName("");
+            #endif
+            newVariantData.m_depthStencilState = DX11DepthStencilState::Create(device->m_device, dsName, depthStencilSetup);
 
             m_pipelineMap[hash] = newVariantData;
             variantData = &m_pipelineMap[hash];
@@ -112,6 +118,7 @@ private:
     const std::shared_ptr<const ShaderCode>     m_defaultFragmentCode;
     const DepthStencilStateSetup                m_depthStencilStateSetup;
 
+    ResourceName m_name;
     DX11RasteriserState* m_rasteriserState;
     DX11BlendState* m_blendState;
     DeviceTopology m_topology;
