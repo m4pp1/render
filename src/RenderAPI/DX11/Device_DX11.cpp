@@ -1980,9 +1980,9 @@ void Device::DebugRender()
         // TODO: possibly SetRenderTargets() should ALWAYS do this?
         ClearShaderResources();
 
-        // explicitly set back buffer and depth stencil
+        /* explicitly set back buffer and depth stencil
         Texture* mrt[] = { m_backBuffer };
-        SetRenderTargets(mrt, ARRAY_SIZE(mrt), m_mainDepthStencilTexture);
+        SetRenderTargets(mrt, ARRAY_SIZE(mrt), m_mainDepthStencilTexture); << corrupts value set in Pass */
 
         //PushDepthStencilState(m_debugDepthStencilState, 0); // debugs render without depth test
 

@@ -81,6 +81,7 @@ VS_TO_FS main(VS_INPUT Input)
 
     #ifdef NO_WORLD_VIEW_PROJECTION_TRANSFORM
     Output.vPositionClip = outPosition;
+    /*redundant: we've fixed vulkan matrix with -ve viewport
     #ifdef YAY_VULKAN
     float4x4 fix =
     {
@@ -91,7 +92,7 @@ VS_TO_FS main(VS_INPUT Input)
     };
     Output.vPositionClip = fix * outPosition;
     //outPosition.z = (outPosition.z + outPosition.w) / 2.0;
-    #endif
+    #endif*/
 
     #elif defined(NO_VIEW_PROJECTION_TRANSFORM)
     Output.vPositionClip = mul(outPosition, matrixData.model);

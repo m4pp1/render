@@ -17,6 +17,7 @@ protected:
     {
         PassSetup passSetup(templateData, "debug");
         passSetup.AddColourOutput(PassSetup::AttachmentNameSource);
+        passSetup.SetOutputLoadOp(LoadOp::LoadOp_Load);
         passSetup.SetRenderCallback(0);
         passSetup.SetIsResult();
         passSetups.push_back(passSetup);
