@@ -149,7 +149,7 @@ void DeferredSceneRenderPostProcess::GatherPassSetups(const TemplateData& templa
         passSetup.AddDepthInput(m_depthName);
 
         passSetup.AddColourOutput(m_outputName.c_str(), BlendMode_Add); // note: despite setting add here, we'll still need add on any shaders we use in this pass
-        passSetup.AddDepthOutput(m_depthName); // needs HACK_DEPTH_STENCIL_GENERAL
+        passSetup.AddDepthOutput(m_depthName); // needs HACK_DEPTH_STENCIL_GENERAL (depth is input and output)
 
         passSetup.SetRenderCallback(Callback_Lighting);
         passSetup.SetIsResult();
@@ -160,7 +160,8 @@ void DeferredSceneRenderPostProcess::GatherPassSetups(const TemplateData& templa
         sprintf_s(passName, "%s-transparent", GetName());
 
         PassSetup passSetup(templateData, passName);
-        SetupGenericOutputPass(passSetup);
+        passSetup.AddColourOutput(m_outputName.c_str(), BlendMode_Add); // note: despite setting add here, we'll still need add on any shaders we use in this pass
+        passSetup.AddDepthOutput(m_depthName);
         passSetup.SetRenderCallback(Callback_Transparent);
         passSetup.SetDoesNotWriteAllPixels(); // unless we have a working skybox, can't guarantee we write all pixels
         passSetups.push_back(passSetup);
