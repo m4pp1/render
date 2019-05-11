@@ -14,6 +14,8 @@ public:
 
     void Render(Device* device, Material* material, const int callbackID)
     {
+        device->ClearCurrentDepthStencil();
+
         for (int pass = 0; pass < num_SceneRenderPass; ++pass)
         {
             ScopedDebugEvent scope(device, GetSceneRenderPassName((SceneRenderPass)pass));

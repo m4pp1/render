@@ -307,6 +307,7 @@ void DeferredSceneRenderPostProcess::Render(Device* device, Material* material, 
     switch (callbackID)
     {
     case Callback_SkyBox:
+        device->ClearCurrentDepthStencil();
         device->PushPipelineStateVariant(m_mainPassPipelineStateVariant);
         m_scene->RenderPass(device, SceneRenderPass_SkyBox);
         device->PopPipelineStateVariant();

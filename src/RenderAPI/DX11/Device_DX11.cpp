@@ -1334,7 +1334,7 @@ void Device::BeginView(ViewVars* customViewVars)
 
 #endif
 
-    ClearCurrentDepthStencil();
+    //ClearCurrentDepthStencil(); << don't do this, we don't want to access anything, we haven't set targets and ViewVars is largely legacy now
 
     // should these be in BeginFrame?
     Line::BeginFrame();
