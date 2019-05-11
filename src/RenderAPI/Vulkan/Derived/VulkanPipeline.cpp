@@ -40,6 +40,9 @@ void VulkanPipelineState::StaticInvalidatePipelines()
 
 const VulkanPipelineStateVariantData* VulkanPipelineState::Get(VulkanRenderPass* renderPass, const PipelineStateVariantStack& variantStack)
 {
+    if (m_name.m_text == "StandardPipeline")
+        m_name = m_name;
+
     const PipelineStateVariantStack::HashType hash = variantStack.GetHash();
     VariantHashToData::iterator iter = m_pipelineMap.find(hash);
     if (iter == m_pipelineMap.end())
@@ -372,6 +375,13 @@ void VulkanPipelineState::PopulateDepthStencilState(VkPipelineDepthStencilStateC
     depthStencil.back.depthFailOp = VK_STENCIL_OP_KEEP;// D3D11_STENCIL_OP_DECR;
     depthStencil.back.passOp = VK_STENCIL_OP_REPLACE;
     depthStencil.back.compareOp = VK_COMPARE_OP_ALWAYS;
+
+    if (depthStencilSetup.m_stencilClear)
+    {
+        depthStencil.stencilTestEnable = VK_TRUE;
+        depthStencil.front.reference = 0x00;
+        depthStencil.front.writeMask = 0xff;
+    }
 
     if (depthStencilSetup.m_stencilWrite || variant.m_setStencilWrite)
     {

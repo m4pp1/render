@@ -68,7 +68,7 @@ LandscapeSceneObject::LandscapeSceneObject(Device* device, const char* heightMap
         BlendStateSetup bsSetup;
 
         dsSetup.m_depthTest = false;
-        dsSetup.m_stencilWrite = false;
+        dsSetup.m_stencilClear = true;
 
         rsSetup.m_cullMode = CullMode_Front;
 
