@@ -6,9 +6,8 @@
 
 std::vector<PassChain*> PassChain::s_allPassChains;
 
-PassChain::PassChain(const ResourceName& name, const bool isMain)
+PassChain::PassChain(const ResourceName& name)
     : m_name(name.m_text)
-    , m_isMain(isMain)
     , m_attached(false)
 {
     s_allPassChains.push_back(this);
@@ -57,7 +56,7 @@ void PassChain::Attach(Device* device)
         }
     }
 
-    Attach_SetPresentFlags(m_isMain);
+    Attach_SetPresentFlags();
     Attach_SetTransitionToWriteFlags();
     Attach_CreateRenderTargets(device);
     Attach_SetCanBindAsInputFlags();
@@ -108,12 +107,6 @@ Pass* PassChain::Attach_AddPassSetup(const PostProcess::PassSetup& passSetup, Pa
 
     if (isNewEffect)
         pass->m_flags |= Pass::Flag_IsNewEffect;
-
-    if (passSetup.m_isMainPass)
-        pass->m_flags |= Pass::Flag_IsMainPass;
-
-    //if (passSetup.m_useDepthStencil)
-    //    pass->m_depthStencil = m_depthStencil;
 
     pass->m_postProcess = postProcess;
     if (passSetup.m_renderCallbackID != -1)
@@ -217,24 +210,21 @@ size_t PassChain::Attach_FindAttachmentIndex(const Attachment* findAttachment) c
     return -1;
 }
 
-void PassChain::Attach_SetPresentFlags(const bool isMainPass)
+void PassChain::Attach_SetPresentFlags()
 {
-    if (isMainPass)
-    {
-        Pass* lastPass = nullptr;
-        for (Pass* pass : m_passes)
-            if (pass->m_flags & Pass::Flag_IsResult)
-                lastPass = pass;
+    Pass* lastPass = nullptr;
+    for (Pass* pass : m_passes)
+        if (pass->m_flags & Pass::Flag_IsResult)
+            lastPass = pass;
 
-        assert(lastPass);
-        //lastPass->m_flags |= Pass::Flag_IsPresent;
+    assert(lastPass);
+    //lastPass->m_flags |= Pass::Flag_IsPresent;
 
-        for (AttachmentRef& attachmentRef : lastPass->m_outputs)
-            if (attachmentRef.m_attachment->m_isDepthStencil)
-                ;
-            else
-                attachmentRef.m_attachment->m_isPresent = true;
-    }
+    for (AttachmentRef& attachmentRef : lastPass->m_outputs)
+        if (attachmentRef.m_attachment->m_isDepthStencil)
+            ;
+        else
+            attachmentRef.m_attachment->m_isPresent = true;
 }
 
 void PassChain::Attach_SetTransitionToWriteFlags()

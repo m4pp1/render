@@ -99,7 +99,6 @@ void DeferredSceneRenderPostProcess::GatherPassSetups(const TemplateData& templa
         PassSetup passSetup(templateData, passName);
         SetupGenericOutputPass(passSetup);
         passSetup.SetRenderCallback(Callback_SkyBox);
-        passSetup.SetIsMainPass(); // indicates we need LoadOp_Load and no shader/ubos created, not to be confused with PassChain::m_isMainPass which is legacy
         if (!m_hasSkyBox)
             passSetup.SetOutputLoadOp(PostProcess::LoadOp_Clear);
         passSetups.push_back(passSetup);
@@ -309,8 +308,6 @@ void DeferredSceneRenderPostProcess::Render(Device* device, Material* material, 
     switch (callbackID)
     {
     case Callback_SkyBox:
-        if (!m_hasSkyBox)
-            device->ClearCurrentDepthStencil();
         device->PushPipelineStateVariant(m_mainPassPipelineStateVariant);
         m_scene->RenderPass(device, SceneRenderPass_SkyBox);
         device->PopPipelineStateVariant();

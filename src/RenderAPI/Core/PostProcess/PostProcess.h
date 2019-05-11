@@ -81,7 +81,6 @@ public:
             , m_fragUniformData(nullptr)
             , m_vertShaderDefines("")
             , m_fragShaderDefines("")
-            , m_isMainPass(false)
             , m_isResult(false)
             , m_oneShot(false)
             , m_outputLoadOp(LoadOp_DontCare)
@@ -99,7 +98,6 @@ public:
         void SetVertexData(Vertex* vertexData)                                  { m_vertexData = vertexData; }
         void SetVertShader(const char* name, UniformData* uniformData = nullptr, const char* defines = ""){ m_vertShaderName = name; m_vertUniformData = uniformData; m_vertShaderDefines = defines; }
         void SetFragShader(const char* name, UniformData* uniformData = nullptr, const char* defines = ""){ m_fragShaderName = name; m_fragUniformData = uniformData; m_fragShaderDefines = defines; }
-        void SetIsMainPass()                                                    { m_isMainPass = true; } // is the main pass for this PassChain
         void SetIsResult()                                                      { m_isResult = true; } // a PostProcess contains a number of PassSetups, only one will be the result (ie. input of next PostProcess). must be single output
         void SetSize(unsigned int width, unsigned int height)                   { m_width = width; m_height = height; }
         void ReduceSize(int scale)                                              { m_width /= scale; m_height /= scale; }
@@ -146,7 +144,6 @@ public:
         UniformData*                m_fragUniformData;
         std::string                 m_vertShaderDefines;
         std::string                 m_fragShaderDefines;
-        bool                        m_isMainPass;
         bool                        m_isResult;         
         bool                        m_oneShot;
         LoadOp                      m_outputLoadOp;

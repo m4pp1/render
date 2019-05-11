@@ -45,12 +45,7 @@ void Pass::Attach(Device* device)
     //if (m_name == "tonemap-apply")
     //    printf("plop\n");
 
-    if (m_flags & Flag_IsMainPass)
-    {
-        m_vertUniformData = nullptr;
-        m_fragUniformData = nullptr;
-    }
-    else if ( !(m_flags & Flag_IsCallbackPass) || m_vertShaderName )
+    if ( !(m_flags & Flag_IsCallbackPass) || m_vertShaderName )
     {
         // shaders
 
@@ -176,10 +171,6 @@ void Pass::Attach(Device* device)
     // create RenderPassSetup
 
     RenderPassSetup renderPassSetup(m_name.c_str());
-    //renderPassSetup.m_depthStencil = m_depthStencil;
-
-    //if (m_flags & Flag_IsMainPass) // TODO: bit hacky, but will do for now
-    //    renderPassSetup.m_clearDepthStencil = true;
 
     RenderPassSetup::LoadOp loadOp;
     switch (m_outputLoadOp)
@@ -195,13 +186,12 @@ void Pass::Attach(Device* device)
         RenderPassSetup::Output output;
 
         output.m_name = attachment->m_name;
-        //output.m_blendMode = m_blendMode;
         output.m_loadOp = loadOp;
         // TODO: m_storeOp based on 'is it ever used again'
 
         output.m_transitionToWrite = ((attachmentRef.m_flags & AttachmentRef::Flag_TransitionToWrite) != 0);
         output.m_renderTarget = attachment->m_texture;
-        output.m_isPresent = attachment->m_isPresent;//((m_flags & Pass::Flag_IsPresent) != 0);
+        output.m_isPresent = attachment->m_isPresent;
         output.m_isDepthStencil = attachment->m_isDepthStencil;
 
         renderPassSetup.m_outputs.push_back(output);

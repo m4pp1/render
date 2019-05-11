@@ -354,7 +354,7 @@ int APIENTRY wWinMain(_In_ HINSTANCE hInstance,
 redo:
     Device device(hWnd, DisplayW, DisplayH, lightingConfig); // additional scope block to ensure device is destructed last
     {
-        PassChain mainScenePassChain(ResourceName("main"), true);
+        PassChain mainScenePassChain(ResourceName("main"));
         bool hasSkyBox = false;
 
 #ifdef TERRAIN_TEST

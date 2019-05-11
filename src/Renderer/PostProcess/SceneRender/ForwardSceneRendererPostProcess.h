@@ -14,9 +14,6 @@ public:
 
     void Render(Device* device, Material* material, const int callbackID)
     {
-        if (!m_hasSkyBox)
-            device->ClearCurrentDepthStencil();
-
         for (int pass = 0; pass < num_SceneRenderPass; ++pass)
         {
             ScopedDebugEvent scope(device, GetSceneRenderPassName((SceneRenderPass)pass));
@@ -32,7 +29,6 @@ protected:
         mainPassSetup.AddColourOutput(GetName());
         mainPassSetup.AddDepthOutput(m_depthName);
         mainPassSetup.SetRenderCallback(0);
-        mainPassSetup.SetIsMainPass();
         mainPassSetup.SetIsResult();
         if (!m_hasSkyBox)
             mainPassSetup.SetOutputLoadOp(PostProcess::LoadOp_Clear);

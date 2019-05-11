@@ -10,7 +10,7 @@ class PostProcess;
 class PassChain : public PostProcess::ToggledCallbackClass
 {
 public:
-    PassChain(const ResourceName& name, const bool isMain);
+    PassChain(const ResourceName& name);
     ~PassChain();
     
     void Setup_AddPostProcess(PostProcess* postProcess) { m_postProcess.push_back(postProcess); }
@@ -37,7 +37,7 @@ private:
     Pass*       Attach_AddPassSetup(const PostProcess::PassSetup& passSetup, Pass* sourcePass, PostProcess* postProcess, const bool isNewEffect);
 
     size_t      Attach_FindAttachmentIndex(const Attachment* findAttachment) const;
-    void        Attach_SetPresentFlags(const bool isMainPass);
+    void        Attach_SetPresentFlags();
     void        Attach_SetTransitionToWriteFlags();
     void        Attach_SetCanBindAsInputFlags();
     void        Attach_CreateRenderTargets(Device* device);
@@ -52,11 +52,9 @@ private:
     // setup
     std::string                     m_name;
     std::vector<PostProcess*>       m_postProcess;
-    bool                            m_isMain;
     bool                            m_attached;
 
     // attachment
     std::vector<Attachment*>        m_attachments;
     std::vector<Pass*>              m_passes;
-    //Texture*                        m_depthStencil;
 };
