@@ -454,6 +454,8 @@ void Device::CreateBackBuffer()
 
 void Device::SetRenderTargets(Texture** renderTargets, unsigned int numRenderTargets, Texture* depthStencil, const bool readOnlyDepthStencil)
 {
+    ClearShaderResources(); // workaround for depth buffer left set as an srv
+
     ID3D11RenderTargetView* rtView[MaxRenderTargets] = { 0 };
     assert(numRenderTargets <= MaxRenderTargets);
 
@@ -1763,10 +1765,10 @@ void Device::SetObjectRenderData(const ObjectRenderData& renderData)
 
 void Device::ClearShaderResources()
 {
-    ID3D11ShaderResourceView* rtv[MaxRenderTargets];
-    memset(&rtv, 0, sizeof(rtv));
+    ID3D11ShaderResourceView* srv[MaxRenderTargets];
+    memset(&srv, 0, sizeof(srv));
 
-    m_immediateContext->PSSetShaderResources(0, MaxRenderTargets, &rtv[0]);
+    m_immediateContext->PSSetShaderResources(0, MaxRenderTargets, &srv[0]);
 }
 
 void Device::SetVertexShaderResource(const UINT slot, Texture* texture, TextureSampler* sampler)
