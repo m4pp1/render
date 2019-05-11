@@ -353,9 +353,9 @@ void VulkanPipelineState::PopulateColorBlend(VkPipelineColorBlendStateCreateInfo
 void VulkanPipelineState::PopulateDepthStencilState(VkPipelineDepthStencilStateCreateInfo& depthStencil, const DepthStencilStateSetup& depthStencilSetup, const PipelineStateVariant& variant)
 {
     depthStencil.sType = VK_STRUCTURE_TYPE_PIPELINE_DEPTH_STENCIL_STATE_CREATE_INFO;
-    depthStencil.depthTestEnable = depthStencilSetup.m_depthTest ? VK_TRUE : VK_FALSE;
+    depthStencil.depthTestEnable = VK_TRUE;
     depthStencil.depthWriteEnable = depthStencilSetup.m_depthWrite ? VK_TRUE : VK_FALSE;
-    depthStencil.depthCompareOp = VK_COMPARE_OP_LESS_OR_EQUAL;
+    depthStencil.depthCompareOp = depthStencilSetup.m_depthTest ? VK_COMPARE_OP_LESS_OR_EQUAL : VK_COMPARE_OP_ALWAYS;
 
     depthStencil.depthBoundsTestEnable = VK_FALSE;
     depthStencil.minDepthBounds = 0.0f; // Optional

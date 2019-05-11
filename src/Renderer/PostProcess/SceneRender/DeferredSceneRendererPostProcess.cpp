@@ -40,8 +40,8 @@ const DirectX::XMFLOAT3 s_quadVertexBuffer[4] =
     DirectX::XMFLOAT3(1,  1, 0),
 };
 
-DeferredSceneRenderPostProcess::DeferredSceneRenderPostProcess(const char* sceneName, DeviceRenderTargetFormat format, int downscale, const char* depthName, PassChain* passChain)
-    : SceneRenderPostProcess(sceneName, format, downscale, depthName)
+DeferredSceneRenderPostProcess::DeferredSceneRenderPostProcess(const char* sceneName, DeviceRenderTargetFormat format, int downscale, const char* depthName, const bool hasSkyBox, PassChain* passChain)
+    : SceneRenderPostProcess(sceneName, format, downscale, depthName, hasSkyBox)
     , m_passChain(passChain)
     , m_attached(false)
 {
@@ -100,7 +100,8 @@ void DeferredSceneRenderPostProcess::GatherPassSetups(const TemplateData& templa
         SetupGenericOutputPass(passSetup);
         passSetup.SetRenderCallback(Callback_SkyBox);
         passSetup.SetIsMainPass(); // indicates we need LoadOp_Load and no shader/ubos created, not to be confused with PassChain::m_isMainPass which is legacy
-        passSetup.SetDoesNotWriteAllPixels(); // TODO: this should write all pixels, even if it's just due to clear
+        if (!m_hasSkyBox)
+            passSetup.SetDoesNotWriteAllPixels();
         passSetups.push_back(passSetup);
     }
 
@@ -307,7 +308,8 @@ void DeferredSceneRenderPostProcess::Render(Device* device, Material* material, 
     switch (callbackID)
     {
     case Callback_SkyBox:
-        device->ClearCurrentDepthStencil();
+        if (!m_hasSkyBox)
+            device->ClearCurrentDepthStencil();
         device->PushPipelineStateVariant(m_mainPassPipelineStateVariant);
         m_scene->RenderPass(device, SceneRenderPass_SkyBox);
         device->PopPipelineStateVariant();

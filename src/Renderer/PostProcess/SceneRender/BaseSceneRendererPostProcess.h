@@ -11,11 +11,12 @@ class Scene;
 class SceneRenderPostProcess : public PostProcess
 {
 public:
-    SceneRenderPostProcess(const char* sceneName, DeviceRenderTargetFormat format, int downscale, const char* depthName)
+    SceneRenderPostProcess(const char* sceneName, DeviceRenderTargetFormat format, int downscale, const char* depthName, const bool hasSkyBox)
         : PostProcess(sceneName)
         , m_format(format)
         , m_downscale(downscale)
         , m_depthName(depthName)
+        , m_hasSkyBox(hasSkyBox)
     {
     }
 
@@ -48,4 +49,5 @@ protected:
     DeviceRenderTargetFormat m_format;
     int m_downscale;
     const char* m_depthName;
+    bool m_hasSkyBox;
 };

@@ -192,7 +192,12 @@ void Pass::Attach(Device* device)
         if (attachment->m_isDepthStencil)
         {
             if (m_flags & Flag_IsMainPass)
-                output.m_loadOp = RenderPassSetup::LoadOp_Clear;
+            {
+                if (m_flags & Flag_WritesAllPixels)
+                    output.m_loadOp = RenderPassSetup::LoadOp_DontCare;
+                else
+                    output.m_loadOp = RenderPassSetup::LoadOp_Clear;
+            }
             else
                 output.m_loadOp = RenderPassSetup::LoadOp_Load;
         }

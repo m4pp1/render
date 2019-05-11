@@ -7,14 +7,15 @@
 class ForwardSceneRenderPostProcess : public SceneRenderPostProcess
 {
 public:
-    ForwardSceneRenderPostProcess(const char* sceneName, DeviceRenderTargetFormat format, int downscale, const char* depthName)
-        : SceneRenderPostProcess(sceneName, format, downscale, depthName)
+    ForwardSceneRenderPostProcess(const char* sceneName, DeviceRenderTargetFormat format, int downscale, const char* depthName, const bool hasSkyBox)
+        : SceneRenderPostProcess(sceneName, format, downscale, depthName, hasSkyBox)
     {
     }
 
     void Render(Device* device, Material* material, const int callbackID)
     {
-        device->ClearCurrentDepthStencil();
+        if (!m_hasSkyBox)
+            device->ClearCurrentDepthStencil();
 
         for (int pass = 0; pass < num_SceneRenderPass; ++pass)
         {
@@ -33,7 +34,8 @@ protected:
         mainPassSetup.SetRenderCallback(0);
         mainPassSetup.SetIsMainPass();
         mainPassSetup.SetIsResult();
-        mainPassSetup.SetDoesNotWriteAllPixels(); // unless we have a working skybox, can't guarantee we write all pixels
+        if (!m_hasSkyBox)
+            mainPassSetup.SetDoesNotWriteAllPixels();
         mainPassSetup.ReduceSize(m_downscale);
         passSetups.push_back(mainPassSetup);
     }

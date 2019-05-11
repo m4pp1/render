@@ -355,15 +355,18 @@ redo:
     Device device(hWnd, DisplayW, DisplayH, lightingConfig); // additional scope block to ensure device is destructed last
     {
         PassChain mainScenePassChain(ResourceName("main"), true);
+        bool hasSkyBox = false;
 
 #ifdef TERRAIN_TEST
-        SceneRenderPostProcess* reflectionSceneRenderPass = new ForwardSceneRenderPostProcess("reflectionScene", DeviceRenderTargetFormat_ARGB_U8, 2, "reflectionDepth");
+        hasSkyBox = true;
+
+        SceneRenderPostProcess* reflectionSceneRenderPass = new ForwardSceneRenderPostProcess("reflectionScene", DeviceRenderTargetFormat_ARGB_U8, 2, "reflectionDepth", hasSkyBox);
         mainScenePassChain.Setup_AddPostProcess(reflectionSceneRenderPass);
 #endif
 #ifdef USE_DEFERRED_RENDERER
-        SceneRenderPostProcess* mainSceneRenderPass = new DeferredSceneRenderPostProcess("mainScene", DeviceRenderTargetFormat_ARGB_Float, 1, PostProcess::PassSetup::AttachmentNameDepth, &mainScenePassChain);
+        SceneRenderPostProcess* mainSceneRenderPass = new DeferredSceneRenderPostProcess("mainScene", DeviceRenderTargetFormat_ARGB_Float, 1, PostProcess::PassSetup::AttachmentNameDepth, hasSkyBox, &mainScenePassChain);
 #else
-        SceneRenderPostProcess* mainSceneRenderPass = new ForwardSceneRenderPostProcess("mainScene", DeviceRenderTargetFormat_ARGB_Float, 1, PostProcess::PassSetup::AttachmentNameDepth);
+        SceneRenderPostProcess* mainSceneRenderPass = new ForwardSceneRenderPostProcess("mainScene", DeviceRenderTargetFormat_ARGB_Float, 1, PostProcess::PassSetup::AttachmentNameDepth, hasSkyBox);
 #endif
         mainScenePassChain.Setup_AddPostProcess(mainSceneRenderPass);
 

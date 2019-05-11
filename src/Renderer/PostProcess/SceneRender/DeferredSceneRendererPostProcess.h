@@ -12,7 +12,7 @@ class PassChain;
 class DeferredSceneRenderPostProcess : public SceneRenderPostProcess
 {
 public:
-    DeferredSceneRenderPostProcess(const char* sceneName, DeviceRenderTargetFormat format, int downscale, const char* depthName, PassChain* passChain);
+    DeferredSceneRenderPostProcess(const char* sceneName, DeviceRenderTargetFormat format, int downscale, const char* depthName, const bool hasSkyBox, PassChain* passChain);
 
     void SetDeferredLights(const Light* lights, const size_t numLights);
 
