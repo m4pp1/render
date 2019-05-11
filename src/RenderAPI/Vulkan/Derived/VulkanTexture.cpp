@@ -199,7 +199,7 @@ void VulkanTexture::CreateDepthBuffer(const unsigned int width, const unsigned i
             cmdBlock.Get(),
             1, 1,
             Image::sDepthFormat,
-            VK_IMAGE_LAYOUT_UNDEFINED, /*VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL*/VK_IMAGE_LAYOUT_GENERAL, // HACK_DEPTH_STENCIL_GENERAL
+            VK_IMAGE_LAYOUT_UNDEFINED, VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL,
             aspectFlags);
     }
     #endif
@@ -504,7 +504,18 @@ VkImageLayout VulkanTexture::StaticTextureLayoutToVkLayout(TextureLayout texture
 {
     if (isDepthStencil)
     {
-        return VK_IMAGE_LAYOUT_GENERAL;
+        switch (textureLayout)
+        {
+        case TextureLayout_Read:
+            return VK_IMAGE_LAYOUT_DEPTH_STENCIL_READ_ONLY_OPTIMAL;
+
+        case TextureLayout_Write:
+            return VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL;
+
+        case TextureLayout_ReadWrite:
+            assert(false); // this doesn't work yet, see descriptorWrite code in VulkanMaterial
+            return VK_IMAGE_LAYOUT_DEPTH_READ_ONLY_STENCIL_ATTACHMENT_OPTIMAL_KHR;
+        }
     }
     else
     {

@@ -7,7 +7,7 @@
 #include "RenderAPI/Device.h"
 #include "System/Log.h"
 
-#define REUSE_RENDER_PASS
+#define REUSE_RENDER_PASS // fixme: doesn't work well when disabled (code is poor and fails on shutdown)
 #define HACK_DEPTH_STENCIL_GENERAL // hack until i can get VK_IMAGE_LAYOUT_DEPTH_READ_ONLY_STENCIL_ATTACHMENT_OPTIMAL working (requires additional transition logic)
 
 std::vector<VulkanRenderPass::SetupToPass> VulkanRenderPass::s_setupToPass;
@@ -118,9 +118,6 @@ void VulkanRenderPass::Begin(uint32_t swapIndex, const VkExtent2D& extent, Comma
         #else
         assert(transition.m_from == VK_IMAGE_LAYOUT_UNDEFINED || image.m_imageLayout == transition.m_from);
         #endif
-        
-        // slightly lazy, we should do this in End() really
-        image.m_imageLayout = transition.m_to;
     }
 
     VkRenderPassBeginInfo renderPassInfo = {};
@@ -144,6 +141,14 @@ void VulkanRenderPass::Begin(uint32_t swapIndex, const VkExtent2D& extent, Comma
 
 void VulkanRenderPass::End(CommandBuffer* commandBuffer)
 {
+    for (const TextureTransition& transition : m_textureTransitions)
+    {
+        VulkanTexture* tex = (VulkanTexture*)transition.m_texture;
+        const Image& image = tex->GetCurrentSwapImage();
+
+        image.m_imageLayout = transition.m_to;
+    }
+
     commandBuffer->EndPass();
 
     gVulkan.MarkerEnd();
@@ -157,11 +162,11 @@ void CRCTexture(RollingCRC& crc, Texture* texture)
 
 const VulkanRenderPass::SetupToPass* VulkanRenderPass::FindOrCreateRenderPass(const RenderPassSetup& renderPassSetup, const SwapChain& swapChain) const
 {
-#ifdef REUSE_RENDER_PASS
     RollingCRC newRollingCRC;
     renderPassSetup.CRC(newRollingCRC);
     uint32_t new_crc32 = newRollingCRC.Get();
 
+#ifdef REUSE_RENDER_PASS
     // already exists?
     for (const SetupToPass& old : s_setupToPass)
         if (old.m_crc32 == new_crc32)
@@ -366,7 +371,7 @@ const VulkanRenderPass::SetupToPass* VulkanRenderPass::FindOrCreateRenderPass(co
     VkResult result = vkCreateRenderPass(gVulkan.m_logicalDevice.GetDevice(), &renderPassInfo, nullptr, &vkRenderPass);
     assert(result == VK_SUCCESS);
 
-#ifdef REUSE_RENDER_PASS
+//#ifdef REUSE_RENDER_PASS
     SetupToPass newSetupToPass;
     newSetupToPass.m_setup = renderPassSetup;
     newSetupToPass.m_crc32 = new_crc32;
@@ -374,7 +379,7 @@ const VulkanRenderPass::SetupToPass* VulkanRenderPass::FindOrCreateRenderPass(co
     newSetupToPass.m_numNonDepthOutputs = numNonDepthOutputs;
     newSetupToPass.m_vkRenderPass = vkRenderPass;
     s_setupToPass.push_back(newSetupToPass);
-#endif
+//#endif
 
     return &s_setupToPass.back();
 }

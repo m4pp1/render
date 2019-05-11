@@ -8,6 +8,7 @@
 #include "RenderAPI/Vulkan/Abstractions/CommandBuffer.h"
 #include "RenderAPI/Vulkan/Abstractions/DescriptorSetChain.h"
 #include "RenderAPI/Vulkan/Vulkan.h"
+#include "RenderAPI/Base/Material/MaterialSlot.h"
 #include "RenderAPI/Core/Manager/TextureManager.h"
 #include "RenderAPI/Device.h"
 
@@ -238,6 +239,43 @@ void VulkanMaterial::Bind()
     BindValidator validator(gVulkan.m_currPipeline);
     #endif
 
+#if 0 // failed attempt to handle read/write depth buffers: this is flawed becuase it tries to write to a command buffer which is already recording. we only have one command buffer per swap chain atm :(
+    // descriptor writes for depth buffers
+    uint32_t slotID = 0;
+    for(const MaterialSlot& slot : m_materialSlots.m_slots[ShaderType_Frag])
+    {
+        VulkanTexture* texture = static_cast<VulkanTexture*>(slot.m_texture);
+        if (texture && texture->GetType() == Texture::DepthBuffer)
+        {
+            const Image& image = texture->GetImage(swapIndex);
+            VkImageLayout layout = image.m_imageLayout;
+
+            switch (layout)
+            {
+            case VK_IMAGE_LAYOUT_DEPTH_STENCIL_READ_ONLY_OPTIMAL:
+            case VK_IMAGE_LAYOUT_DEPTH_READ_ONLY_STENCIL_ATTACHMENT_OPTIMAL_KHR:
+                {
+                    DescriptorSetChain::DescriptorWrites descriptorWrites(m_descriptorSet.Get(swapIndex));
+                    VulkanTextureSampler* sampler = static_cast<VulkanTextureSampler*>(slot.m_sampler);
+
+                    descriptorWrites.SetImage(
+                        Vulkan::MaterialDescriptorSetBinding_FirstFragMaterialSlotTexture + slotID,
+                        sampler->m_imageSampler.m_vkSampler,
+                        texture->GetRVkImageView(swapIndex),
+                        layout);
+
+                    m_descriptorSet.Write(gVulkan.GetVkDevice(), descriptorWrites);
+                }
+                break;
+            default:
+                assert(false);
+            }
+        }
+
+        slotID++;
+    }
+#endif
+
     // upload dirty data to the *copy* command buffer (which will be run before the *curr* command buffer)
     UploadIfDirty(&gVulkan.m_logicalDevice, swapIndex, gVulkan.m_copyCommandBuffer);
 
@@ -324,7 +362,7 @@ void VulkanMaterial::WriteTexture(const MaterialSlot& slot, size_t swapIndex, in
 
     VkImageLayout layout;
     if (slot.m_texture->GetType() == Texture::DepthBuffer)
-        layout = /*VK_IMAGE_LAYOUT_DEPTH_STENCIL_READ_ONLY_OPTIMAL*/VK_IMAGE_LAYOUT_GENERAL; // HACK_DEPTH_STENCIL_GENERAL
+        layout = VK_IMAGE_LAYOUT_DEPTH_STENCIL_READ_ONLY_OPTIMAL;
     else
         layout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
 

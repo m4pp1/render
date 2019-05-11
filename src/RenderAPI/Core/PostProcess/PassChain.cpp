@@ -317,8 +317,7 @@ void PassChain::Attach_SetCanBindAsInputFlags()
 
             if (attachment->m_texture->GetWidth() == firstOutput->GetWidth() &&
                 attachment->m_texture->GetHeight() == firstOutput->GetHeight() &&
-                hasSwizzle == false &&
-                attachment->m_isDepthStencil == false) // HACK_DEPTH_STENCIL_GENERAL
+                hasSwizzle == false)
             {
                 attachmentRef.m_flags |= AttachmentRef::Flag_CanBindAsInput;
             }

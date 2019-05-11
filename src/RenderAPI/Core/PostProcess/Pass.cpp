@@ -259,6 +259,9 @@ void Pass::Begin(Device* device)
 
 void Pass::Render(Device* device)
 {
+    //if (m_name == "mainScene-applyLightGlobal")
+    //    m_name == m_name;
+
     if (m_flags & Flag_OneShot)
     {
         if (m_renderCount > 0)
@@ -304,8 +307,7 @@ void Pass::End(Device* device)
         Attachment* attachment = attachmentRef.m_attachment;
 
         if (attachmentRef.m_nextLayout != attachmentRef.m_needLayout &&
-            (attachmentRef.m_flags & AttachmentRef::Flag_CanBindAsInput)    == 0 &&
-            attachment->m_isDepthStencil == false) // HACK_DEPTH_STENCIL_GENERAL
+            (attachmentRef.m_flags & AttachmentRef::Flag_CanBindAsInput) == 0)
         {
             device->TransitionTextureLayout(attachment->m_texture, attachmentRef.m_needLayout, attachmentRef.m_nextLayout);
         }
