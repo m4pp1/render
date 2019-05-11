@@ -85,10 +85,8 @@ public:
 		vkCmdBindPipeline(m_vkCommandBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, vkGraphicsPipeline);
 	}
 
-	void BindVertexBuffer(VkPipeline vkGraphicsPipeline, VkBuffer vkVertexBuffer)
+	void BindVertexBuffer(VkBuffer vkVertexBuffer)
 	{
-		vkCmdBindPipeline(m_vkCommandBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, vkGraphicsPipeline);
-
 		VkBuffer vertexBuffers[] = { vkVertexBuffer };
 		VkDeviceSize offsets[] = { 0 };
 		vkCmdBindVertexBuffers(m_vkCommandBuffer, 0, 1, vertexBuffers, offsets);

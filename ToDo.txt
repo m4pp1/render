@@ -362,7 +362,7 @@ x DEFERRED_HACK in AssImpMeshLoader sets m_numOutputs
 - something has broken in the water pass, i think refraction
 - clear colour varies depending on USE_DEFERRED_RENDERER
 - why is landscape lighting broken just because deferred lights are on
-> remove vkCmdBindPipeline from SetVertexBuffers & test
+x remove vkCmdBindPipeline from SetVertexBuffers & test
 tidy:
 - scissor
   - don't hardcode the default scissor, expose it ;P

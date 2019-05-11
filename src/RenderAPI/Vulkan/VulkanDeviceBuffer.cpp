@@ -33,7 +33,7 @@ IndexBuffer* Device::CreateIndexBuffer(const ResourceName& debugName, const void
 void Device::SetVertexBuffer(VertexBuffer* vertexBuffer)
 {
     VulkanVertexBuffer* deviceVertexBuffer = (VulkanVertexBuffer*)vertexBuffer;
-    gVulkan.m_currCommandBuffer->BindVertexBuffer(gVulkan.m_currPipeline->m_vkPipeline, deviceVertexBuffer->Get());
+    gVulkan.m_currCommandBuffer->BindVertexBuffer(deviceVertexBuffer->Get());
 }
 
 void Device::SetIndexBuffer(IndexBuffer* indexBuffer)
