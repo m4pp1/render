@@ -12,17 +12,18 @@ class PassChain;
 class DeferredSceneRenderPostProcess : public SceneRenderPostProcess
 {
 public:
-    DeferredSceneRenderPostProcess(const char* sceneName, DeviceRenderTargetFormat format, int downscale, const char* depthName, const bool hasSkyBox, PassChain* passChain);
+    DeferredSceneRenderPostProcess(const char* sceneName, DeviceRenderTargetFormat format, int downscale, const char* depthName, const bool hasSkyBox);
 
     void SetDeferredLights(const Light* lights, const size_t numLights);
 
 protected:
     void GatherPassSetups(const TemplateData& templateData, std::vector<PassSetup>& passSetups);
+    void Attach(Device* device);
     void Render(Device* device, Material* material, const int callbackID);
+    void Detach();
 
 private:
     void SetupGenericOutputPass(PassSetup& passSetup) const;
-    void Attach();
     void RenderLights(Device* device, Material* material);
 
     std::string m_diffuseName, m_normalName, m_specularName, m_positionName;
@@ -40,10 +41,6 @@ private:
     PipelineStateVariant m_stencilWritePipelineStateVariant;
     PipelineStateVariant m_mainPassPipelineStateVariant;
     PipelineStateVariant m_applyPassPipelineStateVariant;
-
-    // ghastly hacks
-    PassChain* m_passChain;
-    bool m_attached;
 
     // lights
     static constexpr size_t MaxDeferredLights = 256;

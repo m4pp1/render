@@ -154,9 +154,12 @@ public:
 
     virtual void Update(const TemplateData& templateData) {}
     virtual void GatherPassSetups(const TemplateData& templateData, std::vector<PassSetup>& passSetups) = 0;
+
+    virtual void Attach(Device* device) {}
     virtual void Begin(Device* device) {}
     virtual void Render(Device* device, Material* material, const int callbackID) {} // called if m_debugCallbackID != -1
     virtual void End(Device* device) {}
+    virtual void Detach() {}
 
     const char* GetName() const { return m_name; }
     const bool IsEnabled() const { return m_enabled; }

@@ -40,10 +40,8 @@ const DirectX::XMFLOAT3 s_quadVertexBuffer[4] =
     DirectX::XMFLOAT3(1,  1, 0),
 };
 
-DeferredSceneRenderPostProcess::DeferredSceneRenderPostProcess(const char* sceneName, DeviceRenderTargetFormat format, int downscale, const char* depthName, const bool hasSkyBox, PassChain* passChain)
+DeferredSceneRenderPostProcess::DeferredSceneRenderPostProcess(const char* sceneName, DeviceRenderTargetFormat format, int downscale, const char* depthName, const bool hasSkyBox)
     : SceneRenderPostProcess(sceneName, format, downscale, depthName, hasSkyBox)
-    , m_passChain(passChain)
-    , m_attached(false)
 {
     char bufferName[256];
 
@@ -167,10 +165,8 @@ void DeferredSceneRenderPostProcess::GatherPassSetups(const TemplateData& templa
     }
 }
 
-void DeferredSceneRenderPostProcess::Attach()
+void DeferredSceneRenderPostProcess::Attach(Device* device)
 {
-    Device* device = Device::Get();
-
     // shaders
     std::shared_ptr<ShaderCode> vertShaderCode[num_PipeID];
     std::shared_ptr<ShaderCode> fragShaderCode[num_PipeID];
@@ -251,8 +247,19 @@ void DeferredSceneRenderPostProcess::Attach()
             pipelineSetup.m_depthStencil.m_depthWrite = false;
             pipelineSetup.m_depthStencil.m_stencilTest = true;
             m_pipe[i][0] = device->CreatePipelineState(ResourceName("LightPipelineQuad"), pipelineSetup);
+            m_pipe[i][1] = nullptr;
         }
     }
+}
+
+void DeferredSceneRenderPostProcess::Detach()
+{
+    for (int pipe = 0; pipe < num_PipeID; ++pipe)
+        for (int pass = 0; pass < MaxLightPass; ++pass)
+            delete m_pipe[pipe][pass];
+
+    for (size_t i = 0; i < num_VBID; ++i)
+        delete m_VB[i].m_vertexBuffer;
 }
 
 // previous flow was 
@@ -300,13 +307,6 @@ void DeferredSceneRenderPostProcess::Render(Device* device, Material* material, 
 
 void DeferredSceneRenderPostProcess::RenderLights(Device* device, Material* material)
 {
-    // placeholder hack!
-    if (!m_attached)
-    {
-        Attach();
-        m_attached = true;
-    }
-
     // run through the lights
     const Light* currLight = &m_deferredLights[0];
     const Light* tailLight = &m_deferredLights[m_numDeferredLights];

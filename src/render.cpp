@@ -364,7 +364,7 @@ redo:
         mainScenePassChain.Setup_AddPostProcess(reflectionSceneRenderPass);
 #endif
 #ifdef USE_DEFERRED_RENDERER
-        SceneRenderPostProcess* mainSceneRenderPass = new DeferredSceneRenderPostProcess("mainScene", DeviceRenderTargetFormat_ARGB_Float, 1, PostProcess::PassSetup::AttachmentNameDepth, hasSkyBox, &mainScenePassChain);
+        SceneRenderPostProcess* mainSceneRenderPass = new DeferredSceneRenderPostProcess("mainScene", DeviceRenderTargetFormat_ARGB_Float, 1, PostProcess::PassSetup::AttachmentNameDepth, hasSkyBox);
 #else
         SceneRenderPostProcess* mainSceneRenderPass = new ForwardSceneRenderPostProcess("mainScene", DeviceRenderTargetFormat_ARGB_Float, 1, PostProcess::PassSetup::AttachmentNameDepth, hasSkyBox);
 #endif

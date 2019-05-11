@@ -46,6 +46,7 @@ void PassChain::Attach(Device* device)
     Pass* sourcePass = nullptr;
     for (PostProcess* postProcess : m_postProcess)
     {
+        postProcess->Attach(device);
         postProcess->AttachToPassChain(this);
 
         if (postProcess->IsEnabled())
@@ -357,8 +358,11 @@ void PassChain::Attach_CreateRenderPasses(Device* device)
 
 void PassChain::Detach()
 {
-    for(PostProcess* postProcess : m_postProcess)
+    for (PostProcess* postProcess : m_postProcess)
+    {
         postProcess->AttachToPassChain(nullptr);
+        postProcess->Detach();
+    }
 
     for (Pass* pass : m_passes)
         pass->Detach();
