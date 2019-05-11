@@ -116,6 +116,9 @@ Pass* PassChain::Attach_AddPassSetup(const PostProcess::PassSetup& passSetup, Pa
         pass->m_postProcessPassID = passSetup.m_renderCallbackID;
     }
 
+    AttachmentRef* depthStencil = nullptr;
+    pass->m_outputs.reserve(passSetup.m_outputs.size()); // reserve to avoid vector resize breaking depthStencil address
+
     bool firstResult = true;
     for (const PostProcess::PassSetup::OutputRef& outputRef : passSetup.m_outputs)
     {
@@ -138,6 +141,7 @@ Pass* PassChain::Attach_AddPassSetup(const PostProcess::PassSetup& passSetup, Pa
         AttachmentRef attachmentRef(attachment);
 
         attachmentRef.m_blendMode = outputRef.m_blendMode;
+        attachmentRef.m_needLayout = TextureLayout_Write;
 
         if (isFirstReference)
             attachmentRef.m_flags |= AttachmentRef::Flag_IsFirstReference;
@@ -152,6 +156,12 @@ Pass* PassChain::Attach_AddPassSetup(const PostProcess::PassSetup& passSetup, Pa
         }
 
         pass->m_outputs.push_back(attachmentRef);
+
+        if (attachment->m_isDepthStencil)
+        {
+            assert(!depthStencil);
+            depthStencil = &pass->m_outputs.back();
+        }
     }
 
     for (const PostProcess::PassSetup::InputRef& inputRef : passSetup.m_inputs)
@@ -162,6 +172,14 @@ Pass* PassChain::Attach_AddPassSetup(const PostProcess::PassSetup& passSetup, Pa
         assert(attachment);
 
         AttachmentRef attachmentRef(attachment);
+        attachmentRef.m_needLayout = TextureLayout_Read;
+
+        if (depthStencil && attachment->m_name == depthStencil->m_attachment->m_name)
+        {
+            attachmentRef.m_needLayout = TextureLayout_ReadWrite;
+            depthStencil->m_needLayout = TextureLayout_ReadWrite;
+        }
+
         pass->m_inputs.push_back(attachmentRef);
     }
 
@@ -232,19 +250,15 @@ void PassChain::Attach_SetTransitionToWriteFlags()
 {
     struct AttachmentState
     {
-        enum State { None, Read, Write };
-
         AttachmentState()
-            : m_state(None)
-            , m_attachmentRef(nullptr)
+            : m_attachmentRef(nullptr)
         {
         }
 
-        State           m_state;
         AttachmentRef*  m_attachmentRef;
     };
     std::vector<AttachmentState> attachmentStates;
-    attachmentStates.resize(m_attachments.size());
+    attachmentStates.resize(m_attachments.size()); // TODO: this can just be a vector<AttachmentRef> (with clearing)
 
     for (Pass* pass : m_passes)
     {
@@ -253,26 +267,21 @@ void PassChain::Attach_SetTransitionToWriteFlags()
             size_t attachmentIndex = Attach_FindAttachmentIndex(output.m_attachment);
             AttachmentState& lastState = attachmentStates[attachmentIndex];
 
-            switch (lastState.m_state)
-            {
-            case AttachmentState::None:
-            case AttachmentState::Write:
-                break;
-            case AttachmentState::Read:
-                lastState.m_attachmentRef->m_flags |= AttachmentRef::Flag_TransitionToWrite;
-                break;
-            }
+            if (lastState.m_attachmentRef)
+                lastState.m_attachmentRef->m_nextLayout = output.m_needLayout;
 
-            lastState.m_state = AttachmentState::Read; // we'll transition all outputs to read by default (this is a bit weird for depth tbh)
             lastState.m_attachmentRef = &output;
         }
 
+        // TODO: if this logic remains the same, we can share the code
         for (AttachmentRef& input : pass->m_inputs)
         {
             size_t attachmentIndex = Attach_FindAttachmentIndex(input.m_attachment);
             AttachmentState& lastState = attachmentStates[attachmentIndex];
 
-            lastState.m_state = AttachmentState::Read;
+            if (lastState.m_attachmentRef)
+                lastState.m_attachmentRef->m_nextLayout = input.m_needLayout;
+
             lastState.m_attachmentRef = &input;
         }
     }
@@ -281,7 +290,7 @@ void PassChain::Attach_SetTransitionToWriteFlags()
     for (AttachmentState& attachmentState : attachmentStates)
     {
         if (attachmentState.m_attachmentRef)
-            attachmentState.m_attachmentRef->m_flags |= AttachmentRef::Flag_TransitionToWrite;
+            attachmentState.m_attachmentRef->m_nextLayout = TextureLayout_Write;
     }
 }
 
@@ -312,6 +321,10 @@ void PassChain::Attach_SetCanBindAsInputFlags()
                 attachment->m_isDepthStencil == false) // HACK_DEPTH_STENCIL_GENERAL
             {
                 attachmentRef.m_flags |= AttachmentRef::Flag_CanBindAsInput;
+            }
+            else
+            {
+                attachment = attachment; // breakpoint
             }
         }
     }

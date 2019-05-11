@@ -1,6 +1,7 @@
 #pragma once
 #include "RenderAPI/Base/Texture/Texture.h"
 #include "RenderAPI/Base/Texture/TextureSetup.h"
+#include "RenderAPI/Base/Texture/TextureLayout.h"
 #include "RenderAPI/Vulkan/Abstractions/Image.h"
 #include "RenderAPI/Vulkan/Abstractions/ImageView.h"
 #include "RenderAPI/Vulkan/Abstractions/Buffer.h"
@@ -61,6 +62,8 @@ public:
     const DeviceRenderTargetFormat GetDeviceRenderTargetFormat() const { return m_renderTargetFormat; }
 
     void CopyImagesFrom(VulkanTexture* other);
+
+    static VkImageLayout StaticTextureLayoutToVkLayout(TextureLayout textureLayout, bool isDepthStencil);
 
 private:
     ~VulkanTexture();

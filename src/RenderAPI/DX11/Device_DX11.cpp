@@ -1738,8 +1738,9 @@ void Device::BuildPerObjectVertexConstantBuffer(PerObjectVertexConstantBuffer* c
             camera->GetProjMatrix());
 }
 
-void Device::TransitionTextureForWrite(Texture* texture)
+void Device::TransitionTextureLayout(Texture* texture, TextureLayout oldLayout, TextureLayout newLayout)
 {
+    // dx doesn't require layouts
 }
 
 void Device::SetObjectRenderData(const ObjectRenderData& renderData)

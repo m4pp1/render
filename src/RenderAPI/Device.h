@@ -4,6 +4,7 @@
 #include "RenderAPI/Core/DebugUtil/ResourceName.h"
 #include "RenderAPI/Core/Light/LightingConfig.h"
 #include "RenderAPI/Core/Light/Light.h"
+#include "RenderAPI/Base/Texture/TextureLayout.h" // TODO: migrate to c++11 enum forwarding
 #include "RenderAPI/Base/Shader/ShaderType.h"
 #include "RenderAPI/DeviceTypes.h"
 
@@ -212,7 +213,7 @@ public:
     void RestoreGlobalLightingConstantBuffer();
 
     // vulkan fudge
-    void TransitionTextureForWrite(Texture* texture);
+    void TransitionTextureLayout(Texture* texture, TextureLayout oldLayout, TextureLayout newLayout);
 
     void SetObjectRenderData(const ObjectRenderData& renderData); 
 

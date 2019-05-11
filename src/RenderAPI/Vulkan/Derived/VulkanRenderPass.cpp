@@ -199,18 +199,14 @@ const VulkanRenderPass::SetupToPass* VulkanRenderPass::FindOrCreateRenderPass(co
         if (output.m_isDepthStencil)
         {
             depthAttachmentRef.attachment = nextAttachmentIndex++;
-#ifdef HACK_DEPTH_STENCIL_GENERAL
-            depthAttachmentRef.layout = VK_IMAGE_LAYOUT_GENERAL;
-#else
-            depthAttachmentRef.layout = VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL;
-#endif
+            depthAttachmentRef.layout = VulkanTexture::StaticTextureLayoutToVkLayout(output.m_needLayout, true);
             subpass.pDepthStencilAttachment = &depthAttachmentRef;
             depthStencil = &output;
         }
         else
         {
             colorAttachmentRef.attachment = nextAttachmentIndex++;
-            colorAttachmentRef.layout = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL; // which layout to have during a subpass that uses this reference
+            colorAttachmentRef.layout = VulkanTexture::StaticTextureLayoutToVkLayout(output.m_needLayout, false); // which layout to have during a subpass that uses this reference
 
             colorAttachmentRefs.push_back(colorAttachmentRef);
         }
@@ -226,11 +222,7 @@ const VulkanRenderPass::SetupToPass* VulkanRenderPass::FindOrCreateRenderPass(co
         if (input.m_canBindAsInput)
         {
             inputAttachmentRef.attachment = nextAttachmentIndex++;
-#ifdef HACK_DEPTH_STENCIL_GENERAL
-            inputAttachmentRef.layout = input.m_isDepthStencil ? VK_IMAGE_LAYOUT_GENERAL : VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
-#else
-            inputAttachmentRef.layout = input.m_isDepthStencil ? VK_IMAGE_LAYOUT_DEPTH_STENCIL_READ_ONLY_OPTIMAL : VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
-#endif
+            inputAttachmentRef.layout = VulkanTexture::StaticTextureLayoutToVkLayout(input.m_needLayout, input.m_isDepthStencil);
 
             inputAttachmentRefs.push_back(inputAttachmentRef);
         }
@@ -284,24 +276,8 @@ const VulkanRenderPass::SetupToPass* VulkanRenderPass::FindOrCreateRenderPass(co
             depthAttachment.storeOp = VK_ATTACHMENT_STORE_OP_STORE;
             depthAttachment.stencilStoreOp = VK_ATTACHMENT_STORE_OP_STORE;
 
-            #ifdef VK_STRICT_INITIAL_LAYOUT
-            depthAttachment.initialLayout = VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL;
-            #else
-            if (depthStencil->m_loadOp == RenderPassSetup::LoadOp_Load)
-                depthAttachment.initialLayout = VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL;
-            else
-                depthAttachment.initialLayout = VK_IMAGE_LAYOUT_UNDEFINED;
-            #endif
-
-            // for now we'll mimic normal output behaviour
-            if (depthStencil->m_transitionToWrite)
-                depthAttachment.finalLayout = VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL;
-            else
-                depthAttachment.finalLayout = VK_IMAGE_LAYOUT_DEPTH_STENCIL_READ_ONLY_OPTIMAL;
-
-#ifdef HACK_DEPTH_STENCIL_GENERAL
-            depthAttachment.initialLayout = depthAttachment.finalLayout = VK_IMAGE_LAYOUT_GENERAL;
-#endif
+            depthAttachment.initialLayout = VulkanTexture::StaticTextureLayoutToVkLayout(depthStencil->m_needLayout, true);
+            depthAttachment.finalLayout   = VulkanTexture::StaticTextureLayoutToVkLayout(depthStencil->m_nextLayout, true);
 
             colorAttachments.push_back(depthAttachment);
         }
@@ -323,33 +299,15 @@ const VulkanRenderPass::SetupToPass* VulkanRenderPass::FindOrCreateRenderPass(co
             colorAttachment.stencilLoadOp = VK_ATTACHMENT_LOAD_OP_DONT_CARE;
             colorAttachment.stencilStoreOp = VK_ATTACHMENT_STORE_OP_DONT_CARE;
 
-            // layout the image will have before the render pass begins (undefined, as we clear it)
-            #ifdef VK_STRICT_INITIAL_LAYOUT
             if (output.m_isPresent)
+            {
                 colorAttachment.initialLayout = VK_IMAGE_LAYOUT_PRESENT_SRC_KHR;
-            else
-                colorAttachment.initialLayout = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL;
-            #else
-            if (output.m_loadOp == RenderPassSetup::LoadOp_Load)
-                colorAttachment.initialLayout = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL;
-            else
-                colorAttachment.initialLayout = VK_IMAGE_LAYOUT_UNDEFINED;
-            #endif
-
-            // layout to automatically transition to when the render pass finishes (present, as we'll present it to swap chain afterwards)
-            if (output.m_isPresent)
-            {
-                colorAttachment.finalLayout = VK_IMAGE_LAYOUT_PRESENT_SRC_KHR;
-            }
-            else if (output.m_transitionToWrite)
-            {
-                // assumption is 'next operation is write' is exceptional case
-                colorAttachment.finalLayout = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL;
+                colorAttachment.finalLayout   = VK_IMAGE_LAYOUT_PRESENT_SRC_KHR;
             }
             else
             {
-                // transition to read by default
-                colorAttachment.finalLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
+                colorAttachment.initialLayout = VulkanTexture::StaticTextureLayoutToVkLayout(output.m_needLayout, false);
+                colorAttachment.finalLayout   = VulkanTexture::StaticTextureLayoutToVkLayout(output.m_nextLayout, false);
             }
 
             colorAttachments.push_back(colorAttachment);
@@ -374,20 +332,8 @@ const VulkanRenderPass::SetupToPass* VulkanRenderPass::FindOrCreateRenderPass(co
             inputAttachment.stencilLoadOp = VK_ATTACHMENT_LOAD_OP_DONT_CARE;
             inputAttachment.stencilStoreOp = VK_ATTACHMENT_STORE_OP_DONT_CARE;
 
-            if (input.m_isDepthStencil)
-            {
-#ifdef HACK_DEPTH_STENCIL_GENERAL
-                inputAttachment.initialLayout = inputAttachment.finalLayout = VK_IMAGE_LAYOUT_GENERAL;
-#else
-                inputAttachment.initialLayout = VK_IMAGE_LAYOUT_DEPTH_STENCIL_READ_ONLY_OPTIMAL;
-                inputAttachment.finalLayout = input.m_transitionToWrite ? VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL : VK_IMAGE_LAYOUT_DEPTH_STENCIL_READ_ONLY_OPTIMAL;
-#endif
-            }
-            else
-            {
-                inputAttachment.initialLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;//VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL;
-                inputAttachment.finalLayout = input.m_transitionToWrite ? VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL : VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
-            }
+            inputAttachment.initialLayout = VulkanTexture::StaticTextureLayoutToVkLayout(input.m_needLayout, input.m_isDepthStencil);
+            inputAttachment.finalLayout   = VulkanTexture::StaticTextureLayoutToVkLayout(input.m_nextLayout, input.m_isDepthStencil);
 
             inputAttachments.push_back(inputAttachment);
         }

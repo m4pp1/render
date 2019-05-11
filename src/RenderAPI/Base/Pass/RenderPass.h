@@ -1,6 +1,7 @@
 #pragma once
 #include "stdafx.h"
 #include "RenderAPI/Base/State/BlendState.h"
+#include "RenderAPI/Base/Texture/TextureLayout.h"
 #include "System/crc32.h"
 
 class Texture;
@@ -22,13 +23,15 @@ struct RenderPassSetup
     struct Base
     {
         std::string             m_name;
-        bool                    m_transitionToWrite;
         bool                    m_isDepthStencil;
+        TextureLayout           m_needLayout;
+        TextureLayout           m_nextLayout;
 
         void CRC(RollingCRC& crc) const
         {
-            crc.Add(m_transitionToWrite);
             crc.Add(m_isDepthStencil);
+            crc.Add(m_needLayout);
+            crc.Add(m_nextLayout);
         }
     };
 

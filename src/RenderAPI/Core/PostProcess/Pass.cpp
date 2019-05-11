@@ -190,7 +190,8 @@ void Pass::Attach(Device* device)
         output.m_loadOp = loadOp;
         // TODO: m_storeOp based on 'is it ever used again'
 
-        output.m_transitionToWrite = ((attachmentRef.m_flags & AttachmentRef::Flag_TransitionToWrite) != 0);
+        output.m_needLayout = attachmentRef.m_needLayout;
+        output.m_nextLayout = attachmentRef.m_nextLayout;
         output.m_renderTarget = attachment->m_texture;
         output.m_isPresent = attachment->m_isPresent;
         output.m_isDepthStencil = attachment->m_isDepthStencil;
@@ -204,7 +205,8 @@ void Pass::Attach(Device* device)
         RenderPassSetup::Input input;
 
         input.m_name = attachment->m_name;
-        input.m_transitionToWrite = ((attachmentRef.m_flags & AttachmentRef::Flag_TransitionToWrite) != 0);
+        input.m_needLayout = attachmentRef.m_needLayout;
+        input.m_nextLayout = attachmentRef.m_nextLayout;
         input.m_texture = attachment->m_texture;
         input.m_canBindAsInput = ((attachmentRef.m_flags & AttachmentRef::Flag_CanBindAsInput) != 0);
         input.m_isDepthStencil = attachment->m_isDepthStencil;
@@ -301,11 +303,11 @@ void Pass::End(Device* device)
     {
         Attachment* attachment = attachmentRef.m_attachment;
 
-        if ((attachmentRef.m_flags & AttachmentRef::Flag_TransitionToWrite) != 0 &&
+        if (attachmentRef.m_nextLayout != attachmentRef.m_needLayout &&
             (attachmentRef.m_flags & AttachmentRef::Flag_CanBindAsInput)    == 0 &&
             attachment->m_isDepthStencil == false) // HACK_DEPTH_STENCIL_GENERAL
         {
-            device->TransitionTextureForWrite(attachment->m_texture);
+            device->TransitionTextureLayout(attachment->m_texture, attachmentRef.m_needLayout, attachmentRef.m_nextLayout);
         }
     }
 }

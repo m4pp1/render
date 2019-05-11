@@ -153,16 +153,21 @@ void Device::Unmap(Texture* texture, UINT lod)
     return deviceTexture->Unmap(&gVulkan.m_logicalDevice);
 }
 
-void Device::TransitionTextureForWrite(Texture* texture)
+void Device::TransitionTextureLayout(Texture* texture, TextureLayout oldLayout, TextureLayout newLayout)
 {
     VulkanTexture* deviceTexture = (VulkanTexture*)texture;
     const Image& image = deviceTexture->GetCurrentSwapImage();
+
+    const bool isDepthStencil = (texture->GetType() == Texture::DepthBuffer);
+    VkImageLayout vkOldLayout = VulkanTexture::StaticTextureLayoutToVkLayout(oldLayout, isDepthStencil);
+    VkImageLayout vkNewLayout = VulkanTexture::StaticTextureLayoutToVkLayout(newLayout, isDepthStencil);
+    VkImageAspectFlagBits vkAspect = isDepthStencil ? VkImageAspectFlagBits(VK_IMAGE_ASPECT_DEPTH_BIT | VK_IMAGE_ASPECT_STENCIL_BIT) : VK_IMAGE_ASPECT_COLOR_BIT;
 
     image.TransitionImageLayout(
         gVulkan.m_currCommandBuffer->Get(),
         image.m_layers, image.m_mipLevels,
         image.m_format,
-        VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,
-        VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL,
-        VK_IMAGE_ASPECT_COLOR_BIT);
+        vkOldLayout,
+        vkNewLayout,
+        vkAspect);
 }

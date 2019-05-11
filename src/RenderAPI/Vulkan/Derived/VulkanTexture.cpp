@@ -499,3 +499,25 @@ void VulkanTexture::CopyImagesFrom(VulkanTexture* other)
         m_wImageViews[swapIndex]    = other->m_wImageViews[swapIndex];
     }
 }
+
+VkImageLayout VulkanTexture::StaticTextureLayoutToVkLayout(TextureLayout textureLayout, bool isDepthStencil)
+{
+    if (isDepthStencil)
+    {
+        return VK_IMAGE_LAYOUT_GENERAL;
+    }
+    else
+    {
+        switch (textureLayout)
+        {
+        case TextureLayout_Read:
+            return VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
+
+        case TextureLayout_Write:
+            return VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL;
+        }
+    }
+
+    assert(false);
+    return VK_IMAGE_LAYOUT_UNDEFINED;
+}

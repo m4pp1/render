@@ -2,6 +2,7 @@
 #include "RenderAPI/Core/PostProcess/PostProcess.h"
 #include "RenderAPI/Base/State/BlendState.h"
 #include "RenderAPI/Base/Shader/ShaderType.h"
+#include "RenderAPI/Base/Texture/TextureLayout.h"
 #include "RenderAPI/DeviceTypes.h"
 
 class Device;
@@ -42,19 +43,22 @@ struct AttachmentRef
 {
     static const int Flag_IsFirstReference  = 0x01;
     static const int Flag_IsResult          = 0x02;
-    static const int Flag_TransitionToWrite = 0x04;
-    static const int Flag_CanBindAsInput    = 0x08;
+    static const int Flag_CanBindAsInput    = 0x04;
 
     AttachmentRef(Attachment* attachment)
         : m_attachment(attachment)
         , m_flags(0)
         , m_blendMode(BlendMode_None)
+        , m_needLayout(num_TextureLayout)
+        , m_nextLayout(num_TextureLayout)
     {
     }
 
     Attachment*                 m_attachment;
     int                         m_flags;
     BlendMode                   m_blendMode;
+    TextureLayout               m_needLayout;
+    TextureLayout               m_nextLayout;
 };
 
 struct Pass
