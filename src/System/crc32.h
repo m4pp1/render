@@ -43,6 +43,16 @@ public:
         Add(string, strlen(string));
     }
 
+    void Add(const std::string& string)
+    {
+        Add(string.c_str());
+    }
+
+    void Add(std::string& string)
+    {
+        Add(string.c_str());
+    }
+
     template<typename T>
     void Add(T data)
     {
