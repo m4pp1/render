@@ -345,19 +345,43 @@ x feels like we should have a generic texture loader
 
 deferred
 func:
-- actually render deferred lights (tbh i'm not actually sure how the default lights are working)
-- see "also ideally a Material(?) would be aware what pass it is rendering in and use an appropriate variant." above (in ReadMeVulkan.txt)
-- probably fix WORLD_SPACE and stencil generally
-- DEFERRED_HACK in AssImpMeshLoader sets m_numOutputs
+x actually render deferred lights (tbh i'm not actually sure how the default lights are working)
+x see "also ideally a Material(?) would be aware what pass it is rendering in and use an appropriate variant." above (in ReadMeVulkan.txt)
+x probably fix WORLD_SPACE and stencil generally
+x DEFERRED_HACK in AssImpMeshLoader sets m_numOutputs
+- kill HACK_DEPTH_STENCIL_GENERAL and replace it with VK_IMAGE_LAYOUT_DEPTH_READ_ONLY_STENCIL_ATTACHMENT_OPTIMAL_KHR
+  likely this is going to need more complicated transition logic, though /possibly/ we can just switch read to be this
+  also obvs request the appropriate vk extension
+  x PassChain::GetTexture() sucks
+  x can't we pass the textures to the attach/render function somehow?
+  - Instance.cpp: HACK_DEPTH_STENCIL_GENERAL warning hide
+- Vulkan.h: DEFERRED_HACK: 64 lights write this
+- DeferredSecneRendererPostProcess.cpp: split lights up properly (sort by group)
+- DeferredSecneRendererPostProcess.cpp: decide SetDeferredLights() flow
+- render.cpp: SetDeferredLights() messed up: first param, dt advance, passing in mainScenePassChain seems poor
+- something has broken in the water pass, i think refraction
+- clear colour varies depending on USE_DEFERRED_RENDERER
+- why is landscape lighting broken just because deferred lights are on
+> remove vkCmdBindPipeline from SetVertexBuffers & test
 tidy:
+- scissor
+  - don't hardcode the default scissor, expose it ;P
+  - share the scissor code
 - remove DEFERRED_HACK from Pass.cpp (vb padding)
 - remove cbPerFrame from DeferredLightingPixel.hlsl
-- remove the commented blocks referencing g_projection, g_matWorldView from DeferredLightingPixel
-- how much is 'Pass::Flag_IsResult' actually used, same for both IsMains
-- see above: Expression: false - Shader uses descriptor slot 1.2 but descriptor not accessible from stage VK_SHADER_STAGE_FRAGMENT_BIT
+x remove the commented blocks referencing g_projection, g_matWorldView from DeferredLightingPixel
+x how much is 'Pass::Flag_IsResult' actually used, same for both IsMains
+- see ReadMeVulkan: Expression: false - Shader uses descriptor slot 1.2 but descriptor not accessible from stage VK_SHADER_STAGE_FRAGMENT_BIT
 - consider moving code from PassChain::UpdateUniformBuffers()
 - ForwardSceneRender<er>PostProcess.h contains ForwardSceneRenderPostProcess
 - DEFERRED_LIGHTING_DEBUG_POS_BUFFER should be more optional (and less dependant)
+- DepthStencilStateSetup is still awful
+- tbh VariantData and PipelineStateVariantStack::Data() are confusingly similar
+- consider PipelineStateVariant to own file outside Base/
+- DeferredLighting.hlsl: clean up cbEffect when we figure out how both WORLD_SPACE and non-WORLD_SPACE work
+  also is the cbuffer slot sensible?
+- Pass.cpp: mainScene-applyLightGlobal hack. we should be able to get this in through the PassSetup
+  tbh, i think this should be off generally?!
 tangent:
 - VulkanPipeline.cpp: /possibly/ we can create the default setup in ctor, per dx11? would be nice
 - possibly expand SetPipelineStateVariant into a stack, likely much later
