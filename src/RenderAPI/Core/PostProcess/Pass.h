@@ -64,7 +64,7 @@ struct Pass
     static const int Flag_IsResult          = 0x04;
     static const int Flag_IsMainPass        = 0x08; // main pass doesn't need vertex buffer etc
     static const int Flag_IsCallbackPass    = 0x10; // atm: as main pass, but will ultimately mean, needs Render() callback probably has CBs
-    static const int Flag_WritesAllPixels   = 0x20;
+    //static const int Flag_WritesAllPixels   = 0x20;
     static const int Flag_OneShot           = 0x40;
 
     Pass(const PostProcess::PassSetup& passSetup);
@@ -76,6 +76,7 @@ struct Pass
     std::vector<AttachmentRef>  m_outputs;
     //Texture*                    m_depthStencil;
     int                         m_flags;
+    PostProcess::LoadOp         m_outputLoadOp;
 
     const char*                 m_vertShaderName;
     const char*                 m_fragShaderName;

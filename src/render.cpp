@@ -45,7 +45,7 @@ const int DisplayW = 1024;
 const int DisplayH = 768;
 float ambient = 0.2f;
 
-//#define USE_DEFERRED_RENDERER
+#define USE_DEFERRED_RENDERER
 //#define GLOBAL_POS_LIGHT
 //#define SKINANDBONES_REF_TEST
 #define TERRAIN_TEST

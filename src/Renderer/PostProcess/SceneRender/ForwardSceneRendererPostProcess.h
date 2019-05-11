@@ -35,7 +35,7 @@ protected:
         mainPassSetup.SetIsMainPass();
         mainPassSetup.SetIsResult();
         if (!m_hasSkyBox)
-            mainPassSetup.SetDoesNotWriteAllPixels();
+            mainPassSetup.SetOutputLoadOp(PostProcess::LoadOp_Clear);
         mainPassSetup.ReduceSize(m_downscale);
         passSetups.push_back(mainPassSetup);
     }

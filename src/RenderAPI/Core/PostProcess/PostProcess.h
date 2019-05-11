@@ -49,6 +49,13 @@ public:
         unsigned int                m_height;
     };
 
+    enum LoadOp
+    {
+        LoadOp_DontCare,
+        LoadOp_Clear,
+        LoadOp_Load
+    };
+
     struct Vertex
     {
         DirectX::XMFLOAT3 pos;
@@ -76,8 +83,8 @@ public:
             , m_fragShaderDefines("")
             , m_isMainPass(false)
             , m_isResult(false)
-            , m_writesAllPixels(true)
             , m_oneShot(false)
+            , m_outputLoadOp(LoadOp_DontCare)
             , m_width(templateData.m_width)
             , m_height(templateData.m_height)
             , m_pipelineStateVariant(nullptr)
@@ -96,7 +103,7 @@ public:
         void SetIsResult()                                                      { m_isResult = true; } // a PostProcess contains a number of PassSetups, only one will be the result (ie. input of next PostProcess). must be single output
         void SetSize(unsigned int width, unsigned int height)                   { m_width = width; m_height = height; }
         void ReduceSize(int scale)                                              { m_width /= scale; m_height /= scale; }
-        void SetDoesNotWriteAllPixels()                                         { m_writesAllPixels = false; } // if we write all pixels, we can use LoadOp_DontCare, else must use LoadOp_Clear
+        void SetOutputLoadOp(LoadOp outputLoadOp)                               { m_outputLoadOp = outputLoadOp; }
         void SetOneShot()                                                       { m_oneShot = true; }
         void SetPipelineStateVariant(const PipelineStateVariant& variant)       { m_pipelineStateVariant = &variant; }
 
@@ -141,8 +148,8 @@ public:
         std::string                 m_fragShaderDefines;
         bool                        m_isMainPass;
         bool                        m_isResult;         
-        bool                        m_writesAllPixels;
         bool                        m_oneShot;
+        LoadOp                      m_outputLoadOp;
         unsigned int                m_width;
         unsigned int                m_height;
         const PipelineStateVariant* m_pipelineStateVariant;

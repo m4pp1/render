@@ -148,8 +148,7 @@ Pass* PassChain::Attach_AddPassSetup(const PostProcess::PassSetup& passSetup, Pa
         if (isFirstReference)
             attachmentRef.m_flags |= AttachmentRef::Flag_IsFirstReference;
 
-        if (passSetup.m_writesAllPixels)
-            pass->m_flags |= Pass::Flag_WritesAllPixels;
+        pass->m_outputLoadOp = passSetup.m_outputLoadOp;
 
         if (passSetup.m_isResult && firstResult)
         {

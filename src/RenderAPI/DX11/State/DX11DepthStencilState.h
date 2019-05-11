@@ -40,7 +40,13 @@ public:
         dsDesc.BackFace.StencilPassOp = D3D11_STENCIL_OP_REPLACE;
         dsDesc.BackFace.StencilFunc = D3D11_COMPARISON_ALWAYS;
 
-        if (setup.m_stencilWrite)
+        if (setup.m_stencilClear)
+        {
+            dsDesc.StencilEnable = TRUE;
+            dsDesc.StencilWriteMask = 0xff;
+            refVal = 0;
+        }
+        else if (setup.m_stencilWrite)
         {
             dsDesc.StencilEnable = TRUE;
             dsDesc.StencilWriteMask = 0x80;

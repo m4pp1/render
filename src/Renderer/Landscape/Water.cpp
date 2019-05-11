@@ -219,12 +219,12 @@ void WaterPostProcess::GatherPassSetups(const TemplateData& templateData, std::v
         passSetup.AddColourInput(linearDepthTarget);
         //passSetup.m_vertInputs.push_back("file:terrain/seamask-blur.tga"); // roughness
         //passSetup.m_vertInputs.push_back("file:terrain/0011-emergent-landscapes-blur.jpg"); // water(heightMap)
-        passSetup.AddColourOutput(refractTarget, BlendMode_Alpha); // tbh, blend mode is just a hack so we set LoadOp_Load the previous contents << FIX ME
+        passSetup.AddColourOutput(refractTarget); // tbh, blend mode is just a hack so we set LoadOp_Load the previous contents << FIX ME
         passSetup.AddDepthOutput(PostProcess::PassSetup::AttachmentNameDepth);
         passSetup.SetVertShader("WaterVertex.hlsl", &m_VertUB); // TODO: add defines?
         passSetup.SetFragShader("WaterRefractionPixel.hlsl", &m_refractionFragUB);
         passSetup.SetRenderCallback(PassID_Refraction);
-        passSetup.SetDoesNotWriteAllPixels();
+        passSetup.SetOutputLoadOp(PostProcess::LoadOp_Load);
         passSetups.push_back(passSetup);
     }
 

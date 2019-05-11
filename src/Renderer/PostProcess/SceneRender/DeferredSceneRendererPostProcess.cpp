@@ -101,7 +101,7 @@ void DeferredSceneRenderPostProcess::GatherPassSetups(const TemplateData& templa
         passSetup.SetRenderCallback(Callback_SkyBox);
         passSetup.SetIsMainPass(); // indicates we need LoadOp_Load and no shader/ubos created, not to be confused with PassChain::m_isMainPass which is legacy
         if (!m_hasSkyBox)
-            passSetup.SetDoesNotWriteAllPixels();
+            passSetup.SetOutputLoadOp(PostProcess::LoadOp_Clear);
         passSetups.push_back(passSetup);
     }
 
@@ -111,7 +111,7 @@ void DeferredSceneRenderPostProcess::GatherPassSetups(const TemplateData& templa
         PassSetup passSetup(templateData, passName);
         SetupGenericOutputPass(passSetup);
         passSetup.SetRenderCallback(Callback_Opaque);
-        passSetup.SetDoesNotWriteAllPixels();
+        passSetup.SetOutputLoadOp(PostProcess::LoadOp_Load);
         passSetups.push_back(passSetup);
     }
 
@@ -163,7 +163,7 @@ void DeferredSceneRenderPostProcess::GatherPassSetups(const TemplateData& templa
         passSetup.AddColourOutput(m_outputName.c_str(), BlendMode_Add); // note: despite setting add here, we'll still need add on any shaders we use in this pass
         passSetup.AddDepthOutput(m_depthName);
         passSetup.SetRenderCallback(Callback_Transparent);
-        passSetup.SetDoesNotWriteAllPixels(); // unless we have a working skybox, can't guarantee we write all pixels
+        passSetup.SetOutputLoadOp(PostProcess::LoadOp_Load);
         passSetups.push_back(passSetup);
     }
 }

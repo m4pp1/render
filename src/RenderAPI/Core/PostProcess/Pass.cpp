@@ -181,6 +181,14 @@ void Pass::Attach(Device* device)
     //if (m_flags & Flag_IsMainPass) // TODO: bit hacky, but will do for now
     //    renderPassSetup.m_clearDepthStencil = true;
 
+    RenderPassSetup::LoadOp loadOp;
+    switch (m_outputLoadOp)
+    {
+    case PostProcess::LoadOp::LoadOp_DontCare:  loadOp = RenderPassSetup::LoadOp_DontCare;  break;
+    case PostProcess::LoadOp::LoadOp_Clear:     loadOp = RenderPassSetup::LoadOp_Clear;     break;
+    case PostProcess::LoadOp::LoadOp_Load:      loadOp = RenderPassSetup::LoadOp_Load;      break;
+    }
+
     for (const AttachmentRef& attachmentRef : m_outputs)
     {
         const Attachment* attachment = attachmentRef.m_attachment;
@@ -188,35 +196,7 @@ void Pass::Attach(Device* device)
 
         output.m_name = attachment->m_name;
         //output.m_blendMode = m_blendMode;
-
-        if (attachment->m_isDepthStencil)
-        {
-            if (m_flags & Flag_IsMainPass)
-            {
-                if (m_flags & Flag_WritesAllPixels)
-                    output.m_loadOp = RenderPassSetup::LoadOp_DontCare;
-                else
-                    output.m_loadOp = RenderPassSetup::LoadOp_Clear;
-            }
-            else
-                output.m_loadOp = RenderPassSetup::LoadOp_Load;
-        }
-        else
-        {
-            switch (attachmentRef.m_blendMode)
-            {
-            case BlendMode_None:
-                if (m_flags & Flag_WritesAllPixels)
-                    output.m_loadOp = RenderPassSetup::LoadOp_DontCare;
-                else
-                    output.m_loadOp = RenderPassSetup::LoadOp_Clear;
-                break;
-            default:
-                output.m_loadOp = RenderPassSetup::LoadOp_Load;
-                break;
-            }
-        }
-
+        output.m_loadOp = loadOp;
         // TODO: m_storeOp based on 'is it ever used again'
 
         output.m_transitionToWrite = ((attachmentRef.m_flags & AttachmentRef::Flag_TransitionToWrite) != 0);
