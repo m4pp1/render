@@ -253,39 +253,6 @@ void DeferredSceneRenderPostProcess::Attach()
             m_pipe[i][0] = device->CreatePipelineState(ResourceName("LightPipelineQuad"), pipelineSetup);
         }
     }
-
-    // material
-    // note: although we can get all these, we're playing a bit dangerous re: transitioning
-    // it should be ok in this case as we've set them as inputs
-    // but this is still definitely clunky << tbh, we could probably even pass the Material through
-    MaterialSetup matSetup;
-    matSetup.m_name = "lightMaterial";
-
-    {
-        MaterialTextureSetup texSetup(0);
-        texSetup.m_existingTexture = m_passChain->GetTexture(m_diffuseName);
-        matSetup.SetTexture(ShaderType_Frag, texSetup);
-    }
-
-    {
-        MaterialTextureSetup texSetup(1);
-        texSetup.m_existingTexture = m_passChain->GetTexture(m_specularName);
-        matSetup.SetTexture(ShaderType_Frag, texSetup);
-    }
-
-    {
-        MaterialTextureSetup texSetup(2);
-        texSetup.m_existingTexture = m_passChain->GetTexture(m_normalName);
-        matSetup.SetTexture(ShaderType_Frag, texSetup);
-    }
-
-    {
-        MaterialTextureSetup texSetup(3);
-        texSetup.m_existingTexture = m_passChain->GetTexture(m_depthName);
-        matSetup.SetTexture(ShaderType_Frag, texSetup);
-    }
-
-    m_lightMaterial = device->CreateMaterial(matSetup);
 }
 
 // previous flow was 
@@ -322,7 +289,7 @@ void DeferredSceneRenderPostProcess::Render(Device* device, Material* material, 
         break;
 
     case Callback_Lighting:
-        RenderLights(device);
+        RenderLights(device, material);
         break;
 
     case Callback_Transparent:
@@ -331,7 +298,7 @@ void DeferredSceneRenderPostProcess::Render(Device* device, Material* material, 
     }
 }
 
-void DeferredSceneRenderPostProcess::RenderLights(Device* device)
+void DeferredSceneRenderPostProcess::RenderLights(Device* device, Material* material)
 {
     // placeholder hack!
     if (!m_attached)
@@ -381,7 +348,7 @@ void DeferredSceneRenderPostProcess::RenderLights(Device* device)
             for (size_t pass = 0; pass < MaxLightPass; ++pass)
             {
                 device->SetPipelineState(m_pipe[pipe][pass]);
-                device->SetMaterial(m_lightMaterial);
+                device->SetMaterial(material);
 
                 device->Draw((UINT)vb.m_numVertices, 0);
             }
@@ -389,7 +356,7 @@ void DeferredSceneRenderPostProcess::RenderLights(Device* device)
         else
         {
             device->SetPipelineState(m_pipe[pipe][0]);
-            device->SetMaterial(m_lightMaterial);
+            device->SetMaterial(material);
 
             device->Draw((UINT)vb.m_numVertices, 0);
         }

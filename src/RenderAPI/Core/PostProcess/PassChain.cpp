@@ -460,11 +460,11 @@ void PassChain::EnableToggled()
     Attach(Device::Get());
 }
 
-Texture* PassChain::GetTexture(const std::string& name) const
+/*Texture* PassChain::GetTexture(const std::string& name) const
 {
     for (const Attachment* attachment : m_attachments)
         if (attachment->m_name == name)
             return attachment->m_texture;
 
     return nullptr;
-}
+}*/

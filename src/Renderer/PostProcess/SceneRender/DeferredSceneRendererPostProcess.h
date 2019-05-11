@@ -23,7 +23,7 @@ protected:
 private:
     void SetupGenericOutputPass(PassSetup& passSetup) const;
     void Attach();
-    void RenderLights(Device* device);
+    void RenderLights(Device* device, Material* material);
 
     std::string m_diffuseName, m_normalName, m_specularName, m_positionName;
     std::string m_depthCopyName;
@@ -86,7 +86,4 @@ private:
         num_PipeID
     };
     PipelineState* m_pipe[num_PipeID][MaxLightPass];
-
-    //
-    Material* m_lightMaterial;
 };

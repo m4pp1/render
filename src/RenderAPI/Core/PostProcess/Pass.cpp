@@ -45,7 +45,7 @@ void Pass::Attach(Device* device)
     //if (m_name == "tonemap-apply")
     //    printf("plop\n");
 
-    if ( !(m_flags & Flag_IsCallbackPass) || m_vertShaderName )
+    if (!(m_flags & Flag_IsCallbackPass) || m_vertShaderName)
     {
         // shaders
 
@@ -117,55 +117,56 @@ void Pass::Attach(Device* device)
 
         m_vertUniformData = m_vertUniformData;
         m_fragUniformData = m_fragUniformData;
+    }
 
-        // create Material
+    // create Material
 
+    if (m_inputs.size() || m_vertUniformData || m_fragUniformData)
+    {
+        MaterialSetup matSetup;
+
+        char materialName[256];
+        sprintf_s(materialName, "pass-%s", m_name.c_str()); // TODO: is this genuinely unique?
+        matSetup.m_name = materialName;
+
+        size_t textureIndex = 0;
+        for (AttachmentRef& input : m_inputs)
         {
-            MaterialSetup matSetup;
+            MaterialTextureSetup texSetup((int)textureIndex++);
+            texSetup.m_existingTexture = input.m_attachment->m_texture;
+            texSetup.m_sampler.m_uAddressing = TextureSamplerSetup::Addressing_Clamp;
+            texSetup.m_sampler.m_vAddressing = TextureSamplerSetup::Addressing_Clamp;
 
-            char materialName[256];
-            sprintf_s(materialName, "pass-%s", m_name.c_str()); // TODO: is this genuinely unique?
-            matSetup.m_name = materialName;
-
-            size_t textureIndex = 0;
-            for (AttachmentRef& input : m_inputs)
-            {
-                MaterialTextureSetup texSetup((int)textureIndex++);
-                texSetup.m_existingTexture = input.m_attachment->m_texture;
-                texSetup.m_sampler.m_uAddressing = TextureSamplerSetup::Addressing_Clamp;
-                texSetup.m_sampler.m_vAddressing = TextureSamplerSetup::Addressing_Clamp;
-
-                matSetup.SetTexture(ShaderType_Frag, texSetup);
-            }
-
-            if (m_name == "refract-water" || m_name == "reflect-water")
-            {
-                MaterialTextureSetup roughnessTexSetup(0);
-                roughnessTexSetup.Init("terrain/seamask-blur.tga");
-                roughnessTexSetup.m_forceLinear = true;
-                matSetup.SetTexture(ShaderType_Vert, roughnessTexSetup);
-
-                MaterialTextureSetup heightmapTexSetup(1);
-                heightmapTexSetup.Init("terrain/water 0340normal.png");
-                heightmapTexSetup.m_forceLinear = true;
-                matSetup.SetTexture(ShaderType_Vert, heightmapTexSetup);
-            }
-
-            if (m_name == "refract-water")
-            {
-                MaterialTextureSetup waterTexSetup(2);
-                waterTexSetup.Init("terrain/seamless-water-texture-animation-design-ideas-1.png");
-                matSetup.SetTexture(ShaderType_Frag, waterTexSetup);
-            }
-
-            if (m_vertUniformData)
-                matSetup.AddConstantBuffer(MaterialUniformSlot_Effect, ShaderType_Vert, m_vertUniformData->m_data, m_vertUniformData->m_numBytes);
-
-            if (m_fragUniformData)
-                matSetup.AddConstantBuffer(MaterialUniformSlot_Effect, ShaderType_Frag, m_fragUniformData->m_data, m_fragUniformData->m_numBytes);
-
-            m_material = MaterialManager::Alloc(matSetup);
+            matSetup.SetTexture(ShaderType_Frag, texSetup);
         }
+
+        if (m_name == "refract-water" || m_name == "reflect-water")
+        {
+            MaterialTextureSetup roughnessTexSetup(0);
+            roughnessTexSetup.Init("terrain/seamask-blur.tga");
+            roughnessTexSetup.m_forceLinear = true;
+            matSetup.SetTexture(ShaderType_Vert, roughnessTexSetup);
+
+            MaterialTextureSetup heightmapTexSetup(1);
+            heightmapTexSetup.Init("terrain/water 0340normal.png");
+            heightmapTexSetup.m_forceLinear = true;
+            matSetup.SetTexture(ShaderType_Vert, heightmapTexSetup);
+        }
+
+        if (m_name == "refract-water")
+        {
+            MaterialTextureSetup waterTexSetup(2);
+            waterTexSetup.Init("terrain/seamless-water-texture-animation-design-ideas-1.png");
+            matSetup.SetTexture(ShaderType_Frag, waterTexSetup);
+        }
+
+        if (m_vertUniformData)
+            matSetup.AddConstantBuffer(MaterialUniformSlot_Effect, ShaderType_Vert, m_vertUniformData->m_data, m_vertUniformData->m_numBytes);
+
+        if (m_fragUniformData)
+            matSetup.AddConstantBuffer(MaterialUniformSlot_Effect, ShaderType_Frag, m_fragUniformData->m_data, m_fragUniformData->m_numBytes);
+
+        m_material = MaterialManager::Alloc(matSetup);
     }
 
     // create RenderPassSetup
