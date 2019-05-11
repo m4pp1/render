@@ -114,9 +114,9 @@ public:
     struct ViewVars
     {
         bool m_isClippingPass;
-        DeferredLighting* m_deferredLighting;
-        Texture* m_renderTargetTexture;
-        Texture* m_depthStencilTexture;
+        //DeferredLighting* m_deferredLighting;
+        //Texture* m_renderTargetTexture;
+        //Texture* m_depthStencilTexture;
     };
 
     static const float s_specPowerRangeMin;
@@ -185,11 +185,11 @@ public:
     void Attach();
     void Detach();
 
-    void AddPostProcess(PostProcess* postProcess, const int postProcessFlags, const int forcedIndex = -1); // only for use during setup
-    void RemovePostProcess(PostProcess* postProcess);
-    Texture* GetDepthStencilTexture() const; // please don't let this leak everywhere :(
-    Texture* GetDeferredNormalsTexture() const;
-    Texture* GetTransparentPassTarget(); // could be const? needs EffectStack::GetHead() to be const
+    /*LEGACY:*/ void AddPostProcess(PostProcess* postProcess, const int postProcessFlags, const int forcedIndex = -1); // only for use during setup
+    /*LEGACY:*/ void RemovePostProcess(PostProcess* postProcess);
+    /*LEGACY:*/ Texture* GetDepthStencilTexture() const; // please don't let this leak everywhere :(
+    /*LEGACY:*/ Texture* GetDeferredNormalsTexture() const;
+    /*LEGACY:*/ Texture* GetTransparentPassTarget(); // could be const? needs EffectStack::GetHead() to be const
     DirectX::XMMATRIX BuildWorldViewProjectionMatrix(const DirectX::XMMATRIX& worldMatrix, Camera* camera);
 
     void BeginFrame();
@@ -239,7 +239,7 @@ public:
     /*LEGACY:*/ void SetPixelShaderResource(const UINT slot, Texture* texture, TextureSampler* sampler);
 #ifdef VULKAN
 #else
-    void SetShaderResources(ShaderType shaderType, struct ID3D11ShaderResourceView* const* srvs, struct ID3D11SamplerState* const* samplers, const UINT num);
+    void SetShaderResources(ShaderType shaderType, struct ID3D11ShaderResourceView* const* srvs, struct ID3D11SamplerState* const* samplers, const UINT num); // only needed for internal dx11 use
 #endif
 
     void SetMaterial(Material* material);
@@ -256,6 +256,7 @@ public:
     void PushDebugEvent(const char* text);
     void PopDebugEvent();
 
+    // tbh these are pretty legacy. the contained functionality doesn't (currently) work any more
     void BeginScenePass(const SceneRenderPass sceneRenderPass);
     void EndScenePass();
     bool IsScenePassWireframe();
@@ -265,7 +266,7 @@ public:
     void Draw(UINT vertexCount, UINT startVertexLocation);
     void DrawIndexed(UINT vertexCount, UINT startIndexLocation, UINT baseVertexLocation);
 
-    void RenderFullScreenShader(FullScreenShader fullScreenShader);
+    /*LEGACY:*/ void RenderFullScreenShader(FullScreenShader fullScreenShader); // Pass supercedes this
     void DrawUnitSphere(const DirectX::XMMATRIX matrix);
 
     void CopyTexture(Texture* src, Texture* dst);
@@ -282,7 +283,7 @@ public:
 
     void Present(bool isQuitting);
 
-    void SetSunPosition(const DirectX::XMFLOAT3& sunPosition, float radius);
+    void SetSunPosition(const DirectX::XMFLOAT3& sunPosition, float radius); // pretty awful
     void RebuildAllShaders();
 
     size_t GetSwapChainLength() const;

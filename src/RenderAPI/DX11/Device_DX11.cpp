@@ -234,9 +234,9 @@ Device::Device(HWND hWnd, const unsigned int width, const unsigned int height, c
     Sphere::Init(this);
 
     m_defaultViewVars.m_isClippingPass = false;
-    m_defaultViewVars.m_deferredLighting = m_mainDeferredLighting;
-    m_defaultViewVars.m_renderTargetTexture = NULL;
-    m_defaultViewVars.m_depthStencilTexture = m_mainDepthStencilTexture;
+    //m_defaultViewVars.m_deferredLighting = m_mainDeferredLighting;
+    //m_defaultViewVars.m_renderTargetTexture = NULL;
+    //m_defaultViewVars.m_depthStencilTexture = m_mainDepthStencilTexture;
     m_frameViewVars = &m_defaultViewVars; // startup fudge
 }
 
@@ -1274,12 +1274,12 @@ void Device::RemovePostProcess(PostProcess* postProcess)
 
 Texture* Device::GetDepthStencilTexture() const
 {
-    return m_frameViewVars->m_depthStencilTexture;
+    assert(false); return nullptr;//return m_frameViewVars->m_depthStencilTexture;
 }
 
 Texture* Device::GetDeferredNormalsTexture() const
 {
-    return m_frameViewVars->m_deferredLighting->GetNormal();
+    assert(false); return nullptr;// return m_frameViewVars->m_deferredLighting->GetNormal();
 }
 
 #ifdef INCOMPATIBLE_LEGACY_POST_PROCESS
@@ -1306,7 +1306,7 @@ void Device::BeginView(ViewVars* customViewVars)
 {
     m_frameViewVars = customViewVars ? customViewVars : &m_defaultViewVars;
 
-    // cheeky fixup as data is non-const (we could copy data instead)
+    /* cheeky fixup as data is non-const (we could copy data instead)
     if (customViewVars)
     {
         if (customViewVars->m_depthStencilTexture == NULL)
@@ -1334,7 +1334,7 @@ void Device::BeginView(ViewVars* customViewVars)
     ClearRenderTarget(head, NULL);
 #endif
 
-#endif
+#endif*/
 
     //ClearCurrentDepthStencil(); << don't do this, we don't want to access anything, we haven't set targets and ViewVars is largely legacy now
 
