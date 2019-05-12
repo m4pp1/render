@@ -676,6 +676,9 @@
     <ClCompile Include="src\Renderer\PostProcess\SceneRender\DeferredSceneRenderPostProcess.cpp">
       <Filter>src\Renderer\PostProcess\SceneRender</Filter>
     </ClCompile>
+    <ClCompile Include="src\RenderAPI\Core\Light\DeviceLight.cpp">
+      <Filter>src\RenderAPI\Core\Light</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="src\contrib\assimp\include\ai_assert.h">
