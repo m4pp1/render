@@ -286,6 +286,7 @@ void main(VS_TO_FS Input, out PS_OUTPUT Output)
 
     #ifdef LIGHTING
     colour.rgb = ApplyLighting(
+        g_lighting,
         Input.vPositionView,
         Input.vNormal,
         colour.rgb, // diffuse

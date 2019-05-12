@@ -56,6 +56,7 @@ PixelOut main(WaterVertexToPixel input)
     float4 water = g_waterColourTexture.Sample(g_waterColourSampler, input.uv) * float4(g_colourMul, 1);
 
     float3 refractColour = ApplyLighting(
+        g_lighting,
         input.posView.xyz,
         input.normal,
         water.rgb,

@@ -249,6 +249,7 @@ PS_OUTPUT main(VertexToPixel Input)
 
 #else
     output.finalColour.rgb = ApplyLighting(
+        g_lighting,
         Input.pos.xyz,
         normal.xyz,//Input.normal,
         colour.rgb,

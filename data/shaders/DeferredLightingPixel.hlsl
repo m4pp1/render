@@ -64,6 +64,7 @@ PSOutput main(PSInput Input)
 
     // lighting
     float3 colour = ApplyLighting(
+        g_lighting,
         vPositionView,
         normal,
         diffuse.rgb,
