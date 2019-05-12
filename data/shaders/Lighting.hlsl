@@ -1,4 +1,5 @@
 #include "VulkanBindings.hlsl"
+#include "LightingStructs.hlsl"
 //--------------------------------------------------------------------------------------
 // Globals
 //--------------------------------------------------------------------------------------
@@ -6,29 +7,16 @@
 //#define CHEAP_BLINN_PHONG
 //#define GAMMA_CONVERSION_IN_SHADER // USE_SRGB is preferable << TODO: really we should pass a define from cpp to hlsl
 
-struct LightData
-{
-    float3      m_vLightPosDir;
-    float       m_fLightInvRadiusSquare;
-
-    float3      m_vLightColour;
-    float       m_fPadding2;
-};
-
-struct DeviceMultiLightData
-{
-    float3      g_vAmbient;
-    float       g_fPadding1;
-
-    LightData   g_lights[4];
-};
-
+#ifdef VULKAN_USE_SINGLE_LIGHT_PUSH_CONSTANTS
+// avoid cbLighting, it'll confuse things
+#else
 // binding,set
 // we'll put this in set 0, it should move to set 2 (ie. GlobalDescriptorSetBinding_Lighting, DescriptorSet_Global)
 VK_BINDING(LightingDescriptorSetBinding_LightingUniforms, DescriptorSet_Lighting) cbuffer cbLighting : register(b3)
 {
     DeviceMultiLightData    g_lighting;
 }
+#endif
 
 struct PixelData
 {

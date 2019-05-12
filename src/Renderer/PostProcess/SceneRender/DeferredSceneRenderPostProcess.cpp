@@ -14,6 +14,10 @@
 #include "RenderAPI/DeviceOptions.h"
 #include "Renderer/Mesh/UnitSphere.h"
 
+#ifdef VULKAN
+    #define VULKAN_USE_SINGLE_LIGHT_PUSH_CONSTANTS
+#endif
+
 // use scissor rects, mostly helps when OptimiseLightStencilMesh disabled
 // output looks weird in renderdoc, but if we hack the fragment shader we can see the scissor is working
 const bool OptimiseLightScissor = true;
@@ -184,6 +188,11 @@ void DeferredSceneRenderPostProcess::Attach(Device* device)
         fragSetup.AddCommaDelimitedDefinesString("DEFERRED_LIGHTING");
         fragSetup.AddCommaDelimitedDefinesString("LIGHTING,DIFFUSE_LIGHTING,SPECULAR_LIGHTING,AMBIENT_LIGHTING");
 
+#ifdef VULKAN_USE_SINGLE_LIGHT_PUSH_CONSTANTS
+        vertSetup.AddCommaDelimitedDefinesString("VULKAN_USE_SINGLE_LIGHT_PUSH_CONSTANTS");
+        fragSetup.AddCommaDelimitedDefinesString("VULKAN_USE_SINGLE_LIGHT_PUSH_CONSTANTS");
+#endif
+
         vertShaderCode[i] = std::unique_ptr<ShaderCode>(device->Compile(vertSetup, &m_lightingConfig[lightingConfigID]));
         fragShaderCode[i] = std::unique_ptr<ShaderCode>(device->Compile(fragSetup, &m_lightingConfig[lightingConfigID]));
     }
@@ -305,6 +314,10 @@ void DeferredSceneRenderPostProcess::Render(Device* device, Material* material, 
 
 void DeferredSceneRenderPostProcess::RenderLights(Device* device, Material* material)
 {
+    device->SetMaterial(material);
+
+    VBID lastvbid = num_VBID;
+
     // run through the lights
     const Light* currLight = &m_deferredLights[0];
     const Light* tailLight = &m_deferredLights[m_numDeferredLights];
@@ -315,6 +328,8 @@ void DeferredSceneRenderPostProcess::RenderLights(Device* device, Material* mate
         DirectX::XMMATRIX sphereMatrix = DirectX::XMMatrixScaling(scale, scale, scale);
         sphereMatrix *= DirectX::XMMatrixTranslationFromVector(DirectX::XMLoadFloat3((const DirectX::XMFLOAT3*) & currLight->m_vector));
 
+        #ifdef VULKAN_USE_SINGLE_LIGHT_PUSH_CONSTANTS
+        #else
         ObjectRenderData objectRenderData(sphereMatrix);
         device->SetObjectRenderData(objectRenderData);
 
@@ -322,6 +337,7 @@ void DeferredSceneRenderPostProcess::RenderLights(Device* device, Material* mate
         const LightingConfig& lightingConfig = m_lightingConfig[currLight->m_isPoint ? LightingConfigID_Pos : LightingConfigID_Dir];
 
         device->SetGlobalLights(DirectX::XMFLOAT3(0, 0, 0), currLight, 1, &lightingConfig, OptimiseLightScissor);
+        #endif
 
         // set vb (clearly, if we sort by type, we can reduce these calls)
         assert(currLight->m_isPoint);
@@ -330,9 +346,15 @@ void DeferredSceneRenderPostProcess::RenderLights(Device* device, Material* mate
             vbid = (currLight->m_radius < 500.0f) ? VBID_Regular : VBID_Huge;
         else
             vbid = VBID_Quad;
-
         const VB& vb = m_VB[vbid];
-        device->SetVertexBuffer(vb.m_vertexBuffer); // nb. no index buffer required
+
+        if (vbid != lastvbid)
+        {
+            // nb. no index buffer required
+            device->SetVertexBuffer(vb.m_vertexBuffer); 
+
+            lastvbid = vbid;
+        }
 
         // passes
         PipeID pipe;
@@ -341,20 +363,14 @@ void DeferredSceneRenderPostProcess::RenderLights(Device* device, Material* mate
         else
             pipe = currLight->m_isPoint ? PipeID_PosQuad : PipeID_DirQuad;
 
-        if (pipe == PipeID_PosMesh)
+        size_t numPasses = (pipe == PipeID_PosMesh) ? MaxLightPass : 1;
+        for (size_t pass = 0; pass < numPasses; ++pass)
         {
-            for (size_t pass = 0; pass < MaxLightPass; ++pass)
-            {
-                device->SetPipelineState(m_pipe[pipe][pass]);
-                device->SetMaterial(material);
+            device->SetPipelineState(m_pipe[pipe][pass]);
 
-                device->Draw((UINT)vb.m_numVertices, 0);
-            }
-        }
-        else
-        {
-            device->SetPipelineState(m_pipe[pipe][0]);
-            device->SetMaterial(material);
+            #ifdef VULKAN_USE_SINGLE_LIGHT_PUSH_CONSTANTS
+            device->SetSingleLightPushConstants(*currLight, sphereMatrix);
+            #endif
 
             device->Draw((UINT)vb.m_numVertices, 0);
         }

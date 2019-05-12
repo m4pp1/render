@@ -8,3 +8,22 @@ void Device::SetLightingPixelConstantBuffer(const LightingPixelConstantBuffer& c
 {
     gVulkan.m_lightingGlobalUniformChain.Update(&gVulkan.m_logicalDevice, gVulkan.m_tempCommandBuffer, cbData);
 }
+
+void Device::SetSingleLightPushConstants(const Light& srcLight, const DirectX::XMMATRIX& sphereMatrix)
+{
+    Vulkan::PushConstants pushConstants;
+    Vulkan::PushConstants::SingleLight& pc = pushConstants.m_singleLight;
+
+    Camera* camera = GetCamera();
+
+    ScissorRect viewportRect;
+    GetViewportRect(viewportRect);
+
+    ScissorRect scissorRect;
+    pc.light.Init(srcLight, camera, viewportRect, scissorRect);
+    pc.matrix = DirectX::XMMatrixTranspose(sphereMatrix * camera->GetViewMatrix());
+
+    gVulkan.m_currCommandBuffer->PushConstants(gVulkan.m_globalPipelineLayout, Vulkan::PushConstantsStageMask, &pushConstants, sizeof(pushConstants));
+
+    SetScissorRect(scissorRect);
+}

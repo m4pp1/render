@@ -1,4 +1,11 @@
+#ifdef VULKAN_USE_SINGLE_LIGHT_PUSH_CONSTANTS
+// although it's annoying, avoid including CommonVertex.hlsl: 
+// we define our own vk::push_constants and none of the model matrix stuff in there will work anyway
+#include "CommonMatrix.hlsl"
+#include "VulkanSingleLightPushConstants.hlsl"
+#else
 #include "CommonVertex.hlsl"
+#endif
 
 struct VSInput
 {
@@ -13,14 +20,22 @@ struct VSOutput
     VK_LOCATION(EVulkanLayout_TexCoord1)        float3 vViewRay     : TEXCOORD1;
 };
 
-void main( VSInput Input, out VSOutput Output)
+matrix GetModelView()
 {
+#ifdef VULKAN_USE_SINGLE_LIGHT_PUSH_CONSTANTS
+    return g_modelView;
+#else
     MatrixData matrixData;
     FillMatrixData(matrixData); // in practice, we only need matrixData.modelView
+    return matrixData.modelView;
+#endif
+}
 
+void main( VSInput Input, out VSOutput Output)
+{
 #ifdef WORLD_SPACE
     // position is in local space, transform to view space
-    Output.vPosition = mul( float4(Input.vPosition, 1), matrixData.modelView);
+    Output.vPosition = mul( float4(Input.vPosition, 1), GetModelView());
     float3 positionVS = Output.vPosition.xyz;
 #else
     // position is already in clip space (-1 .. 1)

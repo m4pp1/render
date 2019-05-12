@@ -270,6 +270,10 @@ public:
     /*LEGACY:*/ void RenderFullScreenShader(FullScreenShader fullScreenShader); // Pass supercedes this
     void DrawUnitSphere(const DirectX::XMMATRIX matrix);
 
+#ifdef VULKAN
+    void SetSingleLightPushConstants(const Light& srcLight, const DirectX::XMMATRIX& sphereMatrix);
+#endif
+
     void CopyTexture(Texture* src, Texture* dst);
     void CopyCurrentSwapIndexToStaging(Texture* src, Texture* dst, bool immediate); // TODO: this isn't good, particularly in its current use case
 

@@ -1,6 +1,10 @@
 #include "CommonPixel.hlsl"
 #include "Lighting.hlsl"
 
+#ifdef VULKAN_USE_SINGLE_LIGHT_PUSH_CONSTANTS
+#include "VulkanSingleLightPushConstants.hlsl"
+#endif
+
 //--------------------------------------------------------------------------------------
 // Textures and Samplers
 //--------------------------------------------------------------------------------------
@@ -61,9 +65,18 @@ PSOutput main(PSInput Input)
 
     float3 vPositionView = Input.vViewRay * linearDepth;
 
+    //
+    DeviceMultiLightData lightData;
+#ifdef VULKAN_USE_SINGLE_LIGHT_PUSH_CONSTANTS
+    lightData.g_vAmbient = float3(0, 0, 0);
+    lightData.g_lights[0] = g_light;
+#else
+    lightData = g_lighting;
+#endif
+
     // lighting
     float3 colour = ApplyLighting(
-        g_lighting,
+        lightData,
         vPositionView,
         normal,
         diffuse.rgb,

@@ -140,10 +140,25 @@ struct Vulkan
     static const size_t TotalPerObjectDataSize = sizeof(PerObjectData) * MaxObjectsPerScene;
 
     static const VkShaderStageFlagBits PushConstantsStageMask = (VkShaderStageFlagBits)(VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT);
-    struct PushConstants
+    // we define a union because anything we set needs to fit m_globalPipelineLayout
+    // sadly this means our Generic has quite a bit of waste
+    union PushConstants
     {
-        unsigned int objectIndex;
-        float fade;
+        // explicitly define ctor and dtor to prevent vc freaking out
+        PushConstants() {}
+        ~PushConstants() {}
+
+        struct Generic
+        {
+            unsigned int objectIndex;
+            float fade;
+        } m_generic;
+
+        struct SingleLight
+        {
+            DirectX::XMMATRIX   matrix;
+            DeviceLight         light;
+        } m_singleLight;
     };
 
     //
@@ -185,7 +200,7 @@ struct Vulkan
 
     static const size_t MaxViews = 4;
     TypedUniformBufferChain<PerViewConstantBuffer, MaxViews> m_vertGlobalUniformChain;
-    TypedUniformBufferChain<DeviceMultiLightData, MaxViews * 64> m_lightingGlobalUniformChain; // DEFERRED_HACK: 64 lights write this
+    TypedUniformBufferChain<DeviceMultiLightData, MaxViews> m_lightingGlobalUniformChain; // needs MaxViews*64 if VULKAN_USE_SINGLE_LIGHT_PUSH_CONSTANTS disabled
     UniformBufferChain m_objectMatrixUniformChain;
 
     unsigned int m_nextObjectIndex;

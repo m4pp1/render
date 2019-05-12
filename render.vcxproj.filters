@@ -1529,6 +1529,12 @@
     <FxCompile Include="data\shaders\TerrainShared.hlsl">
       <Filter>Data\Shaders\Landscape</Filter>
     </FxCompile>
+    <FxCompile Include="data\shaders\VulkanSingleLightPushConstants.hlsl">
+      <Filter>Data\Shaders</Filter>
+    </FxCompile>
+    <FxCompile Include="data\shaders\LightingStructs.hlsl">
+      <Filter>Data\Shaders</Filter>
+    </FxCompile>
   </ItemGroup>
   <ItemGroup>
     <CustomBuild Include="src\contrib\assimp\lib\debug\assimpd.dll" />

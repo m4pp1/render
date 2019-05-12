@@ -117,8 +117,9 @@ void Device::SetObjectRenderData(const ObjectRenderData& renderData)
 
     // vulkan extras: set push constants
     Vulkan::PushConstants pushConstants;
-    pushConstants.objectIndex = objectIndex;
-    pushConstants.fade = renderData.m_opacity;
+    Vulkan::PushConstants::Generic& generic = pushConstants.m_generic;
+    generic.objectIndex = objectIndex;
+    generic.fade = renderData.m_opacity;
     gVulkan.m_currCommandBuffer->PushConstants(gVulkan.m_globalPipelineLayout, Vulkan::PushConstantsStageMask, &pushConstants, sizeof(pushConstants));
 }
 
