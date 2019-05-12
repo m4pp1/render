@@ -32,8 +32,8 @@
 #include "RenderAPI/Core/PostProcess/PassChain.h"
 
 // postproc include
-#include "Renderer/PostProcess/SceneRender/ForwardSceneRendererPostProcess.h"
-#include "Renderer/PostProcess/SceneRender/DeferredSceneRendererPostProcess.h"
+#include "Renderer/PostProcess/SceneRender/ForwardSceneRenderPostProcess.h"
+#include "Renderer/PostProcess/SceneRender/DeferredSceneRenderPostProcess.h"
 #include "Renderer/PostProcess/DebugPostProcess.h"
 #include "Renderer/PostProcess/CopyPostProcess.h"
 #include "Renderer/PostProcess/BloomPostProcess.h"

@@ -1,6 +1,6 @@
 #pragma once
 #include "stdafx.h"
-#include "Renderer/PostProcess/SceneRender/BaseSceneRendererPostProcess.h"
+#include "Renderer/PostProcess/SceneRender/BaseSceneRenderPostProcess.h"
 #include "RenderAPI/Base/State/PipelineState.h"
 #include "RenderAPI/Core/Light/LightingConfig.h"
 

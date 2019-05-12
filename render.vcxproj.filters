@@ -670,11 +670,11 @@
     <ClCompile Include="src\RenderAPI\Core\ImageLoader\ImageArrayLoader.cpp">
       <Filter>src\RenderAPI\Core\ImageLoader</Filter>
     </ClCompile>
-    <ClCompile Include="src\Renderer\PostProcess\SceneRender\DeferredSceneRendererPostProcess.cpp">
-      <Filter>src\Renderer\PostProcess\SceneRender</Filter>
-    </ClCompile>
     <ClCompile Include="src\Renderer\Feature\PostProcess\PostProcess.cpp">
       <Filter>src\Renderer\Feature\PostProcess</Filter>
+    </ClCompile>
+    <ClCompile Include="src\Renderer\PostProcess\SceneRender\DeferredSceneRenderPostProcess.cpp">
+      <Filter>src\Renderer\PostProcess\SceneRender</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
@@ -1371,17 +1371,17 @@
     <ClInclude Include="src\RenderAPI\Core\ImageLoader\ImageArrayLoader.h">
       <Filter>src\RenderAPI\Core\ImageLoader</Filter>
     </ClInclude>
-    <ClInclude Include="src\Renderer\PostProcess\SceneRender\BaseSceneRendererPostProcess.h">
-      <Filter>src\Renderer\PostProcess\SceneRender</Filter>
-    </ClInclude>
-    <ClInclude Include="src\Renderer\PostProcess\SceneRender\ForwardSceneRendererPostProcess.h">
-      <Filter>src\Renderer\PostProcess\SceneRender</Filter>
-    </ClInclude>
-    <ClInclude Include="src\Renderer\PostProcess\SceneRender\DeferredSceneRendererPostProcess.h">
-      <Filter>src\Renderer\PostProcess\SceneRender</Filter>
-    </ClInclude>
     <ClInclude Include="src\RenderAPI\Base\Texture\TextureLayout.h">
       <Filter>src\RenderAPI\Base\Texture</Filter>
+    </ClInclude>
+    <ClInclude Include="src\Renderer\PostProcess\SceneRender\ForwardSceneRenderPostProcess.h">
+      <Filter>src\Renderer\PostProcess\SceneRender</Filter>
+    </ClInclude>
+    <ClInclude Include="src\Renderer\PostProcess\SceneRender\DeferredSceneRenderPostProcess.h">
+      <Filter>src\Renderer\PostProcess\SceneRender</Filter>
+    </ClInclude>
+    <ClInclude Include="src\Renderer\PostProcess\SceneRender\BaseSceneRenderPostProcess.h">
+      <Filter>src\Renderer\PostProcess\SceneRender</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>
