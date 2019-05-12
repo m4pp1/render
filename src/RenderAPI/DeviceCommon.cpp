@@ -96,9 +96,6 @@ void Device::SetGlobalLights(const DirectX::XMFLOAT3& ambient, const Light* ligh
         LightingPixelConstantBuffer cb;
         Camera* camera = GetCamera();
 
-        DirectX::XMMATRIX viewMatrixRotation = camera->GetViewMatrix();
-        viewMatrixRotation.r[3] = DirectX::g_XMIdentityR3; // clear out the translation
-
         // calculate values to restore z buffer depth to scene depth, see "ProjectionA = " in https://mynameismjp.wordpress.com/2010/09/05/position-from-depth-3/
         float zNear = camera->GetZNear();
         float zFar = camera->GetZFar();
