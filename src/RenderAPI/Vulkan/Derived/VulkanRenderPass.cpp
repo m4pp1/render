@@ -8,7 +8,6 @@
 #include "System/Log.h"
 
 #define REUSE_RENDER_PASS // fixme: doesn't work well when disabled (code is poor and fails on shutdown)
-#define HACK_DEPTH_STENCIL_GENERAL // hack until i can get VK_IMAGE_LAYOUT_DEPTH_READ_ONLY_STENCIL_ATTACHMENT_OPTIMAL working (requires additional transition logic)
 
 std::vector<VulkanRenderPass::SetupToPass> VulkanRenderPass::s_setupToPass;
 

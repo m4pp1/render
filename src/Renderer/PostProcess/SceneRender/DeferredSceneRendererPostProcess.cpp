@@ -120,7 +120,7 @@ void DeferredSceneRenderPostProcess::GatherPassSetups(const TemplateData& templa
         passSetup.AddDepthInput(m_depthName); // TODO: see https://www.reddit.com/r/vulkan/comments/7k64qi/image_layout_for_readonly_depth_and_writable/
 
         passSetup.AddColourOutput(m_outputName.c_str());
-        passSetup.AddDepthOutput(m_depthName); // needs HACK_DEPTH_STENCIL_GENERAL
+        passSetup.AddDepthOutput(m_depthName); // note: depth bound as input and output
 
         char posOutName[256];
         sprintf_s(posOutName, "%s-posout", GetName()); // DEFERRED_LIGHTING_DEBUG_POS_BUFFER (nb. which is set globally currently)
@@ -144,7 +144,7 @@ void DeferredSceneRenderPostProcess::GatherPassSetups(const TemplateData& templa
         passSetup.AddDepthInput(m_depthName);
 
         passSetup.AddColourOutput(m_outputName.c_str(), BlendMode_Add); // note: despite setting add here, we'll still need add on any shaders we use in this pass
-        passSetup.AddDepthOutput(m_depthName); // needs HACK_DEPTH_STENCIL_GENERAL (depth is input and output)
+        passSetup.AddDepthOutput(m_depthName); // note: depth bound as input and output
 
         passSetup.SetRenderCallback(Callback_Lighting);
         passSetup.SetIsResult();

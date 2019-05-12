@@ -349,12 +349,12 @@ x actually render deferred lights (tbh i'm not actually sure how the default lig
 x see "also ideally a Material(?) would be aware what pass it is rendering in and use an appropriate variant." above (in ReadMeVulkan.txt)
 x probably fix WORLD_SPACE and stencil generally
 x DEFERRED_HACK in AssImpMeshLoader sets m_numOutputs
-- kill HACK_DEPTH_STENCIL_GENERAL and replace it with VK_IMAGE_LAYOUT_DEPTH_READ_ONLY_STENCIL_ATTACHMENT_OPTIMAL_KHR
+x kill HACK_DEPTH_STENCIL_GENERAL and replace it with VK_IMAGE_LAYOUT_DEPTH_READ_ONLY_STENCIL_ATTACHMENT_OPTIMAL_KHR
   likely this is going to need more complicated transition logic, though /possibly/ we can just switch read to be this
   also obvs request the appropriate vk extension
   x PassChain::GetTexture() sucks
   x can't we pass the textures to the attach/render function somehow?
-  - Instance.cpp: HACK_DEPTH_STENCIL_GENERAL warning hide
+  x Instance.cpp: HACK_DEPTH_STENCIL_GENERAL warning hide
 - Vulkan.h: DEFERRED_HACK: 64 lights write this
 - DeferredSecneRendererPostProcess.cpp: split lights up properly (sort by group)
 - DeferredSecneRendererPostProcess.cpp: decide SetDeferredLights() flow
