@@ -1383,6 +1383,9 @@
     <ClInclude Include="src\Renderer\PostProcess\SceneRender\BaseSceneRenderPostProcess.h">
       <Filter>src\Renderer\PostProcess\SceneRender</Filter>
     </ClInclude>
+    <ClInclude Include="src\RenderAPI\Core\Light\DeviceLight.h">
+      <Filter>src\RenderAPI\Core\Light</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <None Include="src\contrib\assimp\include\color4.inl">

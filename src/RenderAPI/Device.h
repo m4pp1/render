@@ -209,7 +209,7 @@ public:
     void SetDeferredLights(const Light* lights, const size_t numLights); // confusing this is Light* while other is Light** ?
 
     // accessors for DeferredLighting: it keeps its own lighting constant buffer (with its own lights), then restores the original for the transparent pass
-    size_t GetLightingPixelConstantBufferSize() const { return sizeof(LightingPixelConstantBuffer); }
+    size_t GetLightingPixelConstantBufferSize() const { /*return sizeof(LightingPixelConstantBuffer);*/assert(false); return 0; }
     void RestoreGlobalLightingConstantBuffer();
 
     // vulkan fudge
@@ -389,7 +389,7 @@ private:
         float               m_opacity;
     };
 
-    typedef MultiLightData LightingPixelConstantBuffer;
+    typedef struct DeviceMultiLightData LightingPixelConstantBuffer;
 
     FullScreenEffect* m_fullScreenShader[num_FullScreenShader];
 

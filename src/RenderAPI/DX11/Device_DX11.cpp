@@ -27,6 +27,7 @@
 #include "RenderAPI/Core/DebugUtil/Options/DebugOptions.h"
 #include "RenderAPI/Core/Manager/TextureManager.h"
 #include "RenderAPI/Core/Light/Light.h"
+#include "RenderAPI/Core/Light/DeviceLight.h"
 #include "RenderAPI/Core/ImageLoader/ImageArrayLoader.h"
 #include "RenderAPI/Core/PostProcess/PassChain.h"
 #include "RenderAPI/Base/Material/Material.h"
@@ -1603,7 +1604,7 @@ void Device::SetGlobalLights(const DirectX::XMFLOAT3& ambient, const Light* ligh
         for (unsigned int i = 0, mask = 1; i < lightingConfig->m_numLights; ++i, mask <<= 1)
         {
             const Light& srcLight = lights[i];
-            LightData& dstLightData = cb->m_lights[i];
+            DeviceLight& dstLightData = cb->m_lights[i];
 
             assert(srcLight.m_isPoint == ((lightingConfig->m_lightFlagsPoint & mask) == mask)); // TODO: ultimately we could fill remainder
 

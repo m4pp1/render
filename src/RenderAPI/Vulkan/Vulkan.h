@@ -18,6 +18,7 @@
 #include "RenderAPI/Vulkan/Abstractions/UniformBufferChain.h"
 #include "RenderAPI/Vulkan/Abstractions/Image.h"
 #include "RenderAPI/Vulkan/Abstractions/CommandBuffer.h"
+#include "RenderAPI/Core/Light/DeviceLight.h"
 #include "RenderAPI/DeviceTypes.h"
 #include <glm/glm.hpp>
 
@@ -191,7 +192,7 @@ struct Vulkan
 
     static const size_t MaxViews = 4;
     TypedUniformBufferChain<VertGlobalUniforms, MaxViews> m_vertGlobalUniformChain;
-    TypedUniformBufferChain<MultiLightData, MaxViews * 64> m_lightingGlobalUniformChain; // DEFERRED_HACK: 64 lights write this
+    TypedUniformBufferChain<DeviceMultiLightData, MaxViews * 64> m_lightingGlobalUniformChain; // DEFERRED_HACK: 64 lights write this
     UniformBufferChain m_objectMatrixUniformChain;
 
     unsigned int m_nextObjectIndex;

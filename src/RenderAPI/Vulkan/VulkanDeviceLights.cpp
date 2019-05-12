@@ -2,6 +2,7 @@
 #include "RenderAPI/Device.h"
 #include "RenderAPI/Vulkan/Vulkan.h"
 #include "RenderAPI/Core/Camera/Camera.h"
+#include "RenderAPI/Core/Light/DeviceLight.h"
 
 // TODO: stubbed for now, this is effectively what the dx11 version does too
 DirectX::XMFLOAT3 SRGBiseColour(const DirectX::XMFLOAT3& colour)
@@ -130,7 +131,7 @@ void Device::SetGlobalLights(const DirectX::XMFLOAT3& ambient, const Light* ligh
     for (unsigned int i = 0, mask = 1; i < lightingConfig->m_numLights; ++i, mask <<= 1)
     {
         const Light& srcLight = lights[i];
-        LightData& dstLightData = cb.m_lights[i];
+        DeviceLight& dstLightData = cb.m_lights[i];
 
         assert(srcLight.m_isPoint == ((lightingConfig->m_lightFlagsPoint & mask) == mask)); // TODO: ultimately we could fill remainder
 
