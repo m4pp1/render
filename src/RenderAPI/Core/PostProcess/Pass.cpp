@@ -137,6 +137,9 @@ void Pass::Attach(Device* device)
             texSetup.m_sampler.m_uAddressing = TextureSamplerSetup::Addressing_Clamp;
             texSetup.m_sampler.m_vAddressing = TextureSamplerSetup::Addressing_Clamp;
 
+            if (input.m_needLayout == TextureLayout_ReadWrite)
+                texSetup.m_dsReadOnly = true;
+
             matSetup.SetTexture(ShaderType_Frag, texSetup);
         }
 

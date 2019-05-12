@@ -513,7 +513,6 @@ VkImageLayout VulkanTexture::StaticTextureLayoutToVkLayout(TextureLayout texture
             return VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL;
 
         case TextureLayout_ReadWrite:
-            assert(false); // this doesn't work yet, see descriptorWrite code in VulkanMaterial
             return VK_IMAGE_LAYOUT_DEPTH_READ_ONLY_STENCIL_ATTACHMENT_OPTIMAL_KHR;
         }
     }

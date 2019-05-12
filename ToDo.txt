@@ -364,6 +364,7 @@ x DEFERRED_HACK in AssImpMeshLoader sets m_numOutputs
 - why is landscape lighting broken just because deferred lights are on
 x remove vkCmdBindPipeline from SetVertexBuffers & test
 tidy:
+- rework TextureSetup bools into flags using public const, we can then (kinda) extend it in derived classes
 - scissor
   - don't hardcode the default scissor, expose it ;P
   - share the scissor code
@@ -382,6 +383,7 @@ x how much is 'Pass::Flag_IsResult' actually used, same for both IsMains
   also is the cbuffer slot sensible?
 - Pass.cpp: mainScene-applyLightGlobal hack. we should be able to get this in through the PassSetup
   tbh, i think this should be off generally?!
+- fix REUSE_RENDER_PASS disbled case
 tangent:
 - VulkanPipeline.cpp: /possibly/ we can create the default setup in ctor, per dx11? would be nice
 - possibly expand SetPipelineStateVariant into a stack, likely much later

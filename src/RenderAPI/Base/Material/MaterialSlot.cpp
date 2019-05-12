@@ -21,6 +21,9 @@ void MaterialSlot::Init(const MaterialTextureSetup& setup)
     m_texture = texture;
     m_sampler = Device::Get()->CreateTextureSampler(setup.m_sampler, texture->GetMipLevels());
     m_uvChannel = setup.m_uvChannel;
+
+    if (setup.m_dsReadOnly)
+        m_flags |= Flag_DepthStencilReadOnly;
 }
 
 void MaterialSlot::Done()

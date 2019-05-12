@@ -14,14 +14,6 @@
 #include "RenderAPI/DeviceOptions.h"
 #include "Renderer/Mesh/UnitSphere.h"
 
-#ifdef VULKAN
-    // this is clunky, but preferable to having to keep depth buffers in LAYOUT_GENERAL. 
-    // see descriptor write code in VulkanMaterial for why we can't use maintainence2 fix
-    #define USE_DEPTH_COPY
-#else
-    // dx can easily workaround the restriction, see m_depthStencilViewReadOnly
-#endif
-
 // use scissor rects, mostly helps when OptimiseLightStencilMesh disabled
 // output looks weird in renderdoc, but if we hack the fragment shader we can see the scissor is working
 const bool OptimiseLightScissor = true;
@@ -67,8 +59,6 @@ DeferredSceneRenderPostProcess::DeferredSceneRenderPostProcess(const char* scene
 
     sprintf_s(bufferName, "%s-lit", sceneName);
     m_outputName = bufferName;
-
-    m_depthCopyName = std::string(m_depthName) + "-copy";
 
     ShaderDefineVector genericDefines;
     AddShaderDefineToVector(genericDefines, "DEFERRED_LIGHTING", "1");
@@ -120,19 +110,6 @@ void DeferredSceneRenderPostProcess::GatherPassSetups(const TemplateData& templa
         passSetups.push_back(passSetup);
     }
 
-#ifdef USE_DEPTH_COPY
-    {
-        sprintf_s(passName, "%s-depthCopy", GetName());
-
-        PassSetup passSetup(templateData, passName);
-        passSetup.AddDepthInput(m_depthName);
-        passSetup.AddColourOutput(m_depthCopyName.c_str());
-        passSetup.SetVertShader("CopyVertex.hlsl");
-        passSetup.SetFragShader("CopyPixel.hlsl");
-        passSetups.push_back(passSetup);
-    }
-#endif
-
     {
         sprintf_s(passName, "%s-applyLightGlobal", GetName());
 
@@ -140,11 +117,7 @@ void DeferredSceneRenderPostProcess::GatherPassSetups(const TemplateData& templa
         passSetup.AddColourInput(m_diffuseName.c_str());
         passSetup.AddColourInput(m_specularName.c_str());
         passSetup.AddColourInput(m_normalName.c_str());
-#ifdef USE_DEPTH_COPY
-        passSetup.AddColourInput(m_depthCopyName.c_str());
-#else
         passSetup.AddDepthInput(m_depthName); // TODO: see https://www.reddit.com/r/vulkan/comments/7k64qi/image_layout_for_readonly_depth_and_writable/
-#endif
 
         passSetup.AddColourOutput(m_outputName.c_str());
         passSetup.AddDepthOutput(m_depthName); // needs HACK_DEPTH_STENCIL_GENERAL
@@ -168,11 +141,7 @@ void DeferredSceneRenderPostProcess::GatherPassSetups(const TemplateData& templa
         passSetup.AddColourInput(m_diffuseName.c_str());
         passSetup.AddColourInput(m_specularName.c_str());
         passSetup.AddColourInput(m_normalName.c_str());
-#ifdef USE_DEPTH_COPY
-        passSetup.AddColourInput(m_depthCopyName.c_str());
-#else
         passSetup.AddDepthInput(m_depthName);
-#endif
 
         passSetup.AddColourOutput(m_outputName.c_str(), BlendMode_Add); // note: despite setting add here, we'll still need add on any shaders we use in this pass
         passSetup.AddDepthOutput(m_depthName); // needs HACK_DEPTH_STENCIL_GENERAL (depth is input and output)

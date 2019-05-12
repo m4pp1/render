@@ -9,6 +9,7 @@ struct TextureSetup
         , m_forceWICLoader(false)
         , m_stripPath(false)
         , m_allowMapRead(false)
+        , m_dsReadOnly(false)
     {
     }
 
@@ -21,6 +22,7 @@ struct TextureSetup
     bool        m_forceWICLoader;   // hack for witcher exporter, which exports as png files but with dds extension
     bool        m_stripPath;
     bool        m_allowMapRead;
+    bool        m_dsReadOnly;
 
     std::string m_name;
     std::vector<std::string> m_filenames;

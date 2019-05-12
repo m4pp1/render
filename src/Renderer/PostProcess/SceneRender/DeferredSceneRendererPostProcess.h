@@ -27,7 +27,6 @@ private:
     void RenderLights(Device* device, Material* material);
 
     std::string m_diffuseName, m_normalName, m_specularName, m_positionName;
-    std::string m_depthCopyName;
     std::string m_outputName;
 
     enum CallbackID

@@ -8,6 +8,7 @@ struct MaterialSlot
         : m_texture(nullptr)
         , m_sampler(nullptr)
         , m_uvChannel(-1)
+        , m_flags(0)
     {
     }
 
@@ -17,6 +18,9 @@ struct MaterialSlot
     Texture*                    m_texture;
     TextureSampler*             m_sampler;
     unsigned int                m_uvChannel;                    // retained purely for PipelineState (for shader defines)
+    unsigned int                m_flags;
+
+    static const unsigned int   Flag_DepthStencilReadOnly = 0x01;
 };
 
 struct MaterialSlots
