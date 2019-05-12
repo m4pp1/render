@@ -320,8 +320,14 @@ private:
     void InternalSetRenderTargets(UINT numViews, struct ID3D11RenderTargetView *const *ppRenderTargetViews, struct ID3D11DepthStencilView *pDepthStencilView);
     void InternalSetViewport(const struct D3D11_VIEWPORT& viewport);
     Texture* InternalCreateRenderTarget(const ResourceName& debugName, const unsigned int width, const unsigned int height, enum DXGI_FORMAT format, struct ID3D11Texture2D* existingTexture = NULL, bool existingIsBackBuffer = false);
-    void DebugRenderLight(const Light& light, Camera* camera);
 #endif
+
+    // functions used by SetGlobalLights()
+    typedef struct DeviceMultiLightData LightingPixelConstantBuffer;
+    void SetLightingPixelConstantBuffer(const LightingPixelConstantBuffer& cbData);
+    void DebugRenderLight(const Light& light, Camera* camera);
+    void GetViewportRect(ScissorRect& viewportRect) const;
+    void SetScissorRect(ScissorRect& scissorRect);
 
 private:
     static Device* sm_device;
@@ -387,8 +393,6 @@ private:
     {
         float               m_opacity;
     };
-
-    typedef struct DeviceMultiLightData LightingPixelConstantBuffer;
 
     FullScreenEffect* m_fullScreenShader[num_FullScreenShader];
 

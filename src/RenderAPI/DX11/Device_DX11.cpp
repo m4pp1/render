@@ -1488,138 +1488,37 @@ void Device::SetPerViewConstants()
     #endif
 }
 
-void Device::SetGlobalLights(const DirectX::XMFLOAT3& ambient, const Light* lights, const size_t numLights, const LightingConfig* lightingConfig, const bool setScissorRect)
+void Device::GetViewportRect(struct ScissorRect& viewportRect) const
 {
-    ConstantBuffer* lightingPixelConstantBuffer = m_lightingPixelConstantBuffer;
-    const bool useDebugs = 1;
-
-    if (lightingConfig == NULL)
-        lightingConfig = &m_lightingConfig;
-    else if (lightingConfig->m_customConstantBuffer)
-        lightingPixelConstantBuffer = lightingConfig->m_customConstantBuffer;
-
-    assert(numLights == lightingConfig->m_numLights); // TODO: ultimately we could fill remainder (currently only done in Scene::SetSceneLights)
-
-    ScissorRect fullViewportRect;
-    fullViewportRect.left   = m_viewportRect.left;
-    fullViewportRect.top    = m_viewportRect.top;
-    fullViewportRect.right  = m_viewportRect.right;
-    fullViewportRect.bottom = m_viewportRect.bottom;
-
-    ScissorRect scissorRect;
-    {
-        ConstantBufferMapHelper<LightingPixelConstantBuffer> pixel(this, lightingPixelConstantBuffer);
-        LightingPixelConstantBuffer* cb = pixel.GetData();
-
-        Camera* camera = GetCamera();
-
-        DirectX::XMMATRIX viewMatrixRotation = camera->GetViewMatrix();
-        viewMatrixRotation.r[3] = DirectX::g_XMIdentityR3; // clear out the translation
-
-        // calculate values to restore z buffer depth to scene depth, see "ProjectionA = " in https://mynameismjp.wordpress.com/2010/09/05/position-from-depth-3/
-        float zNear = camera->GetZNear();
-        float zFar = camera->GetZFar();
-
-        cb->m_depthPlanes.x = zFar / (zFar - zNear);
-        cb->m_depthPlanes.y = (-zFar * zNear) / (zFar - zNear);
-
-        cb->m_specPowerRange.x = s_specPowerRangeMin;
-        cb->m_specPowerRange.y = s_specPowerRangeMax;
-
-        cb->m_ambient = SRGBiseColour(ambient);
-
-        for (unsigned int i = 0, mask = 1; i < lightingConfig->m_numLights; ++i, mask <<= 1)
-        {
-            const Light& srcLight = lights[i];
-            DeviceLight& dstLight = cb->m_lights[i];
-
-            assert(srcLight.m_isPoint == ((lightingConfig->m_lightFlagsPoint & mask) == mask)); // TODO: ultimately we could fill remainder
-
-            dstLight.Init(srcLight, camera, fullViewportRect, scissorRect);
-
-            #ifdef LIGHT_RENDER_MARKERS
-            DebugRenderLight(srcLight, camera);
-            #endif
-        }
-    }
-    SetPixelConstantBuffer(PixelConstantBufferID_Lighting, lightingPixelConstantBuffer);
-
-    if (setScissorRect)
-    {
-        assert(lightingConfig->m_numLights == 1);
-
-        if (lightingConfig->m_lightFlagsPoint == 1)
-        {
-            D3D11_RECT finalScissorRect;
-            finalScissorRect.left   = scissorRect.left;
-            finalScissorRect.top    = scissorRect.top;
-            finalScissorRect.right  = scissorRect.right;
-            finalScissorRect.bottom = scissorRect.bottom;
-
-            m_immediateContext->RSSetScissorRects(1, &finalScissorRect);
-        }
-        else
-            SetDefaultScissor();
-    }
+    viewportRect.left = m_viewportRect.left;
+    viewportRect.top = m_viewportRect.top;
+    viewportRect.right = m_viewportRect.right;
+    viewportRect.bottom = m_viewportRect.bottom;
 }
 
-void Device::DebugRenderLight(const Light& light, Camera* camera)
+void Device::SetScissorRect(ScissorRect& scissorRect)
 {
-    // calculate world matrix for light
-    DirectX::XMMATRIX worldMatrix;
+    D3D11_RECT finalScissorRect;
+    finalScissorRect.left = scissorRect.left;
+    finalScissorRect.top = scissorRect.top;
+    finalScissorRect.right = scissorRect.right;
+    finalScissorRect.bottom = scissorRect.bottom;
 
-    if (light.m_isPoint)
-    {
-        DirectX::XMVECTOR pos = DirectX::XMLoadFloat3((DirectX::XMFLOAT3*)&light.m_vector);
-        worldMatrix = DirectX::XMMatrixTranslationFromVector(pos);
-
-        if (light.m_debugRenderflags & Light::DebugRenderFlags_Radius)
-            Sphere::Queue(pos, light.m_radius, true);
-    }
-    else
-    {
-        DirectX::XMVECTOR pos = DirectX::XMLoadFloat3((DirectX::XMFLOAT3*)&light.m_vector);
-        pos = DirectX::XMVector3Normalize(pos);
-
-        float scale = 30.0f;
-        DirectX::XMMATRIX scaleMatrix = DirectX::XMMatrixScaling(scale, scale, scale);
-        pos = DirectX::XMVector3TransformCoord(pos, scaleMatrix);
-
-        worldMatrix = DirectX::XMMatrixTranslationFromVector(pos);
-
-        // if it's a view space light
-        if (light.m_worldSpaceDirectional == false)
-        {
-            // should probably consider making a getViewRotationMatrix available (and stored to avoid work)
-            DirectX::XMMATRIX viewMatrixRotation = camera->GetViewMatrix();
-            viewMatrixRotation.r[3] = DirectX::g_XMIdentityR3; // clear out the translation
-
-            DirectX::XMMATRIX invViewMatrixRotation = DirectX::XMMatrixInverse(NULL, viewMatrixRotation);
-            worldMatrix *= invViewMatrixRotation;
-        }
-    }
-
-    // output using debug mechanisms
-    if (light.m_debugRenderflags & Light::DebugRenderFlags_Locator)
-        Locators::Queue(worldMatrix);
-
-    #ifdef LIGHT_STORE_NAME
-    if (light.m_debugRenderflags & Light::DebugRenderFlags_Name)
-    {
-        DirectX::XMFLOAT4 colour;
-        colour.x = light.m_colour.x;
-        colour.y = light.m_colour.y;
-        colour.z = light.m_colour.z;
-        colour.w = 1.0f;
-
-        Text::Render3D(light.GetName(), worldMatrix.r[3], colour);
-    }
-    #endif
+    m_immediateContext->RSSetScissorRects(1, &finalScissorRect);
 }
 
 void Device::SetDefaultScissor()
 {
     m_immediateContext->RSSetScissorRects(1, &m_viewportRect);
+}
+
+void Device::SetLightingPixelConstantBuffer(const LightingPixelConstantBuffer& cbData)
+{
+    LightingPixelConstantBuffer* data = (LightingPixelConstantBuffer*)Map(m_lightingPixelConstantBuffer);
+    memcpy(data, &cbData, sizeof(cbData));
+    Unmap(m_lightingPixelConstantBuffer);
+
+    SetPixelConstantBuffer(PixelConstantBufferID_Lighting, m_lightingPixelConstantBuffer);
 }
 
 void Device::SetDeferredLights(const Light* lights, const size_t numLights)

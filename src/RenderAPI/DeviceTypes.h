@@ -3,6 +3,15 @@
 #pragma once
 #include "stdafx.h"
 
+// dx11 style rect: where right is confusingly a width if x is 0
+struct ScissorRect
+{
+    int left, top, right, bottom;
+
+    int GetWidth() const { return (right - left); }
+    int GetHeight() const { return (bottom - top); }
+};
+
 enum DeviceRenderTargetFormat
 {
     DeviceRenderTargetFormat_BackBufferCompatible,

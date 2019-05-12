@@ -76,6 +76,28 @@ void Device::Detach()
 //
 //
 
+void Device::GetViewportRect(struct ScissorRect& viewportRect) const
+{
+    // TODO: this is not the proper viewport!!
+    viewportRect.left = 0;
+    viewportRect.top = 0;
+    viewportRect.right = GetWidth() - 1; // need to check, but i think this is how dx works
+    viewportRect.bottom = GetHeight() - 1;
+}
+
+void Device::SetScissorRect(ScissorRect& scissorRect)
+{
+    gVulkan.m_currCommandBuffer->SetScissor(
+        scissorRect.left,
+        scissorRect.top,
+        scissorRect.GetWidth(),
+        scissorRect.GetHeight());
+}
+
+//
+//
+//
+
 VertexLayout* Device::CreateLayout(const VertexLayoutSetup& setup, class ShaderCode* vertexShaderCode)
 {
     return new VulkanVertexLayout(setup);
