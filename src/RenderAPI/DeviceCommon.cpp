@@ -96,7 +96,7 @@ void Device::SetGlobalLights(const DirectX::XMFLOAT3& ambient, const Light* ligh
         LightingPixelConstantBuffer cb;
         Camera* camera = GetCamera();
 
-        // calculate values to restore z buffer depth to scene depth, see "ProjectionA = " in https://mynameismjp.wordpress.com/2010/09/05/position-from-depth-3/
+        /* calculate values to restore z buffer depth to scene depth, see "ProjectionA = " in https://mynameismjp.wordpress.com/2010/09/05/position-from-depth-3/
         float zNear = camera->GetZNear();
         float zFar = camera->GetZFar();
 
@@ -104,7 +104,7 @@ void Device::SetGlobalLights(const DirectX::XMFLOAT3& ambient, const Light* ligh
         cb.m_depthPlanes.y = (-zFar * zNear) / (zFar - zNear);
 
         cb.m_specPowerRange.x = s_specPowerRangeMin;
-        cb.m_specPowerRange.y = s_specPowerRangeMax;
+        cb.m_specPowerRange.y = s_specPowerRangeMax;*/
 
         cb.m_ambient = /*SRGBiseColour*/(ambient);
 

@@ -1,7 +1,7 @@
 // pretty literal copy from http://gamedevs.org/uploads/deferred-shading-tutorial.pdf
 // looks for normal discontinuities (so, edges), the larger the discontinuity the larger the area we'll sample for hte blur
 
-#include "Lighting.hlsl"
+#include "CommonPixel.hlsl"
 
 Texture2D    g_normalTexture : register(t0);
 SamplerState g_normalSampler : register(s0);

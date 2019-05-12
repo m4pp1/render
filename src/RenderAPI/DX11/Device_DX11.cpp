@@ -278,9 +278,8 @@ Device::~Device()
     delete m_nullCamera;
 
     // CreateConstantBuffers
-    delete m_perFrameVertexConstantBuffer;
+    delete m_perViewConstantBuffer;
     delete m_perObjectVertexConstantBuffer;
-    delete m_perFramePixelConstantBuffer;
     delete m_perObjectPixelConstantBuffer;
     delete m_lightingPixelConstantBuffer;
 
@@ -552,10 +551,9 @@ void Device::InternalSetViewport(const D3D11_VIEWPORT& viewport)
 
 void Device::CreateConstantBuffers()
 {
-    m_perFrameVertexConstantBuffer = CreateConstantBuffer(std::string("devicePerFrameVCB"), NULL, sizeof(PerFrameVertexConstantBuffer), true);
-    m_perObjectVertexConstantBuffer = CreateConstantBuffer(std::string("devicePerObjectVCB"), NULL, sizeof(PerObjectVertexConstantBuffer), true);
+    m_perViewConstantBuffer = CreateConstantBuffer(std::string("devicePerFrameVCB"), NULL, sizeof(PerViewConstantBuffer), true);
 
-    m_perFramePixelConstantBuffer = CreateConstantBuffer(std::string("devicePerFramePCB"), NULL, sizeof(PerFramePixelConstantBuffer), true);
+    m_perObjectVertexConstantBuffer = CreateConstantBuffer(std::string("devicePerObjectVCB"), NULL, sizeof(PerObjectVertexConstantBuffer), true);
     m_perObjectPixelConstantBuffer = CreateConstantBuffer(std::string("devicePerObjectPCB"), NULL, sizeof(PerObjectPixelConstantBuffer), true);
 
     m_lightingPixelConstantBuffer = CreateConstantBuffer(std::string("deviceLightingPCB"), NULL, sizeof(LightingPixelConstantBuffer), true);
@@ -1464,24 +1462,27 @@ void Device::SetPerViewConstants()
     Camera* camera = GetCamera();
 
     {
-        ConstantBufferMapHelper<PerFrameVertexConstantBuffer> vertex(this, m_perFrameVertexConstantBuffer);
-        PerFrameVertexConstantBuffer* cb = vertex.GetData();
+        ConstantBufferMapHelper<PerViewConstantBuffer> vertex(this, m_perViewConstantBuffer);
+        PerViewConstantBuffer* cb = vertex.GetData();
 
         cb->m_view = DirectX::XMMatrixTranspose(camera->GetViewMatrix());
         cb->m_proj = DirectX::XMMatrixTranspose(camera->GetProjMatrix());
 
         cb->m_invView = DirectX::XMMatrixTranspose(DirectX::XMMatrixInverse(NULL, camera->GetViewMatrix()));
         cb->m_invProj = DirectX::XMMatrixTranspose(DirectX::XMMatrixInverse(NULL, camera->GetProjMatrix()));
-    }
-    SetVertexConstantBuffer(VertexConstantBufferID_PerFrame, m_perFrameVertexConstantBuffer);
 
-    {
-        ConstantBufferMapHelper<PerFramePixelConstantBuffer> pixel(this, m_perFramePixelConstantBuffer);
-        PerFramePixelConstantBuffer* cb = pixel.GetData();
+        //calculate values to restore z buffer depth to scene depth, see "ProjectionA = " in https ://mynameismjp.wordpress.com/2010/09/05/position-from-depth-3/
+        float zNear = camera->GetZNear();
+        float zFar = camera->GetZFar();
 
-        cb->m_invView = DirectX::XMMatrixTranspose(DirectX::XMMatrixInverse(NULL, camera->GetViewMatrix()));
+        cb->m_depthPlanes.x = zFar / (zFar - zNear);
+        cb->m_depthPlanes.y = (-zFar * zNear) / (zFar - zNear);
+
+        cb->m_specPowerRange.x = s_specPowerRangeMin;
+        cb->m_specPowerRange.y = s_specPowerRangeMax;
     }
-    SetPixelConstantBuffer(PixelConstantBufferID_PerFrame, m_perFramePixelConstantBuffer);
+    SetVertexConstantBuffer(VertexConstantBufferID_PerFrame, m_perViewConstantBuffer);
+    SetPixelConstantBuffer(PixelConstantBufferID_PerFrame, m_perViewConstantBuffer);
 
     #ifdef DEFERRED_LIGHTING
     m_frameViewVars->m_deferredLighting->SetPerFrameDeferredConstants(camera, (const DirectX::XMFLOAT4*)g_clearColour);

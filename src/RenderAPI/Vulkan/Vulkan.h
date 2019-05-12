@@ -128,13 +128,6 @@ struct Vulkan
     HWND m_hWnd;
     bool m_frameBufferResized;
 
-    // temp placement
-    struct VertGlobalUniforms
-    {
-        glm::mat4 view,    proj;
-        glm::mat4 invView, invProj;
-    };
-
     // TODO: is there any point in trying to reflect LightData and LightingUniforms from the shader to generated headers? << dx11 portable?
 
     static const int MaxObjectsPerScene = 256;
@@ -191,7 +184,7 @@ struct Vulkan
     };
 
     static const size_t MaxViews = 4;
-    TypedUniformBufferChain<VertGlobalUniforms, MaxViews> m_vertGlobalUniformChain;
+    TypedUniformBufferChain<PerViewConstantBuffer, MaxViews> m_vertGlobalUniformChain;
     TypedUniformBufferChain<DeviceMultiLightData, MaxViews * 64> m_lightingGlobalUniformChain; // DEFERRED_HACK: 64 lights write this
     UniformBufferChain m_objectMatrixUniformChain;
 

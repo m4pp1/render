@@ -1,7 +1,5 @@
-#include "TerrainCommon.hlsl"
-#include "VulkanBindings.hlsl"
-#include "VulkanSemantics.hlsl"
-#include "MatrixCommon.hlsl"
+#include "CommonVertex.hlsl"
+#include "TerrainShared.hlsl"
 
 VK_BINDING(MaterialDescriptorSetBinding_FirstVertMaterialUniformBuffer + 4, DescriptorSet_Material) cbuffer cbData : register(b4)
 {

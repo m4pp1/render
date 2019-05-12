@@ -3,6 +3,15 @@
 #pragma once
 #include "stdafx.h"
 
+// see cbPerView in CommonMatrix.hlsl
+struct PerViewConstantBuffer
+{
+    DirectX::XMMATRIX   m_view, m_proj;
+    DirectX::XMMATRIX   m_invView, m_invProj;
+    DirectX::XMFLOAT2   m_depthPlanes;
+    DirectX::XMFLOAT2   m_specPowerRange;
+};
+
 // dx11 style rect: where right is confusingly a width if x is 0
 struct ScissorRect
 {

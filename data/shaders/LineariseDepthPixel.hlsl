@@ -1,6 +1,4 @@
-#include "Lighting.hlsl"
-#include "VulkanBindings.hlsl"
-#include "VulkanSemantics.hlsl"
+#include "CommonPixel.hlsl"
 
 VK_BINDING(MaterialDescriptorSetBinding_FirstFragMaterialSlotTexture + 0, DescriptorSet_Material)   Texture2D    g_depthTexture : register(t0);
 VK_BINDING(MaterialDescriptorSetBinding_FirstFragMaterialSlotTexture + 0, DescriptorSet_Material)   SamplerState g_depthSampler : register(s0);

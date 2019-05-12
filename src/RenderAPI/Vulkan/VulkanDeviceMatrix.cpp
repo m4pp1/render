@@ -45,18 +45,28 @@ void Device::SetCamera(Camera* camera)
 
     // vulkan extras: set view and proj in uniform buffer
     // TODO: the buffer should become device local, it's not much harder to update and avoids sync
-    Vulkan::VertGlobalUniforms ubo = {};
+    PerViewConstantBuffer ubo = {};
 #ifdef USE_TRANSPOSED_MATRICES
-    memcpy(&ubo.view, &XMMatrixTranspose(camera->GetViewMatrix()), sizeof(ubo.view));
-    memcpy(&ubo.proj, &XMMatrixTranspose(camera->GetProjMatrix()), sizeof(ubo.proj));
-    memcpy(&ubo.invView, &XMMatrixTranspose(DirectX::XMMatrixInverse(NULL, camera->GetViewMatrix())), sizeof(ubo.invView));
-    memcpy(&ubo.invProj, &XMMatrixTranspose(DirectX::XMMatrixInverse(NULL, camera->GetProjMatrix())), sizeof(ubo.invProj));
+    ubo.m_view = XMMatrixTranspose(camera->GetViewMatrix());
+    ubo.m_proj = XMMatrixTranspose(camera->GetProjMatrix());
+    ubo.m_invView = XMMatrixTranspose(DirectX::XMMatrixInverse(NULL, camera->GetViewMatrix()));
+    ubo.m_invProj = XMMatrixTranspose(DirectX::XMMatrixInverse(NULL, camera->GetProjMatrix()));
 #else
     memcpy(&ubo.view, &camera->GetViewMatrix(), sizeof(ubo.view));
     memcpy(&ubo.proj, &camera->GetProjMatrix(), sizeof(ubo.proj));
     memcpy(&ubo.invView, &DirectX::XMMatrixInverse(NULL, camera->GetViewMatrix()), sizeof(ubo.invView));
     memcpy(&ubo.invProj, &DirectX::XMMatrixInverse(NULL, camera->GetProjMatrix()), sizeof(ubo.invProj));
 #endif
+
+    //calculate values to restore z buffer depth to scene depth, see "ProjectionA = " in https ://mynameismjp.wordpress.com/2010/09/05/position-from-depth-3/
+    float zNear = camera->GetZNear();
+    float zFar = camera->GetZFar();
+
+    ubo.m_depthPlanes.x = zFar / (zFar - zNear);
+    ubo.m_depthPlanes.y = (-zFar * zNear) / (zFar - zNear);
+
+    ubo.m_specPowerRange.x = s_specPowerRangeMin;
+    ubo.m_specPowerRange.y = s_specPowerRangeMax;
 
     gVulkan.m_vertGlobalUniformChain.Update(&gVulkan.m_logicalDevice, gVulkan.m_tempCommandBuffer, ubo);
 }

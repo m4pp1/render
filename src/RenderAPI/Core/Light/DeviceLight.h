@@ -21,9 +21,6 @@ struct DeviceLight
 static const unsigned int MaxLights = 4;
 struct DeviceMultiLightData
 {
-    DirectX::XMFLOAT2   m_depthPlanes;
-    DirectX::XMFLOAT2   m_specPowerRange;
-
     DirectX::XMFLOAT3   m_ambient;
     float               m_padding1;
 

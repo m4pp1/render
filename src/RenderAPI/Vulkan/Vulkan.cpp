@@ -440,7 +440,7 @@ void Vulkan::BeginCopyCommandBuffer()
     m_lightingGlobalUniformChain.BeginFrame(&m_logicalDevice);
 
 #if 1 // testing: deliberately use first slot, to check other slots work
-    VertGlobalUniforms dummyMatrices;
+    PerViewConstantBuffer dummyMatrices;
     DeviceMultiLightData dummyLights;
     m_vertGlobalUniformChain.Update(&m_logicalDevice, m_copyCommandBuffer, dummyMatrices);
     m_lightingGlobalUniformChain.Update(&m_logicalDevice, m_copyCommandBuffer, dummyLights);

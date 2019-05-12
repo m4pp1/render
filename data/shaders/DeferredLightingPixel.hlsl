@@ -1,6 +1,5 @@
+#include "CommonPixel.hlsl"
 #include "Lighting.hlsl"
-#include "VulkanBindings.hlsl"
-#include "VulkanSemantics.hlsl"
 
 //--------------------------------------------------------------------------------------
 // Textures and Samplers

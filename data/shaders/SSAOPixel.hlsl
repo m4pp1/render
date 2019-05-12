@@ -24,7 +24,7 @@
 // - the above suggests using two passes with different radiuses "one for capturing more global AO and other to bring out small crevices".
 //   currently i just use a single pass. on my current model set, reducing the radius didn't help much
 
-#include "Lighting.hlsl"
+#include "CommonPixel.hlsl"
 
 // for ease of insertion into our pass system, i'll use an input texture to subtract from
 Texture2D    g_colourTexture : register(t0);
@@ -41,12 +41,6 @@ SamplerState g_depthSampler : register(s2);
 // normal texture
 Texture2D    g_normalTexture : register(t3);
 SamplerState g_normalSampler : register(s3);
-
-// copied from DeferredLightingPixel.hlsl
-cbuffer cbPerFrame : register(b0)
-{
-    float4x4    g_matInvProjection      : packoffset(c0);
-};
 
 // the constants we'll need, note:
 // - occluders: nearby pixels we test
@@ -110,7 +104,7 @@ float3 GetPosition(float2 uv)
     // (code from DeferredLightingVertex.hlsl)
 
     // build a view space position
-    float3 positionVS = mul(clipUV, g_matInvProjection).xyz;
+    float3 positionVS = mul(clipUV, g_mInvProj).xyz;
     // divide by z
     float3 vViewRay = float3(positionVS.xy / positionVS.z, 1.0f);
 

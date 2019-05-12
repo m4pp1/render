@@ -1,4 +1,4 @@
-#include "Lighting.hlsl"
+#include "CommonPixel.hlsl"
 
 Texture2D    g_colourTexture : register(t0);
 SamplerState g_colourSampler : register(s0);

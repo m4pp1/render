@@ -1,6 +1,4 @@
-#include "VulkanBindings.hlsl"
-#include "VulkanSemantics.hlsl"
-#include "MatrixCommon.hlsl"
+#include "CommonVertex.hlsl"
 
 struct VSInput
 {

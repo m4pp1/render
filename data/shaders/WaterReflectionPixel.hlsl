@@ -1,5 +1,5 @@
-#include "WaterCommon.hlsli"
-#include "VulkanBindings.hlsl"
+#include "CommonPixel.hlsl"
+#include "WaterShared.hlsl"
 
 VK_BINDING(MaterialDescriptorSetBinding_FirstFragMaterialUniformBuffer + 4, DescriptorSet_Material) cbuffer cbData : register(b4)
 {

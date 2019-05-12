@@ -1,7 +1,5 @@
-#include "VulkanBindings.hlsl"
-#include "VulkanSemantics.hlsl"
-#include "MatrixCommon.hlsl"
-#include "WaterCommon.hlsli"
+#include "CommonVertex.hlsl"
+#include "WaterShared.hlsl"
 
 //#define STRIPPED_DOWN
 

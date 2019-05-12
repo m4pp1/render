@@ -1,6 +1,3 @@
-#include "VulkanBindings.hlsl"
-#include "VulkanSemantics.hlsl"
-
 // i hate this, but at least it's shared now
 #if defined(HAS_TANGENTS_AND_BINORMALS)
     #define HAS_TANGENTS

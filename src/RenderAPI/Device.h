@@ -367,18 +367,7 @@ private:
 
     RasteriserState* m_defaultRasterizerState;
 
-    // see cbPerFrame in SimpleVertex.hlsl
-    struct PerFrameVertexConstantBuffer
-    {
-        DirectX::XMMATRIX   m_view,    m_proj;
-        DirectX::XMMATRIX   m_invView, m_invProj;
-    };
-
-    // see cbPerFrame in SimplePixel.hlsl
-    struct PerFramePixelConstantBuffer
-    {
-        DirectX::XMMATRIX   m_invView;
-    };
+    // PerViewConstantBuffer moved to DeviceTypes.h
 
     // see cbPerObjectGeneric in SimpleVertex.hlsl
     struct PerObjectVertexConstantBuffer
@@ -396,9 +385,8 @@ private:
 
     FullScreenEffect* m_fullScreenShader[num_FullScreenShader];
 
-    class ConstantBuffer*   m_perFrameVertexConstantBuffer;
+    class ConstantBuffer*   m_perViewConstantBuffer;
     class ConstantBuffer*   m_perObjectVertexConstantBuffer;
-    class ConstantBuffer*   m_perFramePixelConstantBuffer;
     class ConstantBuffer*   m_perObjectPixelConstantBuffer;
     class ConstantBuffer*   m_lightingPixelConstantBuffer;
 

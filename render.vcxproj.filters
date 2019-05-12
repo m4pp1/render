@@ -1415,9 +1415,6 @@
     <None Include="src\contrib\DirectXTex\src\DirectXTex.inl">
       <Filter>src\contrib\DirectXTex\Src</Filter>
     </None>
-    <None Include="data\shaders\WaterCommon.hlsli">
-      <Filter>Data\Shaders\Landscape</Filter>
-    </None>
     <None Include="data\Shader.dgsl">
       <Filter>Data\Shaders</Filter>
     </None>
@@ -1425,6 +1422,9 @@
       <Filter>Data\Shaders</Filter>
     </None>
     <None Include=".gitignore" />
+    <None Include="data\shaders\WaterShared.hlsl">
+      <Filter>Data\Shaders\Landscape</Filter>
+    </None>
   </ItemGroup>
   <ItemGroup>
     <FxCompile Include="data\shaders\DeferredLightingPixel.hlsl">
@@ -1511,17 +1511,23 @@
     <FxCompile Include="data\shaders\VulkanSemantics.hlsl">
       <Filter>Data\Shaders</Filter>
     </FxCompile>
-    <FxCompile Include="data\shaders\TerrainCommon.hlsl">
-      <Filter>Data\Shaders\Landscape</Filter>
-    </FxCompile>
-    <FxCompile Include="data\shaders\MatrixCommon.hlsl">
-      <Filter>Data\Shaders</Filter>
-    </FxCompile>
     <FxCompile Include="data\shaders\PushConstants.hlsl">
       <Filter>Data\Shaders</Filter>
     </FxCompile>
     <FxCompile Include="data\shaders\WritePixel.hlsl">
       <Filter>Data\Shaders\BuiltIn</Filter>
+    </FxCompile>
+    <FxCompile Include="data\shaders\CommonPixel.hlsl">
+      <Filter>Data\Shaders</Filter>
+    </FxCompile>
+    <FxCompile Include="data\shaders\CommonMatrix.hlsl">
+      <Filter>Data\Shaders</Filter>
+    </FxCompile>
+    <FxCompile Include="data\shaders\CommonVertex.hlsl">
+      <Filter>Data\Shaders</Filter>
+    </FxCompile>
+    <FxCompile Include="data\shaders\TerrainShared.hlsl">
+      <Filter>Data\Shaders\Landscape</Filter>
     </FxCompile>
   </ItemGroup>
   <ItemGroup>

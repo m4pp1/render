@@ -1,5 +1,5 @@
+#include "CommonVertex.hlsl"
 #include "SimpleShared.hlsl"
-#include "MatrixCommon.hlsl"
 
 //--------------------------------------------------------------------------------------
 // Globals

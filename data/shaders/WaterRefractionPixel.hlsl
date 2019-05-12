@@ -1,6 +1,6 @@
+#include "CommonPixel.hlsl"
+#include "WaterShared.hlsl"
 #include "Lighting.hlsl"
-#include "WaterCommon.hlsli"
-#include "VulkanBindings.hlsl"
 
 #define STRIPPED_DOWN
 

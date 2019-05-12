@@ -1,5 +1,5 @@
-#include "TerrainCommon.hlsl"
-#include "VulkanBindings.hlsl"
+#include "CommonPixel.hlsl"
+#include "TerrainShared.hlsl"
 #include "Lighting.hlsl"
 
 // workaround simple planar sampling by sampling in 3 axes, and weighting by normal
@@ -239,7 +239,7 @@ PS_OUTPUT main(VertexToPixel Input)
     //output.diffuseColour = float4(1, 1, 1, 1);
 
     float specular = 0.05f;
-    output.specularColour = float4(specular, specular, specular, 1);
+    output.specularColour = float4(specular, specular, specular, 1); // TODO: use PackSpecPower()?
 
     #ifdef LANDSCAPE_NORMAL_MAPS
     output.normal = PackNormal(normal);
