@@ -393,6 +393,7 @@ tangent:
 - terrains marker's are only in transparent pass
 - TERRAIN_TEST water looks bad again
 - rework VulkanRenderPass to use a fixed sized vector, so we can store pointer to SetupToPass data instead
+- TerrainPixel.hlsl should use PackSpecPower(), once i decide a decent value
 
 
 quirks

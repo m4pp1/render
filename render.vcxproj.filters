@@ -7,10 +7,6 @@
     <Filter Include="clag\very">
       <UniqueIdentifier>{2e950688-a0c1-415b-8ef2-60f436ef3298}</UniqueIdentifier>
     </Filter>
-    <Filter Include="clag\Resource Files">
-      <UniqueIdentifier>{67DA6AB6-F800-4c08-8B7A-83BB121AAD01}</UniqueIdentifier>
-      <Extensions>rc;ico;cur;bmp;dlg;rc2;rct;bin;rgs;gif;jpg;jpeg;jpe;resx;tiff;tif;png;wav;mfcribbon-ms</Extensions>
-    </Filter>
     <Filter Include="Data">
       <UniqueIdentifier>{71018be1-7e19-437f-9fa7-da8f50e512ee}</UniqueIdentifier>
     </Filter>
@@ -218,14 +214,17 @@
     <Filter Include="src\Renderer\PostProcess\SceneRender">
       <UniqueIdentifier>{f006977f-6538-4e72-ba3b-4a6d64872d9c}</UniqueIdentifier>
     </Filter>
+    <Filter Include="resource">
+      <UniqueIdentifier>{91bd0e9f-12f5-4d63-ad49-b058c5fdcf18}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="notes">
+      <UniqueIdentifier>{b4b93396-3766-424a-9bd9-4d3716454b22}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
-    <Text Include="ReadMe.txt" />
     <Text Include="src\contrib\assimp\readme.txt">
       <Filter>src\contrib\assimp</Filter>
     </Text>
-    <Text Include="ToDo.txt" />
-    <Text Include="ReadMeVulkan.txt" />
     <Text Include="src\RenderAPI\Vulkan\ReadMe.txt">
       <Filter>src\RenderAPI\Vulkan</Filter>
     </Text>
@@ -235,24 +234,33 @@
     <Text Include="src\Renderer\ReadMe.txt">
       <Filter>src\Renderer</Filter>
     </Text>
+    <Text Include="notes\ReadMe.txt">
+      <Filter>notes</Filter>
+    </Text>
+    <Text Include="notes\ReadMeVulkan.txt">
+      <Filter>notes</Filter>
+    </Text>
+    <Text Include="notes\ToDo.txt">
+      <Filter>notes</Filter>
+    </Text>
   </ItemGroup>
   <ItemGroup>
-    <ResourceCompile Include="render.rc">
-      <Filter>clag\Resource Files</Filter>
+    <ResourceCompile Include="resource\render.rc">
+      <Filter>resource</Filter>
     </ResourceCompile>
   </ItemGroup>
   <ItemGroup>
-    <Image Include="small.ico">
-      <Filter>clag\Resource Files</Filter>
+    <Image Include="resource\render.ico">
+      <Filter>resource</Filter>
     </Image>
-    <Image Include="render.ico">
-      <Filter>clag\Resource Files</Filter>
+    <Image Include="resource\small.ico">
+      <Filter>resource</Filter>
     </Image>
-    <Image Include="TweakChecked.bmp">
-      <Filter>clag\Resource Files</Filter>
+    <Image Include="resource\TweakChecked.bmp">
+      <Filter>resource</Filter>
     </Image>
-    <Image Include="TweakUnchecked.bmp">
-      <Filter>clag\Resource Files</Filter>
+    <Image Include="resource\TweakUnchecked.bmp">
+      <Filter>resource</Filter>
     </Image>
   </ItemGroup>
   <ItemGroup>
@@ -796,9 +804,6 @@
       <Filter>src\contrib\DirectXTex\Src</Filter>
     </ClInclude>
     <ClInclude Include="src\render.h">
-      <Filter>clag\very</Filter>
-    </ClInclude>
-    <ClInclude Include="src\Resource.h">
       <Filter>clag\very</Filter>
     </ClInclude>
     <ClInclude Include="src\stdafx.h">

@@ -1,1 +1,1 @@
-git push pi master
+git push pi
