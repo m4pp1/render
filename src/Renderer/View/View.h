@@ -15,6 +15,7 @@ class View
 public:
     View()
     {
+        m_viewVars.m_isClippingPass = false;
     }
 
     virtual ~View()
