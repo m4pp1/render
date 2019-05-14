@@ -363,6 +363,7 @@ x Vulkan.h: DEFERRED_HACK: 64 lights write this
 - clear colour varies depending on USE_DEFERRED_RENDERER
 - why is landscape lighting broken just because deferred lights are on
 x remove vkCmdBindPipeline from SetVertexBuffers & test
+- Pass::UpdateUniformBuffer() TODO: hacked for water. fix properly
 tidy:
 - rework TextureSetup bools into flags using public const, we can then (kinda) extend it in derived classes
 - scissor
