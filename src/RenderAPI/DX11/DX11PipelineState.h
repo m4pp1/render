@@ -69,11 +69,12 @@ public:
             VariantData newVariantData = defaultVariantData;
 
             ShaderCodeSetup vertSetup = m_defaultVertexCode.get()->GetSetup();
+            vertSetup.AddDefines(variant.m_additionalDefines[ShaderType_Vert]);
             ShaderCode* vertCode = Device::Get()->Compile(vertSetup, nullptr);
             newVariantData.m_vertexShader = DX11VertexShader::Create(device->m_device, static_cast<ShaderCode*>(vertCode), true);
 
             ShaderCodeSetup fragSetup = m_defaultFragmentCode.get()->GetSetup();
-            fragSetup.AddDefines(variant.m_additionalFragDefines);
+            fragSetup.AddDefines(variant.m_additionalDefines[ShaderType_Frag]);
             ShaderCode* fragCode = Device::Get()->Compile(fragSetup, nullptr);
             newVariantData.m_pixelShader = DX11PixelShader::Create(device->m_device, static_cast<ShaderCode*>(fragCode), true);
 

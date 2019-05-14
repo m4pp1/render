@@ -142,8 +142,8 @@ struct BindValidator
 {
     BindValidator(const VulkanPipelineStateVariantData* currPipeline)
     {
-        AddPipelineBindings(ShaderType_Vert, currPipeline->m_vertCode.get());
-        AddPipelineBindings(ShaderType_Frag, currPipeline->m_fragCode.get());
+        for (int shaderType = 0; shaderType < num_ShaderType; ++shaderType)
+            AddPipelineBindings((ShaderType)shaderType, currPipeline->m_code[shaderType].get());
     }
 
     void AddPipelineBindings(const ShaderType shaderType, const ShaderCode* shaderCode)

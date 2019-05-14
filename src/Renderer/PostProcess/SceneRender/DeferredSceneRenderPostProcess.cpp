@@ -72,8 +72,8 @@ DeferredSceneRenderPostProcess::DeferredSceneRenderPostProcess(const char* scene
     #endif
 
     m_stencilWritePipelineStateVariant.m_setStencilWrite = true;
-    m_mainPassPipelineStateVariant.m_additionalFragDefines = genericDefines;
-    m_applyPassPipelineStateVariant.m_additionalFragDefines = genericDefines;
+    m_mainPassPipelineStateVariant.m_additionalDefines[ShaderType_Frag] = genericDefines;
+    m_applyPassPipelineStateVariant.m_additionalDefines[ShaderType_Frag] = genericDefines;
 
     m_lightingConfig[LightingConfigID_Dir].AddDirLight();
     m_lightingConfig[LightingConfigID_Pos].AddPointLight();

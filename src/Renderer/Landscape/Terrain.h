@@ -2,6 +2,7 @@
 #pragma once
 
 #include "Tweak/TweakClass.h"
+#include "RenderAPI/Base/State/PipelineState.h"
 
 #define TERRAIN_DYNAMIC_BLENDS
 #if 1//def VULKAN
@@ -129,8 +130,9 @@ private:
         num_MaterialID
     };
 
-    Material*       m_material[num_MaterialID];
+    Material*       m_material;
     PipelineState*  m_pipeline;
+    PipelineStateVariant    m_clippingPipelineVariant;
 
     VertexCB        m_vertexCBCopy;
     PixelCB         m_pixelCBCopy;

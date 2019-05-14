@@ -15,8 +15,7 @@ class SwapChain;
 // strictly we only need to keep this for all shaders for BindValidator()
 struct VulkanPipelineStateVariantData
 {
-    std::shared_ptr<const ShaderCode> m_vertCode;
-    std::shared_ptr<const ShaderCode> m_fragCode;
+    std::shared_ptr<const ShaderCode> m_code[num_ShaderType];
     VkPipeline m_vkPipeline;
 };
 

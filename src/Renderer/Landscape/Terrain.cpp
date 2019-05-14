@@ -191,11 +191,7 @@ Terrain::Terrain(Device* device, const char* heightMap)
     materialSetup.AddConstantBuffer(4, ShaderType_Vert, &m_vertexCBCopy, sizeof(m_vertexCBCopy));
     materialSetup.AddConstantBuffer(4, ShaderType_Frag, &m_pixelCBCopy, sizeof(m_pixelCBCopy));
 
-    for (int i = 0; i < num_MaterialID; ++i)
-    {
-        m_material[i] = MaterialManager::Alloc(materialSetup); // MAT_TODO: materials seemingly have to be alloc/free'd using the MaterialManager, so Device::CreateMaterial() is effectively invalid
-        materialSetup.m_name.append("-seaClip");
-    }
+    m_material = MaterialManager::Alloc(materialSetup); // MAT_TODO: materials seemingly have to be alloc/free'd using the MaterialManager, so Device::CreateMaterial() is effectively invalid
 
     FileSystem::PopCWD();
 
@@ -221,7 +217,7 @@ Terrain::Terrain(Device* device, const char* heightMap)
 #ifdef LANDSCAPE_NORMAL_MAPS
     pixelSetup.AddDefine("LANDSCAPE_NORMAL_MAPS", "1");
 
-    Texture* normals = m_material[0]->GetTexture(ShaderType_Frag, FragMaterialSlot_NormalArray);
+    Texture* normals = m_material->GetTexture(ShaderType_Frag, FragMaterialSlot_NormalArray);
     if (normals->GetFlags() & Texture::Flag_SNORM)
         pixelSetup.AddDefine("NORMAL_TEXTURE_ALREADY_X2BIASED", "1");
 #endif
@@ -241,8 +237,8 @@ Terrain::Terrain(Device* device, const char* heightMap)
     pixelSetup.AddDefine("NON_DEPENDANT_READS", "1");
 #endif
 
-    vertexSetup.AddDefine("CLIPPING", "1");
-    pixelSetup.AddDefine("CLIPPING", "1");
+    m_clippingPipelineVariant.m_additionalDefines[ShaderType_Vert].push_back(ShaderDefine("CLIPPING", "1"));
+    m_clippingPipelineVariant.m_additionalDefines[ShaderType_Frag].push_back(ShaderDefine("CLIPPING", "1"));
 
     std::shared_ptr<ShaderCode> vertexShaderCode = std::unique_ptr<ShaderCode>(device->Compile(vertexSetup));
     std::shared_ptr<ShaderCode> pixelShaderCode = std::unique_ptr<ShaderCode>(device->Compile(pixelSetup));
@@ -270,7 +266,7 @@ Terrain::Terrain(Device* device, const char* heightMap)
 
     // vertex buffer
 #ifdef CPU_TERRAIN
-    Texture* heightTexture = m_material[0]->GetTexture(ShaderType_Vert, VertMaterialSlot_Height);
+    Texture* heightTexture = m_material->GetTexture(ShaderType_Vert, VertMaterialSlot_Height);
     LandscapeSampler sampler(device, heightTexture, m_subDiv);
 
     DirectX::XMFLOAT2 offsets[4] =
@@ -503,8 +499,7 @@ Terrain::Terrain(Device* device, const char* heightMap)
 Terrain::~Terrain()
 {
     delete m_pipeline;
-    for (int i = 0; i < num_MaterialID; ++i)
-        MaterialManager::Free(m_material[i]);
+    MaterialManager::Free(m_material);
 
     delete m_vertexBuffer;
     delete m_indexBuffer;
@@ -514,27 +509,18 @@ void Terrain::RebuildPixelConstantBuffer()
 {
     Device* device = Device::Get();
 
-    for (int i = 0; i < num_MaterialID; ++i)
-    {
-        VertexCB* vcb = (VertexCB*)device->Map(m_material[i], ShaderType_Vert, 4);
-        memcpy(vcb, &m_vertexCBCopy, sizeof(m_vertexCBCopy));
+    VertexCB* vcb = (VertexCB*)device->Map(m_material, ShaderType_Vert, 4);
+    memcpy(vcb, &m_vertexCBCopy, sizeof(m_vertexCBCopy));
 
-        switch ((MaterialID)i)
-        {
-        case Material_NoGroundClip:
-            vcb->m_clipPlane = DirectX::XMFLOAT4(0, 0, 0, 1.0f); // clips nothing in my world
-            break;
-        case Material_SeaGroundClip:
-            // for an up vector, clip anything *below* sealevel
-            vcb->m_clipPlane = DirectX::XMFLOAT4(0, 1, 0, -m_seaLevel);
-            break;
-        }
-        device->Unmap(m_material[i], ShaderType_Vert, 4);
+    // for an up vector, clip anything *below* sealevel
+    // note: CLIPPING is only defined in one Variant
+    vcb->m_clipPlane = DirectX::XMFLOAT4(0, 1, 0, -m_seaLevel);
 
-        VertexCB* pcb = (VertexCB*)device->Map(m_material[i], ShaderType_Frag, 4);
-        memcpy(pcb, &m_pixelCBCopy, sizeof(m_pixelCBCopy));
-        device->Unmap(m_material[i], ShaderType_Frag, 4);
-    }
+    device->Unmap(m_material, ShaderType_Vert, 4);
+
+    VertexCB* pcb = (VertexCB*)device->Map(m_material, ShaderType_Frag, 4);
+    memcpy(pcb, &m_pixelCBCopy, sizeof(m_pixelCBCopy));
+    device->Unmap(m_material, ShaderType_Frag, 4);
 }
 
 void Terrain::LandscapeUpdate(float seaLevel)
@@ -550,10 +536,13 @@ void Terrain::Render(Device* device, const DirectX::XMMATRIX& matrix, bool seaCl
 {
     ScopedDebugEvent marker(device, "Terrain");
 
+    if (seaClip)
+        device->PushPipelineStateVariant(m_clippingPipelineVariant);
+
     device->SetObjectRenderData(ObjectRenderData(matrix));
 
     device->SetPipelineState(m_pipeline);
-    device->SetMaterial(m_material[seaClip ? Material_SeaGroundClip : Material_NoGroundClip]);
+    device->SetMaterial(m_material);
 
     // TERRAIN_TODO: fix me (somehow!?)
     // >> clunky: CLIPPING
@@ -570,6 +559,9 @@ void Terrain::Render(Device* device, const DirectX::XMMATRIX& matrix, bool seaCl
     device->SetIndexBuffer(m_indexBuffer);
 
     device->DrawIndexed((UINT)m_numIndices, 0, 0);
+
+    if (seaClip)
+        device->PopPipelineStateVariant();
 }
 
 void Terrain::RebuildAllShaders(Device* device)

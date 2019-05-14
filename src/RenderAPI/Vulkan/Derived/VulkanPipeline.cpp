@@ -82,24 +82,25 @@ VulkanPipelineStateVariantData VulkanPipelineState::Create(
     const VulkanVertexLayout* vertLayout = (const VulkanVertexLayout*)pipelineStateSetup.m_vertexLayout.get();
     
     VulkanPipelineStateVariantData variantData;
-    variantData.m_vertCode = pipelineStateSetup.m_vertexCode;
-    variantData.m_fragCode = pipelineStateSetup.m_fragmentCode;
+    variantData.m_code[ShaderType_Vert] = pipelineStateSetup.m_vertexCode;
+    variantData.m_code[ShaderType_Frag] = pipelineStateSetup.m_fragmentCode;
 
-    if (variant.m_additionalFragDefines.size())
+    for (int shaderType = 0; shaderType < num_ShaderType; ++shaderType)
     {
-        ShaderCodeSetup fragSetup = variantData.m_fragCode->GetSetup();
-
-        fragSetup.AddDefines(variant.m_additionalFragDefines);
-
-        variantData.m_fragCode = std::shared_ptr<ShaderCode>(Device::Get()->Compile(fragSetup, nullptr));
+        if (variant.m_additionalDefines[shaderType].size())
+        {
+            ShaderCodeSetup setup = variantData.m_code[shaderType]->GetSetup();
+            setup.AddDefines(variant.m_additionalDefines[shaderType]);
+            variantData.m_code[shaderType] = std::shared_ptr<ShaderCode>(Device::Get()->Compile(setup, nullptr));
+        }
     }
 
     std::vector<VkPipelineShaderStageCreateInfo> shaderStages;
     VkShaderModule vertShaderModule;
     VkShaderModule fragShaderModule;
     PopulateShaderStages(shaderStages, vkLogicalDevice,
-        static_cast<const VulkanShaderCode*>(variantData.m_vertCode.get()),
-        static_cast<const VulkanShaderCode*>(variantData.m_fragCode.get()),
+        static_cast<const VulkanShaderCode*>(variantData.m_code[ShaderType_Vert].get()),
+        static_cast<const VulkanShaderCode*>(variantData.m_code[ShaderType_Frag].get()),
         pipelineStateSetup.m_overrideLightingConfig,
         vertShaderModule, fragShaderModule);
 
@@ -157,7 +158,7 @@ VulkanPipelineStateVariantData VulkanPipelineState::Create(
 #ifdef VK_REFLECTION
     {
         std::vector<SpvReflectInterfaceVariable*> inputAttributes;
-        (static_cast<const VulkanShaderCode*>(variantData.m_vertCode.get()))->GatherInputAttributes(inputAttributes);
+        (static_cast<const VulkanShaderCode*>(variantData.m_code[ShaderType_Vert].get()))->GatherInputAttributes(inputAttributes);
 
         for (const VkVertexInputAttributeDescription& findAttr : vertLayout->m_inputAttributeDescriptions)
         {
