@@ -13,6 +13,7 @@
 #include "RenderAPI/Core/Camera/Camera.h"
 #include "RenderAPI/DeviceOptions.h"
 #include "Renderer/Mesh/UnitSphere.h"
+#include "Renderer/View/ViewLighting.h"
 
 #ifdef VULKAN
     #define VULKAN_USE_SINGLE_LIGHT_PUSH_CONSTANTS
@@ -307,6 +308,8 @@ void DeferredSceneRenderPostProcess::Render(Device* device, Material* material, 
         break;
 
     case Callback_Transparent:
+        m_viewLighting->SetOnDevice(device); // restore the lights corrupted during Callback_Lighting
+
         m_scene->RenderPass(device, SceneRenderPass_Transparent);
         break;
     }

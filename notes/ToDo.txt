@@ -356,14 +356,18 @@ x kill HACK_DEPTH_STENCIL_GENERAL and replace it with VK_IMAGE_LAYOUT_DEPTH_READ
   x can't we pass the textures to the attach/render function somehow?
   x Instance.cpp: HACK_DEPTH_STENCIL_GENERAL warning hide
 x Vulkan.h: DEFERRED_HACK: 64 lights write this
-- DeferredSecneRendererPostProcess.cpp: split lights up properly (sort by group)
-- DeferredSecneRendererPostProcess.cpp: decide SetDeferredLights() flow
+- DeferredSceneRendererPostProcess.cpp: split lights up properly (sort by group)
+- DeferredSceneRendererPostProcess.cpp: decide SetDeferredLights() flow
 - render.cpp: SetDeferredLights() messed up: first param, dt advance, passing in mainScenePassChain seems poor
-- something has broken in the water pass, i think refraction
+x something has broken in the water pass, i think refraction
 - clear colour varies depending on USE_DEFERRED_RENDERER
-- why is landscape lighting broken just because deferred lights are on
+x why is landscape lighting broken just because deferred lights are on << fine now
 x remove vkCmdBindPipeline from SetVertexBuffers & test
 x Pass::UpdateUniformBuffer() TODO: hacked for water. fix properly
+- probably Pass's m_vertUniformData and m_vertShaderName should be refactored into array[num_ShaderType]
+- transparent objects still broken
+  x dx fixed
+  - vk still has weird depth based cutoff
 tidy:
 - rework TextureSetup bools into flags using public const, we can then (kinda) extend it in derived classes
 - scissor
