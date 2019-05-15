@@ -249,9 +249,16 @@ void Pass::UpdateUniformBuffer(Device* device, ShaderType shaderType, PostProces
         void* bytes = device->Map(m_material, shaderType, MaterialUniformSlot_Effect);
         memcpy(bytes, uniformData->m_data, uniformData->m_numBytes);
         device->Unmap(m_material, shaderType, MaterialUniformSlot_Effect);
-
-        //uniformData->m_dirty = false; << TODO: removed as a hacky fix for water.cpp which passes the same UniformData to two 'Pass'es, meaning the first clears and the second is never dirtied
     }
+}
+
+void Pass::ClearUniformBufferDirtyFlags()
+{
+    if (m_vertUniformData && m_vertUniformData->m_dirty)
+        m_vertUniformData->m_dirty = false;
+
+    if (m_fragUniformData && m_fragUniformData->m_dirty)
+        m_fragUniformData->m_dirty = false;
 }
 
 void Pass::Begin(Device* device)

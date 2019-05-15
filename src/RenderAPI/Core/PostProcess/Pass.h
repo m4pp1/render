@@ -96,6 +96,7 @@ struct Pass
 
     void                        UpdateUniformBuffers(Device* device);
     void                        UpdateUniformBuffer(Device* device, ShaderType shaderType, PostProcess::UniformData* uniformData);
+    void                        ClearUniformBufferDirtyFlags();
 
     void                        Begin(Device* device);
     void                        Render(Device* device);

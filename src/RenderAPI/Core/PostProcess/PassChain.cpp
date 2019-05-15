@@ -418,8 +418,14 @@ void PassChain::UpdateUniformBuffers(Device* device)
         postProcess->Update(templateData);
     // <<
 
+    // update the buffers, but don't touch the dirty flags
+    // a UniformData may be used by multiple Passes and they all need to update their internal buffers
     for (Pass* pass : m_passes)
         pass->UpdateUniformBuffers(device);
+
+    // now all have been updated, clear the flags
+    for (Pass* pass : m_passes)
+        pass->ClearUniformBufferDirtyFlags();
 }
 
 void PassChain::Begin(Device* device)
