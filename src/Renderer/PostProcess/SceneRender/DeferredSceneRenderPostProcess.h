@@ -82,4 +82,14 @@ private:
         num_PipeID
     };
     PipelineState* m_pipe[num_PipeID][MaxLightPass];
+
+    //
+    enum SortID
+    {
+        SortID_Directional,
+        SortID_SmallPoint,
+        SortID_LargePoint,
+
+        num_sortID
+    };
 };

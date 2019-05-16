@@ -25,5 +25,8 @@ void Device::SetSingleLightPushConstants(const Light& srcLight, const DirectX::X
 
     gVulkan.m_currCommandBuffer->PushConstants(gVulkan.m_globalPipelineLayout, Vulkan::PushConstantsStageMask, &pushConstants, sizeof(pushConstants));
 
-    SetScissorRect(scissorRect);
+    if (srcLight.m_isPoint)
+        SetScissorRect(scissorRect);
+    else
+        SetScissorRect(viewportRect);
 }

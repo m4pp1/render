@@ -279,10 +279,34 @@ void DeferredSceneRenderPostProcess::Detach()
 // for now i'll go simpler and just call here from render.cpp, tbh that's fairly clean anyway
 void DeferredSceneRenderPostProcess::SetDeferredLights(const Light* lights, const size_t numLights)
 {
+    // copy data in
     size_t numLightsClipped = std::min(numLights, MaxDeferredLights);
 
     memcpy(m_deferredLights, lights, sizeof(Light) * numLightsClipped);
     m_numDeferredLights = numLightsClipped;
+
+    // sort to reduce amount of data changed in Render() loop
+    struct LightTypeSortHelper
+    {
+        static SortID GetShaderForLight(const Light* light)
+        {
+            if (light->m_isPoint == false)
+                return SortID_Directional;
+            else if (light->m_radius < 500.0f)
+                return SortID_SmallPoint;
+            else
+                return SortID_LargePoint;
+        }
+
+        static int Compare(const void* p1, const void* p2)
+        {
+            const Light* l1 = (const Light*)p1;
+            const Light* l2 = (const Light*)p2;
+
+            return GetShaderForLight(l2) - GetShaderForLight(l1);
+        }
+    };
+    std::qsort(&m_deferredLights[0], m_numDeferredLights, sizeof(m_deferredLights[0]), LightTypeSortHelper::Compare);
 }
 
 void DeferredSceneRenderPostProcess::Render(Device* device, Material* material, const int callbackID)
@@ -320,6 +344,7 @@ void DeferredSceneRenderPostProcess::RenderLights(Device* device, Material* mate
     device->SetMaterial(material);
 
     VBID lastvbid = num_VBID;
+    int numSwaps = 0;
 
     // run through the lights
     const Light* currLight = &m_deferredLights[0];
@@ -343,9 +368,8 @@ void DeferredSceneRenderPostProcess::RenderLights(Device* device, Material* mate
         #endif
 
         // set vb (clearly, if we sort by type, we can reduce these calls)
-        assert(currLight->m_isPoint);
         VBID vbid = VBID_Quad;
-        if (OptimiseLightStencilMesh)
+        if (OptimiseLightStencilMesh && currLight->m_isPoint)
             vbid = (currLight->m_radius < 500.0f) ? VBID_Regular : VBID_Huge;
         else
             vbid = VBID_Quad;
@@ -357,6 +381,7 @@ void DeferredSceneRenderPostProcess::RenderLights(Device* device, Material* mate
             device->SetVertexBuffer(vb.m_vertexBuffer); 
 
             lastvbid = vbid;
+            numSwaps++;
         }
 
         // passes
@@ -378,4 +403,6 @@ void DeferredSceneRenderPostProcess::RenderLights(Device* device, Material* mate
             device->Draw((UINT)vb.m_numVertices, 0);
         }
     }
+
+    assertm(numSwaps < num_sortID, "sorting failed to minimise number of VBID swaps");
 }
