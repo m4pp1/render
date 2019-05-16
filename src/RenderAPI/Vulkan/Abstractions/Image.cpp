@@ -95,44 +95,31 @@ void Image::InitFromFile(LogicalDevice* logicalDevice, CommandBuffer* commandBuf
         VkBufferImageCopy region;
         PopulateBufferImageCopy(region);
 
-        if (m_layers == 1)
-        {
-            vkCmdCopyBufferToImage(
-                commandBuffer->Get(),
-                staging.m_vkBuffer,
-                m_vkImage,
-                VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
-                1,
-                &region);
-        }
-        else
-        {
-            region.imageSubresource.layerCount = 1;
+        region.imageSubresource.layerCount = 1;
 
-            size_t fileOffset = 0;
-            for (uint32_t a = 0; a < m_layers; ++a)
+        size_t fileOffset = 0;
+        for (uint32_t a = 0; a < m_layers; ++a)
+        {
+            region.imageSubresource.baseArrayLayer = a;
+
+            for (uint32_t m = 0; m < imageResult.numMips; ++m)
             {
-                region.imageSubresource.baseArrayLayer = a;
+                region.imageExtent.width  = imageResult.mipData[m].width;
+                region.imageExtent.height = imageResult.mipData[m].height;
+                region.bufferOffset       = imageResult.mipData[m].offset + fileOffset;
 
-                for (uint32_t m = 0; m < imageResult.numMips; ++m)
-                {
-                    region.imageExtent.width  = imageResult.mipData[m].width;
-                    region.imageExtent.height = imageResult.mipData[m].height;
-                    region.bufferOffset       = imageResult.mipData[m].offset + fileOffset;
+                region.imageSubresource.mipLevel = m;
 
-                    region.imageSubresource.mipLevel = m;
-
-                    vkCmdCopyBufferToImage(
-                        commandBuffer->Get(),
-                        staging.m_vkBuffer,
-                        m_vkImage,
-                        VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
-                        1,
-                        &region);
-                }
-
-                fileOffset += imageResult.firstMipSize;
+                vkCmdCopyBufferToImage(
+                    commandBuffer->Get(),
+                    staging.m_vkBuffer,
+                    m_vkImage,
+                    VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
+                    1,
+                    &region);
             }
+
+            fileOffset += imageResult.firstMipSize;
         }
 	}
 

@@ -367,7 +367,7 @@ x Pass::UpdateUniformBuffer() TODO: hacked for water. fix properly
 - probably Pass's m_vertUniformData and m_vertShaderName should be refactored into array[num_ShaderType]
 - transparent objects still broken
   x dx fixed
-  - vk still has weird depth based cutoff
+  x vk still has weird depth based cutoff: unrelated to deferred
 tidy:
 - rework TextureSetup bools into flags using public const, we can then (kinda) extend it in derived classes
 - scissor
