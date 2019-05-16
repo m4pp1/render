@@ -23,19 +23,16 @@ Pass::Pass(const PostProcess::PassSetup& passSetup)
     : m_name(passSetup.m_name)
     //, m_depthStencil(nullptr)
     , m_flags(0)
-    , m_vertShaderName(passSetup.m_vertShaderName)
-    , m_fragShaderName(passSetup.m_fragShaderName)
     , m_vertexData(passSetup.m_vertexData ? passSetup.m_vertexData : s_quadVertexBuffer)
-    , m_vertUniformData(passSetup.m_vertUniformData)
-    , m_fragUniformData(passSetup.m_fragUniformData)
-    , m_vertShaderDefines(passSetup.m_vertShaderDefines)
-    , m_fragShaderDefines(passSetup.m_fragShaderDefines)
     , m_postProcess(nullptr)
     , m_pipelineStateVariant(passSetup.m_pipelineStateVariant)
     , m_vertexBuffer(nullptr)
     , m_pipeline(nullptr)
     , m_material(nullptr)
 {
+    for (int shaderType = 0; shaderType < num_ShaderType; ++shaderType)
+        m_shaderData[shaderType] = passSetup.m_shaderData[shaderType];
+
     if (passSetup.m_oneShot)
         m_flags |= Flag_OneShot;
 }
@@ -45,15 +42,15 @@ void Pass::Attach(Device* device)
     //if (m_name == "tonemap-apply")
     //    printf("plop\n");
 
-    if (!(m_flags & Flag_IsCallbackPass) || m_vertShaderName)
+    if (!(m_flags & Flag_IsCallbackPass) || m_shaderData[ShaderType_Vert].HasShader())
     {
         // shaders
 
-        ShaderCodeSetup vertSetup(ShaderType_Vert, m_vertShaderName); // FullScreenEffect actually uses GenericUVVertex.hlsl (also takes float3, not 2 as you'd expect), but this will do
-        ShaderCodeSetup fragSetup(ShaderType_Frag, m_fragShaderName);
+        ShaderCodeSetup vertSetup(ShaderType_Vert, m_shaderData[ShaderType_Vert].m_name); // FullScreenEffect actually uses GenericUVVertex.hlsl (also takes float3, not 2 as you'd expect), but this will do
+        ShaderCodeSetup fragSetup(ShaderType_Frag, m_shaderData[ShaderType_Frag].m_name);
 
-        if (m_vertShaderDefines.length()) vertSetup.AddCommaDelimitedDefinesString(m_vertShaderDefines.c_str());
-        if (m_fragShaderDefines.length()) fragSetup.AddCommaDelimitedDefinesString(m_fragShaderDefines.c_str());
+        if (m_shaderData[ShaderType_Vert].m_defines.length()) vertSetup.AddCommaDelimitedDefinesString(m_shaderData[ShaderType_Vert].m_defines.c_str());
+        if (m_shaderData[ShaderType_Frag].m_defines.length()) fragSetup.AddCommaDelimitedDefinesString(m_shaderData[ShaderType_Frag].m_defines.c_str());
 
         std::shared_ptr<ShaderCode> vertShaderCode = std::unique_ptr<ShaderCode>(device->Compile(vertSetup));
         std::shared_ptr<ShaderCode> fragShaderCode = std::unique_ptr<ShaderCode>(device->Compile(fragSetup));
@@ -62,7 +59,7 @@ void Pass::Attach(Device* device)
 
         VertexLayoutSetup layoutSetup;
         layoutSetup.Add(VertexLayoutSetup::Semantic_Position, 0, VertexLayoutSetup::Format_Float3); // we actually only use Float2, but this is suitable for water
-        if (m_vertShaderName == "DeferredLightingVertex.hlsl") // DEFERRED_HACK
+        if (m_shaderData[ShaderType_Vert].m_name == "DeferredLightingVertex.hlsl") // DEFERRED_HACK
             layoutSetup.Add(VertexLayoutSetup::Semantic_Padding, 0, VertexLayoutSetup::Format_Float2);
         else
             layoutSetup.Add(VertexLayoutSetup::Semantic_TexCoord, 0, VertexLayoutSetup::Format_Float2);
@@ -112,16 +109,11 @@ void Pass::Attach(Device* device)
         char pipeName[256];
         sprintf_s(pipeName, "%s-pipe", m_name.c_str());
         m_pipeline = device->CreatePipelineState(ResourceName(pipeName), pipelineStateSetup);
-
-        // copy uniform pointer
-
-        m_vertUniformData = m_vertUniformData;
-        m_fragUniformData = m_fragUniformData;
     }
 
     // create Material
 
-    if (m_inputs.size() || m_vertUniformData || m_fragUniformData)
+    if (m_inputs.size() || m_shaderData[ShaderType_Vert].m_uniformData || m_shaderData[ShaderType_Frag].m_uniformData)
     {
         MaterialSetup matSetup;
 
@@ -163,11 +155,12 @@ void Pass::Attach(Device* device)
             matSetup.SetTexture(ShaderType_Frag, waterTexSetup);
         }
 
-        if (m_vertUniformData)
-            matSetup.AddConstantBuffer(MaterialUniformSlot_Effect, ShaderType_Vert, m_vertUniformData->m_data, m_vertUniformData->m_numBytes);
-
-        if (m_fragUniformData)
-            matSetup.AddConstantBuffer(MaterialUniformSlot_Effect, ShaderType_Frag, m_fragUniformData->m_data, m_fragUniformData->m_numBytes);
+        for (int shaderType = 0; shaderType < num_ShaderType; ++shaderType)
+        {
+            const PostProcess::UniformData* uniformData = m_shaderData[shaderType].m_uniformData;
+            if (uniformData)
+                matSetup.AddConstantBuffer(MaterialUniformSlot_Effect, (ShaderType)shaderType, uniformData->m_data, uniformData->m_numBytes);
+        }
 
         m_material = MaterialManager::Alloc(matSetup);
     }
@@ -238,8 +231,8 @@ void Pass::Detach()
 
 void Pass::UpdateUniformBuffers(Device* device)
 {
-    UpdateUniformBuffer(device, ShaderType_Vert, m_vertUniformData);
-    UpdateUniformBuffer(device, ShaderType_Frag, m_fragUniformData);
+    for (int shaderType = 0; shaderType < num_ShaderType; ++shaderType)
+        UpdateUniformBuffer(device, (ShaderType)shaderType, m_shaderData[shaderType].m_uniformData);
 }
 
 void Pass::UpdateUniformBuffer(Device* device, ShaderType shaderType, PostProcess::UniformData* uniformData)
@@ -254,11 +247,9 @@ void Pass::UpdateUniformBuffer(Device* device, ShaderType shaderType, PostProces
 
 void Pass::ClearUniformBufferDirtyFlags()
 {
-    if (m_vertUniformData && m_vertUniformData->m_dirty)
-        m_vertUniformData->m_dirty = false;
-
-    if (m_fragUniformData && m_fragUniformData->m_dirty)
-        m_fragUniformData->m_dirty = false;
+    for (int shaderType = 0; shaderType < num_ShaderType; ++shaderType)
+        if (m_shaderData[shaderType].m_uniformData && m_shaderData[shaderType].m_uniformData->m_dirty)
+            m_shaderData[shaderType].m_uniformData->m_dirty = false;
 }
 
 void Pass::Begin(Device* device)

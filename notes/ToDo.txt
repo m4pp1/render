@@ -364,7 +364,7 @@ x something has broken in the water pass, i think refraction
 x why is landscape lighting broken just because deferred lights are on << fine now
 x remove vkCmdBindPipeline from SetVertexBuffers & test
 x Pass::UpdateUniformBuffer() TODO: hacked for water. fix properly
-- probably Pass's m_vertUniformData and m_vertShaderName should be refactored into array[num_ShaderType]
+x probably Pass's m_vertUniformData and m_vertShaderName should be refactored into array[num_ShaderType]
 x transparent objects still broken
   x dx fixed
   x vk still has weird depth based cutoff: unrelated to deferred

@@ -5,6 +5,7 @@
 #pragma once
 #include "stdafx.h"
 #include "RenderAPI/Base/State/BlendState.h"
+#include "RenderAPI/Base/Shader/ShaderType.h"
 #include "RenderAPI/DeviceTypes.h"
 #include "Tweak/TweakClass.h"
 
@@ -62,6 +63,24 @@ public:
         DirectX::XMFLOAT2 uv;
     };
 
+    struct ShaderData
+    {
+        ShaderData() : m_uniformData(nullptr) {}
+
+        void Init(const char* name, UniformData* uniformData, const char* defines)
+        {
+            m_name = name;
+            m_uniformData = uniformData;
+            m_defines = defines;
+        }
+
+        const bool HasShader() const { return m_name.size() != 0; }
+
+        std::string     m_name;
+        UniformData*    m_uniformData;
+        std::string     m_defines;
+    };
+
     struct PassSetup
     {
         friend struct Pass;
@@ -75,12 +94,6 @@ public:
             : m_name(name)
             , m_renderCallbackID(-1)
             , m_vertexData(nullptr)
-            , m_vertShaderName(nullptr)
-            , m_fragShaderName(nullptr)
-            , m_vertUniformData(nullptr)
-            , m_fragUniformData(nullptr)
-            , m_vertShaderDefines("")
-            , m_fragShaderDefines("")
             , m_isResult(false)
             , m_oneShot(false)
             , m_outputLoadOp(LoadOp_DontCare)
@@ -96,8 +109,8 @@ public:
         void AddDepthOutput(const char* name)                                   { m_outputs.push_back(OutputRef(name, true, BlendMode_None, num_DeviceRenderTargetFormat)); }
         void SetRenderCallback(int callbackID)                                  { m_renderCallbackID = callbackID; }
         void SetVertexData(Vertex* vertexData)                                  { m_vertexData = vertexData; }
-        void SetVertShader(const char* name, UniformData* uniformData = nullptr, const char* defines = ""){ m_vertShaderName = name; m_vertUniformData = uniformData; m_vertShaderDefines = defines; }
-        void SetFragShader(const char* name, UniformData* uniformData = nullptr, const char* defines = ""){ m_fragShaderName = name; m_fragUniformData = uniformData; m_fragShaderDefines = defines; }
+        void SetVertShader(const char* name, UniformData* uniformData = nullptr, const char* defines = "") { m_shaderData[ShaderType_Vert].Init(name, uniformData, defines); }
+        void SetFragShader(const char* name, UniformData* uniformData = nullptr, const char* defines = "") { m_shaderData[ShaderType_Frag].Init(name, uniformData, defines); }
         void SetIsResult()                                                      { m_isResult = true; } // a PostProcess contains a number of PassSetups, only one will be the result (ie. input of next PostProcess). must be single output
         void SetSize(unsigned int width, unsigned int height)                   { m_width = width; m_height = height; }
         void ReduceSize(int scale)                                              { m_width /= scale; m_height /= scale; }
@@ -138,12 +151,7 @@ public:
         std::vector<OutputRef>      m_outputs;
         int                         m_renderCallbackID;  // if !=0, we'll callback Render() with this id instead of running the below shader
         Vertex*                     m_vertexData;
-        const char*                 m_vertShaderName;
-        const char*                 m_fragShaderName;
-        UniformData*                m_vertUniformData;
-        UniformData*                m_fragUniformData;
-        std::string                 m_vertShaderDefines;
-        std::string                 m_fragShaderDefines;
+        ShaderData                  m_shaderData[num_ShaderType];
         bool                        m_isResult;         
         bool                        m_oneShot;
         LoadOp                      m_outputLoadOp;

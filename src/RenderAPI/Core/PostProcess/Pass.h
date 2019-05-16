@@ -78,13 +78,8 @@ struct Pass
     int                         m_flags;
     PostProcess::LoadOp         m_outputLoadOp;
 
-    const char*                 m_vertShaderName;
-    const char*                 m_fragShaderName;
     PostProcess::Vertex*        m_vertexData;
-    PostProcess::UniformData*   m_vertUniformData;
-    PostProcess::UniformData*   m_fragUniformData;
-    std::string                 m_vertShaderDefines;
-    std::string                 m_fragShaderDefines;
+    PostProcess::ShaderData     m_shaderData[num_ShaderType];
 
     PostProcess*                m_postProcess;
     int                         m_postProcessPassID;
