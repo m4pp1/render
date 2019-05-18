@@ -14,8 +14,6 @@ class DeferredSceneRenderPostProcess : public SceneRenderPostProcess
 public:
     DeferredSceneRenderPostProcess(const char* sceneName, DeviceRenderTargetFormat format, int downscale, const char* depthName, const bool hasSkyBox);
 
-    void SetDeferredLights(const Light* lights, const size_t numLights);
-
 protected:
     void GatherPassSetups(const TemplateData& templateData, std::vector<PassSetup>& passSetups);
     void Attach(Device* device);
@@ -24,7 +22,8 @@ protected:
 
 private:
     void SetupGenericOutputPass(PassSetup& passSetup) const;
-    void RenderLights(Device* device, Material* material);
+    void CopyDeferredLightsAndSort();
+    void RenderDeferredLights(Device* device, Material* material);
 
     std::string m_diffuseName, m_normalName, m_specularName, m_positionName;
     std::string m_outputName;

@@ -9,8 +9,7 @@ ViewLighting::ViewLighting()
     // TODO: really we should have a default ambient light
 }
 
-void ViewLighting::SetOnDevice(Device* device) const
+void ViewLighting::SetGlobalLightsOnDevice(Device* device) const
 {
     device->SetGlobalLights(m_ambientLight, &m_globalLights[0], m_numGlobalLights);
-    device->SetDeferredLights(m_deferredLights, m_numDeferredLights);
 }

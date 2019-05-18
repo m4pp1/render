@@ -270,15 +270,43 @@ void DeferredSceneRenderPostProcess::Detach()
         delete m_VB[i].m_vertexBuffer;
 }
 
-// previous flow was 
-// - render.cpp's SetDeferredLights()
-// - ViewLighting::SetDeferredLights() [along with SetGlobalLights()]
-// - ViewLighting::SetOnDevice(Device*)
-// - Device::SetDeferredLights()
-//   m_frameViewVars->m_deferredLighting->SetDeferredLights(lights, numLights);
-// for now i'll go simpler and just call here from render.cpp, tbh that's fairly clean anyway
-void DeferredSceneRenderPostProcess::SetDeferredLights(const Light* lights, const size_t numLights)
+void DeferredSceneRenderPostProcess::Render(Device* device, Material* material, const int callbackID)
 {
+    switch (callbackID)
+    {
+    case Callback_SkyBox:
+        device->PushPipelineStateVariant(m_mainPassPipelineStateVariant);
+        m_scene->RenderPass(device, SceneRenderPass_SkyBox);
+        device->PopPipelineStateVariant();
+        break;
+
+    case Callback_Opaque:
+        device->PushPipelineStateVariant(m_mainPassPipelineStateVariant);
+        device->PushPipelineStateVariant(m_stencilWritePipelineStateVariant);
+        m_scene->RenderPass(device, SceneRenderPass_Opaque);
+        device->PopPipelineStateVariant();
+        device->PopPipelineStateVariant();
+        break;
+
+    case Callback_Lighting:
+        CopyDeferredLightsAndSort();
+        RenderDeferredLights(device, material);
+        break;
+
+    case Callback_Transparent:
+        m_viewLighting->SetGlobalLightsOnDevice(device); // restore the lights corrupted during Callback_Lighting
+
+        m_scene->RenderPass(device, SceneRenderPass_Transparent);
+        break;
+    }
+}
+
+void DeferredSceneRenderPostProcess::CopyDeferredLightsAndSort()
+{
+    // get lights from ViewLighting
+    size_t numLights;
+    const Light* lights = m_viewLighting->GetDeferredLights(numLights);
+
     // copy data in
     size_t numLightsClipped = std::min(numLights, MaxDeferredLights);
 
@@ -309,37 +337,7 @@ void DeferredSceneRenderPostProcess::SetDeferredLights(const Light* lights, cons
     std::qsort(&m_deferredLights[0], m_numDeferredLights, sizeof(m_deferredLights[0]), LightTypeSortHelper::Compare);
 }
 
-void DeferredSceneRenderPostProcess::Render(Device* device, Material* material, const int callbackID)
-{
-    switch (callbackID)
-    {
-    case Callback_SkyBox:
-        device->PushPipelineStateVariant(m_mainPassPipelineStateVariant);
-        m_scene->RenderPass(device, SceneRenderPass_SkyBox);
-        device->PopPipelineStateVariant();
-        break;
-
-    case Callback_Opaque:
-        device->PushPipelineStateVariant(m_mainPassPipelineStateVariant);
-        device->PushPipelineStateVariant(m_stencilWritePipelineStateVariant);
-        m_scene->RenderPass(device, SceneRenderPass_Opaque);
-        device->PopPipelineStateVariant();
-        device->PopPipelineStateVariant();
-        break;
-
-    case Callback_Lighting:
-        RenderLights(device, material);
-        break;
-
-    case Callback_Transparent:
-        m_viewLighting->SetOnDevice(device); // restore the lights corrupted during Callback_Lighting << TODO: doesn't work if Scene has set lights (dx11)
-
-        m_scene->RenderPass(device, SceneRenderPass_Transparent);
-        break;
-    }
-}
-
-void DeferredSceneRenderPostProcess::RenderLights(Device* device, Material* material)
+void DeferredSceneRenderPostProcess::RenderDeferredLights(Device* device, Material* material)
 {
     device->SetMaterial(material);
 

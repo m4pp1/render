@@ -8,6 +8,8 @@ class Device;
 class Frustum;
 class ResourceParams;
 class SceneRenderer;
+class LightingConfig;
+class ViewLighting;
 
 class Scene
 {
@@ -21,6 +23,8 @@ public:
 
     void Update(float dt);
 
+    void ApplySceneLightsToViewLighting(const LightingConfig& lightingConfig, ViewLighting& viewLighting);
+
     void RenderBegin(Device* device);
     void RenderPass(Device* device, const SceneRenderPass sceneRenderPass) const;
     void RenderEnd(Device* device);
@@ -30,8 +34,6 @@ public:
     void AddLightDuringUpdate(Light* light) { m_gatheredLights.push_back(light); } // for LightObject::Update()
 
 private:
-    void SetSceneLights(Device* device);
-
     SceneObject* m_root;
 
     const size_t SmoothFrames = 32;

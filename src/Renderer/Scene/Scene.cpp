@@ -3,6 +3,7 @@
 #include "Renderer/Resources/Resources.h"
 #include "Renderer/Scene/SceneRenderPass.h"
 #include "Renderer/Scene/Renderer/SceneRenderer.h"
+#include "Renderer/View/ViewLighting.h"
 #include "RenderAPI/Device.h"
 #include "RenderAPI/Base/Buffer/VertexBuffer.h"
 #include "RenderAPI/Core/Manager/TextureManager.h"
@@ -48,10 +49,6 @@ void Scene::RenderBegin(Device* device)
     char a[64];
     sprintf_s(a, "%.02f fps", 1.0f / dt);
     Text::Render2D(a, DirectX::XMLoadFloat3(&DirectX::XMFLOAT3(-1.0f, -1.0f, 0)), DirectX::XMFLOAT4(1, 1, 1, 1));
-
-    // set lights to be used by all passes
-    if (m_gatheredLights.size())
-        SetSceneLights(device);
 
     // build culling object (ultimately could be octree etc)
     Camera* camera = device->GetCamera();
@@ -156,68 +153,72 @@ Bounds Scene::CalcBounds() const
     return bounds;
 }
 
-void Scene::SetSceneLights(Device* device)
+// note: this is (currently) non-const, as it corrupts m_gatheredLights
+// so avoid calling it more than once after the Update()
+void Scene::ApplySceneLightsToViewLighting(const LightingConfig& lightingConfig, ViewLighting& viewLighting)
 {
-    const LightingConfig& lightingConfig = device->GetLightingConfig();
-    unsigned int numDirLightsRemaining = lightingConfig.GetNumDirLights();
-    unsigned int numPointLightsRemaining = lightingConfig.GetNumPointLights();
-    std::vector<Light> globalLights;
-    std::vector<Light> deferredLights;
-
-    // fill globalLights with whatever we have
-    for (std::vector<Light*>::const_iterator iter = m_gatheredLights.begin(); iter != m_gatheredLights.end();)
+    // if the scene has SceneLightObjects, let them override the default ViewLighting
+    if (m_gatheredLights.size())
     {
-        Light* light = (*iter);
-        bool removeIt = false;
+        // we need to rework the scenes we've given into something which is compatible with the supplied LightingConfig,
+        // overflowing anything else into deferredLights
+        unsigned int numDirLightsRemaining = lightingConfig.GetNumDirLights();
+        unsigned int numPointLightsRemaining = lightingConfig.GetNumPointLights();
+        std::vector<Light> globalLights;
+        std::vector<Light> deferredLights;
 
-        if (!light->m_isPoint && numDirLightsRemaining)
+        // fill globalLights with whatever we have
+        for (std::vector<Light*>::const_iterator iter = m_gatheredLights.begin(); iter != m_gatheredLights.end();)
         {
-            globalLights.push_back(*light);
-            --numDirLightsRemaining;
-            removeIt = true;
+            Light* light = (*iter);
+            bool removeIt = false;
+
+            if (!light->m_isPoint && numDirLightsRemaining)
+            {
+                globalLights.push_back(*light);
+                --numDirLightsRemaining;
+                removeIt = true;
+            }
+            else if (light->m_isPoint && numPointLightsRemaining)
+            {
+                globalLights.push_back(*light);
+                --numPointLightsRemaining;
+                removeIt = true;
+            }
+            else
+            {
+                deferredLights.push_back(*light);
+            }
+
+            if (removeIt)
+                iter = m_gatheredLights.erase(iter);
+            else
+                ++iter;
         }
-        else if (light->m_isPoint && numPointLightsRemaining)
+
+        // fill remaining dir lights with black
+        for (; numDirLightsRemaining; --numDirLightsRemaining)
         {
-            globalLights.push_back(*light);
-            --numPointLightsRemaining;
-            removeIt = true;
+            Light dummy;
+            dummy.m_colour = DirectX::XMFLOAT3(0, 0, 0);
+            dummy.m_radius = 0;
+            dummy.m_isPoint = false;
+            globalLights.push_back(dummy);
         }
-        else
+
+        // fill remaining point lights with black
+        for (; numPointLightsRemaining; --numPointLightsRemaining)
         {
-            deferredLights.push_back(*light);
+            Light dummy;
+            dummy.m_colour = DirectX::XMFLOAT3(0, 0, 0);
+            dummy.m_isPoint = true;
+            globalLights.push_back(dummy);
         }
 
-        if (removeIt)
-            iter = m_gatheredLights.erase(iter);
-        else
-            ++iter;
+        // set global lights
+        viewLighting.SetGlobalLights(DirectX::XMFLOAT3(0, 0, 0), &globalLights[0], globalLights.size());
+
+        // set remainder as deferred lights
+        viewLighting.SetDeferredLights(&deferredLights[0], deferredLights.size());
     }
-
-    // fill remaining dir lights with black
-    for (; numDirLightsRemaining; --numDirLightsRemaining)
-    {
-        Light dummy;
-        dummy.m_colour = DirectX::XMFLOAT3(0, 0, 0);
-        dummy.m_radius = 0;
-        dummy.m_isPoint = false;
-        globalLights.push_back(dummy);
-    }
-
-    // fill remaining point lights with black
-    for (; numPointLightsRemaining; --numPointLightsRemaining)
-    {
-        Light dummy;
-        dummy.m_colour = DirectX::XMFLOAT3(0, 0, 0);
-        dummy.m_isPoint = true;
-        globalLights.push_back(dummy);
-    }
-
-    // set global lights
-    device->SetGlobalLights(DirectX::XMFLOAT3(0, 0, 0), &globalLights[0], globalLights.size());
-
-    // set remainder as deferred lights
-    if (deferredLights.size())
-        device->SetDeferredLights(&deferredLights[0], deferredLights.size());
-    else
-        device->SetDeferredLights(NULL, 0);
 }

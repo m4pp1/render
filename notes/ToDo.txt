@@ -371,8 +371,11 @@ x transparent objects still broken
 - consider adding optional AntiAlias to ReflectionView results (somehow)
 - let View set 'global device coordinate viewport', then used for scaling
   of the renderarea/viewport we set in VulkanRenderPass::Begin()
-- DeferredSceneRenderPostProcess::Render() doesn't restore lights 
+x DeferredSceneRenderPostProcess::Render() doesn't restore lights 
   properly when using scene lighting
+- there's an argument for not allowing scene to update the lights 
+  if we're a forward renderer, because overflows can cause problems.
+  this would remove the weird DEFERRED_RENDERER checks i have in the scene loaders.
 tidy:
 - rework TextureSetup bools into flags using public const, we can then (kinda) extend it in derived classes
 x scissor

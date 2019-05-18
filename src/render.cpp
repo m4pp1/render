@@ -148,7 +148,7 @@ public:
         RegisterBool("GlobalLight.WorldSpace", m_global.m_worldSpaceDirectional);
     }
 
-    void Set(Device& device, ViewLighting& viewLighting)
+    void SetOnViewLighting(ViewLighting& viewLighting)
     {
         DirectX::XMFLOAT3 ambientLight = DirectX::XMFLOAT3(ambient, ambient, ambient);
 
@@ -166,7 +166,7 @@ private:
     Light m_global;
 };
 
-void SetDeferredLights(/*ViewLighting& viewLighting, */DeferredSceneRenderPostProcess& deferred, Camera& camera, DirectX::XMVECTOR sceneCentre, float sceneRadius, const float dt)
+void SetDeferredLightsOnViewLighting(ViewLighting& viewLighting, Camera& camera, DirectX::XMVECTOR sceneCentre, float sceneRadius, const float dt)
 {
     static float time = 0;
 
@@ -212,7 +212,7 @@ void SetDeferredLights(/*ViewLighting& viewLighting, */DeferredSceneRenderPostPr
     DirectX::XMStoreFloat3(&deferredLights[0].m_vector, pos);
 #endif
 
-    /*viewLighting*/deferred.SetDeferredLights(deferredLights, numDeferredLights);
+    viewLighting.SetDeferredLights(deferredLights, numDeferredLights);
     
     //time += dt;
 }
@@ -593,14 +593,16 @@ redo:
             reflectionView.UpdateCameraFrom(&camera);
             #endif
 
+            // setup a default set of lights
+            // these will then be overriden by Scene::Update() if any SceneObjectLights are in the Scene
             ViewLighting viewLighting;
-            defaultGlobalLights.Set(device, viewLighting); // setup a default set of lights, which can then be overriden by Scene::Update()
+            defaultGlobalLights.SetOnViewLighting(viewLighting);
 #if 0
             if (dummy.m_debugDeferredLights)
-                SetDeferredLights(viewLighting, camera, sceneCentre, sceneRadius, dt);
+                SetDeferredLightsOnViewLighting(viewLighting, camera, sceneCentre, sceneRadius, dt);
 #elif defined(USE_DEFERRED_RENDERER)
             DeferredSceneRenderPostProcess* deferred = (static_cast<DeferredSceneRenderPostProcess*>(mainSceneRenderPass));
-            SetDeferredLights(*deferred, camera, sceneCentre, sceneRadius, dt);
+            SetDeferredLightsOnViewLighting(viewLighting, camera, sceneCentre, sceneRadius, dt);
 #endif
 
             scene.Update(dt);
@@ -620,6 +622,8 @@ redo:
             #endif
 
 			device.BeginFrame();
+
+            scene.ApplySceneLightsToViewLighting(device.GetLightingConfig(), viewLighting);
 
             #ifdef TERRAIN_TEST
             reflectionSceneRenderPass->Configure(&reflectionView, &camera, &scene, &viewLighting);
