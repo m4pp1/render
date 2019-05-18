@@ -42,6 +42,11 @@ public:
     }
 
 protected:
+    void RenderScene(Device* device, SceneRenderPass sceneRenderPass)
+    {
+        m_view->RenderPass(device, *m_scene, sceneRenderPass);
+    }
+
     View* m_view;
     Camera* m_camera;
     Scene* m_scene;

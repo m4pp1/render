@@ -2,6 +2,7 @@
 
 #include "stdafx.h"
 #include "RenderAPI/Device.h"
+#include "RenderAPI/Base/State/PipelineState.h"
 #include "Renderer/Mesh/Mesh.h" // DEP_TODO: 
 #include "Renderer/Feature/FullScreenEffect.h"
 #include "Renderer/Mesh/UnitSphere.h" // DEP_TODO: 
@@ -558,13 +559,20 @@ void Device::BeginScenePass(const SceneRenderPass sceneRenderPass)
     m_debugWireframe = (GetAsyncKeyState('Z') != 0); // TODO: move to start of frame, or something
 
     if (m_debugWireframe)
-        PushRasteriserState(m_wireframeRasteriserState);
+    {
+        PipelineStateVariant wireframe;
+        wireframe.m_forceWireframe = true;
+
+        // TODO: if SceneRenderPass_SkyBox, we need to clear but also retain the clear values we'd have had at startup
+        // failing that, we need to comment out 'hasSkyBox = true;' in render.cpp
+        PushPipelineStateVariant(wireframe); 
+    }
 }
 
 void Device::EndScenePass()
 {
     if (m_debugWireframe)
-        PopRasteriserState();
+        PopPipelineStateVariant();
 }
 
 bool Device::IsScenePassWireframe()

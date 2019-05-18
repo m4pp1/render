@@ -275,14 +275,15 @@ void DeferredScenePostProcess::Render(Device* device, Material* material, const 
     {
     case Callback_SkyBox:
         device->PushPipelineStateVariant(m_mainPassPipelineStateVariant);
-        m_scene->RenderPass(device, SceneRenderPass_SkyBox);
+        RenderScene(device, SceneRenderPass_SkyBox);
+
         device->PopPipelineStateVariant();
         break;
 
     case Callback_Opaque:
         device->PushPipelineStateVariant(m_mainPassPipelineStateVariant);
         device->PushPipelineStateVariant(m_stencilWritePipelineStateVariant);
-        m_scene->RenderPass(device, SceneRenderPass_Opaque);
+        RenderScene(device, SceneRenderPass_Opaque);
         device->PopPipelineStateVariant();
         device->PopPipelineStateVariant();
         break;
@@ -295,7 +296,7 @@ void DeferredScenePostProcess::Render(Device* device, Material* material, const 
     case Callback_Transparent:
         m_viewLighting->SetGlobalLightsOnDevice(device); // restore the lights corrupted during Callback_Lighting
 
-        m_scene->RenderPass(device, SceneRenderPass_Transparent);
+        RenderScene(device, SceneRenderPass_Transparent);
         break;
     }
 }

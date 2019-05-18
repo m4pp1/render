@@ -50,7 +50,7 @@ private:
     void PopulateVertexInputState(VkPipelineVertexInputStateCreateInfo& vertexInputState, const VertexLayout* vertexLayout);
     void PopulateInputAssembly(VkPipelineInputAssemblyStateCreateInfo& inputAssembly, const DeviceTopology topology);
     void PopulateViewportState(VkPipelineViewportStateCreateInfo& viewportState, SwapChain* swapChain);
-    void PopulateRasterizationState(VkPipelineRasterizationStateCreateInfo& rasterizationState, const RasteriserStateSetup& rasterizationSetup);
+    void PopulateRasterizationState(VkPipelineRasterizationStateCreateInfo& rasterizationState, const RasteriserStateSetup& rasterizationSetup, const PipelineStateVariant& variant);
     void PopulateMultisampleState(VkPipelineMultisampleStateCreateInfo& multisampling);
     void PopulateColorBlend(VkPipelineColorBlendStateCreateInfo& colourBlending, const BlendStateSetup& defaultBlend, std::vector<BlendStateSetup> perPassBlend, const uint32_t numOutputs);
     void PopulateDepthStencilState(VkPipelineDepthStencilStateCreateInfo& depthStencil, const DepthStencilStateSetup& depthStencilSetup, const PipelineStateVariant& variant);

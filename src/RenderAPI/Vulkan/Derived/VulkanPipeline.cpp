@@ -114,7 +114,7 @@ VulkanPipelineStateVariantData VulkanPipelineState::Create(
     PopulateViewportState(viewportState, swapChain);
 
     VkPipelineRasterizationStateCreateInfo rasterizationState = {};
-    PopulateRasterizationState(rasterizationState, pipelineStateSetup.m_rasterisation);
+    PopulateRasterizationState(rasterizationState, pipelineStateSetup.m_rasterisation, variant);
 
     VkPipelineMultisampleStateCreateInfo multisampleState = {};
     PopulateMultisampleState(multisampleState);
@@ -255,13 +255,13 @@ void VulkanPipelineState::PopulateViewportState(VkPipelineViewportStateCreateInf
     viewportState.pScissors = nullptr;
 }
 
-void VulkanPipelineState::PopulateRasterizationState(VkPipelineRasterizationStateCreateInfo& rasterizationState, const RasteriserStateSetup& rasterizationSetup)
+void VulkanPipelineState::PopulateRasterizationState(VkPipelineRasterizationStateCreateInfo& rasterizationState, const RasteriserStateSetup& rasterizationSetup, const PipelineStateVariant& variant)
 {
     rasterizationState.sType = VK_STRUCTURE_TYPE_PIPELINE_RASTERIZATION_STATE_CREATE_INFO;
     rasterizationState.depthClampEnable = VK_FALSE; // set to VK_TRUE clamp, rather than clip fragments (weird. needs ? feature)
     rasterizationState.rasterizerDiscardEnable = VK_FALSE; // set to VK_TRUE to skip raterisation
 
-    rasterizationState.polygonMode = VK_POLYGON_MODE_FILL; // VK_POLYGON_MODE_LINE for wireframe (needs wideLines)
+    rasterizationState.polygonMode = variant.m_forceWireframe ? VK_POLYGON_MODE_LINE : VK_POLYGON_MODE_FILL; // for wireframe (needs wideLines)
     rasterizationState.lineWidth = 1.0f;
 
     if (rasterizationSetup.m_cullMode == CullMode_None)

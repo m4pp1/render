@@ -18,7 +18,7 @@ public:
         {
             ScopedDebugEvent scope(device, GetSceneRenderPassName((SceneRenderPass)pass));
 
-            m_scene->RenderPass(device, (SceneRenderPass)pass);
+            RenderScene(device, (SceneRenderPass)pass);
         }
     }
 

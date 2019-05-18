@@ -89,6 +89,7 @@ VkDevice LogicalDevice::CreateLogicalDevice(VkPhysicalDevice vkPhysicalDevice, W
 	deviceFeatures.samplerAnisotropy = VK_TRUE;
     deviceFeatures.shaderClipDistance = VK_TRUE; // for Landscape
     deviceFeatures.textureCompressionBC = VK_TRUE; // for Alex
+    deviceFeatures.fillModeNonSolid = VK_TRUE; // for debug
 
 	// note: this duplicates the layer setup in InitInstance()
 	// we could share the struct instead?
