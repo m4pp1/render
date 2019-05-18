@@ -332,7 +332,7 @@ void DeferredSceneRenderPostProcess::Render(Device* device, Material* material, 
         break;
 
     case Callback_Transparent:
-        m_viewLighting->SetOnDevice(device); // restore the lights corrupted during Callback_Lighting
+        m_viewLighting->SetOnDevice(device); // restore the lights corrupted during Callback_Lighting << TODO: doesn't work if Scene has set lights (dx11)
 
         m_scene->RenderPass(device, SceneRenderPass_Transparent);
         break;

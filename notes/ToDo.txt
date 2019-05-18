@@ -369,11 +369,15 @@ x transparent objects still broken
   x dx fixed
   x vk still has weird depth based cutoff: unrelated to deferred
 - consider adding optional AntiAlias to ReflectionView results (somehow)
+- let View set 'global device coordinate viewport', then used for scaling
+  of the renderarea/viewport we set in VulkanRenderPass::Begin()
+- DeferredSceneRenderPostProcess::Render() doesn't restore lights 
+  properly when using scene lighting
 tidy:
 - rework TextureSetup bools into flags using public const, we can then (kinda) extend it in derived classes
-- scissor
-  - don't hardcode the default scissor, expose it ;P
-  - share the scissor code
+x scissor
+  x don't hardcode the default viewport, expose it ;P
+  x share the scissor code
 - remove DEFERRED_HACK from Pass.cpp (vb padding)
 x remove cbPerFrame from DeferredLightingPixel.hlsl
 x remove the commented blocks referencing g_projection, g_matWorldView from DeferredLightingPixel

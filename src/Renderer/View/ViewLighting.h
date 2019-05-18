@@ -1,3 +1,6 @@
+// currently this is: the default set of lights for the scene.
+// SetOnDevice() will call the two core lighting functions.
+// but Scene can gather lights during it's update, if any exist, those will override these.
 #pragma once
 #include "stdafx.h"
 #include "RenderAPI/Core/Light/Light.h"

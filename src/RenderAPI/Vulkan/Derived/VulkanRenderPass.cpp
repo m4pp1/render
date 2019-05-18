@@ -124,6 +124,11 @@ void VulkanRenderPass::Begin(uint32_t swapIndex, const VkExtent2D& extent, Comma
     renderPassInfo.renderPass = m_vkRenderPass;
     renderPassInfo.framebuffer = m_vkFramebuffers[swapIndex];
 
+    // TODO: 
+    // - there will be complications here if we actually want to set a 'global viewport' (eg. something from View)
+    //   as we need to scale that viewport (likely in device coordinates) down to an equivalently reduced viewport here 
+    //   (for our, potentially downscaled, texture).
+    // - that would mean any subequent viewport/scissor modification needs to be in terms of that reduced area.
     Texture* firstOutput = m_renderPassSetup.m_outputs[0].m_renderTarget;
     renderPassInfo.renderArea.offset = { 0, 0 };
     renderPassInfo.renderArea.extent.width  = firstOutput->GetWidth();
@@ -136,6 +141,9 @@ void VulkanRenderPass::Begin(uint32_t swapIndex, const VkExtent2D& extent, Comma
 
     commandBuffer->SetViewport(renderPassInfo.renderArea.offset.x, renderPassInfo.renderArea.offset.y, renderPassInfo.renderArea.extent.width, renderPassInfo.renderArea.extent.height);
     commandBuffer->SetScissor( renderPassInfo.renderArea.offset.x, renderPassInfo.renderArea.offset.y, renderPassInfo.renderArea.extent.width, renderPassInfo.renderArea.extent.height);
+
+    // currently just for scissor rect in lighting code
+    gVulkan.m_currPassViewport = renderPassInfo.renderArea;
 }
 
 void VulkanRenderPass::End(CommandBuffer* commandBuffer)

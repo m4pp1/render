@@ -30,3 +30,23 @@ void Device::SetSingleLightPushConstants(const Light& srcLight, const DirectX::X
     else
         SetScissorRect(viewportRect);
 }
+
+// currently these are only used by lighting, so it's clearer if they are here
+void Device::GetViewportRect(struct ScissorRect& viewportRect) const
+{
+    VkRect2D& curr = gVulkan.m_currPassViewport;
+
+    viewportRect.left = curr.offset.x;
+    viewportRect.top = curr.offset.y;
+    viewportRect.right = curr.extent.width - 1; // need to check, but i think this is how dx works
+    viewportRect.bottom = curr.extent.height - 1;
+}
+
+void Device::SetScissorRect(ScissorRect& scissorRect)
+{
+    gVulkan.m_currCommandBuffer->SetScissor(
+        scissorRect.left,
+        scissorRect.top,
+        scissorRect.GetWidth(),
+        scissorRect.GetHeight());
+}

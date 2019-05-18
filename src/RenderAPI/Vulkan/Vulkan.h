@@ -212,6 +212,7 @@ struct Vulkan
     CommandBuffer* m_copyCommandBuffer;
     VulkanRenderPass* m_currRenderPass;
     const VulkanPipelineStateVariantData* m_currPipeline;
+    VkRect2D m_currPassViewport;
 
     bool m_isRecording;
 
