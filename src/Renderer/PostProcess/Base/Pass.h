@@ -1,3 +1,5 @@
+// internal class for PassChain
+
 #include "stdafx.h"
 #include "Renderer/PostProcess/Base/PostProcess.h"
 #include "RenderAPI/Base/State/BlendState.h"

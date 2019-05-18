@@ -1,4 +1,5 @@
-// tbh, as this now encompasses the main pass, it isn't really (just) a PostProcessStack
+// we will have one PassChain, which can contain multiple scenes
+// which simplifies inter-scene references
 
 #include "stdafx.h"
 #include "Renderer/PostProcess/Base/Pass.h"

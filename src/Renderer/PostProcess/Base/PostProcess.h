@@ -1,6 +1,20 @@
-// confusing: this class is derived externally, rather than internally
-// so probably doesn't belong in Base/
-// not really happy with any of this, but it's a start
+// a PostProcess contains a group of passes which can be easily defined.
+// generally they'll be full-screen and it'll do most of the work for you,
+// but you can also define RenderCallbacks
+// (clearly this is a terrible class name, but i've already used RenderPass and Pass,
+// we also clearly contain things like sub-passes, but that already has a Vulkan meaning)
+// 
+// user derives PostProcess
+// - implements GatherPassSetups() to define passes
+// - additional UniformData can be supplied and triggered for update
+// PassChain
+// - add your PostProcess here
+// - On Attach() it populates it's Pass array
+// Pass contains
+// - Vertex buffer
+// - Material (textures & UBOs)
+// - Pipeline (blend, rasteriser etc state)
+// - RenderPass (baked inputs, outputs)
 
 #pragma once
 #include "stdafx.h"
