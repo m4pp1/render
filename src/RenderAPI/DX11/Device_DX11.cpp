@@ -29,7 +29,6 @@
 #include "RenderAPI/Core/Light/Light.h"
 #include "RenderAPI/Core/Light/DeviceLight.h"
 #include "RenderAPI/Core/ImageLoader/ImageArrayLoader.h"
-#include "RenderAPI/Core/PostProcess/PassChain.h"
 #include "RenderAPI/Base/Material/Material.h"
 #include "RenderAPI/Base/Texture/TextureSetup.h"
 #include "RenderAPI/Base/Texture/Texture.h"
@@ -1016,12 +1015,14 @@ void Device::EndPass(RenderPass* renderPass)
 
 void Device::Attach()
 {
-    PassChain::StaticAttach(this);
+    for (DeviceAttachable* attachable : m_attachables)
+        attachable->Attach(this);
 }
 
 void Device::Detach()
 {
-    PassChain::StaticDetach();
+    for (DeviceAttachable* attachable : m_attachables)
+        attachable->Detach(this);
 }
 
 // semantics: https://msdn.microsoft.com/en-us/library/windows/desktop/bb509647(v=vs.85).aspx

@@ -355,6 +355,7 @@ redo:
     Device device(hWnd, DisplayW, DisplayH, lightingConfig); // additional scope block to ensure device is destructed last
     {
         PassChain mainScenePassChain(ResourceName("main"));
+        device.RegisterAttachable(&mainScenePassChain);
         bool hasSkyBox = false;
 
 #ifdef TERRAIN_TEST

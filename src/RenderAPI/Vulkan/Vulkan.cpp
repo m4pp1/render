@@ -31,7 +31,6 @@
 #include "RenderAPI/Vulkan/Derived/VulkanPipeline.h"
 #include "RenderAPI/Vulkan/Derived/VulkanMaterial.h"
 #include "RenderAPI/Vulkan/Derived/VulkanTexture.h"
-#include "RenderAPI/Core/PostProcess/PassChain.h"
 
 #include "Renderer/Resources/Resources.h" // DEP_TODO: 
 #include "System/FileSystem.h"
@@ -135,16 +134,12 @@ void Vulkan::Attach()
     g_device->m_width = m_swapChain.GetExtent().width;
     g_device->m_height = m_swapChain.GetExtent().height;
 
-    PassChain::StaticAttach(g_device);
-
     m_attached = true;
 }
 
 void Vulkan::Detach()
 {
     vkDeviceWaitIdle(gVulkan.GetVkDevice());
-
-    PassChain::StaticDetach();
 
     VulkanRenderPass::StaticDestroyVkRenderPasses();
     VulkanPipelineState::StaticInvalidatePipelines();

@@ -3,6 +3,8 @@
 #pragma once
 #include "stdafx.h"
 
+class Device;
+
 // see cbPerView in CommonMatrix.hlsl
 struct PerViewConstantBuffer
 {
@@ -45,4 +47,11 @@ enum DeviceTopology
     DeviceTopology_LineList,
 
     num_DeviceTopology
+};
+
+class DeviceAttachable
+{
+public:
+    virtual void Attach(Device* device) {}
+    virtual void Detach(Device* device) {}
 };

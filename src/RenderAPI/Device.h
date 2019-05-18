@@ -83,6 +83,8 @@ public:
     void HACK_SetToneMapLumContrib(float value);
     void HACK_EnableGodRays(bool value);
     
+    void RegisterAttachable(DeviceAttachable* attachable) { m_attachables.push_back(attachable); }
+
     enum VertexConstantBufferID
     {
         VertexConstantBufferID_PerFrame,            // 0
@@ -335,6 +337,7 @@ private:
 
 private:
     static Device* sm_device;
+    std::vector<DeviceAttachable*> m_attachables;
 
     unsigned int m_width;
     unsigned int m_height;

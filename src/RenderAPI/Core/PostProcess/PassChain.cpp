@@ -4,35 +4,16 @@
 #include "RenderAPI/Base/Texture/Texture.h"
 #include "RenderAPI/Device.h"
 
-std::vector<PassChain*> PassChain::s_allPassChains;
-
 PassChain::PassChain(const ResourceName& name)
     : m_name(name.m_text)
     , m_attached(false)
 {
-    s_allPassChains.push_back(this);
 }
 
 PassChain::~PassChain()
 {
     for (PostProcess* postProcess : m_postProcess)
         delete postProcess;
-
-    std::vector<PassChain*>::iterator iter = std::find(s_allPassChains.begin(), s_allPassChains.end(), this);
-    assert(iter != s_allPassChains.end());
-    s_allPassChains.erase(iter);
-}
-
-void PassChain::StaticAttach(Device* device)
-{
-    for (PassChain* passChain : s_allPassChains)
-        passChain->Attach(device);
-}
-
-void PassChain::StaticDetach()
-{
-    for (PassChain* passChain : s_allPassChains)
-        passChain->Detach();
 }
 
 void PassChain::Attach(Device* device)
@@ -368,7 +349,7 @@ void PassChain::Attach_CreateRenderPasses(Device* device)
         pass->Attach(device);
 }
 
-void PassChain::Detach()
+void PassChain::Detach(Device* device)
 {
     for (PostProcess* postProcess : m_postProcess)
     {
@@ -478,8 +459,9 @@ void PassChain::End(Device* device, PostProcess* postProc)
 
 void PassChain::EnableToggled()
 {
-    Detach();
-    Attach(Device::Get());
+    Device* device = Device::Get();
+    Detach(device);
+    Attach(device);
 }
 
 /*Texture* PassChain::GetTexture(const std::string& name) const

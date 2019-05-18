@@ -65,10 +65,16 @@ Device::~Device()
 void Device::Attach()
 {
     gVulkan.Attach();
+
+    for (DeviceAttachable* attachable : m_attachables)
+        attachable->Attach(this);
 }
 
 void Device::Detach()
 {
+    for (DeviceAttachable* attachable : m_attachables)
+        attachable->Detach(this);
+
     gVulkan.Detach();
 }
 

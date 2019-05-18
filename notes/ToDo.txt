@@ -357,8 +357,8 @@ x kill HACK_DEPTH_STENCIL_GENERAL and replace it with VK_IMAGE_LAYOUT_DEPTH_READ
   x Instance.cpp: HACK_DEPTH_STENCIL_GENERAL warning hide
 x Vulkan.h: DEFERRED_HACK: 64 lights write this
 x DeferredSceneRendererPostProcess.cpp: split lights up properly (sort by group)
-- DeferredSceneRendererPostProcess.cpp: decide SetDeferredLights() flow
-- render.cpp: SetDeferredLights() messed up: first param, dt advance, passing in mainScenePassChain seems poor
+x DeferredSceneRendererPostProcess.cpp: decide SetDeferredLights() flow
+x render.cpp: SetDeferredLights() messed up: first param, dt advance, passing in mainScenePassChain seems poor
 x something has broken in the water pass, i think refraction
 - clear colour varies depending on USE_DEFERRED_RENDERER
 x why is landscape lighting broken just because deferred lights are on << fine now
@@ -386,7 +386,7 @@ x remove cbPerFrame from DeferredLightingPixel.hlsl
 x remove the commented blocks referencing g_projection, g_matWorldView from DeferredLightingPixel
 x how much is 'Pass::Flag_IsResult' actually used, same for both IsMains
 - see ReadMeVulkan: Expression: false - Shader uses descriptor slot 1.2 but descriptor not accessible from stage VK_SHADER_STAGE_FRAGMENT_BIT
-- consider moving code from PassChain::UpdateUniformBuffers()
+x consider moving code from PassChain::UpdateUniformBuffers() << this is fine
 x ForwardSceneRender<er>PostProcess.h contains ForwardSceneRenderPostProcess
 - DEFERRED_LIGHTING_DEBUG_POS_BUFFER should be more optional (and less dependant)
 - DepthStencilStateSetup is still awful

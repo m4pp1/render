@@ -7,7 +7,7 @@
 
 class PostProcess;
 
-class PassChain : public PostProcess::ToggledCallbackClass
+class PassChain : public PostProcess::ToggledCallbackClass, public DeviceAttachable
 {
 public:
     PassChain(const ResourceName& name);
@@ -15,12 +15,9 @@ public:
     
     void Setup_AddPostProcess(PostProcess* postProcess) { m_postProcess.push_back(postProcess); }
 
-    static void StaticAttach(Device* device);
-    static void StaticDetach();
-
     void Attach(Device* device);
     //Texture* GetTexture(const std::string& name) const; // hopefully placeholder
-    void Detach();
+    void Detach(Device* device);
 
     void UpdateUniformBuffers(Device* device);
 
