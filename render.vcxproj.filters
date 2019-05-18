@@ -196,9 +196,6 @@
     <Filter Include="src\RenderAPI\Vulkan\Derived">
       <UniqueIdentifier>{df70d4c5-3552-4506-bed8-3811a1754dc2}</UniqueIdentifier>
     </Filter>
-    <Filter Include="src\RenderAPI\Core\PostProcess">
-      <UniqueIdentifier>{0eb6efdc-35c8-461b-be8b-1483e600f9d3}</UniqueIdentifier>
-    </Filter>
     <Filter Include="src\RenderAPI\DX11\Pass">
       <UniqueIdentifier>{4c51eda1-9bd8-4c90-b046-4ff7beaa51c7}</UniqueIdentifier>
     </Filter>
@@ -211,14 +208,20 @@
     <Filter Include="src\RenderAPI\Core\ImageLoader">
       <UniqueIdentifier>{4bcdd578-cbc7-4d33-8ac1-dbcdfeabc715}</UniqueIdentifier>
     </Filter>
-    <Filter Include="src\Renderer\PostProcess\SceneRender">
-      <UniqueIdentifier>{f006977f-6538-4e72-ba3b-4a6d64872d9c}</UniqueIdentifier>
-    </Filter>
     <Filter Include="resource">
       <UniqueIdentifier>{91bd0e9f-12f5-4d63-ad49-b058c5fdcf18}</UniqueIdentifier>
     </Filter>
     <Filter Include="notes">
       <UniqueIdentifier>{b4b93396-3766-424a-9bd9-4d3716454b22}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="src\Renderer\PostProcess\Base">
+      <UniqueIdentifier>{2b47ef60-b947-4915-b318-5cd88ecd5f7b}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="src\Renderer\PostProcess\Effect">
+      <UniqueIdentifier>{5c497258-e527-4bf3-8806-2b5faecd57a2}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="src\Renderer\PostProcess\Scene">
+      <UniqueIdentifier>{278c9148-3171-427b-9775-7065ce9cf1da}</UniqueIdentifier>
     </Filter>
   </ItemGroup>
   <ItemGroup>
@@ -645,18 +648,6 @@
     <ClCompile Include="src\RenderAPI\Vulkan\Derived\VulkanRenderPass.cpp">
       <Filter>src\RenderAPI\Vulkan\Derived</Filter>
     </ClCompile>
-    <ClCompile Include="src\RenderAPI\Core\PostProcess\Pass.cpp">
-      <Filter>src\RenderAPI\Core\PostProcess</Filter>
-    </ClCompile>
-    <ClCompile Include="src\RenderAPI\Core\PostProcess\PassChain.cpp">
-      <Filter>src\RenderAPI\Core\PostProcess</Filter>
-    </ClCompile>
-    <ClCompile Include="src\Renderer\PostProcess\BloomPostProcess.cpp">
-      <Filter>src\Renderer\PostProcess</Filter>
-    </ClCompile>
-    <ClCompile Include="src\Renderer\PostProcess\ToneMapPostProcess.cpp">
-      <Filter>src\Renderer\PostProcess</Filter>
-    </ClCompile>
     <ClCompile Include="src\RenderAPI\Vulkan\Abstractions\DeferredDestroy.cpp">
       <Filter>src\RenderAPI\Vulkan\Abstractions</Filter>
     </ClCompile>
@@ -681,11 +672,23 @@
     <ClCompile Include="src\Renderer\Feature\PostProcess\PostProcess.cpp">
       <Filter>src\Renderer\Feature\PostProcess</Filter>
     </ClCompile>
-    <ClCompile Include="src\Renderer\PostProcess\SceneRender\DeferredSceneRenderPostProcess.cpp">
-      <Filter>src\Renderer\PostProcess\SceneRender</Filter>
-    </ClCompile>
     <ClCompile Include="src\RenderAPI\Core\Light\DeviceLight.cpp">
       <Filter>src\RenderAPI\Core\Light</Filter>
+    </ClCompile>
+    <ClCompile Include="src\Renderer\PostProcess\Base\Pass.cpp">
+      <Filter>src\Renderer\PostProcess\Base</Filter>
+    </ClCompile>
+    <ClCompile Include="src\Renderer\PostProcess\Base\PassChain.cpp">
+      <Filter>src\Renderer\PostProcess\Base</Filter>
+    </ClCompile>
+    <ClCompile Include="src\Renderer\PostProcess\Effect\BloomPostProcess.cpp">
+      <Filter>src\Renderer\PostProcess\Effect</Filter>
+    </ClCompile>
+    <ClCompile Include="src\Renderer\PostProcess\Effect\ToneMapPostProcess.cpp">
+      <Filter>src\Renderer\PostProcess\Effect</Filter>
+    </ClCompile>
+    <ClCompile Include="src\Renderer\PostProcess\Scene\DeferredScenePostProcess.cpp">
+      <Filter>src\Renderer\PostProcess\Scene</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
@@ -1331,29 +1334,8 @@
     <ClInclude Include="src\RenderAPI\Vulkan\Derived\VulkanRenderPass.h">
       <Filter>src\RenderAPI\Vulkan\Derived</Filter>
     </ClInclude>
-    <ClInclude Include="src\RenderAPI\Core\PostProcess\Pass.h">
-      <Filter>src\RenderAPI\Core\PostProcess</Filter>
-    </ClInclude>
-    <ClInclude Include="src\RenderAPI\Core\PostProcess\PassChain.h">
-      <Filter>src\RenderAPI\Core\PostProcess</Filter>
-    </ClInclude>
-    <ClInclude Include="src\RenderAPI\Core\PostProcess\PostProcess.h">
-      <Filter>src\RenderAPI\Core\PostProcess</Filter>
-    </ClInclude>
     <ClInclude Include="src\RenderAPI\DX11\Pass\DX11RenderPass.h">
       <Filter>src\RenderAPI\DX11\Pass</Filter>
-    </ClInclude>
-    <ClInclude Include="src\Renderer\PostProcess\DebugPostProcess.h">
-      <Filter>src\Renderer\PostProcess</Filter>
-    </ClInclude>
-    <ClInclude Include="src\Renderer\PostProcess\CopyPostProcess.h">
-      <Filter>src\Renderer\PostProcess</Filter>
-    </ClInclude>
-    <ClInclude Include="src\Renderer\PostProcess\BloomPostProcess.h">
-      <Filter>src\Renderer\PostProcess</Filter>
-    </ClInclude>
-    <ClInclude Include="src\Renderer\PostProcess\ToneMapPostProcess.h">
-      <Filter>src\Renderer\PostProcess</Filter>
     </ClInclude>
     <ClInclude Include="src\RenderAPI\Vulkan\Abstractions\DeferredDestroy.h">
       <Filter>src\RenderAPI\Vulkan\Abstractions</Filter>
@@ -1382,17 +1364,38 @@
     <ClInclude Include="src\RenderAPI\Base\Texture\TextureLayout.h">
       <Filter>src\RenderAPI\Base\Texture</Filter>
     </ClInclude>
-    <ClInclude Include="src\Renderer\PostProcess\SceneRender\ForwardSceneRenderPostProcess.h">
-      <Filter>src\Renderer\PostProcess\SceneRender</Filter>
-    </ClInclude>
-    <ClInclude Include="src\Renderer\PostProcess\SceneRender\DeferredSceneRenderPostProcess.h">
-      <Filter>src\Renderer\PostProcess\SceneRender</Filter>
-    </ClInclude>
-    <ClInclude Include="src\Renderer\PostProcess\SceneRender\BaseSceneRenderPostProcess.h">
-      <Filter>src\Renderer\PostProcess\SceneRender</Filter>
-    </ClInclude>
     <ClInclude Include="src\RenderAPI\Core\Light\DeviceLight.h">
       <Filter>src\RenderAPI\Core\Light</Filter>
+    </ClInclude>
+    <ClInclude Include="src\Renderer\PostProcess\Base\Pass.h">
+      <Filter>src\Renderer\PostProcess\Base</Filter>
+    </ClInclude>
+    <ClInclude Include="src\Renderer\PostProcess\Base\PassChain.h">
+      <Filter>src\Renderer\PostProcess\Base</Filter>
+    </ClInclude>
+    <ClInclude Include="src\Renderer\PostProcess\Base\PostProcess.h">
+      <Filter>src\Renderer\PostProcess\Base</Filter>
+    </ClInclude>
+    <ClInclude Include="src\Renderer\PostProcess\Effect\BloomPostProcess.h">
+      <Filter>src\Renderer\PostProcess\Effect</Filter>
+    </ClInclude>
+    <ClInclude Include="src\Renderer\PostProcess\Effect\CopyPostProcess.h">
+      <Filter>src\Renderer\PostProcess\Effect</Filter>
+    </ClInclude>
+    <ClInclude Include="src\Renderer\PostProcess\Effect\DebugPostProcess.h">
+      <Filter>src\Renderer\PostProcess\Effect</Filter>
+    </ClInclude>
+    <ClInclude Include="src\Renderer\PostProcess\Effect\ToneMapPostProcess.h">
+      <Filter>src\Renderer\PostProcess\Effect</Filter>
+    </ClInclude>
+    <ClInclude Include="src\Renderer\PostProcess\Scene\BaseScenePostProcess.h">
+      <Filter>src\Renderer\PostProcess\Scene</Filter>
+    </ClInclude>
+    <ClInclude Include="src\Renderer\PostProcess\Scene\DeferredScenePostProcess.h">
+      <Filter>src\Renderer\PostProcess\Scene</Filter>
+    </ClInclude>
+    <ClInclude Include="src\Renderer\PostProcess\Scene\ForwardScenePostProcess.h">
+      <Filter>src\Renderer\PostProcess\Scene</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>

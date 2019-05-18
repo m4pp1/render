@@ -1,7 +1,7 @@
 #include "stdafx.h"
 #pragma once
 
-#include "RenderAPI/Core/PostProcess/PostProcess.h" // temp?
+#include "Renderer/PostProcess/Base/PostProcess.h" // temp?
 #include "Tweak/TweakClass.h"
 
 class Device;

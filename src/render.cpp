@@ -29,15 +29,15 @@
 #include "Renderer/View/View.h"
 #include "Renderer/View/ViewLighting.h"
 #include "Renderer/View/ReflectionView.h"
-#include "RenderAPI/Core/PostProcess/PassChain.h"
+#include "Renderer/PostProcess/Base/PassChain.h"
 
 // postproc include
-#include "Renderer/PostProcess/SceneRender/ForwardSceneRenderPostProcess.h"
-#include "Renderer/PostProcess/SceneRender/DeferredSceneRenderPostProcess.h"
-#include "Renderer/PostProcess/DebugPostProcess.h"
-#include "Renderer/PostProcess/CopyPostProcess.h"
-#include "Renderer/PostProcess/BloomPostProcess.h"
-#include "Renderer/PostProcess/ToneMapPostProcess.h"
+#include "Renderer/PostProcess/Scene/ForwardScenePostProcess.h"
+#include "Renderer/PostProcess/Scene/DeferredScenePostProcess.h"
+#include "Renderer/PostProcess/Effect/DebugPostProcess.h"
+#include "Renderer/PostProcess/Effect/CopyPostProcess.h"
+#include "Renderer/PostProcess/Effect/BloomPostProcess.h"
+#include "Renderer/PostProcess/Effect/ToneMapPostProcess.h"
 
 #include <math.h>
 
@@ -361,13 +361,13 @@ redo:
 #ifdef TERRAIN_TEST
         hasSkyBox = true;
 
-        SceneRenderPostProcess* reflectionSceneRenderPass = new ForwardSceneRenderPostProcess("reflectionScene", DeviceRenderTargetFormat_ARGB_U8, 2, "reflectionDepth", hasSkyBox);
+        ScenePostProcess* reflectionSceneRenderPass = new ForwardSceneRenderPostProcess("reflectionScene", DeviceRenderTargetFormat_ARGB_U8, 2, "reflectionDepth", hasSkyBox);
         mainScenePassChain.Setup_AddPostProcess(reflectionSceneRenderPass);
 #endif
 #ifdef USE_DEFERRED_RENDERER
-        SceneRenderPostProcess* mainSceneRenderPass = new DeferredSceneRenderPostProcess("mainScene", DeviceRenderTargetFormat_ARGB_Float, 1, PostProcess::PassSetup::AttachmentNameDepth, hasSkyBox);
+        ScenePostProcess* mainSceneRenderPass = new DeferredScenePostProcess("mainScene", DeviceRenderTargetFormat_ARGB_Float, 1, PostProcess::PassSetup::AttachmentNameDepth, hasSkyBox);
 #else
-        SceneRenderPostProcess* mainSceneRenderPass = new ForwardSceneRenderPostProcess("mainScene", DeviceRenderTargetFormat_ARGB_Float, 1, PostProcess::PassSetup::AttachmentNameDepth, hasSkyBox);
+        ScenePostProcess* mainSceneRenderPass = new ForwardSceneRenderPostProcess("mainScene", DeviceRenderTargetFormat_ARGB_Float, 1, PostProcess::PassSetup::AttachmentNameDepth, hasSkyBox);
 #endif
         mainScenePassChain.Setup_AddPostProcess(mainSceneRenderPass);
 
@@ -602,7 +602,7 @@ redo:
             if (dummy.m_debugDeferredLights)
                 SetDeferredLightsOnViewLighting(viewLighting, camera, sceneCentre, sceneRadius, dt);
 #elif defined(USE_DEFERRED_RENDERER)
-            DeferredSceneRenderPostProcess* deferred = (static_cast<DeferredSceneRenderPostProcess*>(mainSceneRenderPass));
+            DeferredScenePostProcess* deferred = (static_cast<DeferredScenePostProcess*>(mainSceneRenderPass));
             SetDeferredLightsOnViewLighting(viewLighting, camera, sceneCentre, sceneRadius, dt);
 #endif
 

@@ -1,5 +1,5 @@
 #include "stdafx.h"
-#include "Renderer/PostProcess/SceneRender/DeferredSceneRenderPostProcess.h"
+#include "Renderer/PostProcess/Scene/DeferredScenePostProcess.h"
 #include "RenderAPI/Base/Buffer/VertexLayoutSetup.h"
 #include "RenderAPI/Base/Buffer/VertexLayout.h"
 #include "RenderAPI/Base/Buffer/VertexBuffer.h"
@@ -9,7 +9,6 @@
 #include "RenderAPI/Base/Material/Material.h"
 #include "RenderAPI/Core/Manager/MaterialManager.h"
 #include "RenderAPI/Core/Manager/TextureManager.h"
-#include "RenderAPI/Core/PostProcess/PassChain.h"
 #include "RenderAPI/Core/Camera/Camera.h"
 #include "RenderAPI/DeviceOptions.h"
 #include "Renderer/Mesh/UnitSphere.h"
@@ -45,8 +44,8 @@ const DirectX::XMFLOAT3 s_quadVertexBuffer[4] =
     DirectX::XMFLOAT3(1,  1, 0),
 };
 
-DeferredSceneRenderPostProcess::DeferredSceneRenderPostProcess(const char* sceneName, DeviceRenderTargetFormat format, int downscale, const char* depthName, const bool hasSkyBox)
-    : SceneRenderPostProcess(sceneName, format, downscale, depthName, hasSkyBox)
+DeferredScenePostProcess::DeferredScenePostProcess(const char* sceneName, DeviceRenderTargetFormat format, int downscale, const char* depthName, const bool hasSkyBox)
+    : ScenePostProcess(sceneName, format, downscale, depthName, hasSkyBox)
 {
     char bufferName[256];
 
@@ -80,7 +79,7 @@ DeferredSceneRenderPostProcess::DeferredSceneRenderPostProcess(const char* scene
     m_lightingConfig[LightingConfigID_Pos].AddPointLight();
 }
 
-void DeferredSceneRenderPostProcess::SetupGenericOutputPass(PassSetup& passSetup) const
+void DeferredScenePostProcess::SetupGenericOutputPass(PassSetup& passSetup) const
 {
     passSetup.AddColourOutput(m_diffuseName.c_str());
     passSetup.AddColourOutput(m_specularName.c_str());
@@ -90,7 +89,7 @@ void DeferredSceneRenderPostProcess::SetupGenericOutputPass(PassSetup& passSetup
     passSetup.ReduceSize(m_downscale);
 }
 
-void DeferredSceneRenderPostProcess::GatherPassSetups(const TemplateData& templateData, std::vector<PassSetup>& passSetups)
+void DeferredScenePostProcess::GatherPassSetups(const TemplateData& templateData, std::vector<PassSetup>& passSetups)
 {
     char passName[256];
 
@@ -168,7 +167,7 @@ void DeferredSceneRenderPostProcess::GatherPassSetups(const TemplateData& templa
     }
 }
 
-void DeferredSceneRenderPostProcess::Attach(Device* device)
+void DeferredScenePostProcess::Attach(Device* device)
 {
     // shaders
     std::shared_ptr<ShaderCode> vertShaderCode[num_PipeID];
@@ -260,7 +259,7 @@ void DeferredSceneRenderPostProcess::Attach(Device* device)
     }
 }
 
-void DeferredSceneRenderPostProcess::Detach()
+void DeferredScenePostProcess::Detach()
 {
     for (int pipe = 0; pipe < num_PipeID; ++pipe)
         for (int pass = 0; pass < MaxLightPass; ++pass)
@@ -270,7 +269,7 @@ void DeferredSceneRenderPostProcess::Detach()
         delete m_VB[i].m_vertexBuffer;
 }
 
-void DeferredSceneRenderPostProcess::Render(Device* device, Material* material, const int callbackID)
+void DeferredScenePostProcess::Render(Device* device, Material* material, const int callbackID)
 {
     switch (callbackID)
     {
@@ -301,7 +300,7 @@ void DeferredSceneRenderPostProcess::Render(Device* device, Material* material, 
     }
 }
 
-void DeferredSceneRenderPostProcess::CopyDeferredLightsAndSort()
+void DeferredScenePostProcess::CopyDeferredLightsAndSort()
 {
     // get lights from ViewLighting
     size_t numLights;
@@ -337,7 +336,7 @@ void DeferredSceneRenderPostProcess::CopyDeferredLightsAndSort()
     std::qsort(&m_deferredLights[0], m_numDeferredLights, sizeof(m_deferredLights[0]), LightTypeSortHelper::Compare);
 }
 
-void DeferredSceneRenderPostProcess::RenderDeferredLights(Device* device, Material* material)
+void DeferredScenePostProcess::RenderDeferredLights(Device* device, Material* material)
 {
     device->SetMaterial(material);
 

@@ -1,6 +1,6 @@
 #pragma once
 #include "stdafx.h"
-#include "RenderAPI/Core/PostProcess/PostProcess.h"
+#include "Renderer/PostProcess/Base/PostProcess.h"
 #include "Renderer/Camera/CameraInput.h"
 #include "RenderAPI/Device.h"
 

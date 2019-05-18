@@ -1,14 +1,14 @@
 #pragma once
 #include "stdafx.h"
-#include "Renderer/PostProcess/SceneRender/BaseSceneRenderPostProcess.h"
+#include "Renderer/PostProcess/Scene/BaseScenePostProcess.h"
 #include "Renderer/Scene/SceneRenderPass.h"
 #include "RenderAPI/Device.h"
 
-class ForwardSceneRenderPostProcess : public SceneRenderPostProcess
+class ForwardSceneRenderPostProcess : public ScenePostProcess
 {
 public:
     ForwardSceneRenderPostProcess(const char* sceneName, DeviceRenderTargetFormat format, int downscale, const char* depthName, const bool hasSkyBox)
-        : SceneRenderPostProcess(sceneName, format, downscale, depthName, hasSkyBox)
+        : ScenePostProcess(sceneName, format, downscale, depthName, hasSkyBox)
     {
     }
 

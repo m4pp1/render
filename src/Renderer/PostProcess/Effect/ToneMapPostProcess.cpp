@@ -19,7 +19,7 @@
  */
 
 #include "stdafx.h"
-#include "Renderer/PostProcess/ToneMapPostProcess.h"
+#include "Renderer/PostProcess/Effect/ToneMapPostProcess.h"
 #include "RenderAPI/Device.h"
 
 #define TONEMAP_DEBUG

@@ -1,8 +1,8 @@
 // tbh, as this now encompasses the main pass, it isn't really (just) a PostProcessStack
 
 #include "stdafx.h"
-#include "RenderAPI/Core/PostProcess/Pass.h"
-#include "RenderAPI/Core/PostProcess/PostProcess.h"
+#include "Renderer/PostProcess/Base/Pass.h"
+#include "Renderer/PostProcess/Base/PostProcess.h"
 #include "RenderAPI/Core/DebugUtil/ResourceName.h"
 
 class PostProcess;

@@ -1,6 +1,6 @@
 #pragma once
 #include "stdafx.h"
-#include "Renderer/PostProcess/SceneRender/BaseSceneRenderPostProcess.h"
+#include "Renderer/PostProcess/Scene/BaseScenePostProcess.h"
 #include "RenderAPI/Base/State/PipelineState.h"
 #include "RenderAPI/Core/Light/LightingConfig.h"
 
@@ -9,10 +9,10 @@ class Material;
 class VertexBuffer;
 class PassChain;
 
-class DeferredSceneRenderPostProcess : public SceneRenderPostProcess
+class DeferredScenePostProcess : public ScenePostProcess
 {
 public:
-    DeferredSceneRenderPostProcess(const char* sceneName, DeviceRenderTargetFormat format, int downscale, const char* depthName, const bool hasSkyBox);
+    DeferredScenePostProcess(const char* sceneName, DeviceRenderTargetFormat format, int downscale, const char* depthName, const bool hasSkyBox);
 
 protected:
     void GatherPassSetups(const TemplateData& templateData, std::vector<PassSetup>& passSetups);

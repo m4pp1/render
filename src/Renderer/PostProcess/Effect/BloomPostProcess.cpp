@@ -1,5 +1,5 @@
 #include "stdafx.h"
-#include "Renderer/PostProcess/BloomPostProcess.h"
+#include "Renderer/PostProcess/Effect/BloomPostProcess.h"
 
 BloomPostProcess::BloomPostProcess()
     : PostProcess("Bloom")

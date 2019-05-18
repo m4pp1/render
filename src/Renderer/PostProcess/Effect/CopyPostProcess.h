@@ -1,6 +1,6 @@
 #pragma once
 #include "stdafx.h"
-#include "RenderAPI/Core/PostProcess/PostProcess.h"
+#include "Renderer/PostProcess/Base/PostProcess.h"
 
 // ref: FullScreenEffect.cpp, Mesh.cpp, PSKLoader.cpp
 // TODO: per RenderPass, we shouldn't really be aware of swapIndex

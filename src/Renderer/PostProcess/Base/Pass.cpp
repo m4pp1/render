@@ -1,5 +1,5 @@
 #include "stdafx.h"
-#include "RenderAPI/Core/PostProcess/Pass.h"
+#include "Renderer/PostProcess/Base/Pass.h"
 #include "RenderAPI/Base/Buffer/VertexLayoutSetup.h"
 #include "RenderAPI/Base/Buffer/VertexLayout.h"
 #include "RenderAPI/Base/Buffer/VertexBuffer.h"
