@@ -16,7 +16,7 @@
 #include "RenderAPI/DeviceOptions.h"
 #include "RenderAPI/Core/Light/Light.h"
 #include "RenderAPI/Core/Light/DeviceLight.h"
-#include "Renderer/Resources/Resources.h" // DEP_TODO: 
+#include "Renderer/Scene/Resources/Resources.h" // DEP_TODO: 
 #include "Renderer/Mesh/Mesh.h" // DEP_TODO: 
 #include "Renderer/Mesh/UnitSphere.h" // DEP_TODO: 
 #include "Renderer/Feature/FullScreenEffect.h"

@@ -148,9 +148,6 @@
     <Filter Include="src\Renderer\Mesh\Animation\Instance">
       <UniqueIdentifier>{1e01ba6c-78b1-4491-8a1a-e8a413c29047}</UniqueIdentifier>
     </Filter>
-    <Filter Include="src\Renderer\Resources">
-      <UniqueIdentifier>{a3d696f4-a67f-4286-8fbf-c632c281950f}</UniqueIdentifier>
-    </Filter>
     <Filter Include="src\Renderer\Scene">
       <UniqueIdentifier>{9ecfabfa-5c56-408a-9431-1c3cf6190adc}</UniqueIdentifier>
     </Filter>
@@ -222,6 +219,9 @@
     </Filter>
     <Filter Include="src\Renderer\Scene\Object">
       <UniqueIdentifier>{4e6fd3c2-db0f-4eb2-ac7f-2396ad6c9503}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="src\Renderer\Scene\Resources">
+      <UniqueIdentifier>{fac3736e-be96-41bc-9667-ba3925187c91}</UniqueIdentifier>
     </Filter>
   </ItemGroup>
   <ItemGroup>
@@ -468,12 +468,6 @@
     <ClCompile Include="src\Renderer\Mesh\Animation\SkeletonBone.cpp">
       <Filter>src\Renderer\Mesh\Animation</Filter>
     </ClCompile>
-    <ClCompile Include="src\Renderer\Resources\ResourceParams.cpp">
-      <Filter>src\Renderer\Resources</Filter>
-    </ClCompile>
-    <ClCompile Include="src\Renderer\Resources\Resources.cpp">
-      <Filter>src\Renderer\Resources</Filter>
-    </ClCompile>
     <ClCompile Include="src\Renderer\Scene\Scene.cpp">
       <Filter>src\Renderer\Scene</Filter>
     </ClCompile>
@@ -689,6 +683,12 @@
     </ClCompile>
     <ClCompile Include="src\Renderer\Scene\Object\SceneObject.cpp">
       <Filter>src\Renderer\Scene\Object</Filter>
+    </ClCompile>
+    <ClCompile Include="src\Renderer\Scene\Resources\ResourceParams.cpp">
+      <Filter>src\Renderer\Scene\Resources</Filter>
+    </ClCompile>
+    <ClCompile Include="src\Renderer\Scene\Resources\Resources.cpp">
+      <Filter>src\Renderer\Scene\Resources</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
@@ -1121,12 +1121,6 @@
     <ClInclude Include="src\Renderer\Mesh\Animation\SkeletonBone.h">
       <Filter>src\Renderer\Mesh\Animation</Filter>
     </ClInclude>
-    <ClInclude Include="src\Renderer\Resources\ResourceParams.h">
-      <Filter>src\Renderer\Resources</Filter>
-    </ClInclude>
-    <ClInclude Include="src\Renderer\Resources\Resources.h">
-      <Filter>src\Renderer\Resources</Filter>
-    </ClInclude>
     <ClInclude Include="src\Renderer\Scene\Scene.h">
       <Filter>src\Renderer\Scene</Filter>
     </ClInclude>
@@ -1396,6 +1390,12 @@
     </ClInclude>
     <ClInclude Include="src\Renderer\Scene\Object\SceneObject.h">
       <Filter>src\Renderer\Scene\Object</Filter>
+    </ClInclude>
+    <ClInclude Include="src\Renderer\Scene\Resources\ResourceParams.h">
+      <Filter>src\Renderer\Scene\Resources</Filter>
+    </ClInclude>
+    <ClInclude Include="src\Renderer\Scene\Resources\Resources.h">
+      <Filter>src\Renderer\Scene\Resources</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>

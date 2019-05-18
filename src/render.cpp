@@ -21,7 +21,7 @@
 #include "RenderAPI/Core/DebugUtil/Sphere.h"
 #include "RenderAPI/Core/DebugUtil/Text.h"
 #include "RenderAPI/Core/Light/Light.h"
-#include "Renderer/Resources/Resources.h"
+#include "Renderer/Scene/Resources/Resources.h"
 #include "Renderer/Landscape/LandscapeSceneObject.h"
 #include "Renderer/Landscape/Water.h"
 #include "RenderAPI/Base/Texture/Texture.h"

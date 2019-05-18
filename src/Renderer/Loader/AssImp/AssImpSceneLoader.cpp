@@ -6,7 +6,7 @@
 #include "Renderer/Loader/AssImp/AssImpLightLoader.h"
 #include "Renderer/Loader/AssImp/AssImpHelper.h"
 #include "Renderer/Scene/Object/MeshSceneObject.h"
-#include "Renderer/Resources/Resources.h"
+#include "Renderer/Scene/Resources/Resources.h"
 #include "System/Log.h"
 
 #include "contrib/assimp/include/cimport.h"

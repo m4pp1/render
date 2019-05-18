@@ -7,7 +7,7 @@
 #include "Renderer/Mesh/Mesh.h"
 #include "Renderer/Mesh/Animation/Skeleton.h"
 #include "Renderer/Mesh/Animation/Instance/MeshAnimator.h"
-#include "Renderer/Resources/ResourceParams.h"
+#include "Renderer/Scene/Resources/ResourceParams.h"
 #include "RenderAPI/Base/Shader/ShaderCode.h"
 #include "RenderAPI/Device.h"
 #include "RenderAPI/Core/Manager/MaterialManager.h"

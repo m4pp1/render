@@ -32,7 +32,7 @@
 #include "RenderAPI/Vulkan/Derived/VulkanMaterial.h"
 #include "RenderAPI/Vulkan/Derived/VulkanTexture.h"
 
-#include "Renderer/Resources/Resources.h" // DEP_TODO: 
+#include "Renderer/Scene/Resources/Resources.h" // DEP_TODO: 
 #include "System/FileSystem.h"
 
 // temp: for PostProcessShader

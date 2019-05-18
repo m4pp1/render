@@ -1,5 +1,5 @@
 #pragma once
-#include "Renderer/Resources/ResourceParams.h"
+#include "Renderer/Scene/Resources/ResourceParams.h"
 
 class SceneObject;
 class Material;

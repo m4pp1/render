@@ -1,7 +1,7 @@
 #include "stdafx.h"
 #include "Renderer/Scene/Scene.h"
-#include "Renderer/Resources/Resources.h"
 #include "Renderer/Scene/SceneRenderPass.h"
+#include "Renderer/Scene/Resources/Resources.h"
 #include "Renderer/Scene/Renderer/SceneRenderer.h"
 #include "Renderer/View/ViewLighting.h"
 #include "RenderAPI/Device.h"

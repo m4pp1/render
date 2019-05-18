@@ -1,6 +1,6 @@
 #pragma once
 #include "stdafx.h"
-#include "Renderer/Resources/ResourceParams.h"
+#include "Renderer/Scene/Resources/ResourceParams.h"
 
 class SceneObject;
 

@@ -1,5 +1,5 @@
 #include "stdafx.h"
-#include "Renderer/Resources/Resources.h"
+#include "Renderer/Scene/Resources/Resources.h"
 #include "Renderer/Loader/AssImp/AssImpSceneLoader.h"
 #include "Renderer/Loader/PSK/PSKLoader.h"
 #include "Renderer/Loader/W2Mesh/W2MeshLoader.h"
