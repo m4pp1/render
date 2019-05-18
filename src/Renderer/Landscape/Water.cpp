@@ -484,8 +484,7 @@ void WaterPostProcess::LandscapeUpdate(Device* device, const float dt, const Dir
     {
         DirectX::XMMATRIX landscapeMatrix;
         Camera* camera;
-        Texture* reflectionTexture;
-        ReflectionView::Water_GetVars(landscapeMatrix, &camera, &reflectionTexture);
+        ReflectionView::Water_GetVars(landscapeMatrix, &camera);
 
         m_vertexCBCopy.m_reflectionMatrix = device->BuildWorldViewProjectionMatrix(landscapeMatrix, camera);
     }
