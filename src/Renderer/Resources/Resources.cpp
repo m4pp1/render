@@ -3,7 +3,7 @@
 #include "Renderer/Loader/AssImp/AssImpSceneLoader.h"
 #include "Renderer/Loader/PSK/PSKLoader.h"
 #include "Renderer/Loader/W2Mesh/W2MeshLoader.h"
-#include "Renderer/SceneObject/SceneObject.h"
+#include "Renderer/Scene/Object/SceneObject.h"
 #include "System/FileSystem.h"
 
 namespace Resources

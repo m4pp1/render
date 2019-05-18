@@ -1,5 +1,5 @@
 #include "stdafx.h"
-#include "Renderer/SceneObject/SceneObject.h"
+#include "Renderer/Scene/Object/SceneObject.h"
 #include "Renderer/Scene/SceneRenderPass.h"
 #include "Renderer/Resources/Resources.h"
 #include "RenderAPI/Core/DebugUtil/Locators.h"

@@ -2,10 +2,10 @@
 
 #include "stdafx.h"
 #include "Renderer/Loader/PSK/PSKLoader.h"
-#include "Renderer/SceneObject/SceneObject.h"
+#include "Renderer/Scene/Object/SceneObject.h"
 #include "Renderer/Mesh/Mesh.h"
 #include "Renderer/Material/GenericMaterial.h"
-#include "Renderer/SceneObject/MeshSceneObject.h"
+#include "Renderer/Scene/Object/MeshSceneObject.h"
 #include "RenderAPI/Core/Manager/MaterialManager.h"
 #include "RenderAPI/Base/Shader/ShaderCode.h"
 #include "RenderAPI/Base/Buffer/VertexLayout.h"

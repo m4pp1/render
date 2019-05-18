@@ -1,5 +1,5 @@
 #include "stdafx.h"
-#include "Renderer/SceneObject/LightSceneObject.h"
+#include "Renderer/Scene/Object/LightSceneObject.h"
 #include "Renderer/Scene/Scene.h"
 
 LightSceneObject::LightSceneObject(const Light& light)

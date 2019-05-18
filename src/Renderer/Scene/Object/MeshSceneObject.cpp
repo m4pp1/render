@@ -1,5 +1,5 @@
 #include "stdafx.h"
-#include "Renderer/SceneObject/MeshSceneObject.h"
+#include "Renderer/Scene/Object/MeshSceneObject.h"
 #include "Renderer/Scene/SceneRenderPass.h"
 #include "Renderer/Mesh/Animation/Instance/MeshAnimator.h"
 #include "Renderer/Mesh/Mesh.h"

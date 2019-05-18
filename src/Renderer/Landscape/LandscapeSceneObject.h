@@ -1,7 +1,7 @@
 #include "stdafx.h"
 #pragma once
 
-#include "Renderer/SceneObject/SceneObject.h"
+#include "Renderer/Scene/Object/SceneObject.h"
 #include "Tweak/TweakClass.h"
 
 class Device;

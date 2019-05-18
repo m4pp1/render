@@ -157,9 +157,6 @@
     <Filter Include="src\Renderer\Scene\Renderer">
       <UniqueIdentifier>{c9720cfc-6fb2-4c7d-a863-b48a804303cf}</UniqueIdentifier>
     </Filter>
-    <Filter Include="src\Renderer\SceneObject">
-      <UniqueIdentifier>{b616544a-4142-41c4-95a0-28fd97706933}</UniqueIdentifier>
-    </Filter>
     <Filter Include="src\Renderer\View">
       <UniqueIdentifier>{01e2c0bd-3395-414b-9a56-040205efcf8b}</UniqueIdentifier>
     </Filter>
@@ -222,6 +219,9 @@
     </Filter>
     <Filter Include="src\Renderer\PostProcess\Scene">
       <UniqueIdentifier>{278c9148-3171-427b-9775-7065ce9cf1da}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="src\Renderer\Scene\Object">
+      <UniqueIdentifier>{4e6fd3c2-db0f-4eb2-ac7f-2396ad6c9503}</UniqueIdentifier>
     </Filter>
   </ItemGroup>
   <ItemGroup>
@@ -486,15 +486,6 @@
     <ClCompile Include="src\Renderer\Scene\Renderer\ImmediateSceneRenderer.cpp">
       <Filter>src\Renderer\Scene\Renderer</Filter>
     </ClCompile>
-    <ClCompile Include="src\Renderer\SceneObject\LightSceneObject.cpp">
-      <Filter>src\Renderer\SceneObject</Filter>
-    </ClCompile>
-    <ClCompile Include="src\Renderer\SceneObject\MeshSceneObject.cpp">
-      <Filter>src\Renderer\SceneObject</Filter>
-    </ClCompile>
-    <ClCompile Include="src\Renderer\SceneObject\SceneObject.cpp">
-      <Filter>src\Renderer\SceneObject</Filter>
-    </ClCompile>
     <ClCompile Include="src\Renderer\View\ReflectionView.cpp">
       <Filter>src\Renderer\View</Filter>
     </ClCompile>
@@ -689,6 +680,15 @@
     </ClCompile>
     <ClCompile Include="src\Renderer\PostProcess\Scene\DeferredScenePostProcess.cpp">
       <Filter>src\Renderer\PostProcess\Scene</Filter>
+    </ClCompile>
+    <ClCompile Include="src\Renderer\Scene\Object\LightSceneObject.cpp">
+      <Filter>src\Renderer\Scene\Object</Filter>
+    </ClCompile>
+    <ClCompile Include="src\Renderer\Scene\Object\MeshSceneObject.cpp">
+      <Filter>src\Renderer\Scene\Object</Filter>
+    </ClCompile>
+    <ClCompile Include="src\Renderer\Scene\Object\SceneObject.cpp">
+      <Filter>src\Renderer\Scene\Object</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
@@ -1142,15 +1142,6 @@
     <ClInclude Include="src\Renderer\Scene\Renderer\SceneRenderer.h">
       <Filter>src\Renderer\Scene\Renderer</Filter>
     </ClInclude>
-    <ClInclude Include="src\Renderer\SceneObject\LightSceneObject.h">
-      <Filter>src\Renderer\SceneObject</Filter>
-    </ClInclude>
-    <ClInclude Include="src\Renderer\SceneObject\MeshSceneObject.h">
-      <Filter>src\Renderer\SceneObject</Filter>
-    </ClInclude>
-    <ClInclude Include="src\Renderer\SceneObject\SceneObject.h">
-      <Filter>src\Renderer\SceneObject</Filter>
-    </ClInclude>
     <ClInclude Include="src\Renderer\View\ReflectionView.h">
       <Filter>src\Renderer\View</Filter>
     </ClInclude>
@@ -1396,6 +1387,15 @@
     </ClInclude>
     <ClInclude Include="src\Renderer\PostProcess\Scene\ForwardScenePostProcess.h">
       <Filter>src\Renderer\PostProcess\Scene</Filter>
+    </ClInclude>
+    <ClInclude Include="src\Renderer\Scene\Object\LightSceneObject.h">
+      <Filter>src\Renderer\Scene\Object</Filter>
+    </ClInclude>
+    <ClInclude Include="src\Renderer\Scene\Object\MeshSceneObject.h">
+      <Filter>src\Renderer\Scene\Object</Filter>
+    </ClInclude>
+    <ClInclude Include="src\Renderer\Scene\Object\SceneObject.h">
+      <Filter>src\Renderer\Scene\Object</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>

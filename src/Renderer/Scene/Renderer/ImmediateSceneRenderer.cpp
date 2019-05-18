@@ -1,6 +1,6 @@
 #include "stdafx.h"
 #include "Renderer/Scene/Renderer/ImmediateSceneRenderer.h"
-#include "Renderer/SceneObject/SceneObject.h"
+#include "Renderer/Scene/Object/SceneObject.h"
 
 void ImmediateSceneRenderer::Init(Camera* camera, SceneObject* root)
 {

@@ -1,6 +1,6 @@
 #include "stdafx.h"
 #include "Renderer/Scene/Renderer/FrustumCulledSceneRenderer.h"
-#include "Renderer/SceneObject/SceneObject.h"
+#include "Renderer/Scene/Object/SceneObject.h"
 #include "RenderAPI/Core/Camera/Frustum.h"
 
 // try to avoid dynamic allocation

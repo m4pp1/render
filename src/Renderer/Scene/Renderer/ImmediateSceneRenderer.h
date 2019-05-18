@@ -2,7 +2,7 @@
 #pragma once
 #include "stdafx.h"
 #include "Renderer/Scene/Renderer/SceneRenderer.h"
-#include "Renderer/SceneObject/SceneObject.h"
+#include "Renderer/Scene/Object/SceneObject.h"
 #include "RenderAPI/Device.h"
 
 class ImmediateSceneRenderer : public SceneRenderer

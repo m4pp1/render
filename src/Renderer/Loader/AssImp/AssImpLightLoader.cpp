@@ -2,7 +2,7 @@
 #include "Renderer/Loader/AssImp/AssImpLightLoader.h"
 #include "Renderer/Loader/AssImp/AssImpLoaderHacks.h"
 #include "Renderer/Loader/AssImp/AssImpHelper.h"
-#include "Renderer/SceneObject/LightSceneObject.h"
+#include "Renderer/Scene/Object/LightSceneObject.h"
 
 #include "contrib/assimp/include/scene.h"
 

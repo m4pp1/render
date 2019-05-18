@@ -1,7 +1,7 @@
 #include "stdafx.h"
 #include "Renderer/Loader/W2Mesh/W2MeshMesh.h"
 #include "Renderer/Loader/W2Mesh/W2MeshLoader.h"
-#include "Renderer/SceneObject/MeshSceneObject.h"
+#include "Renderer/Scene/Object/MeshSceneObject.h"
 #include "Renderer/Material/GenericMaterial.h"
 #include "System/FileSystem.h"
 
@@ -14,7 +14,7 @@
 #include "RenderAPI/Base/Texture/Texture.h" // MAT_TODO: remove me once x2bias resolve
 #include "RenderAPI/Device.h"
 #include "Renderer/Mesh/Mesh.h"
-#include "Renderer/SceneObject/MeshSceneObject.h"
+#include "Renderer/Scene/Object/MeshSceneObject.h"
 
 struct Vector4
 {

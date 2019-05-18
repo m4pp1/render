@@ -5,7 +5,7 @@
 #include "Renderer/Loader/AssImp/AssImpLoaderHacks.h"
 #include "Renderer/Loader/AssImp/AssImpLightLoader.h"
 #include "Renderer/Loader/AssImp/AssImpHelper.h"
-#include "Renderer/SceneObject/MeshSceneObject.h"
+#include "Renderer/Scene/Object/MeshSceneObject.h"
 #include "Renderer/Resources/Resources.h"
 #include "System/Log.h"
 
