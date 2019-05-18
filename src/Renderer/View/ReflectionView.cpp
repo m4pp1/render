@@ -64,10 +64,11 @@ void ReflectionView::Landscape_SetVars(float seaLevel, const DirectX::XMMATRIX& 
     g_ReflectionView->m_landscapeMatrix = landscapeMatrix;
 }
 
-void ReflectionView::Water_GetVars(DirectX::XMMATRIX& landscapeMatrix, Camera** cameraPtr)
+void ReflectionView::Water_GetReflectionMatrix(Device* device, DirectX::XMMATRIX& reflectionMatrix)
 {
-    landscapeMatrix = g_ReflectionView->m_landscapeMatrix;
-    *cameraPtr = g_ReflectionView->m_camera;
+    reflectionMatrix = device->BuildWorldViewProjectionMatrix(
+        g_ReflectionView->m_landscapeMatrix,
+        g_ReflectionView->m_camera);
 }
 
 void ReflectionView::RenderBegin(Device* device, Scene& scene, Camera* camera, const ViewLighting* viewLighting)

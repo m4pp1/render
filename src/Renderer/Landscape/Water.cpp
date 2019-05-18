@@ -481,13 +481,7 @@ void WaterPostProcess::LandscapeUpdate(Device* device, const float dt, const Dir
     //   and set UniformBufferSlot::m_dirty
     // - finally, when we Device::SetMaterial(), the UniformBufferSlot::m_dirty flag is checked
     //   and we copy from UniformBufferSlot::m_hostCurrData to the live uniform buffer
-    {
-        DirectX::XMMATRIX landscapeMatrix;
-        Camera* camera;
-        ReflectionView::Water_GetVars(landscapeMatrix, &camera);
-
-        m_vertexCBCopy.m_reflectionMatrix = device->BuildWorldViewProjectionMatrix(landscapeMatrix, camera);
-    }
+    ReflectionView::Water_GetReflectionMatrix(device, m_vertexCBCopy.m_reflectionMatrix);
 
     m_VertUB.m_dirty = true;
     m_refractionFragUB.m_dirty = true;
