@@ -217,6 +217,7 @@ public:
     // vulkan fudge
     void TransitionTextureLayout(Texture* texture, TextureLayout oldLayout, TextureLayout newLayout);
 
+    void SetBoneMatrices(const DirectX::XMMATRIX* boneMatrix, const size_t numBoneMatrix); // TODO: hopefully placeholder and we can have these persist
     void SetObjectRenderData(const ObjectRenderData& renderData); 
 
     // if your shader uses depthStencil as a texture source (ie. a 'ShaderResource'), you need to set readOnlyDepthStencil or dx will NULL the input texture
@@ -396,6 +397,7 @@ private:
     class ConstantBuffer*   m_perObjectVertexConstantBuffer;
     class ConstantBuffer*   m_perObjectPixelConstantBuffer;
     class ConstantBuffer*   m_lightingPixelConstantBuffer;
+    class ConstantBuffer*   m_boneMatrixConstantBuffer; // SetBoneMatrices()
 
     Camera* m_nullCamera;
     Camera* m_activeCamera;

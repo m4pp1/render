@@ -264,6 +264,7 @@ void VulkanMaterial::Bind()
     // dynamicOffsets[]
     std::vector<uint32_t> dynamicOffsets;
     dynamicOffsets.push_back((uint32_t)gVulkan.m_vertGlobalUniformChain.GetOffset());
+    dynamicOffsets.push_back((uint32_t)gVulkan.m_lastSetBoneIndex * sizeof(DirectX::XMMATRIX));
     dynamicOffsets.push_back((uint32_t)gVulkan.m_lightingGlobalUniformChain.GetOffset());
 
     // bind

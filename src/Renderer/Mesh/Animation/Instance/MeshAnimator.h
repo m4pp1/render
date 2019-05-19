@@ -1,6 +1,10 @@
 #pragma once
 #include "stdafx.h"
 
+// i'd like to ultimately have these perist, 
+// but as a first pass we'll copy the bone matrices per-draw
+//#define SKINNING_USE_CONSTANT_BUFFER
+
 class AnimationSet;
 class SkeletonBone;
 class Animation;
@@ -30,7 +34,11 @@ private:
     const Animation* m_activeAnim;
     float m_time;
 
+#ifdef SKINNING_USE_CONSTANT_BUFFER
     ConstantBuffer* m_constantBuffer;
+#else
+    std::vector<DirectX::XMMATRIX> m_transposedBoneMatrix;
+#endif
     std::vector<DirectX::XMMATRIX> m_flatBoneLocalMatrix;
     std::vector<DirectX::XMMATRIX> m_flatBoneWorldMatrix;
 };

@@ -11,7 +11,7 @@ VK_BINDING(MaterialDescriptorSetBinding_FirstVertMaterialUniformBuffer + Materia
 };
 
 #ifdef SKINNING
-cbuffer cbSkinning : register(b3)
+VK_BINDING(GlobalDescriptorSetBinding_SkinningUniforms, DescriptorSet_Global) cbuffer cbSkinning : register(b3)
 {
     matrix      g_boneMatrix[64]; // MaxBoneMatrices
 }

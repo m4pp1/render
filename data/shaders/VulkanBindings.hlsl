@@ -12,6 +12,7 @@
     // DescriptorSet_Global bindings
     #define GlobalDescriptorSetBinding_VertGlobalUniforms   0
     #define GlobalDescriptorSetBinding_ObjectMatrixUniforms 1
+    #define GlobalDescriptorSetBinding_SkinningUniforms     2
 
     // DescriptorSet_Material bindings
     #define MaxMaterialUniformBuffers_Vert 6

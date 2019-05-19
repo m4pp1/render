@@ -139,6 +139,8 @@ struct Vulkan
     };
     static const size_t TotalPerObjectDataSize = sizeof(PerObjectData) * MaxObjectsPerScene;
 
+    static const size_t MaxBoneMatrices = 65536 / sizeof(DirectX::XMMATRIX);
+
     static const VkShaderStageFlagBits PushConstantsStageMask = (VkShaderStageFlagBits)(VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT);
     // we define a union because anything we set needs to fit m_globalPipelineLayout
     // sadly this means our Generic has quite a bit of waste
@@ -178,6 +180,7 @@ struct Vulkan
     {
         GlobalDescriptorSetBinding_VertGlobalUniforms, // view & proj
         GlobalDescriptorSetBinding_ObjectMatrixUniforms,
+        GlobalDescriptorSetBinding_SkinningUniforms,
 
         num_GlobalDescriptorSetBinding
     };
@@ -202,9 +205,12 @@ struct Vulkan
     TypedUniformBufferChain<PerViewConstantBuffer, MaxViews> m_vertGlobalUniformChain;
     TypedUniformBufferChain<DeviceMultiLightData, MaxViews> m_lightingGlobalUniformChain; // needs MaxViews*64 if VULKAN_USE_SINGLE_LIGHT_PUSH_CONSTANTS disabled
     UniformBufferChain m_objectMatrixUniformChain;
+    UniformBufferChain m_skinningMatrixUniformChain; // memory is hazy, but the main benefit of UBC vs TUBC is that the count is kept out of the header
 
     unsigned int m_nextObjectIndex;
     PerObjectData* m_mappedObjectData;
+    unsigned int m_lastSetBoneIndex, m_nextBoneAllocIndex;
+    DirectX::XMMATRIX* m_mappedBoneMatrix;
 
     // per frame status
     int m_acquiredImageIndex;

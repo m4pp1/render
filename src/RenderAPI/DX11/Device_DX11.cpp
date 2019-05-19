@@ -281,6 +281,7 @@ Device::~Device()
     delete m_perObjectVertexConstantBuffer;
     delete m_perObjectPixelConstantBuffer;
     delete m_lightingPixelConstantBuffer;
+    delete m_boneMatrixConstantBuffer;
 
     // CreateBackBuffer
     TextureManager::Free(m_backBuffer);
@@ -556,6 +557,8 @@ void Device::CreateConstantBuffers()
     m_perObjectPixelConstantBuffer = CreateConstantBuffer(std::string("devicePerObjectPCB"), NULL, sizeof(PerObjectPixelConstantBuffer), true);
 
     m_lightingPixelConstantBuffer = CreateConstantBuffer(std::string("deviceLightingPCB"), NULL, sizeof(LightingPixelConstantBuffer), true);
+
+    m_boneMatrixConstantBuffer = CreateConstantBuffer(std::string("deviceBoneMatrixPCB"), NULL, sizeof(DirectX::XMMATRIX) * MaxBonesPerMesh, true);
     
     /* set some default lights
     DirectX::XMFLOAT3 ambientLight = DirectX::XMFLOAT3(0.2f, 0.2f, 0.2f);
@@ -1551,6 +1554,15 @@ void Device::BuildPerObjectVertexConstantBuffer(PerObjectVertexConstantBuffer* c
             worldMatrix *
             camera->GetViewMatrix() *
             camera->GetProjMatrix());
+}
+
+void Device::SetBoneMatrices(const DirectX::XMMATRIX* boneMatrix, const size_t numBoneMatrix)
+{
+    DirectX::XMMATRIX* data = (DirectX::XMMATRIX*)Map(m_boneMatrixConstantBuffer);
+    memcpy(data, boneMatrix, sizeof(DirectX::XMMATRIX) * numBoneMatrix);
+    Unmap(m_boneMatrixConstantBuffer);
+
+    SetVertexConstantBuffer(VertexConstantBufferID_PerObjectBones, m_boneMatrixConstantBuffer);
 }
 
 void Device::TransitionTextureLayout(Texture* texture, TextureLayout oldLayout, TextureLayout newLayout)
