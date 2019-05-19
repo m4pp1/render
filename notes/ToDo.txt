@@ -1,101 +1,73 @@
 notepad:
 
-x branch snorm_experiments_see_readme back to master and delete
-x binormal_and_tangent_from_cpu_slow retested, renderdoc is busy reading mesh after capture [still worse]
-x water can also use _SNORM texture
+non-specific broken
 
-x move landscape back to using dds files
-  these should be able to be dxt compressed (somehow this got mixed before)
-  and will likely give better mipmap results
-  ^^ strictly i'm only using these for normals, but we *can* use for diffuse now too
-- RebuildAllShaders() is a mess, extra indirection should render this unnecessary
-
-- Landscape::Render() "clunky" (re: test used to check for water being "IsClippingPass() == false") [not that bad tbh]
-- LandscapeSceneObject::Update() called manually!
-- cleanup Device for PostProc etc publics, these were only necessary when water was a postproc pass
-- consider: two transparent passes with explicit blend modes
-- landscape should really render to a larger buffer than screen and clip edges in back buffer copy
-  as the water causes reads off the edge
-- replication in Landscape and (IIRC) SimplePixel
-- Landscape/Terrain: generalise clipping and shader code
-- ReflectionView.cpp: fix "clunky copy" (of camera persp vars)
-x i had an old comment "this is going to render the text which isn't good" marked in reflectedView
-  something about text render being duplicated in view?
-  is this still a problem? [can't see any evidence of this remaining]
-  also noted "double render of debugs? in ApplyDeferred" whic doesn't seem to be tehere
-- scene.cpp "this should definitely not be here" re: fps
-- terrain: "clunky: clipping"
-- consider: run post on reflection scene. iirc i read this was a bad idea
+cleanup
+- Text.cpp DIFFUSE_TEXTURE setup is bad
+  can we move DebugUtil out? (see "DebugUtil uses inside RenderAPI") [not yet]
+- clear colour varies depending on USE_DEFERRED_RENDERER
+- any DEP_TODO
+- scene.cpp "this should definitely not be here" re: fps << if you want it rendered per view, it could be ;P
 - output/Output consistency in shaders
+- Device::SetGlobalLights() has all kinds of weird deferred bits in it [dx needs cleanup? otherwise ok]
+- VulkanPipelineState::Get() could be const and mutable?
+- cleanup: RenderPass.h, Pass.cpp/h, PassChain.cpp/h, PostProcess.h
 
-readme.txt
-- there's a TODO block right at the top of the file :P
-- see "TODO: still!"
-- consider: clipping define, so we can avoid clipping altogether in main pass
-  currently we just set a semi-harmless clipping plane
-  this would mean landscape (and probably other objects) would have to have a different shader in each pass
+dead cull
+- RebuildAllShaders() is a mess, extra indirection should render this unnecessary
+- cleanup Device.h for PostProc etc publics, these were only necessary when water was a postproc pass
 
-nowhere
-- clipping only implemented for landscape!
-- lighting on the landscape is wrong. this /changed/ after generating landscape normals, 
-  but was actually wrong (according to the sun position) before too
-- paint your own terrain: heightmap (maybe random), textures (if we're using blending)
-- the copying of the lighting from render.cpp -> View -> Scene -> Device is a bit crummy
+ideas
 - MeshSceneObjectDebug_RenderSkeleton should probably be a tweakable
 - on-screen texture viewer would be nice. ideally we could pick textures from the tweak ui, but keyboard would be fallback
 - https://blogs.msdn.microsoft.com/shawnhar/2008/10/30/dxt-compression-for-normalmaps/ << use 2 channel normal maps and dxt?
 - note: tweak window crashes in release
-- Scene and SceneRenderPass should move Scene/
-- View/ probably passes about ViewCuller or similar, or maybe that's part of Scene. we need something more abstract than Frustum
+- consider: two transparent passes with explicit blend modes
+- consider: run post on reflection scene. iirc i read this was a bad idea
+- clipping only implemented for landscape!
+- shader reflection (obvs dx issues here too)
+  - reflect shader vars to build headers?
+  - /maybe/ reflect semantics to bind, it's a bit messy
+- consider shared_ptr<> usage
+- Pass: really everything which creates a pipeline should specify a render pass.
+  however, we should make this really easy to do (eg. expose a static)
+- postproc: sampling mode
+- /should/ we hardcode 'depth' name in PostProcess.h, we don't always want to share.
+  i think we need some kind of grouping, this is mostly for reflect/main render,
+  but then where does that leave postproc, which needs main's depth buffer
+- let View set 'global device coordinate viewport', then used for scaling
+  of the renderarea/viewport we set in VulkanRenderPass::Begin()
+- really there should be the ability to render multiple view, ie. varying viewports.
+  this works from a View POV, plus we could likely reuse blocks of 'Pass'es.
+  we'd end up letting flow of the Passes being controllable from render.cpp
+  (eg. allow us to render the whole pass chain with a filter)
+- debug renderer has 'captures'? (ie. these renders apply to this viewport, eg. for skeleton render)
+- there's an argument for not allowing scene to update the lights if we're a forward renderer, because overflows can cause problems.
+  this would remove the weird DEFERRED_RENDERER checks i have in the scene loaders.
+- View/ [could] probably passes about ViewCuller or similar, or maybe that's part of Scene. we need something more abstract than Frustum
+
+readme.txt
+- there's a TODO block right at the top of the file :P
+- see "TODO: still!"
 
 vulkan
-x mipmapping!
 - what is going on with the duplication in the cube model :S
 - complete material abstration
   - any MAT_TODO
   - NORMAL_TEXTURE_ALREADY_X2BIASED
   - UpdateConstantBufferDataFromCache(), m_matSpecularColourShininess and other dynamic update things
-x move dx11 to using vulkan's matrix setup (separate view, proj, world) [changed my mind, this was worse :P]
-x move over to dx11's shader files and fix any errors
 - skinning
-  - this becomes interesting as it writes to the bone matrix buffer then submits
+  - this becomes interesting as it writes to the bone matrix buffer then submits (dynamic offsets?)
     when we have lots of instances... we upload the vb repeatedly?!
 	surely we instance it.
 	https://developer.samsung.com/game/renderpasses talks about making this a batchable process
-- stencil ref
-- lighting override? what is this for (deferred light sets?)
-- Device::SetGlobalLights() has all kinds of weird deferred bits in it
-x kill "#define HAS_TANGENTS", too weird [moved into common header, it'll do for now]
-x do we need to use macros to mask [[vk::]] from VS compiler
-x why does renderdoc complain about landscape textures (multi-layer) not having all mips transitioned?
-  TRANSITION_LAYERS_INDIVIDUALLY placeholder fix
-
-renderPass
-x PostProcessShader should use RenderPass accessors (and FillTextures() should go)
-x PostProcessShader should have a persistent pipeline
-x remove glm stuff from Vulkan.cpp
-x move things out of Attach() which shouldn't be there
-LATER
-- RenderPass formats (and mapping from RenderTargetFormat)
-- really everything which creates a pipeline should specify a render pass.
-  however, we should make this really easy to do (eg. expose a static)
 
 long term
-- any DEP_TODO
-- multi-pass
-  - deferred material implementation
-  - post processing (find a way to make it possible to insert post-process passes from *outside* the renderer)
-- mark api functions as legacy and deprecate
-- reflect shader vars to build headers?
-- /maybe/ reflect semantics to bind, it's a bit messy
 - don't hardcode the shader names
-x fix w2mesh loader
-- fix landscape
 - fix more of RenderAPI/Core/Debug/
 - wireframe: i think this probably means we need two of all pipelines
+  (this is kinda working now, but skybox clearing complicates it)
 - pooling of many things - ie. hash things, (eg. pipelines) and reuse them
-x vulkan debug markers
-x vulkan resource names
 - are we done with AssImpMaterialLoader patches? what doesn't load
 - ScenePass has buried itself inside RenderAPI
 - normalise tab/space usage
@@ -106,175 +78,75 @@ x vulkan resource names
 - move win32 portions out of 'main'
 - VulkanVertexLayout: "i think baseclass does this?"
 - dx11 terrain missing normal maps
-x vk missing mipmaps
 
 postprocess
-x find a name for Potato :P
-x probably move Potato::AddPostProcess() to Device method
-- consider shared_ptr<> usage
-- VulkanPipelineState::Get() could be const and mutable?
-x see VulkanPotato ctor 'isMain' usage
-x implement a PostProcess and hook it up
-  likely it's a VulkanAttachable with a Render()
-x GetMainVkRenderPass() is just moving the hack around ;) << idk what this referred to, but that has gone
-x VulkanRenderPass needs cleanup, just commented some stuff out
-continued
-x create platform neutral PostProcess and abstract out what we can
-x public m_renderPass in VulkanPostProcess is weird
-x remove VulkanPotato::GetMainVkRenderPass() altogether
-x rename VulkanPotato methods with comments
-x probably the list of m_attachables is redundant now,
-  we have a list of Potatos instead
-x remove m_renderPass->m_targetsSwapChain and refs to it [it's meaning changed, it's ok now]
-x same for VulkanPotato::GetMainVkRenderPass()
-x probably we can replace VulkanPotato::s_mainPotato with m_isMainPass
-x /maybe/ remove some members from RenderPassSetup and change to flag params?
-x remove VulkanRenderPass::m_inputPass and other mess
-x remove HACK_AddPostProcess()
-x remove 'temp' from Vulkan.h
-x remove m_tempRenderPass properly
-x remove Vulkan::GetCurrentRenderPass()
-also
-x PostProcess.h doesn't belong in Base/
-x move PostProcess::m_renderPass to accessor, probably it would be GetFirstRenderPass()
-x RenderPass shoudn't really have 'swapIndex' concept
-x Device::AttachRenderPass clunky
-then
-x deal with multiple inputs
-x actually test it with something non-trivial << it's not complete, but we do a fair bit with pass now
-and then
-x TODO: in VulkanPostProcessStack, fix for output reuse (and sampling?)
-x finish VulkanRenderPass for refOutput pass, this is going to double-free
-- sampling mode
-x BuiltPassData::UpdateUniformBuffers() impl << PassData::UpdateUniformBuffers has impl now, assumed fixed
-then
-x fix shutdown (weird reuse)
-x remove bloom3 hardcode and figure out how best to do this
-x move debugs to defines << Pass, PassChain and VulkanRenderPass seem clean, so i'm assuming fixed
-x restore code in VulkanRenderPass::FindOrCreateRenderPass() i #if'd out
-TODO:
 - use BlendMode in BlendModeSetup
-x TODO_MERGE_RENDER_TARGET_SWAP_CHAIN << not present, presumed fixed
-x reinstate RenderPass reuse and VulkanRenderPass::StaticDestroyVkRenderPasses()
-x VulkanPostProcessStack doesn't exclusively refer to PostProcessing any more
-  find a better name
-x probably remove CreateRenderPass from Device.h
-  it's only used internally now [canned: i have plans for this]
-x cleanup RenderPass.h
-x cleanup VulkanPostProcessStackItem
-x cleanup VulkanRenderPass
-x get rid of RegisterAttachable() etc
-x fix depth stencil mess!
-x fix detach issues
-x fix renderdoc mess ;)
-x remove printfs
-x remove TODO: in RenderPass::CreateRenderPass() about stencil buffers
 - assert if first ref to an output is a blend
-x postprocess ctor should be name rather than return value from Gather [canned: it's ok]
-x VulkanRenderPass::FindOrCreateRenderPass() singleOutput
 - ideally, debugs should come after post processing
-
-more
 - VulkanTexture.cpp/h: AdaptLum needs VK_IMAGE_USAGE_TRANSFER_SRC_BIT
 - ideally the tonemap debug would be deferred to be rendered in the debug layer
   you'd have something like a 'sprite' abstraction
 - i think i'm printing our errors 3 times now (2 would be fine, as assert is clipped)
-> why does VulkanTexture always have 3 Images, it's confusing (see this text in ReadMeVulkan.txt)
-x i reckon we can expand on GenericMaterialSetup::m_fragDefines mechanism so that things like common shader
-  defines (eg. DIFFUSE_TEXTURE etc) can be handled generically from GenericMaterial
-  and would then apply to all loaders (AssImp, PSK, W2Mesh)
+- why does VulkanTexture always have 3 Images, it's confusing (see this text in ReadMeVulkan.txt)
 - why is code in 'lastMessage' code in instance.cpp necessary to workaround double messages in new sdk
 - fix TRANSITION_LAYERS_INDIVIDUALLY properly
+
 w2mesh:
-x "TODO: yes, lifetime problems :P"
-x MAT_TODO: probably need to get GenericMaterialSetup::m_fragDefines out
-  this is problematic because material lookup is deferred
-  possibly we need to cache that data in the material? (doesn't sound good)
 - ProcessIMaterial() is missing several fragData inits
-- ProcessBitmapTexture() is mad; it writes out a dds then loads it
-  we should have a 'load from memory' method, though it would probably
-  need some hinting, as without a filename, you can't tell the extension (is dds)
 - #include "RenderAPI/Base/Texture/Texture.h" // MAT_TODO: remove me once x2bias resolve
 ? W2MeshMaterial.cpp: possibly one day TextureSetup would AddRef too, or use shared_ptr
 - there are a lot of leaks with w2meshloader under dx
-and then
-- Text.cpp DIFFUSE_TEXTURE setup is bad
-  can we move DebugUtil out? (see "DebugUtil uses inside RenderAPI")
-x we do path stripping in dx code, need same in shared code
-  (really, we should have one texture loader in a lib imo. then fix dds)
+
 texture loader
-x Image.cpp: support loading mips from dds, as we have them anyway
 - Image.cpp: flesh out loader into its own cross-platform library (ie. Loader/ outisde RenderAPI)
   - standalone dds loader, removing DirectXTex dependency
-  x stbi in common code
-  x tga loader is also currently in DirectXTex, stbi can do this
   - "TODO: do we need any custom code to force linear? what's going on with forceWICLoader?"
   - ShouldGenerateMips() is probably portable (not sure the ^2 requirement is necessary if we are careful)
   - ImageLoader should probably return Texture::Flags too. this is a problem because Abstractions/Image is supposedly independant
-
-
-
-
-
+- ideally this can load from memory too:
+  w2mesh ProcessBitmapTexture() is mad; it writes out a dds then loads it
+  we should have a 'load from memory' method, though it would probably
+  need some hinting, as without a filename, you can't tell the extension (is dds)
 
 landscape
 - WaterReflectionPixel: fix completely
-x WaterRefractionPixel: fix depth read
-x WaterRefractionPixel: fix water texture read
 - WaterVertex: clean up STRIPPED_DOWN and cbReflection refs
 - RenderPassSetup::m_clearDepthStencil, VulkanRenderPass.cpp: loadop/storeop
 - Pass.cpp: better comment about float3 usage throughout
 - Pass.cpp: better way of dealing with "refract-water" butchery
 - PostProcess.h: implement m_vertInputs[]
-x fix Bloom (broken by this change)
 - Device.h: remove VertexConstantBufferID_Reflection properly
 - LandscapeSceneObject.cpp: clean up all USE_WATER stuff
 - PostProcess doesn't really reflect what it is any more, we use it for the main pass, other views, debug yada
 - Water.cpp: restore any texture loads we are missing
-...
-x i think the camera has gone wrong on the reflectionScene [it's fine]
 - maybe we should have texture types, possibly right up to PostProces 'm_outputs'
   likely in RenderPassSetup::Output and Attachment (m_isPresent, m_isDepthStencil)
-- store ops in Pass.cpp at least
-- layout transition logic for depth stencil
-  - it should default to staying in write (so the transition logic is for 'to read')
-  - but tbh potentially we could not store it at all (StoreOp)
 - reorder Attach_SetCanBindAsInputFlags(), per comment
-- /should/ we hardcode 'depth' name in PostProcess.h, we don't always want to share
-- cleanup: RenderPass.h, Pass.cpp/h, PassChain.cpp/h, PostProcess.h
-...
-x do we need multiple depth buffers now? [no]
-x implement LineariseDepth (or CopyDepth)
-...
-x PassChain.cpp: remove render target format hardcode for linearDepth
-...
 - Pass.cpp: remove texture hardcode for "refract-water"
-...
 - dynamic offset support for materials for Water.cpp
-x why does water only work in one direction
-- generally water reflection looks bad, this could just be SRGB << SRGB has def helped, should still compare
-...
 - main pass should really be float for bloom to work (and )
   ^^ refract-fill-bg-copy, refractTarget need to be f32 as well, for bloom to work
-...
-- ReflectionView.cpp: "none of this is used"
-...
-x remove PassChain.cpp reflectionDepth check
 - the terrain texturing is actually different to orig code :S
-- cubes aren't culling properly
-
-
-command buffer updates
-x buffers should be being updated with vkCmdUpdateBuffer() 
-  not by cpu mapping them with Buffer::CopyNoWait()
-x note: vkCmdUpdateBuffer is only allowed outside of a render pass
-x applies to:
-  x Device::DebugRender() which calls Text::RenderAll()
-  x Device::SetGlobalLights()
-    gVulkan.m_lightingGlobalUniformChain.Update
-  x Device::SetCamera()
-    gVulkan.m_vertGlobalUniformChain.Update
-  x Vulkan::MatrixEndFrame()
+- Landscape::Render() "clunky" (re: test used to check for water being "IsClippingPass() == false") [not that bad tbh]
+- LandscapeSceneObject::Update() called manually!
+- landscape should really render to a larger buffer than screen and clip edges in back buffer copy
+  as the water causes reads off the edge
+- replication in Landscape and (IIRC) SimplePixel
+- Landscape/Terrain: generalise clipping and shader code
+- ReflectionView.cpp: fix "clunky copy" (of camera persp vars)
+- terrain: "clunky: clipping"
+- lighting on the landscape is wrong. this /changed/ after generating landscape normals, 
+  but was actually wrong (according to the sun position) before too
+- paint your own terrain: heightmap (maybe random), textures (if we're using blending)
+- consider adding optional AntiAlias to ReflectionView results (somehow)
+- fix skybox: isn't locked to camera
+- fix ReflectionBlur in ReflectionView
+	- better LoadFlags_ForceTransparent fix
+- clean all the gunk out of Landscape when i'm done
+- any TERRAIN_TODO:
+  - scale down target: temp render target & full screen pass
+  - none of the tweak stuff works (i assume!), 
+    plus we don't set clipPlane (used by reflection render?)
 
 refactor
 data/
@@ -283,39 +155,9 @@ data/
 RenderAPI/Base/
 - is Base/ConstantBuffer still used?
 - Material:
-  x somehow we've lost all ref to constant buffers in the Material class
-    despite them being present in the MaterialSetup
-    - VulkanMaterial::UniformBufferSlot:    this is all very vulkan specific
-    - DX11Material::ConstantBufferSlotData: still relies on ConstantBuffer
-    how does something external create/update constant buffers
-
-  x where is sampler? this was in MaterialSlot, it still exists in 
-    - DX11Material::MaterialSlotData    Texture, Sampler, materialSlotID, uvChannel
-    - VulkanMaterial::TextureSlot       Texture, Sampler
-      ^^ what decides uv channel?! it's still in MaterialTextureSetup.m_uvSource
-         it's then copied into TextureSlot.m_uvChannel (naming fail)
-      ok, so turns out Material doesn't need it, it just keeps track of it
-    x cool, but why are we storing it in DX11Material then :P
-      looks like it's redundant
-        on triss
-        #define DIFFUSE_TEXTURE_TEXCOORD Input.vTexCoord0
-        #define DETAIL_NORMAL_TEXTURE_1_TEXCOORD Input.vTexCoord0
-        #define NORMAL_TEXTURE_TEXCOORD Input.vTexCoord0
-        #define DETAIL_NORMAL_TEXTURE_2_TEXCOORD Input.vTexCoord0
-        there's only one texcoord in the input assembler too.
-        is this right?!
-  x Material::GetSceneRenderPass() works? if so, can move from .inl
   - MaterialSetup's forceTransparent?
-  x MaterialSlot looks like it's satisfied by MaterialSetup,
-    last thing was x2bias
   - Material includes from RenderAPI/ this is an abstraction fail
     should use c++11 enums tho (yay deps!)
-  x need a way to store defines in Material, actually, probably just in GenericMaterial. 
-    they exist in GenericMaterialSetup, so it's a case of transferring them somehow <<
-    we can't derive from Material (as the engine does this), so i think they 
-    do have to go in Material. this isn't the end of the world, uvchannel goes in there.
-    x how about Material::ShaderDefineVector m_fragDefines (and extend later)
-      and MaterialSetup::m_fragDefines
 - Pass: where is CRCTexture(). seems to be in Vulkan, we've got away with this because dx doesn't cache RenderPass
   looks like ds is legacy
 - Shader
@@ -340,66 +182,23 @@ Renderer/
 general
 - are there places where chunks of ReadMe.txts can essentially move into header comments
 - seems a bit of a mix of Setup structs being classes and structs, probably class is better
-x feels like we should have a generic texture loader
 - we have no concept of SRV/ImageView
 
 deferred
 func:
-x actually render deferred lights (tbh i'm not actually sure how the default lights are working)
-x see "also ideally a Material(?) would be aware what pass it is rendering in and use an appropriate variant." above (in ReadMeVulkan.txt)
-x probably fix WORLD_SPACE and stencil generally
-x DEFERRED_HACK in AssImpMeshLoader sets m_numOutputs
-x kill HACK_DEPTH_STENCIL_GENERAL and replace it with VK_IMAGE_LAYOUT_DEPTH_READ_ONLY_STENCIL_ATTACHMENT_OPTIMAL_KHR
-  likely this is going to need more complicated transition logic, though /possibly/ we can just switch read to be this
-  also obvs request the appropriate vk extension
-  x PassChain::GetTexture() sucks
-  x can't we pass the textures to the attach/render function somehow?
-  x Instance.cpp: HACK_DEPTH_STENCIL_GENERAL warning hide
-x Vulkan.h: DEFERRED_HACK: 64 lights write this
-x DeferredSceneRendererPostProcess.cpp: split lights up properly (sort by group)
-x DeferredSceneRendererPostProcess.cpp: decide SetDeferredLights() flow
-x render.cpp: SetDeferredLights() messed up: first param, dt advance, passing in mainScenePassChain seems poor
-x something has broken in the water pass, i think refraction
-- clear colour varies depending on USE_DEFERRED_RENDERER
-x why is landscape lighting broken just because deferred lights are on << fine now
-x remove vkCmdBindPipeline from SetVertexBuffers & test
-x Pass::UpdateUniformBuffer() TODO: hacked for water. fix properly
-x probably Pass's m_vertUniformData and m_vertShaderName should be refactored into array[num_ShaderType]
-x transparent objects still broken
-  x dx fixed
-  x vk still has weird depth based cutoff: unrelated to deferred
-- consider adding optional AntiAlias to ReflectionView results (somehow)
-- let View set 'global device coordinate viewport', then used for scaling
-  of the renderarea/viewport we set in VulkanRenderPass::Begin()
-x DeferredSceneRenderPostProcess::Render() doesn't restore lights 
-  properly when using scene lighting
-- there's an argument for not allowing scene to update the lights 
-  if we're a forward renderer, because overflows can cause problems.
-  this would remove the weird DEFERRED_RENDERER checks i have in the scene loaders.
 tidy:
 - rework TextureSetup bools into flags using public const, we can then (kinda) extend it in derived classes
-x scissor
-  x don't hardcode the default viewport, expose it ;P
-  x share the scissor code
 - remove DEFERRED_HACK from Pass.cpp (vb padding)
-x remove cbPerFrame from DeferredLightingPixel.hlsl
-x remove the commented blocks referencing g_projection, g_matWorldView from DeferredLightingPixel
-x how much is 'Pass::Flag_IsResult' actually used, same for both IsMains
 - see ReadMeVulkan: Expression: false - Shader uses descriptor slot 1.2 but descriptor not accessible from stage VK_SHADER_STAGE_FRAGMENT_BIT
-x consider moving code from PassChain::UpdateUniformBuffers() << this is fine
-x ForwardSceneRender<er>PostProcess.h contains ForwardSceneRenderPostProcess
 - DEFERRED_LIGHTING_DEBUG_POS_BUFFER should be more optional (and less dependant)
 - DepthStencilStateSetup is still awful
 - tbh VariantData and PipelineStateVariantStack::Data() are confusingly similar
 - consider PipelineStateVariant to own file outside Base/
-x DeferredLighting.hlsl: clean up cbEffect when we figure out how both WORLD_SPACE and non-WORLD_SPACE work
-  also is the cbuffer slot sensible?
 - Pass.cpp: mainScene-applyLightGlobal hack. we should be able to get this in through the PassSetup
   tbh, i think this should be off generally?!
 - fix REUSE_RENDER_PASS disbled case
 tangent:
 - VulkanPipeline.cpp: /possibly/ we can create the default setup in ctor, per dx11? would be nice
-x possibly expand SetPipelineStateVariant into a stack, likely much later
 - vk: reflection scene uses shrunk depth buffer (reflectionDepth-image is 1024x768 while reflectionScene-image is 512x384)
 - sky doesn't write position properly
   we have another validation case: vulkan assert is shader has unfulfilled outputs, but not if we give more than it needs
@@ -415,29 +214,15 @@ quirks
 - YAY_VULKAN is not a sensible define ;)
 - output exe to root, simplifies renderdoc usage
 - x86 build output dir is messy (does it even work?)
-- fix unit sphere in dx11device
-- fix UnitSphere in dx11 Device
-- fix ReflectionBlur in ReflectionView
-- better LoadFlags_ForceTransparent fix
 - VulkanMaterial should be renamed to VulkanDeviceMaterial?
   header/class mismatch
 - merge UniformBufferChain and VertexBuffer somehow
   it will be fiddly because VertexBuffer will generally only
   need one buffer
-- fix skybox: isn't locked to camera
-- clean all the gunk out of Landscape when i'm done
-x we should have a PipelineStateSetup
 - something about MaterialManager vs calling CreateMaterial directly
   - either we remove CreateMaterial() from public interface
   - or we remove MaterialManager from it
-x fix dx11: bloom is crazy
 - [todod] MaterialSetup ctor should take name to force you to set it?
-- any TERRAIN_TODO:
-  - scale down target: temp render target & full screen pass
-  x CPU_BLEND depends on CPU_TERRAIN
-  - none of the tweak stuff works (i assume!), 
-    plus we don't set clipPlane (used by reflection render?)
-x group all the copies into some buffer << not sure what this meant. definitely heavy tempCommandBuffer flushing is poor
 
 patterns
 - pluralise: std::vector<foo> foos;
