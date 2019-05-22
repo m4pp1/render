@@ -6,13 +6,16 @@
     //
 
     #define DescriptorSet_Global    0
-    #define DescriptorSet_Material  1
-    #define DescriptorSet_Lighting  2
+    #define DescriptorSet_Skinning  1
+    #define DescriptorSet_Material  2
+    #define DescriptorSet_Lighting  3
 
     // DescriptorSet_Global bindings
     #define GlobalDescriptorSetBinding_VertGlobalUniforms   0
     #define GlobalDescriptorSetBinding_ObjectMatrixUniforms 1
-    #define GlobalDescriptorSetBinding_SkinningUniforms     2
+
+    // DescriptorSet_Skinning bindings
+    #define SkinningDescriptorSetBindings_BoneMatrices      0
 
     // DescriptorSet_Material bindings
     #define MaxMaterialUniformBuffers_Vert 6

@@ -690,6 +690,9 @@
     <ClCompile Include="src\Renderer\Scene\Resources\Resources.cpp">
       <Filter>src\Renderer\Scene\Resources</Filter>
     </ClCompile>
+    <ClCompile Include="src\RenderAPI\Vulkan\VulkanDeviceBoneMatrices.cpp">
+      <Filter>src\RenderAPI\Vulkan</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="src\contrib\assimp\include\ai_assert.h">
@@ -1396,6 +1399,15 @@
     </ClInclude>
     <ClInclude Include="src\Renderer\Scene\Resources\Resources.h">
       <Filter>src\Renderer\Scene\Resources</Filter>
+    </ClInclude>
+    <ClInclude Include="src\RenderAPI\Base\Buffer\BoneMatrices.h">
+      <Filter>src\RenderAPI\Base\Buffer</Filter>
+    </ClInclude>
+    <ClInclude Include="src\RenderAPI\Vulkan\Derived\VulkanBoneMatrices.h">
+      <Filter>src\RenderAPI\Vulkan\Derived</Filter>
+    </ClInclude>
+    <ClInclude Include="src\RenderAPI\DX11\Buffer\DX11BoneMatrices.h">
+      <Filter>src\RenderAPI\DX11\Buffer</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>

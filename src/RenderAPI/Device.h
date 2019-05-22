@@ -44,6 +44,7 @@ class PostProcess;
 struct RenderPassSetup;
 class RenderPass;
 enum SceneRenderPass;
+class BoneMatrices;
 
 struct ObjectRenderData
 {
@@ -133,6 +134,7 @@ public:
     VertexBuffer* CreateVertexBuffer(const ResourceName& debugName, const void* data, const UINT structSize, const UINT num, VertexLayout* layout, const bool isDynamic);
     IndexBuffer* CreateIndexBuffer(const ResourceName& debugName, const void* data, const UINT num);
     ConstantBuffer* CreateConstantBuffer(const ResourceName& debugName, const void* data, const UINT num, const bool isDynamic);
+    BoneMatrices* CreateBoneMatrices(const ResourceName& debugName, const size_t num);
 
     template<typename T>
     class ConstantBufferMapHelper
@@ -177,6 +179,9 @@ public:
     void* Map(Material* material, ShaderType shaderType, const size_t id);
     void Unmap(Material* material, ShaderType shaderType, const size_t id);
 
+    DirectX::XMMATRIX* Map(BoneMatrices* matrices);
+    void Unmap(BoneMatrices* matrices);
+
     Texture* CreateStagingTextureToRead(Texture* srcTexture); // to read from an existing texture, use this, then CopyTexture from original to this, then Map() for read
     void* Map(Texture* texture, UINT lod, bool read, bool write, UINT* rowPitch = NULL, UINT* depthPitch = NULL);
     void Unmap(Texture* texture, UINT lod);
@@ -217,7 +222,6 @@ public:
     // vulkan fudge
     void TransitionTextureLayout(Texture* texture, TextureLayout oldLayout, TextureLayout newLayout);
 
-    void SetBoneMatrices(const DirectX::XMMATRIX* boneMatrix, const size_t numBoneMatrix); // TODO: hopefully placeholder and we can have these persist
     void SetObjectRenderData(const ObjectRenderData& renderData); 
 
     // if your shader uses depthStencil as a texture source (ie. a 'ShaderResource'), you need to set readOnlyDepthStencil or dx will NULL the input texture
@@ -246,7 +250,7 @@ public:
     void SetShaderResources(ShaderType shaderType, struct ID3D11ShaderResourceView* const* srvs, struct ID3D11SamplerState* const* samplers, const UINT num); // only needed for internal dx11 use
 #endif
 
-    void SetMaterial(Material* material);
+    void SetMaterial(Material* material, BoneMatrices* boneMatrices = nullptr);
 
     /*LEGACY:*/ void PushBlendState(BlendState* state);
     /*LEGACY:*/ void PopBlendState();

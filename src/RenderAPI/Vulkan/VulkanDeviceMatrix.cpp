@@ -131,18 +131,3 @@ DirectX::XMMATRIX Device::BuildWorldViewProjectionMatrix(const DirectX::XMMATRIX
 
     return *((DirectX::XMMATRIX*)&data.modelViewProj);
 }
-
-void Device::SetBoneMatrices(const DirectX::XMMATRIX* boneMatrix, const size_t numBoneMatrix)
-{
-    gVulkan.m_lastSetBoneIndex = gVulkan.m_nextBoneAllocIndex;
-
-    assert(gVulkan.m_nextBoneAllocIndex + numBoneMatrix <= Vulkan::MaxBoneMatrices);
-    memcpy(&gVulkan.m_mappedBoneMatrix[gVulkan.m_lastSetBoneIndex], boneMatrix, numBoneMatrix * sizeof(DirectX::XMMATRIX));
-
-    const size_t alignmentBytes = gVulkan.m_logicalDevice.GetUniformBufferAlignment();
-    const size_t matrixSize = sizeof(DirectX::XMMATRIX); // 64
-    const size_t matrixSlotsAligment = alignmentBytes / matrixSize; // 4
-    size_t numAlloc = ((numBoneMatrix + matrixSlotsAligment - 1) / matrixSlotsAligment) * matrixSlotsAligment;
-
-    gVulkan.m_nextBoneAllocIndex += (unsigned int)numAlloc;
-}

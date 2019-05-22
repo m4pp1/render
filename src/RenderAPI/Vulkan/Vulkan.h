@@ -115,6 +115,8 @@ struct Vulkan
 
     VkPipelineLayout m_globalPipelineLayout;
 
+    static const int MaxSkinnedObjects = 256;
+
     static const int MaxMaterials = 256;
 
     static const int MaxMaterialUniformBuffers_Vert = 6;
@@ -167,6 +169,7 @@ struct Vulkan
     enum DescriptorSets
     {
         DescriptorSet_Global,
+        DescriptorSet_Skinning,
         DescriptorSet_Material,
         DescriptorSet_Lighting,
 
@@ -174,15 +177,19 @@ struct Vulkan
     };
     DescriptorSetLayout m_descriptorSetLayout[num_DescriptorSet];
     DescriptorPool m_descriptorPool[num_DescriptorSet];
-    DescriptorSetChain m_globalDescriptorSetChain, m_lightingDescriptorSetChain;
+    DescriptorSetChain m_globalDescriptorSetChain, m_skinningNullDescriptorSetChain, m_lightingDescriptorSetChain;
 
     enum GlobalDescriptorSetBindings
     {
         GlobalDescriptorSetBinding_VertGlobalUniforms, // view & proj
         GlobalDescriptorSetBinding_ObjectMatrixUniforms,
-        GlobalDescriptorSetBinding_SkinningUniforms,
 
         num_GlobalDescriptorSetBinding
+    };
+
+    enum SkinningDescriptorSetBindings
+    {
+        SkinningDescriptorSetBindings_BoneMatrices,
     };
 
     enum MaterialDescriptorSetBindings
@@ -203,14 +210,12 @@ struct Vulkan
 
     static const size_t MaxViews = 4;
     TypedUniformBufferChain<PerViewConstantBuffer, MaxViews> m_vertGlobalUniformChain;
+    TypedUniformBufferChain<DirectX::XMMATRIX, MaxViews> m_skinningNullUniformChain;
     TypedUniformBufferChain<DeviceMultiLightData, MaxViews> m_lightingGlobalUniformChain; // needs MaxViews*64 if VULKAN_USE_SINGLE_LIGHT_PUSH_CONSTANTS disabled
     UniformBufferChain m_objectMatrixUniformChain;
-    UniformBufferChain m_skinningMatrixUniformChain; // memory is hazy, but the main benefit of UBC vs TUBC is that the count is kept out of the header
 
     unsigned int m_nextObjectIndex;
     PerObjectData* m_mappedObjectData;
-    unsigned int m_lastSetBoneIndex, m_nextBoneAllocIndex;
-    DirectX::XMMATRIX* m_mappedBoneMatrix;
 
     // per frame status
     int m_acquiredImageIndex;

@@ -6,6 +6,7 @@
 #include "RenderAPI/DX11/Buffer/DX11VertexBuffer.h"
 #include "RenderAPI/DX11/Buffer/DX11IndexBuffer.h"
 #include "RenderAPI/DX11/Buffer/DX11ConstantBuffer.h"
+#include "RenderAPI/DX11/Buffer/DX11BoneMatrices.h"
 #include "RenderAPI/DX11/Texture/DX11Texture.h"
 #include "RenderAPI/DX11/Texture/DX11RenderTargetTexture.h"
 #include "RenderAPI/DX11/Texture/DX11DepthStencilTexture.h"
@@ -1049,6 +1050,11 @@ ConstantBuffer* Device::CreateConstantBuffer(const ResourceName& debugName, cons
     return DX11ConstantBuffer::Create(m_device, debugName, data, num, isDynamic);
 }
 
+BoneMatrices* Device::CreateBoneMatrices(const ResourceName& debugName, const size_t num)
+{
+    return DX11BoneMatrices::Create(m_device, debugName, num);
+}
+
 ShaderCode* Device::Compile(const ShaderCodeSetup& setup, LightingConfig* overrideLightingConfig, bool assertOnError)
 {
     LightingConfig& lightingConfig = overrideLightingConfig ? *overrideLightingConfig : m_lightingConfig;
@@ -1163,6 +1169,18 @@ void Device::Unmap(ConstantBuffer* constantBuffer)
     UnmapGenericBuffer(deviceBuffer);
 }
 
+DirectX::XMMATRIX* Device::Map(BoneMatrices* matrices)
+{
+    DX11BoneMatrices* deviceBuffer = (DX11BoneMatrices*)matrices;
+    return (DirectX::XMMATRIX*)MapGenericBuffer(deviceBuffer);
+}
+
+void Device::Unmap(BoneMatrices* matrices)
+{
+    DX11BoneMatrices* deviceBuffer = (DX11BoneMatrices*)matrices;
+    UnmapGenericBuffer(deviceBuffer);
+}
+    
 void* Device::Map(Material* material, ShaderType shaderType, const size_t id)
 {
     DX11Material* deviceMaterial = (DX11Material*)material;
@@ -1556,15 +1574,6 @@ void Device::BuildPerObjectVertexConstantBuffer(PerObjectVertexConstantBuffer* c
             camera->GetProjMatrix());
 }
 
-void Device::SetBoneMatrices(const DirectX::XMMATRIX* boneMatrix, const size_t numBoneMatrix)
-{
-    DirectX::XMMATRIX* data = (DirectX::XMMATRIX*)Map(m_boneMatrixConstantBuffer);
-    memcpy(data, boneMatrix, sizeof(DirectX::XMMATRIX) * numBoneMatrix);
-    Unmap(m_boneMatrixConstantBuffer);
-
-    SetVertexConstantBuffer(VertexConstantBufferID_PerObjectBones, m_boneMatrixConstantBuffer);
-}
-
 void Device::TransitionTextureLayout(Texture* texture, TextureLayout oldLayout, TextureLayout newLayout)
 {
     // dx doesn't require layouts
@@ -1640,12 +1649,19 @@ void Device::SetShaderResources(ShaderType shaderType, ID3D11ShaderResourceView*
     }
 }
 
-void Device::SetMaterial(Material* material)
+void Device::SetMaterial(Material* material, BoneMatrices* boneMatrices)
 {
     DX11Material* deviceMaterial = (DX11Material*)material;
     assert(deviceMaterial);
 
     deviceMaterial->Set(this);
+
+    if (boneMatrices)
+    {
+        DX11BoneMatrices* deviceBoneMatrices = (DX11BoneMatrices*)boneMatrices;
+
+        m_immediateContext->VSSetConstantBuffers(VertexConstantBufferID_PerObjectBones, 1, &deviceBoneMatrices->m_d3dBuffer);
+    }
 }
 
 void Device::PushBlendState(BlendState* state)

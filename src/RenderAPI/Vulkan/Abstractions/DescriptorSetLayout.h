@@ -4,6 +4,7 @@
 #pragma once
 #include "stdafx.h"
 #include "VulkanCommon.h"
+#include "LogicalDevice.h"
 
 struct DescriptorSetLayout
 {
@@ -34,14 +35,16 @@ struct DescriptorSetLayout
 		}
 	};
 
-	void Init(VkDevice vkLogicalDevice, const Bindings& bindings)
+	void Init(LogicalDevice* logicalDevice, const Bindings& bindings, const char* name)
 	{
 		VkDescriptorSetLayoutCreateInfo layoutInfo = {};
 		layoutInfo.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_LAYOUT_CREATE_INFO;
 		layoutInfo.bindingCount = static_cast<uint32_t>(bindings.m_bindings.size());
 		layoutInfo.pBindings = bindings.m_bindings.data();
 
-		VK_CHECK(vkCreateDescriptorSetLayout(vkLogicalDevice, &layoutInfo, nullptr, &m_vkDescriptorSetLayout));
+		VK_CHECK(vkCreateDescriptorSetLayout(logicalDevice->GetDevice(), &layoutInfo, nullptr, &m_vkDescriptorSetLayout));
+
+        logicalDevice->SetObjectName(VK_DEBUG_REPORT_OBJECT_TYPE_DESCRIPTOR_SET_LAYOUT_EXT, (uint64_t)m_vkDescriptorSetLayout, name);
 	}
 
 	void Done(VkDevice vkLogicalDevice)

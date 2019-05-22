@@ -26,8 +26,8 @@ void Device::Unmap(Material* material, ShaderType shaderType, const size_t id)
 }
 
 // set pipeline before material
-void Device::SetMaterial(Material* material)
+void Device::SetMaterial(Material* material, BoneMatrices* boneMatrices)
 {
     VulkanMaterial* deviceMaterial = (VulkanMaterial*)material;
-    deviceMaterial->Bind();
+    deviceMaterial->Bind(boneMatrices);
 }

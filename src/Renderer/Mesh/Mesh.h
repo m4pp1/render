@@ -16,6 +16,7 @@ class AnimationSet;
 class PipelineState;
 struct MeshDebugData;
 struct ObjectRenderData;
+class BoneMatrices;
 
 class Mesh : public AlignedClass
 {
@@ -32,7 +33,7 @@ public:
     ~Mesh();
 
     void DebugUpdate(float dt); // TODO: temp - remove me
-    void Render(Device* device, const ObjectRenderData& objectRenderData);
+    void Render(Device* device, const ObjectRenderData& objectRenderData, BoneMatrices* boneMatrices);
 
     static void RebuildAllShaders(Device* device);
 

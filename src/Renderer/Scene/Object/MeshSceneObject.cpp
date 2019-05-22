@@ -46,6 +46,8 @@ void MeshSceneObject::Update(Scene* scene, float dt)
 
 void MeshSceneObject::Render(Device* device, const ObjectRenderData& objectRenderData, const SceneRenderPass sceneRenderPass) const
 {
+    BoneMatrices* boneMatrices = nullptr;
+
     assert((1 << sceneRenderPass) == m_sceneRenderPassMask);
 
     if (m_meshAnimator)
@@ -53,8 +55,8 @@ void MeshSceneObject::Render(Device* device, const ObjectRenderData& objectRende
         if (MeshSceneObjectDebug_RenderSkeleton)
             m_meshAnimator->DebugRender(device, GetWorldMatrix());
 
-        m_meshAnimator->PreRender(device);
+        boneMatrices = m_meshAnimator->GetBoneMatrices();
     }
 
-    m_mesh->Render(device, objectRenderData);
+    m_mesh->Render(device, objectRenderData, boneMatrices);
 }

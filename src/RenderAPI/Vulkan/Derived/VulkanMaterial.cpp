@@ -4,6 +4,7 @@
 #include "RenderAPI/Vulkan/Derived/VulkanTextureSampler.h"
 #include "RenderAPI/Vulkan/Derived/VulkanShaderCode.h"
 #include "RenderAPI/Vulkan/Derived/VulkanPipeline.h"
+#include "RenderAPI/Vulkan/Derived/VulkanBoneMatrices.h"
 #include "RenderAPI/Vulkan/Abstractions/LogicalDevice.h"
 #include "RenderAPI/Vulkan/Abstractions/CommandBuffer.h"
 #include "RenderAPI/Vulkan/Abstractions/DescriptorSetChain.h"
@@ -230,8 +231,9 @@ struct BindValidator
 };
 #endif
 
-void VulkanMaterial::Bind()
+void VulkanMaterial::Bind(BoneMatrices* boneMatrices)
 {
+    VulkanBoneMatrices* deviceBoneMatrices = static_cast<VulkanBoneMatrices*>(boneMatrices);
     int swapIndex = gVulkan.m_acquiredImageIndex;
 
     // check if everything has been set
@@ -242,11 +244,15 @@ void VulkanMaterial::Bind()
     // upload dirty data to the *copy* command buffer (which will be run before the *curr* command buffer)
     UploadIfDirty(&gVulkan.m_logicalDevice, swapIndex, gVulkan.m_copyCommandBuffer);
 
+    if (deviceBoneMatrices)
+        deviceBoneMatrices->Bind();
+
     // descriptorSets[]
     const DescriptorSetChain* chains[Vulkan::num_DescriptorSet];
     memset(chains, 0, sizeof(chains));
 
     chains[Vulkan::DescriptorSet_Global] = &gVulkan.m_globalDescriptorSetChain;
+    chains[Vulkan::DescriptorSet_Skinning] = deviceBoneMatrices ? &deviceBoneMatrices->GetDescriptorSetChain() : &gVulkan.m_skinningNullDescriptorSetChain;
     chains[Vulkan::DescriptorSet_Material] = &m_descriptorSet;
     chains[Vulkan::DescriptorSet_Lighting] = &gVulkan.m_lightingDescriptorSetChain;
 
@@ -264,7 +270,6 @@ void VulkanMaterial::Bind()
     // dynamicOffsets[]
     std::vector<uint32_t> dynamicOffsets;
     dynamicOffsets.push_back((uint32_t)gVulkan.m_vertGlobalUniformChain.GetOffset());
-    dynamicOffsets.push_back((uint32_t)gVulkan.m_lastSetBoneIndex * sizeof(DirectX::XMMATRIX));
     dynamicOffsets.push_back((uint32_t)gVulkan.m_lightingGlobalUniformChain.GetOffset());
 
     // bind
