@@ -342,21 +342,6 @@ void Vulkan::InitDescriptorSets()
     }
 
     // DescriptorSet_Skinning is mostly handled by VulkanBoneMatrices.h
-    // but we create a default uniform chain, for non-skinned objects
-    {
-        DescriptorSets descriptorSetIndex = DescriptorSet_Skinning;
-        DescriptorSetChain& descriptorSetChain = m_skinningNullDescriptorSetChain;
-
-        descriptorSetChain.Init(vkLogicalDevice, m_descriptorSetLayout[descriptorSetIndex].Get(), m_descriptorPool[descriptorSetIndex].Get(), numSwapImages);
-
-        for (size_t i = 0; i < numSwapImages; i++)
-        {
-            DescriptorSetChain::DescriptorWrites descriptorWrites(descriptorSetChain.m_descriptorSets[i]);
-            m_skinningNullUniformChain.AddDescriptorWrite(descriptorWrites, SkinningDescriptorSetBindings_BoneMatrices, i);
-
-            descriptorSetChain.Write(vkLogicalDevice, descriptorWrites);
-        }
-    }
 }
 
 void Vulkan::DoneDescriptorSets()

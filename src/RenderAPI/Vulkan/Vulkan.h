@@ -179,7 +179,7 @@ struct Vulkan
     };
     DescriptorSetLayout m_descriptorSetLayout[num_DescriptorSet];
     DescriptorPool m_descriptorPool[num_DescriptorSet];
-    DescriptorSetChain m_globalDescriptorSetChain, m_skinningNullDescriptorSetChain, m_lightingDescriptorSetChain;
+    DescriptorSetChain m_globalDescriptorSetChain, m_lightingDescriptorSetChain;
 
     enum GlobalDescriptorSetBindings
     {
