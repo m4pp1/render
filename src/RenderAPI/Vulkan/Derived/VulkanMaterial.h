@@ -9,7 +9,6 @@
 class LogicalDevice;
 struct DescriptorSetChain;
 class VulkanTextureSampler;
-class BoneMatrices;
 
 class VulkanMaterial : public Material
 {
@@ -22,7 +21,7 @@ public:
     void* Map(LogicalDevice* logicalDevice, const ShaderType shaderType, const size_t id);
     void Unmap(LogicalDevice* logicalDevice, const ShaderType shaderType, const size_t id);
 
-    void Bind(BoneMatrices* boneMatrices);
+    void Bind();
 
 private:
     void WriteTexture(const MaterialSlot& slot, size_t swapIndex, int bindingIndex, DescriptorSetChain::DescriptorWrites& descriptorWrites);

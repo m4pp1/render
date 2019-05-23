@@ -169,9 +169,11 @@ struct Vulkan
     enum DescriptorSets
     {
         DescriptorSet_Global,
-        DescriptorSet_Skinning,
         DescriptorSet_Material,
         DescriptorSet_Lighting,
+        num_DefaultDescriptorSet,
+
+        DescriptorSet_Skinning = num_DefaultDescriptorSet,
 
         num_DescriptorSet
     };

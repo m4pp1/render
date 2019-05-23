@@ -118,10 +118,13 @@ void Mesh::Render(Device* device, const ObjectRenderData& objectRenderData, Bone
     
     device->SetPipelineState(m_pipelineState);
 
+    if (boneMatrices)
+        device->SetBoneMatrices(boneMatrices);
+
     device->SetVertexBuffer(m_vertexBuffer);
     device->SetIndexBuffer(m_indexBuffer);
 
-    device->SetMaterial(m_material, boneMatrices);
+    device->SetMaterial(m_material);
 
     device->DrawIndexed(m_numIndices, 0, 0);
 

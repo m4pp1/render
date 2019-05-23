@@ -1,3 +1,4 @@
+#pragma once
 #include "stdafx.h"
 #include "RenderAPI/Vulkan/Vulkan.h"
 #include "RenderAPI/Base/Shader/ShaderCodeSetup.h"

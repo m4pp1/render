@@ -6,9 +6,9 @@
     //
 
     #define DescriptorSet_Global    0
-    #define DescriptorSet_Skinning  1
-    #define DescriptorSet_Material  2
-    #define DescriptorSet_Lighting  3
+    #define DescriptorSet_Material  1
+    #define DescriptorSet_Lighting  2
+    #define DescriptorSet_Skinning  3
 
     // DescriptorSet_Global bindings
     #define GlobalDescriptorSetBinding_VertGlobalUniforms   0

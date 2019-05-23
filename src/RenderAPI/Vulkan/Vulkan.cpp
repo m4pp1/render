@@ -379,9 +379,9 @@ void Vulkan::InitGlobalPipelineLayout()
     std::array<VkDescriptorSetLayout, num_DescriptorSet> setLayouts =
     {
         m_descriptorSetLayout[DescriptorSet_Global].Get(),
-        m_descriptorSetLayout[DescriptorSet_Skinning].Get(),
         m_descriptorSetLayout[DescriptorSet_Material].Get(),
         m_descriptorSetLayout[DescriptorSet_Lighting].Get(),
+        m_descriptorSetLayout[DescriptorSet_Skinning].Get(),
     };
     for (int i = 0; i < num_DescriptorSet; ++i)
         assert(setLayouts[i]);

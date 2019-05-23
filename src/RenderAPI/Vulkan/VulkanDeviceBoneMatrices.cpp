@@ -17,3 +17,8 @@ void Device::Unmap(BoneMatrices* matrices)
 {
     static_cast<VulkanBoneMatrices*>(matrices)->Unmap();
 }
+
+void Device::SetBoneMatrices(BoneMatrices* matrices)
+{
+    static_cast<VulkanBoneMatrices*>(matrices)->Bind();
+}

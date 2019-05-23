@@ -223,6 +223,9 @@
     <Filter Include="src\Renderer\Scene\Resources">
       <UniqueIdentifier>{fac3736e-be96-41bc-9667-ba3925187c91}</UniqueIdentifier>
     </Filter>
+    <Filter Include="src\RenderAPI\Vulkan\Util">
+      <UniqueIdentifier>{ffa1cdbf-b31b-420a-9e9a-284cf82662f2}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <Text Include="src\contrib\assimp\readme.txt">
@@ -1408,6 +1411,9 @@
     </ClInclude>
     <ClInclude Include="src\RenderAPI\DX11\Buffer\DX11BoneMatrices.h">
       <Filter>src\RenderAPI\DX11\Buffer</Filter>
+    </ClInclude>
+    <ClInclude Include="src\RenderAPI\Vulkan\Util\VulkanBindValidator.h">
+      <Filter>src\RenderAPI\Vulkan\Util</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>

@@ -233,6 +233,8 @@ public:
     void PopPipelineStateVariant();
     void SetPipelineState(PipelineState* pipelineState); // ensure you set pipeline *before* VertexBuffer
 
+    void SetBoneMatrices(BoneMatrices* boneMatrices);
+
     void SetVertexBuffer(VertexBuffer* vertexBuffer);
     void SetIndexBuffer(IndexBuffer* indexBuffer);
 
@@ -250,7 +252,7 @@ public:
     void SetShaderResources(ShaderType shaderType, struct ID3D11ShaderResourceView* const* srvs, struct ID3D11SamplerState* const* samplers, const UINT num); // only needed for internal dx11 use
 #endif
 
-    void SetMaterial(Material* material, BoneMatrices* boneMatrices = nullptr);
+    void SetMaterial(Material* material);
 
     /*LEGACY:*/ void PushBlendState(BlendState* state);
     /*LEGACY:*/ void PopBlendState();

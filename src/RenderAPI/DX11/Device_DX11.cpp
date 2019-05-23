@@ -1649,19 +1649,19 @@ void Device::SetShaderResources(ShaderType shaderType, ID3D11ShaderResourceView*
     }
 }
 
-void Device::SetMaterial(Material* material, BoneMatrices* boneMatrices)
+void Device::SetBoneMatrices(BoneMatrices* boneMatrices)
+{
+    DX11BoneMatrices* deviceBoneMatrices = (DX11BoneMatrices*)boneMatrices;
+
+    m_immediateContext->VSSetConstantBuffers(VertexConstantBufferID_PerObjectBones, 1, &deviceBoneMatrices->m_d3dBuffer);
+}
+
+void Device::SetMaterial(Material* material)
 {
     DX11Material* deviceMaterial = (DX11Material*)material;
     assert(deviceMaterial);
 
     deviceMaterial->Set(this);
-
-    if (boneMatrices)
-    {
-        DX11BoneMatrices* deviceBoneMatrices = (DX11BoneMatrices*)boneMatrices;
-
-        m_immediateContext->VSSetConstantBuffers(VertexConstantBufferID_PerObjectBones, 1, &deviceBoneMatrices->m_d3dBuffer);
-    }
 }
 
 void Device::PushBlendState(BlendState* state)

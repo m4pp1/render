@@ -2,6 +2,7 @@
 #include "stdafx.h"
 #include "RenderAPI/Vulkan/Vulkan.h"
 #include "RenderAPI/Vulkan/Abstractions/UniformBufferChain.h"
+#include "RenderAPI/Vulkan/Util/VulkanBindValidator.h"
 #include "RenderAPI/Core/DebugUtil/ResourceName.h"
 #include "RenderAPI/Base/Buffer/BoneMatrices.h"
 
@@ -56,7 +57,34 @@ public:
 
     void Bind()
     {
-        UploadIfDirty(&gVulkan.m_logicalDevice, gVulkan.m_acquiredImageIndex, gVulkan.m_copyCommandBuffer);
+        int swapIndex = gVulkan.m_acquiredImageIndex;
+
+        UploadIfDirty(&gVulkan.m_logicalDevice, swapIndex, gVulkan.m_copyCommandBuffer);
+
+        // descriptorSets[]
+        const size_t numChains = 1;
+        const DescriptorSetChain* chains[1];
+        chains[0] = &m_descriptorSet;
+
+        #ifdef VK_VALIDATE_BINDINGS
+        BindValidator validator(gVulkan.m_currPipeline);
+        validator.ValidateDescriptorSets("bones", chains, numChains, Vulkan::DescriptorSet_Skinning);
+        #endif
+
+        VkDescriptorSet descriptorSets[numChains];
+        for (int i = 0; i < numChains; ++i)
+            descriptorSets[i] = chains[i]->m_descriptorSets[swapIndex];
+
+        // dynamicOffsets[]
+        std::vector<uint32_t> dynamicOffsets;
+
+        // bind
+        gVulkan.m_currCommandBuffer->BindDescriptorSets(
+            gVulkan.m_globalPipelineLayout, // descriptor sets can be used with any pipeline with a compatible layout
+            Vulkan::DescriptorSet_Skinning, // first set index
+            numChains,
+            descriptorSets,
+            dynamicOffsets);
     }
 
     void UploadIfDirty(LogicalDevice* logicalDevice, const int swapIndex, CommandBuffer* commandBuffer)

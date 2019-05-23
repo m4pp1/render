@@ -5,6 +5,7 @@
 #include "RenderAPI/Vulkan/Derived/VulkanShaderCode.h"
 #include "RenderAPI/Vulkan/Derived/VulkanPipeline.h"
 #include "RenderAPI/Vulkan/Derived/VulkanBoneMatrices.h"
+#include "RenderAPI/Vulkan/Util/VulkanBindValidator.h"
 #include "RenderAPI/Vulkan/Abstractions/LogicalDevice.h"
 #include "RenderAPI/Vulkan/Abstractions/CommandBuffer.h"
 #include "RenderAPI/Vulkan/Abstractions/DescriptorSetChain.h"
@@ -12,11 +13,6 @@
 #include "RenderAPI/Base/Material/MaterialSlot.h"
 #include "RenderAPI/Core/Manager/TextureManager.h"
 #include "RenderAPI/Device.h"
-
-#if defined(VK_REFLECTION) && defined(VK_DESCRIPTOR_SET_DEBUG_INFO)
-    // preferable to default vulkan error messages
-    #define VK_VALIDATE_BINDINGS
-#endif
 
 VulkanMaterial::VulkanMaterial(const MaterialSetup& materialSetup, const MaterialSlots& materialSlots)
     : Material(materialSetup, materialSlots)
@@ -138,102 +134,8 @@ void VulkanMaterial::Unmap(LogicalDevice* logicalDevice, const ShaderType shader
         dirty = true;
 }
 
-#ifdef VK_VALIDATE_BINDINGS
-struct BindValidator
+void VulkanMaterial::Bind()
 {
-    BindValidator(const VulkanPipelineStateVariantData* currPipeline)
-    {
-        for (int shaderType = 0; shaderType < num_ShaderType; ++shaderType)
-            AddPipelineBindings((ShaderType)shaderType, currPipeline->m_code[shaderType].get());
-    }
-
-    void AddPipelineBindings(const ShaderType shaderType, const ShaderCode* shaderCode)
-    {
-        std::vector<SpvReflectDescriptorBinding*> reflectedBindings;
-        (static_cast<const VulkanShaderCode*>(shaderCode))->GatherBindings(reflectedBindings);
-
-        for (auto reflectedBinding : reflectedBindings)
-        {
-            Binding binding(shaderType, reflectedBinding);
-            m_allBindings.push_back(binding);
-        }
-    }
-
-    void ValidateDescriptorSets(const char* materialName, const DescriptorSetChain** chains, size_t numChains)
-    {
-        //if (!strcmp(materialName, "body_01_wa__triss.w2mesh#3"))
-        //    materialName = materialName;
-
-        for (Binding& binding : m_allBindings)
-        {
-            bool found = false;
-
-            for (uint32_t set = 0; set < numChains; ++set)
-            {
-                const DescriptorSetChain* chain = chains[set];
-
-                for (const DescriptorSetChain::DebugInfo& write : chain->m_debugInfo)
-                {
-                    if (binding.m_set == set &&
-                        binding.m_binding == write.m_binding)
-                    {
-                        switch (write.m_type)
-                        {
-                        case VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER:
-                        case VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER_DYNAMIC:
-                            assert(binding.m_type == VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER);
-                            break;
-                        case VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER:
-                            assert(binding.m_type == VK_DESCRIPTOR_TYPE_SAMPLED_IMAGE || binding.m_type == VK_DESCRIPTOR_TYPE_SAMPLER);
-                            break;
-                        default:
-                            assert(0);
-                        }
-
-                        found = true;
-                        break;
-                    }
-                }
-            }
-
-            assertm(found, "material:%s %s set:%d binding:%d name:%s/%s type:%d did not have descriptor write",
-                materialName,
-                binding.m_shaderType == ShaderType_Vert ? "VERT" : "FRAG",
-                binding.m_set,
-                binding.m_binding,
-                binding.m_typeName,
-                binding.m_name,
-                binding.m_type);
-        }
-    }
-
-    struct Binding
-    {
-        Binding(const ShaderType shaderType, const SpvReflectDescriptorBinding* reflectedBinding)
-            : m_shaderType(shaderType)
-        {
-            m_name = reflectedBinding->name;
-            m_typeName = reflectedBinding->type_description->type_name;
-            m_type = (VkDescriptorType)reflectedBinding->descriptor_type;
-            m_set = reflectedBinding->set;
-            m_binding = reflectedBinding->binding;
-        }
-
-        ShaderType          m_shaderType;
-        const char*         m_name;
-        const char*         m_typeName;
-        VkDescriptorType    m_type;
-        uint32_t            m_set;
-        uint32_t            m_binding;
-    };
-
-    std::vector<Binding> m_allBindings;
-};
-#endif
-
-void VulkanMaterial::Bind(BoneMatrices* boneMatrices)
-{
-    VulkanBoneMatrices* deviceBoneMatrices = static_cast<VulkanBoneMatrices*>(boneMatrices);
     int swapIndex = gVulkan.m_acquiredImageIndex;
 
     // check if everything has been set
@@ -244,27 +146,24 @@ void VulkanMaterial::Bind(BoneMatrices* boneMatrices)
     // upload dirty data to the *copy* command buffer (which will be run before the *curr* command buffer)
     UploadIfDirty(&gVulkan.m_logicalDevice, swapIndex, gVulkan.m_copyCommandBuffer);
 
-    if (deviceBoneMatrices)
-        deviceBoneMatrices->Bind();
-
     // descriptorSets[]
-    const DescriptorSetChain* chains[Vulkan::num_DescriptorSet];
+    const size_t numChains = Vulkan::num_DefaultDescriptorSet;
+    const DescriptorSetChain* chains[numChains];
     memset(chains, 0, sizeof(chains));
 
     chains[Vulkan::DescriptorSet_Global] = &gVulkan.m_globalDescriptorSetChain;
-    chains[Vulkan::DescriptorSet_Skinning] = deviceBoneMatrices ? &deviceBoneMatrices->GetDescriptorSetChain() : &gVulkan.m_skinningNullDescriptorSetChain;
     chains[Vulkan::DescriptorSet_Material] = &m_descriptorSet;
     chains[Vulkan::DescriptorSet_Lighting] = &gVulkan.m_lightingDescriptorSetChain;
 
-    for (int i = 0; i < Vulkan::num_DescriptorSet; ++i)
+    for (int i = 0; i < numChains; ++i)
         assert(chains[i]);
 
     #ifdef VK_VALIDATE_BINDINGS
-    validator.ValidateDescriptorSets(GetName().c_str(), chains, Vulkan::num_DescriptorSet);
+    validator.ValidateDescriptorSets(GetName().c_str(), chains, numChains, 0);
     #endif
 
-    VkDescriptorSet descriptorSets[Vulkan::num_DescriptorSet];
-    for (int i = 0; i < Vulkan::num_DescriptorSet; ++i)
+    VkDescriptorSet descriptorSets[numChains];
+    for (int i = 0; i < numChains; ++i)
         descriptorSets[i] = chains[i]->m_descriptorSets[swapIndex];
 
     // dynamicOffsets[]
@@ -276,7 +175,7 @@ void VulkanMaterial::Bind(BoneMatrices* boneMatrices)
     gVulkan.m_currCommandBuffer->BindDescriptorSets(
         gVulkan.m_globalPipelineLayout, // descriptor sets can be used with any pipeline with a compatible layout
         0, // first set index
-        Vulkan::num_DescriptorSet,
+        numChains,
         descriptorSets,
         dynamicOffsets);
 }
