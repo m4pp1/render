@@ -27,7 +27,7 @@ struct DescriptorSetLayout
 		{
 			VkDescriptorSetLayoutBinding samplerLayoutBinding = {};
 			samplerLayoutBinding.binding = bindingIndex;
-			samplerLayoutBinding.descriptorCount = count;
+			samplerLayoutBinding.descriptorCount = count; // a descriptor can be an array
 			samplerLayoutBinding.descriptorType = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER;
 			samplerLayoutBinding.pImmutableSamplers = nullptr;
 			samplerLayoutBinding.stageFlags = stage;

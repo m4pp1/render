@@ -172,12 +172,11 @@ void Vulkan::InitDescriptorSetLayout()
     {
         DescriptorSetLayout::Bindings bindings;
         
-        // TODO: surely we can add each of these in one call?
         for (size_t i = 0; i < MaxMaterialSamplers_Vert; ++i)
-            bindings.AddSamplerLayouts(MaterialDescriptorSetBinding_FirstVertMaterialSlotTexture + (int)i, 1, VK_SHADER_STAGE_VERTEX_BIT);
+            bindings.AddSamplerLayouts(MaterialDescriptorSetBinding_FirstVertMaterialSlotTexture   + (int)i, 1, VK_SHADER_STAGE_VERTEX_BIT);
 
         for(size_t i = 0; i < MaxMaterialSamplers_Frag; ++i)
-            bindings.AddSamplerLayouts(MaterialDescriptorSetBinding_FirstFragMaterialSlotTexture + (int)i, 1, VK_SHADER_STAGE_FRAGMENT_BIT);
+            bindings.AddSamplerLayouts(MaterialDescriptorSetBinding_FirstFragMaterialSlotTexture   + (int)i, 1, VK_SHADER_STAGE_FRAGMENT_BIT);
 
         for (size_t i = 0; i < MaxMaterialUniformBuffers_Vert; ++i)
             bindings.AddUniformBuffers(MaterialDescriptorSetBinding_FirstVertMaterialUniformBuffer + (int)i, 1, VK_SHADER_STAGE_VERTEX_BIT, false);
