@@ -30,55 +30,58 @@ struct BindValidator
         }
     }
 
-    void ValidateDescriptorSets(const char* materialName, const DescriptorSetChain** chains, const size_t numChains, const uint32_t firstSetIndex)
+    void ValidateDescriptorSets(const char* materialName, const DescriptorSetChain** chains, const size_t numChains)
     {
         //if (!strcmp(materialName, "body_01_wa__triss.w2mesh#3"))
         //    materialName = materialName;
 
         for (Binding& binding : m_allBindings)
         {
-            if (binding.m_set < firstSetIndex || binding.m_set >= firstSetIndex + numChains)
-                continue;
-
-            bool found = false;
+            bool foundSet = false;
+            bool foundBinding = false;
 
             for (uint32_t i = 0; i < numChains; ++i)
             {
                 const DescriptorSetChain* chain = chains[i];
-                const uint32_t set = i + firstSetIndex;
+                const uint32_t set = chain->m_setID;
 
-                for (const DescriptorSetChain::DebugInfo& write : chain->m_debugInfo)
+                if (binding.m_set == set)
                 {
-                    if (binding.m_set == set &&
-                        binding.m_binding == write.m_binding)
-                    {
-                        switch (write.m_type)
-                        {
-                        case VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER:
-                        case VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER_DYNAMIC:
-                            assert(binding.m_type == VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER);
-                            break;
-                        case VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER:
-                            assert(binding.m_type == VK_DESCRIPTOR_TYPE_SAMPLED_IMAGE || binding.m_type == VK_DESCRIPTOR_TYPE_SAMPLER);
-                            break;
-                        default:
-                            assert(0);
-                        }
+                    foundSet = true;
 
-                        found = true;
-                        break;
+                    for (const DescriptorSetChain::DebugInfo& write : chain->m_debugInfo)
+                    {
+                        if (binding.m_binding == write.m_binding)
+                        {
+                            switch (write.m_type)
+                            {
+                            case VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER:
+                            case VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER_DYNAMIC:
+                                assert(binding.m_type == VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER);
+                                break;
+                            case VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER:
+                                assert(binding.m_type == VK_DESCRIPTOR_TYPE_SAMPLED_IMAGE || binding.m_type == VK_DESCRIPTOR_TYPE_SAMPLER);
+                                break;
+                            default:
+                                assert(0);
+                            }
+
+                            foundBinding = true;
+                            break;
+                        }
                     }
                 }
             }
 
-            assertm(found, "material:%s %s set:%d binding:%d name:%s/%s type:%d did not have descriptor write",
-                materialName,
-                binding.m_shaderType == ShaderType_Vert ? "VERT" : "FRAG",
-                binding.m_set,
-                binding.m_binding,
-                binding.m_typeName,
-                binding.m_name,
-                binding.m_type);
+            if (foundSet)
+                assertm(foundBinding, "material:%s %s set:%d binding:%d name:%s/%s type:%d did not have descriptor write",
+                    materialName,
+                    binding.m_shaderType == ShaderType_Vert ? "VERT" : "FRAG",
+                    binding.m_set,
+                    binding.m_binding,
+                    binding.m_typeName,
+                    binding.m_name,
+                    binding.m_type);
         }
     }
 

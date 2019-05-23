@@ -91,8 +91,12 @@ struct DescriptorSetChain
         int                 m_binding;
     };
 
-	void Init(VkDevice vkLogicalDevice, VkDescriptorSetLayout vkDescriptorSetLayout, VkDescriptorPool vkDescriptorPool, size_t numSwapIndex)
+	void Init(VkDevice vkLogicalDevice, VkDescriptorSetLayout vkDescriptorSetLayout, VkDescriptorPool vkDescriptorPool, uint32_t setID, size_t numSwapIndex)
 	{
+        #ifdef VK_DESCRIPTOR_SET_DEBUG_INFO
+        m_setID = setID;
+        #endif
+
 		std::vector<VkDescriptorSetLayout> layouts(numSwapIndex, vkDescriptorSetLayout); // funky, second param is thing to copy!
 
 		VkDescriptorSetAllocateInfo allocInfo = {};
@@ -139,6 +143,7 @@ struct DescriptorSetChain
 
 	std::vector<VkDescriptorSet> m_descriptorSets;
     #ifdef VK_DESCRIPTOR_SET_DEBUG_INFO
+    uint32_t m_setID;
     std::vector<DebugInfo> m_debugInfo;
     #endif
 };

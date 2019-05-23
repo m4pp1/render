@@ -24,7 +24,7 @@ VulkanMaterial::VulkanMaterial(const MaterialSetup& materialSetup, const Materia
     //if (!strcmp(materialSetup.m_name.c_str(), "body_01_wa__triss.w2mesh#3"))
     //    numSwapIndex = numSwapIndex;
 
-    m_descriptorSet.Init(vkLogicalDevice, gVulkan.m_descriptorSetLayout[Vulkan::DescriptorSet_Material].Get(), gVulkan.m_descriptorPool[Vulkan::DescriptorSet_Material].Get(), numSwapIndex);
+    m_descriptorSet.Init(vkLogicalDevice, gVulkan.m_descriptorSetLayout[Vulkan::DescriptorSet_Material].Get(), gVulkan.m_descriptorPool[Vulkan::DescriptorSet_Material].Get(), Vulkan::DescriptorSet_Material, numSwapIndex);
 
     for(VkDescriptorSet vkDescriptorSet : m_descriptorSet.m_descriptorSets)
     {
@@ -159,7 +159,7 @@ void VulkanMaterial::Bind()
         assert(chains[i]);
 
     #ifdef VK_VALIDATE_BINDINGS
-    validator.ValidateDescriptorSets(GetName().c_str(), chains, numChains, 0);
+    validator.ValidateDescriptorSets(GetName().c_str(), chains, numChains);
     #endif
 
     VkDescriptorSet descriptorSets[numChains];

@@ -18,7 +18,7 @@ public:
         VkDevice vkLogicalDevice = gVulkan.GetVkDevice();
         size_t numSwapIndex = gVulkan.m_swapChain.GetNum();
 
-        m_descriptorSet.Init(vkLogicalDevice, gVulkan.m_descriptorSetLayout[Vulkan::DescriptorSet_Skinning].Get(), gVulkan.m_descriptorPool[Vulkan::DescriptorSet_Skinning].Get(), numSwapIndex);
+        m_descriptorSet.Init(vkLogicalDevice, gVulkan.m_descriptorSetLayout[Vulkan::DescriptorSet_Skinning].Get(), gVulkan.m_descriptorPool[Vulkan::DescriptorSet_Skinning].Get(), Vulkan::DescriptorSet_Skinning, numSwapIndex);
 
         #ifdef DEBUG_USE_OBJECT_NAMES
         for (VkDescriptorSet vkDescriptorSet : m_descriptorSet.m_descriptorSets)
@@ -68,7 +68,7 @@ public:
 
         #ifdef VK_VALIDATE_BINDINGS
         BindValidator validator(gVulkan.m_currPipeline);
-        validator.ValidateDescriptorSets("bones", chains, numChains, Vulkan::DescriptorSet_Skinning);
+        validator.ValidateDescriptorSets("bones", chains, numChains);
         #endif
 
         VkDescriptorSet descriptorSets[numChains];
