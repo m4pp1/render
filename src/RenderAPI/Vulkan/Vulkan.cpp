@@ -166,15 +166,6 @@ void Vulkan::InitDescriptorSetLayout()
         m_descriptorSetLayout[DescriptorSet_Global].Init(&m_logicalDevice, bindings, "global");
     }
 
-    // DescriptorSet_Skinning
-    {
-        DescriptorSetLayout::Bindings bindings;
-
-        bindings.AddUniformBuffers(SkinningDescriptorSetBindings_BoneMatrices, 1, VK_SHADER_STAGE_VERTEX_BIT, false);
-
-        m_descriptorSetLayout[DescriptorSet_Skinning].Init(&m_logicalDevice, bindings, "skinning");
-    }
-
     // DescriptorSet_Material
     // the intention is that m_materialDescriptorSetLayout is compatible with all material types
     // so this holds the maximum amount of bindings we could ever need
@@ -205,6 +196,15 @@ void Vulkan::InitDescriptorSetLayout()
 
         m_descriptorSetLayout[DescriptorSet_Lighting].Init(&m_logicalDevice, bindings, "lighting");
     }
+
+    // DescriptorSet_Skinning
+    {
+        DescriptorSetLayout::Bindings bindings;
+
+        bindings.AddUniformBuffers(SkinningDescriptorSetBindings_BoneMatrices, 1, VK_SHADER_STAGE_VERTEX_BIT, false);
+
+        m_descriptorSetLayout[DescriptorSet_Skinning].Init(&m_logicalDevice, bindings, "skinning");
+    }
 }
 
 void Vulkan::DoneDescriptorSetLayout()
@@ -228,8 +228,8 @@ void Vulkan::InitUniformBuffers()
     size_t numSwapIndex = m_swapChain.GetNum();
 
     m_vertGlobalUniformChain.Init(&m_logicalDevice, numSwapIndex, true, "VertGlobal");
-    m_skinningNullUniformChain.Init(&m_logicalDevice, numSwapIndex, false, "SkinningNull");
     m_lightingGlobalUniformChain.Init(&m_logicalDevice, numSwapIndex, true, "LightingGlobal");
+    m_skinningNullUniformChain.Init(&m_logicalDevice, numSwapIndex, false, "SkinningNull");
 
     static_assert(sizeof(PerObjectData) * MaxObjectsPerScene <= 65536, "exceeded UBO size, consider SSBO or adjust constants");
     m_objectMatrixUniformChain.Init(&m_logicalDevice, numSwapIndex, 1, sizeof(PerObjectData) * MaxObjectsPerScene, false, "PerObjectData");
@@ -238,8 +238,8 @@ void Vulkan::InitUniformBuffers()
 void Vulkan::DoneUniformBuffers()
 {
     m_vertGlobalUniformChain.Done(&m_logicalDevice);
-    m_skinningNullUniformChain.Done(&m_logicalDevice);
     m_lightingGlobalUniformChain.Done(&m_logicalDevice);
+    m_skinningNullUniformChain.Done(&m_logicalDevice);
     m_objectMatrixUniformChain.Done(&m_logicalDevice);
 }
 
@@ -262,14 +262,6 @@ void Vulkan::InitDescriptorPool()
         m_descriptorPool[DescriptorSet_Global].Init(GetVkDevice(), poolSizes, numSwapIndex * 1);
     }
 
-    // DescriptorSet_Skinning
-    {
-        DescriptorPool::PoolSizes poolSizes(numSwapIndex);
-        poolSizes.AddUniformBuffers(1, false);  // SkinningDescriptorSetBindings_BoneMatrices
-
-        m_descriptorPool[DescriptorSet_Skinning].Init(GetVkDevice(), poolSizes, numSwapIndex * MaxSkinnedObjects);
-    }
-
     // DescriptorSet_Material
     {
         DescriptorPool::PoolSizes poolSizes(numSwapIndex);
@@ -285,6 +277,14 @@ void Vulkan::InitDescriptorPool()
         poolSizes.AddUniformBuffers(1, true);    // LightingDescriptorSetBinding_LightingUniforms
 
         m_descriptorPool[DescriptorSet_Lighting].Init(GetVkDevice(), poolSizes, numSwapIndex * 1);
+    }
+
+    // DescriptorSet_Skinning
+    {
+        DescriptorPool::PoolSizes poolSizes(numSwapIndex);
+        poolSizes.AddUniformBuffers(1, false);  // SkinningDescriptorSetBindings_BoneMatrices
+
+        m_descriptorPool[DescriptorSet_Skinning].Init(GetVkDevice(), poolSizes, numSwapIndex * MaxSkinnedObjects);
     }
 }
 
@@ -322,23 +322,6 @@ void Vulkan::InitDescriptorSets()
         }
     }
 
-    // DescriptorSet_Skinning is mostly handled by VulkanBoneMatrices.h
-    // but we create a default uniform chain, for non-skinned objects
-    {
-        DescriptorSets descriptorSetIndex = DescriptorSet_Skinning;
-        DescriptorSetChain& descriptorSetChain = m_skinningNullDescriptorSetChain;
-
-        descriptorSetChain.Init(vkLogicalDevice, m_descriptorSetLayout[descriptorSetIndex].Get(), m_descriptorPool[descriptorSetIndex].Get(), numSwapImages);
-
-        for (size_t i = 0; i < numSwapImages; i++)
-        {
-            DescriptorSetChain::DescriptorWrites descriptorWrites(descriptorSetChain.m_descriptorSets[i]);
-            m_skinningNullUniformChain.AddDescriptorWrite(descriptorWrites, SkinningDescriptorSetBindings_BoneMatrices, i);
-
-            descriptorSetChain.Write(vkLogicalDevice, descriptorWrites);
-        }
-    }
-
     // DescriptorSet_Material is handled in VulkanMaterial.h
 
     // DescriptorSet_Lighting
@@ -353,6 +336,23 @@ void Vulkan::InitDescriptorSets()
         {
             DescriptorSetChain::DescriptorWrites descriptorWrites(descriptorSetChain.m_descriptorSets[i]);
             m_lightingGlobalUniformChain.AddDescriptorWrite(descriptorWrites, LightingDescriptorSetBinding_LightingUniforms, i);
+
+            descriptorSetChain.Write(vkLogicalDevice, descriptorWrites);
+        }
+    }
+
+    // DescriptorSet_Skinning is mostly handled by VulkanBoneMatrices.h
+    // but we create a default uniform chain, for non-skinned objects
+    {
+        DescriptorSets descriptorSetIndex = DescriptorSet_Skinning;
+        DescriptorSetChain& descriptorSetChain = m_skinningNullDescriptorSetChain;
+
+        descriptorSetChain.Init(vkLogicalDevice, m_descriptorSetLayout[descriptorSetIndex].Get(), m_descriptorPool[descriptorSetIndex].Get(), numSwapImages);
+
+        for (size_t i = 0; i < numSwapImages; i++)
+        {
+            DescriptorSetChain::DescriptorWrites descriptorWrites(descriptorSetChain.m_descriptorSets[i]);
+            m_skinningNullUniformChain.AddDescriptorWrite(descriptorWrites, SkinningDescriptorSetBindings_BoneMatrices, i);
 
             descriptorSetChain.Write(vkLogicalDevice, descriptorWrites);
         }
