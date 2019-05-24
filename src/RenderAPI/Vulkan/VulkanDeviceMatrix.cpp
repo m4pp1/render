@@ -120,7 +120,7 @@ void Device::SetObjectRenderData(const ObjectRenderData& renderData)
     Vulkan::PushConstants::Generic& generic = pushConstants.m_generic;
     generic.objectIndex = objectIndex;
     generic.fade = renderData.m_opacity;
-    gVulkan.m_currCommandBuffer->PushConstants(gVulkan.m_globalPipelineLayout.Get(), Vulkan::PushConstantsStageMask, &pushConstants, sizeof(pushConstants));
+    gVulkan.CMD_SetPushConstants(pushConstants);
 }
 
 DirectX::XMMATRIX Device::BuildWorldViewProjectionMatrix(const DirectX::XMMATRIX& worldMatrix, Camera* camera)

@@ -5,7 +5,6 @@
 #include "RenderAPI/Vulkan/Derived/VulkanShaderCode.h"
 #include "RenderAPI/Vulkan/Derived/VulkanPipeline.h"
 #include "RenderAPI/Vulkan/Derived/VulkanBoneMatrices.h"
-#include "RenderAPI/Vulkan/Util/VulkanBindValidator.h"
 #include "RenderAPI/Vulkan/Abstractions/LogicalDevice.h"
 #include "RenderAPI/Vulkan/Abstractions/CommandBuffer.h"
 #include "RenderAPI/Vulkan/Abstractions/DescriptorSetChain.h"
@@ -136,15 +135,8 @@ void VulkanMaterial::Unmap(LogicalDevice* logicalDevice, const ShaderType shader
 
 void VulkanMaterial::Bind()
 {
-    int swapIndex = gVulkan.m_acquiredImageIndex;
-
-    // check if everything has been set
-    #ifdef VK_VALIDATE_BINDINGS
-    BindValidator validator(gVulkan.m_currPipeline);
-    #endif
-
     // upload dirty data to the *copy* command buffer (which will be run before the *curr* command buffer)
-    UploadIfDirty(&gVulkan.m_logicalDevice, swapIndex, gVulkan.m_copyCommandBuffer);
+    UploadIfDirty(&gVulkan.m_logicalDevice, gVulkan.m_acquiredImageIndex, gVulkan.m_copyCommandBuffer);
 
     // descriptorSets[]
     const size_t numChains = Vulkan::num_DefaultDescriptorSet;
@@ -155,29 +147,13 @@ void VulkanMaterial::Bind()
     chains[Vulkan::DescriptorSet_Material] = &m_descriptorSet;
     chains[Vulkan::DescriptorSet_Lighting] = &gVulkan.m_lightingDescriptorSetChain;
 
-    for (int i = 0; i < numChains; ++i)
-        assert(chains[i]);
-
-    #ifdef VK_VALIDATE_BINDINGS
-    validator.ValidateDescriptorSets(GetName().c_str(), chains, numChains);
-    #endif
-
-    VkDescriptorSet descriptorSets[numChains];
-    for (int i = 0; i < numChains; ++i)
-        descriptorSets[i] = chains[i]->m_descriptorSets[swapIndex];
-
     // dynamicOffsets[]
     std::vector<uint32_t> dynamicOffsets;
     dynamicOffsets.push_back((uint32_t)gVulkan.m_vertGlobalUniformChain.GetOffset());
     dynamicOffsets.push_back((uint32_t)gVulkan.m_lightingGlobalUniformChain.GetOffset());
 
     // bind
-    gVulkan.m_currCommandBuffer->BindDescriptorSets(
-        gVulkan.m_globalPipelineLayout.Get(), // descriptor sets can be used with any pipeline with a compatible layout
-        0, // first set index
-        numChains,
-        descriptorSets,
-        dynamicOffsets);
+    gVulkan.CMD_BindDescriptorSetsToCurrentPipeline(GetName().c_str(), 0, chains, numChains, dynamicOffsets);
 }
 
 void VulkanMaterial::UploadIfDirty(LogicalDevice* logicalDevice, const int swapIndex, CommandBuffer* commandBuffer)

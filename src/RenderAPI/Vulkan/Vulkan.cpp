@@ -31,6 +31,7 @@
 #include "RenderAPI/Vulkan/Derived/VulkanPipeline.h"
 #include "RenderAPI/Vulkan/Derived/VulkanMaterial.h"
 #include "RenderAPI/Vulkan/Derived/VulkanTexture.h"
+#include "RenderAPI/Vulkan/Util/VulkanBindValidator.h"
 
 #include "Renderer/Scene/Resources/Resources.h" // DEP_TODO: 
 #include "System/FileSystem.h"
@@ -588,4 +589,39 @@ void Vulkan::RecreateTexture(VulkanTexture* existingTexture, uint32_t newWidth, 
 
     dummyTexture->InternalClear(&gVulkan.m_logicalDevice, false);
     TextureManager::Free(dummyTexture);
+}
+
+//
+// 
+//
+
+void Vulkan::CMD_BindDescriptorSetsToCurrentPipeline(const char* name, const uint32_t firstSetIndex, const DescriptorSetChain** chains, const size_t numChains, std::vector<uint32_t>& dynamicOffsets)
+{
+    int swapIndex = gVulkan.m_acquiredImageIndex;
+
+    // check if everything has been set
+    #ifdef VK_VALIDATE_BINDINGS
+    BindValidator validator(gVulkan.m_currPipeline);
+    validator.ValidateDescriptorSets(name, chains, numChains);
+    #endif
+
+    // create VkDescriptorSet[] from DescriptorSetChain*[]
+    std::vector<VkDescriptorSet> vkDescriptorSets;
+    vkDescriptorSets.resize(numChains);
+
+    for (int i = 0; i < numChains; ++i)
+        vkDescriptorSets[i] = chains[i]->m_descriptorSets[swapIndex];
+
+    // bind (descriptor sets can be used with any pipeline with a compatible layout)
+    gVulkan.m_currCommandBuffer->BindDescriptorSets(
+        m_globalPipelineLayout.Get(),
+        firstSetIndex,
+        (uint32_t)vkDescriptorSets.size(),
+        vkDescriptorSets.data(),
+        dynamicOffsets);
+}
+
+void Vulkan::CMD_SetPushConstants(const PushConstants& pushConstants)
+{
+    gVulkan.m_currCommandBuffer->PushConstants(m_globalPipelineLayout.Get(), Vulkan::PushConstantsStageMask, (void*)&pushConstants, sizeof(pushConstants));
 }

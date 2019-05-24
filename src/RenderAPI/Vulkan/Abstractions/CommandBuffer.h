@@ -97,14 +97,14 @@ public:
         vkCmdBindIndexBuffer(m_vkCommandBuffer, vkIndexBuffer, 0, indexType);
     }
 
-    void BindDescriptorSets(VkPipelineLayout vkPipelineLayout, size_t firstDescriptorSet, size_t numDescriptorSets, const VkDescriptorSet* descriptorSets, const std::vector<uint32_t>& dynamicOffsets)
+    void BindDescriptorSets(VkPipelineLayout vkPipelineLayout, uint32_t firstDescriptorSet, uint32_t numDescriptorSets, const VkDescriptorSet* descriptorSets, const std::vector<uint32_t>& dynamicOffsets)
     {
         vkCmdBindDescriptorSets(
             m_vkCommandBuffer,
             VK_PIPELINE_BIND_POINT_GRAPHICS,
             vkPipelineLayout, // descriptor sets can be used with any pipeline
-            (uint32_t)firstDescriptorSet, // first set index
-            (uint32_t)numDescriptorSets, // number of sets
+            firstDescriptorSet, // first set index
+            numDescriptorSets, // number of sets
             descriptorSets,
             (uint32_t)dynamicOffsets.size(), dynamicOffsets.data());
     }
