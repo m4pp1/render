@@ -8,51 +8,51 @@
 
 struct DescriptorSetLayout
 {
-	struct Bindings
-	{
-		std::vector<VkDescriptorSetLayoutBinding> m_bindings;
+    struct Bindings
+    {
+        std::vector<VkDescriptorSetLayoutBinding> m_bindings;
 
-		void AddUniformBuffers(int bindingIndex, int count, VkShaderStageFlagBits stage, bool dynamic)
-		{
-			VkDescriptorSetLayoutBinding uboLayoutBinding = {};
-			uboLayoutBinding.binding = bindingIndex;
-			uboLayoutBinding.descriptorType = dynamic ? VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER_DYNAMIC : VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER;
-			uboLayoutBinding.descriptorCount = count;
-			uboLayoutBinding.stageFlags = stage;
-			uboLayoutBinding.pImmutableSamplers = nullptr; // Optional TODO: revisit when we're texturing
-			m_bindings.push_back(uboLayoutBinding);
-		}
+        void AddUniformBuffers(int bindingIndex, int count, VkShaderStageFlagBits stage, bool dynamic)
+        {
+            VkDescriptorSetLayoutBinding uboLayoutBinding = {};
+            uboLayoutBinding.binding = bindingIndex;
+            uboLayoutBinding.descriptorType = dynamic ? VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER_DYNAMIC : VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER;
+            uboLayoutBinding.descriptorCount = count;
+            uboLayoutBinding.stageFlags = stage;
+            uboLayoutBinding.pImmutableSamplers = nullptr; // Optional TODO: revisit when we're texturing
+            m_bindings.push_back(uboLayoutBinding);
+        }
 
-		void AddSamplerLayouts(int bindingIndex, int count, VkShaderStageFlagBits stage)
-		{
-			VkDescriptorSetLayoutBinding samplerLayoutBinding = {};
-			samplerLayoutBinding.binding = bindingIndex;
-			samplerLayoutBinding.descriptorCount = count; // a descriptor can be an array
-			samplerLayoutBinding.descriptorType = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER;
-			samplerLayoutBinding.pImmutableSamplers = nullptr;
-			samplerLayoutBinding.stageFlags = stage;
-			m_bindings.push_back(samplerLayoutBinding);
-		}
-	};
+        void AddSamplerLayouts(int bindingIndex, int count, VkShaderStageFlagBits stage)
+        {
+            VkDescriptorSetLayoutBinding samplerLayoutBinding = {};
+            samplerLayoutBinding.binding = bindingIndex;
+            samplerLayoutBinding.descriptorCount = count; // a descriptor can be an array
+            samplerLayoutBinding.descriptorType = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER;
+            samplerLayoutBinding.pImmutableSamplers = nullptr;
+            samplerLayoutBinding.stageFlags = stage;
+            m_bindings.push_back(samplerLayoutBinding);
+        }
+    };
 
-	void Init(LogicalDevice* logicalDevice, const Bindings& bindings, const char* name)
-	{
-		VkDescriptorSetLayoutCreateInfo layoutInfo = {};
-		layoutInfo.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_LAYOUT_CREATE_INFO;
-		layoutInfo.bindingCount = static_cast<uint32_t>(bindings.m_bindings.size());
-		layoutInfo.pBindings = bindings.m_bindings.data();
+    void Init(LogicalDevice* logicalDevice, const Bindings& bindings, const char* name)
+    {
+        VkDescriptorSetLayoutCreateInfo layoutInfo = {};
+        layoutInfo.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_LAYOUT_CREATE_INFO;
+        layoutInfo.bindingCount = static_cast<uint32_t>(bindings.m_bindings.size());
+        layoutInfo.pBindings = bindings.m_bindings.data();
 
-		VK_CHECK(vkCreateDescriptorSetLayout(logicalDevice->GetDevice(), &layoutInfo, nullptr, &m_vkDescriptorSetLayout));
+        VK_CHECK(vkCreateDescriptorSetLayout(logicalDevice->GetDevice(), &layoutInfo, nullptr, &m_vkDescriptorSetLayout));
 
         logicalDevice->SetObjectName(VK_DEBUG_REPORT_OBJECT_TYPE_DESCRIPTOR_SET_LAYOUT_EXT, (uint64_t)m_vkDescriptorSetLayout, name);
-	}
+    }
 
-	void Done(VkDevice vkLogicalDevice)
-	{
-		vkDestroyDescriptorSetLayout(vkLogicalDevice, m_vkDescriptorSetLayout, nullptr);
-	}
+    void Done(VkDevice vkLogicalDevice)
+    {
+        vkDestroyDescriptorSetLayout(vkLogicalDevice, m_vkDescriptorSetLayout, nullptr);
+    }
 
-	VkDescriptorSetLayout Get() const { return m_vkDescriptorSetLayout; }
+    VkDescriptorSetLayout Get() const { return m_vkDescriptorSetLayout; }
 
-	VkDescriptorSetLayout m_vkDescriptorSetLayout;
+    VkDescriptorSetLayout m_vkDescriptorSetLayout;
 };

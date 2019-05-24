@@ -7,73 +7,73 @@
 class Instance
 {
 public:
-	static const char* ValidationLayerName;
+    static const char* ValidationLayerName;
 
-	Instance();
-	~Instance();
+    Instance();
+    ~Instance();
 
-	VkInstance Get() const { return m_vkInstance; }
-	bool ValidationLayersEnabled() const { return m_validationLayersEnabled; }
-
-private:
-	bool SupportsValidationLayers();
-
-	void InitDebugCallback();
-	void DoneDebugCallback();
-
-	static VKAPI_ATTR VkBool32 VKAPI_CALL StaticDebugCallback(
-		VkDebugUtilsMessageSeverityFlagBitsEXT messageSeverity,
-		VkDebugUtilsMessageTypeFlagsEXT messageType,
-		const VkDebugUtilsMessengerCallbackDataEXT* pCallbackData,
-		void* pUserData)
-	{
-		Instance* pThis = (Instance*)pUserData;
-		assert(pThis);
-		return pThis->DebugCallback(messageSeverity, messageType, pCallbackData, pUserData);
-	}
-
-	VKAPI_ATTR VkBool32 VKAPI_CALL DebugCallback(
-		VkDebugUtilsMessageSeverityFlagBitsEXT messageSeverity,
-		VkDebugUtilsMessageTypeFlagsEXT messageType,
-		const VkDebugUtilsMessengerCallbackDataEXT* pCallbackData,
-		void* pUserData);
+    VkInstance Get() const { return m_vkInstance; }
+    bool ValidationLayersEnabled() const { return m_validationLayersEnabled; }
 
 private:
-	CallstackResolve m_callstackResolve;
+    bool SupportsValidationLayers();
 
-	struct AllocatedObjectKey
-	{
-		AllocatedObjectKey(const VkDebugUtilsObjectNameInfoEXT* obj)
-		{
-			objectType = obj->objectType;
-			objectHandle = obj->objectHandle;
-		}
+    void InitDebugCallback();
+    void DoneDebugCallback();
 
-		bool operator<(const AllocatedObjectKey& right) const
-		{
-			if (objectType < right.objectType)
-				return true;
-			else if (objectType > right.objectType)
-				return false;
-			else
-				return objectHandle < right.objectHandle;
+    static VKAPI_ATTR VkBool32 VKAPI_CALL StaticDebugCallback(
+        VkDebugUtilsMessageSeverityFlagBitsEXT messageSeverity,
+        VkDebugUtilsMessageTypeFlagsEXT messageType,
+        const VkDebugUtilsMessengerCallbackDataEXT* pCallbackData,
+        void* pUserData)
+    {
+        Instance* pThis = (Instance*)pUserData;
+        assert(pThis);
+        return pThis->DebugCallback(messageSeverity, messageType, pCallbackData, pUserData);
+    }
 
-			return false;
-		}
+    VKAPI_ATTR VkBool32 VKAPI_CALL DebugCallback(
+        VkDebugUtilsMessageSeverityFlagBitsEXT messageSeverity,
+        VkDebugUtilsMessageTypeFlagsEXT messageType,
+        const VkDebugUtilsMessengerCallbackDataEXT* pCallbackData,
+        void* pUserData);
 
-		VkObjectType	objectType;
-		uint64_t		objectHandle;
-	};
+private:
+    CallstackResolve m_callstackResolve;
 
-	struct AllocatedObjectValue
-	{
-		ULONG			callstackHash;
-	};
-	typedef std::map<AllocatedObjectKey, AllocatedObjectValue> TAllocatedObjectsMap;
-	TAllocatedObjectsMap m_allocatedObjects;
+    struct AllocatedObjectKey
+    {
+        AllocatedObjectKey(const VkDebugUtilsObjectNameInfoEXT* obj)
+        {
+            objectType = obj->objectType;
+            objectHandle = obj->objectHandle;
+        }
 
-	VkInstance m_vkInstance;
-	bool m_validationLayersEnabled;
+        bool operator<(const AllocatedObjectKey& right) const
+        {
+            if (objectType < right.objectType)
+                return true;
+            else if (objectType > right.objectType)
+                return false;
+            else
+                return objectHandle < right.objectHandle;
 
-	VkDebugUtilsMessengerEXT m_vkCallback;
+            return false;
+        }
+
+        VkObjectType    objectType;
+        uint64_t        objectHandle;
+    };
+
+    struct AllocatedObjectValue
+    {
+        ULONG           callstackHash;
+    };
+    typedef std::map<AllocatedObjectKey, AllocatedObjectValue> TAllocatedObjectsMap;
+    TAllocatedObjectsMap m_allocatedObjects;
+
+    VkInstance m_vkInstance;
+    bool m_validationLayersEnabled;
+
+    VkDebugUtilsMessengerEXT m_vkCallback;
 };

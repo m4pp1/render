@@ -41,25 +41,25 @@ VkPhysicalDevice PhysicalDevice::Find(VkInstance vkInstance, VkSurfaceKHR vkSurf
     }
 #endif
 
-	uint32_t physicalDeviceCount = 0;
+    uint32_t physicalDeviceCount = 0;
 
-	vkEnumeratePhysicalDevices(vkInstance, &physicalDeviceCount, nullptr);
-	assert(physicalDeviceCount);
+    vkEnumeratePhysicalDevices(vkInstance, &physicalDeviceCount, nullptr);
+    assert(physicalDeviceCount);
 
-	std::vector<VkPhysicalDevice> vkPhysicalDevices(physicalDeviceCount);
-	vkEnumeratePhysicalDevices(vkInstance, &physicalDeviceCount, vkPhysicalDevices.data());
+    std::vector<VkPhysicalDevice> vkPhysicalDevices(physicalDeviceCount);
+    vkEnumeratePhysicalDevices(vkInstance, &physicalDeviceCount, vkPhysicalDevices.data());
 
     VkPhysicalDevice vkRetPhysicalDevice = nullptr;
 
-	for (std::vector<VkPhysicalDevice>::const_iterator iter = vkPhysicalDevices.begin(); iter != vkPhysicalDevices.end(); ++iter)
-	{
-		VkPhysicalDevice vkPhysicalDevice = *iter;
+    for (std::vector<VkPhysicalDevice>::const_iterator iter = vkPhysicalDevices.begin(); iter != vkPhysicalDevices.end(); ++iter)
+    {
+        VkPhysicalDevice vkPhysicalDevice = *iter;
 
-		VkPhysicalDeviceProperties deviceProperties;
-		vkGetPhysicalDeviceProperties(vkPhysicalDevice, &deviceProperties);
+        VkPhysicalDeviceProperties deviceProperties;
+        vkGetPhysicalDeviceProperties(vkPhysicalDevice, &deviceProperties);
 
-		VkPhysicalDeviceFeatures deviceFeatures;
-		vkGetPhysicalDeviceFeatures(vkPhysicalDevice, &deviceFeatures);
+        VkPhysicalDeviceFeatures deviceFeatures;
+        vkGetPhysicalDeviceFeatures(vkPhysicalDevice, &deviceFeatures);
 
         #ifdef DEBUG_DUMP_DEVICE_EXTENSIONS
         // global device extensions (ie. not connected to a layer)
@@ -93,37 +93,37 @@ VkPhysicalDevice PhysicalDevice::Find(VkInstance vkInstance, VkSurfaceKHR vkSurf
         }
         #endif
 
-		PhysicalDevice::SwapChainSupport swapChainSupport(vkPhysicalDevice, vkSurface);
+        PhysicalDevice::SwapChainSupport swapChainSupport(vkPhysicalDevice, vkSurface);
 
-		if (deviceProperties.deviceType == VK_PHYSICAL_DEVICE_TYPE_DISCRETE_GPU &&
-			deviceFeatures.geometryShader &&
-			deviceFeatures.samplerAnisotropy &&
-			swapChainSupport.formats.size() &&
-			swapChainSupport.presentModes.size())
-		{
+        if (deviceProperties.deviceType == VK_PHYSICAL_DEVICE_TYPE_DISCRETE_GPU &&
+            deviceFeatures.geometryShader &&
+            deviceFeatures.samplerAnisotropy &&
+            swapChainSupport.formats.size() &&
+            swapChainSupport.presentModes.size())
+        {
             vkRetPhysicalDevice = vkPhysicalDevice;
             break;
-		}
-	}
+        }
+    }
 
-	return vkRetPhysicalDevice;
+    return vkRetPhysicalDevice;
 }
 
 // properties: VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT|VK_MEMORY_PROPERTY_HOST_COHERENT_BIT (cpu) 
 uint32_t PhysicalDevice::FindMemoryType(VkPhysicalDevice physicalDevice, uint32_t typeFilter, VkMemoryPropertyFlags properties)
 {
-	VkPhysicalDeviceMemoryProperties memProperties;
-	vkGetPhysicalDeviceMemoryProperties(physicalDevice, &memProperties);
+    VkPhysicalDeviceMemoryProperties memProperties;
+    vkGetPhysicalDeviceMemoryProperties(physicalDevice, &memProperties);
 
-	for (uint32_t i = 0; i < memProperties.memoryTypeCount; i++)
-	{
-		if ((typeFilter & (1 << i)) &&
-			(memProperties.memoryTypes[i].propertyFlags & properties) == properties)
-		{
-			return i;
-		}
-	}
+    for (uint32_t i = 0; i < memProperties.memoryTypeCount; i++)
+    {
+        if ((typeFilter & (1 << i)) &&
+            (memProperties.memoryTypes[i].propertyFlags & properties) == properties)
+        {
+            return i;
+        }
+    }
 
-	assert(false); // "failed to find suitable memory type!"
-	return -1;
+    assert(false); // "failed to find suitable memory type!"
+    return -1;
 }

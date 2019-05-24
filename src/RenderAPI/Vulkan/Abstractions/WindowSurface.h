@@ -18,7 +18,7 @@ public:
     HWND GetHWND() { assert(m_hWnd); return m_hWnd; }
 
 private:
-	Instance* m_instance;
-	HWND m_hWnd;
-	VkSurfaceKHR m_vkWindowSurface;
+    Instance* m_instance;
+    HWND m_hWnd;
+    VkSurfaceKHR m_vkWindowSurface;
 };

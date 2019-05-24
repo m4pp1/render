@@ -9,27 +9,27 @@ class ImageArrayLoader;
 
 struct Image
 {
-	void InitFromFile(LogicalDevice* logicalDevice, CommandBuffer* commandBuffer, const std::vector<std::string>& filenames, VkImageCreateFlags flags, bool allowRead, bool forceLinear, bool generateMips);
-	void InitDepthBuffer(LogicalDevice* logicalDevice, uint32_t width, uint32_t height, VkImageUsageFlagBits usage);
-	void Done(LogicalDevice* logicalDevice);
+    void InitFromFile(LogicalDevice* logicalDevice, CommandBuffer* commandBuffer, const std::vector<std::string>& filenames, VkImageCreateFlags flags, bool allowRead, bool forceLinear, bool generateMips);
+    void InitDepthBuffer(LogicalDevice* logicalDevice, uint32_t width, uint32_t height, VkImageUsageFlagBits usage);
+    void Done(LogicalDevice* logicalDevice);
 
-	void TransitionImageLayout(VkCommandBuffer commandBuffer, uint32_t arrayLayers, uint32_t mipLevels, VkFormat format, VkImageLayout oldLayout, VkImageLayout newLayout, VkImageAspectFlagBits aspectFlags) const;
+    void TransitionImageLayout(VkCommandBuffer commandBuffer, uint32_t arrayLayers, uint32_t mipLevels, VkFormat format, VkImageLayout oldLayout, VkImageLayout newLayout, VkImageAspectFlagBits aspectFlags) const;
 
     void PopulateBufferImageCopy(VkBufferImageCopy& bufferImageCopy) const; // assumes Init() has been called to set members
 
-	VkImage			m_vkImage;
-	VkDeviceMemory	m_vkMemory;
-	int				m_width, m_height;
+    VkImage         m_vkImage;
+    VkDeviceMemory  m_vkMemory;
+    int             m_width, m_height;
     uint32_t        m_layers;
     uint32_t        m_mipLevels;
-	VkFormat		m_format;
+    VkFormat        m_format;
     size_t          m_size;
     // strictly: internal
     mutable VkImageLayout m_imageLayout; // i had reservations about even trying to store this as we could have any number of command lists running, in practice this code is quite simple ;P
 
-	static const VkFormat sDepthFormat = VK_FORMAT_D24_UNORM_S8_UINT;
+    static const VkFormat sDepthFormat = VK_FORMAT_D24_UNORM_S8_UINT;
 
 //private:
-	void Init(LogicalDevice* logicalDevice, uint32_t width, uint32_t height, uint32_t arrayLayers, uint32_t mipLevels, VkFormat format, VkImageTiling tiling, VkImageCreateFlags flags, VkImageUsageFlagBits usage);
+    void Init(LogicalDevice* logicalDevice, uint32_t width, uint32_t height, uint32_t arrayLayers, uint32_t mipLevels, VkFormat format, VkImageTiling tiling, VkImageCreateFlags flags, VkImageUsageFlagBits usage);
     void GenerateMipMaps(Queue* queue, CommandBuffer* commandBuffer, const ImageArrayLoader& arrayLoader);
 };

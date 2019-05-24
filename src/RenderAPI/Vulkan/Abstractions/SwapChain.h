@@ -11,24 +11,24 @@ class CommandBuffer;
 class SwapChain
 {
 public:
-	SwapChain();
+    SwapChain();
     void Init(VkPhysicalDevice physicalDevice, LogicalDevice* logicalDevice, WindowSurface* windowSurface);
     void Done();
 
     void InitSwapChain(LogicalDevice* logicalDevice);
     void DoneSwapChain();
 
-	void InitCommandBuffers(LogicalDevice* logicalDevice, CommandPool* commandPool);
-	void DoneCommandBuffers();
+    void InitCommandBuffers(LogicalDevice* logicalDevice, CommandPool* commandPool);
+    void DoneCommandBuffers();
 
-	void Sync();
-	VkResult Acquire(uint32_t& imageIndex);
-	VkResult Submit(uint32_t imageIndex);
-	void NextFrame();
+    void Sync();
+    VkResult Acquire(uint32_t& imageIndex);
+    VkResult Submit(uint32_t imageIndex);
+    void NextFrame();
 
     size_t GetNum() const { return m_swapIndexData.size(); }
     VkExtent2D GetExtent() const { assert(m_swapChainExtent.width); return m_swapChainExtent; }
-	VkFormat GetFormat() const { assert(m_swapChainImageFormat != VK_FORMAT_UNDEFINED);  return m_swapChainImageFormat; }
+    VkFormat GetFormat() const { assert(m_swapChainImageFormat != VK_FORMAT_UNDEFINED);  return m_swapChainImageFormat; }
 
     struct SwapIndexData
     {
@@ -40,20 +40,20 @@ public:
     const std::vector<SwapIndexData>& GetSwapIndexData() const { return m_swapIndexData; }
 
 private:
-	void InitSyncObjects(LogicalDevice* logicalDevice);
-	void DoneSyncObjects();
+    void InitSyncObjects(LogicalDevice* logicalDevice);
+    void DoneSyncObjects();
 
 private:
-	VkPhysicalDevice m_vkPhysicalDevice;
-	LogicalDevice* m_logicalDevice;
-	WindowSurface* m_windowSurface;
+    VkPhysicalDevice m_vkPhysicalDevice;
+    LogicalDevice* m_logicalDevice;
+    WindowSurface* m_windowSurface;
 
-	VkSwapchainKHR m_vkSwapChain;
-	VkFormat m_swapChainImageFormat;
-	VkExtent2D m_swapChainExtent;
+    VkSwapchainKHR m_vkSwapChain;
+    VkFormat m_swapChainImageFormat;
+    VkExtent2D m_swapChainExtent;
 
-	// one per swap chain image
-	std::vector<SwapIndexData> m_swapIndexData;
+    // one per swap chain image
+    std::vector<SwapIndexData> m_swapIndexData;
 
     // one per MaxFramesInFlight
     struct InFlightData
@@ -66,5 +66,5 @@ private:
     std::vector<InFlightData> m_inFlightData;
 
     // modulod by MaxFramesInFlight
-	size_t m_inFlightFrame;
+    size_t m_inFlightFrame;
 };

@@ -12,28 +12,28 @@ class LogicalDevice;
 // - note the two update interfaces, neither can be used during a render pass (afaik: on a command buffer which is in a render pass)
 struct Buffer
 {
-	void Init(LogicalDevice* logicalDevice, CommandBuffer* commandBuffer, const void* inData, const VkDeviceSize inDataSize, const VkBufferUsageFlagBits bufferFlags); // normal use case
-	void InitCopy(LogicalDevice* logicalDevice, const void* inData, const VkDeviceSize inDataSize, VkBufferUsageFlags usage, VkMemoryPropertyFlags properties);
-	void InitBase(LogicalDevice* logicalDevice, VkDeviceSize size, VkBufferUsageFlags usage, VkMemoryPropertyFlags properties);
+    void Init(LogicalDevice* logicalDevice, CommandBuffer* commandBuffer, const void* inData, const VkDeviceSize inDataSize, const VkBufferUsageFlagBits bufferFlags); // normal use case
+    void InitCopy(LogicalDevice* logicalDevice, const void* inData, const VkDeviceSize inDataSize, VkBufferUsageFlags usage, VkMemoryPropertyFlags properties);
+    void InitBase(LogicalDevice* logicalDevice, VkDeviceSize size, VkBufferUsageFlags usage, VkMemoryPropertyFlags properties);
 
-	void Done(LogicalDevice* logicalDevice);
+    void Done(LogicalDevice* logicalDevice);
 
     // main update interface: 
     // - map, write data, unmap, copy
     // - copy mechanisms use vkCmdCopyBuffer() which can handle >64k
-	void* Map(LogicalDevice* logicalDevice, const int offset, const VkDeviceSize inDataSize)
-	{
-		void* mappedData;
-		VK_CHECK(vkMapMemory(logicalDevice->GetDevice(), m_vkMemory, offset, inDataSize, 0, &mappedData));
+    void* Map(LogicalDevice* logicalDevice, const int offset, const VkDeviceSize inDataSize)
+    {
+        void* mappedData;
+        VK_CHECK(vkMapMemory(logicalDevice->GetDevice(), m_vkMemory, offset, inDataSize, 0, &mappedData));
 
-		return mappedData;
-	}
-	void Unmap(LogicalDevice* logicalDevice)
-	{
-		vkUnmapMemory(logicalDevice->GetDevice(), m_vkMemory);
-	}
+        return mappedData;
+    }
+    void Unmap(LogicalDevice* logicalDevice)
+    {
+        vkUnmapMemory(logicalDevice->GetDevice(), m_vkMemory);
+    }
     static void CopyNoWait(CommandBuffer* commandBuffer, LogicalDevice* logicalDevice, const Buffer& srcBuffer, Buffer& dstBuffer, VkDeviceSize size);
-	static void CopyAndWait(CommandBuffer* commandBuffer, LogicalDevice* logicalDevice, const Buffer& srcBuffer, Buffer& dstBuffer, VkDeviceSize size);
+    static void CopyAndWait(CommandBuffer* commandBuffer, LogicalDevice* logicalDevice, const Buffer& srcBuffer, Buffer& dstBuffer, VkDeviceSize size);
 
     // secondary update interface:
     // - update data from supplied buffer
@@ -53,8 +53,8 @@ struct Buffer
     VkBuffer Get() const { return m_vkBuffer; }
     VkDeviceSize GetSize() const { return m_size; }
 
-	VkBuffer		m_vkBuffer;
-	VkDeviceMemory	m_vkMemory;
+    VkBuffer		m_vkBuffer;
+    VkDeviceMemory	m_vkMemory;
     VkDeviceSize    m_size;
 };
 

@@ -13,8 +13,8 @@
 
 void Image::InitFromFile(LogicalDevice* logicalDevice, CommandBuffer* commandBuffer, const std::vector<std::string>& filenames, VkImageCreateFlags flags, bool allowRead, bool forceLinear, bool generateMips)
 {
-	VkDevice vkLogicalDevice = logicalDevice->GetDevice();
-	Queue* queue = logicalDevice->GetQueue();
+    VkDevice vkLogicalDevice = logicalDevice->GetDevice();
+    Queue* queue = logicalDevice->GetQueue();
 
     assert(filenames.size());
 
@@ -36,12 +36,12 @@ void Image::InitFromFile(LogicalDevice* logicalDevice, CommandBuffer* commandBuf
 
     uint32_t mipLevels = generateMips ? imageResult.maxMips : imageResult.numMips;
 
-	// copy to staging buffer
-	Buffer staging;
-	{
-		staging.InitCopy(logicalDevice, arrayLoader.allPixels, arrayLoader.allPixelsSize,
-			VK_BUFFER_USAGE_TRANSFER_SRC_BIT, VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT);
-	}
+    // copy to staging buffer
+    Buffer staging;
+    {
+        staging.InitCopy(logicalDevice, arrayLoader.allPixels, arrayLoader.allPixelsSize,
+            VK_BUFFER_USAGE_TRANSFER_SRC_BIT, VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT);
+    }
 
     //
 #ifdef USE_SRGB
@@ -66,14 +66,14 @@ void Image::InitFromFile(LogicalDevice* logicalDevice, CommandBuffer* commandBuf
     }
 #endif
 
-	// create vkImage
+    // create vkImage
     uint32_t usageFlags = VK_IMAGE_USAGE_TRANSFER_DST_BIT | VK_IMAGE_USAGE_SAMPLED_BIT;
     if (allowRead || generateMips)
         usageFlags |= VK_IMAGE_USAGE_TRANSFER_SRC_BIT;
-	Init(
-		logicalDevice, 
-		imageResult.width, 
-		imageResult.height, 
+    Init(
+        logicalDevice, 
+        imageResult.width, 
+        imageResult.height, 
         (uint32_t)filenames.size(),
         mipLevels,
         vkFormat,
@@ -81,15 +81,15 @@ void Image::InitFromFile(LogicalDevice* logicalDevice, CommandBuffer* commandBuf
         flags,
         VkImageUsageFlagBits(usageFlags)); // is a target and will also be sampled)
 
-	// transition image to optimal layout for a destination
-	{
+    // transition image to optimal layout for a destination
+    {
         CommandBufferBlock cmdBlock(commandBuffer, queue);
 
-		TransitionImageLayout(commandBuffer->Get(), (uint32_t)filenames.size(), mipLevels, vkFormat, VK_IMAGE_LAYOUT_UNDEFINED, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, VK_IMAGE_ASPECT_COLOR_BIT);
-	}
+        TransitionImageLayout(commandBuffer->Get(), (uint32_t)filenames.size(), mipLevels, vkFormat, VK_IMAGE_LAYOUT_UNDEFINED, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, VK_IMAGE_ASPECT_COLOR_BIT);
+    }
 
-	// copy the buffer to the image
-	{
+    // copy the buffer to the image
+    {
         CommandBufferBlock cmdBlock(commandBuffer, queue);
 
         VkBufferImageCopy region;
@@ -121,48 +121,48 @@ void Image::InitFromFile(LogicalDevice* logicalDevice, CommandBuffer* commandBuf
 
             fileOffset += imageResult.firstMipSize;
         }
-	}
+    }
 
     if (generateMips)
     {
         GenerateMipMaps(queue, commandBuffer, arrayLoader);
     }
     else
-	{
+    {
         // transition image to optimal layout for a shader to read from
         CommandBufferBlock cmdBlock(commandBuffer, queue);
-		TransitionImageLayout(commandBuffer->Get(), (uint32_t)filenames.size(), mipLevels, vkFormat, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL, VK_IMAGE_ASPECT_COLOR_BIT);
-	}
+        TransitionImageLayout(commandBuffer->Get(), (uint32_t)filenames.size(), mipLevels, vkFormat, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL, VK_IMAGE_ASPECT_COLOR_BIT);
+    }
 
-	// free the staging buffer
-	staging.Done(logicalDevice);
+    // free the staging buffer
+    staging.Done(logicalDevice);
 }
 
 void Image::InitDepthBuffer(LogicalDevice* logicalDevice, uint32_t width, uint32_t height, VkImageUsageFlagBits usage)
 {
-	Init(logicalDevice, width, height, 1, 1, sDepthFormat, VK_IMAGE_TILING_OPTIMAL, 0, usage);
+    Init(logicalDevice, width, height, 1, 1, sDepthFormat, VK_IMAGE_TILING_OPTIMAL, 0, usage);
 }
 
 void Image::Init(LogicalDevice* logicalDevice, uint32_t width, uint32_t height, uint32_t arrayLayers, uint32_t mipLevels, VkFormat format, VkImageTiling tiling, VkImageCreateFlags flags, VkImageUsageFlagBits usage)
 {
-	VkDevice vkLogicalDevice = logicalDevice->GetDevice();
+    VkDevice vkLogicalDevice = logicalDevice->GetDevice();
 
-	VkImageCreateInfo imageInfo = {};
-	imageInfo.sType = VK_STRUCTURE_TYPE_IMAGE_CREATE_INFO;
-	imageInfo.imageType = VK_IMAGE_TYPE_2D;
-	imageInfo.extent.width = static_cast<uint32_t>(width);
-	imageInfo.extent.height = static_cast<uint32_t>(height);
-	imageInfo.extent.depth = 1;
-	imageInfo.mipLevels = mipLevels;
-	imageInfo.arrayLayers = arrayLayers;
+    VkImageCreateInfo imageInfo = {};
+    imageInfo.sType = VK_STRUCTURE_TYPE_IMAGE_CREATE_INFO;
+    imageInfo.imageType = VK_IMAGE_TYPE_2D;
+    imageInfo.extent.width = static_cast<uint32_t>(width);
+    imageInfo.extent.height = static_cast<uint32_t>(height);
+    imageInfo.extent.depth = 1;
+    imageInfo.mipLevels = mipLevels;
+    imageInfo.arrayLayers = arrayLayers;
 
-	imageInfo.format = format;
+    imageInfo.format = format;
     imageInfo.tiling = tiling; //VK_IMAGE_TILING_OPTIMAL; // or VK_IMAGE_TILING_LINEAR for (more conventional) row-major order
-	imageInfo.initialLayout = VK_IMAGE_LAYOUT_UNDEFINED; // upload will discard pixels, alt: VK_IMAGE_LAYOUT_PREINITIALIZED (partial uploads)
-	imageInfo.usage = usage;
-	imageInfo.sharingMode = VK_SHARING_MODE_EXCLUSIVE; // single queue family usage
-	imageInfo.samples = VK_SAMPLE_COUNT_1_BIT; // no multisample
-	imageInfo.flags = flags; // eg. sparse
+    imageInfo.initialLayout = VK_IMAGE_LAYOUT_UNDEFINED; // upload will discard pixels, alt: VK_IMAGE_LAYOUT_PREINITIALIZED (partial uploads)
+    imageInfo.usage = usage;
+    imageInfo.sharingMode = VK_SHARING_MODE_EXCLUSIVE; // single queue family usage
+    imageInfo.samples = VK_SAMPLE_COUNT_1_BIT; // no multisample
+    imageInfo.flags = flags; // eg. sparse
 
 #ifndef NDEBUG
     // debug: look up the supported details (note all the paramters involved here)
@@ -171,10 +171,10 @@ void Image::Init(LogicalDevice* logicalDevice, uint32_t width, uint32_t height, 
     VK_CHECK(vkGetPhysicalDeviceImageFormatProperties(vkPhysicalDevice, format, imageInfo.imageType, tiling, usage, flags, &supportedImageProperties));
 #endif
 
-	VK_CHECK(vkCreateImage(vkLogicalDevice, &imageInfo, nullptr, &m_vkImage));
+    VK_CHECK(vkCreateImage(vkLogicalDevice, &imageInfo, nullptr, &m_vkImage));
 
-	// request requirements for IMAGE
-	VkMemoryRequirements memRequirements;
+    // request requirements for IMAGE
+    VkMemoryRequirements memRequirements;
     vkGetImageMemoryRequirements(vkLogicalDevice, m_vkImage, &memRequirements);
 
     // allocate to m_image.memory
@@ -333,18 +333,18 @@ void Image::TransitionImageLayout(VkCommandBuffer commandBuffer, uint32_t arrayL
         destinationStage = VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT;
     }
     else
-	{
-		assert(false);
-	}
+    {
+        assert(false);
+    }
 
-	vkCmdPipelineBarrier(
-		commandBuffer,
-		sourceStage, destinationStage,	// pipeline stage of operations before the barrier and pipeline stage in which operations will wait on the barrier
-		0,								// VK_DEPENDENCY_BY_REGION_BIT turns barrier into a per-region condtion
-		0, nullptr,						// memory barriers
-		0, nullptr,						// buffer memory barriers
-		1, &barrier						// image memory barriers
-	);
+    vkCmdPipelineBarrier(
+        commandBuffer,
+        sourceStage, destinationStage,	// pipeline stage of operations before the barrier and pipeline stage in which operations will wait on the barrier
+        0,								// VK_DEPENDENCY_BY_REGION_BIT turns barrier into a per-region condtion
+        0, nullptr,						// memory barriers
+        0, nullptr,						// buffer memory barriers
+        1, &barrier						// image memory barriers
+    );
 
     m_imageLayout = newLayout;
 }
