@@ -173,7 +173,7 @@ void VulkanMaterial::Bind()
 
     // bind
     gVulkan.m_currCommandBuffer->BindDescriptorSets(
-        gVulkan.m_globalPipelineLayout, // descriptor sets can be used with any pipeline with a compatible layout
+        gVulkan.m_globalPipelineLayout.Get(), // descriptor sets can be used with any pipeline with a compatible layout
         0, // first set index
         numChains,
         descriptorSets,

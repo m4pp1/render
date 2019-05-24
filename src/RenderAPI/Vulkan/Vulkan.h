@@ -12,7 +12,7 @@
 #include "RenderAPI/Vulkan/Abstractions/PhysicalDevice.h"
 #include "RenderAPI/Vulkan/Abstractions/LogicalDevice.h"
 #include "RenderAPI/Vulkan/Abstractions/SwapChain.h"
-#include "RenderAPI/Vulkan/Abstractions/DescriptorSetLayout.h"
+#include "RenderAPI/Vulkan/Abstractions/PipelineLayout.h"
 #include "RenderAPI/Vulkan/Abstractions/DescriptorPool.h"
 #include "RenderAPI/Vulkan/Abstractions/DescriptorSetChain.h"
 #include "RenderAPI/Vulkan/Abstractions/UniformBufferChain.h"
@@ -113,7 +113,7 @@ struct Vulkan
     CommandPool* m_tempCommandPool;
     CommandBuffer* m_tempCommandBuffer;
 
-    VkPipelineLayout m_globalPipelineLayout;
+    PipelineLayout m_globalPipelineLayout;
 
     static const int MaxSkinnedObjects = 256;
 

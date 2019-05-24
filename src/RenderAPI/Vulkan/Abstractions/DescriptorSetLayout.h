@@ -44,6 +44,10 @@ struct DescriptorSetLayout
 
         VK_CHECK(vkCreateDescriptorSetLayout(logicalDevice->GetDevice(), &layoutInfo, nullptr, &m_vkDescriptorSetLayout));
 
+        #ifdef VK_DESCRIPTOR_SET_DEBUG_INFO
+        m_bindings = bindings;
+        #endif
+
         logicalDevice->SetObjectName(VK_DEBUG_REPORT_OBJECT_TYPE_DESCRIPTOR_SET_LAYOUT_EXT, (uint64_t)m_vkDescriptorSetLayout, name);
     }
 
@@ -55,4 +59,7 @@ struct DescriptorSetLayout
     VkDescriptorSetLayout Get() const { return m_vkDescriptorSetLayout; }
 
     VkDescriptorSetLayout m_vkDescriptorSetLayout;
+    #ifdef VK_DESCRIPTOR_SET_DEBUG_INFO
+    Bindings m_bindings;
+    #endif
 };

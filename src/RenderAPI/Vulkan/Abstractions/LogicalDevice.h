@@ -17,7 +17,7 @@ public:
     void Free(VkDeviceMemory vkMemory) { vkFreeMemory(m_vkDevice, vkMemory, nullptr); }
 
     VkPhysicalDevice GetPhysicalDevice() const { return m_vkPhysicalDevice; }
-    VkDevice GetDevice() { return m_vkDevice; }
+    VkDevice GetDevice() const { return m_vkDevice; }
     Queue* GetQueue() { return &m_graphicsAndPresentQueue; }
     uint32_t GetQueueIndex() const { return m_graphicsAndPresentQueueIndex; }
     const size_t GetUniformBufferAlignment() const { return m_uniformBufferAlignment; }

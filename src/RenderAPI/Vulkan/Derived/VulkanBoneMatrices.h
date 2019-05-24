@@ -80,8 +80,8 @@ public:
 
         // bind
         gVulkan.m_currCommandBuffer->BindDescriptorSets(
-            gVulkan.m_globalPipelineLayout, // descriptor sets can be used with any pipeline with a compatible layout
-            Vulkan::DescriptorSet_Skinning, // first set index
+            gVulkan.m_globalPipelineLayout.Get(),   // descriptor sets can be used with any pipeline with a compatible layout
+            Vulkan::DescriptorSet_Skinning,         // first set index
             numChains,
             descriptorSets,
             dynamicOffsets);

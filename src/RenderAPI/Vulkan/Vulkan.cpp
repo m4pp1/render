@@ -360,41 +360,15 @@ void Vulkan::DoneDescriptorSets()
 
 void Vulkan::InitGlobalPipelineLayout()
 {
-    std::array<VkDescriptorSetLayout, num_DescriptorSet> setLayouts =
-    {
-        m_descriptorSetLayout[DescriptorSet_Global].Get(),
-        m_descriptorSetLayout[DescriptorSet_Material].Get(),
-        m_descriptorSetLayout[DescriptorSet_Lighting].Get(),
-        m_descriptorSetLayout[DescriptorSet_Skinning].Get(),
-    };
-    for (int i = 0; i < num_DescriptorSet; ++i)
-        assert(setLayouts[i]);
-
-    VkPipelineLayoutCreateInfo pipelineLayoutInfo = {};
-    pipelineLayoutInfo.sType = VK_STRUCTURE_TYPE_PIPELINE_LAYOUT_CREATE_INFO;
-    pipelineLayoutInfo.setLayoutCount = (uint32_t)setLayouts.size();
-    pipelineLayoutInfo.pSetLayouts = setLayouts.data();
-
-    // pushConstants: these are reset per pass and seem to be for high-frequency (eg. per model) change data
-    // we get a guaranteed minimum 128 bytes (so i'd thought fade, but possibly model matrix too)
-    std::array<VkPushConstantRange, 1> ranges =
-    {
-        {
-            PushConstantsStageMask,
-            0,
-            sizeof(PushConstants)
-        }
-    };
-    pipelineLayoutInfo.pushConstantRangeCount = (uint32_t)ranges.size();
-    pipelineLayoutInfo.pPushConstantRanges = ranges.data();
-
-    VkResult result = vkCreatePipelineLayout(GetVkDevice(), &pipelineLayoutInfo, nullptr, &m_globalPipelineLayout);
-    assert(result == VK_SUCCESS);
+    m_globalPipelineLayout.Init(
+        &m_logicalDevice,
+        m_descriptorSetLayout, num_DescriptorSet,
+        PushConstantsStageMask, sizeof(PushConstants));
 }
 
 void Vulkan::DoneGlobalPipelineLayout()
 {
-    vkDestroyPipelineLayout(GetVkDevice(), m_globalPipelineLayout, nullptr);
+    m_globalPipelineLayout.Done(&m_logicalDevice);
 }
 
 //

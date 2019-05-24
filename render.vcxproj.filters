@@ -1415,6 +1415,9 @@
     <ClInclude Include="src\RenderAPI\Vulkan\Util\VulkanBindValidator.h">
       <Filter>src\RenderAPI\Vulkan\Util</Filter>
     </ClInclude>
+    <ClInclude Include="src\RenderAPI\Vulkan\Abstractions\PipelineLayout.h">
+      <Filter>src\RenderAPI\Vulkan\Abstractions</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <None Include="src\contrib\assimp\include\color4.inl">

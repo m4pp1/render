@@ -49,7 +49,7 @@ const VulkanPipelineStateVariantData* VulkanPipelineState::Get(VulkanRenderPass*
     {
         VulkanPipelineStateVariantData data = Create(
             gVulkan.m_logicalDevice.GetDevice(),
-            gVulkan.m_globalPipelineLayout,
+            gVulkan.m_globalPipelineLayout.Get(),
             renderPass,
             &gVulkan.m_swapChain,
             m_pipelineStateSetup,
