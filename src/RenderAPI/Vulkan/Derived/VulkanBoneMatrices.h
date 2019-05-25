@@ -83,7 +83,7 @@ public:
 
             chain.AddDescriptorWrite(descriptorWrites, Vulkan::SkinningDescriptorSetBindings_BoneMatrices, swapIndex);
 
-            m_descriptorSet.Write(logicalDevice->GetDevice(), descriptorWrites);
+            m_descriptorSet.Write(logicalDevice->GetDevice(), descriptorWrites, gVulkan.m_descriptorSetLayout[Vulkan::DescriptorSet_Skinning]);
 
             m_dirty[swapIndex] = false;
         }

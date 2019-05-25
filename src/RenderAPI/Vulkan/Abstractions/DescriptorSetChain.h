@@ -3,6 +3,7 @@
 #pragma once
 #include "stdafx.h"
 #include "VulkanCommon.h"
+#include "DescriptorSetLayout.h"
 
 struct DescriptorSetChain
 {
@@ -111,27 +112,42 @@ struct DescriptorSetChain
         assert(result == VK_SUCCESS);
     }
 
-    void Write(VkDevice vkLogicalDevice, const DescriptorWrites& descriptorWrites)
+    void Write(VkDevice vkLogicalDevice, const DescriptorWrites& descriptorWrites, const DescriptorSetLayout& validationLayout)
     {
-        vkUpdateDescriptorSets(
-            vkLogicalDevice,
-            (uint32_t)descriptorWrites.m_writes.size(),
-            descriptorWrites.m_writes.data(), // will also accept VkCopyDescriptorSet, to copy descriptors
-            0,
-            nullptr);
-
         #ifdef VK_DESCRIPTOR_SET_DEBUG_INFO
+        const DescriptorSetLayout::Bindings& layoutBindings = validationLayout.m_bindings;
         for (const VkWriteDescriptorSet& write : descriptorWrites.m_writes)
         {
             DebugInfo info;
             info.m_type = write.descriptorType;
             info.m_binding = write.dstBinding;
 
+            // validate against layout bindings (since we can be a subset of layout, only requirement is that a matching version exists in the layout)
+            bool found;
+            for (const VkDescriptorSetLayoutBinding& layoutBinding : layoutBindings.m_bindings)
+            {
+                if (layoutBinding.binding == write.dstBinding)
+                {
+                    assert(layoutBinding.descriptorType == write.descriptorType);
+                    assert(layoutBinding.descriptorCount == write.descriptorCount);
+                    found = true;
+                }
+            }
+            assert(found);
+
+            // add to debug info
             std::vector<DebugInfo>::const_iterator iter = std::find(m_debugInfo.begin(), m_debugInfo.end(), info);
             if (iter == m_debugInfo.end())
                 m_debugInfo.push_back(info);
         }
         #endif
+
+        vkUpdateDescriptorSets(
+            vkLogicalDevice,
+            (uint32_t)descriptorWrites.m_writes.size(),
+            descriptorWrites.m_writes.data(), // will also accept VkCopyDescriptorSet, to copy descriptors
+            0,
+            nullptr);
     }
 
     void Done()

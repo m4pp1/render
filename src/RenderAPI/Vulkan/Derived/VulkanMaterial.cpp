@@ -93,7 +93,7 @@ VulkanMaterial::VulkanMaterial(const MaterialSetup& materialSetup, const Materia
         // constant buffers will be uploaded from UploadIfDirty()
 
         // write descriptors
-        m_descriptorSet.Write(vkLogicalDevice, descriptorWrites);
+        m_descriptorSet.Write(vkLogicalDevice, descriptorWrites, gVulkan.m_descriptorSetLayout[Vulkan::DescriptorSet_Material]);
     }
 
     // catch "Descriptor Set 0x<> bound but it was never updated. You may want to either update it or not bind it."
@@ -184,7 +184,7 @@ void VulkanMaterial::UploadIfDirty(LogicalDevice* logicalDevice, const int swapI
             }
         }
 
-        m_descriptorSet.Write(logicalDevice->GetDevice(), descriptorWrites);
+        m_descriptorSet.Write(logicalDevice->GetDevice(), descriptorWrites, gVulkan.m_descriptorSetLayout[Vulkan::DescriptorSet_Material]);
     }
 }
 

@@ -318,7 +318,7 @@ void Vulkan::InitDescriptorSets()
             m_vertGlobalUniformChain.AddDescriptorWrite(descriptorWrites, GlobalDescriptorSetBinding_VertGlobalUniforms, i);
             m_objectMatrixUniformChain.AddDescriptorWrite(descriptorWrites, GlobalDescriptorSetBinding_ObjectMatrixUniforms, i);
 
-            descriptorSetChain.Write(vkLogicalDevice, descriptorWrites);
+            descriptorSetChain.Write(vkLogicalDevice, descriptorWrites, m_descriptorSetLayout[Vulkan::DescriptorSet_Global]);
         }
     }
 
@@ -337,7 +337,7 @@ void Vulkan::InitDescriptorSets()
             DescriptorSetChain::DescriptorWrites descriptorWrites(descriptorSetChain.m_descriptorSets[i]);
             m_lightingGlobalUniformChain.AddDescriptorWrite(descriptorWrites, LightingDescriptorSetBinding_LightingUniforms, i);
 
-            descriptorSetChain.Write(vkLogicalDevice, descriptorWrites);
+            descriptorSetChain.Write(vkLogicalDevice, descriptorWrites, m_descriptorSetLayout[Vulkan::DescriptorSet_Lighting]);
         }
     }
 
