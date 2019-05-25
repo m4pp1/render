@@ -253,38 +253,38 @@ void Vulkan::InitDescriptorPool()
 {
     size_t numSwapIndex = m_swapChain.GetNum();
 
-    // DescriptorSet_Global
     {
-        DescriptorPool::PoolSizes poolSizes(numSwapIndex);
+        DescriptorSets descriptorSet = DescriptorSet_Global;
+        DescriptorPool::PoolSizes poolSizes(numSwapIndex, 1);
         poolSizes.AddUniformBuffers(1, true);   // GlobalDescriptorSetBinding_VertGlobalUniforms
         poolSizes.AddUniformBuffers(1, false);  // GlobalDescriptorSetBinding_ObjectMatrixUniforms
 
-        m_descriptorPool[DescriptorSet_Global].Init(GetVkDevice(), poolSizes, numSwapIndex * 1);
+        m_descriptorPool[descriptorSet].Init(GetVkDevice(), poolSizes, gVulkan.m_descriptorSetLayout[descriptorSet]);
     }
 
-    // DescriptorSet_Material
     {
-        DescriptorPool::PoolSizes poolSizes(numSwapIndex);
-        poolSizes.AddUniformBuffers(MaxMaterials * MaxMaterialUniformBuffers_Total, false); // per material: MaxMaterialUniformBuffers_Total uniform buffers (*numSwapImage?)
-        poolSizes.AddSamplerLayouts(MaxMaterials * MaxMaterialSamplers_Total);              // per material: MaxMaterialSamplers_Total samplers
+        DescriptorSets descriptorSet = DescriptorSet_Material;
+        DescriptorPool::PoolSizes poolSizes(numSwapIndex, MaxMaterials);
+        poolSizes.AddUniformBuffers(MaxMaterialUniformBuffers_Total, false);    // per material: MaxMaterialUniformBuffers_Total uniform buffers
+        poolSizes.AddSamplerLayouts(MaxMaterialSamplers_Total);                 // per material: MaxMaterialSamplers_Total samplers
 
-        m_descriptorPool[DescriptorSet_Material].Init(GetVkDevice(), poolSizes, numSwapIndex * MaxMaterials);
+        m_descriptorPool[descriptorSet].Init(GetVkDevice(), poolSizes, gVulkan.m_descriptorSetLayout[descriptorSet]);
     }
 
-    // DescriptorSet_Lighting
     {
-        DescriptorPool::PoolSizes poolSizes(numSwapIndex);
+        DescriptorSets descriptorSet = DescriptorSet_Lighting;
+        DescriptorPool::PoolSizes poolSizes(numSwapIndex, 1);
         poolSizes.AddUniformBuffers(1, true);    // LightingDescriptorSetBinding_LightingUniforms
 
-        m_descriptorPool[DescriptorSet_Lighting].Init(GetVkDevice(), poolSizes, numSwapIndex * 1);
+        m_descriptorPool[descriptorSet].Init(GetVkDevice(), poolSizes, gVulkan.m_descriptorSetLayout[descriptorSet]);
     }
 
-    // DescriptorSet_Skinning
     {
-        DescriptorPool::PoolSizes poolSizes(numSwapIndex);
+        DescriptorSets descriptorSet = DescriptorSet_Skinning;
+        DescriptorPool::PoolSizes poolSizes(numSwapIndex, MaxSkinnedObjects);
         poolSizes.AddUniformBuffers(1, false);  // SkinningDescriptorSetBindings_BoneMatrices
 
-        m_descriptorPool[DescriptorSet_Skinning].Init(GetVkDevice(), poolSizes, numSwapIndex * MaxSkinnedObjects);
+        m_descriptorPool[descriptorSet].Init(GetVkDevice(), poolSizes, gVulkan.m_descriptorSetLayout[descriptorSet]);
     }
 }
 
