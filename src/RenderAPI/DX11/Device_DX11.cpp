@@ -21,10 +21,6 @@
 #include "RenderAPI/DX11/DX11PipelineState.h"
 #include "RenderAPI/DX11/DX11Material.h"
 #include "RenderAPI/Core/Manager/MaterialManager.h"
-#include "RenderAPI/Core/DebugUtil/Locators.h"
-#include "RenderAPI/Core/DebugUtil/Text.h"
-#include "RenderAPI/Core/DebugUtil/Line.h"
-#include "RenderAPI/Core/DebugUtil/Sphere.h"
 #include "RenderAPI/Core/DebugUtil/Options/DebugOptions.h"
 #include "RenderAPI/Core/Manager/TextureManager.h"
 #include "RenderAPI/Core/Light/Light.h"
@@ -229,11 +225,6 @@ Device::Device(HWND hWnd, const unsigned int width, const unsigned int height, c
     #endif
 #endif
 
-    Locators::Init(this);
-    Text::Init(this);
-    Line::Init(this);
-    Sphere::Init(this);
-
     m_defaultViewVars.m_isClippingPass = false;
     //m_defaultViewVars.m_deferredLighting = m_mainDeferredLighting;
     //m_defaultViewVars.m_renderTargetTexture = NULL;
@@ -243,10 +234,7 @@ Device::Device(HWND hWnd, const unsigned int width, const unsigned int height, c
 
 Device::~Device()
 {
-    Sphere::Done();
-    Line::Done();
-    Text::Done();
-    Locators::Done();
+    assert(m_initables.size() == 0);
 
 #ifdef INCOMPATIBLE_LEGACY_POST_PROCESS
     delete m_effectStack;
@@ -1360,17 +1348,16 @@ void Device::BeginView(ViewVars* customViewVars)
     //ClearCurrentDepthStencil(); << don't do this, we don't want to access anything, we haven't set targets and ViewVars is largely legacy now
 
     // should these be in BeginFrame?
-    Line::BeginFrame();
-    Locators::BeginFrame();
-    Text::BeginFrame();
-    Sphere::BeginFrame();
+    for (DeviceInitable* initable : m_initables)
+        initable->BeginView(this);
 }
 
 void Device::SetCamera(Camera* camera)
 {
     m_activeCamera = camera;
 
-    Text::SetViewMatrix(camera->GetViewMatrix(), camera->GetProjMatrix());
+    for (DeviceInitable* initable : m_initables)
+        initable->SetCamera(camera);
 }
 
 void Device::ClearRenderTarget(Texture* texture, float* clearColour4)
@@ -1811,6 +1798,7 @@ void Device::EndView()
 {
 }
 
+#if 0
 void Device::DebugRender()
 {
 #ifdef INCOMPATIBLE_LEGACY_POST_PROCESS
@@ -1841,6 +1829,7 @@ void Device::DebugRender()
         //PopDepthStencilState();
     }
 }
+#endif
 
 void Device::Present(bool isQuitting)
 {

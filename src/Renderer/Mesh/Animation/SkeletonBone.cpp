@@ -1,8 +1,8 @@
 #include "stdafx.h"
 #include "Renderer/Mesh/Animation/SkeletonBone.h"
-#include "RenderAPI/Core/DebugUtil/Locators.h"
-#include "RenderAPI/Core/DebugUtil/Text.h"
-#include "RenderAPI/Core/DebugUtil/Line.h"
+#include "Renderer/DebugUtil/Locators.h"
+#include "Renderer/DebugUtil/Text.h"
+#include "Renderer/DebugUtil/Line.h"
 
 SkeletonBone::SkeletonBone(const std::string& name, size_t boneIndex, const DirectX::XMMATRIX& localMatrix, const DirectX::XMMATRIX& inverseBindMatrix)
     : m_name(name)

@@ -2,6 +2,7 @@
 #include "Renderer/Landscape/Water.h"
 #include "Renderer/Landscape/Terrain.h"
 #include "Renderer/View/ReflectionView.h"
+#include "Renderer/DebugUtil/Text.h"
 
 #include "RenderAPI/Device.h"
 #include "RenderAPI/Base/Shader/ShaderCode.h"
@@ -22,7 +23,6 @@
 #include "RenderAPI/Base/State/PipelineState.h"
 #include "RenderAPI/Core/Manager/TextureManager.h"
 #include "RenderAPI/Core/Manager/MaterialManager.h"
-#include "RenderAPI/Core/DebugUtil/Text.h"
 #include "System/FileSystem.h"
 
 //#define BACKGROUND_PASS_AND_LINEARISE_DEPTH

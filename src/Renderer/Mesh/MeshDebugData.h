@@ -1,7 +1,7 @@
 #pragma once
 #include "stdafx.h"
 #include "RenderAPI/Base/Buffer/VertexLayoutSetup.h"
-#include "RenderAPI/Core/DebugUtil/Options/MeshOptions.h"
+#include "Renderer/DebugUtil/Options/MeshOptions.h"
 
 struct MeshDebugData
 {

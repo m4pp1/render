@@ -7,10 +7,6 @@
 #include "RenderAPI/Core/Manager/MaterialManager.h"
 #include "RenderAPI/Core/Manager/TextureManager.h"
 #include "RenderAPI/Core/Light/Light.h"
-#include "RenderAPI/Core/DebugUtil/Locators.h"
-#include "RenderAPI/Core/DebugUtil/Text.h"
-#include "RenderAPI/Core/DebugUtil/Line.h"
-#include "RenderAPI/Core/DebugUtil/Sphere.h"
 #include "RenderAPI/Core/DebugUtil/Options/DebugOptions.h"
 #include "RenderAPI/Base/Texture/TextureSetup.h"
 #include "RenderAPI/Base/Texture/Texture.h"
@@ -33,13 +29,7 @@
 #include "RenderAPI/Vulkan/Derived/VulkanTexture.h"
 #include "RenderAPI/Vulkan/Util/VulkanBindValidator.h"
 
-#include "Renderer/Scene/Resources/Resources.h" // DEP_TODO: 
 #include "System/FileSystem.h"
-
-// temp: for PostProcessShader
-#include "RenderAPI/Base/Buffer/VertexLayoutSetup.h"
-#include "RenderAPI/Base/Buffer/VertexLayout.h"
-#include "RenderAPI/Base/Buffer/VertexBuffer.h"
 
 #pragma comment(lib, "vulkan-1.lib")
 

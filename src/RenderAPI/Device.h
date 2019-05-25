@@ -85,6 +85,8 @@ public:
     void HACK_EnableGodRays(bool value);
     
     void RegisterAttachable(DeviceAttachable* attachable) { m_attachables.push_back(attachable); }
+    void RegisterInitable(DeviceInitable* initable);
+    void UnregisterInitable(DeviceInitable* initable);
 
     enum VertexConstantBufferID
     {
@@ -293,8 +295,6 @@ public:
 
     void EndView(); // tbh, slightly unsure of the sequencing of this relative to ApplyDeferredLighting()
 
-    void DebugRender();
-
     void Present(bool isQuitting);
 
     void SetSunPosition(const DirectX::XMFLOAT3& sunPosition, float radius); // pretty awful
@@ -345,6 +345,7 @@ private:
 private:
     static Device* sm_device;
     std::vector<DeviceAttachable*> m_attachables;
+    std::vector<DeviceInitable*> m_initables;
 
     unsigned int m_width;
     unsigned int m_height;

@@ -1,7 +1,6 @@
 #include "stdafx.h"
 #include "RenderAPI/Device.h"
 #include "RenderAPI/Vulkan/Vulkan.h"
-#include "RenderAPI/Core/DebugUtil/Text.h"
 #include "RenderAPI/Vulkan/Derived/VulkanVertexLayout.h"
 
 Device::Device(HWND hWnd, const unsigned int width, const unsigned int height, const LightingConfig& lightingConfig)
@@ -28,26 +27,19 @@ Device::Device(HWND hWnd, const unsigned int width, const unsigned int height, c
     gVulkan.PostInit();
 
     /*
-    Locators::Init(this);
-    Text::Init(this);
-    Line::Init(this);
-    Sphere::Init(this);
-
     m_defaultViewVars.m_isClippingPass = false;
     m_defaultViewVars.m_deferredLighting = m_mainDeferredLighting;
     m_defaultViewVars.m_renderTargetTexture = NULL;
     //	m_defaultViewVars.m_depthStencilTexture = m_mainDepthStencilTexture;
     m_frameViewVars = &m_defaultViewVars; // startup fudge
     */
-
-    Text::Init(this); // TODO: move to common code
 }
 
 Device::~Device()
 {
     gVulkan.Wait();
 
-    Text::Done(); // TODO: move to common code
+    assert(m_initables.size() == 0);
 
     DoneCommon();
 

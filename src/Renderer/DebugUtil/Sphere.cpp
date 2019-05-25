@@ -32,7 +32,7 @@ namespace Sphere
         g_zTestDSS = device->CreateDepthStencilState(ResourceName("SphereZTestDSS"), dssSetup);
     }
 
-    void BeginFrame()
+    void BeginView()
     {
         for(unsigned int i = 0; i < num_Pass; ++i)
             g_numSpheres[i] = 0;

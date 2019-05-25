@@ -1,6 +1,6 @@
 #pragma once
 #include "stdafx.h"
-#include "RenderAPI/Core/DebugUtil//Line.h"
+#include "Renderer/DebugUtil/Line.h"
 #include "RenderAPI/Base/Shader/ShaderCode.h"
 #include "RenderAPI/Base/Shader/VertexShader.h"
 #include "RenderAPI/Base/Shader/PixelShader.h"
@@ -61,7 +61,7 @@ namespace Line
         g_device = NULL;
     }
 
-    void BeginFrame()
+    void BeginView()
     {
         g_numVertices = 0;
     }

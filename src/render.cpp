@@ -16,10 +16,9 @@
 #include "Tweak/Tweak.h"
 #include "Tweak/TweakSystem/TweakSystem.h"
 #include "Tweak/TweakWindow/TweakWindow.h"
-#include "RenderAPI/Core/DebugUtil/Locators.h"
-#include "System/Log.h"
-#include "RenderAPI/Core/DebugUtil/Sphere.h"
-#include "RenderAPI/Core/DebugUtil/Text.h"
+#include "Renderer/DebugUtil/Locators.h"
+#include "Renderer/DebugUtil/Sphere.h"
+#include "Renderer/DebugUtil/Text.h"
 #include "RenderAPI/Core/Light/Light.h"
 #include "Renderer/Scene/Resources/Resources.h"
 #include "Renderer/Landscape/LandscapeSceneObject.h"
@@ -30,6 +29,7 @@
 #include "Renderer/View/ViewLighting.h"
 #include "Renderer/View/ReflectionView.h"
 #include "Renderer/PostProcess/Base/PassChain.h"
+#include "System/Log.h"
 
 // postproc include
 #include "Renderer/PostProcess/Scene/ForwardScenePostProcess.h"
@@ -377,9 +377,12 @@ redo:
         mainScenePassChain.Setup_AddPostProcess(waterPostProcess);
 #endif
 
+        DebugPostProcess* debugPostProcess = new DebugPostProcess;
+        device.RegisterInitable(debugPostProcess);
+
         mainScenePassChain.Setup_AddPostProcess(new ToneMapProcess);
         mainScenePassChain.Setup_AddPostProcess(new BloomPostProcess);
-        mainScenePassChain.Setup_AddPostProcess(new DebugPostProcess);
+        mainScenePassChain.Setup_AddPostProcess(debugPostProcess);
         mainScenePassChain.Setup_AddPostProcess(new CopyPostProcess); // TODO: can we remove this?
 
         device.Attach();
@@ -662,6 +665,7 @@ redo:
         }
 
         device.Detach();
+        device.UnregisterInitable(debugPostProcess);
     }
 
     Input::Done();

@@ -1,5 +1,6 @@
 #include "stdafx.h"
 #include "Renderer/Landscape/Terrain.h"
+#include "Renderer/DebugUtil/WriteTGA.h"
 #include "RenderAPI/Base/Texture/TextureSampler.h"
 #include "RenderAPI/Base/Texture/Texture.h"
 #include "RenderAPI/Base/Shader/ShaderCode.h"
@@ -17,7 +18,6 @@
 #include "RenderAPI/Core/Camera/Camera.h"
 #include "RenderAPI/Core/Manager/TextureManager.h"
 #include "RenderAPI/Core/Manager/MaterialManager.h"
-#include "RenderAPI/Core/DebugUtil/WriteTGA.h"
 #include "RenderAPI/Device.h"
 #include "RenderAPI/DeviceOptions.h"
 

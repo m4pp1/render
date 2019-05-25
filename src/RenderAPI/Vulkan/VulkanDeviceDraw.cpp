@@ -1,7 +1,7 @@
 #include "stdafx.h"
 #include "RenderAPI/Device.h"
 #include "RenderAPI/Vulkan/Vulkan.h"
-#include "RenderAPI/Core/DebugUtil/Text.h"
+//#include "RenderAPI/Core/DebugUtil/Text.h"
 #include "RenderAPI/Vulkan/Abstractions/SwapChain.h"
 #include "RenderAPI/Vulkan/Abstractions/CommandBuffer.h"
 
@@ -45,18 +45,14 @@ void Device::BeginView(ViewVars* customViewVars)
 
     Line::BeginFrame();
     Locators::BeginFrame();*/
-    Text::BeginFrame(); // TODO: should be BeginView?
     /*Sphere::BeginFrame();*/
+    for (DeviceInitable* initable : m_initables)
+        initable->BeginView(this);
 }
 
 void Device::EndView()
 {
 
-}
-
-void Device::DebugRender()
-{
-    Text::RenderAll();
 }
 
 void Device::Present(bool isQuitting)

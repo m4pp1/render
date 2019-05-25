@@ -7,7 +7,6 @@
 #include "RenderAPI/Core/Manager/TextureManager.h"
 #include "RenderAPI/Base/Texture/TextureSampler.h"
 #include "RenderAPI/Base/Texture/Texture.h"
-#include "RenderAPI/Core/DebugUtil/Text.h"
 #include "RenderAPI/Device.h"
 #include "Renderer/Feature/FullScreenEffect.h"
 

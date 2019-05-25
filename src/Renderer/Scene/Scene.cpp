@@ -4,10 +4,10 @@
 #include "Renderer/Scene/Resources/Resources.h"
 #include "Renderer/Scene/Renderer/SceneRenderer.h"
 #include "Renderer/View/ViewLighting.h"
+#include "Renderer/DebugUtil/Text.h"
 #include "RenderAPI/Device.h"
 #include "RenderAPI/Base/Buffer/VertexBuffer.h"
 #include "RenderAPI/Core/Manager/TextureManager.h"
-#include "RenderAPI/Core/DebugUtil/Text.h"
 #include "System/Log.h"
 
 const bool SceneDebug_CreateMultipleInstances = 0;

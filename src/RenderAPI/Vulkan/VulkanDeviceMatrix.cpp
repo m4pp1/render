@@ -30,7 +30,6 @@
 #include "RenderAPI/Vulkan/Vulkan.h"
 #include "RenderAPI/Vulkan/Abstractions/CommandBuffer.h"
 #include "RenderAPI/Vulkan/Abstractions/LogicalDevice.h"
-#include "RenderAPI/Core/DebugUtil/Text.h"
 #include "RenderAPI/Core/Camera/Camera.h"
 
 // if this is disabled, you'll need to specify 'row_major' on the respective shader matrices
@@ -41,7 +40,8 @@ void Device::SetCamera(Camera* camera)
     // TODO: *some* of this should be in common code
     m_activeCamera = camera;
 
-    Text::SetViewMatrix(camera->GetViewMatrix(), camera->GetProjMatrix());
+    for (DeviceInitable* initable : m_initables)
+        initable->SetCamera(camera);
 
     // vulkan extras: set view and proj in uniform buffer
     // TODO: the buffer should become device local, it's not much harder to update and avoids sync

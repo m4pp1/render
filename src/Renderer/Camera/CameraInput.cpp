@@ -2,9 +2,9 @@
 #include "Renderer/Camera/CameraInput.h"
 #include "Renderer/Camera/Inputs/FlyCameraInput.h"
 #include "Renderer/Camera/Inputs/OrbitCameraInput.h"
+#include "Renderer/DebugUtil/Text.h"
 #include "RenderAPI/Core/Camera/Camera.h"
 #include "RenderAPI/Device.h"
-#include "RenderAPI/Core/DebugUtil/Text.h"
 #include "System/Input.h"
 
 #define DEFAULT_ORBIT_CAMERA

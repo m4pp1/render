@@ -1,16 +1,26 @@
+// TODO: since we generally issue our calls from within a scene render, 
+// this really should be done as part of BaseScenePostProcess (or we duplicate per Scene).
+// the problem with that is our debug output would end up post-processed :S
+
 #pragma once
 #include "stdafx.h"
 #include "Renderer/PostProcess/Base/PostProcess.h"
 #include "Renderer/Camera/CameraInput.h"
 #include "RenderAPI/Device.h"
 
-class DebugPostProcess : public PostProcess
+class DebugPostProcess : public PostProcess, public DeviceInitable
 {
 public:
     DebugPostProcess()
         : PostProcess("debug")
     {
     }
+
+    // DeviceInitable interface
+    void Init(Device* device);
+    void Done(Device* device);
+    void BeginView(Device* device);
+    void SetCamera(Camera* camera);
 
 protected:
     void GatherPassSetups(const TemplateData& templateData, std::vector<PassSetup>& passSetups)
@@ -23,17 +33,5 @@ protected:
         passSetups.push_back(passSetup);
     }
 
-    void Render(Device* device, Material* material, const int callbackID)
-    {
-#if 0
-        DirectX::XMMATRIX matrix = DirectX::XMMatrixTranslationFromVector(sceneCentre);
-        Locators::Queue(matrix);
-#endif
-
-        //Sphere::Queue(sceneCentre, 20.0f, true); // test sphere
-
-        CameraInput::DebugRender(device);
-
-        device->DebugRender();
-    }
+    void Render(Device* device, Material* material, const int callbackID);
 };

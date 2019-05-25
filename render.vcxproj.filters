@@ -226,6 +226,12 @@
     <Filter Include="src\RenderAPI\Vulkan\Util">
       <UniqueIdentifier>{ffa1cdbf-b31b-420a-9e9a-284cf82662f2}</UniqueIdentifier>
     </Filter>
+    <Filter Include="src\Renderer\DebugUtil">
+      <UniqueIdentifier>{b77b23c9-73aa-4173-a4fd-ed420c94f532}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="src\Renderer\DebugUtil\Options">
+      <UniqueIdentifier>{2a19db4f-a6bb-4d47-8891-fe786f7389fb}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <Text Include="src\contrib\assimp\readme.txt">
@@ -600,18 +606,6 @@
     <ClCompile Include="src\RenderAPI\Vulkan\VulkanDeviceTexture.cpp">
       <Filter>src\RenderAPI\Vulkan</Filter>
     </ClCompile>
-    <ClCompile Include="src\RenderAPI\Core\DebugUtil\Line.cpp">
-      <Filter>src\RenderAPI\Core\DebugUtil</Filter>
-    </ClCompile>
-    <ClCompile Include="src\RenderAPI\Core\DebugUtil\Locators.cpp">
-      <Filter>src\RenderAPI\Core\DebugUtil</Filter>
-    </ClCompile>
-    <ClCompile Include="src\RenderAPI\Core\DebugUtil\Sphere.cpp">
-      <Filter>src\RenderAPI\Core\DebugUtil</Filter>
-    </ClCompile>
-    <ClCompile Include="src\RenderAPI\Core\DebugUtil\Text.cpp">
-      <Filter>src\RenderAPI\Core\DebugUtil</Filter>
-    </ClCompile>
     <ClCompile Include="src\Renderer\Material\GenericMaterial.cpp">
       <Filter>src\Renderer\Material</Filter>
     </ClCompile>
@@ -695,6 +689,21 @@
     </ClCompile>
     <ClCompile Include="src\RenderAPI\Vulkan\VulkanDeviceBoneMatrices.cpp">
       <Filter>src\RenderAPI\Vulkan</Filter>
+    </ClCompile>
+    <ClCompile Include="src\Renderer\DebugUtil\Line.cpp">
+      <Filter>src\Renderer\DebugUtil</Filter>
+    </ClCompile>
+    <ClCompile Include="src\Renderer\DebugUtil\Locators.cpp">
+      <Filter>src\Renderer\DebugUtil</Filter>
+    </ClCompile>
+    <ClCompile Include="src\Renderer\DebugUtil\Sphere.cpp">
+      <Filter>src\Renderer\DebugUtil</Filter>
+    </ClCompile>
+    <ClCompile Include="src\Renderer\DebugUtil\Text.cpp">
+      <Filter>src\Renderer\DebugUtil</Filter>
+    </ClCompile>
+    <ClCompile Include="src\Renderer\PostProcess\Effect\DebugPostProcess.cpp">
+      <Filter>src\Renderer\PostProcess\Effect</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
@@ -1262,19 +1271,7 @@
     <ClInclude Include="src\RenderAPI\Vulkan\Vulkan.h">
       <Filter>src\RenderAPI\Vulkan</Filter>
     </ClInclude>
-    <ClInclude Include="src\RenderAPI\Core\DebugUtil\Line.h">
-      <Filter>src\RenderAPI\Core\DebugUtil</Filter>
-    </ClInclude>
-    <ClInclude Include="src\RenderAPI\Core\DebugUtil\Locators.h">
-      <Filter>src\RenderAPI\Core\DebugUtil</Filter>
-    </ClInclude>
     <ClInclude Include="src\RenderAPI\Core\DebugUtil\resourcename.h">
-      <Filter>src\RenderAPI\Core\DebugUtil</Filter>
-    </ClInclude>
-    <ClInclude Include="src\RenderAPI\Core\DebugUtil\Sphere.h">
-      <Filter>src\RenderAPI\Core\DebugUtil</Filter>
-    </ClInclude>
-    <ClInclude Include="src\RenderAPI\Core\DebugUtil\Text.h">
       <Filter>src\RenderAPI\Core\DebugUtil</Filter>
     </ClInclude>
     <ClInclude Include="src\RenderAPI\Core\DebugUtil\Options\DebugOptions.h">
@@ -1283,17 +1280,8 @@
     <ClInclude Include="src\RenderAPI\Core\DebugUtil\Options\LightOptions.h">
       <Filter>src\RenderAPI\Core\DebugUtil\Options</Filter>
     </ClInclude>
-    <ClInclude Include="src\RenderAPI\Core\DebugUtil\Options\MeshOptions.h">
-      <Filter>src\RenderAPI\Core\DebugUtil\Options</Filter>
-    </ClInclude>
-    <ClInclude Include="src\RenderAPI\Core\DebugUtil\Options\TweakOptions.h">
-      <Filter>src\RenderAPI\Core\DebugUtil\Options</Filter>
-    </ClInclude>
     <ClInclude Include="src\RenderAPI\Base\Shader\ShaderType.h">
       <Filter>src\RenderAPI\Base\Shader</Filter>
-    </ClInclude>
-    <ClInclude Include="src\RenderAPI\Core\DebugUtil\WriteTGA.h">
-      <Filter>src\RenderAPI\Core\DebugUtil</Filter>
     </ClInclude>
     <ClInclude Include="src\RenderAPI\Base\Pass\RenderPass.h">
       <Filter>src\RenderAPI\Base\Pass</Filter>
@@ -1417,6 +1405,27 @@
     </ClInclude>
     <ClInclude Include="src\RenderAPI\Vulkan\Abstractions\PipelineLayout.h">
       <Filter>src\RenderAPI\Vulkan\Abstractions</Filter>
+    </ClInclude>
+    <ClInclude Include="src\Renderer\DebugUtil\Line.h">
+      <Filter>src\Renderer\DebugUtil</Filter>
+    </ClInclude>
+    <ClInclude Include="src\Renderer\DebugUtil\Locators.h">
+      <Filter>src\Renderer\DebugUtil</Filter>
+    </ClInclude>
+    <ClInclude Include="src\Renderer\DebugUtil\Sphere.h">
+      <Filter>src\Renderer\DebugUtil</Filter>
+    </ClInclude>
+    <ClInclude Include="src\Renderer\DebugUtil\Text.h">
+      <Filter>src\Renderer\DebugUtil</Filter>
+    </ClInclude>
+    <ClInclude Include="src\Renderer\DebugUtil\WriteTGA.h">
+      <Filter>src\Renderer\DebugUtil</Filter>
+    </ClInclude>
+    <ClInclude Include="src\Renderer\DebugUtil\Options\MeshOptions.h">
+      <Filter>src\Renderer\DebugUtil\Options</Filter>
+    </ClInclude>
+    <ClInclude Include="src\Renderer\DebugUtil\Options\TweakOptions.h">
+      <Filter>src\Renderer\DebugUtil\Options</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>

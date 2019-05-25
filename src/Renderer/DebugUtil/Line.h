@@ -3,12 +3,12 @@
 
 class Device;
 
-namespace Locators
+namespace Line
 {
     void Init(Device* device);
 
-    void BeginFrame();
-    void Queue(const DirectX::XMMATRIX& matrix);
+    void BeginView();
+    void Queue3D(DirectX::XMVECTOR start, DirectX::XMVECTOR end);
     void RenderAll();
 
     void Done();

@@ -8,10 +8,6 @@
 #include "RenderAPI/Base/Texture/Texture.h"
 #include "RenderAPI/Base/State/BlendState.h"
 #include "RenderAPI/Base/State/PipelineState.h"
-#include "RenderAPI/Core/DebugUtil/Locators.h"
-#include "RenderAPI/Core/DebugUtil/Text.h"
-#include "RenderAPI/Core/DebugUtil/Line.h"
-#include "RenderAPI/Core/DebugUtil/Sphere.h"
 #include "RenderAPI/Core/DebugUtil/Options/DebugOptions.h"
 #include "RenderAPI/DeviceOptions.h"
 #include "RenderAPI/Core/Light/Light.h"
@@ -57,6 +53,26 @@ void Device::DoneCommon()
     delete m_textureManager;
     delete m_materialManager;
 }
+
+//
+//
+//
+
+void Device::RegisterInitable(DeviceInitable* initable)
+{
+    m_initables.push_back(initable);
+    initable->Init(this);
+}
+
+void Device::UnregisterInitable(DeviceInitable* initable)
+{
+    std::vector<DeviceInitable*>::iterator iter = std::find(m_initables.begin(), m_initables.end(), initable);
+    assert(iter != m_initables.end());
+    m_initables.erase(iter);
+
+    initable->Done(this);
+}
+
 
 //
 //
@@ -136,6 +152,7 @@ void Device::SetGlobalLights(const DirectX::XMFLOAT3& ambient, const Light* ligh
     }
 }
 
+#if 0 // idk quite where this is going :O
 void Device::DebugRenderLight(const Light& light, Camera* camera)
 {
     // calculate world matrix for light
@@ -189,6 +206,7 @@ void Device::DebugRenderLight(const Light& light, Camera* camera)
     }
     #endif
 }
+#endif
 
 //
 //

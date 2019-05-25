@@ -1,5 +1,5 @@
 #include "stdafx.h"
-#include "RenderAPI/Core/DebugUtil//Locators.h"
+#include "Renderer/DebugUtil//Locators.h"
 #include "RenderAPI/Base/Shader/ShaderCode.h"
 #include "RenderAPI/Base/Shader/VertexShader.h"
 #include "RenderAPI/Base/Shader/PixelShader.h"
@@ -71,7 +71,7 @@ namespace Locators
         m_device = NULL;
     }
 
-    void BeginFrame()
+    void BeginView()
     {
         g_numLocators = 0;
     }

@@ -1,5 +1,5 @@
 #include "stdafx.h"
-#include "RenderAPI/Core/DebugUtil/Text.h"
+#include "Renderer/DebugUtil/Text.h"
 #include "RenderAPI/Base/Material/MaterialSetup.h"
 #include "RenderAPI/Core/Manager/MaterialManager.h"
 #include "RenderAPI/Base/Material/Material.h"
@@ -167,7 +167,7 @@ namespace Text
         g_device = NULL;
     }
 
-    void BeginFrame()
+    void BeginView()
     {
         g_numVertices = 0;
     }

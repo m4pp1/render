@@ -4,6 +4,7 @@
 #include "stdafx.h"
 
 class Device;
+class Camera;
 
 // see cbPerView in CommonMatrix.hlsl
 struct PerViewConstantBuffer
@@ -54,4 +55,14 @@ class DeviceAttachable
 public:
     virtual void Attach(Device* device) {}
     virtual void Detach(Device* device) {}
+};
+
+// tbh, this could possibly merge with DeviceAttachable
+class DeviceInitable
+{
+public:
+    virtual void Init(Device* device) {}
+    virtual void Done(Device* device) {}
+    virtual void BeginView(Device* device) {}
+    virtual void SetCamera(Camera* camera) {}
 };
