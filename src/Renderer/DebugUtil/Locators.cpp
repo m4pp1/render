@@ -55,7 +55,7 @@ namespace Locators
         assert(layout->GetStructSize() == sizeof(Vertex));
 
         PipelineStateSetup pipelineStateSetup(vertexShaderCode, pixelShaderCode, layout, DeviceTopology_LineList);
-        g_pipelineState = device->CreatePipelineState(ResourceName("Lines"), pipelineStateSetup);
+        g_pipelineState = device->CreatePipelineState(ResourceName("locators"), pipelineStateSetup);
 
         g_vertexBuffer = device->CreateVertexBuffer(ResourceName("locatorVB"), &g_vertices, (UINT)sizeof(Vertex), ARRAYSIZE(g_vertices), layout.get(), false);
     }
