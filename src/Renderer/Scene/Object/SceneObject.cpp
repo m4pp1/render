@@ -108,10 +108,10 @@ void SceneObject::RenderObject(Device* device, const ObjectRenderData& data, con
     #endif
 
     if (SceneObjectDebug_RenderLocators)
-        Locators::Queue(worldMatrix);
+        DebugLocators::Queue(worldMatrix);
 
     if (SceneObjectDebug_RenderNames)
-        Text::Render3D(m_name.c_str(), worldMatrix.r[3], DirectX::XMFLOAT4(1, 1, 1, 1));
+        DebugText::Render3D(m_name.c_str(), worldMatrix.r[3], DirectX::XMFLOAT4(1, 1, 1, 1));
 
     Render(device, data, sceneRenderPass);
 }

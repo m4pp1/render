@@ -62,7 +62,7 @@ bool FrustumCulledSceneRenderer::PassedFrustumTest(const Frustum& frustum, Scene
     {
     case ECullTest_Point:
         if (DebugRender_Bounds)
-            Sphere::Queue(worldMatrix.r[3], 0.5f, true);
+            DebugSphere::Queue(worldMatrix.r[3], 0.5f, true);
 
         return frustum.Test(worldMatrix.r[3], 0.5f);
 

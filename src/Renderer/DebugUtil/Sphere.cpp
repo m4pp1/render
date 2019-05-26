@@ -5,7 +5,7 @@
 #include "RenderAPI/Device.h"
 #include "RenderAPI/Core/Manager/MaterialManager.h"
 
-namespace Sphere
+namespace DebugSphere
 {
     Device* g_device;
 

@@ -115,5 +115,5 @@ void FlyCameraInput::DebugRender(Device* device)
 {
     char a[128];
     sprintf_s(a, "g_cameraPos: %.02f, %.02f, %.02f cameraRot: %.02f, %.02f, %.02f", m_cameraPos.x, m_cameraPos.y, m_cameraPos.z, m_cameraRot.x, m_cameraRot.y, m_cameraRot.z);
-    Text::Render2D(a, DirectX::XMLoadFloat3(&DirectX::XMFLOAT3(-1.0f, -0.95f, 0)), DirectX::XMFLOAT4(1, 1, 1, 1));
+    DebugText::Render2D(a, DirectX::XMLoadFloat3(&DirectX::XMFLOAT3(-1.0f, -0.95f, 0)), DirectX::XMFLOAT4(1, 1, 1, 1));
 }

@@ -13,7 +13,7 @@
 #include "RenderAPI/Device.h"
 #include <DirectXMath.h>
 
-namespace Text
+namespace DebugText
 {
     const size_t MaxChars = 512;
 

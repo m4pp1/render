@@ -7,7 +7,7 @@
 #include "RenderAPI/Base/State/PipelineState.h"
 #include "RenderAPI/Device.h"
 
-namespace Line
+namespace DebugLine
 {
     Device* g_device;
     PipelineState* g_pipelineState;

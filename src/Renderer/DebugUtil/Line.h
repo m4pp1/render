@@ -3,7 +3,7 @@
 
 class Device;
 
-namespace Line
+namespace DebugLine
 {
     void Init(Device* device);
 

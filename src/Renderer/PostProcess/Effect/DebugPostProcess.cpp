@@ -8,31 +8,31 @@
 
 void DebugPostProcess::Init(Device* device)
 {
-    Text::Init(device);
-    Locators::Init(device);
-    Line::Init(device);
-    Sphere::Init(device);
+    DebugText::Init(device);
+    DebugLocators::Init(device);
+    DebugLine::Init(device);
+    DebugSphere::Init(device);
 }
 
 void DebugPostProcess::Done(Device* device)
 {
-    Text::Done();
-    Locators::Done();
-    Line::Done();
-    Sphere::Done();
+    DebugText::Done();
+    DebugLocators::Done();
+    DebugLine::Done();
+    DebugSphere::Done();
 }
 
 void DebugPostProcess::BeginView(Device* device)
 {
-    Text::BeginView();
-    Locators::BeginView();
-    Line::BeginView();
-    Sphere::BeginView();
+    DebugText::BeginView();
+    DebugLocators::BeginView();
+    DebugLine::BeginView();
+    DebugSphere::BeginView();
 }
 
 void DebugPostProcess::SetCamera(Camera* camera)
 {
-    Text::SetViewMatrix(camera->GetViewMatrix(), camera->GetProjMatrix());
+    DebugText::SetViewMatrix(camera->GetViewMatrix(), camera->GetProjMatrix());
 }
 
 void DebugPostProcess::Render(Device* device, Material* material, const int callbackID)
@@ -59,12 +59,12 @@ void DebugPostProcess::Render(Device* device, Material* material, const int call
 
     //PushDepthStencilState(m_debugDepthStencilState, 0); // debugs render without depth test
 
-    Locators::RenderAll();
-    Text::RenderAll();
-    Line::RenderAll();
+    DebugLocators::RenderAll();
+    DebugText::RenderAll();
+    DebugLine::RenderAll();
 
     //device->PushRasteriserState(m_wireframeRasteriserState);
-    Sphere::RenderAll();
+    DebugSphere::RenderAll();
     //device->PopRasteriserState();
 
     //PopDepthStencilState();

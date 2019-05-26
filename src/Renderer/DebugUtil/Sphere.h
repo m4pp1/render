@@ -3,7 +3,7 @@
 
 class Device;
 
-namespace Sphere
+namespace DebugSphere
 {
     void Init(Device* device);
 

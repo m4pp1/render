@@ -43,7 +43,7 @@ void ViewLighting::DebugRenderLight(const Light& light, Camera* camera) const
         worldMatrix = DirectX::XMMatrixTranslationFromVector(pos);
 
         if (light.m_debugRenderflags & Light::DebugRenderFlags_Radius)
-            Sphere::Queue(pos, light.m_radius, true);
+            DebugSphere::Queue(pos, light.m_radius, true);
     }
     else
     {
@@ -80,7 +80,7 @@ void ViewLighting::DebugRenderLight(const Light& light, Camera* camera) const
 
         locatorMatrix *= worldMatrix;
 
-        Locators::Queue(locatorMatrix);
+        DebugLocators::Queue(locatorMatrix);
     }
 
     #ifdef LIGHT_STORE_NAME
