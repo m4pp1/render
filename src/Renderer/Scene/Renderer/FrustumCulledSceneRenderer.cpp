@@ -2,9 +2,11 @@
 #include "Renderer/Scene/Renderer/FrustumCulledSceneRenderer.h"
 #include "Renderer/Scene/Object/SceneObject.h"
 #include "Renderer/DebugUtil/DebugSphere.h"
+#include "Renderer/DebugUtil/DebugBounds.h"
+#include "Renderer/DebugUtil/DebugText.h"
 #include "RenderAPI/Core/Camera/Frustum.h"
 
-const bool DebugRender_Bounds = false;
+const bool DebugRender_Bounds = true;
 
 // try to avoid dynamic allocation
 const size_t ReservedObjects = 1024;
@@ -58,20 +60,29 @@ void FrustumCulledSceneRenderer::Gather(Camera* camera, const Frustum& frustum, 
 
 bool FrustumCulledSceneRenderer::PassedFrustumTest(const Frustum& frustum, SceneObject* sceneObject, const DirectX::XMMATRIX& worldMatrix) const
 {
+    const Bounds& localBounds = sceneObject->GetLocalBounds();
+    Bounds worldBounds = localBounds.Transform(worldMatrix);
+    bool passed;
+
     switch (m_cullTest)
     {
     case ECullTest_Point:
-        if (DebugRender_Bounds)
-            DebugSphere::Queue(worldMatrix.r[3], 0.5f, true);
-
-        return frustum.Test(worldMatrix.r[3], 0.5f);
+        passed = frustum.Test(worldBounds.CalcCentre(), worldBounds.CalcRadius());
 
     case ECullTest_BoundBox:
-        Bounds worldBounds = sceneObject->GetLocalBounds().Transform(worldMatrix);
-        return frustum.Test(worldBounds);
+        passed = frustum.Test(worldBounds);
     }
 
-    return true;
+    if (DebugRender_Bounds && passed)
+    {
+        //DebugText::Render3D(sceneObject->GetName().c_str(), worldMatrix.r[3], DirectX::XMFLOAT4(1, 1, 1, 1));
+        if (m_cullTest == ECullTest_Point)
+            DebugSphere::Queue(worldBounds.CalcCentre(), worldBounds.CalcRadius(), true);
+
+        DebugBounds::Queue(localBounds, worldMatrix);
+    }
+
+    return passed;
 }
 
 void FrustumCulledSceneRenderer::RenderPass(Device* device, const SceneRenderPass sceneRenderPass) const

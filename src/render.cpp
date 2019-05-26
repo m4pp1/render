@@ -84,6 +84,7 @@ const char* g_models[] =
 };
 const char* g_forceModel = 
     "models\\bob.md5mesh"
+    //"models\\hierarchy.lwo"
     //"models\\alex\\Alex.FBX"
     //"models\\cube\\normal\\cube.fbx"
     //"models\\ladybug\\a\\ladybug.fbx"
@@ -194,7 +195,7 @@ void SetDeferredLightsOnViewLighting(ViewLighting& viewLighting, Camera& camera,
         DebugLocator::Queue(DirectX::XMMatrixTranslationFromVector(vec));
 
         DirectX::XMStoreFloat3(&light->m_vector, vec);
-        light->m_debugRenderflags = Light::DebugRenderFlags_Locator | Light::DebugRenderFlags_Radius;
+        light->m_debugRenderflags = 0;// Light::DebugRenderFlags_Locator | Light::DebugRenderFlags_Radius;
         light->m_isPoint = /*(i % 2) == 0;*/true;
         light->m_radius = ringYMagMul;// 10.0f;
         light->m_colour = DirectX::XMFLOAT3(1, 1, 1);
@@ -554,6 +555,7 @@ redo:
 
         // Main message loop:
         bool quit = false;
+        bool queueRedo = false;
         while (!quit)
         {
             Input::PreMessageLoopUpdate();
@@ -660,12 +662,16 @@ redo:
                 dummy.m_needsReload = false;
                 g_forceReload = false;
 
-                goto redo;
+                quit = true;
+                queueRedo = true;
             }
         }
 
         device.Detach();
         device.UnregisterInitable(debugPostProcess);
+
+        if (queueRedo)
+            goto redo;
     }
 
     Input::Done();

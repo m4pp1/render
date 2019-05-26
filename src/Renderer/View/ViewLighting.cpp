@@ -51,7 +51,7 @@ void ViewLighting::DebugRenderLight(const Light& light, Camera* camera) const
 
             #if 0 // debug render test
             Bounds bounds;
-            float r = light.m_radius * 2.0f;
+            float r = light.m_radius;
             bounds.Set(
                 DirectX::XMVECTOR(DirectX::XMLoadFloat3(&DirectX::XMFLOAT3(-r, -r, -r))),
                 DirectX::XMVECTOR(DirectX::XMLoadFloat3(&DirectX::XMFLOAT3( r,  r,  r))));
