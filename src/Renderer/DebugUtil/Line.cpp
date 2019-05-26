@@ -81,14 +81,17 @@ namespace Line
     {
         ScopedDebugEvent scope(g_device, "Lines");
 
-        Vertex* vertex = (Vertex*)g_device->Map(g_vertexBuffer);
-        memcpy(vertex, &g_vertices[0], sizeof(Vertex) * g_numVertices);
-        g_device->Unmap(g_vertexBuffer);
+        if (g_numVertices)
+        {
+            Vertex* vertex = (Vertex*)g_device->Map(g_vertexBuffer);
+            memcpy(vertex, &g_vertices[0], sizeof(Vertex) * g_numVertices);
+            g_device->Unmap(g_vertexBuffer);
 
-        g_device->SetObjectRenderData(ObjectRenderData());
-        g_device->SetPipelineState(g_pipelineState);
-        g_device->SetVertexBuffer(g_vertexBuffer);
-        g_device->SetTopology(DeviceTopology_LineList);
-        g_device->Draw((UINT)g_numVertices, 0);
+            g_device->SetObjectRenderData(ObjectRenderData());
+            g_device->SetPipelineState(g_pipelineState);
+            g_device->SetVertexBuffer(g_vertexBuffer);
+            g_device->SetTopology(DeviceTopology_LineList);
+            g_device->Draw((UINT)g_numVertices, 0);
+        }
     }
 }

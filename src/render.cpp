@@ -200,7 +200,7 @@ void SetDeferredLightsOnViewLighting(ViewLighting& viewLighting, Camera& camera,
         light->m_colour = DirectX::XMFLOAT3(1, 1, 1);
         light->SetName("orbit");
 
-        //Sphere::Queue(light->m_vector, light->m_radius, true);
+        //Sphere::Queue(light->m_vector, light->m_radius, true); << outside View, won't work
     }
 #else
     const size_t numDeferredLights = 1;

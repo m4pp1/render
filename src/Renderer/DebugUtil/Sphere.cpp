@@ -1,13 +1,12 @@
 #include "stdafx.h"
-#include "Renderer/Mesh/UnitSphere.h" // DEP_TODO: 
-#include "RenderAPI/Base/State/DepthStencilState.h"
+#include "Renderer/Mesh/UnitSphere.h"
 #include "RenderAPI/Device.h"
 
 namespace Sphere
 {
     Device* g_device;
-    DepthStencilState* g_zTestDSS;
 
+    const int SphereSubdiv = 8;
     const size_t MaxSpheres = 256;
 
     enum Pass
@@ -18,18 +17,25 @@ namespace Sphere
         num_Pass
     };
 
+    UnitSphere* g_unitSphere[num_Pass];
     DirectX::XMMATRIX g_sphereMatrix[num_Pass][MaxSpheres];
     size_t g_numSpheres[num_Pass];
 
     void Init(Device* device)
     {
-        // nb. unusual strategy, we'd normally create the device in the pool,
-        // then pass it to the renderer (also means we need only set state once).
-        // having the renderer own the resource seemed more reusable in this case.
         g_device = device;
 
-        DepthStencilStateSetup dssSetup;
-        g_zTestDSS = device->CreateDepthStencilState(ResourceName("SphereZTestDSS"), dssSetup);
+        for (int pass = 0; pass < num_Pass; ++pass)
+        {
+            RasteriserStateSetup rsSetup;
+            DepthStencilStateSetup dsSetup;
+            BlendStateSetup bsSetup;
+
+            if (pass == Pass_ZTest)
+                dsSetup.m_depthTest = false;
+
+            g_unitSphere[pass] = new UnitSphere(device, rsSetup, dsSetup, bsSetup, SphereSubdiv, SphereSubdiv, false, false);
+        }
     }
 
     void BeginView()
@@ -53,24 +59,23 @@ namespace Sphere
     {
         ScopedDebugEvent scope(g_device, "Spheres");
 
+        for (int pass = 0; pass < num_Pass; ++pass)
         {
-            ScopedDebugEvent scope(g_device, "ZTest");
-            g_device->PushDepthStencilState(g_zTestDSS, 0);
-            for (unsigned int i = 0; i < g_numSpheres[Pass_ZTest]; ++i)
-                g_device->DrawUnitSphere(g_sphereMatrix[Pass_ZTest][i]);
-            g_device->PopDepthStencilState();
-        }
+            ScopedDebugEvent scope(g_device, (pass == Pass_ZTest) ? "ZTest" : "NoZTest");
 
-        {
-            ScopedDebugEvent scope(g_device, "ZTest");
-            for (unsigned int i = 0; i < g_numSpheres[Pass_NoZTest]; ++i)
-                g_device->DrawUnitSphere(g_sphereMatrix[Pass_NoZTest][i]);
+            for (unsigned int i = 0; i < g_numSpheres[pass]; ++i)
+            {
+                // clearly a lot of redundant state setting, currently not an issue
+                g_unitSphere[pass]->Render(g_device, g_sphereMatrix[pass][i]);
+            }
         }
     }
 
     void Done()
     {
-        delete g_zTestDSS;
+        for (int pass = 0; pass < num_Pass; ++pass)
+            delete g_unitSphere[pass];
+
         g_device = NULL;
     }
 }

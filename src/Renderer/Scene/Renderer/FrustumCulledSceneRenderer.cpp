@@ -1,7 +1,10 @@
 #include "stdafx.h"
 #include "Renderer/Scene/Renderer/FrustumCulledSceneRenderer.h"
 #include "Renderer/Scene/Object/SceneObject.h"
+#include "Renderer/DebugUtil/Sphere.h"
 #include "RenderAPI/Core/Camera/Frustum.h"
+
+const bool DebugRender_Bounds = false;
 
 // try to avoid dynamic allocation
 const size_t ReservedObjects = 1024;
@@ -58,6 +61,9 @@ bool FrustumCulledSceneRenderer::PassedFrustumTest(const Frustum& frustum, Scene
     switch (m_cullTest)
     {
     case ECullTest_Point:
+        if (DebugRender_Bounds)
+            Sphere::Queue(worldMatrix.r[3], 0.5f, true);
+
         return frustum.Test(worldMatrix.r[3], 0.5f);
 
     case ECullTest_BoundBox:

@@ -11,15 +11,15 @@ void DebugPostProcess::Init(Device* device)
     Text::Init(device);
     Locators::Init(device);
     Line::Init(device);
-    //Sphere::Init(device);
+    Sphere::Init(device);
 }
 
 void DebugPostProcess::Done(Device* device)
 {
     Text::Done();
     Locators::Done();
-    //Sphere::Done();
     Line::Done();
+    Sphere::Done();
 }
 
 void DebugPostProcess::BeginView(Device* device)
@@ -27,7 +27,7 @@ void DebugPostProcess::BeginView(Device* device)
     Text::BeginView();
     Locators::BeginView();
     Line::BeginView();
-    //Sphere::BeginView();
+    Sphere::BeginView();
 }
 
 void DebugPostProcess::SetCamera(Camera* camera)
@@ -38,11 +38,13 @@ void DebugPostProcess::SetCamera(Camera* camera)
 void DebugPostProcess::Render(Device* device, Material* material, const int callbackID)
 {
 #if 0
+    DirectX::XMVECTOR sceneCentre = DirectX::XMLoadFloat3(&DirectX::XMFLOAT3(0, 0, 0)); // it's faff to pass this from render.cpp
+
     DirectX::XMMATRIX matrix = DirectX::XMMatrixTranslationFromVector(sceneCentre);
     Locators::Queue(matrix);
-#endif
 
-    //Sphere::Queue(sceneCentre, 20.0f, true); // test sphere
+    Sphere::Queue(sceneCentre, 20.0f, true); // test sphere
+#endif
 
     CameraInput::DebugRender(device);
 
@@ -62,7 +64,7 @@ void DebugPostProcess::Render(Device* device, Material* material, const int call
     Line::RenderAll();
 
     //device->PushRasteriserState(m_wireframeRasteriserState);
-    //Sphere::RenderAll();
+    Sphere::RenderAll();
     //device->PopRasteriserState();
 
     //PopDepthStencilState();

@@ -279,7 +279,7 @@ public:
     void DrawIndexed(UINT vertexCount, UINT startIndexLocation, UINT baseVertexLocation);
 
     /*LEGACY:*/ void RenderFullScreenShader(FullScreenShader fullScreenShader); // Pass supercedes this
-    void DrawUnitSphere(const DirectX::XMMATRIX matrix);
+    /*LEGACY:*/ void DrawUnitSphere(const DirectX::XMMATRIX matrix);
 
 #ifdef VULKAN
     void SetSingleLightPushConstants(const Light& srcLight, const DirectX::XMMATRIX& sphereMatrix);

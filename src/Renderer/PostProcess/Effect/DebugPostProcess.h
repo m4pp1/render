@@ -1,7 +1,9 @@
-// TODO: since we generally issue our calls from within a scene render, 
-// this really should be done as part of BaseScenePostProcess (or we duplicate per Scene).
-// the problem with that is our debug output would end up post-processed :S
-
+// TODO: 
+// - since we generally issue our calls from within a scene render, 
+//   this really should be done as part of BaseScenePostProcess (or we duplicate per Scene).
+//   the problem with that is our debug output would end up post-processed :S
+// - these are reset per-view, this means any queueing before the view begins will be lost.
+//   potentially we'd have some 'non view' lists for each, and a per-frame reset
 #pragma once
 #include "stdafx.h"
 #include "Renderer/PostProcess/Base/PostProcess.h"
