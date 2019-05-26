@@ -1,8 +1,6 @@
 #include "stdafx.h"
 #pragma once
 
-#include "RenderAPI/Core/DebugUtil/Options/LightOptions.h"
-
 class Camera;
 
 struct Light
@@ -16,9 +14,7 @@ struct Light
         : m_worldSpaceDirectional(false) 
         , m_debugRenderflags(DebugRenderFlags_All)
     {
-        #ifdef LIGHT_STORE_NAME
         m_name[0] = 0;
-        #endif
     }
 
     DirectX::XMFLOAT3   m_vector;        // position or view space direction
@@ -29,12 +25,7 @@ struct Light
     bool                m_worldSpaceDirectional;
     unsigned char       m_debugRenderflags;
 
-    #ifdef LIGHT_STORE_NAME
     void                SetName(const std::string& name) { strcpy_s(m_name, name.c_str()); }
     const char*         GetName() const { return m_name; }
-
     char                m_name[64];
-    #else
-    void                SetName(const std::string& name) {}
-    #endif
 };

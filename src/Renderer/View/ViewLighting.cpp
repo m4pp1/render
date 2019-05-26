@@ -1,10 +1,10 @@
 #include "stdafx.h"
 #include "Renderer/View/ViewLighting.h"
+#include "Renderer/DebugUtil/Options/LightOptions.h"
 #include "Renderer/DebugUtil/Locators.h"
 #include "Renderer/DebugUtil/Sphere.h"
 #include "Renderer/DebugUtil/Text.h"
 #include "RenderAPI/Device.h"
-#include "RenderAPI/Core/DebugUtil/Options/LightOptions.h"
 #include "RenderAPI/Core/Camera/Camera.h"
 
 ViewLighting::ViewLighting()

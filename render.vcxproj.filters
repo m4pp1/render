@@ -1277,9 +1277,6 @@
     <ClInclude Include="src\RenderAPI\Core\DebugUtil\Options\DebugOptions.h">
       <Filter>src\RenderAPI\Core\DebugUtil\Options</Filter>
     </ClInclude>
-    <ClInclude Include="src\RenderAPI\Core\DebugUtil\Options\LightOptions.h">
-      <Filter>src\RenderAPI\Core\DebugUtil\Options</Filter>
-    </ClInclude>
     <ClInclude Include="src\RenderAPI\Base\Shader\ShaderType.h">
       <Filter>src\RenderAPI\Base\Shader</Filter>
     </ClInclude>
@@ -1425,6 +1422,9 @@
       <Filter>src\Renderer\DebugUtil\Options</Filter>
     </ClInclude>
     <ClInclude Include="src\Renderer\DebugUtil\Options\TweakOptions.h">
+      <Filter>src\Renderer\DebugUtil\Options</Filter>
+    </ClInclude>
+    <ClInclude Include="src\Renderer\DebugUtil\Options\LightOptions.h">
       <Filter>src\Renderer\DebugUtil\Options</Filter>
     </ClInclude>
   </ItemGroup>
