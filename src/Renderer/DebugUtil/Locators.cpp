@@ -1,18 +1,16 @@
 #include "stdafx.h"
 #include "Renderer/DebugUtil//Locators.h"
 #include "RenderAPI/Base/Shader/ShaderCode.h"
-#include "RenderAPI/Base/Shader/VertexShader.h"
-#include "RenderAPI/Base/Shader/PixelShader.h"
 #include "RenderAPI/Base/Buffer/VertexBuffer.h"
 #include "RenderAPI/Base/Buffer/VertexLayout.h"
 #include "RenderAPI/Base/Buffer/VertexLayoutSetup.h"
+#include "RenderAPI/Base/State/PipelineState.h"
 #include "RenderAPI/Device.h"
 
 namespace Locators
 {
     Device* m_device;
-    VertexShader* m_vertexShader;
-    PixelShader* m_pixelShader;
+    PipelineState* g_pipelineState;
     VertexBuffer* m_vertexBuffer;
 
     struct Vertex
@@ -46,18 +44,18 @@ namespace Locators
         vertexSetup.AddDefine("VERTEX_COLOURS", "1");
         pixelSetup.AddDefine("VERTEX_COLOURS", "1");
 
-        std::unique_ptr<ShaderCode> vertexShaderCode = std::unique_ptr<ShaderCode>(device->Compile(vertexSetup));
-        std::unique_ptr<ShaderCode> pixelShaderCode = std::unique_ptr<ShaderCode>(device->Compile(pixelSetup));
+        std::shared_ptr<ShaderCode> vertexShaderCode = std::shared_ptr<ShaderCode>(device->Compile(vertexSetup));
+        std::shared_ptr<ShaderCode> pixelShaderCode  = std::shared_ptr<ShaderCode>(device->Compile(pixelSetup));
 
         VertexLayoutSetup layoutSetup;
         layoutSetup.Add(VertexLayoutSetup::Semantic_Position, 0, VertexLayoutSetup::Format_Float3);
         layoutSetup.Add(VertexLayoutSetup::Semantic_Colour, 0, VertexLayoutSetup::Format_Float4);
-        std::unique_ptr<VertexLayout> layout = std::unique_ptr<VertexLayout>(device->CreateLayout(layoutSetup, vertexShaderCode.get()));
+        std::shared_ptr<VertexLayout> layout = std::shared_ptr<VertexLayout>(device->CreateLayout(layoutSetup, vertexShaderCode.get()));
 
         assert(layout->GetStructSize() == sizeof(Vertex));
 
-        m_vertexShader = device->CreateVertexShader(vertexShaderCode.get());
-        m_pixelShader = device->CreatePixelShader(pixelShaderCode.get());
+        PipelineStateSetup pipelineStateSetup(vertexShaderCode, pixelShaderCode, layout, DeviceTopology_LineList);
+        g_pipelineState = device->CreatePipelineState(ResourceName("Lines"), pipelineStateSetup);
 
         m_vertexBuffer = device->CreateVertexBuffer(ResourceName("locatorVB"), &g_vertices, (UINT)sizeof(Vertex), ARRAYSIZE(g_vertices), layout.get(), false);
     }
@@ -65,8 +63,7 @@ namespace Locators
     void Done()
     {
         delete m_vertexBuffer;
-        delete m_vertexShader;
-        delete m_pixelShader;
+        delete g_pipelineState;
 
         m_device = NULL;
     }
@@ -95,8 +92,7 @@ namespace Locators
         // this is only a debug feature so as a concession to RenderDoc noise, i've just grouped them
         ScopedDebugEvent scope(m_device, "Locators");
 
-        m_device->SetVertexShader(m_vertexShader);
-        m_device->SetPixelShader(m_pixelShader);
+        m_device->SetPipelineState(g_pipelineState);
         m_device->SetVertexBuffer(m_vertexBuffer);
         m_device->SetTopology(DeviceTopology_LineList);
 

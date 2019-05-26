@@ -9,7 +9,7 @@
 void DebugPostProcess::Init(Device* device)
 {
     Text::Init(device);
-    //Locators::Init(device);
+    Locators::Init(device);
     Line::Init(device);
     //Sphere::Init(device);
 }
@@ -17,16 +17,16 @@ void DebugPostProcess::Init(Device* device)
 void DebugPostProcess::Done(Device* device)
 {
     Text::Done();
+    Locators::Done();
     //Sphere::Done();
     Line::Done();
-    //Locators::Done();
 }
 
 void DebugPostProcess::BeginView(Device* device)
 {
     Text::BeginView();
+    Locators::BeginView();
     Line::BeginView();
-    //Locators::BeginView();
     //Sphere::BeginView();
 }
 
@@ -57,9 +57,9 @@ void DebugPostProcess::Render(Device* device, Material* material, const int call
 
     //PushDepthStencilState(m_debugDepthStencilState, 0); // debugs render without depth test
 
-    Line::RenderAll();
-    //Locators::RenderAll();
+    Locators::RenderAll();
     Text::RenderAll();
+    Line::RenderAll();
 
     //device->PushRasteriserState(m_wireframeRasteriserState);
     //Sphere::RenderAll();
