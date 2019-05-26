@@ -13,8 +13,6 @@
 #include "RenderAPI/Core/Light/Light.h"
 #include "RenderAPI/Core/Light/DeviceLight.h"
 #include "Renderer/Scene/Resources/Resources.h" // DEP_TODO: 
-#include "Renderer/Mesh/Mesh.h" // DEP_TODO: 
-#include "Renderer/Mesh/UnitSphere.h" // DEP_TODO: 
 #include "Renderer/Feature/FullScreenEffect.h"
 #include "Renderer/Feature/DeferredLighting.h"
 #include "Renderer/Feature/PostProcess/PostProcessStack.h"
@@ -112,16 +110,6 @@ void Device::SetGlobalLights(const DirectX::XMFLOAT3& ambient, const Light* ligh
         LightingPixelConstantBuffer cb;
         Camera* camera = GetCamera();
 
-        /* calculate values to restore z buffer depth to scene depth, see "ProjectionA = " in https://mynameismjp.wordpress.com/2010/09/05/position-from-depth-3/
-        float zNear = camera->GetZNear();
-        float zFar = camera->GetZFar();
-
-        cb.m_depthPlanes.x = zFar / (zFar - zNear);
-        cb.m_depthPlanes.y = (-zFar * zNear) / (zFar - zNear);
-
-        cb.m_specPowerRange.x = s_specPowerRangeMin;
-        cb.m_specPowerRange.y = s_specPowerRangeMax;*/
-
         cb.m_ambient = /*SRGBiseColour*/(ambient);
 
         for (unsigned int i = 0, mask = 1; i < lightingConfig->m_numLights; ++i, mask <<= 1)
@@ -132,10 +120,6 @@ void Device::SetGlobalLights(const DirectX::XMFLOAT3& ambient, const Light* ligh
             assert(srcLight.m_isPoint == ((lightingConfig->m_lightFlagsPoint & mask) == mask)); // TODO: ultimately we could fill remainder
 
             dstLight.Init(srcLight, camera, fullViewportRect, scissorRect);
-
-            #ifdef LIGHT_RENDER_MARKERS
-            DebugRenderLight(srcLight, camera);
-            #endif
         }
 
         SetLightingPixelConstantBuffer(cb);
@@ -151,62 +135,6 @@ void Device::SetGlobalLights(const DirectX::XMFLOAT3& ambient, const Light* ligh
             SetScissorRect(fullViewportRect);
     }
 }
-
-#if 0 // idk quite where this is going :O
-void Device::DebugRenderLight(const Light& light, Camera* camera)
-{
-    // calculate world matrix for light
-    DirectX::XMMATRIX worldMatrix;
-
-    if (light.m_isPoint)
-    {
-        DirectX::XMVECTOR pos = DirectX::XMLoadFloat3((DirectX::XMFLOAT3*) & light.m_vector);
-        worldMatrix = DirectX::XMMatrixTranslationFromVector(pos);
-
-        if (light.m_debugRenderflags & Light::DebugRenderFlags_Radius)
-            Sphere::Queue(pos, light.m_radius, true);
-    }
-    else
-    {
-        DirectX::XMVECTOR pos = DirectX::XMLoadFloat3((DirectX::XMFLOAT3*) & light.m_vector);
-        pos = DirectX::XMVector3Normalize(pos);
-
-        float scale = 30.0f;
-        DirectX::XMMATRIX scaleMatrix = DirectX::XMMatrixScaling(scale, scale, scale);
-        pos = DirectX::XMVector3TransformCoord(pos, scaleMatrix);
-
-        worldMatrix = DirectX::XMMatrixTranslationFromVector(pos);
-
-        // if it's a view space light
-        if (light.m_worldSpaceDirectional == false)
-        {
-            // should probably consider making a getViewRotationMatrix available (and stored to avoid work)
-            DirectX::XMMATRIX viewMatrixRotation = camera->GetViewMatrix();
-            viewMatrixRotation.r[3] = DirectX::g_XMIdentityR3; // clear out the translation
-
-            DirectX::XMMATRIX invViewMatrixRotation = DirectX::XMMatrixInverse(NULL, viewMatrixRotation);
-            worldMatrix *= invViewMatrixRotation;
-        }
-    }
-
-    // output using debug mechanisms
-    if (light.m_debugRenderflags & Light::DebugRenderFlags_Locator)
-        Locators::Queue(worldMatrix);
-
-    #ifdef LIGHT_STORE_NAME
-    if (light.m_debugRenderflags & Light::DebugRenderFlags_Name)
-    {
-        DirectX::XMFLOAT4 colour;
-        colour.x = light.m_colour.x;
-        colour.y = light.m_colour.y;
-        colour.z = light.m_colour.z;
-        colour.w = 1.0f;
-
-        Text::Render3D(light.GetName(), worldMatrix.r[3], colour);
-    }
-    #endif
-}
-#endif
 
 //
 //

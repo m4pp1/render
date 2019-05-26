@@ -2,6 +2,7 @@
 #include "stdafx.h"
 #include "RenderAPI/Core/Light/Light.h"
 
+class Camera;
 class Device;
 
 class ViewLighting
@@ -27,7 +28,11 @@ public:
     void SetGlobalLightsOnDevice(Device* device) const;
     const Light* GetDeferredLights(size_t& numLights) { numLights = m_numDeferredLights; return m_deferredLights; }
 
+    void DebugRender(Camera* camera) const;
+
 private:
+    void DebugRenderLight(const Light& light, Camera* camera) const;
+
     DirectX::XMFLOAT3   m_ambientLight;
 
     static const size_t MaxGlobalLights = 64;

@@ -10,6 +10,7 @@ void View::RenderBegin(Device* device, Scene& scene, Camera* camera, const ViewL
     device->SetCamera(camera);
     device->SetPerViewConstants();
     viewLighting->SetGlobalLightsOnDevice(device);
+    viewLighting->DebugRender(camera);
 
     scene.RenderBegin(device);
 }
