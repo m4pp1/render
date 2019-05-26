@@ -1,11 +1,8 @@
 #include "stdafx.h"
 #include "Renderer/View/ReflectionView.h"
 #include "Renderer/Scene/SceneFlags.h"
-#include "RenderAPI/Device.h"
-#include "RenderAPI/Core/Manager/TextureManager.h"
 #include "RenderAPI/Core/Camera/Camera.h"
-#include "RenderAPI/Base/Texture/Texture.h"
-#include "RenderAPI/Base/Pass/RenderPass.h"
+#include "RenderAPI/Device.h"
 
 ReflectionView* g_ReflectionView;
 

@@ -1,14 +1,10 @@
 #pragma once
 #include "stdafx.h"
-#include "RenderAPI/Device.h" // unusually include Device.h in a header, for it's ViewVars
 
 class Device;
 class Camera;
 class Scene;
-class ScenePassCallback;
 class ViewLighting;
-class DeferredLighting;
-class Texture;
 
 class View
 {
