@@ -5,5 +5,8 @@
     #define MESH_CREATE_DEBUG_ROP
 #endif
 
-// see also MeshSceneObjectDebug_RenderSkeleton in MeshSceneObject.cpp
-// maybe move here
+// see also 
+// - MeshSceneObject.cpp: MeshSceneObjectDebug_RenderSkeleton
+// - Mesh.cpp: MeshDebug_RenderNormals
+// maybe move here, or make tweakable
+
