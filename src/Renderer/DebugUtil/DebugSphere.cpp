@@ -1,5 +1,6 @@
 // would be nice if these could be semi-transparent, which implies: set a blend mode, vertex colour on UnitSphere
 #include "stdafx.h"
+#include "Renderer/DebugUtil/DebugSphere.h"
 #include "Renderer/Mesh/UnitSphere.h"
 #include "Renderer/Material/GenericMaterial.h"
 #include "RenderAPI/Device.h"

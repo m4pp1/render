@@ -1,5 +1,5 @@
 #include "stdafx.h"
-#include "Renderer/DebugUtil//Locators.h"
+#include "Renderer/DebugUtil//DebugLocator.h"
 #include "RenderAPI/Base/Shader/ShaderCode.h"
 #include "RenderAPI/Base/Buffer/VertexBuffer.h"
 #include "RenderAPI/Base/Buffer/VertexLayout.h"
@@ -7,7 +7,7 @@
 #include "RenderAPI/Base/State/PipelineState.h"
 #include "RenderAPI/Device.h"
 
-namespace DebugLocators
+namespace DebugLocator
 {
     Device* g_device;
     PipelineState* g_pipelineState;

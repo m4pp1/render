@@ -1,15 +1,15 @@
 #include "stdafx.h"
 #include "Renderer/PostProcess/Effect/DebugPostProcess.h"
-#include "Renderer/DebugUtil/Text.h"
-#include "Renderer/DebugUtil/Locators.h"
-#include "Renderer/DebugUtil/Line.h"
-#include "Renderer/DebugUtil/Sphere.h"
+#include "Renderer/DebugUtil/DebugText.h"
+#include "Renderer/DebugUtil/DebugLocator.h"
+#include "Renderer/DebugUtil/DebugLine.h"
+#include "Renderer/DebugUtil/DebugSphere.h"
 #include "RenderAPI/Core/Camera/Camera.h"
 
 void DebugPostProcess::Init(Device* device)
 {
     DebugText::Init(device);
-    DebugLocators::Init(device);
+    DebugLocator::Init(device);
     DebugLine::Init(device);
     DebugSphere::Init(device);
 }
@@ -17,7 +17,7 @@ void DebugPostProcess::Init(Device* device)
 void DebugPostProcess::Done(Device* device)
 {
     DebugText::Done();
-    DebugLocators::Done();
+    DebugLocator::Done();
     DebugLine::Done();
     DebugSphere::Done();
 }
@@ -25,7 +25,7 @@ void DebugPostProcess::Done(Device* device)
 void DebugPostProcess::BeginView(Device* device)
 {
     DebugText::BeginView();
-    DebugLocators::BeginView();
+    DebugLocator::BeginView();
     DebugLine::BeginView();
     DebugSphere::BeginView();
 }
@@ -59,7 +59,7 @@ void DebugPostProcess::Render(Device* device, Material* material, const int call
 
     //PushDepthStencilState(m_debugDepthStencilState, 0); // debugs render without depth test
 
-    DebugLocators::RenderAll();
+    DebugLocator::RenderAll();
     DebugText::RenderAll();
     DebugLine::RenderAll();
 

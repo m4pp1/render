@@ -2,8 +2,8 @@
 #include "Renderer/Scene/Object/SceneObject.h"
 #include "Renderer/Scene/SceneRenderPass.h"
 #include "Renderer/Scene/Resources/Resources.h"
-#include "Renderer/DebugUtil/Locators.h"
-#include "Renderer/DebugUtil/Text.h"
+#include "Renderer/DebugUtil/DebugLocator.h"
+#include "Renderer/DebugUtil/DebugText.h"
 #include "RenderAPI/Core/Camera/Camera.h"
 #include "RenderAPI/Device.h"
 
@@ -108,7 +108,7 @@ void SceneObject::RenderObject(Device* device, const ObjectRenderData& data, con
     #endif
 
     if (SceneObjectDebug_RenderLocators)
-        DebugLocators::Queue(worldMatrix);
+        DebugLocator::Queue(worldMatrix);
 
     if (SceneObjectDebug_RenderNames)
         DebugText::Render3D(m_name.c_str(), worldMatrix.r[3], DirectX::XMFLOAT4(1, 1, 1, 1));

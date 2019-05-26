@@ -4,7 +4,7 @@
 #include "Renderer/Scene/Resources/Resources.h"
 #include "Renderer/Scene/Renderer/SceneRenderer.h"
 #include "Renderer/View/ViewLighting.h"
-#include "Renderer/DebugUtil/Text.h"
+#include "Renderer/DebugUtil/DebugText.h"
 #include "RenderAPI/Device.h"
 #include "RenderAPI/Base/Buffer/VertexBuffer.h"
 #include "RenderAPI/Core/Manager/TextureManager.h"

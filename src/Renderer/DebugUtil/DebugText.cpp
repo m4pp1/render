@@ -1,5 +1,5 @@
 #include "stdafx.h"
-#include "Renderer/DebugUtil/Text.h"
+#include "Renderer/DebugUtil/DebugText.h"
 #include "Renderer/Material/GenericMaterial.h"
 #include "RenderAPI/Base/Material/MaterialSetup.h"
 #include "RenderAPI/Core/Manager/MaterialManager.h"

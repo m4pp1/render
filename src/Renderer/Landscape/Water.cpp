@@ -2,7 +2,7 @@
 #include "Renderer/Landscape/Water.h"
 #include "Renderer/Landscape/Terrain.h"
 #include "Renderer/View/ReflectionView.h"
-#include "Renderer/DebugUtil/Text.h"
+#include "Renderer/DebugUtil/DebugText.h"
 
 #include "RenderAPI/Device.h"
 #include "RenderAPI/Base/Shader/ShaderCode.h"

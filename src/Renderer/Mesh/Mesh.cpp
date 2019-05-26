@@ -12,7 +12,7 @@
 #include "RenderAPI/Device.h"
 #include "Renderer/Material/GenericMaterial.h" // DEBUG: remove me
 #ifdef MESH_DEBUG
-#include "Renderer/DebugUtil/Line.h"
+#include "Renderer/DebugUtil/DebugLine.h"
 #endif
 #include "System/Log.h"
 

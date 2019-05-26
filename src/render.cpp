@@ -16,9 +16,9 @@
 #include "Tweak/Tweak.h"
 #include "Tweak/TweakSystem/TweakSystem.h"
 #include "Tweak/TweakWindow/TweakWindow.h"
-#include "Renderer/DebugUtil/Locators.h"
-#include "Renderer/DebugUtil/Sphere.h"
-#include "Renderer/DebugUtil/Text.h"
+#include "Renderer/DebugUtil/DebugLocator.h"
+#include "Renderer/DebugUtil/DebugSphere.h"
+#include "Renderer/DebugUtil/DebugText.h"
 #include "RenderAPI/Core/Light/Light.h"
 #include "Renderer/Scene/Resources/Resources.h"
 #include "Renderer/Landscape/LandscapeSceneObject.h"
@@ -191,7 +191,7 @@ void SetDeferredLightsOnViewLighting(ViewLighting& viewLighting, Camera& camera,
         vec = DirectX::XMVectorAdd(vec, sceneCentre);
         vec = DirectX::XMVectorAdd(vec, DirectX::XMLoadFloat3(&DirectX::XMFLOAT3(0, sinf(f * ringYFreqMul) * ringYMagMul, 0)));
 
-        DebugLocators::Queue(DirectX::XMMatrixTranslationFromVector(vec));
+        DebugLocator::Queue(DirectX::XMMatrixTranslationFromVector(vec));
 
         DirectX::XMStoreFloat3(&light->m_vector, vec);
         light->m_debugRenderflags = Light::DebugRenderFlags_Locator | Light::DebugRenderFlags_Radius;

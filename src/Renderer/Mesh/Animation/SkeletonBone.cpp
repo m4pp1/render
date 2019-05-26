@@ -1,8 +1,8 @@
 #include "stdafx.h"
 #include "Renderer/Mesh/Animation/SkeletonBone.h"
-#include "Renderer/DebugUtil/Locators.h"
-#include "Renderer/DebugUtil/Text.h"
-#include "Renderer/DebugUtil/Line.h"
+#include "Renderer/DebugUtil/DebugLocator.h"
+#include "Renderer/DebugUtil/DebugText.h"
+#include "Renderer/DebugUtil/DebugLine.h"
 
 SkeletonBone::SkeletonBone(const std::string& name, size_t boneIndex, const DirectX::XMMATRIX& localMatrix, const DirectX::XMMATRIX& inverseBindMatrix)
     : m_name(name)
@@ -45,7 +45,7 @@ void SkeletonBone::DebugRender(const std::vector<DirectX::XMMATRIX>& flatBoneLoc
     DirectX::XMMATRIX boneWorldMatrix = boneLocalMatrix * parentMatrix;
 
     if (flags & DebugRenderFlag_Locators)
-        DebugLocators::Queue(boneWorldMatrix);
+        DebugLocator::Queue(boneWorldMatrix);
 
     if (flags & DebugRenderFlag_BoneNames)
         DebugText::Render3D(m_name.c_str(), boneWorldMatrix.r[3], DirectX::XMFLOAT4(1, 1, 0, 1));

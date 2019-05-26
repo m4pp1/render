@@ -1,7 +1,7 @@
 #include "stdafx.h"
 #include "Renderer/Scene/Renderer/FrustumCulledSceneRenderer.h"
 #include "Renderer/Scene/Object/SceneObject.h"
-#include "Renderer/DebugUtil/Sphere.h"
+#include "Renderer/DebugUtil/DebugSphere.h"
 #include "RenderAPI/Core/Camera/Frustum.h"
 
 const bool DebugRender_Bounds = false;

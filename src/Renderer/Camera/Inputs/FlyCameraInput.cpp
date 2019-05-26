@@ -1,6 +1,6 @@
 #include "stdafx.h"
 #include "Renderer/Camera/Inputs/FlyCameraInput.h"
-#include "Renderer/DebugUtil/Text.h"
+#include "Renderer/DebugUtil/DebugText.h"
 
 #include "RenderAPI/Core/Camera/Camera.h"
 #include "RenderAPI/Device.h"

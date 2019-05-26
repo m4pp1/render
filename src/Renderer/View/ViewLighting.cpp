@@ -1,9 +1,9 @@
 #include "stdafx.h"
 #include "Renderer/View/ViewLighting.h"
 #include "Renderer/DebugUtil/Options/LightOptions.h"
-#include "Renderer/DebugUtil/Locators.h"
-#include "Renderer/DebugUtil/Sphere.h"
-#include "Renderer/DebugUtil/Text.h"
+#include "Renderer/DebugUtil/DebugLocator.h"
+#include "Renderer/DebugUtil/DebugSphere.h"
+#include "Renderer/DebugUtil/DebugText.h"
 #include "RenderAPI/Device.h"
 #include "RenderAPI/Core/Camera/Camera.h"
 
@@ -80,7 +80,7 @@ void ViewLighting::DebugRenderLight(const Light& light, Camera* camera) const
 
         locatorMatrix *= worldMatrix;
 
-        DebugLocators::Queue(locatorMatrix);
+        DebugLocator::Queue(locatorMatrix);
     }
 
     #ifdef LIGHT_STORE_NAME

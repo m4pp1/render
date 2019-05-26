@@ -3,7 +3,7 @@
 
 class Device;
 
-namespace DebugLocators
+namespace DebugLocator
 {
     void Init(Device* device);
 
