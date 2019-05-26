@@ -195,7 +195,7 @@ void SetDeferredLightsOnViewLighting(ViewLighting& viewLighting, Camera& camera,
         DebugLocator::Queue(DirectX::XMMatrixTranslationFromVector(vec));
 
         DirectX::XMStoreFloat3(&light->m_vector, vec);
-        light->m_debugRenderflags = 0;// Light::DebugRenderFlags_Locator | Light::DebugRenderFlags_Radius;
+        light->m_debugRenderflags = Light::DebugRenderFlags_Locator | Light::DebugRenderFlags_Radius;
         light->m_isPoint = /*(i % 2) == 0;*/true;
         light->m_radius = ringYMagMul;// 10.0f;
         light->m_colour = DirectX::XMFLOAT3(1, 1, 1);
