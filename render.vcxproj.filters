@@ -705,6 +705,9 @@
     <ClCompile Include="src\Renderer\DebugUtil\DebugLocator.cpp">
       <Filter>src\Renderer\DebugUtil</Filter>
     </ClCompile>
+    <ClCompile Include="src\Renderer\DebugUtil\DebugBounds.cpp">
+      <Filter>src\Renderer\DebugUtil</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="src\contrib\assimp\include\ai_assert.h">
@@ -1428,6 +1431,9 @@
       <Filter>src\Renderer\DebugUtil</Filter>
     </ClInclude>
     <ClInclude Include="src\Renderer\DebugUtil\DebugLocator.h">
+      <Filter>src\Renderer\DebugUtil</Filter>
+    </ClInclude>
+    <ClInclude Include="src\Renderer\DebugUtil\DebugBounds.h">
       <Filter>src\Renderer\DebugUtil</Filter>
     </ClInclude>
   </ItemGroup>

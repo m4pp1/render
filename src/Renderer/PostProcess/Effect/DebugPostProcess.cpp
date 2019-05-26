@@ -4,6 +4,7 @@
 #include "Renderer/DebugUtil/DebugLocator.h"
 #include "Renderer/DebugUtil/DebugLine.h"
 #include "Renderer/DebugUtil/DebugSphere.h"
+#include "Renderer/DebugUtil/DebugBounds.h"
 #include "RenderAPI/Core/Camera/Camera.h"
 
 void DebugPostProcess::Init(Device* device)
@@ -12,6 +13,7 @@ void DebugPostProcess::Init(Device* device)
     DebugLocator::Init(device);
     DebugLine::Init(device);
     DebugSphere::Init(device);
+    DebugBounds::Init(device);
 }
 
 void DebugPostProcess::Done(Device* device)
@@ -20,6 +22,7 @@ void DebugPostProcess::Done(Device* device)
     DebugLocator::Done();
     DebugLine::Done();
     DebugSphere::Done();
+    DebugBounds::Done();
 }
 
 void DebugPostProcess::BeginView(Device* device)
@@ -28,6 +31,7 @@ void DebugPostProcess::BeginView(Device* device)
     DebugLocator::BeginView();
     DebugLine::BeginView();
     DebugSphere::BeginView();
+    DebugBounds::BeginView();
 }
 
 void DebugPostProcess::SetCamera(Camera* camera)
@@ -66,6 +70,8 @@ void DebugPostProcess::Render(Device* device, Material* material, const int call
     //device->PushRasteriserState(m_wireframeRasteriserState);
     DebugSphere::RenderAll();
     //device->PopRasteriserState();
+
+    DebugBounds::RenderAll();
 
     //PopDepthStencilState();
 }

@@ -7,6 +7,9 @@
 #include "RenderAPI/Device.h"
 #include "RenderAPI/Core/Camera/Camera.h"
 
+#include "Renderer/DebugUtil/DebugBounds.h"
+#include "Maths/Bounds.h"
+
 ViewLighting::ViewLighting()
     : m_numGlobalLights(0)
     , m_numDeferredLights(0)
@@ -43,7 +46,18 @@ void ViewLighting::DebugRenderLight(const Light& light, Camera* camera) const
         worldMatrix = DirectX::XMMatrixTranslationFromVector(pos);
 
         if (light.m_debugRenderflags & Light::DebugRenderFlags_Radius)
+        {
             DebugSphere::Queue(pos, light.m_radius, true);
+
+            #if 0 // debug render test
+            Bounds bounds;
+            float r = light.m_radius * 2.0f;
+            bounds.Set(
+                DirectX::XMVECTOR(DirectX::XMLoadFloat3(&DirectX::XMFLOAT3(-r, -r, -r))),
+                DirectX::XMVECTOR(DirectX::XMLoadFloat3(&DirectX::XMFLOAT3( r,  r,  r))));
+            DebugBounds::Queue(bounds, DirectX::XMMatrixTranslation(light.m_vector.x, light.m_vector.y, light.m_vector.z));
+            #endif
+        }
     }
     else
     {
