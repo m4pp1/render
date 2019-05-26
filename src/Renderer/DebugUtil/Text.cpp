@@ -1,21 +1,16 @@
 #include "stdafx.h"
 #include "Renderer/DebugUtil/Text.h"
+#include "Renderer/Material/GenericMaterial.h"
 #include "RenderAPI/Base/Material/MaterialSetup.h"
 #include "RenderAPI/Core/Manager/MaterialManager.h"
 #include "RenderAPI/Base/Material/Material.h"
 #include "RenderAPI/Base/Shader/ShaderCode.h"
-#include "RenderAPI/Base/Shader/VertexShader.h"
-#include "RenderAPI/Base/Shader/PixelShader.h"
 #include "RenderAPI/Base/Buffer/VertexBuffer.h"
 #include "RenderAPI/Base/Buffer/VertexLayout.h"
 #include "RenderAPI/Base/Buffer/VertexLayoutSetup.h"
 #include "RenderAPI/Base/Buffer/IndexBuffer.h"
-#include "RenderAPI/Base/State/BlendState.h"
-#include "RenderAPI/Base/State/DepthStencilState.h"
-#include "RenderAPI/Base/State/RasteriserState.h"
 #include "RenderAPI/Base/State/PipelineState.h"
 #include "RenderAPI/Device.h"
-#include "Renderer/Material/GenericMaterial.h" // DEP_TODO: 
 #include <DirectXMath.h>
 
 namespace Text
@@ -28,8 +23,6 @@ namespace Text
     Material* g_material;
     Device* g_device;
 
-    VertexShader* g_vertexShader;
-    PixelShader* g_pixelShader;
     VertexBuffer* g_vertexBuffer;
     IndexBuffer* g_indexBuffer;
 
@@ -48,10 +41,6 @@ namespace Text
     size_t g_numVertices = 0;
 
     PipelineState* g_pipelineState;
-    /*LEGACY:
-    BlendState* g_blendState;
-    DepthStencilState* g_depthStencilState;
-    RasteriserState* g_rasteriserState;*/
     DirectX::XMMATRIX g_inverseViewMatrix;
     DirectX::XMMATRIX g_viewPerspMatrix;
 
@@ -87,18 +76,11 @@ namespace Text
         ShaderCodeSetup vertexSetup(ShaderType_Vert, "SimpleVertex.hlsl");
         ShaderCodeSetup pixelSetup(ShaderType_Frag, "SimplePixel.hlsl");
 
+        vertexSetup.AddDefines(g_material->GetDefines(ShaderType_Vert)); // TODO: should we try and roll this into ShaderCodeSetup?
+        pixelSetup.AddDefines(g_material->GetDefines(ShaderType_Frag));
+
         vertexSetup.AddDefine("VERTEX_COLOURS", "1");
         pixelSetup.AddDefine("VERTEX_COLOURS", "1");
-
-#if 0
-        vertexSetup.AddTextureDefines("DIFFUSE_TEXTURE", 0);
-        pixelSetup.AddTextureDefines("DIFFUSE_TEXTURE", 0);
-#else // this isn't good, we're effectively faking ugins GenericMaterial because we're inside RenderAPI (which, imo, we shouldn't be anyway)
-        vertexSetup.AddDefine("HAS_UV_CHANNEL_0", "1");
-        pixelSetup.AddDefine("HAS_UV_CHANNEL_0", "1");
-        pixelSetup.AddDefine("DIFFUSE_TEXTURE", "1");
-        pixelSetup.AddDefine("DIFFUSE_TEXTURE_TEXCOORD", "Input.vTexCoord0");
-#endif
 
         vertexSetup.AddDefine("NO_WORLD_VIEW_PROJECTION_TRANSFORM", "1");
 
@@ -113,8 +95,6 @@ namespace Text
 
         assert(layout->GetStructSize() == sizeof(Vertex));
 
-        g_vertexShader = device->CreateVertexShader(vertexShaderCode.get());
-        g_pixelShader = device->CreatePixelShader(pixelShaderCode.get());
         g_vertexBuffer = device->CreateVertexBuffer(ResourceName("textVB"), &g_vertices, (UINT)sizeof(Vertex), ARRAYSIZE(g_vertices), layout.get(), true);
 
         {
@@ -153,16 +133,12 @@ namespace Text
 
     void Done()
     {
-        /*delete g_rasteriserState;
-        delete g_depthStencilState;
-        delete g_blendState;*/delete g_pipelineState;
+        delete g_pipelineState;
 
         MaterialManager::Free(g_material);
 
         delete g_indexBuffer;
         delete g_vertexBuffer;
-        delete g_vertexShader;
-        delete g_pixelShader;
 
         g_device = NULL;
     }
@@ -250,16 +226,12 @@ namespace Text
     {
         ScopedDebugEvent scope(g_device, "Text");
 
-        /*g_device->PushBlendState(g_blendState);
-        g_device->PushDepthStencilState(g_depthStencilState, 0);
-        g_device->PushRasteriserState(g_rasteriserState);*/g_device->SetPipelineState(g_pipelineState);
+        g_device->SetPipelineState(g_pipelineState);
 
         g_device->SetObjectRenderData(ObjectRenderData());
         g_device->SetMaterial(g_material);
         g_device->SetTopology(DeviceTopology_TriList);
 
-        /*g_device->SetVertexShader(g_vertexShader);
-        g_device->SetPixelShader(g_pixelShader);*/
         g_device->SetVertexBuffer(g_vertexBuffer);
         g_device->SetIndexBuffer(g_indexBuffer);
 
@@ -269,9 +241,5 @@ namespace Text
 
         size_t numIndices = (g_numVertices / VerticesPerChar) * IndicesPerChar;
         g_device->DrawIndexed((UINT)numIndices, 0, 0);
-
-        /*g_device->PopRasteriserState();
-        g_device->PopDepthStencilState();
-        g_device->PopBlendState();*/
     }
 }
