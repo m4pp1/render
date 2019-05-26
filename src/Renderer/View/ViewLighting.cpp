@@ -19,17 +19,16 @@ void ViewLighting::SetGlobalLightsOnDevice(Device* device) const
     device->SetGlobalLights(m_ambientLight, &m_globalLights[0], m_numGlobalLights);
 }
 
-// this is a bit weird, as it'll debug render the deferred lights even it we aren't in a deferred scene.
-// ideally, we'd be able to detect that.
 // light rendering was previously in Device::SetGlobalLights(), which made it reliant on (non-core) debug rendering
-void ViewLighting::DebugRender(Camera* camera) const
+void ViewLighting::DebugRender(Camera* camera, const bool isDeferredView) const
 {
     #ifdef LIGHT_RENDER_MARKERS
     for (const Light* light = m_globalLights; light < m_globalLights + m_numGlobalLights; ++light)
         DebugRenderLight(*light, camera);
 
-    for (const Light* light = m_deferredLights; light < m_deferredLights + m_numDeferredLights; ++light)
-        DebugRenderLight(*light, camera);
+    if (isDeferredView)
+        for (const Light* light = m_deferredLights; light < m_deferredLights + m_numDeferredLights; ++light)
+            DebugRenderLight(*light, camera);
     #endif
 }
 

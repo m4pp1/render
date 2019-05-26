@@ -22,7 +22,7 @@ public:
     {
     }
 
-    virtual void RenderBegin(Device* device, Scene& scene, Camera* camera, const ViewLighting* viewLighting);
+    virtual void RenderBegin(Device* device, Scene& scene, Camera* camera, const ViewLighting* viewLighting, const bool isDeferredView);
     void RenderPass(Device* device, Scene& scene, SceneRenderPass sceneRenderPass);
     void RenderEnd(Device* device, Scene& scene);
 

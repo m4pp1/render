@@ -8,7 +8,7 @@ class ForwardSceneRenderPostProcess : public ScenePostProcess
 {
 public:
     ForwardSceneRenderPostProcess(const char* sceneName, DeviceRenderTargetFormat format, int downscale, const char* depthName, const bool hasSkyBox)
-        : ScenePostProcess(sceneName, format, downscale, depthName, hasSkyBox)
+        : ScenePostProcess(sceneName, format, downscale, depthName, hasSkyBox, false)
     {
     }
 

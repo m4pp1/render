@@ -11,12 +11,13 @@ class Scene;
 class ScenePostProcess : public PostProcess
 {
 public:
-    ScenePostProcess(const char* sceneName, DeviceRenderTargetFormat format, int downscale, const char* depthName, const bool hasSkyBox)
+    ScenePostProcess(const char* sceneName, DeviceRenderTargetFormat format, int downscale, const char* depthName, const bool hasSkyBox, const bool isDeferred)
         : PostProcess(sceneName)
         , m_format(format)
         , m_downscale(downscale)
         , m_depthName(depthName)
         , m_hasSkyBox(hasSkyBox)
+        , m_isDeferred(isDeferred)
     {
     }
 
@@ -33,7 +34,7 @@ public:
 
     void Begin(Device* device)
     {
-        m_view->RenderBegin(device, *m_scene, m_camera, m_viewLighting);
+        m_view->RenderBegin(device, *m_scene, m_camera, m_viewLighting, m_isDeferred);
     }
 
     void End(Device* device)
@@ -55,4 +56,5 @@ protected:
     int m_downscale;
     const char* m_depthName;
     bool m_hasSkyBox;
+    bool m_isDeferred;
 };

@@ -71,7 +71,7 @@ void ReflectionView::Water_GetReflectionMatrix(Device* device, DirectX::XMMATRIX
         g_ReflectionView->m_camera);
 }
 
-void ReflectionView::RenderBegin(Device* device, Scene& scene, Camera* camera, const ViewLighting* viewLighting)
+void ReflectionView::RenderBegin(Device* device, Scene& scene, Camera* camera, const ViewLighting* viewLighting, const bool isDeferredView)
 {
-    View::RenderBegin(device, scene, m_camera, viewLighting); // override camera
+    View::RenderBegin(device, scene, m_camera, viewLighting, isDeferredView); // override camera
 }

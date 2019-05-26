@@ -45,7 +45,7 @@ const DirectX::XMFLOAT3 s_quadVertexBuffer[4] =
 };
 
 DeferredScenePostProcess::DeferredScenePostProcess(const char* sceneName, DeviceRenderTargetFormat format, int downscale, const char* depthName, const bool hasSkyBox)
-    : ScenePostProcess(sceneName, format, downscale, depthName, hasSkyBox)
+    : ScenePostProcess(sceneName, format, downscale, depthName, hasSkyBox, true)
 {
     char bufferName[256];
 
