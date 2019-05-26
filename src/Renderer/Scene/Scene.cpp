@@ -12,6 +12,8 @@
 
 const bool SceneDebug_CreateMultipleInstances = 0;
 
+int Scene::sm_sceneFlags = 0;
+
 Scene::Scene(SceneRenderer* renderer)
     :   m_root(new SceneObject)
     ,   m_sceneRenderer(renderer)
@@ -39,8 +41,10 @@ void Scene::Update(float dt)
     m_root->UpdateRecursive(this, dt);
 }
 
-void Scene::RenderBegin(Device* device)
+void Scene::RenderBegin(Device* device, const int sceneFlags)
 {
+    sm_sceneFlags = sceneFlags;
+
     // this should probably not be here
     float dt = 0;
     for (size_t i = 0; i < m_recentDT.size(); ++i)
@@ -68,6 +72,7 @@ void Scene::RenderPass(Device* device, const SceneRenderPass sceneRenderPass) co
 
 void Scene::RenderEnd(Device* device)
 {
+    sm_sceneFlags = 0;
 }
 
 void Scene::AddObject(SceneObject* object)

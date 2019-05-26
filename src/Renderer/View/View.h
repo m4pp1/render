@@ -14,18 +14,20 @@ class View
 {
 public:
     View()
+        : m_sceneFlags(0)
     {
-        m_viewVars.m_isClippingPass = false;
     }
 
     virtual ~View()
     {
     }
 
-    virtual void RenderBegin(Device* device, Scene& scene, Camera* camera, const ViewLighting* viewLighting, const bool isDeferredView);
-    void RenderPass(Device* device, Scene& scene, SceneRenderPass sceneRenderPass);
+    void RenderBegin(Device* device, Scene& scene, Camera* camera, const ViewLighting* viewLighting, const int extraSceneFlags);
+    void RenderPass(Device* device, Scene& scene, const SceneRenderPass sceneRenderPass);
     void RenderEnd(Device* device, Scene& scene);
 
 protected:
-    Device::ViewVars m_viewVars;
+    virtual Camera* OverrideCamera(Camera* camera) { return camera; }
+
+    int m_sceneFlags;
 };

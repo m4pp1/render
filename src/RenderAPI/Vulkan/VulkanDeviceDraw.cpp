@@ -10,9 +10,9 @@ void Device::BeginFrame()
     gVulkan.BeginFrame();
 }
 
-void Device::BeginView(ViewVars* customViewVars)
+void Device::BeginView()
 {
-    m_frameViewVars = customViewVars ? customViewVars : &m_defaultViewVars;
+    //m_frameViewVars = customViewVars ? customViewVars : &m_defaultViewVars;
 
     /*
     // cheeky fixup as data is non-const (we could copy data instead)

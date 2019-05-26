@@ -13,6 +13,7 @@
 #include "RenderAPI/DeviceOptions.h"
 #include "Renderer/Mesh/UnitSphere.h"
 #include "Renderer/View/ViewLighting.h"
+#include "Renderer/Scene/SceneFlags.h"
 
 #ifdef VULKAN
     #define VULKAN_USE_SINGLE_LIGHT_PUSH_CONSTANTS
@@ -45,7 +46,7 @@ const DirectX::XMFLOAT3 s_quadVertexBuffer[4] =
 };
 
 DeferredScenePostProcess::DeferredScenePostProcess(const char* sceneName, DeviceRenderTargetFormat format, int downscale, const char* depthName, const bool hasSkyBox)
-    : ScenePostProcess(sceneName, format, downscale, depthName, hasSkyBox, true)
+    : ScenePostProcess(sceneName, format, downscale, depthName, hasSkyBox, SceneFlags_IsDeferredPass)
 {
     char bufferName[256];
 

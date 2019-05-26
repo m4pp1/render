@@ -6,6 +6,8 @@
 //#include "Renderer/Feature/PostProcess/PostProcess.h"
 #include "Renderer/Mesh/UnitSphere.h"
 #include "Renderer/Scene/SceneRenderPass.h"
+#include "Renderer/Scene/SceneFlags.h"
+#include "Renderer/Scene/Scene.h"
 #include "Renderer/View/ReflectionView.h"
 #include "Renderer/Material/GenericMaterial.h"
 #include "RenderAPI/Core/Manager/TextureManager.h"
@@ -182,6 +184,8 @@ void LandscapeSceneObject::Update(const float dt, const DirectX::XMFLOAT3& globa
 // note: this ignores worldMatrix
 void LandscapeSceneObject::Render(Device* device, const ObjectRenderData& objectRenderData, const SceneRenderPass sceneRenderPass) const
 {
+    bool isClippingPass = (Scene::GetSceneFlags() & SceneFlags_IsClippingPass) != 0;
+
     switch(sceneRenderPass)
     {
     case SceneRenderPass_SkyBox:
@@ -189,11 +193,12 @@ void LandscapeSceneObject::Render(Device* device, const ObjectRenderData& object
         break;
 
     case SceneRenderPass_Opaque:
-        RenderTerrain(device, device->IsClippingPass());
+        RenderTerrain(device, isClippingPass);
         break;
 
     case SceneRenderPass_Transparent:
-        if (device->IsClippingPass() == false) // only render in main view (TODO: this is a bit clunky)
+        // only render in main view
+        if (isClippingPass == false) 
             RenderWater(device);
         break;
     }

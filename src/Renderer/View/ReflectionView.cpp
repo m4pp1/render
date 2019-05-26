@@ -1,7 +1,6 @@
 #include "stdafx.h"
 #include "Renderer/View/ReflectionView.h"
-#include "Renderer/Feature/DeferredLighting.h"
-#include "Renderer/Feature/PostProcess/AntiAlias.h"
+#include "Renderer/Scene/SceneFlags.h"
 #include "RenderAPI/Device.h"
 #include "RenderAPI/Core/Manager/TextureManager.h"
 #include "RenderAPI/Core/Camera/Camera.h"
@@ -13,6 +12,8 @@ ReflectionView* g_ReflectionView;
 ReflectionView::ReflectionView(Device* device, const LightingConfig& lightingConfig)
 {
     g_ReflectionView = this;
+
+    m_sceneFlags |= SceneFlags_IsClippingPass;
 
     // setup camera
     m_camera = new Camera();
@@ -69,9 +70,4 @@ void ReflectionView::Water_GetReflectionMatrix(Device* device, DirectX::XMMATRIX
     reflectionMatrix = device->BuildWorldViewProjectionMatrix(
         g_ReflectionView->m_landscapeMatrix,
         g_ReflectionView->m_camera);
-}
-
-void ReflectionView::RenderBegin(Device* device, Scene& scene, Camera* camera, const ViewLighting* viewLighting, const bool isDeferredView)
-{
-    View::RenderBegin(device, scene, m_camera, viewLighting, isDeferredView); // override camera
 }

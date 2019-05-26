@@ -19,7 +19,8 @@ public:
     static void Landscape_SetVars(float seaLevel, const DirectX::XMMATRIX& landscapeMatrix);
     static void Water_GetReflectionMatrix(Device* device, DirectX::XMMATRIX& reflectionMatrix);
 
-    virtual void RenderBegin(Device* device, Scene& scene, Camera* camera, const ViewLighting* viewLighting, const bool isDeferredView);
+protected:
+    Camera* OverrideCamera(Camera* camera) { return m_camera; }
 
 private:
     Camera* m_camera;

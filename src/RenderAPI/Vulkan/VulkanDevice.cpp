@@ -12,7 +12,6 @@ Device::Device(HWND hWnd, const unsigned int width, const unsigned int height, c
     //, m_mainDepthStencilTexture(NULL)
     //, m_annotation(NULL)
     , m_mainDeferredLighting(NULL)
-    , m_frameViewVars(NULL)
     , m_debugWireframe(false)
 {
     assert(!sm_device);

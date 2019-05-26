@@ -2,20 +2,25 @@
 #include "Renderer/View/View.h"
 #include "Renderer/View/ViewLighting.h"
 #include "Renderer/Scene/Scene.h"
+#include "Renderer/Scene/SceneFlags.h"
 #include "RenderAPI/Device.h"
 
-void View::RenderBegin(Device* device, Scene& scene, Camera* camera, const ViewLighting* viewLighting, const bool isDeferredView)
+void View::RenderBegin(Device* device, Scene& scene, Camera* camera, const ViewLighting* viewLighting, const int extraSceneFlags)
 {
-    device->BeginView(&m_viewVars);
+    const int sceneFlags = m_sceneFlags | extraSceneFlags;
+
+    camera = OverrideCamera(camera);
+
+    device->BeginView();
     device->SetCamera(camera);
     device->SetPerViewConstants();
     viewLighting->SetGlobalLightsOnDevice(device);
-    viewLighting->DebugRender(camera, isDeferredView);
+    viewLighting->DebugRender(camera, sceneFlags & SceneFlags_IsDeferredPass);
 
-    scene.RenderBegin(device);
+    scene.RenderBegin(device, sceneFlags);
 }
 
-void View::RenderPass(Device* device, Scene& scene, SceneRenderPass sceneRenderPass)
+void View::RenderPass(Device* device, Scene& scene, const SceneRenderPass sceneRenderPass)
 {
     scene.RenderPass(device, sceneRenderPass);
 }

@@ -149,7 +149,6 @@ Device::Device(HWND hWnd, const unsigned int width, const unsigned int height, c
     ,   m_mainDepthStencilTexture(NULL)
     ,   m_annotation(NULL)
     ,   m_mainDeferredLighting(NULL)
-    ,   m_frameViewVars(NULL)
     ,   m_debugWireframe(false)
 {
     assert(!sm_device);
@@ -225,11 +224,11 @@ Device::Device(HWND hWnd, const unsigned int width, const unsigned int height, c
     #endif
 #endif
 
-    m_defaultViewVars.m_isClippingPass = false;
+    //m_defaultViewVars.m_isClippingPass = false;
     //m_defaultViewVars.m_deferredLighting = m_mainDeferredLighting;
     //m_defaultViewVars.m_renderTargetTexture = NULL;
     //m_defaultViewVars.m_depthStencilTexture = m_mainDepthStencilTexture;
-    m_frameViewVars = &m_defaultViewVars; // startup fudge
+    //m_frameViewVars = &m_defaultViewVars; // startup fudge
 }
 
 Device::~Device()
@@ -1311,9 +1310,9 @@ void Device::BeginFrame()
 {
 }
 
-void Device::BeginView(ViewVars* customViewVars)
+void Device::BeginView()
 {
-    m_frameViewVars = customViewVars ? customViewVars : &m_defaultViewVars;
+    //m_frameViewVars = customViewVars ? customViewVars : &m_defaultViewVars;
 
     /* cheeky fixup as data is non-const (we could copy data instead)
     if (customViewVars)

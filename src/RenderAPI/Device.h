@@ -117,14 +117,6 @@ public:
         num_FullScreenShader
     };
 
-    struct ViewVars
-    {
-        bool m_isClippingPass;
-        //DeferredLighting* m_deferredLighting;
-        //Texture* m_renderTargetTexture;
-        //Texture* m_depthStencilTexture;
-    };
-
     static const float s_specPowerRangeMin;
     static const float s_specPowerRangeMax;
 
@@ -203,7 +195,7 @@ public:
     DirectX::XMMATRIX BuildWorldViewProjectionMatrix(const DirectX::XMMATRIX& worldMatrix, Camera* camera);
 
     void BeginFrame();
-    void BeginView(ViewVars* customViewVars = NULL);
+    void BeginView();
 
     void SetCamera(Camera* camera);
     Camera* GetCamera() { return m_activeCamera ? m_activeCamera : m_nullCamera; }
@@ -272,8 +264,6 @@ public:
     void BeginScenePass(const SceneRenderPass sceneRenderPass);
     void EndScenePass();
     bool IsScenePassWireframe();
-
-    bool IsClippingPass() const { return m_frameViewVars->m_isClippingPass; }
 
     void Draw(UINT vertexCount, UINT startVertexLocation);
     void DrawIndexed(UINT vertexCount, UINT startIndexLocation, UINT baseVertexLocation);
@@ -437,9 +427,6 @@ private:
 
     Texture* m_nullTexture;
     TextureSampler* m_nullSampler;
-
-    ViewVars m_defaultViewVars;
-    ViewVars* m_frameViewVars;
 
     bool m_debugWireframe;
 

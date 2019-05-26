@@ -25,8 +25,9 @@ public:
 
     void ApplySceneLightsToViewLighting(const LightingConfig& lightingConfig, ViewLighting& viewLighting);
 
-    void RenderBegin(Device* device);
+    void RenderBegin(Device* device, const int sceneFlags);
     void RenderPass(Device* device, const SceneRenderPass sceneRenderPass) const;
+    static const int GetSceneFlags() { return sm_sceneFlags; }
     void RenderEnd(Device* device);
 
     Bounds CalcBounds() const;
@@ -35,6 +36,7 @@ public:
 
 private:
     SceneObject* m_root;
+    static int sm_sceneFlags;
 
     const size_t SmoothFrames = 32;
     std::vector<float> m_recentDT;

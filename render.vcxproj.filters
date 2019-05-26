@@ -1427,6 +1427,9 @@
     <ClInclude Include="src\Renderer\DebugUtil\Options\LightOptions.h">
       <Filter>src\Renderer\DebugUtil\Options</Filter>
     </ClInclude>
+    <ClInclude Include="src\Renderer\Scene\SceneFlags.h">
+      <Filter>src\Renderer\Scene</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <None Include="src\contrib\assimp\include\color4.inl">
