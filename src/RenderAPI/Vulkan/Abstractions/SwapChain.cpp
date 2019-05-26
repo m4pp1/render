@@ -26,6 +26,7 @@ void SwapChain::Init(VkPhysicalDevice physicalDevice, LogicalDevice* logicalDevi
     m_logicalDevice = logicalDevice;
     m_windowSurface = windowSurface;
     m_inFlightFrame = 0;
+    m_vkSwapChain = nullptr;
 
     InitSyncObjects(logicalDevice);
 }
