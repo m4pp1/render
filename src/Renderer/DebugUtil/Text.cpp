@@ -118,11 +118,7 @@ namespace Text
         }
 
         // pipeline
-        PipelineStateSetup pipelineStateSetup(
-            vertexShaderCode,
-            pixelShaderCode,
-            layout,
-            DeviceTopology_TriList);
+        PipelineStateSetup pipelineStateSetup(vertexShaderCode, pixelShaderCode, layout, DeviceTopology_TriList);
 
         pipelineStateSetup.m_defaultBlend.AlphaBlend = TRUE;
         pipelineStateSetup.m_depthStencil.m_depthTest = FALSE;

@@ -43,12 +43,7 @@ namespace Line
 
         assert(layout->GetStructSize() == sizeof(Vertex));
 
-        PipelineStateSetup pipelineStateSetup(
-            vertexShaderCode,
-            pixelShaderCode,
-            layout,
-            DeviceTopology_LineList);
-
+        PipelineStateSetup pipelineStateSetup(vertexShaderCode, pixelShaderCode, layout, DeviceTopology_LineList);
         g_pipelineState = device->CreatePipelineState(ResourceName("Lines"), pipelineStateSetup);
 
         g_vertexBuffer = device->CreateVertexBuffer(ResourceName("lineVB"), &g_vertices, (UINT)sizeof(Vertex), ARRAYSIZE(g_vertices), layout.get(), true);

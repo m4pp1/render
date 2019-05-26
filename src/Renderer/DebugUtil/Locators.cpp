@@ -9,9 +9,9 @@
 
 namespace Locators
 {
-    Device* m_device;
+    Device* g_device;
     PipelineState* g_pipelineState;
-    VertexBuffer* m_vertexBuffer;
+    VertexBuffer* g_vertexBuffer;
 
     struct Vertex
     {
@@ -36,7 +36,7 @@ namespace Locators
 
     void Init(Device* device)
     {
-        m_device = device;
+        g_device = device;
 
         ShaderCodeSetup vertexSetup(ShaderType_Vert, "SimpleVertex.hlsl");
         ShaderCodeSetup pixelSetup(ShaderType_Frag, "SimplePixel.hlsl");
@@ -57,15 +57,15 @@ namespace Locators
         PipelineStateSetup pipelineStateSetup(vertexShaderCode, pixelShaderCode, layout, DeviceTopology_LineList);
         g_pipelineState = device->CreatePipelineState(ResourceName("Lines"), pipelineStateSetup);
 
-        m_vertexBuffer = device->CreateVertexBuffer(ResourceName("locatorVB"), &g_vertices, (UINT)sizeof(Vertex), ARRAYSIZE(g_vertices), layout.get(), false);
+        g_vertexBuffer = device->CreateVertexBuffer(ResourceName("locatorVB"), &g_vertices, (UINT)sizeof(Vertex), ARRAYSIZE(g_vertices), layout.get(), false);
     }
 
     void Done()
     {
-        delete m_vertexBuffer;
+        delete g_vertexBuffer;
         delete g_pipelineState;
 
-        m_device = NULL;
+        g_device = NULL;
     }
 
     void BeginView()
@@ -90,16 +90,16 @@ namespace Locators
     {
         // nb. if the lines were transformed, we could collapese this into a single draw call
         // this is only a debug feature so as a concession to RenderDoc noise, i've just grouped them
-        ScopedDebugEvent scope(m_device, "Locators");
+        ScopedDebugEvent scope(g_device, "Locators");
 
-        m_device->SetPipelineState(g_pipelineState);
-        m_device->SetVertexBuffer(m_vertexBuffer);
-        m_device->SetTopology(DeviceTopology_LineList);
+        g_device->SetPipelineState(g_pipelineState);
+        g_device->SetVertexBuffer(g_vertexBuffer);
+        g_device->SetTopology(DeviceTopology_LineList);
 
         for (DirectX::XMMATRIX* matrix = &g_locators[0]; matrix < &g_locators[g_numLocators]; ++matrix)
         {
-            m_device->SetObjectRenderData(ObjectRenderData(*matrix));
-            m_device->Draw(6, 0);
+            g_device->SetObjectRenderData(ObjectRenderData(*matrix));
+            g_device->Draw(6, 0);
         }
     }
 }
