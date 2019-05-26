@@ -1,3 +1,4 @@
+// would be nice if these could be semi-transparent, which implies: set a blend mode, vertex colour on UnitSphere
 #include "stdafx.h"
 #include "Renderer/Mesh/UnitSphere.h"
 #include "RenderAPI/Device.h"
@@ -31,7 +32,10 @@ namespace Sphere
             DepthStencilStateSetup dsSetup;
             BlendStateSetup bsSetup;
 
-            if (pass == Pass_ZTest)
+            rsSetup.m_wireframe = true;
+            dsSetup.m_depthWrite = false;
+
+            if (pass == Pass_NoZTest)
                 dsSetup.m_depthTest = false;
 
             g_unitSphere[pass] = new UnitSphere(device, rsSetup, dsSetup, bsSetup, SphereSubdiv, SphereSubdiv, false, false);

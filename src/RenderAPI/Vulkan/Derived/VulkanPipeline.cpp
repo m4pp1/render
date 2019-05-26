@@ -264,7 +264,7 @@ void VulkanPipelineState::PopulateRasterizationState(VkPipelineRasterizationStat
     rasterizationState.depthClampEnable = VK_FALSE; // set to VK_TRUE clamp, rather than clip fragments (weird. needs ? feature)
     rasterizationState.rasterizerDiscardEnable = VK_FALSE; // set to VK_TRUE to skip raterisation
 
-    rasterizationState.polygonMode = variant.m_forceWireframe ? VK_POLYGON_MODE_LINE : VK_POLYGON_MODE_FILL; // for wireframe (needs wideLines)
+    rasterizationState.polygonMode = (variant.m_forceWireframe || rasterizationSetup.m_wireframe) ? VK_POLYGON_MODE_LINE : VK_POLYGON_MODE_FILL; // for wireframe (needs wideLines)
     rasterizationState.lineWidth = 1.0f;
 
     if (rasterizationSetup.m_cullMode == CullMode_None)
