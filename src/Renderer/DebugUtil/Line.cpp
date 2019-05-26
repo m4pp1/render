@@ -1,19 +1,16 @@
-#pragma once
 #include "stdafx.h"
 #include "Renderer/DebugUtil/Line.h"
 #include "RenderAPI/Base/Shader/ShaderCode.h"
-#include "RenderAPI/Base/Shader/VertexShader.h"
-#include "RenderAPI/Base/Shader/PixelShader.h"
 #include "RenderAPI/Base/Buffer/VertexBuffer.h"
 #include "RenderAPI/Base/Buffer/VertexLayout.h"
 #include "RenderAPI/Base/Buffer/VertexLayoutSetup.h"
+#include "RenderAPI/Base/State/PipelineState.h"
 #include "RenderAPI/Device.h"
 
 namespace Line
 {
     Device* g_device;
-    VertexShader* g_vertexShader;
-    PixelShader* g_pixelShader;
+    PipelineState* g_pipelineState;
     VertexBuffer* g_vertexBuffer;
 
     const size_t MaxLines = 256;
@@ -36,18 +33,23 @@ namespace Line
         vertexSetup.AddDefine("VERTEX_COLOURS", "1");
         pixelSetup.AddDefine("VERTEX_COLOURS", "1");
 
-        std::unique_ptr<ShaderCode> vertexShaderCode = std::unique_ptr<ShaderCode>(device->Compile(vertexSetup));
-        std::unique_ptr<ShaderCode> pixelShaderCode = std::unique_ptr<ShaderCode>(device->Compile(pixelSetup));
+        std::shared_ptr<ShaderCode> vertexShaderCode = std::shared_ptr<ShaderCode>(device->Compile(vertexSetup));
+        std::shared_ptr<ShaderCode> pixelShaderCode =  std::shared_ptr<ShaderCode>(device->Compile(pixelSetup));
 
         VertexLayoutSetup layoutSetup;
         layoutSetup.Add(VertexLayoutSetup::Semantic_Position, 0, VertexLayoutSetup::Format_Float3);
         layoutSetup.Add(VertexLayoutSetup::Semantic_Colour, 0, VertexLayoutSetup::Format_Float4);
-        std::unique_ptr<VertexLayout> layout = std::unique_ptr<VertexLayout>(device->CreateLayout(layoutSetup, vertexShaderCode.get()));
+        std::shared_ptr<VertexLayout> layout = std::shared_ptr<VertexLayout>(device->CreateLayout(layoutSetup, vertexShaderCode.get()));
 
         assert(layout->GetStructSize() == sizeof(Vertex));
 
-        g_vertexShader = device->CreateVertexShader(vertexShaderCode.get());
-        g_pixelShader = device->CreatePixelShader(pixelShaderCode.get());
+        PipelineStateSetup pipelineStateSetup(
+            vertexShaderCode,
+            pixelShaderCode,
+            layout,
+            DeviceTopology_LineList);
+
+        g_pipelineState = device->CreatePipelineState(ResourceName("Lines"), pipelineStateSetup);
 
         g_vertexBuffer = device->CreateVertexBuffer(ResourceName("lineVB"), &g_vertices, (UINT)sizeof(Vertex), ARRAYSIZE(g_vertices), layout.get(), true);
     }
@@ -55,8 +57,7 @@ namespace Line
     void Done()
     {
         delete g_vertexBuffer;
-        delete g_vertexShader;
-        delete g_pixelShader;
+        delete g_pipelineState;
 
         g_device = NULL;
     }
@@ -90,8 +91,7 @@ namespace Line
         g_device->Unmap(g_vertexBuffer);
 
         g_device->SetObjectRenderData(ObjectRenderData());
-        g_device->SetVertexShader(g_vertexShader);
-        g_device->SetPixelShader(g_pixelShader);
+        g_device->SetPipelineState(g_pipelineState);
         g_device->SetVertexBuffer(g_vertexBuffer);
         g_device->SetTopology(DeviceTopology_LineList);
         g_device->Draw((UINT)g_numVertices, 0);

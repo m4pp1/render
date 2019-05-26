@@ -9,31 +9,25 @@
 void DebugPostProcess::Init(Device* device)
 {
     Text::Init(device);
-#ifndef VULKAN
-    Locators::Init(device);
+    //Locators::Init(device);
     Line::Init(device);
-    Sphere::Init(device);
-#endif
+    //Sphere::Init(device);
 }
 
 void DebugPostProcess::Done(Device* device)
 {
     Text::Done();
-#ifndef VULKAN
-    Sphere::Done();
+    //Sphere::Done();
     Line::Done();
-    Locators::Done();
-#endif
+    //Locators::Done();
 }
 
 void DebugPostProcess::BeginView(Device* device)
 {
-    Text::BeginView(); // TODO: should be BeginView?
-#ifndef VULKAN
+    Text::BeginView();
     Line::BeginView();
-    Locators::BeginView();
-    Sphere::BeginView();
-#endif
+    //Locators::BeginView();
+    //Sphere::BeginView();
 }
 
 void DebugPostProcess::SetCamera(Camera* camera)
@@ -53,7 +47,7 @@ void DebugPostProcess::Render(Device* device, Material* material, const int call
     CameraInput::DebugRender(device);
 
     // moved from void Device::DebugRender()
-#ifndef VULKAN
+
     // TODO: possibly SetRenderTargets() should ALWAYS do this?
     device->ClearShaderResources();
 
@@ -64,15 +58,12 @@ void DebugPostProcess::Render(Device* device, Material* material, const int call
     //PushDepthStencilState(m_debugDepthStencilState, 0); // debugs render without depth test
 
     Line::RenderAll();
-    Locators::RenderAll();
-#endif
+    //Locators::RenderAll();
     Text::RenderAll();
 
-#ifndef VULKAN
     //device->PushRasteriserState(m_wireframeRasteriserState);
-    Sphere::RenderAll();
+    //Sphere::RenderAll();
     //device->PopRasteriserState();
 
     //PopDepthStencilState();
-#endif
 }

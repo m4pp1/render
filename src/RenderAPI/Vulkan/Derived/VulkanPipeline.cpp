@@ -238,8 +238,11 @@ void VulkanPipelineState::PopulateInputAssembly(VkPipelineInputAssemblyStateCrea
     case DeviceTopology_TriStrip:
         inputAssembly.topology = VK_PRIMITIVE_TOPOLOGY_TRIANGLE_STRIP;
         break;
+    case DeviceTopology_LineList:
+        inputAssembly.topology = VK_PRIMITIVE_TOPOLOGY_LINE_LIST;
+        break;
     default:
-        assert(false);
+        assertm(false, "topology not handled");
     }
 
     inputAssembly.primitiveRestartEnable = VK_FALSE; // for strips, if set to VK_TRUE, then can use -1 to separate strips

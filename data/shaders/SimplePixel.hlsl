@@ -264,13 +264,13 @@ void main(VS_TO_FS Input, out PS_OUTPUT Output)
     // forward rendering code
     //
 
+    #ifdef LIGHTING
     float3 specColour = g_vMatSpecularColour;
 
     #ifdef SPECULAR_TEXTURE
     specColour *= g_specularTexture.Sample(g_specularSampler, SPECULAR_TEXTURE_TEXCOORD).rrr;
     #endif
 
-    #ifdef LIGHTING
     colour.rgb = ApplyLighting(
         g_lighting,
         Input.vPositionView,
