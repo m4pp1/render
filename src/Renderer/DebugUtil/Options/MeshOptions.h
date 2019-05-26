@@ -2,11 +2,6 @@
 
 #ifdef _DEBUG
     #define MESH_DEBUG
-    #define MESH_CREATE_DEBUG_ROP
+    //#define MESH_RENDER_SKELETON  // individual flags are inside Skeleton.cpp
+    //#define MESH_RENDER_NORMALS
 #endif
-
-// see also 
-// - MeshSceneObject.cpp: MeshSceneObjectDebug_RenderSkeleton
-// - Mesh.cpp: MeshDebug_RenderNormals
-// maybe move here, or make tweakable
-

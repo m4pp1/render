@@ -5,8 +5,6 @@
 #include "Renderer/Mesh/Mesh.h"
 #include "RenderAPI/Base/Material/Material.h"
 
-const bool MeshSceneObjectDebug_RenderSkeleton = 0; // individual flags are inside Skeleton.cpp
-
 MeshSceneObject::MeshSceneObject(Mesh* mesh)
     :   SceneObject()
     ,   m_mesh(mesh)
@@ -52,8 +50,9 @@ void MeshSceneObject::Render(Device* device, const ObjectRenderData& objectRende
 
     if (m_meshAnimator)
     {
-        if (MeshSceneObjectDebug_RenderSkeleton)
-            m_meshAnimator->DebugRender(device, GetWorldMatrix());
+        #ifdef MESH_RENDER_SKELETON
+        m_meshAnimator->DebugRender(device, GetWorldMatrix());
+        #endif
 
         boneMatrices = m_meshAnimator->GetBoneMatrices();
     }

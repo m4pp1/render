@@ -16,8 +16,7 @@
 #endif
 #include "System/Log.h"
 
-#ifdef MESH_DEBUG
-const bool MeshDebug_RenderNormals = 0;
+#if defined(MESH_DEBUG) && defined(MESH_RENDER_NORMALS)
 const float MeshDebug_NormalScale = 0.5f;
 #endif
 
@@ -128,13 +127,12 @@ void Mesh::Render(Device* device, const ObjectRenderData& objectRenderData, Bone
 
     device->DrawIndexed(m_numIndices, 0, 0);
 
-    #ifdef MESH_DEBUG
-    if (MeshDebug_RenderNormals)
-        RenderMeshDebug(device, objectRenderData.m_worldMatrix);
+    #if defined(MESH_DEBUG) && defined(MESH_RENDER_NORMALS)
+    RenderMeshDebug(device, objectRenderData.m_worldMatrix);
     #endif
 }
 
-#ifdef MESH_DEBUG
+#if defined(MESH_DEBUG) && defined(MESH_RENDER_NORMALS)
 void Mesh::RenderMeshDebug(Device* device, const DirectX::XMMATRIX& matrix)
 {
     ScopedDebugEvent normals(device, "debugNormals");
