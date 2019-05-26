@@ -143,8 +143,10 @@ UnitSphere::UnitSphere(
     std::vector<std::string>* defines)
     : m_material(material)
 {
+    const bool includeUV = (material && hasTexCoord);
+
     size_t numVertices, numVertexBytes;
-    float* vertices = CreateSphereVertices(ySteps, xSteps, hemisphere, numVertices, (material != NULL), numVertexBytes);
+    float* vertices = CreateSphereVertices(ySteps, xSteps, hemisphere, numVertices, includeUV, numVertexBytes);
 
     ShaderCodeSetup vertexSetup(ShaderType_Vert, "SimpleVertex.hlsl", material ? &material->GetDefines(ShaderType_Vert) : nullptr);
     ShaderCodeSetup pixelSetup(ShaderType_Frag, "SimplePixel.hlsl", material ? &material->GetDefines(ShaderType_Frag) : nullptr); // nb. if no defines, will just fill with white
@@ -177,7 +179,7 @@ UnitSphere::UnitSphere(
     layoutSetup.Add(VertexLayoutSetup::Semantic_Position, 0, VertexLayoutSetup::Format_Float3);
     layoutSize += sizeof(DirectX::XMFLOAT3);
 
-    if (material && hasTexCoord)
+    if (includeUV)
     {
         layoutSetup.Add(VertexLayoutSetup::Semantic_TexCoord, 0, VertexLayoutSetup::Format_Float2);
         layoutSize += sizeof(DirectX::XMFLOAT2);

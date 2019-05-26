@@ -10,7 +10,7 @@ namespace DebugSphere
 {
     Device* g_device;
 
-    const int SphereSubdiv = 8;
+    const int SphereSubdiv = 12;
     const size_t MaxSpheres = 256;
     const float Opacity = 0.1f;
 
