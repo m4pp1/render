@@ -23,6 +23,7 @@ public:
         const BlendStateSetup& bsSetup,
         int ySteps, int xSteps, const bool hemisphere, 
         const bool inGBufferPass, 
+        const bool hasTexCoord,
         Material* material = NULL, 
         std::vector<std::string>* defines = NULL);
     ~UnitSphere();

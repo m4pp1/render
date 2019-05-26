@@ -138,7 +138,8 @@ UnitSphere::UnitSphere(
     const BlendStateSetup& bsSetup,
     int ySteps, int xSteps, const bool hemisphere, 
     const bool inGBufferPass, 
-    Material* material, 
+    const bool hasTexCoord,
+    Material* material,
     std::vector<std::string>* defines)
     : m_material(material)
 {
@@ -176,7 +177,7 @@ UnitSphere::UnitSphere(
     layoutSetup.Add(VertexLayoutSetup::Semantic_Position, 0, VertexLayoutSetup::Format_Float3);
     layoutSize += sizeof(DirectX::XMFLOAT3);
 
-    if (material)
+    if (material && hasTexCoord)
     {
         layoutSetup.Add(VertexLayoutSetup::Semantic_TexCoord, 0, VertexLayoutSetup::Format_Float2);
         layoutSize += sizeof(DirectX::XMFLOAT2);

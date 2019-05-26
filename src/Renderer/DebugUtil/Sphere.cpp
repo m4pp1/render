@@ -1,7 +1,9 @@
 // would be nice if these could be semi-transparent, which implies: set a blend mode, vertex colour on UnitSphere
 #include "stdafx.h"
 #include "Renderer/Mesh/UnitSphere.h"
+#include "Renderer/Material/GenericMaterial.h"
 #include "RenderAPI/Device.h"
+#include "RenderAPI/Core/Manager/MaterialManager.h"
 
 namespace Sphere
 {
@@ -9,6 +11,7 @@ namespace Sphere
 
     const int SphereSubdiv = 8;
     const size_t MaxSpheres = 256;
+    const float Opacity = 0.1f;
 
     enum Pass
     {
@@ -19,12 +22,19 @@ namespace Sphere
     };
 
     UnitSphere* g_unitSphere[num_Pass];
+    Material* g_material;
     DirectX::XMMATRIX g_sphereMatrix[num_Pass][MaxSpheres];
     size_t g_numSpheres[num_Pass];
 
     void Init(Device* device)
     {
         g_device = device;
+
+        GenericMaterialSetup materialSetup;
+        materialSetup.m_name = "Sphere"; // TODO: material ctor should take name?
+        materialSetup.m_genericFrag.m_matDiffuseColour = DirectX::XMFLOAT4(1.0f, 1.0f, 1.0f, Opacity);
+        materialSetup.AddDefine(ShaderType_Frag, ShaderDefine("DIFFUSE_COLOUR", "1"));
+        g_material = MaterialManager::Alloc(materialSetup);
 
         for (int pass = 0; pass < num_Pass; ++pass)
         {
@@ -34,11 +44,12 @@ namespace Sphere
 
             rsSetup.m_wireframe = true;
             dsSetup.m_depthWrite = false;
+            bsSetup.AlphaBlend = true;
 
             if (pass == Pass_NoZTest)
                 dsSetup.m_depthTest = false;
 
-            g_unitSphere[pass] = new UnitSphere(device, rsSetup, dsSetup, bsSetup, SphereSubdiv, SphereSubdiv, false, false);
+            g_unitSphere[pass] = new UnitSphere(device, rsSetup, dsSetup, bsSetup, SphereSubdiv, SphereSubdiv, false, false, false, g_material);
         }
     }
 
@@ -79,6 +90,8 @@ namespace Sphere
     {
         for (int pass = 0; pass < num_Pass; ++pass)
             delete g_unitSphere[pass];
+
+        MaterialManager::Free(g_material);
 
         g_device = NULL;
     }

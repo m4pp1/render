@@ -72,7 +72,7 @@ LandscapeSceneObject::LandscapeSceneObject(Device* device, const char* heightMap
 
         rsSetup.m_cullMode = CullMode_Front;
 
-        m_sky = new UnitSphere(device, rsSetup, dsSetup, bsSetup, 32, 32, false, true, m_skyMaterial);
+        m_sky = new UnitSphere(device, rsSetup, dsSetup, bsSetup, 32, 32, false, true, true, m_skyMaterial);
     }
 #endif
 
@@ -98,7 +98,7 @@ LandscapeSceneObject::LandscapeSceneObject(Device* device, const char* heightMap
         std::vector<std::string> sunDefines;
         sunDefines.push_back("DIFFUSE_COLOUR");
 
-        m_sun = new UnitSphere(device, rsSetup, dsSetup, bsSetup, 32, 32, false, true, m_sunMaterial, &sunDefines);
+        m_sun = new UnitSphere(device, rsSetup, dsSetup, bsSetup, 32, 32, false, true, true, m_sunMaterial, &sunDefines);
     }
 #endif
 
