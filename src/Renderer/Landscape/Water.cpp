@@ -88,7 +88,7 @@ WaterPostProcess::WaterPostProcess(Device* device/*, const char* seaMask*/)
     //
 
     // HACK: create ShaderCode needed for VertexLayout
-    ShaderCodeSetup vertexSetup(ShaderType_Vert, "WaterVertex.hlsl", true);
+    ShaderCodeSetup vertexSetup(ShaderType_Vert, "WaterVertex.hlsl", nullptr, true);
     std::shared_ptr<ShaderCode> vertexShaderCode = std::unique_ptr<ShaderCode>(device->Compile(vertexSetup));
 
     // HACK: create a stub layout so we have something to create a vertex buffer from
@@ -300,9 +300,9 @@ void foo()
     //m_reflectionBlendState = device->CreateBlendState(ResourceName("WaterReflectBS"), reflectBsSetup);
 
     // shaders
-    ShaderCodeSetup vertexSetup(ShaderType_Vert, "WaterVertex.hlsl", true);
-    ShaderCodeSetup refractionPixelSetup(ShaderType_Frag, "WaterRefractionPixel.hlsl", true);
-    ShaderCodeSetup reflectionPixelSetup(ShaderType_Frag, "WaterReflectionPixel.hlsl", true);
+    ShaderCodeSetup vertexSetup(ShaderType_Vert, "WaterVertex.hlsl", nullptr, true);
+    ShaderCodeSetup refractionPixelSetup(ShaderType_Frag, "WaterRefractionPixel.hlsl", nullptr, true);
+    ShaderCodeSetup reflectionPixelSetup(ShaderType_Frag, "WaterReflectionPixel.hlsl", nullptr, true);
 
     AddLightingDefines(refractionPixelSetup);
     AddLightingDefines(reflectionPixelSetup);

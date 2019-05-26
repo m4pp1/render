@@ -20,7 +20,7 @@ public:
     friend class DX11ShaderCode; // TODO: lame. fixme
     friend class VulkanShaderCode; // as above ;)
 
-    ShaderCodeSetup(const ShaderType type, std::string filename, const bool forceAppPath = true);
+    ShaderCodeSetup(const ShaderType type, std::string filename, const ShaderDefineVector* defineVector = nullptr, const bool forceAppPath = true);
 
     void AddDefine(LPCSTR name, LPCSTR value);
     void AddDefines(const ShaderDefineVector& defineVector);

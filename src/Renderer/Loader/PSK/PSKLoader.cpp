@@ -252,11 +252,8 @@ void ImportPSK(const char* filename, const ResourceParams& params, SceneObject* 
     if (hasNormalTexture)
         BuildBiNormalsAndTangents(pointNormals, tangents, biNormals);
 
-    ShaderCodeSetup vertexSetup(ShaderType_Vert, "SimpleVertex.hlsl");
-    ShaderCodeSetup pixelSetup(ShaderType_Frag, "SimplePixel.hlsl");
-
-    vertexSetup.AddDefines(material->GetDefines(ShaderType_Vert));
-    pixelSetup.AddDefines(material->GetDefines(ShaderType_Frag));
+    ShaderCodeSetup vertexSetup(ShaderType_Vert, "SimpleVertex.hlsl", &material->GetDefines(ShaderType_Vert));
+    ShaderCodeSetup pixelSetup(ShaderType_Frag, "SimplePixel.hlsl", &material->GetDefines(ShaderType_Frag));
 
     vertexSetup.AddDefine("LIGHTING", "1");
     pixelSetup.AddDefine ("LIGHTING", "1");

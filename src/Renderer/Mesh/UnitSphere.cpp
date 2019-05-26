@@ -145,12 +145,9 @@ UnitSphere::UnitSphere(
     size_t numVertices, numVertexBytes;
     float* vertices = CreateSphereVertices(ySteps, xSteps, hemisphere, numVertices, (material != NULL), numVertexBytes);
 
-    ShaderCodeSetup vertexSetup(ShaderType_Vert, "SimpleVertex.hlsl");
-    ShaderCodeSetup pixelSetup(ShaderType_Frag, "SimplePixel.hlsl"); // nb. no defines, so will just fill with white
+    ShaderCodeSetup vertexSetup(ShaderType_Vert, "SimpleVertex.hlsl", &material->GetDefines(ShaderType_Vert));
+    ShaderCodeSetup pixelSetup(ShaderType_Frag, "SimplePixel.hlsl", &material->GetDefines(ShaderType_Frag)); // nb. [if] no defines, so will just fill with white
     
-    vertexSetup.AddDefines(material->GetDefines(ShaderType_Vert));
-    pixelSetup.AddDefines(material->GetDefines(ShaderType_Frag));
-
     if (inGBufferPass) // output normals etc, otherwise set to false for rendering afterwards (unlit)
     {
         vertexSetup.AddDefine("USE_POSITION_AS_NORMAL", "1");

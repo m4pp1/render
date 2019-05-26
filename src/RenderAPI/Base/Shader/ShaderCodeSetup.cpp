@@ -11,7 +11,7 @@ void AddShaderDefineToVector(ShaderDefineVector& defineVector, const std::string
     defineVector.push_back(temp);
 }
 
-ShaderCodeSetup::ShaderCodeSetup(const ShaderType type, std::string filename, const bool forceAppPath)
+ShaderCodeSetup::ShaderCodeSetup(const ShaderType type, std::string filename, const ShaderDefineVector* defineVector, const bool forceAppPath)
     : m_type(type)
     , m_entryPoint("main")
 {
@@ -33,6 +33,9 @@ ShaderCodeSetup::ShaderCodeSetup(const ShaderType type, std::string filename, co
         m_file.append("Shaders\\");
     }
     m_file.append(filename);
+
+    if (defineVector)
+        AddDefines(*defineVector);
 }
 
 void ShaderCodeSetup::AddDefine(LPCSTR name, LPCSTR value)

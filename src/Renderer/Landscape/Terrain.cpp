@@ -199,8 +199,8 @@ Terrain::Terrain(Device* device, const char* heightMap)
     // pipeline
     //
 
-    ShaderCodeSetup vertexSetup(ShaderType_Vert, "TerrainVertex.hlsl", true);
-    ShaderCodeSetup pixelSetup(ShaderType_Frag, "TerrainPixel.hlsl", true);
+    ShaderCodeSetup vertexSetup(ShaderType_Vert, "TerrainVertex.hlsl", nullptr, true);
+    ShaderCodeSetup pixelSetup(ShaderType_Frag, "TerrainPixel.hlsl", nullptr, true);
 
     pixelSetup.AddDefine("LIGHTING", "1");
 
