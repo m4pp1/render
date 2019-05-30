@@ -4,7 +4,7 @@ non-specific broken
 
 cleanup
 - an align function would be nice, see Device::SetBoneMatrices()
-- Text.cpp DIFFUSE_TEXTURE setup is bad
+x Text.cpp DIFFUSE_TEXTURE setup is bad
   can we move DebugUtil out? (see "DebugUtil uses inside RenderAPI") [not yet]
 - clear colour varies depending on USE_DEFERRED_RENDERER
 - any DEP_TODO
@@ -13,6 +13,10 @@ cleanup
 - Device::SetGlobalLights() has all kinds of weird deferred bits in it [dx needs cleanup? otherwise ok]
 - VulkanPipelineState::Get() could be const and mutable?
 - cleanup: RenderPass.h, Pass.cpp/h, PassChain.cpp/h, PostProcess.h
+- Tweak's include of Renderer/ things feels a bit circular
+- (somehow) fix DebugUtil for things queued outside a view (and handle rendering in-view stuff correctly)
+  or at least assert if it happens
+- might as well move HasSkyBox to a SceneRenderFlag?
 
 dead cull
 - RebuildAllShaders() is a mess, extra indirection should render this unnecessary
@@ -64,7 +68,7 @@ vulkan
   - this isn't really my fault, but it's a shame we end up duplicating the matrices accross a bunch of objects. 
     ideally we'd merge all the bone matrices together again into one object, build all the matrices once
     then reference them. idk how we decided that grouping, 'per scene' could be a problem if we have big scenes
-  - SKINNING_USE_CONSTANT_BUFFER kinda sucks, but it's a start.
+  x SKINNING_USE_CONSTANT_BUFFER kinda sucks, but it's a start.
     - if we're going to allocate a buffer per object, then we need something to represent that 
       outside the RenderAPI
     - ConstantBuffer used to fulfill that purpose, but that's got phased out in favour of
@@ -87,7 +91,7 @@ vulkan
 
 long term
 - don't hardcode the shader names
-- fix more of RenderAPI/Core/Debug/
+x fix more of RenderAPI/Core/Debug/
 - wireframe: i think this probably means we need two of all pipelines
   (this is kinda working now, but skybox clearing complicates it)
 - pooling of many things - ie. hash things, (eg. pipelines) and reuse them
@@ -200,8 +204,8 @@ RenderAPI/Core/
 - PostProcess: names not ideal, but usable for now
   can Pass become less 'structy'
 Renderer/
-- Resource seems like it's part of Scene/ (mostly: instancing)
-- SceneObject: ditto
+x Resource seems like it's part of Scene/ (mostly: instancing)
+x SceneObject: ditto
 general
 - are there places where chunks of ReadMe.txts can essentially move into header comments
 - seems a bit of a mix of Setup structs being classes and structs, probably class is better
