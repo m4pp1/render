@@ -11,6 +11,7 @@
 #include "RenderAPI/Core/Manager/TextureManager.h"
 #include "RenderAPI/Core/Camera/Camera.h"
 #include "RenderAPI/DeviceOptions.h"
+#include "RenderAPI/Device.h"
 #include "Renderer/Mesh/UnitSphere.h"
 #include "Renderer/View/ViewLighting.h"
 #include "Renderer/Scene/SceneFlags.h"

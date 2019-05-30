@@ -1,5 +1,6 @@
 #pragma once
 #include "stdafx.h"
+#include "Renderer/Scene/SceneRenderPass.h"
 
 class Device;
 class Camera;
