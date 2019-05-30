@@ -120,7 +120,7 @@ void VulkanMaterial::Unmap(LogicalDevice* logicalDevice, const ShaderType shader
 void VulkanMaterial::Bind()
 {
     // upload dirty data to the *copy* command buffer (which will be run before the *curr* command buffer)
-    UploadIfDirty(&gVulkan.m_logicalDevice, gVulkan.m_acquiredImageIndex, gVulkan.m_copyCommandBuffer);
+    UploadIfDirty(&gVulkan.m_logicalDevice, gVulkan.m_acquiredImageIndex);
 
     // descriptorSets[]
     const size_t numChains = Vulkan::num_DefaultDescriptorSet;
@@ -140,7 +140,7 @@ void VulkanMaterial::Bind()
     gVulkan.CMD_BindDescriptorSetsToCurrentPipeline(GetName().c_str(), 0, chains, numChains, dynamicOffsets);
 }
 
-void VulkanMaterial::UploadIfDirty(LogicalDevice* logicalDevice, const int swapIndex, CommandBuffer* commandBuffer)
+void VulkanMaterial::UploadIfDirty(LogicalDevice* logicalDevice, const int swapIndex)
 {
     bool anyDirty = false;
     for (UniformBufferSlot& slot : m_uniformSlots)

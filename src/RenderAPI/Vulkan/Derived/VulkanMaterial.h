@@ -40,7 +40,7 @@ private:
         return 0;
     }
 
-    void UploadIfDirty(LogicalDevice* logicalDevice, const int swapIndex, CommandBuffer* commandBuffer);
+    void UploadIfDirty(LogicalDevice* logicalDevice, const int swapIndex);
 
     DescriptorSetChain m_descriptorSet;
 
