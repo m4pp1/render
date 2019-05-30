@@ -6,7 +6,7 @@
 #include "Renderer/DebugUtil/DebugText.h"
 #include "RenderAPI/Core/Camera/Frustum.h"
 
-const bool DebugRender_Bounds = true;
+const bool DebugRender_Bounds = false;
 
 // try to avoid dynamic allocation
 const size_t ReservedObjects = 1024;
@@ -60,6 +60,9 @@ void FrustumCulledSceneRenderer::Gather(Camera* camera, const Frustum& frustum, 
 
 bool FrustumCulledSceneRenderer::PassedFrustumTest(const Frustum& frustum, SceneObject* sceneObject, const DirectX::XMMATRIX& worldMatrix) const
 {
+    //if (strcmp(sceneObject->GetName().c_str(), "bob.md5mesh-obj0"))
+    //    return true; // pass for everything but our test object
+
     const Bounds& localBounds = sceneObject->GetLocalBounds();
     Bounds worldBounds = localBounds.Transform(worldMatrix);
     bool passed;
@@ -68,16 +71,21 @@ bool FrustumCulledSceneRenderer::PassedFrustumTest(const Frustum& frustum, Scene
     {
     case ECullTest_Point:
         passed = frustum.Test(worldBounds.CalcCentre(), worldBounds.CalcRadius());
+        break;
 
     case ECullTest_BoundBox:
         passed = frustum.Test(worldBounds);
+        break;
     }
 
     if (DebugRender_Bounds && passed)
     {
-        //DebugText::Render3D(sceneObject->GetName().c_str(), worldMatrix.r[3], DirectX::XMFLOAT4(1, 1, 1, 1));
+        DirectX::XMVECTOR centre = worldBounds.CalcCentre();
+
+        DebugText::Render3D(sceneObject->GetName().c_str(), centre, DirectX::XMFLOAT4(1, 1, 1, 1));
+
         if (m_cullTest == ECullTest_Point)
-            DebugSphere::Queue(worldBounds.CalcCentre(), worldBounds.CalcRadius(), true);
+            DebugSphere::Queue(centre, worldBounds.CalcRadius(), true);
 
         DebugBounds::Queue(localBounds, worldMatrix);
     }
