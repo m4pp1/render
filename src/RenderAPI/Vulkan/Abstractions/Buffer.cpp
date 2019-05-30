@@ -18,7 +18,7 @@ void Buffer::Init(LogicalDevice* logicalDevice, CommandBuffer* commandBuffer, co
     InitBase(logicalDevice, inDataSize, VK_BUFFER_USAGE_TRANSFER_DST_BIT | bufferFlags, VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT);
 
     // copy staging buffer to the device buffer
-    CopyAndWait(commandBuffer, logicalDevice, staging, *this, inDataSize);
+    CopyAndWait(commandBuffer, logicalDevice, staging, 0, *this, 0, inDataSize);
 
     // free the staging buffers
     staging.Done(logicalDevice);
@@ -69,21 +69,21 @@ void Buffer::Done(LogicalDevice* logicalDevice)
     DeferredDestroy::Destroy(m_vkMemory);
 }
 
-void Buffer::CopyNoWait(CommandBuffer* commandBuffer, LogicalDevice* logicalDevice, const Buffer& srcBuffer, Buffer& dstBuffer, VkDeviceSize size)
+void Buffer::CopyNoWait(CommandBuffer* commandBuffer, LogicalDevice* logicalDevice, const Buffer& srcBuffer, const VkDeviceSize srcOffset, Buffer& dstBuffer, const VkDeviceSize dstOffset, VkDeviceSize size)
 {
     // issue the copy (TODO: move this to CommandBuffer api?)
     VkBufferCopy copyRegion = {};
-    copyRegion.srcOffset = 0; // Optional
-    copyRegion.dstOffset = 0; // Optional
+    copyRegion.srcOffset = srcOffset;
+    copyRegion.dstOffset = dstOffset;
     copyRegion.size = size;
     vkCmdCopyBuffer(commandBuffer->Get(), srcBuffer.m_vkBuffer, dstBuffer.m_vkBuffer, 1, &copyRegion);
 }
 
-void Buffer::CopyAndWait(CommandBuffer* commandBuffer, LogicalDevice* logicalDevice, const Buffer& srcBuffer, Buffer& dstBuffer, VkDeviceSize size)
+void Buffer::CopyAndWait(CommandBuffer* commandBuffer, LogicalDevice* logicalDevice, const Buffer& srcBuffer, const VkDeviceSize srcOffset, Buffer& dstBuffer, const VkDeviceSize dst, VkDeviceSize size)
 {
     commandBuffer->Begin(true);
 
-    CopyNoWait(commandBuffer, logicalDevice, srcBuffer, dstBuffer, size);
+    CopyNoWait(commandBuffer, logicalDevice, srcBuffer, 0, dstBuffer, 0, size);
 
     commandBuffer->End();
     logicalDevice->GetQueue()->Submit(commandBuffer->Get());

@@ -74,6 +74,11 @@ struct Vulkan
     void EndCopyCommandBuffer();
     void EndMainCommandBuffer();
 
+    void PFB_Init();
+    void PFB_Done();
+    void PFB_BeginFrame();
+    void PFB_EndFrame();
+
     void MatrixBeginFrame(CommandBuffer* commandBuffer);
     void MatrixEndFrame(CommandBuffer* commandBuffer);
 
@@ -215,6 +220,7 @@ struct Vulkan
     TypedUniformBufferChain<DirectX::XMMATRIX, MaxViews> m_skinningNullUniformChain;
     TypedUniformBufferChain<DeviceMultiLightData, MaxViews> m_lightingGlobalUniformChain; // needs MaxViews*64 if VULKAN_USE_SINGLE_LIGHT_PUSH_CONSTANTS disabled
     UniformBufferChain m_objectMatrixUniformChain;
+    std::vector<Buffer> m_perFrame;
 
     unsigned int m_nextObjectIndex;
     PerObjectData* m_mappedObjectData;
@@ -226,6 +232,9 @@ struct Vulkan
     VulkanRenderPass* m_currRenderPass;
     const VulkanPipelineStateVariantData* m_currPipeline;
     VkRect2D m_currPassViewport;
+    BYTE* m_pfbStart;
+    BYTE* m_pfbWrite;
+    BYTE* m_pfbEnd;
 
     bool m_isRecording;
 
@@ -234,6 +243,7 @@ struct Vulkan
     // funtions which act on gVulkan.m_currCommandBuffer
     void CMD_BindDescriptorSetsToCurrentPipeline(const char* name, const uint32_t firstSetIndex, const DescriptorSetChain** chains, const size_t numChains, std::vector<uint32_t>& dynamicOffsets);
     void CMD_SetPushConstants(const PushConstants& pushConstants);
+    void CMD_QueueFrameUploadTo(const BYTE* dataSrc, const size_t dataSize, Buffer& destBuffer);
 };
 
 extern Vulkan gVulkan;

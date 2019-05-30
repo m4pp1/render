@@ -39,32 +39,18 @@ VulkanMaterial::VulkanMaterial(const MaterialSetup& materialSetup, const Materia
         const ConstantBufferSetup& cbSetup = materialSetup.m_constantBufferSetup[i];
         UniformBufferSlot& ubSlot = m_uniformSlots[i];
 
-        ubSlot.m_id = cbSetup.m_bufferID + OffsetForShaderType(cbSetup.m_shaderType);
-
-        ubSlot.m_dirty.resize(numSwapIndex);
-        for (auto& dirty : ubSlot.m_dirty)
-            dirty = false;
-
         char name[256];
         sprintf_s(name, "%s-%d-%s", materialSetup.m_name.c_str(), i, cbSetup.m_shaderType == ShaderType_Vert ? "vcb" : "fcb");
 
-        ubSlot.m_chain.Init(&logicalDevice, numSwapIndex, 1, cbSetup.m_num, false, name);
+        ubSlot.m_id = cbSetup.m_bufferID + OffsetForShaderType(cbSetup.m_shaderType);
+        ubSlot.m_buffer.Init(VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT, cbSetup.m_num, name);
+
+        BYTE* dstData = ubSlot.m_buffer.Map();
+        memcpy(dstData, cbSetup.m_bytes, cbSetup.m_num);
+        ubSlot.m_buffer.Unmap();
     }
 
-    // textures loaded by caller, then copied by base ctor already
-
-    // constant buffers: just allocate and fill m_hostCurrData
-    for (int i = 0; i < materialSetup.m_constantBufferSetup.size(); ++i)
-    {
-        const ConstantBufferSetup& cbSetup = materialSetup.m_constantBufferSetup[i];
-        UniformBufferSlot& ubSlot = m_uniformSlots[i];
-
-        ubSlot.m_hostCurrData = new char[cbSetup.m_num];
-        memcpy(ubSlot.m_hostCurrData, cbSetup.m_bytes, cbSetup.m_num);
-
-        for (size_t swapIndex = 0; swapIndex < numSwapIndex; ++swapIndex)
-            ubSlot.m_dirty[swapIndex] = true;
-    }
+    // note: textures loaded by caller, then copied by base ctor already
 
     bool writtenAnyTextures = false;
     for (size_t swapIndex = 0; swapIndex < numSwapIndex; ++swapIndex)
@@ -104,8 +90,7 @@ VulkanMaterial::~VulkanMaterial()
 {
     for (UniformBufferSlot& slot : m_uniformSlots)
     {
-        slot.m_chain.Done(&gVulkan.m_logicalDevice);
-        delete[] slot.m_hostCurrData;
+        slot.m_buffer.Done();
     }
 
     // TODO: this could be shared code
@@ -121,7 +106,7 @@ void* VulkanMaterial::Map(LogicalDevice* logicalDevice, const ShaderType shaderT
     UniformBufferSlot* uboSlot = GetUniformBufferSlot(shaderType, id);
     assert(uboSlot);
 
-    return uboSlot->m_hostCurrData;
+    return uboSlot->m_buffer.Map();
 }
 
 void VulkanMaterial::Unmap(LogicalDevice* logicalDevice, const ShaderType shaderType, const size_t id)
@@ -129,8 +114,7 @@ void VulkanMaterial::Unmap(LogicalDevice* logicalDevice, const ShaderType shader
     UniformBufferSlot* uboSlot = GetUniformBufferSlot(shaderType, id);
     assert(uboSlot);
 
-    for (auto& dirty : uboSlot->m_dirty)
-        dirty = true;
+    uboSlot->m_buffer.Unmap();
 }
 
 void VulkanMaterial::Bind()
@@ -160,7 +144,7 @@ void VulkanMaterial::UploadIfDirty(LogicalDevice* logicalDevice, const int swapI
 {
     bool anyDirty = false;
     for (UniformBufferSlot& slot : m_uniformSlots)
-        if (slot.m_dirty[swapIndex])
+        if (slot.m_buffer.IsDirty(swapIndex))
             anyDirty = true;
 
     if (anyDirty)
@@ -169,18 +153,9 @@ void VulkanMaterial::UploadIfDirty(LogicalDevice* logicalDevice, const int swapI
 
         for (UniformBufferSlot& slot : m_uniformSlots)
         {
-            if (slot.m_dirty[swapIndex])
+            if (slot.m_buffer.IsDirty(swapIndex))
             {
-                UniformBufferChain& chain = slot.m_chain;
-                size_t size = chain.m_buffer[swapIndex].GetSize();
-
-                void* dstBytes = slot.m_chain.MapStagingBuffer(logicalDevice, swapIndex);
-                memcpy(dstBytes, slot.m_hostCurrData, size);
-                chain.UnmapStagingBufferAndCopy(logicalDevice, swapIndex, commandBuffer, false);
-
-                chain.AddDescriptorWrite(descriptorWrites, (int)slot.m_id, swapIndex);
-
-                slot.m_dirty[swapIndex] = false;
+                slot.m_buffer.Upload(descriptorWrites, (int)slot.m_id, swapIndex);
             }
         }
 

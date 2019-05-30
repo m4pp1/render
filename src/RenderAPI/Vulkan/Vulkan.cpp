@@ -33,6 +33,8 @@
 
 #pragma comment(lib, "vulkan-1.lib")
 
+const size_t PerFrameBufferSize = 1 * 1024 * 1024;
+
 Vulkan gVulkan;
 
 void Vulkan::Init(HWND hWnd)
@@ -62,6 +64,7 @@ void Vulkan::Init(HWND hWnd)
     InitDescriptorPool();
     InitDescriptorSets();
     InitCommandBuffers();
+    PFB_Init();
 
     InitFunctionPointers();
 
@@ -87,6 +90,7 @@ void Vulkan::Done()
     DoneDescriptorSets();
     DoneDescriptorPool();
     DoneUniformBuffers();
+    PFB_Done();
     delete m_tempCommandBuffer;
     delete m_tempCommandPool;
     delete m_mainCommandPool;
@@ -428,6 +432,8 @@ void Vulkan::BeginCopyCommandBuffer()
     m_vertGlobalUniformChain.Update(&m_logicalDevice, m_copyCommandBuffer, dummyMatrices);
     m_lightingGlobalUniformChain.Update(&m_logicalDevice, m_copyCommandBuffer, dummyLights);
 #endif
+
+    PFB_BeginFrame();
 }
 
 void Vulkan::BeginMainCommandBuffer()
@@ -441,6 +447,8 @@ void Vulkan::BeginMainCommandBuffer()
 
 void Vulkan::EndCopyCommandBuffer()
 {
+    PFB_EndFrame();
+
     MatrixEndFrame(m_copyCommandBuffer);
     m_vertGlobalUniformChain.EndFrame(&m_logicalDevice, m_copyCommandBuffer, m_acquiredImageIndex);
     m_lightingGlobalUniformChain.EndFrame(&m_logicalDevice, m_copyCommandBuffer, m_acquiredImageIndex);
@@ -614,4 +622,54 @@ void Vulkan::CMD_BindDescriptorSetsToCurrentPipeline(const char* name, const uin
 void Vulkan::CMD_SetPushConstants(const PushConstants& pushConstants)
 {
     gVulkan.m_currCommandBuffer->PushConstants(m_globalPipelineLayout.Get(), Vulkan::PushConstantsStageMask, (void*)&pushConstants, sizeof(pushConstants));
+}
+
+//
+//
+//
+
+void Vulkan::PFB_Init()
+{
+    m_perFrame.resize(m_swapChain.GetNum());
+    int i = 0;
+    for (Buffer& buffer : m_perFrame)
+    {
+        buffer.InitStaging(&m_logicalDevice, PerFrameBufferSize);
+
+        char name[256];
+        sprintf_s(name, "perFrame%d", i++);
+        buffer.SetDebugName(&m_logicalDevice, name);
+    }
+}
+
+void Vulkan::PFB_Done()
+{
+    for (Buffer& buffer : m_perFrame)
+        buffer.Done(&m_logicalDevice);
+}
+
+void Vulkan::PFB_BeginFrame()
+{
+    Buffer& buffer = m_perFrame[m_acquiredImageIndex];
+    m_pfbStart = m_pfbWrite = (BYTE*)buffer.Map(&m_logicalDevice, 0, PerFrameBufferSize);
+    m_pfbEnd = m_pfbStart + PerFrameBufferSize;
+}
+
+void Vulkan::CMD_QueueFrameUploadTo(const BYTE* dataSrc, const size_t dataSize, Buffer& destBuffer)
+{
+    assert(m_pfbWrite + dataSize <= m_pfbEnd);
+    memcpy(m_pfbWrite, dataSrc, dataSize);
+
+    Buffer& buffer = m_perFrame[m_acquiredImageIndex];
+    VkDeviceSize offset = m_pfbWrite - m_pfbStart;
+
+    Buffer::CopyNoWait(m_copyCommandBuffer, &m_logicalDevice, buffer, offset, destBuffer, 0, dataSize);
+
+    m_pfbWrite += dataSize;
+}
+
+void Vulkan::PFB_EndFrame()
+{
+    Buffer& buffer = m_perFrame[m_acquiredImageIndex];
+    buffer.Unmap(&m_logicalDevice);
 }

@@ -1,7 +1,7 @@
 #pragma once
 #include "stdafx.h"
 #include "RenderAPI/Vulkan/Vulkan.h"
-#include "RenderAPI/Vulkan/Abstractions/UniformBufferChain.h"
+#include "RenderAPI/Vulkan/Util/VulkanOptionalUpdatePerFrameBuffer.h"
 #include "RenderAPI/Core/DebugUtil/ResourceName.h"
 #include "RenderAPI/Base/Material/Material.h"
 #include "RenderAPI/Base/Material/MaterialSetup.h"
@@ -46,10 +46,8 @@ private:
 
     struct UniformBufferSlot
     {
-        size_t                  m_id;
-        char*                   m_hostCurrData; // to async upload we need staging+device per swapIndex, but we also need a master host copy to use as a source. though see UniformBufferChain header comment
-        UniformBufferChain      m_chain;
-        std::vector<bool>       m_dirty;
+        size_t                              m_id;
+        VulkanOptionalUpdatePerFrameBuffer  m_buffer;
     };
     std::vector<UniformBufferSlot> m_uniformSlots;
 

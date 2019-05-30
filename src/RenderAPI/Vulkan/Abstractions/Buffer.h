@@ -16,6 +16,15 @@ struct Buffer
     void InitCopy(LogicalDevice* logicalDevice, const void* inData, const VkDeviceSize inDataSize, VkBufferUsageFlags usage, VkMemoryPropertyFlags properties);
     void InitBase(LogicalDevice* logicalDevice, VkDeviceSize size, VkBufferUsageFlags usage, VkMemoryPropertyFlags properties);
 
+    void InitStaging(LogicalDevice* logicalDevice, VkDeviceSize size)
+    {
+        InitBase(logicalDevice, size, VK_BUFFER_USAGE_TRANSFER_SRC_BIT, VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT);
+    }
+    void InitStagingTarget(LogicalDevice* logicalDevice, VkDeviceSize size, const VkBufferUsageFlagBits bufferFlags)
+    {
+        InitBase(logicalDevice, size, VK_BUFFER_USAGE_TRANSFER_DST_BIT | bufferFlags, VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT);
+    }
+
     void Done(LogicalDevice* logicalDevice);
 
     // main update interface: 
@@ -32,8 +41,8 @@ struct Buffer
     {
         vkUnmapMemory(logicalDevice->GetDevice(), m_vkMemory);
     }
-    static void CopyNoWait(CommandBuffer* commandBuffer, LogicalDevice* logicalDevice, const Buffer& srcBuffer, Buffer& dstBuffer, VkDeviceSize size);
-    static void CopyAndWait(CommandBuffer* commandBuffer, LogicalDevice* logicalDevice, const Buffer& srcBuffer, Buffer& dstBuffer, VkDeviceSize size);
+    static void CopyNoWait (CommandBuffer* commandBuffer, LogicalDevice* logicalDevice, const Buffer& srcBuffer, const VkDeviceSize srcOffset, Buffer& dstBuffer, const VkDeviceSize dstOffset, VkDeviceSize size);
+    static void CopyAndWait(CommandBuffer* commandBuffer, LogicalDevice* logicalDevice, const Buffer& srcBuffer, const VkDeviceSize srcOffset, Buffer& dstBuffer, const VkDeviceSize dstOffset, VkDeviceSize size);
 
     // secondary update interface:
     // - update data from supplied buffer
@@ -65,8 +74,8 @@ struct BufferWithStaging
 {
     void Init(LogicalDevice* logicalDevice, VkDeviceSize size, const VkBufferUsageFlagBits bufferFlags)
     {
-        m_stagingBuffer.InitBase(logicalDevice, size, VK_BUFFER_USAGE_TRANSFER_SRC_BIT, VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT);
-        m_deviceBuffer.InitBase(logicalDevice, size, VK_BUFFER_USAGE_TRANSFER_DST_BIT | bufferFlags, VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT);
+        m_stagingBuffer.InitStaging(logicalDevice, size);
+        m_deviceBuffer.InitStagingTarget(logicalDevice, size, bufferFlags);
     }
 
     void Done(LogicalDevice* logicalDevice)
@@ -84,9 +93,9 @@ struct BufferWithStaging
     {
         m_stagingBuffer.Unmap(logicalDevice);
         if (blocking)
-            Buffer::CopyAndWait(commandBuffer, logicalDevice, m_stagingBuffer, m_deviceBuffer, m_stagingBuffer.m_size);
+            Buffer::CopyAndWait(commandBuffer, logicalDevice, m_stagingBuffer, 0, m_deviceBuffer, 0, m_stagingBuffer.m_size);
         else
-            Buffer::CopyNoWait(commandBuffer, logicalDevice, m_stagingBuffer, m_deviceBuffer, m_stagingBuffer.m_size);
+            Buffer::CopyNoWait (commandBuffer, logicalDevice, m_stagingBuffer, 0, m_deviceBuffer, 0, m_stagingBuffer.m_size);
     }
 
     VkBuffer Get() const { return m_deviceBuffer.Get(); }

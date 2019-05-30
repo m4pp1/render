@@ -1436,6 +1436,9 @@
     <ClInclude Include="src\Renderer\DebugUtil\DebugBounds.h">
       <Filter>src\Renderer\DebugUtil</Filter>
     </ClInclude>
+    <ClInclude Include="src\RenderAPI\Vulkan\Util\VulkanOptionalUpdatePerFrameBuffer.h">
+      <Filter>src\RenderAPI\Vulkan\Util</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <None Include="src\contrib\assimp\include\color4.inl">
