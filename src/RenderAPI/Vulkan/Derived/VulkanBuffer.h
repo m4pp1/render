@@ -3,6 +3,7 @@
 #include "RenderAPI/Vulkan/Vulkan.h"
 #include "RenderAPI/Vulkan/Abstractions/LogicalDevice.h"
 #include "RenderAPI/Vulkan/Abstractions/CommandBuffer.h"
+#include "RenderAPI/Vulkan/Util/VulkanOptionalUpdatePerFrameBuffer.h"
 #include "RenderAPI/Base/Buffer/VertexBuffer.h"
 #include "RenderAPI/Base/Buffer/IndexBuffer.h"
 #include "RenderAPI/Core/DebugUtil/ResourceName.h"
@@ -17,20 +18,7 @@ public:
 
         if (m_isDynamic)
         {
-            m_dynamicBuffer.Init(logicalDevice, bufferSize, usage);
-
-            // initial upload is blocking and done via the tempCommandBuffer
-            void* dst = m_dynamicBuffer.Map(logicalDevice, 0, bufferSize);
-            memcpy(dst, data, bufferSize);
-            m_dynamicBuffer.UnmapAndCopy(logicalDevice, gVulkan.m_tempCommandBuffer, true);
-
-            #ifdef DEBUG_USE_OBJECT_NAMES
-            char name[256];
-            sprintf_s(name, "%s-staging", debugName.m_text.c_str());
-            m_dynamicBuffer.m_stagingBuffer.SetDebugName(logicalDevice, name);
-
-            m_dynamicBuffer.m_deviceBuffer.SetDebugName(logicalDevice, debugName.m_text.c_str());
-            #endif
+            m_dynamicBuffer.Init(usage, (BYTE*)data, bufferSize, debugName.m_text.c_str());
         }
         else
         {
@@ -45,7 +33,7 @@ public:
     ~VulkanGenericBuffer()
     {
         if (m_isDynamic)
-            m_dynamicBuffer.Done(&gVulkan.m_logicalDevice);
+            m_dynamicBuffer.Done();
         else
             m_constBuffer.Done(&gVulkan.m_logicalDevice);
     }
@@ -53,13 +41,15 @@ public:
     void* Map(LogicalDevice* logicalDevice)
     {
         assert(m_isDynamic);
-        return m_dynamicBuffer.Map(logicalDevice, 0, m_dynamicBuffer.GetSize());
+        return m_dynamicBuffer.Map();
     }
 
     void Unmap(LogicalDevice* logicalDevice, CommandBuffer* commandBuffer, bool blocking)
     {
         assert(m_isDynamic);
-        m_dynamicBuffer.UnmapAndCopy(logicalDevice, commandBuffer, blocking);
+        assert(!blocking); // currently don't support this
+
+        m_dynamicBuffer.Unmap();
     }
 
     VkBuffer Get()
@@ -69,7 +59,7 @@ public:
 
     bool                m_isDynamic;
     Buffer              m_constBuffer;
-    BufferWithStaging   m_dynamicBuffer;
+    VulkanOptionalUpdatePerFrameBuffer  m_dynamicBuffer;
 };
 
 class VulkanVertexBuffer : public VertexBuffer, public VulkanGenericBuffer

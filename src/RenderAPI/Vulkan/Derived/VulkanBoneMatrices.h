@@ -28,7 +28,7 @@ public:
 
         char name[256];
         sprintf_s(name, "%s-chain", debugName.m_text.c_str());
-        m_buffer.Init(VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT, sizeof(DirectX::XMMATRIX) * num, name);
+        m_buffer.Init(VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT, nullptr, sizeof(DirectX::XMMATRIX) * num, name);
     }
 
     ~VulkanBoneMatrices()

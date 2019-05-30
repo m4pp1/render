@@ -19,14 +19,32 @@ public:
     {
     }
 
-    void Init(const VkBufferUsageFlagBits usageFlags, const size_t size, const char* name)
+    void Init(const VkBufferUsageFlagBits usageFlags, BYTE* initialData, const size_t size, const char* name)
     {
+        LogicalDevice* logicalDevice = &gVulkan.m_logicalDevice;
+
         assert(!m_hostCurrData);
         m_hostCurrData = new BYTE[size];
         m_hostDataSize = size;
 
-        m_buffer.InitStagingTarget(&gVulkan.m_logicalDevice, size, usageFlags);
-        m_buffer.SetDebugName(&gVulkan.m_logicalDevice, name);
+        m_buffer.InitStagingTarget(logicalDevice, size, usageFlags);
+        m_buffer.SetDebugName(logicalDevice, name);
+
+        if (initialData)
+        {
+            memcpy(m_hostCurrData, initialData, size);
+
+            Buffer staging;
+            staging.InitStaging(logicalDevice, size);
+
+            BYTE* dst = (BYTE*)staging.Map(logicalDevice, 0, size);
+            memcpy(dst, initialData, size);
+            staging.Unmap(logicalDevice);
+
+            Buffer::CopyAndWait(gVulkan.m_tempCommandBuffer, logicalDevice, staging, 0, m_buffer, 0, size);
+
+            staging.Done(logicalDevice);
+        }
     }
 
     void Done()
@@ -63,6 +81,8 @@ public:
 
         m_dirty[swapIndex] = false;
     }
+
+    const VkBuffer Get() const { return m_buffer.m_vkBuffer; }
 
 private:
     Buffer m_buffer;

@@ -43,8 +43,9 @@ VulkanMaterial::VulkanMaterial(const MaterialSetup& materialSetup, const Materia
         sprintf_s(name, "%s-%d-%s", materialSetup.m_name.c_str(), i, cbSetup.m_shaderType == ShaderType_Vert ? "vcb" : "fcb");
 
         ubSlot.m_id = cbSetup.m_bufferID + OffsetForShaderType(cbSetup.m_shaderType);
-        ubSlot.m_buffer.Init(VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT, cbSetup.m_num, name);
+        ubSlot.m_buffer.Init(VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT, nullptr, cbSetup.m_num, name);
 
+        // TODO: surely we can avoid this map and copy the data in?
         BYTE* dstData = ubSlot.m_buffer.Map();
         memcpy(dstData, cbSetup.m_bytes, cbSetup.m_num);
         ubSlot.m_buffer.Unmap();
