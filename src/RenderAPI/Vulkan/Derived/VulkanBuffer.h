@@ -52,9 +52,17 @@ public:
         m_dynamicBuffer.Unmap();
     }
 
-    VkBuffer Get()
+    VkBuffer Get(const uint32_t swapIndex)
     {
-        return m_isDynamic ? m_dynamicBuffer.Get() : m_constBuffer.Get();
+        if (m_isDynamic)
+        {
+            if (m_dynamicBuffer.IsDirty(swapIndex))
+                m_dynamicBuffer.Upload(swapIndex);
+
+            return m_dynamicBuffer.Get(swapIndex);
+        }
+
+        return m_constBuffer.Get();
     }
 
     bool                m_isDynamic;

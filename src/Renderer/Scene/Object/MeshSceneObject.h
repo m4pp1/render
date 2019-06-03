@@ -2,6 +2,9 @@
 #include "stdafx.h"
 #include "Renderer/Scene/Object/SceneObject.h"
 
+// test code to confirm there's no weird jittering if we don't update every frame
+//#define DEBUG_MESH_UPDATE_ALTERNATE_FRAMES
+
 class Mesh;
 class MeshAnimator;
 
@@ -21,4 +24,7 @@ protected:
 private:
     Mesh* m_mesh;
     MeshAnimator* m_meshAnimator;
+    #ifdef DEBUG_MESH_UPDATE_ALTERNATE_FRAMES
+    int m_framesUntilUpdate;
+    #endif
 };

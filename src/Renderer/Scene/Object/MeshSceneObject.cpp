@@ -9,6 +9,9 @@ MeshSceneObject::MeshSceneObject(Mesh* mesh)
     :   SceneObject()
     ,   m_mesh(mesh)
     ,   m_meshAnimator(NULL)
+    #ifdef DEBUG_MESH_UPDATE_ALTERNATE_FRAMES
+    ,   m_framesUntilUpdate(0)
+    #endif
 {
     if (mesh->GetAnimationSet())
         m_meshAnimator = new MeshAnimator(mesh->GetAnimationSet());
@@ -39,7 +42,21 @@ void MeshSceneObject::Update(Scene* scene, float dt)
     m_mesh->DebugUpdate(dt);
 
     if (m_meshAnimator)
+    {
+        #ifdef DEBUG_MESH_UPDATE_ALTERNATE_FRAMES
+        if (m_framesUntilUpdate)
+        {
+            m_framesUntilUpdate--;
+        }
+        else
+        {
+            m_meshAnimator->Update(dt);
+            m_framesUntilUpdate = 1;
+        }
+        #else
         m_meshAnimator->Update(dt);
+        #endif
+    }
 }
 
 void MeshSceneObject::Render(Device* device, const ObjectRenderData& objectRenderData, const SceneRenderPass sceneRenderPass) const

@@ -21,7 +21,7 @@ public:
         for (VkDescriptorSet vkDescriptorSet : m_descriptorSet.m_descriptorSets)
         {
             char name[256];
-            sprintf_s(name, "%s-bm-ds", debugName.m_text.c_str());
+            sprintf_s(name, "%s-bm-ds-%llx", debugName.m_text.c_str(), (uint64_t)vkDescriptorSet);
             gVulkan.SetObjectName(VK_DEBUG_REPORT_OBJECT_TYPE_DESCRIPTOR_SET_EXT, (uint64_t)vkDescriptorSet, name);
         }
         #endif
@@ -48,7 +48,8 @@ public:
 
     void Bind()
     {
-        UploadIfDirty(&gVulkan.m_logicalDevice, gVulkan.m_acquiredImageIndex);
+        if (GetAsyncKeyState('X') == 0)
+            UploadIfDirty(&gVulkan.m_logicalDevice, gVulkan.m_acquiredImageIndex);
 
         // descriptorSets[]
         const size_t numChains = 1;
@@ -68,7 +69,8 @@ public:
         {
             DescriptorSetChain::DescriptorWrites descriptorWrites(m_descriptorSet.Get(swapIndex));
 
-            m_buffer.Upload(descriptorWrites, Vulkan::SkinningDescriptorSetBindings_BoneMatrices, swapIndex);
+            m_buffer.WriteDescriptor(descriptorWrites, Vulkan::SkinningDescriptorSetBindings_BoneMatrices, swapIndex);
+            m_buffer.Upload(swapIndex);
 
             m_descriptorSet.Write(logicalDevice->GetDevice(), descriptorWrites, gVulkan.m_descriptorSetLayout[Vulkan::DescriptorSet_Skinning]);
         }

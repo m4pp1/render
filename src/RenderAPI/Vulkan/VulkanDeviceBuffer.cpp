@@ -33,13 +33,13 @@ IndexBuffer* Device::CreateIndexBuffer(const ResourceName& debugName, const void
 void Device::SetVertexBuffer(VertexBuffer* vertexBuffer)
 {
     VulkanVertexBuffer* deviceVertexBuffer = (VulkanVertexBuffer*)vertexBuffer;
-    gVulkan.m_currCommandBuffer->BindVertexBuffer(deviceVertexBuffer->Get());
+    gVulkan.m_currCommandBuffer->BindVertexBuffer(deviceVertexBuffer->Get(gVulkan.m_acquiredImageIndex));
 }
 
 void Device::SetIndexBuffer(IndexBuffer* indexBuffer)
 {
     VulkanIndexBuffer* deviceIndexBuffer = (VulkanIndexBuffer*)indexBuffer;
-    gVulkan.m_currCommandBuffer->BindIndexBuffer(deviceIndexBuffer->Get(), VK_INDEX_TYPE_UINT32);
+    gVulkan.m_currCommandBuffer->BindIndexBuffer(deviceIndexBuffer->Get(gVulkan.m_acquiredImageIndex), VK_INDEX_TYPE_UINT32);
 }
 
 // bodged together from bits in Buffer

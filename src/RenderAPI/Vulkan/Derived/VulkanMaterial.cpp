@@ -156,7 +156,8 @@ void VulkanMaterial::UploadIfDirty(LogicalDevice* logicalDevice, const int swapI
         {
             if (slot.m_buffer.IsDirty(swapIndex))
             {
-                slot.m_buffer.Upload(descriptorWrites, (int)slot.m_id, swapIndex);
+                slot.m_buffer.WriteDescriptor(descriptorWrites, (int)slot.m_id, swapIndex);
+                slot.m_buffer.Upload(swapIndex);
             }
         }
 

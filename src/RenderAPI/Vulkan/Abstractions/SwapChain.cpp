@@ -11,6 +11,9 @@ static const int MaxFramesInFlight = 2;
 // purely for flow debugging, this will break things
 //#define DEBUG_SKIP_COPY
 
+// dangerous: don't wait for fences, will break all kinds of things but will run flat out (?). needs validation disabled.
+//#define DEBUG_NO_FENCES
+
 SwapChain::SwapChain()
 	: m_vkPhysicalDevice(nullptr)
 	, m_logicalDevice(nullptr)
@@ -39,7 +42,10 @@ void SwapChain::Done()
 
 void SwapChain::Sync()
 {
+#ifdef DEBUG_NO_FENCES
+#else
 	vkWaitForFences(m_logicalDevice->GetDevice(), 1, &m_inFlightData[m_inFlightFrame].m_vkFence, VK_TRUE, std::numeric_limits<uint64_t>::max());
+#endif
 }
 
 VkResult SwapChain::Acquire(uint32_t& imageIndex)
@@ -58,8 +64,12 @@ VkResult SwapChain::Submit(uint32_t imageIndex)
     InFlightData& inFlightData = m_inFlightData[m_inFlightFrame];
 
     // reset the fence, we've already waited on this fence in Sync()
+#ifdef DEBUG_NO_FENCES
+    VkFence renderFinishedFence = 0;
+#else
     VkFence renderFinishedFence = inFlightData.m_vkFence;
     vkResetFences(m_logicalDevice->GetDevice(), 1, &renderFinishedFence);
+#endif
 
     // semaphores
 	VkSemaphore imageAvailableSemaphore = inFlightData.m_vkImageAvailableSemaphore;
