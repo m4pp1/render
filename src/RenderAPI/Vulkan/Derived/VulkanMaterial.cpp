@@ -78,6 +78,9 @@ VulkanMaterial::VulkanMaterial(const MaterialSetup& materialSetup, const Materia
         }
 
         // constant buffers will be uploaded from UploadIfDirty()
+        // but we can do the descriptor writes *once* here
+        for (UniformBufferSlot& ubSlot : m_uniformSlots)
+            ubSlot.m_buffer.WriteDescriptor(descriptorWrites, (int)ubSlot.m_id, swapIndex);
 
         // write descriptors
         m_descriptorSet.Write(vkLogicalDevice, descriptorWrites, gVulkan.m_descriptorSetLayout[Vulkan::DescriptorSet_Material]);
@@ -155,10 +158,7 @@ void VulkanMaterial::UploadIfDirty(LogicalDevice* logicalDevice, const int swapI
         for (UniformBufferSlot& slot : m_uniformSlots)
         {
             if (slot.m_buffer.IsDirty(swapIndex))
-            {
-                slot.m_buffer.WriteDescriptor(descriptorWrites, (int)slot.m_id, swapIndex);
                 slot.m_buffer.Upload(swapIndex);
-            }
         }
 
         m_descriptorSet.Write(logicalDevice->GetDevice(), descriptorWrites, gVulkan.m_descriptorSetLayout[Vulkan::DescriptorSet_Material]);
