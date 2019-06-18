@@ -379,7 +379,7 @@ void PassChain::Detach(Device* device)
 #ifdef VULKAN
 #else
         // nasty workaround because dx11's Device::CreateBackBufferRenderTarget() returns the existing back buffer
-        if (attachment->m_isPresent)
+        if (attachment->IsPresent())
             deleteTexture = false;
 #endif
 

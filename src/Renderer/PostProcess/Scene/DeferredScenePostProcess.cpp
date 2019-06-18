@@ -18,8 +18,8 @@
 
 #ifdef VULKAN
     #define VULKAN_USE_SINGLE_LIGHT_PUSH_CONSTANTS
-    #define VULKAN_CPU_WRITE_TEST
 #endif
+#define VULKAN_CPU_WRITE_TEST
 
 // use scissor rects, mostly helps when OptimiseLightStencilMesh disabled
 // output looks weird in renderdoc, but if we hack the fragment shader we can see the scissor is working
@@ -331,10 +331,16 @@ void DeferredScenePostProcess::Render(Device* device, const RenderData& renderDa
 
 void DeferredScenePostProcess::FillTiles(Device* device, Texture* tilesTexture)
 {
+#ifdef VULKAN
+    const int fillPattern = 0xffffff00; // ARGB
+#else
+    const int fillPattern = 0xff00ffff; // ABGR ?
+#endif
+
     UINT rowPitch, depthPitch;
     int* buffer = (int*)device->Map(tilesTexture, 0, false, true, &rowPitch, &depthPitch);
     for (int* out = buffer; out < buffer + depthPitch / 4; ++out)
-        *out = 0xffffff00;
+        *out = fillPattern;
     device->Unmap(tilesTexture, 0);
 }
 

@@ -1218,9 +1218,41 @@ Texture* Device::CreateStagingTextureToRead(Texture* srcTexture)
     assert(SUCCEEDED(hres));
 
     std::string name = srcTexture->GetName();
-    name.append("-staging");
+    name.append("-stagingRead");
 
-    Texture* dstTexture = DX11Texture::Create(m_device, name, dxDstTexture2D, NULL, desc.Width, desc.Height, desc.MipLevels, DX11Texture::Type_Readable, srcTexture->GetFlags());
+    Texture* dstTexture = DX11Texture::Create(m_device, name, dxDstTexture2D, NULL, desc.Width, desc.Height, desc.MipLevels, Texture::StagingRead, srcTexture->GetFlags());
+
+    dxSrcTexture2D->Release();
+
+    return dstTexture;
+}
+
+Texture* Device::CreateStagingTextureToWrite(Texture* srcTexture)
+{
+    HRESULT hres;
+
+    DX11Texture* deviceSrcTexture = (DX11Texture*)srcTexture;
+    ID3D11Resource* dxSrcResource = deviceSrcTexture->m_resource;
+
+    ID3D11Texture2D* dxSrcTexture2D = NULL;
+    hres = dxSrcResource->QueryInterface(__uuidof(ID3D11Texture2D), (LPVOID*)& dxSrcTexture2D);
+    assert(SUCCEEDED(hres));
+
+    D3D11_TEXTURE2D_DESC desc = { 0 };
+    dxSrcTexture2D->GetDesc(&desc);
+
+    desc.CPUAccessFlags = D3D11_CPU_ACCESS_WRITE;
+    desc.Usage = D3D11_USAGE_STAGING;
+    desc.BindFlags = 0;
+
+    ID3D11Texture2D* dxDstTexture2D = NULL;
+    hres = m_device->CreateTexture2D(&desc, NULL, &dxDstTexture2D);
+    assert(SUCCEEDED(hres));
+
+    std::string name = srcTexture->GetName();
+    name.append("-stagingWrite");
+
+    Texture* dstTexture = DX11Texture::Create(m_device, name, dxDstTexture2D, NULL, desc.Width, desc.Height, desc.MipLevels, Texture::StagingWrite, srcTexture->GetFlags());
 
     dxSrcTexture2D->Release();
 
@@ -1229,7 +1261,12 @@ Texture* Device::CreateStagingTextureToRead(Texture* srcTexture)
 
 void* Device::Map(Texture* texture, UINT lod, bool read, bool write, UINT* rowPitch, UINT* depthPitch)
 {
-    assert(!read || texture->GetType() == DX11Texture::Type_Readable); // can only read from textures created from CreateStagingTextureToRead()
+    if (read)
+        assert(texture->GetType() == Texture::StagingRead);
+    else if (write)
+        assert(texture->GetType() == Texture::StagingWrite);
+    else
+        assert(false);
 
     DX11Texture* nativeTexture = (DX11Texture*)texture;
     ID3D11Resource* resource = nativeTexture->m_resource;
@@ -1243,7 +1280,7 @@ void* Device::InternalMap(ID3D11Resource* resource, UINT lod, bool read, bool wr
     if (read && !write)
         mapping = D3D11_MAP_READ; // only if DX11Texture::Type_Readable
     if (write && !read)
-        mapping = D3D11_MAP_WRITE_DISCARD;
+        mapping = /*D3D11_MAP_WRITE_DISCARD*/D3D11_MAP_WRITE; // tbh idk why D3D11_MAP_WRITE is preferable to D3D11_MAP_WRITE_DISCARD :S
 
     D3D11_MAPPED_SUBRESOURCE mappedResource = { 0 };
     HRESULT hr = m_immediateContext->Map(resource, lod, mapping, 0, &mappedResource);
@@ -1779,7 +1816,10 @@ void Device::CopyTexture(Texture* src, Texture* dst)
     DX11Texture* dxDst = (DX11Texture*)dst;
     DX11Texture* dxSrc = (DX11Texture*)src;
 
-    assert(dst->GetType() == Texture::RenderTarget || dst->GetType() == DX11Texture::Type_Readable);
+    // likely many more combinations are possible, keeping assert safe for now
+    assert(
+        (src->GetType() == Texture::StagingWrite && dst->GetType() == Texture::RenderTarget) ||
+        (src->GetType() == Texture::RenderTarget && dst->GetType() == Texture::StagingRead));
 
     m_immediateContext->CopyResource(dxDst->m_resource, dxSrc->m_resource);
 }
