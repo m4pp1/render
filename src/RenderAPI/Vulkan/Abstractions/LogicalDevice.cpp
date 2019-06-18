@@ -90,6 +90,7 @@ VkDevice LogicalDevice::CreateLogicalDevice(VkPhysicalDevice vkPhysicalDevice, W
     deviceFeatures.shaderClipDistance = VK_TRUE; // for Landscape
     deviceFeatures.textureCompressionBC = VK_TRUE; // for Alex
     deviceFeatures.fillModeNonSolid = VK_TRUE; // for debug
+    deviceFeatures.shaderImageGatherExtended = VK_TRUE; // for TILED_LIGHTING currently
 
     // note: this duplicates the layer setup in InitInstance()
     // we could share the struct instead?

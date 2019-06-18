@@ -26,6 +26,7 @@
 class Device;
 class RenderPass;
 class Material;
+class Texture;
 struct PipelineStateVariant;
 
 class PostProcess : public TweakClass
@@ -179,7 +180,13 @@ public:
 
     virtual void Attach(Device* device) {}
     virtual void Begin(Device* device) {}
-    virtual void Render(Device* device, Material* material, const int callbackID) {} // called if m_debugCallbackID != -1
+    struct RenderData
+    {
+        std::vector<Texture*>   m_outputs;
+        Material*               m_input;
+        int                     m_callbackID;
+    };
+    virtual void Render(Device* device, const RenderData& renderData) {} // called if m_debugCallbackID != -1
     virtual void End(Device* device) {}
     virtual void Detach() {}
 

@@ -31,7 +31,7 @@ public:
 protected:
     // PostProcess interface
     void GatherPassSetups(const TemplateData& templateData, std::vector<PassSetup>& passSetups);
-    void Render(Device* device, Material* material, const int callbackID);
+    void Render(Device* device, const RenderData& renderData);
 
     enum PassID
     {

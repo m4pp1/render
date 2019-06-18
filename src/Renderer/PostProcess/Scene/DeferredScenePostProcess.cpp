@@ -66,6 +66,9 @@ DeferredScenePostProcess::DeferredScenePostProcess(const char* sceneName, Device
     sprintf_s(bufferName, "%s-lit", sceneName);
     m_outputName = bufferName;
 
+    sprintf_s(bufferName, "%s-tiles", sceneName);
+    m_tilesName = bufferName;
+
     ShaderDefineVector genericDefines;
     AddShaderDefineToVector(genericDefines, "DEFERRED_LIGHTING", "1");
     AddShaderDefineToVector(genericDefines, "DEFERRED_LIGHTING_DEBUG_POS_BUFFER", "1"); // ideally would have only defined this if LIGHTING also defined, but too fidly, so code will need to ifdef both
@@ -96,6 +99,15 @@ void DeferredScenePostProcess::GatherPassSetups(const TemplateData& templateData
     char passName[256];
 
     {
+        sprintf_s(passName, "%s-tiles", GetName());
+        PassSetup passSetup(templateData, passName);
+        passSetup.ReduceSize(64);
+        passSetup.AddColourOutput(m_tilesName.c_str(), BlendMode_None, DeviceRenderTargetFormat_ARGB_U8_Linear);
+        passSetup.SetRenderCallback(Callback_FillTiles);
+        passSetups.push_back(passSetup);
+    }
+
+    {
         sprintf_s(passName, "%s-skybox", GetName());
 
         PassSetup passSetup(templateData, passName);
@@ -123,6 +135,7 @@ void DeferredScenePostProcess::GatherPassSetups(const TemplateData& templateData
         passSetup.AddColourInput(m_diffuseName.c_str());
         passSetup.AddColourInput(m_specularName.c_str());
         passSetup.AddColourInput(m_normalName.c_str());
+        passSetup.AddColourInput(m_tilesName.c_str());
         passSetup.AddDepthInput(m_depthName); // TODO: see https://www.reddit.com/r/vulkan/comments/7k64qi/image_layout_for_readonly_depth_and_writable/
 
         passSetup.AddColourOutput(m_outputName.c_str());
@@ -133,7 +146,7 @@ void DeferredScenePostProcess::GatherPassSetups(const TemplateData& templateData
         passSetup.AddColourOutput(posOutName);
 
         passSetup.SetVertShader("DeferredLightingVertex.hlsl");
-        passSetup.SetFragShader("DeferredLightingPixel.hlsl", nullptr, "LIGHTING,DIFFUSE_LIGHTING,SPECULAR_LIGHTING,AMBIENT_LIGHTING"); // cbLighting is set by default?
+        passSetup.SetFragShader("DeferredLightingPixel.hlsl", nullptr, "LIGHTING,DIFFUSE_LIGHTING,SPECULAR_LIGHTING,AMBIENT_LIGHTING,TILED_LIGHTING"); // cbLighting is set by default?
         // since we write all pixels, hopefully that'll mean we LoadOp_DontCare (check)
         passSetup.SetPipelineStateVariant(m_applyPassPipelineStateVariant); // we *could* do this manually
         passSetups.push_back(passSetup);
@@ -271,10 +284,14 @@ void DeferredScenePostProcess::Detach()
         delete m_VB[i].m_vertexBuffer;
 }
 
-void DeferredScenePostProcess::Render(Device* device, Material* material, const int callbackID)
+void DeferredScenePostProcess::Render(Device* device, const RenderData& renderData)
 {
-    switch (callbackID)
+    switch (renderData.m_callbackID)
     {
+    case Callback_FillTiles:
+        FillTiles(device, renderData.m_outputs[0]);
+        break;
+
     case Callback_SkyBox:
         device->PushPipelineStateVariant(m_mainPassPipelineStateVariant);
         RenderScene(device, SceneRenderPass_SkyBox);
@@ -292,7 +309,7 @@ void DeferredScenePostProcess::Render(Device* device, Material* material, const 
 
     case Callback_Lighting:
         CopyDeferredLightsAndSort();
-        RenderDeferredLights(device, material);
+        RenderDeferredLights(device, renderData.m_input);
         break;
 
     case Callback_Transparent:
@@ -301,6 +318,15 @@ void DeferredScenePostProcess::Render(Device* device, Material* material, const 
         RenderScene(device, SceneRenderPass_Transparent);
         break;
     }
+}
+
+void DeferredScenePostProcess::FillTiles(Device* device, Texture* tilesTexture)
+{
+    UINT rowPitch, depthPitch;
+    int* buffer = (int*)device->Map(tilesTexture, 0, false, true, &rowPitch, &depthPitch);
+    for (int* out = buffer; out < buffer + depthPitch / 4; ++out)
+        *out = 0xffffff00;
+    device->Unmap(tilesTexture, 0);
 }
 
 void DeferredScenePostProcess::CopyDeferredLightsAndSort()
@@ -341,10 +367,9 @@ void DeferredScenePostProcess::CopyDeferredLightsAndSort()
 
 void DeferredScenePostProcess::RenderDeferredLights(Device* device, Material* material)
 {
-    device->SetMaterial(material);
-
     VBID lastvbid = num_VBID;
     int numSwaps = 0;
+    bool hasSetPipeline = false;
 
     // run through the lights
     const Light* currLight = &m_deferredLights[0];
@@ -395,6 +420,12 @@ void DeferredScenePostProcess::RenderDeferredLights(Device* device, Material* ma
         for (size_t pass = 0; pass < numPasses; ++pass)
         {
             device->SetPipelineState(m_pipe[pipe][pass]);
+
+            if (!hasSetPipeline)
+            {
+                device->SetMaterial(material);
+                hasSetPipeline = true;
+            }
 
             #ifdef VULKAN_USE_SINGLE_LIGHT_PUSH_CONSTANTS
             device->SetSingleLightPushConstants(*currLight, sphereMatrix);

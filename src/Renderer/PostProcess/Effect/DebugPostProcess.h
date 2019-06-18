@@ -36,5 +36,5 @@ protected:
         passSetups.push_back(passSetup);
     }
 
-    void Render(Device* device, Material* material, const int callbackID);
+    void Render(Device* device, const RenderData& renderData);
 };

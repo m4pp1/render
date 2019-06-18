@@ -142,15 +142,20 @@ TextureSampler* Device::CreateTextureSampler(const TextureSamplerSetup& samplerS
 void* Device::Map(Texture* texture, UINT lod, bool read, bool write, UINT* rowPitch, UINT* depthPitch)
 {
     VulkanTexture* deviceTexture = (VulkanTexture*)texture;
-    assert(read && !write);
-    return deviceTexture->MapRead(&gVulkan.m_logicalDevice, gVulkan.m_tempCommandBuffer, gVulkan.GetQueue(), rowPitch, depthPitch);
+
+    VulkanTexture::MapType mapType = (read) ? VulkanTexture::MapType_Read : VulkanTexture::MapType_Write;
+    assert(read || write);
+
+    return deviceTexture->Map(&gVulkan.m_logicalDevice, gVulkan.m_tempCommandBuffer, gVulkan.GetQueue(), mapType, rowPitch, depthPitch);
 }
 
 void Device::Unmap(Texture* texture, UINT lod)
 {
     VulkanTexture* deviceTexture = (VulkanTexture*)texture;
 
-    return deviceTexture->Unmap(&gVulkan.m_logicalDevice);
+    // note: writes will happen to the copy command buffer
+    assert(gVulkan.m_copyCommandBuffer);
+    return deviceTexture->Unmap(&gVulkan.m_logicalDevice, /*gVulkan.m_tempCommandBuffer*/gVulkan.m_copyCommandBuffer, gVulkan.GetQueue());
 }
 
 void Device::TransitionTextureLayout(Texture* texture, TextureLayout oldLayout, TextureLayout newLayout)

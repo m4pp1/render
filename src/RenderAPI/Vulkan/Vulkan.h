@@ -96,8 +96,17 @@ struct Vulkan
 
     size_t GetBytesPerPixel(VkFormat format) const
     {
-        assert(format == VK_FORMAT_R8G8B8A8_UNORM);
-        return 4;
+        switch (format)
+        {
+        case VK_FORMAT_R8G8B8A8_UNORM:
+        case VK_FORMAT_B8G8R8A8_UNORM:
+            return 4;
+        case VK_FORMAT_R32G32B32A32_SFLOAT:
+            return 16;
+        default:
+            assertm(false, "unrecognised format");
+        }
+        return -1;
     }
 
     // static data

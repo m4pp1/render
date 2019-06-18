@@ -39,7 +39,7 @@ void DebugPostProcess::SetCamera(Camera* camera)
     DebugText::SetViewMatrix(camera->GetViewMatrix(), camera->GetProjMatrix());
 }
 
-void DebugPostProcess::Render(Device* device, Material* material, const int callbackID)
+void DebugPostProcess::Render(Device* device, const RenderData& renderData)
 {
 #if 0
     DirectX::XMVECTOR sceneCentre = DirectX::XMLoadFloat3(&DirectX::XMFLOAT3(0, 0, 0)); // it's faff to pass this from render.cpp

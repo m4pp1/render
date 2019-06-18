@@ -39,7 +39,7 @@ Pass::Pass(const PostProcess::PassSetup& passSetup)
 
 void Pass::Attach(Device* device)
 {
-    //if (m_name == "tonemap-apply")
+    //if (m_name == "mainScene-applyLightCustom")
     //    printf("plop\n");
 
     if (!(m_flags & Flag_IsCallbackPass) || m_shaderData[ShaderType_Vert].HasShader())
@@ -283,7 +283,15 @@ void Pass::Render(Device* device)
             device->SetMaterial(m_material);
         }
 
-        m_postProcess->Render(device, m_material, m_postProcessPassID);
+        PostProcess::RenderData renderData;
+        renderData.m_callbackID = m_postProcessPassID;
+        renderData.m_input = m_material;
+
+        Texture* output = nullptr;
+        for (const AttachmentRef& ref : m_outputs)
+            renderData.m_outputs.push_back(ref.m_attachment->m_texture);
+
+        m_postProcess->Render(device, renderData);
     }
     else
     {

@@ -24,8 +24,9 @@ public:
     void CreateRenderTarget(const unsigned int width, const unsigned int height, DeviceRenderTargetFormat format);
     void CreateDepthBuffer(const unsigned int width, const unsigned int height);
 
-    void* MapRead(LogicalDevice* logicalDevice, CommandBuffer* commandBuffer, Queue* queue, UINT* rowPitch, UINT* depthPitch);
-    void Unmap(LogicalDevice* logicalDevice);
+    enum MapType { MapType_None, MapType_Read, MapType_Write };
+    void* Map(LogicalDevice* logicalDevice, CommandBuffer* commandBuffer, Queue* queue, const MapType mapType, UINT* rowPitch, UINT* depthPitch);
+    void Unmap(LogicalDevice* logicalDevice, CommandBuffer* commandBuffer, Queue* queue);
 
     static void Copy(VulkanTexture* deviceSrcTexture, VulkanTexture* deviceDstTexture);
     static void CopyCurrentSwapIndexToStaging(VulkanTexture* deviceSrcTexture, VulkanTexture* deviceDstTexture, bool immediate);
@@ -82,4 +83,6 @@ private:
     Buffer m_staging;
     DeviceRenderTargetFormat m_renderTargetFormat; // if applicable
     bool m_targetsSwapChain;
+
+    MapType m_mapType;
 };

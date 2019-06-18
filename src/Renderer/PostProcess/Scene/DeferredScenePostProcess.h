@@ -17,19 +17,21 @@ public:
 protected:
     void GatherPassSetups(const TemplateData& templateData, std::vector<PassSetup>& passSetups);
     void Attach(Device* device);
-    void Render(Device* device, Material* material, const int callbackID);
+    void Render(Device* device, const RenderData& renderData);
     void Detach();
 
 private:
     void SetupGenericOutputPass(PassSetup& passSetup) const;
+    void FillTiles(Device* device, Texture* tilesTexture);
     void CopyDeferredLightsAndSort();
     void RenderDeferredLights(Device* device, Material* material);
 
-    std::string m_diffuseName, m_normalName, m_specularName, m_positionName;
+    std::string m_diffuseName, m_normalName, m_specularName, m_positionName, m_tilesName;
     std::string m_outputName;
 
     enum CallbackID
     {
+        Callback_FillTiles,
         Callback_SkyBox,
         Callback_Opaque,
         Callback_Lighting,

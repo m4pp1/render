@@ -1486,9 +1486,6 @@
     <FxCompile Include="data\shaders\Lighting.hlsl">
       <Filter>Data\Shaders</Filter>
     </FxCompile>
-    <FxCompile Include="data\shaders\SimplePixel.hlsl">
-      <Filter>Data\Shaders</Filter>
-    </FxCompile>
     <FxCompile Include="data\shaders\SimpleVertex.hlsl">
       <Filter>Data\Shaders</Filter>
     </FxCompile>
@@ -1584,6 +1581,9 @@
     </FxCompile>
     <FxCompile Include="data\shaders\LightingStructs.hlsl">
       <Filter>Data\Shaders</Filter>
+    </FxCompile>
+    <FxCompile Include="data\shaders\SimplePixel.hlsl">
+      <Filter>Data\Shaders\BuiltIn</Filter>
     </FxCompile>
   </ItemGroup>
   <ItemGroup>

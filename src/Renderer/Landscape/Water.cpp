@@ -243,9 +243,9 @@ void WaterPostProcess::GatherPassSetups(const TemplateData& templateData, std::v
     }
 }
 
-void WaterPostProcess::Render(Device* device, Material* material, const int callbackID)
+void WaterPostProcess::Render(Device* device, const RenderData& renderData)
 {
-    switch (callbackID)
+    switch (renderData.m_callbackID)
     {
     case PassID_Refraction:
         RenderRefraction(device);

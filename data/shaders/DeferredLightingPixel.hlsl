@@ -17,8 +17,15 @@ VK_BINDING(MaterialDescriptorSetBinding_FirstFragMaterialSlotTexture + 1, Descri
 VK_BINDING(MaterialDescriptorSetBinding_FirstFragMaterialSlotTexture + 2, DescriptorSet_Material) Texture2D    g_normalTexture : register(t2);
 VK_BINDING(MaterialDescriptorSetBinding_FirstFragMaterialSlotTexture + 2, DescriptorSet_Material) SamplerState g_normalSampler : register(s2);
 
+#ifdef TILED_LIGHTING
+VK_BINDING(MaterialDescriptorSetBinding_FirstFragMaterialSlotTexture + 3, DescriptorSet_Material) Texture2D    g_uavTexture : register(t3);
+
+VK_BINDING(MaterialDescriptorSetBinding_FirstFragMaterialSlotTexture + 4, DescriptorSet_Material) Texture2D    g_depthTexture : register(t4);
+VK_BINDING(MaterialDescriptorSetBinding_FirstFragMaterialSlotTexture + 4, DescriptorSet_Material) SamplerState g_depthSampler : register(s4);
+#else
 VK_BINDING(MaterialDescriptorSetBinding_FirstFragMaterialSlotTexture + 3, DescriptorSet_Material) Texture2D    g_depthTexture : register(t3);
 VK_BINDING(MaterialDescriptorSetBinding_FirstFragMaterialSlotTexture + 3, DescriptorSet_Material) SamplerState g_depthSampler : register(s3);
+#endif
 
 //--------------------------------------------------------------------------------------
 // Input / Output structures
@@ -88,6 +95,21 @@ PSOutput main(PSInput Input)
     colour = float3(lum, lum, lum);
 #endif
 
+#ifdef TILED_LIGHTING
+    int uavW;
+    int uavH;
+    g_uavTexture.GetDimensions(uavW, uavH);
+    int u = Input.vUV.x * uavW;
+    int v = Input.vUV.y * uavH;
+    float4 uav = g_uavTexture.Load(int3(u, v, 0));
+
+    if (uav.r > 0)
+    {
+        colour = uav;
+        //colour.r = u;
+        //colour.g = v;
+    }
+#endif
 
     // final 
     PSOutput ret;

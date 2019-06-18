@@ -12,7 +12,7 @@ public:
     {
     }
 
-    void Render(Device* device, Material* material, const int callbackID)
+    void Render(Device* device, const RenderData& renderData)
     {
         for (int pass = 0; pass < num_SceneRenderPass; ++pass)
         {
