@@ -486,6 +486,7 @@ void Vulkan::Present(bool isQuitting)
     m_swapChain.NextFrame();
 
     m_currCommandBuffer = nullptr;
+    m_copyCommandBuffer = nullptr;
 }
 
 //

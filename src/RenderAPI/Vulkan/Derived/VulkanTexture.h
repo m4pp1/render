@@ -37,8 +37,13 @@ public:
     void InternalClear(LogicalDevice* logicalDevice, bool free);
 
     void AddImage(const Image& image) { m_images.push_back(image); }
-
     size_t GetNumImages() { return m_images.size(); }
+
+    void AddStagingBuffer(const Buffer& buffer) { m_stagingBuffers.push_back(buffer); }
+    Buffer& GetStagingBuffer(const size_t swapIndex) { return m_stagingBuffers[swapIndex]; } // could be internal
+    size_t GetNumStagingBuffers() const { return m_stagingBuffers.size(); }
+    void SetStagingFormat(const VkFormat format) { m_stagingFormat = format; }
+    const VkFormat GetStagingFormat() const { return m_stagingFormat; }
 
     const size_t TranslateSwapIndex(const size_t index) const
     {
@@ -79,10 +84,12 @@ private:
     std::vector<ImageView> m_rImageViews;
     std::vector<ImageView> m_wImageViews;
 
+    // staging
     bool m_isExclusivelyStagingTexture;
-    Buffer m_staging;
+    std::vector<Buffer> m_stagingBuffers;
+    VkFormat m_stagingFormat;
+    MapType m_mapType;
+
     DeviceRenderTargetFormat m_renderTargetFormat; // if applicable
     bool m_targetsSwapChain;
-
-    MapType m_mapType;
 };

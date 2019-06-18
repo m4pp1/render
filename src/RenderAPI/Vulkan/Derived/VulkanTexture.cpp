@@ -317,74 +317,83 @@ void VulkanTexture::UpdateName()
 //   https://stackoverflow.com/questions/40574668/how-to-update-texture-for-every-frame-in-vulkan
 void* VulkanTexture::Map(LogicalDevice* logicalDevice, CommandBuffer* commandBuffer, Queue* queue, const MapType mapType, UINT* rowPitch, UINT* depthPitch)
 {
-    assertm(mapType != MapType_None, "must specify a mapping type");
-    assertm(m_mapType == MapType_None, "texture already mapped");
-
     void* returnBuffer = nullptr;
 
-    size_t imageIndex = (m_images.size() == 1) ? 0 : gVulkan.m_acquiredImageIndex;
-    Image& image = m_images[imageIndex];
+    assertm(m_mapType == MapType_None, "texture already mapped");
+    assertm(gVulkan.m_copyCommandBuffer, "map outside render not currently supported");
 
-    // set output params (TODO: handle formats properly)
-    *rowPitch = image.m_width * (UINT)gVulkan.GetBytesPerPixel(image.m_format);
-    *depthPitch = *rowPitch * image.m_height;
+    size_t bufferIndex = (m_images.size() == 1) ? 0 : gVulkan.m_acquiredImageIndex;
+    Buffer& buffer = m_stagingBuffers[bufferIndex];
 
-    if (mapType == MapType_Read)
+    switch (mapType)
     {
-        // transition the image for reading
-        CommandBufferBlock cmdBlock(commandBuffer, queue);
-
-        VkImageLayout srcLayout;
-        if (m_isExclusivelyStagingTexture)
-            srcLayout = VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL;
-        else
-            srcLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
-
-        image.TransitionImageLayout(
-            cmdBlock.Get(),
-            image.m_layers,
-            image.m_mipLevels,
-            image.m_format,
-            srcLayout, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL,
-            VK_IMAGE_ASPECT_COLOR_BIT);
-
-        // copy the image to our staging buffer
-        m_staging.InitBase(logicalDevice, image.m_size, VK_IMAGE_USAGE_TRANSFER_DST_BIT, VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT);
-        m_staging.SetDebugName(logicalDevice, "MapReadStaging");
-
-        VkBufferImageCopy bufferImageCopy;
-        image.PopulateBufferImageCopy(bufferImageCopy);
-
-        vkCmdCopyImageToBuffer(
-            cmdBlock.Get(),
-            image.m_vkImage,
-            VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL,
-            m_staging.m_vkBuffer,
-            1,
-            &bufferImageCopy);
-
-        returnBuffer = m_staging.Map(logicalDevice, 0, image.m_size);
-
-        // transition back to shader_read
-        if (m_isExclusivelyStagingTexture == false)
+    case MapType::MapType_Read:
         {
+            assert(GetType() == Texture::StagingRead);
+
+            #if 0
+            // transition the image for reading
+            CommandBufferBlock cmdBlock(commandBuffer, queue);
+
+            VkImageLayout srcLayout;
+            if (m_isExclusivelyStagingTexture)
+                srcLayout = VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL;
+            else
+                srcLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
+
             image.TransitionImageLayout(
                 cmdBlock.Get(),
                 image.m_layers,
                 image.m_mipLevels,
                 image.m_format,
-                VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,
+                srcLayout, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL,
                 VK_IMAGE_ASPECT_COLOR_BIT);
-        }
-    }
-    else
-    {
-        // TODO: clearly crating a staging texture each time is insane
-        m_staging.InitBase(logicalDevice, image.m_size, VK_IMAGE_USAGE_TRANSFER_SRC_BIT, VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT);
-        m_staging.SetDebugName(logicalDevice, "MapWriteStaging");
 
-        returnBuffer = m_staging.Map(logicalDevice, 0, image.m_size);
+            // copy the image to our staging buffer
+            m_staging.InitBase(logicalDevice, image.m_size, VK_IMAGE_USAGE_TRANSFER_DST_BIT, VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT);
+            m_staging.SetDebugName(logicalDevice, "MapReadStaging");
+
+            VkBufferImageCopy bufferImageCopy;
+            image.PopulateBufferImageCopy(bufferImageCopy);
+
+            vkCmdCopyImageToBuffer(
+                cmdBlock.Get(),
+                image.m_vkImage,
+                VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL,
+                m_staging.m_vkBuffer,
+                1,
+                &bufferImageCopy);
+
+            returnBuffer = m_staging.Map(logicalDevice, 0, image.m_size);
+
+            // transition back to shader_read
+            if (m_isExclusivelyStagingTexture == false)
+            {
+                image.TransitionImageLayout(
+                    cmdBlock.Get(),
+                    image.m_layers,
+                    image.m_mipLevels,
+                    image.m_format,
+                    VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,
+                    VK_IMAGE_ASPECT_COLOR_BIT);
+            }
+            #endif
+        }
+        break;
+
+    case MapType::MapType_Write:
+        {
+            assert(GetType() == Texture::StagingWrite);
+            returnBuffer = buffer.Map(logicalDevice, 0, buffer.GetSize());
+        }
+        break;
+
+    default:
+        assertm(false, "invalid mapType");
     }
+
+    *rowPitch = GetWidth() * (UINT)gVulkan.GetBytesPerPixel(m_stagingFormat);
+    *depthPitch = *rowPitch * GetHeight();
 
     m_mapType = mapType;
 
@@ -396,12 +405,20 @@ void VulkanTexture::Unmap(LogicalDevice* logicalDevice, CommandBuffer* commandBu
     switch (m_mapType)
     {
     case MapType_Read:
+        #if 0
         m_staging.Unmap(logicalDevice);
         m_staging.Done(logicalDevice);
+        #endif
         break;
 
     case MapType_Write:
         {
+            #if 1
+            size_t bufferIndex = (m_images.size() == 1) ? 0 : gVulkan.m_acquiredImageIndex;
+            Buffer& buffer = m_stagingBuffers[bufferIndex];
+
+            buffer.Unmap(logicalDevice);
+            #else       
             m_staging.Unmap(logicalDevice);
 
             size_t imageIndex = (m_images.size() == 1) ? 0 : gVulkan.m_acquiredImageIndex;
@@ -438,6 +455,7 @@ void VulkanTexture::Unmap(LogicalDevice* logicalDevice, CommandBuffer* commandBu
                 VK_IMAGE_ASPECT_COLOR_BIT);
 
             m_staging.Done(logicalDevice);
+            #endif
         }
         break;
 
@@ -451,8 +469,63 @@ void VulkanTexture::Unmap(LogicalDevice* logicalDevice, CommandBuffer* commandBu
 // [static]
 void VulkanTexture::Copy(VulkanTexture* deviceSrcTexture, VulkanTexture* deviceDstTexture)
 {
-    assert(deviceSrcTexture->m_images.size() == deviceDstTexture->m_images.size());
+#if 1
+    assertm(gVulkan.m_copyCommandBuffer, "copy outside render not currently supported");
+    VkCommandBuffer vkCmdBuffer = gVulkan.m_copyCommandBuffer->Get();
 
+    if (deviceSrcTexture->GetType() == Texture::Type::Texture2D && deviceDstTexture->GetType() == Texture::Type::StagingRead)
+    {
+        assert(deviceSrcTexture->GetNumImages() == deviceDstTexture->GetNumStagingBuffers());
+
+        assertm(false, "TODO");
+    }
+    else if (deviceSrcTexture->GetType() == Texture::Type::StagingWrite && deviceDstTexture->GetType() == Texture::Type::RenderTarget) // could work for Texture2D very easily, layout differs
+    {
+        assert(deviceSrcTexture->GetNumStagingBuffers() == deviceDstTexture->GetNumImages());
+
+        // copy buffer to image
+        const size_t swapIndex = gVulkan.m_acquiredImageIndex;
+        Buffer& srcBuffer = deviceSrcTexture->GetStagingBuffer(swapIndex);
+        Image& dstImage = const_cast<Image&>(deviceDstTexture->GetImage(swapIndex)); // naughty const_cast
+
+        VkImageLayout oldImageLayout = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL; // nb. only tested in map() from within a RenderPass
+
+        // transition dstTexture to TRANSFER_DST_OPTIMAL (for writing)
+        dstImage.TransitionImageLayout(
+            vkCmdBuffer,
+            dstImage.m_layers,
+            dstImage.m_mipLevels,
+            dstImage.m_format,
+            oldImageLayout, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
+            VK_IMAGE_ASPECT_COLOR_BIT);
+
+        // copy staging buffer to image
+        VkBufferImageCopy bufferImageCopy;
+        dstImage.PopulateBufferImageCopy(bufferImageCopy);
+
+        vkCmdCopyBufferToImage(
+            vkCmdBuffer,
+            srcBuffer.Get(),
+            dstImage.m_vkImage,
+            VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
+            1,
+            &bufferImageCopy);
+
+        // transition back
+        dstImage.TransitionImageLayout(
+            vkCmdBuffer,
+            dstImage.m_layers, dstImage.m_mipLevels, dstImage.m_format,
+            VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
+            oldImageLayout,
+            VK_IMAGE_ASPECT_COLOR_BIT);
+    }
+    else
+    {
+        assert(deviceSrcTexture->m_images.size() == deviceDstTexture->m_images.size());
+
+        assertm(false, "currently unsupported"); // probably a VkImageCopy
+    }
+#else
     for (size_t swapIndex = 0; swapIndex < deviceSrcTexture->m_images.size(); ++swapIndex)
     {
         Image& srcImage = deviceSrcTexture->m_images[swapIndex];
@@ -460,6 +533,7 @@ void VulkanTexture::Copy(VulkanTexture* deviceSrcTexture, VulkanTexture* deviceD
 
         CopyImage(srcImage, dstImage, true);
     }
+#endif
 }
 
 void VulkanTexture::CopyCurrentSwapIndexToStaging(VulkanTexture* deviceSrcTexture, VulkanTexture* deviceDstTexture, bool immediate)
@@ -474,6 +548,9 @@ void VulkanTexture::CopyCurrentSwapIndexToStaging(VulkanTexture* deviceSrcTextur
 
 void VulkanTexture::CopyImage(Image& srcImage, Image& dstImage/*TODO: should be api*/, const bool immediate)
 {
+#if 1
+    assertm(false, "legacy");
+#else
     VkImageCopy imageCopy = { 0 };
     imageCopy.srcSubresource.aspectMask = VK_IMAGE_ASPECT_COLOR_BIT;
     imageCopy.srcSubresource.layerCount = srcImage.m_layers;
@@ -533,6 +610,7 @@ void VulkanTexture::CopyImage(Image& srcImage, Image& dstImage/*TODO: should be 
 
     if (immediate)
         delete cmdBlock;
+#endif
 }
 
 void VulkanTexture::InternalClear(LogicalDevice* logicalDevice, bool free)

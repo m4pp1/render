@@ -280,24 +280,24 @@ void PassChain::Attach_SetCanBindAsInputFlags()
 {
     for (Pass* pass : m_passes)
     {
-        Texture* firstOutput = pass->m_outputs[0].m_attachment->m_texture;
+        Texture* firstOutput = pass->m_outputs[0].m_attachment->m_outputTexture;
 
         for (const AttachmentRef& attachmentRef : pass->m_outputs)
         {
             const Attachment* attachment = attachmentRef.m_attachment;
 
             assert(
-                attachment->m_texture->GetWidth() == firstOutput->GetWidth() &&
-                attachment->m_texture->GetHeight() == firstOutput->GetHeight());
+                attachment->m_outputTexture->GetWidth() == firstOutput->GetWidth() &&
+                attachment->m_outputTexture->GetHeight() == firstOutput->GetHeight());
         }
 
         for (AttachmentRef& attachmentRef : pass->m_inputs)
         {
             const Attachment* attachment = attachmentRef.m_attachment;
-            bool hasSwizzle = attachment->m_texture->GetFlags() & Texture::Flag_HasSwizzle;
+            bool hasSwizzle = attachment->m_outputTexture->GetFlags() & Texture::Flag_HasSwizzle;
 
-            if (attachment->m_texture->GetWidth() == firstOutput->GetWidth() &&
-                attachment->m_texture->GetHeight() == firstOutput->GetHeight() &&
+            if (attachment->m_outputTexture->GetWidth() == firstOutput->GetWidth() &&
+                attachment->m_outputTexture->GetHeight() == firstOutput->GetHeight() &&
                 hasSwizzle == false)
             {
                 attachmentRef.m_flags |= AttachmentRef::Flag_CanBindAsInput;
@@ -314,32 +314,41 @@ void PassChain::Attach_CreateRenderTargets(Device* device)
 {
     for (Attachment* attachment : m_attachments)
     {
-        Texture* texture;
-
-        if (attachment->IsPresent())
+        switch (attachment->m_type)
         {
-            texture = device->CreateBackBufferRenderTarget(
+        case PostProcess::OutputType::Present:
+            attachment->m_outputTexture = device->CreateBackBufferRenderTarget(
                 attachment->m_name,
                 attachment->m_width,
                 attachment->m_height);
-        }
-        else if (attachment->IsDepth())
-        {
-            texture = device->CreateDepthBuffer(
+            break;
+
+        case PostProcess::OutputType::Depth:
+            attachment->m_outputTexture = device->CreateDepthBuffer(
                 attachment->m_name,/*ResourceName("DepthStencil"),*/
-                attachment->m_width, 
+                attachment->m_width,
                 attachment->m_height);
-        }
-        else
-        {
-            texture = device->CreateRenderTarget(
+            break;
+
+        case PostProcess::OutputType::CPU:
+            attachment->m_outputTexture = device->CreateRenderTarget(
                 attachment->m_name,
                 attachment->m_width,
                 attachment->m_height,
                 attachment->m_renderTargetFormat);
+            attachment->m_stagingTexture = device->CreateStagingTextureToWrite(attachment->m_outputTexture);
+            break;
+
+        case PostProcess::OutputType::Default:
+            attachment->m_outputTexture = device->CreateRenderTarget(
+                attachment->m_name,
+                attachment->m_width,
+                attachment->m_height,
+                attachment->m_renderTargetFormat);
+            break;
         }
 
-        attachment->m_texture = texture;
+        assert(attachment->m_outputTexture);
     }
 }
 
@@ -375,7 +384,7 @@ void PassChain::Detach(Device* device)
 #endif
 
         if (deleteTexture)
-            TextureManager::Free(attachment->m_texture);
+            TextureManager::Free(attachment->m_outputTexture);
 
         delete attachment;
     }

@@ -130,7 +130,7 @@ public:
         void AddDepthInput(const char* name)                                    { m_inputs.push_back(name); }
         void AddColourOutput(const char* name, BlendMode blendMode = BlendMode_None, DeviceRenderTargetFormat format = DeviceRenderTargetFormat_DefaultColourTarget) { m_outputs.push_back(OutputRef(name, OutputType::Default, blendMode, format)); }
         void AddDepthOutput(const char* name)                                   { m_outputs.push_back(OutputRef(name, OutputType::Depth, BlendMode_None, num_DeviceRenderTargetFormat)); }
-        void AddCPUOutput(const char* name)                                     { m_outputs.push_back(OutputRef(name, OutputType::CPU, BlendMode_None, num_DeviceRenderTargetFormat)); }
+        void AddCPUOutput(const char* name, DeviceRenderTargetFormat format = DeviceRenderTargetFormat_DefaultColourTarget) { m_outputs.push_back(OutputRef(name, OutputType::CPU, BlendMode_None, format)); }
         void SetRenderCallback(int callbackID)                                  { m_renderCallbackID = callbackID; }
         void SetVertexData(Vertex* vertexData)                                  { m_vertexData = vertexData; }
         void SetVertShader(const char* name, UniformData* uniformData = nullptr, const char* defines = "") { m_shaderData[ShaderType_Vert].Init(name, uniformData, defines); }

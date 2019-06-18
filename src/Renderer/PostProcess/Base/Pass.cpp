@@ -130,7 +130,7 @@ void Pass::Attach(Device* device)
         for (AttachmentRef& input : m_inputs)
         {
             MaterialTextureSetup texSetup((int)textureIndex++);
-            texSetup.m_existingTexture = input.m_attachment->m_texture;
+            texSetup.m_existingTexture = input.m_attachment->m_outputTexture;
             texSetup.m_sampler.m_uAddressing = TextureSamplerSetup::Addressing_Clamp;
             texSetup.m_sampler.m_vAddressing = TextureSamplerSetup::Addressing_Clamp;
 
@@ -193,7 +193,7 @@ void Pass::Attach(Device* device)
 
         output.m_needLayout = attachmentRef.m_needLayout;
         output.m_nextLayout = attachmentRef.m_nextLayout;
-        output.m_renderTarget = attachment->m_texture;
+        output.m_renderTarget = attachment->m_outputTexture;
         output.m_isPresent = (attachment->m_type == PostProcess::OutputType::Present);      // TODO: probably these can become 'type'
         output.m_isDepthStencil = (attachment->m_type == PostProcess::OutputType::Depth);   //
 
@@ -208,7 +208,7 @@ void Pass::Attach(Device* device)
         input.m_name = attachment->m_name;
         input.m_needLayout = attachmentRef.m_needLayout;
         input.m_nextLayout = attachmentRef.m_nextLayout;
-        input.m_texture = attachment->m_texture;
+        input.m_texture = attachment->m_outputTexture;
         input.m_canBindAsInput = ((attachmentRef.m_flags & AttachmentRef::Flag_CanBindAsInput) != 0);
         input.m_isDepthStencil = (attachment->m_type == PostProcess::OutputType::Depth);
 
@@ -292,11 +292,31 @@ void Pass::Render(Device* device)
         renderData.m_callbackID = m_postProcessPassID;
         renderData.m_input = m_material;
 
-        Texture* output = nullptr;
         for (const AttachmentRef& ref : m_outputs)
-            renderData.m_outputs.push_back(ref.m_attachment->m_texture);
+        {
+            switch (ref.m_attachment->m_type)
+            {
+            case PostProcess::OutputType::CPU:
+                renderData.m_outputs.push_back(ref.m_attachment->m_stagingTexture);
+                break;
+
+            default:
+                renderData.m_outputs.push_back(ref.m_attachment->m_outputTexture);
+                break;
+            }
+        }
 
         m_postProcess->Render(device, renderData);
+
+        for (const AttachmentRef& ref : m_outputs)
+        {
+            if (ref.m_attachment->m_type == PostProcess::OutputType::CPU)
+            {
+                device->CopyTexture(
+                    ref.m_attachment->m_stagingTexture,
+                    ref.m_attachment->m_outputTexture);
+            }
+        }
     }
     else
     {
@@ -323,7 +343,7 @@ void Pass::End(Device* device)
         if (attachmentRef.m_nextLayout != attachmentRef.m_needLayout &&
             (attachmentRef.m_flags & AttachmentRef::Flag_CanBindAsInput) == 0)
         {
-            device->TransitionTextureLayout(attachment->m_texture, attachmentRef.m_needLayout, attachmentRef.m_nextLayout);
+            device->TransitionTextureLayout(attachment->m_outputTexture, attachmentRef.m_needLayout, attachmentRef.m_nextLayout);
         }
     }
 }

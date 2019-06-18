@@ -22,9 +22,11 @@ struct Attachment
     Attachment(const char* name)
         : m_name(name)
         , m_type(PostProcess::OutputType::Default)
+        , m_renderTargetFormat(DeviceRenderTargetFormat_BackBufferCompatible)
         , m_width(0)
         , m_height(0)
-        , m_renderTargetFormat(DeviceRenderTargetFormat_BackBufferCompatible)
+        , m_stagingTexture(nullptr)
+        , m_outputTexture(nullptr)
     {
     }
 
@@ -39,7 +41,8 @@ struct Attachment
     // attachment data
     int                         m_width;
     int                         m_height;
-    Texture*                    m_texture; // vulkan Texture may contain multiple Images
+    Texture*                    m_stagingTexture;
+    Texture*                    m_outputTexture; // vulkan Texture may contain multiple Images
 };
 
 struct AttachmentRef

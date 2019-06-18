@@ -13,6 +13,8 @@ public:
         CubeMap,
         RenderTarget,
         DepthBuffer,
+        StagingRead,    // staging textures are unusable in most situations
+        StagingWrite,   // 
 
         num_Type
     };

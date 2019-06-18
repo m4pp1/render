@@ -18,7 +18,7 @@
 
 #ifdef VULKAN
     #define VULKAN_USE_SINGLE_LIGHT_PUSH_CONSTANTS
-    //#define VULKAN_CPU_WRITE_TEST
+    #define VULKAN_CPU_WRITE_TEST
 #endif
 
 // use scissor rects, mostly helps when OptimiseLightStencilMesh disabled
@@ -104,7 +104,7 @@ void DeferredScenePostProcess::GatherPassSetups(const TemplateData& templateData
         sprintf_s(passName, "%s-tiles", GetName());
         PassSetup passSetup(templateData, passName);
         passSetup.ReduceSize(64);
-        passSetup.AddColourOutput(m_tilesName.c_str(), BlendMode_None, DeviceRenderTargetFormat_ARGB_U8_Linear);
+        passSetup.AddCPUOutput(m_tilesName.c_str(), DeviceRenderTargetFormat_ARGB_U8_Linear);
         passSetup.SetRenderCallback(Callback_FillTiles);
         passSetups.push_back(passSetup);
     }

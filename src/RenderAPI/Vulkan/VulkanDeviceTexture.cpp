@@ -65,33 +65,66 @@ Texture* Device::CreateTexture(const TextureSetup& setup)
     return deviceTexture;
 }
 
-Texture* Device::CreateStagingTextureToRead(Texture* srcTexture)
+static Texture* CreateStagingTexture(Texture* otherTexture, const Texture::Type textureType)
 {
-    VulkanTexture* deviceSrcTexture = (VulkanTexture*)srcTexture;
-    //assert(deviceSrcTexture->m_images.size() == 1); << removing for now, we only need srcImage for dimensions, nothing more
+    VulkanTexture* deviceOtherTexture = (VulkanTexture*)otherTexture;
 
-    const Image& srcImage = deviceSrcTexture->GetImage(0);
-    const VkImageUsageFlagBits usage = VkImageUsageFlagBits(
-        VK_IMAGE_USAGE_TRANSFER_DST_BIT | // needs to be a dst, so we can copy from the srcTexture to us
-        VK_IMAGE_USAGE_TRANSFER_SRC_BIT); // but must also be a src, so we can copy from this texture, to a staging buffer
+    VkImageUsageFlagBits usage;
+    switch (textureType)
+    {
+    case Texture::Type::StagingRead:
+        usage = VK_IMAGE_USAGE_TRANSFER_DST_BIT; // we'll copy *to* a StagingRead
+        break;
+    case Texture::Type::StagingWrite:
+        usage = VK_IMAGE_USAGE_TRANSFER_SRC_BIT; // we'll copy *from* a StagingWrite
+        break;
+    default:
+        assert(false);
+    }
 
-    Image dstImage;
-    dstImage.Init(
-        &gVulkan.m_logicalDevice, 
-        srcImage.m_width, srcImage.m_height, srcImage.m_layers,
-        /*srcImage.m_mipLevels*/1, // we can only create VK_IMAGE_TILING_LINEAR with 1 mip level, so force 1 mip level
-        srcImage.m_format, 
-        VK_IMAGE_TILING_LINEAR,
-        0, 
-        usage); 
-
-    std::string dstName = srcTexture->GetName();
+    std::string dstName = otherTexture->GetName();
     dstName.append("staging");
 
-    VulkanTexture* deviceTexture = new VulkanTexture(dstName, srcImage.m_width, srcImage.m_height, 1, Texture::Texture2D, Texture::Flag_None);
-    deviceTexture->AddImage(dstImage);
-    deviceTexture->Create(srcImage.m_layers, VK_IMAGE_ASPECT_COLOR_BIT, /*TODO:unhack*/false, true);
+    VulkanTexture* deviceTexture = new VulkanTexture(dstName, deviceOtherTexture->GetWidth(), deviceOtherTexture->GetHeight(), 1, textureType, Texture::Flag_None);
+    deviceTexture->SetStagingFormat(deviceOtherTexture->GetVkFormat());
+
+    int layerCount = -1;
+    for (size_t swapIndex = 0; swapIndex < deviceOtherTexture->GetNumImages(); ++swapIndex)
+    {
+        const Image& srcImage = deviceOtherTexture->GetImage(swapIndex);
+
+        layerCount = srcImage.m_layers;
+
+        // note: we don't add *any* Images only Buffers
+        Buffer dstBuffer;
+        dstBuffer.InitBase(
+            &gVulkan.m_logicalDevice,
+            srcImage.m_size,
+            usage,
+            VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT);
+
+        char bufferName[256];
+        sprintf_s(bufferName, "%s-%d", dstName.c_str(), (int)swapIndex);
+        dstBuffer.SetDebugName(&gVulkan.m_logicalDevice, bufferName);
+
+        deviceTexture->AddStagingBuffer(dstBuffer);
+    }
+
+#if 0 // causes more problems than it solves
+    deviceTexture->Create(layerCount, VK_IMAGE_ASPECT_COLOR_BIT, /*TODO:unhack*/false, true);
+#endif
+
     return deviceTexture;
+}
+
+Texture* Device::CreateStagingTextureToWrite(Texture* dstTexture)
+{
+    return CreateStagingTexture(dstTexture, Texture::StagingWrite);
+}
+
+Texture* Device::CreateStagingTextureToRead(Texture* srcTexture)
+{
+    return CreateStagingTexture(srcTexture, Texture::StagingRead);
 }
 
 Texture* Device::CreateBackBufferRenderTarget(const ResourceName& debugName, const unsigned int width, const unsigned int height)
