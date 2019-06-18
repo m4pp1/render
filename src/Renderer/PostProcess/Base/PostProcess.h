@@ -65,6 +65,14 @@ public:
         unsigned int                m_height;
     };
 
+    enum OutputType
+    {
+        Default,
+        Depth,
+        CPU,
+        Present,
+    };
+
     enum LoadOp
     {
         LoadOp_DontCare,
@@ -120,8 +128,9 @@ public:
 
         void AddColourInput(const char* name)                                   { m_inputs.push_back(name); }
         void AddDepthInput(const char* name)                                    { m_inputs.push_back(name); }
-        void AddColourOutput(const char* name, BlendMode blendMode = BlendMode_None, DeviceRenderTargetFormat format = DeviceRenderTargetFormat_DefaultColourTarget) { m_outputs.push_back(OutputRef(name, false, blendMode, format)); }
-        void AddDepthOutput(const char* name)                                   { m_outputs.push_back(OutputRef(name, true, BlendMode_None, num_DeviceRenderTargetFormat)); }
+        void AddColourOutput(const char* name, BlendMode blendMode = BlendMode_None, DeviceRenderTargetFormat format = DeviceRenderTargetFormat_DefaultColourTarget) { m_outputs.push_back(OutputRef(name, OutputType::Default, blendMode, format)); }
+        void AddDepthOutput(const char* name)                                   { m_outputs.push_back(OutputRef(name, OutputType::Depth, BlendMode_None, num_DeviceRenderTargetFormat)); }
+        void AddCPUOutput(const char* name)                                     { m_outputs.push_back(OutputRef(name, OutputType::CPU, BlendMode_None, num_DeviceRenderTargetFormat)); }
         void SetRenderCallback(int callbackID)                                  { m_renderCallbackID = callbackID; }
         void SetVertexData(Vertex* vertexData)                                  { m_vertexData = vertexData; }
         void SetVertShader(const char* name, UniformData* uniformData = nullptr, const char* defines = "") { m_shaderData[ShaderType_Vert].Init(name, uniformData, defines); }
@@ -148,14 +157,14 @@ public:
 
         struct OutputRef : public Base
         {
-            OutputRef(const char* name, bool isDepth, BlendMode blendMode = BlendMode_None, DeviceRenderTargetFormat format = DeviceRenderTargetFormat_ARGB_Float) 
+            OutputRef(const char* name, OutputType type, BlendMode blendMode = BlendMode_None, DeviceRenderTargetFormat format = DeviceRenderTargetFormat_ARGB_Float) 
                 : Base(name)
-                , m_isDepth(isDepth)
+                , m_type(type)
                 , m_blendMode(blendMode) // TODO: does this need crc somewhere?
                 , m_format(format)
             {}
 
-            bool                        m_isDepth;
+            OutputType                  m_type;
             BlendMode                   m_blendMode;
             DeviceRenderTargetFormat    m_format;
         };

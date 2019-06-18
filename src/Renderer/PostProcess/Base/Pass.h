@@ -21,8 +21,7 @@ struct Attachment
 {
     Attachment(const char* name)
         : m_name(name)
-        , m_isPresent(false)
-        , m_isDepthStencil(false)
+        , m_type(PostProcess::OutputType::Default)
         , m_width(0)
         , m_height(0)
         , m_renderTargetFormat(DeviceRenderTargetFormat_BackBufferCompatible)
@@ -31,9 +30,11 @@ struct Attachment
 
     // data assigned during setup
     std::string                 m_name;
-    bool                        m_isPresent;        // TODO: consider rolling into enum
-    bool                        m_isDepthStencil;   // "
+    PostProcess::OutputType     m_type;
     DeviceRenderTargetFormat    m_renderTargetFormat;
+
+    const bool                  IsDepth() const { return m_type == PostProcess::OutputType::Depth; }
+    const bool                  IsPresent() const { return m_type == PostProcess::OutputType::Present; }
 
     // attachment data
     int                         m_width;

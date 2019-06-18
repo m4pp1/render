@@ -18,6 +18,7 @@
 
 #ifdef VULKAN
     #define VULKAN_USE_SINGLE_LIGHT_PUSH_CONSTANTS
+    //#define VULKAN_CPU_WRITE_TEST
 #endif
 
 // use scissor rects, mostly helps when OptimiseLightStencilMesh disabled
@@ -98,6 +99,7 @@ void DeferredScenePostProcess::GatherPassSetups(const TemplateData& templateData
 {
     char passName[256];
 
+    #ifdef VULKAN_CPU_WRITE_TEST
     {
         sprintf_s(passName, "%s-tiles", GetName());
         PassSetup passSetup(templateData, passName);
@@ -106,6 +108,7 @@ void DeferredScenePostProcess::GatherPassSetups(const TemplateData& templateData
         passSetup.SetRenderCallback(Callback_FillTiles);
         passSetups.push_back(passSetup);
     }
+    #endif
 
     {
         sprintf_s(passName, "%s-skybox", GetName());
@@ -135,7 +138,9 @@ void DeferredScenePostProcess::GatherPassSetups(const TemplateData& templateData
         passSetup.AddColourInput(m_diffuseName.c_str());
         passSetup.AddColourInput(m_specularName.c_str());
         passSetup.AddColourInput(m_normalName.c_str());
+        #ifdef VULKAN_CPU_WRITE_TEST
         passSetup.AddColourInput(m_tilesName.c_str());
+        #endif
         passSetup.AddDepthInput(m_depthName); // TODO: see https://www.reddit.com/r/vulkan/comments/7k64qi/image_layout_for_readonly_depth_and_writable/
 
         passSetup.AddColourOutput(m_outputName.c_str());
@@ -146,7 +151,11 @@ void DeferredScenePostProcess::GatherPassSetups(const TemplateData& templateData
         passSetup.AddColourOutput(posOutName);
 
         passSetup.SetVertShader("DeferredLightingVertex.hlsl");
+        #ifdef VULKAN_CPU_WRITE_TEST
         passSetup.SetFragShader("DeferredLightingPixel.hlsl", nullptr, "LIGHTING,DIFFUSE_LIGHTING,SPECULAR_LIGHTING,AMBIENT_LIGHTING,TILED_LIGHTING"); // cbLighting is set by default?
+        #else
+        passSetup.SetFragShader("DeferredLightingPixel.hlsl", nullptr, "LIGHTING,DIFFUSE_LIGHTING,SPECULAR_LIGHTING,AMBIENT_LIGHTING"); // cbLighting is set by default?
+        #endif
         // since we write all pixels, hopefully that'll mean we LoadOp_DontCare (check)
         passSetup.SetPipelineStateVariant(m_applyPassPipelineStateVariant); // we *could* do this manually
         passSetups.push_back(passSetup);

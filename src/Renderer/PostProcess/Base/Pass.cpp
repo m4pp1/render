@@ -90,19 +90,24 @@ void Pass::Attach(Device* device)
 
         for (const AttachmentRef& attachmentRef : m_outputs)
         {
-            if (attachmentRef.m_attachment->m_isDepthStencil == false)
+            switch (attachmentRef.m_attachment->m_type)
             {
-                BlendStateSetup blendState;
-
-                switch (attachmentRef.m_blendMode)
+            case PostProcess::OutputType::Default:
+            case PostProcess::OutputType::Present:
                 {
-                case BlendMode_None:    break;
-                case BlendMode_Add:     blendState.AdditiveBlend = true; break;
-                case BlendMode_Alpha:   blendState.AlphaBlend = true; break;
-                default:                assert(false); break;
-                }
+                    BlendStateSetup blendState;
 
-                pipelineStateSetup.m_perPassBlend.push_back(blendState);
+                    switch (attachmentRef.m_blendMode)
+                    {
+                    case BlendMode_None:    break;
+                    case BlendMode_Add:     blendState.AdditiveBlend = true; break;
+                    case BlendMode_Alpha:   blendState.AlphaBlend = true; break;
+                    default:                assert(false); break;
+                    }
+
+                    pipelineStateSetup.m_perPassBlend.push_back(blendState);
+                }
+                break;
             }
         }
 
@@ -189,8 +194,8 @@ void Pass::Attach(Device* device)
         output.m_needLayout = attachmentRef.m_needLayout;
         output.m_nextLayout = attachmentRef.m_nextLayout;
         output.m_renderTarget = attachment->m_texture;
-        output.m_isPresent = attachment->m_isPresent;
-        output.m_isDepthStencil = attachment->m_isDepthStencil;
+        output.m_isPresent = (attachment->m_type == PostProcess::OutputType::Present);      // TODO: probably these can become 'type'
+        output.m_isDepthStencil = (attachment->m_type == PostProcess::OutputType::Depth);   //
 
         renderPassSetup.m_outputs.push_back(output);
     }
@@ -205,7 +210,7 @@ void Pass::Attach(Device* device)
         input.m_nextLayout = attachmentRef.m_nextLayout;
         input.m_texture = attachment->m_texture;
         input.m_canBindAsInput = ((attachmentRef.m_flags & AttachmentRef::Flag_CanBindAsInput) != 0);
-        input.m_isDepthStencil = attachment->m_isDepthStencil;
+        input.m_isDepthStencil = (attachment->m_type == PostProcess::OutputType::Depth);
 
         renderPassSetup.m_inputs.push_back(input);
     }

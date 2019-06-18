@@ -113,7 +113,7 @@ Pass* PassChain::Attach_AddPassSetup(const PostProcess::PassSetup& passSetup, Pa
             attachment->m_renderTargetFormat = outputRef.m_format;
             attachment->m_width = passSetup.m_width;
             attachment->m_height = passSetup.m_height;
-            attachment->m_isDepthStencil = outputRef.m_isDepth;
+            attachment->m_type = outputRef.m_type;
 
             m_attachments.push_back(attachment);
             isFirstReference = true;
@@ -138,7 +138,7 @@ Pass* PassChain::Attach_AddPassSetup(const PostProcess::PassSetup& passSetup, Pa
 
         pass->m_outputs.push_back(attachmentRef);
 
-        if (attachment->m_isDepthStencil)
+        if (attachment->IsDepth())
         {
             assert(!depthStencil);
             depthStencil = &pass->m_outputs.back();
@@ -175,7 +175,7 @@ Attachment* PassChain::Attach_FindAttachmentByName(const char* findAttachmentNam
         Attachment* ret = nullptr;
 
         for (AttachmentRef& attachmentRef : sourcePass->m_outputs)
-            if (attachmentRef.m_attachment->m_isDepthStencil)
+            if (attachmentRef.m_attachment->IsDepth())
                 ;
             else
             {
@@ -221,10 +221,10 @@ void PassChain::Attach_SetPresentFlags()
     //lastPass->m_flags |= Pass::Flag_IsPresent;
 
     for (AttachmentRef& attachmentRef : lastPass->m_outputs)
-        if (attachmentRef.m_attachment->m_isDepthStencil)
+        if (attachmentRef.m_attachment->IsDepth())
             ;
         else
-            attachmentRef.m_attachment->m_isPresent = true;
+            attachmentRef.m_attachment->m_type = PostProcess::OutputType::Present;
 }
 
 void PassChain::Attach_SetTransitionToWriteFlags()
@@ -316,14 +316,14 @@ void PassChain::Attach_CreateRenderTargets(Device* device)
     {
         Texture* texture;
 
-        if (attachment->m_isPresent)
+        if (attachment->IsPresent())
         {
             texture = device->CreateBackBufferRenderTarget(
                 attachment->m_name,
                 attachment->m_width,
                 attachment->m_height);
         }
-        else if (attachment->m_isDepthStencil)
+        else if (attachment->IsDepth())
         {
             texture = device->CreateDepthBuffer(
                 attachment->m_name,/*ResourceName("DepthStencil"),*/
