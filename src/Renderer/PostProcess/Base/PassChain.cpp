@@ -384,7 +384,12 @@ void PassChain::Detach(Device* device)
 #endif
 
         if (deleteTexture)
+        {
             TextureManager::Free(attachment->m_outputTexture);
+
+            if (attachment->m_stagingTexture)
+                TextureManager::Free(attachment->m_stagingTexture);
+        }
 
         delete attachment;
     }

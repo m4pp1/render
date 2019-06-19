@@ -276,6 +276,10 @@ VulkanTexture::~VulkanTexture()
             image.Done(&gVulkan.m_logicalDevice);
     }
     m_images.clear();
+
+    for (Buffer& buffer : m_stagingBuffers)
+        buffer.Done(&gVulkan.m_logicalDevice);
+    m_stagingBuffers.clear();
 }
 
 void VulkanTexture::UpdateName()
