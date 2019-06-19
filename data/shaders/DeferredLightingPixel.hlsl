@@ -18,13 +18,23 @@ VK_BINDING(MaterialDescriptorSetBinding_FirstFragMaterialSlotTexture + 2, Descri
 VK_BINDING(MaterialDescriptorSetBinding_FirstFragMaterialSlotTexture + 2, DescriptorSet_Material) SamplerState g_normalSampler : register(s2);
 
 #ifdef TILED_LIGHTING
-VK_BINDING(MaterialDescriptorSetBinding_FirstFragMaterialSlotTexture + 3, DescriptorSet_Material) Texture2D    g_uavTexture : register(t3);
+VK_BINDING(MaterialDescriptorSetBinding_FirstFragMaterialSlotTexture + 3, DescriptorSet_Material) Texture2D<uint2>    g_tileTexture       : register(t3);
 
 VK_BINDING(MaterialDescriptorSetBinding_FirstFragMaterialSlotTexture + 4, DescriptorSet_Material) Texture2D    g_depthTexture : register(t4);
 VK_BINDING(MaterialDescriptorSetBinding_FirstFragMaterialSlotTexture + 4, DescriptorSet_Material) SamplerState g_depthSampler : register(s4);
 #else
 VK_BINDING(MaterialDescriptorSetBinding_FirstFragMaterialSlotTexture + 3, DescriptorSet_Material) Texture2D    g_depthTexture : register(t3);
 VK_BINDING(MaterialDescriptorSetBinding_FirstFragMaterialSlotTexture + 3, DescriptorSet_Material) SamplerState g_depthSampler : register(s3);
+#endif
+
+#ifdef TILED_LIGHTING
+const int MaxLightIndex = 256;
+const int MaxLights = 256;
+VK_BINDING(MaterialDescriptorSetBinding_FirstFragMaterialUniformBuffer + MaterialUniformSlot_Effect, DescriptorSet_Material) cbuffer g_LightIndex : register(s0)
+{
+    int4        m_index[MaxLightIndex];
+    LightData   m_light[MaxLights];
+}
 #endif
 
 //--------------------------------------------------------------------------------------
@@ -72,14 +82,16 @@ PSOutput main(PSInput Input)
 
     float3 vPositionView = Input.vViewRay * linearDepth;
 
+#if !defined(TILED_LIGHTING)
+
     //
     DeviceMultiLightData lightData;
-#ifdef VULKAN_USE_SINGLE_LIGHT_PUSH_CONSTANTS
+    #ifdef VULKAN_USE_SINGLE_LIGHT_PUSH_CONSTANTS
     lightData.g_vAmbient = float3(0, 0, 0);
     lightData.g_lights[0] = g_light;
-#else
+    #else
     lightData = g_lighting;
-#endif
+    #endif
 
     // lighting
     float3 colour = ApplyLighting(
@@ -90,25 +102,47 @@ PSOutput main(PSInput Input)
         specular.rgb,
         specular.a);
 
-#if defined(WORLD_SPACE) && 0 // debug to check backfaces (and background) aren't getting this shader run on them
+    #if defined(WORLD_SPACE) && 0 // debug to check backfaces (and background) aren't getting this shader run on them
     float lum = 0.1f;
     colour = float3(lum, lum, lum);
-#endif
+    #endif
 
-#ifdef TILED_LIGHTING
-    int uavW;
-    int uavH;
-    g_uavTexture.GetDimensions(uavW, uavH);
-    int u = Input.vUV.x * uavW;
-    int v = Input.vUV.y * uavH;
-    float4 uav = g_uavTexture.Load(int3(u, v, 0));
+#else
 
-    if (uav.r > 0)
+    // setup from ApplyLighting()
+    PixelData pix;
+    pix.vPositionView = vPositionView;
+    pix.vNormalView = normal;
+    pix.vDiffuseColour = GammaToLinear(diffuse.rgb);
+    pix.vSpecularColour = specular.rgb;
+    pix.fSpecularPower = specular.a;
+
+    float3 colour = pix.vDiffuseColour * g_lighting.g_vAmbient;
+
+    // read light index,count from tile data
+    int tileW;
+    int tileH;
+    g_tileTexture.GetDimensions(tileW, tileH);
+
+    int u = Input.vUV.x * tileW;
+    int v = Input.vUV.y * tileH;
+    uint2 data = g_tileTexture.Load(int3(u, v, 0));
+
+    uint lightIndexOffset = data.r;
+    uint lightIndexCount  = data.g;
+
+    // iterate over lights, using index data and accumulating into colour
+    for (uint i = 0; i < lightIndexCount; ++i)
     {
-        colour = uav;
-        //colour.r = u;
-        //colour.g = v;
+        uint array_index = lightIndexOffset + i;
+        uint light = m_index[array_index].x;
+
+        colour += ApplyPosLight(pix, m_light[light]);
     }
+
+    // gamma convert
+    colour = LinearToGamma(colour);
+
 #endif
 
     // final 

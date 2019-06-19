@@ -201,6 +201,8 @@ public:
     void SetCamera(Camera* camera);
     Camera* GetCamera() { return m_activeCamera ? m_activeCamera : m_nullCamera; }
 
+    void GetViewportRect(ScissorRect& viewportRect) const;
+
     void ClearRenderTarget(Texture* texture, float* clearColour4); // NULL clearColour4 = clear to clear colour
     void ClearCurrentDepthStencil();
 
@@ -293,6 +295,7 @@ public:
 
     size_t GetSwapChainLength() const;
 
+
 private:
     void InitCommon();
     void DoneCommon();
@@ -330,7 +333,6 @@ private:
     typedef struct DeviceMultiLightData LightingPixelConstantBuffer;
     void SetLightingPixelConstantBuffer(const LightingPixelConstantBuffer& cbData);
     void DebugRenderLight(const Light& light, Camera* camera);
-    void GetViewportRect(ScissorRect& viewportRect) const;
     void SetScissorRect(ScissorRect& scissorRect);
 
 private:

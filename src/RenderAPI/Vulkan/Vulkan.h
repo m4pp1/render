@@ -94,20 +94,7 @@ struct Vulkan
 
     void RecreateTexture(VulkanTexture* texture, uint32_t newWidth, uint32_t newHeight);
 
-    size_t GetBytesPerPixel(VkFormat format) const
-    {
-        switch (format)
-        {
-        case VK_FORMAT_R8G8B8A8_UNORM:
-        case VK_FORMAT_B8G8R8A8_UNORM:
-            return 4;
-        case VK_FORMAT_R32G32B32A32_SFLOAT:
-            return 16;
-        default:
-            assertm(false, "unrecognised format");
-        }
-        return -1;
-    }
+    size_t GetBytesPerPixel(VkFormat format) const;
 
     // static data
     Instance            m_instance;

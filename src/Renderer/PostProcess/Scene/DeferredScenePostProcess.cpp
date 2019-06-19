@@ -83,6 +83,8 @@ DeferredScenePostProcess::DeferredScenePostProcess(const char* sceneName, Device
 
     m_lightingConfig[LightingConfigID_Dir].AddDirLight();
     m_lightingConfig[LightingConfigID_Pos].AddPointLight();
+
+    m_lightDataUB.Init(&m_lightData, sizeof(m_lightData));
 }
 
 void DeferredScenePostProcess::SetupGenericOutputPass(PassSetup& passSetup) const
@@ -104,7 +106,7 @@ void DeferredScenePostProcess::GatherPassSetups(const TemplateData& templateData
         sprintf_s(passName, "%s-tiles", GetName());
         PassSetup passSetup(templateData, passName);
         passSetup.ReduceSize(64);
-        passSetup.AddCPUOutput(m_tilesName.c_str(), DeviceRenderTargetFormat_ARGB_U8_Linear);
+        passSetup.AddCPUOutput(m_tilesName.c_str(), DeviceRenderTargetFormat_RG_U16_Linear);
         passSetup.SetRenderCallback(Callback_FillTiles);
         passSetups.push_back(passSetup);
     }
@@ -152,7 +154,7 @@ void DeferredScenePostProcess::GatherPassSetups(const TemplateData& templateData
 
         passSetup.SetVertShader("DeferredLightingVertex.hlsl");
         #ifdef VULKAN_CPU_WRITE_TEST
-        passSetup.SetFragShader("DeferredLightingPixel.hlsl", nullptr, "LIGHTING,DIFFUSE_LIGHTING,SPECULAR_LIGHTING,AMBIENT_LIGHTING,TILED_LIGHTING"); // cbLighting is set by default?
+        passSetup.SetFragShader("DeferredLightingPixel.hlsl", &m_lightDataUB, "LIGHTING,DIFFUSE_LIGHTING,SPECULAR_LIGHTING,AMBIENT_LIGHTING,TILED_LIGHTING"); // cbLighting is set by default?
         #else
         passSetup.SetFragShader("DeferredLightingPixel.hlsl", nullptr, "LIGHTING,DIFFUSE_LIGHTING,SPECULAR_LIGHTING,AMBIENT_LIGHTING"); // cbLighting is set by default?
         #endif
@@ -318,7 +320,10 @@ void DeferredScenePostProcess::Render(Device* device, const RenderData& renderDa
 
     case Callback_Lighting:
         CopyDeferredLightsAndSort();
+        #ifdef VULKAN_CPU_WRITE_TEST
+        #else
         RenderDeferredLights(device, renderData.m_input);
+        #endif
         break;
 
     case Callback_Transparent:
@@ -331,17 +336,36 @@ void DeferredScenePostProcess::Render(Device* device, const RenderData& renderDa
 
 void DeferredScenePostProcess::FillTiles(Device* device, Texture* tilesTexture)
 {
-#ifdef VULKAN
-    const int fillPattern = 0xffffff00; // ARGB
-#else
-    const int fillPattern = 0xff00ffff; // ABGR ?
-#endif
-
+    // R=offset into LightIndex
+    // G=number of entries
     UINT rowPitch, depthPitch;
-    int* buffer = (int*)device->Map(tilesTexture, 0, false, true, &rowPitch, &depthPitch);
-    for (int* out = buffer; out < buffer + depthPitch / 4; ++out)
-        *out = fillPattern;
+    short* buffer = (short*)device->Map(tilesTexture, 0, false, true, &rowPitch, &depthPitch);
+    for (short* out = buffer; out < buffer + depthPitch / sizeof(short);)
+    {
+        // offset: 0, num: 256
+        *out++ = 0; *out++ = 256;
+
+        // offset: 0, num: 0
+        *out++ = 0; *out++ = 0;
+    }
     device->Unmap(tilesTexture, 0);
+
+    // fill uniform buffer
+    Camera* camera = device->GetCamera();
+    ScissorRect viewportRect, scissorRect;
+    device->GetViewportRect(viewportRect);
+
+    for (size_t i = 0; i < MaxLightIndex; ++i)
+        m_lightData.m_index[i].m_value[0] = (int)i;
+
+    for (size_t i = 0; i < m_numDeferredLights; ++i)
+    {
+        const Light& srcLight = m_deferredLights[i];
+        DeviceLight& dstLight = m_lightData.m_light[i];
+
+        dstLight.Init(srcLight, device->GetCamera(), viewportRect, scissorRect);
+    }
+    m_lightDataUB.m_dirty = true;
 }
 
 void DeferredScenePostProcess::CopyDeferredLightsAndSort()

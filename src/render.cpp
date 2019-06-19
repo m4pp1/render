@@ -174,7 +174,7 @@ void SetDeferredLightsOnViewLighting(ViewLighting& viewLighting, Camera& camera,
 
 #if 1
     const size_t numDeferredLights = /*2;*/64;
-    const float ringRadius = sceneRadius * 0.16f;//20.0f;
+    const float ringRadius = sceneRadius * 0.25f;//0.16f;//20.0f;
     const float ringYFreqMul = 4.0f;
     const float ringYMagMul = ringRadius * 0.5f;//10.0f;
 
@@ -216,7 +216,7 @@ void SetDeferredLightsOnViewLighting(ViewLighting& viewLighting, Camera& camera,
 
     viewLighting.SetDeferredLights(deferredLights, numDeferredLights);
     
-    //time += dt;
+    time += dt;
 }
 
 class DummyTweakClass : public TweakClass

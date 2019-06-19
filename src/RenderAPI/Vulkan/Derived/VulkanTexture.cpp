@@ -111,6 +111,7 @@ void VulkanTexture::CreateRenderTarget(const unsigned int width, const unsigned 
     VkFormat vkFormat;
     bool isMono = IsMono(format);
 
+    // TODO: probably this should move to Vulkan class
     switch (format)
     {
     case DeviceRenderTargetFormat_BackBufferCompatible:
@@ -140,6 +141,9 @@ void VulkanTexture::CreateRenderTarget(const unsigned int width, const unsigned 
         //#else
         vkFormat = VK_FORMAT_R8_UNORM;
         //#endif
+        break;
+    case DeviceRenderTargetFormat_RG_U16_Linear:
+        vkFormat = VK_FORMAT_R16G16_UINT;
         break;
     default:
         assert(false);

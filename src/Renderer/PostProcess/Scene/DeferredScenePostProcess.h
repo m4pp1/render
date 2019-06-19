@@ -3,6 +3,7 @@
 #include "Renderer/PostProcess/Scene/BaseScenePostProcess.h"
 #include "RenderAPI/Base/State/PipelineState.h"
 #include "RenderAPI/Core/Light/LightingConfig.h"
+#include "RenderAPI/Core/Light/DeviceLight.h"
 
 class PipelineState;
 class Material;
@@ -93,4 +94,19 @@ private:
 
         num_sortID
     };
+
+    // probably a couple of structured buffers would be more flexible, but this will do for now
+    static const size_t MaxLightIndex = 256;
+    static const size_t MaxLights = 256;
+    struct Int4 // arrays get padded to int4 size anyway
+    {
+        int         m_value[4];
+    };
+    struct LightData
+    {
+        Int4        m_index[MaxLightIndex];
+        DeviceLight m_light[MaxLights];
+    };
+    LightData m_lightData;
+    PostProcess::UniformData m_lightDataUB;
 };

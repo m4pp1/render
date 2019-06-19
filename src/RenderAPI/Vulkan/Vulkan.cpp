@@ -591,6 +591,29 @@ void Vulkan::RecreateTexture(VulkanTexture* existingTexture, uint32_t newWidth, 
 }
 
 //
+//
+//
+
+size_t Vulkan::GetBytesPerPixel(VkFormat format) const
+{
+    switch (format)
+    {
+    case VK_FORMAT_R8_UNORM:
+        return 1;
+    case VK_FORMAT_R8G8B8A8_UNORM:
+    case VK_FORMAT_B8G8R8A8_UNORM:
+        return 4;
+    case VK_FORMAT_R32G32B32A32_SFLOAT:
+        return 16;
+    case VK_FORMAT_R16G16_UINT:
+        return 4;
+    default:
+        assertm(false, "unrecognised format");
+    }
+    return -1;
+}
+
+//
 // 
 //
 
