@@ -305,6 +305,9 @@ void DeferredScenePostProcess::Render(Device* device, const RenderData& renderDa
     switch (renderData.m_callbackID)
     {
     case Callback_FillTiles:
+        #ifdef VULKAN_CPU_WRITE_TEST
+        CopyDeferredLightsAndSort();
+        #endif
         FillTiles(device, renderData.m_outputs[0]);
         break;
 
@@ -324,9 +327,9 @@ void DeferredScenePostProcess::Render(Device* device, const RenderData& renderDa
         break;
 
     case Callback_Lighting:
-        CopyDeferredLightsAndSort();
         #ifdef VULKAN_CPU_WRITE_TEST
         #else
+        CopyDeferredLightsAndSort();
         RenderDeferredLights(device, renderData.m_input);
         #endif
         break;
@@ -414,7 +417,7 @@ void DeferredScenePostProcess::FillTiles(Device* device, Texture* tilesTexture)
                 {
                     const Cell& cell = m_rows[y].m_tiles[x];
 
-                    #if 1 // hopefully tolerably good at optimising out repetition
+                    #if 0 // hopefully tolerably good at optimising out repetition
 
                     // find out how many lights from the previous cell match ours
                     size_t numLastLights = currLight - lastLight;

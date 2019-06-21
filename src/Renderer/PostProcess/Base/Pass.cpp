@@ -276,6 +276,8 @@ void Pass::Render(Device* device)
             return;
     }
 
+    UpdateUniformBuffers(device); // hack to try and force an update of UB before next frame
+
     if (m_pipelineStateVariant)
         device->PushPipelineStateVariant(*m_pipelineStateVariant); // TODO: for deferred this means the whole scene render will be set deferred *including transparent*
 

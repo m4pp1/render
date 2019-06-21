@@ -330,7 +330,7 @@ void* VulkanTexture::Map(LogicalDevice* logicalDevice, CommandBuffer* commandBuf
     assertm(m_mapType == MapType_None, "texture already mapped");
     assertm(gVulkan.m_copyCommandBuffer, "map outside render not currently supported");
 
-    size_t bufferIndex = (m_images.size() == 1) ? 0 : gVulkan.m_acquiredImageIndex;
+    size_t bufferIndex = (m_stagingBuffers.size() == 1) ? 0 : gVulkan.m_acquiredImageIndex;
     Buffer& buffer = m_stagingBuffers[bufferIndex];
 
     switch (mapType)
@@ -422,7 +422,7 @@ void VulkanTexture::Unmap(LogicalDevice* logicalDevice, CommandBuffer* commandBu
     case MapType_Write:
         {
             #if 1
-            size_t bufferIndex = (m_images.size() == 1) ? 0 : gVulkan.m_acquiredImageIndex;
+            size_t bufferIndex = (m_stagingBuffers.size() == 1) ? 0 : gVulkan.m_acquiredImageIndex;
             Buffer& buffer = m_stagingBuffers[bufferIndex];
 
             buffer.Unmap(logicalDevice);
