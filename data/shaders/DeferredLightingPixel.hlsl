@@ -28,7 +28,7 @@ VK_BINDING(MaterialDescriptorSetBinding_FirstFragMaterialSlotTexture + 3, Descri
 #endif
 
 #ifdef TILED_LIGHTING
-const int MaxLightIndex = 256;
+const int MaxLightIndex = 2048;
 const int MaxLights = 256;
 VK_BINDING(MaterialDescriptorSetBinding_FirstFragMaterialUniformBuffer + MaterialUniformSlot_Effect, DescriptorSet_Material) cbuffer g_LightIndex : register(s0)
 {
@@ -137,7 +137,11 @@ PSOutput main(PSInput Input)
         uint array_index = lightIndexOffset + i;
         uint light = m_index[array_index].x;
 
+        #if 1 // light properly
         colour += ApplyPosLight(pix, m_light[light]);
+        #else // just make the tile visible
+        colour += float3(0.01f, 0.01f, 0.01f);
+        #endif
     }
 
     // gamma convert
