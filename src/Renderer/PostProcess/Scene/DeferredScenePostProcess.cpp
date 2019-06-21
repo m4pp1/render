@@ -417,7 +417,7 @@ void DeferredScenePostProcess::FillTiles(Device* device, Texture* tilesTexture)
                 {
                     const Cell& cell = m_rows[y].m_tiles[x];
 
-                    #if 0 // hopefully tolerably good at optimising out repetition
+                    #if 1 // hopefully tolerably good at optimising out repetition
 
                     // find out how many lights from the previous cell match ours
                     size_t numLastLights = currLight - lastLight;
@@ -467,9 +467,9 @@ void DeferredScenePostProcess::FillTiles(Device* device, Texture* tilesTexture)
 
                         // write data to index buffer (may overwrite old values, keeps code simpler)
                         assert(writeOffset + numLightsToWrite <= MaxLightIndex);
-                        for (size_t i = firstLightToWrite; i < numLightsToWrite; ++i)
+                        for (size_t i = 0; i < numLightsToWrite; ++i)
                         {
-                            lightData.m_index[writeOffset + i].m_value[0] = (int)cell.m_lightIndex[i];
+                            lightData.m_index[writeOffset + i].m_value[0] = (int)cell.m_lightIndex[i + firstLightToWrite];
                         }
                     }
 
