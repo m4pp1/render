@@ -161,8 +161,8 @@ ToneMap::ToneMap(Device* device)
     m_adaptedLumConstantBuffer = device->CreateConstantBuffer(ResourceName("ToneMapCalcAdaptedLumPCB"), NULL, sizeof(AdaptedLumPixelConstantBufferData), true);
 
     RebuildReduceTextures(device);
-    m_adaptedLumTarget = device->CreateRenderTarget(ResourceName("adaptedLum"), 1, 1, DeviceRenderTargetFormat_ARGB_Float);
-    m_lastLowest = device->CreateRenderTarget(ResourceName("lastLowest"), 1, 1, DeviceRenderTargetFormat_ARGB_Float);
+    m_adaptedLumTarget = device->CreateRenderTarget(ResourceName("adaptedLum"), 1, 1, 1, DeviceRenderTargetFormat_ARGB_Float);
+    m_lastLowest = device->CreateRenderTarget(ResourceName("lastLowest"), 1, 1, 1, DeviceRenderTargetFormat_ARGB_Float);
 
     for(int i = 0; i < NumStagingTextures; ++i)
         m_readableAdaptedLumTarget[i] = device->CreateStagingTextureToRead(m_adaptedLumTarget);
@@ -480,7 +480,7 @@ void ToneMap::RebuildReduceTextures(Device* device)
         w = std::max(1U, w / 2U);
         h = std::max(1U, h / 2U);
 
-        Texture* texture = device->CreateRenderTarget(ResourceName("TMReduce"), w, h, format);
+        Texture* texture = device->CreateRenderTarget(ResourceName("TMReduce"), w, h, 1, format);
         m_reduceTextures.push_back(texture);
 
         if (w == 1 && h == 1)

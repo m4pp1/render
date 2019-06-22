@@ -122,6 +122,7 @@ public:
             , m_outputLoadOp(LoadOp_DontCare)
             , m_width(templateData.m_width)
             , m_height(templateData.m_height)
+            , m_depth(1)
             , m_pipelineStateVariant(nullptr)
         {
         }
@@ -138,6 +139,7 @@ public:
         void SetIsResult()                                                      { m_isResult = true; } // a PostProcess contains a number of PassSetups, only one will be the result (ie. input of next PostProcess). must be single output
         void SetSize(unsigned int width, unsigned int height)                   { m_width = width; m_height = height; }
         void ReduceSize(int scale)                                              { m_width /= scale; m_height /= scale; }
+        void SetDepth(unsigned int depth)                                       { m_depth = depth; } // intended for CPUOutput, everything else is consistently 2D
         void SetOutputLoadOp(LoadOp outputLoadOp)                               { m_outputLoadOp = outputLoadOp; }
         void SetOneShot()                                                       { m_oneShot = true; }
         void SetPipelineStateVariant(const PipelineStateVariant& variant)       { m_pipelineStateVariant = &variant; }
@@ -181,6 +183,7 @@ public:
         LoadOp                      m_outputLoadOp;
         unsigned int                m_width;
         unsigned int                m_height;
+        unsigned int                m_depth;
         const PipelineStateVariant* m_pipelineStateVariant;
     };
 

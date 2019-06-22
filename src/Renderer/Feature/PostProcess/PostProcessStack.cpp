@@ -37,6 +37,7 @@ void PostProcessStack::AddPostProcess(Device* device, PostProcess* effect, const
         ResourceName(inputName),
         device->GetWidth(),
         device->GetHeight(),
+        1,
         effect->GetFormat());
 
     if (forcedIndex != -1)

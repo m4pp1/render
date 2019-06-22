@@ -25,6 +25,7 @@ struct Attachment
         , m_renderTargetFormat(DeviceRenderTargetFormat_BackBufferCompatible)
         , m_width(0)
         , m_height(0)
+        , m_depth(1)
         , m_stagingTexture(nullptr)
         , m_outputTexture(nullptr)
     {
@@ -41,6 +42,7 @@ struct Attachment
     // attachment data
     int                         m_width;
     int                         m_height;
+    int                         m_depth;
     Texture*                    m_stagingTexture;
     Texture*                    m_outputTexture; // vulkan Texture may contain multiple Images
 };

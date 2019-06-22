@@ -59,7 +59,7 @@ Texture* Device::CreateTexture(const TextureSetup& setup)
         break;
     }
 
-    VulkanTexture* deviceTexture = new VulkanTexture(setup.m_name, image.m_width, image.m_height, image.m_mipLevels, setup.m_isCubeMap ? Texture::CubeMap : Texture::Texture2D, textureFlags);
+    VulkanTexture* deviceTexture = new VulkanTexture(setup.m_name, image.m_width, image.m_height, 1, image.m_mipLevels, setup.m_isCubeMap ? Texture::CubeMap : Texture::Texture2D, textureFlags);
     deviceTexture->AddImage(image);
     deviceTexture->Create((int)setup.m_filenames.size(), VK_IMAGE_ASPECT_COLOR_BIT, false, false);
     return deviceTexture;
@@ -85,7 +85,7 @@ static Texture* CreateStagingTexture(Texture* otherTexture, const Texture::Type 
     std::string dstName = otherTexture->GetName();
     dstName.append("staging");
 
-    VulkanTexture* deviceTexture = new VulkanTexture(dstName, deviceOtherTexture->GetWidth(), deviceOtherTexture->GetHeight(), 1, textureType, Texture::Flag_None);
+    VulkanTexture* deviceTexture = new VulkanTexture(dstName, deviceOtherTexture->GetWidth(), deviceOtherTexture->GetHeight(), deviceOtherTexture->GetDepth(), 1, textureType, Texture::Flag_None);
     deviceTexture->SetStagingFormat(deviceOtherTexture->GetVkFormat());
 
     int layerCount = -1;
@@ -129,24 +129,24 @@ Texture* Device::CreateStagingTextureToRead(Texture* srcTexture)
 
 Texture* Device::CreateBackBufferRenderTarget(const ResourceName& debugName, const unsigned int width, const unsigned int height)
 {
-    VulkanTexture* deviceTexture = new VulkanTexture(debugName.m_text, width, height, 1, Texture::RenderTarget, Texture::Flag_None);
+    VulkanTexture* deviceTexture = new VulkanTexture(debugName.m_text, width, height, 1, 1, Texture::RenderTarget, Texture::Flag_None);
     deviceTexture->CreateBackBufferRenderTarget(gVulkan.m_swapChain);
     return deviceTexture;
 }
 
-Texture* Device::CreateRenderTarget(const ResourceName& debugName, const unsigned int width, const unsigned int height, DeviceRenderTargetFormat format)
+Texture* Device::CreateRenderTarget(const ResourceName& debugName, const unsigned int width, const unsigned int height, const unsigned int depth, DeviceRenderTargetFormat format)
 {
     UINT textureFlags = 0;
     if (VulkanTexture::NeedsSwizzle(format))
         textureFlags |= Texture::Flag_HasSwizzle;
-    VulkanTexture* deviceTexture = new VulkanTexture(debugName.m_text, width, height, 1, Texture::RenderTarget, textureFlags);
-    deviceTexture->CreateRenderTarget(width, height, format);
+    VulkanTexture* deviceTexture = new VulkanTexture(debugName.m_text, width, height, depth, 1, Texture::RenderTarget, textureFlags);
+    deviceTexture->CreateRenderTarget(width, height, depth, format);
     return deviceTexture;
 }
 
 Texture* Device::CreateDepthBuffer(const ResourceName& debugName, const unsigned int width, const unsigned int height)
 {
-    VulkanTexture* deviceTexture = new VulkanTexture(debugName.m_text, width, height, 1, Texture::DepthBuffer, Texture::Flag_None);
+    VulkanTexture* deviceTexture = new VulkanTexture(debugName.m_text, width, height, 1, 1, Texture::DepthBuffer, Texture::Flag_None);
     deviceTexture->CreateDepthBuffer(width, height);
     return deviceTexture;
 }

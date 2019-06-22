@@ -19,7 +19,7 @@ struct Image
 
     VkImage         m_vkImage;
     VkDeviceMemory  m_vkMemory;
-    int             m_width, m_height;
+    int             m_width, m_height, m_depth;
     uint32_t        m_layers;
     uint32_t        m_mipLevels;
     VkFormat        m_format;
@@ -30,6 +30,6 @@ struct Image
     static const VkFormat sDepthFormat = VK_FORMAT_D24_UNORM_S8_UINT;
 
 //private:
-    void Init(LogicalDevice* logicalDevice, uint32_t width, uint32_t height, uint32_t arrayLayers, uint32_t mipLevels, VkFormat format, VkImageTiling tiling, VkImageCreateFlags flags, VkImageUsageFlagBits usage);
+    void Init(LogicalDevice* logicalDevice, uint32_t width, uint32_t height, uint32_t depth, uint32_t arrayLayers, uint32_t mipLevels, VkFormat format, VkImageTiling tiling, VkImageCreateFlags flags, VkImageUsageFlagBits usage);
     void GenerateMipMaps(Queue* queue, CommandBuffer* commandBuffer, const ImageArrayLoader& arrayLoader);
 };

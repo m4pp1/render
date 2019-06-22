@@ -20,8 +20,8 @@ bool VulkanTexture::IsMono(DeviceRenderTargetFormat format)
     return false;
 }
 
-VulkanTexture::VulkanTexture(const std::string& name, UINT width, UINT height, UINT mipLevels, Type type, UINT flags)
-    : Texture(name, width, height, mipLevels, type, flags)
+VulkanTexture::VulkanTexture(const std::string& name, UINT width, UINT height, UINT depth, UINT mipLevels, Type type, UINT flags)
+    : Texture(name, width, height, depth, mipLevels, type, flags)
     , m_renderTargetFormat(num_DeviceRenderTargetFormat)
     , m_targetsSwapChain(false)
     , m_mapType(MapType_None)
@@ -50,10 +50,18 @@ void VulkanTexture::Create(int layerCount, VkImageAspectFlags aspectMask, bool i
         case Texture::Texture2D:
         case Texture::DepthBuffer:
         case Texture::RenderTarget:
-            if (layerCount > 1)
-                vkImageViewType = VK_IMAGE_VIEW_TYPE_2D_ARRAY;
+            if (GetDepth() > 1)
+            {
+                assert(layerCount == 1);
+                vkImageViewType = VK_IMAGE_VIEW_TYPE_3D;
+            }
             else
-                vkImageViewType = VK_IMAGE_VIEW_TYPE_2D;
+            {
+                if (layerCount > 1)
+                    vkImageViewType = VK_IMAGE_VIEW_TYPE_2D_ARRAY;
+                else
+                    vkImageViewType = VK_IMAGE_VIEW_TYPE_2D;
+            }
             break;
         case Texture::CubeMap:
             vkImageViewType = VK_IMAGE_VIEW_TYPE_CUBE;
@@ -103,7 +111,7 @@ void VulkanTexture::Create(int layerCount, VkImageAspectFlags aspectMask, bool i
     UpdateName();
 }
 
-void VulkanTexture::CreateRenderTarget(const unsigned int width, const unsigned int height, DeviceRenderTargetFormat format)
+void VulkanTexture::CreateRenderTarget(const unsigned int width, const unsigned int height, const unsigned int depth, DeviceRenderTargetFormat format)
 {
     assert(GetType() == Texture::RenderTarget);
     assert(!m_images.size());
@@ -160,7 +168,8 @@ void VulkanTexture::CreateRenderTarget(const unsigned int width, const unsigned 
             Image image;
             image.Init(
                 &gVulkan.m_logicalDevice,
-                width, height, 1,
+                width, height, depth,
+                1,
                 1,
                 vkFormat,
                 VK_IMAGE_TILING_OPTIMAL,

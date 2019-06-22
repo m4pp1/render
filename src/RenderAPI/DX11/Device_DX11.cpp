@@ -753,7 +753,7 @@ Texture* Device::CreateBackBufferRenderTarget(const ResourceName& debugName, con
     return m_backBuffer; // ok?
 }
 
-Texture* Device::CreateRenderTarget(const ResourceName& debugName, const unsigned int width, const unsigned int height, DeviceRenderTargetFormat format)
+Texture* Device::CreateRenderTarget(const ResourceName& debugName, const unsigned int width, const unsigned int height, const unsigned int depth, DeviceRenderTargetFormat format)
 {
     DXGI_FORMAT dxFormat;
     bool applySRGB = true;

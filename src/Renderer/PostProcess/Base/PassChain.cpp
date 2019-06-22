@@ -109,10 +109,11 @@ Pass* PassChain::Attach_AddPassSetup(const PostProcess::PassSetup& passSetup, Pa
         bool isFirstReference = false;
         if (!attachment)
         {
-            attachment = new Attachment(outputName);
+            attachment = new Attachment(outputName); // TODO: should pass below to ctor
             attachment->m_renderTargetFormat = outputRef.m_format;
             attachment->m_width = passSetup.m_width;
             attachment->m_height = passSetup.m_height;
+            attachment->m_depth = passSetup.m_depth;
             attachment->m_type = outputRef.m_type;
 
             m_attachments.push_back(attachment);
@@ -314,6 +315,8 @@ void PassChain::Attach_CreateRenderTargets(Device* device)
 {
     for (Attachment* attachment : m_attachments)
     {
+        assert(attachment->m_type == PostProcess::OutputType::CPU || attachment->m_depth == 1);
+
         switch (attachment->m_type)
         {
         case PostProcess::OutputType::Present:
@@ -335,6 +338,7 @@ void PassChain::Attach_CreateRenderTargets(Device* device)
                 attachment->m_name,
                 attachment->m_width,
                 attachment->m_height,
+                attachment->m_depth,
                 attachment->m_renderTargetFormat);
             attachment->m_stagingTexture = device->CreateStagingTextureToWrite(attachment->m_outputTexture);
             break;
@@ -344,6 +348,7 @@ void PassChain::Attach_CreateRenderTargets(Device* device)
                 attachment->m_name,
                 attachment->m_width,
                 attachment->m_height,
+                1,
                 attachment->m_renderTargetFormat);
             break;
         }

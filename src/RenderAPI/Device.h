@@ -151,7 +151,7 @@ public:
     Texture* CreateTexture(const TextureSetup& setup); // favour using TextureManager::Load()
     TextureSampler* CreateTextureSampler(const TextureSamplerSetup& samplerSetup, const size_t mipLevels);
     Texture* CreateBackBufferRenderTarget(const ResourceName& debugName, const unsigned int width, const unsigned int height); // there shall be only one
-    Texture* CreateRenderTarget(const ResourceName& debugName, const unsigned int width, const unsigned int height, DeviceRenderTargetFormat format);
+    Texture* CreateRenderTarget(const ResourceName& debugName, const unsigned int width, const unsigned int height, const unsigned int depth, DeviceRenderTargetFormat format);
     Texture* CreateDepthBuffer(const ResourceName& debugName, const unsigned int width, const unsigned int height);
     Material* CreateMaterial(MaterialSetup& setup); // non-const because we send a callback to setup.TextureLoaded()
 

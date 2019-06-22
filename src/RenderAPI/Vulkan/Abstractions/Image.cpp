@@ -74,6 +74,7 @@ void Image::InitFromFile(LogicalDevice* logicalDevice, CommandBuffer* commandBuf
         logicalDevice, 
         imageResult.width, 
         imageResult.height, 
+        1,
         (uint32_t)filenames.size(),
         mipLevels,
         vkFormat,
@@ -140,19 +141,19 @@ void Image::InitFromFile(LogicalDevice* logicalDevice, CommandBuffer* commandBuf
 
 void Image::InitDepthBuffer(LogicalDevice* logicalDevice, uint32_t width, uint32_t height, VkImageUsageFlagBits usage)
 {
-    Init(logicalDevice, width, height, 1, 1, sDepthFormat, VK_IMAGE_TILING_OPTIMAL, 0, usage);
+    Init(logicalDevice, width, height, 1, 1, 1, sDepthFormat, VK_IMAGE_TILING_OPTIMAL, 0, usage);
 }
 
-void Image::Init(LogicalDevice* logicalDevice, uint32_t width, uint32_t height, uint32_t arrayLayers, uint32_t mipLevels, VkFormat format, VkImageTiling tiling, VkImageCreateFlags flags, VkImageUsageFlagBits usage)
+void Image::Init(LogicalDevice* logicalDevice, uint32_t width, uint32_t height, uint32_t depth, uint32_t arrayLayers, uint32_t mipLevels, VkFormat format, VkImageTiling tiling, VkImageCreateFlags flags, VkImageUsageFlagBits usage)
 {
     VkDevice vkLogicalDevice = logicalDevice->GetDevice();
 
     VkImageCreateInfo imageInfo = {};
     imageInfo.sType = VK_STRUCTURE_TYPE_IMAGE_CREATE_INFO;
-    imageInfo.imageType = VK_IMAGE_TYPE_2D;
-    imageInfo.extent.width = static_cast<uint32_t>(width);
-    imageInfo.extent.height = static_cast<uint32_t>(height);
-    imageInfo.extent.depth = 1;
+    imageInfo.imageType = (depth > 1) ? VK_IMAGE_TYPE_3D : VK_IMAGE_TYPE_2D;
+    imageInfo.extent.width = width;
+    imageInfo.extent.height = height;
+    imageInfo.extent.depth = depth;
     imageInfo.mipLevels = mipLevels;
     imageInfo.arrayLayers = arrayLayers;
 
@@ -186,6 +187,7 @@ void Image::Init(LogicalDevice* logicalDevice, uint32_t width, uint32_t height, 
     // set members
     m_width = width;
     m_height = height;
+    m_depth = depth;
     m_layers = arrayLayers;
     m_mipLevels = mipLevels;
     m_format = format;
@@ -219,7 +221,7 @@ void Image::PopulateBufferImageCopy(VkBufferImageCopy& region) const
     {
         static_cast<uint32_t>(m_width),
         static_cast<uint32_t>(m_height),
-        1
+        static_cast<uint32_t>(m_depth)
     };
 }
 

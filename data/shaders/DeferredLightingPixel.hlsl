@@ -18,7 +18,7 @@ VK_BINDING(MaterialDescriptorSetBinding_FirstFragMaterialSlotTexture + 2, Descri
 VK_BINDING(MaterialDescriptorSetBinding_FirstFragMaterialSlotTexture + 2, DescriptorSet_Material) SamplerState g_normalSampler : register(s2);
 
 #ifdef TILED_LIGHTING
-VK_BINDING(MaterialDescriptorSetBinding_FirstFragMaterialSlotTexture + 3, DescriptorSet_Material) Texture2D<uint2>    g_tileTexture       : register(t3);
+VK_BINDING(MaterialDescriptorSetBinding_FirstFragMaterialSlotTexture + 3, DescriptorSet_Material) Texture3D<uint2>    g_tileTexture       : register(t3);
 
 VK_BINDING(MaterialDescriptorSetBinding_FirstFragMaterialSlotTexture + 4, DescriptorSet_Material) Texture2D    g_depthTexture : register(t4);
 VK_BINDING(MaterialDescriptorSetBinding_FirstFragMaterialSlotTexture + 4, DescriptorSet_Material) SamplerState g_depthSampler : register(s4);
@@ -32,6 +32,9 @@ const int MaxLightIndex = 2048;
 const int MaxLights = 256;
 VK_BINDING(MaterialDescriptorSetBinding_FirstFragMaterialUniformBuffer + MaterialUniformSlot_Effect, DescriptorSet_Material) cbuffer g_LightIndex : register(s0)
 {
+    //float       m_zScale, m_zBias, m_pad1, m_pad2;
+    float       m_zNear, m_zFar, m_pad1, m_pad2;
+
     int4        m_index[MaxLightIndex];
     LightData   m_light[MaxLights];
 }
@@ -122,11 +125,19 @@ PSOutput main(PSInput Input)
     // read light index,count from tile data
     int tileW;
     int tileH;
-    g_tileTexture.GetDimensions(tileW, tileH);
+    int tileD;
+    g_tileTexture.GetDimensions(tileW, tileH, tileD);
 
     int u = Input.vUV.x * tileW;
     int v = Input.vUV.y * tileH;
-    uint2 data = g_tileTexture.Load(int3(u, v, 0));
+#if 0
+    uint zTile = uint(max(log2(linearDepth) * m_zScale + m_zBias, 0.0));
+#else
+    float z = (linearDepth - m_zNear) / (m_zFar - m_zNear);
+    uint zTile = z * tileD;
+#endif
+
+    uint2 data = g_tileTexture.Load(int4(u, v, zTile, 0));
 
     uint lightIndexOffset = data.r;
     uint lightIndexCount  = data.g;
@@ -146,6 +157,9 @@ PSOutput main(PSInput Input)
 
     // gamma convert
     colour = LinearToGamma(colour);
+
+    //colour = float3(zTile, 0, 0);
+    //colour = float3(data.x, data.y, 0);
 
 #endif
 

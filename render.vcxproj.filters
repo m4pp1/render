@@ -1439,6 +1439,9 @@
     <ClInclude Include="src\RenderAPI\Vulkan\Util\VulkanOptionalUpdatePerFrameBuffer.h">
       <Filter>src\RenderAPI\Vulkan\Util</Filter>
     </ClInclude>
+    <ClInclude Include="src\RenderAPI\Core\Light\SphereClipping.h">
+      <Filter>src\RenderAPI\Core\Light</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <None Include="src\contrib\assimp\include\color4.inl">

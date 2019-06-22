@@ -9,7 +9,7 @@
 #include "RenderAPI/Base/Material/Material.h"
 #include "RenderAPI/Core/Manager/MaterialManager.h"
 #include "RenderAPI/Core/Manager/TextureManager.h"
-#include "RenderAPI/Core/Camera/Camera.h"
+#include "RenderAPI/Core/Light/SphereClipping.h"
 #include "RenderAPI/DeviceOptions.h"
 #include "RenderAPI/Device.h"
 #include "Renderer/Mesh/UnitSphere.h"
@@ -111,6 +111,7 @@ void DeferredScenePostProcess::GatherPassSetups(const TemplateData& templateData
         sprintf_s(passName, "%s-tiles", GetName());
         PassSetup passSetup(templateData, passName);
         passSetup.SetSize(m_tilesX, m_tilesY);
+        passSetup.SetDepth(m_tilesZ);
         passSetup.AddCPUOutput(m_tilesName.c_str(), DeviceRenderTargetFormat_RG_U16_Linear);
         passSetup.SetRenderCallback(Callback_FillTiles);
         passSetups.push_back(passSetup);
@@ -384,11 +385,9 @@ void DeferredScenePostProcess::FillTiles(Device* device, Texture* tilesTexture)
         std::vector<Cell> m_tiles;
     };
 
-    struct Grid
+    struct Slice
     {
-        Grid(const int tilesX, const int tilesY)
-            : m_numCols(tilesX)
-            , m_numRows(tilesY)
+        void Init(const int tilesX, const int tilesY)
         {
             m_rows.resize(tilesY);
 
@@ -396,13 +395,35 @@ void DeferredScenePostProcess::FillTiles(Device* device, Texture* tilesTexture)
                 row.Init(tilesX);
         }
 
-        void AddLight(const size_t lightIndex, const int minX, const int maxX, const int minY, const int maxY)
+        std::vector<Row> m_rows;
+    };
+
+    struct Grid
+    {
+        Grid(const int tilesX, const int tilesY, const int tilesZ)
+            : m_numCols(tilesX)
+            , m_numRows(tilesY)
+            , m_numSlice(tilesZ)
         {
-            for (int y = minY; y <= maxY; ++y)
+            m_slice.resize(tilesZ);
+
+            for (Slice& slice : m_slice)
+                slice.Init(tilesX, tilesY);
+        }
+
+        void AddLight(const size_t lightIndex, const Light& srcLight, const Camera* camera)
+        {
+            TileLightBounds lightBounds;
+            CalculateTileLightBounds(m_numCols, m_numRows, m_numSlice, camera, srcLight, lightBounds);
+
+            for (int z = lightBounds.minz; z <= lightBounds.maxz; ++z)
             {
-                for (int x = minX; x <= maxX; ++x)
+                for (int y = lightBounds.miny; y <= lightBounds.maxy; ++y)
                 {
-                    m_rows[y].m_tiles[x].Add(lightIndex);
+                    for (int x = lightBounds.minx; x <= lightBounds.maxx; ++x)
+                    {
+                        m_slice[z].m_rows[y].m_tiles[x].Add(lightIndex);
+                    }
                 }
             }
         }
@@ -411,124 +432,111 @@ void DeferredScenePostProcess::FillTiles(Device* device, Texture* tilesTexture)
         {
             size_t currLight = 0, lastLight = 0;
 
-            for (int y = 0; y < m_numRows; ++y)
+            for (int z = 0; z < m_numSlice; ++z)
             {
-                for (int x = 0; x < m_numCols; ++x)
+                for (int y = 0; y < m_numRows; ++y)
                 {
-                    const Cell& cell = m_rows[y].m_tiles[x];
-
-                    #if 1 // hopefully tolerably good at optimising out repetition
-
-                    // find out how many lights from the previous cell match ours
-                    size_t numLastLights = currLight - lastLight;
-                    size_t numMatched = 0;
-                    for (int i = 0; i < std::min(currLight - lastLight, cell.Num()); ++i)
-                        if (lightData.m_index[lastLight + i].m_value[0] == cell.m_lightIndex[i])
-                            numMatched++;
-                        else
-                            break;
-
-                    size_t firstLightToWrite;
-                    size_t numLightsToWrite = 0;
-
-                    // if we matched all the lights in the current cell, we have nothing to write
-                    if (numMatched == cell.Num())
+                    for (int x = 0; x < m_numCols; ++x)
                     {
-                        *tilePointers++ = (unsigned short)lastLight;
-                        *tilePointers++ = (unsigned short)cell.Num();
-                    }
-                    else
-                    {
-                        size_t writeOffset = currLight;
+                        const Cell& cell = m_slice[z].m_rows[y].m_tiles[x];
 
-                        // if we matched all of the lights from the last cell (but potentially we have more lights to write)
-                        if (numMatched == numLastLights)
+                        #if 1 // hopefully tolerably good at optimising out repetition
+
+                        // find out how many lights from the previous cell match ours
+                        size_t numLastLights = currLight - lastLight;
+                        size_t numMatched = 0;
+                        for (int i = 0; i < std::min(currLight - lastLight, cell.Num()); ++i)
+                            if (lightData.m_index[lastLight + i].m_value[0] == cell.m_lightIndex[i])
+                                numMatched++;
+                            else
+                                break;
+
+                        size_t firstLightToWrite;
+                        size_t numLightsToWrite = 0;
+
+                        // if we matched all the lights in the current cell, we have nothing to write
+                        if (numMatched == cell.Num())
                         {
-                            firstLightToWrite = numMatched;
-                            numLightsToWrite = cell.Num() - numMatched;
-
                             *tilePointers++ = (unsigned short)lastLight;
                             *tilePointers++ = (unsigned short)cell.Num();
-
-                            currLight += numLightsToWrite;
                         }
-                        // else, write all the lights
                         else
                         {
-                            firstLightToWrite = 0;
-                            numLightsToWrite = cell.Num();
+                            size_t writeOffset = currLight;
 
-                            *tilePointers++ = (unsigned short)currLight;
-                            *tilePointers++ = (unsigned short)cell.Num();
+                            // if we matched all of the lights from the last cell (but potentially we have more lights to write)
+                            if (numMatched == numLastLights)
+                            {
+                                firstLightToWrite = numMatched;
+                                numLightsToWrite = cell.Num() - numMatched;
 
-                            lastLight = currLight;
-                            currLight = lastLight + numLightsToWrite;
+                                *tilePointers++ = (unsigned short)lastLight;
+                                *tilePointers++ = (unsigned short)cell.Num();
+
+                                currLight += numLightsToWrite;
+                            }
+                            // else, write all the lights
+                            else
+                            {
+                                firstLightToWrite = 0;
+                                numLightsToWrite = cell.Num();
+
+                                *tilePointers++ = (unsigned short)currLight;
+                                *tilePointers++ = (unsigned short)cell.Num();
+
+                                lastLight = currLight;
+                                currLight = lastLight + numLightsToWrite;
+                            }
+
+                            // write data to index buffer (may overwrite old values, keeps code simpler)
+                            assert(writeOffset + numLightsToWrite <= MaxLightIndex);
+                            for (size_t i = 0; i < numLightsToWrite; ++i)
+                            {
+                                lightData.m_index[writeOffset + i].m_value[0] = (int)cell.m_lightIndex[i + firstLightToWrite];
+                            }
                         }
 
-                        // write data to index buffer (may overwrite old values, keeps code simpler)
-                        assert(writeOffset + numLightsToWrite <= MaxLightIndex);
-                        for (size_t i = 0; i < numLightsToWrite; ++i)
-                        {
-                            lightData.m_index[writeOffset + i].m_value[0] = (int)cell.m_lightIndex[i + firstLightToWrite];
-                        }
+                        #else // write out all the indices all the time
+
+                        *tilePointers++ = (unsigned short)currLight;
+                        *tilePointers++ = (unsigned short)cell.Num();
+
+                        assert(currLight + cell.Num() <= MaxLightIndex);
+                        for (int i = 0; i < cell.Num(); ++i)
+                            lightData.m_index[currLight + i].m_value[0] = (int)cell.m_lightIndex[i];
+
+                        currLight += cell.Num();
+
+                        #endif
                     }
-
-                    #else // write out all the indices all the time
-
-                    *tilePointers++ = (unsigned short)currLight;
-                    *tilePointers++ = (unsigned short)cell.Num();
-
-                    assert(currLight + cell.Num() <= MaxLightIndex);
-                    for (int i = 0; i < cell.Num(); ++i)
-                        lightData.m_index[currLight + i].m_value[0] = (int)cell.m_lightIndex[i];
-
-                    currLight += cell.Num();
-
-                    #endif
-                }
+                    }
             }
         }
 
-        std::vector<Row> m_rows;
-        int m_numCols, m_numRows;
+        std::vector<Slice> m_slice;
+        int m_numCols, m_numRows, m_numSlice;
     };
 
-    Grid grid(m_tilesX, m_tilesY); // this could easily persist and have it's counts reset
+    Grid grid(m_tilesX, m_tilesY, m_tilesZ); // this could easily persist and have it's counts reset
     for (size_t i = 0; i < m_numDeferredLights; ++i)
     {
         const Light& srcLight = m_deferredLights[i];
         DeviceLight& dstLight = m_lightData.m_light[i];
 
+        grid.AddLight(i, srcLight, camera);
+
         // setup target light and calculate screen-space scissor rect
         dstLight.Init(srcLight, device->GetCamera(), viewportRect, scissorRect);
-
-        // convert from screen space to tile space
-        float x[2], y[2];
-        x[0] = (float)scissorRect.left;
-        x[1] = (float)scissorRect.right;
-
-        y[0] = (float)scissorRect.top;
-        y[1] = (float)scissorRect.bottom;
-
-        x[0] = ((x[0] / (float)device->GetWidth()) * (float)m_tilesX);
-        x[1] = ((x[1] / (float)device->GetWidth()) * (float)m_tilesX) + 0.999f;
-
-        y[0] = ((y[0] / (float)device->GetHeight()) * (float)m_tilesY);
-        y[1] = ((y[1] / (float)device->GetHeight()) * (float)m_tilesY) + 0.999f;
-
-        x[0] = std::max(x[0], 0.0f);
-        y[0] = std::max(y[0], 0.0f);
-
-        x[1] = std::min(x[1], (float)m_tilesX - 1.0f);
-        y[1] = std::min(y[1], (float)m_tilesY - 1.0f);
-
-        scissorRect.left   = (int)x[0];
-        scissorRect.top    = (int)y[0];
-        scissorRect.right  = (int)x[1];
-        scissorRect.bottom = (int)y[1];
-
-        grid.AddLight(i, scissorRect.left, scissorRect.right, scissorRect.top, scissorRect.bottom);
     }
+
+    // https://github.com/Angelo1211/HybridRenderingEngine/blob/6ba388aed114882d6329a34ab6859119d304294f/src/renderManager.cpp
+    // "Basically reduced a log function into a simple multiplication an addition by pre-calculating these"
+    float zFar = camera->GetZFar();
+    float zNear = camera->GetZNear();
+    //m_lightData.m_zScale =  (float)m_tilesZ / std::log2f(zFar / zNear);
+    //m_lightData.m_zBias = -((float)m_tilesZ * std::log2f(zNear) / std::log2f(zFar / zNear));
+    m_lightData.m_zNear = zNear;
+    m_lightData.m_zFar = zFar;
 
     UINT rowPitch, depthPitch;
     unsigned short* buffer = (unsigned short*)device->Map(tilesTexture, 0, false, true, &rowPitch, &depthPitch);

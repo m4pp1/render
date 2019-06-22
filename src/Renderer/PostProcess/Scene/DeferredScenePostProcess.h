@@ -97,6 +97,7 @@ private:
 
     // tiled lighting
     unsigned int m_tilesX, m_tilesY;
+    const unsigned int m_tilesZ = 16;
 
     // probably a couple of structured buffers would be more flexible, but this will do for now
     static const size_t MaxLightIndex = 2048;
@@ -107,6 +108,9 @@ private:
     };
     struct LightData
     {
+        float       m_zNear, m_zFar;//float       m_zScale, m_zBias;
+        float       m_pad1, m_pad2;
+
         Int4        m_index[MaxLightIndex];
         DeviceLight m_light[MaxLights];
     };
