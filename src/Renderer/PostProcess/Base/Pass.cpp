@@ -259,8 +259,11 @@ void Pass::ClearUniformBufferDirtyFlags()
 
 void Pass::Begin(Device* device)
 {
-    assert(m_renderPass);
-    device->BeginPass(m_renderPass);
+    if (m_flags & Flag_UseRenderPass)
+    {
+        assert(m_renderPass);
+        device->BeginPass(m_renderPass);
+    }
 }
 
 void Pass::Render(Device* device)
@@ -334,7 +337,8 @@ void Pass::Render(Device* device)
 
 void Pass::End(Device* device)
 {
-    device->EndPass(m_renderPass);
+    if (m_flags & Flag_UseRenderPass)
+        device->EndPass(m_renderPass);
 
     // manually trasition Attachments which we couldn't layout transition during the RenderPass
     // because we couldn't use them as input attachments due to size differences

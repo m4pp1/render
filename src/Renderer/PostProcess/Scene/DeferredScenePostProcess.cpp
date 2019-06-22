@@ -7,6 +7,7 @@
 #include "RenderAPI/Base/Shader/ShaderCodeSetup.h"
 #include "RenderAPI/Base/Shader/ShaderCode.h" // aside: are VertexShader and PixelShader now obsolete?
 #include "RenderAPI/Base/Material/Material.h"
+#include "RenderAPI/Base/Texture/Texture.h"
 #include "RenderAPI/Core/Manager/MaterialManager.h"
 #include "RenderAPI/Core/Manager/TextureManager.h"
 #include "RenderAPI/Core/Light/SphereClipping.h"
@@ -428,7 +429,7 @@ void DeferredScenePostProcess::FillTiles(Device* device, Texture* tilesTexture)
             }
         }
 
-        void FillBuffers(unsigned short* tilePointers, LightData& lightData)
+        void FillBuffers(unsigned short* tilePointers, LightData& lightData, const size_t rowSkip)
         {
             size_t currLight = 0, lastLight = 0;
 
@@ -509,7 +510,9 @@ void DeferredScenePostProcess::FillTiles(Device* device, Texture* tilesTexture)
 
                         #endif
                     }
-                    }
+
+                    tilePointers += rowSkip;
+                }
             }
         }
 
@@ -538,9 +541,11 @@ void DeferredScenePostProcess::FillTiles(Device* device, Texture* tilesTexture)
     m_lightData.m_zNear = zNear;
     m_lightData.m_zFar = zFar;
 
+    UINT expectedRowPitch = tilesTexture->GetWidth() * sizeof(unsigned short) * 2;
     UINT rowPitch, depthPitch;
     unsigned short* buffer = (unsigned short*)device->Map(tilesTexture, 0, false, true, &rowPitch, &depthPitch);
-    grid.FillBuffers(buffer, m_lightData);
+    UINT rowSkip = (rowPitch - expectedRowPitch) / sizeof(unsigned short);
+    grid.FillBuffers(buffer, m_lightData, rowSkip);
     device->Unmap(tilesTexture, 0);
 
     m_lightDataUB.m_dirty = true;

@@ -75,6 +75,7 @@ struct Pass
     static const int Flag_IsResult          = 0x02;
     static const int Flag_IsCallbackPass    = 0x04; // atm: as main pass, but will ultimately mean, needs Render() callback probably has CBs
     static const int Flag_OneShot           = 0x08;
+    static const int Flag_UseRenderPass     = 0x10;
 
     Pass(const PostProcess::PassSetup& passSetup);
 

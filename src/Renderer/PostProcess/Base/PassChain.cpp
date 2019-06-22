@@ -144,6 +144,13 @@ Pass* PassChain::Attach_AddPassSetup(const PostProcess::PassSetup& passSetup, Pa
             assert(!depthStencil);
             depthStencil = &pass->m_outputs.back();
         }
+
+#ifdef VULKAN
+        pass->m_flags |= Pass::Flag_UseRenderPass; // TODO: fixme, hack until i fix transition problems
+#else
+        if (attachment->m_type != PostProcess::CPU)
+            pass->m_flags |= Pass::Flag_UseRenderPass;
+#endif
     }
 
     for (const PostProcess::PassSetup::InputRef& inputRef : passSetup.m_inputs)

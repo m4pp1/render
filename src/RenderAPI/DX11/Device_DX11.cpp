@@ -437,7 +437,7 @@ void Device::CreateBackBuffer()
     backBuffer->GetDesc(&desc);
 
     // use the back buffer address to create the render target
-    m_backBuffer = (DX11RenderTargetTexture*)InternalCreateRenderTarget(ResourceName("BackBuffer"), desc.Width, desc.Height, desc.Format, backBuffer, true);
+    m_backBuffer = (DX11RenderTargetTexture*)InternalCreateRenderTarget(ResourceName("BackBuffer"), desc.Width, desc.Height, 1, desc.Format, backBuffer, true);
 }
 
 void Device::SetRenderTargets(Texture** renderTargets, unsigned int numRenderTargets, Texture* depthStencil, const bool readOnlyDepthStencil)
@@ -590,7 +590,7 @@ void Device::CreateDefaultBlendState()
 
 void Device::CreateNullTextureAndSampler()
 {
-    m_nullTexture = CreateRenderTarget(ResourceName("NullTexture"), 1, 1, DeviceRenderTargetFormat_ARGB_U8);
+    m_nullTexture = CreateRenderTarget(ResourceName("NullTexture"), 1, 1, 1, DeviceRenderTargetFormat_ARGB_U8);
     
     TextureSamplerSetup tsSetup;
     m_nullSampler = CreateTextureSampler(tsSetup, 1); // TODO: CreateTextureSampler should probably take a ResourceName (also we should probably expose a default interpolating sampler)
@@ -744,7 +744,7 @@ Texture* Device::CreateTexture(const TextureSetup& setup)
     if (imageResult.IsSNORM())
         textureFlags |= Texture::Flag_SNORM; 
 
-    DX11Texture* deviceTexture = DX11Texture::Create(m_device, setup.m_name, dxTexture, dxView, desc.Width, desc.Height, desc.MipLevels, Texture::CubeMap, textureFlags);
+    DX11Texture* deviceTexture = DX11Texture::Create(m_device, setup.m_name, dxTexture, dxView, desc.Width, desc.Height, 1, desc.MipLevels, Texture::CubeMap, textureFlags);
     return deviceTexture;
 }
 
@@ -796,6 +796,11 @@ Texture* Device::CreateRenderTarget(const ResourceName& debugName, const unsigne
         applySRGB = false; // there is no non-linear (SRGB) version
         break;
 
+    case DeviceRenderTargetFormat_RG_U16_Linear:
+        dxFormat = DXGI_FORMAT_R16G16_UINT; // should be UINT or UNORM?
+        applySRGB = false; // there is no non-linear (SRGB) version
+        break;
+
     default:
         assert(0);
         break;
@@ -804,40 +809,66 @@ Texture* Device::CreateRenderTarget(const ResourceName& debugName, const unsigne
     if (applySRGB)
         dxFormat = SRGBiseFormat(dxFormat);
 
-    return InternalCreateRenderTarget(debugName, width, height, dxFormat);
+    return InternalCreateRenderTarget(debugName, width, height, depth, dxFormat);
 }
 
-Texture* Device::InternalCreateRenderTarget(const ResourceName& debugName, const unsigned int width, const unsigned int height, DXGI_FORMAT format, ID3D11Texture2D* existingTexture, bool existingIsBackBuffer)
+Texture* Device::InternalCreateRenderTarget(const ResourceName& debugName, const unsigned int width, const unsigned int height, const unsigned int depth, DXGI_FORMAT format, ID3D11Texture2D* existingTexture, bool existingIsBackBuffer)
 {
     // Texture
-    ID3D11Texture2D* dxDstTexture = existingTexture;
+    ID3D11Resource* dxDstTexture = existingTexture;
     HRESULT hr;
     UINT mipLevels = 1;
 
-    if (existingTexture)
-    {
-        D3D11_TEXTURE2D_DESC desc;
-        dxDstTexture->GetDesc(&desc);
+    D3D11_USAGE usage = D3D11_USAGE_DEFAULT;
+    UINT bindFlags = D3D11_BIND_RENDER_TARGET | D3D11_BIND_SHADER_RESOURCE;
+    UINT cpuAccessFlags = 0;
+    UINT miscFlags = 0;
 
-        mipLevels = desc.MipLevels;
+    if (depth > 1)
+    {
+        assert(!existingTexture);
+
+        D3D11_TEXTURE3D_DESC desc;
+        desc.Width = width;
+        desc.Height = height;
+        desc.Depth = depth;
+        desc.MipLevels = mipLevels;
+        desc.Format = format;
+        desc.Usage = usage;
+        desc.BindFlags = bindFlags;
+        desc.CPUAccessFlags = cpuAccessFlags;
+        desc.MiscFlags = miscFlags;
+
+        hr = m_device->CreateTexture3D(&desc, NULL, (ID3D11Texture3D**)&dxDstTexture);
+        assert(SUCCEEDED(hr));
     }
     else
     {
-        D3D11_TEXTURE2D_DESC desc;
-        desc.Width = width;
-        desc.Height = height;
-        desc.MipLevels = mipLevels;
-        desc.ArraySize = 1;
-        desc.Format = format;
-        desc.SampleDesc.Count = 1;
-        desc.SampleDesc.Quality = 0;
-        desc.Usage = D3D11_USAGE_DEFAULT;
-        desc.BindFlags = D3D11_BIND_RENDER_TARGET | D3D11_BIND_SHADER_RESOURCE;
-        desc.CPUAccessFlags = 0;
-        desc.MiscFlags = 0;
+        if (existingTexture)
+        {
+            D3D11_TEXTURE2D_DESC desc;
+            existingTexture->GetDesc(&desc);
 
-        hr = m_device->CreateTexture2D(&desc, NULL, &dxDstTexture);
-        assert(SUCCEEDED(hr));
+            mipLevels = desc.MipLevels;
+        }
+        else
+        {
+            D3D11_TEXTURE2D_DESC desc;
+            desc.Width = width;
+            desc.Height = height;
+            desc.MipLevels = mipLevels;
+            desc.ArraySize = 1;
+            desc.Format = format;
+            desc.SampleDesc.Count = 1;
+            desc.SampleDesc.Quality = 0;
+            desc.Usage = usage;
+            desc.BindFlags = bindFlags;
+            desc.CPUAccessFlags = cpuAccessFlags;
+            desc.MiscFlags = miscFlags;
+
+            hr = m_device->CreateTexture2D(&desc, NULL, (ID3D11Texture2D**)&dxDstTexture);
+            assert(SUCCEEDED(hr));
+        }
     }
 
 #ifdef DEBUG_USE_OBJECT_NAMES
@@ -854,7 +885,7 @@ Texture* Device::InternalCreateRenderTarget(const ResourceName& debugName, const
     {
         D3D11_SHADER_RESOURCE_VIEW_DESC srViewDesc;
         srViewDesc.Format = format;
-        srViewDesc.ViewDimension = D3D11_SRV_DIMENSION_TEXTURE2D;
+        srViewDesc.ViewDimension = (depth > 1) ? D3D11_SRV_DIMENSION_TEXTURE3D : D3D11_SRV_DIMENSION_TEXTURE2D;
         srViewDesc.TextureCube.MipLevels = mipLevels;
         srViewDesc.TextureCube.MostDetailedMip = 0;
 
@@ -865,8 +896,18 @@ Texture* Device::InternalCreateRenderTarget(const ResourceName& debugName, const
     // RTV
     D3D11_RENDER_TARGET_VIEW_DESC rtViewDesc;
     rtViewDesc.Format = format;
-    rtViewDesc.ViewDimension = D3D11_RTV_DIMENSION_TEXTURE2D;
-    rtViewDesc.Texture2D.MipSlice = 0;
+    if (depth > 1)
+    {
+        rtViewDesc.ViewDimension = D3D11_RTV_DIMENSION_TEXTURE3D;
+        rtViewDesc.Texture3D.MipSlice = 0;
+        rtViewDesc.Texture3D.FirstWSlice = 0;
+        rtViewDesc.Texture3D.WSize = depth;
+    }
+    else
+    {
+        rtViewDesc.ViewDimension = D3D11_RTV_DIMENSION_TEXTURE2D;
+        rtViewDesc.Texture2D.MipSlice = 0;
+    }
 
     ID3D11RenderTargetView* dxRenderTargetView = NULL;
     hr = m_device->CreateRenderTargetView(dxDstTexture, &rtViewDesc, &dxRenderTargetView);
@@ -879,7 +920,7 @@ Texture* Device::InternalCreateRenderTarget(const ResourceName& debugName, const
     std::string name = "RenderTarget";
 #endif
 
-    DX11RenderTargetTexture* deviceTexture = DX11RenderTargetTexture::Create(m_device, name, dxDstTexture, dxShaderResourceView, dxRenderTargetView, format, width, height, Texture::RenderTarget, existingIsBackBuffer);
+    DX11RenderTargetTexture* deviceTexture = DX11RenderTargetTexture::Create(m_device, name, dxDstTexture, dxShaderResourceView, dxRenderTargetView, format, width, height, depth, Texture::RenderTarget, existingIsBackBuffer);
     return deviceTexture;
 }
 
@@ -1206,6 +1247,8 @@ Texture* Device::CreateStagingTextureToRead(Texture* srcTexture)
     hres = dxSrcResource->QueryInterface(__uuidof(ID3D11Texture2D), (LPVOID*)&dxSrcTexture2D);
     assert(SUCCEEDED(hres));
 
+    assert(srcTexture->GetDepth() == 1);
+
     D3D11_TEXTURE2D_DESC desc = { 0 };
     dxSrcTexture2D->GetDesc(&desc);
 
@@ -1220,7 +1263,7 @@ Texture* Device::CreateStagingTextureToRead(Texture* srcTexture)
     std::string name = srcTexture->GetName();
     name.append("-stagingRead");
 
-    Texture* dstTexture = DX11Texture::Create(m_device, name, dxDstTexture2D, NULL, desc.Width, desc.Height, desc.MipLevels, Texture::StagingRead, srcTexture->GetFlags());
+    Texture* dstTexture = DX11Texture::Create(m_device, name, dxDstTexture2D, NULL, desc.Width, desc.Height, 1, desc.MipLevels, Texture::StagingRead, srcTexture->GetFlags());
 
     dxSrcTexture2D->Release();
 
@@ -1233,28 +1276,56 @@ Texture* Device::CreateStagingTextureToWrite(Texture* srcTexture)
 
     DX11Texture* deviceSrcTexture = (DX11Texture*)srcTexture;
     ID3D11Resource* dxSrcResource = deviceSrcTexture->m_resource;
+    Texture* dstTexture;
 
-    ID3D11Texture2D* dxSrcTexture2D = NULL;
-    hres = dxSrcResource->QueryInterface(__uuidof(ID3D11Texture2D), (LPVOID*)& dxSrcTexture2D);
-    assert(SUCCEEDED(hres));
+    if (srcTexture->GetDepth() == 1)
+    {
+        ID3D11Texture2D* dxSrcTexture2D = NULL;
+        hres = dxSrcResource->QueryInterface(__uuidof(ID3D11Texture2D), (LPVOID*)& dxSrcTexture2D);
+        assert(SUCCEEDED(hres));
 
-    D3D11_TEXTURE2D_DESC desc = { 0 };
-    dxSrcTexture2D->GetDesc(&desc);
+        D3D11_TEXTURE2D_DESC desc = { 0 };
+        dxSrcTexture2D->GetDesc(&desc);
 
-    desc.CPUAccessFlags = D3D11_CPU_ACCESS_WRITE;
-    desc.Usage = D3D11_USAGE_STAGING;
-    desc.BindFlags = 0;
+        desc.CPUAccessFlags = D3D11_CPU_ACCESS_WRITE;
+        desc.Usage = D3D11_USAGE_STAGING;
+        desc.BindFlags = 0;
 
-    ID3D11Texture2D* dxDstTexture2D = NULL;
-    hres = m_device->CreateTexture2D(&desc, NULL, &dxDstTexture2D);
-    assert(SUCCEEDED(hres));
+        ID3D11Texture2D* dxDstTexture2D = NULL;
+        hres = m_device->CreateTexture2D(&desc, NULL, &dxDstTexture2D);
+        assert(SUCCEEDED(hres));
 
-    std::string name = srcTexture->GetName();
-    name.append("-stagingWrite");
+        std::string name = srcTexture->GetName();
+        name.append("-stagingWrite");
 
-    Texture* dstTexture = DX11Texture::Create(m_device, name, dxDstTexture2D, NULL, desc.Width, desc.Height, desc.MipLevels, Texture::StagingWrite, srcTexture->GetFlags());
+        dstTexture = DX11Texture::Create(m_device, name, dxDstTexture2D, NULL, desc.Width, desc.Height, 1, desc.MipLevels, Texture::StagingWrite, srcTexture->GetFlags());
 
-    dxSrcTexture2D->Release();
+        dxSrcTexture2D->Release();
+    }
+    else
+    {
+        ID3D11Texture3D* dxSrcTexture3D = NULL;
+        hres = dxSrcResource->QueryInterface(__uuidof(ID3D11Texture3D), (LPVOID*)& dxSrcTexture3D);
+        assert(SUCCEEDED(hres));
+
+        D3D11_TEXTURE3D_DESC desc = { 0 };
+        dxSrcTexture3D->GetDesc(&desc);
+
+        desc.CPUAccessFlags = D3D11_CPU_ACCESS_WRITE;
+        desc.Usage = D3D11_USAGE_STAGING;
+        desc.BindFlags = 0;
+
+        ID3D11Texture3D* dxDstTexture3D = NULL;
+        hres = m_device->CreateTexture3D(&desc, NULL, &dxDstTexture3D);
+        assert(SUCCEEDED(hres));
+
+        std::string name = srcTexture->GetName();
+        name.append("-stagingWrite");
+
+        dstTexture = DX11Texture::Create(m_device, name, dxDstTexture3D, NULL, desc.Width, desc.Height, desc.Depth, desc.MipLevels, Texture::StagingWrite, srcTexture->GetFlags());
+
+        dxSrcTexture3D->Release();
+    }
 
     return dstTexture;
 }

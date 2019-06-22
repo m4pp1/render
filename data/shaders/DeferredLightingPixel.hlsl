@@ -28,9 +28,9 @@ VK_BINDING(MaterialDescriptorSetBinding_FirstFragMaterialSlotTexture + 3, Descri
 #endif
 
 #ifdef TILED_LIGHTING
-const int MaxLightIndex = 2048;
-const int MaxLights = 256;
-VK_BINDING(MaterialDescriptorSetBinding_FirstFragMaterialUniformBuffer + MaterialUniformSlot_Effect, DescriptorSet_Material) cbuffer g_LightIndex : register(s0)
+static const int MaxLightIndex = 2048;
+static const int MaxLights = 256;
+VK_BINDING(MaterialDescriptorSetBinding_FirstFragMaterialUniformBuffer + MaterialUniformSlot_Effect, DescriptorSet_Material) cbuffer g_LightIndex : register(b4)
 {
     //float       m_zScale, m_zBias, m_pad1, m_pad2;
     float       m_zNear, m_zFar, m_pad1, m_pad2;
