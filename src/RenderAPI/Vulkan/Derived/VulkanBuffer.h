@@ -6,6 +6,7 @@
 #include "RenderAPI/Vulkan/Util/VulkanOptionalUpdatePerFrameBuffer.h"
 #include "RenderAPI/Base/Buffer/VertexBuffer.h"
 #include "RenderAPI/Base/Buffer/IndexBuffer.h"
+#include "RenderAPI/Base/Buffer/StructuredBuffer.h"
 #include "RenderAPI/Core/DebugUtil/ResourceName.h"
 
 class VulkanGenericBuffer
@@ -84,6 +85,15 @@ class VulkanIndexBuffer : public IndexBuffer, public VulkanGenericBuffer
 public:
     VulkanIndexBuffer(LogicalDevice* logicalDevice, CommandBuffer* tempCommandBuffer, const ResourceName& debugName, const void* data, const UINT structSize, const UINT num, const bool isDynamic)
         : VulkanGenericBuffer(logicalDevice, tempCommandBuffer, debugName, data, structSize, num, VK_BUFFER_USAGE_INDEX_BUFFER_BIT, isDynamic)
+    {
+    }
+};
+
+class VulkanStructuredBuffer : public StructuredBuffer, public VulkanGenericBuffer
+{
+public:
+    VulkanStructuredBuffer(LogicalDevice* logicalDevice, CommandBuffer* tempCommandBuffer, const ResourceName& debugName, const void* data, const UINT structSize, const UINT num, const bool isDynamic)
+        : VulkanGenericBuffer(logicalDevice, tempCommandBuffer, debugName, data, structSize, num, VK_BUFFER_USAGE_STORAGE_BUFFER_BIT, isDynamic)
     {
     }
 };

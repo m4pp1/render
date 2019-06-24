@@ -3,6 +3,7 @@
 #include "RenderAPI/Base/Buffer/VertexLayoutSetup.h"
 #include "RenderAPI/Base/Buffer/VertexLayout.h"
 #include "RenderAPI/Base/Buffer/VertexBuffer.h"
+#include "RenderAPI/Base/Buffer/StructuredBuffer.h"
 #include "RenderAPI/Base/State/PipelineState.h"
 #include "RenderAPI/Base/Shader/ShaderCodeSetup.h"
 #include "RenderAPI/Base/Shader/ShaderCode.h" // aside: are VertexShader and PixelShader now obsolete?
@@ -86,6 +87,17 @@ DeferredScenePostProcess::DeferredScenePostProcess(const char* sceneName, Device
     m_lightingConfig[LightingConfigID_Pos].AddPointLight();
 
     m_lightDataUB.Init(&m_lightData, sizeof(m_lightData));
+
+#ifdef VULKAN_CPU_WRITE_TEST
+    m_lightIndexSB = Device::Get()->CreateStructuredBuffer(ResourceName("lightIndex"), nullptr, sizeof(int), MaxLightIndex, true);
+    m_lightSB = Device::Get()->CreateStructuredBuffer(ResourceName("light"), nullptr, sizeof(DeviceLight), MaxLights, true);
+#endif
+}
+
+DeferredScenePostProcess::~DeferredScenePostProcess()
+{
+    delete m_lightIndexSB;
+    delete m_lightSB;
 }
 
 void DeferredScenePostProcess::SetupGenericOutputPass(PassSetup& passSetup) const
@@ -399,6 +411,9 @@ void DeferredScenePostProcess::FillTiles(Device* device, Texture* tilesTexture)
         std::vector<Row> m_rows;
     };
 
+    int* lightIndex = (int*)device->Map(m_lightIndexSB);
+    DeviceLight* light = (DeviceLight*)device->Map(m_lightSB);
+
     struct Grid
     {
         Grid(const int tilesX, const int tilesY, const int tilesZ)
@@ -429,7 +444,7 @@ void DeferredScenePostProcess::FillTiles(Device* device, Texture* tilesTexture)
             }
         }
 
-        void FillBuffers(unsigned short* tilePointers, LightData& lightData, const size_t rowSkip)
+        void FillBuffers(unsigned short* tilePointers, int* lightIndex, LightData& lightData, const size_t rowSkip)
         {
             size_t currLight = 0, lastLight = 0;
 
@@ -447,7 +462,7 @@ void DeferredScenePostProcess::FillTiles(Device* device, Texture* tilesTexture)
                         size_t numLastLights = currLight - lastLight;
                         size_t numMatched = 0;
                         for (int i = 0; i < std::min(currLight - lastLight, cell.Num()); ++i)
-                            if (lightData.m_index[lastLight + i].m_value[0] == cell.m_lightIndex[i])
+                            if (lightIndex[lastLight + i] == cell.m_lightIndex[i])
                                 numMatched++;
                             else
                                 break;
@@ -493,7 +508,7 @@ void DeferredScenePostProcess::FillTiles(Device* device, Texture* tilesTexture)
                             assert(writeOffset + numLightsToWrite <= MaxLightIndex);
                             for (size_t i = 0; i < numLightsToWrite; ++i)
                             {
-                                lightData.m_index[writeOffset + i].m_value[0] = (int)cell.m_lightIndex[i + firstLightToWrite];
+                                lightIndex[writeOffset + i] = (int)cell.m_lightIndex[i + firstLightToWrite];
                             }
                         }
 
@@ -524,12 +539,11 @@ void DeferredScenePostProcess::FillTiles(Device* device, Texture* tilesTexture)
     for (size_t i = 0; i < m_numDeferredLights; ++i)
     {
         const Light& srcLight = m_deferredLights[i];
-        DeviceLight& dstLight = m_lightData.m_light[i];
 
         grid.AddLight(i, srcLight, camera);
 
         // setup target light and calculate screen-space scissor rect
-        dstLight.Init(srcLight, device->GetCamera(), viewportRect, scissorRect);
+        light[i].Init(srcLight, device->GetCamera(), viewportRect, scissorRect);
     }
 
     // https://github.com/Angelo1211/HybridRenderingEngine/blob/6ba388aed114882d6329a34ab6859119d304294f/src/renderManager.cpp
@@ -545,10 +559,16 @@ void DeferredScenePostProcess::FillTiles(Device* device, Texture* tilesTexture)
     UINT rowPitch, depthPitch;
     unsigned short* buffer = (unsigned short*)device->Map(tilesTexture, 0, false, true, &rowPitch, &depthPitch);
     UINT rowSkip = (rowPitch - expectedRowPitch) / sizeof(unsigned short);
-    grid.FillBuffers(buffer, m_lightData, rowSkip);
+    grid.FillBuffers(buffer, lightIndex, m_lightData, rowSkip);
     device->Unmap(tilesTexture, 0);
 
+    device->Unmap(m_lightIndexSB);
+    device->Unmap(m_lightSB);
+
     m_lightDataUB.m_dirty = true;
+
+    device->SetGlobalStructuredBuffer(0, m_lightIndexSB);
+    device->SetGlobalStructuredBuffer(1, m_lightSB);
 }
 
 void DeferredScenePostProcess::CopyDeferredLightsAndSort()

@@ -14,13 +14,12 @@ struct DescriptorSetLayout
 
         void AddUniformBuffers(int bindingIndex, int count, VkShaderStageFlagBits stage, bool dynamic)
         {
-            VkDescriptorSetLayoutBinding uboLayoutBinding = {};
-            uboLayoutBinding.binding = bindingIndex;
-            uboLayoutBinding.descriptorType = dynamic ? VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER_DYNAMIC : VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER;
-            uboLayoutBinding.descriptorCount = count;
-            uboLayoutBinding.stageFlags = stage;
-            uboLayoutBinding.pImmutableSamplers = nullptr; // Optional TODO: revisit when we're texturing
-            m_bindings.push_back(uboLayoutBinding);
+            AddGenericBuffers(bindingIndex, count, stage, dynamic ? VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER_DYNAMIC : VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER);
+        }
+
+        void AddStorageBuffers(int bindingIndex, int count, VkShaderStageFlagBits stage, bool dynamic)
+        {
+            AddGenericBuffers(bindingIndex, count, stage, dynamic ? VK_DESCRIPTOR_TYPE_STORAGE_BUFFER_DYNAMIC : VK_DESCRIPTOR_TYPE_STORAGE_BUFFER);
         }
 
         void AddSamplerLayouts(int bindingIndex, int count, VkShaderStageFlagBits stage)
@@ -32,6 +31,18 @@ struct DescriptorSetLayout
             samplerLayoutBinding.pImmutableSamplers = nullptr;
             samplerLayoutBinding.stageFlags = stage;
             m_bindings.push_back(samplerLayoutBinding);
+        }
+
+    private:
+        void AddGenericBuffers(int bindingIndex, int count, VkShaderStageFlagBits stage, VkDescriptorType vkDescriptorType)
+        {
+            VkDescriptorSetLayoutBinding uboLayoutBinding = {};
+            uboLayoutBinding.binding = bindingIndex;
+            uboLayoutBinding.descriptorType = vkDescriptorType;
+            uboLayoutBinding.descriptorCount = count;
+            uboLayoutBinding.stageFlags = stage;
+            uboLayoutBinding.pImmutableSamplers = nullptr; // Optional TODO: revisit when we're texturing
+            m_bindings.push_back(uboLayoutBinding);
         }
     };
 

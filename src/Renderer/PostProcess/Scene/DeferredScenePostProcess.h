@@ -8,12 +8,14 @@
 class PipelineState;
 class Material;
 class VertexBuffer;
+class StructuredBuffer;
 class PassChain;
 
 class DeferredScenePostProcess : public ScenePostProcess
 {
 public:
     DeferredScenePostProcess(const char* sceneName, DeviceRenderTargetFormat format, int downscale, const char* depthName, const bool hasSkyBox);
+    ~DeferredScenePostProcess();
 
 protected:
     void GatherPassSetups(const TemplateData& templateData, std::vector<PassSetup>& passSetups);
@@ -111,9 +113,11 @@ private:
         float       m_zNear, m_zFar;//float       m_zScale, m_zBias;
         float       m_pad1, m_pad2;
 
-        Int4        m_index[MaxLightIndex];
-        DeviceLight m_light[MaxLights];
+        //Int4        m_index[MaxLightIndex];
+        //DeviceLight m_light[MaxLights];
     };
     LightData m_lightData;
     PostProcess::UniformData m_lightDataUB;
+    StructuredBuffer* m_lightIndexSB;
+    StructuredBuffer* m_lightSB;
 };

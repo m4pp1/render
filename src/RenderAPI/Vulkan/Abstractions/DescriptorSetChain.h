@@ -37,23 +37,12 @@ struct DescriptorSetChain
         // tbh: could pass the Buffer directly
         void SetUniformBuffer(int bindingIndex, VkBuffer vkBuffer, int offset, size_t size, bool dynamic)
         {
-            assert(m_descriptorSet);
+            SetGenericBuffer(bindingIndex, vkBuffer, offset, size, dynamic ? VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER_DYNAMIC : VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER);
+        }
 
-            VkDescriptorBufferInfo* bufferInfo = new VkDescriptorBufferInfo;
-            bufferInfo->buffer = vkBuffer;
-            bufferInfo->offset = offset;
-            bufferInfo->range = size;
-            m_buffers.push_back(bufferInfo);
-
-            VkWriteDescriptorSet descriptorWrite = {};
-            descriptorWrite.sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET;
-            descriptorWrite.dstSet = m_descriptorSet;
-            descriptorWrite.dstBinding = bindingIndex; // binding index as it appears in the vertex shader "layout(binding = 0) uniform UniformBufferObject"
-            descriptorWrite.dstArrayElement = 0; // it's a single element array (ie. not an array)
-            descriptorWrite.descriptorType = dynamic ? VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER_DYNAMIC : VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER;
-            descriptorWrite.descriptorCount = 1; // can set >1
-            descriptorWrite.pBufferInfo = bufferInfo;
-            m_writes.push_back(descriptorWrite);
+        void SetStorageBuffer(int bindingIndex, VkBuffer vkBuffer, int offset, size_t size, bool dynamic)
+        {
+            SetGenericBuffer(bindingIndex, vkBuffer, offset, size, dynamic ? VK_DESCRIPTOR_TYPE_STORAGE_BUFFER_DYNAMIC : VK_DESCRIPTOR_TYPE_STORAGE_BUFFER);
         }
 
         // tbh: could pass the ImageView and ImageSampler
@@ -75,6 +64,28 @@ struct DescriptorSetChain
             descriptorWrite.descriptorType = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER;
             descriptorWrite.descriptorCount = 1; // can set >1
             descriptorWrite.pImageInfo = imageInfo;
+            m_writes.push_back(descriptorWrite);
+        }
+
+    private:
+        void SetGenericBuffer(int bindingIndex, VkBuffer vkBuffer, int offset, size_t size, VkDescriptorType vkDescriptorType)
+        {
+            assert(m_descriptorSet);
+
+            VkDescriptorBufferInfo* bufferInfo = new VkDescriptorBufferInfo;
+            bufferInfo->buffer = vkBuffer;
+            bufferInfo->offset = offset;
+            bufferInfo->range = size;
+            m_buffers.push_back(bufferInfo);
+
+            VkWriteDescriptorSet descriptorWrite = {};
+            descriptorWrite.sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET;
+            descriptorWrite.dstSet = m_descriptorSet;
+            descriptorWrite.dstBinding = bindingIndex; // binding index as it appears in the vertex shader "layout(binding = 0) uniform UniformBufferObject"
+            descriptorWrite.dstArrayElement = 0; // it's a single element array (ie. not an array)
+            descriptorWrite.descriptorType = vkDescriptorType;
+            descriptorWrite.descriptorCount = 1; // can set >1
+            descriptorWrite.pBufferInfo = bufferInfo;
             m_writes.push_back(descriptorWrite);
         }
     };

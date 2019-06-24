@@ -199,6 +199,16 @@ void Vulkan::InitDescriptorSetLayout()
 
         m_descriptorSetLayout[DescriptorSet_Skinning].Init(&m_logicalDevice, bindings, "skinning");
     }
+
+    // DescriptorSet_Misc
+    {
+        DescriptorSetLayout::Bindings bindings;
+
+        bindings.AddStorageBuffers(MiscDescriptorSetBindings_DeferredLightIndex, 1, VK_SHADER_STAGE_FRAGMENT_BIT, false);
+        bindings.AddStorageBuffers(MiscDescriptorSetBindings_DeferredLights, 1, VK_SHADER_STAGE_FRAGMENT_BIT, false);
+
+        m_descriptorSetLayout[DescriptorSet_Misc].Init(&m_logicalDevice, bindings, "misc");
+    }
 }
 
 void Vulkan::DoneDescriptorSetLayout()
@@ -280,6 +290,15 @@ void Vulkan::InitDescriptorPool()
 
         m_descriptorPool[descriptorSet].Init(GetVkDevice(), poolSizes, gVulkan.m_descriptorSetLayout[descriptorSet]);
     }
+
+    {
+        DescriptorSets descriptorSet = DescriptorSet_Misc;
+        DescriptorPool::PoolSizes poolSizes(numSwapIndex, 1);
+        poolSizes.AddStorageBuffers(1, false);  // MiscDescriptorSetBindings_DeferredLightIndex
+        poolSizes.AddStorageBuffers(1, false);  // MiscDescriptorSetBindings_DeferredLights
+
+        m_descriptorPool[descriptorSet].Init(GetVkDevice(), poolSizes, gVulkan.m_descriptorSetLayout[descriptorSet]);
+    }
 }
 
 void Vulkan::DoneDescriptorPool()
@@ -336,6 +355,17 @@ void Vulkan::InitDescriptorSets()
     }
 
     // DescriptorSet_Skinning is mostly handled by VulkanBoneMatrices.h
+
+    // DescriptorSet_Misc
+    {
+        DescriptorSets descriptorSetIndex = DescriptorSet_Misc;
+        DescriptorSetChain& descriptorSetChain = m_miscDescriptorSetChain;
+
+        descriptorSetChain.Init(vkLogicalDevice, m_descriptorSetLayout[descriptorSetIndex].Get(), m_descriptorPool[descriptorSetIndex].Get(), descriptorSetIndex, numSwapImages);
+
+        // note: we do no descriptor writes, these will be done elsewhere
+        // potentially we could initialise some defaults i suppose, which we'd 'clear' back to at the end of the frame
+    }
 }
 
 void Vulkan::DoneDescriptorSets()
@@ -623,8 +653,11 @@ void Vulkan::CMD_BindDescriptorSetsToCurrentPipeline(const char* name, const uin
 
     // check if everything has been set
     #ifdef VK_VALIDATE_BINDINGS
-    BindValidator validator(gVulkan.m_currPipeline);
-    validator.ValidateDescriptorSets(name, chains, numChains);
+    if (gVulkan.m_currPipeline) // TODO: hack so we can SetGlobalStructuredBuffer() prior to a pipeline set
+    {
+        BindValidator validator(gVulkan.m_currPipeline);
+        validator.ValidateDescriptorSets(name, chains, numChains);
+    }
     #endif
 
     // create VkDescriptorSet[] from DescriptorSetChain*[]

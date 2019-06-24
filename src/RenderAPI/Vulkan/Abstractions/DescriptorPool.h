@@ -22,15 +22,24 @@ struct DescriptorPool
 
         void AddUniformBuffers(size_t numPerItem, const bool dynamic)
         {
-            VkDescriptorPoolSize poolSize;
-            poolSize.type = dynamic ? VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER_DYNAMIC : VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER;
-            poolSize.descriptorCount = static_cast<uint32_t>(numPerItem * m_maxSets * m_chainSize);
-            m_poolSizes.push_back(poolSize);
+            AddGenericBuffers(numPerItem, dynamic ? VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER_DYNAMIC : VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER);
+        }
+        void AddStorageBuffers(size_t numPerItem, const bool dynamic)
+        {
+            AddGenericBuffers(numPerItem, dynamic ? VK_DESCRIPTOR_TYPE_STORAGE_BUFFER_DYNAMIC : VK_DESCRIPTOR_TYPE_STORAGE_BUFFER);
         }
         void AddSamplerLayouts(size_t numPerItem)
         {
             VkDescriptorPoolSize poolSize;
             poolSize.type = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER;
+            poolSize.descriptorCount = static_cast<uint32_t>(numPerItem * m_maxSets * m_chainSize);
+            m_poolSizes.push_back(poolSize);
+        }
+    private:
+        void AddGenericBuffers(size_t numPerItem, VkDescriptorType vkDescriptorType)
+        {
+            VkDescriptorPoolSize poolSize;
+            poolSize.type = vkDescriptorType;
             poolSize.descriptorCount = static_cast<uint32_t>(numPerItem * m_maxSets * m_chainSize);
             m_poolSizes.push_back(poolSize);
         }

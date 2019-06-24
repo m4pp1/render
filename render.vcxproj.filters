@@ -1442,6 +1442,9 @@
     <ClInclude Include="src\RenderAPI\Core\Light\SphereClipping.h">
       <Filter>src\RenderAPI\Core\Light</Filter>
     </ClInclude>
+    <ClInclude Include="src\RenderAPI\Base\Buffer\StructuredBuffer.h">
+      <Filter>src\RenderAPI\Base\Buffer</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <None Include="src\contrib\assimp\include\color4.inl">

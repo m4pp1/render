@@ -30,6 +30,18 @@ IndexBuffer* Device::CreateIndexBuffer(const ResourceName& debugName, const void
         false);
 }
 
+StructuredBuffer* Device::CreateStructuredBuffer(const ResourceName& debugName, const void* data, const UINT structSize, const UINT num, const bool isDynamic)
+{
+    return new VulkanStructuredBuffer(
+        &gVulkan.m_logicalDevice,
+        gVulkan.m_tempCommandBuffer,
+        debugName,
+        data,
+        structSize,
+        num,
+        isDynamic);
+}
+
 void Device::SetVertexBuffer(VertexBuffer* vertexBuffer)
 {
     VulkanVertexBuffer* deviceVertexBuffer = (VulkanVertexBuffer*)vertexBuffer;
@@ -55,4 +67,40 @@ void Device::Unmap(VertexBuffer* vertexBuffer)
     VulkanVertexBuffer* deviceVertexBuffer = (VulkanVertexBuffer*)vertexBuffer;
 
     deviceVertexBuffer->Unmap(&gVulkan.m_logicalDevice, gVulkan.m_copyCommandBuffer, false);
+}
+
+void* Device::Map(StructuredBuffer* structuredBuffer)
+{
+    VulkanStructuredBuffer* deviceStructuredBuffer = (VulkanStructuredBuffer*)structuredBuffer;
+
+    return deviceStructuredBuffer->Map(&gVulkan.m_logicalDevice);
+}
+
+void Device::Unmap(StructuredBuffer* structuredBuffer)
+{
+    VulkanStructuredBuffer* deviceStructuredBuffer = (VulkanStructuredBuffer*)structuredBuffer;
+
+    deviceStructuredBuffer->Unmap(&gVulkan.m_logicalDevice, gVulkan.m_copyCommandBuffer, false);
+}
+
+void Device::SetGlobalStructuredBuffer(const UINT slot, StructuredBuffer* structuredBuffer)
+{
+    VulkanStructuredBuffer* deviceStructuredBuffer = (VulkanStructuredBuffer*)structuredBuffer;
+
+    // desciptor write
+    size_t swapIndex = gVulkan.m_acquiredImageIndex;
+    DescriptorSetChain::DescriptorWrites descriptorWrites(gVulkan.m_miscDescriptorSetChain.Get(swapIndex));
+    descriptorWrites.SetStorageBuffer((int)slot, deviceStructuredBuffer->Get((uint32_t)swapIndex), 0, VK_WHOLE_SIZE, false);
+    gVulkan.m_miscDescriptorSetChain.Write(gVulkan.GetVkDevice(), descriptorWrites, gVulkan.m_descriptorSetLayout[Vulkan::DescriptorSet_Misc]);
+
+    // descriptorSets[]
+    const size_t numChains = 1;
+    const DescriptorSetChain* chains[1];
+    chains[0] = &gVulkan.m_miscDescriptorSetChain;
+
+    // dynamicOffsets[]
+    std::vector<uint32_t> dynamicOffsets;
+
+    // bind
+    gVulkan.CMD_BindDescriptorSetsToCurrentPipeline("misc", Vulkan::DescriptorSet_Misc, chains, numChains, dynamicOffsets);
 }

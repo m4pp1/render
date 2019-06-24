@@ -13,6 +13,7 @@ class VertexLayoutSetup;
 class VertexBuffer;
 class IndexBuffer;
 class ConstantBuffer;
+class StructuredBuffer;
 class TextureSampler;
 class TextureSamplerSetup;
 class ShaderCode;
@@ -128,6 +129,7 @@ public:
     VertexBuffer* CreateVertexBuffer(const ResourceName& debugName, const void* data, const UINT structSize, const UINT num, VertexLayout* layout, const bool isDynamic);
     IndexBuffer* CreateIndexBuffer(const ResourceName& debugName, const void* data, const UINT num);
     ConstantBuffer* CreateConstantBuffer(const ResourceName& debugName, const void* data, const UINT num, const bool isDynamic);
+    StructuredBuffer* CreateStructuredBuffer(const ResourceName& debugName, const void* data, const UINT structSize, const UINT num, const bool isDynamic);
     BoneMatrices* CreateBoneMatrices(const ResourceName& debugName, const size_t num);
 
     template<typename T>
@@ -169,6 +171,9 @@ public:
 
     void* Map(ConstantBuffer* constantBuffer);
     void Unmap(ConstantBuffer* constantBuffer);
+
+    void* Map(StructuredBuffer* structuredBuffer);
+    void Unmap(StructuredBuffer* structuredBuffer);
 
     void* Map(Material* material, ShaderType shaderType, const size_t id);
     void Unmap(Material* material, ShaderType shaderType, const size_t id);
@@ -231,6 +236,7 @@ public:
     void SetPipelineState(PipelineState* pipelineState); // ensure you set pipeline *before* VertexBuffer
 
     void SetBoneMatrices(BoneMatrices* boneMatrices);
+    void SetGlobalStructuredBuffer(const UINT slot, StructuredBuffer* structuredBuffer); // SB not tied to a Material
 
     void SetVertexBuffer(VertexBuffer* vertexBuffer);
     void SetIndexBuffer(IndexBuffer* indexBuffer);

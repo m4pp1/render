@@ -175,12 +175,13 @@ struct Vulkan
         num_DefaultDescriptorSet,
 
         DescriptorSet_Skinning = num_DefaultDescriptorSet,
+        DescriptorSet_Misc,
 
         num_DescriptorSet
     };
     DescriptorSetLayout m_descriptorSetLayout[num_DescriptorSet];
     DescriptorPool m_descriptorPool[num_DescriptorSet];
-    DescriptorSetChain m_globalDescriptorSetChain, m_lightingDescriptorSetChain;
+    DescriptorSetChain m_globalDescriptorSetChain, m_lightingDescriptorSetChain, m_miscDescriptorSetChain;
 
     enum GlobalDescriptorSetBindings
     {
@@ -193,6 +194,12 @@ struct Vulkan
     enum SkinningDescriptorSetBindings
     {
         SkinningDescriptorSetBindings_BoneMatrices,
+    };
+
+    enum MiscDescriptorSetBindings // TODO: possibly these could go in Global, or Lighting, or maybe BoneMatrices comes into here. we'll see how this pans out
+    {
+        MiscDescriptorSetBindings_DeferredLightIndex,
+        MiscDescriptorSetBindings_DeferredLights,
     };
 
     enum MaterialDescriptorSetBindings
