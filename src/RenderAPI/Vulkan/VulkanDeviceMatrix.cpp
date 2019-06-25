@@ -112,8 +112,9 @@ void Device::SetObjectRenderData(const ObjectRenderData& renderData)
 
     assert(gVulkan.m_nextObjectIndex < Vulkan::MaxObjectsPerScene);
     unsigned int objectIndex = gVulkan.m_nextObjectIndex++;
-    Vulkan::PerObjectData& data = gVulkan.m_mappedObjectData[objectIndex];
+    Vulkan::PerObjectData data;
     BuildPerObjectData(m_worldMatrix, m_activeCamera, data);
+    gVulkan.m_objectMatrixUniformChain.Update(&gVulkan.m_logicalDevice, gVulkan.m_copyCommandBuffer, data);
 
     // vulkan extras: set push constants
     Vulkan::PushConstants pushConstants;

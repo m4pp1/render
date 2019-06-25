@@ -35,7 +35,6 @@ struct Vulkan
         : m_hWnd(nullptr)
         , m_frameBufferResized(false)
         , m_currCommandBuffer(nullptr)
-        , m_mappedObjectData(nullptr)
     {
 
     }
@@ -224,11 +223,10 @@ struct Vulkan
     TypedUniformBufferChain<PerViewConstantBuffer> m_vertGlobalUniformChain;
     TypedUniformBufferChain<DirectX::XMMATRIX> m_skinningNullUniformChain;
     TypedUniformBufferChain<DeviceMultiLightData> m_lightingGlobalUniformChain; // needs MaxViews*64 if VULKAN_USE_SINGLE_LIGHT_PUSH_CONSTANTS disabled
-    UniformBufferChain m_objectMatrixUniformChain;
+    TypedUniformBufferChain<PerObjectData> m_objectMatrixUniformChain;
     std::vector<Buffer> m_perFrame;
 
     unsigned int m_nextObjectIndex;
-    PerObjectData* m_mappedObjectData;
 
     // per frame status
     int m_acquiredImageIndex;

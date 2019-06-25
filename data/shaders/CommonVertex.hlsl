@@ -26,12 +26,12 @@ struct MatrixData
     // set 0 is the Global set (ie. GlobalDescriptorSetBinding_ObjectMatrixUniforms, DescriptorSet_Global)
     [[vk::binding(GlobalDescriptorSetBinding_ObjectMatrixUniforms, DescriptorSet_Global)]] cbuffer objectDataUBO
     {
-        PerObjectData gObjectData[256];
+        PerObjectData gObjectData;
     };
 
     void FillMatrixData(inout MatrixData matrixData)
     {
-        PerObjectData data = gObjectData[gObjectIndex];
+        PerObjectData data = gObjectData;
 
         matrixData.model = data.model;
         matrixData.modelView = data.modelView;

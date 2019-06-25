@@ -156,7 +156,7 @@ void Vulkan::InitDescriptorSetLayout()
         DescriptorSetLayout::Bindings bindings;
 
         bindings.AddUniformBuffers(GlobalDescriptorSetBinding_VertGlobalUniforms,   1, VkShaderStageFlagBits(VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT), true);
-        bindings.AddUniformBuffers(GlobalDescriptorSetBinding_ObjectMatrixUniforms, 1, VK_SHADER_STAGE_VERTEX_BIT, false);
+        bindings.AddUniformBuffers(GlobalDescriptorSetBinding_ObjectMatrixUniforms, 1, VK_SHADER_STAGE_VERTEX_BIT, true);
 
         m_descriptorSetLayout[DescriptorSet_Global].Init(&m_logicalDevice, bindings, "global");
     }
@@ -234,9 +234,7 @@ void Vulkan::InitUniformBuffers()
     m_vertGlobalUniformChain.Init(&m_logicalDevice, MaxViews, numSwapIndex, true, "VertGlobal");
     m_lightingGlobalUniformChain.Init(&m_logicalDevice, MaxViews, numSwapIndex, true, "LightingGlobal");
     m_skinningNullUniformChain.Init(&m_logicalDevice, MaxViews, numSwapIndex, false, "SkinningNull");
-
-    static_assert(sizeof(PerObjectData) * MaxObjectsPerScene <= 65536, "exceeded UBO size, consider SSBO or adjust constants");
-    m_objectMatrixUniformChain.Init(&m_logicalDevice, numSwapIndex, 1, sizeof(PerObjectData) * MaxObjectsPerScene, false, "PerObjectData");
+    m_objectMatrixUniformChain.Init(&m_logicalDevice, MaxObjectsPerScene, numSwapIndex, true, "PerObjectData"); // TODO: surely this needs *MaxViews?
 }
 
 void Vulkan::DoneUniformBuffers()
@@ -261,7 +259,7 @@ void Vulkan::InitDescriptorPool()
         DescriptorSets descriptorSet = DescriptorSet_Global;
         DescriptorPool::PoolSizes poolSizes(numSwapIndex, 1);
         poolSizes.AddUniformBuffers(1, true);   // GlobalDescriptorSetBinding_VertGlobalUniforms
-        poolSizes.AddUniformBuffers(1, false);  // GlobalDescriptorSetBinding_ObjectMatrixUniforms
+        poolSizes.AddUniformBuffers(1, true);   // GlobalDescriptorSetBinding_ObjectMatrixUniforms
 
         m_descriptorPool[descriptorSet].Init(GetVkDevice(), poolSizes, gVulkan.m_descriptorSetLayout[descriptorSet]);
     }
@@ -527,19 +525,12 @@ void Vulkan::MatrixBeginFrame(CommandBuffer* commandBuffer)
 {
     m_nextObjectIndex = 0;
 
-    // we have a separate uniform buffer per swap image, so we can safely modify it
-    m_mappedObjectData = (PerObjectData*)m_objectMatrixUniformChain.MapStagingBuffer(&m_logicalDevice, m_acquiredImageIndex);
+    m_objectMatrixUniformChain.BeginFrame(&m_logicalDevice);
 }
 
 void Vulkan::MatrixEndFrame(CommandBuffer* commandBuffer)
 {
-#if 1 // TODO: fix me. afaik: doesn't work because copies are at end of frame
-    m_objectMatrixUniformChain.UnmapStagingBufferAndCopy(&m_logicalDevice, m_acquiredImageIndex, m_copyCommandBuffer, false);
-#else
-    m_objectMatrixUniformChain.UnmapStagingBufferAndCopy(&m_logicalDevice, m_acquiredImageIndex, m_tempCommandBuffer, true);
-#endif
-
-    m_mappedObjectData = nullptr;
+    m_objectMatrixUniformChain.EndFrame(&m_logicalDevice, m_copyCommandBuffer, m_acquiredImageIndex);
 }
 
 //
