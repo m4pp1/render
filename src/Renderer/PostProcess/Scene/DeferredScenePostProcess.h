@@ -102,7 +102,7 @@ private:
     const unsigned int m_tilesZ = 16;
 
     // probably a couple of structured buffers would be more flexible, but this will do for now
-    static const size_t MaxLightIndex = 2048;
+    static const size_t MaxLightIndex = 4096; // TODO: no need for this to be in .h ;)
     static const size_t MaxLights = 256;
     struct Int4 // arrays get padded to int4 size anyway
     {
