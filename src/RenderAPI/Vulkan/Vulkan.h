@@ -15,9 +15,9 @@
 #include "RenderAPI/Vulkan/Abstractions/PipelineLayout.h"
 #include "RenderAPI/Vulkan/Abstractions/DescriptorPool.h"
 #include "RenderAPI/Vulkan/Abstractions/DescriptorSetChain.h"
-#include "RenderAPI/Vulkan/Abstractions/UniformBufferChain.h"
 #include "RenderAPI/Vulkan/Abstractions/Image.h"
 #include "RenderAPI/Vulkan/Abstractions/CommandBuffer.h"
+#include "RenderAPI/Vulkan/Util/UniformBufferChain.h"
 #include "RenderAPI/Core/Light/DeviceLight.h"
 #include "RenderAPI/DeviceTypes.h"
 #include <glm/glm.hpp>
@@ -77,6 +77,8 @@ struct Vulkan
     void PFB_Init();
     void PFB_Done();
     void PFB_BeginFrame();
+    void* PFB_Alloc(const size_t dataSize);
+    void PFB_CopyToBuffer(void* pfb, const size_t dataSize, Buffer& destBuffer);
     void PFB_EndFrame();
 
     void MatrixBeginFrame(CommandBuffer* commandBuffer);

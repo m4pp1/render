@@ -17,47 +17,47 @@
 
 #pragma once
 #include "stdafx.h"
-#include "Buffer.h"
-#include "LogicalDevice.h"
-#include "DescriptorSetChain.h"
+#include "RenderAPI/Vulkan/Vulkan.h"
+#include "RenderAPI/Vulkan/Abstractions/Buffer.h"
 
 // where possible favour TypedUniformBufferChain
 // TODO: merge with VulkanGenericBuffer
 struct UniformBufferChain
 {
+    // TODO: this could move to cpp
     void Init(LogicalDevice* logicalDevice, size_t numSwapIndex, size_t numSlotsPerBuffer, size_t bufferSize, bool dynamic, const char* debugName)
     {
         m_dynamic = dynamic;
+        m_bufferSize = bufferSize;
         m_numSlotsPerBuffer = numSlotsPerBuffer;
 
         m_buffer.resize(numSwapIndex);
         for (size_t swapIndex = 0; swapIndex < numSwapIndex; swapIndex++)
         {
-            m_buffer[swapIndex].Init(logicalDevice, bufferSize, VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT);
+            m_buffer[swapIndex].InitStagingTarget(logicalDevice, bufferSize, VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT); // TODO: should have VkDescriptorType as param
 
             if (debugName)
             {
                 char name[256];
-                sprintf_s(name, "%s-swapIndex%d-device", debugName, (int)swapIndex);
-                m_buffer[swapIndex].m_deviceBuffer.SetDebugName(logicalDevice, name);
-
-                sprintf_s(name, "%s-swapIndex%d-staging", debugName, (int)swapIndex);
-                m_buffer[swapIndex].m_stagingBuffer.SetDebugName(logicalDevice, name);
+                sprintf_s(name, "%s-swapIndex%d", debugName, (int)swapIndex);
+                m_buffer[swapIndex].SetDebugName(logicalDevice, name);
             }
         }
     }
 
     void Done(LogicalDevice* logicalDevice)
     {
-        for (std::vector<BufferWithStaging>::iterator iter = m_buffer.begin(); iter != m_buffer.end(); ++iter)
+        for (std::vector<Buffer>::iterator iter = m_buffer.begin(); iter != m_buffer.end(); ++iter)
         {
             iter->Done(logicalDevice);
         }
     }
 
+    // TODO: support StructuredBuffer writes too (another func) and sanity check against ctor VkDescriptorType
+    // likely keep inline
     void AddDescriptorWrite(DescriptorSetChain::DescriptorWrites& descriptorWrites, int bindingIndex, size_t swapIndex)
     {
-        Buffer& deviceBuffer = m_buffer[swapIndex].m_deviceBuffer;
+        Buffer& deviceBuffer = m_buffer[swapIndex];
         descriptorWrites.SetUniformBuffer(
             bindingIndex, 
             deviceBuffer.Get(), 
@@ -66,21 +66,14 @@ struct UniformBufferChain
             m_dynamic);
     }
 
-    void* MapStagingBuffer(LogicalDevice* logicalDevice, size_t swapIndex)
-    {
-        BufferWithStaging& bufferWithStaging = m_buffer[swapIndex];
-        return bufferWithStaging.Map(logicalDevice, 0, bufferWithStaging.GetSize());
-    }
-
-    void UnmapStagingBufferAndCopy(LogicalDevice* logicalDevice, size_t swapIndex, CommandBuffer* commandBuffer, bool blocking)
-    {
-        BufferWithStaging& bufferWithStaging = m_buffer[swapIndex];
-        bufferWithStaging.UnmapAndCopy(logicalDevice, commandBuffer, blocking);
-    }
+    void* MapStagingBuffer(LogicalDevice* logicalDevice, size_t swapIndex);
+    void UnmapStagingBufferAndCopy(LogicalDevice* logicalDevice, size_t swapIndex, CommandBuffer* commandBuffer, bool blocking);
 
     bool m_dynamic;
     size_t m_numSlotsPerBuffer;
-    std::vector<BufferWithStaging> m_buffer;
+    std::vector<Buffer> m_buffer;
+    size_t m_bufferSize;
+    void* m_mappedBuffer;
 };
 
 // as UniformBufferChain, but templated by type and supports a number of slots.

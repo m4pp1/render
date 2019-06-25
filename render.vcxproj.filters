@@ -708,6 +708,9 @@
     <ClCompile Include="src\Renderer\DebugUtil\DebugBounds.cpp">
       <Filter>src\Renderer\DebugUtil</Filter>
     </ClCompile>
+    <ClCompile Include="src\RenderAPI\Vulkan\Util\UniformBufferChain.cpp">
+      <Filter>src\RenderAPI\Vulkan\Util</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="src\contrib\assimp\include\ai_assert.h">
@@ -1268,9 +1271,6 @@
     <ClInclude Include="src\RenderAPI\Vulkan\Abstractions\DescriptorSetChain.h">
       <Filter>src\RenderAPI\Vulkan\Abstractions</Filter>
     </ClInclude>
-    <ClInclude Include="src\RenderAPI\Vulkan\Abstractions\UniformBufferChain.h">
-      <Filter>src\RenderAPI\Vulkan\Abstractions</Filter>
-    </ClInclude>
     <ClInclude Include="src\RenderAPI\Vulkan\Vulkan.h">
       <Filter>src\RenderAPI\Vulkan</Filter>
     </ClInclude>
@@ -1444,6 +1444,9 @@
     </ClInclude>
     <ClInclude Include="src\RenderAPI\Base\Buffer\StructuredBuffer.h">
       <Filter>src\RenderAPI\Base\Buffer</Filter>
+    </ClInclude>
+    <ClInclude Include="src\RenderAPI\Vulkan\Util\UniformBufferChain.h">
+      <Filter>src\RenderAPI\Vulkan\Util</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>

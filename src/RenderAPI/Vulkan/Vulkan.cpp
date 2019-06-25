@@ -452,6 +452,8 @@ void Vulkan::BeginCopyCommandBuffer()
     m_copyCommandBuffer->Begin(false);
     MarkerBegin("copy", m_copyCommandBuffer);
 
+    PFB_BeginFrame();
+
     MatrixBeginFrame(m_copyCommandBuffer);
     m_vertGlobalUniformChain.BeginFrame(&m_logicalDevice);
     m_lightingGlobalUniformChain.BeginFrame(&m_logicalDevice);
@@ -462,8 +464,6 @@ void Vulkan::BeginCopyCommandBuffer()
     m_vertGlobalUniformChain.Update(&m_logicalDevice, m_copyCommandBuffer, dummyMatrices);
     m_lightingGlobalUniformChain.Update(&m_logicalDevice, m_copyCommandBuffer, dummyLights);
 #endif
-
-    PFB_BeginFrame();
 }
 
 void Vulkan::BeginMainCommandBuffer()
@@ -712,17 +712,31 @@ void Vulkan::PFB_BeginFrame()
     m_pfbEnd = m_pfbStart + PerFrameBufferSize;
 }
 
-void Vulkan::CMD_QueueFrameUploadTo(const BYTE* dataSrc, const size_t dataSize, Buffer& destBuffer)
+void* Vulkan::PFB_Alloc(const size_t dataSize)
 {
+    void* returnBuffer = m_pfbWrite;
+
     assert(m_pfbWrite + dataSize <= m_pfbEnd);
-    memcpy(m_pfbWrite, dataSrc, dataSize);
-
-    Buffer& buffer = m_perFrame[m_acquiredImageIndex];
-    VkDeviceSize offset = m_pfbWrite - m_pfbStart;
-
-    Buffer::CopyNoWait(m_copyCommandBuffer, &m_logicalDevice, buffer, offset, destBuffer, 0, dataSize);
 
     m_pfbWrite += dataSize;
+
+    return returnBuffer;
+}
+
+void Vulkan::PFB_CopyToBuffer(void* pfb, const size_t dataSize, Buffer& destBuffer)
+{
+    Buffer& buffer = m_perFrame[m_acquiredImageIndex];
+    VkDeviceSize offset = static_cast<BYTE*>(pfb) - m_pfbStart;
+
+    Buffer::CopyNoWait(m_copyCommandBuffer, &m_logicalDevice, buffer, offset, destBuffer, 0, dataSize);
+}
+
+void Vulkan::CMD_QueueFrameUploadTo(const BYTE* dataSrc, const size_t dataSize, Buffer& destBuffer)
+{
+    void* pfb = PFB_Alloc(dataSize);
+    memcpy(pfb, dataSrc, dataSize);
+
+    PFB_CopyToBuffer(pfb, dataSize, destBuffer);
 }
 
 void Vulkan::PFB_EndFrame()
