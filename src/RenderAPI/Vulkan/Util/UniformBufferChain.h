@@ -78,10 +78,10 @@ struct UniformBufferChain
 
 // as UniformBufferChain, but templated by type and supports a number of slots.
 // slots are then addressed by supplying 'dynamic offsets' to [vk]BindDescriptorSets().
-template<typename T, const int MaxSlots>
+template<typename T>
 struct TypedUniformBufferChain : public UniformBufferChain
 {
-    void Init(LogicalDevice* logicalDevice, size_t numSwapIndex, bool dynamic, const char* debugName)
+    void Init(LogicalDevice* logicalDevice, const int maxSlots, size_t numSwapIndex, bool dynamic, const char* debugName)
     {
         size_t uniformBufferAlignment = logicalDevice->GetUniformBufferAlignment();
         if (uniformBufferAlignment) // apparently alignment restriction is optional
@@ -89,8 +89,9 @@ struct TypedUniformBufferChain : public UniformBufferChain
         else
             m_paddedSingleBufferSize = sizeof(T);
 
-        size_t allocSize = m_paddedSingleBufferSize * MaxSlots;
-        UniformBufferChain::Init(logicalDevice, numSwapIndex, MaxSlots, allocSize, dynamic, debugName);
+        size_t allocSize = m_paddedSingleBufferSize * maxSlots;
+        UniformBufferChain::Init(logicalDevice, numSwapIndex, maxSlots, allocSize, dynamic, debugName);
+        m_maxSlots = maxSlots;
     }
 
     void Done(LogicalDevice* logicalDevice)
@@ -101,15 +102,15 @@ struct TypedUniformBufferChain : public UniformBufferChain
     void BeginFrame(LogicalDevice* logicalDevice)
     {
         m_slotIndex = -1; // start at invalid index. you must Update() first
-        m_mappedBuffer = (char*)MapStagingBuffer(logicalDevice, gVulkan.m_acquiredImageIndex);
+        MapStagingBuffer(logicalDevice, gVulkan.m_acquiredImageIndex);
     }
 
     void Update(LogicalDevice* logicalDevice, CommandBuffer* commandBuffer, const T& newData)
     {
         m_slotIndex++;
-        assert(m_slotIndex < MaxSlots);
+        assert(m_slotIndex < m_maxSlots);
 
-        char* dst = &m_mappedBuffer[m_slotIndex * m_paddedSingleBufferSize];
+        char* dst = static_cast<char*>(m_mappedBuffer) + (m_slotIndex * m_paddedSingleBufferSize);
         memcpy(dst, &newData, sizeof(T));
     }
 
@@ -125,8 +126,8 @@ struct TypedUniformBufferChain : public UniformBufferChain
     }
 
     // fixed data
+    size_t  m_maxSlots;
     size_t  m_paddedSingleBufferSize;
-    char*   m_mappedBuffer;
 
     // variable data
     int     m_slotIndex;

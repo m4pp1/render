@@ -221,9 +221,9 @@ struct Vulkan
     };
 
     static const size_t MaxViews = 4;
-    TypedUniformBufferChain<PerViewConstantBuffer, MaxViews> m_vertGlobalUniformChain;
-    TypedUniformBufferChain<DirectX::XMMATRIX, MaxViews> m_skinningNullUniformChain;
-    TypedUniformBufferChain<DeviceMultiLightData, MaxViews> m_lightingGlobalUniformChain; // needs MaxViews*64 if VULKAN_USE_SINGLE_LIGHT_PUSH_CONSTANTS disabled
+    TypedUniformBufferChain<PerViewConstantBuffer> m_vertGlobalUniformChain;
+    TypedUniformBufferChain<DirectX::XMMATRIX> m_skinningNullUniformChain;
+    TypedUniformBufferChain<DeviceMultiLightData> m_lightingGlobalUniformChain; // needs MaxViews*64 if VULKAN_USE_SINGLE_LIGHT_PUSH_CONSTANTS disabled
     UniformBufferChain m_objectMatrixUniformChain;
     std::vector<Buffer> m_perFrame;
 

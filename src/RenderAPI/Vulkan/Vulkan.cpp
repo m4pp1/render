@@ -231,9 +231,9 @@ void Vulkan::InitUniformBuffers()
 {
     size_t numSwapIndex = m_swapChain.GetNum();
 
-    m_vertGlobalUniformChain.Init(&m_logicalDevice, numSwapIndex, true, "VertGlobal");
-    m_lightingGlobalUniformChain.Init(&m_logicalDevice, numSwapIndex, true, "LightingGlobal");
-    m_skinningNullUniformChain.Init(&m_logicalDevice, numSwapIndex, false, "SkinningNull");
+    m_vertGlobalUniformChain.Init(&m_logicalDevice, MaxViews, numSwapIndex, true, "VertGlobal");
+    m_lightingGlobalUniformChain.Init(&m_logicalDevice, MaxViews, numSwapIndex, true, "LightingGlobal");
+    m_skinningNullUniformChain.Init(&m_logicalDevice, MaxViews, numSwapIndex, false, "SkinningNull");
 
     static_assert(sizeof(PerObjectData) * MaxObjectsPerScene <= 65536, "exceeded UBO size, consider SSBO or adjust constants");
     m_objectMatrixUniformChain.Init(&m_logicalDevice, numSwapIndex, 1, sizeof(PerObjectData) * MaxObjectsPerScene, false, "PerObjectData");
