@@ -17,8 +17,7 @@
 #include "RenderAPI/Vulkan/Abstractions/DescriptorSetChain.h"
 #include "RenderAPI/Vulkan/Abstractions/Image.h"
 #include "RenderAPI/Vulkan/Abstractions/CommandBuffer.h"
-#include "RenderAPI/Vulkan/Util/UniformBufferChain.h"
-#include "RenderAPI/Vulkan/Util/PerFrameBuffer.h"
+#include "RenderAPI/Vulkan/Util/VulkanMultiSlotBuffer.h"
 #include "RenderAPI/Core/Light/DeviceLight.h"
 #include "RenderAPI/DeviceTypes.h"
 #include <glm/glm.hpp>
@@ -214,10 +213,10 @@ struct Vulkan
     };
 
     static const size_t MaxViews = 4;
-    TypedUniformBufferChain<PerViewConstantBuffer> m_vertGlobalUniformChain;
-    TypedUniformBufferChain<DirectX::XMMATRIX> m_skinningNullUniformChain;
-    TypedUniformBufferChain<DeviceMultiLightData> m_lightingGlobalUniformChain; // needs MaxViews*64 if VULKAN_USE_SINGLE_LIGHT_PUSH_CONSTANTS disabled
-    TypedUniformBufferChain<PerObjectData> m_objectMatrixUniformChain;
+    VulkanMultiSlotBuffer<PerViewConstantBuffer>    m_vertGlobalUniformChain;
+    VulkanMultiSlotBuffer<DirectX::XMMATRIX>        m_skinningNullUniformChain;
+    VulkanMultiSlotBuffer<DeviceMultiLightData>     m_lightingGlobalUniformChain; // needs MaxViews*64 if VULKAN_USE_SINGLE_LIGHT_PUSH_CONSTANTS disabled
+    VulkanMultiSlotBuffer<PerObjectData>            m_objectMatrixUniformChain;
 
     unsigned int m_nextObjectIndex;
 

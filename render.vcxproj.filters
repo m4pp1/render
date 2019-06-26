@@ -708,9 +708,6 @@
     <ClCompile Include="src\Renderer\DebugUtil\DebugBounds.cpp">
       <Filter>src\Renderer\DebugUtil</Filter>
     </ClCompile>
-    <ClCompile Include="src\RenderAPI\Vulkan\Util\UniformBufferChain.cpp">
-      <Filter>src\RenderAPI\Vulkan\Util</Filter>
-    </ClCompile>
     <ClCompile Include="src\RenderAPI\Vulkan\Util\VulkanOptionalUpdatePerFrameBuffer.cpp">
       <Filter>src\RenderAPI\Vulkan\Util</Filter>
     </ClCompile>
@@ -1448,10 +1445,10 @@
     <ClInclude Include="src\RenderAPI\Base\Buffer\StructuredBuffer.h">
       <Filter>src\RenderAPI\Base\Buffer</Filter>
     </ClInclude>
-    <ClInclude Include="src\RenderAPI\Vulkan\Util\UniformBufferChain.h">
+    <ClInclude Include="src\RenderAPI\Vulkan\Util\PerFrameBuffer.h">
       <Filter>src\RenderAPI\Vulkan\Util</Filter>
     </ClInclude>
-    <ClInclude Include="src\RenderAPI\Vulkan\Util\PerFrameBuffer.h">
+    <ClInclude Include="src\RenderAPI\Vulkan\Util\VulkanMultiSlotBuffer.h">
       <Filter>src\RenderAPI\Vulkan\Util</Filter>
     </ClInclude>
   </ItemGroup>

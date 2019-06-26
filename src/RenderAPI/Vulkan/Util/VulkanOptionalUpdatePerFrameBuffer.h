@@ -25,10 +25,6 @@ class VulkanOptionalUpdatePerFrameBuffer
 public:
     VulkanOptionalUpdatePerFrameBuffer();
 
-    ~VulkanOptionalUpdatePerFrameBuffer()
-    {
-    }
-
     void Init(LogicalDevice* logicalDevice, CommandBuffer* tempCommandBuffer, const VkBufferUsageFlagBits usageFlags, BYTE* initialData, const size_t size, const char* name)
     {
         assert(!m_hostCurrData);

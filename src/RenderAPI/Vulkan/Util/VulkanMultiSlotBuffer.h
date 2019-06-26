@@ -12,7 +12,7 @@
 // TODO: promote to class
 // TODO: rename file & class to Vulkan[Slot?]BufferChain, or similar. this is usable for StorageBuffers too, not just UniformBuffers
 // (maybe 'Base' is is name too to make it clear the base isn't the class you want to use)
-struct UniformBufferChain
+struct VulkanMultiSlotBufferBase
 {
     void Init(LogicalDevice* logicalDevice, size_t numSwapIndex, size_t bufferSize, VkBufferUsageFlagBits usageFlags, const char* debugName)
     {
@@ -62,7 +62,7 @@ struct UniformBufferChain
 // as UniformBufferChain, but templated by type and supports a number of slots.
 // slots are then addressed by supplying 'dynamic offsets' to [vk]BindDescriptorSets().
 template<typename T>
-struct TypedUniformBufferChain : public UniformBufferChain
+struct VulkanMultiSlotBuffer : public VulkanMultiSlotBufferBase
 {
     void Init(LogicalDevice* logicalDevice, const int maxSlots, size_t numSwapIndex, bool dynamic, VkBufferUsageFlagBits usageFlags, const char* debugName)
     {
@@ -77,12 +77,12 @@ struct TypedUniformBufferChain : public UniformBufferChain
             m_paddedSingleBufferSize = sizeof(T);
 
         size_t allocSize = m_paddedSingleBufferSize * maxSlots;
-        UniformBufferChain::Init(logicalDevice, numSwapIndex, allocSize, usageFlags, debugName);
+        VulkanMultiSlotBufferBase::Init(logicalDevice, numSwapIndex, allocSize, usageFlags, debugName);
     }
 
     void Done(LogicalDevice* logicalDevice)
     {
-        UniformBufferChain::Done(logicalDevice);
+        VulkanMultiSlotBufferBase::Done(logicalDevice);
     }
 
     void AddUniformBufferDescriptorWrite(DescriptorSetChain::DescriptorWrites& descriptorWrites, int bindingIndex, size_t swapIndex)
