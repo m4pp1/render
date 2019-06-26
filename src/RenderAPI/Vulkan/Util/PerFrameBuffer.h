@@ -1,0 +1,99 @@
+#pragma once
+#include "stdafx.h"
+#include "RenderAPI/Vulkan/Abstractions/Buffer.h"
+
+class PerFrameBuffer
+{
+public:
+    void Init(LogicalDevice* logicalDevice, const size_t numSwap, const size_t bufferSize)
+    {
+        m_logicalDevice = logicalDevice;
+        m_bufferSize = bufferSize;
+
+        m_perFrame.resize(numSwap);
+        int i = 0;
+        for (Buffer& buffer : m_perFrame)
+        {
+            buffer.InitStaging(logicalDevice, bufferSize);
+
+            char name[256];
+            sprintf_s(name, "perFrame%d", i++);
+            buffer.SetDebugName(m_logicalDevice, name);
+        }
+
+        m_swapIndex = InvalidSwapIndex;
+        m_commandBuffer = nullptr;
+    }
+
+    void Done()
+    {
+        for (Buffer& buffer : m_perFrame)
+            buffer.Done(m_logicalDevice);
+    }
+
+    void BeginFrame(const size_t swapIndex, CommandBuffer* commandBuffer)
+    {
+        assert(m_swapIndex == InvalidSwapIndex);
+        m_swapIndex = swapIndex;
+        m_commandBuffer = commandBuffer;
+
+        Buffer& buffer = m_perFrame[swapIndex];
+        m_pfbStart = m_pfbWrite = (BYTE*)buffer.Map(m_logicalDevice, 0, m_bufferSize);
+        m_pfbEnd = m_pfbStart + m_bufferSize;
+    }
+
+    void* Alloc(const size_t dataSize)
+    {
+        assert(m_swapIndex != InvalidSwapIndex);
+
+        void* returnBuffer = m_pfbWrite;
+
+        assert(m_pfbWrite + dataSize <= m_pfbEnd);
+
+        m_pfbWrite += dataSize;
+
+        return returnBuffer;
+    }
+
+    void CopyToBuffer(void* pfb, const size_t dataSize, Buffer& destBuffer)
+    {
+        assert(m_swapIndex != InvalidSwapIndex);
+
+        Buffer& buffer = m_perFrame[m_swapIndex];
+        VkDeviceSize offset = static_cast<BYTE*>(pfb) - m_pfbStart;
+
+        Buffer::CopyNoWait(m_commandBuffer, m_logicalDevice, buffer, offset, destBuffer, 0, dataSize);
+    }
+
+    void CMD_QueueFrameUploadTo(const BYTE* dataSrc, const size_t dataSize, Buffer& destBuffer)
+    {
+        void* pfb = Alloc(dataSize);
+        memcpy(pfb, dataSrc, dataSize);
+
+        CopyToBuffer(pfb, dataSize, destBuffer);
+    }
+
+    void PFB_EndFrame()
+    {
+        assert(m_swapIndex != InvalidSwapIndex);
+
+        Buffer& buffer = m_perFrame[m_swapIndex];
+        buffer.Unmap(m_logicalDevice);
+
+        m_swapIndex = InvalidSwapIndex;
+        m_commandBuffer = nullptr;
+    }
+
+private:
+    const size_t        InvalidSwapIndex = (size_t)-1;
+
+    LogicalDevice*      m_logicalDevice;
+    size_t              m_bufferSize;
+    std::vector<Buffer> m_perFrame;
+
+    size_t              m_swapIndex;
+    CommandBuffer*      m_commandBuffer;
+    BYTE*               m_pfbStart;
+    BYTE*               m_pfbWrite;
+    BYTE*               m_pfbEnd;
+};

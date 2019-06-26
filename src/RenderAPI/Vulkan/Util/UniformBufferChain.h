@@ -1,34 +1,20 @@
-// a multi-swapchain uniform specific buffer.
-// we want
-// - per-frame data
-// - data to be uploaded without an explicit sync 
-//   which is only possible otherwise with vkCmdUpdateBuffer(),
+// multi-swapchain buffer for data which is always set per-frame
+// - we use PerFrameBuffer for our staging buffer, and queue copies into the supplied copyCommandBuffer
+//   and is copied from the staging buffer prior to rendering the frame
+// - be aware underlying code in Buffer uses vkCmdUpdateBuffer
 //   which writes data directly to the command buffer, but is limited to 64k
-// hence
-// - we use 'BufferWithStaging', which has a staging buffer per swap index.
-//   clearly this uses more host memory but solves above issues
-// - we're trading command buffer space for staging buffers
-// technically
-// - in cases where we are copying small ammounts of data (<64k)
-//   (eg. material, camera, lights. not: text, object matrices)
-//   we can use a single staging buffer and just multiple device buffers
-//   since we can use Buffer.Update() which inserts the data directly into the command buffer.
-//   i've avoided this for now as it results in more classes.
 
 #pragma once
 #include "stdafx.h"
-#include "RenderAPI/Vulkan/Vulkan.h"
 #include "RenderAPI/Vulkan/Abstractions/Buffer.h"
+#include "RenderAPI/Vulkan/Util/PerFrameBuffer.h"
 
-// where possible favour TypedUniformBufferChain
-// TODO: merge with VulkanGenericBuffer
+// typeless base class, prefer use of a derived type
 struct UniformBufferChain
 {
-    // TODO: this could move to cpp
-    void Init(LogicalDevice* logicalDevice, size_t numSwapIndex, size_t numSlotsPerBuffer, size_t bufferSize, VkBufferUsageFlagBits usageFlags, const char* debugName)
+    void Init(LogicalDevice* logicalDevice, size_t numSwapIndex, size_t bufferSize, VkBufferUsageFlagBits usageFlags, const char* debugName)
     {
         m_bufferSize = bufferSize;
-        m_numSlotsPerBuffer = numSlotsPerBuffer;
 
         m_buffer.resize(numSwapIndex);
         for (size_t swapIndex = 0; swapIndex < numSwapIndex; swapIndex++)
@@ -52,10 +38,20 @@ struct UniformBufferChain
         }
     }
 
-    void* MapStagingBuffer(LogicalDevice* logicalDevice, size_t swapIndex);
-    void UnmapStagingBufferAndCopy(LogicalDevice* logicalDevice, size_t swapIndex);
+    void* MapStagingBuffer(PerFrameBuffer& perFrameBuffer, size_t swapIndex)
+    {
+        assert(m_mappedBuffer == nullptr);
+        m_mappedBuffer = perFrameBuffer.Alloc(m_bufferSize);
+        return m_mappedBuffer;
+    }
 
-    size_t m_numSlotsPerBuffer;
+    void UnmapStagingBufferAndCopy(PerFrameBuffer& perFrameBuffer, size_t swapIndex)
+    {
+        assert(m_mappedBuffer);
+        perFrameBuffer.CopyToBuffer(m_mappedBuffer, m_bufferSize, m_buffer[swapIndex]);
+        m_mappedBuffer = nullptr;
+    }
+
     std::vector<Buffer> m_buffer;
     size_t m_bufferSize;
     void* m_mappedBuffer;
@@ -79,7 +75,7 @@ struct TypedUniformBufferChain : public UniformBufferChain
             m_paddedSingleBufferSize = sizeof(T);
 
         size_t allocSize = m_paddedSingleBufferSize * maxSlots;
-        UniformBufferChain::Init(logicalDevice, numSwapIndex, maxSlots, allocSize, usageFlags, debugName);
+        UniformBufferChain::Init(logicalDevice, numSwapIndex, allocSize, usageFlags, debugName);
     }
 
     void Done(LogicalDevice* logicalDevice)
@@ -95,7 +91,7 @@ struct TypedUniformBufferChain : public UniformBufferChain
             bindingIndex,
             deviceBuffer.Get(),
             0,
-            deviceBuffer.GetSize() / m_numSlotsPerBuffer,
+            deviceBuffer.GetSize() / m_maxSlots,
             m_dynamic);
     }
 
@@ -107,14 +103,14 @@ struct TypedUniformBufferChain : public UniformBufferChain
             bindingIndex,
             deviceBuffer.Get(),
             0,
-            deviceBuffer.GetSize() / m_numSlotsPerBuffer,
+            deviceBuffer.GetSize() / m_maxSlots,
             m_dynamic);
     }
 
-    void BeginFrame(LogicalDevice* logicalDevice)
+    void BeginFrame(PerFrameBuffer& perFrameBuffer)
     {
         m_slotIndex = -1; // start at invalid index. you must Update() first
-        MapStagingBuffer(logicalDevice, gVulkan.m_acquiredImageIndex);
+        MapStagingBuffer(perFrameBuffer, gVulkan.m_acquiredImageIndex);
     }
 
     void Update(LogicalDevice* logicalDevice, const T& newData)
@@ -132,9 +128,9 @@ struct TypedUniformBufferChain : public UniformBufferChain
         return m_slotIndex * m_paddedSingleBufferSize;
     }
 
-    void EndFrame(LogicalDevice* logicalDevice, size_t swapIndex)
+    void EndFrame(PerFrameBuffer& perFrameBuffer, size_t swapIndex)
     {
-        UnmapStagingBufferAndCopy(logicalDevice, swapIndex);
+        UnmapStagingBufferAndCopy(perFrameBuffer, swapIndex);
     }
 
     // fixed data

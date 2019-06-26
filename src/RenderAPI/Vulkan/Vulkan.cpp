@@ -64,7 +64,7 @@ void Vulkan::Init(HWND hWnd)
     InitDescriptorPool();
     InitDescriptorSets();
     InitCommandBuffers();
-    PFB_Init();
+    m_perFrameBuffer.Init(&m_logicalDevice, m_swapChain.GetNum(), PerFrameBufferSize);
 
     InitFunctionPointers();
 
@@ -90,7 +90,7 @@ void Vulkan::Done()
     DoneDescriptorSets();
     DoneDescriptorPool();
     DoneUniformBuffers();
-    PFB_Done();
+    m_perFrameBuffer.Done();
     delete m_tempCommandBuffer;
     delete m_tempCommandPool;
     delete m_mainCommandPool;
@@ -450,11 +450,11 @@ void Vulkan::BeginCopyCommandBuffer()
     m_copyCommandBuffer->Begin(false);
     MarkerBegin("copy", m_copyCommandBuffer);
 
-    PFB_BeginFrame();
+    m_perFrameBuffer.BeginFrame(m_acquiredImageIndex, m_copyCommandBuffer);
 
     MatrixBeginFrame(m_copyCommandBuffer);
-    m_vertGlobalUniformChain.BeginFrame(&m_logicalDevice);
-    m_lightingGlobalUniformChain.BeginFrame(&m_logicalDevice);
+    m_vertGlobalUniformChain.BeginFrame(m_perFrameBuffer);
+    m_lightingGlobalUniformChain.BeginFrame(m_perFrameBuffer);
 
 #if 1 // testing: deliberately use first slot, to check other slots work
     PerViewConstantBuffer dummyMatrices;
@@ -475,13 +475,13 @@ void Vulkan::BeginMainCommandBuffer()
 
 void Vulkan::EndCopyCommandBuffer()
 {
-    PFB_EndFrame();
-
     MatrixEndFrame(m_copyCommandBuffer);
-    m_vertGlobalUniformChain.EndFrame(&m_logicalDevice, m_acquiredImageIndex);
-    m_lightingGlobalUniformChain.EndFrame(&m_logicalDevice, m_acquiredImageIndex);
+    m_vertGlobalUniformChain.EndFrame(m_perFrameBuffer, m_acquiredImageIndex);
+    m_lightingGlobalUniformChain.EndFrame(m_perFrameBuffer, m_acquiredImageIndex);
 
     MarkerEnd(m_copyCommandBuffer);
+
+    m_perFrameBuffer.PFB_EndFrame();
     m_copyCommandBuffer->End();
 }
 
@@ -525,12 +525,12 @@ void Vulkan::MatrixBeginFrame(CommandBuffer* commandBuffer)
 {
     m_nextObjectIndex = 0;
 
-    m_objectMatrixUniformChain.BeginFrame(&m_logicalDevice);
+    m_objectMatrixUniformChain.BeginFrame(m_perFrameBuffer);
 }
 
 void Vulkan::MatrixEndFrame(CommandBuffer* commandBuffer)
 {
-    m_objectMatrixUniformChain.EndFrame(&m_logicalDevice, m_acquiredImageIndex);
+    m_objectMatrixUniformChain.EndFrame(m_perFrameBuffer, m_acquiredImageIndex);
 }
 
 //
@@ -670,68 +670,4 @@ void Vulkan::CMD_BindDescriptorSetsToCurrentPipeline(const char* name, const uin
 void Vulkan::CMD_SetPushConstants(const PushConstants& pushConstants)
 {
     gVulkan.m_currCommandBuffer->PushConstants(m_globalPipelineLayout.Get(), Vulkan::PushConstantsStageMask, (void*)&pushConstants, sizeof(pushConstants));
-}
-
-//
-//
-//
-
-void Vulkan::PFB_Init()
-{
-    m_perFrame.resize(m_swapChain.GetNum());
-    int i = 0;
-    for (Buffer& buffer : m_perFrame)
-    {
-        buffer.InitStaging(&m_logicalDevice, PerFrameBufferSize);
-
-        char name[256];
-        sprintf_s(name, "perFrame%d", i++);
-        buffer.SetDebugName(&m_logicalDevice, name);
-    }
-}
-
-void Vulkan::PFB_Done()
-{
-    for (Buffer& buffer : m_perFrame)
-        buffer.Done(&m_logicalDevice);
-}
-
-void Vulkan::PFB_BeginFrame()
-{
-    Buffer& buffer = m_perFrame[m_acquiredImageIndex];
-    m_pfbStart = m_pfbWrite = (BYTE*)buffer.Map(&m_logicalDevice, 0, PerFrameBufferSize);
-    m_pfbEnd = m_pfbStart + PerFrameBufferSize;
-}
-
-void* Vulkan::PFB_Alloc(const size_t dataSize)
-{
-    void* returnBuffer = m_pfbWrite;
-
-    assert(m_pfbWrite + dataSize <= m_pfbEnd);
-
-    m_pfbWrite += dataSize;
-
-    return returnBuffer;
-}
-
-void Vulkan::PFB_CopyToBuffer(void* pfb, const size_t dataSize, Buffer& destBuffer)
-{
-    Buffer& buffer = m_perFrame[m_acquiredImageIndex];
-    VkDeviceSize offset = static_cast<BYTE*>(pfb) - m_pfbStart;
-
-    Buffer::CopyNoWait(m_copyCommandBuffer, &m_logicalDevice, buffer, offset, destBuffer, 0, dataSize);
-}
-
-void Vulkan::CMD_QueueFrameUploadTo(const BYTE* dataSrc, const size_t dataSize, Buffer& destBuffer)
-{
-    void* pfb = PFB_Alloc(dataSize);
-    memcpy(pfb, dataSrc, dataSize);
-
-    PFB_CopyToBuffer(pfb, dataSize, destBuffer);
-}
-
-void Vulkan::PFB_EndFrame()
-{
-    Buffer& buffer = m_perFrame[m_acquiredImageIndex];
-    buffer.Unmap(&m_logicalDevice);
 }

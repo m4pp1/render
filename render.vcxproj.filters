@@ -1448,6 +1448,9 @@
     <ClInclude Include="src\RenderAPI\Vulkan\Util\UniformBufferChain.h">
       <Filter>src\RenderAPI\Vulkan\Util</Filter>
     </ClInclude>
+    <ClInclude Include="src\RenderAPI\Vulkan\Util\PerFrameBuffer.h">
+      <Filter>src\RenderAPI\Vulkan\Util</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <None Include="src\contrib\assimp\include\color4.inl">

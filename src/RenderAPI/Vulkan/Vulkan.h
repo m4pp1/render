@@ -18,6 +18,7 @@
 #include "RenderAPI/Vulkan/Abstractions/Image.h"
 #include "RenderAPI/Vulkan/Abstractions/CommandBuffer.h"
 #include "RenderAPI/Vulkan/Util/UniformBufferChain.h"
+#include "RenderAPI/Vulkan/Util/PerFrameBuffer.h"
 #include "RenderAPI/Core/Light/DeviceLight.h"
 #include "RenderAPI/DeviceTypes.h"
 #include <glm/glm.hpp>
@@ -72,13 +73,6 @@ struct Vulkan
     void BeginMainCommandBuffer();
     void EndCopyCommandBuffer();
     void EndMainCommandBuffer();
-
-    void PFB_Init();
-    void PFB_Done();
-    void PFB_BeginFrame();
-    void* PFB_Alloc(const size_t dataSize);
-    void PFB_CopyToBuffer(void* pfb, const size_t dataSize, Buffer& destBuffer);
-    void PFB_EndFrame();
 
     void MatrixBeginFrame(CommandBuffer* commandBuffer);
     void MatrixEndFrame(CommandBuffer* commandBuffer);
@@ -224,7 +218,6 @@ struct Vulkan
     TypedUniformBufferChain<DirectX::XMMATRIX> m_skinningNullUniformChain;
     TypedUniformBufferChain<DeviceMultiLightData> m_lightingGlobalUniformChain; // needs MaxViews*64 if VULKAN_USE_SINGLE_LIGHT_PUSH_CONSTANTS disabled
     TypedUniformBufferChain<PerObjectData> m_objectMatrixUniformChain;
-    std::vector<Buffer> m_perFrame;
 
     unsigned int m_nextObjectIndex;
 
@@ -235,9 +228,7 @@ struct Vulkan
     VulkanRenderPass* m_currRenderPass;
     const VulkanPipelineStateVariantData* m_currPipeline;
     VkRect2D m_currPassViewport;
-    BYTE* m_pfbStart;
-    BYTE* m_pfbWrite;
-    BYTE* m_pfbEnd;
+    PerFrameBuffer m_perFrameBuffer;
 
     bool m_isRecording;
 
@@ -246,7 +237,7 @@ struct Vulkan
     // funtions which act on gVulkan.m_currCommandBuffer
     void CMD_BindDescriptorSetsToCurrentPipeline(const char* name, const uint32_t firstSetIndex, const DescriptorSetChain** chains, const size_t numChains, std::vector<uint32_t>& dynamicOffsets);
     void CMD_SetPushConstants(const PushConstants& pushConstants);
-    void CMD_QueueFrameUploadTo(const BYTE* dataSrc, const size_t dataSize, Buffer& destBuffer);
+    void CMD_QueueFrameUploadTo(const BYTE* dataSrc, const size_t dataSize, Buffer& destBuffer) { m_perFrameBuffer.CMD_QueueFrameUploadTo(dataSrc, dataSize, destBuffer); }
 };
 
 extern Vulkan gVulkan;
