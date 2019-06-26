@@ -28,7 +28,7 @@ public:
 
         char name[256];
         sprintf_s(name, "%s-chain", debugName.m_text.c_str());
-        m_buffer.Init(VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT, nullptr, sizeof(DirectX::XMMATRIX) * num, name);
+        m_buffer.Init(&gVulkan.m_logicalDevice, gVulkan.m_tempCommandBuffer, VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT, nullptr, sizeof(DirectX::XMMATRIX) * num, name);
 
         for (size_t swapIndex = 0; swapIndex < numSwapIndex; ++swapIndex)
         {
@@ -40,7 +40,7 @@ public:
 
     ~VulkanBoneMatrices()
     {
-        m_buffer.Done();
+        m_buffer.Done(&gVulkan.m_logicalDevice);
     }
 
     DirectX::XMMATRIX* Map()
@@ -73,7 +73,7 @@ public:
     void UploadIfDirty(LogicalDevice* logicalDevice, const int swapIndex)
     {
         if (m_buffer.IsDirty(swapIndex))
-            m_buffer.Upload(swapIndex);
+            m_buffer.Upload(gVulkan.m_perFrameBuffer, swapIndex);
     }
 
     const DescriptorSetChain& GetDescriptorSetChain() const

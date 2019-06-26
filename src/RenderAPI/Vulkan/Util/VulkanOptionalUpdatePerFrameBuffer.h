@@ -3,7 +3,8 @@
 
 #pragma once
 #include "stdafx.h"
-#include "RenderAPI/Vulkan/Vulkan.h"
+#include "RenderAPI/Vulkan/Abstractions/DescriptorSetChain.h"
+#include "RenderAPI/Vulkan/Util/PerFrameBuffer.h"
 
 // to me, this shouldn't work:
 // - skipping Upload() causes objects to stand still, which i guess makes sense, 
@@ -16,25 +17,14 @@
 class VulkanOptionalUpdatePerFrameBuffer
 {
 public:
-    VulkanOptionalUpdatePerFrameBuffer()
-        : m_hostCurrData(nullptr)
-        , m_hostDataSize(0)
-    {
-        #ifdef DEBUG_PFB_USE_ONE_BUFFER
-        m_dirty.resize(gVulkan.m_swapChain.GetNum());
-        #else
-        m_perFrame.resize(gVulkan.m_swapChain.GetNum());
-        #endif
-    }
+    VulkanOptionalUpdatePerFrameBuffer();
 
     ~VulkanOptionalUpdatePerFrameBuffer()
     {
     }
 
-    void Init(const VkBufferUsageFlagBits usageFlags, BYTE* initialData, const size_t size, const char* name)
+    void Init(LogicalDevice* logicalDevice, CommandBuffer* tempCommandBuffer, const VkBufferUsageFlagBits usageFlags, BYTE* initialData, const size_t size, const char* name)
     {
-        LogicalDevice* logicalDevice = &gVulkan.m_logicalDevice;
-
         assert(!m_hostCurrData);
         m_hostCurrData = new BYTE[size];
         m_hostDataSize = size;
@@ -68,23 +58,23 @@ public:
             staging.Unmap(logicalDevice);
 
             #ifdef DEBUG_PFB_USE_ONE_BUFFER
-            Buffer::CopyAndWait(gVulkan.m_tempCommandBuffer, logicalDevice, staging, 0, m_buffer, 0, size);
+            Buffer::CopyAndWait(tempCommandBuffer, logicalDevice, staging, 0, m_buffer, 0, size);
             #else
             for (PerFrame& perFrame : m_perFrame)
-                Buffer::CopyAndWait(gVulkan.m_tempCommandBuffer, logicalDevice, staging, 0, perFrame.m_buffer, 0, size);
+                Buffer::CopyAndWait(tempCommandBuffer, logicalDevice, staging, 0, perFrame.m_buffer, 0, size);
             #endif
 
             staging.Done(logicalDevice);
         }
     }
 
-    void Done()
+    void Done(LogicalDevice* logicalDevice)
     {
         #ifdef DEBUG_PFB_USE_ONE_BUFFER
-        m_buffer.Done(&gVulkan.m_logicalDevice);
+        m_buffer.Done(logicalDevice);
         #else
         for (PerFrame& perFrame : m_perFrame)
-            perFrame.m_buffer.Done(&gVulkan.m_logicalDevice);
+            perFrame.m_buffer.Done(logicalDevice);
         #endif
 
         delete[] m_hostCurrData;
@@ -131,16 +121,16 @@ public:
             false);
     }
 
-    void Upload(const size_t swapIndex)
+    void Upload(PerFrameBuffer& perFrameBuffer, const size_t swapIndex)
     {
         #ifdef DEBUG_PFB_USE_ONE_BUFFER
         assert(m_dirty[swapIndex]);
-        gVulkan.CMD_QueueFrameUploadTo(m_hostCurrData, m_hostDataSize, m_buffer);
+        perFrameBuffer.CMD_QueueFrameUploadTo(m_hostCurrData, m_hostDataSize, m_buffer);
         m_dirty[swapIndex] = false;
         #else
         PerFrame& perFrame = m_perFrame[swapIndex];
         assert(perFrame.m_dirty);
-        gVulkan.CMD_QueueFrameUploadTo(m_hostCurrData, m_hostDataSize, perFrame.m_buffer);
+        perFrameBuffer.CMD_QueueFrameUploadTo(m_hostCurrData, m_hostDataSize, perFrame.m_buffer);
 
         perFrame.m_dirty = false;
         #endif

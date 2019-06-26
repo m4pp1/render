@@ -711,6 +711,9 @@
     <ClCompile Include="src\RenderAPI\Vulkan\Util\UniformBufferChain.cpp">
       <Filter>src\RenderAPI\Vulkan\Util</Filter>
     </ClCompile>
+    <ClCompile Include="src\RenderAPI\Vulkan\Util\VulkanOptionalUpdatePerFrameBuffer.cpp">
+      <Filter>src\RenderAPI\Vulkan\Util</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="src\contrib\assimp\include\ai_assert.h">

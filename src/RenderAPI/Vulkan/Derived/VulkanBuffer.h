@@ -19,7 +19,7 @@ public:
 
         if (m_isDynamic)
         {
-            m_dynamicBuffer.Init(usage, (BYTE*)data, bufferSize, debugName.m_text.c_str());
+            m_dynamicBuffer.Init(&gVulkan.m_logicalDevice, gVulkan.m_tempCommandBuffer, usage, (BYTE*)data, bufferSize, debugName.m_text.c_str());
         }
         else
         {
@@ -34,7 +34,7 @@ public:
     ~VulkanGenericBuffer()
     {
         if (m_isDynamic)
-            m_dynamicBuffer.Done();
+            m_dynamicBuffer.Done(&gVulkan.m_logicalDevice);
         else
             m_constBuffer.Done(&gVulkan.m_logicalDevice);
     }
@@ -58,7 +58,7 @@ public:
         if (m_isDynamic)
         {
             if (m_dynamicBuffer.IsDirty(swapIndex))
-                m_dynamicBuffer.Upload(swapIndex);
+                m_dynamicBuffer.Upload(gVulkan.m_perFrameBuffer, swapIndex);
 
             return m_dynamicBuffer.Get(swapIndex);
         }

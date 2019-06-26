@@ -43,7 +43,7 @@ VulkanMaterial::VulkanMaterial(const MaterialSetup& materialSetup, const Materia
         sprintf_s(name, "%s-%d-%s", materialSetup.m_name.c_str(), i, cbSetup.m_shaderType == ShaderType_Vert ? "vcb" : "fcb");
 
         ubSlot.m_id = cbSetup.m_bufferID + OffsetForShaderType(cbSetup.m_shaderType);
-        ubSlot.m_buffer.Init(VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT, nullptr, cbSetup.m_num, name);
+        ubSlot.m_buffer.Init(&gVulkan.m_logicalDevice, gVulkan.m_tempCommandBuffer, VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT, nullptr, cbSetup.m_num, name);
 
         // TODO: surely we can avoid this map and copy the data in?
         BYTE* dstData = ubSlot.m_buffer.Map();
@@ -94,7 +94,7 @@ VulkanMaterial::~VulkanMaterial()
 {
     for (UniformBufferSlot& slot : m_uniformSlots)
     {
-        slot.m_buffer.Done();
+        slot.m_buffer.Done(&gVulkan.m_logicalDevice);
     }
 
     // TODO: this could be shared code
@@ -159,7 +159,7 @@ void VulkanMaterial::UploadIfDirty(LogicalDevice* logicalDevice, const int swapI
         for (UniformBufferSlot& slot : m_uniformSlots)
         {
             if (slot.m_buffer.IsDirty(swapIndex))
-                slot.m_buffer.Upload(swapIndex);
+                slot.m_buffer.Upload(gVulkan.m_perFrameBuffer, swapIndex);
         }
 
         m_descriptorSet.Write(logicalDevice->GetDevice(), descriptorWrites, gVulkan.m_descriptorSetLayout[Vulkan::DescriptorSet_Material]);

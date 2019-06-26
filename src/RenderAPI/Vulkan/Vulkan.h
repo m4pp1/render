@@ -237,7 +237,6 @@ struct Vulkan
     // funtions which act on gVulkan.m_currCommandBuffer
     void CMD_BindDescriptorSetsToCurrentPipeline(const char* name, const uint32_t firstSetIndex, const DescriptorSetChain** chains, const size_t numChains, std::vector<uint32_t>& dynamicOffsets);
     void CMD_SetPushConstants(const PushConstants& pushConstants);
-    void CMD_QueueFrameUploadTo(const BYTE* dataSrc, const size_t dataSize, Buffer& destBuffer) { m_perFrameBuffer.CMD_QueueFrameUploadTo(dataSrc, dataSize, destBuffer); }
 };
 
 extern Vulkan gVulkan;
