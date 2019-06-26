@@ -8,7 +8,7 @@ void* UniformBufferChain::MapStagingBuffer(LogicalDevice* logicalDevice, size_t 
     return m_mappedBuffer;
 }
 
-void UniformBufferChain::UnmapStagingBufferAndCopy(LogicalDevice* logicalDevice, size_t swapIndex, CommandBuffer* commandBuffer, bool blocking)
+void UniformBufferChain::UnmapStagingBufferAndCopy(LogicalDevice* logicalDevice, size_t swapIndex)
 {
     assert(m_mappedBuffer);
     gVulkan.PFB_CopyToBuffer(m_mappedBuffer, m_bufferSize, m_buffer[swapIndex]);

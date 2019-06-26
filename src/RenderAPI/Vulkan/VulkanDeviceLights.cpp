@@ -6,7 +6,7 @@
 
 void Device::SetLightingPixelConstantBuffer(const LightingPixelConstantBuffer& cbData)
 {
-    gVulkan.m_lightingGlobalUniformChain.Update(&gVulkan.m_logicalDevice, gVulkan.m_tempCommandBuffer, cbData);
+    gVulkan.m_lightingGlobalUniformChain.Update(&gVulkan.m_logicalDevice, cbData);
 }
 
 void Device::SetSingleLightPushConstants(const Light& srcLight, const DirectX::XMMATRIX& sphereMatrix)

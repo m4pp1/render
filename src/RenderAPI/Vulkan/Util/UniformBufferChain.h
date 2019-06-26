@@ -67,7 +67,7 @@ struct UniformBufferChain
     }
 
     void* MapStagingBuffer(LogicalDevice* logicalDevice, size_t swapIndex);
-    void UnmapStagingBufferAndCopy(LogicalDevice* logicalDevice, size_t swapIndex, CommandBuffer* commandBuffer, bool blocking);
+    void UnmapStagingBufferAndCopy(LogicalDevice* logicalDevice, size_t swapIndex);
 
     bool m_dynamic;
     size_t m_numSlotsPerBuffer;
@@ -105,7 +105,7 @@ struct TypedUniformBufferChain : public UniformBufferChain
         MapStagingBuffer(logicalDevice, gVulkan.m_acquiredImageIndex);
     }
 
-    void Update(LogicalDevice* logicalDevice, CommandBuffer* commandBuffer, const T& newData)
+    void Update(LogicalDevice* logicalDevice, const T& newData)
     {
         m_slotIndex++;
         assert(m_slotIndex < m_maxSlots);
@@ -120,9 +120,9 @@ struct TypedUniformBufferChain : public UniformBufferChain
         return m_slotIndex * m_paddedSingleBufferSize;
     }
 
-    void EndFrame(LogicalDevice* logicalDevice, CommandBuffer* commandBuffer, size_t swapIndex)
+    void EndFrame(LogicalDevice* logicalDevice, size_t swapIndex)
     {
-        UnmapStagingBufferAndCopy(logicalDevice, swapIndex, commandBuffer, false);
+        UnmapStagingBufferAndCopy(logicalDevice, swapIndex);
     }
 
     // fixed data

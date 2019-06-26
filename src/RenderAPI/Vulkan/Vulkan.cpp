@@ -459,8 +459,8 @@ void Vulkan::BeginCopyCommandBuffer()
 #if 1 // testing: deliberately use first slot, to check other slots work
     PerViewConstantBuffer dummyMatrices;
     DeviceMultiLightData dummyLights;
-    m_vertGlobalUniformChain.Update(&m_logicalDevice, m_copyCommandBuffer, dummyMatrices);
-    m_lightingGlobalUniformChain.Update(&m_logicalDevice, m_copyCommandBuffer, dummyLights);
+    m_vertGlobalUniformChain.Update(&m_logicalDevice, dummyMatrices);
+    m_lightingGlobalUniformChain.Update(&m_logicalDevice, dummyLights);
 #endif
 }
 
@@ -478,8 +478,8 @@ void Vulkan::EndCopyCommandBuffer()
     PFB_EndFrame();
 
     MatrixEndFrame(m_copyCommandBuffer);
-    m_vertGlobalUniformChain.EndFrame(&m_logicalDevice, m_copyCommandBuffer, m_acquiredImageIndex);
-    m_lightingGlobalUniformChain.EndFrame(&m_logicalDevice, m_copyCommandBuffer, m_acquiredImageIndex);
+    m_vertGlobalUniformChain.EndFrame(&m_logicalDevice, m_acquiredImageIndex);
+    m_lightingGlobalUniformChain.EndFrame(&m_logicalDevice, m_acquiredImageIndex);
 
     MarkerEnd(m_copyCommandBuffer);
     m_copyCommandBuffer->End();
@@ -530,7 +530,7 @@ void Vulkan::MatrixBeginFrame(CommandBuffer* commandBuffer)
 
 void Vulkan::MatrixEndFrame(CommandBuffer* commandBuffer)
 {
-    m_objectMatrixUniformChain.EndFrame(&m_logicalDevice, m_copyCommandBuffer, m_acquiredImageIndex);
+    m_objectMatrixUniformChain.EndFrame(&m_logicalDevice, m_acquiredImageIndex);
 }
 
 //

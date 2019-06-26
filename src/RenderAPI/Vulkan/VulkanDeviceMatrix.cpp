@@ -68,7 +68,7 @@ void Device::SetCamera(Camera* camera)
     ubo.m_specPowerRange.x = s_specPowerRangeMin;
     ubo.m_specPowerRange.y = s_specPowerRangeMax;
 
-    gVulkan.m_vertGlobalUniformChain.Update(&gVulkan.m_logicalDevice, gVulkan.m_tempCommandBuffer, ubo);
+    gVulkan.m_vertGlobalUniformChain.Update(&gVulkan.m_logicalDevice, ubo);
 }
 
 void BuildPerObjectData(DirectX::XMMATRIX worldMatrix, Camera* camera, Vulkan::PerObjectData& data)
@@ -114,7 +114,7 @@ void Device::SetObjectRenderData(const ObjectRenderData& renderData)
     unsigned int objectIndex = gVulkan.m_nextObjectIndex++;
     Vulkan::PerObjectData data;
     BuildPerObjectData(m_worldMatrix, m_activeCamera, data);
-    gVulkan.m_objectMatrixUniformChain.Update(&gVulkan.m_logicalDevice, gVulkan.m_copyCommandBuffer, data);
+    gVulkan.m_objectMatrixUniformChain.Update(&gVulkan.m_logicalDevice, data);
 
     // vulkan extras: set push constants
     Vulkan::PushConstants pushConstants;
