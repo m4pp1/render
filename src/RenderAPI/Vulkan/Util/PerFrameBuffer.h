@@ -1,3 +1,17 @@
+// where possible all buffer updates happen via this class
+// - Vulkan calls most of our functions
+// - user classes call either of
+//   - Alloc() and CopyToBuffer()
+//   - CMD_QueueFrameUploadTo()
+// design intention is
+// - callers write to this 'per frame' staging buffer
+//   and queue a copy via the copy command buffer
+// - we copy that data to other buffers before rendering begins
+// - using a single staging buffer avoids us having a tonne of (mostly small) staging buffers.
+// beware
+// - underlying code in Buffer uses vkCmdUpdateBuffer
+//   which writes data directly to the command buffer, but is limited to 64k
+
 #pragma once
 #include "stdafx.h"
 #include "RenderAPI/Vulkan/Abstractions/Buffer.h"

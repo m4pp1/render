@@ -1,8 +1,7 @@
-// multi-swapchain buffer for data which is always set per-frame
-// - we use PerFrameBuffer for our staging buffer, and queue copies into the supplied copyCommandBuffer
-//   and is copied from the staging buffer prior to rendering the frame
-// - be aware underlying code in Buffer uses vkCmdUpdateBuffer
-//   which writes data directly to the command buffer, but is limited to 64k
+// multi-swapchain buffer for data which is *always* set per-frame
+// - we use PerFrameBuffer for staging & copy
+// - we expose multiple 'slots', so caller can write data multiple times per frame,
+//   then likely use dynamic offsets to identify which to use
 
 #pragma once
 #include "stdafx.h"
@@ -10,6 +9,9 @@
 #include "RenderAPI/Vulkan/Util/PerFrameBuffer.h"
 
 // typeless base class, prefer use of a derived type
+// TODO: promote to class
+// TODO: rename file & class to Vulkan[Slot?]BufferChain, or similar. this is usable for StorageBuffers too, not just UniformBuffers
+// (maybe 'Base' is is name too to make it clear the base isn't the class you want to use)
 struct UniformBufferChain
 {
     void Init(LogicalDevice* logicalDevice, size_t numSwapIndex, size_t bufferSize, VkBufferUsageFlagBits usageFlags, const char* debugName)

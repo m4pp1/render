@@ -1,5 +1,11 @@
-// hopefully will replace the UniformBufferChain usages in Material and BoneMatrices
-// and be usable inside VulkanGenericBuffer (replacing it's dynamic block)
+// intended for data which *isn't* updated every frame, eg. material changes, bone matrices
+// - we use PerFrameBuffer for staging & copy
+// to update
+// - Map() returns cpu buffer
+// - Unmap() sets dirty for ALL swapIndex
+// every-frame
+// - if IsDirty(), call Upload() which will copy cpu buffer to staging buffer
+//   then queue a copy from the staging buffer to the live buffer
 
 #pragma once
 #include "stdafx.h"
