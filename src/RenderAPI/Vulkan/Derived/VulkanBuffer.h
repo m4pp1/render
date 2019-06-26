@@ -92,8 +92,56 @@ public:
 class VulkanStructuredBuffer : public StructuredBuffer, public VulkanGenericBuffer
 {
 public:
-    VulkanStructuredBuffer(LogicalDevice* logicalDevice, CommandBuffer* tempCommandBuffer, const ResourceName& debugName, const void* data, const UINT structSize, const UINT num, const bool isDynamic)
+    VulkanStructuredBuffer(
+        LogicalDevice* logicalDevice, CommandBuffer* tempCommandBuffer, const ResourceName& debugName, 
+        const Vulkan::DescriptorSets set, const uint32_t binding,
+        const void* data, const UINT structSize, const UINT num, const bool isDynamic)
         : VulkanGenericBuffer(logicalDevice, tempCommandBuffer, debugName, data, structSize, num, VK_BUFFER_USAGE_STORAGE_BUFFER_BIT, isDynamic)
+        , m_descriptorSetID(set)
+        , m_bindName(debugName)
     {
+        if (m_descriptorSetID != Vulkan::num_DescriptorSet)
+        {
+            const size_t numSwapIndex = gVulkan.m_swapChain.GetNum();
+            VkDevice vkLogicalDevice = logicalDevice->GetDevice();
+
+            m_descriptorSet.Init(vkLogicalDevice, gVulkan.m_descriptorSetLayout[set].Get(), gVulkan.m_descriptorPool[set].Get(), set, numSwapIndex);
+
+            for (size_t swapIndex = 0; swapIndex < numSwapIndex; ++swapIndex)
+            {
+                DescriptorSetChain::DescriptorWrites descriptorWrites(m_descriptorSet.Get(swapIndex));
+                m_dynamicBuffer.WriteStorageBufferDescriptor(descriptorWrites, binding, swapIndex);
+                m_descriptorSet.Write(vkLogicalDevice, descriptorWrites, gVulkan.m_descriptorSetLayout[set]);
+            }
+        }
     }
+
+    ~VulkanStructuredBuffer()
+    {
+        if (m_descriptorSetID != Vulkan::num_DescriptorSet)
+            m_descriptorSet.Done();
+    }
+
+    void Bind(const uint32_t swapIndex)
+    {
+        Get(swapIndex); // feels wrong, but something has to upload the buffer
+
+        if (m_descriptorSetID != Vulkan::num_DescriptorSet)
+        {
+            // descriptorSets[]
+            const size_t numChains = 1;
+            const DescriptorSetChain* chains[1];
+            chains[0] = &m_descriptorSet;
+
+            // dynamicOffsets[]
+            std::vector<uint32_t> dynamicOffsets;
+
+            // bind
+            gVulkan.CMD_BindDescriptorSetsToCurrentPipeline(m_bindName.m_text.c_str(), m_descriptorSetID, chains, numChains, dynamicOffsets);
+        }
+    }
+
+    Vulkan::DescriptorSets m_descriptorSetID;
+    DescriptorSetChain m_descriptorSet;
+    ResourceName m_bindName;
 };

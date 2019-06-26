@@ -107,7 +107,7 @@ public:
         #endif
     }
 
-    void WriteDescriptor(DescriptorSetChain::DescriptorWrites& descriptorWrites, const int bindingIndex, const size_t swapIndex)
+    void WriteUniformBufferDescriptor(DescriptorSetChain::DescriptorWrites& descriptorWrites, const int bindingIndex, const size_t swapIndex)
     {
         #ifdef DEBUG_PFB_USE_ONE_BUFFER
         Buffer& buffer = m_buffer;
@@ -121,6 +121,22 @@ public:
             0,
             buffer.GetSize(),
             false);
+    }
+
+    void WriteStorageBufferDescriptor(DescriptorSetChain::DescriptorWrites& descriptorWrites, const int bindingIndex, const size_t swapIndex)
+    {
+#ifdef DEBUG_PFB_USE_ONE_BUFFER
+    Buffer& buffer = m_buffer;
+#else
+    Buffer& buffer = m_perFrame[swapIndex].m_buffer;
+#endif
+
+    descriptorWrites.SetStorageBuffer(
+        bindingIndex,
+        buffer.Get(),
+        0,
+        buffer.GetSize(),
+        false);
     }
 
     void Upload(PerFrameBuffer& perFrameBuffer, const size_t swapIndex)

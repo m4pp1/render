@@ -3,7 +3,7 @@
 #include "Renderer/Mesh/Animation/Skeleton.h"
 #include "Renderer/Mesh/Animation/AnimationSet.h"
 #include "Renderer/Mesh/Animation/Animation.h"
-#include "RenderAPI/Base/Buffer/BoneMatrices.h"
+#include "RenderAPI/Base/Buffer/StructuredBuffer.h"
 #include "RenderAPI/Device.h"
 
 MeshAnimator::MeshAnimator(const AnimationSet* animationSet)
@@ -16,7 +16,7 @@ MeshAnimator::MeshAnimator(const AnimationSet* animationSet)
 
     size_t numBones = skeleton->GetFlatBonesArray().size();
     assert(numBones < Device::MaxBonesPerMesh);
-    m_boneMatrices = device->CreateBoneMatrices(std::string("boneCB"), numBones);
+    m_boneMatrices = device->CreateStructuredBuffer(std::string("boneCB"), nullptr, Device::StructuredBufferID_BoneMatrices, sizeof(DirectX::XMMATRIX), numBones, true);
 
     m_flatBoneLocalMatrix.resize(numBones);
     m_flatBoneWorldMatrix.resize(numBones);

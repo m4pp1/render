@@ -107,7 +107,7 @@ void Mesh::DebugUpdate(float dt)
     }
 }
 
-void Mesh::Render(Device* device, const ObjectRenderData& objectRenderData, BoneMatrices* boneMatrices)
+void Mesh::Render(Device* device, const ObjectRenderData& objectRenderData, StructuredBuffer* boneMatrices)
 {
     // note, for an animated object: before calling this, you need to have called 
     // - MeshAnimator::Update() to build all the bone matrices (TODO: clearly there are instancing issues to be resolved here)
@@ -118,7 +118,7 @@ void Mesh::Render(Device* device, const ObjectRenderData& objectRenderData, Bone
     device->SetPipelineState(m_pipelineState);
 
     if (boneMatrices)
-        device->SetBoneMatrices(boneMatrices);
+        device->SetGlobalStructuredBuffer(Device::StructuredBufferID_BoneMatrices, boneMatrices);
 
     device->SetVertexBuffer(m_vertexBuffer);
     device->SetIndexBuffer(m_indexBuffer);

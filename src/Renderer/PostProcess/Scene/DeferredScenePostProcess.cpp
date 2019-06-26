@@ -89,8 +89,8 @@ DeferredScenePostProcess::DeferredScenePostProcess(const char* sceneName, Device
     m_lightDataUB.Init(&m_lightData, sizeof(m_lightData));
 
 #ifdef VULKAN_CPU_WRITE_TEST
-    m_lightIndexSB = Device::Get()->CreateStructuredBuffer(ResourceName("lightIndex"), nullptr, sizeof(int), MaxLightIndex, true);
-    m_lightSB = Device::Get()->CreateStructuredBuffer(ResourceName("light"), nullptr, sizeof(DeviceLight), MaxLights, true);
+    m_lightIndexSB = Device::Get()->CreateStructuredBuffer(ResourceName("lightIndex"), nullptr, Device::StructuredBufferID_TiledLightIndices, sizeof(int), MaxLightIndex, true);
+    m_lightSB = Device::Get()->CreateStructuredBuffer(ResourceName("light"), nullptr, Device::StructuredBufferID_TiledLights, sizeof(DeviceLight), MaxLights, true);
 #endif
 }
 

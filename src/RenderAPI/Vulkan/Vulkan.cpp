@@ -197,7 +197,7 @@ void Vulkan::InitDescriptorSetLayout()
     {
         DescriptorSetLayout::Bindings bindings;
 
-        bindings.AddUniformBuffers(SkinningDescriptorSetBindings_BoneMatrices, 1, VK_SHADER_STAGE_VERTEX_BIT, false);
+        bindings.AddStorageBuffers(SkinningDescriptorSetBindings_BoneMatrices, 1, VK_SHADER_STAGE_VERTEX_BIT, false);
 
         m_descriptorSetLayout[DescriptorSet_Skinning].Init(&m_logicalDevice, bindings, "skinning");
     }
@@ -278,7 +278,7 @@ void Vulkan::InitDescriptorPool()
     {
         DescriptorSets descriptorSet = DescriptorSet_Skinning;
         DescriptorPool::PoolSizes poolSizes(numSwapIndex, MaxSkinnedObjects);
-        poolSizes.AddUniformBuffers(1, false);  // SkinningDescriptorSetBindings_BoneMatrices
+        poolSizes.AddStorageBuffers(1, false);  // SkinningDescriptorSetBindings_BoneMatrices
 
         m_descriptorPool[descriptorSet].Init(GetVkDevice(), poolSizes, gVulkan.m_descriptorSetLayout[descriptorSet]);
     }

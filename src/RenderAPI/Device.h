@@ -45,7 +45,6 @@ class PostProcess;
 struct RenderPassSetup;
 class RenderPass;
 enum SceneRenderPass;
-class BoneMatrices;
 
 struct ObjectRenderData
 {
@@ -113,6 +112,7 @@ public:
     {
         StructuredBufferID_TiledLightIndices,
         StructuredBufferID_TiledLights,
+        StructuredBufferID_BoneMatrices,
     };
 
     enum FullScreenShader
@@ -135,8 +135,7 @@ public:
     VertexBuffer* CreateVertexBuffer(const ResourceName& debugName, const void* data, const UINT structSize, const UINT num, VertexLayout* layout, const bool isDynamic);
     IndexBuffer* CreateIndexBuffer(const ResourceName& debugName, const void* data, const UINT num);
     ConstantBuffer* CreateConstantBuffer(const ResourceName& debugName, const void* data, const UINT num, const bool isDynamic);
-    StructuredBuffer* CreateStructuredBuffer(const ResourceName& debugName, const void* data, const UINT structSize, const UINT num, const bool isDynamic);
-    BoneMatrices* CreateBoneMatrices(const ResourceName& debugName, const size_t num);
+    StructuredBuffer* CreateStructuredBuffer(const ResourceName& debugName, const void* data, const StructuredBufferID type, const UINT structSize, const UINT num, const bool isDynamic);
 
     template<typename T>
     class ConstantBufferMapHelper
@@ -183,9 +182,6 @@ public:
 
     void* Map(Material* material, ShaderType shaderType, const size_t id);
     void Unmap(Material* material, ShaderType shaderType, const size_t id);
-
-    DirectX::XMMATRIX* Map(BoneMatrices* matrices);
-    void Unmap(BoneMatrices* matrices);
 
     Texture* CreateStagingTextureToRead(Texture* srcTexture); // to read from an existing texture, use this, then CopyTexture from original to this, then Map() for read
     Texture* CreateStagingTextureToWrite(Texture* dstTexture); // to write to an existing texture, use this, Map() for write, then CopyTexture from this to original
@@ -241,8 +237,7 @@ public:
     void PopPipelineStateVariant();
     void SetPipelineState(PipelineState* pipelineState); // ensure you set pipeline *before* VertexBuffer
 
-    void SetBoneMatrices(BoneMatrices* boneMatrices);
-    void SetGlobalStructuredBuffer(const StructuredBufferID slot, StructuredBuffer* structuredBuffer); // SB not tied to a Material
+    void SetGlobalStructuredBuffer(const StructuredBufferID slot, StructuredBuffer* structuredBuffer); // SB not tied to a Material. TODO: the slot is redundant as we had to create with it
 
     void SetVertexBuffer(VertexBuffer* vertexBuffer);
     void SetIndexBuffer(IndexBuffer* indexBuffer);

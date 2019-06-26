@@ -30,15 +30,21 @@ IndexBuffer* Device::CreateIndexBuffer(const ResourceName& debugName, const void
         false);
 }
 
-StructuredBuffer* Device::CreateStructuredBuffer(const ResourceName& debugName, const void* data, const UINT structSize, const UINT num, const bool isDynamic)
+StructuredBuffer* Device::CreateStructuredBuffer(const ResourceName& debugName, const void* data, const StructuredBufferID type, const UINT structSize, const UINT num, const bool isDynamic)
 {
+    Vulkan::DescriptorSets set = Vulkan::num_DescriptorSet;
+    int binding = 0;
+
+    if (type == StructuredBufferID_BoneMatrices)
+    {
+        set = Vulkan::DescriptorSet_Skinning;
+        binding = Vulkan::SkinningDescriptorSetBindings_BoneMatrices;
+    }
+
     return new VulkanStructuredBuffer(
-        &gVulkan.m_logicalDevice,
-        gVulkan.m_tempCommandBuffer,
-        debugName,
-        data,
-        structSize,
-        num,
+        &gVulkan.m_logicalDevice, gVulkan.m_tempCommandBuffer, debugName,
+        set, binding,
+        data, structSize, num,
         isDynamic);
 }
 
@@ -90,6 +96,10 @@ void Device::SetGlobalStructuredBuffer(const StructuredBufferID slot, Structured
 
     switch (slot)
     {
+    case StructuredBufferID_BoneMatrices:
+        deviceStructuredBuffer->Bind(gVulkan.m_acquiredImageIndex);
+        return; // abort!
+
     case StructuredBufferID_TiledLightIndices:
         lightingBinding = Vulkan::LightingDescriptorSetBinding_TiledLightIndices;
         break;

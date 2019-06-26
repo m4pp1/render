@@ -4,7 +4,6 @@
 #include "RenderAPI/Vulkan/Derived/VulkanTextureSampler.h"
 #include "RenderAPI/Vulkan/Derived/VulkanShaderCode.h"
 #include "RenderAPI/Vulkan/Derived/VulkanPipeline.h"
-#include "RenderAPI/Vulkan/Derived/VulkanBoneMatrices.h"
 #include "RenderAPI/Vulkan/Abstractions/LogicalDevice.h"
 #include "RenderAPI/Vulkan/Abstractions/CommandBuffer.h"
 #include "RenderAPI/Vulkan/Abstractions/DescriptorSetChain.h"
@@ -80,7 +79,7 @@ VulkanMaterial::VulkanMaterial(const MaterialSetup& materialSetup, const Materia
         // constant buffers will be uploaded from UploadIfDirty()
         // but we can do the descriptor writes *once* here
         for (UniformBufferSlot& ubSlot : m_uniformSlots)
-            ubSlot.m_buffer.WriteDescriptor(descriptorWrites, (int)ubSlot.m_id, swapIndex);
+            ubSlot.m_buffer.WriteUniformBufferDescriptor(descriptorWrites, (int)ubSlot.m_id, swapIndex);
 
         // write descriptors
         m_descriptorSet.Write(vkLogicalDevice, descriptorWrites, gVulkan.m_descriptorSetLayout[Vulkan::DescriptorSet_Material]);

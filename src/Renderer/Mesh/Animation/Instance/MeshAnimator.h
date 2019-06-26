@@ -6,7 +6,7 @@ class SkeletonBone;
 class Animation;
 class Device;
 class ConstantBuffer;
-class BoneMatrices;
+class StructuredBuffer;
 
 class MeshAnimator
 {
@@ -21,7 +21,7 @@ public:
 
     void DebugRender(Device* device, const DirectX::XMMATRIX& matrix);
 
-    BoneMatrices* GetBoneMatrices() { return m_boneMatrices; }
+    StructuredBuffer* GetBoneMatrices() { return m_boneMatrices; }
 
 private:
     void BuildFlatBoneWorldMatrices(SkeletonBone* bone, const DirectX::XMMATRIX& parentMatrix);
@@ -32,7 +32,7 @@ private:
     const Animation* m_activeAnim;
     float m_time;
 
-    BoneMatrices* m_boneMatrices;
+    StructuredBuffer* m_boneMatrices;
     std::vector<DirectX::XMMATRIX> m_flatBoneLocalMatrix;
     std::vector<DirectX::XMMATRIX> m_flatBoneWorldMatrix;
 };

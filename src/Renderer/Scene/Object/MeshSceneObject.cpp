@@ -61,7 +61,7 @@ void MeshSceneObject::Update(Scene* scene, float dt)
 
 void MeshSceneObject::Render(Device* device, const ObjectRenderData& objectRenderData, const SceneRenderPass sceneRenderPass) const
 {
-    BoneMatrices* boneMatrices = nullptr;
+    StructuredBuffer* boneMatrices = nullptr;
 
     assert((1 << sceneRenderPass) == m_sceneRenderPassMask);
 
