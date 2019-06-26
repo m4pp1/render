@@ -9,11 +9,9 @@
 #include "RenderAPI/Vulkan/Util/PerFrameBuffer.h"
 
 // typeless base class, prefer use of a derived type
-// TODO: promote to class
-// TODO: rename file & class to Vulkan[Slot?]BufferChain, or similar. this is usable for StorageBuffers too, not just UniformBuffers
-// (maybe 'Base' is is name too to make it clear the base isn't the class you want to use)
-struct VulkanMultiSlotBufferBase
+class VulkanMultiSlotBufferBase
 {
+public:
     void Init(LogicalDevice* logicalDevice, size_t numSwapIndex, size_t bufferSize, VkBufferUsageFlagBits usageFlags, const char* debugName)
     {
         m_bufferSize = bufferSize;
@@ -54,6 +52,7 @@ struct VulkanMultiSlotBufferBase
         m_mappedBuffer = nullptr;
     }
 
+protected:
     std::vector<Buffer> m_buffer;
     size_t m_bufferSize;
     void* m_mappedBuffer;
@@ -62,8 +61,9 @@ struct VulkanMultiSlotBufferBase
 // as UniformBufferChain, but templated by type and supports a number of slots.
 // slots are then addressed by supplying 'dynamic offsets' to [vk]BindDescriptorSets().
 template<typename T>
-struct VulkanMultiSlotBuffer : public VulkanMultiSlotBufferBase
+class VulkanMultiSlotBuffer : public VulkanMultiSlotBufferBase
 {
+public:
     void Init(LogicalDevice* logicalDevice, const int maxSlots, size_t numSwapIndex, bool dynamic, VkBufferUsageFlagBits usageFlags, const char* debugName)
     {
         m_usageFlags = usageFlags;
@@ -135,6 +135,7 @@ struct VulkanMultiSlotBuffer : public VulkanMultiSlotBufferBase
         UnmapStagingBufferAndCopy(perFrameBuffer, swapIndex);
     }
 
+private:
     // fixed data
     VkBufferUsageFlagBits   m_usageFlags;
     bool                    m_dynamic;
