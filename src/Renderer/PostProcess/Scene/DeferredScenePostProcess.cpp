@@ -567,8 +567,8 @@ void DeferredScenePostProcess::FillTiles(Device* device, Texture* tilesTexture)
 
     m_lightDataUB.m_dirty = true;
 
-    device->SetGlobalStructuredBuffer(0, m_lightIndexSB);
-    device->SetGlobalStructuredBuffer(1, m_lightSB);
+    device->SetGlobalStructuredBuffer(Device::StructuredBufferID_TiledLightIndices, m_lightIndexSB);
+    device->SetGlobalStructuredBuffer(Device::StructuredBufferID_TiledLights, m_lightSB);
 }
 
 void DeferredScenePostProcess::CopyDeferredLightsAndSort()

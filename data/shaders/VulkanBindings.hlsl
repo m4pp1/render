@@ -9,7 +9,6 @@
     #define DescriptorSet_Material  1
     #define DescriptorSet_Lighting  2
     #define DescriptorSet_Skinning  3
-    #define DescriptorSet_Misc      4
 
     // DescriptorSet_Global bindings
     #define GlobalDescriptorSetBinding_VertGlobalUniforms   0
@@ -28,14 +27,12 @@
     /* 20 */ #define MaterialDescriptorSetBinding_FirstFragMaterialSlotTexture      MaterialDescriptorSetBinding_FirstVertMaterialSlotTexture + MaxMaterialSamplers_Vert
 
     // DescriptorSet_Lighting bindings
-    #define LightingDescriptorSetBinding_LightingUniforms   0
+    #define LightingDescriptorSetBinding_LightingUniforms    0
+    #define LightingDescriptorSetBinding_TiledLightIndices   1
+    #define LightingDescriptorSetBinding_TiledLights         2
 
     // DescriptorSet_Skinning bindings
     #define SkinningDescriptorSetBindings_BoneMatrices      0
-
-    // DescriptorSet_Misc
-    #define MiscDescriptorSetBindings_DeferredLightIndex    0
-    #define MiscDescriptorSetBindings_DeferredLights        1
 
     //
     // GenericMaterial Samplers (relative to MaterialDescriptorSetBinding_FragFirstMaterialSlotTexture)

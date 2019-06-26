@@ -109,6 +109,12 @@ public:
         //PixelConstantBufferID_Reflection,           // 5
     };
 
+    enum StructuredBufferID
+    {
+        StructuredBufferID_TiledLightIndices,
+        StructuredBufferID_TiledLights,
+    };
+
     enum FullScreenShader
     {
         FullScreenShader_Copy,
@@ -236,7 +242,7 @@ public:
     void SetPipelineState(PipelineState* pipelineState); // ensure you set pipeline *before* VertexBuffer
 
     void SetBoneMatrices(BoneMatrices* boneMatrices);
-    void SetGlobalStructuredBuffer(const UINT slot, StructuredBuffer* structuredBuffer); // SB not tied to a Material
+    void SetGlobalStructuredBuffer(const StructuredBufferID slot, StructuredBuffer* structuredBuffer); // SB not tied to a Material
 
     void SetVertexBuffer(VertexBuffer* vertexBuffer);
     void SetIndexBuffer(IndexBuffer* indexBuffer);

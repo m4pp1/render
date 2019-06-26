@@ -59,6 +59,10 @@ struct BindValidator
                             case VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER_DYNAMIC:
                                 assert(binding.m_type == VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER);
                                 break;
+                            case VK_DESCRIPTOR_TYPE_STORAGE_BUFFER:
+                            case VK_DESCRIPTOR_TYPE_STORAGE_BUFFER_DYNAMIC:
+                                assert(binding.m_type == VK_DESCRIPTOR_TYPE_STORAGE_BUFFER);
+                                break;
                             case VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER:
                                 assert(binding.m_type == VK_DESCRIPTOR_TYPE_SAMPLED_IMAGE || binding.m_type == VK_DESCRIPTOR_TYPE_SAMPLER);
                                 break;

@@ -187,6 +187,8 @@ void Vulkan::InitDescriptorSetLayout()
         DescriptorSetLayout::Bindings bindings;
 
         bindings.AddUniformBuffers(LightingDescriptorSetBinding_LightingUniforms, 1, VK_SHADER_STAGE_FRAGMENT_BIT, true);
+        bindings.AddStorageBuffers(LightingDescriptorSetBinding_TiledLightIndices, 1, VK_SHADER_STAGE_FRAGMENT_BIT, false);
+        bindings.AddStorageBuffers(LightingDescriptorSetBinding_TiledLights, 1, VK_SHADER_STAGE_FRAGMENT_BIT, false);
 
         m_descriptorSetLayout[DescriptorSet_Lighting].Init(&m_logicalDevice, bindings, "lighting");
     }
@@ -198,16 +200,6 @@ void Vulkan::InitDescriptorSetLayout()
         bindings.AddUniformBuffers(SkinningDescriptorSetBindings_BoneMatrices, 1, VK_SHADER_STAGE_VERTEX_BIT, false);
 
         m_descriptorSetLayout[DescriptorSet_Skinning].Init(&m_logicalDevice, bindings, "skinning");
-    }
-
-    // DescriptorSet_Misc
-    {
-        DescriptorSetLayout::Bindings bindings;
-
-        bindings.AddStorageBuffers(MiscDescriptorSetBindings_DeferredLightIndex, 1, VK_SHADER_STAGE_FRAGMENT_BIT, false);
-        bindings.AddStorageBuffers(MiscDescriptorSetBindings_DeferredLights, 1, VK_SHADER_STAGE_FRAGMENT_BIT, false);
-
-        m_descriptorSetLayout[DescriptorSet_Misc].Init(&m_logicalDevice, bindings, "misc");
     }
 }
 
@@ -276,7 +268,9 @@ void Vulkan::InitDescriptorPool()
     {
         DescriptorSets descriptorSet = DescriptorSet_Lighting;
         DescriptorPool::PoolSizes poolSizes(numSwapIndex, 1);
-        poolSizes.AddUniformBuffers(1, true);    // LightingDescriptorSetBinding_LightingUniforms
+        poolSizes.AddUniformBuffers(1, true);   // LightingDescriptorSetBinding_LightingUniforms
+        poolSizes.AddStorageBuffers(1, false);  // LightingDescriptorSetBindings_DeferredLightIndex
+        poolSizes.AddStorageBuffers(1, false);  // LightingDescriptorSetBindings_DeferredLights
 
         m_descriptorPool[descriptorSet].Init(GetVkDevice(), poolSizes, gVulkan.m_descriptorSetLayout[descriptorSet]);
     }
@@ -285,15 +279,6 @@ void Vulkan::InitDescriptorPool()
         DescriptorSets descriptorSet = DescriptorSet_Skinning;
         DescriptorPool::PoolSizes poolSizes(numSwapIndex, MaxSkinnedObjects);
         poolSizes.AddUniformBuffers(1, false);  // SkinningDescriptorSetBindings_BoneMatrices
-
-        m_descriptorPool[descriptorSet].Init(GetVkDevice(), poolSizes, gVulkan.m_descriptorSetLayout[descriptorSet]);
-    }
-
-    {
-        DescriptorSets descriptorSet = DescriptorSet_Misc;
-        DescriptorPool::PoolSizes poolSizes(numSwapIndex, 1);
-        poolSizes.AddStorageBuffers(1, false);  // MiscDescriptorSetBindings_DeferredLightIndex
-        poolSizes.AddStorageBuffers(1, false);  // MiscDescriptorSetBindings_DeferredLights
 
         m_descriptorPool[descriptorSet].Init(GetVkDevice(), poolSizes, gVulkan.m_descriptorSetLayout[descriptorSet]);
     }
@@ -353,17 +338,6 @@ void Vulkan::InitDescriptorSets()
     }
 
     // DescriptorSet_Skinning is mostly handled by VulkanBoneMatrices.h
-
-    // DescriptorSet_Misc
-    {
-        DescriptorSets descriptorSetIndex = DescriptorSet_Misc;
-        DescriptorSetChain& descriptorSetChain = m_miscDescriptorSetChain;
-
-        descriptorSetChain.Init(vkLogicalDevice, m_descriptorSetLayout[descriptorSetIndex].Get(), m_descriptorPool[descriptorSetIndex].Get(), descriptorSetIndex, numSwapImages);
-
-        // note: we do no descriptor writes, these will be done elsewhere
-        // potentially we could initialise some defaults i suppose, which we'd 'clear' back to at the end of the frame
-    }
 }
 
 void Vulkan::DoneDescriptorSets()

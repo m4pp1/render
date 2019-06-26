@@ -83,24 +83,28 @@ void Device::Unmap(StructuredBuffer* structuredBuffer)
     deviceStructuredBuffer->Unmap(&gVulkan.m_logicalDevice, gVulkan.m_copyCommandBuffer, false);
 }
 
-void Device::SetGlobalStructuredBuffer(const UINT slot, StructuredBuffer* structuredBuffer)
+void Device::SetGlobalStructuredBuffer(const StructuredBufferID slot, StructuredBuffer* structuredBuffer)
 {
     VulkanStructuredBuffer* deviceStructuredBuffer = (VulkanStructuredBuffer*)structuredBuffer;
+    Vulkan::LightingDescriptorSetBindings lightingBinding = Vulkan::num_LightingDescriptorSetBinding;
 
-    // desciptor write
-    size_t swapIndex = gVulkan.m_acquiredImageIndex;
-    DescriptorSetChain::DescriptorWrites descriptorWrites(gVulkan.m_miscDescriptorSetChain.Get(swapIndex));
-    descriptorWrites.SetStorageBuffer((int)slot, deviceStructuredBuffer->Get((uint32_t)swapIndex), 0, VK_WHOLE_SIZE, false);
-    gVulkan.m_miscDescriptorSetChain.Write(gVulkan.GetVkDevice(), descriptorWrites, gVulkan.m_descriptorSetLayout[Vulkan::DescriptorSet_Misc]);
+    switch (slot)
+    {
+    case StructuredBufferID_TiledLightIndices:
+        lightingBinding = Vulkan::LightingDescriptorSetBinding_TiledLightIndices;
+        break;
 
-    // descriptorSets[]
-    const size_t numChains = 1;
-    const DescriptorSetChain* chains[1];
-    chains[0] = &gVulkan.m_miscDescriptorSetChain;
+    case StructuredBufferID_TiledLights:
+        lightingBinding = Vulkan::LightingDescriptorSetBinding_TiledLights;
+        break;
+    }
 
-    // dynamicOffsets[]
-    std::vector<uint32_t> dynamicOffsets;
-
-    // bind
-    gVulkan.CMD_BindDescriptorSetsToCurrentPipeline("misc", Vulkan::DescriptorSet_Misc, chains, numChains, dynamicOffsets);
+    if (lightingBinding != Vulkan::num_LightingDescriptorSetBinding)
+    {
+        // we'll just desciptor write here, then VulkanDeviceMaterial::Bind() will bind the descriptor set as usual
+        size_t swapIndex = gVulkan.m_acquiredImageIndex;
+        DescriptorSetChain::DescriptorWrites descriptorWrites(gVulkan.m_lightingDescriptorSetChain.Get(swapIndex));
+        descriptorWrites.SetStorageBuffer((int)lightingBinding, deviceStructuredBuffer->Get((uint32_t)swapIndex), 0, VK_WHOLE_SIZE, false);
+        gVulkan.m_lightingDescriptorSetChain.Write(gVulkan.GetVkDevice(), descriptorWrites, gVulkan.m_descriptorSetLayout[Vulkan::DescriptorSet_Lighting]);
+    }
 }

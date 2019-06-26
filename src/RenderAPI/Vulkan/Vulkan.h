@@ -169,13 +169,12 @@ struct Vulkan
         num_DefaultDescriptorSet,
 
         DescriptorSet_Skinning = num_DefaultDescriptorSet,
-        DescriptorSet_Misc,
 
         num_DescriptorSet
     };
     DescriptorSetLayout m_descriptorSetLayout[num_DescriptorSet];
     DescriptorPool m_descriptorPool[num_DescriptorSet];
-    DescriptorSetChain m_globalDescriptorSetChain, m_lightingDescriptorSetChain, m_miscDescriptorSetChain;
+    DescriptorSetChain m_globalDescriptorSetChain, m_lightingDescriptorSetChain;
 
     enum GlobalDescriptorSetBindings
     {
@@ -190,12 +189,6 @@ struct Vulkan
         SkinningDescriptorSetBindings_BoneMatrices,
     };
 
-    enum MiscDescriptorSetBindings // TODO: possibly these could go in Global, or Lighting, or maybe BoneMatrices comes into here. we'll see how this pans out
-    {
-        MiscDescriptorSetBindings_DeferredLightIndex,
-        MiscDescriptorSetBindings_DeferredLights,
-    };
-
     enum MaterialDescriptorSetBindings
     {
         // although it's weird to have the uniforms at the end (complicating renumbering), it does mean that fragment slots line up with GenericMaterialSlotID
@@ -208,6 +201,8 @@ struct Vulkan
     enum LightingDescriptorSetBindings
     {
         LightingDescriptorSetBinding_LightingUniforms,
+        LightingDescriptorSetBinding_TiledLightIndices,
+        LightingDescriptorSetBinding_TiledLights,
 
         num_LightingDescriptorSetBinding
     };
