@@ -231,10 +231,10 @@ void Vulkan::InitUniformBuffers()
 {
     size_t numSwapIndex = m_swapChain.GetNum();
 
-    m_vertGlobalUniformChain.Init(&m_logicalDevice, MaxViews, numSwapIndex, true, "VertGlobal");
-    m_lightingGlobalUniformChain.Init(&m_logicalDevice, MaxViews, numSwapIndex, true, "LightingGlobal");
-    m_skinningNullUniformChain.Init(&m_logicalDevice, MaxViews, numSwapIndex, false, "SkinningNull");
-    m_objectMatrixUniformChain.Init(&m_logicalDevice, MaxObjectsPerScene, numSwapIndex, true, "PerObjectData"); // TODO: surely this needs *MaxViews?
+    m_vertGlobalUniformChain.Init(&m_logicalDevice, MaxViews, numSwapIndex, true, VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT, "VertGlobal");
+    m_lightingGlobalUniformChain.Init(&m_logicalDevice, MaxViews, numSwapIndex, true, VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT, "LightingGlobal");
+    m_skinningNullUniformChain.Init(&m_logicalDevice, MaxViews, numSwapIndex, false, VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT, "SkinningNull");
+    m_objectMatrixUniformChain.Init(&m_logicalDevice, MaxObjectsPerScene, numSwapIndex, true, VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT, "PerObjectData"); // TODO: surely this needs *MaxViews?
 }
 
 void Vulkan::DoneUniformBuffers()
@@ -326,8 +326,8 @@ void Vulkan::InitDescriptorSets()
         for (size_t i = 0; i < numSwapImages; i++)
         {
             DescriptorSetChain::DescriptorWrites descriptorWrites(descriptorSetChain.m_descriptorSets[i]);
-            m_vertGlobalUniformChain.AddDescriptorWrite(descriptorWrites, GlobalDescriptorSetBinding_VertGlobalUniforms, i);
-            m_objectMatrixUniformChain.AddDescriptorWrite(descriptorWrites, GlobalDescriptorSetBinding_ObjectMatrixUniforms, i);
+            m_vertGlobalUniformChain.AddUniformBufferDescriptorWrite(descriptorWrites, GlobalDescriptorSetBinding_VertGlobalUniforms, i);
+            m_objectMatrixUniformChain.AddUniformBufferDescriptorWrite(descriptorWrites, GlobalDescriptorSetBinding_ObjectMatrixUniforms, i);
 
             descriptorSetChain.Write(vkLogicalDevice, descriptorWrites, m_descriptorSetLayout[Vulkan::DescriptorSet_Global]);
         }
@@ -346,7 +346,7 @@ void Vulkan::InitDescriptorSets()
         for (size_t i = 0; i < numSwapImages; i++)
         {
             DescriptorSetChain::DescriptorWrites descriptorWrites(descriptorSetChain.m_descriptorSets[i]);
-            m_lightingGlobalUniformChain.AddDescriptorWrite(descriptorWrites, LightingDescriptorSetBinding_LightingUniforms, i);
+            m_lightingGlobalUniformChain.AddUniformBufferDescriptorWrite(descriptorWrites, LightingDescriptorSetBinding_LightingUniforms, i);
 
             descriptorSetChain.Write(vkLogicalDevice, descriptorWrites, m_descriptorSetLayout[Vulkan::DescriptorSet_Lighting]);
         }

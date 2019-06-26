@@ -25,16 +25,15 @@
 struct UniformBufferChain
 {
     // TODO: this could move to cpp
-    void Init(LogicalDevice* logicalDevice, size_t numSwapIndex, size_t numSlotsPerBuffer, size_t bufferSize, bool dynamic, const char* debugName)
+    void Init(LogicalDevice* logicalDevice, size_t numSwapIndex, size_t numSlotsPerBuffer, size_t bufferSize, VkBufferUsageFlagBits usageFlags, const char* debugName)
     {
-        m_dynamic = dynamic;
         m_bufferSize = bufferSize;
         m_numSlotsPerBuffer = numSlotsPerBuffer;
 
         m_buffer.resize(numSwapIndex);
         for (size_t swapIndex = 0; swapIndex < numSwapIndex; swapIndex++)
         {
-            m_buffer[swapIndex].InitStagingTarget(logicalDevice, bufferSize, VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT); // TODO: should have VkDescriptorType as param
+            m_buffer[swapIndex].InitStagingTarget(logicalDevice, bufferSize, usageFlags);
 
             if (debugName)
             {
@@ -53,23 +52,9 @@ struct UniformBufferChain
         }
     }
 
-    // TODO: support StructuredBuffer writes too (another func) and sanity check against ctor VkDescriptorType
-    // likely keep inline
-    void AddDescriptorWrite(DescriptorSetChain::DescriptorWrites& descriptorWrites, int bindingIndex, size_t swapIndex)
-    {
-        Buffer& deviceBuffer = m_buffer[swapIndex];
-        descriptorWrites.SetUniformBuffer(
-            bindingIndex, 
-            deviceBuffer.Get(), 
-            0, 
-            deviceBuffer.GetSize() / m_numSlotsPerBuffer,
-            m_dynamic);
-    }
-
     void* MapStagingBuffer(LogicalDevice* logicalDevice, size_t swapIndex);
     void UnmapStagingBufferAndCopy(LogicalDevice* logicalDevice, size_t swapIndex);
 
-    bool m_dynamic;
     size_t m_numSlotsPerBuffer;
     std::vector<Buffer> m_buffer;
     size_t m_bufferSize;
@@ -81,8 +66,12 @@ struct UniformBufferChain
 template<typename T>
 struct TypedUniformBufferChain : public UniformBufferChain
 {
-    void Init(LogicalDevice* logicalDevice, const int maxSlots, size_t numSwapIndex, bool dynamic, const char* debugName)
+    void Init(LogicalDevice* logicalDevice, const int maxSlots, size_t numSwapIndex, bool dynamic, VkBufferUsageFlagBits usageFlags, const char* debugName)
     {
+        m_usageFlags = usageFlags;
+        m_dynamic = dynamic;
+        m_maxSlots = maxSlots;
+
         size_t uniformBufferAlignment = logicalDevice->GetUniformBufferAlignment();
         if (uniformBufferAlignment) // apparently alignment restriction is optional
             m_paddedSingleBufferSize = ((sizeof(T) + uniformBufferAlignment - 1) / uniformBufferAlignment) * uniformBufferAlignment;
@@ -90,13 +79,36 @@ struct TypedUniformBufferChain : public UniformBufferChain
             m_paddedSingleBufferSize = sizeof(T);
 
         size_t allocSize = m_paddedSingleBufferSize * maxSlots;
-        UniformBufferChain::Init(logicalDevice, numSwapIndex, maxSlots, allocSize, dynamic, debugName);
-        m_maxSlots = maxSlots;
+        UniformBufferChain::Init(logicalDevice, numSwapIndex, maxSlots, allocSize, usageFlags, debugName);
     }
 
     void Done(LogicalDevice* logicalDevice)
     {
         UniformBufferChain::Done(logicalDevice);
+    }
+
+    void AddUniformBufferDescriptorWrite(DescriptorSetChain::DescriptorWrites& descriptorWrites, int bindingIndex, size_t swapIndex)
+    {
+        assert(m_usageFlags & VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT);
+        Buffer& deviceBuffer = m_buffer[swapIndex];
+        descriptorWrites.SetUniformBuffer(
+            bindingIndex,
+            deviceBuffer.Get(),
+            0,
+            deviceBuffer.GetSize() / m_numSlotsPerBuffer,
+            m_dynamic);
+    }
+
+    void AddStorageBufferDescriptorWrite(DescriptorSetChain::DescriptorWrites& descriptorWrites, int bindingIndex, size_t swapIndex)
+    {
+        assert(m_usageFlags & VK_BUFFER_USAGE_STORAGE_BUFFER_BIT);
+        Buffer& deviceBuffer = m_buffer[swapIndex];
+        descriptorWrites.SetStorageBuffer(
+            bindingIndex,
+            deviceBuffer.Get(),
+            0,
+            deviceBuffer.GetSize() / m_numSlotsPerBuffer,
+            m_dynamic);
     }
 
     void BeginFrame(LogicalDevice* logicalDevice)
@@ -126,9 +138,11 @@ struct TypedUniformBufferChain : public UniformBufferChain
     }
 
     // fixed data
-    size_t  m_maxSlots;
-    size_t  m_paddedSingleBufferSize;
+    VkBufferUsageFlagBits   m_usageFlags;
+    bool                    m_dynamic;
+    size_t                  m_maxSlots;
+    size_t                  m_paddedSingleBufferSize;
 
     // variable data
-    int     m_slotIndex;
+    int                     m_slotIndex;
 };
