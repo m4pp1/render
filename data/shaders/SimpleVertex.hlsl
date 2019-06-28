@@ -11,7 +11,7 @@ VK_BINDING(MaterialDescriptorSetBinding_FirstVertMaterialUniformBuffer + Materia
 };
 
 #ifdef SKINNING
-VK_BINDING(SkinningDescriptorSetBindings_BoneMatrices, DescriptorSet_Skinning) StructuredBuffer<matrix> g_boneMatrix : register(b3);
+VK_BINDING(SkinningDescriptorSetBindings_BoneMatrices, DescriptorSet_Skinning) StructuredBuffer<matrix> g_boneMatrix : register(t9);
 #endif
 
 //--------------------------------------------------------------------------------------

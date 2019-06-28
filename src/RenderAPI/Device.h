@@ -110,9 +110,9 @@ public:
 
     enum StructuredBufferID
     {
-        StructuredBufferID_TiledLightIndices,
-        StructuredBufferID_TiledLights,
-        StructuredBufferID_BoneMatrices,
+        StructuredBufferID_TiledLightIndices    = 5,    // t5 in pixel shader
+        StructuredBufferID_TiledLights          = 6,    // t6 in pixel shader
+        StructuredBufferID_BoneMatrices         = 9,    // t9 in vertex shader (fairly mad number because i wasn't expcting to use textures for structured buffers)
     };
 
     enum FullScreenShader

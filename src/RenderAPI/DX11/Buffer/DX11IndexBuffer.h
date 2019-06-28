@@ -9,7 +9,7 @@ public:
     static DX11IndexBuffer* Create(ID3D11Device* device, const ResourceName& resourceName, const void* data, const UINT num)
     {
         UINT numBytes = sizeof(UINT32) * num;
-        ID3D11Buffer* d3dBuffer = DX11Buffer::CreateD3DBuffer(device, resourceName, D3D11_BIND_INDEX_BUFFER, data, numBytes, false);
+        ID3D11Buffer* d3dBuffer = DX11Buffer::CreateD3DBuffer(device, resourceName, D3D11_BIND_INDEX_BUFFER, 0, data, numBytes, 0, false);
 
         if (d3dBuffer)
         {

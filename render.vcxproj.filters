@@ -1388,9 +1388,6 @@
     <ClInclude Include="src\Renderer\Scene\Resources\Resources.h">
       <Filter>src\Renderer\Scene\Resources</Filter>
     </ClInclude>
-    <ClInclude Include="src\RenderAPI\DX11\Buffer\DX11BoneMatrices.h">
-      <Filter>src\RenderAPI\DX11\Buffer</Filter>
-    </ClInclude>
     <ClInclude Include="src\RenderAPI\Vulkan\Util\VulkanBindValidator.h">
       <Filter>src\RenderAPI\Vulkan\Util</Filter>
     </ClInclude>
@@ -1441,6 +1438,9 @@
     </ClInclude>
     <ClInclude Include="src\RenderAPI\Vulkan\Util\VulkanMultiSlotBuffer.h">
       <Filter>src\RenderAPI\Vulkan\Util</Filter>
+    </ClInclude>
+    <ClInclude Include="src\RenderAPI\DX11\Buffer\DX11StructuredBuffer.h">
+      <Filter>src\RenderAPI\DX11\Buffer</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>
@@ -1586,7 +1586,7 @@
       <Filter>Data\Shaders</Filter>
     </FxCompile>
     <FxCompile Include="data\shaders\SimplePixel.hlsl">
-      <Filter>Data\Shaders\BuiltIn</Filter>
+      <Filter>Data\Shaders</Filter>
     </FxCompile>
   </ItemGroup>
   <ItemGroup>

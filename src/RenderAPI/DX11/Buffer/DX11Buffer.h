@@ -14,7 +14,7 @@ public:
     }
 
     // NOTE: this helper creates the underlying ID3D11Buffer buffer, NOT a DX11Buffer
-    static ID3D11Buffer* CreateD3DBuffer(ID3D11Device* device, const ResourceName& resourceName, const UINT bindFlags, const void* data, const UINT numBytes, const bool isDynamic)
+    static ID3D11Buffer* CreateD3DBuffer(ID3D11Device* device, const ResourceName& resourceName, const UINT bindFlags, const UINT miscFlags, const void* data, const UINT numBytes, const UINT stride, const bool isDynamic)
     {
         // Fill in a buffer description.
         D3D11_BUFFER_DESC bufferDesc;
@@ -22,8 +22,8 @@ public:
         bufferDesc.ByteWidth = numBytes;
         bufferDesc.BindFlags = bindFlags;
         bufferDesc.CPUAccessFlags = 0;
-        bufferDesc.MiscFlags = 0;
-        bufferDesc.StructureByteStride = 0;
+        bufferDesc.MiscFlags = miscFlags;
+        bufferDesc.StructureByteStride = stride;
 
         if (isDynamic)
         {

@@ -6,7 +6,7 @@
 #include "RenderAPI/DX11/Buffer/DX11VertexBuffer.h"
 #include "RenderAPI/DX11/Buffer/DX11IndexBuffer.h"
 #include "RenderAPI/DX11/Buffer/DX11ConstantBuffer.h"
-#include "RenderAPI/DX11/Buffer/DX11BoneMatrices.h"
+#include "RenderAPI/DX11/Buffer/DX11StructuredBuffer.h"
 #include "RenderAPI/DX11/Texture/DX11Texture.h"
 #include "RenderAPI/DX11/Texture/DX11RenderTargetTexture.h"
 #include "RenderAPI/DX11/Texture/DX11DepthStencilTexture.h"
@@ -1078,9 +1078,24 @@ ConstantBuffer* Device::CreateConstantBuffer(const ResourceName& debugName, cons
     return DX11ConstantBuffer::Create(m_device, debugName, data, num, isDynamic);
 }
 
-BoneMatrices* Device::CreateBoneMatrices(const ResourceName& debugName, const size_t num)
+StructuredBuffer* Device::CreateStructuredBuffer(const ResourceName& debugName, const void* data, const StructuredBufferID type, const UINT structSize, const UINT num, const bool isDynamic)
 {
-    return DX11BoneMatrices::Create(m_device, debugName, num);
+    DX11StructuredBuffer* dxBuffer = DX11StructuredBuffer::Create(m_device, debugName, data, num, structSize, isDynamic);
+
+    D3D11_SHADER_RESOURCE_VIEW_DESC viewDesc;
+    viewDesc.Format = DXGI_FORMAT_UNKNOWN;
+    viewDesc.ViewDimension = D3D11_SRV_DIMENSION_BUFFER;
+    viewDesc.Buffer.FirstElement = 0;
+    viewDesc.Buffer.NumElements = num;
+
+    ID3D11ShaderResourceView* dxView;
+    HRESULT hr = m_device->CreateShaderResourceView(dxBuffer->m_d3dBuffer, &viewDesc, &dxView);
+    assert(SUCCEEDED(hr));
+    SetDebugObjectName(dxView, debugName.m_text);
+
+    dxBuffer->m_shaderResourceView = dxView;
+
+    return dxBuffer;
 }
 
 ShaderCode* Device::Compile(const ShaderCodeSetup& setup, LightingConfig* overrideLightingConfig, bool assertOnError)
@@ -1197,15 +1212,15 @@ void Device::Unmap(ConstantBuffer* constantBuffer)
     UnmapGenericBuffer(deviceBuffer);
 }
 
-DirectX::XMMATRIX* Device::Map(BoneMatrices* matrices)
+void* Device::Map(StructuredBuffer* structuredBuffer)
 {
-    DX11BoneMatrices* deviceBuffer = (DX11BoneMatrices*)matrices;
-    return (DirectX::XMMATRIX*)MapGenericBuffer(deviceBuffer);
+    DX11StructuredBuffer* deviceBuffer = (DX11StructuredBuffer*)structuredBuffer;
+    return MapGenericBuffer(deviceBuffer);
 }
 
-void Device::Unmap(BoneMatrices* matrices)
+void Device::Unmap(StructuredBuffer* structuredBuffer)
 {
-    DX11BoneMatrices* deviceBuffer = (DX11BoneMatrices*)matrices;
+    DX11StructuredBuffer* deviceBuffer = (DX11StructuredBuffer*)structuredBuffer;
     UnmapGenericBuffer(deviceBuffer);
 }
     
@@ -1699,7 +1714,9 @@ void Device::ClearShaderResources()
     ID3D11ShaderResourceView* srv[MaxRenderTargets];
     memset(&srv, 0, sizeof(srv));
 
+#if 0 // TODO: hacked out so GlobalStructuredBuffers work
     m_immediateContext->PSSetShaderResources(0, MaxRenderTargets, &srv[0]);
+#endif
 }
 
 void Device::SetVertexShaderResource(const UINT slot, Texture* texture, TextureSampler* sampler)
@@ -1743,11 +1760,20 @@ void Device::SetShaderResources(ShaderType shaderType, ID3D11ShaderResourceView*
     }
 }
 
-void Device::SetBoneMatrices(BoneMatrices* boneMatrices)
+void Device::SetGlobalStructuredBuffer(const StructuredBufferID slot, StructuredBuffer* structuredBuffer)
 {
-    DX11BoneMatrices* deviceBoneMatrices = (DX11BoneMatrices*)boneMatrices;
+    DX11StructuredBuffer* deviceStructuredBuffer = (DX11StructuredBuffer*)structuredBuffer;
 
-    m_immediateContext->VSSetConstantBuffers(VertexConstantBufferID_PerObjectBones, 1, &deviceBoneMatrices->m_d3dBuffer);
+    switch (slot)
+    {
+    case StructuredBufferID_BoneMatrices:
+        m_immediateContext->VSSetShaderResources(slot, 1, &deviceStructuredBuffer->m_shaderResourceView);
+        break;
+    case StructuredBufferID_TiledLightIndices:
+    case StructuredBufferID_TiledLights:
+        m_immediateContext->PSSetShaderResources(slot, 1, &deviceStructuredBuffer->m_shaderResourceView);
+        break;
+    }
 }
 
 void Device::SetMaterial(Material* material)
