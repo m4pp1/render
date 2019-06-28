@@ -95,7 +95,7 @@ public:
         }
 
         // shader resources
-        static const int MaxSlots = 8;
+        static const size_t MaxSlots = Device::MaxShaderSlots;
         ID3D11ShaderResourceView* srv[MaxSlots];
         ID3D11SamplerState*       sampler[MaxSlots];
 
@@ -103,10 +103,11 @@ public:
         {
             const std::vector<MaterialSlot>& slots = m_materialSlots.m_slots[t];
 
+#if 0 // removed so we always set globals
             if (slots.size())
+#endif
             {
-                memset(srv, 0, sizeof(srv));
-                memset(sampler, 0, sizeof(sampler));
+                device->GetGlobalShaderResources((ShaderType)t, srv, sampler, MaxSlots);
 
                 assert(slots.size() <= MaxSlots);
                 for (int s = 0; s < slots.size(); ++s)
@@ -118,7 +119,7 @@ public:
                     }
                 }
 
-                device->SetShaderResources((ShaderType)t, srv, sampler, (UINT)slots.size());
+                device->SetShaderResources((ShaderType)t, srv, sampler, MaxSlots);
             }
         }
     }

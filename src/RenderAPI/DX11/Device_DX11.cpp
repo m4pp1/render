@@ -1435,6 +1435,9 @@ void Device::BeginFrame()
 
 void Device::BeginView()
 {
+    memset(m_globalSRV,     0, sizeof(m_globalSRV));
+    memset(m_globalSampler, 0, sizeof(m_globalSampler));
+
     //m_frameViewVars = customViewVars ? customViewVars : &m_defaultViewVars;
 
     /* cheeky fixup as data is non-const (we could copy data instead)
@@ -1714,9 +1717,8 @@ void Device::ClearShaderResources()
     ID3D11ShaderResourceView* srv[MaxRenderTargets];
     memset(&srv, 0, sizeof(srv));
 
-#if 0 // TODO: hacked out so GlobalStructuredBuffers work
-    m_immediateContext->PSSetShaderResources(0, MaxRenderTargets, &srv[0]);
-#endif
+    m_immediateContext->VSSetShaderResources(0, MaxRenderTargets, m_globalSRV[ShaderType_Vert]);
+    m_immediateContext->PSSetShaderResources(0, MaxRenderTargets, m_globalSRV[ShaderType_Frag]);
 }
 
 void Device::SetVertexShaderResource(const UINT slot, Texture* texture, TextureSampler* sampler)
@@ -1741,6 +1743,13 @@ void Device::SetPixelShaderResource(const UINT slot, Texture* texture, TextureSa
 
     m_immediateContext->PSSetShaderResources((UINT)slot, 1, &nativeTexture->m_shaderResourceView);
     m_immediateContext->PSSetSamplers((UINT)slot, 1, &nativeSampler->m_samplerState);
+}
+
+void Device::GetGlobalShaderResources(ShaderType shaderType, ID3D11ShaderResourceView** srv, ID3D11SamplerState** sampler, const size_t maxSlots)
+{
+    assert(shaderType < num_ShaderType);
+    memcpy(srv,     &m_globalSRV[shaderType][0],     maxSlots * sizeof(ID3D11ShaderResourceView*));
+    memcpy(sampler, &m_globalSampler[shaderType][0], maxSlots * sizeof(ID3D11SamplerState*));
 }
 
 void Device::SetShaderResources(ShaderType shaderType, ID3D11ShaderResourceView* const* srvs, ID3D11SamplerState* const* samplers, const UINT num)
@@ -1768,17 +1777,17 @@ void Device::SetGlobalBuffer(const GlobalBufferType bufferType, StructuredBuffer
     {
     case GlobalBufferType_BoneMatrices:
         // t9 in vertex shader (fairly mad number because i wasn't expcting to use textures for structured buffers)
-        m_immediateContext->VSSetShaderResources(9, 1, &deviceStructuredBuffer->m_shaderResourceView);
+        m_globalSRV[ShaderType_Vert][9] = deviceStructuredBuffer->m_shaderResourceView;
         break;
 
     case GlobalBufferType_TiledLightIndices:
         // t5 in pixel shader
-        m_immediateContext->PSSetShaderResources(5, 1, &deviceStructuredBuffer->m_shaderResourceView);
+        m_globalSRV[ShaderType_Frag][5] = deviceStructuredBuffer->m_shaderResourceView;
         break;
 
     case GlobalBufferType_TiledLights:
         // t6 in pixel shader
-        m_immediateContext->PSSetShaderResources(6, 1, &deviceStructuredBuffer->m_shaderResourceView);
+        m_globalSRV[ShaderType_Frag][6] = deviceStructuredBuffer->m_shaderResourceView;
         break;
     }
 }

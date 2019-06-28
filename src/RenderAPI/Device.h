@@ -257,6 +257,8 @@ public:
     /*LEGACY:*/ void SetPixelShaderResource(const UINT slot, Texture* texture, TextureSampler* sampler);
 #ifdef VULKAN
 #else
+    static const size_t MaxShaderSlots = 16;
+    void GetGlobalShaderResources(ShaderType shaderType, struct ID3D11ShaderResourceView** srv, struct ID3D11SamplerState** sampler, const size_t maxSlots);
     void SetShaderResources(ShaderType shaderType, struct ID3D11ShaderResourceView* const* srvs, struct ID3D11SamplerState* const* samplers, const UINT num); // only needed for internal dx11 use
 #endif
 
@@ -369,6 +371,8 @@ private:
 #ifdef VULKAN
 #else
     class DX11DepthStencilTexture* m_mainDepthStencilTexture;
+    ID3D11ShaderResourceView*   m_globalSRV[num_ShaderType][MaxShaderSlots];
+    ID3D11SamplerState*         m_globalSampler[num_ShaderType][MaxShaderSlots];
 #endif
     DepthStencilState* m_depthStencilState;
     DepthStencilState* m_debugDepthStencilState;
