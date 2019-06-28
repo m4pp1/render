@@ -118,7 +118,7 @@ void Mesh::Render(Device* device, const ObjectRenderData& objectRenderData, Stru
     device->SetPipelineState(m_pipelineState);
 
     if (boneMatrices)
-        device->SetGlobalStructuredBuffer(Device::StructuredBufferID_BoneMatrices, boneMatrices);
+        device->SetGlobalBuffer(Device::GlobalBufferType_BoneMatrices, boneMatrices);
 
     device->SetVertexBuffer(m_vertexBuffer);
     device->SetIndexBuffer(m_indexBuffer);

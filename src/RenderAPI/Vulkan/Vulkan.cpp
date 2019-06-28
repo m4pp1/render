@@ -618,7 +618,7 @@ void Vulkan::CMD_BindDescriptorSetsToCurrentPipeline(const char* name, const uin
 
     // check if everything has been set
     #ifdef VK_VALIDATE_BINDINGS
-    if (gVulkan.m_currPipeline) // TODO: hack so we can SetGlobalStructuredBuffer() prior to a pipeline set
+    if (gVulkan.m_currPipeline) // TODO: hack so we can SetGlobalBuffer() prior to a pipeline set
     {
         BindValidator validator(gVulkan.m_currPipeline);
         validator.ValidateDescriptorSets(name, chains, numChains);

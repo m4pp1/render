@@ -89,8 +89,8 @@ DeferredScenePostProcess::DeferredScenePostProcess(const char* sceneName, Device
     m_lightDataUB.Init(&m_lightData, sizeof(m_lightData));
 
 #ifdef VULKAN_CPU_WRITE_TEST
-    m_lightIndexSB = Device::Get()->CreateStructuredBuffer(ResourceName("lightIndex"), nullptr, Device::StructuredBufferID_TiledLightIndices, sizeof(int), MaxLightIndex, true);
-    m_lightSB = Device::Get()->CreateStructuredBuffer(ResourceName("light"), nullptr, Device::StructuredBufferID_TiledLights, sizeof(DeviceLight), MaxLights, true);
+    m_lightIndexSB = Device::Get()->CreateStructuredBuffer(ResourceName("lightIndex"), nullptr, Device::GlobalBufferType_TiledLightIndices, sizeof(int), MaxLightIndex, true);
+    m_lightSB = Device::Get()->CreateStructuredBuffer(ResourceName("light"), nullptr, Device::GlobalBufferType_TiledLights, sizeof(DeviceLight), MaxLights, true);
 #endif
 }
 
@@ -567,8 +567,8 @@ void DeferredScenePostProcess::FillTiles(Device* device, Texture* tilesTexture)
 
     m_lightDataUB.m_dirty = true;
 
-    device->SetGlobalStructuredBuffer(Device::StructuredBufferID_TiledLightIndices, m_lightIndexSB);
-    device->SetGlobalStructuredBuffer(Device::StructuredBufferID_TiledLights, m_lightSB);
+    device->SetGlobalBuffer(Device::GlobalBufferType_TiledLightIndices, m_lightIndexSB);
+    device->SetGlobalBuffer(Device::GlobalBufferType_TiledLights, m_lightSB);
 }
 
 void DeferredScenePostProcess::CopyDeferredLightsAndSort()

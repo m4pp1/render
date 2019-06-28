@@ -1078,7 +1078,7 @@ ConstantBuffer* Device::CreateConstantBuffer(const ResourceName& debugName, cons
     return DX11ConstantBuffer::Create(m_device, debugName, data, num, isDynamic);
 }
 
-StructuredBuffer* Device::CreateStructuredBuffer(const ResourceName& debugName, const void* data, const StructuredBufferID type, const UINT structSize, const UINT num, const bool isDynamic)
+StructuredBuffer* Device::CreateStructuredBuffer(const ResourceName& debugName, const void* data, const GlobalBufferType bufferType, const UINT structSize, const UINT num, const bool isDynamic)
 {
     DX11StructuredBuffer* dxBuffer = DX11StructuredBuffer::Create(m_device, debugName, data, num, structSize, isDynamic);
 
@@ -1760,18 +1760,25 @@ void Device::SetShaderResources(ShaderType shaderType, ID3D11ShaderResourceView*
     }
 }
 
-void Device::SetGlobalStructuredBuffer(const StructuredBufferID slot, StructuredBuffer* structuredBuffer)
+void Device::SetGlobalBuffer(const GlobalBufferType bufferType, StructuredBuffer* structuredBuffer)
 {
     DX11StructuredBuffer* deviceStructuredBuffer = (DX11StructuredBuffer*)structuredBuffer;
 
-    switch (slot)
+    switch (bufferType)
     {
-    case StructuredBufferID_BoneMatrices:
-        m_immediateContext->VSSetShaderResources(slot, 1, &deviceStructuredBuffer->m_shaderResourceView);
+    case GlobalBufferType_BoneMatrices:
+        // t9 in vertex shader (fairly mad number because i wasn't expcting to use textures for structured buffers)
+        m_immediateContext->VSSetShaderResources(9, 1, &deviceStructuredBuffer->m_shaderResourceView);
         break;
-    case StructuredBufferID_TiledLightIndices:
-    case StructuredBufferID_TiledLights:
-        m_immediateContext->PSSetShaderResources(slot, 1, &deviceStructuredBuffer->m_shaderResourceView);
+
+    case GlobalBufferType_TiledLightIndices:
+        // t5 in pixel shader
+        m_immediateContext->PSSetShaderResources(5, 1, &deviceStructuredBuffer->m_shaderResourceView);
+        break;
+
+    case GlobalBufferType_TiledLights:
+        // t6 in pixel shader
+        m_immediateContext->PSSetShaderResources(6, 1, &deviceStructuredBuffer->m_shaderResourceView);
         break;
     }
 }

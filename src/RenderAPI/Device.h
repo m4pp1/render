@@ -108,11 +108,11 @@ public:
         //PixelConstantBufferID_Reflection,           // 5
     };
 
-    enum StructuredBufferID
+    enum GlobalBufferType
     {
-        StructuredBufferID_TiledLightIndices    = 5,    // t5 in pixel shader
-        StructuredBufferID_TiledLights          = 6,    // t6 in pixel shader
-        StructuredBufferID_BoneMatrices         = 9,    // t9 in vertex shader (fairly mad number because i wasn't expcting to use textures for structured buffers)
+        GlobalBufferType_TiledLightIndices,
+        GlobalBufferType_TiledLights,
+        GlobalBufferType_BoneMatrices,
     };
 
     enum FullScreenShader
@@ -135,7 +135,7 @@ public:
     VertexBuffer* CreateVertexBuffer(const ResourceName& debugName, const void* data, const UINT structSize, const UINT num, VertexLayout* layout, const bool isDynamic);
     IndexBuffer* CreateIndexBuffer(const ResourceName& debugName, const void* data, const UINT num);
     ConstantBuffer* CreateConstantBuffer(const ResourceName& debugName, const void* data, const UINT num, const bool isDynamic);
-    StructuredBuffer* CreateStructuredBuffer(const ResourceName& debugName, const void* data, const StructuredBufferID type, const UINT structSize, const UINT num, const bool isDynamic);
+    StructuredBuffer* CreateStructuredBuffer(const ResourceName& debugName, const void* data, const GlobalBufferType bufferType, const UINT structSize, const UINT num, const bool isDynamic);
 
     template<typename T>
     class ConstantBufferMapHelper
@@ -237,7 +237,11 @@ public:
     void PopPipelineStateVariant();
     void SetPipelineState(PipelineState* pipelineState); // ensure you set pipeline *before* VertexBuffer
 
-    void SetGlobalStructuredBuffer(const StructuredBufferID slot, StructuredBuffer* structuredBuffer); // SB not tied to a Material. TODO: the slot is redundant as we had to create with it
+    // this is a bit of a hack currently
+    // - a GlobalStructuredBuffer is tied to a Material. 
+    // - we don't specify if the buffer is for vp or fp, that's dealt with internally
+    // - TODO: strictly, the slot is redundant as we had to create with it
+    void SetGlobalBuffer(const GlobalBufferType bufferType, StructuredBuffer* structuredBuffer); 
 
     void SetVertexBuffer(VertexBuffer* vertexBuffer);
     void SetIndexBuffer(IndexBuffer* indexBuffer);

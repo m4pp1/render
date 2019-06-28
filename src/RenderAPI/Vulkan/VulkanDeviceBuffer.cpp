@@ -30,12 +30,12 @@ IndexBuffer* Device::CreateIndexBuffer(const ResourceName& debugName, const void
         false);
 }
 
-StructuredBuffer* Device::CreateStructuredBuffer(const ResourceName& debugName, const void* data, const StructuredBufferID type, const UINT structSize, const UINT num, const bool isDynamic)
+StructuredBuffer* Device::CreateStructuredBuffer(const ResourceName& debugName, const void* data, const GlobalBufferType bufferType, const UINT structSize, const UINT num, const bool isDynamic)
 {
     Vulkan::DescriptorSets set = Vulkan::num_DescriptorSet;
     int binding = 0;
 
-    if (type == StructuredBufferID_BoneMatrices)
+    if (bufferType == GlobalBufferType_BoneMatrices)
     {
         set = Vulkan::DescriptorSet_Skinning;
         binding = Vulkan::SkinningDescriptorSetBindings_BoneMatrices;
@@ -89,22 +89,22 @@ void Device::Unmap(StructuredBuffer* structuredBuffer)
     deviceStructuredBuffer->Unmap(&gVulkan.m_logicalDevice, gVulkan.m_copyCommandBuffer, false);
 }
 
-void Device::SetGlobalStructuredBuffer(const StructuredBufferID slot, StructuredBuffer* structuredBuffer)
+void Device::SetGlobalBuffer(const GlobalBufferType bufferType, StructuredBuffer* structuredBuffer)
 {
     VulkanStructuredBuffer* deviceStructuredBuffer = (VulkanStructuredBuffer*)structuredBuffer;
     Vulkan::LightingDescriptorSetBindings lightingBinding = Vulkan::num_LightingDescriptorSetBinding;
 
-    switch (slot)
+    switch (bufferType)
     {
-    case StructuredBufferID_BoneMatrices:
+    case GlobalBufferType_BoneMatrices:
         deviceStructuredBuffer->Bind(gVulkan.m_acquiredImageIndex);
         return; // abort!
 
-    case StructuredBufferID_TiledLightIndices:
+    case GlobalBufferType_TiledLightIndices:
         lightingBinding = Vulkan::LightingDescriptorSetBinding_TiledLightIndices;
         break;
 
-    case StructuredBufferID_TiledLights:
+    case GlobalBufferType_TiledLights:
         lightingBinding = Vulkan::LightingDescriptorSetBinding_TiledLights;
         break;
     }
