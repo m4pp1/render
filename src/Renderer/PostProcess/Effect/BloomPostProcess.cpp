@@ -37,8 +37,8 @@ void BloomPostProcess::GatherPassSetups(const TemplateData& templateData, std::v
         PassSetup hBlur(templateData, "hblur");
         hBlur.AddColourInput(reduceTarget);
         hBlur.AddColourOutput(hBlurTarget, BlendMode_None, DeviceRenderTargetFormat_R_Float);
-        hBlur.SetVertShader("BlurVertex.hlsl", &m_blurVertUB[BlurPass_H]);
-        hBlur.SetFragShader("BlurPixel.hlsl", &m_blurFragUB[BlurPass_H]);
+        hBlur.SetVertShader(ShaderData("BlurVertex.hlsl", &m_blurVertUB[BlurPass_H]));
+        hBlur.SetFragShader(ShaderData("BlurPixel.hlsl", &m_blurFragUB[BlurPass_H]));
         hBlur.SetSize(width, height);
         passSetups.push_back(hBlur);
     }
@@ -47,8 +47,8 @@ void BloomPostProcess::GatherPassSetups(const TemplateData& templateData, std::v
         PassSetup vBlur(templateData, "vblur");
         vBlur.AddColourInput(hBlurTarget);
         vBlur.AddColourOutput(vBlurTarget, BlendMode_None, DeviceRenderTargetFormat_R_Float);
-        vBlur.SetVertShader("BlurVertex.hlsl", &m_blurVertUB[BlurPass_V]);
-        vBlur.SetFragShader("BlurPixel.hlsl", &m_blurFragUB[BlurPass_V]);
+        vBlur.SetVertShader(ShaderData("BlurVertex.hlsl", &m_blurVertUB[BlurPass_V]));
+        vBlur.SetFragShader(ShaderData("BlurPixel.hlsl", &m_blurFragUB[BlurPass_V]));
         vBlur.SetSize(width, height);
         passSetups.push_back(vBlur);
     }
@@ -58,7 +58,7 @@ void BloomPostProcess::GatherPassSetups(const TemplateData& templateData, std::v
         resolve.AddColourInput(vBlurTarget);
         resolve.AddColourOutput(PassSetup::AttachmentNameSource, BlendMode_Add);
         resolve.SetVertShader("CopyVertex.hlsl");
-        resolve.SetFragShader("CopyPixel.hlsl", nullptr, "COPY_RRR");
+        resolve.SetFragShader(ShaderData("CopyPixel.hlsl", nullptr, "COPY_RRR"));
         resolve.SetIsResult();
         passSetups.push_back(resolve);
     }

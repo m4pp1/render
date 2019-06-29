@@ -88,20 +88,23 @@ public:
 
     struct ShaderData
     {
-        ShaderData() : m_uniformData(nullptr) {}
-
-        void Init(const char* name, UniformData* uniformData, const char* defines)
+        ShaderData() {}
+        ShaderData(const char* name, UniformData* uniformData = nullptr, const char* defines = nullptr)
         {
             m_name = name;
-            m_uniformData = uniformData;
-            m_defines = defines;
+
+            if (uniformData)
+                m_uniformData.push_back(uniformData);
+
+            if (defines)
+                m_defines = defines;
         }
 
         const bool HasShader() const { return m_name.size() != 0; }
 
-        std::string     m_name;
-        UniformData*    m_uniformData;
-        std::string     m_defines;
+        std::string                 m_name;
+        std::vector<UniformData*>   m_uniformData;
+        std::string                 m_defines;
     };
 
     struct PassSetup
@@ -134,8 +137,8 @@ public:
         void AddCPUOutput(const char* name, DeviceRenderTargetFormat format = DeviceRenderTargetFormat_DefaultColourTarget) { m_outputs.push_back(OutputRef(name, OutputType::CPU, BlendMode_None, format)); }
         void SetRenderCallback(int callbackID)                                  { m_renderCallbackID = callbackID; }
         void SetVertexData(Vertex* vertexData)                                  { m_vertexData = vertexData; }
-        void SetVertShader(const char* name, UniformData* uniformData = nullptr, const char* defines = "") { m_shaderData[ShaderType_Vert].Init(name, uniformData, defines); }
-        void SetFragShader(const char* name, UniformData* uniformData = nullptr, const char* defines = "") { m_shaderData[ShaderType_Frag].Init(name, uniformData, defines); }
+        void SetVertShader(const ShaderData& shaderData)                        { m_shaderData[ShaderType_Vert] = shaderData; }
+        void SetFragShader(const ShaderData& shaderData)                        { m_shaderData[ShaderType_Frag] = shaderData; }
         void SetIsResult()                                                      { m_isResult = true; } // a PostProcess contains a number of PassSetups, only one will be the result (ie. input of next PostProcess). must be single output
         void SetSize(unsigned int width, unsigned int height)                   { m_width = width; m_height = height; }
         void ReduceSize(int scale)                                              { m_width /= scale; m_height /= scale; }

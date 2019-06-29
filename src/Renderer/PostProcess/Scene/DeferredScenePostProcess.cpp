@@ -173,9 +173,9 @@ void DeferredScenePostProcess::GatherPassSetups(const TemplateData& templateData
 
         passSetup.SetVertShader("DeferredLightingVertex.hlsl");
         #ifdef VULKAN_CPU_WRITE_TEST
-        passSetup.SetFragShader("DeferredLightingPixel.hlsl", &m_lightDataUB, "LIGHTING,DIFFUSE_LIGHTING,SPECULAR_LIGHTING,AMBIENT_LIGHTING,TILED_LIGHTING"); // cbLighting is set by default?
+        passSetup.SetFragShader(ShaderData("DeferredLightingPixel.hlsl", &m_lightDataUB, "LIGHTING,DIFFUSE_LIGHTING,SPECULAR_LIGHTING,AMBIENT_LIGHTING,TILED_LIGHTING")); // cbLighting is set by default?
         #else
-        passSetup.SetFragShader("DeferredLightingPixel.hlsl", nullptr, "LIGHTING,DIFFUSE_LIGHTING,SPECULAR_LIGHTING,AMBIENT_LIGHTING"); // cbLighting is set by default?
+        passSetup.SetFragShader(ShaderData("DeferredLightingPixel.hlsl", nullptr, "LIGHTING,DIFFUSE_LIGHTING,SPECULAR_LIGHTING,AMBIENT_LIGHTING")); // cbLighting is set by default?
         #endif
         // since we write all pixels, hopefully that'll mean we LoadOp_DontCare (check)
         passSetup.SetPipelineStateVariant(m_applyPassPipelineStateVariant); // we *could* do this manually

@@ -118,7 +118,7 @@ void Pass::Attach(Device* device)
 
     // create Material
 
-    if (m_inputs.size() || m_shaderData[ShaderType_Vert].m_uniformData || m_shaderData[ShaderType_Frag].m_uniformData)
+    if (m_inputs.size() || m_shaderData[ShaderType_Vert].m_uniformData.size() || m_shaderData[ShaderType_Frag].m_uniformData.size())
     {
         MaterialSetup matSetup;
 
@@ -162,9 +162,11 @@ void Pass::Attach(Device* device)
 
         for (int shaderType = 0; shaderType < num_ShaderType; ++shaderType)
         {
-            const PostProcess::UniformData* uniformData = m_shaderData[shaderType].m_uniformData;
-            if (uniformData)
-                matSetup.AddConstantBuffer(MaterialUniformSlot_Effect, (ShaderType)shaderType, uniformData->m_data, uniformData->m_numBytes);
+            for (const PostProcess::UniformData* data : m_shaderData[shaderType].m_uniformData)
+            {
+                // TODO: hardcode of MaterialUniformSlot_Effect clearly bad (there are others in this file)
+                matSetup.AddConstantBuffer(MaterialUniformSlot_Effect, (ShaderType)shaderType, data->m_data, data->m_numBytes);
+            }
         }
 
         m_material = MaterialManager::Alloc(matSetup);
@@ -237,12 +239,13 @@ void Pass::Detach()
 void Pass::UpdateUniformBuffers(Device* device)
 {
     for (int shaderType = 0; shaderType < num_ShaderType; ++shaderType)
-        UpdateUniformBuffer(device, (ShaderType)shaderType, m_shaderData[shaderType].m_uniformData);
+        for (PostProcess::UniformData* data : m_shaderData[shaderType].m_uniformData)
+            UpdateUniformBuffer(device, (ShaderType)shaderType, data);
 }
 
 void Pass::UpdateUniformBuffer(Device* device, ShaderType shaderType, PostProcess::UniformData* uniformData)
 {
-    if (uniformData && uniformData->m_dirty)
+    if (uniformData->m_dirty)
     {
         void* bytes = device->Map(m_material, shaderType, MaterialUniformSlot_Effect);
         memcpy(bytes, uniformData->m_data, uniformData->m_numBytes);
@@ -253,8 +256,8 @@ void Pass::UpdateUniformBuffer(Device* device, ShaderType shaderType, PostProces
 void Pass::ClearUniformBufferDirtyFlags()
 {
     for (int shaderType = 0; shaderType < num_ShaderType; ++shaderType)
-        if (m_shaderData[shaderType].m_uniformData && m_shaderData[shaderType].m_uniformData->m_dirty)
-            m_shaderData[shaderType].m_uniformData->m_dirty = false;
+        for(PostProcess::UniformData* data : m_shaderData[shaderType].m_uniformData)
+            data->m_dirty = false;
 }
 
 void Pass::Begin(Device* device)

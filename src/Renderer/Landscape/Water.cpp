@@ -221,8 +221,8 @@ void WaterPostProcess::GatherPassSetups(const TemplateData& templateData, std::v
         //passSetup.m_vertInputs.push_back("file:terrain/0011-emergent-landscapes-blur.jpg"); // water(heightMap)
         passSetup.AddColourOutput(refractTarget); // tbh, blend mode is just a hack so we set LoadOp_Load the previous contents << FIX ME
         passSetup.AddDepthOutput(PostProcess::PassSetup::AttachmentNameDepth);
-        passSetup.SetVertShader("WaterVertex.hlsl", &m_VertUB); // TODO: add defines?
-        passSetup.SetFragShader("WaterRefractionPixel.hlsl", &m_refractionFragUB);
+        passSetup.SetVertShader(ShaderData("WaterVertex.hlsl", &m_VertUB)); // TODO: add defines?
+        passSetup.SetFragShader(ShaderData("WaterRefractionPixel.hlsl", &m_refractionFragUB));
         passSetup.SetRenderCallback(PassID_Refraction);
         passSetup.SetOutputLoadOp(PostProcess::LoadOp_Load);
         passSetups.push_back(passSetup);
@@ -235,8 +235,8 @@ void WaterPostProcess::GatherPassSetups(const TemplateData& templateData, std::v
         passSetup.AddColourInput("reflectionScene");
         passSetup.AddColourOutput(refractTarget, BlendMode_Add);
         passSetup.AddDepthOutput(PostProcess::PassSetup::AttachmentNameDepth); // need for depth test
-        passSetup.SetVertShader("WaterVertex.hlsl", &m_VertUB);
-        passSetup.SetFragShader("WaterReflectionPixel.hlsl", &m_reflectionFragUB);
+        passSetup.SetVertShader(ShaderData("WaterVertex.hlsl", &m_VertUB));
+        passSetup.SetFragShader(ShaderData("WaterReflectionPixel.hlsl", &m_reflectionFragUB));
         passSetup.SetRenderCallback(PassID_Reflection);
         passSetup.SetIsResult();
         passSetups.push_back(passSetup);

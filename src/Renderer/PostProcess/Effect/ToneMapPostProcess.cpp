@@ -206,8 +206,8 @@ void ToneMapProcess::AddAdaptPass(const TemplateData& templateData, std::vector<
     passSetup.AddColourInput(lastPassName.c_str());
     passSetup.AddColourInput("tonemap-last-lowest");
     passSetup.AddColourOutput("tonemap-adapt");
-    passSetup.SetVertShader("CopyVertex.hlsl", nullptr, "NO_UV_WRITE");
-    passSetup.SetFragShader("ToneMapCalcAdaptedLumPixel.hlsl", &m_adaptedLumFragUB);
+    passSetup.SetVertShader(ShaderData("CopyVertex.hlsl", nullptr, "NO_UV_WRITE"));
+    passSetup.SetFragShader(ShaderData("ToneMapCalcAdaptedLumPixel.hlsl", &m_adaptedLumFragUB));
     passSetup.SetSize(1, 1);
     passSetups.push_back(passSetup);
 }
@@ -225,7 +225,7 @@ void ToneMapProcess::AddToneMapPass(const TemplateData& templateData, std::vecto
     passSetup.AddColourInput("tonemap-adapt");
     passSetup.AddColourOutput("tonemap-output");
     passSetup.SetVertShader("CopyVertex.hlsl");
-    passSetup.SetFragShader("ToneMapPixel.hlsl", &m_applyFragUB, defines.c_str());
+    passSetup.SetFragShader(ShaderData("ToneMapPixel.hlsl", &m_applyFragUB, defines.c_str()));
     if (!DummyPass)
         passSetup.SetIsResult();
     passSetups.push_back(passSetup);
@@ -255,7 +255,7 @@ void ToneMapProcess::AddDebugPass(const TemplateData& templateData, std::vector<
     passSetup.AddColourInput("tonemap-adapt");
     passSetup.AddColourOutput("tonemap-output", BlendMode_Alpha);
     passSetup.SetVertShader("CopyVertex.hlsl");
-    passSetup.SetFragShader("ToneMapPixel.hlsl", &m_applyFragUB, defines.c_str());
+    passSetup.SetFragShader(ShaderData("ToneMapPixel.hlsl", &m_applyFragUB, defines.c_str()));
 #else
     passSetup.AddColourInput("tonemap-last-lowest"); // lum
     passSetup.AddColourOutput("tonemap-output");
