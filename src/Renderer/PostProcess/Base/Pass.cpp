@@ -250,26 +250,29 @@ void Pass::UpdateUniformBuffers(Device* device)
     for (int shaderType = 0; shaderType < num_ShaderType; ++shaderType)
     {
         for (PostProcess::UniformData* data : m_shaderData[shaderType].m_uniformData)
-            UpdateUniformBuffer(device, (ShaderType)shaderType, data);
-
-        // always copy, TODO: fixme to use dirty flags as per uniform buffers
-        for (PostProcess::StorageData* storageData : m_shaderData[shaderType].m_storageData)
         {
-            void* buffer = device->MapMaterialStorageBuffer(m_material, ShaderType_Frag, storageData->m_bufferID);
-            memcpy(buffer, storageData->m_data, storageData->m_structSize * storageData->m_numStructs);
-            device->UnmapMaterialStorageBuffer(m_material, ShaderType_Frag, storageData->m_bufferID);
+            if (data->m_dirty)
+            {
+                void* bytes = device->MapMaterialUniformBuffer(m_material, (ShaderType)shaderType, data->m_bufferID);
+                memcpy(bytes, data->m_data, data->m_numBytes);
+                device->UnmapMaterialUniformBuffer(m_material, (ShaderType)shaderType, data->m_bufferID);
+            }
+        }
+
+        for (PostProcess::StorageData* data : m_shaderData[shaderType].m_storageData)
+        {
+            if (data->m_dirty)
+            {
+                void* buffer = device->MapMaterialStorageBuffer(m_material, (ShaderType)shaderType, data->m_bufferID);
+                memcpy(buffer, data->m_data, data->m_structSize * data->m_numStructs);
+                device->UnmapMaterialStorageBuffer(m_material, (ShaderType)shaderType, data->m_bufferID);
+            }
         }
     }
 }
 
 void Pass::UpdateUniformBuffer(Device* device, ShaderType shaderType, PostProcess::UniformData* uniformData)
 {
-    if (uniformData->m_dirty)
-    {
-        void* bytes = device->MapMaterialUniformBuffer(m_material, shaderType, uniformData->m_bufferID);
-        memcpy(bytes, uniformData->m_data, uniformData->m_numBytes);
-        device->UnmapMaterialUniformBuffer(m_material, shaderType, uniformData->m_bufferID);
-    }
 }
 
 void Pass::ClearUniformBufferDirtyFlags()

@@ -64,10 +64,13 @@ public:
 
     struct StorageData // clunky clone of MaterialSetup's StorageBufferSetup?
     {
+        StorageData() : m_dirty(false) {}
+
         uint32_t                    m_bufferID;
         void*                       m_data;
         size_t                      m_structSize;
         size_t                      m_numStructs;
+        bool                        m_dirty;
     };
 
     struct TemplateData

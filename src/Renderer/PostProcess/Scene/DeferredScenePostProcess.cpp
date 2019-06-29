@@ -571,7 +571,7 @@ void DeferredScenePostProcess::FillTiles(Device* device, const RenderData& rende
     grid.FillBuffers(buffer, lightIndex, m_lightData, rowSkip);
     device->Unmap(tilesTexture, 0);
 
-    m_lightDataUB.m_dirty = true;
+    m_lightDataUB.m_dirty = m_lightIndexSB.m_dirty = m_lightSB.m_dirty = true;
 }
 
 void DeferredScenePostProcess::CopyDeferredLightsAndSort()
