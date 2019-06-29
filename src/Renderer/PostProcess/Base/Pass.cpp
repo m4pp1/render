@@ -166,7 +166,7 @@ void Pass::Attach(Device* device)
             }
         }
 
-        m_material = MaterialManager::Alloc(matSetup);
+        m_material = MaterialManager::Alloc(m_pipeline, matSetup);
     }
 
     // create RenderPassSetup

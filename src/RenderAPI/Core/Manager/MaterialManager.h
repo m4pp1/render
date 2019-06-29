@@ -4,6 +4,7 @@
 class Device;
 class Material;
 struct MaterialSetup;
+class PipelineState;
 
 class MaterialManager
 {
@@ -12,12 +13,12 @@ public:
     ~MaterialManager();
 
     static Material* GetAndAddRef(const std::string& name) { assert(sm_this); return sm_this->InternalGetAndAddRef(name); }
-    static Material* Alloc(MaterialSetup& setup) { assert(sm_this); return sm_this->InternalAlloc(setup); }
+    static Material* Alloc(PipelineState* pipeline, const MaterialSetup& setup) { assert(sm_this); return sm_this->InternalAlloc(pipeline, setup); }
     static void Free(Material* material) { assert(sm_this); return sm_this->InternalFree(material); }
 
 private:
     Material* InternalGetAndAddRef(const std::string& name);
-    Material* InternalAlloc(MaterialSetup& setup);
+    Material* InternalAlloc(PipelineState* pipeline, const MaterialSetup& setup);
     void InternalFree(Material* material);
 
 private:

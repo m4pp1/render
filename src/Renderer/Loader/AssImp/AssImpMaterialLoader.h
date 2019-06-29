@@ -4,5 +4,6 @@
 
 class Material;
 class ResourceParams;
+struct GenericMaterialSetup;
 
-Material* AssImpLoadMaterial(struct aiMaterial* data, const std::string& name, const ResourceParams& params);
+void AssImpLoadMaterial(struct aiMaterial* data, const std::string& name, const ResourceParams& params, GenericMaterialSetup& materialSetup);

@@ -62,8 +62,6 @@ LandscapeSceneObject::LandscapeSceneObject(Device* device, const char* heightMap
         #endif
         matSetup.SetTexture(ShaderType_Frag, texSetup);
 
-        m_skyMaterial = MaterialManager::Alloc(matSetup);
-
         // state and object
         RasteriserStateSetup rsSetup;
         DepthStencilStateSetup dsSetup;
@@ -74,7 +72,7 @@ LandscapeSceneObject::LandscapeSceneObject(Device* device, const char* heightMap
 
         rsSetup.m_cullMode = CullMode_Front;
 
-        m_sky = new UnitSphere(device, rsSetup, dsSetup, bsSetup, 32, 32, false, true, true, m_skyMaterial);
+        m_sky = new UnitSphere(device, rsSetup, dsSetup, bsSetup, 32, 32, false, true, true, &matSetup);
     }
 #endif
 
@@ -90,8 +88,6 @@ LandscapeSceneObject::LandscapeSceneObject(Device* device, const char* heightMap
         matSetup.SetTexture(ShaderType_Frag, texSetup);
         matSetup.m_genericFrag.m_matDiffuseColour = DirectX::XMFLOAT4(m_sunLuma, m_sunLuma, m_sunLuma, 1.0f);
 
-        m_sunMaterial = MaterialManager::Alloc(matSetup);
-
         // state and object
         RasteriserStateSetup rsSetup;
         DepthStencilStateSetup dsSetup;
@@ -100,7 +96,7 @@ LandscapeSceneObject::LandscapeSceneObject(Device* device, const char* heightMap
         std::vector<std::string> sunDefines;
         sunDefines.push_back("DIFFUSE_COLOUR");
 
-        m_sun = new UnitSphere(device, rsSetup, dsSetup, bsSetup, 32, 32, false, true, true, m_sunMaterial, &sunDefines);
+        m_sun = new UnitSphere(device, rsSetup, dsSetup, bsSetup, 32, 32, false, true, true, &matSetup, &sunDefines);
     }
 #endif
 
@@ -132,12 +128,10 @@ LandscapeSceneObject::LandscapeSceneObject(Device* device, const char* heightMap
 LandscapeSceneObject::~LandscapeSceneObject()
 {
 #ifdef USE_SUN
-    MaterialManager::Free(m_sunMaterial);
     delete m_sun;
 #endif
 
 #ifdef USE_SKY
-    MaterialManager::Free(m_skyMaterial);
     delete m_sky;
     //delete m_skyDepthStencilState;
 #endif

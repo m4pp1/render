@@ -225,12 +225,16 @@ Material* ProcessIMaterial(const LoadContext& ctx, int materialIndex)
         fseek(ctx.fin, back + propHeader.size, SEEK_SET);
     }
 
+#if 0
     Material* mat = MaterialManager::Alloc(matSetup); // MAT_TODO: probably need to get GenericMaterialSetup::m_fragDefines out
 
     for(Texture* xbm : heldTextures)
         TextureManager::Free(xbm);
 
     return mat;
+#else
+    return nullptr; // TODO: come back to this
+#endif
 }
 
 // video::SMaterial CW3ENTMeshFileLoader::W3_CMaterialInstance(io::IReadFile* file, W3_DataInfos infos)

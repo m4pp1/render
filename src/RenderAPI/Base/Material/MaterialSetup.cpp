@@ -30,7 +30,7 @@ void MaterialSetup::SetTexture(ShaderType shaderType, const MaterialTextureSetup
     TextureLoaded(*setup);
 }
 
-void MaterialSetup::LoadTexturesInto(MaterialSlots& slotsOut)
+void MaterialSetup::LoadTexturesInto(MaterialSlots& slotsOut) const
 {
     for (size_t shaderType = 0; shaderType < num_ShaderType; ++shaderType)
     {

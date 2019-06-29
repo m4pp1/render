@@ -107,6 +107,17 @@ struct MaterialSetup
         m_defines[shaderType].push_back(shaderDefine);
     }
 
+    bool IsUVChannelRequired(ShaderType shaderType, const unsigned int uvChannel) const // TODO: can we deprecate the one in Material now?
+    {
+        assert(shaderType < num_ShaderType);
+
+        for (const MaterialTextureSetup& setup : m_textures[shaderType])
+            if (setup.m_uvChannel == uvChannel)
+                return true;
+
+        return false;
+    }
+
     int GetRequiredSlots(ShaderType shaderType) const
     {
         unsigned int requiredSlots = 0;
@@ -119,7 +130,13 @@ struct MaterialSetup
         return requiredSlots;
     }
 
-    void LoadTexturesInto(struct MaterialSlots& slotsOut);
+    const ShaderDefineVector& GetDefines(const ShaderType shaderType) const
+    {
+        assert(shaderType < num_ShaderType);
+        return m_defines[shaderType];
+    }
+
+    void LoadTexturesInto(struct MaterialSlots& slotsOut) const;
 
 protected:
     // callback fired by Device when a Texture loads, allows you to update your uniforms (eg. dimensions) prior to their upload

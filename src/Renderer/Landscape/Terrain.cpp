@@ -191,8 +191,6 @@ Terrain::Terrain(Device* device, const char* heightMap)
     materialSetup.AddConstantBuffer(4, ShaderType_Vert, &m_vertexCBCopy, sizeof(m_vertexCBCopy));
     materialSetup.AddConstantBuffer(4, ShaderType_Frag, &m_pixelCBCopy, sizeof(m_pixelCBCopy));
 
-    m_material = MaterialManager::Alloc(materialSetup); // MAT_TODO: materials seemingly have to be alloc/free'd using the MaterialManager, so Device::CreateMaterial() is effectively invalid
-
     FileSystem::PopCWD();
 
     //
@@ -217,8 +215,8 @@ Terrain::Terrain(Device* device, const char* heightMap)
 #ifdef LANDSCAPE_NORMAL_MAPS
     pixelSetup.AddDefine("LANDSCAPE_NORMAL_MAPS", "1");
 
-    Texture* normals = m_material->GetTexture(ShaderType_Frag, FragMaterialSlot_NormalArray);
-    if (normals->GetFlags() & Texture::Flag_SNORM)
+    MaterialTextureSetup* normals = materialSetup.GetTexture(ShaderType_Frag, FragMaterialSlot_NormalArray);
+    if (normals->m_existingTexture->GetFlags() & Texture::Flag_SNORM)
         pixelSetup.AddDefine("NORMAL_TEXTURE_ALREADY_X2BIASED", "1");
 #endif
 
@@ -263,6 +261,9 @@ Terrain::Terrain(Device* device, const char* heightMap)
         DeviceTopology_TriStrip);
 
     m_pipeline = device->CreatePipelineState(ResourceName("Landscape"), pipelineStateSetup);
+
+    // material
+    m_material = MaterialManager::Alloc(m_pipeline, materialSetup); // MAT_TODO: materials seemingly have to be alloc/free'd using the MaterialManager, so Device::CreateMaterial() is effectively invalid
 
     // vertex buffer
 #ifdef CPU_TERRAIN

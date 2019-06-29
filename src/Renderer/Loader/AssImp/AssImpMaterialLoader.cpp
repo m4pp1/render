@@ -1,5 +1,4 @@
 #include "stdafx.h"
-#include "RenderAPI/Core/Manager/MaterialManager.h"
 #include "RenderAPI/Base/Material/MaterialSetup.h"
 #include "RenderAPI/Base/Material/Material.h"
 #include "RenderAPI/Base/Texture/Texture.h"
@@ -66,9 +65,8 @@ GenericMaterialSlotID Convert(const aiTextureType textureType, const size_t inde
     return num_GenericMaterialSlotID;
 }
 
-Material* AssImpLoadMaterial(aiMaterial* data, const std::string& name, const ResourceParams& params)
+void AssImpLoadMaterial(aiMaterial* data, const std::string& name, const ResourceParams& params, GenericMaterialSetup& materialSetup)
 {
-    GenericMaterialSetup materialSetup;
     materialSetup.m_name = name;
 
     // TODO: copy me to other loaders
@@ -81,9 +79,11 @@ Material* AssImpLoadMaterial(aiMaterial* data, const std::string& name, const Re
         materialSetup.m_name = materialName.C_Str();
     }
 
-	// check if material already exists
+#if 0 // we'll always run the material setup to keep the loader simple
+    // check if material already exists
     Material* material = MaterialManager::GetAndAddRef(materialSetup.m_name);
     if (material == NULL)
+#endif
     {
         GenericMaterialVertexConstantBufferData& vertData = materialSetup.m_genericVert;
         GenericMaterialPixelConstantBufferData& fragData = materialSetup.m_genericFrag;
@@ -391,13 +391,8 @@ Material* AssImpLoadMaterial(aiMaterial* data, const std::string& name, const Re
         if (materialSetup.m_name == "Insidemouth_teeth")
             data = data;
 
-		material = MaterialManager::Alloc(materialSetup);
-		assert(material);
-
 		/* LEGACY:
         // finalise
         material->UpdateConstantBufferDataFromCache();*/
     }
-
-    return material;
 }

@@ -173,8 +173,6 @@ void ImportPSK(const char* filename, const ResourceParams& params, SceneObject* 
     GenericMaterialSetup matSetup;
     matSetup.m_name = filename;
 
-    Material* material = MaterialManager::GetAndAddRef(matSetup.m_name);
-    if (!material)
     {
         GenericMaterialVertexConstantBufferData& vertData = matSetup.m_genericVert;
         GenericMaterialPixelConstantBufferData& fragData = matSetup.m_genericFrag;
@@ -214,8 +212,6 @@ void ImportPSK(const char* filename, const ResourceParams& params, SceneObject* 
                 }
             }
         }
-
-        material = MaterialManager::Alloc(matSetup);
     }
 
     std::vector<VPoint> pointNormals;
@@ -252,8 +248,8 @@ void ImportPSK(const char* filename, const ResourceParams& params, SceneObject* 
     if (hasNormalTexture)
         BuildBiNormalsAndTangents(pointNormals, tangents, biNormals);
 
-    ShaderCodeSetup vertexSetup(ShaderType_Vert, "SimpleVertex.hlsl", &material->GetDefines(ShaderType_Vert));
-    ShaderCodeSetup pixelSetup(ShaderType_Frag, "SimplePixel.hlsl", &material->GetDefines(ShaderType_Frag));
+    ShaderCodeSetup vertexSetup(ShaderType_Vert, "SimpleVertex.hlsl", &matSetup.GetDefines(ShaderType_Vert));
+    ShaderCodeSetup pixelSetup(ShaderType_Frag, "SimplePixel.hlsl", &matSetup.GetDefines(ShaderType_Frag));
 
     vertexSetup.AddDefine("LIGHTING", "1");
     pixelSetup.AddDefine ("LIGHTING", "1");
@@ -370,6 +366,10 @@ void ImportPSK(const char* filename, const ResourceParams& params, SceneObject* 
     pipelineStateSetup.m_rasterisation.m_cullMode = CullMode_None;
 
     PipelineState* pipelineState = device->CreatePipelineState(ResourceName(filename), pipelineStateSetup);
+
+    Material* material = MaterialManager::GetAndAddRef(matSetup.m_name);
+    if (!material)
+        material = MaterialManager::Alloc(pipelineState, matSetup);
 
     #ifdef MESH_DEBUG
     MeshDebugData debugData;

@@ -3,7 +3,7 @@
 #include "RenderAPI/Vulkan/Vulkan.h"
 #include "RenderAPI/Vulkan/Derived/VulkanMaterial.h"
 
-Material* Device::CreateMaterial(MaterialSetup& setup)
+Material* Device::CreateMaterial(const MaterialSetup& setup)
 {
     MaterialSlots slots;
     setup.LoadTexturesInto(slots);
