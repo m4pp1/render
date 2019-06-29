@@ -29,75 +29,94 @@ public:
 
 private:
     void WriteTexture(const MaterialSlot& slot, size_t swapIndex, int bindingIndex, DescriptorSetChain::DescriptorWrites& descriptorWrites);
-
-    static const int UniformOffsetForShaderType(ShaderType shaderType)
-    {
-        switch (shaderType)
-        {
-        case ShaderType_Vert:
-            return Vulkan::MaterialDescriptorSetBinding_FirstVertMaterialUniformBuffer;
-        case ShaderType_Frag:
-            return Vulkan::MaterialDescriptorSetBinding_FirstFragMaterialUniformBuffer;
-        default:
-            assert(false);
-        }
-        return 0;
-    }
-
-    static const int StorageOffsetForShaderType(ShaderType shaderType)
-    {
-        switch (shaderType)
-        {
-        case ShaderType_Vert:
-            return Vulkan::MaterialDescriptorSetBinding_FirstVertMaterialStorageBuffer;
-        case ShaderType_Frag:
-            return Vulkan::MaterialDescriptorSetBinding_FirstFragMaterialStorageBuffer;
-        default:
-            assert(false);
-        }
-        return 0;
-    }
-
     void UploadIfDirty(LogicalDevice* logicalDevice, const int swapIndex);
 
     DescriptorSetChain m_descriptorSet;
 
     //
-    struct UniformBufferSlot
+    template<uint32_t VertOffset, uint32_t FragOffset>
+    struct BufferSlotArray
     {
-        size_t                              m_id;
-        VulkanOptionalUpdatePerFrameBuffer  m_buffer;
+        ~BufferSlotArray()
+        {
+            for (Slot& slot : m_slots)
+            {
+                slot.m_buffer.Done(&gVulkan.m_logicalDevice);
+            }
+        }
+
+        struct Slot
+        {
+            size_t                              m_id;
+            VulkanOptionalUpdatePerFrameBuffer  m_buffer;
+        };
+
+        static const int GetOffsetForShaderType(ShaderType shaderType)
+        {
+            switch (shaderType)
+            {
+            case ShaderType_Vert:
+                return VertOffset;
+            case ShaderType_Frag:
+                return FragOffset;
+            default:
+                assert(false);
+            }
+            return 0;
+        }
+
+        void* Map(LogicalDevice* logicalDevice, const ShaderType shaderType, const size_t id)
+        {
+            Slot* slot = GetSlot(shaderType, id);
+            assert(slot);
+
+            return slot->m_buffer.Map();
+        }
+
+        void Unmap(LogicalDevice* logicalDevice, const ShaderType shaderType, const size_t id)
+        {
+            Slot* slot = GetSlot(shaderType, id);
+            assert(slot);
+
+            slot->m_buffer.Unmap();
+        }
+
+        Slot* GetSlot(ShaderType shaderType, size_t index)
+        {
+            index += GetOffsetForShaderType(shaderType);
+
+            for (Slot& slot : m_slots)
+                if (slot.m_id == index)
+                    return &slot;
+
+            return nullptr;
+        }
+
+        void UploadIfDirty(const size_t swapIndex)
+        {
+            bool anyDirty = false;
+
+            for (Slot& slot : m_slots)
+                if (slot.m_buffer.IsDirty(swapIndex))
+                    anyDirty = true;
+
+            if (anyDirty)
+            {
+                for (Slot& slot : m_slots)
+                {
+                    if (slot.m_buffer.IsDirty(swapIndex))
+                        slot.m_buffer.Upload(gVulkan.m_perFrameBuffer, swapIndex);
+                }
+            }
+        }
+
+        std::vector<Slot> m_slots;
     };
-    std::vector<UniformBufferSlot> m_uniformSlots;
 
-    UniformBufferSlot* GetUniformBufferSlot(ShaderType shaderType, size_t index)
-    {
-        index += UniformOffsetForShaderType(shaderType);
+    typedef BufferSlotArray<Vulkan::MaterialDescriptorSetBinding_FirstVertMaterialUniformBuffer, Vulkan::MaterialDescriptorSetBinding_FirstFragMaterialUniformBuffer> UniformBufferSlotArray;
+    typedef BufferSlotArray<Vulkan::MaterialDescriptorSetBinding_FirstVertMaterialStorageBuffer, Vulkan::MaterialDescriptorSetBinding_FirstFragMaterialStorageBuffer> StorageBufferSlotArray;
 
-        for (UniformBufferSlot& slot : m_uniformSlots)
-            if (slot.m_id == index)
-                return &slot;
-
-        return nullptr;
-    }
-
-    //
-    struct StorageBufferSlot
-    {
-        uint32_t                            m_id;
-        VulkanOptionalUpdatePerFrameBuffer  m_buffer;
-    };
-    std::vector<StorageBufferSlot> m_storageSlots;
-
-    StorageBufferSlot* GetStorageBufferSlot(ShaderType shaderType, size_t index)
-    {
-        index += StorageOffsetForShaderType(shaderType);
-
-        for (StorageBufferSlot& slot : m_storageSlots)
-            if (slot.m_id == index)
-                return &slot;
-
-        return nullptr;
-    }
+    UniformBufferSlotArray m_uniformSlots;
+    StorageBufferSlotArray m_storageSlots;
 };
 
