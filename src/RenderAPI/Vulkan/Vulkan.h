@@ -122,6 +122,10 @@ struct Vulkan
     static const int MaxMaterialSamplers_Frag = 8;
     static const int MaxMaterialSamplers_Total = MaxMaterialSamplers_Vert + MaxMaterialSamplers_Frag;
 
+    static const int MaxMaterialStorageBuffers_Vert = 2;
+    static const int MaxMaterialStorageBuffers_Frag = 2;
+    static const int MaxMaterialStorageBuffers_Total = MaxMaterialStorageBuffers_Vert + MaxMaterialStorageBuffers_Frag;
+
     HWND m_hWnd;
     bool m_frameBufferResized;
 
@@ -196,6 +200,8 @@ struct Vulkan
         MaterialDescriptorSetBinding_FirstFragMaterialUniformBuffer = MaterialDescriptorSetBinding_FirstVertMaterialUniformBuffer + MaxMaterialUniformBuffers_Vert,
         MaterialDescriptorSetBinding_FirstVertMaterialSlotTexture   = MaterialDescriptorSetBinding_FirstFragMaterialUniformBuffer + MaxMaterialUniformBuffers_Frag,
         MaterialDescriptorSetBinding_FirstFragMaterialSlotTexture   = MaterialDescriptorSetBinding_FirstVertMaterialSlotTexture   + MaxMaterialSamplers_Vert,
+        MaterialDescriptorSetBinding_FirstVertMaterialStorageBuffer = MaterialDescriptorSetBinding_FirstFragMaterialSlotTexture   + MaxMaterialSamplers_Frag,
+        MaterialDescriptorSetBinding_FirstFragMaterialStorageBuffer = MaterialDescriptorSetBinding_FirstVertMaterialStorageBuffer + MaxMaterialStorageBuffers_Vert,
     };
 
     enum LightingDescriptorSetBindings

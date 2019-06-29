@@ -477,7 +477,7 @@ void WaterPostProcess::LandscapeUpdate(Device* device, const float dt, const Dir
 
     // - update the vcb & set PostProcess::UniformBufferData::m_dirty
     // - so when we call PassChain::UpdateUniformBuffers() -> Pass::UpdateUniformBuffers(), it is read and
-    //   it will then Map() the Material, copying the data to the Material's UniformBufferSlot::m_hostCurrData
+    //   it will then MapUniformBuffer() the Material, copying the data to the Material's UniformBufferSlot::m_hostCurrData
     //   and set UniformBufferSlot::m_dirty
     // - finally, when we Device::SetMaterial(), the UniformBufferSlot::m_dirty flag is checked
     //   and we copy from UniformBufferSlot::m_hostCurrData to the live uniform buffer
@@ -506,10 +506,10 @@ void WaterPostProcess::RenderRefraction(Device* device) const
     // set reflection constant buffer
     // note: although the matrix is used in both vertex shaders, it's only used in the fragment shader of reflection
     {
-        VertexCB* vcb = (VertexCB*)device->Map(m_reflectionMaterial, ShaderType_Vert, 0);
+        VertexCB* vcb = (VertexCB*)device->MapUniformBuffer(m_reflectionMaterial, ShaderType_Vert, 0);
         memcpy(vcb, &m_vertexCBCopy, sizeof(m_vertexCBCopy));
         vcb->m_reflectionMatrix = device->BuildWorldViewProjectionMatrix(landscapeMatrix, camera);
-        device->Unmap(m_reflectionMaterial, ShaderType_Vert, 0);
+        device->UnmapUniformBuffer(m_reflectionMaterial, ShaderType_Vert, 0);
     }
 
     // <<
@@ -553,9 +553,9 @@ void WaterPostProcess::RenderRefraction(Device* device) const
 
         /* common vertex stuff
         {
-            VertexCB* vcb = (VertexCB*)device->Map(m_vertexConstantBuffer);
+            VertexCB* vcb = (VertexCB*)device->MapUniformBuffer(m_vertexConstantBuffer);
             memcpy(vcb, &m_vertexCBCopy, sizeof(m_vertexCBCopy));
-            device->Unmap(m_vertexConstantBuffer);
+            device->UnmapUniformBuffer(m_vertexConstantBuffer);
 
             // tbh, if we're copying in the buffers each frame then having an extra CB is a bit pointless
             device->SetVertexConstantBuffer(Device::VertexConstantBufferID_Reflection, m_vertexReflectionConstantBuffer);
@@ -578,9 +578,9 @@ void WaterPostProcess::RenderRefraction(Device* device) const
             ScopedDebugEvent marker(device, "Refraction");
 
 #if 0
-            RefractionPixelCB* pcb = (RefractionPixelCB*)device->Map(/*m_refractionPixelConstantBuffer*/m_refractionMaterial, ShaderType_Frag, 0);
+            RefractionPixelCB* pcb = (RefractionPixelCB*)device->MapUniformBuffer(/*m_refractionPixelConstantBuffer*/m_refractionMaterial, ShaderType_Frag, 0);
             memcpy(pcb, &m_refractionPixelCBCopy, sizeof(m_refractionPixelCBCopy));
-            device->Unmap(/*m_refractionPixelConstantBuffer*/m_refractionMaterial, ShaderType_Frag, 0);
+            device->UnmapUniformBuffer(/*m_refractionPixelConstantBuffer*/m_refractionMaterial, ShaderType_Frag, 0);
 
             /*device->SetPixelConstantBuffer(Device::PixelConstantBufferID_PostProcess, m_refractionPixelConstantBuffer);
 
@@ -615,9 +615,9 @@ void WaterPostProcess::RenderReflection(Device* device) const
             /*device->PushBlendState(m_reflectionBlendState);*/
 
 #if 0
-            RefractionPixelCB* pcb = (RefractionPixelCB*)device->Map(/*m_reflectionPixelConstantBuffer*/m_reflectionMaterial, ShaderType_Frag, 0);
+            RefractionPixelCB* pcb = (RefractionPixelCB*)device->MapUniformBuffer(/*m_reflectionPixelConstantBuffer*/m_reflectionMaterial, ShaderType_Frag, 0);
             memcpy(pcb, &m_reflectionPixelCBCopy, sizeof(m_reflectionPixelCBCopy));
-            device->Unmap(/*m_reflectionPixelConstantBuffer*/m_reflectionMaterial, ShaderType_Frag, 0);
+            device->UnmapUniformBuffer(/*m_reflectionPixelConstantBuffer*/m_reflectionMaterial, ShaderType_Frag, 0);
 
             /*device->SetPixelConstantBuffer(Device::PixelConstantBufferID_PostProcess, m_reflectionPixelConstantBuffer);
 

@@ -8,7 +8,6 @@
 class PipelineState;
 class Material;
 class VertexBuffer;
-class StructuredBuffer;
 class PassChain;
 
 class DeferredScenePostProcess : public ScenePostProcess
@@ -25,7 +24,7 @@ protected:
 
 private:
     void SetupGenericOutputPass(PassSetup& passSetup) const;
-    void FillTiles(Device* device, Texture* tilesTexture);
+    void FillTiles(Device* device, const RenderData& renderData);
     void CopyDeferredLightsAndSort();
     void RenderDeferredLights(Device* device, Material* material);
 
@@ -118,6 +117,9 @@ private:
     };
     LightData m_lightData;
     PostProcess::UniformData m_lightDataUB;
-    StructuredBuffer* m_lightIndexSB;
-    StructuredBuffer* m_lightSB;
+
+    int m_lightIndex[MaxLightIndex];
+    DeviceLight m_light[MaxLights];
+    PostProcess::StorageData m_lightIndexSB;
+    PostProcess::StorageData m_lightSB;
 };

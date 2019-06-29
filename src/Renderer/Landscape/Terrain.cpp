@@ -509,18 +509,18 @@ void Terrain::RebuildPixelConstantBuffer()
 {
     Device* device = Device::Get();
 
-    VertexCB* vcb = (VertexCB*)device->Map(m_material, ShaderType_Vert, 4);
+    VertexCB* vcb = (VertexCB*)device->MapMaterialUniformBuffer(m_material, ShaderType_Vert, 4);
     memcpy(vcb, &m_vertexCBCopy, sizeof(m_vertexCBCopy));
 
     // for an up vector, clip anything *below* sealevel
     // note: CLIPPING is only defined in one Variant
     vcb->m_clipPlane = DirectX::XMFLOAT4(0, 1, 0, -m_seaLevel);
 
-    device->Unmap(m_material, ShaderType_Vert, 4);
+    device->UnmapMaterialUniformBuffer(m_material, ShaderType_Vert, 4);
 
-    VertexCB* pcb = (VertexCB*)device->Map(m_material, ShaderType_Frag, 4);
+    VertexCB* pcb = (VertexCB*)device->MapMaterialUniformBuffer(m_material, ShaderType_Frag, 4);
     memcpy(pcb, &m_pixelCBCopy, sizeof(m_pixelCBCopy));
-    device->Unmap(m_material, ShaderType_Frag, 4);
+    device->UnmapMaterialUniformBuffer(m_material, ShaderType_Frag, 4);
 }
 
 void Terrain::LandscapeUpdate(float seaLevel)
@@ -546,13 +546,13 @@ void Terrain::Render(Device* device, const DirectX::XMMATRIX& matrix, bool seaCl
 
     // TERRAIN_TODO: fix me (somehow!?)
     // >> clunky: CLIPPING
-    //VertexCB* vcb = (VertexCB*)device->Map(m_vertexConstantBuffer);
+    //VertexCB* vcb = (VertexCB*)device->MapUniformBuffer(m_vertexConstantBuffer);
     //memcpy(vcb, &m_vertexCBCopy, sizeof(m_vertexCBCopy));
     //if (clipPlane)
     //    vcb->m_clipPlane = *clipPlane;
     //else
     //    vcb->m_clipPlane = DirectX::XMFLOAT4(0, 0, 0, 1.0f); // clips nothing in my world
-    //device->Unmap(m_vertexConstantBuffer);
+    //device->UnmapUniformBuffer(m_vertexConstantBuffer);
     // <<
 
     device->SetVertexBuffer(m_vertexBuffer);

@@ -39,6 +39,15 @@ struct ConstantBufferSetup
     size_t                  m_num;
 };
 
+struct StorageBufferSetup
+{
+    uint32_t                m_bufferID;         // under DX these will clash with m_materialSlotID as StructuredBuffers are implemented as textures, take care to avoid collisions
+    ShaderType              m_shaderType;
+
+    size_t                  m_structSize;
+    size_t                  m_numStructs;
+};
+
 // bare minimum to setup a Material, we should use this wherever we wish to set Texture(s).
 // actual uniform data will be written in later (? - potentially we could pass the buffer in here)
 // no state belongs here, only textures and uniform data.
@@ -97,6 +106,11 @@ struct MaterialSetup
         m_constantBufferSetup.push_back(cbSetup);
     }
 
+    void AddStorageBuffer(const StorageBufferSetup& sbSetup)
+    {
+        m_storageBufferSetup.push_back(sbSetup);
+    }
+
     void AddDefine(const ShaderType shaderType, const ShaderDefine& shaderDefine)
     {
         assert(shaderType < num_ShaderType);
@@ -125,5 +139,6 @@ protected:
 
 private:
     std::vector<ConstantBufferSetup>    m_constantBufferSetup;
+    std::vector<StorageBufferSetup>     m_storageBufferSetup;
     std::vector<MaterialTextureSetup>	m_textures[num_ShaderType];
 };

@@ -1,4 +1,4 @@
-// i *think* this is now legacy and we exclusively Material::Map() now
+// i *think* this is now legacy and we exclusively Material::MapUniformBuffer() now
 #pragma once
 #include "stdafx.h"
 

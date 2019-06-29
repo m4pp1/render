@@ -25,7 +25,7 @@ public:
     Texture*                    GetTexture(ShaderType shaderType, const int materialSlotID);
     const ShaderDefineVector&   GetDefines(ShaderType shaderType) const { assert(shaderType < num_ShaderType); return m_defines[shaderType]; }
 
-    // no uniform buffer access provided here, use Device::Map(Material*, ...) and Unmap() instead
+    // no uniform buffer access provided here, use Device::MapUniformBuffer(Material*, ...) and UnmapUniformBuffer() instead
     // note the derived GenericMaterial provides a standard-ish set of default material properties
 
     const SceneRenderPass       GetSceneRenderPass() const { return m_sceneRenderPass; }

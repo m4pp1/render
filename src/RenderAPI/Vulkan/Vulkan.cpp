@@ -179,6 +179,12 @@ void Vulkan::InitDescriptorSetLayout()
         for (size_t i = 0; i < MaxMaterialUniformBuffers_Frag; ++i)
             bindings.AddUniformBuffers(MaterialDescriptorSetBinding_FirstFragMaterialUniformBuffer + (int)i, 1, VK_SHADER_STAGE_FRAGMENT_BIT, false);
 
+        for (size_t i = 0; i < MaxMaterialStorageBuffers_Vert; ++i)
+            bindings.AddStorageBuffers(MaterialDescriptorSetBinding_FirstVertMaterialStorageBuffer + (int)i, 1, VK_SHADER_STAGE_VERTEX_BIT, false);
+
+        for (size_t i = 0; i < MaxMaterialStorageBuffers_Frag; ++i)
+            bindings.AddStorageBuffers(MaterialDescriptorSetBinding_FirstFragMaterialStorageBuffer + (int)i, 1, VK_SHADER_STAGE_FRAGMENT_BIT, false);
+
         m_descriptorSetLayout[DescriptorSet_Material].Init(&m_logicalDevice, bindings, "material");
     }
 
@@ -261,6 +267,7 @@ void Vulkan::InitDescriptorPool()
         DescriptorPool::PoolSizes poolSizes(numSwapIndex, MaxMaterials);
         poolSizes.AddUniformBuffers(MaxMaterialUniformBuffers_Total, false);    // per material: MaxMaterialUniformBuffers_Total uniform buffers
         poolSizes.AddSamplerLayouts(MaxMaterialSamplers_Total);                 // per material: MaxMaterialSamplers_Total samplers
+        poolSizes.AddStorageBuffers(MaxMaterialStorageBuffers_Total, false);    // per material: MaxMaterialStorageBuffers_Total storage buffers
 
         m_descriptorPool[descriptorSet].Init(GetVkDevice(), poolSizes, gVulkan.m_descriptorSetLayout[descriptorSet]);
     }

@@ -180,11 +180,14 @@ public:
     void* Map(StructuredBuffer* structuredBuffer);
     void Unmap(StructuredBuffer* structuredBuffer);
 
-    void* Map(Material* material, ShaderType shaderType, const size_t id);
-    void Unmap(Material* material, ShaderType shaderType, const size_t id);
+    void* MapMaterialUniformBuffer(Material* material, ShaderType shaderType, const size_t id);
+    void UnmapMaterialUniformBuffer(Material* material, ShaderType shaderType, const size_t id);
 
-    Texture* CreateStagingTextureToRead(Texture* srcTexture); // to read from an existing texture, use this, then CopyTexture from original to this, then Map() for read
-    Texture* CreateStagingTextureToWrite(Texture* dstTexture); // to write to an existing texture, use this, Map() for write, then CopyTexture from this to original
+    void* MapMaterialStorageBuffer(Material* material, ShaderType shaderType, const size_t id);
+    void UnmapMaterialStorageBuffer(Material* material, ShaderType shaderType, const size_t id);
+
+    Texture* CreateStagingTextureToRead(Texture* srcTexture); // to read from an existing texture, use this, then CopyTexture from original to this, then MapUniformBuffer() for read
+    Texture* CreateStagingTextureToWrite(Texture* dstTexture); // to write to an existing texture, use this, MapUniformBuffer() for write, then CopyTexture from this to original
     void* Map(Texture* texture, UINT lod, bool read, bool write, UINT* rowPitch = NULL, UINT* depthPitch = NULL);
     void Unmap(Texture* texture, UINT lod);
 

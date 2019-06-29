@@ -21,15 +21,18 @@
     #define MaxMaterialSamplers_Vert 8
     #define MaxMaterialSamplers_Frag 8
 
+    #define MaxMaterialStorageBuffers_Vert 2
+    #define MaxMaterialStorageBuffers_Frag 2
+
     /*  0 */ #define MaterialDescriptorSetBinding_FirstVertMaterialUniformBuffer    0
     /*  6 */ #define MaterialDescriptorSetBinding_FirstFragMaterialUniformBuffer    MaterialDescriptorSetBinding_FirstVertMaterialUniformBuffer + MaxMaterialUniformBuffers_Vert
     /* 12 */ #define MaterialDescriptorSetBinding_FirstVertMaterialSlotTexture      MaterialDescriptorSetBinding_FirstFragMaterialUniformBuffer + MaxMaterialUniformBuffers_Frag
     /* 20 */ #define MaterialDescriptorSetBinding_FirstFragMaterialSlotTexture      MaterialDescriptorSetBinding_FirstVertMaterialSlotTexture + MaxMaterialSamplers_Vert
+    /* 28 */ #define MaterialDescriptorSetBinding_FirstVertMaterialStorageBuffer    MaterialDescriptorSetBinding_FirstFragMaterialSlotTexture + MaxMaterialSamplers_Frag
+    /* 30 */ #define MaterialDescriptorSetBinding_FirstFragMaterialStorageBuffer    MaterialDescriptorSetBinding_FirstVertMaterialStorageBuffer + MaxMaterialStorageBuffers_Vert
 
     // DescriptorSet_Lighting bindings
     #define LightingDescriptorSetBinding_LightingUniforms    0
-    #define LightingDescriptorSetBinding_TiledLightIndices   1
-    #define LightingDescriptorSetBinding_TiledLights         2
 
     // DescriptorSet_Skinning bindings
     #define SkinningDescriptorSetBindings_BoneMatrices      0

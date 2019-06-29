@@ -62,6 +62,14 @@ public:
         bool                        m_dirty;    // set this from your Update()
     };
 
+    struct StorageData // clunky clone of MaterialSetup's StorageBufferSetup?
+    {
+        uint32_t                    m_bufferID;
+        void*                       m_data;
+        size_t                      m_structSize;
+        size_t                      m_numStructs;
+    };
+
     struct TemplateData
     {
         unsigned int                m_width;
@@ -106,7 +114,8 @@ public:
         const bool HasShader() const { return m_name.size() != 0; }
 
         std::string                 m_name;
-        std::vector<UniformData*>   m_uniformData;
+        std::vector<UniformData*>   m_uniformData;  // both Frag only atm
+        std::vector<StorageData*>   m_storageData;  // both Frag only atm
         std::string                 m_defines;
     };
 

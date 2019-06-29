@@ -11,18 +11,30 @@ Material* Device::CreateMaterial(MaterialSetup& setup)
     return new VulkanMaterial(setup, slots);
 }
 
-void* Device::Map(Material* material, ShaderType shaderType, const size_t id)
+void* Device::MapMaterialUniformBuffer(Material* material, ShaderType shaderType, const size_t id)
 {
     //assertm(gVulkan.m_isRecording == false, "cannot map a buffer during render");
 
     VulkanMaterial* deviceMaterial = (VulkanMaterial*)material;
-    return deviceMaterial->Map(&gVulkan.m_logicalDevice, shaderType, id);
+    return deviceMaterial->MapUniformBuffer(&gVulkan.m_logicalDevice, shaderType, id);
 }
 
-void Device::Unmap(Material* material, ShaderType shaderType, const size_t id)
+void Device::UnmapMaterialUniformBuffer(Material* material, ShaderType shaderType, const size_t id)
 {
     VulkanMaterial* deviceMaterial = (VulkanMaterial*)material;
-    deviceMaterial->Unmap(&gVulkan.m_logicalDevice, shaderType, id);
+    deviceMaterial->UnmapUniformBuffer(&gVulkan.m_logicalDevice, shaderType, id);
+}
+
+void* Device::MapMaterialStorageBuffer(Material* material, ShaderType shaderType, const size_t id)
+{
+    VulkanMaterial* deviceMaterial = (VulkanMaterial*)material;
+    return deviceMaterial->MapStorageBuffer(&gVulkan.m_logicalDevice, shaderType, id);
+}
+
+void Device::UnmapMaterialStorageBuffer(Material* material, ShaderType shaderType, const size_t id)
+{
+    VulkanMaterial* deviceMaterial = (VulkanMaterial*)material;
+    deviceMaterial->UnmapStorageBuffer(&gVulkan.m_logicalDevice, shaderType, id);
 }
 
 // set pipeline before material

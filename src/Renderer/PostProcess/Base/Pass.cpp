@@ -166,6 +166,16 @@ void Pass::Attach(Device* device)
             {
                 matSetup.AddConstantBuffer(data->m_bufferID, (ShaderType)shaderType, data->m_data, data->m_numBytes);
             }
+
+            for (const PostProcess::StorageData* data : m_shaderData[shaderType].m_storageData)
+            {
+                StorageBufferSetup sbSetup;
+                sbSetup.m_bufferID = data->m_bufferID;
+                sbSetup.m_shaderType = (ShaderType)shaderType;
+                sbSetup.m_structSize = data->m_structSize;
+                sbSetup.m_numStructs = data->m_numStructs;
+                matSetup.AddStorageBuffer(sbSetup);
+            }
         }
 
         m_material = MaterialManager::Alloc(matSetup);
@@ -238,17 +248,27 @@ void Pass::Detach()
 void Pass::UpdateUniformBuffers(Device* device)
 {
     for (int shaderType = 0; shaderType < num_ShaderType; ++shaderType)
+    {
         for (PostProcess::UniformData* data : m_shaderData[shaderType].m_uniformData)
             UpdateUniformBuffer(device, (ShaderType)shaderType, data);
+
+        // always copy, TODO: fixme to use dirty flags as per uniform buffers
+        for (PostProcess::StorageData* storageData : m_shaderData[shaderType].m_storageData)
+        {
+            void* buffer = device->MapMaterialStorageBuffer(m_material, ShaderType_Frag, storageData->m_bufferID);
+            memcpy(buffer, storageData->m_data, storageData->m_structSize * storageData->m_numStructs);
+            device->UnmapMaterialStorageBuffer(m_material, ShaderType_Frag, storageData->m_bufferID);
+        }
+    }
 }
 
 void Pass::UpdateUniformBuffer(Device* device, ShaderType shaderType, PostProcess::UniformData* uniformData)
 {
     if (uniformData->m_dirty)
     {
-        void* bytes = device->Map(m_material, shaderType, uniformData->m_bufferID);
+        void* bytes = device->MapMaterialUniformBuffer(m_material, shaderType, uniformData->m_bufferID);
         memcpy(bytes, uniformData->m_data, uniformData->m_numBytes);
-        device->Unmap(m_material, shaderType, uniformData->m_bufferID);
+        device->UnmapMaterialUniformBuffer(m_material, shaderType, uniformData->m_bufferID);
     }
 }
 

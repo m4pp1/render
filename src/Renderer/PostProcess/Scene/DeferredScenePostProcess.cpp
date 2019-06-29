@@ -89,15 +89,20 @@ DeferredScenePostProcess::DeferredScenePostProcess(const char* sceneName, Device
     m_lightDataUB.Init(&m_lightData, sizeof(m_lightData));
 
 #ifdef VULKAN_CPU_WRITE_TEST
-    m_lightIndexSB = Device::Get()->CreateStructuredBuffer(ResourceName("lightIndex"), nullptr, Device::GlobalBufferType_TiledLightIndices, sizeof(int), MaxLightIndex, true);
-    m_lightSB = Device::Get()->CreateStructuredBuffer(ResourceName("light"), nullptr, Device::GlobalBufferType_TiledLights, sizeof(DeviceLight), MaxLights, true);
+    m_lightIndexSB.m_bufferID = 0;
+    m_lightIndexSB.m_data = m_lightIndex;
+    m_lightIndexSB.m_structSize = sizeof(int);
+    m_lightIndexSB.m_numStructs = MaxLightIndex;
+
+    m_lightSB.m_bufferID = 1;
+    m_lightSB.m_data = m_light;
+    m_lightSB.m_structSize = sizeof(DeviceLight);
+    m_lightSB.m_numStructs = MaxLights;
 #endif
 }
 
 DeferredScenePostProcess::~DeferredScenePostProcess()
 {
-    delete m_lightIndexSB;
-    delete m_lightSB;
 }
 
 void DeferredScenePostProcess::SetupGenericOutputPass(PassSetup& passSetup) const
@@ -173,7 +178,10 @@ void DeferredScenePostProcess::GatherPassSetups(const TemplateData& templateData
 
         passSetup.SetVertShader("DeferredLightingVertex.hlsl");
         #ifdef VULKAN_CPU_WRITE_TEST
-        passSetup.SetFragShader(ShaderData("DeferredLightingPixel.hlsl", &m_lightDataUB, "LIGHTING,DIFFUSE_LIGHTING,SPECULAR_LIGHTING,AMBIENT_LIGHTING,TILED_LIGHTING")); // cbLighting is set by default?
+        PostProcess::ShaderData shaderData("DeferredLightingPixel.hlsl", &m_lightDataUB, "LIGHTING,DIFFUSE_LIGHTING,SPECULAR_LIGHTING,AMBIENT_LIGHTING,TILED_LIGHTING");
+        shaderData.m_storageData.push_back(&m_lightIndexSB);
+        shaderData.m_storageData.push_back(&m_lightSB);
+        passSetup.SetFragShader(shaderData); // cbLighting is set by default?
         #else
         passSetup.SetFragShader(ShaderData("DeferredLightingPixel.hlsl", nullptr, "LIGHTING,DIFFUSE_LIGHTING,SPECULAR_LIGHTING,AMBIENT_LIGHTING")); // cbLighting is set by default?
         #endif
@@ -322,7 +330,7 @@ void DeferredScenePostProcess::Render(Device* device, const RenderData& renderDa
         #ifdef VULKAN_CPU_WRITE_TEST
         CopyDeferredLightsAndSort();
         #endif
-        FillTiles(device, renderData.m_outputs[0]);
+        FillTiles(device, renderData);
         break;
 
     case Callback_SkyBox:
@@ -356,8 +364,9 @@ void DeferredScenePostProcess::Render(Device* device, const RenderData& renderDa
     }
 }
 
-void DeferredScenePostProcess::FillTiles(Device* device, Texture* tilesTexture)
+void DeferredScenePostProcess::FillTiles(Device* device, const RenderData& renderData)
 {
+    Texture* tilesTexture = renderData.m_outputs[0];
     Camera* camera = device->GetCamera();
 
     // write all lights to the uniform buffer and fill grid
@@ -411,8 +420,8 @@ void DeferredScenePostProcess::FillTiles(Device* device, Texture* tilesTexture)
         std::vector<Row> m_rows;
     };
 
-    int* lightIndex = (int*)device->Map(m_lightIndexSB);
-    DeviceLight* light = (DeviceLight*)device->Map(m_lightSB);
+    int* lightIndex = m_lightIndex;
+    DeviceLight* light = m_light;
 
     struct Grid
     {
@@ -562,13 +571,7 @@ void DeferredScenePostProcess::FillTiles(Device* device, Texture* tilesTexture)
     grid.FillBuffers(buffer, lightIndex, m_lightData, rowSkip);
     device->Unmap(tilesTexture, 0);
 
-    device->Unmap(m_lightIndexSB);
-    device->Unmap(m_lightSB);
-
     m_lightDataUB.m_dirty = true;
-
-    device->SetGlobalBuffer(Device::GlobalBufferType_TiledLightIndices, m_lightIndexSB);
-    device->SetGlobalBuffer(Device::GlobalBufferType_TiledLights, m_lightSB);
 }
 
 void DeferredScenePostProcess::CopyDeferredLightsAndSort()
