@@ -18,6 +18,21 @@ VulkanPipelineState::VulkanPipelineState(ResourceName resourceName, const Pipeli
     , m_pipelineStateSetup(pipelineStateSetup)
 {
     s_allPipeline.push_back(this);
+
+    PipelineStateVariantStack nullStack;
+    VulkanPipelineStateVariantData data = Create(
+        gVulkan.m_logicalDevice.GetDevice(),
+        gVulkan.m_globalPipelineLayout.Get(),
+        gVulkan.m_defaultRenderPass,
+        &gVulkan.m_swapChain,
+        m_pipelineStateSetup,
+        nullStack.GetData());
+
+    // TODO: fixme
+    // the stack variant we'll create has no concept of the number of outputs and our m_defaultRenderPass is using one output
+    // so anything with two outputs will reuse the default and break. let's try an invalid for now
+    const PipelineStateVariantStack::HashType invalidHash = -1;
+    m_pipelineMap[invalidHash] = data;
 }
 
 VulkanPipelineState::~VulkanPipelineState()
@@ -304,8 +319,10 @@ void VulkanPipelineState::PopulateColorBlend(VkPipelineColorBlendStateCreateInfo
 {
     m_colorBlendAttachment.clear();
 
+#if 0
     if (perPassBlend.size())
         assert(perPassBlend.size() == numOutputs); // tbh this isn't essential, was just a sanity check
+#endif
 
     for (size_t i = 0; i < numOutputs; ++i)
     {

@@ -68,6 +68,8 @@ void Vulkan::Init(HWND hWnd)
 
     InitFunctionPointers();
 
+    InitDefaultRenderPassSetup();
+
     m_currRenderPass = nullptr;
 }
 
@@ -78,6 +80,12 @@ void Vulkan::PostInit()
 void Vulkan::Wait()
 {
     vkDeviceWaitIdle(gVulkan.m_logicalDevice.GetDevice());
+}
+
+void Vulkan::EarlyDone()
+{
+    // this holds a Texture, we want to remove it before we free TextureManager
+    DoneDefaultRenderPassSetup();
 }
 
 void Vulkan::Done()
@@ -373,6 +381,36 @@ void Vulkan::InitGlobalPipelineLayout()
 void Vulkan::DoneGlobalPipelineLayout()
 {
     m_globalPipelineLayout.Done(&m_logicalDevice);
+}
+
+//
+//
+//
+
+void Vulkan::InitDefaultRenderPassSetup()
+{
+    m_dummyOutputTexture = (VulkanTexture*)g_device->CreateRenderTarget(ResourceName("DummyRT"), 64, 64, 1, DeviceRenderTargetFormat::DeviceRenderTargetFormat_ARGB_Float);
+
+    RenderPassSetup renderPassSetup;
+    renderPassSetup.m_name = "DummyRP";
+    
+    RenderPassSetup::Output output;
+    output.m_name = "DummyOutput";
+    output.m_isDepthStencil = false;
+    output.m_needLayout = TextureLayout_Write;
+    output.m_nextLayout = TextureLayout_Write;
+    output.m_renderTarget = m_dummyOutputTexture;
+    output.m_loadOp = RenderPassSetup::LoadOp_Clear;
+    output.m_isPresent = false;
+    renderPassSetup.m_outputs.push_back(output);
+
+    m_defaultRenderPass = (VulkanRenderPass*)g_device->CreateRenderPass(ResourceName("DummyRP"), renderPassSetup); // TODO: bit weird to specify the name when it's part of the setup already
+}
+
+void Vulkan::DoneDefaultRenderPassSetup()
+{
+    delete m_defaultRenderPass;
+    TextureManager::Free(m_dummyOutputTexture);
 }
 
 //

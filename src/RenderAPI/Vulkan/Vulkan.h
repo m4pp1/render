@@ -42,6 +42,7 @@ struct Vulkan
     void Init(HWND hWnd);
     void PostInit();
     void Wait();
+    void EarlyDone();
     void Done();
 
     VkDevice            GetVkDevice() { return m_logicalDevice.GetDevice(); }
@@ -65,6 +66,9 @@ struct Vulkan
 
     void InitGlobalPipelineLayout();
     void DoneGlobalPipelineLayout();
+
+    void InitDefaultRenderPassSetup();
+    void DoneDefaultRenderPassSetup();
 
     void InitCommandBuffers();
     void DoneCommandBuffers();
@@ -96,6 +100,9 @@ struct Vulkan
     VkPhysicalDevice    m_foundPhysicalDevice;
     LogicalDevice       m_logicalDevice;
     SwapChain           m_swapChain;
+
+    VulkanRenderPass*   m_defaultRenderPass;
+    VulkanTexture*      m_dummyOutputTexture;
 
     // probably try and avoid this as it's a bit mad
     Device* g_device;
