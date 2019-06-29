@@ -34,8 +34,8 @@ VK_BINDING(MaterialDescriptorSetBinding_FirstFragMaterialUniformBuffer + Materia
     float       m_zNear, m_zFar, m_pad1, m_pad2;
 }
 
-VK_BINDING(MaterialDescriptorSetBinding_FirstFragMaterialStorageBuffer + 0, DescriptorSet_Material) StructuredBuffer<int>          m_index : register(t5);
-VK_BINDING(MaterialDescriptorSetBinding_FirstFragMaterialStorageBuffer + 1, DescriptorSet_Material) StructuredBuffer<LightData>    m_light : register(t6);
+VK_BINDING(MaterialDescriptorSetBinding_FirstFragMaterialStorageBuffer + 0, DescriptorSet_Material) StructuredBuffer<int>          m_index : register(t10);
+VK_BINDING(MaterialDescriptorSetBinding_FirstFragMaterialStorageBuffer + 1, DescriptorSet_Material) StructuredBuffer<LightData>    m_light : register(t11);
 #endif
 
 //--------------------------------------------------------------------------------------

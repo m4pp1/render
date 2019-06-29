@@ -110,8 +110,6 @@ public:
 
     enum GlobalBufferType
     {
-        GlobalBufferType_TiledLightIndices,
-        GlobalBufferType_TiledLights,
         GlobalBufferType_BoneMatrices,
     };
 

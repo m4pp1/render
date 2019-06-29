@@ -99,22 +99,5 @@ void Device::SetGlobalBuffer(const GlobalBufferType bufferType, StructuredBuffer
     case GlobalBufferType_BoneMatrices:
         deviceStructuredBuffer->Bind(gVulkan.m_acquiredImageIndex);
         return; // abort!
-
-    case GlobalBufferType_TiledLightIndices:
-        lightingBinding = Vulkan::LightingDescriptorSetBinding_TiledLightIndices;
-        break;
-
-    case GlobalBufferType_TiledLights:
-        lightingBinding = Vulkan::LightingDescriptorSetBinding_TiledLights;
-        break;
-    }
-
-    if (lightingBinding != Vulkan::num_LightingDescriptorSetBinding)
-    {
-        // we'll just desciptor write here, then VulkanDeviceMaterial::Bind() will bind the descriptor set as usual
-        size_t swapIndex = gVulkan.m_acquiredImageIndex;
-        DescriptorSetChain::DescriptorWrites descriptorWrites(gVulkan.m_lightingDescriptorSetChain.Get(swapIndex));
-        descriptorWrites.SetStorageBuffer((int)lightingBinding, deviceStructuredBuffer->Get((uint32_t)swapIndex), 0, VK_WHOLE_SIZE, false);
-        gVulkan.m_lightingDescriptorSetChain.Write(gVulkan.GetVkDevice(), descriptorWrites, gVulkan.m_descriptorSetLayout[Vulkan::DescriptorSet_Lighting]);
     }
 }

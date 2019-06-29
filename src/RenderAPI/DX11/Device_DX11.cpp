@@ -1224,16 +1224,28 @@ void Device::Unmap(StructuredBuffer* structuredBuffer)
     UnmapGenericBuffer(deviceBuffer);
 }
     
-void* Device::Map(Material* material, ShaderType shaderType, const size_t id)
+void* Device::MapMaterialUniformBuffer(Material* material, ShaderType shaderType, const size_t id)
 {
     DX11Material* deviceMaterial = (DX11Material*)material;
-    return deviceMaterial->Map(this, shaderType, id);
+    return deviceMaterial->MapUniformBuffer(this, shaderType, id);
 }
 
-void Device::Unmap(Material* material, ShaderType shaderType, const size_t id)
+void Device::UnmapMaterialUniformBuffer(Material* material, ShaderType shaderType, const size_t id)
 {
     DX11Material* deviceMaterial = (DX11Material*)material;
-    deviceMaterial->Unmap(this, shaderType, id);
+    deviceMaterial->UnmapUniformBuffer(this, shaderType, id);
+}
+
+void* Device::MapMaterialStorageBuffer(Material* material, ShaderType shaderType, const size_t id)
+{
+    DX11Material* deviceMaterial = (DX11Material*)material;
+    return deviceMaterial->MapStructuredBuffer(this, shaderType, id);
+}
+
+void Device::UnmapMaterialStorageBuffer(Material* material, ShaderType shaderType, const size_t id)
+{
+    DX11Material* deviceMaterial = (DX11Material*)material;
+    deviceMaterial->UnmapStructuredBuffer(this, shaderType, id);
 }
 
 void* Device::MapGenericBuffer(DX11Buffer* buffer)
@@ -1778,16 +1790,6 @@ void Device::SetGlobalBuffer(const GlobalBufferType bufferType, StructuredBuffer
     case GlobalBufferType_BoneMatrices:
         // t9 in vertex shader (fairly mad number because i wasn't expcting to use textures for structured buffers)
         m_globalSRV[ShaderType_Vert][9] = deviceStructuredBuffer->m_shaderResourceView;
-        break;
-
-    case GlobalBufferType_TiledLightIndices:
-        // t5 in pixel shader
-        m_globalSRV[ShaderType_Frag][5] = deviceStructuredBuffer->m_shaderResourceView;
-        break;
-
-    case GlobalBufferType_TiledLights:
-        // t6 in pixel shader
-        m_globalSRV[ShaderType_Frag][6] = deviceStructuredBuffer->m_shaderResourceView;
         break;
     }
 }
