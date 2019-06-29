@@ -191,6 +191,9 @@ void DeferredScenePostProcess::GatherPassSetups(const TemplateData& templateData
     }
 
     // TODO: apply deferred light pass (likely we'll move the above to a helper and reuse lots). nb. needs to be additive, for example
+#ifdef VULKAN_CPU_WRITE_TEST
+    // TODO: we don't need this pass for tiled lighting, tbh this #if is a hack atm
+#else
     {
         sprintf_s(passName, "%s-applyLightCustom", GetName());
 
@@ -204,9 +207,9 @@ void DeferredScenePostProcess::GatherPassSetups(const TemplateData& templateData
         passSetup.AddDepthOutput(m_depthName); // note: depth bound as input and output
 
         passSetup.SetRenderCallback(Callback_Lighting);
-        passSetup.SetIsResult();
         passSetups.push_back(passSetup);
     }
+#endif
 
     {
         sprintf_s(passName, "%s-transparent", GetName());
@@ -216,6 +219,7 @@ void DeferredScenePostProcess::GatherPassSetups(const TemplateData& templateData
         passSetup.AddDepthOutput(m_depthName);
         passSetup.SetRenderCallback(Callback_Transparent);
         passSetup.SetOutputLoadOp(PostProcess::LoadOp_Load);
+        passSetup.SetIsResult();
         passSetups.push_back(passSetup);
     }
 }
@@ -349,11 +353,8 @@ void DeferredScenePostProcess::Render(Device* device, const RenderData& renderDa
         break;
 
     case Callback_Lighting:
-        #ifdef VULKAN_CPU_WRITE_TEST
-        #else
         CopyDeferredLightsAndSort();
         RenderDeferredLights(device, renderData.m_input);
-        #endif
         break;
 
     case Callback_Transparent:

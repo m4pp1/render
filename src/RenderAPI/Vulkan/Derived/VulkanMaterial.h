@@ -10,11 +10,12 @@ class LogicalDevice;
 struct DescriptorSetChain;
 class VulkanTextureSampler;
 class VulkanStructuredBuffer;
+class VulkanPipelineState;
 
 class VulkanMaterial : public Material
 {
 public:
-    VulkanMaterial(const MaterialSetup& materialSetup, const MaterialSlots& materialSlots);
+    VulkanMaterial(VulkanPipelineState* pipeline, const MaterialSetup& materialSetup, const MaterialSlots& materialSlots);
     ~VulkanMaterial();
 
     const DescriptorSetChain& Get() const { return m_descriptorSet; }

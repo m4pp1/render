@@ -158,7 +158,7 @@ public:
     Texture* CreateBackBufferRenderTarget(const ResourceName& debugName, const unsigned int width, const unsigned int height); // there shall be only one
     Texture* CreateRenderTarget(const ResourceName& debugName, const unsigned int width, const unsigned int height, const unsigned int depth, DeviceRenderTargetFormat format);
     Texture* CreateDepthBuffer(const ResourceName& debugName, const unsigned int width, const unsigned int height);
-    Material* CreateMaterial(const MaterialSetup& setup);
+    Material* CreateMaterial(PipelineState* pipeline, const MaterialSetup& setup);
 
     BlendState* CreateBlendState(const ResourceName& debugName, const BlendStateSetup& setup);
     RasteriserState* CreateRasteriserState(const ResourceName& debugName, const RasteriserStateSetup& setup);

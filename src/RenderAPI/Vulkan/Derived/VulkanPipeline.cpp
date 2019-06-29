@@ -11,6 +11,7 @@
 #include "RenderAPI/Device.h"
 
 std::vector<VulkanPipelineState*> VulkanPipelineState::s_allPipeline;
+static const PipelineStateVariantStack::HashType InvalidHash = -1;
 
 // TODO: something with resourceName
 VulkanPipelineState::VulkanPipelineState(ResourceName resourceName, const PipelineStateSetup& pipelineStateSetup)
@@ -31,8 +32,7 @@ VulkanPipelineState::VulkanPipelineState(ResourceName resourceName, const Pipeli
     // TODO: fixme
     // the stack variant we'll create has no concept of the number of outputs and our m_defaultRenderPass is using one output
     // so anything with two outputs will reuse the default and break. let's try an invalid for now
-    const PipelineStateVariantStack::HashType invalidHash = -1;
-    m_pipelineMap[invalidHash] = data;
+    m_pipelineMap[InvalidHash] = data;
 }
 
 VulkanPipelineState::~VulkanPipelineState()
@@ -78,6 +78,11 @@ const VulkanPipelineStateVariantData* VulkanPipelineState::Get(VulkanRenderPass*
     {
         return &iter->second;
     }
+}
+
+const VulkanPipelineStateVariantData* VulkanPipelineState::GetDefault() const
+{
+    return &m_pipelineMap.find(InvalidHash)->second; // idk why m_pipelineMap[InvalidHash] doesn't work
 }
 
 VulkanPipelineStateVariantData VulkanPipelineState::Create(

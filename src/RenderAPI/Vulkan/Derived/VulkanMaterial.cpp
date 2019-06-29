@@ -13,7 +13,7 @@
 #include "RenderAPI/Core/Manager/TextureManager.h"
 #include "RenderAPI/Device.h"
 
-VulkanMaterial::VulkanMaterial(const MaterialSetup& materialSetup, const MaterialSlots& materialSlots)
+VulkanMaterial::VulkanMaterial(VulkanPipelineState* pipeline, const MaterialSetup& materialSetup, const MaterialSlots& materialSlots)
     : Material(materialSetup, materialSlots)
 {
     LogicalDevice& logicalDevice = gVulkan.m_logicalDevice;
@@ -22,6 +22,18 @@ VulkanMaterial::VulkanMaterial(const MaterialSetup& materialSetup, const Materia
 
     //if (!strcmp(materialSetup.m_name.c_str(), "body_01_wa__triss.w2mesh#3"))
     //    numSwapIndex = numSwapIndex;
+
+    // experemental dumping!
+    const VulkanPipelineStateVariantData* variantData = pipeline->GetDefault();
+    for (size_t shaderType = 0; shaderType < num_ShaderType; ++shaderType)
+    {
+        const VulkanShaderCode* code = static_cast<const VulkanShaderCode*>(variantData->m_code[shaderType].get());
+
+        std::vector<SpvReflectDescriptorBinding*> bindings;
+        code->GatherBindings(bindings);
+
+        code = code;
+    }
 
     m_descriptorSet.Init(vkLogicalDevice, gVulkan.m_descriptorSetLayout[Vulkan::DescriptorSet_Material].Get(), gVulkan.m_descriptorPool[Vulkan::DescriptorSet_Material].Get(), Vulkan::DescriptorSet_Material, numSwapIndex);
 

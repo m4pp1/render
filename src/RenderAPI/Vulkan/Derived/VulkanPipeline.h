@@ -29,6 +29,7 @@ public:
     static void StaticInvalidatePipelines();
 
     const VulkanPipelineStateVariantData* Get(VulkanRenderPass* renderPass, const PipelineStateVariantStack& variantStack); // mutable?
+    const VulkanPipelineStateVariantData* GetDefault() const;
 
 private:
     VulkanPipelineStateVariantData Create(

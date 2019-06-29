@@ -3,12 +3,12 @@
 #include "RenderAPI/Vulkan/Vulkan.h"
 #include "RenderAPI/Vulkan/Derived/VulkanMaterial.h"
 
-Material* Device::CreateMaterial(const MaterialSetup& setup)
+Material* Device::CreateMaterial(PipelineState* pipeline, const MaterialSetup& setup)
 {
     MaterialSlots slots;
     setup.LoadTexturesInto(slots);
 
-    return new VulkanMaterial(setup, slots);
+    return new VulkanMaterial((VulkanPipelineState*)pipeline, setup, slots);
 }
 
 void* Device::MapMaterialUniformBuffer(Material* material, ShaderType shaderType, const size_t id)
