@@ -192,6 +192,13 @@ void WaterPostProcess::GatherPassSetups(const TemplateData& templateData, std::v
     const char* refractTarget = "refractTarget";
     const char* linearDepthTarget = "linearDepth";
 
+    const char* waterVertTextures[] =
+    {
+        "terrain/seamask-blur.tga",
+        "terrain/water 0340normal.png",
+    };
+    const char* waterSurfaceTexture = "terrain/seamless-water-texture-animation-design-ideas-1.png";
+
     // duplicate source (so we have non-water geometry as a background)
     {
         PostProcess::PassSetup passSetup(templateData, "refract-fill-bg-copy");
@@ -215,12 +222,12 @@ void WaterPostProcess::GatherPassSetups(const TemplateData& templateData, std::v
     // refraction: render water geometry, using a shader which will refract the original source
     {
         PostProcess::PassSetup passSetup(templateData, "refract-water");
+        for(size_t i = 0; i < ARRAY_SIZE(waterVertTextures); ++i)
+            passSetup.AddVertFileInput(waterVertTextures[i], true);
         passSetup.AddFragColourPassInput(PassSetup::AttachmentNameSource);
         passSetup.AddFragColourPassInput(linearDepthTarget);
-        passSetup.AddFragFileInput("terrain/seamless-water-texture-animation-design-ideas-1.png");
-        //passSetup.m_vertInputs.push_back("file:terrain/seamask-blur.tga"); // roughness
-        //passSetup.m_vertInputs.push_back("file:terrain/0011-emergent-landscapes-blur.jpg"); // water(heightMap)
-        passSetup.AddColourOutput(refractTarget); // tbh, blend mode is just a hack so we set LoadOp_Load the previous contents << FIX ME
+        passSetup.AddFragFileInput(waterSurfaceTexture);
+        passSetup.AddColourOutput(refractTarget);
         passSetup.AddDepthOutput(PostProcess::PassSetup::AttachmentNameDepth);
         passSetup.SetVertShader(ShaderData("WaterVertex.hlsl", &m_VertUB)); // TODO: add defines?
         passSetup.SetFragShader(ShaderData("WaterRefractionPixel.hlsl", &m_refractionFragUB));
@@ -233,6 +240,8 @@ void WaterPostProcess::GatherPassSetups(const TemplateData& templateData, std::v
     // this will blend the refracted result of previous pass with reflection (from sampling reflected view)
     {
         PostProcess::PassSetup passSetup(templateData, "reflect-water");
+        for (size_t i = 0; i < ARRAY_SIZE(waterVertTextures); ++i)
+            passSetup.AddVertFileInput(waterVertTextures[i], true);
         passSetup.AddFragColourPassInput("reflectionScene");
         passSetup.AddColourOutput(refractTarget, BlendMode_Add);
         passSetup.AddDepthOutput(PostProcess::PassSetup::AttachmentNameDepth); // need for depth test

@@ -153,40 +153,45 @@ Pass* PassChain::Attach_AddPassSetup(const PostProcess::PassSetup& passSetup, Pa
 #endif
     }
 
-    for (const PostProcess::PassSetup::InputRef& inputRef : passSetup.m_inputs)
+    for (size_t shaderType = 0; shaderType < num_ShaderType; ++shaderType)
     {
-        const char* inputName = inputRef.m_name.c_str();
-
-        switch (inputRef.m_type)
+        for (const PostProcess::PassSetup::InputRef& inputRef : passSetup.m_inputs[shaderType])
         {
-            case PostProcess::PassSetup::InputRef::PassInput:
+            const char* inputName = inputRef.m_name.c_str();
+
+            switch (inputRef.m_type)
             {
-                Attachment* attachment = Attach_FindAttachmentByName(inputName, sourcePass);
-                assert(attachment);
-
-                AttachmentRef attachmentRef(attachment);
-                attachmentRef.m_needLayout = TextureLayout_Read;
-
-                if (depthStencil && attachment->m_name == depthStencil->m_attachment->m_name)
+                case PostProcess::PassSetup::InputRef::PassInput:
                 {
-                    attachmentRef.m_needLayout = TextureLayout_ReadWrite;
-                    depthStencil->m_needLayout = TextureLayout_ReadWrite;
+                    assert(shaderType == ShaderType_Frag);
+
+                    Attachment* attachment = Attach_FindAttachmentByName(inputName, sourcePass);
+                    assert(attachment);
+
+                    AttachmentRef attachmentRef(attachment);
+                    attachmentRef.m_needLayout = TextureLayout_Read;
+
+                    if (depthStencil && attachment->m_name == depthStencil->m_attachment->m_name)
+                    {
+                        attachmentRef.m_needLayout = TextureLayout_ReadWrite;
+                        depthStencil->m_needLayout = TextureLayout_ReadWrite;
+                    }
+
+                    pass->m_passInputs.push_back(attachmentRef);
                 }
+                break;
 
-                pass->m_passInputs.push_back(attachmentRef);
+                case PostProcess::PassSetup::InputRef::File:
+                {
+                    FileInput fileInput;
+
+                    fileInput.m_filename = inputRef.m_name;
+                    fileInput.m_forceLinear = inputRef.m_forceLinear;
+
+                    pass->m_fileInputs[shaderType].push_back(fileInput);
+                }
+                break;
             }
-            break;
-
-            case PostProcess::PassSetup::InputRef::File:
-            {
-                FileInput fileInput;
-
-                fileInput.m_filename = inputRef.m_name;
-                fileInput.m_forceLinear = inputRef.m_forceLinear;
-
-                pass->m_fileInputs.push_back(fileInput);
-            }
-            break;
         }
     }
 

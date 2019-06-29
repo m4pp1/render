@@ -145,9 +145,10 @@ public:
         {
         }
 
-        void AddFragFileInput(const char* name, const bool forceLinear = false) { m_inputs.push_back(InputRef(InputRef::File, name, false)); }
-        void AddFragColourPassInput(const char* name)                           { m_inputs.push_back(InputRef(InputRef::PassInput, name, false)); }
-        void AddFragDepthPassInput(const char* name)                            { m_inputs.push_back(InputRef(InputRef::PassInput, name, false)); }
+        void AddVertFileInput(const char* name, const bool forceLinear = false) { m_inputs[ShaderType_Vert].push_back(InputRef(InputRef::File, name, forceLinear)); }
+        void AddFragFileInput(const char* name, const bool forceLinear = false) { m_inputs[ShaderType_Frag].push_back(InputRef(InputRef::File, name, forceLinear)); }
+        void AddFragColourPassInput(const char* name)                           { m_inputs[ShaderType_Frag].push_back(InputRef(InputRef::PassInput, name, false)); }
+        void AddFragDepthPassInput(const char* name)                            { m_inputs[ShaderType_Frag].push_back(InputRef(InputRef::PassInput, name, false)); }
         void AddColourOutput(const char* name, BlendMode blendMode = BlendMode_None, DeviceRenderTargetFormat format = DeviceRenderTargetFormat_DefaultColourTarget) { m_outputs.push_back(OutputRef(name, OutputType::Default, blendMode, format)); }
         void AddDepthOutput(const char* name)                                   { m_outputs.push_back(OutputRef(name, OutputType::Depth, BlendMode_None, num_DeviceRenderTargetFormat)); }
         void AddCPUOutput(const char* name, DeviceRenderTargetFormat format = DeviceRenderTargetFormat_DefaultColourTarget) { m_outputs.push_back(OutputRef(name, OutputType::CPU, BlendMode_None, format)); }
@@ -200,7 +201,7 @@ public:
 
     private:
         std::string                 m_name;
-        std::vector<InputRef>       m_inputs;
+        std::vector<InputRef>       m_inputs[num_ShaderType];
         std::vector<OutputRef>      m_outputs;
         int                         m_renderCallbackID;  // if !=0, we'll callback Render() with this id instead of running the below shader
         Vertex*                     m_vertexData;

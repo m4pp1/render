@@ -89,7 +89,7 @@ struct Pass
     std::string                 m_name;
 
     std::vector<AttachmentRef>  m_passInputs;
-    std::vector<FileInput>      m_fileInputs;
+    std::vector<FileInput>      m_fileInputs[num_ShaderType];
     std::vector<AttachmentRef>  m_outputs;
     int                         m_flags;
     PostProcess::LoadOp         m_outputLoadOp;

@@ -118,7 +118,7 @@ void Pass::Attach(Device* device)
 
     // create Material
 
-    if (m_passInputs.size() || m_fileInputs.size() || m_shaderData[ShaderType_Vert].m_uniformData.size() || m_shaderData[ShaderType_Frag].m_uniformData.size())
+    if (m_passInputs.size() || m_fileInputs[ShaderType_Vert].size() || m_fileInputs[ShaderType_Frag].size() || m_shaderData[ShaderType_Vert].m_uniformData.size() || m_shaderData[ShaderType_Frag].m_uniformData.size())
     {
         MaterialSetup matSetup;
 
@@ -126,10 +126,10 @@ void Pass::Attach(Device* device)
         sprintf_s(materialName, "pass-%s", m_name.c_str()); // TODO: is this genuinely unique?
         matSetup.m_name = materialName;
 
-        size_t textureIndex = 0;
+        size_t textureIndex[num_ShaderType] = { 0 };
         for (AttachmentRef& input : m_passInputs)
         {
-            MaterialTextureSetup texSetup((int)textureIndex++);
+            MaterialTextureSetup texSetup((int)textureIndex[ShaderType_Frag]++);
             texSetup.m_existingTexture = input.m_attachment->m_outputTexture;
             texSetup.m_sampler.m_uAddressing = TextureSamplerSetup::Addressing_Clamp;
             texSetup.m_sampler.m_vAddressing = TextureSamplerSetup::Addressing_Clamp;
@@ -140,29 +140,16 @@ void Pass::Attach(Device* device)
             matSetup.SetTexture(ShaderType_Frag, texSetup);
         }
 
-        if (m_name == "refract-water" || m_name == "reflect-water")
-        {
-            MaterialTextureSetup roughnessTexSetup(0);
-            roughnessTexSetup.Init("terrain/seamask-blur.tga");
-            roughnessTexSetup.m_forceLinear = true;
-            matSetup.SetTexture(ShaderType_Vert, roughnessTexSetup);
-
-            MaterialTextureSetup heightmapTexSetup(1);
-            heightmapTexSetup.Init("terrain/water 0340normal.png");
-            heightmapTexSetup.m_forceLinear = true;
-            matSetup.SetTexture(ShaderType_Vert, heightmapTexSetup);
-        }
-
-        for (FileInput& input : m_fileInputs)
-        {
-            MaterialTextureSetup texSetup((int)textureIndex++);
-            texSetup.Init(input.m_filename);
-            texSetup.m_forceLinear = input.m_forceLinear;
-            matSetup.SetTexture(ShaderType_Frag, texSetup);
-        }
-
         for (int shaderType = 0; shaderType < num_ShaderType; ++shaderType)
         {
+            for (FileInput& input : m_fileInputs[shaderType])
+            {
+                MaterialTextureSetup texSetup((int)textureIndex[shaderType]++);
+                texSetup.Init(input.m_filename);
+                texSetup.m_forceLinear = input.m_forceLinear;
+                matSetup.SetTexture((ShaderType)shaderType, texSetup);
+            }
+
             for (const PostProcess::UniformData* data : m_shaderData[shaderType].m_uniformData)
             {
                 matSetup.AddConstantBuffer(data->m_bufferID, (ShaderType)shaderType, data->m_data, data->m_numBytes);
