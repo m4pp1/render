@@ -256,3 +256,47 @@ patterns
 - Static prefix: static void StaticSomething();
 - should seriously use static_cast<> more
 - /possibly/ try to avoid gVulkan access in Vulkan/Derived/ classes, pass in objects instead (less deps & cleaner)
+
+
+recent general
+- WHY does DEBUG_PFB_USE_ONE_BUFFER work?!
+- VK_IMAGE_USAGE_TRANSFER_DST_BIT and other usage getting really out of hand
+- finish VulkanTexture::Map() implementation for read and write, inside and outside frame.
+  this includes finalising which command buffer to write to and if we need a CommandBufferBlock.
+  if reading, you'd probably want to enforce readback delay for anything with >1 swapIndex
+- Device::InternalCreateRenderTarget() sets D3D11_CPU_ACCESS_WRITE, either this should move to 
+  some kind of StagingForWrite (like CreateStagingTextureToRead()) or it should be abstracted away
+  as it is in vk. same for Usage
+- move quite a lot of the staging stuff internal
+- move MapType to Device.h?
+- fix staging/map usage in Terrain.cpp, ditto for CopyCurrentSwapIndexToStaging()
+- surely it's weird that dx11 Device::InternalMap() can't use D3D11_MAP_WRITE_DISCARD?!
+
+tiled lighting
+- VULKAN_CPU_WRITE_TEST isn't a good name any more
+- probably the TILED_LIGHTING stuff should move to lighting.hlsl
+- VulkanTexture::CreateRenderTarget() TODO "probably this should move to Vulkan class"
+- remove UpdateUniformBuffers() in Pass::Render() without breaking things
+- is using a linear depth range a good idea? this doesn't http://www.humus.name/Articles/PracticalClusteredShading.pdf
+- PassChain.cpp: Attachment ctor should pass in values
+- probably clean up 'scale' and 'bias' in hlsl/cpp
+- PassChain.cpp: vk has hack to set Pass::Flag_UseRenderPass regardless
+- consider moving Misc (descriptor set), or maybe just having a blind sized array of 'global storage buffers' (and ubs)
+  hopefully we could get rid of MiscDescriptorSetBindings_* then
+  ^^ design has changed quite a bit, but still needs review
+- Vulkan::CMD_BindDescriptorSetsToCurrentPipeline() null check is pretty awful
+- Vulkan::Matrix* functions can probably go now
+- there's very little point having push constants now,
+  we might as well write opacity in with the PerObjectData now then :P
+- can we move VulkanStructuredBuffer out (of header), or otherwise clean it up?
+- Device's SetGlobalStructuredBuffer() needn't take id
+- VulkanBuffer's call to Get() in VulkanStructuredBuffer::Bind() is weird?!
+- would be nice to test writing (so presumably uav) and variants like ByteAccessBuffers
+  and probably unify buffers
+- need to rationalise vulkan buffer ids vs dx ones, ideally with a define.
+  tho in dx11 ids are not shared accross vert and frag
+- find a better texture slot for skinning
+- DX11StructuredBuffer: bit lame to have to set this outside Create()
+- PostProces::ShaderData should ultimately have m_uniformData and m_storageData for each shaderType
+- have material build it's own DSL and DP (does this let us move move out?)
+- have a better mapping mechanism, things like dynamic arrays
