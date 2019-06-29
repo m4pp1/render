@@ -164,8 +164,7 @@ void Pass::Attach(Device* device)
         {
             for (const PostProcess::UniformData* data : m_shaderData[shaderType].m_uniformData)
             {
-                // TODO: hardcode of MaterialUniformSlot_Effect clearly bad (there are others in this file)
-                matSetup.AddConstantBuffer(MaterialUniformSlot_Effect, (ShaderType)shaderType, data->m_data, data->m_numBytes);
+                matSetup.AddConstantBuffer(data->m_bufferID, (ShaderType)shaderType, data->m_data, data->m_numBytes);
             }
         }
 
@@ -247,9 +246,9 @@ void Pass::UpdateUniformBuffer(Device* device, ShaderType shaderType, PostProces
 {
     if (uniformData->m_dirty)
     {
-        void* bytes = device->Map(m_material, shaderType, MaterialUniformSlot_Effect);
+        void* bytes = device->Map(m_material, shaderType, uniformData->m_bufferID);
         memcpy(bytes, uniformData->m_data, uniformData->m_numBytes);
-        device->Unmap(m_material, shaderType, MaterialUniformSlot_Effect);
+        device->Unmap(m_material, shaderType, uniformData->m_bufferID);
     }
 }
 

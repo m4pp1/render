@@ -20,6 +20,7 @@
 #include "stdafx.h"
 #include "RenderAPI/Base/State/BlendState.h"
 #include "RenderAPI/Base/Shader/ShaderType.h"
+#include "RenderAPI/Base/Material/MaterialSetup.h"  // for MaterialUniformSlot_Effect
 #include "RenderAPI/DeviceTypes.h"
 #include "Tweak/TweakClass.h"
 
@@ -47,13 +48,15 @@ public:
 
     struct UniformData
     {
-        void Init(void* data, size_t numBytes)
+        void Init(void* data, size_t numBytes, uint32_t bufferID = MaterialUniformSlot_Effect)
         {
+            m_bufferID = bufferID;
             m_data = data;
             m_numBytes = numBytes;
             m_dirty = true;
         }
 
+        uint32_t                    m_bufferID;
         void*                       m_data;
         size_t                      m_numBytes;
         bool                        m_dirty;    // set this from your Update()
