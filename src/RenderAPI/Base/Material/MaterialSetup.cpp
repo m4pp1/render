@@ -1,6 +1,34 @@
 #include "stdafx.h"
 #include "RenderAPI/Base/Material/MaterialSetup.h"
 #include "RenderAPI/Base/Material/MaterialSlot.h"
+#include "RenderAPI/Core/Manager/TextureManager.h"
+
+void MaterialSetup::SetTexture(ShaderType shaderType, const MaterialTextureSetup& textureSetup)
+{
+    MaterialTextureSetup* setup = GetTexture(shaderType, textureSetup.m_materialSlotID);
+    if (setup)
+    {
+        // free previous data
+        TextureManager::Free(setup->m_existingTexture);
+
+        // overwrite with new data
+        *setup = textureSetup;
+    }
+    else
+    {
+        // allocate new data
+        m_textures[shaderType].push_back(textureSetup);
+        setup = &m_textures[shaderType].back();
+    }
+
+    // load the texture early. moved from MaterialSlot::Init()
+    if (setup->m_existingTexture)
+        TextureManager::AddRef(setup->m_existingTexture);
+    else
+        setup->m_existingTexture = TextureManager::Load(*setup);
+
+    TextureLoaded(*setup);
+}
 
 void MaterialSetup::LoadTexturesInto(MaterialSlots& slotsOut)
 {
@@ -19,9 +47,6 @@ void MaterialSetup::LoadTexturesInto(MaterialSlots& slotsOut)
 
                 // run the loader logic
                 slot.Init(textureSetup);
-
-                // call our virtual function to add defines, set uniform data etc
-                TextureLoaded(textureSetup, slot.m_texture);
             }
         }
     }

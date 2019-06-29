@@ -67,17 +67,7 @@ struct MaterialSetup
     SceneRenderPass				m_sceneRenderPass;	// i think we need something like this for sorting
     /*bool                        m_forceTransparent;*/
 
-    void SetTexture(ShaderType shaderType, const MaterialTextureSetup& textureSetup)
-    {
-        MaterialTextureSetup* oldSetup = GetTexture(shaderType, textureSetup.m_materialSlotID);
-        if (oldSetup)
-        {
-            *oldSetup = textureSetup;
-            return;
-        }
-
-        m_textures[shaderType].push_back(textureSetup);
-    }
+    void SetTexture(ShaderType shaderType, const MaterialTextureSetup& textureSetup);
 
     MaterialTextureSetup* GetTexture(const ShaderType shaderType, const unsigned int materialSlotID)
     {
@@ -133,7 +123,7 @@ struct MaterialSetup
 
 protected:
     // callback fired by Device when a Texture loads, allows you to update your uniforms (eg. dimensions) prior to their upload
-    virtual void TextureLoaded(const MaterialTextureSetup& texSetup, const Texture* texture) {};
+    virtual void TextureLoaded(const MaterialTextureSetup& texSetup) {};
 
     ShaderDefineVector                  m_defines[num_ShaderType];
 

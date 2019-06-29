@@ -39,9 +39,10 @@ void AddTextureDefines(const char* name, const unsigned int uvChannel, ShaderDef
     }
 }
 
-void GenericMaterialSetup::TextureLoaded(const MaterialTextureSetup& textureSetup, const Texture* texture)
+void GenericMaterialSetup::TextureLoaded(const MaterialTextureSetup& textureSetup)
 {
     const GenericMaterialSlotID slotID = (GenericMaterialSlotID)textureSetup.m_materialSlotID;
+    Texture* texture = textureSetup.m_existingTexture;
 
     const char* define = GetSlotDefine(slotID);
     unsigned int uvChannel = textureSetup.m_uvChannel;

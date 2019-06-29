@@ -6,20 +6,10 @@
 
 void MaterialSlot::Init(const MaterialTextureSetup& setup)
 {
-    Texture* texture;
+    assert(setup.m_existingTexture);
+    m_texture = setup.m_existingTexture;
 
-    if (setup.m_existingTexture)
-    {
-        texture = setup.m_existingTexture;
-        TextureManager::AddRef(texture);
-    }
-    else
-    {
-        texture = TextureManager::Load(setup);
-    }
-
-    m_texture = texture;
-    m_sampler = Device::Get()->CreateTextureSampler(setup.m_sampler, texture->GetMipLevels());
+    m_sampler = Device::Get()->CreateTextureSampler(setup.m_sampler, m_texture->GetMipLevels());
     m_uvChannel = setup.m_uvChannel;
 
     if (setup.m_dsReadOnly)

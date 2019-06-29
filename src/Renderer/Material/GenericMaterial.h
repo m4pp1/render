@@ -65,5 +65,5 @@ struct GenericMaterialSetup : MaterialSetup
         AddConstantBuffer(MaterialUniformSlot_Default, ShaderType_Frag, &m_genericFrag, sizeof(m_genericFrag));
     }
 
-    void TextureLoaded(const MaterialTextureSetup& texSetup, const Texture* texture);
+    void TextureLoaded(const MaterialTextureSetup& texSetup);
 };
