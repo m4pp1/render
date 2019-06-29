@@ -161,13 +161,13 @@ void DeferredScenePostProcess::GatherPassSetups(const TemplateData& templateData
         sprintf_s(passName, "%s-applyLightGlobal", GetName());
 
         PassSetup passSetup(templateData, passName);
-        passSetup.AddColourInput(m_diffuseName.c_str());
-        passSetup.AddColourInput(m_specularName.c_str());
-        passSetup.AddColourInput(m_normalName.c_str());
+        passSetup.AddFragColourPassInput(m_diffuseName.c_str());
+        passSetup.AddFragColourPassInput(m_specularName.c_str());
+        passSetup.AddFragColourPassInput(m_normalName.c_str());
         #ifdef VULKAN_CPU_WRITE_TEST
-        passSetup.AddColourInput(m_tilesName.c_str());
+        passSetup.AddFragColourPassInput(m_tilesName.c_str());
         #endif
-        passSetup.AddDepthInput(m_depthName); // TODO: see https://www.reddit.com/r/vulkan/comments/7k64qi/image_layout_for_readonly_depth_and_writable/
+        passSetup.AddFragDepthPassInput(m_depthName); // TODO: see https://www.reddit.com/r/vulkan/comments/7k64qi/image_layout_for_readonly_depth_and_writable/
 
         passSetup.AddColourOutput(m_outputName.c_str());
         passSetup.AddDepthOutput(m_depthName); // note: depth bound as input and output
@@ -195,10 +195,10 @@ void DeferredScenePostProcess::GatherPassSetups(const TemplateData& templateData
         sprintf_s(passName, "%s-applyLightCustom", GetName());
 
         PassSetup passSetup(templateData, passName);
-        passSetup.AddColourInput(m_diffuseName.c_str());
-        passSetup.AddColourInput(m_specularName.c_str());
-        passSetup.AddColourInput(m_normalName.c_str());
-        passSetup.AddDepthInput(m_depthName);
+        passSetup.AddFragColourPassInput(m_diffuseName.c_str());
+        passSetup.AddFragColourPassInput(m_specularName.c_str());
+        passSetup.AddFragColourPassInput(m_normalName.c_str());
+        passSetup.AddFragDepthPassInput(m_depthName);
 
         passSetup.AddColourOutput(m_outputName.c_str(), BlendMode_Add); // note: despite setting add here, we'll still need add on any shaders we use in this pass
         passSetup.AddDepthOutput(m_depthName); // note: depth bound as input and output

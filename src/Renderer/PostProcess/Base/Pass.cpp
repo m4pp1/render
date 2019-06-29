@@ -118,7 +118,7 @@ void Pass::Attach(Device* device)
 
     // create Material
 
-    if (m_inputs.size() || m_shaderData[ShaderType_Vert].m_uniformData.size() || m_shaderData[ShaderType_Frag].m_uniformData.size())
+    if (m_passInputs.size() || m_fileInputs.size() || m_shaderData[ShaderType_Vert].m_uniformData.size() || m_shaderData[ShaderType_Frag].m_uniformData.size())
     {
         MaterialSetup matSetup;
 
@@ -127,7 +127,7 @@ void Pass::Attach(Device* device)
         matSetup.m_name = materialName;
 
         size_t textureIndex = 0;
-        for (AttachmentRef& input : m_inputs)
+        for (AttachmentRef& input : m_passInputs)
         {
             MaterialTextureSetup texSetup((int)textureIndex++);
             texSetup.m_existingTexture = input.m_attachment->m_outputTexture;
@@ -153,11 +153,12 @@ void Pass::Attach(Device* device)
             matSetup.SetTexture(ShaderType_Vert, heightmapTexSetup);
         }
 
-        if (m_name == "refract-water")
+        for (FileInput& input : m_fileInputs)
         {
-            MaterialTextureSetup waterTexSetup(2);
-            waterTexSetup.Init("terrain/seamless-water-texture-animation-design-ideas-1.png");
-            matSetup.SetTexture(ShaderType_Frag, waterTexSetup);
+            MaterialTextureSetup texSetup((int)textureIndex++);
+            texSetup.Init(input.m_filename);
+            texSetup.m_forceLinear = input.m_forceLinear;
+            matSetup.SetTexture(ShaderType_Frag, texSetup);
         }
 
         for (int shaderType = 0; shaderType < num_ShaderType; ++shaderType)
@@ -211,7 +212,7 @@ void Pass::Attach(Device* device)
         renderPassSetup.m_outputs.push_back(output);
     }
 
-    for (const AttachmentRef& attachmentRef : m_inputs)
+    for (const AttachmentRef& attachmentRef : m_passInputs)
     {
         const Attachment* attachment = attachmentRef.m_attachment;
         RenderPassSetup::Input input;
@@ -367,7 +368,7 @@ void Pass::End(Device* device)
 
     // manually trasition Attachments which we couldn't layout transition during the RenderPass
     // because we couldn't use them as input attachments due to size differences
-    for (AttachmentRef& attachmentRef : m_inputs)
+    for (AttachmentRef& attachmentRef : m_passInputs)
     {
         Attachment* attachment = attachmentRef.m_attachment;
 

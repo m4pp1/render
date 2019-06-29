@@ -145,8 +145,9 @@ public:
         {
         }
 
-        void AddColourInput(const char* name)                                   { m_inputs.push_back(name); }
-        void AddDepthInput(const char* name)                                    { m_inputs.push_back(name); }
+        void AddFragFileInput(const char* name, const bool forceLinear = false) { m_inputs.push_back(InputRef(InputRef::File, name, false)); }
+        void AddFragColourPassInput(const char* name)                           { m_inputs.push_back(InputRef(InputRef::PassInput, name, false)); }
+        void AddFragDepthPassInput(const char* name)                            { m_inputs.push_back(InputRef(InputRef::PassInput, name, false)); }
         void AddColourOutput(const char* name, BlendMode blendMode = BlendMode_None, DeviceRenderTargetFormat format = DeviceRenderTargetFormat_DefaultColourTarget) { m_outputs.push_back(OutputRef(name, OutputType::Default, blendMode, format)); }
         void AddDepthOutput(const char* name)                                   { m_outputs.push_back(OutputRef(name, OutputType::Depth, BlendMode_None, num_DeviceRenderTargetFormat)); }
         void AddCPUOutput(const char* name, DeviceRenderTargetFormat format = DeviceRenderTargetFormat_DefaultColourTarget) { m_outputs.push_back(OutputRef(name, OutputType::CPU, BlendMode_None, format)); }
@@ -172,7 +173,15 @@ public:
 
         struct InputRef : public Base
         {
-            InputRef(const char* name) : Base(name) {}
+            enum Type { PassInput, File };
+            InputRef(Type type, const char* name, bool forceLinear)
+                : Base(name)
+                , m_type(type)
+                , m_forceLinear(forceLinear)
+            {}
+
+            Type                        m_type;
+            bool                        m_forceLinear;
         };
 
         struct OutputRef : public Base

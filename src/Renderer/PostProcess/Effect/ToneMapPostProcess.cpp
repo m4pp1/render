@@ -87,7 +87,7 @@ void ToneMapProcess::GatherPassSetups(const TemplateData& templateData, std::vec
     {
         // dummy pass, because we need an output
         PassSetup passSetup(templateData, "tonemap-final");
-        passSetup.AddColourInput(PassSetup::AttachmentNameSource);
+        passSetup.AddFragColourPassInput(PassSetup::AttachmentNameSource);
         passSetup.AddColourOutput("dummyTarget");
         passSetup.SetVertShader("CopyVertex.hlsl");
         passSetup.SetFragShader("CopyPixel.hlsl");
@@ -159,7 +159,7 @@ std::string ToneMapProcess::AddReducePasses(const TemplateData& templateData, st
             sprintf_s(inputName, "Reduce%d", i - 1);
         sprintf_s(outputName, "Reduce%d", i);
 
-        passSetup.AddColourInput(inputName);
+        passSetup.AddFragColourPassInput(inputName);
         passSetup.AddColourOutput(outputName);
         passSetup.SetVertexData(m_reduceVert4.back().v);
         passSetup.SetVertShader("CopyVertex.hlsl");
@@ -188,7 +188,7 @@ void ToneMapProcess::AddOneShotLastLowerstPass(const TemplateData& templateData,
     // we could clear it, if we wanted a fade up from black, but since we rebuild the postproc entirely whenever a PostProcess is toggled
     // it's less distracting to just copy the current value
     PassSetup passSetup(templateData, "tonemap-oneshot-last-lowest");
-    passSetup.AddColourInput(lastPassName.c_str());
+    passSetup.AddFragColourPassInput(lastPassName.c_str());
     passSetup.AddColourOutput("tonemap-last-lowest");
     passSetup.SetVertShader("CopyVertex.hlsl");
     passSetup.SetFragShader("CopyPixel.hlsl");
@@ -203,8 +203,8 @@ void ToneMapProcess::AddAdaptPass(const TemplateData& templateData, std::vector<
 
     m_adaptedLumFragUB.Init(&m_adaptedLumFragCB, sizeof(m_adaptedLumFragCB));
 
-    passSetup.AddColourInput(lastPassName.c_str());
-    passSetup.AddColourInput("tonemap-last-lowest");
+    passSetup.AddFragColourPassInput(lastPassName.c_str());
+    passSetup.AddFragColourPassInput("tonemap-last-lowest");
     passSetup.AddColourOutput("tonemap-adapt");
     passSetup.SetVertShader(ShaderData("CopyVertex.hlsl", nullptr, "NO_UV_WRITE"));
     passSetup.SetFragShader(ShaderData("ToneMapCalcAdaptedLumPixel.hlsl", &m_adaptedLumFragUB));
@@ -221,8 +221,8 @@ void ToneMapProcess::AddToneMapPass(const TemplateData& templateData, std::vecto
 
     m_applyFragUB.Init(&m_applyFragCB, sizeof(m_applyFragCB));
 
-    passSetup.AddColourInput(PassSetup::AttachmentNameSource);
-    passSetup.AddColourInput("tonemap-adapt");
+    passSetup.AddFragColourPassInput(PassSetup::AttachmentNameSource);
+    passSetup.AddFragColourPassInput("tonemap-adapt");
     passSetup.AddColourOutput("tonemap-output");
     passSetup.SetVertShader("CopyVertex.hlsl");
     passSetup.SetFragShader(ShaderData("ToneMapPixel.hlsl", &m_applyFragUB, defines.c_str()));
@@ -235,7 +235,7 @@ void ToneMapProcess::AddUpdateLastLowestPass(const TemplateData& templateData, s
 {
     PassSetup passSetup(templateData, "tonemap-update-last-lowest");
 
-    passSetup.AddColourInput("tonemap-adapt");
+    passSetup.AddFragColourPassInput("tonemap-adapt");
     passSetup.AddColourOutput("tonemap-last-lowest"); // why "lowest", i can't even remember :S
     passSetup.SetVertShader("CopyVertex.hlsl");
     passSetup.SetFragShader("CopyPixel.hlsl");
@@ -251,13 +251,13 @@ void ToneMapProcess::AddDebugPass(const TemplateData& templateData, std::vector<
     defines += ",TONEMAP_DEBUG";
     defines += ",DYNAMIC_EXPOSURE";
 
-    passSetup.AddColourInput("tonemap-adapt"); // dummy colour texture for slot 0
-    passSetup.AddColourInput("tonemap-adapt");
+    passSetup.AddFragColourPassInput("tonemap-adapt"); // dummy colour texture for slot 0
+    passSetup.AddFragColourPassInput("tonemap-adapt");
     passSetup.AddColourOutput("tonemap-output", BlendMode_Alpha);
     passSetup.SetVertShader("CopyVertex.hlsl");
     passSetup.SetFragShader(ShaderData("ToneMapPixel.hlsl", &m_applyFragUB, defines.c_str()));
 #else
-    passSetup.AddColourInput("tonemap-last-lowest"); // lum
+    passSetup.AddFragColourPassInput("tonemap-last-lowest"); // lum
     passSetup.AddColourOutput("tonemap-output");
     passSetup.SetVertShader("CopyVertex.hlsl");
     passSetup.SetFragShader("CopyPixel.hlsl");

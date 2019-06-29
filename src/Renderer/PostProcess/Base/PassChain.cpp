@@ -157,19 +157,37 @@ Pass* PassChain::Attach_AddPassSetup(const PostProcess::PassSetup& passSetup, Pa
     {
         const char* inputName = inputRef.m_name.c_str();
 
-        Attachment* attachment = Attach_FindAttachmentByName(inputName, sourcePass);
-        assert(attachment);
-
-        AttachmentRef attachmentRef(attachment);
-        attachmentRef.m_needLayout = TextureLayout_Read;
-
-        if (depthStencil && attachment->m_name == depthStencil->m_attachment->m_name)
+        switch (inputRef.m_type)
         {
-            attachmentRef.m_needLayout = TextureLayout_ReadWrite;
-            depthStencil->m_needLayout = TextureLayout_ReadWrite;
-        }
+            case PostProcess::PassSetup::InputRef::PassInput:
+            {
+                Attachment* attachment = Attach_FindAttachmentByName(inputName, sourcePass);
+                assert(attachment);
 
-        pass->m_inputs.push_back(attachmentRef);
+                AttachmentRef attachmentRef(attachment);
+                attachmentRef.m_needLayout = TextureLayout_Read;
+
+                if (depthStencil && attachment->m_name == depthStencil->m_attachment->m_name)
+                {
+                    attachmentRef.m_needLayout = TextureLayout_ReadWrite;
+                    depthStencil->m_needLayout = TextureLayout_ReadWrite;
+                }
+
+                pass->m_passInputs.push_back(attachmentRef);
+            }
+            break;
+
+            case PostProcess::PassSetup::InputRef::File:
+            {
+                FileInput fileInput;
+
+                fileInput.m_filename = inputRef.m_name;
+                fileInput.m_forceLinear = inputRef.m_forceLinear;
+
+                pass->m_fileInputs.push_back(fileInput);
+            }
+            break;
+        }
     }
 
     m_passes.push_back(pass);
@@ -263,7 +281,7 @@ void PassChain::Attach_SetTransitionToWriteFlags()
         }
 
         // TODO: if this logic remains the same, we can share the code
-        for (AttachmentRef& input : pass->m_inputs)
+        for (AttachmentRef& input : pass->m_passInputs)
         {
             size_t attachmentIndex = Attach_FindAttachmentIndex(input.m_attachment);
             AttachmentState& lastState = attachmentStates[attachmentIndex];
@@ -299,7 +317,7 @@ void PassChain::Attach_SetCanBindAsInputFlags()
                 attachment->m_outputTexture->GetHeight() == firstOutput->GetHeight());
         }
 
-        for (AttachmentRef& attachmentRef : pass->m_inputs)
+        for (AttachmentRef& attachmentRef : pass->m_passInputs)
         {
             const Attachment* attachment = attachmentRef.m_attachment;
             bool hasSwizzle = attachment->m_outputTexture->GetFlags() & Texture::Flag_HasSwizzle;

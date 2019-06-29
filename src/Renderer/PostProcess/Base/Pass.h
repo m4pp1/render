@@ -69,6 +69,12 @@ struct AttachmentRef
     TextureLayout               m_nextLayout;
 };
 
+struct FileInput
+{
+    std::string                 m_filename;
+    bool                        m_forceLinear;
+};
+
 struct Pass
 {
     static const int Flag_IsNewEffect       = 0x01;
@@ -82,7 +88,8 @@ struct Pass
     // data assigned during setup
     std::string                 m_name;
 
-    std::vector<AttachmentRef>  m_inputs;
+    std::vector<AttachmentRef>  m_passInputs;
+    std::vector<FileInput>      m_fileInputs;
     std::vector<AttachmentRef>  m_outputs;
     int                         m_flags;
     PostProcess::LoadOp         m_outputLoadOp;
