@@ -117,7 +117,7 @@ VulkanMaterial::VulkanMaterial(VulkanPipelineState* pipeline, const MaterialSetu
                 }
             }
 
-            assert(bindingID != -1);
+            assertm(bindingID != -1, "material %s failed to find binding %s, see bindings[] above", materialSetup.m_name.c_str(), textureSetup.m_materialSlotName);
 
             TextureSlot slot;
             slot.m_binding = bindingID;

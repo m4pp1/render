@@ -192,17 +192,21 @@ void WaterPostProcess::GatherPassSetups(const TemplateData& templateData, std::v
     const char* refractTarget = "refractTarget";
     const char* linearDepthTarget = "linearDepth";
 
-    const char* waterVertTextures[] =
+    struct
     {
-        "terrain/seamask-blur.tga",
-        "terrain/water 0340normal.png",
+        const char* samplerName;
+        const char* fileName;
+    } waterVertTextures[] =
+    {
+        { "g_roughnessTexture", "terrain/seamask-blur.tga" },
+        { "g_waterTexture",     "terrain/water 0340normal.png" },
     };
     const char* waterSurfaceTexture = "terrain/seamless-water-texture-animation-design-ideas-1.png";
 
     // duplicate source (so we have non-water geometry as a background)
     {
         PostProcess::PassSetup passSetup(templateData, "refract-fill-bg-copy");
-        passSetup.AddFragColourPassInput(PassSetup::AttachmentNameSource);
+        passSetup.AddFragColourPassInput("g_colourTexture", PassSetup::AttachmentNameSource);
         passSetup.AddColourOutput(refractTarget);
         passSetup.SetVertShader("CopyVertex.hlsl");
         passSetup.SetFragShader("CopyPixel.hlsl");
@@ -212,7 +216,7 @@ void WaterPostProcess::GatherPassSetups(const TemplateData& templateData, std::v
     // duplicate depth buffer (we'll need to sample it and use it for depth testing)
     {
         PostProcess::PassSetup passSetup(templateData, "refract-depth-copy");
-        passSetup.AddFragColourPassInput(PostProcess::PassSetup::AttachmentNameDepth); // technically not a colour input
+        passSetup.AddFragColourPassInput("g_depthTexture", PostProcess::PassSetup::AttachmentNameDepth); // technically not a colour input
         passSetup.AddColourOutput(linearDepthTarget, BlendMode_None, DeviceRenderTargetFormat_R_Float);
         passSetup.SetVertShader("CopyVertex.hlsl");
         passSetup.SetFragShader("LineariseDepthPixel.hlsl");
@@ -223,10 +227,10 @@ void WaterPostProcess::GatherPassSetups(const TemplateData& templateData, std::v
     {
         PostProcess::PassSetup passSetup(templateData, "refract-water");
         for(size_t i = 0; i < ARRAY_SIZE(waterVertTextures); ++i)
-            passSetup.AddVertFileInput(waterVertTextures[i], true);
-        passSetup.AddFragColourPassInput(PassSetup::AttachmentNameSource);
-        passSetup.AddFragColourPassInput(linearDepthTarget);
-        passSetup.AddFragFileInput(waterSurfaceTexture);
+            passSetup.AddVertFileInput(waterVertTextures[i].samplerName, waterVertTextures[i].samplerName, true);
+        passSetup.AddFragColourPassInput("g_backgroundTexture", PassSetup::AttachmentNameSource);
+        passSetup.AddFragColourPassInput("g_depthTexture", linearDepthTarget);
+        passSetup.AddFragFileInput("g_waterColourTexture", waterSurfaceTexture);
         passSetup.AddColourOutput(refractTarget);
         passSetup.AddDepthOutput(PostProcess::PassSetup::AttachmentNameDepth);
         passSetup.SetVertShader(ShaderData("WaterVertex.hlsl", &m_VertUB)); // TODO: add defines?
@@ -241,8 +245,8 @@ void WaterPostProcess::GatherPassSetups(const TemplateData& templateData, std::v
     {
         PostProcess::PassSetup passSetup(templateData, "reflect-water");
         for (size_t i = 0; i < ARRAY_SIZE(waterVertTextures); ++i)
-            passSetup.AddVertFileInput(waterVertTextures[i], true);
-        passSetup.AddFragColourPassInput("reflectionScene");
+            passSetup.AddVertFileInput(waterVertTextures[i].samplerName, waterVertTextures[i].samplerName, true);
+        passSetup.AddFragColourPassInput("g_reflectionTexture", "reflectionScene");
         passSetup.AddColourOutput(refractTarget, BlendMode_Add);
         passSetup.AddDepthOutput(PostProcess::PassSetup::AttachmentNameDepth); // need for depth test
         passSetup.SetVertShader(ShaderData("WaterVertex.hlsl", &m_VertUB));

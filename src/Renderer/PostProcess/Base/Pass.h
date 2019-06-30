@@ -54,7 +54,8 @@ struct AttachmentRef
     static const int Flag_CanBindAsInput    = 0x04;
 
     AttachmentRef(Attachment* attachment)
-        : m_attachment(attachment)
+        : m_samplerName(nullptr)
+        , m_attachment(attachment)
         , m_flags(0)
         , m_blendMode(BlendMode_None)
         , m_needLayout(num_TextureLayout)
@@ -62,6 +63,7 @@ struct AttachmentRef
     {
     }
 
+    const char*                 m_samplerName;  // names are hardcoded, so c string should suffice
     Attachment*                 m_attachment;
     int                         m_flags;
     BlendMode                   m_blendMode;

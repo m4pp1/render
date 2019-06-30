@@ -129,7 +129,7 @@ void Pass::Attach(Device* device)
         size_t textureIndex[num_ShaderType] = { 0 };
         for (AttachmentRef& input : m_passInputs)
         {
-            MaterialTextureSetup texSetup((int)textureIndex[ShaderType_Frag]++, MaterialTextureSetup::SekritCode);
+            MaterialTextureSetup texSetup(input.m_samplerName);//MaterialTextureSetup texSetup((int)textureIndex[ShaderType_Frag]++, MaterialTextureSetup::SekritCode);
             texSetup.m_existingTexture = input.m_attachment->m_outputTexture;
             texSetup.m_sampler.m_uAddressing = TextureSamplerSetup::Addressing_Clamp;
             texSetup.m_sampler.m_vAddressing = TextureSamplerSetup::Addressing_Clamp;
