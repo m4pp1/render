@@ -5,6 +5,7 @@
 
 void MaterialSetup::SetTexture(ShaderType shaderType, const MaterialTextureSetup& textureSetup)
 {
+#if 0 // looking up by id is bad, especially when it's -1, but tbh even then we break on lighting
     MaterialTextureSetup* setup = GetTexture(shaderType, textureSetup.m_materialSlotID);
     if (setup)
     {
@@ -15,6 +16,9 @@ void MaterialSetup::SetTexture(ShaderType shaderType, const MaterialTextureSetup
         *setup = textureSetup;
     }
     else
+#else
+    MaterialTextureSetup* setup;
+#endif
     {
         // allocate new data
         m_textures[shaderType].push_back(textureSetup);
@@ -30,24 +34,24 @@ void MaterialSetup::SetTexture(ShaderType shaderType, const MaterialTextureSetup
     TextureLoaded(*setup);
 }
 
-void MaterialSetup::LoadTexturesInto(MaterialSlots& slotsOut) const
-{
-    for (size_t shaderType = 0; shaderType < num_ShaderType; ++shaderType)
-    {
-        unsigned int requiredSlots = GetRequiredSlots((ShaderType)shaderType);
-
-        if (requiredSlots > 0)
-        {
-            std::vector<MaterialSlot>& slotArray = slotsOut.m_slots[shaderType];
-            slotArray.resize(requiredSlots);
-
-            for (const MaterialTextureSetup& textureSetup : m_textures[shaderType])
-            {
-                MaterialSlot& slot = slotArray[textureSetup.m_materialSlotID];
-
-                // run the loader logic
-                slot.Init(textureSetup);
-            }
-        }
-    }
-}
+//void MaterialSetup::LoadTexturesInto(MaterialSlots& slotsOut) const
+//{
+//    for (size_t shaderType = 0; shaderType < num_ShaderType; ++shaderType)
+//    {
+//        unsigned int requiredSlots = GetRequiredSlots((ShaderType)shaderType);
+//
+//        if (requiredSlots > 0)
+//        {
+//            std::vector<MaterialSlot>& slotArray = slotsOut.m_slots[shaderType];
+//            slotArray.resize(requiredSlots);
+//
+//            for (const MaterialTextureSetup& textureSetup : m_textures[shaderType])
+//            {
+//                MaterialSlot& slot = slotArray[textureSetup.m_materialSlotID];
+//
+//                // run the loader logic
+//                slot.Init(textureSetup);
+//            }
+//        }
+//    }
+//}

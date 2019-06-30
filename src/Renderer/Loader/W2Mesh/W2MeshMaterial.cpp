@@ -59,7 +59,7 @@ void ProcessTexture(const LoadContext& ctx, GenericMaterialSetup& materialSetup,
     // apply if necessary
     if (slotId != num_GenericMaterialSlotID)
     {
-        MaterialTextureSetup textureSetup(slotId);
+        GenericMaterialTextureSetup textureSetup(slotId);
 
         if (xbm)
         {

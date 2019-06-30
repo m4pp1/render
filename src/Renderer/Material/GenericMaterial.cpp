@@ -2,6 +2,23 @@
 #include "Renderer/Material/GenericMaterial.h"
 #include "RenderAPI/Base/Texture/Texture.h"
 
+const char* GetGenericMaterialSlotName(const GenericMaterialSlotID ID)
+{
+    switch (ID)
+    {
+    case GenericMaterialSlotID_Diffuse0:        return "g_diffuseTexture";
+    case GenericMaterialSlotID_Normal0:         return "g_normalTexture";
+    case GenericMaterialSlotID_Specular0:       return "g_specularTexture";
+    case GenericMaterialSlotID_Height0:         return "g_heightTexture";
+    case GenericMaterialSlotID_Reflect0:        return "g_reflectTexture";
+    case GenericMaterialSlotID_DetailNormal0:   return "g_detailNormal0Texture";
+    case GenericMaterialSlotID_DetailNormal1:   return "g_detailNormal1Texture";
+    case GenericMaterialSlotID_DetailNormal2:   return "g_detailNormal2Texture";
+    }
+    assert(false);
+    return nullptr;
+}
+
 const char* GetSlotDefine(const GenericMaterialSlotID ID)
 {
     switch (ID)

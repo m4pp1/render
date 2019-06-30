@@ -17,15 +17,28 @@ enum MaterialUniformSlots
 
 struct MaterialTextureSetup : TextureSetup
 {
-    MaterialTextureSetup(unsigned int materialSlotID)
+    // >> remove me: placeholder to restirct use of id based slots
+    enum WooYay { SekritCode };
+    MaterialTextureSetup(unsigned int materialSlotID, WooYay yay)
         : m_existingTexture(nullptr)
+        , m_materialSlotName(nullptr)
         , m_materialSlotID(materialSlotID)
+        , m_uvChannel(0)
+    {
+    }
+    // <<
+
+    MaterialTextureSetup(const char* name)
+        : m_existingTexture(nullptr)
+        , m_materialSlotName(name)
+        , m_materialSlotID(-1)
         , m_uvChannel(0)
     {
     }
 
     Texture*                m_existingTexture;
     TextureSamplerSetup     m_sampler;
+    const char*             m_materialSlotName;
     unsigned int            m_materialSlotID;   // eg. GenericMaterialSlotID
     unsigned int            m_uvChannel;        // ie. 0=TEXCOORD0 etc (likely this is the binding index in Vulkan)
 };
@@ -76,6 +89,18 @@ struct MaterialSetup
 
         for (std::vector<MaterialTextureSetup>::iterator iter = existingTextureSetups.begin(); iter != existingTextureSetups.end(); ++iter)
             if (iter->m_materialSlotID == materialSlotID)
+                return &(*iter);
+
+        return nullptr;
+    }
+
+    MaterialTextureSetup* GetTexture(const ShaderType shaderType, const char* materialSlotName)
+    {
+        assert(shaderType < num_ShaderType);
+        std::vector<MaterialTextureSetup>& existingTextureSetups = m_textures[shaderType];
+
+        for (std::vector<MaterialTextureSetup>::iterator iter = existingTextureSetups.begin(); iter != existingTextureSetups.end(); ++iter)
+            if (iter->m_materialSlotName == materialSlotName) // NOTE: pointer compare, not string compare
                 return &(*iter);
 
         return nullptr;
@@ -136,7 +161,7 @@ struct MaterialSetup
         return m_defines[shaderType];
     }
 
-    void LoadTexturesInto(struct MaterialSlots& slotsOut) const;
+    //void LoadTexturesInto(struct MaterialSlots& slotsOut) const;
 
 protected:
     // callback fired by Device when a Texture loads, allows you to update your uniforms (eg. dimensions) prior to their upload

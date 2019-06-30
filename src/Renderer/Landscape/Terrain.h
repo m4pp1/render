@@ -41,17 +41,17 @@ public:
 private:
     void RebuildPixelConstantBuffer();
 
-    enum VertMaterialSlot
-    {
-        VertMaterialSlot_Height,
-    };
-
-    enum FragMaterialSlot
-    {
-        FragMaterialSlot_DiffuseArray,
-        FragMaterialSlot_NormalArray,
-        FragMaterialSlot_Noise,
-    };
+    //enum VertMaterialSlot
+    //{
+    //    VertMaterialSlot_Height,
+    //};
+    //
+    //enum FragMaterialSlot
+    //{
+    //    FragMaterialSlot_DiffuseArray,
+    //    FragMaterialSlot_NormalArray,
+    //    FragMaterialSlot_Noise,
+    //};
 
     enum BlendTextures
     {

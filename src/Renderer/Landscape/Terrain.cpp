@@ -104,6 +104,11 @@ float Ramp(float x, float mid, float width)
 }
 #endif
 
+const char* VertTextureName_Height =        "g_heightTexture";
+const char* FragTextureName_DiffuseArray =  "g_colourTexture";
+const char* FragTextureName_NormalArray =   "g_normalTexture";
+const char* FragTextureName_Noise =         "g_colourTextureNoise";
+
 Terrain::Terrain(Device* device, const char* heightMap)
     : m_seaLevel(0)
 {
@@ -115,12 +120,12 @@ Terrain::Terrain(Device* device, const char* heightMap)
     //
 
     FileSystem::PushCWD("terrain");
-    MaterialTextureSetup mudSetup(FragMaterialSlot_Noise);
+    MaterialTextureSetup mudSetup(FragTextureName_Noise);
     mudSetup.Init("mud.png");
     mudSetup.m_forceLinear = true;
     materialSetup.SetTexture(ShaderType_Frag, mudSetup);//m_noise = TextureManager::Load(mudSetup);
 
-    MaterialTextureSetup heightMapSetup(VertMaterialSlot_Height);
+    MaterialTextureSetup heightMapSetup(VertTextureName_Height);
     heightMapSetup.Init(heightMap);
     heightMapSetup.m_forceLinear = true;
     heightMapSetup.m_allowMapRead = true;
@@ -154,7 +159,7 @@ Terrain::Terrain(Device* device, const char* heightMap)
 #endif
     materialSetup.SetTexture(ShaderType_Vert, heightMapSetup);
 
-    MaterialTextureSetup blendTextureSetup(FragMaterialSlot_DiffuseArray);
+    MaterialTextureSetup blendTextureSetup(FragTextureName_DiffuseArray);
     std::vector<std::string> filenames;
     filenames.resize(num_BlendTexture);
     filenames[BlendTexture_Sand] = "Ground10_1.jpg";//"Stones_01_UV_H_CM_1.jpg",//"13-beach-brown-sand-seamless.jpg";
@@ -181,7 +186,7 @@ Terrain::Terrain(Device* device, const char* heightMap)
         name = name.replace(pos, strlen(ext), ".normal.dds");
 //#endif
     }
-    MaterialTextureSetup normalTextureSetup(FragMaterialSlot_NormalArray);
+    MaterialTextureSetup normalTextureSetup(FragTextureName_NormalArray);
     //int normalTextureLoadResult;
     normalTextureSetup.InitArray("landscapeNormal", filenames);
     normalTextureSetup.m_forceLinear = true;
@@ -215,7 +220,7 @@ Terrain::Terrain(Device* device, const char* heightMap)
 #ifdef LANDSCAPE_NORMAL_MAPS
     pixelSetup.AddDefine("LANDSCAPE_NORMAL_MAPS", "1");
 
-    MaterialTextureSetup* normals = materialSetup.GetTexture(ShaderType_Frag, FragMaterialSlot_NormalArray);
+    MaterialTextureSetup* normals = materialSetup.GetTexture(ShaderType_Frag, FragTextureName_NormalArray);
     if (normals->m_existingTexture->GetFlags() & Texture::Flag_SNORM)
         pixelSetup.AddDefine("NORMAL_TEXTURE_ALREADY_X2BIASED", "1");
 #endif

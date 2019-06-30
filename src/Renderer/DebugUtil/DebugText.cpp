@@ -60,7 +60,7 @@ namespace DebugText
         GenericMaterialSetup materialSetup;
         materialSetup.m_name = "text";
 
-        MaterialTextureSetup textureSetup(GenericMaterialSlotID_Diffuse0);
+        GenericMaterialTextureSetup textureSetup(GenericMaterialSlotID_Diffuse0);
         textureSetup.Init("ibmcgafont.tga"); // thanks http://dwarffortresswiki.org/Tileset_repository#8.C3.978
         textureSetup.m_uvChannel = 0;
         textureSetup.m_sampler.m_interpolate = false;

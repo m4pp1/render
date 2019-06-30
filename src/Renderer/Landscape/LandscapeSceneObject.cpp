@@ -54,7 +54,7 @@ LandscapeSceneObject::LandscapeSceneObject(Device* device, const char* heightMap
         GenericMaterialSetup matSetup;
         matSetup.m_name = "LandscapeSky";
 
-        MaterialTextureSetup texSetup(GenericMaterialSlotID_Diffuse0);
+        GenericMaterialTextureSetup texSetup(GenericMaterialSlotID_Diffuse0);
         #if 0//def DEBUG_SKY
         texSetup.Init("rgGradient.png");
         #else
@@ -82,7 +82,7 @@ LandscapeSceneObject::LandscapeSceneObject(Device* device, const char* heightMap
         GenericMaterialSetup matSetup;
         matSetup.m_name = "Sun";
 
-        MaterialTextureSetup texSetup(GenericMaterialSlotID_Diffuse0);
+        GenericMaterialTextureSetup texSetup(GenericMaterialSlotID_Diffuse0);
         texSetup.Init("sun.jpg");
 
         matSetup.SetTexture(ShaderType_Frag, texSetup);

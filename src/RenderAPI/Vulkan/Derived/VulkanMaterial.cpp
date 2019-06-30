@@ -12,25 +12,31 @@
 #include "RenderAPI/Base/Material/MaterialSlot.h"
 #include "RenderAPI/Core/Manager/TextureManager.h"
 #include "RenderAPI/Device.h"
+#include "System/Log.h"
 
-VulkanMaterial::VulkanMaterial(VulkanPipelineState* pipeline, const MaterialSetup& materialSetup, const MaterialSlots& materialSlots)
-    : Material(materialSetup, materialSlots)
+VulkanMaterial::VulkanMaterial(VulkanPipelineState* pipeline, const MaterialSetup& materialSetup/*, const MaterialSlots& materialSlots*/)
+    : Material(materialSetup/*, materialSlots*/)
 {
     LogicalDevice& logicalDevice = gVulkan.m_logicalDevice;
     VkDevice vkLogicalDevice = gVulkan.GetVkDevice();
     size_t numSwapIndex = gVulkan.m_swapChain.GetNum();
 
-    //if (!strcmp(materialSetup.m_name.c_str(), "body_01_wa__triss.w2mesh#3"))
-    //    numSwapIndex = numSwapIndex;
+    if (!strcmp(materialSetup.m_name.c_str(), "pass-mainScene-applyLightGlobal"))
+        numSwapIndex = numSwapIndex;
 
     // experemental dumping!
     const VulkanPipelineStateVariantData* variantData = pipeline->GetDefault();
+    Log("%s\n", materialSetup.m_name.c_str());
     for (size_t shaderType = 0; shaderType < num_ShaderType; ++shaderType)
     {
         const VulkanShaderCode* code = static_cast<const VulkanShaderCode*>(variantData->m_code[shaderType].get());
 
         std::vector<SpvReflectDescriptorBinding*> bindings;
         code->GatherBindings(bindings);
+
+        for (const SpvReflectDescriptorBinding* binding : bindings)
+            if (binding->set == Vulkan::DescriptorSet_Material)
+                Log("- %s %d %s %s\n", shaderType == ShaderType_Vert ? "VP" : "FP", binding->binding, binding->type_description->type_name, binding->name);
 
         code = code;
     }
@@ -96,6 +102,46 @@ VulkanMaterial::VulkanMaterial(VulkanPipelineState* pipeline, const MaterialSetu
 
         for (size_t shaderType = 0; shaderType < num_ShaderType; ++shaderType)
         {
+#if 1
+            const VulkanShaderCode* code = static_cast<const VulkanShaderCode*>(variantData->m_code[shaderType].get());
+
+            std::vector<SpvReflectDescriptorBinding*> bindings;
+            code->GatherBindings(bindings);
+
+            for (const MaterialTextureSetup& textureSetup : materialSetup.m_textures[shaderType])
+            {
+                uint32_t bindingID = -1;
+
+                if (textureSetup.m_materialSlotName == nullptr && textureSetup.m_materialSlotID != -1)
+                {
+                    // fallback until Pass supports names
+                    bindingID = offsets[shaderType] + textureSetup.m_materialSlotID;
+                }
+                else
+                {
+                    for (const SpvReflectDescriptorBinding* bind : bindings)
+                    {
+                        if (bind->set == Vulkan::DescriptorSet_Material &&
+                            bind->descriptor_type == SPV_REFLECT_DESCRIPTOR_TYPE_SAMPLED_IMAGE &&
+                            !strcmp(bind->name, textureSetup.m_materialSlotName))
+                        {
+                            bindingID = bind->binding;
+                        }
+                    }
+                }
+
+                assert(bindingID != -1);
+
+                // placeholder: we should probably remove MaterialSlot
+                MaterialSlot slot;
+                slot.Init(textureSetup);
+
+                WriteTexture(slot, swapIndex, /*offsets[shaderType] + (int)textureSlotID*/bindingID, descriptorWrites);
+
+                writtenAnyTextures = true;
+            }
+
+#else
             for (size_t textureSlotID = 0; textureSlotID < m_materialSlots.m_slots[shaderType].size(); ++textureSlotID, writtenAnyTextures = true)
             {
                 MaterialSlot& slot = m_materialSlots.m_slots[shaderType][textureSlotID];
@@ -103,6 +149,7 @@ VulkanMaterial::VulkanMaterial(VulkanPipelineState* pipeline, const MaterialSetu
                 if (slot.m_texture)
                     WriteTexture(slot, swapIndex, offsets[shaderType] + (int)textureSlotID, descriptorWrites);
             }
+#endif
         }
 
         // constant buffers will be uploaded from UploadIfDirty()
@@ -125,9 +172,9 @@ VulkanMaterial::VulkanMaterial(VulkanPipelineState* pipeline, const MaterialSetu
 VulkanMaterial::~VulkanMaterial()
 {
     // TODO: this could be shared code
-    for (int shaderType = 0; shaderType < num_ShaderType; ++shaderType)
-        for (MaterialSlot& slot : m_materialSlots.m_slots[shaderType])
-            slot.Done();
+    //for (int shaderType = 0; shaderType < num_ShaderType; ++shaderType)
+    //    for (MaterialSlot& slot : m_materialSlots.m_slots[shaderType])
+    //        slot.Done();
 
     m_descriptorSet.Done();
 }

@@ -5,10 +5,10 @@
 
 Material* Device::CreateMaterial(PipelineState* pipeline, const MaterialSetup& setup)
 {
-    MaterialSlots slots;
-    setup.LoadTexturesInto(slots);
+    //MaterialSlots slots;
+    //setup.LoadTexturesInto(slots);
 
-    return new VulkanMaterial((VulkanPipelineState*)pipeline, setup, slots);
+    return new VulkanMaterial((VulkanPipelineState*)pipeline, setup/*, slots*/);
 }
 
 void* Device::MapMaterialUniformBuffer(Material* material, ShaderType shaderType, const size_t id)

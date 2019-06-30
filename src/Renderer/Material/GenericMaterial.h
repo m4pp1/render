@@ -25,6 +25,17 @@ enum GenericMaterialSlotID
 	num_GenericMaterialSlotID
 };
 
+const char* GetGenericMaterialSlotName(const GenericMaterialSlotID ID);
+
+struct GenericMaterialTextureSetup : MaterialTextureSetup
+{
+    GenericMaterialTextureSetup(const GenericMaterialSlotID ID)
+        : MaterialTextureSetup(GetGenericMaterialSlotName(ID))
+    {
+        m_materialSlotID = (unsigned int)ID; // slightly contentious but keeps TextureLoaded working
+    }
+};
+
 // TODO: possibly move to Vert/Frag naming scheme?
 struct GenericMaterialVertexConstantBufferData
 {
