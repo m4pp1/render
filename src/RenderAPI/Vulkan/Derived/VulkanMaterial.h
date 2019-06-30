@@ -29,7 +29,16 @@ public:
     void Bind();
 
 private:
-    void WriteTexture(const MaterialSlot& slot, size_t swapIndex, int bindingIndex, DescriptorSetChain::DescriptorWrites& descriptorWrites);
+    struct TextureSlot
+    {
+        uint32_t        m_binding;
+        bool            m_readOnly;
+        Texture*        m_texture;
+        TextureSampler* m_sampler;
+    };
+    std::vector<TextureSlot> m_textureSlots; // retained for cleanup
+    void WriteTexture(const TextureSlot& slot, size_t swapIndex, DescriptorSetChain::DescriptorWrites& descriptorWrites);
+
     void UploadIfDirty(LogicalDevice* logicalDevice, const int swapIndex);
 
     DescriptorSetChain m_descriptorSet;
