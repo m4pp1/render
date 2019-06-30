@@ -20,6 +20,7 @@ public:
 
     const DescriptorSetChain& Get() const { return m_descriptorSet; }
 
+    const size_t GetUniformBufferHandle(const ShaderType shaderType, const char* name) const;
     void* MapUniformBuffer(LogicalDevice* logicalDevice, const ShaderType shaderType, const size_t id);
     void UnmapUniformBuffer(LogicalDevice* logicalDevice, const ShaderType shaderType, const size_t id);
 
@@ -57,7 +58,9 @@ private:
 
         struct Slot
         {
+            const char*                         m_name;
             size_t                              m_id;
+            ShaderType                          m_shaderType;
             VulkanOptionalUpdatePerFrameBuffer  m_buffer;
         };
 
@@ -89,6 +92,17 @@ private:
             assert(slot);
 
             slot->m_buffer.Unmap();
+        }
+
+        // TODO: this should return an actual handle (array index), not just the id :P
+        size_t GetSlotHandle(const ShaderType shaderType, const char* name) const
+        {
+            for (const Slot& slot : m_slots)
+                if (slot.m_shaderType == shaderType && slot.m_name == name)
+                    return slot.m_id;
+
+            assert(false);
+            return -1;
         }
 
         Slot* GetSlot(ShaderType shaderType, size_t index)
@@ -123,7 +137,7 @@ private:
         std::vector<Slot> m_slots;
     };
 
-    typedef BufferSlotArray<Vulkan::MaterialDescriptorSetBinding_FirstVertMaterialUniformBuffer, Vulkan::MaterialDescriptorSetBinding_FirstFragMaterialUniformBuffer> UniformBufferSlotArray;
+    typedef BufferSlotArray</*Vulkan::MaterialDescriptorSetBinding_FirstVertMaterialUniformBuffer, Vulkan::MaterialDescriptorSetBinding_FirstFragMaterialUniformBuffer*/0,0> UniformBufferSlotArray;
     typedef BufferSlotArray<Vulkan::MaterialDescriptorSetBinding_FirstVertMaterialStorageBuffer, Vulkan::MaterialDescriptorSetBinding_FirstFragMaterialStorageBuffer> StorageBufferSlotArray;
 
     UniformBufferSlotArray m_uniformSlots;

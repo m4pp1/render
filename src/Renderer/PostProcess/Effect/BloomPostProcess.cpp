@@ -6,8 +6,8 @@ BloomPostProcess::BloomPostProcess()
 {
     for (size_t pass = 0; pass < num_BlurPass; ++pass)
     {
-        m_blurVertUB[pass].Init(&m_blurVertCB[pass], sizeof(m_blurVertCB[pass]));
-        m_blurFragUB[pass].Init(&m_blurFragCB[pass], sizeof(m_blurFragCB[pass]));
+        m_blurVertUB[pass].Init("cbEffect", &m_blurVertCB[pass], sizeof(m_blurVertCB[pass]));
+        m_blurFragUB[pass].Init("cbEffect", &m_blurFragCB[pass], sizeof(m_blurFragCB[pass]));
     }
 
     RegisterRangedFloat("PostProc.Bloom.Value", m_blurFragCB[BlurPass_V].m_multiplier, 0, 2);

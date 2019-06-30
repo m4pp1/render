@@ -193,8 +193,8 @@ Terrain::Terrain(Device* device, const char* heightMap)
     materialSetup.SetTexture(ShaderType_Frag, normalTextureSetup);//m_normalTextureArray = TextureManager::Load(normalTextureSetup, &normalTextureLoadResult);
 
     // these aren't setup yet, not ideal
-    materialSetup.AddConstantBuffer(4, ShaderType_Vert, &m_vertexCBCopy, sizeof(m_vertexCBCopy));
-    materialSetup.AddConstantBuffer(4, ShaderType_Frag, &m_pixelCBCopy, sizeof(m_pixelCBCopy));
+    materialSetup.AddConstantBuffer(/*4*/"cbData", ShaderType_Vert, &m_vertexCBCopy, sizeof(m_vertexCBCopy));
+    materialSetup.AddConstantBuffer(/*4*/"cbData", ShaderType_Frag, &m_pixelCBCopy, sizeof(m_pixelCBCopy));
 
     FileSystem::PopCWD();
 

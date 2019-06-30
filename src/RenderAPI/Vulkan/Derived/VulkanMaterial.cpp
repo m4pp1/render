@@ -14,6 +14,43 @@
 #include "RenderAPI/Device.h"
 #include "System/Log.h"
 
+struct BindingFinder
+{
+    void Init(const char* materialName, const VulkanPipelineStateVariantData* variantData, const ShaderType shaderType)
+    {
+        m_materialName = materialName;
+
+        const VulkanShaderCode* code = static_cast<const VulkanShaderCode*>(variantData->m_code[shaderType].get());
+        code->GatherBindings(m_bindings);
+
+        for (const SpvReflectDescriptorBinding* binding : m_bindings)
+            if (binding->set == Vulkan::DescriptorSet_Material)
+                Log("- %s %d %s %s\n", shaderType == ShaderType_Vert ? "VP" : "FP", binding->binding, binding->type_description->type_name, binding->name);
+    }
+
+    uint32_t Find(const SpvReflectDescriptorType descriptorType, const char* name)
+    {
+        for (const SpvReflectDescriptorBinding* bind : m_bindings)
+        {
+            const char* bindingName = (bind->descriptor_type == SPV_REFLECT_DESCRIPTOR_TYPE_SAMPLED_IMAGE) ? bind->name : bind->type_description->type_name;
+
+            if (bind->set == Vulkan::DescriptorSet_Material &&
+                bind->descriptor_type == descriptorType &&
+                !strcmp(bindingName, name))
+            {
+                return bind->binding;
+            }
+        }
+        
+        assertm(false, "material %s failed to find binding %s, see m_bindings[] above", m_materialName, name);
+        return -1;
+    }
+
+private:
+    const char* m_materialName;
+    std::vector<SpvReflectDescriptorBinding*> m_bindings;
+};
+
 VulkanMaterial::VulkanMaterial(VulkanPipelineState* pipeline, const MaterialSetup& materialSetup/*, const MaterialSlots& materialSlots*/)
     : Material(materialSetup/*, materialSlots*/)
 {
@@ -21,25 +58,13 @@ VulkanMaterial::VulkanMaterial(VulkanPipelineState* pipeline, const MaterialSetu
     VkDevice vkLogicalDevice = gVulkan.GetVkDevice();
     size_t numSwapIndex = gVulkan.m_swapChain.GetNum();
 
-    if (!strcmp(materialSetup.m_name.c_str(), "pass-mainScene-applyLightGlobal"))
+    if (!strcmp(materialSetup.m_name.c_str(), "bob.md5mesh-material#0"))
         numSwapIndex = numSwapIndex;
 
-    // experemental dumping!
     const VulkanPipelineStateVariantData* variantData = pipeline->GetDefault();
-    Log("%s\n", materialSetup.m_name.c_str());
+    BindingFinder shaderBindings[num_ShaderType];
     for (size_t shaderType = 0; shaderType < num_ShaderType; ++shaderType)
-    {
-        const VulkanShaderCode* code = static_cast<const VulkanShaderCode*>(variantData->m_code[shaderType].get());
-
-        std::vector<SpvReflectDescriptorBinding*> bindings;
-        code->GatherBindings(bindings);
-
-        for (const SpvReflectDescriptorBinding* binding : bindings)
-            if (binding->set == Vulkan::DescriptorSet_Material)
-                Log("- %s %d %s %s\n", shaderType == ShaderType_Vert ? "VP" : "FP", binding->binding, binding->type_description->type_name, binding->name);
-
-        code = code;
-    }
+        shaderBindings[shaderType].Init(materialSetup.m_name.c_str(), variantData, (ShaderType)shaderType);
 
     m_descriptorSet.Init(vkLogicalDevice, gVulkan.m_descriptorSetLayout[Vulkan::DescriptorSet_Material].Get(), gVulkan.m_descriptorPool[Vulkan::DescriptorSet_Material].Get(), Vulkan::DescriptorSet_Material, numSwapIndex);
 
@@ -61,7 +86,13 @@ VulkanMaterial::VulkanMaterial(VulkanPipelineState* pipeline, const MaterialSetu
         char name[256];
         sprintf_s(name, "%s-ub-%d-%s", materialSetup.m_name.c_str(), i, cbSetup.m_shaderType == ShaderType_Vert ? "vcb" : "fcb");
 
+#if 0
         ubSlot.m_id = cbSetup.m_bufferID + m_uniformSlots.GetOffsetForShaderType(cbSetup.m_shaderType);
+#else
+        ubSlot.m_name = cbSetup.m_bufferName;
+        ubSlot.m_id = shaderBindings[cbSetup.m_shaderType].Find(SPV_REFLECT_DESCRIPTOR_TYPE_UNIFORM_BUFFER, ubSlot.m_name);
+        ubSlot.m_shaderType = cbSetup.m_shaderType;
+#endif
         ubSlot.m_buffer.Init(&gVulkan.m_logicalDevice, gVulkan.m_tempCommandBuffer, VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT, nullptr, cbSetup.m_num, name);
 
         // TODO: surely we can avoid this map and copy the data in?
@@ -91,9 +122,6 @@ VulkanMaterial::VulkanMaterial(VulkanPipelineState* pipeline, const MaterialSetu
     {
         const VulkanShaderCode* code = static_cast<const VulkanShaderCode*>(variantData->m_code[shaderType].get());
 
-        std::vector<SpvReflectDescriptorBinding*> bindings;
-        code->GatherBindings(bindings);
-
         for (const MaterialTextureSetup& textureSetup : materialSetup.m_textures[shaderType])
         {
             uint32_t bindingID = -1;
@@ -106,15 +134,7 @@ VulkanMaterial::VulkanMaterial(VulkanPipelineState* pipeline, const MaterialSetu
             }
             else
             {
-                for (const SpvReflectDescriptorBinding* bind : bindings)
-                {
-                    if (bind->set == Vulkan::DescriptorSet_Material &&
-                        bind->descriptor_type == SPV_REFLECT_DESCRIPTOR_TYPE_SAMPLED_IMAGE &&
-                        !strcmp(bind->name, textureSetup.m_materialSlotName))
-                    {
-                        bindingID = bind->binding;
-                    }
-                }
+                bindingID = shaderBindings[shaderType].Find(SPV_REFLECT_DESCRIPTOR_TYPE_SAMPLED_IMAGE, textureSetup.m_materialSlotName);
             }
 
             assertm(bindingID != -1, "material %s failed to find binding %s, see bindings[] above", materialSetup.m_name.c_str(), textureSetup.m_materialSlotName);
@@ -166,6 +186,11 @@ VulkanMaterial::~VulkanMaterial()
     }
 
     m_descriptorSet.Done();
+}
+
+const size_t VulkanMaterial::GetUniformBufferHandle(const ShaderType shaderType, const char* name) const
+{
+    return m_uniformSlots.GetSlotHandle(shaderType, name);
 }
 
 void* VulkanMaterial::MapUniformBuffer(LogicalDevice* logicalDevice, const ShaderType shaderType, const size_t id)

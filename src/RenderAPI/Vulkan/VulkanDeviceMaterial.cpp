@@ -11,6 +11,12 @@ Material* Device::CreateMaterial(PipelineState* pipeline, const MaterialSetup& s
     return new VulkanMaterial((VulkanPipelineState*)pipeline, setup/*, slots*/);
 }
 
+const size_t Device::GetMaterialUnformBufferHandle(Material* material, ShaderType shaderType, const char* name) const
+{
+    VulkanMaterial* deviceMaterial = (VulkanMaterial*)material;
+    return deviceMaterial->GetUniformBufferHandle(shaderType, name);
+}
+
 void* Device::MapMaterialUniformBuffer(Material* material, ShaderType shaderType, const size_t id)
 {
     //assertm(gVulkan.m_isRecording == false, "cannot map a buffer during render");

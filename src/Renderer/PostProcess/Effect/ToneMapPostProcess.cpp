@@ -201,7 +201,7 @@ void ToneMapProcess::AddAdaptPass(const TemplateData& templateData, std::vector<
 {
     PassSetup passSetup(templateData, "tonemap-adapt");
 
-    m_adaptedLumFragUB.Init(&m_adaptedLumFragCB, sizeof(m_adaptedLumFragCB));
+    m_adaptedLumFragUB.Init("cbEffect", &m_adaptedLumFragCB, sizeof(m_adaptedLumFragCB));
 
     passSetup.AddFragColourPassInput("g_currTexture", lastPassName.c_str());
     passSetup.AddFragColourPassInput("g_lastTexture", "tonemap-last-lowest");
@@ -219,7 +219,7 @@ void ToneMapProcess::AddToneMapPass(const TemplateData& templateData, std::vecto
 
     defines += ",DYNAMIC_EXPOSURE";
 
-    m_applyFragUB.Init(&m_applyFragCB, sizeof(m_applyFragCB));
+    m_applyFragUB.Init("cbEffect", &m_applyFragCB, sizeof(m_applyFragCB));
 
     passSetup.AddFragColourPassInput("g_colourTexture", PassSetup::AttachmentNameSource);
     passSetup.AddFragColourPassInput("g_downscaleTexture", "tonemap-adapt");

@@ -152,7 +152,7 @@ void Pass::Attach(Device* device)
 
             for (const PostProcess::UniformData* data : m_shaderData[shaderType].m_uniformData)
             {
-                matSetup.AddConstantBuffer(data->m_bufferID, (ShaderType)shaderType, data->m_data, data->m_numBytes);
+                matSetup.AddConstantBuffer(data->m_bufferName, (ShaderType)shaderType, data->m_data, data->m_numBytes);
             }
 
             for (const PostProcess::StorageData* data : m_shaderData[shaderType].m_storageData)
@@ -241,9 +241,10 @@ void Pass::UpdateUniformBuffers(Device* device)
         {
             if (data->m_dirty)
             {
-                void* bytes = device->MapMaterialUniformBuffer(m_material, (ShaderType)shaderType, data->m_bufferID);
+                const size_t handle = device->GetMaterialUnformBufferHandle(m_material, (ShaderType)shaderType, data->m_bufferName);
+                void* bytes = device->MapMaterialUniformBuffer(m_material, (ShaderType)shaderType, handle);
                 memcpy(bytes, data->m_data, data->m_numBytes);
-                device->UnmapMaterialUniformBuffer(m_material, (ShaderType)shaderType, data->m_bufferID);
+                device->UnmapMaterialUniformBuffer(m_material, (ShaderType)shaderType, handle);
             }
         }
 

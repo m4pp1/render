@@ -79,9 +79,9 @@ WaterPostProcess::WaterPostProcess(Device* device/*, const char* seaMask*/)
     m_reflectionPixelCBCopy.m_fresnelPower = 5.0f;
 
     // setup UniformData we'll reference in GatherPassSetups()
-    m_VertUB.Init(&m_vertexCBCopy, sizeof(m_vertexCBCopy));
-    m_refractionFragUB.Init(&m_refractionPixelCBCopy, sizeof(m_refractionPixelCBCopy));
-    m_reflectionFragUB.Init(&m_reflectionPixelCBCopy, sizeof(m_reflectionPixelCBCopy));
+    m_VertUB.Init("cbData", &m_vertexCBCopy, sizeof(m_vertexCBCopy));
+    m_refractionFragUB.Init("cbData", &m_refractionPixelCBCopy, sizeof(m_refractionPixelCBCopy));
+    m_reflectionFragUB.Init("cbData", &m_reflectionPixelCBCopy, sizeof(m_reflectionPixelCBCopy));
 
     //
     // geometry

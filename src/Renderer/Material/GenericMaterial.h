@@ -72,8 +72,8 @@ struct GenericMaterialSetup : MaterialSetup
     {
         m_genericFrag.InitDefaults();
 
-        AddConstantBuffer(MaterialUniformSlot_Default, ShaderType_Vert, &m_genericVert, sizeof(m_genericVert));
-        AddConstantBuffer(MaterialUniformSlot_Default, ShaderType_Frag, &m_genericFrag, sizeof(m_genericFrag));
+        AddConstantBuffer(/*MaterialUniformSlot_Default*/"cbPerObjectMaterial", ShaderType_Vert, &m_genericVert, sizeof(m_genericVert));
+        AddConstantBuffer(/*MaterialUniformSlot_Default*/"cbPerObjectMaterial", ShaderType_Frag, &m_genericFrag, sizeof(m_genericFrag));
     }
 
     void TextureLoaded(const MaterialTextureSetup& texSetup);

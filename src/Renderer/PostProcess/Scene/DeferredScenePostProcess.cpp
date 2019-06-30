@@ -86,7 +86,7 @@ DeferredScenePostProcess::DeferredScenePostProcess(const char* sceneName, Device
     m_lightingConfig[LightingConfigID_Dir].AddDirLight();
     m_lightingConfig[LightingConfigID_Pos].AddPointLight();
 
-    m_lightDataUB.Init(&m_lightData, sizeof(m_lightData));
+    m_lightDataUB.Init("g_LightIndex", &m_lightData, sizeof(m_lightData));
 
 #ifdef VULKAN_CPU_WRITE_TEST
     m_lightIndexSB.m_bufferID = 0;

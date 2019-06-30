@@ -178,6 +178,8 @@ public:
     void* Map(StructuredBuffer* structuredBuffer);
     void Unmap(StructuredBuffer* structuredBuffer);
 
+    // TODO: clearly we need a name -> handle function
+    const size_t GetMaterialUnformBufferHandle(Material* material, ShaderType shaderType, const char* name) const;
     void* MapMaterialUniformBuffer(Material* material, ShaderType shaderType, const size_t id);
     void UnmapMaterialUniformBuffer(Material* material, ShaderType shaderType, const size_t id);
 

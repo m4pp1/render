@@ -45,7 +45,8 @@ struct MaterialTextureSetup : TextureSetup
 
 struct ConstantBufferSetup
 {
-    uint32_t                m_bufferID;
+    const char*             m_bufferName;
+    //uint32_t                m_bufferID;
     ShaderType              m_shaderType;
 
     void*                   m_bytes;
@@ -106,10 +107,10 @@ struct MaterialSetup
         return nullptr;
     }
 
-    void AddConstantBuffer(uint32_t bufferID, ShaderType shaderType, void* bytes, size_t num)
+    void AddConstantBuffer(/*uint32_t bufferID*/const char* bufferName, ShaderType shaderType, void* bytes, size_t num)
     {
         ConstantBufferSetup cbSetup;
-        cbSetup.m_bufferID = bufferID;
+        cbSetup.m_bufferName = bufferName;//cbSetup.m_bufferID = bufferID;
         cbSetup.m_shaderType = shaderType;
         cbSetup.m_bytes = bytes;
         cbSetup.m_num = num;
