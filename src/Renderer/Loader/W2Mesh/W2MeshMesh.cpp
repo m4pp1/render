@@ -364,8 +364,13 @@ bool ReadMesh(const LoadContext& ctx, const CookedData& cookedData, const MeshIn
     //
     Device* device = Device::Get();
 
+#if 0
     ShaderCodeSetup vertexSetup(ShaderType_Vert, "SimpleVertex.hlsl", &material->GetDefines(ShaderType_Vert));
     ShaderCodeSetup pixelSetup(ShaderType_Frag, "SimplePixel.hlsl", &material->GetDefines(ShaderType_Frag));
+#else // TODO: fixme
+    ShaderCodeSetup vertexSetup(ShaderType_Vert, "SimpleVertex.hlsl");
+    ShaderCodeSetup pixelSetup(ShaderType_Frag, "SimplePixel.hlsl");
+#endif
 
     ctx.resourceParams->ApplyToShaderCodeSetup(vertexSetup, pixelSetup);
 
@@ -397,6 +402,7 @@ bool ReadMesh(const LoadContext& ctx, const CookedData& cookedData, const MeshIn
     layoutSetup.Add(VertexLayoutSetup::Semantic_Tangent,  0, VertexLayoutSetup::Format_XYZ10W2);
     
     std::vector<unsigned int> uvChannels;
+#if 0
     for(int i = 0; i < num_GenericMaterialSlotID; ++i)
     {
         if (material->HasMaterialSlot(ShaderType_Frag, i))
@@ -409,6 +415,8 @@ bool ReadMesh(const LoadContext& ctx, const CookedData& cookedData, const MeshIn
                 uvChannels.push_back(uvChannel);
         }
     }
+#else // TODO: fixme
+#endif
 
     assert(uvChannels.size() < 2);
 

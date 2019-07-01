@@ -5,6 +5,7 @@
 #include "Renderer/Loader/AssImp/AssImpLoaderHacks.h"
 #include "Renderer/Loader/AssImp/AssImpLightLoader.h"
 #include "Renderer/Loader/AssImp/AssImpHelper.h"
+#include "Renderer/Material/GenericMaterial.h"
 #include "Renderer/Scene/Object/MeshSceneObject.h"
 #include "Renderer/Scene/Resources/Resources.h"
 #include "System/Log.h"
@@ -69,10 +70,11 @@ void RecursiveImport(const char* filename, const ResourceParams& params, const a
         if (AssImpLoaderHack_Get() == AlexWithGarbageDiffuse && !strcmp(materialName, "Alex.FBX-material#0"))
             continue; // first model is a nose without any normals, for some reason. model has a nose elsewhere
 
-        ShaderDefineVector fragShaderDefines;
-        Material* dstMaterial = AssImpLoadMaterial(srcMaterial, materialName, params);
+        // TODO: see pskloader.cpp, it's possible we can reuse materials
+        GenericMaterialSetup materialSetup;
+        AssImpLoadMaterial(srcMaterial, materialName, params, materialSetup);
 
-        Mesh* dstMesh = AssImpLoadMesh(srcMesh, params, srcMaterial, dstMaterial, srcScene, srcNode);
+        Mesh* dstMesh = AssImpLoadMesh(srcMesh, params, srcMaterial, materialSetup, srcScene, srcNode);
         MeshSceneObject* meshSceneObject = new MeshSceneObject(dstMesh);
 
         std::string meshName = srcMesh->mName.C_Str();

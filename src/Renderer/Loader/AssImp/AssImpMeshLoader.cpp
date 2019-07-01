@@ -23,7 +23,7 @@
 const bool MeshLoaderDebug_LoadWeights = 1; // disabling will also disable animation
 const bool MeshLoaderDebug_AllowSpecular = 1;
 
-Mesh* AssImpLoadMesh(const struct aiMesh* mesh, const ResourceParams& params, const struct aiMaterial* srcMaterial, Material* material, const struct aiScene* srcScene, const struct aiNode* meshNode)
+Mesh* AssImpLoadMesh(const struct aiMesh* mesh, const ResourceParams& params, const struct aiMaterial* srcMaterial, const GenericMaterialSetup& materialSetup, const struct aiScene* srcScene, const struct aiNode* meshNode)
 {
     if (AssImpLoaderHack_Get() == ClaraCubeWithDuplicatedVertices)
         const_cast<aiMesh*>(mesh)->mNumVertices = 24; // hack for cube.fbx
@@ -49,10 +49,10 @@ Mesh* AssImpLoadMesh(const struct aiMesh* mesh, const ResourceParams& params, co
     bool hasBones = (MeshLoaderDebug_LoadWeights) && (mesh->mNumBones != 0);
 
     // remove unused uv channels to avoid vulkan complaining about unused attributes
-    if (hasUV0 && !material->IsUVChannelRequired(ShaderType_Frag, 0))
+    if (hasUV0 && !materialSetup.IsUVChannelRequired(ShaderType_Frag, 0))
         hasUV0 = false;
 
-    if (hasUV1 && !material->IsUVChannelRequired(ShaderType_Frag, 1))
+    if (hasUV1 && !materialSetup.IsUVChannelRequired(ShaderType_Frag, 1))
         hasUV1 = false;
 
     aiColor3D diffuseColour;
@@ -64,8 +64,8 @@ Mesh* AssImpLoadMesh(const struct aiMesh* mesh, const ResourceParams& params, co
     // TODO: reuse: we need a pool of these. nb. relative path is also a hack
     // probably we'd hash the Setup as that contains all the info
     // the return is then refcounted using something easy to automatically release
-    ShaderCodeSetup vertexSetup(ShaderType_Vert, "SimpleVertex.hlsl", &material->GetDefines(ShaderType_Vert), true);
-    ShaderCodeSetup pixelSetup(ShaderType_Frag, "SimplePixel.hlsl", &material->GetDefines(ShaderType_Frag), true);
+    ShaderCodeSetup vertexSetup(ShaderType_Vert, "SimpleVertex.hlsl", &materialSetup.GetDefines(ShaderType_Vert), true);
+    ShaderCodeSetup pixelSetup(ShaderType_Frag, "SimplePixel.hlsl", &materialSetup.GetDefines(ShaderType_Frag), true);
 
     //AddMaterialSlotDefinesIfPresent("DIFFUSE_TEXTURE", material, GenericMaterialSlotID_Diffuse0, mesh, vertexSetup, pixelSetup);
 
@@ -89,9 +89,9 @@ Mesh* AssImpLoadMesh(const struct aiMesh* mesh, const ResourceParams& params, co
 #ifdef VULKAN
         // hacked out assert until tangents working << TODO:?!
 #else
-        if (material->HasMaterialSlot(ShaderType_Frag, GenericMaterialSlotID_Normal0) ||
-            material->HasMaterialSlot(ShaderType_Frag, GenericMaterialSlotID_Height0) ||
-            material->HasMaterialSlot(ShaderType_Frag, GenericMaterialSlotID_Specular0))
+        if (materialSetup.HasMaterialSlot(ShaderType_Frag, GenericMaterialSlotID_Normal0) ||
+            materialSetup.HasMaterialSlot(ShaderType_Frag, GenericMaterialSlotID_Height0) ||
+            materialSetup.HasMaterialSlot(ShaderType_Frag, GenericMaterialSlotID_Specular0))
         {
             assert(hasTangents); // pixel shader will fail without these
         }
@@ -273,10 +273,7 @@ Mesh* AssImpLoadMesh(const struct aiMesh* mesh, const ResourceParams& params, co
         }
     }
 
-    if (material->GetName() == "Insidemouth_teeth")
-        material = material;
-
-    std::string pipelineName = material->GetName();
+    std::string pipelineName = materialSetup.m_name;
     pipelineName.append("Pipeline"); // does this already have "Material" on the end?
 
     PipelineStateSetup pipelineStateSetup(
@@ -303,6 +300,10 @@ Mesh* AssImpLoadMesh(const struct aiMesh* mesh, const ResourceParams& params, co
         pipelineStateSetup.m_defaultBlend.AlphaBlend = true;
 
     PipelineState* pipelineState = device->CreatePipelineState(pipelineName, pipelineStateSetup);
+
+    Material* material = MaterialManager::GetAndAddRef(materialSetup.m_name);
+    if (!material)
+        material = MaterialManager::Alloc(pipelineState, materialSetup);
 
 #ifdef MESH_DEBUG
     MeshDebugData debugData;

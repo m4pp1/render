@@ -3,7 +3,7 @@
 #include "RenderAPI/Base/Shader/ShaderCodeSetup.h"
 
 class Mesh;
-class Material;
 class ResourceParams;
+struct GenericMaterialSetup;
 
-Mesh* AssImpLoadMesh(const struct aiMesh* mesh, const ResourceParams& params, const struct aiMaterial* srcMaterial, Material* material, const struct aiScene* srcScene, const struct aiNode* meshNode);
+Mesh* AssImpLoadMesh(const struct aiMesh* mesh, const ResourceParams& params, const struct aiMaterial* srcMaterial, const GenericMaterialSetup& materialSetup, const struct aiScene* srcScene, const struct aiNode* meshNode);

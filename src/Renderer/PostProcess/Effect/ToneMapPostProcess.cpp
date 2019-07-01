@@ -87,7 +87,7 @@ void ToneMapProcess::GatherPassSetups(const TemplateData& templateData, std::vec
     {
         // dummy pass, because we need an output
         PassSetup passSetup(templateData, "tonemap-final");
-        passSetup.AddFragColourPassInput(PassSetup::AttachmentNameSource);
+        passSetup.AddFragColourPassInput("g_colourTexture", PassSetup::AttachmentNameSource);
         passSetup.AddColourOutput("dummyTarget");
         passSetup.SetVertShader("CopyVertex.hlsl");
         passSetup.SetFragShader("CopyPixel.hlsl");
@@ -159,7 +159,7 @@ std::string ToneMapProcess::AddReducePasses(const TemplateData& templateData, st
             sprintf_s(inputName, "Reduce%d", i - 1);
         sprintf_s(outputName, "Reduce%d", i);
 
-        passSetup.AddFragColourPassInput(inputName);
+        passSetup.AddFragColourPassInput("g_colourTexture", inputName);
         passSetup.AddColourOutput(outputName);
         passSetup.SetVertexData(m_reduceVert4.back().v);
         passSetup.SetVertShader("CopyVertex.hlsl");
@@ -188,7 +188,7 @@ void ToneMapProcess::AddOneShotLastLowerstPass(const TemplateData& templateData,
     // we could clear it, if we wanted a fade up from black, but since we rebuild the postproc entirely whenever a PostProcess is toggled
     // it's less distracting to just copy the current value
     PassSetup passSetup(templateData, "tonemap-oneshot-last-lowest");
-    passSetup.AddFragColourPassInput(lastPassName.c_str());
+    passSetup.AddFragColourPassInput("g_colourTexture", lastPassName.c_str());
     passSetup.AddColourOutput("tonemap-last-lowest");
     passSetup.SetVertShader("CopyVertex.hlsl");
     passSetup.SetFragShader("CopyPixel.hlsl");
@@ -201,10 +201,10 @@ void ToneMapProcess::AddAdaptPass(const TemplateData& templateData, std::vector<
 {
     PassSetup passSetup(templateData, "tonemap-adapt");
 
-    m_adaptedLumFragUB.Init(&m_adaptedLumFragCB, sizeof(m_adaptedLumFragCB));
+    m_adaptedLumFragUB.Init("cbEffect", &m_adaptedLumFragCB, sizeof(m_adaptedLumFragCB));
 
-    passSetup.AddFragColourPassInput(lastPassName.c_str());
-    passSetup.AddFragColourPassInput("tonemap-last-lowest");
+    passSetup.AddFragColourPassInput("g_currTexture", lastPassName.c_str());
+    passSetup.AddFragColourPassInput("g_lastTexture", "tonemap-last-lowest");
     passSetup.AddColourOutput("tonemap-adapt");
     passSetup.SetVertShader(ShaderData("CopyVertex.hlsl", nullptr, "NO_UV_WRITE"));
     passSetup.SetFragShader(ShaderData("ToneMapCalcAdaptedLumPixel.hlsl", &m_adaptedLumFragUB));
@@ -219,10 +219,10 @@ void ToneMapProcess::AddToneMapPass(const TemplateData& templateData, std::vecto
 
     defines += ",DYNAMIC_EXPOSURE";
 
-    m_applyFragUB.Init(&m_applyFragCB, sizeof(m_applyFragCB));
+    m_applyFragUB.Init("cbEffect", &m_applyFragCB, sizeof(m_applyFragCB));
 
-    passSetup.AddFragColourPassInput(PassSetup::AttachmentNameSource);
-    passSetup.AddFragColourPassInput("tonemap-adapt");
+    passSetup.AddFragColourPassInput("g_colourTexture", PassSetup::AttachmentNameSource);
+    passSetup.AddFragColourPassInput("g_downscaleTexture", "tonemap-adapt");
     passSetup.AddColourOutput("tonemap-output");
     passSetup.SetVertShader("CopyVertex.hlsl");
     passSetup.SetFragShader(ShaderData("ToneMapPixel.hlsl", &m_applyFragUB, defines.c_str()));
@@ -235,7 +235,7 @@ void ToneMapProcess::AddUpdateLastLowestPass(const TemplateData& templateData, s
 {
     PassSetup passSetup(templateData, "tonemap-update-last-lowest");
 
-    passSetup.AddFragColourPassInput("tonemap-adapt");
+    passSetup.AddFragColourPassInput("g_colourTexture", "tonemap-adapt");
     passSetup.AddColourOutput("tonemap-last-lowest"); // why "lowest", i can't even remember :S
     passSetup.SetVertShader("CopyVertex.hlsl");
     passSetup.SetFragShader("CopyPixel.hlsl");
@@ -251,8 +251,8 @@ void ToneMapProcess::AddDebugPass(const TemplateData& templateData, std::vector<
     defines += ",TONEMAP_DEBUG";
     defines += ",DYNAMIC_EXPOSURE";
 
-    passSetup.AddFragColourPassInput("tonemap-adapt"); // dummy colour texture for slot 0
-    passSetup.AddFragColourPassInput("tonemap-adapt");
+    passSetup.AddFragColourPassInput("g_colourTexture", "tonemap-adapt"); // dummy colour texture for slot 0
+    passSetup.AddFragColourPassInput("g_downscaleTexture", "tonemap-adapt");
     passSetup.AddColourOutput("tonemap-output", BlendMode_Alpha);
     passSetup.SetVertShader("CopyVertex.hlsl");
     passSetup.SetFragShader(ShaderData("ToneMapPixel.hlsl", &m_applyFragUB, defines.c_str()));

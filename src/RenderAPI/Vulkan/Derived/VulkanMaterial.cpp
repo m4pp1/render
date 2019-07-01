@@ -8,21 +8,30 @@
 #include "RenderAPI/Vulkan/Abstractions/LogicalDevice.h"
 #include "RenderAPI/Vulkan/Abstractions/CommandBuffer.h"
 #include "RenderAPI/Vulkan/Abstractions/DescriptorSetChain.h"
+#include "RenderAPI/Vulkan/Util/VulkanBindFinder.h"
 #include "RenderAPI/Vulkan/Vulkan.h"
+
 #include "RenderAPI/Base/Material/MaterialSlot.h"
 #include "RenderAPI/Core/Manager/TextureManager.h"
 #include "RenderAPI/Device.h"
 
-VulkanMaterial::VulkanMaterial(const MaterialSetup& materialSetup, const MaterialSlots& materialSlots)
-    : Material(materialSetup, materialSlots)
+VulkanMaterial::VulkanMaterial(VulkanPipelineState* pipeline, const MaterialSetup& materialSetup/*, const MaterialSlots& materialSlots*/)
+    : Material(materialSetup/*, materialSlots*/)
 {
     LogicalDevice& logicalDevice = gVulkan.m_logicalDevice;
     VkDevice vkLogicalDevice = gVulkan.GetVkDevice();
     size_t numSwapIndex = gVulkan.m_swapChain.GetNum();
 
-    //if (!strcmp(materialSetup.m_name.c_str(), "body_01_wa__triss.w2mesh#3"))
-    //    numSwapIndex = numSwapIndex;
+    if (!strcmp(materialSetup.m_name.c_str(), "bob.md5mesh-material#0"))
+        numSwapIndex = numSwapIndex;
 
+    // reflect bindings once
+    const VulkanPipelineStateVariantData* variantData = pipeline->GetDefault();
+    VulkanBindFinder shaderBindings[num_ShaderType];
+    for (size_t shaderType = 0; shaderType < num_ShaderType; ++shaderType)
+        shaderBindings[shaderType].Init(materialSetup.m_name.c_str(), variantData, (ShaderType)shaderType);
+
+    // create descriptor sets for swap chain
     m_descriptorSet.Init(vkLogicalDevice, gVulkan.m_descriptorSetLayout[Vulkan::DescriptorSet_Material].Get(), gVulkan.m_descriptorPool[Vulkan::DescriptorSet_Material].Get(), Vulkan::DescriptorSet_Material, numSwapIndex);
 
     for(VkDescriptorSet vkDescriptorSet : m_descriptorSet.m_descriptorSets)
@@ -32,18 +41,19 @@ VulkanMaterial::VulkanMaterial(const MaterialSetup& materialSetup, const Materia
         gVulkan.SetObjectName(VK_DEBUG_REPORT_OBJECT_TYPE_DESCRIPTOR_SET_EXT, (uint64_t)vkDescriptorSet, name);
     }
 
-    //
+    // uniform buffers
     m_uniformSlots.m_slots.resize(materialSetup.m_constantBufferSetup.size());
-
     for (int i = 0; i < materialSetup.m_constantBufferSetup.size(); ++i)
     {
         const ConstantBufferSetup& cbSetup = materialSetup.m_constantBufferSetup[i];
-        UniformBufferSlotArray::Slot& ubSlot = m_uniformSlots.m_slots[i];
+        BufferSlotArray::Slot& ubSlot = m_uniformSlots.m_slots[i];
 
         char name[256];
         sprintf_s(name, "%s-ub-%d-%s", materialSetup.m_name.c_str(), i, cbSetup.m_shaderType == ShaderType_Vert ? "vcb" : "fcb");
 
-        ubSlot.m_id = cbSetup.m_bufferID + m_uniformSlots.GetOffsetForShaderType(cbSetup.m_shaderType);
+        ubSlot.m_name = cbSetup.m_bufferName;
+        ubSlot.m_id = shaderBindings[cbSetup.m_shaderType].Find(SPV_REFLECT_DESCRIPTOR_TYPE_UNIFORM_BUFFER, ubSlot.m_name);
+        ubSlot.m_shaderType = cbSetup.m_shaderType;
         ubSlot.m_buffer.Init(&gVulkan.m_logicalDevice, gVulkan.m_tempCommandBuffer, VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT, nullptr, cbSetup.m_num, name);
 
         // TODO: surely we can avoid this map and copy the data in?
@@ -52,54 +62,72 @@ VulkanMaterial::VulkanMaterial(const MaterialSetup& materialSetup, const Materia
         ubSlot.m_buffer.Unmap();
     }
 
-    //
+    // storage buffers
     m_storageSlots.m_slots.resize(materialSetup.m_storageBufferSetup.size());
-
     for (int i = 0; i < materialSetup.m_storageBufferSetup.size(); ++i)
     {
         const StorageBufferSetup& sbSetup = materialSetup.m_storageBufferSetup[i];
-        StorageBufferSlotArray::Slot& sbSlot = m_storageSlots.m_slots[i];
+        BufferSlotArray::Slot& sbSlot = m_storageSlots.m_slots[i];
 
         char name[256];
         sprintf_s(name, "%s-sb-%d-%s", materialSetup.m_name.c_str(), i, sbSetup.m_shaderType == ShaderType_Vert ? "vcb" : "fcb");
 
-        sbSlot.m_id = sbSetup.m_bufferID + m_storageSlots.GetOffsetForShaderType(sbSetup.m_shaderType);
+        sbSlot.m_name = sbSetup.m_bufferName;
+        sbSlot.m_id = shaderBindings[sbSetup.m_shaderType].Find(SPV_REFLECT_DESCRIPTOR_TYPE_STORAGE_BUFFER, sbSlot.m_name);
+        sbSlot.m_shaderType = sbSetup.m_shaderType;
         sbSlot.m_buffer.Init(&gVulkan.m_logicalDevice, gVulkan.m_tempCommandBuffer, VK_BUFFER_USAGE_STORAGE_BUFFER_BIT, nullptr, sbSetup.m_numStructs * sbSetup.m_structSize, name);
     }
 
-    // note: textures loaded by caller, then copied by base ctor already
-
+    // setup m_textureSlots[] once
     bool writtenAnyTextures = false;
+    for (size_t shaderType = 0; shaderType < num_ShaderType; ++shaderType)
+    {
+        const VulkanShaderCode* code = static_cast<const VulkanShaderCode*>(variantData->m_code[shaderType].get());
+
+        for (const MaterialTextureSetup& textureSetup : materialSetup.m_textures[shaderType])
+        {
+            uint32_t bindingID = -1;
+
+            if (textureSetup.m_materialSlotName == nullptr && textureSetup.m_materialSlotID != -1)
+            {
+                // fallback until Pass supports names
+                int offset = (shaderType == ShaderType_Vert) ? Vulkan::MaterialDescriptorSetBinding_FirstVertMaterialSlotTexture : Vulkan::MaterialDescriptorSetBinding_FirstFragMaterialSlotTexture;
+                bindingID = offset + textureSetup.m_materialSlotID;
+            }
+            else
+            {
+                bindingID = shaderBindings[shaderType].Find(SPV_REFLECT_DESCRIPTOR_TYPE_SAMPLED_IMAGE, textureSetup.m_materialSlotName);
+            }
+
+            assertm(bindingID != -1, "material %s failed to find binding %s, see bindings[] above", materialSetup.m_name.c_str(), textureSetup.m_materialSlotName);
+
+            TextureSlot slot;
+            slot.m_binding = bindingID;
+            slot.m_readOnly = textureSetup.m_dsReadOnly;
+            slot.m_texture = textureSetup.m_existingTexture;
+            slot.m_sampler = Device::Get()->CreateTextureSampler(textureSetup.m_sampler, slot.m_texture->GetMipLevels());
+            m_textureSlots.push_back(slot);
+
+            writtenAnyTextures = true;
+        }
+    }
+
+    // do all the descriptor writes *once* (associate binding ids with buffers)
     for (size_t swapIndex = 0; swapIndex < numSwapIndex; ++swapIndex)
     {
         // for DescriptorSet indices, see setup of m_materialDescriptorSetLayout in Device::InitDescriptorSetLayout()
         DescriptorSetChain::DescriptorWrites descriptorWrites(m_descriptorSet.Get(swapIndex));
 
-        // textures first: the TextureLoaded() callback may update the uniform buffers
-        int offsets[num_ShaderType] =
-        {
-            Vulkan::MaterialDescriptorSetBinding_FirstVertMaterialSlotTexture,
-            Vulkan::MaterialDescriptorSetBinding_FirstFragMaterialSlotTexture,
-        };
-
-        for (size_t shaderType = 0; shaderType < num_ShaderType; ++shaderType)
-        {
-            for (size_t textureSlotID = 0; textureSlotID < m_materialSlots.m_slots[shaderType].size(); ++textureSlotID, writtenAnyTextures = true)
-            {
-                MaterialSlot& slot = m_materialSlots.m_slots[shaderType][textureSlotID];
-
-                if (slot.m_texture)
-                    WriteTexture(slot, swapIndex, offsets[shaderType] + (int)textureSlotID, descriptorWrites);
-            }
-        }
+        //
+        for (const TextureSlot& slot : m_textureSlots)
+            WriteTexture(slot, swapIndex, descriptorWrites);
 
         // constant buffers will be uploaded from UploadIfDirty()
-        // but we can do the descriptor writes *once* here
-        for (UniformBufferSlotArray::Slot& ubSlot : m_uniformSlots.m_slots)
+        for (BufferSlotArray::Slot& ubSlot : m_uniformSlots.m_slots)
             ubSlot.m_buffer.WriteUniformBufferDescriptor(descriptorWrites, (int)ubSlot.m_id, swapIndex);
 
-        //
-        for (StorageBufferSlotArray::Slot& sbSlot : m_storageSlots.m_slots)
+        // same for storage buffers
+        for (BufferSlotArray::Slot& sbSlot : m_storageSlots.m_slots)
             sbSlot.m_buffer.WriteStorageBufferDescriptor(descriptorWrites, (int)sbSlot.m_id, swapIndex);
 
         // write descriptors
@@ -112,32 +140,14 @@ VulkanMaterial::VulkanMaterial(const MaterialSetup& materialSetup, const Materia
 
 VulkanMaterial::~VulkanMaterial()
 {
-    // TODO: this could be shared code
-    for (int shaderType = 0; shaderType < num_ShaderType; ++shaderType)
-        for (MaterialSlot& slot : m_materialSlots.m_slots[shaderType])
-            slot.Done();
+    for (TextureSlot& slot : m_textureSlots)
+    {
+        TextureManager::Free(slot.m_texture);
+
+        delete slot.m_sampler;
+    }
 
     m_descriptorSet.Done();
-}
-
-void* VulkanMaterial::MapUniformBuffer(LogicalDevice* logicalDevice, const ShaderType shaderType, const size_t id)
-{
-    return m_uniformSlots.Map(logicalDevice, shaderType, id);
-}
-
-void VulkanMaterial::UnmapUniformBuffer(LogicalDevice* logicalDevice, const ShaderType shaderType, const size_t id)
-{
-    return m_uniformSlots.Unmap(logicalDevice, shaderType, id);
-}
-
-void* VulkanMaterial::MapStorageBuffer(LogicalDevice* logicalDevice, const ShaderType shaderType, const size_t id)
-{
-    return m_storageSlots.Map(logicalDevice, shaderType, id);
-}
-
-void VulkanMaterial::UnmapStorageBuffer(LogicalDevice* logicalDevice, const ShaderType shaderType, const size_t id)
-{
-    return m_storageSlots.Unmap(logicalDevice, shaderType, id);
 }
 
 void VulkanMaterial::Bind()
@@ -170,7 +180,7 @@ void VulkanMaterial::UploadIfDirty(LogicalDevice* logicalDevice, const int swapI
     m_storageSlots.UploadIfDirty(swapIndex);
 }
 
-void VulkanMaterial::WriteTexture(const MaterialSlot& slot, size_t swapIndex, int bindingIndex, DescriptorSetChain::DescriptorWrites& descriptorWrites)
+void VulkanMaterial::WriteTexture(const TextureSlot& slot, size_t swapIndex, DescriptorSetChain::DescriptorWrites& descriptorWrites)
 {
     VulkanTexture* deviceTexture = (VulkanTexture*)slot.m_texture;
     VulkanTextureSampler* deviceSampler = (VulkanTextureSampler*)slot.m_sampler;
@@ -189,7 +199,7 @@ void VulkanMaterial::WriteTexture(const MaterialSlot& slot, size_t swapIndex, in
     VkImageLayout layout;
     if (slot.m_texture->GetType() == Texture::DepthBuffer)
     {
-        if (slot.m_flags & MaterialSlot::Flag_DepthStencilReadOnly)
+        if (slot.m_readOnly)
             layout = VK_IMAGE_LAYOUT_DEPTH_READ_ONLY_STENCIL_ATTACHMENT_OPTIMAL_KHR;
         else
             layout = VK_IMAGE_LAYOUT_DEPTH_STENCIL_READ_ONLY_OPTIMAL;
@@ -198,7 +208,7 @@ void VulkanMaterial::WriteTexture(const MaterialSlot& slot, size_t swapIndex, in
         layout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
 
     descriptorWrites.SetImage(
-        bindingIndex,
+        slot.m_binding,
         deviceSampler->m_imageSampler.m_vkSampler,
         deviceTexture->GetRVkImageView(swapIndex),
         layout);

@@ -169,6 +169,7 @@ Pass* PassChain::Attach_AddPassSetup(const PostProcess::PassSetup& passSetup, Pa
                     assert(attachment);
 
                     AttachmentRef attachmentRef(attachment);
+                    attachmentRef.m_samplerName = inputRef.m_samplerName;
                     attachmentRef.m_needLayout = TextureLayout_Read;
 
                     if (depthStencil && attachment->m_name == depthStencil->m_attachment->m_name)

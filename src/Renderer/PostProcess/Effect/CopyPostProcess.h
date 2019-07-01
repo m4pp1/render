@@ -13,7 +13,7 @@ protected:
     void GatherPassSetups(const TemplateData& templateData, std::vector<PassSetup>& passSetups)
     {
         PassSetup passSetup(templateData, "copy");
-        passSetup.AddFragColourPassInput(PassSetup::AttachmentNameSource);
+        passSetup.AddFragColourPassInput("g_colourTexture", PassSetup::AttachmentNameSource);
         passSetup.AddColourOutput("copyTarget");
         passSetup.SetVertShader("CopyVertex.hlsl");
         passSetup.SetFragShader("CopyPixel.hlsl");

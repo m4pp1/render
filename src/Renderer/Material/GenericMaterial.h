@@ -25,6 +25,17 @@ enum GenericMaterialSlotID
 	num_GenericMaterialSlotID
 };
 
+const char* GetGenericMaterialSlotName(const GenericMaterialSlotID ID);
+
+struct GenericMaterialTextureSetup : MaterialTextureSetup
+{
+    GenericMaterialTextureSetup(const GenericMaterialSlotID ID)
+        : MaterialTextureSetup(GetGenericMaterialSlotName(ID))
+    {
+        m_materialSlotID = (unsigned int)ID; // slightly contentious but keeps TextureLoaded working
+    }
+};
+
 // TODO: possibly move to Vert/Frag naming scheme?
 struct GenericMaterialVertexConstantBufferData
 {
@@ -61,9 +72,14 @@ struct GenericMaterialSetup : MaterialSetup
     {
         m_genericFrag.InitDefaults();
 
-        AddConstantBuffer(MaterialUniformSlot_Default, ShaderType_Vert, &m_genericVert, sizeof(m_genericVert));
-        AddConstantBuffer(MaterialUniformSlot_Default, ShaderType_Frag, &m_genericFrag, sizeof(m_genericFrag));
+        AddConstantBuffer(/*MaterialUniformSlot_Default*/"cbPerObjectMaterial", ShaderType_Vert, &m_genericVert, sizeof(m_genericVert));
+        AddConstantBuffer(/*MaterialUniformSlot_Default*/"cbPerObjectMaterial", ShaderType_Frag, &m_genericFrag, sizeof(m_genericFrag));
     }
 
-    void TextureLoaded(const MaterialTextureSetup& texSetup, const Texture* texture);
+    const bool HasMaterialSlot(const ShaderType shaderType, const GenericMaterialSlotID slotID) const
+    {
+        return GetTexture(shaderType, GetGenericMaterialSlotName(slotID)) != nullptr;
+    }
+
+    void TextureLoaded(const MaterialTextureSetup& texSetup);
 };

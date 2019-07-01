@@ -3,12 +3,18 @@
 #include "RenderAPI/Vulkan/Vulkan.h"
 #include "RenderAPI/Vulkan/Derived/VulkanMaterial.h"
 
-Material* Device::CreateMaterial(MaterialSetup& setup)
+Material* Device::CreateMaterial(PipelineState* pipeline, const MaterialSetup& setup)
 {
-    MaterialSlots slots;
-    setup.LoadTexturesInto(slots);
+    //MaterialSlots slots;
+    //setup.LoadTexturesInto(slots);
 
-    return new VulkanMaterial(setup, slots);
+    return new VulkanMaterial((VulkanPipelineState*)pipeline, setup/*, slots*/);
+}
+
+const size_t Device::GetMaterialUnformBufferHandle(Material* material, ShaderType shaderType, const char* name) const
+{
+    VulkanMaterial* deviceMaterial = (VulkanMaterial*)material;
+    return deviceMaterial->GetUniformBufferHandle(shaderType, name);
 }
 
 void* Device::MapMaterialUniformBuffer(Material* material, ShaderType shaderType, const size_t id)
@@ -23,6 +29,12 @@ void Device::UnmapMaterialUniformBuffer(Material* material, ShaderType shaderTyp
 {
     VulkanMaterial* deviceMaterial = (VulkanMaterial*)material;
     deviceMaterial->UnmapUniformBuffer(&gVulkan.m_logicalDevice, shaderType, id);
+}
+
+const size_t Device::GetMaterialStorageBufferHandle(Material* material, ShaderType shaderType, const char* name) const
+{
+    VulkanMaterial* deviceMaterial = (VulkanMaterial*)material;
+    return deviceMaterial->GetStorageBufferHandle(shaderType, name);
 }
 
 void* Device::MapMaterialStorageBuffer(Material* material, ShaderType shaderType, const size_t id)

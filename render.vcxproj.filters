@@ -1442,6 +1442,9 @@
     <ClInclude Include="src\RenderAPI\DX11\Buffer\DX11StructuredBuffer.h">
       <Filter>src\RenderAPI\DX11\Buffer</Filter>
     </ClInclude>
+    <ClInclude Include="src\RenderAPI\Vulkan\Util\VulkanBindFinder.h">
+      <Filter>src\RenderAPI\Vulkan\Util</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <None Include="src\contrib\assimp\include\color4.inl">

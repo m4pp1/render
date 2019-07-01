@@ -40,6 +40,8 @@ Device::~Device()
 
     assert(m_initables.size() == 0);
 
+    gVulkan.EarlyDone();
+
     DoneCommon();
 
     gVulkan.Done();

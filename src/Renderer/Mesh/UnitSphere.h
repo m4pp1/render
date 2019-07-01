@@ -8,6 +8,7 @@ class Device;
 class VertexBuffer;
 class VertexShader;
 class PixelShader;
+struct MaterialSetup;
 class Material;
 class PipelineState;
 
@@ -24,7 +25,7 @@ public:
         int ySteps, int xSteps, const bool hemisphere, 
         const bool inGBufferPass, 
         const bool hasTexCoord,
-        Material* material = NULL, 
+        const MaterialSetup* materialSetup, 
         std::vector<std::string>* defines = NULL);
     ~UnitSphere();
 

@@ -9,6 +9,7 @@
 #include "RenderAPI/Base/Shader/PixelShader.h"
 #include "RenderAPI/Base/Material/Material.h"
 #include "RenderAPI/Base/State/PipelineState.h"
+#include "RenderAPI/Core/Manager/MaterialManager.h"
 #include "RenderAPI/Device.h"
 
 // geometry is a zig zag of orange segments wrapping a sphere
@@ -139,17 +140,16 @@ UnitSphere::UnitSphere(
     int ySteps, int xSteps, const bool hemisphere, 
     const bool inGBufferPass, 
     const bool hasTexCoord,
-    Material* material,
+    const MaterialSetup* materialSetup,
     std::vector<std::string>* defines)
-    : m_material(material)
 {
-    const bool includeUV = (material && hasTexCoord);
+    const bool includeUV = (materialSetup && hasTexCoord);
 
     size_t numVertices, numVertexBytes;
     float* vertices = CreateSphereVertices(ySteps, xSteps, hemisphere, numVertices, includeUV, numVertexBytes);
 
-    ShaderCodeSetup vertexSetup(ShaderType_Vert, "SimpleVertex.hlsl", material ? &material->GetDefines(ShaderType_Vert) : nullptr);
-    ShaderCodeSetup pixelSetup(ShaderType_Frag, "SimplePixel.hlsl", material ? &material->GetDefines(ShaderType_Frag) : nullptr); // nb. if no defines, will just fill with white
+    ShaderCodeSetup vertexSetup(ShaderType_Vert, "SimpleVertex.hlsl", materialSetup ? &materialSetup->GetDefines(ShaderType_Vert) : nullptr);
+    ShaderCodeSetup pixelSetup(ShaderType_Frag, "SimplePixel.hlsl", materialSetup ? &materialSetup->GetDefines(ShaderType_Frag) : nullptr); // nb. if no defines, will just fill with white
     
     if (inGBufferPass) // output normals etc, otherwise set to false for rendering afterwards (unlit)
     {
@@ -209,6 +209,10 @@ UnitSphere::UnitSphere(
     m_numVertices = numVertices;
 
     delete[] vertices;
+
+    m_material = MaterialManager::GetAndAddRef(materialSetup->m_name);
+    if (!m_material)
+        m_material = MaterialManager::Alloc(m_pipeline, *materialSetup);
 }
 
 // note: releasing the material is left up to the caller
@@ -220,6 +224,9 @@ UnitSphere::~UnitSphere()
     delete m_vertexShader;
     delete m_pixelShader;
 #else
+    if (m_material)
+        MaterialManager::Free(m_material);
+
     delete m_pipeline;
 #endif
 }

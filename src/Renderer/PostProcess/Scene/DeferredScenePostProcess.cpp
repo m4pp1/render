@@ -86,15 +86,15 @@ DeferredScenePostProcess::DeferredScenePostProcess(const char* sceneName, Device
     m_lightingConfig[LightingConfigID_Dir].AddDirLight();
     m_lightingConfig[LightingConfigID_Pos].AddPointLight();
 
-    m_lightDataUB.Init(&m_lightData, sizeof(m_lightData));
+    m_lightDataUB.Init("g_LightIndex", &m_lightData, sizeof(m_lightData));
 
 #ifdef VULKAN_CPU_WRITE_TEST
-    m_lightIndexSB.m_bufferID = 0;
+    m_lightIndexSB.m_bufferName = "m_index";
     m_lightIndexSB.m_data = m_lightIndex;
     m_lightIndexSB.m_structSize = sizeof(int);
     m_lightIndexSB.m_numStructs = MaxLightIndex;
 
-    m_lightSB.m_bufferID = 1;
+    m_lightSB.m_bufferName = "m_light";
     m_lightSB.m_data = m_light;
     m_lightSB.m_structSize = sizeof(DeviceLight);
     m_lightSB.m_numStructs = MaxLights;
@@ -161,13 +161,13 @@ void DeferredScenePostProcess::GatherPassSetups(const TemplateData& templateData
         sprintf_s(passName, "%s-applyLightGlobal", GetName());
 
         PassSetup passSetup(templateData, passName);
-        passSetup.AddFragColourPassInput(m_diffuseName.c_str());
-        passSetup.AddFragColourPassInput(m_specularName.c_str());
-        passSetup.AddFragColourPassInput(m_normalName.c_str());
+        passSetup.AddFragColourPassInput("g_diffuseTexture", m_diffuseName.c_str());
+        passSetup.AddFragColourPassInput("g_specularTexture", m_specularName.c_str());
+        passSetup.AddFragColourPassInput("g_normalTexture", m_normalName.c_str());
         #ifdef VULKAN_CPU_WRITE_TEST
-        passSetup.AddFragColourPassInput(m_tilesName.c_str());
+        passSetup.AddFragColourPassInput("g_tileTexture", m_tilesName.c_str());
         #endif
-        passSetup.AddFragDepthPassInput(m_depthName); // TODO: see https://www.reddit.com/r/vulkan/comments/7k64qi/image_layout_for_readonly_depth_and_writable/
+        passSetup.AddFragDepthPassInput("g_depthTexture", m_depthName); // TODO: see https://www.reddit.com/r/vulkan/comments/7k64qi/image_layout_for_readonly_depth_and_writable/
 
         passSetup.AddColourOutput(m_outputName.c_str());
         passSetup.AddDepthOutput(m_depthName); // note: depth bound as input and output
@@ -191,6 +191,9 @@ void DeferredScenePostProcess::GatherPassSetups(const TemplateData& templateData
     }
 
     // TODO: apply deferred light pass (likely we'll move the above to a helper and reuse lots). nb. needs to be additive, for example
+#ifdef VULKAN_CPU_WRITE_TEST
+    // TODO: we don't need this pass for tiled lighting, tbh this #if is a hack atm
+#else
     {
         sprintf_s(passName, "%s-applyLightCustom", GetName());
 
@@ -204,9 +207,9 @@ void DeferredScenePostProcess::GatherPassSetups(const TemplateData& templateData
         passSetup.AddDepthOutput(m_depthName); // note: depth bound as input and output
 
         passSetup.SetRenderCallback(Callback_Lighting);
-        passSetup.SetIsResult();
         passSetups.push_back(passSetup);
     }
+#endif
 
     {
         sprintf_s(passName, "%s-transparent", GetName());
@@ -216,6 +219,7 @@ void DeferredScenePostProcess::GatherPassSetups(const TemplateData& templateData
         passSetup.AddDepthOutput(m_depthName);
         passSetup.SetRenderCallback(Callback_Transparent);
         passSetup.SetOutputLoadOp(PostProcess::LoadOp_Load);
+        passSetup.SetIsResult();
         passSetups.push_back(passSetup);
     }
 }
@@ -349,11 +353,8 @@ void DeferredScenePostProcess::Render(Device* device, const RenderData& renderDa
         break;
 
     case Callback_Lighting:
-        #ifdef VULKAN_CPU_WRITE_TEST
-        #else
         CopyDeferredLightsAndSort();
         RenderDeferredLights(device, renderData.m_input);
-        #endif
         break;
 
     case Callback_Transparent:

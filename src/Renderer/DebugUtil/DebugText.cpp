@@ -56,11 +56,11 @@ namespace DebugText
         g_2dCharW = 1.0f / displayCharsX;
         g_2dCharH = 1.0f / displayCharsY;
 
-        // material
+        // material setup
         GenericMaterialSetup materialSetup;
         materialSetup.m_name = "text";
 
-        MaterialTextureSetup textureSetup(GenericMaterialSlotID_Diffuse0);
+        GenericMaterialTextureSetup textureSetup(GenericMaterialSlotID_Diffuse0);
         textureSetup.Init("ibmcgafont.tga"); // thanks http://dwarffortresswiki.org/Tileset_repository#8.C3.978
         textureSetup.m_uvChannel = 0;
         textureSetup.m_sampler.m_interpolate = false;
@@ -69,12 +69,9 @@ namespace DebugText
 
         materialSetup.SetTexture(ShaderType_Frag, textureSetup);
     
-        g_material = MaterialManager::Alloc(materialSetup);
-        assert(g_material);
-
         // vertices
-        ShaderCodeSetup vertexSetup(ShaderType_Vert, "SimpleVertex.hlsl", &g_material->GetDefines(ShaderType_Vert));
-        ShaderCodeSetup pixelSetup(ShaderType_Frag, "SimplePixel.hlsl", &g_material->GetDefines(ShaderType_Frag));
+        ShaderCodeSetup vertexSetup(ShaderType_Vert, "SimpleVertex.hlsl", &materialSetup.GetDefines(ShaderType_Vert));
+        ShaderCodeSetup pixelSetup(ShaderType_Frag, "SimplePixel.hlsl", &materialSetup.GetDefines(ShaderType_Frag));
 
         vertexSetup.AddDefine("VERTEX_COLOURS", "1");
         pixelSetup.AddDefine("VERTEX_COLOURS", "1");
@@ -122,6 +119,10 @@ namespace DebugText
         pipelineStateSetup.m_depthStencil.m_depthWrite = FALSE;
 
         g_pipelineState = device->CreatePipelineState(materialSetup.m_name, pipelineStateSetup);
+
+        //
+        g_material = MaterialManager::Alloc(g_pipelineState, materialSetup);
+        assert(g_material);
     }
 
     void Done()

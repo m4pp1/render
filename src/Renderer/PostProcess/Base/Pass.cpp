@@ -129,7 +129,7 @@ void Pass::Attach(Device* device)
         size_t textureIndex[num_ShaderType] = { 0 };
         for (AttachmentRef& input : m_passInputs)
         {
-            MaterialTextureSetup texSetup((int)textureIndex[ShaderType_Frag]++);
+            MaterialTextureSetup texSetup(input.m_samplerName);//MaterialTextureSetup texSetup((int)textureIndex[ShaderType_Frag]++, MaterialTextureSetup::SekritCode);
             texSetup.m_existingTexture = input.m_attachment->m_outputTexture;
             texSetup.m_sampler.m_uAddressing = TextureSamplerSetup::Addressing_Clamp;
             texSetup.m_sampler.m_vAddressing = TextureSamplerSetup::Addressing_Clamp;
@@ -144,7 +144,7 @@ void Pass::Attach(Device* device)
         {
             for (FileInput& input : m_fileInputs[shaderType])
             {
-                MaterialTextureSetup texSetup((int)textureIndex[shaderType]++);
+                MaterialTextureSetup texSetup((int)textureIndex[shaderType]++, MaterialTextureSetup::SekritCode);
                 texSetup.Init(input.m_filename);
                 texSetup.m_forceLinear = input.m_forceLinear;
                 matSetup.SetTexture((ShaderType)shaderType, texSetup);
@@ -152,13 +152,13 @@ void Pass::Attach(Device* device)
 
             for (const PostProcess::UniformData* data : m_shaderData[shaderType].m_uniformData)
             {
-                matSetup.AddConstantBuffer(data->m_bufferID, (ShaderType)shaderType, data->m_data, data->m_numBytes);
+                matSetup.AddConstantBuffer(data->m_bufferName, (ShaderType)shaderType, data->m_data, data->m_numBytes);
             }
 
             for (const PostProcess::StorageData* data : m_shaderData[shaderType].m_storageData)
             {
                 StorageBufferSetup sbSetup;
-                sbSetup.m_bufferID = data->m_bufferID;
+                sbSetup.m_bufferName = data->m_bufferName;
                 sbSetup.m_shaderType = (ShaderType)shaderType;
                 sbSetup.m_structSize = data->m_structSize;
                 sbSetup.m_numStructs = data->m_numStructs;
@@ -166,7 +166,7 @@ void Pass::Attach(Device* device)
             }
         }
 
-        m_material = MaterialManager::Alloc(matSetup);
+        m_material = MaterialManager::Alloc(m_pipeline, matSetup);
     }
 
     // create RenderPassSetup
@@ -241,9 +241,10 @@ void Pass::UpdateUniformBuffers(Device* device)
         {
             if (data->m_dirty)
             {
-                void* bytes = device->MapMaterialUniformBuffer(m_material, (ShaderType)shaderType, data->m_bufferID);
+                const size_t handle = device->GetMaterialUnformBufferHandle(m_material, (ShaderType)shaderType, data->m_bufferName);
+                void* bytes = device->MapMaterialUniformBuffer(m_material, (ShaderType)shaderType, handle);
                 memcpy(bytes, data->m_data, data->m_numBytes);
-                device->UnmapMaterialUniformBuffer(m_material, (ShaderType)shaderType, data->m_bufferID);
+                device->UnmapMaterialUniformBuffer(m_material, (ShaderType)shaderType, handle);
             }
         }
 
@@ -251,9 +252,10 @@ void Pass::UpdateUniformBuffers(Device* device)
         {
             if (data->m_dirty)
             {
-                void* buffer = device->MapMaterialStorageBuffer(m_material, (ShaderType)shaderType, data->m_bufferID);
+                const size_t handle = device->GetMaterialStorageBufferHandle(m_material, (ShaderType)shaderType, data->m_bufferName);
+                void* buffer = device->MapMaterialStorageBuffer(m_material, (ShaderType)shaderType, handle);
                 memcpy(buffer, data->m_data, data->m_structSize * data->m_numStructs);
-                device->UnmapMaterialStorageBuffer(m_material, (ShaderType)shaderType, data->m_bufferID);
+                device->UnmapMaterialStorageBuffer(m_material, (ShaderType)shaderType, handle);
             }
         }
     }

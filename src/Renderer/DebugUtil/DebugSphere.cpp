@@ -4,7 +4,6 @@
 #include "Renderer/Mesh/UnitSphere.h"
 #include "Renderer/Material/GenericMaterial.h"
 #include "RenderAPI/Device.h"
-#include "RenderAPI/Core/Manager/MaterialManager.h"
 
 namespace DebugSphere
 {
@@ -23,7 +22,6 @@ namespace DebugSphere
     };
 
     UnitSphere* g_unitSphere[num_Pass];
-    Material* g_material;
     DirectX::XMMATRIX g_sphereMatrix[num_Pass][MaxSpheres];
     size_t g_numSpheres[num_Pass];
 
@@ -35,7 +33,6 @@ namespace DebugSphere
         materialSetup.m_name = "Sphere"; // TODO: material ctor should take name?
         materialSetup.m_genericFrag.m_matDiffuseColour = DirectX::XMFLOAT4(1.0f, 1.0f, 1.0f, Opacity);
         materialSetup.AddDefine(ShaderType_Frag, ShaderDefine("DIFFUSE_COLOUR", "1"));
-        g_material = MaterialManager::Alloc(materialSetup);
 
         for (int pass = 0; pass < num_Pass; ++pass)
         {
@@ -50,7 +47,7 @@ namespace DebugSphere
             if (pass == Pass_NoZTest)
                 dsSetup.m_depthTest = false;
 
-            g_unitSphere[pass] = new UnitSphere(device, rsSetup, dsSetup, bsSetup, SphereSubdiv, SphereSubdiv, false, false, false, g_material);
+            g_unitSphere[pass] = new UnitSphere(device, rsSetup, dsSetup, bsSetup, SphereSubdiv, SphereSubdiv, false, false, false, &materialSetup);
         }
     }
 
@@ -91,8 +88,6 @@ namespace DebugSphere
     {
         for (int pass = 0; pass < num_Pass; ++pass)
             delete g_unitSphere[pass];
-
-        MaterialManager::Free(g_material);
 
         g_device = NULL;
     }

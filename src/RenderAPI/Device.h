@@ -158,7 +158,7 @@ public:
     Texture* CreateBackBufferRenderTarget(const ResourceName& debugName, const unsigned int width, const unsigned int height); // there shall be only one
     Texture* CreateRenderTarget(const ResourceName& debugName, const unsigned int width, const unsigned int height, const unsigned int depth, DeviceRenderTargetFormat format);
     Texture* CreateDepthBuffer(const ResourceName& debugName, const unsigned int width, const unsigned int height);
-    Material* CreateMaterial(MaterialSetup& setup); // non-const because we send a callback to setup.TextureLoaded()
+    Material* CreateMaterial(PipelineState* pipeline, const MaterialSetup& setup);
 
     BlendState* CreateBlendState(const ResourceName& debugName, const BlendStateSetup& setup);
     RasteriserState* CreateRasteriserState(const ResourceName& debugName, const RasteriserStateSetup& setup);
@@ -178,9 +178,11 @@ public:
     void* Map(StructuredBuffer* structuredBuffer);
     void Unmap(StructuredBuffer* structuredBuffer);
 
+    const size_t GetMaterialUnformBufferHandle(Material* material, ShaderType shaderType, const char* name) const;
     void* MapMaterialUniformBuffer(Material* material, ShaderType shaderType, const size_t id);
     void UnmapMaterialUniformBuffer(Material* material, ShaderType shaderType, const size_t id);
 
+    const size_t GetMaterialStorageBufferHandle(Material* material, ShaderType shaderType, const char* name) const;
     void* MapMaterialStorageBuffer(Material* material, ShaderType shaderType, const size_t id);
     void UnmapMaterialStorageBuffer(Material* material, ShaderType shaderType, const size_t id);
 

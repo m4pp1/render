@@ -17,22 +17,36 @@ enum MaterialUniformSlots
 
 struct MaterialTextureSetup : TextureSetup
 {
-    MaterialTextureSetup(unsigned int materialSlotID)
+    // >> remove me: placeholder to restirct use of id based slots
+    enum WooYay { SekritCode };
+    MaterialTextureSetup(unsigned int materialSlotID, WooYay yay)
         : m_existingTexture(nullptr)
+        , m_materialSlotName(nullptr)
         , m_materialSlotID(materialSlotID)
+        , m_uvChannel(0)
+    {
+    }
+    // <<
+
+    MaterialTextureSetup(const char* name)
+        : m_existingTexture(nullptr)
+        , m_materialSlotName(name)
+        , m_materialSlotID(-1)
         , m_uvChannel(0)
     {
     }
 
     Texture*                m_existingTexture;
     TextureSamplerSetup     m_sampler;
+    const char*             m_materialSlotName;
     unsigned int            m_materialSlotID;   // eg. GenericMaterialSlotID
     unsigned int            m_uvChannel;        // ie. 0=TEXCOORD0 etc (likely this is the binding index in Vulkan)
 };
 
 struct ConstantBufferSetup
 {
-    uint32_t                m_bufferID;
+    const char*             m_bufferName;
+    //uint32_t                m_bufferID;
     ShaderType              m_shaderType;
 
     void*                   m_bytes;
@@ -41,7 +55,8 @@ struct ConstantBufferSetup
 
 struct StorageBufferSetup
 {
-    uint32_t                m_bufferID;         // under DX these will clash with m_materialSlotID as StructuredBuffers are implemented as textures, take care to avoid collisions
+    const char*             m_bufferName;
+    //uint32_t                m_bufferID;         // under DX these will clash with m_materialSlotID as StructuredBuffers are implemented as textures, take care to avoid collisions
     ShaderType              m_shaderType;
 
     size_t                  m_structSize;
@@ -67,17 +82,7 @@ struct MaterialSetup
     SceneRenderPass				m_sceneRenderPass;	// i think we need something like this for sorting
     /*bool                        m_forceTransparent;*/
 
-    void SetTexture(ShaderType shaderType, const MaterialTextureSetup& textureSetup)
-    {
-        MaterialTextureSetup* oldSetup = GetTexture(shaderType, textureSetup.m_materialSlotID);
-        if (oldSetup)
-        {
-            *oldSetup = textureSetup;
-            return;
-        }
-
-        m_textures[shaderType].push_back(textureSetup);
-    }
+    void SetTexture(ShaderType shaderType, const MaterialTextureSetup& textureSetup);
 
     MaterialTextureSetup* GetTexture(const ShaderType shaderType, const unsigned int materialSlotID)
     {
@@ -91,10 +96,26 @@ struct MaterialSetup
         return nullptr;
     }
 
-    void AddConstantBuffer(uint32_t bufferID, ShaderType shaderType, void* bytes, size_t num)
+    const MaterialTextureSetup* GetTexture(const ShaderType shaderType, const char* materialSlotName) const
+    {
+        assert(shaderType < num_ShaderType);
+
+        for (const MaterialTextureSetup& existingTextureSetup : m_textures[shaderType])
+            if (existingTextureSetup.m_materialSlotName == materialSlotName) // NOTE: pointer compare, not string compare
+                return &existingTextureSetup;
+
+        return nullptr;
+    }
+
+    MaterialTextureSetup* GetTexture(const ShaderType shaderType, const char* materialSlotName)
+    {
+        return GetTexture(shaderType, materialSlotName);
+    }
+
+    void AddConstantBuffer(/*uint32_t bufferID*/const char* bufferName, ShaderType shaderType, void* bytes, size_t num)
     {
         ConstantBufferSetup cbSetup;
-        cbSetup.m_bufferID = bufferID;
+        cbSetup.m_bufferName = bufferName;//cbSetup.m_bufferID = bufferID;
         cbSetup.m_shaderType = shaderType;
         cbSetup.m_bytes = bytes;
         cbSetup.m_num = num;
@@ -117,6 +138,17 @@ struct MaterialSetup
         m_defines[shaderType].push_back(shaderDefine);
     }
 
+    bool IsUVChannelRequired(ShaderType shaderType, const unsigned int uvChannel) const // TODO: can we deprecate the one in Material now?
+    {
+        assert(shaderType < num_ShaderType);
+
+        for (const MaterialTextureSetup& setup : m_textures[shaderType])
+            if (setup.m_uvChannel == uvChannel)
+                return true;
+
+        return false;
+    }
+
     int GetRequiredSlots(ShaderType shaderType) const
     {
         unsigned int requiredSlots = 0;
@@ -129,11 +161,17 @@ struct MaterialSetup
         return requiredSlots;
     }
 
-    void LoadTexturesInto(struct MaterialSlots& slotsOut);
+    const ShaderDefineVector& GetDefines(const ShaderType shaderType) const
+    {
+        assert(shaderType < num_ShaderType);
+        return m_defines[shaderType];
+    }
+
+    //void LoadTexturesInto(struct MaterialSlots& slotsOut) const;
 
 protected:
     // callback fired by Device when a Texture loads, allows you to update your uniforms (eg. dimensions) prior to their upload
-    virtual void TextureLoaded(const MaterialTextureSetup& texSetup, const Texture* texture) {};
+    virtual void TextureLoaded(const MaterialTextureSetup& texSetup) {};
 
     ShaderDefineVector                  m_defines[num_ShaderType];
 

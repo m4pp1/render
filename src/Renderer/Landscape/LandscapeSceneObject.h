@@ -56,13 +56,9 @@ private:
     VertexCB        m_vertexCBCopy;
 
     UnitSphere*     m_sky;
-    Material*       m_skyMaterial;
-    //PipelineState*  m_skyPipeline;
   //  DepthStencilState*  m_skyDepthStencilState;
 
     UnitSphere*     m_sun;
-    Material*       m_sunMaterial;
-    PipelineState*  m_sunPipeline;
 
     float           m_scale;
     float           m_heightScale;
