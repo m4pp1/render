@@ -107,10 +107,10 @@ struct MaterialSetup
         return nullptr;
     }
 
-    MaterialTextureSetup* GetTexture(const ShaderType shaderType, const char* materialSlotName)
-    {
-        return GetTexture(shaderType, materialSlotName);
-    }
+    //MaterialTextureSetup* GetTexture(const ShaderType shaderType, const char* materialSlotName)
+    //{
+    //    return GetTexture(shaderType, materialSlotName);
+    //}
 
     void AddConstantBuffer(/*uint32_t bufferID*/const char* bufferName, ShaderType shaderType, void* bytes, size_t num)
     {

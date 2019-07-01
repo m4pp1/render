@@ -220,7 +220,7 @@ Terrain::Terrain(Device* device, const char* heightMap)
 #ifdef LANDSCAPE_NORMAL_MAPS
     pixelSetup.AddDefine("LANDSCAPE_NORMAL_MAPS", "1");
 
-    MaterialTextureSetup* normals = materialSetup.GetTexture(ShaderType_Frag, FragTextureName_NormalArray);
+    const MaterialTextureSetup* normals = materialSetup.GetTexture(ShaderType_Frag, FragTextureName_NormalArray);
     if (normals->m_existingTexture->GetFlags() & Texture::Flag_SNORM)
         pixelSetup.AddDefine("NORMAL_TEXTURE_ALREADY_X2BIASED", "1");
 #endif
