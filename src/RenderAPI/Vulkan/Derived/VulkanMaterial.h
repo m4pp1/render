@@ -24,6 +24,7 @@ public:
     void* MapUniformBuffer(LogicalDevice* logicalDevice, const ShaderType shaderType, const size_t id);
     void UnmapUniformBuffer(LogicalDevice* logicalDevice, const ShaderType shaderType, const size_t id);
 
+    const size_t GetStorageBufferHandle(const ShaderType shaderType, const char* name) const;
     void* MapStorageBuffer(LogicalDevice* logicalDevice, const ShaderType shaderType, const size_t id);
     void UnmapStorageBuffer(LogicalDevice* logicalDevice, const ShaderType shaderType, const size_t id);
 
@@ -138,7 +139,7 @@ private:
     };
 
     typedef BufferSlotArray</*Vulkan::MaterialDescriptorSetBinding_FirstVertMaterialUniformBuffer, Vulkan::MaterialDescriptorSetBinding_FirstFragMaterialUniformBuffer*/0,0> UniformBufferSlotArray;
-    typedef BufferSlotArray<Vulkan::MaterialDescriptorSetBinding_FirstVertMaterialStorageBuffer, Vulkan::MaterialDescriptorSetBinding_FirstFragMaterialStorageBuffer> StorageBufferSlotArray;
+    typedef BufferSlotArray</*Vulkan::MaterialDescriptorSetBinding_FirstVertMaterialStorageBuffer, Vulkan::MaterialDescriptorSetBinding_FirstFragMaterialStorageBuffer*/0,0> StorageBufferSlotArray;
 
     UniformBufferSlotArray m_uniformSlots;
     StorageBufferSlotArray m_storageSlots;

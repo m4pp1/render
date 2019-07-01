@@ -89,12 +89,12 @@ DeferredScenePostProcess::DeferredScenePostProcess(const char* sceneName, Device
     m_lightDataUB.Init("g_LightIndex", &m_lightData, sizeof(m_lightData));
 
 #ifdef VULKAN_CPU_WRITE_TEST
-    m_lightIndexSB.m_bufferID = 0;
+    m_lightIndexSB.m_bufferName = "m_index";
     m_lightIndexSB.m_data = m_lightIndex;
     m_lightIndexSB.m_structSize = sizeof(int);
     m_lightIndexSB.m_numStructs = MaxLightIndex;
 
-    m_lightSB.m_bufferID = 1;
+    m_lightSB.m_bufferName = "m_light";
     m_lightSB.m_data = m_light;
     m_lightSB.m_structSize = sizeof(DeviceLight);
     m_lightSB.m_numStructs = MaxLights;

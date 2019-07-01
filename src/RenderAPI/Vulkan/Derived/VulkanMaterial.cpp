@@ -112,7 +112,13 @@ VulkanMaterial::VulkanMaterial(VulkanPipelineState* pipeline, const MaterialSetu
         char name[256];
         sprintf_s(name, "%s-sb-%d-%s", materialSetup.m_name.c_str(), i, sbSetup.m_shaderType == ShaderType_Vert ? "vcb" : "fcb");
 
+#if 0
         sbSlot.m_id = sbSetup.m_bufferID + m_storageSlots.GetOffsetForShaderType(sbSetup.m_shaderType);
+#else
+        sbSlot.m_name = sbSetup.m_bufferName;
+        sbSlot.m_id = shaderBindings[sbSetup.m_shaderType].Find(SPV_REFLECT_DESCRIPTOR_TYPE_STORAGE_BUFFER, sbSlot.m_name);
+        sbSlot.m_shaderType = sbSetup.m_shaderType;
+#endif
         sbSlot.m_buffer.Init(&gVulkan.m_logicalDevice, gVulkan.m_tempCommandBuffer, VK_BUFFER_USAGE_STORAGE_BUFFER_BIT, nullptr, sbSetup.m_numStructs * sbSetup.m_structSize, name);
     }
 
@@ -201,6 +207,11 @@ void* VulkanMaterial::MapUniformBuffer(LogicalDevice* logicalDevice, const Shade
 void VulkanMaterial::UnmapUniformBuffer(LogicalDevice* logicalDevice, const ShaderType shaderType, const size_t id)
 {
     return m_uniformSlots.Unmap(logicalDevice, shaderType, id);
+}
+
+const size_t VulkanMaterial::GetStorageBufferHandle(const ShaderType shaderType, const char* name) const
+{
+    return m_storageSlots.GetSlotHandle(shaderType, name);
 }
 
 void* VulkanMaterial::MapStorageBuffer(LogicalDevice* logicalDevice, const ShaderType shaderType, const size_t id)

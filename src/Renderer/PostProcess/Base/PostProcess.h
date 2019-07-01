@@ -67,7 +67,8 @@ public:
     {
         StorageData() : m_dirty(false) {}
 
-        uint32_t                    m_bufferID;
+        const char*                 m_bufferName;
+        //uint32_t                    m_bufferID;
         void*                       m_data;
         size_t                      m_structSize;
         size_t                      m_numStructs;

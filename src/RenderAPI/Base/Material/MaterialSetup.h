@@ -55,7 +55,8 @@ struct ConstantBufferSetup
 
 struct StorageBufferSetup
 {
-    uint32_t                m_bufferID;         // under DX these will clash with m_materialSlotID as StructuredBuffers are implemented as textures, take care to avoid collisions
+    const char*             m_bufferName;
+    //uint32_t                m_bufferID;         // under DX these will clash with m_materialSlotID as StructuredBuffers are implemented as textures, take care to avoid collisions
     ShaderType              m_shaderType;
 
     size_t                  m_structSize;

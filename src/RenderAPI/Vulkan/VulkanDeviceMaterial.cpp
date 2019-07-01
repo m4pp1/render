@@ -31,6 +31,12 @@ void Device::UnmapMaterialUniformBuffer(Material* material, ShaderType shaderTyp
     deviceMaterial->UnmapUniformBuffer(&gVulkan.m_logicalDevice, shaderType, id);
 }
 
+const size_t Device::GetMaterialStorageBufferHandle(Material* material, ShaderType shaderType, const char* name) const
+{
+    VulkanMaterial* deviceMaterial = (VulkanMaterial*)material;
+    return deviceMaterial->GetStorageBufferHandle(shaderType, name);
+}
+
 void* Device::MapMaterialStorageBuffer(Material* material, ShaderType shaderType, const size_t id)
 {
     VulkanMaterial* deviceMaterial = (VulkanMaterial*)material;

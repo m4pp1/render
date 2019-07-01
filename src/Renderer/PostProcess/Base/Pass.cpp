@@ -158,7 +158,7 @@ void Pass::Attach(Device* device)
             for (const PostProcess::StorageData* data : m_shaderData[shaderType].m_storageData)
             {
                 StorageBufferSetup sbSetup;
-                sbSetup.m_bufferID = data->m_bufferID;
+                sbSetup.m_bufferName = data->m_bufferName;
                 sbSetup.m_shaderType = (ShaderType)shaderType;
                 sbSetup.m_structSize = data->m_structSize;
                 sbSetup.m_numStructs = data->m_numStructs;
@@ -252,9 +252,10 @@ void Pass::UpdateUniformBuffers(Device* device)
         {
             if (data->m_dirty)
             {
-                void* buffer = device->MapMaterialStorageBuffer(m_material, (ShaderType)shaderType, data->m_bufferID);
+                const size_t handle = device->GetMaterialStorageBufferHandle(m_material, (ShaderType)shaderType, data->m_bufferName);
+                void* buffer = device->MapMaterialStorageBuffer(m_material, (ShaderType)shaderType, handle);
                 memcpy(buffer, data->m_data, data->m_structSize * data->m_numStructs);
-                device->UnmapMaterialStorageBuffer(m_material, (ShaderType)shaderType, data->m_bufferID);
+                device->UnmapMaterialStorageBuffer(m_material, (ShaderType)shaderType, handle);
             }
         }
     }
