@@ -105,6 +105,19 @@ public:
         device->SetTopology(m_topology); // TODO: obviously this is a bit weird
     }
 
+    ID3D11ShaderReflection* Reflect(const ShaderType shaderType) const // remember to Release() returned pointer
+    {
+        const std::shared_ptr<const ShaderCode> sharedCode = (shaderType == ShaderType_Vert) ? m_defaultVertexCode : m_defaultFragmentCode;
+        const ShaderCode* code = sharedCode.get();
+        const DX11ShaderCode* deviceCode = static_cast<const DX11ShaderCode*>(code);
+        ID3DBlob* blob = deviceCode->m_blob;
+
+        ID3D11ShaderReflection* pReflector = NULL;
+        D3DReflect(blob->GetBufferPointer(), blob->GetBufferSize(), IID_ID3D11ShaderReflection, (void**)&pReflector);
+        assert(pReflector);
+        return pReflector;
+    }
+
 private:
     struct VariantData
     {

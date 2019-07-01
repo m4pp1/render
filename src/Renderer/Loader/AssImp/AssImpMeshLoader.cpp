@@ -23,7 +23,7 @@
 const bool MeshLoaderDebug_LoadWeights = 1; // disabling will also disable animation
 const bool MeshLoaderDebug_AllowSpecular = 1;
 
-Mesh* AssImpLoadMesh(const struct aiMesh* mesh, const ResourceParams& params, const struct aiMaterial* srcMaterial, const MaterialSetup& materialSetup, const struct aiScene* srcScene, const struct aiNode* meshNode)
+Mesh* AssImpLoadMesh(const struct aiMesh* mesh, const ResourceParams& params, const struct aiMaterial* srcMaterial, const GenericMaterialSetup& materialSetup, const struct aiScene* srcScene, const struct aiNode* meshNode)
 {
     if (AssImpLoaderHack_Get() == ClaraCubeWithDuplicatedVertices)
         const_cast<aiMesh*>(mesh)->mNumVertices = 24; // hack for cube.fbx
@@ -89,9 +89,9 @@ Mesh* AssImpLoadMesh(const struct aiMesh* mesh, const ResourceParams& params, co
 #ifdef VULKAN
         // hacked out assert until tangents working << TODO:?!
 #else
-        if (material->HasMaterialSlot(ShaderType_Frag, GenericMaterialSlotID_Normal0) ||
-            material->HasMaterialSlot(ShaderType_Frag, GenericMaterialSlotID_Height0) ||
-            material->HasMaterialSlot(ShaderType_Frag, GenericMaterialSlotID_Specular0))
+        if (materialSetup.HasMaterialSlot(ShaderType_Frag, GenericMaterialSlotID_Normal0) ||
+            materialSetup.HasMaterialSlot(ShaderType_Frag, GenericMaterialSlotID_Height0) ||
+            materialSetup.HasMaterialSlot(ShaderType_Frag, GenericMaterialSlotID_Specular0))
         {
             assert(hasTangents); // pixel shader will fail without these
         }

@@ -96,16 +96,20 @@ struct MaterialSetup
         return nullptr;
     }
 
-    MaterialTextureSetup* GetTexture(const ShaderType shaderType, const char* materialSlotName)
+    const MaterialTextureSetup* GetTexture(const ShaderType shaderType, const char* materialSlotName) const
     {
         assert(shaderType < num_ShaderType);
-        std::vector<MaterialTextureSetup>& existingTextureSetups = m_textures[shaderType];
 
-        for (std::vector<MaterialTextureSetup>::iterator iter = existingTextureSetups.begin(); iter != existingTextureSetups.end(); ++iter)
-            if (iter->m_materialSlotName == materialSlotName) // NOTE: pointer compare, not string compare
-                return &(*iter);
+        for (const MaterialTextureSetup& existingTextureSetup : m_textures[shaderType])
+            if (existingTextureSetup.m_materialSlotName == materialSlotName) // NOTE: pointer compare, not string compare
+                return &existingTextureSetup;
 
         return nullptr;
+    }
+
+    MaterialTextureSetup* GetTexture(const ShaderType shaderType, const char* materialSlotName)
+    {
+        return GetTexture(shaderType, materialSlotName);
     }
 
     void AddConstantBuffer(/*uint32_t bufferID*/const char* bufferName, ShaderType shaderType, void* bytes, size_t num)

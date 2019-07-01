@@ -76,5 +76,10 @@ struct GenericMaterialSetup : MaterialSetup
         AddConstantBuffer(/*MaterialUniformSlot_Default*/"cbPerObjectMaterial", ShaderType_Frag, &m_genericFrag, sizeof(m_genericFrag));
     }
 
+    const bool HasMaterialSlot(const ShaderType shaderType, const GenericMaterialSlotID slotID) const
+    {
+        return GetTexture(shaderType, GetGenericMaterialSlotName(slotID)) != nullptr;
+    }
+
     void TextureLoaded(const MaterialTextureSetup& texSetup);
 };

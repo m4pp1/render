@@ -987,12 +987,24 @@ Texture* Device::CreateDepthBuffer(const ResourceName& debugName, const unsigned
     return deviceTexture;
 }
 
-Material* Device::CreateMaterial(MaterialSetup& setup)
+Material* Device::CreateMaterial(PipelineState* pipeline, const MaterialSetup& setup)
 {
-    MaterialSlots slots;
-    setup.LoadTexturesInto(slots);
+    DX11PipelineState* devicePipeline = static_cast<DX11PipelineState*>(pipeline);
 
-    return new DX11Material(this, setup, slots);
+    ID3D11ShaderReflection* reflection[num_ShaderType];
+    memset(reflection, 0, sizeof(reflection));
+    for (size_t i = 0; i < num_ShaderType; ++i)
+        reflection[i] = devicePipeline->Reflect((ShaderType)i);
+
+    //MaterialSlots slots;
+    //setup.LoadTexturesInto(slots);
+
+    Material* ret = new DX11Material(this, setup, reflection);
+
+    for (size_t i = 0; i < num_ShaderType; ++i)
+        reflection[i]->Release();
+
+    return ret;
 }
 
 TextureSampler* Device::CreateTextureSampler(const class TextureSamplerSetup& samplerSetup, const size_t mipLevels)
@@ -1223,29 +1235,35 @@ void Device::Unmap(StructuredBuffer* structuredBuffer)
     DX11StructuredBuffer* deviceBuffer = (DX11StructuredBuffer*)structuredBuffer;
     UnmapGenericBuffer(deviceBuffer);
 }
+
+const size_t Device::GetMaterialUnformBufferHandle(Material* material, ShaderType shaderType, const char* name) const
+{
+    return static_cast<DX11Material*>(material)->GetUniformBufferHandle(shaderType, name);
+}
     
 void* Device::MapMaterialUniformBuffer(Material* material, ShaderType shaderType, const size_t id)
 {
-    DX11Material* deviceMaterial = (DX11Material*)material;
-    return deviceMaterial->MapUniformBuffer(this, shaderType, id);
+    return static_cast<DX11Material*>(material)->MapUniformBuffer(this, shaderType, id);
 }
 
 void Device::UnmapMaterialUniformBuffer(Material* material, ShaderType shaderType, const size_t id)
 {
-    DX11Material* deviceMaterial = (DX11Material*)material;
-    deviceMaterial->UnmapUniformBuffer(this, shaderType, id);
+    static_cast<DX11Material*>(material)->UnmapUniformBuffer(this, shaderType, id);
+}
+
+const size_t Device::GetMaterialStorageBufferHandle(Material* material, ShaderType shaderType, const char* name) const
+{
+    return static_cast<DX11Material*>(material)->GetStorageBufferHandle(shaderType, name);
 }
 
 void* Device::MapMaterialStorageBuffer(Material* material, ShaderType shaderType, const size_t id)
 {
-    DX11Material* deviceMaterial = (DX11Material*)material;
-    return deviceMaterial->MapStructuredBuffer(this, shaderType, id);
+    return static_cast<DX11Material*>(material)->MapStructuredBuffer(this, shaderType, id);
 }
 
 void Device::UnmapMaterialStorageBuffer(Material* material, ShaderType shaderType, const size_t id)
 {
-    DX11Material* deviceMaterial = (DX11Material*)material;
-    deviceMaterial->UnmapStructuredBuffer(this, shaderType, id);
+    static_cast<DX11Material*>(material)->UnmapStructuredBuffer(this, shaderType, id);
 }
 
 void* Device::MapGenericBuffer(DX11Buffer* buffer)

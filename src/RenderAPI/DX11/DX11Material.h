@@ -6,17 +6,36 @@
 #include "RenderAPI/DX11/Texture/DX11TextureSampler.h"
 #include "RenderAPI/DX11/Buffer/DX11StructuredBuffer.h"
 #include "RenderAPI/Core/Manager/TextureManager.h"
+#include "System/Log.h"
 
 class DX11Material : public Material
 {
 public:
-    DX11Material(Device* device, const MaterialSetup& materialSetup, const MaterialSlots& materialSlots)
-        : Material(materialSetup, materialSlots)
+    // note: dx seems a bit more aggressive about stripping unreferenced resources, so there are a few defensive ifs
+    DX11Material(Device* device, const MaterialSetup& materialSetup/*, const MaterialSlots& materialSlots*/, ID3D11ShaderReflection** reflectionPtrs)
+        : Material(materialSetup/*, materialSlots*/)
     {
-        // textures loaded by caller, then copied by base ctor already
+        //
+        Log("%s\n", materialSetup.m_name.c_str());
+        for (size_t shaderType = 0; shaderType < num_ShaderType; ++shaderType)
+        {
+            ID3D11ShaderReflection* reflection = reflectionPtrs[shaderType];
+            HRESULT hResult;
 
-        // now the constant buffers
-        memset(m_constantBuffer, 0, sizeof(m_constantBuffer));
+            D3D11_SHADER_DESC shaderDesc;
+            hResult = reflection->GetDesc(&shaderDesc);
+
+            for (UINT i = 0; i < shaderDesc.BoundResources; ++i)
+            {
+                D3D11_SHADER_INPUT_BIND_DESC bindDesc;
+                hResult = reflection->GetResourceBindingDesc(i, &bindDesc);
+                hResult = hResult;
+
+                Log("- %s %d %s\n", shaderType == ShaderType_Vert ? "VP" : "FP", bindDesc.BindPoint, bindDesc.Name);
+            }
+        }
+
+        // constant buffers
         for (std::vector<ConstantBufferSetup>::const_iterator iter = materialSetup.m_constantBufferSetup.begin(); iter != materialSetup.m_constantBufferSetup.end(); ++iter)
         {
             const ConstantBufferSetup& cbSetup = *iter;
@@ -35,19 +54,27 @@ public:
                 assert(false);
             }
 
-            assert(cbSetup.m_bufferID < MaxConstantBufferID);
-            ConstantBufferSlotData& cbSlot = m_constantBuffer[cbSetup.m_shaderType][cbSetup.m_bufferID];
+            D3D11_SHADER_INPUT_BIND_DESC bindDesc;
+            HRESULT hRes = reflectionPtrs[cbSetup.m_shaderType]->GetResourceBindingDescByName(cbSetup.m_bufferName, &bindDesc);
+            if (SUCCEEDED(hRes))
+            {
+                assert(bindDesc.Type == D3D_SIT_CBUFFER);
 
-            cbSlot.m_num = cbSetup.m_num;
+                ConstantBufferSlotData slot;
+                slot.m_name = cbSetup.m_bufferName;
+                slot.m_shaderType = cbSetup.m_shaderType;
+                slot.m_bindPoint = bindDesc.BindPoint;
 
-            cbSlot.m_buffer = new unsigned char[cbSetup.m_num];
-            memcpy(cbSlot.m_buffer, cbSetup.m_bytes, cbSetup.m_num);
+                slot.m_num = cbSetup.m_num;
+                slot.m_buffer = new unsigned char[cbSetup.m_num];
+                memcpy(slot.m_buffer, cbSetup.m_bytes, cbSetup.m_num);
+                slot.m_constantBuffer = static_cast<DX11ConstantBuffer*>(device->CreateConstantBuffer(ResourceName(resName), cbSetup.m_bytes, (UINT)cbSetup.m_num, true));
 
-            cbSlot.m_constantBuffer = device->CreateConstantBuffer(ResourceName(resName), cbSetup.m_bytes, (UINT)cbSetup.m_num, true);
+                m_constantBuffers.push_back(slot);
+            }
         }
 
-        // now the constant buffers
-        memset(m_structuredBuffer, 0, sizeof(m_structuredBuffer));
+        // storage buffers
         for (std::vector<StorageBufferSetup>::const_iterator iter = materialSetup.m_storageBufferSetup.begin(); iter != materialSetup.m_storageBufferSetup.end(); ++iter)
         {
             const StorageBufferSetup& sbSetup = *iter;
@@ -66,13 +93,49 @@ public:
                 assert(false);
             }
 
-            assert(sbSetup.m_bufferID < MaxStorageBufferID);
-            StructuredBufferSlotData& sbSlot = m_structuredBuffer[sbSetup.m_shaderType][sbSetup.m_bufferID];
+            D3D11_SHADER_INPUT_BIND_DESC bindDesc;
+            HRESULT hRes = reflectionPtrs[sbSetup.m_shaderType]->GetResourceBindingDescByName(sbSetup.m_bufferName, &bindDesc);
+            if (SUCCEEDED(hRes))
+            {
+                assert(bindDesc.Type == D3D_SIT_STRUCTURED);
 
-            sbSlot.m_num = sbSetup.m_structSize * sbSetup.m_numStructs;
-            sbSlot.m_buffer = new unsigned char[sbSlot.m_num];
+                StructuredBufferSlotData slot;
+                slot.m_name = sbSetup.m_bufferName;
+                slot.m_shaderType = sbSetup.m_shaderType;
+                slot.m_bindPoint = bindDesc.BindPoint;
 
-            sbSlot.m_structuredBuffer = device->CreateStructuredBuffer(ResourceName(resName), nullptr, (Device::GlobalBufferType)-1, (UINT)sbSetup.m_structSize, (UINT)sbSetup.m_numStructs, true);
+                slot.m_num = sbSetup.m_structSize * sbSetup.m_numStructs;
+                slot.m_buffer = new unsigned char[slot.m_num];
+                slot.m_structuredBuffer = static_cast<DX11StructuredBuffer*>(device->CreateStructuredBuffer(ResourceName(resName), nullptr, (Device::GlobalBufferType) - 1, (UINT)sbSetup.m_structSize, (UINT)sbSetup.m_numStructs, true));
+
+                m_structuredBuffers.push_back(slot);
+            }
+        }
+
+        // textures
+        for (size_t shaderType = 0; shaderType < num_ShaderType; ++shaderType)
+        {
+            for (const MaterialTextureSetup& textureSetup : materialSetup.m_textures[shaderType])
+            {
+                D3D11_SHADER_INPUT_BIND_DESC bindDesc;
+                HRESULT hRes = reflectionPtrs[shaderType]->GetResourceBindingDescByName(textureSetup.m_materialSlotName, &bindDesc);
+                if (SUCCEEDED(hRes))
+                {
+                    assert(bindDesc.Type == D3D_SIT_TEXTURE);
+
+                    TextureSlotData slot;
+                    slot.m_name = textureSetup.m_materialSlotName;
+                    slot.m_bindPoint = bindDesc.BindPoint;
+                    slot.m_texture = static_cast<DX11Texture*>(textureSetup.m_existingTexture);
+                    slot.m_sampler = static_cast<DX11TextureSampler*>(Device::Get()->CreateTextureSampler(textureSetup.m_sampler, slot.m_texture->GetMipLevels()));
+
+                    m_textures[shaderType].push_back(slot);
+                }
+                else
+                {
+                    TextureManager::Free(textureSetup.m_existingTexture);
+                }
+            }
         }
 
         // TODO: ?!
@@ -81,20 +144,36 @@ public:
 
     ~DX11Material()
     {
-        // TODO: surely delete the structured buffers and constant buffers?!
+        for (ConstantBufferSlotData& slot : m_constantBuffers)
+            slot.Release();
 
-        for (int shaderType = 0; shaderType < num_ShaderType; ++shaderType)
-            for (MaterialSlot& slotData : m_materialSlots.m_slots[shaderType])
-                slotData.Done();
+        for (StructuredBufferSlotData& slot : m_structuredBuffers)
+            slot.Release();
+
+        for (size_t t = 0; t < num_ShaderType; ++t)
+            for (TextureSlotData& slot : m_textures[t])
+                slot.Release();
+    }
+
+    const size_t GetUniformBufferHandle(const ShaderType shaderType, const char* name) const
+    {
+        int index = 0;
+        for (const ConstantBufferSlotData& slot : m_constantBuffers)
+        {
+            if (slot.m_shaderType == shaderType && slot.m_name == name)
+                return index;
+
+            ++index;
+        }
+
+        assert(false);
+        return -1;
     }
 
     // returns our local buffer
     void* MapUniformBuffer(Device* device, ShaderType shaderType, const size_t id)
     {
-        assert(id < MaxConstantBufferID);
-        assert(shaderType < num_ShaderType);
-
-        ConstantBufferSlotData& slot = m_constantBuffer[shaderType][id];
+        ConstantBufferSlotData& slot = m_constantBuffers[id];
         assert(slot.m_constantBuffer);
 
         return slot.m_buffer;
@@ -103,23 +182,31 @@ public:
     // copies our local buffer up to the constant buffer
     void UnmapUniformBuffer(Device* device, ShaderType shaderType, const size_t id)
     {
-        assert(id < MaxConstantBufferID);
-        assert(shaderType < num_ShaderType);
-
-        ConstantBufferSlotData& slot = m_constantBuffer[shaderType][id];
-        assert(slot.m_constantBuffer);
+        ConstantBufferSlotData& slot = m_constantBuffers[id];
 
         void* pBytes = device->Map(slot.m_constantBuffer);
         memcpy(pBytes, slot.m_buffer, slot.m_num);
         device->Unmap(slot.m_constantBuffer);
     }
 
+    const size_t GetStorageBufferHandle(const ShaderType shaderType, const char* name) const
+    {
+        int index = 0;
+        for (const StructuredBufferSlotData& slot : m_structuredBuffers)
+        {
+            if (slot.m_shaderType == shaderType && slot.m_name == name)
+                return index;
+
+            ++index;
+        }
+
+        assert(false);
+        return -1;
+    }
+
     void* MapStructuredBuffer(Device* device, ShaderType shaderType, const size_t id)
     {
-        assert(id < MaxStorageBufferID);
-        assert(shaderType < num_ShaderType);
-
-        StructuredBufferSlotData& slot = m_structuredBuffer[shaderType][id];
+        StructuredBufferSlotData& slot = m_structuredBuffers[id];
         assert(slot.m_structuredBuffer);
 
         return slot.m_buffer;
@@ -127,11 +214,7 @@ public:
 
     void UnmapStructuredBuffer(Device* device, ShaderType shaderType, const size_t id)
     {
-        assert(id < MaxStorageBufferID);
-        assert(shaderType < num_ShaderType);
-
-        StructuredBufferSlotData& slot = m_structuredBuffer[shaderType][id];
-        assert(slot.m_structuredBuffer);
+        StructuredBufferSlotData& slot = m_structuredBuffers[id];
 
         void* pBytes = device->Map(slot.m_structuredBuffer);
         memcpy(pBytes, slot.m_buffer, slot.m_num);
@@ -141,13 +224,12 @@ public:
     void Set(Device* device)
     {
         // constant buffers
-        for (unsigned int cb = 0; cb < MaxConstantBufferID; ++cb)
+        for (const ConstantBufferSlotData& slot : m_constantBuffers)
         {
-            if (m_constantBuffer[ShaderType_Vert][cb].m_constantBuffer)
-                device->SetVertexConstantBuffer(cb, m_constantBuffer[ShaderType_Vert][cb].m_constantBuffer);
-
-            if (m_constantBuffer[ShaderType_Frag][cb].m_constantBuffer)
-                device->SetPixelConstantBuffer(cb, m_constantBuffer[ShaderType_Frag][cb].m_constantBuffer);
+            if (slot.m_shaderType == ShaderType_Vert)
+                device->SetVertexConstantBuffer(slot.m_bindPoint, slot.m_constantBuffer);
+            else
+                device->SetPixelConstantBuffer(slot.m_bindPoint, slot.m_constantBuffer);
         }
 
         // shader resources
@@ -157,38 +239,22 @@ public:
 
         for (int t = 0; t < num_ShaderType; ++t)
         {
-            const std::vector<MaterialSlot>& slots = m_materialSlots.m_slots[t];
-
 #if 0 // removed so we always set globals
             if (slots.size())
 #endif
             {
                 device->GetGlobalShaderResources((ShaderType)t, srv, sampler, MaxSlots);
 
-                if (t == ShaderType_Frag)
-                {
-                    for (int s = 0; s < MaxStorageBufferID; ++s)
-                    {
-                        DX11StructuredBuffer* deviceStructuredBuffer = (DX11StructuredBuffer*)(m_structuredBuffer[t][s].m_structuredBuffer);
-                        if (deviceStructuredBuffer)
-                        {
-                            size_t index = s + StructuredBufferOffset;
-                            assert(index < Device::MaxShaderSlots);
-                            srv[index] = deviceStructuredBuffer->m_shaderResourceView;
-                        }
-                    }
-                }
+                for (const StructuredBufferSlotData& slot : m_structuredBuffers)
+                    if (slot.m_shaderType == t)
+                        srv[slot.m_bindPoint] = slot.m_structuredBuffer->m_shaderResourceView;
 
-                assert(slots.size() <= MaxSlots);
-                for (int s = 0; s < slots.size(); ++s)
+                for (const TextureSlotData& slot : m_textures[t])
                 {
-                    if (slots[s].m_texture)
-                    {
-                        assertm(srv[s] == nullptr, "clash between structured buffer and texture, both use T slots");
+                    assertm(srv[slot.m_bindPoint] == nullptr, "clash between structured buffer and texture, both use T slots");
 
-                        srv[s] =     ((DX11Texture*)slots[s].m_texture)->m_shaderResourceView;
-                        sampler[s] = ((DX11TextureSampler*)slots[s].m_sampler)->m_samplerState;
-                    }
+                    srv[slot.m_bindPoint] = slot.m_texture->m_shaderResourceView;
+                    sampler[slot.m_bindPoint] = slot.m_sampler->m_samplerState;
                 }
 
                 device->SetShaderResources((ShaderType)t, srv, sampler, MaxSlots);
@@ -198,31 +264,50 @@ public:
 
     struct ConstantBufferSlotData
     {
-        ~ConstantBufferSlotData()
+        void Release()
         {
             delete[] m_buffer;
+            delete m_constantBuffer;
         }
 
-        ConstantBuffer* m_constantBuffer;
-        void*           m_buffer;
-        size_t          m_num;
+        const char*             m_name;
+        ShaderType              m_shaderType;
+        UINT                    m_bindPoint;
+        DX11ConstantBuffer*     m_constantBuffer;
+        void*                   m_buffer;
+        size_t                  m_num;
     };
-    static const int MaxConstantBufferID = 6;
-    ConstantBufferSlotData m_constantBuffer[num_ShaderType][MaxConstantBufferID];
+    std::vector<ConstantBufferSlotData> m_constantBuffers;
 
     struct StructuredBufferSlotData
     {
-        ~StructuredBufferSlotData()
+        void Release()
         {
             delete[] m_buffer;
+            delete m_structuredBuffer;
         }
 
-        StructuredBuffer*   m_structuredBuffer;
-        void*               m_buffer;
-        size_t              m_num;
+        const char*             m_name;
+        ShaderType              m_shaderType;
+        UINT                    m_bindPoint;
+        DX11StructuredBuffer*   m_structuredBuffer;
+        void*                   m_buffer;
+        size_t                  m_num;
     };
-    static const int MaxStorageBufferID = 6;
-    StructuredBufferSlotData m_structuredBuffer[num_ShaderType][MaxStorageBufferID];
+    std::vector<StructuredBufferSlotData> m_structuredBuffers;
 
-    static const int StructuredBufferOffset = 10;
+    struct TextureSlotData
+    {
+        void Release()
+        {
+            TextureManager::Free(m_texture);
+            delete m_sampler;
+        }
+
+        const char*         m_name;
+        UINT                m_bindPoint; // hopefully we can flatten this away
+        DX11Texture*        m_texture;
+        DX11TextureSampler* m_sampler;
+    };
+    std::vector<TextureSlotData> m_textures[num_ShaderType];
 };

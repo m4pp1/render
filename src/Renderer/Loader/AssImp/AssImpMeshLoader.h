@@ -4,6 +4,6 @@
 
 class Mesh;
 class ResourceParams;
-struct MaterialSetup;
+struct GenericMaterialSetup;
 
-Mesh* AssImpLoadMesh(const struct aiMesh* mesh, const ResourceParams& params, const struct aiMaterial* srcMaterial, const MaterialSetup& materialSetup, const struct aiScene* srcScene, const struct aiNode* meshNode);
+Mesh* AssImpLoadMesh(const struct aiMesh* mesh, const ResourceParams& params, const struct aiMaterial* srcMaterial, const GenericMaterialSetup& materialSetup, const struct aiScene* srcScene, const struct aiNode* meshNode);
