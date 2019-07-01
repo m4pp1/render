@@ -8,48 +8,12 @@
 #include "RenderAPI/Vulkan/Abstractions/LogicalDevice.h"
 #include "RenderAPI/Vulkan/Abstractions/CommandBuffer.h"
 #include "RenderAPI/Vulkan/Abstractions/DescriptorSetChain.h"
+#include "RenderAPI/Vulkan/Util/VulkanBindFinder.h"
 #include "RenderAPI/Vulkan/Vulkan.h"
+
 #include "RenderAPI/Base/Material/MaterialSlot.h"
 #include "RenderAPI/Core/Manager/TextureManager.h"
 #include "RenderAPI/Device.h"
-#include "System/Log.h"
-
-struct BindingFinder
-{
-    void Init(const char* materialName, const VulkanPipelineStateVariantData* variantData, const ShaderType shaderType)
-    {
-        m_materialName = materialName;
-
-        const VulkanShaderCode* code = static_cast<const VulkanShaderCode*>(variantData->m_code[shaderType].get());
-        code->GatherBindings(m_bindings);
-
-        for (const SpvReflectDescriptorBinding* binding : m_bindings)
-            if (binding->set == Vulkan::DescriptorSet_Material)
-                Log("- %s %d %s %s\n", shaderType == ShaderType_Vert ? "VP" : "FP", binding->binding, binding->type_description->type_name, binding->name);
-    }
-
-    uint32_t Find(const SpvReflectDescriptorType descriptorType, const char* name)
-    {
-        for (const SpvReflectDescriptorBinding* bind : m_bindings)
-        {
-            const char* bindingName = (bind->descriptor_type == SPV_REFLECT_DESCRIPTOR_TYPE_SAMPLED_IMAGE) ? bind->name : bind->type_description->type_name;
-
-            if (bind->set == Vulkan::DescriptorSet_Material &&
-                bind->descriptor_type == descriptorType &&
-                !strcmp(bindingName, name))
-            {
-                return bind->binding;
-            }
-        }
-        
-        assertm(false, "material %s failed to find binding %s, see m_bindings[] above", m_materialName, name);
-        return -1;
-    }
-
-private:
-    const char* m_materialName;
-    std::vector<SpvReflectDescriptorBinding*> m_bindings;
-};
 
 VulkanMaterial::VulkanMaterial(VulkanPipelineState* pipeline, const MaterialSetup& materialSetup/*, const MaterialSlots& materialSlots*/)
     : Material(materialSetup/*, materialSlots*/)
@@ -61,11 +25,13 @@ VulkanMaterial::VulkanMaterial(VulkanPipelineState* pipeline, const MaterialSetu
     if (!strcmp(materialSetup.m_name.c_str(), "bob.md5mesh-material#0"))
         numSwapIndex = numSwapIndex;
 
+    // reflect bindings once
     const VulkanPipelineStateVariantData* variantData = pipeline->GetDefault();
-    BindingFinder shaderBindings[num_ShaderType];
+    VulkanBindFinder shaderBindings[num_ShaderType];
     for (size_t shaderType = 0; shaderType < num_ShaderType; ++shaderType)
         shaderBindings[shaderType].Init(materialSetup.m_name.c_str(), variantData, (ShaderType)shaderType);
 
+    // create descriptor sets for swap chain
     m_descriptorSet.Init(vkLogicalDevice, gVulkan.m_descriptorSetLayout[Vulkan::DescriptorSet_Material].Get(), gVulkan.m_descriptorPool[Vulkan::DescriptorSet_Material].Get(), Vulkan::DescriptorSet_Material, numSwapIndex);
 
     for(VkDescriptorSet vkDescriptorSet : m_descriptorSet.m_descriptorSets)
@@ -75,24 +41,19 @@ VulkanMaterial::VulkanMaterial(VulkanPipelineState* pipeline, const MaterialSetu
         gVulkan.SetObjectName(VK_DEBUG_REPORT_OBJECT_TYPE_DESCRIPTOR_SET_EXT, (uint64_t)vkDescriptorSet, name);
     }
 
-    //
+    // uniform buffers
     m_uniformSlots.m_slots.resize(materialSetup.m_constantBufferSetup.size());
-
     for (int i = 0; i < materialSetup.m_constantBufferSetup.size(); ++i)
     {
         const ConstantBufferSetup& cbSetup = materialSetup.m_constantBufferSetup[i];
-        UniformBufferSlotArray::Slot& ubSlot = m_uniformSlots.m_slots[i];
+        BufferSlotArray::Slot& ubSlot = m_uniformSlots.m_slots[i];
 
         char name[256];
         sprintf_s(name, "%s-ub-%d-%s", materialSetup.m_name.c_str(), i, cbSetup.m_shaderType == ShaderType_Vert ? "vcb" : "fcb");
 
-#if 0
-        ubSlot.m_id = cbSetup.m_bufferID + m_uniformSlots.GetOffsetForShaderType(cbSetup.m_shaderType);
-#else
         ubSlot.m_name = cbSetup.m_bufferName;
         ubSlot.m_id = shaderBindings[cbSetup.m_shaderType].Find(SPV_REFLECT_DESCRIPTOR_TYPE_UNIFORM_BUFFER, ubSlot.m_name);
         ubSlot.m_shaderType = cbSetup.m_shaderType;
-#endif
         ubSlot.m_buffer.Init(&gVulkan.m_logicalDevice, gVulkan.m_tempCommandBuffer, VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT, nullptr, cbSetup.m_num, name);
 
         // TODO: surely we can avoid this map and copy the data in?
@@ -101,24 +62,19 @@ VulkanMaterial::VulkanMaterial(VulkanPipelineState* pipeline, const MaterialSetu
         ubSlot.m_buffer.Unmap();
     }
 
-    //
+    // storage buffers
     m_storageSlots.m_slots.resize(materialSetup.m_storageBufferSetup.size());
-
     for (int i = 0; i < materialSetup.m_storageBufferSetup.size(); ++i)
     {
         const StorageBufferSetup& sbSetup = materialSetup.m_storageBufferSetup[i];
-        StorageBufferSlotArray::Slot& sbSlot = m_storageSlots.m_slots[i];
+        BufferSlotArray::Slot& sbSlot = m_storageSlots.m_slots[i];
 
         char name[256];
         sprintf_s(name, "%s-sb-%d-%s", materialSetup.m_name.c_str(), i, sbSetup.m_shaderType == ShaderType_Vert ? "vcb" : "fcb");
 
-#if 0
-        sbSlot.m_id = sbSetup.m_bufferID + m_storageSlots.GetOffsetForShaderType(sbSetup.m_shaderType);
-#else
         sbSlot.m_name = sbSetup.m_bufferName;
         sbSlot.m_id = shaderBindings[sbSetup.m_shaderType].Find(SPV_REFLECT_DESCRIPTOR_TYPE_STORAGE_BUFFER, sbSlot.m_name);
         sbSlot.m_shaderType = sbSetup.m_shaderType;
-#endif
         sbSlot.m_buffer.Init(&gVulkan.m_logicalDevice, gVulkan.m_tempCommandBuffer, VK_BUFFER_USAGE_STORAGE_BUFFER_BIT, nullptr, sbSetup.m_numStructs * sbSetup.m_structSize, name);
     }
 
@@ -156,6 +112,7 @@ VulkanMaterial::VulkanMaterial(VulkanPipelineState* pipeline, const MaterialSetu
         }
     }
 
+    // do all the descriptor writes *once* (associate binding ids with buffers)
     for (size_t swapIndex = 0; swapIndex < numSwapIndex; ++swapIndex)
     {
         // for DescriptorSet indices, see setup of m_materialDescriptorSetLayout in Device::InitDescriptorSetLayout()
@@ -166,12 +123,11 @@ VulkanMaterial::VulkanMaterial(VulkanPipelineState* pipeline, const MaterialSetu
             WriteTexture(slot, swapIndex, descriptorWrites);
 
         // constant buffers will be uploaded from UploadIfDirty()
-        // but we can do the descriptor writes *once* here
-        for (UniformBufferSlotArray::Slot& ubSlot : m_uniformSlots.m_slots)
+        for (BufferSlotArray::Slot& ubSlot : m_uniformSlots.m_slots)
             ubSlot.m_buffer.WriteUniformBufferDescriptor(descriptorWrites, (int)ubSlot.m_id, swapIndex);
 
-        //
-        for (StorageBufferSlotArray::Slot& sbSlot : m_storageSlots.m_slots)
+        // same for storage buffers
+        for (BufferSlotArray::Slot& sbSlot : m_storageSlots.m_slots)
             sbSlot.m_buffer.WriteStorageBufferDescriptor(descriptorWrites, (int)sbSlot.m_id, swapIndex);
 
         // write descriptors
@@ -192,36 +148,6 @@ VulkanMaterial::~VulkanMaterial()
     }
 
     m_descriptorSet.Done();
-}
-
-const size_t VulkanMaterial::GetUniformBufferHandle(const ShaderType shaderType, const char* name) const
-{
-    return m_uniformSlots.GetSlotHandle(shaderType, name);
-}
-
-void* VulkanMaterial::MapUniformBuffer(LogicalDevice* logicalDevice, const ShaderType shaderType, const size_t id)
-{
-    return m_uniformSlots.Map(logicalDevice, shaderType, id);
-}
-
-void VulkanMaterial::UnmapUniformBuffer(LogicalDevice* logicalDevice, const ShaderType shaderType, const size_t id)
-{
-    return m_uniformSlots.Unmap(logicalDevice, shaderType, id);
-}
-
-const size_t VulkanMaterial::GetStorageBufferHandle(const ShaderType shaderType, const char* name) const
-{
-    return m_storageSlots.GetSlotHandle(shaderType, name);
-}
-
-void* VulkanMaterial::MapStorageBuffer(LogicalDevice* logicalDevice, const ShaderType shaderType, const size_t id)
-{
-    return m_storageSlots.Map(logicalDevice, shaderType, id);
-}
-
-void VulkanMaterial::UnmapStorageBuffer(LogicalDevice* logicalDevice, const ShaderType shaderType, const size_t id)
-{
-    return m_storageSlots.Unmap(logicalDevice, shaderType, id);
 }
 
 void VulkanMaterial::Bind()

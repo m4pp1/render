@@ -20,13 +20,13 @@ public:
 
     const DescriptorSetChain& Get() const { return m_descriptorSet; }
 
-    const size_t GetUniformBufferHandle(const ShaderType shaderType, const char* name) const;
-    void* MapUniformBuffer(LogicalDevice* logicalDevice, const ShaderType shaderType, const size_t id);
-    void UnmapUniformBuffer(LogicalDevice* logicalDevice, const ShaderType shaderType, const size_t id);
+    const size_t GetUniformBufferHandle(const ShaderType shaderType, const char* name) const            { return m_uniformSlots.GetSlotHandle(shaderType, name);        }
+    void* MapUniformBuffer(LogicalDevice* logicalDevice, const ShaderType shaderType, const size_t id)  { return m_uniformSlots.Map(logicalDevice, shaderType, id);     }
+    void UnmapUniformBuffer(LogicalDevice* logicalDevice, const ShaderType shaderType, const size_t id) { return m_uniformSlots.Unmap(logicalDevice, shaderType, id);   }
 
-    const size_t GetStorageBufferHandle(const ShaderType shaderType, const char* name) const;
-    void* MapStorageBuffer(LogicalDevice* logicalDevice, const ShaderType shaderType, const size_t id);
-    void UnmapStorageBuffer(LogicalDevice* logicalDevice, const ShaderType shaderType, const size_t id);
+    const size_t GetStorageBufferHandle(const ShaderType shaderType, const char* name) const            { return m_storageSlots.GetSlotHandle(shaderType, name);        }
+    void* MapStorageBuffer(LogicalDevice* logicalDevice, const ShaderType shaderType, const size_t id)  { return m_storageSlots.Map(logicalDevice, shaderType, id);     }
+    void UnmapStorageBuffer(LogicalDevice* logicalDevice, const ShaderType shaderType, const size_t id) { return m_storageSlots.Unmap(logicalDevice, shaderType, id);   }
 
     void Bind();
 
@@ -46,7 +46,6 @@ private:
     DescriptorSetChain m_descriptorSet;
 
     //
-    template<uint32_t VertOffset, uint32_t FragOffset>
     struct BufferSlotArray
     {
         ~BufferSlotArray()
@@ -64,20 +63,6 @@ private:
             ShaderType                          m_shaderType;
             VulkanOptionalUpdatePerFrameBuffer  m_buffer;
         };
-
-        static const int GetOffsetForShaderType(ShaderType shaderType)
-        {
-            switch (shaderType)
-            {
-            case ShaderType_Vert:
-                return VertOffset;
-            case ShaderType_Frag:
-                return FragOffset;
-            default:
-                assert(false);
-            }
-            return 0;
-        }
 
         void* Map(LogicalDevice* logicalDevice, const ShaderType shaderType, const size_t id)
         {
@@ -108,8 +93,6 @@ private:
 
         Slot* GetSlot(ShaderType shaderType, size_t index)
         {
-            index += GetOffsetForShaderType(shaderType);
-
             for (Slot& slot : m_slots)
                 if (slot.m_id == index)
                     return &slot;
@@ -138,10 +121,7 @@ private:
         std::vector<Slot> m_slots;
     };
 
-    typedef BufferSlotArray</*Vulkan::MaterialDescriptorSetBinding_FirstVertMaterialUniformBuffer, Vulkan::MaterialDescriptorSetBinding_FirstFragMaterialUniformBuffer*/0,0> UniformBufferSlotArray;
-    typedef BufferSlotArray</*Vulkan::MaterialDescriptorSetBinding_FirstVertMaterialStorageBuffer, Vulkan::MaterialDescriptorSetBinding_FirstFragMaterialStorageBuffer*/0,0> StorageBufferSlotArray;
-
-    UniformBufferSlotArray m_uniformSlots;
-    StorageBufferSlotArray m_storageSlots;
+    BufferSlotArray m_uniformSlots;
+    BufferSlotArray m_storageSlots;
 };
 
