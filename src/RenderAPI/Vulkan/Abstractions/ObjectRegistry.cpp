@@ -136,28 +136,4 @@ namespace ObjectRegistry
 
         assert(false);
     }
-
-    void ReportLeaks()
-    {
-        for (TAllocatedObjectsMap::const_iterator iter = m_allocatedObjects.begin(); iter != m_allocatedObjects.end(); ++iter)
-        {
-            const AllocatedObjectKey& key = iter->first;
-            const AllocatedObjectValue& value = iter->second;
-
-            if (key.m_objectType == VK_OBJECT_TYPE_PHYSICAL_DEVICE)
-                continue; // we don't have control over these anyway
-
-            Log("Leaked %s %p\n", VkObjectTypeToName(key.m_objectType), key.m_objectHandle);
-            DumpCallstack(value);
-        }
-
-        assert(m_allocatedObjects.size() == 0);
-    }
-
-    // only intended to be called *after* VkInstance has been destroyed
-    // at that point we will still be holding a few objects we'll never get cleanup notifications for
-    void Reset()
-    {
-        m_allocatedObjects.clear();
-    }
 }

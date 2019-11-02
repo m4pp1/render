@@ -109,10 +109,17 @@ void Vulkan::Done()
     DeferredDestroy::Done();
 
     m_logicalDevice.Done();
+
     m_windowSurface.Done();
 
-    // should be safe to do this now as vkInstance destroy should have caught leaks
-    ObjectRegistry::Reset();
+    // strictly at this point the only objects in the ObjectRegistry /should/ be
+    // - VK_OBJECT_TYPE_UNKNOWN: DebugUtilsMessengerEXT
+    // - VK_OBJECT_TYPE_PHYSICAL_DEVICE: which is created on demand
+    // in reality we also have
+    // - all the swap chain images: the returned VK_OBJECT_TYPE_IMAGE handle
+    //   doesn't match either of the ints we got in their create message
+    // we can't clear it's array though, or we'll fail when Instance is destroyed
+    // (it's a member of the global gVulkan)
 }
 
 void Vulkan::RecreateSwapChain()

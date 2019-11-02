@@ -273,7 +273,8 @@ recent general
 - surely it's weird that dx11 Device::InternalMap() can't use D3D11_MAP_WRITE_DISCARD?!
 
 tiled lighting
-- VULKAN_CPU_WRITE_TEST isn't a good name any more
+- split tiled and non-tiled lighting into separate files
+x VULKAN_CPU_WRITE_TEST isn't a good name any more
 - probably the TILED_LIGHTING stuff should move to lighting.hlsl
 - VulkanTexture::CreateRenderTarget() TODO "probably this should move to Vulkan class"
 - remove UpdateUniformBuffers() in Pass::Render() without breaking things
@@ -311,5 +312,4 @@ bugs
 - cube/normal is just grey (no lights?)
 - cube/normal -> cube/spec memory corrption
 - cube/spec is pretty overbright
-- bob has shutdown issues still
 - moving karen off-screen with cursors crashes

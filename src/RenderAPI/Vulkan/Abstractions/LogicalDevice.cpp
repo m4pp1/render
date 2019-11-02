@@ -3,6 +3,7 @@
 #include "WindowSurface.h"
 #include "Instance.h"
 #include "PhysicalDevice.h"
+#include "ObjectRegistry.h"
 
 //
 // QueueFamilies
@@ -71,6 +72,7 @@ void LogicalDevice::Done()
 {
     // really we should destroy the queue before the device, fortunately queue doesn't require destruction
     vkDestroyDevice(m_vkDevice, nullptr);
+    ObjectRegistry::Destroyed(VK_OBJECT_TYPE_DEVICE, (uint64_t)m_vkDevice);  // this hook seems to be missing
 }
 
 VkDevice LogicalDevice::CreateLogicalDevice(VkPhysicalDevice vkPhysicalDevice, WindowSurface* windowSurface, const bool enableValidationLayers)
