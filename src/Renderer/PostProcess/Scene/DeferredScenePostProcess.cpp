@@ -21,7 +21,7 @@
 #ifdef VULKAN
     #define VULKAN_USE_SINGLE_LIGHT_PUSH_CONSTANTS
 #endif
-#define VULKAN_CPU_WRITE_TEST
+#define VULKAN_CPU_WRITE_TEST // enable tiled lighting (tiles are generated on cpu)
 
 // use scissor rects, mostly helps when OptimiseLightStencilMesh disabled
 // output looks weird in renderdoc, but if we hack the fragment shader we can see the scissor is working
@@ -198,10 +198,15 @@ void DeferredScenePostProcess::GatherPassSetups(const TemplateData& templateData
         sprintf_s(passName, "%s-applyLightCustom", GetName());
 
         PassSetup passSetup(templateData, passName);
-        passSetup.AddFragColourPassInput(m_diffuseName.c_str());
-        passSetup.AddFragColourPassInput(m_specularName.c_str());
-        passSetup.AddFragColourPassInput(m_normalName.c_str());
-        passSetup.AddFragDepthPassInput(m_depthName);
+        passSetup.AddFragColourPassInput("g_diffuseTexture", m_diffuseName.c_str());
+        passSetup.AddFragColourPassInput("g_specularTexture", m_specularName.c_str());
+        passSetup.AddFragColourPassInput("g_normalTexture", m_normalName.c_str());
+        passSetup.AddFragDepthPassInput("g_depthTexture", m_depthName);
+
+        // >> we won't use the pipeline this creates, but since adding reflection support we a shader to get some binding indexes from
+        passSetup.SetVertShader("DeferredLightingVertex.hlsl");
+        passSetup.SetFragShader(ShaderData("DeferredLightingPixel.hlsl", nullptr, "LIGHTING,DIFFUSE_LIGHTING,SPECULAR_LIGHTING,AMBIENT_LIGHTING"));
+        // <<
 
         passSetup.AddColourOutput(m_outputName.c_str(), BlendMode_Add); // note: despite setting add here, we'll still need add on any shaders we use in this pass
         passSetup.AddDepthOutput(m_depthName); // note: depth bound as input and output
@@ -353,6 +358,7 @@ void DeferredScenePostProcess::Render(Device* device, const RenderData& renderDa
         break;
 
     case Callback_Lighting:
+        // note: not used for tiled lighting
         CopyDeferredLightsAndSort();
         RenderDeferredLights(device, renderData.m_input);
         break;
