@@ -2,7 +2,6 @@
 #include "stdafx.h"
 #include "VulkanCommon.h"
 #include <vulkan_win32.h>
-#include "Callstack.h"
 
 class Instance
 {
@@ -39,39 +38,6 @@ private:
         void* pUserData);
 
 private:
-    CallstackResolve m_callstackResolve;
-
-    struct AllocatedObjectKey
-    {
-        AllocatedObjectKey(const VkDebugUtilsObjectNameInfoEXT* obj)
-        {
-            objectType = obj->objectType;
-            objectHandle = obj->objectHandle;
-        }
-
-        bool operator<(const AllocatedObjectKey& right) const
-        {
-            if (objectType < right.objectType)
-                return true;
-            else if (objectType > right.objectType)
-                return false;
-            else
-                return objectHandle < right.objectHandle;
-
-            return false;
-        }
-
-        VkObjectType    objectType;
-        uint64_t        objectHandle;
-    };
-
-    struct AllocatedObjectValue
-    {
-        ULONG           callstackHash;
-    };
-    typedef std::map<AllocatedObjectKey, AllocatedObjectValue> TAllocatedObjectsMap;
-    TAllocatedObjectsMap m_allocatedObjects;
-
     VkInstance m_vkInstance;
     bool m_validationLayersEnabled;
 

@@ -1,5 +1,6 @@
 #include "stdafx.h"
 #include "Instance.h"
+#include "ObjectRegistry.h"
 #include "System/Log.h"
 
 #ifdef NDEBUG
@@ -142,7 +143,6 @@ void Instance::DoneDebugCallback()
     }
 }
 
-
 VKAPI_ATTR VkBool32 VKAPI_CALL Instance::DebugCallback(
     VkDebugUtilsMessageSeverityFlagBitsEXT messageSeverity,
     VkDebugUtilsMessageTypeFlagsEXT messageType,
@@ -181,61 +181,38 @@ VKAPI_ATTR VkBool32 VKAPI_CALL Instance::DebugCallback(
         strcpy_s(lastMessage, text);
 #endif
 
+        // OBJ ERROR is fine, but create/destroy notifies have been removed in the latest validation layers
+        // really the only way to manage this is to wrapper all create/destroy calls. than can wait :P
+        //Log("INFO: %s\n", text);
+
         char objType[1024];
-        int globalId, objId;
-        if (sscanf_s(text, "OBJ[0x%x] : CREATE %s object 0x%x", &globalId, objType, (unsigned int)sizeof(objType), &objId) == 3)
+        uint64_t globalId, objId;
+        if (sscanf_s(text, "OBJ[0x%llx] : CREATE %s object 0x%llx", &globalId, objType, (unsigned int)sizeof(objType), &objId) == 3)
         {
             // create
-            ULONG callstackHash = m_callstackResolve.RegisterCurrentCallstack(4);
-
             const VkDebugUtilsObjectNameInfoEXT* obj = pCallbackData->pObjects;
             for (uint32_t i = 0; i < pCallbackData->objectCount; ++i, ++obj)
             {
-                AllocatedObjectKey key(obj);
-
-                AllocatedObjectValue value;
-                value.callstackHash = callstackHash;
-
-                assert(m_allocatedObjects.find(key) == m_allocatedObjects.end());
-                m_allocatedObjects[key] = value;
+                ObjectRegistry::Created(obj->objectType, obj->objectHandle);
             }
         }
-        else if (sscanf_s(text, "OBJ_STAT Destroy %s obj 0x%x", objType, (unsigned int)sizeof(objType), &objId) == 2)
+        else if (sscanf_s(text, "OBJ_STAT Destroy %s obj 0x%llx", objType, (unsigned int)sizeof(objType), &objId) == 2)
         {
             // destroy
             const VkDebugUtilsObjectNameInfoEXT* obj = pCallbackData->pObjects;
             for (uint32_t i = 0; i < pCallbackData->objectCount; ++i, ++obj)
             {
-                AllocatedObjectKey key(obj);
-
-                TAllocatedObjectsMap::const_iterator iter = m_allocatedObjects.find(key);
-                assert(iter != m_allocatedObjects.end());
-
-                m_allocatedObjects.erase(iter);
+                ObjectRegistry::Destroyed(obj->objectType, obj->objectHandle);
             }
         }
-        else if (sscanf_s(text, "OBJ ERROR : For device 0x%x, DeviceMemory object 0x%x has not been destroyed.", &globalId, &objId) == 2)
+        // TODO: surely DeviceMemory shouldn't be hardcoded >_<
+        else if (sscanf_s(text, "OBJ ERROR : For device 0x%llx, %s object 0x%llx has not been destroyed.", &globalId, objType, (unsigned int)sizeof(objType), &objId) == 3)
         {
             // leak (should probably add object name logging too)
             const VkDebugUtilsObjectNameInfoEXT* obj = pCallbackData->pObjects;
             for (uint32_t i = 0; i < pCallbackData->objectCount; ++i, ++obj)
             {
-                AllocatedObjectKey key(obj);
-
-                TAllocatedObjectsMap::const_iterator iter = m_allocatedObjects.find(key);
-                assert(iter != m_allocatedObjects.end());
-
-                OutputDebugStringA("LEAK! see previous line for resource, see below for callstack\n");
-                const CallstackResolve::TResolvedCallstack* callstack = m_callstackResolve.Get(iter->second.callstackHash);
-                assert(callstack);
-                for (CallstackResolve::TResolvedCallstack::const_iterator iter = callstack->begin(); iter != callstack->end(); ++iter)
-                {
-                    OutputDebugStringA("  ");
-                    OutputDebugStringA(iter->c_str());
-                    OutputDebugStringA("\n");
-                }
-
-                assert(false);
+                ObjectRegistry::Leaked(obj->objectType, obj->objectHandle);
             }
         }
     }

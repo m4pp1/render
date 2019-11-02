@@ -708,6 +708,9 @@
     <ClCompile Include="src\RenderAPI\Vulkan\Util\VulkanOptionalUpdatePerFrameBuffer.cpp">
       <Filter>src\RenderAPI\Vulkan\Util</Filter>
     </ClCompile>
+    <ClCompile Include="src\RenderAPI\Vulkan\Abstractions\ObjectRegistry.cpp">
+      <Filter>src\RenderAPI\Vulkan\Abstractions</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="src\contrib\assimp\include\ai_assert.h">
@@ -1444,6 +1447,9 @@
     </ClInclude>
     <ClInclude Include="src\RenderAPI\Vulkan\Util\VulkanBindFinder.h">
       <Filter>src\RenderAPI\Vulkan\Util</Filter>
+    </ClInclude>
+    <ClInclude Include="src\RenderAPI\Vulkan\Abstractions\ObjectRegistry.h">
+      <Filter>src\RenderAPI\Vulkan\Abstractions</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>

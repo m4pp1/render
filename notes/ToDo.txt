@@ -300,3 +300,12 @@ tiled lighting
 - PostProces::ShaderData should ultimately have m_uniformData and m_storageData for each shaderType
 - have material build it's own DSL and DP (does this let us move move out?)
 - have a better mapping mechanism, things like dynamic arrays
+
+bugs
+- duck has no (non-deferred?) lights
+- switching scenes: default (animated guy) -> duck -> teapot
+  x improve "key already exists" assert
+  x clear allocatedObjects after shutdown has happend
+- ladybug doesn't delete all its textures: 
+  m_name  "SwissCastle.jpg" std::basic_string<char,std::char_traits<char>,std::allocator<char> >
+  m_name  "wings.jpg" std::basic_string<char,std::char_traits<char>,std::allocator<char> >

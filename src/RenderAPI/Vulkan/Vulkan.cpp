@@ -23,6 +23,7 @@
 #include "RenderAPI/Vulkan/Abstractions/CommandPool.h"
 #include "RenderAPI/Vulkan/Abstractions/CommandBuffer.h"
 #include "RenderAPI/Vulkan/Abstractions/Image.h"
+#include "RenderAPI/Vulkan/Abstractions/ObjectRegistry.h"
 #include "RenderAPI/Vulkan/Derived/VulkanRenderPass.h"
 #include "RenderAPI/Vulkan/Derived/VulkanPipeline.h"
 #include "RenderAPI/Vulkan/Derived/VulkanMaterial.h"
@@ -109,6 +110,9 @@ void Vulkan::Done()
 
     m_logicalDevice.Done();
     m_windowSurface.Done();
+
+    // should be safe to do this now as vkInstance destroy should have caught leaks
+    ObjectRegistry::Reset();
 }
 
 void Vulkan::RecreateSwapChain()
