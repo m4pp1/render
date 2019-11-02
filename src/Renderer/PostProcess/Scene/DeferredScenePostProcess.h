@@ -36,7 +36,7 @@ private:
         Callback_FillTiles,
         Callback_SkyBox,
         Callback_Opaque,
-        Callback_Lighting,
+        Callback_StencilLighting,
         Callback_Transparent,
     };
 

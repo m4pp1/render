@@ -214,7 +214,7 @@ void DeferredScenePostProcess::GatherPassSetups(const TemplateData& templateData
         passSetup.AddColourOutput(m_outputName.c_str(), BlendMode_Add); // note: despite setting add here, we'll still need add on any shaders we use in this pass
         passSetup.AddDepthOutput(m_depthName); // note: depth bound as input and output
 
-        passSetup.SetRenderCallback(Callback_Lighting);
+        passSetup.SetRenderCallback(Callback_StencilLighting);
         passSetups.push_back(passSetup);
     }
 #endif
@@ -360,7 +360,7 @@ void DeferredScenePostProcess::Render(Device* device, const RenderData& renderDa
         device->PopPipelineStateVariant();
         break;
 
-    case Callback_Lighting:
+    case Callback_StencilLighting:
         // note: not used for tiled lighting
         CopyDeferredLightsAndSort();
         RenderDeferredLights(device, renderData.m_input);
