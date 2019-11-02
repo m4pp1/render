@@ -26,6 +26,8 @@
 // disabled: use legacy mesh with 2 stencil passes per light deferred lighting
 #define ENABLE_TILED_LIGHTING
 
+#ifdef ENABLE_TILED_LIGHTING
+#else
 // use scissor rects, mostly helps when OptimiseLightStencilMesh disabled
 // output looks weird in renderdoc, but if we hack the fragment shader we can see the scissor is working
 const bool OptimiseLightScissor = true;
@@ -51,6 +53,7 @@ const DirectX::XMFLOAT3 s_quadVertexBuffer[4] =
     DirectX::XMFLOAT3(1, -1, 0),
     DirectX::XMFLOAT3(1,  1, 0),
 };
+#endif
 
 DeferredScenePostProcess::DeferredScenePostProcess(const char* sceneName, DeviceRenderTargetFormat format, int downscale, const char* depthName, const bool hasSkyBox)
     : ScenePostProcess(sceneName, format, downscale, depthName, hasSkyBox, SceneFlags_IsDeferredPass)
@@ -234,6 +237,8 @@ void DeferredScenePostProcess::GatherPassSetups(const TemplateData& templateData
 
 void DeferredScenePostProcess::Attach(Device* device)
 {
+#ifdef ENABLE_TILED_LIGHTING
+#else
     // shaders
     std::shared_ptr<ShaderCode> vertShaderCode[num_PipeID];
     std::shared_ptr<ShaderCode> fragShaderCode[num_PipeID];
@@ -322,16 +327,20 @@ void DeferredScenePostProcess::Attach(Device* device)
             m_pipe[i][1] = nullptr;
         }
     }
+#endif
 }
 
 void DeferredScenePostProcess::Detach()
 {
+#ifdef ENABLE_TILED_LIGHTING
+#else
     for (int pipe = 0; pipe < num_PipeID; ++pipe)
         for (int pass = 0; pass < MaxLightPass; ++pass)
             delete m_pipe[pipe][pass];
 
     for (size_t i = 0; i < num_VBID; ++i)
         delete m_VB[i].m_vertexBuffer;
+#endif
 }
 
 void DeferredScenePostProcess::Render(Device* device, const RenderData& renderData)
@@ -361,9 +370,11 @@ void DeferredScenePostProcess::Render(Device* device, const RenderData& renderDa
         break;
 
     case Callback_StencilLighting:
-        // note: not used for tiled lighting
+        #ifdef ENABLE_TILED_LIGHTING
+        #else
         CopyDeferredLightsAndSort();
         RenderDeferredLights(device, renderData.m_input);
+        #endif
         break;
 
     case Callback_Transparent:
@@ -622,6 +633,8 @@ void DeferredScenePostProcess::CopyDeferredLightsAndSort()
 
 void DeferredScenePostProcess::RenderDeferredLights(Device* device, Material* material)
 {
+#ifdef ENABLE_TILED_LIGHTING
+#else
     VBID lastvbid = num_VBID;
     int numSwaps = 0;
     bool hasSetPipeline = false;
@@ -691,4 +704,5 @@ void DeferredScenePostProcess::RenderDeferredLights(Device* device, Material* ma
     }
 
     assertm(numSwaps < num_sortID, "sorting failed to minimise number of VBID swaps");
+#endif
 }
