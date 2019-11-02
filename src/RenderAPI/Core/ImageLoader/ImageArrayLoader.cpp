@@ -1,5 +1,6 @@
 #include "stdafx.h"
 #include "RenderAPI/Core/ImageLoader/ImageArrayLoader.h"
+#include "System/FileSystem.h"
 
 ImageArrayLoader::ImageArrayLoader(const std::vector<std::string>& filenames)
 {
@@ -13,7 +14,8 @@ ImageArrayLoader::ImageArrayLoader(const std::vector<std::string>& filenames)
 
         ImageLoader::LoadResult fileResult;
         bool ok = ImageLoader::Load(filename, 4, fileResult);
-        assert(ok);
+
+        assertm(ok, "failed to load [%s], cwd [%s]", filename, FileSystem::GetCWD().c_str());
 
         if (first)
             imageResult = fileResult;

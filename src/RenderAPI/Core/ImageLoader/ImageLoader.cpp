@@ -106,6 +106,9 @@ namespace ImageLoader
             result.numMips,
             rowPitchMul);
 
+        if (result.bytes == nullptr)
+            return false; // fail early
+
         result.width = x;
         result.height = y;
         result.numChannels = numChannels;
@@ -133,7 +136,7 @@ namespace ImageLoader
             if (mipHeight > 1) mipHeight /= 2;
         }
 
-        return (result.bytes != nullptr);
+        return true;
     }
 
     void Free(unsigned char* bytes)
