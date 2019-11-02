@@ -36,7 +36,13 @@ void PopulateTextureSetup(MaterialTextureSetup& textureSetup, aiMaterial* materi
     assert(mapping == aiTextureMapping_UV);
 
     // most samples i have seem to try to load from full paths, generally the textures are in the same dir
+    // also linux-ise the path for ease of '/' hunting
     const char* filename = path.C_Str();
+
+    for(char* c = const_cast<char*>(filename); *c; c++)
+        if (*c == '\\')
+            *c = '/';
+
     const char* lastSlash = strrchr(filename, '/');
     if (lastSlash)
         filename = lastSlash + 1;
@@ -182,7 +188,10 @@ void AssImpLoadMaterial(aiMaterial* data, const std::string& name, const Resourc
                             firstPath.replace(index, 13, "NormalMap.dds");
                     }
                     #endif
-                    
+
+                    if (AssImpLoaderHack_Get() == KabelendeDubiousReflection && texType == aiTextureType_REFLECTION)
+                        continue;
+
 					//LEGACY:material->SetMaterialSlotData(materialSlotID, textureSetup);
                     materialSetup.SetTexture(ShaderType_Frag, textureSetup);
 				}

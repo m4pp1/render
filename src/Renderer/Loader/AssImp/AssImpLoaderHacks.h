@@ -12,6 +12,7 @@ enum AssImpLoaderHacks
     LaraCroftNormalsMarkedAsHeightMaps,
     OlgaZeroSpecular,
     WitcherAsset,
+    KabelendeDubiousReflection,
 
     num_AssImpLoaderHacks
 };

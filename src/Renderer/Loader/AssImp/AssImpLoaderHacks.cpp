@@ -41,6 +41,10 @@ void AssImpLoaderHack_Set(const char* sceneFilename)
     {
         g_assImpLoaderHack = OlgaZeroSpecular;
     }
+    else if (!strcmp(sceneFilename, "Cableender.fbx"))
+    {
+        g_assImpLoaderHack = KabelendeDubiousReflection;
+    }
     else
     {
         std::string path = FileSystem::GetCWD();
