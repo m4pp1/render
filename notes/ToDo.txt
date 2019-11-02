@@ -313,3 +313,10 @@ bugs
 - cube/normal -> cube/spec memory corrption
 - cube/spec is pretty overbright
 - moving karen off-screen with cursors crashes
+- alex crashes with invalid GenericMaterialSlotID
+  then
+    Expression: foundBinding - material:Material #10 FRAG set:1 binding:22 name:(null)/g_specularTexture type:2 did not have descriptor write
+  so i guess something defined SPECULAR_TEXTURE but didn't set the define for some reason
+- triss1 has no all detail maps (and arms?)  
+  triss body_01 reads into null-filled materials array
+  (see w2mesh above)

@@ -190,7 +190,7 @@ void AssImpLoadMaterial(aiMaterial* data, const std::string& name, const Resourc
                     #endif
 
                     if (AssImpLoaderHack_Get() == KabelendeDubiousReflection && texType == aiTextureType_REFLECTION)
-                        continue;
+                        continue; // not a cubemap. maybe is aiTextureType_SHININESS or simimlar?
 
 					//LEGACY:material->SetMaterialSlotData(materialSlotID, textureSetup);
                     materialSetup.SetTexture(ShaderType_Frag, textureSetup);
@@ -202,9 +202,13 @@ void AssImpLoadMaterial(aiMaterial* data, const std::string& name, const Resourc
                 for (unsigned int t = 0; t < data->GetTextureCount(texType); ++t)
                 {
                     GenericMaterialSlotID materialSlotID = Convert(texType, t);
-                    GenericMaterialTextureSetup textureSetup(materialSlotID);
-                    PopulateTextureSetup(textureSetup, data, texType, t);
-                    Log("- %s\n", textureSetup.m_filenames[0].c_str());
+
+                    if (materialSlotID != num_GenericMaterialSlotID)
+                    {
+                        GenericMaterialTextureSetup textureSetup(materialSlotID);
+                        PopulateTextureSetup(textureSetup, data, texType, t);
+                        Log("- %s\n", textureSetup.m_filenames[0].c_str());
+                    }
                 }
             }
         }
