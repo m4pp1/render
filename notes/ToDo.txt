@@ -384,4 +384,13 @@ doubt this matters
 
 
 - bob has shutdown issues still
-- tiled lighting doesn't support global lights
+x tiled lighting doesn't support global lights
+  - when tiled lighting is disabled, we can comment out RenderDeferredLights() and we still get global lighting
+  - i guess this should be doing it
+          sprintf_s(passName, "%s-applyLightGlobal", GetName());
+  - note that it does
+        passSetup.AddColourOutput(m_outputName.c_str(), BlendMode_Add); // note: despite setting add here, we'll still need add on any shaders we use in this pass
+  - ok, the tiled lighting is actually in that pass
+    presumably when TILED_LIGHTING gets defined in the shader, that's preventing it from doing the global lighting too
+
+- moving karen off-screen with cursors crashes

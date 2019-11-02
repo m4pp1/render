@@ -83,9 +83,10 @@ PSOutput main(PSInput Input)
 
     float3 vPositionView = Input.vViewRay * linearDepth;
 
-#if !defined(TILED_LIGHTING)
-
-    //
+#if 1
+    // setup for normal deferred lighting. this uses the lights supplied through defines
+    // if you just want tiled lighting, without ANY global lights, you could strip this out
+    
     DeviceMultiLightData lightData;
     #ifdef VULKAN_USE_SINGLE_LIGHT_PUSH_CONSTANTS
     lightData.g_vAmbient = float3(0, 0, 0);
@@ -107,58 +108,63 @@ PSOutput main(PSInput Input)
     float lum = 0.1f;
     colour = float3(lum, lum, lum);
     #endif
-
 #else
-
-    // setup from ApplyLighting()
-    PixelData pix;
-    pix.vPositionView = vPositionView;
-    pix.vNormalView = normal;
-    pix.vDiffuseColour = GammaToLinear(diffuse.rgb);
-    pix.vSpecularColour = specular.rgb;
-    pix.fSpecularPower = specular.a;
-
-    float3 colour = pix.vDiffuseColour * g_lighting.g_vAmbient;
-
-    // read light index,count from tile data
-    int tileW;
-    int tileH;
-    int tileD;
-    g_tileTexture.GetDimensions(tileW, tileH, tileD);
-
-    int u = Input.vUV.x * tileW;
-    int v = Input.vUV.y * tileH;
-#if 0
-    uint zTile = uint(max(log2(linearDepth) * m_zScale + m_zBias, 0.0));
-#else
-    float z = (linearDepth - m_zNear) / (m_zFar - m_zNear);
-    uint zTile = z * tileD;
+    float3 colour = float3(0, 0, 0);
 #endif
 
-    uint2 data = g_tileTexture.Load(int4(u, v, zTile, 0));
-
-    uint lightIndexOffset = data.r;
-    uint lightIndexCount  = data.g;
-
-    // iterate over lights, using index data and accumulating into colour
-    for (uint i = 0; i < lightIndexCount; ++i)
+#if defined(TILED_LIGHTING)
     {
-        uint array_index = lightIndexOffset + i;
-        uint light = m_index[array_index].x;
+        // setup from ApplyLighting()
+        PixelData pix;
+        pix.vPositionView = vPositionView;
+        pix.vNormalView = normal;
+        pix.vDiffuseColour = GammaToLinear(diffuse.rgb);
+        pix.vSpecularColour = specular.rgb;
+        pix.fSpecularPower = specular.a;
 
-        #if 1 // light properly
-        colour += ApplyPosLight(pix, m_light[light]);
-        #else // just make the tile visible
-        colour += float3(0.01f, 0.01f, 0.01f);
+        float3 tiledColour = pix.vDiffuseColour * g_lighting.g_vAmbient;
+
+        // read light index,count from tile data
+        int tileW;
+        int tileH;
+        int tileD;
+        g_tileTexture.GetDimensions(tileW, tileH, tileD);
+
+        int u = Input.vUV.x * tileW;
+        int v = Input.vUV.y * tileH;
+        #if 0
+        uint zTile = uint(max(log2(linearDepth) * m_zScale + m_zBias, 0.0));
+        #else
+        float z = (linearDepth - m_zNear) / (m_zFar - m_zNear);
+        uint zTile = z * tileD;
         #endif
+
+        uint2 data = g_tileTexture.Load(int4(u, v, zTile, 0));
+
+        uint lightIndexOffset = data.r;
+        uint lightIndexCount  = data.g;
+
+        // iterate over lights, using index data and accumulating into tiledColour
+        for (uint i = 0; i < lightIndexCount; ++i)
+        {
+            uint array_index = lightIndexOffset + i;
+            uint light = m_index[array_index].x;
+
+            #if 1 // light properly
+            tiledColour += ApplyPosLight(pix, m_light[light]);
+            #else // just make the tile visible
+            tiledColour += float3(0.01f, 0.01f, 0.01f);
+            #endif
+        }
+
+        // gamma convert (as per end of ApplyLighting())
+        tiledColour = LinearToGamma(tiledColour);
+
+        //tiledColour = float3(zTile, 0, 0);
+        //tiledColour = float3(data.x, data.y, 0);
+
+        colour += tiledColour;
     }
-
-    // gamma convert
-    colour = LinearToGamma(colour);
-
-    //colour = float3(zTile, 0, 0);
-    //colour = float3(data.x, data.y, 0);
-
 #endif
 
     // final 
