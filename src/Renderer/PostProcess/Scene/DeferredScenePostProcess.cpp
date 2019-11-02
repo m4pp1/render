@@ -21,7 +21,10 @@
 #ifdef VULKAN
     #define VULKAN_USE_SINGLE_LIGHT_PUSH_CONSTANTS
 #endif
-#define VULKAN_CPU_WRITE_TEST // enable tiled lighting (tiles are generated on cpu)
+
+// enabled:  use single pass tiled lighting
+// disabled: use legacy mesh with 2 stencil passes per light deferred lighting
+#define ENABLE_TILED_LIGHTING
 
 // use scissor rects, mostly helps when OptimiseLightStencilMesh disabled
 // output looks weird in renderdoc, but if we hack the fragment shader we can see the scissor is working
@@ -88,7 +91,7 @@ DeferredScenePostProcess::DeferredScenePostProcess(const char* sceneName, Device
 
     m_lightDataUB.Init("g_LightIndex", &m_lightData, sizeof(m_lightData));
 
-#ifdef VULKAN_CPU_WRITE_TEST
+#ifdef ENABLE_TILED_LIGHTING
     m_lightIndexSB.m_bufferName = "m_index";
     m_lightIndexSB.m_data = m_lightIndex;
     m_lightIndexSB.m_structSize = sizeof(int);
@@ -119,7 +122,7 @@ void DeferredScenePostProcess::GatherPassSetups(const TemplateData& templateData
 {
     char passName[256];
 
-    #ifdef VULKAN_CPU_WRITE_TEST
+    #ifdef ENABLE_TILED_LIGHTING
     {
         const unsigned int PixelsPerTile = 64;
 
@@ -164,7 +167,7 @@ void DeferredScenePostProcess::GatherPassSetups(const TemplateData& templateData
         passSetup.AddFragColourPassInput("g_diffuseTexture", m_diffuseName.c_str());
         passSetup.AddFragColourPassInput("g_specularTexture", m_specularName.c_str());
         passSetup.AddFragColourPassInput("g_normalTexture", m_normalName.c_str());
-        #ifdef VULKAN_CPU_WRITE_TEST
+        #ifdef ENABLE_TILED_LIGHTING
         passSetup.AddFragColourPassInput("g_tileTexture", m_tilesName.c_str());
         #endif
         passSetup.AddFragDepthPassInput("g_depthTexture", m_depthName); // TODO: see https://www.reddit.com/r/vulkan/comments/7k64qi/image_layout_for_readonly_depth_and_writable/
@@ -177,7 +180,7 @@ void DeferredScenePostProcess::GatherPassSetups(const TemplateData& templateData
         passSetup.AddColourOutput(posOutName);
 
         passSetup.SetVertShader("DeferredLightingVertex.hlsl");
-        #ifdef VULKAN_CPU_WRITE_TEST
+        #ifdef ENABLE_TILED_LIGHTING
         PostProcess::ShaderData shaderData("DeferredLightingPixel.hlsl", &m_lightDataUB, "LIGHTING,DIFFUSE_LIGHTING,SPECULAR_LIGHTING,AMBIENT_LIGHTING,TILED_LIGHTING");
         shaderData.m_storageData.push_back(&m_lightIndexSB);
         shaderData.m_storageData.push_back(&m_lightSB);
@@ -191,7 +194,7 @@ void DeferredScenePostProcess::GatherPassSetups(const TemplateData& templateData
     }
 
     // TODO: apply deferred light pass (likely we'll move the above to a helper and reuse lots). nb. needs to be additive, for example
-#ifdef VULKAN_CPU_WRITE_TEST
+#ifdef ENABLE_TILED_LIGHTING
     // TODO: we don't need this pass for tiled lighting, tbh this #if is a hack atm
 #else
     {
@@ -336,7 +339,7 @@ void DeferredScenePostProcess::Render(Device* device, const RenderData& renderDa
     switch (renderData.m_callbackID)
     {
     case Callback_FillTiles:
-        #ifdef VULKAN_CPU_WRITE_TEST
+        #ifdef ENABLE_TILED_LIGHTING
         CopyDeferredLightsAndSort();
         #endif
         FillTiles(device, renderData);
