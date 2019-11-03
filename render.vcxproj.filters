@@ -232,6 +232,9 @@
     <Filter Include="src\Renderer\DebugUtil\Options">
       <UniqueIdentifier>{2a19db4f-a6bb-4d47-8891-fe786f7389fb}</UniqueIdentifier>
     </Filter>
+    <Filter Include="src\Renderer\PostProcess\Scene\DeferredLighting">
+      <UniqueIdentifier>{9f9d6da4-eb0b-47ee-9bc9-283b80546b74}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <Text Include="src\contrib\assimp\readme.txt">
@@ -710,6 +713,12 @@
     </ClCompile>
     <ClCompile Include="src\RenderAPI\Vulkan\Abstractions\ObjectRegistry.cpp">
       <Filter>src\RenderAPI\Vulkan\Abstractions</Filter>
+    </ClCompile>
+    <ClCompile Include="src\Renderer\PostProcess\Scene\DeferredLighting\TiledLighting.cpp">
+      <Filter>src\Renderer\PostProcess\Scene\DeferredLighting</Filter>
+    </ClCompile>
+    <ClCompile Include="src\Renderer\PostProcess\Scene\DeferredLighting\StencilLighting.cpp">
+      <Filter>src\Renderer\PostProcess\Scene\DeferredLighting</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
@@ -1450,6 +1459,15 @@
     </ClInclude>
     <ClInclude Include="src\RenderAPI\Vulkan\Abstractions\ObjectRegistry.h">
       <Filter>src\RenderAPI\Vulkan\Abstractions</Filter>
+    </ClInclude>
+    <ClInclude Include="src\Renderer\PostProcess\Scene\DeferredLighting\TiledLighting.h">
+      <Filter>src\Renderer\PostProcess\Scene\DeferredLighting</Filter>
+    </ClInclude>
+    <ClInclude Include="src\Renderer\PostProcess\Scene\DeferredLighting\StencilLighting.h">
+      <Filter>src\Renderer\PostProcess\Scene\DeferredLighting</Filter>
+    </ClInclude>
+    <ClInclude Include="src\Renderer\PostProcess\Scene\DeferredLighting\CommonLighting.h">
+      <Filter>src\Renderer\PostProcess\Scene\DeferredLighting</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>

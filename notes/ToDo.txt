@@ -273,7 +273,9 @@ recent general
 - surely it's weird that dx11 Device::InternalMap() can't use D3D11_MAP_WRITE_DISCARD?!
 
 tiled lighting
-- split tiled and non-tiled lighting into separate files
+- bare minimum there are background colour issues between deferred lighting types (and non-deferred?)
+- TiledLighting looks to be dependant on DEFERRED_LIGHTING_DEBUG_POS_BUFFER being defined
+x split tiled and non-tiled lighting into separate files
 x VULKAN_CPU_WRITE_TEST isn't a good name any more
 - probably the TILED_LIGHTING stuff should move to lighting.hlsl
 - VulkanTexture::CreateRenderTarget() TODO "probably this should move to Vulkan class"
@@ -320,3 +322,5 @@ bugs
 - triss1 has no all detail maps (and arms?)  
   triss body_01 reads into null-filled materials array
   (see w2mesh above)
+
+- error closing in renderdoc

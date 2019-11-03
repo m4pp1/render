@@ -1,3 +1,7 @@
+// Forward lighting renders each object from every light
+// this implementation only supports the handful of 'global lights'
+// as we render each object, we light it by the supplied lights
+
 #pragma once
 #include "stdafx.h"
 #include "Renderer/PostProcess/Scene/BaseScenePostProcess.h"
