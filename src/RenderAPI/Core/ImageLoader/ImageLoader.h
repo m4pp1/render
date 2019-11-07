@@ -25,7 +25,7 @@ namespace ImageLoader
         Format          format;
         uint32_t        width;
         uint32_t        height;
-        uint32_t        bytesPerPixel;
+        uint32_t        bitsPerPixel;
         uint32_t        numChannels;
         uint32_t        maxMips; // maximum number of mipmaps if we generate down to 1x1
         uint32_t        numMips;
@@ -43,7 +43,7 @@ namespace ImageLoader
                 format == other.format &&
                 width == other.width &&
                 height == other.height &&
-                bytesPerPixel == other.bytesPerPixel &&
+                bitsPerPixel == other.bitsPerPixel &&
                 numChannels == other.numChannels &&
                 numMips == other.numMips &&
                 firstMipSize == other.firstMipSize &&

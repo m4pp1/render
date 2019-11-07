@@ -112,7 +112,7 @@ namespace ImageLoader
         result.width = x;
         result.height = y;
         result.numChannels = numChannels;
-        result.bytesPerPixel = (uint32_t)(result.firstMipSize / (result.width * result.height)); // think this will fail on BC1 as we're 0.5 bytes/pixel
+        result.bitsPerPixel = (uint32_t)((8 * result.firstMipSize) / (result.width * result.height));
         result.maxMips = static_cast<uint32_t>(std::floor(std::log2(std::max(result.width, result.height)))) + 1;
 
         assert(result.numMips <= ARRAY_SIZE(result.mipData));
@@ -126,10 +126,10 @@ namespace ImageLoader
             mipData.width  = mipWidth;
             mipData.height = mipHeight;
             mipData.offset = bufferOffset;
-            mipData.rowPitch = mipWidth * result.bytesPerPixel * rowPitchMul;
+            mipData.rowPitch = (mipWidth * result.bitsPerPixel * rowPitchMul) / 8;
             mipData.size = mipData.rowPitch * mipHeight;
 
-            bufferOffset += mipWidth * mipHeight * result.bytesPerPixel;
+            bufferOffset += (mipWidth * mipHeight * result.bitsPerPixel) / 8;
 
             // indepdendently reduce dimensions
             if (mipWidth > 1) mipWidth /= 2;
