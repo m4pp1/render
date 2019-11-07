@@ -245,7 +245,7 @@ void ProcessChunks(const LoadContext& ctx, std::vector<MeshInfo>& meshInfoArray)
 }
 
 // bool CW3ENTMeshFileLoader::W3_ReadBuffer(io::IReadFile* file, SBufferInfos bufferInfos, SMeshInfos meshInfos)
-bool ReadMesh(const LoadContext& ctx, const CookedData& cookedData, const MeshInfo& meshInfo, const std::vector<Material*> materials)
+bool ReadMesh(const LoadContext& ctx, const CookedData& cookedData, const MeshInfo& meshInfo, const std::vector<GenericMaterialSetup> materials)
 {
 	RenderChunk bufferInfo;
     u32 firstVertexOffset = 0;
@@ -356,21 +356,18 @@ bool ReadMesh(const LoadContext& ctx, const CookedData& cookedData, const MeshIn
         indices[i] = idx;
     }
 
+    // TODO: some mechanism for material reuse
     // clunky way of cloning a material
-    assert(meshInfo.materialID <= materials.size());
-    std::string materialName = materials[meshInfo.materialID]->GetName();
-    Material* material = MaterialManager::GetAndAddRef(materialName);
+    //assert(meshInfo.materialID <= materials.size());
+    //std::string materialName = materials[meshInfo.materialID].m_name;
+    //Material* material = MaterialManager::GetAndAddRef(materialName);
+    const GenericMaterialSetup& matSetup = materials[meshInfo.materialID];
 
-    //
+    // TODO: really should stop copying all this code :P
     Device* device = Device::Get();
 
-#if 0
-    ShaderCodeSetup vertexSetup(ShaderType_Vert, "SimpleVertex.hlsl", &material->GetDefines(ShaderType_Vert));
-    ShaderCodeSetup pixelSetup(ShaderType_Frag, "SimplePixel.hlsl", &material->GetDefines(ShaderType_Frag));
-#else // TODO: fixme
-    ShaderCodeSetup vertexSetup(ShaderType_Vert, "SimpleVertex.hlsl");
-    ShaderCodeSetup pixelSetup(ShaderType_Frag, "SimplePixel.hlsl");
-#endif
+    ShaderCodeSetup vertexSetup(ShaderType_Vert, "SimpleVertex.hlsl", &matSetup.GetDefines(ShaderType_Vert));
+    ShaderCodeSetup pixelSetup(ShaderType_Frag, "SimplePixel.hlsl", &matSetup.GetDefines(ShaderType_Frag));
 
     ctx.resourceParams->ApplyToShaderCodeSetup(vertexSetup, pixelSetup);
 
@@ -402,14 +399,15 @@ bool ReadMesh(const LoadContext& ctx, const CookedData& cookedData, const MeshIn
     layoutSetup.Add(VertexLayoutSetup::Semantic_Tangent,  0, VertexLayoutSetup::Format_XYZ10W2);
     
     std::vector<unsigned int> uvChannels;
-#if 0
+#if 1
+    // TODO: /is/ this right?
     for(int i = 0; i < num_GenericMaterialSlotID; ++i)
     {
-        if (material->HasMaterialSlot(ShaderType_Frag, i))
+        const MaterialTextureSetup* texSetup = matSetup.GetTextureSlot(ShaderType_Frag, (GenericMaterialSlotID)i);
+
+        if (texSetup)
         {
-            unsigned int uvChannel;
-            bool ok = material->GetUVChannelForMaterialSlotID(ShaderType_Frag, i, uvChannel);
-            assert(ok);
+            unsigned int uvChannel = texSetup->m_uvChannel;
 
             if (std::find(uvChannels.begin(), uvChannels.end(), uvChannel) == uvChannels.end())
                 uvChannels.push_back(uvChannel);
@@ -455,8 +453,10 @@ bool ReadMesh(const LoadContext& ctx, const CookedData& cookedData, const MeshIn
         DeviceTopology_TriList);
     pipelineStateSetup.m_rasterisation.m_cullMode = CullMode_None;
 
-    std::string pipelineName = materialName + "-pipeline";
+    std::string pipelineName = matSetup.m_name + "-pipeline";
     PipelineState* pipelineState = device->CreatePipelineState(ResourceName(pipelineName.c_str()), pipelineStateSetup);
+
+    Material* material = device->CreateMaterial(pipelineState, matSetup);
 
 #ifdef MESH_DEBUG
     MeshDebugData debugData;
@@ -489,7 +489,7 @@ bool ReadMesh(const LoadContext& ctx, const CookedData& cookedData, const MeshIn
 }
 
 // void CW3ENTMeshFileLoader::ReadMaterialsProperty(io::IReadFile* file)
-void ProcessMaterials(const LoadContext& ctx, std::vector<Material*>& materials)
+void ProcessMaterials(const LoadContext& ctx, std::vector<GenericMaterialSetup>& materials)
 {
     s32 numChunks;
     fread(&numChunks, sizeof(s32), 1, ctx.fin);
@@ -517,22 +517,23 @@ void ProcessMaterials(const LoadContext& ctx, std::vector<Material*>& materials)
             localFilename.append(".");
             localFilename.append(ext);
 
-            Material* material = ImportW2MIMaterial(localFilename.c_str(), *ctx.resourceParams);
-            assertm(material, "failed importing material file: %s", localFilename.c_str());
+            GenericMaterialSetup matSetup;
+            bool ok = ImportW2MIMaterial(localFilename.c_str(), *ctx.resourceParams, matSetup);
+            assertm(ok, "failed importing material file: %s", localFilename.c_str());
 
-            materials.push_back(material);
+            materials.push_back(matSetup);
         }
         // else: possibly there is a problem here, if so it's not handled by witcherconverter either
     }
 }
 
 // void CW3ENTMeshFileLoader::W3_CMesh(io::IReadFile* file, W3_DataInfos infos)
-void ProcessMesh(const LoadContext& ctx, const ContentChunkHeader& chunk, const std::vector<Material*>& materials)
+void ProcessMesh(const LoadContext& ctx, const ContentChunkHeader& chunk, const std::vector<GenericMaterialSetup>& materials)
 {
     CookedData cookedData;
     std::vector<MeshInfo> meshInfoArray;
-    std::vector<Material*> localMaterials;
-    std::vector<Material*> allMaterials = materials;
+    std::vector<GenericMaterialSetup> localMaterials;
+    std::vector<GenericMaterialSetup> allMaterials = materials;
     bool isStatic = false;
 
     PropertyHeader header;
@@ -548,10 +549,10 @@ void ProcessMesh(const LoadContext& ctx, const ContentChunkHeader& chunk, const 
         }
         else if (!strcmp(header.name, "materials"))
         {
-            std::vector<Material*> newMaterials;
+            std::vector<GenericMaterialSetup> newMaterials;
             ProcessMaterials(ctx, newMaterials);
 
-            for (std::vector<Material*>::iterator iter = newMaterials.begin(); iter != newMaterials.end(); ++iter)
+            for (std::vector<GenericMaterialSetup>::iterator iter = newMaterials.begin(); iter != newMaterials.end(); ++iter)
             {
                 localMaterials.push_back(*iter);
                 allMaterials.push_back(*iter);
@@ -581,8 +582,8 @@ void ProcessMesh(const LoadContext& ctx, const ContentChunkHeader& chunk, const 
         }
     }
 
-    for (int i = 0; i < localMaterials.size(); ++i)
-    {
-        MaterialManager::Free(localMaterials[i]);
-    }
+    //for (int i = 0; i < localMaterials.size(); ++i)
+    //{
+    //    MaterialManager::Free(localMaterials[i]);
+    //}
 }

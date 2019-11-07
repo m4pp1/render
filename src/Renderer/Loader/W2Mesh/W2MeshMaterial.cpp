@@ -83,7 +83,7 @@ void ProcessTexture(const LoadContext& ctx, GenericMaterialSetup& materialSetup,
 }
 
 // video::SMaterial CW3ENTMeshFileLoader::ReadIMaterialProperty(io::IReadFile* file)
-Material* ProcessIMaterial(const LoadContext& ctx, int materialIndex)
+void ProcessIMaterial(const LoadContext& ctx, const int materialIndex, GenericMaterialSetup& matSetup)
 {
     // keep ref to these textures until the Material can take ownership.
     // we could have the TextureSetup keep a refcount, or just move to shared_ptr<>
@@ -92,7 +92,6 @@ Material* ProcessIMaterial(const LoadContext& ctx, int materialIndex)
 	char suffix[8];
     sprintf_s(suffix, "#%d", materialIndex);
 
-    GenericMaterialSetup matSetup;
     matSetup.m_name = ctx.filename;
     matSetup.m_name.append(suffix);
 
@@ -225,20 +224,18 @@ Material* ProcessIMaterial(const LoadContext& ctx, int materialIndex)
         fseek(ctx.fin, back + propHeader.size, SEEK_SET);
     }
 
-#if 0
-    Material* mat = MaterialManager::Alloc(matSetup); // MAT_TODO: probably need to get GenericMaterialSetup::m_fragDefines out
-
-    for(Texture* xbm : heldTextures)
-        TextureManager::Free(xbm);
-
-    return mat;
+#if 1
+    // i think this is probably redundant as we already set the texture into the matSetup
+    //leak?!
+    //for(Texture* xbm : heldTextures)
+    //    TextureManager::Free(xbm);
 #else
     return nullptr; // TODO: come back to this
 #endif
 }
 
 // video::SMaterial CW3ENTMeshFileLoader::W3_CMaterialInstance(io::IReadFile* file, W3_DataInfos infos)
-Material* ProcessMaterialInstance(const LoadContext& ctx, const ContentChunkHeader& chunk, int materialIndex)
+bool ProcessMaterialInstance(const LoadContext& ctx, const ContentChunkHeader& chunk, const int materialIndex, GenericMaterialSetup& matSetup)
 {
     while (ftell(ctx.fin) < chunk.offset + chunk.size)
     {
@@ -267,9 +264,11 @@ Material* ProcessMaterialInstance(const LoadContext& ctx, const ContentChunkHead
             fseek(ctx.fin, -2, SEEK_CUR); // likely this should go in the Load() func, will see based on further usage
 
             // call ReadIMaterialProperty()
-            return ProcessIMaterial(ctx, materialIndex);
+            ProcessIMaterial(ctx, materialIndex, matSetup);
+
+            return true;
         }
     }
 
-    return NULL;
+    return false;
 }

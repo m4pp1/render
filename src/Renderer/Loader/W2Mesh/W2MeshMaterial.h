@@ -1,7 +1,8 @@
 #pragma once
 #include "stdafx.h"
 #include "W2MeshCommon.h"
+#include "Renderer/Material/GenericMaterial.h"
 
-class Material;
+struct GenericMaterialSetup;
 
-Material* ProcessMaterialInstance(const LoadContext& ctx, const ContentChunkHeader& chunk, int materialIndex);
+bool ProcessMaterialInstance(const LoadContext& ctx, const ContentChunkHeader& chunk, const int materialIndex, GenericMaterialSetup& matSetup);

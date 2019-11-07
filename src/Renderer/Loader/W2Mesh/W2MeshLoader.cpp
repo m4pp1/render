@@ -94,8 +94,10 @@ public:
                     case Pass_Materials:
                         if (!strcmp(dataTypeName, "CMaterialInstance"))
                         {
-                            Material* material = ProcessMaterialInstance(ctx, chunkHeader, (int)m_materials.size());
-                            m_materials.push_back(material);
+                            GenericMaterialSetup matSetup;
+                            bool ok = ProcessMaterialInstance(ctx, chunkHeader, (int)m_materials.size(), matSetup);
+                            assert(ok);
+                            m_materials.push_back(matSetup);
                         }
                         break;
 
@@ -125,10 +127,10 @@ public:
     }
     ~W2MeshLoader()
     {
-        for (int i = 0; i < m_materials.size(); ++i)
-        {
-            MaterialManager::Free(m_materials[i]);
-        }
+        //for (int i = 0; i < m_materials.size(); ++i)
+        //{
+        //    MaterialManager::Free(m_materials[i]);
+        //}
 
         for (int i = 0; i < m_textures.size(); ++i)
         {
@@ -136,7 +138,7 @@ public:
         }
     }
 
-    const std::vector<Material*>& GetMaterials() const
+    const std::vector<GenericMaterialSetup>& GetMaterials() const
     {
         return m_materials;
     }
@@ -147,7 +149,7 @@ public:
     }
 
 private:
-    std::vector<Material*> m_materials;
+    std::vector<GenericMaterialSetup> m_materials;
     std::vector<Texture*> m_textures;
 };
 
@@ -171,23 +173,19 @@ Texture* ImportXBM(const char* filename, const ResourceParams& params)
     return NULL;
 }
 
-Material* ImportW2MIMaterial(const char* filename, const ResourceParams& params)
+bool ImportW2MIMaterial(const char* filename, const ResourceParams& params, GenericMaterialSetup& matSetup)
 {
     W2MeshLoader loader(filename, params, NULL);
-    const std::vector<Material*>& materials = loader.GetMaterials();
+    const std::vector<GenericMaterialSetup>& materials = loader.GetMaterials();
 
     if (materials.size())
     {
-        Material* mat = materials[0];
-
-        // clunky way of cloning a material
-        std::string name = mat->GetName();
-        Material* cloneMaterial = MaterialManager::GetAndAddRef(name);
-
-        return cloneMaterial;
+        matSetup = materials[0];
+        
+        return true;
     }
 
-    return NULL;
+    return false;
 }
 
 // bool CW3ENTMeshFileLoader::W3_load(io::IReadFile* file)
