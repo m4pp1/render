@@ -3,7 +3,6 @@
 #include "Renderer/Loader/W2Mesh/W2MeshLoader.h"
 #include "Renderer/Material/GenericMaterial.h"
 
-#include "RenderAPI/Core/Manager/MaterialManager.h"
 #include "RenderAPI/Core/Manager/TextureManager.h"
 #include "RenderAPI/Base/Material/MaterialSetup.h"
 #include "RenderAPI/Base/Material/Material.h"
@@ -12,7 +11,7 @@
 #include "System/Log.h"
 
 //
-void ProcessTexture(const LoadContext& ctx, GenericMaterialSetup& materialSetup, char* type, char* textureName, std::vector<Texture*>& loadedTextures)
+void ProcessTexture(const LoadContext& ctx, GenericMaterialSetup& materialSetup, char* type, char* textureName)
 {
 	std::string filename = textureName;
 
@@ -65,33 +64,28 @@ void ProcessTexture(const LoadContext& ctx, GenericMaterialSetup& materialSetup,
         {
             textureSetup.m_name = filename;
             textureSetup.m_existingTexture = xbm;
-
-            loadedTextures.push_back(textureSetup.m_existingTexture);
         }
         else
         {
             textureSetup.Init(filename);
         }
 
+        // note: if we set m_exisitngTexture, this will AddRef() the texture
+        // so we are responsible for freeing the original
         materialSetup.SetTexture(ShaderType_Frag, textureSetup);
     }
-    else
-    {
-        if (xbm)
-            TextureManager::Free(xbm);
-    }
+
+    if (xbm)
+        TextureManager::Free(xbm);
 }
 
 // video::SMaterial CW3ENTMeshFileLoader::ReadIMaterialProperty(io::IReadFile* file)
 void ProcessIMaterial(const LoadContext& ctx, const int materialIndex, GenericMaterialSetup& matSetup)
 {
-    // keep ref to these textures until the Material can take ownership.
-    // we could have the TextureSetup keep a refcount, or just move to shared_ptr<>
-    std::vector<Texture*> heldTextures;
-
 	char suffix[8];
     sprintf_s(suffix, "#%d", materialIndex);
 
+    assertm(matSetup.m_name.length() == 0, "multiply initialised. leak?");
     matSetup.m_name = ctx.filename;
     matSetup.m_name.append(suffix);
 
@@ -134,7 +128,7 @@ void ProcessIMaterial(const LoadContext& ctx, const int materialIndex, GenericMa
             assert(texID < ctx.nameTable.files.size());
 
             char* filename = ctx.nameTable.files[texID];
-            ProcessTexture(ctx, matSetup, chan, filename, heldTextures);
+            ProcessTexture(ctx, matSetup, chan, filename);
 
             Log("- %s: %s\n", chan, filename);
         }
@@ -223,15 +217,6 @@ void ProcessIMaterial(const LoadContext& ctx, const int materialIndex, GenericMa
 
         fseek(ctx.fin, back + propHeader.size, SEEK_SET);
     }
-
-#if 1
-    // i think this is probably redundant as we already set the texture into the matSetup
-    //leak?!
-    //for(Texture* xbm : heldTextures)
-    //    TextureManager::Free(xbm);
-#else
-    return nullptr; // TODO: come back to this
-#endif
 }
 
 // video::SMaterial CW3ENTMeshFileLoader::W3_CMaterialInstance(io::IReadFile* file, W3_DataInfos infos)

@@ -6,6 +6,7 @@
 #include "System/FileSystem.h"
 
 #include "RenderAPI/Core/Manager/MaterialManager.h"
+#include "RenderAPI/Core/Manager/TextureManager.h"
 #include "RenderAPI/Base/Material/Material.h"
 #include "RenderAPI/Base/Shader/ShaderCode.h"
 #include "RenderAPI/Base/Buffer/VertexLayout.h"
@@ -456,7 +457,9 @@ bool ReadMesh(const LoadContext& ctx, const CookedData& cookedData, const MeshIn
     std::string pipelineName = matSetup.m_name + "-pipeline";
     PipelineState* pipelineState = device->CreatePipelineState(ResourceName(pipelineName.c_str()), pipelineStateSetup);
 
-    Material* material = device->CreateMaterial(pipelineState, matSetup);
+    Material* material = MaterialManager::GetAndAddRef(matSetup.m_name);
+    if (!material)
+        material = MaterialManager::Alloc(pipelineState, matSetup);
 
 #ifdef MESH_DEBUG
     MeshDebugData debugData;
@@ -477,7 +480,7 @@ bool ReadMesh(const LoadContext& ctx, const CookedData& cookedData, const MeshIn
         &debugData);
 #else
         NULL);
-#endif 
+#endif
 
     MeshSceneObject* sceneObject = new MeshSceneObject(mesh);
     sceneObject->SetName("main");

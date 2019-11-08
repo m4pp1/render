@@ -3,6 +3,24 @@
 #include "RenderAPI/Base/Material/MaterialSlot.h"
 #include "RenderAPI/Core/Manager/TextureManager.h"
 
+MaterialTextureSetup::MaterialTextureSetup(const MaterialTextureSetup& other)
+    : TextureSetup(other)
+    , m_existingTexture(other.m_existingTexture)
+    , m_sampler(other.m_sampler)
+    , m_materialSlotName(other.m_materialSlotName)
+    , m_materialSlotID(other.m_materialSlotID)
+    , m_uvChannel(other.m_uvChannel)
+{
+    if (other.m_existingTexture)
+        TextureManager::AddRef(other.m_existingTexture);
+}
+
+MaterialTextureSetup::~MaterialTextureSetup()
+{
+    if (m_existingTexture)
+        TextureManager::Free(m_existingTexture);
+}
+
 void MaterialSetup::SetTexture(ShaderType shaderType, const MaterialTextureSetup& textureSetup)
 {
 #if 0 // looking up by id is bad, especially when it's -1, but tbh even then we break on lighting

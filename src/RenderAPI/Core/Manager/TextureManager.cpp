@@ -47,7 +47,7 @@ Texture* TextureManager::FindAndAddRef(const std::string& name)
 
         if (tex->GetName() == name)
         {
-            tex->AddRef();
+            AddRef(tex);
             return tex;
         }
     }

@@ -108,6 +108,8 @@ VulkanMaterial::VulkanMaterial(VulkanPipelineState* pipeline, const MaterialSetu
             slot.m_sampler = Device::Get()->CreateTextureSampler(textureSetup.m_sampler, slot.m_texture->GetMipLevels());
             m_textureSlots.push_back(slot);
 
+            TextureManager::AddRef(slot.m_texture);
+
             writtenAnyTextures = true;
         }
     }
@@ -142,6 +144,9 @@ VulkanMaterial::~VulkanMaterial()
 {
     for (TextureSlot& slot : m_textureSlots)
     {
+        if (slot.m_texture->GetName() == "h_01_wa__triss_d01.png")
+            printf("plap\n");
+
         TextureManager::Free(slot.m_texture);
 
         delete slot.m_sampler;

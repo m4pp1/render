@@ -36,6 +36,10 @@ struct MaterialTextureSetup : TextureSetup
     {
     }
 
+    // copy ctor to cope with lack of shared_ptr<> in MaterialTextureSetup
+    MaterialTextureSetup(const MaterialTextureSetup& other);
+    ~MaterialTextureSetup();
+
     Texture*                m_existingTexture;
     TextureSamplerSetup     m_sampler;
     const char*             m_materialSlotName;

@@ -130,10 +130,8 @@ public:
                     slot.m_sampler = static_cast<DX11TextureSampler*>(Device::Get()->CreateTextureSampler(textureSetup.m_sampler, slot.m_texture->GetMipLevels()));
 
                     m_textures[shaderType].push_back(slot);
-                }
-                else
-                {
-                    TextureManager::Free(textureSetup.m_existingTexture);
+
+                    TextureManager::AddRef(slot.m_texture);
                 }
             }
         }

@@ -34,6 +34,12 @@ struct GenericMaterialTextureSetup : MaterialTextureSetup
     {
         m_materialSlotID = (unsigned int)ID; // slightly contentious but keeps TextureLoaded working
     }
+
+    // copy ctor to cope with lack of shared_ptr<> in MaterialTextureSetup
+    GenericMaterialTextureSetup(const GenericMaterialTextureSetup& other)
+        : MaterialTextureSetup(other)
+    {
+    }
 };
 
 // TODO: possibly move to Vert/Frag naming scheme?

@@ -13,6 +13,19 @@ struct TextureSetup
     {
     }
 
+    // copy ctor to cope with lack of shared_ptr<> in MaterialSetup
+    TextureSetup(const TextureSetup& other)
+        : m_isCubeMap(other.m_isCubeMap)
+        , m_forceLinear(other.m_forceLinear)
+        , m_forceWICLoader(other.m_forceWICLoader)
+        , m_stripPath(other.m_stripPath)
+        , m_allowMapRead(other.m_allowMapRead)
+        , m_dsReadOnly(other.m_dsReadOnly)
+        , m_name(other.m_name)
+        , m_filenames(other.m_filenames)
+    {
+    }
+
     void        Init(const std::string& filename);
     void        InitCubeMap(const std::string& filename); // nb. sets m_isCubeMap, no other Init() function changes it
     void        InitArray(const std::string& name, const std::vector<std::string>& filenames);

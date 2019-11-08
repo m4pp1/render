@@ -56,6 +56,7 @@ readme.txt
 - see "TODO: still!"
 
 vulkan
+- replace my old crap with pipeline caches!
 - what is going on with the duplication in the cube model :S
 - complete material abstration
   - any MAT_TODO
@@ -123,6 +124,7 @@ w2mesh:
 - #include "RenderAPI/Base/Texture/Texture.h" // MAT_TODO: remove me once x2bias resolve
 ? W2MeshMaterial.cpp: possibly one day TextureSetup would AddRef too, or use shared_ptr
 - there are a lot of leaks with w2meshloader under dx
+- rename to Witcher3*, then W2MeshMesh is a less confusing filename and W2MeshLoader is obviously the loader
 
 texture loader
 - Image.cpp: flesh out loader into its own cross-platform library (ie. Loader/ outisde RenderAPI)
