@@ -127,11 +127,6 @@ public:
     }
     ~W2MeshLoader()
     {
-        //for (int i = 0; i < m_materials.size(); ++i)
-        //{
-        //    MaterialManager::Free(m_materials[i]);
-        //}
-
         for (int i = 0; i < m_textures.size(); ++i)
         {
             TextureManager::Free(m_textures[i]);

@@ -7,13 +7,13 @@
 class Texture;
 class RenderPass;
 
-extern void CRCTexture(RollingCRC& crc, Texture* texture);
+extern void CRCTexture(RollingCRC& crc, Texture* texture); // just for RenderPass reuse in vulkan. same for CRC() methods below
 
 struct RenderPassSetup
 {
     enum LoadOp
     {
-        LoadOp_Load,        // load original texture
+        LoadOp_Load,        // load previous texture contents
         LoadOp_Clear,       // explicitly clear texture
         LoadOp_DontCare,    // previous contents don't matter (as we will overwrite them)
 

@@ -13,4 +13,4 @@
 
 - Core/*
 	design intention is to keep the Core as lightweight as possible
-	and keep as much as possible as 'optional extensions' in Renderer/
+	and keep 'optional extensions' in Renderer/ instead
