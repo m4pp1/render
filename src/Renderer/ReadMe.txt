@@ -24,9 +24,8 @@
 	a mesh uses a single Material.
 	skinned animation (of a Mesh) also implemented here.
 
-- PostProcess:	
-	not a great name, these are essentially classes containing groups of passes to render.
-	each class is derived from Core/PostProcess/PostProcess.h
+- Pass:	
+	each class derives from Pass and contain 1 or more subPasses to render.
 
 - Resources:
 	(slightly foggy here) essentially part of Scene? handles instancing?
