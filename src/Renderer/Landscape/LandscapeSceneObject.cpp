@@ -29,7 +29,7 @@
 #define USE_SKY
 //#define DEBUG_SKY
 
-LandscapeSceneObject::LandscapeSceneObject(Device* device, const char* heightMap, const char* seaMask, WaterPostProcess* waterPostProcess)
+LandscapeSceneObject::LandscapeSceneObject(Device* device, const char* heightMap, const char* seaMask, WaterPass* waterPass)
     : SceneObject()
     , m_scale(20.0f)
     , m_heightScale(1.0f)
@@ -111,9 +111,9 @@ LandscapeSceneObject::LandscapeSceneObject(Device* device, const char* heightMap
 #endif
 //#ifdef USE_WATER
 //    m_water = new Water(device, seaMask);
-//    waterPostProcess->SetWater(m_water);
+//    waterPass->SetWater(m_water);
 //#endif
-    m_water = waterPostProcess;
+    m_water = waterPass;
 
     // tweakables
     RegisterRangedFloat("Landscape.XZScale", m_scale, 0.5f, 50.0f);

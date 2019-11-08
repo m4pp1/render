@@ -1,7 +1,7 @@
 // internal class for PassChain
 
 #include "stdafx.h"
-#include "Renderer/PostProcess/Base/PostProcess.h"
+#include "Renderer/Pass/Pass.h"
 #include "RenderAPI/Base/State/BlendState.h"
 #include "RenderAPI/Base/Shader/ShaderType.h"
 #include "RenderAPI/Base/Texture/TextureLayout.h"
@@ -21,7 +21,7 @@ struct Attachment
 {
     Attachment(const char* name)
         : m_name(name)
-        , m_type(PostProcess::OutputType::Default)
+        , m_type(Pass::OutputType::Default)
         , m_renderTargetFormat(DeviceRenderTargetFormat_BackBufferCompatible)
         , m_width(0)
         , m_height(0)
@@ -33,11 +33,11 @@ struct Attachment
 
     // data assigned during setup
     std::string                 m_name;
-    PostProcess::OutputType     m_type;
+    Pass::OutputType            m_type;
     DeviceRenderTargetFormat    m_renderTargetFormat;
 
-    const bool                  IsDepth() const { return m_type == PostProcess::OutputType::Depth; }
-    const bool                  IsPresent() const { return m_type == PostProcess::OutputType::Present; }
+    const bool                  IsDepth() const { return m_type == Pass::OutputType::Depth; }
+    const bool                  IsPresent() const { return m_type == Pass::OutputType::Present; }
 
     // attachment data
     int                         m_width;
@@ -77,7 +77,7 @@ struct FileInput
     bool                        m_forceLinear;
 };
 
-struct Pass
+struct SubPass
 {
     static const int Flag_IsNewEffect       = 0x01;
     static const int Flag_IsResult          = 0x02;
@@ -85,7 +85,7 @@ struct Pass
     static const int Flag_OneShot           = 0x08;
     static const int Flag_UseRenderPass     = 0x10;
 
-    Pass(const PostProcess::PassSetup& passSetup);
+    SubPass(const Pass::SubPassSetup& passSetup);
 
     // data assigned during setup
     std::string                 m_name;
@@ -94,13 +94,13 @@ struct Pass
     std::vector<FileInput>      m_fileInputs[num_ShaderType];
     std::vector<AttachmentRef>  m_outputs;
     int                         m_flags;
-    PostProcess::LoadOp         m_outputLoadOp;
+    Pass::LoadOp                m_outputLoadOp;
 
-    PostProcess::Vertex*        m_vertexData;
-    PostProcess::ShaderData     m_shaderData[num_ShaderType];
+    Pass::Vertex*               m_vertexData;
+    Pass::ShaderData            m_shaderData[num_ShaderType];
 
-    PostProcess*                m_postProcess;
-    int                         m_postProcessPassID;
+    Pass*                       m_ownerPass;
+    int                         m_callbackID;
     const PipelineStateVariant* m_pipelineStateVariant;
 
     // attachment interface
@@ -108,7 +108,7 @@ struct Pass
     void                        Detach();
 
     void                        UpdateUniformBuffers(Device* device);
-    void                        UpdateUniformBuffer(Device* device, ShaderType shaderType, PostProcess::UniformData* uniformData);
+    void                        UpdateUniformBuffer(Device* device, ShaderType shaderType, Pass::UniformData* uniformData);
     void                        ClearUniformBufferDirtyFlags();
 
     void                        Begin(Device* device);

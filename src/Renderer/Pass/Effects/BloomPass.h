@@ -1,16 +1,16 @@
 #pragma once
 #include "stdafx.h"
-#include "Renderer/PostProcess/Base/PostProcess.h"
+#include "Renderer/Pass/Pass.h"
 
-class BloomPostProcess : public PostProcess
+class BloomPass : public Pass
 {
 public:
-    BloomPostProcess();
+    BloomPass();
 
 protected:
     static const int downScale = 4;
 
-    void GatherPassSetups(const TemplateData& templateData, std::vector<PassSetup>& passSetups);
+    void GatherSubPassSetups(const TemplateData& templateData, std::vector<SubPassSetup>& subPassSetups);
     void Update(const TemplateData& templateData);
 
 private:
@@ -25,17 +25,17 @@ private:
         float               m_multiplier;
     };
 
-    enum BlurPass
+    enum BlurSubPass
     {
-        BlurPass_H,
-        BlurPass_V,
+        BlurSubPass_H,
+        BlurSubPass_V,
 
-        num_BlurPass
+        num_BlurSubPass
     };
 
-    BlurVertConstantBuffer m_blurVertCB[num_BlurPass];
-    BlurFragConstantBuffer m_blurFragCB[num_BlurPass];
+    BlurVertConstantBuffer m_blurVertCB[num_BlurSubPass];
+    BlurFragConstantBuffer m_blurFragCB[num_BlurSubPass];
 
-    UniformData m_blurVertUB[num_BlurPass];
-    UniformData m_blurFragUB[num_BlurPass];
+    UniformData m_blurVertUB[num_BlurSubPass];
+    UniformData m_blurFragUB[num_BlurSubPass];
 };

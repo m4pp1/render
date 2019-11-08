@@ -1,6 +1,6 @@
 #pragma once
 #include "stdafx.h"
-#include "Renderer/PostProcess/Base/PostProcess.h"
+#include "Renderer/Pass/Pass.h"
 #include "Renderer/Scene/Scene.h"
 #include "Renderer/View/View.h"
 
@@ -8,11 +8,11 @@ class ViewLighting;
 class Camera;
 class Scene;
 
-class ScenePostProcess : public PostProcess
+class SceneRendererPass : public Pass
 {
 public:
-    ScenePostProcess(const char* sceneName, DeviceRenderTargetFormat format, int downscale, const char* depthName, const bool hasSkyBox, const int sceneFlags)
-        : PostProcess(sceneName)
+    SceneRendererPass(const char* sceneName, DeviceRenderTargetFormat format, int downscale, const char* depthName, const bool hasSkyBox, const int sceneFlags)
+        : Pass(sceneName)
         , m_format(format)
         , m_downscale(downscale)
         , m_depthName(depthName)

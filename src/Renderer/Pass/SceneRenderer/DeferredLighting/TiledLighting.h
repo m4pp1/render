@@ -1,7 +1,7 @@
 #pragma once
 #include "stdafx.h"
-#include "Renderer/PostProcess/Scene/DeferredLighting/CommonLighting.h"
-#include "Renderer/PostProcess/Base/PostProcess.h"
+#include "Renderer/Pass/SceneRenderer/DeferredLighting/CommonLighting.h"
+#include "Renderer/Pass/Pass.h"
 #include "RenderAPI/Core/Light/DeviceLight.h"
 
 class TiledLighting
@@ -9,13 +9,13 @@ class TiledLighting
 public:
     TiledLighting(const char* sceneName);
 
-    void AddEarlyPassSetup(const char* sceneName, const PostProcess::TemplateData& templateData, std::vector<PostProcess::PassSetup>& passSetups);
-    void AddMainPassSetups(const char* sceneName, const DeferredPassSetupData& data, const PostProcess::TemplateData& templateData, std::vector<PostProcess::PassSetup>& passSetups);
+    void AddEarlyPassSetup(const char* sceneName, const Pass::TemplateData& templateData, std::vector<Pass::SubPassSetup>& passSetups);
+    void AddMainPassSetups(const char* sceneName, const DeferredPassSetupData& data, const Pass::TemplateData& templateData, std::vector<Pass::SubPassSetup>& passSetups);
 
-    void Render(Device* device, const PostProcess::RenderData& renderData, const Light* lights, const size_t numLights);
+    void Render(Device* device, const Pass::RenderData& renderData, const Light* lights, const size_t numLights);
 
 private:
-    void FillTiles(Device* device, const PostProcess::RenderData& renderData, const Light* lights, const size_t numLights);
+    void FillTiles(Device* device, const Pass::RenderData& renderData, const Light* lights, const size_t numLights);
 
 private:
     std::string m_tilesName;
@@ -40,10 +40,10 @@ private:
         //DeviceLight m_light[MaxLights];
     };
     LightData m_lightData;
-    PostProcess::UniformData m_lightDataUB;
+    Pass::UniformData m_lightDataUB;
 
     int m_lightIndex[MaxLightIndex];
     DeviceLight m_light[MaxLights];
-    PostProcess::StorageData m_lightIndexSB;
-    PostProcess::StorageData m_lightSB;
+    Pass::StorageData m_lightIndexSB;
+    Pass::StorageData m_lightSB;
 };

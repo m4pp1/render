@@ -1,5 +1,5 @@
 #include "stdafx.h"
-#include "Renderer/PostProcess/Effect/DebugPostProcess.h"
+#include "Renderer/Pass/Effects/DebugPass.h"
 #include "Renderer/DebugUtil/DebugText.h"
 #include "Renderer/DebugUtil/DebugLocator.h"
 #include "Renderer/DebugUtil/DebugLine.h"
@@ -7,7 +7,7 @@
 #include "Renderer/DebugUtil/DebugBounds.h"
 #include "RenderAPI/Core/Camera/Camera.h"
 
-void DebugPostProcess::Init(Device* device)
+void DebugPass::Init(Device* device)
 {
     DebugText::Init(device);
     DebugLocator::Init(device);
@@ -16,7 +16,7 @@ void DebugPostProcess::Init(Device* device)
     DebugBounds::Init(device);
 }
 
-void DebugPostProcess::Done(Device* device)
+void DebugPass::Done(Device* device)
 {
     DebugText::Done();
     DebugLocator::Done();
@@ -25,7 +25,7 @@ void DebugPostProcess::Done(Device* device)
     DebugBounds::Done();
 }
 
-void DebugPostProcess::BeginView(Device* device)
+void DebugPass::BeginView(Device* device)
 {
     DebugText::BeginView();
     DebugLocator::BeginView();
@@ -34,12 +34,12 @@ void DebugPostProcess::BeginView(Device* device)
     DebugBounds::BeginView();
 }
 
-void DebugPostProcess::SetCamera(Camera* camera)
+void DebugPass::SetCamera(Camera* camera)
 {
     DebugText::SetViewMatrix(camera->GetViewMatrix(), camera->GetProjMatrix());
 }
 
-void DebugPostProcess::Render(Device* device, const RenderData& renderData)
+void DebugPass::Render(Device* device, const RenderData& renderData)
 {
 #if 0
     DirectX::XMVECTOR sceneCentre = DirectX::XMLoadFloat3(&DirectX::XMFLOAT3(0, 0, 0)); // it's faff to pass this from render.cpp

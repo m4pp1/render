@@ -27,7 +27,7 @@ TiledLighting::TiledLighting(const char* sceneName)
     m_lightSB.m_numStructs = MaxLights;
 }
 
-void TiledLighting::AddEarlyPassSetup(const char* sceneName, const PostProcess::TemplateData& templateData, std::vector<PostProcess::PassSetup>& passSetups)
+void TiledLighting::AddEarlyPassSetup(const char* sceneName, const Pass::TemplateData& templateData, std::vector<Pass::SubPassSetup>& passSetups)
 {
     char passName[256];
 
@@ -38,7 +38,7 @@ void TiledLighting::AddEarlyPassSetup(const char* sceneName, const PostProcess::
         m_tilesY = (templateData.m_height + (PixelsPerTile - 1)) / PixelsPerTile;
 
         sprintf_s(passName, "%s-tiles", sceneName);
-        PostProcess::PassSetup passSetup(templateData, passName);
+        Pass::SubPassSetup passSetup(templateData, passName);
         passSetup.SetSize(m_tilesX, m_tilesY);
         passSetup.SetDepth(m_tilesZ);
         passSetup.AddCPUOutput(m_tilesName.c_str(), DeviceRenderTargetFormat_RG_U16_Linear);
@@ -47,14 +47,14 @@ void TiledLighting::AddEarlyPassSetup(const char* sceneName, const PostProcess::
     }
 }
 
-void TiledLighting::AddMainPassSetups(const char* sceneName, const DeferredPassSetupData& data, const PostProcess::TemplateData& templateData, std::vector<PostProcess::PassSetup>& passSetups)
+void TiledLighting::AddMainPassSetups(const char* sceneName, const DeferredPassSetupData& data, const Pass::TemplateData& templateData, std::vector<Pass::SubPassSetup>& passSetups)
 {
     char passName[256];
 
     {
         sprintf_s(passName, "%s-applyLightGlobal", sceneName);
 
-        PostProcess::PassSetup passSetup(templateData, passName);
+        Pass::SubPassSetup passSetup(templateData, passName);
         passSetup.AddFragColourPassInput("g_diffuseTexture", data.m_diffuseName);
         passSetup.AddFragColourPassInput("g_specularTexture", data.m_specularName);
         passSetup.AddFragColourPassInput("g_normalTexture", data.m_normalName);
@@ -69,7 +69,7 @@ void TiledLighting::AddMainPassSetups(const char* sceneName, const DeferredPassS
         passSetup.AddColourOutput(posOutName);
 
         passSetup.SetVertShader("DeferredLightingVertex.hlsl");
-        PostProcess::ShaderData shaderData("DeferredLightingPixel.hlsl", &m_lightDataUB, "LIGHTING,DIFFUSE_LIGHTING,SPECULAR_LIGHTING,AMBIENT_LIGHTING,TILED_LIGHTING");
+        Pass::ShaderData shaderData("DeferredLightingPixel.hlsl", &m_lightDataUB, "LIGHTING,DIFFUSE_LIGHTING,SPECULAR_LIGHTING,AMBIENT_LIGHTING,TILED_LIGHTING");
         shaderData.m_storageData.push_back(&m_lightIndexSB);
         shaderData.m_storageData.push_back(&m_lightSB);
         passSetup.SetFragShader(shaderData); // cbLighting is set by default?
@@ -80,13 +80,13 @@ void TiledLighting::AddMainPassSetups(const char* sceneName, const DeferredPassS
     }
 }
 
-void TiledLighting::Render(Device* device, const PostProcess::RenderData& renderData, const Light* lights, const size_t numLights)
+void TiledLighting::Render(Device* device, const Pass::RenderData& renderData, const Light* lights, const size_t numLights)
 {
     FillTiles(device, renderData, lights, numLights);
 }
 
 // TODO: clearly this could benefit from being split up
-void TiledLighting::FillTiles(Device* device, const PostProcess::RenderData& renderData, const Light* lights, const size_t numLights)
+void TiledLighting::FillTiles(Device* device, const Pass::RenderData& renderData, const Light* lights, const size_t numLights)
 {
     Texture* tilesTexture = renderData.m_outputs[0];
     Camera* camera = device->GetCamera();

@@ -5,7 +5,8 @@
 // note: transparency must be handled separately and uses classic forward rendering.
 
 #include "stdafx.h"
-#include "Renderer/PostProcess/Scene/DeferredScenePostProcess.h"
+#include "Renderer/Pass/SceneRenderer/DeferredSceneRendererPass.h"
+#include "Renderer/Pass/SceneRenderer/DeferredLighting/CommonLighting.h"
 #include "RenderAPI/DeviceOptions.h"
 #include "RenderAPI/Device.h"
 #include "Renderer/View/ViewLighting.h"
@@ -15,7 +16,7 @@
 const bool UseTiledLighting = true;
 
 DeferredScenePostProcess::DeferredScenePostProcess(const char* sceneName, DeviceRenderTargetFormat format, int downscale, const char* depthName, const bool hasSkyBox)
-    : ScenePostProcess(sceneName, format, downscale, depthName, hasSkyBox, SceneFlags_IsDeferredPass)
+    : SceneRendererPass(sceneName, format, downscale, depthName, hasSkyBox, SceneFlags_IsDeferredPass)
     , m_tiledLighting(sceneName)
     , m_stencilLighting()
 {
@@ -52,7 +53,7 @@ DeferredScenePostProcess::~DeferredScenePostProcess()
 {
 }
 
-void DeferredScenePostProcess::SetupGenericOutputPass(PassSetup& passSetup) const
+void DeferredScenePostProcess::SetupGenericOutputPass(SubPassSetup& passSetup) const
 {
     passSetup.AddColourOutput(m_diffuseName.c_str());
     passSetup.AddColourOutput(m_specularName.c_str());
@@ -62,7 +63,7 @@ void DeferredScenePostProcess::SetupGenericOutputPass(PassSetup& passSetup) cons
     passSetup.ReduceSize(m_downscale);
 }
 
-void DeferredScenePostProcess::GatherPassSetups(const TemplateData& templateData, std::vector<PassSetup>& passSetups)
+void DeferredScenePostProcess::GatherSubPassSetups(const TemplateData& templateData, std::vector<SubPassSetup>& subPassSetups)
 {
     char passName[256];
 
@@ -75,48 +76,48 @@ void DeferredScenePostProcess::GatherPassSetups(const TemplateData& templateData
 
     // optional 'light binning'
     if (UseTiledLighting)
-        m_tiledLighting.AddEarlyPassSetup(GetName(), templateData, passSetups);
+        m_tiledLighting.AddEarlyPassSetup(GetName(), templateData, subPassSetups);
 
     // skybox (or clear) pass
     {
         sprintf_s(passName, "%s-skybox", GetName());
 
-        PassSetup passSetup(templateData, passName);
-        SetupGenericOutputPass(passSetup);
-        passSetup.SetRenderCallback(Callback_SkyBox);
+        SubPassSetup setup(templateData, passName);
+        SetupGenericOutputPass(setup);
+        setup.SetRenderCallback(Callback_SkyBox);
         if (!m_hasSkyBox)
-            passSetup.SetOutputLoadOp(PostProcess::LoadOp_Clear);
-        passSetups.push_back(passSetup);
+            setup.SetOutputLoadOp(Pass::LoadOp_Clear);
+        subPassSetups.push_back(setup);
     }
 
     // render opaque objects to gbuffer
     {
         sprintf_s(passName, "%s-opqaue", GetName());
 
-        PassSetup passSetup(templateData, passName);
-        SetupGenericOutputPass(passSetup);
-        passSetup.SetRenderCallback(Callback_Opaque);
-        passSetup.SetOutputLoadOp(PostProcess::LoadOp_Load);
-        passSetups.push_back(passSetup);
+        SubPassSetup setup(templateData, passName);
+        SetupGenericOutputPass(setup);
+        setup.SetRenderCallback(Callback_Opaque);
+        setup.SetOutputLoadOp(Pass::LoadOp_Load);
+        subPassSetups.push_back(setup);
     }
 
     // main lighting passes
     if (UseTiledLighting)
-        m_tiledLighting.AddMainPassSetups(GetName(), data, templateData, passSetups);
+        m_tiledLighting.AddMainPassSetups(GetName(), data, templateData, subPassSetups);
     else
-        m_stencilLighting.AddMainPassSetups(GetName(), data, templateData, passSetups);
+        m_stencilLighting.AddMainPassSetups(GetName(), data, templateData, subPassSetups);
 
     // transparent pass
     {
         sprintf_s(passName, "%s-transparent", GetName());
 
-        PassSetup passSetup(templateData, passName);
-        passSetup.AddColourOutput(m_outputName.c_str(), BlendMode_Add); // note: despite setting add here, we'll still need add on any shaders we use in this pass
-        passSetup.AddDepthOutput(m_depthName);
-        passSetup.SetRenderCallback(Callback_Transparent);
-        passSetup.SetOutputLoadOp(PostProcess::LoadOp_Load);
-        passSetup.SetIsResult();
-        passSetups.push_back(passSetup);
+        SubPassSetup setup(templateData, passName);
+        setup.AddColourOutput(m_outputName.c_str(), BlendMode_Add); // note: despite setting add here, we'll still need add on any shaders we use in this pass
+        setup.AddDepthOutput(m_depthName);
+        setup.SetRenderCallback(Callback_Transparent);
+        setup.SetOutputLoadOp(Pass::LoadOp_Load);
+        setup.SetIsResult();
+        subPassSetups.push_back(setup);
     }
 }
 

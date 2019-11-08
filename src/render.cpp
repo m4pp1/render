@@ -28,16 +28,16 @@
 #include "Renderer/View/View.h"
 #include "Renderer/View/ViewLighting.h"
 #include "Renderer/View/ReflectionView.h"
-#include "Renderer/PostProcess/Base/PassChain.h"
+#include "Renderer/Pass/Chain/PassChain.h"
 #include "System/Log.h"
 
 // postproc include
-#include "Renderer/PostProcess/Scene/ForwardScenePostProcess.h"
-#include "Renderer/PostProcess/Scene/DeferredScenePostProcess.h"
-#include "Renderer/PostProcess/Effect/DebugPostProcess.h"
-#include "Renderer/PostProcess/Effect/CopyPostProcess.h"
-#include "Renderer/PostProcess/Effect/BloomPostProcess.h"
-#include "Renderer/PostProcess/Effect/ToneMapPostProcess.h"
+#include "Renderer/Pass/SceneRenderer/ForwardSceneRendererPass.h"
+#include "Renderer/Pass/SceneRenderer/DeferredSceneRendererPass.h"
+#include "Renderer/Pass/Effects/DebugPass.h"
+#include "Renderer/Pass/Effects/CopyPass.h"
+#include "Renderer/Pass/Effects/BloomPass.h"
+#include "Renderer/Pass/Effects/ToneMapPass.h"
 
 #include <math.h>
 
@@ -364,28 +364,28 @@ redo:
 #ifdef TERRAIN_TEST
         hasSkyBox = true;
 
-        ScenePostProcess* reflectionSceneRenderPass = new ForwardSceneRenderPostProcess("reflectionScene", DeviceRenderTargetFormat_ARGB_U8, 2, "reflectionDepth", hasSkyBox);
-        mainScenePassChain.Setup_AddPostProcess(reflectionSceneRenderPass);
+        SceneRendererPass* reflectionSceneRenderPass = new ForwardSceneRenderPostProcess("reflectionScene", DeviceRenderTargetFormat_ARGB_U8, 2, "reflectionDepth", hasSkyBox);
+        mainScenePassChain.Setup_AddPass(reflectionSceneRenderPass);
 #endif
 #ifdef USE_DEFERRED_RENDERER
-        ScenePostProcess* mainSceneRenderPass = new DeferredScenePostProcess("mainScene", DeviceRenderTargetFormat_ARGB_Float, 1, PostProcess::PassSetup::AttachmentNameDepth, hasSkyBox);
+        SceneRendererPass* mainSceneRenderPass = new DeferredScenePostProcess("mainScene", DeviceRenderTargetFormat_ARGB_Float, 1, Pass::SubPassSetup::AttachmentNameDepth, hasSkyBox);
 #else
-        ScenePostProcess* mainSceneRenderPass = new ForwardSceneRenderPostProcess("mainScene", DeviceRenderTargetFormat_ARGB_Float, 1, PostProcess::PassSetup::AttachmentNameDepth, hasSkyBox);
+        SceneRendererPass* mainSceneRenderPass = new ForwardSceneRenderPostProcess("mainScene", DeviceRenderTargetFormat_ARGB_Float, 1, PostProcess::SubPassSetup::AttachmentNameDepth, hasSkyBox);
 #endif
-        mainScenePassChain.Setup_AddPostProcess(mainSceneRenderPass);
+        mainScenePassChain.Setup_AddPass(mainSceneRenderPass);
 
 #ifdef TERRAIN_TEST
-        WaterPostProcess* waterPostProcess = new WaterPostProcess(&device);
-        mainScenePassChain.Setup_AddPostProcess(waterPostProcess);
+        WaterPass* waterPostProcess = new WaterPass(&device);
+        mainScenePassChain.Setup_AddPass(waterPostProcess);
 #endif
 
-        DebugPostProcess* debugPostProcess = new DebugPostProcess;
+        DebugPass* debugPostProcess = new DebugPass;
         device.RegisterInitable(debugPostProcess);
 
-        mainScenePassChain.Setup_AddPostProcess(new ToneMapProcess);
-        mainScenePassChain.Setup_AddPostProcess(new BloomPostProcess);
-        mainScenePassChain.Setup_AddPostProcess(debugPostProcess);
-        mainScenePassChain.Setup_AddPostProcess(new CopyPostProcess); // TODO: can we remove this?
+        mainScenePassChain.Setup_AddPass(new ToneMapPass);
+        mainScenePassChain.Setup_AddPass(new BloomPass);
+        mainScenePassChain.Setup_AddPass(debugPostProcess);
+        mainScenePassChain.Setup_AddPass(new CopyPass); // TODO: can we remove this?
 
         device.Attach();
 
@@ -595,7 +595,7 @@ redo:
 
             #ifdef TERRAIN_TEST
             // during scene update, we'll call LandscapeSceneObject::Update()
-            // (confusingly?) this will call WaterPostProcess::LandscapeUpdate()
+            // (confusingly?) this will call WaterPass::LandscapeUpdate()
             // which uses ReflectionView::Water_GetVars() to read g_ReflectionView->m_camera().
             // so we need to update ReflectionView's camera before Scene::Update()
             reflectionView.UpdateCameraFrom(&camera);

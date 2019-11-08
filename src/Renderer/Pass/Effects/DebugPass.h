@@ -6,15 +6,15 @@
 //   potentially we'd have some 'non view' lists for each, and a per-frame reset
 #pragma once
 #include "stdafx.h"
-#include "Renderer/PostProcess/Base/PostProcess.h"
+#include "Renderer/Pass/Pass.h"
 #include "Renderer/Camera/CameraInput.h"
 #include "RenderAPI/Device.h"
 
-class DebugPostProcess : public PostProcess, public DeviceInitable
+class DebugPass : public Pass, public DeviceInitable
 {
 public:
-    DebugPostProcess()
-        : PostProcess("debug")
+    DebugPass()
+        : Pass("debug")
     {
     }
 
@@ -25,15 +25,15 @@ public:
     void SetCamera(Camera* camera);
 
 protected:
-    void GatherPassSetups(const TemplateData& templateData, std::vector<PassSetup>& passSetups)
+    void GatherSubPassSetups(const TemplateData& templateData, std::vector<SubPassSetup>& subPassSetups)
     {
-        PassSetup passSetup(templateData, "debug");
-        passSetup.AddColourOutput(PassSetup::AttachmentNameSource);
-        passSetup.AddDepthOutput(PassSetup::AttachmentNameDepth);
-        passSetup.SetOutputLoadOp(LoadOp::LoadOp_Load);
-        passSetup.SetRenderCallback(0);
-        passSetup.SetIsResult();
-        passSetups.push_back(passSetup);
+        SubPassSetup setup(templateData, "debug");
+        setup.AddColourOutput(SubPassSetup::AttachmentNameSource);
+        setup.AddDepthOutput(SubPassSetup::AttachmentNameDepth);
+        setup.SetOutputLoadOp(LoadOp::LoadOp_Load);
+        setup.SetRenderCallback(0);
+        setup.SetIsResult();
+        subPassSetups.push_back(setup);
     }
 
     void Render(Device* device, const RenderData& renderData);

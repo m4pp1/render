@@ -1,5 +1,5 @@
 #include "stdafx.h"
-#include "Renderer/PostProcess/Base/Pass.h"
+#include "Renderer/Pass/Chain/SubPass.h"
 #include "RenderAPI/Base/Buffer/VertexLayoutSetup.h"
 #include "RenderAPI/Base/Buffer/VertexLayout.h"
 #include "RenderAPI/Base/Buffer/VertexBuffer.h"
@@ -11,7 +11,7 @@
 #include "RenderAPI/Device.h"
 
 const int NumVertex = 4;
-PostProcess::Vertex s_quadVertexBuffer[NumVertex] =
+Pass::Vertex s_quadVertexBuffer[NumVertex] =
 {
     { { -1, -1, 0 },{ 0, 1 } },
     { { -1,  1, 0 },{ 0, 0 } },
@@ -19,12 +19,12 @@ PostProcess::Vertex s_quadVertexBuffer[NumVertex] =
     { {  1,  1, 0 },{ 1, 0 } },
 };
 
-Pass::Pass(const PostProcess::PassSetup& passSetup)
+SubPass::SubPass(const Pass::SubPassSetup& passSetup)
     : m_name(passSetup.m_name)
     //, m_depthStencil(nullptr)
     , m_flags(0)
     , m_vertexData(passSetup.m_vertexData ? passSetup.m_vertexData : s_quadVertexBuffer)
-    , m_postProcess(nullptr)
+    , m_ownerPass(nullptr)
     , m_pipelineStateVariant(passSetup.m_pipelineStateVariant)
     , m_vertexBuffer(nullptr)
     , m_pipeline(nullptr)
@@ -37,7 +37,7 @@ Pass::Pass(const PostProcess::PassSetup& passSetup)
         m_flags |= Flag_OneShot;
 }
 
-void Pass::Attach(Device* device)
+void SubPass::Attach(Device* device)
 {
     //if (m_name == "mainScene-applyLightCustom")
     //    printf("plop\n");
@@ -92,8 +92,8 @@ void Pass::Attach(Device* device)
         {
             switch (attachmentRef.m_attachment->m_type)
             {
-            case PostProcess::OutputType::Default:
-            case PostProcess::OutputType::Present:
+            case Pass::OutputType::Default:
+            case Pass::OutputType::Present:
                 {
                     BlendStateSetup blendState;
 
@@ -150,12 +150,12 @@ void Pass::Attach(Device* device)
                 matSetup.SetTexture((ShaderType)shaderType, texSetup);
             }
 
-            for (const PostProcess::UniformData* data : m_shaderData[shaderType].m_uniformData)
+            for (const Pass::UniformData* data : m_shaderData[shaderType].m_uniformData)
             {
                 matSetup.AddConstantBuffer(data->m_bufferName, (ShaderType)shaderType, data->m_data, data->m_numBytes);
             }
 
-            for (const PostProcess::StorageData* data : m_shaderData[shaderType].m_storageData)
+            for (const Pass::StorageData* data : m_shaderData[shaderType].m_storageData)
             {
                 StorageBufferSetup sbSetup;
                 sbSetup.m_bufferName = data->m_bufferName;
@@ -176,9 +176,9 @@ void Pass::Attach(Device* device)
     RenderPassSetup::LoadOp loadOp;
     switch (m_outputLoadOp)
     {
-    case PostProcess::LoadOp::LoadOp_DontCare:  loadOp = RenderPassSetup::LoadOp_DontCare;  break;
-    case PostProcess::LoadOp::LoadOp_Clear:     loadOp = RenderPassSetup::LoadOp_Clear;     break;
-    case PostProcess::LoadOp::LoadOp_Load:      loadOp = RenderPassSetup::LoadOp_Load;      break;
+    case Pass::LoadOp::LoadOp_DontCare:  loadOp = RenderPassSetup::LoadOp_DontCare;  break;
+    case Pass::LoadOp::LoadOp_Clear:     loadOp = RenderPassSetup::LoadOp_Clear;     break;
+    case Pass::LoadOp::LoadOp_Load:      loadOp = RenderPassSetup::LoadOp_Load;      break;
     }
 
     for (const AttachmentRef& attachmentRef : m_outputs)
@@ -193,8 +193,8 @@ void Pass::Attach(Device* device)
         output.m_needLayout = attachmentRef.m_needLayout;
         output.m_nextLayout = attachmentRef.m_nextLayout;
         output.m_renderTarget = attachment->m_outputTexture;
-        output.m_isPresent = (attachment->m_type == PostProcess::OutputType::Present);      // TODO: probably these can become 'type'
-        output.m_isDepthStencil = (attachment->m_type == PostProcess::OutputType::Depth);   //
+        output.m_isPresent = (attachment->m_type == Pass::OutputType::Present);      // TODO: probably these can become 'type'
+        output.m_isDepthStencil = (attachment->m_type == Pass::OutputType::Depth);   //
 
         renderPassSetup.m_outputs.push_back(output);
     }
@@ -209,7 +209,7 @@ void Pass::Attach(Device* device)
         input.m_nextLayout = attachmentRef.m_nextLayout;
         input.m_texture = attachment->m_outputTexture;
         input.m_canBindAsInput = ((attachmentRef.m_flags & AttachmentRef::Flag_CanBindAsInput) != 0);
-        input.m_isDepthStencil = (attachment->m_type == PostProcess::OutputType::Depth);
+        input.m_isDepthStencil = (attachment->m_type == Pass::OutputType::Depth);
 
         renderPassSetup.m_inputs.push_back(input);
     }
@@ -220,7 +220,7 @@ void Pass::Attach(Device* device)
         m_renderCount = (int)device->GetSwapChainLength();
 }
 
-void Pass::Detach()
+void SubPass::Detach()
 {
     if (m_material)
     {
@@ -233,11 +233,11 @@ void Pass::Detach()
     delete m_renderPass;
 }
 
-void Pass::UpdateUniformBuffers(Device* device)
+void SubPass::UpdateUniformBuffers(Device* device)
 {
     for (int shaderType = 0; shaderType < num_ShaderType; ++shaderType)
     {
-        for (PostProcess::UniformData* data : m_shaderData[shaderType].m_uniformData)
+        for (Pass::UniformData* data : m_shaderData[shaderType].m_uniformData)
         {
             if (data->m_dirty)
             {
@@ -248,7 +248,7 @@ void Pass::UpdateUniformBuffers(Device* device)
             }
         }
 
-        for (PostProcess::StorageData* data : m_shaderData[shaderType].m_storageData)
+        for (Pass::StorageData* data : m_shaderData[shaderType].m_storageData)
         {
             if (data->m_dirty)
             {
@@ -261,18 +261,18 @@ void Pass::UpdateUniformBuffers(Device* device)
     }
 }
 
-void Pass::UpdateUniformBuffer(Device* device, ShaderType shaderType, PostProcess::UniformData* uniformData)
+void SubPass::UpdateUniformBuffer(Device* device, ShaderType shaderType, Pass::UniformData* uniformData)
 {
 }
 
-void Pass::ClearUniformBufferDirtyFlags()
+void SubPass::ClearUniformBufferDirtyFlags()
 {
     for (int shaderType = 0; shaderType < num_ShaderType; ++shaderType)
-        for(PostProcess::UniformData* data : m_shaderData[shaderType].m_uniformData)
+        for(Pass::UniformData* data : m_shaderData[shaderType].m_uniformData)
             data->m_dirty = false;
 }
 
-void Pass::Begin(Device* device)
+void SubPass::Begin(Device* device)
 {
     if (m_flags & Flag_UseRenderPass)
     {
@@ -281,7 +281,7 @@ void Pass::Begin(Device* device)
     }
 }
 
-void Pass::Render(Device* device)
+void SubPass::Render(Device* device)
 {
     //if (m_name == "mainScene-applyLightGlobal")
     //    m_name == m_name;
@@ -308,15 +308,15 @@ void Pass::Render(Device* device)
             device->SetMaterial(m_material);
         }
 
-        PostProcess::RenderData renderData;
-        renderData.m_callbackID = m_postProcessPassID;
+        Pass::RenderData renderData;
+        renderData.m_callbackID = m_callbackID;
         renderData.m_input = m_material;
 
         for (const AttachmentRef& ref : m_outputs)
         {
             switch (ref.m_attachment->m_type)
             {
-            case PostProcess::OutputType::CPU:
+            case Pass::OutputType::CPU:
                 renderData.m_outputs.push_back(ref.m_attachment->m_stagingTexture);
                 break;
 
@@ -326,11 +326,11 @@ void Pass::Render(Device* device)
             }
         }
 
-        m_postProcess->Render(device, renderData);
+        m_ownerPass->Render(device, renderData);
 
         for (const AttachmentRef& ref : m_outputs)
         {
-            if (ref.m_attachment->m_type == PostProcess::OutputType::CPU)
+            if (ref.m_attachment->m_type == Pass::OutputType::CPU)
             {
                 device->CopyTexture(
                     ref.m_attachment->m_stagingTexture,
@@ -350,7 +350,7 @@ void Pass::Render(Device* device)
         device->PopPipelineStateVariant();
 }
 
-void Pass::End(Device* device)
+void SubPass::End(Device* device)
 {
     if (m_flags & Flag_UseRenderPass)
         device->EndPass(m_renderPass);

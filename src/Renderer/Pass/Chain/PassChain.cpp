@@ -1,5 +1,5 @@
 #include "stdafx.h"
-#include "Renderer/PostProcess/Base/PassChain.h"
+#include "Renderer/Pass/Chain/PassChain.h"
 #include "RenderAPI/Core/Manager/TextureManager.h"
 #include "RenderAPI/Base/Texture/Texture.h"
 #include "RenderAPI/Device.h"
@@ -12,29 +12,29 @@ PassChain::PassChain(const ResourceName& name)
 
 PassChain::~PassChain()
 {
-    for (PostProcess* postProcess : m_postProcess)
-        delete postProcess;
+    for (Pass* pass : m_passes)
+        delete pass;
 }
 
 void PassChain::Attach(Device* device)
 {
     //Attach_CreateDepthStencil(device);
 
-    PostProcess::TemplateData templateData;
+    Pass::TemplateData templateData;
     templateData.m_width = device->GetWidth();
     templateData.m_height = device->GetHeight();
 
-    Pass* sourcePass = nullptr;
-    for (PostProcess* postProcess : m_postProcess)
+    SubPass* sourceSubPass = nullptr;
+    for (Pass* pass : m_passes)
     {
-        postProcess->Attach(device);
-        postProcess->AttachToPassChain(this);
+        pass->Attach(device);
+        pass->AttachToPassChain(this);
 
-        if (postProcess->IsEnabled())
+        if (pass->IsEnabled())
         {
-            postProcess->Update(templateData);
+            pass->Update(templateData);
 
-            sourcePass = Attach_AddPostProcess(device, postProcess, sourcePass);
+            sourceSubPass = Attach_AddPass(device, pass, sourceSubPass);
         }
     }
 
@@ -52,28 +52,28 @@ void PassChain::Attach(Device* device)
 //    m_depthStencil = device->CreateDepthBuffer(ResourceName("DepthStencil"), device->GetWidth(), device->GetHeight());
 //}
 
-Pass* PassChain::Attach_AddPostProcess(Device* device, PostProcess* postProcess, Pass* sourcePass)
+SubPass* PassChain::Attach_AddPass(Device* device, Pass* pass, SubPass* sourceSubPass)
 {
     assert(!m_attached);
 
-    PostProcess::TemplateData templateData;
+    Pass::TemplateData templateData;
     templateData.m_width  = device->GetWidth();
     templateData.m_height = device->GetHeight();
 
-    std::vector<PostProcess::PassSetup> passSetups;
-    postProcess->GatherPassSetups(templateData, passSetups);
+    std::vector<Pass::SubPassSetup> passSetups;
+    pass->GatherSubPassSetups(templateData, passSetups);
 
-    Pass* lastOutputPass = sourcePass;
+    SubPass* lastOutputPass = sourceSubPass;
     bool isNewEffect = true;
     size_t numResult = 0;
-    for (const PostProcess::PassSetup& passSetup : passSetups)
+    for (const Pass::SubPassSetup& passSetup : passSetups)
     {
-        Pass* pass = Attach_AddPassSetup(passSetup, lastOutputPass, postProcess, isNewEffect);
+        SubPass* subPass = Attach_AddPassSetup(passSetup, lastOutputPass, pass, isNewEffect);
         
         if (passSetup.m_isResult)
         {
             numResult++;
-            lastOutputPass = pass;
+            lastOutputPass = subPass;
         }
 
         isNewEffect = false;
@@ -83,29 +83,29 @@ Pass* PassChain::Attach_AddPostProcess(Device* device, PostProcess* postProcess,
     return lastOutputPass;
 }
 
-Pass* PassChain::Attach_AddPassSetup(const PostProcess::PassSetup& passSetup, Pass* sourcePass, PostProcess* postProcess, const bool isNewEffect)
+SubPass* PassChain::Attach_AddPassSetup(const Pass::SubPassSetup& passSetup, SubPass* sourceSubPass, Pass* pass, const bool isNewEffect)
 {
-    Pass* pass = new Pass(passSetup);
+    SubPass* subPass = new SubPass(passSetup);
 
     if (isNewEffect)
-        pass->m_flags |= Pass::Flag_IsNewEffect;
+        subPass->m_flags |= SubPass::Flag_IsNewEffect;
 
-    pass->m_postProcess = postProcess;
+    subPass->m_ownerPass = pass;
     if (passSetup.m_renderCallbackID != -1)
     {
-        pass->m_flags |= Pass::Flag_IsCallbackPass;
-        pass->m_postProcessPassID = passSetup.m_renderCallbackID;
+        subPass->m_flags |= SubPass::Flag_IsCallbackPass;
+        subPass->m_callbackID = passSetup.m_renderCallbackID;
     }
 
     AttachmentRef* depthStencil = nullptr;
-    pass->m_outputs.reserve(passSetup.m_outputs.size()); // reserve to avoid vector resize breaking depthStencil address
+    subPass->m_outputs.reserve(passSetup.m_outputs.size()); // reserve to avoid vector resize breaking depthStencil address
 
     bool firstResult = true;
-    for (const PostProcess::PassSetup::OutputRef& outputRef : passSetup.m_outputs)
+    for (const Pass::SubPassSetup::OutputRef& outputRef : passSetup.m_outputs)
     {
         const char* outputName = outputRef.m_name.c_str();
 
-        Attachment* attachment = Attach_FindAttachmentByName(outputName, sourcePass);
+        Attachment* attachment = Attach_FindAttachmentByName(outputName, sourceSubPass);
         bool isFirstReference = false;
         if (!attachment)
         {
@@ -128,44 +128,44 @@ Pass* PassChain::Attach_AddPassSetup(const PostProcess::PassSetup& passSetup, Pa
         if (isFirstReference)
             attachmentRef.m_flags |= AttachmentRef::Flag_IsFirstReference;
 
-        pass->m_outputLoadOp = passSetup.m_outputLoadOp;
+        subPass->m_outputLoadOp = passSetup.m_outputLoadOp;
 
         if (passSetup.m_isResult && firstResult)
         {
             attachmentRef.m_flags |= AttachmentRef::Flag_IsResult;
-            pass->m_flags |= Pass::Flag_IsResult;
+            subPass->m_flags |= SubPass::Flag_IsResult;
             firstResult = false;
         }
 
-        pass->m_outputs.push_back(attachmentRef);
+        subPass->m_outputs.push_back(attachmentRef);
 
         if (attachment->IsDepth())
         {
             assert(!depthStencil);
-            depthStencil = &pass->m_outputs.back();
+            depthStencil = &subPass->m_outputs.back();
         }
 
 #ifdef VULKAN
-        pass->m_flags |= Pass::Flag_UseRenderPass; // TODO: fixme, hack until i fix transition problems
+        subPass->m_flags |= SubPass::Flag_UseRenderPass; // TODO: fixme, hack until i fix transition problems
 #else
-        if (attachment->m_type != PostProcess::CPU)
-            pass->m_flags |= Pass::Flag_UseRenderPass;
+        if (attachment->m_type != Pass::CPU)
+            subPass->m_flags |= SubPass::Flag_UseRenderPass;
 #endif
     }
 
     for (size_t shaderType = 0; shaderType < num_ShaderType; ++shaderType)
     {
-        for (const PostProcess::PassSetup::InputRef& inputRef : passSetup.m_inputs[shaderType])
+        for (const Pass::SubPassSetup::InputRef& inputRef : passSetup.m_inputs[shaderType])
         {
             const char* inputName = inputRef.m_name.c_str();
 
             switch (inputRef.m_type)
             {
-                case PostProcess::PassSetup::InputRef::PassInput:
+                case Pass::SubPassSetup::InputRef::PassInput:
                 {
                     assert(shaderType == ShaderType_Frag);
 
-                    Attachment* attachment = Attach_FindAttachmentByName(inputName, sourcePass);
+                    Attachment* attachment = Attach_FindAttachmentByName(inputName, sourceSubPass);
                     assert(attachment);
 
                     AttachmentRef attachmentRef(attachment);
@@ -178,29 +178,29 @@ Pass* PassChain::Attach_AddPassSetup(const PostProcess::PassSetup& passSetup, Pa
                         depthStencil->m_needLayout = TextureLayout_ReadWrite;
                     }
 
-                    pass->m_passInputs.push_back(attachmentRef);
+                    subPass->m_passInputs.push_back(attachmentRef);
                 }
                 break;
 
-                case PostProcess::PassSetup::InputRef::File:
+                case Pass::SubPassSetup::InputRef::File:
                 {
                     FileInput fileInput;
 
                     fileInput.m_filename = inputRef.m_name;
                     fileInput.m_forceLinear = inputRef.m_forceLinear;
 
-                    pass->m_fileInputs[shaderType].push_back(fileInput);
+                    subPass->m_fileInputs[shaderType].push_back(fileInput);
                 }
                 break;
             }
         }
     }
 
-    m_passes.push_back(pass);
-    return pass;
+    m_subPasses.push_back(subPass);
+    return subPass;
 }
 
-Attachment* PassChain::Attach_FindAttachmentByName(const char* findAttachmentName, Pass* sourcePass)
+Attachment* PassChain::Attach_FindAttachmentByName(const char* findAttachmentName, SubPass* sourcePass)
 {
     if (!strcmp(findAttachmentName, "source"))
     {
@@ -219,8 +219,8 @@ Attachment* PassChain::Attach_FindAttachmentByName(const char* findAttachmentNam
         return ret;
     }
 
-    for (Pass* pass : m_passes)
-        for (AttachmentRef& attachmentRef : pass->m_outputs)
+    for (SubPass* subPass : m_subPasses)
+        for (AttachmentRef& attachmentRef : subPass->m_outputs)
             if (attachmentRef.m_attachment->m_name == findAttachmentName)
                 return attachmentRef.m_attachment;
 
@@ -244,19 +244,19 @@ size_t PassChain::Attach_FindAttachmentIndex(const Attachment* findAttachment) c
 
 void PassChain::Attach_SetPresentFlags()
 {
-    Pass* lastPass = nullptr;
-    for (Pass* pass : m_passes)
-        if (pass->m_flags & Pass::Flag_IsResult)
-            lastPass = pass;
+    SubPass* lastSubPass = nullptr;
+    for (SubPass* subPass : m_subPasses)
+        if (subPass->m_flags & SubPass::Flag_IsResult)
+            lastSubPass = subPass;
 
-    assert(lastPass);
-    //lastPass->m_flags |= Pass::Flag_IsPresent;
+    assert(lastSubPass);
+    //lastSubPass->m_flags |= SubPass::Flag_IsPresent;
 
-    for (AttachmentRef& attachmentRef : lastPass->m_outputs)
+    for (AttachmentRef& attachmentRef : lastSubPass->m_outputs)
         if (attachmentRef.m_attachment->IsDepth())
             ;
         else
-            attachmentRef.m_attachment->m_type = PostProcess::OutputType::Present;
+            attachmentRef.m_attachment->m_type = Pass::OutputType::Present;
 }
 
 void PassChain::Attach_SetTransitionToWriteFlags()
@@ -273,9 +273,9 @@ void PassChain::Attach_SetTransitionToWriteFlags()
     std::vector<AttachmentState> attachmentStates;
     attachmentStates.resize(m_attachments.size()); // TODO: this can just be a vector<AttachmentRef> (with clearing)
 
-    for (Pass* pass : m_passes)
+    for (SubPass* subPass : m_subPasses)
     {
-        for (AttachmentRef& output : pass->m_outputs)
+        for (AttachmentRef& output : subPass->m_outputs)
         {
             size_t attachmentIndex = Attach_FindAttachmentIndex(output.m_attachment);
             AttachmentState& lastState = attachmentStates[attachmentIndex];
@@ -287,7 +287,7 @@ void PassChain::Attach_SetTransitionToWriteFlags()
         }
 
         // TODO: if this logic remains the same, we can share the code
-        for (AttachmentRef& input : pass->m_passInputs)
+        for (AttachmentRef& input : subPass->m_passInputs)
         {
             size_t attachmentIndex = Attach_FindAttachmentIndex(input.m_attachment);
             AttachmentState& lastState = attachmentStates[attachmentIndex];
@@ -310,11 +310,11 @@ void PassChain::Attach_SetTransitionToWriteFlags()
 // TODO: move function to match call order?
 void PassChain::Attach_SetCanBindAsInputFlags()
 {
-    for (Pass* pass : m_passes)
+    for (SubPass* subPass : m_subPasses)
     {
-        Texture* firstOutput = pass->m_outputs[0].m_attachment->m_outputTexture;
+        Texture* firstOutput = subPass->m_outputs[0].m_attachment->m_outputTexture;
 
-        for (const AttachmentRef& attachmentRef : pass->m_outputs)
+        for (const AttachmentRef& attachmentRef : subPass->m_outputs)
         {
             const Attachment* attachment = attachmentRef.m_attachment;
 
@@ -323,7 +323,7 @@ void PassChain::Attach_SetCanBindAsInputFlags()
                 attachment->m_outputTexture->GetHeight() == firstOutput->GetHeight());
         }
 
-        for (AttachmentRef& attachmentRef : pass->m_passInputs)
+        for (AttachmentRef& attachmentRef : subPass->m_passInputs)
         {
             const Attachment* attachment = attachmentRef.m_attachment;
             bool hasSwizzle = attachment->m_outputTexture->GetFlags() & Texture::Flag_HasSwizzle;
@@ -346,25 +346,25 @@ void PassChain::Attach_CreateRenderTargets(Device* device)
 {
     for (Attachment* attachment : m_attachments)
     {
-        assert(attachment->m_type == PostProcess::OutputType::CPU || attachment->m_depth == 1);
+        assert(attachment->m_type == Pass::OutputType::CPU || attachment->m_depth == 1);
 
         switch (attachment->m_type)
         {
-        case PostProcess::OutputType::Present:
+        case Pass::OutputType::Present:
             attachment->m_outputTexture = device->CreateBackBufferRenderTarget(
                 attachment->m_name,
                 attachment->m_width,
                 attachment->m_height);
             break;
 
-        case PostProcess::OutputType::Depth:
+        case Pass::OutputType::Depth:
             attachment->m_outputTexture = device->CreateDepthBuffer(
                 attachment->m_name,/*ResourceName("DepthStencil"),*/
                 attachment->m_width,
                 attachment->m_height);
             break;
 
-        case PostProcess::OutputType::CPU:
+        case Pass::OutputType::CPU:
             attachment->m_outputTexture = device->CreateRenderTarget(
                 attachment->m_name,
                 attachment->m_width,
@@ -374,7 +374,7 @@ void PassChain::Attach_CreateRenderTargets(Device* device)
             attachment->m_stagingTexture = device->CreateStagingTextureToWrite(attachment->m_outputTexture);
             break;
 
-        case PostProcess::OutputType::Default:
+        case Pass::OutputType::Default:
             attachment->m_outputTexture = device->CreateRenderTarget(
                 attachment->m_name,
                 attachment->m_width,
@@ -390,20 +390,20 @@ void PassChain::Attach_CreateRenderTargets(Device* device)
 
 void PassChain::Attach_CreateRenderPasses(Device* device)
 {
-    for (Pass* pass : m_passes)
-        pass->Attach(device);
+    for (SubPass* subPass : m_subPasses)
+        subPass->Attach(device);
 }
 
 void PassChain::Detach(Device* device)
 {
-    for (PostProcess* postProcess : m_postProcess)
+    for (Pass* pass : m_passes)
     {
-        postProcess->AttachToPassChain(nullptr);
-        postProcess->Detach();
+        pass->AttachToPassChain(nullptr);
+        pass->Detach();
     }
 
-    for (Pass* pass : m_passes)
-        pass->Detach();
+    for (SubPass* subPass : m_subPasses)
+        subPass->Detach();
 
     //delete m_depthStencil;
     //m_depthStencil = nullptr;
@@ -431,9 +431,9 @@ void PassChain::Detach(Device* device)
     }
     m_attachments.clear();
 
-    for (Pass* pass : m_passes)
-        delete pass;
-    m_passes.clear();
+    for (SubPass* subPass : m_subPasses)
+        delete subPass;
+    m_subPasses.clear();
 
     m_attached = false;
 }
@@ -441,22 +441,22 @@ void PassChain::Detach(Device* device)
 void PassChain::UpdateUniformBuffers(Device* device)
 {
     // >> TODO: slightly weird placement but it kinda fits the function name
-    PostProcess::TemplateData templateData;
+    Pass::TemplateData templateData;
     templateData.m_width = device->GetWidth();
     templateData.m_height = device->GetHeight();
 
-    for (PostProcess* postProcess : m_postProcess)
-        postProcess->Update(templateData);
+    for (Pass* pass : m_passes)
+        pass->Update(templateData);
     // <<
 
     // update the buffers, but don't touch the dirty flags
     // a UniformData may be used by multiple Passes and they all need to update their internal buffers
-    for (Pass* pass : m_passes)
-        pass->UpdateUniformBuffers(device);
+    for (SubPass* subPass : m_subPasses)
+        subPass->UpdateUniformBuffers(device);
 
     // now all have been updated, clear the flags
-    for (Pass* pass : m_passes)
-        pass->ClearUniformBufferDirtyFlags();
+    for (SubPass* subPass : m_subPasses)
+        subPass->ClearUniformBufferDirtyFlags();
 }
 
 void PassChain::Begin(Device* device)
@@ -468,42 +468,42 @@ void PassChain::Begin(Device* device)
 
 void PassChain::PostProcessAndEnd(Device* device)
 {
-    PostProcess* currPostProcess = nullptr;
+    Pass* currPass = nullptr;
 
-    for (size_t passIndex = 0; passIndex < m_passes.size(); ++passIndex)
+    for (size_t passIndex = 0; passIndex < m_subPasses.size(); ++passIndex)
     {
-        Pass* pass = m_passes[passIndex];
+        SubPass* subPass = m_subPasses[passIndex];
 
-        PostProcess* nextPostProcess = pass->m_postProcess;
-        if (currPostProcess != pass->m_postProcess)
+        Pass* nextPass = subPass->m_ownerPass;
+        if (currPass != subPass->m_ownerPass)
         {
-            if (currPostProcess)
-                End(device, currPostProcess);
+            if (currPass)
+                End(device, currPass);
 
-            Begin(device, nextPostProcess);
-            currPostProcess = nextPostProcess;
+            Begin(device, nextPass);
+            currPass = nextPass;
         }
 
-        pass->Begin(device);
-        pass->Render(device);
-        pass->End(device);
+        subPass->Begin(device);
+        subPass->Render(device);
+        subPass->End(device);
     }
 
-    if (currPostProcess)
-        End(device, currPostProcess);
+    if (currPass)
+        End(device, currPass);
 
     device->PopDebugEvent();
 }
 
-void PassChain::Begin(Device* device, PostProcess* postProc)
+void PassChain::Begin(Device* device, Pass* pass)
 {
-    device->PushDebugEvent(postProc->GetName());
-    postProc->Begin(device);
+    device->PushDebugEvent(pass->GetName());
+    pass->Begin(device);
 }
 
-void PassChain::End(Device* device, PostProcess* postProc)
+void PassChain::End(Device* device, Pass* pass)
 {
-    postProc->End(device);
+    pass->End(device);
     device->PopDebugEvent();
 }
 

@@ -1,27 +1,27 @@
 #pragma once
 #include "stdafx.h"
-#include "Renderer/PostProcess/Base/PostProcess.h"
+#include "Renderer/Pass/Pass.h"
 
 class Texture;
 
-class ToneMapProcess : public PostProcess
+class ToneMapPass : public Pass
 {
 public:
-    ToneMapProcess();
+    ToneMapPass();
 
 protected:
     const bool DummyPass = false;
 
-    void GatherPassSetups(const TemplateData& templateData, std::vector<PassSetup>& passSetups);
+    void GatherSubPassSetups(const TemplateData& templateData, std::vector<SubPassSetup>& subPassSetups);
     void Update(const TemplateData& templateData);
 
 private:
-    std::string AddReducePasses(const TemplateData& templateData, std::vector<PassSetup>& passSetups);
-    void AddOneShotLastLowerstPass(const TemplateData& templateData, std::vector<PassSetup>& passSetups, const std::string& lastPassName);
-    void AddAdaptPass(const TemplateData& templateData, std::vector<PassSetup>& passSetups, const std::string& lastPassName);
-    void AddToneMapPass(const TemplateData& templateData, std::vector<PassSetup>& passSetups);
-    void AddUpdateLastLowestPass(const TemplateData& templateData, std::vector<PassSetup>& passSetups);
-    void AddDebugPass(const TemplateData& templateData, std::vector<PassSetup>& passSetups);
+    std::string AddReduceSubPasses(const TemplateData& templateData, std::vector<SubPassSetup>& subPassSetups);
+    void AddOneShotLastLowerstSubPass(const TemplateData& templateData, std::vector<SubPassSetup>& subPassSetups, const std::string& lastPassName);
+    void AddAdaptSubPass(const TemplateData& templateData, std::vector<SubPassSetup>& subPassSetups, const std::string& lastPassName);
+    void AddToneMapSubPass(const TemplateData& templateData, std::vector<SubPassSetup>& subPassSetups);
+    void AddUpdateLastLowestSubPass(const TemplateData& templateData, std::vector<SubPassSetup>& subPassSetups);
+    void AddDebugSubPass(const TemplateData& templateData, std::vector<SubPassSetup>& subPassSetups);
 
 private:
     // pre/post

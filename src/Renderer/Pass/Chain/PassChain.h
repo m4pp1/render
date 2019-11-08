@@ -2,19 +2,19 @@
 // which simplifies inter-scene references
 
 #include "stdafx.h"
-#include "Renderer/PostProcess/Base/Pass.h"
-#include "Renderer/PostProcess/Base/PostProcess.h"
+#include "Renderer/Pass/Chain/SubPass.h"
+#include "Renderer/Pass/Pass.h"
 #include "RenderAPI/Core/DebugUtil/ResourceName.h"
 
 class PostProcess;
 
-class PassChain : public PostProcess::ToggledCallbackClass, public DeviceAttachable
+class PassChain : public Pass::ToggledCallbackClass, public DeviceAttachable
 {
 public:
     PassChain(const ResourceName& name);
     ~PassChain();
     
-    void Setup_AddPostProcess(PostProcess* postProcess) { m_postProcess.push_back(postProcess); }
+    void Setup_AddPass(Pass* pass) { m_passes.push_back(pass); }
 
     void Attach(Device* device);
     //Texture* GetTexture(const std::string& name) const; // hopefully placeholder
@@ -30,9 +30,9 @@ protected:
 
 private:
     //void        Attach_CreateDepthStencil(Device* device);
-    Pass*       Attach_AddPostProcess(Device* device, PostProcess* postProcess, Pass* sourcePass);
-    Attachment* Attach_FindAttachmentByName(const char* findAttachmentName, Pass* sourcePass);
-    Pass*       Attach_AddPassSetup(const PostProcess::PassSetup& passSetup, Pass* sourcePass, PostProcess* postProcess, const bool isNewEffect);
+    SubPass*    Attach_AddPass(Device* device, Pass* pass, SubPass* sourceSubPass);
+    Attachment* Attach_FindAttachmentByName(const char* findAttachmentName, SubPass* sourceSubPass);
+    SubPass*    Attach_AddPassSetup(const Pass::SubPassSetup& passSetup, SubPass* sourceSubPass, Pass* pass, const bool isNewEffect);
 
     size_t      Attach_FindAttachmentIndex(const Attachment* findAttachment) const;
     void        Attach_SetPresentFlags();
@@ -41,18 +41,15 @@ private:
     void        Attach_CreateRenderTargets(Device* device);
     void        Attach_CreateRenderPasses(Device* device);
 
-    void        Begin(Device* device, PostProcess* postProc);
-    void        End(Device* device, PostProcess* postProc);
-
-    // static data
-    static std::vector<PassChain*>  s_allPassChains;
+    void        Begin(Device* device, Pass* pass);
+    void        End(Device* device, Pass* pass);
 
     // setup
     std::string                     m_name;
-    std::vector<PostProcess*>       m_postProcess;
+    std::vector<Pass*>              m_passes;
     bool                            m_attached;
 
     // attachment
     std::vector<Attachment*>        m_attachments;
-    std::vector<Pass*>              m_passes;
+    std::vector<SubPass*>           m_subPasses;
 };

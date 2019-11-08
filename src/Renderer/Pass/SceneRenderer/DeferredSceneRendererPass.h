@@ -1,23 +1,24 @@
 #pragma once
 #include "stdafx.h"
-#include "Renderer/PostProcess/Scene/BaseScenePostProcess.h"
-#include "Renderer/PostProcess/Scene/DeferredLighting/StencilLighting.h"
-#include "Renderer/PostProcess/Scene/DeferredLighting/TiledLighting.h"
+#include "Renderer/Pass/SceneRenderer/SceneRendererPass.h"
+#include "Renderer/Pass/SceneRenderer/DeferredLighting/StencilLighting.h"
+#include "Renderer/Pass/SceneRenderer/DeferredLighting/TiledLighting.h"
+#include "RenderAPI/Base/State/PipelineState.h"
 
-class DeferredScenePostProcess : public ScenePostProcess
+class DeferredScenePostProcess : public SceneRendererPass
 {
 public:
     DeferredScenePostProcess(const char* sceneName, DeviceRenderTargetFormat format, int downscale, const char* depthName, const bool hasSkyBox);
     ~DeferredScenePostProcess();
 
 protected:
-    void GatherPassSetups(const TemplateData& templateData, std::vector<PassSetup>& passSetups);
+    void GatherSubPassSetups(const TemplateData& templateData, std::vector<SubPassSetup>& subPassSetups);
     void Attach(Device* device);
     void Render(Device* device, const RenderData& renderData);
     void Detach();
 
 private:
-    void SetupGenericOutputPass(PassSetup& passSetup) const;
+    void SetupGenericOutputPass(SubPassSetup& passSetup) const;
 
     std::string m_diffuseName, m_normalName, m_specularName, m_positionName, m_tilesName;
     std::string m_outputName;

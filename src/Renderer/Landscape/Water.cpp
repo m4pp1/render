@@ -27,10 +27,10 @@
 
 //#define BACKGROUND_PASS_AND_LINEARISE_DEPTH
 
-int WaterPostProcess::m_subDiv = 256;
+int WaterPass::m_subDiv = 256;
 
-WaterPostProcess::WaterPostProcess(Device* device/*, const char* seaMask*/)
-    : PostProcess("water")
+WaterPass::WaterPass(Device* device/*, const char* seaMask*/)
+    : Pass("water")
 {
     //
     // setup constant buffers
@@ -78,7 +78,7 @@ WaterPostProcess::WaterPostProcess(Device* device/*, const char* seaMask*/)
     m_reflectionPixelCBCopy.m_fresnelBias = 0.2f;
     m_reflectionPixelCBCopy.m_fresnelPower = 5.0f;
 
-    // setup UniformData we'll reference in GatherPassSetups()
+    // setup UniformData we'll reference in GatherSubPassSetups()
     m_VertUB.Init("cbData", &m_vertexCBCopy, sizeof(m_vertexCBCopy));
     m_refractionFragUB.Init("cbData", &m_refractionPixelCBCopy, sizeof(m_refractionPixelCBCopy));
     m_reflectionFragUB.Init("cbData", &m_reflectionPixelCBCopy, sizeof(m_reflectionPixelCBCopy));
@@ -187,7 +187,7 @@ WaterPostProcess::WaterPostProcess(Device* device/*, const char* seaMask*/)
     RegisterRangedFloat("Landscape.Water.Reflect.FresnelPower (power to raise fresnel effect too)", m_reflectionPixelCBCopy.m_fresnelPower, 0, 10.0f);
 }
 
-void WaterPostProcess::GatherPassSetups(const TemplateData& templateData, std::vector<PassSetup>& passSetups)
+void WaterPass::GatherSubPassSetups(const TemplateData& templateData, std::vector<SubPassSetup>& subPassSetups)
 {
     const char* refractTarget = "refractTarget";
     const char* linearDepthTarget = "linearDepth";
@@ -205,59 +205,59 @@ void WaterPostProcess::GatherPassSetups(const TemplateData& templateData, std::v
 
     // duplicate source (so we have non-water geometry as a background)
     {
-        PostProcess::PassSetup passSetup(templateData, "refract-fill-bg-copy");
-        passSetup.AddFragColourPassInput("g_colourTexture", PassSetup::AttachmentNameSource);
-        passSetup.AddColourOutput(refractTarget);
-        passSetup.SetVertShader("CopyVertex.hlsl");
-        passSetup.SetFragShader("CopyPixel.hlsl");
-        passSetups.push_back(passSetup);
+        SubPassSetup setup(templateData, "refract-fill-bg-copy");
+        setup.AddFragColourPassInput("g_colourTexture", SubPassSetup::AttachmentNameSource);
+        setup.AddColourOutput(refractTarget);
+        setup.SetVertShader("CopyVertex.hlsl");
+        setup.SetFragShader("CopyPixel.hlsl");
+        subPassSetups.push_back(setup);
     }
 
     // duplicate depth buffer (we'll need to sample it and use it for depth testing)
     {
-        PostProcess::PassSetup passSetup(templateData, "refract-depth-copy");
-        passSetup.AddFragColourPassInput("g_depthTexture", PostProcess::PassSetup::AttachmentNameDepth); // technically not a colour input
-        passSetup.AddColourOutput(linearDepthTarget, BlendMode_None, DeviceRenderTargetFormat_R_Float);
-        passSetup.SetVertShader("CopyVertex.hlsl");
-        passSetup.SetFragShader("LineariseDepthPixel.hlsl");
-        passSetups.push_back(passSetup);
+        SubPassSetup setup(templateData, "refract-depth-copy");
+        setup.AddFragColourPassInput("g_depthTexture", SubPassSetup::AttachmentNameDepth); // technically not a colour input
+        setup.AddColourOutput(linearDepthTarget, BlendMode_None, DeviceRenderTargetFormat_R_Float);
+        setup.SetVertShader("CopyVertex.hlsl");
+        setup.SetFragShader("LineariseDepthPixel.hlsl");
+        subPassSetups.push_back(setup);
     }
 
     // refraction: render water geometry, using a shader which will refract the original source
     {
-        PostProcess::PassSetup passSetup(templateData, "refract-water");
+        SubPassSetup setup(templateData, "refract-water");
         for(size_t i = 0; i < ARRAY_SIZE(waterVertTextures); ++i)
-            passSetup.AddVertFileInput(waterVertTextures[i].samplerName, waterVertTextures[i].samplerName, true);
-        passSetup.AddFragColourPassInput("g_backgroundTexture", PassSetup::AttachmentNameSource);
-        passSetup.AddFragColourPassInput("g_depthTexture", linearDepthTarget);
-        passSetup.AddFragFileInput("g_waterColourTexture", waterSurfaceTexture);
-        passSetup.AddColourOutput(refractTarget);
-        passSetup.AddDepthOutput(PostProcess::PassSetup::AttachmentNameDepth);
-        passSetup.SetVertShader(ShaderData("WaterVertex.hlsl", &m_VertUB)); // TODO: add defines?
-        passSetup.SetFragShader(ShaderData("WaterRefractionPixel.hlsl", &m_refractionFragUB));
-        passSetup.SetRenderCallback(PassID_Refraction);
-        passSetup.SetOutputLoadOp(PostProcess::LoadOp_Load);
-        passSetups.push_back(passSetup);
+            setup.AddVertFileInput(waterVertTextures[i].samplerName, waterVertTextures[i].samplerName, true);
+        setup.AddFragColourPassInput("g_backgroundTexture", SubPassSetup::AttachmentNameSource);
+        setup.AddFragColourPassInput("g_depthTexture", linearDepthTarget);
+        setup.AddFragFileInput("g_waterColourTexture", waterSurfaceTexture);
+        setup.AddColourOutput(refractTarget);
+        setup.AddDepthOutput(SubPassSetup::AttachmentNameDepth);
+        setup.SetVertShader(ShaderData("WaterVertex.hlsl", &m_VertUB)); // TODO: add defines?
+        setup.SetFragShader(ShaderData("WaterRefractionPixel.hlsl", &m_refractionFragUB));
+        setup.SetRenderCallback(PassID_Refraction);
+        setup.SetOutputLoadOp(LoadOp_Load);
+        subPassSetups.push_back(setup);
     }
 
     // reflection: draw water geometry with reflection shader, 
     // this will blend the refracted result of previous pass with reflection (from sampling reflected view)
     {
-        PostProcess::PassSetup passSetup(templateData, "reflect-water");
+        SubPassSetup setup(templateData, "reflect-water");
         for (size_t i = 0; i < ARRAY_SIZE(waterVertTextures); ++i)
-            passSetup.AddVertFileInput(waterVertTextures[i].samplerName, waterVertTextures[i].samplerName, true);
-        passSetup.AddFragColourPassInput("g_reflectionTexture", "reflectionScene");
-        passSetup.AddColourOutput(refractTarget, BlendMode_Add);
-        passSetup.AddDepthOutput(PostProcess::PassSetup::AttachmentNameDepth); // need for depth test
-        passSetup.SetVertShader(ShaderData("WaterVertex.hlsl", &m_VertUB));
-        passSetup.SetFragShader(ShaderData("WaterReflectionPixel.hlsl", &m_reflectionFragUB));
-        passSetup.SetRenderCallback(PassID_Reflection);
-        passSetup.SetIsResult();
-        passSetups.push_back(passSetup);
+            setup.AddVertFileInput(waterVertTextures[i].samplerName, waterVertTextures[i].samplerName, true);
+        setup.AddFragColourPassInput("g_reflectionTexture", "reflectionScene");
+        setup.AddColourOutput(refractTarget, BlendMode_Add);
+        setup.AddDepthOutput(SubPassSetup::AttachmentNameDepth); // need for depth test
+        setup.SetVertShader(ShaderData("WaterVertex.hlsl", &m_VertUB));
+        setup.SetFragShader(ShaderData("WaterReflectionPixel.hlsl", &m_reflectionFragUB));
+        setup.SetRenderCallback(PassID_Reflection);
+        setup.SetIsResult();
+        subPassSetups.push_back(setup);
     }
 }
 
-void WaterPostProcess::Render(Device* device, const RenderData& renderData)
+void WaterPass::Render(Device* device, const RenderData& renderData)
 {
     switch (renderData.m_callbackID)
     {
@@ -446,7 +446,7 @@ void foo()
 }
 #endif
 
-WaterPostProcess::~WaterPostProcess()
+WaterPass::~WaterPass()
 {
     //delete m_vertexReflectionConstantBuffer;
     //delete m_vertexConstantBuffer;
@@ -476,7 +476,7 @@ WaterPostProcess::~WaterPostProcess()
     //TextureManager::Free(m_roughnessTexture);
 }
 
-void WaterPostProcess::AddLightingDefines(ShaderCodeSetup& setup)
+void WaterPass::AddLightingDefines(ShaderCodeSetup& setup)
 {
     setup.AddDefine("LIGHTING", "1");
     setup.AddDefine("AMBIENT_LIGHTING", "1");
@@ -484,13 +484,13 @@ void WaterPostProcess::AddLightingDefines(ShaderCodeSetup& setup)
     setup.AddDefine("SPECULAR_LIGHTING", "1");
 }
 
-void WaterPostProcess::LandscapeUpdate(Device* device, const float dt, const DirectX::XMMATRIX& landscapeMatrix)
+void WaterPass::LandscapeUpdate(Device* device, const float dt, const DirectX::XMMATRIX& landscapeMatrix)
 {
     m_vertexCBCopy.m_time += dt;
     m_landscapeMatrix = landscapeMatrix;
 
     // - update the vcb & set PostProcess::UniformBufferData::m_dirty
-    // - so when we call PassChain::UpdateUniformBuffers() -> Pass::UpdateUniformBuffers(), it is read and
+    // - so when we call PassChain::UpdateUniformBuffers() -> SubPass::UpdateUniformBuffers(), it is read and
     //   it will then MapUniformBuffer() the Material, copying the data to the Material's UniformBufferSlot::m_hostCurrData
     //   and set UniformBufferSlot::m_dirty
     // - finally, when we Device::SetMaterial(), the UniformBufferSlot::m_dirty flag is checked
@@ -503,7 +503,7 @@ void WaterPostProcess::LandscapeUpdate(Device* device, const float dt, const Dir
 }
 
 //void Water::Render(Device * device, const DirectX::XMMATRIX& matrix, Texture* target) const
-void WaterPostProcess::RenderRefraction(Device* device) const
+void WaterPass::RenderRefraction(Device* device) const
 {
     ScopedDebugEvent marker(device, "Water");
 
@@ -617,7 +617,7 @@ void WaterPostProcess::RenderRefraction(Device* device) const
     }
 }
 
-void WaterPostProcess::RenderReflection(Device* device) const
+void WaterPass::RenderReflection(Device* device) const
 {
     device->SetObjectRenderData(ObjectRenderData(m_landscapeMatrix));
 
@@ -662,13 +662,13 @@ void WaterPostProcess::RenderReflection(Device* device) const
     DebugText::Render2D(a, DirectX::XMLoadFloat3(&DirectX::XMFLOAT3(0.0f, -1.0f, 0)), DirectX::XMFLOAT4(1, 1, 1, 1));
 }
 
-//void WaterPostProcess::RebuildAllShaders(Device* device)
+//void WaterPass::RebuildAllShaders(Device* device)
 //{
 //    device->RecompileShaders(&m_vertexShader, &m_refractionPixelShader);
 //    device->RecompileShaders(&m_vertexShader, &m_reflectionPixelShader);
 //}
 
-float WaterPostProcess::GetSeaLevel() const
+float WaterPass::GetSeaLevel() const
 {
     return m_vertexCBCopy.m_seaLevel;
 }

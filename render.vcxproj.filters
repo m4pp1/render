@@ -193,9 +193,6 @@
     <Filter Include="src\RenderAPI\DX11\Pass">
       <UniqueIdentifier>{4c51eda1-9bd8-4c90-b046-4ff7beaa51c7}</UniqueIdentifier>
     </Filter>
-    <Filter Include="src\Renderer\PostProcess">
-      <UniqueIdentifier>{7ffaf39b-1475-47f6-80e7-bbe7e7e54eba}</UniqueIdentifier>
-    </Filter>
     <Filter Include="src\contrib\SPIRV-Reflect">
       <UniqueIdentifier>{3eb06b31-7c23-4c9c-b8dd-3c2bfeb53eb6}</UniqueIdentifier>
     </Filter>
@@ -207,15 +204,6 @@
     </Filter>
     <Filter Include="notes">
       <UniqueIdentifier>{b4b93396-3766-424a-9bd9-4d3716454b22}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="src\Renderer\PostProcess\Base">
-      <UniqueIdentifier>{2b47ef60-b947-4915-b318-5cd88ecd5f7b}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="src\Renderer\PostProcess\Effect">
-      <UniqueIdentifier>{5c497258-e527-4bf3-8806-2b5faecd57a2}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="src\Renderer\PostProcess\Scene">
-      <UniqueIdentifier>{278c9148-3171-427b-9775-7065ce9cf1da}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\Renderer\Scene\Object">
       <UniqueIdentifier>{4e6fd3c2-db0f-4eb2-ac7f-2396ad6c9503}</UniqueIdentifier>
@@ -232,8 +220,20 @@
     <Filter Include="src\Renderer\DebugUtil\Options">
       <UniqueIdentifier>{2a19db4f-a6bb-4d47-8891-fe786f7389fb}</UniqueIdentifier>
     </Filter>
-    <Filter Include="src\Renderer\PostProcess\Scene\DeferredLighting">
-      <UniqueIdentifier>{9f9d6da4-eb0b-47ee-9bc9-283b80546b74}</UniqueIdentifier>
+    <Filter Include="src\Renderer\Pass">
+      <UniqueIdentifier>{33353dd7-910c-41e1-a909-17964374809c}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="src\Renderer\Pass\Chain">
+      <UniqueIdentifier>{487fd6a1-3f14-4949-9e94-cc7019425dec}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="src\Renderer\Pass\Effects">
+      <UniqueIdentifier>{2830f811-966f-40ff-8e05-3741ccce0374}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="src\Renderer\Pass\SceneRenderer">
+      <UniqueIdentifier>{72f1e567-8bd4-4bfa-baa9-2c5b52ed677c}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="src\Renderer\Pass\SceneRenderer\DeferredLighting">
+      <UniqueIdentifier>{b31345cf-9cfa-4d3a-9ceb-91f801df0e7f}</UniqueIdentifier>
     </Filter>
   </ItemGroup>
   <ItemGroup>
@@ -660,21 +660,6 @@
     <ClCompile Include="src\RenderAPI\Core\Light\DeviceLight.cpp">
       <Filter>src\RenderAPI\Core\Light</Filter>
     </ClCompile>
-    <ClCompile Include="src\Renderer\PostProcess\Base\Pass.cpp">
-      <Filter>src\Renderer\PostProcess\Base</Filter>
-    </ClCompile>
-    <ClCompile Include="src\Renderer\PostProcess\Base\PassChain.cpp">
-      <Filter>src\Renderer\PostProcess\Base</Filter>
-    </ClCompile>
-    <ClCompile Include="src\Renderer\PostProcess\Effect\BloomPostProcess.cpp">
-      <Filter>src\Renderer\PostProcess\Effect</Filter>
-    </ClCompile>
-    <ClCompile Include="src\Renderer\PostProcess\Effect\ToneMapPostProcess.cpp">
-      <Filter>src\Renderer\PostProcess\Effect</Filter>
-    </ClCompile>
-    <ClCompile Include="src\Renderer\PostProcess\Scene\DeferredScenePostProcess.cpp">
-      <Filter>src\Renderer\PostProcess\Scene</Filter>
-    </ClCompile>
     <ClCompile Include="src\Renderer\Scene\Object\LightSceneObject.cpp">
       <Filter>src\Renderer\Scene\Object</Filter>
     </ClCompile>
@@ -689,9 +674,6 @@
     </ClCompile>
     <ClCompile Include="src\Renderer\Scene\Resources\Resources.cpp">
       <Filter>src\Renderer\Scene\Resources</Filter>
-    </ClCompile>
-    <ClCompile Include="src\Renderer\PostProcess\Effect\DebugPostProcess.cpp">
-      <Filter>src\Renderer\PostProcess\Effect</Filter>
     </ClCompile>
     <ClCompile Include="src\Renderer\DebugUtil\DebugLine.cpp">
       <Filter>src\Renderer\DebugUtil</Filter>
@@ -714,11 +696,29 @@
     <ClCompile Include="src\RenderAPI\Vulkan\Abstractions\ObjectRegistry.cpp">
       <Filter>src\RenderAPI\Vulkan\Abstractions</Filter>
     </ClCompile>
-    <ClCompile Include="src\Renderer\PostProcess\Scene\DeferredLighting\TiledLighting.cpp">
-      <Filter>src\Renderer\PostProcess\Scene\DeferredLighting</Filter>
+    <ClCompile Include="src\Renderer\Pass\Chain\PassChain.cpp">
+      <Filter>src\Renderer\Pass\Chain</Filter>
     </ClCompile>
-    <ClCompile Include="src\Renderer\PostProcess\Scene\DeferredLighting\StencilLighting.cpp">
-      <Filter>src\Renderer\PostProcess\Scene\DeferredLighting</Filter>
+    <ClCompile Include="src\Renderer\Pass\Chain\SubPass.cpp">
+      <Filter>src\Renderer\Pass\Chain</Filter>
+    </ClCompile>
+    <ClCompile Include="src\Renderer\Pass\Effects\BloomPass.cpp">
+      <Filter>src\Renderer\Pass\Effects</Filter>
+    </ClCompile>
+    <ClCompile Include="src\Renderer\Pass\Effects\DebugPass.cpp">
+      <Filter>src\Renderer\Pass\Effects</Filter>
+    </ClCompile>
+    <ClCompile Include="src\Renderer\Pass\Effects\ToneMapPass.cpp">
+      <Filter>src\Renderer\Pass\Effects</Filter>
+    </ClCompile>
+    <ClCompile Include="src\Renderer\Pass\SceneRenderer\DeferredSceneRendererPass.cpp">
+      <Filter>src\Renderer\Pass\SceneRenderer</Filter>
+    </ClCompile>
+    <ClCompile Include="src\Renderer\Pass\SceneRenderer\DeferredLighting\StencilLighting.cpp">
+      <Filter>src\Renderer\Pass\SceneRenderer\DeferredLighting</Filter>
+    </ClCompile>
+    <ClCompile Include="src\Renderer\Pass\SceneRenderer\DeferredLighting\TiledLighting.cpp">
+      <Filter>src\Renderer\Pass\SceneRenderer\DeferredLighting</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
@@ -1355,36 +1355,6 @@
     <ClInclude Include="src\RenderAPI\Core\Light\DeviceLight.h">
       <Filter>src\RenderAPI\Core\Light</Filter>
     </ClInclude>
-    <ClInclude Include="src\Renderer\PostProcess\Base\Pass.h">
-      <Filter>src\Renderer\PostProcess\Base</Filter>
-    </ClInclude>
-    <ClInclude Include="src\Renderer\PostProcess\Base\PassChain.h">
-      <Filter>src\Renderer\PostProcess\Base</Filter>
-    </ClInclude>
-    <ClInclude Include="src\Renderer\PostProcess\Base\PostProcess.h">
-      <Filter>src\Renderer\PostProcess\Base</Filter>
-    </ClInclude>
-    <ClInclude Include="src\Renderer\PostProcess\Effect\BloomPostProcess.h">
-      <Filter>src\Renderer\PostProcess\Effect</Filter>
-    </ClInclude>
-    <ClInclude Include="src\Renderer\PostProcess\Effect\CopyPostProcess.h">
-      <Filter>src\Renderer\PostProcess\Effect</Filter>
-    </ClInclude>
-    <ClInclude Include="src\Renderer\PostProcess\Effect\DebugPostProcess.h">
-      <Filter>src\Renderer\PostProcess\Effect</Filter>
-    </ClInclude>
-    <ClInclude Include="src\Renderer\PostProcess\Effect\ToneMapPostProcess.h">
-      <Filter>src\Renderer\PostProcess\Effect</Filter>
-    </ClInclude>
-    <ClInclude Include="src\Renderer\PostProcess\Scene\BaseScenePostProcess.h">
-      <Filter>src\Renderer\PostProcess\Scene</Filter>
-    </ClInclude>
-    <ClInclude Include="src\Renderer\PostProcess\Scene\DeferredScenePostProcess.h">
-      <Filter>src\Renderer\PostProcess\Scene</Filter>
-    </ClInclude>
-    <ClInclude Include="src\Renderer\PostProcess\Scene\ForwardScenePostProcess.h">
-      <Filter>src\Renderer\PostProcess\Scene</Filter>
-    </ClInclude>
     <ClInclude Include="src\Renderer\Scene\Object\LightSceneObject.h">
       <Filter>src\Renderer\Scene\Object</Filter>
     </ClInclude>
@@ -1460,14 +1430,44 @@
     <ClInclude Include="src\RenderAPI\Vulkan\Abstractions\ObjectRegistry.h">
       <Filter>src\RenderAPI\Vulkan\Abstractions</Filter>
     </ClInclude>
-    <ClInclude Include="src\Renderer\PostProcess\Scene\DeferredLighting\TiledLighting.h">
-      <Filter>src\Renderer\PostProcess\Scene\DeferredLighting</Filter>
+    <ClInclude Include="src\Renderer\Pass\Pass.h">
+      <Filter>src\Renderer\Pass</Filter>
     </ClInclude>
-    <ClInclude Include="src\Renderer\PostProcess\Scene\DeferredLighting\StencilLighting.h">
-      <Filter>src\Renderer\PostProcess\Scene\DeferredLighting</Filter>
+    <ClInclude Include="src\Renderer\Pass\Chain\PassChain.h">
+      <Filter>src\Renderer\Pass\Chain</Filter>
     </ClInclude>
-    <ClInclude Include="src\Renderer\PostProcess\Scene\DeferredLighting\CommonLighting.h">
-      <Filter>src\Renderer\PostProcess\Scene\DeferredLighting</Filter>
+    <ClInclude Include="src\Renderer\Pass\Chain\SubPass.h">
+      <Filter>src\Renderer\Pass\Chain</Filter>
+    </ClInclude>
+    <ClInclude Include="src\Renderer\Pass\Effects\BloomPass.h">
+      <Filter>src\Renderer\Pass\Effects</Filter>
+    </ClInclude>
+    <ClInclude Include="src\Renderer\Pass\Effects\CopyPass.h">
+      <Filter>src\Renderer\Pass\Effects</Filter>
+    </ClInclude>
+    <ClInclude Include="src\Renderer\Pass\Effects\DebugPass.h">
+      <Filter>src\Renderer\Pass\Effects</Filter>
+    </ClInclude>
+    <ClInclude Include="src\Renderer\Pass\Effects\ToneMapPass.h">
+      <Filter>src\Renderer\Pass\Effects</Filter>
+    </ClInclude>
+    <ClInclude Include="src\Renderer\Pass\SceneRenderer\DeferredSceneRendererPass.h">
+      <Filter>src\Renderer\Pass\SceneRenderer</Filter>
+    </ClInclude>
+    <ClInclude Include="src\Renderer\Pass\SceneRenderer\ForwardSceneRendererPass.h">
+      <Filter>src\Renderer\Pass\SceneRenderer</Filter>
+    </ClInclude>
+    <ClInclude Include="src\Renderer\Pass\SceneRenderer\SceneRendererPass.h">
+      <Filter>src\Renderer\Pass\SceneRenderer</Filter>
+    </ClInclude>
+    <ClInclude Include="src\Renderer\Pass\SceneRenderer\DeferredLighting\CommonLighting.h">
+      <Filter>src\Renderer\Pass\SceneRenderer\DeferredLighting</Filter>
+    </ClInclude>
+    <ClInclude Include="src\Renderer\Pass\SceneRenderer\DeferredLighting\StencilLighting.h">
+      <Filter>src\Renderer\Pass\SceneRenderer\DeferredLighting</Filter>
+    </ClInclude>
+    <ClInclude Include="src\Renderer\Pass\SceneRenderer\DeferredLighting\TiledLighting.h">
+      <Filter>src\Renderer\Pass\SceneRenderer\DeferredLighting</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>

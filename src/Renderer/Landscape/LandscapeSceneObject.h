@@ -14,16 +14,15 @@ class TextureSampler;
 class ConstantBuffer;
 class UnitSphere;
 //class DepthStencilState;
-class WaterPostProcess;
+class WaterPass;
 class PipelineState;
-class WaterPostProcess;
 
 class LandscapeSceneObject : public SceneObject, public TweakClass
 {
 public:
-	friend class WaterPostProcess;
+	friend class WaterPass;
 
-    LandscapeSceneObject(Device* device, const char* heightMap, const char* seaMask, WaterPostProcess* waterPostProcess);
+    LandscapeSceneObject(Device* device, const char* heightMap, const char* seaMask, WaterPass* waterPostProcess);
     ~LandscapeSceneObject();
 
     void            Update(const float dt, const DirectX::XMFLOAT3& globalLightVector);
@@ -50,7 +49,7 @@ private:
     };
 
     Terrain*        m_terrain;
-    WaterPostProcess* m_water;
+    WaterPass*      m_water;
 
     ConstantBuffer* m_vertexConstantBuffer;
     VertexCB        m_vertexCBCopy;

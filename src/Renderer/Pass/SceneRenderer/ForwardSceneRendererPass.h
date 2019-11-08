@@ -4,15 +4,15 @@
 
 #pragma once
 #include "stdafx.h"
-#include "Renderer/PostProcess/Scene/BaseScenePostProcess.h"
+#include "Renderer/Pass/SceneRenderer/SceneRendererPass.h"
 #include "Renderer/Scene/SceneRenderPass.h"
 #include "RenderAPI/Device.h"
 
-class ForwardSceneRenderPostProcess : public ScenePostProcess
+class ForwardSceneRenderPostProcess : public SceneRendererPass
 {
 public:
     ForwardSceneRenderPostProcess(const char* sceneName, DeviceRenderTargetFormat format, int downscale, const char* depthName, const bool hasSkyBox)
-        : ScenePostProcess(sceneName, format, downscale, depthName, hasSkyBox, 0)
+        : SceneRendererPass(sceneName, format, downscale, depthName, hasSkyBox, 0)
     {
     }
 
@@ -27,16 +27,16 @@ public:
     }
 
 protected:
-    void GatherPassSetups(const TemplateData& templateData, std::vector<PassSetup>& passSetups)
+    void GatherSubPassSetups(const TemplateData& templateData, std::vector<SubPassSetup>& subPassSetups)
     {
-        PassSetup mainPassSetup(templateData, GetName());
-        mainPassSetup.AddColourOutput(GetName());
-        mainPassSetup.AddDepthOutput(m_depthName);
-        mainPassSetup.SetRenderCallback(0);
-        mainPassSetup.SetIsResult();
+        SubPassSetup setup(templateData, GetName());
+        setup.AddColourOutput(GetName());
+        setup.AddDepthOutput(m_depthName);
+        setup.SetRenderCallback(0);
+        setup.SetIsResult();
         if (!m_hasSkyBox)
-            mainPassSetup.SetOutputLoadOp(PostProcess::LoadOp_Clear);
-        mainPassSetup.ReduceSize(m_downscale);
-        passSetups.push_back(mainPassSetup);
+            setup.SetOutputLoadOp(Pass::LoadOp_Clear);
+        setup.ReduceSize(m_downscale);
+        subPassSetups.push_back(setup);
     }
 };

@@ -1,7 +1,7 @@
 #include "stdafx.h"
 #pragma once
 
-#include "Renderer/PostProcess/Base/PostProcess.h" // temp?
+#include "Renderer/Pass/Pass.h" // temp?
 #include "Tweak/TweakClass.h"
 
 class Device;
@@ -19,18 +19,18 @@ class ShaderCodeSetup;
 class PipelineState;
 class Material;
 
-class WaterPostProcess : public PostProcess
+class WaterPass : public Pass
 {
 public:
-    WaterPostProcess(Device* device);
-    ~WaterPostProcess();
+    WaterPass(Device* device);
+    ~WaterPass();
 
 	void LandscapeUpdate(Device* device, const float dt, const DirectX::XMMATRIX& landscapeMatrix);
     float GetSeaLevel() const;
 
 protected:
     // PostProcess interface
-    void GatherPassSetups(const TemplateData& templateData, std::vector<PassSetup>& passSetups);
+    void GatherSubPassSetups(const TemplateData& templateData, std::vector<SubPassSetup>& subPassSetups);
     void Render(Device* device, const RenderData& renderData);
 
     enum PassID

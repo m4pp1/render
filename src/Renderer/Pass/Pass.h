@@ -1,16 +1,14 @@
-// a PostProcess contains a group of passes which can be easily defined.
+// a Pass contains a group of SubPasses which can be easily defined.
 // generally they'll be full-screen and it'll do most of the work for you,
 // but you can also define RenderCallbacks
-// (clearly this is a terrible class name, but i've already used RenderPass and Pass,
-// we also clearly contain things like sub-passes, but that already has a Vulkan meaning)
 // 
-// user derives PostProcess
-// - implements GatherPassSetups() to define passes
+// user derives Pass
+// - implements GatherSubPassSetups() to define passes
 // - additional UniformData can be supplied and triggered for update
 // PassChain
 // - add your PostProcess here
-// - On Attach() it populates it's Pass array
-// Pass contains
+// - On Attach() it populates it's SubPass array
+// SubPass contains
 // - Vertex buffer
 // - Material (textures & UBOs)
 // - Pipeline (blend, rasteriser etc state)
@@ -30,10 +28,10 @@ class Material;
 class Texture;
 struct PipelineStateVariant;
 
-class PostProcess : public TweakClass
+class Pass : public TweakClass
 {
 public:
-    PostProcess(const char* name)
+    Pass(const char* name)
         : m_name(name)
         , m_enabled(true) 
         , m_toggledCallbackClass(nullptr)
@@ -42,7 +40,7 @@ public:
         sprintf_s(tweakName, "PostProc.%s.Enabled", m_name);
         RegisterBool(tweakName, m_enabled, 0);
     }
-    virtual ~PostProcess()
+    virtual ~Pass()
     {
     }
 
@@ -124,16 +122,16 @@ public:
         std::string                 m_defines;
     };
 
-    struct PassSetup
+    struct SubPassSetup
     {
-        friend struct Pass;
+        friend struct SubPass;
         friend class PassChain;
 
         static constexpr const char* AttachmentNameSource = "source"; // TODO: use me more!
         static constexpr const char* AttachmentNameDepth = "depth";
 
         // probably a helper ctor is more useful
-        PassSetup(const TemplateData& templateData, const char* name)
+        SubPassSetup(const TemplateData& templateData, const char* name)
             : m_name(name)
             , m_renderCallbackID(-1)
             , m_vertexData(nullptr)
@@ -220,7 +218,7 @@ public:
     };
 
     virtual void Update(const TemplateData& templateData) {}
-    virtual void GatherPassSetups(const TemplateData& templateData, std::vector<PassSetup>& passSetups) = 0;
+    virtual void GatherSubPassSetups(const TemplateData& templateData, std::vector<SubPassSetup>& subPassSetups) = 0;
 
     virtual void Attach(Device* device) {}
     virtual void Begin(Device* device) {}
