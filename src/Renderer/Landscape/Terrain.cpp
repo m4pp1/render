@@ -528,7 +528,7 @@ void Terrain::RebuildPixelConstantBuffer()
     }
 
     {
-        size_t handle = device->GetMaterialUnformBufferHandle(m_material, ShaderType_Vert, "cbData"); // clearly we could cache this
+        size_t handle = device->GetMaterialUnformBufferHandle(m_material, ShaderType_Frag, "cbData"); // clearly we could cache this
         VertexCB* pcb = (VertexCB*)device->MapMaterialUniformBuffer(m_material, ShaderType_Frag, handle);
         memcpy(pcb, &m_pixelCBCopy, sizeof(m_pixelCBCopy));
         device->UnmapMaterialUniformBuffer(m_material, ShaderType_Frag, handle);
