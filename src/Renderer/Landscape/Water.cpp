@@ -227,7 +227,7 @@ void WaterPass::GatherSubPassSetups(const TemplateData& templateData, std::vecto
     {
         SubPassSetup setup(templateData, "refract-water");
         for(size_t i = 0; i < ARRAY_SIZE(waterVertTextures); ++i)
-            setup.AddVertFileInput(waterVertTextures[i].samplerName, waterVertTextures[i].samplerName, true);
+            setup.AddVertFileInput(waterVertTextures[i].samplerName, waterVertTextures[i].fileName, true);
         setup.AddFragColourPassInput("g_backgroundTexture", SubPassSetup::AttachmentNameSource);
         setup.AddFragColourPassInput("g_depthTexture", linearDepthTarget);
         setup.AddFragFileInput("g_waterColourTexture", waterSurfaceTexture);
@@ -245,7 +245,7 @@ void WaterPass::GatherSubPassSetups(const TemplateData& templateData, std::vecto
     {
         SubPassSetup setup(templateData, "reflect-water");
         for (size_t i = 0; i < ARRAY_SIZE(waterVertTextures); ++i)
-            setup.AddVertFileInput(waterVertTextures[i].samplerName, waterVertTextures[i].samplerName, true);
+            setup.AddVertFileInput(waterVertTextures[i].samplerName, waterVertTextures[i].fileName, true);
         setup.AddFragColourPassInput("g_reflectionTexture", "reflectionScene");
         setup.AddColourOutput(refractTarget, BlendMode_Add);
         setup.AddDepthOutput(SubPassSetup::AttachmentNameDepth); // need for depth test
