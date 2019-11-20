@@ -515,18 +515,24 @@ void Terrain::RebuildPixelConstantBuffer()
 {
     Device* device = Device::Get();
 
-    VertexCB* vcb = (VertexCB*)device->MapMaterialUniformBuffer(m_material, ShaderType_Vert, 4);
-    memcpy(vcb, &m_vertexCBCopy, sizeof(m_vertexCBCopy));
+    {
+        size_t handle = device->GetMaterialUnformBufferHandle(m_material, ShaderType_Vert, "cbData"); // clearly we could cache this
+        VertexCB* vcb = (VertexCB*)device->MapMaterialUniformBuffer(m_material, ShaderType_Vert, handle);
+        memcpy(vcb, &m_vertexCBCopy, sizeof(m_vertexCBCopy));
 
-    // for an up vector, clip anything *below* sealevel
-    // note: CLIPPING is only defined in one Variant
-    vcb->m_clipPlane = DirectX::XMFLOAT4(0, 1, 0, -m_seaLevel);
+        // for an up vector, clip anything *below* sealevel
+        // note: CLIPPING is only defined in one Variant
+        vcb->m_clipPlane = DirectX::XMFLOAT4(0, 1, 0, -m_seaLevel);
 
-    device->UnmapMaterialUniformBuffer(m_material, ShaderType_Vert, 4);
+        device->UnmapMaterialUniformBuffer(m_material, ShaderType_Vert, handle);
+    }
 
-    VertexCB* pcb = (VertexCB*)device->MapMaterialUniformBuffer(m_material, ShaderType_Frag, 4);
-    memcpy(pcb, &m_pixelCBCopy, sizeof(m_pixelCBCopy));
-    device->UnmapMaterialUniformBuffer(m_material, ShaderType_Frag, 4);
+    {
+        size_t handle = device->GetMaterialUnformBufferHandle(m_material, ShaderType_Vert, "cbData"); // clearly we could cache this
+        VertexCB* pcb = (VertexCB*)device->MapMaterialUniformBuffer(m_material, ShaderType_Frag, handle);
+        memcpy(pcb, &m_pixelCBCopy, sizeof(m_pixelCBCopy));
+        device->UnmapMaterialUniformBuffer(m_material, ShaderType_Frag, handle);
+    }
 }
 
 void Terrain::LandscapeUpdate(float seaLevel)
