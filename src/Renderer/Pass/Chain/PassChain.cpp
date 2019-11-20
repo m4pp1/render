@@ -186,6 +186,7 @@ SubPass* PassChain::Attach_AddPassSetup(const Pass::SubPassSetup& passSetup, Sub
                 {
                     FileInput fileInput;
 
+                    fileInput.m_samplerName = inputRef.m_samplerName;
                     fileInput.m_filename = inputRef.m_name;
                     fileInput.m_forceLinear = inputRef.m_forceLinear;
 

@@ -73,6 +73,7 @@ struct AttachmentRef
 
 struct FileInput
 {
+    const char*                 m_samplerName;  // names are hardcoded, so c string should suffice
     std::string                 m_filename;
     bool                        m_forceLinear;
 };
