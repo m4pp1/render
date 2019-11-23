@@ -46,6 +46,7 @@ const int DisplayH = 768;
 float ambient = 0.2f;
 
 #define USE_DEFERRED_RENDERER
+#define ENABLE_SCENE_OBJECT_CULLING
 //#define GLOBAL_POS_LIGHT
 //#define SKINANDBONES_REF_TEST
 #define TERRAIN_TEST
@@ -391,8 +392,11 @@ redo:
 
         DefaultGlobalLights defaultGlobalLights;
         DummyTweakClass dummy;
-        //Scene scene(new ImmediateSceneRenderer());
+#ifdef ENABLE_SCENE_OBJECT_CULLING
         Scene scene(new FrustumCulledSceneRenderer());
+#else
+        Scene scene(new ImmediateSceneRenderer());
+#endif
 
         bool sceneHasLights = false; // TODO: improve on this
 

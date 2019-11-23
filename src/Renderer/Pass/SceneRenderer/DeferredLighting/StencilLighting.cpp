@@ -16,7 +16,7 @@
 #ifdef VULKAN
     // rather than setting a full ObjectRenderData and setting global lights
     // we just set push constants containing the data for this light
-    #define VULKAN_USE_SINGLE_LIGHT_PUSH_CONSTANTS
+    #define VULKAN_USE_SINGLE_LIGHT_PUSH_CONSTANTS // TODO: this won't work if we disabled it, as we'll overrun 4 lights
 #endif
 
 // use scissor rects, mostly helps when OptimiseLightStencilMesh disabled

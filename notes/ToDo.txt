@@ -85,7 +85,13 @@ vulkan
     - OR (yay hindsight), BindDescriptorSets() can take *offset*, we don't have to set everything at the same time
       so we could allocate some 'spare' entries and set those entirely separately
   - probably doc descriptor sets etc, as this was a pain to remember
-
+> rework the normal flow to be: set pipeline, material, object data. this is way more logical. change MeshSceneObject.cpp.
+  then document this.
+- consider reworking PreDraw(). see mega-comment. it's at least less bugged now
+- stencil lighting doesn't work without push constants as it blows the light list.
+  we'd have to query the deferredLighting to know if we needed more lights i guess
+> one-off heap corruption shutdown crash in VulkanOptionalUpdatePerFrameBuffer::Done()
+> occasional renderdoc crash, see "Expression: m_slotIndex >= 0 - you must Update() to write data before you attempt to reference it" in ReadMeVulkan.txt
 
 ?
 	https://developer.samsung.com/game/renderpasses talks about making this a batchable process
