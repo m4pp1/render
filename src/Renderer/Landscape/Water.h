@@ -73,12 +73,17 @@ private:
     {
         DirectX::XMFLOAT3   m_colourMul;
         float               m_padding;
+
         DirectX::XMFLOAT3   m_specularRGB;
         float               m_specularPower;
+
         float               m_inlandLumBoost;
         DirectX::XMFLOAT2   m_oneOverScreenSize;
         float               m_refractScale;
         float               m_distScaleDiv;
+
+        float               m_waterBlendBias;
+        DirectX::XMFLOAT3   m_padding2;
     };
 
     struct ReflectionPixelCB

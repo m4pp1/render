@@ -1,3 +1,9 @@
+// water pass 1: refraction
+// - refractTarget is the water pass output texture
+// - we've already fullscreen copied in the 'lit geometry'
+// - we now render just the water geometry
+//   using samples from 'lit geometry' with uv offset from surface normal
+
 #include "CommonPixel.hlsl"
 #include "WaterShared.hlsl"
 #include "Lighting.hlsl"
@@ -8,11 +14,16 @@ VK_BINDING(MaterialDescriptorSetBinding_FirstFragMaterialUniformBuffer + 4, Desc
 {
     float3      g_colourMul;
     float       g_padding;
+
     float4      g_specular;
+
     float       g_inlandLumBoost;
     float2      g_oneOverScreenSize;
     float       g_refractScale;
     float       g_distScaleDiv;
+
+    float       g_waterBlendBias;
+    float3      g_padding2;
 };
 
 struct PixelOut
@@ -40,13 +51,17 @@ PixelOut main(WaterVertexToPixel input)
     float4 screenPos = input.pos;
     screenPos.xy *= g_oneOverScreenSize;
 
-    // calculate blend
+    // calculate 'distScale', which is used as both a refraction scale (?) and later a blend from distance between:
+    // - depth sample from this screen space position (sea bed) 
+    // - fragment position (water surface)
+    // ie. we don't need any raymarching, we have the two positions already
     float terrainDepth = g_depthTexture.Sample(g_depthSampler, screenPos.xy).r;
     float waterDepth = input.posView.z;
     float distScale = terrainDepth - waterDepth;
     distScale = saturate(distScale / g_distScaleDiv);
 
-    // refraction
+    // screen space refraction, based on distScale * fragment normal
+    // ie. we are refracted more as we pass through more water
     float2 proj = screenPos.xy;
     float2 refract = (input.normal.xz * g_oneOverScreenSize) * g_refractScale * distScale;
     float2 refractPos = proj + refract;
@@ -63,8 +78,27 @@ PixelOut main(WaterVertexToPixel input)
         g_specular.rgb,
         g_specular.a);
 
+    // tinker with the blending
+    float waterBlend = distScale;
+
+#if 0 // use same fresenel term as reflection
+    float fresnelBias = 0.2f;
+    float fresnelPow = 5.0f;
+    waterBlend = 1.0f - waterBlend;
+    waterBlend = max(fresnelBias + (1.0 - fresnelBias) * pow(waterBlend, fresnelPow), 0.0);
+    waterBlend = 1.0f - waterBlend;
+#elif 0 // just force in some more water
+    waterBlend = saturate(waterBlend + g_waterBlendBias);
+#endif
+
+    //water *= waterBlend; // darken by depth?
+
+    // blend between 
+    // - background colour sample from (screen space) refracted position 
+    // - water colour (this is a texture, but should probably be a sky sample)
+    // based on distScale (ie. the amount of water we've passed through, more water = more opaque)
     PixelOut output;
-    output.colour.rgb = (background.rgb * (1.0f - distScale)) + (water.rgb * distScale);
+    output.colour.rgb = (background.rgb * (1.0f - waterBlend)) + (water.rgb * waterBlend);
     output.colour.a = 1.0f;
 #ifdef STRIPPED_DOWN
 #else
