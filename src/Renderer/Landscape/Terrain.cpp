@@ -105,6 +105,7 @@ float Ramp(float x, float mid, float width)
 #endif
 
 const char* VertTextureName_Height =        "g_heightTexture";
+const char* VertTextureName_Roughness =     "g_roughnessTexture";
 const char* FragTextureName_DiffuseArray =  "g_colourTexture";
 const char* FragTextureName_NormalArray =   "g_normalTexture";
 const char* FragTextureName_Noise =         "g_colourTextureNoise";
@@ -158,6 +159,14 @@ Terrain::Terrain(Device* device, const char* heightMap)
     }
 #endif
     materialSetup.SetTexture(ShaderType_Vert, heightMapSetup);
+
+    MaterialTextureSetup roughnessSetup(VertTextureName_Roughness);
+    roughnessSetup.Init("terrain/seamask-blur.tga"); // clunky, should be an input
+    roughnessSetup.m_forceLinear = true;
+    roughnessSetup.m_allowMapRead = true;
+    roughnessSetup.m_sampler.m_uAddressing = TextureSamplerSetup::Addressing_Clamp;
+    roughnessSetup.m_sampler.m_vAddressing = TextureSamplerSetup::Addressing_Clamp;
+    materialSetup.SetTexture(ShaderType_Vert, roughnessSetup);
 
     MaterialTextureSetup blendTextureSetup(FragTextureName_DiffuseArray);
     std::vector<std::string> filenames;

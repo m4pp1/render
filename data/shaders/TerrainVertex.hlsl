@@ -32,13 +32,17 @@ struct VertexIn
 VK_BINDING(MaterialDescriptorSetBinding_FirstVertMaterialSlotTexture + 0, DescriptorSet_Material)   Texture2D    g_heightTexture : register(t0);
 VK_BINDING(MaterialDescriptorSetBinding_FirstVertMaterialSlotTexture + 0, DescriptorSet_Material)   SamplerState g_heightSampler : register(s0);
 
+VK_BINDING(MaterialDescriptorSetBinding_FirstVertMaterialSlotTexture + 1, DescriptorSet_Material)   Texture2D    g_roughnessTexture : register(t1);
+VK_BINDING(MaterialDescriptorSetBinding_FirstVertMaterialSlotTexture + 1, DescriptorSet_Material)   SamplerState g_roughnessSampler : register(s1);
+
 float SampleGround(float2 uv)
 {
     float height = g_heightTexture.SampleLevel(g_heightSampler, uv, 0).r;
 
-#if 0
+#if 1 // USE_ROUGHNESS_TO_DEEPEN_SEA
+    float seaLevel = -g_clipPlane.w;
     float seaMask = g_roughnessTexture.SampleLevel(g_roughnessSampler, uv, 0).r;
-    float floor = g_underSeaThreshold;
+    float floor = seaLevel;//g_underSeaThreshold;
     if (height < floor && seaMask > 0)
     {
         float a = height / floor;
