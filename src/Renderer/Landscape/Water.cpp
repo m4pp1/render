@@ -45,25 +45,25 @@ WaterPass::WaterPass(Device* device/*, const char* seaMask*/)
     m_vertexCBCopy.m_pixelSize.y = 1.0f / m_subDiv;
     m_vertexCBCopy.m_waterNormalY = 1.0f;
     // tile
-    m_vertexCBCopy.m_waterVars[0].x = 0.65f;
-    m_vertexCBCopy.m_waterVars[1].x = 1.0f;
+    m_vertexCBCopy.m_waterLayer[0].m_tile = 0.65f;
+    m_vertexCBCopy.m_waterLayer[1].m_tile = 1.0f;
     if (NumWaterLayer > 2)
-        m_vertexCBCopy.m_waterVars[2].x = 0.05f;
+        m_vertexCBCopy.m_waterLayer[2].m_tile = 0.05f;
     // ampl
-    m_vertexCBCopy.m_waterVars[0].y = 0.19f;
-    m_vertexCBCopy.m_waterVars[1].y = 0.1f;
+    m_vertexCBCopy.m_waterLayer[0].m_ampl = 0.19f;
+    m_vertexCBCopy.m_waterLayer[1].m_ampl = 0.1f;
     if (NumWaterLayer > 2)
-        m_vertexCBCopy.m_waterVars[2].y = 0.2f;
+        m_vertexCBCopy.m_waterLayer[2].m_ampl = 0.2f;
     // speedu
-    m_vertexCBCopy.m_waterVars[0].z = 0.01f;
-    m_vertexCBCopy.m_waterVars[1].z = -0.01f;
+    m_vertexCBCopy.m_waterLayer[0].m_speedU = 0.01f;
+    m_vertexCBCopy.m_waterLayer[1].m_speedU = -0.01f;
     if (NumWaterLayer > 2)
-        m_vertexCBCopy.m_waterVars[2].z = 0.01f;
+        m_vertexCBCopy.m_waterLayer[2].m_speedU = 0.01f;
     // speedv
-    m_vertexCBCopy.m_waterVars[0].w = 0.01f;
-    m_vertexCBCopy.m_waterVars[1].w = -0.01f;
+    m_vertexCBCopy.m_waterLayer[0].m_speedV = 0.01f;
+    m_vertexCBCopy.m_waterLayer[1].m_speedV = -0.01f;
     if (NumWaterLayer > 2)
-        m_vertexCBCopy.m_waterVars[2].w = 0.01f;
+        m_vertexCBCopy.m_waterLayer[2].m_speedV = 0.01f;
 
     // pixel constant buffer
     //m_refractionPixelCBCopy.m_colourMul = DirectX::XMFLOAT3(0.21f, 0.38f, 0.71f); // better for a multiply
@@ -169,16 +169,16 @@ WaterPass::WaterPass(Device* device/*, const char* seaMask*/)
         char a[256];
 
         sprintf_s(a, "Landscape.Water.Roughness.Tile[%d]", i);
-        RegisterRangedFloat(a, m_vertexCBCopy.m_waterVars[i].x, 0.0f, 1.0f);
+        RegisterRangedFloat(a, m_vertexCBCopy.m_waterLayer[i].m_tile, 0.0f, 1.0f);
 
         sprintf_s(a, "Landscape.Water.Roughness.Ampl[%d]", i);
-        RegisterRangedFloat(a, m_vertexCBCopy.m_waterVars[i].y, 0.0f, 1.0f);
+        RegisterRangedFloat(a, m_vertexCBCopy.m_waterLayer[i].m_ampl, 0.0f, 1.0f);
 
         sprintf_s(a, "Landscape.Water.Roughness.SpeedU[%d]", i);
-        RegisterRangedFloat(a, m_vertexCBCopy.m_waterVars[i].z, -0.01f, 0.01f);
+        RegisterRangedFloat(a, m_vertexCBCopy.m_waterLayer[i].m_speedU, -0.01f, 0.01f);
 
         sprintf_s(a, "Landscape.Water.Roughness.SpeedV[%d]", i);
-        RegisterRangedFloat(a, m_vertexCBCopy.m_waterVars[i].w, -0.01f, 0.01f);
+        RegisterRangedFloat(a, m_vertexCBCopy.m_waterLayer[i].m_speedV, -0.01f, 0.01f);
     }
 
     RegisterRangedFloat("Landscape.Water.SeaLevel", m_vertexCBCopy.m_seaLevel, 0.0f, 10.0f);

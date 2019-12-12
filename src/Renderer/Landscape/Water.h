@@ -55,10 +55,18 @@ private:
 
     static const int NumWaterLayer = 2;
 
+    struct WaterLayer
+    {
+        float               m_tile;
+        float               m_ampl;
+        float               m_speedU;
+        float               m_speedV;
+    };
+
     struct VertexCB
     {
         DirectX::XMMATRIX   m_reflectionMatrix;         // moved from ReflectionVertexCB
-        DirectX::XMFLOAT4   m_waterVars[NumWaterLayer];
+        WaterLayer          m_waterLayer[NumWaterLayer];
 
         float               m_seaLevel;
         float               m_amplitude;

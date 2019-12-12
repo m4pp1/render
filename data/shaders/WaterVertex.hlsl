@@ -5,10 +5,17 @@
 
 static const int NumWaterLayer = 2;
 
+struct WaterLayer
+{
+    float       m_tile;
+    float       m_ampl;
+    float       m_speed;
+};
+
 VK_BINDING(MaterialDescriptorSetBinding_FirstVertMaterialUniformBuffer + 4, DescriptorSet_Material) cbuffer cbData : register(b4)
 {
     matrix      g_reflectionMatrix;         // moved from cbReflection
-    float4      g_waterVars[NumWaterLayer]; // any array is padded as if it's a float4, so we might as well use float4
+    WaterLayer  g_waterLayer[NumWaterLayer]; // any array is padded as if it's a float4, so we might as well use float4
 
     float       g_seaLevel;
     float       g_amplitude;
@@ -68,9 +75,9 @@ float3 Sample(float2 baseUV)
 
     for (int i = 0; i < NumWaterLayer; ++i)
     {
-        float tile  = g_waterVars[i].x;
-        float ampl  = g_waterVars[i].y * roughness;
-        float2 speed = g_waterVars[i].zw;
+        float tile   = g_waterLayer[i].m_tile;
+        float ampl   = g_waterLayer[i].m_ampl * roughness;
+        float2 speed = g_waterLayer[i].m_speed;
 
         float2 uv = baseUV * tile + (speed * g_time);
         float3 n = SampleLayer(uv);
