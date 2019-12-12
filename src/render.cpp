@@ -365,7 +365,8 @@ redo:
 #ifdef TERRAIN_TEST
         hasSkyBox = true;
 
-        SceneRendererPass* reflectionSceneRenderPass = new ForwardSceneRenderPostProcess("reflectionScene", DeviceRenderTargetFormat_ARGB_U8, 2, "reflectionDepth", hasSkyBox);
+        const int reflectionDownsample = 1;//2;
+        SceneRendererPass* reflectionSceneRenderPass = new ForwardSceneRenderPostProcess("reflectionScene", DeviceRenderTargetFormat_ARGB_U8, reflectionDownsample, "reflectionDepth", hasSkyBox);
         mainScenePassChain.Setup_AddPass(reflectionSceneRenderPass);
 #endif
 #ifdef USE_DEFERRED_RENDERER

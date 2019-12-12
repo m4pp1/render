@@ -91,6 +91,8 @@ private:
         float               m_reflectScale;
         float               m_fresnelBias;
         float               m_fresnelPower;
+        float               m_padding;
+        DirectX::XMFLOAT2   m_oneOverScreenSize;
     };
 
     //struct ReflectionVertexCB

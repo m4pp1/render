@@ -11,6 +11,8 @@ VK_BINDING(MaterialDescriptorSetBinding_FirstFragMaterialUniformBuffer + 4, Desc
     float       g_reflectScale;
     float       g_fresnelBias;
     float       g_fresnelPower;
+    float       g_padding;
+    float2      g_oneOverScreenSize;
 };
 
 VK_BINDING(MaterialDescriptorSetBinding_FirstFragMaterialSlotTexture + 0, DescriptorSet_Material)   Texture2D    g_reflectionTexture : register(t0);
@@ -32,7 +34,25 @@ float4 main(WaterVertexToPixel input) : SV_TARGET
     float2 reflectedUV;
     reflectedUV.x = (( input.reflPosView.x / input.reflPosView.w) * 0.5f) + 0.5f;
     reflectedUV.y = ((-input.reflPosView.y / input.reflPosView.w) * 0.5f) + 0.5f;
+#if 1 // BLUR_REFLECTION
+    float2 offsetU = float2( 0.5f,  1.0f);
+    float2 offsetD = float2(-0.5f, -1.0f);
+    float2 offsetL = float2(-1.0f, -0.5f);
+    float2 offsetR = float2( 1.0f,  0.5f);
+
+    float mainWeight = 0.2f;
+    float edgeWeight = (1.0f - mainWeight) / 4.0f;
+
+    float3 sampleU = g_reflectionTexture.Sample(g_reflectionSampler, reflectedUV + g_oneOverScreenSize * offsetU).rgb;
+    float3 sampleD = g_reflectionTexture.Sample(g_reflectionSampler, reflectedUV + g_oneOverScreenSize * offsetD).rgb;
+    float3 sampleL = g_reflectionTexture.Sample(g_reflectionSampler, reflectedUV + g_oneOverScreenSize * offsetL).rgb;
+    float3 sampleR = g_reflectionTexture.Sample(g_reflectionSampler, reflectedUV + g_oneOverScreenSize * offsetR).rgb;
+
+    float3 reflectColour = g_reflectionTexture.Sample(g_reflectionSampler, reflectedUV).rgb * mainWeight;
+    reflectColour += (sampleU + sampleD + sampleL + sampleR) * edgeWeight;
+#else
     float3 reflectColour = g_reflectionTexture.Sample(g_reflectionSampler, reflectedUV).rgb;
+#endif
 
     // blend in reflection from fresnel
     // - reflected scene geometry (including sky) is more opaque as we look along the water's surface
