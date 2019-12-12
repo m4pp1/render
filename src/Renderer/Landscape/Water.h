@@ -63,18 +63,23 @@ private:
         float               m_speedV;
     };
 
+    struct WaterVars
+    {
+        WaterLayer          m_waterLayer[NumWaterLayer];
+        float               m_amplitude;
+        float               m_time;
+        float               m_roughnessBoost;
+        float               m_waterNormalY;
+    };
+
     struct VertexCB
     {
         DirectX::XMMATRIX   m_reflectionMatrix;         // moved from ReflectionVertexCB
-        WaterLayer          m_waterLayer[NumWaterLayer];
+        WaterVars           m_waterVars;
 
         float               m_seaLevel;
-        float               m_amplitude;
-        float               m_time;
         float               m_tiling;
-        float               m_roughnessBoost;
         DirectX::XMFLOAT2   m_pixelSize;
-        float               m_waterNormalY;
     };
 
     struct RefractionPixelCB
@@ -96,6 +101,9 @@ private:
 
     struct ReflectionPixelCB
     {
+        WaterVars           m_waterVars;
+        DirectX::XMMATRIX   m_modelMatrix;
+
         float               m_reflectScale;
         float               m_fresnelBias;
         float               m_fresnelPower;

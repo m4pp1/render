@@ -35,14 +35,14 @@ struct PixelOut
 #endif
 };
 
-VK_BINDING(MaterialDescriptorSetBinding_FirstFragMaterialSlotTexture + 0, DescriptorSet_Material)   Texture2D    g_backgroundTexture : register(t0);
-VK_BINDING(MaterialDescriptorSetBinding_FirstFragMaterialSlotTexture + 0, DescriptorSet_Material)   SamplerState g_backgroundSampler : register(s0);
+VK_BINDING(SLOT_FRAG + 0, DescriptorSet_Material)   Texture2D    g_backgroundTexture : register(t2);
+VK_BINDING(SLOT_FRAG + 0, DescriptorSet_Material)   SamplerState g_backgroundSampler : register(s2);
 
-VK_BINDING(MaterialDescriptorSetBinding_FirstFragMaterialSlotTexture + 1, DescriptorSet_Material)   Texture2D    g_depthTexture : register(t1);
-VK_BINDING(MaterialDescriptorSetBinding_FirstFragMaterialSlotTexture + 1, DescriptorSet_Material)   SamplerState g_depthSampler : register(s1);
+VK_BINDING(SLOT_FRAG + 1, DescriptorSet_Material)   Texture2D    g_depthTexture : register(t3);
+VK_BINDING(SLOT_FRAG + 1, DescriptorSet_Material)   SamplerState g_depthSampler : register(s3);
 
-VK_BINDING(MaterialDescriptorSetBinding_FirstFragMaterialSlotTexture + 2, DescriptorSet_Material)   Texture2D    g_waterColourTexture : register(t2);
-VK_BINDING(MaterialDescriptorSetBinding_FirstFragMaterialSlotTexture + 2, DescriptorSet_Material)   SamplerState g_waterColourSampler : register(s2);
+VK_BINDING(SLOT_FRAG + 2, DescriptorSet_Material)   Texture2D    g_waterColourTexture : register(t4);
+VK_BINDING(SLOT_FRAG + 2, DescriptorSet_Material)   SamplerState g_waterColourSampler : register(s4);
 
 PixelOut main(WaterVertexToPixel input)
 {
@@ -68,7 +68,7 @@ PixelOut main(WaterVertexToPixel input)
 
     // colour and lighting
     float4 background = g_backgroundTexture.Sample(g_backgroundSampler, refractPos);
-    float4 water = g_waterColourTexture.Sample(g_waterColourSampler, input.uv) * float4(g_colourMul, 1);
+    float4 water = g_waterColourTexture.Sample(g_waterColourSampler, input.scaledUV) * float4(g_colourMul, 1);
 
     float3 refractColour = ApplyLighting(
         g_lighting,

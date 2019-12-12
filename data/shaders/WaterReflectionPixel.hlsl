@@ -8,15 +8,21 @@
 
 VK_BINDING(MaterialDescriptorSetBinding_FirstFragMaterialUniformBuffer + 4, DescriptorSet_Material) cbuffer cbData : register(b4)
 {
+    // >> WATER_NORMAL_PER_FRAGMENT
+    WaterVars   g_waterVars; // TODO: ideally this would be in a separate cbuffer reused by Water*Pixel, but we can only pass a single UB to Pass code
+    matrix      g_modelMatrix;
+    // <<
+
     float       g_reflectScale;
     float       g_fresnelBias;
     float       g_fresnelPower;
     float       g_padding;
+
     float2      g_oneOverScreenSize;
 };
 
-VK_BINDING(MaterialDescriptorSetBinding_FirstFragMaterialSlotTexture + 0, DescriptorSet_Material)   Texture2D    g_reflectionTexture : register(t0);
-VK_BINDING(MaterialDescriptorSetBinding_FirstFragMaterialSlotTexture + 0, DescriptorSet_Material)   SamplerState g_reflectionSampler : register(s0);
+VK_BINDING(SLOT_FRAG + 0, DescriptorSet_Material)   Texture2D    g_reflectionTexture : register(t2);
+VK_BINDING(SLOT_FRAG + 0, DescriptorSet_Material)   SamplerState g_reflectionSampler : register(s2);
 
 half Fresnel(half NdotL, half fresnelBias, half fresnelPow)
 {
@@ -29,6 +35,15 @@ half Fresnel(half NdotL, half fresnelBias, half fresnelPow)
 // nb. rendererd to refractTarget with additive blending
 float4 main(WaterVertexToPixel input) : SV_TARGET
 {
+#if 0
+    float normal = input.normal;
+#else
+    float3 normal = Sample(g_waterVars, input.baseUV);
+
+    normal = mul(normal, (float3x3)g_modelMatrix);
+    normal = mul(normal, (float3x3)g_mView);
+#endif
+
     // reflection
     // sample input reflection texture at reflected input position (ie. input position transformed by g_reflectionMatrix)
     float2 reflectedUV;
@@ -60,7 +75,7 @@ float4 main(WaterVertexToPixel input) : SV_TARGET
     // - fresnel controls falloff
     // very vaguely similar to 19.4 in https://developer.nvidia.com/gpugems/GPUGems2/gpugems2_chapter19.html
     float3 vertexToEye = normalize(-input.posView.xyz); // double negative [copied from SimplePixel.hlsl]. note: inner -ve is because it's eye_object - posView, but eye_object is at 0,0,0
-    float NdotL = max(dot(vertexToEye, input.normal), 0); // input normal is already view space
+    float NdotL = max(dot(vertexToEye, normal), 0); // input normal is already view space
     float fresnel = Fresnel(NdotL, g_fresnelBias, g_fresnelPower) * g_reflectScale;
 
     //add:return float4(reflectColour * fresnel, 0);

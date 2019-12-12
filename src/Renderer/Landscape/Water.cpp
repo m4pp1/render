@@ -37,33 +37,33 @@ WaterPass::WaterPass(Device* device/*, const char* seaMask*/)
     //
 
     m_vertexCBCopy.m_seaLevel = 0.16f;
-    m_vertexCBCopy.m_amplitude = 10.0f;
-    m_vertexCBCopy.m_time = 0.0f;
+    m_vertexCBCopy.m_waterVars.m_amplitude = 10.0f;
+    m_vertexCBCopy.m_waterVars.m_time = 0.0f;
     m_vertexCBCopy.m_tiling = 30.0f;
-    m_vertexCBCopy.m_roughnessBoost = 0.4f;
+    m_vertexCBCopy.m_waterVars.m_roughnessBoost = 0.4f;
     m_vertexCBCopy.m_pixelSize.x = 1.0f / m_subDiv;
     m_vertexCBCopy.m_pixelSize.y = 1.0f / m_subDiv;
-    m_vertexCBCopy.m_waterNormalY = 1.0f;
+    m_vertexCBCopy.m_waterVars.m_waterNormalY = 1.0f;
     // tile
-    m_vertexCBCopy.m_waterLayer[0].m_tile = 0.65f;
-    m_vertexCBCopy.m_waterLayer[1].m_tile = 1.0f;
+    m_vertexCBCopy.m_waterVars.m_waterLayer[0].m_tile = 0.65f;
+    m_vertexCBCopy.m_waterVars.m_waterLayer[1].m_tile = 1.0f;
     if (NumWaterLayer > 2)
-        m_vertexCBCopy.m_waterLayer[2].m_tile = 0.05f;
+        m_vertexCBCopy.m_waterVars.m_waterLayer[2].m_tile = 0.05f;
     // ampl
-    m_vertexCBCopy.m_waterLayer[0].m_ampl = 0.19f;
-    m_vertexCBCopy.m_waterLayer[1].m_ampl = 0.1f;
+    m_vertexCBCopy.m_waterVars.m_waterLayer[0].m_ampl = 0.19f;
+    m_vertexCBCopy.m_waterVars.m_waterLayer[1].m_ampl = 0.1f;
     if (NumWaterLayer > 2)
-        m_vertexCBCopy.m_waterLayer[2].m_ampl = 0.2f;
+        m_vertexCBCopy.m_waterVars.m_waterLayer[2].m_ampl = 0.2f;
     // speedu
-    m_vertexCBCopy.m_waterLayer[0].m_speedU = 0.01f;
-    m_vertexCBCopy.m_waterLayer[1].m_speedU = -0.01f;
+    m_vertexCBCopy.m_waterVars.m_waterLayer[0].m_speedU = 0.01f;
+    m_vertexCBCopy.m_waterVars.m_waterLayer[1].m_speedU = -0.01f;
     if (NumWaterLayer > 2)
-        m_vertexCBCopy.m_waterLayer[2].m_speedU = 0.01f;
+        m_vertexCBCopy.m_waterVars.m_waterLayer[2].m_speedU = 0.01f;
     // speedv
-    m_vertexCBCopy.m_waterLayer[0].m_speedV = 0.01f;
-    m_vertexCBCopy.m_waterLayer[1].m_speedV = -0.01f;
+    m_vertexCBCopy.m_waterVars.m_waterLayer[0].m_speedV = 0.01f;
+    m_vertexCBCopy.m_waterVars.m_waterLayer[1].m_speedV = -0.01f;
     if (NumWaterLayer > 2)
-        m_vertexCBCopy.m_waterLayer[2].m_speedV = 0.01f;
+        m_vertexCBCopy.m_waterVars.m_waterLayer[2].m_speedV = 0.01f;
 
     // pixel constant buffer
     //m_refractionPixelCBCopy.m_colourMul = DirectX::XMFLOAT3(0.21f, 0.38f, 0.71f); // better for a multiply
@@ -91,7 +91,9 @@ WaterPass::WaterPass(Device* device/*, const char* seaMask*/)
     //
 
     // HACK: create ShaderCode needed for VertexLayout
-    ShaderCodeSetup vertexSetup(ShaderType_Vert, "WaterVertex.hlsl", nullptr, true);
+    ShaderDefineVector waterVertexDefines;
+    waterVertexDefines.push_back(ShaderDefine("VERTEX_SHADER", "1"));
+    ShaderCodeSetup vertexSetup(ShaderType_Vert, "WaterVertex.hlsl", &waterVertexDefines, true);
     std::shared_ptr<ShaderCode> vertexShaderCode = std::unique_ptr<ShaderCode>(device->Compile(vertexSetup));
 
     // HACK: create a stub layout so we have something to create a vertex buffer from
@@ -161,24 +163,24 @@ WaterPass::WaterPass(Device* device/*, const char* seaMask*/)
     RegisterRangedFloat3("Landscape.Water.Texture.SpecColour", m_refractionPixelCBCopy.m_specularRGB, TweakClass::AxisType_RGB, 0, 1);
     RegisterRangedFloat("Landscape.Water.Texture.SpecPower", m_refractionPixelCBCopy.m_specularPower, 0, 1000.0f);
 
-    RegisterRangedFloat("Landscape.Water.Roughness.Amplitude", m_vertexCBCopy.m_amplitude, 0.0f, 40.0f);
-    RegisterRangedFloat("Landscape.Water.Roughness.RoughBoost", m_vertexCBCopy.m_roughnessBoost, 0.0f, 1.0f);
-    RegisterRangedFloat("Landscape.Water.Roughness.WaterNormalY", m_vertexCBCopy.m_waterNormalY, 0.0f, 2.0f);
+    RegisterRangedFloat("Landscape.Water.Roughness.Amplitude", m_vertexCBCopy.m_waterVars.m_amplitude, 0.0f, 40.0f);
+    RegisterRangedFloat("Landscape.Water.Roughness.RoughBoost", m_vertexCBCopy.m_waterVars.m_roughnessBoost, 0.0f, 1.0f);
+    RegisterRangedFloat("Landscape.Water.Roughness.WaterNormalY", m_vertexCBCopy.m_waterVars.m_waterNormalY, 0.0f, 2.0f);
     for (int i = 0; i < NumWaterLayer; ++i)
     {
         char a[256];
 
         sprintf_s(a, "Landscape.Water.Roughness.Tile[%d]", i);
-        RegisterRangedFloat(a, m_vertexCBCopy.m_waterLayer[i].m_tile, 0.0f, 1.0f);
+        RegisterRangedFloat(a, m_vertexCBCopy.m_waterVars.m_waterLayer[i].m_tile, 0.0f, 1.0f);
 
         sprintf_s(a, "Landscape.Water.Roughness.Ampl[%d]", i);
-        RegisterRangedFloat(a, m_vertexCBCopy.m_waterLayer[i].m_ampl, 0.0f, 1.0f);
+        RegisterRangedFloat(a, m_vertexCBCopy.m_waterVars.m_waterLayer[i].m_ampl, 0.0f, 1.0f);
 
         sprintf_s(a, "Landscape.Water.Roughness.SpeedU[%d]", i);
-        RegisterRangedFloat(a, m_vertexCBCopy.m_waterLayer[i].m_speedU, -0.01f, 0.01f);
+        RegisterRangedFloat(a, m_vertexCBCopy.m_waterVars.m_waterLayer[i].m_speedU, -0.01f, 0.01f);
 
         sprintf_s(a, "Landscape.Water.Roughness.SpeedV[%d]", i);
-        RegisterRangedFloat(a, m_vertexCBCopy.m_waterLayer[i].m_speedV, -0.01f, 0.01f);
+        RegisterRangedFloat(a, m_vertexCBCopy.m_waterVars.m_waterLayer[i].m_speedV, -0.01f, 0.01f);
     }
 
     RegisterRangedFloat("Landscape.Water.SeaLevel", m_vertexCBCopy.m_seaLevel, 0.0f, 10.0f);
@@ -230,15 +232,18 @@ void WaterPass::GatherSubPassSetups(const TemplateData& templateData, std::vecto
     // refraction: render water geometry, using a shader which will refract the original source
     {
         SubPassSetup setup(templateData, "refract-water");
-        for(size_t i = 0; i < ARRAY_SIZE(waterVertTextures); ++i)
+        for (size_t i = 0; i < ARRAY_SIZE(waterVertTextures); ++i)
+        {
             setup.AddVertFileInput(waterVertTextures[i].samplerName, waterVertTextures[i].fileName, true);
+            setup.AddFragFileInput(waterVertTextures[i].samplerName, waterVertTextures[i].fileName, true);
+        }
         setup.AddFragColourPassInput("g_backgroundTexture", SubPassSetup::AttachmentNameSource);
         setup.AddFragColourPassInput("g_depthTexture", linearDepthTarget);
         setup.AddFragFileInput("g_waterColourTexture", waterSurfaceTexture);
         setup.AddColourOutput(refractTarget);
         setup.AddDepthOutput(SubPassSetup::AttachmentNameDepth);
-        setup.SetVertShader(ShaderData("WaterVertex.hlsl", &m_VertUB)); // TODO: add defines?
-        setup.SetFragShader(ShaderData("WaterRefractionPixel.hlsl", &m_refractionFragUB));
+        setup.SetVertShader(ShaderData("WaterVertex.hlsl", &m_VertUB, "VERTEX_SHADER"));
+        setup.SetFragShader(ShaderData("WaterRefractionPixel.hlsl", &m_refractionFragUB, "PIXEL_SHADER"));
         setup.SetRenderCallback(PassID_Refraction);
         setup.SetOutputLoadOp(LoadOp_Load);
         subPassSetups.push_back(setup);
@@ -249,12 +254,15 @@ void WaterPass::GatherSubPassSetups(const TemplateData& templateData, std::vecto
     {
         SubPassSetup setup(templateData, "reflect-water");
         for (size_t i = 0; i < ARRAY_SIZE(waterVertTextures); ++i)
+        {
             setup.AddVertFileInput(waterVertTextures[i].samplerName, waterVertTextures[i].fileName, true);
+            setup.AddFragFileInput(waterVertTextures[i].samplerName, waterVertTextures[i].fileName, true);
+        }
         setup.AddFragColourPassInput("g_reflectionTexture", "reflectionScene");
         setup.AddColourOutput(refractTarget, BlendMode_Alpha);
         setup.AddDepthOutput(SubPassSetup::AttachmentNameDepth); // need for depth test
-        setup.SetVertShader(ShaderData("WaterVertex.hlsl", &m_VertUB));
-        setup.SetFragShader(ShaderData("WaterReflectionPixel.hlsl", &m_reflectionFragUB));
+        setup.SetVertShader(ShaderData("WaterVertex.hlsl", &m_VertUB, "VERTEX_SHADER"));
+        setup.SetFragShader(ShaderData("WaterReflectionPixel.hlsl", &m_reflectionFragUB, "PIXEL_SHADER"));
         setup.SetRenderCallback(PassID_Reflection);
         setup.SetIsResult();
         subPassSetups.push_back(setup);
@@ -490,7 +498,7 @@ void WaterPass::AddLightingDefines(ShaderCodeSetup& setup)
 
 void WaterPass::LandscapeUpdate(Device* device, const float dt, const DirectX::XMMATRIX& landscapeMatrix)
 {
-    m_vertexCBCopy.m_time += dt;
+    m_vertexCBCopy.m_waterVars.m_time += dt;
     m_landscapeMatrix = landscapeMatrix;
 
     // - update the vcb & set PostProcess::UniformBufferData::m_dirty
@@ -500,6 +508,9 @@ void WaterPass::LandscapeUpdate(Device* device, const float dt, const DirectX::X
     // - finally, when we Device::SetMaterial(), the UniformBufferSlot::m_dirty flag is checked
     //   and we copy from UniformBufferSlot::m_hostCurrData to the live uniform buffer
     ReflectionView::Water_GetReflectionMatrix(device, m_vertexCBCopy.m_reflectionMatrix);
+
+    m_reflectionPixelCBCopy.m_modelMatrix = landscapeMatrix;
+    m_reflectionPixelCBCopy.m_waterVars = m_vertexCBCopy.m_waterVars;
 
     m_VertUB.m_dirty = true;
     m_refractionFragUB.m_dirty = true;
@@ -662,7 +673,7 @@ void WaterPass::RenderReflection(Device* device) const
     //
 
     char a[64];
-    sprintf_s(a, "time: %.02f", m_vertexCBCopy.m_time);
+    sprintf_s(a, "time: %.02f", m_vertexCBCopy.m_waterVars.m_time);
     DebugText::Render2D(a, DirectX::XMLoadFloat3(&DirectX::XMFLOAT3(0.0f, -1.0f, 0)), DirectX::XMFLOAT4(1, 1, 1, 1));
 }
 
