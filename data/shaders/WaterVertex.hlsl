@@ -9,7 +9,7 @@ struct WaterLayer
 {
     float       m_tile;
     float       m_ampl;
-    float       m_speed;
+    float2      m_speed;
 };
 
 VK_BINDING(MaterialDescriptorSetBinding_FirstVertMaterialUniformBuffer + 4, DescriptorSet_Material) cbuffer cbData : register(b4)
