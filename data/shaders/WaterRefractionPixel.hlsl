@@ -12,6 +12,8 @@
 
 VK_BINDING(MaterialDescriptorSetBinding_FirstFragMaterialUniformBuffer + 4, DescriptorSet_Material) cbuffer cbData : register(b4)
 {
+    WaterNormalFragment g_waterNormalFragment;
+
     float3      g_colourMul;
     float       g_padding;
 
@@ -46,7 +48,11 @@ VK_BINDING(SLOT_FRAG + 2, DescriptorSet_Material)   SamplerState g_waterColourSa
 
 PixelOut main(WaterVertexToPixel input)
 {
-    input.normal = normalize(input.normal);
+#if 0
+    float3 normal = input.normal;
+#else
+    float3 normal = FragmentSampleWaterNormal(g_waterNormalFragment, input.baseUV, g_mView);
+#endif
 
     float4 screenPos = input.pos;
     screenPos.xy *= g_oneOverScreenSize;

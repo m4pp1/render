@@ -509,8 +509,11 @@ void WaterPass::LandscapeUpdate(Device* device, const float dt, const DirectX::X
     //   and we copy from UniformBufferSlot::m_hostCurrData to the live uniform buffer
     ReflectionView::Water_GetReflectionMatrix(device, m_vertexCBCopy.m_reflectionMatrix);
 
-    m_reflectionPixelCBCopy.m_modelMatrix = landscapeMatrix;
-    m_reflectionPixelCBCopy.m_waterVars = m_vertexCBCopy.m_waterVars;
+    WaterNormalFragment frag;
+    frag.m_modelMatrix = landscapeMatrix;
+    frag.m_waterVars = m_vertexCBCopy.m_waterVars;
+    m_refractionPixelCBCopy.m_waterNormalFragment = frag;
+    m_reflectionPixelCBCopy.m_waterNormalFragment = frag;
 
     m_VertUB.m_dirty = true;
     m_refractionFragUB.m_dirty = true;

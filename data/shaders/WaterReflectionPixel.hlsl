@@ -8,10 +8,7 @@
 
 VK_BINDING(MaterialDescriptorSetBinding_FirstFragMaterialUniformBuffer + 4, DescriptorSet_Material) cbuffer cbData : register(b4)
 {
-    // >> WATER_NORMAL_PER_FRAGMENT
-    WaterVars   g_waterVars; // TODO: ideally this would be in a separate cbuffer reused by Water*Pixel, but we can only pass a single UB to Pass code
-    matrix      g_modelMatrix;
-    // <<
+    WaterNormalFragment g_waterNormalFragment;
 
     float       g_reflectScale;
     float       g_fresnelBias;
@@ -38,10 +35,7 @@ float4 main(WaterVertexToPixel input) : SV_TARGET
 #if 0
     float normal = input.normal;
 #else
-    float3 normal = Sample(g_waterVars, input.baseUV);
-
-    normal = mul(normal, (float3x3)g_modelMatrix);
-    normal = mul(normal, (float3x3)g_mView);
+    float3 normal = FragmentSampleWaterNormal(g_waterNormalFragment, input.baseUV, g_mView);
 #endif
 
     // reflection

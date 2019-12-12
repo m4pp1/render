@@ -82,8 +82,16 @@ private:
         DirectX::XMFLOAT2   m_pixelSize;
     };
 
+    struct WaterNormalFragment
+    {
+        WaterVars           m_waterVars;
+        DirectX::XMMATRIX   m_modelMatrix;
+    };
+
     struct RefractionPixelCB
     {
+        WaterNormalFragment m_waterNormalFragment;
+
         DirectX::XMFLOAT3   m_colourMul;
         float               m_padding;
 
@@ -101,8 +109,7 @@ private:
 
     struct ReflectionPixelCB
     {
-        WaterVars           m_waterVars;
-        DirectX::XMMATRIX   m_modelMatrix;
+        WaterNormalFragment m_waterNormalFragment;
 
         float               m_reflectScale;
         float               m_fresnelBias;
