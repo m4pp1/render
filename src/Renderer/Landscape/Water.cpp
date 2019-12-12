@@ -249,7 +249,7 @@ void WaterPass::GatherSubPassSetups(const TemplateData& templateData, std::vecto
         for (size_t i = 0; i < ARRAY_SIZE(waterVertTextures); ++i)
             setup.AddVertFileInput(waterVertTextures[i].samplerName, waterVertTextures[i].fileName, true);
         setup.AddFragColourPassInput("g_reflectionTexture", "reflectionScene");
-        setup.AddColourOutput(refractTarget, BlendMode_Add);
+        setup.AddColourOutput(refractTarget, BlendMode_Alpha);
         setup.AddDepthOutput(SubPassSetup::AttachmentNameDepth); // need for depth test
         setup.SetVertShader(ShaderData("WaterVertex.hlsl", &m_VertUB));
         setup.SetFragShader(ShaderData("WaterReflectionPixel.hlsl", &m_reflectionFragUB));

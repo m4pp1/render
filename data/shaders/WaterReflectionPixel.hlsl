@@ -43,5 +43,6 @@ float4 main(WaterVertexToPixel input) : SV_TARGET
     float NdotL = max(dot(vertexToEye, input.normal), 0); // input normal is already view space
     float fresnel = Fresnel(NdotL, g_fresnelBias, g_fresnelPower) * g_reflectScale;
 
-    return float4(reflectColour * fresnel, 0);
+    //add:return float4(reflectColour * fresnel, 0);
+    return float4(reflectColour, fresnel);
 }
