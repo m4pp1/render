@@ -32,10 +32,10 @@ half Fresnel(half NdotL, half fresnelBias, half fresnelPow)
 // nb. rendererd to refractTarget with additive blending
 float4 main(WaterVertexToPixel input) : SV_TARGET
 {
-#if 0
-    float normal = input.normal;
-#else
+#ifdef WATER_PER_PIXEL_NORMAL
     float3 normal = FragmentSampleWaterNormal(g_waterNormalFragment, input.baseUV, g_mView);
+#else
+    float3 normal = input.normal;
 #endif
 
     // reflection

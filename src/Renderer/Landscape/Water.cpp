@@ -26,6 +26,7 @@
 #include "System/FileSystem.h"
 
 //#define BACKGROUND_PASS_AND_LINEARISE_DEPTH
+#define WATER_PER_PIXEL_NORMAL
 
 int WaterPass::m_subDiv = 256;
 
@@ -229,6 +230,12 @@ void WaterPass::GatherSubPassSetups(const TemplateData& templateData, std::vecto
         subPassSetups.push_back(setup);
     }
 
+#ifdef WATER_PER_PIXEL_NORMAL
+    const char* waterFragDefines = "PIXEL_SHADER,WATER_PER_PIXEL_NORMAL";
+#else
+    const char* waterFragDefines = "PIXEL_SHADER";
+#endif
+
     // refraction: render water geometry, using a shader which will refract the original source
     {
         SubPassSetup setup(templateData, "refract-water");
@@ -243,7 +250,7 @@ void WaterPass::GatherSubPassSetups(const TemplateData& templateData, std::vecto
         setup.AddColourOutput(refractTarget);
         setup.AddDepthOutput(SubPassSetup::AttachmentNameDepth);
         setup.SetVertShader(ShaderData("WaterVertex.hlsl", &m_VertUB, "VERTEX_SHADER"));
-        setup.SetFragShader(ShaderData("WaterRefractionPixel.hlsl", &m_refractionFragUB, "PIXEL_SHADER"));
+        setup.SetFragShader(ShaderData("WaterRefractionPixel.hlsl", &m_refractionFragUB, waterFragDefines));
         setup.SetRenderCallback(PassID_Refraction);
         setup.SetOutputLoadOp(LoadOp_Load);
         subPassSetups.push_back(setup);
@@ -262,7 +269,7 @@ void WaterPass::GatherSubPassSetups(const TemplateData& templateData, std::vecto
         setup.AddColourOutput(refractTarget, BlendMode_Alpha);
         setup.AddDepthOutput(SubPassSetup::AttachmentNameDepth); // need for depth test
         setup.SetVertShader(ShaderData("WaterVertex.hlsl", &m_VertUB, "VERTEX_SHADER"));
-        setup.SetFragShader(ShaderData("WaterReflectionPixel.hlsl", &m_reflectionFragUB, "PIXEL_SHADER"));
+        setup.SetFragShader(ShaderData("WaterReflectionPixel.hlsl", &m_reflectionFragUB, waterFragDefines));
         setup.SetRenderCallback(PassID_Reflection);
         setup.SetIsResult();
         subPassSetups.push_back(setup);

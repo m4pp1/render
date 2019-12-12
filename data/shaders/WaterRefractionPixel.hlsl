@@ -48,10 +48,10 @@ VK_BINDING(SLOT_FRAG + 2, DescriptorSet_Material)   SamplerState g_waterColourSa
 
 PixelOut main(WaterVertexToPixel input)
 {
-#if 0
-    float3 normal = input.normal;
-#else
+#ifdef WATER_PER_PIXEL_NORMAL
     float3 normal = FragmentSampleWaterNormal(g_waterNormalFragment, input.baseUV, g_mView);
+#else
+    float3 normal = input.normal;
 #endif
 
     float4 screenPos = input.pos;
