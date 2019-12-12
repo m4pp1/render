@@ -61,7 +61,7 @@ PixelOut main(WaterVertexToPixel input)
     distScale = saturate(distScale / g_distScaleDiv);
 
     // screen space refraction, based on distScale * fragment normal
-    // ie. we are refracted more as we pass through more water
+    // ie. we are refracted more as we pass through more water (reduces distortion where water touches land)
     float2 proj = screenPos.xy;
     float2 refract = (input.normal.xz * g_oneOverScreenSize) * g_refractScale * distScale;
     float2 refractPos = proj + refract;
@@ -90,6 +90,8 @@ PixelOut main(WaterVertexToPixel input)
 #elif 0 // just force in some more water
     waterBlend = saturate(waterBlend + g_waterBlendBias);
 #endif
+
+    water = float4(g_colourMul, 1.0f);
 
     //water *= waterBlend; // darken by depth?
 

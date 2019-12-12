@@ -66,7 +66,8 @@ WaterPass::WaterPass(Device* device/*, const char* seaMask*/)
         m_vertexCBCopy.m_waterVars[2].w = 0.01f;
 
     // pixel constant buffer
-    m_refractionPixelCBCopy.m_colourMul = DirectX::XMFLOAT3(0.21f, 0.38f, 0.71f);
+    //m_refractionPixelCBCopy.m_colourMul = DirectX::XMFLOAT3(0.21f, 0.38f, 0.71f); // better for a multiply
+    m_refractionPixelCBCopy.m_colourMul = DirectX::XMFLOAT3(0.00f, 0.05f, 0.08f); // better for a flat colour
     m_refractionPixelCBCopy.m_specularRGB = DirectX::XMFLOAT3(0.05f, 0.05f, 0.02f);
     m_refractionPixelCBCopy.m_specularPower = 1000.0f;
     m_refractionPixelCBCopy.m_inlandLumBoost = 0.7f;
@@ -76,7 +77,7 @@ WaterPass::WaterPass(Device* device/*, const char* seaMask*/)
     m_refractionPixelCBCopy.m_waterBlendBias = 0.4f;
 
     m_reflectionPixelCBCopy.m_reflectScale = 0.6f;
-    m_reflectionPixelCBCopy.m_fresnelBias = 0.2f;
+    m_reflectionPixelCBCopy.m_fresnelBias = 0.35f;//0.2f;
     m_reflectionPixelCBCopy.m_fresnelPower = 5.0f;
 
     // setup UniformData we'll reference in GatherSubPassSetups()
