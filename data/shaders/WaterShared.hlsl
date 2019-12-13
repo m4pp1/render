@@ -10,8 +10,12 @@
 VK_BINDING(SLOT_BASE + 0, DescriptorSet_Material)   Texture2D    g_roughnessTexture : register(t0);
 VK_BINDING(SLOT_BASE + 0, DescriptorSet_Material)   SamplerState g_roughnessSampler : register(s0);
 
-VK_BINDING(SLOT_BASE + 1, DescriptorSet_Material)   Texture2D    g_waterTexture : register(t1);
-VK_BINDING(SLOT_BASE + 1, DescriptorSet_Material)   SamplerState g_waterSampler : register(s1);
+#ifdef WATER_USE_NORMAL_MAP_ARRAY
+VK_BINDING(SLOT_BASE + 1, DescriptorSet_Material)   Texture2DArray  g_waterTexture : register(t1);
+#else
+VK_BINDING(SLOT_BASE + 1, DescriptorSet_Material)   Texture2D       g_waterTexture : register(t1);
+#endif
+VK_BINDING(SLOT_BASE + 1, DescriptorSet_Material)   SamplerState    g_waterSampler : register(s1);
 
 #define SLOT_FRAG (SLOT_BASE + 2)
 
@@ -33,9 +37,14 @@ struct WaterVars
     float       g_waterNormalY;
 };
 
-float3 SampleLayer(float2 uv)
+float3 SampleLayer(float2 uv, int arrayIndex)
 {
+#ifdef WATER_USE_NORMAL_MAP_ARRAY
+    float3 texNormal = g_waterTexture.SampleLevel(g_waterSampler, float3(uv, (float)arrayIndex), 0).rgb;
+#else
     float3 texNormal = g_waterTexture.SampleLevel(g_waterSampler, uv, 0).rgb;
+#endif
+
 #ifdef NORMAL_TEXTURE_ALREADY_X2BIASED
 #else
     texNormal.rg = (texNormal.rg * 2.0f) - 1.0f;
@@ -61,7 +70,7 @@ float3 Sample(WaterVars waterVars, float2 baseUV)
         float2 speed = waterVars.g_waterLayer[i].m_speed;
 
         float2 uv = baseUV * tile + (speed * waterVars.g_time);
-        float3 n = SampleLayer(uv);
+        float3 n = SampleLayer(uv, i);
 
         normal += n * ampl * (1.0f / (float)NumWaterLayer);
     }

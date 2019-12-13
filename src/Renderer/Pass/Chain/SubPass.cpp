@@ -148,7 +148,10 @@ void SubPass::Attach(Device* device)
             for (FileInput& input : m_fileInputs[shaderType])
             {
                 MaterialTextureSetup texSetup(input.m_samplerName);//MaterialTextureSetup texSetup((int)textureIndex[shaderType]++, MaterialTextureSetup::SekritCode);
-                texSetup.Init(input.m_filename);
+                if (input.m_filenames.size() == 1)
+                    texSetup.Init(input.m_filenames[0]);
+                else
+                    texSetup.InitArray("array", input.m_filenames);
                 texSetup.m_forceLinear = input.m_forceLinear;
                 matSetup.SetTexture((ShaderType)shaderType, texSetup);
             }

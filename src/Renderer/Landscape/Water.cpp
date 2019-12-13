@@ -27,6 +27,7 @@
 
 //#define BACKGROUND_PASS_AND_LINEARISE_DEPTH
 #define WATER_PER_PIXEL_NORMAL
+#define WATER_USE_NORMAL_MAP_ARRAY
 
 int WaterPass::m_subDiv = 256;
 
@@ -95,6 +96,9 @@ WaterPass::WaterPass(Device* device/*, const char* seaMask*/)
     // HACK: create ShaderCode needed for VertexLayout
     ShaderDefineVector waterVertexDefines;
     waterVertexDefines.push_back(ShaderDefine("VERTEX_SHADER", "1"));
+#ifdef WATER_USE_NORMAL_MAP_ARRAY
+    waterVertexDefines.push_back(ShaderDefine("WATER_USE_NORMAL_MAP_ARRAY", "1"));
+#endif
     ShaderCodeSetup vertexSetup(ShaderType_Vert, "WaterVertex.hlsl", &waterVertexDefines, true);
     std::shared_ptr<ShaderCode> vertexShaderCode = std::unique_ptr<ShaderCode>(device->Compile(vertexSetup));
 
@@ -200,15 +204,6 @@ void WaterPass::GatherSubPassSetups(const TemplateData& templateData, std::vecto
     const char* refractTarget = "refractTarget";
     const char* linearDepthTarget = "linearDepth";
 
-    struct
-    {
-        const char* samplerName;
-        const char* fileName;
-    } waterVertTextures[] =
-    {
-        { "g_roughnessTexture", "terrain/seamask-blur.tga" },
-        { "g_waterTexture",     "terrain/water 0340normal.png" },
-    };
     const char* waterSurfaceTexture = "terrain/seamless-water-texture-animation-design-ideas-1.png";
 
     // duplicate source (so we have non-water geometry as a background)
@@ -231,26 +226,56 @@ void WaterPass::GatherSubPassSetups(const TemplateData& templateData, std::vecto
         subPassSetups.push_back(setup);
     }
 
+    char waterVertDefines[512] = "VERTEX_SHADER";
+    char waterFragDefines[512] = "PIXEL_SHADER";
+
 #ifdef WATER_PER_PIXEL_NORMAL
-    const char* waterFragDefines = "PIXEL_SHADER,WATER_PER_PIXEL_NORMAL";
-#else
-    const char* waterFragDefines = "PIXEL_SHADER";
+    strcat_s(waterFragDefines, ",WATER_PER_PIXEL_NORMAL");
 #endif
+
+#ifdef WATER_USE_NORMAL_MAP_ARRAY
+    strcat_s(waterVertDefines, ",WATER_USE_NORMAL_MAP_ARRAY");
+    strcat_s(waterFragDefines, ",WATER_USE_NORMAL_MAP_ARRAY");
+#endif
+
+    struct Helper
+    {
+        static void AddWaterFileInputs(SubPassSetup& setup)
+        {
+            const char* roughnessSamplerName = "g_roughnessTexture";
+            const char* normalSamplerName = "g_waterTexture";
+
+            setup.AddVertFileInput(roughnessSamplerName, "terrain/seamask-blur.tga", true);
+            setup.AddFragFileInput(roughnessSamplerName, "terrain/seamask-blur.tga", true);
+
+            const char* normalMaps[] =
+            {
+#ifdef WATER_USE_NORMAL_MAP_ARRAY
+                // from https://watersimulation.tumblr.com/post/115928250077/scrolling-normal-maps
+                // specifically: 
+                // - https://github.com/ludwigpe/WaterSimulation/blob/master/Assets/Materials/normalMaps/Windows-Live-Writer-Water-Rendering---Implementation_E983-clip_image004_2.png
+                // - https://github.com/ludwigpe/WaterSimulation/blob/master/Assets/Materials/normalMaps/Windows-Live-Writer-Water-Rendering---Implementation_E983-clip_image005_2.png
+                "terrain/water_normal_layer0.png",
+                "terrain/water_normal_layer1.png",
+#else
+                "terrain/water 0340normal.png",
+#endif
+            };
+            setup.AddVertFileArrayInput(normalSamplerName, normalMaps, ARRAY_SIZE(normalMaps), true);
+            setup.AddFragFileArrayInput(normalSamplerName, normalMaps, ARRAY_SIZE(normalMaps), true);
+        }
+    };
 
     // refraction: render water geometry, using a shader which will refract the original source
     {
         SubPassSetup setup(templateData, "refract-water");
-        for (size_t i = 0; i < ARRAY_SIZE(waterVertTextures); ++i)
-        {
-            setup.AddVertFileInput(waterVertTextures[i].samplerName, waterVertTextures[i].fileName, true);
-            setup.AddFragFileInput(waterVertTextures[i].samplerName, waterVertTextures[i].fileName, true);
-        }
+        Helper::AddWaterFileInputs(setup);
         setup.AddFragColourPassInput("g_backgroundTexture", SubPassSetup::AttachmentNameSource);
         setup.AddFragColourPassInput("g_depthTexture", linearDepthTarget);
         setup.AddFragFileInput("g_waterColourTexture", waterSurfaceTexture);
         setup.AddColourOutput(refractTarget);
         setup.AddDepthOutput(SubPassSetup::AttachmentNameDepth);
-        setup.SetVertShader(ShaderData("WaterVertex.hlsl", &m_VertUB, "VERTEX_SHADER"));
+        setup.SetVertShader(ShaderData("WaterVertex.hlsl",          &m_VertUB,           waterVertDefines));
         setup.SetFragShader(ShaderData("WaterRefractionPixel.hlsl", &m_refractionFragUB, waterFragDefines));
         setup.SetRenderCallback(PassID_Refraction);
         setup.SetOutputLoadOp(LoadOp_Load);
@@ -261,15 +286,11 @@ void WaterPass::GatherSubPassSetups(const TemplateData& templateData, std::vecto
     // this will blend the refracted result of previous pass with reflection (from sampling reflected view)
     {
         SubPassSetup setup(templateData, "reflect-water");
-        for (size_t i = 0; i < ARRAY_SIZE(waterVertTextures); ++i)
-        {
-            setup.AddVertFileInput(waterVertTextures[i].samplerName, waterVertTextures[i].fileName, true);
-            setup.AddFragFileInput(waterVertTextures[i].samplerName, waterVertTextures[i].fileName, true);
-        }
+        Helper::AddWaterFileInputs(setup);
         setup.AddFragColourPassInput("g_reflectionTexture", "reflectionScene");
         setup.AddColourOutput(refractTarget, BlendMode_Alpha);
         setup.AddDepthOutput(SubPassSetup::AttachmentNameDepth); // need for depth test
-        setup.SetVertShader(ShaderData("WaterVertex.hlsl", &m_VertUB, "VERTEX_SHADER"));
+        setup.SetVertShader(ShaderData("WaterVertex.hlsl",          &m_VertUB,           waterVertDefines));
         setup.SetFragShader(ShaderData("WaterReflectionPixel.hlsl", &m_reflectionFragUB, waterFragDefines));
         setup.SetRenderCallback(PassID_Reflection);
         setup.SetIsResult();

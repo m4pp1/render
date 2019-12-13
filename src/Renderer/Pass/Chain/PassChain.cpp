@@ -103,7 +103,8 @@ SubPass* PassChain::Attach_AddPassSetup(const Pass::SubPassSetup& passSetup, Sub
     bool firstResult = true;
     for (const Pass::SubPassSetup::OutputRef& outputRef : passSetup.m_outputs)
     {
-        const char* outputName = outputRef.m_name.c_str();
+        assert(outputRef.m_names.size() == 1);
+        const char* outputName = outputRef.m_names[0].c_str();
 
         Attachment* attachment = Attach_FindAttachmentByName(outputName, sourceSubPass);
         bool isFirstReference = false;
@@ -157,12 +158,13 @@ SubPass* PassChain::Attach_AddPassSetup(const Pass::SubPassSetup& passSetup, Sub
     {
         for (const Pass::SubPassSetup::InputRef& inputRef : passSetup.m_inputs[shaderType])
         {
-            const char* inputName = inputRef.m_name.c_str();
-
             switch (inputRef.m_type)
             {
                 case Pass::SubPassSetup::InputRef::PassInput:
                 {
+                    assert(inputRef.m_names.size() == 1);
+                    const char* inputName = inputRef.m_names[0].c_str();
+
                     assert(shaderType == ShaderType_Frag);
 
                     Attachment* attachment = Attach_FindAttachmentByName(inputName, sourceSubPass);
@@ -187,7 +189,7 @@ SubPass* PassChain::Attach_AddPassSetup(const Pass::SubPassSetup& passSetup, Sub
                     FileInput fileInput;
 
                     fileInput.m_samplerName = inputRef.m_samplerName;
-                    fileInput.m_filename = inputRef.m_name;
+                    fileInput.m_filenames = inputRef.m_names;
                     fileInput.m_forceLinear = inputRef.m_forceLinear;
 
                     subPass->m_fileInputs[shaderType].push_back(fileInput);

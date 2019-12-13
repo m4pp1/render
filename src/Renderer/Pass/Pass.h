@@ -145,10 +145,12 @@ public:
         {
         }
 
-        void AddVertFileInput(const char* samplerName, const char* name, const bool forceLinear = false) { m_inputs[ShaderType_Vert].push_back(InputRef(InputRef::File, samplerName, name, forceLinear)); }
-        void AddFragFileInput(const char* samplerName, const char* name, const bool forceLinear = false) { m_inputs[ShaderType_Frag].push_back(InputRef(InputRef::File, samplerName, name, forceLinear)); }
-        void AddFragColourPassInput(const char* samplerName, const char* name)  { m_inputs[ShaderType_Frag].push_back(InputRef(InputRef::PassInput, samplerName, name, false)); }
-        void AddFragDepthPassInput(const char* samplerName, const char* name)   { m_inputs[ShaderType_Frag].push_back(InputRef(InputRef::PassInput, samplerName, name, false)); }
+        void AddVertFileInput(const char* samplerName, const char* name, const bool forceLinear = false) { m_inputs[ShaderType_Vert].push_back(InputRef(InputRef::File, samplerName, &name, 1, forceLinear)); }
+        void AddFragFileInput(const char* samplerName, const char* name, const bool forceLinear = false) { m_inputs[ShaderType_Frag].push_back(InputRef(InputRef::File, samplerName, &name, 1, forceLinear)); }
+        void AddVertFileArrayInput(const char* samplerName, const char** names, const size_t numNames, const bool forceLinear = false) { m_inputs[ShaderType_Vert].push_back(InputRef(InputRef::File, samplerName, names, numNames, forceLinear)); }
+        void AddFragFileArrayInput(const char* samplerName, const char** names, const size_t numNames, const bool forceLinear = false) { m_inputs[ShaderType_Frag].push_back(InputRef(InputRef::File, samplerName, names, numNames, forceLinear)); }
+        void AddFragColourPassInput(const char* samplerName, const char* name)  { m_inputs[ShaderType_Frag].push_back(InputRef(InputRef::PassInput, samplerName, &name, 1, false)); }
+        void AddFragDepthPassInput(const char* samplerName, const char* name)   { m_inputs[ShaderType_Frag].push_back(InputRef(InputRef::PassInput, samplerName, &name, 1, false)); }
         void AddColourOutput(const char* name, BlendMode blendMode = BlendMode_None, DeviceRenderTargetFormat format = DeviceRenderTargetFormat_DefaultColourTarget) { m_outputs.push_back(OutputRef(name, OutputType::Default, blendMode, format)); }
         void AddDepthOutput(const char* name)                                   { m_outputs.push_back(OutputRef(name, OutputType::Depth, BlendMode_None, num_DeviceRenderTargetFormat)); }
         void AddCPUOutput(const char* name, DeviceRenderTargetFormat format = DeviceRenderTargetFormat_DefaultColourTarget) { m_outputs.push_back(OutputRef(name, OutputType::CPU, BlendMode_None, format)); }
@@ -167,16 +169,21 @@ public:
     private:
         struct Base
         {
-            Base(const char* name) : m_name(name) {}
+            Base(const char** name, const size_t numNames)
+            {
+                const char** tail = name + numNames;
+                for (const char** n = name; n < tail; ++n)
+                    m_names.push_back(*n);
+            }
 
-            std::string             m_name;
+            std::vector<std::string>    m_names;
         };
 
         struct InputRef : public Base
         {
             enum Type { PassInput, File };
-            InputRef(Type type, const char* samplerName, const char* name, bool forceLinear)
-                : Base(name)
+            InputRef(Type type, const char* samplerName, const char** names, const size_t numNames, bool forceLinear)
+                : Base(names, numNames)
                 , m_samplerName(samplerName)
                 , m_type(type)
                 , m_forceLinear(forceLinear)
@@ -190,7 +197,7 @@ public:
         struct OutputRef : public Base
         {
             OutputRef(const char* name, OutputType type, BlendMode blendMode = BlendMode_None, DeviceRenderTargetFormat format = DeviceRenderTargetFormat_ARGB_Float) 
-                : Base(name)
+                : Base(&name, 1)
                 , m_type(type)
                 , m_blendMode(blendMode) // TODO: does this need crc somewhere?
                 , m_format(format)
