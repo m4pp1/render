@@ -79,7 +79,7 @@ WaterPass::WaterPass(Device* device/*, const char* seaMask*/)
     m_refractionPixelCBCopy.m_waterBlendBias = 0.4f;
 
     m_reflectionPixelCBCopy.m_reflectScale = 0.6f;
-    m_reflectionPixelCBCopy.m_fresnelBias = 0.35f;//0.2f;
+    m_reflectionPixelCBCopy.m_fresnelBias = /*0.35f;*/0.2f;
     m_reflectionPixelCBCopy.m_fresnelPower = 5.0f;
     m_reflectionPixelCBCopy.m_oneOverScreenSize = DirectX::XMFLOAT2(1.0f / device->GetWidth(), 1.0f / device->GetHeight()); // <<<<<<<<<<< TODO: needs updating
 
