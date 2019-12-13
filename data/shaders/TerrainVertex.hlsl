@@ -42,7 +42,7 @@ float SampleGround(float2 uv)
 #if 0 // USE_ROUGHNESS_TO_DEEPEN_SEA
     float seaLevel = -g_clipPlane.w;
     float seaMask = g_roughnessTexture.SampleLevel(g_roughnessSampler, uv, 0).r;
-    float floor = seaLevel - 0.2f;//g_underSeaThreshold;
+    float floor = seaLevel;//g_underSeaThreshold;
     if (height < floor && seaMask > 0)
     {
         float a = height / floor;
