@@ -1,20 +1,16 @@
 #include "stdafx.h"
 #pragma once
 
-#include "Renderer/Pass/Pass.h" // temp?
+#include "Renderer/Pass/Pass.h"
 #include "Tweak/TweakClass.h"
 
 class Device;
 class Camera;
 class Texture;
 class TextureSampler;
-//class VertexShader;
-//class PixelShader;
 class VertexBuffer;
 class IndexBuffer;
-//class ConstantBuffer;
 class RasteriserState;
-//class BlendState;
 class ShaderCodeSetup;
 class PipelineState;
 class Material;
@@ -118,37 +114,13 @@ private:
         DirectX::XMFLOAT2   m_oneOverScreenSize;
     };
 
-    //struct ReflectionVertexCB
-    //{
-    //};
-
 private:
     void            AddLightingDefines(ShaderCodeSetup& setup);
 
     static int m_subDiv;
 
-    //Texture*        m_roughnessTexture;
-    //Texture*        m_linearDepth;
-    //Texture*        m_waterTexture;
-    //Texture*        m_waterNormal;
-    //Texture*        m_backgroundTexture;
-    //TextureSampler* m_sampler;
-    
-    //VertexShader*   m_vertexShader;
-    //PixelShader*    m_refractionPixelShader;
-    //PixelShader*    m_reflectionPixelShader;
-    //PipelineState*  m_refractionPipeline;
-    //PipelineState*  m_reflectionPipeline;
-
     VertexBuffer*	m_vertexBuffer;
     IndexBuffer*    m_indexBuffer;
-
-    //ConstantBuffer* m_vertexReflectionConstantBuffer;
-    //ConstantBuffer* m_vertexConstantBuffer;
-    //ConstantBuffer* m_refractionPixelConstantBuffer;
-    //ConstantBuffer* m_reflectionPixelConstantBuffer;
-    //Material*       m_reflectionMaterial;
-    //Material*       m_refractionMaterial;
 
     size_t          m_numVertices;
     size_t          m_numIndices;
@@ -156,9 +128,6 @@ private:
     VertexCB        m_vertexCBCopy;
     RefractionPixelCB         m_refractionPixelCBCopy;
     ReflectionPixelCB         m_reflectionPixelCBCopy;
-
-    //RasteriserState*m_rasteriserState;
-    //BlendState*     m_reflectionBlendState;
 
     DirectX::XMMATRIX m_landscapeMatrix;
 };

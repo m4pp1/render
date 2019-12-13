@@ -291,209 +291,16 @@ void WaterPass::Render(Device* device, const RenderData& renderData)
     }
 }
 
-#if 0
-void foo()
-{
-#ifdef BACKGROUND_PASS_AND_LINEARISE_DEPTH
-    m_backgroundTexture = device->CreateRenderTarget(ResourceName("LinearDepth"), device->GetWidth(), device->GetHeight(), (DeviceRenderTargetFormat)ReflectionView::RenderTargetFormat);
-
-    // probably this could be lower resolution
-    m_linearDepth = device->CreateRenderTarget(ResourceName("LinearDepth"), device->GetWidth(), device->GetHeight(), DeviceRenderTargetFormat_R_Float);
-#else
-#endif
-
-    // textures
-
-    MaterialTextureSetup roughnessTextureSetup(0);
-    roughnessTextureSetup.Init(seaMask);
-    roughnessTextureSetup.m_forceLinear = true;
-    //m_roughnessTexture = TextureManager::Load(roughnessTextureSetup);
-
-    MaterialTextureSetup waterTextureSetup(0);
-    waterTextureSetup.Init("seamless-water-texture-animation-design-ideas-1.dds");
-    //m_waterTexture = TextureManager::Load(waterTextureSetup);
-
-    MaterialTextureSetup waterNormalTextureSetup(1);
-    int waterLoadResult;
-    waterNormalTextureSetup.Init("water 0340normal.dds"); // nb. had to texconv to png, *then* dds, or i got strange results
-    waterNormalTextureSetup.m_forceLinear = true;
-    //m_waterNormal = TextureManager::Load(waterNormalTextureSetup, &waterLoadResult);
-
-    // samplers <<< idk if i have to come back to this
-    //TextureSamplerSetup samplerSetup;
-    //m_sampler = device->CreateTextureSampler(samplerSetup, m_waterTexture->GetMipLevels());
-
-    // states
-    //RasteriserStateSetup setup;
-    //setup.m_cullMode = CullMode_Back;
-    //setup.m_wireframe = true;
-    //m_rasteriserState = device->CreateRasteriserState(ResourceName("waterWireframeRS"), setup);
-
-    //BlendStateSetup reflectBsSetup;
-    //reflectBsSetup.AdditiveBlend = true;
-    //m_reflectionBlendState = device->CreateBlendState(ResourceName("WaterReflectBS"), reflectBsSetup);
-
-    // shaders
-    ShaderCodeSetup vertexSetup(ShaderType_Vert, "WaterVertex.hlsl", nullptr, true);
-    ShaderCodeSetup refractionPixelSetup(ShaderType_Frag, "WaterRefractionPixel.hlsl", nullptr, true);
-    ShaderCodeSetup reflectionPixelSetup(ShaderType_Frag, "WaterReflectionPixel.hlsl", nullptr, true);
-
-    AddLightingDefines(refractionPixelSetup);
-    AddLightingDefines(reflectionPixelSetup);
-
-//TODO: needs fixing (code has moved)
-//    if (waterLoadResult & Device::LoadResult_IsX2Bias)
-//        vertexSetup.AddDefine("NORMAL_TEXTURE_ALREADY_X2BIASED", "1");
-
-    std::shared_ptr<ShaderCode> vertexShaderCode = std::unique_ptr<ShaderCode>(device->Compile(vertexSetup));
-    std::shared_ptr<ShaderCode> refractionPixelShaderCode = std::unique_ptr<ShaderCode>(device->Compile(refractionPixelSetup));
-    std::shared_ptr<ShaderCode> reflectionPixelShaderCode = std::unique_ptr<ShaderCode>(device->Compile(reflectionPixelSetup));
-
-    VertexLayoutSetup layoutSetup;
-    layoutSetup.Add(VertexLayoutSetup::Semantic_Position, 0, VertexLayoutSetup::Format_Float3);
-    layoutSetup.Add(VertexLayoutSetup::Semantic_TexCoord, 0, VertexLayoutSetup::Format_Float2);
-
-    std::shared_ptr<VertexLayout> layout = std::unique_ptr<VertexLayout>(device->CreateLayout(layoutSetup, vertexShaderCode.get()));
-    assert(layout->GetStructSize() == sizeof(Vertex));
-
-#if 0
-    m_vertexShader = device->CreateVertexShader(vertexShaderCode.get());
-    m_refractionPixelShader = device->CreatePixelShader(refractionPixelShaderCode.get());
-    m_reflectionPixelShader = device->CreatePixelShader(reflectionPixelShaderCode.get());
-#else
-    PipelineStateSetup refractionPipelineStateSetup(
-        vertexShaderCode,
-        refractionPixelShaderCode,
-        layout,
-        DeviceTopology_TriStrip);
-
-    m_refractionPipeline = device->CreatePipelineState(ResourceName("WaterRefraction"), refractionPipelineStateSetup);
-
-    PipelineStateSetup reflectionPipelineStateSetup(
-        vertexShaderCode,
-        reflectionPixelShaderCode,
-        layout,
-        DeviceTopology_TriStrip);
-    reflectionPipelineStateSetup.m_blend.AdditiveBlend = true;
-
-    m_reflectionPipeline = device->CreatePipelineState(ResourceName("WaterReflection"), reflectionPipelineStateSetup);
-#endif
-
-    // vertex buffer
-    size_t numVertices = (m_subDiv + 1) * (m_subDiv + 1);
-    Vertex* vertices = new Vertex[numVertices];
-    Vertex* v = vertices;
-    for (size_t z = 0; z <= m_subDiv; ++z)
-    {
-        for (size_t x = 0; x <= m_subDiv; ++x)
-        {
-            float uf = (float)x / (float)m_subDiv;
-            float vf = (float)z / (float)m_subDiv;
-
-            float xf = uf - 0.5f;
-            float zf = vf - 0.5f;
-
-            v->m_pos = DirectX::XMFLOAT3(xf, 0.0f, zf);
-
-            v->m_uv = DirectX::XMFLOAT2(uf, 1.0f - vf);
-
-            v++;
-        }
-    }
-
-    m_vertexBuffer = device->CreateVertexBuffer(ResourceName("WaterVB"), vertices, (UINT)layout->GetStructSize(), (UINT)numVertices, layout.get(), true);
-    m_numVertices = numVertices;
-
-    delete[] vertices;
-
-    // index buffer
-    size_t numIndices = ((m_subDiv + 1) * 2 + 2) * (m_subDiv);
-    UINT32* indices = new UINT32[numIndices];
-    UINT32* iptr = indices;
-    int i = 0;
-    for (int z = 0; z <= m_subDiv - 1; ++z)
-    {
-        for (int x = 0; x <= m_subDiv; ++x, ++i)
-        {
-            *iptr++ = i;
-            *iptr++ = i + (m_subDiv + 1);
-        }
-
-        // degenerates
-        *iptr++ = (i - 1) + (m_subDiv + 1); // last vertex of first row
-        *iptr++ = i; // first vertex of second row
-    }
-
-    m_indexBuffer = device->CreateIndexBuffer(ResourceName("WaterIB"), indices, (UINT)numIndices);
-    m_numIndices = numIndices;
-
-    delete[] indices;
-
-    //
-    //m_vertexReflectionConstantBuffer = device->CreateConstantBuffer(ResourceName("WaterReflVCB"), NULL, sizeof(ReflectionVertexCB), true);
-
-    // vertex constant buffer
-    //m_vertexConstantBuffer = device->CreateConstantBuffer(ResourceName("WaterVCB"), NULL, sizeof(VertexCB), true);
-
-
-    // materials
-    FileSystem::PushCWD("terrain");
-
-    MaterialSetup refractionMaterialSetup;
-    refractionMaterialSetup.SetTexture(ShaderType_Vert, roughnessTextureSetup);
-    refractionMaterialSetup.SetTexture(ShaderType_Vert, waterNormalTextureSetup);
-    refractionMaterialSetup.AddConstantBuffer(Device::VertexConstantBufferID_PostProcess, ShaderType_Vert, &m_vertexCBCopy, sizeof(m_vertexCBCopy));
-    // TODO: Device::VertexConstantBufferID_Reflection, m_vertexReflectionConstantBuffer
-    // TODO: Device::VertexConstantBufferID_PostProcess, m_vertexConstantBuffer
-    refractionMaterialSetup.SetTexture(ShaderType_Frag, waterTextureSetup);
-    // TODO: m_backgroundTexture
-    // TODO: m_linearDepth
-    refractionMaterialSetup.AddConstantBuffer(Device::VertexConstantBufferID_PostProcess, ShaderType_Frag, &m_refractionPixelCBCopy, sizeof(m_refractionPixelCBCopy));
-    m_refractionMaterial = MaterialManager::Alloc(refractionMaterialSetup);
-
-    MaterialSetup reflectionMaterialSetup;
-    reflectionMaterialSetup.SetTexture(ShaderType_Vert, roughnessTextureSetup);
-    reflectionMaterialSetup.SetTexture(ShaderType_Vert, waterNormalTextureSetup);
-    reflectionMaterialSetup.AddConstantBuffer(Device::VertexConstantBufferID_PostProcess, ShaderType_Vert, &m_vertexCBCopy, sizeof(m_vertexCBCopy));
-    // TODO: Device::VertexConstantBufferID_Reflection, m_vertexReflectionConstantBuffer
-    // TODO: Device::VertexConstantBufferID_PostProcess, m_vertexConstantBuffer
-//    reflectionMaterialSetup.SetTexture(ShaderType_Frag, reflectionTexture); // TODO: get this from ReflectionView::Water_GetVars() somehow
-    reflectionMaterialSetup.AddConstantBuffer(Device::VertexConstantBufferID_PostProcess, ShaderType_Frag, &m_reflectionPixelCBCopy, sizeof(m_reflectionPixelCBCopy));
-    m_reflectionMaterial = MaterialManager::Alloc(reflectionMaterialSetup);
-
-    FileSystem::PopCWD();
-
-}
-#endif
-
 WaterPass::~WaterPass()
 {
-    //delete m_vertexReflectionConstantBuffer;
-    //delete m_vertexConstantBuffer;
-    //delete m_reflectionPixelConstantBuffer;
-    //delete m_refractionPixelConstantBuffer;
-
-    //delete m_vertexShader;
-    //delete m_refractionPixelShader;
-    //delete m_reflectionPixelShader;
-
     delete m_vertexBuffer;
     delete m_indexBuffer;
-
-    //delete m_rasteriserState;
-    //delete m_reflectionBlendState;
-
-    //TextureManager::Free(m_waterTexture);
-    //TextureManager::Free(m_waterNormal);
-    //delete m_sampler;
 
 #ifdef BACKGROUND_PASS_AND_LINEARISE_DEPTH
     delete m_linearDepth;
     delete m_backgroundTexture;
 #else
 #endif
-
-    //TextureManager::Free(m_roughnessTexture);
 }
 
 void WaterPass::AddLightingDefines(ShaderCodeSetup& setup)
@@ -533,28 +340,6 @@ void WaterPass::RenderRefraction(Device* device) const
 {
     ScopedDebugEvent marker(device, "Water");
 
-#if 0
-    // TODO: TECHNICALLY THIS SHOULD BE IN THE REFLECTION BLOCK, I'M TRYING TO MINIMISE DIFFS
-    // >>
-
-    // get ReflectionView data
-    DirectX::XMMATRIX landscapeMatrix;
-    Camera* camera;
-    Texture* reflectionTexture;
-    ReflectionView::Water_GetVars(landscapeMatrix, &camera, &reflectionTexture);
-
-    // set reflection constant buffer
-    // note: although the matrix is used in both vertex shaders, it's only used in the fragment shader of reflection
-    {
-        VertexCB* vcb = (VertexCB*)device->MapUniformBuffer(m_reflectionMaterial, ShaderType_Vert, 0);
-        memcpy(vcb, &m_vertexCBCopy, sizeof(m_vertexCBCopy));
-        vcb->m_reflectionMatrix = device->BuildWorldViewProjectionMatrix(landscapeMatrix, camera);
-        device->UnmapUniformBuffer(m_reflectionMaterial, ShaderType_Vert, 0);
-    }
-
-    // <<
-#endif
-
 #ifdef BACKGROUND_PASS_AND_LINEARISE_DEPTH
     // prepare linear depth texture
     {
@@ -591,52 +376,12 @@ void WaterPass::RenderRefraction(Device* device) const
 
         device->SetObjectRenderData(ObjectRenderData(m_landscapeMatrix));
 
-        /* common vertex stuff
-        {
-            VertexCB* vcb = (VertexCB*)device->MapUniformBuffer(m_vertexConstantBuffer);
-            memcpy(vcb, &m_vertexCBCopy, sizeof(m_vertexCBCopy));
-            device->UnmapUniformBuffer(m_vertexConstantBuffer);
-
-            // tbh, if we're copying in the buffers each frame then having an extra CB is a bit pointless
-            device->SetVertexConstantBuffer(Device::VertexConstantBufferID_Reflection, m_vertexReflectionConstantBuffer);
-            device->SetVertexConstantBuffer(Device::VertexConstantBufferID_PostProcess, m_vertexConstantBuffer);
-
-            device->SetVertexShaderResource(0, m_roughnessTexture, m_sampler);
-            device->SetVertexShaderResource(1, m_waterNormal, m_sampler); // move to landscape?
-
-            device->SetVertexShader(m_vertexShader);
-        }*/
-
-        //device->SetVertexBuffer(m_vertexBuffer);
-        //device->SetIndexBuffer(m_indexBuffer);
-        //device->SetTopology(DeviceTopology_TriStrip);
-
-        //device->PushRasteriserState(m_rasteriserState);
-
         // refraction pass: simply overwrite pixels
         {
             ScopedDebugEvent marker(device, "Refraction");
 
-#if 0
-            RefractionPixelCB* pcb = (RefractionPixelCB*)device->MapUniformBuffer(/*m_refractionPixelConstantBuffer*/m_refractionMaterial, ShaderType_Frag, 0);
-            memcpy(pcb, &m_refractionPixelCBCopy, sizeof(m_refractionPixelCBCopy));
-            device->UnmapUniformBuffer(/*m_refractionPixelConstantBuffer*/m_refractionMaterial, ShaderType_Frag, 0);
-
-            /*device->SetPixelConstantBuffer(Device::PixelConstantBufferID_PostProcess, m_refractionPixelConstantBuffer);
-
-            device->SetPixelShader(m_refractionPixelShader);
-
-            device->SetPixelShaderResource(0, m_waterTexture, m_sampler);
-            device->SetPixelShaderResource(1, m_backgroundTexture, m_sampler);
-            device->SetPixelShaderResource(2, m_linearDepth, m_sampler);*/
-            device->SetPipelineState(m_refractionPipeline);
             device->SetVertexBuffer(m_vertexBuffer);
             device->SetIndexBuffer(m_indexBuffer);
-            device->SetMaterial(m_refractionMaterial);
-#else
-            device->SetVertexBuffer(m_vertexBuffer);
-            device->SetIndexBuffer(m_indexBuffer);
-#endif
 
             device->DrawIndexed((UINT)m_numIndices, 0, 0);
         }
@@ -652,33 +397,11 @@ void WaterPass::RenderReflection(Device* device) const
         {
             ScopedDebugEvent marker(device, "Reflection");
 
-            /*device->PushBlendState(m_reflectionBlendState);*/
-
-#if 0
-            RefractionPixelCB* pcb = (RefractionPixelCB*)device->MapUniformBuffer(/*m_reflectionPixelConstantBuffer*/m_reflectionMaterial, ShaderType_Frag, 0);
-            memcpy(pcb, &m_reflectionPixelCBCopy, sizeof(m_reflectionPixelCBCopy));
-            device->UnmapUniformBuffer(/*m_reflectionPixelConstantBuffer*/m_reflectionMaterial, ShaderType_Frag, 0);
-
-            /*device->SetPixelConstantBuffer(Device::PixelConstantBufferID_PostProcess, m_reflectionPixelConstantBuffer);
-
-            device->SetPixelShader(m_reflectionPixelShader);
-
-            device->SetPixelShaderResource(0, reflectionTexture, m_sampler);*/
-            device->SetPipelineState(m_reflectionPipeline);
             device->SetVertexBuffer(m_vertexBuffer);
             device->SetIndexBuffer(m_indexBuffer);
-            device->SetMaterial(m_reflectionMaterial);
-#else
-            device->SetVertexBuffer(m_vertexBuffer);
-            device->SetIndexBuffer(m_indexBuffer);
-#endif
 
             device->DrawIndexed((UINT)m_numIndices, 0, 0);
-
-            /*device->PopBlendState();*/
         }
-
-        //device->PopRasteriserState();
     }
 
     //
