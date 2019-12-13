@@ -39,10 +39,10 @@ float SampleGround(float2 uv)
 {
     float height = g_heightTexture.SampleLevel(g_heightSampler, uv, 0).r;
 
-#if 1 // USE_ROUGHNESS_TO_DEEPEN_SEA
+#if 0 // USE_ROUGHNESS_TO_DEEPEN_SEA
     float seaLevel = -g_clipPlane.w;
     float seaMask = g_roughnessTexture.SampleLevel(g_roughnessSampler, uv, 0).r;
-    float floor = seaLevel;//g_underSeaThreshold;
+    float floor = seaLevel - 0.2f;//g_underSeaThreshold;
     if (height < floor && seaMask > 0)
     {
         float a = height / floor;

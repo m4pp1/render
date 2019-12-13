@@ -46,8 +46,8 @@ WaterPass::WaterPass(Device* device/*, const char* seaMask*/)
     m_vertexCBCopy.m_pixelSize.y = 1.0f / m_subDiv;
     m_vertexCBCopy.m_waterVars.m_waterNormalY = 1.0f;
     // tile
-    m_vertexCBCopy.m_waterVars.m_waterLayer[0].m_tile = 0.65f;
-    m_vertexCBCopy.m_waterVars.m_waterLayer[1].m_tile = 1.0f;
+    m_vertexCBCopy.m_waterVars.m_waterLayer[0].m_tile = 3.0f + 0.65f;
+    m_vertexCBCopy.m_waterVars.m_waterLayer[1].m_tile = 3.0f + 1.0f;
     if (NumWaterLayer > 2)
         m_vertexCBCopy.m_waterVars.m_waterLayer[2].m_tile = 0.05f;
     // ampl
@@ -68,7 +68,8 @@ WaterPass::WaterPass(Device* device/*, const char* seaMask*/)
 
     // pixel constant buffer
     //m_refractionPixelCBCopy.m_colourMul = DirectX::XMFLOAT3(0.21f, 0.38f, 0.71f); // better for a multiply
-    m_refractionPixelCBCopy.m_colourMul = DirectX::XMFLOAT3(0.00f, 0.05f, 0.08f); // better for a flat colour
+    //m_refractionPixelCBCopy.m_colourMul = DirectX::XMFLOAT3(0.00f, 0.05f, 0.08f); // better for a flat colour
+    m_refractionPixelCBCopy.m_colourMul = DirectX::XMFLOAT3(0.00f, 0.1f, 0.16f); // better for a flat colour. brighter=less contrast on dark parts
     m_refractionPixelCBCopy.m_specularRGB = DirectX::XMFLOAT3(0.05f, 0.05f, 0.02f);
     m_refractionPixelCBCopy.m_specularPower = 1000.0f;
     m_refractionPixelCBCopy.m_inlandLumBoost = 0.7f;

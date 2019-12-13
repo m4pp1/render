@@ -93,6 +93,7 @@ void Mesh::RebuildAllShaders(Device* device)
 
 void Mesh::DebugUpdate(float dt)
 {
+#if 0 // TODO: fixme, crashes vulkan
     if (GetAsyncKeyState('C'))
     {
         static float badTimer = 0;
@@ -105,6 +106,7 @@ void Mesh::DebugUpdate(float dt)
 
         device->UnmapMaterialUniformBuffer(m_material, ShaderType_Frag, MaterialUniformSlot_Default);
     }
+#endif
 }
 
 void Mesh::Render(Device* device, const ObjectRenderData& objectRenderData, StructuredBuffer* boneMatrices)
