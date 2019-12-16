@@ -141,15 +141,20 @@ UnitSphere::UnitSphere(
     const bool inGBufferPass, 
     const bool hasTexCoord,
     const MaterialSetup* materialSetup,
-    std::vector<std::string>* defines)
+    std::vector<std::string>* defines,
+    const char* vertShaderFilename,
+    const char* fragShaderFilename)
 {
     const bool includeUV = (materialSetup && hasTexCoord);
 
     size_t numVertices, numVertexBytes;
     float* vertices = CreateSphereVertices(ySteps, xSteps, hemisphere, numVertices, includeUV, numVertexBytes);
 
-    ShaderCodeSetup vertexSetup(ShaderType_Vert, "SimpleVertex.hlsl", materialSetup ? &materialSetup->GetDefines(ShaderType_Vert) : nullptr);
-    ShaderCodeSetup pixelSetup(ShaderType_Frag, "SimplePixel.hlsl", materialSetup ? &materialSetup->GetDefines(ShaderType_Frag) : nullptr); // nb. if no defines, will just fill with white
+    vertShaderFilename = vertShaderFilename ? vertShaderFilename : "SimpleVertex.hlsl";
+    fragShaderFilename = fragShaderFilename ? fragShaderFilename : "SimplePixel.hlsl";
+
+    ShaderCodeSetup vertexSetup(ShaderType_Vert, vertShaderFilename, materialSetup ? &materialSetup->GetDefines(ShaderType_Vert) : nullptr);
+    ShaderCodeSetup pixelSetup (ShaderType_Frag, fragShaderFilename, materialSetup ? &materialSetup->GetDefines(ShaderType_Frag) : nullptr); // nb. if no defines, will just fill with white
     
     if (inGBufferPass) // output normals etc, otherwise set to false for rendering afterwards (unlit)
     {

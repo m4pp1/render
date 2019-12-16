@@ -48,11 +48,28 @@ private:
         float       m_underSeaThreshold;
     };
 
+    struct SkyPixelCB
+    {
+        DirectX::XMFLOAT3   m_baseColour;
+        float               m_maxLum;
+
+        float               m_tiling;
+        float               m_time;
+        float               m_wTimeScale;
+        float               m_wTimePeriod;
+
+        DirectX::XMFLOAT2   m_uvTimeScale;
+        float               m_horizonHigh;
+        float               m_horizonLow;
+    };
+
     Terrain*        m_terrain;
     WaterPass*      m_water;
 
     ConstantBuffer* m_vertexConstantBuffer;
     VertexCB        m_vertexCBCopy;
+
+    SkyPixelCB      m_skyCBCopy;
 
     UnitSphere*     m_sky;
   //  DepthStencilState*  m_skyDepthStencilState;

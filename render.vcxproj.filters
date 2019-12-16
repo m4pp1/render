@@ -1615,6 +1615,12 @@
     <FxCompile Include="data\shaders\SimplePixel.hlsl">
       <Filter>Data\Shaders</Filter>
     </FxCompile>
+    <FxCompile Include="data\shaders\SkyPixel.hlsl">
+      <Filter>Data\Shaders\Landscape</Filter>
+    </FxCompile>
+    <FxCompile Include="data\shaders\noise.hlsl">
+      <Filter>Data\Shaders\BuiltIn</Filter>
+    </FxCompile>
   </ItemGroup>
   <ItemGroup>
     <CustomBuild Include="src\contrib\assimp\lib\debug\assimpd.dll" />

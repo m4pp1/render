@@ -26,10 +26,14 @@ public:
         const bool inGBufferPass, 
         const bool hasTexCoord,
         const MaterialSetup* materialSetup, 
-        std::vector<std::string>* defines = NULL);
+        std::vector<std::string>* defines = nullptr,
+        const char* vertShaderFilename = nullptr,
+        const char* fragShaderFilename = nullptr);
     ~UnitSphere();
 
+    Material* GetMaterial() { return m_material; }
     void Render(Device* device, const DirectX::XMMATRIX& matrix);
+
 private:
     Material* m_material;
     PipelineState* m_pipeline;

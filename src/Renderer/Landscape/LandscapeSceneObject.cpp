@@ -27,6 +27,7 @@
 #define USE_WATER
 #define USE_SUN
 #define USE_SKY
+#define SKY_SHADER
 //#define DEBUG_SKY
 
 LandscapeSceneObject::LandscapeSceneObject(Device* device, const char* heightMap, const char* seaMask, WaterPass* waterPass)
@@ -54,6 +55,8 @@ LandscapeSceneObject::LandscapeSceneObject(Device* device, const char* heightMap
         GenericMaterialSetup matSetup;
         matSetup.m_name = "LandscapeSky";
 
+#ifdef SKY_SHADER
+#else
         GenericMaterialTextureSetup texSetup(GenericMaterialSlotID_Diffuse0);
         #if 0//def DEBUG_SKY
         texSetup.Init("rgGradient.png");
@@ -61,6 +64,7 @@ LandscapeSceneObject::LandscapeSceneObject(Device* device, const char* heightMap
         texSetup.Init("sky_daytime_blue.jpg");
         #endif
         matSetup.SetTexture(ShaderType_Frag, texSetup);
+#endif
 
         // state and object
         RasteriserStateSetup rsSetup;
@@ -72,7 +76,50 @@ LandscapeSceneObject::LandscapeSceneObject(Device* device, const char* heightMap
 
         rsSetup.m_cullMode = CullMode_Front;
 
-        m_sky = new UnitSphere(device, rsSetup, dsSetup, bsSetup, 32, 32, false, true, true, &matSetup);
+#ifdef SKY_SHADER
+        matSetup.AddConstantBuffer(/*4*/"cbData", ShaderType_Frag, &m_skyCBCopy, sizeof(m_skyCBCopy));
+
+        std::vector<std::string> defines;
+        defines.push_back("HAS_UV_CHANNEL_0");
+        //defines.push_back("LIGHTING");
+#endif
+
+        m_sky = new UnitSphere(
+            device, rsSetup, dsSetup, bsSetup, 
+            32, 32, false, true, true, 
+            &matSetup
+#ifdef SKY_SHADER
+            ,
+            &defines,
+            "SimpleVertex.hlsl",
+            "SkyPixel.hlsl"
+#endif
+        );
+
+#ifdef SKY_SHADER
+        //m_skyCBCopy.m_baseColour = DirectX::XMFLOAT3(0, 0.25f, 0.4f);
+        m_skyCBCopy.m_baseColour = DirectX::XMFLOAT3(0.07f, 0.2f, 0.4f);
+        m_skyCBCopy.m_maxLum = 0.4f;
+
+        m_skyCBCopy.m_tiling = 30.0f;
+        m_skyCBCopy.m_time = 0;
+        m_skyCBCopy.m_wTimeScale = 0.04f;
+        m_skyCBCopy.m_wTimePeriod = 100.0f;
+        m_skyCBCopy.m_uvTimeScale.x = 0.03f;
+        m_skyCBCopy.m_uvTimeScale.y = 0.00f;
+        m_skyCBCopy.m_horizonHigh = 0.87f;
+        m_skyCBCopy.m_horizonLow = 0.73f;
+
+        RegisterRangedFloat3("Landscape.Sky.BaseColour",            m_skyCBCopy.m_baseColour, TweakClass::AxisType_RGB, 0.0f, 1.0f);
+        RegisterRangedFloat ("Landscape.Sky.BaseColour.MaxLum",     m_skyCBCopy.m_maxLum, 0.0f, 1.0f);
+        RegisterRangedFloat ("Landscape.Sky.Tiling",                m_skyCBCopy.m_tiling, 1.0f, 45.0f);
+        RegisterRangedFloat ("Landscape.Sky.wTimeScale",            m_skyCBCopy.m_wTimeScale,  0.0f, 1000.0f);
+        RegisterRangedFloat ("Landscape.Sky.wTimePeriod",           m_skyCBCopy.m_wTimePeriod, 0.0f, 1000.0f);
+        RegisterRangedFloat ("Landscape.Sky.uTimeScale",            m_skyCBCopy.m_uvTimeScale.x, 0.0f, 1.0f);
+        RegisterRangedFloat ("Landscape.Sky.vTimeScale",            m_skyCBCopy.m_uvTimeScale.y, 0.0f, 1.0f);
+        RegisterRangedFloat ("Landscape.Sky.Horizon.High",           m_skyCBCopy.m_horizonHigh, 0.0f, 1.0f);
+        RegisterRangedFloat ("Landscape.Sky.Horizon.Low",            m_skyCBCopy.m_horizonLow,  0.5f, 1.0f);
+#endif
     }
 #endif
 
@@ -173,6 +220,10 @@ void LandscapeSceneObject::Update(const float dt, const DirectX::XMFLOAT3& globa
         pos.y = m_sunHeightBodge; // interim hack
 
     m_sunPosition = pos;
+
+#ifdef SKY_SHADER
+    m_skyCBCopy.m_time += dt;
+#endif
 }
 
 // note: this ignores worldMatrix
@@ -207,6 +258,14 @@ void LandscapeSceneObject::RenderSky(Device* device) const
 #ifdef USE_SKY
     {
         ScopedDebugEvent marker(device, "Sky");
+
+#ifdef SKY_SHADER
+        Material* skyMaterial = m_sky->GetMaterial();
+        size_t handle = device->GetMaterialUnformBufferHandle(skyMaterial, ShaderType_Frag, "cbData"); // clearly we could cache this
+        SkyPixelCB* fcb = (SkyPixelCB*)device->MapMaterialUniformBuffer(skyMaterial, ShaderType_Frag, handle);
+        memcpy(fcb, &m_skyCBCopy, sizeof(m_skyCBCopy));
+        device->UnmapMaterialUniformBuffer(skyMaterial, ShaderType_Frag, handle);
+#endif
 
         float scale = m_scale * m_skyScale;
 
