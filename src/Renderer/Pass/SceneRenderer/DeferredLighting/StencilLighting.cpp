@@ -51,7 +51,7 @@ StencilLighting::StencilLighting()
     m_lightingConfig[LightingConfigID_Pos].AddPointLight();
 }
 
-void StencilLighting::AddMainPassSetups(const char* sceneName, const DeferredPassSetupData& data, const Pass::TemplateData& templateData, std::vector<Pass::SubPassSetup>& passSetups)
+void StencilLighting::AddMainPassSetups(const char* sceneName, const DeferredPassSetupData& data, const Pass::TemplateData& templateData, std::vector<Pass::SubPassSetup>& passSetups, const int postCallbackID)
 {
     char passName[256];
 
@@ -96,7 +96,7 @@ void StencilLighting::AddMainPassSetups(const char* sceneName, const DeferredPas
         passSetup.AddColourOutput(data.m_outputName, BlendMode_Add); // note: despite setting add here, we'll still need add on any shaders we use in this pass
         passSetup.AddDepthOutput(data.m_depthName); // note: depth bound as input and output
 
-        passSetup.SetRenderCallback(0); // Callback_Custom
+        passSetup.SetRenderCallback(postCallbackID);
         passSetups.push_back(passSetup);
     }
 }
@@ -298,11 +298,13 @@ void StencilLighting::RenderDeferredLights(Device* device, Material* material)
         {
             device->SetPipelineState(m_pipe[pipe][pass]);
 
-            if (!hasSetPipeline)
-            {
+            // atm gVulkan.m_currMaterial is nullled in SetPipelineState()
+            // to avoid api change, i'm just removing the check
+            //if (!hasSetPipeline)
+            //{
                 device->SetMaterial(material);
                 hasSetPipeline = true;
-            }
+            //}
 
 #ifdef VULKAN_USE_SINGLE_LIGHT_PUSH_CONSTANTS
             device->SetSingleLightPushConstants(*currLight, sphereMatrix);

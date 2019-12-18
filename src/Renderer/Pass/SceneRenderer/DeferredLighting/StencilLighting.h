@@ -12,7 +12,7 @@ class StencilLighting
 public:
     StencilLighting();
 
-    void AddMainPassSetups(const char* sceneName, const DeferredPassSetupData& data, const Pass::TemplateData& templateData, std::vector<Pass::SubPassSetup>& passSetups);
+    void AddMainPassSetups(const char* sceneName, const DeferredPassSetupData& data, const Pass::TemplateData& templateData, std::vector<Pass::SubPassSetup>& passSetups, const int postCallbackID);
 
     void Attach(Device* device);
     void Render(Device* device, const Pass::RenderData& renderData, const Light* lights, const size_t numLights);

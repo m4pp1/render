@@ -74,10 +74,6 @@ void DeferredScenePostProcess::GatherSubPassSetups(const TemplateData& templateD
     data.m_depthName = m_depthName;
     data.m_outputName = m_outputName.c_str();
 
-    // optional 'light binning'
-    if (UseTiledLighting)
-        m_tiledLighting.AddEarlyPassSetup(GetName(), templateData, subPassSetups);
-
     // skybox (or clear) pass
     {
         sprintf_s(passName, "%s-skybox", GetName());
@@ -90,9 +86,13 @@ void DeferredScenePostProcess::GatherSubPassSetups(const TemplateData& templateD
         subPassSetups.push_back(setup);
     }
 
+    // optional 'light binning'
+    if (UseTiledLighting)
+        m_tiledLighting.AddEarlyPassSetup(GetName(), templateData, subPassSetups, Callback_GenerateTiliedLighting);
+
     // render opaque objects to gbuffer
     {
-        sprintf_s(passName, "%s-opqaue", GetName());
+        sprintf_s(passName, "%s-opaque", GetName());
 
         SubPassSetup setup(templateData, passName);
         SetupGenericOutputPass(setup);
@@ -105,7 +105,7 @@ void DeferredScenePostProcess::GatherSubPassSetups(const TemplateData& templateD
     if (UseTiledLighting)
         m_tiledLighting.AddMainPassSetups(GetName(), data, templateData, subPassSetups);
     else
-        m_stencilLighting.AddMainPassSetups(GetName(), data, templateData, subPassSetups);
+        m_stencilLighting.AddMainPassSetups(GetName(), data, templateData, subPassSetups, Callback_StencilResolve);
 
     // transparent pass
     {
@@ -139,25 +139,20 @@ void DeferredScenePostProcess::Detach()
 
 void DeferredScenePostProcess::Render(Device* device, const RenderData& renderData)
 {
+    size_t numLights;
+    const Light* lights = m_viewLighting->GetDeferredLights(numLights);
+
     switch (renderData.m_callbackID)
     {
-    case Callback_Custom:
-        // order of this call relative to other callbacks varies according to implementation
-        {
-            size_t numLights;
-            const Light* lights = m_viewLighting->GetDeferredLights(numLights);
-
-            if (UseTiledLighting)
-                m_tiledLighting.Render(device, renderData, lights, numLights);
-            else
-                m_stencilLighting.Render(device, renderData, lights, numLights);
-        }
-        break;
-
     case Callback_SkyBox:
         device->PushPipelineStateVariant(m_mainPassPipelineStateVariant);
         RenderScene(device, SceneRenderPass_SkyBox);
         device->PopPipelineStateVariant();
+        break;
+
+    case Callback_GenerateTiliedLighting:
+        assertm(UseTiledLighting, "PreOpaque pass only applicable to tiled lighting");
+        m_tiledLighting.Render(device, renderData, lights, numLights);
         break;
 
     case Callback_Opaque:
@@ -166,6 +161,15 @@ void DeferredScenePostProcess::Render(Device* device, const RenderData& renderDa
         RenderScene(device, SceneRenderPass_Opaque);
         device->PopPipelineStateVariant();
         device->PopPipelineStateVariant();
+        break;
+
+    case Callback_MainResolve:
+        assertm(false, "no callback used. enum is just present to indicate flow");
+        break;
+
+    case Callback_StencilResolve:
+        assertm(!UseTiledLighting, "PostResolve pass only applicable to stencil lighting");
+        m_stencilLighting.Render(device, renderData, lights, numLights);
         break;
 
     case Callback_Transparent:

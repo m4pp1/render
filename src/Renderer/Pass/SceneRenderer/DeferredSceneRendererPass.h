@@ -25,9 +25,11 @@ private:
 
     enum CallbackID
     {
-        Callback_Custom = 0,
         Callback_SkyBox,
+        Callback_GenerateTiliedLighting,
         Callback_Opaque,
+        Callback_MainResolve,
+        Callback_StencilResolve,
         Callback_Transparent,
     };
 

@@ -27,7 +27,7 @@ TiledLighting::TiledLighting(const char* sceneName)
     m_lightSB.m_numStructs = MaxLights;
 }
 
-void TiledLighting::AddEarlyPassSetup(const char* sceneName, const Pass::TemplateData& templateData, std::vector<Pass::SubPassSetup>& passSetups)
+void TiledLighting::AddEarlyPassSetup(const char* sceneName, const Pass::TemplateData& templateData, std::vector<Pass::SubPassSetup>& passSetups, const int preCallbackID)
 {
     char passName[256];
 
@@ -42,7 +42,7 @@ void TiledLighting::AddEarlyPassSetup(const char* sceneName, const Pass::Templat
         passSetup.SetSize(m_tilesX, m_tilesY);
         passSetup.SetDepth(m_tilesZ);
         passSetup.AddCPUOutput(m_tilesName.c_str(), DeviceRenderTargetFormat_RG_U16_Linear);
-        passSetup.SetRenderCallback(0); // Callback_Custom
+        passSetup.SetRenderCallback(preCallbackID);
         passSetups.push_back(passSetup);
     }
 }
@@ -52,7 +52,7 @@ void TiledLighting::AddMainPassSetups(const char* sceneName, const DeferredPassS
     char passName[256];
 
     {
-        sprintf_s(passName, "%s-applyLightGlobal", sceneName);
+        sprintf_s(passName, "%s-applyLight", sceneName);
 
         Pass::SubPassSetup passSetup(templateData, passName);
         passSetup.AddFragColourPassInput("g_diffuseTexture", data.m_diffuseName);
