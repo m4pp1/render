@@ -452,7 +452,7 @@ bool ReadMesh(const LoadContext& ctx, const CookedData& cookedData, const MeshIn
         pixelShaderCode,
         layout,
         DeviceTopology_TriList);
-    pipelineStateSetup.m_rasterisation.m_cullMode = CullMode_None;
+    pipelineStateSetup.m_rasterisation.m_cullMode = /*CullMode_Front;*/ CullMode_None; // TODO: i think we have a winding order problem
 
     std::string pipelineName = matSetup.m_name + "-pipeline";
     PipelineState* pipelineState = device->CreatePipelineState(ResourceName(pipelineName.c_str()), pipelineStateSetup);

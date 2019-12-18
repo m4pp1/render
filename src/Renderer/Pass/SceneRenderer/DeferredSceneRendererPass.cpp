@@ -15,6 +15,9 @@
 // if false, we fallback to legacy stencil lighting
 const bool UseTiledLighting = true;
 
+// we don't need this on, but it's clearer in rdoc if it is
+const bool DebugClearGBuffer = true;
+
 DeferredScenePostProcess::DeferredScenePostProcess(const char* sceneName, DeviceRenderTargetFormat format, int downscale, const char* depthName, const bool hasSkyBox)
     : SceneRendererPass(sceneName, format, downscale, depthName, hasSkyBox, SceneFlags_IsDeferredPass)
     , m_tiledLighting(sceneName)
@@ -75,14 +78,17 @@ void DeferredScenePostProcess::GatherSubPassSetups(const TemplateData& templateD
     data.m_outputName = m_outputName.c_str();
 
     // skybox (or clear) pass
+    // note: writes directly to output (resolve) buffer because we don't want lighting
     {
         sprintf_s(passName, "%s-skybox", GetName());
 
         SubPassSetup setup(templateData, passName);
-        SetupGenericOutputPass(setup);
+        setup.AddColourOutput(m_outputName.c_str());
+        setup.AddDepthOutput(m_depthName);
         setup.SetRenderCallback(Callback_SkyBox);
         if (!m_hasSkyBox)
             setup.SetOutputLoadOp(Pass::LoadOp_Clear);
+        setup.SetStencilClear(true);
         subPassSetups.push_back(setup);
     }
 
@@ -97,7 +103,7 @@ void DeferredScenePostProcess::GatherSubPassSetups(const TemplateData& templateD
         SubPassSetup setup(templateData, passName);
         SetupGenericOutputPass(setup);
         setup.SetRenderCallback(Callback_Opaque);
-        setup.SetOutputLoadOp(Pass::LoadOp_Load);
+        setup.SetOutputLoadOp(DebugClearGBuffer ? Pass::LoadOp_Clear : Pass::LoadOp_DontCare);
         subPassSetups.push_back(setup);
     }
 
@@ -145,9 +151,7 @@ void DeferredScenePostProcess::Render(Device* device, const RenderData& renderDa
     switch (renderData.m_callbackID)
     {
     case Callback_SkyBox:
-        device->PushPipelineStateVariant(m_mainPassPipelineStateVariant);
         RenderScene(device, SceneRenderPass_SkyBox);
-        device->PopPipelineStateVariant();
         break;
 
     case Callback_GenerateTiliedLighting:

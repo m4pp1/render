@@ -86,6 +86,7 @@ struct SubPass
     static const int Flag_OneShot           = 0x08;
     static const int Flag_UseRenderPass     = 0x10;
     static const int Flag_DepthWrite        = 0x20;
+    static const int Flag_StencilClear      = 0x40;
 
     SubPass(const Pass::SubPassSetup& passSetup);
 
@@ -97,6 +98,7 @@ struct SubPass
     std::vector<AttachmentRef>  m_outputs;
     int                         m_flags;
     Pass::LoadOp                m_outputLoadOp;
+    Pass::StencilTest           m_stencilTest;
 
     Pass::Vertex*               m_vertexData;
     Pass::ShaderData            m_shaderData[num_ShaderType];

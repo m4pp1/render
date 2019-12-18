@@ -64,6 +64,7 @@ void TiledLighting::AddMainPassSetups(const char* sceneName, const DeferredPassS
         passSetup.AddColourOutput(data.m_outputName);
         passSetup.AddDepthOutput(data.m_depthName);
         passSetup.SetDepthWrite(false);
+        passSetup.SetStencilTest(Pass::StencilTest_IfSet);
 
         char posOutName[256];
         sprintf_s(posOutName, "%s-posout", sceneName); // DEFERRED_LIGHTING_DEBUG_POS_BUFFER (nb. which is set globally currently)

@@ -372,7 +372,7 @@ redo:
 #ifdef USE_DEFERRED_RENDERER
         SceneRendererPass* mainSceneRenderPass = new DeferredScenePostProcess("mainScene", DeviceRenderTargetFormat_ARGB_Float, 1, Pass::SubPassSetup::AttachmentNameDepth, hasSkyBox);
 #else
-        SceneRendererPass* mainSceneRenderPass = new ForwardSceneRenderPostProcess("mainScene", DeviceRenderTargetFormat_ARGB_Float, 1, PostProcess::SubPassSetup::AttachmentNameDepth, hasSkyBox);
+        SceneRendererPass* mainSceneRenderPass = new ForwardSceneRenderPostProcess("mainScene", DeviceRenderTargetFormat_ARGB_Float, 1, Pass::SubPassSetup::AttachmentNameDepth, hasSkyBox);
 #endif
         mainScenePassChain.Setup_AddPass(mainSceneRenderPass);
 

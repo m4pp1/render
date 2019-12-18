@@ -399,7 +399,7 @@ void VulkanPipelineState::PopulateDepthStencilState(VkPipelineDepthStencilStateC
 
     depthStencil.back.failOp = VK_STENCIL_OP_KEEP;
     depthStencil.back.depthFailOp = VK_STENCIL_OP_KEEP;// D3D11_STENCIL_OP_DECR;
-    depthStencil.back.passOp = VK_STENCIL_OP_REPLACE;
+    depthStencil.back.passOp = VK_STENCIL_OP_REPLACE; // you'd think this should be KEEP
     depthStencil.back.compareOp = VK_COMPARE_OP_ALWAYS;
 
     if (depthStencilSetup.m_stencilClear)
@@ -417,6 +417,7 @@ void VulkanPipelineState::PopulateDepthStencilState(VkPipelineDepthStencilStateC
         // nb. compareOp from above is ALWAYS, so we don't need to set compareMask
         depthStencil.front.reference = 0xff;
         depthStencil.front.writeMask = 0x80;            // dsDesc.StencilWriteMask = 0x80;
+        depthStencil.back = depthStencil.front; // needed for geometry rendered with CullMode_None
     }
 
     if (depthStencilSetup.m_stencilTest)
@@ -429,6 +430,7 @@ void VulkanPipelineState::PopulateDepthStencilState(VkPipelineDepthStencilStateC
         depthStencil.back.compareOp = VK_COMPARE_OP_EQUAL;  // dsDesc.BackFace.StencilFunc = D3D11_COMPARISON_EQUAL;
         depthStencil.front.passOp = VK_STENCIL_OP_KEEP;     // dsDesc.FrontFace.StencilPassOp = D3D11_STENCIL_OP_KEEP;
         depthStencil.back.passOp = VK_STENCIL_OP_KEEP;      // dsDesc.BackFace.StencilPassOp = D3D11_STENCIL_OP_KEEP;
+        depthStencil.back = depthStencil.front; // needed for geometry rendered with CullMode_None
     }
 
     // http://kayru.org/articles/deferred-stencil/

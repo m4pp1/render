@@ -94,6 +94,13 @@ public:
         LoadOp_Load
     };
 
+    enum StencilTest
+    {
+        StencilTest_None,
+        StencilTest_IfSet,
+        //StencilTest_IfClear,
+    };
+
     struct Vertex
     {
         DirectX::XMFLOAT3 pos;
@@ -138,7 +145,9 @@ public:
             , m_isResult(false)
             , m_oneShot(false)
             , m_depthWrite(true)
+            , m_stencilClear(false)
             , m_outputLoadOp(LoadOp_DontCare)
+            , m_stencilTest(StencilTest_None)
             , m_width(templateData.m_width)
             , m_height(templateData.m_height)
             , m_depth(1)
@@ -167,6 +176,8 @@ public:
         void SetOneShot()                                                       { m_oneShot = true; }
         void SetPipelineStateVariant(const PipelineStateVariant& variant)       { m_pipelineStateVariant = &variant; }
         void SetDepthWrite(bool depthWrite)                                     { m_depthWrite = depthWrite; }
+        void SetStencilClear(bool stencilClear)                                 { m_stencilClear = stencilClear; }
+        void SetStencilTest(StencilTest stencilTest)                            { m_stencilTest = stencilTest; }
 
     private:
         struct Base
@@ -220,7 +231,9 @@ public:
         bool                        m_isResult;         
         bool                        m_oneShot;
         bool                        m_depthWrite;
+        bool                        m_stencilClear;
         LoadOp                      m_outputLoadOp;
+        StencilTest                 m_stencilTest;
         unsigned int                m_width;
         unsigned int                m_height;
         unsigned int                m_depth;

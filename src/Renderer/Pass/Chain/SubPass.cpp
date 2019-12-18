@@ -23,6 +23,7 @@ SubPass::SubPass(const Pass::SubPassSetup& passSetup)
     : m_name(passSetup.m_name)
     //, m_depthStencil(nullptr)
     , m_flags(0)
+    , m_stencilTest(passSetup.m_stencilTest)
     , m_vertexData(passSetup.m_vertexData ? passSetup.m_vertexData : s_quadVertexBuffer)
     , m_ownerPass(nullptr)
     , m_pipelineStateVariant(passSetup.m_pipelineStateVariant)
@@ -38,6 +39,9 @@ SubPass::SubPass(const Pass::SubPassSetup& passSetup)
 
     if (passSetup.m_depthWrite)
         m_flags |= Flag_DepthWrite;
+
+    if (passSetup.m_stencilClear)
+        m_flags |= Flag_StencilClear;
 }
 
 void SubPass::Attach(Device* device)
@@ -90,6 +94,18 @@ void SubPass::Attach(Device* device)
 
         if ((m_flags & Flag_DepthWrite)==0)
             pipelineStateSetup.m_depthStencil.m_depthWrite = false;
+
+        if (m_flags & Flag_StencilClear)
+            pipelineStateSetup.m_depthStencil.m_stencilClear = true;
+
+        switch (m_stencilTest)
+        {
+            case Pass::StencilTest_None:
+                break;
+            case Pass::StencilTest_IfSet:
+                pipelineStateSetup.m_depthStencil.m_stencilTest = true;
+                break;
+        }
 
         for (const AttachmentRef& attachmentRef : m_outputs)
         {
@@ -204,6 +220,17 @@ void SubPass::Attach(Device* device)
         output.m_renderTarget = attachment->m_outputTexture;
         output.m_isPresent = (attachment->m_type == Pass::OutputType::Present);      // TODO: probably these can become 'type'
         output.m_isDepthStencil = (attachment->m_type == Pass::OutputType::Depth);   //
+
+        if (output.m_isDepthStencil)
+        {
+            if (m_flags & Flag_StencilClear)
+                output.m_loadOp = RenderPassSetup::LoadOp_Clear; // logic is a bit weird, but should do the job
+            // without this, our main opaque pass has a (redundant) depth/stencil clear (ie. we cleared in the skybox).
+            // although setting 'Load' isn't very general purpose, it does solve the problem.
+            // this has only been an issue since having the skybox render to the post-lighting target
+            else
+                output.m_loadOp = RenderPassSetup::LoadOp_Load;
+        }
 
         renderPassSetup.m_outputs.push_back(output);
     }
