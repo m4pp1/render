@@ -85,6 +85,7 @@ struct SubPass
     static const int Flag_IsCallbackPass    = 0x04; // atm: as main pass, but will ultimately mean, needs Render() callback probably has CBs
     static const int Flag_OneShot           = 0x08;
     static const int Flag_UseRenderPass     = 0x10;
+    static const int Flag_DepthWrite        = 0x20;
 
     SubPass(const Pass::SubPassSetup& passSetup);
 

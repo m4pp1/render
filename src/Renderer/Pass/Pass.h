@@ -137,6 +137,7 @@ public:
             , m_vertexData(nullptr)
             , m_isResult(false)
             , m_oneShot(false)
+            , m_depthWrite(true)
             , m_outputLoadOp(LoadOp_DontCare)
             , m_width(templateData.m_width)
             , m_height(templateData.m_height)
@@ -165,6 +166,7 @@ public:
         void SetOutputLoadOp(LoadOp outputLoadOp)                               { m_outputLoadOp = outputLoadOp; }
         void SetOneShot()                                                       { m_oneShot = true; }
         void SetPipelineStateVariant(const PipelineStateVariant& variant)       { m_pipelineStateVariant = &variant; }
+        void SetDepthWrite(bool depthWrite)                                     { m_depthWrite = depthWrite; }
 
     private:
         struct Base
@@ -217,6 +219,7 @@ public:
         ShaderData                  m_shaderData[num_ShaderType];
         bool                        m_isResult;         
         bool                        m_oneShot;
+        bool                        m_depthWrite;
         LoadOp                      m_outputLoadOp;
         unsigned int                m_width;
         unsigned int                m_height;

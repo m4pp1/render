@@ -35,6 +35,9 @@ SubPass::SubPass(const Pass::SubPassSetup& passSetup)
 
     if (passSetup.m_oneShot)
         m_flags |= Flag_OneShot;
+
+    if (passSetup.m_depthWrite)
+        m_flags |= Flag_DepthWrite;
 }
 
 void SubPass::Attach(Device* device)
@@ -85,8 +88,8 @@ void SubPass::Attach(Device* device)
             vertexLayout,
             DeviceTopology_TriStrip);
 
-        if (m_name == "mainScene-applyLightGlobal" || m_name == "mainScene-applyLight")
-            pipelineStateSetup.m_depthStencil.m_depthWrite = false; // TODO: don't stomp depth/stencil. we should use a flag here instead of name check
+        if ((m_flags & Flag_DepthWrite)==0)
+            pipelineStateSetup.m_depthStencil.m_depthWrite = false;
 
         for (const AttachmentRef& attachmentRef : m_outputs)
         {

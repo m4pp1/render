@@ -62,7 +62,8 @@ void TiledLighting::AddMainPassSetups(const char* sceneName, const DeferredPassS
         passSetup.AddFragDepthPassInput("g_depthTexture", data.m_depthName); // TODO: see https://www.reddit.com/r/vulkan/comments/7k64qi/image_layout_for_readonly_depth_and_writable/
 
         passSetup.AddColourOutput(data.m_outputName);
-        passSetup.AddDepthOutput(data.m_depthName); // note: depth bound as input and output
+        passSetup.AddDepthOutput(data.m_depthName);
+        passSetup.SetDepthWrite(false);
 
         char posOutName[256];
         sprintf_s(posOutName, "%s-posout", sceneName); // DEFERRED_LIGHTING_DEBUG_POS_BUFFER (nb. which is set globally currently)

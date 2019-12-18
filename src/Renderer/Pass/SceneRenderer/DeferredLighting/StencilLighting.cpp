@@ -65,7 +65,8 @@ void StencilLighting::AddMainPassSetups(const char* sceneName, const DeferredPas
         passSetup.AddFragDepthPassInput("g_depthTexture", data.m_depthName); // TODO: see https://www.reddit.com/r/vulkan/comments/7k64qi/image_layout_for_readonly_depth_and_writable/
 
         passSetup.AddColourOutput(data.m_outputName);
-        passSetup.AddDepthOutput(data.m_depthName); // note: depth bound as input and output
+        passSetup.AddDepthOutput(data.m_depthName);
+        passSetup.SetDepthWrite(false);
 
         char posOutName[256];
         sprintf_s(posOutName, "%s-posout", sceneName); // DEFERRED_LIGHTING_DEBUG_POS_BUFFER (nb. which is set globally currently)
@@ -94,7 +95,8 @@ void StencilLighting::AddMainPassSetups(const char* sceneName, const DeferredPas
         // <<
 
         passSetup.AddColourOutput(data.m_outputName, BlendMode_Add); // note: despite setting add here, we'll still need add on any shaders we use in this pass
-        passSetup.AddDepthOutput(data.m_depthName); // note: depth bound as input and output
+        passSetup.AddDepthOutput(data.m_depthName);
+        passSetup.SetDepthWrite(false);
 
         passSetup.SetRenderCallback(postCallbackID);
         passSetups.push_back(passSetup);
