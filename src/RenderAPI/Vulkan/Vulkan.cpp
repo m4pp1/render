@@ -141,8 +141,10 @@ void Vulkan::RecreateSwapChain()
 
     DoneCommandBuffers();
     vkDeviceWaitIdle(gVulkan.GetVkDevice());
+    DoneDefaultRenderPassSetup(); // gVulkan.m_defaultRenderPass is referenced in VulkanPipelineState::Create()
     device->Detach();
 
+    InitDefaultRenderPassSetup();
     device->Attach();
     InitCommandBuffers();
 }
