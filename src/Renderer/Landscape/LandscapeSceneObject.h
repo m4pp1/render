@@ -50,8 +50,10 @@ private:
 
     struct SkyPixelCB
     {
-        DirectX::XMFLOAT3   m_baseColour;
-        float               m_maxLum;
+        DirectX::XMFLOAT3   m_skyHiColour;
+        float               m_maxSkyLum;
+        DirectX::XMFLOAT3   m_skyLoColour;
+        float               m_maxCloudLum;
 
         float               m_tiling;
         float               m_time;

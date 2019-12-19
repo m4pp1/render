@@ -11,8 +11,10 @@ VK_BINDING(MaterialDescriptorSetBinding_FirstFragMaterialUniformBuffer + Materia
 
 VK_BINDING(MaterialDescriptorSetBinding_FirstFragMaterialUniformBuffer + 4, DescriptorSet_Material) cbuffer cbData : register(b4)
 {
-    float3              m_baseColour;
-    float               m_maxLum;
+    float3              m_skyHiColour;
+    float               m_maxSkyLum;
+    float3              m_skyLoColour;
+    float               m_maxCloudLum;
 
     float               m_tiling;
     float               m_time;
@@ -54,7 +56,7 @@ void main(VS_TO_FS Input, out PS_OUTPUT Output)
     float3 tiling = float3(m_tiling, m_tiling, m_wTimePeriod);
     float lum = pnoise(float3(uv, (m_time * m_wTimeScale) / m_wTimePeriod) * tiling, tiling);
 
-    lum = max(lum * m_maxLum, 0);
+    lum = max(lum * m_maxCloudLum, 0);
     float height = (1.0f - Input.vTexCoord0.y);
     height = (height - m_horizonLow) / (m_horizonHigh - m_horizonLow);
     height += m_horizonLow;
@@ -62,7 +64,8 @@ void main(VS_TO_FS Input, out PS_OUTPUT Output)
 
     lum *= height;
 
-    colour = lum + float4(m_baseColour, 1);
+    float skyV = abs((Input.vTexCoord0.y - 0.5f) * 2.0f);
+    colour = lum + float4(lerp(m_skyLoColour, m_skyHiColour, skyV) * m_maxSkyLum, 1);
 #endif
 
 #ifdef DEFERRED_LIGHTING

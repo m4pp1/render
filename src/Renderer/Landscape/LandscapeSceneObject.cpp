@@ -97,9 +97,10 @@ LandscapeSceneObject::LandscapeSceneObject(Device* device, const char* heightMap
         );
 
 #ifdef SKY_SHADER
-        //m_skyCBCopy.m_baseColour = DirectX::XMFLOAT3(0, 0.25f, 0.4f);
-        m_skyCBCopy.m_baseColour = DirectX::XMFLOAT3(0.07f, 0.2f, 0.4f);
-        m_skyCBCopy.m_maxLum = 0.4f;
+        m_skyCBCopy.m_skyHiColour = DirectX::XMFLOAT3(0.00f, 0.12f, 1.00f);//DirectX::XMFLOAT3(0.25f, 0.44f, 0.72f);
+        m_skyCBCopy.m_maxSkyLum = 0.6f;
+        m_skyCBCopy.m_skyLoColour = DirectX::XMFLOAT3(0.45f, 0.75f, 1.00f);//DirectX::XMFLOAT3(0.75f, 0.85f, 0.92f);
+        m_skyCBCopy.m_maxCloudLum = 0.4f;
 
         m_skyCBCopy.m_tiling = 30.0f;
         m_skyCBCopy.m_time = 0;
@@ -110,15 +111,17 @@ LandscapeSceneObject::LandscapeSceneObject(Device* device, const char* heightMap
         m_skyCBCopy.m_horizonHigh = 0.87f;
         m_skyCBCopy.m_horizonLow = 0.73f;
 
-        RegisterRangedFloat3("Landscape.Sky.BaseColour",            m_skyCBCopy.m_baseColour, TweakClass::AxisType_RGB, 0.0f, 1.0f);
-        RegisterRangedFloat ("Landscape.Sky.BaseColour.MaxLum",     m_skyCBCopy.m_maxLum, 0.0f, 1.0f);
-        RegisterRangedFloat ("Landscape.Sky.Tiling",                m_skyCBCopy.m_tiling, 1.0f, 45.0f);
-        RegisterRangedFloat ("Landscape.Sky.wTimeScale",            m_skyCBCopy.m_wTimeScale,  0.0f, 1000.0f);
-        RegisterRangedFloat ("Landscape.Sky.wTimePeriod",           m_skyCBCopy.m_wTimePeriod, 0.0f, 1000.0f);
-        RegisterRangedFloat ("Landscape.Sky.uTimeScale",            m_skyCBCopy.m_uvTimeScale.x, 0.0f, 1.0f);
-        RegisterRangedFloat ("Landscape.Sky.vTimeScale",            m_skyCBCopy.m_uvTimeScale.y, 0.0f, 1.0f);
-        RegisterRangedFloat ("Landscape.Sky.Horizon.High",           m_skyCBCopy.m_horizonHigh, 0.0f, 1.0f);
-        RegisterRangedFloat ("Landscape.Sky.Horizon.Low",            m_skyCBCopy.m_horizonLow,  0.5f, 1.0f);
+        RegisterRangedFloat3("Landscape.Sky.Colour.Hi",             m_skyCBCopy.m_skyHiColour, TweakClass::AxisType_RGB, 0.0f, 1.0f);
+        RegisterRangedFloat3("Landscape.Sky.Colour.Lo",             m_skyCBCopy.m_skyLoColour, TweakClass::AxisType_RGB, 0.0f, 1.0f);
+        RegisterRangedFloat ("Landscape.Sky.Colour.MaxLum",         m_skyCBCopy.m_maxSkyLum, 0.0f, 1.0f);
+        RegisterRangedFloat ("Landscape.Sky.Cloud.MaxLum",          m_skyCBCopy.m_maxCloudLum, 0.0f, 1.0f);
+        RegisterRangedFloat ("Landscape.Sky.Cloud.Tiling",          m_skyCBCopy.m_tiling, 1.0f, 45.0f);
+        RegisterRangedFloat ("Landscape.Sky.Cloud.wTimeScale",      m_skyCBCopy.m_wTimeScale,  0.0f, 1000.0f);
+        RegisterRangedFloat ("Landscape.Sky.Cloud.wTimePeriod",     m_skyCBCopy.m_wTimePeriod, 0.0f, 1000.0f);
+        RegisterRangedFloat ("Landscape.Sky.Cloud.uTimeScale",      m_skyCBCopy.m_uvTimeScale.x, 0.0f, 1.0f);
+        RegisterRangedFloat ("Landscape.Sky.Cloud.vTimeScale",      m_skyCBCopy.m_uvTimeScale.y, 0.0f, 1.0f);
+        RegisterRangedFloat ("Landscape.Sky.Cloud.Horizon.High",    m_skyCBCopy.m_horizonHigh, 0.0f, 1.0f);
+        RegisterRangedFloat ("Landscape.Sky.Cloud.Horizon.Low",     m_skyCBCopy.m_horizonLow,  0.5f, 1.0f);
 #endif
     }
 #endif
