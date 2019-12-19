@@ -24,7 +24,8 @@ SubPass::SubPass(const Pass::SubPassSetup& passSetup)
     //, m_depthStencil(nullptr)
     , m_flags(0)
     , m_stencilTest(passSetup.m_stencilTest)
-    , m_vertexData(passSetup.m_vertexData ? passSetup.m_vertexData : s_quadVertexBuffer)
+    , m_constVertexData(passSetup.m_constVertexData)
+    , m_dynamicVertexData(passSetup.m_dynamicVertexData)
     , m_ownerPass(nullptr)
     , m_pipelineStateVariant(passSetup.m_pipelineStateVariant)
     , m_vertexBuffer(nullptr)
@@ -37,17 +38,27 @@ SubPass::SubPass(const Pass::SubPassSetup& passSetup)
     if (passSetup.m_oneShot)
         m_flags |= Flag_OneShot;
 
+    if (passSetup.m_depthTest)
+        m_flags |= Flag_DepthTest;
+
     if (passSetup.m_depthWrite)
         m_flags |= Flag_DepthWrite;
 
     if (passSetup.m_stencilClear)
         m_flags |= Flag_StencilClear;
+
+    if (passSetup.m_useCustomClearColour)
+        m_clearColour = passSetup.m_customClearColour;
+    else
+        m_clearColour = { Device::s_clearColour[0], Device::s_clearColour[1], Device::s_clearColour[2], Device::s_clearColour[3] };
+
+    assertm((m_constVertexData != nullptr) + (m_dynamicVertexData != nullptr) <= 1, "at most one of m_constVertexData and m_dynamicVertexData should be non-null");
 }
 
 void SubPass::Attach(Device* device)
 {
-    //if (m_name == "mainScene-applyLightCustom")
-    //    printf("plop\n");
+    if (m_name == "ApplyGlow")
+        printf("plop\n");
 
     if (!(m_flags & Flag_IsCallbackPass) || m_shaderData[ShaderType_Vert].HasShader())
     {
@@ -82,7 +93,13 @@ void SubPass::Attach(Device* device)
 
         char vbName[256];
         sprintf_s(vbName, "%s-vb", m_name.c_str());
-        m_vertexBuffer = device->CreateVertexBuffer(ResourceName(vbName), m_vertexData, (UINT)sizeof(Vertex), (UINT)NumVertex, vertexLayout.get(), false);
+        Pass::Vertex* vertexData = s_quadVertexBuffer;
+        bool isDynamic = (m_dynamicVertexData && m_dynamicVertexData->m_data);
+        if (m_constVertexData)
+            vertexData = m_constVertexData;
+        if (m_dynamicVertexData)
+            vertexData = m_dynamicVertexData->m_data;
+        m_vertexBuffer = device->CreateVertexBuffer(ResourceName(vbName), vertexData, (UINT)sizeof(Vertex), (UINT)NumVertex, vertexLayout.get(), isDynamic);
 
         // pipeline
 
@@ -95,6 +112,9 @@ void SubPass::Attach(Device* device)
         if ((m_flags & Flag_DepthWrite)==0)
             pipelineStateSetup.m_depthStencil.m_depthWrite = false;
 
+        if ((m_flags & Flag_DepthTest) == 0)
+            pipelineStateSetup.m_depthStencil.m_depthTest = false;
+
         if (m_flags & Flag_StencilClear)
             pipelineStateSetup.m_depthStencil.m_stencilClear = true;
 
@@ -104,6 +124,10 @@ void SubPass::Attach(Device* device)
                 break;
             case Pass::StencilTest_IfSet:
                 pipelineStateSetup.m_depthStencil.m_stencilTest = true;
+                break;
+            case Pass::StencilTest_IfClear:
+                pipelineStateSetup.m_depthStencil.m_stencilTest = true;
+                pipelineStateSetup.m_depthStencil.m_stencilTestFlipped = true;
                 break;
         }
 
@@ -231,6 +255,10 @@ void SubPass::Attach(Device* device)
             else
                 output.m_loadOp = RenderPassSetup::LoadOp_Load;
         }
+        else
+        {
+            output.m_clearColour = m_clearColour;
+        }
 
         renderPassSetup.m_outputs.push_back(output);
     }
@@ -269,7 +297,7 @@ void SubPass::Detach()
     delete m_renderPass;
 }
 
-void SubPass::UpdateUniformBuffers(Device* device)
+void SubPass::UpdateBuffers(Device* device)
 {
     for (int shaderType = 0; shaderType < num_ShaderType; ++shaderType)
     {
@@ -295,17 +323,23 @@ void SubPass::UpdateUniformBuffers(Device* device)
             }
         }
     }
+
+    if (m_dynamicVertexData && m_dynamicVertexData->m_dirty)
+    {
+        void* data = device->Map(m_vertexBuffer);
+        memcpy(data, m_dynamicVertexData->m_data, sizeof(Pass::Vertex) * NumVertex);
+        device->Unmap(m_vertexBuffer);
+    }
 }
 
-void SubPass::UpdateUniformBuffer(Device* device, ShaderType shaderType, Pass::UniformData* uniformData)
-{
-}
-
-void SubPass::ClearUniformBufferDirtyFlags()
+void SubPass::ClearDirtyFlags()
 {
     for (int shaderType = 0; shaderType < num_ShaderType; ++shaderType)
         for(Pass::UniformData* data : m_shaderData[shaderType].m_uniformData)
             data->m_dirty = false;
+
+    if (m_dynamicVertexData)
+        m_dynamicVertexData->m_dirty = false;
 }
 
 void SubPass::Begin(Device* device)
@@ -330,7 +364,7 @@ void SubPass::Render(Device* device)
             return;
     }
 
-    UpdateUniformBuffers(device); // hack to try and force an update of UB before next frame
+    UpdateBuffers(device); // hack to try and force an update of UB before next frame
 
     if (m_pipelineStateVariant)
         device->PushPipelineStateVariant(*m_pipelineStateVariant); // TODO: for deferred this means the whole scene render will be set deferred *including transparent*

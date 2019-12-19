@@ -9,6 +9,7 @@ public:
         , m_depthWrite(true)
         , m_stencilClear(false)
         , m_stencilTest(false)
+        , m_stencilTestFlipped(false)
         , m_stencilWrite(false)
         , m_lightPass1(false)
         , m_lightPass2(false)
@@ -16,7 +17,7 @@ public:
     }
 
     bool m_depthTest, m_depthWrite;
-    bool m_stencilClear, m_stencilTest, m_stencilWrite;
+    bool m_stencilClear, m_stencilTest, m_stencilTestFlipped, m_stencilWrite;
     bool m_lightPass1, m_lightPass2;
 };
 

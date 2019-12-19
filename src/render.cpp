@@ -39,6 +39,7 @@
 #include "Renderer/Pass/Effects/CopyPass.h"
 #include "Renderer/Pass/Effects/BloomPass.h"
 #include "Renderer/Pass/Effects/ToneMapPass.h"
+#include "Renderer/Pass/Effects/GodRaysPass.h"
 
 #include <math.h>
 
@@ -379,8 +380,8 @@ redo:
         mainScenePassChain.Setup_AddPass(mainSceneRenderPass);
 
 #ifdef TERRAIN_TEST
-        WaterPass* waterPostProcess = new WaterPass(&device);
-        mainScenePassChain.Setup_AddPass(waterPostProcess);
+        WaterPass* waterPass = new WaterPass(&device);
+        mainScenePassChain.Setup_AddPass(waterPass);
 #endif
 
         DebugPass* debugPostProcess = new DebugPass;
@@ -388,6 +389,10 @@ redo:
 
         mainScenePassChain.Setup_AddPass(new ToneMapPass);
         mainScenePassChain.Setup_AddPass(new BloomPass);
+#ifdef TERRAIN_TEST
+        GodRaysPass* godRaysPass = new GodRaysPass;
+        mainScenePassChain.Setup_AddPass(godRaysPass);
+#endif
         mainScenePassChain.Setup_AddPass(debugPostProcess);
         mainScenePassChain.Setup_AddPass(new CopyPass); // TODO: can we remove this?
 
@@ -412,7 +417,7 @@ redo:
 #if defined(SKINANDBONES_REF_TEST)
         SceneObject* obj = scene.Import("models\\box.ms3d"); g_cameraZoom = 20.0f;
 #elif defined(TERRAIN_TEST)
-        LandscapeSceneObject* landscapeSceneObject = new LandscapeSceneObject(&device, "0011-emergent-landscapes-blur-reduced.jpg", "seamask-blur-reduced.tga", waterPostProcess);
+        LandscapeSceneObject* landscapeSceneObject = new LandscapeSceneObject(&device, "0011-emergent-landscapes-blur-reduced.jpg", "seamask-blur-reduced.tga", waterPass, godRaysPass);
         ReflectionView reflectionView(&device, lightingConfig);
 
         scene.AddObject(landscapeSceneObject);

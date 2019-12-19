@@ -726,6 +726,9 @@
     <ClCompile Include="src\System\Windows\RenderDoc.cpp">
       <Filter>src\System\Windows</Filter>
     </ClCompile>
+    <ClCompile Include="src\Renderer\Pass\Effects\GodRaysPass.cpp">
+      <Filter>src\Renderer\Pass\Effects</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="src\contrib\assimp\include\ai_assert.h">
@@ -1480,6 +1483,9 @@
     </ClInclude>
     <ClInclude Include="src\contrib\RenderDoc\renderdoc_app.h">
       <Filter>src\contrib\RenderDoc</Filter>
+    </ClInclude>
+    <ClInclude Include="src\Renderer\Pass\Effects\GodRaysPass.h">
+      <Filter>src\Renderer\Pass\Effects</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>

@@ -98,13 +98,21 @@ public:
     {
         StencilTest_None,
         StencilTest_IfSet,
-        //StencilTest_IfClear,
+        StencilTest_IfClear,
     };
 
     struct Vertex
     {
         DirectX::XMFLOAT3 pos;
         DirectX::XMFLOAT2 uv;
+    };
+
+    struct VertexData
+    {
+        VertexData() : m_data(nullptr), m_dirty(false) {}
+
+        Vertex*     m_data;
+        bool        m_dirty;
     };
 
     struct ShaderData
@@ -141,9 +149,11 @@ public:
         SubPassSetup(const TemplateData& templateData, const char* name)
             : m_name(name)
             , m_renderCallbackID(-1)
-            , m_vertexData(nullptr)
+            , m_constVertexData(nullptr)
+            , m_dynamicVertexData(nullptr)
             , m_isResult(false)
             , m_oneShot(false)
+            , m_depthTest(true)
             , m_depthWrite(true)
             , m_stencilClear(false)
             , m_outputLoadOp(LoadOp_DontCare)
@@ -152,6 +162,7 @@ public:
             , m_height(templateData.m_height)
             , m_depth(1)
             , m_pipelineStateVariant(nullptr)
+            , m_useCustomClearColour(false)
         {
         }
 
@@ -165,7 +176,8 @@ public:
         void AddDepthOutput(const char* name)                                   { m_outputs.push_back(OutputRef(name, OutputType::Depth, BlendMode_None, num_DeviceRenderTargetFormat)); }
         void AddCPUOutput(const char* name, DeviceRenderTargetFormat format = DeviceRenderTargetFormat_DefaultColourTarget) { m_outputs.push_back(OutputRef(name, OutputType::CPU, BlendMode_None, format)); }
         void SetRenderCallback(int callbackID)                                  { m_renderCallbackID = callbackID; }
-        void SetVertexData(Vertex* vertexData)                                  { m_vertexData = vertexData; }
+        void SetConstVertexData(Vertex* vertices)                               { m_constVertexData = vertices; }
+        void SetDynamicVertexData(VertexData* vertexData)                       { assert(vertexData && vertexData->m_data); m_dynamicVertexData = vertexData; }
         void SetVertShader(const ShaderData& shaderData)                        { m_shaderData[ShaderType_Vert] = shaderData; }
         void SetFragShader(const ShaderData& shaderData)                        { m_shaderData[ShaderType_Frag] = shaderData; }
         void SetIsResult()                                                      { m_isResult = true; } // a PostProcess contains a number of PassSetups, only one will be the result (ie. input of next PostProcess). must be single output
@@ -173,8 +185,10 @@ public:
         void ReduceSize(int scale)                                              { m_width /= scale; m_height /= scale; }
         void SetDepth(unsigned int depth)                                       { m_depth = depth; } // intended for CPUOutput, everything else is consistently 2D
         void SetOutputLoadOp(LoadOp outputLoadOp)                               { m_outputLoadOp = outputLoadOp; }
+        void SetOutputClearColour(const DirectX::XMFLOAT4& clearColour)         { m_useCustomClearColour = true; m_customClearColour = clearColour; }
         void SetOneShot()                                                       { m_oneShot = true; }
         void SetPipelineStateVariant(const PipelineStateVariant& variant)       { m_pipelineStateVariant = &variant; }
+        void SetDepthTest(bool depthTest)                                       { m_depthTest = depthTest; }
         void SetDepthWrite(bool depthWrite)                                     { m_depthWrite = depthWrite; }
         void SetStencilClear(bool stencilClear)                                 { m_stencilClear = stencilClear; }
         void SetStencilTest(StencilTest stencilTest)                            { m_stencilTest = stencilTest; }
@@ -226,10 +240,12 @@ public:
         std::vector<InputRef>       m_inputs[num_ShaderType];
         std::vector<OutputRef>      m_outputs;
         int                         m_renderCallbackID;  // if !=0, we'll callback Render() with this id instead of running the below shader
-        Vertex*                     m_vertexData;
+        Vertex*                     m_constVertexData;
+        VertexData*                 m_dynamicVertexData;
         ShaderData                  m_shaderData[num_ShaderType];
         bool                        m_isResult;         
         bool                        m_oneShot;
+        bool                        m_depthTest;
         bool                        m_depthWrite;
         bool                        m_stencilClear;
         LoadOp                      m_outputLoadOp;
@@ -238,6 +254,8 @@ public:
         unsigned int                m_height;
         unsigned int                m_depth;
         const PipelineStateVariant* m_pipelineStateVariant;
+        DirectX::XMFLOAT4           m_customClearColour;
+        bool                        m_useCustomClearColour;
     };
 
     virtual void Update(const TemplateData& templateData) {}

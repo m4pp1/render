@@ -425,7 +425,7 @@ void VulkanPipelineState::PopulateDepthStencilState(VkPipelineDepthStencilStateC
         // start lighting: light pixels where ((S & 0x80) == 0x80)
         depthStencil.stencilTestEnable = TRUE;              // dsDesc.StencilEnable = TRUE;
         depthStencil.front.compareMask = 0x80;              // dsDesc.StencilReadMask = 0x80;
-        depthStencil.front.reference = 0x80;
+        depthStencil.front.reference = (depthStencilSetup.m_stencilTestFlipped ? 0 : 0x80);
         depthStencil.front.compareOp = VK_COMPARE_OP_EQUAL; // dsDesc.FrontFace.StencilFunc = D3D11_COMPARISON_EQUAL;
         depthStencil.back.compareOp = VK_COMPARE_OP_EQUAL;  // dsDesc.BackFace.StencilFunc = D3D11_COMPARISON_EQUAL;
         depthStencil.front.passOp = VK_STENCIL_OP_KEEP;     // dsDesc.FrontFace.StencilPassOp = D3D11_STENCIL_OP_KEEP;

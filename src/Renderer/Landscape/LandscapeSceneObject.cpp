@@ -4,6 +4,7 @@
 #include "Renderer/Landscape/Water.h"
 //#include "Renderer/Feature/PostProcess/PostProcessStack.h"
 //#include "Renderer/Feature/PostProcess/PostProcess.h"
+#include "Renderer/Pass/Effects/GodRaysPass.h"
 #include "Renderer/Mesh/UnitSphere.h"
 #include "Renderer/Scene/SceneRenderPass.h"
 #include "Renderer/Scene/SceneFlags.h"
@@ -30,7 +31,7 @@
 #define SKY_SHADER
 //#define DEBUG_SKY
 
-LandscapeSceneObject::LandscapeSceneObject(Device* device, const char* heightMap, const char* seaMask, WaterPass* waterPass)
+LandscapeSceneObject::LandscapeSceneObject(Device* device, const char* heightMap, const char* seaMask, WaterPass* waterPass, GodRaysPass* godRaysPass)
     : SceneObject()
     , m_scale(20.0f)
     , m_heightScale(1.0f)
@@ -164,6 +165,7 @@ LandscapeSceneObject::LandscapeSceneObject(Device* device, const char* heightMap
 //    waterPass->SetWater(m_water);
 //#endif
     m_water = waterPass;
+    m_godRaysPass = godRaysPass;
 
     // tweakables
     RegisterRangedFloat("Landscape.XZScale", m_scale, 0.5f, 50.0f);
@@ -254,7 +256,7 @@ void LandscapeSceneObject::Render(Device* device, const ObjectRenderData& object
 
 void LandscapeSceneObject::RenderSky(Device* device) const
 {
-    device->SetSunPosition(m_sunPosition, m_sunScale);
+    m_godRaysPass->SetSunVars(m_sunPosition, m_sunScale);
 
     //device->PushDepthStencilState(m_skyDepthStencilState, 0);
 

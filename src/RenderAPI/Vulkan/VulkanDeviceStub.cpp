@@ -594,13 +594,6 @@ void Device::ApplyDeferredLighting()
 #endif
 }
 
-void Device::SetSunPosition(const DirectX::XMFLOAT3& sunPosition, float radius)
-{
-#ifdef GOD_RAYS
-    m_godRays->SetSunPosition(sunPosition, radius);
-#endif
-}
-
 void Device::RebuildAllShaders()
 {
     Log("Rebuilding shaders...\n");

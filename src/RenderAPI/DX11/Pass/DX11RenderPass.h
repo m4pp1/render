@@ -20,7 +20,7 @@ public:
             else
             {
                 m_outputs.push_back(output.m_renderTarget);
-                m_clearOutputs.push_back(output.m_loadOp == RenderPassSetup::LoadOp_Clear);
+                m_clearOutputs.push_back(ClearData(output.m_loadOp == RenderPassSetup::LoadOp_Clear, output.m_clearColour));
             }
         }
 
@@ -36,8 +36,8 @@ public:
     void Begin(Device* device)
     {
         for(size_t i = 0; i < m_outputs.size(); ++i)
-            if (m_clearOutputs[i])
-                device->ClearRenderTarget(m_outputs[i], nullptr);
+            if (m_clearOutputs[i].m_clear)
+                device->ClearRenderTarget(m_outputs[i], &m_clearOutputs[i].m_colour.x);
 
         device->PushDebugEvent(m_name.c_str());
         device->SetRenderTargets(
@@ -56,9 +56,17 @@ public:
     }
 
 private:
+    struct ClearData
+    {
+        ClearData(const bool clear, const DirectX::XMFLOAT4& colour) : m_clear(clear), m_colour(colour) {}
+
+        bool                m_clear;
+        DirectX::XMFLOAT4   m_colour;
+    };
+
     std::string m_name;
     std::vector<Texture*> m_outputs;
-    std::vector<bool> m_clearOutputs;
+    std::vector<ClearData> m_clearOutputs;
     Texture* m_depthStencil;
     bool m_clearDepthStencil;
     bool m_useReadOnlyDepthStencil;

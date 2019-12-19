@@ -85,8 +85,9 @@ struct SubPass
     static const int Flag_IsCallbackPass    = 0x04; // atm: as main pass, but will ultimately mean, needs Render() callback probably has CBs
     static const int Flag_OneShot           = 0x08;
     static const int Flag_UseRenderPass     = 0x10;
-    static const int Flag_DepthWrite        = 0x20;
-    static const int Flag_StencilClear      = 0x40;
+    static const int Flag_DepthTest         = 0x20;
+    static const int Flag_DepthWrite        = 0x40;
+    static const int Flag_StencilClear      = 0x80;
 
     SubPass(const Pass::SubPassSetup& passSetup);
 
@@ -99,8 +100,10 @@ struct SubPass
     int                         m_flags;
     Pass::LoadOp                m_outputLoadOp;
     Pass::StencilTest           m_stencilTest;
+    DirectX::XMFLOAT4           m_clearColour;
 
-    Pass::Vertex*               m_vertexData;
+    Pass::Vertex*               m_constVertexData;
+    Pass::VertexData*           m_dynamicVertexData;
     Pass::ShaderData            m_shaderData[num_ShaderType];
 
     Pass*                       m_ownerPass;
@@ -111,9 +114,8 @@ struct SubPass
     void                        Attach(Device* device);
     void                        Detach();
 
-    void                        UpdateUniformBuffers(Device* device);
-    void                        UpdateUniformBuffer(Device* device, ShaderType shaderType, Pass::UniformData* uniformData);
-    void                        ClearUniformBufferDirtyFlags();
+    void                        UpdateBuffers(Device* device);
+    void                        ClearDirtyFlags();
 
     void                        Begin(Device* device);
     void                        Render(Device* device);

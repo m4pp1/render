@@ -306,7 +306,6 @@ public:
 
     void Present(bool isQuitting);
 
-    void SetSunPosition(const DirectX::XMFLOAT3& sunPosition, float radius); // pretty awful
     void RebuildAllShaders();
 
     size_t GetSwapChainLength() const;

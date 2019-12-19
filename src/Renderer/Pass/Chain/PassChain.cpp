@@ -455,11 +455,11 @@ void PassChain::UpdateUniformBuffers(Device* device)
     // update the buffers, but don't touch the dirty flags
     // a UniformData may be used by multiple Passes and they all need to update their internal buffers
     for (SubPass* subPass : m_subPasses)
-        subPass->UpdateUniformBuffers(device);
+        subPass->UpdateBuffers(device);
 
     // now all have been updated, clear the flags
     for (SubPass* subPass : m_subPasses)
-        subPass->ClearUniformBufferDirtyFlags();
+        subPass->ClearDirtyFlags();
 }
 
 void PassChain::Begin(Device* device)

@@ -60,7 +60,7 @@ public:
             dsDesc.BackFace.StencilFunc = D3D11_COMPARISON_EQUAL;
             dsDesc.FrontFace.StencilPassOp = D3D11_STENCIL_OP_KEEP;
             dsDesc.BackFace.StencilPassOp = D3D11_STENCIL_OP_KEEP;
-            refVal = 0x80; // from vk deductions
+            refVal = (setup.m_stencilTestFlipped ? 0 : 0x80); // from vk deductions
         }
 
         // http://kayru.org/articles/deferred-stencil/

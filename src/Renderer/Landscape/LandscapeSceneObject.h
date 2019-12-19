@@ -15,6 +15,7 @@ class ConstantBuffer;
 class UnitSphere;
 //class DepthStencilState;
 class WaterPass;
+class GodRaysPass;
 class PipelineState;
 
 class LandscapeSceneObject : public SceneObject, public TweakClass
@@ -22,7 +23,7 @@ class LandscapeSceneObject : public SceneObject, public TweakClass
 public:
 	friend class WaterPass;
 
-    LandscapeSceneObject(Device* device, const char* heightMap, const char* seaMask, WaterPass* waterPostProcess);
+    LandscapeSceneObject(Device* device, const char* heightMap, const char* seaMask, WaterPass* waterPass, GodRaysPass* godRaysPass);
     ~LandscapeSceneObject();
 
     void            Update(const float dt, const DirectX::XMFLOAT3& globalLightVector);
@@ -67,6 +68,7 @@ private:
 
     Terrain*        m_terrain;
     WaterPass*      m_water;
+    GodRaysPass*    m_godRaysPass;
 
     ConstantBuffer* m_vertexConstantBuffer;
     VertexCB        m_vertexCBCopy;

@@ -78,7 +78,7 @@ VulkanRenderPass::VulkanRenderPass(
         if (output.m_isDepthStencil)
             clearValue.depthStencil = { 1.0f, 0 };
         else
-            clearValue.color = { Device::s_clearColour[0], Device::s_clearColour[1], Device::s_clearColour[2], Device::s_clearColour[3] };
+            clearValue.color = { output.m_clearColour.x, output.m_clearColour.y, output.m_clearColour.z, output.m_clearColour.w };
 
         m_clearValues.push_back(clearValue);
     }

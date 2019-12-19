@@ -161,7 +161,7 @@ std::string ToneMapPass::AddReduceSubPasses(const TemplateData& templateData, st
 
         setup.AddFragColourPassInput("g_colourTexture", inputName);
         setup.AddColourOutput(outputName);
-        setup.SetVertexData(m_reduceVert4.back().v);
+        setup.SetConstVertexData(m_reduceVert4.back().v);
         setup.SetVertShader("CopyVertex.hlsl");
         setup.SetFragShader("CopyPixel.hlsl");
         setup.SetSize(outputW, outputH);
@@ -262,6 +262,6 @@ void ToneMapPass::AddDebugSubPass(const TemplateData& templateData, std::vector<
     setup.SetVertShader("CopyVertex.hlsl");
     setup.SetFragShader("CopyPixel.hlsl");
 #endif
-    setup.SetVertexData(s_reducedQuadVertexBuffer);
+    setup.SetConstVertexData(s_reducedQuadVertexBuffer);
     subPassSetups.push_back(setup);
 }
