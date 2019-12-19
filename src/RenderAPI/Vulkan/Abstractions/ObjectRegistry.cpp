@@ -2,6 +2,7 @@
 #include "ObjectRegistry.h"
 #include "Callstack.h"
 #include "System/Log.h"
+#include "System/RenderDoc.h"
 
 namespace ObjectRegistry
 {
@@ -105,6 +106,9 @@ namespace ObjectRegistry
     void Destroyed(const VkObjectType objectType, const uint64_t objectHandle)
     {
         AllocatedObjectKey key(objectType, objectHandle);
+
+        if (objectType == VK_OBJECT_TYPE_DEVICE && RenderDoc::IsRunning())
+            return;
 
         TAllocatedObjectsMap::const_iterator iter = m_allocatedObjects.find(key);
         assertm(iter != m_allocatedObjects.end(), "%x %s deleted but not registered", key.m_objectHandle, VkObjectTypeToName(key.m_objectType));

@@ -7,6 +7,7 @@
 #include "System/FileSystem.h"
 #include "System/Input.h"
 #include "System/Timer.h"
+#include "System/RenderDoc.h"
 #include "RenderAPI/Device.h"
 #include "Renderer/Scene/Scene.h"
 #include "Renderer/Scene/Renderer/ImmediateSceneRenderer.h"
@@ -336,6 +337,7 @@ int APIENTRY wWinMain(_In_ HINSTANCE hInstance,
 
     Input::Init(hWnd);
     FileSystem::Init();
+    RenderDoc::Init();
 
     LightingConfig lightingConfig;
     #ifdef GLOBAL_POS_LIGHT
