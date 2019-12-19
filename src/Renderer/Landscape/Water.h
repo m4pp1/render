@@ -25,8 +25,9 @@ public:
     float GetSeaLevel() const;
 
 protected:
-    // PostProcess interface
+    // Pass interface
     void GatherSubPassSetups(const TemplateData& templateData, std::vector<SubPassSetup>& subPassSetups);
+    void Attach(Device* device) { UpdateScreenSize(device); }
     void Render(Device* device, const RenderData& renderData);
 
     enum PassID
@@ -40,6 +41,7 @@ protected:
     UniformData m_reflectionFragUB;
 
 private:
+    void UpdateScreenSize(Device* device);
     void RenderRefraction(Device* device) const;
     void RenderReflection(Device* device) const;
 
@@ -115,8 +117,6 @@ private:
     };
 
 private:
-    void            AddLightingDefines(ShaderCodeSetup& setup);
-
     static int m_subDiv;
 
     VertexBuffer*	m_vertexBuffer;

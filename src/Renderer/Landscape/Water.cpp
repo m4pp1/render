@@ -74,7 +74,6 @@ WaterPass::WaterPass(Device* device/*, const char* seaMask*/)
     m_refractionPixelCBCopy.m_specularRGB = DirectX::XMFLOAT3(0.05f, 0.05f, 0.02f);
     m_refractionPixelCBCopy.m_specularPower = 1000.0f;
     m_refractionPixelCBCopy.m_inlandLumBoost = 0.7f;
-    m_refractionPixelCBCopy.m_oneOverScreenSize = DirectX::XMFLOAT2(1.0f / device->GetWidth(), 1.0f / device->GetHeight()); // <<<<<<<<<<< TODO: needs updating
     m_refractionPixelCBCopy.m_refractScale = 20.0f;
     m_refractionPixelCBCopy.m_distScaleDiv = 0.35f;
     m_refractionPixelCBCopy.m_waterBlendBias = 0.4f;
@@ -82,7 +81,8 @@ WaterPass::WaterPass(Device* device/*, const char* seaMask*/)
     m_reflectionPixelCBCopy.m_reflectScale = 0.6f;
     m_reflectionPixelCBCopy.m_fresnelBias = /*0.35f;*/0.2f;
     m_reflectionPixelCBCopy.m_fresnelPower = 5.0f;
-    m_reflectionPixelCBCopy.m_oneOverScreenSize = DirectX::XMFLOAT2(1.0f / device->GetWidth(), 1.0f / device->GetHeight()); // <<<<<<<<<<< TODO: needs updating
+
+    UpdateScreenSize(device);
 
     // setup UniformData we'll reference in GatherSubPassSetups()
     m_VertUB.Init("cbData", &m_vertexCBCopy, sizeof(m_vertexCBCopy));
@@ -324,14 +324,6 @@ WaterPass::~WaterPass()
 #endif
 }
 
-void WaterPass::AddLightingDefines(ShaderCodeSetup& setup)
-{
-    setup.AddDefine("LIGHTING", "1");
-    setup.AddDefine("AMBIENT_LIGHTING", "1");
-    setup.AddDefine("DIFFUSE_LIGHTING", "1");
-    setup.AddDefine("SPECULAR_LIGHTING", "1");
-}
-
 void WaterPass::LandscapeUpdate(Device* device, const float dt, const DirectX::XMMATRIX& landscapeMatrix)
 {
     m_vertexCBCopy.m_waterVars.m_time += dt;
@@ -354,6 +346,12 @@ void WaterPass::LandscapeUpdate(Device* device, const float dt, const DirectX::X
     m_VertUB.m_dirty = true;
     m_refractionFragUB.m_dirty = true;
     m_reflectionFragUB.m_dirty = true;
+}
+
+void WaterPass::UpdateScreenSize(Device* device)
+{
+    m_refractionPixelCBCopy.m_oneOverScreenSize = DirectX::XMFLOAT2(1.0f / device->GetWidth(), 1.0f / device->GetHeight());
+    m_reflectionPixelCBCopy.m_oneOverScreenSize = DirectX::XMFLOAT2(1.0f / device->GetWidth(), 1.0f / device->GetHeight());
 }
 
 //void Water::Render(Device * device, const DirectX::XMMATRIX& matrix, Texture* target) const
