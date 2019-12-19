@@ -133,10 +133,17 @@ void Vulkan::RecreateSwapChain()
     }
 #endif
 
-    DoneCommandBuffers();
-    Detach();
+    // note: Detach() and Attach() calls need to be made on the Device in this case
+    // this ensures 'DeviceAttachable's get their Detach() call.
+    // this is particularly important for PassChain, which creates FrameBuffers which reference the 'VkImage's from the swap chain.
+    // it will call our Vulkan::Detach()/Attach() afterwards
+    Device* device = Device::Get();
 
-    Attach();
+    DoneCommandBuffers();
+    vkDeviceWaitIdle(gVulkan.GetVkDevice());
+    device->Detach();
+
+    device->Attach();
     InitCommandBuffers();
 }
 
