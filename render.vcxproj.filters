@@ -729,6 +729,9 @@
     <ClCompile Include="src\Renderer\Pass\Effects\GodRaysPass.cpp">
       <Filter>src\Renderer\Pass\Effects</Filter>
     </ClCompile>
+    <ClCompile Include="src\RenderAPI\Vulkan\Abstractions\Alloc.cpp">
+      <Filter>src\RenderAPI\Vulkan\Abstractions</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="src\contrib\assimp\include\ai_assert.h">
@@ -1486,6 +1489,9 @@
     </ClInclude>
     <ClInclude Include="src\Renderer\Pass\Effects\GodRaysPass.h">
       <Filter>src\Renderer\Pass\Effects</Filter>
+    </ClInclude>
+    <ClInclude Include="src\RenderAPI\Vulkan\Abstractions\Alloc.h">
+      <Filter>src\RenderAPI\Vulkan\Abstractions</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>

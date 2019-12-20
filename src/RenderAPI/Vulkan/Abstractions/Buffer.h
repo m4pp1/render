@@ -5,6 +5,7 @@
 
 class CommandBuffer;
 class LogicalDevice;
+enum AllocType;
 
 // Buffer: generic interface can be configured as host mappable or device memory.
 // - since you can only write to device memory via host mappable memory, Init() goes via a temporary staging buffer.
@@ -13,16 +14,16 @@ class LogicalDevice;
 struct Buffer
 {
     void Init(LogicalDevice* logicalDevice, CommandBuffer* commandBuffer, const void* inData, const VkDeviceSize inDataSize, const VkBufferUsageFlagBits bufferFlags); // normal use case
-    void InitCopy(LogicalDevice* logicalDevice, const void* inData, const VkDeviceSize inDataSize, VkBufferUsageFlags usage, VkMemoryPropertyFlags properties);
-    void InitBase(LogicalDevice* logicalDevice, VkDeviceSize size, VkBufferUsageFlags usage, VkMemoryPropertyFlags properties);
+    void InitCopy(LogicalDevice* logicalDevice, const void* inData, const VkDeviceSize inDataSize, VkBufferUsageFlags usage, AllocType allocType);
+    void InitBase(LogicalDevice* logicalDevice, VkDeviceSize size, VkBufferUsageFlags usage, AllocType allocType);
 
     void InitStaging(LogicalDevice* logicalDevice, VkDeviceSize size)
     {
-        InitBase(logicalDevice, size, VK_BUFFER_USAGE_TRANSFER_SRC_BIT, VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT);
+        InitBase(logicalDevice, size, VK_BUFFER_USAGE_TRANSFER_SRC_BIT, AllocType_Staging);
     }
     void InitStagingTarget(LogicalDevice* logicalDevice, VkDeviceSize size, const VkBufferUsageFlagBits bufferFlags)
     {
-        InitBase(logicalDevice, size, VK_BUFFER_USAGE_TRANSFER_DST_BIT | bufferFlags, VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT);
+        InitBase(logicalDevice, size, VK_BUFFER_USAGE_TRANSFER_DST_BIT | bufferFlags, AllocType_Device);
     }
 
     void Done(LogicalDevice* logicalDevice);

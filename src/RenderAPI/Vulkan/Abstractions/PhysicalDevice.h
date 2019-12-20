@@ -13,7 +13,6 @@ class Instance;
 namespace PhysicalDevice
 {
     VkPhysicalDevice Find(VkInstance vkInstance, VkSurfaceKHR vkSurface);
-    uint32_t FindMemoryType(VkPhysicalDevice physicalDevice, uint32_t typeFilter, VkMemoryPropertyFlags properties);
 
     struct SwapChainSupport
     {

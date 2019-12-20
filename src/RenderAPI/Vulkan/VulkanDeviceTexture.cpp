@@ -101,7 +101,7 @@ static Texture* CreateStagingTexture(Texture* otherTexture, const Texture::Type 
             &gVulkan.m_logicalDevice,
             srcImage.m_size,
             usage,
-            VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT);
+            AllocType_Staging);
 
         char bufferName[256];
         sprintf_s(bufferName, "%s-%d", dstName.c_str(), (int)swapIndex);

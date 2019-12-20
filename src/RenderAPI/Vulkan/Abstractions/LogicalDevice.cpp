@@ -66,6 +66,8 @@ void LogicalDevice::Init(VkPhysicalDevice vkPhysicalDevice, WindowSurface* windo
     VkPhysicalDeviceProperties physicalProperties;
     vkGetPhysicalDeviceProperties(m_vkPhysicalDevice, &physicalProperties);
     m_uniformBufferAlignment = physicalProperties.limits.minUniformBufferOffsetAlignment;
+
+    m_allocator.Init(m_vkPhysicalDevice, m_vkDevice);
 }
 
 void LogicalDevice::Done()
@@ -73,6 +75,8 @@ void LogicalDevice::Done()
     // really we should destroy the queue before the device, fortunately queue doesn't require destruction
     vkDestroyDevice(m_vkDevice, nullptr);
     ObjectRegistry::Destroyed(VK_OBJECT_TYPE_DEVICE, (uint64_t)m_vkDevice);  // this hook seems to be missing
+
+    m_allocator.Done();
 }
 
 VkDevice LogicalDevice::CreateLogicalDevice(VkPhysicalDevice vkPhysicalDevice, WindowSurface* windowSurface, const bool enableValidationLayers)
@@ -130,19 +134,6 @@ VkDevice LogicalDevice::CreateLogicalDevice(VkPhysicalDevice vkPhysicalDevice, W
     assert(m_vkQueue);
 
     return vkLogicalDevice;
-}
-
-VkDeviceMemory LogicalDevice::Alloc(const VkMemoryRequirements& memRequirements, VkMemoryPropertyFlags properties)
-{
-    VkMemoryAllocateInfo allocInfo = {};
-    allocInfo.sType = VK_STRUCTURE_TYPE_MEMORY_ALLOCATE_INFO;
-    allocInfo.allocationSize = memRequirements.size;
-    allocInfo.memoryTypeIndex = PhysicalDevice::FindMemoryType(m_vkPhysicalDevice, memRequirements.memoryTypeBits, properties);
-
-    VkDeviceMemory memory;
-    VK_CHECK(vkAllocateMemory(m_vkDevice, &allocInfo, nullptr, &memory));
-
-    return memory;
 }
 
 void LogicalDevice::SetObjectName(VkDebugReportObjectTypeEXT objectType, uint64_t object, const char* name)

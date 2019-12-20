@@ -40,7 +40,7 @@ void Image::InitFromFile(LogicalDevice* logicalDevice, CommandBuffer* commandBuf
     Buffer staging;
     {
         staging.InitCopy(logicalDevice, arrayLoader.allPixels, arrayLoader.allPixelsSize,
-            VK_BUFFER_USAGE_TRANSFER_SRC_BIT, VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT);
+            VK_BUFFER_USAGE_TRANSFER_SRC_BIT, AllocType_Staging);
     }
 
     //
@@ -179,7 +179,7 @@ void Image::Init(LogicalDevice* logicalDevice, uint32_t width, uint32_t height, 
     vkGetImageMemoryRequirements(vkLogicalDevice, m_vkImage, &memRequirements);
 
     // allocate to m_image.memory
-    m_vkMemory = logicalDevice->Alloc(memRequirements, VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT);
+    m_vkMemory = logicalDevice->Alloc(memRequirements, AllocType_Device);
 
     // bind the image to the memory
     vkBindImageMemory(vkLogicalDevice, m_vkImage, m_vkMemory, 0);

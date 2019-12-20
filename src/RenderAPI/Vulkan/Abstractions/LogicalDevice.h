@@ -2,6 +2,7 @@
 #include "stdafx.h"
 #include "VulkanCommon.h"
 #include "Queue.h"
+#include "Alloc.h"
 
 class WindowSurface;
 
@@ -13,8 +14,8 @@ public:
     void Init(VkPhysicalDevice vkPhysicalDevice, WindowSurface* windowSurface, const bool enableValidationLayers);
     void Done();
 
-    VkDeviceMemory Alloc(const VkMemoryRequirements& memRequirements, VkMemoryPropertyFlags properties);
-    void Free(VkDeviceMemory vkMemory) { vkFreeMemory(m_vkDevice, vkMemory, nullptr); }
+    VkDeviceMemory Alloc(const VkMemoryRequirements& memRequirements, AllocType allocType) { return m_allocator.Alloc(memRequirements, allocType); }
+    void Free(VkDeviceMemory vkMemory) { m_allocator.Free(vkMemory); }
 
     VkPhysicalDevice GetPhysicalDevice() const { return m_vkPhysicalDevice; }
     VkDevice GetDevice() const { return m_vkDevice; }
@@ -29,6 +30,8 @@ private:
 
     VkPhysicalDevice m_vkPhysicalDevice;
     size_t m_uniformBufferAlignment;
+
+    Allocator m_allocator;
 
     VkDevice m_vkDevice;
     VkQueue m_vkQueue;
