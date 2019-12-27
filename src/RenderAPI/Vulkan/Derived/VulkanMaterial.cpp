@@ -193,8 +193,12 @@ void VulkanMaterial::WriteTexture(const TextureSlot& slot, size_t swapIndex, Des
     switch (slot.m_texture->GetType())
     {
     case Texture::RenderTarget:
+#ifdef USE_BUFFER_PER_SWAP_INDEX
         assert(deviceTexture->GetNumImages() == gVulkan.m_swapChain.GetNum());
         break;
+#else
+        // fall through
+#endif
     default:
         assert(deviceTexture->GetNumImages() == 1);
         swapIndex = 0;

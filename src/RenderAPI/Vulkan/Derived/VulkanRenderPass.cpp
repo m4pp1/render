@@ -24,9 +24,18 @@ VulkanRenderPass::VulkanRenderPass(
     Texture* firstOutput = renderPassSetup.m_outputs[0].m_renderTarget;
     VkExtent2D extent = { firstOutput->GetWidth(), firstOutput->GetHeight() };
 
+#ifdef USE_BUFFER_PER_SWAP_INDEX
     m_vkFramebuffers.resize(swapChain.GetNum());
 
     for (size_t swapIndex = 0; swapIndex < swapChain.GetNum(); ++swapIndex)
+#else
+    VulkanTexture* deviceTexture = (VulkanTexture*)renderPassSetup.m_outputs[0].m_renderTarget;
+    size_t numImages = deviceTexture->GetNumImages();
+    assert(numImages == 1 || deviceTexture->GetName() == "copyTarget");
+
+    m_vkFramebuffers.resize(numImages);
+    for (size_t swapIndex = 0; swapIndex < numImages; ++swapIndex)
+#endif
     {
         // attachment order should match that in CreateRenderPass
         std::vector<VkImageView> attachments;
@@ -122,7 +131,14 @@ void VulkanRenderPass::Begin(uint32_t swapIndex, const VkExtent2D& extent, Comma
     VkRenderPassBeginInfo renderPassInfo = {};
     renderPassInfo.sType = VK_STRUCTURE_TYPE_RENDER_PASS_BEGIN_INFO;
     renderPassInfo.renderPass = m_vkRenderPass;
+#ifdef USE_BUFFER_PER_SWAP_INDEX
     renderPassInfo.framebuffer = m_vkFramebuffers[swapIndex];
+#else
+    bool isCopy = m_name == "copy"; // ergo target is "copyTarget"
+    assert(m_vkFramebuffers.size() == 1 || isCopy);
+    if (!isCopy) swapIndex = 0;
+    renderPassInfo.framebuffer = m_vkFramebuffers[swapIndex];
+#endif
 
     // TODO: 
     // - there will be complications here if we actually want to set a 'global viewport' (eg. something from View)

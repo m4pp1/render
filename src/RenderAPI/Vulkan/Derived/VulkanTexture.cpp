@@ -163,7 +163,10 @@ void VulkanTexture::CreateRenderTarget(const unsigned int width, const unsigned 
         CommandBufferBlock cmdBlock(gVulkan.m_tempCommandBuffer, gVulkan.GetQueue());
         #endif
 
+        #ifdef USE_BUFFER_PER_SWAP_INDEX
         for (size_t swapIndex = 0; swapIndex < gVulkan.m_swapChain.GetNum(); ++swapIndex)
+        #else
+        #endif
         {
             Image image;
             image.Init(
@@ -227,6 +230,7 @@ void VulkanTexture::CreateDepthBuffer(const unsigned int width, const unsigned i
     Create(1, aspectFlags & ~VK_IMAGE_ASPECT_STENCIL_BIT, false, false); // if we specify a combined aspect it fails when we try to create a material to read from it
 }
 
+// note: since this is for the back buffer (not any other render target), we must create an image per swapChain.GetNum()
 void VulkanTexture::CreateBackBufferRenderTarget(const SwapChain& swapChain)
 {
     m_renderTargetFormat = DeviceRenderTargetFormat::DeviceRenderTargetFormat_BackBufferCompatible;
@@ -503,7 +507,11 @@ void VulkanTexture::Copy(VulkanTexture* deviceSrcTexture, VulkanTexture* deviceD
         assert(deviceSrcTexture->GetNumStagingBuffers() == deviceDstTexture->GetNumImages());
 
         // copy buffer to image
+#ifdef USE_BUFFER_PER_SWAP_INDEX
         const size_t swapIndex = gVulkan.m_acquiredImageIndex;
+#else
+        const size_t swapIndex = 0;
+#endif
         Buffer& srcBuffer = deviceSrcTexture->GetStagingBuffer(swapIndex);
         Image& dstImage = const_cast<Image&>(deviceDstTexture->GetImage(swapIndex)); // naughty const_cast
 
@@ -653,7 +661,12 @@ void VulkanTexture::InternalClear(LogicalDevice* logicalDevice, bool free)
 
 void VulkanTexture::CopyImagesFrom(VulkanTexture* other)
 {
+#ifdef USE_BUFFER_PER_SWAP_INDEX
     for (size_t swapIndex = 0; swapIndex < gVulkan.m_swapChain.GetNum(); ++swapIndex)
+#else
+    const size_t swapIndex = 0;
+    assert(m_images.size() == other->m_images.size());
+#endif
     {
         m_images[swapIndex]         = other->m_images[swapIndex];
         m_rImageViews[swapIndex]    = other->m_rImageViews[swapIndex];

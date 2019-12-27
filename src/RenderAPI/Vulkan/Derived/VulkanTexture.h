@@ -5,6 +5,7 @@
 #include "RenderAPI/Vulkan/Abstractions/Image.h"
 #include "RenderAPI/Vulkan/Abstractions/ImageView.h"
 #include "RenderAPI/Vulkan/Abstractions/Buffer.h"
+#include "RenderAPI/Vulkan/Derived/VulkanRenderPass.h" // for USE_BUFFER_PER_SWAP_INDEX
 #include "RenderAPI/Vulkan/Vulkan.h" // not ideal, but we need gVulkan.m_acquiredImageIndex
 #include "RenderAPI/DeviceTypes.h"
 
@@ -47,13 +48,23 @@ public:
 
     const size_t TranslateSwapIndex(const size_t index) const
     {
+#ifdef USE_BUFFER_PER_SWAP_INDEX
         return (GetType() == VulkanTexture::DepthBuffer) ? 0 : index;
+#else
+        if (GetName() == "copyTarget") // TODO: need a better mechanism than this
+            return index;
+
+        assert(m_rImageViews.size() == 1);
+        return 0;
+#endif
     }
 
     const size_t GetCurrentSwapIndex() const
     {
         return TranslateSwapIndex(gVulkan.m_acquiredImageIndex);
     }
+
+    const size_t GetNumImages() const { return m_images.size(); }
 
     const Image& GetImage(const size_t index) const { return m_images[index]; }
     const Image& GetCurrentSwapImage() const { return m_images[GetCurrentSwapIndex()]; }
