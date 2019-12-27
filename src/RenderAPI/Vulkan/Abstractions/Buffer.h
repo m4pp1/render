@@ -5,7 +5,7 @@
 
 class CommandBuffer;
 class LogicalDevice;
-enum AllocType;
+enum HeapType;
 
 // Buffer: generic interface can be configured as host mappable or device memory.
 // - since you can only write to device memory via host mappable memory, Init() goes via a temporary staging buffer.
@@ -13,17 +13,17 @@ enum AllocType;
 // - note the two update interfaces, neither can be used during a render pass (afaik: on a command buffer which is in a render pass)
 struct Buffer
 {
-    void Init(LogicalDevice* logicalDevice, CommandBuffer* commandBuffer, const void* inData, const VkDeviceSize inDataSize, const VkBufferUsageFlagBits bufferFlags); // normal use case
-    void InitCopy(LogicalDevice* logicalDevice, const void* inData, const VkDeviceSize inDataSize, VkBufferUsageFlags usage, AllocType allocType);
-    void InitBase(LogicalDevice* logicalDevice, VkDeviceSize size, VkBufferUsageFlags usage, AllocType allocType);
+    void Init(LogicalDevice* logicalDevice, CommandBuffer* commandBuffer, const char* name, const void* inData, const VkDeviceSize inDataSize, const VkBufferUsageFlagBits bufferFlags); // normal use case
+    void InitCopy(LogicalDevice* logicalDevice, const char* name, const void* inData, const VkDeviceSize inDataSize, VkBufferUsageFlags usage, HeapType allocType);
+    void InitBase(LogicalDevice* logicalDevice, const char* name, VkDeviceSize size, VkBufferUsageFlags usage, HeapType allocType);
 
-    void InitStaging(LogicalDevice* logicalDevice, VkDeviceSize size)
+    void InitStaging(LogicalDevice* logicalDevice, const char* name, VkDeviceSize size)
     {
-        InitBase(logicalDevice, size, VK_BUFFER_USAGE_TRANSFER_SRC_BIT, AllocType_Staging);
+        InitBase(logicalDevice, name, size, VK_BUFFER_USAGE_TRANSFER_SRC_BIT, HeapType_Staging);
     }
-    void InitStagingTarget(LogicalDevice* logicalDevice, VkDeviceSize size, const VkBufferUsageFlagBits bufferFlags)
+    void InitStagingTarget(LogicalDevice* logicalDevice, const char* name, VkDeviceSize size, const VkBufferUsageFlagBits bufferFlags)
     {
-        InitBase(logicalDevice, size, VK_BUFFER_USAGE_TRANSFER_DST_BIT | bufferFlags, AllocType_Device);
+        InitBase(logicalDevice, name, size, VK_BUFFER_USAGE_TRANSFER_DST_BIT | bufferFlags, HeapType_Device);
     }
 
     void Done(LogicalDevice* logicalDevice);
@@ -73,10 +73,10 @@ struct Buffer
 // - we can avoid 'blocking' if we aren't in a render pass
 struct BufferWithStaging
 {
-    void Init(LogicalDevice* logicalDevice, VkDeviceSize size, const VkBufferUsageFlagBits bufferFlags)
+    void Init(LogicalDevice* logicalDevice, const char* name, VkDeviceSize size, const VkBufferUsageFlagBits bufferFlags)
     {
-        m_stagingBuffer.InitStaging(logicalDevice, size);
-        m_deviceBuffer.InitStagingTarget(logicalDevice, size, bufferFlags);
+        m_stagingBuffer.InitStaging(logicalDevice, name, size);
+        m_deviceBuffer.InitStagingTarget(logicalDevice, name, size, bufferFlags);
     }
 
     void Done(LogicalDevice* logicalDevice)

@@ -5,17 +5,17 @@
 #include "DeferredDestroy.h"
 
 // init supplied data via staging buffer
-void Buffer::Init(LogicalDevice* logicalDevice, CommandBuffer* commandBuffer, const void* inData, const VkDeviceSize inDataSize, const VkBufferUsageFlagBits bufferFlags)
+void Buffer::Init(LogicalDevice* logicalDevice, CommandBuffer* commandBuffer, const char* name, const void* inData, const VkDeviceSize inDataSize, const VkBufferUsageFlagBits bufferFlags)
 {
     VkDevice vkLogicalDevice = logicalDevice->GetDevice();
 
     // create staging buffer and copy in data
     // note: we can avoid VK_MEMORY_PROPERTY_HOST_COHERENT_BIT if we use vkFlushMappedMemoryRanges(), see https://github.com/SaschaWillems/Vulkan/tree/master/examples/dynamicuniformbuffer
     Buffer staging;
-    staging.InitCopy(logicalDevice, inData, inDataSize, VK_BUFFER_USAGE_TRANSFER_SRC_BIT, AllocType_Staging);
+    staging.InitCopy(logicalDevice, name, inData, inDataSize, VK_BUFFER_USAGE_TRANSFER_SRC_BIT, HeapType_Staging);
 
     // create device buffer
-    InitBase(logicalDevice, inDataSize, VK_BUFFER_USAGE_TRANSFER_DST_BIT | bufferFlags, AllocType_Device);
+    InitBase(logicalDevice, name, inDataSize, VK_BUFFER_USAGE_TRANSFER_DST_BIT | bufferFlags, HeapType_Device);
 
     // copy staging buffer to the device buffer
     CopyAndWait(commandBuffer, logicalDevice, staging, 0, *this, 0, inDataSize);
@@ -25,9 +25,9 @@ void Buffer::Init(LogicalDevice* logicalDevice, CommandBuffer* commandBuffer, co
 }
 
 // init supplied data and copy
-void Buffer::InitCopy(LogicalDevice* logicalDevice, const void* inData, const VkDeviceSize inDataSize, VkBufferUsageFlags usage, AllocType allocType)
+void Buffer::InitCopy(LogicalDevice* logicalDevice, const char* name, const void* inData, const VkDeviceSize inDataSize, VkBufferUsageFlags usage, HeapType allocType)
 {
-    InitBase(logicalDevice, inDataSize, usage, allocType);
+    InitBase(logicalDevice, name, inDataSize, usage, allocType);
 
     // copy data to staging buffer
     void* mappedData = Map(logicalDevice, 0, inDataSize);
@@ -36,7 +36,7 @@ void Buffer::InitCopy(LogicalDevice* logicalDevice, const void* inData, const Vk
 }
 
 // basic allocation: support funciton
-void Buffer::InitBase(LogicalDevice* logicalDevice, VkDeviceSize size, VkBufferUsageFlags usage, AllocType allocType)
+void Buffer::InitBase(LogicalDevice* logicalDevice, const char* name, VkDeviceSize size, VkBufferUsageFlags usage, HeapType allocType)
 {
     VkDevice vkLogicalDevice = logicalDevice->GetDevice();
 
@@ -54,7 +54,7 @@ void Buffer::InitBase(LogicalDevice* logicalDevice, VkDeviceSize size, VkBufferU
     vkGetBufferMemoryRequirements(vkLogicalDevice, m_vkBuffer, &memRequirements);
 
     // allocate memory
-    m_vkMemory = logicalDevice->Alloc(memRequirements, allocType);
+    m_vkMemory = logicalDevice->Alloc(memRequirements, allocType, name);
 
     // associate memory with buffer
     VK_CHECK(vkBindBufferMemory(vkLogicalDevice, m_vkBuffer, m_vkMemory, 0));

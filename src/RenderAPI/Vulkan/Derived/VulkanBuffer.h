@@ -23,7 +23,7 @@ public:
         }
         else
         {
-            m_constBuffer.Init(logicalDevice, tempCommandBuffer, data, bufferSize, usage);
+            m_constBuffer.Init(logicalDevice, tempCommandBuffer, debugName.m_text.c_str(), data, bufferSize, usage);
 
             #ifdef DEBUG_USE_OBJECT_NAMES
             m_constBuffer.SetDebugName(logicalDevice, debugName.m_text.c_str());

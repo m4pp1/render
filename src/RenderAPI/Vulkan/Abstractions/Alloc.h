@@ -2,10 +2,10 @@
 #include "stdafx.h"
 #include "VulkanCommon.h"
 
-enum AllocType
+enum HeapType
 {
-    AllocType_Device,
-    AllocType_Staging,
+    HeapType_Device,
+    HeapType_Staging,
 
     num_allocType
 };
@@ -22,13 +22,13 @@ public:
     void Done();
 
     void GetMemStats(MemStats& memStats) const;
-    VkDeviceMemory Alloc(const VkMemoryRequirements& memRequirements, AllocType allocType);
+    VkDeviceMemory Alloc(const VkMemoryRequirements& memRequirements, HeapType allocType, const char* name);
     void Free(VkDeviceMemory vkMemory);
 
 private:
     VkDevice m_vkDevice;
 
-    // heap information and mapping of AllocType to Heap
+    // heap information and mapping of HeapType to Heap
     struct Heap
     {
         VkDeviceSize			        m_used;
@@ -52,6 +52,8 @@ private:
     // allocation tracking
     struct AllocData
     {
+        static const size_t             NameSize = 128;
+        char                            m_name[NameSize];
         Heap*                           m_heap;
         size_t                          m_size;
     };

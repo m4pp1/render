@@ -19,13 +19,16 @@ public:
         m_buffer.resize(numSwapIndex);
         for (size_t swapIndex = 0; swapIndex < numSwapIndex; swapIndex++)
         {
-            m_buffer[swapIndex].InitStagingTarget(logicalDevice, bufferSize, usageFlags);
+            char name[256];
+            sprintf_s(name, "%s-swapIndex%d", debugName, (int)swapIndex);
+
+            m_buffer[swapIndex].InitStagingTarget(logicalDevice, debugName, bufferSize, usageFlags);
 
             if (debugName)
             {
-                char name[256];
-                sprintf_s(name, "%s-swapIndex%d", debugName, (int)swapIndex);
-                m_buffer[swapIndex].SetDebugName(logicalDevice, name);
+                //char name[256];
+                //sprintf_s(name, "%s-swapIndex%d", debugName, (int)swapIndex);
+                m_buffer[swapIndex].SetDebugName(logicalDevice, name); // TODO: rework-debug-name
             }
         }
     }

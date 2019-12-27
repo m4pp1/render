@@ -41,10 +41,12 @@ public:
         int i = 0;
         for (PerFrame& perFrame : m_perFrame)
         {
-            perFrame.m_buffer.InitStagingTarget(logicalDevice, size, usageFlags);
+            sprintf_s(perFrameName, "%s-%d-%llx", name, i++, (uint64_t)perFrame.m_buffer.m_vkBuffer);
 
-            sprintf_s(perFrameName, "%s-%d-%llx", name, i, (uint64_t)perFrame.m_buffer.m_vkBuffer);
-            perFrame.m_buffer.SetDebugName(logicalDevice, perFrameName);
+            perFrame.m_buffer.InitStagingTarget(logicalDevice, perFrameName, size, usageFlags);
+
+            //sprintf_s(perFrameName, "%s-%d-%llx", name, i, (uint64_t)perFrame.m_buffer.m_vkBuffer);
+            perFrame.m_buffer.SetDebugName(logicalDevice, perFrameName); // TODO: rework-debug-name
         }
         #endif
 
@@ -53,7 +55,7 @@ public:
             memcpy(m_hostCurrData, initialData, size);
 
             Buffer staging;
-            staging.InitStaging(logicalDevice, size);
+            staging.InitStaging(logicalDevice, "VulkanOptionalUpdatePerFrameBuffer temp staging", size);
 
             BYTE* dst = (BYTE*)staging.Map(logicalDevice, 0, size);
             memcpy(dst, initialData, size);

@@ -11,7 +11,7 @@
 // for now, i'm happy the error has gone :P
 #define TRANSITION_LAYERS_INDIVIDUALLY
 
-void Image::InitFromFile(LogicalDevice* logicalDevice, CommandBuffer* commandBuffer, const std::vector<std::string>& filenames, VkImageCreateFlags flags, bool allowRead, bool forceLinear, bool generateMips)
+void Image::InitFromFile(LogicalDevice* logicalDevice, CommandBuffer* commandBuffer, const char* name, const std::vector<std::string>& filenames, VkImageCreateFlags flags, bool allowRead, bool forceLinear, bool generateMips)
 {
     VkDevice vkLogicalDevice = logicalDevice->GetDevice();
     Queue* queue = logicalDevice->GetQueue();
@@ -39,8 +39,8 @@ void Image::InitFromFile(LogicalDevice* logicalDevice, CommandBuffer* commandBuf
     // copy to staging buffer
     Buffer staging;
     {
-        staging.InitCopy(logicalDevice, arrayLoader.allPixels, arrayLoader.allPixelsSize,
-            VK_BUFFER_USAGE_TRANSFER_SRC_BIT, AllocType_Staging);
+        staging.InitCopy(logicalDevice, name, arrayLoader.allPixels, arrayLoader.allPixelsSize,
+            VK_BUFFER_USAGE_TRANSFER_SRC_BIT, HeapType_Staging);
     }
 
     //
@@ -72,6 +72,7 @@ void Image::InitFromFile(LogicalDevice* logicalDevice, CommandBuffer* commandBuf
         usageFlags |= VK_IMAGE_USAGE_TRANSFER_SRC_BIT;
     Init(
         logicalDevice, 
+        name,
         imageResult.width, 
         imageResult.height, 
         1,
@@ -139,12 +140,12 @@ void Image::InitFromFile(LogicalDevice* logicalDevice, CommandBuffer* commandBuf
     staging.Done(logicalDevice);
 }
 
-void Image::InitDepthBuffer(LogicalDevice* logicalDevice, uint32_t width, uint32_t height, VkImageUsageFlagBits usage)
+void Image::InitDepthBuffer(LogicalDevice* logicalDevice, const char* name, uint32_t width, uint32_t height, VkImageUsageFlagBits usage)
 {
-    Init(logicalDevice, width, height, 1, 1, 1, sDepthFormat, VK_IMAGE_TILING_OPTIMAL, 0, usage);
+    Init(logicalDevice, name, width, height, 1, 1, 1, sDepthFormat, VK_IMAGE_TILING_OPTIMAL, 0, usage);
 }
 
-void Image::Init(LogicalDevice* logicalDevice, uint32_t width, uint32_t height, uint32_t depth, uint32_t arrayLayers, uint32_t mipLevels, VkFormat format, VkImageTiling tiling, VkImageCreateFlags flags, VkImageUsageFlagBits usage)
+void Image::Init(LogicalDevice* logicalDevice, const char* name, uint32_t width, uint32_t height, uint32_t depth, uint32_t arrayLayers, uint32_t mipLevels, VkFormat format, VkImageTiling tiling, VkImageCreateFlags flags, VkImageUsageFlagBits usage)
 {
     VkDevice vkLogicalDevice = logicalDevice->GetDevice();
 
@@ -179,7 +180,7 @@ void Image::Init(LogicalDevice* logicalDevice, uint32_t width, uint32_t height, 
     vkGetImageMemoryRequirements(vkLogicalDevice, m_vkImage, &memRequirements);
 
     // allocate to m_image.memory
-    m_vkMemory = logicalDevice->Alloc(memRequirements, AllocType_Device);
+    m_vkMemory = logicalDevice->Alloc(memRequirements, HeapType_Device, name);
 
     // bind the image to the memory
     vkBindImageMemory(vkLogicalDevice, m_vkImage, m_vkMemory, 0);

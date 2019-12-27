@@ -43,7 +43,7 @@
 
 #include <math.h>
 
-#if 1
+#if 0
 const int DisplayW = 1024;
 const int DisplayH = 768;
 #else // test at 4k (OOM atm on a 3gb card)

@@ -28,11 +28,12 @@ public:
         int i = 0;
         for (Buffer& buffer : m_perFrame)
         {
-            buffer.InitStaging(logicalDevice, bufferSize);
-
             char name[256];
             sprintf_s(name, "perFrame%d", i++);
-            buffer.SetDebugName(m_logicalDevice, name);
+
+            buffer.InitStaging(logicalDevice, name, bufferSize);
+
+            buffer.SetDebugName(m_logicalDevice, name); // TODO: rework-debug-name
         }
 
         m_swapIndex = InvalidSwapIndex;

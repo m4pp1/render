@@ -69,8 +69,8 @@ struct MemStatsScope
 
         Log("MemStats %s deltas device:%d staging:%d\n",
             m_text,
-            m_after.m_used[AllocType_Device]  - m_before.m_used[AllocType_Device],
-            m_after.m_used[AllocType_Staging] - m_before.m_used[AllocType_Staging]);
+            m_after.m_used[HeapType_Device]  - m_before.m_used[HeapType_Device],
+            m_after.m_used[HeapType_Staging] - m_before.m_used[HeapType_Staging]);
     }
 
     const char* m_text;

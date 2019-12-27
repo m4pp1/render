@@ -168,6 +168,7 @@ void VulkanTexture::CreateRenderTarget(const unsigned int width, const unsigned 
             Image image;
             image.Init(
                 &gVulkan.m_logicalDevice,
+                GetName().c_str(),
                 width, height, depth,
                 1,
                 1,
@@ -204,6 +205,7 @@ void VulkanTexture::CreateDepthBuffer(const unsigned int width, const unsigned i
     Image image;
     image.InitDepthBuffer(
         &gVulkan.m_logicalDevice,
+        GetName().c_str(),
         vkExtent.width,
         vkExtent.height,
         VkImageUsageFlagBits(VK_IMAGE_USAGE_DEPTH_STENCIL_ATTACHMENT_BIT | /*if reading*/ VK_IMAGE_USAGE_SAMPLED_BIT | VK_IMAGE_USAGE_INPUT_ATTACHMENT_BIT));

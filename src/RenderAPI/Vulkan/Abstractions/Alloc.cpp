@@ -1,5 +1,6 @@
 #include "stdafx.h"
 #include "Alloc.h"
+#include "System/Log.h"
 
 Allocator* g_alloc;
 
@@ -81,7 +82,7 @@ void Allocator::GetMemStats(MemStats& memStats) const
         memStats.m_used[i] = m_heaps[i].m_used;
 }
 
-VkDeviceMemory Allocator::Alloc(const VkMemoryRequirements& memRequirements, AllocType allocType)
+VkDeviceMemory Allocator::Alloc(const VkMemoryRequirements& memRequirements, HeapType allocType, const char* name)
 {
     const MemType* memType = &m_memType[allocType];
     assertm(memRequirements.memoryTypeBits & memType->m_vulkanMemTypeMask, "chosen MemType not suitable for allocation");
@@ -94,6 +95,13 @@ VkDeviceMemory Allocator::Alloc(const VkMemoryRequirements& memRequirements, All
     VkDeviceMemory memory;
     if (vkAllocateMemory(m_vkDevice, &allocInfo, nullptr, &memory) != VK_SUCCESS)
     {
+        Log("OOM in heap for allocType %d, dumping heap\'s allocations:\n", allocType);
+        for (std::pair<VkDeviceMemory, AllocData> pair : m_memoryToHeap)
+        {
+            if (pair.second.m_heap == memType->m_heap)
+                Log("%p: %d (%s)\n", pair.first, pair.second.m_size, pair.second.m_name);
+        }
+
         assertm(false, "exhausted memory in pool with allocating %lld bytes of allocType %d. curr=%lld, size=%lld", memRequirements.size, allocType, memType->m_heap->m_used, memType->m_heap->m_size);
         return nullptr;
     }
@@ -101,6 +109,7 @@ VkDeviceMemory Allocator::Alloc(const VkMemoryRequirements& memRequirements, All
     memType->m_heap->m_used += memRequirements.size; // resultant padding not included :(
 
     AllocData data;
+    strcpy_s(data.m_name, name);
     data.m_heap = memType->m_heap;
     data.m_size = memRequirements.size;
     m_memoryToHeap[memory] = data;

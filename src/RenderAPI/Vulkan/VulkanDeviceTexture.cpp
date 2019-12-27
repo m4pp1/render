@@ -33,7 +33,7 @@ Texture* Device::CreateTexture(const TextureSetup& setup)
         flags = (VkImageCreateFlagBits)0;
 
     Image image;
-    image.InitFromFile(&gVulkan.m_logicalDevice, gVulkan.m_tempCommandBuffer, unpathedFilenames, flags, setup.m_allowMapRead, setup.m_forceLinear, true);
+    image.InitFromFile(&gVulkan.m_logicalDevice, gVulkan.m_tempCommandBuffer, setup.m_name.c_str(), unpathedFilenames, flags, setup.m_allowMapRead, setup.m_forceLinear, true);
 
     UINT textureFlags = 0;
     switch (image.m_format)
@@ -92,6 +92,8 @@ static Texture* CreateStagingTexture(Texture* otherTexture, const Texture::Type 
     for (size_t swapIndex = 0; swapIndex < deviceOtherTexture->GetNumImages(); ++swapIndex)
     {
         const Image& srcImage = deviceOtherTexture->GetImage(swapIndex);
+        char bufferName[256];
+        sprintf_s(bufferName, "%s-%d", dstName.c_str(), (int)swapIndex);
 
         layerCount = srcImage.m_layers;
 
@@ -99,13 +101,14 @@ static Texture* CreateStagingTexture(Texture* otherTexture, const Texture::Type 
         Buffer dstBuffer;
         dstBuffer.InitBase(
             &gVulkan.m_logicalDevice,
+            bufferName,
             srcImage.m_size,
             usage,
-            AllocType_Staging);
+            HeapType_Staging);
 
-        char bufferName[256];
-        sprintf_s(bufferName, "%s-%d", dstName.c_str(), (int)swapIndex);
-        dstBuffer.SetDebugName(&gVulkan.m_logicalDevice, bufferName);
+        //char bufferName[256];
+        //sprintf_s(bufferName, "%s-%d", dstName.c_str(), (int)swapIndex);
+        dstBuffer.SetDebugName(&gVulkan.m_logicalDevice, bufferName); // TODO: rework-debug-name
 
         deviceTexture->AddStagingBuffer(dstBuffer);
     }

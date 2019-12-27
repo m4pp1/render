@@ -15,7 +15,7 @@ public:
     void Done();
 
     void GetMemStats(MemStats& memStats) const { m_allocator.GetMemStats(memStats); }
-    VkDeviceMemory Alloc(const VkMemoryRequirements& memRequirements, AllocType allocType) { return m_allocator.Alloc(memRequirements, allocType); }
+    VkDeviceMemory Alloc(const VkMemoryRequirements& memRequirements, HeapType allocType, const char* name) { return m_allocator.Alloc(memRequirements, allocType, name); }
     void Free(VkDeviceMemory vkMemory) { m_allocator.Free(vkMemory); }
 
     VkPhysicalDevice GetPhysicalDevice() const { return m_vkPhysicalDevice; }
