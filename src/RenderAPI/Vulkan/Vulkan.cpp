@@ -674,6 +674,25 @@ size_t Vulkan::GetBytesPerPixel(VkFormat format) const
 }
 
 //
+//
+//
+
+void Vulkan::GetMemStats(MemStats& memStats) const
+{
+    m_logicalDevice.GetMemStats(memStats);
+}
+
+//
+// definitely a hack
+//
+
+void Vulkan::FlushDeferredDestroy()
+{
+    for(size_t i = 0; i < m_swapChain.GetNum() + 1; ++i)
+        DeferredDestroy::Tick(m_swapChain.GetNum());
+}
+
+//
 // 
 //
 

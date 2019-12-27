@@ -75,6 +75,12 @@ void Allocator::Done()
     g_alloc = nullptr;
 }
 
+void Allocator::GetMemStats(MemStats& memStats) const
+{
+    for (int i = 0; i < num_allocType; ++i)
+        memStats.m_used[i] = m_heaps[i].m_used;
+}
+
 VkDeviceMemory Allocator::Alloc(const VkMemoryRequirements& memRequirements, AllocType allocType)
 {
     const MemType* memType = &m_memType[allocType];
@@ -86,7 +92,11 @@ VkDeviceMemory Allocator::Alloc(const VkMemoryRequirements& memRequirements, All
     allocInfo.memoryTypeIndex = memType->m_vulkanMemTypeIndex;//PhysicalDevice::FindMemoryType(m_vkPhysicalDevice, memRequirements.memoryTypeBits, properties);
 
     VkDeviceMemory memory;
-    VK_CHECK(vkAllocateMemory(m_vkDevice, &allocInfo, nullptr, &memory));
+    if (vkAllocateMemory(m_vkDevice, &allocInfo, nullptr, &memory) != VK_SUCCESS)
+    {
+        assertm(false, "exhausted memory in pool with allocating %lld bytes of allocType %d. curr=%lld, size=%lld", memRequirements.size, allocType, memType->m_heap->m_used, memType->m_heap->m_size);
+        return nullptr;
+    }
 
     memType->m_heap->m_used += memRequirements.size; // resultant padding not included :(
 

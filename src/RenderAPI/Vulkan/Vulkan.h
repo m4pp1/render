@@ -28,6 +28,7 @@ class VulkanMaterial;
 class VulkanRenderPass;
 class VulkanShaderCode;
 struct VulkanPipelineStateVariantData;
+struct MemStats;
 
 struct Vulkan
 {
@@ -93,6 +94,9 @@ struct Vulkan
     void RecreateTexture(VulkanTexture* texture, uint32_t newWidth, uint32_t newHeight);
 
     size_t GetBytesPerPixel(VkFormat format) const;
+
+    void GetMemStats(MemStats& memStats) const;
+    void FlushDeferredDestroy();
 
     // static data
     Instance            m_instance;

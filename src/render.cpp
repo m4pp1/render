@@ -43,8 +43,13 @@
 
 #include <math.h>
 
+#if 1
 const int DisplayW = 1024;
 const int DisplayH = 768;
+#else // test at 4k (OOM atm on a 3gb card)
+const int DisplayW = 1920 * 2;
+const int DisplayH = 1080 * 2;
+#endif
 float ambient = 0.2f;
 
 #define USE_DEFERRED_RENDERER

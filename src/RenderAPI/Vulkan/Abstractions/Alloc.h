@@ -10,12 +10,18 @@ enum AllocType
     num_allocType
 };
 
+struct MemStats
+{
+    VkDeviceSize    m_used[num_allocType];
+};
+
 class Allocator
 {
 public:
     void Init(const VkPhysicalDevice vkPhysicalDevice, const VkDevice vkDevice);
     void Done();
 
+    void GetMemStats(MemStats& memStats) const;
     VkDeviceMemory Alloc(const VkMemoryRequirements& memRequirements, AllocType allocType);
     void Free(VkDeviceMemory vkMemory);
 

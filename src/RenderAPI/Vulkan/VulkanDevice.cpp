@@ -2,6 +2,7 @@
 #include "RenderAPI/Device.h"
 #include "RenderAPI/Vulkan/Vulkan.h"
 #include "RenderAPI/Vulkan/Derived/VulkanVertexLayout.h"
+#include "System/Log.h"
 
 Device::Device(HWND hWnd, const unsigned int width, const unsigned int height, const LightingConfig& lightingConfig)
 // common stuff
@@ -55,8 +56,32 @@ Device::~Device()
 //
 //
 
+struct MemStatsScope
+{
+    MemStatsScope(const char* text)
+        : m_text(text)
+    {
+        gVulkan.GetMemStats(m_before);
+    }
+    ~MemStatsScope()
+    {
+        gVulkan.GetMemStats(m_after);
+
+        Log("MemStats %s deltas device:%d staging:%d\n",
+            m_text,
+            m_after.m_used[AllocType_Device]  - m_before.m_used[AllocType_Device],
+            m_after.m_used[AllocType_Staging] - m_before.m_used[AllocType_Staging]);
+    }
+
+    const char* m_text;
+    MemStats m_before, m_after;
+};
+
+
 void Device::Attach()
 {
+    MemStatsScope stats("Attach");
+
     gVulkan.Attach();
 
     for (DeviceAttachable* attachable : m_attachables)
@@ -65,10 +90,16 @@ void Device::Attach()
 
 void Device::Detach()
 {
+    gVulkan.FlushDeferredDestroy(); // hack, so below result is more accurate
+
+    MemStatsScope stats("Detach");
+
     for (DeviceAttachable* attachable : m_attachables)
         attachable->Detach(this);
 
     gVulkan.Detach();
+
+    gVulkan.FlushDeferredDestroy(); // hack, so we see memory reclaimed immediately
 }
 
 //

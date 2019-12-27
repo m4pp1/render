@@ -14,6 +14,7 @@ public:
     void Init(VkPhysicalDevice vkPhysicalDevice, WindowSurface* windowSurface, const bool enableValidationLayers);
     void Done();
 
+    void GetMemStats(MemStats& memStats) const { m_allocator.GetMemStats(memStats); }
     VkDeviceMemory Alloc(const VkMemoryRequirements& memRequirements, AllocType allocType) { return m_allocator.Alloc(memRequirements, allocType); }
     void Free(VkDeviceMemory vkMemory) { m_allocator.Free(vkMemory); }
 
