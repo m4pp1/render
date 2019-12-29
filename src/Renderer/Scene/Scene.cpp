@@ -51,7 +51,7 @@ void Scene::RenderBegin(Device* device, const int sceneFlags)
         dt += m_recentDT[i];
     dt /= m_recentDT.size();
     char a[64];
-    sprintf_s(a, "%.02f fps", 1.0f / dt);
+    sprintf_s(a, "%.02f fps (%d ms)", 1.0f / dt, (int)(dt * 1000.0f));
     DebugText::Render2D(a, DirectX::XMLoadFloat3(&DirectX::XMFLOAT3(-1.0f, -1.0f, 0)), DirectX::XMFLOAT4(1, 1, 1, 1));
 
     // build culling object (ultimately could be octree etc)

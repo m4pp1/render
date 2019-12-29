@@ -318,10 +318,15 @@ private:
 #ifdef VULKAN
     void CreateNullCamera();
 #else
+    void CreateDevice();
+    void PopulateSwapChainDesc(struct DXGI_SWAP_CHAIN_DESC& swapChainDesc);
     void CreateSwapChain(HWND hWnd);
+    void DestroySwapChain();
     void CreateEventMarkerInterface();
     void CreateDefaultDepthBuffer();
+    void DestroyDefaultDepthBuffer();
     void CreateBackBuffer();
+    void DestroyBackBuffer();
     void SetupViewport();
     void CreateConstantBuffers();
     void CreateNullCamera();
@@ -342,6 +347,9 @@ private:
     void InternalSetRenderTargets(UINT numViews, struct ID3D11RenderTargetView *const *ppRenderTargetViews, struct ID3D11DepthStencilView *pDepthStencilView);
     void InternalSetViewport(const struct D3D11_VIEWPORT& viewport);
     Texture* InternalCreateRenderTarget(const ResourceName& debugName, const unsigned int width, const unsigned int height, const unsigned int depth, enum DXGI_FORMAT format, struct ID3D11Texture2D* existingTexture = NULL, bool existingIsBackBuffer = false);
+
+    bool IsWindowRectUpToDate(UINT& newWidth, UINT& newHeight);
+    void RecreateSwapChain(UINT newWidth, UINT newHeight);
 #endif
 
     // functions used by SetGlobalLights()
@@ -362,6 +370,7 @@ private:
 
 #ifdef VULKAN
 #else
+    HWND m_hWnd;
     struct IDXGISwapChain* m_swapChain;
     struct ID3D11Device* m_device;
     struct ID3D11DeviceContext* m_immediateContext;

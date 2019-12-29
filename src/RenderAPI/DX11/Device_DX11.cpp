@@ -151,6 +151,8 @@ Device::Device(HWND hWnd, const unsigned int width, const unsigned int height, c
     ,   m_mainDeferredLighting(NULL)
     ,   m_debugWireframe(false)
 {
+    m_hWnd = hWnd;
+
     assert(!sm_device);
     sm_device = this;
 
@@ -160,6 +162,7 @@ Device::Device(HWND hWnd, const unsigned int width, const unsigned int height, c
 
     m_currentRenderTargets.m_numTargets = 0;
 
+    CreateDevice();
     CreateSwapChain(hWnd);
     CreateEventMarkerInterface();
     CreateDefaultDepthBuffer();
@@ -272,21 +275,17 @@ Device::~Device()
     delete m_boneMatrixConstantBuffer;
 
     // CreateBackBuffer
-    TextureManager::Free(m_backBuffer);
+    DestroyBackBuffer();
 
     // CreateDepthBuffer
-    m_immediateContext->OMSetDepthStencilState(NULL, 0); // failed attempt to fix intref
-    assert(m_depthStencilStateStack.size() == 1);
-    delete m_depthStencilState;
-    delete m_debugDepthStencilState;
-    TextureManager::Free(m_mainDepthStencilTexture);
+    DestroyDefaultDepthBuffer();
 
     // CreateEventMarkerInterface
     if (m_annotation)
         m_annotation->Release();
 
     // CreateSwapChain()
-    m_swapChain->Release();
+    DestroySwapChain();
 
     m_immediateContext->OMSetBlendState(NULL, NULL, 0xffffffff); // failed attempt to fix intref
     m_immediateContext->ClearState();
@@ -327,30 +326,8 @@ void Device::HACK_EnableGodRays(bool value)
 #endif
 }
 
-void Device::CreateSwapChain(HWND hWnd)
+void Device::CreateDevice()
 {
-    DXGI_SWAP_CHAIN_DESC sd;
-    ZeroMemory(&sd, sizeof(sd));
-    sd.BufferCount = 1;
-    sd.BufferDesc.Width = m_width;
-    sd.BufferDesc.Height = m_height;
-#if 0 // debug
-    sd.BufferDesc.Format = DXGI_FORMAT_R16G16B16A16_FLOAT;
-#elif defined(SRGB_PRESENT)
-    sd.BufferDesc.Format = SRGBiseFormat(DXGI_FORMAT_R8G8B8A8_UNORM);
-#else
-    sd.BufferDesc.Format = /*SRGBiseFormat*/(DXGI_FORMAT_R8G8B8A8_UNORM); // << i think this SRGBiseFormat might actually be wrong. vulkan doesn't detect an srgb back buffer
-#endif
-
-    sd.BufferDesc.RefreshRate.Numerator = 60;
-    sd.BufferDesc.RefreshRate.Denominator = 1;
-    sd.BufferUsage = DXGI_USAGE_RENDER_TARGET_OUTPUT;
-    sd.OutputWindow = hWnd;
-    sd.SampleDesc.Count = 1;
-    sd.SampleDesc.Quality = 0;
-    sd.Windowed = TRUE;
-    // scd.Flags = DXGI_SWAP_CHAIN_FLAG_ALLOW_MODE_SWITCH;     // allow full-screen switching http://www.directxtutorial.com/Lesson.aspx?lessonid=11-4-4
-
     D3D_FEATURE_LEVEL featureLevels = D3D_FEATURE_LEVEL_11_0;
 
     HRESULT hr = S_OK;
@@ -361,7 +338,7 @@ void Device::CreateSwapChain(HWND hWnd)
     flags = D3D11_CREATE_DEVICE_DEBUG/* | D3D11_CREATE_DEVICE_DEBUGGABLE*/;
 #endif
 
-    if (FAILED(hr = D3D11CreateDeviceAndSwapChain(
+    if (FAILED(hr = D3D11CreateDevice(
         NULL, // default adapter
         D3D_DRIVER_TYPE_HARDWARE,
         NULL,
@@ -369,8 +346,6 @@ void Device::CreateSwapChain(HWND hWnd)
         &featureLevels,
         1,
         D3D11_SDK_VERSION,
-        &sd,
-        &m_swapChain,
         &m_device,
         &featureLevel,
         &m_immediateContext)))
@@ -387,9 +362,9 @@ void Device::CreateSwapChain(HWND hWnd)
         {
             d3dInfoQueue->SetBreakOnSeverity(D3D11_MESSAGE_SEVERITY_CORRUPTION, true);
             d3dInfoQueue->SetBreakOnSeverity(D3D11_MESSAGE_SEVERITY_ERROR, true);
-            #ifdef DEBUG_BREAK_ON_WARNING
+#ifdef DEBUG_BREAK_ON_WARNING
             d3dInfoQueue->SetBreakOnSeverity(D3D11_MESSAGE_SEVERITY_WARNING, true);
-            #endif
+#endif
 
             d3dInfoQueue->Release();
         }
@@ -397,6 +372,61 @@ void Device::CreateSwapChain(HWND hWnd)
         debugDev->Release();
     }
 #endif
+}
+
+void Device::PopulateSwapChainDesc(DXGI_SWAP_CHAIN_DESC& sd)
+{
+    ZeroMemory(&sd, sizeof(sd));
+    sd.BufferCount = 1;
+    sd.BufferDesc.Width = m_width;
+    sd.BufferDesc.Height = m_height;
+#if 0 // debug
+    sd.BufferDesc.Format = DXGI_FORMAT_R16G16B16A16_FLOAT;
+#elif defined(SRGB_PRESENT)
+    sd.BufferDesc.Format = SRGBiseFormat(DXGI_FORMAT_R8G8B8A8_UNORM);
+#else
+    sd.BufferDesc.Format = /*SRGBiseFormat*/(DXGI_FORMAT_R8G8B8A8_UNORM); // << i think this SRGBiseFormat might actually be wrong. vulkan doesn't detect an srgb back buffer
+#endif
+
+    sd.BufferDesc.RefreshRate.Numerator = 60;
+    sd.BufferDesc.RefreshRate.Denominator = 1;
+    sd.BufferUsage = DXGI_USAGE_RENDER_TARGET_OUTPUT;
+    sd.OutputWindow = m_hWnd;
+    sd.SampleDesc.Count = 1;
+    sd.SampleDesc.Quality = 0;
+    sd.Windowed = TRUE;
+    // scd.Flags = DXGI_SWAP_CHAIN_FLAG_ALLOW_MODE_SWITCH;     // allow full-screen switching http://www.directxtutorial.com/Lesson.aspx?lessonid=11-4-4
+}
+
+void Device::CreateSwapChain(HWND hWnd)
+{
+    HRESULT hr;
+
+    IDXGIDevice* dxgiDevice;
+    hr = m_device->QueryInterface(__uuidof(IDXGIDevice), (void**)&dxgiDevice);
+    assert(hr == S_OK);
+
+    IDXGIAdapter* dxgiAdapter;
+    hr = dxgiDevice->GetParent(__uuidof(IDXGIAdapter), (void**)&dxgiAdapter);
+    assert(hr == S_OK);
+
+    IDXGIFactory* dxgiFactory;
+    hr = dxgiAdapter->GetParent(__uuidof(IDXGIFactory), (void**)&dxgiFactory);
+    assert(hr == S_OK);
+
+    DXGI_SWAP_CHAIN_DESC sd;
+    PopulateSwapChainDesc(sd);
+    hr = dxgiFactory->CreateSwapChain(m_device, &sd, &m_swapChain);
+    assert(hr == S_OK);
+
+    dxgiFactory->Release();
+    dxgiAdapter->Release();
+    dxgiDevice->Release();
+}
+
+void Device::DestroySwapChain()
+{
+    m_swapChain->Release();
 }
 
 void Device::CreateEventMarkerInterface()
@@ -424,6 +454,16 @@ void Device::CreateDefaultDepthBuffer()
     m_debugDepthStencilState = CreateDepthStencilState(ResourceName("DebugDSS"), dsSetup);
 }
 
+void Device::DestroyDefaultDepthBuffer()
+{
+    m_immediateContext->OMSetDepthStencilState(NULL, 0); // failed attempt to fix intref
+    assert(m_depthStencilStateStack.size() == 1);
+    delete m_depthStencilState;
+    delete m_debugDepthStencilState;
+    TextureManager::Free(m_mainDepthStencilTexture);
+    m_depthStencilStateStack.clear();
+}
+
 void Device::CreateBackBuffer()
 {
     // http://www.directxtutorial.com/Lesson.aspx?lessonid=11-4-3
@@ -438,6 +478,11 @@ void Device::CreateBackBuffer()
 
     // use the back buffer address to create the render target
     m_backBuffer = (DX11RenderTargetTexture*)InternalCreateRenderTarget(ResourceName("BackBuffer"), desc.Width, desc.Height, 1, desc.Format, backBuffer, true);
+}
+
+void Device::DestroyBackBuffer()
+{
+    TextureManager::Free(m_backBuffer);
 }
 
 void Device::SetRenderTargets(Texture** renderTargets, unsigned int numRenderTargets, Texture* depthStencil, const bool readOnlyDepthStencil)
@@ -1459,8 +1504,44 @@ DirectX::XMMATRIX Device::BuildWorldViewProjectionMatrix(const DirectX::XMMATRIX
     return cb.m_worldViewProjection;
 }
 
+bool Device::IsWindowRectUpToDate(UINT& width, UINT& height)
+{
+    RECT rect;
+    GetClientRect(m_hWnd, &rect);
+
+    height = rect.bottom - rect.top;
+    width = rect.right - rect.left;
+
+    return (width == m_width && height == m_height);
+}
+
+void Device::RecreateSwapChain(UINT newWidth, UINT newHeight)
+{
+    Detach();
+
+    DestroyBackBuffer();
+    DestroyDefaultDepthBuffer();
+    DestroySwapChain();
+
+    m_width = newWidth;
+    m_height = newHeight;
+
+    CreateSwapChain(m_hWnd);
+    CreateDefaultDepthBuffer();
+    CreateBackBuffer();
+
+    SetupViewport();
+    SetDefaultScissor();
+
+    Attach();
+}
+
+// tbh it's fairly weird to have this here, not in the window abstraction, but i'm replicating what i do in vulkan
 void Device::BeginFrame()
 {
+    UINT newWidth, newHeight;
+    if (!IsWindowRectUpToDate(newWidth, newHeight))
+        RecreateSwapChain(newWidth, newHeight);
 }
 
 void Device::BeginView()
