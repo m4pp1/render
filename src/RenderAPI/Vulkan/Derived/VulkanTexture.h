@@ -51,7 +51,7 @@ public:
 #ifdef USE_BUFFER_PER_SWAP_INDEX
         return (GetType() == VulkanTexture::DepthBuffer) ? 0 : index;
 #else
-        if (GetName() == "copyTarget") // TODO: need a better mechanism than this
+        if (GetFlags() & Flag_Present)
             return index;
 
         assert(m_rImageViews.size() == 1);

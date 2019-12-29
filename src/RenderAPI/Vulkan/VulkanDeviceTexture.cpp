@@ -132,7 +132,7 @@ Texture* Device::CreateStagingTextureToRead(Texture* srcTexture)
 
 Texture* Device::CreateBackBufferRenderTarget(const ResourceName& debugName, const unsigned int width, const unsigned int height)
 {
-    VulkanTexture* deviceTexture = new VulkanTexture(debugName.m_text, width, height, 1, 1, Texture::RenderTarget, Texture::Flag_None);
+    VulkanTexture* deviceTexture = new VulkanTexture(debugName.m_text, width, height, 1, 1, Texture::RenderTarget, Texture::Flag_Present);
     deviceTexture->CreateBackBufferRenderTarget(gVulkan.m_swapChain);
     return deviceTexture;
 }

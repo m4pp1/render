@@ -21,17 +21,18 @@ VulkanRenderPass::VulkanRenderPass(
     m_vkRenderPass = setupToPass->m_vkRenderPass;
     m_numNonDepthOutputs = setupToPass->m_numNonDepthOutputs;
 
-    Texture* firstOutput = renderPassSetup.m_outputs[0].m_renderTarget;
-    VkExtent2D extent = { firstOutput->GetWidth(), firstOutput->GetHeight() };
+    Texture* firstTexture = renderPassSetup.m_outputs[0].m_renderTarget;
+    VkExtent2D extent = { firstTexture->GetWidth(), firstTexture->GetHeight() };
 
 #ifdef USE_BUFFER_PER_SWAP_INDEX
     m_vkFramebuffers.resize(swapChain.GetNum());
 
     for (size_t swapIndex = 0; swapIndex < swapChain.GetNum(); ++swapIndex)
 #else
-    VulkanTexture* deviceTexture = (VulkanTexture*)renderPassSetup.m_outputs[0].m_renderTarget;
-    size_t numImages = deviceTexture->GetNumImages();
-    assert(numImages == 1 || deviceTexture->GetName() == "copyTarget");
+    const RenderPassSetup::Output& firstOutput = renderPassSetup.m_outputs[0];
+    VulkanTexture* firstDeviceTexture = (VulkanTexture*)renderPassSetup.m_outputs[0].m_renderTarget;
+    size_t numImages = firstDeviceTexture->GetNumImages();
+    assert(numImages == 1 || firstOutput.m_isPresent);
 
     m_vkFramebuffers.resize(numImages);
     for (size_t swapIndex = 0; swapIndex < numImages; ++swapIndex)
@@ -128,15 +129,17 @@ void VulkanRenderPass::Begin(uint32_t swapIndex, const VkExtent2D& extent, Comma
         #endif
     }
 
+    RenderPassSetup::Output firstOutput = m_renderPassSetup.m_outputs[0];
+
     VkRenderPassBeginInfo renderPassInfo = {};
     renderPassInfo.sType = VK_STRUCTURE_TYPE_RENDER_PASS_BEGIN_INFO;
     renderPassInfo.renderPass = m_vkRenderPass;
 #ifdef USE_BUFFER_PER_SWAP_INDEX
     renderPassInfo.framebuffer = m_vkFramebuffers[swapIndex];
 #else
-    bool isCopy = m_name == "copy"; // ergo target is "copyTarget"
-    assert(m_vkFramebuffers.size() == 1 || isCopy);
-    if (!isCopy) swapIndex = 0;
+    assert(m_vkFramebuffers.size() == 1 || firstOutput.m_isPresent);
+    if (!firstOutput.m_isPresent)
+        swapIndex = 0;
     renderPassInfo.framebuffer = m_vkFramebuffers[swapIndex];
 #endif
 
@@ -145,10 +148,10 @@ void VulkanRenderPass::Begin(uint32_t swapIndex, const VkExtent2D& extent, Comma
     //   as we need to scale that viewport (likely in device coordinates) down to an equivalently reduced viewport here 
     //   (for our, potentially downscaled, texture).
     // - that would mean any subequent viewport/scissor modification needs to be in terms of that reduced area.
-    Texture* firstOutput = m_renderPassSetup.m_outputs[0].m_renderTarget;
+    Texture* firstTexture = m_renderPassSetup.m_outputs[0].m_renderTarget;
     renderPassInfo.renderArea.offset = { 0, 0 };
-    renderPassInfo.renderArea.extent.width  = firstOutput->GetWidth();
-    renderPassInfo.renderArea.extent.height = firstOutput->GetHeight();
+    renderPassInfo.renderArea.extent.width  = firstTexture->GetWidth();
+    renderPassInfo.renderArea.extent.height = firstTexture->GetHeight();
 
     renderPassInfo.clearValueCount = (uint32_t)m_clearValues.size();
     renderPassInfo.pClearValues = m_clearValues.data(); // values for VK_ATTACHMENT_LOAD_OP_CLEAR

@@ -22,6 +22,7 @@ public:
     static const UINT Flag_None         = 0x0000;
     static const UINT Flag_HasSwizzle   = 0x0001;
     static const UINT Flag_SNORM        = 0x0002; // texture uses signed normals, ie. when you read values they'll come out -1 to 1 (rather than 0 to 1)
+    static const UINT Flag_Present      = 0x0004;
 
     const std::string& GetName() const { return m_name; }
     const Type& GetType() const { return m_type; }
