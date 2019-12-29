@@ -591,7 +591,7 @@ redo:
             }
 
             float dt = timer.Update();
-            dt = std::min(dt, 1.0f / 60.0f); // clamp maximum timestep to 30fps. largely for debugging
+            dt = std::max(dt, 1.0f / 60.0f); // clamp maximum timestep to 30fps. largely for debugging
 
             Input::Update(dt);
 
