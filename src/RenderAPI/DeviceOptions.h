@@ -5,7 +5,7 @@
 
 // TODO: probably DEFERRED_LIGHTING* defines should be moved elsewhere (see below though, DEFERRED_LIGHTING itself is dead)
 //#define DEFERRED_LIGHTING // disabled for vulkan  << this is now defined elsewhere, do not attempt to define here.
-//#define DEFERRED_LIGHTING_DEBUG_POS_BUFFER //       << consequently, wherever we check this we must also check DEFERRED_LIGHTING (somehow)
+//#define DEFERRED_LIGHTING_DEBUG_POS_BUFFER //     << ditto
 
 #define DEFERRED_LIGHTING_FLOAT_NORMALS // specular highlights pixelate without this
 //#define DEVICE_USE_32BIT_FLOAT_TARGETS // otherwise use 16bit, which looks about as good

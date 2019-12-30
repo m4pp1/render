@@ -70,11 +70,12 @@ void StencilLighting::AddMainPassSetups(const char* sceneName, const DeferredPas
         passSetup.SetDepthWrite(false);
         passSetup.SetStencilTest(Pass::StencilTest_IfSet);
 
-        #ifdef DEFERRED_LIGHTING_DEBUG_POS_BUFFER
-        char posOutName[256];
-        sprintf_s(posOutName, "%s-posout", sceneName); // DEFERRED_LIGHTING_DEBUG_POS_BUFFER (nb. which is set globally currently)
-        passSetup.AddColourOutput(posOutName);
-        #endif
+        if (data.m_debugWritePosBuffer)
+        {
+            char posOutName[256];
+            sprintf_s(posOutName, "%s-posout", sceneName);
+            passSetup.AddColourOutput(posOutName);
+        }
 
         passSetup.SetVertShader("DeferredLightingVertex.hlsl");
         passSetup.SetFragShader(Pass::ShaderData("DeferredLightingPixel.hlsl", nullptr, "LIGHTING,DIFFUSE_LIGHTING,SPECULAR_LIGHTING,AMBIENT_LIGHTING")); // cbLighting is set by default?

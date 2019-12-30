@@ -8,6 +8,7 @@ struct DeferredPassSetupData
 {
     DeferredPassSetupData(PipelineStateVariant& applyPassVariant)
         : m_applyPassPipelineStateVariant(applyPassVariant)
+        , m_debugWritePosBuffer(false)
     {
     }
 
@@ -18,4 +19,5 @@ struct DeferredPassSetupData
     const char* m_outputName;
 
     const PipelineStateVariant& m_applyPassPipelineStateVariant;
+    bool m_debugWritePosBuffer;
 };

@@ -18,6 +18,9 @@ const bool UseTiledLighting = true;
 // we don't need this on, but it's clearer in rdoc if it is
 const bool DebugClearGBuffer = true;
 
+// debug: write positions to their own buffer (purely for testing)
+const bool DebugWritePosBuffer = false;
+
 DeferredScenePostProcess::DeferredScenePostProcess(const char* sceneName, DeviceRenderTargetFormat format, int downscale, const char* depthName, const bool hasSkyBox)
     : SceneRendererPass(sceneName, format, downscale, depthName, hasSkyBox, SceneFlags_IsDeferredPass)
     , m_tiledLighting(sceneName)
@@ -34,19 +37,19 @@ DeferredScenePostProcess::DeferredScenePostProcess(const char* sceneName, Device
     sprintf_s(bufferName, "%s-normal", sceneName);
     m_normalName = bufferName;
 
-    #ifdef DEFERRED_LIGHTING_DEBUG_POS_BUFFER
-    sprintf_s(bufferName, "%s-pos", sceneName);
-    m_positionName = bufferName;
-    #endif
+    if (DebugWritePosBuffer)
+    {
+        sprintf_s(bufferName, "%s-pos", sceneName);
+        m_positionName = bufferName;
+    }
 
     sprintf_s(bufferName, "%s-lit", sceneName);
     m_outputName = bufferName;
 
     ShaderDefineVector genericDefines;
     AddShaderDefineToVector(genericDefines, "DEFERRED_LIGHTING", "1");
-    #ifdef DEFERRED_LIGHTING_DEBUG_POS_BUFFER
-    AddShaderDefineToVector(genericDefines, "DEFERRED_LIGHTING_DEBUG_POS_BUFFER", "1"); // ideally would have only defined this if LIGHTING also defined, but too fidly, so code will need to ifdef both
-    #endif
+    if (DebugWritePosBuffer)
+        AddShaderDefineToVector(genericDefines, "DEFERRED_LIGHTING_DEBUG_POS_BUFFER", "1");
     #ifdef DEFERRED_LIGHTING_FLOAT_NORMALS
     AddShaderDefineToVector(genericDefines, "DEFERRED_LIGHTING_FLOAT_NORMALS", "1");
     #endif
@@ -65,9 +68,8 @@ void DeferredScenePostProcess::SetupGenericOutputPass(SubPassSetup& passSetup) c
     passSetup.AddColourOutput(m_diffuseName.c_str());
     passSetup.AddColourOutput(m_specularName.c_str());
     passSetup.AddColourOutput(m_normalName.c_str());
-    #ifdef DEFERRED_LIGHTING_DEBUG_POS_BUFFER
-    passSetup.AddColourOutput(m_positionName.c_str());
-    #endif
+    if (DebugWritePosBuffer)
+        passSetup.AddColourOutput(m_positionName.c_str());
     passSetup.AddDepthOutput(m_depthName);
     passSetup.ReduceSize(m_downscale);
 }
@@ -82,6 +84,7 @@ void DeferredScenePostProcess::GatherSubPassSetups(const TemplateData& templateD
     data.m_normalName = m_normalName.c_str();
     data.m_depthName = m_depthName;
     data.m_outputName = m_outputName.c_str();
+    data.m_debugWritePosBuffer = DebugWritePosBuffer;
 
     // skybox (or clear) pass
     // note: writes directly to output (resolve) buffer because we don't want lighting
