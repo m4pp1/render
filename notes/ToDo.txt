@@ -58,7 +58,7 @@ readme.txt
 vulkan
 - replace my old crap with pipeline caches!
 - what is going on with the duplication in the cube model :S
-- complete material abstration
+- complete material abstration (see Material section too)
   - any MAT_TODO
   - NORMAL_TEXTURE_ALREADY_X2BIASED
   - UpdateConstantBufferDataFromCache(), m_matSpecularColourShininess and other dynamic update things
@@ -92,6 +92,16 @@ vulkan
   we'd have to query the deferredLighting to know if we needed more lights i guess
 > one-off heap corruption shutdown crash in VulkanOptionalUpdatePerFrameBuffer::Done()
 > occasional renderdoc crash, see "Expression: m_slotIndex >= 0 - you must Update() to write data before you attempt to reference it" in ReadMeVulkan.txt
+- make BufferSlotArray::GetSlotHandle() less awful
+- detach/attach buffer dump indicates
+  - clearly we have a few buffer naming problems
+  - afaik we have staging leaks
+> "TODO: rework-debug-name"  
+- possibly move USE_BUFFER_PER_SWAP_INDEX somewhere else 
+  to avoid clunky include in VulkanTexture.h
+- vulkan 4k is very slow (and fps wrong) while dx11 is fine
+- lol it's not running at 60 anyway >_<
+- need to look at PREVENT_DEFERRED_LIGHTING, used on AssImp load with ForceTransparent flag
 
 ?
 	https://developer.samsung.com/game/renderpasses talks about making this a batchable process
@@ -116,7 +126,7 @@ x fix more of RenderAPI/Core/Debug/
 postprocess
 - use BlendMode in BlendModeSetup
 - assert if first ref to an output is a blend
-- ideally, debugs should come after post processing
+x ideally, debugs should come after post processing
 - VulkanTexture.cpp/h: AdaptLum needs VK_IMAGE_USAGE_TRANSFER_SRC_BIT
 - ideally the tonemap debug would be deferred to be rendered in the debug layer
   you'd have something like a 'sprite' abstraction
@@ -124,6 +134,9 @@ postprocess
 - why does VulkanTexture always have 3 Images, it's confusing (see this text in ReadMeVulkan.txt)
 - why is code in 'lastMessage' code in instance.cpp necessary to workaround double messages in new sdk
 - fix TRANSITION_LAYERS_INDIVIDUALLY properly
+- feels like later stages of post proc should work in 8 bit, 
+  possibly somehow the default output format changes at that point
+  (eg. mark the PassSetup, then we pick this up as we build the PassChain)
 
 w2mesh:
 - ProcessIMaterial() is missing several fragData inits
@@ -131,6 +144,10 @@ w2mesh:
 ? W2MeshMaterial.cpp: possibly one day TextureSetup would AddRef too, or use shared_ptr
 - there are a lot of leaks with w2meshloader under dx
 - rename to Witcher3*, then W2MeshMesh is a less confusing filename and W2MeshLoader is obviously the loader
+> check the uv setup in W2MeshMesh's ReadMesh() is ok
+> something about all the duplication in W2MeshMesh's ReadMesh()
+> obviously ideally stop writing textures to disk :P (see 'texture loader' below)
+- fix w2mesh winding order issues
 
 texture loader
 - Image.cpp: flesh out loader into its own cross-platform library (ie. Loader/ outisde RenderAPI)
@@ -143,8 +160,23 @@ texture loader
   we should have a 'load from memory' method, though it would probably
   need some hinting, as without a filename, you can't tell the extension (is dds)
 
+material
+- remove Material::IsUVChannelRequired()?
+- everthing is calling MaterialManager::GetAndAddRef() followed by Alloc() now. this is silly ;)
+- possibly we can remove Material::m_defines now
+- (change Pass to use name based MaterialTextureSetup) "and remove fallback code in VulkanMaterial"
+  there is "// fallback until Pass supports names", relates to this?
+- can we remove MaterialSetup::GetTexture(materialSlotName), see above
+- clean up material*, terrain*
+- remove all refs to MaterialSlots (eg. weird places like Device_DX11.cpp)
+- "remove all the logging from each" - vulkan does a bunch of logging on startup. this?
+
+pipeline
+- VulkanPipelineState ctor comment. would this actually work with differing output setups in a scene :S
+- restore validation in VulkanPipelineState::PopulateColorBlend()
+
 landscape
-- WaterReflectionPixel: fix completely
+x WaterReflectionPixel: fix completely
 - WaterVertex: clean up STRIPPED_DOWN and cbReflection refs
 - RenderPassSetup::m_clearDepthStencil, VulkanRenderPass.cpp: loadop/storeop
 - Pass.cpp: better comment about float3 usage throughout
@@ -152,7 +184,7 @@ landscape
 - PostProcess.h: implement m_vertInputs[]
 - Device.h: remove VertexConstantBufferID_Reflection properly
 - LandscapeSceneObject.cpp: clean up all USE_WATER stuff
-- PostProcess doesn't really reflect what it is any more, we use it for the main pass, other views, debug yada
+x PostProcess doesn't really reflect what it is any more, we use it for the main pass, other views, debug yada
 - Water.cpp: restore any texture loads we are missing
 - maybe we should have texture types, possibly right up to PostProces 'm_outputs'
   likely in RenderPassSetup::Output and Attachment (m_isPresent, m_isDepthStencil)
@@ -174,7 +206,7 @@ landscape
   but was actually wrong (according to the sun position) before too
 - paint your own terrain: heightmap (maybe random), textures (if we're using blending)
 - consider adding optional AntiAlias to ReflectionView results (somehow)
-- fix skybox: isn't locked to camera
+- fix skybox: isn't (pos) locked to camera
 - fix ReflectionBlur in ReflectionView
 	- better LoadFlags_ForceTransparent fix
 - clean all the gunk out of Landscape when i'm done
@@ -182,6 +214,18 @@ landscape
   - scale down target: temp render target & full screen pass
   - none of the tweak stuff works (i assume!), 
     plus we don't set clipPlane (used by reflection render?)
+- undupe texture name (can't remember what this relates to but clearly there are a few)
+- features
+  - base sky colour should become brighter on horizon, per original image
+  - probably we should have more noise octaves
+  - voronoi clouds?
+  - try to light clouds using noise output gradient dotted with interpolated vertex normal?
+  - voronoi caustics (likely precalc textures)
+  - i have refraction increase over distance, however this is just to make water look ok as it touches land
+    but in practice it's preventing shallow pools from refracting much
+
+assimp
+- kill blocks of dead code in AssImpLoadMaterial()
 
 refactor
 data/
@@ -223,24 +267,25 @@ deferred
 func:
 tidy:
 - rework TextureSetup bools into flags using public const, we can then (kinda) extend it in derived classes
-- remove DEFERRED_HACK from Pass.cpp (vb padding)
+- remove DEFERRED_HACK from SubPass.cpp (vb padding)
 - see ReadMeVulkan: Expression: false - Shader uses descriptor slot 1.2 but descriptor not accessible from stage VK_SHADER_STAGE_FRAGMENT_BIT
-- DEFERRED_LIGHTING_DEBUG_POS_BUFFER should be more optional (and less dependant)
+x DEFERRED_LIGHTING_DEBUG_POS_BUFFER should be more optional (and less dependant)
 - DepthStencilStateSetup is still awful
 - tbh VariantData and PipelineStateVariantStack::Data() are confusingly similar
-- consider PipelineStateVariant to own file outside Base/
-- Pass.cpp: mainScene-applyLightGlobal hack. we should be able to get this in through the PassSetup
+- consider moving PipelineStateVariant to own file outside Base/
+x Pass.cpp: mainScene-applyLightGlobal hack. we should be able to get this in through the PassSetup
   tbh, i think this should be off generally?!
-- fix REUSE_RENDER_PASS disbled case
+- fix case where REUSE_RENDER_PASS is disabled
 tangent:
 - VulkanPipeline.cpp: /possibly/ we can create the default setup in ctor, per dx11? would be nice
 - vk: reflection scene uses shrunk depth buffer (reflectionDepth-image is 1024x768 while reflectionScene-image is 512x384)
 - sky doesn't write position properly
   we have another validation case: vulkan assert is shader has unfulfilled outputs, but not if we give more than it needs
 - terrains marker's are only in transparent pass
-- TERRAIN_TEST water looks bad again
+x TERRAIN_TEST water looks bad again
 - rework VulkanRenderPass to use a fixed sized vector, so we can store pointer to SetupToPass data instead
 - TerrainPixel.hlsl should use PackSpecPower(), once i decide a decent value
+- possibly improve "our main opaque pass has a (redundant) depth/stencil clear" code
 
 
 quirks
@@ -330,5 +375,4 @@ bugs
 - triss1 has no all detail maps (and arms?)  
   triss body_01 reads into null-filled materials array
   (see w2mesh above)
-
-- error closing in renderdoc
+x error closing in renderdoc
