@@ -374,13 +374,13 @@ redo:
         hasSkyBox = true;
 
         const int reflectionDownsample = 1;//2;
-        SceneRendererPass* reflectionSceneRenderPass = new ForwardSceneRenderPostProcess("reflectionScene", DeviceRenderTargetFormat_ARGB_U8, reflectionDownsample, "reflectionDepth", hasSkyBox);
+        SceneRendererPass* reflectionSceneRenderPass = new ForwardSceneRendererRenderPass("reflectionScene", DeviceRenderTargetFormat_ARGB_U8, reflectionDownsample, "reflectionDepth", hasSkyBox);
         mainScenePassChain.Setup_AddPass(reflectionSceneRenderPass);
 #endif
 #ifdef USE_DEFERRED_RENDERER
-        SceneRendererPass* mainSceneRenderPass = new DeferredScenePostProcess("mainScene", DeviceRenderTargetFormat_ARGB_Float, 1, Pass::SubPassSetup::AttachmentNameDepth, hasSkyBox);
+        SceneRendererPass* mainSceneRenderPass = new DeferredSceneRendererRenderPass("mainScene", DeviceRenderTargetFormat_ARGB_Float, 1, Pass::SubPassSetup::AttachmentNameDepth, hasSkyBox);
 #else
-        SceneRendererPass* mainSceneRenderPass = new ForwardSceneRenderPostProcess("mainScene", DeviceRenderTargetFormat_ARGB_Float, 1, Pass::SubPassSetup::AttachmentNameDepth, hasSkyBox);
+        SceneRendererPass* mainSceneRenderPass = new ForwardSceneRendererRenderPass("mainScene", DeviceRenderTargetFormat_ARGB_Float, 1, Pass::SubPassSetup::AttachmentNameDepth, hasSkyBox);
 #endif
         mainScenePassChain.Setup_AddPass(mainSceneRenderPass);
 
@@ -626,7 +626,7 @@ redo:
             if (dummy.m_debugDeferredLights)
                 SetDeferredLightsOnViewLighting(viewLighting, camera, sceneCentre, sceneRadius, dt);
 #elif defined(USE_DEFERRED_RENDERER)
-            DeferredScenePostProcess* deferred = (static_cast<DeferredScenePostProcess*>(mainSceneRenderPass));
+            DeferredSceneRendererRenderPass* deferred = (static_cast<DeferredSceneRendererRenderPass*>(mainSceneRenderPass));
             SetDeferredLightsOnViewLighting(viewLighting, camera, sceneCentre, sceneRadius, dt);
 #endif
 

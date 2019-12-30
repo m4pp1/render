@@ -24,7 +24,7 @@ const bool DebugWritePosBuffer = false;
 // beware: specular highlights pixelate without this
 const bool UseFloatNormals = true;
 
-DeferredScenePostProcess::DeferredScenePostProcess(const char* sceneName, DeviceRenderTargetFormat format, int downscale, const char* depthName, const bool hasSkyBox)
+DeferredSceneRendererRenderPass::DeferredSceneRendererRenderPass(const char* sceneName, DeviceRenderTargetFormat format, int downscale, const char* depthName, const bool hasSkyBox)
     : SceneRendererPass(sceneName, format, downscale, depthName, hasSkyBox, SceneFlags_IsDeferredPass)
     , m_tiledLighting(sceneName)
     , m_stencilLighting()
@@ -61,11 +61,11 @@ DeferredScenePostProcess::DeferredScenePostProcess(const char* sceneName, Device
     m_applyPassPipelineStateVariant.m_additionalDefines[ShaderType_Frag] = genericDefines;
 }
 
-DeferredScenePostProcess::~DeferredScenePostProcess()
+DeferredSceneRendererRenderPass::~DeferredSceneRendererRenderPass()
 {
 }
 
-void DeferredScenePostProcess::SetupGenericOutputPass(SubPassSetup& passSetup) const
+void DeferredSceneRendererRenderPass::SetupGenericOutputPass(SubPassSetup& passSetup) const
 {
     passSetup.AddColourOutput(m_diffuseName.c_str());
     passSetup.AddColourOutput(m_specularName.c_str());
@@ -76,7 +76,7 @@ void DeferredScenePostProcess::SetupGenericOutputPass(SubPassSetup& passSetup) c
     passSetup.ReduceSize(m_downscale);
 }
 
-void DeferredScenePostProcess::GatherSubPassSetups(const TemplateData& templateData, std::vector<SubPassSetup>& subPassSetups)
+void DeferredSceneRendererRenderPass::GatherSubPassSetups(const TemplateData& templateData, std::vector<SubPassSetup>& subPassSetups)
 {
     char passName[256];
 
@@ -138,7 +138,7 @@ void DeferredScenePostProcess::GatherSubPassSetups(const TemplateData& templateD
     }
 }
 
-void DeferredScenePostProcess::Attach(Device* device)
+void DeferredSceneRendererRenderPass::Attach(Device* device)
 {
     if (UseTiledLighting)
         ;
@@ -146,7 +146,7 @@ void DeferredScenePostProcess::Attach(Device* device)
         m_stencilLighting.Attach(device);
 }
 
-void DeferredScenePostProcess::Detach()
+void DeferredSceneRendererRenderPass::Detach()
 {
     if (UseTiledLighting)
         ;
@@ -154,7 +154,7 @@ void DeferredScenePostProcess::Detach()
         m_stencilLighting.Detach();
 }
 
-void DeferredScenePostProcess::Render(Device* device, const RenderData& renderData)
+void DeferredSceneRendererRenderPass::Render(Device* device, const RenderData& renderData)
 {
     size_t numLights;
     const Light* lights = m_viewLighting->GetDeferredLights(numLights);

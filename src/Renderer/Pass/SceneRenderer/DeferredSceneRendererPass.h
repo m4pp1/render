@@ -5,11 +5,11 @@
 #include "Renderer/Pass/SceneRenderer/DeferredLighting/TiledLighting.h"
 #include "RenderAPI/Base/State/PipelineState.h"
 
-class DeferredScenePostProcess : public SceneRendererPass
+class DeferredSceneRendererRenderPass : public SceneRendererPass
 {
 public:
-    DeferredScenePostProcess(const char* sceneName, DeviceRenderTargetFormat format, int downscale, const char* depthName, const bool hasSkyBox);
-    ~DeferredScenePostProcess();
+    DeferredSceneRendererRenderPass(const char* sceneName, DeviceRenderTargetFormat format, int downscale, const char* depthName, const bool hasSkyBox);
+    ~DeferredSceneRendererRenderPass();
 
 protected:
     void GatherSubPassSetups(const TemplateData& templateData, std::vector<SubPassSetup>& subPassSetups);

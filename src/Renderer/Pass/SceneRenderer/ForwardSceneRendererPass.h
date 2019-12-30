@@ -8,10 +8,10 @@
 #include "Renderer/Scene/SceneRenderPass.h"
 #include "RenderAPI/Device.h"
 
-class ForwardSceneRenderPostProcess : public SceneRendererPass
+class ForwardSceneRendererRenderPass : public SceneRendererPass
 {
 public:
-    ForwardSceneRenderPostProcess(const char* sceneName, DeviceRenderTargetFormat format, int downscale, const char* depthName, const bool hasSkyBox)
+    ForwardSceneRendererRenderPass(const char* sceneName, DeviceRenderTargetFormat format, int downscale, const char* depthName, const bool hasSkyBox)
         : SceneRendererPass(sceneName, format, downscale, depthName, hasSkyBox, 0)
     {
     }
