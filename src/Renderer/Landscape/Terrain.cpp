@@ -51,6 +51,7 @@ public:
     LandscapeSampler(Device* device, Texture* texture, int subDiv)
         : m_device(device)
         , m_subDiv(subDiv)
+        , m_source(texture)
     {
         #ifdef MAP_WITHOUT_STAGING
         m_staging = texture;
@@ -74,6 +75,8 @@ public:
         #else
         TextureManager::Free(m_staging);
         #endif
+
+        TextureManager::Free(m_source);
     }
 
     float Sample(float u, float v)
@@ -90,6 +93,7 @@ public:
 private:
     Device* m_device;
     int m_subDiv;
+    Texture* m_source;
     Texture* m_staging;
     BYTE* m_bytes;
     UINT m_rowPitch;
