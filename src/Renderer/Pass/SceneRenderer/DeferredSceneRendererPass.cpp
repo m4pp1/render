@@ -21,6 +21,10 @@ const bool DebugClearGBuffer = true;
 // debug: write positions to their own buffer (purely for testing)
 const bool DebugWritePosBuffer = false;
 
+// use floating point (rather than r8 normals)
+// beware: specular highlights pixelate without this
+const bool UseFloatNormals = true;
+
 DeferredScenePostProcess::DeferredScenePostProcess(const char* sceneName, DeviceRenderTargetFormat format, int downscale, const char* depthName, const bool hasSkyBox)
     : SceneRendererPass(sceneName, format, downscale, depthName, hasSkyBox, SceneFlags_IsDeferredPass)
     , m_tiledLighting(sceneName)
@@ -50,9 +54,8 @@ DeferredScenePostProcess::DeferredScenePostProcess(const char* sceneName, Device
     AddShaderDefineToVector(genericDefines, "DEFERRED_LIGHTING", "1");
     if (DebugWritePosBuffer)
         AddShaderDefineToVector(genericDefines, "DEFERRED_LIGHTING_DEBUG_POS_BUFFER", "1");
-    #ifdef DEFERRED_LIGHTING_FLOAT_NORMALS
-    AddShaderDefineToVector(genericDefines, "DEFERRED_LIGHTING_FLOAT_NORMALS", "1");
-    #endif
+    if (UseFloatNormals)
+        AddShaderDefineToVector(genericDefines, "DEFERRED_LIGHTING_FLOAT_NORMALS", "1");
 
     m_stencilWritePipelineStateVariant.m_setStencilWrite = true;
     m_mainPassPipelineStateVariant.m_additionalDefines[ShaderType_Frag] = genericDefines;
@@ -67,7 +70,7 @@ void DeferredScenePostProcess::SetupGenericOutputPass(SubPassSetup& passSetup) c
 {
     passSetup.AddColourOutput(m_diffuseName.c_str());
     passSetup.AddColourOutput(m_specularName.c_str());
-    passSetup.AddColourOutput(m_normalName.c_str());
+    passSetup.AddColourOutput(m_normalName.c_str(), BlendMode_None, UseFloatNormals ? DeviceRenderTargetFormat_DefaultColourTarget : DeviceRenderTargetFormat_ARGB_U8_Linear);
     if (DebugWritePosBuffer)
         passSetup.AddColourOutput(m_positionName.c_str());
     passSetup.AddDepthOutput(m_depthName);

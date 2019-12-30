@@ -3,14 +3,9 @@
 
 #define USE_SRGB
 
-// TODO: probably DEFERRED_LIGHTING* defines should be moved elsewhere (see below though, DEFERRED_LIGHTING itself is dead)
-//#define DEFERRED_LIGHTING // disabled for vulkan  << this is now defined elsewhere, do not attempt to define here.
-//#define DEFERRED_LIGHTING_DEBUG_POS_BUFFER //     << ditto
-
-#define DEFERRED_LIGHTING_FLOAT_NORMALS // specular highlights pixelate without this
 //#define DEVICE_USE_32BIT_FLOAT_TARGETS // otherwise use 16bit, which looks about as good
 
-// >> these defines are all legacy from Feature/
+// >> these defines are all legacy from Feature/ (these won't work anyway as DEFERRED_LIGHTING isn't a global define any more)
 #ifdef DEFERRED_LIGHTING // these use normals, so we need deferred render
     #define USE_SSAO
     #define TOON
