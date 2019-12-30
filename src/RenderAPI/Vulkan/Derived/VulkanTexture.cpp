@@ -343,7 +343,7 @@ void* VulkanTexture::Map(LogicalDevice* logicalDevice, CommandBuffer* commandBuf
     void* returnBuffer = nullptr;
 
     assertm(m_mapType == MapType_None, "texture already mapped");
-    assertm(gVulkan.m_copyCommandBuffer, "map outside render not currently supported");
+    //assertm(gVulkan.m_copyCommandBuffer, "map outside render not currently supported");
 
     size_t bufferIndex = (m_stagingBuffers.size() == 1) ? 0 : gVulkan.m_acquiredImageIndex;
     Buffer& buffer = m_stagingBuffers[bufferIndex];
@@ -400,6 +400,9 @@ void* VulkanTexture::Map(LogicalDevice* logicalDevice, CommandBuffer* commandBuf
                     VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,
                     VK_IMAGE_ASPECT_COLOR_BIT);
             }
+            #else
+            // staging buffers should always be mappable, so above logic isn't necessary
+            returnBuffer = buffer.Map(logicalDevice, 0, buffer.GetSize());
             #endif
         }
         break;
@@ -490,28 +493,88 @@ void VulkanTexture::Unmap(LogicalDevice* logicalDevice, CommandBuffer* commandBu
 }
 
 // [static]
-void VulkanTexture::Copy(VulkanTexture* deviceSrcTexture, VulkanTexture* deviceDstTexture)
+void VulkanTexture::Copy(VulkanTexture* deviceSrcTexture, VulkanTexture* deviceDstTexture, const bool immediate)
+{
+    CommandBufferBlock* cmdBlock = nullptr;
+    VkCommandBuffer vkCmdBuffer;
+    if (immediate)
+    {
+        cmdBlock = new CommandBufferBlock(gVulkan.m_tempCommandBuffer, gVulkan.m_logicalDevice.GetQueue());
+        vkCmdBuffer = cmdBlock->Get();
+    }
+    else if (gVulkan.m_copyCommandBuffer)
+    {
+        // in a render pass, use the copy queue
+        vkCmdBuffer = gVulkan.m_copyCommandBuffer->Get(); 
+    }
+    else
+    {
+        // not sure this actually makes sense any more, copied from old CopyCurrentSwapIndexToStaging() code
+        assert(false);
+        vkCmdBuffer = gVulkan.m_currCommandBuffer->Get();
+    }
+
+    CopyInternal(deviceSrcTexture, deviceDstTexture, vkCmdBuffer);
+
+    if (immediate)
+        delete cmdBlock;
+}
+
+// [static]
+void VulkanTexture::CopyInternal(VulkanTexture* deviceSrcTexture, VulkanTexture* deviceDstTexture, VkCommandBuffer vkCmdBuffer)
 {
 #if 1
-    assertm(gVulkan.m_copyCommandBuffer, "copy outside render not currently supported");
-    VkCommandBuffer vkCmdBuffer = gVulkan.m_copyCommandBuffer->Get();
+#ifdef USE_BUFFER_PER_SWAP_INDEX
+    const size_t swapIndex = gVulkan.m_acquiredImageIndex;
+#else
+    const size_t swapIndex = 0;
+#endif
 
+    // copy standard texture so we can cpu read it
     if (deviceSrcTexture->GetType() == Texture::Type::Texture2D && deviceDstTexture->GetType() == Texture::Type::StagingRead)
     {
         assert(deviceSrcTexture->GetNumImages() == deviceDstTexture->GetNumStagingBuffers());
 
-        assertm(false, "TODO");
+        const Image& srcImage = deviceSrcTexture->GetImage(swapIndex);
+        Buffer& dstBuffer = deviceDstTexture->GetStagingBuffer(swapIndex);
+
+        VkImageLayout oldImageLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
+
+        // transition srcImage to TRANSFER_SRC_OPTIMAL (for reading)
+        srcImage.TransitionImageLayout(vkCmdBuffer,
+            srcImage.m_layers,
+            srcImage.m_mipLevels,
+            srcImage.m_format,
+            oldImageLayout, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL,
+            VK_IMAGE_ASPECT_COLOR_BIT);
+
+        // copy image to staging buffer
+        VkBufferImageCopy bufferImageCopy;
+        srcImage.PopulateBufferImageCopy(bufferImageCopy);
+
+        vkCmdCopyImageToBuffer(
+            vkCmdBuffer,
+            srcImage.m_vkImage, // TODO: add Get() accessor for consistency between Image and Buffer?
+            VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL,
+            dstBuffer.Get(),
+            1,
+            &bufferImageCopy);
+
+        // transition back
+        srcImage.TransitionImageLayout(
+            vkCmdBuffer,
+            srcImage.m_layers, srcImage.m_mipLevels, srcImage.m_format,
+            VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL,
+            oldImageLayout,
+            VK_IMAGE_ASPECT_COLOR_BIT);
     }
-    else if (deviceSrcTexture->GetType() == Texture::Type::StagingWrite && deviceDstTexture->GetType() == Texture::Type::RenderTarget) // could work for Texture2D very easily, layout differs
+    // StagingWrite to RenderTarget (ie. copy cpu written data to a render target)
+    // could also work for Texture2D very easily, just layout differs
+    else if (deviceSrcTexture->GetType() == Texture::Type::StagingWrite && deviceDstTexture->GetType() == Texture::Type::RenderTarget) 
     {
         assert(deviceSrcTexture->GetNumStagingBuffers() == deviceDstTexture->GetNumImages());
 
         // copy buffer to image
-#ifdef USE_BUFFER_PER_SWAP_INDEX
-        const size_t swapIndex = gVulkan.m_acquiredImageIndex;
-#else
-        const size_t swapIndex = 0;
-#endif
         Buffer& srcBuffer = deviceSrcTexture->GetStagingBuffer(swapIndex);
         Image& dstImage = const_cast<Image&>(deviceDstTexture->GetImage(swapIndex)); // naughty const_cast
 
@@ -563,6 +626,7 @@ void VulkanTexture::Copy(VulkanTexture* deviceSrcTexture, VulkanTexture* deviceD
 #endif
 }
 
+#if 0
 void VulkanTexture::CopyCurrentSwapIndexToStaging(VulkanTexture* deviceSrcTexture, VulkanTexture* deviceDstTexture, bool immediate)
 {
     assert(deviceDstTexture->m_images.size() == 1);
@@ -570,7 +634,22 @@ void VulkanTexture::CopyCurrentSwapIndexToStaging(VulkanTexture* deviceSrcTextur
     Image& srcImage = deviceSrcTexture->m_images[gVulkan.m_acquiredImageIndex];
     Image& dstImage = deviceDstTexture->m_images[0];
 
-    CopyImage(srcImage, dstImage, immediate);
+    CommandBufferBlock* cmdBlock = nullptr;
+    VkCommandBuffer vkCmdBuffer;
+    if (immediate)
+    {
+        cmdBlock = new CommandBufferBlock(gVulkan.m_tempCommandBuffer, gVulkan.m_logicalDevice.GetQueue());
+        vkCmdBuffer = cmdBlock->Get();
+    }
+    else
+        vkCmdBuffer = gVulkan.m_currCommandBuffer->Get();
+
+    Copy()
+
+    if (immediate)
+        delete cmdBlock;
+
+    //CopyImage(srcImage, dstImage, immediate);
 }
 
 void VulkanTexture::CopyImage(Image& srcImage, Image& dstImage/*TODO: should be api*/, const bool immediate)
@@ -639,6 +718,7 @@ void VulkanTexture::CopyImage(Image& srcImage, Image& dstImage/*TODO: should be 
         delete cmdBlock;
 #endif
 }
+#endif
 
 void VulkanTexture::InternalClear(LogicalDevice* logicalDevice, bool free)
 {

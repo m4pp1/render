@@ -789,7 +789,7 @@ Texture* Device::CreateTexture(const TextureSetup& setup)
     if (imageResult.IsSNORM())
         textureFlags |= Texture::Flag_SNORM; 
 
-    DX11Texture* deviceTexture = DX11Texture::Create(m_device, setup.m_name, dxTexture, dxView, desc.Width, desc.Height, 1, desc.MipLevels, Texture::CubeMap, textureFlags);
+    DX11Texture* deviceTexture = DX11Texture::Create(m_device, setup.m_name, dxTexture, dxView, desc.Width, desc.Height, 1, desc.MipLevels, setup.m_isCubeMap ? Texture::CubeMap : Texture::Texture2D, textureFlags);
     return deviceTexture;
 }
 
@@ -1345,6 +1345,7 @@ Texture* Device::CreateStagingTextureToRead(Texture* srcTexture)
     desc.CPUAccessFlags = D3D11_CPU_ACCESS_READ;
     desc.Usage = D3D11_USAGE_STAGING;
     desc.BindFlags = 0;
+    desc.MiscFlags &= ~D3D11_RESOURCE_MISC_GENERATE_MIPS;
 
     ID3D11Texture2D* dxDstTexture2D = NULL;
     hres = m_device->CreateTexture2D(&desc, NULL, &dxDstTexture2D);
@@ -2025,15 +2026,17 @@ void Device::DrawUnitSphere(const DirectX::XMMATRIX matrix)
     m_noGBufferUnitSphere->Render(this, matrix);
 }
 
-void Device::CopyTexture(Texture* src, Texture* dst)
+// note: immediate flag is ignored
+void Device::CopyTexture(Texture* src, Texture* dst, const bool immediate)
 {
     DX11Texture* dxDst = (DX11Texture*)dst;
     DX11Texture* dxSrc = (DX11Texture*)src;
 
     // likely many more combinations are possible, keeping assert safe for now
+    // eg. i think RenderTarget -> StagingRead has worked before
     assert(
         (src->GetType() == Texture::StagingWrite && dst->GetType() == Texture::RenderTarget) ||
-        (src->GetType() == Texture::RenderTarget && dst->GetType() == Texture::StagingRead));
+        (src->GetType() == Texture::Texture2D    && dst->GetType() == Texture::StagingRead));
 
     m_immediateContext->CopyResource(dxDst->m_resource, dxSrc->m_resource);
 }

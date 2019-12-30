@@ -40,7 +40,7 @@
 int Terrain::m_subDiv = 1024;
 const int BytesPerPixel = 1;
 #else
-int Terrain::m_subDiv = 2048; // original image size
+int Terrain::m_subDiv = 1024; // original image size was 2048, we're using "-reduced" version now which is 1024
 const int BytesPerPixel = 4;
 #endif
 
@@ -56,7 +56,8 @@ public:
         m_staging = texture;
         #else
         m_staging = device->CreateStagingTextureToRead(texture);
-        m_device->CopyCurrentSwapIndexToStaging(texture, m_staging, true); // avoid CopyTexture as source has numSwapIndex Images
+        //m_device->CopyCurrentSwapIndexToStaging(texture, m_staging, true); // avoid CopyTexture as source has numSwapIndex Images
+        m_device->CopyTexture(texture, m_staging, true);
         #endif
 
         UINT depthPitch;
@@ -71,7 +72,7 @@ public:
         m_device->Unmap(m_staging, 0);
         #ifdef MAP_WITHOUT_STAGING
         #else
-        delete m_staging;
+        TextureManager::Free(m_staging);
         #endif
     }
 
@@ -281,7 +282,10 @@ Terrain::Terrain(Device* device, const char* heightMap)
 
     // vertex buffer
 #ifdef CPU_TERRAIN
-    Texture* heightTexture = m_material->GetTexture(ShaderType_Vert, VertMaterialSlot_Height);
+    TextureSetup texSetup;
+    texSetup.Init(heightMap);
+
+    Texture* heightTexture = TextureManager::Load(texSetup);//m_material->GetTexture(ShaderType_Vert, VertMaterialSlot_Height);
     LandscapeSampler sampler(device, heightTexture, m_subDiv);
 
     DirectX::XMFLOAT2 offsets[4] =

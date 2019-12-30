@@ -186,8 +186,8 @@ public:
     void* MapMaterialStorageBuffer(Material* material, ShaderType shaderType, const size_t id);
     void UnmapMaterialStorageBuffer(Material* material, ShaderType shaderType, const size_t id);
 
-    Texture* CreateStagingTextureToRead(Texture* srcTexture); // to read from an existing texture, use this, then CopyTexture from original to this, then MapUniformBuffer() for read
-    Texture* CreateStagingTextureToWrite(Texture* dstTexture); // to write to an existing texture, use this, MapUniformBuffer() for write, then CopyTexture from this to original
+    Texture* CreateStagingTextureToRead(Texture* srcTexture); // to read from an existing texture, use this, then CopyTexture from original to this, then Map() for read
+    Texture* CreateStagingTextureToWrite(Texture* dstTexture); // to write to an existing texture, use this, Map() for write, then CopyTexture from this to original
     void* Map(Texture* texture, UINT lod, bool read, bool write, UINT* rowPitch = NULL, UINT* depthPitch = NULL);
     void Unmap(Texture* texture, UINT lod);
 
@@ -294,8 +294,12 @@ public:
     void SetSingleLightPushConstants(const Light& srcLight, const DirectX::XMMATRIX& sphereMatrix);
 #endif
 
+#if 0
     void CopyTexture(Texture* src, Texture* dst);
     void CopyCurrentSwapIndexToStaging(Texture* src, Texture* dst, bool immediate); // TODO: this isn't good, particularly in its current use case
+#else
+    void CopyTexture(Texture* src, Texture* dst, const bool immediate);
+#endif
 
     // only really necessary for DEFERRED_LIGHTING. 
     // indicates the main gbuffer pass is completed, it should apply lighting

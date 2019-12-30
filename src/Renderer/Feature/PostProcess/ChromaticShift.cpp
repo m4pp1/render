@@ -75,7 +75,7 @@ void ChromaticShift::Render(Device* device, Texture* in, Texture* out)
     }
     else
     {
-        device->CopyTexture(in, out);
+        device->CopyTexture(in, out, false);
     }
 }
 

@@ -154,6 +154,7 @@ Texture* Device::CreateDepthBuffer(const ResourceName& debugName, const unsigned
     return deviceTexture;
 }
 
+#if 0
 void Device::CopyTexture(Texture* srcTexture, Texture* dstTexture)
 {
     VulkanTexture* deviceSrcTexture = (VulkanTexture*)srcTexture;
@@ -169,6 +170,15 @@ void Device::CopyCurrentSwapIndexToStaging(Texture* srcTexture, Texture* dstText
 
     VulkanTexture::CopyCurrentSwapIndexToStaging(deviceSrcTexture, deviceDstTexture, immediate);
 }
+#else
+void Device::CopyTexture(Texture* srcTexture, Texture* dstTexture, const bool immediate)
+{
+    VulkanTexture* deviceSrcTexture = (VulkanTexture*)srcTexture;
+    VulkanTexture* deviceDstTexture = (VulkanTexture*)dstTexture;
+
+    VulkanTexture::Copy(deviceSrcTexture, deviceDstTexture, immediate);
+}
+#endif
 
 TextureSampler* Device::CreateTextureSampler(const TextureSamplerSetup& samplerSetup, const size_t mipLevels)
 {
@@ -189,9 +199,14 @@ void Device::Unmap(Texture* texture, UINT lod)
 {
     VulkanTexture* deviceTexture = (VulkanTexture*)texture;
 
+#if 0
     // note: writes will happen to the copy command buffer
     assert(gVulkan.m_copyCommandBuffer);
     return deviceTexture->Unmap(&gVulkan.m_logicalDevice, /*gVulkan.m_tempCommandBuffer*/gVulkan.m_copyCommandBuffer, gVulkan.GetQueue());
+#else
+    // above remark doesn't seem to make sense, plus we explicitly passed the tempCommandBuffer in Map()
+    return deviceTexture->Unmap(&gVulkan.m_logicalDevice, gVulkan.m_tempCommandBuffer, gVulkan.GetQueue());
+#endif
 }
 
 void Device::TransitionTextureLayout(Texture* texture, TextureLayout oldLayout, TextureLayout newLayout)

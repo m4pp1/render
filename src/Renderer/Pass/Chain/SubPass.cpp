@@ -404,7 +404,8 @@ void SubPass::Render(Device* device)
             {
                 device->CopyTexture(
                     ref.m_attachment->m_stagingTexture,
-                    ref.m_attachment->m_outputTexture);
+                    ref.m_attachment->m_outputTexture,
+                    false);
             }
         }
     }

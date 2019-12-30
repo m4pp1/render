@@ -29,9 +29,11 @@ public:
     void* Map(LogicalDevice* logicalDevice, CommandBuffer* commandBuffer, Queue* queue, const MapType mapType, UINT* rowPitch, UINT* depthPitch);
     void Unmap(LogicalDevice* logicalDevice, CommandBuffer* commandBuffer, Queue* queue);
 
-    static void Copy(VulkanTexture* deviceSrcTexture, VulkanTexture* deviceDstTexture);
+    static void Copy(VulkanTexture* deviceSrcTexture, VulkanTexture* deviceDstTexture, const bool immediate);
+#if 0
     static void CopyCurrentSwapIndexToStaging(VulkanTexture* deviceSrcTexture, VulkanTexture* deviceDstTexture, bool immediate);
     static void CopyImage(Image& srcImage, Image& dstImage, const bool immediate); // TODO: we seriously need some 'private' in here
+#endif
 
     void UpdateName();
 
@@ -84,6 +86,8 @@ public:
 
 private:
     ~VulkanTexture();
+
+    static void CopyInternal(VulkanTexture* deviceSrcTexture, VulkanTexture* deviceDstTexture, VkCommandBuffer vkCmdBuffer);
 
     const static size_t MaxImages = 4;
     std::vector<Image> m_images;

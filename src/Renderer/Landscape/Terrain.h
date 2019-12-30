@@ -4,15 +4,11 @@
 #include "Tweak/TweakClass.h"
 #include "RenderAPI/Base/State/PipelineState.h"
 
-#define TERRAIN_DYNAMIC_BLENDS
-#if 1//def VULKAN
-//#define CPU_TERRAIN
-//#define CPU_BLEND // nb. is a per-vertex blend
-#else
-#define CPU_TERRAIN
-#define CPU_BLEND // nb. is a per-vertex blend
+#define TERRAIN_DYNAMIC_BLENDS // blend values can be tweaked (debug)
+
+//#define CPU_TERRAIN // generate normal on cpu
+//#define CPU_BLEND   // generate blend values on cpu, note: is a per-vertex blend
 //#define NON_DEPENDANT_READS // slows down
-#endif
 
 class Device;
 //class Texture;

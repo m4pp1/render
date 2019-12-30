@@ -312,7 +312,7 @@ void ToneMap::Render(Device* device, Texture* in, Texture* out)
     // copy to a readable target
     {
         int writeFrame = m_stagingFrame % NumStagingTextures;
-        device->CopyTexture(m_adaptedLumTarget, m_readableAdaptedLumTarget[writeFrame]);
+        device->CopyTexture(m_adaptedLumTarget, m_readableAdaptedLumTarget[writeFrame], false);
         m_stagingFrame++;
     }
 }
