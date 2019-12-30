@@ -223,8 +223,8 @@ DeferredLighting::~DeferredLighting()
     TextureManager::Free(m_targetSpecular);
     TextureManager::Free(m_targetNormal);
     #ifdef DEFERRED_LIGHTING_DEBUG_POS_BUFFER
-    delete m_targetPosition1;
-    delete m_targetPosition2;
+    TextureManager::Free(m_targetPosition1);
+    TextureManager::Free(m_targetPosition2);
     #endif
 }
 

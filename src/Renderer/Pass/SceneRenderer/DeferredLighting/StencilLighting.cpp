@@ -10,6 +10,7 @@
 #include "RenderAPI/Base/Buffer/VertexBuffer.h"
 #include "RenderAPI/Base/State/PipelineState.h"
 #include "RenderAPI/Base/Shader/ShaderCode.h"
+#include "RenderAPI/DeviceOptions.h"
 #include "RenderAPI/Device.h"
 #include "Renderer/Mesh/UnitSphere.h"
 
@@ -69,9 +70,11 @@ void StencilLighting::AddMainPassSetups(const char* sceneName, const DeferredPas
         passSetup.SetDepthWrite(false);
         passSetup.SetStencilTest(Pass::StencilTest_IfSet);
 
+        #ifdef DEFERRED_LIGHTING_DEBUG_POS_BUFFER
         char posOutName[256];
         sprintf_s(posOutName, "%s-posout", sceneName); // DEFERRED_LIGHTING_DEBUG_POS_BUFFER (nb. which is set globally currently)
         passSetup.AddColourOutput(posOutName);
+        #endif
 
         passSetup.SetVertShader("DeferredLightingVertex.hlsl");
         passSetup.SetFragShader(Pass::ShaderData("DeferredLightingPixel.hlsl", nullptr, "LIGHTING,DIFFUSE_LIGHTING,SPECULAR_LIGHTING,AMBIENT_LIGHTING")); // cbLighting is set by default?

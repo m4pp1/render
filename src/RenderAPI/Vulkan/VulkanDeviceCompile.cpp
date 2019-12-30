@@ -12,6 +12,7 @@ ShaderCode* Device::Compile(const ShaderCodeSetup& setup, LightingConfig* overri
 
     if (setup.HasDefine("LIGHTING"))
     {
+#if 0 // these are now defined in DeferredSceneRenderPass
         // apply engine-wide defines
         #if defined(DEFERRED_LIGHTING)
         if (setup.HasDefine("PREVENT_DEFERRED_LIGHTING"))
@@ -20,9 +21,11 @@ ShaderCode* Device::Compile(const ShaderCodeSetup& setup, LightingConfig* overri
             AddShaderDefineToVector(engineDefines, "DEFERRED_LIGHTING", "1");
         #endif
 
-        #if defined(DEFERRED_LIGHTING_DEBUG_POS_BUFFER)
-        AddShaderDefineToVector(engineDefines, "DEFERRED_LIGHTING_DEBUG_POS_BUFFER", "1");
-        #endif
+        // these are now defined in DeferredSceneRenderPass
+        //#if defined(DEFERRED_LIGHTING_DEBUG_POS_BUFFER)
+        //AddShaderDefineToVector(engineDefines, "DEFERRED_LIGHTING_DEBUG_POS_BUFFER", "1");
+        //#endif
+#endif
 
         #ifdef DEFERRED_LIGHTING_FLOAT_NORMALS
         AddShaderDefineToVector(engineDefines, "DEFERRED_LIGHTING_FLOAT_NORMALS", "1");

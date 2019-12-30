@@ -6,6 +6,7 @@
 #include "TiledLighting.h"
 #include "RenderAPI/Core/Light/SphereClipping.h"
 #include "RenderAPI/Base/Texture/Texture.h"
+#include "RenderAPI/DeviceOptions.h"
 #include "RenderAPI/Device.h"
 
 TiledLighting::TiledLighting(const char* sceneName)
@@ -66,9 +67,11 @@ void TiledLighting::AddMainPassSetups(const char* sceneName, const DeferredPassS
         passSetup.SetDepthWrite(false);
         passSetup.SetStencilTest(Pass::StencilTest_IfSet);
 
+        #ifdef DEFERRED_LIGHTING_DEBUG_POS_BUFFER
         char posOutName[256];
         sprintf_s(posOutName, "%s-posout", sceneName); // DEFERRED_LIGHTING_DEBUG_POS_BUFFER (nb. which is set globally currently)
         passSetup.AddColourOutput(posOutName);
+        #endif
 
         passSetup.SetVertShader("DeferredLightingVertex.hlsl");
         Pass::ShaderData shaderData("DeferredLightingPixel.hlsl", &m_lightDataUB, "LIGHTING,DIFFUSE_LIGHTING,SPECULAR_LIGHTING,AMBIENT_LIGHTING,TILED_LIGHTING");

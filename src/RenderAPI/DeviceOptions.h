@@ -3,22 +3,23 @@
 
 #define USE_SRGB
 
-//#define DEFERRED_LIGHTING // disabled for vulkan
-//#define DEFERRED_LIGHTING_DEBUG_POS_BUFFER
+// TODO: probably DEFERRED_LIGHTING* defines should be moved elsewhere (see below though, DEFERRED_LIGHTING itself is dead)
+//#define DEFERRED_LIGHTING // disabled for vulkan  << this is now defined elsewhere, do not attempt to define here.
+//#define DEFERRED_LIGHTING_DEBUG_POS_BUFFER //       << consequently, wherever we check this we must also check DEFERRED_LIGHTING (somehow)
 
 #define DEFERRED_LIGHTING_FLOAT_NORMALS // specular highlights pixelate without this
 //#define DEVICE_USE_32BIT_FLOAT_TARGETS // otherwise use 16bit, which looks about as good
 
+// >> these defines are all legacy from Feature/
 #ifdef DEFERRED_LIGHTING // these use normals, so we need deferred render
     #define USE_SSAO
     #define TOON
     #define ANTI_ALIAS
     #define GOD_RAYS
 #endif
-
 #define BLOOM
-
 #define CHROMATIC_SHIFT
+// <<
 
 // i'd had my doubts about this for a while, but if we're sampling textures as srgb, that will pow(2.2)
 // so we need a pow(1/2.2) prior to present.

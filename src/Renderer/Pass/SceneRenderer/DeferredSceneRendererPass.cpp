@@ -34,15 +34,19 @@ DeferredScenePostProcess::DeferredScenePostProcess(const char* sceneName, Device
     sprintf_s(bufferName, "%s-normal", sceneName);
     m_normalName = bufferName;
 
+    #ifdef DEFERRED_LIGHTING_DEBUG_POS_BUFFER
     sprintf_s(bufferName, "%s-pos", sceneName);
     m_positionName = bufferName;
+    #endif
 
     sprintf_s(bufferName, "%s-lit", sceneName);
     m_outputName = bufferName;
 
     ShaderDefineVector genericDefines;
     AddShaderDefineToVector(genericDefines, "DEFERRED_LIGHTING", "1");
+    #ifdef DEFERRED_LIGHTING_DEBUG_POS_BUFFER
     AddShaderDefineToVector(genericDefines, "DEFERRED_LIGHTING_DEBUG_POS_BUFFER", "1"); // ideally would have only defined this if LIGHTING also defined, but too fidly, so code will need to ifdef both
+    #endif
     #ifdef DEFERRED_LIGHTING_FLOAT_NORMALS
     AddShaderDefineToVector(genericDefines, "DEFERRED_LIGHTING_FLOAT_NORMALS", "1");
     #endif
@@ -61,7 +65,9 @@ void DeferredScenePostProcess::SetupGenericOutputPass(SubPassSetup& passSetup) c
     passSetup.AddColourOutput(m_diffuseName.c_str());
     passSetup.AddColourOutput(m_specularName.c_str());
     passSetup.AddColourOutput(m_normalName.c_str());
+    #ifdef DEFERRED_LIGHTING_DEBUG_POS_BUFFER
     passSetup.AddColourOutput(m_positionName.c_str());
+    #endif
     passSetup.AddDepthOutput(m_depthName);
     passSetup.ReduceSize(m_downscale);
 }
