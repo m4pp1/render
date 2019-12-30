@@ -6,7 +6,6 @@
 #include "TiledLighting.h"
 #include "RenderAPI/Core/Light/SphereClipping.h"
 #include "RenderAPI/Base/Texture/Texture.h"
-#include "RenderAPI/DeviceOptions.h"
 #include "RenderAPI/Device.h"
 
 TiledLighting::TiledLighting(const char* sceneName)

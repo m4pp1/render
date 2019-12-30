@@ -7,7 +7,6 @@
 #include "stdafx.h"
 #include "Renderer/Pass/SceneRenderer/DeferredSceneRendererPass.h"
 #include "Renderer/Pass/SceneRenderer/DeferredLighting/CommonLighting.h"
-#include "RenderAPI/DeviceOptions.h"
 #include "RenderAPI/Device.h"
 #include "Renderer/View/ViewLighting.h"
 #include "Renderer/Scene/SceneFlags.h"
