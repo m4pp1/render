@@ -357,6 +357,16 @@ x VULKAN_CPU_WRITE_TEST isn't a good name any more
 - have material build it's own DSL and DP (does this let us move move out?)
 - have a better mapping mechanism, things like dynamic arrays
 
+ssao
+- TextureManager::Load() is clunky
+- force clamp addressing instead of wrap
+- "mainScene-normal" is clunky
+- doesn't support forward, so can't work for reflected scene geometry (tbh we'd have to dupe the pass too)
+- dirty flag usage
+- should have a couple of passes (close, current)
+- shader: more deferred reuse
+- fix position reconstruction
+
 bugs
 - ladybug doesn't delete all its textures: 
   m_name  "SwissCastle.jpg" std::basic_string<char,std::char_traits<char>,std::allocator<char> >

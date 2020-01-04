@@ -732,6 +732,9 @@
     <ClCompile Include="src\RenderAPI\Vulkan\Abstractions\Alloc.cpp">
       <Filter>src\RenderAPI\Vulkan\Abstractions</Filter>
     </ClCompile>
+    <ClCompile Include="src\Renderer\Pass\Effects\SSAOPass.cpp">
+      <Filter>src\Renderer\Pass\Effects</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="src\contrib\assimp\include\ai_assert.h">
@@ -1492,6 +1495,9 @@
     </ClInclude>
     <ClInclude Include="src\RenderAPI\Vulkan\Abstractions\Alloc.h">
       <Filter>src\RenderAPI\Vulkan\Abstractions</Filter>
+    </ClInclude>
+    <ClInclude Include="src\Renderer\Pass\Effects\SSAOPass.h">
+      <Filter>src\Renderer\Pass\Effects</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>

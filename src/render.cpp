@@ -40,6 +40,7 @@
 #include "Renderer/Pass/Effects/BloomPass.h"
 #include "Renderer/Pass/Effects/ToneMapPass.h"
 #include "Renderer/Pass/Effects/GodRaysPass.h"
+#include "Renderer/Pass/Effects/SSAOPass.h"
 
 #include <math.h>
 
@@ -393,6 +394,9 @@ redo:
         device.RegisterInitable(debugPostProcess);
 
         mainScenePassChain.Setup_AddPass(new ToneMapPass);
+#ifdef USE_DEFERRED_RENDERER // needs normals, so only works with deferred renderer
+        mainScenePassChain.Setup_AddPass(new SSAOPass(&device));
+#endif
         mainScenePassChain.Setup_AddPass(new BloomPass);
 #ifdef TERRAIN_TEST
         GodRaysPass* godRaysPass = new GodRaysPass;
