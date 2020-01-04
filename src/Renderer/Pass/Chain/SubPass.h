@@ -66,6 +66,7 @@ struct AttachmentRef
     const char*                 m_samplerName;  // names are hardcoded, so c string should suffice
     Attachment*                 m_attachment;
     int                         m_flags;
+    TextureSamplerSetup         m_samplerSetup;
     BlendMode                   m_blendMode;
     TextureLayout               m_needLayout;
     TextureLayout               m_nextLayout;
@@ -76,6 +77,7 @@ struct FileInput
     const char*                 m_samplerName;  // names are hardcoded, so c string should suffice
     std::vector<std::string>    m_filenames;
     bool                        m_forceLinear;
+    TextureSamplerSetup         m_samplerSetup;
 };
 
 struct SubPass

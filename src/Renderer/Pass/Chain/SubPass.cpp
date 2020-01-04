@@ -169,16 +169,15 @@ void SubPass::Attach(Device* device)
         sprintf_s(materialName, "pass-%s", m_name.c_str()); // TODO: is this genuinely unique?
         matSetup.m_name = materialName;
 
-        //if (!strcmp(materialName, "pass-refract-water"))
-        //    printf("test\n");
+        if (!strcmp(materialName, "pass-shading"))
+            printf("test\n");
 
         size_t textureIndex[num_ShaderType] = { 0 };
         for (AttachmentRef& input : m_passInputs)
         {
             MaterialTextureSetup texSetup(input.m_samplerName);//MaterialTextureSetup texSetup((int)textureIndex[ShaderType_Frag]++, MaterialTextureSetup::SekritCode);
             texSetup.m_existingTexture = input.m_attachment->m_outputTexture;
-            texSetup.m_sampler.m_uAddressing = TextureSamplerSetup::Addressing_Clamp;
-            texSetup.m_sampler.m_vAddressing = TextureSamplerSetup::Addressing_Clamp;
+            texSetup.m_sampler = input.m_samplerSetup;
 
             if (input.m_needLayout == TextureLayout_ReadWrite)
                 texSetup.m_dsReadOnly = true;
@@ -196,6 +195,7 @@ void SubPass::Attach(Device* device)
                 else
                     texSetup.InitArray("array", input.m_filenames);
                 texSetup.m_forceLinear = input.m_forceLinear;
+                texSetup.m_sampler = input.m_samplerSetup;
                 matSetup.SetTexture((ShaderType)shaderType, texSetup);
             }
 

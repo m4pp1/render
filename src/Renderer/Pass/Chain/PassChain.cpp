@@ -87,6 +87,9 @@ SubPass* PassChain::Attach_AddPassSetup(const Pass::SubPassSetup& passSetup, Sub
 {
     SubPass* subPass = new SubPass(passSetup);
 
+    if (passSetup.m_name == "shading")
+        subPass = subPass;
+
     if (isNewEffect)
         subPass->m_flags |= SubPass::Flag_IsNewEffect;
 
@@ -168,10 +171,11 @@ SubPass* PassChain::Attach_AddPassSetup(const Pass::SubPassSetup& passSetup, Sub
                     assert(shaderType == ShaderType_Frag);
 
                     Attachment* attachment = Attach_FindAttachmentByName(inputName, sourceSubPass);
-                    assert(attachment);
+                    assertm(attachment, "%s: could not find attachment", inputName);
 
                     AttachmentRef attachmentRef(attachment);
                     attachmentRef.m_samplerName = inputRef.m_samplerName;
+                    attachmentRef.m_samplerSetup = inputRef.m_samplerSetup;
                     attachmentRef.m_needLayout = TextureLayout_Read;
 
                     if (depthStencil && attachment->m_name == depthStencil->m_attachment->m_name)
@@ -191,6 +195,7 @@ SubPass* PassChain::Attach_AddPassSetup(const Pass::SubPassSetup& passSetup, Sub
                     fileInput.m_samplerName = inputRef.m_samplerName;
                     fileInput.m_filenames = inputRef.m_names;
                     fileInput.m_forceLinear = inputRef.m_forceLinear;
+                    fileInput.m_samplerSetup = inputRef.m_samplerSetup;
 
                     subPass->m_fileInputs[shaderType].push_back(fileInput);
                 }

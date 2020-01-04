@@ -367,6 +367,12 @@ ssao
 - shader: more deferred reuse
 - fix position reconstruction
 
+toon shading
+- see notes in .cpp
+- reuse PS_INPUT in ToonShading*.hlsl, per comment
+- it would be nice if we could stop toon map texture getting mips generated
+- consider moving 'pixel size' to a global cbuffer per remark in ToonShaderPass.h
+
 bugs
 - ladybug doesn't delete all its textures: 
   m_name  "SwissCastle.jpg" std::basic_string<char,std::char_traits<char>,std::allocator<char> >

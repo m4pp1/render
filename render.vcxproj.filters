@@ -735,6 +735,9 @@
     <ClCompile Include="src\Renderer\Pass\Effects\SSAOPass.cpp">
       <Filter>src\Renderer\Pass\Effects</Filter>
     </ClCompile>
+    <ClCompile Include="src\Renderer\Pass\Effects\ToonShaderPass.cpp">
+      <Filter>src\Renderer\Pass\Effects</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="src\contrib\assimp\include\ai_assert.h">
@@ -1497,6 +1500,9 @@
       <Filter>src\RenderAPI\Vulkan\Abstractions</Filter>
     </ClInclude>
     <ClInclude Include="src\Renderer\Pass\Effects\SSAOPass.h">
+      <Filter>src\Renderer\Pass\Effects</Filter>
+    </ClInclude>
+    <ClInclude Include="src\Renderer\Pass\Effects\ToonShaderPass.h">
       <Filter>src\Renderer\Pass\Effects</Filter>
     </ClInclude>
   </ItemGroup>

@@ -41,6 +41,7 @@
 #include "Renderer/Pass/Effects/ToneMapPass.h"
 #include "Renderer/Pass/Effects/GodRaysPass.h"
 #include "Renderer/Pass/Effects/SSAOPass.h"
+#include "Renderer/Pass/Effects/ToonShaderPass.h"
 
 #include <math.h>
 
@@ -57,7 +58,7 @@ float ambient = 0.2f;
 #define ENABLE_SCENE_OBJECT_CULLING
 //#define GLOBAL_POS_LIGHT
 //#define SKINANDBONES_REF_TEST
-#define TERRAIN_TEST
+//#define TERRAIN_TEST
 //#define TERRAIN_TEST_GOD_RAYS
 #define TERRAIN_TEST_WATER_EDGE
 
@@ -101,9 +102,9 @@ const char* g_forceModel =
     //"models\\monkey\\monkey.obj"
     //"models\\duck.dae"
     //"models\\acc\\PC_ShaoJun.psk"
-    //"models\\acc\\PC_Orelov.psk"
+    "models\\acc\\PC_Orelov.psk"
     //"models\\karen\\Karen_Suit.dae"
-    "models\\witcher3\\triss1_w2mesh\\body_01_wa__triss.w2mesh"
+    //"models\\witcher3\\triss1_w2mesh\\body_01_wa__triss.w2mesh"
     //"models\\witcher3\\triss1_w2mesh\\he_01_wa__triss.w2mesh"
     ;
 const int IDM_FirstModel = 5000; // seems out of the way of anything we create in resource editor
@@ -394,8 +395,9 @@ redo:
         device.RegisterInitable(debugPostProcess);
 
         mainScenePassChain.Setup_AddPass(new ToneMapPass);
-#ifdef USE_DEFERRED_RENDERER // needs normals, so only works with deferred renderer
-        mainScenePassChain.Setup_AddPass(new SSAOPass(&device));
+#ifdef USE_DEFERRED_RENDERER                                            // deferred renderer requirements:
+        mainScenePassChain.Setup_AddPass(new ToonShaderPass(&device));  // needs diffuse and lighting output textures
+        mainScenePassChain.Setup_AddPass(new SSAOPass(&device));        // needs normals
 #endif
         mainScenePassChain.Setup_AddPass(new BloomPass);
 #ifdef TERRAIN_TEST

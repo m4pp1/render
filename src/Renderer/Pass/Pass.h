@@ -166,12 +166,12 @@ public:
         {
         }
 
-        void AddVertFileInput(const char* samplerName, const char* name, const bool forceLinear = false) { m_inputs[ShaderType_Vert].push_back(InputRef(InputRef::File, samplerName, &name, 1, forceLinear)); }
-        void AddFragFileInput(const char* samplerName, const char* name, const bool forceLinear = false) { m_inputs[ShaderType_Frag].push_back(InputRef(InputRef::File, samplerName, &name, 1, forceLinear)); }
-        void AddVertFileArrayInput(const char* samplerName, const char** names, const size_t numNames, const bool forceLinear = false) { m_inputs[ShaderType_Vert].push_back(InputRef(InputRef::File, samplerName, names, numNames, forceLinear)); }
-        void AddFragFileArrayInput(const char* samplerName, const char** names, const size_t numNames, const bool forceLinear = false) { m_inputs[ShaderType_Frag].push_back(InputRef(InputRef::File, samplerName, names, numNames, forceLinear)); }
-        void AddFragColourPassInput(const char* samplerName, const char* name)  { m_inputs[ShaderType_Frag].push_back(InputRef(InputRef::PassInput, samplerName, &name, 1, false)); }
-        void AddFragDepthPassInput(const char* samplerName, const char* name)   { m_inputs[ShaderType_Frag].push_back(InputRef(InputRef::PassInput, samplerName, &name, 1, false)); }
+        void AddVertFileInput(const char* samplerName, const char* name, const bool forceLinear = false, const TextureSamplerSetup* samplerSetup = nullptr) { m_inputs[ShaderType_Vert].push_back(InputRef(InputRef::File, samplerName, &name, 1, forceLinear, samplerSetup)); }
+        void AddFragFileInput(const char* samplerName, const char* name, const bool forceLinear = false, const TextureSamplerSetup* samplerSetup = nullptr) { m_inputs[ShaderType_Frag].push_back(InputRef(InputRef::File, samplerName, &name, 1, forceLinear, samplerSetup)); }
+        void AddVertFileArrayInput(const char* samplerName, const char** names, const size_t numNames, const bool forceLinear = false, const TextureSamplerSetup* samplerSetup = nullptr) { m_inputs[ShaderType_Vert].push_back(InputRef(InputRef::File, samplerName, names, numNames, forceLinear, samplerSetup)); }
+        void AddFragFileArrayInput(const char* samplerName, const char** names, const size_t numNames, const bool forceLinear = false, const TextureSamplerSetup* samplerSetup = nullptr) { m_inputs[ShaderType_Frag].push_back(InputRef(InputRef::File, samplerName, names, numNames, forceLinear, samplerSetup)); }
+        void AddFragColourPassInput(const char* samplerName, const char* name)  { m_inputs[ShaderType_Frag].push_back(InputRef(InputRef::PassInput, samplerName, &name, 1, false, nullptr)); }
+        void AddFragDepthPassInput(const char* samplerName, const char* name)   { m_inputs[ShaderType_Frag].push_back(InputRef(InputRef::PassInput, samplerName, &name, 1, false, nullptr)); }
         void AddColourOutput(const char* name, BlendMode blendMode = BlendMode_None, DeviceRenderTargetFormat format = DeviceRenderTargetFormat_DefaultColourTarget) { m_outputs.push_back(OutputRef(name, OutputType::Default, blendMode, format)); }
         void AddDepthOutput(const char* name)                                   { m_outputs.push_back(OutputRef(name, OutputType::Depth, BlendMode_None, num_DeviceRenderTargetFormat)); }
         void AddCPUOutput(const char* name, DeviceRenderTargetFormat format = DeviceRenderTargetFormat_DefaultColourTarget) { m_outputs.push_back(OutputRef(name, OutputType::CPU, BlendMode_None, format)); }
@@ -209,16 +209,22 @@ public:
         struct InputRef : public Base
         {
             enum Type { PassInput, File };
-            InputRef(Type type, const char* samplerName, const char** names, const size_t numNames, bool forceLinear)
+            InputRef(Type type, const char* samplerName, const char** names, const size_t numNames, bool forceLinear, const TextureSamplerSetup* samplerSetup)
                 : Base(names, numNames)
                 , m_samplerName(samplerName)
                 , m_type(type)
                 , m_forceLinear(forceLinear)
-            {}
+            {
+                if (samplerSetup)
+                    m_samplerSetup = *samplerSetup;
+                else if (m_type == PassInput)
+                    m_samplerSetup.m_uAddressing = m_samplerSetup.m_vAddressing = TextureSamplerSetup::Addressing_Clamp;
+            }
 
             const char*                 m_samplerName;
             Type                        m_type;
             bool                        m_forceLinear;
+            TextureSamplerSetup         m_samplerSetup;
         };
 
         struct OutputRef : public Base
@@ -294,6 +300,8 @@ protected:
         if (id == 0 && m_toggledCallbackClass)
             m_toggledCallbackClass->EnableToggled();
     }
+
+    void SetEnabled(const bool enabled) { m_enabled = enabled; }
 
 private:
     const char* m_name;
