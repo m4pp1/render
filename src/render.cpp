@@ -42,6 +42,7 @@
 #include "Renderer/Pass/Effects/GodRaysPass.h"
 #include "Renderer/Pass/Effects/SSAOPass.h"
 #include "Renderer/Pass/Effects/ToonShaderPass.h"
+#include "Renderer/Pass/Effects/ChromaticShiftPass.h"
 
 #include <math.h>
 
@@ -404,6 +405,7 @@ redo:
         GodRaysPass* godRaysPass = new GodRaysPass;
         mainScenePassChain.Setup_AddPass(godRaysPass);
 #endif
+        mainScenePassChain.Setup_AddPass(new ChromaticShiftPass(&device));
         mainScenePassChain.Setup_AddPass(debugPostProcess);
         mainScenePassChain.Setup_AddPass(new CopyPass); // TODO: can we remove this?
 

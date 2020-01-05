@@ -373,6 +373,11 @@ toon shading
 - it would be nice if we could stop toon map texture getting mips generated
 - consider moving 'pixel size' to a global cbuffer per remark in ToonShaderPass.h
 
+chromatic shift
+- (aside) how is terrain working without attribute markup on its VertexToPixel, same for WaterShared (eg. they share a struct)
+- vert/pixel -> vert/frag
+- "if you use a previous pass name (eg. ssaoTarget) this breaks"
+
 bugs
 - ladybug doesn't delete all its textures: 
   m_name  "SwissCastle.jpg" std::basic_string<char,std::char_traits<char>,std::allocator<char> >
