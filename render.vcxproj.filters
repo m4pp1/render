@@ -741,6 +741,9 @@
     <ClCompile Include="src\Renderer\Pass\Effects\ChromaticShiftPass.cpp">
       <Filter>src\Renderer\Pass\Effects</Filter>
     </ClCompile>
+    <ClCompile Include="src\Renderer\Pass\Effects\AntiAliasPass.cpp">
+      <Filter>src\Renderer\Pass\Effects</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="src\contrib\assimp\include\ai_assert.h">
@@ -1509,6 +1512,9 @@
       <Filter>src\Renderer\Pass\Effects</Filter>
     </ClInclude>
     <ClInclude Include="src\Renderer\Pass\Effects\ChromaticShiftPass.h">
+      <Filter>src\Renderer\Pass\Effects</Filter>
+    </ClInclude>
+    <ClInclude Include="src\Renderer\Pass\Effects\AntiAliasPass.h">
       <Filter>src\Renderer\Pass\Effects</Filter>
     </ClInclude>
   </ItemGroup>

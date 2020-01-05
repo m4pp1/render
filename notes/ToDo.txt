@@ -398,4 +398,5 @@ bugs
   triss body_01 reads into null-filled materials array
   (see w2mesh above)
 x error closing in renderdoc
-- quit dx tries to recreate swap chain and crashes
+x quit dx tries to recreate swap chain and crashes
+
