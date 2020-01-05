@@ -1,11 +1,6 @@
 #include "VulkanBindings.hlsl"
 #include "VulkanSemantics.hlsl"
 
-VK_BINDING(MaterialDescriptorSetBinding_FirstVertMaterialUniformBuffer + MaterialUniformSlot_Effect, DescriptorSet_Material) cbuffer cbEffect : register(b4)
-{
-    float2  pixel_size : packoffset(c0);
-};
-
 struct VS_INPUT
 {
     VK_LOCATION(EVulkanLayout_Position)     float3  pos : POSITION;

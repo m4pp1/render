@@ -164,7 +164,7 @@ public:
             ++index;
         }
 
-        assert(false);
+        assertm(false, "%s material failed lookup of shaderType %d uniform buffer %s (bad name? no references?)", GetName().c_str(), shaderType, name);
         return -1;
     }
 
