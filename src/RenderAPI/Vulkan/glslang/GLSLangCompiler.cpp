@@ -187,7 +187,7 @@ char* CompileGLSL(const CompileOptions& compileOptions, size_t& size)
     // loading
     size_t fileSize;
     const char* bytes = LoadFile(filename, fileSize);
-    assert(bytes);
+    assertm(bytes, "LoadFile(%s) produced no bytes", filename);
 
     const char* stage = GetSuffix(filename);
     assert(stage);
@@ -270,7 +270,7 @@ char* CompileGLSL(const CompileOptions& compileOptions, size_t& size)
         Log("%s\n", Shader.getInfoLog());
         Log("%s\n", Shader.getInfoDebugLog());
 
-        OutputDebugStringA(PreprocessedCStr);//Log("%s\n", PreprocessedCStr);
+        //OutputDebugStringA(PreprocessedCStr);//Log("%s\n", PreprocessedCStr);
 
         assert(false);
         delete[] cachedShader;
