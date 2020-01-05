@@ -2,7 +2,7 @@
 #include "Renderer/Pass/Effects/ChromaticShiftPass.h"
 #include "RenderAPI/Device.h"
 
-ChromaticShiftPass::ChromaticShiftPass(Device* device)
+ChromaticShiftPass::ChromaticShiftPass()
     : Pass("ChromaticShift")
 {
     SetEnabled(false);

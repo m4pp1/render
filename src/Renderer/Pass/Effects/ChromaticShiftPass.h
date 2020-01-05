@@ -5,7 +5,7 @@
 class ChromaticShiftPass : public Pass
 {
 public:
-    ChromaticShiftPass(Device* device);
+    ChromaticShiftPass();
 
 protected:
     void GatherSubPassSetups(const TemplateData& templateData, std::vector<SubPassSetup>& subPassSetups);

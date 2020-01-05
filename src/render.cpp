@@ -405,7 +405,7 @@ redo:
         GodRaysPass* godRaysPass = new GodRaysPass;
         mainScenePassChain.Setup_AddPass(godRaysPass);
 #endif
-        mainScenePassChain.Setup_AddPass(new ChromaticShiftPass(&device));
+        mainScenePassChain.Setup_AddPass(new ChromaticShiftPass);
         mainScenePassChain.Setup_AddPass(debugPostProcess);
         mainScenePassChain.Setup_AddPass(new CopyPass); // TODO: can we remove this?
 
