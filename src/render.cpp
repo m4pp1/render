@@ -598,6 +598,9 @@ redo:
                 }
             }
 
+            if (quit)
+                break; // quit, or we'll recreate swap chain which crashes dx. TODO: ultimately, remove quitRedo and just 'break'
+
             float dt = timer.Update();
             dt = std::max(dt, 1.0f / 60.0f); // clamp maximum timestep to 30fps. largely for debugging
 
