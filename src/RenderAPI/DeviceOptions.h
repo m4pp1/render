@@ -5,17 +5,6 @@
 
 //#define DEVICE_USE_32BIT_FLOAT_TARGETS // otherwise use 16bit, which looks about as good
 
-// >> these defines are all legacy from Feature/ (these won't work anyway as DEFERRED_LIGHTING isn't a global define any more)
-#ifdef DEFERRED_LIGHTING // these use normals, so we need deferred render
-    #define USE_SSAO
-    #define TOON
-    #define ANTI_ALIAS
-    #define GOD_RAYS
-#endif
-#define BLOOM
-#define CHROMATIC_SHIFT
-// <<
-
 // i'd had my doubts about this for a while, but if we're sampling textures as srgb, that will pow(2.2)
 // so we need a pow(1/2.2) prior to present.
 // this is what is advocated 

@@ -4,30 +4,8 @@
 #include "RenderAPI/Device.h"
 #include "RenderAPI/Base/State/PipelineState.h"
 #include "Renderer/Mesh/Mesh.h" // DEP_TODO: 
-#include "Renderer/Feature/FullScreenEffect.h"
 #include "Renderer/Mesh/UnitSphere.h" // DEP_TODO: 
-#include "Renderer/Feature/DeferredLighting.h"
-#include "Renderer/Feature/PostProcess/PostProcessStack.h"
-#include "Renderer/Feature/PostProcess/AntiAlias.h"
-#include "Renderer/Feature/PostProcess/Bloom.h"
-#include "Renderer/Feature/PostProcess/ChromaticShift.h"
-#include "Renderer/Feature/PostProcess/ToonShading.h"
-#include "Renderer/Feature/PostProcess/ToonOutline.h"
-#include "Renderer/Feature/PostProcess/ToneMap.h"
-#include "Renderer/Feature/PostProcess/SSAO.h"
-#include "Renderer/Feature/PostProcess/GodRays.h"
 #include "System/Log.h"
-
-// Tonemap's DYNAMIC_EXPOSURE doesn't work well in the viewer scene
-void Device::HACK_SetToneMapLumContrib(float value)
-{
-    //m_toneMap->SetLumContrib(value);
-}
-
-void Device::HACK_EnableGodRays(bool value)
-{
-    //m_effectStack->SetPostProcessEnabled(m_godRays, value);
-}
 
 void Device::SetRenderTargets(Texture** renderTargets, unsigned int numRenderTargets, Texture* depthStencil, const bool readOnlyDepthStencil)
 {
@@ -70,33 +48,6 @@ void Device::CreateNullCamera()
     m_nullCamera = new Camera;
     m_nullCamera->SetPerspectiveVars(nullPerspectiveVars);
     */
-}
-
-void Device::CreateFullScreenShaders()
-{
-    /*memset(m_fullScreenShader, 0, sizeof(m_fullScreenShader));
-
-    std::vector<std::string> defines;
-    m_fullScreenShader[FullScreenShader_Copy] = new FullScreenEffect(this, "CopyVertex.hlsl", "CopyPixel.hlsl", defines);
-
-    defines.push_back("COPY_RRR");
-    m_fullScreenShader[FullScreenShader_CopyRRR] = new FullScreenEffect(this, "CopyVertex.hlsl", "CopyPixel.hlsl", defines);
-
-    defines.clear();
-    m_fullScreenShader[FullScreenShader_LineariseDepth] = new FullScreenEffect(this, "CopyVertex.hlsl", "LineariseDepthPixel.hlsl", defines);*/
-}
-
-void Device::DestroyFullScreenShaders()
-{
-    /*for (unsigned int i = 0; i < num_FullScreenShader; ++i)
-    {
-    delete m_fullScreenShader[i];
-    }*/
-}
-
-void Device::RenderFullScreenShader(FullScreenShader fullScreenShader)
-{
-    /*m_fullScreenShader[fullScreenShader]->Render(this);*/
 }
 
 #if 0 // leaving remnants for now
@@ -292,31 +243,6 @@ void Device::Unmap(ConstantBuffer* constantBuffer)
 {
     /*DX11ConstantBuffer* deviceBuffer = (DX11ConstantBuffer*)constantBuffer;
     UnmapGenericBuffer(deviceBuffer);*/
-}
-
-void Device::AddPostProcess(PostProcess* postProcess, const int postProcessFlags, const int forcedIndex)
-{
-    /*m_effectStack->AddPostProcess(this, postProcess, postProcessFlags, forcedIndex);*/
-}
-
-void Device::RemovePostProcess(PostProcess* postProcess)
-{
-    /*m_effectStack->RemovePostProcess(this, postProcess);*/
-}
-
-Texture* Device::GetDepthStencilTexture() const
-{
-    /*return m_frameViewVars->m_depthStencilTexture;*/return NULL;
-}
-
-Texture* Device::GetDeferredNormalsTexture() const
-{
-    /*return m_frameViewVars->m_deferredLighting->GetNormal();*/return NULL;
-}
-
-Texture* Device::GetTransparentPassTarget()
-{
-    /*return m_effectStack->GetHead(this);*/return NULL;
 }
 
 void Device::ClearRenderTarget(Texture* texture, float* clearColour4)
@@ -580,29 +506,9 @@ bool Device::IsScenePassWireframe()
     return m_debugWireframe;
 }
 
-void Device::DrawUnitSphere(const DirectX::XMMATRIX matrix)
-{
-    /*m_noGBufferUnitSphere->Render(this, matrix);*/
-}
-
-void Device::ApplyDeferredLighting()
-{
-#ifdef DEFERRED_LIGHTING
-    m_frameViewVars->m_deferredLighting->ApplyLighting(
-        m_frameViewVars->m_renderTargetTexture,
-        m_frameViewVars->m_depthStencilTexture);
-#endif
-}
-
 void Device::RebuildAllShaders()
 {
     Log("Rebuilding shaders...\n");
 
     Mesh::RebuildAllShaders(this);
-
-#ifdef DEFERRED_LIGHTING
-    m_mainDeferredLighting->RebuildShaders(this);
-#endif
-
-    FullScreenEffect::RebuildAllShaders(this);
 }

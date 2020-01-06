@@ -81,8 +81,6 @@ public:
     static float s_clearColour[4];
     static Device* Get() { assert(sm_device); return sm_device; } // bit on the fence whether this is good or not, but we do need it in some weird places (eg. texture loading)
     const LightingConfig& GetLightingConfig() const { return m_lightingConfig; }
-    void HACK_SetToneMapLumContrib(float value);
-    void HACK_EnableGodRays(bool value);
     
     void RegisterAttachable(DeviceAttachable* attachable) { m_attachables.push_back(attachable); }
     void RegisterInitable(DeviceInitable* initable);
@@ -111,15 +109,6 @@ public:
     enum GlobalBufferType
     {
         GlobalBufferType_BoneMatrices,
-    };
-
-    enum FullScreenShader
-    {
-        FullScreenShader_Copy,
-        FullScreenShader_CopyRRR,
-        FullScreenShader_LineariseDepth,
-
-        num_FullScreenShader
     };
 
     static const float s_specPowerRangeMin;
@@ -198,11 +187,6 @@ public:
     void Attach();
     void Detach();
 
-    /*LEGACY:*/ void AddPostProcess(PostProcess* postProcess, const int postProcessFlags, const int forcedIndex = -1); // only for use during setup
-    /*LEGACY:*/ void RemovePostProcess(PostProcess* postProcess);
-    /*LEGACY:*/ Texture* GetDepthStencilTexture() const; // please don't let this leak everywhere :(
-    /*LEGACY:*/ Texture* GetDeferredNormalsTexture() const;
-    /*LEGACY:*/ Texture* GetTransparentPassTarget(); // could be const? needs EffectStack::GetHead() to be const
     DirectX::XMMATRIX BuildWorldViewProjectionMatrix(const DirectX::XMMATRIX& worldMatrix, Camera* camera);
 
     void BeginFrame();
@@ -287,9 +271,6 @@ public:
     void Draw(UINT vertexCount, UINT startVertexLocation);
     void DrawIndexed(UINT vertexCount, UINT startIndexLocation, UINT baseVertexLocation);
 
-    /*LEGACY:*/ void RenderFullScreenShader(FullScreenShader fullScreenShader); // Pass supercedes this
-    /*LEGACY:*/ void DrawUnitSphere(const DirectX::XMMATRIX matrix);
-
 #ifdef VULKAN
     void SetSingleLightPushConstants(const Light& srcLight, const DirectX::XMMATRIX& sphereMatrix);
 #endif
@@ -300,11 +281,6 @@ public:
 #else
     void CopyTexture(Texture* src, Texture* dst, const bool immediate);
 #endif
-
-    // only really necessary for DEFERRED_LIGHTING. 
-    // indicates the main gbuffer pass is completed, it should apply lighting
-    // then set the default targets ready for transparent / debug opaque rendering.
-    void ApplyDeferredLighting();
 
     void EndView(); // tbh, slightly unsure of the sequencing of this relative to ApplyDeferredLighting()
 
@@ -338,9 +314,6 @@ private:
     void CreateDefaultBlendState();
 #endif
     void CreateNullTextureAndSampler();
-
-    void CreateFullScreenShaders();
-    void DestroyFullScreenShaders();
 
 #ifdef VULKAN
 #else
@@ -421,8 +394,6 @@ private:
         float               m_opacity;
     };
 
-    FullScreenEffect* m_fullScreenShader[num_FullScreenShader];
-
     class ConstantBuffer*   m_perViewConstantBuffer;
     class ConstantBuffer*   m_perObjectVertexConstantBuffer;
     class ConstantBuffer*   m_perObjectPixelConstantBuffer;
@@ -450,13 +421,6 @@ private:
         UINT                m_stencilRef;
     };
     std::vector<DepthStencilStateAndStencilRef> m_depthStencilStateStack;
-
-    UnitSphere* m_noGBufferUnitSphere;
-
-    PostProcessStack* m_effectStack;
-    DeferredLighting* m_mainDeferredLighting;
-    ToneMap* m_toneMap;
-    GodRays* m_godRays;
 
     Texture* m_nullTexture;
     TextureSampler* m_nullSampler;

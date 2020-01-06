@@ -25,7 +25,6 @@
 #include "Renderer/Landscape/LandscapeSceneObject.h"
 #include "Renderer/Landscape/Water.h"
 #include "RenderAPI/Base/Texture/Texture.h"
-#include "Renderer/Feature/DeferredLighting.h"
 #include "Renderer/View/View.h"
 #include "Renderer/View/ViewLighting.h"
 #include "Renderer/View/ReflectionView.h"
@@ -50,7 +49,7 @@
 #if 1
 const int DisplayW = 1024;
 const int DisplayH = 768;
-#else // test at 4k (OOM atm on a 3gb card)
+#else // test at 4k
 const int DisplayW = 1920 * 2;
 const int DisplayH = 1080 * 2;
 #endif
@@ -438,10 +437,7 @@ redo:
         scene.AddObject(landscapeSceneObject);
 
         PlaceholderCullableObjects cullables(scene);
-
-        device.HACK_EnableGodRays(true);
 #else
-        device.HACK_SetToneMapLumContrib(0);
         ambient = 0.2f;
 
         const char* name = g_forceModel ? g_forceModel : g_models[0];

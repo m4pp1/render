@@ -5,9 +5,6 @@
 	debugging features. it's more convenient for these to use GenericMaterial
 	so these can't go in RenderAPI/
 
-- Feature:		
-	legacy features awaiting re-implementation, or just not removed yet
-
 - Landscape:	
 	collection of objects relevant to landscape rendering demo.
 	note that this contains SceneObject derived classes outside of that folder.
@@ -42,5 +39,5 @@
 
 - View:
 	a View is used to render a Scene with from Camera with ViewLighting.
-	this is a support class used by (the confusingly named) ScenePostProcess
+	this is a support class used by SceneRendererPass
 	(tbh: largely exists for ReflectionView now)

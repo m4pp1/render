@@ -115,12 +115,6 @@
     <Filter Include="src\Renderer\Camera\Inputs">
       <UniqueIdentifier>{91dd6c7e-df89-4481-9aeb-763b98c376a8}</UniqueIdentifier>
     </Filter>
-    <Filter Include="src\Renderer\Feature">
-      <UniqueIdentifier>{a6086f20-7ac0-40a3-b695-50bcc2a813fa}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="src\Renderer\Feature\PostProcess">
-      <UniqueIdentifier>{828b2dcb-6478-420a-a277-11d1bdaeeefc}</UniqueIdentifier>
-    </Filter>
     <Filter Include="src\Renderer\Landscape">
       <UniqueIdentifier>{2dd0fbc1-0aa3-4f6d-8bcc-c4b2b321a2d6}</UniqueIdentifier>
     </Filter>
@@ -371,39 +365,6 @@
     </ClCompile>
     <ClCompile Include="src\Renderer\Camera\Inputs\OrbitCameraInput.cpp">
       <Filter>src\Renderer\Camera\Inputs</Filter>
-    </ClCompile>
-    <ClCompile Include="src\Renderer\Feature\DeferredLighting.cpp">
-      <Filter>src\Renderer\Feature</Filter>
-    </ClCompile>
-    <ClCompile Include="src\Renderer\Feature\FullScreenEffect.cpp">
-      <Filter>src\Renderer\Feature</Filter>
-    </ClCompile>
-    <ClCompile Include="src\Renderer\Feature\PostProcess\AntiAlias.cpp">
-      <Filter>src\Renderer\Feature\PostProcess</Filter>
-    </ClCompile>
-    <ClCompile Include="src\Renderer\Feature\PostProcess\Bloom.cpp">
-      <Filter>src\Renderer\Feature\PostProcess</Filter>
-    </ClCompile>
-    <ClCompile Include="src\Renderer\Feature\PostProcess\ChromaticShift.cpp">
-      <Filter>src\Renderer\Feature\PostProcess</Filter>
-    </ClCompile>
-    <ClCompile Include="src\Renderer\Feature\PostProcess\GodRays.cpp">
-      <Filter>src\Renderer\Feature\PostProcess</Filter>
-    </ClCompile>
-    <ClCompile Include="src\Renderer\Feature\PostProcess\PostProcessStack.cpp">
-      <Filter>src\Renderer\Feature\PostProcess</Filter>
-    </ClCompile>
-    <ClCompile Include="src\Renderer\Feature\PostProcess\SSAO.cpp">
-      <Filter>src\Renderer\Feature\PostProcess</Filter>
-    </ClCompile>
-    <ClCompile Include="src\Renderer\Feature\PostProcess\ToneMap.cpp">
-      <Filter>src\Renderer\Feature\PostProcess</Filter>
-    </ClCompile>
-    <ClCompile Include="src\Renderer\Feature\PostProcess\ToonOutline.cpp">
-      <Filter>src\Renderer\Feature\PostProcess</Filter>
-    </ClCompile>
-    <ClCompile Include="src\Renderer\Feature\PostProcess\ToonShading.cpp">
-      <Filter>src\Renderer\Feature\PostProcess</Filter>
     </ClCompile>
     <ClCompile Include="src\Renderer\Landscape\LandscapeSceneObject.cpp">
       <Filter>src\Renderer\Landscape</Filter>
@@ -656,9 +617,6 @@
     </ClCompile>
     <ClCompile Include="src\RenderAPI\Core\ImageLoader\ImageArrayLoader.cpp">
       <Filter>src\RenderAPI\Core\ImageLoader</Filter>
-    </ClCompile>
-    <ClCompile Include="src\Renderer\Feature\PostProcess\PostProcess.cpp">
-      <Filter>src\Renderer\Feature\PostProcess</Filter>
     </ClCompile>
     <ClCompile Include="src\RenderAPI\Core\Light\DeviceLight.cpp">
       <Filter>src\RenderAPI\Core\Light</Filter>
@@ -1048,42 +1006,6 @@
     </ClInclude>
     <ClInclude Include="src\Renderer\Camera\Inputs\OrbitCameraInput.h">
       <Filter>src\Renderer\Camera\Inputs</Filter>
-    </ClInclude>
-    <ClInclude Include="src\Renderer\Feature\DeferredLighting.h">
-      <Filter>src\Renderer\Feature</Filter>
-    </ClInclude>
-    <ClInclude Include="src\Renderer\Feature\FullScreenEffect.h">
-      <Filter>src\Renderer\Feature</Filter>
-    </ClInclude>
-    <ClInclude Include="src\Renderer\Feature\PostProcess\AntiAlias.h">
-      <Filter>src\Renderer\Feature\PostProcess</Filter>
-    </ClInclude>
-    <ClInclude Include="src\Renderer\Feature\PostProcess\Bloom.h">
-      <Filter>src\Renderer\Feature\PostProcess</Filter>
-    </ClInclude>
-    <ClInclude Include="src\Renderer\Feature\PostProcess\ChromaticShift.h">
-      <Filter>src\Renderer\Feature\PostProcess</Filter>
-    </ClInclude>
-    <ClInclude Include="src\Renderer\Feature\PostProcess\GodRays.h">
-      <Filter>src\Renderer\Feature\PostProcess</Filter>
-    </ClInclude>
-    <ClInclude Include="src\Renderer\Feature\PostProcess\PostProcess.h">
-      <Filter>src\Renderer\Feature\PostProcess</Filter>
-    </ClInclude>
-    <ClInclude Include="src\Renderer\Feature\PostProcess\PostProcessStack.h">
-      <Filter>src\Renderer\Feature\PostProcess</Filter>
-    </ClInclude>
-    <ClInclude Include="src\Renderer\Feature\PostProcess\SSAO.h">
-      <Filter>src\Renderer\Feature\PostProcess</Filter>
-    </ClInclude>
-    <ClInclude Include="src\Renderer\Feature\PostProcess\ToneMap.h">
-      <Filter>src\Renderer\Feature\PostProcess</Filter>
-    </ClInclude>
-    <ClInclude Include="src\Renderer\Feature\PostProcess\ToonOutline.h">
-      <Filter>src\Renderer\Feature\PostProcess</Filter>
-    </ClInclude>
-    <ClInclude Include="src\Renderer\Feature\PostProcess\ToonShading.h">
-      <Filter>src\Renderer\Feature\PostProcess</Filter>
     </ClInclude>
     <ClInclude Include="src\Renderer\Landscape\LandscapeSceneObject.h">
       <Filter>src\Renderer\Landscape</Filter>

@@ -13,17 +13,6 @@
 #include "RenderAPI/Core/Light/Light.h"
 #include "RenderAPI/Core/Light/DeviceLight.h"
 #include "Renderer/Scene/Resources/Resources.h" // DEP_TODO: 
-#include "Renderer/Feature/FullScreenEffect.h"
-#include "Renderer/Feature/DeferredLighting.h"
-#include "Renderer/Feature/PostProcess/PostProcessStack.h"
-#include "Renderer/Feature/PostProcess/AntiAlias.h"
-#include "Renderer/Feature/PostProcess/Bloom.h"
-#include "Renderer/Feature/PostProcess/ChromaticShift.h"
-#include "Renderer/Feature/PostProcess/ToonShading.h"
-#include "Renderer/Feature/PostProcess/ToonOutline.h"
-#include "Renderer/Feature/PostProcess/ToneMap.h"
-#include "Renderer/Feature/PostProcess/SSAO.h"
-#include "Renderer/Feature/PostProcess/GodRays.h"
 #include "System/FileSystem.h"
 
 Device* Device::sm_device = NULL;

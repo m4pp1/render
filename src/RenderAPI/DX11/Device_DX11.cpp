@@ -35,19 +35,6 @@
 #include "Renderer/Scene/Resources/Resources.h" // DEP_TODO: 
 #include "Renderer/Mesh/Mesh.h" // DEP_TODO: 
 #include "Renderer/Mesh/UnitSphere.h" // DEP_TODO: 
-#include "Renderer/Feature/FullScreenEffect.h"
-#include "Renderer/Feature/DeferredLighting.h"
-#ifdef INCOMPATIBLE_LEGACY_POST_PROCESS
-#include "Renderer/Feature/PostProcess/PostProcessStack.h"
-#include "Renderer/Feature/PostProcess/AntiAlias.h"
-#include "Renderer/Feature/PostProcess/Bloom.h"
-#include "Renderer/Feature/PostProcess/ChromaticShift.h"
-#include "Renderer/Feature/PostProcess/ToonShading.h"
-#include "Renderer/Feature/PostProcess/ToonOutline.h"
-#include "Renderer/Feature/PostProcess/ToneMap.h"
-#include "Renderer/Feature/PostProcess/SSAO.h"
-#include "Renderer/Feature/PostProcess/GodRays.h"
-#endif
 #include "System/FileSystem.h"
 #include <d3d11_1.h>
 
@@ -148,7 +135,6 @@ Device::Device(HWND hWnd, const unsigned int width, const unsigned int height, c
     ,   m_activeCamera(NULL)
     ,   m_mainDepthStencilTexture(NULL)
     ,   m_annotation(NULL)
-    ,   m_mainDeferredLighting(NULL)
     ,   m_debugWireframe(false)
 {
     m_hWnd = hWnd;
@@ -174,61 +160,8 @@ Device::Device(HWND hWnd, const unsigned int width, const unsigned int height, c
     CreateDefaultRasterizerState();
     CreateDefaultBlendState();
     CreateNullTextureAndSampler();
-    CreateFullScreenShaders();
-
-#if 0 // TODO: fixme: UnitSphere now needs a Pipeline
-    const int SphereSubdiv = 8;
-    m_noGBufferUnitSphere = new UnitSphere(this, SphereSubdiv, SphereSubdiv, false, false);
-#endif
-
-#ifdef INCOMPATIBLE_LEGACY_POST_PROCESS
-    m_effectStack = new PostProcessStack(m_backBuffer);
-
-    #ifdef DEFERRED_LIGHTING
-    m_mainDeferredLighting = new DeferredLighting(this, lightingConfig, GetWidth(), GetHeight());
-    #endif
-
-    m_toneMap = new ToneMap(this); // nb. will be deleted by EffectStack
-    m_effectStack->AddPostProcess(this, m_toneMap);
-
-    #ifdef TOON
-    assert(m_mainDeferredLighting);
-    ToonShading* toonShading = new ToonShading(this, m_mainDeferredLighting->GetDiffuse());
-    m_effectStack->AddPostProcess(this, toonShading, PostProcessStack::Flag_StartDisabled);
-    #endif
-
-    #ifdef USE_SSAO
-    assert(m_mainDeferredLighting);
-    m_effectStack->AddPostProcess(this, new SSAO(this, m_mainDepthStencilTexture, m_mainDeferredLighting->GetNormal()), 0);
-    #endif
-
-    #ifdef ANTI_ALIAS
-    assert(m_mainDeferredLighting);
-    m_effectStack->AddPostProcess(this, new AntiAlias(this, m_mainDeferredLighting->GetNormal()));
-    #endif
-
-    #ifdef BLOOM
-    m_effectStack->AddPostProcess(this, new Bloom(this));
-    #endif
-
-    #ifdef GOD_RAYS
-    assert(m_mainDeferredLighting);
-    m_godRays = new GodRays(this, m_mainDepthStencilTexture); // nb. will be deleted by EffectStack
-    m_effectStack->AddPostProcess(this, m_godRays, PostProcessStack::Flag_StartDisabled);
-    #endif
-
-    #ifdef TOON
-    assert(m_mainDeferredLighting);
-    m_effectStack->AddPostProcess(this, new ToonOutline(this, toonShading, m_mainDeferredLighting->GetNormal(), m_mainDepthStencilTexture), PostProcessStack::Flag_NoTweakGroup);
-    #endif
-
-    #ifdef CHROMATIC_SHIFT
-    m_effectStack->AddPostProcess(this, new ChromaticShift(this), PostProcessStack::Flag_StartDisabled);
-    #endif
-#endif
 
     //m_defaultViewVars.m_isClippingPass = false;
-    //m_defaultViewVars.m_deferredLighting = m_mainDeferredLighting;
     //m_defaultViewVars.m_renderTargetTexture = NULL;
     //m_defaultViewVars.m_depthStencilTexture = m_mainDepthStencilTexture;
     //m_frameViewVars = &m_defaultViewVars; // startup fudge
@@ -241,15 +174,6 @@ Device::~Device()
 #ifdef INCOMPATIBLE_LEGACY_POST_PROCESS
     delete m_effectStack;
 #endif
-
-    #ifdef DEFERRED_LIGHTING
-    delete m_mainDeferredLighting;
-    #endif
-
-    delete m_noGBufferUnitSphere;
-
-    // CreateFullScreenShaders()
-    DestroyFullScreenShaders();
 
     // CreateDefaultBlendState
     assert(m_blendStateStack.size() == 1);
@@ -309,21 +233,6 @@ Device::~Device()
 
     assert(sm_device);
     sm_device = NULL;
-}
-
-// Tonemap's DYNAMIC_EXPOSURE doesn't work well in the viewer scene
-void Device::HACK_SetToneMapLumContrib(float value)
-{
-#ifdef INCOMPATIBLE_LEGACY_POST_PROCESS
-    m_toneMap->SetLumContrib(value);
-#endif
-}
-
-void Device::HACK_EnableGodRays(bool value)
-{
-#ifdef GOD_RAYS
-    m_effectStack->SetPostProcessEnabled(m_godRays, value);
-#endif
 }
 
 void Device::CreateDevice()
@@ -639,33 +548,6 @@ void Device::CreateNullTextureAndSampler()
     
     TextureSamplerSetup tsSetup;
     m_nullSampler = CreateTextureSampler(tsSetup, 1); // TODO: CreateTextureSampler should probably take a ResourceName (also we should probably expose a default interpolating sampler)
-}
-
-void Device::CreateFullScreenShaders()
-{
-    memset(m_fullScreenShader, 0, sizeof(m_fullScreenShader));
-
-    std::vector<std::string> defines;
-    m_fullScreenShader[FullScreenShader_Copy] = new FullScreenEffect(this, "CopyVertex.hlsl", "CopyPixel.hlsl", defines);
-
-    defines.push_back("COPY_RRR");
-    m_fullScreenShader[FullScreenShader_CopyRRR] = new FullScreenEffect(this, "CopyVertex.hlsl", "CopyPixel.hlsl", defines);
-
-    defines.clear();
-    m_fullScreenShader[FullScreenShader_LineariseDepth] = new FullScreenEffect(this, "CopyVertex.hlsl", "LineariseDepthPixel.hlsl", defines);
-}
-
-void Device::DestroyFullScreenShaders()
-{
-    for (unsigned int i = 0; i < num_FullScreenShader; ++i)
-    {
-        delete m_fullScreenShader[i];
-    }
-}
-
-void Device::RenderFullScreenShader(FullScreenShader fullScreenShader)
-{
-    m_fullScreenShader[fullScreenShader]->Render(this);
 }
 
 Texture* Device::CreateTexture(const TextureSetup& setup)
@@ -1451,35 +1333,6 @@ void Device::Unmap(Texture* texture, UINT lod)
     m_immediateContext->Unmap(resource, lod);
 }
 
-#ifdef INCOMPATIBLE_LEGACY_POST_PROCESS
-void Device::AddPostProcess(PostProcess* postProcess, const int postProcessFlags, const int forcedIndex)
-{
-    m_effectStack->AddPostProcess(this, postProcess, postProcessFlags, forcedIndex);
-}
-
-void Device::RemovePostProcess(PostProcess* postProcess)
-{
-    m_effectStack->RemovePostProcess(this, postProcess);
-}
-#endif
-
-Texture* Device::GetDepthStencilTexture() const
-{
-    assert(false); return nullptr;//return m_frameViewVars->m_depthStencilTexture;
-}
-
-Texture* Device::GetDeferredNormalsTexture() const
-{
-    assert(false); return nullptr;// return m_frameViewVars->m_deferredLighting->GetNormal();
-}
-
-#ifdef INCOMPATIBLE_LEGACY_POST_PROCESS
-Texture* Device::GetTransparentPassTarget()
-{
-    return m_effectStack->GetHead(this);
-}
-#endif
-
 DirectX::XMMATRIX Device::BuildWorldViewProjectionMatrix(const DirectX::XMMATRIX& worldMatrix, Camera* camera)
 {
     PerObjectVertexConstantBuffer cb;
@@ -1556,13 +1409,6 @@ void Device::BeginView()
 #else
     // set the render target as the back buffer
     assert(m_frameViewVars->m_depthStencilTexture);
-
-#ifdef INCOMPATIBLE_LEGACY_POST_PROCESS
-    Texture* head = m_effectStack->GetHead(this);
-    Texture* mrt[] = { head };
-    SetRenderTargets(mrt, ARRAY_SIZE(mrt), m_frameViewVars->m_depthStencilTexture);
-    ClearRenderTarget(head, NULL);
-#endif
 
 #endif*/
 
@@ -2005,11 +1851,6 @@ void Device::DrawIndexed(UINT vertexCount, UINT startIndexLocation, UINT baseVer
     m_immediateContext->DrawIndexed(vertexCount, startIndexLocation, baseVertexLocation);
 }
 
-void Device::DrawUnitSphere(const DirectX::XMMATRIX matrix)
-{
-    m_noGBufferUnitSphere->Render(this, matrix);
-}
-
 // note: immediate flag is ignored
 void Device::CopyTexture(Texture* src, Texture* dst, const bool immediate)
 {
@@ -2025,51 +1866,9 @@ void Device::CopyTexture(Texture* src, Texture* dst, const bool immediate)
     m_immediateContext->CopyResource(dxDst->m_resource, dxSrc->m_resource);
 }
 
-void Device::ApplyDeferredLighting()
-{
-#ifdef DEFERRED_LIGHTING
-    m_frameViewVars->m_deferredLighting->ApplyLighting(
-        m_frameViewVars->m_renderTargetTexture,
-        m_frameViewVars->m_depthStencilTexture);
-#endif
-}
-
 void Device::EndView()
 {
 }
-
-#if 0
-void Device::DebugRender()
-{
-#ifdef INCOMPATIBLE_LEGACY_POST_PROCESS
-    m_effectStack->Render(this); // TODO: this is not a good place for this
-#endif
-
-    // render anything which should happen after the deferred render (eg. debug things)
-    {
-        ScopedDebugEvent overlay(this, "Debug overlay");
-
-        // TODO: possibly SetRenderTargets() should ALWAYS do this?
-        ClearShaderResources();
-
-        /* explicitly set back buffer and depth stencil
-        Texture* mrt[] = { m_backBuffer };
-        SetRenderTargets(mrt, ARRAY_SIZE(mrt), m_mainDepthStencilTexture); << corrupts value set in Pass */
-
-        //PushDepthStencilState(m_debugDepthStencilState, 0); // debugs render without depth test
-
-        Line::RenderAll();
-        Locators::RenderAll();
-        Text::RenderAll();
-
-        PushRasteriserState(m_wireframeRasteriserState);
-        Sphere::RenderAll();
-        PopRasteriserState();
-
-        //PopDepthStencilState();
-    }
-}
-#endif
 
 void Device::Present(bool isQuitting)
 {
@@ -2103,12 +1902,6 @@ void Device::RebuildAllShaders()
     Log("Rebuilding shaders...\n");
 
     Mesh::RebuildAllShaders(this);
-
-#ifdef DEFERRED_LIGHTING
-    m_mainDeferredLighting->RebuildShaders(this);
-#endif
-
-    FullScreenEffect::RebuildAllShaders(this);
 }
 
 size_t Device::GetSwapChainLength() const
