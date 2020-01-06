@@ -8,7 +8,8 @@
 class Texture;
 
 // somewhat wastefully, these come from my original dx enumerations so start at 2
-// note these may not be the slots which will be used in vulkan, as frag has an offset
+// note these may not be the slots which will be used in vulkan, as frag has an offset.
+// note: these are cbuffer ids, but are afaik legacy as i use reflection now
 enum MaterialUniformSlots
 {
     MaterialUniformSlot_Default = 2,

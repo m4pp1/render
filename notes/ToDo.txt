@@ -379,6 +379,11 @@ chromatic shift
 - "if you use a previous pass name (eg. ssaoTarget) this breaks"
 x derp pixel size isn't even used in vp
 
+reflection
+- consider ditching MaterialUniformSlots enum and explicit cbuffer register usage and macro setup in shaders
+  idk how viable this is
+- i'd thought i'd make reflection optional but tbh it's pretty good  
+
 bugs
 - ladybug doesn't delete all its textures: 
   m_name  "SwissCastle.jpg" std::basic_string<char,std::char_traits<char>,std::allocator<char> >
