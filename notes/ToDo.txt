@@ -384,6 +384,12 @@ reflection
   idk how viable this is
 - i'd thought i'd make reflection optional but tbh it's pretty good  
 
+4k
+- try switching to a slim gbuffer setup, per doom2016:
+  rg16f normals (reconstruct b)
+  rgba8 specular
+  clearly this is going to need defines passed to the shader too
+
 bugs
 - ladybug doesn't delete all its textures: 
   m_name  "SwissCastle.jpg" std::basic_string<char,std::char_traits<char>,std::allocator<char> >

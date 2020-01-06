@@ -1507,9 +1507,6 @@
     <FxCompile Include="data\shaders\ChromaticShiftPixel.hlsl">
       <Filter>Data\Shaders\PostProc</Filter>
     </FxCompile>
-    <FxCompile Include="data\shaders\GenericUVVertex.hlsl">
-      <Filter>Data\Shaders\PostProc</Filter>
-    </FxCompile>
     <FxCompile Include="data\shaders\ToneMapPixel.hlsl">
       <Filter>Data\Shaders\PostProc</Filter>
     </FxCompile>
