@@ -28,11 +28,8 @@ void Device::BeginView()
     m_defaultViewVars.m_renderTargetTexture = m_effectStack->GetHead(this);
     }
 
-    ClearCurrentDepthStencil();
+    ClearCurrentDepthStencil();*/
 
-    Line::BeginFrame();
-    Locators::BeginFrame();*/
-    /*Sphere::BeginFrame();*/
     for (DeviceInitable* initable : m_initables)
         initable->BeginView(this);
 }
@@ -44,57 +41,6 @@ void Device::EndView()
 
 void Device::Present(bool isQuitting)
 {
-    // TODO: remainder of this needs 1/ fixing 2/ moving to DebugRender()
-    /*
-    #ifdef NDEBUG
-    #else
-    if (m_depthStencilStateStack.size() != 1)
-    {
-    char buf[256];
-    for (std::vector<DepthStencilStateAndStencilRef>::const_iterator iter = m_depthStencilStateStack.begin(); iter != m_depthStencilStateStack.end(); ++iter)
-    {
-    const DepthStencilStateAndStencilRef& ref = *iter;
-    DepthStencilState* state = ref.m_state;
-    DX11DepthStencilState* dxState = (DX11DepthStencilState*)state;
-
-    GetDebugObjectName(dxState->m_state, buf, sizeof(buf));
-    }
-    assert(false);
-    }
-    #endif
-
-    m_effectStack->Render(this);
-
-    // render anything which should happen after the deferred render (eg. debug things)
-    {
-    ScopedDebugEvent overlay(this, "Debug overlay");
-
-    // TODO: possibly SetRenderTargets() should ALWAYS do this?
-    ClearShaderResources();
-
-    // explicitly set back buffer and depth stencil
-    Texture* mrt[] = { m_backBuffer };
-    SetRenderTargets(mrt, ARRAY_SIZE(mrt), m_mainDepthStencilTexture);
-
-    //PushDepthStencilState(m_debugDepthStencilState, 0); // debugs render without depth test
-
-    Line::RenderAll();
-    Locators::RenderAll();*/
-
-    /*PushRasteriserState(m_wireframeRasteriserState);
-    Sphere::RenderAll();
-    PopRasteriserState();
-
-    //PopDepthStencilState();
-    }
-
-    #ifdef DEBUG_DISABLE_FPS_CAP
-    m_swapChain->Present(0, 0);
-    #else
-    m_swapChain->Present(1, 0);
-    #endif
-    */
-
     gVulkan.Present(isQuitting);
 }
 
@@ -125,7 +71,6 @@ void Device::Draw(UINT vertexCount, UINT startVertexLocation)
 {
     PreDraw();
 
-    /*m_immediateContext->Draw(vertexCount, startVertexLocation);*/
     gVulkan.m_currCommandBuffer->Draw(vertexCount);
 }
 
@@ -133,7 +78,5 @@ void Device::DrawIndexed(UINT vertexCount, UINT startIndexLocation, UINT baseVer
 {
     PreDraw();
 
-    /*m_immediateContext->DrawIndexed(vertexCount, startIndexLocation, baseVertexLocation);*/
     gVulkan.m_currCommandBuffer->DrawIndexed(vertexCount); // am i actually getting a vertex count or index count? (pretty sure it's an index count)
 }
-
