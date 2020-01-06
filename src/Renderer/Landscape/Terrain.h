@@ -32,8 +32,6 @@ public:
 
     virtual void TweakEventRaised(int id) { RebuildPixelConstantBuffer(); }
 
-    void RebuildAllShaders(Device* device);
-
 private:
     void RebuildPixelConstantBuffer();
 

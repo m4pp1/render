@@ -604,19 +604,6 @@ redo:
 
             Input::Update(dt);
 
-            #ifdef DEBUG_ALLOW_SHADER_REBUILD
-            static bool lastRebuild = false;
-            bool rebuild = (Input::Pressed('R') && Input::Held(VK_CONTROL));
-            if (rebuild && !lastRebuild)
-            {
-                device.RebuildAllShaders();
-                #if defined(TERRAIN_TEST)
-                landscapeSceneObject->RebuildAllShaders(&device);
-                #endif
-            }
-            lastRebuild = rebuild;
-            #endif
-
             CameraInput::Update(&device, &camera, dt);
 
             #ifdef TERRAIN_TEST

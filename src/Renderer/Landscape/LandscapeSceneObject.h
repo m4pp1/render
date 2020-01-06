@@ -30,8 +30,6 @@ public:
 
     virtual void    Render(Device* device, const ObjectRenderData& objectRenderData, const SceneRenderPass sceneRenderPass) const;
 
-    void            RebuildAllShaders(Device* device);
-
     const DirectX::XMFLOAT3& GetSunPosition() const { return m_sunPosition; }
     float           GetSeaLevel() const;
 

@@ -592,9 +592,3 @@ void Terrain::Render(Device* device, const DirectX::XMMATRIX& matrix, bool seaCl
     if (seaClip)
         device->PopPipelineStateVariant();
 }
-
-void Terrain::RebuildAllShaders(Device* device)
-{
-    // TERRAIN_TODO: tbh this feels like it should happen behind the scenes anyway
-    //device->RecompileShaders(&m_vertexShader, &m_pixelShader);
-}

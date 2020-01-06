@@ -1028,13 +1028,6 @@ void Device::Present(bool isQuitting)
 #endif
 }
 
-void Device::RebuildAllShaders()
-{
-    Log("Rebuilding shaders...\n");
-
-    Mesh::RebuildAllShaders(this);
-}
-
 size_t Device::GetSwapChainLength() const
 {
     return 1U;

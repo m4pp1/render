@@ -35,8 +35,6 @@ public:
     void DebugUpdate(float dt); // TODO: temp - remove me
     void Render(Device* device, const ObjectRenderData& objectRenderData, StructuredBuffer* boneMatrices);
 
-    static void RebuildAllShaders(Device* device);
-
     const AnimationSet* GetAnimationSet() const { return m_animationSet; }
     const Bounds& GetBounds() const { return m_bounds; }
     Material* GetMaterial() { return m_material; }

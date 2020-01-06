@@ -9,14 +9,6 @@ class DX11PixelShader : public PixelShader
 public:
     ID3D11PixelShader* m_pixelShader;
 
-    #ifdef DEBUG_ALLOW_SHADER_REBUILD
-    ShaderCodeSetup m_shaderCodeSetup;
-    DX11PixelShader(const ShaderCodeSetup& shaderCodeSetup)
-        : m_shaderCodeSetup(shaderCodeSetup)
-    {
-    }
-    #endif
-
     ~DX11PixelShader()
     {
         m_pixelShader->Release();
@@ -38,11 +30,7 @@ public:
 
         if (SUCCEEDED(hr))
         {
-            #ifdef DEBUG_ALLOW_SHADER_REBUILD
-            DX11PixelShader* devicePixelShader = new DX11PixelShader(deviceShaderCode->GetSetup());
-            #else
             DX11PixelShader* devicePixelShader = new DX11PixelShader;
-            #endif
 
             devicePixelShader->m_pixelShader = dxShader;
             #ifdef DEBUG_USE_OBJECT_NAMES

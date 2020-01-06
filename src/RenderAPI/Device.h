@@ -214,8 +214,6 @@ public:
 
     void Present(bool isQuitting);
 
-    void RebuildAllShaders();
-
     size_t GetSwapChainLength() const;
 
 

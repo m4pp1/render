@@ -20,10 +20,6 @@
 const float MeshDebug_NormalScale = 0.5f;
 #endif
 
-#ifdef DEBUG_ALLOW_SHADER_REBUILD
-std::vector<Mesh*> g_allMeshes;
-#endif
-
 Mesh::Mesh(
     PipelineState* pipelineState,
     VertexBuffer* vertexBuffer,
@@ -48,20 +44,10 @@ Mesh::Mesh(
     m_debugData.m_streamData = new unsigned char[dataSize];
     memcpy(m_debugData.m_streamData, debugData->m_streamData, dataSize);
     #endif
-
-    #ifdef DEBUG_ALLOW_SHADER_REBUILD
-    g_allMeshes.push_back(this);
-    #endif
 }
 
 Mesh::~Mesh()
 {
-    #ifdef DEBUG_ALLOW_SHADER_REBUILD
-    std::vector<Mesh*>::iterator iter = std::find(g_allMeshes.begin(), g_allMeshes.end(), this);
-    assert(iter != g_allMeshes.end());
-    g_allMeshes.erase(iter);
-    #endif
-
     #ifdef MESH_DEBUG
     delete[] m_debugData.m_streamData;
     #endif
@@ -74,21 +60,6 @@ Mesh::~Mesh()
     delete m_animationSet;
 
     delete m_pipelineState; // MAT_TODO: probably we can cache these
-}
-
-void Mesh::RebuildAllShaders(Device* device)
-{
-    /*#ifdef DEBUG_ALLOW_SHADER_REBUILD
-    Log("Rebuilding shaders...\n");
-    for(std::vector<Mesh*>::iterator iter = g_allMeshes.begin(); iter != g_allMeshes.end(); ++iter)
-    {
-        Mesh* mesh = *iter;
-
-        device->RecompileShaders(
-            &mesh->m_vertexShader, 
-            &mesh->m_pixelShader);
-    }
-    #endif*/
 }
 
 void Mesh::DebugUpdate(float dt)

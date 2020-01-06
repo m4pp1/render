@@ -2,10 +2,6 @@
 
 #include "stdafx.h"
 #include "RenderAPI/Device.h"
-#include "RenderAPI/Base/State/PipelineState.h"
-#include "Renderer/Mesh/Mesh.h" // DEP_TODO: 
-#include "Renderer/Mesh/UnitSphere.h" // DEP_TODO: 
-#include "System/Log.h"
 
 void Device::ClearRenderTarget(Texture* texture, float* clearColour4)
 {
@@ -33,11 +29,4 @@ void Device::ClearRenderTarget(Texture* texture, float* clearColour4)
 
     m_immediateContext->ClearRenderTargetView(dxTexture->m_renderTargetView, clearColour4);
 #endif
-}
-
-void Device::RebuildAllShaders()
-{
-    Log("Rebuilding shaders...\n");
-
-    Mesh::RebuildAllShaders(this);
 }

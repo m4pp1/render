@@ -308,12 +308,6 @@ void LandscapeSceneObject::RenderWater(Device* device) const
 //#endif
 }
 
-void LandscapeSceneObject::RebuildAllShaders(Device* device)
-{
-    m_terrain->RebuildAllShaders(device);
-    //m_water->RebuildAllShaders(device);
-}
-
 float LandscapeSceneObject::GetSeaLevel() const
 {
 #ifdef USE_WATER

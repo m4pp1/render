@@ -107,11 +107,7 @@ public:
             }
             else
             {
-                #ifdef DEBUG_ALLOW_SHADER_REBUILD
                 DX11ShaderCode* shader = new DX11ShaderCode(setup);
-                #else
-                DX11ShaderCode* shader = new DX11ShaderCode;
-                #endif
 
                 shader->m_type = setup.m_type;
                 shader->m_blob = shaderBlob;
