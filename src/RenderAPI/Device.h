@@ -267,6 +267,8 @@ private:
 
     class MaterialManager* m_materialManager;
     class TextureManager* m_textureManager;
+
+    bool m_currentPassWireframe;
 };
 
 class ScopedDebugEvent

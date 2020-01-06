@@ -990,14 +990,6 @@ void Device::PopDebugEvent()
     #endif
 }
 
-void Device::BeginScenePass(const SceneRenderPass sceneRenderPass)
-{
-}
-
-void Device::EndScenePass()
-{
-}
-
 void Device::Draw(UINT vertexCount, UINT startVertexLocation)
 {
     gDX11.m_immediateContext->Draw(vertexCount, startVertexLocation);

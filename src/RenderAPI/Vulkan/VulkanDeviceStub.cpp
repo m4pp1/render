@@ -35,29 +35,6 @@ void Device::ClearRenderTarget(Texture* texture, float* clearColour4)
 #endif
 }
 
-bool m_debugWireframe = false; // TODO: this needs reimplementing in platform neutral code anyway
-
-void Device::BeginScenePass(const SceneRenderPass sceneRenderPass)
-{
-    m_debugWireframe = (GetAsyncKeyState('Z') != 0); // TODO: move to start of frame, or something
-
-    if (m_debugWireframe)
-    {
-        PipelineStateVariant wireframe;
-        wireframe.m_forceWireframe = true;
-
-        // TODO: if SceneRenderPass_SkyBox, we need to clear but also retain the clear values we'd have had at startup
-        // failing that, we need to comment out 'hasSkyBox = true;' in render.cpp
-        PushPipelineStateVariant(wireframe); 
-    }
-}
-
-void Device::EndScenePass()
-{
-    if (m_debugWireframe)
-        PopPipelineStateVariant();
-}
-
 void Device::RebuildAllShaders()
 {
     Log("Rebuilding shaders...\n");

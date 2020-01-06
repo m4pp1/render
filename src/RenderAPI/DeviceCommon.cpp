@@ -31,6 +31,7 @@ void Device::InitCommon()
 {
     m_materialManager = new MaterialManager(this);
     m_textureManager = new TextureManager;
+    m_currentPassWireframe = false;
     Resources::Init();
 }
 
@@ -155,6 +156,31 @@ void Device::SetGlobalLights(const DirectX::XMFLOAT3& ambient, const Light* ligh
         else
             SetScissorRect(fullViewportRect);
     }
+}
+
+//
+//
+//
+
+void Device::BeginScenePass(const SceneRenderPass sceneRenderPass)
+{
+    m_currentPassWireframe = (GetAsyncKeyState('Z') != 0); // TODO: move to start of frame, or something
+
+    if (m_currentPassWireframe)
+    {
+        PipelineStateVariant wireframe;
+        wireframe.m_forceWireframe = true;
+
+        // TODO: if SceneRenderPass_SkyBox, we need to clear but also retain the clear values we'd have had at startup
+        // failing that, we need to comment out 'hasSkyBox = true;' in render.cpp
+        PushPipelineStateVariant(wireframe);
+    }
+}
+
+void Device::EndScenePass()
+{
+    if (m_currentPassWireframe)
+        PopPipelineStateVariant();
 }
 
 //
