@@ -61,9 +61,6 @@ struct ObjectRenderData
 class Device
 {
 public:
-    friend class DX11Texture;
-    friend class DX11PipelineState;
-
     friend struct Vulkan;
     friend struct DX11Globals;
 
