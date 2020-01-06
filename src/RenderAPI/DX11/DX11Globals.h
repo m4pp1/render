@@ -38,6 +38,14 @@ struct DX11Globals
 
     void SetGlobalBuffer(const Device::GlobalBufferType bufferType, StructuredBuffer* structuredBuffer);
 
+    void* MapGenericBuffer(class DX11Buffer* buffer);
+    void UnmapGenericBuffer(class DX11Buffer* buffer);
+
+    void BuildPerObjectVertexConstantBuffer(Device::PerObjectVertexConstantBuffer* cb, const DirectX::XMMATRIX& worldMatrix, Camera* camera);
+    void SetCamera(Camera* camera);
+    void SetLightingPixelConstantBuffer(const DeviceMultiLightData& cbData);
+    void SetObjectRenderData(const ObjectRenderData& renderData, const DirectX::XMMATRIX& worldMatrix, Camera* camera);
+
 public:
     // public for ease of external use
     IDXGISwapChain* m_swapChain;
@@ -46,13 +54,6 @@ public:
     ID3DUserDefinedAnnotation* m_annotation;
     class DX11RenderTargetTexture* m_backBuffer;
     RECT m_viewportRect;
-
-    // could probably add some helper functions and hide these
-    class ConstantBuffer*   m_perViewConstantBuffer;
-    class ConstantBuffer*   m_perObjectVertexConstantBuffer;
-    class ConstantBuffer*   m_perObjectPixelConstantBuffer;
-    class ConstantBuffer*   m_lightingPixelConstantBuffer;
-    class ConstantBuffer*   m_boneMatrixConstantBuffer; // SetBoneMatrices()
 
 private:
     void CreateDevice();
@@ -95,6 +96,12 @@ private:
 
         struct ID3D11DepthStencilView* m_depthStencilView;
     } m_currentRenderTargets;
+
+    class ConstantBuffer*   m_perViewConstantBuffer;
+    class ConstantBuffer*   m_perObjectVertexConstantBuffer;
+    class ConstantBuffer*   m_perObjectPixelConstantBuffer;
+    class ConstantBuffer*   m_lightingPixelConstantBuffer;
+    class ConstantBuffer*   m_boneMatrixConstantBuffer; // SetBoneMatrices()
 };
 
 extern DX11Globals gDX11;

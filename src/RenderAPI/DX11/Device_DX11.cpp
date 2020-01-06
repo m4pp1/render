@@ -693,37 +693,37 @@ void Device::RecompileShaders(VertexShader** vertexShaderRef, PixelShader** pixe
 void* Device::Map(VertexBuffer* vertexBuffer)
 {
     DX11VertexBuffer* deviceBuffer = (DX11VertexBuffer*)vertexBuffer;
-    return MapGenericBuffer(deviceBuffer);
+    return gDX11.MapGenericBuffer(deviceBuffer);
 }
 
 void Device::Unmap(VertexBuffer* vertexBuffer)
 {
     DX11VertexBuffer* deviceBuffer = (DX11VertexBuffer*)vertexBuffer;
-    UnmapGenericBuffer(deviceBuffer);
+    gDX11.UnmapGenericBuffer(deviceBuffer);
 }
 
 void* Device::Map(ConstantBuffer* constantBuffer)
 {
     DX11ConstantBuffer* deviceBuffer = (DX11ConstantBuffer*)constantBuffer;
-    return MapGenericBuffer(deviceBuffer);
+    return gDX11.MapGenericBuffer(deviceBuffer);
 }
 
 void Device::Unmap(ConstantBuffer* constantBuffer)
 {
     DX11ConstantBuffer* deviceBuffer = (DX11ConstantBuffer*)constantBuffer;
-    UnmapGenericBuffer(deviceBuffer);
+    gDX11.UnmapGenericBuffer(deviceBuffer);
 }
 
 void* Device::Map(StructuredBuffer* structuredBuffer)
 {
     DX11StructuredBuffer* deviceBuffer = (DX11StructuredBuffer*)structuredBuffer;
-    return MapGenericBuffer(deviceBuffer);
+    return gDX11.MapGenericBuffer(deviceBuffer);
 }
 
 void Device::Unmap(StructuredBuffer* structuredBuffer)
 {
     DX11StructuredBuffer* deviceBuffer = (DX11StructuredBuffer*)structuredBuffer;
-    UnmapGenericBuffer(deviceBuffer);
+    gDX11.UnmapGenericBuffer(deviceBuffer);
 }
 
 const size_t Device::GetMaterialUnformBufferHandle(Material* material, ShaderType shaderType, const char* name) const
@@ -754,20 +754,6 @@ void* Device::MapMaterialStorageBuffer(Material* material, ShaderType shaderType
 void Device::UnmapMaterialStorageBuffer(Material* material, ShaderType shaderType, const size_t id)
 {
     static_cast<DX11Material*>(material)->UnmapStructuredBuffer(this, shaderType, id);
-}
-
-void* Device::MapGenericBuffer(DX11Buffer* buffer)
-{
-    D3D11_MAPPED_SUBRESOURCE resource;
-    HRESULT hr = gDX11.m_immediateContext->Map(buffer->m_d3dBuffer, 0, D3D11_MAP_WRITE_DISCARD, 0, &resource);
-    assert(SUCCEEDED(hr));
-
-    return resource.pData;
-}
-
-void Device::UnmapGenericBuffer(DX11Buffer* buffer)
-{
-    gDX11.m_immediateContext->Unmap(buffer->m_d3dBuffer, 0);
 }
 
 // note: this doesn't do CopyTexture(), probably it should
@@ -916,7 +902,7 @@ DirectX::XMMATRIX Device::BuildWorldViewProjectionMatrix(const DirectX::XMMATRIX
 {
     PerObjectVertexConstantBuffer cb;
 
-    BuildPerObjectVertexConstantBuffer(&cb, worldMatrix, camera);
+    gDX11.BuildPerObjectVertexConstantBuffer(&cb, worldMatrix, camera);
 
     return cb.m_worldViewProjection;
 }
@@ -974,31 +960,7 @@ void Device::SetCamera(Camera* camera)
     for (DeviceInitable* initable : m_initables)
         initable->SetCamera(camera);
 
-    // moved from SetPerViewConstants(), to match vulkan
-    // we could move this into DX11Globals, remaining problem would be s_specPowerRangeMin/Max
-    ConstantBuffer* perViewCB = gDX11.m_perViewConstantBuffer;
-    {
-        ConstantBufferMapHelper<PerViewConstantBuffer> vertex(this, perViewCB);
-        PerViewConstantBuffer* cb = vertex.GetData();
-
-        cb->m_view = DirectX::XMMatrixTranspose(camera->GetViewMatrix());
-        cb->m_proj = DirectX::XMMatrixTranspose(camera->GetProjMatrix());
-
-        cb->m_invView = DirectX::XMMatrixTranspose(DirectX::XMMatrixInverse(NULL, camera->GetViewMatrix()));
-        cb->m_invProj = DirectX::XMMatrixTranspose(DirectX::XMMatrixInverse(NULL, camera->GetProjMatrix()));
-
-        //calculate values to restore z buffer depth to scene depth, see "ProjectionA = " in https ://mynameismjp.wordpress.com/2010/09/05/position-from-depth-3/
-        float zNear = camera->GetZNear();
-        float zFar = camera->GetZFar();
-
-        cb->m_depthPlanes.x = zFar / (zFar - zNear);
-        cb->m_depthPlanes.y = (-zFar * zNear) / (zFar - zNear);
-
-        cb->m_specPowerRange.x = s_specPowerRangeMin;
-        cb->m_specPowerRange.y = s_specPowerRangeMax;
-    }
-    gDX11.SetVertexConstantBuffer(VertexConstantBufferID_PerFrame, perViewCB);
-    gDX11.SetPixelConstantBuffer(PixelConstantBufferID_PerFrame, perViewCB);
+    gDX11.SetCamera(camera);
 }
 
 void Device::ClearRenderTarget(Texture* texture, float* clearColour4)
@@ -1075,55 +1037,19 @@ void Device::SetScissorRect(ScissorRect& scissorRect)
 
 void Device::SetLightingPixelConstantBuffer(const LightingPixelConstantBuffer& cbData)
 {
-    LightingPixelConstantBuffer* data = (LightingPixelConstantBuffer*)Map(gDX11.m_lightingPixelConstantBuffer);
-    memcpy(data, &cbData, sizeof(cbData));
-    Unmap(gDX11.m_lightingPixelConstantBuffer);
-
-    gDX11.SetPixelConstantBuffer(PixelConstantBufferID_Lighting, gDX11.m_lightingPixelConstantBuffer);
-}
-
-// TODO: this is excessive, we can split object from view/proj at the cost of an extra multiply in the vertex shader
-void Device::BuildPerObjectVertexConstantBuffer(PerObjectVertexConstantBuffer* cb, const DirectX::XMMATRIX& worldMatrix, Camera* camera)
-{
-    cb->m_world =
-        XMMatrixTranspose(worldMatrix);
-
-    cb->m_worldView =
-        XMMatrixTranspose(
-            worldMatrix *
-            camera->GetViewMatrix());
-
-    cb->m_worldViewProjection =
-        XMMatrixTranspose(
-            worldMatrix *
-            camera->GetViewMatrix() *
-            camera->GetProjMatrix());
+    gDX11.SetLightingPixelConstantBuffer(cbData);
 }
 
 void Device::TransitionTextureLayout(Texture* texture, TextureLayout oldLayout, TextureLayout newLayout)
 {
-    // dx doesn't require layouts
+    // dx doesn't require texture layouts
 }
 
 void Device::SetObjectRenderData(const ObjectRenderData& renderData)
 {
     m_worldMatrix = renderData.m_worldMatrix;
 
-    Camera* camera = GetCamera();
-
-    {
-        ConstantBufferMapHelper<PerObjectVertexConstantBuffer> vertex(this, gDX11.m_perObjectVertexConstantBuffer);
-        PerObjectVertexConstantBuffer* cb = vertex.GetData();
-        BuildPerObjectVertexConstantBuffer(cb, m_worldMatrix, camera);
-    }
-    gDX11.SetVertexConstantBuffer(VertexConstantBufferID_PerObjectGeneric, gDX11.m_perObjectVertexConstantBuffer);
-
-    {
-        ConstantBufferMapHelper<PerObjectPixelConstantBuffer> pixel(this, gDX11.m_perObjectPixelConstantBuffer);
-        PerObjectPixelConstantBuffer* cb = pixel.GetData();
-        cb->m_opacity = renderData.m_opacity;
-    }
-    gDX11.SetPixelConstantBuffer(PixelConstantBufferID_PerObjectGeneric, gDX11.m_perObjectPixelConstantBuffer);
+    gDX11.SetObjectRenderData(renderData, m_worldMatrix, m_activeCamera);
 }
 
 void Device::SetGlobalBuffer(const GlobalBufferType bufferType, StructuredBuffer* structuredBuffer)

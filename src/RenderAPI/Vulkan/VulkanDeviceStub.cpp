@@ -230,24 +230,6 @@ void Device::ClearRenderTarget(Texture* texture, float* clearColour4)
 #endif
 }
 
-// TODO: this is excessive, we can split object from view/proj at the cost of an extra multiply in the vertex shader
-void Device::BuildPerObjectVertexConstantBuffer(PerObjectVertexConstantBuffer* cb, const DirectX::XMMATRIX& worldMatrix, Camera* camera)
-{
-    /*cb->m_world =
-    XMMatrixTranspose(worldMatrix);
-
-    cb->m_worldView =
-    XMMatrixTranspose(
-    worldMatrix *
-    camera->GetViewMatrix());
-
-    cb->m_worldViewProjection =
-    XMMatrixTranspose(
-    worldMatrix *
-    camera->GetViewMatrix() *
-    camera->GetProjMatrix());*/
-}
-
 bool m_debugWireframe = false; // TODO: this needs reimplementing in platform neutral code anyway
 
 void Device::BeginScenePass(const SceneRenderPass sceneRenderPass)

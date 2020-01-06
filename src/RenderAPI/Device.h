@@ -116,20 +116,6 @@ public:
     ConstantBuffer* CreateConstantBuffer(const ResourceName& debugName, const void* data, const UINT num, const bool isDynamic);
     StructuredBuffer* CreateStructuredBuffer(const ResourceName& debugName, const void* data, const GlobalBufferType bufferType, const UINT structSize, const UINT num, const bool isDynamic);
 
-    template<typename T>
-    class ConstantBufferMapHelper
-    {
-    public:
-        ConstantBufferMapHelper(Device* device, ConstantBuffer* cb) : m_device(device), m_constantBuffer(cb) { m_data = (T*)m_device->Map(cb); }
-        ~ConstantBufferMapHelper() { m_device->Unmap(m_constantBuffer); }
-
-        T* GetData() { return m_data; }
-    private:
-        Device* m_device;
-        ConstantBuffer* m_constantBuffer;
-        T* m_data;
-    };
-
     ShaderCode* Compile(const ShaderCodeSetup& setup, LightingConfig* overrideLightingConfig = NULL, bool assertOnError = true);
     VertexShader* CreateVertexShader(ShaderCode* shaderCode, bool assertOnError = true);
     PixelShader* CreatePixelShader(ShaderCode* shaderCode, bool assertOnError = true);
@@ -251,8 +237,6 @@ private:
 
 #ifdef VULKAN
 #else
-    void* MapGenericBuffer(class DX11Buffer* buffer);
-    void UnmapGenericBuffer(class DX11Buffer* buffer);
     void* InternalMap(struct ID3D11Resource* resource, UINT lod, bool read, bool write, UINT* rowPitch, UINT* depthPitch);
     Texture* InternalCreateRenderTarget(const ResourceName& debugName, const unsigned int width, const unsigned int height, const unsigned int depth, enum DXGI_FORMAT format, struct ID3D11Texture2D* existingTexture = NULL, bool existingIsBackBuffer = false);
 #endif
@@ -295,10 +279,6 @@ private:
 
     class MaterialManager* m_materialManager;
     class TextureManager* m_textureManager;
-
-private:
-    // clunky declaration after PerObjectVertexConstantBuffer has been defined
-    void BuildPerObjectVertexConstantBuffer(PerObjectVertexConstantBuffer* cb, const DirectX::XMMATRIX& worldMatrix, Camera* camera);
 };
 
 class ScopedDebugEvent
