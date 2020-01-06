@@ -17,18 +17,6 @@ enum MaterialUniformSlots
 
 struct MaterialTextureSetup : TextureSetup
 {
-#if 0
-    // >> remove me: placeholder to restirct use of id based slots
-    enum WooYay { SekritCode };
-    MaterialTextureSetup(unsigned int materialSlotID, WooYay yay)
-        : m_existingTexture(nullptr)
-        , m_materialSlotName(nullptr)
-        , m_materialSlotID(materialSlotID)
-        , m_uvChannel(0)
-    {
-    }
-    // <<
-#endif
     MaterialTextureSetup(const char* name)
         : m_existingTexture(nullptr)
         , m_materialSlotName(name)
