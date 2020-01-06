@@ -247,10 +247,6 @@ void UnitSphere::Render(Device* device, const DirectX::XMMATRIX& matrix)
     device->SetPixelShader(m_pixelShader);
 #endif
     device->SetVertexBuffer(m_vertexBuffer);
-#if 0
-    device->SetTopology(DeviceTopology_TriStrip);
-#else
-#endif
 
     if (m_material)
     {

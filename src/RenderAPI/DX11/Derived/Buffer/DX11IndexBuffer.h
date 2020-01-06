@@ -1,7 +1,7 @@
 #pragma once
 #include "stdafx.h"
 #include "RenderAPI/Base/Buffer/IndexBuffer.h"
-#include "RenderAPI/DX11/Buffer/DX11Buffer.h"
+#include "RenderAPI/DX11/Derived/Buffer/DX11Buffer.h"
 
 class DX11IndexBuffer : public IndexBuffer, public DX11Buffer
 {

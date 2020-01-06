@@ -3,23 +3,24 @@
 #include "stdafx.h"
 #include "RenderAPI/Device.h"
 #include "RenderAPI/Core/Camera/Camera.h"
-#include "RenderAPI/DX11/Buffer/DX11VertexBuffer.h"
-#include "RenderAPI/DX11/Buffer/DX11IndexBuffer.h"
-#include "RenderAPI/DX11/Buffer/DX11ConstantBuffer.h"
-#include "RenderAPI/DX11/Buffer/DX11StructuredBuffer.h"
-#include "RenderAPI/DX11/Texture/DX11Texture.h"
-#include "RenderAPI/DX11/Texture/DX11RenderTargetTexture.h"
-#include "RenderAPI/DX11/Texture/DX11DepthStencilTexture.h"
-#include "RenderAPI/DX11/Texture/DX11TextureSampler.h"
-#include "RenderAPI/DX11/DX11ShaderCode.h"
-#include "RenderAPI/DX11/DX11VertexShader.h"
-#include "RenderAPI/DX11/DX11PixelShader.h"
-#include "RenderAPI/DX11/State/DX11BlendState.h"
-#include "RenderAPI/DX11/State/DX11RasteriserState.h"
-#include "RenderAPI/DX11/State/DX11DepthStencilState.h"
-#include "RenderAPI/DX11/Pass/DX11RenderPass.h"
-#include "RenderAPI/DX11/DX11PipelineState.h"
-#include "RenderAPI/DX11/DX11Material.h"
+#include "RenderAPI/DX11/Derived/Buffer/DX11VertexBuffer.h"
+#include "RenderAPI/DX11/Derived/Buffer/DX11IndexBuffer.h"
+#include "RenderAPI/DX11/Derived/Buffer/DX11ConstantBuffer.h"
+#include "RenderAPI/DX11/Derived/Buffer/DX11StructuredBuffer.h"
+#include "RenderAPI/DX11/Derived/Texture/DX11Texture.h"
+#include "RenderAPI/DX11/Derived/Texture/DX11RenderTargetTexture.h"
+#include "RenderAPI/DX11/Derived/Texture/DX11DepthStencilTexture.h"
+#include "RenderAPI/DX11/Derived/Texture/DX11TextureSampler.h"
+#include "RenderAPI/DX11/Derived/State/DX11BlendState.h"
+#include "RenderAPI/DX11/Derived/State/DX11RasteriserState.h"
+#include "RenderAPI/DX11/Derived/State/DX11DepthStencilState.h"
+#include "RenderAPI/DX11/Derived/Pass/DX11RenderPass.h"
+#include "RenderAPI/DX11/Derived/DX11ShaderCode.h"
+#include "RenderAPI/DX11/Derived/DX11VertexShader.h"
+#include "RenderAPI/DX11/Derived/DX11PixelShader.h"
+#include "RenderAPI/DX11/Derived/DX11PipelineState.h"
+#include "RenderAPI/DX11/Derived/DX11Material.h"
+#include "RenderAPI/DX11/DX11Globals.h"
 #include "RenderAPI/Core/Manager/MaterialManager.h"
 #include "RenderAPI/Core/DebugUtil/Options/DebugOptions.h"
 #include "RenderAPI/Core/Manager/TextureManager.h"
@@ -42,40 +43,7 @@
 
 #pragma comment(lib, "D3D11.lib")
 
-const bool DeviceDebug_ReportLeaks = 1;
-
 extern PipelineStateVariantStack gGlobalPipelineVariantStack;
-
-DXGI_FORMAT SRGBiseFormat(DXGI_FORMAT format)
-{
-#ifdef USE_SRGB
-    switch (format)
-    {
-    case DXGI_FORMAT_R8G8B8A8_UNORM:
-        return DXGI_FORMAT_R8G8B8A8_UNORM_SRGB;
-
-    case DXGI_FORMAT_R8G8B8A8_UNORM_SRGB:
-        break; // already converted to SRGB by something else, ok
-
-    case DXGI_FORMAT_BC1_UNORM:
-        return DXGI_FORMAT_BC1_UNORM_SRGB;
-
-    case DXGI_FORMAT_BC3_UNORM:
-        return DXGI_FORMAT_BC3_UNORM_SRGB;
-
-    case DXGI_FORMAT_R32G32B32A32_FLOAT:
-    case DXGI_FORMAT_R16G16B16A16_FLOAT:
-    case DXGI_FORMAT_R32_FLOAT:
-    case DXGI_FORMAT_R16_FLOAT:
-        break; // floats, don't need to be SRGB as they have plenty of range, ok
-
-    default:
-        assert(false); // unhandled
-    }
-#endif
-
-    return format;
-}
 
 bool IsCompressedFormat(DXGI_FORMAT format)
 {
@@ -133,11 +101,7 @@ Device::Device(HWND hWnd, const unsigned int width, const unsigned int height, c
     ,   m_height(height)
     ,   m_lightingConfig(lightingConfig)
     ,   m_activeCamera(NULL)
-    ,   m_mainDepthStencilTexture(NULL)
-    ,   m_annotation(NULL)
 {
-    m_hWnd = hWnd;
-
     assert(!sm_device);
     sm_device = this;
 
@@ -145,18 +109,7 @@ Device::Device(HWND hWnd, const unsigned int width, const unsigned int height, c
 
     assert(m_lightingConfig.m_numLights < MaxLights);
 
-    m_currentRenderTargets.m_numTargets = 0;
-
-    CreateDevice();
-    CreateSwapChain(hWnd);
-    CreateEventMarkerInterface();
-    CreateDefaultDepthBuffer();
-    CreateBackBuffer();
-    SetupViewport();
-    SetDefaultScissor();
-    CreateConstantBuffers();
-    CreateNullCamera();
-    CreateNullTextureAndSampler();
+    gDX11.Init(hWnd, width, height, this);
 
     //m_defaultViewVars.m_isClippingPass = false;
     //m_defaultViewVars.m_renderTargetTexture = NULL;
@@ -168,339 +121,12 @@ Device::~Device()
 {
     assert(m_initables.size() == 0);
 
-#ifdef INCOMPATIBLE_LEGACY_POST_PROCESS
-    delete m_effectStack;
-#endif
-
-    // CreateNullTextureAndSampler
-    TextureManager::Free(m_nullTexture);
-    delete m_nullSampler;
-
-    // CreateNullCamera
-    delete m_nullCamera;
-
-    // CreateConstantBuffers
-    delete m_perViewConstantBuffer;
-    delete m_perObjectVertexConstantBuffer;
-    delete m_perObjectPixelConstantBuffer;
-    delete m_lightingPixelConstantBuffer;
-    delete m_boneMatrixConstantBuffer;
-
-    // CreateBackBuffer
-    DestroyBackBuffer();
-
-    // CreateDepthBuffer
-    DestroyDefaultDepthBuffer();
-
-    // CreateEventMarkerInterface
-    if (m_annotation)
-        m_annotation->Release();
-
-    // CreateSwapChain()
-    DestroySwapChain();
-
-    m_immediateContext->OMSetBlendState(NULL, NULL, 0xffffffff); // failed attempt to fix intref
-    m_immediateContext->ClearState();
-    m_immediateContext->Flush();
-    m_immediateContext->Release();
-
-    #ifdef DEBUG_CREATE_DEBUG_DEVICE
-    if (DeviceDebug_ReportLeaks && m_device)
-    {
-        const UINT D3D11_RLDO_IGNORE_INTERNAL = 4; // cheeky reserved usage. ignores intrefs which i can't figure out how to clear
-        ID3D11Debug* debugDev;
-        m_device->QueryInterface(__uuidof(ID3D11Debug), reinterpret_cast<void**>(&debugDev));
-        debugDev->ReportLiveDeviceObjects(D3D11_RLDO_FLAGS (D3D11_RLDO_SUMMARY | D3D11_RLDO_DETAIL | D3D11_RLDO_IGNORE_INTERNAL));
-        debugDev->Release();
-    }
-    #endif
-
-    m_device->Release();
+    gDX11.Done();
 
     DoneCommon();
 
     assert(sm_device);
     sm_device = NULL;
-}
-
-void Device::CreateDevice()
-{
-    D3D_FEATURE_LEVEL featureLevels = D3D_FEATURE_LEVEL_11_0;
-
-    HRESULT hr = S_OK;
-    D3D_FEATURE_LEVEL featureLevel;
-
-    UINT flags = 0;
-#ifdef DEBUG_CREATE_DEBUG_DEVICE
-    flags = D3D11_CREATE_DEVICE_DEBUG/* | D3D11_CREATE_DEVICE_DEBUGGABLE*/;
-#endif
-
-    if (FAILED(hr = D3D11CreateDevice(
-        NULL, // default adapter
-        D3D_DRIVER_TYPE_HARDWARE,
-        NULL,
-        flags,
-        &featureLevels,
-        1,
-        D3D11_SDK_VERSION,
-        &m_device,
-        &featureLevel,
-        &m_immediateContext)))
-    {
-        assert(false);
-    }
-
-#if defined(DEBUG_CREATE_DEBUG_DEVICE) && defined(DEBUG_BREAK_ON_ERROR)
-    ID3D11Debug* debugDev;
-    if (SUCCEEDED(m_device->QueryInterface(__uuidof(ID3D11Debug), reinterpret_cast<void**>(&debugDev))))
-    {
-        ID3D11InfoQueue *d3dInfoQueue = nullptr;
-        if (SUCCEEDED(debugDev->QueryInterface(__uuidof(ID3D11InfoQueue), (void**)&d3dInfoQueue)))
-        {
-            d3dInfoQueue->SetBreakOnSeverity(D3D11_MESSAGE_SEVERITY_CORRUPTION, true);
-            d3dInfoQueue->SetBreakOnSeverity(D3D11_MESSAGE_SEVERITY_ERROR, true);
-#ifdef DEBUG_BREAK_ON_WARNING
-            d3dInfoQueue->SetBreakOnSeverity(D3D11_MESSAGE_SEVERITY_WARNING, true);
-#endif
-
-            d3dInfoQueue->Release();
-        }
-
-        debugDev->Release();
-    }
-#endif
-}
-
-void Device::PopulateSwapChainDesc(DXGI_SWAP_CHAIN_DESC& sd)
-{
-    ZeroMemory(&sd, sizeof(sd));
-    sd.BufferCount = 1;
-    sd.BufferDesc.Width = m_width;
-    sd.BufferDesc.Height = m_height;
-#if 0 // debug
-    sd.BufferDesc.Format = DXGI_FORMAT_R16G16B16A16_FLOAT;
-#elif defined(SRGB_PRESENT)
-    sd.BufferDesc.Format = SRGBiseFormat(DXGI_FORMAT_R8G8B8A8_UNORM);
-#else
-    sd.BufferDesc.Format = /*SRGBiseFormat*/(DXGI_FORMAT_R8G8B8A8_UNORM); // << i think this SRGBiseFormat might actually be wrong. vulkan doesn't detect an srgb back buffer
-#endif
-
-    sd.BufferDesc.RefreshRate.Numerator = 60;
-    sd.BufferDesc.RefreshRate.Denominator = 1;
-    sd.BufferUsage = DXGI_USAGE_RENDER_TARGET_OUTPUT;
-    sd.OutputWindow = m_hWnd;
-    sd.SampleDesc.Count = 1;
-    sd.SampleDesc.Quality = 0;
-    sd.Windowed = TRUE;
-    // scd.Flags = DXGI_SWAP_CHAIN_FLAG_ALLOW_MODE_SWITCH;     // allow full-screen switching http://www.directxtutorial.com/Lesson.aspx?lessonid=11-4-4
-}
-
-void Device::CreateSwapChain(HWND hWnd)
-{
-    HRESULT hr;
-
-    IDXGIDevice* dxgiDevice;
-    hr = m_device->QueryInterface(__uuidof(IDXGIDevice), (void**)&dxgiDevice);
-    assert(hr == S_OK);
-
-    IDXGIAdapter* dxgiAdapter;
-    hr = dxgiDevice->GetParent(__uuidof(IDXGIAdapter), (void**)&dxgiAdapter);
-    assert(hr == S_OK);
-
-    IDXGIFactory* dxgiFactory;
-    hr = dxgiAdapter->GetParent(__uuidof(IDXGIFactory), (void**)&dxgiFactory);
-    assert(hr == S_OK);
-
-    DXGI_SWAP_CHAIN_DESC sd;
-    PopulateSwapChainDesc(sd);
-    hr = dxgiFactory->CreateSwapChain(m_device, &sd, &m_swapChain);
-    assert(hr == S_OK);
-
-    dxgiFactory->Release();
-    dxgiAdapter->Release();
-    dxgiDevice->Release();
-}
-
-void Device::DestroySwapChain()
-{
-    m_swapChain->Release();
-}
-
-void Device::CreateEventMarkerInterface()
-{
-    HRESULT hr = m_immediateContext->QueryInterface(__uuidof(ID3DUserDefinedAnnotation), reinterpret_cast<void**>(&m_annotation));
-    if (!SUCCEEDED(hr))
-        Log("failed to create ID3DUserDefinedAnnotation"); // apparently fails pre-win7
-}
-
-// https://msdn.microsoft.com/en-gb/library/windows/desktop/bb205074(v=vs.85).aspx
-// refer to this when we want to read from depth buffer (affects Format and BindFlags)
-void Device::CreateDefaultDepthBuffer()
-{
-    m_mainDepthStencilTexture = (DX11DepthStencilTexture*)CreateDepthBuffer(ResourceName("DefaultDepthBuffer"), m_width, m_height);
-}
-
-void Device::DestroyDefaultDepthBuffer()
-{
-    m_immediateContext->OMSetDepthStencilState(NULL, 0); // failed attempt to fix intref
-    TextureManager::Free(m_mainDepthStencilTexture);
-}
-
-void Device::CreateBackBuffer()
-{
-    // http://www.directxtutorial.com/Lesson.aspx?lessonid=11-4-3
-    // set output
-
-    // get the address of the back buffer
-    ID3D11Texture2D *backBuffer;
-    m_swapChain->GetBuffer(0, __uuidof(ID3D11Texture2D), (LPVOID*)&backBuffer);
-
-    D3D11_TEXTURE2D_DESC desc;
-    backBuffer->GetDesc(&desc);
-
-    // use the back buffer address to create the render target
-    m_backBuffer = (DX11RenderTargetTexture*)InternalCreateRenderTarget(ResourceName("BackBuffer"), desc.Width, desc.Height, 1, desc.Format, backBuffer, true);
-}
-
-void Device::DestroyBackBuffer()
-{
-    TextureManager::Free(m_backBuffer);
-}
-
-void Device::SetRenderTargets(Texture** renderTargets, unsigned int numRenderTargets, Texture* depthStencil, const bool readOnlyDepthStencil)
-{
-    ClearShaderResources(); // workaround for depth buffer left set as an srv
-
-    ID3D11RenderTargetView* rtView[MaxRenderTargets] = { 0 };
-    assert(numRenderTargets <= MaxRenderTargets);
-
-    for (unsigned int i = 0; i < numRenderTargets; ++i)
-    {
-        Texture* renderTarget = renderTargets[i];
-
-        if (renderTarget)
-        {
-            assert(renderTarget->GetType() == Texture::RenderTarget);
-            DX11RenderTargetTexture* deviceTarget = (DX11RenderTargetTexture*)renderTarget;
-
-            assert(deviceTarget);
-            rtView[i] = deviceTarget->m_renderTargetView;
-        }
-    }
-
-    ID3D11DepthStencilView* dsView = NULL;
-    if (depthStencil)
-    {
-        DX11DepthStencilTexture* deviceDepthStencil = (DX11DepthStencilTexture*)depthStencil;
-
-        assert(depthStencil->GetType() == Texture::DepthBuffer);
-        dsView = readOnlyDepthStencil ? deviceDepthStencil->m_depthStencilViewReadOnly : deviceDepthStencil->m_depthStencilView;
-    }
-
-    InternalSetRenderTargets(MaxRenderTargets, &rtView[0], dsView);
-}
-
-void Device::InternalSetRenderTargets(UINT numViews, ID3D11RenderTargetView *const *ppRenderTargetViews, ID3D11DepthStencilView *pDepthStencilView)
-{
-    m_currentRenderTargets.m_numTargets = numViews;
-    memcpy(m_currentRenderTargets.m_rtView, ppRenderTargetViews, sizeof(ID3D11RenderTargetView*) * numViews);
-    m_currentRenderTargets.m_depthStencilView = pDepthStencilView;
-
-    m_immediateContext->OMSetRenderTargets(numViews, ppRenderTargetViews, pDepthStencilView); // only this should directly call OMSetRenderTargets() or Clear() won't work
-
-    // Set the viewport (guess, also very clunky)
-    ID3D11Resource* resource = NULL;
-    ppRenderTargetViews[0]->GetResource(&resource);
-
-    ID3D11Texture2D* tex2D = NULL;
-    resource->QueryInterface(__uuidof(ID3D11Texture2D), (LPVOID*)&tex2D);
-
-    D3D11_TEXTURE2D_DESC texDesc;
-    tex2D->GetDesc(&texDesc);
-
-    D3D11_VIEWPORT viewport;
-    ZeroMemory(&viewport, sizeof(D3D11_VIEWPORT));
-
-    viewport.TopLeftX = 0;
-    viewport.TopLeftY = 0;
-    viewport.Width = (FLOAT)texDesc.Width;
-    viewport.Height = (FLOAT)texDesc.Height;
-    viewport.MinDepth = 0.0f;
-    viewport.MaxDepth = 1.0f;
-
-    InternalSetViewport(viewport);
-
-    tex2D->Release();
-    resource->Release();
-}
-
-void Device::SetupViewport()
-{
-    // Set the viewport
-    D3D11_VIEWPORT viewport;
-    ZeroMemory(&viewport, sizeof(D3D11_VIEWPORT));
-
-    viewport.TopLeftX = 0;
-    viewport.TopLeftY = 0;
-    viewport.Width = (FLOAT)m_width;
-    viewport.Height = (FLOAT)m_height;
-    viewport.MinDepth = 0.0f;
-    viewport.MaxDepth = 1.0f;
-
-    InternalSetViewport(viewport);
-}
-
-void Device::InternalSetViewport(const D3D11_VIEWPORT& viewport)
-{
-    m_immediateContext->RSSetViewports(1, &viewport);
-
-    // update some cache variables
-    m_viewportRect.left = (LONG)(viewport.TopLeftX);
-    m_viewportRect.top = (LONG)(viewport.TopLeftY);
-    m_viewportRect.right = (LONG)(viewport.TopLeftX + viewport.Width);
-    m_viewportRect.bottom = (LONG)(viewport.TopLeftY + viewport.Height);
-
-    // update scissor rect from m_viewportRect
-    SetDefaultScissor();
-}
-
-void Device::CreateConstantBuffers()
-{
-    m_perViewConstantBuffer = CreateConstantBuffer(std::string("devicePerFrameVCB"), NULL, sizeof(PerViewConstantBuffer), true);
-
-    m_perObjectVertexConstantBuffer = CreateConstantBuffer(std::string("devicePerObjectVCB"), NULL, sizeof(PerObjectVertexConstantBuffer), true);
-    m_perObjectPixelConstantBuffer = CreateConstantBuffer(std::string("devicePerObjectPCB"), NULL, sizeof(PerObjectPixelConstantBuffer), true);
-
-    m_lightingPixelConstantBuffer = CreateConstantBuffer(std::string("deviceLightingPCB"), NULL, sizeof(LightingPixelConstantBuffer), true);
-
-    m_boneMatrixConstantBuffer = CreateConstantBuffer(std::string("deviceBoneMatrixPCB"), NULL, sizeof(DirectX::XMMATRIX) * MaxBonesPerMesh, true);
-    
-    /* set some default lights
-    DirectX::XMFLOAT3 ambientLight = DirectX::XMFLOAT3(0.2f, 0.2f, 0.2f);
-
-    Light dirLight;
-    dirLight.mVector = DirectX::XMFLOAT3(0, 0, -1);
-    dirLight.mIsDirectional = true;
-    dirLight.mColour = DirectX::XMFLOAT3(1.0f, 1.0f, 1.0f);
-    const Light* sceneLights[] = { &dirLight };
-
-    SetGlobalLights(ambientLight, sceneLights, sizeof(sceneLights) / sizeof(sceneLights[0]));*/
-}
-
-void Device::CreateNullCamera()
-{
-    Camera::PerspectiveVars nullPerspectiveVars;
-    nullPerspectiveVars.m_aspect = GetAspect();
-    m_nullCamera = new Camera;
-    m_nullCamera->SetPerspectiveVars(nullPerspectiveVars);
-}
-
-void Device::CreateNullTextureAndSampler()
-{
-    m_nullTexture = CreateRenderTarget(ResourceName("NullTexture"), 1, 1, 1, DeviceRenderTargetFormat_ARGB_U8);
-    
-    TextureSamplerSetup tsSetup;
-    m_nullSampler = CreateTextureSampler(tsSetup, 1); // TODO: CreateTextureSampler should probably take a ResourceName (also we should probably expose a default interpolating sampler)
 }
 
 Texture* Device::CreateTexture(const TextureSetup& setup)
@@ -522,7 +148,7 @@ Texture* Device::CreateTexture(const TextureSetup& setup)
     // SRGB handling
 #ifdef USE_SRGB
     if (setup.m_forceLinear == false)
-        format = SRGBiseFormat(format);
+        format = gDX11.SRGBiseFormat(format);
 #endif
 
     bool generateMips = (imageResult.numMips == 1 && imageResult.IsCompressed() == false);
@@ -579,7 +205,7 @@ Texture* Device::CreateTexture(const TextureSetup& setup)
 
     // create texture
     ID3D11Texture2D* dxTexture;
-    HRESULT hr = m_device->CreateTexture2D(&desc, &subArray[0], &dxTexture);
+    HRESULT hr = gDX11.m_device->CreateTexture2D(&desc, &subArray[0], &dxTexture);
     assert(SUCCEEDED(hr));
 
     SetDebugObjectName(dxTexture, setup.m_name);
@@ -611,26 +237,26 @@ Texture* Device::CreateTexture(const TextureSetup& setup)
     }
 
     ID3D11ShaderResourceView* dxView;
-    hr = m_device->CreateShaderResourceView(dxTexture, &viewDesc, &dxView);
+    hr = gDX11.m_device->CreateShaderResourceView(dxTexture, &viewDesc, &dxView);
     assert(SUCCEEDED(hr));
     SetDebugObjectName(dxView, setup.m_name);
 
     // generate mipmaps
     if (generateMips)
-        m_immediateContext->GenerateMips(dxView);
+        gDX11.m_immediateContext->GenerateMips(dxView);
 
     // TODO: move to ImageLoader
     UINT textureFlags = 0;
     if (imageResult.IsSNORM())
         textureFlags |= Texture::Flag_SNORM; 
 
-    DX11Texture* deviceTexture = DX11Texture::Create(m_device, setup.m_name, dxTexture, dxView, desc.Width, desc.Height, 1, desc.MipLevels, setup.m_isCubeMap ? Texture::CubeMap : Texture::Texture2D, textureFlags);
+    DX11Texture* deviceTexture = DX11Texture::Create(gDX11.m_device, setup.m_name, dxTexture, dxView, desc.Width, desc.Height, 1, desc.MipLevels, setup.m_isCubeMap ? Texture::CubeMap : Texture::Texture2D, textureFlags);
     return deviceTexture;
 }
 
 Texture* Device::CreateBackBufferRenderTarget(const ResourceName& debugName, const unsigned int width, const unsigned int height)
 {
-    return m_backBuffer; // ok?
+    return gDX11.m_backBuffer; // ok?
 }
 
 Texture* Device::CreateRenderTarget(const ResourceName& debugName, const unsigned int width, const unsigned int height, const unsigned int depth, DeviceRenderTargetFormat format)
@@ -643,7 +269,7 @@ Texture* Device::CreateRenderTarget(const ResourceName& debugName, const unsigne
     case DeviceRenderTargetFormat_BackBufferCompatible:
         {
             D3D11_RENDER_TARGET_VIEW_DESC desc;
-            m_backBuffer->m_renderTargetView->GetDesc(&desc);
+            gDX11.m_backBuffer->m_renderTargetView->GetDesc(&desc);
 
             dxFormat = desc.Format;
         }
@@ -687,7 +313,7 @@ Texture* Device::CreateRenderTarget(const ResourceName& debugName, const unsigne
     }
 
     if (applySRGB)
-        dxFormat = SRGBiseFormat(dxFormat);
+        dxFormat = gDX11.SRGBiseFormat(dxFormat);
 
     return InternalCreateRenderTarget(debugName, width, height, depth, dxFormat);
 }
@@ -719,7 +345,7 @@ Texture* Device::InternalCreateRenderTarget(const ResourceName& debugName, const
         desc.CPUAccessFlags = cpuAccessFlags;
         desc.MiscFlags = miscFlags;
 
-        hr = m_device->CreateTexture3D(&desc, NULL, (ID3D11Texture3D**)&dxDstTexture);
+        hr = gDX11.m_device->CreateTexture3D(&desc, NULL, (ID3D11Texture3D**)&dxDstTexture);
         assert(SUCCEEDED(hr));
     }
     else
@@ -746,7 +372,7 @@ Texture* Device::InternalCreateRenderTarget(const ResourceName& debugName, const
             desc.CPUAccessFlags = cpuAccessFlags;
             desc.MiscFlags = miscFlags;
 
-            hr = m_device->CreateTexture2D(&desc, NULL, (ID3D11Texture2D**)&dxDstTexture);
+            hr = gDX11.m_device->CreateTexture2D(&desc, NULL, (ID3D11Texture2D**)&dxDstTexture);
             assert(SUCCEEDED(hr));
         }
     }
@@ -769,7 +395,7 @@ Texture* Device::InternalCreateRenderTarget(const ResourceName& debugName, const
         srViewDesc.TextureCube.MipLevels = mipLevels;
         srViewDesc.TextureCube.MostDetailedMip = 0;
 
-        hr = m_device->CreateShaderResourceView(dxDstTexture, &srViewDesc, &dxShaderResourceView);
+        hr = gDX11.m_device->CreateShaderResourceView(dxDstTexture, &srViewDesc, &dxShaderResourceView);
         assert(SUCCEEDED(hr));
     }
 
@@ -790,7 +416,7 @@ Texture* Device::InternalCreateRenderTarget(const ResourceName& debugName, const
     }
 
     ID3D11RenderTargetView* dxRenderTargetView = NULL;
-    hr = m_device->CreateRenderTargetView(dxDstTexture, &rtViewDesc, &dxRenderTargetView);
+    hr = gDX11.m_device->CreateRenderTargetView(dxDstTexture, &rtViewDesc, &dxRenderTargetView);
     assert(SUCCEEDED(hr));
 
     // 
@@ -800,7 +426,7 @@ Texture* Device::InternalCreateRenderTarget(const ResourceName& debugName, const
     std::string name = "RenderTarget";
 #endif
 
-    DX11RenderTargetTexture* deviceTexture = DX11RenderTargetTexture::Create(m_device, name, dxDstTexture, dxShaderResourceView, dxRenderTargetView, format, width, height, depth, Texture::RenderTarget, existingIsBackBuffer);
+    DX11RenderTargetTexture* deviceTexture = DX11RenderTargetTexture::Create(gDX11.m_device, name, dxDstTexture, dxShaderResourceView, dxRenderTargetView, format, width, height, depth, Texture::RenderTarget, existingIsBackBuffer);
     return deviceTexture;
 }
 
@@ -821,7 +447,7 @@ Texture* Device::CreateDepthBuffer(const ResourceName& debugName, const unsigned
     desc.MiscFlags = 0;
 
     ID3D11Texture2D* dxDstTexture;
-    HRESULT hr = m_device->CreateTexture2D(&desc, NULL, &dxDstTexture);
+    HRESULT hr = gDX11.m_device->CreateTexture2D(&desc, NULL, &dxDstTexture);
     assert(SUCCEEDED(hr));
 
     #ifdef DEBUG_USE_OBJECT_NAMES
@@ -836,7 +462,7 @@ Texture* Device::CreateDepthBuffer(const ResourceName& debugName, const unsigned
     srViewDesc.TextureCube.MostDetailedMip = 0;
 
     ID3D11ShaderResourceView* dxShaderResourceView = NULL;
-    hr = m_device->CreateShaderResourceView(dxDstTexture, &srViewDesc, &dxShaderResourceView);
+    hr = gDX11.m_device->CreateShaderResourceView(dxDstTexture, &srViewDesc, &dxShaderResourceView);
     assert(SUCCEEDED(hr));
 
     // DSV
@@ -847,18 +473,18 @@ Texture* Device::CreateDepthBuffer(const ResourceName& debugName, const unsigned
     dsViewDesc.Flags = 0;
 
     ID3D11DepthStencilView* dxDepthStencilView = NULL;
-    hr = m_device->CreateDepthStencilView(dxDstTexture, &dsViewDesc, &dxDepthStencilView);
+    hr = gDX11.m_device->CreateDepthStencilView(dxDstTexture, &dsViewDesc, &dxDepthStencilView);
     assert(SUCCEEDED(hr));
 
     // read only DSV (thanks MJP: https://www.gamedev.net/topic/589695-directx11-and-deferred-rendering/page-2#entry4747808)
     dsViewDesc.Flags = D3D11_DSV_READ_ONLY_DEPTH | D3D11_DSV_READ_ONLY_DEPTH;
     ID3D11DepthStencilView* dxDepthStencilViewReadOnly = NULL;
-    hr = m_device->CreateDepthStencilView(dxDstTexture, &dsViewDesc, &dxDepthStencilViewReadOnly);
+    hr = gDX11.m_device->CreateDepthStencilView(dxDstTexture, &dsViewDesc, &dxDepthStencilViewReadOnly);
     assert(SUCCEEDED(hr));
 
     // 
     DX11DepthStencilTexture* deviceTexture = DX11DepthStencilTexture::Create(
-        m_device, debugName.m_text,
+        gDX11.m_device, debugName.m_text,
         dxDstTexture, 
         dxShaderResourceView, 
         dxDepthStencilView, dxDepthStencilViewReadOnly, 
@@ -889,35 +515,35 @@ Material* Device::CreateMaterial(PipelineState* pipeline, const MaterialSetup& s
 
 TextureSampler* Device::CreateTextureSampler(const class TextureSamplerSetup& samplerSetup, const size_t mipLevels)
 {
-    return DX11TextureSampler::Create(m_device, samplerSetup);
+    return DX11TextureSampler::Create(gDX11.m_device, samplerSetup);
 }
 
 BlendState* Device::CreateBlendState(const ResourceName& debugName, const BlendStateSetup& setup)
 {
     std::vector<BlendStateSetup> dummyPerPassBlend;
-    return DX11BlendState::Create(m_device, debugName, setup, dummyPerPassBlend);
+    return DX11BlendState::Create(gDX11.m_device, debugName, setup, dummyPerPassBlend);
 }
 
 RasteriserState* Device::CreateRasteriserState(const ResourceName& debugName, const RasteriserStateSetup& setup)
 {
-    return DX11RasteriserState::Create(m_device, debugName, setup);
+    return DX11RasteriserState::Create(gDX11.m_device, debugName, setup);
 }
 
 DepthStencilState* Device::CreateDepthStencilState(const ResourceName& debugName, const DepthStencilStateSetup& setup)
 {
-    return DX11DepthStencilState::Create(m_device, debugName, setup);
+    return DX11DepthStencilState::Create(gDX11.m_device, debugName, setup);
 }
 
 PipelineState* Device::CreatePipelineState(const ResourceName& resourceName, const PipelineStateSetup& setup)
 {
-    return new DX11PipelineState(this, resourceName, setup);
+    return new DX11PipelineState(gDX11.m_device, resourceName, setup);
 }
 
 void Device::SetPipelineState(PipelineState* pipelineState)
 {
     DX11PipelineState* devicePipelineState = (DX11PipelineState*)pipelineState;
     assert(devicePipelineState);
-    devicePipelineState->Set(this, m_immediateContext, gGlobalPipelineVariantStack);
+    devicePipelineState->Set(this, gDX11.m_immediateContext, gGlobalPipelineVariantStack);
 }
 
 RenderPass* Device::CreateRenderPass(const ResourceName& debugName, const RenderPassSetup& renderPassSetup)
@@ -952,27 +578,27 @@ void Device::Detach()
 // semantics: https://msdn.microsoft.com/en-us/library/windows/desktop/bb509647(v=vs.85).aspx
 VertexLayout* Device::CreateLayout(const VertexLayoutSetup& setup, class ShaderCode* vertexShaderCode)
 {
-    return DX11VertexLayout::Create(m_device, setup, vertexShaderCode);
+    return DX11VertexLayout::Create(gDX11.m_device, setup, vertexShaderCode);
 }
 
 VertexBuffer* Device::CreateVertexBuffer(const ResourceName& debugName, const void* data, const UINT structSize, const UINT num, class VertexLayout* layout, const bool isDynamic)
 {
-    return DX11VertexBuffer::Create(m_device, debugName, data, num, layout, isDynamic);
+    return DX11VertexBuffer::Create(gDX11.m_device, debugName, data, num, layout, isDynamic);
 }
 
 IndexBuffer* Device::CreateIndexBuffer(const ResourceName& debugName, const void* data, const UINT num)
 {
-    return DX11IndexBuffer::Create(m_device, debugName, data, num);
+    return DX11IndexBuffer::Create(gDX11.m_device, debugName, data, num);
 }
 
 ConstantBuffer* Device::CreateConstantBuffer(const ResourceName& debugName, const void* data, const UINT num, const bool isDynamic)
 {
-    return DX11ConstantBuffer::Create(m_device, debugName, data, num, isDynamic);
+    return DX11ConstantBuffer::Create(gDX11.m_device, debugName, data, num, isDynamic);
 }
 
 StructuredBuffer* Device::CreateStructuredBuffer(const ResourceName& debugName, const void* data, const GlobalBufferType bufferType, const UINT structSize, const UINT num, const bool isDynamic)
 {
-    DX11StructuredBuffer* dxBuffer = DX11StructuredBuffer::Create(m_device, debugName, data, num, structSize, isDynamic);
+    DX11StructuredBuffer* dxBuffer = DX11StructuredBuffer::Create(gDX11.m_device, debugName, data, num, structSize, isDynamic);
 
     D3D11_SHADER_RESOURCE_VIEW_DESC viewDesc;
     viewDesc.Format = DXGI_FORMAT_UNKNOWN;
@@ -981,7 +607,7 @@ StructuredBuffer* Device::CreateStructuredBuffer(const ResourceName& debugName, 
     viewDesc.Buffer.NumElements = num;
 
     ID3D11ShaderResourceView* dxView;
-    HRESULT hr = m_device->CreateShaderResourceView(dxBuffer->m_d3dBuffer, &viewDesc, &dxView);
+    HRESULT hr = gDX11.m_device->CreateShaderResourceView(dxBuffer->m_d3dBuffer, &viewDesc, &dxView);
     assert(SUCCEEDED(hr));
     SetDebugObjectName(dxView, debugName.m_text);
 
@@ -1018,17 +644,17 @@ ShaderCode* Device::Compile(const ShaderCodeSetup& setup, LightingConfig* overri
     }
     // else we'll assume it's something to be done after lighting (eg. debug rendering)
 
-    return DX11ShaderCode::Create(m_device, setup, engineDefines, assertOnError);
+    return DX11ShaderCode::Create(gDX11.m_device, setup, engineDefines, assertOnError);
 }
 
 VertexShader* Device::CreateVertexShader(ShaderCode* shaderCode, bool assertOnError)
 {
-    return DX11VertexShader::Create(m_device, shaderCode, assertOnError);
+    return DX11VertexShader::Create(gDX11.m_device, shaderCode, assertOnError);
 }
 
 PixelShader* Device::CreatePixelShader(ShaderCode* shaderCode, bool assertOnError)
 {
-    return DX11PixelShader::Create(m_device, shaderCode, assertOnError);
+    return DX11PixelShader::Create(gDX11.m_device, shaderCode, assertOnError);
 }
 
 void Device::RecompileShaders(VertexShader** vertexShaderRef, PixelShader** pixelShaderRef, LightingConfig* overrideLightingConfig)
@@ -1133,7 +759,7 @@ void Device::UnmapMaterialStorageBuffer(Material* material, ShaderType shaderTyp
 void* Device::MapGenericBuffer(DX11Buffer* buffer)
 {
     D3D11_MAPPED_SUBRESOURCE resource;
-    HRESULT hr = m_immediateContext->Map(buffer->m_d3dBuffer, 0, D3D11_MAP_WRITE_DISCARD, 0, &resource);
+    HRESULT hr = gDX11.m_immediateContext->Map(buffer->m_d3dBuffer, 0, D3D11_MAP_WRITE_DISCARD, 0, &resource);
     assert(SUCCEEDED(hr));
 
     return resource.pData;
@@ -1141,7 +767,7 @@ void* Device::MapGenericBuffer(DX11Buffer* buffer)
 
 void Device::UnmapGenericBuffer(DX11Buffer* buffer)
 {
-    m_immediateContext->Unmap(buffer->m_d3dBuffer, 0);
+    gDX11.m_immediateContext->Unmap(buffer->m_d3dBuffer, 0);
 }
 
 // note: this doesn't do CopyTexture(), probably it should
@@ -1167,13 +793,13 @@ Texture* Device::CreateStagingTextureToRead(Texture* srcTexture)
     desc.MiscFlags &= ~D3D11_RESOURCE_MISC_GENERATE_MIPS;
 
     ID3D11Texture2D* dxDstTexture2D = NULL;
-    hres = m_device->CreateTexture2D(&desc, NULL, &dxDstTexture2D);
+    hres = gDX11.m_device->CreateTexture2D(&desc, NULL, &dxDstTexture2D);
     assert(SUCCEEDED(hres));
 
     std::string name = srcTexture->GetName();
     name.append("-stagingRead");
 
-    Texture* dstTexture = DX11Texture::Create(m_device, name, dxDstTexture2D, NULL, desc.Width, desc.Height, 1, desc.MipLevels, Texture::StagingRead, srcTexture->GetFlags());
+    Texture* dstTexture = DX11Texture::Create(gDX11.m_device, name, dxDstTexture2D, NULL, desc.Width, desc.Height, 1, desc.MipLevels, Texture::StagingRead, srcTexture->GetFlags());
 
     dxSrcTexture2D->Release();
 
@@ -1202,13 +828,13 @@ Texture* Device::CreateStagingTextureToWrite(Texture* srcTexture)
         desc.BindFlags = 0;
 
         ID3D11Texture2D* dxDstTexture2D = NULL;
-        hres = m_device->CreateTexture2D(&desc, NULL, &dxDstTexture2D);
+        hres = gDX11.m_device->CreateTexture2D(&desc, NULL, &dxDstTexture2D);
         assert(SUCCEEDED(hres));
 
         std::string name = srcTexture->GetName();
         name.append("-stagingWrite");
 
-        dstTexture = DX11Texture::Create(m_device, name, dxDstTexture2D, NULL, desc.Width, desc.Height, 1, desc.MipLevels, Texture::StagingWrite, srcTexture->GetFlags());
+        dstTexture = DX11Texture::Create(gDX11.m_device, name, dxDstTexture2D, NULL, desc.Width, desc.Height, 1, desc.MipLevels, Texture::StagingWrite, srcTexture->GetFlags());
 
         dxSrcTexture2D->Release();
     }
@@ -1226,13 +852,13 @@ Texture* Device::CreateStagingTextureToWrite(Texture* srcTexture)
         desc.BindFlags = 0;
 
         ID3D11Texture3D* dxDstTexture3D = NULL;
-        hres = m_device->CreateTexture3D(&desc, NULL, &dxDstTexture3D);
+        hres = gDX11.m_device->CreateTexture3D(&desc, NULL, &dxDstTexture3D);
         assert(SUCCEEDED(hres));
 
         std::string name = srcTexture->GetName();
         name.append("-stagingWrite");
 
-        dstTexture = DX11Texture::Create(m_device, name, dxDstTexture3D, NULL, desc.Width, desc.Height, desc.Depth, desc.MipLevels, Texture::StagingWrite, srcTexture->GetFlags());
+        dstTexture = DX11Texture::Create(gDX11.m_device, name, dxDstTexture3D, NULL, desc.Width, desc.Height, desc.Depth, desc.MipLevels, Texture::StagingWrite, srcTexture->GetFlags());
 
         dxSrcTexture3D->Release();
     }
@@ -1264,7 +890,7 @@ void* Device::InternalMap(ID3D11Resource* resource, UINT lod, bool read, bool wr
         mapping = /*D3D11_MAP_WRITE_DISCARD*/D3D11_MAP_WRITE; // tbh idk why D3D11_MAP_WRITE is preferable to D3D11_MAP_WRITE_DISCARD :S
 
     D3D11_MAPPED_SUBRESOURCE mappedResource = { 0 };
-    HRESULT hr = m_immediateContext->Map(resource, lod, mapping, 0, &mappedResource);
+    HRESULT hr = gDX11.m_immediateContext->Map(resource, lod, mapping, 0, &mappedResource);
     assert(SUCCEEDED(hr));
 
     void* ret = mappedResource.pData;
@@ -1283,7 +909,7 @@ void Device::Unmap(Texture* texture, UINT lod)
     DX11Texture* nativeTexture = (DX11Texture*)texture;
     ID3D11Resource* resource = nativeTexture->m_resource;
 
-    m_immediateContext->Unmap(resource, lod);
+    gDX11.m_immediateContext->Unmap(resource, lod);
 }
 
 DirectX::XMMATRIX Device::BuildWorldViewProjectionMatrix(const DirectX::XMMATRIX& worldMatrix, Camera* camera)
@@ -1295,50 +921,26 @@ DirectX::XMMATRIX Device::BuildWorldViewProjectionMatrix(const DirectX::XMMATRIX
     return cb.m_worldViewProjection;
 }
 
-bool Device::IsWindowRectUpToDate(UINT& width, UINT& height)
-{
-    RECT rect;
-    GetClientRect(m_hWnd, &rect);
-
-    height = rect.bottom - rect.top;
-    width = rect.right - rect.left;
-
-    return (width == m_width && height == m_height);
-}
-
-void Device::RecreateSwapChain(UINT newWidth, UINT newHeight)
-{
-    Detach();
-
-    DestroyBackBuffer();
-    DestroyDefaultDepthBuffer();
-    DestroySwapChain();
-
-    m_width = newWidth;
-    m_height = newHeight;
-
-    CreateSwapChain(m_hWnd);
-    CreateDefaultDepthBuffer();
-    CreateBackBuffer();
-
-    SetupViewport();
-    SetDefaultScissor();
-
-    Attach();
-}
-
 // tbh it's fairly weird to have this here, not in the window abstraction, but i'm replicating what i do in vulkan
 void Device::BeginFrame()
 {
     UINT newWidth, newHeight;
-    if (!IsWindowRectUpToDate(newWidth, newHeight))
-        RecreateSwapChain(newWidth, newHeight);
+    if (!gDX11.IsWindowRectUpToDate(newWidth, newHeight))
+    {
+        Detach();
+
+        m_width = newWidth;
+        m_height = newHeight;
+
+        gDX11.RecreateSwapChain(newWidth, newHeight);
+
+        Attach();
+    }
 }
 
 void Device::BeginView()
 {
-    memset(m_globalSRV,     0, sizeof(m_globalSRV));
-    memset(m_globalSampler, 0, sizeof(m_globalSampler));
+    gDX11.BeginView();
 
     //m_frameViewVars = customViewVars ? customViewVars : &m_defaultViewVars;
 
@@ -1371,6 +973,32 @@ void Device::SetCamera(Camera* camera)
 
     for (DeviceInitable* initable : m_initables)
         initable->SetCamera(camera);
+
+    // moved from SetPerViewConstants(), to match vulkan
+    // we could move this into DX11Globals, remaining problem would be s_specPowerRangeMin/Max
+    ConstantBuffer* perViewCB = gDX11.m_perViewConstantBuffer;
+    {
+        ConstantBufferMapHelper<PerViewConstantBuffer> vertex(this, perViewCB);
+        PerViewConstantBuffer* cb = vertex.GetData();
+
+        cb->m_view = DirectX::XMMatrixTranspose(camera->GetViewMatrix());
+        cb->m_proj = DirectX::XMMatrixTranspose(camera->GetProjMatrix());
+
+        cb->m_invView = DirectX::XMMatrixTranspose(DirectX::XMMatrixInverse(NULL, camera->GetViewMatrix()));
+        cb->m_invProj = DirectX::XMMatrixTranspose(DirectX::XMMatrixInverse(NULL, camera->GetProjMatrix()));
+
+        //calculate values to restore z buffer depth to scene depth, see "ProjectionA = " in https ://mynameismjp.wordpress.com/2010/09/05/position-from-depth-3/
+        float zNear = camera->GetZNear();
+        float zFar = camera->GetZFar();
+
+        cb->m_depthPlanes.x = zFar / (zFar - zNear);
+        cb->m_depthPlanes.y = (-zFar * zNear) / (zFar - zNear);
+
+        cb->m_specPowerRange.x = s_specPowerRangeMin;
+        cb->m_specPowerRange.y = s_specPowerRangeMax;
+    }
+    gDX11.SetVertexConstantBuffer(VertexConstantBufferID_PerFrame, perViewCB);
+    gDX11.SetPixelConstantBuffer(PixelConstantBufferID_PerFrame, perViewCB);
 }
 
 void Device::ClearRenderTarget(Texture* texture, float* clearColour4)
@@ -1396,24 +1024,7 @@ void Device::ClearRenderTarget(Texture* texture, float* clearColour4)
     }
 #endif
 
-    m_immediateContext->ClearRenderTargetView(dxTexture->m_renderTargetView, clearColour4);
-}
-
-void Device::ClearCurrentDepthStencil()
-{
-    m_immediateContext->ClearDepthStencilView(m_currentRenderTargets.m_depthStencilView, D3D11_CLEAR_DEPTH | D3D11_CLEAR_STENCIL, 1.0f, 0);
-}
-
-void Device::SetVertexShader(VertexShader* shader)
-{
-    DX11VertexShader* deviceVertexShader = (DX11VertexShader*)shader;
-    m_immediateContext->VSSetShader(deviceVertexShader->m_vertexShader, NULL, 0);
-}
-
-void Device::SetPixelShader(PixelShader* shader)
-{
-    DX11PixelShader* devicePixelShader = (DX11PixelShader*)shader;
-    m_immediateContext->PSSetShader(devicePixelShader->m_pixelShader, NULL, 0);
+    gDX11.m_immediateContext->ClearRenderTargetView(dxTexture->m_renderTargetView, clearColour4);
 }
 
 void Device::SetVertexBuffer(VertexBuffer* vertexBuffer)
@@ -1425,7 +1036,7 @@ void Device::SetVertexBuffer(VertexBuffer* vertexBuffer)
     UINT offset = 0;
 
     ID3D11Buffer* dxBuffer = deviceVertexBuffer->m_d3dBuffer;
-    m_immediateContext->IASetVertexBuffers(
+    gDX11.m_immediateContext->IASetVertexBuffers(
         0,              // the first input slot for binding
         1,              // the number of buffers in the array
         &dxBuffer,      // the array of vertex buffers
@@ -1433,78 +1044,22 @@ void Device::SetVertexBuffer(VertexBuffer* vertexBuffer)
         &offset);       // array of offset values, one for each buffer
 
     // Set the input layout
-    m_immediateContext->IASetInputLayout(deviceVertexBuffer->m_vertexLayout);
+    gDX11.m_immediateContext->IASetInputLayout(deviceVertexBuffer->m_vertexLayout);
 }
 
 void Device::SetIndexBuffer(IndexBuffer* indexBuffer)
 {
     DX11IndexBuffer* deviceIndexBuffer = (DX11IndexBuffer*)indexBuffer;
 
-    m_immediateContext->IASetIndexBuffer(deviceIndexBuffer->m_d3dBuffer, DXGI_FORMAT_R32_UINT, 0);
-}
-
-void Device::SetVertexConstantBuffer(const UINT slot, ConstantBuffer* constantBuffer)
-{
-    DX11ConstantBuffer* deviceConstantBuffer = (DX11ConstantBuffer*)constantBuffer;
-
-    m_immediateContext->VSSetConstantBuffers(slot, 1, &deviceConstantBuffer->m_d3dBuffer);
-}
-
-void Device::SetPixelConstantBuffer(const UINT slot, ConstantBuffer* constantBuffer)
-{
-    DX11ConstantBuffer* deviceConstantBuffer = (DX11ConstantBuffer*)constantBuffer;
-
-    m_immediateContext->PSSetConstantBuffers(slot, 1, &deviceConstantBuffer->m_d3dBuffer);
-}
-
-void Device::SetTopology(DeviceTopology topology)
-{
-    D3D_PRIMITIVE_TOPOLOGY dxTopology = D3D_PRIMITIVE_TOPOLOGY_UNDEFINED;
-    switch(topology)
-    {
-    case DeviceTopology_Points:   dxTopology = D3D_PRIMITIVE_TOPOLOGY_POINTLIST;      break;
-    case DeviceTopology_TriList:  dxTopology = D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST;   break;
-    case DeviceTopology_TriStrip: dxTopology = D3D_PRIMITIVE_TOPOLOGY_TRIANGLESTRIP;  break;
-    case DeviceTopology_LineList: dxTopology = D3D_PRIMITIVE_TOPOLOGY_LINELIST;       break;
-    default:                      assert(0);                                          break;
-    }
-    m_immediateContext->IASetPrimitiveTopology(dxTopology);
-}
-
-void Device::SetPerViewConstants()
-{
-    Camera* camera = GetCamera();
-
-    {
-        ConstantBufferMapHelper<PerViewConstantBuffer> vertex(this, m_perViewConstantBuffer);
-        PerViewConstantBuffer* cb = vertex.GetData();
-
-        cb->m_view = DirectX::XMMatrixTranspose(camera->GetViewMatrix());
-        cb->m_proj = DirectX::XMMatrixTranspose(camera->GetProjMatrix());
-
-        cb->m_invView = DirectX::XMMatrixTranspose(DirectX::XMMatrixInverse(NULL, camera->GetViewMatrix()));
-        cb->m_invProj = DirectX::XMMatrixTranspose(DirectX::XMMatrixInverse(NULL, camera->GetProjMatrix()));
-
-        //calculate values to restore z buffer depth to scene depth, see "ProjectionA = " in https ://mynameismjp.wordpress.com/2010/09/05/position-from-depth-3/
-        float zNear = camera->GetZNear();
-        float zFar = camera->GetZFar();
-
-        cb->m_depthPlanes.x = zFar / (zFar - zNear);
-        cb->m_depthPlanes.y = (-zFar * zNear) / (zFar - zNear);
-
-        cb->m_specPowerRange.x = s_specPowerRangeMin;
-        cb->m_specPowerRange.y = s_specPowerRangeMax;
-    }
-    SetVertexConstantBuffer(VertexConstantBufferID_PerFrame, m_perViewConstantBuffer);
-    SetPixelConstantBuffer(PixelConstantBufferID_PerFrame, m_perViewConstantBuffer);
+    gDX11.m_immediateContext->IASetIndexBuffer(deviceIndexBuffer->m_d3dBuffer, DXGI_FORMAT_R32_UINT, 0);
 }
 
 void Device::GetViewportRect(struct ScissorRect& viewportRect) const
 {
-    viewportRect.left = m_viewportRect.left;
-    viewportRect.top = m_viewportRect.top;
-    viewportRect.right = m_viewportRect.right;
-    viewportRect.bottom = m_viewportRect.bottom;
+    viewportRect.left = gDX11.m_viewportRect.left;
+    viewportRect.top = gDX11.m_viewportRect.top;
+    viewportRect.right = gDX11.m_viewportRect.right;
+    viewportRect.bottom = gDX11.m_viewportRect.bottom;
 }
 
 void Device::SetScissorRect(ScissorRect& scissorRect)
@@ -1515,21 +1070,16 @@ void Device::SetScissorRect(ScissorRect& scissorRect)
     finalScissorRect.right = scissorRect.right;
     finalScissorRect.bottom = scissorRect.bottom;
 
-    m_immediateContext->RSSetScissorRects(1, &finalScissorRect);
-}
-
-void Device::SetDefaultScissor()
-{
-    m_immediateContext->RSSetScissorRects(1, &m_viewportRect);
+    gDX11.m_immediateContext->RSSetScissorRects(1, &finalScissorRect);
 }
 
 void Device::SetLightingPixelConstantBuffer(const LightingPixelConstantBuffer& cbData)
 {
-    LightingPixelConstantBuffer* data = (LightingPixelConstantBuffer*)Map(m_lightingPixelConstantBuffer);
+    LightingPixelConstantBuffer* data = (LightingPixelConstantBuffer*)Map(gDX11.m_lightingPixelConstantBuffer);
     memcpy(data, &cbData, sizeof(cbData));
-    Unmap(m_lightingPixelConstantBuffer);
+    Unmap(gDX11.m_lightingPixelConstantBuffer);
 
-    SetPixelConstantBuffer(PixelConstantBufferID_Lighting, m_lightingPixelConstantBuffer);
+    gDX11.SetPixelConstantBuffer(PixelConstantBufferID_Lighting, gDX11.m_lightingPixelConstantBuffer);
 }
 
 // TODO: this is excessive, we can split object from view/proj at the cost of an extra multiply in the vertex shader
@@ -1562,88 +1112,23 @@ void Device::SetObjectRenderData(const ObjectRenderData& renderData)
     Camera* camera = GetCamera();
 
     {
-        ConstantBufferMapHelper<PerObjectVertexConstantBuffer> vertex(this, m_perObjectVertexConstantBuffer);
+        ConstantBufferMapHelper<PerObjectVertexConstantBuffer> vertex(this, gDX11.m_perObjectVertexConstantBuffer);
         PerObjectVertexConstantBuffer* cb = vertex.GetData();
         BuildPerObjectVertexConstantBuffer(cb, m_worldMatrix, camera);
     }
-    SetVertexConstantBuffer(VertexConstantBufferID_PerObjectGeneric, m_perObjectVertexConstantBuffer);
+    gDX11.SetVertexConstantBuffer(VertexConstantBufferID_PerObjectGeneric, gDX11.m_perObjectVertexConstantBuffer);
 
     {
-        ConstantBufferMapHelper<PerObjectPixelConstantBuffer> pixel(this, m_perObjectPixelConstantBuffer);
+        ConstantBufferMapHelper<PerObjectPixelConstantBuffer> pixel(this, gDX11.m_perObjectPixelConstantBuffer);
         PerObjectPixelConstantBuffer* cb = pixel.GetData();
         cb->m_opacity = renderData.m_opacity;
     }
-    SetPixelConstantBuffer(PixelConstantBufferID_PerObjectGeneric, m_perObjectPixelConstantBuffer);
-}
-
-void Device::ClearShaderResources()
-{
-    ID3D11ShaderResourceView* srv[MaxRenderTargets];
-    memset(&srv, 0, sizeof(srv));
-
-    m_immediateContext->VSSetShaderResources(0, MaxRenderTargets, m_globalSRV[ShaderType_Vert]);
-    m_immediateContext->PSSetShaderResources(0, MaxRenderTargets, m_globalSRV[ShaderType_Frag]);
-}
-
-void Device::SetVertexShaderResource(const UINT slot, Texture* texture, TextureSampler* sampler)
-{
-    DX11Texture* nativeTexture = (DX11Texture*)texture;
-    DX11TextureSampler* nativeSampler = (DX11TextureSampler*)sampler;
-
-    m_immediateContext->VSSetShaderResources((UINT)slot, 1, &nativeTexture->m_shaderResourceView);
-    m_immediateContext->VSSetSamplers((UINT)slot, 1, &nativeSampler->m_samplerState);
-}
-
-void Device::SetPixelShaderResource(const UINT slot, Texture* texture, TextureSampler* sampler)
-{
-    if (texture == NULL)
-    {
-        texture = m_nullTexture;
-        sampler = m_nullSampler;
-    }
-
-    DX11Texture* nativeTexture = (DX11Texture*)texture;
-    DX11TextureSampler* nativeSampler = (DX11TextureSampler*)sampler;
-
-    m_immediateContext->PSSetShaderResources((UINT)slot, 1, &nativeTexture->m_shaderResourceView);
-    m_immediateContext->PSSetSamplers((UINT)slot, 1, &nativeSampler->m_samplerState);
-}
-
-void Device::GetGlobalShaderResources(ShaderType shaderType, ID3D11ShaderResourceView** srv, ID3D11SamplerState** sampler, const size_t maxSlots)
-{
-    assert(shaderType < num_ShaderType);
-    memcpy(srv,     &m_globalSRV[shaderType][0],     maxSlots * sizeof(ID3D11ShaderResourceView*));
-    memcpy(sampler, &m_globalSampler[shaderType][0], maxSlots * sizeof(ID3D11SamplerState*));
-}
-
-void Device::SetShaderResources(ShaderType shaderType, ID3D11ShaderResourceView* const* srvs, ID3D11SamplerState* const* samplers, const UINT num)
-{
-    switch (shaderType)
-    {
-    case ShaderType_Vert:
-        m_immediateContext->VSSetShaderResources((UINT)0, num, srvs);
-        m_immediateContext->VSSetSamplers((UINT)0, num, samplers);
-        break;
-    case ShaderType_Frag:
-        m_immediateContext->PSSetShaderResources((UINT)0, num, srvs);
-        m_immediateContext->PSSetSamplers((UINT)0, num, samplers);
-        break;
-    default:
-        assert(false);
-    }
+    gDX11.SetPixelConstantBuffer(PixelConstantBufferID_PerObjectGeneric, gDX11.m_perObjectPixelConstantBuffer);
 }
 
 void Device::SetGlobalBuffer(const GlobalBufferType bufferType, StructuredBuffer* structuredBuffer)
 {
-    DX11StructuredBuffer* deviceStructuredBuffer = (DX11StructuredBuffer*)structuredBuffer;
-
-    switch (bufferType)
-    {
-    case GlobalBufferType_BoneMatrices:
-        // t9 in vertex shader (fairly mad number because i wasn't expcting to use textures for structured buffers)
-        m_globalSRV[ShaderType_Vert][9] = deviceStructuredBuffer->m_shaderResourceView;
-        break;
-    }
+    gDX11.SetGlobalBuffer(bufferType, structuredBuffer);
 }
 
 void Device::SetMaterial(Material* material)
@@ -1656,14 +1141,14 @@ void Device::SetMaterial(Material* material)
 
 void Device::PushDebugEvent(const char* text)
 {
-    if (m_annotation)
+    if (gDX11.m_annotation)
     {
         const size_t bufferCount = 256;
         wchar_t buffer[bufferCount];
         size_t numConverted;
         mbstowcs_s(&numConverted, buffer, text, bufferCount);
 
-        m_annotation->BeginEvent(buffer);
+        gDX11.m_annotation->BeginEvent(buffer);
     }
 
     #ifdef DEBUG_USE_DEBUG_MARKER_VECTOR
@@ -1673,8 +1158,8 @@ void Device::PushDebugEvent(const char* text)
 
 void Device::PopDebugEvent()
 {
-    if (m_annotation)
-        m_annotation->EndEvent();
+    if (gDX11.m_annotation)
+        gDX11.m_annotation->EndEvent();
 
     #ifdef DEBUG_USE_DEBUG_MARKER_VECTOR
     m_debugMarkers.pop_back();
@@ -1691,12 +1176,12 @@ void Device::EndScenePass()
 
 void Device::Draw(UINT vertexCount, UINT startVertexLocation)
 {
-    m_immediateContext->Draw(vertexCount, startVertexLocation);
+    gDX11.m_immediateContext->Draw(vertexCount, startVertexLocation);
 }
 
 void Device::DrawIndexed(UINT vertexCount, UINT startIndexLocation, UINT baseVertexLocation)
 {
-    m_immediateContext->DrawIndexed(vertexCount, startIndexLocation, baseVertexLocation);
+    gDX11.m_immediateContext->DrawIndexed(vertexCount, startIndexLocation, baseVertexLocation);
 }
 
 // note: immediate flag is ignored
@@ -1711,7 +1196,7 @@ void Device::CopyTexture(Texture* src, Texture* dst, const bool immediate)
         (src->GetType() == Texture::StagingWrite && dst->GetType() == Texture::RenderTarget) ||
         (src->GetType() == Texture::Texture2D    && dst->GetType() == Texture::StagingRead));
 
-    m_immediateContext->CopyResource(dxDst->m_resource, dxSrc->m_resource);
+    gDX11.m_immediateContext->CopyResource(dxDst->m_resource, dxSrc->m_resource);
 }
 
 void Device::EndView()
@@ -1721,9 +1206,9 @@ void Device::EndView()
 void Device::Present(bool isQuitting)
 {
 #ifdef DEBUG_DISABLE_FPS_CAP
-    m_swapChain->Present(0, 0);
+    gDX11.m_swapChain->Present(0, 0);
 #else
-    m_swapChain->Present(1, 0);
+    gDX11.m_swapChain->Present(1, 0);
 #endif
 }
 

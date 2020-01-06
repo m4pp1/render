@@ -7,49 +7,6 @@
 #include "Renderer/Mesh/UnitSphere.h" // DEP_TODO: 
 #include "System/Log.h"
 
-void Device::SetRenderTargets(Texture** renderTargets, unsigned int numRenderTargets, Texture* depthStencil, const bool readOnlyDepthStencil)
-{
-    /*
-    ID3D11RenderTargetView* rtView[MaxRenderTargets] = { 0 };
-    assert(numRenderTargets <= MaxRenderTargets);
-
-    for (unsigned int i = 0; i < numRenderTargets; ++i)
-    {
-    Texture* renderTarget = renderTargets[i];
-
-    if (renderTarget)
-    {
-    assert(renderTarget->GetType() == Texture::RenderTarget);
-    DX11RenderTargetTexture* deviceTarget = (DX11RenderTargetTexture*)renderTarget;
-
-    assert(deviceTarget);
-    rtView[i] = deviceTarget->m_renderTargetView;
-    }
-    }
-
-    ID3D11DepthStencilView* dsView = NULL;
-    if (depthStencil)
-    {
-    DX11DepthStencilTexture* deviceDepthStencil = (DX11DepthStencilTexture*)depthStencil;
-
-    assert(depthStencil->GetType() == Texture::DepthBuffer);
-    dsView = readOnlyDepthStencil ? deviceDepthStencil->m_depthStencilViewReadOnly : deviceDepthStencil->m_depthStencilView;
-    }
-
-    InternalSetRenderTargets(MaxRenderTargets, &rtView[0], dsView);
-    */
-}
-
-void Device::CreateNullCamera()
-{
-    /*
-    Camera::PerspectiveVars nullPerspectiveVars;
-    nullPerspectiveVars.m_aspect = GetAspect();
-    m_nullCamera = new Camera;
-    m_nullCamera->SetPerspectiveVars(nullPerspectiveVars);
-    */
-}
-
 #if 0 // leaving remnants for now
 Texture* Device::CreateRenderTarget(const ResourceName& debugName, const unsigned int width, const unsigned int height, RenderTargetFormat format)
 {
@@ -273,77 +230,6 @@ void Device::ClearRenderTarget(Texture* texture, float* clearColour4)
 #endif
 }
 
-void Device::ClearCurrentDepthStencil()
-{
-    //m_immediateContext->ClearDepthStencilView(m_currentRenderTargets.m_depthStencilView, D3D11_CLEAR_DEPTH | D3D11_CLEAR_STENCIL, 1.0f, 0);
-}
-
-void Device::SetVertexShader(VertexShader* shader)
-{
-    /*DX11VertexShader* deviceVertexShader = (DX11VertexShader*)shader;
-    m_immediateContext->VSSetShader(deviceVertexShader->m_vertexShader, NULL, 0);*/
-}
-
-void Device::SetPixelShader(PixelShader* shader)
-{
-    /*DX11PixelShader* devicePixelShader = (DX11PixelShader*)shader;
-    m_immediateContext->PSSetShader(devicePixelShader->m_pixelShader, NULL, 0);*/
-}
-
-void Device::SetVertexConstantBuffer(const UINT slot, ConstantBuffer* constantBuffer)
-{
-    /*DX11ConstantBuffer* deviceConstantBuffer = (DX11ConstantBuffer*)constantBuffer;
-
-    m_immediateContext->VSSetConstantBuffers(slot, 1, &deviceConstantBuffer->m_d3dBuffer);*/
-}
-
-void Device::SetPixelConstantBuffer(const UINT slot, ConstantBuffer* constantBuffer)
-{
-    /*DX11ConstantBuffer* deviceConstantBuffer = (DX11ConstantBuffer*)constantBuffer;
-
-    m_immediateContext->PSSetConstantBuffers(slot, 1, &deviceConstantBuffer->m_d3dBuffer);*/
-}
-
-void Device::SetTopology(DeviceTopology topology)
-{
-    /*D3D_PRIMITIVE_TOPOLOGY dxTopology = D3D_PRIMITIVE_TOPOLOGY_UNDEFINED;
-    switch (topology)
-    {
-    case Topology_Points:   dxTopology = D3D_PRIMITIVE_TOPOLOGY_POINTLIST;      break;
-    case Topology_TriList:  dxTopology = D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST;   break;
-    case Topology_TriStrip: dxTopology = D3D_PRIMITIVE_TOPOLOGY_TRIANGLESTRIP;  break;
-    case Topology_LineList: dxTopology = D3D_PRIMITIVE_TOPOLOGY_LINELIST;       break;
-    default:                assert(0);                                          break;
-    }
-    m_immediateContext->IASetPrimitiveTopology(dxTopology);*/
-}
-
-// TODO: i've now moved this code to SetCamera
-// probably should do the same in dx11 and remove thus function
-void Device::SetPerViewConstants()
-{
-    Camera* camera = GetCamera();
-
-    /*{
-    ConstantBufferMapHelper<PerFrameVertexConstantBuffer> vertex(this, m_perFrameVertexConstantBuffer);
-    }
-    SetVertexConstantBuffer(VertexConstantBufferID_PerFrame, m_perFrameVertexConstantBuffer);
-
-    {
-    ConstantBufferMapHelper<PerFramePixelConstantBuffer> pixel(this, m_perFramePixelConstantBuffer);
-    PerFramePixelConstantBuffer* cb = pixel.GetData();
-
-    cb->m_invView = DirectX::XMMatrixTranspose(DirectX::XMMatrixInverse(NULL, camera->GetViewMatrix()));
-    }
-    SetPixelConstantBuffer(PixelConstantBufferID_PerFrame, m_perFramePixelConstantBuffer);
-*/
-}
-
-void Device::SetDefaultScissor()
-{
-    /*m_immediateContext->RSSetScissorRects(1, &m_viewportRect);*/
-}
-
 // TODO: this is excessive, we can split object from view/proj at the cost of an extra multiply in the vertex shader
 void Device::BuildPerObjectVertexConstantBuffer(PerObjectVertexConstantBuffer* cb, const DirectX::XMMATRIX& worldMatrix, Camera* camera)
 {
@@ -360,38 +246,6 @@ void Device::BuildPerObjectVertexConstantBuffer(PerObjectVertexConstantBuffer* c
     worldMatrix *
     camera->GetViewMatrix() *
     camera->GetProjMatrix());*/
-}
-
-void Device::ClearShaderResources()
-{
-    /*ID3D11ShaderResourceView* rtv[MaxRenderTargets];
-    memset(&rtv, 0, sizeof(rtv));
-
-    m_immediateContext->PSSetShaderResources(0, MaxRenderTargets, &rtv[0]);*/
-}
-
-void Device::SetVertexShaderResource(const UINT slot, Texture* texture, TextureSampler* sampler)
-{
-    /*DX11Texture* nativeTexture = (DX11Texture*)texture;
-    DX11TextureSampler* nativeSampler = (DX11TextureSampler*)sampler;
-
-    m_immediateContext->VSSetShaderResources((UINT)slot, 1, &nativeTexture->m_shaderResourceView);
-    m_immediateContext->VSSetSamplers((UINT)slot, 1, &nativeSampler->m_samplerState);*/
-}
-
-void Device::SetPixelShaderResource(const UINT slot, Texture* texture, TextureSampler* sampler)
-{
-    /*if (texture == NULL)
-    {
-    texture = m_nullTexture;
-    sampler = m_nullSampler;
-    }
-
-    DX11Texture* nativeTexture = (DX11Texture*)texture;
-    DX11TextureSampler* nativeSampler = (DX11TextureSampler*)sampler;
-
-    m_immediateContext->PSSetShaderResources((UINT)slot, 1, &nativeTexture->m_shaderResourceView);
-    m_immediateContext->PSSetSamplers((UINT)slot, 1, &nativeSampler->m_samplerState);*/
 }
 
 bool m_debugWireframe = false; // TODO: this needs reimplementing in platform neutral code anyway

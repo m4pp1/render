@@ -2,7 +2,7 @@
 #include "stdafx.h"
 #include "RenderAPI/Vulkan/Vulkan.h"
 #include "RenderAPI/Vulkan/Derived/VulkanShaderCode.h"
-#include "RenderAPI/Vulkan/Derived/VulkanPipeline.h"
+#include "RenderAPI/Vulkan/Derived/VulkanPipelineState.h"
 
 #if defined(VK_REFLECTION) && defined(VK_DESCRIPTOR_SET_DEBUG_INFO)
 // preferable to default vulkan error messages

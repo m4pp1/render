@@ -3,11 +3,11 @@
 // deliberately not in the State/ subdir, as hopefully that can go when this is completed
 #pragma once
 #include "RenderAPI/Base/State/PipelineState.h"
-#include "RenderAPI/DX11/State/DX11BlendState.h"
-#include "RenderAPI/DX11/State/DX11DepthStencilState.h"
-#include "RenderAPI/DX11/State/DX11RasteriserState.h"
-#include "RenderAPI/DX11/DX11VertexShader.h"
-#include "RenderAPI/DX11/DX11PixelShader.h"
+#include "RenderAPI/DX11/Derived/State/DX11BlendState.h"
+#include "RenderAPI/DX11/Derived/State/DX11DepthStencilState.h"
+#include "RenderAPI/DX11/Derived/State/DX11RasteriserState.h"
+#include "RenderAPI/DX11/Derived/DX11VertexShader.h"
+#include "RenderAPI/DX11/Derived/DX11PixelShader.h"
 #include "RenderAPI/Core/DebugUtil/ResourceName.h"
 
 class DX11PipelineState : public PipelineState
@@ -15,7 +15,7 @@ class DX11PipelineState : public PipelineState
 public:
     // TODO: overrideLightingConfig
     DX11PipelineState(
-        Device* device,
+        ID3D11Device* device,
         const ResourceName& resourceName,
         const PipelineStateSetup& setup)
         : m_name(resourceName)
@@ -24,21 +24,23 @@ public:
         , m_defaultFragmentCode(setup.m_fragmentCode)
         , m_depthStencilStateSetup(setup.m_depthStencil)
     {
+        ID3D11Device* dxDevice = gDX11.m_device;
+
         VariantData defaultVariant;
-        defaultVariant.m_vertexShader = DX11VertexShader::Create(device->m_device, (ShaderCode*)setup.m_vertexCode.get(), true);
-        defaultVariant.m_pixelShader = DX11PixelShader::Create(device->m_device, (ShaderCode*)setup.m_fragmentCode.get(), true);
+        defaultVariant.m_vertexShader = DX11VertexShader::Create(device, (ShaderCode*)setup.m_vertexCode.get(), true);
+        defaultVariant.m_pixelShader = DX11PixelShader::Create(device, (ShaderCode*)setup.m_fragmentCode.get(), true);
 
         std::string rsName(resourceName.m_text);
         rsName.append("RS");
-        m_rasteriserState = DX11RasteriserState::Create(device->m_device, ResourceName(rsName), setup.m_rasterisation);
+        m_rasteriserState = DX11RasteriserState::Create(device, ResourceName(rsName), setup.m_rasterisation);
 
         std::string dsName(resourceName.m_text);
         dsName.append("DS");
-        defaultVariant.m_depthStencilState = DX11DepthStencilState::Create(device->m_device, ResourceName(dsName), setup.m_depthStencil);
+        defaultVariant.m_depthStencilState = DX11DepthStencilState::Create(device, ResourceName(dsName), setup.m_depthStencil);
 
         std::string bsName(resourceName.m_text);
         bsName.append("BS");
-        m_blendState = DX11BlendState::Create(device->m_device, ResourceName(bsName), setup.m_defaultBlend, setup.m_perPassBlend);
+        m_blendState = DX11BlendState::Create(device, ResourceName(bsName), setup.m_defaultBlend, setup.m_perPassBlend);
 
         m_pipelineMap[PipelineStateVariantStack::DefaultHash] = defaultVariant;
     }
@@ -58,6 +60,8 @@ public:
 
     void Set(Device* device, ID3D11DeviceContext* immediateContext, const PipelineStateVariantStack& variantStack)
     {
+        ID3D11Device* dxDevice = gDX11.m_device;
+
         const PipelineStateVariantStack::HashType hash = variantStack.GetHash();
         const PipelineStateVariant& variant = variantStack.GetData();
 
@@ -71,12 +75,12 @@ public:
             ShaderCodeSetup vertSetup = m_defaultVertexCode.get()->GetSetup();
             vertSetup.AddDefines(variant.m_additionalDefines[ShaderType_Vert]);
             ShaderCode* vertCode = Device::Get()->Compile(vertSetup, nullptr);
-            newVariantData.m_vertexShader = DX11VertexShader::Create(device->m_device, static_cast<ShaderCode*>(vertCode), true);
+            newVariantData.m_vertexShader = DX11VertexShader::Create(dxDevice, static_cast<ShaderCode*>(vertCode), true);
 
             ShaderCodeSetup fragSetup = m_defaultFragmentCode.get()->GetSetup();
             fragSetup.AddDefines(variant.m_additionalDefines[ShaderType_Frag]);
             ShaderCode* fragCode = Device::Get()->Compile(fragSetup, nullptr);
-            newVariantData.m_pixelShader = DX11PixelShader::Create(device->m_device, static_cast<ShaderCode*>(fragCode), true);
+            newVariantData.m_pixelShader = DX11PixelShader::Create(dxDevice, static_cast<ShaderCode*>(fragCode), true);
 
             DepthStencilStateSetup depthStencilSetup(m_depthStencilStateSetup);
             if (variant.m_setStencilWrite)
@@ -86,7 +90,7 @@ public:
             #else
             ResourceName dsName("");
             #endif
-            newVariantData.m_depthStencilState = DX11DepthStencilState::Create(device->m_device, dsName, depthStencilSetup);
+            newVariantData.m_depthStencilState = DX11DepthStencilState::Create(dxDevice, dsName, depthStencilSetup);
 
             m_pipelineMap[hash] = newVariantData;
             variantData = &m_pipelineMap[hash];
@@ -102,7 +106,17 @@ public:
         immediateContext->OMSetBlendState(m_blendState->m_state, NULL, 0xffffffff);
         immediateContext->RSSetState(m_rasteriserState->m_state);
         immediateContext->OMSetDepthStencilState(variantData->m_depthStencilState->m_state, variantData->m_depthStencilState->m_refVal);
-        device->SetTopology(m_topology); // TODO: obviously this is a bit weird
+
+        D3D_PRIMITIVE_TOPOLOGY dxTopology = D3D_PRIMITIVE_TOPOLOGY_UNDEFINED;
+        switch (m_topology)
+        {
+        case DeviceTopology_Points:   dxTopology = D3D_PRIMITIVE_TOPOLOGY_POINTLIST;      break;
+        case DeviceTopology_TriList:  dxTopology = D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST;   break;
+        case DeviceTopology_TriStrip: dxTopology = D3D_PRIMITIVE_TOPOLOGY_TRIANGLESTRIP;  break;
+        case DeviceTopology_LineList: dxTopology = D3D_PRIMITIVE_TOPOLOGY_LINELIST;       break;
+        default:                      assert(0);                                          break;
+        }
+        immediateContext->IASetPrimitiveTopology(dxTopology);
     }
 
     ID3D11ShaderReflection* Reflect(const ShaderType shaderType) const // remember to Release() returned pointer

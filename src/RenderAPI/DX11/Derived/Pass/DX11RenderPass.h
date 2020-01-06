@@ -1,5 +1,6 @@
 #include "stdafx.h"
 #include "RenderAPI/Base/Pass/RenderPass.h"
+#include "RenderAPI/DX11/DX11Globals.h"
 
 class DX11RenderPass : public RenderPass
 {
@@ -40,14 +41,14 @@ public:
                 device->ClearRenderTarget(m_outputs[i], &m_clearOutputs[i].m_colour.x);
 
         device->PushDebugEvent(m_name.c_str());
-        device->SetRenderTargets(
+        gDX11.SetRenderTargets(
             m_outputs.data(),
             (unsigned int)m_outputs.size(),
             m_depthStencil,
             m_useReadOnlyDepthStencil);
 
         if (m_clearDepthStencil)
-            device->ClearCurrentDepthStencil();
+            gDX11.ClearCurrentDepthStencil();
     }
 
     void End(Device* device)

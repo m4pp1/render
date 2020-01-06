@@ -81,13 +81,10 @@ void Device::PopPipelineStateVariant()
 
 void Device::SetGlobalLights(const DirectX::XMFLOAT3& ambient, const Light* lights, const size_t numLights, const LightingConfig* lightingConfig, const bool setScissorRect)
 {
-    ConstantBuffer* lightingPixelConstantBuffer = m_lightingPixelConstantBuffer;
     const bool useDebugs = 1;
 
     if (lightingConfig == NULL)
         lightingConfig = &m_lightingConfig;
-    else if (lightingConfig->m_customConstantBuffer)
-        lightingPixelConstantBuffer = lightingConfig->m_customConstantBuffer;
 
     assert(numLights == lightingConfig->m_numLights); // TODO: ultimately we could fill remainder (currently only done in Scene::SetSceneLights)
 

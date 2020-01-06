@@ -94,7 +94,6 @@ namespace DebugLocator
 
         g_device->SetPipelineState(g_pipelineState);
         g_device->SetVertexBuffer(g_vertexBuffer);
-        g_device->SetTopology(DeviceTopology_LineList);
 
         for (DirectX::XMMATRIX* matrix = &g_locators[0]; matrix < &g_locators[g_numLocators]; ++matrix)
         {

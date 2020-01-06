@@ -13,7 +13,6 @@ void View::RenderBegin(Device* device, Scene& scene, Camera* camera, const ViewL
 
     device->BeginView();
     device->SetCamera(camera);
-    device->SetPerViewConstants();
     viewLighting->SetGlobalLightsOnDevice(device);
     viewLighting->DebugRender(camera, (sceneFlags & SceneFlags_IsDeferredPass) != 0);
 

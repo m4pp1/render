@@ -1,7 +1,7 @@
 #pragma once
 #include "stdafx.h"
 #include "RenderAPI/Base/Buffer/StructuredBuffer.h"
-#include "RenderAPI/DX11/Buffer/DX11Buffer.h"
+#include "RenderAPI/DX11/Derived/Buffer/DX11Buffer.h"
 
 class DX11StructuredBuffer : public StructuredBuffer, public DX11Buffer
 {

@@ -25,7 +25,7 @@
 #include "RenderAPI/Vulkan/Abstractions/Image.h"
 #include "RenderAPI/Vulkan/Abstractions/ObjectRegistry.h"
 #include "RenderAPI/Vulkan/Derived/VulkanRenderPass.h"
-#include "RenderAPI/Vulkan/Derived/VulkanPipeline.h"
+#include "RenderAPI/Vulkan/Derived/VulkanPipelineState.h"
 #include "RenderAPI/Vulkan/Derived/VulkanMaterial.h"
 #include "RenderAPI/Vulkan/Derived/VulkanTexture.h"
 #include "RenderAPI/Vulkan/Util/VulkanBindValidator.h"

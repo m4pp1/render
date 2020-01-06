@@ -2,9 +2,9 @@
 #include "stdafx.h"
 #include "RenderAPI/Base/Material/Material.h"
 #include "RenderAPI/Base/Material/MaterialSetup.h"
-#include "RenderAPI/DX11/Texture/DX11Texture.h"
-#include "RenderAPI/DX11/Texture/DX11TextureSampler.h"
-#include "RenderAPI/DX11/Buffer/DX11StructuredBuffer.h"
+#include "RenderAPI/DX11/Derived/Texture/DX11Texture.h"
+#include "RenderAPI/DX11/Derived/Texture/DX11TextureSampler.h"
+#include "RenderAPI/DX11/Derived/Buffer/DX11StructuredBuffer.h"
 #include "RenderAPI/Core/Manager/TextureManager.h"
 #include "System/Log.h"
 
@@ -225,13 +225,13 @@ public:
         for (const ConstantBufferSlotData& slot : m_constantBuffers)
         {
             if (slot.m_shaderType == ShaderType_Vert)
-                device->SetVertexConstantBuffer(slot.m_bindPoint, slot.m_constantBuffer);
+                gDX11.SetVertexConstantBuffer(slot.m_bindPoint, slot.m_constantBuffer);
             else
-                device->SetPixelConstantBuffer(slot.m_bindPoint, slot.m_constantBuffer);
+                gDX11.SetPixelConstantBuffer(slot.m_bindPoint, slot.m_constantBuffer);
         }
 
         // shader resources
-        static const size_t MaxSlots = Device::MaxShaderSlots;
+        static const size_t MaxSlots = DX11Globals::MaxShaderSlots;
         ID3D11ShaderResourceView* srv[MaxSlots];
         ID3D11SamplerState*       sampler[MaxSlots];
 
@@ -241,7 +241,7 @@ public:
             if (slots.size())
 #endif
             {
-                device->GetGlobalShaderResources((ShaderType)t, srv, sampler, MaxSlots);
+                gDX11.GetGlobalShaderResources((ShaderType)t, srv, sampler, MaxSlots);
 
                 for (const StructuredBufferSlotData& slot : m_structuredBuffers)
                     if (slot.m_shaderType == t)
@@ -255,7 +255,7 @@ public:
                     sampler[slot.m_bindPoint] = slot.m_sampler->m_samplerState;
                 }
 
-                device->SetShaderResources((ShaderType)t, srv, sampler, MaxSlots);
+                gDX11.SetShaderResources((ShaderType)t, srv, sampler, MaxSlots);
             }
         }
     }

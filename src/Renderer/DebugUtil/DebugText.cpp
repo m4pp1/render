@@ -224,7 +224,6 @@ namespace DebugText
 
         g_device->SetObjectRenderData(ObjectRenderData());
         g_device->SetMaterial(g_material);
-        g_device->SetTopology(DeviceTopology_TriList);
 
         g_device->SetVertexBuffer(g_vertexBuffer);
         g_device->SetIndexBuffer(g_indexBuffer);

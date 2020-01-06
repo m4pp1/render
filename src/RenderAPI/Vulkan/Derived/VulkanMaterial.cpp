@@ -3,7 +3,7 @@
 #include "RenderAPI/Vulkan/Derived/VulkanTexture.h"
 #include "RenderAPI/Vulkan/Derived/VulkanTextureSampler.h"
 #include "RenderAPI/Vulkan/Derived/VulkanShaderCode.h"
-#include "RenderAPI/Vulkan/Derived/VulkanPipeline.h"
+#include "RenderAPI/Vulkan/Derived/VulkanPipelineState.h"
 #include "RenderAPI/Vulkan/Derived/VulkanBuffer.h"
 #include "RenderAPI/Vulkan/Abstractions/LogicalDevice.h"
 #include "RenderAPI/Vulkan/Abstractions/CommandBuffer.h"

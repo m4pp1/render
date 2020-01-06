@@ -1,5 +1,5 @@
 #pragma once
-#include "RenderAPI/DX11/Texture/DX11Texture.h"
+#include "RenderAPI/DX11/Derived/Texture/DX11Texture.h"
 
 class DX11DepthStencilTexture : public DX11Texture
 {

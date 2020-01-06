@@ -36,12 +36,6 @@ class PipelineStateSetup;
 class PipelineState;
 struct PipelineStateVariant;
 class UnitSphere;
-class DeferredLighting;
-class FullScreenEffect;
-class PostProcessStack;
-class ToneMap;
-class GodRays;
-class PostProcess;
 struct RenderPassSetup;
 class RenderPass;
 enum SceneRenderPass;
@@ -69,11 +63,12 @@ class Device
 public:
     friend class DX11Texture;
     friend class DX11PipelineState;
+
     friend struct Vulkan;
+    friend struct DX11Globals;
 
     static const unsigned int MaxInfluencesPerBone = 4;
     static const unsigned int MaxBonesPerMesh = 64;
-    static const unsigned int MaxRenderTargets = 8;
 
     Device(HWND hWnd, const unsigned int width, const unsigned int height, const LightingConfig& lightingConfig);
     ~Device();
@@ -193,27 +188,20 @@ public:
     void BeginView();
 
     void SetCamera(Camera* camera);
-    Camera* GetCamera() { return m_activeCamera ? m_activeCamera : m_nullCamera; }
+    Camera* GetCamera() { return m_activeCamera; }
 
     void GetViewportRect(ScissorRect& viewportRect) const;
 
     void ClearRenderTarget(Texture* texture, float* clearColour4); // NULL clearColour4 = clear to clear colour
-    void ClearCurrentDepthStencil();
 
     // these two functions work will use the current camera to set per frame data
     // so must be called at least per frame (TODO: rename them somehow? eg. For/FromCurrentCamera)
-    void SetPerViewConstants();
     void SetGlobalLights(const DirectX::XMFLOAT3& ambient, const Light* lights, const size_t numLights, const LightingConfig* lightingConfig = NULL, const bool setScissorRect = false);
 
     // vulkan fudge
     void TransitionTextureLayout(Texture* texture, TextureLayout oldLayout, TextureLayout newLayout);
 
     void SetObjectRenderData(const ObjectRenderData& renderData); 
-
-    // if your shader uses depthStencil as a texture source (ie. a 'ShaderResource'), you need to set readOnlyDepthStencil or dx will NULL the input texture
-    void SetRenderTargets(Texture** renderTargets, unsigned int numRenderTargets, Texture* depthStencil, const bool readOnlyDepthStencil = false);
-
-    void SetDefaultScissor();
 
     void PushPipelineStateVariant(const PipelineStateVariant& variant); // likely this is done per-scene, that's the frequency i expect these variables to change at. could become a stack of overrides.
     void PopPipelineStateVariant();
@@ -227,22 +215,6 @@ public:
 
     void SetVertexBuffer(VertexBuffer* vertexBuffer);
     void SetIndexBuffer(IndexBuffer* indexBuffer);
-
-    /*LEGACY:*/ void SetVertexConstantBuffer(const UINT slot, ConstantBuffer* constantBuffer);
-    /*LEGACY:*/ void SetPixelConstantBuffer(const UINT slot, ConstantBuffer* constantBuffer);
-    /*LEGACY:*/ void SetVertexShader(VertexShader* shader);
-    /*LEGACY:*/ void SetPixelShader(PixelShader* shader);
-    /*LEGACY:*/ void SetTopology(DeviceTopology topology);
-
-    /*LEGACY:*/ void ClearShaderResources();
-    /*LEGACY:*/ void SetVertexShaderResource(const UINT slot, Texture* texture, TextureSampler* sampler);
-    /*LEGACY:*/ void SetPixelShaderResource(const UINT slot, Texture* texture, TextureSampler* sampler);
-#ifdef VULKAN
-#else
-    static const size_t MaxShaderSlots = 16;
-    void GetGlobalShaderResources(ShaderType shaderType, struct ID3D11ShaderResourceView** srv, struct ID3D11SamplerState** sampler, const size_t maxSlots);
-    void SetShaderResources(ShaderType shaderType, struct ID3D11ShaderResourceView* const* srvs, struct ID3D11SamplerState* const* samplers, const UINT num); // only needed for internal dx11 use
-#endif
 
     void SetMaterial(Material* material);
 
@@ -281,35 +253,11 @@ private:
     void DoneCommon();
 
 #ifdef VULKAN
-    void CreateNullCamera();
-#else
-    void CreateDevice();
-    void PopulateSwapChainDesc(struct DXGI_SWAP_CHAIN_DESC& swapChainDesc);
-    void CreateSwapChain(HWND hWnd);
-    void DestroySwapChain();
-    void CreateEventMarkerInterface();
-    void CreateDefaultDepthBuffer();
-    void DestroyDefaultDepthBuffer();
-    void CreateBackBuffer();
-    void DestroyBackBuffer();
-    void SetupViewport();
-    void CreateConstantBuffers();
-    void CreateNullCamera();
-#endif
-    void CreateNullTextureAndSampler();
-
-#ifdef VULKAN
 #else
     void* MapGenericBuffer(class DX11Buffer* buffer);
     void UnmapGenericBuffer(class DX11Buffer* buffer);
     void* InternalMap(struct ID3D11Resource* resource, UINT lod, bool read, bool write, UINT* rowPitch, UINT* depthPitch);
-
-    void InternalSetRenderTargets(UINT numViews, struct ID3D11RenderTargetView *const *ppRenderTargetViews, struct ID3D11DepthStencilView *pDepthStencilView);
-    void InternalSetViewport(const struct D3D11_VIEWPORT& viewport);
     Texture* InternalCreateRenderTarget(const ResourceName& debugName, const unsigned int width, const unsigned int height, const unsigned int depth, enum DXGI_FORMAT format, struct ID3D11Texture2D* existingTexture = NULL, bool existingIsBackBuffer = false);
-
-    bool IsWindowRectUpToDate(UINT& newWidth, UINT& newHeight);
-    void RecreateSwapChain(UINT newWidth, UINT newHeight);
 #endif
 
     // functions used by SetGlobalLights()
@@ -325,39 +273,9 @@ private:
 
     unsigned int m_width;
     unsigned int m_height;
-    RECT m_viewportRect;
     LightingConfig m_lightingConfig;
 
-#ifdef VULKAN
-#else
-    HWND m_hWnd;
-    struct IDXGISwapChain* m_swapChain;
-    struct ID3D11Device* m_device;
-    struct ID3D11DeviceContext* m_immediateContext;
-
-    struct ID3DUserDefinedAnnotation* m_annotation;
-#endif
     std::vector<std::string> m_debugMarkers;
-
-#ifdef VULKAN
-#else
-    class DX11DepthStencilTexture* m_mainDepthStencilTexture;
-    ID3D11ShaderResourceView*   m_globalSRV[num_ShaderType][MaxShaderSlots];
-    ID3D11SamplerState*         m_globalSampler[num_ShaderType][MaxShaderSlots];
-#endif
-
-    // retained for Clear(), though likely can expand use for debugging
-    struct CurrentRenderTargets
-    {
-        struct ID3D11RenderTargetView* m_rtView[MaxRenderTargets];
-        unsigned int m_numTargets;
-
-        struct ID3D11DepthStencilView* m_depthStencilView;
-    } m_currentRenderTargets;
-
-    class DX11RenderTargetTexture* m_backBuffer;
-
-    RasteriserState* m_defaultRasterizerState;
 
     // PerViewConstantBuffer moved to DeviceTypes.h
 
@@ -375,21 +293,11 @@ private:
         float               m_opacity;
     };
 
-    class ConstantBuffer*   m_perViewConstantBuffer;
-    class ConstantBuffer*   m_perObjectVertexConstantBuffer;
-    class ConstantBuffer*   m_perObjectPixelConstantBuffer;
-    class ConstantBuffer*   m_lightingPixelConstantBuffer;
-    class ConstantBuffer*   m_boneMatrixConstantBuffer; // SetBoneMatrices()
-
-    Camera* m_nullCamera;
     Camera* m_activeCamera;
     DirectX::XMMATRIX m_worldMatrix;
 
     class MaterialManager* m_materialManager;
     class TextureManager* m_textureManager;
-
-    Texture* m_nullTexture;
-    TextureSampler* m_nullSampler;
 
 private:
     // clunky declaration after PerObjectVertexConstantBuffer has been defined

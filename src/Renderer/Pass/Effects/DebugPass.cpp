@@ -54,9 +54,6 @@ void DebugPass::Render(Device* device, const RenderData& renderData)
 
     // moved from void Device::DebugRender()
 
-    // TODO: possibly SetRenderTargets() should ALWAYS do this?
-    device->ClearShaderResources();
-
     /* explicitly set back buffer and depth stencil
     Texture* mrt[] = { m_backBuffer };
     SetRenderTargets(mrt, ARRAY_SIZE(mrt), m_mainDepthStencilTexture); << corrupts value set in Pass */

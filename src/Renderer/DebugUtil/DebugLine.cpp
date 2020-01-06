@@ -90,7 +90,6 @@ namespace DebugLine
             g_device->SetObjectRenderData(ObjectRenderData());
             g_device->SetPipelineState(g_pipelineState);
             g_device->SetVertexBuffer(g_vertexBuffer);
-            g_device->SetTopology(DeviceTopology_LineList);
             g_device->Draw((UINT)g_numVertices, 0);
         }
     }

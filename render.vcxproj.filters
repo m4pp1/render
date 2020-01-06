@@ -58,15 +58,6 @@
     <Filter Include="src\RenderAPI\DX11">
       <UniqueIdentifier>{2ff26b14-8236-41f3-85de-31b45a6cc297}</UniqueIdentifier>
     </Filter>
-    <Filter Include="src\RenderAPI\DX11\Buffer">
-      <UniqueIdentifier>{b3822c0d-5064-4951-857a-27314b0e4228}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="src\RenderAPI\DX11\State">
-      <UniqueIdentifier>{1a31702d-8173-48b3-99c5-7d2a6bf743d7}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="src\RenderAPI\DX11\Texture">
-      <UniqueIdentifier>{4e0a98f8-d615-4adf-a52f-aaaf13cbf042}</UniqueIdentifier>
-    </Filter>
     <Filter Include="src\RenderAPI\Vulkan">
       <UniqueIdentifier>{a1774ee7-9967-4446-a236-472ef83187d8}</UniqueIdentifier>
     </Filter>
@@ -184,9 +175,6 @@
     <Filter Include="src\RenderAPI\Vulkan\Derived">
       <UniqueIdentifier>{df70d4c5-3552-4506-bed8-3811a1754dc2}</UniqueIdentifier>
     </Filter>
-    <Filter Include="src\RenderAPI\DX11\Pass">
-      <UniqueIdentifier>{4c51eda1-9bd8-4c90-b046-4ff7beaa51c7}</UniqueIdentifier>
-    </Filter>
     <Filter Include="src\contrib\SPIRV-Reflect">
       <UniqueIdentifier>{3eb06b31-7c23-4c9c-b8dd-3c2bfeb53eb6}</UniqueIdentifier>
     </Filter>
@@ -231,6 +219,21 @@
     </Filter>
     <Filter Include="src\contrib\RenderDoc">
       <UniqueIdentifier>{9ebaf2ac-02fb-459a-9487-9b7b4c3430fa}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="src\RenderAPI\DX11\Derived">
+      <UniqueIdentifier>{36f05fbd-55fb-4c1b-ac18-f818a1fb91d2}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="src\RenderAPI\DX11\Derived\Buffer">
+      <UniqueIdentifier>{073131e4-6517-4389-9f44-4b0b40d92a41}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="src\RenderAPI\DX11\Derived\Pass">
+      <UniqueIdentifier>{cb1c2d3c-71be-4cc7-b42e-e743d7568d01}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="src\RenderAPI\DX11\Derived\State">
+      <UniqueIdentifier>{ac23639b-f13b-4c2e-ad5f-21953d9fbbf7}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="src\RenderAPI\DX11\Derived\Texture">
+      <UniqueIdentifier>{231b6729-28bf-4b7c-a1cf-5d1d2809c52b}</UniqueIdentifier>
     </Filter>
   </ItemGroup>
   <ItemGroup>
@@ -591,9 +594,6 @@
     <ClCompile Include="src\RenderAPI\Vulkan\Derived\VulkanShaderCode.cpp">
       <Filter>src\RenderAPI\Vulkan\Derived</Filter>
     </ClCompile>
-    <ClCompile Include="src\RenderAPI\Vulkan\Derived\VulkanPipeline.cpp">
-      <Filter>src\RenderAPI\Vulkan\Derived</Filter>
-    </ClCompile>
     <ClCompile Include="src\RenderAPI\Vulkan\Derived\VulkanRenderPass.cpp">
       <Filter>src\RenderAPI\Vulkan\Derived</Filter>
     </ClCompile>
@@ -701,6 +701,12 @@
     </ClCompile>
     <ClCompile Include="src\Renderer\Pass\Effects\AntiAliasPass.cpp">
       <Filter>src\Renderer\Pass\Effects</Filter>
+    </ClCompile>
+    <ClCompile Include="src\RenderAPI\Vulkan\Derived\VulkanPipelineState.cpp">
+      <Filter>src\RenderAPI\Vulkan\Derived</Filter>
+    </ClCompile>
+    <ClCompile Include="src\RenderAPI\DX11\DX11Globals.cpp">
+      <Filter>src\RenderAPI\DX11</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
@@ -841,60 +847,6 @@
     </ClInclude>
     <ClInclude Include="src\contrib\OpenEXR.IlmBase\Half\halfLimits.h">
       <Filter>src\contrib\OpenEXR.IlmBase\Half</Filter>
-    </ClInclude>
-    <ClInclude Include="src\RenderAPI\DX11\DX11Debug.h">
-      <Filter>src\RenderAPI\DX11</Filter>
-    </ClInclude>
-    <ClInclude Include="src\RenderAPI\DX11\DX11Material.h">
-      <Filter>src\RenderAPI\DX11</Filter>
-    </ClInclude>
-    <ClInclude Include="src\RenderAPI\DX11\DX11PipelineState.h">
-      <Filter>src\RenderAPI\DX11</Filter>
-    </ClInclude>
-    <ClInclude Include="src\RenderAPI\DX11\DX11PixelShader.h">
-      <Filter>src\RenderAPI\DX11</Filter>
-    </ClInclude>
-    <ClInclude Include="src\RenderAPI\DX11\DX11ShaderCode.h">
-      <Filter>src\RenderAPI\DX11</Filter>
-    </ClInclude>
-    <ClInclude Include="src\RenderAPI\DX11\DX11VertexLayout.h">
-      <Filter>src\RenderAPI\DX11</Filter>
-    </ClInclude>
-    <ClInclude Include="src\RenderAPI\DX11\DX11VertexShader.h">
-      <Filter>src\RenderAPI\DX11</Filter>
-    </ClInclude>
-    <ClInclude Include="src\RenderAPI\DX11\Buffer\DX11Buffer.h">
-      <Filter>src\RenderAPI\DX11\Buffer</Filter>
-    </ClInclude>
-    <ClInclude Include="src\RenderAPI\DX11\Buffer\DX11ConstantBuffer.h">
-      <Filter>src\RenderAPI\DX11\Buffer</Filter>
-    </ClInclude>
-    <ClInclude Include="src\RenderAPI\DX11\Buffer\DX11IndexBuffer.h">
-      <Filter>src\RenderAPI\DX11\Buffer</Filter>
-    </ClInclude>
-    <ClInclude Include="src\RenderAPI\DX11\Buffer\DX11VertexBuffer.h">
-      <Filter>src\RenderAPI\DX11\Buffer</Filter>
-    </ClInclude>
-    <ClInclude Include="src\RenderAPI\DX11\State\DX11BlendState.h">
-      <Filter>src\RenderAPI\DX11\State</Filter>
-    </ClInclude>
-    <ClInclude Include="src\RenderAPI\DX11\State\DX11DepthStencilState.h">
-      <Filter>src\RenderAPI\DX11\State</Filter>
-    </ClInclude>
-    <ClInclude Include="src\RenderAPI\DX11\State\DX11RasteriserState.h">
-      <Filter>src\RenderAPI\DX11\State</Filter>
-    </ClInclude>
-    <ClInclude Include="src\RenderAPI\DX11\Texture\DX11DepthStencilTexture.h">
-      <Filter>src\RenderAPI\DX11\Texture</Filter>
-    </ClInclude>
-    <ClInclude Include="src\RenderAPI\DX11\Texture\DX11RenderTargetTexture.h">
-      <Filter>src\RenderAPI\DX11\Texture</Filter>
-    </ClInclude>
-    <ClInclude Include="src\RenderAPI\DX11\Texture\DX11Texture.h">
-      <Filter>src\RenderAPI\DX11\Texture</Filter>
-    </ClInclude>
-    <ClInclude Include="src\RenderAPI\DX11\Texture\DX11TextureSampler.h">
-      <Filter>src\RenderAPI\DX11\Texture</Filter>
     </ClInclude>
     <ClInclude Include="src\RenderAPI\Vulkan\Abstractions\Buffer.h">
       <Filter>src\RenderAPI\Vulkan\Abstractions</Filter>
@@ -1259,17 +1211,11 @@
     <ClInclude Include="src\RenderAPI\Vulkan\Derived\VulkanTexture.h">
       <Filter>src\RenderAPI\Vulkan\Derived</Filter>
     </ClInclude>
-    <ClInclude Include="src\RenderAPI\Vulkan\Derived\VulkanPipeline.h">
-      <Filter>src\RenderAPI\Vulkan\Derived</Filter>
-    </ClInclude>
     <ClInclude Include="src\RenderAPI\Vulkan\Derived\VulkanTextureSampler.h">
       <Filter>src\RenderAPI\Vulkan\Derived</Filter>
     </ClInclude>
     <ClInclude Include="src\RenderAPI\Vulkan\Derived\VulkanRenderPass.h">
       <Filter>src\RenderAPI\Vulkan\Derived</Filter>
-    </ClInclude>
-    <ClInclude Include="src\RenderAPI\DX11\Pass\DX11RenderPass.h">
-      <Filter>src\RenderAPI\DX11\Pass</Filter>
     </ClInclude>
     <ClInclude Include="src\RenderAPI\Vulkan\Abstractions\DeferredDestroy.h">
       <Filter>src\RenderAPI\Vulkan\Abstractions</Filter>
@@ -1367,9 +1313,6 @@
     <ClInclude Include="src\RenderAPI\Vulkan\Util\VulkanMultiSlotBuffer.h">
       <Filter>src\RenderAPI\Vulkan\Util</Filter>
     </ClInclude>
-    <ClInclude Include="src\RenderAPI\DX11\Buffer\DX11StructuredBuffer.h">
-      <Filter>src\RenderAPI\DX11\Buffer</Filter>
-    </ClInclude>
     <ClInclude Include="src\RenderAPI\Vulkan\Util\VulkanBindFinder.h">
       <Filter>src\RenderAPI\Vulkan\Util</Filter>
     </ClInclude>
@@ -1438,6 +1381,72 @@
     </ClInclude>
     <ClInclude Include="src\Renderer\Pass\Effects\AntiAliasPass.h">
       <Filter>src\Renderer\Pass\Effects</Filter>
+    </ClInclude>
+    <ClInclude Include="src\RenderAPI\Vulkan\Derived\VulkanPipelineState.h">
+      <Filter>src\RenderAPI\Vulkan\Derived</Filter>
+    </ClInclude>
+    <ClInclude Include="src\RenderAPI\DX11\Derived\DX11Material.h">
+      <Filter>src\RenderAPI\DX11\Derived</Filter>
+    </ClInclude>
+    <ClInclude Include="src\RenderAPI\DX11\Derived\DX11PipelineState.h">
+      <Filter>src\RenderAPI\DX11\Derived</Filter>
+    </ClInclude>
+    <ClInclude Include="src\RenderAPI\DX11\Derived\DX11PixelShader.h">
+      <Filter>src\RenderAPI\DX11\Derived</Filter>
+    </ClInclude>
+    <ClInclude Include="src\RenderAPI\DX11\Derived\DX11ShaderCode.h">
+      <Filter>src\RenderAPI\DX11\Derived</Filter>
+    </ClInclude>
+    <ClInclude Include="src\RenderAPI\DX11\Derived\DX11VertexLayout.h">
+      <Filter>src\RenderAPI\DX11\Derived</Filter>
+    </ClInclude>
+    <ClInclude Include="src\RenderAPI\DX11\Derived\DX11VertexShader.h">
+      <Filter>src\RenderAPI\DX11\Derived</Filter>
+    </ClInclude>
+    <ClInclude Include="src\RenderAPI\DX11\Derived\Buffer\DX11Buffer.h">
+      <Filter>src\RenderAPI\DX11\Derived\Buffer</Filter>
+    </ClInclude>
+    <ClInclude Include="src\RenderAPI\DX11\Derived\Buffer\DX11ConstantBuffer.h">
+      <Filter>src\RenderAPI\DX11\Derived\Buffer</Filter>
+    </ClInclude>
+    <ClInclude Include="src\RenderAPI\DX11\Derived\Buffer\DX11IndexBuffer.h">
+      <Filter>src\RenderAPI\DX11\Derived\Buffer</Filter>
+    </ClInclude>
+    <ClInclude Include="src\RenderAPI\DX11\Derived\Buffer\DX11StructuredBuffer.h">
+      <Filter>src\RenderAPI\DX11\Derived\Buffer</Filter>
+    </ClInclude>
+    <ClInclude Include="src\RenderAPI\DX11\Derived\Buffer\DX11VertexBuffer.h">
+      <Filter>src\RenderAPI\DX11\Derived\Buffer</Filter>
+    </ClInclude>
+    <ClInclude Include="src\RenderAPI\DX11\Derived\Texture\DX11DepthStencilTexture.h">
+      <Filter>src\RenderAPI\DX11\Derived\Texture</Filter>
+    </ClInclude>
+    <ClInclude Include="src\RenderAPI\DX11\Derived\Texture\DX11RenderTargetTexture.h">
+      <Filter>src\RenderAPI\DX11\Derived\Texture</Filter>
+    </ClInclude>
+    <ClInclude Include="src\RenderAPI\DX11\Derived\Texture\DX11Texture.h">
+      <Filter>src\RenderAPI\DX11\Derived\Texture</Filter>
+    </ClInclude>
+    <ClInclude Include="src\RenderAPI\DX11\Derived\Texture\DX11TextureSampler.h">
+      <Filter>src\RenderAPI\DX11\Derived\Texture</Filter>
+    </ClInclude>
+    <ClInclude Include="src\RenderAPI\DX11\Derived\State\DX11BlendState.h">
+      <Filter>src\RenderAPI\DX11\Derived\State</Filter>
+    </ClInclude>
+    <ClInclude Include="src\RenderAPI\DX11\Derived\State\DX11DepthStencilState.h">
+      <Filter>src\RenderAPI\DX11\Derived\State</Filter>
+    </ClInclude>
+    <ClInclude Include="src\RenderAPI\DX11\Derived\State\DX11RasteriserState.h">
+      <Filter>src\RenderAPI\DX11\Derived\State</Filter>
+    </ClInclude>
+    <ClInclude Include="src\RenderAPI\DX11\Derived\Pass\DX11RenderPass.h">
+      <Filter>src\RenderAPI\DX11\Derived\Pass</Filter>
+    </ClInclude>
+    <ClInclude Include="src\RenderAPI\DX11\DX11Globals.h">
+      <Filter>src\RenderAPI\DX11</Filter>
+    </ClInclude>
+    <ClInclude Include="src\RenderAPI\DX11\DX11Debug.h">
+      <Filter>src\RenderAPI\DX11</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>
