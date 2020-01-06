@@ -10,10 +10,6 @@ VK_BINDING(MaterialDescriptorSetBinding_FirstVertMaterialUniformBuffer + 4, Desc
     float2      g_pixelSize;
 };
 
-//cbuffer cbReflection : register(b5) // VertexConstantBufferID_Reflection
-//{
-//}
-
 struct VertexIn
 {
     VK_LOCATION(EVulkanLayout_Position)     float3      pos     : POSITION;

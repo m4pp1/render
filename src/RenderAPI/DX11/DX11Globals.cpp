@@ -490,7 +490,7 @@ void DX11Globals::SetGlobalBuffer(const Device::GlobalBufferType bufferType, Str
     {
     case Device::GlobalBufferType_BoneMatrices:
         // t9 in vertex shader (fairly mad number because i wasn't expcting to use textures for structured buffers)
-        m_globalSRV[ShaderType_Vert][9] = deviceStructuredBuffer->m_shaderResourceView;
+        m_globalSRV[ShaderType_Vert][Device::VertexConstantBufferID_GlobalBuffer] = deviceStructuredBuffer->m_shaderResourceView;
         break;
     }
 }

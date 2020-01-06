@@ -83,9 +83,9 @@ public:
         VertexConstantBufferID_PerFrame,            // 0
         VertexConstantBufferID_PerObjectGeneric,    // 1
         VertexConstantBufferID_PerObjectMaterial,   // 2
-        VertexConstantBufferID_PerObjectBones,      // 3
+        VertexConstantBufferID_Unused,              // 3 (unused. bones used to go here, but PostProcess/Effect remains as '4' in several shaders)
         VertexConstantBufferID_PostProcess,         // 4
-        //VertexConstantBufferID_Reflection,          // 5
+        VertexConstantBufferID_GlobalBuffer=9           
     };
 
     enum PixelConstantBufferID
@@ -95,7 +95,6 @@ public:
         PixelConstantBufferID_PerObjectMaterial,    // 2
         PixelConstantBufferID_Lighting,             // 3
         PixelConstantBufferID_PostProcess,          // 4
-        //PixelConstantBufferID_Reflection,           // 5
     };
 
     enum GlobalBufferType
