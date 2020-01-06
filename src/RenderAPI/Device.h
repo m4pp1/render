@@ -244,7 +244,6 @@ private:
     // functions used by SetGlobalLights()
     typedef struct DeviceMultiLightData LightingPixelConstantBuffer;
     void SetLightingPixelConstantBuffer(const LightingPixelConstantBuffer& cbData);
-    void DebugRenderLight(const Light& light, Camera* camera);
     void SetScissorRect(ScissorRect& scissorRect);
 
 private:
