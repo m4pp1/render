@@ -33,9 +33,6 @@
 #include "RenderAPI/Base/State/BlendState.h"
 #include "RenderAPI/Base/State/PipelineState.h"
 #include "RenderAPI/DeviceOptions.h"
-#include "Renderer/Scene/Resources/Resources.h" // DEP_TODO: 
-#include "Renderer/Mesh/Mesh.h" // DEP_TODO: 
-#include "Renderer/Mesh/UnitSphere.h" // DEP_TODO: 
 #include "System/FileSystem.h"
 #include <d3d11_1.h>
 

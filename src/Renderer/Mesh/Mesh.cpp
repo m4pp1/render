@@ -134,7 +134,7 @@ void Mesh::RenderMeshDebug(Device* device, const DirectX::XMMATRIX& matrix)
         posVec = DirectX::XMVector3Transform(posVec, matrix);
         endVec = DirectX::XMVector3Transform(endVec, matrix);
 
-        Line::Queue3D(posVec, endVec);
+        DebugLine::Queue3D(posVec, endVec);
     }
 }
 #endif
