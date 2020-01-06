@@ -37,7 +37,8 @@ float4 main(PS_INPUT Input) : SV_TARGET
     float factor = 0;
 
     // sample 4 neighbours (these could be non-dependant reads)
-    for (int i = 0; i < 4; i++)
+    int i;
+    for (i = 0; i < 4; i++)
     {
         // tbh UnpackNormal() does't have much effect, but is more correct
         float3 t = UnpackNormal(g_normalTexture.Sample(g_normalSampler, Input.vUV + delta[i] * pixel_size).xyz);
@@ -52,7 +53,7 @@ float4 main(PS_INPUT Input) : SV_TARGET
     float4 colour = float4(0, 0, 0, 0);
 
     // sample 8 neighbours (dependant reads), offset weighted by 'factor'
-    for (int i = 0; i < 8; i++)
+    for (i = 0; i < 8; i++)
     {
         colour += g_colourTexture.Sample(g_colourSampler, Input.vUV + delta[i] * pixel_size * factor);
     }
