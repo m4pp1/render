@@ -204,11 +204,6 @@ public:
     // so must be called at least per frame (TODO: rename them somehow? eg. For/FromCurrentCamera)
     void SetPerViewConstants();
     void SetGlobalLights(const DirectX::XMFLOAT3& ambient, const Light* lights, const size_t numLights, const LightingConfig* lightingConfig = NULL, const bool setScissorRect = false);
-    void SetDeferredLights(const Light* lights, const size_t numLights); // confusing this is Light* while other is Light** ?
-
-    // accessors for DeferredLighting: it keeps its own lighting constant buffer (with its own lights), then restores the original for the transparent pass
-    size_t GetLightingPixelConstantBufferSize() const { /*return sizeof(LightingPixelConstantBuffer);*/assert(false); return 0; }
-    void RestoreGlobalLightingConstantBuffer();
 
     // vulkan fudge
     void TransitionTextureLayout(Texture* texture, TextureLayout oldLayout, TextureLayout newLayout);

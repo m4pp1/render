@@ -28,19 +28,6 @@ void Device::BeginView()
     m_defaultViewVars.m_renderTargetTexture = m_effectStack->GetHead(this);
     }
 
-    #ifdef DEFERRED_LIGHTING
-    m_frameViewVars->m_deferredLighting->SetupMainPass(m_frameViewVars->m_depthStencilTexture);
-    #else
-    // set the render target as the back buffer
-    assert(m_depthStencilTexture);
-
-    Texture* head = m_effectStack->GetHead(this);
-    Texture* mrt[] = { head };
-    SetRenderTargets(mrt, ARRAY_SIZE(mrt), m_depthStencilTexture);
-
-    ClearRenderTarget(head, NULL);
-    #endif
-
     ClearCurrentDepthStencil();
 
     Line::BeginFrame();

@@ -221,7 +221,7 @@ Terrain::Terrain(Device* device, const char* heightMap)
 
     pixelSetup.AddDefine("LIGHTING", "1");
 
-#if !defined(DEFERRED_LIGHTING)
+#if !defined(DEFERRED_LIGHTING) // TODO: ?
     pixelSetup.AddDefine("AMBIENT_LIGHTING", "1");
     pixelSetup.AddDefine("DIFFUSE_LIGHTING", "1");
     pixelSetup.AddDefine("SPECULAR_LIGHTING", "1");

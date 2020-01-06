@@ -259,14 +259,6 @@ void Device::ClearRenderTarget(Texture* texture, float* clearColour4)
     float srgbClearColour4[4];
     bool srgbise = dxTexture->m_format == DXGI_FORMAT_R8G8B8A8_UNORM_SRGB;
 
-#ifdef DEFERRED_LIGHTING
-    Texture* effectHeadTexture = m_effectStack->GetHead(this);
-    DX11RenderTargetTexture* deviceHeadTexture = (DX11RenderTargetTexture*)effectHeadTexture;
-
-    if (texture->GetName() == "DeferredDiffuse" /*&& deviceHeadTexture->m_format == DXGI_FORMAT_R8G8B8A8_UNORM_SRGB*/)
-        srgbise = true; // we'll CopyTexture from it, so the clear colour needs fixing
-#endif
-
     if (srgbise)
     {
         srgbClearColour4[0] = SRGBiseChannel(clearColour4[0]);
@@ -344,27 +336,12 @@ void Device::SetPerViewConstants()
     cb->m_invView = DirectX::XMMatrixTranspose(DirectX::XMMatrixInverse(NULL, camera->GetViewMatrix()));
     }
     SetPixelConstantBuffer(PixelConstantBufferID_PerFrame, m_perFramePixelConstantBuffer);
-
-    #ifdef DEFERRED_LIGHTING
-    m_frameViewVars->m_deferredLighting->SetPerFrameDeferredConstants(camera, (const DirectX::XMFLOAT4*)g_clearColour);
-    #endif*/
+*/
 }
 
 void Device::SetDefaultScissor()
 {
     /*m_immediateContext->RSSetScissorRects(1, &m_viewportRect);*/
-}
-
-void Device::SetDeferredLights(const Light* lights, const size_t numLights)
-{
-#ifdef DEFERRED_LIGHTING
-    m_frameViewVars->m_deferredLighting->SetDeferredLights(lights, numLights);
-#endif
-}
-
-void Device::RestoreGlobalLightingConstantBuffer()
-{
-    /*SetPixelConstantBuffer(PixelConstantBufferID_Lighting, m_lightingPixelConstantBuffer);*/
 }
 
 // TODO: this is excessive, we can split object from view/proj at the cost of an extra multiply in the vertex shader

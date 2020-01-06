@@ -1403,14 +1403,7 @@ void Device::BeginView()
         m_defaultViewVars.m_renderTargetTexture = m_effectStack->GetHead(this);
 #endif
     }
-
-#ifdef DEFERRED_LIGHTING
-    m_frameViewVars->m_deferredLighting->SetupMainPass(m_frameViewVars->m_depthStencilTexture);
-#else
-    // set the render target as the back buffer
-    assert(m_frameViewVars->m_depthStencilTexture);
-
-#endif*/
+*/
 
     //ClearCurrentDepthStencil(); << don't do this, we don't want to access anything, we haven't set targets and ViewVars is largely legacy now
 
@@ -1439,14 +1432,6 @@ void Device::ClearRenderTarget(Texture* texture, float* clearColour4)
 #ifdef USE_SRGB
     float srgbClearColour4[4];
     bool srgbise = dxTexture->m_format == DXGI_FORMAT_R8G8B8A8_UNORM_SRGB;
-
-    #ifdef DEFERRED_LIGHTING
-    Texture* effectHeadTexture = m_effectStack->GetHead(this);
-    DX11RenderTargetTexture* deviceHeadTexture = (DX11RenderTargetTexture*)effectHeadTexture;
-
-    if (texture->GetName() == "DeferredDiffuse" /*&& deviceHeadTexture->m_format == DXGI_FORMAT_R8G8B8A8_UNORM_SRGB*/)
-        srgbise = true; // we'll CopyTexture from it, so the clear colour needs fixing
-    #endif
 
     if (srgbise)
     {
@@ -1559,10 +1544,6 @@ void Device::SetPerViewConstants()
     }
     SetVertexConstantBuffer(VertexConstantBufferID_PerFrame, m_perViewConstantBuffer);
     SetPixelConstantBuffer(PixelConstantBufferID_PerFrame, m_perViewConstantBuffer);
-
-    #ifdef DEFERRED_LIGHTING
-    m_frameViewVars->m_deferredLighting->SetPerFrameDeferredConstants(camera, (const DirectX::XMFLOAT4*)g_clearColour);
-    #endif
 }
 
 void Device::GetViewportRect(struct ScissorRect& viewportRect) const
@@ -1595,18 +1576,6 @@ void Device::SetLightingPixelConstantBuffer(const LightingPixelConstantBuffer& c
     memcpy(data, &cbData, sizeof(cbData));
     Unmap(m_lightingPixelConstantBuffer);
 
-    SetPixelConstantBuffer(PixelConstantBufferID_Lighting, m_lightingPixelConstantBuffer);
-}
-
-void Device::SetDeferredLights(const Light* lights, const size_t numLights)
-{
-#ifdef DEFERRED_LIGHTING
-    m_frameViewVars->m_deferredLighting->SetDeferredLights(lights, numLights);
-#endif
-}
-
-void Device::RestoreGlobalLightingConstantBuffer()
-{
     SetPixelConstantBuffer(PixelConstantBufferID_Lighting, m_lightingPixelConstantBuffer);
 }
 
