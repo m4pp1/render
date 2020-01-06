@@ -11,7 +11,6 @@
 #include "RenderAPI/Vulkan/Util/VulkanBindFinder.h"
 #include "RenderAPI/Vulkan/Vulkan.h"
 
-#include "RenderAPI/Base/Material/MaterialSlot.h"
 #include "RenderAPI/Core/Manager/TextureManager.h"
 #include "RenderAPI/Device.h"
 

@@ -606,9 +606,6 @@
     <ClCompile Include="src\RenderAPI\Base\Material\MaterialSetup.cpp">
       <Filter>src\RenderAPI\Base\Material</Filter>
     </ClCompile>
-    <ClCompile Include="src\RenderAPI\Base\Material\MaterialSlot.cpp">
-      <Filter>src\RenderAPI\Base\Material</Filter>
-    </ClCompile>
     <ClCompile Include="src\RenderAPI\Core\ImageLoader\ImageLoader.cpp">
       <Filter>src\RenderAPI\Core\ImageLoader</Filter>
     </ClCompile>
@@ -1231,9 +1228,6 @@
     </ClInclude>
     <ClInclude Include="src\contrib\stb\stb_image.h">
       <Filter>src\contrib\stb</Filter>
-    </ClInclude>
-    <ClInclude Include="src\RenderAPI\Base\Material\MaterialSlot.h">
-      <Filter>src\RenderAPI\Base\Material</Filter>
     </ClInclude>
     <ClInclude Include="src\RenderAPI\Core\ImageLoader\ImageLoader.h">
       <Filter>src\RenderAPI\Core\ImageLoader</Filter>

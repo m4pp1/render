@@ -1,6 +1,5 @@
 #include "stdafx.h"
 #include "RenderAPI/Base/Material/MaterialSetup.h"
-#include "RenderAPI/Base/Material/MaterialSlot.h"
 #include "RenderAPI/Core/Manager/TextureManager.h"
 
 MaterialTextureSetup::MaterialTextureSetup(const MaterialTextureSetup& other)
