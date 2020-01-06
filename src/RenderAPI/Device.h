@@ -6,6 +6,7 @@
 #include "RenderAPI/Core/Light/Light.h"
 #include "RenderAPI/Base/Texture/TextureLayout.h" // TODO: migrate to c++11 enum forwarding
 #include "RenderAPI/Base/Shader/ShaderType.h"
+#include "RenderAPI/Base/Shader/ShaderCodeSetup.h" // ShaderDefineVector
 #include "RenderAPI/DeviceTypes.h"
 
 class VertexLayout;
@@ -233,6 +234,7 @@ public:
 private:
     void InitCommon();
     void DoneCommon();
+    void BuildEngineDefines(const ShaderCodeSetup& setup, const LightingConfig& lightingConfig, ShaderDefineVector& engineDefines);
 
 #ifdef VULKAN
 #else
