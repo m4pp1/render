@@ -79,8 +79,11 @@ void Device::PopPipelineStateVariant()
 //
 //
 
-void Device::BuildEngineDefines(const ShaderCodeSetup& setup, const LightingConfig& lightingConfig, ShaderDefineVector& engineDefines)
+ShaderCode* Device::Compile(const ShaderCodeSetup& setup, LightingConfig* overrideLightingConfig, bool assertOnError)
 {
+    LightingConfig& lightingConfig = overrideLightingConfig ? *overrideLightingConfig : m_lightingConfig;
+    ShaderDefineVector engineDefines;
+
     if (setup.HasDefine("LIGHTING"))
     {
         for (unsigned int i = 0, mask = 1; i < lightingConfig.m_numLights; ++i, mask <<= 1)
@@ -103,6 +106,8 @@ void Device::BuildEngineDefines(const ShaderCodeSetup& setup, const LightingConf
         }
     }
     // else we'll assume it's something to be done after lighting (eg. debug rendering)
+
+    return InternalCompile(setup, engineDefines, assertOnError);
 }
 
 //

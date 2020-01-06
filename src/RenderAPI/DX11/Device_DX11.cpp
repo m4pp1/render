@@ -616,13 +616,8 @@ StructuredBuffer* Device::CreateStructuredBuffer(const ResourceName& debugName, 
     return dxBuffer;
 }
 
-ShaderCode* Device::Compile(const ShaderCodeSetup& setup, LightingConfig* overrideLightingConfig, bool assertOnError)
+ShaderCode* Device::InternalCompile(const ShaderCodeSetup& setup, const ShaderDefineVector& engineDefines, bool assertOnError)
 {
-    LightingConfig& lightingConfig = overrideLightingConfig ? *overrideLightingConfig : m_lightingConfig;
-    ShaderDefineVector engineDefines;
-
-    BuildEngineDefines(setup, lightingConfig, engineDefines);
-
     return DX11ShaderCode::Create(gDX11.m_device, setup, engineDefines, assertOnError);
 }
 

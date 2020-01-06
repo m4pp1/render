@@ -234,7 +234,7 @@ public:
 private:
     void InitCommon();
     void DoneCommon();
-    void BuildEngineDefines(const ShaderCodeSetup& setup, const LightingConfig& lightingConfig, ShaderDefineVector& engineDefines);
+    ShaderCode* InternalCompile(const ShaderCodeSetup& setup, const ShaderDefineVector& engineDefines, bool assertOnError);
 
 #ifdef VULKAN
 #else
