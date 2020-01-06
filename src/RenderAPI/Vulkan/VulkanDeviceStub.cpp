@@ -394,68 +394,7 @@ void Device::SetPixelShaderResource(const UINT slot, Texture* texture, TextureSa
     m_immediateContext->PSSetSamplers((UINT)slot, 1, &nativeSampler->m_samplerState);*/
 }
 
-void Device::PushBlendState(BlendState* state)
-{
-    /*DX11BlendState* deviceState = (DX11BlendState*)state;
-
-    m_blendStateStack.push_back(state);
-    m_immediateContext->OMSetBlendState(deviceState->m_state, NULL, 0xffffffff);*/
-}
-
-void Device::PopBlendState()
-{
-    /*m_blendStateStack.pop_back();
-
-    assert(m_blendStateStack.size());
-    BlendState* state = m_blendStateStack.back();
-    DX11BlendState* deviceState = (DX11BlendState*)state;
-
-    m_immediateContext->OMSetBlendState(deviceState->m_state, NULL, 0xffffffff);*/
-}
-
-void Device::PushRasteriserState(RasteriserState* state)
-{
-    /*DX11RasteriserState* deviceState = (DX11RasteriserState*)state;
-
-    m_rasteriserStateStack.push_back(state);
-    m_immediateContext->RSSetState(deviceState->m_state);*/
-}
-
-void Device::PopRasteriserState()
-{
-    /*m_rasteriserStateStack.pop_back();
-
-    assert(m_rasteriserStateStack.size());
-    RasteriserState* state = m_rasteriserStateStack.back();
-    DX11RasteriserState* deviceState = (DX11RasteriserState*)state;
-
-    m_immediateContext->RSSetState(deviceState->m_state);*/
-}
-
-void Device::PushDepthStencilState(DepthStencilState* state, unsigned int stencilRef)
-{
-    /*DX11DepthStencilState* deviceState = (DX11DepthStencilState*)state;
-
-    DepthStencilStateAndStencilRef data;
-    data.m_state = state;
-    data.m_stencilRef = stencilRef;
-    m_depthStencilStateStack.push_back(data);
-
-    m_immediateContext->OMSetDepthStencilState(deviceState->m_state, stencilRef);*/
-}
-
-void Device::PopDepthStencilState()
-{
-    /*m_depthStencilStateStack.pop_back();
-
-    assert(m_depthStencilStateStack.size());
-
-    DepthStencilStateAndStencilRef& state = m_depthStencilStateStack.back();
-    DX11DepthStencilState* deviceState = (DX11DepthStencilState*)state.m_state;
-    UINT stencilRef = state.m_stencilRef;
-
-    m_immediateContext->OMSetDepthStencilState(deviceState->m_state, state.m_stencilRef);*/
-}
+bool m_debugWireframe = false; // TODO: this needs reimplementing in platform neutral code anyway
 
 void Device::BeginScenePass(const SceneRenderPass sceneRenderPass)
 {
@@ -476,11 +415,6 @@ void Device::EndScenePass()
 {
     if (m_debugWireframe)
         PopPipelineStateVariant();
-}
-
-bool Device::IsScenePassWireframe()
-{
-    return m_debugWireframe;
 }
 
 void Device::RebuildAllShaders()

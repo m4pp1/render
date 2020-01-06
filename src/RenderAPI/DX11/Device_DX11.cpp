@@ -135,7 +135,6 @@ Device::Device(HWND hWnd, const unsigned int width, const unsigned int height, c
     ,   m_activeCamera(NULL)
     ,   m_mainDepthStencilTexture(NULL)
     ,   m_annotation(NULL)
-    ,   m_debugWireframe(false)
 {
     m_hWnd = hWnd;
 
@@ -157,8 +156,6 @@ Device::Device(HWND hWnd, const unsigned int width, const unsigned int height, c
     SetDefaultScissor();
     CreateConstantBuffers();
     CreateNullCamera();
-    CreateDefaultRasterizerState();
-    CreateDefaultBlendState();
     CreateNullTextureAndSampler();
 
     //m_defaultViewVars.m_isClippingPass = false;
@@ -175,18 +172,9 @@ Device::~Device()
     delete m_effectStack;
 #endif
 
-    // CreateDefaultBlendState
-    assert(m_blendStateStack.size() == 1);
-    delete m_defaultBlendState;
-
     // CreateNullTextureAndSampler
     TextureManager::Free(m_nullTexture);
     delete m_nullSampler;
-
-    // CreateDefaultRasterizerState
-    assert(m_rasteriserStateStack.size() == 1);
-    delete m_wireframeRasteriserState;
-    delete m_defaultRasteriserState;
 
     // CreateNullCamera
     delete m_nullCamera;
@@ -350,27 +338,12 @@ void Device::CreateEventMarkerInterface()
 void Device::CreateDefaultDepthBuffer()
 {
     m_mainDepthStencilTexture = (DX11DepthStencilTexture*)CreateDepthBuffer(ResourceName("DefaultDepthBuffer"), m_width, m_height);
-
-    // create the state
-    DepthStencilStateSetup dsSetup;
-    m_depthStencilState = CreateDepthStencilState(ResourceName("DefaultDSS"), dsSetup);
-
-    // Bind depth stencil state
-    PushDepthStencilState(m_depthStencilState, 1);
-
-    // create the debug depth stencil state
-    dsSetup.m_depthTest = false;
-    m_debugDepthStencilState = CreateDepthStencilState(ResourceName("DebugDSS"), dsSetup);
 }
 
 void Device::DestroyDefaultDepthBuffer()
 {
     m_immediateContext->OMSetDepthStencilState(NULL, 0); // failed attempt to fix intref
-    assert(m_depthStencilStateStack.size() == 1);
-    delete m_depthStencilState;
-    delete m_debugDepthStencilState;
     TextureManager::Free(m_mainDepthStencilTexture);
-    m_depthStencilStateStack.clear();
 }
 
 void Device::CreateBackBuffer()
@@ -520,26 +493,6 @@ void Device::CreateNullCamera()
     nullPerspectiveVars.m_aspect = GetAspect();
     m_nullCamera = new Camera;
     m_nullCamera->SetPerspectiveVars(nullPerspectiveVars);
-}
-
-void Device::CreateDefaultRasterizerState()
-{
-    RasteriserStateSetup setup;
-    setup.m_cullMode = CullMode_Back;
-
-    m_defaultRasteriserState = CreateRasteriserState(ResourceName("defaultRS"), setup);
-
-    setup.m_wireframe = true;
-    m_wireframeRasteriserState = CreateRasteriserState(ResourceName("wireframeRS"), setup);
-
-    PushRasteriserState(m_defaultRasteriserState);
-}
-
-void Device::CreateDefaultBlendState()
-{
-    BlendStateSetup defaultBlendState;
-    m_defaultBlendState = CreateBlendState(ResourceName("defaultBS"), defaultBlendState);
-    PushBlendState(m_defaultBlendState);
 }
 
 void Device::CreateNullTextureAndSampler()
@@ -1701,69 +1654,6 @@ void Device::SetMaterial(Material* material)
     deviceMaterial->Set(this);
 }
 
-void Device::PushBlendState(BlendState* state)
-{
-    DX11BlendState* deviceState = (DX11BlendState*)state;
-
-    m_blendStateStack.push_back(state);
-    m_immediateContext->OMSetBlendState(deviceState->m_state, NULL, 0xffffffff);
-}
-
-void Device::PopBlendState()
-{
-    m_blendStateStack.pop_back();
-
-    assert(m_blendStateStack.size());
-    BlendState* state = m_blendStateStack.back();
-    DX11BlendState* deviceState = (DX11BlendState*)state;
-
-    m_immediateContext->OMSetBlendState(deviceState->m_state, NULL, 0xffffffff);
-}
-
-void Device::PushRasteriserState(RasteriserState* state)
-{
-    DX11RasteriserState* deviceState = (DX11RasteriserState*)state;
-
-    m_rasteriserStateStack.push_back(state);
-    m_immediateContext->RSSetState(deviceState->m_state);
-}
-
-void Device::PopRasteriserState()
-{
-    m_rasteriserStateStack.pop_back();
-
-    assert(m_rasteriserStateStack.size());
-    RasteriserState* state = m_rasteriserStateStack.back();
-    DX11RasteriserState* deviceState = (DX11RasteriserState*)state;
-
-    m_immediateContext->RSSetState(deviceState->m_state);
-}
-
-void Device::PushDepthStencilState(DepthStencilState* state, unsigned int stencilRef)
-{
-    DX11DepthStencilState* deviceState = (DX11DepthStencilState*)state;
-
-    DepthStencilStateAndStencilRef data;
-    data.m_state = state;
-    data.m_stencilRef = stencilRef;
-    m_depthStencilStateStack.push_back(data);
-
-    m_immediateContext->OMSetDepthStencilState(deviceState->m_state, stencilRef);
-}
-
-void Device::PopDepthStencilState()
-{
-    m_depthStencilStateStack.pop_back();
-
-    assert(m_depthStencilStateStack.size());
-
-    DepthStencilStateAndStencilRef& state = m_depthStencilStateStack.back();
-    DX11DepthStencilState* deviceState = (DX11DepthStencilState*)state.m_state;
-    UINT stencilRef = state.m_stencilRef;
-
-    m_immediateContext->OMSetDepthStencilState(deviceState->m_state, state.m_stencilRef);
-}
-
 void Device::PushDebugEvent(const char* text)
 {
     if (m_annotation)
@@ -1793,21 +1683,10 @@ void Device::PopDebugEvent()
 
 void Device::BeginScenePass(const SceneRenderPass sceneRenderPass)
 {
-    m_debugWireframe = (GetAsyncKeyState('Z') != 0); // TODO: move to start of frame, or something
-
-    if (m_debugWireframe)
-        PushRasteriserState(m_wireframeRasteriserState);
 }
 
 void Device::EndScenePass()
 {
-    if (m_debugWireframe)
-        PopRasteriserState();
-}
-
-bool Device::IsScenePassWireframe()
-{
-    return m_debugWireframe;
 }
 
 void Device::Draw(UINT vertexCount, UINT startVertexLocation)
@@ -1841,24 +1720,6 @@ void Device::EndView()
 
 void Device::Present(bool isQuitting)
 {
-#ifdef NDEBUG
-#else
-    if (m_depthStencilStateStack.size() != 1)
-    {
-        char buf[256];
-        for (std::vector<DepthStencilStateAndStencilRef>::const_iterator iter = m_depthStencilStateStack.begin(); iter != m_depthStencilStateStack.end(); ++iter)
-        {
-            const DepthStencilStateAndStencilRef& ref = *iter;
-            DepthStencilState* state = ref.m_state;
-            DX11DepthStencilState* dxState = (DX11DepthStencilState*)state;
-
-            GetDebugObjectName(dxState->m_state, buf, sizeof(buf));
-        }
-        assert(false);
-    }
-#endif
-
-
 #ifdef DEBUG_DISABLE_FPS_CAP
     m_swapChain->Present(0, 0);
 #else

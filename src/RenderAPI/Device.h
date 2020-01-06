@@ -246,22 +246,12 @@ public:
 
     void SetMaterial(Material* material);
 
-    /*LEGACY:*/ void PushBlendState(BlendState* state);
-    /*LEGACY:*/ void PopBlendState();
-
-    /*LEGACY:*/ void PushRasteriserState(RasteriserState* state);
-    /*LEGACY:*/ void PopRasteriserState();
-
-    /*LEGACY:*/ void PushDepthStencilState(DepthStencilState* state, unsigned int stencilRef);
-    /*LEGACY:*/ void PopDepthStencilState();
-
     void PushDebugEvent(const char* text);
     void PopDebugEvent();
 
     // tbh these are pretty legacy. the contained functionality doesn't (currently) work any more
     void BeginScenePass(const SceneRenderPass sceneRenderPass);
     void EndScenePass();
-    bool IsScenePassWireframe();
 
     void Draw(UINT vertexCount, UINT startVertexLocation);
     void DrawIndexed(UINT vertexCount, UINT startIndexLocation, UINT baseVertexLocation);
@@ -305,8 +295,6 @@ private:
     void SetupViewport();
     void CreateConstantBuffers();
     void CreateNullCamera();
-    void CreateDefaultRasterizerState();
-    void CreateDefaultBlendState();
 #endif
     void CreateNullTextureAndSampler();
 
@@ -357,8 +345,6 @@ private:
     ID3D11ShaderResourceView*   m_globalSRV[num_ShaderType][MaxShaderSlots];
     ID3D11SamplerState*         m_globalSampler[num_ShaderType][MaxShaderSlots];
 #endif
-    DepthStencilState* m_depthStencilState;
-    DepthStencilState* m_debugDepthStencilState;
 
     // retained for Clear(), though likely can expand use for debugging
     struct CurrentRenderTargets
@@ -402,25 +388,8 @@ private:
     class MaterialManager* m_materialManager;
     class TextureManager* m_textureManager;
 
-    BlendState* m_defaultBlendState;
-    std::vector<BlendState*> m_blendStateStack;
-
-    RasteriserState* m_defaultRasteriserState;
-    RasteriserState* m_wireframeRasteriserState;
-    std::vector<RasteriserState*> m_rasteriserStateStack;
-
-    DepthStencilState* m_defaultDepthStencilState;
-    struct DepthStencilStateAndStencilRef
-    {
-        DepthStencilState*  m_state;
-        UINT                m_stencilRef;
-    };
-    std::vector<DepthStencilStateAndStencilRef> m_depthStencilStateStack;
-
     Texture* m_nullTexture;
     TextureSampler* m_nullSampler;
-
-    bool m_debugWireframe;
 
 private:
     // clunky declaration after PerObjectVertexConstantBuffer has been defined
