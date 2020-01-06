@@ -127,9 +127,6 @@ Mesh* AssImpLoadMesh(const struct aiMesh* mesh, const ResourceParams& params, co
     std::shared_ptr<ShaderCode> vertexShaderCode = std::shared_ptr<ShaderCode>(device->Compile(vertexSetup));
     std::shared_ptr<ShaderCode> pixelShaderCode = std::shared_ptr<ShaderCode>(device->Compile(pixelSetup));
 
-    VertexShader* vertexShader = device->CreateVertexShader(vertexShaderCode.get());
-    PixelShader* pixelShader = device->CreatePixelShader(pixelShaderCode.get());
-
     VertexLayoutSetup layoutSetup;
     layoutSetup.Add(VertexLayoutSetup::Semantic_Position, 0, VertexLayoutSetup::Format_Float3);
 

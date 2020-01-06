@@ -362,14 +362,14 @@ void DX11Globals::InternalSetViewport(const D3D11_VIEWPORT& viewport)
 
 void DX11Globals::CreateConstantBuffers()
 {
-    m_perViewConstantBuffer = g_device->CreateConstantBuffer(std::string("devicePerFrameVCB"), NULL, sizeof(PerViewConstantBuffer), true);
+    m_perViewConstantBuffer = DX11ConstantBuffer::Create(m_device, std::string("devicePerFrameVCB"), NULL, sizeof(PerViewConstantBuffer), true);
 
-    m_perObjectVertexConstantBuffer = g_device->CreateConstantBuffer(std::string("devicePerObjectVCB"), NULL, sizeof(Device::PerObjectVertexConstantBuffer), true);
-    m_perObjectPixelConstantBuffer = g_device->CreateConstantBuffer(std::string("devicePerObjectPCB"), NULL, sizeof(Device::PerObjectPixelConstantBuffer), true);
+    m_perObjectVertexConstantBuffer = DX11ConstantBuffer::Create(m_device, std::string("devicePerObjectVCB"), NULL, sizeof(Device::PerObjectVertexConstantBuffer), true);
+    m_perObjectPixelConstantBuffer = DX11ConstantBuffer::Create(m_device, std::string("devicePerObjectPCB"), NULL, sizeof(Device::PerObjectPixelConstantBuffer), true);
 
-    m_lightingPixelConstantBuffer = g_device->CreateConstantBuffer(std::string("deviceLightingPCB"), NULL, sizeof(DeviceMultiLightData), true);
+    m_lightingPixelConstantBuffer = DX11ConstantBuffer::Create(m_device, std::string("deviceLightingPCB"), NULL, sizeof(DeviceMultiLightData), true);
 
-    m_boneMatrixConstantBuffer = g_device->CreateConstantBuffer(std::string("deviceBoneMatrixPCB"), NULL, sizeof(DirectX::XMMATRIX) * Device::MaxBonesPerMesh, true);
+    m_boneMatrixConstantBuffer = DX11ConstantBuffer::Create(m_device, std::string("deviceBoneMatrixPCB"), NULL, sizeof(DirectX::XMMATRIX) * Device::MaxBonesPerMesh, true);
 
     /* set some default lights
     DirectX::XMFLOAT3 ambientLight = DirectX::XMFLOAT3(0.2f, 0.2f, 0.2f);

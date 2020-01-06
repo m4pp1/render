@@ -68,7 +68,7 @@ public:
                 slot.m_num = cbSetup.m_num;
                 slot.m_buffer = new unsigned char[cbSetup.m_num];
                 memcpy(slot.m_buffer, cbSetup.m_bytes, cbSetup.m_num);
-                slot.m_constantBuffer = static_cast<DX11ConstantBuffer*>(device->CreateConstantBuffer(ResourceName(resName), cbSetup.m_bytes, (UINT)cbSetup.m_num, true));
+                slot.m_constantBuffer = static_cast<DX11ConstantBuffer*>(DX11ConstantBuffer::Create(gDX11.m_device, ResourceName(resName), cbSetup.m_bytes, (UINT)cbSetup.m_num, true));
 
                 m_constantBuffers.push_back(slot);
             }
@@ -182,9 +182,9 @@ public:
     {
         ConstantBufferSlotData& slot = m_constantBuffers[id];
 
-        void* pBytes = device->Map(slot.m_constantBuffer);
+        void* pBytes = gDX11.MapGenericBuffer(slot.m_constantBuffer);
         memcpy(pBytes, slot.m_buffer, slot.m_num);
-        device->Unmap(slot.m_constantBuffer);
+        gDX11.UnmapGenericBuffer(slot.m_constantBuffer);
     }
 
     const size_t GetStorageBufferHandle(const ShaderType shaderType, const char* name) const

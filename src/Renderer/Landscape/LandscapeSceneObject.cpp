@@ -151,11 +151,6 @@ LandscapeSceneObject::LandscapeSceneObject(Device* device, const char* heightMap
     }
 #endif
 
-    // constant buffers
-    m_vertexConstantBuffer = device->CreateConstantBuffer(ResourceName("LandscapeVCB"), NULL, sizeof(VertexCB), true);
-
-    RebuildConstantBuffers();
-
     // components
 #ifdef USE_TERRAIN
     m_terrain = new Terrain(device, heightMap);
@@ -187,8 +182,6 @@ LandscapeSceneObject::~LandscapeSceneObject()
     delete m_sky;
     //delete m_skyDepthStencilState;
 #endif
-
-    delete m_vertexConstantBuffer;
 
 #ifdef USE_TERRAIN
     delete m_terrain;
@@ -313,20 +306,6 @@ void LandscapeSceneObject::RenderWater(Device* device) const
 //#ifdef USE_WATER
 //    m_water->Render(device, m_matrix, device->GetTransparentPassTarget());
 //#endif
-}
-
-void LandscapeSceneObject::RebuildConstantBuffers()
-{
-#if 0 // MAT_TODO:
-    Device* device = Device::Get();
-
-    VertexCB* vcb = (VertexCB*)device->Map(m_vertexConstantBuffer);
-    memcpy(vcb, &m_vertexCBCopy, sizeof(m_vertexCBCopy));
-    device->Unmap(m_vertexConstantBuffer);
-
-    m_sunMaterial->GetPixelConstantBufferCache()->m_matDiffuseColour = DirectX::XMFLOAT4(m_sunLuma, m_sunLuma, m_sunLuma, 1.0f);
-    m_sunMaterial->UpdateConstantBufferDataFromCache();
-#endif
 }
 
 void LandscapeSceneObject::RebuildAllShaders(Device* device)

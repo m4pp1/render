@@ -113,12 +113,9 @@ public:
     VertexLayout* CreateLayout(const VertexLayoutSetup& setup, ShaderCode* vertexShaderCode);
     VertexBuffer* CreateVertexBuffer(const ResourceName& debugName, const void* data, const UINT structSize, const UINT num, VertexLayout* layout, const bool isDynamic);
     IndexBuffer* CreateIndexBuffer(const ResourceName& debugName, const void* data, const UINT num);
-    ConstantBuffer* CreateConstantBuffer(const ResourceName& debugName, const void* data, const UINT num, const bool isDynamic);
     StructuredBuffer* CreateStructuredBuffer(const ResourceName& debugName, const void* data, const GlobalBufferType bufferType, const UINT structSize, const UINT num, const bool isDynamic);
 
     ShaderCode* Compile(const ShaderCodeSetup& setup, LightingConfig* overrideLightingConfig = NULL, bool assertOnError = true);
-    VertexShader* CreateVertexShader(ShaderCode* shaderCode, bool assertOnError = true);
-    PixelShader* CreatePixelShader(ShaderCode* shaderCode, bool assertOnError = true);
 
     Texture* CreateTexture(const TextureSetup& setup); // favour using TextureManager::Load()
     TextureSampler* CreateTextureSampler(const TextureSamplerSetup& samplerSetup, const size_t mipLevels);
@@ -127,20 +124,11 @@ public:
     Texture* CreateDepthBuffer(const ResourceName& debugName, const unsigned int width, const unsigned int height);
     Material* CreateMaterial(PipelineState* pipeline, const MaterialSetup& setup);
 
-    BlendState* CreateBlendState(const ResourceName& debugName, const BlendStateSetup& setup);
-    RasteriserState* CreateRasteriserState(const ResourceName& debugName, const RasteriserStateSetup& setup);
-    DepthStencilState* CreateDepthStencilState(const ResourceName& debugName, const DepthStencilStateSetup& setup);
-
     // TODO: material setup, multisample setup
     PipelineState* CreatePipelineState(const ResourceName& resourceName, const PipelineStateSetup& setup);
 
-    void RecompileShaders(VertexShader** vertexShaderRef, PixelShader** pixelShaderRef, LightingConfig* overrideLightingConfig = NULL);
-
     void* Map(VertexBuffer* vertexBuffer);
     void Unmap(VertexBuffer* vertexBuffer);
-
-    void* Map(ConstantBuffer* constantBuffer);
-    void Unmap(ConstantBuffer* constantBuffer);
 
     void* Map(StructuredBuffer* structuredBuffer);
     void Unmap(StructuredBuffer* structuredBuffer);

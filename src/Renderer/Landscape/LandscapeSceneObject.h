@@ -30,8 +30,6 @@ public:
 
     virtual void    Render(Device* device, const ObjectRenderData& objectRenderData, const SceneRenderPass sceneRenderPass) const;
 
-    virtual void    TweakEventRaised(int id) { RebuildConstantBuffers(); }
-
     void            RebuildAllShaders(Device* device);
 
     const DirectX::XMFLOAT3& GetSunPosition() const { return m_sunPosition; }
@@ -41,13 +39,6 @@ private:
     void            RenderSky(Device* device) const;
     void            RenderTerrain(Device* device, bool seaClip) const;
     void            RenderWater(Device* device) const;
-
-    void            RebuildConstantBuffers();
-    
-    struct VertexCB
-    {
-        float       m_underSeaThreshold;
-    };
 
     struct SkyPixelCB
     {
@@ -69,9 +60,6 @@ private:
     Terrain*        m_terrain;
     WaterPass*      m_water;
     GodRaysPass*    m_godRaysPass;
-
-    ConstantBuffer* m_vertexConstantBuffer;
-    VertexCB        m_vertexCBCopy;
 
     SkyPixelCB      m_skyCBCopy;
 

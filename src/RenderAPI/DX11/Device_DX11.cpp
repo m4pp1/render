@@ -518,22 +518,6 @@ TextureSampler* Device::CreateTextureSampler(const class TextureSamplerSetup& sa
     return DX11TextureSampler::Create(gDX11.m_device, samplerSetup);
 }
 
-BlendState* Device::CreateBlendState(const ResourceName& debugName, const BlendStateSetup& setup)
-{
-    std::vector<BlendStateSetup> dummyPerPassBlend;
-    return DX11BlendState::Create(gDX11.m_device, debugName, setup, dummyPerPassBlend);
-}
-
-RasteriserState* Device::CreateRasteriserState(const ResourceName& debugName, const RasteriserStateSetup& setup)
-{
-    return DX11RasteriserState::Create(gDX11.m_device, debugName, setup);
-}
-
-DepthStencilState* Device::CreateDepthStencilState(const ResourceName& debugName, const DepthStencilStateSetup& setup)
-{
-    return DX11DepthStencilState::Create(gDX11.m_device, debugName, setup);
-}
-
 PipelineState* Device::CreatePipelineState(const ResourceName& resourceName, const PipelineStateSetup& setup)
 {
     return new DX11PipelineState(gDX11.m_device, resourceName, setup);
@@ -591,11 +575,6 @@ IndexBuffer* Device::CreateIndexBuffer(const ResourceName& debugName, const void
     return DX11IndexBuffer::Create(gDX11.m_device, debugName, data, num);
 }
 
-ConstantBuffer* Device::CreateConstantBuffer(const ResourceName& debugName, const void* data, const UINT num, const bool isDynamic)
-{
-    return DX11ConstantBuffer::Create(gDX11.m_device, debugName, data, num, isDynamic);
-}
-
 StructuredBuffer* Device::CreateStructuredBuffer(const ResourceName& debugName, const void* data, const GlobalBufferType bufferType, const UINT structSize, const UINT num, const bool isDynamic)
 {
     DX11StructuredBuffer* dxBuffer = DX11StructuredBuffer::Create(gDX11.m_device, debugName, data, num, structSize, isDynamic);
@@ -621,49 +600,6 @@ ShaderCode* Device::InternalCompile(const ShaderCodeSetup& setup, const ShaderDe
     return DX11ShaderCode::Create(gDX11.m_device, setup, engineDefines, assertOnError);
 }
 
-VertexShader* Device::CreateVertexShader(ShaderCode* shaderCode, bool assertOnError)
-{
-    return DX11VertexShader::Create(gDX11.m_device, shaderCode, assertOnError);
-}
-
-PixelShader* Device::CreatePixelShader(ShaderCode* shaderCode, bool assertOnError)
-{
-    return DX11PixelShader::Create(gDX11.m_device, shaderCode, assertOnError);
-}
-
-void Device::RecompileShaders(VertexShader** vertexShaderRef, PixelShader** pixelShaderRef, LightingConfig* overrideLightingConfig)
-{
-    #ifdef DEBUG_ALLOW_SHADER_REBUILD
-    DX11VertexShader* deviceVertexShader = (DX11VertexShader*)*vertexShaderRef;
-    DX11PixelShader* devicePixelShader = (DX11PixelShader*)*pixelShaderRef;
-
-    VertexShader* vertexShader = NULL;
-    PixelShader* pixelShader = NULL;
-
-    std::unique_ptr<ShaderCode> vertexShaderCode = std::unique_ptr<ShaderCode>(Compile(deviceVertexShader->m_shaderCodeSetup, overrideLightingConfig, false));
-    if (vertexShaderCode.get())
-        vertexShader = CreateVertexShader(vertexShaderCode.get(), false);
-
-    std::unique_ptr<ShaderCode> pixelShaderCode = std::unique_ptr<ShaderCode>(Compile(devicePixelShader->m_shaderCodeSetup, overrideLightingConfig, false));
-    if (pixelShaderCode.get())
-        pixelShader = CreatePixelShader(pixelShaderCode.get(), false);
-
-    if (vertexShaderCode && pixelShaderCode)
-    {
-        delete *vertexShaderRef;
-        delete *pixelShaderRef;
-
-        *vertexShaderRef = vertexShader;
-        *pixelShaderRef = pixelShader;
-    }
-    else
-    {
-        delete vertexShader;
-        delete pixelShader;
-    }
-    #endif
-}
-
 void* Device::Map(VertexBuffer* vertexBuffer)
 {
     DX11VertexBuffer* deviceBuffer = (DX11VertexBuffer*)vertexBuffer;
@@ -673,18 +609,6 @@ void* Device::Map(VertexBuffer* vertexBuffer)
 void Device::Unmap(VertexBuffer* vertexBuffer)
 {
     DX11VertexBuffer* deviceBuffer = (DX11VertexBuffer*)vertexBuffer;
-    gDX11.UnmapGenericBuffer(deviceBuffer);
-}
-
-void* Device::Map(ConstantBuffer* constantBuffer)
-{
-    DX11ConstantBuffer* deviceBuffer = (DX11ConstantBuffer*)constantBuffer;
-    return gDX11.MapGenericBuffer(deviceBuffer);
-}
-
-void Device::Unmap(ConstantBuffer* constantBuffer)
-{
-    DX11ConstantBuffer* deviceBuffer = (DX11ConstantBuffer*)constantBuffer;
     gDX11.UnmapGenericBuffer(deviceBuffer);
 }
 

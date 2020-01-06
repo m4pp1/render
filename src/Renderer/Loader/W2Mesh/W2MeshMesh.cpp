@@ -391,9 +391,6 @@ bool ReadMesh(const LoadContext& ctx, const CookedData& cookedData, const MeshIn
     std::shared_ptr<ShaderCode> vertexShaderCode = std::shared_ptr<ShaderCode>(device->Compile(vertexSetup));
     std::shared_ptr<ShaderCode> pixelShaderCode = std::shared_ptr<ShaderCode>(device->Compile(pixelSetup));
 
-    VertexShader* vertexShader = device->CreateVertexShader(vertexShaderCode.get());
-    PixelShader* pixelShader = device->CreatePixelShader(pixelShaderCode.get());
-
     VertexLayoutSetup layoutSetup;
     layoutSetup.Add(VertexLayoutSetup::Semantic_Position, 0, VertexLayoutSetup::Format_Float3);
     layoutSetup.Add(VertexLayoutSetup::Semantic_Normal,   0, VertexLayoutSetup::Format_XYZ10W2);        // MAT_TODO: may break on vulkan, see VK_FORMAT_A2R10G10B10_UNORM_PACK32
