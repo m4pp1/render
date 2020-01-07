@@ -21,13 +21,3 @@ struct RasteriserStateSetup
     CullMode m_cullMode;
     bool m_wireframe;
 };
-
-class RasteriserState
-{
-public:
-    virtual ~RasteriserState() {}
-
-protected:
-    RasteriserState() {}
-    RasteriserState(const RasteriserState&);
-};

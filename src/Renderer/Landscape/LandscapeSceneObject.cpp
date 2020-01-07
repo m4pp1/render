@@ -17,7 +17,6 @@
 #include "RenderAPI/Base/Texture/Texture.h"
 #include "RenderAPI/Base/Texture/TextureSampler.h"
 #include "RenderAPI/Base/Buffer/ConstantBuffer.h"
-#include "RenderAPI/Base/State/DepthStencilState.h"
 #include "RenderAPI/Base/Material/MaterialSetup.h"
 #include "RenderAPI/Base/Material/Material.h"
 #include "RenderAPI/Base/State/PipelineState.h"

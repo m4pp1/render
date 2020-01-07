@@ -1,11 +1,11 @@
 #pragma once
 #include "stdafx.h"
-#include "RenderAPI/Base/State/RasteriserState.h"
+#include "RenderAPI/Base/State/RasteriserStateSetup.h"
 #include "RenderAPI/Core/DebugUtil/ResourceName.h"
 #include "RenderAPI/DX11/DX11Debug.h"
 #include <d3d11.h>
 
-class DX11RasteriserState : public RasteriserState
+class DX11RasteriserState
 {
 public:
     ID3D11RasterizerState* m_state;

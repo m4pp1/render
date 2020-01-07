@@ -24,13 +24,3 @@ struct BlendStateSetup
     BlendMode m_blendMode;
     unsigned char m_writeMask;
 };
-
-class BlendState
-{
-public:
-    virtual ~BlendState() {}
-
-protected:
-    BlendState() {}
-    BlendState(const BlendState&);
-};

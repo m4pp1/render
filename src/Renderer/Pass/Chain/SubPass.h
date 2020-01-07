@@ -2,7 +2,7 @@
 
 #include "stdafx.h"
 #include "Renderer/Pass/Pass.h"
-#include "RenderAPI/Base/State/BlendState.h"
+#include "RenderAPI/Base/State/BlendStateSetup.h"
 #include "RenderAPI/Base/Shader/ShaderType.h"
 #include "RenderAPI/Base/Texture/TextureLayout.h"
 #include "RenderAPI/DeviceTypes.h"

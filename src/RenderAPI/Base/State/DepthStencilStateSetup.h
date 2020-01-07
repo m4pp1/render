@@ -28,13 +28,3 @@ struct DepthStencilStateSetup
     bool m_stencilClear, m_stencilTest, m_stencilTestFlipped, m_stencilWrite;
     bool m_lightPass1, m_lightPass2;
 };
-
-class DepthStencilState
-{
-public:
-    virtual ~DepthStencilState() {}
-
-protected:
-    DepthStencilState() {}
-    DepthStencilState(const DepthStencilState&);
-};

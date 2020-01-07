@@ -1,6 +1,6 @@
 #pragma once
 #include "stdafx.h"
-#include "RenderAPI/Base/State/BlendState.h"
+#include "RenderAPI/Base/State/BlendStateSetup.h"
 #include "RenderAPI/Base/Texture/TextureLayout.h"
 #include "System/crc32.h"
 

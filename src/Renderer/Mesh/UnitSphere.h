@@ -1,8 +1,8 @@
 #pragma once
 #include "stdafx.h"
-#include "RenderAPI/Base/State/RasteriserState.h"
-#include "RenderAPI/Base/State/DepthStencilState.h"
-#include "RenderAPI/Base/State/BlendState.h"
+#include "RenderAPI/Base/State/RasteriserStateSetup.h"
+#include "RenderAPI/Base/State/DepthStencilStateSetup.h"
+#include "RenderAPI/Base/State/BlendStateSetup.h"
 
 class Device;
 class VertexBuffer;

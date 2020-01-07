@@ -1,11 +1,11 @@
 #pragma once
 #include "stdafx.h"
-#include "RenderAPI/Base/State/BlendState.h"
+#include "RenderAPI/Base/State/BlendStateSetup.h"
 #include "RenderAPI/Core/DebugUtil/ResourceName.h"
 #include "RenderAPI/DX11/DX11Debug.h"
 #include <d3d11.h>
 
-class DX11BlendState : public BlendState
+class DX11BlendState
 {
 public:
     ID3D11BlendState* m_state;

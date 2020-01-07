@@ -929,16 +929,7 @@
     <ClInclude Include="src\RenderAPI\Base\Shader\VertexShader.h">
       <Filter>src\RenderAPI\Base\Shader</Filter>
     </ClInclude>
-    <ClInclude Include="src\RenderAPI\Base\State\BlendState.h">
-      <Filter>src\RenderAPI\Base\State</Filter>
-    </ClInclude>
-    <ClInclude Include="src\RenderAPI\Base\State\DepthStencilState.h">
-      <Filter>src\RenderAPI\Base\State</Filter>
-    </ClInclude>
     <ClInclude Include="src\RenderAPI\Base\State\PipelineState.h">
-      <Filter>src\RenderAPI\Base\State</Filter>
-    </ClInclude>
-    <ClInclude Include="src\RenderAPI\Base\State\RasteriserState.h">
       <Filter>src\RenderAPI\Base\State</Filter>
     </ClInclude>
     <ClInclude Include="src\Maths\Bounds.h">
@@ -1441,6 +1432,15 @@
     </ClInclude>
     <ClInclude Include="src\RenderAPI\DX11\DX11Debug.h">
       <Filter>src\RenderAPI\DX11</Filter>
+    </ClInclude>
+    <ClInclude Include="src\RenderAPI\Base\State\BlendStateSetup.h">
+      <Filter>src\RenderAPI\Base\State</Filter>
+    </ClInclude>
+    <ClInclude Include="src\RenderAPI\Base\State\DepthStencilStateSetup.h">
+      <Filter>src\RenderAPI\Base\State</Filter>
+    </ClInclude>
+    <ClInclude Include="src\RenderAPI\Base\State\RasteriserStateSetup.h">
+      <Filter>src\RenderAPI\Base\State</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>

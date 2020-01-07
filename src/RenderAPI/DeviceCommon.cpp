@@ -6,7 +6,6 @@
 #include "RenderAPI/Core/Manager/TextureManager.h"
 #include "RenderAPI/Base/Texture/TextureSetup.h"
 #include "RenderAPI/Base/Texture/Texture.h"
-#include "RenderAPI/Base/State/BlendState.h"
 #include "RenderAPI/Base/State/PipelineState.h"
 #include "RenderAPI/Core/DebugUtil/Options/DebugOptions.h"
 #include "RenderAPI/DeviceOptions.h"

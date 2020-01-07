@@ -16,7 +16,7 @@
 
 #pragma once
 #include "stdafx.h"
-#include "RenderAPI/Base/State/BlendState.h"
+#include "RenderAPI/Base/State/BlendStateSetup.h"
 #include "RenderAPI/Base/Shader/ShaderType.h"
 #include "RenderAPI/Base/Material/MaterialSetup.h"  // for MaterialUniformSlot_Effect
 #include "RenderAPI/DeviceTypes.h"

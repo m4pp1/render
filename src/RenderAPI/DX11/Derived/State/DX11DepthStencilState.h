@@ -1,11 +1,11 @@
 #pragma once
 #include "stdafx.h"
-#include "RenderAPI/Base/State/DepthStencilState.h"
+#include "RenderAPI/Base/State/DepthStencilStateSetup.h"
 #include "RenderAPI/Core/DebugUtil/ResourceName.h"
 #include "RenderAPI/DX11/DX11Debug.h"
 #include <d3d11.h>
 
-class DX11DepthStencilState : public DepthStencilState
+class DX11DepthStencilState
 {
 public:
     ID3D11DepthStencilState* m_state;
