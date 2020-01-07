@@ -1,5 +1,6 @@
 #include "VulkanBindings.hlsl"
 #include "VulkanSemantics.hlsl"
+#include "BlurShared.hlsl"
 
 VK_BINDING(MaterialDescriptorSetBinding_FirstFragMaterialUniformBuffer + MaterialUniformSlot_Effect, DescriptorSet_Material) cbuffer cbEffect : register(b4)
 {
@@ -10,19 +11,7 @@ VK_BINDING(MaterialDescriptorSetBinding_FirstFragMaterialUniformBuffer + Materia
 VK_BINDING(MaterialDescriptorSetBinding_FirstFragMaterialSlotTexture + 0, DescriptorSet_Material)  Texture2D    g_colourTexture : register(t0);
 VK_BINDING(MaterialDescriptorSetBinding_FirstFragMaterialSlotTexture + 0, DescriptorSet_Material)  SamplerState g_colourSampler : register(s0);
 
-struct PS_INPUT
-{
-    float4  pos : SV_POSITION;
-    VK_LOCATION(1) float2  uv0 : TEXCOORD0;
-    VK_LOCATION(2) float2  uv1 : TEXCOORD1;
-    VK_LOCATION(3) float2  uv2 : TEXCOORD2;
-    VK_LOCATION(4) float2  uv3 : TEXCOORD3;
-    VK_LOCATION(5) float2  uv4 : TEXCOORD4;
-    VK_LOCATION(6) float2  uv5 : TEXCOORD5;
-    VK_LOCATION(7) float2  uv6 : TEXCOORD6;
-};
-
-float4 main(PS_INPUT Input) : SV_TARGET
+float4 main(VS_TO_FS Input) : SV_TARGET
 {
     float4 output = float4(0, 0, 0, 1);
     float3 colour;

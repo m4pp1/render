@@ -1495,9 +1495,6 @@
     <FxCompile Include="data\shaders\BlurVertex.hlsl">
       <Filter>Data\Shaders\PostProc</Filter>
     </FxCompile>
-    <FxCompile Include="data\shaders\ChromaticShiftVertex.hlsl">
-      <Filter>Data\Shaders\PostProc</Filter>
-    </FxCompile>
     <FxCompile Include="data\shaders\ChromaticShiftPixel.hlsl">
       <Filter>Data\Shaders\PostProc</Filter>
     </FxCompile>
@@ -1552,9 +1549,6 @@
     <FxCompile Include="data\shaders\PushConstants.hlsl">
       <Filter>Data\Shaders</Filter>
     </FxCompile>
-    <FxCompile Include="data\shaders\WritePixel.hlsl">
-      <Filter>Data\Shaders\BuiltIn</Filter>
-    </FxCompile>
     <FxCompile Include="data\shaders\CommonPixel.hlsl">
       <Filter>Data\Shaders</Filter>
     </FxCompile>
@@ -1590,6 +1584,9 @@
     </FxCompile>
     <FxCompile Include="data\shaders\CopyShared.hlsl">
       <Filter>Data\Shaders\BuiltIn</Filter>
+    </FxCompile>
+    <FxCompile Include="data\shaders\BlurShared.hlsl">
+      <Filter>Data\Shaders\PostProc</Filter>
     </FxCompile>
   </ItemGroup>
   <ItemGroup>
