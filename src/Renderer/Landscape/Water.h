@@ -11,7 +11,7 @@ class TextureSampler;
 class VertexBuffer;
 class IndexBuffer;
 class RasteriserState;
-class ShaderCodeSetup;
+struct ShaderCodeSetup;
 class PipelineState;
 class Material;
 

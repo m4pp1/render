@@ -28,11 +28,11 @@ ShaderCodeSetup::ShaderCodeSetup(const ShaderType type, std::string filename, co
 
     if (forceAppPath)
     {
-        m_file = FileSystem::GetAppDataPath().c_str();
-        m_file.append("\\");
-        m_file.append("Shaders\\");
+        m_filename = FileSystem::GetAppDataPath().c_str();
+        m_filename.append("\\");
+        m_filename.append("Shaders\\");
     }
-    m_file.append(filename);
+    m_filename.append(filename);
 
     if (defineVector)
         AddDefines(*defineVector);

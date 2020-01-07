@@ -14,30 +14,18 @@ struct ShaderDefine
 typedef std::vector<ShaderDefine> ShaderDefineVector;
 void AddShaderDefineToVector(ShaderDefineVector& defineVector, const std::string& name, const std::string& value);
 
-class ShaderCodeSetup
+struct ShaderCodeSetup
 {
-public:
-    friend class DX11ShaderCode; // TODO: lame. fixme
-    friend class VulkanShaderCode; // as above ;)
-
     ShaderCodeSetup(const ShaderType type, std::string filename, const ShaderDefineVector* defineVector = nullptr, const bool forceAppPath = true);
 
     void AddDefine(LPCSTR name, LPCSTR value);
     void AddDefines(const ShaderDefineVector& defineVector);
     void AddCommaDelimitedDefinesString(LPCSTR definesString);
-
-    void SetProfile(LPCSTR profile) { m_profile = profile; }
-    void SetEntryPoint(LPCSTR entryPoint) { m_entryPoint = entryPoint; }
-
     bool HasDefine(const std::string& name) const;
 
-    ShaderDefineVector GetDefines() const { return m_defines; }
-
-protected:
     const ShaderType m_type;
-    std::string m_file;
+    std::string m_filename;
     LPCSTR m_profile;
     LPCSTR m_entryPoint;
-
     ShaderDefineVector m_defines;
 };

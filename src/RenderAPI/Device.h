@@ -18,7 +18,7 @@ class StructuredBuffer;
 class TextureSampler;
 class TextureSamplerSetup;
 class ShaderCode;
-class ShaderCodeSetup;
+struct ShaderCodeSetup;
 class VertexShader;
 class PixelShader;
 class Camera;

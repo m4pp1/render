@@ -10,7 +10,7 @@ VulkanShaderCode* VulkanShaderCode::Create(
 {
     CompileOptions compileOptions;
 
-    compileOptions.filename = shaderCodeSetup.m_file.c_str();
+    compileOptions.filename = shaderCodeSetup.m_filename.c_str();
     switch (shaderCodeSetup.m_type)
     {
     case ShaderType_Vert:
@@ -24,7 +24,7 @@ VulkanShaderCode* VulkanShaderCode::Create(
         return nullptr;
     }
 
-    ShaderDefineVector allDefines(shaderCodeSetup.GetDefines());
+    ShaderDefineVector allDefines(shaderCodeSetup.m_defines);
     allDefines.push_back(ShaderDefine("YAY_VULKAN", "1"));
     for (ShaderDefineVector::const_iterator iter = engineDefines.begin(); iter != engineDefines.end(); ++iter)
         allDefines.push_back(*iter);

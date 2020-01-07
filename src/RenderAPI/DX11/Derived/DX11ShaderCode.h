@@ -60,7 +60,7 @@ public:
 
     static DX11ShaderCode* Create(ID3D11Device* device, const ShaderCodeSetup& setup, const ShaderDefineVector& engineDefines, const bool assertOnError)
     {
-        if (setup.m_file.c_str() && setup.m_entryPoint)
+        if (setup.m_filename.c_str() && setup.m_entryPoint)
         {
             UINT flags = D3DCOMPILE_ENABLE_STRICTNESS;
 
@@ -68,7 +68,7 @@ public:
             flags |= D3DCOMPILE_DEBUG;
             #endif
 
-            std::string description = setup.m_file;
+            std::string description = setup.m_filename;
 
             std::vector<D3D_SHADER_MACRO> allDefines;
             AddMacros(allDefines, setup.m_defines, description);
@@ -77,7 +77,7 @@ public:
             D3D_SHADER_MACRO term = { NULL, NULL };
             allDefines.push_back(term);
 
-            wchar_t* wideName = widen(setup.m_file.c_str());
+            wchar_t* wideName = widen(setup.m_filename.c_str());
 
             ID3DBlob* shaderBlob = nullptr;
             ID3DBlob* errorBlob = nullptr;
