@@ -1,6 +1,15 @@
 #pragma once
 #include "stdafx.h"
 
+static const int StencilMask_OpaqueGeometry     = 0x80; // we have written (lit) geometry here, unset pixels are cleared background or skybox (and therefore don't need lighting)
+static const int StencilMask_StencilLightTemp   = 0x40; // temporary bit written during two pass stencil lighting
+static const int StencilMask_None               = 0x00;
+static const int StencilMask_All                = 0xff;
+
+// currently only supports very restricted setups here, which match my current needs.
+// - i mainly use a single stencil flag, which conveniently sidesteps needing a separate stencilRef value.
+// - the lightpass are further custom setups for stencil lighting
+// TODO: potentially we could even add helpers here and move some shared logic up from VulkanPipelineState and DX11DepthStencilState
 class DepthStencilStateSetup
 {
 public:

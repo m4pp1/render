@@ -413,3 +413,7 @@ bugs
 x error closing in renderdoc
 x quit dx tries to recreate swap chain and crashes
 - in directx, despite saying 60fps and 16ms, runing with UseTiledLighting lights animate faster
+
+state
+- "TODO: potentially we could even add helpers here and move some shared logic up from VulkanPipelineState and DX11DepthStencilState"
+- we can't set some state in isolation, so move (blend,depthstencil,rasteriser) to subdir for clarity
