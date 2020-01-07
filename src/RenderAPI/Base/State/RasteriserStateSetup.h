@@ -1,0 +1,23 @@
+#pragma once
+#include "stdafx.h"
+
+enum CullMode
+{
+    CullMode_Back,
+    CullMode_Front,
+    CullMode_None,
+
+    num_CullMode
+};
+
+struct RasteriserStateSetup
+{
+    RasteriserStateSetup()
+        :   m_cullMode(CullMode_Back)
+        ,   m_wireframe(false)
+    {
+    }
+
+    CullMode m_cullMode;
+    bool m_wireframe;
+};

@@ -27,6 +27,7 @@
 #include <vector>
 #include <list>
 #include <map>
+#include <array>
 
 // we'll use std::min(), std::max() rather than the c macro versions
 // also pull std::numeric_limits<float>::max() from algorithm

@@ -66,8 +66,17 @@ public:
         {
             ret.m_init = true;
             // previously used XMVector4Transform() but that relies on .w != 0
+
+            #if 0
             ret.m_min = DirectX::XMVector3TransformCoord(m_min, matrix);
             ret.m_max = DirectX::XMVector3TransformCoord(m_max, matrix);
+            #else // our matrix has a -y scale
+            DirectX::XMVECTOR v1 = DirectX::XMVector3TransformCoord(m_min, matrix);
+            DirectX::XMVECTOR v2 = DirectX::XMVector3TransformCoord(m_max, matrix);
+
+            ret.m_min = DirectX::XMVectorMin(v1, v2);
+            ret.m_max = DirectX::XMVectorMax(v1, v2);
+            #endif
         }
 
         return ret;
@@ -88,13 +97,19 @@ public:
 
         if (m_init)
         {
-            radius =          fabsf(DirectX::XMVectorGetX(m_min));
-            radius = std::max(fabsf(DirectX::XMVectorGetY(m_min)), radius);
-            radius = std::max(fabsf(DirectX::XMVectorGetZ(m_min)), radius);
+            #if 1 // bounding may not be around centre
+            DirectX::XMVECTOR vCentre = CalcCentre();
+            DirectX::XMVECTOR vMin = DirectX::XMVectorSubtract(m_min, vCentre);
+            DirectX::XMVECTOR vMax = DirectX::XMVectorSubtract(m_min, vCentre);
+            #endif
 
-            radius =          fabsf(DirectX::XMVectorGetX(m_max));
-            radius = std::max(fabsf(DirectX::XMVectorGetY(m_max)), radius);
-            radius = std::max(fabsf(DirectX::XMVectorGetZ(m_max)), radius);
+            radius =          fabsf(DirectX::XMVectorGetX(vMin));
+            radius = std::max(fabsf(DirectX::XMVectorGetY(vMin)), radius);
+            radius = std::max(fabsf(DirectX::XMVectorGetZ(vMin)), radius);
+
+            radius =          fabsf(DirectX::XMVectorGetX(vMax));
+            radius = std::max(fabsf(DirectX::XMVectorGetY(vMax)), radius);
+            radius = std::max(fabsf(DirectX::XMVectorGetZ(vMax)), radius);
         }
         else
         {

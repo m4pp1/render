@@ -2,7 +2,7 @@
 #include "Tweak/TweakClass.h"
 #include "Tweak/TweakSystem/TweakSystem.h"
 #include "Tweak/TweakSystem/TweakVar.h"
-#include "DebugUtil/Options/TweakOptions.h"
+#include "Renderer/DebugUtil/Options/TweakOptions.h"
 
 const char* TweakClass::m_rgbSuffix[3] = { "R", "G", "B" };
 const char* TweakClass::m_xyzSuffix[3] = { "X", "Y", "Z" };

@@ -1,0 +1,310 @@
+// a Pass contains a group of SubPasses which can be easily defined.
+// generally they'll be full-screen and it'll do most of the work for you,
+// but you can also define RenderCallbacks
+// 
+// user derives Pass
+// - implements GatherSubPassSetups() to define passes
+// - additional UniformData can be supplied and triggered for update
+// PassChain
+// - add your PostProcess here
+// - On Attach() it populates it's SubPass array
+// SubPass contains
+// - Vertex buffer
+// - Material (textures & UBOs)
+// - Pipeline (blend, rasteriser etc state)
+// - RenderPass (baked inputs, outputs)
+
+#pragma once
+#include "stdafx.h"
+#include "RenderAPI/Base/State/BlendStateSetup.h"
+#include "RenderAPI/Base/Shader/ShaderType.h"
+#include "RenderAPI/Base/Material/MaterialSetup.h"  // for MaterialUniformSlot_Effect
+#include "RenderAPI/DeviceTypes.h"
+#include "Tweak/TweakClass.h"
+
+class Device;
+class RenderPass;
+class Material;
+class Texture;
+struct PipelineStateVariant;
+
+class Pass : public TweakClass
+{
+public:
+    Pass(const char* name)
+        : m_name(name)
+        , m_enabled(true) 
+        , m_toggledCallbackClass(nullptr)
+    {
+        char tweakName[256];
+        sprintf_s(tweakName, "PostProc.%s.Enabled", m_name);
+        RegisterBool(tweakName, m_enabled, 0);
+    }
+    virtual ~Pass()
+    {
+    }
+
+    struct UniformData
+    {
+        void Init(const char* bufferName, void* data, size_t numBytes/*, uint32_t bufferID = MaterialUniformSlot_Effect*/)
+        {
+            m_bufferName = bufferName;//m_bufferID = bufferID;
+            m_data = data;
+            m_numBytes = numBytes;
+            m_dirty = true;
+        }
+
+        const char*                 m_bufferName;
+        //uint32_t                    m_bufferID;
+        void*                       m_data;
+        size_t                      m_numBytes;
+        bool                        m_dirty;    // set this from your Update()
+    };
+
+    struct StorageData // clunky clone of MaterialSetup's StorageBufferSetup?
+    {
+        StorageData() : m_dirty(false) {}
+
+        const char*                 m_bufferName;
+        //uint32_t                    m_bufferID;
+        void*                       m_data;
+        size_t                      m_structSize;
+        size_t                      m_numStructs;
+        bool                        m_dirty;
+    };
+
+    struct TemplateData
+    {
+        unsigned int                m_width;
+        unsigned int                m_height;
+    };
+
+    enum OutputType
+    {
+        Default,
+        Depth,
+        CPU,
+        Present,
+    };
+
+    enum LoadOp
+    {
+        LoadOp_DontCare,
+        LoadOp_Clear,
+        LoadOp_Load
+    };
+
+    enum StencilTest
+    {
+        StencilTest_None,
+        StencilTest_IfSet,
+        StencilTest_IfClear,
+    };
+
+    struct Vertex
+    {
+        DirectX::XMFLOAT3 pos;
+        DirectX::XMFLOAT2 uv;
+    };
+
+    struct VertexData
+    {
+        VertexData() : m_data(nullptr), m_dirty(false) {}
+
+        Vertex*     m_data;
+        bool        m_dirty;
+    };
+
+    struct ShaderData
+    {
+        ShaderData() {}
+        ShaderData(const char* name, UniformData* uniformData = nullptr, const char* defines = nullptr)
+        {
+            m_name = name;
+
+            if (uniformData)
+                m_uniformData.push_back(uniformData);
+
+            if (defines)
+                m_defines = defines;
+        }
+
+        const bool HasShader() const { return m_name.size() != 0; }
+
+        std::string                 m_name;
+        std::vector<UniformData*>   m_uniformData;  // both Frag only atm
+        std::vector<StorageData*>   m_storageData;  // both Frag only atm
+        std::string                 m_defines;
+    };
+
+    struct SubPassSetup
+    {
+        friend struct SubPass;
+        friend class PassChain;
+
+        static constexpr const char* AttachmentNameSource = "source"; // TODO: use me more!
+        static constexpr const char* AttachmentNameDepth = "depth";
+
+        // probably a helper ctor is more useful
+        SubPassSetup(const TemplateData& templateData, const char* name)
+            : m_name(name)
+            , m_renderCallbackID(-1)
+            , m_constVertexData(nullptr)
+            , m_dynamicVertexData(nullptr)
+            , m_isResult(false)
+            , m_oneShot(false)
+            , m_depthTest(true)
+            , m_depthWrite(true)
+            , m_stencilClear(false)
+            , m_outputLoadOp(LoadOp_DontCare)
+            , m_stencilTest(StencilTest_None)
+            , m_width(templateData.m_width)
+            , m_height(templateData.m_height)
+            , m_depth(1)
+            , m_pipelineStateVariant(nullptr)
+            , m_useCustomClearColour(false)
+        {
+        }
+
+        void AddVertFileInput(const char* samplerName, const char* name, const bool forceLinear = false, const TextureSamplerSetup* samplerSetup = nullptr) { m_inputs[ShaderType_Vert].push_back(InputRef(InputRef::File, samplerName, &name, 1, forceLinear, samplerSetup)); }
+        void AddFragFileInput(const char* samplerName, const char* name, const bool forceLinear = false, const TextureSamplerSetup* samplerSetup = nullptr) { m_inputs[ShaderType_Frag].push_back(InputRef(InputRef::File, samplerName, &name, 1, forceLinear, samplerSetup)); }
+        void AddVertFileArrayInput(const char* samplerName, const char** names, const size_t numNames, const bool forceLinear = false, const TextureSamplerSetup* samplerSetup = nullptr) { m_inputs[ShaderType_Vert].push_back(InputRef(InputRef::File, samplerName, names, numNames, forceLinear, samplerSetup)); }
+        void AddFragFileArrayInput(const char* samplerName, const char** names, const size_t numNames, const bool forceLinear = false, const TextureSamplerSetup* samplerSetup = nullptr) { m_inputs[ShaderType_Frag].push_back(InputRef(InputRef::File, samplerName, names, numNames, forceLinear, samplerSetup)); }
+        void AddFragColourPassInput(const char* samplerName, const char* name)  { m_inputs[ShaderType_Frag].push_back(InputRef(InputRef::PassInput, samplerName, &name, 1, false, nullptr)); }
+        void AddFragDepthPassInput(const char* samplerName, const char* name)   { m_inputs[ShaderType_Frag].push_back(InputRef(InputRef::PassInput, samplerName, &name, 1, false, nullptr)); }
+        void AddColourOutput(const char* name, BlendMode blendMode = BlendMode_None, DeviceRenderTargetFormat format = DeviceRenderTargetFormat_DefaultColourTarget) { m_outputs.push_back(OutputRef(name, OutputType::Default, blendMode, format)); }
+        void AddDepthOutput(const char* name)                                   { m_outputs.push_back(OutputRef(name, OutputType::Depth, BlendMode_None, num_DeviceRenderTargetFormat)); }
+        void AddCPUOutput(const char* name, DeviceRenderTargetFormat format = DeviceRenderTargetFormat_DefaultColourTarget) { m_outputs.push_back(OutputRef(name, OutputType::CPU, BlendMode_None, format)); }
+        void SetRenderCallback(int callbackID)                                  { m_renderCallbackID = callbackID; }
+        void SetConstVertexData(Vertex* vertices)                               { m_constVertexData = vertices; }
+        void SetDynamicVertexData(VertexData* vertexData)                       { assert(vertexData && vertexData->m_data); m_dynamicVertexData = vertexData; }
+        void SetVertShader(const ShaderData& shaderData)                        { m_shaderData[ShaderType_Vert] = shaderData; }
+        void SetFragShader(const ShaderData& shaderData)                        { m_shaderData[ShaderType_Frag] = shaderData; }
+        void SetIsResult()                                                      { m_isResult = true; } // a PostProcess contains a number of PassSetups, only one will be the result (ie. input of next PostProcess). must be single output
+        void SetSize(unsigned int width, unsigned int height)                   { m_width = width; m_height = height; }
+        void ReduceSize(int scale)                                              { m_width /= scale; m_height /= scale; }
+        void SetDepth(unsigned int depth)                                       { m_depth = depth; } // intended for CPUOutput, everything else is consistently 2D
+        void SetOutputLoadOp(LoadOp outputLoadOp)                               { m_outputLoadOp = outputLoadOp; }
+        void SetOutputClearColour(const DirectX::XMFLOAT4& clearColour)         { m_useCustomClearColour = true; m_customClearColour = clearColour; }
+        void SetOneShot()                                                       { m_oneShot = true; }
+        void SetPipelineStateVariant(const PipelineStateVariant& variant)       { m_pipelineStateVariant = &variant; }
+        void SetDepthTest(bool depthTest)                                       { m_depthTest = depthTest; }
+        void SetDepthWrite(bool depthWrite)                                     { m_depthWrite = depthWrite; }
+        void SetStencilClear(bool stencilClear)                                 { m_stencilClear = stencilClear; }
+        void SetStencilTest(StencilTest stencilTest)                            { m_stencilTest = stencilTest; }
+
+    private:
+        struct Base
+        {
+            Base(const char** name, const size_t numNames)
+            {
+                const char** tail = name + numNames;
+                for (const char** n = name; n < tail; ++n)
+                    m_names.push_back(*n);
+            }
+
+            std::vector<std::string>    m_names;
+        };
+
+        struct InputRef : public Base
+        {
+            enum Type { PassInput, File };
+            InputRef(Type type, const char* samplerName, const char** names, const size_t numNames, bool forceLinear, const TextureSamplerSetup* samplerSetup)
+                : Base(names, numNames)
+                , m_samplerName(samplerName)
+                , m_type(type)
+                , m_forceLinear(forceLinear)
+            {
+                if (samplerSetup)
+                    m_samplerSetup = *samplerSetup;
+                else if (m_type == PassInput)
+                    m_samplerSetup.m_uAddressing = m_samplerSetup.m_vAddressing = TextureSamplerSetup::Addressing_Clamp;
+            }
+
+            const char*                 m_samplerName;
+            Type                        m_type;
+            bool                        m_forceLinear;
+            TextureSamplerSetup         m_samplerSetup;
+        };
+
+        struct OutputRef : public Base
+        {
+            OutputRef(const char* name, OutputType type, BlendMode blendMode = BlendMode_None, DeviceRenderTargetFormat format = DeviceRenderTargetFormat_ARGB_Float) 
+                : Base(&name, 1)
+                , m_type(type)
+                , m_blendMode(blendMode) // TODO: does this need crc somewhere?
+                , m_format(format)
+            {}
+
+            OutputType                  m_type;
+            BlendMode                   m_blendMode;
+            DeviceRenderTargetFormat    m_format;
+        };
+
+    private:
+        std::string                 m_name;
+        std::vector<InputRef>       m_inputs[num_ShaderType];
+        std::vector<OutputRef>      m_outputs;
+        int                         m_renderCallbackID;  // if !=0, we'll callback Render() with this id instead of running the below shader
+        Vertex*                     m_constVertexData;
+        VertexData*                 m_dynamicVertexData;
+        ShaderData                  m_shaderData[num_ShaderType];
+        bool                        m_isResult;         
+        bool                        m_oneShot;
+        bool                        m_depthTest;
+        bool                        m_depthWrite;
+        bool                        m_stencilClear;
+        LoadOp                      m_outputLoadOp;
+        StencilTest                 m_stencilTest;
+        unsigned int                m_width;
+        unsigned int                m_height;
+        unsigned int                m_depth;
+        const PipelineStateVariant* m_pipelineStateVariant;
+        DirectX::XMFLOAT4           m_customClearColour;
+        bool                        m_useCustomClearColour;
+    };
+
+    virtual void Update(const TemplateData& templateData) {}
+    virtual void GatherSubPassSetups(const TemplateData& templateData, std::vector<SubPassSetup>& subPassSetups) = 0;
+
+    virtual void Attach(Device* device) {}
+    virtual void Begin(Device* device) {}
+    struct RenderData
+    {
+        std::vector<Texture*>   m_outputs;
+        Material*               m_input;
+        int                     m_callbackID;
+    };
+    virtual void Render(Device* device, const RenderData& renderData) {} // called if m_debugCallbackID != -1
+    virtual void End(Device* device) {}
+    virtual void Detach() {}
+
+    const char* GetName() const { return m_name; }
+    const bool IsEnabled() const { return m_enabled; }
+
+protected:
+    friend class PassChain;
+
+    class ToggledCallbackClass
+    {
+    public:
+        ToggledCallbackClass() {}
+        virtual ~ToggledCallbackClass() {}
+        virtual void EnableToggled() {}
+    };
+
+    void AttachToPassChain(class ToggledCallbackClass* callbackClass) { m_toggledCallbackClass = callbackClass; }
+
+    virtual void TweakEventRaised(int id)
+    {
+        if (id == 0 && m_toggledCallbackClass)
+            m_toggledCallbackClass->EnableToggled();
+    }
+
+    void SetEnabled(const bool enabled) { m_enabled = enabled; }
+
+private:
+    const char* m_name;
+    bool m_enabled;
+    ToggledCallbackClass* m_toggledCallbackClass;
+};

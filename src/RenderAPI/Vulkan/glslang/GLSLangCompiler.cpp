@@ -1,0 +1,314 @@
+// largely taken from https://forestsharp.com/glslang-cpp/ and c-ified
+
+#include "stdafx.h"
+#include "GLSLangCompiler.h"
+#include <glslang/public/ShaderLang.h>
+#include <SPIRV/GlslangToSpv.h>
+#include <StandAlone/DirStackFileIncluder.h>
+#include <StandAlone/ResourceLimits.h> // default limits are fine
+#include <string.h>
+#include "System/Log.h"
+#include "System/crc32.h"
+#include "System/FileSystem.h"
+
+// use the cache
+// note: unless FORCE_SHADER_CACHE is defined, we'll still run the preprocessor and check the results match,
+//       so you don't need to delete the cache if you change hlsl
+#define USE_SHADER_CACHE
+
+// force use of cache, eg. release builds might not want to link the shader compiler
+//#define FORCE_SHADER_CACHE
+
+#ifdef FORCE_SHADER_CACHE
+    #ifndef USE_SHADER_CACHE
+        #error USE_SHADER_CACHE must be defined
+    #endif
+#else
+    // to build the libs for your current compiler
+    // - see $(VULKANSDK)/glslang/README.me and follow the windows install notes
+    // - you will need python (also: in your PATH), cmake, git bash
+    // - SOURCE_DIR=<directory_of_glslang> # tbh, i could have set the path to contrib
+    // - BUILD_DIR=$(SOURCE_DIR)/mappy
+    // - for x64, i replaced the cmake commandline with: cmake $SOURCE_DIR -DCMAKE_INSTALL_PREFIX="$(pwd)/install" -G "Visual Studio 14 2015 Win64"
+    //   if you supply an invalid compiler string, it will list supported compilers
+    // - build, per instructions
+    // - copy mappy/install subdir to src/contrib/glslang/
+    // - then copy bin/*.dll to data/
+    // otherwise, if you're on vs2017
+    // - as hinted at in referred to from C:\VulkanSDK\1.1.85.0\glslang\README.md
+    // - https://github.com/KhronosGroup/glslang/releases
+    // - repath include and libs accordingly
+    #pragma comment(lib, "glslangd.lib")
+    #pragma comment(lib, "SPIRVd.lib")
+    // idk how i'm obliged to pull in all this
+    #pragma comment(lib, "SPIRV-Toolsd.lib")
+    #pragma comment(lib, "SPIRV-Tools-linkd.lib")
+    #pragma comment(lib, "SPIRV-Tools-optd.lib")
+    #pragma comment(lib, "SPIRV-Tools-sharedd.lib")
+    #pragma comment(lib, "glslang-default-resource-limitsd.lib") // copied in from StandAlone/Debug
+    #pragma comment(lib, "HLSLd.lib")
+    #pragma comment(lib, "OSDependentd.lib")
+    #pragma comment(lib, "OGLCompilerd.lib")
+
+    #define FORCE_HLSL
+
+    bool glslangInitialized;
+#endif
+
+// TODO: reuse, exists elsewhere
+static char* LoadFile(const char* name, size_t& size)
+{
+    FILE* fin;
+    char* buf = nullptr;
+
+    errno_t error = fopen_s(&fin, name, "rb");
+    if (!error)
+    {
+        fseek(fin, 0, SEEK_END);
+        size = ftell(fin);
+        rewind(fin);
+
+        buf = new char[size];
+        fread(buf, 1, size, fin);
+
+        fclose(fin);
+    }
+
+    return buf;
+}
+
+std::string GetFilePath(const std::string& str)
+{
+    size_t found = str.find_last_of("/\\");
+    return str.substr(0, found);
+    //size_t FileName = str.substr(found+1);
+}
+
+const char* GetSuffix(const char* path)
+{
+    return strrchr(path, '.');
+}
+
+#ifdef USE_SHADER_CACHE
+typedef RollingCRC  THasher;
+typedef uint32_t    THashType;
+
+namespace ShaderCache
+{
+    const char* Path = "..\\ShaderCache\\";
+
+    THashType CRCCompileOptions(const CompileOptions& compileOptions)
+    {
+        THasher crc;
+        crc.Add(compileOptions.filename);
+        crc.Add(compileOptions.language);
+        crc.Add(compileOptions.definesString);
+        return crc.Get();
+    }
+
+    char* Load(const THashType optionsHash, size_t& size, THashType& preprocHash)
+    {
+        char filename[256];
+        sprintf_s(filename, "%s%x.cache", Path, optionsHash);
+
+        char* buffer = nullptr;
+        FILE* fin;
+        if (!fopen_s(&fin, filename, "rb"))
+        {
+            fseek(fin, 0, SEEK_END);
+            size = ftell(fin);
+            rewind(fin);
+
+            if (size >= sizeof(preprocHash))
+            {
+                fread(&preprocHash, sizeof(preprocHash), 1, fin);
+                size -= sizeof(preprocHash);
+
+                buffer = new char[size];
+                fread(buffer, size, 1, fin);
+            }
+
+            fclose(fin);
+        }
+
+        return buffer;
+    }
+
+    void Save(const THashType optionsHash, const THashType preprocHash, char* buffer, const size_t size)
+    {
+        char filename[MAX_PATH];
+        sprintf_s(filename, "%s%x.cache", Path, optionsHash);
+
+        CreateDirectoryA(Path, nullptr);
+
+        FILE* fout;
+        errno_t error = fopen_s(&fout, filename, "wb");
+        if (!error)
+        {
+            fwrite(&preprocHash, sizeof(preprocHash), 1, fout);
+            fwrite(buffer, size, 1, fout);
+            fclose(fout);
+        }
+        else
+        {
+            std::string cwd = FileSystem::GetCWD();
+            assert(false);
+        }
+    }
+}
+
+#endif
+
+char* CompileGLSL(const CompileOptions& compileOptions, size_t& size)
+{
+#ifdef USE_SHADER_CACHE
+    THashType cachedPreprocHash;
+    THashType compileOptionsCRC = ShaderCache::CRCCompileOptions(compileOptions);
+    char* cachedShader = ShaderCache::Load(compileOptionsCRC, size, cachedPreprocHash);
+
+    #ifdef FORCE_SHADER_CACHE // if forced, we'll use the cache, otherwise we'll rerun the preprocessor, then compare its output
+    if (cache)
+        return cachedShader;
+    #endif
+#endif
+
+#ifdef FORCE_SHADER_CACHE
+    assertm(false, "cached shader missing");
+    return nullptr;
+#else
+    const char* filename = compileOptions.filename;
+
+    if (!glslangInitialized)
+    {
+        glslang::InitializeProcess();
+        glslangInitialized = true;
+    }
+
+    // loading
+    size_t fileSize;
+    const char* bytes = LoadFile(filename, fileSize);
+    assertm(bytes, "LoadFile(%s) produced no bytes", filename);
+
+    const char* stage = GetSuffix(filename);
+    assert(stage);
+    stage++;
+    EShLanguage ShaderType = compileOptions.language;
+
+    // glslang setup
+    glslang::TShader Shader(ShaderType);
+    Shader.setStringsWithLengths(&bytes, (int*)&fileSize, 1); // setStringsWithLengths() would avoid
+    Shader.setPreamble(compileOptions.definesString);
+#ifdef FORCE_HLSL
+    Shader.setEntryPoint(compileOptions.entryPoint);
+#endif
+
+    int ClientInputSemanticsVersion = 100; // maps to, say, #define VULKAN 100
+    glslang::EShTargetClientVersion VulkanClientVersion = glslang::EShTargetVulkan_1_0;
+    glslang::EShTargetLanguageVersion TargetVersion = glslang::EShTargetSpv_1_0;
+
+#ifdef FORCE_HLSL
+    Shader.setEnvInput(glslang::EShSourceHlsl, ShaderType, glslang::EShClientVulkan, ClientInputSemanticsVersion);
+#else
+    Shader.setEnvInput(glslang::EShSourceGlsl, ShaderType, glslang::EShClientVulkan, ClientInputSemanticsVersion);
+#endif
+    Shader.setEnvClient(glslang::EShClientVulkan, VulkanClientVersion);
+    Shader.setEnvTarget(glslang::EShTargetSpv, TargetVersion);
+
+    TBuiltInResource Resources;
+    Resources = glslang::DefaultTBuiltInResource;
+#ifdef FORCE_HLSL
+    EShMessages messages = (EShMessages)(EShMsgSpvRules | EShMsgVulkanRules | EShMsgReadHlsl);
+#else
+    EShMessages messages = (EShMessages)(EShMsgSpvRules | EShMsgVulkanRules);
+#endif
+
+    const int DefaultVersion = 100;
+
+    // preprocess
+    DirStackFileIncluder Includer;
+
+    std::string Path = GetFilePath(filename);
+    Includer.pushExternalLocalDirectory(Path);
+
+    // 
+    std::string PreprocessedGLSL;
+    if (!Shader.preprocess(&Resources, DefaultVersion, ENoProfile, false, false, messages, &PreprocessedGLSL, Includer))
+    {
+        Log("GLSL Preprocessing Failed for: %s\n", filename);
+        Log("%s\n", Shader.getInfoLog());
+        Log("%s\n", Shader.getInfoDebugLog());
+        assert(false);
+
+        // TODO: somehow return invalid
+    }
+
+    const char* PreprocessedCStr = PreprocessedGLSL.c_str();
+    Shader.setStrings(&PreprocessedCStr, 1);
+
+#ifdef USE_SHADER_CACHE
+    {
+        THasher crc;
+        crc.Add(PreprocessedCStr);
+
+        THashType preprocHash = crc.Get();
+        if (preprocHash == cachedPreprocHash)
+        {
+            return cachedShader;
+        }
+        else
+        {
+            // hash has changed, we need to rebuild shader
+            cachedPreprocHash = preprocHash;
+        }
+    }
+#endif
+
+    // Compilation
+    if (!Shader.parse(&Resources, 100, false, messages))
+    {
+        Log("GLSL Parsing Failed for: %s\n", filename);
+        Log("%s\n", Shader.getInfoLog());
+        Log("%s\n", Shader.getInfoDebugLog());
+
+        //OutputDebugStringA(PreprocessedCStr);//Log("%s\n", PreprocessedCStr);
+
+        assert(false);
+        delete[] cachedShader;
+        return nullptr;
+    }
+
+    glslang::TProgram Program;
+    Program.addShader(&Shader);
+
+    if (!Program.link(messages))
+    {
+        Log("GLSL Linking Failed for: %s\n", filename);
+        Log("%s\n", Shader.getInfoLog());
+        Log("%s\n", Shader.getInfoDebugLog());
+
+        assert(false);
+        delete[] cachedShader;
+        return nullptr;
+    }
+
+    // SpirV convert to stl buffer
+    std::vector<unsigned int> SpirV;
+    spv::SpvBuildLogger logger;
+    glslang::SpvOptions spvOptions;
+    glslang::GlslangToSpv(*Program.getIntermediate(ShaderType), SpirV, &logger, &spvOptions);
+
+    // copy out to c buffer
+    size = SpirV.size() * sizeof(unsigned int);
+    char* buffer = new char[size];
+
+    if (buffer)
+        memcpy(buffer, SpirV.data(), size);
+
+#ifdef USE_SHADER_CACHE
+    ShaderCache::Save(compileOptionsCRC, cachedPreprocHash, buffer, size);
+#endif
+
+    delete[] cachedShader;
+    return buffer;
+#endif
+}

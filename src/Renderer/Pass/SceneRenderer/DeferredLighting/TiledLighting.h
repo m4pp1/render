@@ -1,0 +1,49 @@
+#pragma once
+#include "stdafx.h"
+#include "Renderer/Pass/SceneRenderer/DeferredLighting/CommonLighting.h"
+#include "Renderer/Pass/Pass.h"
+#include "RenderAPI/Core/Light/DeviceLight.h"
+
+class TiledLighting
+{
+public:
+    TiledLighting(const char* sceneName);
+
+    void AddEarlyPassSetup(const char* sceneName, const Pass::TemplateData& templateData, std::vector<Pass::SubPassSetup>& passSetups, const int preCallbackID);
+    void AddMainPassSetups(const char* sceneName, const DeferredPassSetupData& data, const Pass::TemplateData& templateData, std::vector<Pass::SubPassSetup>& passSetups);
+
+    void Render(Device* device, const Pass::RenderData& renderData, const Light* lights, const size_t numLights);
+
+private:
+    void FillTiles(Device* device, const Pass::RenderData& renderData, const Light* lights, const size_t numLights);
+
+private:
+    std::string m_tilesName;
+
+    // tiled lighting
+    unsigned int m_tilesX, m_tilesY;
+    const unsigned int m_tilesZ = 16;
+
+    // probably a couple of structured buffers would be more flexible, but this will do for now
+    static const size_t MaxLightIndex = 4096; // TODO: no need for this to be in .h ;)
+    static const size_t MaxLights = 256;
+    struct Int4 // arrays get padded to int4 size anyway
+    {
+        int         m_value[4];
+    };
+    struct LightData
+    {
+        float       m_zNear, m_zFar;//float       m_zScale, m_zBias;
+        float       m_pad1, m_pad2;
+
+        //Int4        m_index[MaxLightIndex];
+        //DeviceLight m_light[MaxLights];
+    };
+    LightData m_lightData;
+    Pass::UniformData m_lightDataUB;
+
+    int m_lightIndex[MaxLightIndex];
+    DeviceLight m_light[MaxLights];
+    Pass::StorageData m_lightIndexSB;
+    Pass::StorageData m_lightSB;
+};

@@ -1,0 +1,96 @@
+#include "stdafx.h"
+#include "Renderer/DebugUtil/DebugLine.h"
+#include "RenderAPI/Base/Shader/ShaderCode.h"
+#include "RenderAPI/Base/Buffer/VertexBuffer.h"
+#include "RenderAPI/Base/Buffer/VertexLayout.h"
+#include "RenderAPI/Base/Buffer/VertexLayoutSetup.h"
+#include "RenderAPI/Base/State/PipelineState.h"
+#include "RenderAPI/Device.h"
+
+namespace DebugLine
+{
+    Device* g_device;
+    PipelineState* g_pipelineState;
+    VertexBuffer* g_vertexBuffer;
+
+    const size_t MaxLines = 256;
+    const size_t MaxVertices = MaxLines * 2;
+
+    struct Vertex
+    {
+        DirectX::XMFLOAT3   position;
+        DirectX::XMFLOAT4   colour;
+    } g_vertices[MaxVertices];
+    size_t g_numVertices = 0;
+
+    void Init(Device* device)
+    {
+        g_device = device;
+
+        ShaderCodeSetup vertSetup(ShaderType_Vert, "GenericVertex.hlsl");
+        ShaderCodeSetup fragSetup(ShaderType_Frag, "GenericPixel.hlsl");
+
+        vertSetup.AddDefine("VERTEX_COLOURS", "1");
+        fragSetup.AddDefine("VERTEX_COLOURS", "1");
+
+        std::shared_ptr<ShaderCode> vertShaderCode = std::shared_ptr<ShaderCode>(device->Compile(vertSetup));
+        std::shared_ptr<ShaderCode> fragShaderCode = std::shared_ptr<ShaderCode>(device->Compile(fragSetup));
+
+        VertexLayoutSetup layoutSetup;
+        layoutSetup.Add(VertexLayoutSetup::Semantic_Position, 0, VertexLayoutSetup::Format_Float3);
+        layoutSetup.Add(VertexLayoutSetup::Semantic_Colour, 0, VertexLayoutSetup::Format_Float4);
+        std::shared_ptr<VertexLayout> layout = std::shared_ptr<VertexLayout>(device->CreateLayout(layoutSetup, vertShaderCode.get()));
+
+        assert(layout->GetStructSize() == sizeof(Vertex));
+
+        PipelineStateSetup pipelineStateSetup(vertShaderCode, fragShaderCode, layout, DeviceTopology_LineList);
+        g_pipelineState = device->CreatePipelineState(ResourceName("Lines"), pipelineStateSetup);
+
+        g_vertexBuffer = device->CreateVertexBuffer(ResourceName("lineVB"), &g_vertices, (UINT)sizeof(Vertex), ARRAYSIZE(g_vertices), layout.get(), true);
+    }
+
+    void Done()
+    {
+        delete g_vertexBuffer;
+        delete g_pipelineState;
+
+        g_device = NULL;
+    }
+
+    void BeginView()
+    {
+        g_numVertices = 0;
+    }
+
+    void Queue3D(DirectX::XMVECTOR start, DirectX::XMVECTOR end)
+    {
+        Vertex* vertexCur = &g_vertices[g_numVertices];
+        Vertex* vertexEnd = &g_vertices[MaxVertices];
+
+        if (vertexCur + 2 <= vertexEnd)
+        {
+            DirectX::XMStoreFloat3(&(vertexCur[0].position), start);
+            DirectX::XMStoreFloat3(&(vertexCur[1].position), end);
+            vertexCur[0].colour = vertexCur[1].colour = DirectX::XMFLOAT4(1, 0, 0, 1); // TODO: for this to be necessary, it means that the initial data wasn't uploaded
+            g_numVertices += 2;
+        }
+        // else warning: overflowed
+    }
+
+    void RenderAll()
+    {
+        ScopedDebugEvent scope(g_device, "Lines");
+
+        if (g_numVertices)
+        {
+            Vertex* vertex = (Vertex*)g_device->Map(g_vertexBuffer);
+            memcpy(vertex, &g_vertices[0], sizeof(Vertex) * g_numVertices);
+            g_device->Unmap(g_vertexBuffer);
+
+            g_device->SetObjectRenderData(ObjectRenderData());
+            g_device->SetPipelineState(g_pipelineState);
+            g_device->SetVertexBuffer(g_vertexBuffer);
+            g_device->Draw((UINT)g_numVertices, 0);
+        }
+    }
+}

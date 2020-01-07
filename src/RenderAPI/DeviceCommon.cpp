@@ -1,0 +1,202 @@
+#include "stdafx.h"
+#include "RenderAPI/Device.h"
+#include "RenderAPI/Core/Camera/Camera.h"
+#include "RenderAPI/Core/Manager/MaterialManager.h"
+#include "RenderAPI/Base/Material/Material.h"
+#include "RenderAPI/Core/Manager/TextureManager.h"
+#include "RenderAPI/Base/Texture/TextureSetup.h"
+#include "RenderAPI/Base/Texture/Texture.h"
+#include "RenderAPI/Base/State/PipelineState.h"
+#include "RenderAPI/Core/DebugUtil/Options/DebugOptions.h"
+#include "RenderAPI/DeviceOptions.h"
+#include "RenderAPI/Core/Light/Light.h"
+#include "RenderAPI/Core/Light/DeviceLight.h"
+#include "Renderer/Scene/Resources/Resources.h" // DEP_TODO: 
+#include "System/FileSystem.h"
+
+Device* Device::sm_device = NULL;
+PipelineStateVariantStack gGlobalPipelineVariantStack; // clunky dependency workaround
+
+float Device::s_clearColour[4] = { 0, 0.2f, 0.4f, 1.0f };
+
+const float Device::s_specPowerRangeMin = 0.1f;
+const float Device::s_specPowerRangeMax = 1000.0f;
+
+//
+//
+//
+
+void Device::InitCommon()
+{
+    m_materialManager = new MaterialManager(this);
+    m_textureManager = new TextureManager;
+    m_currentPassWireframe = false;
+    Resources::Init();
+}
+
+void Device::DoneCommon()
+{
+    Resources::Done();
+    delete m_textureManager;
+    delete m_materialManager;
+}
+
+//
+//
+//
+
+void Device::RegisterInitable(DeviceInitable* initable)
+{
+    m_initables.push_back(initable);
+    initable->Init(this);
+}
+
+void Device::UnregisterInitable(DeviceInitable* initable)
+{
+    std::vector<DeviceInitable*>::iterator iter = std::find(m_initables.begin(), m_initables.end(), initable);
+    assert(iter != m_initables.end());
+    m_initables.erase(iter);
+
+    initable->Done(this);
+}
+
+
+//
+//
+//
+
+void Device::PushPipelineStateVariant(const PipelineStateVariant& variant)
+{
+    gGlobalPipelineVariantStack.Push(variant);
+}
+
+void Device::PopPipelineStateVariant()
+{
+    gGlobalPipelineVariantStack.Pop();
+}
+
+//
+//
+//
+
+ShaderCode* Device::Compile(const ShaderCodeSetup& setup, LightingConfig* overrideLightingConfig, bool assertOnError)
+{
+    LightingConfig& lightingConfig = overrideLightingConfig ? *overrideLightingConfig : m_lightingConfig;
+    ShaderDefineVector engineDefines;
+
+    if (setup.HasDefine("LIGHTING"))
+    {
+        for (unsigned int i = 0, mask = 1; i < lightingConfig.m_numLights; ++i, mask <<= 1)
+        {
+            std::string define;
+            define.append("APPLY_LIGHT_");
+
+            if (lightingConfig.m_lightFlagsPoint & mask)
+                define.append("POS_");
+            else
+                define.append("DIR_");
+
+            char index[2];
+            index[0] = '0' + i;
+            index[1] = 0;
+            assert(index[0] <= '9');
+            define.append(index);
+
+            AddShaderDefineToVector(engineDefines, define, "1");
+        }
+    }
+    // else we'll assume it's something to be done after lighting (eg. debug rendering)
+
+    return InternalCompile(setup, engineDefines, assertOnError);
+}
+
+//
+//
+//
+
+void Device::SetGlobalLights(const DirectX::XMFLOAT3& ambient, const Light* lights, const size_t numLights, const LightingConfig* lightingConfig, const bool setScissorRect)
+{
+    const bool useDebugs = 1;
+
+    if (lightingConfig == NULL)
+        lightingConfig = &m_lightingConfig;
+
+    assert(numLights == lightingConfig->m_numLights); // TODO: ultimately we could fill remainder (currently only done in Scene::SetSceneLights)
+
+    ScissorRect fullViewportRect;
+    GetViewportRect(fullViewportRect);
+
+    ScissorRect scissorRect;
+    {
+        LightingPixelConstantBuffer cb;
+        Camera* camera = GetCamera();
+
+        cb.m_ambient = /*SRGBiseColour*/(ambient);
+
+        for (unsigned int i = 0, mask = 1; i < lightingConfig->m_numLights; ++i, mask <<= 1)
+        {
+            const Light& srcLight = lights[i];
+            DeviceLight& dstLight = cb.m_lights[i];
+
+            assert(srcLight.m_isPoint == ((lightingConfig->m_lightFlagsPoint & mask) == mask)); // TODO: ultimately we could fill remainder
+
+            dstLight.Init(srcLight, camera, fullViewportRect, scissorRect);
+        }
+
+        SetLightingPixelConstantBuffer(cb);
+    }
+
+    if (setScissorRect)
+    {
+        assert(lightingConfig->m_numLights == 1);
+
+        if (lightingConfig->m_lightFlagsPoint == 1)
+            SetScissorRect(scissorRect);
+        else
+            SetScissorRect(fullViewportRect);
+    }
+}
+
+//
+//
+//
+
+void Device::BeginScenePass(const SceneRenderPass sceneRenderPass)
+{
+    m_currentPassWireframe = (GetAsyncKeyState('Z') != 0); // TODO: move to start of frame, or something
+
+    if (m_currentPassWireframe)
+    {
+        PipelineStateVariant wireframe;
+        wireframe.m_forceWireframe = true;
+
+        // TODO: if SceneRenderPass_SkyBox, we need to clear but also retain the clear values we'd have had at startup
+        // failing that, we need to comment out 'hasSkyBox = true;' in render.cpp
+        PushPipelineStateVariant(wireframe);
+    }
+}
+
+void Device::EndScenePass()
+{
+    if (m_currentPassWireframe)
+        PopPipelineStateVariant();
+}
+
+//
+//
+//
+
+ScopedDebugEvent::ScopedDebugEvent(class Device* device, const char* text)
+{
+    #ifdef DEBUG_USE_EVENT_MARKERS
+    m_device = device;
+    m_device->PushDebugEvent(text);
+    #endif
+}
+
+ScopedDebugEvent::~ScopedDebugEvent()
+{
+    #ifdef DEBUG_USE_EVENT_MARKERS
+    m_device->PopDebugEvent();
+    #endif
+}

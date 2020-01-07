@@ -1,0 +1,93 @@
+#include "stdafx.h"
+#include "RenderAPI/Base/Shader/ShaderCode.h"
+#include "RenderAPI/Device.h"
+#include "System/FileSystem.h"
+
+void AddShaderDefineToVector(ShaderDefineVector& defineVector, const std::string& name, const std::string& value)
+{
+    ShaderDefine temp;
+    temp.name = name;
+    temp.value = value;
+    defineVector.push_back(temp);
+}
+
+ShaderCodeSetup::ShaderCodeSetup(const ShaderType type, std::string filename, const ShaderDefineVector* defineVector, const bool forceAppPath)
+    : m_type(type)
+    , m_entryPoint("main")
+{
+    assert(type < ShaderType::num_ShaderType);
+    switch (type)
+    {
+    case ShaderType_Vert:
+        m_profile = "vs_4_0";
+        break;
+    case ShaderType_Frag:
+        m_profile = "ps_4_0";
+        break;
+    }
+
+    if (forceAppPath)
+    {
+        m_filename = FileSystem::GetAppDataPath().c_str();
+        m_filename.append("\\");
+        m_filename.append("Shaders\\");
+    }
+    m_filename.append(filename);
+
+    if (defineVector)
+        AddDefines(*defineVector);
+}
+
+void ShaderCodeSetup::AddDefine(LPCSTR name, LPCSTR value)
+{
+    AddShaderDefineToVector(m_defines, name, value);
+}
+
+void ShaderCodeSetup::AddDefines(const ShaderDefineVector& defineVector)
+{
+    for (const ShaderDefine& define : defineVector)
+        m_defines.push_back(define);
+}
+
+void ShaderCodeSetup::AddCommaDelimitedDefinesString(LPCSTR definesString)
+{
+    for (const char* token = definesString; token;)
+    {
+        const char* next = strchr(token, ',');
+        size_t length = next ? next - token : strlen(token);
+        if (next)
+            next++;
+
+        if (length)
+        {
+            char* pairBuffer = new char[length + 1];
+            strncpy_s(pairBuffer, length + 1, token, length);
+            pairBuffer[length] = 0;
+
+            const char* name = pairBuffer;
+            const char* value = "";
+
+            char* equals = strchr(pairBuffer, '=');
+            if (equals)
+            {
+                *equals = 0;
+                value = equals + 1;
+            }
+
+            AddDefine(name, value);
+
+            delete[] pairBuffer;
+        }
+
+        token = next;
+    }
+}
+
+bool ShaderCodeSetup::HasDefine(const std::string& name) const
+{
+    for (ShaderDefineVector::const_iterator iter = m_defines.begin(); iter != m_defines.end(); ++iter)
+        if (iter->name == name)
+            return true;
+
+    return false;
+}

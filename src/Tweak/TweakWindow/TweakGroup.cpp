@@ -41,7 +41,8 @@ void TweakGroup::RegisterWindowClass(HINSTANCE hInst)
     wcex.lpszClassName = m_className;
     wcex.hIconSm = 0;
 
-    RegisterClassExA(&wcex);
+    ATOM hClass = RegisterClassExA(&wcex);
+    assert(hClass);
 }
 
 TweakGroup::TweakGroup(HINSTANCE hInst, HWND hWndParent, HFONT hFont, const std::string& parentName, const char* name)
@@ -81,7 +82,7 @@ TweakGroup::TweakGroup(HINSTANCE hInst, HWND hWndParent, HFONT hFont, const std:
         NULL,
         hInst,
         this);
-    assert(m_hWnd);
+    assertm(m_hWnd, "failed: GetLastError() returned %d", GetLastError());
 
     //
     int collapseWidth = 15;
@@ -167,7 +168,7 @@ bool TweakGroup::WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam, 
 
             DeleteDC(hMemDC);
         }
-        return 0;
+        return 0; // should this set lResult to 0 and return true;?
 
     case WM_PARENTNOTIFY:
         // send font to child

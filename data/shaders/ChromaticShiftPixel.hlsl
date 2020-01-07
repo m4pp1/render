@@ -1,16 +1,14 @@
-cbuffer cbEffect : register(b4)
+#include "VulkanBindings.hlsl"
+#include "VulkanSemantics.hlsl"
+#include "CopyShared.hlsl"
+
+VK_BINDING(MaterialDescriptorSetBinding_FirstFragMaterialUniformBuffer + MaterialUniformSlot_Effect, DescriptorSet_Material) cbuffer cbEffect : register(b4)
 {
     float2   scale;
 };
 
-Texture2D    g_colourTexture : register(t0);
-SamplerState g_colourSampler : register(s0);
-
-struct PS_INPUT
-{
-    float4  pos : SV_POSITION;
-    float2  uv  : TEXCOORD0;
-};
+VK_BINDING(MaterialDescriptorSetBinding_FirstFragMaterialSlotTexture + 0, DescriptorSet_Material)  Texture2D    g_colourTexture : register(t0);
+VK_BINDING(MaterialDescriptorSetBinding_FirstFragMaterialSlotTexture + 0, DescriptorSet_Material)  SamplerState g_colourSampler : register(s0);
 
 float2 Distort(float2 uv, float amount)
 {
@@ -35,7 +33,7 @@ float2 Distort(float2 uv, float amount)
     return (newVec * 0.5f) + 0.5f;
 }
 
-float4 main(PS_INPUT Input) : SV_TARGET
+float4 main(VS_TO_FS Input) : SV_TARGET
 {
 #if 1
     float2 uvR = Distort(Input.uv, scale.x);

@@ -1,0 +1,10 @@
+#include "stdafx.h"
+#include "RenderAPI/Device.h"
+#include "RenderAPI/Vulkan/Vulkan.h"
+#include "RenderAPI/Vulkan/Derived/VulkanShaderCode.h"
+#include "RenderAPI/Base/Shader/ShaderCodeSetup.h"
+
+ShaderCode* Device::InternalCompile(const ShaderCodeSetup& setup, const ShaderDefineVector& engineDefines, bool assertOnError)
+{
+    return VulkanShaderCode::Create(gVulkan.GetVkDevice(), setup, engineDefines);
+}

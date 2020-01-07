@@ -1,0 +1,72 @@
+// has Attach scope
+// purely internal now
+
+#pragma once
+#include "stdafx.h"
+#include "RenderAPI/Base/Pass/RenderPass.h"
+#include "RenderAPI/Core/DebugUtil/ResourceName.h"
+#include "RenderAPI/Vulkan/Vulkan.h"
+
+// not strictly necessary, but with this defined our m_imageLayout assert is more precise.
+// without it, we can get away with the resource being in any state when 'transition.m_from == VK_IMAGE_LAYOUT_UNDEFINED'
+#define VK_STRICT_INITIAL_LAYOUT
+
+// if defined, use a seperate buffer per swap index
+// this uses a lot of memory (particularly at 4k) and we're getting away with only one depth buffer, so hopefully ok without this
+//#define USE_BUFFER_PER_SWAP_INDEX
+
+class LogicalDevice;
+class SwapChain;
+class VulkanTexture;
+
+class VulkanRenderPass : public RenderPass
+{
+public:
+    VulkanRenderPass(
+        const RenderPassSetup& renderPassSetup,
+        const SwapChain& swapChain);
+    ~VulkanRenderPass();
+
+    void Begin(uint32_t swapIndex, const VkExtent2D& extent, CommandBuffer* commandBuffer);
+    void End(CommandBuffer* commandBuffer);
+
+    static void StaticDestroyVkRenderPasses();
+
+    VkRenderPass Get(uint32_t& numNonDepthOutputs) const { numNonDepthOutputs = m_numNonDepthOutputs;  return m_vkRenderPass; }
+
+private:
+    struct SetupToPass
+    {
+        struct Transition
+        {
+            Transition(VkImageLayout from, VkImageLayout to) : m_from(from), m_to(to) {}
+            Transition() {}
+
+            VkImageLayout           m_from;
+            VkImageLayout           m_to;
+        };
+
+        RenderPassSetup             m_setup;            // tbh keeping this data is dangerous, the Texture pointers may have been deleted and by bad luck point to other valid allocations
+        uint32_t                    m_crc32;
+        std::vector<Transition>     m_transitions;      // stored in the order we populate 'framebufferInfo.pAttachments'
+        uint32_t                    m_numNonDepthOutputs;
+        VkRenderPass                m_vkRenderPass;
+    };
+    static std::vector<SetupToPass> s_setupToPass;
+    const SetupToPass* FindOrCreateRenderPass(const RenderPassSetup& renderPassSetup, const SwapChain& swapChain) const;
+
+    const RenderPassSetup           m_renderPassSetup;
+    std::string                     m_name;
+    std::vector<VkFramebuffer>      m_vkFramebuffers;
+    VkRenderPass                    m_vkRenderPass;
+    std::vector<VkClearValue>       m_clearValues;
+    uint32_t                        m_numNonDepthOutputs;
+
+    struct TextureTransition : SetupToPass::Transition
+    {
+        TextureTransition(const Transition& src, Texture* texture) : SetupToPass::Transition(src.m_from, src.m_to), m_texture(texture) {}
+
+        Texture* m_texture;
+    };
+    std::vector<TextureTransition>  m_textureTransitions;
+};

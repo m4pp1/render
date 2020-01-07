@@ -8,7 +8,7 @@
 #include "Tweak/TweakSystem/TweakSystem.h"
 #include "Tweak/TweakSystem/TweakVar.h"
 #include "System/FileSystem.h"
-#include "DebugUtil/Log.h"
+#include "System/Log.h"
 #include "../resource.h"
 
 const char* TweakWindow::OpenGroupsFilename = "TweakOpenGroups.txt";

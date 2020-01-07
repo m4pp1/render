@@ -1,34 +1,40 @@
-cbuffer cbPerFrame : register(b0)
-{
-    float4x4    g_matInvProjection      : packoffset(c0);
-    float4x4    g_matWorldView          : packoffset(c4);
-    float4x4    g_projection            : packoffset(c8);
-};
+#ifdef VULKAN_USE_SINGLE_LIGHT_PUSH_CONSTANTS
+// although it's annoying, avoid including CommonVertex.hlsl: 
+// we define our own vk::push_constants and none of the model matrix stuff in there will work anyway
+#include "CommonMatrix.hlsl"
+#include "VulkanSingleLightPushConstants.hlsl"
+#else
+#include "CommonVertex.hlsl"
+#endif
+#include "DeferredLightingShared.hlsl"
 
 struct VSInput
 {
-    float3 vPosition    : POSITION;
+    VK_LOCATION(EVulkanLayout_Position)         float3 vPosition    : POSITION;
 };
 
-struct VSOutput
+matrix GetModelView()
 {
-    float4 vPosition    : SV_POSITION;
+#ifdef VULKAN_USE_SINGLE_LIGHT_PUSH_CONSTANTS
+    return g_modelView;
+#else
+    MatrixData matrixData;
+    FillMatrixData(matrixData); // in practice, we only need matrixData.modelView
+    return matrixData.modelView;
+#endif
+}
 
-    float2 vUV          : TEXCOORD0;
-    float3 vViewRay     : TEXCOORD1;
-};
-
-void main( VSInput Input, out VSOutput Output)
+void main(VSInput Input, out VS_TO_FS Output)
 {
 #ifdef WORLD_SPACE
     // position is in local space, transform to view space
-    Output.vPosition = mul( float4(Input.vPosition, 1), g_matWorldView);
+    Output.vPosition = mul( float4(Input.vPosition, 1), GetModelView());
     float3 positionVS = Output.vPosition.xyz;
 #else
     // position is already in clip space (-1 .. 1)
     Output.vPosition = float4(Input.vPosition, 1);
     // build a view space position
-    float3 positionVS = mul(Output.vPosition, g_matInvProjection).xyz;
+    float3 positionVS = mul(Output.vPosition, g_mInvProj).xyz;
 #endif
 
 #ifdef WORLD_SPACE_INTER_IN_PS // doesn't seem to be necessary
@@ -39,7 +45,7 @@ void main( VSInput Input, out VSOutput Output)
 
 #ifdef WORLD_SPACE
     // finally transform the position to clip space
-    Output.vPosition = mul(Output.vPosition, g_projection);
+    Output.vPosition = mul(Output.vPosition, g_mProj);
 
     // we can use this for the UV too (once we flip Y)
     Output.vUV = Output.vPosition.xy;

@@ -1,0 +1,141 @@
+#include "stdafx.h"
+#include "RenderAPI/Device.h"
+#include "RenderAPI/Vulkan/Vulkan.h"
+#include "RenderAPI/Vulkan/Derived/VulkanVertexLayout.h"
+#include "System/Log.h"
+
+Device::Device(HWND hWnd, const unsigned int width, const unsigned int height, const LightingConfig& lightingConfig)
+// common stuff
+    : m_width(width)
+    , m_height(height)
+    , m_lightingConfig(lightingConfig)
+    , m_activeCamera(NULL)
+    //, m_mainDepthStencilTexture(NULL)
+    //, m_annotation(NULL)
+{
+    assert(!sm_device);
+    sm_device = this;
+
+    InitCommon();
+
+    gVulkan.g_device = this;
+    gVulkan.Init(hWnd);
+
+    // things which can't happen until both gVulkan.Init() and InitCommon() have run
+    gVulkan.PostInit();
+
+    /*
+    m_defaultViewVars.m_isClippingPass = false;
+    m_defaultViewVars.m_deferredLighting = m_mainDeferredLighting;
+    m_defaultViewVars.m_renderTargetTexture = NULL;
+    //	m_defaultViewVars.m_depthStencilTexture = m_mainDepthStencilTexture;
+    m_frameViewVars = &m_defaultViewVars; // startup fudge
+    */
+}
+
+Device::~Device()
+{
+    gVulkan.Wait();
+
+    assert(m_initables.size() == 0);
+
+    gVulkan.EarlyDone();
+
+    DoneCommon();
+
+    gVulkan.Done();
+    gVulkan.g_device = nullptr;
+
+    assert(sm_device);
+    sm_device = NULL;
+}
+
+//
+//
+//
+
+struct MemStatsScope
+{
+    MemStatsScope(const char* text)
+        : m_text(text)
+    {
+        gVulkan.GetMemStats(m_before);
+    }
+    ~MemStatsScope()
+    {
+        gVulkan.GetMemStats(m_after);
+
+        Log("MemStats %s deltas device:%d staging:%d\n",
+            m_text,
+            m_after.m_used[HeapType_Device]  - m_before.m_used[HeapType_Device],
+            m_after.m_used[HeapType_Staging] - m_before.m_used[HeapType_Staging]);
+    }
+
+    const char* m_text;
+    MemStats m_before, m_after;
+};
+
+
+void Device::Attach()
+{
+    MemStatsScope stats("Attach");
+
+    gVulkan.Attach();
+
+    for (DeviceAttachable* attachable : m_attachables)
+        attachable->Attach(this);
+}
+
+void Device::Detach()
+{
+    gVulkan.FlushDeferredDestroy(); // hack, so below result is more accurate
+
+    MemStatsScope stats("Detach");
+
+    for (DeviceAttachable* attachable : m_attachables)
+        attachable->Detach(this);
+
+    gVulkan.Detach();
+
+    gVulkan.FlushDeferredDestroy(); // hack, so we see memory reclaimed immediately
+}
+
+//
+//
+//
+
+VertexLayout* Device::CreateLayout(const VertexLayoutSetup& setup, class ShaderCode* vertexShaderCode)
+{
+    return new VulkanVertexLayout(setup);
+}
+
+//
+//
+//
+
+void Device::PushDebugEvent(const char* text)
+{
+    gVulkan.MarkerBegin(text);
+
+#ifdef DEBUG_USE_DEBUG_MARKER_VECTOR
+    m_debugMarkers.push_back(text);
+#endif
+}
+
+void Device::PopDebugEvent()
+{
+    gVulkan.MarkerEnd();
+
+#ifdef DEBUG_USE_DEBUG_MARKER_VECTOR
+    m_debugMarkers.pop_back();
+#endif
+}
+
+//
+//
+//
+
+size_t Device::GetSwapChainLength() const
+{
+    return gVulkan.m_swapChain.GetNum();
+}

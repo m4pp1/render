@@ -1,0 +1,43 @@
+#pragma once
+#include "stdafx.h"
+#include "Renderer/Pass/SceneRenderer/SceneRendererPass.h"
+#include "Renderer/Pass/SceneRenderer/DeferredLighting/StencilLighting.h"
+#include "Renderer/Pass/SceneRenderer/DeferredLighting/TiledLighting.h"
+#include "RenderAPI/Base/State/PipelineState.h"
+
+class DeferredSceneRendererRenderPass : public SceneRendererPass
+{
+public:
+    DeferredSceneRendererRenderPass(const char* sceneName, DeviceRenderTargetFormat format, int downscale, const char* depthName, const bool hasSkyBox);
+    ~DeferredSceneRendererRenderPass();
+
+protected:
+    void GatherSubPassSetups(const TemplateData& templateData, std::vector<SubPassSetup>& subPassSetups);
+    void Attach(Device* device);
+    void Render(Device* device, const RenderData& renderData);
+    void Detach();
+
+private:
+    void SetupGenericOutputPass(SubPassSetup& passSetup) const;
+
+    std::string m_diffuseName, m_normalName, m_specularName, m_positionName, m_tilesName;
+    std::string m_outputName;
+
+    enum CallbackID
+    {
+        Callback_SkyBox,
+        Callback_GenerateTiliedLighting,
+        Callback_Opaque,
+        Callback_MainResolve,
+        Callback_StencilResolve,
+        Callback_Transparent,
+    };
+
+    PipelineStateVariant m_stencilWritePipelineStateVariant;
+    PipelineStateVariant m_mainPassPipelineStateVariant;
+    PipelineStateVariant m_applyPassPipelineStateVariant;
+
+    //
+    StencilLighting m_stencilLighting;
+    TiledLighting m_tiledLighting;
+};

@@ -3,7 +3,7 @@
 #include "System/Windows/DX8InputJoystick.h"
 #include "System/Windows/DX8InputKeyboard.h"
 #include "System/Windows/DX8InputMouse.h"
-#include "DebugUtil/Log.h"
+#include "System/Log.h"
 #include <windowsx.h> // GET_X_LPARAM() etc
 
 //

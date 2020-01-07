@@ -1,0 +1,112 @@
+#include "stdafx.h"
+#include "Renderer/Pass/Effects/GodRaysPass.h"
+#include "RenderAPI/Device.h"
+#include "RenderAPI/Core/Camera/Camera.h"
+
+extern Pass::Vertex s_quadVertexBuffer[4]; // cheeky extern to SubPass.cpp
+
+GodRaysPass::GodRaysPass() 
+    : Pass("GodRays") 
+    , m_sunGlareScale(0.1f)
+{
+    m_buildOcclusionVertexData.m_data = m_buildOcclusionVertices;
+
+    m_glowCB.m_exposure = 0.2f;
+    m_glowCB.m_colour = DirectX::XMFLOAT3(1.0f, 0.8f, 0);
+    m_glowUB.Init("cbEffect", &m_glowCB, sizeof(m_glowCB));
+
+    RegisterRangedFloat ("PostProc.GodRays.SunGlareScale",  m_sunGlareScale, 0, 1);
+    RegisterRangedFloat ("PostProc.GodRays.Exposure",       m_glowCB.m_exposure, 0, 1);
+    RegisterRangedFloat3("PostProc.GodRays.Colour",         m_glowCB.m_colour, TweakClass::AxisType_RGB, 0, 1);
+}
+
+void GodRaysPass::Begin(Device* device)
+{
+    Camera* camera = device->GetCamera();
+    const DirectX::XMMATRIX& viewMatrix = camera->GetViewMatrix();
+    const DirectX::XMMATRIX& projMatrix = camera->GetProjMatrix();
+    DirectX::XMMATRIX viewProjMatrix = viewMatrix * projMatrix;
+
+    UpdateOcclusionVertexBuffer(viewProjMatrix, camera->GetAspect());
+    UpdateGlowConstantBuffer(viewProjMatrix);
+}
+
+void GodRaysPass::UpdateOcclusionVertexBuffer(const DirectX::XMMATRIX& viewProj, const float cameraAspect)
+{
+    DirectX::XMVECTOR sunVec = DirectX::XMLoadFloat3(&m_sunPosition);
+    for (unsigned int i = 0; i < 4; ++i)
+    {
+        DirectX::XMFLOAT3 offset = s_quadVertexBuffer[i].pos;
+        Vertex& out = m_buildOcclusionVertices[i];
+
+        offset.x *= m_sunGlareScale;
+        offset.y *= m_sunGlareScale;
+
+        offset.y *= cameraAspect;
+
+        DirectX::XMVECTOR vecOffset = DirectX::XMLoadFloat3(&offset);
+        DirectX::XMVECTOR vec = DirectX::XMVector3TransformCoord(sunVec, viewProj);
+        vec = DirectX::XMVectorAdd(vec, vecOffset);
+
+        DirectX::XMStoreFloat3(&out.pos, vec);
+
+        out.uv = s_quadVertexBuffer[i].uv;
+    }
+
+    m_buildOcclusionVertexData.m_dirty = true;
+}
+
+void GodRaysPass::UpdateGlowConstantBuffer(const DirectX::XMMATRIX& viewProj)
+{
+    // transform sun position to screen space
+    DirectX::XMVECTOR sunVec = DirectX::XMLoadFloat3(&m_sunPosition);
+    sunVec = DirectX::XMVector3TransformCoord(sunVec, viewProj);
+
+    // screen space -> uv space
+    float x = DirectX::XMVectorGetX(sunVec);
+    float y = DirectX::XMVectorGetY(sunVec);
+
+    x = (x * 0.5f) + 0.5f;
+    y = (y * 0.5f) + 0.5f;
+
+    m_glowCB.m_sunPositionScreen.x = x;
+    m_glowCB.m_sunPositionScreen.y = 1.0f - y;
+    m_glowUB.m_dirty = true;
+}
+
+void GodRaysPass::GatherSubPassSetups(const TemplateData& templateData, std::vector<SubPassSetup>& subPassSetups)
+{
+    const char* occlusionTextureName = "GodRaysOcclusion";
+
+    // clear occlusion buffer, render the glow texture at sun glow size StencilTest_IfClear (ie. mask out scene geometry)
+    {
+        SubPassSetup setup(templateData, "BuildOcclusion");
+        setup.AddFragFileInput("g_colourTexture", "Glow.png");
+        setup.AddColourOutput(occlusionTextureName, BlendMode_None, DeviceRenderTargetFormat_ARGB_U8); // TODO: could be single channel?
+        setup.AddDepthOutput(SubPassSetup::AttachmentNameDepth);
+        setup.SetOutputLoadOp(LoadOp_Clear);
+        setup.SetOutputClearColour(DirectX::XMFLOAT4(0, 0, 0, 0));
+
+        setup.SetVertShader("CopyVertex.hlsl");
+        setup.SetFragShader("CopyPixel.hlsl");
+
+        setup.SetDynamicVertexData(&m_buildOcclusionVertexData);
+        setup.SetDepthTest(false);
+        setup.SetDepthWrite(false);
+        setup.SetStencilTest(Pass::StencilTest_IfClear);
+        subPassSetups.push_back(setup);
+    }
+
+    // use this texture as a mask and apply glow effect
+    {
+        SubPassSetup setup(templateData, "ApplyGlow");
+        setup.AddFragColourPassInput("g_maskTexture", occlusionTextureName);
+        setup.AddColourOutput(SubPassSetup::AttachmentNameSource, BlendMode_Add); // use 'clear before draw' to visualise in renderdoc
+
+        setup.SetVertShader("CopyVertex.hlsl");
+        setup.SetFragShader(ShaderData("GodRaysPixel.hlsl", &m_glowUB));
+
+        setup.SetIsResult();
+        subPassSetups.push_back(setup);
+    }
+}

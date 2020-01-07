@@ -1,0 +1,76 @@
+// DescriptorSetLayout: UBO and shader use.per - binding is : type(ubo / sampler), stage(vert / frag)
+// needed to create DescriptorSet or PipelineLayout
+
+#pragma once
+#include "stdafx.h"
+#include "VulkanCommon.h"
+#include "LogicalDevice.h"
+
+struct DescriptorSetLayout
+{
+    struct Bindings
+    {
+        std::vector<VkDescriptorSetLayoutBinding> m_bindings;
+
+        void AddUniformBuffers(int bindingIndex, int count, VkShaderStageFlagBits stage, bool dynamic)
+        {
+            AddGenericBuffers(bindingIndex, count, stage, dynamic ? VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER_DYNAMIC : VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER);
+        }
+
+        void AddStorageBuffers(int bindingIndex, int count, VkShaderStageFlagBits stage, bool dynamic)
+        {
+            AddGenericBuffers(bindingIndex, count, stage, dynamic ? VK_DESCRIPTOR_TYPE_STORAGE_BUFFER_DYNAMIC : VK_DESCRIPTOR_TYPE_STORAGE_BUFFER);
+        }
+
+        void AddSamplerLayouts(int bindingIndex, int count, VkShaderStageFlagBits stage)
+        {
+            VkDescriptorSetLayoutBinding samplerLayoutBinding = {};
+            samplerLayoutBinding.binding = bindingIndex;
+            samplerLayoutBinding.descriptorCount = count; // a descriptor can be an array
+            samplerLayoutBinding.descriptorType = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER;
+            samplerLayoutBinding.pImmutableSamplers = nullptr;
+            samplerLayoutBinding.stageFlags = stage;
+            m_bindings.push_back(samplerLayoutBinding);
+        }
+
+    private:
+        void AddGenericBuffers(int bindingIndex, int count, VkShaderStageFlagBits stage, VkDescriptorType vkDescriptorType)
+        {
+            VkDescriptorSetLayoutBinding uboLayoutBinding = {};
+            uboLayoutBinding.binding = bindingIndex;
+            uboLayoutBinding.descriptorType = vkDescriptorType;
+            uboLayoutBinding.descriptorCount = count;
+            uboLayoutBinding.stageFlags = stage;
+            uboLayoutBinding.pImmutableSamplers = nullptr; // Optional TODO: revisit when we're texturing
+            m_bindings.push_back(uboLayoutBinding);
+        }
+    };
+
+    void Init(LogicalDevice* logicalDevice, const Bindings& bindings, const char* name)
+    {
+        VkDescriptorSetLayoutCreateInfo layoutInfo = {};
+        layoutInfo.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_LAYOUT_CREATE_INFO;
+        layoutInfo.bindingCount = static_cast<uint32_t>(bindings.m_bindings.size());
+        layoutInfo.pBindings = bindings.m_bindings.data();
+
+        VK_CHECK(vkCreateDescriptorSetLayout(logicalDevice->GetDevice(), &layoutInfo, nullptr, &m_vkDescriptorSetLayout));
+
+        #ifdef VK_DESCRIPTOR_SET_DEBUG_INFO
+        m_bindings = bindings;
+        #endif
+
+        logicalDevice->SetObjectName(VK_DEBUG_REPORT_OBJECT_TYPE_DESCRIPTOR_SET_LAYOUT_EXT, (uint64_t)m_vkDescriptorSetLayout, name);
+    }
+
+    void Done(VkDevice vkLogicalDevice)
+    {
+        vkDestroyDescriptorSetLayout(vkLogicalDevice, m_vkDescriptorSetLayout, nullptr);
+    }
+
+    VkDescriptorSetLayout Get() const { return m_vkDescriptorSetLayout; }
+
+    VkDescriptorSetLayout m_vkDescriptorSetLayout;
+    #ifdef VK_DESCRIPTOR_SET_DEBUG_INFO
+    Bindings m_bindings;
+    #endif
+};

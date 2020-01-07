@@ -1,37 +1,47 @@
+#include "CommonPixel.hlsl"
 #include "Lighting.hlsl"
+#include "DeferredLightingShared.hlsl"
 
-//--------------------------------------------------------------------------------------
-// Globals
-//--------------------------------------------------------------------------------------
-cbuffer cbPerFrame : register(b0)
-{
-    float4x4    g_matInvProjection      : packoffset(c0);
-};
+#ifdef VULKAN_USE_SINGLE_LIGHT_PUSH_CONSTANTS
+#include "VulkanSingleLightPushConstants.hlsl"
+#endif
 
 //--------------------------------------------------------------------------------------
 // Textures and Samplers
 //--------------------------------------------------------------------------------------
-Texture2D    g_diffuseTexture : register(t0);
-SamplerState g_diffuseSampler : register(s0);
+VK_BINDING(MaterialDescriptorSetBinding_FirstFragMaterialSlotTexture + 0, DescriptorSet_Material) Texture2D    g_diffuseTexture : register(t0);
+VK_BINDING(MaterialDescriptorSetBinding_FirstFragMaterialSlotTexture + 0, DescriptorSet_Material) SamplerState g_diffuseSampler : register(s0);
 
-Texture2D    g_specularTexture : register(t1);
-SamplerState g_specularSampler : register(s1);
+VK_BINDING(MaterialDescriptorSetBinding_FirstFragMaterialSlotTexture + 1, DescriptorSet_Material) Texture2D    g_specularTexture : register(t1);
+VK_BINDING(MaterialDescriptorSetBinding_FirstFragMaterialSlotTexture + 1, DescriptorSet_Material) SamplerState g_specularSampler : register(s1);
 
-Texture2D    g_normalTexture : register(t2);
-SamplerState g_normalSampler : register(s2);
+VK_BINDING(MaterialDescriptorSetBinding_FirstFragMaterialSlotTexture + 2, DescriptorSet_Material) Texture2D    g_normalTexture : register(t2);
+VK_BINDING(MaterialDescriptorSetBinding_FirstFragMaterialSlotTexture + 2, DescriptorSet_Material) SamplerState g_normalSampler : register(s2);
 
-Texture2D    g_depthTexture : register(t3);
-SamplerState g_depthSampler : register(s3);
+#ifdef TILED_LIGHTING
+VK_BINDING(MaterialDescriptorSetBinding_FirstFragMaterialSlotTexture + 3, DescriptorSet_Material) Texture3D<uint2>    g_tileTexture       : register(t3);
+
+VK_BINDING(MaterialDescriptorSetBinding_FirstFragMaterialSlotTexture + 4, DescriptorSet_Material) Texture2D    g_depthTexture : register(t4);
+VK_BINDING(MaterialDescriptorSetBinding_FirstFragMaterialSlotTexture + 4, DescriptorSet_Material) SamplerState g_depthSampler : register(s4);
+#else
+VK_BINDING(MaterialDescriptorSetBinding_FirstFragMaterialSlotTexture + 3, DescriptorSet_Material) Texture2D    g_depthTexture : register(t3);
+VK_BINDING(MaterialDescriptorSetBinding_FirstFragMaterialSlotTexture + 3, DescriptorSet_Material) SamplerState g_depthSampler : register(s3);
+#endif
+
+#ifdef TILED_LIGHTING
+VK_BINDING(MaterialDescriptorSetBinding_FirstFragMaterialUniformBuffer + MaterialUniformSlot_Effect, DescriptorSet_Material) cbuffer g_LightIndex : register(b4)
+{
+    //float       m_zScale, m_zBias, m_pad1, m_pad2;
+    float       m_zNear, m_zFar, m_pad1, m_pad2;
+}
+
+VK_BINDING(MaterialDescriptorSetBinding_FirstFragMaterialStorageBuffer + 0, DescriptorSet_Material) StructuredBuffer<int>          m_index : register(t10);
+VK_BINDING(MaterialDescriptorSetBinding_FirstFragMaterialStorageBuffer + 1, DescriptorSet_Material) StructuredBuffer<LightData>    m_light : register(t11);
+#endif
 
 //--------------------------------------------------------------------------------------
 // Input / Output structures
 //--------------------------------------------------------------------------------------
-struct PSInput
-{
-    float4 vPosition    : SV_POSITION;
-    float2 vUV          : TEXCOORD0;
-    float3 vViewRay     : TEXCOORD1;
-};
 
 struct PSOutput
 {
@@ -44,7 +54,7 @@ struct PSOutput
 //--------------------------------------------------------------------------------------
 // Pixel Shader
 //--------------------------------------------------------------------------------------
-PSOutput main(PSInput Input)
+PSOutput main(VS_TO_FS Input)
 {
     // sample from our MRT inputs
     float4 diffuse  = g_diffuseTexture.Sample(  g_diffuseSampler,  Input.vUV);
@@ -67,19 +77,89 @@ PSOutput main(PSInput Input)
 
     float3 vPositionView = Input.vViewRay * linearDepth;
 
+#if 1
+    // setup for normal deferred lighting. this uses the lights supplied through defines
+    // if you just want tiled lighting, without ANY global lights, you could strip this out
+    
+    DeviceMultiLightData lightData;
+    #ifdef VULKAN_USE_SINGLE_LIGHT_PUSH_CONSTANTS
+    lightData.g_vAmbient = float3(0, 0, 0);
+    lightData.g_lights[0] = g_light;
+    #else
+    lightData = g_lighting;
+    #endif
+
     // lighting
     float3 colour = ApplyLighting(
+        lightData,
         vPositionView,
         normal,
         diffuse.rgb,
         specular.rgb,
         specular.a);
 
-#if defined(WORLD_SPACE) && 0 // debug to check backfaces (and background) aren't getting this shader run on them
+    #if defined(WORLD_SPACE) && 0 // debug to check backfaces (and background) aren't getting this shader run on them
     float lum = 0.1f;
     colour = float3(lum, lum, lum);
+    #endif
+#else
+    float3 colour = float3(0, 0, 0);
 #endif
 
+#if defined(TILED_LIGHTING)
+    {
+        // setup from ApplyLighting()
+        PixelData pix;
+        pix.vPositionView = vPositionView;
+        pix.vNormalView = normal;
+        pix.vDiffuseColour = GammaToLinear(diffuse.rgb);
+        pix.vSpecularColour = specular.rgb;
+        pix.fSpecularPower = specular.a;
+
+        float3 tiledColour = pix.vDiffuseColour * g_lighting.g_vAmbient;
+
+        // read light index,count from tile data
+        int tileW;
+        int tileH;
+        int tileD;
+        g_tileTexture.GetDimensions(tileW, tileH, tileD);
+
+        int u = Input.vUV.x * tileW;
+        int v = Input.vUV.y * tileH;
+        #if 0
+        uint zTile = uint(max(log2(linearDepth) * m_zScale + m_zBias, 0.0));
+        #else
+        float z = (linearDepth - m_zNear) / (m_zFar - m_zNear);
+        uint zTile = z * tileD;
+        #endif
+
+        uint2 data = g_tileTexture.Load(int4(u, v, zTile, 0));
+
+        uint lightIndexOffset = data.r;
+        uint lightIndexCount  = data.g;
+
+        // iterate over lights, using index data and accumulating into tiledColour
+        for (uint i = 0; i < lightIndexCount; ++i)
+        {
+            uint array_index = lightIndexOffset + i;
+            uint light = m_index[array_index].x;
+
+            #if 1 // light properly
+            tiledColour += ApplyPosLight(pix, m_light[light]);
+            #else // just make the tile visible
+            tiledColour += float3(0.01f, 0.01f, 0.01f);
+            #endif
+        }
+
+        // gamma convert (as per end of ApplyLighting())
+        tiledColour = LinearToGamma(tiledColour);
+
+        //tiledColour = float3(zTile, 0, 0);
+        //tiledColour = float3(data.x, data.y, 0);
+
+        colour += tiledColour;
+    }
+#endif
 
     // final 
     PSOutput ret;

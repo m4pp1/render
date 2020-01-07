@@ -1,0 +1,195 @@
+// Deferred rendering is preferable to Forward rendering when we a have a significant number of lights.
+// the rationale is much of the lighting from forward rendering pixel shader cost is redundant as objects occlude one another,
+// so instead we render all the geometry to Multiple Render Targets (aka a GBuffer): diffuse, specular and normal.
+// then run fragment shaders over those buffers to light each pixel in the final image (ie. each final pixel on the screen is only ever lit once).
+// note: transparency must be handled separately and uses classic forward rendering.
+
+#include "stdafx.h"
+#include "Renderer/Pass/SceneRenderer/DeferredSceneRendererPass.h"
+#include "Renderer/Pass/SceneRenderer/DeferredLighting/CommonLighting.h"
+#include "RenderAPI/Device.h"
+#include "Renderer/View/ViewLighting.h"
+#include "Renderer/Scene/SceneFlags.h"
+
+// if false, we fallback to legacy stencil lighting
+const bool UseTiledLighting = true;
+
+// we don't need this on, but it's clearer in rdoc if it is
+const bool DebugClearGBuffer = true;
+
+// debug: write positions to their own buffer (purely for testing)
+const bool DebugWritePosBuffer = false;
+
+// use floating point (rather than r8 normals)
+// beware: specular highlights pixelate without this
+const bool UseFloatNormals = true;
+
+DeferredSceneRendererRenderPass::DeferredSceneRendererRenderPass(const char* sceneName, DeviceRenderTargetFormat format, int downscale, const char* depthName, const bool hasSkyBox)
+    : SceneRendererPass(sceneName, format, downscale, depthName, hasSkyBox, SceneFlags_IsDeferredPass)
+    , m_tiledLighting(sceneName)
+    , m_stencilLighting()
+{
+    char bufferName[256];
+
+    sprintf_s(bufferName, "%s-diffuse", sceneName);
+    m_diffuseName = bufferName;
+
+    sprintf_s(bufferName, "%s-specular", sceneName);
+    m_specularName = bufferName;
+
+    sprintf_s(bufferName, "%s-normal", sceneName);
+    m_normalName = bufferName;
+
+    if (DebugWritePosBuffer)
+    {
+        sprintf_s(bufferName, "%s-pos", sceneName);
+        m_positionName = bufferName;
+    }
+
+    sprintf_s(bufferName, "%s-lit", sceneName);
+    m_outputName = bufferName;
+
+    ShaderDefineVector genericDefines;
+    AddShaderDefineToVector(genericDefines, "DEFERRED_LIGHTING", "1");
+    if (DebugWritePosBuffer)
+        AddShaderDefineToVector(genericDefines, "DEFERRED_LIGHTING_DEBUG_POS_BUFFER", "1");
+    if (UseFloatNormals)
+        AddShaderDefineToVector(genericDefines, "DEFERRED_LIGHTING_FLOAT_NORMALS", "1");
+
+    m_stencilWritePipelineStateVariant.m_setStencilWrite = true;
+    m_mainPassPipelineStateVariant.m_additionalDefines[ShaderType_Frag] = genericDefines;
+    m_applyPassPipelineStateVariant.m_additionalDefines[ShaderType_Frag] = genericDefines;
+}
+
+DeferredSceneRendererRenderPass::~DeferredSceneRendererRenderPass()
+{
+}
+
+void DeferredSceneRendererRenderPass::SetupGenericOutputPass(SubPassSetup& passSetup) const
+{
+    passSetup.AddColourOutput(m_diffuseName.c_str());
+    passSetup.AddColourOutput(m_specularName.c_str());
+    passSetup.AddColourOutput(m_normalName.c_str(), BlendMode_None, UseFloatNormals ? DeviceRenderTargetFormat_DefaultColourTarget : DeviceRenderTargetFormat_ARGB_U8_Linear);
+    if (DebugWritePosBuffer)
+        passSetup.AddColourOutput(m_positionName.c_str());
+    passSetup.AddDepthOutput(m_depthName);
+    passSetup.ReduceSize(m_downscale);
+}
+
+void DeferredSceneRendererRenderPass::GatherSubPassSetups(const TemplateData& templateData, std::vector<SubPassSetup>& subPassSetups)
+{
+    char passName[256];
+
+    DeferredPassSetupData data(m_applyPassPipelineStateVariant);
+    data.m_diffuseName = m_diffuseName.c_str();
+    data.m_specularName = m_specularName.c_str();
+    data.m_normalName = m_normalName.c_str();
+    data.m_depthName = m_depthName;
+    data.m_outputName = m_outputName.c_str();
+    data.m_debugWritePosBuffer = DebugWritePosBuffer;
+
+    // skybox (or clear) pass
+    // note: writes directly to output (resolve) buffer because we don't want lighting
+    {
+        sprintf_s(passName, "%s-skybox", GetName());
+
+        SubPassSetup setup(templateData, passName);
+        setup.AddColourOutput(m_outputName.c_str());
+        setup.AddDepthOutput(m_depthName);
+        setup.SetRenderCallback(Callback_SkyBox);
+        if (!m_hasSkyBox)
+            setup.SetOutputLoadOp(Pass::LoadOp_Clear);
+        setup.SetStencilClear(true);
+        subPassSetups.push_back(setup);
+    }
+
+    // optional 'light binning'
+    if (UseTiledLighting)
+        m_tiledLighting.AddEarlyPassSetup(GetName(), templateData, subPassSetups, Callback_GenerateTiliedLighting);
+
+    // render opaque objects to gbuffer
+    {
+        sprintf_s(passName, "%s-opaque", GetName());
+
+        SubPassSetup setup(templateData, passName);
+        SetupGenericOutputPass(setup);
+        setup.SetRenderCallback(Callback_Opaque);
+        setup.SetOutputLoadOp(DebugClearGBuffer ? Pass::LoadOp_Clear : Pass::LoadOp_DontCare);
+        subPassSetups.push_back(setup);
+    }
+
+    // main lighting passes
+    if (UseTiledLighting)
+        m_tiledLighting.AddMainPassSetups(GetName(), data, templateData, subPassSetups);
+    else
+        m_stencilLighting.AddMainPassSetups(GetName(), data, templateData, subPassSetups, Callback_StencilResolve);
+
+    // transparent pass
+    {
+        sprintf_s(passName, "%s-transparent", GetName());
+
+        SubPassSetup setup(templateData, passName);
+        setup.AddColourOutput(m_outputName.c_str(), BlendMode_Add); // note: despite setting add here, we'll still need add on any shaders we use in this pass
+        setup.AddDepthOutput(m_depthName);
+        setup.SetRenderCallback(Callback_Transparent);
+        setup.SetOutputLoadOp(Pass::LoadOp_Load);
+        setup.SetIsResult();
+        subPassSetups.push_back(setup);
+    }
+}
+
+void DeferredSceneRendererRenderPass::Attach(Device* device)
+{
+    if (UseTiledLighting)
+        ;
+    else
+        m_stencilLighting.Attach(device);
+}
+
+void DeferredSceneRendererRenderPass::Detach()
+{
+    if (UseTiledLighting)
+        ;
+    else
+        m_stencilLighting.Detach();
+}
+
+void DeferredSceneRendererRenderPass::Render(Device* device, const RenderData& renderData)
+{
+    size_t numLights;
+    const Light* lights = m_viewLighting->GetDeferredLights(numLights);
+
+    switch (renderData.m_callbackID)
+    {
+    case Callback_SkyBox:
+        RenderScene(device, SceneRenderPass_SkyBox);
+        break;
+
+    case Callback_GenerateTiliedLighting:
+        assertm(UseTiledLighting, "PreOpaque pass only applicable to tiled lighting");
+        m_tiledLighting.Render(device, renderData, lights, numLights);
+        break;
+
+    case Callback_Opaque:
+        device->PushPipelineStateVariant(m_mainPassPipelineStateVariant);
+        device->PushPipelineStateVariant(m_stencilWritePipelineStateVariant);
+        RenderScene(device, SceneRenderPass_Opaque);
+        device->PopPipelineStateVariant();
+        device->PopPipelineStateVariant();
+        break;
+
+    case Callback_MainResolve:
+        assertm(false, "no callback used. enum is just present to indicate flow");
+        break;
+
+    case Callback_StencilResolve:
+        assertm(!UseTiledLighting, "PostResolve pass only applicable to stencil lighting");
+        m_stencilLighting.Render(device, renderData, lights, numLights);
+        break;
+
+    case Callback_Transparent:
+        m_viewLighting->SetGlobalLightsOnDevice(device); // restore the lights corrupted during Callback_Lighting (TODO: can we move this to end of opaque pass?)
+        RenderScene(device, SceneRenderPass_Transparent);
+        break;
+    }
+}

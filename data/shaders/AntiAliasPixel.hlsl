@@ -1,27 +1,24 @@
 // pretty literal copy from http://gamedevs.org/uploads/deferred-shading-tutorial.pdf
-// looks for normal discontinuities (so, edges), the larger the discontinuity the larger the area we'll sample for hte blur
+// looks for normal discontinuities (so, edges), the larger the discontinuity the larger the area we'll sample for the blur
 
-#include "Lighting.hlsl"
+#include "VulkanBindings.hlsl"
+#include "VulkanSemantics.hlsl"
+#include "CommonPixel.hlsl"
+#include "DeferredLightingShared.hlsl"
 
-Texture2D    g_normalTexture : register(t0);
-SamplerState g_normalSampler : register(s0);
+VK_BINDING(MaterialDescriptorSetBinding_FirstFragMaterialSlotTexture + 0, DescriptorSet_Material)  Texture2D    g_colourTexture : register(t0);
+VK_BINDING(MaterialDescriptorSetBinding_FirstFragMaterialSlotTexture + 0, DescriptorSet_Material)  SamplerState g_colourSampler : register(s0);
 
-Texture2D    g_colourTexture : register(t1);
-SamplerState g_colourSampler : register(s1);
+VK_BINDING(MaterialDescriptorSetBinding_FirstFragMaterialSlotTexture + 1, DescriptorSet_Material)  Texture2D    g_normalTexture : register(t1);
+VK_BINDING(MaterialDescriptorSetBinding_FirstFragMaterialSlotTexture + 1, DescriptorSet_Material)  SamplerState g_normalSampler : register(s1);
 
-cbuffer cbEffect : register(b4)
+VK_BINDING(MaterialDescriptorSetBinding_FirstFragMaterialUniformBuffer + MaterialUniformSlot_Effect, DescriptorSet_Material) cbuffer cbEffect : register(b4)
 {
     float2  pixel_size;
     float   extra_blur;
 };
 
-struct PS_INPUT
-{
-    float4  pos : SV_POSITION;
-    float2  uv : TEXCOORD0;
-};
-
-float4 main(PS_INPUT Input) : SV_TARGET
+float4 main(VS_TO_FS Input) : SV_TARGET
 {
     const float2 delta[8] = 
     {
@@ -30,14 +27,15 @@ float4 main(PS_INPUT Input) : SV_TARGET
     };
 
     // sample centre
-    float3 centre = UnpackNormal(g_normalTexture.Sample(g_normalSampler, Input.uv).xyz);
+    float3 centre = UnpackNormal(g_normalTexture.Sample(g_normalSampler, Input.vUV).xyz);
     float factor = 0;
 
     // sample 4 neighbours (these could be non-dependant reads)
-    for (int i = 0; i < 4; i++)
+    int i;
+    for (i = 0; i < 4; i++)
     {
         // tbh UnpackNormal() does't have much effect, but is more correct
-        float3 t = UnpackNormal(g_normalTexture.Sample(g_normalSampler, Input.uv + delta[i] * pixel_size).xyz);
+        float3 t = UnpackNormal(g_normalTexture.Sample(g_normalSampler, Input.vUV + delta[i] * pixel_size).xyz);
         t -= centre;
         factor += dot(t, t);
     }
@@ -51,11 +49,11 @@ float4 main(PS_INPUT Input) : SV_TARGET
     // sample 8 neighbours (dependant reads), offset weighted by 'factor'
     for (i = 0; i < 8; i++)
     {
-        colour += g_colourTexture.Sample(g_colourSampler, Input.uv + delta[i] * pixel_size * factor);
+        colour += g_colourTexture.Sample(g_colourSampler, Input.vUV + delta[i] * pixel_size * factor);
     }
 
     // add on double centre
-    colour += 2.0f * g_colourTexture.Sample(g_colourSampler, Input.uv);
+    colour += 2.0f * g_colourTexture.Sample(g_colourSampler, Input.vUV);
 
     // and down to an average
     colour *= 1.0f / 10.0f;

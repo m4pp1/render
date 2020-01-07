@@ -1,29 +1,22 @@
+#include "VulkanBindings.hlsl"
+#include "LightingStructs.hlsl"
 //--------------------------------------------------------------------------------------
 // Globals
 //--------------------------------------------------------------------------------------
 
 //#define CHEAP_BLINN_PHONG
-//#define GAMMA_CONVERSION_IN_SHADER // USE_SRGB is preferable
+//#define GAMMA_CONVERSION_IN_SHADER // USE_SRGB is preferable << TODO: really we should pass a define from cpp to hlsl
 
-struct LightData
+#ifdef VULKAN_USE_SINGLE_LIGHT_PUSH_CONSTANTS
+// avoid cbLighting, it'll confuse things
+#else
+// binding,set
+// we'll put this in set 0, it should move to set 2 (ie. GlobalDescriptorSetBinding_Lighting, DescriptorSet_Global)
+VK_BINDING(LightingDescriptorSetBinding_LightingUniforms, DescriptorSet_Lighting) cbuffer cbLighting : register(b3)
 {
-    float3      m_vLightPosDir;
-    float       m_fLightInvRadiusSquare;
-
-    float3      m_vLightColour;
-    float       m_fPadding2;
-};
-
-cbuffer cbLighting : register(b3)
-{
-    float2      g_vDepthPlanes;
-    float2      g_specPowerRange;
-
-    float3      g_vAmbient;
-    float       g_fPadding1;
-
-    LightData   g_lights[4];
-};
+    DeviceMultiLightData    g_lighting;
+}
+#endif
 
 struct PixelData
 {
@@ -33,43 +26,6 @@ struct PixelData
     float3 vSpecularColour;
     float  fSpecularPower;
 };
-
-float GetLinearDepth(float depthBufferValue)
-{
-    return g_vDepthPlanes.y / (depthBufferValue - g_vDepthPlanes.x); // reading from dx depth buffer
-}
-
-float PackSpecPower(float fSpecPower)
-{
-#ifdef DEFERRED_LIGHTING
-    fSpecPower = (fSpecPower - g_specPowerRange.x) / g_specPowerRange.y;
-#endif
-    return fSpecPower;
-}
-
-float UnpackSpecPower(float fPackedSpecPower)
-{
-#ifdef DEFERRED_LIGHTING
-    fPackedSpecPower = (fPackedSpecPower * g_specPowerRange.y) + g_specPowerRange;
-#endif
-    return fPackedSpecPower;
-}
-
-float4 PackNormal(float3 vNormal)
-{
-#if defined(DEFERRED_LIGHTING) && !defined(DEFERRED_LIGHTING_FLOAT_NORMALS)
-    vNormal = (vNormal * 0.5f) + 0.5f;
-#endif
-    return float4(vNormal, 1.0f);
-}
-
-float3 UnpackNormal(float3 vNormal)
-{
-#if defined(DEFERRED_LIGHTING) && !defined(DEFERRED_LIGHTING_FLOAT_NORMALS)
-    vNormal = (vNormal * 2.0f) - 1.0f;
-#endif
-    return vNormal.xyz;
-}
 
 float3 ApplyLightHelper(
     PixelData pix,
@@ -155,7 +111,12 @@ float3 LinearToGamma(float3 colour)
 #endif
 }
 
+// - this is a bit weird: allow lightData to come from somewhere other than cbLighting
+//   but everything else will still come from cbLighting
+// - it would be a bit clearer if the cbuffer was split into 'per frame' and 'lighting data' 
+//   and the 'per frame' helper functions probably moved to another file
 float3 ApplyLighting(
+    DeviceMultiLightData lightData,
     float3 vPositionView,
     float3 vNormalView,
     float3 vDiffuseColour,
@@ -174,19 +135,19 @@ float3 ApplyLighting(
     float3 colour = float3(0, 0, 0);
     
     #if defined(AMBIENT_LIGHTING)
-    colour += pix.vDiffuseColour * g_vAmbient;
+    colour += pix.vDiffuseColour * lightData.g_vAmbient;
     #endif
 
     #if   defined(APPLY_LIGHT_DIR_0)
-    colour += ApplyDirLight(pix, g_lights[0]);
+    colour += ApplyDirLight(pix, lightData.g_lights[0]);
     #elif defined(APPLY_LIGHT_POS_0)
-    colour += ApplyPosLight(pix, g_lights[0]);
+    colour += ApplyPosLight(pix, lightData.g_lights[0]);
     #endif
 
     #if   defined(APPLY_LIGHT_DIR_1)
-    colour += ApplyDirLight(pix, g_lights[1]);
+    colour += ApplyDirLight(pix, lightData.g_lights[1]);
     #elif defined(APPLY_LIGHT_POS_1)
-    colour += ApplyPosLight(pix, g_lights[1]);
+    colour += ApplyPosLight(pix, lightData.g_lights[1]);
     #endif
 
     return LinearToGamma(colour);

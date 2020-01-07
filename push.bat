@@ -1,1 +1,2 @@
-git push pi master
+rem server details in .git/config
+git push odroid

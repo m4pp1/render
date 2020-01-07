@@ -1,0 +1,133 @@
+#include "stdafx.h"
+#pragma once
+
+#include "Renderer/Pass/Pass.h"
+#include "Tweak/TweakClass.h"
+
+class Device;
+class Camera;
+class Texture;
+class TextureSampler;
+class VertexBuffer;
+class IndexBuffer;
+class RasteriserState;
+struct ShaderCodeSetup;
+class PipelineState;
+class Material;
+
+class WaterPass : public Pass
+{
+public:
+    WaterPass(Device* device);
+    ~WaterPass();
+
+	void LandscapeUpdate(Device* device, const float dt, const DirectX::XMMATRIX& landscapeMatrix);
+    float GetSeaLevel() const;
+
+protected:
+    // Pass interface
+    void GatherSubPassSetups(const TemplateData& templateData, std::vector<SubPassSetup>& subPassSetups);
+    void Attach(Device* device) { UpdateScreenSize(device); }
+    void Render(Device* device, const RenderData& renderData);
+
+    enum PassID
+    {
+        PassID_Refraction,
+        PassID_Reflection,
+    };
+
+    UniformData m_VertUB;
+    UniformData m_refractionFragUB;
+    UniformData m_reflectionFragUB;
+
+private:
+    void UpdateScreenSize(Device* device);
+    void RenderRefraction(Device* device) const;
+    void RenderReflection(Device* device) const;
+
+    struct Vertex
+    {
+        DirectX::XMFLOAT3   m_pos;
+        DirectX::XMFLOAT2   m_uv;
+    };
+
+    static const int NumWaterLayer = 2;
+
+    struct WaterLayer
+    {
+        float               m_tile;
+        float               m_ampl;
+        float               m_speedU;
+        float               m_speedV;
+    };
+
+    struct WaterVars
+    {
+        WaterLayer          m_waterLayer[NumWaterLayer];
+        float               m_amplitude;
+        float               m_time;
+        float               m_roughnessBoost;
+        float               m_waterNormalY;
+    };
+
+    struct VertexCB
+    {
+        DirectX::XMMATRIX   m_reflectionMatrix;         // moved from ReflectionVertexCB
+        WaterVars           m_waterVars;
+
+        float               m_seaLevel;
+        float               m_tiling;
+        DirectX::XMFLOAT2   m_pixelSize;
+    };
+
+    struct WaterNormalFragment
+    {
+        WaterVars           m_waterVars;
+        DirectX::XMMATRIX   m_modelMatrix;
+    };
+
+    struct RefractionPixelCB
+    {
+        WaterNormalFragment m_waterNormalFragment;
+
+        DirectX::XMFLOAT3   m_colourMul;
+        float               m_padding;
+
+        DirectX::XMFLOAT3   m_specularRGB;
+        float               m_specularPower;
+
+        float               m_inlandLumBoost;
+        DirectX::XMFLOAT2   m_oneOverScreenSize;
+        float               m_refractScale;
+        float               m_distScaleDiv;
+
+        float               m_waterBlendBias;
+        DirectX::XMFLOAT3   m_padding2;
+    };
+
+    struct ReflectionPixelCB
+    {
+        WaterNormalFragment m_waterNormalFragment;
+
+        float               m_reflectScale;
+        float               m_fresnelBias;
+        float               m_fresnelPower;
+        float               m_padding;
+        DirectX::XMFLOAT2   m_oneOverScreenSize;
+    };
+
+private:
+    static int m_subDiv;
+
+    VertexBuffer*	m_vertexBuffer;
+    IndexBuffer*    m_indexBuffer;
+
+    size_t          m_numVertices;
+    size_t          m_numIndices;
+
+    VertexCB        m_vertexCBCopy;
+    RefractionPixelCB         m_refractionPixelCBCopy;
+    ReflectionPixelCB         m_reflectionPixelCBCopy;
+
+    DirectX::XMMATRIX m_landscapeMatrix;
+};

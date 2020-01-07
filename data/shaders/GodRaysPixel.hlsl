@@ -1,10 +1,11 @@
-Texture2D    g_colourTexture : register(t0);
-SamplerState g_colourSampler : register(s0);
+#include "VulkanBindings.hlsl"
+#include "VulkanSemantics.hlsl"
+#include "CopyShared.hlsl"
 
-Texture2D    g_maskTexture   : register(t1);
-SamplerState g_maskSampler   : register(s1);
+VK_BINDING(MaterialDescriptorSetBinding_FirstFragMaterialSlotTexture + 0, DescriptorSet_Material)  Texture2D    g_maskTexture : register(t0);
+VK_BINDING(MaterialDescriptorSetBinding_FirstFragMaterialSlotTexture + 0, DescriptorSet_Material)  SamplerState g_maskSampler : register(s0);
 
-cbuffer cbEffect : register(b4)
+VK_BINDING(MaterialDescriptorSetBinding_FirstFragMaterialUniformBuffer + MaterialUniformSlot_Effect, DescriptorSet_Material) cbuffer cbEffect : register(b4)
 {
     float2      g_screenLightPos;
     float       g_exposure;
@@ -12,13 +13,7 @@ cbuffer cbEffect : register(b4)
     float3      g_colour;
 };
 
-struct PS_INPUT
-{
-    float4  pos : SV_POSITION;
-    float2  uv  : TEXCOORD0;
-};
-
-float4 main(PS_INPUT Input) : SV_TARGET
+float4 main(VS_TO_FS Input) : SV_TARGET
 {
     // magic numbers!
     int NUM_SAMPLES = 100;
@@ -64,7 +59,5 @@ float4 main(PS_INPUT Input) : SV_TARGET
     float4 output = float4(color * g_exposure, 1);
     output.rgb *= g_colour;
 
-    // for now: add original texture. later will be additive blend
-    output += g_colourTexture.Sample(g_colourSampler, Input.uv);
     return output;
 }

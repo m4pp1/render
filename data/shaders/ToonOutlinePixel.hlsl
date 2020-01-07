@@ -1,26 +1,21 @@
-#include "Lighting.hlsl"
+#include "CommonPixel.hlsl"
+#include "CopyShared.hlsl"
 
-Texture2D    g_colourTexture : register(t0);
-SamplerState g_colourSampler : register(s0);
+VK_BINDING(MaterialDescriptorSetBinding_FirstFragMaterialSlotTexture + 0, DescriptorSet_Material)  Texture2D    g_colourTexture : register(t0);
+VK_BINDING(MaterialDescriptorSetBinding_FirstFragMaterialSlotTexture + 0, DescriptorSet_Material)  SamplerState g_colourSampler : register(s0);
 
-Texture2D    g_normalTexture : register(t1);
-SamplerState g_normalSampler : register(s1);
+VK_BINDING(MaterialDescriptorSetBinding_FirstFragMaterialSlotTexture + 1, DescriptorSet_Material)  Texture2D    g_normalTexture : register(t1);
+VK_BINDING(MaterialDescriptorSetBinding_FirstFragMaterialSlotTexture + 1, DescriptorSet_Material)  SamplerState g_normalSampler : register(s1);
 
-Texture2D    g_depthTexture : register(t2);
-SamplerState g_depthSampler : register(s2);
+VK_BINDING(MaterialDescriptorSetBinding_FirstFragMaterialSlotTexture + 2, DescriptorSet_Material)  Texture2D    g_depthTexture : register(t2);
+VK_BINDING(MaterialDescriptorSetBinding_FirstFragMaterialSlotTexture + 2, DescriptorSet_Material)  SamplerState g_depthSampler : register(s2);
 
-cbuffer cbEffect : register(b4)
+VK_BINDING(MaterialDescriptorSetBinding_FirstFragMaterialUniformBuffer + MaterialUniformSlot_Effect, DescriptorSet_Material) cbuffer cbEffect : register(b4)
 {
     float2  g_pixelSize;
     float   g_normalMult;
     float   g_depthMult;
     float   g_outlineThreshold;
-};
-
-struct PS_INPUT
-{
-    float4  pos : SV_POSITION;
-    float2  uv : TEXCOORD0;
 };
 
 static const float2 delta[8] =
@@ -71,7 +66,7 @@ float neighbourSampleR(Texture2D tex, SamplerState samp, float2 uv)
     return factor;
 }
 
-float4 main(PS_INPUT Input) : SV_TARGET
+float4 main(VS_TO_FS Input) : SV_TARGET
 {
     float4 colour = g_colourTexture.Sample(g_colourSampler, Input.uv);
 

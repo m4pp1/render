@@ -1,0 +1,43 @@
+- Camera:		
+	any non-critical camera control (so, input)
+
+- DebugUtil:
+	debugging features. it's more convenient for these to use GenericMaterial
+	so these can't go in RenderAPI/
+
+- Landscape:	
+	collection of objects relevant to landscape rendering demo.
+	note that this contains SceneObject derived classes outside of that folder.
+
+- Loader:		
+	various loaders, all of which create Meshes contained inside SceneObjects.
+	the *Loader.cpp is always the entry point.
+
+- Material:
+	derives MaterialSetup using a flexible, but standard, setup of material slots
+	and constant buffers. suitable for SimpleVertex/SimplePixel.hlsl
+
+- Mesh:
+	a mesh uses a single Material.
+	skinned animation (of a Mesh) also implemented here.
+
+- Pass:	
+	each class derives from Pass and contain 1 or more subPasses to render.
+
+- Resources:
+	(slightly foggy here) essentially part of Scene? handles instancing?
+
+- Scene:
+	scene management; a hierarchy of SceneObjects.
+	we update them all.
+	they can exist in multiple SceneRenderPasses
+	they are rendered by a SceneRenderer (derived implementations include culling,
+	intention was to add octree culling here)
+
+- SceneObject:
+	baseclass for an object in a scene and derived classes
+
+- View:
+	a View is used to render a Scene with from Camera with ViewLighting.
+	this is a support class used by SceneRendererPass
+	(tbh: largely exists for ReflectionView now)

@@ -7,37 +7,59 @@
 #include "System/FileSystem.h"
 #include "System/Input.h"
 #include "System/Timer.h"
-#include "Device.h"
-#include "Scene/Scene.h"
-#include "Scene/Renderer/ImmediateSceneRenderer.h"
-#include "Scene/Renderer/FrustumCulledSceneRenderer.h"
-#include "Camera/Camera.h"
-#include "Camera/CameraInput.h"
+#include "System/RenderDoc.h"
+#include "RenderAPI/Device.h"
+#include "Renderer/Scene/Scene.h"
+#include "Renderer/Scene/Renderer/ImmediateSceneRenderer.h"
+#include "Renderer/Scene/Renderer/FrustumCulledSceneRenderer.h"
+#include "RenderAPI/Core/Camera/Camera.h"
+#include "Renderer/Camera/CameraInput.h"
 #include "Tweak/Tweak.h"
 #include "Tweak/TweakSystem/TweakSystem.h"
 #include "Tweak/TweakWindow/TweakWindow.h"
-#include "DebugUtil/Locators.h"
-#include "DebugUtil/Log.h"
-#include "DebugUtil/Sphere.h"
-#include "DebugUtil/Text.h"
-#include "Light/Light.h"
-#include "Resources/Resources.h"
-#include "Landscape/LandscapeSceneObject.h"
-#include "Texture/Texture.h"
-#include "Feature/DeferredLighting.h"
-#include "View/View.h"
-#include "View/ViewLighting.h"
-#include "View/ReflectionView.h"
+#include "Renderer/DebugUtil/DebugLocator.h"
+#include "Renderer/DebugUtil/DebugSphere.h"
+#include "Renderer/DebugUtil/DebugText.h"
+#include "RenderAPI/Core/Light/Light.h"
+#include "Renderer/Scene/Resources/Resources.h"
+#include "Renderer/Landscape/LandscapeSceneObject.h"
+#include "Renderer/Landscape/Water.h"
+#include "RenderAPI/Base/Texture/Texture.h"
+#include "Renderer/View/View.h"
+#include "Renderer/View/ViewLighting.h"
+#include "Renderer/View/ReflectionView.h"
+#include "Renderer/Pass/Chain/PassChain.h"
+#include "System/Log.h"
+
+// postproc include
+#include "Renderer/Pass/SceneRenderer/ForwardSceneRendererPass.h"
+#include "Renderer/Pass/SceneRenderer/DeferredSceneRendererPass.h"
+#include "Renderer/Pass/Effects/DebugPass.h"
+#include "Renderer/Pass/Effects/CopyPass.h"
+#include "Renderer/Pass/Effects/BloomPass.h"
+#include "Renderer/Pass/Effects/ToneMapPass.h"
+#include "Renderer/Pass/Effects/GodRaysPass.h"
+#include "Renderer/Pass/Effects/SSAOPass.h"
+#include "Renderer/Pass/Effects/ToonShaderPass.h"
+#include "Renderer/Pass/Effects/AntiAliasPass.h"
+#include "Renderer/Pass/Effects/ChromaticShiftPass.h"
 
 #include <math.h>
 
+#if 1
 const int DisplayW = 1024;
 const int DisplayH = 768;
+#else // test at 4k
+const int DisplayW = 1920 * 2;
+const int DisplayH = 1080 * 2;
+#endif
 float ambient = 0.2f;
 
+#define USE_DEFERRED_RENDERER
+#define ENABLE_SCENE_OBJECT_CULLING
 //#define GLOBAL_POS_LIGHT
 //#define SKINANDBONES_REF_TEST
-#define TERRAIN_TEST
+//#define TERRAIN_TEST
 //#define TERRAIN_TEST_GOD_RAYS
 #define TERRAIN_TEST_WATER_EDGE
 
@@ -72,12 +94,17 @@ const char* g_models[] =
     "models\\witcher3\\triss1_w2mesh\\eye__iris__bottle_green.w2mi",
 };
 const char* g_forceModel = 
-    "models\\cube\\normal\\cube.fbx"
+    //"models\\bob.md5mesh"
+    //"models\\hierarchy.lwo"
+    //"models\\alex\\Alex.FBX"
+    //"models\\cube\\normal\\cube.fbx"
     //"models\\ladybug\\a\\ladybug.fbx"
     //"models\\Lara_Croft\\Lara_Croft.obj"
     //"models\\monkey\\monkey.obj"
     //"models\\duck.dae"
-    //"models\\acc\\PC_Orelov.psk"
+    //"models\\acc\\PC_ShaoJun.psk"
+    "models\\acc\\PC_Orelov.psk"
+    //"models\\karen\\Karen_Suit.dae"
     //"models\\witcher3\\triss1_w2mesh\\body_01_wa__triss.w2mesh"
     //"models\\witcher3\\triss1_w2mesh\\he_01_wa__triss.w2mesh"
     ;
@@ -108,8 +135,8 @@ public:
         //DirectX::XMStoreFloat3(&light.m_vector, camera.GetEyePos()); m_global.m_radius = 150.0f;
         m_global.m_isPoint = true;
         #else
-        //m_global.m_vector = DirectX::XMFLOAT3(-1, 1.0f, 0);
-        m_global.m_vector = DirectX::XMFLOAT3(0.5f, 1.0f, -0.5f);
+        m_global.m_vector = DirectX::XMFLOAT3(0, 0.0f, -1);
+        //m_global.m_vector = DirectX::XMFLOAT3(0.5f, 1.0f, -0.5f);
         m_global.m_isPoint = false;
         #endif
 
@@ -134,7 +161,7 @@ public:
         RegisterBool("GlobalLight.WorldSpace", m_global.m_worldSpaceDirectional);
     }
 
-    void Set(Device& device, ViewLighting& viewLighting)
+    void SetOnViewLighting(ViewLighting& viewLighting)
     {
         DirectX::XMFLOAT3 ambientLight = DirectX::XMFLOAT3(ambient, ambient, ambient);
 
@@ -152,13 +179,13 @@ private:
     Light m_global;
 };
 
-void SetDeferredLights(ViewLighting& viewLighting, Camera& camera, DirectX::XMVECTOR sceneCentre, float sceneRadius, const float dt)
+void SetDeferredLightsOnViewLighting(ViewLighting& viewLighting, Camera& camera, DirectX::XMVECTOR sceneCentre, float sceneRadius, const float dt)
 {
     static float time = 0;
 
 #if 1
     const size_t numDeferredLights = /*2;*/64;
-    const float ringRadius = sceneRadius * 0.16f;//20.0f;
+    const float ringRadius = sceneRadius * 0.25f;//0.16f;//20.0f;
     const float ringYFreqMul = 4.0f;
     const float ringYMagMul = ringRadius * 0.5f;//10.0f;
 
@@ -176,16 +203,17 @@ void SetDeferredLights(ViewLighting& viewLighting, Camera& camera, DirectX::XMVE
         vec = DirectX::XMVectorAdd(vec, sceneCentre);
         vec = DirectX::XMVectorAdd(vec, DirectX::XMLoadFloat3(&DirectX::XMFLOAT3(0, sinf(f * ringYFreqMul) * ringYMagMul, 0)));
 
-        Locators::Queue(DirectX::XMMatrixTranslationFromVector(vec));
+        DebugLocator::Queue(DirectX::XMMatrixTranslationFromVector(vec));
 
+        float l = 1.0f;
         DirectX::XMStoreFloat3(&light->m_vector, vec);
-        light->m_debugRenderflags = Light::DebugRenderFlags_Locator;
+        light->m_debugRenderflags = Light::DebugRenderFlags_Locator | Light::DebugRenderFlags_Radius;
         light->m_isPoint = /*(i % 2) == 0;*/true;
         light->m_radius = ringYMagMul;// 10.0f;
-        light->m_colour = DirectX::XMFLOAT3(1, 1, 1);
+        light->m_colour = DirectX::XMFLOAT3(l, l, l);
         light->SetName("orbit");
 
-        //Sphere::Queue(light->m_vector, light->m_radius, true);
+        //Sphere::Queue(light->m_vector, light->m_radius, true); << outside View, won't work
     }
 #else
     const size_t numDeferredLights = 1;
@@ -208,7 +236,7 @@ class DummyTweakClass : public TweakClass
 public:
     DummyTweakClass()
         : m_needsReload(false)
-        , m_debugDeferredLights(false)
+        , m_debugDeferredLights(true)
     {
         //RegisterFloat("float", m_float, ECallback_Float);
         RegisterCallback("Reload", ECallback_Reload);
@@ -267,7 +295,7 @@ public:
         for (int i = 0; i < ARRAY_SIZE(pos); ++i)
         {
             ResourceParams params;
-            params.SetFlags(ResourceParams::LoadFlags_ForceTransparent);
+            params.SetFlags(ResourceParams::LoadFlags_ForceTransparent | ResourceParams::LoadFlags_ForceBackfaceCulling);
             params.AddPixelShaderDefine(ShaderDefine("OBJECT_FADE", ""));
 
             SceneObject* object = scene.Import("models\\cube\\normal\\cube.fbx", params);
@@ -297,6 +325,13 @@ int APIENTRY wWinMain(_In_ HINSTANCE hInstance,
     // Initialize global strings
     LoadStringW(hInstance, IDS_APP_TITLE, szTitle, MAX_LOADSTRING);
     LoadStringW(hInstance, IDC_RENDER, szWindowClass, MAX_LOADSTRING);
+
+#ifdef VULKAN
+    wcscat_s(szTitle, L" - Vulkan");
+#else
+    wcscat_s(szTitle, L" - DX11");
+#endif
+
     MyRegisterClass(hInstance);
 
     // Perform application initialization:
@@ -311,6 +346,7 @@ int APIENTRY wWinMain(_In_ HINSTANCE hInstance,
 
     Input::Init(hWnd);
     FileSystem::Init();
+    RenderDoc::Init();
 
     LightingConfig lightingConfig;
     #ifdef GLOBAL_POS_LIGHT
@@ -333,10 +369,56 @@ int APIENTRY wWinMain(_In_ HINSTANCE hInstance,
 redo:
     Device device(hWnd, DisplayW, DisplayH, lightingConfig); // additional scope block to ensure device is destructed last
     {
+        PassChain mainScenePassChain(ResourceName("main"));
+        device.RegisterAttachable(&mainScenePassChain);
+        bool hasSkyBox = false;
+
+#ifdef TERRAIN_TEST
+        hasSkyBox = true;
+
+        const int reflectionDownsample = 1;//2;
+        SceneRendererPass* reflectionSceneRenderPass = new ForwardSceneRendererRenderPass("reflectionScene", DeviceRenderTargetFormat_ARGB_U8, reflectionDownsample, "reflectionDepth", hasSkyBox);
+        mainScenePassChain.Setup_AddPass(reflectionSceneRenderPass);
+#endif
+#ifdef USE_DEFERRED_RENDERER
+        SceneRendererPass* mainSceneRenderPass = new DeferredSceneRendererRenderPass("mainScene", DeviceRenderTargetFormat_ARGB_Float, 1, Pass::SubPassSetup::AttachmentNameDepth, hasSkyBox);
+#else
+        SceneRendererPass* mainSceneRenderPass = new ForwardSceneRendererRenderPass("mainScene", DeviceRenderTargetFormat_ARGB_Float, 1, Pass::SubPassSetup::AttachmentNameDepth, hasSkyBox);
+#endif
+        mainScenePassChain.Setup_AddPass(mainSceneRenderPass);
+
+#ifdef TERRAIN_TEST
+        WaterPass* waterPass = new WaterPass(&device);
+        mainScenePassChain.Setup_AddPass(waterPass);
+#endif
+
+        DebugPass* debugPostProcess = new DebugPass;
+        device.RegisterInitable(debugPostProcess);
+
+        mainScenePassChain.Setup_AddPass(new ToneMapPass);
+#ifdef USE_DEFERRED_RENDERER                                            // deferred renderer requirements:
+        mainScenePassChain.Setup_AddPass(new ToonShaderPass(&device));  // needs diffuse and lighting output textures
+        mainScenePassChain.Setup_AddPass(new SSAOPass(&device));        // needs normals
+#endif
+        mainScenePassChain.Setup_AddPass(new BloomPass);
+#ifdef TERRAIN_TEST
+        GodRaysPass* godRaysPass = new GodRaysPass;
+        mainScenePassChain.Setup_AddPass(godRaysPass);
+#endif
+        mainScenePassChain.Setup_AddPass(new ChromaticShiftPass);
+        mainScenePassChain.Setup_AddPass(new AntiAliasPass);
+        mainScenePassChain.Setup_AddPass(debugPostProcess);
+        mainScenePassChain.Setup_AddPass(new CopyPass); // TODO: can we remove this?
+
+        device.Attach();
+
         DefaultGlobalLights defaultGlobalLights;
         DummyTweakClass dummy;
-        //Scene scene(new ImmediateSceneRenderer());
+#ifdef ENABLE_SCENE_OBJECT_CULLING
         Scene scene(new FrustumCulledSceneRenderer());
+#else
+        Scene scene(new ImmediateSceneRenderer());
+#endif
 
         bool sceneHasLights = false; // TODO: improve on this
 
@@ -349,16 +431,13 @@ redo:
 #if defined(SKINANDBONES_REF_TEST)
         SceneObject* obj = scene.Import("models\\box.ms3d"); g_cameraZoom = 20.0f;
 #elif defined(TERRAIN_TEST)
-        LandscapeSceneObject* landscapeSceneObject = new LandscapeSceneObject(&device, "0011-emergent-landscapes-blur.jpg", "seamask-blur.tga");
+        LandscapeSceneObject* landscapeSceneObject = new LandscapeSceneObject(&device, "0011-emergent-landscapes-blur-reduced.jpg", "seamask-blur-reduced.tga", waterPass, godRaysPass);
         ReflectionView reflectionView(&device, lightingConfig);
 
         scene.AddObject(landscapeSceneObject);
 
         PlaceholderCullableObjects cullables(scene);
-
-        device.HACK_EnableGodRays(true);
 #else
-        device.HACK_SetToneMapLumContrib(0);
         ambient = 0.2f;
 
         const char* name = g_forceModel ? g_forceModel : g_models[0];
@@ -377,10 +456,10 @@ redo:
             CameraInput::SetRot(DirectX::XMFLOAT3(-76.7601624f, 0, 6.80737782f)); CameraInput::SetZoom(35.0f);
             sceneHasLights = true;
         }
-        else if (strstr(name, "Karen_Suit.dae"))
-        {
-            CameraInput::SetZoom(1.0f);
-        }
+        //else if (strstr(name, "Karen_Suit.dae"))
+        //{
+        //    CameraInput::SetZoom(0.1f);
+        //}
         else if (strstr(name, "PC_ShaoJun") || strstr(name, "PC_Orelov"))
         {
             CameraInput::SetRot(DirectX::XMFLOAT3((float)-M_PI, 0, 0));
@@ -402,6 +481,9 @@ redo:
             ambient = 0.3f;
         }
 
+#if defined(VULKAN) && 0
+		// VULKAN_TODO: load something once we're ticking
+#else
         ResourceParams params;
         params.SetFlags(loadFlags);
         scene.Import(name, params);
@@ -431,6 +513,7 @@ redo:
             // necklace
             scene.Import("models\\witcher3\\triss1_w2mesh\\necklace_01_wa__triss.w2mesh", params);
         }
+#endif
 #endif
 
         if (!sceneHasLights)
@@ -487,15 +570,16 @@ redo:
 
         //
         View mainView;
-        #ifdef TERRAIN_TEST
-        mainView.SetViewName("MainView");
-        #endif
+        //#ifdef TERRAIN_TEST
+        //mainView.SetViewName("MainView");
+        //#endif
 
         // create the timer after all the loading has happened
         Timer timer;
 
         // Main message loop:
         bool quit = false;
+        bool queueRedo = false;
         while (!quit)
         {
             Input::PreMessageLoopUpdate();
@@ -512,30 +596,35 @@ redo:
                 }
             }
 
+            if (quit)
+                break; // quit, or we'll recreate swap chain which crashes dx. TODO: ultimately, remove quitRedo and just 'break'
+
             float dt = timer.Update();
-            dt = std::min(dt, 1.0f / 60.0f); // clamp maximum timestep to 30fps. largely for debugging
+            dt = std::max(dt, 1.0f / 60.0f); // clamp maximum timestep to 30fps. largely for debugging
 
             Input::Update(dt);
 
-            #ifdef DEBUG_ALLOW_SHADER_REBUILD
-            static bool lastRebuild = false;
-            bool rebuild = (Input::Pressed('R') && Input::Held(VK_CONTROL));
-            if (rebuild && !lastRebuild)
-            {
-                device.RebuildAllShaders();
-                #if defined(TERRAIN_TEST)
-                landscapeSceneObject->RebuildAllShaders(&device);
-                #endif
-            }
-            lastRebuild = rebuild;
-            #endif
-
             CameraInput::Update(&device, &camera, dt);
 
+            #ifdef TERRAIN_TEST
+            // during scene update, we'll call LandscapeSceneObject::Update()
+            // (confusingly?) this will call WaterPass::LandscapeUpdate()
+            // which uses ReflectionView::Water_GetVars() to read g_ReflectionView->m_camera().
+            // so we need to update ReflectionView's camera before Scene::Update()
+            reflectionView.UpdateCameraFrom(&camera);
+            #endif
+
+            // setup a default set of lights
+            // these will then be overriden by Scene::Update() if any SceneObjectLights are in the Scene
             ViewLighting viewLighting;
-            defaultGlobalLights.Set(device, viewLighting); // setup a default set of lights, which can then be overriden by Scene::Update()
+            defaultGlobalLights.SetOnViewLighting(viewLighting);
+#if 0
             if (dummy.m_debugDeferredLights)
-                SetDeferredLights(viewLighting, camera, sceneCentre, sceneRadius, dt);
+                SetDeferredLightsOnViewLighting(viewLighting, camera, sceneCentre, sceneRadius, dt);
+#elif defined(USE_DEFERRED_RENDERER)
+            DeferredSceneRendererRenderPass* deferred = (static_cast<DeferredSceneRendererRenderPass*>(mainSceneRenderPass));
+            SetDeferredLightsOnViewLighting(viewLighting, camera, sceneCentre, sceneRadius, dt);
+#endif
 
             scene.Update(dt);
 
@@ -553,23 +642,30 @@ redo:
             TweakSystem::Get().Poll();
             #endif
 
+			device.BeginFrame();
+
+            scene.ApplySceneLightsToViewLighting(device.GetLightingConfig(), viewLighting);
+
             #ifdef TERRAIN_TEST
-            reflectionView.Render(&device, &camera, scene, viewLighting);
+            reflectionSceneRenderPass->Configure(&reflectionView, &camera, &scene, &viewLighting);
             #endif
 
-            mainView.Render(&device, &camera, scene, viewLighting);
+            mainSceneRenderPass->Configure(&mainView, &camera, &scene, &viewLighting);
 
-            #if 0
-            DirectX::XMMATRIX matrix = DirectX::XMMatrixTranslationFromVector(sceneCentre);
-            Locators::Queue(matrix);
-            #endif
+            // we need a Pass, but if we wrap the pass inside the View
+            // - you're forced to use Views, which wasn't the design i wanted
+            // - you can't add you own debug rendering
+            mainScenePassChain.UpdateUniformBuffers(&device);
+            mainScenePassChain.Begin(&device);
+            {
+                //mainView.Render(&device, &camera, scene, viewLighting);
 
-            //Sphere::Queue(sceneCentre, 20.0f, true); // test sphere
-
-            CameraInput::DebugRender(&device);
+                // debug rendering moved to DebugPostProcess
+            }
+            mainScenePassChain.PostProcessAndEnd(&device);
 
 			// apply postprocessing, then present
-            device.Present();
+			device.Present(quit);
 
             #ifdef TERRAIN_TEST
             //device.PopDebugEvent();
@@ -580,9 +676,16 @@ redo:
                 dummy.m_needsReload = false;
                 g_forceReload = false;
 
-                goto redo;
+                quit = true;
+                queueRedo = true;
             }
         }
+
+        device.Detach();
+        device.UnregisterInitable(debugPostProcess);
+
+        if (queueRedo)
+            goto redo;
     }
 
     Input::Done();

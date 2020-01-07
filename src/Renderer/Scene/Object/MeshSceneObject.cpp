@@ -1,0 +1,78 @@
+#include "stdafx.h"
+#include "Renderer/Scene/Object/MeshSceneObject.h"
+#include "Renderer/Scene/SceneRenderPass.h"
+#include "Renderer/Mesh/Animation/Instance/MeshAnimator.h"
+#include "Renderer/Mesh/Mesh.h"
+#include "RenderAPI/Base/Material/Material.h"
+
+MeshSceneObject::MeshSceneObject(Mesh* mesh)
+    :   SceneObject()
+    ,   m_mesh(mesh)
+    ,   m_meshAnimator(NULL)
+    #ifdef DEBUG_MESH_UPDATE_ALTERNATE_FRAMES
+    ,   m_framesUntilUpdate(0)
+    #endif
+{
+    if (mesh->GetAnimationSet())
+        m_meshAnimator = new MeshAnimator(mesh->GetAnimationSet());
+
+    m_bounds = m_mesh->GetBounds();
+}
+
+MeshSceneObject::MeshSceneObject(MeshSceneObject* cloneSource)
+    :   SceneObject(cloneSource)
+    ,   m_mesh(cloneSource->m_mesh)
+    ,   m_meshAnimator(cloneSource->m_meshAnimator ? new MeshAnimator(cloneSource->m_meshAnimator->GetAnimationSet()) : NULL)
+{
+    Material* material = m_mesh->GetMaterial();
+    m_sceneRenderPassMask = (1 << material->GetSceneRenderPass());
+}
+
+MeshSceneObject::~MeshSceneObject()
+{
+    if (m_meshAnimator)
+        delete m_meshAnimator;
+
+    if (IsClone() == false)
+        delete m_mesh; // only delete shared resource if we're the master copy
+}
+
+void MeshSceneObject::Update(Scene* scene, float dt)
+{
+    m_mesh->DebugUpdate(dt);
+
+    if (m_meshAnimator)
+    {
+        #ifdef DEBUG_MESH_UPDATE_ALTERNATE_FRAMES
+        if (m_framesUntilUpdate)
+        {
+            m_framesUntilUpdate--;
+        }
+        else
+        {
+            m_meshAnimator->Update(dt);
+            m_framesUntilUpdate = 1;
+        }
+        #else
+        m_meshAnimator->Update(dt);
+        #endif
+    }
+}
+
+void MeshSceneObject::Render(Device* device, const ObjectRenderData& objectRenderData, const SceneRenderPass sceneRenderPass) const
+{
+    StructuredBuffer* boneMatrices = nullptr;
+
+    assert((1 << sceneRenderPass) == m_sceneRenderPassMask);
+
+    if (m_meshAnimator)
+    {
+        #ifdef MESH_RENDER_SKELETON
+        m_meshAnimator->DebugRender(device, GetWorldMatrix());
+        #endif
+
+        boneMatrices = m_meshAnimator->GetBoneMatrices();
+    }
+
+    m_mesh->Render(device, objectRenderData, boneMatrices);
+}

@@ -1,0 +1,132 @@
+// internal class for PassChain
+
+#include "stdafx.h"
+#include "Renderer/Pass/Pass.h"
+#include "RenderAPI/Base/State/BlendStateSetup.h"
+#include "RenderAPI/Base/Shader/ShaderType.h"
+#include "RenderAPI/Base/Texture/TextureLayout.h"
+#include "RenderAPI/DeviceTypes.h"
+
+class Device;
+class SwapChain;
+class VertexBuffer;
+class PipelineState;
+class Material;
+class Texture;
+class RenderPass;
+
+// implicitly first used as an output
+// but it's confusing to name it Target as is later used as an input
+struct Attachment
+{
+    Attachment(const char* name)
+        : m_name(name)
+        , m_type(Pass::OutputType::Default)
+        , m_renderTargetFormat(DeviceRenderTargetFormat_BackBufferCompatible)
+        , m_width(0)
+        , m_height(0)
+        , m_depth(1)
+        , m_stagingTexture(nullptr)
+        , m_outputTexture(nullptr)
+    {
+    }
+
+    // data assigned during setup
+    std::string                 m_name;
+    Pass::OutputType            m_type;
+    DeviceRenderTargetFormat    m_renderTargetFormat;
+
+    const bool                  IsDepth() const { return m_type == Pass::OutputType::Depth; }
+    const bool                  IsPresent() const { return m_type == Pass::OutputType::Present; }
+
+    // attachment data
+    int                         m_width;
+    int                         m_height;
+    int                         m_depth;
+    Texture*                    m_stagingTexture;
+    Texture*                    m_outputTexture; // vulkan Texture may contain multiple Images
+};
+
+struct AttachmentRef
+{
+    static const int Flag_IsFirstReference  = 0x01;
+    static const int Flag_IsResult          = 0x02;
+    static const int Flag_CanBindAsInput    = 0x04;
+
+    AttachmentRef(Attachment* attachment)
+        : m_samplerName(nullptr)
+        , m_attachment(attachment)
+        , m_flags(0)
+        , m_blendMode(BlendMode_None)
+        , m_needLayout(num_TextureLayout)
+        , m_nextLayout(num_TextureLayout)
+    {
+    }
+
+    const char*                 m_samplerName;  // names are hardcoded, so c string should suffice
+    Attachment*                 m_attachment;
+    int                         m_flags;
+    TextureSamplerSetup         m_samplerSetup;
+    BlendMode                   m_blendMode;
+    TextureLayout               m_needLayout;
+    TextureLayout               m_nextLayout;
+};
+
+struct FileInput
+{
+    const char*                 m_samplerName;  // names are hardcoded, so c string should suffice
+    std::vector<std::string>    m_filenames;
+    bool                        m_forceLinear;
+    TextureSamplerSetup         m_samplerSetup;
+};
+
+struct SubPass
+{
+    static const int Flag_IsNewEffect       = 0x01;
+    static const int Flag_IsResult          = 0x02;
+    static const int Flag_IsCallbackPass    = 0x04; // atm: as main pass, but will ultimately mean, needs Render() callback probably has CBs
+    static const int Flag_OneShot           = 0x08;
+    static const int Flag_UseRenderPass     = 0x10;
+    static const int Flag_DepthTest         = 0x20;
+    static const int Flag_DepthWrite        = 0x40;
+    static const int Flag_StencilClear      = 0x80;
+
+    SubPass(const Pass::SubPassSetup& passSetup);
+
+    // data assigned during setup
+    std::string                 m_name;
+
+    std::vector<AttachmentRef>  m_passInputs;
+    std::vector<FileInput>      m_fileInputs[num_ShaderType];
+    std::vector<AttachmentRef>  m_outputs;
+    int                         m_flags;
+    Pass::LoadOp                m_outputLoadOp;
+    Pass::StencilTest           m_stencilTest;
+    DirectX::XMFLOAT4           m_clearColour;
+
+    Pass::Vertex*               m_constVertexData;
+    Pass::VertexData*           m_dynamicVertexData;
+    Pass::ShaderData            m_shaderData[num_ShaderType];
+
+    Pass*                       m_ownerPass;
+    int                         m_callbackID;
+    const PipelineStateVariant* m_pipelineStateVariant;
+
+    // attachment interface
+    void                        Attach(Device* device);
+    void                        Detach();
+
+    void                        UpdateBuffers(Device* device);
+    void                        ClearDirtyFlags();
+
+    void                        Begin(Device* device);
+    void                        Render(Device* device);
+    void                        End(Device* device);
+
+    // attachment data
+    VertexBuffer*               m_vertexBuffer;
+    PipelineState*              m_pipeline;
+    RenderPass*                 m_renderPass;
+    Material*                   m_material;
+    int                         m_renderCount;
+};

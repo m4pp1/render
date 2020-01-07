@@ -244,3 +244,10 @@ ModelManifest.xml
 # generated psk normals files
 *.psk.normals
 TweakOpenGroups.txt
+
+# mappy
+*.spv
+# quite large
+src/contrib/glslang/bin/*
+src/contrib/glslang/include/*
+src/contrib/glslang/lib/*

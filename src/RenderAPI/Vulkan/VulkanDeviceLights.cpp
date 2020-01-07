@@ -1,0 +1,52 @@
+#include "stdafx.h"
+#include "RenderAPI/Device.h"
+#include "RenderAPI/Vulkan/Vulkan.h"
+#include "RenderAPI/Core/Camera/Camera.h"
+#include "RenderAPI/Core/Light/DeviceLight.h"
+
+void Device::SetLightingPixelConstantBuffer(const LightingPixelConstantBuffer& cbData)
+{
+    gVulkan.m_lightingGlobalUniformChain.Update(&gVulkan.m_logicalDevice, cbData);
+}
+
+void Device::SetSingleLightPushConstants(const Light& srcLight, const DirectX::XMMATRIX& sphereMatrix)
+{
+    Vulkan::PushConstants pushConstants;
+    Vulkan::PushConstants::SingleLight& pc = pushConstants.m_singleLight;
+
+    Camera* camera = GetCamera();
+
+    ScissorRect viewportRect;
+    GetViewportRect(viewportRect);
+
+    ScissorRect scissorRect;
+    pc.light.Init(srcLight, camera, viewportRect, scissorRect);
+    pc.matrix = DirectX::XMMatrixTranspose(sphereMatrix * camera->GetViewMatrix());
+
+    gVulkan.CMD_SetPushConstants(pushConstants);
+
+    if (srcLight.m_isPoint)
+        SetScissorRect(scissorRect);
+    else
+        SetScissorRect(viewportRect);
+}
+
+// currently these are only used by lighting, so it's clearer if they are here
+void Device::GetViewportRect(struct ScissorRect& viewportRect) const
+{
+    VkRect2D& curr = gVulkan.m_currPassViewport;
+
+    viewportRect.left = curr.offset.x;
+    viewportRect.top = curr.offset.y;
+    viewportRect.right = curr.extent.width - 1; // need to check, but i think this is how dx works
+    viewportRect.bottom = curr.extent.height - 1;
+}
+
+void Device::SetScissorRect(ScissorRect& scissorRect)
+{
+    gVulkan.m_currCommandBuffer->SetScissor(
+        scissorRect.left,
+        scissorRect.top,
+        scissorRect.GetWidth(),
+        scissorRect.GetHeight());
+}

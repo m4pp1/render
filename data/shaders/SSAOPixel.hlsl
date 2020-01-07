@@ -24,34 +24,31 @@
 // - the above suggests using two passes with different radiuses "one for capturing more global AO and other to bring out small crevices".
 //   currently i just use a single pass. on my current model set, reducing the radius didn't help much
 
-#include "Lighting.hlsl"
+#include "VulkanBindings.hlsl"
+#include "VulkanSemantics.hlsl"
+#include "CommonPixel.hlsl"
+#include "DeferredLightingShared.hlsl"
 
 // for ease of insertion into our pass system, i'll use an input texture to subtract from
-Texture2D    g_colourTexture : register(t0);
-SamplerState g_colourSampler : register(s0);
+VK_BINDING(MaterialDescriptorSetBinding_FirstFragMaterialSlotTexture + 0, DescriptorSet_Material)  Texture2D    g_colourTexture : register(t0);
+VK_BINDING(MaterialDescriptorSetBinding_FirstFragMaterialSlotTexture + 0, DescriptorSet_Material)  SamplerState g_colourSampler : register(s0);
 
 // small tiled texture to provide randomized normals
-Texture2D    g_randomTexture : register(t1);
-SamplerState g_randomSampler : register(s1);
+VK_BINDING(MaterialDescriptorSetBinding_FirstFragMaterialSlotTexture + 1, DescriptorSet_Material)  Texture2D    g_randomTexture : register(t1);
+VK_BINDING(MaterialDescriptorSetBinding_FirstFragMaterialSlotTexture + 1, DescriptorSet_Material)  SamplerState g_randomSampler : register(s1);
 
 // depth texture, which we'll use to reconstruct position
-Texture2D    g_depthTexture : register(t2);
-SamplerState g_depthSampler : register(s2);
+VK_BINDING(MaterialDescriptorSetBinding_FirstFragMaterialSlotTexture + 2, DescriptorSet_Material)  Texture2D    g_depthTexture : register(t2);
+VK_BINDING(MaterialDescriptorSetBinding_FirstFragMaterialSlotTexture + 2, DescriptorSet_Material)  SamplerState g_depthSampler : register(s2);
 
 // normal texture
-Texture2D    g_normalTexture : register(t3);
-SamplerState g_normalSampler : register(s3);
-
-// copied from DeferredLightingPixel.hlsl
-cbuffer cbPerFrame : register(b0)
-{
-    float4x4    g_matInvProjection      : packoffset(c0);
-};
+VK_BINDING(MaterialDescriptorSetBinding_FirstFragMaterialSlotTexture + 3, DescriptorSet_Material)  Texture2D    g_normalTexture : register(t3);
+VK_BINDING(MaterialDescriptorSetBinding_FirstFragMaterialSlotTexture + 3, DescriptorSet_Material)  SamplerState g_normalSampler : register(s3);
 
 // the constants we'll need, note:
 // - occluders: nearby pixels we test
 // - ocludee: the pixel we're calculating
-cbuffer cbEffect : register(b4)
+VK_BINDING(MaterialDescriptorSetBinding_FirstFragMaterialUniformBuffer + MaterialUniformSlot_Effect, DescriptorSet_Material) cbuffer cbEffect : register(b4)
 {
     float2  g_screenSize;       // display buffer size
     float2  g_randomTextureSize;// our random texture size. we'll use this and screenSize to control tiling of the g_randomTexture
@@ -61,16 +58,9 @@ cbuffer cbEffect : register(b4)
     float   g_intensity;        // the ao intensity
 };
 
-struct PSInput
-{
-    float4 vPosition    : SV_POSITION;
-    float2 vUV          : TEXCOORD0;
-    float3 vViewRay     : TEXCOORD1;
-};
-
-// from DeferredLightingPixel.hlsl
+// from DeferredLightingPixel.hlsl (TODO: make reusable?)
 void GatherDeferredInputs(
-    in  PSInput Input,
+    in  VS_TO_FS Input,
     out float3 normal,
     out float3 vPositionView)
 {
@@ -110,7 +100,7 @@ float3 GetPosition(float2 uv)
     // (code from DeferredLightingVertex.hlsl)
 
     // build a view space position
-    float3 positionVS = mul(clipUV, g_matInvProjection).xyz;
+    float3 positionVS = mul(clipUV, g_mInvProj).xyz;
     // divide by z
     float3 vViewRay = float3(positionVS.xy / positionVS.z, 1.0f);
 
@@ -144,7 +134,7 @@ struct PSOuput
     #endif
 };
 
-PSOuput main(PSInput Input)
+PSOuput main(VS_TO_FS Input)
 {
     // untransformed offsets
     const float2 vec[4] =
@@ -187,8 +177,8 @@ PSOuput main(PSInput Input)
     PSOuput output;
     output.colour.a = 1.0f;
 
-	// weird bit: see comment by g_colourTexture declaration
 #if 1
+    // weird bit: see comment by g_colourTexture declaration
     float4 colour = g_colourTexture.Sample(g_colourSampler, Input.vUV);
     output.colour.rgb = colour.rgb - ao;
 #else
