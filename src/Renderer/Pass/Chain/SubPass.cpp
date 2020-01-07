@@ -200,7 +200,7 @@ void SubPass::Attach(Device* device)
 
             for (const Pass::StorageData* data : m_shaderData[shaderType].m_storageData)
             {
-                StorageBufferSetup sbSetup;
+                MaterialSetup::StorageBufferSetup sbSetup;
                 sbSetup.m_bufferName = data->m_bufferName;
                 sbSetup.m_shaderType = (ShaderType)shaderType;
                 sbSetup.m_structSize = data->m_structSize;

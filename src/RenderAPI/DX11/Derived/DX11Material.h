@@ -36,9 +36,9 @@ public:
         }
 
         // constant buffers
-        for (std::vector<ConstantBufferSetup>::const_iterator iter = materialSetup.m_constantBufferSetup.begin(); iter != materialSetup.m_constantBufferSetup.end(); ++iter)
+        for (std::vector<MaterialSetup::ConstantBufferSetup>::const_iterator iter = materialSetup.m_constantBufferSetup.begin(); iter != materialSetup.m_constantBufferSetup.end(); ++iter)
         {
-            const ConstantBufferSetup& cbSetup = *iter;
+            const MaterialSetup::ConstantBufferSetup& cbSetup = *iter;
 
             std::string resName(materialSetup.m_name);
 
@@ -75,9 +75,9 @@ public:
         }
 
         // storage buffers
-        for (std::vector<StorageBufferSetup>::const_iterator iter = materialSetup.m_storageBufferSetup.begin(); iter != materialSetup.m_storageBufferSetup.end(); ++iter)
+        for (std::vector<MaterialSetup::StorageBufferSetup>::const_iterator iter = materialSetup.m_storageBufferSetup.begin(); iter != materialSetup.m_storageBufferSetup.end(); ++iter)
         {
-            const StorageBufferSetup& sbSetup = *iter;
+            const MaterialSetup::StorageBufferSetup& sbSetup = *iter;
 
             std::string resName(materialSetup.m_name);
 

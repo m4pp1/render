@@ -102,6 +102,8 @@ vulkan
 - vulkan 4k is very slow (and fps wrong) while dx11 is fine
 - lol it's not running at 60 anyway >_<
 - need to look at PREVENT_DEFERRED_LIGHTING, used on AssImp load with ForceTransparent flag
+- possibly we want something more generic than MaterialSetup which we can reuse for globals?
+  i doubt it'd have textures, but CB and SB sound useful
 
 ?
 	https://developer.samsung.com/game/renderpasses talks about making this a batchable process

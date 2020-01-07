@@ -40,34 +40,37 @@ struct MaterialTextureSetup : TextureSetup
     unsigned int            m_uvChannel;        // ie. 0=TEXCOORD0 etc (likely this is the binding index in Vulkan)
 };
 
-struct ConstantBufferSetup
-{
-    const char*             m_bufferName;
-    //uint32_t                m_bufferID;
-    ShaderType              m_shaderType;
-
-    void*                   m_bytes;
-    size_t                  m_num;
-};
-
-struct StorageBufferSetup
-{
-    const char*             m_bufferName;
-    //uint32_t                m_bufferID;         // under DX these will clash with m_materialSlotID as StructuredBuffers are implemented as textures, take care to avoid collisions
-    ShaderType              m_shaderType;
-
-    size_t                  m_structSize;
-    size_t                  m_numStructs;
-};
-
 // bare minimum to setup a Material, we should use this wherever we wish to set Texture(s).
 // actual uniform data will be written in later (? - potentially we could pass the buffer in here)
 // no state belongs here, only textures and uniform data.
 struct MaterialSetup
 {
+    // friends to avoid exposing private data
+    // only real alternative is making it public
     friend class Material;
-    friend class DX11Material;      // not ideal
-    friend class VulkanMaterial;    // "
+    friend class DX11Material;
+    friend class VulkanMaterial;
+
+    // helper structs
+    struct ConstantBufferSetup
+    {
+        const char*             m_bufferName;
+        //uint32_t                m_bufferID;
+        ShaderType              m_shaderType;
+
+        void*                   m_bytes;
+        size_t                  m_num;
+    };
+
+    struct StorageBufferSetup
+    {
+        const char*             m_bufferName;
+        //uint32_t                m_bufferID;         // under DX these will clash with m_materialSlotID as StructuredBuffers are implemented as textures, take care to avoid collisions
+        ShaderType              m_shaderType;
+
+        size_t                  m_structSize;
+        size_t                  m_numStructs;
+    };
 
     MaterialSetup()
         : m_sceneRenderPass((SceneRenderPass)DefaultRenderPass)

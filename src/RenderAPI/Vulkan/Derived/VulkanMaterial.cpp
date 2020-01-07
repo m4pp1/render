@@ -44,7 +44,7 @@ VulkanMaterial::VulkanMaterial(VulkanPipelineState* pipeline, const MaterialSetu
     m_uniformSlots.m_slots.resize(materialSetup.m_constantBufferSetup.size());
     for (int i = 0; i < materialSetup.m_constantBufferSetup.size(); ++i)
     {
-        const ConstantBufferSetup& cbSetup = materialSetup.m_constantBufferSetup[i];
+        const MaterialSetup::ConstantBufferSetup& cbSetup = materialSetup.m_constantBufferSetup[i];
         BufferSlotArray::Slot& ubSlot = m_uniformSlots.m_slots[i];
 
         char name[256];
@@ -65,7 +65,7 @@ VulkanMaterial::VulkanMaterial(VulkanPipelineState* pipeline, const MaterialSetu
     m_storageSlots.m_slots.resize(materialSetup.m_storageBufferSetup.size());
     for (int i = 0; i < materialSetup.m_storageBufferSetup.size(); ++i)
     {
-        const StorageBufferSetup& sbSetup = materialSetup.m_storageBufferSetup[i];
+        const MaterialSetup::StorageBufferSetup& sbSetup = materialSetup.m_storageBufferSetup[i];
         BufferSlotArray::Slot& sbSlot = m_storageSlots.m_slots[i];
 
         char name[256];
