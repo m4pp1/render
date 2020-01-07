@@ -398,6 +398,7 @@ reflection
   clearly this is going to need defines passed to the shader too
   - works, but we're still very slow
   - see "TODO: rework into: U8, F16_ReconstructZ, F32"
+- forward is fine (clearly it's missing some passes, but i can disable those in deferred and it's still very slow. ssao says it's slow in rdoc, but can disable)  
 
 bugs
 - ladybug doesn't delete all its textures: 
@@ -426,6 +427,10 @@ x fix MESH_RENDER_SKELETON / MESH_RENDER_NORMALS
     because DebugLine has no Material, same for DebugLocator and DebugBounds
 - Landscape.h TweakEventRaised() sets flags dirty, if this works then most of Effect/ should use it
 x ToneMapPixel.hlsl is unused? (no)
+x forward renderer is depth failing, despite depth being 0 (should it be 1?)
+
+
+
 
 dx11
 - try to reduce calls from DX11Globals into Device

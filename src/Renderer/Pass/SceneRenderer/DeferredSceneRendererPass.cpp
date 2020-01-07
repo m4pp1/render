@@ -117,7 +117,7 @@ void DeferredSceneRendererRenderPass::GatherSubPassSetups(const TemplateData& te
         setup.SetRenderCallback(Callback_SkyBox);
         if (!m_hasSkyBox)
             setup.SetOutputLoadOp(Pass::LoadOp_Clear);
-        setup.SetStencilClear(true);
+        setup.SetStencilClear(true); // also force depth clear
         subPassSetups.push_back(setup);
     }
 

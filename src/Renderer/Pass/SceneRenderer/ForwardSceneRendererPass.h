@@ -36,6 +36,7 @@ protected:
         setup.SetIsResult();
         if (!m_hasSkyBox)
             setup.SetOutputLoadOp(Pass::LoadOp_Clear);
+        setup.SetStencilClear(true); // also force depth clear
         setup.ReduceSize(m_downscale);
         subPassSetups.push_back(setup);
     }
