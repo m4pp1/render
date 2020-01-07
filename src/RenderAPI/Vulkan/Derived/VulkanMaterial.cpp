@@ -170,6 +170,7 @@ void VulkanMaterial::Bind()
 
     // dynamicOffsets[]
     std::vector<uint32_t> dynamicOffsets;
+    dynamicOffsets.reserve(3); // push_back() showed up in profile without this :S
     dynamicOffsets.push_back((uint32_t)gVulkan.m_vertGlobalUniformChain.GetOffset());
     dynamicOffsets.push_back((uint32_t)gVulkan.m_objectMatrixUniformChain.GetOffset());
     dynamicOffsets.push_back((uint32_t)gVulkan.m_lightingGlobalUniformChain.GetOffset());
