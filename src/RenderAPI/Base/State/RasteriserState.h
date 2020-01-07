@@ -10,9 +10,8 @@ enum CullMode
     num_CullMode
 };
 
-class RasteriserStateSetup
+struct RasteriserStateSetup
 {
-public:
     RasteriserStateSetup()
         :   m_cullMode(CullMode_Back)
         ,   m_wireframe(false)

@@ -10,9 +10,8 @@ static const int StencilMask_All                = 0xff;
 // - i mainly use a single stencil flag, which conveniently sidesteps needing a separate stencilRef value.
 // - the lightpass are further custom setups for stencil lighting
 // TODO: potentially we could even add helpers here and move some shared logic up from VulkanPipelineState and DX11DepthStencilState
-class DepthStencilStateSetup
+struct DepthStencilStateSetup
 {
-public:
     DepthStencilStateSetup()
         : m_depthTest(true)
         , m_depthWrite(true)

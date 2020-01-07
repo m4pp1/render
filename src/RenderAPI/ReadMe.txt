@@ -4,7 +4,7 @@
 	for many, these are essentially handles (ie. no public interface)
 	and functions are called via methods in Device
 
-	each is generally created through a setup struct.
+	each is generally created through a setup *struct*.
 	when non-trivial, these have their own file.
 
 - DX11/ and Vulkan/
