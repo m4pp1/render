@@ -382,7 +382,9 @@ x derp pixel size isn't even used in vp
 reflection
 - consider ditching MaterialUniformSlots enum and explicit cbuffer register usage and macro setup in shaders
   idk how viable this is
-- i'd thought i'd make reflection optional but tbh it's pretty good  
+- i'd thought i'd make reflection optional but tbh it's pretty good
+- we might need to use offsets or something similar in vulkan to stop vp and fp collisions
+- afaik MaterialSetup.h uses m_bufferID, these are now legacy
 
 4k
 - try switching to a slim gbuffer setup, per doom2016:

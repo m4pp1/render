@@ -3,9 +3,12 @@
 #include "RenderAPI/Base/Texture/TextureSetup.h"
 #include "RenderAPI/Base/Texture/TextureSampler.h"
 #include "RenderAPI/Base/Shader/ShaderCodeSetup.h"
-#include "Renderer/Scene/SceneRenderPass.h" // DEP_TODO: or just use an int? also this includes Renderer/ - abstraction fail!
 
 class Texture;
+
+// forward declare SceneRenderPass, which we'll define outside RenderAPI/
+enum SceneRenderPass : int;
+const int DefaultRenderPass = 1; // slightly contentious, non-zero
 
 // somewhat wastefully, these come from my original dx enumerations so start at 2
 // note these may not be the slots which will be used in vulkan, as frag has an offset.
@@ -67,13 +70,13 @@ struct MaterialSetup
     friend class VulkanMaterial;    // "
 
     MaterialSetup()
-        : m_sceneRenderPass(SceneRenderPass_Opaque)
+        : m_sceneRenderPass((SceneRenderPass)DefaultRenderPass)
         /*,   m_forceTransparent(false)*/
     {
     }
 
     std::string                 m_name;
-    SceneRenderPass				m_sceneRenderPass;	// i think we need something like this for sorting
+    SceneRenderPass				m_sceneRenderPass;
     /*bool                        m_forceTransparent;*/
 
     void SetTexture(ShaderType shaderType, const MaterialTextureSetup& textureSetup);
