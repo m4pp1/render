@@ -1588,6 +1588,9 @@
     <FxCompile Include="data\shaders\GenericPixel.hlsl">
       <Filter>Data\Shaders</Filter>
     </FxCompile>
+    <FxCompile Include="data\shaders\CopyShared.hlsl">
+      <Filter>Data\Shaders\BuiltIn</Filter>
+    </FxCompile>
   </ItemGroup>
   <ItemGroup>
     <CustomBuild Include="src\contrib\assimp\lib\debug\assimpd.dll" />

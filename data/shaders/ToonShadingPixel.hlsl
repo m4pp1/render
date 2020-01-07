@@ -1,6 +1,7 @@
 #include "VulkanBindings.hlsl"
 #include "VulkanSemantics.hlsl"
 #include "Lighting.hlsl" // why?
+#include "CopyShared.hlsl"
 
 VK_BINDING(MaterialDescriptorSetBinding_FirstFragMaterialSlotTexture + 0, DescriptorSet_Material)  Texture2D    g_lightingTexture : register(t0);
 VK_BINDING(MaterialDescriptorSetBinding_FirstFragMaterialSlotTexture + 0, DescriptorSet_Material)  SamplerState g_lightingSampler : register(s0);
@@ -15,13 +16,6 @@ VK_BINDING(MaterialDescriptorSetBinding_FirstFragMaterialSlotTexture + 2, Descri
 //{
 //};
 
-// TODO: this structure is also used in ToneMapPixel.hlsl, GodRaysPixel.hlsl, ToonOutlinePixel.hlsl. reuse it!
-struct PS_INPUT
-{
-    VK_LOCATION(0) float4  pos : SV_POSITION;
-    VK_LOCATION(1) float2  uv  : TEXCOORD0;
-};
-
 static const float3 LUM_CONVERT = float3(0.299f, 0.587f, 0.114f);
 
 float toon(float lumIn)
@@ -30,7 +24,7 @@ float toon(float lumIn)
     return g_toonLumTexture.SampleLevel(g_toonLumSampler, float2(lumIn, 0), 0).r;
 }
 
-float4 main(PS_INPUT Input) : SV_TARGET
+float4 main(VS_TO_FS Input) : SV_TARGET
 {
     float3 colour;
 

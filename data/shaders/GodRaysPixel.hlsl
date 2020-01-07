@@ -1,5 +1,6 @@
 #include "VulkanBindings.hlsl"
 #include "VulkanSemantics.hlsl"
+#include "CopyShared.hlsl"
 
 VK_BINDING(MaterialDescriptorSetBinding_FirstFragMaterialSlotTexture + 0, DescriptorSet_Material)  Texture2D    g_maskTexture : register(t0);
 VK_BINDING(MaterialDescriptorSetBinding_FirstFragMaterialSlotTexture + 0, DescriptorSet_Material)  SamplerState g_maskSampler : register(s0);
@@ -12,13 +13,7 @@ VK_BINDING(MaterialDescriptorSetBinding_FirstFragMaterialUniformBuffer + Materia
     float3      g_colour;
 };
 
-struct PS_INPUT
-{
-    VK_LOCATION(0) float4  pos : SV_POSITION;
-    VK_LOCATION(1) float2  uv  : TEXCOORD0;
-};
-
-float4 main(PS_INPUT Input) : SV_TARGET
+float4 main(VS_TO_FS Input) : SV_TARGET
 {
     // magic numbers!
     int NUM_SAMPLES = 100;
