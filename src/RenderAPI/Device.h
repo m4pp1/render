@@ -33,7 +33,7 @@ class RasteriserState;
 struct RasteriserStateSetup;
 class DepthStencilState;
 struct DepthStencilStateSetup;
-class PipelineStateSetup;
+struct PipelineStateSetup;
 class PipelineState;
 struct PipelineStateVariant;
 class UnitSphere;

@@ -417,3 +417,5 @@ x quit dx tries to recreate swap chain and crashes
 state
 - "TODO: potentially we could even add helpers here and move some shared logic up from VulkanPipelineState and DX11DepthStencilState"
 - we can't set some state in isolation, so move (blend,depthstencil,rasteriser) to subdir for clarity
+- possibly remove BlendState etc classes, we only need them for dx
+- possibly move PipelineStateVariant from Base/ to Core/

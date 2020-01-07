@@ -12,12 +12,8 @@ class LightingConfig;
 class ShaderCode;
 class VertexLayout;
 
-class PipelineStateSetup
+struct PipelineStateSetup
 {
-public:
-    friend class DX11PipelineState;
-    friend class VulkanPipelineState;
-
     PipelineStateSetup(
         std::shared_ptr<const ShaderCode> vertexCode,
         std::shared_ptr<const ShaderCode> fragmentCode,
@@ -36,7 +32,8 @@ public:
     BlendStateSetup                 m_defaultBlend;
     std::vector<BlendStateSetup>    m_perPassBlend; // if contains any elements, use those (mainly for Pass), otherwise we'll just use m_defaultBlend for all
 
-private:
+    // avoid setting these directly, use the ctor instead
+    // these are public to avoid having 'friend' this struct to each platform implementation
     const std::shared_ptr<const ShaderCode>     m_vertexCode;
     const std::shared_ptr<const ShaderCode>     m_fragmentCode;
     const std::shared_ptr<const VertexLayout>   m_vertexLayout;
@@ -96,8 +93,9 @@ struct PipelineStateVariant
     }
 };
 
-struct PipelineStateVariantStack
+class PipelineStateVariantStack
 {
+public:
     PipelineStateVariantStack() : m_hash(DefaultHash) {}
 
     void Push(const PipelineStateVariant& variant)
