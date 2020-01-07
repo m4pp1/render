@@ -109,11 +109,12 @@ vulkan
 long term
 - don't hardcode the shader names
 x fix more of RenderAPI/Core/Debug/
-- wireframe: i think this probably means we need two of all pipelines
+x wireframe: i think this probably means we need two of all pipelines
   (this is kinda working now, but skybox clearing complicates it)
+  [terrain doesn't work iirc, but otherwise this is ok now]
 - pooling of many things - ie. hash things, (eg. pipelines) and reuse them
 - are we done with AssImpMaterialLoader patches? what doesn't load
-- ScenePass has buried itself inside RenderAPI
+x ScenePass has buried itself inside RenderAPI
 - normalise tab/space usage
 - LightingPixelConstantBuffer is a bad name. also where possible use vert/frag over vertex/pixel
 - can Lighting move to PushConstants? (curr 160 bytes). it will change a lot with deferred lighting
@@ -124,7 +125,7 @@ x fix more of RenderAPI/Core/Debug/
 - dx11 terrain missing normal maps
 
 postprocess
-- use BlendMode in BlendModeSetup
+x use BlendMode in BlendModeSetup
 - assert if first ref to an output is a blend
 x ideally, debugs should come after post processing
 - VulkanTexture.cpp/h: AdaptLum needs VK_IMAGE_USAGE_TRANSFER_SRC_BIT
@@ -161,14 +162,14 @@ texture loader
   need some hinting, as without a filename, you can't tell the extension (is dds)
 
 material
-- remove Material::IsUVChannelRequired()?
+x remove Material::IsUVChannelRequired()?
 - everthing is calling MaterialManager::GetAndAddRef() followed by Alloc() now. this is silly ;)
-- possibly we can remove Material::m_defines now
+x possibly we can remove Material::m_defines now
 - (change Pass to use name based MaterialTextureSetup) "and remove fallback code in VulkanMaterial"
   there is "// fallback until Pass supports names", relates to this?
 - can we remove MaterialSetup::GetTexture(materialSlotName), see above
-- clean up material*, terrain*
-- remove all refs to MaterialSlots (eg. weird places like Device_DX11.cpp)
+x clean up material*, terrain*
+x remove all refs to MaterialSlots (eg. weird places like Device_DX11.cpp)
 - "remove all the logging from each" - vulkan does a bunch of logging on startup. this?
 
 pipeline
@@ -366,12 +367,14 @@ ssao
 - should have a couple of passes (close, current)
 - shader: more deferred reuse
 - fix position reconstruction
+- excessive fill rate usage, this can just write to a .R then we blend
 
 toon shading
 - see notes in .cpp
-- reuse PS_INPUT in ToonShading*.hlsl, per comment
+x reuse PS_INPUT in ToonShading*.hlsl, per comment
 - it would be nice if we could stop toon map texture getting mips generated
 - consider moving 'pixel size' to a global cbuffer per remark in ToonShaderPass.h
+- is the 'white' end of the bitmap actually working. texture has 4 bands, i only see 3 in-game
 
 chromatic shift
 - (aside) how is terrain working without attribute markup on its VertexToPixel, same for WaterShared (eg. they share a struct)
@@ -415,7 +418,7 @@ x quit dx tries to recreate swap chain and crashes
 - in directx, despite saying 60fps and 16ms, runing with UseTiledLighting lights animate faster
 - fix MESH_RENDER_SKELETON / MESH_RENDER_NORMALS
 - Landscape.h TweakEventRaised() sets flags dirty, if this works then most of Effect/ should use it
-- ToneMapPixel.hlsl is unused?
+x ToneMapPixel.hlsl is unused? (no)
 
 dx11
 - try to reduce calls from DX11Globals into Device
