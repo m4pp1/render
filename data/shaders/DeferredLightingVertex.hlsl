@@ -6,18 +6,11 @@
 #else
 #include "CommonVertex.hlsl"
 #endif
+#include "DeferredLightingShared.hlsl"
 
 struct VSInput
 {
     VK_LOCATION(EVulkanLayout_Position)         float3 vPosition    : POSITION;
-};
-
-struct VSOutput
-{
-    /*location not needed*/                     float4 vPosition    : SV_POSITION;
-
-    VK_LOCATION(EVulkanLayout_TexCoord0)        float2 vUV          : TEXCOORD0;
-    VK_LOCATION(EVulkanLayout_TexCoord1)        float3 vViewRay     : TEXCOORD1;
 };
 
 matrix GetModelView()
@@ -31,7 +24,7 @@ matrix GetModelView()
 #endif
 }
 
-void main( VSInput Input, out VSOutput Output)
+void main(VSInput Input, out VS_TO_FS Output)
 {
 #ifdef WORLD_SPACE
     // position is in local space, transform to view space

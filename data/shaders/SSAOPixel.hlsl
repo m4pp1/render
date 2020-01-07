@@ -27,6 +27,7 @@
 #include "VulkanBindings.hlsl"
 #include "VulkanSemantics.hlsl"
 #include "CommonPixel.hlsl"
+#include "DeferredLightingShared.hlsl"
 
 // for ease of insertion into our pass system, i'll use an input texture to subtract from
 VK_BINDING(MaterialDescriptorSetBinding_FirstFragMaterialSlotTexture + 0, DescriptorSet_Material)  Texture2D    g_colourTexture : register(t0);
@@ -57,18 +58,9 @@ VK_BINDING(MaterialDescriptorSetBinding_FirstFragMaterialUniformBuffer + Materia
     float   g_intensity;        // the ao intensity
 };
 
-// from DeferredLightingPixel.hlsl (TODO: reuse directly)
-struct PSInput
-{
-    /*location not needed*/                     float4 vPosition    : SV_POSITION;
-
-    VK_LOCATION(EVulkanLayout_TexCoord0)        float2 vUV          : TEXCOORD0;
-    VK_LOCATION(EVulkanLayout_TexCoord1)        float3 vViewRay     : TEXCOORD1;
-};
-
 // from DeferredLightingPixel.hlsl (TODO: make reusable?)
 void GatherDeferredInputs(
-    in  PSInput Input,
+    in  VS_TO_FS Input,
     out float3 normal,
     out float3 vPositionView)
 {
@@ -142,7 +134,7 @@ struct PSOuput
     #endif
 };
 
-PSOuput main(PSInput Input)
+PSOuput main(VS_TO_FS Input)
 {
     // untransformed offsets
     const float2 vec[4] =

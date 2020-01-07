@@ -4,6 +4,7 @@
 #include "VulkanBindings.hlsl"
 #include "VulkanSemantics.hlsl"
 #include "CommonPixel.hlsl"
+#include "DeferredLightingShared.hlsl"
 
 VK_BINDING(MaterialDescriptorSetBinding_FirstFragMaterialSlotTexture + 0, DescriptorSet_Material)  Texture2D    g_colourTexture : register(t0);
 VK_BINDING(MaterialDescriptorSetBinding_FirstFragMaterialSlotTexture + 0, DescriptorSet_Material)  SamplerState g_colourSampler : register(s0);
@@ -17,14 +18,7 @@ VK_BINDING(MaterialDescriptorSetBinding_FirstFragMaterialUniformBuffer + Materia
     float   extra_blur;
 };
 
-struct PS_INPUT
-{
-    /*location not needed*/                     float4 vPosition    : SV_POSITION;
-    VK_LOCATION(EVulkanLayout_TexCoord0)        float2 vUV          : TEXCOORD0;
-    VK_LOCATION(EVulkanLayout_TexCoord1)        float3 vViewRay     : TEXCOORD1;
-};
-
-float4 main(PS_INPUT Input) : SV_TARGET
+float4 main(VS_TO_FS Input) : SV_TARGET
 {
     const float2 delta[8] = 
     {

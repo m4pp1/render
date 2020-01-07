@@ -1588,6 +1588,9 @@
     <FxCompile Include="data\shaders\BlurShared.hlsl">
       <Filter>Data\Shaders\PostProc</Filter>
     </FxCompile>
+    <FxCompile Include="data\shaders\DeferredLightingShared.hlsl">
+      <Filter>Data\Shaders</Filter>
+    </FxCompile>
   </ItemGroup>
   <ItemGroup>
     <CustomBuild Include="src\contrib\assimp\lib\debug\assimpd.dll" />

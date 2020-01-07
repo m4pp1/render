@@ -1,5 +1,6 @@
 #include "CommonPixel.hlsl"
 #include "Lighting.hlsl"
+#include "DeferredLightingShared.hlsl"
 
 #ifdef VULKAN_USE_SINGLE_LIGHT_PUSH_CONSTANTS
 #include "VulkanSingleLightPushConstants.hlsl"
@@ -41,13 +42,6 @@ VK_BINDING(MaterialDescriptorSetBinding_FirstFragMaterialStorageBuffer + 1, Desc
 //--------------------------------------------------------------------------------------
 // Input / Output structures
 //--------------------------------------------------------------------------------------
-struct PSInput
-{
-    /*location not needed*/                     float4 vPosition    : SV_POSITION;
-
-    VK_LOCATION(EVulkanLayout_TexCoord0)        float2 vUV          : TEXCOORD0;
-    VK_LOCATION(EVulkanLayout_TexCoord1)        float3 vViewRay     : TEXCOORD1;
-};
 
 struct PSOutput
 {
@@ -60,7 +54,7 @@ struct PSOutput
 //--------------------------------------------------------------------------------------
 // Pixel Shader
 //--------------------------------------------------------------------------------------
-PSOutput main(PSInput Input)
+PSOutput main(VS_TO_FS Input)
 {
     // sample from our MRT inputs
     float4 diffuse  = g_diffuseTexture.Sample(  g_diffuseSampler,  Input.vUV);
