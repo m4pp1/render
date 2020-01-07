@@ -396,6 +396,8 @@ reflection
   rg16f normals (reconstruct b)
   rgba8 specular
   clearly this is going to need defines passed to the shader too
+  - works, but we're still very slow
+  - see "TODO: rework into: U8, F16_ReconstructZ, F32"
 
 bugs
 - ladybug doesn't delete all its textures: 

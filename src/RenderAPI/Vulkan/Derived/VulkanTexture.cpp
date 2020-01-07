@@ -153,6 +153,9 @@ void VulkanTexture::CreateRenderTarget(const unsigned int width, const unsigned 
     case DeviceRenderTargetFormat_RG_U16_Linear:
         vkFormat = VK_FORMAT_R16G16_UINT;
         break;
+    case DeviceRenderTargetFormat_RG_U16_Float:
+        vkFormat = VK_FORMAT_R16G16_SFLOAT;
+        break;
     default:
         assert(false);
         break;

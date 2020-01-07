@@ -303,6 +303,11 @@ Texture* Device::CreateRenderTarget(const ResourceName& debugName, const unsigne
         applySRGB = false; // there is no non-linear (SRGB) version
         break;
 
+    case DeviceRenderTargetFormat_RG_U16_Float:
+        dxFormat = DXGI_FORMAT_R16G16_FLOAT;
+        applySRGB = false; // there is no non-linear (SRGB) version
+        break;
+
     default:
         assert(0);
         break;

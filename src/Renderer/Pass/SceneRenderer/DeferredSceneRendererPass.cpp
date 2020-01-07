@@ -17,6 +17,11 @@ const bool UseTiledLighting = true;
 // we don't need this on, but it's clearer in rdoc if it is
 const bool DebugClearGBuffer = true;
 
+// use rg16f for gbuffer normals and encode/decode the z (saves bandwidth, costs alu)
+// overrides UseFloatNormals
+// TODO: rework into: U8, F16_ReconstructZ, F32
+const bool UseSlimGBuffer = true;
+
 // debug: write positions to their own buffer (purely for testing)
 const bool DebugWritePosBuffer = false;
 
@@ -53,7 +58,9 @@ DeferredSceneRendererRenderPass::DeferredSceneRendererRenderPass(const char* sce
     AddShaderDefineToVector(genericDefines, "DEFERRED_LIGHTING", "1");
     if (DebugWritePosBuffer)
         AddShaderDefineToVector(genericDefines, "DEFERRED_LIGHTING_DEBUG_POS_BUFFER", "1");
-    if (UseFloatNormals)
+    if (UseSlimGBuffer)
+        AddShaderDefineToVector(genericDefines, "DEFERRED_LIGHTING_SLIM_GBUFFER", "1");
+    else if (UseFloatNormals)
         AddShaderDefineToVector(genericDefines, "DEFERRED_LIGHTING_FLOAT_NORMALS", "1");
 
     m_stencilWritePipelineStateVariant.m_setStencilWrite = true;
@@ -67,9 +74,20 @@ DeferredSceneRendererRenderPass::~DeferredSceneRendererRenderPass()
 
 void DeferredSceneRendererRenderPass::SetupGenericOutputPass(SubPassSetup& passSetup) const
 {
+    DeviceRenderTargetFormat normalsFormat;
+    if (UseSlimGBuffer)
+        normalsFormat = DeviceRenderTargetFormat_RG_U16_Float;
+    else if (UseFloatNormals)
+        normalsFormat = DeviceRenderTargetFormat_DefaultColourTarget;
+    else
+        normalsFormat = DeviceRenderTargetFormat_ARGB_U8_Linear;
+    DeviceRenderTargetFormat specularFormat = DeviceRenderTargetFormat_DefaultColourTarget;
+    if (UseSlimGBuffer)
+        specularFormat = DeviceRenderTargetFormat_ARGB_U8_Linear;
+
     passSetup.AddColourOutput(m_diffuseName.c_str());
-    passSetup.AddColourOutput(m_specularName.c_str());
-    passSetup.AddColourOutput(m_normalName.c_str(), BlendMode_None, UseFloatNormals ? DeviceRenderTargetFormat_DefaultColourTarget : DeviceRenderTargetFormat_ARGB_U8_Linear);
+    passSetup.AddColourOutput(m_specularName.c_str(), BlendMode_None, specularFormat);
+    passSetup.AddColourOutput(m_normalName.c_str(), BlendMode_None, normalsFormat);
     if (DebugWritePosBuffer)
         passSetup.AddColourOutput(m_positionName.c_str());
     passSetup.AddDepthOutput(m_depthName);

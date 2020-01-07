@@ -85,7 +85,7 @@ struct PS_OUTPUT
 #ifdef DEFERRED_LIGHTING
     float4 diffuseColour    : SV_TARGET0;
     float4 specularColour   : SV_TARGET1;
-    float4 normal           : SV_TARGET2;
+    TNormal normal          : SV_TARGET2;
 
     #ifdef DEFERRED_LIGHTING_DEBUG_POS_BUFFER
     float4 position         : SV_TARGET3;

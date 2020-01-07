@@ -33,6 +33,7 @@ enum DeviceRenderTargetFormat
     DeviceRenderTargetFormat_R_Float,
     DeviceRenderTargetFormat_R_U8_Linear,
     DeviceRenderTargetFormat_RG_U16_Linear,
+    DeviceRenderTargetFormat_RG_U16_Float,
 
     num_DeviceRenderTargetFormat,
 
