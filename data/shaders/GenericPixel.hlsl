@@ -1,6 +1,6 @@
 #include "CommonPixel.hlsl"
 #include "Lighting.hlsl"
-#include "SimpleShared.hlsl"
+#include "GenericShared.hlsl"
 #include "PushConstants.hlsl"
 
 //--------------------------------------------------------------------------------------

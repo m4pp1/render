@@ -1151,9 +1151,6 @@
     <ClInclude Include="src\RenderAPI\Core\Light\LightingConfig.h">
       <Filter>src\RenderAPI\Core\Light</Filter>
     </ClInclude>
-    <ClInclude Include="src\RenderAPI\Core\ResourceName.h">
-      <Filter>src\RenderAPI\Core</Filter>
-    </ClInclude>
     <ClInclude Include="src\RenderAPI\Core\Manager\MaterialManager.h">
       <Filter>src\RenderAPI\Core\Manager</Filter>
     </ClInclude>
@@ -1489,9 +1486,6 @@
     <FxCompile Include="data\shaders\Lighting.hlsl">
       <Filter>Data\Shaders</Filter>
     </FxCompile>
-    <FxCompile Include="data\shaders\SimpleVertex.hlsl">
-      <Filter>Data\Shaders</Filter>
-    </FxCompile>
     <FxCompile Include="data\shaders\AntiAliasPixel.hlsl">
       <Filter>Data\Shaders\PostProc</Filter>
     </FxCompile>
@@ -1549,9 +1543,6 @@
     <FxCompile Include="data\shaders\WaterReflectionPixel.hlsl">
       <Filter>Data\Shaders\Landscape</Filter>
     </FxCompile>
-    <FxCompile Include="data\shaders\SimpleShared.hlsl">
-      <Filter>Data\Shaders</Filter>
-    </FxCompile>
     <FxCompile Include="data\shaders\VulkanBindings.hlsl">
       <Filter>Data\Shaders</Filter>
     </FxCompile>
@@ -1582,14 +1573,20 @@
     <FxCompile Include="data\shaders\LightingStructs.hlsl">
       <Filter>Data\Shaders</Filter>
     </FxCompile>
-    <FxCompile Include="data\shaders\SimplePixel.hlsl">
-      <Filter>Data\Shaders</Filter>
-    </FxCompile>
     <FxCompile Include="data\shaders\SkyPixel.hlsl">
       <Filter>Data\Shaders\Landscape</Filter>
     </FxCompile>
     <FxCompile Include="data\shaders\noise.hlsl">
       <Filter>Data\Shaders\BuiltIn</Filter>
+    </FxCompile>
+    <FxCompile Include="data\shaders\GenericShared.hlsl">
+      <Filter>Data\Shaders</Filter>
+    </FxCompile>
+    <FxCompile Include="data\shaders\GenericVertex.hlsl">
+      <Filter>Data\Shaders</Filter>
+    </FxCompile>
+    <FxCompile Include="data\shaders\GenericPixel.hlsl">
+      <Filter>Data\Shaders</Filter>
     </FxCompile>
   </ItemGroup>
   <ItemGroup>

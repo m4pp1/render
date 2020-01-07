@@ -150,8 +150,8 @@ UnitSphere::UnitSphere(
     size_t numVertices, numVertexBytes;
     float* vertices = CreateSphereVertices(ySteps, xSteps, hemisphere, numVertices, includeUV, numVertexBytes);
 
-    vertShaderFilename = vertShaderFilename ? vertShaderFilename : "SimpleVertex.hlsl";
-    fragShaderFilename = fragShaderFilename ? fragShaderFilename : "SimplePixel.hlsl";
+    vertShaderFilename = vertShaderFilename ? vertShaderFilename : "GenericVertex.hlsl";
+    fragShaderFilename = fragShaderFilename ? fragShaderFilename : "GenericPixel.hlsl";
 
     ShaderCodeSetup vertexSetup(ShaderType_Vert, vertShaderFilename, materialSetup ? &materialSetup->GetDefines(ShaderType_Vert) : nullptr);
     ShaderCodeSetup pixelSetup (ShaderType_Frag, fragShaderFilename, materialSetup ? &materialSetup->GetDefines(ShaderType_Frag) : nullptr); // nb. if no defines, will just fill with white

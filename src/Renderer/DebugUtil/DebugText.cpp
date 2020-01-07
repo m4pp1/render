@@ -70,22 +70,22 @@ namespace DebugText
         materialSetup.SetTexture(ShaderType_Frag, textureSetup);
     
         // vertices
-        ShaderCodeSetup vertexSetup(ShaderType_Vert, "SimpleVertex.hlsl", &materialSetup.GetDefines(ShaderType_Vert));
-        ShaderCodeSetup pixelSetup(ShaderType_Frag, "SimplePixel.hlsl", &materialSetup.GetDefines(ShaderType_Frag));
+        ShaderCodeSetup vertSetup(ShaderType_Vert, "GenericVertex.hlsl", &materialSetup.GetDefines(ShaderType_Vert));
+        ShaderCodeSetup fragSetup(ShaderType_Frag, "GenericPixel.hlsl",  &materialSetup.GetDefines(ShaderType_Frag));
 
-        vertexSetup.AddDefine("VERTEX_COLOURS", "1");
-        pixelSetup.AddDefine("VERTEX_COLOURS", "1");
+        vertSetup.AddDefine("VERTEX_COLOURS", "1");
+        fragSetup.AddDefine("VERTEX_COLOURS", "1");
 
-        vertexSetup.AddDefine("NO_WORLD_VIEW_PROJECTION_TRANSFORM", "1");
+        vertSetup.AddDefine("NO_WORLD_VIEW_PROJECTION_TRANSFORM", "1");
 
-        std::shared_ptr<ShaderCode> vertexShaderCode = std::unique_ptr<ShaderCode>(device->Compile(vertexSetup));
-        std::shared_ptr<ShaderCode> pixelShaderCode = std::unique_ptr<ShaderCode>(device->Compile(pixelSetup));
+        std::shared_ptr<ShaderCode> vertShaderCode = std::unique_ptr<ShaderCode>(device->Compile(vertSetup));
+        std::shared_ptr<ShaderCode> fragShaderCode = std::unique_ptr<ShaderCode>(device->Compile(fragSetup));
 
         VertexLayoutSetup layoutSetup;
         layoutSetup.Add(VertexLayoutSetup::Semantic_Position, 0, VertexLayoutSetup::Format_Float3);
         layoutSetup.Add(VertexLayoutSetup::Semantic_TexCoord, 0, VertexLayoutSetup::Format_Float2);
         layoutSetup.Add(VertexLayoutSetup::Semantic_Colour, 0, VertexLayoutSetup::Format_Float4);
-        std::shared_ptr<VertexLayout> layout = std::unique_ptr<VertexLayout>(device->CreateLayout(layoutSetup, vertexShaderCode.get()));
+        std::shared_ptr<VertexLayout> layout = std::unique_ptr<VertexLayout>(device->CreateLayout(layoutSetup, vertShaderCode.get()));
 
         assert(layout->GetStructSize() == sizeof(Vertex));
 
@@ -112,7 +112,7 @@ namespace DebugText
         }
 
         // pipeline
-        PipelineStateSetup pipelineStateSetup(vertexShaderCode, pixelShaderCode, layout, DeviceTopology_TriList);
+        PipelineStateSetup pipelineStateSetup(vertShaderCode, fragShaderCode, layout, DeviceTopology_TriList);
 
         pipelineStateSetup.m_defaultBlend.m_blendMode = BlendMode_Alpha;
         pipelineStateSetup.m_depthStencil.m_depthTest = FALSE;

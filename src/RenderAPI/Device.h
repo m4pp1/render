@@ -246,7 +246,7 @@ private:
 
     // PerViewConstantBuffer moved to DeviceTypes.h
 
-    // see cbPerObjectGeneric in SimpleVertex.hlsl
+    // see cbPerObjectGeneric in GenericVertex.hlsl
     struct PerObjectVertexConstantBuffer
     {
         DirectX::XMMATRIX   m_worldViewProjection; // was XMFLOAT4X4
@@ -254,7 +254,7 @@ private:
         DirectX::XMMATRIX   m_worldView;
     };
 
-    // see cbPerObjectGeneric in SimplePixel.hlsl
+    // see cbPerObjectGeneric in GenericPixel.hlsl
     struct PerObjectPixelConstantBuffer
     {
         float               m_opacity;

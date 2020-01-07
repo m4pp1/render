@@ -27,23 +27,23 @@ namespace DebugLine
     {
         g_device = device;
 
-        ShaderCodeSetup vertexSetup(ShaderType_Vert, "SimpleVertex.hlsl");
-        ShaderCodeSetup pixelSetup(ShaderType_Frag, "SimplePixel.hlsl");
+        ShaderCodeSetup vertSetup(ShaderType_Vert, "GenericVertex.hlsl");
+        ShaderCodeSetup fragSetup(ShaderType_Frag, "GenericPixel.hlsl");
 
-        vertexSetup.AddDefine("VERTEX_COLOURS", "1");
-        pixelSetup.AddDefine("VERTEX_COLOURS", "1");
+        vertSetup.AddDefine("VERTEX_COLOURS", "1");
+        fragSetup.AddDefine("VERTEX_COLOURS", "1");
 
-        std::shared_ptr<ShaderCode> vertexShaderCode = std::shared_ptr<ShaderCode>(device->Compile(vertexSetup));
-        std::shared_ptr<ShaderCode> pixelShaderCode =  std::shared_ptr<ShaderCode>(device->Compile(pixelSetup));
+        std::shared_ptr<ShaderCode> vertShaderCode = std::shared_ptr<ShaderCode>(device->Compile(vertSetup));
+        std::shared_ptr<ShaderCode> fragShaderCode = std::shared_ptr<ShaderCode>(device->Compile(fragSetup));
 
         VertexLayoutSetup layoutSetup;
         layoutSetup.Add(VertexLayoutSetup::Semantic_Position, 0, VertexLayoutSetup::Format_Float3);
         layoutSetup.Add(VertexLayoutSetup::Semantic_Colour, 0, VertexLayoutSetup::Format_Float4);
-        std::shared_ptr<VertexLayout> layout = std::shared_ptr<VertexLayout>(device->CreateLayout(layoutSetup, vertexShaderCode.get()));
+        std::shared_ptr<VertexLayout> layout = std::shared_ptr<VertexLayout>(device->CreateLayout(layoutSetup, vertShaderCode.get()));
 
         assert(layout->GetStructSize() == sizeof(Vertex));
 
-        PipelineStateSetup pipelineStateSetup(vertexShaderCode, pixelShaderCode, layout, DeviceTopology_LineList);
+        PipelineStateSetup pipelineStateSetup(vertShaderCode, fragShaderCode, layout, DeviceTopology_LineList);
         g_pipelineState = device->CreatePipelineState(ResourceName("Lines"), pipelineStateSetup);
 
         g_vertexBuffer = device->CreateVertexBuffer(ResourceName("lineVB"), &g_vertices, (UINT)sizeof(Vertex), ARRAYSIZE(g_vertices), layout.get(), true);

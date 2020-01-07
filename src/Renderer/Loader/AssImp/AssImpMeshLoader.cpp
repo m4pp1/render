@@ -64,26 +64,26 @@ Mesh* AssImpLoadMesh(const struct aiMesh* mesh, const ResourceParams& params, co
     // TODO: reuse: we need a pool of these. nb. relative path is also a hack
     // probably we'd hash the Setup as that contains all the info
     // the return is then refcounted using something easy to automatically release
-    ShaderCodeSetup vertexSetup(ShaderType_Vert, "SimpleVertex.hlsl", &materialSetup.GetDefines(ShaderType_Vert), true);
-    ShaderCodeSetup pixelSetup(ShaderType_Frag, "SimplePixel.hlsl", &materialSetup.GetDefines(ShaderType_Frag), true);
+    ShaderCodeSetup vertSetup(ShaderType_Vert, "GenericVertex.hlsl", &materialSetup.GetDefines(ShaderType_Vert), true);
+    ShaderCodeSetup fragSetup(ShaderType_Frag, "GenericPixel.hlsl",  &materialSetup.GetDefines(ShaderType_Frag), true);
 
-    //AddMaterialSlotDefinesIfPresent("DIFFUSE_TEXTURE", material, GenericMaterialSlotID_Diffuse0, mesh, vertexSetup, pixelSetup);
+    //AddMaterialSlotDefinesIfPresent("DIFFUSE_TEXTURE", material, GenericMaterialSlotID_Diffuse0, mesh, vertSetup, fragSetup);
 
-    pixelSetup.AddDefine("AMBIENT_LIGHTING", "1");
+    fragSetup.AddDefine("AMBIENT_LIGHTING", "1");
 
     if (hasNormals)
     {
-        vertexSetup.AddDefine("LIGHTING", "1");
-        pixelSetup.AddDefine ("LIGHTING", "1");
+        vertSetup.AddDefine("LIGHTING", "1");
+        fragSetup.AddDefine ("LIGHTING", "1");
 
-        vertexSetup.AddDefine("DIFFUSE_LIGHTING", "1");
-        pixelSetup.AddDefine ("DIFFUSE_LIGHTING", "1");
+        vertSetup.AddDefine("DIFFUSE_LIGHTING", "1");
+        fragSetup.AddDefine ("DIFFUSE_LIGHTING", "1");
 
         aiColor3D specularColour;
         if (srcMaterial->Get(AI_MATKEY_COLOR_SPECULAR, specularColour) == aiReturn_SUCCESS && MeshLoaderDebug_AllowSpecular)
         {
-            vertexSetup.AddDefine("SPECULAR_LIGHTING", "1");
-            pixelSetup.AddDefine ("SPECULAR_LIGHTING", "1");
+            vertSetup.AddDefine("SPECULAR_LIGHTING", "1");
+            fragSetup.AddDefine ("SPECULAR_LIGHTING", "1");
         }
 
 #ifdef VULKAN
@@ -99,33 +99,33 @@ Mesh* AssImpLoadMesh(const struct aiMesh* mesh, const ResourceParams& params, co
 
         if (hasTangents)
         {
-            vertexSetup.AddDefine("HAS_TANGENTS_AND_BINORMALS", "1");
-            pixelSetup.AddDefine("HAS_TANGENTS_AND_BINORMALS", "1");
+            vertSetup.AddDefine("HAS_TANGENTS_AND_BINORMALS", "1");
+            fragSetup.AddDefine("HAS_TANGENTS_AND_BINORMALS", "1");
         }
     }
 
     if (hasVertexColours)
     {
-        vertexSetup.AddDefine("VERTEX_COLOURS", "1");
-        pixelSetup.AddDefine("VERTEX_COLOURS", "1");
+        vertSetup.AddDefine("VERTEX_COLOURS", "1");
+        fragSetup.AddDefine("VERTEX_COLOURS", "1");
     }
 
     if (hasMeshColour)
     {
-        vertexSetup.AddDefine("DIFFUSE_COLOUR", "1");
-        pixelSetup.AddDefine("DIFFUSE_COLOUR", "1");
+        vertSetup.AddDefine("DIFFUSE_COLOUR", "1");
+        fragSetup.AddDefine("DIFFUSE_COLOUR", "1");
     }
 
     if (hasBones)
-        vertexSetup.AddDefine("SKINNING", "1");
+        vertSetup.AddDefine("SKINNING", "1");
 
     // apply params, now everything else is done
-    params.ApplyToShaderCodeSetup(vertexSetup, pixelSetup);
+    params.ApplyToShaderCodeSetup(vertSetup, fragSetup);
 
     Device* device = Device::Get();
 
-    std::shared_ptr<ShaderCode> vertexShaderCode = std::shared_ptr<ShaderCode>(device->Compile(vertexSetup));
-    std::shared_ptr<ShaderCode> pixelShaderCode = std::shared_ptr<ShaderCode>(device->Compile(pixelSetup));
+    std::shared_ptr<ShaderCode> vertexShaderCode = std::shared_ptr<ShaderCode>(device->Compile(vertSetup));
+    std::shared_ptr<ShaderCode> pixelShaderCode = std::shared_ptr<ShaderCode>(device->Compile(fragSetup));
 
     VertexLayoutSetup layoutSetup;
     layoutSetup.Add(VertexLayoutSetup::Semantic_Position, 0, VertexLayoutSetup::Format_Float3);

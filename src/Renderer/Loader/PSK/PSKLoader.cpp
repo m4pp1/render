@@ -248,33 +248,33 @@ void ImportPSK(const char* filename, const ResourceParams& params, SceneObject* 
     if (hasNormalTexture)
         BuildBiNormalsAndTangents(pointNormals, tangents, biNormals);
 
-    ShaderCodeSetup vertexSetup(ShaderType_Vert, "SimpleVertex.hlsl", &matSetup.GetDefines(ShaderType_Vert));
-    ShaderCodeSetup pixelSetup(ShaderType_Frag, "SimplePixel.hlsl", &matSetup.GetDefines(ShaderType_Frag));
+    ShaderCodeSetup vertSetup(ShaderType_Vert, "GenericVertex.hlsl", &matSetup.GetDefines(ShaderType_Vert));
+    ShaderCodeSetup fragSetup(ShaderType_Frag, "GenericPixel.hlsl",  &matSetup.GetDefines(ShaderType_Frag));
 
-    vertexSetup.AddDefine("LIGHTING", "1");
-    pixelSetup.AddDefine ("LIGHTING", "1");
+    vertSetup.AddDefine("LIGHTING", "1");
+    fragSetup.AddDefine ("LIGHTING", "1");
 
-    pixelSetup.AddDefine("AMBIENT_LIGHTING", "1");
+    fragSetup.AddDefine("AMBIENT_LIGHTING", "1");
 
-    vertexSetup.AddDefine("DIFFUSE_LIGHTING", "1");
-    pixelSetup.AddDefine ("DIFFUSE_LIGHTING", "1");
+    vertSetup.AddDefine("DIFFUSE_LIGHTING", "1");
+    fragSetup.AddDefine ("DIFFUSE_LIGHTING", "1");
 
-    vertexSetup.AddDefine("SPECULAR_LIGHTING", "1");
-    pixelSetup.AddDefine ("SPECULAR_LIGHTING", "1");
+    vertSetup.AddDefine("SPECULAR_LIGHTING", "1");
+    fragSetup.AddDefine ("SPECULAR_LIGHTING", "1");
 
     if (hasNormalTexture)
     {
-        vertexSetup.AddDefine("HAS_TANGENTS_AND_BINORMALS", "1");
-        pixelSetup.AddDefine ("HAS_TANGENTS_AND_BINORMALS", "1");
+        vertSetup.AddDefine("HAS_TANGENTS_AND_BINORMALS", "1");
+        fragSetup.AddDefine ("HAS_TANGENTS_AND_BINORMALS", "1");
     }
 
     // apply params, now everything else is done
-    params.ApplyToShaderCodeSetup(vertexSetup, pixelSetup);
+    params.ApplyToShaderCodeSetup(vertSetup, fragSetup);
 
     Device* device = Device::Get();
 
-    std::shared_ptr<ShaderCode> vertexShaderCode = std::shared_ptr<ShaderCode>(device->Compile(vertexSetup));
-    std::shared_ptr<ShaderCode> pixelShaderCode = std::shared_ptr<ShaderCode>(device->Compile(pixelSetup));
+    std::shared_ptr<ShaderCode> vertexShaderCode = std::shared_ptr<ShaderCode>(device->Compile(vertSetup));
+    std::shared_ptr<ShaderCode> pixelShaderCode = std::shared_ptr<ShaderCode>(device->Compile(fragSetup));
 
     VertexLayoutSetup layoutSetup;
     layoutSetup.Add(VertexLayoutSetup::Semantic_Position, 0, VertexLayoutSetup::Format_Float3);

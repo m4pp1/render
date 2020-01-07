@@ -91,7 +91,7 @@ LandscapeSceneObject::LandscapeSceneObject(Device* device, const char* heightMap
 #ifdef SKY_SHADER
             ,
             &defines,
-            "SimpleVertex.hlsl",
+            "GenericVertex.hlsl",
             "SkyPixel.hlsl"
 #endif
         );

@@ -229,13 +229,13 @@ assimp
 
 refactor
 data/
-- SimpleVertex/Pixel should probably be renamed GenericVertex/Pixel
+x SimpleVertex/Pixel should probably be renamed GenericVertex/Pixel
   to match GenericMaterial[Setup]
 RenderAPI/Base/
 - is Base/ConstantBuffer still used?
 - Material:
   - MaterialSetup's forceTransparent?
-  - Material includes from RenderAPI/ this is an abstraction fail
+  x Material includes from RenderAPI/ this is an abstraction fail
     should use c++11 enums tho (yay deps!)
 - Pass: where is CRCTexture(). seems to be in Vulkan, we've got away with this because dx doesn't cache RenderPass
   looks like ds is legacy
@@ -249,7 +249,7 @@ RenderAPI/Core/
   possibly move to GLM need to be sure it supports intrinsics, there are now row/column issues
   and we use it suitably so as not to break intrinsics
 - move renderers into RenderAPI/Platforms or Impl/
-- DebugUtil: it's never seemed ideal this is inside RenderAPI
+x DebugUtil: it's never seemed ideal this is inside RenderAPI
   presumably some things in RenderAPI need it
 - TextureManager: still not sure about the design here
   when it's stable, copy to MaterialManager
@@ -289,7 +289,7 @@ x TERRAIN_TEST water looks bad again
 
 
 quirks
-- dx: effect stack is inside debug render O_o
+x dx: effect stack is inside debug render O_o
 - LightingPixelConstantBuffer: not a great name for vulkan :P
 - YAY_VULKAN is not a sensible define ;)
 - output exe to root, simplifies renderdoc usage
@@ -309,7 +309,7 @@ patterns
 - Static prefix: static void StaticSomething();
 - should seriously use static_cast<> more
 - /possibly/ try to avoid gVulkan access in Vulkan/Derived/ classes, pass in objects instead (less deps & cleaner)
-
+- all setup structs to structs?
 
 recent general
 - WHY does DEBUG_PFB_USE_ONE_BUFFER work?!
@@ -413,9 +413,23 @@ bugs
 x error closing in renderdoc
 x quit dx tries to recreate swap chain and crashes
 - in directx, despite saying 60fps and 16ms, runing with UseTiledLighting lights animate faster
+- fix MESH_RENDER_SKELETON / MESH_RENDER_NORMALS
+- Landscape.h TweakEventRaised() sets flags dirty, if this works then most of Effect/ should use it
+- ToneMapPixel.hlsl is unused?
+
+dx11
+- try to reduce calls from DX11Globals into Device
+- remove some includes from Device_DX11.cpp?
+- DX11Material's call to Device::Compile() is a bit weird
 
 state
 - "TODO: potentially we could even add helpers here and move some shared logic up from VulkanPipelineState and DX11DepthStencilState"
 - we can't set some state in isolation, so move (blend,depthstencil,rasteriser) to subdir for clarity
-- possibly remove BlendState etc classes, we only need them for dx
+x possibly remove BlendState etc classes, we only need them for dx
 - possibly move PipelineStateVariant from Base/ to Core/
+- VulkanPipelineState.cpp implies alpha write is wrong vs dx
+
+vk matrix
+- for the sake of an extra two matrix multiplies we could just use push constants (only m in pc. we build mv and mvp)
+  see rationale in VulkanDeviceMatrix.cpp header. annoying thing is we have to deal with pos and normals (and tan, binorm)
+- i think we can avoid using a flipped matrix in vulkan with an extension
