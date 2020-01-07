@@ -412,4 +412,4 @@ bugs
   (see w2mesh above)
 x error closing in renderdoc
 x quit dx tries to recreate swap chain and crashes
-
+- in directx, despite saying 60fps and 16ms, runing with UseTiledLighting lights animate faster
