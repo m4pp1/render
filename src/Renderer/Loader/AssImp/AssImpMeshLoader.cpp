@@ -294,7 +294,7 @@ Mesh* AssImpLoadMesh(const struct aiMesh* mesh, const ResourceParams& params, co
     // TODO: this is quite strange
     // this should be being handled in something like ResourceParams::ApplyToMaterialSetup() eg. ApplyToPipelineSetup()
     if (params.GetFlags() & ResourceParams::LoadFlags_ForceTransparent)
-        pipelineStateSetup.m_defaultBlend.AlphaBlend = true;
+        pipelineStateSetup.m_defaultBlend.m_blendMode = BlendMode_Alpha;
 
     PipelineState* pipelineState = device->CreatePipelineState(pipelineName, pipelineStateSetup);
 

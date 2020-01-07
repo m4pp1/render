@@ -140,13 +140,7 @@ void SubPass::Attach(Device* device)
                 {
                     BlendStateSetup blendState;
 
-                    switch (attachmentRef.m_blendMode)
-                    {
-                    case BlendMode_None:    break;
-                    case BlendMode_Add:     blendState.AdditiveBlend = true; break;
-                    case BlendMode_Alpha:   blendState.AlphaBlend = true; break;
-                    default:                assert(false); break;
-                    }
+                    blendState.m_blendMode = attachmentRef.m_blendMode;
 
                     pipelineStateSetup.m_perPassBlend.push_back(blendState);
                 }

@@ -26,38 +26,40 @@ public:
             BlendStateSetup setup = (pass < perPassBlend.size()) ? perPassBlend[pass] : defaultBlend;
 
             D3D11_RENDER_TARGET_BLEND_DESC& target = desc.RenderTarget[0];
-            target.BlendEnable = FALSE;
 
-            target.SrcBlend = D3D11_BLEND_ONE;
-            target.DestBlend = D3D11_BLEND_ZERO;
+            target.BlendEnable = (setup.m_blendMode != BlendMode_None);
+
             target.BlendOp = D3D11_BLEND_OP_ADD;
-
-            target.SrcBlendAlpha = D3D11_BLEND_ONE;
-            target.DestBlendAlpha = D3D11_BLEND_ZERO;
             target.BlendOpAlpha = D3D11_BLEND_OP_ADD;
 
-            if (setup.AlphaBlend)
+            switch (setup.m_blendMode)
             {
-                target.BlendEnable = TRUE;
+            case BlendMode_None:
+                target.SrcBlend = D3D11_BLEND_ONE;
+                target.DestBlend = D3D11_BLEND_ZERO;
 
-                target.SrcBlend = D3D11_BLEND_SRC_ALPHA;
-                target.DestBlend = D3D11_BLEND_INV_SRC_ALPHA;
+                target.SrcBlendAlpha = D3D11_BLEND_ONE;
+                target.DestBlendAlpha = D3D11_BLEND_ZERO;
+                break;
 
-                target.SrcBlendAlpha = D3D11_BLEND_ZERO;
-                target.DestBlendAlpha = D3D11_BLEND_ONE;
-            }
-            else if (setup.AdditiveBlend)
-            {
-                target.BlendEnable = TRUE;
-
+            case BlendMode_Add:
                 target.SrcBlend = D3D11_BLEND_ONE;
                 target.DestBlend = D3D11_BLEND_ONE;
 
                 target.SrcBlendAlpha = D3D11_BLEND_ZERO;
                 target.DestBlendAlpha = D3D11_BLEND_ONE;
+                break;
+
+            case BlendMode_Alpha:
+                target.SrcBlend = D3D11_BLEND_SRC_ALPHA;
+                target.DestBlend = D3D11_BLEND_INV_SRC_ALPHA;
+
+                target.SrcBlendAlpha = D3D11_BLEND_ZERO;
+                target.DestBlendAlpha = D3D11_BLEND_ONE;
+                break;
             }
 
-            target.RenderTargetWriteMask = setup.WriteMask;
+            target.RenderTargetWriteMask = setup.m_writeMask;
         }
 
         ID3D11BlendState* state;

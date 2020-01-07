@@ -42,7 +42,7 @@ namespace DebugSphere
 
             rsSetup.m_wireframe = true;
             dsSetup.m_depthWrite = false;
-            bsSetup.AlphaBlend = true;
+            bsSetup.m_blendMode = BlendMode_Alpha;
 
             if (pass == Pass_NoZTest)
                 dsSetup.m_depthTest = false;

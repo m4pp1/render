@@ -114,7 +114,7 @@ namespace DebugText
         // pipeline
         PipelineStateSetup pipelineStateSetup(vertexShaderCode, pixelShaderCode, layout, DeviceTopology_TriList);
 
-        pipelineStateSetup.m_defaultBlend.AlphaBlend = TRUE;
+        pipelineStateSetup.m_defaultBlend.m_blendMode = BlendMode_Alpha;
         pipelineStateSetup.m_depthStencil.m_depthTest = FALSE;
         pipelineStateSetup.m_depthStencil.m_depthWrite = FALSE;
 

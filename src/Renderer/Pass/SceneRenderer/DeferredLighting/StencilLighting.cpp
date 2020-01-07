@@ -180,19 +180,19 @@ void StencilLighting::Attach(Device* device)
         {
             pipelineSetup.m_rasterisation.m_cullMode = CullMode_Back; // cull back faces (ie. draw front faces)
             pipelineSetup.m_depthStencil.m_lightPass1 = true;
-            pipelineSetup.m_defaultBlend.WriteMask = 0;
+            pipelineSetup.m_defaultBlend.m_writeMask = 0;
             m_pipe[i][0] = device->CreatePipelineState(ResourceName("LightPipelinePass0"), pipelineSetup);
 
             pipelineSetup.m_rasterisation.m_cullMode = CullMode_Front; // cull front faces (ie. draw back faces)
             pipelineSetup.m_depthStencil.m_lightPass1 = false;
             pipelineSetup.m_depthStencil.m_lightPass2 = true;
-            pipelineSetup.m_defaultBlend.WriteMask = 0x0f;
-            pipelineSetup.m_defaultBlend.AdditiveBlend = true;
+            pipelineSetup.m_defaultBlend.m_writeMask = 0x0f;
+            pipelineSetup.m_defaultBlend.m_blendMode = BlendMode_Add;
             m_pipe[i][1] = device->CreatePipelineState(ResourceName("LightPipelinePass1"), pipelineSetup);
         }
         else
         {
-            pipelineSetup.m_defaultBlend.AdditiveBlend = true;
+            pipelineSetup.m_defaultBlend.m_blendMode = BlendMode_Add;
             pipelineSetup.m_depthStencil.m_depthWrite = false;
             pipelineSetup.m_depthStencil.m_stencilTest = true;
             m_pipe[i][0] = device->CreatePipelineState(ResourceName("LightPipelineQuad"), pipelineSetup);
