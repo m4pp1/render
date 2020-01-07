@@ -408,10 +408,14 @@ reflection
   FillTiles() 60x33x16 98 ms
 > see TiledLighting.cpp
   - turns out we are cpu bound
-  - we need a way of indicating this!
-    - profile time taken for cpu update
-    - profile time taken in present
+  x we need a way of indicating this!
+    x profile time taken for cpu update
+    > profile time taken in present (more to do here)
   - optimise tile building (or move to compute)
+  - other hot spots (dx cpu profiling)
+    - VK_VALIDATE_BINDINGS
+    - dynamicOffsets push_back (pre-allocate)
+    - VulkanPipelineState::Get() takes 11%
 
 bugs
 - ladybug doesn't delete all its textures: 

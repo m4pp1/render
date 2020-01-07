@@ -12,6 +12,7 @@
 #include "Renderer/Scene/SceneFlags.h"
 
 // if false, we fallback to legacy stencil lighting
+// TODO: rework into enumeration
 const bool UseTiledLighting = true;
 
 // we don't need this on, but it's clearer in rdoc if it is

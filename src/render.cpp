@@ -312,6 +312,38 @@ public:
 };
 #endif
 
+constexpr size_t SmoothFrames = 32;
+struct SmoothTimer
+{
+    void Reset()
+    {
+        m_recentDT.reserve(SmoothFrames);
+        m_recentDT.clear();
+    }
+
+    void Update(const float dt)
+    {
+        if (m_recentDT.size() == SmoothFrames)
+            m_recentDT.erase(m_recentDT.begin());
+        m_recentDT.push_back(dt);
+    }
+
+    float Get() const
+    {
+        float dt = 0;
+
+        for (size_t i = 0; i < m_recentDT.size(); ++i)
+            dt += m_recentDT[i];
+
+        dt /= m_recentDT.size();
+
+        return dt;
+    }
+
+    std::vector<float> m_recentDT;
+};
+
+
 int APIENTRY wWinMain(_In_ HINSTANCE hInstance,
                      _In_opt_ HINSTANCE hPrevInstance,
                      _In_ LPWSTR    lpCmdLine,
@@ -580,6 +612,8 @@ redo:
         // Main message loop:
         bool quit = false;
         bool queueRedo = false;
+        float lastPresentTime = 0;
+        SmoothTimer dtSmoother;
         while (!quit)
         {
             Input::PreMessageLoopUpdate();
@@ -642,6 +676,10 @@ redo:
             TweakSystem::Get().Poll();
             #endif
 
+            dtSmoother.Update(dt);
+            dt = dtSmoother.Get();
+            debugPostProcess->SetStats(dt, lastPresentTime); // render stats
+
 			device.BeginFrame();
 
             scene.ApplySceneLightsToViewLighting(device.GetLightingConfig(), viewLighting);
@@ -664,8 +702,10 @@ redo:
             }
             mainScenePassChain.PostProcessAndEnd(&device);
 
-			// apply postprocessing, then present
+			// present
+            Timer presentTime;
 			device.Present(quit);
+            lastPresentTime = presentTime.Update(); // TODO: i think there are other contributing delays
 
             #ifdef TERRAIN_TEST
             //device.PopDebugEvent();

@@ -38,9 +38,6 @@ private:
     SceneObject* m_root;
     static int sm_sceneFlags;
 
-    const size_t SmoothFrames = 32;
-    std::vector<float> m_recentDT;
-
     std::vector<Light*> m_gatheredLights;
     SceneRenderer* m_sceneRenderer;
 };

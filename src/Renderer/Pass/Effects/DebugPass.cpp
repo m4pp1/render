@@ -25,6 +25,11 @@ void DebugPass::Done(Device* device)
     DebugBounds::Done();
 }
 
+void DebugPass::SetStats(float updateTime, float lastPresentTime)
+{
+    sprintf_s(m_statusText, "Update: %.02f fps (%d ms) Present: %d ms", 1.0f / updateTime, (int)(updateTime * 1000.0f), (int)(lastPresentTime * 1000.0f));
+}
+
 void DebugPass::BeginView(Device* device)
 {
     DebugText::BeginView();
@@ -32,6 +37,8 @@ void DebugPass::BeginView(Device* device)
     DebugLine::BeginView();
     DebugSphere::BeginView();
     DebugBounds::BeginView();
+
+    DebugText::Render2D(m_statusText, DirectX::XMLoadFloat3(&DirectX::XMFLOAT3(-1.0f, -1.0f, 0)), DirectX::XMFLOAT4(1, 1, 1, 1));
 }
 
 void DebugPass::SetCamera(Camera* camera)

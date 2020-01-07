@@ -24,6 +24,9 @@ public:
     void BeginView(Device* device);
     void SetCamera(Camera* camera);
 
+    //
+    void SetStats(float updateTime, float lastPresentTime);
+
 protected:
     void GatherSubPassSetups(const TemplateData& templateData, std::vector<SubPassSetup>& subPassSetups)
     {
@@ -37,4 +40,7 @@ protected:
     }
 
     void Render(Device* device, const RenderData& renderData);
+
+private:
+    char m_statusText[80];
 };

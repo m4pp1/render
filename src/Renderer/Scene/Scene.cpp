@@ -18,8 +18,6 @@ Scene::Scene(SceneRenderer* renderer)
     :   m_root(new SceneObject)
     ,   m_sceneRenderer(renderer)
 {
-    m_recentDT.reserve(SmoothFrames);
-
     m_root->SetName("root");
 
 }
@@ -32,10 +30,6 @@ Scene::~Scene()
 
 void Scene::Update(float dt)
 {
-    if (m_recentDT.size() == SmoothFrames)
-        m_recentDT.erase(m_recentDT.begin());
-    m_recentDT.push_back(dt);
-
     m_gatheredLights.clear();
 
     m_root->UpdateRecursive(this, dt);
@@ -44,15 +38,6 @@ void Scene::Update(float dt)
 void Scene::RenderBegin(Device* device, const int sceneFlags)
 {
     sm_sceneFlags = sceneFlags;
-
-    // this should probably not be here
-    float dt = 0;
-    for (size_t i = 0; i < m_recentDT.size(); ++i)
-        dt += m_recentDT[i];
-    dt /= m_recentDT.size();
-    char a[64];
-    sprintf_s(a, "%.02f fps (%d ms)", 1.0f / dt, (int)(dt * 1000.0f));
-    DebugText::Render2D(a, DirectX::XMLoadFloat3(&DirectX::XMFLOAT3(-1.0f, -1.0f, 0)), DirectX::XMFLOAT4(1, 1, 1, 1));
 
     // build culling object (ultimately could be octree etc)
     Camera* camera = device->GetCamera();
