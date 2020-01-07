@@ -64,7 +64,8 @@ static void PreDraw()
     // at least with the logic in Draw(), we know that this will always be called
 
     // TODO: consider reworking this, but see above
-    gVulkan.m_currMaterial->Bind();
+    if (gVulkan.m_currMaterial) // DebugLine, DebugLocator, DebugBounds don't have a material
+        gVulkan.m_currMaterial->Bind();
 }
 
 void Device::Draw(UINT vertexCount, UINT startVertexLocation)

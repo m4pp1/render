@@ -418,7 +418,10 @@ bugs
 x error closing in renderdoc
 x quit dx tries to recreate swap chain and crashes
 - in directx, despite saying 60fps and 16ms, runing with UseTiledLighting lights animate faster
-- fix MESH_RENDER_SKELETON / MESH_RENDER_NORMALS
+x fix MESH_RENDER_SKELETON / MESH_RENDER_NORMALS
+  x with MESH_RENDER_NORMALS we call PreDraw() with gVulkan.m_currMaterial==null
+    from DebugLine::RenderAll()
+    because DebugLine has no Material, same for DebugLocator and DebugBounds
 - Landscape.h TweakEventRaised() sets flags dirty, if this works then most of Effect/ should use it
 x ToneMapPixel.hlsl is unused? (no)
 
