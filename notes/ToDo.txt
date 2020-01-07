@@ -399,6 +399,19 @@ reflection
   - works, but we're still very slow
   - see "TODO: rework into: U8, F16_ReconstructZ, F32"
 - forward is fine (clearly it's missing some passes, but i can disable those in deferred and it's still very slow. ssao says it's slow in rdoc, but can disable)  
+- USE_BUFFER_PER_SWAP_INDEX - no change
+- directx at (medium ish resize) reports 2ms in nv capture, yet we're reporting ~50ms used :O
+- stencil lighting is fast in dx when resized. same in vk
+  if we disable the other passes we can run 60fps in fullscreen :P
+  ah i wonder if it's a cpu thing, ie. building the light buffer takes ages (and it's proportional to screen size)
+  FillTiles() 16x12x16 10 ms
+  FillTiles() 60x33x16 98 ms
+> see TiledLighting.cpp
+  - turns out we are cpu bound
+  - we need a way of indicating this!
+    - profile time taken for cpu update
+    - profile time taken in present
+  - optimise tile building (or move to compute)
 
 bugs
 - ladybug doesn't delete all its textures: 

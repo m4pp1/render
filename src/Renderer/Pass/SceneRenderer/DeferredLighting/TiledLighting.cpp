@@ -7,6 +7,13 @@
 #include "RenderAPI/Core/Light/SphereClipping.h"
 #include "RenderAPI/Base/Texture/Texture.h"
 #include "RenderAPI/Device.h"
+#include "System/Timer.h"
+#include "System/Log.h"
+
+// interim until i figure out what's going on here
+#define HACK_MINIMAL_TILES
+
+//#define DEBUG_LOG_TIMER
 
 TiledLighting::TiledLighting(const char* sceneName)
 {
@@ -34,8 +41,12 @@ void TiledLighting::AddEarlyPassSetup(const char* sceneName, const Pass::Templat
     {
         const unsigned int PixelsPerTile = 64;
 
+#ifdef HACK_MINIMAL_TILES
+        m_tilesX = m_tilesY = 8;
+#else
         m_tilesX = (templateData.m_width + (PixelsPerTile - 1)) / PixelsPerTile;
         m_tilesY = (templateData.m_height + (PixelsPerTile - 1)) / PixelsPerTile;
+#endif
 
         sprintf_s(passName, "%s-tiles", sceneName);
         Pass::SubPassSetup passSetup(templateData, passName);
@@ -93,6 +104,10 @@ void TiledLighting::Render(Device* device, const Pass::RenderData& renderData, c
 // TODO: clearly this could benefit from being split up
 void TiledLighting::FillTiles(Device* device, const Pass::RenderData& renderData, const Light* lights, const size_t numLights)
 {
+#ifdef DEBUG_LOG_TIMER
+    Timer timer;
+#endif
+
     Texture* tilesTexture = renderData.m_outputs[0];
     Camera* camera = device->GetCamera();
 
@@ -299,4 +314,8 @@ void TiledLighting::FillTiles(Device* device, const Pass::RenderData& renderData
     device->Unmap(tilesTexture, 0);
 
     m_lightDataUB.m_dirty = m_lightIndexSB.m_dirty = m_lightSB.m_dirty = true;
+
+#ifdef DEBUG_LOG_TIMER
+    Log("FillTiles() %dx%dx%d %d ms\n", m_tilesX, m_tilesY, m_tilesZ, (int)(timer.Update() * 1000.0f));
+#endif
 }
