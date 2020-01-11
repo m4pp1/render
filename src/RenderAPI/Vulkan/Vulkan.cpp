@@ -754,8 +754,6 @@ void Vulkan::GetQueryPoolResults()
         Log("not ready\n");
     }
 
-    vkCmdResetQueryPool(m_currCommandBuffer->Get(), m_queryPool[readIndex], 0, num_timestamp);
-
     m_queryWriteIndex = (m_queryWriteIndex + 1) % QueryPoolRingBufferSize;
 }
 
