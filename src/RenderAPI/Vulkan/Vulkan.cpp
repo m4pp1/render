@@ -559,8 +559,6 @@ float Vulkan::Present(bool isQuitting)
 
     m_swapChain.NextFrame();
 
-    GetQueryPoolResults();
-
     m_currCommandBuffer = nullptr;
     m_copyCommandBuffer = nullptr;
 
@@ -726,6 +724,8 @@ void Vulkan::InitQueryPool()
 
 void Vulkan::ResetQueryPool()
 {
+    GetQueryPoolResults();
+
     vkCmdResetQueryPool(m_currCommandBuffer->Get(), m_queryPool[m_queryWriteIndex], 0, num_timestamp);
 }
 
