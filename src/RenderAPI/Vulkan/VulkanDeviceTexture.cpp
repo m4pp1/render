@@ -132,7 +132,7 @@ Texture* Device::CreateStagingTextureToRead(Texture* srcTexture)
 
 Texture* Device::CreateBackBufferRenderTarget(const ResourceName& debugName, const unsigned int width, const unsigned int height)
 {
-    VulkanTexture* deviceTexture = new VulkanTexture(debugName.m_text, width, height, 1, 1, Texture::RenderTarget, Texture::Flag_Present);
+    VulkanTexture* deviceTexture = new VulkanTexture(debugName.NameOrEmpty(), width, height, 1, 1, Texture::RenderTarget, Texture::Flag_Present);
     deviceTexture->CreateBackBufferRenderTarget(gVulkan.m_swapChain);
     return deviceTexture;
 }
@@ -142,14 +142,14 @@ Texture* Device::CreateRenderTarget(const ResourceName& debugName, const unsigne
     UINT textureFlags = 0;
     if (VulkanTexture::NeedsSwizzle(format))
         textureFlags |= Texture::Flag_HasSwizzle;
-    VulkanTexture* deviceTexture = new VulkanTexture(debugName.m_text, width, height, depth, 1, Texture::RenderTarget, textureFlags);
+    VulkanTexture* deviceTexture = new VulkanTexture(debugName.NameOrEmpty(), width, height, depth, 1, Texture::RenderTarget, textureFlags);
     deviceTexture->CreateRenderTarget(width, height, depth, format);
     return deviceTexture;
 }
 
 Texture* Device::CreateDepthBuffer(const ResourceName& debugName, const unsigned int width, const unsigned int height)
 {
-    VulkanTexture* deviceTexture = new VulkanTexture(debugName.m_text, width, height, 1, 1, Texture::DepthBuffer, Texture::Flag_None);
+    VulkanTexture* deviceTexture = new VulkanTexture(debugName.NameOrEmpty(), width, height, 1, 1, Texture::DepthBuffer, Texture::Flag_None);
     deviceTexture->CreateDepthBuffer(width, height);
     return deviceTexture;
 }

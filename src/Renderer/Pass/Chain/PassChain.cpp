@@ -5,9 +5,11 @@
 #include "RenderAPI/Device.h"
 
 PassChain::PassChain(const ResourceName& name)
-    : m_name(name.m_text)
-    , m_attached(false)
+    : m_attached(false)
 {
+#ifdef DEBUG_USE_OBJECT_NAMES
+    m_name = name.m_text;
+#endif
 }
 
 PassChain::~PassChain()
@@ -471,7 +473,9 @@ void PassChain::Begin(Device* device)
 {
     assert(m_attached);
 
+#ifdef DEBUG_USE_OBJECT_NAMES
     device->PushDebugEvent(m_name.c_str());
+#endif
 }
 
 void PassChain::PostProcessAndEnd(Device* device)
@@ -500,7 +504,9 @@ void PassChain::PostProcessAndEnd(Device* device)
     if (currPass)
         End(device, currPass);
 
+#ifdef DEBUG_USE_OBJECT_NAMES
     device->PopDebugEvent();
+#endif
 }
 
 void PassChain::Begin(Device* device, Pass* pass)

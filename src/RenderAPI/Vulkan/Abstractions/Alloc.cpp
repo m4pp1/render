@@ -95,12 +95,14 @@ VkDeviceMemory Allocator::Alloc(const VkMemoryRequirements& memRequirements, Hea
     VkDeviceMemory memory;
     if (vkAllocateMemory(m_vkDevice, &allocInfo, nullptr, &memory) != VK_SUCCESS)
     {
+        #ifdef VULKAN_ALLOCATOR_TRACKING
         Log("OOM in heap for allocType %d, dumping heap\'s allocations:\n", allocType);
         for (std::pair<VkDeviceMemory, AllocData> pair : m_memoryToHeap)
         {
             if (pair.second.m_heap == memType->m_heap)
                 Log("%p: %d (%s)\n", pair.first, pair.second.m_size, pair.second.m_name);
         }
+        #endif
 
         assertm(false, "exhausted memory in pool with allocating %lld bytes of allocType %d. curr=%lld, size=%lld", memRequirements.size, allocType, memType->m_heap->m_used, memType->m_heap->m_size);
         return nullptr;
@@ -108,23 +110,27 @@ VkDeviceMemory Allocator::Alloc(const VkMemoryRequirements& memRequirements, Hea
 
     memType->m_heap->m_used += memRequirements.size; // resultant padding not included :(
 
+    #ifdef VULKAN_ALLOCATOR_TRACKING
     AllocData data;
     strcpy_s(data.m_name, name);
     data.m_heap = memType->m_heap;
     data.m_size = memRequirements.size;
     m_memoryToHeap[memory] = data;
+    #endif
 
     return memory;
 }
 
 void Allocator::Free(VkDeviceMemory vkMemory)
 {
+    #ifdef VULKAN_ALLOCATOR_TRACKING
     TMemoryToAlloc::iterator iter = m_memoryToHeap.find(vkMemory);
     assertm(iter != m_memoryToHeap.end(), "attempted to free unknown pointer");
     AllocData data = iter->second;
     m_memoryToHeap.erase(iter);
 
     data.m_heap->m_used -= data.m_size;
+    #endif
 
     vkFreeMemory(m_vkDevice, vkMemory, nullptr);
 }

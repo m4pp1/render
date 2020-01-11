@@ -55,8 +55,10 @@ void VulkanPipelineState::StaticInvalidatePipelines()
 
 const VulkanPipelineStateVariantData* VulkanPipelineState::Get(VulkanRenderPass* renderPass, const PipelineStateVariantStack& variantStack)
 {
+#ifdef DEBUG_USE_OBJECT_NAMES
     if (m_name.m_text == "StandardPipeline")
         m_name = m_name;
+#endif
 
     const PipelineStateVariantStack::HashType hash = variantStack.GetHash();
     VariantHashToData::iterator iter = m_pipelineMap.find(hash);
@@ -93,8 +95,10 @@ VulkanPipelineStateVariantData VulkanPipelineState::Create(
     const PipelineStateSetup& pipelineStateSetup,
     const PipelineStateVariant& variant)
 {
+#ifdef DEBUG_USE_OBJECT_NAMES
     if (m_name.m_text == "LightPipelinePass0")
         m_name.m_text = m_name.m_text;
+#endif
 
     uint32_t numOutputs;
     VkRenderPass vkRenderPass = renderPass->Get(numOutputs);

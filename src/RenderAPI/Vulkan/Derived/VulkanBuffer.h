@@ -19,11 +19,11 @@ public:
 
         if (m_isDynamic)
         {
-            m_dynamicBuffer.Init(&gVulkan.m_logicalDevice, gVulkan.m_tempCommandBuffer, usage, (BYTE*)data, bufferSize, debugName.m_text.c_str());
+            m_dynamicBuffer.Init(&gVulkan.m_logicalDevice, gVulkan.m_tempCommandBuffer, usage, (BYTE*)data, bufferSize, debugName.NameOrNull());
         }
         else
         {
-            m_constBuffer.Init(logicalDevice, tempCommandBuffer, debugName.m_text.c_str(), data, bufferSize, usage);
+            m_constBuffer.Init(logicalDevice, tempCommandBuffer, debugName.NameOrNull(), data, bufferSize, usage);
 
             #ifdef DEBUG_USE_OBJECT_NAMES
             m_constBuffer.SetDebugName(logicalDevice, debugName.m_text.c_str());
@@ -137,7 +137,7 @@ public:
             std::vector<uint32_t> dynamicOffsets;
 
             // bind
-            gVulkan.CMD_BindDescriptorSetsToCurrentPipeline(m_bindName.m_text.c_str(), m_descriptorSetID, chains, numChains, dynamicOffsets);
+            gVulkan.CMD_BindDescriptorSetsToCurrentPipeline(m_bindName.NameOrNull(), m_descriptorSetID, chains, numChains, dynamicOffsets);
         }
     }
 

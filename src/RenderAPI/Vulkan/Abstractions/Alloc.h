@@ -2,6 +2,10 @@
 #include "stdafx.h"
 #include "VulkanCommon.h"
 
+#ifdef _DEBUG // TODO: move macro somewhere else?
+    #define VULKAN_ALLOCATOR_TRACKING
+#endif
+
 enum HeapType
 {
     HeapType_Device,
@@ -49,6 +53,7 @@ private:
     std::vector<Heap>                   m_heaps;
     MemType                             m_memType[num_allocType];
 
+#ifdef VULKAN_ALLOCATOR_TRACKING
     // allocation tracking
     struct AllocData
     {
@@ -59,4 +64,5 @@ private:
     };
     typedef std::map<VkDeviceMemory, AllocData> TMemoryToAlloc;
     TMemoryToAlloc                      m_memoryToHeap;
+#endif
 };

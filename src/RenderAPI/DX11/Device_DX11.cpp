@@ -485,7 +485,7 @@ Texture* Device::CreateDepthBuffer(const ResourceName& debugName, const unsigned
 
     // 
     DX11DepthStencilTexture* deviceTexture = DX11DepthStencilTexture::Create(
-        gDX11.m_device, debugName.m_text,
+        gDX11.m_device, debugName.NameOrEmpty(),
         dxDstTexture, 
         dxShaderResourceView, 
         dxDepthStencilView, dxDepthStencilViewReadOnly, 
@@ -589,7 +589,9 @@ StructuredBuffer* Device::CreateStructuredBuffer(const ResourceName& debugName, 
     ID3D11ShaderResourceView* dxView;
     HRESULT hr = gDX11.m_device->CreateShaderResourceView(dxBuffer->m_d3dBuffer, &viewDesc, &dxView);
     assert(SUCCEEDED(hr));
+#ifdef DEBUG_USE_OBJECT_NAMES
     SetDebugObjectName(dxView, debugName.m_text);
+#endif
 
     dxBuffer->m_shaderResourceView = dxView;
 

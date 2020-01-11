@@ -119,6 +119,7 @@ public:
 
     Texture* CreateTexture(const TextureSetup& setup); // favour using TextureManager::Load()
     TextureSampler* CreateTextureSampler(const TextureSamplerSetup& samplerSetup, const size_t mipLevels);
+    // because these textures won't be registered in TextureManager, they can use ResourceName (ie. won't have a name in release)
     Texture* CreateBackBufferRenderTarget(const ResourceName& debugName, const unsigned int width, const unsigned int height); // there shall be only one
     Texture* CreateRenderTarget(const ResourceName& debugName, const unsigned int width, const unsigned int height, const unsigned int depth, DeviceRenderTargetFormat format);
     Texture* CreateDepthBuffer(const ResourceName& debugName, const unsigned int width, const unsigned int height);

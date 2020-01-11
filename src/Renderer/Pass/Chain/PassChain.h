@@ -45,7 +45,9 @@ private:
     void        End(Device* device, Pass* pass);
 
     // setup
+    #ifdef DEBUG_USE_OBJECT_NAMES
     std::string                     m_name;
+    #endif
     std::vector<Pass*>              m_passes;
     bool                            m_attached;
 

@@ -31,17 +31,17 @@ public:
         defaultVariant.m_vertexShader = DX11VertexShader::Create(device, (ShaderCode*)setup.m_vertexCode.get(), true);
         defaultVariant.m_pixelShader = DX11PixelShader::Create(device, (ShaderCode*)setup.m_fragmentCode.get(), true);
 
-        std::string rsName(resourceName.m_text);
+        ResourceName rsName(resourceName);
         rsName.append("RS");
-        defaultVariant.m_rasteriserState = DX11RasteriserState::Create(device, ResourceName(rsName), setup.m_rasterisation);
+        defaultVariant.m_rasteriserState = DX11RasteriserState::Create(device, rsName, setup.m_rasterisation);
 
-        std::string dsName(resourceName.m_text);
+        ResourceName dsName(resourceName);
         dsName.append("DS");
-        defaultVariant.m_depthStencilState = DX11DepthStencilState::Create(device, ResourceName(dsName), setup.m_depthStencil);
+        defaultVariant.m_depthStencilState = DX11DepthStencilState::Create(device, dsName, setup.m_depthStencil);
 
-        std::string bsName(resourceName.m_text);
+        ResourceName bsName(resourceName);
         bsName.append("BS");
-        m_blendState = DX11BlendState::Create(device, ResourceName(bsName), setup.m_defaultBlend, setup.m_perPassBlend);
+        m_blendState = DX11BlendState::Create(device, bsName, setup.m_defaultBlend, setup.m_perPassBlend);
 
         m_pipelineMap[PipelineStateVariantStack::DefaultHash] = defaultVariant;
     }
