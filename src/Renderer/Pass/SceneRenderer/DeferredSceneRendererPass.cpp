@@ -11,9 +11,13 @@
 #include "Renderer/View/ViewLighting.h"
 #include "Renderer/Scene/SceneFlags.h"
 
-// if false, we fallback to legacy stencil lighting
-// TODO: rework into enumeration
-const bool UseTiledLighting = true;
+enum DeferredLightingType
+{
+    DeferredLightingType_Tiled,     // forward+ style tiled
+    DeferredLightingType_Stencil    // legacy stencil
+};
+
+constexpr DeferredLightingType gDeferredLightingType = DeferredLightingType_Stencil;
 
 // we don't need this on, but it's clearer in rdoc if it is
 const bool DebugClearGBuffer = true;
@@ -123,7 +127,7 @@ void DeferredSceneRendererRenderPass::GatherSubPassSetups(const TemplateData& te
     }
 
     // optional 'light binning'
-    if (UseTiledLighting)
+    if (gDeferredLightingType == DeferredLightingType_Tiled)
         m_tiledLighting.AddEarlyPassSetup(GetName(), templateData, subPassSetups, Callback_GenerateTiliedLighting);
 
     // render opaque objects to gbuffer
@@ -138,7 +142,7 @@ void DeferredSceneRendererRenderPass::GatherSubPassSetups(const TemplateData& te
     }
 
     // main lighting passes
-    if (UseTiledLighting)
+    if (gDeferredLightingType == DeferredLightingType_Tiled)
         m_tiledLighting.AddMainPassSetups(GetName(), data, templateData, subPassSetups);
     else
         m_stencilLighting.AddMainPassSetups(GetName(), data, templateData, subPassSetups, Callback_StencilResolve);
@@ -159,17 +163,13 @@ void DeferredSceneRendererRenderPass::GatherSubPassSetups(const TemplateData& te
 
 void DeferredSceneRendererRenderPass::Attach(Device* device)
 {
-    if (UseTiledLighting)
-        ;
-    else
+    if (gDeferredLightingType == DeferredLightingType_Stencil)
         m_stencilLighting.Attach(device);
 }
 
 void DeferredSceneRendererRenderPass::Detach()
 {
-    if (UseTiledLighting)
-        ;
-    else
+    if (gDeferredLightingType == DeferredLightingType_Stencil)
         m_stencilLighting.Detach();
 }
 
@@ -185,7 +185,7 @@ void DeferredSceneRendererRenderPass::Render(Device* device, const RenderData& r
         break;
 
     case Callback_GenerateTiliedLighting:
-        assertm(UseTiledLighting, "PreOpaque pass only applicable to tiled lighting");
+        assertm(gDeferredLightingType == DeferredLightingType_Tiled, "PreOpaque pass only applicable to tiled lighting");
         m_tiledLighting.Render(device, renderData, lights, numLights);
         break;
 
@@ -202,7 +202,7 @@ void DeferredSceneRendererRenderPass::Render(Device* device, const RenderData& r
         break;
 
     case Callback_StencilResolve:
-        assertm(!UseTiledLighting, "PostResolve pass only applicable to stencil lighting");
+        assertm(gDeferredLightingType == DeferredLightingType_Stencil, "PreOpaque pass only applicable to tiled lighting");
         m_stencilLighting.Render(device, renderData, lights, numLights);
         break;
 
