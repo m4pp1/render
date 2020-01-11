@@ -1439,6 +1439,12 @@
     <ClInclude Include="src\RenderAPI\Base\State\RasteriserStateSetup.h">
       <Filter>src\RenderAPI\Base\State</Filter>
     </ClInclude>
+    <ClInclude Include="src\RenderAPI\Vulkan\Abstractions\VulkanDebugOptions.h">
+      <Filter>src\RenderAPI\Vulkan\Abstractions</Filter>
+    </ClInclude>
+    <ClInclude Include="src\RenderAPI\DX11\DX11DebugOptions.h">
+      <Filter>src\RenderAPI</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <None Include="src\contrib\assimp\include\color4.inl">

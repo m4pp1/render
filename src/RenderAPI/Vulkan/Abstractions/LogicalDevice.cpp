@@ -138,11 +138,14 @@ VkDevice LogicalDevice::CreateLogicalDevice(VkPhysicalDevice vkPhysicalDevice, W
 
 void LogicalDevice::SetObjectName(VkDebugReportObjectTypeEXT objectType, uint64_t object, const char* name)
 {
-    VkDebugMarkerObjectNameInfoEXT marker = { VK_STRUCTURE_TYPE_DEBUG_MARKER_OBJECT_NAME_INFO_EXT };
-    marker.objectType = objectType;
-    marker.object = object;
-    marker.pObjectName = name;
-    m_setObjectNameFunc(m_vkDevice, &marker);
+    if (m_setObjectNameFunc)
+    {
+        VkDebugMarkerObjectNameInfoEXT marker = { VK_STRUCTURE_TYPE_DEBUG_MARKER_OBJECT_NAME_INFO_EXT };
+        marker.objectType = objectType;
+        marker.object = object;
+        marker.pObjectName = name;
+        m_setObjectNameFunc(m_vkDevice, &marker);
+    }
 
     gObjectName[objectType][object] = name;
 }

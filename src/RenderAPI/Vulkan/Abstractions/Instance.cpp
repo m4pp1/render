@@ -3,12 +3,6 @@
 #include "ObjectRegistry.h"
 #include "System/Log.h"
 
-#ifdef NDEBUG
-const bool EnableValidationLayers = false;
-#else
-const bool EnableValidationLayers = true;
-#endif
-
 const char* Instance::ValidationLayerName = "VK_LAYER_LUNARG_standard_validation";
 
 Instance::Instance()
@@ -34,6 +28,7 @@ Instance::Instance()
     requiredExtensions.push_back(VK_KHR_SURFACE_EXTENSION_NAME);
     requiredExtensions.push_back(VK_KHR_WIN32_SURFACE_EXTENSION_NAME);
 
+#ifdef VULKAN_ALLOW_VALIDATION
     if (SupportsValidationLayers())
     {
         requiredExtensions.push_back(VK_EXT_DEBUG_UTILS_EXTENSION_NAME);
@@ -41,6 +36,7 @@ Instance::Instance()
         requiredLayers.push_back(ValidationLayerName);
         m_validationLayersEnabled = true;
     }
+#endif
 
     VkApplicationInfo appInfo = {};
     appInfo.sType = VK_STRUCTURE_TYPE_APPLICATION_INFO;
@@ -168,7 +164,7 @@ VKAPI_ATTR VkBool32 VKAPI_CALL Instance::DebugCallback(
         }*/
     }
 
-    if (EnableValidationLayers && messageSeverity == VK_DEBUG_UTILS_MESSAGE_SEVERITY_INFO_BIT_EXT)
+    if (messageSeverity == VK_DEBUG_UTILS_MESSAGE_SEVERITY_INFO_BIT_EXT)
     {
 #if 1
         // horrible hack, vulkan is multiply calling my callback

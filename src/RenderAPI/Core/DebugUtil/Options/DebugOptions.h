@@ -1,14 +1,22 @@
 #pragma once
 
+// platform neutral
 #if defined(_DEBUG)
-    #define DEBUG_CREATE_DEBUG_DEVICE
-    #define DEBUG_BREAK_ON_ERROR
-    //#define DEBUG_BREAK_ON_WARNING // this will trip a lot due to duplicate debug names, so you'll have to skip all those first :(
-
+    // use renderer api to store names with objects (for renderdoc etc)
     #define DEBUG_USE_OBJECT_NAMES
+
+    // create renderdoc event markers
     #define DEBUG_USE_EVENT_MARKERS
 
-    #define DEBUG_USE_DEBUG_MARKER_VECTOR // validation only
+    // adds validation to DEBUG_USE_EVENT_MARKERS (to check push/pops match)
+    #define DEBUG_USE_DEBUG_MARKER_VECTOR
 
     #define DEBUG_DISABLE_FPS_CAP
+#endif
+
+// platform specific
+#ifdef VULKAN
+    #include "RenderAPI/Vulkan/Abstractions/VulkanDebugOptions.h"
+#else
+    #include "RenderAPI/DX11/DX11DebugOptions.h"
 #endif
