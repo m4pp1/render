@@ -27,7 +27,7 @@ void DebugPass::Done(Device* device)
 
 void DebugPass::SetStats(float updateTime, float renderTime, float lastPresentTime)
 {
-    sprintf_s(m_statusText, "Update: %.02f fps (%d ms) Render: %f, Present: %d ms", 1.0f / updateTime, (int)(updateTime * 1000.0f), renderTime / 1000.0f, (int)(lastPresentTime * 1000.0f));
+    sprintf_s(m_statusText, "Update: %.02f fps (%d ms) Render: %d, Present: %d ms", 1.0f / updateTime, (int)(updateTime * 1000.0f), (int)(renderTime / 1000.0f), (int)(lastPresentTime * 1000.0f));
 }
 
 void DebugPass::BeginView(Device* device)

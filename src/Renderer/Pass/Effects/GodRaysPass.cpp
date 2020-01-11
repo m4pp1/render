@@ -80,7 +80,7 @@ void GodRaysPass::GatherSubPassSetups(const TemplateData& templateData, std::vec
 
     // clear occlusion buffer, render the glow texture at sun glow size StencilTest_IfClear (ie. mask out scene geometry)
     {
-        SubPassSetup setup(templateData, "BuildOcclusion");
+        SubPassSetup setup(templateData, "godrays-build-occlusion");
         setup.AddFragFileInput("g_colourTexture", "Glow.png");
         setup.AddColourOutput(occlusionTextureName, BlendMode_None, DeviceRenderTargetFormat_ARGB_U8); // TODO: could be single channel?
         setup.AddDepthOutput(SubPassSetup::AttachmentNameDepth);
@@ -99,7 +99,7 @@ void GodRaysPass::GatherSubPassSetups(const TemplateData& templateData, std::vec
 
     // use this texture as a mask and apply glow effect
     {
-        SubPassSetup setup(templateData, "ApplyGlow");
+        SubPassSetup setup(templateData, "godrays-apply-glow");
         setup.AddFragColourPassInput("g_maskTexture", occlusionTextureName);
         setup.AddColourOutput(SubPassSetup::AttachmentNameSource, BlendMode_Add); // use 'clear before draw' to visualise in renderdoc
 

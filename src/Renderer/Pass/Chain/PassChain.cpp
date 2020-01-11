@@ -511,6 +511,7 @@ void PassChain::PostProcessAndEnd(Device* device)
 
 void PassChain::Begin(Device* device, Pass* pass)
 {
+    device->WriteMarker(pass->GetName());
     device->PushDebugEvent(pass->GetName());
     pass->Begin(device);
 }

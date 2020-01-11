@@ -24,7 +24,7 @@ void BloomPass::GatherSubPassSetups(const TemplateData& templateData, std::vecto
     const char* vBlurTarget = "vblur";
 
     {
-        SubPassSetup reduce(templateData, "reduce");
+        SubPassSetup reduce(templateData, "bloom-reduce");
         reduce.AddFragColourPassInput("g_colourTexture", SubPassSetup::AttachmentNameSource);
         reduce.AddColourOutput(reduceTarget, BlendMode_None, DeviceRenderTargetFormat_ARGB_U8);
         reduce.SetVertShader("CopyVertex.hlsl");
@@ -34,7 +34,7 @@ void BloomPass::GatherSubPassSetups(const TemplateData& templateData, std::vecto
     }
 
     {
-        SubPassSetup hBlur(templateData, "hblur");
+        SubPassSetup hBlur(templateData, "bloom-hblur");
         hBlur.AddFragColourPassInput("g_colourTexture", reduceTarget);
         hBlur.AddColourOutput(hBlurTarget, BlendMode_None, DeviceRenderTargetFormat_R_Float);
         hBlur.SetVertShader(ShaderData("BlurVertex.hlsl", &m_blurVertUB[BlurSubPass_H]));
@@ -44,7 +44,7 @@ void BloomPass::GatherSubPassSetups(const TemplateData& templateData, std::vecto
     }
 
     {
-        SubPassSetup vBlur(templateData, "vblur");
+        SubPassSetup vBlur(templateData, "bloom-vblur");
         vBlur.AddFragColourPassInput("g_colourTexture", hBlurTarget);
         vBlur.AddColourOutput(vBlurTarget, BlendMode_None, DeviceRenderTargetFormat_R_Float);
         vBlur.SetVertShader(ShaderData("BlurVertex.hlsl", &m_blurVertUB[BlurSubPass_V]));
@@ -54,7 +54,7 @@ void BloomPass::GatherSubPassSetups(const TemplateData& templateData, std::vecto
     }
 
     {
-        SubPassSetup resolve(templateData, "add");
+        SubPassSetup resolve(templateData, "bloom-add");
         resolve.AddFragColourPassInput("g_colourTexture", vBlurTarget);
         resolve.AddColourOutput(SubPassSetup::AttachmentNameSource, BlendMode_Add);
         resolve.SetVertShader("CopyVertex.hlsl");

@@ -17,7 +17,7 @@ enum DeferredLightingType
     DeferredLightingType_Stencil    // legacy stencil
 };
 
-constexpr DeferredLightingType gDeferredLightingType = DeferredLightingType_Stencil;
+constexpr DeferredLightingType gDeferredLightingType = DeferredLightingType_Tiled;
 
 // we don't need this on, but it's clearer in rdoc if it is
 const bool DebugClearGBuffer = true;

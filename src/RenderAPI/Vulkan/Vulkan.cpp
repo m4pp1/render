@@ -513,7 +513,6 @@ void Vulkan::BeginMainCommandBuffer()
     MarkerBegin("render");
 
     ResetQueryPool();
-    WriteTimestamp(Timestamp_Start);
 
     // client needs to start a pass, eg. with PassChain.Begin(device)
 }
@@ -533,7 +532,7 @@ void Vulkan::EndCopyCommandBuffer()
 void Vulkan::EndMainCommandBuffer()
 {
     MarkerEnd();
-    WriteTimestamp(Timestamp_End);
+    WriteNextTimestamp("frame end");
     m_currCommandBuffer->End();
 
     m_isRecording = false;
@@ -713,12 +712,13 @@ void Vulkan::InitQueryPool()
         VkQueryPoolCreateInfo createInfo = {};
         createInfo.sType = VK_STRUCTURE_TYPE_QUERY_POOL_CREATE_INFO;
         createInfo.queryType = VK_QUERY_TYPE_TIMESTAMP;
-        createInfo.queryCount = num_timestamp;
+        createInfo.queryCount = MaxQueries;
 
-        VK_CHECK(vkCreateQueryPool(GetVkDevice(), &createInfo, nullptr, &m_queryPool[i]));
+        VK_CHECK(vkCreateQueryPool(GetVkDevice(), &createInfo, nullptr, &m_frameQuery[i].m_queryPool));
+        m_frameQuery[i].m_queryIndex = 0;
     }
 
-    m_queryWriteIndex = 0;
+    m_frameWriteIndex = 0;
     m_renderTime = 0U;
 }
 
@@ -726,25 +726,44 @@ void Vulkan::ResetQueryPool()
 {
     GetQueryPoolResults();
 
-    vkCmdResetQueryPool(m_currCommandBuffer->Get(), m_queryPool[m_queryWriteIndex], 0, num_timestamp);
+    FrameQuery& frameQuery = m_frameQuery[m_frameWriteIndex];
+    
+    vkCmdResetQueryPool(m_currCommandBuffer->Get(), frameQuery.m_queryPool, 0, MaxQueries);
+    frameQuery.m_queryIndex = 0;
 }
 
-void Vulkan::WriteTimestamp(Timestamp index)
+void Vulkan::WriteNextTimestamp(const char* name)
 {
-    vkCmdWriteTimestamp(m_currCommandBuffer->Get(), VK_PIPELINE_STAGE_BOTTOM_OF_PIPE_BIT, m_queryPool[m_queryWriteIndex], index);
+    FrameQuery& frameQuery = m_frameQuery[m_frameWriteIndex];
+
+    assert(frameQuery.m_queryIndex < MaxQueries);
+    frameQuery.m_queryName[frameQuery.m_queryIndex] = name;
+
+    vkCmdWriteTimestamp(m_currCommandBuffer->Get(), VK_PIPELINE_STAGE_BOTTOM_OF_PIPE_BIT, frameQuery.m_queryPool, frameQuery.m_queryIndex++);
 }
 
 void Vulkan::GetQueryPoolResults()
 {
-    VkPerformanceCounterResultKHR results[num_timestamp];
-    size_t readIndex = (m_queryWriteIndex + QueryPoolRingBufferSize - 1) % QueryPoolRingBufferSize;
+    VkPerformanceCounterResultKHR results[MaxQueries];
+    size_t readIndex = (m_frameWriteIndex + QueryPoolRingBufferSize - 1) % QueryPoolRingBufferSize;
+    FrameQuery& frameQuery = m_frameQuery[readIndex];
     Timer timer;
 
-    VkResult result = vkGetQueryPoolResults(GetVkDevice(), m_queryPool[readIndex], 0, num_timestamp, sizeof(results), &results, sizeof(results[0]), 0);
+    VkResult result = vkGetQueryPoolResults(GetVkDevice(), frameQuery.m_queryPool, 0, frameQuery.m_queryIndex, sizeof(results), &results, sizeof(results[0]), 0);
     if (result == VK_SUCCESS)
     {
-        m_renderTime = results[1].uint64 - results[0].uint64;
-        Log("%I64d (read time: %f ms)\n", (int)m_renderTime, timer.Update() * 1000.0f);
+        uint32_t div = 1000;
+
+        for (int i = 0; i < (int)frameQuery.m_queryIndex - 1; ++i)
+        {
+            uint32_t time = (results[i + 1].uint32 - results[i].uint32) / div;
+
+            Log("%s:%I64dus ", frameQuery.m_queryName[i], (int)time);
+        }
+        if (frameQuery.m_queryIndex)
+            m_renderTime = (results[frameQuery.m_queryIndex - 1].uint32 - results[0].uint32) / div;
+
+        Log(" (read time: %f ms)\n", timer.Update() * 1000.0f);
     }
     else
     {
@@ -754,13 +773,13 @@ void Vulkan::GetQueryPoolResults()
         Log("not ready\n");
     }
 
-    m_queryWriteIndex = (m_queryWriteIndex + 1) % QueryPoolRingBufferSize;
+    m_frameWriteIndex = (m_frameWriteIndex + 1) % QueryPoolRingBufferSize;
 }
 
 void Vulkan::DoneQueryPool()
 {
     for (size_t i = 0; i < QueryPoolRingBufferSize; ++i)
-        vkDestroyQueryPool(GetVkDevice(), m_queryPool[i], nullptr);
+        vkDestroyQueryPool(GetVkDevice(), m_frameQuery[i].m_queryPool, nullptr);
 }
 
 //

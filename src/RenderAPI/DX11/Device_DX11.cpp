@@ -966,6 +966,11 @@ void Device::SetMaterial(Material* material)
     deviceMaterial->Set(this);
 }
 
+void Device::WriteMarker(const char* text)
+{
+    // not implemented on dx
+}
+
 void Device::PushDebugEvent(const char* text)
 {
     if (gDX11.m_annotation)

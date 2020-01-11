@@ -113,6 +113,11 @@ VertexLayout* Device::CreateLayout(const VertexLayoutSetup& setup, class ShaderC
 //
 //
 
+void Device::WriteMarker(const char* text)
+{
+    gVulkan.WriteNextTimestamp(text);
+}
+
 void Device::PushDebugEvent(const char* text)
 {
     gVulkan.MarkerBegin(text);

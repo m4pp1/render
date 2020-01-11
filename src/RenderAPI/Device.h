@@ -190,6 +190,7 @@ public:
 
     void SetMaterial(Material* material);
 
+    void WriteMarker(const char* text);
     void PushDebugEvent(const char* text);
     void PopDebugEvent();
 

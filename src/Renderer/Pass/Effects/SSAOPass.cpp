@@ -40,7 +40,7 @@ SSAOPass::SSAOPass(Device* device)
 
 void SSAOPass::GatherSubPassSetups(const TemplateData& templateData, std::vector<SubPassSetup>& subPassSetups)
 {
-    SubPassSetup setup(templateData, "apply");
+    SubPassSetup setup(templateData, "ssao-apply");
 
     setup.AddFragColourPassInput(   "g_colourTexture",  SubPassSetup::AttachmentNameSource);
     setup.AddFragFileInput(         "g_randomTexture",  g_randomTextureFilename, true);

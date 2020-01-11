@@ -99,17 +99,9 @@ struct Vulkan
     void FlushDeferredDestroy();
 
     // timestamps
-    enum Timestamp
-    {
-        Timestamp_Start,
-        Timestamp_End,
-
-        num_timestamp
-    };
-
     void InitQueryPool();
     void ResetQueryPool();
-    void WriteTimestamp(Timestamp index);
+    void WriteNextTimestamp(const char* name);
     void GetQueryPoolResults();
     void DoneQueryPool();
 
@@ -258,8 +250,14 @@ struct Vulkan
     PerFrameBuffer m_perFrameBuffer;
     
     static const size_t QueryPoolRingBufferSize = 8;
-    VkQueryPool m_queryPool[QueryPoolRingBufferSize];
-    size_t m_queryWriteIndex;
+    static const size_t MaxQueries = 64;
+    struct FrameQuery
+    {
+        VkQueryPool m_queryPool;
+        const char* m_queryName[MaxQueries];
+        uint32_t m_queryIndex;
+    } m_frameQuery[QueryPoolRingBufferSize];
+    size_t m_frameWriteIndex;
     uint64_t m_renderTime;
 
     bool m_isRecording;
