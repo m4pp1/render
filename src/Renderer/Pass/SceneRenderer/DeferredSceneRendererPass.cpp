@@ -17,22 +17,23 @@ enum DeferredLightingType
     DeferredLightingType_Stencil    // legacy stencil
 };
 
+enum GBufferNormals
+{
+    GBufferNormals_Float,                   // original note was: specular highlights pixelated without this
+    GBufferNormals_XY_U16_ReconstructZ,     // tolerable precision. saves bandwidth, costs alu
+    GBufferNormals_U8,                      // low precision
+};
+
 constexpr DeferredLightingType gDeferredLightingType = DeferredLightingType_Tiled;
 
 // we don't need this on, but it's clearer in rdoc if it is
-const bool DebugClearGBuffer = true;
+constexpr bool DebugClearGBuffer = true;
 
-// use rg16f for gbuffer normals and encode/decode the z (saves bandwidth, costs alu)
-// overrides UseFloatNormals
-// TODO: rework into: U8, F16_ReconstructZ, F32
-const bool UseSlimGBuffer = true;
+constexpr GBufferNormals gGBufferNormals = GBufferNormals_U8;
+constexpr bool gU8Specular = true; // else float
 
 // debug: write positions to their own buffer (purely for testing)
 const bool DebugWritePosBuffer = false;
-
-// use floating point (rather than r8 normals)
-// beware: specular highlights pixelate without this
-const bool UseFloatNormals = true;
 
 DeferredSceneRendererRenderPass::DeferredSceneRendererRenderPass(const char* sceneName, DeviceRenderTargetFormat format, int downscale, const char* depthName, const bool hasSkyBox)
     : SceneRendererPass(sceneName, format, downscale, depthName, hasSkyBox, SceneFlags_IsDeferredPass)
@@ -63,9 +64,9 @@ DeferredSceneRendererRenderPass::DeferredSceneRendererRenderPass(const char* sce
     AddShaderDefineToVector(genericDefines, "DEFERRED_LIGHTING", "1");
     if (DebugWritePosBuffer)
         AddShaderDefineToVector(genericDefines, "DEFERRED_LIGHTING_DEBUG_POS_BUFFER", "1");
-    if (UseSlimGBuffer)
+    if (gGBufferNormals == GBufferNormals_XY_U16_ReconstructZ)
         AddShaderDefineToVector(genericDefines, "DEFERRED_LIGHTING_SLIM_GBUFFER", "1");
-    else if (UseFloatNormals)
+    else if (gGBufferNormals == GBufferNormals_Float)
         AddShaderDefineToVector(genericDefines, "DEFERRED_LIGHTING_FLOAT_NORMALS", "1");
 
     m_stencilWritePipelineStateVariant.m_setStencilWrite = true;
@@ -80,14 +81,15 @@ DeferredSceneRendererRenderPass::~DeferredSceneRendererRenderPass()
 void DeferredSceneRendererRenderPass::SetupGenericOutputPass(SubPassSetup& passSetup) const
 {
     DeviceRenderTargetFormat normalsFormat;
-    if (UseSlimGBuffer)
+    if (gGBufferNormals == GBufferNormals_XY_U16_ReconstructZ)
         normalsFormat = DeviceRenderTargetFormat_RG_U16_Float;
-    else if (UseFloatNormals)
+    else if (gGBufferNormals == GBufferNormals_Float)
         normalsFormat = DeviceRenderTargetFormat_DefaultColourTarget;
     else
         normalsFormat = DeviceRenderTargetFormat_ARGB_U8_Linear;
+
     DeviceRenderTargetFormat specularFormat = DeviceRenderTargetFormat_DefaultColourTarget;
-    if (UseSlimGBuffer)
+    if (gU8Specular)
         specularFormat = DeviceRenderTargetFormat_ARGB_U8_Linear;
 
     passSetup.AddColourOutput(m_diffuseName.c_str());

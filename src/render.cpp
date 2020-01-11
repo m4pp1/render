@@ -59,7 +59,7 @@ float ambient = 0.2f;
 #define ENABLE_SCENE_OBJECT_CULLING
 //#define GLOBAL_POS_LIGHT
 //#define SKINANDBONES_REF_TEST
-#define TERRAIN_TEST
+//#define TERRAIN_TEST
 //#define TERRAIN_TEST_GOD_RAYS
 #define TERRAIN_TEST_WATER_EDGE
 
