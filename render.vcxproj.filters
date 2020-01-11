@@ -1443,7 +1443,7 @@
       <Filter>src\RenderAPI\Vulkan\Abstractions</Filter>
     </ClInclude>
     <ClInclude Include="src\RenderAPI\DX11\DX11DebugOptions.h">
-      <Filter>src\RenderAPI</Filter>
+      <Filter>src\RenderAPI\DX11</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>
