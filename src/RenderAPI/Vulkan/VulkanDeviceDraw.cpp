@@ -39,9 +39,9 @@ void Device::EndView()
 
 }
 
-void Device::Present(bool isQuitting)
+float Device::Present(bool isQuitting)
 {
-    gVulkan.Present(isQuitting);
+    return gVulkan.Present(isQuitting);
 }
 
 static void PreDraw()

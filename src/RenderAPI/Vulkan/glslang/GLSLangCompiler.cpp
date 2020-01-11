@@ -28,15 +28,15 @@
     // - see $(VULKANSDK)/glslang/README.me and follow the windows install notes
     // - you will need python (also: in your PATH), cmake, git bash
     // - open git bash
-    // - cd ${ VULKAN_SDK }
+    // - cd ${VULKAN_SDK}
     // - cd glslang
-    // - SOURCE_DIR = $(pwd)
+    // - SOURCE_DIR=$(pwd)
     // - for x64, i replaced the cmake commandline with: cmake $SOURCE_DIR -DCMAKE_INSTALL_PREFIX="$(pwd)/install" -G "Visual Studio 14 2015 Win64"
     //   if you supply an invalid compiler string, it will list supported compilers
     // - open glslang.sln
     // - build INSTALL project in Debug and Release
-    // - copy install to src / contrib / glslang
-    // - copy Standalone / [Debug | Release] / glslang - default - resource - limits[d].lib to src / contrib / glslang / lib /
+    // - copy install to src/contrib/glslang
+    // - copy Standalone/[Debug|Release]/glslang-default-resource-limits[d].lib to src/contrib/glslang/lib/
     // - then copy bin/*.dll to data/
     // otherwise, if you're on vs2017
     // - as hinted at in referred to from C:\VulkanSDK\1.1.85.0\glslang\README.md

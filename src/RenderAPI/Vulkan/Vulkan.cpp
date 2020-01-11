@@ -2,6 +2,7 @@
 #include "RenderAPI/Device.h"
 #include "RenderAPI/Vulkan/Vulkan.h"
 #include "System/Log.h"
+#include "System/Timer.h"
 
 #include "RenderAPI/Core/Camera/Camera.h"
 #include "RenderAPI/Core/Manager/MaterialManager.h"
@@ -47,6 +48,8 @@ void Vulkan::Init(HWND hWnd)
     m_foundPhysicalDevice = PhysicalDevice::Find(m_instance.Get(), m_windowSurface.Get());
     m_logicalDevice.Init(gVulkan.m_foundPhysicalDevice, &m_windowSurface, m_instance.ValidationLayersEnabled());
     DeferredDestroy::Init(&m_logicalDevice, m_foundPhysicalDevice);
+
+    InitQueryPool();
 
     m_swapChain.Init(m_foundPhysicalDevice, &m_logicalDevice, &m_windowSurface);
 
@@ -102,6 +105,8 @@ void Vulkan::Done()
     delete m_tempCommandPool;
     delete m_mainCommandPool;
 
+    DoneQueryPool();
+
     m_swapChain.Done();
 
     DeferredDestroy::Done();
@@ -109,7 +114,7 @@ void Vulkan::Done()
     m_logicalDevice.Done();
 
     m_windowSurface.Done();
-
+    
     // strictly at this point the only objects in the ObjectRegistry /should/ be
     // - VK_OBJECT_TYPE_UNKNOWN: DebugUtilsMessengerEXT
     // - VK_OBJECT_TYPE_PHYSICAL_DEVICE: which is created on demand
@@ -507,6 +512,9 @@ void Vulkan::BeginMainCommandBuffer()
     m_currCommandBuffer->Begin(false);
     MarkerBegin("render");
 
+    ResetQueryPool();
+    WriteTimestamp(Timestamp_Start);
+
     // client needs to start a pass, eg. with PassChain.Begin(device)
 }
 
@@ -525,18 +533,19 @@ void Vulkan::EndCopyCommandBuffer()
 void Vulkan::EndMainCommandBuffer()
 {
     MarkerEnd();
+    WriteTimestamp(Timestamp_End);
     m_currCommandBuffer->End();
 
     m_isRecording = false;
 }
 
-void Vulkan::Present(bool isQuitting)
+float Vulkan::Present(bool isQuitting)
 {
     EndCopyCommandBuffer();
     EndMainCommandBuffer();
 
     if (isQuitting)
-        return; // abort before the submit, it'll just fail anyway
+        return 0.0f; // abort before the submit, it'll just fail anyway
 
     VkResult result = m_swapChain.Submit(m_acquiredImageIndex);
 
@@ -550,8 +559,12 @@ void Vulkan::Present(bool isQuitting)
 
     m_swapChain.NextFrame();
 
+    GetQueryPoolResults();
+
     m_currCommandBuffer = nullptr;
     m_copyCommandBuffer = nullptr;
+
+    return (float)m_renderTime;
 }
 
 //
@@ -688,6 +701,68 @@ void Vulkan::FlushDeferredDestroy()
 {
     for(size_t i = 0; i < m_swapChain.GetNum() + 1; ++i)
         DeferredDestroy::Tick(m_swapChain.GetNum());
+}
+
+//
+// https://github.com/KhronosGroup/Vulkan-Docs/blob/master/appendices/VK_KHR_performance_query.txt
+// and http://kylehalladay.com/blog/tutorial/vulkan/2017/08/30/Vulkan-Uniform-Buffers-pt2.html
+//
+
+void Vulkan::InitQueryPool()
+{
+    for(size_t i = 0; i < QueryPoolRingBufferSize; ++i)
+    { 
+        VkQueryPoolCreateInfo createInfo = {};
+        createInfo.sType = VK_STRUCTURE_TYPE_QUERY_POOL_CREATE_INFO;
+        createInfo.queryType = VK_QUERY_TYPE_TIMESTAMP;
+        createInfo.queryCount = num_timestamp;
+
+        VK_CHECK(vkCreateQueryPool(GetVkDevice(), &createInfo, nullptr, &m_queryPool[i]));
+    }
+
+    m_queryWriteIndex = 0;
+    m_renderTime = 0U;
+}
+
+void Vulkan::ResetQueryPool()
+{
+    vkCmdResetQueryPool(m_currCommandBuffer->Get(), m_queryPool[m_queryWriteIndex], 0, num_timestamp);
+}
+
+void Vulkan::WriteTimestamp(Timestamp index)
+{
+    vkCmdWriteTimestamp(m_currCommandBuffer->Get(), VK_PIPELINE_STAGE_BOTTOM_OF_PIPE_BIT, m_queryPool[m_queryWriteIndex], index);
+}
+
+void Vulkan::GetQueryPoolResults()
+{
+    VkPerformanceCounterResultKHR results[num_timestamp];
+    size_t readIndex = (m_queryWriteIndex + QueryPoolRingBufferSize - 1) % QueryPoolRingBufferSize;
+    Timer timer;
+
+    VkResult result = vkGetQueryPoolResults(GetVkDevice(), m_queryPool[readIndex], 0, num_timestamp, sizeof(results), &results, sizeof(results[0]), 0);
+    if (result == VK_SUCCESS)
+    {
+        m_renderTime = results[1].uint64 - results[0].uint64;
+        Log("%I64d (read time: %f ms)\n", (int)m_renderTime, timer.Update() * 1000.0f);
+    }
+    else
+    {
+        // i thought.... this should only happen at startup, when the query genuinely isn't valid because the ring buffer hasn't been filled
+        // we can force a wait by using VK_QUERY_RESULT_WAIT_BIT, but i've seen that be 2ms, so it sounds like a waste
+        //m_renderTime = 0;
+        Log("not ready\n");
+    }
+
+    vkCmdResetQueryPool(m_currCommandBuffer->Get(), m_queryPool[readIndex], 0, num_timestamp);
+
+    m_queryWriteIndex = (m_queryWriteIndex + 1) % QueryPoolRingBufferSize;
+}
+
+void Vulkan::DoneQueryPool()
+{
+    for (size_t i = 0; i < QueryPoolRingBufferSize; ++i)
+        vkDestroyQueryPool(GetVkDevice(), m_queryPool[i], nullptr);
 }
 
 //

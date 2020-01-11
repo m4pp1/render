@@ -25,7 +25,7 @@ public:
     void SetCamera(Camera* camera);
 
     //
-    void SetStats(float updateTime, float lastPresentTime);
+    void SetStats(float updateTime, float renderTime, float lastPresentTime);
 
 protected:
     void GatherSubPassSetups(const TemplateData& templateData, std::vector<SubPassSetup>& subPassSetups)

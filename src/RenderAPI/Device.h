@@ -213,7 +213,7 @@ public:
 
     void EndView(); // tbh, slightly unsure of the sequencing of this relative to ApplyDeferredLighting()
 
-    void Present(bool isQuitting);
+    float Present(bool isQuitting);
 
     size_t GetSwapChainLength() const;
 

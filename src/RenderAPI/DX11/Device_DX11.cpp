@@ -1022,13 +1022,15 @@ void Device::EndView()
 {
 }
 
-void Device::Present(bool isQuitting)
+float Device::Present(bool isQuitting)
 {
 #ifdef DEBUG_DISABLE_FPS_CAP
     gDX11.m_swapChain->Present(0, 0);
 #else
     gDX11.m_swapChain->Present(1, 0);
 #endif
+
+    return 0.0f;
 }
 
 size_t Device::GetSwapChainLength() const

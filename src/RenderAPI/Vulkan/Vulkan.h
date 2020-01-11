@@ -20,7 +20,7 @@
 #include "RenderAPI/Vulkan/Util/VulkanMultiSlotBuffer.h"
 #include "RenderAPI/Core/Light/DeviceLight.h"
 #include "RenderAPI/DeviceTypes.h"
-#include <glm/glm.hpp>
+#include <glm.hpp>
 
 class Device;
 class VulkanTexture;
@@ -82,7 +82,7 @@ struct Vulkan
     void MatrixEndFrame(CommandBuffer* commandBuffer);
 
     void BeginFrame();
-    void Present(bool isQuitting);
+    float Present(bool isQuitting);
 
     void InitFunctionPointers();
 
@@ -97,6 +97,21 @@ struct Vulkan
 
     void GetMemStats(MemStats& memStats) const;
     void FlushDeferredDestroy();
+
+    // timestamps
+    enum Timestamp
+    {
+        Timestamp_Start,
+        Timestamp_End,
+
+        num_timestamp
+    };
+
+    void InitQueryPool();
+    void ResetQueryPool();
+    void WriteTimestamp(Timestamp index);
+    void GetQueryPoolResults();
+    void DoneQueryPool();
 
     // static data
     Instance            m_instance;
@@ -241,6 +256,11 @@ struct Vulkan
     VulkanMaterial* m_currMaterial;
     VkRect2D m_currPassViewport;
     PerFrameBuffer m_perFrameBuffer;
+    
+    static const size_t QueryPoolRingBufferSize = 8;
+    VkQueryPool m_queryPool[QueryPoolRingBufferSize];
+    size_t m_queryWriteIndex;
+    uint64_t m_renderTime;
 
     bool m_isRecording;
 

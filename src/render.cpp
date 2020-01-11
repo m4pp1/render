@@ -59,7 +59,7 @@ float ambient = 0.2f;
 #define ENABLE_SCENE_OBJECT_CULLING
 //#define GLOBAL_POS_LIGHT
 //#define SKINANDBONES_REF_TEST
-//#define TERRAIN_TEST
+#define TERRAIN_TEST
 //#define TERRAIN_TEST_GOD_RAYS
 #define TERRAIN_TEST_WATER_EDGE
 
@@ -612,6 +612,7 @@ redo:
         // Main message loop:
         bool quit = false;
         bool queueRedo = false;
+        float lastRenderTime = 0;
         float lastPresentTime = 0;
         SmoothTimer dtSmoother;
         while (!quit)
@@ -678,7 +679,7 @@ redo:
 
             dtSmoother.Update(dt);
             dt = dtSmoother.Get();
-            debugPostProcess->SetStats(dt, lastPresentTime); // render stats
+            debugPostProcess->SetStats(dt, lastRenderTime, lastPresentTime); // render stats
 
 			device.BeginFrame();
 
@@ -704,7 +705,7 @@ redo:
 
 			// present
             Timer presentTime;
-			device.Present(quit);
+            lastRenderTime = device.Present(quit);
             lastPresentTime = presentTime.Update(); // TODO: i think there are other contributing delays
 
             #ifdef TERRAIN_TEST
