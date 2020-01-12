@@ -313,10 +313,10 @@ void VulkanTexture::UpdateName()
         char objName[256];
         sprintf_s(objName, "%s-image", texName);
 
-        gVulkan.SetObjectName(VK_DEBUG_REPORT_OBJECT_TYPE_IMAGE_EXT, (uint64_t)image.m_vkImage, objName);
+        gVulkan.SetObjectName(VK_OBJECT_TYPE_IMAGE, (uint64_t)image.m_vkImage, objName);
 
         sprintf_s(objName, "%s-buffer", texName);
-        gVulkan.SetObjectName(VK_DEBUG_REPORT_OBJECT_TYPE_DEVICE_MEMORY_EXT, (uint64_t)image.m_vkMemory, objName);
+        gVulkan.SetObjectName(VK_OBJECT_TYPE_DEVICE_MEMORY, (uint64_t)image.m_vkMemory, objName);
     }
 
     for (ImageView& imageView : m_rImageViews)
@@ -324,7 +324,7 @@ void VulkanTexture::UpdateName()
         char objName[256];
         sprintf_s(objName, "%s-imageViewR", texName);
 
-        gVulkan.SetObjectName(VK_DEBUG_REPORT_OBJECT_TYPE_IMAGE_VIEW_EXT, (uint64_t)imageView.m_vkImageView, objName);
+        gVulkan.SetObjectName(VK_OBJECT_TYPE_IMAGE_VIEW, (uint64_t)imageView.m_vkImageView, objName);
     }
 
     for (ImageView& imageView : m_wImageViews)
@@ -332,7 +332,7 @@ void VulkanTexture::UpdateName()
         char objName[256];
         sprintf_s(objName, "%s-imageViewW", texName);
 
-        gVulkan.SetObjectName(VK_DEBUG_REPORT_OBJECT_TYPE_IMAGE_VIEW_EXT, (uint64_t)imageView.m_vkImageView, objName);
+        gVulkan.SetObjectName(VK_OBJECT_TYPE_IMAGE_VIEW, (uint64_t)imageView.m_vkImageView, objName);
     }
 }
 

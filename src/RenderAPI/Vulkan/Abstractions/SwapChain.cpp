@@ -209,7 +209,7 @@ void SwapChain::InitSwapChain(LogicalDevice* logicalDevice)
         char name[256];
         sprintf_s(name, "swap%d", (int)swapIndex);
 
-        logicalDevice->SetObjectName(VK_DEBUG_REPORT_OBJECT_TYPE_IMAGE_EXT, (uint64_t)vkSwapChainImages[swapIndex], name);
+        logicalDevice->SetObjectName(VK_OBJECT_TYPE_IMAGE, (uint64_t)vkSwapChainImages[swapIndex], name);
 
         m_swapIndexData[swapIndex].m_vkSwapChainImage = vkSwapChainImages[swapIndex];
     }
@@ -246,19 +246,19 @@ void SwapChain::InitSyncObjects(LogicalDevice* logicalDevice)
 
         sprintf_s(name, "sema-imageAvailable%d", i);
 		VK_CHECK(vkCreateSemaphore(m_logicalDevice->GetDevice(), &semaphoreInfo, nullptr, &inFlightData.m_vkImageAvailableSemaphore));
-        logicalDevice->SetObjectName(VK_DEBUG_REPORT_OBJECT_TYPE_SEMAPHORE_EXT,  (uint64_t)inFlightData.m_vkImageAvailableSemaphore, name);
+        logicalDevice->SetObjectName(VK_OBJECT_TYPE_SEMAPHORE,  (uint64_t)inFlightData.m_vkImageAvailableSemaphore, name);
 
         sprintf_s(name, "sema-copyCompleted%d", i);
         VK_CHECK(vkCreateSemaphore(m_logicalDevice->GetDevice(), &semaphoreInfo, nullptr, &inFlightData.m_vkCopyCompletedSemaphore));
-        logicalDevice->SetObjectName(VK_DEBUG_REPORT_OBJECT_TYPE_SEMAPHORE_EXT,  (uint64_t)inFlightData.m_vkCopyCompletedSemaphore, name);
+        logicalDevice->SetObjectName(VK_OBJECT_TYPE_SEMAPHORE,  (uint64_t)inFlightData.m_vkCopyCompletedSemaphore, name);
 
         sprintf_s(name, "sema-renderFinished%d", i);
         VK_CHECK(vkCreateSemaphore(m_logicalDevice->GetDevice(), &semaphoreInfo, nullptr, &inFlightData.m_vkRenderFinishedSemaphore));
-        logicalDevice->SetObjectName(VK_DEBUG_REPORT_OBJECT_TYPE_SEMAPHORE_EXT,  (uint64_t)inFlightData.m_vkRenderFinishedSemaphore, name);
+        logicalDevice->SetObjectName(VK_OBJECT_TYPE_SEMAPHORE,  (uint64_t)inFlightData.m_vkRenderFinishedSemaphore, name);
 
         sprintf_s(name, "fence%d", i);
         VK_CHECK(vkCreateFence(m_logicalDevice->GetDevice(), &fenceInfo, nullptr, &inFlightData.m_vkFence));
-        logicalDevice->SetObjectName(VK_DEBUG_REPORT_OBJECT_TYPE_FENCE_EXT, (uint64_t)inFlightData.m_vkFence, name);
+        logicalDevice->SetObjectName(VK_OBJECT_TYPE_FENCE, (uint64_t)inFlightData.m_vkFence, name);
     }
 }
 
@@ -285,11 +285,11 @@ void SwapChain::InitCommandBuffers(LogicalDevice* logicalDevice, CommandPool* co
 
         sprintf_s(name, "copyCmdBuf%d", (int)swapIndex);
         swapIndexData.m_copyCommandBuffer = new CommandBuffer(m_logicalDevice->GetDevice(), commandPool->Get());
-        logicalDevice->SetObjectName(VK_DEBUG_REPORT_OBJECT_TYPE_COMMAND_BUFFER_EXT, (uint64_t)swapIndexData.m_copyCommandBuffer->Get(), name);
+        logicalDevice->SetObjectName(VK_OBJECT_TYPE_COMMAND_BUFFER, (uint64_t)swapIndexData.m_copyCommandBuffer->Get(), name);
 
         sprintf_s(name, "mainCmdBuf%d", (int)swapIndex);
         swapIndexData.m_renderCommandBuffer = new CommandBuffer(m_logicalDevice->GetDevice(), commandPool->Get());
-        logicalDevice->SetObjectName(VK_DEBUG_REPORT_OBJECT_TYPE_COMMAND_BUFFER_EXT, (uint64_t)swapIndexData.m_renderCommandBuffer->Get(), name);
+        logicalDevice->SetObjectName(VK_OBJECT_TYPE_COMMAND_BUFFER, (uint64_t)swapIndexData.m_renderCommandBuffer->Get(), name);
     }
 }
 

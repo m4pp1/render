@@ -61,7 +61,7 @@ void LogicalDevice::Init(VkPhysicalDevice vkPhysicalDevice, WindowSurface* windo
     m_vkDevice = CreateLogicalDevice(vkPhysicalDevice, windowSurface, enableValidationLayers); // nb. this *writes* m_vkQueue
     m_graphicsAndPresentQueue.Init(m_vkQueue);
 
-    m_setObjectNameFunc = (PFN_vkDebugMarkerSetObjectNameEXT)vkGetDeviceProcAddr(m_vkDevice, "vkDebugMarkerSetObjectNameEXT");
+    m_setObjectNameFunc = (PFN_vkSetDebugUtilsObjectNameEXT)vkGetDeviceProcAddr(m_vkDevice, "vkSetDebugUtilsObjectNameEXT");
 
     VkPhysicalDeviceProperties physicalProperties;
     vkGetPhysicalDeviceProperties(m_vkPhysicalDevice, &physicalProperties);
@@ -107,7 +107,6 @@ VkDevice LogicalDevice::CreateLogicalDevice(VkPhysicalDevice vkPhysicalDevice, W
     if (enableValidationLayers)
     {
         requiredLayers.push_back(Instance::ValidationLayerName);
-        requiredExtensions.push_back(VK_EXT_DEBUG_MARKER_EXTENSION_NAME); // specify VK_EXT_DEBUG_REPORT_EXTENSION_NAME on your Instance or this won't work
         requiredExtensions.push_back(VK_KHR_RELAXED_BLOCK_LAYOUT_EXTENSION_NAME); // allow weird layouts, eg. "float then float3"
         requiredExtensions.push_back(VK_KHR_MAINTENANCE1_EXTENSION_NAME); // allow negative heights in viewport to avoid position negate and 1-v
         requiredExtensions.push_back(VK_KHR_MAINTENANCE2_EXTENSION_NAME); // support VK_IMAGE_LAYOUT_DEPTH_READ_ONLY_STENCIL_ATTACHMENT_OPTIMAL_KHR, see https://www.reddit.com/r/vulkan/comments/7k64qi/image_layout_for_readonly_depth_and_writable/
@@ -136,13 +135,13 @@ VkDevice LogicalDevice::CreateLogicalDevice(VkPhysicalDevice vkPhysicalDevice, W
     return vkLogicalDevice;
 }
 
-void LogicalDevice::SetObjectName(VkDebugReportObjectTypeEXT objectType, uint64_t object, const char* name)
+void LogicalDevice::SetObjectName(VkObjectType objectType, uint64_t object, const char* name)
 {
     if (m_setObjectNameFunc)
     {
-        VkDebugMarkerObjectNameInfoEXT marker = { VK_STRUCTURE_TYPE_DEBUG_MARKER_OBJECT_NAME_INFO_EXT };
+        VkDebugUtilsObjectNameInfoEXT marker = { VK_STRUCTURE_TYPE_DEBUG_UTILS_OBJECT_NAME_INFO_EXT };
         marker.objectType = objectType;
-        marker.object = object;
+        marker.objectHandle = object;
         marker.pObjectName = name;
         m_setObjectNameFunc(m_vkDevice, &marker);
     }

@@ -89,7 +89,7 @@ struct Vulkan
     void MarkerBegin(const char* text, CommandBuffer* commandBuffer = nullptr);
     void MarkerEnd(CommandBuffer* commandBuffer = nullptr);
 
-    void SetObjectName(VkDebugReportObjectTypeEXT objectType, uint64_t object, const char* name);
+    void SetObjectName(VkObjectType objectType, uint64_t object, const char* name);
 
     void RecreateTexture(VulkanTexture* texture, uint32_t newWidth, uint32_t newHeight);
 
@@ -119,8 +119,8 @@ struct Vulkan
     Device* g_device;
 
     // dynamic data
-    PFN_vkCmdDebugMarkerBeginEXT m_markerBeginFunc;
-    PFN_vkCmdDebugMarkerEndEXT m_markerEndFunc;
+    PFN_vkCmdBeginDebugUtilsLabelEXT m_markerBeginFunc;
+    PFN_vkCmdEndDebugUtilsLabelEXT m_markerEndFunc;
 
     CommandPool* m_mainCommandPool;
     CommandPool* m_tempCommandPool;

@@ -56,8 +56,8 @@ struct Buffer
 
     void SetDebugName(LogicalDevice* logicalDevice, const char* name)
     {
-        logicalDevice->SetObjectName(VK_DEBUG_REPORT_OBJECT_TYPE_BUFFER_EXT, (uint64_t)m_vkBuffer, name);
-        logicalDevice->SetObjectName(VK_DEBUG_REPORT_OBJECT_TYPE_DEVICE_MEMORY_EXT, (uint64_t)m_vkMemory, name);
+        logicalDevice->SetObjectName(VK_OBJECT_TYPE_BUFFER, (uint64_t)m_vkBuffer, name);
+        logicalDevice->SetObjectName(VK_OBJECT_TYPE_DEVICE_MEMORY, (uint64_t)m_vkMemory, name);
     }
 
     VkBuffer Get() const { return m_vkBuffer; }

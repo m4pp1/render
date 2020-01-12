@@ -32,7 +32,6 @@ Instance::Instance()
     if (SupportsValidationLayers())
     {
         requiredExtensions.push_back(VK_EXT_DEBUG_UTILS_EXTENSION_NAME);
-        requiredExtensions.push_back(VK_EXT_DEBUG_REPORT_EXTENSION_NAME);
         requiredLayers.push_back(ValidationLayerName);
         m_validationLayersEnabled = true;
     }

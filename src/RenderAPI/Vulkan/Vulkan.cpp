@@ -588,8 +588,8 @@ void Vulkan::InitFunctionPointers()
 {
     VkDevice vkDevice = GetVkDevice();
 
-    m_markerBeginFunc = (PFN_vkCmdDebugMarkerBeginEXT)vkGetDeviceProcAddr(vkDevice, "vkCmdDebugMarkerBeginEXT");
-    m_markerEndFunc = (PFN_vkCmdDebugMarkerEndEXT)vkGetDeviceProcAddr(vkDevice, "vkCmdDebugMarkerEndEXT");
+    m_markerBeginFunc = (PFN_vkCmdBeginDebugUtilsLabelEXT)vkGetDeviceProcAddr(vkDevice, "vkCmdBeginDebugUtilsLabelEXT");
+    m_markerEndFunc = (PFN_vkCmdEndDebugUtilsLabelEXT)vkGetDeviceProcAddr(vkDevice, "vkCmdEndDebugUtilsLabelEXT");
 }
 
 //
@@ -603,9 +603,9 @@ void Vulkan::MarkerBegin(const char* text, CommandBuffer* commandBuffer)
         if (!commandBuffer)
             commandBuffer = m_currCommandBuffer;
 
-        VkDebugMarkerMarkerInfoEXT markerInfo = {}; // conveniently initialises color to 0 'ignored'
-        markerInfo.sType = VK_STRUCTURE_TYPE_DEBUG_MARKER_MARKER_INFO_EXT;
-        markerInfo.pMarkerName = text;
+        VkDebugUtilsLabelEXT markerInfo = {}; // conveniently initialises color to 0 'ignored'
+        markerInfo.sType = VK_STRUCTURE_TYPE_DEBUG_UTILS_LABEL_EXT;
+        markerInfo.pLabelName = text;
 
         m_markerBeginFunc(commandBuffer->Get(), &markerInfo);
     }
@@ -626,7 +626,7 @@ void Vulkan::MarkerEnd(CommandBuffer* commandBuffer)
 //
 //
 
-void Vulkan::SetObjectName(VkDebugReportObjectTypeEXT objectType, uint64_t object, const char* name)
+void Vulkan::SetObjectName(VkObjectType objectType, uint64_t object, const char* name)
 {
     m_logicalDevice.SetObjectName(objectType, object, name);
 }

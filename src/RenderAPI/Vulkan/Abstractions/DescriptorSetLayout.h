@@ -59,7 +59,7 @@ struct DescriptorSetLayout
         m_bindings = bindings;
         #endif
 
-        logicalDevice->SetObjectName(VK_DEBUG_REPORT_OBJECT_TYPE_DESCRIPTOR_SET_LAYOUT_EXT, (uint64_t)m_vkDescriptorSetLayout, name);
+        logicalDevice->SetObjectName(VK_OBJECT_TYPE_DESCRIPTOR_SET_LAYOUT, (uint64_t)m_vkDescriptorSetLayout, name);
     }
 
     void Done(VkDevice vkLogicalDevice)
