@@ -29,7 +29,7 @@ public:
 
             target.BlendEnable = (setup.m_blendMode != BlendMode_None);
 
-            target.BlendOp = D3D11_BLEND_OP_ADD;
+            target.BlendOp = (setup.m_blendMode == BlendMode_Subtract) ? D3D11_BLEND_OP_REV_SUBTRACT : D3D11_BLEND_OP_ADD;
             target.BlendOpAlpha = D3D11_BLEND_OP_ADD;
 
             switch (setup.m_blendMode)
@@ -43,6 +43,7 @@ public:
                 break;
 
             case BlendMode_Add:
+            case BlendMode_Subtract:
                 target.SrcBlend = D3D11_BLEND_ONE;
                 target.DestBlend = D3D11_BLEND_ONE;
 
