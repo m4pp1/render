@@ -41,7 +41,7 @@ void PassChain::Attach(Device* device)
     }
 
     Attach_SetPresentFlags();
-    Attach_SetTransitionToWriteFlags();
+    Attach_SetNextLayouts();
     Attach_CreateRenderTargets(device);
     Attach_SetCanBindAsInputFlags();
     Attach_CreateRenderPasses(device);
@@ -281,8 +281,7 @@ void PassChain::Attach_SetPresentFlags()
             attachmentRef->m_attachment->m_type = Pass::OutputType::Present;
 }
 
-// TODO: rename func, no longer matches purpose, this sets nextLayout values
-void PassChain::Attach_SetTransitionToWriteFlags()
+void PassChain::Attach_SetNextLayouts()
 {
     struct AttachmentState
     {

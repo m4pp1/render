@@ -36,7 +36,7 @@ private:
 
     size_t      Attach_FindAttachmentIndex(const Attachment* findAttachment) const;
     void        Attach_SetPresentFlags();
-    void        Attach_SetTransitionToWriteFlags();
+    void        Attach_SetNextLayouts();
     void        Attach_SetCanBindAsInputFlags();
     void        Attach_CreateRenderTargets(Device* device);
     void        Attach_CreateRenderPasses(Device* device);
