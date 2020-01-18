@@ -7,13 +7,77 @@
 #include "RenderAPI/Device.h"
 #include "System/Log.h"
 
-//#define REUSE_RENDER_PASS // fixme: crash on shutdown when disabled
+#define REUSE_RENDER_PASS // fixme: crash on shutdown when disabled
 
-#define DEBUG_LOG_RENDER_PASS
+//#define DEBUG_LOG_RENDER_PASS
 
 //#define DEBUG_EXPLICIT_MANUAL_TRANSITIONS_AFTER_RENDERPASS_TRANSITIONS
 
 std::vector<VulkanRenderPass::SetupToPass> VulkanRenderPass::s_setupToPass;
+
+void VulkanRenderPass::SetupToPass::Dump(const RenderPassSetup& setup) const
+{
+    #ifdef DEBUG_LOG_RENDER_PASS
+    struct Help
+    {
+        static const char* LayoutToName(const VkImageLayout layout)
+        {
+            #define HANDLE(x) case VK_IMAGE_LAYOUT_##x: return #x;
+            switch (layout)
+            {
+                HANDLE(UNDEFINED)
+                HANDLE(GENERAL)
+                HANDLE(COLOR_ATTACHMENT_OPTIMAL)
+                HANDLE(DEPTH_STENCIL_ATTACHMENT_OPTIMAL)
+                HANDLE(DEPTH_STENCIL_READ_ONLY_OPTIMAL)
+                HANDLE(SHADER_READ_ONLY_OPTIMAL)
+                HANDLE(TRANSFER_SRC_OPTIMAL)
+                HANDLE(TRANSFER_DST_OPTIMAL)
+                HANDLE(PREINITIALIZED)
+                HANDLE(DEPTH_READ_ONLY_STENCIL_ATTACHMENT_OPTIMAL)
+                HANDLE(DEPTH_ATTACHMENT_STENCIL_READ_ONLY_OPTIMAL)
+                HANDLE(PRESENT_SRC_KHR)
+                HANDLE(SHARED_PRESENT_KHR)
+                HANDLE(SHADING_RATE_OPTIMAL_NV)
+                HANDLE(FRAGMENT_DENSITY_MAP_OPTIMAL_EXT)
+                HANDLE(DEPTH_ATTACHMENT_OPTIMAL_KHR)
+                HANDLE(DEPTH_READ_ONLY_OPTIMAL_KHR)
+                HANDLE(STENCIL_ATTACHMENT_OPTIMAL_KHR)
+                HANDLE(STENCIL_READ_ONLY_OPTIMAL_KHR)
+            }
+            #undef HANDLE
+            assert(false);
+            return nullptr;
+        }
+
+        static void Describe(const char* type, const RenderPassSetup::Base& base, const SetupToPass::Transition* transition)
+        {
+            const char* from = transition ? LayoutToName(transition->m_from) : "CANNOT_BIND";
+            const char* to   = transition ? LayoutToName(transition->m_to)   : "CANNOT_BIND";
+
+            Log("- [%s] %20s need:%42s initial(%42s) -> final(%42s)\n", type, base.m_name.c_str(), 
+                LayoutToName(VulkanTexture::StaticTextureLayoutToVkLayout(base.m_needLayout, base.m_isDepthStencil)),
+                from, to);
+        }
+    };
+
+    Log("%s\n", m_setup.m_name.c_str());
+    int i = 0;
+
+    for (const RenderPassSetup::Output& output : setup.m_outputs)
+    {
+        Help::Describe("OUTPUT", output, &m_transitions[i]);
+
+        i++;
+    }
+    for (const RenderPassSetup::Input& input : setup.m_inputs)
+    {
+        Help::Describe(input.m_canBindAsInput ? "INPUT " : "INPUTx", input, &m_transitions[i]);
+
+        i++;
+    }
+    #endif
+}
 
 VulkanRenderPass::VulkanRenderPass(
     const RenderPassSetup& renderPassSetup,
@@ -251,7 +315,13 @@ const VulkanRenderPass::SetupToPass* VulkanRenderPass::FindOrCreateRenderPass(co
     // already exists?
     for (const SetupToPass& old : s_setupToPass)
         if (old.m_crc32 == new_crc32)
+        {
+            #ifdef DEBUG_LOG_RENDER_PASS
+            old.Dump(renderPassSetup);
+            #endif
+
             return &old;
+        }
 
     // no, so create it
 #endif
@@ -435,13 +505,13 @@ const VulkanRenderPass::SetupToPass* VulkanRenderPass::FindOrCreateRenderPass(co
     for (VkAttachmentDescription colorAttachment : colorAttachments)
     {
         attachments.push_back(colorAttachment);
-        transitions.push_back(SetupToPass::Transition(colorAttachment.initialLayout, colorAttachment.finalLayout, true));
+        transitions.push_back(SetupToPass::Transition(colorAttachment.initialLayout, colorAttachment.finalLayout, true, true));
     }
     for (const AttachmentAndFlag& inputAttachment : inputAttachments)
     {
         if (inputAttachment.canBind)
             attachments.push_back(inputAttachment.attachment);
-        transitions.push_back(SetupToPass::Transition(inputAttachment.attachment.initialLayout, inputAttachment.attachment.finalLayout, inputAttachment.canBind));
+        transitions.push_back(SetupToPass::Transition(inputAttachment.attachment.initialLayout, inputAttachment.attachment.finalLayout, false, inputAttachment.canBind));
     }
     //assert(transitions.size() == attachments.size()); << TODO: fix me, doesn't work since inputs are added regardless of their canBind
 
@@ -458,71 +528,7 @@ const VulkanRenderPass::SetupToPass* VulkanRenderPass::FindOrCreateRenderPass(co
     VkResult result = vkCreateRenderPass(gVulkan.m_logicalDevice.GetDevice(), &renderPassInfo, nullptr, &vkRenderPass);
     assert(result == VK_SUCCESS);
 
-#ifdef DEBUG_LOG_RENDER_PASS
-    struct Help
-    {
-        static const char* LayoutToName(const VkImageLayout layout)
-        {
-            #define HANDLE(x) case VK_IMAGE_LAYOUT_##x: return #x;
-            switch (layout)
-            {
-                HANDLE(UNDEFINED)
-                HANDLE(GENERAL)
-                HANDLE(COLOR_ATTACHMENT_OPTIMAL)
-                HANDLE(DEPTH_STENCIL_ATTACHMENT_OPTIMAL)
-                HANDLE(DEPTH_STENCIL_READ_ONLY_OPTIMAL)
-                HANDLE(SHADER_READ_ONLY_OPTIMAL)
-                HANDLE(TRANSFER_SRC_OPTIMAL)
-                HANDLE(TRANSFER_DST_OPTIMAL)
-                HANDLE(PREINITIALIZED)
-                HANDLE(DEPTH_READ_ONLY_STENCIL_ATTACHMENT_OPTIMAL)
-                HANDLE(DEPTH_ATTACHMENT_STENCIL_READ_ONLY_OPTIMAL)
-                HANDLE(PRESENT_SRC_KHR)
-                HANDLE(SHARED_PRESENT_KHR)
-                HANDLE(SHADING_RATE_OPTIMAL_NV)
-                HANDLE(FRAGMENT_DENSITY_MAP_OPTIMAL_EXT)
-                HANDLE(DEPTH_ATTACHMENT_OPTIMAL_KHR)
-                HANDLE(DEPTH_READ_ONLY_OPTIMAL_KHR)
-                HANDLE(STENCIL_ATTACHMENT_OPTIMAL_KHR)
-                HANDLE(STENCIL_READ_ONLY_OPTIMAL_KHR)
-            }
-            #undef HANDLE
-            assert(false);
-            return nullptr;
-        }
-
-        static void Describe(const char* type, const RenderPassSetup::Base& base, const SetupToPass::Transition* transition)
-        {
-            const char* from = transition ? LayoutToName(transition->m_from) : "CANNOT_BIND";
-            const char* to   = transition ? LayoutToName(transition->m_to)   : "CANNOT_BIND";
-
-            Log("- [%s] %20s need:%42s initial(%42s) -> final(%42s)\n", type, base.m_name.c_str(), 
-                LayoutToName(VulkanTexture::StaticTextureLayoutToVkLayout(base.m_needLayout, base.m_isDepthStencil)),
-                from, to);
-        }
-    };
-
-    Log("%s\n", renderPassSetup.m_name.c_str());
-    int i = 0;
-    for (const RenderPassSetup::Output& output : renderPassSetup.m_outputs)
-    {
-        Help::Describe("OUTPUT", output, &transitions[i]);
-
-        i++;
-    }
-    for (const RenderPassSetup::Input& input : renderPassSetup.m_inputs)
-    {
-        //if (input.m_canBindAsInput)
-        {
-            Help::Describe("INPUT ", input, &transitions[i]);
-            i++;
-        }
-        //else
-        //    Help::Describe("INPUT ", input, nullptr, nullptr);
-    }
-#endif
-
-//#ifdef REUSE_RENDER_PASS
+#ifdef REUSE_RENDER_PASS
     SetupToPass newSetupToPass;
     newSetupToPass.m_setup = renderPassSetup;
     newSetupToPass.m_crc32 = new_crc32;
@@ -530,7 +536,11 @@ const VulkanRenderPass::SetupToPass* VulkanRenderPass::FindOrCreateRenderPass(co
     newSetupToPass.m_numNonDepthOutputs = numNonDepthOutputs;
     newSetupToPass.m_vkRenderPass = vkRenderPass;
     s_setupToPass.push_back(newSetupToPass);
-//#endif
+
+    #ifdef DEBUG_LOG_RENDER_PASS
+    newSetupToPass.Dump(renderPassSetup);
+    #endif
+#endif
 
     return &s_setupToPass.back();
 }

@@ -37,13 +37,16 @@ public:
 private:
     struct SetupToPass
     {
+        void Dump(const RenderPassSetup& setup) const;
+
         struct Transition
         {
-            Transition(VkImageLayout from, VkImageLayout to, bool isAuto) : m_from(from), m_to(to), m_isAuto(isAuto) {}
+            Transition(VkImageLayout from, VkImageLayout to, bool isOutput, bool isAuto) : m_from(from), m_to(to), m_isOutput(isOutput), m_isAuto(isAuto) {}
             Transition() {}
 
             VkImageLayout           m_from;
             VkImageLayout           m_to;
+            bool                    m_isOutput;
             bool                    m_isAuto;
         };
 
@@ -65,7 +68,7 @@ private:
 
     struct TextureTransition : SetupToPass::Transition
     {
-        TextureTransition(const Transition& src, Texture* texture) : SetupToPass::Transition(src.m_from, src.m_to, src.m_isAuto), m_texture(texture) {}
+        TextureTransition(const Transition& transition, Texture* texture) : SetupToPass::Transition(transition), m_texture(texture) {}
 
         Texture* m_texture;
     };
