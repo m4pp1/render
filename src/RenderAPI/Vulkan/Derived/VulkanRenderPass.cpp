@@ -11,7 +11,7 @@
 
 #define DEBUG_LOG_RENDER_PASS
 
-//#define DEBUG_EXPLICIT_MANUAL_TRANSITIONS_AFTER_RENDERPASS_TRANSITIONS << needs SubPass rework
+//#define DEBUG_EXPLICIT_MANUAL_TRANSITIONS_AFTER_RENDERPASS_TRANSITIONS
 
 std::vector<VulkanRenderPass::SetupToPass> VulkanRenderPass::s_setupToPass;
 

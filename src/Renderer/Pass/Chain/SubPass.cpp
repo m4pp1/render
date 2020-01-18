@@ -22,6 +22,7 @@ Pass::Vertex s_quadVertexBuffer[NumVertex] =
 SubPass::SubPass(const Pass::SubPassSetup& passSetup)
     : m_name(passSetup.m_name)
     //, m_depthStencil(nullptr)
+    , m_numAttachmentRefs(0)
     , m_flags(0)
     , m_stencilTest(passSetup.m_stencilTest)
     , m_constVertexData(passSetup.m_constVertexData)
@@ -131,16 +132,16 @@ void SubPass::Attach(Device* device)
                 break;
         }
 
-        for (const AttachmentRef& attachmentRef : m_outputs)
+        for (const AttachmentRef* attachmentRef : m_outputs)
         {
-            switch (attachmentRef.m_attachment->m_type)
+            switch (attachmentRef->m_attachment->m_type)
             {
             case Pass::OutputType::Default:
             case Pass::OutputType::Present:
                 {
                     BlendStateSetup blendState;
 
-                    blendState.m_blendMode = attachmentRef.m_blendMode;
+                    blendState.m_blendMode = attachmentRef->m_blendMode;
 
                     pipelineStateSetup.m_perPassBlend.push_back(blendState);
                 }
@@ -167,13 +168,14 @@ void SubPass::Attach(Device* device)
             printf("test\n");
 
         size_t textureIndex[num_ShaderType] = { 0 };
-        for (AttachmentRef& input : m_passInputs)
+        for (AttachmentRef* input : m_passInputs)
         {
-            MaterialTextureSetup texSetup(input.m_samplerName);//MaterialTextureSetup texSetup((int)textureIndex[ShaderType_Frag]++, MaterialTextureSetup::SekritCode);
-            texSetup.m_existingTexture = input.m_attachment->m_outputTexture;
-            texSetup.m_sampler = input.m_samplerSetup;
+            MaterialTextureSetup texSetup(input->m_samplerName);//MaterialTextureSetup texSetup((int)textureIndex[ShaderType_Frag]++, MaterialTextureSetup::SekritCode);
+            assertm(input->m_samplerName, "sampler name not provided, required for reflection");
+            texSetup.m_existingTexture = input->m_attachment->m_outputTexture;
+            texSetup.m_sampler = input->m_samplerSetup;
 
-            if (input.m_needLayout == TextureLayout_ReadWrite)
+            if (input->m_needLayout == TextureLayout_ReadWrite)
                 texSetup.m_dsReadOnly = true;
 
             matSetup.SetTexture(ShaderType_Frag, texSetup);
@@ -224,17 +226,17 @@ void SubPass::Attach(Device* device)
     case Pass::LoadOp::LoadOp_Load:      loadOp = RenderPassSetup::LoadOp_Load;      break;
     }
 
-    for (const AttachmentRef& attachmentRef : m_outputs)
+    for (const AttachmentRef* attachmentRef : m_outputs)
     {
-        const Attachment* attachment = attachmentRef.m_attachment;
+        const Attachment* attachment = attachmentRef->m_attachment;
         RenderPassSetup::Output output;
 
         output.m_name = attachment->m_name;
         output.m_loadOp = loadOp;
         // TODO: m_storeOp based on 'is it ever used again'
 
-        output.m_needLayout = attachmentRef.m_needLayout;
-        output.m_nextLayout = attachmentRef.m_nextLayout;
+        output.m_needLayout = attachmentRef->m_needLayout;
+        output.m_nextLayout = attachmentRef->m_nextLayout;
         output.m_renderTarget = attachment->m_outputTexture;
         output.m_isPresent = (attachment->m_type == Pass::OutputType::Present);      // TODO: probably these can become 'type'
         output.m_isDepthStencil = (attachment->m_type == Pass::OutputType::Depth);   //
@@ -257,16 +259,16 @@ void SubPass::Attach(Device* device)
         renderPassSetup.m_outputs.push_back(output);
     }
 
-    for (const AttachmentRef& attachmentRef : m_passInputs)
+    for (const AttachmentRef* attachmentRef : m_passInputs)
     {
-        const Attachment* attachment = attachmentRef.m_attachment;
+        const Attachment* attachment = attachmentRef->m_attachment;
         RenderPassSetup::Input input;
 
         input.m_name = attachment->m_name;
-        input.m_needLayout = attachmentRef.m_needLayout;
-        input.m_nextLayout = attachmentRef.m_nextLayout;
+        input.m_needLayout = attachmentRef->m_needLayout;
+        input.m_nextLayout = attachmentRef->m_nextLayout;
         input.m_texture = attachment->m_outputTexture;
-        input.m_canBindAsInput = ((attachmentRef.m_flags & AttachmentRef::Flag_CanBindAsInput) != 0);
+        input.m_canBindAsInput = ((attachmentRef->m_flags & AttachmentRef::Flag_CanBindAsInput) != 0);
         input.m_isDepthStencil = (attachment->m_type == Pass::OutputType::Depth);
 
         renderPassSetup.m_inputs.push_back(input);
@@ -376,29 +378,29 @@ void SubPass::Render(Device* device)
         renderData.m_callbackID = m_callbackID;
         renderData.m_input = m_material;
 
-        for (const AttachmentRef& ref : m_outputs)
+        for (const AttachmentRef* ref : m_outputs)
         {
-            switch (ref.m_attachment->m_type)
+            switch (ref->m_attachment->m_type)
             {
             case Pass::OutputType::CPU:
-                renderData.m_outputs.push_back(ref.m_attachment->m_stagingTexture);
+                renderData.m_outputs.push_back(ref->m_attachment->m_stagingTexture);
                 break;
 
             default:
-                renderData.m_outputs.push_back(ref.m_attachment->m_outputTexture);
+                renderData.m_outputs.push_back(ref->m_attachment->m_outputTexture);
                 break;
             }
         }
 
         m_ownerPass->Render(device, renderData);
 
-        for (const AttachmentRef& ref : m_outputs)
+        for (const AttachmentRef* ref : m_outputs)
         {
-            if (ref.m_attachment->m_type == Pass::OutputType::CPU)
+            if (ref->m_attachment->m_type == Pass::OutputType::CPU)
             {
                 device->CopyTexture(
-                    ref.m_attachment->m_stagingTexture,
-                    ref.m_attachment->m_outputTexture,
+                    ref->m_attachment->m_stagingTexture,
+                    ref->m_attachment->m_outputTexture,
                     false);
             }
         }
@@ -419,4 +421,19 @@ void SubPass::End(Device* device)
 {
     if (m_flags & Flag_UseRenderPass)
         device->EndPass(m_renderPass);
+
+#if 0 // let's try to handle this inside the RenderPass instead
+    // manually trasition Attachments which we couldn't layout transition during the RenderPass
+    // because we couldn't use them as input attachments due to size differences
+    for (AttachmentRef* attachmentRef : m_passInputs)
+    {
+        Attachment* attachment = attachmentRef->m_attachment;
+
+        if (attachmentRef->m_nextLayout != attachmentRef->m_needLayout &&
+            (attachmentRef->m_flags & AttachmentRef::Flag_CanBindAsInput) == 0)
+        {
+            device->TransitionTextureLayout(attachment->m_outputTexture, attachmentRef->m_needLayout, attachmentRef->m_nextLayout);
+        }
+    }
+#endif
 }

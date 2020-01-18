@@ -89,7 +89,8 @@ SubPass* PassChain::Attach_AddPassSetup(const Pass::SubPassSetup& passSetup, Sub
 {
     SubPass* subPass = new SubPass(passSetup);
 
-    if (passSetup.m_name == "shading")
+    if (passSetup.m_name == "mainScene-applyLight" ||
+        passSetup.m_name == "ssao-calc")
         subPass = subPass;
 
     if (isNewEffect)
@@ -126,19 +127,20 @@ SubPass* PassChain::Attach_AddPassSetup(const Pass::SubPassSetup& passSetup, Sub
             isFirstReference = true;
         }
 
-        AttachmentRef attachmentRef(attachment);
+        AttachmentRef* attachmentRef = &subPass->m_attachmentRefs[subPass->m_numAttachmentRefs++];
 
-        attachmentRef.m_blendMode = outputRef.m_blendMode;
-        attachmentRef.m_needLayout = TextureLayout_Write;
+        attachmentRef->m_attachment = attachment;
+        attachmentRef->m_blendMode = outputRef.m_blendMode;
+        attachmentRef->m_needLayout = TextureLayout_Write;
 
         if (isFirstReference)
-            attachmentRef.m_flags |= AttachmentRef::Flag_IsFirstReference;
+            attachmentRef->m_flags |= AttachmentRef::Flag_IsFirstReference;
 
         subPass->m_outputLoadOp = passSetup.m_outputLoadOp;
 
         if (passSetup.m_isResult && firstResult)
         {
-            attachmentRef.m_flags |= AttachmentRef::Flag_IsResult;
+            attachmentRef->m_flags |= AttachmentRef::Flag_IsResult;
             subPass->m_flags |= SubPass::Flag_IsResult;
             firstResult = false;
         }
@@ -148,7 +150,7 @@ SubPass* PassChain::Attach_AddPassSetup(const Pass::SubPassSetup& passSetup, Sub
         if (attachment->IsDepth())
         {
             assert(!depthStencil);
-            depthStencil = &subPass->m_outputs.back();
+            depthStencil = attachmentRef;
         }
 
 #ifdef VULKAN
@@ -175,16 +177,26 @@ SubPass* PassChain::Attach_AddPassSetup(const Pass::SubPassSetup& passSetup, Sub
                     Attachment* attachment = Attach_FindAttachmentByName(inputName, sourceSubPass);
                     assertm(attachment, "%s: could not find attachment", inputName);
 
-                    AttachmentRef attachmentRef(attachment);
-                    attachmentRef.m_samplerName = inputRef.m_samplerName;
-                    attachmentRef.m_samplerSetup = inputRef.m_samplerSetup;
-                    attachmentRef.m_needLayout = TextureLayout_Read;
-
+                    AttachmentRef* attachmentRef;
                     if (depthStencil && attachment->m_name == depthStencil->m_attachment->m_name)
                     {
-                        attachmentRef.m_needLayout = TextureLayout_ReadWrite;
-                        depthStencil->m_needLayout = TextureLayout_ReadWrite;
+                        // reuse original output's attachmentRef
+                        attachmentRef = depthStencil;
+                        attachmentRef->m_needLayout = TextureLayout_ReadWrite;
                     }
+                    else
+                    {
+                        // create new attachmentRef
+                        attachmentRef = &subPass->m_attachmentRefs[subPass->m_numAttachmentRefs++];
+
+                        attachmentRef->m_attachment = attachment;
+                        attachmentRef->m_needLayout = TextureLayout_Read;
+                    }
+
+                    // we need to set these regardless
+                    // if we're reusing an output, it's fine as it won't use these members
+                    attachmentRef->m_samplerName = inputRef.m_samplerName;
+                    attachmentRef->m_samplerSetup = inputRef.m_samplerSetup;
 
                     subPass->m_passInputs.push_back(attachmentRef);
                 }
@@ -216,23 +228,23 @@ Attachment* PassChain::Attach_FindAttachmentByName(const char* findAttachmentNam
     {
         Attachment* ret = nullptr;
 
-        for (AttachmentRef& attachmentRef : sourcePass->m_outputs)
-            if (attachmentRef.m_attachment->IsDepth())
+        for (AttachmentRef* attachmentRef : sourcePass->m_outputs)
+            if (attachmentRef->m_attachment->IsDepth())
                 ;
             else
             {
                 //assertm(!ret, "source %s has multiple outputs", sourcePass->m_name.c_str());
                 //ret = attachmentRef.m_attachment;
-                return attachmentRef.m_attachment; // just use the first one :P
+                return attachmentRef->m_attachment; // just use the first one :P
             }
 
         return ret;
     }
 
     for (SubPass* subPass : m_subPasses)
-        for (AttachmentRef& attachmentRef : subPass->m_outputs)
-            if (attachmentRef.m_attachment->m_name == findAttachmentName)
-                return attachmentRef.m_attachment;
+        for (AttachmentRef* attachmentRef : subPass->m_outputs)
+            if (attachmentRef->m_attachment->m_name == findAttachmentName)
+                return attachmentRef->m_attachment;
 
     return nullptr;
 }
@@ -262,13 +274,14 @@ void PassChain::Attach_SetPresentFlags()
     assert(lastSubPass);
     //lastSubPass->m_flags |= SubPass::Flag_IsPresent;
 
-    for (AttachmentRef& attachmentRef : lastSubPass->m_outputs)
-        if (attachmentRef.m_attachment->IsDepth())
+    for (AttachmentRef* attachmentRef : lastSubPass->m_outputs)
+        if (attachmentRef->m_attachment->IsDepth())
             ;
         else
-            attachmentRef.m_attachment->m_type = Pass::OutputType::Present;
+            attachmentRef->m_attachment->m_type = Pass::OutputType::Present;
 }
 
+// TODO: rename func, no longer matches purpose, this sets nextLayout values
 void PassChain::Attach_SetTransitionToWriteFlags()
 {
     struct AttachmentState
@@ -285,27 +298,27 @@ void PassChain::Attach_SetTransitionToWriteFlags()
 
     for (SubPass* subPass : m_subPasses)
     {
-        for (AttachmentRef& output : subPass->m_outputs)
+        for (AttachmentRef* output : subPass->m_outputs)
         {
-            size_t attachmentIndex = Attach_FindAttachmentIndex(output.m_attachment);
+            size_t attachmentIndex = Attach_FindAttachmentIndex(output->m_attachment);
             AttachmentState& lastState = attachmentStates[attachmentIndex];
 
             if (lastState.m_attachmentRef)
-                lastState.m_attachmentRef->m_nextLayout = output.m_needLayout;
+                lastState.m_attachmentRef->m_nextLayout = output->m_needLayout;
 
-            lastState.m_attachmentRef = &output;
+            lastState.m_attachmentRef = output;
         }
 
         // TODO: if this logic remains the same, we can share the code
-        for (AttachmentRef& input : subPass->m_passInputs)
+        for (AttachmentRef* input : subPass->m_passInputs)
         {
-            size_t attachmentIndex = Attach_FindAttachmentIndex(input.m_attachment);
+            size_t attachmentIndex = Attach_FindAttachmentIndex(input->m_attachment);
             AttachmentState& lastState = attachmentStates[attachmentIndex];
 
             if (lastState.m_attachmentRef)
-                lastState.m_attachmentRef->m_nextLayout = input.m_needLayout;
+                lastState.m_attachmentRef->m_nextLayout = input->m_needLayout;
 
-            lastState.m_attachmentRef = &input;
+            lastState.m_attachmentRef = input;
         }
     }
 
@@ -322,27 +335,27 @@ void PassChain::Attach_SetCanBindAsInputFlags()
 {
     for (SubPass* subPass : m_subPasses)
     {
-        Texture* firstOutput = subPass->m_outputs[0].m_attachment->m_outputTexture;
+        Texture* firstOutput = subPass->m_outputs[0]->m_attachment->m_outputTexture;
 
-        for (const AttachmentRef& attachmentRef : subPass->m_outputs)
+        for (const AttachmentRef* attachmentRef : subPass->m_outputs)
         {
-            const Attachment* attachment = attachmentRef.m_attachment;
+            const Attachment* attachment = attachmentRef->m_attachment;
 
             assert(
                 attachment->m_outputTexture->GetWidth() == firstOutput->GetWidth() &&
                 attachment->m_outputTexture->GetHeight() == firstOutput->GetHeight());
         }
 
-        for (AttachmentRef& attachmentRef : subPass->m_passInputs)
+        for (AttachmentRef* attachmentRef : subPass->m_passInputs)
         {
-            const Attachment* attachment = attachmentRef.m_attachment;
+            const Attachment* attachment = attachmentRef->m_attachment;
             bool hasSwizzle = attachment->m_outputTexture->GetFlags() & Texture::Flag_HasSwizzle;
 
             if (attachment->m_outputTexture->GetWidth() == firstOutput->GetWidth() &&
                 attachment->m_outputTexture->GetHeight() == firstOutput->GetHeight() &&
                 hasSwizzle == false)
             {
-                attachmentRef.m_flags |= AttachmentRef::Flag_CanBindAsInput;
+                attachmentRef->m_flags |= AttachmentRef::Flag_CanBindAsInput;
             }
             else
             {

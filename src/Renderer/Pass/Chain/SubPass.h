@@ -53,9 +53,9 @@ struct AttachmentRef
     static const int Flag_IsResult          = 0x02;
     static const int Flag_CanBindAsInput    = 0x04;
 
-    AttachmentRef(Attachment* attachment)
+    AttachmentRef()
         : m_samplerName(nullptr)
-        , m_attachment(attachment)
+        , m_attachment(nullptr)
         , m_flags(0)
         , m_blendMode(BlendMode_None)
         , m_needLayout(num_TextureLayout)
@@ -96,9 +96,13 @@ struct SubPass
     // data assigned during setup
     std::string                 m_name;
 
-    std::vector<AttachmentRef>  m_passInputs;
+    static const size_t         MaxAttachmentRefs = 16;
+    AttachmentRef               m_attachmentRefs[MaxAttachmentRefs];
+    size_t                      m_numAttachmentRefs;
+
+    std::vector<AttachmentRef*> m_passInputs;
     std::vector<FileInput>      m_fileInputs[num_ShaderType];
-    std::vector<AttachmentRef>  m_outputs;
+    std::vector<AttachmentRef*> m_outputs;
     int                         m_flags;
     Pass::LoadOp                m_outputLoadOp;
     Pass::StencilTest           m_stencilTest;
