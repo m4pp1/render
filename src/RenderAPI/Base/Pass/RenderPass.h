@@ -7,7 +7,7 @@
 class Texture;
 class RenderPass;
 
-extern void CRCTexture(RollingCRC& crc, Texture* texture); // just for RenderPass reuse in vulkan. same for CRC() methods below
+extern void CRCTexture(RollingCRC& crc, Texture* texture); // just for RenderPass reuse in vulkan. same for CRC() methods below. TODO: use generic visitor pattern instead?
 
 struct RenderPassSetup
 {
@@ -56,12 +56,14 @@ struct RenderPassSetup
             CRCTexture(crc, m_renderTarget);
             crc.Add(m_loadOp);
             crc.Add(m_isPresent);
+            crc.Add(m_isFirstUse);
         }
 
         Texture*                m_renderTarget;
         LoadOp                  m_loadOp;
         DirectX::XMFLOAT4       m_clearColour;
         bool                    m_isPresent;
+        bool                    m_isFirstUse;
     };
 
     RenderPassSetup() {} // don't call this, it's purely for copy ctor

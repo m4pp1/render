@@ -227,3 +227,13 @@ void Device::TransitionTextureLayout(Texture* texture, TextureLayout oldLayout, 
         vkNewLayout,
         vkAspect);
 }
+
+void Device::SetLastUseOfRenderTargetInFrame(Texture* texture)
+{
+#ifdef VK_ALL_TEXTURES_START_UNDEFINED
+    VulkanTexture* deviceTexture = (VulkanTexture*)texture;
+    const Image& image = deviceTexture->GetCurrentSwapImage();
+
+    image.m_imageLayout = VK_IMAGE_LAYOUT_UNDEFINED;
+#endif
+}

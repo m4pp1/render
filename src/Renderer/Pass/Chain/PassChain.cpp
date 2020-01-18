@@ -321,11 +321,19 @@ void PassChain::Attach_SetNextLayouts()
         }
     }
 
-    // leave everything in write state for consistency (primarily for VK_STRICT_INITIAL_LAYOUT)
+    // set final m_nextLayout for all attachments
     for (AttachmentState& attachmentState : attachmentStates)
     {
         if (attachmentState.m_attachmentRef)
+        {
+            #ifdef VK_ALL_TEXTURES_START_UNDEFINED
+            // copy m_needLayout to m_nextLayout
+            attachmentState.m_attachmentRef->m_nextLayout = attachmentState.m_attachmentRef->m_needLayout;
+            #else
+            // leave everything in write state for consistency (primarily for VK_STRICT_INITIAL_LAYOUT)
             attachmentState.m_attachmentRef->m_nextLayout = TextureLayout_Write;
+            #endif
+        }
     }
 }
 
@@ -436,7 +444,7 @@ void PassChain::Detach(Device* device)
 
 #ifdef VULKAN
 #else
-        // nasty workaround because dx11's Device::CreateBackBufferRenderTarget() returns the existing back buffer
+        // nasty workaround because dx11's Device::CreateBackBufferRenderTarget() returns the existing back buffer << TODO: fix with CreateBackBuffer() returns a 'bool& created'
         if (attachment->IsPresent())
             deleteTexture = false;
 #endif
@@ -519,6 +527,9 @@ void PassChain::PostProcessAndEnd(Device* device)
 #ifdef DEBUG_USE_OBJECT_NAMES
     device->PopDebugEvent();
 #endif
+
+    for (Attachment* attachment : m_attachments)
+        device->SetLastUseOfRenderTargetInFrame(attachment->m_outputTexture);
 }
 
 void PassChain::Begin(Device* device, Pass* pass)

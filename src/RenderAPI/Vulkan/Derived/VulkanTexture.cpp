@@ -547,7 +547,12 @@ void VulkanTexture::CopyInternal(VulkanTexture* deviceSrcTexture, VulkanTexture*
         const Image& srcImage = deviceSrcTexture->GetImage(swapIndex);
         Buffer& dstBuffer = deviceDstTexture->GetStagingBuffer(swapIndex);
 
-        VkImageLayout oldImageLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
+        VkImageLayout newImageLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
+        #ifdef VK_ALL_TEXTURES_START_UNDEFINED
+        VkImageLayout oldImageLayout = VK_IMAGE_LAYOUT_UNDEFINED;
+        #else
+        VkImageLayout oldImageLayout = newImageLayout;
+        #endif
 
         // transition srcImage to TRANSFER_SRC_OPTIMAL (for reading)
         srcImage.TransitionImageLayout(vkCmdBuffer,
@@ -574,7 +579,7 @@ void VulkanTexture::CopyInternal(VulkanTexture* deviceSrcTexture, VulkanTexture*
             vkCmdBuffer,
             srcImage.m_layers, srcImage.m_mipLevels, srcImage.m_format,
             VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL,
-            oldImageLayout,
+            newImageLayout,
             VK_IMAGE_ASPECT_COLOR_BIT);
     }
     // StagingWrite to RenderTarget (ie. copy cpu written data to a render target)
@@ -587,7 +592,12 @@ void VulkanTexture::CopyInternal(VulkanTexture* deviceSrcTexture, VulkanTexture*
         Buffer& srcBuffer = deviceSrcTexture->GetStagingBuffer(swapIndex);
         Image& dstImage = const_cast<Image&>(deviceDstTexture->GetImage(swapIndex)); // naughty const_cast
 
-        VkImageLayout oldImageLayout = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL; // nb. only tested in map() from within a RenderPass
+        VkImageLayout newImageLayout = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL; // nb. only tested in map() from within a RenderPass
+        #ifdef VK_ALL_TEXTURES_START_UNDEFINED
+        VkImageLayout oldImageLayout = VK_IMAGE_LAYOUT_UNDEFINED;
+        #else
+        VkImageLayout oldImageLayout = newImageLayout;
+        #endif
 
         // transition dstTexture to TRANSFER_DST_OPTIMAL (for writing)
         dstImage.TransitionImageLayout(
@@ -615,7 +625,7 @@ void VulkanTexture::CopyInternal(VulkanTexture* deviceSrcTexture, VulkanTexture*
             vkCmdBuffer,
             dstImage.m_layers, dstImage.m_mipLevels, dstImage.m_format,
             VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
-            oldImageLayout,
+            newImageLayout,
             VK_IMAGE_ASPECT_COLOR_BIT);
     }
     else
@@ -763,8 +773,13 @@ void VulkanTexture::CopyImagesFrom(VulkanTexture* other)
     }
 }
 
-VkImageLayout VulkanTexture::StaticTextureLayoutToVkLayout(TextureLayout textureLayout, bool isDepthStencil)
+VkImageLayout VulkanTexture::StaticTextureLayoutToVkLayout(TextureLayout textureLayout, bool isDepthStencil, bool forceUndefined)
 {
+#ifdef VK_ALL_TEXTURES_START_UNDEFINED
+    if (forceUndefined)
+        return VK_IMAGE_LAYOUT_UNDEFINED;
+#endif
+
     if (isDepthStencil)
     {
         switch (textureLayout)

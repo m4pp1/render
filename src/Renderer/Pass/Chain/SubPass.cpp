@@ -240,6 +240,7 @@ void SubPass::Attach(Device* device)
         output.m_renderTarget = attachment->m_outputTexture;
         output.m_isPresent = (attachment->m_type == Pass::OutputType::Present);      // TODO: probably these can become 'type'
         output.m_isDepthStencil = (attachment->m_type == Pass::OutputType::Depth);   //
+        output.m_isFirstUse = (attachmentRef->m_flags & AttachmentRef::Flag_IsFirstReference);
 
         if (output.m_isDepthStencil)
         {

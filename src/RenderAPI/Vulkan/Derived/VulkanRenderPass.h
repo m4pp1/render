@@ -7,9 +7,19 @@
 #include "RenderAPI/Core/DebugUtil/ResourceName.h"
 #include "RenderAPI/Vulkan/Vulkan.h"
 
+// all RenderPassSetup::Output encountered with m_isFirstUse will set their initialLayout to VK_IMAGE_LAYOUT_UNDEFINED
+// which should hopefully help vulkan. we'll change their Image.m_imageLayout through the frame as 'RenderPass'es run
+// then SetLastUseOfRenderTargetInFrame() to transition them back at the end of the frame.
+// this will only work if we have a single PassChain (current use case) as that's where the SetLastUseOfRenderTargetInFrame() calls occur.
+#define VK_ALL_TEXTURES_START_UNDEFINED
+
 // not strictly necessary, but with this defined our m_imageLayout assert is more precise.
 // without it, we can get away with the resource being in any state when 'transition.m_from == VK_IMAGE_LAYOUT_UNDEFINED'
-#define VK_STRICT_INITIAL_LAYOUT
+#ifdef VK_ALL_TEXTURES_START_UNDEFINED
+    // can't work
+#else
+    #define VK_STRICT_INITIAL_LAYOUT
+#endif
 
 // if defined, use a seperate buffer per swap index
 // this uses a lot of memory (particularly at 4k) and we're getting away with only one depth buffer, so hopefully ok without this

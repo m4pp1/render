@@ -82,7 +82,7 @@ public:
 
     void CopyImagesFrom(VulkanTexture* other);
 
-    static VkImageLayout StaticTextureLayoutToVkLayout(TextureLayout textureLayout, bool isDepthStencil);
+    static VkImageLayout StaticTextureLayoutToVkLayout(TextureLayout textureLayout, bool isDepthStencil, bool forceUndefined = false);
 
 private:
     ~VulkanTexture();

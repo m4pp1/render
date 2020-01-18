@@ -9,7 +9,7 @@
 
 #define REUSE_RENDER_PASS // fixme: crash on shutdown when disabled
 
-//#define DEBUG_LOG_RENDER_PASS
+#define DEBUG_LOG_RENDER_PASS
 
 //#define DEBUG_EXPLICIT_MANUAL_TRANSITIONS_AFTER_RENDERPASS_TRANSITIONS
 
@@ -61,7 +61,7 @@ void VulkanRenderPass::SetupToPass::Dump(const RenderPassSetup& setup) const
         }
     };
 
-    Log("%s\n", m_setup.m_name.c_str());
+    Log("%s\n", setup.m_name.c_str());
     int i = 0;
 
     for (const RenderPassSetup::Output& output : setup.m_outputs)
@@ -192,7 +192,7 @@ void VulkanRenderPass::Begin(uint32_t swapIndex, const VkExtent2D& extent, Comma
 {
     gVulkan.MarkerBegin(m_name.c_str());
 
-    if (m_name == "mainScene-tiles")
+    if (m_name == "mainScene-skybox")
         m_name = m_name;
 
     for (const TextureTransition& transition : m_textureTransitions)
@@ -200,7 +200,7 @@ void VulkanRenderPass::Begin(uint32_t swapIndex, const VkExtent2D& extent, Comma
         VulkanTexture* tex = (VulkanTexture*)transition.m_texture;
         const Image& image = tex->GetCurrentSwapImage();
 
-        #ifdef VK_STRICT_INITIAL_LAYOUT
+        #if defined(VK_STRICT_INITIAL_LAYOUT) || defined(VK_ALL_TEXTURES_START_UNDEFINED)
         assert(image.m_imageLayout == transition.m_from);
         #else
         assert(transition.m_from == VK_IMAGE_LAYOUT_UNDEFINED || image.m_imageLayout == transition.m_from);
@@ -432,7 +432,7 @@ const VulkanRenderPass::SetupToPass* VulkanRenderPass::FindOrCreateRenderPass(co
             depthAttachment.storeOp = VK_ATTACHMENT_STORE_OP_STORE;
             depthAttachment.stencilStoreOp = VK_ATTACHMENT_STORE_OP_STORE;
 
-            depthAttachment.initialLayout = VulkanTexture::StaticTextureLayoutToVkLayout(depthStencil->m_needLayout, true);
+            depthAttachment.initialLayout = VulkanTexture::StaticTextureLayoutToVkLayout(depthStencil->m_needLayout, true, depthStencil->m_isFirstUse);
             depthAttachment.finalLayout   = VulkanTexture::StaticTextureLayoutToVkLayout(depthStencil->m_nextLayout, true);
 
             colorAttachments.push_back(depthAttachment);
@@ -457,12 +457,16 @@ const VulkanRenderPass::SetupToPass* VulkanRenderPass::FindOrCreateRenderPass(co
 
             if (output.m_isPresent)
             {
+                #ifdef VK_STRICT_INITIAL_LAYOUT
                 colorAttachment.initialLayout = VK_IMAGE_LAYOUT_PRESENT_SRC_KHR;
+                #else
+                colorAttachment.initialLayout = VK_IMAGE_LAYOUT_UNDEFINED;
+                #endif
                 colorAttachment.finalLayout   = VK_IMAGE_LAYOUT_PRESENT_SRC_KHR;
             }
             else
             {
-                colorAttachment.initialLayout = VulkanTexture::StaticTextureLayoutToVkLayout(output.m_needLayout, false);
+                colorAttachment.initialLayout = VulkanTexture::StaticTextureLayoutToVkLayout(output.m_needLayout, false, output.m_isFirstUse);
                 colorAttachment.finalLayout   = VulkanTexture::StaticTextureLayoutToVkLayout(output.m_nextLayout, false);
             }
 
