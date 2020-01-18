@@ -3,7 +3,6 @@
 #include "RenderAPI/Core/Manager/TextureManager.h"
 #include "RenderAPI/Base/Texture/Texture.h"
 #include "RenderAPI/Device.h"
-#include "RenderAPI/Vulkan/Derived/VulkanRenderPass.h" // DEBUG_FORCE_ALL_TRANSITIONS_MANUAL. temp hack
 
 PassChain::PassChain(const ResourceName& name)
     : m_attached(false)
@@ -516,30 +515,6 @@ void PassChain::PostProcessAndEnd(Device* device)
 
     if (currPass)
         End(device, currPass);
-
-#if defined(VULKAN) && defined(DEBUG_FORCE_ALL_TRANSITIONS_MANUAL)
-    // we need to transition resources back to a neutral state
-    // mainly because we can't rely on Image.m_imageLayout being reliable on anything other than the first frame
-    // because the actual render will happen later down the swap chain
-    for (Attachment* mainAttachment : m_attachments)
-    {
-        TextureLayout lastUsedLayout = num_TextureLayout;
-
-        for (SubPass* subPass : m_subPasses)
-        {
-            for (AttachmentRef* subPassAttachment : subPass->m_outputs)
-                if (subPassAttachment->m_attachment == mainAttachment)
-                    lastUsedLayout = subPassAttachment->m_needLayout;
-
-            for (AttachmentRef* subPassAttachment : subPass->m_passInputs)
-                if (subPassAttachment->m_attachment == mainAttachment)
-                    lastUsedLayout = subPassAttachment->m_needLayout;
-        }
-
-        if (lastUsedLayout != TextureLayout_Write)
-            device->TransitionTextureLayout(mainAttachment->m_outputTexture, lastUsedLayout, TextureLayout_Write);
-    }
-#endif
 
 #ifdef DEBUG_USE_OBJECT_NAMES
     device->PopDebugEvent();

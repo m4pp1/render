@@ -15,8 +15,6 @@
 // this uses a lot of memory (particularly at 4k) and we're getting away with only one depth buffer, so hopefully ok without this
 //#define USE_BUFFER_PER_SWAP_INDEX
 
-#define DEBUG_FORCE_ALL_TRANSITIONS_MANUAL
-
 class LogicalDevice;
 class SwapChain;
 class VulkanTexture;

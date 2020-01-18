@@ -136,19 +136,6 @@ void VulkanRenderPass::Begin(uint32_t swapIndex, const VkExtent2D& extent, Comma
         VulkanTexture* tex = (VulkanTexture*)transition.m_texture;
         const Image& image = tex->GetCurrentSwapImage();
 
-        #ifdef DEBUG_FORCE_ALL_TRANSITIONS_MANUAL
-        if (image.m_imageLayout != transition.m_from)
-        {
-            const bool isDepthStencil = (tex->GetType() == Texture::DepthBuffer);
-            VkImageAspectFlagBits vkAspect = isDepthStencil ? VkImageAspectFlagBits(VK_IMAGE_ASPECT_DEPTH_BIT | VK_IMAGE_ASPECT_STENCIL_BIT) : VK_IMAGE_ASPECT_COLOR_BIT;
-
-            image.TransitionImageLayout(commandBuffer->Get(),
-                image.m_layers, image.m_mipLevels, image.m_format,
-                image.m_imageLayout, transition.m_from,
-                vkAspect);
-        }
-        #endif
-
         #ifdef VK_STRICT_INITIAL_LAYOUT
         assert(image.m_imageLayout == transition.m_from);
         #else
@@ -196,8 +183,6 @@ void VulkanRenderPass::End(CommandBuffer* commandBuffer)
 {
     commandBuffer->EndPass();
 
-#ifdef DEBUG_FORCE_ALL_TRANSITIONS_MANUAL
-#else
     for (const TextureTransition& transition : m_textureTransitions)
     {
         VulkanTexture* tex = (VulkanTexture*)transition.m_texture;
@@ -246,7 +231,6 @@ void VulkanRenderPass::End(CommandBuffer* commandBuffer)
         }
 #endif
     }
-#endif
 
     gVulkan.MarkerEnd();
 }
@@ -381,10 +365,6 @@ const VulkanRenderPass::SetupToPass* VulkanRenderPass::FindOrCreateRenderPass(co
             depthAttachment.initialLayout = VulkanTexture::StaticTextureLayoutToVkLayout(depthStencil->m_needLayout, true);
             depthAttachment.finalLayout   = VulkanTexture::StaticTextureLayoutToVkLayout(depthStencil->m_nextLayout, true);
 
-            #ifdef DEBUG_FORCE_ALL_TRANSITIONS_MANUAL
-            depthAttachment.finalLayout = depthAttachment.initialLayout;
-            #endif
-
             colorAttachments.push_back(depthAttachment);
         }
         else
@@ -416,10 +396,6 @@ const VulkanRenderPass::SetupToPass* VulkanRenderPass::FindOrCreateRenderPass(co
                 colorAttachment.finalLayout   = VulkanTexture::StaticTextureLayoutToVkLayout(output.m_nextLayout, false);
             }
 
-            #ifdef DEBUG_FORCE_ALL_TRANSITIONS_MANUAL
-            colorAttachment.finalLayout = colorAttachment.initialLayout;
-            #endif
-
             colorAttachments.push_back(colorAttachment);
             numNonDepthOutputs++;
         }
@@ -447,10 +423,6 @@ const VulkanRenderPass::SetupToPass* VulkanRenderPass::FindOrCreateRenderPass(co
 
         inputAttachment.initialLayout = VulkanTexture::StaticTextureLayoutToVkLayout(input.m_needLayout, input.m_isDepthStencil);
         inputAttachment.finalLayout   = VulkanTexture::StaticTextureLayoutToVkLayout(input.m_nextLayout, input.m_isDepthStencil);
-
-        #ifdef DEBUG_FORCE_ALL_TRANSITIONS_MANUAL
-        inputAttachment.finalLayout = inputAttachment.initialLayout;
-        #endif
 
         AttachmentAndFlag aaf;
         aaf.attachment = inputAttachment;
