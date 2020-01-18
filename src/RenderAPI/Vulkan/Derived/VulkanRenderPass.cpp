@@ -7,7 +7,11 @@
 #include "RenderAPI/Device.h"
 #include "System/Log.h"
 
-#define REUSE_RENDER_PASS // fixme: doesn't work well when disabled (code is poor and fails on shutdown)
+//#define REUSE_RENDER_PASS // fixme: crash on shutdown when disabled
+
+#define DEBUG_LOG_RENDER_PASS
+
+//#define DEBUG_EXPLICIT_MANUAL_TRANSITIONS_AFTER_RENDERPASS_TRANSITIONS << needs SubPass rework
 
 std::vector<VulkanRenderPass::SetupToPass> VulkanRenderPass::s_setupToPass;
 
@@ -40,6 +44,8 @@ VulkanRenderPass::VulkanRenderPass(
     {
         // attachment order should match that in CreateRenderPass
         std::vector<VkImageView> attachments;
+        size_t transitionIndex = 0;
+        bool buildTransitions = (swapIndex == 0); // we only want to do this once
 
         for (const RenderPassSetup::Output output : renderPassSetup.m_outputs)
         {
@@ -48,8 +54,8 @@ VulkanRenderPass::VulkanRenderPass(
 
             attachments.push_back(deviceTexture->GetWVkImageView(refSwapIndex));
 
-            if (swapIndex == 0)
-                m_textureTransitions.push_back(TextureTransition(setupToPass->m_transitions[attachments.size()-1], output.m_renderTarget));
+            if (buildTransitions)
+                m_textureTransitions.push_back(TextureTransition(setupToPass->m_transitions[transitionIndex++], output.m_renderTarget));
         }
 
         for (const RenderPassSetup::Input& input : renderPassSetup.m_inputs)
@@ -59,14 +65,19 @@ VulkanRenderPass::VulkanRenderPass(
                 VulkanTexture* deviceTexture = (VulkanTexture*)input.m_texture;
                 size_t refSwapIndex = deviceTexture->TranslateSwapIndex(swapIndex);
 
-                attachments.push_back(deviceTexture->GetRVkImageView(refSwapIndex));
-
-                if (swapIndex == 0)
-                    m_textureTransitions.push_back(TextureTransition(setupToPass->m_transitions[attachments.size()-1], input.m_texture));
+                // if we're reading from a depth stencil texture, we have to make sure we transition both depth and stencil aspects
+                // so use W instead of R, as it has both set
+                if (input.m_isDepthStencil)
+                    attachments.push_back(deviceTexture->GetWVkImageView(refSwapIndex));
+                else
+                    attachments.push_back(deviceTexture->GetRVkImageView(refSwapIndex));
             }
+            
+            if (buildTransitions)
+                m_textureTransitions.push_back(TextureTransition(setupToPass->m_transitions[transitionIndex++], input.m_texture));
         }
 
-        if (swapIndex == 0)
+        if (buildTransitions)
             assert(m_textureTransitions.size() == setupToPass->m_transitions.size());
 
         VkFramebufferCreateInfo framebufferInfo = {};
@@ -116,6 +127,9 @@ void VulkanRenderPass::StaticDestroyVkRenderPasses()
 void VulkanRenderPass::Begin(uint32_t swapIndex, const VkExtent2D& extent, CommandBuffer* commandBuffer)
 {
     gVulkan.MarkerBegin(m_name.c_str());
+
+    if (m_name == "mainScene-tiles")
+        m_name = m_name;
 
     for (const TextureTransition& transition : m_textureTransitions)
     {
@@ -167,15 +181,56 @@ void VulkanRenderPass::Begin(uint32_t swapIndex, const VkExtent2D& extent, Comma
 
 void VulkanRenderPass::End(CommandBuffer* commandBuffer)
 {
+    commandBuffer->EndPass();
+
     for (const TextureTransition& transition : m_textureTransitions)
     {
         VulkanTexture* tex = (VulkanTexture*)transition.m_texture;
         const Image& image = tex->GetCurrentSwapImage();
 
-        image.m_imageLayout = transition.m_to;
-    }
+#ifdef DEBUG_EXPLICIT_MANUAL_TRANSITIONS_AFTER_RENDERPASS_TRANSITIONS
+        if (transition.m_isAuto)
+        {
+            image.m_imageLayout = transition.m_to;
 
-    commandBuffer->EndPass();
+            const bool isDepthStencil = (tex->GetType() == Texture::DepthBuffer);
+            VkImageAspectFlagBits vkAspect = isDepthStencil ? VkImageAspectFlagBits(VK_IMAGE_ASPECT_DEPTH_BIT | VK_IMAGE_ASPECT_STENCIL_BIT) : VK_IMAGE_ASPECT_COLOR_BIT;
+
+            image.TransitionImageLayout(commandBuffer->Get(),
+                image.m_layers, image.m_mipLevels, image.m_format,
+                transition.m_to, transition.m_to,
+                vkAspect);
+        }
+        else
+        {
+            // portions from Device::TransitionTextureLayout()
+            const bool isDepthStencil = (tex->GetType() == Texture::DepthBuffer);
+            VkImageAspectFlagBits vkAspect = isDepthStencil ? VkImageAspectFlagBits(VK_IMAGE_ASPECT_DEPTH_BIT | VK_IMAGE_ASPECT_STENCIL_BIT) : VK_IMAGE_ASPECT_COLOR_BIT;
+
+            image.TransitionImageLayout(commandBuffer->Get(),
+                image.m_layers, image.m_mipLevels, image.m_format,
+                transition.m_from, transition.m_to,
+                vkAspect);
+        }
+#else
+        if (transition.m_from == transition.m_to)
+            continue;
+
+        if (transition.m_isAuto)
+            image.m_imageLayout = transition.m_to;
+        else
+        {
+            // portions from Device::TransitionTextureLayout()
+            const bool isDepthStencil = (tex->GetType() == Texture::DepthBuffer);
+            VkImageAspectFlagBits vkAspect = isDepthStencil ? VkImageAspectFlagBits(VK_IMAGE_ASPECT_DEPTH_BIT | VK_IMAGE_ASPECT_STENCIL_BIT) : VK_IMAGE_ASPECT_COLOR_BIT;
+
+            image.TransitionImageLayout(commandBuffer->Get(), 
+                image.m_layers, image.m_mipLevels, image.m_format,
+                transition.m_from, transition.m_to,
+                vkAspect);
+        }
+#endif
+    }
 
     gVulkan.MarkerEnd();
 }
@@ -347,27 +402,32 @@ const VulkanRenderPass::SetupToPass* VulkanRenderPass::FindOrCreateRenderPass(co
     }
 
     // input
-    std::vector<VkAttachmentDescription> inputAttachments;
+    struct AttachmentAndFlag
+    {
+        VkAttachmentDescription attachment;
+        bool canBind;
+    };
+    std::vector<AttachmentAndFlag> inputAttachments;
     for (const RenderPassSetup::Input& input : renderPassSetup.m_inputs)
     {
-        if (input.m_canBindAsInput)
-        {
-            VkAttachmentDescription inputAttachment = {};
-            VulkanTexture* deviceTexture = (VulkanTexture*)input.m_texture;
+        VkAttachmentDescription inputAttachment = {};
+        VulkanTexture* deviceTexture = (VulkanTexture*)input.m_texture;
 
-            // possibly we can get the attachment to build its own VkAttachmentDescription?
-            inputAttachment.format = deviceTexture->GetVkFormat();
-            inputAttachment.samples = VK_SAMPLE_COUNT_1_BIT; // no multisample
-            inputAttachment.loadOp = VK_ATTACHMENT_LOAD_OP_LOAD;
-            inputAttachment.storeOp = VK_ATTACHMENT_STORE_OP_DONT_CARE;
-            inputAttachment.stencilLoadOp = VK_ATTACHMENT_LOAD_OP_DONT_CARE;
-            inputAttachment.stencilStoreOp = VK_ATTACHMENT_STORE_OP_DONT_CARE;
+        // possibly we can get the attachment to build its own VkAttachmentDescription?
+        inputAttachment.format = deviceTexture->GetVkFormat();
+        inputAttachment.samples = VK_SAMPLE_COUNT_1_BIT; // no multisample
+        inputAttachment.loadOp = VK_ATTACHMENT_LOAD_OP_LOAD;
+        inputAttachment.storeOp = VK_ATTACHMENT_STORE_OP_DONT_CARE;
+        inputAttachment.stencilLoadOp = VK_ATTACHMENT_LOAD_OP_DONT_CARE;
+        inputAttachment.stencilStoreOp = VK_ATTACHMENT_STORE_OP_DONT_CARE;
 
-            inputAttachment.initialLayout = VulkanTexture::StaticTextureLayoutToVkLayout(input.m_needLayout, input.m_isDepthStencil);
-            inputAttachment.finalLayout   = VulkanTexture::StaticTextureLayoutToVkLayout(input.m_nextLayout, input.m_isDepthStencil);
+        inputAttachment.initialLayout = VulkanTexture::StaticTextureLayoutToVkLayout(input.m_needLayout, input.m_isDepthStencil);
+        inputAttachment.finalLayout   = VulkanTexture::StaticTextureLayoutToVkLayout(input.m_nextLayout, input.m_isDepthStencil);
 
-            inputAttachments.push_back(inputAttachment);
-        }
+        AttachmentAndFlag aaf;
+        aaf.attachment = inputAttachment;
+        aaf.canBind = input.m_canBindAsInput;
+        inputAttachments.push_back(aaf);
     }
 
     // create
@@ -375,14 +435,15 @@ const VulkanRenderPass::SetupToPass* VulkanRenderPass::FindOrCreateRenderPass(co
     for (VkAttachmentDescription colorAttachment : colorAttachments)
     {
         attachments.push_back(colorAttachment);
-        transitions.push_back(SetupToPass::Transition(colorAttachment.initialLayout, colorAttachment.finalLayout));
+        transitions.push_back(SetupToPass::Transition(colorAttachment.initialLayout, colorAttachment.finalLayout, true));
     }
-    for (VkAttachmentDescription inputAttachment : inputAttachments)
+    for (const AttachmentAndFlag& inputAttachment : inputAttachments)
     {
-        attachments.push_back(inputAttachment);
-        transitions.push_back(SetupToPass::Transition(inputAttachment.initialLayout, inputAttachment.finalLayout));
+        if (inputAttachment.canBind)
+            attachments.push_back(inputAttachment.attachment);
+        transitions.push_back(SetupToPass::Transition(inputAttachment.attachment.initialLayout, inputAttachment.attachment.finalLayout, inputAttachment.canBind));
     }
-    assert(transitions.size() == attachments.size());
+    //assert(transitions.size() == attachments.size()); << TODO: fix me, doesn't work since inputs are added regardless of their canBind
 
     VkRenderPassCreateInfo renderPassInfo = {};
     renderPassInfo.sType = VK_STRUCTURE_TYPE_RENDER_PASS_CREATE_INFO;
@@ -396,6 +457,70 @@ const VulkanRenderPass::SetupToPass* VulkanRenderPass::FindOrCreateRenderPass(co
     VkRenderPass vkRenderPass;
     VkResult result = vkCreateRenderPass(gVulkan.m_logicalDevice.GetDevice(), &renderPassInfo, nullptr, &vkRenderPass);
     assert(result == VK_SUCCESS);
+
+#ifdef DEBUG_LOG_RENDER_PASS
+    struct Help
+    {
+        static const char* LayoutToName(const VkImageLayout layout)
+        {
+            #define HANDLE(x) case VK_IMAGE_LAYOUT_##x: return #x;
+            switch (layout)
+            {
+                HANDLE(UNDEFINED)
+                HANDLE(GENERAL)
+                HANDLE(COLOR_ATTACHMENT_OPTIMAL)
+                HANDLE(DEPTH_STENCIL_ATTACHMENT_OPTIMAL)
+                HANDLE(DEPTH_STENCIL_READ_ONLY_OPTIMAL)
+                HANDLE(SHADER_READ_ONLY_OPTIMAL)
+                HANDLE(TRANSFER_SRC_OPTIMAL)
+                HANDLE(TRANSFER_DST_OPTIMAL)
+                HANDLE(PREINITIALIZED)
+                HANDLE(DEPTH_READ_ONLY_STENCIL_ATTACHMENT_OPTIMAL)
+                HANDLE(DEPTH_ATTACHMENT_STENCIL_READ_ONLY_OPTIMAL)
+                HANDLE(PRESENT_SRC_KHR)
+                HANDLE(SHARED_PRESENT_KHR)
+                HANDLE(SHADING_RATE_OPTIMAL_NV)
+                HANDLE(FRAGMENT_DENSITY_MAP_OPTIMAL_EXT)
+                HANDLE(DEPTH_ATTACHMENT_OPTIMAL_KHR)
+                HANDLE(DEPTH_READ_ONLY_OPTIMAL_KHR)
+                HANDLE(STENCIL_ATTACHMENT_OPTIMAL_KHR)
+                HANDLE(STENCIL_READ_ONLY_OPTIMAL_KHR)
+            }
+            #undef HANDLE
+            assert(false);
+            return nullptr;
+        }
+
+        static void Describe(const char* type, const RenderPassSetup::Base& base, const SetupToPass::Transition* transition)
+        {
+            const char* from = transition ? LayoutToName(transition->m_from) : "CANNOT_BIND";
+            const char* to   = transition ? LayoutToName(transition->m_to)   : "CANNOT_BIND";
+
+            Log("- [%s] %20s need:%42s initial(%42s) -> final(%42s)\n", type, base.m_name.c_str(), 
+                LayoutToName(VulkanTexture::StaticTextureLayoutToVkLayout(base.m_needLayout, base.m_isDepthStencil)),
+                from, to);
+        }
+    };
+
+    Log("%s\n", renderPassSetup.m_name.c_str());
+    int i = 0;
+    for (const RenderPassSetup::Output& output : renderPassSetup.m_outputs)
+    {
+        Help::Describe("OUTPUT", output, &transitions[i]);
+
+        i++;
+    }
+    for (const RenderPassSetup::Input& input : renderPassSetup.m_inputs)
+    {
+        //if (input.m_canBindAsInput)
+        {
+            Help::Describe("INPUT ", input, &transitions[i]);
+            i++;
+        }
+        //else
+        //    Help::Describe("INPUT ", input, nullptr, nullptr);
+    }
+#endif
 
 //#ifdef REUSE_RENDER_PASS
     SetupToPass newSetupToPass;

@@ -419,17 +419,4 @@ void SubPass::End(Device* device)
 {
     if (m_flags & Flag_UseRenderPass)
         device->EndPass(m_renderPass);
-
-    // manually trasition Attachments which we couldn't layout transition during the RenderPass
-    // because we couldn't use them as input attachments due to size differences
-    for (AttachmentRef& attachmentRef : m_passInputs)
-    {
-        Attachment* attachment = attachmentRef.m_attachment;
-
-        if (attachmentRef.m_nextLayout != attachmentRef.m_needLayout &&
-            (attachmentRef.m_flags & AttachmentRef::Flag_CanBindAsInput) == 0)
-        {
-            device->TransitionTextureLayout(attachment->m_outputTexture, attachmentRef.m_needLayout, attachmentRef.m_nextLayout);
-        }
-    }
 }

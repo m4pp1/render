@@ -39,11 +39,12 @@ private:
     {
         struct Transition
         {
-            Transition(VkImageLayout from, VkImageLayout to) : m_from(from), m_to(to) {}
+            Transition(VkImageLayout from, VkImageLayout to, bool isAuto) : m_from(from), m_to(to), m_isAuto(isAuto) {}
             Transition() {}
 
             VkImageLayout           m_from;
             VkImageLayout           m_to;
+            bool                    m_isAuto;
         };
 
         RenderPassSetup             m_setup;            // tbh keeping this data is dangerous, the Texture pointers may have been deleted and by bad luck point to other valid allocations
@@ -64,7 +65,7 @@ private:
 
     struct TextureTransition : SetupToPass::Transition
     {
-        TextureTransition(const Transition& src, Texture* texture) : SetupToPass::Transition(src.m_from, src.m_to), m_texture(texture) {}
+        TextureTransition(const Transition& src, Texture* texture) : SetupToPass::Transition(src.m_from, src.m_to, src.m_isAuto), m_texture(texture) {}
 
         Texture* m_texture;
     };

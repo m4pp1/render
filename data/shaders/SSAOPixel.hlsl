@@ -30,8 +30,10 @@
 #include "DeferredLightingShared.hlsl"
 
 // for ease of insertion into our pass system, i'll use an input texture to subtract from
+#ifdef SSAO_BLEND
 VK_BINDING(MaterialDescriptorSetBinding_FirstFragMaterialSlotTexture + 0, DescriptorSet_Material)  Texture2D    g_colourTexture : register(t0);
 VK_BINDING(MaterialDescriptorSetBinding_FirstFragMaterialSlotTexture + 0, DescriptorSet_Material)  SamplerState g_colourSampler : register(s0);
+#endif
 
 // small tiled texture to provide randomized normals
 VK_BINDING(MaterialDescriptorSetBinding_FirstFragMaterialSlotTexture + 1, DescriptorSet_Material)  Texture2D    g_randomTexture : register(t1);
@@ -177,7 +179,7 @@ PSOuput main(VS_TO_FS Input)
     PSOuput output;
     output.colour.a = 1.0f;
 
-#if 1
+#ifdef SSAO_BLEND
     // weird bit: see comment by g_colourTexture declaration
     float4 colour = g_colourTexture.Sample(g_colourSampler, Input.vUV);
     output.colour.rgb = colour.rgb - ao;

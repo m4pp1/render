@@ -446,7 +446,10 @@ x fix MESH_RENDER_SKELETON / MESH_RENDER_NORMALS
 x ToneMapPixel.hlsl is unused? (no)
 x forward renderer is depth failing, despite depth being 0 (should it be 1?)
 
-
+learn
+- https://www.artstation.com/artwork/z6W84
+  "roughness" 
+  "metalness" (spec?)
 
 
 dx11
@@ -465,3 +468,5 @@ vk matrix
 - for the sake of an extra two matrix multiplies we could just use push constants (only m in pc. we build mv and mvp)
   see rationale in VulkanDeviceMatrix.cpp header. annoying thing is we have to deal with pos and normals (and tan, binorm)
 - i think we can avoid using a flipped matrix in vulkan with an extension
+
+can i use swizzles RRR1 to avoid hacks in copy shader?

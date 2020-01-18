@@ -5,6 +5,7 @@ enum BlendMode
 {
     BlendMode_None,
     BlendMode_Add,
+    BlendMode_Subtract,
     BlendMode_Alpha,
 
     num_BlendMode

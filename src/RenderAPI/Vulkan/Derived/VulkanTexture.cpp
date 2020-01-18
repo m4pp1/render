@@ -95,8 +95,9 @@ void VulkanTexture::Create(int layerCount, VkImageAspectFlags aspectMask, bool i
         else
         {
             {
+                // nb. strip out stencil aspect, if we specify a combined aspect it fails when we try to create a material to read from it (assumption: for depthstencil, we're reading depth)
                 ImageView rImageView;
-                rImageView.Init(gVulkan.GetVkDevice(), image.m_vkImage, vkImageViewType, image.m_format, vkRComponentMapping, aspectMask, layerCount, image.m_mipLevels);
+                rImageView.Init(gVulkan.GetVkDevice(), image.m_vkImage, vkImageViewType, image.m_format, vkRComponentMapping, aspectMask & ~VK_IMAGE_ASPECT_STENCIL_BIT, layerCount, image.m_mipLevels);
                 m_rImageViews.push_back(rImageView);
             }
 
@@ -230,7 +231,7 @@ void VulkanTexture::CreateDepthBuffer(const unsigned int width, const unsigned i
     #endif
 
     m_images.push_back(image);
-    Create(1, aspectFlags & ~VK_IMAGE_ASPECT_STENCIL_BIT, false, false); // if we specify a combined aspect it fails when we try to create a material to read from it
+    Create(1, aspectFlags, false, false);
 }
 
 // note: since this is for the back buffer (not any other render target), we must create an image per swapChain.GetNum()
@@ -261,6 +262,11 @@ void VulkanTexture::CreateBackBufferRenderTarget(const SwapChain& swapChain)
         for (size_t swapIndex = 0; swapIndex < swapChain.GetNum(); ++swapIndex)
         {
             m_images[swapIndex].m_vkImage = swapIndexData[swapIndex].m_vkSwapChainImage;
+            m_images[swapIndex].m_width = swapChain.GetExtent().width;
+            m_images[swapIndex].m_height = swapChain.GetExtent().height;
+            m_images[swapIndex].m_depth = 1;
+            m_images[swapIndex].m_layers = 1;
+            m_images[swapIndex].m_mipLevels = 1;
             m_images[swapIndex].m_format = swapChain.GetFormat();
             m_rImageViews[swapIndex].Init(logicalDevice, m_images[swapIndex].m_vkImage, VK_IMAGE_VIEW_TYPE_2D, swapChain.GetFormat(), vkComponentMapping, VK_IMAGE_ASPECT_COLOR_BIT, 1, 1);
             m_wImageViews[swapIndex].Init(logicalDevice, m_images[swapIndex].m_vkImage, VK_IMAGE_VIEW_TYPE_2D, swapChain.GetFormat(), vkComponentMapping, VK_IMAGE_ASPECT_COLOR_BIT, 1, 1);
