@@ -240,7 +240,7 @@ RenderAPI/Base/
   - MaterialSetup's forceTransparent?
   x Material includes from RenderAPI/ this is an abstraction fail
     should use c++11 enums tho (yay deps!)
-- Pass: where is CRCTexture(). seems to be in Vulkan, we've got away with this because dx doesn't cache RenderPass
+x Pass: where is CRCTexture(). seems to be in Vulkan, we've got away with this because dx doesn't cache RenderPass
   looks like ds is legacy
 - Shader
   - ShaderCodeSetup: can we avoid the clunky friending, can you friend a baseclass?

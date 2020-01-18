@@ -6,6 +6,7 @@
 #include "RenderAPI/Vulkan/Abstractions/DeferredDestroy.h"
 #include "RenderAPI/Device.h"
 #include "System/Log.h"
+#include "System/crc32.h"
 
 #define REUSE_RENDER_PASS // fixme: crash on shutdown when disabled
 
@@ -299,17 +300,34 @@ void VulkanRenderPass::End(CommandBuffer* commandBuffer)
     gVulkan.MarkerEnd();
 }
 
-void CRCTexture(RollingCRC& crc, Texture* texture)
+class VulkanRenderPassSetupHasher : public RenderPassSetupHasher
 {
-    VulkanTexture* deviceTexture = (VulkanTexture*)texture;
-    crc.Add(deviceTexture->GetDeviceRenderTargetFormat());
-}
+public:
+    void Hash(Texture* texture)
+    {
+        VulkanTexture* deviceTexture = (VulkanTexture*)texture;
+        m_crc.Add(deviceTexture->GetDeviceRenderTargetFormat());
+    }
+
+    void HashBytes(const void* bytes, size_t num)
+    {
+        m_crc.Add(bytes, num);
+    }
+
+    uint32_t Get() const
+    {
+        return m_crc.Get();
+    }
+
+private:
+    RollingCRC m_crc;
+};
 
 const VulkanRenderPass::SetupToPass* VulkanRenderPass::FindOrCreateRenderPass(const RenderPassSetup& renderPassSetup, const SwapChain& swapChain) const
 {
-    RollingCRC newRollingCRC;
-    renderPassSetup.CRC(newRollingCRC);
-    uint32_t new_crc32 = newRollingCRC.Get();
+    VulkanRenderPassSetupHasher hasher;
+    renderPassSetup.Hash(hasher);
+    uint32_t new_crc32 = hasher.Get();
 
 #ifdef REUSE_RENDER_PASS
     // already exists?

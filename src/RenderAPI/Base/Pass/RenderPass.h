@@ -2,12 +2,23 @@
 #include "stdafx.h"
 #include "RenderAPI/Base/State/BlendStateSetup.h"
 #include "RenderAPI/Base/Texture/TextureLayout.h"
-#include "System/crc32.h"
 
 class Texture;
 class RenderPass;
 
-extern void CRCTexture(RollingCRC& crc, Texture* texture); // just for RenderPass reuse in vulkan. same for CRC() methods below. TODO: use generic visitor pattern instead?
+// only really required for vulkan, where caching 'RenderPass'es is advantageous
+class RenderPassSetupHasher
+{
+public:
+    virtual void Hash(Texture* texture) = 0;
+    virtual void HashBytes(const void* bytes, size_t num) = 0;
+
+    template<typename T>
+    void Hash(const T& data)
+    {
+        HashBytes(&data, sizeof(data));
+    }
+};
 
 struct RenderPassSetup
 {
@@ -27,21 +38,21 @@ struct RenderPassSetup
         TextureLayout           m_needLayout;
         TextureLayout           m_nextLayout;
 
-        void CRC(RollingCRC& crc) const
+        void Hash(RenderPassSetupHasher& hasher) const
         {
-            crc.Add(m_isDepthStencil);
-            crc.Add(m_needLayout);
-            crc.Add(m_nextLayout);
+            hasher.Hash(m_isDepthStencil);
+            hasher.Hash(m_needLayout);
+            hasher.Hash(m_nextLayout);
         }
     };
 
     struct Input : public Base
     {
-        void CRC(RollingCRC& crc) const
+        void Hash(RenderPassSetupHasher& hasher) const
         {
-            Base::CRC(crc);
-            CRCTexture(crc, m_texture);
-            crc.Add(m_canBindAsInput);
+            Base::Hash(hasher);
+            hasher.Hash(m_texture);
+            hasher.Hash(m_canBindAsInput);
         }
 
         Texture*                m_texture;
@@ -50,13 +61,13 @@ struct RenderPassSetup
 
     struct Output : public Base
     {
-        void CRC(RollingCRC& crc) const
+        void Hash(RenderPassSetupHasher& hasher) const
         {
-            Base::CRC(crc);
-            CRCTexture(crc, m_renderTarget);
-            crc.Add(m_loadOp);
-            crc.Add(m_isPresent);
-            crc.Add(m_isFirstUse);
+            Base::Hash(hasher);
+            hasher.Hash(m_renderTarget);
+            hasher.Hash(m_loadOp);
+            hasher.Hash(m_isPresent);
+            hasher.Hash(m_isFirstUse);
         }
 
         Texture*                m_renderTarget;
@@ -73,13 +84,13 @@ struct RenderPassSetup
     {
     }
 
-    void CRC(RollingCRC& crc) const
+    void Hash(RenderPassSetupHasher& hasher) const
     {
         for (const Input& input : m_inputs)
-            input.CRC(crc);
+            input.Hash(hasher);
 
         for (const Output& output : m_outputs)
-            output.CRC(crc);
+            output.Hash(hasher);
     }
 
     std::string                 m_name;
