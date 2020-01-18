@@ -12,9 +12,11 @@ struct VulkanBindFinder
         const VulkanShaderCode* code = static_cast<const VulkanShaderCode*>(variantData->m_code[shaderType].get());
         code->GatherBindings(m_bindings);
 
+        #ifdef DEBUG_REFLECTION_DUMP
         for (const SpvReflectDescriptorBinding* binding : m_bindings)
             if (binding->set == Vulkan::DescriptorSet_Material)
                 Log("- %s %d %s %s\n", shaderType == ShaderType_Vert ? "VP" : "FP", binding->binding, binding->type_description->type_name, binding->name);
+        #endif
     }
 
     uint32_t Find(const SpvReflectDescriptorType descriptorType, const char* name)

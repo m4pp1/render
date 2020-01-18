@@ -24,7 +24,9 @@ public:
 
             D3D11_SHADER_DESC shaderDesc;
             hResult = reflection->GetDesc(&shaderDesc);
+            assert(SUCCEEDED(hResult));
 
+#ifdef DEBUG_REFLECTION_DUMP
             for (UINT i = 0; i < shaderDesc.BoundResources; ++i)
             {
                 D3D11_SHADER_INPUT_BIND_DESC bindDesc;
@@ -33,6 +35,7 @@ public:
 
                 Log("- %s %d %s\n", shaderType == ShaderType_Vert ? "VP" : "FP", bindDesc.BindPoint, bindDesc.Name);
             }
+#endif
         }
 
         // constant buffers

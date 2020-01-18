@@ -12,6 +12,9 @@
     #define DEBUG_USE_DEBUG_MARKER_VECTOR
 
     #define DEBUG_DISABLE_FPS_CAP
+
+    // TODO: needs dx hookup too
+    //#define DEBUG_REFLECTION_DUMP
 #endif
 
 // platform specific
