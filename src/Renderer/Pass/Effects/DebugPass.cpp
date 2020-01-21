@@ -30,6 +30,42 @@ void DebugPass::SetStats(float updateTime, float renderTime, float lastPresentTi
     sprintf_s(m_statusText, "Update: %.02f fps (%d ms) Render: %d, Present: %d ms", 1.0f / updateTime, (int)(updateTime * 1000.0f), (int)(renderTime / 1000.0f), (int)(lastPresentTime * 1000.0f));
 }
 
+void DebugPass::SetPassTimings(const PassTimingVector& timings)
+{
+    const size_t historySize = 8;
+
+    m_timings.clear();
+
+    for (const PassTiming& timing : timings)
+    {
+        uint32_t total = timing.time;
+        uint32_t num = 1;
+
+        for (const PassTimingVector& history : m_timingHistory)
+        {
+            for (const PassTiming& prevTiming : history)
+            {
+                if (prevTiming.name == timing.name)
+                {
+                    total += prevTiming.time;
+                    num++;
+                }
+            }
+        }
+
+        total /= num;
+
+        PassTiming newTiming;
+        newTiming.name = timing.name;
+        newTiming.time = total;
+        m_timings.push_back(newTiming);
+    }
+
+    if (m_timingHistory.size() == historySize)
+        m_timingHistory.erase(m_timingHistory.begin());
+    m_timingHistory.push_back(timings);
+}
+
 void DebugPass::BeginView(Device* device)
 {
     DebugText::BeginView();
