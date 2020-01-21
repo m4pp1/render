@@ -107,7 +107,7 @@ namespace ObjectRegistry
     {
         AllocatedObjectKey key(objectType, objectHandle);
 
-        if (objectType == VK_OBJECT_TYPE_DEVICE && RenderDoc::IsRunning())
+        if (objectType == VK_OBJECT_TYPE_DEVICE/* && RenderDoc::IsRunning()*/)
             return;
 
         TAllocatedObjectsMap::const_iterator iter = m_allocatedObjects.find(key);
