@@ -552,10 +552,14 @@ void Device::Attach()
 {
     for (DeviceAttachable* attachable : m_attachables)
         attachable->Attach(this);
+
+    gDX11.Attach();
 }
 
 void Device::Detach()
 {
+    gDX11.Detach();
+
     for (DeviceAttachable* attachable : m_attachables)
         attachable->Detach(this);
 }
@@ -823,6 +827,8 @@ void Device::BeginFrame()
 
         Attach();
     }
+
+    gDX11.BeginFrame();
 }
 
 void Device::BeginView()
@@ -973,12 +979,12 @@ void Device::SetMaterial(Material* material)
 
 void Device::WriteMarker(const char* text)
 {
-    // not implemented on dx
+    gDX11.WriteNextTimestamp(text);
 }
 
 void Device::PopulatePassTimings(PassTimingVector& passTimings) const
 {
-    // not implemented on dx
+    passTimings = gDX11.GetPassTimings();
 }
 
 void Device::PushDebugEvent(const char* text)
@@ -1039,11 +1045,15 @@ void Device::EndView()
 
 float Device::Present(bool isQuitting)
 {
+    gDX11.PrePresent();
+
 #ifdef DEBUG_DISABLE_FPS_CAP
     gDX11.m_swapChain->Present(0, 0);
 #else
     gDX11.m_swapChain->Present(1, 0);
 #endif
+
+    gDX11.PostPresent();
 
     return 0.0f;
 }

@@ -72,10 +72,13 @@ void DX11Globals::Init(HWND hWnd, const unsigned int width, const unsigned int h
     SetDefaultScissor();
     CreateConstantBuffers();
     CreateNullTextureAndSampler();
+    CreateQueries();
 }
 
 void DX11Globals::Done()
 {
+    DestroyQueries();
+
     // CreateNullTextureAndSampler
     TextureManager::Free(m_nullTexture);
     delete m_nullSampler;
@@ -263,6 +266,15 @@ void DX11Globals::DestroyBackBuffer()
     TextureManager::Free(m_backBuffer);
 }
 
+void DX11Globals::Attach()
+{
+    m_frameWriteIndex = 0;
+}
+
+void DX11Globals::Detach()
+{
+}
+
 void DX11Globals::SetRenderTargets(Texture** renderTargets, unsigned int numRenderTargets, Texture* depthStencil, const bool readOnlyDepthStencil)
 {
     ClearShaderResources(); // workaround for depth buffer left set as an srv
@@ -422,6 +434,11 @@ void DX11Globals::RecreateSwapChain(UINT newWidth, UINT newHeight)
 void DX11Globals::SetDefaultScissor()
 {
     m_immediateContext->RSSetScissorRects(1, &m_viewportRect);
+}
+
+void DX11Globals::BeginFrame()
+{
+    FrameStartQueries();
 }
 
 void DX11Globals::BeginView()
@@ -591,4 +608,136 @@ void DX11Globals::SetObjectRenderData(const ObjectRenderData& renderData, const 
         cb->m_opacity = renderData.m_opacity;
     }
     SetPixelConstantBuffer(Device::PixelConstantBufferID_PerObjectGeneric, m_perObjectPixelConstantBuffer);
+}
+
+void DX11Globals::PrePresent()
+{
+    WriteNextTimestamp("frame end");
+}
+
+void DX11Globals::PostPresent()
+{
+    FrameEndQueries();
+}
+
+// query code based on http://reedbeta.com/blog/gpu-profiling-101/
+void DX11Globals::CreateQueries()
+{
+    D3D11_QUERY_DESC queryDesc;
+    queryDesc.Query = D3D11_QUERY_TIMESTAMP_DISJOINT;
+    queryDesc.MiscFlags = 0;
+
+    for (size_t f = 0; f < QueryPoolRingBufferSize; ++f)
+    {
+        FrameQuery& frameQuery = m_frameQuery[f];
+        HRESULT hres;
+
+        queryDesc.Query = D3D11_QUERY_TIMESTAMP_DISJOINT;
+        hres = m_device->CreateQuery(&queryDesc, &frameQuery.m_disjointQuery);
+        assert(SUCCEEDED(hres));
+
+        queryDesc.Query = D3D11_QUERY_TIMESTAMP;
+        frameQuery.m_queryIndex = 0;
+        for (size_t q = 0; q < FrameQuery::MaxQueries; ++q)
+        {
+            hres = m_device->CreateQuery(&queryDesc, &frameQuery.m_query[q]);
+            assert(SUCCEEDED(hres));
+        }
+    }
+}
+
+void DX11Globals::DestroyQueries()
+{
+    for (size_t f = 0; f < QueryPoolRingBufferSize; ++f)
+    {
+        FrameQuery& frameQuery = m_frameQuery[f];
+
+        for (size_t i = 0; i < FrameQuery::MaxQueries; ++i)
+            frameQuery.m_query[i]->Release();
+    }
+}
+
+void DX11Globals::WriteNextTimestamp(const char* name)
+{
+    FrameQuery& frameQuery = m_frameQuery[m_frameWriteIndex];
+    
+    int& writeQueryIndex = frameQuery.m_queryIndex;
+    assert(writeQueryIndex < FrameQuery::MaxQueries);
+
+    ID3D11Query* query = frameQuery.m_query[writeQueryIndex];
+    frameQuery.m_queryName[writeQueryIndex] = name;
+    writeQueryIndex++;
+
+    m_immediateContext->End(query);
+}
+
+void DX11Globals::FrameStartQueries()
+{
+    ReadQueryResults();
+
+    FrameQuery& frameQuery = m_frameQuery[m_frameWriteIndex];
+    frameQuery.m_queryIndex = 0;
+    
+    // if you get the following error here
+    // "D3D11 WARNING: ID3D11DeviceContext::Begin: Begin is being invoked on a Query, where the previous results have not been obtained with GetData. This is valid; but unusual."
+    // then QueryPoolRingBufferSize isn't high enough
+    // frame times shoot up when this is happening
+    m_immediateContext->Begin(frameQuery.m_disjointQuery);
+}
+
+void DX11Globals::FrameEndQueries()
+{
+    FrameQuery& frameQuery = m_frameQuery[m_frameWriteIndex];
+    m_immediateContext->End(frameQuery.m_disjointQuery);
+}
+
+void DX11Globals::ReadQueryResults()
+{
+    size_t readIndex = (m_frameWriteIndex + QueryPoolRingBufferSize - 1) % QueryPoolRingBufferSize;
+    FrameQuery& frameQuery = m_frameQuery[readIndex];
+    HRESULT hres;
+
+    D3D10_QUERY_DATA_TIMESTAMP_DISJOINT disjoint;
+    bool ok = true;
+
+    // largely necessary due to ring buffer
+    // but we need to do it during re-attach
+    while (m_immediateContext->GetData(frameQuery.m_disjointQuery, nullptr, 0, 0) == S_FALSE)
+    {
+        Log("waiting for frame data\n");
+        Sleep(1);
+    }
+
+    // get the disjoint, to see if we'll get valid frame
+    hres = m_immediateContext->GetData(frameQuery.m_disjointQuery, &disjoint, sizeof(disjoint), 0);
+    if (!SUCCEEDED(hres) || disjoint.Disjoint)
+        ok = false;
+
+    // get the frame data
+    // we must GetData() regardless of previous error
+    UINT64 data[FrameQuery::MaxQueries];
+    for (size_t i = 0; i < frameQuery.m_queryIndex; ++i)
+    {
+        HRESULT hres = m_immediateContext->GetData(frameQuery.m_query[i], &data[i], sizeof(data[i]), 0);
+        assert(SUCCEEDED(hres));
+    }
+
+    // only populate if valid
+    if (ok)
+    {
+        m_passTimings.clear();
+        for (int i = 0; i < frameQuery.m_queryIndex - 1; ++i)
+        {
+            UINT64 time = data[i + 1] - data[i];
+            time /= (UINT64)disjoint.Frequency / (1000 * 1000);
+
+            PassTiming timing;
+            timing.name = frameQuery.m_queryName[i];
+            timing.time = (uint32_t)time;
+
+            m_passTimings.push_back(timing);
+        }
+    }
+
+    m_frameWriteIndex = (m_frameWriteIndex + 1) % QueryPoolRingBufferSize;
 }

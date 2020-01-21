@@ -14,6 +14,9 @@ struct DX11Globals
     void Init(HWND hWnd, const unsigned int width, const unsigned int height, Device* device);
     void Done();
 
+    void Attach();
+    void Detach();
+
     DXGI_FORMAT SRGBiseFormat(DXGI_FORMAT format);
 
     // if your shader uses depthStencil as a texture source (ie. a 'ShaderResource'), you need to set readOnlyDepthStencil or dx will NULL the input texture
@@ -24,6 +27,7 @@ struct DX11Globals
 
     void SetDefaultScissor();
 
+    void BeginFrame();
     void BeginView();
 
     void ClearCurrentDepthStencil();
@@ -45,6 +49,13 @@ struct DX11Globals
     void SetCamera(Camera* camera);
     void SetLightingPixelConstantBuffer(const DeviceMultiLightData& cbData);
     void SetObjectRenderData(const ObjectRenderData& renderData, const DirectX::XMMATRIX& worldMatrix, Camera* camera);
+
+    void WriteNextTimestamp(const char* name);
+
+    void PrePresent();
+    void PostPresent();
+
+    const PassTimingVector& GetPassTimings() const { return m_passTimings; }
 
 public:
     // public for ease of external use
@@ -69,6 +80,12 @@ private:
     void CreateConstantBuffers();
 
     void CreateNullTextureAndSampler();
+
+    void CreateQueries();
+    void DestroyQueries();
+    void FrameStartQueries();
+    void FrameEndQueries();
+    void ReadQueryResults();
 
     void InternalSetRenderTargets(UINT numViews, ID3D11RenderTargetView *const *ppRenderTargetViews, ID3D11DepthStencilView *pDepthStencilView);
     void InternalSetViewport(const struct D3D11_VIEWPORT& viewport);
@@ -102,6 +119,18 @@ private:
     class ConstantBuffer*   m_perObjectPixelConstantBuffer;
     class ConstantBuffer*   m_lightingPixelConstantBuffer;
     class ConstantBuffer*   m_boneMatrixConstantBuffer; // SetBoneMatrices()
+
+    static const size_t QueryPoolRingBufferSize = 8;
+    struct FrameQuery
+    {
+        static const size_t MaxQueries = 64;
+        ID3D11Query* m_disjointQuery;
+        ID3D11Query* m_query[MaxQueries];
+        const char* m_queryName[MaxQueries];
+        int m_queryIndex;
+    } m_frameQuery[QueryPoolRingBufferSize];
+    size_t m_frameWriteIndex;
+    PassTimingVector m_passTimings;
 };
 
 extern DX11Globals gDX11;
