@@ -470,3 +470,36 @@ vk matrix
 - i think we can avoid using a flipped matrix in vulkan with an extension
 
 can i use swizzles RRR1 to avoid hacks in copy shader?
+
+cbr: https://software.intel.com/en-us/articles/checkerboard-rendering-for-real-time-upscaling-on-intel-integrated-graphics
+- checkerboard rendering
+taa: https://software.intel.com/en-us/articles/dynamic-resolution-rendering-article
+- render at half pixel offset on alternate frames
+- combine last and previous frame output
+- blend is based on motion (project by both current and last frame's matrix and compare)
+- see SceneShaders.hlsl: 
+  - VSMain() writes curr_pos and prev_pos as float4 (mvp xform). 
+  - PSMain() takes (screenspace) position of each, divides by w, yflips and halves (homogenous width is 2, we want 1). two texture outputs (colour and velocity)
+- PostProcess.hlsl
+  - g_txColor: colour, g_txVelocity : velocity
+  - PSMotionBlur() 
+    - samples velocity texture
+    - clamps
+    - divides by NumIterations
+    - loop NumIterations
+      - we now sample from current pixel position, subtracting velocity each time
+      - factor falls off as we iterate
+      - resample velocity each time
+    - scale result by factorSum
+- PostProcessDynamic
+  - kinda interesting how all cbuffers use b0
+  - we have PSMotionBlur() again
+  - also have the resolves it mentions, including 'noise offset'
+  - TAA is after
+  - i'm assuming g_VSOffset[0|1] are the jitter
+  - PSResolveTemporalAA
+    - sample velocity from each frame
+    - colour from current frame
+    - prevFactor = 1/(1+velocity0.length+velocity1.length)
+    - colour += prevFactor * sample last frame
+    - return colour / (1+prevFactor)

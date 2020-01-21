@@ -39,6 +39,26 @@ void DebugPass::BeginView(Device* device)
     DebugBounds::BeginView();
 
     DebugText::Render2D(m_statusText, DirectX::XMLoadFloat3(&DirectX::XMFLOAT3(-1.0f, -1.0f, 0)), DirectX::XMFLOAT4(1, 1, 1, 1));
+
+#if 0
+    float fontHeightPixels = 8.0f;
+    float fontHeight = (fontHeightPixels * 2.0f) / (float)device->GetHeight(); // font isn't a fixed size regardless of resolution, so this doesn't work
+#else
+    static float fontHeight = 0.025f;
+#endif
+
+    float x = 0.6f;
+    float y = 0.4f;
+
+    for (const PassTiming& timing : m_timings)
+    {
+        char buf[64];
+        sprintf_s(buf, "%20s %d", timing.name, timing.time);
+
+        DebugText::Render2D(buf, DirectX::XMLoadFloat3(&DirectX::XMFLOAT3(x, y, 0)), DirectX::XMFLOAT4(1, 1, 1, 1));
+
+        y -= fontHeight;
+    }
 }
 
 void DebugPass::SetCamera(Camera* camera)

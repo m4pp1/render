@@ -264,6 +264,8 @@ struct Vulkan
 
     bool m_attached;
 
+    PassTimingVector m_passTimings;
+
     // funtions which act on gVulkan.m_currCommandBuffer
     void CMD_BindDescriptorSetsToCurrentPipeline(const char* name, const uint32_t firstSetIndex, const DescriptorSetChain** chains, const size_t numChains, std::vector<uint32_t>& dynamicOffsets);
     void CMD_SetPushConstants(const PushConstants& pushConstants);

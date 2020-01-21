@@ -160,6 +160,8 @@ void Vulkan::Attach()
     g_device->m_width = m_swapChain.GetExtent().width;
     g_device->m_height = m_swapChain.GetExtent().height;
 
+    m_passTimings.clear();
+
     m_attached = true;
 }
 
@@ -752,13 +754,19 @@ void Vulkan::GetQueryPoolResults()
     VkResult result = vkGetQueryPoolResults(GetVkDevice(), frameQuery.m_queryPool, 0, frameQuery.m_queryIndex, sizeof(results), &results, sizeof(results[0]), 0);
     if (result == VK_SUCCESS)
     {
-        uint32_t div = 1000;
+        m_passTimings.clear();
+
+        uint32_t div = 1000; // TODO: this should come from (something like) mPhysicalDeviceProperties.limits.timestampPeriod
 
         for (int i = 0; i < (int)frameQuery.m_queryIndex - 1; ++i)
         {
-            uint32_t time = (results[i + 1].uint32 - results[i].uint32) / div;
+            PassTiming timing;
+            timing.name = frameQuery.m_queryName[i];
+            timing.time = (results[i + 1].uint32 - results[i].uint32) / div;
 
-            Log("%s:%I64dus ", frameQuery.m_queryName[i], (int)time);
+            Log("%s:%I64dus ", frameQuery.m_queryName[i], (int)timing.time);
+
+            m_passTimings.push_back(timing);
         }
         if (frameQuery.m_queryIndex)
             m_renderTime = (results[frameQuery.m_queryIndex - 1].uint32 - results[0].uint32) / div;

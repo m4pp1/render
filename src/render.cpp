@@ -681,6 +681,10 @@ redo:
             dt = dtSmoother.Get();
             debugPostProcess->SetStats(dt, lastRenderTime, lastPresentTime); // render stats
 
+            PassTimingVector timings;
+            device.PopulatePassTimings(timings); // on vulkan this information is actually updated after BeginFrame(), but a little latency seems ok
+            debugPostProcess->SetPassTimings(timings);
+
 			device.BeginFrame();
 
             scene.ApplySceneLightsToViewLighting(device.GetLightingConfig(), viewLighting);

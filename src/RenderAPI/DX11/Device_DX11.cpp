@@ -976,6 +976,11 @@ void Device::WriteMarker(const char* text)
     // not implemented on dx
 }
 
+void Device::PopulatePassTimings(PassTimingVector& passTimings) const
+{
+    // not implemented on dx
+}
+
 void Device::PushDebugEvent(const char* text)
 {
     if (gDX11.m_annotation)

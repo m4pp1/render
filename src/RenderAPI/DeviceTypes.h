@@ -68,3 +68,11 @@ public:
     virtual void BeginView(Device* device) {}
     virtual void SetCamera(Camera* camera) {}
 };
+
+// strictly needn't just be used for passes, name suits current purpose though
+struct PassTiming
+{
+    const char* name;
+    uint32_t time; // usec
+};
+typedef std::vector<PassTiming> PassTimingVector;

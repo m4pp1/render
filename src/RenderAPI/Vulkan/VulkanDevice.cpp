@@ -137,6 +137,15 @@ void Device::PopDebugEvent()
 }
 
 //
+// since this isn't necessarily availabe every frame, we'll just copy it directly from what Vulkan.cpp hass
+//
+
+void Device::PopulatePassTimings(PassTimingVector& passTimings) const
+{
+    passTimings = gVulkan.m_passTimings;
+}
+
+//
 //
 //
 

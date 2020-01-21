@@ -26,6 +26,7 @@ public:
 
     //
     void SetStats(float updateTime, float renderTime, float lastPresentTime);
+    void SetPassTimings(PassTimingVector& timings) { m_timings = timings; } // TODO: smooth this using previous data
 
 protected:
     void GatherSubPassSetups(const TemplateData& templateData, std::vector<SubPassSetup>& subPassSetups)
@@ -43,4 +44,5 @@ protected:
 
 private:
     char m_statusText[80];
+    PassTimingVector m_timings;
 };

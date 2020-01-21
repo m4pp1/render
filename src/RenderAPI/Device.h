@@ -216,6 +216,7 @@ public:
     void SetLastUseOfRenderTargetInFrame(Texture* texture);
 
     float Present(bool isQuitting);
+    void PopulatePassTimings(PassTimingVector& passTimings) const;
 
     size_t GetSwapChainLength() const;
 

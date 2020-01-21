@@ -6,8 +6,6 @@
 #include "Renderer/Pass/Pass.h"
 #include "RenderAPI/Core/DebugUtil/ResourceName.h"
 
-class PostProcess;
-
 class PassChain : public Pass::ToggledCallbackClass, public DeviceAttachable
 {
 public:
