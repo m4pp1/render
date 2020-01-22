@@ -363,56 +363,8 @@ void* VulkanTexture::Map(LogicalDevice* logicalDevice, CommandBuffer* commandBuf
         {
             assert(GetType() == Texture::StagingRead);
 
-            #if 0
-            // transition the image for reading
-            CommandBufferBlock cmdBlock(commandBuffer, queue);
-
-            VkImageLayout srcLayout;
-            if (m_isExclusivelyStagingTexture)
-                srcLayout = VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL;
-            else
-                srcLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
-
-            image.TransitionImageLayout(
-                cmdBlock.Get(),
-                image.m_layers,
-                image.m_mipLevels,
-                image.m_format,
-                srcLayout, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL,
-                VK_IMAGE_ASPECT_COLOR_BIT);
-
-            // copy the image to our staging buffer
-            m_staging.InitBase(logicalDevice, image.m_size, VK_IMAGE_USAGE_TRANSFER_DST_BIT, VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT);
-            m_staging.SetDebugName(logicalDevice, "MapReadStaging");
-
-            VkBufferImageCopy bufferImageCopy;
-            image.PopulateBufferImageCopy(bufferImageCopy);
-
-            vkCmdCopyImageToBuffer(
-                cmdBlock.Get(),
-                image.m_vkImage,
-                VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL,
-                m_staging.m_vkBuffer,
-                1,
-                &bufferImageCopy);
-
-            returnBuffer = m_staging.Map(logicalDevice, 0, image.m_size);
-
-            // transition back to shader_read
-            if (m_isExclusivelyStagingTexture == false)
-            {
-                image.TransitionImageLayout(
-                    cmdBlock.Get(),
-                    image.m_layers,
-                    image.m_mipLevels,
-                    image.m_format,
-                    VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,
-                    VK_IMAGE_ASPECT_COLOR_BIT);
-            }
-            #else
             // staging buffers should always be mappable, so above logic isn't necessary
             returnBuffer = buffer.Map(logicalDevice, 0, buffer.GetSize());
-            #endif
         }
         break;
 
@@ -448,49 +400,10 @@ void VulkanTexture::Unmap(LogicalDevice* logicalDevice, CommandBuffer* commandBu
 
     case MapType_Write:
         {
-            #if 1
             size_t bufferIndex = (m_stagingBuffers.size() == 1) ? 0 : gVulkan.m_acquiredImageIndex;
             Buffer& buffer = m_stagingBuffers[bufferIndex];
 
             buffer.Unmap(logicalDevice);
-            #else       
-            m_staging.Unmap(logicalDevice);
-
-            size_t imageIndex = (m_images.size() == 1) ? 0 : gVulkan.m_acquiredImageIndex;
-            Image& image = m_images[imageIndex];
-
-            //CommandBufferBlock cmdBlock(commandBuffer, queue); << nb. we write directly to the supplied command buffer. obvs only works if currently rendering
-
-            // transition for write
-            image.TransitionImageLayout(
-                /*cmdBlock.Get()*/commandBuffer->Get(),
-                image.m_layers, image.m_mipLevels, image.m_format,
-                VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL,   // nb. only tested in map() from within a RenderPass
-                VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
-                VK_IMAGE_ASPECT_COLOR_BIT);
-
-            // copy staging buffer to image
-            VkBufferImageCopy bufferImageCopy;
-            image.PopulateBufferImageCopy(bufferImageCopy);
-
-            vkCmdCopyBufferToImage(
-                /*cmdBlock.Get()*/commandBuffer->Get(),
-                m_staging.m_vkBuffer,
-                image.m_vkImage,
-                VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
-                1,
-                &bufferImageCopy);
-
-            // transition back
-            image.TransitionImageLayout(
-                /*cmdBlock.Get()*/commandBuffer->Get(),
-                image.m_layers, image.m_mipLevels, image.m_format,
-                VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
-                VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL,   // nb. only tested in map() from within a RenderPass
-                VK_IMAGE_ASPECT_COLOR_BIT);
-
-            m_staging.Done(logicalDevice);
-            #endif
         }
         break;
 
@@ -547,7 +460,7 @@ void VulkanTexture::CopyInternal(VulkanTexture* deviceSrcTexture, VulkanTexture*
         const Image& srcImage = deviceSrcTexture->GetImage(swapIndex);
         Buffer& dstBuffer = deviceDstTexture->GetStagingBuffer(swapIndex);
 
-        VkImageLayout newImageLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
+        VkImageLayout newImageLayout = Image::DefaultReadLayout;
         #ifdef VK_ALL_TEXTURES_START_UNDEFINED
         VkImageLayout oldImageLayout = VK_IMAGE_LAYOUT_UNDEFINED;
         #else
@@ -780,6 +693,9 @@ VkImageLayout VulkanTexture::StaticTextureLayoutToVkLayout(TextureLayout texture
         return VK_IMAGE_LAYOUT_UNDEFINED;
 #endif
 
+#ifdef IMAGE_FORCE_GENERAL
+    return VK_IMAGE_LAYOUT_GENERAL;
+#else
     if (isDepthStencil)
     {
         switch (textureLayout)
@@ -808,4 +724,6 @@ VkImageLayout VulkanTexture::StaticTextureLayoutToVkLayout(TextureLayout texture
 
     assert(false);
     return VK_IMAGE_LAYOUT_UNDEFINED;
+
+#endif
 }

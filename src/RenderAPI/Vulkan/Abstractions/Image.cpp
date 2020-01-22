@@ -133,7 +133,7 @@ void Image::InitFromFile(LogicalDevice* logicalDevice, CommandBuffer* commandBuf
     {
         // transition image to optimal layout for a shader to read from
         CommandBufferBlock cmdBlock(commandBuffer, queue);
-        TransitionImageLayout(commandBuffer->Get(), (uint32_t)filenames.size(), mipLevels, vkFormat, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL, VK_IMAGE_ASPECT_COLOR_BIT);
+        TransitionImageLayout(commandBuffer->Get(), (uint32_t)filenames.size(), mipLevels, vkFormat, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, DefaultReadLayout, VK_IMAGE_ASPECT_COLOR_BIT);
     }
 
     // free the staging buffer
@@ -359,25 +359,25 @@ void Image::GenerateMipMaps(Queue* queue, CommandBuffer* commandBuffer, const Im
             blit.srcOffsets[1] = { mipWidth, mipHeight, 1 };
             blit.srcSubresource.aspectMask = VK_IMAGE_ASPECT_COLOR_BIT;
             blit.srcSubresource.mipLevel = i - 1;
-#ifdef TRANSITION_LAYERS_INDIVIDUALLY
+            #ifdef TRANSITION_LAYERS_INDIVIDUALLY
             blit.srcSubresource.baseArrayLayer = layer;
             blit.srcSubresource.layerCount = 1;
-#else
+            #else
             blit.srcSubresource.baseArrayLayer = 0;
             blit.srcSubresource.layerCount = m_layers;
-#endif
+            #endif
 
             blit.dstOffsets[0] = { 0, 0, 0 };
             blit.dstOffsets[1] = { mipWidth > 1 ? mipWidth / 2 : 1, mipHeight > 1 ? mipHeight / 2 : 1, 1 };
             blit.dstSubresource.aspectMask = VK_IMAGE_ASPECT_COLOR_BIT;
             blit.dstSubresource.mipLevel = i;
-#ifdef TRANSITION_LAYERS_INDIVIDUALLY
+            #ifdef TRANSITION_LAYERS_INDIVIDUALLY
             blit.dstSubresource.baseArrayLayer = layer;
             blit.dstSubresource.layerCount = 1;
-#else
+            #else
             blit.dstSubresource.baseArrayLayer = 0;
             blit.dstSubresource.layerCount = m_layers;
-#endif
+            #endif
 
             vkCmdBlitImage(vkCommandBuffer,
                 m_vkImage, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL,
@@ -387,7 +387,7 @@ void Image::GenerateMipMaps(Queue* queue, CommandBuffer* commandBuffer, const Im
 
             // transition previous mip level from TRANSFER_SRC to SAHDER_READ_ONLY (now we're done with it)
             barrier.oldLayout = VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL;
-            barrier.newLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
+            barrier.newLayout = DefaultReadLayout;
             barrier.srcAccessMask = VK_ACCESS_TRANSFER_READ_BIT;
             barrier.dstAccessMask = VK_ACCESS_SHADER_READ_BIT;
 
@@ -401,7 +401,7 @@ void Image::GenerateMipMaps(Queue* queue, CommandBuffer* commandBuffer, const Im
         // transition the final mip level to SHADER_READ_ONLY
         barrier.subresourceRange.baseMipLevel = m_mipLevels - 1;
         barrier.oldLayout = VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL;
-        barrier.newLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
+        barrier.newLayout = DefaultReadLayout;
         barrier.srcAccessMask = VK_ACCESS_TRANSFER_WRITE_BIT;
         barrier.dstAccessMask = VK_ACCESS_SHADER_READ_BIT;
 
@@ -415,5 +415,5 @@ void Image::GenerateMipMaps(Queue* queue, CommandBuffer* commandBuffer, const Im
 #endif
 
     // clearly image layout is a bit more nuanced inside this function (ie. varies per mip), but at the end we're fixed
-    m_imageLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
+    m_imageLayout = DefaultReadLayout;
 }

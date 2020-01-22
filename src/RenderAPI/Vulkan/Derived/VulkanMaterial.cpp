@@ -205,6 +205,9 @@ void VulkanMaterial::WriteTexture(const TextureSlot& slot, size_t swapIndex, Des
         break;
     }
 
+#ifdef IMAGE_FORCE_GENERAL
+    VkImageLayout layout = VK_IMAGE_LAYOUT_GENERAL;
+#else
     VkImageLayout layout;
     if (slot.m_texture->GetType() == Texture::DepthBuffer)
     {
@@ -215,6 +218,7 @@ void VulkanMaterial::WriteTexture(const TextureSlot& slot, size_t swapIndex, Des
     }
     else
         layout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
+#endif
 
     descriptorWrites.SetImage(
         slot.m_binding,
