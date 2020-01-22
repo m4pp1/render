@@ -19,6 +19,9 @@
 // force use of cache, eg. release builds might not want to link the shader compiler
 //#define FORCE_SHADER_CACHE
 
+// obviously you need to disable USE_SHADER_CACHE to test
+//#define DEBUG_DISABLE_OPTIMISE
+
 #ifdef FORCE_SHADER_CACHE
     #ifndef USE_SHADER_CACHE
         #error USE_SHADER_CACHE must be defined
@@ -284,7 +287,9 @@ char* CompileGLSL(const CompileOptions& compileOptions, size_t& size)
         //OutputDebugStringA(PreprocessedCStr);//Log("%s\n", PreprocessedCStr);
 
         assert(false);
+#ifdef USE_SHADER_CACHE
         delete[] cachedShader;
+#endif
         return nullptr;
     }
 
@@ -298,7 +303,9 @@ char* CompileGLSL(const CompileOptions& compileOptions, size_t& size)
         Log("%s\n", Shader.getInfoDebugLog());
 
         assert(false);
+#ifdef USE_SHADER_CACHE
         delete[] cachedShader;
+#endif
         return nullptr;
     }
 
@@ -306,7 +313,25 @@ char* CompileGLSL(const CompileOptions& compileOptions, size_t& size)
     std::vector<unsigned int> SpirV;
     spv::SpvBuildLogger logger;
     glslang::SpvOptions spvOptions;
+#ifdef DEBUG_DISABLE_OPTIMISE
+#else
+    spvOptions.disableOptimizer = false;
+#endif
+    spvOptions.generateDebugInfo = true;
+    spvOptions.validate = true;
+
+    // TODO: what's going on here
+    if (strstr(filename, "DeferredLightingPixel.hlsl") || strstr(filename, "SSAOPixel.hlsl"))
+        spvOptions.disableOptimizer = true;
+
     glslang::GlslangToSpv(*Program.getIntermediate(ShaderType), SpirV, &logger, &spvOptions);
+
+    std::string conversionVessages = logger.getAllMessages();
+    if (conversionVessages.length())
+    {
+        Log("%s\n", conversionVessages.c_str());
+        assertm(false, "%s: compile failed", filename);
+    }
 
     // copy out to c buffer
     size = SpirV.size() * sizeof(unsigned int);
@@ -317,9 +342,9 @@ char* CompileGLSL(const CompileOptions& compileOptions, size_t& size)
 
 #ifdef USE_SHADER_CACHE
     ShaderCache::Save(compileOptionsCRC, cachedPreprocHash, buffer, size);
-#endif
 
     delete[] cachedShader;
+#endif
     return buffer;
 #endif
 }

@@ -2,8 +2,11 @@
 #include "VulkanSemantics.hlsl"
 #include "CopyShared.hlsl"
 
+#ifdef TONEMAP_DEBUG
+#else
 VK_BINDING(MaterialDescriptorSetBinding_FirstFragMaterialSlotTexture + 0, DescriptorSet_Material)  Texture2D    g_colourTexture : register(t0);
 VK_BINDING(MaterialDescriptorSetBinding_FirstFragMaterialSlotTexture + 0, DescriptorSet_Material)  SamplerState g_colourSampler : register(s0);
+#endif
 
 #ifdef DYNAMIC_EXPOSURE
 VK_BINDING(MaterialDescriptorSetBinding_FirstFragMaterialSlotTexture + 1, DescriptorSet_Material)  Texture2D    g_downscaleTexture : register(t1);

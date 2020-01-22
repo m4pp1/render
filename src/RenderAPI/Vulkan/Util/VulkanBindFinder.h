@@ -19,7 +19,7 @@ struct VulkanBindFinder
         #endif
     }
 
-    uint32_t Find(const SpvReflectDescriptorType descriptorType, const char* name)
+    uint32_t Find(const SpvReflectDescriptorType descriptorType, const char* name, const bool assertOnFail)
     {
         for (const SpvReflectDescriptorBinding* bind : m_bindings)
         {
@@ -33,7 +33,9 @@ struct VulkanBindFinder
             }
         }
 
-        assertm(false, "material %s failed to find binding %s, see m_bindings[] above", m_materialName, name);
+        if (assertOnFail)
+            assertm(false, "material %s failed to find binding %s, see m_bindings[] above", m_materialName, name);
+
         return -1;
     }
 

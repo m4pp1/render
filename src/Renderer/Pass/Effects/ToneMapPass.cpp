@@ -251,7 +251,7 @@ void ToneMapPass::AddDebugSubPass(const TemplateData& templateData, std::vector<
     defines += ",TONEMAP_DEBUG";
     defines += ",DYNAMIC_EXPOSURE";
 
-    setup.AddFragColourPassInput("g_colourTexture", "tonemap-adapt"); // dummy colour texture for slot 0
+    //dont_need_to_fill_slots_with_reflection:setup.AddFragColourPassInput("g_colourTexture", "tonemap-adapt"); // dummy colour texture for slot 0
     setup.AddFragColourPassInput("g_downscaleTexture", "tonemap-adapt");
     setup.AddColourOutput("tonemap-output", BlendMode_Alpha);
     setup.SetVertShader("CopyVertex.hlsl");

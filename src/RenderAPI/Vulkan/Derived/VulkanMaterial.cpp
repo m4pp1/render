@@ -41,40 +41,58 @@ VulkanMaterial::VulkanMaterial(VulkanPipelineState* pipeline, const MaterialSetu
     }
 
     // uniform buffers
-    m_uniformSlots.m_slots.resize(materialSetup.m_constantBufferSetup.size());
+    m_uniformSlots.m_slots.reserve(materialSetup.m_constantBufferSetup.size());
     for (int i = 0; i < materialSetup.m_constantBufferSetup.size(); ++i)
     {
         const MaterialSetup::ConstantBufferSetup& cbSetup = materialSetup.m_constantBufferSetup[i];
-        BufferSlotArray::Slot& ubSlot = m_uniformSlots.m_slots[i];
 
-        char name[256];
-        sprintf_s(name, "%s-ub-%d-%s", materialSetup.m_name.c_str(), i, cbSetup.m_shaderType == ShaderType_Vert ? "vcb" : "fcb");
+        if (shaderBindings[cbSetup.m_shaderType].Find(SPV_REFLECT_DESCRIPTOR_TYPE_UNIFORM_BUFFER, cbSetup.m_bufferName, false) == -1)
+        {
+            Log("WARNING: material %s shaderType %d constant buffer %s missing (likely optimised out)\n", materialSetup.m_name.c_str(), cbSetup.m_shaderType, cbSetup.m_bufferName);
+        }
+        else
+        {
+            char name[256];
+            sprintf_s(name, "%s-ub-%d-%s", materialSetup.m_name.c_str(), i, cbSetup.m_shaderType == ShaderType_Vert ? "vcb" : "fcb");
 
-        ubSlot.m_name = cbSetup.m_bufferName;
-        ubSlot.m_id = shaderBindings[cbSetup.m_shaderType].Find(SPV_REFLECT_DESCRIPTOR_TYPE_UNIFORM_BUFFER, ubSlot.m_name);
-        ubSlot.m_shaderType = cbSetup.m_shaderType;
-        ubSlot.m_buffer.Init(&gVulkan.m_logicalDevice, gVulkan.m_tempCommandBuffer, VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT, nullptr, cbSetup.m_num, name);
+            m_uniformSlots.m_slots.resize(m_uniformSlots.m_slots.size() + 1);
+            BufferSlotArray::Slot& ubSlot = m_uniformSlots.m_slots.back();
 
-        // TODO: surely we can avoid this map and copy the data in?
-        BYTE* dstData = ubSlot.m_buffer.Map();
-        memcpy(dstData, cbSetup.m_bytes, cbSetup.m_num);
-        ubSlot.m_buffer.Unmap();
+            ubSlot.m_name = cbSetup.m_bufferName;
+            ubSlot.m_id = shaderBindings[cbSetup.m_shaderType].Find(SPV_REFLECT_DESCRIPTOR_TYPE_UNIFORM_BUFFER, ubSlot.m_name, true);
+            ubSlot.m_shaderType = cbSetup.m_shaderType;
+            ubSlot.m_buffer.Init(&gVulkan.m_logicalDevice, gVulkan.m_tempCommandBuffer, VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT, nullptr, cbSetup.m_num, name);
+
+            // TODO: surely we can avoid this map and copy the data in?
+            BYTE* dstData = ubSlot.m_buffer.Map();
+            memcpy(dstData, cbSetup.m_bytes, cbSetup.m_num);
+            ubSlot.m_buffer.Unmap();
+        }
     }
 
     // storage buffers
-    m_storageSlots.m_slots.resize(materialSetup.m_storageBufferSetup.size());
+    m_storageSlots.m_slots.reserve(materialSetup.m_storageBufferSetup.size());
     for (int i = 0; i < materialSetup.m_storageBufferSetup.size(); ++i)
     {
         const MaterialSetup::StorageBufferSetup& sbSetup = materialSetup.m_storageBufferSetup[i];
-        BufferSlotArray::Slot& sbSlot = m_storageSlots.m_slots[i];
 
-        char name[256];
-        sprintf_s(name, "%s-sb-%d-%s", materialSetup.m_name.c_str(), i, sbSetup.m_shaderType == ShaderType_Vert ? "vcb" : "fcb");
+        if (shaderBindings[sbSetup.m_shaderType].Find(SPV_REFLECT_DESCRIPTOR_TYPE_STORAGE_BUFFER, sbSetup.m_bufferName, false) == -1)
+        {
+            Log("WARNING: material %s storage buffer %s shaderType %d missing (likely optimised out)\n", materialSetup.m_name.c_str(), sbSetup.m_shaderType, sbSetup.m_bufferName);
+        }
+        else
+        {
+            char name[256];
+            sprintf_s(name, "%s-sb-%d-%s", materialSetup.m_name.c_str(), i, sbSetup.m_shaderType == ShaderType_Vert ? "vcb" : "fcb");
 
-        sbSlot.m_name = sbSetup.m_bufferName;
-        sbSlot.m_id = shaderBindings[sbSetup.m_shaderType].Find(SPV_REFLECT_DESCRIPTOR_TYPE_STORAGE_BUFFER, sbSlot.m_name);
-        sbSlot.m_shaderType = sbSetup.m_shaderType;
-        sbSlot.m_buffer.Init(&gVulkan.m_logicalDevice, gVulkan.m_tempCommandBuffer, VK_BUFFER_USAGE_STORAGE_BUFFER_BIT, nullptr, sbSetup.m_numStructs * sbSetup.m_structSize, name);
+            m_storageSlots.m_slots.resize(m_storageSlots.m_slots.size() + 1);
+            BufferSlotArray::Slot& sbSlot = m_storageSlots.m_slots.back();
+
+            sbSlot.m_name = sbSetup.m_bufferName;
+            sbSlot.m_id = shaderBindings[sbSetup.m_shaderType].Find(SPV_REFLECT_DESCRIPTOR_TYPE_STORAGE_BUFFER, sbSlot.m_name, true);
+            sbSlot.m_shaderType = sbSetup.m_shaderType;
+            sbSlot.m_buffer.Init(&gVulkan.m_logicalDevice, gVulkan.m_tempCommandBuffer, VK_BUFFER_USAGE_STORAGE_BUFFER_BIT, nullptr, sbSetup.m_numStructs * sbSetup.m_structSize, name);
+        }
     }
 
     // setup m_textureSlots[] once
@@ -95,7 +113,7 @@ VulkanMaterial::VulkanMaterial(VulkanPipelineState* pipeline, const MaterialSetu
             }
             else
             {
-                bindingID = shaderBindings[shaderType].Find(SPV_REFLECT_DESCRIPTOR_TYPE_SAMPLED_IMAGE, textureSetup.m_materialSlotName);
+                bindingID = shaderBindings[shaderType].Find(SPV_REFLECT_DESCRIPTOR_TYPE_SAMPLED_IMAGE, textureSetup.m_materialSlotName, true);
             }
 
             assertm(bindingID != -1, "material %s failed to find binding %s, see bindings[] above", materialSetup.m_name.c_str(), textureSetup.m_materialSlotName);

@@ -471,6 +471,11 @@ vk matrix
 
 can i use swizzles RRR1 to avoid hacks in copy shader?
 
+why do we need hacks in GLSLangCompiler.cpp:
+    if (strstr(filename, "DeferredLightingPixel.hlsl") || strstr(filename, "SSAOPixel.hlsl"))
+        spvOptions.disableOptimizer = true;
+try updating glslang
+
 cbr: https://software.intel.com/en-us/articles/checkerboard-rendering-for-real-time-upscaling-on-intel-integrated-graphics
 - checkerboard rendering
 taa: https://software.intel.com/en-us/articles/dynamic-resolution-rendering-article
