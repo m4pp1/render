@@ -137,10 +137,18 @@ void VulkanTexture::CreateRenderTarget(const unsigned int width, const unsigned 
         vkFormat = VK_FORMAT_B8G8R8A8_UNORM;
         break;
     case DeviceRenderTargetFormat_ARGB_Float:
+        #ifdef DEVICE_USE_32BIT_FLOAT_TARGETS
         vkFormat = VK_FORMAT_R32G32B32A32_SFLOAT;
+        #else
+        vkFormat = VK_FORMAT_R16G16B16A16_SFLOAT;
+        #endif
         break;
     case DeviceRenderTargetFormat_R_Float:
+        #ifdef DEVICE_USE_32BIT_FLOAT_TARGETS
         vkFormat = VK_FORMAT_R32_SFLOAT;
+        #else
+        vkFormat = VK_FORMAT_R16_SFLOAT;
+        #endif
         break;
     case DeviceRenderTargetFormat_R_U8_Linear:
         // vulkan won't create VK_FORMAT_R8_SRGB, plus i used a unorm format on dx11 anyway
