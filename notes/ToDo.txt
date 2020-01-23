@@ -508,3 +508,5 @@ taa: https://software.intel.com/en-us/articles/dynamic-resolution-rendering-arti
     - prevFactor = 1/(1+velocity0.length+velocity1.length)
     - colour += prevFactor * sample last frame
     - return colour / (1+prevFactor)
+
+keyboard is very weird in release (wsad seems to twist, alt is back)

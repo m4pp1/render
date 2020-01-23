@@ -121,7 +121,7 @@ void Image::InitFromFile(LogicalDevice* logicalDevice, CommandBuffer* commandBuf
                     &region);
             }
 
-            fileOffset += imageResult.firstMipSize;
+            fileOffset += imageResult.allMipsSize;
         }
     }
 

@@ -115,6 +115,14 @@ const char* FragTextureName_DiffuseArray =  "g_colourTexture";
 const char* FragTextureName_NormalArray =   "g_normalTexture";
 const char* FragTextureName_Noise =         "g_colourTextureNoise";
 
+#define USE_COMPRESSED_TEXTURES
+
+#ifdef USE_COMPRESSED_TEXTURES
+    #define TERRAIN_TEXTURE_SUFFIX ".dds"
+#else
+    #define TERRAIN_TEXTURE_SUFFIX ".jpg"
+#endif
+
 Terrain::Terrain(Device* device, const char* heightMap)
     : m_seaLevel(0)
 {
@@ -127,7 +135,11 @@ Terrain::Terrain(Device* device, const char* heightMap)
 
     FileSystem::PushCWD("terrain");
     MaterialTextureSetup mudSetup(FragTextureName_Noise);
+#ifdef USE_COMPRESSED_TEXTURES
+    mudSetup.Init("mud.dds");
+#else
     mudSetup.Init("mud.png");
+#endif
     mudSetup.m_forceLinear = true;
     materialSetup.SetTexture(ShaderType_Frag, mudSetup);//m_noise = TextureManager::Load(mudSetup);
 
@@ -176,11 +188,11 @@ Terrain::Terrain(Device* device, const char* heightMap)
     MaterialTextureSetup blendTextureSetup(FragTextureName_DiffuseArray);
     std::vector<std::string> filenames;
     filenames.resize(num_BlendTexture);
-    filenames[BlendTexture_Sand] = "Ground10_1.jpg";//"Stones_01_UV_H_CM_1.jpg",//"13-beach-brown-sand-seamless.jpg";
-    filenames[BlendTexture_Grass] = "ef238b5a703395ae88807b1e5eb4c5ad.jpg";//"3-lawn-seamless-grass-texture.jpg";
-    filenames[BlendTexture_Rock] = "Rock_02_UV_H_CM_1.jpg";
-    filenames[BlendTexture_Snow] = "Ice Cube.jpg";
-    filenames[BlendTexture_Mud] = "Dirt cracked 00 seamless.jpg";//"patchygrass_1.jpg";
+    filenames[BlendTexture_Sand] = "Ground10_1" TERRAIN_TEXTURE_SUFFIX;//"Stones_01_UV_H_CM_1.jpg",//"13-beach-brown-sand-seamless.jpg";
+    filenames[BlendTexture_Grass] = "ef238b5a703395ae88807b1e5eb4c5ad" TERRAIN_TEXTURE_SUFFIX;//"3-lawn-seamless-grass-texture.jpg";
+    filenames[BlendTexture_Rock] = "Rock_02_UV_H_CM_1" TERRAIN_TEXTURE_SUFFIX;
+    filenames[BlendTexture_Snow] = "Ice Cube" TERRAIN_TEXTURE_SUFFIX;
+    filenames[BlendTexture_Mud] = "Dirt cracked 00 seamless" TERRAIN_TEXTURE_SUFFIX;//"patchygrass_1.jpg";
 
     //TextureSetup blendTextureSetup;
     blendTextureSetup.InitArray("landscapeColour", filenames);
@@ -188,7 +200,7 @@ Terrain::Terrain(Device* device, const char* heightMap)
 
     // normal textures generated using http://cpetry.github.io/NormalMap-Online/
     // then run through "texconv -f R8G8B8A8_SNORM" to force SNORM to optimise normal map read
-    const char* ext = ".jpg";
+    const char* ext = TERRAIN_TEXTURE_SUFFIX;
     for (std::vector<std::string>::iterator iter = filenames.begin(); iter != filenames.end(); ++iter)
     {
         std::string& name = (*iter);

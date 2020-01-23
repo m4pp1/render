@@ -129,7 +129,10 @@ namespace ImageLoader
             mipData.rowPitch = (mipWidth * result.bitsPerPixel * rowPitchMul) / 8;
             mipData.size = mipData.rowPitch * mipHeight;
 
-            bufferOffset += (mipWidth * mipHeight * result.bitsPerPixel) / 8;
+            uint32_t blockPaddedMipWidth  = std::max(rowPitchMul, mipWidth);
+            uint32_t blockPaddedMipHeight = std::max(rowPitchMul, mipHeight);
+
+            bufferOffset += (blockPaddedMipWidth * blockPaddedMipHeight * result.bitsPerPixel) / 8;
 
             // indepdendently reduce dimensions
             if (mipWidth > 1) mipWidth /= 2;
