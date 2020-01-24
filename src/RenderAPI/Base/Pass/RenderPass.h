@@ -34,12 +34,14 @@ struct RenderPassSetup
     struct Base
     {
         std::string             m_name;
-        bool                    m_isDepthStencil;
+        Texture*                m_texture;
+        bool                    m_isDepthStencil; // shouldn't need this, we can determine from Texture
         TextureLayout           m_needLayout;
         TextureLayout           m_nextLayout;
 
         void Hash(RenderPassSetupHasher& hasher) const
         {
+            hasher.Hash(m_texture);
             hasher.Hash(m_isDepthStencil);
             hasher.Hash(m_needLayout);
             hasher.Hash(m_nextLayout);
@@ -51,12 +53,10 @@ struct RenderPassSetup
         void Hash(RenderPassSetupHasher& hasher) const
         {
             Base::Hash(hasher);
-            hasher.Hash(m_texture);
             hasher.Hash(m_canBindAsInput);
             hasher.Hash(m_readStencil);
         }
 
-        Texture*                m_texture;
         bool                    m_canBindAsInput;
         bool                    m_readStencil; // only applies if a depth texture. instead we should define Aspect
     };
@@ -66,13 +66,11 @@ struct RenderPassSetup
         void Hash(RenderPassSetupHasher& hasher) const
         {
             Base::Hash(hasher);
-            hasher.Hash(m_renderTarget);
             hasher.Hash(m_loadOp);
             hasher.Hash(m_isPresent);
             hasher.Hash(m_isFirstUse);
         }
 
-        Texture*                m_renderTarget;
         LoadOp                  m_loadOp;
         DirectX::XMFLOAT4       m_clearColour;
         bool                    m_isPresent;

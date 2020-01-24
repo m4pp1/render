@@ -90,7 +90,7 @@ VulkanRenderPass::VulkanRenderPass(
     m_vkRenderPass = setupToPass->m_vkRenderPass;
     m_numNonDepthOutputs = setupToPass->m_numNonDepthOutputs;
 
-    Texture* firstTexture = renderPassSetup.m_outputs[0].m_renderTarget;
+    Texture* firstTexture = renderPassSetup.m_outputs[0].m_texture;
     VkExtent2D extent = { firstTexture->GetWidth(), firstTexture->GetHeight() };
 
 #ifdef USE_BUFFER_PER_SWAP_INDEX
@@ -99,7 +99,7 @@ VulkanRenderPass::VulkanRenderPass(
     for (size_t swapIndex = 0; swapIndex < swapChain.GetNum(); ++swapIndex)
 #else
     const RenderPassSetup::Output& firstOutput = renderPassSetup.m_outputs[0];
-    VulkanTexture* firstDeviceTexture = (VulkanTexture*)renderPassSetup.m_outputs[0].m_renderTarget;
+    VulkanTexture* firstDeviceTexture = (VulkanTexture*)renderPassSetup.m_outputs[0].m_texture;
     size_t numImages = firstDeviceTexture->GetNumImages();
     assert(numImages == 1 || firstOutput.m_isPresent);
 
@@ -114,13 +114,13 @@ VulkanRenderPass::VulkanRenderPass(
 
         for (const RenderPassSetup::Output output : renderPassSetup.m_outputs)
         {
-            VulkanTexture* deviceTexture = (VulkanTexture*)output.m_renderTarget;
+            VulkanTexture* deviceTexture = (VulkanTexture*)output.m_texture;
             size_t refSwapIndex = deviceTexture->TranslateSwapIndex(swapIndex);
 
             attachments.push_back(deviceTexture->GetWVkImageView(refSwapIndex));
 
             if (buildTransitions)
-                m_textureTransitions.push_back(TextureTransition(setupToPass->m_transitions[transitionIndex++], output.m_renderTarget));
+                m_textureTransitions.push_back(TextureTransition(setupToPass->m_transitions[transitionIndex++], output.m_texture));
         }
 
         for (const RenderPassSetup::Input& input : renderPassSetup.m_inputs)
@@ -227,7 +227,7 @@ void VulkanRenderPass::Begin(uint32_t swapIndex, const VkExtent2D& extent, Comma
     //   as we need to scale that viewport (likely in device coordinates) down to an equivalently reduced viewport here 
     //   (for our, potentially downscaled, texture).
     // - that would mean any subequent viewport/scissor modification needs to be in terms of that reduced area.
-    Texture* firstTexture = m_renderPassSetup.m_outputs[0].m_renderTarget;
+    Texture* firstTexture = m_renderPassSetup.m_outputs[0].m_texture;
     renderPassInfo.renderArea.offset = { 0, 0 };
     renderPassInfo.renderArea.extent.width  = firstTexture->GetWidth();
     renderPassInfo.renderArea.extent.height = firstTexture->GetHeight();
@@ -458,7 +458,7 @@ const VulkanRenderPass::SetupToPass* VulkanRenderPass::FindOrCreateRenderPass(co
         else
         {
             VkAttachmentDescription colorAttachment = {};
-            VulkanTexture* deviceTexture = (VulkanTexture*)output.m_renderTarget;
+            VulkanTexture* deviceTexture = (VulkanTexture*)output.m_texture;
 
             colorAttachment.format = deviceTexture->GetVkFormat();
             colorAttachment.samples = VK_SAMPLE_COUNT_1_BIT; // no multisample

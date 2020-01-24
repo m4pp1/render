@@ -1445,6 +1445,9 @@
     <ClInclude Include="src\RenderAPI\DX11\DX11DebugOptions.h">
       <Filter>src\RenderAPI\DX11</Filter>
     </ClInclude>
+    <ClInclude Include="src\RenderAPI\Base\Texture\TextureAspect.h">
+      <Filter>src\RenderAPI\Base\Texture</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <None Include="src\contrib\assimp\include\color4.inl">
