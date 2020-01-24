@@ -4,8 +4,9 @@
 class DX11DepthStencilTexture : public DX11Texture
 {
 public:
-    ID3D11DepthStencilView* m_depthStencilView;
-    ID3D11DepthStencilView* m_depthStencilViewReadOnly;
+    ID3D11DepthStencilView*   m_depthStencilView;
+    ID3D11DepthStencilView*   m_depthStencilViewReadOnly;
+    ID3D11ShaderResourceView* m_stencilView;
 
     DX11DepthStencilTexture(const std::string& name, UINT width, UINT height, const Type type)
         :   DX11Texture(name, width, height, 1, 1, type, Flag_None, false)
@@ -28,6 +29,7 @@ public:
         ID3D11ShaderResourceView* shaderResourceView,
         ID3D11DepthStencilView* depthStencilView,
         ID3D11DepthStencilView* depthStencilViewReadOnly,
+        ID3D11ShaderResourceView* stencilView,
         const UINT width, const UINT height, const Type type)
     {
         assert(shaderResourceView);
@@ -37,7 +39,8 @@ public:
         deviceTexture->m_resource = resource;
         deviceTexture->m_shaderResourceView = shaderResourceView;
         deviceTexture->m_depthStencilView = depthStencilView;
-        deviceTexture->m_depthStencilViewReadOnly = depthStencilViewReadOnly;
+        deviceTexture->m_depthStencilViewReadOnly = depthStencilViewReadOnly; // for use with OMSetRenderTargets() when we want to sample depth elsewhere
+        deviceTexture->m_stencilView = stencilView;
         return deviceTexture;
     }
 };

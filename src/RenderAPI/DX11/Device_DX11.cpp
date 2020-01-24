@@ -466,6 +466,12 @@ Texture* Device::CreateDepthBuffer(const ResourceName& debugName, const unsigned
     hr = gDX11.m_device->CreateShaderResourceView(dxDstTexture, &srViewDesc, &dxShaderResourceView);
     assert(SUCCEEDED(hr));
 
+    // read only stencil
+    srViewDesc.Format = DXGI_FORMAT_X24_TYPELESS_G8_UINT;
+    ID3D11ShaderResourceView* dxStencilView = NULL;
+    hr = gDX11.m_device->CreateShaderResourceView(dxDstTexture, &srViewDesc, &dxStencilView);
+    assert(SUCCEEDED(hr));
+
     // DSV
     D3D11_DEPTH_STENCIL_VIEW_DESC dsViewDesc;
     dsViewDesc.Format = DXGI_FORMAT_D24_UNORM_S8_UINT;
@@ -478,7 +484,7 @@ Texture* Device::CreateDepthBuffer(const ResourceName& debugName, const unsigned
     assert(SUCCEEDED(hr));
 
     // read only DSV (thanks MJP: https://www.gamedev.net/topic/589695-directx11-and-deferred-rendering/page-2#entry4747808)
-    dsViewDesc.Flags = D3D11_DSV_READ_ONLY_DEPTH | D3D11_DSV_READ_ONLY_DEPTH;
+    dsViewDesc.Flags = D3D11_DSV_READ_ONLY_DEPTH;
     ID3D11DepthStencilView* dxDepthStencilViewReadOnly = NULL;
     hr = gDX11.m_device->CreateDepthStencilView(dxDstTexture, &dsViewDesc, &dxDepthStencilViewReadOnly);
     assert(SUCCEEDED(hr));
@@ -488,7 +494,7 @@ Texture* Device::CreateDepthBuffer(const ResourceName& debugName, const unsigned
         gDX11.m_device, debugName.NameOrEmpty(),
         dxDstTexture, 
         dxShaderResourceView, 
-        dxDepthStencilView, dxDepthStencilViewReadOnly, 
+        dxDepthStencilView, dxDepthStencilViewReadOnly, dxStencilView,
         desc.Width, desc.Height, 
         Texture::DepthBuffer);
     return deviceTexture;

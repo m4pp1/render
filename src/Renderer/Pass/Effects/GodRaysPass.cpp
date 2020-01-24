@@ -13,6 +13,8 @@ GodRaysPass::GodRaysPass()
 {
     m_buildOcclusionVertexData.m_data = m_buildOcclusionVertices;
 
+    m_maskUB.Init("cbEffect", &m_maskCB, sizeof(m_maskCB));
+
     m_glowCB.m_exposure = 0.2f;
     m_glowCB.m_colour = DirectX::XMFLOAT3(1.0f, 0.8f, 0);
     m_glowUB.Init("cbEffect", &m_glowCB, sizeof(m_glowCB));
@@ -30,6 +32,7 @@ void GodRaysPass::Begin(Device* device)
     DirectX::XMMATRIX viewProjMatrix = viewMatrix * projMatrix;
 
     UpdateOcclusionVertexBuffer(viewProjMatrix, camera->GetAspect());
+    UpdateOcclusionConstantBuffer(device);
     UpdateGlowConstantBuffer(viewProjMatrix);
 }
 
@@ -56,6 +59,13 @@ void GodRaysPass::UpdateOcclusionVertexBuffer(const DirectX::XMMATRIX& viewProj,
     }
 
     m_buildOcclusionVertexData.m_dirty = true;
+}
+
+void GodRaysPass::UpdateOcclusionConstantBuffer(Device* device)
+{
+    m_maskCB.m_screenSize.x = (float)device->GetWidth();
+    m_maskCB.m_screenSize.y = (float)device->GetHeight();
+    m_maskUB.m_dirty = true;
 }
 
 void GodRaysPass::UpdateGlowConstantBuffer(const DirectX::XMMATRIX& viewProj)
@@ -125,7 +135,7 @@ void GodRaysPass::GatherSubPassSetups(const TemplateData& templateData, std::vec
         setup.SetSize(effectW, effectH);
 
         setup.SetVertShader("GodRaysBuildOcclusionVertex.hlsl");
-        setup.SetFragShader("GodRaysBuildOcclusionPixel.hlsl");
+        setup.SetFragShader(ShaderData("GodRaysBuildOcclusionPixel.hlsl", &m_maskUB));
 
         setup.SetDynamicVertexData(&m_buildOcclusionVertexData);
         subPassSetups.push_back(setup);

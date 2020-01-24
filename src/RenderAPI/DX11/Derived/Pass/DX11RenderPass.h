@@ -13,14 +13,14 @@ public:
     {
         for (const RenderPassSetup::Output& output : renderPassSetup.m_outputs)
         {
-            if (output.m_isDepthStencil)
+            if (output.IsDepthStencil())
             {
-                m_depthStencil = output.m_renderTarget;
+                m_depthStencil = output.m_texture;
                 m_clearDepthStencil = (output.m_loadOp == RenderPassSetup::LoadOp_Clear);
             }
             else
             {
-                m_outputs.push_back(output.m_renderTarget);
+                m_outputs.push_back(output.m_texture);
                 m_clearOutputs.push_back(ClearData(output.m_loadOp == RenderPassSetup::LoadOp_Clear, output.m_clearColour));
             }
         }

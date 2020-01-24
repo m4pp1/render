@@ -131,6 +131,7 @@ public:
                     slot.m_bindPoint = bindDesc.BindPoint;
                     slot.m_texture = static_cast<DX11Texture*>(textureSetup.m_existingTexture);
                     slot.m_sampler = static_cast<DX11TextureSampler*>(Device::Get()->CreateTextureSampler(textureSetup.m_sampler, slot.m_texture->GetMipLevels()));
+                    slot.m_stencilRead = textureSetup.m_stencilRead;
 
                     m_textures[shaderType].push_back(slot);
 
@@ -254,7 +255,14 @@ public:
                 {
                     assertm(srv[slot.m_bindPoint] == nullptr, "clash between structured buffer and texture, both use T slots");
 
-                    srv[slot.m_bindPoint] = slot.m_texture->m_shaderResourceView;
+                    if (slot.m_stencilRead)
+                    {
+                        assert(slot.m_texture->GetType() == Texture::Type::DepthBuffer);
+                        srv[slot.m_bindPoint] = static_cast<DX11DepthStencilTexture*>(slot.m_texture)->m_stencilView;
+                    }
+                    else
+                        srv[slot.m_bindPoint] = slot.m_stencilRead ? slot.m_texture->m_shaderResourceView : slot.m_texture->m_shaderResourceView;
+
                     sampler[slot.m_bindPoint] = slot.m_sampler->m_samplerState;
                 }
 
@@ -309,6 +317,7 @@ public:
         UINT                m_bindPoint; // hopefully we can flatten this away
         DX11Texture*        m_texture;
         DX11TextureSampler* m_sampler;
+        bool                m_stencilRead;
     };
     std::vector<TextureSlotData> m_textures[num_ShaderType];
 };

@@ -14,11 +14,19 @@ protected:
     void Begin(Device* device);
 
 private:
+    void UpdateOcclusionConstantBuffer(Device* device);
     void UpdateOcclusionVertexBuffer(const DirectX::XMMATRIX& viewProj, const float cameraAspect);
     void UpdateGlowConstantBuffer(const DirectX::XMMATRIX& viewProj);
 
     VertexData          m_buildOcclusionVertexData;
     Vertex              m_buildOcclusionVertices[4];
+
+    struct MaskConstantBufferData
+    {
+        DirectX::XMFLOAT2       m_screenSize;
+    };
+    UniformData                 m_maskUB;
+    MaskConstantBufferData      m_maskCB;
 
     struct GlowPixelConstantBufferData
     {

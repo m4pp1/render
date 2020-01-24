@@ -18,7 +18,12 @@ VS_TO_FS main(VS_INPUT Input)
     screen.y = -screen.y;
     screen *= float2(0.5f, 0.5f);
     screen += float2(0.5f, 0.5f);
+#ifdef SCREEN_UV_INT
+    screen *= float2(1024, 768);
+    output.uvScreen = int2(screen);
+#else
     output.uvScreen = screen;
+#endif
 
     return output;
 }
