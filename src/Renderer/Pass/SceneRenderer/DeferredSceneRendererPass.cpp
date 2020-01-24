@@ -78,7 +78,7 @@ DeferredSceneRendererRenderPass::~DeferredSceneRendererRenderPass()
 {
 }
 
-void DeferredSceneRendererRenderPass::SetupGenericOutputPass(SubPassSetup& passSetup) const
+void DeferredSceneRendererRenderPass::SetupGenericOutputPass(SubPassSetup& passSetup, const LoadOp loadOp) const
 {
     DeviceRenderTargetFormat normalsFormat;
     if (gGBufferNormals == GBufferNormals_XY_U16_ReconstructZ)
@@ -92,9 +92,9 @@ void DeferredSceneRendererRenderPass::SetupGenericOutputPass(SubPassSetup& passS
     if (gU8Specular)
         specularFormat = DeviceRenderTargetFormat_ARGB_U8_Linear;
 
-    passSetup.AddColourOutput(m_diffuseName.c_str());
-    passSetup.AddColourOutput(m_specularName.c_str(), BlendMode_None, specularFormat);
-    passSetup.AddColourOutput(m_normalName.c_str(), BlendMode_None, normalsFormat);
+    passSetup.AddColourOutput(m_diffuseName.c_str(), BlendMode_None, loadOp);
+    passSetup.AddColourOutput(m_specularName.c_str(), BlendMode_None, loadOp, specularFormat);
+    passSetup.AddColourOutput(m_normalName.c_str(), BlendMode_None, loadOp, normalsFormat);
     if (DebugWritePosBuffer)
         passSetup.AddColourOutput(m_positionName.c_str());
     passSetup.AddDepthOutput(m_depthName);
@@ -119,11 +119,9 @@ void DeferredSceneRendererRenderPass::GatherSubPassSetups(const TemplateData& te
         sprintf_s(passName, "%s-skybox", GetName());
 
         SubPassSetup setup(templateData, passName);
-        setup.AddColourOutput(m_outputName.c_str());
+        setup.AddColourOutput(m_outputName.c_str(), BlendMode_None, m_hasSkyBox ? LoadOp_DontCare : LoadOp_Clear);
         setup.AddDepthOutput(m_depthName);
         setup.SetRenderCallback(Callback_SkyBox);
-        if (!m_hasSkyBox)
-            setup.SetOutputLoadOp(Pass::LoadOp_Clear);
         setup.SetStencilClear(true); // also force depth clear
         subPassSetups.push_back(setup);
     }
@@ -137,9 +135,8 @@ void DeferredSceneRendererRenderPass::GatherSubPassSetups(const TemplateData& te
         sprintf_s(passName, "%s-opaque", GetName());
 
         SubPassSetup setup(templateData, passName);
-        SetupGenericOutputPass(setup);
+        SetupGenericOutputPass(setup, DebugClearGBuffer ? Pass::LoadOp_Clear : Pass::LoadOp_DontCare);
         setup.SetRenderCallback(Callback_Opaque);
-        setup.SetOutputLoadOp(DebugClearGBuffer ? Pass::LoadOp_Clear : Pass::LoadOp_DontCare);
         subPassSetups.push_back(setup);
     }
 
@@ -154,10 +151,9 @@ void DeferredSceneRendererRenderPass::GatherSubPassSetups(const TemplateData& te
         sprintf_s(passName, "%s-transparent", GetName());
 
         SubPassSetup setup(templateData, passName);
-        setup.AddColourOutput(m_outputName.c_str(), BlendMode_Add); // note: despite setting add here, we'll still need add on any shaders we use in this pass
+        setup.AddColourOutput(m_outputName.c_str(), BlendMode_Add, LoadOp_Load); // note: despite setting add here, we'll still need add on any shaders we use in this pass
         setup.AddDepthOutput(m_depthName);
         setup.SetRenderCallback(Callback_Transparent);
-        setup.SetOutputLoadOp(Pass::LoadOp_Load);
         setup.SetIsResult();
         subPassSetups.push_back(setup);
     }

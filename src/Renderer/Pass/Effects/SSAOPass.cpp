@@ -50,7 +50,7 @@ void SSAOPass::GatherSubPassSetups(const TemplateData& templateData, std::vector
         setup.AddFragDepthPassInput("g_depthTexture", SubPassSetup::AttachmentNameDepth);
         setup.AddFragDepthPassInput("g_normalTexture", "mainScene-normal"); // TODO: hack, pass scene name instead
 
-        setup.AddColourOutput("ssaoTarget", BlendMode_None, DeviceRenderTargetFormat_R_U8_Linear); // TODO: original also checked DEBUG_OUTPUT_POS_TEXTURE and wrote to m_testTexture
+        setup.AddColourOutput("ssaoTarget", BlendMode_None, LoadOp_DontCare, DeviceRenderTargetFormat_R_U8_Linear); // TODO: original also checked DEBUG_OUTPUT_POS_TEXTURE and wrote to m_testTexture
 
         setup.SetVertShader("DeferredLightingVertex.hlsl");
         setup.SetFragShader(Pass::ShaderData("SSAOPixel.hlsl", &m_pixelUB, "DEFERRED_LIGHTING,DEFERRED_LIGHTING_FLOAT_NORMALS")); // TODO: defines are a fudge

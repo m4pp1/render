@@ -48,11 +48,6 @@ SubPass::SubPass(const Pass::SubPassSetup& passSetup)
     if (passSetup.m_stencilClear)
         m_flags |= Flag_StencilClear;
 
-    if (passSetup.m_useCustomClearColour)
-        m_clearColour = passSetup.m_customClearColour;
-    else
-        m_clearColour = { Device::s_clearColour[0], Device::s_clearColour[1], Device::s_clearColour[2], Device::s_clearColour[3] };
-
     assertm((m_constVertexData != nullptr) + (m_dynamicVertexData != nullptr) <= 1, "at most one of m_constVertexData and m_dynamicVertexData should be non-null");
 }
 
@@ -221,21 +216,19 @@ void SubPass::Attach(Device* device)
 
     RenderPassSetup renderPassSetup(m_name.c_str());
 
-    RenderPassSetup::LoadOp loadOp;
-    switch (m_outputLoadOp)
-    {
-    case Pass::LoadOp::LoadOp_DontCare:  loadOp = RenderPassSetup::LoadOp_DontCare;  break;
-    case Pass::LoadOp::LoadOp_Clear:     loadOp = RenderPassSetup::LoadOp_Clear;     break;
-    case Pass::LoadOp::LoadOp_Load:      loadOp = RenderPassSetup::LoadOp_Load;      break;
-    }
-
     for (const AttachmentRef* attachmentRef : m_outputs)
     {
         const Attachment* attachment = attachmentRef->m_attachment;
         RenderPassSetup::Output output;
 
         output.m_name = attachment->m_name;
-        output.m_loadOp = loadOp;
+
+        switch (attachmentRef->m_loadOp)
+        {
+        case Pass::LoadOp::LoadOp_DontCare:  output.m_loadOp = RenderPassSetup::LoadOp_DontCare;  break;
+        case Pass::LoadOp::LoadOp_Clear:     output.m_loadOp = RenderPassSetup::LoadOp_Clear;     break;
+        case Pass::LoadOp::LoadOp_Load:      output.m_loadOp = RenderPassSetup::LoadOp_Load;      break;
+        }
         // TODO: m_storeOp based on 'is it ever used again'
 
         output.m_needLayout = attachmentRef->m_needLayout;
@@ -256,7 +249,7 @@ void SubPass::Attach(Device* device)
         }
         else
         {
-            output.m_clearColour = m_clearColour;
+            output.m_clearColour = attachmentRef->m_clearColour;
         }
 
         renderPassSetup.m_outputs.push_back(output);

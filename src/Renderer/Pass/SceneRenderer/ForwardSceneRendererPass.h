@@ -30,12 +30,10 @@ protected:
     void GatherSubPassSetups(const TemplateData& templateData, std::vector<SubPassSetup>& subPassSetups)
     {
         SubPassSetup setup(templateData, GetName());
-        setup.AddColourOutput(GetName());
+        setup.AddColourOutput(GetName(), BlendMode_None, m_hasSkyBox ? LoadOp_DontCare : LoadOp_Clear);
         setup.AddDepthOutput(m_depthName);
         setup.SetRenderCallback(0);
         setup.SetIsResult();
-        if (!m_hasSkyBox)
-            setup.SetOutputLoadOp(Pass::LoadOp_Clear);
         setup.SetStencilClear(true); // also force depth clear
         setup.ReduceSize(m_downscale);
         subPassSetups.push_back(setup);

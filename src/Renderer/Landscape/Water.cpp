@@ -218,7 +218,7 @@ void WaterPass::GatherSubPassSetups(const TemplateData& templateData, std::vecto
     {
         SubPassSetup setup(templateData, "refract-depth-copy");
         setup.AddFragColourPassInput("g_depthTexture", SubPassSetup::AttachmentNameDepth); // technically not a colour input
-        setup.AddColourOutput(linearDepthTarget, BlendMode_None, DeviceRenderTargetFormat_R_Float);
+        setup.AddColourOutput(linearDepthTarget, BlendMode_None, LoadOp_DontCare, DeviceRenderTargetFormat_R_Float);
         setup.SetVertShader("CopyVertex.hlsl");
         setup.SetFragShader("LineariseDepthPixel.hlsl");
         subPassSetups.push_back(setup);
@@ -271,12 +271,11 @@ void WaterPass::GatherSubPassSetups(const TemplateData& templateData, std::vecto
         setup.AddFragColourPassInput("g_backgroundTexture", SubPassSetup::AttachmentNameSource);
         setup.AddFragColourPassInput("g_depthTexture", linearDepthTarget);
         setup.AddFragFileInput("g_waterColourTexture", waterSurfaceTexture);
-        setup.AddColourOutput(refractTarget);
+        setup.AddColourOutput(refractTarget, BlendMode_None, LoadOp_Load);
         setup.AddDepthOutput(SubPassSetup::AttachmentNameDepth);
         setup.SetVertShader(ShaderData("WaterVertex.hlsl",          &m_VertUB,           waterVertDefines));
         setup.SetFragShader(ShaderData("WaterRefractionPixel.hlsl", &m_refractionFragUB, waterFragDefines));
         setup.SetRenderCallback(PassID_Refraction);
-        setup.SetOutputLoadOp(LoadOp_Load);
         subPassSetups.push_back(setup);
     }
 

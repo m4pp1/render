@@ -71,6 +71,8 @@ struct AttachmentRef
     BlendMode                   m_blendMode;
     TextureLayout               m_needLayout;
     TextureLayout               m_nextLayout;
+    Pass::LoadOp                m_loadOp;
+    DirectX::XMFLOAT4           m_clearColour;
 };
 
 struct FileInput
@@ -105,9 +107,7 @@ struct SubPass
     std::vector<FileInput>      m_fileInputs[num_ShaderType];
     std::vector<AttachmentRef*> m_outputs;
     int                         m_flags;
-    Pass::LoadOp                m_outputLoadOp;
     Pass::StencilTest           m_stencilTest;
-    DirectX::XMFLOAT4           m_clearColour;
 
     Pass::Vertex*               m_constVertexData;
     Pass::VertexData*           m_dynamicVertexData;

@@ -156,13 +156,11 @@ public:
             , m_depthTest(true)
             , m_depthWrite(true)
             , m_stencilClear(false)
-            , m_outputLoadOp(LoadOp_DontCare)
             , m_stencilTest(StencilTest_None)
             , m_width(templateData.m_width)
             , m_height(templateData.m_height)
             , m_depth(1)
             , m_pipelineStateVariant(nullptr)
-            , m_useCustomClearColour(false)
         {
         }
 
@@ -173,9 +171,13 @@ public:
         void AddFragColourPassInput(const char* samplerName, const char* name)  { m_inputs[ShaderType_Frag].push_back(InputRef(InputRef::PassInput, samplerName, InputRef::Colour, &name, 1, false, nullptr)); }
         void AddFragDepthPassInput(const char* samplerName, const char* name)   { m_inputs[ShaderType_Frag].push_back(InputRef(InputRef::PassInput, samplerName, InputRef::Depth, &name, 1, false, nullptr)); }
         void AddFragStencilPassInput(const char* samplerName, const char* name) { m_inputs[ShaderType_Frag].push_back(InputRef(InputRef::PassInput, samplerName, InputRef::Stencil, &name, 1, false, nullptr)); }
-        void AddColourOutput(const char* name, BlendMode blendMode = BlendMode_None, DeviceRenderTargetFormat format = DeviceRenderTargetFormat_DefaultColourTarget) { m_outputs.push_back(OutputRef(name, OutputType::Default, blendMode, format)); }
-        void AddDepthOutput(const char* name)                                   { m_outputs.push_back(OutputRef(name, OutputType::Depth, BlendMode_None, num_DeviceRenderTargetFormat)); }
-        void AddCPUOutput(const char* name, DeviceRenderTargetFormat format = DeviceRenderTargetFormat_DefaultColourTarget) { m_outputs.push_back(OutputRef(name, OutputType::CPU, BlendMode_None, format)); }
+        void AddColourOutput(const char* name, 
+            BlendMode blendMode = BlendMode_None, 
+            LoadOp loadOp = LoadOp_DontCare,
+            DeviceRenderTargetFormat format = DeviceRenderTargetFormat_DefaultColourTarget,
+            DirectX::XMFLOAT4* clearColour = nullptr)                           { m_outputs.push_back(OutputRef(name, OutputType::Default, blendMode, loadOp, format, clearColour)); }
+        void AddDepthOutput(const char* name)                                   { m_outputs.push_back(OutputRef(name, OutputType::Depth, BlendMode_None, LoadOp_DontCare, num_DeviceRenderTargetFormat)); }
+        void AddCPUOutput(const char* name, DeviceRenderTargetFormat format = DeviceRenderTargetFormat_DefaultColourTarget) { m_outputs.push_back(OutputRef(name, OutputType::CPU, BlendMode_None, LoadOp_DontCare, format)); }
         void SetRenderCallback(int callbackID)                                  { m_renderCallbackID = callbackID; }
         void SetConstVertexData(Vertex* vertices)                               { m_constVertexData = vertices; }
         void SetDynamicVertexData(VertexData* vertexData)                       { assert(vertexData && vertexData->m_data); m_dynamicVertexData = vertexData; }
@@ -185,8 +187,6 @@ public:
         void SetSize(unsigned int width, unsigned int height)                   { m_width = width; m_height = height; }
         void ReduceSize(int scale)                                              { m_width /= scale; m_height /= scale; }
         void SetDepth(unsigned int depth)                                       { m_depth = depth; } // intended for CPUOutput, everything else is consistently 2D
-        void SetOutputLoadOp(LoadOp outputLoadOp)                               { m_outputLoadOp = outputLoadOp; }
-        void SetOutputClearColour(const DirectX::XMFLOAT4& clearColour)         { m_useCustomClearColour = true; m_customClearColour = clearColour; }
         void SetOneShot()                                                       { m_oneShot = true; }
         void SetPipelineStateVariant(const PipelineStateVariant& variant)       { m_pipelineStateVariant = &variant; }
         void SetDepthTest(bool depthTest)                                       { m_depthTest = depthTest; }
@@ -233,15 +233,28 @@ public:
 
         struct OutputRef : public Base
         {
-            OutputRef(const char* name, OutputType type, BlendMode blendMode = BlendMode_None, DeviceRenderTargetFormat format = DeviceRenderTargetFormat_ARGB_Float) 
+            OutputRef(const char* name, OutputType type, BlendMode blendMode = BlendMode_None, LoadOp loadOp = LoadOp_DontCare,
+                DeviceRenderTargetFormat format = DeviceRenderTargetFormat_ARGB_Float,
+                DirectX::XMFLOAT4* clearColour = nullptr)
                 : Base(&name, 1)
                 , m_type(type)
                 , m_blendMode(blendMode) // TODO: does this need crc somewhere?
                 , m_format(format)
-            {}
+                , m_loadOp(loadOp)
+                , m_useCustomClear(false)
+            {
+                if (clearColour)
+                {
+                    m_useCustomClear = true;
+                    m_customClearColour = *clearColour;
+                }
+            }
 
             OutputType                  m_type;
             BlendMode                   m_blendMode;
+            LoadOp                      m_loadOp;
+            bool                        m_useCustomClear;
+            DirectX::XMFLOAT4           m_customClearColour;
             DeviceRenderTargetFormat    m_format;
         };
 
@@ -258,14 +271,11 @@ public:
         bool                        m_depthTest;
         bool                        m_depthWrite;
         bool                        m_stencilClear;
-        LoadOp                      m_outputLoadOp;
         StencilTest                 m_stencilTest;
         unsigned int                m_width;
         unsigned int                m_height;
         unsigned int                m_depth;
         const PipelineStateVariant* m_pipelineStateVariant;
-        DirectX::XMFLOAT4           m_customClearColour;
-        bool                        m_useCustomClearColour;
     };
 
     virtual void Update(const TemplateData& templateData) {}

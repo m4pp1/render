@@ -106,6 +106,7 @@ SubPass* PassChain::Attach_AddPassSetup(const Pass::SubPassSetup& passSetup, Sub
     AttachmentRef* depthStencil = nullptr;
     subPass->m_outputs.reserve(passSetup.m_outputs.size()); // reserve to avoid vector resize breaking depthStencil address
 
+    const DirectX::XMFLOAT4 defaultClearColour = { Device::s_clearColour[0], Device::s_clearColour[1], Device::s_clearColour[2], Device::s_clearColour[3] };
     bool firstResult = true;
     for (const Pass::SubPassSetup::OutputRef& outputRef : passSetup.m_outputs)
     {
@@ -132,11 +133,11 @@ SubPass* PassChain::Attach_AddPassSetup(const Pass::SubPassSetup& passSetup, Sub
         attachmentRef->m_attachment = attachment;
         attachmentRef->m_blendMode = outputRef.m_blendMode;
         attachmentRef->m_needLayout = TextureLayout_Write;
+        attachmentRef->m_loadOp = outputRef.m_loadOp;
+        attachmentRef->m_clearColour = outputRef.m_useCustomClear ? outputRef.m_customClearColour : defaultClearColour;
 
         if (isFirstReference)
             attachmentRef->m_flags |= AttachmentRef::Flag_IsFirstReference;
-
-        subPass->m_outputLoadOp = passSetup.m_outputLoadOp;
 
         if (passSetup.m_isResult && firstResult)
         {

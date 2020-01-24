@@ -121,10 +121,8 @@ void GodRaysPass::GatherSubPassSetups(const TemplateData& templateData, std::vec
         SubPassSetup setup(templateData, "godrays-build-occlusion");
         setup.AddFragFileInput("g_colourTexture", "Glow.png");
         setup.AddFragStencilPassInput("g_maskTexture", SubPassSetup::AttachmentNameDepth);
-        setup.AddColourOutput(occlusionTextureName, BlendMode_None, DeviceRenderTargetFormat_R_U8_Linear);
-        setup.SetOutputLoadOp(Pass::LoadOp_Clear);
+        setup.AddColourOutput(occlusionTextureName, BlendMode_None, LoadOp_Clear, DeviceRenderTargetFormat_R_U8_Linear, &DirectX::XMFLOAT4(0, 0, 0, 0));
         setup.SetSize(effectW, effectH);
-        setup.SetOutputClearColour(DirectX::XMFLOAT4(0, 0, 0, 0));
 
         setup.SetVertShader("GodRaysBuildOcclusionVertex.hlsl");
         setup.SetFragShader("GodRaysBuildOcclusionPixel.hlsl");
@@ -138,7 +136,7 @@ void GodRaysPass::GatherSubPassSetups(const TemplateData& templateData, std::vec
     {
         SubPassSetup setup(templateData, "godrays-calc-glow");
         setup.AddFragColourPassInput("g_maskTexture", occlusionTextureName);
-        setup.AddColourOutput(blendTextureName, BlendMode_None, DeviceRenderTargetFormat_ARGB_U8);
+        setup.AddColourOutput(blendTextureName, BlendMode_None, LoadOp_DontCare, DeviceRenderTargetFormat_ARGB_U8);
         setup.SetSize(effectW, effectH);
 
         setup.SetVertShader("CopyVertex.hlsl");

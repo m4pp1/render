@@ -32,9 +32,8 @@ protected:
     void GatherSubPassSetups(const TemplateData& templateData, std::vector<SubPassSetup>& subPassSetups)
     {
         SubPassSetup setup(templateData, "debug");
-        setup.AddColourOutput(SubPassSetup::AttachmentNameSource);
+        setup.AddColourOutput(SubPassSetup::AttachmentNameSource, BlendMode_None, LoadOp_Load);
         setup.AddDepthOutput(SubPassSetup::AttachmentNameDepth);
-        setup.SetOutputLoadOp(LoadOp::LoadOp_Load);
         setup.SetRenderCallback(0);
         setup.SetIsResult();
         subPassSetups.push_back(setup);

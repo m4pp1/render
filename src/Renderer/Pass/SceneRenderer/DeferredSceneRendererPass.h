@@ -18,7 +18,7 @@ protected:
     void Detach();
 
 private:
-    void SetupGenericOutputPass(SubPassSetup& passSetup) const;
+    void SetupGenericOutputPass(SubPassSetup& passSetup, const LoadOp loadOp = LoadOp_DontCare) const;
 
     std::string m_diffuseName, m_normalName, m_specularName, m_positionName, m_tilesName;
     std::string m_outputName;
