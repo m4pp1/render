@@ -73,8 +73,10 @@ public:
 
     VkImage GetVkImage(const size_t index) { return m_images[index].m_vkImage; }
     
+    // this needs extending to support more views, likely more explicit, eg. SRV, DSV, RTV and probably an 'all' for use in FrameBuffer's to ensure we transition fully
     VkImageView GetRVkImageView(const size_t index) { return m_rImageViews[index].m_vkImageView; }
     VkImageView GetWVkImageView(const size_t index) { return m_wImageViews[index].m_vkImageView; }
+    VkImageView GetRStencilVkImageView(const size_t index) { return m_rStencilImageViews[index].m_vkImageView; }
 
     const VkFormat GetVkFormat() const { return m_images[0].m_format; }
 
@@ -98,6 +100,7 @@ private:
     // but there are likely other situations where we want to write to a texture.
     std::vector<ImageView> m_rImageViews;
     std::vector<ImageView> m_wImageViews;
+    std::vector<ImageView> m_rStencilImageViews;
 
     // staging
     bool m_isExclusivelyStagingTexture;

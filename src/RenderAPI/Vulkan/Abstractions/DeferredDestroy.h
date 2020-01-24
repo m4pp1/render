@@ -38,6 +38,7 @@ namespace DeferredDestroy
             Data data; \
             data.type = Data::ResourceType_##TYPE; \
             data.##TYPE = object; \
+            assert(object); \
             data.frameIndex = m_frameIndex; \
             m_deferredDestroys.push_back(data); \
         }

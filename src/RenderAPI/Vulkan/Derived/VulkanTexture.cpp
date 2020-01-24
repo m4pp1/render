@@ -29,6 +29,7 @@ VulkanTexture::VulkanTexture(const std::string& name, UINT width, UINT height, U
     m_images.reserve(MaxImages);
     m_rImageViews.reserve(MaxImages);
     m_wImageViews.reserve(MaxImages);
+    m_rStencilImageViews.reserve(MaxImages);
 
     InternalClear(&gVulkan.m_logicalDevice, false);
 
@@ -99,6 +100,14 @@ void VulkanTexture::Create(int layerCount, VkImageAspectFlags aspectMask, bool i
                 ImageView rImageView;
                 rImageView.Init(gVulkan.GetVkDevice(), image.m_vkImage, vkImageViewType, image.m_format, vkRComponentMapping, aspectMask & ~VK_IMAGE_ASPECT_STENCIL_BIT, layerCount, image.m_mipLevels);
                 m_rImageViews.push_back(rImageView);
+            }
+
+            if (aspectMask == (VK_IMAGE_ASPECT_DEPTH_BIT | VK_IMAGE_ASPECT_STENCIL_BIT)) // (temp?) sanity check, only create for depth stencil textures so it will break on attempt to read otherwise
+            {
+                // nb. strip out depth aspect, clearly this is still very placeholder ImageView use
+                ImageView rImageView;
+                rImageView.Init(gVulkan.GetVkDevice(), image.m_vkImage, vkImageViewType, image.m_format, vkRComponentMapping, aspectMask & ~VK_IMAGE_ASPECT_DEPTH_BIT, layerCount, image.m_mipLevels);
+                m_rStencilImageViews.push_back(rImageView);
             }
 
             {
@@ -293,25 +302,8 @@ void VulkanTexture::CreateBackBufferRenderTarget(const SwapChain& swapChain)
 
 VulkanTexture::~VulkanTexture()
 {
-    // TODO: consistency fail LogicalDevice vs vkLogicalDevice
-    for(ImageView& imageView : m_rImageViews)
-        imageView.Done(gVulkan.GetVkDevice());
-    m_rImageViews.clear();
-
-    for (ImageView& imageView : m_wImageViews)
-        imageView.Done(gVulkan.GetVkDevice());
-    m_wImageViews.clear();
-
-    if (m_targetsSwapChain)
-    {
-        // SwapChain will delete images
-    }
-    else
-    {
-        for (Image& image : m_images)
-            image.Done(&gVulkan.m_logicalDevice);
-    }
-    m_images.clear();
+    // TODO: consistency fail LogicalDevice vs vkLogicalDevice (edit: idk what this means)
+    InternalClear(&gVulkan.m_logicalDevice, true);
 
     for (Buffer& buffer : m_stagingBuffers)
         buffer.Done(&gVulkan.m_logicalDevice);
@@ -345,6 +337,14 @@ void VulkanTexture::UpdateName()
     {
         char objName[256];
         sprintf_s(objName, "%s-imageViewW", texName);
+
+        gVulkan.SetObjectName(VK_OBJECT_TYPE_IMAGE_VIEW, (uint64_t)imageView.m_vkImageView, objName);
+    }
+
+    for (ImageView& imageView : m_rStencilImageViews)
+    {
+        char objName[256];
+        sprintf_s(objName, "%s-imageViewStencilR", texName);
 
         gVulkan.SetObjectName(VK_OBJECT_TYPE_IMAGE_VIEW, (uint64_t)imageView.m_vkImageView, objName);
     }
@@ -664,19 +664,30 @@ void VulkanTexture::InternalClear(LogicalDevice* logicalDevice, bool free)
 {
     if (free)
     {
-        for (Image& image : m_images)
-            image.Done(logicalDevice);
+        if (m_targetsSwapChain)
+        {
+            // SwapChain will delete images
+        }
+        else
+        {
+            for (Image& image : m_images)
+                image.Done(logicalDevice);
+        }
 
         for (ImageView& imageView : m_rImageViews)
             imageView.Done(logicalDevice->GetDevice());
 
         for (ImageView& imageView : m_wImageViews)
             imageView.Done(logicalDevice->GetDevice());
+
+        for (ImageView& imageView : m_rStencilImageViews)
+            imageView.Done(logicalDevice->GetDevice());
     }
 
     m_images.clear();
     m_rImageViews.clear();
     m_wImageViews.clear();
+    m_rStencilImageViews.clear();
 }
 
 void VulkanTexture::CopyImagesFrom(VulkanTexture* other)
@@ -691,6 +702,7 @@ void VulkanTexture::CopyImagesFrom(VulkanTexture* other)
         m_images[swapIndex]         = other->m_images[swapIndex];
         m_rImageViews[swapIndex]    = other->m_rImageViews[swapIndex];
         m_wImageViews[swapIndex]    = other->m_wImageViews[swapIndex];
+        // m_rStencilImageViews? these may not exist
     }
 }
 

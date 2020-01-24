@@ -178,6 +178,9 @@ void SubPass::Attach(Device* device)
             if (input->m_needLayout == TextureLayout_ReadWrite)
                 texSetup.m_dsReadOnly = true;
 
+            if (input->m_flags & AttachmentRef::Flag_ReadStencil)
+                texSetup.m_stencilRead = true;
+
             matSetup.SetTexture(ShaderType_Frag, texSetup);
         }
 
@@ -271,6 +274,7 @@ void SubPass::Attach(Device* device)
         input.m_texture = attachment->m_outputTexture;
         input.m_canBindAsInput = ((attachmentRef->m_flags & AttachmentRef::Flag_CanBindAsInput) != 0);
         input.m_isDepthStencil = (attachment->m_type == Pass::OutputType::Depth);
+        input.m_readStencil = ((attachmentRef->m_flags & AttachmentRef::Flag_ReadStencil) != 0);
 
         renderPassSetup.m_inputs.push_back(input);
     }
@@ -350,8 +354,8 @@ void SubPass::Begin(Device* device)
 
 void SubPass::Render(Device* device)
 {
-    //if (m_name == "mainScene-applyLightGlobal")
-    //    m_name == m_name;
+    if (m_name == "godrays-build-occlusion")
+        m_name == m_name;
 
     if (m_flags & Flag_OneShot)
     {

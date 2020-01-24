@@ -53,10 +53,12 @@ struct RenderPassSetup
             Base::Hash(hasher);
             hasher.Hash(m_texture);
             hasher.Hash(m_canBindAsInput);
+            hasher.Hash(m_readStencil);
         }
 
         Texture*                m_texture;
         bool                    m_canBindAsInput;
+        bool                    m_readStencil; // only applies if a depth texture. instead we should define Aspect
     };
 
     struct Output : public Base

@@ -35,6 +35,7 @@ private:
     {
         uint32_t        m_binding;
         bool            m_readOnly;
+        bool            m_stencilRead; // TODO: expand to aspect. combine with ReadOnly?
         Texture*        m_texture;
         TextureSampler* m_sampler;
     };

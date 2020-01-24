@@ -166,12 +166,13 @@ public:
         {
         }
 
-        void AddVertFileInput(const char* samplerName, const char* name, const bool forceLinear = false, const TextureSamplerSetup* samplerSetup = nullptr) { m_inputs[ShaderType_Vert].push_back(InputRef(InputRef::File, samplerName, &name, 1, forceLinear, samplerSetup)); }
-        void AddFragFileInput(const char* samplerName, const char* name, const bool forceLinear = false, const TextureSamplerSetup* samplerSetup = nullptr) { m_inputs[ShaderType_Frag].push_back(InputRef(InputRef::File, samplerName, &name, 1, forceLinear, samplerSetup)); }
-        void AddVertFileArrayInput(const char* samplerName, const char** names, const size_t numNames, const bool forceLinear = false, const TextureSamplerSetup* samplerSetup = nullptr) { m_inputs[ShaderType_Vert].push_back(InputRef(InputRef::File, samplerName, names, numNames, forceLinear, samplerSetup)); }
-        void AddFragFileArrayInput(const char* samplerName, const char** names, const size_t numNames, const bool forceLinear = false, const TextureSamplerSetup* samplerSetup = nullptr) { m_inputs[ShaderType_Frag].push_back(InputRef(InputRef::File, samplerName, names, numNames, forceLinear, samplerSetup)); }
-        void AddFragColourPassInput(const char* samplerName, const char* name)  { m_inputs[ShaderType_Frag].push_back(InputRef(InputRef::PassInput, samplerName, &name, 1, false, nullptr)); }
-        void AddFragDepthPassInput(const char* samplerName, const char* name)   { m_inputs[ShaderType_Frag].push_back(InputRef(InputRef::PassInput, samplerName, &name, 1, false, nullptr)); }
+        void AddVertFileInput(const char* samplerName, const char* name, const bool forceLinear = false, const TextureSamplerSetup* samplerSetup = nullptr) { m_inputs[ShaderType_Vert].push_back(InputRef(InputRef::File, samplerName, InputRef::Colour, &name, 1, forceLinear, samplerSetup)); }
+        void AddFragFileInput(const char* samplerName, const char* name, const bool forceLinear = false, const TextureSamplerSetup* samplerSetup = nullptr) { m_inputs[ShaderType_Frag].push_back(InputRef(InputRef::File, samplerName, InputRef::Colour, &name, 1, forceLinear, samplerSetup)); }
+        void AddVertFileArrayInput(const char* samplerName, const char** names, const size_t numNames, const bool forceLinear = false, const TextureSamplerSetup* samplerSetup = nullptr) { m_inputs[ShaderType_Vert].push_back(InputRef(InputRef::File, samplerName, InputRef::Colour, names, numNames, forceLinear, samplerSetup)); }
+        void AddFragFileArrayInput(const char* samplerName, const char** names, const size_t numNames, const bool forceLinear = false, const TextureSamplerSetup* samplerSetup = nullptr) { m_inputs[ShaderType_Frag].push_back(InputRef(InputRef::File, samplerName, InputRef::Colour, names, numNames, forceLinear, samplerSetup)); }
+        void AddFragColourPassInput(const char* samplerName, const char* name)  { m_inputs[ShaderType_Frag].push_back(InputRef(InputRef::PassInput, samplerName, InputRef::Colour, &name, 1, false, nullptr)); }
+        void AddFragDepthPassInput(const char* samplerName, const char* name)   { m_inputs[ShaderType_Frag].push_back(InputRef(InputRef::PassInput, samplerName, InputRef::Depth, &name, 1, false, nullptr)); }
+        void AddFragStencilPassInput(const char* samplerName, const char* name) { m_inputs[ShaderType_Frag].push_back(InputRef(InputRef::PassInput, samplerName, InputRef::Stencil, &name, 1, false, nullptr)); }
         void AddColourOutput(const char* name, BlendMode blendMode = BlendMode_None, DeviceRenderTargetFormat format = DeviceRenderTargetFormat_DefaultColourTarget) { m_outputs.push_back(OutputRef(name, OutputType::Default, blendMode, format)); }
         void AddDepthOutput(const char* name)                                   { m_outputs.push_back(OutputRef(name, OutputType::Depth, BlendMode_None, num_DeviceRenderTargetFormat)); }
         void AddCPUOutput(const char* name, DeviceRenderTargetFormat format = DeviceRenderTargetFormat_DefaultColourTarget) { m_outputs.push_back(OutputRef(name, OutputType::CPU, BlendMode_None, format)); }
@@ -209,9 +210,11 @@ public:
         struct InputRef : public Base
         {
             enum Type { PassInput, File };
-            InputRef(Type type, const char* samplerName, const char** names, const size_t numNames, bool forceLinear, const TextureSamplerSetup* samplerSetup)
+            enum Aspect { Colour, Depth, Stencil }; // TODO: use of this is EXTREMELY skeletal currently, we want to favour this over isDepthStencil kinda checks
+            InputRef(Type type, const char* samplerName, Aspect aspect, const char** names, const size_t numNames, bool forceLinear, const TextureSamplerSetup* samplerSetup)
                 : Base(names, numNames)
                 , m_samplerName(samplerName)
+                , m_aspect(aspect)
                 , m_type(type)
                 , m_forceLinear(forceLinear)
             {
@@ -223,6 +226,7 @@ public:
 
             const char*                 m_samplerName;
             Type                        m_type;
+            Aspect                      m_aspect;
             bool                        m_forceLinear;
             TextureSamplerSetup         m_samplerSetup;
         };

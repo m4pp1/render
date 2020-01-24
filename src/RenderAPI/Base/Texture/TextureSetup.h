@@ -10,6 +10,7 @@ struct TextureSetup
         , m_stripPath(false)
         , m_allowMapRead(false)
         , m_dsReadOnly(false)
+        , m_stencilRead(false)
     {
     }
 
@@ -21,6 +22,7 @@ struct TextureSetup
         , m_stripPath(other.m_stripPath)
         , m_allowMapRead(other.m_allowMapRead)
         , m_dsReadOnly(other.m_dsReadOnly)
+        , m_stencilRead(other.m_stencilRead)
         , m_name(other.m_name)
         , m_filenames(other.m_filenames)
     {
@@ -36,6 +38,7 @@ struct TextureSetup
     bool        m_stripPath;
     bool        m_allowMapRead;
     bool        m_dsReadOnly;
+    bool        m_stencilRead; // TODO: extend to aspect? (remember: TextureSetups are used as part of a material, the texture may already exist in which case these can be Views onto it)
 
     std::string m_name;
     std::vector<std::string> m_filenames;

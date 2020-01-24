@@ -5,6 +5,8 @@
 
 extern Pass::Vertex s_quadVertexBuffer[4]; // cheeky extern to SubPass.cpp
 
+//#define GODRAYS_LEGACY
+
 GodRaysPass::GodRaysPass() 
     : Pass("GodRays") 
     , m_sunGlareScale(0.1f)
@@ -78,6 +80,7 @@ void GodRaysPass::GatherSubPassSetups(const TemplateData& templateData, std::vec
 {
     const char* occlusionTextureName = "GodRaysOcclusion";
 
+#ifdef GODRAYS_LEGACY
     // clear occlusion buffer, render the glow texture at sun glow size StencilTest_IfClear (ie. mask out scene geometry)
     {
         SubPassSetup setup(templateData, "godrays-build-occlusion");
@@ -96,6 +99,23 @@ void GodRaysPass::GatherSubPassSetups(const TemplateData& templateData, std::vec
         setup.SetStencilTest(Pass::StencilTest_IfClear);
         subPassSetups.push_back(setup);
     }
+#else
+    // clear occlusion buffer, render the glow texture at sun glow size StencilTest_IfClear (ie. mask out scene geometry)
+    {
+        SubPassSetup setup(templateData, "godrays-build-occlusion");
+        setup.AddFragFileInput("g_colourTexture", "Glow.png");
+        setup.AddFragStencilPassInput("g_maskTexture", SubPassSetup::AttachmentNameDepth);
+        setup.AddColourOutput(occlusionTextureName, BlendMode_None, DeviceRenderTargetFormat_R_U8_Linear);
+        setup.SetOutputLoadOp(Pass::LoadOp_Clear);
+        setup.SetOutputClearColour(DirectX::XMFLOAT4(0, 0, 0, 0));
+
+        setup.SetVertShader("GodRaysBuildOcclusionVertex.hlsl");
+        setup.SetFragShader("GodRaysBuildOcclusionPixel.hlsl");
+
+        setup.SetDynamicVertexData(&m_buildOcclusionVertexData);
+        subPassSetups.push_back(setup);
+    }
+#endif
 
     // use this texture as a mask and apply glow effect
     {

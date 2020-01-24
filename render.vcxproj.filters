@@ -1597,6 +1597,15 @@
     <FxCompile Include="data\shaders\DeferredLightingShared.hlsl">
       <Filter>Data\Shaders</Filter>
     </FxCompile>
+    <FxCompile Include="data\shaders\GodRaysBuildOcclusionVertex.hlsl">
+      <Filter>Data\Shaders\PostProc</Filter>
+    </FxCompile>
+    <FxCompile Include="data\shaders\GodRaysBuildOcclusionPixel.hlsl">
+      <Filter>Data\Shaders\PostProc</Filter>
+    </FxCompile>
+    <FxCompile Include="data\shaders\GodRaysBuildOcclusionShared.hlsl">
+      <Filter>Data\Shaders\PostProc</Filter>
+    </FxCompile>
   </ItemGroup>
   <ItemGroup>
     <CustomBuild Include="src\contrib\assimp\lib\debug\assimpd.dll" />

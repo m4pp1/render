@@ -198,6 +198,9 @@ SubPass* PassChain::Attach_AddPassSetup(const Pass::SubPassSetup& passSetup, Sub
                     attachmentRef->m_samplerName = inputRef.m_samplerName;
                     attachmentRef->m_samplerSetup = inputRef.m_samplerSetup;
 
+                    if (inputRef.m_aspect == Pass::SubPassSetup::InputRef::Stencil)
+                        attachmentRef->m_flags |= AttachmentRef::Flag_ReadStencil;
+
                     subPass->m_passInputs.push_back(attachmentRef);
                 }
                 break;

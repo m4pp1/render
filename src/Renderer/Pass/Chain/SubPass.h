@@ -52,6 +52,7 @@ struct AttachmentRef
     static const int Flag_IsFirstReference  = 0x01;
     static const int Flag_IsResult          = 0x02;
     static const int Flag_CanBindAsInput    = 0x04;
+    static const int Flag_ReadStencil       = 0x08;
 
     AttachmentRef()
         : m_samplerName(nullptr)
