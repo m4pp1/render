@@ -44,6 +44,12 @@ public:
     {
     }
 
+    struct TemplateData
+    {
+        unsigned int                m_width;
+        unsigned int                m_height;
+    };
+
     struct UniformData
     {
         void Init(const char* bufferName, void* data, size_t numBytes/*, uint32_t bufferID = MaterialUniformSlot_Effect*/)
@@ -73,12 +79,6 @@ public:
         bool                        m_dirty;
     };
 
-    struct TemplateData
-    {
-        unsigned int                m_width;
-        unsigned int                m_height;
-    };
-
     enum OutputType
     {
         Default,
@@ -87,7 +87,7 @@ public:
         Present,
     };
 
-    enum LoadOp
+    enum LoadOp // clunky dupe of RenderPass enum
     {
         LoadOp_DontCare,
         LoadOp_Clear,
@@ -142,8 +142,8 @@ public:
         friend struct SubPass;
         friend class PassChain;
 
-        static constexpr const char* AttachmentNameSource = "source"; // TODO: use me more!
-        static constexpr const char* AttachmentNameDepth = "depth";
+        static constexpr const char* AttachmentNameSource = "source";
+        static constexpr const char* AttachmentNameDepth  = "depth";
 
         // probably a helper ctor is more useful
         SubPassSetup(const TemplateData& templateData, const char* name)
@@ -153,13 +153,13 @@ public:
             , m_dynamicVertexData(nullptr)
             , m_isResult(false)
             , m_oneShot(false)
+            , m_width(templateData.m_width)
+            , m_height(templateData.m_height)
+            , m_depth(1)
             , m_depthTest(true)
             , m_depthWrite(true)
             , m_stencilClear(false)
             , m_stencilTest(StencilTest_None)
-            , m_width(templateData.m_width)
-            , m_height(templateData.m_height)
-            , m_depth(1)
             , m_pipelineStateVariant(nullptr)
         {
         }
@@ -204,6 +204,8 @@ public:
                     m_names.push_back(*n);
             }
 
+            // output: name of render target
+            // input:  name of render target we reference, or filename(s)
             std::vector<std::string>    m_names;
         };
 
@@ -224,6 +226,7 @@ public:
                     m_samplerSetup.m_uAddressing = m_samplerSetup.m_vAddressing = TextureSamplerSetup::Addressing_Clamp;
             }
 
+            // Material
             const char*                 m_samplerName;
             Type                        m_type;
             Aspect                      m_aspect;
@@ -238,10 +241,10 @@ public:
                 DirectX::XMFLOAT4* clearColour = nullptr)
                 : Base(&name, 1)
                 , m_type(type)
-                , m_blendMode(blendMode) // TODO: does this need crc somewhere?
                 , m_format(format)
                 , m_loadOp(loadOp)
                 , m_useCustomClear(false)
+                , m_blendMode(blendMode) // TODO: does this need crc somewhere?
             {
                 if (clearColour)
                 {
@@ -250,12 +253,14 @@ public:
                 }
             }
 
+            // PassChain -> AttachmentRef
             OutputType                  m_type;
-            BlendMode                   m_blendMode;
+            DeviceRenderTargetFormat    m_format;
             LoadOp                      m_loadOp;
             bool                        m_useCustomClear;
             DirectX::XMFLOAT4           m_customClearColour;
-            DeviceRenderTargetFormat    m_format;
+            // Pipeline
+            BlendMode                   m_blendMode;
         };
 
     private:
@@ -266,15 +271,17 @@ public:
         Vertex*                     m_constVertexData;
         VertexData*                 m_dynamicVertexData;
         ShaderData                  m_shaderData[num_ShaderType];
-        bool                        m_isResult;         
+        bool                        m_isResult;
         bool                        m_oneShot;
-        bool                        m_depthTest;
-        bool                        m_depthWrite;
-        bool                        m_stencilClear;
-        StencilTest                 m_stencilTest;
+        // all outputs share the same dimensions (Vulkan FrameBuffer rules)
         unsigned int                m_width;
         unsigned int                m_height;
         unsigned int                m_depth;
+        // Pipeline: could roll these into a DepthStencilStateSetup and just pass that in. would also remove StencilTest enum
+        bool                        m_depthTest;
+        bool                        m_depthWrite;
+        StencilTest                 m_stencilTest;
+        bool                        m_stencilClear;
         const PipelineStateVariant* m_pipelineStateVariant;
     };
 

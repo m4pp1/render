@@ -228,7 +228,7 @@ SubPass* PassChain::Attach_AddPassSetup(const Pass::SubPassSetup& passSetup, Sub
 
 Attachment* PassChain::Attach_FindAttachmentByName(const char* findAttachmentName, SubPass* sourcePass)
 {
-    if (!strcmp(findAttachmentName, "source"))
+    if (!strcmp(findAttachmentName, Pass::SubPassSetup::AttachmentNameSource))
     {
         Attachment* ret = nullptr;
 
