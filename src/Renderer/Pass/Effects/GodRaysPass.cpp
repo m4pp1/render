@@ -82,7 +82,7 @@ void GodRaysPass::GatherSubPassSetups(const TemplateData& templateData, std::vec
     {
         SubPassSetup setup(templateData, "godrays-build-occlusion");
         setup.AddFragFileInput("g_colourTexture", "Glow.png");
-        setup.AddColourOutput(occlusionTextureName, BlendMode_None, DeviceRenderTargetFormat_ARGB_U8); // TODO: could be single channel?
+        setup.AddColourOutput(occlusionTextureName, BlendMode_None, DeviceRenderTargetFormat_R_U8_Linear); // TODO: could be single channel?
         setup.AddDepthOutput(SubPassSetup::AttachmentNameDepth);
         setup.SetOutputLoadOp(LoadOp_Clear);
         setup.SetOutputClearColour(DirectX::XMFLOAT4(0, 0, 0, 0));

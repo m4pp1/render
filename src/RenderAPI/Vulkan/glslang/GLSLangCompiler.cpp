@@ -321,7 +321,8 @@ char* CompileGLSL(const CompileOptions& compileOptions, size_t& size)
     spvOptions.validate = true;
 
     // TODO: what's going on here
-    if (strstr(filename, "DeferredLightingPixel.hlsl") || strstr(filename, "SSAOPixel.hlsl"))
+    // seems to be https://github.com/KhronosGroup/SPIRV-Tools/issues/1402 but my code is newer than that
+    if (strstr(filename, "DeferredLightingPixel.hlsl") || strstr(filename, "SSAOPixel.hlsl") || strstr(filename, "GodRaysPixel.hlsl"))
         spvOptions.disableOptimizer = true;
 
     glslang::GlslangToSpv(*Program.getIntermediate(ShaderType), SpirV, &logger, &spvOptions);

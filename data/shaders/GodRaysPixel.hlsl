@@ -31,7 +31,7 @@ float4 main(VS_TO_FS Input) : SV_TARGET
     deltaTexCoord *= 1.0f / (float)NUM_SAMPLES * density;
 
     // Store initial sample.
-    float3 color = g_maskTexture.Sample(g_maskSampler, texCoord).rgb;
+    float3 color = g_maskTexture.Sample(g_maskSampler, texCoord).rrr;
 
     // Set up illumination decay factor.  
     half illuminationDecay = 1.0f;
@@ -43,7 +43,7 @@ float4 main(VS_TO_FS Input) : SV_TARGET
         texCoord -= deltaTexCoord;
 
         // Retrieve sample at new location.  
-        float3 samp = g_maskTexture.Sample(g_maskSampler, texCoord).rgb;
+        float3 samp = g_maskTexture.Sample(g_maskSampler, texCoord).rrr;
 
         // Apply sample attenuation scale/decay factors.  
         samp *= illuminationDecay * weight;
