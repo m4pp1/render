@@ -79,6 +79,9 @@ void GodRaysPass::UpdateGlowConstantBuffer(const DirectX::XMMATRIX& viewProj)
 void GodRaysPass::GatherSubPassSetups(const TemplateData& templateData, std::vector<SubPassSetup>& subPassSetups)
 {
     const char* occlusionTextureName = "GodRaysOcclusion";
+    const char* blendTextureName = "GodRaysBlend";
+    unsigned int effectW = templateData.m_width / 2;
+    unsigned int effectH = templateData.m_height / 2;
 
 #ifdef GODRAYS_LEGACY
     // clear occlusion buffer, render the glow texture at sun glow size StencilTest_IfClear (ie. mask out scene geometry)
@@ -99,23 +102,6 @@ void GodRaysPass::GatherSubPassSetups(const TemplateData& templateData, std::vec
         setup.SetStencilTest(Pass::StencilTest_IfClear);
         subPassSetups.push_back(setup);
     }
-#else
-    // clear occlusion buffer, render the glow texture at sun glow size StencilTest_IfClear (ie. mask out scene geometry)
-    {
-        SubPassSetup setup(templateData, "godrays-build-occlusion");
-        setup.AddFragFileInput("g_colourTexture", "Glow.png");
-        setup.AddFragStencilPassInput("g_maskTexture", SubPassSetup::AttachmentNameDepth);
-        setup.AddColourOutput(occlusionTextureName, BlendMode_None, DeviceRenderTargetFormat_R_U8_Linear);
-        setup.SetOutputLoadOp(Pass::LoadOp_Clear);
-        setup.SetOutputClearColour(DirectX::XMFLOAT4(0, 0, 0, 0));
-
-        setup.SetVertShader("GodRaysBuildOcclusionVertex.hlsl");
-        setup.SetFragShader("GodRaysBuildOcclusionPixel.hlsl");
-
-        setup.SetDynamicVertexData(&m_buildOcclusionVertexData);
-        subPassSetups.push_back(setup);
-    }
-#endif
 
     // use this texture as a mask and apply glow effect
     {
@@ -129,4 +115,49 @@ void GodRaysPass::GatherSubPassSetups(const TemplateData& templateData, std::vec
         setup.SetIsResult();
         subPassSetups.push_back(setup);
     }
+#else
+    // clear occlusion buffer, render the glow texture at sun glow size StencilTest_IfClear (ie. mask out scene geometry)
+    {
+        SubPassSetup setup(templateData, "godrays-build-occlusion");
+        setup.AddFragFileInput("g_colourTexture", "Glow.png");
+        setup.AddFragStencilPassInput("g_maskTexture", SubPassSetup::AttachmentNameDepth);
+        setup.AddColourOutput(occlusionTextureName, BlendMode_None, DeviceRenderTargetFormat_R_U8_Linear);
+        setup.SetOutputLoadOp(Pass::LoadOp_Clear);
+        setup.SetSize(effectW, effectH);
+        setup.SetOutputClearColour(DirectX::XMFLOAT4(0, 0, 0, 0));
+
+        setup.SetVertShader("GodRaysBuildOcclusionVertex.hlsl");
+        setup.SetFragShader("GodRaysBuildOcclusionPixel.hlsl");
+
+        setup.SetDynamicVertexData(&m_buildOcclusionVertexData);
+        subPassSetups.push_back(setup);
+    }
+
+    // use this texture as a mask and apply glow effect to another low resolution texture
+    // tbh, we could probably make this a mono texture then multiply it by the sun colour in the final pass
+    {
+        SubPassSetup setup(templateData, "godrays-calc-glow");
+        setup.AddFragColourPassInput("g_maskTexture", occlusionTextureName);
+        setup.AddColourOutput(blendTextureName, BlendMode_None, DeviceRenderTargetFormat_ARGB_U8);
+        setup.SetSize(effectW, effectH);
+
+        setup.SetVertShader("CopyVertex.hlsl");
+        setup.SetFragShader(ShaderData("GodRaysPixel.hlsl", &m_glowUB));
+
+        subPassSetups.push_back(setup);
+    }
+
+    // now blend the low resolution texture to the full resolution source
+    {
+        SubPassSetup setup(templateData, "godrays-apply-glow");
+        setup.AddFragColourPassInput("g_colourTexture", blendTextureName);
+        setup.AddColourOutput(SubPassSetup::AttachmentNameSource, BlendMode_Add);
+
+        setup.SetVertShader("CopyVertex.hlsl");
+        setup.SetFragShader("CopyPixel.hlsl");
+
+        setup.SetIsResult();
+        subPassSetups.push_back(setup);
+    }
+#endif
 }
