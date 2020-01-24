@@ -2,6 +2,7 @@
 #include "stdafx.h"
 #include "RenderAPI/Base/State/BlendStateSetup.h"
 #include "RenderAPI/Base/Texture/TextureLayout.h"
+#include "RenderAPI/Base/Texture/Texture.h"         // for IsDepthStencil()
 
 class Texture;
 class RenderPass;
@@ -35,14 +36,14 @@ struct RenderPassSetup
     {
         std::string             m_name;
         Texture*                m_texture;
-        bool                    m_isDepthStencil; // shouldn't need this, we can determine from Texture
         TextureLayout           m_needLayout;
         TextureLayout           m_nextLayout;
+
+        bool IsDepthStencil() const { return m_texture->GetType() == Texture::Type::DepthBuffer; }
 
         void Hash(RenderPassSetupHasher& hasher) const
         {
             hasher.Hash(m_texture);
-            hasher.Hash(m_isDepthStencil);
             hasher.Hash(m_needLayout);
             hasher.Hash(m_nextLayout);
         }

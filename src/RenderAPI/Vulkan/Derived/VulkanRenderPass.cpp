@@ -57,7 +57,7 @@ void VulkanRenderPass::SetupToPass::Dump(const RenderPassSetup& setup) const
             const char* to   = transition ? LayoutToName(transition->m_to)   : "CANNOT_BIND";
 
             Log("- [%s] %20s need:%42s initial(%42s) -> final(%42s)\n", type, base.m_name.c_str(), 
-                LayoutToName(VulkanTexture::StaticTextureLayoutToVkLayout(base.m_needLayout, base.m_isDepthStencil)),
+                LayoutToName(VulkanTexture::StaticTextureLayoutToVkLayout(base.m_needLayout, base.IsDepthStencil())),
                 from, to);
         }
     };
@@ -132,7 +132,7 @@ VulkanRenderPass::VulkanRenderPass(
 
                 // if we're reading from a depth stencil texture, we have to make sure we transition both depth and stencil aspects
                 // so use W instead of R, as it has both set
-                if (input.m_isDepthStencil)
+                if (input.IsDepthStencil())
                     attachments.push_back(deviceTexture->GetWVkImageView(refSwapIndex));
                 else
                     attachments.push_back(deviceTexture->GetRVkImageView(refSwapIndex));
@@ -161,7 +161,7 @@ VulkanRenderPass::VulkanRenderPass(
     {
         VkClearValue clearValue;
 
-        if (output.m_isDepthStencil)
+        if (output.IsDepthStencil())
             clearValue.depthStencil = { 1.0f, 0 };
         else
             clearValue.color = { output.m_clearColour.x, output.m_clearColour.y, output.m_clearColour.z, output.m_clearColour.w };
@@ -370,7 +370,7 @@ const VulkanRenderPass::SetupToPass* VulkanRenderPass::FindOrCreateRenderPass(co
     {
         VkAttachmentReference colorAttachmentRef = {};
 
-        if (output.m_isDepthStencil)
+        if (output.IsDepthStencil())
         {
             depthAttachmentRef.attachment = nextAttachmentIndex++;
             depthAttachmentRef.layout = VulkanTexture::StaticTextureLayoutToVkLayout(output.m_needLayout, true);
@@ -396,7 +396,7 @@ const VulkanRenderPass::SetupToPass* VulkanRenderPass::FindOrCreateRenderPass(co
         if (input.m_canBindAsInput)
         {
             inputAttachmentRef.attachment = nextAttachmentIndex++;
-            inputAttachmentRef.layout = VulkanTexture::StaticTextureLayoutToVkLayout(input.m_needLayout, input.m_isDepthStencil);
+            inputAttachmentRef.layout = VulkanTexture::StaticTextureLayoutToVkLayout(input.m_needLayout, input.IsDepthStencil());
 
             inputAttachmentRefs.push_back(inputAttachmentRef);
         }
@@ -430,7 +430,7 @@ const VulkanRenderPass::SetupToPass* VulkanRenderPass::FindOrCreateRenderPass(co
 
     for (const RenderPassSetup::Output& output : renderPassSetup.m_outputs)
     {
-        if (output.m_isDepthStencil)
+        if (output.IsDepthStencil())
         {
             // depth (loadOp/StoreOp) & stencil (stencilLoadOp/stencilStoreOp)
             // TODO: we don't always need to (load and) store depth buffer
@@ -513,8 +513,8 @@ const VulkanRenderPass::SetupToPass* VulkanRenderPass::FindOrCreateRenderPass(co
         inputAttachment.stencilLoadOp = VK_ATTACHMENT_LOAD_OP_DONT_CARE;
         inputAttachment.stencilStoreOp = VK_ATTACHMENT_STORE_OP_DONT_CARE;
 
-        inputAttachment.initialLayout = VulkanTexture::StaticTextureLayoutToVkLayout(input.m_needLayout, input.m_isDepthStencil);
-        inputAttachment.finalLayout   = VulkanTexture::StaticTextureLayoutToVkLayout(input.m_nextLayout, input.m_isDepthStencil);
+        inputAttachment.initialLayout = VulkanTexture::StaticTextureLayoutToVkLayout(input.m_needLayout, input.IsDepthStencil());
+        inputAttachment.finalLayout   = VulkanTexture::StaticTextureLayoutToVkLayout(input.m_nextLayout, input.IsDepthStencil());
 
         AttachmentAndFlag aaf;
         aaf.attachment = inputAttachment;

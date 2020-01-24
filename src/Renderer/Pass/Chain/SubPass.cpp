@@ -242,10 +242,9 @@ void SubPass::Attach(Device* device)
         output.m_nextLayout = attachmentRef->m_nextLayout;
         output.m_texture = attachment->m_outputTexture;
         output.m_isPresent = (attachment->m_type == Pass::OutputType::Present);      // TODO: probably these can become 'type'
-        output.m_isDepthStencil = (attachment->m_type == Pass::OutputType::Depth);   //
         output.m_isFirstUse = (attachmentRef->m_flags & AttachmentRef::Flag_IsFirstReference);
 
-        if (output.m_isDepthStencil)
+        if (output.IsDepthStencil())
         {
             if (m_flags & Flag_StencilClear)
                 output.m_loadOp = RenderPassSetup::LoadOp_Clear; // logic is a bit weird, but should do the job
@@ -273,7 +272,6 @@ void SubPass::Attach(Device* device)
         input.m_nextLayout = attachmentRef->m_nextLayout;
         input.m_texture = attachment->m_outputTexture;
         input.m_canBindAsInput = ((attachmentRef->m_flags & AttachmentRef::Flag_CanBindAsInput) != 0);
-        input.m_isDepthStencil = (attachment->m_type == Pass::OutputType::Depth);
         input.m_readStencil = ((attachmentRef->m_flags & AttachmentRef::Flag_ReadStencil) != 0);
 
         renderPassSetup.m_inputs.push_back(input);

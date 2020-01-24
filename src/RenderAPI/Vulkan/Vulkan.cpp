@@ -421,7 +421,6 @@ void Vulkan::InitDefaultRenderPassSetup()
     
     RenderPassSetup::Output output;
     output.m_name = "DummyOutput";
-    output.m_isDepthStencil = false;
     output.m_needLayout = TextureLayout_Write;
     output.m_nextLayout = TextureLayout_Write;
     output.m_texture = m_dummyOutputTexture;
