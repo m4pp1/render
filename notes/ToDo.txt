@@ -532,9 +532,12 @@ naming
 - subpass
 - move queries to own cpp
 - https://keep.google.com/#LIST/1Ggrp7UShXnxWZHfqMcwNKK7eGg8melHpA3O71XZF1ZnjVw895NwSRNY243NaPwWi1Ga2
-  - move tonemap from texture sample to uniform read
+  - move tonemap from texture sample to uniform read (tbf it's only one sample)
   - tonemap marks point to move to sdr?
   - taa
   - tiler
 - https://keep.google.com/#LIST/1-CQ_4xw37PnHaVAlZ_yFMjuspzmVAV9bae089Nr848mArRgrZUENeVLFDmhA5Re2Jth5
-- change summary gpu timer to float
+x change summary gpu timer to float
+- i think we have ar problems, 4k seems squished
+  1024/768 = 1.333333333333333
+  1920/1080 = 1.777777777777778
