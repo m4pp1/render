@@ -144,6 +144,7 @@ struct Vulkan
     static const int MaxMaterialStorageBuffers_Frag = 2;
     static const int MaxMaterialStorageBuffers_Total = MaxMaterialStorageBuffers_Vert + MaxMaterialStorageBuffers_Frag;
 
+    VkPhysicalDeviceProperties m_physicalDeviceProperties;
     HWND m_hWnd;
     bool m_frameBufferResized;
 

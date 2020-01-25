@@ -48,6 +48,7 @@ void Vulkan::Init(HWND hWnd)
     m_windowSurface.Init(&m_instance, hWnd);
 
     m_foundPhysicalDevice = PhysicalDevice::Find(m_instance.Get(), m_windowSurface.Get());
+    vkGetPhysicalDeviceProperties(m_foundPhysicalDevice, &m_physicalDeviceProperties);
     m_logicalDevice.Init(gVulkan.m_foundPhysicalDevice, &m_windowSurface, m_instance.ValidationLayersEnabled());
     DeferredDestroy::Init(&m_logicalDevice, m_foundPhysicalDevice);
 
@@ -757,13 +758,23 @@ void Vulkan::GetQueryPoolResults()
     {
         m_passTimings.clear();
 
-        uint32_t div = 1000; // TODO: this should come from (something like) mPhysicalDeviceProperties.limits.timestampPeriod
+        struct Help
+        {
+            static uint32_t TimestampDeltaToMicroseconds(uint32_t timestampDelta)
+            {
+                // in testing, timestampPeriod is 1.0 so this was pointless, but we should do it anyway
+                float nsDeltaF = (float)timestampDelta * gVulkan.m_physicalDeviceProperties.limits.timestampPeriod;
+                float usDeltaF = nsDeltaF / 1000.0f;
+                uint32_t usDelta = (uint32_t)usDeltaF;
+                return usDelta;
+            }
+        };
 
         for (int i = 0; i < (int)frameQuery.m_queryIndex - 1; ++i)
         {
             PassTiming timing;
             timing.name = frameQuery.m_queryName[i];
-            timing.time = (results[i + 1].uint32 - results[i].uint32) / div;
+            timing.time = Help::TimestampDeltaToMicroseconds(results[i + 1].uint32 - results[i].uint32);
 
             #ifdef DEBUG_LOG_PASS_TIMINGS
             Log("%s:%I64dus ", frameQuery.m_queryName[i], (int)timing.time);
@@ -772,7 +783,7 @@ void Vulkan::GetQueryPoolResults()
             m_passTimings.push_back(timing);
         }
         if (frameQuery.m_queryIndex)
-            m_renderTime = (results[frameQuery.m_queryIndex - 1].uint32 - results[0].uint32) / div;
+            m_renderTime = Help::TimestampDeltaToMicroseconds(results[frameQuery.m_queryIndex - 1].uint32 - results[0].uint32);
 
         #ifdef DEBUG_LOG_PASS_TIMINGS
         Log(" (read time: %f ms)\n", timer.Update() * 1000.0f);
