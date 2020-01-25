@@ -39,10 +39,8 @@ public:
         }
 
         // constant buffers
-        for (std::vector<MaterialSetup::ConstantBufferSetup>::const_iterator iter = materialSetup.m_constantBufferSetup.begin(); iter != materialSetup.m_constantBufferSetup.end(); ++iter)
+        for (const MaterialSetup::ConstantBufferSetup& cbSetup : materialSetup.m_constantBufferSetup)
         {
-            const MaterialSetup::ConstantBufferSetup& cbSetup = *iter;
-
             std::string resName(materialSetup.m_name);
 
             switch (cbSetup.m_shaderType)
@@ -78,10 +76,8 @@ public:
         }
 
         // storage buffers
-        for (std::vector<MaterialSetup::StorageBufferSetup>::const_iterator iter = materialSetup.m_storageBufferSetup.begin(); iter != materialSetup.m_storageBufferSetup.end(); ++iter)
+        for (const MaterialSetup::StorageBufferSetup& sbSetup : materialSetup.m_storageBufferSetup)
         {
-            const MaterialSetup::StorageBufferSetup& sbSetup = *iter;
-
             std::string resName(materialSetup.m_name);
 
             switch (sbSetup.m_shaderType)
@@ -137,6 +133,28 @@ public:
 
                     TextureManager::AddRef(slot.m_texture);
                 }
+            }
+        }
+
+        // custom samplers
+        for (const MaterialSetup::CustomSamplerSetup& csSetup  : materialSetup.m_customSamplerSetup)
+        {
+            // TODO: samplers don't currently have (debug) names (not to be confused with the m_name we bind them into)
+            //std::string resName(materialSetup.m_name);
+            //resName.append("VSB");
+
+            D3D11_SHADER_INPUT_BIND_DESC bindDesc;
+            HRESULT hRes = reflectionPtrs[ShaderType_Frag]->GetResourceBindingDescByName(csSetup.m_name, &bindDesc); // NOTE: hardcoded Frag, StorageBufferSetup uses m_shaderType
+            if (SUCCEEDED(hRes))
+            {
+                assert(bindDesc.Type == D3D_SIT_SAMPLER);
+
+                CustomSamplerData slot;
+                slot.m_name = csSetup.m_name;
+                slot.m_bindPoint = bindDesc.BindPoint;
+                slot.m_sampler = static_cast<DX11TextureSampler*>(Device::Get()->CreateTextureSampler(csSetup.m_samplerSetup, 0)); // TODO: we pass mipLevels through here, on vulkan this goes through to samplerInfo.maxLod, BUT we can get away with passing FLT_MAX on dx. can we do that there too?
+
+                m_customSamplers.push_back(slot);
             }
         }
 
@@ -266,6 +284,11 @@ public:
                     sampler[slot.m_bindPoint] = slot.m_sampler->m_samplerState;
                 }
 
+                for (const CustomSamplerData& slot : m_customSamplers)
+                {
+                    sampler[slot.m_bindPoint] = slot.m_sampler->m_samplerState;
+                }
+
                 gDX11.SetShaderResources((ShaderType)t, srv, sampler, MaxSlots);
             }
         }
@@ -320,4 +343,12 @@ public:
         bool                m_stencilRead;
     };
     std::vector<TextureSlotData> m_textures[num_ShaderType];
+
+    struct CustomSamplerData
+    {
+        const char*         m_name;
+        UINT                m_bindPoint;
+        DX11TextureSampler* m_sampler;
+    };
+    std::vector<CustomSamplerData> m_customSamplers;
 };

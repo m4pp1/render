@@ -72,6 +72,18 @@ struct MaterialSetup
         size_t                  m_numStructs;
     };
 
+    struct CustomSamplerSetup
+    {
+        CustomSamplerSetup(const char* name, const TextureSamplerSetup& setup)
+            : m_name(name)
+            , m_samplerSetup(setup)
+        {
+        }
+
+        const char*                     m_name;
+        TextureSamplerSetup             m_samplerSetup;
+    };
+
     MaterialSetup()
         : m_sceneRenderPass((SceneRenderPass)DefaultRenderPass)
         /*,   m_forceTransparent(false)*/
@@ -83,6 +95,11 @@ struct MaterialSetup
     /*bool                        m_forceTransparent;*/
 
     void SetTexture(ShaderType shaderType, const MaterialTextureSetup& textureSetup);
+
+    void AddCustomSampler(const CustomSamplerSetup& customSamplerSetup)
+    {
+        m_customSamplerSetup.push_back(customSamplerSetup);
+    }
 
     MaterialTextureSetup* GetTexture(const ShaderType shaderType, const unsigned int materialSlotID)
     {
@@ -179,4 +196,5 @@ private:
     std::vector<ConstantBufferSetup>    m_constantBufferSetup;
     std::vector<StorageBufferSetup>     m_storageBufferSetup;
     std::vector<MaterialTextureSetup>	m_textures[num_ShaderType];
+    std::vector<CustomSamplerSetup>     m_customSamplerSetup; // TODO: these should all be pluralised names
 };

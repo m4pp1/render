@@ -258,7 +258,7 @@ void DX11Globals::CreateBackBuffer()
     backBuffer->GetDesc(&desc);
 
     // use the back buffer address to create the render target
-    m_backBuffer = (DX11RenderTargetTexture*)g_device->InternalCreateRenderTarget(ResourceName("BackBuffer"), desc.Width, desc.Height, 1, desc.Format, backBuffer, true);
+    m_backBuffer = (DX11RenderTargetTexture*)g_device->InternalCreateRenderTarget(ResourceName("BackBuffer"), desc.Width, desc.Height, 1, desc.Format, 1, backBuffer, true);
 }
 
 void DX11Globals::DestroyBackBuffer()

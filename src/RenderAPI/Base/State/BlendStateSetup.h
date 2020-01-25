@@ -7,6 +7,7 @@ enum BlendMode
     BlendMode_Add,
     BlendMode_Subtract,
     BlendMode_Alpha,
+    BlendMode_Multiply,
 
     num_BlendMode
 };

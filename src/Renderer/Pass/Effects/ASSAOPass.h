@@ -1,0 +1,116 @@
+#pragma once
+#include "stdafx.h"
+#include "Renderer/Pass/Pass.h"
+
+#ifdef INTEL_SSAO_ENABLE_NORMAL_WORLD_TO_VIEW_CONVERSION
+    #define SSAO_ENABLE_NORMAL_WORLD_TO_VIEW_CONVERSION 1
+#else
+    #define SSAO_ENABLE_NORMAL_WORLD_TO_VIEW_CONVERSION 0
+#endif
+
+class ASSAOPass : public Pass
+{
+public:
+    ASSAOPass(const bool startEnabled);
+
+protected:
+    static const int downScale = 4;
+
+    void GatherSubPassSetups(const TemplateData& templateData, std::vector<SubPassSetup>& subPassSetups);
+    void Update(const TemplateData& templateData);
+
+private:
+    // things you'd want to tweak
+    struct ASSAO_Settings
+    {
+        float       Radius;                             // [0.0,  ~ ] World (view) space size of the occlusion sphere.
+        float       ShadowMultiplier;                   // [0.0, 5.0] Effect strength linear multiplier
+        float       ShadowPower;                        // [0.5, 5.0] Effect strength pow modifier
+        float       ShadowClamp;                        // [0.0, 1.0] Effect max limit (applied after multiplier but before blur)
+        float       HorizonAngleThreshold;              // [0.0, 0.2] Limits self-shadowing (makes the sampling area less of a hemisphere, more of a spherical cone, to avoid self-shadowing and various artifacts due to low tessellation and depth buffer imprecision, etc.)
+        float       FadeOutFrom;                        // [0.0,  ~ ] Distance to start start fading out the effect.
+        float       FadeOutTo;                          // [0.0,  ~ ] Distance at which the effect is faded out.
+        int         QualityLevel;                       // [ -1,  3 ] Effect quality; -1 - lowest (low, half res checkerboard), 0 - low, 1 - medium, 2 - high, 3 - very high / adaptive; each quality level is roughly 2x more costly than the previous, except the q3 which is variable but, in general, above q2.
+        float       AdaptiveQualityLimit;               // [0.0, 1.0] (only for Quality Level 3)
+        int         BlurPassCount;                      // [  0,   6] Number of edge-sensitive smart blur passes to apply. Quality 0 is an exception with only one 'dumb' blur pass used.
+        float       Sharpness;                          // [0.0, 1.0] (How much to bleed over edges; 1: not at all, 0.5: half-half; 0.0: completely ignore edges)
+        float       TemporalSupersamplingAngleOffset;   // [0.0,  PI] Used to rotate sampling kernel; If using temporal AA / supersampling, suggested to rotate by ( (frame%3)/3.0*PI ) or similar. Kernel is already symmetrical, which is why we use PI and not 2*PI.
+        float       TemporalSupersamplingRadiusOffset;  // [0.0, 2.0] Used to scale sampling kernel; If using temporal AA / supersampling, suggested to scale by ( 1.0f + (((frame%3)-1.0)/3.0)*0.1 ) or similar.
+        float       DetailShadowStrength;               // [0.0, 5.0] Used for high-res detail AO using neighboring depth pixels: adds a lot of detail but also reduces temporal stability (adds aliasing).
+
+        ASSAO_Settings()
+        {
+            Radius = 1.2f;
+            ShadowMultiplier = 1.0f;
+            ShadowPower = 1.50f;
+            ShadowClamp = 0.98f;
+            HorizonAngleThreshold = 0.06f;
+            FadeOutFrom = 50.0f;
+            FadeOutTo = 300.0f;
+            AdaptiveQualityLimit = 0.45f;
+            QualityLevel = 2;
+            BlurPassCount = 2;
+            Sharpness = 0.98f;
+            TemporalSupersamplingAngleOffset = 0.0f;
+            TemporalSupersamplingRadiusOffset = 1.0f;
+            DetailShadowStrength = 0.5f;
+        }
+    };
+
+    // parameters for the shader
+    struct ASSAOConstants
+    {
+        DirectX::XMFLOAT2       ViewportPixelSize;                  // .zw == 1.0 / ViewportSize.xy
+        DirectX::XMFLOAT2       HalfViewportPixelSize;              // .zw == 1.0 / ViewportHalfSize.xy
+
+        DirectX::XMFLOAT2       DepthUnpackConsts;
+        DirectX::XMFLOAT2       CameraTanHalfFOV;
+
+        DirectX::XMFLOAT2       NDCToViewMul;
+        DirectX::XMFLOAT2       NDCToViewAdd;
+
+        DirectX::XMINT2         PerPassFullResCoordOffset;
+        DirectX::XMFLOAT2       PerPassFullResUVOffset;
+
+        DirectX::XMFLOAT2       Viewport2xPixelSize;
+        DirectX::XMFLOAT2       Viewport2xPixelSize_x_025;          // Viewport2xPixelSize * 0.25 (for fusing add+mul into mad)
+
+        float                   EffectRadius;                       // world (viewspace) maximum size of the shadow
+        float                   EffectShadowStrength;               // global strength of the effect (0 - 5)
+        float                   EffectShadowPow;
+        float                   EffectShadowClamp;
+
+        float                   EffectFadeOutMul;                   // effect fade out from distance (ex. 25)
+        float                   EffectFadeOutAdd;                   // effect fade out to distance   (ex. 100)
+        float                   EffectHorizonAngleThreshold;        // limit errors on slopes and caused by insufficient geometry tessellation (0.05 to 0.5)
+        float                   EffectSamplingRadiusNearLimitRec;   // if viewspace pixel closer than this, don't enlarge shadow sampling radius anymore (makes no sense to grow beyond some distance, not enough samples to cover everything, so just limit the shadow growth; could be SSAOSettingsFadeOutFrom * 0.1 or less)
+
+        float                   DepthPrecisionOffsetMod;
+        float                   NegRecEffectRadius;                 // -1.0 / EffectRadius
+        float                   LoadCounterAvgDiv;                  // 1.0 / ( halfDepthMip[SSAO_DEPTH_MIP_LEVELS-1].sizeX * halfDepthMip[SSAO_DEPTH_MIP_LEVELS-1].sizeY )
+        float                   AdaptiveSampleCountLimit;
+
+        float                   InvSharpness;
+        int                     PassIndex;
+        DirectX::XMFLOAT2       QuarterResPixelSize;                // used for importance map only
+
+        DirectX::XMFLOAT4       PatternRotScaleMatrices[5];
+
+        float                   NormalsUnpackMul;
+        float                   NormalsUnpackAdd;
+        float                   DetailAOStrength;
+        float                   Dummy0;
+
+#if SSAO_ENABLE_NORMAL_WORLD_TO_VIEW_CONVERSION
+        ASSAO_Float4x4          NormalsWorldToViewspaceMatrix;
+#endif
+    };
+
+    void UpdateConstants(const TemplateData& templateData, class Camera* camera, const int pass, ASSAOConstants& constants, UniformData& uniformData);
+
+    ASSAO_Settings  m_settings;
+
+    static const size_t MaxPasses = 4;
+    ASSAOConstants  m_CB[MaxPasses];
+    UniformData     m_UB[MaxPasses];
+};

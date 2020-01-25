@@ -118,7 +118,7 @@ public:
     struct ShaderData
     {
         ShaderData() {}
-        ShaderData(const char* name, UniformData* uniformData = nullptr, const char* defines = nullptr)
+        ShaderData(const char* name, UniformData* uniformData = nullptr, const char* defines = nullptr, const char* entryPoint = nullptr, const char* profile = nullptr)
         {
             m_name = name;
 
@@ -127,6 +127,9 @@ public:
 
             if (defines)
                 m_defines = defines;
+
+            m_entryPoint = entryPoint;
+            m_profile = profile;
         }
 
         const bool HasShader() const { return m_name.size() != 0; }
@@ -135,6 +138,8 @@ public:
         std::vector<UniformData*>   m_uniformData;  // both Frag only atm
         std::vector<StorageData*>   m_storageData;  // both Frag only atm
         std::string                 m_defines;
+        const char*                 m_entryPoint;
+        const char*                 m_profile;
     };
 
     struct SubPassSetup
@@ -171,11 +176,13 @@ public:
         void AddFragColourPassInput(const char* samplerName, const char* name)  { m_inputs[ShaderType_Frag].push_back(InputRef(InputRef::PassInput, samplerName, InputRef::Colour, &name, 1, false, nullptr)); }
         void AddFragDepthPassInput(const char* samplerName, const char* name)   { m_inputs[ShaderType_Frag].push_back(InputRef(InputRef::PassInput, samplerName, InputRef::Depth, &name, 1, false, nullptr)); }
         void AddFragStencilPassInput(const char* samplerName, const char* name) { m_inputs[ShaderType_Frag].push_back(InputRef(InputRef::PassInput, samplerName, InputRef::Stencil, &name, 1, false, nullptr)); }
-        void AddColourOutput(const char* name, 
+        void AddFragCustomSampler(const char* samplerName, const TextureSamplerSetup& samplerSetup) { m_customSamplerSetups.push_back(MaterialSetup::CustomSamplerSetup(samplerName, samplerSetup)); }
+        void AddColourOutput(const char* name,
             BlendMode blendMode = BlendMode_None, 
             LoadOp loadOp = LoadOp_DontCare,
             DeviceRenderTargetFormat format = DeviceRenderTargetFormat_DefaultColourTarget,
-            DirectX::XMFLOAT4* clearColour = nullptr)                           { m_outputs.push_back(OutputRef(name, OutputType::Default, blendMode, loadOp, format, clearColour)); }
+            DirectX::XMFLOAT4* clearColour = nullptr,
+            uint32_t numMips = 1)                                               { m_outputs.push_back(OutputRef(name, OutputType::Default, blendMode, loadOp, format, clearColour, numMips)); }
         void AddDepthOutput(const char* name)                                   { m_outputs.push_back(OutputRef(name, OutputType::Depth, BlendMode_None, LoadOp_DontCare, num_DeviceRenderTargetFormat)); }
         void AddCPUOutput(const char* name, DeviceRenderTargetFormat format = DeviceRenderTargetFormat_DefaultColourTarget) { m_outputs.push_back(OutputRef(name, OutputType::CPU, BlendMode_None, LoadOp_DontCare, format)); }
         void SetRenderCallback(int callbackID)                                  { m_renderCallbackID = callbackID; }
@@ -238,13 +245,14 @@ public:
         {
             OutputRef(const char* name, OutputType type, BlendMode blendMode = BlendMode_None, LoadOp loadOp = LoadOp_DontCare,
                 DeviceRenderTargetFormat format = DeviceRenderTargetFormat_ARGB_Float,
-                DirectX::XMFLOAT4* clearColour = nullptr)
+                DirectX::XMFLOAT4* clearColour = nullptr, uint32_t numMips = 1)
                 : Base(&name, 1)
                 , m_type(type)
                 , m_format(format)
                 , m_loadOp(loadOp)
                 , m_useCustomClear(false)
                 , m_blendMode(blendMode) // TODO: does this need crc somewhere?
+                , m_numMips(numMips)
             {
                 if (clearColour)
                 {
@@ -259,6 +267,7 @@ public:
             LoadOp                      m_loadOp;
             bool                        m_useCustomClear;
             DirectX::XMFLOAT4           m_customClearColour;
+            uint32_t                    m_numMips;
             // Pipeline
             BlendMode                   m_blendMode;
         };
@@ -267,6 +276,7 @@ public:
         std::string                 m_name;
         std::vector<InputRef>       m_inputs[num_ShaderType];
         std::vector<OutputRef>      m_outputs;
+        std::vector<MaterialSetup::CustomSamplerSetup> m_customSamplerSetups;
         int                         m_renderCallbackID;  // if !=0, we'll callback Render() with this id instead of running the below shader
         Vertex*                     m_constVertexData;
         VertexData*                 m_dynamicVertexData;

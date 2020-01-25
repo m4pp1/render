@@ -63,6 +63,12 @@ void SubPass::Attach(Device* device)
         ShaderCodeSetup vertSetup(ShaderType_Vert, m_shaderData[ShaderType_Vert].m_name);
         ShaderCodeSetup fragSetup(ShaderType_Frag, m_shaderData[ShaderType_Frag].m_name);
 
+        if (m_shaderData[ShaderType_Vert].m_entryPoint) vertSetup.m_entryPoint = m_shaderData[ShaderType_Vert].m_entryPoint;
+        if (m_shaderData[ShaderType_Frag].m_entryPoint) fragSetup.m_entryPoint = m_shaderData[ShaderType_Frag].m_entryPoint;
+
+        if (m_shaderData[ShaderType_Vert].m_profile) vertSetup.m_profile = m_shaderData[ShaderType_Vert].m_profile;
+        if (m_shaderData[ShaderType_Frag].m_profile) fragSetup.m_profile = m_shaderData[ShaderType_Frag].m_profile;
+
         if (m_shaderData[ShaderType_Vert].m_defines.length()) vertSetup.AddCommaDelimitedDefinesString(m_shaderData[ShaderType_Vert].m_defines.c_str());
         if (m_shaderData[ShaderType_Frag].m_defines.length()) fragSetup.AddCommaDelimitedDefinesString(m_shaderData[ShaderType_Frag].m_defines.c_str());
 
@@ -208,6 +214,9 @@ void SubPass::Attach(Device* device)
                 matSetup.AddStorageBuffer(sbSetup);
             }
         }
+
+        for (MaterialSetup::CustomSamplerSetup& samplerSetup : m_customSamplerSetups)
+            matSetup.AddCustomSampler(samplerSetup);
 
         m_material = MaterialManager::Alloc(m_pipeline, matSetup);
     }

@@ -705,6 +705,9 @@
     <ClCompile Include="src\RenderAPI\DX11\DX11Globals.cpp">
       <Filter>src\RenderAPI\DX11</Filter>
     </ClCompile>
+    <ClCompile Include="src\Renderer\Pass\Effects\ASSAOPass.cpp">
+      <Filter>src\Renderer\Pass\Effects</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="src\contrib\assimp\include\ai_assert.h">
@@ -1448,6 +1451,9 @@
     <ClInclude Include="src\RenderAPI\Base\Texture\TextureAspect.h">
       <Filter>src\RenderAPI\Base\Texture</Filter>
     </ClInclude>
+    <ClInclude Include="src\Renderer\Pass\Effects\ASSAOPass.h">
+      <Filter>src\Renderer\Pass\Effects</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <None Include="src\contrib\assimp\include\color4.inl">
@@ -1608,6 +1614,9 @@
     </FxCompile>
     <FxCompile Include="data\shaders\GodRaysBuildOcclusionShared.hlsl">
       <Filter>Data\Shaders\PostProc</Filter>
+    </FxCompile>
+    <FxCompile Include="data\shaders\ASSAO.hlsl">
+      <Filter>Data\Shaders</Filter>
     </FxCompile>
   </ItemGroup>
   <ItemGroup>

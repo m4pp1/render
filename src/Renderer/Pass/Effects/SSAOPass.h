@@ -5,7 +5,7 @@
 class SSAOPass : public Pass
 {
 public:
-    SSAOPass(Device* device);
+    SSAOPass(Device* device, const bool startEnabled);
 
 protected:
     void GatherSubPassSetups(const TemplateData& templateData, std::vector<SubPassSetup>& subPassSetups);

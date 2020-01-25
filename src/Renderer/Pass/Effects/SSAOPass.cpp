@@ -13,9 +13,11 @@ const char* SSAOPass::g_randomTextureFilename = "RandomNormal.jpg";
 
 #define SSAO_DOWNSCALE
 
-SSAOPass::SSAOPass(Device* device)
+SSAOPass::SSAOPass(Device* device, const bool startEnabled)
     : Pass("SSAO")
 {
+    SetEnabled(startEnabled);
+
     // TODO: this is a bit clunky, same issue in Terrain.cpp
     // we don't have access to a 'Material's 'Texture's
     TextureSetup texSetup;

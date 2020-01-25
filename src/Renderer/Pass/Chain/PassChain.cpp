@@ -122,6 +122,7 @@ SubPass* PassChain::Attach_AddPassSetup(const Pass::SubPassSetup& passSetup, Sub
             attachment->m_width = passSetup.m_width;
             attachment->m_height = passSetup.m_height;
             attachment->m_depth = passSetup.m_depth;
+            attachment->m_numMips = outputRef.m_numMips;
             attachment->m_type = outputRef.m_type;
 
             m_attachments.push_back(attachment);
@@ -221,6 +222,9 @@ SubPass* PassChain::Attach_AddPassSetup(const Pass::SubPassSetup& passSetup, Sub
             }
         }
     }
+
+    for (const MaterialSetup::CustomSamplerSetup& samplerSetup : passSetup.m_customSamplerSetups)
+        subPass->m_customSamplerSetups.push_back(samplerSetup);
 
     m_subPasses.push_back(subPass);
     return subPass;
@@ -385,6 +389,7 @@ void PassChain::Attach_CreateRenderTargets(Device* device)
         switch (attachment->m_type)
         {
         case Pass::OutputType::Present:
+            assert(attachment->m_numMips == 1);
             attachment->m_outputTexture = device->CreateBackBufferRenderTarget(
                 attachment->m_name,
                 attachment->m_width,
@@ -392,6 +397,7 @@ void PassChain::Attach_CreateRenderTargets(Device* device)
             break;
 
         case Pass::OutputType::Depth:
+            assert(attachment->m_numMips == 1);
             attachment->m_outputTexture = device->CreateDepthBuffer(
                 attachment->m_name,/*ResourceName("DepthStencil"),*/
                 attachment->m_width,
@@ -404,7 +410,8 @@ void PassChain::Attach_CreateRenderTargets(Device* device)
                 attachment->m_width,
                 attachment->m_height,
                 attachment->m_depth,
-                attachment->m_renderTargetFormat);
+                attachment->m_renderTargetFormat,
+                attachment->m_numMips);
             attachment->m_stagingTexture = device->CreateStagingTextureToWrite(attachment->m_outputTexture);
             break;
 
@@ -414,7 +421,8 @@ void PassChain::Attach_CreateRenderTargets(Device* device)
                 attachment->m_width,
                 attachment->m_height,
                 1,
-                attachment->m_renderTargetFormat);
+                attachment->m_renderTargetFormat,
+                attachment->m_numMips);
             break;
         }
 

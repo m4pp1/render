@@ -43,12 +43,13 @@
 #include "Renderer/Pass/Effects/ToonShaderPass.h"
 #include "Renderer/Pass/Effects/AntiAliasPass.h"
 #include "Renderer/Pass/Effects/ChromaticShiftPass.h"
+#include "Renderer/Pass/Effects/ASSAOPass.h"
 
 #include <math.h>
 
 #if 1
-const int DisplayW = 1024;
-const int DisplayH = 768;
+const int DisplayW = 1600;//1024;
+const int DisplayH = 900;//768;
 #else // test at 4k
 const int DisplayW = 1920 * 2;
 const int DisplayH = 1080 * 2;
@@ -59,9 +60,10 @@ float ambient = 0.2f;
 #define ENABLE_SCENE_OBJECT_CULLING
 //#define GLOBAL_POS_LIGHT
 //#define SKINANDBONES_REF_TEST
-#define TERRAIN_TEST
+//#define TERRAIN_TEST
 //#define TERRAIN_TEST_GOD_RAYS
 #define TERRAIN_TEST_WATER_EDGE
+#define USE_INTEL_SSAO
 
 const char* g_models[] =
 {
@@ -103,9 +105,9 @@ const char* g_forceModel =
     //"models\\monkey\\monkey.obj"
     //"models\\duck.dae"
     //"models\\acc\\PC_ShaoJun.psk"
-    "models\\acc\\PC_Orelov.psk"
+    //"models\\acc\\PC_Orelov.psk"
     //"models\\karen\\Karen_Suit.dae"
-    //"models\\witcher3\\triss1_w2mesh\\body_01_wa__triss.w2mesh"
+    "models\\witcher3\\triss1_w2mesh\\body_01_wa__triss.w2mesh"
     //"models\\witcher3\\triss1_w2mesh\\he_01_wa__triss.w2mesh"
     ;
 const int IDM_FirstModel = 5000; // seems out of the way of anything we create in resource editor
@@ -430,7 +432,15 @@ redo:
         mainScenePassChain.Setup_AddPass(new ToneMapPass);
 #ifdef USE_DEFERRED_RENDERER                                            // deferred renderer requirements:
         mainScenePassChain.Setup_AddPass(new ToonShaderPass(&device));  // needs diffuse and lighting output textures
-        mainScenePassChain.Setup_AddPass(new SSAOPass(&device));        // needs normals
+
+    #ifdef USE_INTEL_SSAO
+        bool enableIntelSSAO = true;
+    #else
+        bool enableIntelSSAO = false;
+    #endif
+
+        mainScenePassChain.Setup_AddPass(new ASSAOPass(enableIntelSSAO)); // currently, this does need normals, but ultimately it won't
+        mainScenePassChain.Setup_AddPass(new SSAOPass(&device, !enableIntelSSAO));        // needs normals
 #endif
         mainScenePassChain.Setup_AddPass(new BloomPass);
 #ifdef TERRAIN_TEST

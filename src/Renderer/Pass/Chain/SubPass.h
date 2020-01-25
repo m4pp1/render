@@ -26,6 +26,7 @@ struct Attachment
         , m_width(0)
         , m_height(0)
         , m_depth(1)
+        , m_numMips(1)
         , m_stagingTexture(nullptr)
         , m_outputTexture(nullptr)
     {
@@ -43,6 +44,7 @@ struct Attachment
     int                         m_width;
     int                         m_height;
     int                         m_depth;
+    int                         m_numMips;
     Texture*                    m_stagingTexture;
     Texture*                    m_outputTexture; // vulkan Texture may contain multiple Images
 };
@@ -106,6 +108,7 @@ struct SubPass
     std::vector<AttachmentRef*> m_passInputs;
     std::vector<FileInput>      m_fileInputs[num_ShaderType];
     std::vector<AttachmentRef*> m_outputs;
+    std::vector<MaterialSetup::CustomSamplerSetup> m_customSamplerSetups;
     int                         m_flags;
     Pass::StencilTest           m_stencilTest;
 

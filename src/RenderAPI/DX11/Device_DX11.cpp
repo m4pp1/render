@@ -255,7 +255,7 @@ Texture* Device::CreateBackBufferRenderTarget(const ResourceName& debugName, con
     return gDX11.m_backBuffer; // ok?
 }
 
-Texture* Device::CreateRenderTarget(const ResourceName& debugName, const unsigned int width, const unsigned int height, const unsigned int depth, DeviceRenderTargetFormat format)
+Texture* Device::CreateRenderTarget(const ResourceName& debugName, const unsigned int width, const unsigned int height, const unsigned int depth, DeviceRenderTargetFormat format, const unsigned int numMips)
 {
     DXGI_FORMAT dxFormat;
     bool applySRGB = true;
@@ -316,15 +316,15 @@ Texture* Device::CreateRenderTarget(const ResourceName& debugName, const unsigne
     if (applySRGB)
         dxFormat = gDX11.SRGBiseFormat(dxFormat);
 
-    return InternalCreateRenderTarget(debugName, width, height, depth, dxFormat);
+    return InternalCreateRenderTarget(debugName, width, height, depth, dxFormat, numMips);
 }
 
-Texture* Device::InternalCreateRenderTarget(const ResourceName& debugName, const unsigned int width, const unsigned int height, const unsigned int depth, DXGI_FORMAT format, ID3D11Texture2D* existingTexture, bool existingIsBackBuffer)
+Texture* Device::InternalCreateRenderTarget(const ResourceName& debugName, const unsigned int width, const unsigned int height, const unsigned int depth, DXGI_FORMAT format, const unsigned int numMips, ID3D11Texture2D* existingTexture, bool existingIsBackBuffer)
 {
     // Texture
     ID3D11Resource* dxDstTexture = existingTexture;
     HRESULT hr;
-    UINT mipLevels = 1;
+    UINT mipLevels = numMips;
 
     D3D11_USAGE usage = D3D11_USAGE_DEFAULT;
     UINT bindFlags = D3D11_BIND_RENDER_TARGET | D3D11_BIND_SHADER_RESOURCE;

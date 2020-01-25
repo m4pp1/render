@@ -58,6 +58,16 @@ public:
                 target.SrcBlendAlpha = D3D11_BLEND_ZERO;
                 target.DestBlendAlpha = D3D11_BLEND_ONE;
                 break;
+
+            case BlendMode_Multiply:
+                // bit weird, but this is how intel ssao does it
+                // surely you could just have mul:(one,one)
+                target.SrcBlend =  D3D11_BLEND_ZERO;
+                target.DestBlend = D3D11_BLEND_SRC_COLOR;
+
+                target.SrcBlendAlpha  = D3D11_BLEND_ZERO;
+                target.DestBlendAlpha = D3D11_BLEND_SRC_ALPHA;
+                break;
             }
 
             target.RenderTargetWriteMask = setup.m_writeMask;
