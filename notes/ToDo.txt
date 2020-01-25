@@ -516,3 +516,24 @@ taa: https://software.intel.com/en-us/articles/dynamic-resolution-rendering-arti
   currently we have to go Pass.h -> PassChain.cpp -> SubPass.h -> subPass.cpp -> RenderPass.h
   things like inputs/outputs and flags could be defined in RenderPass, then we derive?
 - remove SekritCode stuff, this is long gone
+
+
+
+- there is no cleanup in VulkanTexture::CopyImagesFrom()
+- fix GLSLangCompiler.cpp hacks for "DeferredLightingPixel.hlsl" etc (maybe upgrade contrib/glslang)
+x PassChain::Begin() should be PassChain::BeginPass()
+- uint32_t div = 1000; // TODO: this should come from (something like) mPhysicalDeviceProperties.limits.timestampPeriod
+naming
+- timings are specifically gpu timings, helps name?
+- PassChain.cpp #ifdef VULKAN hack for backbuffer delete
+- rework ssao into ambient term of light resolve?
+- fix dropped assert from VulkanRenderPass last func
+- write up notes about building & installing validation layers
+? subpass
+- move queries to own cpp
+- https://keep.google.com/#LIST/1Ggrp7UShXnxWZHfqMcwNKK7eGg8melHpA3O71XZF1ZnjVw895NwSRNY243NaPwWi1Ga2
+  - move tonemap from texture sample to uniform read
+  - tonemap marks point to move to sdr?
+  - taa
+  - tiler
+- https://keep.google.com/#LIST/1-CQ_4xw37PnHaVAlZ_yFMjuspzmVAV9bae089Nr848mArRgrZUENeVLFDmhA5Re2Jth5

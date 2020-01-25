@@ -33,6 +33,8 @@
 
 #pragma comment(lib, "vulkan-1.lib")
 
+//#define DEBUG_LOG_PASS_TIMINGS
+
 const size_t PerFrameBufferSize = 1 * 1024 * 1024;
 
 Vulkan gVulkan;
@@ -763,14 +765,18 @@ void Vulkan::GetQueryPoolResults()
             timing.name = frameQuery.m_queryName[i];
             timing.time = (results[i + 1].uint32 - results[i].uint32) / div;
 
+            #ifdef DEBUG_LOG_PASS_TIMINGS
             Log("%s:%I64dus ", frameQuery.m_queryName[i], (int)timing.time);
+            #endif
 
             m_passTimings.push_back(timing);
         }
         if (frameQuery.m_queryIndex)
             m_renderTime = (results[frameQuery.m_queryIndex - 1].uint32 - results[0].uint32) / div;
 
+        #ifdef DEBUG_LOG_PASS_TIMINGS
         Log(" (read time: %f ms)\n", timer.Update() * 1000.0f);
+        #endif
     }
     else
     {
