@@ -612,7 +612,6 @@ redo:
         // Main message loop:
         bool quit = false;
         bool queueRedo = false;
-        float lastRenderTime = 0;
         float lastPresentTime = 0;
         SmoothTimer dtSmoother;
         while (!quit)
@@ -679,7 +678,7 @@ redo:
 
             dtSmoother.Update(dt);
             dt = dtSmoother.Get();
-            debugPostProcess->SetStats(dt, lastRenderTime, lastPresentTime); // render stats
+            debugPostProcess->SetStats(dt, lastPresentTime); // render stats
 
             PassTimingVector timings;
             device.PopulatePassTimings(timings); // on vulkan this information is actually updated after BeginFrame(), but a little latency seems ok
@@ -709,7 +708,7 @@ redo:
 
 			// present
             Timer presentTime;
-            lastRenderTime = device.Present(quit);
+            device.Present(quit);
             lastPresentTime = presentTime.Update(); // TODO: i think there are other contributing delays
 
             #ifdef TERRAIN_TEST

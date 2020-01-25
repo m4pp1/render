@@ -39,7 +39,7 @@ void Device::EndView()
 
 }
 
-float Device::Present(bool isQuitting)
+void Device::Present(bool isQuitting)
 {
     return gVulkan.Present(isQuitting);
 }

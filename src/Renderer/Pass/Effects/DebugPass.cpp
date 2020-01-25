@@ -25,9 +25,11 @@ void DebugPass::Done(Device* device)
     DebugBounds::Done();
 }
 
-void DebugPass::SetStats(float updateTime, float renderTime, float lastPresentTime)
+void DebugPass::SetStats(float updateTime, float lastPresentTime)
 {
-    sprintf_s(m_statusText, "Update: %.02f fps (%.02f ms) Render: %.02f, Present: %d ms", 1.0f / updateTime, updateTime * 1000.0f, renderTime / 1000.0f, (int)(lastPresentTime * 1000.0f));
+    m_updateTime = updateTime;
+    m_renderTime = 0;
+    m_lastPresentTime = lastPresentTime;
 }
 
 void DebugPass::SetPassTimings(const PassTimingVector& timings)
@@ -35,6 +37,10 @@ void DebugPass::SetPassTimings(const PassTimingVector& timings)
     const size_t historySize = 8;
 
     m_timings.clear();
+
+    m_renderTime = 0;
+    for (const PassTiming& timing : timings)
+        m_renderTime += timing.time;
 
     for (const PassTiming& timing : timings)
     {
@@ -74,6 +80,7 @@ void DebugPass::BeginView(Device* device)
     DebugSphere::BeginView();
     DebugBounds::BeginView();
 
+    sprintf_s(m_statusText, "Update: %.02f fps (%.02f ms) Render: %.02f, Present: %d ms", 1.0f / m_updateTime, m_updateTime * 1000.0f, m_renderTime / 1000.0f, (int)(m_lastPresentTime * 1000.0f));
     DebugText::Render2D(m_statusText, DirectX::XMLoadFloat3(&DirectX::XMFLOAT3(-1.0f, -1.0f, 0)), DirectX::XMFLOAT4(1, 1, 1, 1));
 
 #if 0

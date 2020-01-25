@@ -25,7 +25,7 @@ public:
     void SetCamera(Camera* camera);
 
     //
-    void SetStats(float updateTime, float renderTime, float lastPresentTime);
+    void SetStats(float updateTime, float lastPresentTime);
     void SetPassTimings(const PassTimingVector& timings);
 
 protected:
@@ -44,6 +44,7 @@ protected:
 private:
     char m_statusText[80];
 
+    float m_updateTime, m_renderTime, m_lastPresentTime;
     std::vector<PassTimingVector> m_timingHistory;
     PassTimingVector m_timings;
 };

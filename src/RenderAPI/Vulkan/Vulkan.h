@@ -82,7 +82,7 @@ struct Vulkan
     void MatrixEndFrame(CommandBuffer* commandBuffer);
 
     void BeginFrame();
-    float Present(bool isQuitting);
+    void Present(bool isQuitting);
 
     void InitFunctionPointers();
 

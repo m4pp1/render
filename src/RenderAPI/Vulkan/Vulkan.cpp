@@ -542,13 +542,13 @@ void Vulkan::EndMainCommandBuffer()
     m_isRecording = false;
 }
 
-float Vulkan::Present(bool isQuitting)
+void Vulkan::Present(bool isQuitting)
 {
     EndCopyCommandBuffer();
     EndMainCommandBuffer();
 
     if (isQuitting)
-        return 0.0f; // abort before the submit, it'll just fail anyway
+        return; // abort before the submit, it'll just fail anyway
 
     VkResult result = m_swapChain.Submit(m_acquiredImageIndex);
 
@@ -564,8 +564,6 @@ float Vulkan::Present(bool isQuitting)
 
     m_currCommandBuffer = nullptr;
     m_copyCommandBuffer = nullptr;
-
-    return (float)m_renderTime;
 }
 
 //

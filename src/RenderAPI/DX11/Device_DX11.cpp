@@ -1049,7 +1049,7 @@ void Device::EndView()
 {
 }
 
-float Device::Present(bool isQuitting)
+void Device::Present(bool isQuitting)
 {
     gDX11.PrePresent();
 
@@ -1060,8 +1060,6 @@ float Device::Present(bool isQuitting)
 #endif
 
     gDX11.PostPresent();
-
-    return 0.0f;
 }
 
 size_t Device::GetSwapChainLength() const
