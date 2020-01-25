@@ -150,31 +150,33 @@ void Input::Update(float dt)
     HRESULT hr = S_OK;
 
     // joystick
-    DIJOYSTATE2 joyState;
-
     if (g_pJoystick)
+    {
+        DIJOYSTATE2 joyState;
+
         hr = g_pJoystick->Update(joyState);
 
-    if (hr == S_OK)
-    {
-        DeadZone(joyState.lX);
-        DeadZone(joyState.lY);
-        DeadZone(joyState.lRx);
-        DeadZone(joyState.lRy);
-        DeadZone(joyState.lZ);
+        if (hr == S_OK)
+        {
+            DeadZone(joyState.lX);
+            DeadZone(joyState.lY);
+            DeadZone(joyState.lRx);
+            DeadZone(joyState.lRy);
+            DeadZone(joyState.lZ);
 
-        g_state.m_padLX = float(joyState.lX) / 1000.0f;
-        g_state.m_padLY = float(joyState.lY) / 1000.0f;
-        g_state.m_padRX = float(joyState.lRx) / 1000.0f;
-        g_state.m_padRY = float(joyState.lRy) / 1000.0f;
+            g_state.m_padLX = float(joyState.lX) / 1000.0f;
+            g_state.m_padLY = float(joyState.lY) / 1000.0f;
+            g_state.m_padRX = float(joyState.lRx) / 1000.0f;
+            g_state.m_padRY = float(joyState.lRy) / 1000.0f;
 
-        g_state.m_padShoulder = float(joyState.lZ) / 1000.0f;
+            g_state.m_padShoulder = float(joyState.lZ) / 1000.0f;
+        }
+
+        #ifdef DEBUG_LOG_JOYSTICK
+        Log("lX:%d,lY:%d lRx:%d,lRy:%d\n", joyState.lX, joyState.lY, joyState.lRx, joyState.lRy);
+        Log("%.04f, %.04f %.04f,%.04f %.04f\n", g_state.m_padLX, g_state.m_padLY, g_state.m_padRX, g_state.m_padRY, g_state.m_padShoulder);
+        #endif
     }
-
-    #ifdef DEBUG_LOG_JOYSTICK
-    Log("lX:%d,lY:%d lRx:%d,lRy:%d\n", state.lX, state.lY, state.lRx, state.lRy);
-    Log("%.04f, %.04f %.04f,%.04f %.04f\n", g_state.m_padLX, g_state.m_padLY, g_state.m_padRX, g_state.m_padRY, g_state.m_padShoulder);
-    #endif
 
     // keyboard
     if (g_pKeyboard)
@@ -230,16 +232,19 @@ void Input::Update(float dt)
     #endif
 
     // mouse
-    DIMOUSESTATE mouseState = { 0 };
-    g_pMouse->Update(mouseState);
-    g_state.m_mouseMoveX = mouseState.lX;
-    g_state.m_mouseMoveY = mouseState.lY;
-    g_state.m_mouseWheel = mouseState.lZ;
-    g_state.m_mouseButtons = 0;
-    if (mouseState.rgbButtons[0])
-        g_state.m_mouseButtons |= Input::State::MouseButtonL;
-    if (mouseState.rgbButtons[1])
-        g_state.m_mouseButtons |= Input::State::MouseButtonR;
+    if (g_pMouse)
+    {
+        DIMOUSESTATE mouseState = { 0 };
+        g_pMouse->Update(mouseState);
+        g_state.m_mouseMoveX = mouseState.lX;
+        g_state.m_mouseMoveY = mouseState.lY;
+        g_state.m_mouseWheel = mouseState.lZ;
+        g_state.m_mouseButtons = 0;
+        if (mouseState.rgbButtons[0])
+            g_state.m_mouseButtons |= Input::State::MouseButtonL;
+        if (mouseState.rgbButtons[1])
+            g_state.m_mouseButtons |= Input::State::MouseButtonR;
+    }
 }
 
 const Input::State& Input::GetState()

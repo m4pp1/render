@@ -66,7 +66,7 @@ bool Keyboard::Update(KeyboardState& keyboardState)
         if (dikState[DIK_LSHIFT])
             keyboardState[VK_SHIFT] = dikState[DIK_LSHIFT];
         else if (dikState[DIK_RSHIFT])
-            keyboardState[VK_SHIFT] = dikState[DIK_LSHIFT];
+            keyboardState[VK_SHIFT] = dikState[DIK_RSHIFT];
 
         return true;
     }

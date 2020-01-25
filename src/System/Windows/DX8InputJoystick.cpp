@@ -54,7 +54,7 @@ HRESULT Joystick::Init(HWND hDlg, LPDIRECTINPUT8 pDirectInput)
         TEXT("DirectInput Sample"),
         MB_ICONERROR | MB_OK);
         EndDialog(hDlg, 0);*/
-        return S_OK;
+        return S_FALSE;
     }
 
     // Set the data format to "simple joystick" - a predefined data format 
