@@ -39,8 +39,8 @@ private:
     void        Attach_CreateRenderTargets(Device* device);
     void        Attach_CreateRenderPasses(Device* device);
 
-    void        Begin(Device* device, Pass* pass);
-    void        End(Device* device, Pass* pass);
+    void        BeginPass(Device* device, Pass* pass);
+    void        EndPass(Device* device, Pass* pass);
 
     // setup
     #ifdef DEBUG_USE_OBJECT_NAMES

@@ -514,9 +514,9 @@ void PassChain::PostProcessAndEnd(Device* device)
         if (currPass != subPass->m_ownerPass)
         {
             if (currPass)
-                End(device, currPass);
+                EndPass(device, currPass);
 
-            Begin(device, nextPass);
+            BeginPass(device, nextPass);
             currPass = nextPass;
         }
 
@@ -526,7 +526,7 @@ void PassChain::PostProcessAndEnd(Device* device)
     }
 
     if (currPass)
-        End(device, currPass);
+        EndPass(device, currPass);
 
 #ifdef DEBUG_USE_OBJECT_NAMES
     device->PopDebugEvent();
@@ -536,14 +536,14 @@ void PassChain::PostProcessAndEnd(Device* device)
         device->SetLastUseOfRenderTargetInFrame(attachment->m_outputTexture);
 }
 
-void PassChain::Begin(Device* device, Pass* pass)
+void PassChain::BeginPass(Device* device, Pass* pass)
 {
     device->WriteMarker(pass->GetName());
     device->PushDebugEvent(pass->GetName());
     pass->Begin(device);
 }
 
-void PassChain::End(Device* device, Pass* pass)
+void PassChain::EndPass(Device* device, Pass* pass)
 {
     pass->End(device);
     device->PopDebugEvent();
