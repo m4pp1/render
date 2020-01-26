@@ -30,12 +30,20 @@
     // to build the libs for your current compiler
     // - see $(VULKANSDK)/glslang/README.me and follow the windows install notes
     // - you will need python (also: in your PATH), cmake, git bash
-    // - open git bash
-    // - cd ${VULKAN_SDK}
-    // - cd glslang
-    // - SOURCE_DIR=$(pwd)
-    // - for x64, i replaced the cmake commandline with: cmake $SOURCE_DIR -DCMAKE_INSTALL_PREFIX="$(pwd)/install" -G "Visual Studio 14 2015 Win64"
-    //   if you supply an invalid compiler string, it will list supported compilers
+    // - original
+    //   - open git bash
+    //   - cd ${VULKAN_SDK}
+    //   -  cd glslang
+    //   - SOURCE_DIR=$(pwd)
+    //   - for x64, i replaced the cmake commandline with: cmake $SOURCE_DIR -DCMAKE_INSTALL_PREFIX="$(pwd)/install" -G "Visual Studio 14 2015 Win64"
+    //     if you supply an invalid compiler string, it will list supported compilers
+    // - new, for building from glslang latest
+    //   - git clone it
+    //   - open a cmd shell
+    //   - run python update_glslang_sources.py # if you do not get output, see per https://stackoverflow.com/questions/56974927/permission-denied-trying-to-run-python-on-windows-10
+    //                                          # per answer: type "manage app execution aliases" into the Windows search prompt and disable the store versions of Python altogether.
+    //   - cmake .. -DCMAKE_INSTALL_PREFIX="E:\new_src\glslang\glslang\build\install" -G "Visual Studio 14 2015 Win64"
+    //   - check it has x64 targets!
     // - open glslang.sln
     // - build INSTALL project in Debug and Release
     // - copy install to src/contrib/glslang
@@ -117,6 +125,7 @@ namespace ShaderCache
         crc.Add(compileOptions.filename);
         crc.Add(compileOptions.language);
         crc.Add(compileOptions.definesString);
+        crc.Add(compileOptions.entryPoint);
         return crc.Get();
     }
 
@@ -320,10 +329,13 @@ char* CompileGLSL(const CompileOptions& compileOptions, size_t& size)
     spvOptions.generateDebugInfo = true;
     spvOptions.validate = true;
 
+#if 0 // 1.1.130.0 with stock spirv-tools fails, build your own
     // TODO: what's going on here
     // seems to be https://github.com/KhronosGroup/SPIRV-Tools/issues/1402 but my code is newer than that
+    // it was https://github.com/KhronosGroup/SPIRV-Tools/issues/3118
     if (strstr(filename, "DeferredLightingPixel.hlsl") || strstr(filename, "SSAOPixel.hlsl") || strstr(filename, "GodRaysPixel.hlsl"))
         spvOptions.disableOptimizer = true;
+#endif
 
     glslang::GlslangToSpv(*Program.getIntermediate(ShaderType), SpirV, &logger, &spvOptions);
 

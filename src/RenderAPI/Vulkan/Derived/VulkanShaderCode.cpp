@@ -78,6 +78,9 @@ VulkanShaderCode::VulkanShaderCode(
     , m_reflection(reflection)
 #endif
 {
+#ifdef VK_REFLECTION
+    ValidateEntryPoint();
+#endif
 }
 
 VulkanShaderCode::~VulkanShaderCode()
@@ -136,4 +139,34 @@ void VulkanShaderCode::GatherInputAttributes(std::vector<SpvReflectInterfaceVari
     if (numInputs)
         result = spvReflectEnumerateInputVariables(&m_reflection, &numInputs, &inputAttributes[0]);
 }
+
+void VulkanShaderCode::ValidateEntryPoint() const
+{
+    for (uint32_t i = 0; i < m_reflection.entry_point_count; ++i)
+    {
+        const SpvReflectEntryPoint& entryPoint = m_reflection.entry_points[i];
+
+        if (!strcmp(entryPoint.name, m_setup.m_entryPoint))
+        {
+            switch (m_setup.m_type)
+            {
+            case ShaderType_Vert:
+                assert(entryPoint.shader_stage & SPV_REFLECT_SHADER_STAGE_VERTEX_BIT);
+                break;
+            case ShaderType_Frag:
+                assert(entryPoint.shader_stage & SPV_REFLECT_SHADER_STAGE_FRAGMENT_BIT);
+                break;
+            default:
+                assert(false);
+                break;
+            }
+
+            return;
+        }
+    }
+
+    assertm(false, "entry point %s not found in for shaderType %d", m_setup.m_entryPoint, m_setup.m_type);
+}
+
+
 #endif

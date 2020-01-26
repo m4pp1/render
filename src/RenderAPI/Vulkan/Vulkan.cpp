@@ -35,6 +35,10 @@
 
 //#define DEBUG_LOG_PASS_TIMINGS
 
+#if VK_HEADER_VERSION > 126
+    #define ENABLE_QUERY_POOL // disable for sdk < 1.1.130.0
+#endif
+
 const size_t PerFrameBufferSize = 1 * 1024 * 1024;
 
 Vulkan gVulkan;
@@ -200,14 +204,15 @@ void Vulkan::InitDescriptorSetLayout()
     // DescriptorSet_Material
     // the intention is that m_materialDescriptorSetLayout is compatible with all material types
     // so this holds the maximum amount of bindings we could ever need
+    // TODO: this isn't very flexible really is it ;P
     {
         DescriptorSetLayout::Bindings bindings;
         
-        for (size_t i = 0; i < MaxMaterialSamplers_Vert; ++i)
-            bindings.AddSamplerLayouts(MaterialDescriptorSetBinding_FirstVertMaterialSlotTexture   + (int)i, 1, VK_SHADER_STAGE_VERTEX_BIT);
+        for (size_t i = 0; i < MaxMaterialCombinedImageSamplers_Vert; ++i)
+            bindings.AddCombinedImageSamplerLayouts(MaterialDescriptorSetBinding_FirstVertMaterialSlotTexture   + (int)i, 1, VK_SHADER_STAGE_VERTEX_BIT);
 
-        for(size_t i = 0; i < MaxMaterialSamplers_Frag; ++i)
-            bindings.AddSamplerLayouts(MaterialDescriptorSetBinding_FirstFragMaterialSlotTexture   + (int)i, 1, VK_SHADER_STAGE_FRAGMENT_BIT);
+        for(size_t i = 0; i < MaxMaterialCombinedImageSamplers_Frag; ++i)
+            bindings.AddCombinedImageSamplerLayouts(MaterialDescriptorSetBinding_FirstFragMaterialSlotTexture   + (int)i, 1, VK_SHADER_STAGE_FRAGMENT_BIT);
 
         for (size_t i = 0; i < MaxMaterialUniformBuffers_Vert; ++i)
             bindings.AddUniformBuffers(MaterialDescriptorSetBinding_FirstVertMaterialUniformBuffer + (int)i, 1, VK_SHADER_STAGE_VERTEX_BIT, false);
@@ -220,6 +225,12 @@ void Vulkan::InitDescriptorSetLayout()
 
         for (size_t i = 0; i < MaxMaterialStorageBuffers_Frag; ++i)
             bindings.AddStorageBuffers(MaterialDescriptorSetBinding_FirstFragMaterialStorageBuffer + (int)i, 1, VK_SHADER_STAGE_FRAGMENT_BIT, false);
+
+        for (size_t i = 0; i < MaxMaterialSamplers_Vert; ++i)
+            bindings.AddSampler(MaterialDescriptorSetBinding_FirstVertMaterialSampler + (int)i, 1, VK_SHADER_STAGE_VERTEX_BIT);
+
+        for (size_t i = 0; i < MaxMaterialSamplers_Frag; ++i)
+            bindings.AddSampler(MaterialDescriptorSetBinding_FirstFragMaterialSampler + (int)i, 1, VK_SHADER_STAGE_FRAGMENT_BIT);
 
         m_descriptorSetLayout[DescriptorSet_Material].Init(&m_logicalDevice, bindings, "material");
     }
@@ -301,9 +312,10 @@ void Vulkan::InitDescriptorPool()
     {
         DescriptorSets descriptorSet = DescriptorSet_Material;
         DescriptorPool::PoolSizes poolSizes(numSwapIndex, MaxMaterials);
-        poolSizes.AddUniformBuffers(MaxMaterialUniformBuffers_Total, false);    // per material: MaxMaterialUniformBuffers_Total uniform buffers
-        poolSizes.AddSamplerLayouts(MaxMaterialSamplers_Total);                 // per material: MaxMaterialSamplers_Total samplers
-        poolSizes.AddStorageBuffers(MaxMaterialStorageBuffers_Total, false);    // per material: MaxMaterialStorageBuffers_Total storage buffers
+        poolSizes.AddUniformBuffers(MaxMaterialUniformBuffers_Total, false);                // per material: MaxMaterialUniformBuffers_Total uniform buffers
+        poolSizes.AddCombinedImageSamplerLayouts(MaxMaterialCombinedImageSamplers_Total);   // per material: MaxMaterialCombinedImageSamplers_Total combined imagesamplers
+        poolSizes.AddStorageBuffers(MaxMaterialStorageBuffers_Total, false);                // per material: MaxMaterialStorageBuffers_Total storage buffers
+        poolSizes.AddSamplers(MaxMaterialSamplers_Total);                                   // per material: MaxMaterialSamplers_Total samplers
 
         m_descriptorPool[descriptorSet].Init(GetVkDevice(), poolSizes, gVulkan.m_descriptorSetLayout[descriptorSet]);
     }
@@ -419,24 +431,34 @@ void Vulkan::InitDefaultRenderPassSetup()
 {
     m_dummyOutputTexture = (VulkanTexture*)g_device->CreateRenderTarget(ResourceName("DummyRT"), 64, 64, 1, DeviceRenderTargetFormat::DeviceRenderTargetFormat_ARGB_Float);
 
-    RenderPassSetup renderPassSetup;
-    renderPassSetup.m_name = "DummyRP";
-    
-    RenderPassSetup::Output output;
-    output.m_name = "DummyOutput";
-    output.m_needLayout = TextureLayout_Write;
-    output.m_nextLayout = TextureLayout_Write;
-    output.m_texture = m_dummyOutputTexture;
-    output.m_loadOp = RenderPassSetup::LoadOp_Clear;
-    output.m_isPresent = false;
-    renderPassSetup.m_outputs.push_back(output);
+    for (int i = 0; i <= MaxOutputsPerDefaultRenderPass; ++i)
+    {
+        RenderPassSetup renderPassSetup;
+        char renderPassSetupName[256];
+        sprintf_s(renderPassSetupName, "DummyRP-%doutputs", (int)i);
+        renderPassSetup.m_name = renderPassSetupName;
 
-    m_defaultRenderPass = (VulkanRenderPass*)g_device->CreateRenderPass(ResourceName("DummyRP"), renderPassSetup); // TODO: bit weird to specify the name when it's part of the setup already
+        for (int o = 0; o < std::max(1, i); ++o)
+        {
+            RenderPassSetup::Output output;
+            output.m_name = "DummyOutput";
+            output.m_needLayout = TextureLayout_Write;
+            output.m_nextLayout = TextureLayout_Write;
+            output.m_texture = m_dummyOutputTexture;
+            output.m_loadOp = RenderPassSetup::LoadOp_Clear;
+            output.m_isPresent = false;
+            renderPassSetup.m_outputs.push_back(output);
+        }
+
+        m_defaultRenderPass[i] = (VulkanRenderPass*)g_device->CreateRenderPass(ResourceName(renderPassSetupName), renderPassSetup); // TODO: bit weird to specify the name when it's part of the setup already
+    }
 }
 
 void Vulkan::DoneDefaultRenderPassSetup()
 {
-    delete m_defaultRenderPass;
+    for (size_t i = 0; i <= MaxOutputsPerDefaultRenderPass; ++i)
+        delete m_defaultRenderPass[i];
+
     TextureManager::Free(m_dummyOutputTexture);
 }
 
@@ -707,6 +729,7 @@ void Vulkan::FlushDeferredDestroy()
 // and http://kylehalladay.com/blog/tutorial/vulkan/2017/08/30/Vulkan-Uniform-Buffers-pt2.html
 //
 
+#ifdef ENABLE_QUERY_POOL
 void Vulkan::InitQueryPool()
 {
     for(size_t i = 0; i < QueryPoolRingBufferSize; ++i)
@@ -803,6 +826,27 @@ void Vulkan::DoneQueryPool()
     for (size_t i = 0; i < QueryPoolRingBufferSize; ++i)
         vkDestroyQueryPool(GetVkDevice(), m_frameQuery[i].m_queryPool, nullptr);
 }
+#else
+void Vulkan::InitQueryPool()
+{
+}
+
+void Vulkan::ResetQueryPool()
+{
+}
+
+void Vulkan::WriteNextTimestamp(const char* name)
+{
+}
+
+void Vulkan::GetQueryPoolResults()
+{
+}
+
+void Vulkan::DoneQueryPool()
+{
+}
+#endif
 
 //
 // 

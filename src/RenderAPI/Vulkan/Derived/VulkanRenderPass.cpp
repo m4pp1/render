@@ -41,10 +41,12 @@ void VulkanRenderPass::SetupToPass::Dump(const RenderPassSetup& setup) const
                 HANDLE(SHARED_PRESENT_KHR)
                 HANDLE(SHADING_RATE_OPTIMAL_NV)
                 HANDLE(FRAGMENT_DENSITY_MAP_OPTIMAL_EXT)
+#if VK_HEADER_VERSION > 126 // 1.1.130.0 is the next lunarg release to contain these
                 HANDLE(DEPTH_ATTACHMENT_OPTIMAL_KHR)
                 HANDLE(DEPTH_READ_ONLY_OPTIMAL_KHR)
                 HANDLE(STENCIL_ATTACHMENT_OPTIMAL_KHR)
                 HANDLE(STENCIL_READ_ONLY_OPTIMAL_KHR)
+#endif
             }
             #undef HANDLE
             assert(false);

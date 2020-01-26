@@ -15,11 +15,14 @@ public:
     ~VulkanShaderCode();
 
     VkShaderModule m_vkShaderModule;
+    const char* GetEntryPoint() const { return m_setup.m_entryPoint; }
 
     #ifdef VK_REFLECTION
     void GatherBindings(std::vector<SpvReflectDescriptorBinding*>& bindings) const;
 
     void GatherInputAttributes(std::vector<SpvReflectInterfaceVariable*>& inputAttributes) const;
+
+    void ValidateEntryPoint() const;
     #endif
 
 protected:

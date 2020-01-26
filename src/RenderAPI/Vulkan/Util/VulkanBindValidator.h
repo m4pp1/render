@@ -66,6 +66,9 @@ struct BindValidator
                             case VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER:
                                 assert(binding.m_type == VK_DESCRIPTOR_TYPE_SAMPLED_IMAGE || binding.m_type == VK_DESCRIPTOR_TYPE_SAMPLER);
                                 break;
+                            case VK_DESCRIPTOR_TYPE_SAMPLER:
+                                assert(binding.m_type == VK_DESCRIPTOR_TYPE_SAMPLER);
+                                break;
                             default:
                                 assert(0);
                             }

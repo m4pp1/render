@@ -13,7 +13,6 @@
 
     #define DEBUG_DISABLE_FPS_CAP
 
-    // TODO: needs dx hookup too
     //#define DEBUG_REFLECTION_DUMP
 #endif
 

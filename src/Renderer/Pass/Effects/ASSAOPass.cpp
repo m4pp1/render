@@ -64,15 +64,17 @@ void ASSAOPass::GatherSubPassSetups(const TemplateData& templateData, std::vecto
         subpass.AddFragDepthPassInput("g_DepthSource", SubPassSetup::AttachmentNameDepth); 
         // can be r16_float, but we don't have that atm
         // note: currently we only use the first mip level, making space for later
-        subpass.AddColourOutput(halfDepths[0], BlendMode_None, LoadOp_DontCare, DeviceRenderTargetFormat_R_Float, nullptr, SSAO_DEPTH_MIP_LEVELS); 
-        subpass.AddColourOutput(halfDepths[1], BlendMode_None, LoadOp_DontCare, DeviceRenderTargetFormat_R_Float, nullptr, SSAO_DEPTH_MIP_LEVELS);
+        // note: SSAO_DEPTH_MIP_LEVELS removed as framebuffer moans, will have to come back to this
+        subpass.AddColourOutput(halfDepths[0], BlendMode_None, LoadOp_DontCare, DeviceRenderTargetFormat_R_Float, nullptr/*, SSAO_DEPTH_MIP_LEVELS*/); 
+        subpass.AddColourOutput(halfDepths[1], BlendMode_None, LoadOp_DontCare, DeviceRenderTargetFormat_R_Float, nullptr/*, SSAO_DEPTH_MIP_LEVELS*/);
 
         #if 0 // retaining as this gives an interesting error implying as they 'inout'. implies you can name inputs
         subpass.SetVertShader(Pass::ShaderData("ASSAO.hlsl", nullptr, defines, "VSMain"));
         #else
         subpass.SetVertShader("CopyVertex.hlsl");
         #endif
-        subpass.SetFragShader(Pass::ShaderData("ASSAO.hlsl", nullptr, defines, "PSPrepareDepthsHalf", "ps_5_0"));
+        // tbh passing pass 0 feels weird, it insists it needs something though, even with shader optimisation on
+        subpass.SetFragShader(Pass::ShaderData("ASSAO.hlsl", /*nullptr*/&m_UB[0], defines, "PSPrepareDepthsHalf", "ps_5_0"));
 
         subpass.SetSize(halfW, halfH);
 
@@ -124,7 +126,7 @@ void ASSAOPass::GatherSubPassSetups(const TemplateData& templateData, std::vecto
             subpass.AddColourOutput(output, BlendMode_None, LoadOp_DontCare, DeviceRenderTargetFormat_RG_U16_Float);
 
             subpass.SetVertShader("CopyVertex.hlsl");
-            subpass.SetFragShader(Pass::ShaderData("ASSAO.hlsl", nullptr, defines, "PSNonSmartBlur", "ps_5_0"));
+            subpass.SetFragShader(Pass::ShaderData("ASSAO.hlsl", &m_UB[pass ? 0 : 3], defines, "PSNonSmartBlur", "ps_5_0"));
 
             subpass.SetSize(halfW, halfH);
 

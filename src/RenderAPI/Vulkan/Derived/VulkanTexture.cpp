@@ -121,7 +121,7 @@ void VulkanTexture::Create(int layerCount, VkImageAspectFlags aspectMask, bool i
     UpdateName();
 }
 
-void VulkanTexture::CreateRenderTarget(const unsigned int width, const unsigned int height, const unsigned int depth, DeviceRenderTargetFormat format)
+void VulkanTexture::CreateRenderTarget(const unsigned int width, const unsigned int height, const unsigned int depth, const unsigned int numMips, DeviceRenderTargetFormat format)
 {
     assert(GetType() == Texture::RenderTarget);
     assert(!m_images.size());
@@ -195,7 +195,7 @@ void VulkanTexture::CreateRenderTarget(const unsigned int width, const unsigned 
                 GetName().c_str(),
                 width, height, depth,
                 1,
-                1,
+                numMips,
                 vkFormat,
                 VK_IMAGE_TILING_OPTIMAL,
                 0,
@@ -204,7 +204,7 @@ void VulkanTexture::CreateRenderTarget(const unsigned int width, const unsigned 
             #ifdef VK_STRICT_INITIAL_LAYOUT
             image.TransitionImageLayout(
                 cmdBlock.Get(),
-                1, 1,
+                1, numMips,
                 vkFormat,
                 VK_IMAGE_LAYOUT_UNDEFINED, VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL,
                 VK_IMAGE_ASPECT_COLOR_BIT);

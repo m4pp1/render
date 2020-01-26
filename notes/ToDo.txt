@@ -541,3 +541,5 @@ x change summary gpu timer to float
 - i think we have ar problems, 4k seems squished
   1024/768 = 1.333333333333333
   1920/1080 = 1.777777777777778
+- is there some way maybe to use the ShaderCodeSetup directly in Pass.h?
+- shouldn't we be able to match pixel shader inputs/outputs by semantic rather than having to mark them up with location?

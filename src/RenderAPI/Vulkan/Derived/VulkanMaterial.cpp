@@ -78,7 +78,7 @@ VulkanMaterial::VulkanMaterial(VulkanPipelineState* pipeline, const MaterialSetu
 
         if (shaderBindings[sbSetup.m_shaderType].Find(SPV_REFLECT_DESCRIPTOR_TYPE_STORAGE_BUFFER, sbSetup.m_bufferName, false) == -1)
         {
-            Log("WARNING: material %s storage buffer %s shaderType %d missing (likely optimised out)\n", materialSetup.m_name.c_str(), sbSetup.m_shaderType, sbSetup.m_bufferName);
+            Log("WARNING: material %s shaderType %d storage buffer %s missing (likely optimised out)\n", materialSetup.m_name.c_str(), sbSetup.m_shaderType, sbSetup.m_bufferName);
         }
         else
         {
@@ -132,6 +132,31 @@ VulkanMaterial::VulkanMaterial(VulkanPipelineState* pipeline, const MaterialSetu
         }
     }
 
+    // setup m_customSamplers[]
+    m_customSamplers.reserve(materialSetup.m_customSamplerSetup.size());
+    for (int i = 0; i < materialSetup.m_customSamplerSetup.size(); ++i)
+    {
+        const MaterialSetup::CustomSamplerSetup& csSetup = materialSetup.m_customSamplerSetup[i]; // these should all use 'setup?'
+
+        if (shaderBindings[/*sbSetup.m_shaderType*/ShaderType::ShaderType_Frag].Find(SPV_REFLECT_DESCRIPTOR_TYPE_SAMPLER, csSetup.m_name, false) == -1)
+        {
+            Log("WARNING: material %s shaderType %d sampler %s missing (likely optimised out)\n", materialSetup.m_name.c_str(), /*sbSetup.m_shaderType*/ShaderType::ShaderType_Frag, csSetup.m_name);
+        }
+        else
+        {
+            char name[256];
+            sprintf_s(name, "%s-cs-%d-%s", materialSetup.m_name.c_str(), i, /*csSetup.m_shaderType == ShaderType_Vert ? "vcb" : */"fcb");
+
+            m_customSamplers.resize(m_customSamplers.size() + 1);
+            CustomSamplerSlot& csSlot = m_customSamplers.back();
+
+            //csSlot.m_name = csSetup.m_name;
+            csSlot.m_binding = shaderBindings[/*sbSetup.m_shaderType*/ShaderType::ShaderType_Frag].Find(SPV_REFLECT_DESCRIPTOR_TYPE_SAMPLER, csSetup.m_name, true);
+            //sbSlot.m_shaderType = sbSetup.m_shaderType;
+            csSlot.m_sampler = Device::Get()->CreateTextureSampler(csSetup.m_samplerSetup, /*slot.m_texture->GetMipLevels()*/1); // TODO: last param shouldn't exit
+        }
+    }
+
     // do all the descriptor writes *once* (associate binding ids with buffers)
     for (size_t swapIndex = 0; swapIndex < numSwapIndex; ++swapIndex)
     {
@@ -149,6 +174,10 @@ VulkanMaterial::VulkanMaterial(VulkanPipelineState* pipeline, const MaterialSetu
         // same for storage buffers
         for (BufferSlotArray::Slot& sbSlot : m_storageSlots.m_slots)
             sbSlot.m_buffer.WriteStorageBufferDescriptor(descriptorWrites, (int)sbSlot.m_id, swapIndex);
+
+        // same for custom samplers
+        for (CustomSamplerSlot& sbSlot : m_customSamplers)
+            WriteCustomSampler(sbSlot, swapIndex, descriptorWrites);
 
         // write descriptors
         m_descriptorSet.Write(vkLogicalDevice, descriptorWrites, gVulkan.m_descriptorSetLayout[Vulkan::DescriptorSet_Material]);
@@ -169,6 +198,9 @@ VulkanMaterial::~VulkanMaterial()
 
         delete slot.m_sampler;
     }
+
+    for (CustomSamplerSlot& slot : m_customSamplers)
+        delete slot.m_sampler;
 
     m_descriptorSet.Done();
 }
@@ -245,9 +277,18 @@ void VulkanMaterial::WriteTexture(const TextureSlot& slot, size_t swapIndex, Des
     else
         vkImageView = deviceTexture->GetRVkImageView(swapIndex);
 
-    descriptorWrites.SetImage(
+    descriptorWrites.SetCombinedImageAndSampler(
         slot.m_binding,
         deviceSampler->m_imageSampler.m_vkSampler,
         vkImageView,
         layout);
+}
+
+void VulkanMaterial::WriteCustomSampler(const CustomSamplerSlot& slot, size_t swapIndex, DescriptorSetChain::DescriptorWrites& descriptorWrites)
+{
+    VulkanTextureSampler* deviceSampler = (VulkanTextureSampler*)slot.m_sampler;
+
+    descriptorWrites.SetSampler(
+        slot.m_binding,
+        deviceSampler->m_imageSampler.m_vkSampler);
 }

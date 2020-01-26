@@ -80,8 +80,8 @@ struct MaterialSetup
         {
         }
 
-        const char*                     m_name;
-        TextureSamplerSetup             m_samplerSetup;
+        const char*                     m_name;             // ConstantBufferSetup and StorageBufferSetup use m_bufferName, they should change to m_name?
+        TextureSamplerSetup             m_samplerSetup;     // change to m_sampler, per MaterialTextureSetup?
     };
 
     MaterialSetup()

@@ -20,11 +20,15 @@ VulkanPipelineState::VulkanPipelineState(ResourceName resourceName, const Pipeli
 {
     s_allPipeline.push_back(this);
 
+    const size_t estimatedNumOutputs = pipelineStateSetup.m_perPassBlend.size(); // beware: will be 0 for several stock shaders
+    assert(estimatedNumOutputs < Vulkan::MaxOutputsPerDefaultRenderPass);
+    VulkanRenderPass* renderPass = gVulkan.m_defaultRenderPass[estimatedNumOutputs];
+
     PipelineStateVariantStack nullStack;
     VulkanPipelineStateVariantData data = Create(
         gVulkan.m_logicalDevice.GetDevice(),
         gVulkan.m_globalPipelineLayout.Get(),
-        gVulkan.m_defaultRenderPass,
+        renderPass,
         &gVulkan.m_swapChain,
         m_pipelineStateSetup,
         nullStack.GetData());
@@ -96,7 +100,7 @@ VulkanPipelineStateVariantData VulkanPipelineState::Create(
     const PipelineStateVariant& variant)
 {
 #ifdef DEBUG_USE_OBJECT_NAMES
-    if (m_name.m_text == "LightPipelinePass0")
+    if (m_name.m_text == "assao-prepare-depths-pipe")
         m_name.m_text = m_name.m_text;
 #endif
 
@@ -120,11 +124,13 @@ VulkanPipelineStateVariantData VulkanPipelineState::Create(
     }
 
     std::vector<VkPipelineShaderStageCreateInfo> shaderStages;
+    const VulkanShaderCode* vertCode = static_cast<const VulkanShaderCode*>(variantData.m_code[ShaderType_Vert].get());
+    const VulkanShaderCode* fragCode = static_cast<const VulkanShaderCode*>(variantData.m_code[ShaderType_Frag].get());
     VkShaderModule vertShaderModule;
     VkShaderModule fragShaderModule;
     PopulateShaderStages(shaderStages, vkLogicalDevice,
-        static_cast<const VulkanShaderCode*>(variantData.m_code[ShaderType_Vert].get()),
-        static_cast<const VulkanShaderCode*>(variantData.m_code[ShaderType_Frag].get()),
+        vertCode,
+        fragCode,
         pipelineStateSetup.m_overrideLightingConfig,
         vertShaderModule, fragShaderModule);
 
@@ -182,7 +188,7 @@ VulkanPipelineStateVariantData VulkanPipelineState::Create(
 #ifdef VK_REFLECTION
     {
         std::vector<SpvReflectInterfaceVariable*> inputAttributes;
-        (static_cast<const VulkanShaderCode*>(variantData.m_code[ShaderType_Vert].get()))->GatherInputAttributes(inputAttributes);
+        vertCode->GatherInputAttributes(inputAttributes);
 
         for (const VkVertexInputAttributeDescription& findAttr : vertLayout->m_inputAttributeDescriptions)
         {
@@ -232,13 +238,13 @@ void VulkanPipelineState::PopulateShaderStages(
     vertShaderStageInfo.sType = VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO;
     vertShaderStageInfo.stage = VK_SHADER_STAGE_VERTEX_BIT;
     vertShaderStageInfo.module = vertexCode->m_vkShaderModule;
-    vertShaderStageInfo.pName = "main";
+    vertShaderStageInfo.pName = vertexCode->GetEntryPoint();
 
     VkPipelineShaderStageCreateInfo fragShaderStageInfo = {};
     fragShaderStageInfo.sType = VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO;
     fragShaderStageInfo.stage = VK_SHADER_STAGE_FRAGMENT_BIT;
     fragShaderStageInfo.module = fragmentCode->m_vkShaderModule;
-    fragShaderStageInfo.pName = "main";
+    fragShaderStageInfo.pName = fragmentCode->GetEntryPoint();
 
     shaderStages.push_back(vertShaderStageInfo);
     shaderStages.push_back(fragShaderStageInfo);
@@ -374,6 +380,17 @@ void VulkanPipelineState::PopulateColorBlend(VkPipelineColorBlendStateCreateInfo
             colorBlendAttachment.srcAlphaBlendFactor = VK_BLEND_FACTOR_ONE;    // dx: zero?
             colorBlendAttachment.dstAlphaBlendFactor = VK_BLEND_FACTOR_ZERO;   // dx: one?
             colorBlendAttachment.alphaBlendOp = VK_BLEND_OP_ADD;
+            break;
+        case BlendMode_Multiply:
+            colorBlendAttachment.srcColorBlendFactor = VK_BLEND_FACTOR_ZERO;
+            colorBlendAttachment.dstColorBlendFactor = VK_BLEND_FACTOR_SRC_COLOR;
+            colorBlendAttachment.colorBlendOp = VK_BLEND_OP_ADD;
+            colorBlendAttachment.srcAlphaBlendFactor = VK_BLEND_FACTOR_ZERO;
+            colorBlendAttachment.dstAlphaBlendFactor = VK_BLEND_FACTOR_SRC_ALPHA;
+            colorBlendAttachment.alphaBlendOp = VK_BLEND_OP_ADD;
+            break;
+        default:
+            assert(false);
             break;
         }
 

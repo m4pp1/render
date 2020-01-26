@@ -22,7 +22,7 @@ public:
 
     void Create(int layerCount, VkImageAspectFlags aspectMask, bool isMono, bool isExclusivelyStagingTexture);
     void CreateBackBufferRenderTarget(const SwapChain& swapChain);
-    void CreateRenderTarget(const unsigned int width, const unsigned int height, const unsigned int depth, DeviceRenderTargetFormat format);
+    void CreateRenderTarget(const unsigned int width, const unsigned int height, const unsigned int depth, const unsigned int numMips, DeviceRenderTargetFormat format);
     void CreateDepthBuffer(const unsigned int width, const unsigned int height);
 
     enum MapType { MapType_None, MapType_Read, MapType_Write };

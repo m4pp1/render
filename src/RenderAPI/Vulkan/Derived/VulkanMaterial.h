@@ -42,6 +42,14 @@ private:
     std::vector<TextureSlot> m_textureSlots; // retained for cleanup
     void WriteTexture(const TextureSlot& slot, size_t swapIndex, DescriptorSetChain::DescriptorWrites& descriptorWrites);
 
+    struct CustomSamplerSlot
+    {
+        uint32_t        m_binding;
+        TextureSampler* m_sampler;
+    };
+    std::vector<CustomSamplerSlot> m_customSamplers;
+    void WriteCustomSampler(const CustomSamplerSlot& slot, size_t swapIndex, DescriptorSetChain::DescriptorWrites& descriptorWrites);
+
     void UploadIfDirty(LogicalDevice* logicalDevice, const int swapIndex);
 
     DescriptorSetChain m_descriptorSet;

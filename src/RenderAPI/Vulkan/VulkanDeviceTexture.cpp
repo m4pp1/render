@@ -137,13 +137,13 @@ Texture* Device::CreateBackBufferRenderTarget(const ResourceName& debugName, con
     return deviceTexture;
 }
 
-Texture* Device::CreateRenderTarget(const ResourceName& debugName, const unsigned int width, const unsigned int height, const unsigned int depth, DeviceRenderTargetFormat format)
+Texture* Device::CreateRenderTarget(const ResourceName& debugName, const unsigned int width, const unsigned int height, const unsigned int depth, DeviceRenderTargetFormat format, const unsigned int numMips)
 {
     UINT textureFlags = 0;
     if (VulkanTexture::NeedsSwizzle(format))
         textureFlags |= Texture::Flag_HasSwizzle;
-    VulkanTexture* deviceTexture = new VulkanTexture(debugName.NameOrEmpty(), width, height, depth, 1, Texture::RenderTarget, textureFlags);
-    deviceTexture->CreateRenderTarget(width, height, depth, format);
+    VulkanTexture* deviceTexture = new VulkanTexture(debugName.NameOrEmpty(), width, height, depth, numMips, Texture::RenderTarget, textureFlags);
+    deviceTexture->CreateRenderTarget(width, height, depth, numMips, format);
     return deviceTexture;
 }
 

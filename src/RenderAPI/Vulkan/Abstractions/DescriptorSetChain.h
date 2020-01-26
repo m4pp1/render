@@ -46,7 +46,7 @@ struct DescriptorSetChain
         }
 
         // tbh: could pass the ImageView and ImageSampler
-        void SetImage(int bindingIndex, VkSampler vkSampler, VkImageView vkImageView, VkImageLayout layout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL)
+        void SetCombinedImageAndSampler(int bindingIndex, VkSampler vkSampler, VkImageView vkImageView, VkImageLayout layout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL)
         {
             assert(m_descriptorSet);
 
@@ -62,6 +62,25 @@ struct DescriptorSetChain
             descriptorWrite.dstBinding = bindingIndex; // binding index as it appears in the vertex shader "layout(binding = 0) uniform UniformBufferObject"
             descriptorWrite.dstArrayElement = 0; // it's a single element array (ie. not an array)
             descriptorWrite.descriptorType = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER;
+            descriptorWrite.descriptorCount = 1; // can set >1
+            descriptorWrite.pImageInfo = imageInfo;
+            m_writes.push_back(descriptorWrite);
+        }
+
+        void SetSampler(int bindingIndex, VkSampler vkSampler)
+        {
+            VkDescriptorImageInfo* imageInfo = new VkDescriptorImageInfo;
+            imageInfo->imageLayout = VK_IMAGE_LAYOUT_UNDEFINED;
+            imageInfo->imageView = nullptr;
+            imageInfo->sampler = vkSampler;
+            m_images.push_back(imageInfo);
+
+            VkWriteDescriptorSet descriptorWrite = {};
+            descriptorWrite.sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET;
+            descriptorWrite.dstSet = m_descriptorSet;
+            descriptorWrite.dstBinding = bindingIndex;
+            descriptorWrite.dstArrayElement = 0; // it's a single element array (ie. not an array)
+            descriptorWrite.descriptorType = VK_DESCRIPTOR_TYPE_SAMPLER;
             descriptorWrite.descriptorCount = 1; // can set >1
             descriptorWrite.pImageInfo = imageInfo;
             m_writes.push_back(descriptorWrite);

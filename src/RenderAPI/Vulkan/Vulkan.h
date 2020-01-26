@@ -112,7 +112,8 @@ struct Vulkan
     LogicalDevice       m_logicalDevice;
     SwapChain           m_swapChain;
 
-    VulkanRenderPass*   m_defaultRenderPass;
+    static const size_t MaxOutputsPerDefaultRenderPass = 4;
+    VulkanRenderPass*   m_defaultRenderPass[MaxOutputsPerDefaultRenderPass + 1];
     VulkanTexture*      m_dummyOutputTexture;
 
     // probably try and avoid this as it's a bit mad
@@ -136,13 +137,17 @@ struct Vulkan
     static const int MaxMaterialUniformBuffers_Frag = 6;
     static const int MaxMaterialUniformBuffers_Total = MaxMaterialUniformBuffers_Vert + MaxMaterialUniformBuffers_Frag;
 
-    static const int MaxMaterialSamplers_Vert = 8;
-    static const int MaxMaterialSamplers_Frag = 8;
-    static const int MaxMaterialSamplers_Total = MaxMaterialSamplers_Vert + MaxMaterialSamplers_Frag;
+    static const int MaxMaterialCombinedImageSamplers_Vert = 8;
+    static const int MaxMaterialCombinedImageSamplers_Frag = 12;
+    static const int MaxMaterialCombinedImageSamplers_Total = MaxMaterialCombinedImageSamplers_Vert + MaxMaterialCombinedImageSamplers_Frag;
 
     static const int MaxMaterialStorageBuffers_Vert = 2;
     static const int MaxMaterialStorageBuffers_Frag = 2;
     static const int MaxMaterialStorageBuffers_Total = MaxMaterialStorageBuffers_Vert + MaxMaterialStorageBuffers_Frag;
+
+    static const int MaxMaterialSamplers_Vert = 6;
+    static const int MaxMaterialSamplers_Frag = 6;
+    static const int MaxMaterialSamplers_Total = MaxMaterialSamplers_Vert + MaxMaterialSamplers_Frag;
 
     VkPhysicalDeviceProperties m_physicalDeviceProperties;
     HWND m_hWnd;
@@ -218,9 +223,11 @@ struct Vulkan
         MaterialDescriptorSetBinding_FirstVertMaterialUniformBuffer,
         MaterialDescriptorSetBinding_FirstFragMaterialUniformBuffer = MaterialDescriptorSetBinding_FirstVertMaterialUniformBuffer + MaxMaterialUniformBuffers_Vert,
         MaterialDescriptorSetBinding_FirstVertMaterialSlotTexture   = MaterialDescriptorSetBinding_FirstFragMaterialUniformBuffer + MaxMaterialUniformBuffers_Frag,
-        MaterialDescriptorSetBinding_FirstFragMaterialSlotTexture   = MaterialDescriptorSetBinding_FirstVertMaterialSlotTexture   + MaxMaterialSamplers_Vert,
-        MaterialDescriptorSetBinding_FirstVertMaterialStorageBuffer = MaterialDescriptorSetBinding_FirstFragMaterialSlotTexture   + MaxMaterialSamplers_Frag,
+        MaterialDescriptorSetBinding_FirstFragMaterialSlotTexture   = MaterialDescriptorSetBinding_FirstVertMaterialSlotTexture   + MaxMaterialCombinedImageSamplers_Vert,
+        MaterialDescriptorSetBinding_FirstVertMaterialStorageBuffer = MaterialDescriptorSetBinding_FirstFragMaterialSlotTexture   + MaxMaterialCombinedImageSamplers_Frag,
         MaterialDescriptorSetBinding_FirstFragMaterialStorageBuffer = MaterialDescriptorSetBinding_FirstVertMaterialStorageBuffer + MaxMaterialStorageBuffers_Vert,
+        MaterialDescriptorSetBinding_FirstVertMaterialSampler       = MaterialDescriptorSetBinding_FirstFragMaterialStorageBuffer + MaxMaterialStorageBuffers_Frag,
+        MaterialDescriptorSetBinding_FirstFragMaterialSampler       = MaterialDescriptorSetBinding_FirstVertMaterialSampler       + MaxMaterialSamplers_Vert,
     };
 
     enum LightingDescriptorSetBindings

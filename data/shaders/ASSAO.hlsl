@@ -15,11 +15,48 @@
 // File changes (yyyy-mm-dd)
 // 2016-09-07: filip.strugar@intel.com: first commit
 ///////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+#include "VulkanBindings.hlsl"
+#include "VulkanSemantics.hlsl"
+#include "CopyShared.hlsl"
 
 // progressive poisson-like pattern; x, y are in [-1, 1] range, .z is length( float2(x,y) ), .w is log2( z )
 #define INTELSSAO_MAIN_DISK_SAMPLE_COUNT (32)
 static const float4 g_samplePatternMain[INTELSSAO_MAIN_DISK_SAMPLE_COUNT] =
 {
+#ifdef YAY_VULKAN
+    float4( 0.78488064,  0.56661671,  1.500000, -0.126083),
+    float4( 0.26022232, -0.29575172,  1.500000, -1.064030),
+    float4( 0.10459357,  0.08372527,  1.110000, -2.730563),
+    float4(-0.68286800,  0.04963045,  1.090000, -0.498827),
+    float4(-0.13570161, -0.64190155,  1.250000, -0.532765),
+    float4(-0.26193795, -0.08205118,  0.670000, -1.783245),
+    float4(-0.61177456,  0.66664219,  0.710000, -0.044234),
+    float4( 0.43675563,  0.25119025,  0.610000, -1.167283),
+    float4( 0.07884444,  0.86618668,  0.640000, -0.459002),
+    float4(-0.12790935, -0.29869005,  0.600000, -1.729424),
+    float4(-0.04031125,  0.02413622,  0.600000, -4.792042),
+    float4( 0.16201244, -0.52851415,  0.790000, -1.067055),
+    float4(-0.70991218,  0.47301072,  0.640000, -0.335236),
+    float4( 0.03277707, -0.22349690,  0.600000, -1.982384),
+    float4( 0.68921727,  0.36800742,  0.630000, -0.266718),
+    float4( 0.29251814,  0.37775412,  0.610000, -1.422520),
+    float4(-0.12224089,  0.96582592,  0.600000, -0.426142),
+    float4( 0.11071457, -0.16131058,  0.600000, -2.165947),
+    float4( 0.46562141, -0.59747696,  0.600000, -0.189760),
+    float4(-0.51548797,  0.11804193,  0.600000, -1.246800),
+    float4( 0.89141309, -0.42090443,  0.600000,  0.028192),
+    float4(-0.32402530, -0.01591529,  0.600000, -1.543018),
+    float4( 0.60771245,  0.41635221,  0.600000, -0.605411),
+    float4( 0.02379565, -0.08239821,  0.600000, -3.809046),
+    float4( 0.48951152, -0.23657045,  0.600000, -1.189011),
+    float4(-0.17611565, -0.81696892,  0.600000, -0.513724),
+    float4(-0.33930185, -0.20732205,  0.600000, -1.698047),
+    float4(-0.91974425,  0.05403209,  0.600000,  0.062246),
+    float4(-0.15064627, -0.14949332,  0.600000, -1.896062),
+    float4( 0.53180975, -0.35210401,  0.600000, -0.758838),
+    float4( 0.41487166,  0.81442589,  0.600000, -0.505648),
+    float4(-0.24106961, -0.32721516,  0.600000, -1.665244)
+#else
      0.78488064,  0.56661671,  1.500000, -0.126083,     0.26022232, -0.29575172,  1.500000, -1.064030,     0.10459357,  0.08372527,  1.110000, -2.730563,    -0.68286800,  0.04963045,  1.090000, -0.498827,
     -0.13570161, -0.64190155,  1.250000, -0.532765,    -0.26193795, -0.08205118,  0.670000, -1.783245,    -0.61177456,  0.66664219,  0.710000, -0.044234,     0.43675563,  0.25119025,  0.610000, -1.167283,
      0.07884444,  0.86618668,  0.640000, -0.459002,    -0.12790935, -0.29869005,  0.600000, -1.729424,    -0.04031125,  0.02413622,  0.600000, -4.792042,     0.16201244, -0.52851415,  0.790000, -1.067055,
@@ -28,6 +65,7 @@ static const float4 g_samplePatternMain[INTELSSAO_MAIN_DISK_SAMPLE_COUNT] =
      0.89141309, -0.42090443,  0.600000,  0.028192,    -0.32402530, -0.01591529,  0.600000, -1.543018,     0.60771245,  0.41635221,  0.600000, -0.605411,     0.02379565, -0.08239821,  0.600000, -3.809046,
      0.48951152, -0.23657045,  0.600000, -1.189011,    -0.17611565, -0.81696892,  0.600000, -0.513724,    -0.33930185, -0.20732205,  0.600000, -1.698047,    -0.91974425,  0.05403209,  0.600000,  0.062246,
     -0.15064627, -0.14949332,  0.600000, -1.896062,     0.53180975, -0.35210401,  0.600000, -0.758838,     0.41487166,  0.81442589,  0.600000, -0.505648,    -0.24106961, -0.32721516,  0.600000, -1.665244
+#endif
 };
 
 // these values can be changed (up to SSAO_MAX_TAPS) with no changes required elsewhere; values for 4th and 5th preset are ignored but array needed to avoid compilation errors
@@ -114,34 +152,36 @@ struct ASSAOConstants
 /////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
 #if 1 // mappy: remove register qualifiers, they'll clash with my renderer's ones. we'll resolve them through reflection anyway
-cbuffer SSAOConstantsBuffer : register(b9)                     // corresponds to SSAO_CONSTANTS_BUFFERSLOT
+      // we're locked into the binding macros for now due to my rigid descriptor set layout code
+VK_BINDING(MaterialDescriptorSetBinding_FirstFragMaterialUniformBuffer + MaterialUniformSlot_Effect, DescriptorSet_Material)
+cbuffer SSAOConstantsBuffer : register(b4)                     // corresponds to SSAO_CONSTANTS_BUFFERSLOT
 {
     ASSAOConstants                    g_ASSAOConsts;
 }
 
-SamplerState        g_PointClampSampler;        // corresponds to SSAO_SAMPLERS_SLOT0
-SamplerState        g_LinearClampSampler;       // corresponds to SSAO_SAMPLERS_SLOT1
-SamplerState        g_PointMirrorSampler;       // corresponds to SSAO_SAMPLERS_SLOT2
-SamplerState        g_ViewspaceDepthTapSampler; // corresponds to SSAO_SAMPLERS_SLOT3
+VK_BINDING(MaterialDescriptorSetBinding_FirstFragMaterialSampler + 0, DescriptorSet_Material) SamplerState        g_PointClampSampler;        // corresponds to SSAO_SAMPLERS_SLOT0
+VK_BINDING(MaterialDescriptorSetBinding_FirstFragMaterialSampler + 1, DescriptorSet_Material) SamplerState        g_LinearClampSampler;       // corresponds to SSAO_SAMPLERS_SLOT1
+VK_BINDING(MaterialDescriptorSetBinding_FirstFragMaterialSampler + 2, DescriptorSet_Material) SamplerState        g_PointMirrorSampler;       // corresponds to SSAO_SAMPLERS_SLOT2
+VK_BINDING(MaterialDescriptorSetBinding_FirstFragMaterialSampler + 3, DescriptorSet_Material) SamplerState        g_ViewspaceDepthTapSampler; // corresponds to SSAO_SAMPLERS_SLOT3
 
-Texture2D<float>    g_DepthSource;              // corresponds to SSAO_TEXTURE_SLOT0
-Texture2D           g_NormalmapSource;          // corresponds to SSAO_TEXTURE_SLOT1
+VK_BINDING(MaterialDescriptorSetBinding_FirstFragMaterialSlotTexture + 0, DescriptorSet_Material) Texture2D<float>    g_DepthSource;              // corresponds to SSAO_TEXTURE_SLOT0
+VK_BINDING(MaterialDescriptorSetBinding_FirstFragMaterialSlotTexture + 1, DescriptorSet_Material) Texture2D           g_NormalmapSource;          // corresponds to SSAO_TEXTURE_SLOT1
 
-Texture2D<float>    g_ViewspaceDepthSource;     // corresponds to SSAO_TEXTURE_SLOT0
-Texture2D<float>    g_ViewspaceDepthSource1;    // corresponds to SSAO_TEXTURE_SLOT1
-Texture2D<float>    g_ViewspaceDepthSource2;    // corresponds to SSAO_TEXTURE_SLOT2
-Texture2D<float>    g_ViewspaceDepthSource3;    // corresponds to SSAO_TEXTURE_SLOT3
+VK_BINDING(MaterialDescriptorSetBinding_FirstFragMaterialSlotTexture + 2, DescriptorSet_Material) Texture2D<float>    g_ViewspaceDepthSource;     // corresponds to SSAO_TEXTURE_SLOT0
+VK_BINDING(MaterialDescriptorSetBinding_FirstFragMaterialSlotTexture + 3, DescriptorSet_Material) Texture2D<float>    g_ViewspaceDepthSource1;    // corresponds to SSAO_TEXTURE_SLOT1
+VK_BINDING(MaterialDescriptorSetBinding_FirstFragMaterialSlotTexture + 4, DescriptorSet_Material) Texture2D<float>    g_ViewspaceDepthSource2;    // corresponds to SSAO_TEXTURE_SLOT2
+VK_BINDING(MaterialDescriptorSetBinding_FirstFragMaterialSlotTexture + 5, DescriptorSet_Material) Texture2D<float>    g_ViewspaceDepthSource3;    // corresponds to SSAO_TEXTURE_SLOT3
 
-Texture2D<float>    g_ImportanceMap;            // corresponds to SSAO_TEXTURE_SLOT3
+VK_BINDING(MaterialDescriptorSetBinding_FirstFragMaterialSlotTexture + 6, DescriptorSet_Material) Texture2D<float>    g_ImportanceMap;            // corresponds to SSAO_TEXTURE_SLOT3
 
-Texture1D<uint>     g_LoadCounter;              // corresponds to SSAO_TEXTURE_SLOT2
+VK_BINDING(MaterialDescriptorSetBinding_FirstFragMaterialSlotTexture + 7, DescriptorSet_Material) Texture1D<uint>     g_LoadCounter;              // corresponds to SSAO_TEXTURE_SLOT2
 
-Texture2D           g_BlurInput;                // corresponds to SSAO_TEXTURE_SLOT2
+VK_BINDING(MaterialDescriptorSetBinding_FirstFragMaterialSlotTexture + 8, DescriptorSet_Material) Texture2D           g_BlurInput;                // corresponds to SSAO_TEXTURE_SLOT2
 
-Texture2DArray      g_FinalSSAO;                // corresponds to SSAO_TEXTURE_SLOT4
+VK_BINDING(MaterialDescriptorSetBinding_FirstFragMaterialSlotTexture + 9, DescriptorSet_Material) Texture2D/*Array*/      g_FinalSSAO;                // corresponds to SSAO_TEXTURE_SLOT4
 
-RWTexture2D<unorm float4> g_NormalsOutputUAV;   // corresponds to SSAO_NORMALMAP_OUT_UAV_SLOT
-RWTexture1D<uint>   g_LoadCounterOutputUAV;     // corresponds to SSAO_LOAD_COUNTER_UAV_SLOT 
+VK_BINDING(MaterialDescriptorSetBinding_FirstFragMaterialSlotTexture + 10, DescriptorSet_Material) RWTexture2D<unorm float4> g_NormalsOutputUAV;   // corresponds to SSAO_NORMALMAP_OUT_UAV_SLOT
+VK_BINDING(MaterialDescriptorSetBinding_FirstFragMaterialSlotTexture + 11, DescriptorSet_Material) RWTexture1D<uint>   g_LoadCounterOutputUAV;     // corresponds to SSAO_LOAD_COUNTER_UAV_SLOT 
 #else
 cbuffer SSAOConstantsBuffer                     : register( b0 )    // corresponds to SSAO_CONSTANTS_BUFFERSLOT
 {
@@ -297,8 +337,14 @@ void PSPrepareDepths( in float4 inPos : SV_POSITION, out float out0 : SV_Target0
     out3 = ScreenSpaceToViewSpaceDepth( d );
 }
 
-void PSPrepareDepthsHalf( in float4 inPos : SV_POSITION, out float out0 : SV_Target0, out float out1 : SV_Target1 )
+#if 1 // mappy
+void PSPrepareDepthsHalf( VS_TO_FS input, out float out0 : SV_Target0, out float out1 : SV_Target1)
 {
+    float4 inPos = input.pos;
+#else
+void PSPrepareDepthsHalf( /*VK_LOCATION(EVulkanLayout_Position) */in float4 inPos : SV_POSITION, out float out0 : SV_Target0, out float out1 : SV_Target1 )
+{
+#endif
     int3 baseCoord = int3( int2(inPos.xy) * 2, 0 );
     float a = g_DepthSource.Load( baseCoord, int2( 0, 0 ) ).x;
     float d = g_DepthSource.Load( baseCoord, int2( 1, 1 ) ).x;
@@ -894,7 +940,18 @@ void GenerateSSAOShadowsInternal( out float outShadowTerm, out float4 outEdges, 
     outWeight       = weightSum;
 }
 
-void PSGenerateQ0( in float4 inPos : SV_POSITION/*, in float2 inUV : TEXCOORD0*/, out float2 out0 : SV_Target0 )
+#if 1 // mappy
+void PSGenerateQ0( VS_TO_FS input, out float2 out0 : SV_Target0)
+{
+    float   outShadowTerm;
+    float   outWeight;
+    float4  outEdges;
+    GenerateSSAOShadowsInternal(outShadowTerm, outEdges, outWeight, input.pos.xy/*, inUV*/, 0, false);
+    out0.x = outShadowTerm;
+    out0.y = PackEdges(float4(1, 1, 1, 1)); // no edges in low quality
+}
+#else
+void PSGenerateQ0( VK_LOCATION(EVulkanLayout_Position) in float4 inPos : SV_POSITION/*, in float2 inUV : TEXCOORD0*/, out float2 out0 : SV_Target0 )
 {
     float   outShadowTerm;
     float   outWeight;
@@ -903,6 +960,7 @@ void PSGenerateQ0( in float4 inPos : SV_POSITION/*, in float2 inUV : TEXCOORD0*/
     out0.x = outShadowTerm;
     out0.y = PackEdges( float4( 1, 1, 1, 1 ) ); // no edges in low quality
 }
+#endif
 
 void PSGenerateQ1( in float4 inPos : SV_POSITION/*, in float2 inUV : TEXCOORD0*/, out float2 out0 : SV_Target0 )
 {
@@ -1088,8 +1146,14 @@ float4 PSApply( in float4 inPos : SV_POSITION/*, in float2 inUV : TEXCOORD0*/ ) 
 }
 
 // edge-ignorant blur in x and y directions, 9 pixels touched (for the lowest quality level 0)
-float2 PSNonSmartBlur( in float4 inPos : SV_POSITION, in float2 inUV : TEXCOORD0 ) : SV_Target
+#if 1 // mappy
+float2 PSNonSmartBlur( VS_TO_FS input ) : SV_Target
 {
+    float2 inUV = input.uv;
+#else
+float2 PSNonSmartBlur( VK_LOCATION(EVulkanLayout_Position) in float4 inPos : SV_POSITION, VK_LOCATION(EVulkanLayout_TexCoord0) in float2 inUV : TEXCOORD0 ) : SV_Target
+{
+#endif
     float2 halfPixel = g_ASSAOConsts.HalfViewportPixelSize * 0.5f;
 
     float2 centre = g_BlurInput.SampleLevel( g_LinearClampSampler, inUV, 0.0 ).xy;
@@ -1115,8 +1179,15 @@ float4 PSNonSmartApply( in float4 inPos : SV_POSITION, in float2 inUV : TEXCOORD
 }
 
 // edge-ignorant blur & apply, skipping half pixels in checkerboard pattern (for the Lowest quality level 0 and Settings::SkipHalfPixelsOnLowQualityLevel == true )
-float4 PSNonSmartHalfApply( in float4 inPos : SV_POSITION, in float2 inUV : TEXCOORD0 ) : SV_Target
+#if 1
+float4 PSNonSmartHalfApply(VS_TO_FS input) : SV_Target
 {
+    float4 inPos = input.pos;
+    float2 inUV = input.uv;
+#else
+float4 PSNonSmartHalfApply(VK_LOCATION(EVulkanLayout_Position) in float4 inPos : SV_POSITION, VK_LOCATION(EVulkanLayout_TexCoord0) in float2 inUV : TEXCOORD0) : SV_Target
+{
+#endif
     float a = g_FinalSSAO.SampleLevel( g_LinearClampSampler, float3( inUV.xy, 0 ), 0.0 ).x;
     float d = g_FinalSSAO.SampleLevel( g_LinearClampSampler, float3( inUV.xy, 3 ), 0.0 ).x;
     float avg = (a+d) * 0.5;

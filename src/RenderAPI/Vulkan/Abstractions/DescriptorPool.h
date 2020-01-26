@@ -28,10 +28,17 @@ struct DescriptorPool
         {
             AddGenericBuffers(numPerItem, dynamic ? VK_DESCRIPTOR_TYPE_STORAGE_BUFFER_DYNAMIC : VK_DESCRIPTOR_TYPE_STORAGE_BUFFER);
         }
-        void AddSamplerLayouts(size_t numPerItem)
+        void AddCombinedImageSamplerLayouts(size_t numPerItem)
         {
             VkDescriptorPoolSize poolSize;
             poolSize.type = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER;
+            poolSize.descriptorCount = static_cast<uint32_t>(numPerItem * m_maxSets * m_chainSize);
+            m_poolSizes.push_back(poolSize);
+        }
+        void AddSamplers(size_t numPerItem)
+        {
+            VkDescriptorPoolSize poolSize;
+            poolSize.type = VK_DESCRIPTOR_TYPE_SAMPLER;
             poolSize.descriptorCount = static_cast<uint32_t>(numPerItem * m_maxSets * m_chainSize);
             m_poolSizes.push_back(poolSize);
         }

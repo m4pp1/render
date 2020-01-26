@@ -13,9 +13,10 @@ struct VulkanBindFinder
         code->GatherBindings(m_bindings);
 
         #ifdef DEBUG_REFLECTION_DUMP
+        Log("bindings dump for %s shaderType %d\n", materialName, shaderType);
         for (const SpvReflectDescriptorBinding* binding : m_bindings)
-            if (binding->set == Vulkan::DescriptorSet_Material)
-                Log("- %s %d %s %s\n", shaderType == ShaderType_Vert ? "VP" : "FP", binding->binding, binding->type_description->type_name, binding->name);
+            //if (binding->set == Vulkan::DescriptorSet_Material)
+                Log("- %s %d.%d %s %s\n", shaderType == ShaderType_Vert ? "VP" : "FP", binding->set, binding->binding, binding->type_description->type_name, binding->name);
         #endif
     }
 
@@ -23,7 +24,17 @@ struct VulkanBindFinder
     {
         for (const SpvReflectDescriptorBinding* bind : m_bindings)
         {
-            const char* bindingName = (bind->descriptor_type == SPV_REFLECT_DESCRIPTOR_TYPE_SAMPLED_IMAGE) ? bind->name : bind->type_description->type_name;
+            const char* bindingName;
+            switch (bind->descriptor_type)
+            {
+            case SPV_REFLECT_DESCRIPTOR_TYPE_SAMPLED_IMAGE:
+            case SPV_REFLECT_DESCRIPTOR_TYPE_SAMPLER:
+                bindingName = bind->name;
+                break;
+            default:
+                bindingName = bind->type_description->type_name;
+                break;
+            }
 
             if (bind->set == Vulkan::DescriptorSet_Material &&
                 bind->descriptor_type == descriptorType &&

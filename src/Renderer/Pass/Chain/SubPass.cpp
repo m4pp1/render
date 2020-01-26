@@ -53,7 +53,7 @@ SubPass::SubPass(const Pass::SubPassSetup& passSetup)
 
 void SubPass::Attach(Device* device)
 {
-    if (m_name == "ApplyGlow")
+    if (m_name == /*"assao-prepare-depths"*/"mainScene-opaque")
         printf("plop\n");
 
     if (!(m_flags & Flag_IsCallbackPass) || m_shaderData[ShaderType_Vert].HasShader())
