@@ -30,13 +30,14 @@ public:
     const UINT GetWidth() const { return m_width; }
     const UINT GetHeight() const { return m_height; }
     const UINT GetDepth() const { return m_depth; }
-    const UINT GetMipLevels() const { return m_mipLevels; }
+    const UINT GetNumMips() const { return m_numMips; }
+    const UINT GetNumArray() const { return m_numArray; }
     const UINT GetFlags() const { return m_flags; }
 
     void Resize(UINT width, UINT height) { m_width = width; m_height = height; } // internal use only
 
 protected:
-    Texture(const std::string& name, UINT width, UINT height, UINT depht, UINT mipLevels, Type type, UINT flags);
+    Texture(const std::string& name, UINT width, UINT height, UINT depht, UINT numMips, UINT numArray, Type type, UINT flags);
     virtual ~Texture() {}
 
     void AddRef();
@@ -48,7 +49,8 @@ private:
     UINT m_width;
     UINT m_height;
     UINT m_depth;
-    UINT m_mipLevels;
+    UINT m_numMips;
+    UINT m_numArray;
     UINT m_flags;
     ULONG m_refCount;
 };

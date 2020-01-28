@@ -258,7 +258,7 @@ void DX11Globals::CreateBackBuffer()
     backBuffer->GetDesc(&desc);
 
     // use the back buffer address to create the render target
-    m_backBuffer = (DX11RenderTargetTexture*)g_device->InternalCreateRenderTarget(ResourceName("BackBuffer"), desc.Width, desc.Height, 1, desc.Format, 1, backBuffer, true);
+    m_backBuffer = (DX11RenderTargetTexture*)g_device->InternalCreateRenderTarget(ResourceName("BackBuffer"), desc.Width, desc.Height, 1, desc.Format, 1, 1, backBuffer, true);
 }
 
 void DX11Globals::DestroyBackBuffer()
@@ -275,26 +275,9 @@ void DX11Globals::Detach()
 {
 }
 
-void DX11Globals::SetRenderTargets(Texture** renderTargets, unsigned int numRenderTargets, Texture* depthStencil, const bool readOnlyDepthStencil)
+void DX11Globals::SetRenderTargets(ID3D11RenderTargetView** renderTargetViews, unsigned int numRenderTargets, Texture* depthStencil, const bool readOnlyDepthStencil)
 {
     ClearShaderResources(); // workaround for depth buffer left set as an srv
-
-    ID3D11RenderTargetView* rtView[MaxRenderTargets] = { 0 };
-    assert(numRenderTargets <= MaxRenderTargets);
-
-    for (unsigned int i = 0; i < numRenderTargets; ++i)
-    {
-        Texture* renderTarget = renderTargets[i];
-
-        if (renderTarget)
-        {
-            assert(renderTarget->GetType() == Texture::RenderTarget);
-            DX11RenderTargetTexture* deviceTarget = (DX11RenderTargetTexture*)renderTarget;
-
-            assert(deviceTarget);
-            rtView[i] = deviceTarget->m_renderTargetView;
-        }
-    }
 
     ID3D11DepthStencilView* dsView = NULL;
     if (depthStencil)
@@ -305,7 +288,7 @@ void DX11Globals::SetRenderTargets(Texture** renderTargets, unsigned int numRend
         dsView = readOnlyDepthStencil ? deviceDepthStencil->m_depthStencilViewReadOnly : deviceDepthStencil->m_depthStencilView;
     }
 
-    InternalSetRenderTargets(MaxRenderTargets, &rtView[0], dsView);
+    InternalSetRenderTargets(MaxRenderTargets, renderTargetViews, dsView);
 }
 
 void DX11Globals::InternalSetRenderTargets(UINT numViews, ID3D11RenderTargetView *const *ppRenderTargetViews, ID3D11DepthStencilView *pDepthStencilView)

@@ -123,6 +123,7 @@ SubPass* PassChain::Attach_AddPassSetup(const Pass::SubPassSetup& passSetup, Sub
             attachment->m_height = passSetup.m_height;
             attachment->m_depth = passSetup.m_depth;
             attachment->m_numMips = outputRef.m_numMips;
+            attachment->m_numArray = outputRef.m_numArray;
             attachment->m_type = outputRef.m_type;
 
             m_attachments.push_back(attachment);
@@ -132,6 +133,8 @@ SubPass* PassChain::Attach_AddPassSetup(const Pass::SubPassSetup& passSetup, Sub
         AttachmentRef* attachmentRef = &subPass->m_attachmentRefs[subPass->m_numAttachmentRefs++];
 
         attachmentRef->m_attachment = attachment;
+        attachmentRef->m_mipLevel = outputRef.m_mipLevel;
+        attachmentRef->m_arraySlice = outputRef.m_arraySlice;
         attachmentRef->m_blendMode = outputRef.m_blendMode;
         attachmentRef->m_needLayout = TextureLayout_Write;
         attachmentRef->m_loadOp = outputRef.m_loadOp;
@@ -194,6 +197,9 @@ SubPass* PassChain::Attach_AddPassSetup(const Pass::SubPassSetup& passSetup, Sub
                         attachmentRef->m_attachment = attachment;
                         attachmentRef->m_needLayout = TextureLayout_Read;
                     }
+
+                    attachmentRef->m_mipLevel = inputRef.m_mipLevel;
+                    attachmentRef->m_arraySlice = inputRef.m_arraySlice;
 
                     // we need to set these regardless
                     // if we're reusing an output, it's fine as it won't use these members
@@ -422,7 +428,8 @@ void PassChain::Attach_CreateRenderTargets(Device* device)
                 attachment->m_height,
                 1,
                 attachment->m_renderTargetFormat,
-                attachment->m_numMips);
+                attachment->m_numMips,
+                attachment->m_numArray);
             break;
         }
 

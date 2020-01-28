@@ -23,6 +23,8 @@ struct MaterialTextureSetup : TextureSetup
 {
     MaterialTextureSetup(const char* name)
         : m_existingTexture(nullptr)
+        , m_mipLevel(0)
+        , m_arraySlice(0)
         , m_materialSlotName(name)
         , m_materialSlotID(-1)
         , m_uvChannel(0)
@@ -34,6 +36,8 @@ struct MaterialTextureSetup : TextureSetup
     ~MaterialTextureSetup();
 
     Texture*                m_existingTexture;
+    uint32_t                m_mipLevel;         // TODO: this /could/ go in TextureSetup instead?
+    uint32_t                m_arraySlice;       // ditto
     TextureSamplerSetup     m_sampler;
     const char*             m_materialSlotName;
     unsigned int            m_materialSlotID;   // eg. GenericMaterialSlotID

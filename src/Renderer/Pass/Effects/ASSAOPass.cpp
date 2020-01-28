@@ -32,10 +32,14 @@ void ASSAOPass::GatherSubPassSetups(const TemplateData& templateData, std::vecto
     unsigned int halfW  = templateData.m_width / 2;
     unsigned int halfH = templateData.m_height / 2;
 
-    const char* halfDepths[2] =
+    static const int qualityLevel = 1; // -1 is lowest quality
+
+    const char* halfDepths[4] =
     {
         "halfdepths1",
         "halfdepths2",
+        "halfdepths3",
+        "halfdepths4",
     };
 
     const char* defines =
@@ -57,6 +61,7 @@ void ASSAOPass::GatherSubPassSetups(const TemplateData& templateData, std::vecto
 
     TextureSamplerSetup linearClampSampler;
 
+    const size_t mipLevels = SSAO_DEPTH_MIP_LEVELS; // note: force to 1 on vulkan as framebuffer moans, will have to come back to this
     {
         SubPassSetup subpass(templateData, "assao-prepare-depths");
 
@@ -64,9 +69,13 @@ void ASSAOPass::GatherSubPassSetups(const TemplateData& templateData, std::vecto
         subpass.AddFragDepthPassInput("g_DepthSource", SubPassSetup::AttachmentNameDepth); 
         // can be r16_float, but we don't have that atm
         // note: currently we only use the first mip level, making space for later
-        // note: SSAO_DEPTH_MIP_LEVELS removed as framebuffer moans, will have to come back to this
-        subpass.AddColourOutput(halfDepths[0], BlendMode_None, LoadOp_DontCare, DeviceRenderTargetFormat_R_Float, nullptr/*, SSAO_DEPTH_MIP_LEVELS*/); 
-        subpass.AddColourOutput(halfDepths[1], BlendMode_None, LoadOp_DontCare, DeviceRenderTargetFormat_R_Float, nullptr/*, SSAO_DEPTH_MIP_LEVELS*/);
+        subpass.AddColourOutput(halfDepths[0], BlendMode_None, LoadOp_DontCare, DeviceRenderTargetFormat_R_Float, nullptr, mipLevels);
+        if (qualityLevel >= 0)
+        {
+            subpass.AddColourOutput(halfDepths[1], BlendMode_None, LoadOp_DontCare, DeviceRenderTargetFormat_R_Float, nullptr, mipLevels);
+            subpass.AddColourOutput(halfDepths[2], BlendMode_None, LoadOp_DontCare, DeviceRenderTargetFormat_R_Float, nullptr, mipLevels);
+        }
+        subpass.AddColourOutput(halfDepths[3], BlendMode_None, LoadOp_DontCare, DeviceRenderTargetFormat_R_Float, nullptr, mipLevels);
 
         #if 0 // retaining as this gives an interesting error implying as they 'inout'. implies you can name inputs
         subpass.SetVertShader(Pass::ShaderData("ASSAO.hlsl", nullptr, defines, "VSMain"));
@@ -74,17 +83,76 @@ void ASSAOPass::GatherSubPassSetups(const TemplateData& templateData, std::vecto
         subpass.SetVertShader("CopyVertex.hlsl");
         #endif
         // tbh passing pass 0 feels weird, it insists it needs something though, even with shader optimisation on
-        subpass.SetFragShader(Pass::ShaderData("ASSAO.hlsl", /*nullptr*/&m_UB[0], defines, "PSPrepareDepthsHalf", "ps_5_0"));
+        subpass.SetFragShader(Pass::ShaderData("ASSAO.hlsl", /*nullptr*/&m_UB[0], defines, qualityLevel < 0 ? "PSPrepareDepthsHalf" : "PSPrepareDepths", "ps_5_0"));
 
         subpass.SetSize(halfW, halfH);
 
         subPassSetups.push_back(subpass);
     }
 
-    for (int pass = 0; pass < 2; ++pass) // in practice it does do two passes, but they are both to the same target, without blend, so it's pointless :P
+    if (qualityLevel > 1)
     {
-        const char* output = pass ? "final" : "pingPongHalfResultsB";
+        SubPassSetup subpass(templateData, "assao-depth-mips");
+
+        const char* sourceNames[4] =
+        {
+            "g_ViewspaceDepthSource",
+            "g_ViewspaceDepthSource1",
+            "g_ViewspaceDepthSource2",
+            "g_ViewspaceDepthSource3",
+        };
+
+        const char* shaderName[4] = 
+        {
+            nullptr,
+            "PSPrepareDepthMip1",
+            "PSPrepareDepthMip2",
+            "PSPrepareDepthMip3",
+        };
+
+        for (int i = 1; i < SSAO_DEPTH_MIP_LEVELS; i++)
+        {
+            char passName[256];
+            sprintf_s(passName, "assao-depth-mips-%d", i);
+
+            SubPassSetup subpass(templateData, passName);
+
+            // ok these imply our outputs and inputs need to be able to take mip levels
+            // outputs: m_halfDepthsMipViews[0..3][i].RTV
+            // inputs : m_halfDepthsMipViews[0..3][i - 1].SRV
+            // shader : m_pixelShaderPrepareDepthMip[i - 1] << actually PSPrepareDepthMip[i]
+
+            subpass.AddColourOutput(halfDepths[0], BlendMode_None, LoadOp_DontCare, DeviceRenderTargetFormat_R_Float, nullptr, mipLevels, i);
+            subpass.AddColourOutput(halfDepths[1], BlendMode_None, LoadOp_DontCare, DeviceRenderTargetFormat_R_Float, nullptr, mipLevels, i);
+            subpass.AddColourOutput(halfDepths[2], BlendMode_None, LoadOp_DontCare, DeviceRenderTargetFormat_R_Float, nullptr, mipLevels, i);
+            subpass.AddColourOutput(halfDepths[3], BlendMode_None, LoadOp_DontCare, DeviceRenderTargetFormat_R_Float, nullptr, mipLevels, i);
+
+            subpass.AddFragColourPassInput(sourceNames[0], halfDepths[0], i - 1);
+            subpass.AddFragColourPassInput(sourceNames[1], halfDepths[1], i - 1);
+            subpass.AddFragColourPassInput(sourceNames[2], halfDepths[2], i - 1);
+            subpass.AddFragColourPassInput(sourceNames[3], halfDepths[3], i - 1);
+
+            subpass.SetVertShader("CopyVertex.hlsl");
+            subpass.SetFragShader(Pass::ShaderData("ASSAO.hlsl", /*nullptr*/&m_UB[0], defines, shaderName[i], "ps_5_0"));
+
+            subPassSetups.push_back(subpass);
+        }
+    }
+
+    const char* finalRT = "g_FinalSSAO";
+    for (int pass = 0; pass < 4; ++pass)
+    {
         char passName[256];
+
+        if ((qualityLevel < 0) && ((pass == 1 || pass == 2)))
+            continue;
+
+        int blurPasses = m_settings.BlurPassCount;
+        if (qualityLevel < 0)
+            blurPasses = std::min(blurPasses, 1);
+
+        const char* pingRT = "pingPongHalfResultsA";
+        const char* pongRT = "pingPongHalfResultsB";
 
         // generate
         {
@@ -93,7 +161,7 @@ void ASSAOPass::GatherSubPassSetups(const TemplateData& templateData, std::vecto
 
             // added g_depthTexture here and it didn't error on dx. why
             // ok, i /will/ use normals, but largely because i can't uav output from previous pass
-            subpass.AddFragDepthPassInput("g_ViewspaceDepthSource", halfDepths[0]);
+            subpass.AddFragDepthPassInput("g_ViewspaceDepthSource", halfDepths[pass]);
             subpass.AddFragColourPassInput("g_NormalmapSource", "mainScene-normal");
 
             subpass.AddFragCustomSampler("g_PointMirrorSampler", pointMirrorSampler);
@@ -102,12 +170,27 @@ void ASSAOPass::GatherSubPassSetups(const TemplateData& templateData, std::vecto
             // can be r16_float, but we don't have that atm
             // note: currently we only use the first mip level, making space for later
             // RG8_UNORM would be fine
-            subpass.AddColourOutput("pingPongHalfResultsA", BlendMode_None, LoadOp_DontCare, DeviceRenderTargetFormat_RG_U16_Float);
+            const char* output  = (blurPasses == 0) ? finalRT : pingRT;
+            uint32_t numArray   = (blurPasses == 0) ? 4       : 1;
+            uint32_t arraySlice = (blurPasses == 0) ? pass    : 0;
+
+            subpass.AddColourOutput(output, BlendMode_None, LoadOp_DontCare, DeviceRenderTargetFormat_RG_U16_Float, nullptr, 1, 0, numArray, arraySlice);
+
+            const char* generateShaderNames[5] =
+            {
+                "PSGenerateQ0",
+                "PSGenerateQ1",
+                "PSGenerateQ2",
+                "PSGenerateQ3",
+                "PSGenerateQ3Base",
+            };
+            int generateShaderIndex = std::max(qualityLevel, 0);
+            const char* generateShaderName = generateShaderNames[generateShaderIndex];
 
             // TODO: i passed a null uniformData here and there was no warning about buffer size reflection mismatch on bind,
             // nor about the buffer being missing when set to 9 in the hlsl
             subpass.SetVertShader("CopyVertex.hlsl");
-            subpass.SetFragShader(Pass::ShaderData("ASSAO.hlsl", &m_UB[pass ? 0 : 3], defines, "PSGenerateQ0", "ps_5_0"));
+            subpass.SetFragShader(Pass::ShaderData("ASSAO.hlsl", &m_UB[pass], defines, generateShaderName, "ps_5_0"));
 
             subpass.SetSize(halfW, halfH);
 
@@ -115,22 +198,47 @@ void ASSAOPass::GatherSubPassSetups(const TemplateData& templateData, std::vecto
         }
 
         // blur
+        if (blurPasses > 0)
         {
-            sprintf_s(passName, "assao-non-smart-blur-pass-%d", pass);
-            SubPassSetup subpass(templateData, passName);
+            int wideBlursRemaining = std::max(0, blurPasses - 2);
 
-            subpass.AddFragColourPassInput("g_BlurInput", "pingPongHalfResultsA");
-            subpass.AddFragCustomSampler("g_LinearClampSampler", linearClampSampler); // pretty sure this is the default, but setting to be sure
+            for (int i = 0; i < blurPasses; ++i)
+            {
+                sprintf_s(passName, "assao-blur-pass-%d-blur-%d", pass, i);
+                SubPassSetup subpass(templateData, passName);
 
-            // as per pingPongHalfResultsB, format could be better
-            subpass.AddColourOutput(output, BlendMode_None, LoadOp_DontCare, DeviceRenderTargetFormat_RG_U16_Float);
+                subpass.AddFragColourPassInput("g_BlurInput", "pingPongHalfResultsA", 0, pass);
+                subpass.AddFragCustomSampler("g_LinearClampSampler", linearClampSampler); // pretty sure this is the default, but setting to be sure
 
-            subpass.SetVertShader("CopyVertex.hlsl");
-            subpass.SetFragShader(Pass::ShaderData("ASSAO.hlsl", &m_UB[pass ? 0 : 3], defines, "PSNonSmartBlur", "ps_5_0"));
+                // as per pingPongHalfResultsB, format could be better
+                const char* output  = (i == (blurPasses-1)) ? finalRT : pongRT;
+                uint32_t numArray   = (i == (blurPasses-1)) ? 4       : 1;
+                uint32_t arraySlice = (i == (blurPasses-1)) ? pass    : 0;
+                subpass.AddColourOutput(output, BlendMode_None, LoadOp_DontCare, DeviceRenderTargetFormat_RG_U16_Float, nullptr, 1, 0, numArray, arraySlice);
 
-            subpass.SetSize(halfW, halfH);
+                const char* blurShaderName;
+                if (qualityLevel > 0)
+                {
+                    if (wideBlursRemaining > 0)
+                    {
+                        blurShaderName = "PSSmartBlurWide";
+                        wideBlursRemaining--;
+                    }
+                    else
+                        blurShaderName = "PSSmartBlur";
+                }
+                else
+                    blurShaderName = "PSNonSmartBlur";
 
-            subPassSetups.push_back(subpass);
+                subpass.SetVertShader("CopyVertex.hlsl");
+                subpass.SetFragShader(Pass::ShaderData("ASSAO.hlsl", &m_UB[pass], defines, blurShaderName, "ps_5_0"));
+
+                subpass.SetSize(halfW, halfH);
+
+                subPassSetups.push_back(subpass);
+
+                std::swap(pingRT, pongRT);
+            }
         }
     }
 
@@ -168,9 +276,9 @@ void ASSAOPass::GatherSubPassSetups(const TemplateData& templateData, std::vecto
 #else
     // apply: to source, as a multiply
     {
-        SubPassSetup subpass(templateData, "assao-non-smart-half-apply");
+        SubPassSetup subpass(templateData, "assao-apply");
 
-        subpass.AddFragColourPassInput("g_FinalSSAO", "final");
+        subpass.AddFragColourPassInput("g_FinalSSAO", finalRT);
         subpass.AddFragCustomSampler("g_LinearClampSampler", linearClampSampler); // pretty sure this is the default, but setting to be sure
 
         subpass.AddColourOutput(SubPassSetup::AttachmentNameSource, BlendMode_Multiply);
@@ -180,8 +288,16 @@ void ASSAOPass::GatherSubPassSetups(const TemplateData& templateData, std::vecto
         subpass.SetStencilTest(Pass::StencilTest_IfSet);
         #endif
 
+        const char* applyShaderName;
+        if (qualityLevel < 0)
+            applyShaderName = "PSNonSmartHalfApply";
+        else if (qualityLevel == 0)
+            applyShaderName = "PSNonSmartApply";
+        else
+            applyShaderName = "PSApply";
+
         subpass.SetVertShader("CopyVertex.hlsl");
-        subpass.SetFragShader(Pass::ShaderData("ASSAO.hlsl", nullptr, defines, "PSNonSmartHalfApply", "ps_5_0"));
+        subpass.SetFragShader(Pass::ShaderData("ASSAO.hlsl", nullptr, defines, applyShaderName, "ps_5_0"));
 
         subpass.SetIsResult();
 
@@ -201,8 +317,8 @@ void ASSAOPass::Update(const TemplateData& templateData)
 
     if (camera) // null on Attach()
     {
-        UpdateConstants(templateData, camera, 0, m_CB[0], m_UB[0]);
-        UpdateConstants(templateData, camera, 3, m_CB[3], m_UB[3]);
+        for(int i = 0; i < 4; ++i)
+            UpdateConstants(templateData, camera, i, m_CB[i], m_UB[i]);
     }
 }
 

@@ -20,7 +20,7 @@ public:
             }
             else
             {
-                m_outputs.push_back(output.m_texture);
+                m_outputs.push_back(TextureMipArray(output.m_texture, output.m_mipLevel, output.m_arraySlice));
                 m_clearOutputs.push_back(ClearData(output.m_loadOp == RenderPassSetup::LoadOp_Clear, output.m_clearColour));
             }
         }
@@ -36,13 +36,33 @@ public:
 
     void Begin(Device* device)
     {
+        // surely this should be after the debug event?!
         for(size_t i = 0; i < m_outputs.size(); ++i)
             if (m_clearOutputs[i].m_clear)
-                device->ClearRenderTarget(m_outputs[i], &m_clearOutputs[i].m_colour.x);
+                device->ClearRenderTarget(m_outputs[i].m_texture, &m_clearOutputs[i].m_colour.x);
+
+        ID3D11RenderTargetView* rtView[DX11Globals::MaxRenderTargets] = { 0 };
+        assert(m_outputs.size() <= DX11Globals::MaxRenderTargets);
+
+        for (unsigned int i = 0; i < m_outputs.size(); ++i)
+        {
+            const TextureMipArray& textureMipArray = m_outputs[i];
+            Texture* renderTarget = textureMipArray.m_texture;
+
+            if (renderTarget)
+            {
+                assert(renderTarget->GetType() == Texture::RenderTarget);
+                DX11RenderTargetTexture* deviceTarget = (DX11RenderTargetTexture*)renderTarget;
+                size_t index = DX11RenderTargetTexture::MipAndArrayToIndex(textureMipArray.m_mipLevel, textureMipArray.m_arraySlice);
+
+                assert(deviceTarget);
+                rtView[i] = deviceTarget->m_renderTargetView[index];
+            }
+        }
 
         device->PushDebugEvent(m_name.c_str());
         gDX11.SetRenderTargets(
-            m_outputs.data(),
+            rtView,
             (unsigned int)m_outputs.size(),
             m_depthStencil,
             m_useReadOnlyDepthStencil);
@@ -66,7 +86,21 @@ private:
     };
 
     std::string m_name;
-    std::vector<Texture*> m_outputs;
+    struct TextureMipArray
+    {
+        TextureMipArray(Texture* texture, uint32_t mipLevel, uint32_t arrayIndex)
+            : m_texture(texture)
+            , m_mipLevel(mipLevel)
+            , m_arraySlice(arrayIndex)
+        {
+        }
+
+        Texture* m_texture;
+        uint32_t m_mipLevel;
+        uint32_t m_arraySlice;
+    };
+
+    std::vector<TextureMipArray> m_outputs;
     std::vector<ClearData> m_clearOutputs;
     Texture* m_depthStencil;
     bool m_clearDepthStencil;

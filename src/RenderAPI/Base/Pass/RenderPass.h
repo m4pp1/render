@@ -67,11 +67,15 @@ struct RenderPassSetup
         void Hash(RenderPassSetupHasher& hasher) const
         {
             Base::Hash(hasher);
+            hasher.Hash(m_mipLevel);
+            hasher.Hash(m_arraySlice);
             hasher.Hash(m_loadOp);
             hasher.Hash(m_isPresent);
             hasher.Hash(m_isFirstUse);
         }
 
+        uint32_t                m_mipLevel;
+        uint32_t                m_arraySlice;
         LoadOp                  m_loadOp;
         DirectX::XMFLOAT4       m_clearColour;
         bool                    m_isPresent;

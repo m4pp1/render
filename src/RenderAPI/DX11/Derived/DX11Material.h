@@ -126,7 +126,7 @@ public:
                     slot.m_name = textureSetup.m_materialSlotName;
                     slot.m_bindPoint = bindDesc.BindPoint;
                     slot.m_texture = static_cast<DX11Texture*>(textureSetup.m_existingTexture);
-                    slot.m_sampler = static_cast<DX11TextureSampler*>(Device::Get()->CreateTextureSampler(textureSetup.m_sampler, slot.m_texture->GetMipLevels()));
+                    slot.m_sampler = static_cast<DX11TextureSampler*>(Device::Get()->CreateTextureSampler(textureSetup.m_sampler, slot.m_texture->GetNumMips()));
                     slot.m_stencilRead = textureSetup.m_stencilRead;
 
                     m_textures[shaderType].push_back(slot);

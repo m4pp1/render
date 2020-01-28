@@ -174,6 +174,8 @@ void SubPass::Attach(Device* device)
             MaterialTextureSetup texSetup(input->m_samplerName);//MaterialTextureSetup texSetup((int)textureIndex[ShaderType_Frag]++, MaterialTextureSetup::SekritCode);
             assertm(input->m_samplerName, "sampler name not provided, required for reflection");
             texSetup.m_existingTexture = input->m_attachment->m_outputTexture;
+            texSetup.m_mipLevel = input->m_mipLevel;
+            texSetup.m_arraySlice = input->m_arraySlice;
             texSetup.m_sampler = input->m_samplerSetup;
 
             if (input->m_needLayout == TextureLayout_ReadWrite)
@@ -243,6 +245,8 @@ void SubPass::Attach(Device* device)
         output.m_needLayout = attachmentRef->m_needLayout;
         output.m_nextLayout = attachmentRef->m_nextLayout;
         output.m_texture = attachment->m_outputTexture;
+        output.m_mipLevel = attachmentRef->m_mipLevel;
+        output.m_arraySlice = attachmentRef->m_arraySlice;
         output.m_isPresent = (attachment->m_type == Pass::OutputType::Present);      // TODO: probably these can become 'type'
         output.m_isFirstUse = (attachmentRef->m_flags & AttachmentRef::Flag_IsFirstReference);
 

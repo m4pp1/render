@@ -45,6 +45,7 @@ struct Attachment
     int                         m_height;
     int                         m_depth;
     int                         m_numMips;
+    int                         m_numArray;
     Texture*                    m_stagingTexture;
     Texture*                    m_outputTexture; // vulkan Texture may contain multiple Images
 };
@@ -68,6 +69,8 @@ struct AttachmentRef
 
     const char*                 m_samplerName;  // names are hardcoded, so c string should suffice
     Attachment*                 m_attachment;
+    uint32_t                    m_mipLevel;
+    uint32_t                    m_arraySlice;
     int                         m_flags;
     TextureSamplerSetup         m_samplerSetup;
     BlendMode                   m_blendMode;

@@ -121,7 +121,7 @@ public:
     TextureSampler* CreateTextureSampler(const TextureSamplerSetup& samplerSetup, const size_t mipLevels);
     // because these textures won't be registered in TextureManager, they can use ResourceName (ie. won't have a name in release)
     Texture* CreateBackBufferRenderTarget(const ResourceName& debugName, const unsigned int width, const unsigned int height); // there shall be only one
-    Texture* CreateRenderTarget(const ResourceName& debugName, const unsigned int width, const unsigned int height, const unsigned int depth, DeviceRenderTargetFormat format, const unsigned int numMips = 1);
+    Texture* CreateRenderTarget(const ResourceName& debugName, const unsigned int width, const unsigned int height, const unsigned int depth, DeviceRenderTargetFormat format, const unsigned int numMips = 1, const unsigned int numArray = 1);
     Texture* CreateDepthBuffer(const ResourceName& debugName, const unsigned int width, const unsigned int height);
     Material* CreateMaterial(PipelineState* pipeline, const MaterialSetup& setup);
 
@@ -229,7 +229,7 @@ private:
 #ifdef VULKAN
 #else
     void* InternalMap(struct ID3D11Resource* resource, UINT lod, bool read, bool write, UINT* rowPitch, UINT* depthPitch);
-    Texture* InternalCreateRenderTarget(const ResourceName& debugName, const unsigned int width, const unsigned int height, const unsigned int depth, enum DXGI_FORMAT format, const unsigned int numMips, struct ID3D11Texture2D* existingTexture = NULL, bool existingIsBackBuffer = false);
+    Texture* InternalCreateRenderTarget(const ResourceName& debugName, const unsigned int width, const unsigned int height, const unsigned int depth, enum DXGI_FORMAT format, unsigned int numMips, unsigned int numArray, struct ID3D11Texture2D* existingTexture = NULL, bool existingIsBackBuffer = false);
 #endif
 
     // functions used by SetGlobalLights()

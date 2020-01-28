@@ -9,7 +9,7 @@ public:
     ID3D11ShaderResourceView* m_stencilView;
 
     DX11DepthStencilTexture(const std::string& name, UINT width, UINT height, const Type type)
-        :   DX11Texture(name, width, height, 1, 1, type, Flag_None, false)
+        :   DX11Texture(name, width, height, 1, 1, 1, type, Flag_None, false)
     {
 
     }

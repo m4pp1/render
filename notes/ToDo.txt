@@ -543,3 +543,5 @@ x change summary gpu timer to float
   1920/1080 = 1.777777777777778
 - is there some way maybe to use the ShaderCodeSetup directly in Pass.h?
 - shouldn't we be able to match pixel shader inputs/outputs by semantic rather than having to mark them up with location?
+- is this actually a bug?
+  1>E:\new_src\render\data\shaders\WaterReflectionPixel.hlsl(29,31-53): warning X3571: pow(f, e) will not work for negative f, use abs(f) or conditionally handle negative values if you expect them

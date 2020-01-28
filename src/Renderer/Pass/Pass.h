@@ -173,7 +173,7 @@ public:
         void AddFragFileInput(const char* samplerName, const char* name, const bool forceLinear = false, const TextureSamplerSetup* samplerSetup = nullptr) { m_inputs[ShaderType_Frag].push_back(InputRef(InputRef::File, samplerName, InputRef::Colour, &name, 1, forceLinear, samplerSetup)); }
         void AddVertFileArrayInput(const char* samplerName, const char** names, const size_t numNames, const bool forceLinear = false, const TextureSamplerSetup* samplerSetup = nullptr) { m_inputs[ShaderType_Vert].push_back(InputRef(InputRef::File, samplerName, InputRef::Colour, names, numNames, forceLinear, samplerSetup)); }
         void AddFragFileArrayInput(const char* samplerName, const char** names, const size_t numNames, const bool forceLinear = false, const TextureSamplerSetup* samplerSetup = nullptr) { m_inputs[ShaderType_Frag].push_back(InputRef(InputRef::File, samplerName, InputRef::Colour, names, numNames, forceLinear, samplerSetup)); }
-        void AddFragColourPassInput(const char* samplerName, const char* name)  { m_inputs[ShaderType_Frag].push_back(InputRef(InputRef::PassInput, samplerName, InputRef::Colour, &name, 1, false, nullptr)); }
+        void AddFragColourPassInput(const char* samplerName, const char* name, uint32_t mipLevel = -1, uint32_t arraySlice = -1)  { m_inputs[ShaderType_Frag].push_back(InputRef(InputRef::PassInput, samplerName, InputRef::Colour, &name, 1, false, nullptr, mipLevel, arraySlice)); }
         void AddFragDepthPassInput(const char* samplerName, const char* name)   { m_inputs[ShaderType_Frag].push_back(InputRef(InputRef::PassInput, samplerName, InputRef::Depth, &name, 1, false, nullptr)); }
         void AddFragStencilPassInput(const char* samplerName, const char* name) { m_inputs[ShaderType_Frag].push_back(InputRef(InputRef::PassInput, samplerName, InputRef::Stencil, &name, 1, false, nullptr)); }
         void AddFragCustomSampler(const char* samplerName, const TextureSamplerSetup& samplerSetup) { m_customSamplerSetups.push_back(MaterialSetup::CustomSamplerSetup(samplerName, samplerSetup)); }
@@ -182,7 +182,10 @@ public:
             LoadOp loadOp = LoadOp_DontCare,
             DeviceRenderTargetFormat format = DeviceRenderTargetFormat_DefaultColourTarget,
             DirectX::XMFLOAT4* clearColour = nullptr,
-            uint32_t numMips = 1)                                               { m_outputs.push_back(OutputRef(name, OutputType::Default, blendMode, loadOp, format, clearColour, numMips)); }
+            uint32_t numMips = 1,
+            uint32_t mipLevel = 0,
+            uint32_t numArray = 1,
+            uint32_t arraySlice = 0)                                            { m_outputs.push_back(OutputRef(name, OutputType::Default, blendMode, loadOp, format, clearColour, numMips, mipLevel, numArray, arraySlice)); }
         void AddDepthOutput(const char* name)                                   { m_outputs.push_back(OutputRef(name, OutputType::Depth, BlendMode_None, LoadOp_DontCare, num_DeviceRenderTargetFormat)); }
         void AddCPUOutput(const char* name, DeviceRenderTargetFormat format = DeviceRenderTargetFormat_DefaultColourTarget) { m_outputs.push_back(OutputRef(name, OutputType::CPU, BlendMode_None, LoadOp_DontCare, format)); }
         void SetRenderCallback(int callbackID)                                  { m_renderCallbackID = callbackID; }
@@ -220,12 +223,15 @@ public:
         {
             enum Type { PassInput, File };
             enum Aspect { Colour, Depth, Stencil }; // TODO: use of this is EXTREMELY skeletal currently, we want to favour this over isDepthStencil kinda checks
-            InputRef(Type type, const char* samplerName, Aspect aspect, const char** names, const size_t numNames, bool forceLinear, const TextureSamplerSetup* samplerSetup)
+            InputRef(Type type, const char* samplerName, Aspect aspect, const char** names, const size_t numNames, bool forceLinear, const TextureSamplerSetup* samplerSetup,
+                uint32_t mipLevel = -1, uint32_t arraySlice = -1)
                 : Base(names, numNames)
                 , m_samplerName(samplerName)
                 , m_aspect(aspect)
                 , m_type(type)
                 , m_forceLinear(forceLinear)
+                , m_mipLevel(mipLevel)
+                , m_arraySlice(arraySlice)
             {
                 if (samplerSetup)
                     m_samplerSetup = *samplerSetup;
@@ -238,6 +244,8 @@ public:
             Type                        m_type;
             Aspect                      m_aspect;
             bool                        m_forceLinear;
+            uint32_t                    m_mipLevel;
+            uint32_t                    m_arraySlice;
             TextureSamplerSetup         m_samplerSetup;
         };
 
@@ -245,7 +253,9 @@ public:
         {
             OutputRef(const char* name, OutputType type, BlendMode blendMode = BlendMode_None, LoadOp loadOp = LoadOp_DontCare,
                 DeviceRenderTargetFormat format = DeviceRenderTargetFormat_ARGB_Float,
-                DirectX::XMFLOAT4* clearColour = nullptr, uint32_t numMips = 1)
+                DirectX::XMFLOAT4* clearColour = nullptr, 
+                uint32_t numMips = 1, uint32_t mipLevel = 0,
+                uint32_t numArray = 1, uint32_t arraySlice = 0)
                 : Base(&name, 1)
                 , m_type(type)
                 , m_format(format)
@@ -253,6 +263,9 @@ public:
                 , m_useCustomClear(false)
                 , m_blendMode(blendMode) // TODO: does this need crc somewhere?
                 , m_numMips(numMips)
+                , m_mipLevel(mipLevel)
+                , m_numArray(numArray)
+                , m_arraySlice(arraySlice)
             {
                 if (clearColour)
                 {
@@ -268,6 +281,9 @@ public:
             bool                        m_useCustomClear;
             DirectX::XMFLOAT4           m_customClearColour;
             uint32_t                    m_numMips;
+            uint32_t                    m_mipLevel;
+            uint32_t                    m_numArray;
+            uint32_t                    m_arraySlice;
             // Pipeline
             BlendMode                   m_blendMode;
         };

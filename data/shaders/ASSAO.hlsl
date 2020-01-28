@@ -178,7 +178,7 @@ VK_BINDING(MaterialDescriptorSetBinding_FirstFragMaterialSlotTexture + 7, Descri
 
 VK_BINDING(MaterialDescriptorSetBinding_FirstFragMaterialSlotTexture + 8, DescriptorSet_Material) Texture2D           g_BlurInput;                // corresponds to SSAO_TEXTURE_SLOT2
 
-VK_BINDING(MaterialDescriptorSetBinding_FirstFragMaterialSlotTexture + 9, DescriptorSet_Material) Texture2D/*Array*/      g_FinalSSAO;                // corresponds to SSAO_TEXTURE_SLOT4
+VK_BINDING(MaterialDescriptorSetBinding_FirstFragMaterialSlotTexture + 9, DescriptorSet_Material) Texture2DArray      g_FinalSSAO;                // corresponds to SSAO_TEXTURE_SLOT4
 
 VK_BINDING(MaterialDescriptorSetBinding_FirstFragMaterialSlotTexture + 10, DescriptorSet_Material) RWTexture2D<unorm float4> g_NormalsOutputUAV;   // corresponds to SSAO_NORMALMAP_OUT_UAV_SLOT
 VK_BINDING(MaterialDescriptorSetBinding_FirstFragMaterialSlotTexture + 11, DescriptorSet_Material) RWTexture1D<uint>   g_LoadCounterOutputUAV;     // corresponds to SSAO_LOAD_COUNTER_UAV_SLOT 
