@@ -126,7 +126,9 @@ public:
                     slot.m_name = textureSetup.m_materialSlotName;
                     slot.m_bindPoint = bindDesc.BindPoint;
                     slot.m_texture = static_cast<DX11Texture*>(textureSetup.m_existingTexture);
-                    slot.m_sampler = static_cast<DX11TextureSampler*>(Device::Get()->CreateTextureSampler(textureSetup.m_sampler, slot.m_texture->GetNumMips()));
+                    slot.m_view.m_mipSlice = textureSetup.m_mipLevel;
+                    slot.m_view.m_arrayIndex = textureSetup.m_arraySlice;
+                    slot.m_sampler = static_cast<DX11TextureSampler*>(Device::Get()->CreateTextureSampler(textureSetup.m_sampler, slot.m_texture->GetNumMips())); // TODO: don't specify numMips >_<
                     slot.m_stencilRead = textureSetup.m_stencilRead;
 
                     m_textures[shaderType].push_back(slot);
@@ -279,7 +281,9 @@ public:
                         srv[slot.m_bindPoint] = static_cast<DX11DepthStencilTexture*>(slot.m_texture)->m_stencilView;
                     }
                     else
-                        srv[slot.m_bindPoint] = slot.m_stencilRead ? slot.m_texture->m_shaderResourceView : slot.m_texture->m_shaderResourceView;
+                    {
+                        srv[slot.m_bindPoint] = const_cast<ID3D11ShaderResourceView*>(slot.m_texture->GetSRV(slot.m_view)); // TODO: sort out constness, or at least move it
+                    }
 
                     sampler[slot.m_bindPoint] = slot.m_sampler->m_samplerState;
                 }
@@ -339,6 +343,7 @@ public:
         const char*         m_name;
         UINT                m_bindPoint; // hopefully we can flatten this away
         DX11Texture*        m_texture;
+        TextureViewData     m_view;
         DX11TextureSampler* m_sampler;
         bool                m_stencilRead;
     };

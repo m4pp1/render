@@ -5,6 +5,8 @@
 MaterialTextureSetup::MaterialTextureSetup(const MaterialTextureSetup& other)
     : TextureSetup(other)
     , m_existingTexture(other.m_existingTexture)
+    , m_mipLevel(other.m_mipLevel)
+    , m_arraySlice(other.m_arraySlice)
     , m_sampler(other.m_sampler)
     , m_materialSlotName(other.m_materialSlotName)
     , m_materialSlotID(other.m_materialSlotID)

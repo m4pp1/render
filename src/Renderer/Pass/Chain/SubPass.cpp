@@ -53,7 +53,7 @@ SubPass::SubPass(const Pass::SubPassSetup& passSetup)
 
 void SubPass::Attach(Device* device)
 {
-    if (m_name == /*"assao-prepare-depths"*/"mainScene-opaque")
+    if (m_name == "assao-depth-mips-1")
         printf("plop\n");
 
     if (!(m_flags & Flag_IsCallbackPass) || m_shaderData[ShaderType_Vert].HasShader())
@@ -358,7 +358,7 @@ void SubPass::Begin(Device* device)
 
 void SubPass::Render(Device* device)
 {
-    if (m_name == "godrays-build-occlusion")
+    if (m_name == /*"assao-depth-mips-1"*/"assao-apply")
         m_name == m_name;
 
     if (m_flags & Flag_OneShot)

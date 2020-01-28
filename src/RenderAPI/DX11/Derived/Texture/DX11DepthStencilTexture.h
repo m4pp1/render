@@ -4,14 +4,18 @@
 class DX11DepthStencilTexture : public DX11Texture
 {
 public:
+    // TODO: private with accessors?
     ID3D11DepthStencilView*   m_depthStencilView;
     ID3D11DepthStencilView*   m_depthStencilViewReadOnly;
     ID3D11ShaderResourceView* m_stencilView;
 
-    DX11DepthStencilTexture(const std::string& name, UINT width, UINT height, const Type type)
-        :   DX11Texture(name, width, height, 1, 1, 1, type, Flag_None, false)
+    DX11DepthStencilTexture(
+        const std::string& name, 
+        UINT width, UINT height, 
+        const DXGI_FORMAT dxgiFormat, const Type type, 
+        ID3D11Resource* resource)
+        : DX11Texture(name, width, height, 1, 1, 1, dxgiFormat, type, Flag_None, false, resource)
     {
-
     }
 
 protected:
@@ -26,18 +30,15 @@ public:
         ID3D11Device* device,
         const std::string& name,
         ID3D11Resource* resource,
-        ID3D11ShaderResourceView* shaderResourceView,
         ID3D11DepthStencilView* depthStencilView,
         ID3D11DepthStencilView* depthStencilViewReadOnly,
         ID3D11ShaderResourceView* stencilView,
-        const UINT width, const UINT height, const Type type)
+        const UINT width, const UINT height, const DXGI_FORMAT dxgiFormat, const Type type)
     {
-        assert(shaderResourceView);
         assert(depthStencilView);
 
-        DX11DepthStencilTexture* deviceTexture = new DX11DepthStencilTexture(name, width, height, type);
-        deviceTexture->m_resource = resource;
-        deviceTexture->m_shaderResourceView = shaderResourceView;
+        // TODO: pass params in instead of setting externally?
+        DX11DepthStencilTexture* deviceTexture = new DX11DepthStencilTexture(name, width, height, dxgiFormat, type, resource);
         deviceTexture->m_depthStencilView = depthStencilView;
         deviceTexture->m_depthStencilViewReadOnly = depthStencilViewReadOnly; // for use with OMSetRenderTargets() when we want to sample depth elsewhere
         deviceTexture->m_stencilView = stencilView;

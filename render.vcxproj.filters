@@ -708,6 +708,9 @@
     <ClCompile Include="src\Renderer\Pass\Effects\ASSAOPass.cpp">
       <Filter>src\Renderer\Pass\Effects</Filter>
     </ClCompile>
+    <ClCompile Include="src\RenderAPI\Base\Texture\DX11Texture.cpp">
+      <Filter>src\RenderAPI\DX11\Derived\Texture</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="src\contrib\assimp\include\ai_assert.h">
@@ -1453,6 +1456,9 @@
     </ClInclude>
     <ClInclude Include="src\Renderer\Pass\Effects\ASSAOPass.h">
       <Filter>src\Renderer\Pass\Effects</Filter>
+    </ClInclude>
+    <ClInclude Include="src\RenderAPI\Base\Texture\TextureView.h">
+      <Filter>src\RenderAPI\Base\Texture</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>

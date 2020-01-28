@@ -206,6 +206,7 @@ Texture* Device::CreateTexture(const TextureSetup& setup)
 
     SetDebugObjectName(dxTexture, setup.m_name);
 
+#if 0
     // create shader resource view
     D3D11_SHADER_RESOURCE_VIEW_DESC viewDesc;
     viewDesc.Format = desc.Format;
@@ -236,17 +237,28 @@ Texture* Device::CreateTexture(const TextureSetup& setup)
     hr = gDX11.m_device->CreateShaderResourceView(dxTexture, &viewDesc, &dxView);
     assert(SUCCEEDED(hr));
     SetDebugObjectName(dxView, setup.m_name);
-
-    // generate mipmaps
-    if (generateMips)
-        gDX11.m_immediateContext->GenerateMips(dxView);
+#else
+    UINT mipLevels = generateMips ? -1 : (UINT)desc.MipLevels;
+#endif
 
     // TODO: move to ImageLoader
     UINT textureFlags = 0;
     if (imageResult.IsSNORM())
         textureFlags |= Texture::Flag_SNORM; 
 
-    DX11Texture* deviceTexture = DX11Texture::Create(gDX11.m_device, setup.m_name, dxTexture, dxView, desc.Width, desc.Height, 1, desc.MipLevels, desc.ArraySize, setup.m_isCubeMap ? Texture::CubeMap : Texture::Texture2D, textureFlags);
+    DX11Texture* deviceTexture = DX11Texture::Create(gDX11.m_device, setup.m_name, dxTexture, /*dxView, */desc.Width, desc.Height, 1, mipLevels, desc.ArraySize, format, setup.m_isCubeMap ? Texture::CubeMap : Texture::Texture2D, textureFlags);
+
+    // generate mipmaps
+    if (generateMips)
+    {
+        TextureViewData data;
+        data.m_arrayIndex = -1;
+        data.m_mipSlice = -1; // not sure about this, i think it's the same as the above was
+
+        const ID3D11ShaderResourceView* defaultSRV = deviceTexture->GetSRV(data);
+        gDX11.m_immediateContext->GenerateMips(const_cast<ID3D11ShaderResourceView*>(defaultSRV));
+    }
+
     return deviceTexture;
 }
 
@@ -386,7 +398,7 @@ Texture* Device::InternalCreateRenderTarget(const ResourceName& debugName, const
     SetDebugObjectName(dxDstTexture, debugName.m_text);
 #endif
 
-    // SRV
+    /* SRV
     ID3D11ShaderResourceView* dxShaderResourceView = NULL;
     if (existingTexture && existingIsBackBuffer)
     {
@@ -420,7 +432,7 @@ Texture* Device::InternalCreateRenderTarget(const ResourceName& debugName, const
 
         hr = gDX11.m_device->CreateShaderResourceView(dxDstTexture, &srViewDesc, &dxShaderResourceView);
         assert(SUCCEEDED(hr));
-    }
+    }*/
 
     // RTV
     D3D11_RENDER_TARGET_VIEW_DESC rtViewDesc;
@@ -478,7 +490,7 @@ Texture* Device::InternalCreateRenderTarget(const ResourceName& debugName, const
     std::string name = "RenderTarget";
 #endif
 
-    DX11RenderTargetTexture* deviceTexture = DX11RenderTargetTexture::Create(gDX11.m_device, name, dxDstTexture, dxShaderResourceView, dxRenderTargetView, format, width, height, depth, numMips, numArray, Texture::RenderTarget, existingIsBackBuffer);
+    DX11RenderTargetTexture* deviceTexture = DX11RenderTargetTexture::Create(gDX11.m_device, name, dxDstTexture, /*dxShaderResourceView, */dxRenderTargetView, width, height, depth, numMips, numArray, format, Texture::RenderTarget, existingIsBackBuffer);
     return deviceTexture;
 }
 
@@ -513,9 +525,11 @@ Texture* Device::CreateDepthBuffer(const ResourceName& debugName, const unsigned
     srViewDesc.TextureCube.MipLevels = desc.MipLevels;
     srViewDesc.TextureCube.MostDetailedMip = 0;
 
+/*
     ID3D11ShaderResourceView* dxShaderResourceView = NULL;
     hr = gDX11.m_device->CreateShaderResourceView(dxDstTexture, &srViewDesc, &dxShaderResourceView);
     assert(SUCCEEDED(hr));
+*/
 
     // read only stencil
     srViewDesc.Format = DXGI_FORMAT_X24_TYPELESS_G8_UINT;
@@ -544,9 +558,9 @@ Texture* Device::CreateDepthBuffer(const ResourceName& debugName, const unsigned
     DX11DepthStencilTexture* deviceTexture = DX11DepthStencilTexture::Create(
         gDX11.m_device, debugName.NameOrEmpty(),
         dxDstTexture, 
-        dxShaderResourceView, 
+        /*dxShaderResourceView, */
         dxDepthStencilView, dxDepthStencilViewReadOnly, dxStencilView,
-        desc.Width, desc.Height, 
+        desc.Width, desc.Height, DXGI_FORMAT_R24_UNORM_X8_TYPELESS,
         Texture::DepthBuffer);
     return deviceTexture;
 }
@@ -747,7 +761,7 @@ Texture* Device::CreateStagingTextureToRead(Texture* srcTexture)
     std::string name = srcTexture->GetName();
     name.append("-stagingRead");
 
-    Texture* dstTexture = DX11Texture::Create(gDX11.m_device, name, dxDstTexture2D, NULL, desc.Width, desc.Height, 1, desc.MipLevels, desc.ArraySize, Texture::StagingRead, srcTexture->GetFlags());
+    Texture* dstTexture = DX11Texture::Create(gDX11.m_device, name, dxDstTexture2D, desc.Width, desc.Height, 1, desc.MipLevels, desc.ArraySize, deviceSrcTexture->m_dxgiFormat, Texture::StagingRead, srcTexture->GetFlags());
 
     dxSrcTexture2D->Release();
 
@@ -782,7 +796,7 @@ Texture* Device::CreateStagingTextureToWrite(Texture* srcTexture)
         std::string name = srcTexture->GetName();
         name.append("-stagingWrite");
 
-        dstTexture = DX11Texture::Create(gDX11.m_device, name, dxDstTexture2D, NULL, desc.Width, desc.Height, 1, desc.MipLevels, desc.ArraySize, Texture::StagingWrite, srcTexture->GetFlags());
+        dstTexture = DX11Texture::Create(gDX11.m_device, name, dxDstTexture2D, desc.Width, desc.Height, 1, desc.MipLevels, desc.ArraySize, deviceSrcTexture->m_dxgiFormat, Texture::StagingWrite, srcTexture->GetFlags());
 
         dxSrcTexture2D->Release();
     }
@@ -806,7 +820,7 @@ Texture* Device::CreateStagingTextureToWrite(Texture* srcTexture)
         std::string name = srcTexture->GetName();
         name.append("-stagingWrite");
 
-        dstTexture = DX11Texture::Create(gDX11.m_device, name, dxDstTexture3D, NULL, desc.Width, desc.Height, desc.Depth, desc.MipLevels, 1, Texture::StagingWrite, srcTexture->GetFlags());
+        dstTexture = DX11Texture::Create(gDX11.m_device, name, dxDstTexture3D, desc.Width, desc.Height, desc.Depth, desc.MipLevels, 1, deviceSrcTexture->m_dxgiFormat, Texture::StagingWrite, srcTexture->GetFlags());
 
         dxSrcTexture3D->Release();
     }
@@ -938,7 +952,7 @@ void Device::ClearRenderTarget(Texture* texture, float* clearColour4)
 
 #ifdef USE_SRGB
     float srgbClearColour4[4];
-    bool srgbise = dxTexture->m_format == DXGI_FORMAT_R8G8B8A8_UNORM_SRGB;
+    bool srgbise = dxTexture->m_dxgiFormat == DXGI_FORMAT_R8G8B8A8_UNORM_SRGB;
 
     if (srgbise)
     {

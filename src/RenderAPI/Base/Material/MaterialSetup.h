@@ -36,7 +36,7 @@ struct MaterialTextureSetup : TextureSetup
     ~MaterialTextureSetup();
 
     Texture*                m_existingTexture;
-    uint32_t                m_mipLevel;         // TODO: this /could/ go in TextureSetup instead?
+    uint32_t                m_mipLevel;         // TODO: this /could/ go in TextureSetup instead? definitely: we should use TextureViewData
     uint32_t                m_arraySlice;       // ditto
     TextureSamplerSetup     m_sampler;
     const char*             m_materialSlotName;

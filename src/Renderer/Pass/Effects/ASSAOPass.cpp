@@ -32,7 +32,7 @@ void ASSAOPass::GatherSubPassSetups(const TemplateData& templateData, std::vecto
     unsigned int halfW  = templateData.m_width / 2;
     unsigned int halfH = templateData.m_height / 2;
 
-    static const int qualityLevel = 1; // -1 is lowest quality
+    static const int qualityLevel = 2; // -1 is lowest quality
 
     const char* halfDepths[4] =
     {
@@ -127,10 +127,10 @@ void ASSAOPass::GatherSubPassSetups(const TemplateData& templateData, std::vecto
             subpass.AddColourOutput(halfDepths[2], BlendMode_None, LoadOp_DontCare, DeviceRenderTargetFormat_R_Float, nullptr, mipLevels, i);
             subpass.AddColourOutput(halfDepths[3], BlendMode_None, LoadOp_DontCare, DeviceRenderTargetFormat_R_Float, nullptr, mipLevels, i);
 
-            subpass.AddFragColourPassInput(sourceNames[0], halfDepths[0], i - 1);
-            subpass.AddFragColourPassInput(sourceNames[1], halfDepths[1], i - 1);
-            subpass.AddFragColourPassInput(sourceNames[2], halfDepths[2], i - 1);
-            subpass.AddFragColourPassInput(sourceNames[3], halfDepths[3], i - 1);
+            subpass.AddFragColourPassInput(sourceNames[0], halfDepths[0], i - 1, 0);
+            subpass.AddFragColourPassInput(sourceNames[1], halfDepths[1], i - 1, 0);
+            subpass.AddFragColourPassInput(sourceNames[2], halfDepths[2], i - 1, 0);
+            subpass.AddFragColourPassInput(sourceNames[3], halfDepths[3], i - 1, 0);
 
             subpass.SetVertShader("CopyVertex.hlsl");
             subpass.SetFragShader(Pass::ShaderData("ASSAO.hlsl", /*nullptr*/&m_UB[0], defines, shaderName[i], "ps_5_0"));
