@@ -1,15 +1,10 @@
 #pragma once
 #include "RenderAPI/DX11/Derived/Texture/DX11Texture.h"
+#include "RenderAPI/Base/Texture/TextureViewMap.h"
 
 class DX11RenderTargetTexture : public DX11Texture
 {
 public:
-    static const size_t MaxMipLevels = 16;
-    static const size_t MaxArraySlice = 16;
-    static const size_t RTVArraySize = MaxArraySlice * MaxMipLevels;
-    
-    ID3D11RenderTargetView* m_renderTargetView[RTVArraySize]; // TODO: this should be more like SRV in DX11Texture
-
     DX11RenderTargetTexture(
         const std::string& name, 
         UINT width, UINT height, UINT depth, 
@@ -17,41 +12,45 @@ public:
         DXGI_FORMAT format, const Type type, const bool isBackBuffer, 
         ID3D11Resource* resource)
         : DX11Texture(name, width, height, depth, numMips, numArray, format, type, isBackBuffer ? Flag_Present : Flag_None, isBackBuffer, resource)
+        , m_rtvMap(this)
     {
     }
 
-    static const size_t MipAndArrayToIndex(const size_t mipLevel, const size_t arrayIndex)
+    ID3D11RenderTargetView* GetRTV(const TextureViewData& data)
     {
-        assert(mipLevel < MaxMipLevels);
-        assert(arrayIndex < MaxArraySlice);
-        return arrayIndex * MaxMipLevels + mipLevel;
+        return m_rtvMap.Get(data);
     }
+
+    // methods for TextureViewMap<>
+    ID3D11RenderTargetView* CreateTextureViewResource(const TextureViewData& data);
+    void DestroyTextureViewResource(ID3D11RenderTargetView* data);
 
 protected:
     ~DX11RenderTargetTexture()
     {
-        for (uint32_t i = 0; i < RTVArraySize; ++i)
-            if (m_renderTargetView[i])
-                m_renderTargetView[i]->Release();
+        m_rtvMap.Release();
     }
+
+private:
+    TextureViewMap<DX11RenderTargetTexture, ID3D11RenderTargetView> m_rtvMap;
 
 public:
     static DX11RenderTargetTexture* Create(
         ID3D11Device* device, 
         const std::string& name, 
         ID3D11Resource* resource,
-        ID3D11RenderTargetView** renderTargetView,
+        //ID3D11RenderTargetView** renderTargetView,
         const UINT width, const UINT height, const UINT depth, 
         const UINT numMips, const UINT numArray,
         const DXGI_FORMAT format,
         const Type type, const bool isBackBuffer)
     {
         //?assert(shaderResourceView || isBackBuffer);
-        assert(renderTargetView);
+        //assert(renderTargetView);
 
         DX11RenderTargetTexture* deviceTexture = new DX11RenderTargetTexture(name, width, height, depth, numMips, numArray, format, type, isBackBuffer, resource);
-        for (uint32_t i = 0; i < RTVArraySize; ++i)
-            deviceTexture->m_renderTargetView[i] = renderTargetView[i];
+        //for (uint32_t i = 0; i < RTVArraySize; ++i)
+        //    deviceTexture->m_renderTargetView[i] = renderTargetView[i];
         return deviceTexture;
     }
 };

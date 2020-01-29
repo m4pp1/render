@@ -52,11 +52,14 @@ public:
             if (renderTarget)
             {
                 assert(renderTarget->GetType() == Texture::RenderTarget);
-                DX11RenderTargetTexture* deviceTarget = (DX11RenderTargetTexture*)renderTarget;
-                size_t index = DX11RenderTargetTexture::MipAndArrayToIndex(textureMipArray.m_mipLevel, textureMipArray.m_arraySlice);
 
+                DX11RenderTargetTexture* deviceTarget = (DX11RenderTargetTexture*)renderTarget;
                 assert(deviceTarget);
-                rtView[i] = deviceTarget->m_renderTargetView[index];
+
+                TextureViewData viewData;
+                viewData.m_mipSlice = textureMipArray.m_mipLevel;
+                viewData.m_arrayIndex = textureMipArray.m_arraySlice;
+                rtView[i] = deviceTarget->GetRTV(viewData);
             }
         }
 

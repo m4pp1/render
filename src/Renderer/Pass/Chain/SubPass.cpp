@@ -349,6 +349,9 @@ void SubPass::ClearDirtyFlags()
 
 void SubPass::Begin(Device* device)
 {
+    if (m_name == "assao-blur-pass-1-blur-1"/*"assao-apply"*/)
+        m_name == m_name;
+
     if (m_flags & Flag_UseRenderPass)
     {
         assert(m_renderPass);
@@ -358,7 +361,7 @@ void SubPass::Begin(Device* device)
 
 void SubPass::Render(Device* device)
 {
-    if (m_name == /*"assao-depth-mips-1"*/"assao-apply")
+    if (m_name == "assao-depth-mips-1"/*"assao-apply"*/)
         m_name == m_name;
 
     if (m_flags & Flag_OneShot)

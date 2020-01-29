@@ -58,6 +58,10 @@ protected:
         m_resource->Release();
     }
 
+protected:
+    ID3D11Resource* m_resource;
+    DXGI_FORMAT m_dxgiFormat;   // format the resource was created in. if we want variants for RTV, like stencil then this needs renaming
+
 private:
     const bool IsReadable() const
     {
@@ -70,8 +74,6 @@ private:
         return true;
     }
 
-    ID3D11Resource* m_resource;
-    DXGI_FORMAT m_dxgiFormat;
     bool m_isBackBuffer;
 
     TextureViewMap<DX11Texture, ID3D11ShaderResourceView> m_srvMap;
