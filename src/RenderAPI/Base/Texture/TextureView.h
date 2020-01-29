@@ -28,6 +28,9 @@ struct TextureViewData
         return m_arrayIndex < other.m_arrayIndex;
     }
 
-    uint32_t    m_mipSlice;     // -1 means all
-    uint32_t    m_arrayIndex;   // -1 means all
+    static const uint32_t AllMips  = -1; // TODO: need to use this in all places
+    static const uint32_t AllArray = -1; //       will allow us to rework this into a union, giving faster map lookups
+
+    uint32_t    m_mipSlice;
+    uint32_t    m_arrayIndex;
 };
