@@ -278,7 +278,7 @@ void ASSAOPass::GatherSubPassSetups(const TemplateData& templateData, std::vecto
     {
         SubPassSetup subpass(templateData, "assao-apply");
 
-        subpass.AddFragColourPassInput("g_FinalSSAO", finalRT);
+        subpass.AddFragColourPassInput("g_FinalSSAO", finalRT, -1, -1); // expects Texture2DArray, so give all slices
         subpass.AddFragCustomSampler("g_LinearClampSampler", linearClampSampler); // pretty sure this is the default, but setting to be sure
 
         subpass.AddColourOutput(SubPassSetup::AttachmentNameSource, BlendMode_Multiply);

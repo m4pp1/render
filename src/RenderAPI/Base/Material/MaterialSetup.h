@@ -23,8 +23,8 @@ struct MaterialTextureSetup : TextureSetup
 {
     MaterialTextureSetup(const char* name)
         : m_existingTexture(nullptr)
-        , m_mipLevel(0)
-        , m_arraySlice(0)
+        , m_mipLevel(-1)
+        , m_arraySlice(-1)
         , m_materialSlotName(name)
         , m_materialSlotID(-1)
         , m_uvChannel(0)
