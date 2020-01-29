@@ -22,7 +22,7 @@ public:
     // exposing manual function rather than a dtor simplifies ordering in owner class
     void Release()
     {
-        for (std::pair<const TextureViewData, ID3D11ShaderResourceView*>& data : m_dataToView)
+        for (std::pair<const TextureViewData, TViewResource*>& data : m_dataToView)
             m_owner->DestroyTextureViewResource(data.second);
 
         m_dataToView.clear();
@@ -35,6 +35,7 @@ public:
         if (!view)
         {
             view = m_owner->CreateTextureViewResource(data);
+            assert(view);
             m_dataToView[data] = view;
         }
 
