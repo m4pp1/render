@@ -20,7 +20,7 @@ public:
             }
             else
             {
-                m_outputs.push_back(TextureMipArray(output.m_texture, output.m_mipLevel, output.m_arraySlice));
+                m_outputs.push_back(TextureMipArray(output.m_texture, output.m_viewData));
                 m_clearOutputs.push_back(ClearData(output.m_loadOp == RenderPassSetup::LoadOp_Clear, output.m_clearColour));
             }
         }
@@ -56,10 +56,7 @@ public:
                 DX11RenderTargetTexture* deviceTarget = (DX11RenderTargetTexture*)renderTarget;
                 assert(deviceTarget);
 
-                TextureViewData viewData;
-                viewData.m_mipSlice = textureMipArray.m_mipLevel;
-                viewData.m_arrayIndex = textureMipArray.m_arraySlice;
-                rtView[i] = deviceTarget->GetRTV(viewData);
+                rtView[i] = deviceTarget->GetRTV(textureMipArray.m_viewData);
             }
         }
 
@@ -91,16 +88,14 @@ private:
     std::string m_name;
     struct TextureMipArray
     {
-        TextureMipArray(Texture* texture, uint32_t mipLevel, uint32_t arrayIndex)
+        TextureMipArray(Texture* texture, const TextureViewData& viewData)
             : m_texture(texture)
-            , m_mipLevel(mipLevel)
-            , m_arraySlice(arrayIndex)
+            , m_viewData(viewData)
         {
         }
 
         Texture* m_texture;
-        uint32_t m_mipLevel;
-        uint32_t m_arraySlice;
+        TextureViewData m_viewData;
     };
 
     std::vector<TextureMipArray> m_outputs;

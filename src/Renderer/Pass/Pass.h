@@ -19,6 +19,7 @@
 #include "RenderAPI/Base/State/BlendStateSetup.h"
 #include "RenderAPI/Base/Shader/ShaderType.h"
 #include "RenderAPI/Base/Material/MaterialSetup.h"  // for MaterialUniformSlot_Effect
+#include "RenderAPI/Base/Texture/TextureView.h"
 #include "RenderAPI/DeviceTypes.h"
 #include "Tweak/TweakClass.h"
 
@@ -230,9 +231,10 @@ public:
                 , m_aspect(aspect)
                 , m_type(type)
                 , m_forceLinear(forceLinear)
-                , m_mipLevel(mipLevel)
-                , m_arraySlice(arraySlice)
             {
+                m_viewData.m_mipSlice = mipLevel;
+                m_viewData.m_arrayIndex = arraySlice;
+
                 if (samplerSetup)
                     m_samplerSetup = *samplerSetup;
                 else if (m_type == PassInput)
@@ -244,8 +246,7 @@ public:
             Type                        m_type;
             Aspect                      m_aspect;
             bool                        m_forceLinear;
-            uint32_t                    m_mipLevel;
-            uint32_t                    m_arraySlice;
+            TextureViewData             m_viewData;
             TextureSamplerSetup         m_samplerSetup;
         };
 
@@ -263,10 +264,11 @@ public:
                 , m_useCustomClear(false)
                 , m_blendMode(blendMode) // TODO: does this need crc somewhere?
                 , m_numMips(numMips)
-                , m_mipLevel(mipLevel)
                 , m_numArray(numArray)
-                , m_arraySlice(arraySlice)
             {
+                m_viewData.m_mipSlice = mipLevel;
+                m_viewData.m_arrayIndex = arraySlice;
+
                 if (clearColour)
                 {
                     m_useCustomClear = true;
@@ -281,9 +283,8 @@ public:
             bool                        m_useCustomClear;
             DirectX::XMFLOAT4           m_customClearColour;
             uint32_t                    m_numMips;
-            uint32_t                    m_mipLevel;
             uint32_t                    m_numArray;
-            uint32_t                    m_arraySlice;
+            TextureViewData             m_viewData;
             // Pipeline
             BlendMode                   m_blendMode;
         };

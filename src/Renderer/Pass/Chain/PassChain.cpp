@@ -133,8 +133,7 @@ SubPass* PassChain::Attach_AddPassSetup(const Pass::SubPassSetup& passSetup, Sub
         AttachmentRef* attachmentRef = &subPass->m_attachmentRefs[subPass->m_numAttachmentRefs++];
 
         attachmentRef->m_attachment = attachment;
-        attachmentRef->m_mipLevel = outputRef.m_mipLevel;
-        attachmentRef->m_arraySlice = outputRef.m_arraySlice;
+        attachmentRef->m_viewData = outputRef.m_viewData;
         attachmentRef->m_blendMode = outputRef.m_blendMode;
         attachmentRef->m_needLayout = TextureLayout_Write;
         attachmentRef->m_loadOp = outputRef.m_loadOp;
@@ -198,8 +197,7 @@ SubPass* PassChain::Attach_AddPassSetup(const Pass::SubPassSetup& passSetup, Sub
                         attachmentRef->m_needLayout = TextureLayout_Read;
                     }
 
-                    attachmentRef->m_mipLevel = inputRef.m_mipLevel;
-                    attachmentRef->m_arraySlice = inputRef.m_arraySlice;
+                    attachmentRef->m_viewData = inputRef.m_viewData;
 
                     // we need to set these regardless
                     // if we're reusing an output, it's fine as it won't use these members

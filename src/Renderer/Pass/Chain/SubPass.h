@@ -5,6 +5,7 @@
 #include "RenderAPI/Base/State/BlendStateSetup.h"
 #include "RenderAPI/Base/Shader/ShaderType.h"
 #include "RenderAPI/Base/Texture/TextureLayout.h"
+#include "RenderAPI/Base/Texture/TextureView.h"
 #include "RenderAPI/DeviceTypes.h"
 
 class Device;
@@ -69,8 +70,7 @@ struct AttachmentRef
 
     const char*                 m_samplerName;  // names are hardcoded, so c string should suffice
     Attachment*                 m_attachment;
-    uint32_t                    m_mipLevel;
-    uint32_t                    m_arraySlice;
+    TextureViewData             m_viewData;
     int                         m_flags;
     TextureSamplerSetup         m_samplerSetup;
     BlendMode                   m_blendMode;

@@ -2,6 +2,7 @@
 #include "stdafx.h"
 #include "RenderAPI/Base/Texture/TextureSetup.h"
 #include "RenderAPI/Base/Texture/TextureSampler.h"
+#include "RenderAPI/Base/Texture/TextureView.h"
 #include "RenderAPI/Base/Shader/ShaderCodeSetup.h"
 
 class Texture;
@@ -23,12 +24,12 @@ struct MaterialTextureSetup : TextureSetup
 {
     MaterialTextureSetup(const char* name)
         : m_existingTexture(nullptr)
-        , m_mipLevel(-1)
-        , m_arraySlice(-1)
         , m_materialSlotName(name)
         , m_materialSlotID(-1)
         , m_uvChannel(0)
     {
+        m_viewData.m_mipSlice = -1;
+        m_viewData.m_arrayIndex = -1;
     }
 
     // copy ctor to cope with lack of shared_ptr<> in MaterialTextureSetup
@@ -36,8 +37,7 @@ struct MaterialTextureSetup : TextureSetup
     ~MaterialTextureSetup();
 
     Texture*                m_existingTexture;
-    uint32_t                m_mipLevel;         // TODO: this /could/ go in TextureSetup instead? definitely: we should use TextureViewData
-    uint32_t                m_arraySlice;       // ditto
+    TextureViewData         m_viewData;         // TODO: this /could/ go in TextureSetup instead? definitely: we should use TextureViewData
     TextureSamplerSetup     m_sampler;
     const char*             m_materialSlotName;
     unsigned int            m_materialSlotID;   // eg. GenericMaterialSlotID

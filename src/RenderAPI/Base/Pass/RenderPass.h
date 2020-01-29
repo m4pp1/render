@@ -2,6 +2,7 @@
 #include "stdafx.h"
 #include "RenderAPI/Base/State/BlendStateSetup.h"
 #include "RenderAPI/Base/Texture/TextureLayout.h"
+#include "RenderAPI/Base/Texture/TextureView.h"
 #include "RenderAPI/Base/Texture/Texture.h"         // for IsDepthStencil()
 
 class Texture;
@@ -67,15 +68,14 @@ struct RenderPassSetup
         void Hash(RenderPassSetupHasher& hasher) const
         {
             Base::Hash(hasher);
-            hasher.Hash(m_mipLevel);
-            hasher.Hash(m_arraySlice);
+            hasher.Hash(m_viewData.m_mipSlice);
+            hasher.Hash(m_viewData.m_arrayIndex);
             hasher.Hash(m_loadOp);
             hasher.Hash(m_isPresent);
             hasher.Hash(m_isFirstUse);
         }
 
-        uint32_t                m_mipLevel;
-        uint32_t                m_arraySlice;
+        TextureViewData         m_viewData;
         LoadOp                  m_loadOp;
         DirectX::XMFLOAT4       m_clearColour;
         bool                    m_isPresent;
