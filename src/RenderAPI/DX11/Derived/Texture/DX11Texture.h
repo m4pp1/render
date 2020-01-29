@@ -10,8 +10,6 @@ class DX11Texture : public Texture
 {
 public:
     friend class Device;
-    friend ID3D11ShaderResourceView* CreateTextureViewResource(DX11Texture* owner, const TextureViewData& data);
-    friend void DestroyTextureViewResource(DX11Texture* owner, ID3D11ShaderResourceView* data);
 
     DX11Texture(
         const std::string& name,
@@ -48,6 +46,10 @@ public:
         assert(IsReadable());
         return m_srvMap.Get(data);
     }
+
+    // methods for TextureViewMap<> (shame they have to be public)
+    ID3D11ShaderResourceView* CreateTextureViewResource(const TextureViewData& data);
+    void DestroyTextureViewResource(ID3D11ShaderResourceView* data);
 
 protected:
     ~DX11Texture()

@@ -3,10 +3,10 @@
 #include "RenderAPI/DX11/DX11Globals.h"
 #include "RenderAPI/DX11/DX11Debug.h"
 
-ID3D11ShaderResourceView* CreateTextureViewResource(DX11Texture* owner, const TextureViewData& data)
+ID3D11ShaderResourceView* DX11Texture::CreateTextureViewResource(const TextureViewData& data)
 {
     D3D11_SHADER_RESOURCE_VIEW_DESC srViewDesc;
-    srViewDesc.Format = owner->m_dxgiFormat;
+    srViewDesc.Format = m_dxgiFormat;
 
     UINT topMip  = (data.m_mipSlice == -1) ?  0  : data.m_mipSlice;
     UINT numMips = (data.m_mipSlice == -1) ? (UINT)-1 : 1;
@@ -14,7 +14,7 @@ ID3D11ShaderResourceView* CreateTextureViewResource(DX11Texture* owner, const Te
     UINT firstArraySlice = (data.m_arrayIndex == -1) ?  0  : data.m_arrayIndex;
     UINT arraySize       = (data.m_arrayIndex == -1) ? (UINT)-1 : 1;
 
-    if (owner->GetDepth() > 1)
+    if (GetDepth() > 1)
     {
         srViewDesc.ViewDimension = D3D11_SRV_DIMENSION_TEXTURE3D;
         srViewDesc.TextureCube.MipLevels = numMips;
@@ -37,15 +37,15 @@ ID3D11ShaderResourceView* CreateTextureViewResource(DX11Texture* owner, const Te
 
     ID3D11ShaderResourceView* dxShaderResourceView = nullptr;
 
-    HRESULT hr = gDX11.m_device->CreateShaderResourceView(owner->m_resource, &srViewDesc, &dxShaderResourceView);
+    HRESULT hr = gDX11.m_device->CreateShaderResourceView(m_resource, &srViewDesc, &dxShaderResourceView);
     assert(SUCCEEDED(hr));
 
-    SetDebugObjectName(dxShaderResourceView, owner->GetName().c_str()); // TODO: really this should reflect what exactly we're viewing
+    SetDebugObjectName(dxShaderResourceView, GetName().c_str()); // TODO: really this should reflect what exactly we're viewing
 
     return dxShaderResourceView;
 }
 
-void DestroyTextureViewResource(DX11Texture* owner, ID3D11ShaderResourceView* view)
+void DX11Texture::DestroyTextureViewResource(ID3D11ShaderResourceView* view)
 {
     view->Release();
 }

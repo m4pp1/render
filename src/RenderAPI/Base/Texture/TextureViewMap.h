@@ -2,9 +2,9 @@
 #include <stdafx.h>
 #include "RenderAPI/Base/Texture/TextureView.h"
 
-// requires a global functions: 
-// - TViewResource* CreateTextureViewResource(TOwnerResource* owner, const TextureViewData& data);
-// - void DestroyViewResource(TOwnerResource* owner, TViewResource* view);
+// requires TOwnerResource functions: 
+// - TViewResource* CreateTextureViewResource(const TextureViewData& data);
+// - void DestroyViewResource(TViewResource* view);
 template<typename TOwnerResource, typename TViewResource>
 class TextureViewMap
 {
@@ -23,7 +23,7 @@ public:
     void Release()
     {
         for (std::pair<const TextureViewData, ID3D11ShaderResourceView*>& data : m_dataToView)
-            DestroyTextureViewResource(m_owner, data.second);
+            m_owner->DestroyTextureViewResource(data.second);
 
         m_dataToView.clear();
     }
@@ -34,7 +34,7 @@ public:
 
         if (!view)
         {
-            view = CreateTextureViewResource(m_owner, data);
+            view = m_owner->CreateTextureViewResource(data);
             m_dataToView[data] = view;
         }
 
