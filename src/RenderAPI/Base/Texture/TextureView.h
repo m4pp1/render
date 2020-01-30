@@ -14,18 +14,11 @@ struct TextureViewData
 {
     bool operator==(const TextureViewData& other) const
     {
-        return
-            m_mipSlice == other.m_mipSlice &&
-            m_arrayIndex == other.m_arrayIndex;
+        return m_key == other.m_key;
     }
     bool operator<(const TextureViewData& other) const
     {
-        if (m_mipSlice < other.m_mipSlice)
-            return true;
-        else if (m_mipSlice > other.m_mipSlice)
-            return false;
-     
-        return m_arrayIndex < other.m_arrayIndex;
+        return m_key < other.m_key;
     }
 
     static const uint32_t MaxMips  = 16;
@@ -34,6 +27,13 @@ struct TextureViewData
     static const uint32_t AllMips  = -1; // TODO: need to use this in all places
     static const uint32_t AllArray = -1; //       will allow us to rework this into a union, giving faster map lookups
 
-    uint32_t    m_mipSlice;
-    uint32_t    m_arrayIndex;
+    union
+    {
+        struct
+        {
+            uint32_t    m_mipSlice;
+            uint32_t    m_arrayIndex;
+        };
+        uint64_t        m_key;
+    };
 };
