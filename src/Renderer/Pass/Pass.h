@@ -225,7 +225,7 @@ public:
             enum Type { PassInput, File };
             enum Aspect { Colour, Depth, Stencil }; // TODO: use of this is EXTREMELY skeletal currently, we want to favour this over isDepthStencil kinda checks
             InputRef(Type type, const char* samplerName, Aspect aspect, const char** names, const size_t numNames, bool forceLinear, const TextureSamplerSetup* samplerSetup,
-                uint32_t mipLevel = -1, uint32_t arraySlice = -1)
+                uint32_t mipLevel = TextureViewData::AllMips, uint32_t arraySlice = TextureViewData::AllArray)
                 : Base(names, numNames)
                 , m_samplerName(samplerName)
                 , m_aspect(aspect)
