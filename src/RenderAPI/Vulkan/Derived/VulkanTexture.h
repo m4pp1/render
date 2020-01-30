@@ -2,6 +2,7 @@
 #include "RenderAPI/Base/Texture/Texture.h"
 #include "RenderAPI/Base/Texture/TextureSetup.h"
 #include "RenderAPI/Base/Texture/TextureLayout.h"
+#include "RenderAPI/Base/Texture/TextureViewMap.h"
 #include "RenderAPI/Vulkan/Abstractions/Image.h"
 #include "RenderAPI/Vulkan/Abstractions/ImageView.h"
 #include "RenderAPI/Vulkan/Abstractions/Buffer.h"
@@ -15,14 +16,14 @@ class SwapChain;
 class VulkanTexture : public Texture
 {
 public:
-    VulkanTexture(const std::string& name, UINT width, UINT height, UINT depth, UINT mipLevels, Type type, UINT flags);
+    VulkanTexture(const std::string& name, UINT width, UINT height, UINT depth, UINT numMips, UINT numArray, Type type, UINT flags);
 
     static bool IsMono(DeviceRenderTargetFormat format);
     static bool NeedsSwizzle(DeviceRenderTargetFormat format) { return IsMono(format); }
 
     void Create(int layerCount, VkImageAspectFlags aspectMask, bool isMono, bool isExclusivelyStagingTexture);
     void CreateBackBufferRenderTarget(const SwapChain& swapChain);
-    void CreateRenderTarget(const unsigned int width, const unsigned int height, const unsigned int depth, const unsigned int numMips, DeviceRenderTargetFormat format);
+    void CreateRenderTarget(const unsigned int width, const unsigned int height, const unsigned int depth, const unsigned int numMips, const unsigned int numArray, DeviceRenderTargetFormat format);
     void CreateDepthBuffer(const unsigned int width, const unsigned int height);
 
     enum MapType { MapType_None, MapType_Read, MapType_Write };
@@ -56,7 +57,7 @@ public:
         if (GetFlags() & Flag_Present)
             return index;
 
-        assert(m_rImageViews.size() == 1);
+        //assert(m_rImageViews.size() == 1); << removing for now as we'd have to do a lookup to check this TODO: fixme somehow
         return 0;
 #endif
     }
@@ -73,10 +74,34 @@ public:
 
     VkImage GetVkImage(const size_t index) { return m_images[index].m_vkImage; }
     
+    //
+    typedef std::vector<ImageView> TImageViewArray; // TODO: likely this can become a flat array[4], reducing changes for now as some things check size()
+    struct Base
+    { 
+        Base()
+        {
+            m_array.reserve(MaxImages);
+        }
+        
+        TImageViewArray m_array;
+    };
+    struct SRV : public Base {};
+    struct RTV : public Base {};
+    struct StencilSRV : public Base {};
+
+    void CreateTextureViewResource(const TextureViewData& data, SRV* srv);
+    void CreateTextureViewResource(const TextureViewData& data, StencilSRV* srv);
+    void CreateTextureViewResource(const TextureViewData& data, RTV* rtv);
+    void DestroyTextureViewResource(SRV& srv);
+    void DestroyTextureViewResource(StencilSRV& srv);
+    void DestroyTextureViewResource(RTV& rtv);
+
     // this needs extending to support more views, likely more explicit, eg. SRV, DSV, RTV and probably an 'all' for use in FrameBuffer's to ensure we transition fully
-    VkImageView GetRVkImageView(const size_t index) { return m_rImageViews[index].m_vkImageView; }
-    VkImageView GetWVkImageView(const size_t index) { return m_wImageViews[index].m_vkImageView; }
-    VkImageView GetRStencilVkImageView(const size_t index) { return m_rStencilImageViews[index].m_vkImageView; }
+    // TODO: rename me & the members
+    // note: these all fetch on demand
+    VkImageView GetRVkImageView       (const TextureViewData& viewData, const size_t swapIndex) { return m_rImageViews.Get(viewData).m_array[swapIndex].m_vkImageView; }
+    VkImageView GetWVkImageView       (const TextureViewData& viewData, const size_t swapIndex) { return m_wImageViews.Get(viewData).m_array[swapIndex].m_vkImageView; }
+    VkImageView GetRStencilVkImageView(const TextureViewData& viewData, const size_t swapIndex) { return m_rStencilImageViews.Get(viewData).m_array[swapIndex].m_vkImageView; }
 
     const VkFormat GetVkFormat() const { return m_images[0].m_format; }
 
@@ -91,6 +116,13 @@ private:
 
     static void CopyInternal(VulkanTexture* deviceSrcTexture, VulkanTexture* deviceDstTexture, VkCommandBuffer vkCmdBuffer);
 
+    void InitImageView(
+        const Image& image, const VkComponentMapping vkComponentMapping, VkImageAspectFlags vkAspectFlags,
+        const TextureViewData& viewData, ImageView& imageView) const;
+
+    VkImageAspectFlags m_fullAspectMask;
+    bool m_isMono;
+
     const static size_t MaxImages = 4;
     std::vector<Image> m_images;
 
@@ -98,9 +130,9 @@ private:
     // but when a VkFrameBuffer writes to them, they can't have a swizzle.
     // potentially we could store the wImageView in the VulkanRenderPass, created on demand,
     // but there are likely other situations where we want to write to a texture.
-    std::vector<ImageView> m_rImageViews;
-    std::vector<ImageView> m_wImageViews;
-    std::vector<ImageView> m_rStencilImageViews;
+    TextureViewMap<VulkanTexture, SRV> m_rImageViews;
+    TextureViewMap<VulkanTexture, RTV> m_wImageViews;
+    TextureViewMap<VulkanTexture, StencilSRV> m_rStencilImageViews;
 
     // staging
     bool m_isExclusivelyStagingTexture;

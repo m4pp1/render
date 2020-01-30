@@ -22,7 +22,7 @@ public:
     }
 
     // methods for TextureViewMap<>
-    ID3D11RenderTargetView* CreateTextureViewResource(const TextureViewData& data);
+    void CreateTextureViewResource(const TextureViewData& data, ID3D11RenderTargetView** view);
     void DestroyTextureViewResource(ID3D11RenderTargetView* data);
 
 protected:
@@ -32,7 +32,7 @@ protected:
     }
 
 private:
-    TextureViewMap<DX11RenderTargetTexture, ID3D11RenderTargetView> m_rtvMap;
+    TextureViewMap<DX11RenderTargetTexture, ID3D11RenderTargetView*> m_rtvMap;
 
 public:
     static DX11RenderTargetTexture* Create(

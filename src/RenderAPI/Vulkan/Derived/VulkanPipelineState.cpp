@@ -21,7 +21,7 @@ VulkanPipelineState::VulkanPipelineState(ResourceName resourceName, const Pipeli
     s_allPipeline.push_back(this);
 
     const size_t estimatedNumOutputs = pipelineStateSetup.m_perPassBlend.size(); // beware: will be 0 for several stock shaders
-    assert(estimatedNumOutputs < Vulkan::MaxOutputsPerDefaultRenderPass);
+    assert(estimatedNumOutputs <= Vulkan::MaxOutputsPerDefaultRenderPass);
     VulkanRenderPass* renderPass = gVulkan.m_defaultRenderPass[estimatedNumOutputs];
 
     PipelineStateVariantStack nullStack;

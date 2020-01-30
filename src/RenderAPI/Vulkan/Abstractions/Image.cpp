@@ -6,6 +6,7 @@
 #include "DeferredDestroy.h"
 #include "RenderAPI/Core/ImageLoader/ImageArrayLoader.h" // strictly an abstraction fail too, albeit a less dependant one
 #include "RenderAPI/DeviceOptions.h" // TODO: strictly this is an abstraction fail, Abstraction/ is supposed to be self-contained
+#include "System/Log.h" // TODO: another abstraction fail
 
 // TODO: don't understand why this is necessary, but without it renderdoc reports not all the mips have been transitioned for all layers
 // for now, i'm happy the error has gone :P
@@ -175,6 +176,8 @@ void Image::Init(LogicalDevice* logicalDevice, const char* name, uint32_t width,
 
     VK_CHECK(vkCreateImage(vkLogicalDevice, &imageInfo, nullptr, &m_vkImage));
 
+    Log("create image %x %s\n", m_vkImage, name);
+
     // request requirements for IMAGE
     VkMemoryRequirements memRequirements;
     vkGetImageMemoryRequirements(vkLogicalDevice, m_vkImage, &memRequirements);
@@ -186,6 +189,7 @@ void Image::Init(LogicalDevice* logicalDevice, const char* name, uint32_t width,
     vkBindImageMemory(vkLogicalDevice, m_vkImage, m_vkMemory, 0);
 
     // set members
+    m_name = name;
     m_width = width;
     m_height = height;
     m_depth = depth;
@@ -229,6 +233,9 @@ void Image::PopulateBufferImageCopy(VkBufferImageCopy& region) const
 void Image::TransitionImageLayout(VkCommandBuffer commandBuffer, uint32_t arrayLayers, uint32_t mipLevels, VkFormat format, VkImageLayout oldLayout, VkImageLayout newLayout, VkImageAspectFlagBits aspectFlags) const
 {
     assert(m_imageLayout == oldLayout);
+
+    //if (!strcmp(m_name.c_str(), "halfdepths4"))
+    //    Log("plap\n");
 
     // image barrier
     VkImageMemoryBarrier barrier = {};
@@ -287,6 +294,10 @@ void Image::TransitionImageLayout(VkCommandBuffer commandBuffer, uint32_t arrayL
             case VK_IMAGE_LAYOUT_PRESENT_SRC_KHR:
                 accessMask = VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT;
                 stage = VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT;
+                break;
+            case VK_IMAGE_LAYOUT_GENERAL:
+                accessMask = VK_ACCESS_SHADER_READ_BIT | VK_ACCESS_SHADER_WRITE_BIT | VK_ACCESS_COLOR_ATTACHMENT_READ_BIT | VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT;
+                stage = VK_PIPELINE_STAGE_ALL_GRAPHICS_BIT;
                 break;
             default:
                 assertm(false, "imageLayout case not handled yet");

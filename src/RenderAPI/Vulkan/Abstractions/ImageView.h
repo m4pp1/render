@@ -7,7 +7,13 @@
 
 struct ImageView
 {
-    void Init(VkDevice vkLogicalDevice, VkImage vkImage, VkImageViewType vkImageViewType, VkFormat vkFormat, VkComponentMapping componentMapping, VkImageAspectFlags aspectMask, uint32_t layerCount, uint32_t mipLevels)
+    void Init(
+        VkDevice vkLogicalDevice, VkImage vkImage, 
+        VkImageViewType vkImageViewType, VkFormat vkFormat, 
+        VkComponentMapping componentMapping, 
+        VkImageAspectFlags aspectMask, 
+        uint32_t baseMip, uint32_t numMips,
+        uint32_t baseLayer, uint32_t numLayers)
     {
         VkImageViewCreateInfo viewInfo = {};
         viewInfo.sType = VK_STRUCTURE_TYPE_IMAGE_VIEW_CREATE_INFO;
@@ -17,10 +23,10 @@ struct ImageView
         viewInfo.components = componentMapping;
 
         viewInfo.subresourceRange.aspectMask = aspectMask;
-        viewInfo.subresourceRange.baseMipLevel = 0;
-        viewInfo.subresourceRange.levelCount = mipLevels;
-        viewInfo.subresourceRange.baseArrayLayer = 0;
-        viewInfo.subresourceRange.layerCount = layerCount; // 2 for stereo
+        viewInfo.subresourceRange.baseMipLevel = baseMip;
+        viewInfo.subresourceRange.levelCount = numMips;
+        viewInfo.subresourceRange.baseArrayLayer = baseLayer;
+        viewInfo.subresourceRange.layerCount = numLayers;
 
         VK_CHECK(vkCreateImageView(vkLogicalDevice, &viewInfo, nullptr, &m_vkImageView));
     }

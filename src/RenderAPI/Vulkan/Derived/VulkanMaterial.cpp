@@ -120,10 +120,11 @@ VulkanMaterial::VulkanMaterial(VulkanPipelineState* pipeline, const MaterialSetu
 
             TextureSlot slot;
             slot.m_binding = bindingID;
+            slot.m_viewData = textureSetup.m_viewData;
             slot.m_readOnly = textureSetup.m_dsReadOnly;
             slot.m_stencilRead = textureSetup.m_stencilRead;
             slot.m_texture = textureSetup.m_existingTexture;
-            slot.m_sampler = Device::Get()->CreateTextureSampler(textureSetup.m_sampler, slot.m_texture->GetMipLevels());
+            slot.m_sampler = Device::Get()->CreateTextureSampler(textureSetup.m_sampler, slot.m_texture->GetNumMips());
             m_textureSlots.push_back(slot);
 
             TextureManager::AddRef(slot.m_texture);
@@ -273,9 +274,9 @@ void VulkanMaterial::WriteTexture(const TextureSlot& slot, size_t swapIndex, Des
 
     VkImageView vkImageView;
     if (slot.m_stencilRead)
-        vkImageView = deviceTexture->GetRStencilVkImageView(swapIndex);
+        vkImageView = deviceTexture->GetRStencilVkImageView(slot.m_viewData, swapIndex);
     else
-        vkImageView = deviceTexture->GetRVkImageView(swapIndex);
+        vkImageView = deviceTexture->GetRVkImageView(slot.m_viewData, swapIndex);
 
     descriptorWrites.SetCombinedImageAndSampler(
         slot.m_binding,

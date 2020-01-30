@@ -5,7 +5,7 @@
 
 // note: it's only possible for an RTV to target a single mip and array index
 // so this is simpler than the SRV creation code
-ID3D11RenderTargetView* DX11RenderTargetTexture::CreateTextureViewResource(const TextureViewData& data)
+void DX11RenderTargetTexture::CreateTextureViewResource(const TextureViewData& data, ID3D11RenderTargetView** view)
 {
     D3D11_RENDER_TARGET_VIEW_DESC rtViewDesc;
     rtViewDesc.Format = m_dxgiFormat;
@@ -30,11 +30,9 @@ ID3D11RenderTargetView* DX11RenderTargetTexture::CreateTextureViewResource(const
         rtViewDesc.Texture2D.MipSlice = data.m_mipSlice;
     }
 
-    ID3D11RenderTargetView* dxRenderTargetView = nullptr;
-    HRESULT hr = gDX11.m_device->CreateRenderTargetView(m_resource, &rtViewDesc, &dxRenderTargetView);
+    *view = nullptr;
+    HRESULT hr = gDX11.m_device->CreateRenderTargetView(m_resource, &rtViewDesc, view);
     assert(SUCCEEDED(hr));
-
-    return dxRenderTargetView;
 }
 
 void DX11RenderTargetTexture::DestroyTextureViewResource(ID3D11RenderTargetView* view)

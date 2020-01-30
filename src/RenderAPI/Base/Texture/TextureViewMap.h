@@ -3,8 +3,8 @@
 #include "RenderAPI/Base/Texture/TextureView.h"
 
 // requires TOwnerResource functions: 
-// - TViewResource* CreateTextureViewResource(const TextureViewData& data);
-// - void DestroyViewResource(TViewResource* view);
+// - void CreateTextureViewResource(const TextureViewData& data, TViewResource& view);
+// - void DestroyTextureViewResource(TViewResource* view);
 template<typename TOwnerResource, typename TViewResource>
 class TextureViewMap
 {
@@ -22,42 +22,46 @@ public:
     // exposing manual function rather than a dtor simplifies ordering in owner class
     void Release()
     {
-        for (std::pair<const TextureViewData, TViewResource*>& data : m_dataToView)
+        for (std::pair<const TextureViewData, TViewResource>& data : m_dataToView)
             m_owner->DestroyTextureViewResource(data.second);
 
         m_dataToView.clear();
     }
 
-    TViewResource* Get(const TextureViewData& data)
+    TViewResource Get(const TextureViewData& data)
     {
-        TViewResource* view = Find(data);
-
-        if (!view)
+        TViewResource view;
+        if (!Find(data, view))
         {
-            view = m_owner->CreateTextureViewResource(data);
-            assert(view);
+            m_owner->CreateTextureViewResource(data, &view);
+            //annoyingly, we can't do this: assert(view);
             m_dataToView[data] = view;
         }
 
         return view;
     }
 
+    bool IsEmpty() const { return m_dataToView.size() == 0; }
+
 private:
-    TViewResource* Find(const TextureViewData& find) const
+    bool Find(const TextureViewData& find, TViewResource& result) const
     {
         #if 0 // use this once we get a simpler type to compare against
         TDataToSRV::const_iterator iter = std::find(m_dataToSRV.begin(), m_dataToSRV.end(), find);
         return (iter != m_dataToSRV.end()) ? iter->second : nullptr;
         #else
-        for (const std::pair<const TextureViewData, TViewResource*>& data : m_dataToView)
+        for (const std::pair<const TextureViewData, TViewResource>& data : m_dataToView)
             if (data.first == find)
-                return data.second;
+            {
+                result = data.second;
+                return true;
+            }
 
-        return nullptr;
+        return false;
         #endif
     }
 
     TOwnerResource* m_owner;
-    typedef std::map<TextureViewData, TViewResource*> TDataToView; // clearly a map is a bit mad, but it's a start
+    typedef std::map<TextureViewData, TViewResource> TDataToView; // clearly a map is a bit mad, but it's a start
     TDataToView m_dataToView;
 };

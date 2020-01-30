@@ -8,7 +8,7 @@ class Queue;
 class ImageArrayLoader;
 
 //test to see look for transition costs
-//#define IMAGE_FORCE_GENERAL
+#define IMAGE_FORCE_GENERAL
 
 struct Image
 {
@@ -26,10 +26,11 @@ struct Image
 
     void PopulateBufferImageCopy(VkBufferImageCopy& bufferImageCopy) const; // assumes Init() has been called to set members
 
+    std::string     m_name;
     VkImage         m_vkImage;
     VkDeviceMemory  m_vkMemory;
     int             m_width, m_height, m_depth;
-    uint32_t        m_layers;
+    uint32_t        m_layers; // TODO: rename to something omre clear, eg. m_numLayers or m_numArray
     uint32_t        m_mipLevels;
     VkFormat        m_format;
     size_t          m_size;

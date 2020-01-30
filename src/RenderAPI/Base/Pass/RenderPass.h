@@ -50,6 +50,7 @@ struct RenderPassSetup
         }
     };
 
+    // currently, this only really applies on Vulkan
     struct Input : public Base
     {
         void Hash(RenderPassSetupHasher& hasher) const
@@ -57,10 +58,13 @@ struct RenderPassSetup
             Base::Hash(hasher);
             hasher.Hash(m_canBindAsInput);
             hasher.Hash(m_readStencil);
+            hasher.Hash(m_viewData.m_mipSlice);
+            hasher.Hash(m_viewData.m_arrayIndex);
         }
 
         bool                    m_canBindAsInput;
         bool                    m_readStencil; // only applies if a depth texture. instead we should define Aspect
+        TextureViewData         m_viewData;
     };
 
     struct Output : public Base

@@ -48,7 +48,7 @@ public:
     }
 
     // methods for TextureViewMap<> (shame they have to be public)
-    ID3D11ShaderResourceView* CreateTextureViewResource(const TextureViewData& data);
+    void CreateTextureViewResource(const TextureViewData& data, ID3D11ShaderResourceView** view);
     void DestroyTextureViewResource(ID3D11ShaderResourceView* data);
 
 protected:
@@ -76,7 +76,7 @@ private:
 
     bool m_isBackBuffer;
 
-    TextureViewMap<DX11Texture, ID3D11ShaderResourceView> m_srvMap;
+    TextureViewMap<DX11Texture, ID3D11ShaderResourceView*> m_srvMap;
 
 public:
     static DX11Texture* Create(ID3D11Device* device, const std::string& name, ID3D11Resource* resource, const UINT width, const UINT height, const UINT depth, UINT numMips, UINT numArray, DXGI_FORMAT format, const Type type, const UINT flags)

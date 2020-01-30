@@ -3,7 +3,7 @@
 #include "RenderAPI/DX11/DX11Globals.h"
 #include "RenderAPI/DX11/DX11Debug.h"
 
-ID3D11ShaderResourceView* DX11Texture::CreateTextureViewResource(const TextureViewData& data)
+void DX11Texture::CreateTextureViewResource(const TextureViewData& data, ID3D11ShaderResourceView** view)
 {
     D3D11_SHADER_RESOURCE_VIEW_DESC srViewDesc;
     srViewDesc.Format = m_dxgiFormat;
@@ -35,14 +35,11 @@ ID3D11ShaderResourceView* DX11Texture::CreateTextureViewResource(const TextureVi
         srViewDesc.Texture2D.MostDetailedMip = topMip;
     }
 
-    ID3D11ShaderResourceView* dxShaderResourceView = nullptr;
-
-    HRESULT hr = gDX11.m_device->CreateShaderResourceView(m_resource, &srViewDesc, &dxShaderResourceView);
+    *view = nullptr;
+    HRESULT hr = gDX11.m_device->CreateShaderResourceView(m_resource, &srViewDesc, view);
     assert(SUCCEEDED(hr));
 
-    SetDebugObjectName(dxShaderResourceView, GetName().c_str()); // TODO: really this should reflect what exactly we're viewing
-
-    return dxShaderResourceView;
+    SetDebugObjectName(*view, GetName().c_str()); // TODO: really this should reflect what exactly we're viewing
 }
 
 void DX11Texture::DestroyTextureViewResource(ID3D11ShaderResourceView* view)

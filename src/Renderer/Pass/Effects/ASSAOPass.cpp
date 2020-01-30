@@ -207,8 +207,9 @@ void ASSAOPass::GatherSubPassSetups(const TemplateData& templateData, std::vecto
                 sprintf_s(passName, "assao-blur-pass-%d-blur-%d", pass, i);
                 SubPassSetup subpass(templateData, passName);
 
-                subpass.AddFragColourPassInput("g_BlurInput", "pingPongHalfResultsA", 0, pass);
+                subpass.AddFragColourPassInput("g_BlurInput", "pingPongHalfResultsA", 0/*, pass << we only have 1 layer, don't use pass */);
                 subpass.AddFragCustomSampler("g_LinearClampSampler", linearClampSampler); // pretty sure this is the default, but setting to be sure
+                subpass.AddFragCustomSampler("g_PointMirrorSampler", pointMirrorSampler);
 
                 // as per pingPongHalfResultsB, format could be better
                 const char* output  = (i == (blurPasses-1)) ? finalRT : pongRT;
@@ -297,7 +298,8 @@ void ASSAOPass::GatherSubPassSetups(const TemplateData& templateData, std::vecto
             applyShaderName = "PSApply";
 
         subpass.SetVertShader("CopyVertex.hlsl");
-        subpass.SetFragShader(Pass::ShaderData("ASSAO.hlsl", nullptr, defines, applyShaderName, "ps_5_0"));
+        // cbuffer access seems to be HalfViewportPixelSize and InvSharpness, which look constant accross the passes
+        subpass.SetFragShader(Pass::ShaderData("ASSAO.hlsl", &m_UB[0], defines, applyShaderName, "ps_5_0"));
 
         subpass.SetIsResult();
 

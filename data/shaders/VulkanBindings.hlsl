@@ -31,10 +31,11 @@
     /*  6 */ #define MaterialDescriptorSetBinding_FirstFragMaterialUniformBuffer    MaterialDescriptorSetBinding_FirstVertMaterialUniformBuffer + MaxMaterialUniformBuffers_Vert
     /* 12 */ #define MaterialDescriptorSetBinding_FirstVertMaterialSlotTexture      MaterialDescriptorSetBinding_FirstFragMaterialUniformBuffer + MaxMaterialUniformBuffers_Frag
     /* 20 */ #define MaterialDescriptorSetBinding_FirstFragMaterialSlotTexture      MaterialDescriptorSetBinding_FirstVertMaterialSlotTexture + MaxMaterialCombinedImageSamplers_Vert
-    /* 28 */ #define MaterialDescriptorSetBinding_FirstVertMaterialStorageBuffer    MaterialDescriptorSetBinding_FirstFragMaterialSlotTexture + MaxMaterialCombinedImageSamplers_Frag
-    /* 30 */ #define MaterialDescriptorSetBinding_FirstFragMaterialStorageBuffer    MaterialDescriptorSetBinding_FirstVertMaterialStorageBuffer + MaxMaterialStorageBuffers_Vert
-    /* 32 */ #define MaterialDescriptorSetBinding_FirstVertMaterialSampler          MaterialDescriptorSetBinding_FirstFragMaterialStorageBuffer + MaxMaterialStorageBuffers_Frag
-    /* 38 */ #define MaterialDescriptorSetBinding_FirstFragMaterialSampler          MaterialDescriptorSetBinding_FirstVertMaterialSampler       + MaxMaterialSamplers_Vert
+    /* 32 */ #define MaterialDescriptorSetBinding_FirstVertMaterialStorageBuffer    MaterialDescriptorSetBinding_FirstFragMaterialSlotTexture + MaxMaterialCombinedImageSamplers_Frag
+    /* 34 */ #define MaterialDescriptorSetBinding_FirstFragMaterialStorageBuffer    MaterialDescriptorSetBinding_FirstVertMaterialStorageBuffer + MaxMaterialStorageBuffers_Vert
+    /* 36 */ #define MaterialDescriptorSetBinding_FirstVertMaterialSampler          MaterialDescriptorSetBinding_FirstFragMaterialStorageBuffer + MaxMaterialStorageBuffers_Frag
+    /* 42 */ #define MaterialDescriptorSetBinding_FirstFragMaterialSampler          MaterialDescriptorSetBinding_FirstVertMaterialSampler       + MaxMaterialSamplers_Vert
+    /* 48 */
 
     // DescriptorSet_Lighting bindings
     #define LightingDescriptorSetBinding_LightingUniforms    0

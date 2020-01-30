@@ -314,8 +314,15 @@ float4 CalculateEdges( const float centerZ, const float leftZ, const float right
 // pass-through vertex shader
 void VSMain( inout float4 Pos : SV_POSITION, inout float2 Uv : TEXCOORD0 ) { }
 
+#if 1 // mappy
+void PSPrepareDepths( VS_TO_FS input, out float out0 : SV_Target0, out float out1 : SV_Target1, out float out2 : SV_Target2, out float out3 : SV_Target3 )
+{
+    float4 inPos = input.pos;
+#else
 void PSPrepareDepths( in float4 inPos : SV_POSITION, out float out0 : SV_Target0, out float out1 : SV_Target1, out float out2 : SV_Target2, out float out3 : SV_Target3 )
 {
+#endif
+
 #if 0   // gather can be a bit faster but doesn't work with input depth buffers that don't match the working viewport
     float2 gatherUV = inPos.xy * g_ASSAOConsts.Viewport2xPixelSize;
     float4 depths = g_DepthSource.GatherRed( g_PointClampSampler, gatherUV );
@@ -576,18 +583,36 @@ void PrepareDepthMip( const float4 inPos/*, const float2 inUV*/, int mipLevel, o
     outD3 = depthsOutArr[3];
 }
 
+#if 1 // mappy
+void PSPrepareDepthMip1( VS_TO_FS input/*, in float2 inUV : TEXCOORD0*/, out float out0 : SV_Target0, out float out1 : SV_Target1, out float out2 : SV_Target2, out float out3 : SV_Target3 )
+{
+    float4 inPos = input.pos;
+#else
 void PSPrepareDepthMip1( in float4 inPos : SV_POSITION/*, in float2 inUV : TEXCOORD0*/, out float out0 : SV_Target0, out float out1 : SV_Target1, out float out2 : SV_Target2, out float out3 : SV_Target3 )
 {
+#endif
     PrepareDepthMip( inPos/*, inUV*/, 1, out0, out1, out2, out3 );
 }
 
+#if 1 // mappy
+void PSPrepareDepthMip2( VS_TO_FS input/*, in float2 inUV : TEXCOORD0*/, out float out0 : SV_Target0, out float out1 : SV_Target1, out float out2 : SV_Target2, out float out3 : SV_Target3)
+{
+    float4 inPos = input.pos;
+#else
 void PSPrepareDepthMip2( in float4 inPos : SV_POSITION/*, in float2 inUV : TEXCOORD0*/, out float out0 : SV_Target0, out float out1 : SV_Target1, out float out2 : SV_Target2, out float out3 : SV_Target3 )
 {
+#endif
     PrepareDepthMip( inPos/*, inUV*/, 2, out0, out1, out2, out3 );
 }
 
+#if 1 // mappy
+void PSPrepareDepthMip3( VS_TO_FS input/*, in float2 inUV : TEXCOORD0*/, out float out0 : SV_Target0, out float out1 : SV_Target1, out float out2 : SV_Target2, out float out3 : SV_Target3)
+{
+    float4 inPos = input.pos;
+#else
 void PSPrepareDepthMip3( in float4 inPos : SV_POSITION/*, in float2 inUV : TEXCOORD0*/, out float out0 : SV_Target0, out float out1 : SV_Target1, out float out2 : SV_Target2, out float out3 : SV_Target3 )
 {
+#endif
     PrepareDepthMip( inPos/*, inUV*/, 3, out0, out1, out2, out3 );
 }
 
@@ -943,16 +968,11 @@ void GenerateSSAOShadowsInternal( out float outShadowTerm, out float4 outEdges, 
 #if 1 // mappy
 void PSGenerateQ0( VS_TO_FS input, out float2 out0 : SV_Target0)
 {
-    float   outShadowTerm;
-    float   outWeight;
-    float4  outEdges;
-    GenerateSSAOShadowsInternal(outShadowTerm, outEdges, outWeight, input.pos.xy/*, inUV*/, 0, false);
-    out0.x = outShadowTerm;
-    out0.y = PackEdges(float4(1, 1, 1, 1)); // no edges in low quality
-}
+    float4 inPos = input.pos;
 #else
-void PSGenerateQ0( VK_LOCATION(EVulkanLayout_Position) in float4 inPos : SV_POSITION/*, in float2 inUV : TEXCOORD0*/, out float2 out0 : SV_Target0 )
+void PSGenerateQ0(in float4 inPos : SV_POSITION/*, in float2 inUV : TEXCOORD0*/, out float2 out0 : SV_Target0)
 {
+#endif
     float   outShadowTerm;
     float   outWeight;
     float4  outEdges;
@@ -960,10 +980,15 @@ void PSGenerateQ0( VK_LOCATION(EVulkanLayout_Position) in float4 inPos : SV_POSI
     out0.x = outShadowTerm;
     out0.y = PackEdges( float4( 1, 1, 1, 1 ) ); // no edges in low quality
 }
-#endif
 
+#if 1 // mappy
+void PSGenerateQ1(VS_TO_FS input, out float2 out0 : SV_Target0)
+{
+    float4 inPos = input.pos;
+#else
 void PSGenerateQ1( in float4 inPos : SV_POSITION/*, in float2 inUV : TEXCOORD0*/, out float2 out0 : SV_Target0 )
 {
+#endif
     float   outShadowTerm;
     float   outWeight;
     float4  outEdges;
@@ -972,8 +997,14 @@ void PSGenerateQ1( in float4 inPos : SV_POSITION/*, in float2 inUV : TEXCOORD0*/
     out0.y = PackEdges( outEdges );
 }
 
+#if 1 // mappy
+void PSGenerateQ2(VS_TO_FS input, out float2 out0 : SV_Target0)
+{
+    float4 inPos = input.pos;
+#else
 void PSGenerateQ2( in float4 inPos : SV_POSITION/*, in float2 inUV : TEXCOORD0*/, out float2 out0 : SV_Target0 )
 {
+#endif
     float   outShadowTerm;
     float   outWeight;
     float4  outEdges;
@@ -982,8 +1013,14 @@ void PSGenerateQ2( in float4 inPos : SV_POSITION/*, in float2 inUV : TEXCOORD0*/
     out0.y = PackEdges( outEdges );
 }
 
+#if 1 // mappy
+void PSGenerateQ3Base( VS_TO_FS input, out float2 out0 : SV_Target0)
+{
+    float4 inPos = input.pos;
+#else
 void PSGenerateQ3Base( in float4 inPos : SV_POSITION/*, in float2 inUV : TEXCOORD0*/, out float2 out0 : SV_Target0 )
 {
+#endif
     float   outShadowTerm;
     float   outWeight;
     float4  outEdges;
@@ -992,8 +1029,14 @@ void PSGenerateQ3Base( in float4 inPos : SV_POSITION/*, in float2 inUV : TEXCOOR
     out0.y = outWeight / ((float)SSAO_ADAPTIVE_TAP_BASE_COUNT * 4.0); //0.0; //frac(outWeight / 6.0);// / (float)(SSAO_MAX_TAPS * 4.0);
 }
 
+#if 1 // mappy
+void PSGenerateQ3( VS_TO_FS input, out float2 out0 : SV_Target0)
+{
+    float4 inPos = input.pos;
+#else
 void PSGenerateQ3( in float4 inPos : SV_POSITION/*, in float2 inUV : TEXCOORD0*/, out float2 out0 : SV_Target0 )
 {
+#endif
     float   outShadowTerm;
     float   outWeight;
     float4  outEdges;
@@ -1091,8 +1134,14 @@ float2 PSSmartBlurWide( in float4 inPos : SV_POSITION, in float2 inUV : TEXCOORD
     return SampleBlurredWide( inPos, inUV );
 }
 
+#if 1 // mappy
+float4 PSApply( VS_TO_FS input/*, in float2 inUV : TEXCOORD0*/ ) : SV_Target
+{
+    float4 inPos = input.pos;
+#else
 float4 PSApply( in float4 inPos : SV_POSITION/*, in float2 inUV : TEXCOORD0*/ ) : SV_Target
 {
+#endif
     float ao;
     uint2 pixPos     = (uint2)inPos.xy;
     uint2 pixPosHalf = pixPos / uint2(2, 2);

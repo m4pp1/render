@@ -275,6 +275,7 @@ void SubPass::Attach(Device* device)
         input.m_needLayout = attachmentRef->m_needLayout;
         input.m_nextLayout = attachmentRef->m_nextLayout;
         input.m_texture = attachment->m_outputTexture;
+        input.m_viewData = attachmentRef->m_viewData;
         input.m_canBindAsInput = ((attachmentRef->m_flags & AttachmentRef::Flag_CanBindAsInput) != 0);
         input.m_readStencil = ((attachmentRef->m_flags & AttachmentRef::Flag_ReadStencil) != 0);
 

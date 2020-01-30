@@ -445,6 +445,8 @@ void Vulkan::InitDefaultRenderPassSetup()
             output.m_needLayout = TextureLayout_Write;
             output.m_nextLayout = TextureLayout_Write;
             output.m_texture = m_dummyOutputTexture;
+            output.m_viewData.m_mipSlice = 0;
+            output.m_viewData.m_arrayIndex = 0;
             output.m_loadOp = RenderPassSetup::LoadOp_Clear;
             output.m_isPresent = false;
             renderPassSetup.m_outputs.push_back(output);

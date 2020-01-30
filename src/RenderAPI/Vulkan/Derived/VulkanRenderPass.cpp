@@ -119,7 +119,7 @@ VulkanRenderPass::VulkanRenderPass(
             VulkanTexture* deviceTexture = (VulkanTexture*)output.m_texture;
             size_t refSwapIndex = deviceTexture->TranslateSwapIndex(swapIndex);
 
-            attachments.push_back(deviceTexture->GetWVkImageView(refSwapIndex));
+            attachments.push_back(deviceTexture->GetWVkImageView(output.m_viewData, refSwapIndex));
 
             if (buildTransitions)
                 m_textureTransitions.push_back(TextureTransition(setupToPass->m_transitions[transitionIndex++], output.m_texture));
@@ -135,9 +135,9 @@ VulkanRenderPass::VulkanRenderPass(
                 // if we're reading from a depth stencil texture, we have to make sure we transition both depth and stencil aspects
                 // so use W instead of R, as it has both set
                 if (input.IsDepthStencil())
-                    attachments.push_back(deviceTexture->GetWVkImageView(refSwapIndex));
+                    attachments.push_back(deviceTexture->GetWVkImageView(input.m_viewData, refSwapIndex));
                 else
-                    attachments.push_back(deviceTexture->GetRVkImageView(refSwapIndex));
+                    attachments.push_back(deviceTexture->GetRVkImageView(input.m_viewData, refSwapIndex));
             }
             
             if (buildTransitions)
@@ -152,8 +152,8 @@ VulkanRenderPass::VulkanRenderPass(
         framebufferInfo.renderPass = m_vkRenderPass;
         framebufferInfo.attachmentCount = (uint32_t)attachments.size();
         framebufferInfo.pAttachments = attachments.data();
-        framebufferInfo.width  = extent.width;
-        framebufferInfo.height = extent.height;
+        framebufferInfo.width  = extent.width  >> firstOutput.m_viewData.m_mipSlice;
+        framebufferInfo.height = extent.height >> firstOutput.m_viewData.m_mipSlice;
         framebufferInfo.layers = 1;
 
         VK_CHECK(vkCreateFramebuffer(gVulkan.GetVkDevice(), &framebufferInfo, nullptr, &m_vkFramebuffers[swapIndex]));
@@ -229,10 +229,10 @@ void VulkanRenderPass::Begin(uint32_t swapIndex, const VkExtent2D& extent, Comma
     //   as we need to scale that viewport (likely in device coordinates) down to an equivalently reduced viewport here 
     //   (for our, potentially downscaled, texture).
     // - that would mean any subequent viewport/scissor modification needs to be in terms of that reduced area.
-    Texture* firstTexture = m_renderPassSetup.m_outputs[0].m_texture;
+    Texture* firstTexture = firstOutput.m_texture;
     renderPassInfo.renderArea.offset = { 0, 0 };
-    renderPassInfo.renderArea.extent.width  = firstTexture->GetWidth();
-    renderPassInfo.renderArea.extent.height = firstTexture->GetHeight();
+    renderPassInfo.renderArea.extent.width  = firstTexture->GetWidth()  >> firstOutput.m_viewData.m_mipSlice;
+    renderPassInfo.renderArea.extent.height = firstTexture->GetHeight() >> firstOutput.m_viewData.m_mipSlice;
 
     renderPassInfo.clearValueCount = (uint32_t)m_clearValues.size();
     renderPassInfo.pClearValues = m_clearValues.data(); // values for VK_ATTACHMENT_LOAD_OP_CLEAR

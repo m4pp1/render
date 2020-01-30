@@ -59,7 +59,7 @@ Texture* Device::CreateTexture(const TextureSetup& setup)
         break;
     }
 
-    VulkanTexture* deviceTexture = new VulkanTexture(setup.m_name, image.m_width, image.m_height, 1, image.m_mipLevels, setup.m_isCubeMap ? Texture::CubeMap : Texture::Texture2D, textureFlags);
+    VulkanTexture* deviceTexture = new VulkanTexture(setup.m_name, image.m_width, image.m_height, 1, image.m_mipLevels, image.m_layers, setup.m_isCubeMap ? Texture::CubeMap : Texture::Texture2D, textureFlags);
     deviceTexture->AddImage(image);
     deviceTexture->Create((int)setup.m_filenames.size(), VK_IMAGE_ASPECT_COLOR_BIT, false, false);
     return deviceTexture;
@@ -85,17 +85,15 @@ static Texture* CreateStagingTexture(Texture* otherTexture, const Texture::Type 
     std::string dstName = otherTexture->GetName();
     dstName.append("staging");
 
-    VulkanTexture* deviceTexture = new VulkanTexture(dstName, deviceOtherTexture->GetWidth(), deviceOtherTexture->GetHeight(), deviceOtherTexture->GetDepth(), 1, textureType, Texture::Flag_None);
+    const int layerCount = deviceOtherTexture->GetImage(0).m_layers;
+    VulkanTexture* deviceTexture = new VulkanTexture(dstName, deviceOtherTexture->GetWidth(), deviceOtherTexture->GetHeight(), deviceOtherTexture->GetDepth(), 1, layerCount, textureType, Texture::Flag_None);
     deviceTexture->SetStagingFormat(deviceOtherTexture->GetVkFormat());
 
-    int layerCount = -1;
     for (size_t swapIndex = 0; swapIndex < deviceOtherTexture->GetNumImages(); ++swapIndex)
     {
         const Image& srcImage = deviceOtherTexture->GetImage(swapIndex);
         char bufferName[256];
         sprintf_s(bufferName, "%s-%d", dstName.c_str(), (int)swapIndex);
-
-        layerCount = srcImage.m_layers;
 
         // note: we don't add *any* Images only Buffers
         Buffer dstBuffer;
@@ -132,24 +130,24 @@ Texture* Device::CreateStagingTextureToRead(Texture* srcTexture)
 
 Texture* Device::CreateBackBufferRenderTarget(const ResourceName& debugName, const unsigned int width, const unsigned int height)
 {
-    VulkanTexture* deviceTexture = new VulkanTexture(debugName.NameOrEmpty(), width, height, 1, 1, Texture::RenderTarget, Texture::Flag_Present);
+    VulkanTexture* deviceTexture = new VulkanTexture(debugName.NameOrEmpty(), width, height, 1, 1, 1, Texture::RenderTarget, Texture::Flag_Present);
     deviceTexture->CreateBackBufferRenderTarget(gVulkan.m_swapChain);
     return deviceTexture;
 }
 
-Texture* Device::CreateRenderTarget(const ResourceName& debugName, const unsigned int width, const unsigned int height, const unsigned int depth, DeviceRenderTargetFormat format, const unsigned int numMips)
+Texture* Device::CreateRenderTarget(const ResourceName& debugName, const unsigned int width, const unsigned int height, const unsigned int depth, DeviceRenderTargetFormat format, const unsigned int numMips, const unsigned int numArray)
 {
     UINT textureFlags = 0;
     if (VulkanTexture::NeedsSwizzle(format))
         textureFlags |= Texture::Flag_HasSwizzle;
-    VulkanTexture* deviceTexture = new VulkanTexture(debugName.NameOrEmpty(), width, height, depth, numMips, Texture::RenderTarget, textureFlags);
-    deviceTexture->CreateRenderTarget(width, height, depth, numMips, format);
+    VulkanTexture* deviceTexture = new VulkanTexture(debugName.NameOrEmpty(), width, height, depth, numMips, numArray, Texture::RenderTarget, textureFlags);
+    deviceTexture->CreateRenderTarget(width, height, depth, numMips, numArray, format); // TBH it's pretty weird to pass all these in when we've just passed them to the ctor
     return deviceTexture;
 }
 
 Texture* Device::CreateDepthBuffer(const ResourceName& debugName, const unsigned int width, const unsigned int height)
 {
-    VulkanTexture* deviceTexture = new VulkanTexture(debugName.NameOrEmpty(), width, height, 1, 1, Texture::DepthBuffer, Texture::Flag_None);
+    VulkanTexture* deviceTexture = new VulkanTexture(debugName.NameOrEmpty(), width, height, 1, 1, 1, Texture::DepthBuffer, Texture::Flag_None);
     deviceTexture->CreateDepthBuffer(width, height);
     return deviceTexture;
 }
