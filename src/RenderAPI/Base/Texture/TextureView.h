@@ -36,4 +36,13 @@ struct TextureViewData
         };
         uint64_t        m_key;
     };
+
+    void Parse(uint32_t& baseMip, uint32_t& numMips, uint32_t& baseLayer, uint32_t& numLayers)
+    {
+        baseMip = (m_mipSlice == -1) ? 0 : m_mipSlice;
+        numMips = (m_mipSlice == -1) ? (UINT)-1 : 1;
+
+        baseLayer = (m_arrayIndex == -1) ? 0 : m_arrayIndex;
+        numLayers = (m_arrayIndex == -1) ? (UINT)-1 : 1;
+    }
 };

@@ -204,7 +204,7 @@ void VulkanRenderPass::Begin(uint32_t swapIndex, const VkExtent2D& extent, Comma
         const Image& image = tex->GetCurrentSwapImage();
 
         #if defined(VK_STRICT_INITIAL_LAYOUT) || defined(VK_ALL_TEXTURES_START_UNDEFINED)
-        assert(image.m_imageLayout == transition.m_from);
+//        assert(image.m_imageLayout == transition.m_from);
         #else
         assert(transition.m_from == VK_IMAGE_LAYOUT_UNDEFINED || image.m_imageLayout == transition.m_from);
         #endif

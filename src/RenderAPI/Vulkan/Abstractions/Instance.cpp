@@ -219,8 +219,8 @@ VKAPI_ATTR VkBool32 VKAPI_CALL Instance::DebugCallback(
         !strcmp(text, "Layout for input attachment is GENERAL but should be READ_ONLY_OPTIMAL."))
         return VK_FALSE;
 
-    //if (messageSeverity & (VK_DEBUG_UTILS_MESSAGE_SEVERITY_WARNING_BIT_EXT | VK_DEBUG_UTILS_MESSAGE_SEVERITY_ERROR_BIT_EXT))
-    //    assertm(false, text);
+    if (messageSeverity & (VK_DEBUG_UTILS_MESSAGE_SEVERITY_WARNING_BIT_EXT | VK_DEBUG_UTILS_MESSAGE_SEVERITY_ERROR_BIT_EXT))
+        assertm(false, text);
 #endif
 
     return VK_FALSE;

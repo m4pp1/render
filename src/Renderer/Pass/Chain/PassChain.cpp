@@ -4,6 +4,8 @@
 #include "RenderAPI/Base/Texture/Texture.h"
 #include "RenderAPI/Device.h"
 
+#define PER_SUBRESOURCE_IS_FIRST_USE_TRACKING
+
 PassChain::PassChain(const ResourceName& name)
     : m_attached(false)
 {
@@ -139,8 +141,11 @@ SubPass* PassChain::Attach_AddPassSetup(const Pass::SubPassSetup& passSetup, Sub
         attachmentRef->m_loadOp = outputRef.m_loadOp;
         attachmentRef->m_clearColour = outputRef.m_useCustomClear ? outputRef.m_customClearColour : defaultClearColour;
 
+        #ifdef PER_SUBRESOURCE_IS_FIRST_USE_TRACKING
+        #else
         if (isFirstReference)
             attachmentRef->m_flags |= AttachmentRef::Flag_IsFirstReference;
+        #endif
 
         if (passSetup.m_isResult && firstResult)
         {
@@ -300,9 +305,13 @@ void PassChain::Attach_SetNextLayouts()
         AttachmentState()
             : m_attachmentRef(nullptr)
         {
+            memset(m_used, 0, sizeof(m_used));
         }
 
         AttachmentRef*  m_attachmentRef;
+        #ifdef PER_SUBRESOURCE_IS_FIRST_USE_TRACKING
+        bool            m_used[TextureViewData::MaxMips][TextureViewData::MaxArray];
+        #endif
     };
     std::vector<AttachmentState> attachmentStates;
     attachmentStates.resize(m_attachments.size()); // TODO: this can just be a vector<AttachmentRef> (with clearing)
@@ -316,6 +325,34 @@ void PassChain::Attach_SetNextLayouts()
 
             if (lastState.m_attachmentRef)
                 lastState.m_attachmentRef->m_nextLayout = output->m_needLayout;
+
+            #ifdef PER_SUBRESOURCE_IS_FIRST_USE_TRACKING
+            uint32_t baseMip, numMips, baseLayer, numLayers;
+            output->m_viewData.Parse(baseMip, numMips, baseLayer, numLayers);
+
+            if (numMips == TextureViewData::AllMips)
+                numMips = output->m_attachment->m_numMips;
+            if (numLayers == TextureViewData::AllArray)
+                numLayers = output->m_attachment->m_numArray;
+
+            bool anyFirstUse = false;
+            for (uint32_t m = baseMip; m < baseMip + numMips; ++m)
+            {
+                for (uint32_t a = baseLayer; a < baseLayer + numLayers; ++a)
+                {
+                    bool& used = lastState.m_used[m][a];
+                    assert(m < TextureViewData::MaxMips && a < TextureViewData::MaxArray);
+
+                    if (!used)
+                        anyFirstUse = true;
+
+                    used = true;
+                }
+            }
+
+            if (anyFirstUse)
+                output->m_flags |= AttachmentRef::Flag_IsFirstReference;
+            #endif
 
             lastState.m_attachmentRef = output;
         }
