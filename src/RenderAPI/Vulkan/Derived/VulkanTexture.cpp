@@ -134,11 +134,8 @@ void VulkanTexture::InitImageView(
     const Image& image, const VkComponentMapping vkComponentMapping, VkImageAspectFlags vkAspectFlags, 
     const TextureViewData& viewData, ImageView& imageView) const
 {
-    uint32_t baseMip = (viewData.m_mipIndex == -1) ?  0  : viewData.m_mipIndex;
-    uint32_t numMips = (viewData.m_mipIndex == -1) ? (UINT)-1 : 1;
-
-    uint32_t baseLayer = (viewData.m_layerIndex == -1) ?  0  : viewData.m_layerIndex;
-    uint32_t numLayers = (viewData.m_layerIndex == -1) ? (UINT)-1 : 1;
+    uint32_t baseMip, numMips, baseLayer, numLayers;
+    viewData.ParseToWildcard(baseMip, numMips, baseLayer, numLayers);
 
     VkImageViewType vkImageViewType;
 
