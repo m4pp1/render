@@ -161,7 +161,7 @@ void ASSAOPass::GatherSubPassSetups(const TemplateData& templateData, std::vecto
 
             // added g_depthTexture here and it didn't error on dx. why
             // ok, i /will/ use normals, but largely because i can't uav output from previous pass
-            subpass.AddFragDepthPassInput("g_ViewspaceDepthSource", halfDepths[pass]);
+            subpass.AddFragColourPassInput("g_ViewspaceDepthSource", halfDepths[pass]);
             subpass.AddFragColourPassInput("g_NormalmapSource", "mainScene-normal");
 
             subpass.AddFragCustomSampler("g_PointMirrorSampler", pointMirrorSampler);

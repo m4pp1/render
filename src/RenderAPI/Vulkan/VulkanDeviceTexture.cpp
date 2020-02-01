@@ -209,6 +209,7 @@ void Device::Unmap(Texture* texture, UINT lod)
 
 void Device::TransitionTextureLayout(Texture* texture, TextureLayout oldLayout, TextureLayout newLayout)
 {
+#if 0
     VulkanTexture* deviceTexture = (VulkanTexture*)texture;
     const Image& image = deviceTexture->GetCurrentSwapImage();
 
@@ -224,14 +225,17 @@ void Device::TransitionTextureLayout(Texture* texture, TextureLayout oldLayout, 
         vkOldLayout,
         vkNewLayout,
         vkAspect);
+#else
+    assert(false);
+#endif
 }
 
 void Device::SetLastUseOfRenderTargetInFrame(Texture* texture)
 {
 #ifdef VK_ALL_TEXTURES_START_UNDEFINED
     VulkanTexture* deviceTexture = (VulkanTexture*)texture;
-    const Image& image = deviceTexture->GetCurrentSwapImage();
+    Image& image = const_cast<Image&>(deviceTexture->GetCurrentSwapImage());
 
-    image.m_imageLayout = VK_IMAGE_LAYOUT_UNDEFINED;
+    image.SetImageLayout(0, image.m_mipLevels, 0, image.m_layers, VK_IMAGE_LAYOUT_UNDEFINED);
 #endif
 }

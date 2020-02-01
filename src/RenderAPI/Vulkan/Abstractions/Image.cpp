@@ -6,6 +6,7 @@
 #include "DeferredDestroy.h"
 #include "RenderAPI/Core/ImageLoader/ImageArrayLoader.h" // strictly an abstraction fail too, albeit a less dependant one
 #include "RenderAPI/DeviceOptions.h" // TODO: strictly this is an abstraction fail, Abstraction/ is supposed to be self-contained
+#include "RenderAPI/Base/Texture/TextureView.h" // TODO: ;)
 #include "System/Log.h" // TODO: another abstraction fail
 
 // TODO: don't understand why this is necessary, but without it renderdoc reports not all the mips have been transitioned for all layers
@@ -88,7 +89,10 @@ void Image::InitFromFile(LogicalDevice* logicalDevice, CommandBuffer* commandBuf
     {
         CommandBufferBlock cmdBlock(commandBuffer, queue);
 
-        TransitionImageLayout(commandBuffer->Get(), (uint32_t)filenames.size(), mipLevels, vkFormat, VK_IMAGE_LAYOUT_UNDEFINED, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, VK_IMAGE_ASPECT_COLOR_BIT);
+        TransitionImageLayout(commandBuffer->Get(), 
+            0, mipLevels,
+            0, (uint32_t)filenames.size(), 
+            vkFormat, VK_IMAGE_LAYOUT_UNDEFINED, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, VK_IMAGE_ASPECT_COLOR_BIT);
     }
 
     // copy the buffer to the image
@@ -134,7 +138,10 @@ void Image::InitFromFile(LogicalDevice* logicalDevice, CommandBuffer* commandBuf
     {
         // transition image to optimal layout for a shader to read from
         CommandBufferBlock cmdBlock(commandBuffer, queue);
-        TransitionImageLayout(commandBuffer->Get(), (uint32_t)filenames.size(), mipLevels, vkFormat, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, DefaultReadLayout, VK_IMAGE_ASPECT_COLOR_BIT);
+        TransitionImageLayout(commandBuffer->Get(), 
+            0, mipLevels,
+            0, (uint32_t)filenames.size(),
+            vkFormat, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, DefaultReadLayout, VK_IMAGE_ASPECT_COLOR_BIT);
     }
 
     // free the staging buffer
@@ -189,6 +196,12 @@ void Image::Init(LogicalDevice* logicalDevice, const char* name, uint32_t width,
     vkBindImageMemory(vkLogicalDevice, m_vkImage, m_vkMemory, 0);
 
     // set members
+    m_size = memRequirements.size; // is this actually right?
+    InitNonVk(name, width, height, depth, arrayLayers, mipLevels, format);
+}
+
+void Image::InitNonVk(const char* name, uint32_t width, uint32_t height, uint32_t depth, uint32_t arrayLayers, uint32_t mipLevels, VkFormat format)
+{
     m_name = name;
     m_width = width;
     m_height = height;
@@ -196,9 +209,13 @@ void Image::Init(LogicalDevice* logicalDevice, const char* name, uint32_t width,
     m_layers = arrayLayers;
     m_mipLevels = mipLevels;
     m_format = format;
-    m_size = memRequirements.size; // is this actually right?
 
-    m_imageLayout = imageInfo.initialLayout;
+    //m_imageLayout = imageInfo.initialLayout;
+    assert(!m_subresourceState);
+    size_t numSubresourceState = GetNumSubresourceState();
+    m_subresourceState = new SubresourceState[numSubresourceState];
+    for (SubresourceState* sub = m_subresourceState; sub < m_subresourceState + numSubresourceState; ++sub)
+        sub->m_imageLayout = VK_IMAGE_LAYOUT_UNDEFINED; // matches imageInfo.initialLayout in Image::Init()
 }
 
 void Image::Done(LogicalDevice* logicalDevice)
@@ -230,9 +247,37 @@ void Image::PopulateBufferImageCopy(VkBufferImageCopy& region) const
     };
 }
 
-void Image::TransitionImageLayout(VkCommandBuffer commandBuffer, uint32_t arrayLayers, uint32_t mipLevels, VkFormat format, VkImageLayout oldLayout, VkImageLayout newLayout, VkImageAspectFlagBits aspectFlags) const
+void Image::CheckImageLayout(uint32_t baseMip, uint32_t numMips, uint32_t baseArray, uint32_t numArray, VkImageLayout oldLayout) const
 {
-    assert(m_imageLayout == oldLayout);
+    for (uint32_t m = baseMip; m < baseMip + numMips; ++m)
+    {
+        for (uint32_t a = baseArray; a < baseArray + numArray; ++a)
+        {
+            const SubresourceState* state = GetSubresourceState(m, a);
+            assert(state->m_imageLayout == oldLayout);
+        }
+    }
+}
+
+void Image::SetImageLayout(uint32_t baseMip, uint32_t numMips, uint32_t baseArray, uint32_t numArray, VkImageLayout newLayout)
+{
+    for (uint32_t m = baseMip; m < baseMip + numMips; ++m)
+    {
+        for (uint32_t a = baseArray; a < baseArray + numArray; ++a)
+        {
+            SubresourceState* state = GetSubresourceState(m, a);
+            state->m_imageLayout = newLayout;
+        }
+    }
+}
+
+void Image::TransitionImageLayout(
+    VkCommandBuffer commandBuffer,
+    uint32_t baseMip, uint32_t numMips,
+    uint32_t baseArray, uint32_t numArray,
+    VkFormat format, VkImageLayout oldLayout, VkImageLayout newLayout, VkImageAspectFlagBits aspectFlags)
+{
+    CheckImageLayout(baseMip, numMips, baseArray, numArray, oldLayout);
 
     //if (!strcmp(m_name.c_str(), "halfdepths4"))
     //    Log("plap\n");
@@ -248,10 +293,10 @@ void Image::TransitionImageLayout(VkCommandBuffer commandBuffer, uint32_t arrayL
 
     barrier.image = m_vkImage;
     barrier.subresourceRange.aspectMask = aspectFlags;
-    barrier.subresourceRange.baseMipLevel = 0;
-    barrier.subresourceRange.levelCount = mipLevels;
-    barrier.subresourceRange.baseArrayLayer = 0;
-    barrier.subresourceRange.layerCount = arrayLayers;
+    barrier.subresourceRange.baseMipLevel = baseMip;
+    barrier.subresourceRange.levelCount = numMips;
+    barrier.subresourceRange.baseArrayLayer = baseArray;
+    barrier.subresourceRange.layerCount = numArray;
 
     VkPipelineStageFlags sourceStage;
     VkPipelineStageFlags destinationStage;
@@ -317,7 +362,7 @@ void Image::TransitionImageLayout(VkCommandBuffer commandBuffer, uint32_t arrayL
         1, &barrier						// image memory barriers
     );
 
-    m_imageLayout = newLayout;
+    SetImageLayout(baseMip, numMips, baseArray, numArray, newLayout);
 }
 
 void Image::GenerateMipMaps(Queue* queue, CommandBuffer* commandBuffer, const ImageArrayLoader& arrayLoader)
@@ -426,5 +471,5 @@ void Image::GenerateMipMaps(Queue* queue, CommandBuffer* commandBuffer, const Im
 #endif
 
     // clearly image layout is a bit more nuanced inside this function (ie. varies per mip), but at the end we're fixed
-    m_imageLayout = DefaultReadLayout;
+    SetImageLayout(0, m_mipLevels, 0, m_layers, DefaultReadLayout);
 }

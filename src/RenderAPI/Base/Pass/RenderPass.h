@@ -39,6 +39,7 @@ struct RenderPassSetup
         Texture*                m_texture;
         TextureLayout           m_needLayout;
         TextureLayout           m_nextLayout;
+        TextureViewData         m_viewData;
 
         bool IsDepthStencil() const { return m_texture->GetType() == Texture::Type::DepthBuffer; }
 
@@ -47,6 +48,8 @@ struct RenderPassSetup
             hasher.Hash(m_texture);
             hasher.Hash(m_needLayout);
             hasher.Hash(m_nextLayout);
+            hasher.Hash(m_viewData.m_mipSlice);
+            hasher.Hash(m_viewData.m_arrayIndex);
         }
     };
 
@@ -58,13 +61,10 @@ struct RenderPassSetup
             Base::Hash(hasher);
             hasher.Hash(m_canBindAsInput);
             hasher.Hash(m_readStencil);
-            hasher.Hash(m_viewData.m_mipSlice);
-            hasher.Hash(m_viewData.m_arrayIndex);
         }
 
         bool                    m_canBindAsInput;
         bool                    m_readStencil; // only applies if a depth texture. instead we should define Aspect
-        TextureViewData         m_viewData;
     };
 
     struct Output : public Base
@@ -72,14 +72,11 @@ struct RenderPassSetup
         void Hash(RenderPassSetupHasher& hasher) const
         {
             Base::Hash(hasher);
-            hasher.Hash(m_viewData.m_mipSlice);
-            hasher.Hash(m_viewData.m_arrayIndex);
             hasher.Hash(m_loadOp);
             hasher.Hash(m_isPresent);
             hasher.Hash(m_isFirstUse);
         }
 
-        TextureViewData         m_viewData;
         LoadOp                  m_loadOp;
         DirectX::XMFLOAT4       m_clearColour;
         bool                    m_isPresent;

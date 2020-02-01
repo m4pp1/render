@@ -4,8 +4,6 @@
 #include "RenderAPI/Base/Texture/Texture.h"
 #include "RenderAPI/Device.h"
 
-#define PER_SUBRESOURCE_IS_FIRST_USE_TRACKING
-
 PassChain::PassChain(const ResourceName& name)
     : m_attached(false)
 {
@@ -116,7 +114,6 @@ SubPass* PassChain::Attach_AddPassSetup(const Pass::SubPassSetup& passSetup, Sub
         const char* outputName = outputRef.m_names[0].c_str();
 
         Attachment* attachment = Attach_FindAttachmentByName(outputName, sourceSubPass);
-        bool isFirstReference = false;
         if (!attachment)
         {
             attachment = new Attachment(outputName); // TODO: should pass below to ctor
@@ -129,7 +126,6 @@ SubPass* PassChain::Attach_AddPassSetup(const Pass::SubPassSetup& passSetup, Sub
             attachment->m_type = outputRef.m_type;
 
             m_attachments.push_back(attachment);
-            isFirstReference = true;
         }
 
         AttachmentRef* attachmentRef = &subPass->m_attachmentRefs[subPass->m_numAttachmentRefs++];
@@ -140,12 +136,6 @@ SubPass* PassChain::Attach_AddPassSetup(const Pass::SubPassSetup& passSetup, Sub
         attachmentRef->m_needLayout = TextureLayout_Write;
         attachmentRef->m_loadOp = outputRef.m_loadOp;
         attachmentRef->m_clearColour = outputRef.m_useCustomClear ? outputRef.m_customClearColour : defaultClearColour;
-
-        #ifdef PER_SUBRESOURCE_IS_FIRST_USE_TRACKING
-        #else
-        if (isFirstReference)
-            attachmentRef->m_flags |= AttachmentRef::Flag_IsFirstReference;
-        #endif
 
         if (passSetup.m_isResult && firstResult)
         {
@@ -303,85 +293,122 @@ void PassChain::Attach_SetNextLayouts()
     struct AttachmentState
     {
         AttachmentState()
-            : m_attachmentRef(nullptr)
         {
-            memset(m_used, 0, sizeof(m_used));
+            memset(m_lastRef, 0, sizeof(m_lastRef));
         }
 
-        AttachmentRef*  m_attachmentRef;
-        #ifdef PER_SUBRESOURCE_IS_FIRST_USE_TRACKING
-        bool            m_used[TextureViewData::MaxMips][TextureViewData::MaxArray];
-        #endif
+        AttachmentRef*  m_lastRef[TextureViewData::MaxMips][TextureViewData::MaxArray];
     };
     std::vector<AttachmentState> attachmentStates;
     attachmentStates.resize(m_attachments.size()); // TODO: this can just be a vector<AttachmentRef> (with clearing)
 
     for (SubPass* subPass : m_subPasses)
     {
-        for (AttachmentRef* output : subPass->m_outputs)
+        // gather references and set their m_needLayout
+        std::vector<AttachmentRef*> references;
+        for (AttachmentRef* ref : subPass->m_outputs)
         {
-            size_t attachmentIndex = Attach_FindAttachmentIndex(output->m_attachment);
-            AttachmentState& lastState = attachmentStates[attachmentIndex];
+            ref->m_needLayout = TextureLayout_Write;
+            references.push_back(ref);
+        }
 
-            if (lastState.m_attachmentRef)
-                lastState.m_attachmentRef->m_nextLayout = output->m_needLayout;
+        for (AttachmentRef* ref : subPass->m_passInputs)
+        {
+            std::vector<AttachmentRef*>::iterator iter = std::find(references.begin(), references.end(), ref);
+            if (iter != references.end())
+            {
+                assertm(ref->m_attachment->IsDepth(), "ReadWrite operations only supported on depthstencil textures");
+                ref->m_needLayout = TextureLayout_ReadWrite;
+            }
+            else
+            {
+                ref->m_needLayout = TextureLayout_Read;
+                references.push_back(ref);
+            }
+        }
 
-            #ifdef PER_SUBRESOURCE_IS_FIRST_USE_TRACKING
+        // for subresources we accessed, set their previous usage's m_nextLayout
+        for (AttachmentRef* ref : references)
+        {
+            // find out which attachment index it is
+            Attachment* attachment = ref->m_attachment;
+            int attachmentIndex = -1;
+            for (int ai = 0; ai < m_attachments.size(); ++ai)
+            {
+                if (m_attachments[ai] == attachment)
+                {
+                    attachmentIndex = ai;
+                    break;
+                }
+            }
+            AttachmentState* attachmentState = &attachmentStates[attachmentIndex];
+
+            // gather the subresource range
             uint32_t baseMip, numMips, baseLayer, numLayers;
-            output->m_viewData.Parse(baseMip, numMips, baseLayer, numLayers);
+            ref->m_viewData.ParseToRange(ref->m_attachment->m_numMips, ref->m_attachment->m_numArray, baseMip, numMips, baseLayer, numLayers);
 
-            if (numMips == TextureViewData::AllMips)
-                numMips = output->m_attachment->m_numMips;
-            if (numLayers == TextureViewData::AllArray)
-                numLayers = output->m_attachment->m_numArray;
-
-            bool anyFirstUse = false;
+            // iterate over subresources
+            int savedIsFirstReference = -1;
             for (uint32_t m = baseMip; m < baseMip + numMips; ++m)
             {
                 for (uint32_t a = baseLayer; a < baseLayer + numLayers; ++a)
                 {
-                    bool& used = lastState.m_used[m][a];
+                    // find the previous reference to this subresource
+                    AttachmentRef* lastAttachmentToAccessSubresource = attachmentState->m_lastRef[m][a];
+                    int isFirstReference = (lastAttachmentToAccessSubresource == nullptr) ? 1 : 0;
+
+                    if (!isFirstReference)
+                    {
+                        // update it's nextLayout, if possible
+                        TextureLayout oldNextLayout = lastAttachmentToAccessSubresource->m_nextLayout;
+                        if (oldNextLayout == num_TextureLayout)
+                            lastAttachmentToAccessSubresource->m_nextLayout = ref->m_needLayout; // not referenced before
+                        else if (oldNextLayout == ref->m_needLayout)
+                            ; // previous nextLayout was same as ours, no point updating
+                        else
+                            assertm(false, "attachment's nextLayout could not be trivially updated");
+                    }
+
+                    // when appropriate, set Flag_IsFirstReference (so we know to be be LAYOUT_UNDEFINED)
+                    if (savedIsFirstReference == -1)
+                        savedIsFirstReference = (int)isFirstReference;
+                    else
+                        assertm(savedIsFirstReference == isFirstReference, "isFirstReference is inconsistent for range of subresources");
+                    
+                    if (isFirstReference)
+                        ref->m_flags |= AttachmentRef::Flag_IsFirstReference;
+
+                    // finally, update the m_lastRef
                     assert(m < TextureViewData::MaxMips && a < TextureViewData::MaxArray);
-
-                    if (!used)
-                        anyFirstUse = true;
-
-                    used = true;
+                    attachmentState->m_lastRef[m][a] = ref;
                 }
             }
-
-            if (anyFirstUse)
-                output->m_flags |= AttachmentRef::Flag_IsFirstReference;
-            #endif
-
-            lastState.m_attachmentRef = output;
-        }
-
-        // TODO: if this logic remains the same, we can share the code
-        for (AttachmentRef* input : subPass->m_passInputs)
-        {
-            size_t attachmentIndex = Attach_FindAttachmentIndex(input->m_attachment);
-            AttachmentState& lastState = attachmentStates[attachmentIndex];
-
-            if (lastState.m_attachmentRef)
-                lastState.m_attachmentRef->m_nextLayout = input->m_needLayout;
-
-            lastState.m_attachmentRef = input;
         }
     }
 
-    // set final m_nextLayout for all attachments
-    for (AttachmentState& attachmentState : attachmentStates)
+    // set sensible defaults for anything we didn't re-reference
+    for (SubPass* subPass : m_subPasses)
     {
-        if (attachmentState.m_attachmentRef)
+        std::vector<AttachmentRef*> references;
+
+        for (AttachmentRef* ref : subPass->m_outputs)
+            references.push_back(ref);
+
+        for (AttachmentRef* ref : subPass->m_passInputs)
+            references.push_back(ref);
+
+        for (AttachmentRef* ref : references)
         {
-            #ifdef VK_ALL_TEXTURES_START_UNDEFINED
-            // copy m_needLayout to m_nextLayout
-            attachmentState.m_attachmentRef->m_nextLayout = attachmentState.m_attachmentRef->m_needLayout;
-            #else
-            // leave everything in write state for consistency (primarily for VK_STRICT_INITIAL_LAYOUT)
-            attachmentState.m_attachmentRef->m_nextLayout = TextureLayout_Write;
-            #endif
+            if (ref->m_nextLayout == num_TextureLayout)
+            {
+                #ifdef VK_ALL_TEXTURES_START_UNDEFINED
+                // copy m_needLayout to m_nextLayout
+                ref->m_nextLayout = attachmentState.m_attachmentRef->m_needLayout;
+                #else
+                // leave everything in write state for consistency (primarily for VK_STRICT_INITIAL_LAYOUT)
+                ref->m_nextLayout = TextureLayout_Write;
+                #endif
+            }
         }
     }
 }

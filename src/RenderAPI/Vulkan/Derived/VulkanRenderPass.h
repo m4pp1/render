@@ -78,9 +78,12 @@ private:
 
     struct TextureTransition : SetupToPass::Transition
     {
-        TextureTransition(const Transition& transition, Texture* texture) : SetupToPass::Transition(transition), m_texture(texture) {}
+        TextureTransition(const Transition& transition, Texture* texture, const TextureViewData& viewData) 
+            : SetupToPass::Transition(transition), m_texture(texture), m_viewData(viewData)
+        {}
 
         Texture* m_texture;
+        TextureViewData m_viewData;
     };
     std::vector<TextureTransition>  m_textureTransitions;
 };

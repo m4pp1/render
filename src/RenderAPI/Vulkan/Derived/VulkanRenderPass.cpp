@@ -41,16 +41,69 @@ void VulkanRenderPass::SetupToPass::Dump(const RenderPassSetup& setup) const
                 HANDLE(SHARED_PRESENT_KHR)
                 HANDLE(SHADING_RATE_OPTIMAL_NV)
                 HANDLE(FRAGMENT_DENSITY_MAP_OPTIMAL_EXT)
-#if VK_HEADER_VERSION > 126 // 1.1.130.0 is the next lunarg release to contain these
+                #if VK_HEADER_VERSION > 126 // 1.1.130.0 is the next lunarg release to contain these
                 HANDLE(DEPTH_ATTACHMENT_OPTIMAL_KHR)
                 HANDLE(DEPTH_READ_ONLY_OPTIMAL_KHR)
                 HANDLE(STENCIL_ATTACHMENT_OPTIMAL_KHR)
                 HANDLE(STENCIL_READ_ONLY_OPTIMAL_KHR)
-#endif
+                #endif
             }
             #undef HANDLE
             assert(false);
             return nullptr;
+        }
+
+        static char* FormatAccess(const Texture* texture, const TextureViewData& viewData, const VkImageLayout vkLayout)
+        {
+            static char need[(TextureViewData::MaxMips + 1) * TextureViewData::MaxArray + 1];
+
+            uint32_t baseMip, numMips, baseLayer, numLayers;
+            viewData.ParseToRange(texture, baseMip, numMips, baseLayer, numLayers);
+
+            char* out = need;
+            for (uint32_t a = 0; a < texture->GetNumArray(); ++a)
+            {
+                for (uint32_t m = 0; m < texture->GetNumMips(); ++m)
+                {
+                    if (a < baseLayer || a >= baseLayer + numLayers ||
+                        m < baseMip   || m >= baseMip   + numMips)
+                    {
+                        *out++ = ' ';
+                    }
+                    else
+                    {
+                        switch (vkLayout)
+                        {
+                        case VK_IMAGE_LAYOUT_UNDEFINED:
+                            *out++ = '-';
+                            break;
+                        case VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL:
+                        case VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL:
+                            *out++ = 'W';
+                            break;
+                        case VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL:
+                        case VK_IMAGE_LAYOUT_DEPTH_STENCIL_READ_ONLY_OPTIMAL:
+                            *out++ = 'R';
+                            break;
+                        case VK_IMAGE_LAYOUT_DEPTH_READ_ONLY_STENCIL_ATTACHMENT_OPTIMAL:
+                            *out++ = 'M';
+                            break;
+                        case VK_IMAGE_LAYOUT_PRESENT_SRC_KHR:
+                            *out++ = 'P';
+                            break;
+                        default:
+                            assert(0);
+                            break;
+                        }
+                    }
+                }
+
+                if (a != baseLayer + numLayers - 1)
+                    *out++ = '/';
+            }
+            *out++ = 0;
+
+            return need;
         }
 
         static void Describe(const char* type, const RenderPassSetup::Base& base, const SetupToPass::Transition* transition)
@@ -58,15 +111,17 @@ void VulkanRenderPass::SetupToPass::Dump(const RenderPassSetup& setup) const
             const char* from = transition ? LayoutToName(transition->m_from) : "CANNOT_BIND";
             const char* to   = transition ? LayoutToName(transition->m_to)   : "CANNOT_BIND";
 
-            Log("- [%s] %20s need:%42s initial(%42s) -> final(%42s)\n", type, base.m_name.c_str(), 
-                LayoutToName(VulkanTexture::StaticTextureLayoutToVkLayout(base.m_needLayout, base.IsDepthStencil())),
-                from, to);
+            Log("- [%s] %20s ", type, base.m_name.c_str());
+            Log("(%-20s) -> ", FormatAccess(base.m_texture, base.m_viewData, transition->m_from));
+            Log("(%-20s) -> ", FormatAccess(base.m_texture, base.m_viewData, VulkanTexture::StaticTextureLayoutToVkLayout(base.m_needLayout, base.IsDepthStencil())));
+            Log("(%-20s)\n",   FormatAccess(base.m_texture, base.m_viewData, transition->m_to));
         }
     };
 
     Log("%s\n", setup.m_name.c_str());
     int i = 0;
 
+    // nb. dump order of output, input is not ideal - but that's the order we built transitions in
     for (const RenderPassSetup::Output& output : setup.m_outputs)
     {
         Help::Describe("OUTPUT", output, &m_transitions[i]);
@@ -88,6 +143,9 @@ VulkanRenderPass::VulkanRenderPass(
     : m_renderPassSetup(renderPassSetup) // it would be preferable to store a pointer to the one in s_setupToPass to avoid duplication, but vector<> usage complicates this
     , m_name(renderPassSetup.m_name)
 {
+    if (m_name == "assao-prepare-depths")
+        m_name = m_name;
+
     const SetupToPass* setupToPass = FindOrCreateRenderPass(renderPassSetup, swapChain);
     m_vkRenderPass = setupToPass->m_vkRenderPass;
     m_numNonDepthOutputs = setupToPass->m_numNonDepthOutputs;
@@ -122,7 +180,7 @@ VulkanRenderPass::VulkanRenderPass(
             attachments.push_back(deviceTexture->GetWVkImageView(output.m_viewData, refSwapIndex));
 
             if (buildTransitions)
-                m_textureTransitions.push_back(TextureTransition(setupToPass->m_transitions[transitionIndex++], output.m_texture));
+                m_textureTransitions.push_back(TextureTransition(setupToPass->m_transitions[transitionIndex++], output.m_texture, output.m_viewData));
         }
 
         for (const RenderPassSetup::Input& input : renderPassSetup.m_inputs)
@@ -141,7 +199,7 @@ VulkanRenderPass::VulkanRenderPass(
             }
             
             if (buildTransitions)
-                m_textureTransitions.push_back(TextureTransition(setupToPass->m_transitions[transitionIndex++], input.m_texture));
+                m_textureTransitions.push_back(TextureTransition(setupToPass->m_transitions[transitionIndex++], input.m_texture, input.m_viewData));
         }
 
         if (buildTransitions)
@@ -195,16 +253,21 @@ void VulkanRenderPass::Begin(uint32_t swapIndex, const VkExtent2D& extent, Comma
 {
     gVulkan.MarkerBegin(m_name.c_str());
 
-    if (m_name == "mainScene-skybox")
+    if (m_name == "assao-prepare-depths")
         m_name = m_name;
 
     for (const TextureTransition& transition : m_textureTransitions)
     {
         VulkanTexture* tex = (VulkanTexture*)transition.m_texture;
-        const Image& image = tex->GetCurrentSwapImage();
+        Image& image = const_cast<Image&>(tex->GetCurrentSwapImage());
 
         #if defined(VK_STRICT_INITIAL_LAYOUT) || defined(VK_ALL_TEXTURES_START_UNDEFINED)
-//        assert(image.m_imageLayout == transition.m_from);
+        uint32_t baseMip, numMips, baseLayer, numLayers;
+        transition.m_viewData.ParseToRange(
+            image.m_mipLevels, image.m_layers,
+            baseMip, numMips, baseLayer, numLayers);
+
+        image.CheckImageLayout(baseMip, numMips, baseLayer, numLayers, transition.m_from);//assert(image.m_imageLayout == transition.m_from);
         #else
         assert(transition.m_from == VK_IMAGE_LAYOUT_UNDEFINED || image.m_imageLayout == transition.m_from);
         #endif
@@ -283,16 +346,27 @@ void VulkanRenderPass::End(CommandBuffer* commandBuffer)
         if (transition.m_from == transition.m_to)
             continue;
 
+        uint32_t baseMip, numMips, baseLayer, numLayers;
+        transition.m_viewData.ParseToRange(
+            image.m_mipLevels, image.m_layers,
+            baseMip, numMips, baseLayer, numLayers);
+
         if (transition.m_isAuto)
-            image.m_imageLayout = transition.m_to;
+        {
+            const_cast<Image&>(image).SetImageLayout(
+                baseMip, numMips, baseLayer, numLayers, 
+                transition.m_to);
+        }
         else
         {
             // portions from Device::TransitionTextureLayout()
             const bool isDepthStencil = (tex->GetType() == Texture::DepthBuffer);
             VkImageAspectFlagBits vkAspect = isDepthStencil ? VkImageAspectFlagBits(VK_IMAGE_ASPECT_DEPTH_BIT | VK_IMAGE_ASPECT_STENCIL_BIT) : VK_IMAGE_ASPECT_COLOR_BIT;
 
-            image.TransitionImageLayout(commandBuffer->Get(), 
-                image.m_layers, image.m_mipLevels, image.m_format,
+            const_cast<Image&>(image).TransitionImageLayout(
+                commandBuffer->Get(),
+                baseMip, numMips, baseLayer, numLayers, 
+                image.m_format,
                 transition.m_from, transition.m_to,
                 vkAspect);
         }

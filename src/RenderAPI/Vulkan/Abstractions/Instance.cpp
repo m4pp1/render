@@ -212,12 +212,15 @@ VKAPI_ATTR VkBool32 VKAPI_CALL Instance::DebugCallback(
         }
     }
 
-#if 1
+#if 0 // allow layout validation errors
     if (!strcmp(text, "GENERAL layout for depth attachment may not give optimal performance."))
         return VK_FALSE; // HACK_DEPTH_STENCIL_GENERAL
     if (!strcmp(text, "Layout for color attachment is GENERAL but should be COLOR_ATTACHMENT_OPTIMAL.") ||
         !strcmp(text, "Layout for input attachment is GENERAL but should be READ_ONLY_OPTIMAL."))
         return VK_FALSE;
+#endif
+
+#if 1
 
     if (messageSeverity & (VK_DEBUG_UTILS_MESSAGE_SEVERITY_WARNING_BIT_EXT | VK_DEBUG_UTILS_MESSAGE_SEVERITY_ERROR_BIT_EXT))
         assertm(false, text);
