@@ -162,7 +162,7 @@ void VulkanTexture::InitImageView(
 // - share more code
 // - be less longwinded
 
-void VulkanTexture::CreateTextureViewResource(const TextureViewData& data, SRV* srv)
+void VulkanTexture::CreateTextureViewResource(const TextureViewData& viewData, SRV* srv)
 {
     VkComponentMapping vkComponentMapping;
 
@@ -185,13 +185,13 @@ void VulkanTexture::CreateTextureViewResource(const TextureViewData& data, SRV* 
     {
         // nb. strip out stencil aspect, if we specify a combined aspect it fails when we try to create a material to read from it (assumption: for depthstencil, we're reading depth)
         ImageView imageView;
-        InitImageView(image, vkComponentMapping, m_fullAspectMask & ~VK_IMAGE_ASPECT_STENCIL_BIT, data, imageView);
+        InitImageView(image, vkComponentMapping, m_fullAspectMask & ~VK_IMAGE_ASPECT_STENCIL_BIT, viewData, imageView);
 
         srv->m_array.push_back(imageView); // resize() and back() instead?
     }
 }
 
-void VulkanTexture::CreateTextureViewResource(const TextureViewData& data, StencilSRV* srv)
+void VulkanTexture::CreateTextureViewResource(const TextureViewData& viewData, StencilSRV* srv)
 {
     VkComponentMapping vkComponentMapping = { VK_COMPONENT_SWIZZLE_IDENTITY, VK_COMPONENT_SWIZZLE_ZERO, VK_COMPONENT_SWIZZLE_ZERO, VK_COMPONENT_SWIZZLE_ZERO };
 
@@ -201,20 +201,20 @@ void VulkanTexture::CreateTextureViewResource(const TextureViewData& data, Stenc
     {
         // nb. strip out depth aspect, clearly this is still very placeholder ImageView use
         ImageView imageView;
-        InitImageView(image, vkComponentMapping, m_fullAspectMask & ~VK_IMAGE_ASPECT_DEPTH_BIT, data, imageView);
+        InitImageView(image, vkComponentMapping, m_fullAspectMask & ~VK_IMAGE_ASPECT_DEPTH_BIT, viewData, imageView);
 
         srv->m_array.push_back(imageView);
     }
 }
 
-void VulkanTexture::CreateTextureViewResource(const TextureViewData& data, RTV* rtv)
+void VulkanTexture::CreateTextureViewResource(const TextureViewData& viewData, RTV* rtv)
 {
     VkComponentMapping vkComponentMapping = { VK_COMPONENT_SWIZZLE_IDENTITY, VK_COMPONENT_SWIZZLE_IDENTITY, VK_COMPONENT_SWIZZLE_IDENTITY, VK_COMPONENT_SWIZZLE_IDENTITY }; // TODO:
 
     for (Image& image : m_images)
     {
         ImageView imageView;
-        InitImageView(image, vkComponentMapping, m_fullAspectMask, data, imageView);
+        InitImageView(image, vkComponentMapping, m_fullAspectMask, viewData, imageView);
 
         rtv->m_array.push_back(imageView);
     }

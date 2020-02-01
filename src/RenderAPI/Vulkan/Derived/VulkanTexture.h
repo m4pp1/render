@@ -89,9 +89,9 @@ public:
     struct RTV : public Base {};
     struct StencilSRV : public Base {};
 
-    void CreateTextureViewResource(const TextureViewData& data, SRV* srv);
-    void CreateTextureViewResource(const TextureViewData& data, StencilSRV* srv);
-    void CreateTextureViewResource(const TextureViewData& data, RTV* rtv);
+    void CreateTextureViewResource(const TextureViewData& viewData, SRV* srv);
+    void CreateTextureViewResource(const TextureViewData& viewData, StencilSRV* srv);
+    void CreateTextureViewResource(const TextureViewData& viewData, RTV* rtv);
     void DestroyTextureViewResource(SRV& srv);
     void DestroyTextureViewResource(StencilSRV& srv);
     void DestroyTextureViewResource(RTV& rtv);
