@@ -4,7 +4,6 @@
 #include "RenderAPI/Core/DebugUtil/ResourceName.h"
 #include "RenderAPI/Core/Light/LightingConfig.h"
 #include "RenderAPI/Core/Light/Light.h"
-#include "RenderAPI/Base/Texture/TextureLayout.h" // TODO: migrate to c++11 enum forwarding
 #include "RenderAPI/Base/Shader/ShaderType.h"
 #include "RenderAPI/Base/Shader/ShaderCodeSetup.h" // ShaderDefineVector
 #include "RenderAPI/DeviceTypes.h"
@@ -171,8 +170,6 @@ public:
     void SetGlobalLights(const DirectX::XMFLOAT3& ambient, const Light* lights, const size_t numLights, const LightingConfig* lightingConfig = NULL, const bool setScissorRect = false);
 
     // vulkan fudge
-    void TransitionTextureLayout(Texture* texture, TextureLayout oldLayout, TextureLayout newLayout);
-
     void SetObjectRenderData(const ObjectRenderData& renderData); 
 
     void PushPipelineStateVariant(const PipelineStateVariant& variant); // likely this is done per-scene, that's the frequency i expect these variables to change at. could become a stack of overrides.

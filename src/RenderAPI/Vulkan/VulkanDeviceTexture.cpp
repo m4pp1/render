@@ -207,29 +207,6 @@ void Device::Unmap(Texture* texture, UINT lod)
 #endif
 }
 
-void Device::TransitionTextureLayout(Texture* texture, TextureLayout oldLayout, TextureLayout newLayout)
-{
-#if 0
-    VulkanTexture* deviceTexture = (VulkanTexture*)texture;
-    const Image& image = deviceTexture->GetCurrentSwapImage();
-
-    const bool isDepthStencil = (texture->GetType() == Texture::DepthBuffer);
-    VkImageLayout vkOldLayout = VulkanTexture::StaticTextureLayoutToVkLayout(oldLayout, isDepthStencil);
-    VkImageLayout vkNewLayout = VulkanTexture::StaticTextureLayoutToVkLayout(newLayout, isDepthStencil);
-    VkImageAspectFlagBits vkAspect = isDepthStencil ? VkImageAspectFlagBits(VK_IMAGE_ASPECT_DEPTH_BIT | VK_IMAGE_ASPECT_STENCIL_BIT) : VK_IMAGE_ASPECT_COLOR_BIT;
-
-    image.TransitionImageLayout(
-        gVulkan.m_currCommandBuffer->Get(),
-        image.m_numLayers, image.m_mipLevels,
-        image.m_format,
-        vkOldLayout,
-        vkNewLayout,
-        vkAspect);
-#else
-    assert(false);
-#endif
-}
-
 void Device::SetLastUseOfRenderTargetInFrame(Texture* texture)
 {
 #ifdef VK_ALL_TEXTURES_START_UNDEFINED

@@ -1039,11 +1039,6 @@ void Device::SetLastUseOfRenderTargetInFrame(Texture* texture)
     // dx doesn't require texture layouts
 }
 
-void Device::TransitionTextureLayout(Texture* texture, TextureLayout oldLayout, TextureLayout newLayout)
-{
-    // dx doesn't require texture layouts
-}
-
 void Device::SetObjectRenderData(const ObjectRenderData& renderData)
 {
     m_worldMatrix = renderData.m_worldMatrix;
