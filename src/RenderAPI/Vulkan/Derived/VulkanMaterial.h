@@ -35,10 +35,7 @@ private:
     {
         uint32_t        m_binding;
         TextureViewData m_viewData;
-        // >> TODO: collapse into TextureViewData.m_flags
         bool            m_readOnly;
-        //bool            m_stencilRead; // TODO: expand to aspect. combine with ReadOnly?
-        // <<
         Texture*        m_texture;
         TextureSampler* m_sampler;
     };

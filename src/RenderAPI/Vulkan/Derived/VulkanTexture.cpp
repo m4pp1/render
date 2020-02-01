@@ -25,14 +25,10 @@ VulkanTexture::VulkanTexture(const std::string& name, UINT width, UINT height, U
     , m_renderTargetFormat(num_DeviceRenderTargetFormat)
     , m_targetsSwapChain(false)
     , m_mapType(MapType_None)
-    , m_rImageViews(this)
-    , m_wImageViews(this)
-    //, m_rStencilImageViews(this)
+    , m_SRVs(this)
+    , m_RTVs(this)
 {
     m_images.reserve(MaxImages);
-    /*m_rImageViews.reserve(MaxImages);
-    m_wImageViews.reserve(MaxImages);
-    m_rStencilImageViews.reserve(MaxImages);*/
 
     InternalClear(&gVulkan.m_logicalDevice, false);
 
@@ -41,93 +37,9 @@ VulkanTexture::VulkanTexture(const std::string& name, UINT width, UINT height, U
 
 void VulkanTexture::Create(int layerCount, VkImageAspectFlags aspectMask, bool isMono, bool isExclusivelyStagingTexture)
 {
-#if 1
     m_fullAspectMask = aspectMask;
     m_isMono = isMono;
     m_isExclusivelyStagingTexture = isExclusivelyStagingTexture;
-#else
-    assert(!m_rImageViews.size());
-    assert(!m_wImageViews.size());
-
-    for (Image& image : m_images)
-    {
-        m_isExclusivelyStagingTexture = isExclusivelyStagingTexture;
-
-        VkImageViewType vkImageViewType;
-        switch (GetType())
-        {
-        case Texture::Texture2D:
-        case Texture::DepthBuffer:
-        case Texture::RenderTarget:
-            if (GetDepth() > 1)
-            {
-                assert(layerCount == 1);
-                vkImageViewType = VK_IMAGE_VIEW_TYPE_3D;
-            }
-            else
-            {
-                if (layerCount > 1)
-                    vkImageViewType = VK_IMAGE_VIEW_TYPE_2D_ARRAY;
-                else
-                    vkImageViewType = VK_IMAGE_VIEW_TYPE_2D;
-            }
-            break;
-        case Texture::CubeMap:
-            vkImageViewType = VK_IMAGE_VIEW_TYPE_CUBE;
-            break;
-        default:
-            assert(false);
-        }
-
-        VkComponentMapping vkWComponentMapping;
-        vkWComponentMapping.r = VK_COMPONENT_SWIZZLE_IDENTITY;
-        vkWComponentMapping.g = VK_COMPONENT_SWIZZLE_IDENTITY;
-        vkWComponentMapping.b = VK_COMPONENT_SWIZZLE_IDENTITY;
-        vkWComponentMapping.a = VK_COMPONENT_SWIZZLE_IDENTITY;
-
-        VkComponentMapping vkRComponentMapping;
-        if (isMono)
-        {
-            // this seems to be how dx11 works
-            vkRComponentMapping.r = VK_COMPONENT_SWIZZLE_IDENTITY;
-            vkRComponentMapping.g = VK_COMPONENT_SWIZZLE_ZERO;
-            vkRComponentMapping.b = VK_COMPONENT_SWIZZLE_ZERO;
-            vkRComponentMapping.a = VK_COMPONENT_SWIZZLE_ZERO;
-        }
-        else
-        {
-            vkRComponentMapping = vkWComponentMapping;
-        }
-
-        if (isExclusivelyStagingTexture)
-            ;
-        else
-        {
-            {
-                // nb. strip out stencil aspect, if we specify a combined aspect it fails when we try to create a material to read from it (assumption: for depthstencil, we're reading depth)
-                ImageView rImageView;
-                rImageView.Init(gVulkan.GetVkDevice(), image.m_vkImage, vkImageViewType, image.m_format, vkRComponentMapping, aspectMask & ~VK_IMAGE_ASPECT_STENCIL_BIT, layerCount, image.m_mipLevels);
-                m_rImageViews.push_back(rImageView);
-            }
-
-            if (aspectMask == (VK_IMAGE_ASPECT_DEPTH_BIT | VK_IMAGE_ASPECT_STENCIL_BIT)) // (temp?) sanity check, only create for depth stencil textures so it will break on attempt to read otherwise
-            {
-                // nb. strip out depth aspect, clearly this is still very placeholder ImageView use
-                ImageView rImageView;
-                rImageView.Init(gVulkan.GetVkDevice(), image.m_vkImage, vkImageViewType, image.m_format, vkRComponentMapping, aspectMask & ~VK_IMAGE_ASPECT_DEPTH_BIT, layerCount, image.m_mipLevels);
-                m_rStencilImageViews.push_back(rImageView);
-            }
-
-            {
-                ImageView wImageView;
-                wImageView.Init(gVulkan.GetVkDevice(), image.m_vkImage, vkImageViewType, image.m_format, vkWComponentMapping, aspectMask, layerCount, image.m_mipLevels);
-                m_wImageViews.push_back(wImageView);
-            }
-        }
-    }
-
-    UpdateName();
-#endif
 }
 
 void VulkanTexture::InitImageView(
@@ -196,29 +108,16 @@ void VulkanTexture::CreateTextureViewResource(const TextureViewData& viewData, S
 
     for (Image& image : m_images)
     {
-        
         ImageView imageView;
         InitImageView(image, vkComponentMapping, vkAspectMask, viewData, imageView);
+
+        char objName[256];
+        sprintf_s(objName, "%s-%sSRV", GetName().c_str(), (viewData.m_flags & TextureViewData::Flag_StencilRead) ? "Stencil" : "");
+        gVulkan.SetObjectName(VK_OBJECT_TYPE_IMAGE_VIEW, (uint64_t)imageView.m_vkImageView, objName);
 
         srv->m_array.push_back(imageView); // resize() and back() instead?
     }
 }
-
-/*void VulkanTexture::CreateTextureViewResource(const TextureViewData& viewData, StencilSRV* srv)
-{
-    VkComponentMapping vkComponentMapping = { VK_COMPONENT_SWIZZLE_IDENTITY, VK_COMPONENT_SWIZZLE_ZERO, VK_COMPONENT_SWIZZLE_ZERO, VK_COMPONENT_SWIZZLE_ZERO };
-
-    assert(m_fullAspectMask == (VK_IMAGE_ASPECT_DEPTH_BIT | VK_IMAGE_ASPECT_STENCIL_BIT)); // (temp?) sanity check, only create for depth stencil textures so it will break on attempt to read otherwise
-
-    for (Image& image : m_images)
-    {
-        // nb. strip out depth aspect, clearly this is still very placeholder ImageView use
-        ImageView imageView;
-        InitImageView(image, vkComponentMapping, m_fullAspectMask & ~VK_IMAGE_ASPECT_DEPTH_BIT, viewData, imageView);
-
-        srv->m_array.push_back(imageView);
-    }
-}*/
 
 void VulkanTexture::CreateTextureViewResource(const TextureViewData& viewData, RTV* rtv)
 {
@@ -229,6 +128,10 @@ void VulkanTexture::CreateTextureViewResource(const TextureViewData& viewData, R
         ImageView imageView;
         InitImageView(image, vkComponentMapping, m_fullAspectMask, viewData, imageView);
 
+        char objName[256];
+        sprintf_s(objName, "%s-RTV", GetName().c_str());
+        gVulkan.SetObjectName(VK_OBJECT_TYPE_IMAGE_VIEW, (uint64_t)imageView.m_vkImageView, objName);
+
         rtv->m_array.push_back(imageView);
     }
 }
@@ -238,12 +141,6 @@ void VulkanTexture::DestroyTextureViewResource(SRV& srv)
     for (ImageView& imageView : srv.m_array)
         imageView.Done(gVulkan.m_logicalDevice.GetDevice());
 }
-
-/*void VulkanTexture::DestroyTextureViewResource(StencilSRV& srv)
-{
-    for (ImageView& imageView : srv.m_array)
-        imageView.Done(gVulkan.m_logicalDevice.GetDevice());
-}*/
 
 void VulkanTexture::DestroyTextureViewResource(RTV& rtv)
 {
@@ -390,16 +287,8 @@ void VulkanTexture::CreateBackBufferRenderTarget(const SwapChain& swapChain)
     const std::vector<SwapChain::SwapIndexData> swapIndexData = swapChain.GetSwapIndexData();
     VkDevice logicalDevice = gVulkan.GetVkDevice();
 
-#if 0
-    assert(!m_images.size() && !m_rImageViews.size() && !m_wImageViews.size());
-
+    assert(!m_images.size() && m_SRVs.IsEmpty() && m_RTVs.IsEmpty());
     m_images.resize(swapChain.GetNum());
-    m_rImageViews.resize(swapChain.GetNum());
-    m_wImageViews.resize(swapChain.GetNum());
-#else
-    assert(!m_images.size() && m_rImageViews.IsEmpty() && m_wImageViews.IsEmpty()/* && m_rStencilImageViews.IsEmpty()*/);
-    m_images.resize(swapChain.GetNum());
-#endif
 
     #ifdef VK_STRICT_INITIAL_LAYOUT
     CommandBufferBlock cmdBlock(gVulkan.m_tempCommandBuffer, gVulkan.GetQueue());
@@ -420,8 +309,8 @@ void VulkanTexture::CreateBackBufferRenderTarget(const SwapChain& swapChain)
                 1, 1, 1, swapChain.GetFormat());
 
 #if 0 // TODO: possibly create these in advance
-            m_rImageViews[swapIndex].Init(logicalDevice, m_images[swapIndex].m_vkImage, VK_IMAGE_VIEW_TYPE_2D, swapChain.GetFormat(), vkComponentMapping, VK_IMAGE_ASPECT_COLOR_BIT, 1, 1);
-            m_wImageViews[swapIndex].Init(logicalDevice, m_images[swapIndex].m_vkImage, VK_IMAGE_VIEW_TYPE_2D, swapChain.GetFormat(), vkComponentMapping, VK_IMAGE_ASPECT_COLOR_BIT, 1, 1);
+            m_SRVs[swapIndex].Init(logicalDevice, m_images[swapIndex].m_vkImage, VK_IMAGE_VIEW_TYPE_2D, swapChain.GetFormat(), vkComponentMapping, VK_IMAGE_ASPECT_COLOR_BIT, 1, 1);
+            m_RTVs[swapIndex].Init(logicalDevice, m_images[swapIndex].m_vkImage, VK_IMAGE_VIEW_TYPE_2D, swapChain.GetFormat(), vkComponentMapping, VK_IMAGE_ASPECT_COLOR_BIT, 1, 1);
 #endif
 
             #ifdef VK_STRICT_INITIAL_LAYOUT
@@ -462,32 +351,6 @@ void VulkanTexture::UpdateName()
         sprintf_s(objName, "%s-buffer", texName);
         gVulkan.SetObjectName(VK_OBJECT_TYPE_DEVICE_MEMORY, (uint64_t)image.m_vkMemory, objName);
     }
-
-#if 0 // TODO: reimplement in create functions
-    for (ImageView& imageView : m_rImageViews)
-    {
-        char objName[256];
-        sprintf_s(objName, "%s-imageViewR", texName);
-
-        gVulkan.SetObjectName(VK_OBJECT_TYPE_IMAGE_VIEW, (uint64_t)imageView.m_vkImageView, objName);
-    }
-
-    for (ImageView& imageView : m_wImageViews)
-    {
-        char objName[256];
-        sprintf_s(objName, "%s-imageViewW", texName);
-
-        gVulkan.SetObjectName(VK_OBJECT_TYPE_IMAGE_VIEW, (uint64_t)imageView.m_vkImageView, objName);
-    }
-
-    for (ImageView& imageView : m_rStencilImageViews)
-    {
-        char objName[256];
-        sprintf_s(objName, "%s-imageViewStencilR", texName);
-
-        gVulkan.SetObjectName(VK_OBJECT_TYPE_IMAGE_VIEW, (uint64_t)imageView.m_vkImageView, objName);
-    }
-#endif
 }
 
 // - if this is being done frequently, you may want to cache the staging buffer
@@ -540,6 +403,7 @@ void VulkanTexture::Unmap(LogicalDevice* logicalDevice, CommandBuffer* commandBu
     switch (m_mapType)
     {
     case MapType_Read:
+        assert(false, "test me - this code looks weird!");
         #if 0
         m_staging.Unmap(logicalDevice);
         m_staging.Done(logicalDevice);
@@ -818,28 +682,11 @@ void VulkanTexture::InternalClear(LogicalDevice* logicalDevice, bool free)
                 image.Done(logicalDevice);
         }
 
-#if 0
-        for (ImageView& imageView : m_rImageViews)
-            imageView.Done(logicalDevice->GetDevice());
-
-        for (ImageView& imageView : m_wImageViews)
-            imageView.Done(logicalDevice->GetDevice());
-
-        for (ImageView& imageView : m_rStencilImageViews)
-            imageView.Done(logicalDevice->GetDevice());
-#else
-        m_rImageViews.Release();
-        m_wImageViews.Release();
-        //m_rStencilImageViews.Release();
-#endif
+        m_SRVs.Release();
+        m_RTVs.Release();
     }
 
     m_images.clear();
-#if 0
-    m_rImageViews.clear();
-    m_wImageViews.clear();
-    m_rStencilImageViews.clear();
-#endif
 }
 
 void VulkanTexture::CopyImagesFrom(VulkanTexture* other)
@@ -852,15 +699,10 @@ void VulkanTexture::CopyImagesFrom(VulkanTexture* other)
 #endif
     {
         m_images[swapIndex]         = other->m_images[swapIndex];
-#if 0
-        m_rImageViews[swapIndex]    = other->m_rImageViews[swapIndex];
-        m_wImageViews[swapIndex]    = other->m_wImageViews[swapIndex];
-        // m_rStencilImageViews? these may not exist
-#else // this is pretty hairy, will just have to try it and see what happens
-        m_rImageViews = other->m_rImageViews;
-        m_wImageViews = other->m_wImageViews;
-        //m_rStencilImageViews = other->m_rStencilImageViews;
-#endif
+
+        // this is pretty hairy, will just have to try it and see what happens
+        m_SRVs = other->m_SRVs;
+        m_RTVs = other->m_RTVs;
     }
 }
 

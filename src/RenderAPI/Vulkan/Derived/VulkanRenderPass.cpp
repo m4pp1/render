@@ -177,7 +177,7 @@ VulkanRenderPass::VulkanRenderPass(
             VulkanTexture* deviceTexture = (VulkanTexture*)output.m_texture;
             size_t refSwapIndex = deviceTexture->TranslateSwapIndex(swapIndex);
 
-            attachments.push_back(deviceTexture->GetWVkImageView(output.m_viewData, refSwapIndex));
+            attachments.push_back(deviceTexture->GetRTV(output.m_viewData, refSwapIndex));
 
             if (buildTransitions)
                 m_textureTransitions.push_back(TextureTransition(setupToPass->m_transitions[transitionIndex++], output.m_texture, output.m_viewData));
@@ -193,9 +193,9 @@ VulkanRenderPass::VulkanRenderPass(
                 // if we're reading from a depth stencil texture, we have to make sure we transition both depth and stencil aspects
                 // so use W instead of R, as it has both set
                 if (input.IsDepthStencil())
-                    attachments.push_back(deviceTexture->GetWVkImageView(input.m_viewData, refSwapIndex));
+                    attachments.push_back(deviceTexture->GetRTV(input.m_viewData, refSwapIndex));
                 else
-                    attachments.push_back(deviceTexture->GetRVkImageView(input.m_viewData, refSwapIndex));
+                    attachments.push_back(deviceTexture->GetSRV(input.m_viewData, refSwapIndex));
             }
             
             if (buildTransitions)

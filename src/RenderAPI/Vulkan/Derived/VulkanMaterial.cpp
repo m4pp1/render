@@ -273,16 +273,10 @@ void VulkanMaterial::WriteTexture(const TextureSlot& slot, size_t swapIndex, Des
         layout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
 #endif
 
-    VkImageView vkImageView;
-    //if (slot.m_stencilRead)
-    //    vkImageView = deviceTexture->GetRStencilVkImageView(slot.m_viewData, swapIndex);
-    //else
-        vkImageView = deviceTexture->GetRVkImageView(slot.m_viewData, swapIndex);
-
     descriptorWrites.SetCombinedImageAndSampler(
         slot.m_binding,
         deviceSampler->m_imageSampler.m_vkSampler,
-        vkImageView,
+        deviceTexture->GetSRV(slot.m_viewData, swapIndex),
         layout);
 }
 

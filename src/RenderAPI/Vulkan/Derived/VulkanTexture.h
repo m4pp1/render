@@ -57,7 +57,7 @@ public:
         if (GetFlags() & Flag_Present)
             return index;
 
-        //assert(m_rImageViews.size() == 1); << removing for now as we'd have to do a lookup to check this TODO: fixme somehow
+        //assert(m_SRVs.size() == 1); << removing for now as we'd have to do a lookup to check this TODO: fixme somehow
         return 0;
 #endif
     }
@@ -87,21 +87,16 @@ public:
     };
     struct SRV : public Base {};
     struct RTV : public Base {};
-    //struct StencilSRV : public Base {};
 
     void CreateTextureViewResource(const TextureViewData& viewData, SRV* srv);
-    //void CreateTextureViewResource(const TextureViewData& viewData, StencilSRV* srv);
     void CreateTextureViewResource(const TextureViewData& viewData, RTV* rtv);
     void DestroyTextureViewResource(SRV& srv);
-    //void DestroyTextureViewResource(StencilSRV& srv);
     void DestroyTextureViewResource(RTV& rtv);
 
     // this needs extending to support more views, likely more explicit, eg. SRV, DSV, RTV and probably an 'all' for use in FrameBuffer's to ensure we transition fully
-    // TODO: rename me & the members
     // note: these all fetch on demand
-    VkImageView GetRVkImageView       (const TextureViewData& viewData, const size_t swapIndex) { return m_rImageViews.Get(viewData).m_array[swapIndex].m_vkImageView; }
-    VkImageView GetWVkImageView       (const TextureViewData& viewData, const size_t swapIndex) { return m_wImageViews.Get(viewData).m_array[swapIndex].m_vkImageView; }
-    //VkImageView GetRStencilVkImageView(const TextureViewData& viewData, const size_t swapIndex) { return m_rStencilImageViews.Get(viewData).m_array[swapIndex].m_vkImageView; }
+    VkImageView GetSRV(const TextureViewData& viewData, const size_t swapIndex) { return m_SRVs.Get(viewData).m_array[swapIndex].m_vkImageView; }
+    VkImageView GetRTV(const TextureViewData& viewData, const size_t swapIndex) { return m_RTVs.Get(viewData).m_array[swapIndex].m_vkImageView; }
 
     const VkFormat GetVkFormat() const { return m_images[0].m_format; }
 
@@ -130,9 +125,8 @@ private:
     // but when a VkFrameBuffer writes to them, they can't have a swizzle.
     // potentially we could store the wImageView in the VulkanRenderPass, created on demand,
     // but there are likely other situations where we want to write to a texture.
-    TextureViewMap<VulkanTexture, SRV> m_rImageViews;
-    TextureViewMap<VulkanTexture, RTV> m_wImageViews;
-    //TextureViewMap<VulkanTexture, StencilSRV> m_rStencilImageViews;
+    TextureViewMap<VulkanTexture, SRV> m_SRVs;
+    TextureViewMap<VulkanTexture, RTV> m_RTVs;
 
     // staging
     bool m_isExclusivelyStagingTexture;
