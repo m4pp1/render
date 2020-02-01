@@ -244,7 +244,7 @@ void WaterPass::GatherSubPassSetups(const TemplateData& templateData, std::vecto
             const char* normalSamplerName = "g_waterTexture";
 
             setup.AddVertFileInput(roughnessSamplerName, "terrain/seamask-blur.tga", true);
-            //setup.AddFragFileInput(roughnessSamplerName, "terrain/seamask-blur.tga", true);
+            setup.AddFragFileInput(roughnessSamplerName, "terrain/seamask-blur.tga", true);
 
             const char* normalMaps[] =
             {

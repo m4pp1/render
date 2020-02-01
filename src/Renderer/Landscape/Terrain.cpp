@@ -178,12 +178,14 @@ Terrain::Terrain(Device* device, const char* heightMap)
     materialSetup.SetTexture(ShaderType_Vert, heightMapSetup);
 
     MaterialTextureSetup roughnessSetup(VertTextureName_Roughness);
+#if 0 // USE_ROUGHNESS_TO_DEEPEN_SEA
     roughnessSetup.Init("terrain/seamask-blur.tga"); // clunky, should be an input
     roughnessSetup.m_forceLinear = true;
     roughnessSetup.m_allowMapRead = true;
     roughnessSetup.m_sampler.m_uAddressing = TextureSamplerSetup::Addressing_Clamp;
     roughnessSetup.m_sampler.m_vAddressing = TextureSamplerSetup::Addressing_Clamp;
     materialSetup.SetTexture(ShaderType_Vert, roughnessSetup);
+#endif
 
     MaterialTextureSetup blendTextureSetup(FragTextureName_DiffuseArray);
     std::vector<std::string> filenames;
