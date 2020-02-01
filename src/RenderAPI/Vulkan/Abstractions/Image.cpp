@@ -78,8 +78,8 @@ void Image::InitFromFile(LogicalDevice* logicalDevice, CommandBuffer* commandBuf
         imageResult.width, 
         imageResult.height, 
         1,
-        (uint32_t)filenames.size(),
         mipLevels,
+        (uint32_t)filenames.size(),
         vkFormat,
         VK_IMAGE_TILING_OPTIMAL, // we could use TextureSetup.m_forceLinear here to force VK_IMAGE_TILING_LINEAR
         flags,
@@ -105,7 +105,7 @@ void Image::InitFromFile(LogicalDevice* logicalDevice, CommandBuffer* commandBuf
         region.imageSubresource.layerCount = 1;
 
         size_t fileOffset = 0;
-        for (uint32_t a = 0; a < m_layers; ++a)
+        for (uint32_t a = 0; a < m_numLayers; ++a)
         {
             region.imageSubresource.baseArrayLayer = a;
 
@@ -153,7 +153,7 @@ void Image::InitDepthBuffer(LogicalDevice* logicalDevice, const char* name, uint
     Init(logicalDevice, name, width, height, 1, 1, 1, sDepthFormat, VK_IMAGE_TILING_OPTIMAL, 0, usage);
 }
 
-void Image::Init(LogicalDevice* logicalDevice, const char* name, uint32_t width, uint32_t height, uint32_t depth, uint32_t arrayLayers, uint32_t mipLevels, VkFormat format, VkImageTiling tiling, VkImageCreateFlags flags, VkImageUsageFlagBits usage)
+void Image::Init(LogicalDevice* logicalDevice, const char* name, uint32_t width, uint32_t height, uint32_t depth, uint32_t mipLevels, uint32_t arrayLayers, VkFormat format, VkImageTiling tiling, VkImageCreateFlags flags, VkImageUsageFlagBits usage)
 {
     VkDevice vkLogicalDevice = logicalDevice->GetDevice();
 
@@ -206,7 +206,7 @@ void Image::InitNonVk(const char* name, uint32_t width, uint32_t height, uint32_
     m_width = width;
     m_height = height;
     m_depth = depth;
-    m_layers = arrayLayers;
+    m_numLayers = arrayLayers;
     m_mipLevels = mipLevels;
     m_format = format;
 
@@ -236,7 +236,7 @@ void Image::PopulateBufferImageCopy(VkBufferImageCopy& region) const
     region.imageSubresource.aspectMask = VK_IMAGE_ASPECT_COLOR_BIT;
     region.imageSubresource.mipLevel = 0;
     region.imageSubresource.baseArrayLayer = 0;
-    region.imageSubresource.layerCount = (uint32_t)m_layers;
+    region.imageSubresource.layerCount = (uint32_t)m_numLayers;
 
     region.imageOffset = { 0, 0, 0 };
     region.imageExtent =
@@ -377,11 +377,11 @@ void Image::GenerateMipMaps(Queue* queue, CommandBuffer* commandBuffer, const Im
     barrier.dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
     barrier.subresourceRange.aspectMask = VK_IMAGE_ASPECT_COLOR_BIT;
     barrier.subresourceRange.baseArrayLayer = 0;
-    barrier.subresourceRange.layerCount = m_layers;
+    barrier.subresourceRange.layerCount = m_numLayers;
     barrier.subresourceRange.levelCount = 1;
 
 #ifdef TRANSITION_LAYERS_INDIVIDUALLY
-    for (uint32_t layer = 0; layer < m_layers; ++layer)
+    for (uint32_t layer = 0; layer < m_numLayers; ++layer)
     {
         barrier.subresourceRange.baseArrayLayer = layer;
         barrier.subresourceRange.layerCount = 1;
@@ -420,7 +420,7 @@ void Image::GenerateMipMaps(Queue* queue, CommandBuffer* commandBuffer, const Im
             blit.srcSubresource.layerCount = 1;
             #else
             blit.srcSubresource.baseArrayLayer = 0;
-            blit.srcSubresource.layerCount = m_layers;
+            blit.srcSubresource.layerCount = m_numLayers;
             #endif
 
             blit.dstOffsets[0] = { 0, 0, 0 };
@@ -432,7 +432,7 @@ void Image::GenerateMipMaps(Queue* queue, CommandBuffer* commandBuffer, const Im
             blit.dstSubresource.layerCount = 1;
             #else
             blit.dstSubresource.baseArrayLayer = 0;
-            blit.dstSubresource.layerCount = m_layers;
+            blit.dstSubresource.layerCount = m_numLayers;
             #endif
 
             vkCmdBlitImage(vkCommandBuffer,
@@ -471,5 +471,5 @@ void Image::GenerateMipMaps(Queue* queue, CommandBuffer* commandBuffer, const Im
 #endif
 
     // clearly image layout is a bit more nuanced inside this function (ie. varies per mip), but at the end we're fixed
-    SetImageLayout(0, m_mipLevels, 0, m_layers, DefaultReadLayout);
+    SetImageLayout(0, m_mipLevels, 0, m_numLayers, DefaultReadLayout);
 }

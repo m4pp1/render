@@ -314,8 +314,8 @@ void VulkanTexture::CreateRenderTarget(const unsigned int width, const unsigned 
                 &gVulkan.m_logicalDevice,
                 GetName().c_str(),
                 width, height, depth,
-                numArray,
                 numMips,
+                numArray,
                 vkFormat,
                 VK_IMAGE_TILING_OPTIMAL,
                 0,
@@ -608,7 +608,7 @@ void VulkanTexture::CopyInternal(VulkanTexture* deviceSrcTexture, VulkanTexture*
         // transition srcImage to TRANSFER_SRC_OPTIMAL (for reading)
         srcImage.TransitionImageLayout(vkCmdBuffer,
             0, srcImage.m_mipLevels,
-            0, srcImage.m_layers,
+            0, srcImage.m_numLayers,
             srcImage.m_format,
             oldImageLayout, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL,
             VK_IMAGE_ASPECT_COLOR_BIT);
@@ -629,7 +629,7 @@ void VulkanTexture::CopyInternal(VulkanTexture* deviceSrcTexture, VulkanTexture*
         srcImage.TransitionImageLayout(
             vkCmdBuffer,
             0, srcImage.m_mipLevels,
-            0, srcImage.m_layers,
+            0, srcImage.m_numLayers,
             srcImage.m_format,
             VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL,
             newImageLayout,
@@ -656,7 +656,7 @@ void VulkanTexture::CopyInternal(VulkanTexture* deviceSrcTexture, VulkanTexture*
         dstImage.TransitionImageLayout(
             vkCmdBuffer,
             0, dstImage.m_mipLevels,
-            0, dstImage.m_layers,
+            0, dstImage.m_numLayers,
             dstImage.m_format,
             oldImageLayout, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
             VK_IMAGE_ASPECT_COLOR_BIT);
@@ -677,7 +677,7 @@ void VulkanTexture::CopyInternal(VulkanTexture* deviceSrcTexture, VulkanTexture*
         dstImage.TransitionImageLayout(
             vkCmdBuffer,
             0, dstImage.m_mipLevels,
-            0, dstImage.m_layers,
+            0, dstImage.m_numLayers,
             dstImage.m_format,
             VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
             newImageLayout,
@@ -733,9 +733,9 @@ void VulkanTexture::CopyImage(Image& srcImage, Image& dstImage/*TODO: should be 
 #else
     VkImageCopy imageCopy = { 0 };
     imageCopy.srcSubresource.aspectMask = VK_IMAGE_ASPECT_COLOR_BIT;
-    imageCopy.srcSubresource.layerCount = srcImage.m_layers;
+    imageCopy.srcSubresource.layerCount = srcImage.m_numLayers;
     imageCopy.dstSubresource.aspectMask = VK_IMAGE_ASPECT_COLOR_BIT;
-    imageCopy.dstSubresource.layerCount = dstImage.m_layers;
+    imageCopy.dstSubresource.layerCount = dstImage.m_numLayers;
     imageCopy.extent.width = srcImage.m_width;
     imageCopy.extent.height = srcImage.m_height;
     imageCopy.extent.depth = 1; // TODO: 3d images
@@ -753,7 +753,7 @@ void VulkanTexture::CopyImage(Image& srcImage, Image& dstImage/*TODO: should be 
     // transition dstTexture to TRANSFER_DST_OPTIMAL (for writing)
     dstImage.TransitionImageLayout(
         vkCmdBuffer,
-        dstImage.m_layers,
+        dstImage.m_numLayers,
         dstImage.m_mipLevels,
         dstImage.m_format,
         VK_IMAGE_LAYOUT_UNDEFINED, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
@@ -762,7 +762,7 @@ void VulkanTexture::CopyImage(Image& srcImage, Image& dstImage/*TODO: should be 
     // transition srcTexture to TRANSFER_SRC_OPTIMAL (for reading)
     srcImage.TransitionImageLayout(
         vkCmdBuffer,
-        srcImage.m_layers,
+        srcImage.m_numLayers,
         srcImage.m_mipLevels,
         srcImage.m_format,
         VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,

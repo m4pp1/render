@@ -264,7 +264,7 @@ void VulkanRenderPass::Begin(uint32_t swapIndex, const VkExtent2D& extent, Comma
         #if defined(VK_STRICT_INITIAL_LAYOUT) || defined(VK_ALL_TEXTURES_START_UNDEFINED)
         uint32_t baseMip, numMips, baseLayer, numLayers;
         transition.m_viewData.ParseToRange(
-            image.m_mipLevels, image.m_layers,
+            image.m_mipLevels, image.m_numLayers,
             baseMip, numMips, baseLayer, numLayers);
 
         image.CheckImageLayout(baseMip, numMips, baseLayer, numLayers, transition.m_from);//assert(image.m_imageLayout == transition.m_from);
@@ -327,7 +327,7 @@ void VulkanRenderPass::End(CommandBuffer* commandBuffer)
             VkImageAspectFlagBits vkAspect = isDepthStencil ? VkImageAspectFlagBits(VK_IMAGE_ASPECT_DEPTH_BIT | VK_IMAGE_ASPECT_STENCIL_BIT) : VK_IMAGE_ASPECT_COLOR_BIT;
 
             image.TransitionImageLayout(commandBuffer->Get(),
-                image.m_layers, image.m_mipLevels, image.m_format,
+                image.m_numLayers, image.m_mipLevels, image.m_format,
                 transition.m_to, transition.m_to,
                 vkAspect);
         }
@@ -338,7 +338,7 @@ void VulkanRenderPass::End(CommandBuffer* commandBuffer)
             VkImageAspectFlagBits vkAspect = isDepthStencil ? VkImageAspectFlagBits(VK_IMAGE_ASPECT_DEPTH_BIT | VK_IMAGE_ASPECT_STENCIL_BIT) : VK_IMAGE_ASPECT_COLOR_BIT;
 
             image.TransitionImageLayout(commandBuffer->Get(),
-                image.m_layers, image.m_mipLevels, image.m_format,
+                image.m_numLayers, image.m_mipLevels, image.m_format,
                 transition.m_from, transition.m_to,
                 vkAspect);
         }
@@ -348,7 +348,7 @@ void VulkanRenderPass::End(CommandBuffer* commandBuffer)
 
         uint32_t baseMip, numMips, baseLayer, numLayers;
         transition.m_viewData.ParseToRange(
-            image.m_mipLevels, image.m_layers,
+            image.m_mipLevels, image.m_numLayers,
             baseMip, numMips, baseLayer, numLayers);
 
         if (transition.m_isAuto)

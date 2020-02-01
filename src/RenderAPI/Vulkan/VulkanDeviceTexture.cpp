@@ -59,7 +59,7 @@ Texture* Device::CreateTexture(const TextureSetup& setup)
         break;
     }
 
-    VulkanTexture* deviceTexture = new VulkanTexture(setup.m_name, image.m_width, image.m_height, 1, image.m_mipLevels, image.m_layers, setup.m_isCubeMap ? Texture::CubeMap : Texture::Texture2D, textureFlags);
+    VulkanTexture* deviceTexture = new VulkanTexture(setup.m_name, image.m_width, image.m_height, 1, image.m_mipLevels, image.m_numLayers, setup.m_isCubeMap ? Texture::CubeMap : Texture::Texture2D, textureFlags);
     deviceTexture->AddImage(image);
     deviceTexture->Create((int)setup.m_filenames.size(), VK_IMAGE_ASPECT_COLOR_BIT, false, false);
     return deviceTexture;
@@ -85,7 +85,7 @@ static Texture* CreateStagingTexture(Texture* otherTexture, const Texture::Type 
     std::string dstName = otherTexture->GetName();
     dstName.append("staging");
 
-    const int layerCount = deviceOtherTexture->GetImage(0).m_layers;
+    const int layerCount = deviceOtherTexture->GetImage(0).m_numLayers;
     VulkanTexture* deviceTexture = new VulkanTexture(dstName, deviceOtherTexture->GetWidth(), deviceOtherTexture->GetHeight(), deviceOtherTexture->GetDepth(), 1, layerCount, textureType, Texture::Flag_None);
     deviceTexture->SetStagingFormat(deviceOtherTexture->GetVkFormat());
 
@@ -220,7 +220,7 @@ void Device::TransitionTextureLayout(Texture* texture, TextureLayout oldLayout, 
 
     image.TransitionImageLayout(
         gVulkan.m_currCommandBuffer->Get(),
-        image.m_layers, image.m_mipLevels,
+        image.m_numLayers, image.m_mipLevels,
         image.m_format,
         vkOldLayout,
         vkNewLayout,
@@ -236,6 +236,6 @@ void Device::SetLastUseOfRenderTargetInFrame(Texture* texture)
     VulkanTexture* deviceTexture = (VulkanTexture*)texture;
     Image& image = const_cast<Image&>(deviceTexture->GetCurrentSwapImage());
 
-    image.SetImageLayout(0, image.m_mipLevels, 0, image.m_layers, VK_IMAGE_LAYOUT_UNDEFINED);
+    image.SetImageLayout(0, image.m_mipLevels, 0, image.m_numLayers, VK_IMAGE_LAYOUT_UNDEFINED);
 #endif
 }
