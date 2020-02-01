@@ -103,9 +103,6 @@ SubPass* PassChain::Attach_AddPassSetup(const Pass::SubPassSetup& passSetup, Sub
         subPass->m_callbackID = passSetup.m_renderCallbackID;
     }
 
-    AttachmentRef* depthStencil = nullptr;
-    subPass->m_outputs.reserve(passSetup.m_outputs.size()); // reserve to avoid vector resize breaking depthStencil address
-
     const DirectX::XMFLOAT4 defaultClearColour = { Device::s_clearColour[0], Device::s_clearColour[1], Device::s_clearColour[2], Device::s_clearColour[3] };
     bool firstResult = true;
     for (const Pass::SubPassSetup::OutputRef& outputRef : passSetup.m_outputs)
@@ -146,12 +143,6 @@ SubPass* PassChain::Attach_AddPassSetup(const Pass::SubPassSetup& passSetup, Sub
 
         subPass->m_outputs.push_back(attachmentRef);
 
-        if (attachment->IsDepth())
-        {
-            assert(!depthStencil);
-            depthStencil = attachmentRef;
-        }
-
 #ifdef VULKAN
         subPass->m_flags |= SubPass::Flag_UseRenderPass; // TODO: fixme, hack until i fix transition problems
 #else
@@ -176,11 +167,40 @@ SubPass* PassChain::Attach_AddPassSetup(const Pass::SubPassSetup& passSetup, Sub
                     Attachment* attachment = Attach_FindAttachmentByName(inputName, sourceSubPass);
                     assertm(attachment, "%s: could not find attachment", inputName);
 
-                    AttachmentRef* attachmentRef;
-                    if (depthStencil && attachment->m_name == depthStencil->m_attachment->m_name)
+                    // search to see if this has been referenced as an output
+                    // (this is really only intended to ensure depthstencils share an AttachmentRef)
+                    AttachmentRef* attachmentRef = nullptr;
+                    for (int i = 0; i < subPass->m_numAttachmentRefs; ++i)
+                    {
+                        AttachmentRef* prevAttachmentRef = &subPass->m_attachmentRefs[i];
+
+                        if (prevAttachmentRef->m_attachment == attachment)
+                        {
+                            const uint32_t attachmentNumMips = prevAttachmentRef->m_attachment->m_numMips;
+                            const uint32_t attachmentNumLayers = prevAttachmentRef->m_attachment->m_numLayers;
+
+                            uint32_t prevBaseMip, prevNumMips, prevBaseLayer, prevNumLayers;
+                            prevAttachmentRef->m_viewData.ParseToRange(
+                                attachmentNumMips, attachmentNumLayers,
+                                prevBaseMip, prevNumMips, prevBaseLayer, prevNumLayers);
+
+                            uint32_t currBaseMip, currNumMips, currBaseLayer, currNumLayers;
+                            inputRef.m_viewData.ParseToRange(
+                                attachmentNumMips, attachmentNumLayers,
+                                currBaseMip, currNumMips, currBaseLayer, currNumLayers);
+
+                            if (currBaseMip   >= prevBaseMip   && currBaseMip   < prevBaseMip   + prevNumMips &&
+                                currBaseLayer >= prevBaseLayer && currBaseLayer < prevBaseLayer + prevNumLayers)
+                            {
+                                attachmentRef = prevAttachmentRef;
+                                assertm(attachment->IsDepth(), "subresource read/write overlap only expected for depth/stencil textures");
+                            }
+                        }
+                    }
+
+                    if (attachmentRef)
                     {
                         // reuse original output's attachmentRef
-                        attachmentRef = depthStencil;
                         attachmentRef->m_needLayout = TextureLayout_ReadWrite;
                     }
                     else

@@ -429,7 +429,7 @@ redo:
         DebugPass* debugPostProcess = new DebugPass;
         device.RegisterInitable(debugPostProcess);
 
-        //mainScenePassChain.Setup_AddPass(new ToneMapPass);
+        mainScenePassChain.Setup_AddPass(new ToneMapPass);
 #ifdef USE_DEFERRED_RENDERER                                            // deferred renderer requirements:
         mainScenePassChain.Setup_AddPass(new ToonShaderPass(&device));  // needs diffuse and lighting output textures
 
