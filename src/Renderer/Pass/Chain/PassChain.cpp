@@ -122,7 +122,7 @@ SubPass* PassChain::Attach_AddPassSetup(const Pass::SubPassSetup& passSetup, Sub
             attachment->m_height = passSetup.m_height;
             attachment->m_depth = passSetup.m_depth;
             attachment->m_numMips = outputRef.m_numMips;
-            attachment->m_numArray = outputRef.m_numArray;
+            attachment->m_numLayers = outputRef.m_numLayers;
             attachment->m_type = outputRef.m_type;
 
             m_attachments.push_back(attachment);
@@ -297,7 +297,7 @@ void PassChain::Attach_SetNextLayouts()
             memset(m_lastRef, 0, sizeof(m_lastRef));
         }
 
-        AttachmentRef*  m_lastRef[TextureViewData::MaxMips][TextureViewData::MaxArray];
+        AttachmentRef*  m_lastRef[TextureViewData::MaxMips][TextureViewData::MaxLayers];
     };
     std::vector<AttachmentState> attachmentStates;
     attachmentStates.resize(m_attachments.size()); // TODO: this can just be a vector<AttachmentRef> (with clearing)
@@ -345,7 +345,7 @@ void PassChain::Attach_SetNextLayouts()
 
             // gather the subresource range
             uint32_t baseMip, numMips, baseLayer, numLayers;
-            ref->m_viewData.ParseToRange(ref->m_attachment->m_numMips, ref->m_attachment->m_numArray, baseMip, numMips, baseLayer, numLayers);
+            ref->m_viewData.ParseToRange(ref->m_attachment->m_numMips, ref->m_attachment->m_numLayers, baseMip, numMips, baseLayer, numLayers);
 
             // iterate over subresources
             int savedIsFirstReference = -1;
@@ -379,7 +379,7 @@ void PassChain::Attach_SetNextLayouts()
                         ref->m_flags |= AttachmentRef::Flag_IsFirstReference;
 
                     // finally, update the m_lastRef
-                    assert(m < TextureViewData::MaxMips && a < TextureViewData::MaxArray);
+                    assert(m < TextureViewData::MaxMips && a < TextureViewData::MaxLayers);
                     attachmentState->m_lastRef[m][a] = ref;
                 }
             }
@@ -491,7 +491,7 @@ void PassChain::Attach_CreateRenderTargets(Device* device)
                 1,
                 attachment->m_renderTargetFormat,
                 attachment->m_numMips,
-                attachment->m_numArray);
+                attachment->m_numLayers);
             break;
         }
 

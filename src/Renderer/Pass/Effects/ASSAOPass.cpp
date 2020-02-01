@@ -171,10 +171,10 @@ void ASSAOPass::GatherSubPassSetups(const TemplateData& templateData, std::vecto
             // note: currently we only use the first mip level, making space for later
             // RG8_UNORM would be fine
             const char* output  = (blurPasses == 0) ? finalRT : pingRT;
-            uint32_t numArray   = (blurPasses == 0) ? 4       : 1;
-            uint32_t arraySlice = (blurPasses == 0) ? pass    : 0;
+            uint32_t numLayers  = (blurPasses == 0) ? 4       : 1;
+            uint32_t layerIndex = (blurPasses == 0) ? pass    : 0;
 
-            subpass.AddColourOutput(output, BlendMode_None, LoadOp_DontCare, DeviceRenderTargetFormat_RG_U16_Float, nullptr, 1, 0, numArray, arraySlice);
+            subpass.AddColourOutput(output, BlendMode_None, LoadOp_DontCare, DeviceRenderTargetFormat_RG_U16_Float, nullptr, 1, 0, numLayers, layerIndex);
 
             const char* generateShaderNames[5] =
             {
@@ -213,9 +213,9 @@ void ASSAOPass::GatherSubPassSetups(const TemplateData& templateData, std::vecto
 
                 // as per pingPongHalfResultsB, format could be better
                 const char* output  = (i == (blurPasses-1)) ? finalRT : pongRT;
-                uint32_t numArray   = (i == (blurPasses-1)) ? 4       : 1;
-                uint32_t arraySlice = (i == (blurPasses-1)) ? pass    : 0;
-                subpass.AddColourOutput(output, BlendMode_None, LoadOp_DontCare, DeviceRenderTargetFormat_RG_U16_Float, nullptr, 1, 0, numArray, arraySlice);
+                uint32_t numLayers  = (i == (blurPasses-1)) ? 4       : 1;
+                uint32_t layerIndex = (i == (blurPasses-1)) ? pass    : 0;
+                subpass.AddColourOutput(output, BlendMode_None, LoadOp_DontCare, DeviceRenderTargetFormat_RG_U16_Float, nullptr, 1, 0, numLayers, layerIndex);
 
                 const char* blurShaderName;
                 if (qualityLevel > 0)
@@ -279,7 +279,7 @@ void ASSAOPass::GatherSubPassSetups(const TemplateData& templateData, std::vecto
     {
         SubPassSetup subpass(templateData, "assao-apply");
 
-        subpass.AddFragColourPassInput("g_FinalSSAO", finalRT, TextureViewData::AllMips, TextureViewData::AllArray); // expects Texture2DArray, so give all slices
+        subpass.AddFragColourPassInput("g_FinalSSAO", finalRT, TextureViewData::AllMips, TextureViewData::AllLayers); // expects Texture2DArray, so give all slices
         subpass.AddFragCustomSampler("g_LinearClampSampler", linearClampSampler); // pretty sure this is the default, but setting to be sure
 
         subpass.AddColourOutput(SubPassSetup::AttachmentNameSource, BlendMode_Multiply);

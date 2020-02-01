@@ -16,14 +16,14 @@ class SwapChain;
 class VulkanTexture : public Texture
 {
 public:
-    VulkanTexture(const std::string& name, UINT width, UINT height, UINT depth, UINT numMips, UINT numArray, Type type, UINT flags);
+    VulkanTexture(const std::string& name, UINT width, UINT height, UINT depth, UINT numMips, UINT numLayers, Type type, UINT flags);
 
     static bool IsMono(DeviceRenderTargetFormat format);
     static bool NeedsSwizzle(DeviceRenderTargetFormat format) { return IsMono(format); }
 
     void Create(int layerCount, VkImageAspectFlags aspectMask, bool isMono, bool isExclusivelyStagingTexture);
     void CreateBackBufferRenderTarget(const SwapChain& swapChain);
-    void CreateRenderTarget(const unsigned int width, const unsigned int height, const unsigned int depth, const unsigned int numMips, const unsigned int numArray, DeviceRenderTargetFormat format);
+    void CreateRenderTarget(const unsigned int width, const unsigned int height, const unsigned int depth, const unsigned int numMips, const unsigned int numLayers, DeviceRenderTargetFormat format);
     void CreateDepthBuffer(const unsigned int width, const unsigned int height);
 
     enum MapType { MapType_None, MapType_Read, MapType_Write };

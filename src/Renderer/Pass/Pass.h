@@ -184,9 +184,9 @@ public:
             DeviceRenderTargetFormat format = DeviceRenderTargetFormat_DefaultColourTarget,
             DirectX::XMFLOAT4* clearColour = nullptr,
             uint32_t numMips = 1,
-            uint32_t mipLevel = 0,
-            uint32_t numArray = 1,
-            uint32_t arraySlice = 0)                                            { m_outputs.push_back(OutputRef(name, OutputType::Default, blendMode, loadOp, format, clearColour, numMips, mipLevel, numArray, arraySlice)); }
+            uint32_t baseMip = 0,
+            uint32_t numLayers = 1,
+            uint32_t baseLayer = 0)                                             { m_outputs.push_back(OutputRef(name, OutputType::Default, blendMode, loadOp, format, clearColour, numMips, baseMip, numLayers, baseLayer)); }
         void AddDepthOutput(const char* name)                                   { m_outputs.push_back(OutputRef(name, OutputType::Depth, BlendMode_None, LoadOp_DontCare, num_DeviceRenderTargetFormat)); }
         void AddCPUOutput(const char* name, DeviceRenderTargetFormat format = DeviceRenderTargetFormat_DefaultColourTarget) { m_outputs.push_back(OutputRef(name, OutputType::CPU, BlendMode_None, LoadOp_DontCare, format)); }
         void SetRenderCallback(int callbackID)                                  { m_renderCallbackID = callbackID; }
@@ -225,7 +225,7 @@ public:
             enum Type { PassInput, File };
             enum Aspect { Colour, Depth, Stencil }; // TODO: use of this is EXTREMELY skeletal currently, we want to favour this over isDepthStencil kinda checks
             InputRef(Type type, const char* samplerName, Aspect aspect, const char** names, const size_t numNames, bool forceLinear, const TextureSamplerSetup* samplerSetup,
-                uint32_t mipLevel = TextureViewData::AllMips, uint32_t arraySlice = TextureViewData::AllArray)
+                uint32_t mipLevel = TextureViewData::AllMips, uint32_t layerIndex = TextureViewData::AllLayers)
                 : Base(names, numNames)
                 , m_samplerName(samplerName)
                 , m_aspect(aspect)
@@ -233,7 +233,7 @@ public:
                 , m_forceLinear(forceLinear)
             {
                 m_viewData.m_mipSlice = mipLevel;
-                m_viewData.m_arrayIndex = arraySlice;
+                m_viewData.m_layerIndex = layerIndex;
 
                 if (samplerSetup)
                     m_samplerSetup = *samplerSetup;
@@ -255,8 +255,8 @@ public:
             OutputRef(const char* name, OutputType type, BlendMode blendMode = BlendMode_None, LoadOp loadOp = LoadOp_DontCare,
                 DeviceRenderTargetFormat format = DeviceRenderTargetFormat_ARGB_Float,
                 DirectX::XMFLOAT4* clearColour = nullptr, 
-                uint32_t numMips = 1, uint32_t mipLevel = 0,
-                uint32_t numArray = 1, uint32_t arraySlice = 0)
+                uint32_t numMips = 1, uint32_t baseMip = 0,
+                uint32_t numLayers = 1, uint32_t baseLayer = 0)
                 : Base(&name, 1)
                 , m_type(type)
                 , m_format(format)
@@ -264,10 +264,10 @@ public:
                 , m_useCustomClear(false)
                 , m_blendMode(blendMode) // TODO: does this need crc somewhere?
                 , m_numMips(numMips)
-                , m_numArray(numArray)
+                , m_numLayers(numLayers)
             {
-                m_viewData.m_mipSlice = mipLevel;
-                m_viewData.m_arrayIndex = arraySlice;
+                m_viewData.m_mipSlice = baseMip;
+                m_viewData.m_layerIndex = baseLayer;
 
                 if (clearColour)
                 {
@@ -283,7 +283,7 @@ public:
             bool                        m_useCustomClear;
             DirectX::XMFLOAT4           m_customClearColour;
             uint32_t                    m_numMips;
-            uint32_t                    m_numArray;
+            uint32_t                    m_numLayers;
             TextureViewData             m_viewData;
             // Pipeline
             BlendMode                   m_blendMode;

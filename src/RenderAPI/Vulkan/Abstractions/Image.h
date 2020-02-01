@@ -22,12 +22,12 @@ struct Image
     void InitDepthBuffer(LogicalDevice* logicalDevice, const char* name, uint32_t width, uint32_t height, VkImageUsageFlagBits usage);
     void Done(LogicalDevice* logicalDevice);
 
-    void CheckImageLayout(uint32_t baseMip, uint32_t numMips, uint32_t baseArray, uint32_t numArray, VkImageLayout oldLayout) const;
-    void SetImageLayout(uint32_t baseMip, uint32_t numMips, uint32_t baseArray, uint32_t numArray, VkImageLayout newLayout); // strictly: internal use only
+    void CheckImageLayout(uint32_t baseMip, uint32_t numMips, uint32_t baseLayer, uint32_t numLayers, VkImageLayout oldLayout) const;
+    void SetImageLayout(uint32_t baseMip, uint32_t numMips, uint32_t baseLayer, uint32_t numLayers, VkImageLayout newLayout); // strictly: internal use only
     void TransitionImageLayout(
         VkCommandBuffer commandBuffer, 
         uint32_t baseMip, uint32_t numMips,
-        uint32_t baseArray, uint32_t numArray,
+        uint32_t baseLayer, uint32_t numLayers,
         VkFormat format, VkImageLayout oldLayout, VkImageLayout newLayout, VkImageAspectFlagBits aspectFlags);
 
     void PopulateBufferImageCopy(VkBufferImageCopy& bufferImageCopy) const; // assumes Init() has been called to set members

@@ -252,7 +252,7 @@ Texture* Device::CreateTexture(const TextureSetup& setup)
     if (generateMips)
     {
         TextureViewData data;
-        data.m_arrayIndex = -1;
+        data.m_layerIndex = -1;
         data.m_mipSlice = -1; // not sure about this, i think it's the same as the above was
 
         const ID3D11ShaderResourceView* defaultSRV = deviceTexture->GetSRV(data);
@@ -267,7 +267,7 @@ Texture* Device::CreateBackBufferRenderTarget(const ResourceName& debugName, con
     return gDX11.m_backBuffer; // ok?
 }
 
-Texture* Device::CreateRenderTarget(const ResourceName& debugName, const unsigned int width, const unsigned int height, const unsigned int depth, DeviceRenderTargetFormat format, const unsigned int numMips, const unsigned int numArray)
+Texture* Device::CreateRenderTarget(const ResourceName& debugName, const unsigned int width, const unsigned int height, const unsigned int depth, DeviceRenderTargetFormat format, const unsigned int numMips, const unsigned int numLayers)
 {
     DXGI_FORMAT dxFormat;
     bool applySRGB = true;
@@ -279,7 +279,7 @@ Texture* Device::CreateRenderTarget(const ResourceName& debugName, const unsigne
             D3D11_RENDER_TARGET_VIEW_DESC desc;
             TextureViewData viewData;
             viewData.m_mipSlice = 0;
-            viewData.m_arrayIndex = 0;
+            viewData.m_layerIndex = 0;
 
             gDX11.m_backBuffer->GetRTV(viewData)->GetDesc(&desc);
 
@@ -332,10 +332,10 @@ Texture* Device::CreateRenderTarget(const ResourceName& debugName, const unsigne
     if (applySRGB)
         dxFormat = gDX11.SRGBiseFormat(dxFormat);
 
-    return InternalCreateRenderTarget(debugName, width, height, depth, dxFormat, numMips, numArray);
+    return InternalCreateRenderTarget(debugName, width, height, depth, dxFormat, numMips, numLayers);
 }
 
-Texture* Device::InternalCreateRenderTarget(const ResourceName& debugName, const unsigned int width, const unsigned int height, const unsigned int depth, DXGI_FORMAT format, unsigned int numMips, unsigned int numArray, ID3D11Texture2D* existingTexture, bool existingIsBackBuffer)
+Texture* Device::InternalCreateRenderTarget(const ResourceName& debugName, const unsigned int width, const unsigned int height, const unsigned int depth, DXGI_FORMAT format, unsigned int numMips, unsigned int numLayers, ID3D11Texture2D* existingTexture, bool existingIsBackBuffer)
 {
     // Texture
     ID3D11Resource* dxDstTexture = existingTexture;
@@ -347,12 +347,12 @@ Texture* Device::InternalCreateRenderTarget(const ResourceName& debugName, const
     UINT miscFlags = 0;
 
     assert(numMips < TextureViewData::MaxMips);
-    assert(numArray < TextureViewData::MaxArray);
+    assert(numLayers < TextureViewData::MaxLayers);
 
     if (depth > 1)
     {
         assert(!existingTexture);
-        assert(numArray == 1); // don't think 3d arrays are valid
+        assert(numLayers == 1); // don't think 3d arrays are valid
 
         D3D11_TEXTURE3D_DESC desc;
         desc.Width = width;
@@ -376,7 +376,7 @@ Texture* Device::InternalCreateRenderTarget(const ResourceName& debugName, const
             existingTexture->GetDesc(&desc);
 
             numMips = desc.MipLevels;
-            numArray = desc.ArraySize;
+            numLayers = desc.ArraySize;
         }
         else
         {
@@ -384,7 +384,7 @@ Texture* Device::InternalCreateRenderTarget(const ResourceName& debugName, const
             desc.Width = width;
             desc.Height = height;
             desc.MipLevels = numMips;
-            desc.ArraySize = numArray;
+            desc.ArraySize = numLayers;
             desc.Format = format;
             desc.SampleDesc.Count = 1;
             desc.SampleDesc.Quality = 0;
@@ -494,7 +494,7 @@ Texture* Device::InternalCreateRenderTarget(const ResourceName& debugName, const
     std::string name = "RenderTarget";
 #endif
 
-    DX11RenderTargetTexture* deviceTexture = DX11RenderTargetTexture::Create(gDX11.m_device, name, dxDstTexture, /*dxShaderResourceView, dxRenderTargetView, */width, height, depth, numMips, numArray, format, Texture::RenderTarget, existingIsBackBuffer);
+    DX11RenderTargetTexture* deviceTexture = DX11RenderTargetTexture::Create(gDX11.m_device, name, dxDstTexture, /*dxShaderResourceView, dxRenderTargetView, */width, height, depth, numMips, numLayers, format, Texture::RenderTarget, existingIsBackBuffer);
     return deviceTexture;
 }
 
@@ -968,13 +968,13 @@ void Device::ClearRenderTarget(Texture* texture, float* clearColour4)
     }
 #endif
 
-    for (uint32_t a = 0; a < dxTexture->GetNumArray(); ++a)
+    for (uint32_t a = 0; a < dxTexture->GetNumLayers(); ++a)
     {
         for (uint32_t m = 0; m < dxTexture->GetNumMips(); ++m)
         {
             TextureViewData data;
             data.m_mipSlice = m;
-            data.m_arrayIndex = a;
+            data.m_layerIndex = a;
             
             ID3D11RenderTargetView* rtv = dxTexture->GetRTV(data);
 

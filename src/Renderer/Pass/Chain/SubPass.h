@@ -28,6 +28,7 @@ struct Attachment
         , m_height(0)
         , m_depth(1)
         , m_numMips(1)
+        , m_numLayers(1)
         , m_stagingTexture(nullptr)
         , m_outputTexture(nullptr)
     {
@@ -46,7 +47,7 @@ struct Attachment
     int                         m_height;
     int                         m_depth;
     int                         m_numMips;
-    int                         m_numArray;
+    int                         m_numLayers;
     Texture*                    m_stagingTexture;
     Texture*                    m_outputTexture; // vulkan Texture may contain multiple Images
 };

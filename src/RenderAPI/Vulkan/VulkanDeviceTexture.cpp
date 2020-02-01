@@ -135,13 +135,13 @@ Texture* Device::CreateBackBufferRenderTarget(const ResourceName& debugName, con
     return deviceTexture;
 }
 
-Texture* Device::CreateRenderTarget(const ResourceName& debugName, const unsigned int width, const unsigned int height, const unsigned int depth, DeviceRenderTargetFormat format, const unsigned int numMips, const unsigned int numArray)
+Texture* Device::CreateRenderTarget(const ResourceName& debugName, const unsigned int width, const unsigned int height, const unsigned int depth, DeviceRenderTargetFormat format, const unsigned int numMips, const unsigned int numLayers)
 {
     UINT textureFlags = 0;
     if (VulkanTexture::NeedsSwizzle(format))
         textureFlags |= Texture::Flag_HasSwizzle;
-    VulkanTexture* deviceTexture = new VulkanTexture(debugName.NameOrEmpty(), width, height, depth, numMips, numArray, Texture::RenderTarget, textureFlags);
-    deviceTexture->CreateRenderTarget(width, height, depth, numMips, numArray, format); // TBH it's pretty weird to pass all these in when we've just passed them to the ctor
+    VulkanTexture* deviceTexture = new VulkanTexture(debugName.NameOrEmpty(), width, height, depth, numMips, numLayers, Texture::RenderTarget, textureFlags);
+    deviceTexture->CreateRenderTarget(width, height, depth, numMips, numLayers, format); // TBH it's pretty weird to pass all these in when we've just passed them to the ctor
     return deviceTexture;
 }
 

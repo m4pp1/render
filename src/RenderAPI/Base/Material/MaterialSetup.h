@@ -29,7 +29,7 @@ struct MaterialTextureSetup : TextureSetup
         , m_uvChannel(0)
     {
         m_viewData.m_mipSlice = TextureViewData::AllMips;
-        m_viewData.m_arrayIndex = TextureViewData::AllArray;
+        m_viewData.m_layerIndex = TextureViewData::AllLayers;
     }
 
     // copy ctor to cope with lack of shared_ptr<> in MaterialTextureSetup

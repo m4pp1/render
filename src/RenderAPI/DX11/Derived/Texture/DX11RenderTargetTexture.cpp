@@ -17,11 +17,11 @@ void DX11RenderTargetTexture::CreateTextureViewResource(const TextureViewData& d
         rtViewDesc.Texture3D.FirstWSlice = 0;
         rtViewDesc.Texture3D.WSize = GetDepth();
     }
-    else if (GetNumArray())
+    else if (GetNumLayers() > 1)
     {
         rtViewDesc.ViewDimension = D3D11_RTV_DIMENSION_TEXTURE2DARRAY;
         rtViewDesc.Texture2DArray.MipSlice = data.m_mipSlice;
-        rtViewDesc.Texture2DArray.FirstArraySlice = data.m_arrayIndex;
+        rtViewDesc.Texture2DArray.FirstArraySlice = data.m_layerIndex;
         rtViewDesc.Texture2DArray.ArraySize = 1;
     }
     else

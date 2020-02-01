@@ -14,10 +14,10 @@ public:
     DX11Texture(
         const std::string& name,
         UINT width, UINT height, UINT depth,
-        UINT numMips, UINT numArray,
+        UINT numMips, UINT numLayers,
         DXGI_FORMAT dxgiFormat, const Type type, UINT flags, bool isBackBuffer,
         ID3D11Resource* resource)
-        : Texture(name, width, height, depth, numMips, numArray, type, flags)
+        : Texture(name, width, height, depth, numMips, numLayers, type, flags)
         , m_resource(resource)
         , m_dxgiFormat(dxgiFormat)
         , m_isBackBuffer(isBackBuffer)
@@ -32,7 +32,7 @@ public:
         {
             // create default srv
             TextureViewData data;
-            data.m_arrayIndex = -1;
+            data.m_layerIndex = -1;
             data.m_mipSlice = -1;
 
             GetSRV(data);
@@ -79,8 +79,8 @@ private:
     TextureViewMap<DX11Texture, ID3D11ShaderResourceView*> m_srvMap;
 
 public:
-    static DX11Texture* Create(ID3D11Device* device, const std::string& name, ID3D11Resource* resource, const UINT width, const UINT height, const UINT depth, UINT numMips, UINT numArray, DXGI_FORMAT format, const Type type, const UINT flags)
+    static DX11Texture* Create(ID3D11Device* device, const std::string& name, ID3D11Resource* resource, const UINT width, const UINT height, const UINT depth, UINT numMips, UINT numLayers, DXGI_FORMAT format, const Type type, const UINT flags)
     {
-        return new DX11Texture(name, width, height, depth, numMips, numArray, format, type, flags, false, resource);
+        return new DX11Texture(name, width, height, depth, numMips, numLayers, format, type, flags, false, resource);
     }
 };

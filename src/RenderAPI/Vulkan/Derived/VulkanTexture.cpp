@@ -20,8 +20,8 @@ bool VulkanTexture::IsMono(DeviceRenderTargetFormat format)
     return false;
 }
 
-VulkanTexture::VulkanTexture(const std::string& name, UINT width, UINT height, UINT depth, UINT numMips, UINT numArray, Type type, UINT flags)
-    : Texture(name, width, height, depth, numMips, numArray, type, flags)
+VulkanTexture::VulkanTexture(const std::string& name, UINT width, UINT height, UINT depth, UINT numMips, UINT numLayers, Type type, UINT flags)
+    : Texture(name, width, height, depth, numMips, numLayers, type, flags)
     , m_renderTargetFormat(num_DeviceRenderTargetFormat)
     , m_targetsSwapChain(false)
     , m_mapType(MapType_None)
@@ -137,19 +137,19 @@ void VulkanTexture::InitImageView(
     uint32_t baseMip = (viewData.m_mipSlice == -1) ?  0  : viewData.m_mipSlice;
     uint32_t numMips = (viewData.m_mipSlice == -1) ? (UINT)-1 : 1;
 
-    uint32_t baseLayer = (viewData.m_arrayIndex == -1) ?  0  : viewData.m_arrayIndex;
-    uint32_t numLayers = (viewData.m_arrayIndex == -1) ? (UINT)-1 : 1;
+    uint32_t baseLayer = (viewData.m_layerIndex == -1) ?  0  : viewData.m_layerIndex;
+    uint32_t numLayers = (viewData.m_layerIndex == -1) ? (UINT)-1 : 1;
 
     VkImageViewType vkImageViewType;
 
     if (GetDepth() > 1)
     {
-        assert(GetNumArray() == 1);
+        assert(GetNumLayers() == 1);
         vkImageViewType = VK_IMAGE_VIEW_TYPE_3D;
     }
     else
     {
-        if (numLayers > 1 && GetNumArray() > 1)
+        if (numLayers > 1 && GetNumLayers() > 1)
             vkImageViewType = VK_IMAGE_VIEW_TYPE_2D_ARRAY;
         else
             vkImageViewType = VK_IMAGE_VIEW_TYPE_2D;
@@ -241,7 +241,7 @@ void VulkanTexture::DestroyTextureViewResource(RTV& rtv)
         imageView.Done(gVulkan.m_logicalDevice.GetDevice());
 }
 
-void VulkanTexture::CreateRenderTarget(const unsigned int width, const unsigned int height, const unsigned int depth, const unsigned int numMips, const unsigned int numArray, DeviceRenderTargetFormat format)
+void VulkanTexture::CreateRenderTarget(const unsigned int width, const unsigned int height, const unsigned int depth, const unsigned int numMips, const unsigned int numLayers, DeviceRenderTargetFormat format)
 {
     assert(GetType() == Texture::RenderTarget);
     assert(!m_images.size());
@@ -315,7 +315,7 @@ void VulkanTexture::CreateRenderTarget(const unsigned int width, const unsigned 
                 GetName().c_str(),
                 width, height, depth,
                 numMips,
-                numArray,
+                numLayers,
                 vkFormat,
                 VK_IMAGE_TILING_OPTIMAL,
                 0,
@@ -324,7 +324,7 @@ void VulkanTexture::CreateRenderTarget(const unsigned int width, const unsigned 
             #ifdef VK_STRICT_INITIAL_LAYOUT
             image.TransitionImageLayout(
                 cmdBlock.Get(),
-                numArray, numMips,
+                numLayers, numMips,
                 vkFormat,
                 VK_IMAGE_LAYOUT_UNDEFINED, VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL,
                 VK_IMAGE_ASPECT_COLOR_BIT);

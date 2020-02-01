@@ -8,31 +8,28 @@ void DX11Texture::CreateTextureViewResource(const TextureViewData& data, ID3D11S
     D3D11_SHADER_RESOURCE_VIEW_DESC srViewDesc;
     srViewDesc.Format = m_dxgiFormat;
 
-    UINT topMip  = (data.m_mipSlice == -1) ?  0  : data.m_mipSlice;
-    UINT numMips = (data.m_mipSlice == -1) ? (UINT)-1 : 1;
-
-    UINT firstArraySlice = (data.m_arrayIndex == -1) ?  0  : data.m_arrayIndex;
-    UINT arraySize       = (data.m_arrayIndex == -1) ? (UINT)-1 : 1;
+    uint32_t baseMip, numMips, baseLayer, numLayers;
+    data.ParseToWildcard(baseMip, numMips, baseLayer, numLayers);
 
     if (GetDepth() > 1)
     {
         srViewDesc.ViewDimension = D3D11_SRV_DIMENSION_TEXTURE3D;
         srViewDesc.TextureCube.MipLevels = numMips;
-        srViewDesc.TextureCube.MostDetailedMip = topMip;
+        srViewDesc.TextureCube.MostDetailedMip = baseMip;
     }
-    else if (arraySize > 1)
+    else if (numLayers > 1 && GetNumLayers() > 1)
     {
         srViewDesc.ViewDimension = D3D11_SRV_DIMENSION_TEXTURE2DARRAY;
-        srViewDesc.Texture2DArray.MostDetailedMip = topMip;
+        srViewDesc.Texture2DArray.MostDetailedMip = baseMip;
         srViewDesc.Texture2DArray.MipLevels = numMips;
-        srViewDesc.Texture2DArray.FirstArraySlice = firstArraySlice;
-        srViewDesc.Texture2DArray.ArraySize = arraySize;
+        srViewDesc.Texture2DArray.FirstArraySlice = baseLayer;
+        srViewDesc.Texture2DArray.ArraySize = numLayers;
     }
     else
     {
         srViewDesc.ViewDimension = D3D11_SRV_DIMENSION_TEXTURE2D;
         srViewDesc.Texture2D.MipLevels = numMips;
-        srViewDesc.Texture2D.MostDetailedMip = topMip;
+        srViewDesc.Texture2D.MostDetailedMip = baseMip;
     }
 
     *view = nullptr;

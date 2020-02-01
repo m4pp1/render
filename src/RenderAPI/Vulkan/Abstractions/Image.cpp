@@ -247,11 +247,11 @@ void Image::PopulateBufferImageCopy(VkBufferImageCopy& region) const
     };
 }
 
-void Image::CheckImageLayout(uint32_t baseMip, uint32_t numMips, uint32_t baseArray, uint32_t numArray, VkImageLayout oldLayout) const
+void Image::CheckImageLayout(uint32_t baseMip, uint32_t numMips, uint32_t baseLayer, uint32_t numLayers, VkImageLayout oldLayout) const
 {
     for (uint32_t m = baseMip; m < baseMip + numMips; ++m)
     {
-        for (uint32_t a = baseArray; a < baseArray + numArray; ++a)
+        for (uint32_t a = baseLayer; a < baseLayer + numLayers; ++a)
         {
             const SubresourceState* state = GetSubresourceState(m, a);
             assert(state->m_imageLayout == oldLayout);
@@ -259,11 +259,11 @@ void Image::CheckImageLayout(uint32_t baseMip, uint32_t numMips, uint32_t baseAr
     }
 }
 
-void Image::SetImageLayout(uint32_t baseMip, uint32_t numMips, uint32_t baseArray, uint32_t numArray, VkImageLayout newLayout)
+void Image::SetImageLayout(uint32_t baseMip, uint32_t numMips, uint32_t baseLayer, uint32_t numLayers, VkImageLayout newLayout)
 {
     for (uint32_t m = baseMip; m < baseMip + numMips; ++m)
     {
-        for (uint32_t a = baseArray; a < baseArray + numArray; ++a)
+        for (uint32_t a = baseLayer; a < baseLayer + numLayers; ++a)
         {
             SubresourceState* state = GetSubresourceState(m, a);
             state->m_imageLayout = newLayout;
@@ -274,10 +274,10 @@ void Image::SetImageLayout(uint32_t baseMip, uint32_t numMips, uint32_t baseArra
 void Image::TransitionImageLayout(
     VkCommandBuffer commandBuffer,
     uint32_t baseMip, uint32_t numMips,
-    uint32_t baseArray, uint32_t numArray,
+    uint32_t baseLayer, uint32_t numLayers,
     VkFormat format, VkImageLayout oldLayout, VkImageLayout newLayout, VkImageAspectFlagBits aspectFlags)
 {
-    CheckImageLayout(baseMip, numMips, baseArray, numArray, oldLayout);
+    CheckImageLayout(baseMip, numMips, baseLayer, numLayers, oldLayout);
 
     //if (!strcmp(m_name.c_str(), "halfdepths4"))
     //    Log("plap\n");
@@ -295,8 +295,8 @@ void Image::TransitionImageLayout(
     barrier.subresourceRange.aspectMask = aspectFlags;
     barrier.subresourceRange.baseMipLevel = baseMip;
     barrier.subresourceRange.levelCount = numMips;
-    barrier.subresourceRange.baseArrayLayer = baseArray;
-    barrier.subresourceRange.layerCount = numArray;
+    barrier.subresourceRange.baseArrayLayer = baseLayer;
+    barrier.subresourceRange.layerCount = numLayers;
 
     VkPipelineStageFlags sourceStage;
     VkPipelineStageFlags destinationStage;
@@ -362,7 +362,7 @@ void Image::TransitionImageLayout(
         1, &barrier						// image memory barriers
     );
 
-    SetImageLayout(baseMip, numMips, baseArray, numArray, newLayout);
+    SetImageLayout(baseMip, numMips, baseLayer, numLayers, newLayout);
 }
 
 void Image::GenerateMipMaps(Queue* queue, CommandBuffer* commandBuffer, const ImageArrayLoader& arrayLoader)

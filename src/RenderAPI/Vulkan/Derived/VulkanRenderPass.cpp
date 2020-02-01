@@ -55,13 +55,13 @@ void VulkanRenderPass::SetupToPass::Dump(const RenderPassSetup& setup) const
 
         static char* FormatAccess(const Texture* texture, const TextureViewData& viewData, const VkImageLayout vkLayout)
         {
-            static char need[(TextureViewData::MaxMips + 1) * TextureViewData::MaxArray + 1];
+            static char need[(TextureViewData::MaxMips + 1) * TextureViewData::MaxLayers + 1];
 
             uint32_t baseMip, numMips, baseLayer, numLayers;
             viewData.ParseToRange(texture, baseMip, numMips, baseLayer, numLayers);
 
             char* out = need;
-            for (uint32_t a = 0; a < texture->GetNumArray(); ++a)
+            for (uint32_t a = 0; a < texture->GetNumLayers(); ++a)
             {
                 for (uint32_t m = 0; m < texture->GetNumMips(); ++m)
                 {
