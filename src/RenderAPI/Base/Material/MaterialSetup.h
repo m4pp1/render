@@ -28,7 +28,7 @@ struct MaterialTextureSetup : TextureSetup
         , m_materialSlotID(-1)
         , m_uvChannel(0)
     {
-        m_viewData.m_mipSlice = TextureViewData::AllMips;
+        m_viewData.m_mipIndex = TextureViewData::AllMips;
         m_viewData.m_layerIndex = TextureViewData::AllLayers;
     }
 

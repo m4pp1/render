@@ -32,7 +32,7 @@ struct TextureViewData
     {
         struct
         {
-            uint32_t    m_mipSlice;
+            uint32_t    m_mipIndex;
             uint32_t    m_layerIndex;
         };
         uint64_t        m_key;
@@ -41,8 +41,8 @@ struct TextureViewData
     // beware: output includes -1 so isn't suitable for for loops, use a ParseToRange() function instead
     void ParseToWildcard(uint32_t& baseMip, uint32_t& numMips, uint32_t& baseLayer, uint32_t& numLayers) const
     {
-        baseMip = (m_mipSlice == -1) ? 0 : m_mipSlice;
-        numMips = (m_mipSlice == -1) ? (UINT)-1 : 1;
+        baseMip = (m_mipIndex == -1) ? 0 : m_mipIndex;
+        numMips = (m_mipIndex == -1) ? (UINT)-1 : 1;
 
         baseLayer = (m_layerIndex == -1) ? 0 : m_layerIndex;
         numLayers = (m_layerIndex == -1) ? (UINT)-1 : 1;

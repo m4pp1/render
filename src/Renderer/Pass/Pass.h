@@ -232,7 +232,7 @@ public:
                 , m_type(type)
                 , m_forceLinear(forceLinear)
             {
-                m_viewData.m_mipSlice = mipLevel;
+                m_viewData.m_mipIndex = mipLevel;
                 m_viewData.m_layerIndex = layerIndex;
 
                 if (samplerSetup)
@@ -266,7 +266,7 @@ public:
                 , m_numMips(numMips)
                 , m_numLayers(numLayers)
             {
-                m_viewData.m_mipSlice = baseMip;
+                m_viewData.m_mipIndex = baseMip;
                 m_viewData.m_layerIndex = baseLayer;
 
                 if (clearColour)

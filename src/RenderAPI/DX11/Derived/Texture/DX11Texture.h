@@ -33,7 +33,7 @@ public:
             // create default srv
             TextureViewData data;
             data.m_layerIndex = -1;
-            data.m_mipSlice = -1;
+            data.m_mipIndex = -1;
 
             GetSRV(data);
         }

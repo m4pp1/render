@@ -253,7 +253,7 @@ Texture* Device::CreateTexture(const TextureSetup& setup)
     {
         TextureViewData data;
         data.m_layerIndex = -1;
-        data.m_mipSlice = -1; // not sure about this, i think it's the same as the above was
+        data.m_mipIndex = -1; // not sure about this, i think it's the same as the above was
 
         const ID3D11ShaderResourceView* defaultSRV = deviceTexture->GetSRV(data);
         gDX11.m_immediateContext->GenerateMips(const_cast<ID3D11ShaderResourceView*>(defaultSRV));
@@ -278,7 +278,7 @@ Texture* Device::CreateRenderTarget(const ResourceName& debugName, const unsigne
         {
             D3D11_RENDER_TARGET_VIEW_DESC desc;
             TextureViewData viewData;
-            viewData.m_mipSlice = 0;
+            viewData.m_mipIndex = 0;
             viewData.m_layerIndex = 0;
 
             gDX11.m_backBuffer->GetRTV(viewData)->GetDesc(&desc);
@@ -973,7 +973,7 @@ void Device::ClearRenderTarget(Texture* texture, float* clearColour4)
         for (uint32_t m = 0; m < dxTexture->GetNumMips(); ++m)
         {
             TextureViewData data;
-            data.m_mipSlice = m;
+            data.m_mipIndex = m;
             data.m_layerIndex = a;
             
             ID3D11RenderTargetView* rtv = dxTexture->GetRTV(data);

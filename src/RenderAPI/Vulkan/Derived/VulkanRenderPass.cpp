@@ -210,8 +210,8 @@ VulkanRenderPass::VulkanRenderPass(
         framebufferInfo.renderPass = m_vkRenderPass;
         framebufferInfo.attachmentCount = (uint32_t)attachments.size();
         framebufferInfo.pAttachments = attachments.data();
-        framebufferInfo.width  = extent.width  >> firstOutput.m_viewData.m_mipSlice;
-        framebufferInfo.height = extent.height >> firstOutput.m_viewData.m_mipSlice;
+        framebufferInfo.width  = extent.width  >> firstOutput.m_viewData.m_mipIndex;
+        framebufferInfo.height = extent.height >> firstOutput.m_viewData.m_mipIndex;
         framebufferInfo.layers = 1;
 
         VK_CHECK(vkCreateFramebuffer(gVulkan.GetVkDevice(), &framebufferInfo, nullptr, &m_vkFramebuffers[swapIndex]));
@@ -294,8 +294,8 @@ void VulkanRenderPass::Begin(uint32_t swapIndex, const VkExtent2D& extent, Comma
     // - that would mean any subequent viewport/scissor modification needs to be in terms of that reduced area.
     Texture* firstTexture = firstOutput.m_texture;
     renderPassInfo.renderArea.offset = { 0, 0 };
-    renderPassInfo.renderArea.extent.width  = firstTexture->GetWidth()  >> firstOutput.m_viewData.m_mipSlice;
-    renderPassInfo.renderArea.extent.height = firstTexture->GetHeight() >> firstOutput.m_viewData.m_mipSlice;
+    renderPassInfo.renderArea.extent.width  = firstTexture->GetWidth()  >> firstOutput.m_viewData.m_mipIndex;
+    renderPassInfo.renderArea.extent.height = firstTexture->GetHeight() >> firstOutput.m_viewData.m_mipIndex;
 
     renderPassInfo.clearValueCount = (uint32_t)m_clearValues.size();
     renderPassInfo.pClearValues = m_clearValues.data(); // values for VK_ATTACHMENT_LOAD_OP_CLEAR

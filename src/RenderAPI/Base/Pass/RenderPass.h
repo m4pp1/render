@@ -48,7 +48,7 @@ struct RenderPassSetup
             hasher.Hash(m_texture);
             hasher.Hash(m_needLayout);
             hasher.Hash(m_nextLayout);
-            hasher.Hash(m_viewData.m_mipSlice);
+            hasher.Hash(m_viewData.m_mipIndex);
             hasher.Hash(m_viewData.m_layerIndex);
         }
     };
