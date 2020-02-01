@@ -589,7 +589,7 @@ Material* Device::CreateMaterial(PipelineState* pipeline, const MaterialSetup& s
     return ret;
 }
 
-TextureSampler* Device::CreateTextureSampler(const class TextureSamplerSetup& samplerSetup, const size_t mipLevels)
+TextureSampler* Device::CreateTextureSampler(const class TextureSamplerSetup& samplerSetup)
 {
     return DX11TextureSampler::Create(gDX11.m_device, samplerSetup);
 }

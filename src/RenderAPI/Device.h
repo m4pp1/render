@@ -118,7 +118,7 @@ public:
     ShaderCode* Compile(const ShaderCodeSetup& setup, LightingConfig* overrideLightingConfig = NULL, bool assertOnError = true);
 
     Texture* CreateTexture(const TextureSetup& setup); // favour using TextureManager::Load()
-    TextureSampler* CreateTextureSampler(const TextureSamplerSetup& samplerSetup, const size_t mipLevels);
+    TextureSampler* CreateTextureSampler(const TextureSamplerSetup& samplerSetup);
     // because these textures won't be registered in TextureManager, they can use ResourceName (ie. won't have a name in release)
     Texture* CreateBackBufferRenderTarget(const ResourceName& debugName, const unsigned int width, const unsigned int height); // there shall be only one
     Texture* CreateRenderTarget(const ResourceName& debugName, const unsigned int width, const unsigned int height, const unsigned int depth, DeviceRenderTargetFormat format, const unsigned int numMips = 1, const unsigned int numLayers = 1);

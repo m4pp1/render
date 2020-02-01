@@ -125,7 +125,7 @@ VulkanMaterial::VulkanMaterial(VulkanPipelineState* pipeline, const MaterialSetu
                 slot.m_viewData.m_flags |= TextureViewData::Flag_StencilRead;
             slot.m_readOnly = textureSetup.m_dsReadOnly;
             slot.m_texture = textureSetup.m_existingTexture;
-            slot.m_sampler = Device::Get()->CreateTextureSampler(textureSetup.m_sampler, slot.m_texture->GetNumMips());
+            slot.m_sampler = Device::Get()->CreateTextureSampler(textureSetup.m_sampler);
             m_textureSlots.push_back(slot);
 
             TextureManager::AddRef(slot.m_texture);
@@ -155,7 +155,7 @@ VulkanMaterial::VulkanMaterial(VulkanPipelineState* pipeline, const MaterialSetu
             //csSlot.m_name = csSetup.m_name;
             csSlot.m_binding = shaderBindings[/*sbSetup.m_shaderType*/ShaderType::ShaderType_Frag].Find(SPV_REFLECT_DESCRIPTOR_TYPE_SAMPLER, csSetup.m_name, true);
             //sbSlot.m_shaderType = sbSetup.m_shaderType;
-            csSlot.m_sampler = Device::Get()->CreateTextureSampler(csSetup.m_samplerSetup, /*slot.m_texture->GetMipLevels()*/1); // TODO: last param shouldn't exit
+            csSlot.m_sampler = Device::Get()->CreateTextureSampler(csSetup.m_samplerSetup);
         }
     }
 

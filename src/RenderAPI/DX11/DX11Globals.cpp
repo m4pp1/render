@@ -383,7 +383,7 @@ void DX11Globals::CreateNullTextureAndSampler()
     m_nullTexture = g_device->CreateRenderTarget(ResourceName("NullTexture"), 1, 1, 1, DeviceRenderTargetFormat_ARGB_U8);
 
     TextureSamplerSetup tsSetup;
-    m_nullSampler = g_device->CreateTextureSampler(tsSetup, 1); // TODO: CreateTextureSampler should probably take a ResourceName (also we should probably expose a default interpolating sampler)
+    m_nullSampler = g_device->CreateTextureSampler(tsSetup); // TODO: CreateTextureSampler should probably take a ResourceName (also we should probably expose a default interpolating sampler)
 }
 
 bool DX11Globals::IsWindowRectUpToDate(UINT& width, UINT& height)

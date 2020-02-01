@@ -178,9 +178,9 @@ void Device::CopyTexture(Texture* srcTexture, Texture* dstTexture, const bool im
 }
 #endif
 
-TextureSampler* Device::CreateTextureSampler(const TextureSamplerSetup& samplerSetup, const size_t mipLevels)
+TextureSampler* Device::CreateTextureSampler(const TextureSamplerSetup& samplerSetup)
 {
-    return new VulkanTextureSampler(samplerSetup, mipLevels);
+    return new VulkanTextureSampler(samplerSetup);
 }
 
 void* Device::Map(Texture* texture, UINT lod, bool read, bool write, UINT* rowPitch, UINT* depthPitch)

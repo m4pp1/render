@@ -2,9 +2,9 @@
 #include "RenderAPI/Vulkan/Derived/VulkanTextureSampler.h"
 #include "RenderAPI/Vulkan/Vulkan.h"
 
-VulkanTextureSampler::VulkanTextureSampler(const TextureSamplerSetup& samplerSetup, const size_t mipLevels)
+VulkanTextureSampler::VulkanTextureSampler(const TextureSamplerSetup& samplerSetup)
 {
-    m_imageSampler.Init(gVulkan.GetVkDevice(), samplerSetup, mipLevels);
+    m_imageSampler.Init(gVulkan.GetVkDevice(), samplerSetup);
 }
 
 VulkanTextureSampler::~VulkanTextureSampler()

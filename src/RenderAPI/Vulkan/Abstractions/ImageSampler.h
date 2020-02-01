@@ -11,7 +11,7 @@
 struct ImageSampler
 {
     // additional params to follow, will just stick with defaults for now
-    void Init(VkDevice vkLogicalDevice, const TextureSamplerSetup& samplerSetup, const size_t mipLevels)
+    void Init(VkDevice vkLogicalDevice, const TextureSamplerSetup& samplerSetup)
     {
         VkSamplerCreateInfo samplerInfo = {};
         samplerInfo.sType = VK_STRUCTURE_TYPE_SAMPLER_CREATE_INFO;
@@ -40,7 +40,7 @@ struct ImageSampler
         samplerInfo.mipmapMode = samplerSetup.m_interpolate ? VK_SAMPLER_MIPMAP_MODE_LINEAR : VK_SAMPLER_MIPMAP_MODE_NEAREST;
         samplerInfo.mipLodBias = 0.0f;
         samplerInfo.minLod = 0.0f;
-        samplerInfo.maxLod = (float)mipLevels;
+        samplerInfo.maxLod = FLT_MAX;
 
         VK_CHECK(vkCreateSampler(vkLogicalDevice, &samplerInfo, nullptr, &m_vkSampler));
     }

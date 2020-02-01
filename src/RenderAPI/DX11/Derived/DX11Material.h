@@ -127,7 +127,7 @@ public:
                     slot.m_bindPoint = bindDesc.BindPoint;
                     slot.m_texture = static_cast<DX11Texture*>(textureSetup.m_existingTexture);
                     slot.m_viewData = textureSetup.m_viewData;
-                    slot.m_sampler = static_cast<DX11TextureSampler*>(Device::Get()->CreateTextureSampler(textureSetup.m_sampler, slot.m_texture->GetNumMips())); // TODO: don't specify numMips >_<
+                    slot.m_sampler = static_cast<DX11TextureSampler*>(Device::Get()->CreateTextureSampler(textureSetup.m_sampler));
                     slot.m_stencilRead = textureSetup.m_stencilRead;
 
                     m_textures[shaderType].push_back(slot);
@@ -153,7 +153,7 @@ public:
                 CustomSamplerData slot;
                 slot.m_name = csSetup.m_name;
                 slot.m_bindPoint = bindDesc.BindPoint;
-                slot.m_sampler = static_cast<DX11TextureSampler*>(Device::Get()->CreateTextureSampler(csSetup.m_samplerSetup, 0)); // TODO: we pass mipLevels through here, on vulkan this goes through to samplerInfo.maxLod, BUT we can get away with passing FLT_MAX on dx. can we do that there too?
+                slot.m_sampler = static_cast<DX11TextureSampler*>(Device::Get()->CreateTextureSampler(csSetup.m_samplerSetup));
 
                 m_customSamplers.push_back(slot);
             }
