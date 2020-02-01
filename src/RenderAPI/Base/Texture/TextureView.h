@@ -13,6 +13,11 @@ class Texture;
 
 struct TextureViewData
 {
+    TextureViewData()
+    {
+        m_key = 0;
+    }
+
     bool operator==(const TextureViewData& other) const
     {
         return m_key == other.m_key;
@@ -22,18 +27,22 @@ struct TextureViewData
         return m_key < other.m_key;
     }
 
-    static const uint32_t MaxMips   = 16;
-    static const uint32_t MaxLayers = 16;
+    static const int8_t MaxMips   = 16;
+    static const int8_t MaxLayers = 16;
 
-    static const uint32_t AllMips   = -1;
-    static const uint32_t AllLayers = -1;
+    static const int8_t AllMips   = -1;
+    static const int8_t AllLayers = -1;
+
+    static const int8_t Flag_StencilRead = 0x01;
 
     union
     {
         struct
         {
-            uint32_t    m_mipIndex;
-            uint32_t    m_layerIndex;
+            int8_t      m_mipIndex;
+            int8_t      m_layerIndex;
+            int8_t      m_flags;
+            int8_t      m_unused;
         };
         uint64_t        m_key;
     };

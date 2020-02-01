@@ -87,13 +87,13 @@ public:
     };
     struct SRV : public Base {};
     struct RTV : public Base {};
-    struct StencilSRV : public Base {};
+    //struct StencilSRV : public Base {};
 
     void CreateTextureViewResource(const TextureViewData& viewData, SRV* srv);
-    void CreateTextureViewResource(const TextureViewData& viewData, StencilSRV* srv);
+    //void CreateTextureViewResource(const TextureViewData& viewData, StencilSRV* srv);
     void CreateTextureViewResource(const TextureViewData& viewData, RTV* rtv);
     void DestroyTextureViewResource(SRV& srv);
-    void DestroyTextureViewResource(StencilSRV& srv);
+    //void DestroyTextureViewResource(StencilSRV& srv);
     void DestroyTextureViewResource(RTV& rtv);
 
     // this needs extending to support more views, likely more explicit, eg. SRV, DSV, RTV and probably an 'all' for use in FrameBuffer's to ensure we transition fully
@@ -101,7 +101,7 @@ public:
     // note: these all fetch on demand
     VkImageView GetRVkImageView       (const TextureViewData& viewData, const size_t swapIndex) { return m_rImageViews.Get(viewData).m_array[swapIndex].m_vkImageView; }
     VkImageView GetWVkImageView       (const TextureViewData& viewData, const size_t swapIndex) { return m_wImageViews.Get(viewData).m_array[swapIndex].m_vkImageView; }
-    VkImageView GetRStencilVkImageView(const TextureViewData& viewData, const size_t swapIndex) { return m_rStencilImageViews.Get(viewData).m_array[swapIndex].m_vkImageView; }
+    //VkImageView GetRStencilVkImageView(const TextureViewData& viewData, const size_t swapIndex) { return m_rStencilImageViews.Get(viewData).m_array[swapIndex].m_vkImageView; }
 
     const VkFormat GetVkFormat() const { return m_images[0].m_format; }
 
@@ -132,7 +132,7 @@ private:
     // but there are likely other situations where we want to write to a texture.
     TextureViewMap<VulkanTexture, SRV> m_rImageViews;
     TextureViewMap<VulkanTexture, RTV> m_wImageViews;
-    TextureViewMap<VulkanTexture, StencilSRV> m_rStencilImageViews;
+    //TextureViewMap<VulkanTexture, StencilSRV> m_rStencilImageViews;
 
     // staging
     bool m_isExclusivelyStagingTexture;

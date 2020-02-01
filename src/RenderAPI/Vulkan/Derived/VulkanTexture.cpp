@@ -27,7 +27,7 @@ VulkanTexture::VulkanTexture(const std::string& name, UINT width, UINT height, U
     , m_mapType(MapType_None)
     , m_rImageViews(this)
     , m_wImageViews(this)
-    , m_rStencilImageViews(this)
+    //, m_rStencilImageViews(this)
 {
     m_images.reserve(MaxImages);
     /*m_rImageViews.reserve(MaxImages);
@@ -181,17 +181,30 @@ void VulkanTexture::CreateTextureViewResource(const TextureViewData& viewData, S
         vkComponentMapping.a = VK_COMPONENT_SWIZZLE_IDENTITY;
     }
 
+    VkImageAspectFlags vkAspectMask = m_fullAspectMask;
+
+    if (viewData.m_flags & TextureViewData::Flag_StencilRead)
+    {
+        // nb. strip out depth aspect, clearly this is still very placeholder ImageView use
+        vkAspectMask &= ~VK_IMAGE_ASPECT_DEPTH_BIT;
+    }
+    else
+    {
+        // default: strip out stencil aspect, if we specify a combined aspect it fails when we try to create a material to read from it (assumption: for depthstencil, we're reading depth)
+        vkAspectMask &= ~VK_IMAGE_ASPECT_STENCIL_BIT;
+    }
+
     for (Image& image : m_images)
     {
-        // nb. strip out stencil aspect, if we specify a combined aspect it fails when we try to create a material to read from it (assumption: for depthstencil, we're reading depth)
+        
         ImageView imageView;
-        InitImageView(image, vkComponentMapping, m_fullAspectMask & ~VK_IMAGE_ASPECT_STENCIL_BIT, viewData, imageView);
+        InitImageView(image, vkComponentMapping, vkAspectMask, viewData, imageView);
 
         srv->m_array.push_back(imageView); // resize() and back() instead?
     }
 }
 
-void VulkanTexture::CreateTextureViewResource(const TextureViewData& viewData, StencilSRV* srv)
+/*void VulkanTexture::CreateTextureViewResource(const TextureViewData& viewData, StencilSRV* srv)
 {
     VkComponentMapping vkComponentMapping = { VK_COMPONENT_SWIZZLE_IDENTITY, VK_COMPONENT_SWIZZLE_ZERO, VK_COMPONENT_SWIZZLE_ZERO, VK_COMPONENT_SWIZZLE_ZERO };
 
@@ -205,7 +218,7 @@ void VulkanTexture::CreateTextureViewResource(const TextureViewData& viewData, S
 
         srv->m_array.push_back(imageView);
     }
-}
+}*/
 
 void VulkanTexture::CreateTextureViewResource(const TextureViewData& viewData, RTV* rtv)
 {
@@ -226,11 +239,11 @@ void VulkanTexture::DestroyTextureViewResource(SRV& srv)
         imageView.Done(gVulkan.m_logicalDevice.GetDevice());
 }
 
-void VulkanTexture::DestroyTextureViewResource(StencilSRV& srv)
+/*void VulkanTexture::DestroyTextureViewResource(StencilSRV& srv)
 {
     for (ImageView& imageView : srv.m_array)
         imageView.Done(gVulkan.m_logicalDevice.GetDevice());
-}
+}*/
 
 void VulkanTexture::DestroyTextureViewResource(RTV& rtv)
 {
@@ -384,7 +397,7 @@ void VulkanTexture::CreateBackBufferRenderTarget(const SwapChain& swapChain)
     m_rImageViews.resize(swapChain.GetNum());
     m_wImageViews.resize(swapChain.GetNum());
 #else
-    assert(!m_images.size() && m_rImageViews.IsEmpty() && m_wImageViews.IsEmpty() && m_rStencilImageViews.IsEmpty());
+    assert(!m_images.size() && m_rImageViews.IsEmpty() && m_wImageViews.IsEmpty()/* && m_rStencilImageViews.IsEmpty()*/);
     m_images.resize(swapChain.GetNum());
 #endif
 
@@ -817,7 +830,7 @@ void VulkanTexture::InternalClear(LogicalDevice* logicalDevice, bool free)
 #else
         m_rImageViews.Release();
         m_wImageViews.Release();
-        m_rStencilImageViews.Release();
+        //m_rStencilImageViews.Release();
 #endif
     }
 
@@ -846,7 +859,7 @@ void VulkanTexture::CopyImagesFrom(VulkanTexture* other)
 #else // this is pretty hairy, will just have to try it and see what happens
         m_rImageViews = other->m_rImageViews;
         m_wImageViews = other->m_wImageViews;
-        m_rStencilImageViews = other->m_rStencilImageViews;
+        //m_rStencilImageViews = other->m_rStencilImageViews;
 #endif
     }
 }
