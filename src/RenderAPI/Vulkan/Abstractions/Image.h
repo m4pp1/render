@@ -46,7 +46,8 @@ struct Image
 
 //private:
     void Init(LogicalDevice* logicalDevice, const char* name, uint32_t width, uint32_t height, uint32_t depth, uint32_t mipLevels, uint32_t arrayLayers, VkFormat format, VkImageTiling tiling, VkImageCreateFlags flags, VkImageUsageFlagBits usage);
-    void InitNonVk(const char* name, uint32_t width, uint32_t height, uint32_t depth, uint32_t mipLevels, uint32_t arrayLayers, VkFormat format);
+    void InitNonVk(LogicalDevice* logicalDevice, const char* name, uint32_t width, uint32_t height, uint32_t depth, uint32_t mipLevels, uint32_t arrayLayers, VkFormat format);
+    void SetName(LogicalDevice* logicalDevice, const char* name);
     void GenerateMipMaps(Queue* queue, CommandBuffer* commandBuffer, const ImageArrayLoader& arrayLoader);
 
     // clearly this is very basic and assumes no parallel use

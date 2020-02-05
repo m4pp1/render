@@ -171,7 +171,7 @@ void SubPass::Attach(Device* device)
         size_t textureIndex[num_ShaderType] = { 0 };
         for (AttachmentRef* input : m_passInputs)
         {
-            MaterialTextureSetup texSetup(input->m_samplerName);//MaterialTextureSetup texSetup((int)textureIndex[ShaderType_Frag]++, MaterialTextureSetup::SekritCode);
+            MaterialTextureSetup texSetup(input->m_samplerName);
             assertm(input->m_samplerName, "sampler name not provided, required for reflection");
             texSetup.m_existingTexture = input->m_attachment->m_outputTexture;
             texSetup.m_viewData = input->m_viewData;
@@ -190,11 +190,11 @@ void SubPass::Attach(Device* device)
         {
             for (FileInput& input : m_fileInputs[shaderType])
             {
-                MaterialTextureSetup texSetup(input.m_samplerName);//MaterialTextureSetup texSetup((int)textureIndex[shaderType]++, MaterialTextureSetup::SekritCode);
+                MaterialTextureSetup texSetup(input.m_samplerName);
                 if (input.m_filenames.size() == 1)
                     texSetup.Init(input.m_filenames[0]);
                 else
-                    texSetup.InitArray("array", input.m_filenames);
+                    texSetup.InitArray(input.m_samplerName, input.m_filenames); // TODO: first param fairly arbitrary
                 texSetup.m_forceLinear = input.m_forceLinear;
                 texSetup.m_sampler = input.m_samplerSetup;
                 matSetup.SetTexture((ShaderType)shaderType, texSetup);

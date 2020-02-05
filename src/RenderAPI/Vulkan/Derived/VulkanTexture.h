@@ -36,8 +36,6 @@ public:
     static void CopyImage(Image& srcImage, Image& dstImage, const bool immediate); // TODO: we seriously need some 'private' in here
 #endif
 
-    void UpdateName();
-
     void InternalClear(LogicalDevice* logicalDevice, bool free);
 
     void AddImage(const Image& image) { m_images.push_back(image); }

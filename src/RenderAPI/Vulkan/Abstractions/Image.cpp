@@ -197,12 +197,13 @@ void Image::Init(LogicalDevice* logicalDevice, const char* name, uint32_t width,
 
     // set members
     m_size = memRequirements.size; // is this actually right?
-    InitNonVk(name, width, height, depth, arrayLayers, mipLevels, format);
+    InitNonVk(logicalDevice, name, width, height, depth, arrayLayers, mipLevels, format);
 }
 
-void Image::InitNonVk(const char* name, uint32_t width, uint32_t height, uint32_t depth, uint32_t arrayLayers, uint32_t mipLevels, VkFormat format)
+void Image::InitNonVk(LogicalDevice* logicalDevice, const char* name, uint32_t width, uint32_t height, uint32_t depth, uint32_t arrayLayers, uint32_t mipLevels, VkFormat format)
 {
-    m_name = name;
+    SetName(logicalDevice, name);
+
     m_width = width;
     m_height = height;
     m_depth = depth;
@@ -223,6 +224,22 @@ void Image::Done(LogicalDevice* logicalDevice)
     // roughly as per Buffer.Done
     DeferredDestroy::Destroy(m_vkImage);
     DeferredDestroy::Destroy(m_vkMemory);
+}
+
+void Image::SetName(LogicalDevice* logicalDevice, const char* name)
+{
+    m_name = name;
+
+    char objName[256];
+    sprintf_s(objName, "%s-image", name);
+
+    logicalDevice->SetObjectName(VK_OBJECT_TYPE_IMAGE, (uint64_t)m_vkImage, objName);
+
+    if (m_vkMemory) // null for backbuffer
+    {
+        sprintf_s(objName, "%s-buffer", name);
+        logicalDevice->SetObjectName(VK_OBJECT_TYPE_DEVICE_MEMORY, (uint64_t)m_vkMemory, objName);
+    }
 }
 
 void Image::PopulateBufferImageCopy(VkBufferImageCopy& region) const

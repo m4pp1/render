@@ -509,13 +509,13 @@ taa: https://software.intel.com/en-us/articles/dynamic-resolution-rendering-arti
     - colour += prevFactor * sample last frame
     - return colour / (1+prevFactor)
 
-- keyboard is very weird in release (wsad seems to twist, alt is back)
+x keyboard is very weird in release (wsad seems to twist, alt is back) [several uninitialised/duff logic. afaik this is ok now]
 - support swizzle (necesitates having separate image views, if we aren't going to publicly abstract that, we at least need more imageviews, ie. towards default: srv, rtv, dsv)
 - try to flatten Renderer/Pass so it's using more of RenderAPI/Base/RenderPass
   ie. make it possible to pass things through more directly
   currently we have to go Pass.h -> PassChain.cpp -> SubPass.h -> subPass.cpp -> RenderPass.h
   things like inputs/outputs and flags could be defined in RenderPass, then we derive?
-- remove SekritCode stuff, this is long gone
+x remove SekritCode stuff, this is long gone
 
 
 

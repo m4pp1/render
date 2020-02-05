@@ -307,6 +307,7 @@ void VulkanTexture::CreateBackBufferRenderTarget(const SwapChain& swapChain)
         {
             m_images[swapIndex].m_vkImage = swapIndexData[swapIndex].m_vkSwapChainImage;
             m_images[swapIndex].InitNonVk(
+                &gVulkan.m_logicalDevice,
                 "swapchain",
                 swapChain.GetExtent().width, swapChain.GetExtent().height,
                 1, 1, 1, swapChain.GetFormat());
@@ -338,22 +339,6 @@ VulkanTexture::~VulkanTexture()
     for (Buffer& buffer : m_stagingBuffers)
         buffer.Done(&gVulkan.m_logicalDevice);
     m_stagingBuffers.clear();
-}
-
-void VulkanTexture::UpdateName()
-{
-    const char* texName = GetName().c_str();
-
-    for (Image& image : m_images)
-    {
-        char objName[256];
-        sprintf_s(objName, "%s-image", texName);
-
-        gVulkan.SetObjectName(VK_OBJECT_TYPE_IMAGE, (uint64_t)image.m_vkImage, objName);
-
-        sprintf_s(objName, "%s-buffer", texName);
-        gVulkan.SetObjectName(VK_OBJECT_TYPE_DEVICE_MEMORY, (uint64_t)image.m_vkMemory, objName);
-    }
 }
 
 // - if this is being done frequently, you may want to cache the staging buffer
