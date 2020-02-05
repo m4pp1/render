@@ -211,7 +211,6 @@ void Image::InitNonVk(LogicalDevice* logicalDevice, const char* name, uint32_t w
     m_mipLevels = mipLevels;
     m_format = format;
 
-    //m_imageLayout = imageInfo.initialLayout;
     assert(!m_subresourceState);
     size_t numSubresourceState = GetNumSubresourceState();
     m_subresourceState = new SubresourceState[numSubresourceState];
