@@ -314,6 +314,11 @@ Texture* Device::CreateRenderTarget(const ResourceName& debugName, const unsigne
         applySRGB = false; // there is no non-linear (SRGB) version
         break;
 
+    case DeviceRenderTargetFormat_RG_U8_Linear:
+        dxFormat = DXGI_FORMAT_R8G8_UNORM;
+        applySRGB = false; // there is no non-linear (SRGB) version
+        break;
+
     case DeviceRenderTargetFormat_RG_U16_Linear:
         dxFormat = DXGI_FORMAT_R16G16_UINT; // should be UINT or UNORM?
         applySRGB = false; // there is no non-linear (SRGB) version

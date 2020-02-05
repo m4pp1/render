@@ -67,8 +67,6 @@ void ASSAOPass::GatherSubPassSetups(const TemplateData& templateData, std::vecto
 
         // added g_depthTexture here and it didn't error on dx. why
         subpass.AddFragDepthPassInput("g_DepthSource", SubPassSetup::AttachmentNameDepth); 
-        // can be r16_float, but we don't have that atm
-        // note: currently we only use the first mip level, making space for later
         subpass.AddColourOutput(halfDepths[0], BlendMode_None, LoadOp_DontCare, DeviceRenderTargetFormat_R_Float, nullptr, mipLevels);
         if (qualityLevel >= 0)
         {
@@ -174,7 +172,7 @@ void ASSAOPass::GatherSubPassSetups(const TemplateData& templateData, std::vecto
             uint32_t numLayers  = (blurPasses == 0) ? 4       : 1;
             uint32_t layerIndex = (blurPasses == 0) ? pass    : 0;
 
-            subpass.AddColourOutput(output, BlendMode_None, LoadOp_DontCare, DeviceRenderTargetFormat_RG_U16_Float, nullptr, 1, 0, numLayers, layerIndex);
+            subpass.AddColourOutput(output, BlendMode_None, LoadOp_DontCare, DeviceRenderTargetFormat_RG_U8_Linear, nullptr, 1, 0, numLayers, layerIndex);
 
             const char* generateShaderNames[5] =
             {
@@ -215,7 +213,7 @@ void ASSAOPass::GatherSubPassSetups(const TemplateData& templateData, std::vecto
                 const char* output  = (i == (blurPasses-1)) ? finalRT : pongRT;
                 uint32_t numLayers  = (i == (blurPasses-1)) ? 4       : 1;
                 uint32_t layerIndex = (i == (blurPasses-1)) ? pass    : 0;
-                subpass.AddColourOutput(output, BlendMode_None, LoadOp_DontCare, DeviceRenderTargetFormat_RG_U16_Float, nullptr, 1, 0, numLayers, layerIndex);
+                subpass.AddColourOutput(output, BlendMode_None, LoadOp_DontCare, DeviceRenderTargetFormat_RG_U8_Linear, nullptr, 1, 0, numLayers, layerIndex);
 
                 const char* blurShaderName;
                 if (qualityLevel > 0)
@@ -282,7 +280,7 @@ void ASSAOPass::GatherSubPassSetups(const TemplateData& templateData, std::vecto
         subpass.AddFragColourPassInput("g_FinalSSAO", finalRT, TextureViewData::AllMips, TextureViewData::AllLayers); // expects Texture2DArray, so give all slices
         subpass.AddFragCustomSampler("g_LinearClampSampler", linearClampSampler); // pretty sure this is the default, but setting to be sure
 
-        subpass.AddColourOutput(SubPassSetup::AttachmentNameSource, BlendMode_Multiply);
+        subpass.AddColourOutput(SubPassSetup::AttachmentNameSource, BlendMode_Multiply); // blend with original pass input
         
         #if 1 // looks a bit severe on the skybox, so add stencil test
         subpass.AddDepthOutput(SubPassSetup::AttachmentNameDepth);

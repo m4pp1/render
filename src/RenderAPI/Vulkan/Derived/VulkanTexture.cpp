@@ -195,6 +195,9 @@ void VulkanTexture::CreateRenderTarget(const unsigned int width, const unsigned 
         vkFormat = VK_FORMAT_R8_UNORM;
         //#endif
         break;
+    case DeviceRenderTargetFormat_RG_U8_Linear:
+        vkFormat = VK_FORMAT_R8G8_UNORM;
+        break;
     case DeviceRenderTargetFormat_RG_U16_Linear:
         vkFormat = VK_FORMAT_R16G16_UINT;
         break;
@@ -403,7 +406,7 @@ void VulkanTexture::Unmap(LogicalDevice* logicalDevice, CommandBuffer* commandBu
     switch (m_mapType)
     {
     case MapType_Read:
-        assert(false, "test me - this code looks weird!");
+        assertm(false, "test me - this code looks weird!");
         #if 0
         m_staging.Unmap(logicalDevice);
         m_staging.Done(logicalDevice);
