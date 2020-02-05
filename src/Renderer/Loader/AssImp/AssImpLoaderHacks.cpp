@@ -45,6 +45,10 @@ void AssImpLoaderHack_Set(const char* sceneFilename)
     {
         g_assImpLoaderHack = KabelendeDubiousReflection;
     }
+    else if (!strcmp(sceneFilename, "sponza.obj"))
+    {
+        g_assImpLoaderHack = Sponza;
+    }
     else
     {
         std::string path = FileSystem::GetCWD();

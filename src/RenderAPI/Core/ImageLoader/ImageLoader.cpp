@@ -79,6 +79,7 @@ namespace ImageLoader
 
         format = R8G8B8A8_UNORM;
         unsigned char* bytes = stbi_load(filename, x, y, numChannels, req_comp);
+        assertm(bytes, "stbi_load() failed: %s", stbi_failure_reason());
         allMipsImageSize = *x * *y * 4;
         imageSize = allMipsImageSize;
         numMips = 1;

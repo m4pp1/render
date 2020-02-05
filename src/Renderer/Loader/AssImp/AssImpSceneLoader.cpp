@@ -170,6 +170,15 @@ void AssImpLoadScene(const char* filename, const ResourceParams& params, SceneOb
 
             attachObject->SetLocalMatrix(newMatrix);
         }
+        else if (AssImpLoaderHack_Get() == Sponza)
+        {
+            float scale = 0.01f;
+            DirectX::XMMATRIX matrix = attachObject->GetLocalMatrix();
+            DirectX::XMMATRIX scaleMatrix = DirectX::XMMatrixScaling(scale, scale, scale);
+            DirectX::XMMATRIX newMatrix = DirectX::XMMatrixMultiply(matrix, scaleMatrix);
+
+            attachObject->SetLocalMatrix(newMatrix);
+        }
         else if (AssImpLoaderHack_Get() == WitcherAsset)
         {
             DirectX::XMMATRIX matrix = attachObject->GetLocalMatrix();

@@ -57,10 +57,10 @@ const int DisplayH = 1080 * 2;
 float ambient = 0.2f;
 
 #define USE_DEFERRED_RENDERER
-#define ENABLE_SCENE_OBJECT_CULLING
+//#define ENABLE_SCENE_OBJECT_CULLING   << TODO: fixme. we crash in VulkanMaterial::Bind() if no objects were rendered because no objects incremented m_slotIndex ;)
 //#define GLOBAL_POS_LIGHT
 //#define SKINANDBONES_REF_TEST
-#define TERRAIN_TEST
+//#define TERRAIN_TEST
 //#define TERRAIN_TEST_GOD_RAYS
 #define TERRAIN_TEST_WATER_EDGE
 #define USE_INTEL_SSAO
@@ -94,6 +94,7 @@ const char* g_models[] =
     "models\\witcher3\\triss1_w2mesh\\body_01_wa__triss.w2mesh",
     "models\\witcher3\\triss1_w2mesh\\he_01_wa__triss.w2mesh",
     "models\\witcher3\\triss1_w2mesh\\eye__iris__bottle_green.w2mi",
+    "models\\sponza\\sponza.obj",
 };
 const char* g_forceModel = 
     //"models\\bob.md5mesh"
@@ -105,10 +106,11 @@ const char* g_forceModel =
     //"models\\monkey\\monkey.obj"
     //"models\\duck.dae"
     //"models\\acc\\PC_ShaoJun.psk"
-    "models\\acc\\PC_Orelov.psk"
+    //"models\\acc\\PC_Orelov.psk"
     //"models\\karen\\Karen_Suit.dae"
     //"models\\witcher3\\triss1_w2mesh\\body_01_wa__triss.w2mesh"
     //"models\\witcher3\\triss1_w2mesh\\he_01_wa__triss.w2mesh"
+    "models\\sponza\\sponza.obj"
     ;
 const int IDM_FirstModel = 5000; // seems out of the way of anything we create in resource editor
 HMENU g_modelMenu;
@@ -484,6 +486,7 @@ redo:
 
         const char* name = g_forceModel ? g_forceModel : g_models[0];
         int loadFlags = 0;
+        bool orbitCamera = true;
 
         if (strstr(name, "duck"))
         {
@@ -521,6 +524,16 @@ redo:
             CameraInput::SetRot(DirectX::XMFLOAT3((float)-M_PI, 0, 0));
             CameraInput::SetZoom(30.0f);
             ambient = 0.3f;
+        }
+        else if (strstr(name, "sponza.obj"))
+        {
+            // TODO: set params.m_scale here, or something like that to avoid the hack in AssImpSceneLoader.cpp
+            CameraInput::SetOrbitCamera(false);
+            CameraInput::SetPos(DirectX::XMFLOAT3(/*8.66f, 2.85f, 0.49f*/0,0,0));
+            CameraInput::SetRot(DirectX::XMFLOAT3((float)-M_PI, 0, 0));
+            CameraInput::SetZoom(1.0f);
+            ambient = 0.3f;
+            orbitCamera = false;
         }
 
 #if defined(VULKAN) && 0
@@ -576,7 +589,8 @@ redo:
             sceneRadius = 10.0f;
         }
 
-        CameraInput::InitForScene(sceneCentre, sceneRadius);
+        if (orbitCamera) // otherwise we just muck up the position we set
+            CameraInput::InitForScene(sceneCentre, sceneRadius);
 
         #ifdef TERRAIN_TEST
             #ifdef TERRAIN_TEST_GOD_RAYS

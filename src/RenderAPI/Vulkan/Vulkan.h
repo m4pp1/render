@@ -155,7 +155,7 @@ struct Vulkan
 
     // TODO: is there any point in trying to reflect LightData and LightingUniforms from the shader to generated headers? << dx11 portable?
 
-    static const int MaxObjectsPerScene = 256;
+    static const int MaxObjectsPerScene = 512;
     struct PerObjectData
     {
         glm::mat4 model;

@@ -13,6 +13,7 @@ enum AssImpLoaderHacks
     OlgaZeroSpecular,
     WitcherAsset,
     KabelendeDubiousReflection,
+    Sponza,
 
     num_AssImpLoaderHacks
 };

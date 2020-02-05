@@ -545,3 +545,83 @@ x change summary gpu timer to float
 - shouldn't we be able to match pixel shader inputs/outputs by semantic rather than having to mark them up with location?
 - is this actually a bug?
   1>E:\new_src\render\data\shaders\WaterReflectionPixel.hlsl(29,31-53): warning X3571: pow(f, e) will not work for negative f, use abs(f) or conditionally handle negative values if you expect them
+
+[[
+design
+- the inflexible descriptor set layout definition is what's forcing us to do most of this,
+  needs review
+- Vulkan::m_defaultRenderPass[] is quite inflexible, can we do better?
+  admittedly it is largely for initial validation
+- from SubPass.cpp, we're starting to see that 
+  - inputs go to [Material]TextureSetup
+  - outputs go to RenderPassSetup::Output
+  tbh is RenderPassSetup::Input actually used?!
+  possibly on vulkan, but not on dx atm
+
+priority
+x ASSAOPass.cpp: lots of formats need fixing
+x does the mip generation actually still work, or did i break it [they're fine]
+- probably get sponza working for ref
+
+very messy
+- DX11Material.h: should support CustomSamplerSetups for vert as wel as frag (same in MaterialSetup.h, add property - don't add array)
+  "hardcoded Frag, StorageBufferSetup uses m_shaderType"
+- clean up DX11RenderTargetTexture.h & Device_DX11.cpp
+x remove the old m_imageLayout refs from Image.cpp/h
+
+same thing
+- TextureViewMap::Get() isn't great for vulkan (complex type returned), consider 
+  either a ref or actually to return a pointer on vulkan too as it isn't VkImageView after all
+  also can we do anything about 'null' condition (eg. owner func)
+- // TODO: likely this can become a flat array[4], reducing changes for now as some things check size()
+
+same thing
+- VulkanTexture::Create() is a little pointless now, strip down
+- passing lots of things to VulkanTexture::Create() which we have anyway?
+
+issues
+- tiles are glitching in 4k on vk? [saw once in release. lots of swapping?]
+
+cleanup
+- can we remove the 'mappy' hacks from the hlsl?
+- MaterialSetup: pluralise comment at bottom
+- SubPass.cpp: clean up the duplication on vertSetup/fragSetup
+- move the things which aren't Effects out of Effects
+- "samplers don't currently have (debug) names (not to be confused with the m_name we bind them into)"
+x // TODO: we pass mipLevels through here, on vulkan this goes through to samplerInfo.maxLod, BUT we can get away with passing FLT_MAX on dx. can we do that there too?
+- ASSAOPass.cpp: // TODO: add m_settings tweakables
+- ASSAOPass.cpp: // atm i don't have a wAddressing
+- ASSAOPass.cpp: // added g_depthTexture here and it didn't error on dx. why
+- ASSAOPass.cpp: // retaining as this gives an interesting error implying as they 'inout'. implies you can name inputs
+- ASSAOPass.cpp: // TODO: i passed a null uniformData here and there was no warning about buffer size reflection mismatch on bind,
+                 // nor about the buffer being missing when set to 9 in the hlsl
+- ASSAOPass.cpp: // looks a bit severe on the skybox, so add stencil test [idk if this is good, it's better certainly]
+- ASSAOPass.cpp: // this isn't actually used
+
+- probably review my other hacks to ASSAO.hlsl, we can reuse more code
+- MaterialSetup.h: see comments in CustomSamplerSetup
+  though i think material reflection also now relies on it
+- ASSAOPass.cpp: note: SSAO_DEPTH_MIP_LEVELS removed as framebuffer moans, will have to come back to this
+- ASSAOPass.cpp: // tbh passing pass 0 feels weird, it insists it needs something though, even with shader optimisation on
+
+- MaterialSetup.h: something about m_mipLevel and m_arraySlice
+  - clearly these are being used in a 'reference to an existing texture' context
+    which is a bit misleading for TextureSetup
+  - also, their defaults are (0,0), when it's looking like they should be (-1,-1)
+  - potentially they should go in (base) TextureSetup anyway
+- RenderPass.h: probably Input should have m_mipLevel and m_arraySlice
+  shouldn't these classes have defaults? it's a bit weird because SubPass 
+  is the only thing to create them, so it's not a problem
+- DX11RenderPass.h: TextureMipArray isn't a great name
+- Device::ClearRenderTarget() possibly shouldn't clear all mips and arrays
+  (ie. add some params, which default to -1)
+- test with 0 blur passes
+
+- consider DX11Texture::GetDefaultSRV(), per comment
+- can we validate Texture2D vs Texture2DArray for the data we're passing in?
+
+x why did i have to log created images, are their names not set any more? [code got lost]
+- remove "create image" spam
+- test VulkanTexture::CopyImagesFrom()
+- can we do anything about code gutted from TranslateSwapIndex()
+]]

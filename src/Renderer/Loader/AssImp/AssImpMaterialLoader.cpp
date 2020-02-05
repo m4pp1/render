@@ -22,7 +22,7 @@ TextureSamplerSetup::Addressing Convert(aiTextureMapMode mapMode)
     return TextureSamplerSetup::num_Addressing;
 }
 
-void PopulateTextureSetup(MaterialTextureSetup& textureSetup, aiMaterial* materialData, const aiTextureType textureType, const unsigned int textureIndex)
+void PopulateTextureSetup(MaterialTextureSetup& textureSetup, aiMaterial* materialData, const aiTextureType textureType, const unsigned int textureIndex, bool stripTexturePaths)
 {
     aiString path;
     aiTextureMapping mapping = aiTextureMapping_UV;
@@ -35,20 +35,23 @@ void PopulateTextureSetup(MaterialTextureSetup& textureSetup, aiMaterial* materi
     assert(result == aiReturn_SUCCESS);
     assert(mapping == aiTextureMapping_UV);
 
-    // most samples i have seem to try to load from full paths, generally the textures are in the same dir
-    // also linux-ise the path for ease of '/' hunting
     const char* filename = path.C_Str();
 
-    for(char* c = const_cast<char*>(filename); *c; c++)
+    // linux-ise the path for ease of '/' hunting
+    for (char* c = const_cast<char*>(filename); *c; c++)
         if (*c == '\\')
             *c = '/';
 
-    const char* lastSlash = strrchr(filename, '/');
-    if (lastSlash)
-        filename = lastSlash + 1;
+    if (stripTexturePaths)
+    {
+        // most samples i have seem to try to load from full paths, generally the textures are in the same dir
+        const char* lastSlash = strrchr(filename, '/');
+        if (lastSlash)
+            filename = lastSlash + 1;
+    }
 
     textureSetup.Init(filename);
-    textureSetup.m_stripPath = true;
+    textureSetup.m_stripPath = stripTexturePaths; // isn't this a bit redundant?
 
     textureSetup.m_sampler.m_uAddressing = Convert(mapMode[0]);
     textureSetup.m_sampler.m_vAddressing = Convert(mapMode[1]);
@@ -73,6 +76,10 @@ GenericMaterialSlotID Convert(const aiTextureType textureType, const size_t inde
 
 void AssImpLoadMaterial(aiMaterial* data, const std::string& name, const ResourceParams& params, GenericMaterialSetup& materialSetup)
 {
+    bool stripTexturePaths = true;
+    if (AssImpLoaderHack_Get() == Sponza)
+        stripTexturePaths = false;
+
     materialSetup.m_name = name;
 
     // TODO: copy me to other loaders
@@ -163,7 +170,7 @@ void AssImpLoadMaterial(aiMaterial* data, const std::string& name, const Resourc
                 {
                     GenericMaterialSlotID materialSlotID = Convert(texType, t);
                     GenericMaterialTextureSetup textureSetup(materialSlotID);
-                    PopulateTextureSetup(textureSetup, data, texType, t);
+                    PopulateTextureSetup(textureSetup, data, texType, t, stripTexturePaths);
 
                     if (texType == aiTextureType_NORMALS ||
                         texType == aiTextureType_HEIGHT)
@@ -206,7 +213,7 @@ void AssImpLoadMaterial(aiMaterial* data, const std::string& name, const Resourc
                     if (materialSlotID != num_GenericMaterialSlotID)
                     {
                         GenericMaterialTextureSetup textureSetup(materialSlotID);
-                        PopulateTextureSetup(textureSetup, data, texType, t);
+                        PopulateTextureSetup(textureSetup, data, texType, t, stripTexturePaths);
                         Log("- %s\n", textureSetup.m_filenames[0].c_str());
                     }
                 }
@@ -273,7 +280,7 @@ void AssImpLoadMaterial(aiMaterial* data, const std::string& name, const Resourc
             {
                 GenericMaterialSlotID materialSlotID = Convert(texType, 0);
                 GenericMaterialTextureSetup textureSetup(materialSlotID);
-                PopulateTextureSetup(textureSetup, data, texType, 0);
+                PopulateTextureSetup(textureSetup, data, texType, 0, stripTexturePaths);
 
                 const char* filename = textureSetup.m_filenames[0].c_str();
                 char name[256];
@@ -307,7 +314,7 @@ void AssImpLoadMaterial(aiMaterial* data, const std::string& name, const Resourc
             if (data->GetTextureCount(aiTextureType_DIFFUSE) == 1)
             {
                 GenericMaterialTextureSetup textureSetup(GenericMaterialSlotID_Diffuse0);
-                PopulateTextureSetup(textureSetup, data, aiTextureType_DIFFUSE, 0);
+                PopulateTextureSetup(textureSetup, data, aiTextureType_DIFFUSE, 0, stripTexturePaths);
 
                 std::string textureSetupPath = textureSetup.m_filenames[0];
                 size_t diffuseLen = strlen(textureSetupPath.c_str());
