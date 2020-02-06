@@ -22,6 +22,9 @@
 // obviously you need to disable USE_SHADER_CACHE to test
 //#define DEBUG_DISABLE_OPTIMISE
 
+// helps catch excessive quantity of shader creation
+//#define DEBUG_LOG_GLSL
+
 #ifdef FORCE_SHADER_CACHE
     #ifndef USE_SHADER_CACHE
         #error USE_SHADER_CACHE must be defined
@@ -182,12 +185,16 @@ namespace ShaderCache
 
 #endif
 
+#ifdef DEBUG_LOG_GLSL
 int gNumCompile = 0;
+#endif
 
 char* CompileGLSL(const CompileOptions& compileOptions, size_t& size)
 {
+#ifdef DEBUG_LOG_GLSL
     Log("CompileGLSL(%s)\n", compileOptions.filename);
     gNumCompile++;
+#endif
 
 #ifdef USE_SHADER_CACHE
     THashType cachedPreprocHash;

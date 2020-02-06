@@ -454,7 +454,12 @@ redo:
         mainScenePassChain.Setup_AddPass(debugPostProcess);
         mainScenePassChain.Setup_AddPass(new CopyPass); // TODO: can we remove this?
 
-        device.Attach();
+        {
+            Timer timer;
+            Log("Attach()\n");
+            device.Attach();
+            Log("done in %.02f seconds\n", timer.Update());
+        }
 
         DefaultGlobalLights defaultGlobalLights;
         DummyTweakClass dummy;

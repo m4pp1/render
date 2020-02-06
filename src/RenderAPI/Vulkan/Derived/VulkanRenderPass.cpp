@@ -10,7 +10,7 @@
 
 #define REUSE_RENDER_PASS // fixme: crash on shutdown when disabled
 
-#define DEBUG_LOG_RENDER_PASS
+//#define DEBUG_LOG_RENDER_PASS
 
 //#define DEBUG_EXPLICIT_MANUAL_TRANSITIONS_AFTER_RENDERPASS_TRANSITIONS
 

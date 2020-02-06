@@ -183,7 +183,7 @@ void Image::Init(LogicalDevice* logicalDevice, const char* name, uint32_t width,
 
     VK_CHECK(vkCreateImage(vkLogicalDevice, &imageInfo, nullptr, &m_vkImage));
 
-    Log("create image %x %s\n", m_vkImage, name);
+    //Log("create image %x %s\n", m_vkImage, name);
 
     // request requirements for IMAGE
     VkMemoryRequirements memRequirements;

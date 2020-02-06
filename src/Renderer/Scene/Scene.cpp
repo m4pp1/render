@@ -11,6 +11,7 @@
 #include "System/Log.h"
 
 const bool SceneDebug_CreateMultipleInstances = 0;
+const bool SceneDebug_DumpOnLoad = 0;
 
 int Scene::sm_sceneFlags = 0;
 
@@ -108,7 +109,8 @@ SceneObject* Scene::Import(const char* filename, const ResourceParams& params)
             instance->SetLocalMatrix(matrix);
         }
 
-        SceneDump::Recurse(instance, 0);
+        if (SceneDebug_DumpOnLoad)
+            SceneDump::Recurse(instance, 0);
     }
 
     return ret;
