@@ -535,7 +535,7 @@ Terrain::Terrain(Device* device, const char* heightMap)
 
 Terrain::~Terrain()
 {
-    delete m_pipeline;
+    Device::Get()->DestroyPipelineState(m_pipeline);
     MaterialManager::Free(m_material);
 
     delete m_vertexBuffer;

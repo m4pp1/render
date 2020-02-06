@@ -297,7 +297,8 @@ void SubPass::Detach()
     }
 
     delete m_vertexBuffer;
-    delete m_pipeline;
+    if (m_pipeline)
+        Device::Get()->DestroyPipelineState(m_pipeline);
     delete m_renderPass;
 }
 

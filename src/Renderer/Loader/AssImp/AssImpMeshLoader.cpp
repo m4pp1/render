@@ -16,14 +16,131 @@
 #include "RenderAPI/Base/Material/Material.h"
 #include "RenderAPI/Base/State/PipelineState.h"
 #include "RenderAPI/Base/Texture/Texture.h"
+#include "System/crc32.h"
 
 #include "contrib/assimp/include/mesh.h"
 #include "contrib/assimp/include/material.h"
 
+#define USE_MATERIAL_MANAGER
+
 const bool MeshLoaderDebug_LoadWeights = 1; // disabling will also disable animation
 const bool MeshLoaderDebug_AllowSpecular = 1;
 
-Mesh* AssImpLoadMesh(const struct aiMesh* mesh, const ResourceParams& params, const struct aiMaterial* srcMaterial, const GenericMaterialSetup& materialSetup, const struct aiScene* srcScene, const struct aiNode* meshNode)
+//
+// UniqueMaterialManager
+//
+
+int gUnique_GetCalls = 0;
+int gUnique_BuildCalls = 0;
+
+class UniqueMaterialManager
+{
+public:
+    struct UniqueMaterialData
+    {
+        VertexLayoutSetup               m_layoutSetup;
+        std::shared_ptr<VertexLayout>   m_layout;
+        std::shared_ptr<ShaderCode>     m_code[num_ShaderType];
+    };
+
+    const UniqueMaterialData* Get(Device* device, const struct aiMesh* srcMesh, const GenericMaterialSetup& materialSetup, const ShaderDefineVector* additionalDefines, const VertexLayoutSetup& layoutSetup)
+    {
+        uint32_t key = BuildUniqueMaterialKey(srcMesh, materialSetup, additionalDefines);
+        TUniqueMaterialKeyMap::const_iterator iter = m_map.find(key);
+
+        gUnique_GetCalls++;
+
+        if (iter == m_map.end())
+        {
+            gUnique_BuildCalls++;
+
+            UniqueMaterialData data;
+            PopulateData(data, device, srcMesh, materialSetup, additionalDefines, layoutSetup);
+
+            m_map[key] = data;
+            return &m_map[key];
+        }
+
+        return &iter->second;
+    }
+
+private:
+    uint32_t BuildUniqueMaterialKey(const struct aiMesh* mesh, const GenericMaterialSetup& materialSetup, const ShaderDefineVector* additionalDefines)
+    {
+        RollingCRC crc;
+        uint32_t flags = 0;
+
+        if (mesh->HasTextureCoords(0))          flags |= 0x01;
+        if (mesh->HasTextureCoords(1))          flags |= 0x02;
+        if (mesh->HasNormals())                 flags |= 0x04;
+        if (mesh->HasTangentsAndBitangents())   flags |= 0x08;
+        if (mesh->HasVertexColors(0))           flags |= 0x10;
+        if (mesh->mNumBones != 0)               flags |= 0x20;
+        crc.Add(flags);
+
+        for (int i = 0; i < num_ShaderType; ++i)
+        {
+            const ShaderDefineVector& defines = materialSetup.GetDefines((ShaderType)i);
+
+            CRCDefineVector(crc, defines);
+            CRCDefineVector(crc, additionalDefines[i]);
+        }
+
+        return crc.Get();
+    }
+
+    void CRCDefineVector(RollingCRC& crc, const ShaderDefineVector& defines)
+    {
+        for (const ShaderDefine& define : defines)
+        {
+            crc.Add(define.name);
+            crc.Add(define.value);
+        }
+    }
+
+    void PopulateData(UniqueMaterialData& data, Device* device, const struct aiMesh* mesh, const GenericMaterialSetup& materialSetup, const ShaderDefineVector* additionalDefines, const VertexLayoutSetup& layoutSetup)
+    {
+        ShaderCodeSetup vertSetup(ShaderType_Vert, "GenericVertex.hlsl", &materialSetup.GetDefines(ShaderType_Vert), true);
+        ShaderCodeSetup fragSetup(ShaderType_Frag, "GenericPixel.hlsl",  &materialSetup.GetDefines(ShaderType_Frag), true);
+
+        for (int i = 0; i < num_ShaderType; ++i)
+        {
+            for (const ShaderDefine& define : additionalDefines[i])
+            {
+                if (i == ShaderType_Vert)
+                    vertSetup.AddDefine(define.name.c_str(), define.value.c_str());
+                else if (i == ShaderType_Frag)
+                    fragSetup.AddDefine(define.name.c_str(), define.value.c_str());
+            }
+        }
+
+        data.m_code[ShaderType_Vert] = std::shared_ptr<ShaderCode>(device->Compile(vertSetup));
+        data.m_code[ShaderType_Frag] = std::shared_ptr<ShaderCode>(device->Compile(fragSetup));
+
+        data.m_layoutSetup = layoutSetup;
+        data.m_layout = std::shared_ptr<VertexLayout>(device->CreateLayout(layoutSetup, data.m_code[ShaderType_Vert].get()));
+    }
+
+private:
+    typedef std::map<uint32_t, UniqueMaterialData> TUniqueMaterialKeyMap;
+    TUniqueMaterialKeyMap m_map;
+};
+
+UniqueMaterialManager* CreateUniqueMaterialManager()
+{
+    return new UniqueMaterialManager;
+}
+
+void DestroyUniqueMaterialManager(UniqueMaterialManager* manager)
+{
+    delete manager;
+}
+
+//
+// AssImpLoadMesh()
+//
+
+Mesh* AssImpLoadMesh(const struct aiMesh* mesh, const ResourceParams& params, const struct aiMaterial* srcMaterial, const GenericMaterialSetup& materialSetup, const struct aiScene* srcScene, const struct aiNode* meshNode, UniqueMaterialManager& materialManager)
 {
     if (AssImpLoaderHack_Get() == ClaraCubeWithDuplicatedVertices)
         const_cast<aiMesh*>(mesh)->mNumVertices = 24; // hack for cube.fbx
@@ -64,8 +181,30 @@ Mesh* AssImpLoadMesh(const struct aiMesh* mesh, const ResourceParams& params, co
     // TODO: reuse: we need a pool of these. nb. relative path is also a hack
     // probably we'd hash the Setup as that contains all the info
     // the return is then refcounted using something easy to automatically release
+#ifdef USE_MATERIAL_MANAGER
+    ShaderDefineVector stageDefines[num_ShaderType];
+
+    // some wrapper code to avoid changing the below immediately
+    struct Help
+    {
+        Help(ShaderDefineVector& vector) 
+            : m_vector(vector) 
+        {
+        }
+
+        void AddDefine(const char* name, const char* value)
+        {
+            m_vector.push_back(ShaderDefine(name, value));
+        }
+
+        ShaderDefineVector& m_vector;
+    };
+    Help vertSetup(stageDefines[ShaderType_Vert]);
+    Help fragSetup(stageDefines[ShaderType_Frag]);
+#else
     ShaderCodeSetup vertSetup(ShaderType_Vert, "GenericVertex.hlsl", &materialSetup.GetDefines(ShaderType_Vert), true);
     ShaderCodeSetup fragSetup(ShaderType_Frag, "GenericPixel.hlsl",  &materialSetup.GetDefines(ShaderType_Frag), true);
+#endif
 
     //AddMaterialSlotDefinesIfPresent("DIFFUSE_TEXTURE", material, GenericMaterialSlotID_Diffuse0, mesh, vertSetup, fragSetup);
 
@@ -120,12 +259,19 @@ Mesh* AssImpLoadMesh(const struct aiMesh* mesh, const ResourceParams& params, co
         vertSetup.AddDefine("SKINNING", "1");
 
     // apply params, now everything else is done
+#ifdef USE_MATERIAL_MANAGER
+    params.ApplyToDefinesVector(vertSetup.m_vector, fragSetup.m_vector);
+#else
     params.ApplyToShaderCodeSetup(vertSetup, fragSetup);
+#endif
 
     Device* device = Device::Get();
 
+#ifdef USE_MATERIAL_MANAGER
+#else
     std::shared_ptr<ShaderCode> vertexShaderCode = std::shared_ptr<ShaderCode>(device->Compile(vertSetup));
     std::shared_ptr<ShaderCode> pixelShaderCode = std::shared_ptr<ShaderCode>(device->Compile(fragSetup));
+#endif
 
     VertexLayoutSetup layoutSetup;
     layoutSetup.Add(VertexLayoutSetup::Semantic_Position, 0, VertexLayoutSetup::Format_Float3);
@@ -154,7 +300,12 @@ Mesh* AssImpLoadMesh(const struct aiMesh* mesh, const ResourceParams& params, co
         layoutSetup.Add(VertexLayoutSetup::Semantic_BlendWeight, 0, VertexLayoutSetup::Format_Float4);
     }
 
+#ifdef USE_MATERIAL_MANAGER
+    const UniqueMaterialManager::UniqueMaterialData* uniqueData = materialManager.Get(device, mesh, materialSetup, stageDefines, layoutSetup);
+    std::shared_ptr<VertexLayout> layout = std::shared_ptr<VertexLayout>(uniqueData->m_layout);
+#else
     std::shared_ptr<VertexLayout> layout = std::shared_ptr<VertexLayout>(device->CreateLayout(layoutSetup, vertexShaderCode.get()));
+#endif
 
     size_t structSize = layout->GetStructSize();
     size_t numFloats = (structSize / sizeof(float)) * mesh->mNumVertices;
@@ -274,8 +425,13 @@ Mesh* AssImpLoadMesh(const struct aiMesh* mesh, const ResourceParams& params, co
     pipelineName.append("Pipeline"); // does this already have "Material" on the end?
 
     PipelineStateSetup pipelineStateSetup(
+#ifdef USE_MATERIAL_MANAGER
+        uniqueData->m_code[ShaderType_Vert],
+        uniqueData->m_code[ShaderType_Frag],
+#else
         vertexShaderCode,
         pixelShaderCode,
+#endif
         layout,
         DeviceTopology_TriList);
 

@@ -59,7 +59,7 @@ Mesh::~Mesh()
 
     delete m_animationSet;
 
-    delete m_pipelineState; // MAT_TODO: probably we can cache these
+    Device::Get()->DestroyPipelineState(m_pipelineState);
 }
 
 void Mesh::DebugUpdate(float dt)

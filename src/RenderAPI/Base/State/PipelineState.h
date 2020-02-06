@@ -26,6 +26,27 @@ struct PipelineStateSetup
     {
     }
 
+    uint32_t Hash() const
+    {
+        RollingCRC crc;
+        
+        // these are POD
+        crc.Add(m_rasterisation);
+        crc.Add(m_depthStencil);
+        crc.Add(m_defaultBlend);
+        for (const BlendStateSetup& bsSetup : m_perPassBlend)
+            crc.Add(bsSetup);
+
+        // these are pointers, but i think we'll be ok
+        crc.Add(m_overrideLightingConfig);
+        crc.Add(m_vertexCode.get());
+        crc.Add(m_fragmentCode.get());
+        crc.Add(m_vertexLayout.get());
+        crc.Add(m_topology);
+        
+        return crc.Get();
+    }
+
     const LightingConfig*   m_overrideLightingConfig;
     RasteriserStateSetup    m_rasterisation;
     DepthStencilStateSetup  m_depthStencil;
@@ -43,11 +64,12 @@ struct PipelineStateSetup
 class PipelineState
 {
 public:
-    virtual ~PipelineState() {}
+    friend class Device; // so Device can call dtor
 
 protected:
     PipelineState() {}
-    PipelineState(const PipelineState&);
+    PipelineState(const PipelineState&) = delete;
+    virtual ~PipelineState() {}
 };
 
 // PipelineStateVariant can be push/pop'd globally to allow some runtime flexibility

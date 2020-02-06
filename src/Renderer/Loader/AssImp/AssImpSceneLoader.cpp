@@ -9,6 +9,7 @@
 #include "Renderer/Scene/Object/MeshSceneObject.h"
 #include "Renderer/Scene/Resources/Resources.h"
 #include "System/Log.h"
+#include "System/Timer.h"
 
 #include "contrib/assimp/include/cimport.h"
 #include "contrib/assimp/include/scene.h"
@@ -49,7 +50,7 @@ SceneObject* CreateSceneObject(const aiScene* srcScene, const aiNode* srcNode, S
     return dstSceneObject;
 }
 
-void RecursiveImport(const char* filename, const ResourceParams& params, const aiScene* srcScene, const aiNode* srcNode, SceneObject* dstParent)
+void RecursiveImport(const char* filename, const ResourceParams& params, const aiScene* srcScene, const aiNode* srcNode, UniqueMaterialManager& materialManager, SceneObject* dstParent)
 {
     DirectX::XMMATRIX dstMatrix = AssImpGetNodeLocalMatrix(srcNode);
     dstParent->SetLocalMatrix(dstMatrix);
@@ -74,7 +75,7 @@ void RecursiveImport(const char* filename, const ResourceParams& params, const a
         GenericMaterialSetup materialSetup;
         AssImpLoadMaterial(srcMaterial, materialName, params, materialSetup);
 
-        Mesh* dstMesh = AssImpLoadMesh(srcMesh, params, srcMaterial, materialSetup, srcScene, srcNode);
+        Mesh* dstMesh = AssImpLoadMesh(srcMesh, params, srcMaterial, materialSetup, srcScene, srcNode, materialManager);
         MeshSceneObject* meshSceneObject = new MeshSceneObject(dstMesh);
 
         std::string meshName = srcMesh->mName.C_Str();
@@ -109,7 +110,7 @@ void RecursiveImport(const char* filename, const ResourceParams& params, const a
         const aiNode* srcChild = srcNode->mChildren[i];
         SceneObject* dstChild = CreateSceneObject(srcScene, srcChild, dstParent, params);
 
-        RecursiveImport(filename, params, srcScene, srcChild, dstChild);
+        RecursiveImport(filename, params, srcScene, srcChild, materialManager, dstChild);
     }
 }
 
@@ -148,7 +149,13 @@ void AssImpLoadScene(const char* filename, const ResourceParams& params, SceneOb
 #endif
         aiProcess_ConvertToLeftHanded;
 
-    const aiScene* scene = aiImportFile(filename, loaderFlags);
+    const aiScene* scene;
+    {
+        Timer timer;
+        Log("aiImportFile(%s)...\n", filename);
+        scene = aiImportFile(filename, loaderFlags);
+        Log("done in %.02f seconds\n", timer.Update());
+    }
 
     if (!scene)
     {
@@ -157,7 +164,14 @@ void AssImpLoadScene(const char* filename, const ResourceParams& params, SceneOb
     }
     else
     {
-        RecursiveImport(filename, params, scene, scene->mRootNode, attachObject);
+        UniqueMaterialManager* materialManager = CreateUniqueMaterialManager();
+        {
+            Timer timer;
+            Log("RecursiveImport()...\n");
+            RecursiveImport(filename, params, scene, scene->mRootNode, *materialManager, attachObject);
+            Log("done in %.02f seconds\n", timer.Update());
+        }
+        DestroyUniqueMaterialManager(materialManager);
 
         //AssImpLoadLights(scene, attachObject);
 

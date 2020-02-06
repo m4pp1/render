@@ -182,8 +182,13 @@ namespace ShaderCache
 
 #endif
 
+int gNumCompile = 0;
+
 char* CompileGLSL(const CompileOptions& compileOptions, size_t& size)
 {
+    Log("CompileGLSL(%s)\n", compileOptions.filename);
+    gNumCompile++;
+
 #ifdef USE_SHADER_CACHE
     THashType cachedPreprocHash;
     THashType compileOptionsCRC = ShaderCache::CRCCompileOptions(compileOptions);

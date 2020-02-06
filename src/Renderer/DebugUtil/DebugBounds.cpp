@@ -110,7 +110,7 @@ namespace DebugBounds
     void Done()
     {
         delete g_vertexBuffer;
-        delete g_pipelineState;
+        g_device->DestroyPipelineState(g_pipelineState);
 
         g_device = NULL;
     }

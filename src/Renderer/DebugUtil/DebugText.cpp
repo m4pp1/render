@@ -127,7 +127,7 @@ namespace DebugText
 
     void Done()
     {
-        delete g_pipelineState;
+        g_device->DestroyPipelineState(g_pipelineState);
 
         MaterialManager::Free(g_material);
 

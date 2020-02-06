@@ -21,7 +21,6 @@ class VulkanPipelineState : public PipelineState
 {
 public:
     VulkanPipelineState(ResourceName resourceName, const PipelineStateSetup& pipelineStateSetup);
-    ~VulkanPipelineState();
 
     static void StaticInvalidatePipelines();
 
@@ -29,6 +28,8 @@ public:
     const VulkanPipelineStateVariantData* GetDefault() const;
 
 private:
+    ~VulkanPipelineState();
+
     VulkanPipelineStateVariantData Create(
         VkDevice vkLogicalDevice,
         VkPipelineLayout vkPipelineLayout,

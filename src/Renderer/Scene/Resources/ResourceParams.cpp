@@ -23,6 +23,18 @@ void ResourceParams::ApplyToShaderCodeSetup(ShaderCodeSetup& vertex, ShaderCodeS
         pixel.AddDefine("PREVENT_DEFERRED_LIGHTING", "");
 }
 
+void ResourceParams::ApplyToDefinesVector(ShaderDefineVector& vert, ShaderDefineVector& frag) const
+{
+    for (ShaderDefineVector::const_iterator iter = m_vertexShaderDefines.begin(); iter != m_vertexShaderDefines.end(); ++iter)
+        vert.push_back(ShaderDefine(iter->name.c_str(), iter->value.c_str()));
+
+    for (ShaderDefineVector::const_iterator iter = m_pixelShaderDefines.begin(); iter != m_pixelShaderDefines.end(); ++iter)
+        frag.push_back(ShaderDefine(iter->name.c_str(), iter->value.c_str()));
+
+    if (m_loadFlags & ResourceParams::LoadFlags_ForceTransparent)
+        frag.push_back(ShaderDefine("PREVENT_DEFERRED_LIGHTING", ""));
+}
+
 void ResourceParams::ApplyToMaterialSetup(MaterialSetup& materialSetup) const
 {
 	if (m_loadFlags & ResourceParams::LoadFlags_ForceTransparent)

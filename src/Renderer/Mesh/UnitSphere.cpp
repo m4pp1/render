@@ -232,7 +232,7 @@ UnitSphere::~UnitSphere()
     if (m_material)
         MaterialManager::Free(m_material);
 
-    delete m_pipeline;
+    Device::Get()->DestroyPipelineState(m_pipeline);
 #endif
 }
 

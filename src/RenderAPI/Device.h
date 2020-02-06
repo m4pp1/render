@@ -126,6 +126,7 @@ public:
 
     // TODO: material setup, multisample setup
     PipelineState* CreatePipelineState(const ResourceName& resourceName, const PipelineStateSetup& setup);
+    void DestroyPipelineState(PipelineState* pipelineState); // to make it simpler to cache these, i've made the dtor private. call this instead.
 
     void* Map(VertexBuffer* vertexBuffer);
     void Unmap(VertexBuffer* vertexBuffer);

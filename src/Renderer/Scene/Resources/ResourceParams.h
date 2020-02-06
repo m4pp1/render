@@ -29,7 +29,10 @@ public:
     void AddVertexShaderDefine(const ShaderDefine& define) { m_vertexShaderDefines.push_back(define); }
     void AddPixelShaderDefine(const ShaderDefine& define) { m_pixelShaderDefines.push_back(define); }
 
+    // TODO: one of these should go
     void ApplyToShaderCodeSetup(ShaderCodeSetup& vertex, ShaderCodeSetup& pixel) const;
+    void ApplyToDefinesVector(ShaderDefineVector& vert, ShaderDefineVector& frag) const;
+
     void ApplyToMaterialSetup(MaterialSetup& materialSetup) const;
 
 private:
