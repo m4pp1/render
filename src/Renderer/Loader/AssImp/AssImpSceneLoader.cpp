@@ -16,6 +16,12 @@
 #include "contrib/assimp/include/postprocess.h"
 
 #ifdef _DEBUG
+    // enable this to use the debug version of the loader, i'm assuming this is going to catch additional problems
+    // otherwise use the release version which is significantly faster, particularly for complicated scenes (eh, sponza?!)
+    //#define ASSIMP_DEBUG_LOADER
+#endif
+
+#ifdef ASSIMP_DEBUG_LOADER
 #pragma comment(lib, "src/contrib/assimp/lib/debug/assimpd.lib")
 #pragma comment(lib, "src/contrib/assimp/lib/debug/zlibstaticd.lib")
 #else
