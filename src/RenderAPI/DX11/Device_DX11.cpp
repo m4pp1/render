@@ -604,6 +604,11 @@ PipelineState* Device::CreatePipelineState(const ResourceName& resourceName, con
     return new DX11PipelineState(gDX11.m_device, resourceName, setup);
 }
 
+void Device::DestroyPipelineState(PipelineState* pipelineState)
+{
+    delete pipelineState;
+}
+
 void Device::SetPipelineState(PipelineState* pipelineState)
 {
     DX11PipelineState* devicePipelineState = (DX11PipelineState*)pipelineState;
