@@ -599,14 +599,9 @@ TextureSampler* Device::CreateTextureSampler(const class TextureSamplerSetup& sa
     return DX11TextureSampler::Create(gDX11.m_device, samplerSetup);
 }
 
-PipelineState* Device::CreatePipelineState(const ResourceName& resourceName, const PipelineStateSetup& setup)
+PipelineState* Device::_CreatePipelineState(const ResourceName& resourceName, const PipelineStateSetup& setup)
 {
     return new DX11PipelineState(gDX11.m_device, resourceName, setup);
-}
-
-void Device::DestroyPipelineState(PipelineState* pipelineState)
-{
-    delete pipelineState;
 }
 
 void Device::SetPipelineState(PipelineState* pipelineState)

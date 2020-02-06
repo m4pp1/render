@@ -235,6 +235,19 @@ private:
     void SetLightingPixelConstantBuffer(const LightingPixelConstantBuffer& cbData);
     void SetScissorRect(ScissorRect& scissorRect);
 
+ private:
+     // pipeline cache
+     PipelineState* _CreatePipelineState(const ResourceName& resourceName, const PipelineStateSetup& setup);
+
+     struct TCachedPipeline
+     {
+         PipelineState*  m_state;
+         uint32_t        m_refCount = 1;
+     };
+
+     typedef std::map<uint32_t, TCachedPipeline> TPipelineCache;
+     TPipelineCache m_pipelineCache;
+
 private:
     static Device* sm_device;
     std::vector<DeviceAttachable*> m_attachables;

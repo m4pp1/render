@@ -14,6 +14,8 @@
 #include "Renderer/Scene/Resources/Resources.h" // DEP_TODO: 
 #include "System/FileSystem.h"
 
+#define USE_PIPELINE_CACHE
+
 Device* Device::sm_device = NULL;
 PipelineStateVariantStack gGlobalPipelineVariantStack; // clunky dependency workaround
 
@@ -199,4 +201,61 @@ ScopedDebugEvent::~ScopedDebugEvent()
     #ifdef DEBUG_USE_EVENT_MARKERS
     m_device->PopDebugEvent();
     #endif
+}
+
+//
+//
+//
+
+PipelineState* Device::CreatePipelineState(const ResourceName& resourceName, const PipelineStateSetup& pipelineStateSetup)
+{
+#ifdef USE_PIPELINE_CACHE
+    uint32_t pipelineHash = pipelineStateSetup.Hash();
+    TPipelineCache::iterator iter = m_pipelineCache.find(pipelineHash);
+    if (iter != m_pipelineCache.end())
+    {
+        TCachedPipeline& cached = iter->second;
+        cached.m_refCount++;
+        return cached.m_state;
+    }
+#endif
+
+    PipelineState* pipelineState = _CreatePipelineState(resourceName, pipelineStateSetup);
+
+#ifdef USE_PIPELINE_CACHE
+    TCachedPipeline cached;
+    cached.m_state = pipelineState;
+    m_pipelineCache[pipelineHash] = cached;
+#endif
+
+    return pipelineState;
+}
+
+void Device::DestroyPipelineState(PipelineState* pipelineState)
+{
+#ifdef USE_PIPELINE_CACHE
+    for (TPipelineCache::iterator iter = m_pipelineCache.begin(); iter != m_pipelineCache.end(); ++iter)
+    {
+        TCachedPipeline& cached = iter->second;
+
+        if (cached.m_state == pipelineState)
+        {
+            if (cached.m_refCount == 1)
+            {
+                // we are the only thing holding a pointer to the object, so delete it
+                delete cached.m_state;
+
+                // and remove it from the cache
+                m_pipelineCache.erase(iter);
+            }
+            else
+                cached.m_refCount--;
+
+            return;
+        }
+    }
+    assertm(false, "PipelineState not found in cache");
+#else
+    delete pipelineState;
+#endif
 }
