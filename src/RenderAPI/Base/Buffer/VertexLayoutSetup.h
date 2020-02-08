@@ -1,5 +1,6 @@
 #pragma once
 #include "stdafx.h"
+#include "System/crc32.h"
 
 class VertexLayoutSetup
 {
@@ -52,6 +53,12 @@ public:
     size_t GetOffsetForSemantic(const Semantic semantic, const unsigned int index) const;
 
     const std::vector<Element>& GetElements() const { return m_elements; }
+
+    void CRC(RollingCRC& crc) const
+    {
+        for (const Element& element : m_elements)
+            crc.Add(element);
+    }
 
 private:
     ElementVector m_elements;

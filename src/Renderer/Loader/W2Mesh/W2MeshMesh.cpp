@@ -9,7 +9,6 @@
 #include "RenderAPI/Core/Manager/TextureManager.h"
 #include "RenderAPI/Base/Material/Material.h"
 #include "RenderAPI/Base/Shader/ShaderCode.h"
-#include "RenderAPI/Base/Buffer/VertexLayout.h"
 #include "RenderAPI/Base/Buffer/VertexLayoutSetup.h"
 #include "RenderAPI/Base/State/PipelineState.h"
 #include "RenderAPI/Base/Texture/Texture.h" // MAT_TODO: remove me once x2bias resolve
@@ -388,9 +387,6 @@ bool ReadMesh(const LoadContext& ctx, const CookedData& cookedData, const MeshIn
     vertSetup.AddDefine("HAS_TANGENTS", "1");
     fragSetup.AddDefine("HAS_TANGENTS_AND_BINORMALS", "1");
 
-    std::shared_ptr<ShaderCode> vertexShaderCode = std::shared_ptr<ShaderCode>(device->Compile(vertSetup));
-    std::shared_ptr<ShaderCode> pixelShaderCode = std::shared_ptr<ShaderCode>(device->Compile(fragSetup));
-
     VertexLayoutSetup layoutSetup;
     layoutSetup.Add(VertexLayoutSetup::Semantic_Position, 0, VertexLayoutSetup::Format_Float3);
     layoutSetup.Add(VertexLayoutSetup::Semantic_Normal,   0, VertexLayoutSetup::Format_XYZ10W2);        // MAT_TODO: may break on vulkan, see VK_FORMAT_A2R10G10B10_UNORM_PACK32
@@ -422,12 +418,10 @@ bool ReadMesh(const LoadContext& ctx, const CookedData& cookedData, const MeshIn
     if (uvChannels.size() == 0)
         layoutSetup.Add(VertexLayoutSetup::Semantic_Padding, 0, VertexLayoutSetup::Format_Float2);
 
-    std::shared_ptr<VertexLayout> layout = std::shared_ptr<VertexLayout>(device->CreateLayout(layoutSetup, vertexShaderCode.get()));
-
-    size_t structSize = layout->GetStructSize();
+    size_t structSize = layoutSetup.GetStructSize();
     assert(structSize == sizeof(Vertex));
 
-    VertexBuffer* vertexBuffer = device->CreateVertexBuffer(ResourceName("assImpVB"), &verts[0], (UINT)structSize, (UINT)verts.size(), layout.get(), false);
+    VertexBuffer* vertexBuffer = device->CreateVertexBuffer(ResourceName("assImpVB"), &verts[0], (UINT)structSize, (UINT)verts.size(), layoutSetup, false);
     unsigned int numVertices = (UINT)verts.size();
 
     IndexBuffer* indexBuffer = device->CreateIndexBuffer(ResourceName("assImpIB"), &indices[0], (UINT)indices.size());
@@ -444,11 +438,7 @@ bool ReadMesh(const LoadContext& ctx, const CookedData& cookedData, const MeshIn
         }
     }
 
-    PipelineStateSetup pipelineStateSetup(
-        vertexShaderCode,
-        pixelShaderCode,
-        layout,
-        DeviceTopology_TriList);
+    PipelineStateSetup pipelineStateSetup(layoutSetup, vertSetup, fragSetup, DeviceTopology_TriList);
     pipelineStateSetup.m_rasterisation.m_cullMode = /*CullMode_Front;*/ CullMode_None; // TODO: i think we have a winding order problem
 
     std::string pipelineName = matSetup.m_name + "-pipeline";

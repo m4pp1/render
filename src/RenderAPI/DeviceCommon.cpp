@@ -13,6 +13,7 @@
 #include "RenderAPI/Core/Light/DeviceLight.h"
 #include "Renderer/Scene/Resources/Resources.h" // DEP_TODO: 
 #include "System/FileSystem.h"
+#include "System/Log.h"
 
 #define USE_PIPELINE_CACHE
 
@@ -211,6 +212,14 @@ PipelineState* Device::CreatePipelineState(const ResourceName& resourceName, con
 {
 #ifdef USE_PIPELINE_CACHE
     uint32_t pipelineHash = pipelineStateSetup.Hash();
+
+    //Log("Pipeline %s: %x\n", resourceName.m_text.c_str(), pipelineHash);
+    //if (!strcmp(resourceName.m_text.c_str(), "tonemap-oneshot-last-lowest-pipe") ||
+    //    !strcmp(resourceName.m_text.c_str(), "tonemap-reduce-0-pipe"))
+    //{
+    //    Log("break\n");
+    //}
+
     TPipelineCache::iterator iter = m_pipelineCache.find(pipelineHash);
     if (iter != m_pipelineCache.end())
     {

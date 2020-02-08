@@ -6,7 +6,6 @@
 #include "stdafx.h"
 #include "StencilLighting.h"
 #include "RenderAPI/Base/Buffer/VertexLayoutSetup.h"
-#include "RenderAPI/Base/Buffer/VertexLayout.h"
 #include "RenderAPI/Base/Buffer/VertexBuffer.h"
 #include "RenderAPI/Base/State/PipelineState.h"
 #include "RenderAPI/Base/Shader/ShaderCode.h"
@@ -111,8 +110,8 @@ void StencilLighting::AddMainPassSetups(const char* sceneName, const DeferredPas
 void StencilLighting::Attach(Device* device)
 {
     // shaders
-    std::shared_ptr<ShaderCode> vertShaderCode[num_PipeID];
-    std::shared_ptr<ShaderCode> fragShaderCode[num_PipeID];
+    std::vector<ShaderCodeSetup> vertShaderSetup;
+    std::vector<ShaderCodeSetup> fragShaderSetup;
 
     for (int i = 0; i < num_PipeID; ++i)
     {
@@ -134,16 +133,13 @@ void StencilLighting::Attach(Device* device)
         fragSetup.AddCommaDelimitedDefinesString("VULKAN_USE_SINGLE_LIGHT_PUSH_CONSTANTS");
 #endif
 
-        vertShaderCode[i] = std::unique_ptr<ShaderCode>(device->Compile(vertSetup, &m_lightingConfig[lightingConfigID]));
-        fragShaderCode[i] = std::unique_ptr<ShaderCode>(device->Compile(fragSetup, &m_lightingConfig[lightingConfigID]));
+        vertShaderSetup.push_back(vertSetup);
+        fragShaderSetup.push_back(fragSetup);
     }
 
     // layout
     VertexLayoutSetup layoutSetup;
     layoutSetup.Add(VertexLayoutSetup::Semantic_Position, 0, VertexLayoutSetup::Format_Float3);
-
-    std::shared_ptr<VertexLayout> layout = std::shared_ptr<VertexLayout>(device->CreateLayout(layoutSetup, vertShaderCode[0].get()));
-    assert(layout->GetStructSize() == sizeof(DirectX::XMFLOAT3));
 
     // vertex buffers
     for (size_t i = 0; i < num_VBID; ++i)
@@ -154,7 +150,7 @@ void StencilLighting::Attach(Device* device)
         {
         case VBID_Quad:
             vb.m_numVertices = ARRAY_SIZE(s_quadVertexBuffer);
-            vb.m_vertexBuffer = device->CreateVertexBuffer(ResourceName("lightVB"), s_quadVertexBuffer, sizeof(DirectX::XMFLOAT3), ARRAY_SIZE(s_quadVertexBuffer), layout.get(), false);
+            vb.m_vertexBuffer = device->CreateVertexBuffer(ResourceName("lightVB"), s_quadVertexBuffer, sizeof(DirectX::XMFLOAT3), ARRAY_SIZE(s_quadVertexBuffer), layoutSetup, false);
             break;
         case VBID_Regular:
         case VBID_Huge:
@@ -163,7 +159,7 @@ void StencilLighting::Attach(Device* device)
                 size_t numBytesPerVertex;
                 float* vertices = UnitSphere::CreateSphereVertices(subdiv, subdiv, false, vb.m_numVertices, false, numBytesPerVertex);
 
-                vb.m_vertexBuffer = device->CreateVertexBuffer(ResourceName("lightVB"), vertices, (UINT)numBytesPerVertex, (UINT)vb.m_numVertices, layout.get(), false);
+                vb.m_vertexBuffer = device->CreateVertexBuffer(ResourceName("lightVB"), vertices, (UINT)numBytesPerVertex, (UINT)vb.m_numVertices, layoutSetup, false);
 
                 delete[] vertices;
             }
@@ -174,7 +170,7 @@ void StencilLighting::Attach(Device* device)
     // pipelines
     for (int i = 0; i < num_PipeID; ++i)
     {
-        PipelineStateSetup pipelineSetup(vertShaderCode[i], fragShaderCode[i], layout, DeviceTopology_TriStrip);
+        PipelineStateSetup pipelineSetup(layoutSetup, vertShaderSetup[i], fragShaderSetup[i], DeviceTopology_TriStrip);
 
         if (i == PipeID_PosMesh)
         {

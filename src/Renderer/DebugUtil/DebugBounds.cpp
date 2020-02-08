@@ -5,7 +5,6 @@
 #include "Maths/Bounds.h"
 #include "RenderAPI/Base/Shader/ShaderCode.h"
 #include "RenderAPI/Base/Buffer/VertexBuffer.h"
-#include "RenderAPI/Base/Buffer/VertexLayout.h"
 #include "RenderAPI/Base/Buffer/VertexLayoutSetup.h"
 #include "RenderAPI/Base/State/PipelineState.h"
 #include "RenderAPI/Device.h"
@@ -88,23 +87,17 @@ namespace DebugBounds
         ShaderCodeSetup vertSetup(ShaderType_Vert, "GenericVertex.hlsl");
         ShaderCodeSetup fragSetup(ShaderType_Frag, "GenericPixel.hlsl");
 
-        std::shared_ptr<ShaderCode> vertShaderCode = std::shared_ptr<ShaderCode>(device->Compile(vertSetup));
-        std::shared_ptr<ShaderCode> fragShaderCode = std::shared_ptr<ShaderCode>(device->Compile(fragSetup));
-
         VertexLayoutSetup layoutSetup;
         layoutSetup.Add(VertexLayoutSetup::Semantic_Position, 0, VertexLayoutSetup::Format_Float3);
         layoutSetup.Add(VertexLayoutSetup::Semantic_Padding,  0, VertexLayoutSetup::Format_Float2);
         layoutSetup.Add(VertexLayoutSetup::Semantic_Padding,  0, VertexLayoutSetup::Format_Float3);
-        std::shared_ptr<VertexLayout> layout = std::shared_ptr<VertexLayout>(device->CreateLayout(layoutSetup, vertShaderCode.get()));
 
-        assert(layout->GetStructSize() == sizeof(Vertex));
-
-        PipelineStateSetup pipelineStateSetup(vertShaderCode, fragShaderCode, layout, DeviceTopology_TriList);
+        PipelineStateSetup pipelineStateSetup(layoutSetup, vertSetup, fragSetup, DeviceTopology_TriList);
         pipelineStateSetup.m_rasterisation.m_wireframe = true;
         pipelineStateSetup.m_depthStencil.m_depthTest = false;
         g_pipelineState = device->CreatePipelineState(ResourceName("Bounds"), pipelineStateSetup);
 
-        g_vertexBuffer = device->CreateVertexBuffer(ResourceName("boundsVB"), &g_vertices, (UINT)sizeof(Vertex), ARRAYSIZE(g_vertices), layout.get(), true);
+        g_vertexBuffer = device->CreateVertexBuffer(ResourceName("boundsVB"), &g_vertices, (UINT)sizeof(Vertex), ARRAYSIZE(g_vertices), layoutSetup, true);
     }
 
     void Done()

@@ -594,8 +594,10 @@ redo:
             sceneRadius = 10.0f;
         }
 
+        #if !defined(TERRAIN_TEST)
         if (orbitCamera) // otherwise we just muck up the position we set
             CameraInput::InitForScene(sceneCentre, sceneRadius);
+        #endif
 
         #ifdef TERRAIN_TEST
             #ifdef TERRAIN_TEST_GOD_RAYS

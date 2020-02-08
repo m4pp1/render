@@ -107,11 +107,11 @@ VulkanPipelineStateVariantData VulkanPipelineState::Create(
     uint32_t numOutputs;
     VkRenderPass vkRenderPass = renderPass->Get(numOutputs);
 
-    const VulkanVertexLayout* vertLayout = (const VulkanVertexLayout*)pipelineStateSetup.m_vertexLayout.get();
+    VulkanVertexLayout layout(pipelineStateSetup.m_vertLayoutSetup);
     
     VulkanPipelineStateVariantData variantData;
-    variantData.m_code[ShaderType_Vert] = pipelineStateSetup.m_vertexCode;
-    variantData.m_code[ShaderType_Frag] = pipelineStateSetup.m_fragmentCode;
+    variantData.m_code[ShaderType_Vert] = std::shared_ptr<ShaderCode>(Device::Get()->Compile(pipelineStateSetup.m_vertCodeSetup));
+    variantData.m_code[ShaderType_Frag] = std::shared_ptr<ShaderCode>(Device::Get()->Compile(pipelineStateSetup.m_fragCodeSetup));
 
     for (int shaderType = 0; shaderType < num_ShaderType; ++shaderType)
     {
@@ -135,7 +135,7 @@ VulkanPipelineStateVariantData VulkanPipelineState::Create(
         vertShaderModule, fragShaderModule);
 
     VkPipelineVertexInputStateCreateInfo vertexInputState = {};
-    PopulateVertexInputState(vertexInputState, vertLayout);
+    PopulateVertexInputState(vertexInputState, &layout);
 
     VkPipelineInputAssemblyStateCreateInfo inputAssembly = {};
     PopulateInputAssembly(inputAssembly, pipelineStateSetup.m_topology);
@@ -190,7 +190,7 @@ VulkanPipelineStateVariantData VulkanPipelineState::Create(
         std::vector<SpvReflectInterfaceVariable*> inputAttributes;
         vertCode->GatherInputAttributes(inputAttributes);
 
-        for (const VkVertexInputAttributeDescription& findAttr : vertLayout->m_inputAttributeDescriptions)
+        for (const VkVertexInputAttributeDescription& findAttr : layout.m_inputAttributeDescriptions)
         {
             bool found = false;
             for (const SpvReflectInterfaceVariable* var : inputAttributes)
@@ -250,7 +250,7 @@ void VulkanPipelineState::PopulateShaderStages(
     shaderStages.push_back(fragShaderStageInfo);
 }
 
-void VulkanPipelineState::PopulateVertexInputState(VkPipelineVertexInputStateCreateInfo& vertexInputState, const VertexLayout* vertexLayout)
+void VulkanPipelineState::PopulateVertexInputState(VkPipelineVertexInputStateCreateInfo& vertexInputState, const VulkanVertexLayout* vertexLayout)
 {
     VulkanVertexLayout* deviceVertexLayout = (VulkanVertexLayout*)vertexLayout;
 

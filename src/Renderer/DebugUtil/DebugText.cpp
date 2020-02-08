@@ -6,7 +6,6 @@
 #include "RenderAPI/Base/Material/Material.h"
 #include "RenderAPI/Base/Shader/ShaderCode.h"
 #include "RenderAPI/Base/Buffer/VertexBuffer.h"
-#include "RenderAPI/Base/Buffer/VertexLayout.h"
 #include "RenderAPI/Base/Buffer/VertexLayoutSetup.h"
 #include "RenderAPI/Base/Buffer/IndexBuffer.h"
 #include "RenderAPI/Base/State/PipelineState.h"
@@ -78,18 +77,12 @@ namespace DebugText
 
         vertSetup.AddDefine("NO_WORLD_VIEW_PROJECTION_TRANSFORM", "1");
 
-        std::shared_ptr<ShaderCode> vertShaderCode = std::unique_ptr<ShaderCode>(device->Compile(vertSetup));
-        std::shared_ptr<ShaderCode> fragShaderCode = std::unique_ptr<ShaderCode>(device->Compile(fragSetup));
-
         VertexLayoutSetup layoutSetup;
         layoutSetup.Add(VertexLayoutSetup::Semantic_Position, 0, VertexLayoutSetup::Format_Float3);
         layoutSetup.Add(VertexLayoutSetup::Semantic_TexCoord, 0, VertexLayoutSetup::Format_Float2);
         layoutSetup.Add(VertexLayoutSetup::Semantic_Colour, 0, VertexLayoutSetup::Format_Float4);
-        std::shared_ptr<VertexLayout> layout = std::unique_ptr<VertexLayout>(device->CreateLayout(layoutSetup, vertShaderCode.get()));
 
-        assert(layout->GetStructSize() == sizeof(Vertex));
-
-        g_vertexBuffer = device->CreateVertexBuffer(ResourceName("textVB"), &g_vertices, (UINT)sizeof(Vertex), ARRAYSIZE(g_vertices), layout.get(), true);
+        g_vertexBuffer = device->CreateVertexBuffer(ResourceName("textVB"), &g_vertices, (UINT)sizeof(Vertex), ARRAYSIZE(g_vertices), layoutSetup, true);
 
         {
             UINT32 indices[MaxIndices], *ind = &indices[0];
@@ -112,7 +105,7 @@ namespace DebugText
         }
 
         // pipeline
-        PipelineStateSetup pipelineStateSetup(vertShaderCode, fragShaderCode, layout, DeviceTopology_TriList);
+        PipelineStateSetup pipelineStateSetup(layoutSetup, vertSetup, fragSetup, DeviceTopology_TriList);
 
         pipelineStateSetup.m_defaultBlend.m_blendMode = BlendMode_Alpha;
         pipelineStateSetup.m_depthStencil.m_depthTest = FALSE;

@@ -7,13 +7,14 @@ class DX11VertexShader : public VertexShader
 {
 public:
     ID3D11VertexShader* m_vertexShader;
+    DX11ShaderCode* m_shaderCode; // we need to keep this for Device::SetVertexBuffer() so it can create VertexLayouts on the fly
 
     ~DX11VertexShader()
     {
         m_vertexShader->Release();
     }
 
-    static DX11VertexShader* Create(ID3D11Device* device, ShaderCode* shaderCode, const bool assertOnError)
+    static DX11VertexShader* Create(ID3D11Device* device, DX11ShaderCode* shaderCode, const bool assertOnError)
     {
         DX11ShaderCode* deviceShaderCode = (DX11ShaderCode*)shaderCode;
 
@@ -32,6 +33,8 @@ public:
             DX11VertexShader* deviceVertexShader = new DX11VertexShader;
 
             deviceVertexShader->m_vertexShader = dxShader;
+            deviceVertexShader->m_shaderCode = shaderCode; // scope disaster?
+
             #ifdef DEBUG_USE_OBJECT_NAMES
             SetDebugObjectName(dxShader, deviceShaderCode->m_description.c_str());
             #endif

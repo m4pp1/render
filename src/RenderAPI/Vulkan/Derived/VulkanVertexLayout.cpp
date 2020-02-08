@@ -47,7 +47,6 @@ struct Location
 };
 
 VulkanVertexLayout::VulkanVertexLayout(const VertexLayoutSetup& setup)
-    : VertexLayout(0)
 {
     // fill m_inputAttributeDescriptions[]
 

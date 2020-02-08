@@ -5,24 +5,24 @@
 #include "RenderAPI/Base/State/DepthStencilStateSetup.h"
 #include "RenderAPI/Base/State/BlendStateSetup.h"
 #include "RenderAPI/Base/Shader/ShaderCodeSetup.h"
+#include "RenderAPI/Base/Buffer/VertexLayoutSetup.h"
 #include "RenderAPI/DeviceTypes.h"
 #include "System/crc32.h"
 
 class LightingConfig;
-class ShaderCode;
-class VertexLayout;
 
 struct PipelineStateSetup
 {
     PipelineStateSetup(
-        std::shared_ptr<const ShaderCode> vertexCode,
-        std::shared_ptr<const ShaderCode> fragmentCode,
-        std::shared_ptr<const VertexLayout> vertexLayout,
+        const VertexLayoutSetup& vertLayoutSetup,
+        const ShaderCodeSetup& vertCodeSetup,
+        const ShaderCodeSetup& fragCodeSetup,
         const DeviceTopology topology)
-        : m_vertexCode(vertexCode)
-        , m_fragmentCode(fragmentCode)
-        , m_vertexLayout(vertexLayout)
+        : m_vertLayoutSetup(vertLayoutSetup)
+        , m_vertCodeSetup(vertCodeSetup)
+        , m_fragCodeSetup(fragCodeSetup)
         , m_topology(topology)
+        , m_shonkyRenderPassHash(0)
     {
     }
 
@@ -39,26 +39,35 @@ struct PipelineStateSetup
 
         // these are pointers, but i think we'll be ok
         crc.Add(m_overrideLightingConfig);
-        crc.Add(m_vertexCode.get());
-        crc.Add(m_fragmentCode.get());
-        crc.Add(m_vertexLayout.get());
+        m_vertLayoutSetup.CRC(crc);
+        m_vertCodeSetup.CRC(crc);
+        m_fragCodeSetup.CRC(crc);
         crc.Add(m_topology);
+
+        crc.Add(m_shonkyRenderPassHash);
         
         return crc.Get();
     }
 
-    const LightingConfig*   m_overrideLightingConfig;
-    RasteriserStateSetup    m_rasterisation;
-    DepthStencilStateSetup  m_depthStencil;
+    const LightingConfig*           m_overrideLightingConfig;
+    RasteriserStateSetup            m_rasterisation;
+    DepthStencilStateSetup          m_depthStencil;
     BlendStateSetup                 m_defaultBlend;
     std::vector<BlendStateSetup>    m_perPassBlend; // if contains any elements, use those (mainly for Pass), otherwise we'll just use m_defaultBlend for all
 
     // avoid setting these directly, use the ctor instead
     // these are public to avoid having 'friend' this struct to each platform implementation
-    const std::shared_ptr<const ShaderCode>     m_vertexCode;
-    const std::shared_ptr<const ShaderCode>     m_fragmentCode;
-    const std::shared_ptr<const VertexLayout>   m_vertexLayout;
-    const DeviceTopology    m_topology;
+    const VertexLayoutSetup         m_vertLayoutSetup;
+    const ShaderCodeSetup           m_vertCodeSetup;
+    const ShaderCodeSetup           m_fragCodeSetup;
+    const DeviceTopology            m_topology;
+
+    // previously our Hash() was unique by ShaderCode, now it is by ShaderCodeSetup
+    // i think there was only ever any variance because of USE_MATERIAL_MANAGER.
+    // i think we've ended up having an implicit dependency on the RenderPass
+    // so we need to workaround this, as is currently done in the code which sets this SubPass
+    // (which will likely need expanding)
+    uint32_t                        m_shonkyRenderPassHash;
 };
 
 class PipelineState

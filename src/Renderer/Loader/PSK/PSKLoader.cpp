@@ -8,7 +8,6 @@
 #include "Renderer/Scene/Object/MeshSceneObject.h"
 #include "RenderAPI/Core/Manager/MaterialManager.h"
 #include "RenderAPI/Base/Shader/ShaderCode.h"
-#include "RenderAPI/Base/Buffer/VertexLayout.h"
 #include "RenderAPI/Base/Buffer/VertexLayoutSetup.h"
 #include "RenderAPI/Base/Material/MaterialSetup.h"
 #include "RenderAPI/Base/Material/Material.h"
@@ -273,9 +272,6 @@ void ImportPSK(const char* filename, const ResourceParams& params, SceneObject* 
 
     Device* device = Device::Get();
 
-    std::shared_ptr<ShaderCode> vertexShaderCode = std::shared_ptr<ShaderCode>(device->Compile(vertSetup));
-    std::shared_ptr<ShaderCode> pixelShaderCode = std::shared_ptr<ShaderCode>(device->Compile(fragSetup));
-
     VertexLayoutSetup layoutSetup;
     layoutSetup.Add(VertexLayoutSetup::Semantic_Position, 0, VertexLayoutSetup::Format_Float3);
     layoutSetup.Add(VertexLayoutSetup::Semantic_TexCoord, 0, VertexLayoutSetup::Format_Float2);
@@ -287,9 +283,7 @@ void ImportPSK(const char* filename, const ResourceParams& params, SceneObject* 
         layoutSetup.Add(VertexLayoutSetup::Semantic_Tangent, 0, VertexLayoutSetup::Format_Float3);
     }
 
-    std::shared_ptr<VertexLayout> layout = std::shared_ptr<VertexLayout>(device->CreateLayout(layoutSetup, vertexShaderCode.get()));
-
-    size_t structSize = layout->GetStructSize();
+    size_t structSize = layoutSetup.GetStructSize();
     size_t numFloats = (structSize / sizeof(float)) * vertex.size();
     float* dstStart = new float[numFloats];
 
@@ -326,7 +320,7 @@ void ImportPSK(const char* filename, const ResourceParams& params, SceneObject* 
         }
     }
 
-    VertexBuffer* vertexBuffer = device->CreateVertexBuffer(ResourceName("assImpVB"), dstStart, (UINT)structSize, (UINT)vertex.size(), layout.get(), false);
+    VertexBuffer* vertexBuffer = device->CreateVertexBuffer(ResourceName("assImpVB"), dstStart, (UINT)structSize, (UINT)vertex.size(), layoutSetup, false);
     unsigned int numVertices = (UINT)vertex.size();
 
     std::vector<UINT32> dstIndices;
@@ -355,11 +349,7 @@ void ImportPSK(const char* filename, const ResourceParams& params, SceneObject* 
         }
     }
 
-    PipelineStateSetup pipelineStateSetup(
-        vertexShaderCode,
-        pixelShaderCode,
-        layout,
-        DeviceTopology_TriList);
+    PipelineStateSetup pipelineStateSetup(layoutSetup, vertSetup, fragSetup, DeviceTopology_TriList);
     pipelineStateSetup.m_rasterisation.m_cullMode = CullMode_None;
 
     PipelineState* pipelineState = device->CreatePipelineState(ResourceName(filename), pipelineStateSetup);

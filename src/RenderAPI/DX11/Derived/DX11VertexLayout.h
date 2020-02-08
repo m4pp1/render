@@ -1,17 +1,18 @@
 #pragma once
 #include "stdafx.h"
-#include "RenderAPI/Base/Buffer/VertexLayout.h"
 #include "RenderAPI/Base/Buffer/VertexLayoutSetup.h"
 #include "RenderAPI/DX11/Derived/DX11ShaderCode.h"
 #include <d3d11.h>
 
-class DX11VertexLayout : public VertexLayout
+// semantics: https://msdn.microsoft.com/en-us/library/windows/desktop/bb509647(v=vs.85).aspx
+class DX11VertexLayout
 {
 public:
     ID3D11InputLayout* m_layout;
+    size_t m_structSize;
 
     DX11VertexLayout(const size_t structSize)
-        : VertexLayout(structSize)
+        : m_structSize(structSize)
     {
     }
 
@@ -74,6 +75,8 @@ public:
             }
             offset += format.bytes;
         }
+
+        assert(offset == setup.GetStructSize());
 
         ID3D11InputLayout* inputLayout;
         DX11ShaderCode* deviceShaderCode = (DX11ShaderCode*)vertexShaderCode;

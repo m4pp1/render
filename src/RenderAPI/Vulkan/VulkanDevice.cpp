@@ -104,15 +104,6 @@ void Device::Detach()
 //
 //
 
-VertexLayout* Device::CreateLayout(const VertexLayoutSetup& setup, class ShaderCode* vertexShaderCode)
-{
-    return new VulkanVertexLayout(setup);
-}
-
-//
-//
-//
-
 void Device::WriteMarker(const char* text)
 {
     gVulkan.WriteNextTimestamp(text);

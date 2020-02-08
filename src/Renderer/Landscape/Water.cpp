@@ -9,7 +9,6 @@
 #include "RenderAPI/Base/Shader/ShaderCodeSetup.h"
 #include "RenderAPI/Base/Shader/VertexShader.h"
 #include "RenderAPI/Base/Shader/PixelShader.h"
-#include "RenderAPI/Base/Buffer/VertexLayout.h"
 #include "RenderAPI/Base/Buffer/VertexLayoutSetup.h"
 #include "RenderAPI/Base/Buffer/VertexBuffer.h"
 #include "RenderAPI/Base/Buffer/IndexBuffer.h"
@@ -105,9 +104,6 @@ WaterPass::WaterPass(Device* device/*, const char* seaMask*/)
     layoutSetup.Add(VertexLayoutSetup::Semantic_Position, 0, VertexLayoutSetup::Format_Float3);
     layoutSetup.Add(VertexLayoutSetup::Semantic_TexCoord, 0, VertexLayoutSetup::Format_Float2);
 
-    std::shared_ptr<VertexLayout> layout = std::unique_ptr<VertexLayout>(device->CreateLayout(layoutSetup, vertexShaderCode.get()));
-    assert(layout->GetStructSize() == sizeof(Vertex));
-
     // vertex buffer
     size_t numVertices = (m_subDiv + 1) * (m_subDiv + 1);
     Vertex* vertices = new Vertex[numVertices];
@@ -130,7 +126,7 @@ WaterPass::WaterPass(Device* device/*, const char* seaMask*/)
         }
     }
 
-    m_vertexBuffer = device->CreateVertexBuffer(ResourceName("WaterVB"), vertices, (UINT)layout->GetStructSize(), (UINT)numVertices, layout.get(), true);
+    m_vertexBuffer = device->CreateVertexBuffer(ResourceName("WaterVB"), vertices, (UINT)layoutSetup.GetStructSize(), (UINT)numVertices, layoutSetup, true);
     m_numVertices = numVertices;
 
     delete[] vertices;

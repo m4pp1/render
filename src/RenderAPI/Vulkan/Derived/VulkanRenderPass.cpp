@@ -626,7 +626,7 @@ const VulkanRenderPass::SetupToPass* VulkanRenderPass::FindOrCreateRenderPass(co
     VkResult result = vkCreateRenderPass(gVulkan.m_logicalDevice.GetDevice(), &renderPassInfo, nullptr, &vkRenderPass);
     assert(result == VK_SUCCESS);
 
-#ifdef REUSE_RENDER_PASS
+//#ifdef REUSE_RENDER_PASS << removed ifdef, we still have to add them or we have nothing to return
     SetupToPass newSetupToPass;
     newSetupToPass.m_setup = renderPassSetup;
     newSetupToPass.m_crc32 = new_crc32;
@@ -636,9 +636,10 @@ const VulkanRenderPass::SetupToPass* VulkanRenderPass::FindOrCreateRenderPass(co
     s_setupToPass.push_back(newSetupToPass);
 
     #ifdef DEBUG_LOG_RENDER_PASS
+    Log("VkRenderPass %x\n", vkRenderPass);
     newSetupToPass.Dump(renderPassSetup);
     #endif
-#endif
+//#endif
 
     return &s_setupToPass.back();
 }

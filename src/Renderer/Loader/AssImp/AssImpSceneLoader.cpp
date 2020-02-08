@@ -56,7 +56,7 @@ SceneObject* CreateSceneObject(const aiScene* srcScene, const aiNode* srcNode, S
     return dstSceneObject;
 }
 
-void RecursiveImport(const char* filename, const ResourceParams& params, const aiScene* srcScene, const aiNode* srcNode, UniqueMaterialManager& materialManager, SceneObject* dstParent)
+void RecursiveImport(const char* filename, const ResourceParams& params, const aiScene* srcScene, const aiNode* srcNode, SceneObject* dstParent)
 {
     DirectX::XMMATRIX dstMatrix = AssImpGetNodeLocalMatrix(srcNode);
     dstParent->SetLocalMatrix(dstMatrix);
@@ -81,7 +81,7 @@ void RecursiveImport(const char* filename, const ResourceParams& params, const a
         GenericMaterialSetup materialSetup;
         AssImpLoadMaterial(srcMaterial, materialName, params, materialSetup);
 
-        Mesh* dstMesh = AssImpLoadMesh(srcMesh, params, srcMaterial, materialSetup, srcScene, srcNode, materialManager);
+        Mesh* dstMesh = AssImpLoadMesh(srcMesh, params, srcMaterial, materialSetup, srcScene, srcNode);
         MeshSceneObject* meshSceneObject = new MeshSceneObject(dstMesh);
 
         std::string meshName = srcMesh->mName.C_Str();
@@ -116,7 +116,7 @@ void RecursiveImport(const char* filename, const ResourceParams& params, const a
         const aiNode* srcChild = srcNode->mChildren[i];
         SceneObject* dstChild = CreateSceneObject(srcScene, srcChild, dstParent, params);
 
-        RecursiveImport(filename, params, srcScene, srcChild, materialManager, dstChild);
+        RecursiveImport(filename, params, srcScene, srcChild, dstChild);
     }
 }
 
@@ -170,14 +170,12 @@ void AssImpLoadScene(const char* filename, const ResourceParams& params, SceneOb
     }
     else
     {
-        UniqueMaterialManager* materialManager = CreateUniqueMaterialManager();
         {
             Timer timer;
             Log("RecursiveImport()...\n");
-            RecursiveImport(filename, params, scene, scene->mRootNode, *materialManager, attachObject);
+            RecursiveImport(filename, params, scene, scene->mRootNode, attachObject);
             Log("done in %.02f seconds\n", timer.Update());
         }
-        DestroyUniqueMaterialManager(materialManager);
 
         //AssImpLoadLights(scene, attachObject);
 

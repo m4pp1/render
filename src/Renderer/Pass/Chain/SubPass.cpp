@@ -1,7 +1,6 @@
 #include "stdafx.h"
 #include "Renderer/Pass/Chain/SubPass.h"
 #include "RenderAPI/Base/Buffer/VertexLayoutSetup.h"
-#include "RenderAPI/Base/Buffer/VertexLayout.h"
 #include "RenderAPI/Base/Buffer/VertexBuffer.h"
 #include "RenderAPI/Base/Shader/ShaderCode.h"
 #include "RenderAPI/Base/State/PipelineState.h"
@@ -72,9 +71,6 @@ void SubPass::Attach(Device* device)
         if (m_shaderData[ShaderType_Vert].m_defines.length()) vertSetup.AddCommaDelimitedDefinesString(m_shaderData[ShaderType_Vert].m_defines.c_str());
         if (m_shaderData[ShaderType_Frag].m_defines.length()) fragSetup.AddCommaDelimitedDefinesString(m_shaderData[ShaderType_Frag].m_defines.c_str());
 
-        std::shared_ptr<ShaderCode> vertShaderCode = std::unique_ptr<ShaderCode>(device->Compile(vertSetup));
-        std::shared_ptr<ShaderCode> fragShaderCode = std::unique_ptr<ShaderCode>(device->Compile(fragSetup));
-
         // vertex layout
 
         VertexLayoutSetup layoutSetup;
@@ -83,7 +79,6 @@ void SubPass::Attach(Device* device)
             layoutSetup.Add(VertexLayoutSetup::Semantic_Padding, 0, VertexLayoutSetup::Format_Float2);
         else
             layoutSetup.Add(VertexLayoutSetup::Semantic_TexCoord, 0, VertexLayoutSetup::Format_Float2);
-        std::shared_ptr<VertexLayout> vertexLayout = std::unique_ptr<VertexLayout>(device->CreateLayout(layoutSetup, vertShaderCode.get()));
 
         // vertex buffer
 
@@ -101,15 +96,11 @@ void SubPass::Attach(Device* device)
             vertexData = m_constVertexData;
         if (m_dynamicVertexData)
             vertexData = m_dynamicVertexData->m_data;
-        m_vertexBuffer = device->CreateVertexBuffer(ResourceName(vbName), vertexData, (UINT)sizeof(Vertex), (UINT)NumVertex, vertexLayout.get(), isDynamic);
+        m_vertexBuffer = device->CreateVertexBuffer(ResourceName(vbName), vertexData, (UINT)sizeof(Vertex), (UINT)NumVertex, layoutSetup, isDynamic);
 
         // pipeline
 
-        PipelineStateSetup pipelineStateSetup(
-            vertShaderCode,
-            fragShaderCode,
-            vertexLayout,
-            DeviceTopology_TriStrip);
+        PipelineStateSetup pipelineStateSetup(layoutSetup, vertSetup, fragSetup, DeviceTopology_TriStrip);
 
         if ((m_flags & Flag_DepthWrite)==0)
             pipelineStateSetup.m_depthStencil.m_depthWrite = false;
@@ -149,6 +140,22 @@ void SubPass::Attach(Device* device)
                 break;
             }
         }
+
+        RollingCRC crc;
+        for (const AttachmentRef* ref : m_passInputs)
+        {
+            crc.Add(ref->m_flags & AttachmentRef::Flag_CanBindAsInput);
+            crc.Add(ref->m_needLayout);
+            crc.Add(ref->m_nextLayout);
+            crc.Add(ref->m_attachment->m_renderTargetFormat);
+        }
+        for (const AttachmentRef* ref : m_outputs)
+        {
+            crc.Add(ref->m_needLayout);
+            crc.Add(ref->m_nextLayout);
+            crc.Add(ref->m_attachment->m_renderTargetFormat);
+        }
+        pipelineStateSetup.m_shonkyRenderPassHash = crc.Get();
 
         char pipeName[256];
         sprintf_s(pipeName, "%s-pipe", m_name.c_str());

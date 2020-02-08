@@ -9,6 +9,7 @@
 
 class LogicalDevice;
 class SwapChain;
+class VulkanVertexLayout;
 
 // strictly we only need to keep this for all shaders for BindValidator()
 struct VulkanPipelineStateVariantData
@@ -47,7 +48,7 @@ private:
         VkShaderModule& vertShaderModule,
         VkShaderModule& fragShaderModule);
 
-    void PopulateVertexInputState(VkPipelineVertexInputStateCreateInfo& vertexInputState, const VertexLayout* vertexLayout);
+    void PopulateVertexInputState(VkPipelineVertexInputStateCreateInfo& vertexInputState, const VulkanVertexLayout* vertexLayout);
     void PopulateInputAssembly(VkPipelineInputAssemblyStateCreateInfo& inputAssembly, const DeviceTopology topology);
     void PopulateViewportState(VkPipelineViewportStateCreateInfo& viewportState, SwapChain* swapChain);
     void PopulateRasterizationState(VkPipelineRasterizationStateCreateInfo& rasterizationState, const RasteriserStateSetup& rasterizationSetup, const PipelineStateVariant& variant);

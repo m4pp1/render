@@ -6,8 +6,9 @@
 #include "RenderAPI/Vulkan/Abstractions/LogicalDevice.h"
 #include "RenderAPI/Vulkan/Abstractions/CommandBuffer.h"
 
-VertexBuffer* Device::CreateVertexBuffer(const ResourceName& debugName, const void* data, const UINT structSize, const UINT num, class VertexLayout* layout, const bool isDynamic)
+VertexBuffer* Device::CreateVertexBuffer(const ResourceName& debugName, const void* data, const UINT structSize, const UINT num, const VertexLayoutSetup& layoutSetup, const bool isDynamic)
 {
+    assert(structSize == layoutSetup.GetStructSize());
     return new VulkanVertexBuffer(
         &gVulkan.m_logicalDevice,
         gVulkan.m_tempCommandBuffer,

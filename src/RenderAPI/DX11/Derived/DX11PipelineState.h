@@ -15,33 +15,33 @@ class DX11PipelineState : public PipelineState
 public:
     // TODO: overrideLightingConfig
     DX11PipelineState(
-        ID3D11Device* device,
+        Device* device,
         const ResourceName& resourceName,
         const PipelineStateSetup& setup)
         : m_name(resourceName)
         , m_topology(setup.m_topology)
-        , m_defaultVertexCode(setup.m_vertexCode)
-        , m_defaultFragmentCode(setup.m_fragmentCode)
+        , m_defaultVertCode(std::shared_ptr<ShaderCode>(device->Compile(setup.m_vertCodeSetup)))
+        , m_defaultFragCode(std::shared_ptr<ShaderCode>(device->Compile(setup.m_fragCodeSetup)))
         , m_depthStencilStateSetup(setup.m_depthStencil)
         , m_rasteriserStateSetup(setup.m_rasterisation)
     {
         ID3D11Device* dxDevice = gDX11.m_device;
 
         VariantData defaultVariant;
-        defaultVariant.m_vertexShader = DX11VertexShader::Create(device, (ShaderCode*)setup.m_vertexCode.get(), true);
-        defaultVariant.m_pixelShader = DX11PixelShader::Create(device, (ShaderCode*)setup.m_fragmentCode.get(), true);
+        defaultVariant.m_vertShader = DX11VertexShader::Create(dxDevice, (DX11ShaderCode*)m_defaultVertCode.get(), true);
+        defaultVariant.m_fragShader = DX11PixelShader::Create (dxDevice, (DX11ShaderCode*)m_defaultFragCode.get(), true);
 
         ResourceName rsName(resourceName);
         rsName.append("RS");
-        defaultVariant.m_rasteriserState = DX11RasteriserState::Create(device, rsName, setup.m_rasterisation);
+        defaultVariant.m_rasteriserState = DX11RasteriserState::Create(dxDevice, rsName, setup.m_rasterisation);
 
         ResourceName dsName(resourceName);
         dsName.append("DS");
-        defaultVariant.m_depthStencilState = DX11DepthStencilState::Create(device, dsName, setup.m_depthStencil);
+        defaultVariant.m_depthStencilState = DX11DepthStencilState::Create(dxDevice, dsName, setup.m_depthStencil);
 
         ResourceName bsName(resourceName);
         bsName.append("BS");
-        m_blendState = DX11BlendState::Create(device, bsName, setup.m_defaultBlend, setup.m_perPassBlend);
+        m_blendState = DX11BlendState::Create(dxDevice, bsName, setup.m_defaultBlend, setup.m_perPassBlend);
 
         m_pipelineMap[PipelineStateVariantStack::DefaultHash] = defaultVariant;
     }
@@ -52,14 +52,14 @@ public:
 
         for (const std::pair<PipelineStateVariantStack::HashType, VariantData>& pair : m_pipelineMap)
         {
-            delete pair.second.m_pixelShader;
-            delete pair.second.m_vertexShader;
+            delete pair.second.m_fragShader;
+            delete pair.second.m_vertShader;
             delete pair.second.m_depthStencilState;
             delete pair.second.m_rasteriserState;
         }
     }
 
-    void Set(Device* device, ID3D11DeviceContext* immediateContext, const PipelineStateVariantStack& variantStack)
+    DX11VertexShader* Set(Device* device, ID3D11DeviceContext* immediateContext, const PipelineStateVariantStack& variantStack)
     {
         ID3D11Device* dxDevice = gDX11.m_device;
 
@@ -73,15 +73,15 @@ public:
             const VariantData& defaultVariantData = m_pipelineMap[PipelineStateVariantStack::DefaultHash];
             VariantData newVariantData = defaultVariantData;
 
-            ShaderCodeSetup vertSetup = m_defaultVertexCode.get()->GetSetup();
+            ShaderCodeSetup vertSetup = m_defaultVertCode.get()->GetSetup();
             vertSetup.AddDefines(variant.m_additionalDefines[ShaderType_Vert]);
-            ShaderCode* vertCode = Device::Get()->Compile(vertSetup, nullptr);
-            newVariantData.m_vertexShader = DX11VertexShader::Create(dxDevice, static_cast<ShaderCode*>(vertCode), true);
+            DX11ShaderCode* vertCode = static_cast<DX11ShaderCode*>(Device::Get()->Compile(vertSetup, nullptr));
+            newVariantData.m_vertShader = DX11VertexShader::Create(dxDevice, vertCode, true);
 
-            ShaderCodeSetup fragSetup = m_defaultFragmentCode.get()->GetSetup();
+            ShaderCodeSetup fragSetup = m_defaultFragCode.get()->GetSetup();
             fragSetup.AddDefines(variant.m_additionalDefines[ShaderType_Frag]);
-            ShaderCode* fragCode = Device::Get()->Compile(fragSetup, nullptr);
-            newVariantData.m_pixelShader = DX11PixelShader::Create(dxDevice, static_cast<ShaderCode*>(fragCode), true);
+            DX11ShaderCode* fragCode = static_cast<DX11ShaderCode*>(Device::Get()->Compile(fragSetup, nullptr));
+            newVariantData.m_fragShader = DX11PixelShader::Create(dxDevice, fragCode, true);
 
             DepthStencilStateSetup depthStencilSetup(m_depthStencilStateSetup);
             if (variant.m_setStencilWrite)
@@ -111,8 +111,8 @@ public:
             variantData = &iter->second;
         }
 
-        immediateContext->VSSetShader(variantData->m_vertexShader->m_vertexShader, NULL, 0);
-        immediateContext->PSSetShader(variantData->m_pixelShader->m_pixelShader, NULL, 0);
+        immediateContext->VSSetShader(variantData->m_vertShader->m_vertexShader, NULL, 0);
+        immediateContext->PSSetShader(variantData->m_fragShader->m_pixelShader, NULL, 0);
 
         immediateContext->OMSetBlendState(m_blendState->m_state, NULL, 0xffffffff);
         immediateContext->RSSetState(variantData->m_rasteriserState->m_state);
@@ -128,11 +128,13 @@ public:
         default:                      assert(0);                                          break;
         }
         immediateContext->IASetPrimitiveTopology(dxTopology);
+
+        return variantData->m_vertShader;
     }
 
     ID3D11ShaderReflection* Reflect(const ShaderType shaderType) const // remember to Release() returned pointer
     {
-        const std::shared_ptr<const ShaderCode> sharedCode = (shaderType == ShaderType_Vert) ? m_defaultVertexCode : m_defaultFragmentCode;
+        const std::shared_ptr<const ShaderCode> sharedCode = (shaderType == ShaderType_Vert) ? m_defaultVertCode : m_defaultFragCode;
         const ShaderCode* code = sharedCode.get();
         const DX11ShaderCode* deviceCode = static_cast<const DX11ShaderCode*>(code);
         ID3DBlob* blob = deviceCode->m_blob;
@@ -146,16 +148,21 @@ public:
 private:
     struct VariantData
     {
-        DX11VertexShader* m_vertexShader;
-        DX11PixelShader* m_pixelShader;
+        DX11VertexShader* m_vertShader;
+        DX11PixelShader*  m_fragShader;
         DX11DepthStencilState* m_depthStencilState;
         DX11RasteriserState* m_rasteriserState;
     };
     typedef std::map<PipelineStateVariantStack::HashType, VariantData> VariantHashToData;
     VariantHashToData m_pipelineMap;
 
-    const std::shared_ptr<const ShaderCode>     m_defaultVertexCode;
-    const std::shared_ptr<const ShaderCode>     m_defaultFragmentCode;
+    // note: we (kinda) need to preserve the code so
+    // - when creating variants we have the original ShaderCode's ShaderCodeSetup to get defines from
+    // - so Reflect() has something to read
+    // i think in both cases we could actually get them from the map[DefaultHash]
+    // we probably do need to build something just to sanity check the code nice and early, defaultVariant should suffice though
+    const std::shared_ptr<const ShaderCode>     m_defaultVertCode;
+    const std::shared_ptr<const ShaderCode>     m_defaultFragCode;
     const DepthStencilStateSetup                m_depthStencilStateSetup;
     const RasteriserStateSetup                  m_rasteriserStateSetup;
 

@@ -39,8 +39,5 @@ private:
     PipelineState* m_pipeline;
 
     VertexBuffer* m_vertexBuffer;
-
-    //VertexShader* m_vertexShader;
-    //PixelShader* m_pixelShader;
     size_t m_numVertices;
 };

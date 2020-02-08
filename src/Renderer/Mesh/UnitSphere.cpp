@@ -1,6 +1,5 @@
 #include "stdafx.h"
 #include "Renderer/Mesh/UnitSphere.h"
-#include "RenderAPI/Base/Buffer/VertexLayout.h"
 #include "RenderAPI/Base/Buffer/VertexLayoutSetup.h"
 #include "RenderAPI/Base/Buffer/VertexBuffer.h"
 #include "RenderAPI/Base/Buffer/IndexBuffer.h"
@@ -175,9 +174,6 @@ UnitSphere::UnitSphere(
         }
     }
 
-    std::shared_ptr<ShaderCode> vertexShaderCode = std::unique_ptr<ShaderCode>(device->Compile(vertexSetup));
-    std::shared_ptr<ShaderCode> pixelShaderCode = std::unique_ptr<ShaderCode>(device->Compile(pixelSetup));
-
     VertexLayoutSetup layoutSetup;
     size_t layoutSize = 0;
 
@@ -190,26 +186,14 @@ UnitSphere::UnitSphere(
         layoutSize += sizeof(DirectX::XMFLOAT2);
     }
 
-    std::shared_ptr<VertexLayout> layout = std::unique_ptr<VertexLayout>(device->CreateLayout(layoutSetup, vertexShaderCode.get()));
-    assert(layout->GetStructSize() == layoutSize);
-
-#if 0
-    m_vertexShader = device->CreateVertexShader(vertexShaderCode.get());
-    m_pixelShader = device->CreatePixelShader(pixelShaderCode.get());
-#else
-    PipelineStateSetup pipelineStateSetup(
-        vertexShaderCode,
-        pixelShaderCode,
-        layout,
-        DeviceTopology_TriStrip);
+    PipelineStateSetup pipelineStateSetup(layoutSetup, vertexSetup, pixelSetup, DeviceTopology_TriStrip);
     pipelineStateSetup.m_rasterisation = rsSetup;
     pipelineStateSetup.m_depthStencil = dsSetup;
     pipelineStateSetup.m_defaultBlend = bsSetup;
 
     m_pipeline = device->CreatePipelineState(ResourceName("UnitSphere"), pipelineStateSetup);
-#endif
 
-    m_vertexBuffer = device->CreateVertexBuffer(ResourceName("sphereVB"), vertices, (UINT)numVertexBytes, (UINT)numVertices, layout.get(), false);
+    m_vertexBuffer = device->CreateVertexBuffer(ResourceName("sphereVB"), vertices, (UINT)numVertexBytes, (UINT)numVertices, layoutSetup, false);
 
     m_numVertices = numVertices;
 
@@ -225,15 +209,10 @@ UnitSphere::~UnitSphere()
 {
     delete m_vertexBuffer;
 
-#if 0
-    delete m_vertexShader;
-    delete m_pixelShader;
-#else
     if (m_material)
         MaterialManager::Free(m_material);
 
     Device::Get()->DestroyPipelineState(m_pipeline);
-#endif
 }
 
 void UnitSphere::Render(Device* device, const DirectX::XMMATRIX& matrix)
@@ -242,10 +221,6 @@ void UnitSphere::Render(Device* device, const DirectX::XMMATRIX& matrix)
 
     device->SetPipelineState(m_pipeline);
 
-#if 0
-    device->SetVertexShader(m_vertexShader);
-    device->SetPixelShader(m_pixelShader);
-#endif
     device->SetVertexBuffer(m_vertexBuffer);
 
     if (m_material)

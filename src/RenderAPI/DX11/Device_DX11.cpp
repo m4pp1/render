@@ -606,14 +606,16 @@ TextureSampler* Device::CreateTextureSampler(const class TextureSamplerSetup& sa
 
 PipelineState* Device::_CreatePipelineState(const ResourceName& resourceName, const PipelineStateSetup& setup)
 {
-    return new DX11PipelineState(gDX11.m_device, resourceName, setup);
+    return new DX11PipelineState(this, resourceName, setup);
 }
+
+DX11VertexShader* g_currVertexShader;
 
 void Device::SetPipelineState(PipelineState* pipelineState)
 {
     DX11PipelineState* devicePipelineState = (DX11PipelineState*)pipelineState;
     assert(devicePipelineState);
-    devicePipelineState->Set(this, gDX11.m_immediateContext, gGlobalPipelineVariantStack);
+    g_currVertexShader = devicePipelineState->Set(this, gDX11.m_immediateContext, gGlobalPipelineVariantStack);
 }
 
 RenderPass* Device::CreateRenderPass(const ResourceName& debugName, const RenderPassSetup& renderPassSetup)
@@ -649,15 +651,9 @@ void Device::Detach()
         attachable->Detach(this);
 }
 
-// semantics: https://msdn.microsoft.com/en-us/library/windows/desktop/bb509647(v=vs.85).aspx
-VertexLayout* Device::CreateLayout(const VertexLayoutSetup& setup, class ShaderCode* vertexShaderCode)
+VertexBuffer* Device::CreateVertexBuffer(const ResourceName& debugName, const void* data, const UINT structSize, const UINT num, const VertexLayoutSetup& layoutSetup, const bool isDynamic)
 {
-    return DX11VertexLayout::Create(gDX11.m_device, setup, vertexShaderCode);
-}
-
-VertexBuffer* Device::CreateVertexBuffer(const ResourceName& debugName, const void* data, const UINT structSize, const UINT num, class VertexLayout* layout, const bool isDynamic)
-{
-    return DX11VertexBuffer::Create(gDX11.m_device, debugName, data, num, layout, isDynamic);
+    return DX11VertexBuffer::Create(gDX11.m_device, debugName, data, num, layoutSetup, isDynamic);
 }
 
 IndexBuffer* Device::CreateIndexBuffer(const ResourceName& debugName, const void* data, const UINT num)
@@ -998,7 +994,7 @@ void Device::SetVertexBuffer(VertexBuffer* vertexBuffer)
     DX11VertexBuffer* deviceVertexBuffer = (DX11VertexBuffer*)vertexBuffer;
 
     // https://msdn.microsoft.com/en-us/library/windows/desktop/bb205117(v=vs.85).aspx#Create_Input_Buffers
-    UINT stride = deviceVertexBuffer->m_stride;
+    UINT stride = deviceVertexBuffer->GetStride();
     UINT offset = 0;
 
     ID3D11Buffer* dxBuffer = deviceVertexBuffer->m_d3dBuffer;
@@ -1010,7 +1006,9 @@ void Device::SetVertexBuffer(VertexBuffer* vertexBuffer)
         &offset);       // array of offset values, one for each buffer
 
     // Set the input layout
-    gDX11.m_immediateContext->IASetInputLayout(deviceVertexBuffer->m_vertexLayout);
+
+    ID3D11InputLayout* dxLayout = deviceVertexBuffer->GetLayout(gDX11.m_device, g_currVertexShader->m_shaderCode);
+    gDX11.m_immediateContext->IASetInputLayout(dxLayout);
 }
 
 void Device::SetIndexBuffer(IndexBuffer* indexBuffer)

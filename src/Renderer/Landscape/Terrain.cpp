@@ -7,7 +7,6 @@
 #include "RenderAPI/Base/Shader/ShaderCodeSetup.h"
 #include "RenderAPI/Base/Shader/VertexShader.h"
 #include "RenderAPI/Base/Shader/PixelShader.h"
-#include "RenderAPI/Base/Buffer/VertexLayout.h"
 #include "RenderAPI/Base/Buffer/VertexLayoutSetup.h"
 #include "RenderAPI/Base/Buffer/VertexBuffer.h"
 #include "RenderAPI/Base/Buffer/IndexBuffer.h"
@@ -271,9 +270,6 @@ Terrain::Terrain(Device* device, const char* heightMap)
     m_clippingPipelineVariant.m_additionalDefines[ShaderType_Vert].push_back(ShaderDefine("CLIPPING", "1"));
     m_clippingPipelineVariant.m_additionalDefines[ShaderType_Frag].push_back(ShaderDefine("CLIPPING", "1"));
 
-    std::shared_ptr<ShaderCode> vertexShaderCode = std::unique_ptr<ShaderCode>(device->Compile(vertexSetup));
-    std::shared_ptr<ShaderCode> pixelShaderCode = std::unique_ptr<ShaderCode>(device->Compile(pixelSetup));
-
     VertexLayoutSetup layoutSetup;
     layoutSetup.Add(VertexLayoutSetup::Semantic_Position, 0, VertexLayoutSetup::Format_Float3);
     layoutSetup.Add(VertexLayoutSetup::Semantic_TexCoord, 0, VertexLayoutSetup::Format_Float2);
@@ -284,14 +280,7 @@ Terrain::Terrain(Device* device, const char* heightMap)
     #endif
 #endif
 
-    std::shared_ptr<VertexLayout> layout = std::unique_ptr<VertexLayout>(device->CreateLayout(layoutSetup, vertexShaderCode.get()));
-    assert(layout->GetStructSize() == sizeof(Vertex));
-
-    PipelineStateSetup pipelineStateSetup(
-        vertexShaderCode,
-        pixelShaderCode,
-        layout,
-        DeviceTopology_TriStrip);
+    PipelineStateSetup pipelineStateSetup(layoutSetup, vertexSetup, pixelSetup, DeviceTopology_TriStrip);
 
     m_pipeline = device->CreatePipelineState(ResourceName("Landscape"), pipelineStateSetup);
 
@@ -444,7 +433,7 @@ Terrain::Terrain(Device* device, const char* heightMap)
         }
     }
 
-    m_vertexBuffer = device->CreateVertexBuffer(ResourceName("TerrainVB"), vertices, (UINT)layout->GetStructSize(), (UINT)numVertices, layout.get(), true);
+    m_vertexBuffer = device->CreateVertexBuffer(ResourceName("TerrainVB"), vertices, (UINT)layoutSetup.GetStructSize(), (UINT)numVertices, layoutSetup, true);
     m_numVertices = numVertices;
 
     delete[] vertices;
