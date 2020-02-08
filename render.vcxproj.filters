@@ -235,6 +235,15 @@
     <Filter Include="src\RenderAPI\DX11\Derived\Texture">
       <UniqueIdentifier>{231b6729-28bf-4b7c-a1cf-5d1d2809c52b}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Data\models">
+      <UniqueIdentifier>{eaabe334-5c4e-44ba-9cb8-74544b206d12}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Data\models\sponza">
+      <UniqueIdentifier>{3aafd90f-72e9-4a19-8f6a-8493242b9177}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Data\models\sponza\textures">
+      <UniqueIdentifier>{5f90c16c-f711-4476-8b77-4918128e8591}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <Text Include="src\contrib\assimp\readme.txt">
@@ -1501,6 +1510,9 @@
     <None Include=".gitignore" />
     <None Include="data\shaders\WaterShared.hlsl">
       <Filter>Data\Shaders\Landscape</Filter>
+    </None>
+    <None Include="data\models\sponza\textures\compress.bat">
+      <Filter>Data\models\sponza\textures</Filter>
     </None>
   </ItemGroup>
   <ItemGroup>

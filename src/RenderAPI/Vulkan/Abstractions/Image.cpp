@@ -20,6 +20,9 @@ void Image::InitFromFile(LogicalDevice* logicalDevice, CommandBuffer* commandBuf
 
     assert(filenames.size());
 
+    //if (filenames[0] == "textures/sponza_curtain_blue_diff.DDS")
+    //    Log("plap\n");
+
     ImageArrayLoader arrayLoader(filenames);
     ImageLoader::LoadResult& imageResult = arrayLoader.imageResult;
 
@@ -30,6 +33,8 @@ void Image::InitFromFile(LogicalDevice* logicalDevice, CommandBuffer* commandBuf
     case ImageLoader::R8G8B8A8_SNORM:           vkFormat = VK_FORMAT_R8G8B8A8_SNORM;            break;
     case ImageLoader::BC1_RGBA_UNORM_BLOCK:     vkFormat = VK_FORMAT_BC1_RGBA_UNORM_BLOCK;      break;
     case ImageLoader::BC3_UNORM_BLOCK:          vkFormat = VK_FORMAT_BC3_UNORM_BLOCK;           break;
+    case ImageLoader::BC4_UNORM_BLOCK:          vkFormat = VK_FORMAT_BC4_UNORM_BLOCK;           break;
+    case ImageLoader::BC7_UNORM_BLOCK:          vkFormat = VK_FORMAT_BC7_UNORM_BLOCK;           break;
     default: assert(false);
     }
 
@@ -61,6 +66,9 @@ void Image::InitFromFile(LogicalDevice* logicalDevice, CommandBuffer* commandBuf
             break;
         case VK_FORMAT_BC3_UNORM_BLOCK:
             vkFormat = VK_FORMAT_BC3_SRGB_BLOCK;
+            break;
+        case VK_FORMAT_BC7_UNORM_BLOCK:
+            vkFormat = VK_FORMAT_BC7_SRGB_BLOCK;
             break;
         default:
             assert(false);

@@ -49,6 +49,9 @@ bool IsCompressedFormat(DXGI_FORMAT format)
     case DXGI_FORMAT_BC3_UNORM:
     case DXGI_FORMAT_BC1_UNORM_SRGB:
     case DXGI_FORMAT_BC3_UNORM_SRGB:
+    case DXGI_FORMAT_BC4_UNORM:
+    case DXGI_FORMAT_BC7_UNORM:
+    case DXGI_FORMAT_BC7_UNORM_SRGB:
         return true;
     }
 
@@ -138,6 +141,8 @@ Texture* Device::CreateTexture(const TextureSetup& setup)
     case ImageLoader::R8G8B8A8_SNORM:       format = DXGI_FORMAT_R8G8B8A8_SNORM;    break;
     case ImageLoader::BC1_RGBA_UNORM_BLOCK: format = DXGI_FORMAT_BC1_UNORM;         break;
     case ImageLoader::BC3_UNORM_BLOCK:      format = DXGI_FORMAT_BC3_UNORM;         break;
+    case ImageLoader::BC4_UNORM_BLOCK:      format = DXGI_FORMAT_BC4_UNORM;         break;
+    case ImageLoader::BC7_UNORM_BLOCK:      format = DXGI_FORMAT_BC7_UNORM;         break;
     default: assert(false);
     }
 

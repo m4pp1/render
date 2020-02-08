@@ -1,6 +1,8 @@
 // good doc on dds compression formats (with bpp table): http://www.reedbeta.com/blog/understanding-bcn-texture-compression-formats/
 #include "stdafx.h"
 #include "RenderAPI/Core/ImageLoader/ImageLoader.h"
+#include "System/Timer.h"
+#include "System/Log.h"
 
 // DirectXTex: can we use https://gist.github.com/ousttrue/282897 or something similarly lightweight instead? i don't like this dependency
 #include "contrib/DirectXTex/src/DirectXTex.h"
@@ -8,6 +10,8 @@
 // stbi
 #define STB_IMAGE_IMPLEMENTATION // effectively: produce code, not just prototypes
 #include "contrib/stb/stb_image.h"
+
+//#define DEBUG_IMAGE_LOADER_TIMER
 
 namespace ImageLoader
 {
@@ -58,6 +62,16 @@ namespace ImageLoader
             *numChannels = 1;
             rowPitchMul = 4;
             break;
+        case DXGI_FORMAT_BC4_UNORM:
+            format = BC4_UNORM_BLOCK;
+            *numChannels = 1;
+            rowPitchMul = 4;
+            break;
+        case DXGI_FORMAT_BC7_UNORM:
+            format = BC7_UNORM_BLOCK;
+            *numChannels = 1;
+            rowPitchMul = 4;
+            break;
         default:
             assertm(false, "%08x: unhandled texture format", meta.format);
         }
@@ -93,6 +107,10 @@ namespace ImageLoader
 
     bool Load(const char* filename, const uint32_t requestedNumChannels, LoadResult& result)
     {
+        #ifdef DEBUG_IMAGE_LOADER_TIMER
+        Timer timer;
+        #endif
+
         int x, y, numChannels;
         uint32_t rowPitchMul = 1;
         result.bytes = load(
@@ -139,6 +157,10 @@ namespace ImageLoader
             if (mipWidth > 1) mipWidth /= 2;
             if (mipHeight > 1) mipHeight /= 2;
         }
+
+        #ifdef DEBUG_IMAGE_LOADER_TIMER
+        Log("%s: loaded in %.04f seconds\n", filename, timer.Update());
+        #endif
 
         return true;
     }

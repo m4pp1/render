@@ -163,6 +163,10 @@ texture loader
   we should have a 'load from memory' method, though it would probably
   need some hinting, as without a filename, you can't tell the extension (is dds)
 
+srgb
+- i produce my dds files as non-srgb, then afaik srgb-ise them for an srgb render, which seems a bit weird
+  see USE_SRGB ifdefs, happens on both platforms
+
 material
 x remove Material::IsUVChannelRequired()?
 - everthing is calling MaterialManager::GetAndAddRef() followed by Alloc() now. this is silly ;)

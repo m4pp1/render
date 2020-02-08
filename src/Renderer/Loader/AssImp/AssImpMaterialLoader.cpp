@@ -196,6 +196,16 @@ void AssImpLoadMaterial(aiMaterial* data, const std::string& name, const Resourc
                     }
                     #endif
 
+                    #if 1 // force sponza to dds for faster load
+                    if (AssImpLoaderHack_Get() == Sponza)
+                    {
+                        const char* filename = textureSetup.m_filenames[0].c_str();
+                        char* png = const_cast<char*>(strstr(filename, ".png"));
+                        assert(png);
+                        strcpy_s(png, 5, ".DDS");
+                    }
+                    #endif
+
                     if (AssImpLoaderHack_Get() == KabelendeDubiousReflection && texType == aiTextureType_REFLECTION)
                         continue; // not a cubemap. maybe is aiTextureType_SHININESS or simimlar?
 

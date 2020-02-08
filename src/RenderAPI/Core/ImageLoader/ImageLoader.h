@@ -9,6 +9,8 @@ namespace ImageLoader
         R8G8B8A8_SNORM,
         BC1_RGBA_UNORM_BLOCK,
         BC3_UNORM_BLOCK,
+        BC4_UNORM_BLOCK,
+        BC7_UNORM_BLOCK,
     };
 
     struct LoadResult
