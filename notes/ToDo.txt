@@ -586,7 +586,7 @@ sponza
 - m_shonkyRenderPassHash: better understand how PipelineStateSetup has become tied to RenderPass
 - consider 'buffer views' to workaround having to create layouts on the fly in dx
 x don't just store g_currVertexShader in a global, at least move it to gDX11
-- shutdown crash using stencil lighting (duped delete?)
+x shutdown crash using stencil lighting (duped delete?)
 
 [[
 design
