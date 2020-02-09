@@ -65,7 +65,7 @@ public:
     ID3DUserDefinedAnnotation* m_annotation;
     class DX11RenderTargetTexture* m_backBuffer;
     RECT m_viewportRect;
-    DX11VertexShader* g_currVertexShader;
+    class DX11VertexShader* g_currVertexShader;
 
 private:
     void CreateDevice();
