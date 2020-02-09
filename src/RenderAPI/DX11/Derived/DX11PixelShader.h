@@ -14,10 +14,8 @@ public:
         m_pixelShader->Release();
     }
 
-    static DX11PixelShader* Create(ID3D11Device* device, ShaderCode* shaderCode, const bool assertOnError)
+    static DX11PixelShader* Create(ID3D11Device* device, DX11ShaderCode* deviceShaderCode, const bool assertOnError)
     {
-        DX11ShaderCode* deviceShaderCode = (DX11ShaderCode*)shaderCode;
-
         assert(deviceShaderCode);
         assert(deviceShaderCode->m_type == ShaderType_Frag);
 

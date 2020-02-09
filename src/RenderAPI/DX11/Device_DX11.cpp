@@ -1007,7 +1007,7 @@ void Device::SetVertexBuffer(VertexBuffer* vertexBuffer)
 
     // Set the input layout
 
-    ID3D11InputLayout* dxLayout = deviceVertexBuffer->GetLayout(gDX11.m_device, g_currVertexShader->m_shaderCode);
+    ID3D11InputLayout* dxLayout = deviceVertexBuffer->GetLayout(gDX11.m_device, g_currVertexShader->m_shaderCode.get());
     gDX11.m_immediateContext->IASetInputLayout(dxLayout);
 }
 

@@ -20,16 +20,15 @@ public:
         const PipelineStateSetup& setup)
         : m_name(resourceName)
         , m_topology(setup.m_topology)
-        , m_defaultVertCode(std::shared_ptr<ShaderCode>(device->Compile(setup.m_vertCodeSetup)))
-        , m_defaultFragCode(std::shared_ptr<ShaderCode>(device->Compile(setup.m_fragCodeSetup)))
+        , m_defaultVertCode(BuildShader(setup.m_vertCodeSetup))
+        , m_defaultFragCode(BuildShader(setup.m_fragCodeSetup))
         , m_depthStencilStateSetup(setup.m_depthStencil)
         , m_rasteriserStateSetup(setup.m_rasterisation)
     {
         ID3D11Device* dxDevice = gDX11.m_device;
 
         VariantData defaultVariant;
-        defaultVariant.m_vertShader = DX11VertexShader::Create(dxDevice, (DX11ShaderCode*)m_defaultVertCode.get(), true);
-        defaultVariant.m_fragShader = DX11PixelShader::Create (dxDevice, (DX11ShaderCode*)m_defaultFragCode.get(), true);
+        defaultVariant.BuildFrom(dxDevice, m_defaultVertCode, m_defaultFragCode.get());
 
         ResourceName rsName(resourceName);
         rsName.append("RS");
@@ -75,13 +74,13 @@ public:
 
             ShaderCodeSetup vertSetup = m_defaultVertCode.get()->GetSetup();
             vertSetup.AddDefines(variant.m_additionalDefines[ShaderType_Vert]);
-            DX11ShaderCode* vertCode = static_cast<DX11ShaderCode*>(Device::Get()->Compile(vertSetup, nullptr));
-            newVariantData.m_vertShader = DX11VertexShader::Create(dxDevice, vertCode, true);
+            std::shared_ptr<DX11ShaderCode> vertCode = BuildShader(vertSetup);
 
             ShaderCodeSetup fragSetup = m_defaultFragCode.get()->GetSetup();
             fragSetup.AddDefines(variant.m_additionalDefines[ShaderType_Frag]);
-            DX11ShaderCode* fragCode = static_cast<DX11ShaderCode*>(Device::Get()->Compile(fragSetup, nullptr));
-            newVariantData.m_fragShader = DX11PixelShader::Create(dxDevice, fragCode, true);
+            std::shared_ptr<DX11ShaderCode> fragCode = BuildShader(fragSetup);
+
+            newVariantData.BuildFrom(dxDevice, vertCode, fragCode.get());
 
             DepthStencilStateSetup depthStencilSetup(m_depthStencilStateSetup);
             if (variant.m_setStencilWrite)
@@ -146,23 +145,33 @@ public:
     }
 
 private:
+    static std::shared_ptr<DX11ShaderCode> BuildShader(const ShaderCodeSetup& setup)
+    {
+        DX11ShaderCode* dxShaderCode = static_cast<DX11ShaderCode*>(Device::Get()->Compile(setup, nullptr));
+        return std::shared_ptr<DX11ShaderCode>(dxShaderCode);
+    }
+
     struct VariantData
     {
-        DX11VertexShader* m_vertShader;
-        DX11PixelShader*  m_fragShader;
-        DX11DepthStencilState* m_depthStencilState;
-        DX11RasteriserState* m_rasteriserState;
+        void BuildFrom(ID3D11Device* dxDevice, std::shared_ptr<DX11ShaderCode> vertCode, DX11ShaderCode* fragCode)
+        {
+            m_vertShader = DX11VertexShader::Create(dxDevice, vertCode, true);
+            m_fragShader = DX11PixelShader::Create(dxDevice, fragCode, true);
+        }
+
+        DX11VertexShader*       m_vertShader;
+        DX11PixelShader*        m_fragShader;
+        DX11DepthStencilState*  m_depthStencilState;
+        DX11RasteriserState*    m_rasteriserState;
     };
     typedef std::map<PipelineStateVariantStack::HashType, VariantData> VariantHashToData;
     VariantHashToData m_pipelineMap;
 
-    // note: we (kinda) need to preserve the code so
-    // - when creating variants we have the original ShaderCode's ShaderCodeSetup to get defines from
+    // note: we need to preserve the code so
+    // - when creating variants we have the original ShaderCode's ShaderCodeSetup to get defines from (only vertex shader preserves this)
     // - so Reflect() has something to read
-    // i think in both cases we could actually get them from the map[DefaultHash]
-    // we probably do need to build something just to sanity check the code nice and early, defaultVariant should suffice though
-    const std::shared_ptr<const ShaderCode>     m_defaultVertCode;
-    const std::shared_ptr<const ShaderCode>     m_defaultFragCode;
+    const std::shared_ptr<DX11ShaderCode>       m_defaultVertCode;
+    const std::shared_ptr<DX11ShaderCode>       m_defaultFragCode;
     const DepthStencilStateSetup                m_depthStencilStateSetup;
     const RasteriserStateSetup                  m_rasteriserStateSetup;
 
