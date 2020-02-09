@@ -431,7 +431,7 @@ bugs
 - cube/normal is just grey (no lights?)
 - cube/normal -> cube/spec memory corrption
 - cube/spec is pretty overbright
-- moving karen off-screen with cursors crashes
+x moving karen off-screen with cursors crashes
 - alex crashes with invalid GenericMaterialSlotID
   then
     Expression: foundBinding - material:Material #10 FRAG set:1 binding:22 name:(null)/g_specularTexture type:2 did not have descriptor write
@@ -563,7 +563,7 @@ x assao pass names don't line up well, reorder 'pass' parts
 - AssImpSceneLoader.cpp's Sponza scale hack should be moved out
   so we can pass in a scale via ResourceParams
   (see params.m_scale comment in render.cpp)
-- fix so ENABLE_SCENE_OBJECT_CULLING works with no visible objects [see also: 'karen' above]
+x fix so ENABLE_SCENE_OBJECT_CULLING works with no visible objects [see also: 'karen' above]
 - clearly sponza loads and runs very badly
   - these are debug things, release runs ok at least
   - every alternate object is empty
@@ -589,6 +589,7 @@ x don't just store g_currVertexShader in a global, at least move it to gDX11
 x shutdown crash using stencil lighting (duped delete?)
 - TODO: this is a bit weird; only m_textures has ShaderType param, all the others have a .m_shaderType member. create struct StageData?
 
+ENABLE_SCENE_OBJECT_CULLING: strange spike when transitioning to 'no objects'
 
 fix bob!
 
@@ -610,7 +611,7 @@ x does the mip generation actually still work, or did i break it [they're fine]
 x probably get sponza working for ref
 
 very messy
-- DX11Material.h: should support CustomSamplerSetups for vert as wel as frag (same in MaterialSetup.h, add property - don't add array)
+x DX11Material.h: should support CustomSamplerSetups for vert as wel as frag (same in MaterialSetup.h, add property - don't add array)
   "hardcoded Frag, StorageBufferSetup uses m_shaderType"
 - clean up DX11RenderTargetTexture.h & Device_DX11.cpp
 x remove the old m_imageLayout refs from Image.cpp/h

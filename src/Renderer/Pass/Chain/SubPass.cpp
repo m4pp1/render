@@ -426,6 +426,12 @@ void SubPass::Render(Device* device)
     }
     else
     {
+        // set some dummy data, otherwise if no 'objects' are rendered, nothing will have called SetObjectRenderData()
+        // so we fail in VulkanMaterial::Bind()'s call to gVulkan.m_objectMatrixUniformChain.GetOffset().
+        // alternative is to have some hinting that the Draw() won't use the object matrix, seemed a bit weird.
+        ObjectRenderData dummyData;
+        device->SetObjectRenderData(dummyData);
+
         device->SetPipelineState(m_pipeline);
         device->SetVertexBuffer(m_vertexBuffer);
         device->SetMaterial(m_material);
