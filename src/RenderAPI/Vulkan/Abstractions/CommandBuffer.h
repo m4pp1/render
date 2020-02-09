@@ -97,7 +97,7 @@ public:
         vkCmdBindIndexBuffer(m_vkCommandBuffer, vkIndexBuffer, 0, indexType);
     }
 
-    void BindDescriptorSets(VkPipelineLayout vkPipelineLayout, uint32_t firstDescriptorSet, uint32_t numDescriptorSets, const VkDescriptorSet* descriptorSets, const std::vector<uint32_t>& dynamicOffsets)
+    void BindDescriptorSets(VkPipelineLayout vkPipelineLayout, uint32_t firstDescriptorSet, uint32_t numDescriptorSets, const VkDescriptorSet* descriptorSets, const uint32_t* dynamicOffsets, const size_t numDynamicOffsets)
     {
         vkCmdBindDescriptorSets(
             m_vkCommandBuffer,
@@ -106,7 +106,7 @@ public:
             firstDescriptorSet, // first set index
             numDescriptorSets, // number of sets
             descriptorSets,
-            (uint32_t)dynamicOffsets.size(), dynamicOffsets.data());
+            (uint32_t)numDynamicOffsets, dynamicOffsets);
     }
 
     // eg. VK_SHADER_STAGE_VERTEX_BIT

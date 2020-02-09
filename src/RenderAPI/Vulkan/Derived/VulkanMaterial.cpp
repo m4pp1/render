@@ -222,14 +222,13 @@ void VulkanMaterial::Bind()
     chains[Vulkan::DescriptorSet_Lighting] = &gVulkan.m_lightingDescriptorSetChain;
 
     // dynamicOffsets[]
-    std::vector<uint32_t> dynamicOffsets;
-    dynamicOffsets.reserve(3); // push_back() showed up in profile without this :S
-    dynamicOffsets.push_back((uint32_t)gVulkan.m_vertGlobalUniformChain.GetOffset());
-    dynamicOffsets.push_back((uint32_t)gVulkan.m_objectMatrixUniformChain.GetOffset());
-    dynamicOffsets.push_back((uint32_t)gVulkan.m_lightingGlobalUniformChain.GetOffset());
+    std::array<uint32_t,3> dynamicOffsets;
+    dynamicOffsets[0] = (uint32_t)gVulkan.m_vertGlobalUniformChain.GetOffset();
+    dynamicOffsets[1] = (uint32_t)gVulkan.m_objectMatrixUniformChain.GetOffset();
+    dynamicOffsets[2] = (uint32_t)gVulkan.m_lightingGlobalUniformChain.GetOffset();
 
     // bind
-    gVulkan.CMD_BindDescriptorSetsToCurrentPipeline(GetName().c_str(), 0, chains, numChains, dynamicOffsets);
+    gVulkan.CMD_BindDescriptorSetsToCurrentPipeline(GetName().c_str(), 0, chains, numChains, &dynamicOffsets[0], dynamicOffsets.size());
 }
 
 void VulkanMaterial::UploadIfDirty(LogicalDevice* logicalDevice, const int swapIndex)

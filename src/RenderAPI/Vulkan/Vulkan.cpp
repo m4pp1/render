@@ -854,7 +854,7 @@ void Vulkan::DoneQueryPool()
 // 
 //
 
-void Vulkan::CMD_BindDescriptorSetsToCurrentPipeline(const char* name, const uint32_t firstSetIndex, const DescriptorSetChain** chains, const size_t numChains, std::vector<uint32_t>& dynamicOffsets)
+void Vulkan::CMD_BindDescriptorSetsToCurrentPipeline(const char* name, const uint32_t firstSetIndex, const DescriptorSetChain** chains, const size_t numChains, const uint32_t* dynamicOffsets, const size_t numDynamicOffsets)
 {
     int swapIndex = gVulkan.m_acquiredImageIndex;
 
@@ -880,7 +880,7 @@ void Vulkan::CMD_BindDescriptorSetsToCurrentPipeline(const char* name, const uin
         firstSetIndex,
         (uint32_t)vkDescriptorSets.size(),
         vkDescriptorSets.data(),
-        dynamicOffsets);
+        dynamicOffsets, numDynamicOffsets);
 }
 
 void Vulkan::CMD_SetPushConstants(const PushConstants& pushConstants)

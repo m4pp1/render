@@ -134,10 +134,10 @@ public:
             chains[0] = &m_descriptorSet;
 
             // dynamicOffsets[]
-            std::vector<uint32_t> dynamicOffsets;
+            //std::vector<uint32_t> dynamicOffsets;
 
             // bind
-            gVulkan.CMD_BindDescriptorSetsToCurrentPipeline(m_bindName.NameOrNull(), m_descriptorSetID, chains, numChains, dynamicOffsets);
+            gVulkan.CMD_BindDescriptorSetsToCurrentPipeline(m_bindName.NameOrNull(), m_descriptorSetID, chains, numChains, nullptr, 0);
         }
     }
 
