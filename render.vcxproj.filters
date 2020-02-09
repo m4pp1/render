@@ -1472,6 +1472,9 @@
     <ClInclude Include="src\RenderAPI\Base\Texture\TextureViewMap.h">
       <Filter>src\RenderAPI\Base\Texture</Filter>
     </ClInclude>
+    <ClInclude Include="src\System\FixedString.h">
+      <Filter>src\System</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <None Include="src\contrib\assimp\include\color4.inl">

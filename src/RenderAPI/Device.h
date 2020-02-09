@@ -7,6 +7,7 @@
 #include "RenderAPI/Base/Shader/ShaderType.h"
 #include "RenderAPI/Base/Shader/ShaderCodeSetup.h" // ShaderDefineVector
 #include "RenderAPI/DeviceTypes.h"
+#include "System/FixedString.h"
 
 class VertexLayout;
 class VertexLayoutSetup;
@@ -66,6 +67,7 @@ public:
 
     static const unsigned int MaxInfluencesPerBone = 4;
     static const unsigned int MaxBonesPerMesh = 64;
+    typedef FixedString<80> DebugMarker;
 
     Device(HWND hWnd, const unsigned int width, const unsigned int height, const LightingConfig& lightingConfig);
     ~Device();
@@ -256,7 +258,7 @@ private:
     unsigned int m_height;
     LightingConfig m_lightingConfig;
 
-    std::vector<std::string> m_debugMarkers;
+    std::vector<DebugMarker> m_debugMarkers;
 
     // PerViewConstantBuffer moved to DeviceTypes.h
 

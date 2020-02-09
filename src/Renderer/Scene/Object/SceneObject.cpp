@@ -102,9 +102,9 @@ void SceneObject::RenderObject(Device* device, const ObjectRenderData& data, con
     const DirectX::XMMATRIX& worldMatrix = data.m_worldMatrix;
 
     #ifdef DEBUG_USE_EVENT_MARKERS
-    std::string eventText("object node:");
+    Device::DebugMarker eventText("object node:");
     eventText.append(m_name.c_str());
-    ScopedDebugEvent scope(device, eventText.c_str());
+    ScopedDebugEvent scope(device, eventText);
     #endif
 
     if (SceneObjectDebug_RenderLocators)
