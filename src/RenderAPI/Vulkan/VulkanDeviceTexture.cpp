@@ -6,45 +6,10 @@
 
 Texture* Device::CreateTexture(const TextureSetup& setup)
 {
-    VkImageCreateFlagBits flags;
-    if (setup.m_isCubeMap)
-        flags = VK_IMAGE_CREATE_CUBE_COMPATIBLE_BIT;
-    else
-        flags = (VkImageCreateFlagBits)0;
-
-    Image image;
-    image.InitFromFile(&gVulkan.m_logicalDevice, gVulkan.m_tempCommandBuffer, setup.m_name.c_str(), setup.m_filenames, flags, setup.m_allowMapRead, setup.m_forceLinear, true);
-
-    UINT textureFlags = 0;
-    switch (image.m_format)
-    {
-    case VK_FORMAT_R8_SNORM:
-    case VK_FORMAT_R8G8_SNORM:
-    case VK_FORMAT_R8G8B8_SNORM:
-    case VK_FORMAT_B8G8R8_SNORM:
-    case VK_FORMAT_R8G8B8A8_SNORM:
-    case VK_FORMAT_B8G8R8A8_SNORM:
-    case VK_FORMAT_A8B8G8R8_SNORM_PACK32:
-    case VK_FORMAT_A2R10G10B10_SNORM_PACK32:
-    case VK_FORMAT_A2B10G10R10_SNORM_PACK32:
-    case VK_FORMAT_R16_SNORM:
-    case VK_FORMAT_R16G16_SNORM:
-    case VK_FORMAT_R16G16B16_SNORM:
-    case VK_FORMAT_R16G16B16A16_SNORM:
-    case VK_FORMAT_BC4_SNORM_BLOCK:
-    case VK_FORMAT_BC5_SNORM_BLOCK:
-    case VK_FORMAT_EAC_R11_SNORM_BLOCK:
-    case VK_FORMAT_EAC_R11G11_SNORM_BLOCK:
-        textureFlags |= Texture::Flag_SNORM;
-        break;
-    }
-
-    VulkanTexture* deviceTexture = new VulkanTexture(setup.m_name, image.m_width, image.m_height, 1, image.m_mipLevels, image.m_numLayers, setup.m_isCubeMap ? Texture::CubeMap : Texture::Texture2D, textureFlags);
-    deviceTexture->AddImage(image);
-    deviceTexture->Create((int)setup.m_filenames.size(), VK_IMAGE_ASPECT_COLOR_BIT, false, false);
-    return deviceTexture;
+    return VulkanTexture::CreateFromFile(setup);
 }
 
+// TODO: move more of this code into VulkanTexture::CreateStagingTexture() and reduce publics
 static Texture* CreateStagingTexture(Texture* otherTexture, const Texture::Type textureType)
 {
     VulkanTexture* deviceOtherTexture = (VulkanTexture*)otherTexture;
@@ -66,8 +31,9 @@ static Texture* CreateStagingTexture(Texture* otherTexture, const Texture::Type 
     dstName.append("staging");
 
     const int layerCount = deviceOtherTexture->GetImage(0).m_numLayers;
-    VulkanTexture* deviceTexture = new VulkanTexture(dstName, deviceOtherTexture->GetWidth(), deviceOtherTexture->GetHeight(), deviceOtherTexture->GetDepth(), 1, layerCount, textureType, Texture::Flag_None);
-    deviceTexture->SetStagingFormat(deviceOtherTexture->GetVkFormat());
+    VulkanTexture* deviceTexture = VulkanTexture::CreateStagingTexture(
+        dstName, deviceOtherTexture->GetWidth(), deviceOtherTexture->GetHeight(), deviceOtherTexture->GetDepth(), 1, layerCount, textureType,
+        deviceOtherTexture->GetDeviceRenderTargetFormat(), deviceOtherTexture->GetVkFormat());
 
     for (size_t swapIndex = 0; swapIndex < deviceOtherTexture->GetNumImages(); ++swapIndex)
     {
@@ -110,26 +76,18 @@ Texture* Device::CreateStagingTextureToRead(Texture* srcTexture)
 
 Texture* Device::CreateBackBufferRenderTarget(const ResourceName& debugName, const unsigned int width, const unsigned int height)
 {
-    VulkanTexture* deviceTexture = new VulkanTexture(debugName.NameOrEmpty(), width, height, 1, 1, 1, Texture::RenderTarget, Texture::Flag_Present);
-    deviceTexture->CreateBackBufferRenderTarget(gVulkan.m_swapChain);
-    return deviceTexture;
+    return VulkanTexture::CreateBackBufferRenderTarget(debugName.NameOrEmpty(), gVulkan.m_swapChain);
 }
 
 Texture* Device::CreateRenderTarget(const ResourceName& debugName, const unsigned int width, const unsigned int height, const unsigned int depth, DeviceRenderTargetFormat format, const unsigned int numMips, const unsigned int numLayers)
 {
-    UINT textureFlags = 0;
-    if (VulkanTexture::NeedsSwizzle(format))
-        textureFlags |= Texture::Flag_HasSwizzle;
-    VulkanTexture* deviceTexture = new VulkanTexture(debugName.NameOrEmpty(), width, height, depth, numMips, numLayers, Texture::RenderTarget, textureFlags);
-    deviceTexture->CreateRenderTarget(width, height, depth, numMips, numLayers, format); // TBH it's pretty weird to pass all these in when we've just passed them to the ctor
-    return deviceTexture;
+    return VulkanTexture::CreateRenderTarget(
+        debugName.NameOrEmpty(), width, height, depth, numMips, numLayers, format);
 }
 
 Texture* Device::CreateDepthBuffer(const ResourceName& debugName, const unsigned int width, const unsigned int height)
 {
-    VulkanTexture* deviceTexture = new VulkanTexture(debugName.NameOrEmpty(), width, height, 1, 1, 1, Texture::DepthBuffer, Texture::Flag_None);
-    deviceTexture->CreateDepthBuffer(width, height);
-    return deviceTexture;
+    return VulkanTexture::CreateDepthBuffer(debugName.NameOrEmpty(), width, height);
 }
 
 #if 0

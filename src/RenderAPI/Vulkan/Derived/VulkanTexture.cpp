@@ -8,38 +8,22 @@
 
 //#define FORCE_FLOAT_TEXTURES
 
-bool VulkanTexture::IsMono(DeviceRenderTargetFormat format)
-{
-    switch (format)
-    {
-    case DeviceRenderTargetFormat_R_Float:
-    case DeviceRenderTargetFormat_R_U8_Linear:
-        return true;
-    }
-
-    return false;
-}
-
-VulkanTexture::VulkanTexture(const std::string& name, UINT width, UINT height, UINT depth, UINT numMips, UINT numLayers, Type type, UINT flags)
+VulkanTexture::VulkanTexture(
+    const std::string& name, UINT width, UINT height, UINT depth, UINT numMips, UINT numLayers, Type type, UINT flags,
+    VkImageAspectFlags fullAspectMask, const std::vector<Image>& images, 
+    DeviceRenderTargetFormat renderTargetFormat, bool isMono, bool targetsSwapChain)
     : Texture(name, width, height, depth, numMips, numLayers, type, flags)
-    , m_renderTargetFormat(num_DeviceRenderTargetFormat)
-    , m_targetsSwapChain(false)
-    , m_mapType(MapType_None)
+    , m_images(images)
+    , m_fullAspectMask(fullAspectMask)
+    , m_isMono(isMono)
     , m_SRVs(this)
     , m_RTVs(this)
+    , m_isExclusivelyStagingTexture(false)
+    , m_mapType(MapType_None)
+    , m_renderTargetFormat(renderTargetFormat)
+    , m_targetsSwapChain(targetsSwapChain)
 {
-    m_images.reserve(MaxImages);
-
-    InternalClear(&gVulkan.m_logicalDevice, false);
-
     TextureManager::Register(this);
-}
-
-void VulkanTexture::Create(int layerCount, VkImageAspectFlags aspectMask, bool isMono, bool isExclusivelyStagingTexture)
-{
-    m_fullAspectMask = aspectMask;
-    m_isMono = isMono;
-    m_isExclusivelyStagingTexture = isExclusivelyStagingTexture;
 }
 
 void VulkanTexture::InitImageView(
@@ -148,11 +132,52 @@ void VulkanTexture::DestroyTextureViewResource(RTV& rtv)
         imageView.Done(gVulkan.m_logicalDevice.GetDevice());
 }
 
-void VulkanTexture::CreateRenderTarget(const unsigned int width, const unsigned int height, const unsigned int depth, const unsigned int numMips, const unsigned int numLayers, DeviceRenderTargetFormat format)
+VulkanTexture* VulkanTexture::CreateFromFile(const TextureSetup& setup)
 {
-    assert(GetType() == Texture::RenderTarget);
-    assert(!m_images.size());
+    VkImageCreateFlagBits flags;
+    if (setup.m_isCubeMap)
+        flags = VK_IMAGE_CREATE_CUBE_COMPATIBLE_BIT;
+    else
+        flags = (VkImageCreateFlagBits)0;
 
+    Image image;
+    image.InitFromFile(&gVulkan.m_logicalDevice, gVulkan.m_tempCommandBuffer, setup.m_name.c_str(), setup.m_filenames, flags, setup.m_allowMapRead, setup.m_forceLinear, true);
+
+    UINT textureFlags = 0;
+    switch (image.m_format)
+    {
+    case VK_FORMAT_R8_SNORM:
+    case VK_FORMAT_R8G8_SNORM:
+    case VK_FORMAT_R8G8B8_SNORM:
+    case VK_FORMAT_B8G8R8_SNORM:
+    case VK_FORMAT_R8G8B8A8_SNORM:
+    case VK_FORMAT_B8G8R8A8_SNORM:
+    case VK_FORMAT_A8B8G8R8_SNORM_PACK32:
+    case VK_FORMAT_A2R10G10B10_SNORM_PACK32:
+    case VK_FORMAT_A2B10G10R10_SNORM_PACK32:
+    case VK_FORMAT_R16_SNORM:
+    case VK_FORMAT_R16G16_SNORM:
+    case VK_FORMAT_R16G16B16_SNORM:
+    case VK_FORMAT_R16G16B16A16_SNORM:
+    case VK_FORMAT_BC4_SNORM_BLOCK:
+    case VK_FORMAT_BC5_SNORM_BLOCK:
+    case VK_FORMAT_EAC_R11_SNORM_BLOCK:
+    case VK_FORMAT_EAC_R11G11_SNORM_BLOCK:
+        textureFlags |= Texture::Flag_SNORM;
+        break;
+    }
+
+    std::vector<Image> images;
+    images.push_back(image);
+
+    return new VulkanTexture(
+        setup.m_name, image.m_width, image.m_height, 1, image.m_mipLevels, image.m_numLayers, setup.m_isCubeMap ? Texture::CubeMap : Texture::Texture2D, textureFlags,
+        VK_IMAGE_ASPECT_COLOR_BIT, images, num_DeviceRenderTargetFormat, false, false);
+}
+
+
+VulkanTexture* VulkanTexture::CreateRenderTarget(const std::string& name, const unsigned int width, const unsigned int height, const unsigned int depth, const unsigned int numMips, const unsigned int numLayers, DeviceRenderTargetFormat format)
+{
     VkFormat vkFormat;
     bool isMono = IsMono(format);
 
@@ -209,6 +234,7 @@ void VulkanTexture::CreateRenderTarget(const unsigned int width, const unsigned 
         break;
     }
 
+    std::vector<Image> images;
     {
         #ifdef VK_STRICT_INITIAL_LAYOUT
         CommandBufferBlock cmdBlock(gVulkan.m_tempCommandBuffer, gVulkan.GetQueue());
@@ -222,7 +248,7 @@ void VulkanTexture::CreateRenderTarget(const unsigned int width, const unsigned 
             Image image;
             image.Init(
                 &gVulkan.m_logicalDevice,
-                GetName().c_str(),
+                name.c_str(),
                 width, height, depth,
                 numMips,
                 numLayers,
@@ -240,26 +266,28 @@ void VulkanTexture::CreateRenderTarget(const unsigned int width, const unsigned 
                 VK_IMAGE_ASPECT_COLOR_BIT);
             #endif
 
-            m_images.push_back(image);
+            images.push_back(image);
         }
     }
 
-    Create(1, VK_IMAGE_ASPECT_COLOR_BIT, isMono, false);
-    m_renderTargetFormat = format;
+    UINT textureFlags = 0;
+    if (VulkanTexture::NeedsSwizzle(format))
+        textureFlags |= Texture::Flag_HasSwizzle;
+
+    return new VulkanTexture(
+        name, width, height, depth, numMips, numLayers, Texture::RenderTarget, textureFlags,
+        VK_IMAGE_ASPECT_COLOR_BIT, images, format, isMono, false);
 }
 
-void VulkanTexture::CreateDepthBuffer(const unsigned int width, const unsigned int height)
+VulkanTexture* VulkanTexture::CreateDepthBuffer(const std::string& name, const unsigned int width, const unsigned int height)
 {
-    assert(GetType() == Texture::DepthBuffer);
-    assert(!m_images.size());
-
     VkImageAspectFlagBits aspectFlags = (VkImageAspectFlagBits)(VK_IMAGE_ASPECT_DEPTH_BIT | VK_IMAGE_ASPECT_STENCIL_BIT);
     VkExtent2D vkExtent = gVulkan.m_swapChain.GetExtent();
 
     Image image;
     image.InitDepthBuffer(
         &gVulkan.m_logicalDevice,
-        GetName().c_str(),
+        name.c_str(),
         vkExtent.width,
         vkExtent.height,
         VkImageUsageFlagBits(VK_IMAGE_USAGE_DEPTH_STENCIL_ATTACHMENT_BIT | /*if reading*/ VK_IMAGE_USAGE_SAMPLED_BIT | VK_IMAGE_USAGE_INPUT_ATTACHMENT_BIT));
@@ -277,21 +305,20 @@ void VulkanTexture::CreateDepthBuffer(const unsigned int width, const unsigned i
     }
     #endif
 
-    m_images.push_back(image);
-    Create(1, aspectFlags, false, false);
+    std::vector<Image> images;
+    images.push_back(image);
+
+    return new VulkanTexture(name, width, height, 1, 1, 1, Texture::DepthBuffer, Texture::Flag_None, aspectFlags, images, num_DeviceRenderTargetFormat, false, false);
 }
 
 // note: since this is for the back buffer (not any other render target), we must create an image per swapChain.GetNum()
-void VulkanTexture::CreateBackBufferRenderTarget(const SwapChain& swapChain)
+VulkanTexture* VulkanTexture::CreateBackBufferRenderTarget(const std::string& name, const SwapChain& swapChain)
 {
-    m_renderTargetFormat = DeviceRenderTargetFormat::DeviceRenderTargetFormat_BackBufferCompatible;
-    m_targetsSwapChain = true;
-
     const std::vector<SwapChain::SwapIndexData> swapIndexData = swapChain.GetSwapIndexData();
     VkDevice logicalDevice = gVulkan.GetVkDevice();
 
-    assert(!m_images.size() && m_SRVs.IsEmpty() && m_RTVs.IsEmpty());
-    m_images.resize(swapChain.GetNum());
+    std::vector<Image> images;
+    images.resize(swapChain.GetNum());
 
     #ifdef VK_STRICT_INITIAL_LAYOUT
     CommandBufferBlock cmdBlock(gVulkan.m_tempCommandBuffer, gVulkan.GetQueue());
@@ -305,8 +332,8 @@ void VulkanTexture::CreateBackBufferRenderTarget(const SwapChain& swapChain)
 
         for (size_t swapIndex = 0; swapIndex < swapChain.GetNum(); ++swapIndex)
         {
-            m_images[swapIndex].m_vkImage = swapIndexData[swapIndex].m_vkSwapChainImage;
-            m_images[swapIndex].InitNonVk(
+            images[swapIndex].m_vkImage = swapIndexData[swapIndex].m_vkSwapChainImage;
+            images[swapIndex].InitNonVk(
                 &gVulkan.m_logicalDevice,
                 "swapchain",
                 swapChain.GetExtent().width, swapChain.GetExtent().height,
@@ -328,7 +355,18 @@ void VulkanTexture::CreateBackBufferRenderTarget(const SwapChain& swapChain)
         }
     }
 
-    Create(1, VK_IMAGE_VIEW_TYPE_2D, false, false);
+    return new VulkanTexture(
+        name, swapChain.GetExtent().width, swapChain.GetExtent().height, 1, 1, 1, Texture::RenderTarget, Texture::Flag_Present,
+        VK_IMAGE_ASPECT_COLOR_BIT, images, DeviceRenderTargetFormat::DeviceRenderTargetFormat_BackBufferCompatible, false, true);
+}
+
+VulkanTexture* VulkanTexture::CreateStagingTexture(const std::string& name, const unsigned int width, const unsigned int height, const unsigned int depth, const unsigned int numMips, const unsigned int numLayers, Texture::Type textureType, DeviceRenderTargetFormat format, const VkFormat stagingFormat)
+{
+    std::vector<Image> nullImages;
+    VulkanTexture* deviceTexture = new VulkanTexture(name, width, height, depth, numMips, numLayers, textureType, Texture::Flag_None, 
+        VK_IMAGE_ASPECT_COLOR_BIT, nullImages, format, false, false);
+    deviceTexture->m_stagingFormat = stagingFormat;
+    return deviceTexture;
 }
 
 VulkanTexture::~VulkanTexture()
@@ -339,6 +377,18 @@ VulkanTexture::~VulkanTexture()
     for (Buffer& buffer : m_stagingBuffers)
         buffer.Done(&gVulkan.m_logicalDevice);
     m_stagingBuffers.clear();
+}
+
+bool VulkanTexture::IsMono(DeviceRenderTargetFormat format)
+{
+    switch (format)
+    {
+    case DeviceRenderTargetFormat_R_Float:
+    case DeviceRenderTargetFormat_R_U8_Linear:
+        return true;
+    }
+
+    return false;
 }
 
 // - if this is being done frequently, you may want to cache the staging buffer

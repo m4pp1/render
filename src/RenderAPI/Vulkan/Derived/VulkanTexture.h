@@ -16,15 +16,11 @@ class SwapChain;
 class VulkanTexture : public Texture
 {
 public:
-    VulkanTexture(const std::string& name, UINT width, UINT height, UINT depth, UINT numMips, UINT numLayers, Type type, UINT flags);
-
-    static bool IsMono(DeviceRenderTargetFormat format);
-    static bool NeedsSwizzle(DeviceRenderTargetFormat format) { return IsMono(format); }
-
-    void Create(int layerCount, VkImageAspectFlags aspectMask, bool isMono, bool isExclusivelyStagingTexture);
-    void CreateBackBufferRenderTarget(const SwapChain& swapChain);
-    void CreateRenderTarget(const unsigned int width, const unsigned int height, const unsigned int depth, const unsigned int numMips, const unsigned int numLayers, DeviceRenderTargetFormat format);
-    void CreateDepthBuffer(const unsigned int width, const unsigned int height);
+    static VulkanTexture* CreateFromFile(const TextureSetup& setup);
+    static VulkanTexture* CreateBackBufferRenderTarget(const std::string& name, const SwapChain& swapChain);
+    static VulkanTexture* CreateRenderTarget(const std::string& name, const unsigned int width, const unsigned int height, const unsigned int depth, const unsigned int numMips, const unsigned int numLayers, DeviceRenderTargetFormat format);
+    static VulkanTexture* CreateDepthBuffer(const std::string& name, const unsigned int width, const unsigned int height);
+    static VulkanTexture* CreateStagingTexture(const std::string& name, const unsigned int width, const unsigned int height, const unsigned int depth, const unsigned int numMips, const unsigned int numLayers, Texture::Type textureType, DeviceRenderTargetFormat format, const VkFormat stagingFormat);
 
     enum MapType { MapType_None, MapType_Read, MapType_Write };
     void* Map(LogicalDevice* logicalDevice, CommandBuffer* commandBuffer, Queue* queue, const MapType mapType, UINT* rowPitch, UINT* depthPitch);
@@ -38,13 +34,11 @@ public:
 
     void InternalClear(LogicalDevice* logicalDevice, bool free);
 
-    void AddImage(const Image& image) { m_images.push_back(image); }
     size_t GetNumImages() { return m_images.size(); }
 
     void AddStagingBuffer(const Buffer& buffer) { m_stagingBuffers.push_back(buffer); }
     Buffer& GetStagingBuffer(const size_t swapIndex) { return m_stagingBuffers[swapIndex]; } // could be internal
     size_t GetNumStagingBuffers() const { return m_stagingBuffers.size(); }
-    void SetStagingFormat(const VkFormat format) { m_stagingFormat = format; }
     const VkFormat GetStagingFormat() const { return m_stagingFormat; }
 
     const size_t TranslateSwapIndex(const size_t index) const
@@ -105,19 +99,25 @@ public:
     static VkImageLayout StaticTextureLayoutToVkLayout(TextureLayout textureLayout, bool isDepthStencil, bool forceUndefined = false);
 
 private:
+    VulkanTexture(
+        const std::string& name, UINT width, UINT height, UINT depth, UINT numMips, UINT numLayers, Type type, UINT flags,
+        VkImageAspectFlags fullAspectMask, const std::vector<Image>& images, DeviceRenderTargetFormat renderTargetFormat, bool isMono, bool targetsSwapChain);
     ~VulkanTexture();
 
     static void CopyInternal(VulkanTexture* deviceSrcTexture, VulkanTexture* deviceDstTexture, VkCommandBuffer vkCmdBuffer);
+
+    static bool IsMono(DeviceRenderTargetFormat format);
+    static bool NeedsSwizzle(DeviceRenderTargetFormat format) { return IsMono(format); }
 
     void InitImageView(
         const Image& image, const VkComponentMapping vkComponentMapping, VkImageAspectFlags vkAspectFlags,
         const TextureViewData& viewData, ImageView& imageView) const;
 
-    VkImageAspectFlags m_fullAspectMask;
-    bool m_isMono;
-
     const static size_t MaxImages = 4;
     std::vector<Image> m_images;
+
+    VkImageAspectFlags m_fullAspectMask;
+    bool m_isMono;
 
     // separate read and write views. we want to read mono textures as R000, per dx
     // but when a VkFrameBuffer writes to them, they can't have a swizzle.

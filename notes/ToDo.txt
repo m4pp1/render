@@ -579,7 +579,7 @@ x assao pass names don't line up well, reorder 'pass' parts
   reflect the underlying resource. 
   we could introduce a wrapper (which sucks a bit tbh)
   but even then, the (rdoc) debug resource name isn't accurate either
-- the Help wrapper code in AssImpMeshLoader.cpp should go really
+x the Help wrapper code in AssImpMeshLoader.cpp should go really << removed this a while back
 x SubPass::Detach() should receive a Device*, so it doesn't have to call Device::Get()
 x StencilLighting::Detach(): as above
 
