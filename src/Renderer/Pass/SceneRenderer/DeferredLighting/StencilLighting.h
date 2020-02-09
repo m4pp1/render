@@ -16,7 +16,7 @@ public:
 
     void Attach(Device* device);
     void Render(Device* device, const Pass::RenderData& renderData, const Light* lights, const size_t numLights);
-    void Detach();
+    void Detach(Device* device);
 
 private:
     void CopyDeferredLightsAndSort(const Light* lights, const size_t numLights);

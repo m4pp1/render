@@ -295,7 +295,7 @@ void SubPass::Attach(Device* device)
         m_renderCount = (int)device->GetSwapChainLength();
 }
 
-void SubPass::Detach()
+void SubPass::Detach(Device* device)
 {
     if (m_material)
     {
@@ -305,7 +305,7 @@ void SubPass::Detach()
 
     delete m_vertexBuffer;
     if (m_pipeline)
-        Device::Get()->DestroyPipelineState(m_pipeline);
+        device->DestroyPipelineState(m_pipeline);
     delete m_renderPass;
 }
 

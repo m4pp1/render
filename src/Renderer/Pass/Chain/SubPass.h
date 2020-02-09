@@ -126,7 +126,7 @@ struct SubPass
 
     // attachment interface
     void                        Attach(Device* device);
-    void                        Detach();
+    void                        Detach(Device* device);
 
     void                        UpdateBuffers(Device* device);
     void                        ClearDirtyFlags();

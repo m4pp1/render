@@ -580,8 +580,8 @@ sponza
   we could introduce a wrapper (which sucks a bit tbh)
   but even then, the (rdoc) debug resource name isn't accurate either
 - the Help wrapper code in AssImpMeshLoader.cpp should go really
-- SubPass::Detach() should receive a Device*, so it doesn't have to call Device::Get()
-- StencilLighting::Detach(): as above
+x SubPass::Detach() should receive a Device*, so it doesn't have to call Device::Get()
+x StencilLighting::Detach(): as above
 
 - m_shonkyRenderPassHash: better understand how PipelineStateSetup has become tied to RenderPass
 - consider 'buffer views' to workaround having to create layouts on the fly in dx

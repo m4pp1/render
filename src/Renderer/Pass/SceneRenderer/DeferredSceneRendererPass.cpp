@@ -165,10 +165,10 @@ void DeferredSceneRendererRenderPass::Attach(Device* device)
         m_stencilLighting.Attach(device);
 }
 
-void DeferredSceneRendererRenderPass::Detach()
+void DeferredSceneRendererRenderPass::Detach(Device* device)
 {
     if (gDeferredLightingType == DeferredLightingType_Stencil)
-        m_stencilLighting.Detach();
+        m_stencilLighting.Detach(device);
 }
 
 void DeferredSceneRendererRenderPass::Render(Device* device, const RenderData& renderData)

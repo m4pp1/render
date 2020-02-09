@@ -203,12 +203,12 @@ void StencilLighting::Render(Device* device, const Pass::RenderData& renderData,
     RenderDeferredLights(device, renderData.m_input);
 }
 
-void StencilLighting::Detach()
+void StencilLighting::Detach(Device* device)
 {
     for (int pipe = 0; pipe < num_PipeID; ++pipe)
         for (int pass = 0; pass < MaxLightPass; ++pass)
             if (m_pipe[pipe][pass])
-                Device::Get()->DestroyPipelineState(m_pipe[pipe][pass]); // TODO: we should have Device* passed into this function
+                device->DestroyPipelineState(m_pipe[pipe][pass]);
 
     for (size_t i = 0; i < num_VBID; ++i)
         delete m_VB[i].m_vertexBuffer;

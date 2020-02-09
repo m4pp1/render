@@ -530,11 +530,11 @@ void PassChain::Detach(Device* device)
     for (Pass* pass : m_passes)
     {
         pass->AttachToPassChain(nullptr);
-        pass->Detach();
+        pass->Detach(device);
     }
 
     for (SubPass* subPass : m_subPasses)
-        subPass->Detach();
+        subPass->Detach(device);
 
     //delete m_depthStencil;
     //m_depthStencil = nullptr;

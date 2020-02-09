@@ -13,9 +13,9 @@ public:
 
 protected:
     void GatherSubPassSetups(const TemplateData& templateData, std::vector<SubPassSetup>& subPassSetups);
-    void Attach(Device* device);
-    void Render(Device* device, const RenderData& renderData);
-    void Detach();
+    void Attach(Device* device) override;
+    void Render(Device* device, const RenderData& renderData) override;
+    void Detach(Device* device) override;
 
 private:
     void SetupGenericOutputPass(SubPassSetup& passSetup, const LoadOp loadOp = LoadOp_DontCare) const;

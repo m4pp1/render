@@ -325,7 +325,7 @@ public:
     };
     virtual void Render(Device* device, const RenderData& renderData) {} // called if m_debugCallbackID != -1
     virtual void End(Device* device) {}
-    virtual void Detach() {}
+    virtual void Detach(Device* device) {}
 
     const char* GetName() const { return m_name; }
     const bool IsEnabled() const { return m_enabled; }
