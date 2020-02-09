@@ -338,7 +338,7 @@ tiled lighting
 x split tiled and non-tiled lighting into separate files
 x VULKAN_CPU_WRITE_TEST isn't a good name any more
 - probably the TILED_LIGHTING stuff should move to lighting.hlsl
-- VulkanTexture::CreateRenderTarget() TODO "probably this should move to Vulkan class"
+x VulkanTexture::CreateRenderTarget() TODO "probably this should move to Vulkan class"
 - remove UpdateUniformBuffers() in Pass::Render() without breaking things
 - is using a linear depth range a good idea? this doesn't http://www.humus.name/Articles/PracticalClusteredShading.pdf
 - PassChain.cpp: Attachment ctor should pass in values
@@ -622,8 +622,8 @@ same thing
 - // TODO: likely this can become a flat array[4], reducing changes for now as some things check size()
 
 same thing
-- VulkanTexture::Create() is a little pointless now, strip down
-- passing lots of things to VulkanTexture::Create() which we have anyway?
+x VulkanTexture::Create() is a little pointless now, strip down
+x passing lots of things to VulkanTexture::Create() which we have anyway?
 
 issues
 - tiles are glitching in 4k on vk? [saw once in release. lots of swapping?]
