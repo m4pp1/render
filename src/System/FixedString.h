@@ -1,19 +1,48 @@
 #pragma once
 
-// note: this uses the secure string functions so
-// - your string may be truncated if it overflows
-// - you are accepting the cost of explicit truncation checks
 template<int Size>
 class FixedString
 {
 public:
     FixedString() {}
 
-    FixedString(const char* text) { strcpy_s(m_text, text); }
-    void append(const char* text) { strcat_s(m_text, text); }
-
     operator const char*() const { return m_text; }
     operator char*() { return m_text; }
 
     char m_text[Size];
 };
+
+// note: this uses the secure string functions so
+// - your string may be truncated if it overflows
+// - you are accepting the cost of explicit truncation checks
+template<int Size>
+class TruncatingFixedString : public FixedString<Size>
+{
+public:
+    TruncatingFixedString(const char* text) { strcpy_s(m_text, text); }
+    void append(const char* text) { strcat_s(m_text, text); }
+};
+
+#ifdef _MSC_VER
+#pragma warning(push)
+#pragma warning(disable : 4996)
+#endif
+template<int Size>
+class AssertingFixedString : public FixedString<Size>
+{
+public:
+    AssertingFixedString(const char* text)
+    {
+        assert(strlen(text) < Size);
+        strcpy(m_text, text);
+    }
+
+    void append(const char* text)
+    {
+        assert(strlen(text) + strlen(m_text) < Size);
+        strcat(m_text, text);
+    }
+};
+#ifdef _MSC_VER
+#pragma warning(pop)
+#endif

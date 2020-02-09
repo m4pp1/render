@@ -31,6 +31,8 @@ const float Device::s_specPowerRangeMax = 1000.0f;
 
 void Device::InitCommon()
 {
+    m_debugMarkers.reserve(4096);
+
     m_materialManager = new MaterialManager(this);
     m_textureManager = new TextureManager;
     m_currentPassWireframe = false;

@@ -67,7 +67,7 @@ public:
 
     static const unsigned int MaxInfluencesPerBone = 4;
     static const unsigned int MaxBonesPerMesh = 64;
-    typedef FixedString<80> DebugMarker;
+    typedef TruncatingFixedString<80> DebugMarker;
 
     Device(HWND hWnd, const unsigned int width, const unsigned int height, const LightingConfig& lightingConfig);
     ~Device();
