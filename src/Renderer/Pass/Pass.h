@@ -177,7 +177,7 @@ public:
         void AddFragColourPassInput(const char* samplerName, const char* name, uint32_t mipLevel = -1, uint32_t arraySlice = 0)  { m_inputs[ShaderType_Frag].push_back(InputRef(InputRef::PassInput, samplerName, InputRef::Colour, &name, 1, false, nullptr, mipLevel, arraySlice)); }
         void AddFragDepthPassInput(const char* samplerName, const char* name)   { m_inputs[ShaderType_Frag].push_back(InputRef(InputRef::PassInput, samplerName, InputRef::Depth, &name, 1, false, nullptr)); }
         void AddFragStencilPassInput(const char* samplerName, const char* name) { m_inputs[ShaderType_Frag].push_back(InputRef(InputRef::PassInput, samplerName, InputRef::Stencil, &name, 1, false, nullptr)); }
-        void AddFragCustomSampler(const char* samplerName, const TextureSamplerSetup& samplerSetup) { m_customSamplerSetups.push_back(MaterialSetup::CustomSamplerSetup(samplerName, samplerSetup)); }
+        void AddFragCustomSampler(const char* samplerName, const TextureSamplerSetup& samplerSetup) { m_customSamplerSetups.push_back(MaterialSetup::CustomSamplerSetup(samplerName, ShaderType_Frag, samplerSetup)); }
         void AddColourOutput(const char* name,
             BlendMode blendMode = BlendMode_None, 
             LoadOp loadOp = LoadOp_DontCare,

@@ -138,24 +138,28 @@ public:
         }
 
         // custom samplers
-        for (const MaterialSetup::CustomSamplerSetup& csSetup  : materialSetup.m_customSamplerSetup)
+        for (size_t shaderType = 0; shaderType < num_ShaderType; ++shaderType)
         {
-            // TODO: samplers don't currently have (debug) names (not to be confused with the m_name we bind them into)
-            //std::string resName(materialSetup.m_name);
-            //resName.append("VSB");
-
-            D3D11_SHADER_INPUT_BIND_DESC bindDesc;
-            HRESULT hRes = reflectionPtrs[ShaderType_Frag]->GetResourceBindingDescByName(csSetup.m_name, &bindDesc); // NOTE: hardcoded Frag, StorageBufferSetup uses m_shaderType
-            if (SUCCEEDED(hRes))
+            for (const MaterialSetup::CustomSamplerSetup& csSetup : materialSetup.m_customSamplerSetup)
             {
-                assert(bindDesc.Type == D3D_SIT_SAMPLER);
+                // TODO: samplers don't currently have (debug) names (not to be confused with the m_name we bind them into)
+                //std::string resName(materialSetup.m_name);
+                //resName.append("VSB");
 
-                CustomSamplerData slot;
-                slot.m_name = csSetup.m_name;
-                slot.m_bindPoint = bindDesc.BindPoint;
-                slot.m_sampler = static_cast<DX11TextureSampler*>(Device::Get()->CreateTextureSampler(csSetup.m_samplerSetup));
+                D3D11_SHADER_INPUT_BIND_DESC bindDesc;
+                HRESULT hRes = reflectionPtrs[ShaderType_Frag]->GetResourceBindingDescByName(csSetup.m_name, &bindDesc); // NOTE: hardcoded Frag, StorageBufferSetup uses m_shaderType
+                if (SUCCEEDED(hRes))
+                {
+                    assert(bindDesc.Type == D3D_SIT_SAMPLER);
 
-                m_customSamplers.push_back(slot);
+                    CustomSamplerData slot;
+                    slot.m_name = csSetup.m_name;
+                    slot.m_shaderType = csSetup.m_shaderType;
+                    slot.m_bindPoint = bindDesc.BindPoint;
+                    slot.m_sampler = static_cast<DX11TextureSampler*>(Device::Get()->CreateTextureSampler(csSetup.m_samplerSetup));
+
+                    m_customSamplers.push_back(slot);
+                }
             }
         }
 
@@ -289,7 +293,8 @@ public:
 
                 for (const CustomSamplerData& slot : m_customSamplers)
                 {
-                    sampler[slot.m_bindPoint] = slot.m_sampler->m_samplerState;
+                    if (slot.m_shaderType == t)
+                        sampler[slot.m_bindPoint] = slot.m_sampler->m_samplerState;
                 }
 
                 gDX11.SetShaderResources((ShaderType)t, srv, sampler, MaxSlots);
@@ -351,6 +356,7 @@ public:
     struct CustomSamplerData
     {
         const char*         m_name;
+        ShaderType          m_shaderType;
         UINT                m_bindPoint;
         DX11TextureSampler* m_sampler;
     };

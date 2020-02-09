@@ -556,9 +556,9 @@ sponza
   i think the former should go (assuming removed from dx already)
 - surely AssImpLoadMaterial()'s stripTexturePaths logic should be reversed
   (blacklist those with problems)
-- sponza: what is this about?
+- sponza: what is this about? << mask textures not supported
   sponza.obj-material#10: material ignored texture type 3
-- sponza: why are we loading so many materials
+x sponza: why are we loading so many materials
 - assao pass names don't line up well, reorder 'pass' parts
 - AssImpSceneLoader.cpp's Sponza scale hack should be moved out
   so we can pass in a scale via ResourceParams
@@ -603,7 +603,7 @@ design
 priority
 x ASSAOPass.cpp: lots of formats need fixing
 x does the mip generation actually still work, or did i break it [they're fine]
-- probably get sponza working for ref
+x probably get sponza working for ref
 
 very messy
 - DX11Material.h: should support CustomSamplerSetups for vert as wel as frag (same in MaterialSetup.h, add property - don't add array)

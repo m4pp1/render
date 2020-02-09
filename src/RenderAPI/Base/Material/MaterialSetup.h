@@ -78,13 +78,15 @@ struct MaterialSetup
 
     struct CustomSamplerSetup
     {
-        CustomSamplerSetup(const char* name, const TextureSamplerSetup& setup)
+        CustomSamplerSetup(const char* name, const ShaderType shaderType, const TextureSamplerSetup& setup)
             : m_name(name)
+            , m_shaderType(shaderType)
             , m_samplerSetup(setup)
         {
         }
 
         const char*                     m_name;             // ConstantBufferSetup and StorageBufferSetup use m_bufferName, they should change to m_name?
+        ShaderType                      m_shaderType;
         TextureSamplerSetup             m_samplerSetup;     // change to m_sampler, per MaterialTextureSetup?
     };
 
@@ -99,11 +101,6 @@ struct MaterialSetup
     /*bool                        m_forceTransparent;*/
 
     void SetTexture(ShaderType shaderType, const MaterialTextureSetup& textureSetup);
-
-    void AddCustomSampler(const CustomSamplerSetup& customSamplerSetup)
-    {
-        m_customSamplerSetup.push_back(customSamplerSetup);
-    }
 
     MaterialTextureSetup* GetTexture(const ShaderType shaderType, const unsigned int materialSlotID)
     {
@@ -153,6 +150,11 @@ struct MaterialSetup
         m_storageBufferSetup.push_back(sbSetup);
     }
 
+    void AddCustomSampler(const CustomSamplerSetup& customSamplerSetup)
+    {
+        m_customSamplerSetup.push_back(customSamplerSetup);
+    }
+
     void AddDefine(const ShaderType shaderType, const ShaderDefine& shaderDefine)
     {
         assert(shaderType < num_ShaderType);
@@ -197,6 +199,7 @@ protected:
     ShaderDefineVector                  m_defines[num_ShaderType];
 
 private:
+    // TODO: this is a bit weird; only m_textures has ShaderType param, all the others have a .m_shaderType member. create struct StageData?
     std::vector<ConstantBufferSetup>    m_constantBufferSetup;
     std::vector<StorageBufferSetup>     m_storageBufferSetup;
     std::vector<MaterialTextureSetup>	m_textures[num_ShaderType];

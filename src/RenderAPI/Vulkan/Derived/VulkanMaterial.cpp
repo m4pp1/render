@@ -153,8 +153,7 @@ VulkanMaterial::VulkanMaterial(VulkanPipelineState* pipeline, const MaterialSetu
             CustomSamplerSlot& csSlot = m_customSamplers.back();
 
             //csSlot.m_name = csSetup.m_name;
-            csSlot.m_binding = shaderBindings[/*sbSetup.m_shaderType*/ShaderType::ShaderType_Frag].Find(SPV_REFLECT_DESCRIPTOR_TYPE_SAMPLER, csSetup.m_name, true);
-            //sbSlot.m_shaderType = sbSetup.m_shaderType;
+            csSlot.m_binding = shaderBindings[csSetup.m_shaderType].Find(SPV_REFLECT_DESCRIPTOR_TYPE_SAMPLER, csSetup.m_name, true);
             csSlot.m_sampler = Device::Get()->CreateTextureSampler(csSetup.m_samplerSetup);
         }
     }
