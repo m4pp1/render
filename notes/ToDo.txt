@@ -551,11 +551,11 @@ x change summary gpu timer to float
   1>E:\new_src\render\data\shaders\WaterReflectionPixel.hlsl(29,31-53): warning X3571: pow(f, e) will not work for negative f, use abs(f) or conditionally handle negative values if you expect them
 
 sponza
-- we have TextureSetup::m_stripPath (read in VulkanDeviceTexture.cpp)
+x we have TextureSetup::m_stripPath (read in VulkanDeviceTexture.cpp)
   AND PopulateTextureSetup() which does the same.
   i think the former should go (assuming removed from dx already)
-- surely AssImpLoadMaterial()'s stripTexturePaths logic should be reversed
-  (blacklist those with problems)
+x surely AssImpLoadMaterial()'s stripTexturePaths logic should be reversed
+  (blacklist those with problems) << nah, looks like there are more bad than good
 - sponza: what is this about? << mask textures not supported
   sponza.obj-material#10: material ignored texture type 3
 x sponza: why are we loading so many materials
@@ -563,7 +563,7 @@ x assao pass names don't line up well, reorder 'pass' parts
 - AssImpSceneLoader.cpp's Sponza scale hack should be moved out
   so we can pass in a scale via ResourceParams
   (see params.m_scale comment in render.cpp)
-- fix so ENABLE_SCENE_OBJECT_CULLING works with no visible objects
+- fix so ENABLE_SCENE_OBJECT_CULLING works with no visible objects [see also: 'karen' above]
 - clearly sponza loads and runs very badly
   - these are debug things, release runs ok at least
   - every alternate object is empty
@@ -588,6 +588,9 @@ x StencilLighting::Detach(): as above
 x don't just store g_currVertexShader in a global, at least move it to gDX11
 x shutdown crash using stencil lighting (duped delete?)
 - TODO: this is a bit weird; only m_textures has ShaderType param, all the others have a .m_shaderType member. create struct StageData?
+
+
+fix bob!
 
 [[
 design

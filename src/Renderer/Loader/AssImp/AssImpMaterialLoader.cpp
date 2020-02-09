@@ -51,7 +51,6 @@ void PopulateTextureSetup(MaterialTextureSetup& textureSetup, aiMaterial* materi
     }
 
     textureSetup.Init(filename);
-    textureSetup.m_stripPath = stripTexturePaths; // isn't this a bit redundant?
 
     textureSetup.m_sampler.m_uAddressing = Convert(mapMode[0]);
     textureSetup.m_sampler.m_vAddressing = Convert(mapMode[1]);

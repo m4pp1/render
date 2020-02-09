@@ -6,26 +6,6 @@
 
 Texture* Device::CreateTexture(const TextureSetup& setup)
 {
-    // tbh, it feels a bit like there should be some platform neutral code helping us
-
-    // most samples i have seem to try to load from full paths, generally the textures are in the same dir
-    std::vector<std::string> unpathedFilenames;
-
-    //if (stripPath) // TODO: surely we need to catch this platform neutral? in dx11 i have the same hack in Device::LoadTexture()
-    for(std::vector<std::string>::const_iterator iter = setup.m_filenames.begin(); iter != setup.m_filenames.end(); ++iter)
-    {
-        std::string filename = *iter; // nb. *copy*
-
-        if (setup.m_stripPath)
-        {
-            const char* lastSlash = strchr(filename.c_str(), L'/');
-            if (lastSlash)
-                filename = lastSlash + 1;
-        }
-
-        unpathedFilenames.push_back(filename);
-    }
-
     VkImageCreateFlagBits flags;
     if (setup.m_isCubeMap)
         flags = VK_IMAGE_CREATE_CUBE_COMPATIBLE_BIT;
@@ -33,7 +13,7 @@ Texture* Device::CreateTexture(const TextureSetup& setup)
         flags = (VkImageCreateFlagBits)0;
 
     Image image;
-    image.InitFromFile(&gVulkan.m_logicalDevice, gVulkan.m_tempCommandBuffer, setup.m_name.c_str(), unpathedFilenames, flags, setup.m_allowMapRead, setup.m_forceLinear, true);
+    image.InitFromFile(&gVulkan.m_logicalDevice, gVulkan.m_tempCommandBuffer, setup.m_name.c_str(), setup.m_filenames, flags, setup.m_allowMapRead, setup.m_forceLinear, true);
 
     UINT textureFlags = 0;
     switch (image.m_format)
