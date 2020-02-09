@@ -23,9 +23,8 @@ void ImmediateSceneRenderer::RenderObject(Device* device, SceneObject* sceneObje
             sceneObject->RenderObject(device, renderData, sceneRenderPass);
     }
 
-    const SceneObject::SceneObjectList& children = sceneObject->m_children;
-    for (SceneObject::SceneObjectList::const_iterator iter = children.begin(); iter != children.end(); ++iter)
+    for (SceneObject* object : sceneObject->m_children)
     {
-        RenderObject(device, *iter, worldMatrix, sceneRenderPass);
+        RenderObject(device, object, worldMatrix, sceneRenderPass);
     }
 }
