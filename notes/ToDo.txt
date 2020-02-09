@@ -550,6 +550,44 @@ x change summary gpu timer to float
 - is this actually a bug?
   1>E:\new_src\render\data\shaders\WaterReflectionPixel.hlsl(29,31-53): warning X3571: pow(f, e) will not work for negative f, use abs(f) or conditionally handle negative values if you expect them
 
+sponza
+- we have TextureSetup::m_stripPath (read in VulkanDeviceTexture.cpp)
+  AND PopulateTextureSetup() which does the same.
+  i think the former should go (assuming removed from dx already)
+- surely AssImpLoadMaterial()'s stripTexturePaths logic should be reversed
+  (blacklist those with problems)
+- sponza: what is this about?
+  sponza.obj-material#10: material ignored texture type 3
+- sponza: why are we loading so many materials
+- assao pass names don't line up well, reorder 'pass' parts
+- AssImpSceneLoader.cpp's Sponza scale hack should be moved out
+  so we can pass in a scale via ResourceParams
+  (see params.m_scale comment in render.cpp)
+- fix so ENABLE_SCENE_OBJECT_CULLING works with no visible objects
+- clearly sponza loads and runs very badly
+  - these are debug things, release runs ok at least
+  - every alternate object is empty
+  - even then, the assao sample has FAR fewer objects
+    why has it been split quite so excessively (by assimp?)
+  - evidently there is some instancing, but all draw calls in the
+    sample are just 'indexed'
+  - look at the .obj
+    - well there are up to: # object sponza_382
+    - iirc i looked into apack and there wasn't much to it
+
+- we are keeping the name in the PipelineStateSetup, but it doesn't really
+  reflect the underlying resource. 
+  we could introduce a wrapper (which sucks a bit tbh)
+  but even then, the (rdoc) debug resource name isn't accurate either
+- the Help wrapper code in AssImpMeshLoader.cpp should go really
+- SubPass::Detach() should receive a Device*, so it doesn't have to call Device::Get()
+- StencilLighting::Detach(): as above
+
+- m_shonkyRenderPassHash: better understand how PipelineStateSetup has become tied to RenderPass
+- consider 'buffer views' to workaround having to create layouts on the fly in dx
+x don't just store g_currVertexShader in a global, at least move it to gDX11
+- shutdown crash using stencil lighting (duped delete?)
+
 [[
 design
 - the inflexible descriptor set layout definition is what's forcing us to do most of this,

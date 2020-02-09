@@ -609,13 +609,11 @@ PipelineState* Device::_CreatePipelineState(const ResourceName& resourceName, co
     return new DX11PipelineState(this, resourceName, setup);
 }
 
-DX11VertexShader* g_currVertexShader;
-
 void Device::SetPipelineState(PipelineState* pipelineState)
 {
     DX11PipelineState* devicePipelineState = (DX11PipelineState*)pipelineState;
     assert(devicePipelineState);
-    g_currVertexShader = devicePipelineState->Set(this, gDX11.m_immediateContext, gGlobalPipelineVariantStack);
+    gDX11.g_currVertexShader = devicePipelineState->Set(this, gDX11.m_immediateContext, gGlobalPipelineVariantStack);
 }
 
 RenderPass* Device::CreateRenderPass(const ResourceName& debugName, const RenderPassSetup& renderPassSetup)
@@ -1007,7 +1005,7 @@ void Device::SetVertexBuffer(VertexBuffer* vertexBuffer)
 
     // Set the input layout
 
-    ID3D11InputLayout* dxLayout = deviceVertexBuffer->GetLayout(gDX11.m_device, g_currVertexShader->m_shaderCode.get());
+    ID3D11InputLayout* dxLayout = deviceVertexBuffer->GetLayout(gDX11.m_device, gDX11.g_currVertexShader->m_shaderCode.get());
     gDX11.m_immediateContext->IASetInputLayout(dxLayout);
 }
 
