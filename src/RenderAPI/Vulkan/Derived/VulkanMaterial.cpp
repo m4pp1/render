@@ -214,8 +214,7 @@ void VulkanMaterial::Bind()
 
     // descriptorSets[]
     const size_t numChains = Vulkan::num_DefaultDescriptorSet;
-    const DescriptorSetChain* chains[numChains];
-    memset(chains, 0, sizeof(chains));
+    const DescriptorSetChain* chains[numChains] = { 0 };
 
     chains[Vulkan::DescriptorSet_Global] = &gVulkan.m_globalDescriptorSetChain;
     chains[Vulkan::DescriptorSet_Material] = &m_descriptorSet;

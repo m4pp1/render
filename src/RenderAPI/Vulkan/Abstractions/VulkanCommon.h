@@ -4,3 +4,6 @@
 #include "VulkanDebugOptions.h"
 
 #define VK_CHECK(code) { VkResult result = (code); assert(result == VK_SUCCESS); }
+
+static const size_t MaxSwapLength = 4;
+static const size_t MaxDescriptorSetsToBind = 8;

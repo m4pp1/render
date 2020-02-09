@@ -868,17 +868,16 @@ void Vulkan::CMD_BindDescriptorSetsToCurrentPipeline(const char* name, const uin
     #endif
 
     // create VkDescriptorSet[] from DescriptorSetChain*[]
-    std::vector<VkDescriptorSet> vkDescriptorSets;
-    vkDescriptorSets.resize(numChains);
+    std::array<VkDescriptorSet, MaxDescriptorSetsToBind> vkDescriptorSets;
 
     for (int i = 0; i < numChains; ++i)
-        vkDescriptorSets[i] = chains[i]->m_descriptorSets[swapIndex];
+        vkDescriptorSets[i] = chains[i]->Get(swapIndex);
 
     // bind (descriptor sets can be used with any pipeline with a compatible layout)
     gVulkan.m_currCommandBuffer->BindDescriptorSets(
         m_globalPipelineLayout.Get(),
         firstSetIndex,
-        (uint32_t)vkDescriptorSets.size(),
+        (uint32_t)numChains,
         vkDescriptorSets.data(),
         dynamicOffsets, numDynamicOffsets);
 }
