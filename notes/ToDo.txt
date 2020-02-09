@@ -559,7 +559,7 @@ sponza
 - sponza: what is this about? << mask textures not supported
   sponza.obj-material#10: material ignored texture type 3
 x sponza: why are we loading so many materials
-- assao pass names don't line up well, reorder 'pass' parts
+x assao pass names don't line up well, reorder 'pass' parts
 - AssImpSceneLoader.cpp's Sponza scale hack should be moved out
   so we can pass in a scale via ResourceParams
   (see params.m_scale comment in render.cpp)
@@ -587,6 +587,7 @@ x StencilLighting::Detach(): as above
 - consider 'buffer views' to workaround having to create layouts on the fly in dx
 x don't just store g_currVertexShader in a global, at least move it to gDX11
 x shutdown crash using stencil lighting (duped delete?)
+- TODO: this is a bit weird; only m_textures has ShaderType param, all the others have a .m_shaderType member. create struct StageData?
 
 [[
 design
@@ -663,7 +664,7 @@ x // TODO: we pass mipLevels through here, on vulkan this goes through to sample
 - can we validate Texture2D vs Texture2DArray for the data we're passing in?
 
 x why did i have to log created images, are their names not set any more? [code got lost]
-- remove "create image" spam
+x remove "create image" spam
 - test VulkanTexture::CopyImagesFrom()
 - can we do anything about code gutted from TranslateSwapIndex()
 ]]

@@ -154,7 +154,7 @@ void ASSAOPass::GatherSubPassSetups(const TemplateData& templateData, std::vecto
 
         // generate
         {
-            sprintf_s(passName, "assao-generate-q0-pass-%d", pass);
+            sprintf_s(passName, "assao-pass-%d-generate", pass);
             SubPassSetup subpass(templateData, passName);
 
             // added g_depthTexture here and it didn't error on dx. why
@@ -202,7 +202,7 @@ void ASSAOPass::GatherSubPassSetups(const TemplateData& templateData, std::vecto
 
             for (int i = 0; i < blurPasses; ++i)
             {
-                sprintf_s(passName, "assao-blur-pass-%d-blur-%d", pass, i);
+                sprintf_s(passName, "assao-pass-%d-blur-%d", pass, i);
                 SubPassSetup subpass(templateData, passName);
 
                 subpass.AddFragColourPassInput("g_BlurInput", "pingPongHalfResultsA", 0/*, pass << we only have 1 layer, don't use pass */);
