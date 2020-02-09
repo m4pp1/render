@@ -11,9 +11,20 @@ class LogicalDevice;
 class SwapChain;
 class VulkanVertexLayout;
 
+#define DEBUG_PIPELINE_VARIANT_KEEPS_SHADER_CODE_SETUP
+
 // strictly we only need to keep this for all shaders for BindValidator()
 struct VulkanPipelineStateVariantData
 {
+#ifdef DEBUG_PIPELINE_VARIANT_KEEPS_SHADER_CODE_SETUP
+    VulkanPipelineStateVariantData() 
+        : m_vertSetup(ShaderCodeSetup::SekritCode)
+        , m_fragSetup(ShaderCodeSetup::SekritCode)
+    {}
+    ShaderCodeSetup m_vertSetup, m_fragSetup;
+    PipelineStateVariant m_variantData;
+#endif
+
     std::shared_ptr<const ShaderCode> m_code[num_ShaderType];
     VkPipeline m_vkPipeline;
 };

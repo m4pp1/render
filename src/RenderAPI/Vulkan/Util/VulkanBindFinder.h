@@ -13,7 +13,7 @@ struct VulkanBindFinder
         code->GatherBindings(m_bindings);
 
         #ifdef DEBUG_REFLECTION_DUMP
-        Log("bindings dump for %s shaderType %d\n", materialName, shaderType);
+        Log("bindings dump for %s shaderType %d code %p\n", materialName, shaderType, code);
         for (const SpvReflectDescriptorBinding* binding : m_bindings)
             //if (binding->set == Vulkan::DescriptorSet_Material)
                 Log("- %s %d.%d %s %s\n", shaderType == ShaderType_Vert ? "VP" : "FP", binding->set, binding->binding, binding->type_description->type_name, binding->name);

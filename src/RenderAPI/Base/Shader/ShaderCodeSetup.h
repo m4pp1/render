@@ -19,6 +19,10 @@ struct ShaderCodeSetup
 {
     ShaderCodeSetup(const ShaderType type, std::string filename, const ShaderDefineVector* defineVector = nullptr, const bool forceAppPath = true);
 
+    // clunky hack for VulkanPipelineStateVariantData
+    enum WooYay { SekritCode };
+    ShaderCodeSetup(WooYay yay) {}
+
     void AddDefine(LPCSTR name, LPCSTR value);
     void AddDefines(const ShaderDefineVector& defineVector);
     void AddCommaDelimitedDefinesString(LPCSTR definesString);
@@ -37,7 +41,7 @@ struct ShaderCodeSetup
         }
     }
 
-    const ShaderType m_type;
+    ShaderType m_type;
     std::string m_filename;
     LPCSTR m_profile;
     LPCSTR m_entryPoint;

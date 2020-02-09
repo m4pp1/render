@@ -110,6 +110,11 @@ VulkanPipelineStateVariantData VulkanPipelineState::Create(
     VulkanVertexLayout layout(pipelineStateSetup.m_vertLayoutSetup);
     
     VulkanPipelineStateVariantData variantData;
+    #ifdef DEBUG_PIPELINE_VARIANT_KEEPS_SHADER_CODE_SETUP
+    variantData.m_vertSetup = pipelineStateSetup.m_vertCodeSetup;
+    variantData.m_fragSetup = pipelineStateSetup.m_fragCodeSetup;
+    variantData.m_variantData = variant;
+    #endif
     variantData.m_code[ShaderType_Vert] = std::shared_ptr<ShaderCode>(Device::Get()->Compile(pipelineStateSetup.m_vertCodeSetup));
     variantData.m_code[ShaderType_Frag] = std::shared_ptr<ShaderCode>(Device::Get()->Compile(pipelineStateSetup.m_fragCodeSetup));
 

@@ -589,9 +589,9 @@ x don't just store g_currVertexShader in a global, at least move it to gDX11
 x shutdown crash using stencil lighting (duped delete?)
 - TODO: this is a bit weird; only m_textures has ShaderType param, all the others have a .m_shaderType member. create struct StageData?
 
-ENABLE_SCENE_OBJECT_CULLING: strange spike when transitioning to 'no objects'
-
-fix bob!
+eek
+- ENABLE_SCENE_OBJECT_CULLING: strange spike when transitioning to 'no objects'
+- fix HACK_FORCE_SPECULAR
 
 [[
 design
