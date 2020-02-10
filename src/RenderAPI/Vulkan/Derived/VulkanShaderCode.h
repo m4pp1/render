@@ -18,7 +18,26 @@ public:
     const char* GetEntryPoint() const { return m_setup.m_entryPoint; }
 
     #ifdef VK_REFLECTION
-    void GatherBindings(std::vector<SpvReflectDescriptorBinding*>& bindings) const;
+    struct Binding
+    {
+        Binding() {}
+        Binding(const SpvReflectDescriptorBinding* reflectedBinding)
+        {
+            m_name = reflectedBinding->name;
+            m_typeName = reflectedBinding->type_description->type_name;
+            m_type = (VkDescriptorType)reflectedBinding->descriptor_type;
+            m_set = reflectedBinding->set;
+            m_binding = reflectedBinding->binding;
+        }
+
+        const char*         m_name;
+        const char*         m_typeName;
+        VkDescriptorType    m_type;
+        uint32_t            m_set;
+        uint32_t            m_binding;
+    };
+
+    const std::vector<Binding>& GetCachedBindings() const { return m_bindings; }
 
     void GatherInputAttributes(std::vector<SpvReflectInterfaceVariable*>& inputAttributes) const;
 
@@ -44,5 +63,6 @@ private:
 
     #ifdef VK_REFLECTION
     SpvReflectShaderModule m_reflection;
+    std::vector<Binding> m_bindings;
     #endif
 };

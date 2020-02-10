@@ -57,7 +57,7 @@ const int DisplayH = 1080 * 2;
 float ambient = 0.2f;
 
 #define USE_DEFERRED_RENDERER
-#define ENABLE_SCENE_OBJECT_CULLING // TODO: strange spike when we go to zero objects. SetObjectRenderData() in SubPass was added to fix crash. relevant?
+//#define ENABLE_SCENE_OBJECT_CULLING // TODO: strange spike when we go to zero objects. SetObjectRenderData() in SubPass was added to fix crash. relevant?
 //#define GLOBAL_POS_LIGHT
 //#define SKINANDBONES_REF_TEST
 //#define TERRAIN_TEST
@@ -97,7 +97,7 @@ const char* g_models[] =
     "models\\sponza\\sponza.obj",
 };
 const char* g_forceModel = 
-    "models\\bob.md5mesh"
+    //"models\\bob.md5mesh"
     //"models\\hierarchy.lwo"
     //"models\\alex\\Alex.FBX"
     //"models\\cube\\normal\\cube.fbx"
@@ -110,7 +110,7 @@ const char* g_forceModel =
     //"models\\karen\\Karen_Suit.dae"
     //"models\\witcher3\\triss1_w2mesh\\body_01_wa__triss.w2mesh"
     //"models\\witcher3\\triss1_w2mesh\\he_01_wa__triss.w2mesh"
-    //"models\\sponza\\sponza.obj"
+    "models\\sponza\\sponza.obj"
     ;
 const int IDM_FirstModel = 5000; // seems out of the way of anything we create in resource editor
 HMENU g_modelMenu;

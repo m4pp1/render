@@ -20,14 +20,10 @@ struct BindValidator
 
     void AddPipelineBindings(const ShaderType shaderType, const ShaderCode* shaderCode)
     {
-        std::vector<SpvReflectDescriptorBinding*> reflectedBindings;
-        (static_cast<const VulkanShaderCode*>(shaderCode))->GatherBindings(reflectedBindings);
+        const VulkanShaderCode* vulkanShaderCode = static_cast<const VulkanShaderCode*>(shaderCode);
+        const std::vector<VulkanShaderCode::Binding>& bindings = vulkanShaderCode->GetCachedBindings();
 
-        for (auto reflectedBinding : reflectedBindings)
-        {
-            Binding binding(shaderType, reflectedBinding);
-            m_allBindings.push_back(binding);
-        }
+        m_allBindings[shaderType] = &bindings;
     }
 
     void ValidateDescriptorSets(const char* materialName, const DescriptorSetChain** chains, const size_t numChains)
@@ -35,84 +31,144 @@ struct BindValidator
         //if (!strcmp(materialName, "body_01_wa__triss.w2mesh#3"))
         //    materialName = materialName;
 
-        for (Binding& binding : m_allBindings)
+#if 1 // avoid stl or heap allocation, speeds up debug builds
+        size_t numWrittenBindings = 0;
+        for (uint32_t i = 0; i < numChains; ++i)
+            numWrittenBindings += chains[i]->m_debugInfo.size();
+
+        static const size_t MaxBindings = 256;
+        assert(numWrittenBindings < MaxBindings);
+
+        DescriptorSetChain::DebugInfo writtenBindings[MaxBindings];
+        DescriptorSetChain::DebugInfo* dst = writtenBindings;
+        for (uint32_t i = 0; i < numChains; ++i)
         {
-            bool foundSet = false;
-            bool foundBinding = false;
+            const DescriptorSetChain* chain = chains[i];
+            const uint32_t set = chain->m_setID;
 
-            for (uint32_t i = 0; i < numChains; ++i)
+            for (const DescriptorSetChain::DebugInfo& write : chain->m_debugInfo)
+                *dst++ = write;
+        }
+
+        for (int shaderType = 0; shaderType < num_ShaderType; ++shaderType)
+        {
+            for (const VulkanShaderCode::Binding& binding : *m_allBindings[shaderType])
             {
-                const DescriptorSetChain* chain = chains[i];
-                const uint32_t set = chain->m_setID;
+                bool foundBinding = false;
 
-                if (binding.m_set == set)
+                for (DescriptorSetChain::DebugInfo* dst = writtenBindings; dst < writtenBindings + numWrittenBindings; ++dst)
                 {
-                    foundSet = true;
-
-                    for (const DescriptorSetChain::DebugInfo& write : chain->m_debugInfo)
+                    if (binding.m_binding == dst->m_binding)
                     {
-                        if (binding.m_binding == write.m_binding)
+                        switch (dst->m_type)
                         {
-                            switch (write.m_type)
-                            {
-                            case VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER:
-                            case VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER_DYNAMIC:
-                                assert(binding.m_type == VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER);
-                                break;
-                            case VK_DESCRIPTOR_TYPE_STORAGE_BUFFER:
-                            case VK_DESCRIPTOR_TYPE_STORAGE_BUFFER_DYNAMIC:
-                                assert(binding.m_type == VK_DESCRIPTOR_TYPE_STORAGE_BUFFER);
-                                break;
-                            case VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER:
-                                assert(binding.m_type == VK_DESCRIPTOR_TYPE_SAMPLED_IMAGE || binding.m_type == VK_DESCRIPTOR_TYPE_SAMPLER);
-                                break;
-                            case VK_DESCRIPTOR_TYPE_SAMPLER:
-                                assert(binding.m_type == VK_DESCRIPTOR_TYPE_SAMPLER);
-                                break;
-                            default:
-                                assert(0);
-                            }
-
-                            foundBinding = true;
+                        case VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER:
+                        case VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER_DYNAMIC:
+                            assert(binding.m_type == VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER);
                             break;
+                        case VK_DESCRIPTOR_TYPE_STORAGE_BUFFER:
+                        case VK_DESCRIPTOR_TYPE_STORAGE_BUFFER_DYNAMIC:
+                            assert(binding.m_type == VK_DESCRIPTOR_TYPE_STORAGE_BUFFER);
+                            break;
+                        case VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER:
+                            assert(binding.m_type == VK_DESCRIPTOR_TYPE_SAMPLED_IMAGE || binding.m_type == VK_DESCRIPTOR_TYPE_SAMPLER);
+                            break;
+                        case VK_DESCRIPTOR_TYPE_SAMPLER:
+                            assert(binding.m_type == VK_DESCRIPTOR_TYPE_SAMPLER);
+                            break;
+                        default:
+                            assert(0);
                         }
+
+                        foundBinding = true;
+                        break;
+                    }
+                }
+
+                if (!foundBinding)
+                {
+                    bool foundSet = false;
+                    for (const DescriptorSetChain** chain = chains; chains < chains + numChains; ++chain)
+                        if ((*chain)->m_setID == binding.m_set)
+                            foundSet = true;
+
+                    if (foundSet)
+                    {
+                        assertm(false, "material:%s %s set:%d binding:%d name:%s/%s type:%d did not have descriptor write",
+                            materialName,
+                            shaderType == ShaderType_Vert ? "VERT" : "FRAG",
+                            binding.m_set,
+                            binding.m_binding,
+                            binding.m_typeName,
+                            binding.m_name,
+                            binding.m_type);
                     }
                 }
             }
-
-            if (foundSet)
-                assertm(foundBinding, "material:%s %s set:%d binding:%d name:%s/%s type:%d did not have descriptor write",
-                    materialName,
-                    binding.m_shaderType == ShaderType_Vert ? "VERT" : "FRAG",
-                    binding.m_set,
-                    binding.m_binding,
-                    binding.m_typeName,
-                    binding.m_name,
-                    binding.m_type);
         }
+#else
+        for (int shaderType = 0; shaderType < num_ShaderType; ++shaderType)
+        {
+            for (const VulkanShaderCode::Binding& binding : *m_allBindings[shaderType])
+            {
+                bool foundSet = false;
+                bool foundBinding = false;
+
+                for (uint32_t i = 0; i < numChains; ++i)
+                {
+                    const DescriptorSetChain* chain = chains[i];
+                    const uint32_t set = chain->m_setID;
+
+                    if (binding.m_set == set)
+                    {
+                        foundSet = true;
+
+                        for (const DescriptorSetChain::DebugInfo& write : chain->m_debugInfo)
+                        {
+                            if (binding.m_binding == write.m_binding)
+                            {
+                                switch (write.m_type)
+                                {
+                                case VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER:
+                                case VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER_DYNAMIC:
+                                    assert(binding.m_type == VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER);
+                                    break;
+                                case VK_DESCRIPTOR_TYPE_STORAGE_BUFFER:
+                                case VK_DESCRIPTOR_TYPE_STORAGE_BUFFER_DYNAMIC:
+                                    assert(binding.m_type == VK_DESCRIPTOR_TYPE_STORAGE_BUFFER);
+                                    break;
+                                case VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER:
+                                    assert(binding.m_type == VK_DESCRIPTOR_TYPE_SAMPLED_IMAGE || binding.m_type == VK_DESCRIPTOR_TYPE_SAMPLER);
+                                    break;
+                                case VK_DESCRIPTOR_TYPE_SAMPLER:
+                                    assert(binding.m_type == VK_DESCRIPTOR_TYPE_SAMPLER);
+                                    break;
+                                default:
+                                    assert(0);
+                                }
+
+                                foundBinding = true;
+                                break;
+                            }
+                        }
+                    }
+                }
+
+                if (foundSet)
+                    assertm(foundBinding, "material:%s %s set:%d binding:%d name:%s/%s type:%d did not have descriptor write",
+                        materialName,
+                        shaderType == ShaderType_Vert ? "VERT" : "FRAG",
+                        binding.m_set,
+                        binding.m_binding,
+                        binding.m_typeName,
+                        binding.m_name,
+                        binding.m_type);
+            }
+        }
+#endif
     }
 
-    struct Binding
-    {
-        Binding(const ShaderType shaderType, const SpvReflectDescriptorBinding* reflectedBinding)
-            : m_shaderType(shaderType)
-        {
-            m_name = reflectedBinding->name;
-            m_typeName = reflectedBinding->type_description->type_name;
-            m_type = (VkDescriptorType)reflectedBinding->descriptor_type;
-            m_set = reflectedBinding->set;
-            m_binding = reflectedBinding->binding;
-        }
-
-        ShaderType          m_shaderType;
-        const char* m_name;
-        const char* m_typeName;
-        VkDescriptorType    m_type;
-        uint32_t            m_set;
-        uint32_t            m_binding;
-    };
-
-    std::vector<Binding> m_allBindings;
+    const std::vector<VulkanShaderCode::Binding>* m_allBindings[num_ShaderType];
 };
 #endif
 
