@@ -83,6 +83,24 @@ VulkanShaderCode::VulkanShaderCode(
 #ifdef VK_REFLECTION
     ValidateEntryPoint();
 #endif
+
+    // gather bindings
+    std::vector<SpvReflectDescriptorBinding*> spvBindings;
+    SpvReflectResult result;
+    uint32_t numBindings;
+
+    result = spvReflectEnumerateDescriptorBindings(&m_reflection, &numBindings, nullptr);
+    assert(result == SPV_REFLECT_RESULT_SUCCESS);
+
+    spvBindings.resize(numBindings);
+    if (numBindings)
+        result = spvReflectEnumerateDescriptorBindings(&m_reflection, &numBindings, &spvBindings[0]);
+
+    for (SpvReflectDescriptorBinding* spvBinding : spvBindings)
+    {
+        Binding binding(spvBinding);
+        m_bindings.push_back(binding);
+    }
 }
 
 VulkanShaderCode::~VulkanShaderCode()
@@ -116,19 +134,6 @@ const char* VulkanShaderCode::ShaderDefineVectorToString(const ShaderDefineVecto
 }
 
 #ifdef VK_REFLECTION
-void VulkanShaderCode::GatherBindings(std::vector<SpvReflectDescriptorBinding*>& bindings) const
-{
-    SpvReflectResult result;
-    uint32_t numBindings;
-
-    result = spvReflectEnumerateDescriptorBindings(&m_reflection, &numBindings, nullptr);
-    assert(result == SPV_REFLECT_RESULT_SUCCESS);
-
-    bindings.resize(numBindings);
-    if (numBindings)
-        result = spvReflectEnumerateDescriptorBindings(&m_reflection, &numBindings, &bindings[0]);
-}
-
 void VulkanShaderCode::GatherInputAttributes(std::vector<SpvReflectInterfaceVariable*>& inputAttributes) const
 {
     SpvReflectResult result;

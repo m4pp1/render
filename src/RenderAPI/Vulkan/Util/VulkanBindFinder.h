@@ -10,37 +10,37 @@ struct VulkanBindFinder
         m_materialName = materialName;
 
         const VulkanShaderCode* code = static_cast<const VulkanShaderCode*>(variantData->m_code[shaderType].get());
-        code->GatherBindings(m_bindings);
+        m_bindings = &code->GetCachedBindings();
 
         #ifdef DEBUG_REFLECTION_DUMP
         Log("bindings dump for %s shaderType %d code %p\n", materialName, shaderType, code);
-        for (const SpvReflectDescriptorBinding* binding : m_bindings)
+        for (const VulkanShaderCode::Binding& binding : *m_bindings)
             //if (binding->set == Vulkan::DescriptorSet_Material)
-                Log("- %s %d.%d %s %s\n", shaderType == ShaderType_Vert ? "VP" : "FP", binding->set, binding->binding, binding->type_description->type_name, binding->name);
+                Log("- %s %d.%d %s %s\n", shaderType == ShaderType_Vert ? "VP" : "FP", binding.m_set, binding.m_binding, binding.m_typeName, binding.m_name);
         #endif
     }
 
     uint32_t Find(const SpvReflectDescriptorType descriptorType, const char* name, const bool assertOnFail)
     {
-        for (const SpvReflectDescriptorBinding* bind : m_bindings)
+        for (const VulkanShaderCode::Binding& bind : *m_bindings)
         {
             const char* bindingName;
-            switch (bind->descriptor_type)
+            switch (bind.m_type)
             {
             case SPV_REFLECT_DESCRIPTOR_TYPE_SAMPLED_IMAGE:
             case SPV_REFLECT_DESCRIPTOR_TYPE_SAMPLER:
-                bindingName = bind->name;
+                bindingName = bind.m_name;
                 break;
             default:
-                bindingName = bind->type_description->type_name;
+                bindingName = bind.m_typeName;
                 break;
             }
 
-            if (bind->set == Vulkan::DescriptorSet_Material &&
-                bind->descriptor_type == descriptorType &&
+            if (bind.m_set == Vulkan::DescriptorSet_Material &&
+                bind.m_type == descriptorType &&
                 !strcmp(bindingName, name))
             {
-                return bind->binding;
+                return bind.m_binding;
             }
         }
 
@@ -52,5 +52,5 @@ struct VulkanBindFinder
 
 private:
     const char* m_materialName;
-    std::vector<SpvReflectDescriptorBinding*> m_bindings;
+    const std::vector<VulkanShaderCode::Binding>* m_bindings;
 };
