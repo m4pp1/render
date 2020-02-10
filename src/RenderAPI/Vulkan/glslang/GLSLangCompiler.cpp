@@ -351,11 +351,6 @@ char* CompileGLSL(const CompileOptions& compileOptions, size_t& size)
         spvOptions.disableOptimizer = true;
 #endif
 
-    // some legit problems with the water shader, cba to fix now ;P
-    if (strstr(filename, "WaterRefractionPixel.hlsl") || strstr(filename, "WaterReflectionPixel.hlsl"))
-        spvOptions.disableOptimizer = true;
-
-
     glslang::GlslangToSpv(*Program.getIntermediate(ShaderType), SpirV, &logger, &spvOptions);
 
     std::string conversionVessages = logger.getAllMessages();

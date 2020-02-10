@@ -14,6 +14,9 @@
 #include "RenderAPI/Core/Manager/TextureManager.h"
 #include "RenderAPI/Device.h"
 
+// these needn't be fatal, but since we reflect an optimised shader, there's really no reason that symbols should be missing
+#define DEBUG_ASSERT_ON_MISSING_BINDING
+
 VulkanMaterial::VulkanMaterial(VulkanPipelineState* pipeline, const MaterialSetup& materialSetup/*, const MaterialSlots& materialSlots*/)
     : Material(materialSetup/*, materialSlots*/)
 {
@@ -49,6 +52,9 @@ VulkanMaterial::VulkanMaterial(VulkanPipelineState* pipeline, const MaterialSetu
         if (shaderBindings[cbSetup.m_shaderType].Find(SPV_REFLECT_DESCRIPTOR_TYPE_UNIFORM_BUFFER, cbSetup.m_bufferName, false) == -1)
         {
             Log("WARNING: material %s shaderType %d constant buffer %s missing (likely optimised out)\n", materialSetup.m_name.c_str(), cbSetup.m_shaderType, cbSetup.m_bufferName);
+            #ifdef DEBUG_ASSERT_ON_MISSING_BINDING
+            assert(false);
+            #endif
         }
         else
         {
@@ -79,6 +85,9 @@ VulkanMaterial::VulkanMaterial(VulkanPipelineState* pipeline, const MaterialSetu
         if (shaderBindings[sbSetup.m_shaderType].Find(SPV_REFLECT_DESCRIPTOR_TYPE_STORAGE_BUFFER, sbSetup.m_bufferName, false) == -1)
         {
             Log("WARNING: material %s shaderType %d storage buffer %s missing (likely optimised out)\n", materialSetup.m_name.c_str(), sbSetup.m_shaderType, sbSetup.m_bufferName);
+            #ifdef DEBUG_ASSERT_ON_MISSING_BINDING
+            assert(false);
+            #endif
         }
         else
         {
@@ -140,9 +149,12 @@ VulkanMaterial::VulkanMaterial(VulkanPipelineState* pipeline, const MaterialSetu
     {
         const MaterialSetup::CustomSamplerSetup& csSetup = materialSetup.m_customSamplerSetup[i]; // these should all use 'setup?'
 
-        if (shaderBindings[/*sbSetup.m_shaderType*/ShaderType::ShaderType_Frag].Find(SPV_REFLECT_DESCRIPTOR_TYPE_SAMPLER, csSetup.m_name, false) == -1)
+        if (shaderBindings[csSetup.m_shaderType].Find(SPV_REFLECT_DESCRIPTOR_TYPE_SAMPLER, csSetup.m_name, false) == -1)
         {
             Log("WARNING: material %s shaderType %d sampler %s missing (likely optimised out)\n", materialSetup.m_name.c_str(), /*sbSetup.m_shaderType*/ShaderType::ShaderType_Frag, csSetup.m_name);
+            #ifdef DEBUG_ASSERT_ON_MISSING_BINDING
+            assert(false);
+            #endif
         }
         else
         {
