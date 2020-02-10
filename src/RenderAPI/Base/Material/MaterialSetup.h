@@ -79,13 +79,13 @@ struct MaterialSetup
     struct CustomSamplerSetup
     {
         CustomSamplerSetup(const char* name, const ShaderType shaderType, const TextureSamplerSetup& setup)
-            : m_name(name)
+            : m_bufferName(name)
             , m_shaderType(shaderType)
             , m_samplerSetup(setup)
         {
         }
 
-        const char*                     m_name;             // ConstantBufferSetup and StorageBufferSetup use m_bufferName, they should change to m_name?
+        const char*                     m_bufferName;
         ShaderType                      m_shaderType;
         TextureSamplerSetup             m_samplerSetup;     // change to m_sampler, per MaterialTextureSetup?
     };

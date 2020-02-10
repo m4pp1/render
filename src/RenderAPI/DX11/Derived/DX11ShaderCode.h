@@ -58,7 +58,7 @@ public:
         }
     }
 
-    static DX11ShaderCode* Create(ID3D11Device* device, const ShaderCodeSetup& setup, const ShaderDefineVector& engineDefines, const bool assertOnError)
+    static DX11ShaderCode* Create(ID3D11Device* device, const ShaderCodeSetup& setup, const ShaderDefineVector& engineDefines, const bool assertOnError, const bool optimise)
     {
         if (setup.m_filename.c_str() && setup.m_entryPoint)
         {
@@ -67,6 +67,9 @@ public:
             #if defined( DEBUG ) || defined( _DEBUG )
             flags |= D3DCOMPILE_DEBUG;
             #endif
+
+            if (optimise)
+                flags |= D3DCOMPILE_OPTIMIZATION_LEVEL3;
 
             std::string description = setup.m_filename;
 

@@ -142,18 +142,18 @@ public:
         {
             for (const MaterialSetup::CustomSamplerSetup& csSetup : materialSetup.m_customSamplerSetup)
             {
-                // TODO: samplers don't currently have (debug) names (not to be confused with the m_name we bind them into)
+                // TODO: samplers don't currently have (debug) names (not to be confused with the m_bufferName we bind them into)
                 //std::string resName(materialSetup.m_name);
                 //resName.append("VSB");
 
                 D3D11_SHADER_INPUT_BIND_DESC bindDesc;
-                HRESULT hRes = reflectionPtrs[ShaderType_Frag]->GetResourceBindingDescByName(csSetup.m_name, &bindDesc); // NOTE: hardcoded Frag, StorageBufferSetup uses m_shaderType
+                HRESULT hRes = reflectionPtrs[ShaderType_Frag]->GetResourceBindingDescByName(csSetup.m_bufferName, &bindDesc); // NOTE: hardcoded Frag, StorageBufferSetup uses m_shaderType
                 if (SUCCEEDED(hRes))
                 {
                     assert(bindDesc.Type == D3D_SIT_SAMPLER);
 
                     CustomSamplerData slot;
-                    slot.m_name = csSetup.m_name;
+                    slot.m_name = csSetup.m_bufferName;
                     slot.m_shaderType = csSetup.m_shaderType;
                     slot.m_bindPoint = bindDesc.BindPoint;
                     slot.m_sampler = static_cast<DX11TextureSampler*>(Device::Get()->CreateTextureSampler(csSetup.m_samplerSetup));

@@ -681,9 +681,9 @@ StructuredBuffer* Device::CreateStructuredBuffer(const ResourceName& debugName, 
     return dxBuffer;
 }
 
-ShaderCode* Device::InternalCompile(const ShaderCodeSetup& setup, const ShaderDefineVector& engineDefines, bool assertOnError)
+ShaderCode* Device::InternalCompile(const ShaderCodeSetup& setup, const ShaderDefineVector& engineDefines, bool assertOnError, bool optimise)
 {
-    return DX11ShaderCode::Create(gDX11.m_device, setup, engineDefines, assertOnError);
+    return DX11ShaderCode::Create(gDX11.m_device, setup, engineDefines, assertOnError, optimise);
 }
 
 void* Device::Map(VertexBuffer* vertexBuffer)

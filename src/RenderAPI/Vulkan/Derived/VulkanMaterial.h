@@ -68,7 +68,7 @@ private:
         struct Slot
         {
             const char*                         m_name;
-            size_t                              m_id;
+            size_t                              m_binding;
             ShaderType                          m_shaderType;
             VulkanOptionalUpdatePerFrameBuffer  m_buffer;
         };
@@ -94,7 +94,7 @@ private:
         {
             for (const Slot& slot : m_slots)
                 if (slot.m_shaderType == shaderType && slot.m_name == name)
-                    return slot.m_id;
+                    return slot.m_binding;
 
             assert(false);
             return -1;
@@ -103,7 +103,7 @@ private:
         Slot* GetSlot(ShaderType shaderType, size_t index)
         {
             for (Slot& slot : m_slots)
-                if (slot.m_id == index)
+                if (slot.m_binding == index)
                     return &slot;
 
             return nullptr;
