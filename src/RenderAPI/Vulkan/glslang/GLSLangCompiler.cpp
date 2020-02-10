@@ -129,6 +129,7 @@ namespace ShaderCache
         crc.Add(compileOptions.language);
         crc.Add(compileOptions.definesString);
         crc.Add(compileOptions.entryPoint);
+        crc.Add(compileOptions.optimise);
         return crc.Get();
     }
 
@@ -284,6 +285,7 @@ char* CompileGLSL(const CompileOptions& compileOptions, size_t& size)
     {
         THasher crc;
         crc.Add(PreprocessedCStr);
+        crc.Add(compileOptionsCRC); // we definitely need this when optimisation flag changes, as this is read later, lets dump the whole lot in
 
         THashType preprocHash = crc.Get();
         if (preprocHash == cachedPreprocHash)
@@ -336,7 +338,7 @@ char* CompileGLSL(const CompileOptions& compileOptions, size_t& size)
     glslang::SpvOptions spvOptions;
 #ifdef DEBUG_DISABLE_OPTIMISE
 #else
-    spvOptions.disableOptimizer = false;
+    spvOptions.disableOptimizer = !compileOptions.optimise;
 #endif
     spvOptions.generateDebugInfo = true;
     spvOptions.validate = true;

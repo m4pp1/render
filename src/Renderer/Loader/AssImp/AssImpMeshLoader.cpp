@@ -23,21 +23,6 @@
 const bool MeshLoaderDebug_LoadWeights = 1; // disabling will also disable animation
 const bool MeshLoaderDebug_AllowSpecular = 1;
 
-// - afaik Materials are generated from the default configuration (so reflect based on that configuration),
-//   this is done in VulkanMaterial ctor using VulkanBindFinder
-// - however, the BindValidator used when VK_VALIDATE_BINDINGS is based on the current pipeline variant
-// - if there are disparities between the default variant and the current variant, 
-//   you may get mismatches in reflected data
-// - for 'bob' 
-//   - in the default pass, he doesn't have specular so we don't set SPECULAR_LIGHTING
-//     and there is no read of g_vMatSpecularColour, so the optimiser can strip cbPerObjectMaterial
-//     (it actually warns as it does this)
-//   - however, in the deferred pass we read g_vMatSpecularColour regardless (as we're gathering, not lighting)
-//     so we do attempt to reference cbPerObjectMaterial, but it was stripped so nothing wrote to its descriptor
-// - as a clunky interim, just force specular on. this means we'll never strip cbPerObjectMaterial
-//   and the two passes are sufficiently similar for it not to break. this is not ideal!
-#define HACK_FORCE_SPECULAR
-
 //
 // AssImpLoadMesh()
 //
@@ -103,10 +88,7 @@ Mesh* AssImpLoadMesh(const struct aiMesh* mesh, const ResourceParams& params, co
         fragSetup.AddDefine ("DIFFUSE_LIGHTING", "1");
 
         aiColor3D specularColour;
-#ifdef HACK_FORCE_SPECULAR
-#else
         if (srcMaterial->Get(AI_MATKEY_COLOR_SPECULAR, specularColour) == aiReturn_SUCCESS && MeshLoaderDebug_AllowSpecular)
-#endif
         {
             vertSetup.AddDefine("SPECULAR_LIGHTING", "1");
             fragSetup.AddDefine ("SPECULAR_LIGHTING", "1");

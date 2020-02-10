@@ -24,14 +24,21 @@ VulkanPipelineState::VulkanPipelineState(ResourceName resourceName, const Pipeli
     assert(estimatedNumOutputs <= Vulkan::MaxOutputsPerDefaultRenderPass);
     VulkanRenderPass* renderPass = gVulkan.m_defaultRenderPass[estimatedNumOutputs];
 
-    PipelineStateVariantStack nullStack;
+    // our 'invalid' variant is unoptimsed, this should ensure no unused symbols are stripped - so we get full reflection data.
+    // all other variants will have symbols stripped, but it's ok to set more, rather than less.
+    // if a subsequent variant adds symbols through ifdefs, then we'd need to add something like a REFLECTION_PASS define
+    PipelineStateVariantStack unoptStack;
+    PipelineStateVariant unoptVariant;
+    unoptVariant.m_unoptimised = true;
+    unoptStack.Push(unoptVariant);
+
     VulkanPipelineStateVariantData data = Create(
         gVulkan.m_logicalDevice.GetDevice(),
         gVulkan.m_globalPipelineLayout.Get(),
         renderPass,
         &gVulkan.m_swapChain,
         m_pipelineStateSetup,
-        nullStack.GetData());
+        unoptStack.GetData());
 
     // TODO: fixme
     // the stack variant we'll create has no concept of the number of outputs and our m_defaultRenderPass is using one output
@@ -60,7 +67,7 @@ void VulkanPipelineState::StaticInvalidatePipelines()
 const VulkanPipelineStateVariantData* VulkanPipelineState::Get(VulkanRenderPass* renderPass, const PipelineStateVariantStack& variantStack)
 {
 #ifdef DEBUG_USE_OBJECT_NAMES
-    if (m_name.m_text == "StandardPipeline")
+    if (m_name.m_text == "assao-prepare-depths-pipe")
         m_name = m_name;
 #endif
 
@@ -86,7 +93,7 @@ const VulkanPipelineStateVariantData* VulkanPipelineState::Get(VulkanRenderPass*
     }
 }
 
-const VulkanPipelineStateVariantData* VulkanPipelineState::GetDefault() const
+const VulkanPipelineStateVariantData* VulkanPipelineState::GetReflectionVariant() const
 {
     return &m_pipelineMap.find(InvalidHash)->second; // idk why m_pipelineMap[InvalidHash] doesn't work
 }
@@ -115,17 +122,15 @@ VulkanPipelineStateVariantData VulkanPipelineState::Create(
     variantData.m_fragSetup = pipelineStateSetup.m_fragCodeSetup;
     variantData.m_variantData = variant;
     #endif
-    variantData.m_code[ShaderType_Vert] = std::shared_ptr<ShaderCode>(Device::Get()->Compile(pipelineStateSetup.m_vertCodeSetup));
-    variantData.m_code[ShaderType_Frag] = std::shared_ptr<ShaderCode>(Device::Get()->Compile(pipelineStateSetup.m_fragCodeSetup));
+    const bool optimise = !variant.m_unoptimised;
 
     for (int shaderType = 0; shaderType < num_ShaderType; ++shaderType)
     {
-        if (variant.m_additionalDefines[shaderType].size())
-        {
-            ShaderCodeSetup setup = variantData.m_code[shaderType]->GetSetup();
+        ShaderCodeSetup setup = (shaderType == ShaderType_Vert) ? pipelineStateSetup.m_vertCodeSetup : pipelineStateSetup.m_fragCodeSetup;
+
+        //if (variant.m_additionalDefines[shaderType].size())
             setup.AddDefines(variant.m_additionalDefines[shaderType]);
-            variantData.m_code[shaderType] = std::shared_ptr<ShaderCode>(Device::Get()->Compile(setup, nullptr));
-        }
+        variantData.m_code[shaderType] = std::shared_ptr<ShaderCode>(Device::Get()->Compile(setup, nullptr, true, optimise));
     }
 
     std::vector<VkPipelineShaderStageCreateInfo> shaderStages;

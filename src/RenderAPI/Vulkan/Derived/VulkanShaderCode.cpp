@@ -6,7 +6,8 @@
 VulkanShaderCode* VulkanShaderCode::Create(
     VkDevice vkLogicalDevice,
     const ShaderCodeSetup& shaderCodeSetup,
-    const ShaderDefineVector& engineDefines)
+    const ShaderDefineVector& engineDefines,
+    bool optimise)
 {
     CompileOptions compileOptions;
 
@@ -31,6 +32,7 @@ VulkanShaderCode* VulkanShaderCode::Create(
 
     compileOptions.definesString = ShaderDefineVectorToString(allDefines);
     compileOptions.entryPoint = shaderCodeSetup.m_entryPoint;
+    compileOptions.optimise = optimise;
 
     size_t size;
     const char* buffer = CompileGLSL(compileOptions, size);

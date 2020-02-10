@@ -8,6 +8,7 @@ struct CompileOptions
     EShLanguage language;
     const char* definesString;
     const char* entryPoint;
+    bool optimise;
 };
 
 char* CompileGLSL(const CompileOptions& compileOptions, size_t& size);

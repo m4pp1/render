@@ -592,6 +592,11 @@ x shutdown crash using stencil lighting (duped delete?)
 eek
 - ENABLE_SCENE_OBJECT_CULLING: strange spike when transitioning to 'no objects'
 - fix HACK_FORCE_SPECULAR
+- this should have gone!
+    // some legit problems with the water shader, cba to fix now ;P
+    if (strstr(filename, "WaterRefractionPixel.hlsl") || strstr(filename, "WaterReflectionPixel.hlsl"))
+        spvOptions.disableOptimizer = true;
+
 
 [[
 design

@@ -37,7 +37,7 @@ public:
     static void StaticInvalidatePipelines();
 
     const VulkanPipelineStateVariantData* Get(VulkanRenderPass* renderPass, const PipelineStateVariantStack& variantStack); // mutable?
-    const VulkanPipelineStateVariantData* GetDefault() const;
+    const VulkanPipelineStateVariantData* GetReflectionVariant() const;
 
 private:
     ~VulkanPipelineState();

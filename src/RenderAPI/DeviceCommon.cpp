@@ -84,7 +84,7 @@ void Device::PopPipelineStateVariant()
 //
 //
 
-ShaderCode* Device::Compile(const ShaderCodeSetup& setup, LightingConfig* overrideLightingConfig, bool assertOnError)
+ShaderCode* Device::Compile(const ShaderCodeSetup& setup, LightingConfig* overrideLightingConfig, bool assertOnError, bool optimise)
 {
     LightingConfig& lightingConfig = overrideLightingConfig ? *overrideLightingConfig : m_lightingConfig;
     ShaderDefineVector engineDefines;
@@ -112,7 +112,7 @@ ShaderCode* Device::Compile(const ShaderCodeSetup& setup, LightingConfig* overri
     }
     // else we'll assume it's something to be done after lighting (eg. debug rendering)
 
-    return InternalCompile(setup, engineDefines, assertOnError);
+    return InternalCompile(setup, engineDefines, assertOnError, optimise);
 }
 
 //

@@ -88,12 +88,14 @@ struct PipelineStateVariant
     PipelineStateVariant()
         : m_setStencilWrite(false)
         , m_forceWireframe(false)
+        , m_unoptimised(false)
     {
     }
 
     ShaderDefineVector      m_additionalDefines[num_ShaderType];
     bool                    m_setStencilWrite;
     bool                    m_forceWireframe;
+    bool                    m_unoptimised;
     // add things like wireframe (or maybe full 'RasteriserStateSetup* override'), possibly pass specifics
 
     void ApplyTo(PipelineStateVariant& other) const
@@ -106,6 +108,8 @@ struct PipelineStateVariant
             other.m_setStencilWrite = true;
         if (m_forceWireframe)
             other.m_forceWireframe = true;
+        if (m_unoptimised)
+            other.m_unoptimised = true;
     }
 
     void Hash(RollingCRC& crc) const
@@ -121,6 +125,7 @@ struct PipelineStateVariant
 
         crc.Add(m_setStencilWrite);
         crc.Add(m_forceWireframe);
+        crc.Add(m_unoptimised);
     }
 };
 

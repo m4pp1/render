@@ -24,8 +24,8 @@ VulkanMaterial::VulkanMaterial(VulkanPipelineState* pipeline, const MaterialSetu
     if (!strcmp(materialSetup.m_name.c_str(), "bob.md5mesh-material#0"))
         numSwapIndex = numSwapIndex;
 
-    // reflect bindings once
-    const VulkanPipelineStateVariantData* variantData = pipeline->GetDefault();
+    // reflect bindings once, from the unoptimised compile
+    const VulkanPipelineStateVariantData* variantData = pipeline->GetReflectionVariant();
     VulkanBindFinder shaderBindings[num_ShaderType];
     for (size_t shaderType = 0; shaderType < num_ShaderType; ++shaderType)
         shaderBindings[shaderType].Init(materialSetup.m_name.c_str(), variantData, (ShaderType)shaderType);

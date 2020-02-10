@@ -10,7 +10,7 @@
 class VulkanShaderCode : public ShaderCode
 {
 public:
-    static VulkanShaderCode* Create(VkDevice vkLogicalDevice, const ShaderCodeSetup& shaderCodeSetup, const ShaderDefineVector& engineDefines);
+    static VulkanShaderCode* Create(VkDevice vkLogicalDevice, const ShaderCodeSetup& shaderCodeSetup, const ShaderDefineVector& engineDefines, bool optimise);
 
     ~VulkanShaderCode();
 
