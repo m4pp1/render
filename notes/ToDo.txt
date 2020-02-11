@@ -631,7 +631,7 @@ x DX11Material.h: should support CustomSamplerSetups for vert as wel as frag (sa
 x remove the old m_imageLayout refs from Image.cpp/h
 
 same thing
-- TextureViewMap::Get() isn't great for vulkan (complex type returned), consider 
+x TextureViewMap::Get() isn't great for vulkan (complex type returned), consider 
   either a ref or actually to return a pointer on vulkan too as it isn't VkImageView after all
   also can we do anything about 'null' condition (eg. owner func)
 - // TODO: likely this can become a flat array[4], reducing changes for now as some things check size()

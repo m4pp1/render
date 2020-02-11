@@ -76,7 +76,7 @@ private:
 
     bool m_isBackBuffer;
 
-    TextureViewMap<DX11Texture, ID3D11ShaderResourceView*> m_srvMap;
+    TextureViewMap<DX11Texture, ID3D11ShaderResourceView*, ID3D11ShaderResourceView*> m_srvMap;
 
 public:
     static DX11Texture* Create(ID3D11Device* device, const std::string& name, ID3D11Resource* resource, const UINT width, const UINT height, const UINT depth, UINT numMips, UINT numLayers, DXGI_FORMAT format, const Type type, const UINT flags)

@@ -32,7 +32,7 @@ protected:
     }
 
 private:
-    TextureViewMap<DX11RenderTargetTexture, ID3D11RenderTargetView*> m_rtvMap;
+    TextureViewMap<DX11RenderTargetTexture, ID3D11RenderTargetView*, ID3D11RenderTargetView*> m_rtvMap;
 
 public:
     static DX11RenderTargetTexture* Create(

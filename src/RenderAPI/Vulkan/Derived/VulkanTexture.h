@@ -87,8 +87,8 @@ public:
 
     // this needs extending to support more views, likely more explicit, eg. SRV, DSV, RTV and probably an 'all' for use in FrameBuffer's to ensure we transition fully
     // note: these all fetch on demand
-    VkImageView GetSRV(const TextureViewData& viewData, const size_t swapIndex) { return m_SRVs.Get(viewData).m_array[swapIndex].m_vkImageView; }
-    VkImageView GetRTV(const TextureViewData& viewData, const size_t swapIndex) { return m_RTVs.Get(viewData).m_array[swapIndex].m_vkImageView; }
+    VkImageView GetSRV(const TextureViewData& viewData, const size_t swapIndex) { const SRV& srv = m_SRVs.Get(viewData); return srv.m_array[swapIndex].m_vkImageView; }
+    VkImageView GetRTV(const TextureViewData& viewData, const size_t swapIndex) { const RTV& rtv = m_RTVs.Get(viewData); return rtv.m_array[swapIndex].m_vkImageView; }
 
     const VkFormat GetVkFormat() const { return m_images[0].m_format; }
 
@@ -123,8 +123,8 @@ private:
     // but when a VkFrameBuffer writes to them, they can't have a swizzle.
     // potentially we could store the wImageView in the VulkanRenderPass, created on demand,
     // but there are likely other situations where we want to write to a texture.
-    TextureViewMap<VulkanTexture, SRV> m_SRVs;
-    TextureViewMap<VulkanTexture, RTV> m_RTVs;
+    TextureViewMap<VulkanTexture, SRV, const SRV&> m_SRVs;
+    TextureViewMap<VulkanTexture, RTV, const RTV&> m_RTVs;
 
     // staging
     bool m_isExclusivelyStagingTexture;
