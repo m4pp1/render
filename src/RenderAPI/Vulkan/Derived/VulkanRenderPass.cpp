@@ -636,7 +636,7 @@ const VulkanRenderPass::SetupToPass* VulkanRenderPass::FindOrCreateRenderPass(co
     s_setupToPass.push_back(newSetupToPass);
 
     #ifdef DEBUG_LOG_RENDER_PASS
-    Log("VkRenderPass %x\n", vkRenderPass);
+    Log("VkRenderPass %x: ", vkRenderPass);
     newSetupToPass.Dump(renderPassSetup);
     #endif
 //#endif

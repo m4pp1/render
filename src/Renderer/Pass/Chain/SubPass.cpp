@@ -141,6 +141,8 @@ void SubPass::Attach(Device* device)
             }
         }
 
+        // tbh we could just use the VkRenderPass here, but it's not available to platform neutral code, nor has the Renderass been created object yet anyway
+        // for now just hash some properties of the RenderPass
         RollingCRC crc;
         for (const AttachmentRef* ref : m_passInputs)
         {
@@ -155,7 +157,7 @@ void SubPass::Attach(Device* device)
             crc.Add(ref->m_nextLayout);
             crc.Add(ref->m_attachment->m_renderTargetFormat);
         }
-        pipelineStateSetup.m_shonkyRenderPassHash = crc.Get();
+        pipelineStateSetup.m_renderPassHash = crc.Get();
 
         char pipeName[256];
         sprintf_s(pipeName, "%s-pipe", m_name.c_str());

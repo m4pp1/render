@@ -22,7 +22,7 @@ struct PipelineStateSetup
         , m_vertCodeSetup(vertCodeSetup)
         , m_fragCodeSetup(fragCodeSetup)
         , m_topology(topology)
-        , m_shonkyRenderPassHash(0)
+        , m_renderPassHash(0)
     {
     }
 
@@ -44,7 +44,7 @@ struct PipelineStateSetup
         m_fragCodeSetup.CRC(crc);
         crc.Add(m_topology);
 
-        crc.Add(m_shonkyRenderPassHash);
+        crc.Add(m_renderPassHash);
         
         return crc.Get();
     }
@@ -62,12 +62,9 @@ struct PipelineStateSetup
     const ShaderCodeSetup           m_fragCodeSetup;
     const DeviceTopology            m_topology;
 
-    // previously our Hash() was unique by ShaderCode, now it is by ShaderCodeSetup
-    // i think there was only ever any variance because of USE_MATERIAL_MANAGER.
-    // i think we've ended up having an implicit dependency on the RenderPass
-    // so we need to workaround this, as is currently done in the code which sets this SubPass
-    // (which will likely need expanding)
-    uint32_t                        m_shonkyRenderPassHash;
+    // VkGraphicsPipelineCreateInfo needs to specify a RenderPass to be compatible with
+    // so we need something comparable here to ensure we don't match incompatible ones
+    uint32_t                        m_renderPassHash;
 };
 
 class PipelineState
