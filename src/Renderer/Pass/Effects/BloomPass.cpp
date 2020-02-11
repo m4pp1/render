@@ -37,8 +37,8 @@ void BloomPass::GatherSubPassSetups(const TemplateData& templateData, std::vecto
         SubPassSetup hBlur(templateData, "bloom-hblur");
         hBlur.AddFragColourPassInput("g_colourTexture", reduceTarget);
         hBlur.AddColourOutput(hBlurTarget, BlendMode_None, LoadOp_DontCare, DeviceRenderTargetFormat_R_Float);
-        hBlur.SetVertShader(ShaderData("BlurVertex.hlsl", &m_blurVertUB[BlurSubPass_H]));
-        hBlur.SetFragShader(ShaderData("BlurPixel.hlsl", &m_blurFragUB[BlurSubPass_H]));
+        hBlur.SetVertShader(VertShaderData("BlurVertex.hlsl", &m_blurVertUB[BlurSubPass_H]));
+        hBlur.SetFragShader(FragShaderData("BlurPixel.hlsl", &m_blurFragUB[BlurSubPass_H]));
         hBlur.SetSize(width, height);
         subPassSetups.push_back(hBlur);
     }
@@ -47,8 +47,8 @@ void BloomPass::GatherSubPassSetups(const TemplateData& templateData, std::vecto
         SubPassSetup vBlur(templateData, "bloom-vblur");
         vBlur.AddFragColourPassInput("g_colourTexture", hBlurTarget);
         vBlur.AddColourOutput(vBlurTarget, BlendMode_None, LoadOp_DontCare, DeviceRenderTargetFormat_R_Float);
-        vBlur.SetVertShader(ShaderData("BlurVertex.hlsl", &m_blurVertUB[BlurSubPass_V]));
-        vBlur.SetFragShader(ShaderData("BlurPixel.hlsl", &m_blurFragUB[BlurSubPass_V]));
+        vBlur.SetVertShader(VertShaderData("BlurVertex.hlsl", &m_blurVertUB[BlurSubPass_V]));
+        vBlur.SetFragShader(FragShaderData("BlurPixel.hlsl", &m_blurFragUB[BlurSubPass_V]));
         vBlur.SetSize(width, height);
         subPassSetups.push_back(vBlur);
     }
@@ -58,7 +58,7 @@ void BloomPass::GatherSubPassSetups(const TemplateData& templateData, std::vecto
         resolve.AddFragColourPassInput("g_colourTexture", vBlurTarget);
         resolve.AddColourOutput(SubPassSetup::AttachmentNameSource, BlendMode_Add);
         resolve.SetVertShader("CopyVertex.hlsl");
-        resolve.SetFragShader(ShaderData("CopyPixel.hlsl", nullptr, "COPY_RRR"));
+        resolve.SetFragShader(FragShaderData("CopyPixel.hlsl", nullptr, "COPY_RRR"));
         resolve.SetIsResult();
         subPassSetups.push_back(resolve);
     }

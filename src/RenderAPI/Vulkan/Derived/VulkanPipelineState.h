@@ -17,10 +17,6 @@ class VulkanVertexLayout;
 struct VulkanPipelineStateVariantData
 {
 #ifdef DEBUG_PIPELINE_VARIANT_KEEPS_SHADER_CODE_SETUP
-    VulkanPipelineStateVariantData() 
-        : m_vertSetup(ShaderCodeSetup::SekritCode)
-        , m_fragSetup(ShaderCodeSetup::SekritCode)
-    {}
     ShaderCodeSetup m_vertSetup, m_fragSetup;
     PipelineStateVariant m_variantData;
 #endif

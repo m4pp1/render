@@ -121,23 +121,14 @@ void SubPass::Attach(Device* device)
     {
         // shaders
 
-        ShaderCodeSetup vertSetup(ShaderType_Vert, m_shaderData[ShaderType_Vert].m_name);
-        ShaderCodeSetup fragSetup(ShaderType_Frag, m_shaderData[ShaderType_Frag].m_name);
-
-        if (m_shaderData[ShaderType_Vert].m_entryPoint) vertSetup.m_entryPoint = m_shaderData[ShaderType_Vert].m_entryPoint;
-        if (m_shaderData[ShaderType_Frag].m_entryPoint) fragSetup.m_entryPoint = m_shaderData[ShaderType_Frag].m_entryPoint;
-
-        if (m_shaderData[ShaderType_Vert].m_profile) vertSetup.m_profile = m_shaderData[ShaderType_Vert].m_profile;
-        if (m_shaderData[ShaderType_Frag].m_profile) fragSetup.m_profile = m_shaderData[ShaderType_Frag].m_profile;
-
-        if (m_shaderData[ShaderType_Vert].m_defines.length()) vertSetup.AddCommaDelimitedDefinesString(m_shaderData[ShaderType_Vert].m_defines.c_str());
-        if (m_shaderData[ShaderType_Frag].m_defines.length()) fragSetup.AddCommaDelimitedDefinesString(m_shaderData[ShaderType_Frag].m_defines.c_str());
+        ShaderCodeSetup& vertSetup(m_shaderData[ShaderType_Vert]);
+        ShaderCodeSetup& fragSetup(m_shaderData[ShaderType_Frag]);
 
         // vertex layout
 
         VertexLayoutSetup layoutSetup;
         layoutSetup.Add(VertexLayoutSetup::Semantic_Position, 0, VertexLayoutSetup::Format_Float3); // we actually only use Float2, but this is suitable for water
-        if (m_shaderData[ShaderType_Vert].m_name == "DeferredLightingVertex.hlsl") // DEFERRED_HACK
+        if (!strcmp(m_shaderData[ShaderType_Vert].GetBaseName(), "DeferredLightingVertex.hlsl")) // DEFERRED_HACK
             layoutSetup.Add(VertexLayoutSetup::Semantic_Padding, 0, VertexLayoutSetup::Format_Float2);
         else
             layoutSetup.Add(VertexLayoutSetup::Semantic_TexCoord, 0, VertexLayoutSetup::Format_Float2);

@@ -14,6 +14,7 @@ void AddShaderDefineToVector(ShaderDefineVector& defineVector, const std::string
 ShaderCodeSetup::ShaderCodeSetup(const ShaderType type, std::string filename, const ShaderDefineVector* defineVector, const bool forceAppPath)
     : m_type(type)
     , m_entryPoint("main")
+    , m_pathLength(0)
 {
     assert(type < ShaderType::num_ShaderType);
     switch (type)
@@ -31,6 +32,7 @@ ShaderCodeSetup::ShaderCodeSetup(const ShaderType type, std::string filename, co
         m_filename = FileSystem::GetAppDataPath().c_str();
         m_filename.append("\\");
         m_filename.append("Shaders\\");
+        m_pathLength = m_filename.size();
     }
     m_filename.append(filename);
 

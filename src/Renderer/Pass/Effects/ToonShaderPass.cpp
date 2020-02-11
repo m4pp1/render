@@ -40,7 +40,7 @@ void ToonShaderPass::GatherSubPassSetups(const TemplateData& templateData, std::
         setup.AddColourOutput("toonShaderOutput");
 
         setup.SetVertShader("CopyVertex.hlsl");
-        setup.SetFragShader(Pass::ShaderData("ToonShadingPixel.hlsl"));
+        setup.SetFragShader(Pass::FragShaderData("ToonShadingPixel.hlsl"));
 
         subPassSetups.push_back(setup);
     }
@@ -57,7 +57,7 @@ void ToonShaderPass::GatherSubPassSetups(const TemplateData& templateData, std::
         setup.SetIsResult();
 
         setup.SetVertShader("CopyVertex.hlsl");
-        setup.SetFragShader(Pass::ShaderData("ToonOutlinePixel.hlsl", &m_outlineUB));
+        setup.SetFragShader(Pass::FragShaderData("ToonOutlinePixel.hlsl", &m_outlineUB));
 
         subPassSetups.push_back(setup);
     }

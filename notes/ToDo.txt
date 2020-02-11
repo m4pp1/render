@@ -647,7 +647,7 @@ issues
 cleanup
 - can we remove the 'mappy' hacks from the hlsl?
 - MaterialSetup: pluralise comment at bottom
-- SubPass.cpp: clean up the duplication on vertSetup/fragSetup
+> SubPass.cpp: clean up the duplication on vertSetup/fragSetup
 x move the things which aren't Effects out of Effects
 - "samplers don't currently have (debug) names (not to be confused with the m_name we bind them into)"
 x // TODO: we pass mipLevels through here, on vulkan this goes through to samplerInfo.maxLod, BUT we can get away with passing FLT_MAX on dx. can we do that there too?

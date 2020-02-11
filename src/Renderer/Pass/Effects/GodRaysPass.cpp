@@ -135,7 +135,7 @@ void GodRaysPass::GatherSubPassSetups(const TemplateData& templateData, std::vec
         setup.SetSize(effectW, effectH);
 
         setup.SetVertShader("GodRaysBuildOcclusionVertex.hlsl");
-        setup.SetFragShader(ShaderData("GodRaysBuildOcclusionPixel.hlsl", &m_maskUB));
+        setup.SetFragShader(FragShaderData("GodRaysBuildOcclusionPixel.hlsl", &m_maskUB));
 
         setup.SetDynamicVertexData(&m_buildOcclusionVertexData);
         subPassSetups.push_back(setup);
@@ -150,7 +150,7 @@ void GodRaysPass::GatherSubPassSetups(const TemplateData& templateData, std::vec
         setup.SetSize(effectW, effectH);
 
         setup.SetVertShader("CopyVertex.hlsl");
-        setup.SetFragShader(ShaderData("GodRaysPixel.hlsl", &m_glowUB));
+        setup.SetFragShader(FragShaderData("GodRaysPixel.hlsl", &m_glowUB));
 
         subPassSetups.push_back(setup);
     }

@@ -17,7 +17,7 @@
 #pragma once
 #include "stdafx.h"
 #include "RenderAPI/Base/State/BlendStateSetup.h"
-#include "RenderAPI/Base/Shader/ShaderType.h"
+#include "RenderAPI/Base/Shader/ShaderCodeSetup.h"
 #include "RenderAPI/Base/Material/MaterialSetup.h"  // for MaterialUniformSlot_Effect
 #include "RenderAPI/Base/Texture/TextureView.h"
 #include "RenderAPI/DeviceTypes.h"
@@ -116,31 +116,45 @@ public:
         bool        m_dirty;
     };
 
-    struct ShaderData
+    struct ShaderData : ShaderCodeSetup
     {
-        ShaderData() {}
-        ShaderData(const char* name, UniformData* uniformData = nullptr, const char* defines = nullptr, const char* entryPoint = nullptr, const char* profile = nullptr)
+        ShaderData(ShaderType shaderType, const char* filename, UniformData* uniformData = nullptr, const char* defines = nullptr, const char* entryPoint = nullptr, const char* profile = nullptr)
+            : ShaderCodeSetup(shaderType, filename, nullptr)
         {
-            m_name = name;
-
             if (uniformData)
                 m_uniformData.push_back(uniformData);
 
             if (defines)
-                m_defines = defines;
+                AddCommaDelimitedDefinesString(defines);
 
-            m_entryPoint = entryPoint;
-            m_profile = profile;
+            if (entryPoint)
+                m_entryPoint = entryPoint;
+
+            if (profile)
+                m_profile = profile;
         }
+        ShaderData() : ShaderCodeSetup() {}
 
-        const bool HasShader() const { return m_name.size() != 0; }
+        const bool HasShader() const { return m_filename.size() != 0; }
 
-        std::string                 m_name;
         std::vector<UniformData*>   m_uniformData;  // both Frag only atm
         std::vector<StorageData*>   m_storageData;  // both Frag only atm
-        std::string                 m_defines;
-        const char*                 m_entryPoint;
-        const char*                 m_profile;
+    };
+
+    struct VertShaderData : ShaderData
+    {
+        VertShaderData(const char* filename, UniformData* uniformData = nullptr, const char* defines = nullptr, const char* entryPoint = nullptr, const char* profile = nullptr)
+            : ShaderData(ShaderType_Vert, filename, uniformData, defines, entryPoint, profile)
+        {
+        }
+    };
+
+    struct FragShaderData : ShaderData
+    {
+        FragShaderData(const char* filename, UniformData* uniformData = nullptr, const char* defines = nullptr, const char* entryPoint = nullptr, const char* profile = nullptr)
+            : ShaderData(ShaderType_Frag, filename, uniformData, defines, entryPoint, profile)
+        {
+        }
     };
 
     struct SubPassSetup
@@ -192,8 +206,8 @@ public:
         void SetRenderCallback(int callbackID)                                  { m_renderCallbackID = callbackID; }
         void SetConstVertexData(Vertex* vertices)                               { m_constVertexData = vertices; }
         void SetDynamicVertexData(VertexData* vertexData)                       { assert(vertexData && vertexData->m_data); m_dynamicVertexData = vertexData; }
-        void SetVertShader(const ShaderData& shaderData)                        { m_shaderData[ShaderType_Vert] = shaderData; }
-        void SetFragShader(const ShaderData& shaderData)                        { m_shaderData[ShaderType_Frag] = shaderData; }
+        void SetVertShader(const VertShaderData& shaderData)                    { m_shaderData[ShaderType_Vert] = shaderData; }
+        void SetFragShader(const FragShaderData& shaderData)                    { m_shaderData[ShaderType_Frag] = shaderData; }
         void SetIsResult()                                                      { m_isResult = true; } // a PostProcess contains a number of PassSetups, only one will be the result (ie. input of next PostProcess). must be single output
         void SetSize(unsigned int width, unsigned int height)                   { m_width = width; m_height = height; }
         void ReduceSize(int scale)                                              { m_width /= scale; m_height /= scale; }

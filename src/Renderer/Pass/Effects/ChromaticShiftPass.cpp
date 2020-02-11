@@ -23,8 +23,8 @@ void ChromaticShiftPass::GatherSubPassSetups(const TemplateData& templateData, s
     setup.AddFragColourPassInput("g_colourTexture", SubPassSetup::AttachmentNameSource);
     setup.AddColourOutput("csTarget"); // TODO: if you use a previous pass name (eg. ssaoTarget) this breaks
 
-    setup.SetVertShader(Pass::ShaderData("CopyVertex.hlsl"));
-    setup.SetFragShader(Pass::ShaderData("ChromaticShiftPixel.hlsl", &m_fragUB));
+    setup.SetVertShader(Pass::VertShaderData("CopyVertex.hlsl"));
+    setup.SetFragShader(Pass::FragShaderData("ChromaticShiftPixel.hlsl", &m_fragUB));
 
     setup.SetIsResult();
 

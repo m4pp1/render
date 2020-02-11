@@ -85,7 +85,7 @@ void TiledLighting::AddMainPassSetups(const char* sceneName, const DeferredPassS
         }
 
         passSetup.SetVertShader("DeferredLightingVertex.hlsl");
-        Pass::ShaderData shaderData("DeferredLightingPixel.hlsl", &m_lightDataUB, "LIGHTING,DIFFUSE_LIGHTING,SPECULAR_LIGHTING,AMBIENT_LIGHTING,TILED_LIGHTING");
+        Pass::FragShaderData shaderData("DeferredLightingPixel.hlsl", &m_lightDataUB, "LIGHTING,DIFFUSE_LIGHTING,SPECULAR_LIGHTING,AMBIENT_LIGHTING,TILED_LIGHTING");
         shaderData.m_storageData.push_back(&m_lightIndexSB);
         shaderData.m_storageData.push_back(&m_lightSB);
         passSetup.SetFragShader(shaderData); // cbLighting is set by default?

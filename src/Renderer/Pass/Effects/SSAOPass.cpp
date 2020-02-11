@@ -55,7 +55,7 @@ void SSAOPass::GatherSubPassSetups(const TemplateData& templateData, std::vector
         setup.AddColourOutput("ssaoTarget", BlendMode_None, LoadOp_DontCare, DeviceRenderTargetFormat_R_U8_Linear); // TODO: original also checked DEBUG_OUTPUT_POS_TEXTURE and wrote to m_testTexture
 
         setup.SetVertShader("DeferredLightingVertex.hlsl");
-        setup.SetFragShader(Pass::ShaderData("SSAOPixel.hlsl", &m_pixelUB, "DEFERRED_LIGHTING,DEFERRED_LIGHTING_FLOAT_NORMALS")); // TODO: defines are a fudge
+        setup.SetFragShader(Pass::FragShaderData("SSAOPixel.hlsl", &m_pixelUB, "DEFERRED_LIGHTING,DEFERRED_LIGHTING_FLOAT_NORMALS")); // TODO: defines are a fudge
 
         setup.SetSize(templateData.m_width / 2, templateData.m_height / 2); // changing the size causes a layout transition, for some reason?! i think because we can't use depth as an input+output in this case
         //setup.SetIsResult();
@@ -71,7 +71,7 @@ void SSAOPass::GatherSubPassSetups(const TemplateData& templateData, std::vector
         //setup.AddDepthOutput(SubPassSetup::AttachmentNameDepth); // i think we need this to fudge the depth back into write << no, it's written in debug pass
     
         setup.SetVertShader("CopyVertex.hlsl");
-        setup.SetFragShader(Pass::ShaderData("CopyPixel.hlsl", nullptr, "COPY_RRR"));
+        setup.SetFragShader(Pass::FragShaderData("CopyPixel.hlsl", nullptr, "COPY_RRR"));
     
         setup.SetIsResult();
     

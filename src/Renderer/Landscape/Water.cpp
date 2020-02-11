@@ -269,8 +269,8 @@ void WaterPass::GatherSubPassSetups(const TemplateData& templateData, std::vecto
         setup.AddFragFileInput("g_waterColourTexture", waterSurfaceTexture);
         setup.AddColourOutput(refractTarget, BlendMode_None, LoadOp_Load);
         setup.AddDepthOutput(SubPassSetup::AttachmentNameDepth);
-        setup.SetVertShader(ShaderData("WaterVertex.hlsl",          &m_VertUB,           waterVertDefines));
-        setup.SetFragShader(ShaderData("WaterRefractionPixel.hlsl", &m_refractionFragUB, waterFragDefines));
+        setup.SetVertShader(VertShaderData("WaterVertex.hlsl",          &m_VertUB,           waterVertDefines));
+        setup.SetFragShader(FragShaderData("WaterRefractionPixel.hlsl", &m_refractionFragUB, waterFragDefines));
         setup.SetRenderCallback(PassID_Refraction);
         subPassSetups.push_back(setup);
     }
@@ -283,8 +283,8 @@ void WaterPass::GatherSubPassSetups(const TemplateData& templateData, std::vecto
         setup.AddFragColourPassInput("g_reflectionTexture", "reflectionScene");
         setup.AddColourOutput(refractTarget, BlendMode_Alpha);
         setup.AddDepthOutput(SubPassSetup::AttachmentNameDepth); // need for depth test
-        setup.SetVertShader(ShaderData("WaterVertex.hlsl",          &m_VertUB,           waterVertDefines));
-        setup.SetFragShader(ShaderData("WaterReflectionPixel.hlsl", &m_reflectionFragUB, waterFragDefines));
+        setup.SetVertShader(VertShaderData("WaterVertex.hlsl",          &m_VertUB,           waterVertDefines));
+        setup.SetFragShader(FragShaderData("WaterReflectionPixel.hlsl", &m_reflectionFragUB, waterFragDefines));
         setup.SetRenderCallback(PassID_Reflection);
         setup.SetIsResult();
         subPassSetups.push_back(setup);

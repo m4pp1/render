@@ -206,8 +206,8 @@ void ToneMapPass::AddAdaptSubPass(const TemplateData& templateData, std::vector<
     setup.AddFragColourPassInput("g_currTexture", lastPassName.c_str());
     setup.AddFragColourPassInput("g_lastTexture", "tonemap-last-lowest");
     setup.AddColourOutput("tonemap-adapt");
-    setup.SetVertShader(ShaderData("CopyVertex.hlsl", nullptr, "NO_UV_WRITE"));
-    setup.SetFragShader(ShaderData("ToneMapCalcAdaptedLumPixel.hlsl", &m_adaptedLumFragUB));
+    setup.SetVertShader(VertShaderData("CopyVertex.hlsl", nullptr, "NO_UV_WRITE"));
+    setup.SetFragShader(FragShaderData("ToneMapCalcAdaptedLumPixel.hlsl", &m_adaptedLumFragUB));
     setup.SetSize(1, 1);
     subPassSetups.push_back(setup);
 }
@@ -225,7 +225,7 @@ void ToneMapPass::AddToneMapSubPass(const TemplateData& templateData, std::vecto
     setup.AddFragColourPassInput("g_downscaleTexture", "tonemap-adapt");
     setup.AddColourOutput("tonemap-output");
     setup.SetVertShader("CopyVertex.hlsl");
-    setup.SetFragShader(ShaderData("ToneMapPixel.hlsl", &m_applyFragUB, defines.c_str()));
+    setup.SetFragShader(FragShaderData("ToneMapPixel.hlsl", &m_applyFragUB, defines.c_str()));
     if (!DummyPass)
         setup.SetIsResult();
     subPassSetups.push_back(setup);
@@ -255,7 +255,7 @@ void ToneMapPass::AddDebugSubPass(const TemplateData& templateData, std::vector<
     setup.AddFragColourPassInput("g_downscaleTexture", "tonemap-adapt");
     setup.AddColourOutput("tonemap-output", BlendMode_Alpha);
     setup.SetVertShader("CopyVertex.hlsl");
-    setup.SetFragShader(ShaderData("ToneMapPixel.hlsl", &m_applyFragUB, defines.c_str()));
+    setup.SetFragShader(FragShaderData("ToneMapPixel.hlsl", &m_applyFragUB, defines.c_str()));
 #else
     setup.AddFragColourPassInput("tonemap-last-lowest"); // lum
     setup.AddColourOutput("tonemap-output");

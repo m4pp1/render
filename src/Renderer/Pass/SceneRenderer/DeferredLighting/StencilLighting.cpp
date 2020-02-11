@@ -76,7 +76,7 @@ void StencilLighting::AddMainPassSetups(const char* sceneName, const DeferredPas
         }
 
         passSetup.SetVertShader("DeferredLightingVertex.hlsl");
-        passSetup.SetFragShader(Pass::ShaderData("DeferredLightingPixel.hlsl", nullptr, "LIGHTING,DIFFUSE_LIGHTING,SPECULAR_LIGHTING,AMBIENT_LIGHTING")); // cbLighting is set by default?
+        passSetup.SetFragShader(Pass::FragShaderData("DeferredLightingPixel.hlsl", nullptr, "LIGHTING,DIFFUSE_LIGHTING,SPECULAR_LIGHTING,AMBIENT_LIGHTING")); // cbLighting is set by default?
 
         // since we write all pixels, hopefully that'll mean we LoadOp_DontCare (check)
         passSetup.SetPipelineStateVariant(data.m_applyPassPipelineStateVariant); // we *could* do this manually
@@ -94,7 +94,7 @@ void StencilLighting::AddMainPassSetups(const char* sceneName, const DeferredPas
 
         // >> we won't use the pipeline this creates, but since adding reflection support we a shader to get some binding indexes from
         passSetup.SetVertShader("DeferredLightingVertex.hlsl");
-        passSetup.SetFragShader(Pass::ShaderData("DeferredLightingPixel.hlsl", nullptr, "LIGHTING,DIFFUSE_LIGHTING,SPECULAR_LIGHTING,AMBIENT_LIGHTING"));
+        passSetup.SetFragShader(Pass::FragShaderData("DeferredLightingPixel.hlsl", nullptr, "LIGHTING,DIFFUSE_LIGHTING,SPECULAR_LIGHTING,AMBIENT_LIGHTING"));
         // <<
 
         passSetup.AddColourOutput(data.m_outputName, BlendMode_Add); // note: despite setting add here, we'll still need add on any shaders we use in this pass

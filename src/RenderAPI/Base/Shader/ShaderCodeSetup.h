@@ -18,15 +18,14 @@ void AddShaderDefineToVector(ShaderDefineVector& defineVector, const std::string
 struct ShaderCodeSetup
 {
     ShaderCodeSetup(const ShaderType type, std::string filename, const ShaderDefineVector* defineVector = nullptr, const bool forceAppPath = true);
-
-    // clunky hack for VulkanPipelineStateVariantData
-    enum WooYay { SekritCode };
-    ShaderCodeSetup(WooYay yay) {}
+    ShaderCodeSetup() {}
 
     void AddDefine(LPCSTR name, LPCSTR value);
     void AddDefines(const ShaderDefineVector& defineVector);
     void AddCommaDelimitedDefinesString(LPCSTR definesString);
     bool HasDefine(const std::string& name) const;
+
+    const char* GetBaseName() { return &m_filename[m_pathLength]; }
 
     void CRC(RollingCRC& crc) const
     {
@@ -43,6 +42,7 @@ struct ShaderCodeSetup
 
     ShaderType m_type;
     std::string m_filename;
+    size_t m_pathLength; // store the length, rather than a char*, so we can safely copy this class without a copy ctor
     LPCSTR m_profile;
     LPCSTR m_entryPoint;
     ShaderDefineVector m_defines;
