@@ -55,6 +55,68 @@ void SubPass::Attach(Device* device)
     if (m_name == "assao-depth-mips-1")
         printf("plop\n");
 
+    // create RenderPassSetup (we do this first, as we need it during the pipeline creation)
+    RenderPassSetup renderPassSetup(m_name.c_str());
+
+    for (const AttachmentRef* attachmentRef : m_outputs)
+    {
+        const Attachment* attachment = attachmentRef->m_attachment;
+        RenderPassSetup::Output output;
+
+        output.m_name = attachment->m_name;
+
+        switch (attachmentRef->m_loadOp)
+        {
+        case Pass::LoadOp::LoadOp_DontCare:  output.m_loadOp = RenderPassSetup::LoadOp_DontCare;  break;
+        case Pass::LoadOp::LoadOp_Clear:     output.m_loadOp = RenderPassSetup::LoadOp_Clear;     break;
+        case Pass::LoadOp::LoadOp_Load:      output.m_loadOp = RenderPassSetup::LoadOp_Load;      break;
+        }
+        // TODO: m_storeOp based on 'is it ever used again'
+
+        output.m_needLayout = attachmentRef->m_needLayout;
+        output.m_nextLayout = attachmentRef->m_nextLayout;
+        output.m_texture = attachment->m_outputTexture;
+        output.m_viewData = attachmentRef->m_viewData;
+        output.m_isPresent = (attachment->m_type == Pass::OutputType::Present);      // TODO: probably these can become 'type'
+        output.m_isFirstUse = (attachmentRef->m_flags & AttachmentRef::Flag_IsFirstReference);
+
+        if (output.IsDepthStencil())
+        {
+            if (m_flags & Flag_StencilClear)
+                output.m_loadOp = RenderPassSetup::LoadOp_Clear; // logic is a bit weird, but should do the job
+            // without this, our main opaque pass has a (redundant) depth/stencil clear (ie. we cleared in the skybox).
+            // although setting 'Load' isn't very general purpose, it does solve the problem.
+            // this has only been an issue since having the skybox render to the post-lighting target
+            else
+                output.m_loadOp = RenderPassSetup::LoadOp_Load;
+        }
+        else
+        {
+            output.m_clearColour = attachmentRef->m_clearColour;
+        }
+
+        renderPassSetup.m_outputs.push_back(output);
+    }
+
+    for (const AttachmentRef* attachmentRef : m_passInputs)
+    {
+        const Attachment* attachment = attachmentRef->m_attachment;
+        RenderPassSetup::Input input;
+
+        input.m_name = attachment->m_name;
+        input.m_needLayout = attachmentRef->m_needLayout;
+        input.m_nextLayout = attachmentRef->m_nextLayout;
+        input.m_texture = attachment->m_outputTexture;
+        input.m_viewData = attachmentRef->m_viewData;
+        input.m_canBindAsInput = ((attachmentRef->m_flags & AttachmentRef::Flag_CanBindAsInput) != 0);
+        input.m_readStencil = ((attachmentRef->m_flags & AttachmentRef::Flag_ReadStencil) != 0);
+
+        renderPassSetup.m_inputs.push_back(input);
+    }
+
+    m_renderPass = device->CreateRenderPass(ResourceName(m_name.c_str()), renderPassSetup);
+
+    // create shaders, vertex buffers, state
     if (!(m_flags & Flag_IsCallbackPass) || m_shaderData[ShaderType_Vert].HasShader())
     {
         // shaders
@@ -141,22 +203,9 @@ void SubPass::Attach(Device* device)
             }
         }
 
-        // tbh we could just use the VkRenderPass here, but it's not available to platform neutral code, nor has the Renderass been created object yet anyway
-        // for now just hash some properties of the RenderPass
+        // storing a hash of the pointer should suffice; we just need enough to make a differing RenderPass cause this to create a unique Pipeline
         RollingCRC crc;
-        for (const AttachmentRef* ref : m_passInputs)
-        {
-            crc.Add(ref->m_flags & AttachmentRef::Flag_CanBindAsInput);
-            crc.Add(ref->m_needLayout);
-            crc.Add(ref->m_nextLayout);
-            crc.Add(ref->m_attachment->m_renderTargetFormat);
-        }
-        for (const AttachmentRef* ref : m_outputs)
-        {
-            crc.Add(ref->m_needLayout);
-            crc.Add(ref->m_nextLayout);
-            crc.Add(ref->m_attachment->m_renderTargetFormat);
-        }
+        crc.Add(m_renderPass);
         pipelineStateSetup.m_renderPassHash = crc.Get();
 
         char pipeName[256];
@@ -230,68 +279,6 @@ void SubPass::Attach(Device* device)
 
         m_material = MaterialManager::Alloc(m_pipeline, matSetup);
     }
-
-    // create RenderPassSetup
-
-    RenderPassSetup renderPassSetup(m_name.c_str());
-
-    for (const AttachmentRef* attachmentRef : m_outputs)
-    {
-        const Attachment* attachment = attachmentRef->m_attachment;
-        RenderPassSetup::Output output;
-
-        output.m_name = attachment->m_name;
-
-        switch (attachmentRef->m_loadOp)
-        {
-        case Pass::LoadOp::LoadOp_DontCare:  output.m_loadOp = RenderPassSetup::LoadOp_DontCare;  break;
-        case Pass::LoadOp::LoadOp_Clear:     output.m_loadOp = RenderPassSetup::LoadOp_Clear;     break;
-        case Pass::LoadOp::LoadOp_Load:      output.m_loadOp = RenderPassSetup::LoadOp_Load;      break;
-        }
-        // TODO: m_storeOp based on 'is it ever used again'
-
-        output.m_needLayout = attachmentRef->m_needLayout;
-        output.m_nextLayout = attachmentRef->m_nextLayout;
-        output.m_texture = attachment->m_outputTexture;
-        output.m_viewData = attachmentRef->m_viewData;
-        output.m_isPresent = (attachment->m_type == Pass::OutputType::Present);      // TODO: probably these can become 'type'
-        output.m_isFirstUse = (attachmentRef->m_flags & AttachmentRef::Flag_IsFirstReference);
-
-        if (output.IsDepthStencil())
-        {
-            if (m_flags & Flag_StencilClear)
-                output.m_loadOp = RenderPassSetup::LoadOp_Clear; // logic is a bit weird, but should do the job
-            // without this, our main opaque pass has a (redundant) depth/stencil clear (ie. we cleared in the skybox).
-            // although setting 'Load' isn't very general purpose, it does solve the problem.
-            // this has only been an issue since having the skybox render to the post-lighting target
-            else
-                output.m_loadOp = RenderPassSetup::LoadOp_Load;
-        }
-        else
-        {
-            output.m_clearColour = attachmentRef->m_clearColour;
-        }
-
-        renderPassSetup.m_outputs.push_back(output);
-    }
-
-    for (const AttachmentRef* attachmentRef : m_passInputs)
-    {
-        const Attachment* attachment = attachmentRef->m_attachment;
-        RenderPassSetup::Input input;
-
-        input.m_name = attachment->m_name;
-        input.m_needLayout = attachmentRef->m_needLayout;
-        input.m_nextLayout = attachmentRef->m_nextLayout;
-        input.m_texture = attachment->m_outputTexture;
-        input.m_viewData = attachmentRef->m_viewData;
-        input.m_canBindAsInput = ((attachmentRef->m_flags & AttachmentRef::Flag_CanBindAsInput) != 0);
-        input.m_readStencil = ((attachmentRef->m_flags & AttachmentRef::Flag_ReadStencil) != 0);
-
-        renderPassSetup.m_inputs.push_back(input);
-    }
-
-    m_renderPass = device->CreateRenderPass(ResourceName(m_name.c_str()), renderPassSetup);
 
     if (m_flags & Flag_OneShot)
         m_renderCount = (int)device->GetSwapChainLength();

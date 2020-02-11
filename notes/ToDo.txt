@@ -583,7 +583,7 @@ x the Help wrapper code in AssImpMeshLoader.cpp should go really << removed this
 x SubPass::Detach() should receive a Device*, so it doesn't have to call Device::Get()
 x StencilLighting::Detach(): as above
 
-- m_shonkyRenderPassHash: better understand how PipelineStateSetup has become tied to RenderPass
+x m_shonkyRenderPassHash: better understand how PipelineStateSetup has become tied to RenderPass
 x don't just store g_currVertexShader in a global, at least move it to gDX11
 x shutdown crash using stencil lighting (duped delete?)
 
