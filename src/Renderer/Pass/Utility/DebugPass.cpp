@@ -1,5 +1,5 @@
 #include "stdafx.h"
-#include "Renderer/Pass/Effects/DebugPass.h"
+#include "Renderer/Pass/Utility/DebugPass.h"
 #include "Renderer/DebugUtil/DebugText.h"
 #include "Renderer/DebugUtil/DebugLocator.h"
 #include "Renderer/DebugUtil/DebugLine.h"

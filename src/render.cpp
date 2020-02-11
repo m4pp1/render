@@ -34,8 +34,8 @@
 // postproc include
 #include "Renderer/Pass/SceneRenderer/ForwardSceneRendererPass.h"
 #include "Renderer/Pass/SceneRenderer/DeferredSceneRendererPass.h"
-#include "Renderer/Pass/Effects/DebugPass.h"
-#include "Renderer/Pass/Effects/CopyPass.h"
+#include "Renderer/Pass/Utility/DebugPass.h"
+#include "Renderer/Pass/Utility/CopyPass.h"
 #include "Renderer/Pass/Effects/BloomPass.h"
 #include "Renderer/Pass/Effects/ToneMapPass.h"
 #include "Renderer/Pass/Effects/GodRaysPass.h"

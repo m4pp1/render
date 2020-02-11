@@ -3,7 +3,6 @@
 #include "Renderer/Pass/Pass.h"
 
 // ref: FullScreenEffect.cpp, Mesh.cpp, PSKLoader.cpp
-// TODO: per RenderPass, we shouldn't really be aware of swapIndex
 class CopyPass : public Pass
 {
 public:
