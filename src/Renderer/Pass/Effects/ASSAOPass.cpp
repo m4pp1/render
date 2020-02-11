@@ -80,8 +80,8 @@ void ASSAOPass::GatherSubPassSetups(const TemplateData& templateData, std::vecto
         #else
         subpass.SetVertShader("CopyVertex.hlsl");
         #endif
-        // tbh passing pass 0 feels weird, it insists it needs something though, even with shader optimisation on
-        subpass.SetFragShader(Pass::ShaderData("ASSAO.hlsl", /*nullptr*/&m_UB[0], defines, qualityLevel < 0 ? "PSPrepareDepthsHalf" : "PSPrepareDepths", "ps_5_0"));
+        // we just need the ub for g_ASSAOConsts.DepthUnpackConsts (ie. it's legitimate to pass it)
+        subpass.SetFragShader(Pass::ShaderData("ASSAO.hlsl", &m_UB[0], defines, qualityLevel < 0 ? "PSPrepareDepthsHalf" : "PSPrepareDepths", "ps_5_0"));
 
         subpass.SetSize(halfW, halfH);
 

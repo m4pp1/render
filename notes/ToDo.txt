@@ -584,18 +584,27 @@ x SubPass::Detach() should receive a Device*, so it doesn't have to call Device:
 x StencilLighting::Detach(): as above
 
 - m_shonkyRenderPassHash: better understand how PipelineStateSetup has become tied to RenderPass
-- consider 'buffer views' to workaround having to create layouts on the fly in dx
 x don't just store g_currVertexShader in a global, at least move it to gDX11
 x shutdown crash using stencil lighting (duped delete?)
-- TODO: this is a bit weird; only m_textures has ShaderType param, all the others have a .m_shaderType member. create struct StageData?
 
 eek
 - ENABLE_SCENE_OBJECT_CULLING: strange spike when transitioning to 'no objects'
-- fix HACK_FORCE_SPECULAR
-- this should have gone!
+x fix HACK_FORCE_SPECULAR
+x this should have gone!
     // some legit problems with the water shader, cba to fix now ;P
     if (strstr(filename, "WaterRefractionPixel.hlsl") || strstr(filename, "WaterReflectionPixel.hlsl"))
         spvOptions.disableOptimizer = true;
+
+consider
+- consider 'buffer views' to workaround having to create layouts on the fly in dx
+- consider DX11Texture::GetDefaultSRV(), per comment
+- can we validate Texture2D vs Texture2DArray for the data we're passing in?
+- TODO: this is a bit weird; only m_textures has ShaderType param, all the others have a .m_shaderType member. create struct StageData?
+
+cleaning
+- debug options files are way too dependent
+  tbh i'd probably break them into things like: optimisation, or even more coarse than that
+  probably keeping them platform neutral doens't help either
 
 
 [[
@@ -631,6 +640,7 @@ same thing
 x VulkanTexture::Create() is a little pointless now, strip down
 x passing lots of things to VulkanTexture::Create() which we have anyway?
 
+
 issues
 - tiles are glitching in 4k on vk? [saw once in release. lots of swapping?]
 
@@ -648,13 +658,13 @@ x // TODO: we pass mipLevels through here, on vulkan this goes through to sample
 - ASSAOPass.cpp: // TODO: i passed a null uniformData here and there was no warning about buffer size reflection mismatch on bind,
                  // nor about the buffer being missing when set to 9 in the hlsl
 - ASSAOPass.cpp: // looks a bit severe on the skybox, so add stencil test [idk if this is good, it's better certainly]
-- ASSAOPass.cpp: // this isn't actually used
+x ASSAOPass.cpp: // this isn't actually used << that's fine then :P
 
 - probably review my other hacks to ASSAO.hlsl, we can reuse more code
 - MaterialSetup.h: see comments in CustomSamplerSetup
   though i think material reflection also now relies on it
-- ASSAOPass.cpp: note: SSAO_DEPTH_MIP_LEVELS removed as framebuffer moans, will have to come back to this
-- ASSAOPass.cpp: // tbh passing pass 0 feels weird, it insists it needs something though, even with shader optimisation on
+x ASSAOPass.cpp: note: SSAO_DEPTH_MIP_LEVELS removed as framebuffer moans, will have to come back to this << i think this has gone
+x ASSAOPass.cpp: // tbh passing pass 0 feels weird, it insists it needs something though, even with shader optimisation on
 
 - MaterialSetup.h: something about m_mipLevel and m_arraySlice
   - clearly these are being used in a 'reference to an existing texture' context
@@ -669,8 +679,6 @@ x // TODO: we pass mipLevels through here, on vulkan this goes through to sample
   (ie. add some params, which default to -1)
 - test with 0 blur passes
 
-- consider DX11Texture::GetDefaultSRV(), per comment
-- can we validate Texture2D vs Texture2DArray for the data we're passing in?
 
 x why did i have to log created images, are their names not set any more? [code got lost]
 x remove "create image" spam
