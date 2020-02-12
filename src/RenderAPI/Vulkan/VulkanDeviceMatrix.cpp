@@ -69,6 +69,15 @@ void Device::SetCamera(Camera* camera)
     ubo.m_specPowerRange.y = s_specPowerRangeMax;
 
     gVulkan.m_vertGlobalUniformChain.Update(&gVulkan.m_logicalDevice, ubo);
+
+    // descriptor write
+    std::array<const DescriptorSetChain*, 1> chains;
+    std::array<uint32_t, 1> dynamicOffsets;
+
+    chains[0] = &gVulkan.m_viewDescriptorSetChain;
+    dynamicOffsets[0] = (uint32_t)gVulkan.m_vertGlobalUniformChain.GetOffset();
+
+    gVulkan.CMD_BindDescriptorSetsToCurrentPipeline("view", Vulkan::DescriptorSet_View, chains.data(), chains.size(), dynamicOffsets.data(), dynamicOffsets.size());
 }
 
 void BuildPerObjectData(DirectX::XMMATRIX worldMatrix, Camera* camera, Vulkan::PerObjectData& data)

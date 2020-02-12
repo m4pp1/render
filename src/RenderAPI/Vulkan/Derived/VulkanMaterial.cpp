@@ -224,20 +224,16 @@ void VulkanMaterial::Bind()
     UploadIfDirty(&gVulkan.m_logicalDevice, gVulkan.m_acquiredImageIndex);
 
     // descriptorSets[]
-    const size_t numChains = 3;
-    const DescriptorSetChain* chains[numChains] = { 0 };
-
-    chains[Vulkan::DescriptorSet_View] = &gVulkan.m_viewDescriptorSetChain;
-    chains[Vulkan::DescriptorSet_Material] = &m_descriptorSet;
-    chains[Vulkan::DescriptorSet_Lighting] = &gVulkan.m_lightingDescriptorSetChain;
+    std::array<const DescriptorSetChain*, 2> chains;
+    chains[0] = &m_descriptorSet;
+    chains[1] = &gVulkan.m_lightingDescriptorSetChain; // TBH setting this is redudant too
 
     // dynamicOffsets[]
-    std::array<uint32_t,2> dynamicOffsets;
-    dynamicOffsets[0] = (uint32_t)gVulkan.m_vertGlobalUniformChain.GetOffset();
-    dynamicOffsets[1] = (uint32_t)gVulkan.m_lightingGlobalUniformChain.GetOffset();
+    std::array<uint32_t,1> dynamicOffsets;
+    dynamicOffsets[0] = (uint32_t)gVulkan.m_lightingGlobalUniformChain.GetOffset();
 
     // bind
-    gVulkan.CMD_BindDescriptorSetsToCurrentPipeline(GetName().c_str(), 0, chains, numChains, &dynamicOffsets[0], dynamicOffsets.size());
+    gVulkan.CMD_BindDescriptorSetsToCurrentPipeline(GetName().c_str(), Vulkan::DescriptorSet_Material, chains.data(), chains.size(), dynamicOffsets.data(), dynamicOffsets.size());
 }
 
 void VulkanMaterial::UploadIfDirty(LogicalDevice* logicalDevice, const int swapIndex)
