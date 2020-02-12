@@ -66,7 +66,7 @@ public:
 
     VkImage GetVkImage(const size_t index) { return m_images[index].m_vkImage; }
     
-    //
+    // methods for TextureViewMap<>
     typedef std::vector<ImageView> TImageViewArray; // TODO: likely this can become a flat array[4], reducing changes for now as some things check size()
     struct Base
     { 

@@ -211,40 +211,7 @@ Texture* Device::CreateTexture(const TextureSetup& setup)
 
     SetDebugObjectName(dxTexture, setup.m_name);
 
-#if 0
-    // create shader resource view
-    D3D11_SHADER_RESOURCE_VIEW_DESC viewDesc;
-    viewDesc.Format = desc.Format;
-
     UINT mipLevels = generateMips ? -1 : (UINT)desc.MipLevels;
-    if (setup.m_isCubeMap)
-    {
-        viewDesc.ViewDimension = D3D11_SRV_DIMENSION_TEXTURECUBE;
-        viewDesc.TextureCube.MipLevels = mipLevels;
-        viewDesc.TextureCube.MostDetailedMip = 0;
-    }
-    else if (desc.ArraySize > 1)
-    {
-        viewDesc.ViewDimension = D3D11_SRV_DIMENSION_TEXTURE2DARRAY;
-        viewDesc.Texture2DArray.MostDetailedMip = 0;
-        viewDesc.Texture2DArray.MipLevels = mipLevels;
-        viewDesc.Texture2DArray.FirstArraySlice = 0;
-        viewDesc.Texture2DArray.ArraySize = desc.ArraySize;
-    }
-    else
-    {
-        viewDesc.ViewDimension = D3D11_SRV_DIMENSION_TEXTURE2D;
-        viewDesc.Texture2D.MostDetailedMip = 0;
-        viewDesc.Texture2D.MipLevels = mipLevels;
-    }
-
-    ID3D11ShaderResourceView* dxView;
-    hr = gDX11.m_device->CreateShaderResourceView(dxTexture, &viewDesc, &dxView);
-    assert(SUCCEEDED(hr));
-    SetDebugObjectName(dxView, setup.m_name);
-#else
-    UINT mipLevels = generateMips ? -1 : (UINT)desc.MipLevels;
-#endif
 
     // TODO: move to ImageLoader
     UINT textureFlags = 0;
@@ -412,100 +379,7 @@ Texture* Device::InternalCreateRenderTarget(const ResourceName& debugName, const
     SetDebugObjectName(dxDstTexture, debugName.m_text);
 #endif
 
-    /* SRV
-    ID3D11ShaderResourceView* dxShaderResourceView = NULL;
-    if (existingTexture && existingIsBackBuffer)
-    {
-        // back buffers aren't readable
-    }
-    else
-    {
-        D3D11_SHADER_RESOURCE_VIEW_DESC srViewDesc;
-        srViewDesc.Format = format;
-
-        if (depth > 1)
-        {
-            srViewDesc.ViewDimension = (depth > 1) ? D3D11_SRV_DIMENSION_TEXTURE3D : D3D11_SRV_DIMENSION_TEXTURE2D;
-            srViewDesc.TextureCube.MipLevels = numMips;
-            srViewDesc.TextureCube.MostDetailedMip = 0;
-        }
-        else if (numArray > 1)
-        {
-            srViewDesc.ViewDimension = D3D11_SRV_DIMENSION_TEXTURE2DARRAY;
-            srViewDesc.Texture2DArray.MostDetailedMip = 0;
-            srViewDesc.Texture2DArray.MipLevels = numMips;
-            srViewDesc.Texture2DArray.FirstArraySlice = 0;
-            srViewDesc.Texture2DArray.ArraySize = numArray;
-        }
-        else
-        {
-            srViewDesc.ViewDimension = D3D11_SRV_DIMENSION_TEXTURE2D;
-            srViewDesc.Texture2D.MipLevels = numMips;
-            srViewDesc.Texture2D.MostDetailedMip = 0;
-        }
-
-        hr = gDX11.m_device->CreateShaderResourceView(dxDstTexture, &srViewDesc, &dxShaderResourceView);
-        assert(SUCCEEDED(hr));
-    }*/
-
-    /* RTV
-    D3D11_RENDER_TARGET_VIEW_DESC rtViewDesc;
-    rtViewDesc.Format = format;
-    if (depth > 1)
-    {
-        rtViewDesc.ViewDimension = D3D11_RTV_DIMENSION_TEXTURE3D;
-        rtViewDesc.Texture3D.MipSlice = 0;
-        rtViewDesc.Texture3D.FirstWSlice = 0;
-        rtViewDesc.Texture3D.WSize = depth;
-    }
-    else if (numArray == 1)
-    {
-        rtViewDesc.ViewDimension = D3D11_RTV_DIMENSION_TEXTURE2D;
-        rtViewDesc.Texture2D.MipSlice = 0;
-    }
-    else
-    {
-        rtViewDesc.ViewDimension = D3D11_RTV_DIMENSION_TEXTURE2DARRAY;
-        rtViewDesc.Texture2DArray.MipSlice = 0;
-        rtViewDesc.Texture2DArray.FirstArraySlice = 0;
-        rtViewDesc.Texture2DArray.ArraySize = 1;
-    }
-
-    ID3D11RenderTargetView* dxRenderTargetView[DX11RenderTargetTexture::RTVArraySize] = { 0 };
-
-    for (uint32_t a = 0; a < numArray; ++a)
-    {
-        for (uint32_t m = 0; m < numMips; ++m)
-        {
-            size_t index = DX11RenderTargetTexture::MipAndArrayToIndex(m, a);
-
-            hr = gDX11.m_device->CreateRenderTargetView(dxDstTexture, &rtViewDesc, &dxRenderTargetView[index]);
-            assert(SUCCEEDED(hr));
-
-            if (depth > 1)
-                rtViewDesc.Texture3D.MipSlice++;
-            else if (numArray == 1)
-                rtViewDesc.Texture2D.MipSlice++;
-            else
-                rtViewDesc.Texture2DArray.MipSlice++;
-        }
-    
-        if (numArray > 1)
-        {
-            rtViewDesc.Texture2DArray.MipSlice = 0;
-            rtViewDesc.Texture2DArray.FirstArraySlice++;
-        }
-    }*/
-
-    // 
-#ifdef DEBUG_USE_OBJECT_NAMES
-    std::string name = debugName.m_text;
-#else
-    std::string name = "RenderTarget";
-#endif
-
-    DX11RenderTargetTexture* deviceTexture = DX11RenderTargetTexture::Create(gDX11.m_device, name, dxDstTexture, /*dxShaderResourceView, dxRenderTargetView, */width, height, depth, numMips, numLayers, format, Texture::RenderTarget, existingIsBackBuffer);
-    return deviceTexture;
+    return DX11RenderTargetTexture::Create(gDX11.m_device, debugName.NameOrNull(), dxDstTexture, width, height, depth, numMips, numLayers, format, Texture::RenderTarget, existingIsBackBuffer);
 }
 
 Texture* Device::CreateDepthBuffer(const ResourceName& debugName, const unsigned int width, const unsigned int height)
