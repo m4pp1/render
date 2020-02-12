@@ -564,7 +564,7 @@ x assao pass names don't line up well, reorder 'pass' parts
   so we can pass in a scale via ResourceParams
   (see params.m_scale comment in render.cpp)
 x fix so ENABLE_SCENE_OBJECT_CULLING works with no visible objects [see also: 'karen' above]
-- clearly sponza loads and runs very badly
+x clearly sponza loads and runs very badly
   - these are debug things, release runs ok at least
   - every alternate object is empty
   - even then, the assao sample has FAR fewer objects
@@ -600,6 +600,8 @@ consider
 - consider DX11Texture::GetDefaultSRV(), per comment
 - can we validate Texture2D vs Texture2DArray for the data we're passing in?
 - TODO: this is a bit weird; only m_textures has ShaderType param, all the others have a .m_shaderType member. create struct StageData?
+- code to merge mulitple objects in sponza to reduce passes. in practice, providing we're inside, the culling does most of the work
+  alternatively, could consider trying to detect duplication (eg. centre each sub-mesh, diff against all others(!)) and use instancing
 
 cleaning
 - debug options files are way too dependent
@@ -647,7 +649,7 @@ issues
 cleanup
 - can we remove the 'mappy' hacks from the hlsl?
 - MaterialSetup: pluralise comment at bottom
-> SubPass.cpp: clean up the duplication on vertSetup/fragSetup
+x SubPass.cpp: clean up the duplication on vertSetup/fragSetup
 x move the things which aren't Effects out of Effects
 - "samplers don't currently have (debug) names (not to be confused with the m_name we bind them into)"
 x // TODO: we pass mipLevels through here, on vulkan this goes through to samplerInfo.maxLod, BUT we can get away with passing FLT_MAX on dx. can we do that there too?
