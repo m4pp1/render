@@ -104,8 +104,9 @@ public:
         {
             const size_t numSwapIndex = gVulkan.m_swapChain.GetNum();
             VkDevice vkLogicalDevice = logicalDevice->GetDevice();
+            const char* debugName = m_bindName.NameOrNull() ? m_bindName.NameOrNull() : "StructuredBuffer";
 
-            m_descriptorSet.Init(logicalDevice, gVulkan.m_descriptorSetLayout[set].Get(), gVulkan.m_descriptorPool[set].Get(), set, numSwapIndex, "StructuredBuffer");
+            m_descriptorSet.Init(logicalDevice, gVulkan.m_descriptorSetLayout[set].Get(), gVulkan.m_descriptorPool[set].Get(), set, numSwapIndex, debugName);
 
             for (size_t swapIndex = 0; swapIndex < numSwapIndex; ++swapIndex)
             {

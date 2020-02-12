@@ -39,15 +39,25 @@ struct BindValidator
         static const size_t MaxBindings = 256;
         assert(numWrittenBindings < MaxBindings);
 
-        DescriptorSetChain::DebugInfo writtenBindings[MaxBindings];
-        DescriptorSetChain::DebugInfo* dst = writtenBindings;
+        struct InfoAndSet
+        {
+            DescriptorSetChain::DebugInfo   m_info;
+            uint32_t                        m_set;
+        };
+
+        InfoAndSet writtenBindings[MaxBindings];
+        InfoAndSet* dst = writtenBindings;
         for (uint32_t i = 0; i < numChains; ++i)
         {
             const DescriptorSetChain* chain = chains[i];
             const uint32_t set = chain->m_setID;
 
             for (const DescriptorSetChain::DebugInfo& write : chain->m_debugInfo)
-                *dst++ = write;
+            {
+                dst->m_info = write;
+                dst->m_set = set;
+                dst++;
+            }
         }
 
         for (int shaderType = 0; shaderType < num_ShaderType; ++shaderType)
@@ -56,11 +66,11 @@ struct BindValidator
             {
                 bool foundBinding = false;
 
-                for (DescriptorSetChain::DebugInfo* dst = writtenBindings; dst < writtenBindings + numWrittenBindings; ++dst)
+                for (InfoAndSet* dst = writtenBindings; dst < writtenBindings + numWrittenBindings; ++dst)
                 {
-                    if (binding.m_binding == dst->m_binding)
+                    if (binding.m_binding == dst->m_info.m_binding && binding.m_set == dst->m_set)
                     {
-                        switch (dst->m_type)
+                        switch (dst->m_info.m_type)
                         {
                         case VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER:
                         case VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER_DYNAMIC:
