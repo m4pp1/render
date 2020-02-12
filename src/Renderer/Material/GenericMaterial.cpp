@@ -73,7 +73,6 @@ void GenericMaterialSetup::TextureLoaded(const MaterialTextureSetup& textureSetu
     {
     case GenericMaterialSlotID_Diffuse0:
     case GenericMaterialSlotID_Specular0:
-    case GenericMaterialSlotID_Mask:
         // no extra setup necessary
         break;
 
@@ -99,6 +98,11 @@ void GenericMaterialSetup::TextureLoaded(const MaterialTextureSetup& textureSetu
 
     case GenericMaterialSlotID_Reflect0:
         assert(textureSetup.m_isCubeMap);
+        break;
+
+    case GenericMaterialSlotID_Mask:
+        if (m_useMaskAsTransparency)
+            AddDefine(ShaderType_Frag, ShaderDefine("MASK_USE_AS_TRANSPARENCY", "1"));
         break;
 
     default:

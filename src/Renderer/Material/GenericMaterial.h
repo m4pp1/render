@@ -74,6 +74,7 @@ struct GenericMaterialSetup : MaterialSetup
 {
     GenericMaterialVertexConstantBufferData m_genericVert;
     GenericMaterialPixelConstantBufferData  m_genericFrag;
+    bool m_useMaskAsTransparency = false;
 
     GenericMaterialSetup()
     {

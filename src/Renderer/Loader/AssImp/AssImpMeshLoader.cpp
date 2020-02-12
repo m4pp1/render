@@ -294,10 +294,21 @@ Mesh* AssImpLoadMesh(const struct aiMesh* mesh, const ResourceParams& params, co
     if (params.GetFlags() & ResourceParams::LoadFlags_ForceBackfaceCulling)
         pipelineStateSetup.m_rasterisation.m_cullMode = CullMode_Back;
 
+    bool transparent = false;
     // TODO: this is quite strange
     // this should be being handled in something like ResourceParams::ApplyToMaterialSetup() eg. ApplyToPipelineSetup()
     if (params.GetFlags() & ResourceParams::LoadFlags_ForceTransparent)
+        transparent = true;
+
+    // if we want soft edges, we need this
+    if (materialSetup.m_useMaskAsTransparency)
+        transparent = true;
+
+    if (transparent)
+    {
         pipelineStateSetup.m_defaultBlend.m_blendMode = BlendMode_Alpha;
+        pipelineStateSetup.m_depthStencil.m_depthWrite = false;
+    }
 
     PipelineState* pipelineState = device->CreatePipelineState(pipelineName, pipelineStateSetup);
 

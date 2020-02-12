@@ -236,8 +236,13 @@ void main(VS_TO_FS Input, out PS_OUTPUT Output)
     // forcing top mip helps reduce artefacts as camera zooms in/out, a mip bias might be preferable
     // tbh, we'd probably be better off forcing this to the transparent pass and using alpha
     float mask = g_maskTexture.SampleLevel(g_maskSampler, MASK_TEXTURE_TEXCOORD, 0);
+
+    #ifdef MASK_USE_AS_TRANSPARENCY
+    // implementation elsewhere
+    #else
     if (mask < 1.0f)
         discard;
+    #endif
 #endif
 
 #ifdef DEFERRED_LIGHTING
@@ -296,6 +301,10 @@ void main(VS_TO_FS Input, out PS_OUTPUT Output)
 
     #ifdef REFLECT_TEXTURE
     colour.rgb += Reflect(Input.vPositionView, Input.vNormal);
+    #endif
+
+    #ifdef MASK_USE_AS_TRANSPARENCY
+    colour.a = mask;
     #endif
 
     Output.finalColour = colour;

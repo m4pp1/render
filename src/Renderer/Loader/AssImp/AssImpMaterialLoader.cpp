@@ -4,6 +4,7 @@
 #include "RenderAPI/Base/Texture/Texture.h"
 #include "Renderer/Loader/AssImp/AssImpLoaderHacks.h"
 #include "Renderer/Scene/Resources/ResourceParams.h"
+#include "Renderer/Scene/SceneRenderPass.h"
 #include "Renderer/Material/GenericMaterial.h"
 #include "System/FileSystem.h"
 #include "System/Log.h"
@@ -176,6 +177,12 @@ void AssImpLoadMaterial(aiMaterial* data, const std::string& name, const Resourc
                         texType == aiTextureType_HEIGHT)
                     {
                        textureSetup.m_forceLinear = true;
+                    }
+
+                    if (texType == aiTextureType_OPACITY)
+                    {
+                        materialSetup.m_useMaskAsTransparency = true; // use this flag for all checks
+                        materialSetup.m_sceneRenderPass = SceneRenderPass_Transparent;
                     }
 
                     if (AssImpLoaderHack_Get() == LaraCroftNormalsMarkedAsHeightMaps && texType == aiTextureType_HEIGHT)
