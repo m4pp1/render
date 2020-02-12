@@ -227,15 +227,16 @@ void VulkanMaterial::Bind()
     const size_t numChains = Vulkan::num_DefaultDescriptorSet;
     const DescriptorSetChain* chains[numChains] = { 0 };
 
-    chains[Vulkan::DescriptorSet_Global] = &gVulkan.m_globalDescriptorSetChain;
+    chains[Vulkan::DescriptorSet_View] = &gVulkan.m_viewDescriptorSetChain;
     chains[Vulkan::DescriptorSet_Material] = &m_descriptorSet;
     chains[Vulkan::DescriptorSet_Lighting] = &gVulkan.m_lightingDescriptorSetChain;
+    chains[Vulkan::DescriptorSet_Object] = &gVulkan.m_objectDescriptorSetChain;
 
     // dynamicOffsets[]
     std::array<uint32_t,3> dynamicOffsets;
     dynamicOffsets[0] = (uint32_t)gVulkan.m_vertGlobalUniformChain.GetOffset();
-    dynamicOffsets[1] = (uint32_t)gVulkan.m_objectMatrixUniformChain.GetOffset();
-    dynamicOffsets[2] = (uint32_t)gVulkan.m_lightingGlobalUniformChain.GetOffset();
+    dynamicOffsets[1] = (uint32_t)gVulkan.m_lightingGlobalUniformChain.GetOffset();
+    dynamicOffsets[2] = (uint32_t)gVulkan.m_objectMatrixUniformChain.GetOffset();
 
     // bind
     gVulkan.CMD_BindDescriptorSetsToCurrentPipeline(GetName().c_str(), 0, chains, numChains, &dynamicOffsets[0], dynamicOffsets.size());

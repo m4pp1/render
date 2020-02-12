@@ -5,14 +5,14 @@
     // DescriptorSets
     //
 
-    #define DescriptorSet_Global    0
+    #define DescriptorSet_View      0
     #define DescriptorSet_Material  1
     #define DescriptorSet_Lighting  2
-    #define DescriptorSet_Skinning  3
+    #define DescriptorSet_Object    3
+    #define DescriptorSet_Skinning  4   // although this breaks the 'in frequency of being set' order, skinning is consider 'extra'
 
-    // DescriptorSet_Global bindings
-    #define GlobalDescriptorSetBinding_VertGlobalUniforms   0
-    #define GlobalDescriptorSetBinding_ObjectMatrixUniforms 1
+    // DescriptorSet_View bindings
+    #define ViewDescriptorSetBinding_VertGlobalUniforms   0
 
     // DescriptorSet_Material bindings
     #define MaxMaterialUniformBuffers_Vert 6
@@ -38,10 +38,13 @@
     /* 48 */
 
     // DescriptorSet_Lighting bindings
-    #define LightingDescriptorSetBinding_LightingUniforms    0
+    #define LightingDescriptorSetBinding_LightingUniforms   0
 
     // DescriptorSet_Skinning bindings
     #define SkinningDescriptorSetBindings_BoneMatrices      0
+
+    // DescriptorSet_Object bindings
+    #define ObjectDescriptorSetBinding_ObjectMatrixUniforms 0
 
     //
     // GenericMaterial Samplers (relative to MaterialDescriptorSetBinding_FragFirstMaterialSlotTexture)

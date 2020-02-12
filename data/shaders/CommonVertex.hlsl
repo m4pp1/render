@@ -23,8 +23,8 @@ struct MatrixData
     };
 
     // binding,set
-    // set 0 is the Global set (ie. GlobalDescriptorSetBinding_ObjectMatrixUniforms, DescriptorSet_Global)
-    [[vk::binding(GlobalDescriptorSetBinding_ObjectMatrixUniforms, DescriptorSet_Global)]] cbuffer objectDataUBO
+    // set 4 is the Object set (ie. GlobalDescriptorSetBinding_ObjectMatrixUniforms, DescriptorSet_Object)
+    [[vk::binding(ObjectDescriptorSetBinding_ObjectMatrixUniforms, DescriptorSet_Object)]] cbuffer objectDataUBO
     {
         PerObjectData gObjectData;
     };

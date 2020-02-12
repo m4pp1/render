@@ -191,9 +191,10 @@ struct Vulkan
     //
     enum DescriptorSets
     {
-        DescriptorSet_Global,
+        DescriptorSet_View,
         DescriptorSet_Material,
         DescriptorSet_Lighting,
+        DescriptorSet_Object,
         num_DefaultDescriptorSet,
 
         DescriptorSet_Skinning = num_DefaultDescriptorSet,
@@ -202,14 +203,13 @@ struct Vulkan
     };
     DescriptorSetLayout m_descriptorSetLayout[num_DescriptorSet];
     DescriptorPool m_descriptorPool[num_DescriptorSet];
-    DescriptorSetChain m_globalDescriptorSetChain, m_lightingDescriptorSetChain;
+    DescriptorSetChain m_viewDescriptorSetChain, m_lightingDescriptorSetChain, m_objectDescriptorSetChain;
 
-    enum GlobalDescriptorSetBindings
+    enum ViewDescriptorSetBindings
     {
-        GlobalDescriptorSetBinding_VertGlobalUniforms, // view & proj
-        GlobalDescriptorSetBinding_ObjectMatrixUniforms,
+        ViewDescriptorSetBinding_VertGlobalUniforms, // view & proj
 
-        num_GlobalDescriptorSetBinding
+        num_ViewDescriptorSetBinding
     };
 
     enum SkinningDescriptorSetBindings
@@ -237,6 +237,13 @@ struct Vulkan
         LightingDescriptorSetBinding_TiledLights,
 
         num_LightingDescriptorSetBinding
+    };
+
+    enum ObjectDescriptorSetBindings
+    {
+        ObjectDescriptorSetBinding_ObjectMatrixUniforms,
+
+        num_ObjectDescriptorSetBinding
     };
 
     static const size_t MaxViews = 4;
