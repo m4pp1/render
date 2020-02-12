@@ -21,6 +21,7 @@ enum GenericMaterialSlotID
 	GenericMaterialSlotID_DetailNormal0,
 	GenericMaterialSlotID_DetailNormal1,
 	GenericMaterialSlotID_DetailNormal2,
+    GenericMaterialSlotID_Mask,
 
 	num_GenericMaterialSlotID
 };

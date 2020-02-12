@@ -40,6 +40,9 @@ DXGI_FORMAT DX11Globals::SRGBiseFormat(DXGI_FORMAT format)
     case DXGI_FORMAT_BC3_UNORM:
         return DXGI_FORMAT_BC3_UNORM_SRGB;
 
+    case DXGI_FORMAT_BC4_UNORM:
+        return DXGI_FORMAT_BC4_UNORM;
+
     case DXGI_FORMAT_BC7_UNORM:
         return DXGI_FORMAT_BC7_UNORM_SRGB;
 

@@ -14,6 +14,7 @@ const char* GetGenericMaterialSlotName(const GenericMaterialSlotID ID)
     case GenericMaterialSlotID_DetailNormal0:   return "g_detailNormal0Texture";
     case GenericMaterialSlotID_DetailNormal1:   return "g_detailNormal1Texture";
     case GenericMaterialSlotID_DetailNormal2:   return "g_detailNormal2Texture";
+    case GenericMaterialSlotID_Mask:            return "g_maskTexture";
     }
     assert(false);
     return nullptr;
@@ -31,6 +32,7 @@ const char* GetSlotDefine(const GenericMaterialSlotID ID)
         case GenericMaterialSlotID_DetailNormal0:   return "DETAIL_NORMAL_TEXTURE_0";
         case GenericMaterialSlotID_DetailNormal1:   return "DETAIL_NORMAL_TEXTURE_1";
         case GenericMaterialSlotID_DetailNormal2:   return "DETAIL_NORMAL_TEXTURE_2";
+        case GenericMaterialSlotID_Mask:            return "MASK_TEXTURE";
     }
     assert(false);
     return nullptr;
@@ -71,6 +73,7 @@ void GenericMaterialSetup::TextureLoaded(const MaterialTextureSetup& textureSetu
     {
     case GenericMaterialSlotID_Diffuse0:
     case GenericMaterialSlotID_Specular0:
+    case GenericMaterialSlotID_Mask:
         // no extra setup necessary
         break;
 

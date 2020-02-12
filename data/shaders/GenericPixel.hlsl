@@ -77,6 +77,11 @@ VK_BINDING(MaterialDescriptorSet_DetailNormal2,  DescriptorSet_Material) Texture
 VK_BINDING(MaterialDescriptorSet_DetailNormal2,  DescriptorSet_Material) SamplerState g_detailNormal2Sampler : register(s7);
 #endif
 
+#ifdef MASK_TEXTURE
+VK_BINDING(MaterialDescriptorSet_DetailNormal2, DescriptorSet_Material) Texture2D    g_maskTexture : register(t8);
+VK_BINDING(MaterialDescriptorSet_DetailNormal2, DescriptorSet_Material) SamplerState g_maskSampler : register(s8);
+#endif
+
 //--------------------------------------------------------------------------------------
 // Fragment shader output (do these need locations?)
 //--------------------------------------------------------------------------------------
@@ -225,6 +230,15 @@ void main(VS_TO_FS Input, out PS_OUTPUT Output)
     #ifdef OBJECT_FADE 
     colour.a *= g_fade;//colour.rgb *= g_fade;
     #endif
+
+#ifdef MASK_TEXTURE
+    // could blend it away, but in deferred i'd rather not have the write at all
+    // forcing top mip helps reduce artefacts as camera zooms in/out, a mip bias might be preferable
+    // tbh, we'd probably be better off forcing this to the transparent pass and using alpha
+    float mask = g_maskTexture.SampleLevel(g_maskSampler, MASK_TEXTURE_TEXCOORD, 0);
+    if (mask < 1.0f)
+        discard;
+#endif
 
 #ifdef DEFERRED_LIGHTING
     //

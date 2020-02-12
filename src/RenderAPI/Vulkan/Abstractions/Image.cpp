@@ -67,6 +67,9 @@ void Image::InitFromFile(LogicalDevice* logicalDevice, CommandBuffer* commandBuf
         case VK_FORMAT_BC3_UNORM_BLOCK:
             vkFormat = VK_FORMAT_BC3_SRGB_BLOCK;
             break;
+        case VK_FORMAT_BC4_UNORM_BLOCK:
+            vkFormat = VK_FORMAT_BC4_UNORM_BLOCK;
+            break;
         case VK_FORMAT_BC7_UNORM_BLOCK:
             vkFormat = VK_FORMAT_BC7_SRGB_BLOCK;
             break;

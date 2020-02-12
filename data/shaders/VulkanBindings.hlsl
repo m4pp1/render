@@ -56,6 +56,7 @@
     /* 25 */ #define MaterialDescriptorSet_DetailNormal0     MaterialDescriptorSetBinding_FirstFragMaterialSlotTexture + 5
     /* 26 */ #define MaterialDescriptorSet_DetailNormal1     MaterialDescriptorSetBinding_FirstFragMaterialSlotTexture + 6
     /* 27 */ #define MaterialDescriptorSet_DetailNormal2     MaterialDescriptorSetBinding_FirstFragMaterialSlotTexture + 7
+    /* 28 */ #define MaterialDescriptorSet_Mask              MaterialDescriptorSetBinding_FirstFragMaterialSlotTexture + 8
 
     //
     #define MaterialUniformSlot_Default 2

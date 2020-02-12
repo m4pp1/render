@@ -68,6 +68,7 @@ GenericMaterialSlotID Convert(const aiTextureType textureType, const size_t inde
     case aiTextureType_NORMALS:     assert(index == 0); return GenericMaterialSlotID_Normal0;
     case aiTextureType_HEIGHT:      assert(index == 0); return GenericMaterialSlotID_Height0;
     case aiTextureType_REFLECTION:  assert(index == 0); return GenericMaterialSlotID_Reflect0; // nb. i've yet to repro this
+    case aiTextureType_OPACITY:     assert(index == 0); return GenericMaterialSlotID_Mask;
     }
 
     return num_GenericMaterialSlotID;
