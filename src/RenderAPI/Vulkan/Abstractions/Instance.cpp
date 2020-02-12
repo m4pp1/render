@@ -3,6 +3,11 @@
 #include "ObjectRegistry.h"
 #include "System/Log.h"
 
+#ifdef _DEBUG
+    // it may still not be supported, but at least request it
+    #define VULKAN_ALLOW_VALIDATION
+#endif
+
 const char* Instance::ValidationLayerName = "VK_LAYER_LUNARG_standard_validation";
 
 Instance::Instance()

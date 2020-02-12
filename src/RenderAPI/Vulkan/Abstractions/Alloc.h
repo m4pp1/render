@@ -2,6 +2,10 @@
 #include "stdafx.h"
 #include "VulkanCommon.h"
 
+#ifdef _DEBUG
+    #define VULKAN_ALLOCATOR_TRACKING
+#endif
+
 enum HeapType
 {
     HeapType_Device,
