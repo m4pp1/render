@@ -285,7 +285,11 @@ void Vulkan::InitUniformBuffers()
     size_t numSwapIndex = m_swapChain.GetNum();
 
     m_vertGlobalUniformChain.Init(&m_logicalDevice, MaxViews, numSwapIndex, true, VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT, "VertGlobal");
+#ifdef VULKAN_USE_SINGLE_LIGHT_PUSH_CONSTANTS
     m_lightingGlobalUniformChain.Init(&m_logicalDevice, MaxViews, numSwapIndex, true, VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT, "LightingGlobal");
+#else
+    m_lightingGlobalUniformChain.Init(&m_logicalDevice, MaxViews * 64, numSwapIndex, true, VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT, "LightingGlobal");
+#endif
     m_skinningNullUniformChain.Init(&m_logicalDevice, MaxViews, numSwapIndex, false, VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT, "SkinningNull");
     m_objectMatrixUniformChain.Init(&m_logicalDevice, MaxObjectsPerScene, numSwapIndex, true, VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT, "PerObjectData"); // TODO: surely this needs *MaxViews?
 }
@@ -376,7 +380,7 @@ void Vulkan::InitDescriptorSets()
         DescriptorSets descriptorSetIndex = DescriptorSet_View;
         DescriptorSetChain& descriptorSetChain = m_viewDescriptorSetChain;
 
-        descriptorSetChain.Init(vkLogicalDevice, m_descriptorSetLayout[descriptorSetIndex].Get(), m_descriptorPool[descriptorSetIndex].Get(), descriptorSetIndex, numSwapImages);
+        descriptorSetChain.Init(&m_logicalDevice, m_descriptorSetLayout[descriptorSetIndex].Get(), m_descriptorPool[descriptorSetIndex].Get(), descriptorSetIndex, numSwapImages, "View");
 
         for (size_t i = 0; i < numSwapImages; i++)
         {
@@ -395,7 +399,7 @@ void Vulkan::InitDescriptorSets()
         DescriptorSets descriptorSetIndex = DescriptorSet_Lighting;
         DescriptorSetChain& descriptorSetChain = m_lightingDescriptorSetChain;
 
-        descriptorSetChain.Init(vkLogicalDevice, m_descriptorSetLayout[descriptorSetIndex].Get(), m_descriptorPool[descriptorSetIndex].Get(), descriptorSetIndex, numSwapImages);
+        descriptorSetChain.Init(&m_logicalDevice, m_descriptorSetLayout[descriptorSetIndex].Get(), m_descriptorPool[descriptorSetIndex].Get(), descriptorSetIndex, numSwapImages, "Lighting");
 
         for (size_t i = 0; i < numSwapImages; i++)
         {
@@ -413,7 +417,7 @@ void Vulkan::InitDescriptorSets()
         DescriptorSets descriptorSetIndex = DescriptorSet_Object;
         DescriptorSetChain& descriptorSetChain = m_objectDescriptorSetChain;
 
-        descriptorSetChain.Init(vkLogicalDevice, m_descriptorSetLayout[descriptorSetIndex].Get(), m_descriptorPool[descriptorSetIndex].Get(), descriptorSetIndex, numSwapImages);
+        descriptorSetChain.Init(&m_logicalDevice, m_descriptorSetLayout[descriptorSetIndex].Get(), m_descriptorPool[descriptorSetIndex].Get(), descriptorSetIndex, numSwapImages, "object");
 
         for (size_t i = 0; i < numSwapImages; i++)
         {

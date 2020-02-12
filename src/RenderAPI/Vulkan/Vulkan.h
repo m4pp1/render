@@ -30,6 +30,10 @@ class VulkanShaderCode;
 struct VulkanPipelineStateVariantData;
 struct MemStats;
 
+// rather than setting a full ObjectRenderData and setting global lights
+// we just set push constants containing the data for this light
+#define VULKAN_USE_SINGLE_LIGHT_PUSH_CONSTANTS // TODO: this won't work if we disabled it, as we'll overrun 4 lights
+
 struct Vulkan
 {
     Vulkan()
@@ -249,7 +253,7 @@ struct Vulkan
     static const size_t MaxViews = 4;
     VulkanMultiSlotBuffer<PerViewConstantBuffer>    m_vertGlobalUniformChain;
     VulkanMultiSlotBuffer<DirectX::XMMATRIX>        m_skinningNullUniformChain;
-    VulkanMultiSlotBuffer<DeviceMultiLightData>     m_lightingGlobalUniformChain; // needs MaxViews*64 if VULKAN_USE_SINGLE_LIGHT_PUSH_CONSTANTS disabled
+    VulkanMultiSlotBuffer<DeviceMultiLightData>     m_lightingGlobalUniformChain;
     VulkanMultiSlotBuffer<PerObjectData>            m_objectMatrixUniformChain;
 
     unsigned int m_nextObjectIndex;

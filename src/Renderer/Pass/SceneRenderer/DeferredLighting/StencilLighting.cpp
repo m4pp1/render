@@ -13,9 +13,7 @@
 #include "Renderer/Mesh/UnitSphere.h"
 
 #ifdef VULKAN
-    // rather than setting a full ObjectRenderData and setting global lights
-    // we just set push constants containing the data for this light
-    #define VULKAN_USE_SINGLE_LIGHT_PUSH_CONSTANTS // TODO: this won't work if we disabled it, as we'll overrun 4 lights
+#include "RenderAPI/Vulkan/Vulkan.h" // for VULKAN_USE_SINGLE_LIGHT_PUSH_CONSTANTS (clearly: not ideal, this is platform specific code)
 #endif
 
 // use scissor rects, mostly helps when OptimiseLightStencilMesh disabled
@@ -257,6 +255,8 @@ void StencilLighting::RenderDeferredLights(Device* device, Material* material)
     const Light* tailLight = &m_deferredLights[m_numDeferredLights];
     for (; currLight < tailLight; ++currLight)
     {
+        ScopedDebugEvent marker(device, currLight->m_name);
+
         // set position (clearly some confusion here ;P)
         float scale = currLight->m_radius * LightRadiusMultiplier;
         DirectX::XMMATRIX sphereMatrix = DirectX::XMMatrixScaling(scale, scale, scale);
