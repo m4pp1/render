@@ -6,7 +6,17 @@
 
 void Device::SetLightingPixelConstantBuffer(const LightingPixelConstantBuffer& cbData)
 {
+    // write data
     gVulkan.m_lightingGlobalUniformChain.Update(&gVulkan.m_logicalDevice, cbData);
+
+    // write descriptor set
+    std::array<const DescriptorSetChain*, 1> chains;
+    chains[0] = &gVulkan.m_lightingDescriptorSetChain;
+
+    std::array<uint32_t, 1> dynamicOffsets;
+    dynamicOffsets[0] = (uint32_t)gVulkan.m_lightingGlobalUniformChain.GetOffset();
+
+    gVulkan.CMD_BindDescriptorSetsToCurrentPipeline("lights", Vulkan::DescriptorSet_Lighting, chains.data(), chains.size(), dynamicOffsets.data(), dynamicOffsets.size());
 }
 
 void Device::SetSingleLightPushConstants(const Light& srcLight, const DirectX::XMMATRIX& sphereMatrix)

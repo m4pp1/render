@@ -224,13 +224,11 @@ void VulkanMaterial::Bind()
     UploadIfDirty(&gVulkan.m_logicalDevice, gVulkan.m_acquiredImageIndex);
 
     // descriptorSets[]
-    std::array<const DescriptorSetChain*, 2> chains;
+    std::array<const DescriptorSetChain*, 1> chains;
     chains[0] = &m_descriptorSet;
-    chains[1] = &gVulkan.m_lightingDescriptorSetChain; // TBH setting this is redudant too
 
     // dynamicOffsets[]
-    std::array<uint32_t,1> dynamicOffsets;
-    dynamicOffsets[0] = (uint32_t)gVulkan.m_lightingGlobalUniformChain.GetOffset();
+    std::array<uint32_t,0> dynamicOffsets;
 
     // bind
     gVulkan.CMD_BindDescriptorSetsToCurrentPipeline(GetName().c_str(), Vulkan::DescriptorSet_Material, chains.data(), chains.size(), dynamicOffsets.data(), dynamicOffsets.size());
