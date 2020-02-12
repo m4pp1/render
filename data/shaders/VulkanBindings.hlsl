@@ -12,7 +12,7 @@
     #define DescriptorSet_Skinning  4   // although this breaks the 'in frequency of being set' order, skinning is consider 'extra'
 
     // DescriptorSet_View bindings
-    #define ViewDescriptorSetBinding_VertGlobalUniforms   0
+    #define ViewDescriptorSetBinding_GlobalUniforms   0
 
     // DescriptorSet_Material bindings
     #define MaxMaterialUniformBuffers_Vert 6

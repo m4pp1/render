@@ -211,7 +211,7 @@ struct Vulkan
 
     enum ViewDescriptorSetBindings
     {
-        ViewDescriptorSetBinding_VertGlobalUniforms, // view & proj
+        ViewDescriptorSetBinding_GlobalUniforms, // view & proj
 
         num_ViewDescriptorSetBinding
     };

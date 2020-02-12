@@ -195,7 +195,7 @@ void Vulkan::InitDescriptorSetLayout()
     {
         DescriptorSetLayout::Bindings bindings;
 
-        bindings.AddUniformBuffers(ViewDescriptorSetBinding_VertGlobalUniforms,   1, VkShaderStageFlagBits(VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT), true);
+        bindings.AddUniformBuffers(ViewDescriptorSetBinding_GlobalUniforms,   1, VkShaderStageFlagBits(VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT), true);
 
         m_descriptorSetLayout[DescriptorSet_View].Init(&m_logicalDevice, bindings, "view");
     }
@@ -315,7 +315,7 @@ void Vulkan::InitDescriptorPool()
     {
         DescriptorSets descriptorSet = DescriptorSet_View;
         DescriptorPool::PoolSizes poolSizes(numSwapIndex, 1);
-        poolSizes.AddUniformBuffers(1, true);   // ViewDescriptorSetBinding_VertGlobalUniforms
+        poolSizes.AddUniformBuffers(1, true);   // ViewDescriptorSetBinding_GlobalUniforms
 
         m_descriptorPool[descriptorSet].Init(GetVkDevice(), poolSizes, gVulkan.m_descriptorSetLayout[descriptorSet]);
     }
@@ -385,7 +385,7 @@ void Vulkan::InitDescriptorSets()
         for (size_t i = 0; i < numSwapImages; i++)
         {
             DescriptorSetChain::DescriptorWrites descriptorWrites(descriptorSetChain.m_descriptorSets[i]);
-            m_vertGlobalUniformChain.AddUniformBufferDescriptorWrite(descriptorWrites, ViewDescriptorSetBinding_VertGlobalUniforms, i);
+            m_vertGlobalUniformChain.AddUniformBufferDescriptorWrite(descriptorWrites, ViewDescriptorSetBinding_GlobalUniforms, i);
 
             descriptorSetChain.Write(vkLogicalDevice, descriptorWrites, m_descriptorSetLayout[Vulkan::DescriptorSet_View]);
         }
