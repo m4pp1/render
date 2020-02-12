@@ -382,6 +382,8 @@ Texture* Device::InternalCreateRenderTarget(const ResourceName& debugName, const
     return DX11RenderTargetTexture::Create(gDX11.m_device, debugName.NameOrNull(), dxDstTexture, width, height, depth, numMips, numLayers, format, Texture::RenderTarget, existingIsBackBuffer);
 }
 
+// TODO: this can move to TextureViewMap<> style implementation, as per other Texture classes
+// but it's not necessary yet
 Texture* Device::CreateDepthBuffer(const ResourceName& debugName, const unsigned int width, const unsigned int height)
 {
     // Texture (nb. compatible formats cribbed from http://www.gamedev.net/topic/604931-directx-11-depth-stencil/)

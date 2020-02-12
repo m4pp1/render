@@ -627,7 +627,7 @@ x probably get sponza working for ref
 very messy
 x DX11Material.h: should support CustomSamplerSetups for vert as wel as frag (same in MaterialSetup.h, add property - don't add array)
   "hardcoded Frag, StorageBufferSetup uses m_shaderType"
-- clean up DX11RenderTargetTexture.h & Device_DX11.cpp
+x clean up DX11RenderTargetTexture.h & Device_DX11.cpp
 x remove the old m_imageLayout refs from Image.cpp/h
 
 same thing
