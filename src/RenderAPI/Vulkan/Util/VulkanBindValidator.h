@@ -88,7 +88,7 @@ struct BindValidator
                 if (!foundBinding)
                 {
                     bool foundSet = false;
-                    for (const DescriptorSetChain** chain = chains; chains < chains + numChains; ++chain)
+                    for (const DescriptorSetChain** chain = chains; chain < chains + numChains; ++chain)
                         if ((*chain)->m_setID == binding.m_set)
                             foundSet = true;
 
