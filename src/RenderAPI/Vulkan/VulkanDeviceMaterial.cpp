@@ -53,5 +53,15 @@ void Device::UnmapMaterialStorageBuffer(Material* material, ShaderType shaderTyp
 void Device::SetMaterial(Material* material)
 {
     VulkanMaterial* deviceMaterial = (VulkanMaterial*)material;
+
+    if (gVulkan.UseStateCaching)
+    {
+        if (gVulkan.m_lastState.m_material == deviceMaterial)
+            return;
+        else
+            gVulkan.m_lastState.m_material = deviceMaterial;
+    }
+
     gVulkan.m_currMaterial = deviceMaterial;
+    gVulkan.m_currMaterial->Bind();
 }
