@@ -84,9 +84,9 @@ void Device::PopPipelineStateVariant()
 //
 //
 
-ShaderCode* Device::Compile(const ShaderCodeSetup& setup, LightingConfig* overrideLightingConfig, bool assertOnError, bool optimise)
+ShaderCode* Device::Compile(const ShaderCodeSetup& setup, const LightingConfig* overrideLightingConfig, bool assertOnError, bool optimise)
 {
-    LightingConfig& lightingConfig = overrideLightingConfig ? *overrideLightingConfig : m_lightingConfig;
+    const LightingConfig& lightingConfig = overrideLightingConfig ? *overrideLightingConfig : m_lightingConfig;
     ShaderDefineVector engineDefines;
 
     if (setup.HasDefine("LIGHTING"))

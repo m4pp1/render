@@ -51,7 +51,6 @@ private:
         VkDevice vkLogicalDevice,
         const VulkanShaderCode* vertexCode,
         const VulkanShaderCode* fragmentCode,
-        const LightingConfig* overrideLightingConfig,
         VkShaderModule& vertShaderModule,
         VkShaderModule& fragShaderModule);
 

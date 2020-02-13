@@ -117,7 +117,6 @@ void StencilLighting::Attach(Device* device)
     {
         ShaderCodeSetup vertSetup(ShaderType_Vert, "DeferredLightingVertex.hlsl");
         ShaderCodeSetup fragSetup(ShaderType_Frag, "DeferredLightingPixel.hlsl");
-        LightingConfigID lightingConfigID = (i == PipeID_DirQuad) ? LightingConfigID_Dir : LightingConfigID_Pos;
 
         if (i == PipeID_PosMesh)
         {
@@ -170,7 +169,8 @@ void StencilLighting::Attach(Device* device)
     // pipelines
     for (int i = 0; i < num_PipeID; ++i)
     {
-        PipelineStateSetup pipelineSetup(layoutSetup, vertShaderSetup[i], fragShaderSetup[i], DeviceTopology_TriStrip);
+        LightingConfigID lightingConfigID = (i == PipeID_DirQuad) ? LightingConfigID_Dir : LightingConfigID_Pos;
+        PipelineStateSetup pipelineSetup(layoutSetup, vertShaderSetup[i], fragShaderSetup[i], DeviceTopology_TriStrip, &m_lightingConfig[lightingConfigID]);
 
         if (i == PipeID_PosMesh)
         {

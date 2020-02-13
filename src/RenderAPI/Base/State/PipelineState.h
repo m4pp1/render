@@ -6,10 +6,9 @@
 #include "RenderAPI/Base/State/BlendStateSetup.h"
 #include "RenderAPI/Base/Shader/ShaderCodeSetup.h"
 #include "RenderAPI/Base/Buffer/VertexLayoutSetup.h"
+#include "RenderAPI/Core/Light/LightingConfig.h"
 #include "RenderAPI/DeviceTypes.h"
 #include "System/crc32.h"
-
-class LightingConfig;
 
 struct PipelineStateSetup
 {
@@ -17,13 +16,20 @@ struct PipelineStateSetup
         const VertexLayoutSetup& vertLayoutSetup,
         const ShaderCodeSetup& vertCodeSetup,
         const ShaderCodeSetup& fragCodeSetup,
-        const DeviceTopology topology)
+        const DeviceTopology topology,
+        LightingConfig* lightingConfig = nullptr)
         : m_vertLayoutSetup(vertLayoutSetup)
         , m_vertCodeSetup(vertCodeSetup)
         , m_fragCodeSetup(fragCodeSetup)
         , m_topology(topology)
+        , m_hasLightingConfig(false)
         , m_renderPassHash(0)
     {
+        if (lightingConfig)
+        {
+            m_hasLightingConfig = true;
+            m_lightingConfig = *lightingConfig;
+        }
     }
 
     uint32_t Hash() const
@@ -37,19 +43,24 @@ struct PipelineStateSetup
         for (const BlendStateSetup& bsSetup : m_perPassBlend)
             crc.Add(bsSetup);
 
-        // these are pointers, but i think we'll be ok
-        crc.Add(m_overrideLightingConfig);
         m_vertLayoutSetup.CRC(crc);
         m_vertCodeSetup.CRC(crc);
         m_fragCodeSetup.CRC(crc);
         crc.Add(m_topology);
+
+        if (m_hasLightingConfig)
+            crc.Add(m_lightingConfig);
 
         crc.Add(m_renderPassHash);
         
         return crc.Get();
     }
 
-    const LightingConfig*           m_overrideLightingConfig;
+    const LightingConfig* GetLightingConfig() const
+    {
+        return m_hasLightingConfig ? &m_lightingConfig : nullptr;
+    }
+
     RasteriserStateSetup            m_rasterisation;
     DepthStencilStateSetup          m_depthStencil;
     BlendStateSetup                 m_defaultBlend;
@@ -61,6 +72,10 @@ struct PipelineStateSetup
     const ShaderCodeSetup           m_vertCodeSetup;
     const ShaderCodeSetup           m_fragCodeSetup;
     const DeviceTopology            m_topology;
+
+    // fiddly: data has been designed so struct can be memberwise copied
+    bool                            m_hasLightingConfig;
+    LightingConfig                  m_lightingConfig;       // always use GetLightingConfig() to access this
 
     // VkGraphicsPipelineCreateInfo needs to specify a RenderPass to be compatible with
     // so we need something comparable here to ensure we don't match incompatible ones
