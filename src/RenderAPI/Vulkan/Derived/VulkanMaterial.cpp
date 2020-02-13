@@ -34,7 +34,7 @@ VulkanMaterial::VulkanMaterial(VulkanPipelineState* pipeline, const MaterialSetu
         shaderBindings[shaderType].Init(materialSetup.m_name.c_str(), variantData, (ShaderType)shaderType);
 
     // create descriptor sets for swap chain
-    m_descriptorSet.Init(vkLogicalDevice, gVulkan.m_descriptorSetLayout[Vulkan::DescriptorSet_Material].Get(), gVulkan.m_descriptorPool[Vulkan::DescriptorSet_Material].Get(), Vulkan::DescriptorSet_Material, numSwapIndex);
+    m_descriptorSet.Init(&logicalDevice, gVulkan.m_descriptorSetLayout[Vulkan::DescriptorSet_Material].Get(), gVulkan.m_descriptorPool[Vulkan::DescriptorSet_Material].Get(), Vulkan::DescriptorSet_Material, numSwapIndex, materialSetup.m_name.c_str());
 
     for(VkDescriptorSet vkDescriptorSet : m_descriptorSet.m_descriptorSets)
     {
@@ -224,21 +224,14 @@ void VulkanMaterial::Bind()
     UploadIfDirty(&gVulkan.m_logicalDevice, gVulkan.m_acquiredImageIndex);
 
     // descriptorSets[]
-    const size_t numChains = Vulkan::num_DefaultDescriptorSet;
-    const DescriptorSetChain* chains[numChains] = { 0 };
-
-    chains[Vulkan::DescriptorSet_Global] = &gVulkan.m_globalDescriptorSetChain;
-    chains[Vulkan::DescriptorSet_Material] = &m_descriptorSet;
-    chains[Vulkan::DescriptorSet_Lighting] = &gVulkan.m_lightingDescriptorSetChain;
+    std::array<const DescriptorSetChain*, 1> chains;
+    chains[0] = &m_descriptorSet;
 
     // dynamicOffsets[]
-    std::array<uint32_t,3> dynamicOffsets;
-    dynamicOffsets[0] = (uint32_t)gVulkan.m_vertGlobalUniformChain.GetOffset();
-    dynamicOffsets[1] = (uint32_t)gVulkan.m_objectMatrixUniformChain.GetOffset();
-    dynamicOffsets[2] = (uint32_t)gVulkan.m_lightingGlobalUniformChain.GetOffset();
+    std::array<uint32_t,0> dynamicOffsets;
 
     // bind
-    gVulkan.CMD_BindDescriptorSetsToCurrentPipeline(GetName().c_str(), 0, chains, numChains, &dynamicOffsets[0], dynamicOffsets.size());
+    gVulkan.CMD_BindDescriptorSetsToCurrentPipeline(GetName().c_str(), Vulkan::DescriptorSet_Material, chains.data(), chains.size(), dynamicOffsets.data(), dynamicOffsets.size());
 }
 
 void VulkanMaterial::UploadIfDirty(LogicalDevice* logicalDevice, const int swapIndex)

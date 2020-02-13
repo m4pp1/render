@@ -14,6 +14,8 @@ struct SceneObjectGatherData;
 namespace Resources { SceneObject* CreateInstance(Resource* resource); }
 enum SceneRenderPass;
 
+typedef uint64_t SceneObjectSortKey;
+
 class SceneObject : public AlignedClass
 {
 public:
@@ -52,6 +54,8 @@ public:
     const Bounds& GetLocalBounds() const { return m_bounds; }
     Bounds GetWorldBounds() const { return m_bounds.Transform(GetWorldMatrix()); } // slow!
 
+    const SceneObjectSortKey GetSortKey() const { return m_sortKey; }
+
 protected:
     // for Resources
     SceneObject(SceneObject* cloneSource);
@@ -68,6 +72,8 @@ protected:
 
     SceneObject* m_parent;
     SceneObjectList m_children;
+
+    SceneObjectSortKey m_sortKey;
 
 private:
     bool m_isClone;

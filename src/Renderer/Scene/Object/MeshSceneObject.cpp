@@ -4,6 +4,7 @@
 #include "Renderer/Mesh/Animation/Instance/MeshAnimator.h"
 #include "Renderer/Mesh/Mesh.h"
 #include "RenderAPI/Base/Material/Material.h"
+#include "System/crc32.h"
 
 MeshSceneObject::MeshSceneObject(Mesh* mesh)
     :   SceneObject()
@@ -26,6 +27,11 @@ MeshSceneObject::MeshSceneObject(MeshSceneObject* cloneSource)
 {
     Material* material = m_mesh->GetMaterial();
     m_sceneRenderPassMask = (1 << material->GetSceneRenderPass());
+
+    RollingCRC crcHi, crcLo;
+    crcHi.Add(m_mesh->GetPipelineState());
+    crcLo.Add(material);
+    m_sortKey = (uint64_t)crcHi.Get() << 32 | crcLo.Get();
 }
 
 MeshSceneObject::~MeshSceneObject()

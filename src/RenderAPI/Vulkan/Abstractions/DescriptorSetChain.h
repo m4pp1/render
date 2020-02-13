@@ -122,7 +122,7 @@ struct DescriptorSetChain
         int                 m_binding;
     };
 
-    void Init(VkDevice vkLogicalDevice, VkDescriptorSetLayout vkDescriptorSetLayout, VkDescriptorPool vkDescriptorPool, uint32_t setID, size_t numSwapIndex)
+    void Init(LogicalDevice* logicalDevice, VkDescriptorSetLayout vkDescriptorSetLayout, VkDescriptorPool vkDescriptorPool, uint32_t setID, size_t numSwapIndex, const char* name)
     {
         #ifdef VK_DESCRIPTOR_SET_DEBUG_INFO
         m_setID = setID;
@@ -138,8 +138,12 @@ struct DescriptorSetChain
 
         // allocate a descriptor set per swap chain index, directly into m_descriptorSets[]
         m_descriptorSets.resize(numSwapIndex);
-        VkResult result = vkAllocateDescriptorSets(vkLogicalDevice, &allocInfo, m_descriptorSets.data());
+        VkResult result = vkAllocateDescriptorSets(logicalDevice->GetDevice(), &allocInfo, m_descriptorSets.data());
         assert(result == VK_SUCCESS);
+
+        // set debug name on each
+        for (VkDescriptorSet vkDescriptorSet : m_descriptorSets)
+            logicalDevice->SetObjectName(VK_OBJECT_TYPE_DESCRIPTOR_SET, (uint64_t)vkDescriptorSet, name);
     }
 
     void Write(VkDevice vkLogicalDevice, const DescriptorWrites& descriptorWrites, const DescriptorSetLayout& validationLayout)

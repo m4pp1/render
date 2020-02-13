@@ -12,12 +12,6 @@
 #include "RenderAPI/Device.h"
 #include "Renderer/Mesh/UnitSphere.h"
 
-#ifdef VULKAN
-    // rather than setting a full ObjectRenderData and setting global lights
-    // we just set push constants containing the data for this light
-    #define VULKAN_USE_SINGLE_LIGHT_PUSH_CONSTANTS // TODO: this won't work if we disabled it, as we'll overrun 4 lights
-#endif
-
 // use scissor rects, mostly helps when OptimiseLightStencilMesh disabled
 // output looks weird in renderdoc, but if we hack the fragment shader we can see the scissor is working
 const bool OptimiseLightScissor = true;
@@ -127,10 +121,11 @@ void StencilLighting::Attach(Device* device)
         fragSetup.AddCommaDelimitedDefinesString("DEFERRED_LIGHTING");
         fragSetup.AddCommaDelimitedDefinesString("LIGHTING,DIFFUSE_LIGHTING,SPECULAR_LIGHTING,AMBIENT_LIGHTING");
 
-#ifdef VULKAN_USE_SINGLE_LIGHT_PUSH_CONSTANTS
-        vertSetup.AddCommaDelimitedDefinesString("VULKAN_USE_SINGLE_LIGHT_PUSH_CONSTANTS");
-        fragSetup.AddCommaDelimitedDefinesString("VULKAN_USE_SINGLE_LIGHT_PUSH_CONSTANTS");
-#endif
+        if (device->SupportsSingleLightPushConstants())
+        {
+            vertSetup.AddCommaDelimitedDefinesString("VULKAN_USE_SINGLE_LIGHT_PUSH_CONSTANTS");
+            fragSetup.AddCommaDelimitedDefinesString("VULKAN_USE_SINGLE_LIGHT_PUSH_CONSTANTS");
+        }
 
         vertShaderSetup.push_back(vertSetup);
         fragShaderSetup.push_back(fragSetup);
@@ -251,27 +246,34 @@ void StencilLighting::RenderDeferredLights(Device* device, Material* material)
     VBID lastvbid = num_VBID;
     int numSwaps = 0;
     bool hasSetPipeline = false;
+    bool supportsSingleLightPushConstants = device->SupportsSingleLightPushConstants();
 
     // run through the lights
     const Light* currLight = &m_deferredLights[0];
     const Light* tailLight = &m_deferredLights[m_numDeferredLights];
     for (; currLight < tailLight; ++currLight)
     {
+        ScopedDebugEvent marker(device, currLight->m_name);
+
         // set position (clearly some confusion here ;P)
         float scale = currLight->m_radius * LightRadiusMultiplier;
         DirectX::XMMATRIX sphereMatrix = DirectX::XMMatrixScaling(scale, scale, scale);
         sphereMatrix *= DirectX::XMMatrixTranslationFromVector(DirectX::XMLoadFloat3((const DirectX::XMFLOAT3*) & currLight->m_vector));
 
-#ifdef VULKAN_USE_SINGLE_LIGHT_PUSH_CONSTANTS
-#else
-        ObjectRenderData objectRenderData(sphereMatrix);
-        device->SetObjectRenderData(objectRenderData);
+        if (supportsSingleLightPushConstants)
+        {
+            device->SetSingleLightPushConstants(*currLight, sphereMatrix);
+        }
+        else
+        {
+            ObjectRenderData objectRenderData(sphereMatrix);
+            device->SetObjectRenderData(objectRenderData);
 
-        // lighting config
-        const LightingConfig& lightingConfig = m_lightingConfig[currLight->m_isPoint ? LightingConfigID_Pos : LightingConfigID_Dir];
+            // lighting config
+            const LightingConfig& lightingConfig = m_lightingConfig[currLight->m_isPoint ? LightingConfigID_Pos : LightingConfigID_Dir];
 
-        device->SetGlobalLights(DirectX::XMFLOAT3(0, 0, 0), currLight, 1, &lightingConfig, OptimiseLightScissor);
-#endif
+            device->SetGlobalLights(DirectX::XMFLOAT3(0, 0, 0), currLight, 1, &lightingConfig, OptimiseLightScissor);
+        }
 
         // set vb (clearly, if we sort by type, we can reduce these calls)
         VBID vbid = VBID_Quad;
@@ -302,17 +304,13 @@ void StencilLighting::RenderDeferredLights(Device* device, Material* material)
         {
             device->SetPipelineState(m_pipe[pipe][pass]);
 
-            // atm gVulkan.m_currMaterial is nullled in SetPipelineState()
+            // atm gVulkan.m_currMaterial is nulled in SetPipelineState()
             // to avoid api change, i'm just removing the check
             //if (!hasSetPipeline)
             //{
                 device->SetMaterial(material);
                 hasSetPipeline = true;
             //}
-
-#ifdef VULKAN_USE_SINGLE_LIGHT_PUSH_CONSTANTS
-            device->SetSingleLightPushConstants(*currLight, sphereMatrix);
-#endif
 
             device->Draw((UINT)vb.m_numVertices, 0);
         }

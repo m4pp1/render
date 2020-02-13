@@ -921,6 +921,16 @@ void Device::SetLastUseOfRenderTargetInFrame(Texture* texture)
     // dx doesn't require texture layouts
 }
 
+bool Device::SupportsSingleLightPushConstants()
+{
+    return false;
+}
+
+void Device::SetSingleLightPushConstants(const Light& srcLight, const DirectX::XMMATRIX& sphereMatrix)
+{
+    assert(false);
+}
+
 void Device::SetObjectRenderData(const ObjectRenderData& renderData)
 {
     m_worldMatrix = renderData.m_worldMatrix;

@@ -11,22 +11,25 @@ const bool SceneObjectDebug_RenderLocators = 0;
 const bool SceneObjectDebug_RenderNames = 0;
 
 SceneObject::SceneObject()
-    :   m_isClone(false)
-    ,   m_parent(NULL)
-    ,   m_matrix(DirectX::XMMatrixIdentity())
-    ,   m_sceneRenderPassMask(1 << SceneRenderPass_Opaque)
-    ,   m_cullDist(std::numeric_limits<float>::max())
+    : m_matrix(DirectX::XMMatrixIdentity())
+    , m_sceneRenderPassMask(1 << SceneRenderPass_Opaque)
+    , m_parent(nullptr)
+    , m_isClone(false)
+    , m_sortKey(0)
+    , m_cullDist(std::numeric_limits<float>::max())
 {
 }
 
 SceneObject::SceneObject(SceneObject* cloneSource)
-    :   m_isClone(true)
-    ,   m_name(cloneSource->m_name)
-    ,   m_matrix(cloneSource->m_matrix)
-    ,   m_sceneRenderPassMask(cloneSource->m_sceneRenderPassMask)
-    ,   m_bounds(cloneSource->m_bounds)
-    ,   m_cullDist(cloneSource->m_cullDist)
-    ,   m_fadeDist(cloneSource->m_fadeDist)
+    : m_bounds(cloneSource->m_bounds)
+    , m_name(cloneSource->m_name)
+    , m_matrix(cloneSource->m_matrix)
+    , m_sceneRenderPassMask(cloneSource->m_sceneRenderPassMask)
+    // m_parent?
+    , m_sortKey(cloneSource->m_sortKey)
+    , m_isClone(true)
+    , m_cullDist(cloneSource->m_cullDist)
+    , m_fadeDist(cloneSource->m_fadeDist)
 {
 }
 

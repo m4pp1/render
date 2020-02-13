@@ -364,6 +364,13 @@ x VulkanTexture::CreateRenderTarget() TODO "probably this should move to Vulkan 
 - have material build it's own DSL and DP (does this let us move move out?)
 - have a better mapping mechanism, things like dynamic arrays
 
+debugutil
+- neither line nor text theoretically need to call 'g_device->SetObjectRenderData(ObjectRenderData());'
+  but something in their vertex shader is reading the transforms there
+  - text is even already setting NO_WORLD_VIEW_PROJECTION_TRANSFORM
+  - Render3D does use g_viewPerspMatrix though
+  - only obvious other thing that function does is set m_worldMatrix
+
 ssao
 - TextureManager::Load() is clunky
 - force clamp addressing instead of wrap
@@ -687,3 +694,12 @@ x remove "create image" spam
 - test VulkanTexture::CopyImagesFrom()
 - can we do anything about code gutted from TranslateSwapIndex()
 ]]
+
+vk_split_descriptorset_setting todo
+x material sorting to reduce redundant sets
+  until this is done, we've doubled our descriptorset calls
+- we write a "pass-mainScene-applyLightCustom-ds" descriptor set
+  this appears to be a material write (ds 1)
+  but there's nothing to write
+  ^^ possibly we can get away without SetMaterial() at all now?
+- StencilLighting.cpp: /can/ we SetMaterial() less now?

@@ -200,9 +200,8 @@ public:
     void Draw(UINT vertexCount, UINT startVertexLocation);
     void DrawIndexed(UINT vertexCount, UINT startIndexLocation, UINT baseVertexLocation);
 
-#ifdef VULKAN
+    bool SupportsSingleLightPushConstants();
     void SetSingleLightPushConstants(const Light& srcLight, const DirectX::XMMATRIX& sphereMatrix);
-#endif
 
 #if 0
     void CopyTexture(Texture* src, Texture* dst);

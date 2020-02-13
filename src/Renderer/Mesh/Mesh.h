@@ -38,6 +38,7 @@ public:
     const AnimationSet* GetAnimationSet() const { return m_animationSet; }
     const Bounds& GetBounds() const { return m_bounds; }
     Material* GetMaterial() { return m_material; }
+    PipelineState* GetPipelineState() { return m_pipelineState; } // just for sort key generation
 
 private:
     PipelineState* m_pipelineState;

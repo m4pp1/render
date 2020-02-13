@@ -6,6 +6,8 @@
 #include "Renderer/DebugUtil/DebugText.h"
 #include "RenderAPI/Core/Camera/Frustum.h"
 
+#define SCENERENDER_SORTING
+
 const bool DebugRender_Bounds = false;
 
 // try to avoid dynamic allocation
@@ -25,6 +27,22 @@ void FrustumCulledSceneRenderer::Init(Camera* camera, SceneObject* root)
         m_sceneGatherData.m_pass[pass].m_objects.clear();
 
     Gather(camera, frustum, root, DirectX::XMMatrixIdentity());
+
+#ifdef SCENERENDER_SORTING
+    struct Help
+    {
+        static bool less(const SceneObjectGatherData& left, const SceneObjectGatherData& right)
+        {
+            return left.m_sortKey < right.m_sortKey;
+        }
+    };
+
+    for (int pass = 0; pass < num_SceneRenderPass; ++pass)
+    {
+        ObjectGatherDataVector& objects = m_sceneGatherData.m_pass[pass].m_objects;
+        std::sort(objects.begin(), objects.end(), Help::less);
+    }
+#endif
 }
 
 void FrustumCulledSceneRenderer::Gather(Camera* camera, const Frustum& frustum, SceneObject* sceneObject, const DirectX::XMMATRIX& parentMatrix)
@@ -35,6 +53,7 @@ void FrustumCulledSceneRenderer::Gather(Camera* camera, const Frustum& frustum, 
     {
         SceneObjectGatherData objectGatherData;
 
+        objectGatherData.m_sortKey = sceneObject->GetSortKey();
         objectGatherData.m_sceneObject = sceneObject;
         if (sceneObject->GatherObjectRenderData(camera, worldMatrix, objectGatherData.m_renderData))
         {

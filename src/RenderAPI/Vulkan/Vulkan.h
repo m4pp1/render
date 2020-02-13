@@ -152,6 +152,7 @@ struct Vulkan
     VkPhysicalDeviceProperties m_physicalDeviceProperties;
     HWND m_hWnd;
     bool m_frameBufferResized;
+    bool m_supportsSingleLightPushConstants;
 
     // TODO: is there any point in trying to reflect LightData and LightingUniforms from the shader to generated headers? << dx11 portable?
 
@@ -191,9 +192,10 @@ struct Vulkan
     //
     enum DescriptorSets
     {
-        DescriptorSet_Global,
+        DescriptorSet_View,
         DescriptorSet_Material,
         DescriptorSet_Lighting,
+        DescriptorSet_Object,
         num_DefaultDescriptorSet,
 
         DescriptorSet_Skinning = num_DefaultDescriptorSet,
@@ -202,14 +204,13 @@ struct Vulkan
     };
     DescriptorSetLayout m_descriptorSetLayout[num_DescriptorSet];
     DescriptorPool m_descriptorPool[num_DescriptorSet];
-    DescriptorSetChain m_globalDescriptorSetChain, m_lightingDescriptorSetChain;
+    DescriptorSetChain m_viewDescriptorSetChain, m_lightingDescriptorSetChain, m_objectDescriptorSetChain;
 
-    enum GlobalDescriptorSetBindings
+    enum ViewDescriptorSetBindings
     {
-        GlobalDescriptorSetBinding_VertGlobalUniforms, // view & proj
-        GlobalDescriptorSetBinding_ObjectMatrixUniforms,
+        ViewDescriptorSetBinding_GlobalUniforms, // view & proj
 
-        num_GlobalDescriptorSetBinding
+        num_ViewDescriptorSetBinding
     };
 
     enum SkinningDescriptorSetBindings
@@ -239,10 +240,17 @@ struct Vulkan
         num_LightingDescriptorSetBinding
     };
 
+    enum ObjectDescriptorSetBindings
+    {
+        ObjectDescriptorSetBinding_ObjectMatrixUniforms,
+
+        num_ObjectDescriptorSetBinding
+    };
+
     static const size_t MaxViews = 4;
     VulkanMultiSlotBuffer<PerViewConstantBuffer>    m_vertGlobalUniformChain;
     VulkanMultiSlotBuffer<DirectX::XMMATRIX>        m_skinningNullUniformChain;
-    VulkanMultiSlotBuffer<DeviceMultiLightData>     m_lightingGlobalUniformChain; // needs MaxViews*64 if VULKAN_USE_SINGLE_LIGHT_PUSH_CONSTANTS disabled
+    VulkanMultiSlotBuffer<DeviceMultiLightData>     m_lightingGlobalUniformChain;
     VulkanMultiSlotBuffer<PerObjectData>            m_objectMatrixUniformChain;
 
     unsigned int m_nextObjectIndex;
@@ -253,7 +261,6 @@ struct Vulkan
     CommandBuffer* m_copyCommandBuffer;
     VulkanRenderPass* m_currRenderPass;
     const VulkanPipelineStateVariantData* m_currPipeline;
-    VulkanMaterial* m_currMaterial;
     VkRect2D m_currPassViewport;
     PerFrameBuffer m_perFrameBuffer;
     
@@ -267,6 +274,19 @@ struct Vulkan
     } m_frameQuery[QueryPoolRingBufferSize];
     size_t m_frameWriteIndex;
     uint64_t m_renderTime;
+
+    struct StateCache
+    {
+        void Reset()
+        {
+            m_pipelineVariant = nullptr;
+            m_material = nullptr;
+        }
+
+        const VulkanPipelineStateVariantData*   m_pipelineVariant;
+        VulkanMaterial*                         m_material;
+    } m_lastState;
+    static const bool UseStateCaching = true;
 
     bool m_isRecording;
 

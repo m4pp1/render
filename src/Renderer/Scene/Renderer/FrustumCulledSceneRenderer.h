@@ -2,6 +2,7 @@
 #pragma once
 #include "stdafx.h"
 #include "Renderer/Scene/Renderer/SceneRenderer.h"
+#include "Renderer/Scene/Object/SceneObject.h" // for SceneObjectSortKey
 #include "Renderer/Scene/SceneRenderPass.h"
 #include "RenderAPI/Device.h"
 
@@ -33,9 +34,9 @@ private:
     // data for one SceneObject
     struct SceneObjectGatherData
     {
+        SceneObjectSortKey  m_sortKey;
         SceneObject*        m_sceneObject;
         ObjectRenderData    m_renderData;
-        // TODO: sort key goes here (or possibly in ObjectRenderData)
     };
     typedef std::vector<SceneObjectGatherData> ObjectGatherDataVector;
 

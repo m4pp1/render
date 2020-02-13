@@ -69,6 +69,15 @@ void Device::SetCamera(Camera* camera)
     ubo.m_specPowerRange.y = s_specPowerRangeMax;
 
     gVulkan.m_vertGlobalUniformChain.Update(&gVulkan.m_logicalDevice, ubo);
+
+    // descriptor write
+    std::array<const DescriptorSetChain*, 1> chains;
+    std::array<uint32_t, 1> dynamicOffsets;
+
+    chains[0] = &gVulkan.m_viewDescriptorSetChain;
+    dynamicOffsets[0] = (uint32_t)gVulkan.m_vertGlobalUniformChain.GetOffset();
+
+    gVulkan.CMD_BindDescriptorSetsToCurrentPipeline("view", Vulkan::DescriptorSet_View, chains.data(), chains.size(), dynamicOffsets.data(), dynamicOffsets.size());
 }
 
 void BuildPerObjectData(DirectX::XMMATRIX worldMatrix, Camera* camera, Vulkan::PerObjectData& data)
@@ -94,27 +103,21 @@ void Device::SetObjectRenderData(const ObjectRenderData& renderData)
 {
     m_worldMatrix = renderData.m_worldMatrix;
 
-    /*Camera* camera = GetCamera();
-
-    {
-    ConstantBufferMapHelper<PerObjectVertexConstantBuffer> vertex(this, m_perObjectVertexConstantBuffer);
-    PerObjectVertexConstantBuffer* cb = vertex.GetData();
-    BuildPerObjectVertexConstantBuffer(cb, m_worldMatrix, camera);
-    }
-    SetVertexConstantBuffer(VertexConstantBufferID_PerObjectGeneric, m_perObjectVertexConstantBuffer);
-
-    {
-    ConstantBufferMapHelper<PerObjectPixelConstantBuffer> pixel(this, m_perObjectPixelConstantBuffer);
-    PerObjectPixelConstantBuffer* cb = pixel.GetData();
-    cb->m_opacity = renderData.m_opacity;
-    }
-    SetPixelConstantBuffer(PixelConstantBufferID_PerObjectGeneric, m_perObjectPixelConstantBuffer);*/
-
+    // write the entry to m_objectMatrixUniformChain
     assert(gVulkan.m_nextObjectIndex < Vulkan::MaxObjectsPerScene);
     unsigned int objectIndex = gVulkan.m_nextObjectIndex++;
     Vulkan::PerObjectData data;
     BuildPerObjectData(m_worldMatrix, m_activeCamera, data);
     gVulkan.m_objectMatrixUniformChain.Update(&gVulkan.m_logicalDevice, data);
+
+    // descriptor write, reading the offset
+    std::array<const DescriptorSetChain*, 1> chains;
+    std::array<uint32_t, 1> dynamicOffsets;
+
+    chains[0] = &gVulkan.m_objectDescriptorSetChain;
+    dynamicOffsets[0] = (uint32_t)gVulkan.m_objectMatrixUniformChain.GetOffset();
+
+    gVulkan.CMD_BindDescriptorSetsToCurrentPipeline("object", Vulkan::DescriptorSet_Object, chains.data(), chains.size(), dynamicOffsets.data(), dynamicOffsets.size());
 
     // vulkan extras: set push constants
     Vulkan::PushConstants pushConstants;
