@@ -261,7 +261,6 @@ struct Vulkan
     CommandBuffer* m_copyCommandBuffer;
     VulkanRenderPass* m_currRenderPass;
     const VulkanPipelineStateVariantData* m_currPipeline;
-    VulkanMaterial* m_currMaterial;
     VkRect2D m_currPassViewport;
     PerFrameBuffer m_perFrameBuffer;
     

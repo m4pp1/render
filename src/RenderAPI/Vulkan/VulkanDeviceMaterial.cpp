@@ -62,6 +62,5 @@ void Device::SetMaterial(Material* material)
             gVulkan.m_lastState.m_material = deviceMaterial;
     }
 
-    gVulkan.m_currMaterial = deviceMaterial;
-    gVulkan.m_currMaterial->Bind();
+    deviceMaterial->Bind();
 }

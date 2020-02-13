@@ -26,5 +26,4 @@ void Device::SetPipelineState(PipelineState* pipelineState)
 
     gVulkan.m_currCommandBuffer->BindPipeline(vulkanVariantData->m_vkPipeline);
     gVulkan.m_currPipeline = vulkanVariantData;
-    gVulkan.m_currMaterial = nullptr; // sanity check, not strictly necessary
 }
