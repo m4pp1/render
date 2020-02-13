@@ -33,6 +33,10 @@
 
 #pragma comment(lib, "vulkan-1.lib")
 
+// rather than setting a full ObjectRenderData and setting global lights
+// we just set push constants containing the data for this light
+//#define VULKAN_USE_SINGLE_LIGHT_PUSH_CONSTANTS
+
 //#define DEBUG_LOG_PASS_TIMINGS
 
 #if VK_HEADER_VERSION > 126
@@ -46,6 +50,7 @@ Vulkan gVulkan;
 void Vulkan::Init(HWND hWnd)
 {
     m_hWnd = hWnd;
+    m_supportsSingleLightPushConstants = false;
     m_isRecording = false;
     m_attached = false;
 
@@ -283,13 +288,16 @@ void Vulkan::DoneDescriptorSetLayout()
 void Vulkan::InitUniformBuffers()
 {
     size_t numSwapIndex = m_swapChain.GetNum();
+    int numLightingSlots = MaxViews;
+
+#ifdef VULKAN_USE_SINGLE_LIGHT_PUSH_CONSTANTS
+    m_supportsSingleLightPushConstants = true;
+#else
+    numLightingSlots *= 64; // roughly MaxLights (we need some for the set and restore)
+#endif
 
     m_vertGlobalUniformChain.Init(&m_logicalDevice, MaxViews, numSwapIndex, true, VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT, "VertGlobal");
-#ifdef VULKAN_USE_SINGLE_LIGHT_PUSH_CONSTANTS
-    m_lightingGlobalUniformChain.Init(&m_logicalDevice, MaxViews, numSwapIndex, true, VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT, "LightingGlobal");
-#else
-    m_lightingGlobalUniformChain.Init(&m_logicalDevice, MaxViews * 64, numSwapIndex, true, VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT, "LightingGlobal");
-#endif
+    m_lightingGlobalUniformChain.Init(&m_logicalDevice, numLightingSlots, numSwapIndex, true, VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT, "LightingGlobal");
     m_skinningNullUniformChain.Init(&m_logicalDevice, MaxViews, numSwapIndex, false, VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT, "SkinningNull");
     m_objectMatrixUniformChain.Init(&m_logicalDevice, MaxObjectsPerScene, numSwapIndex, true, VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT, "PerObjectData"); // TODO: surely this needs *MaxViews?
 }

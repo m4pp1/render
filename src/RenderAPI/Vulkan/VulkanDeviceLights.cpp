@@ -19,6 +19,11 @@ void Device::SetLightingPixelConstantBuffer(const LightingPixelConstantBuffer& c
     gVulkan.CMD_BindDescriptorSetsToCurrentPipeline("lights", Vulkan::DescriptorSet_Lighting, chains.data(), chains.size(), dynamicOffsets.data(), dynamicOffsets.size());
 }
 
+bool Device::SupportsSingleLightPushConstants()
+{
+    return gVulkan.m_supportsSingleLightPushConstants;
+}
+
 void Device::SetSingleLightPushConstants(const Light& srcLight, const DirectX::XMMATRIX& sphereMatrix)
 {
     Vulkan::PushConstants pushConstants;

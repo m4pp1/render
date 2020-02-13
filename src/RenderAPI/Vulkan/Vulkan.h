@@ -30,10 +30,6 @@ class VulkanShaderCode;
 struct VulkanPipelineStateVariantData;
 struct MemStats;
 
-// rather than setting a full ObjectRenderData and setting global lights
-// we just set push constants containing the data for this light
-#define VULKAN_USE_SINGLE_LIGHT_PUSH_CONSTANTS
-
 struct Vulkan
 {
     Vulkan()
@@ -156,6 +152,7 @@ struct Vulkan
     VkPhysicalDeviceProperties m_physicalDeviceProperties;
     HWND m_hWnd;
     bool m_frameBufferResized;
+    bool m_supportsSingleLightPushConstants;
 
     // TODO: is there any point in trying to reflect LightData and LightingUniforms from the shader to generated headers? << dx11 portable?
 
