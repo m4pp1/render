@@ -115,7 +115,7 @@ public:
     IndexBuffer* CreateIndexBuffer(const ResourceName& debugName, const void* data, const UINT num);
     StructuredBuffer* CreateStructuredBuffer(const ResourceName& debugName, const void* data, const GlobalBufferType bufferType, const UINT structSize, const UINT num, const bool isDynamic);
 
-    ShaderCode* Compile(const ShaderCodeSetup& setup, LightingConfig* overrideLightingConfig = NULL, bool assertOnError = true, bool optimise = true);
+    ShaderCode* Compile(const ShaderCodeSetup& setup, const LightingConfig* overrideLightingConfig = NULL, bool assertOnError = true, bool optimise = true);
 
     Texture* CreateTexture(const TextureSetup& setup); // favour using TextureManager::Load()
     TextureSampler* CreateTextureSampler(const TextureSamplerSetup& samplerSetup);

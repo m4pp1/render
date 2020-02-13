@@ -18,14 +18,16 @@ public:
         Device* device,
         const ResourceName& resourceName,
         const PipelineStateSetup& setup)
-        : m_name(resourceName)
+        : m_pipelineStateSetup(setup)
+        , m_name(resourceName)
         , m_topology(setup.m_topology)
-        , m_defaultVertCode(BuildShader(setup.m_vertCodeSetup))
-        , m_defaultFragCode(BuildShader(setup.m_fragCodeSetup))
         , m_depthStencilStateSetup(setup.m_depthStencil)
         , m_rasteriserStateSetup(setup.m_rasterisation)
     {
         ID3D11Device* dxDevice = gDX11.m_device;
+
+        m_defaultVertCode = BuildShader(setup.m_vertCodeSetup);
+        m_defaultFragCode = BuildShader(setup.m_fragCodeSetup);
 
         VariantData defaultVariant;
         defaultVariant.BuildFrom(dxDevice, m_defaultVertCode, m_defaultFragCode.get());
@@ -145,11 +147,14 @@ public:
     }
 
 private:
-    static std::shared_ptr<DX11ShaderCode> BuildShader(const ShaderCodeSetup& setup)
+    std::shared_ptr<DX11ShaderCode> BuildShader(const ShaderCodeSetup& setup)
     {
-        DX11ShaderCode* dxShaderCode = static_cast<DX11ShaderCode*>(Device::Get()->Compile(setup, nullptr));
+        const LightingConfig* lightingConfig = m_pipelineStateSetup.GetLightingConfig();
+        DX11ShaderCode* dxShaderCode = static_cast<DX11ShaderCode*>(Device::Get()->Compile(setup, lightingConfig));
         return std::shared_ptr<DX11ShaderCode>(dxShaderCode);
     }
+
+    const PipelineStateSetup m_pipelineStateSetup;
 
     struct VariantData
     {
@@ -170,8 +175,8 @@ private:
     // note: we need to preserve the code so
     // - when creating variants we have the original ShaderCode's ShaderCodeSetup to get defines from (only vertex shader preserves this)
     // - so Reflect() has something to read
-    const std::shared_ptr<DX11ShaderCode>       m_defaultVertCode;
-    const std::shared_ptr<DX11ShaderCode>       m_defaultFragCode;
+    std::shared_ptr<DX11ShaderCode>             m_defaultVertCode;
+    std::shared_ptr<DX11ShaderCode>             m_defaultFragCode;
     const DepthStencilStateSetup                m_depthStencilStateSetup;
     const RasteriserStateSetup                  m_rasteriserStateSetup;
 

@@ -124,13 +124,14 @@ VulkanPipelineStateVariantData VulkanPipelineState::Create(
     #endif
     const bool optimise = !variant.m_unoptimised;
 
+    const LightingConfig* lightingConfig = pipelineStateSetup.GetLightingConfig();
     for (int shaderType = 0; shaderType < num_ShaderType; ++shaderType)
     {
         ShaderCodeSetup setup = (shaderType == ShaderType_Vert) ? pipelineStateSetup.m_vertCodeSetup : pipelineStateSetup.m_fragCodeSetup;
 
         //if (variant.m_additionalDefines[shaderType].size())
             setup.AddDefines(variant.m_additionalDefines[shaderType]);
-        variantData.m_code[shaderType] = std::shared_ptr<ShaderCode>(Device::Get()->Compile(setup, nullptr, true, optimise));
+        variantData.m_code[shaderType] = std::shared_ptr<ShaderCode>(Device::Get()->Compile(setup, lightingConfig, true, optimise));
     }
 
     std::vector<VkPipelineShaderStageCreateInfo> shaderStages;
@@ -141,7 +142,6 @@ VulkanPipelineStateVariantData VulkanPipelineState::Create(
     PopulateShaderStages(shaderStages, vkLogicalDevice,
         vertCode,
         fragCode,
-        pipelineStateSetup.m_overrideLightingConfig,
         vertShaderModule, fragShaderModule);
 
     VkPipelineVertexInputStateCreateInfo vertexInputState = {};
@@ -240,7 +240,6 @@ void VulkanPipelineState::PopulateShaderStages(
     VkDevice vkLogicalDevice,
     const VulkanShaderCode* vertexCode,
     const VulkanShaderCode* fragmentCode,
-    const LightingConfig* overrideLightingConfig,
     VkShaderModule& vertShaderModule,
     VkShaderModule& fragShaderModule)
 {
