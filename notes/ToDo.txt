@@ -694,3 +694,12 @@ x remove "create image" spam
 - test VulkanTexture::CopyImagesFrom()
 - can we do anything about code gutted from TranslateSwapIndex()
 ]]
+
+vk_split_descriptorset_setting todo
+x material sorting to reduce redundant sets
+  until this is done, we've doubled our descriptorset calls
+- we write a "pass-mainScene-applyLightCustom-ds" descriptor set
+  this appears to be a material write (ds 1)
+  but there's nothing to write
+  ^^ possibly we can get away without SetMaterial() at all now?
+- StencilLighting.cpp: /can/ we SetMaterial() less now?

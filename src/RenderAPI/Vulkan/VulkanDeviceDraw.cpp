@@ -63,6 +63,14 @@ static void PreDraw()
     // however: this falls down for things which *don't* SetObjectRenderData(), eg. Pass
     // at least with the logic in Draw(), we know that this will always be called
 
+    if (gVulkan.UseStateCaching)
+    {
+        if (gVulkan.m_lastState.m_material == gVulkan.m_currMaterial)
+            return;
+        else
+            gVulkan.m_lastState.m_material = gVulkan.m_currMaterial;
+    }
+
     // TODO: consider reworking this, but see above
     if (gVulkan.m_currMaterial) // DebugLine, DebugLocator, DebugBounds don't have a material
         gVulkan.m_currMaterial->Bind();

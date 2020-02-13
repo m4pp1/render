@@ -276,6 +276,19 @@ struct Vulkan
     size_t m_frameWriteIndex;
     uint64_t m_renderTime;
 
+    struct StateCache
+    {
+        void Reset()
+        {
+            m_pipelineVariant = nullptr;
+            m_material = nullptr;
+        }
+
+        const VulkanPipelineStateVariantData*   m_pipelineVariant;
+        VulkanMaterial*                         m_material;
+    } m_lastState;
+    static const bool UseStateCaching = true;
+
     bool m_isRecording;
 
     bool m_attached;

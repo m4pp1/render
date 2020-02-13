@@ -555,6 +555,8 @@ void Vulkan::BeginFrame()
 
     BeginCopyCommandBuffer();
     BeginMainCommandBuffer();
+
+    m_lastState.Reset();
 }
 
 void Vulkan::BeginCopyCommandBuffer()
