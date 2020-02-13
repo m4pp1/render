@@ -302,7 +302,7 @@ void StencilLighting::RenderDeferredLights(Device* device, Material* material)
         {
             device->SetPipelineState(m_pipe[pipe][pass]);
 
-            // atm gVulkan.m_currMaterial is nullled in SetPipelineState()
+            // atm gVulkan.m_currMaterial is nulled in SetPipelineState()
             // to avoid api change, i'm just removing the check
             //if (!hasSetPipeline)
             //{
