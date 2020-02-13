@@ -193,7 +193,7 @@ int gNumCompile = 0;
 char* CompileGLSL(const CompileOptions& compileOptions, size_t& size)
 {
 #ifdef DEBUG_LOG_GLSL
-    Log("CompileGLSL(%s)\n", compileOptions.filename);
+    Log("CompileGLSL Prreproces(%s)\n", compileOptions.filename);
     gNumCompile++;
 #endif
 
@@ -299,6 +299,8 @@ char* CompileGLSL(const CompileOptions& compileOptions, size_t& size)
         }
     }
 #endif
+
+    Log("CompileGLSL Compile(%s)\n", compileOptions.filename);
 
     // Compilation
     if (!Shader.parse(&Resources, 100, false, messages))
