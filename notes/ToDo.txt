@@ -364,6 +364,13 @@ x VulkanTexture::CreateRenderTarget() TODO "probably this should move to Vulkan 
 - have material build it's own DSL and DP (does this let us move move out?)
 - have a better mapping mechanism, things like dynamic arrays
 
+debugutil
+- neither line nor text theoretically need to call 'g_device->SetObjectRenderData(ObjectRenderData());'
+  but something in their vertex shader is reading the transforms there
+  - text is even already setting NO_WORLD_VIEW_PROJECTION_TRANSFORM
+  - Render3D does use g_viewPerspMatrix though
+  - only obvious other thing that function does is set m_worldMatrix
+
 ssao
 - TextureManager::Load() is clunky
 - force clamp addressing instead of wrap
