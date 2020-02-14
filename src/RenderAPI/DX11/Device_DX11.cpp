@@ -825,7 +825,7 @@ void Device::SetCamera(Camera* camera)
     gDX11.SetCamera(camera);
 }
 
-void Device::ClearRenderTarget(Texture* texture, float* clearColour4)
+void Device::ClearRenderTarget(Texture* texture, const float* clearColour4)
 {
     assert(texture->GetType() == Texture::RenderTarget);
 

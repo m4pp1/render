@@ -680,7 +680,7 @@ x ASSAOPass.cpp: // tbh passing pass 0 feels weird, it insists it needs somethin
     which is a bit misleading for TextureSetup
   - also, their defaults are (0,0), when it's looking like they should be (-1,-1)
   - potentially they should go in (base) TextureSetup anyway
-- RenderPass.h: probably Input should have m_mipLevel and m_arraySlice
+x RenderPass.h: probably Input should have m_mipLevel and m_arraySlice
   shouldn't these classes have defaults? it's a bit weird because SubPass 
   is the only thing to create them, so it's not a problem
 - DX11RenderPass.h: TextureMipArray isn't a great name

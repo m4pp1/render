@@ -20,8 +20,10 @@ public:
             }
             else
             {
-                m_outputs.push_back(TextureMipArray(output.m_texture, output.m_viewData));
-                m_clearOutputs.push_back(ClearData(output.m_loadOp == RenderPassSetup::LoadOp_Clear, output.m_clearColour));
+                m_targets.push_back(
+                    Target(
+                        static_cast<DX11RenderTargetTexture*>(output.m_texture), output.m_viewData,
+                        output.m_loadOp == RenderPassSetup::LoadOp_Clear, output.m_clearColour));
             }
         }
 
@@ -36,34 +38,28 @@ public:
 
     void Begin(Device* device)
     {
-        // surely this should be after the debug event?!
-        for(size_t i = 0; i < m_outputs.size(); ++i)
-            if (m_clearOutputs[i].m_clear)
-                device->ClearRenderTarget(m_outputs[i].m_texture, &m_clearOutputs[i].m_colour.x);
-
         ID3D11RenderTargetView* rtView[DX11Globals::MaxRenderTargets] = { 0 };
-        assert(m_outputs.size() <= DX11Globals::MaxRenderTargets);
+        assert(m_targets.size() <= DX11Globals::MaxRenderTargets);
 
-        for (unsigned int i = 0; i < m_outputs.size(); ++i)
+        ID3D11RenderTargetView** ppView = rtView;
+        for (const Target& target : m_targets)
         {
-            const TextureMipArray& textureMipArray = m_outputs[i];
-            Texture* renderTarget = textureMipArray.m_texture;
+            DX11RenderTargetTexture* deviceTarget = target.m_texture;
+            assert(deviceTarget);
+            assert(deviceTarget->GetType() == Texture::RenderTarget);
 
-            if (renderTarget)
-            {
-                assert(renderTarget->GetType() == Texture::RenderTarget);
-
-                DX11RenderTargetTexture* deviceTarget = (DX11RenderTargetTexture*)renderTarget;
-                assert(deviceTarget);
-
-                rtView[i] = deviceTarget->GetRTV(textureMipArray.m_viewData);
-            }
+            *ppView++ = deviceTarget->GetRTV(target.m_viewData);
         }
 
         device->PushDebugEvent(m_name.c_str());
+
+        for (const Target& target : m_targets)
+            if (target.m_clear)
+                device->ClearRenderTarget(target.m_texture, &target.m_colour.x);
+
         gDX11.SetRenderTargets(
             rtView,
-            (unsigned int)m_outputs.size(),
+            (unsigned int)m_targets.size(),
             m_depthStencil,
             m_useReadOnlyDepthStencil);
 
@@ -77,29 +73,24 @@ public:
     }
 
 private:
-    struct ClearData
+    struct Target
     {
-        ClearData(const bool clear, const DirectX::XMFLOAT4& colour) : m_clear(clear), m_colour(colour) {}
-
-        bool                m_clear;
-        DirectX::XMFLOAT4   m_colour;
-    };
-
-    std::string m_name;
-    struct TextureMipArray
-    {
-        TextureMipArray(Texture* texture, const TextureViewData& viewData)
+        Target(DX11RenderTargetTexture* texture, const TextureViewData& viewData, const bool clear, const DirectX::XMFLOAT4& colour)
             : m_texture(texture)
             , m_viewData(viewData)
+            , m_clear(clear)
+            , m_colour(colour)
         {
         }
 
-        Texture* m_texture;
-        TextureViewData m_viewData;
+        DX11RenderTargetTexture*    m_texture;
+        TextureViewData             m_viewData;
+        bool                        m_clear;
+        DirectX::XMFLOAT4           m_colour;
     };
 
-    std::vector<TextureMipArray> m_outputs;
-    std::vector<ClearData> m_clearOutputs;
+    std::string m_name;
+    std::vector<Target> m_targets;
     Texture* m_depthStencil;
     bool m_clearDepthStencil;
     bool m_useReadOnlyDepthStencil;

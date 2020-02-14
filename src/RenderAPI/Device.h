@@ -165,7 +165,7 @@ public:
 
     void GetViewportRect(ScissorRect& viewportRect) const;
 
-    void ClearRenderTarget(Texture* texture, float* clearColour4); // NULL clearColour4 = clear to clear colour
+    void ClearRenderTarget(Texture* texture, const float* clearColour4); // NULL clearColour4 = clear to clear colour
 
     // these two functions work will use the current camera to set per frame data
     // so must be called at least per frame (TODO: rename them somehow? eg. For/FromCurrentCamera)

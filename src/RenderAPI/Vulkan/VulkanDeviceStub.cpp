@@ -3,7 +3,7 @@
 #include "stdafx.h"
 #include "RenderAPI/Device.h"
 
-void Device::ClearRenderTarget(Texture* texture, float* clearColour4)
+void Device::ClearRenderTarget(Texture* texture, const float* clearColour4)
 {
 #if 0
     assert(texture->GetType() == Texture::RenderTarget);
