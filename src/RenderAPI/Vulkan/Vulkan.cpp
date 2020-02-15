@@ -632,6 +632,7 @@ void Vulkan::Present(bool isQuitting)
 
     m_currCommandBuffer = nullptr;
     m_copyCommandBuffer = nullptr;
+    gVulkan.m_currPipeline = nullptr; // this is sane, but wndproc can also cause PassChain to be recreated which could delete ref to this
 }
 
 //
