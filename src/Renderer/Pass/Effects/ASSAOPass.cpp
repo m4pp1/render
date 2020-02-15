@@ -23,10 +23,20 @@ ASSAOPass::ASSAOPass(const bool startEnabled)
     for(size_t i = 0; i < MaxPasses; ++i)
         m_UB[i].Init("SSAOConstantsBuffer", &m_CB[i], sizeof(m_CB[i]));
 
-    m_settings.QualityLevel = 2; // -1 is lowest quality
+    m_settings.QualityLevel = 2; // -1 is lowest quality (don't support '3=adaptive' atm)
 
-    // TODO: add m_settings tweakables
     RegisterInt("PostProc.ASSAO.Quality", m_settings.QualityLevel/*, -1, 2*/, Callback_QualityChanged);
+    RegisterRangedFloat("PostProc.ASSAO.Radius", m_settings.Radius, 0, 2.0f);
+    RegisterRangedFloat("PostProc.ASSAO.ShadowMultiplier", m_settings.ShadowMultiplier, 0, 5.0f);
+    RegisterRangedFloat("PostProc.ASSAO.ShadowPower", m_settings.ShadowPower, 0.5f, 5.0f);
+    RegisterRangedFloat("PostProc.ASSAO.ShadowClamp", m_settings.ShadowClamp, 0, 1.0f);
+    RegisterRangedFloat("PostProc.ASSAO.FadeOutFrom", m_settings.FadeOutFrom, 0, 50.0f);
+    RegisterRangedFloat("PostProc.ASSAO.FadeOutTo", m_settings.FadeOutTo, 0, 300.0f);
+    // BlurPassCount ignored for now
+    RegisterRangedFloat("PostProc.ASSAO.Sharpness", m_settings.Sharpness, 0, 1.0f);
+    RegisterRangedFloat("PostProc.ASSAO.TemporalSupersamplingAngleOffset", m_settings.TemporalSupersamplingAngleOffset, 0, (float)M_PI);
+    RegisterRangedFloat("PostProc.ASSAO.TemporalSupersamplingRadiusOffset", m_settings.TemporalSupersamplingRadiusOffset, 0, 2.0f);
+    RegisterRangedFloat("PostProc.ASSAO.DetailShadowStrength", m_settings.DetailShadowStrength, 0, 5.0f);
 }
 
 // DeviceRenderTargetFormat_DefaultMonoTarget instead? doesn't explicitly specify if it's 8bit/float though

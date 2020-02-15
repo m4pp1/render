@@ -616,12 +616,11 @@ bugs
 
 assao
 - can we remove the 'mappy' hacks from the hlsl?
-- ASSAOPass.cpp: // TODO: add m_settings tweakables
+x ASSAOPass.cpp: // TODO: add m_settings tweakables
 - ASSAOPass.cpp: // atm i don't have a wAddressing
 - ASSAOPass.cpp: // added g_depthTexture here and it didn't error on dx. why
 - ASSAOPass.cpp: // retaining as this gives an interesting error implying as they 'inout'. implies you can name inputs
 - ASSAOPass.cpp: // TODO: i passed a null uniformData here and there was no warning about buffer size reflection mismatch on bind,
                  // nor about the buffer being missing when set to 9 in the hlsl
 - ASSAOPass.cpp: // looks a bit severe on the skybox, so add stencil test [idk if this is good, it's better certainly]
-- probably review my other hacks to ASSAO.hlsl, we can reuse more code
 - test with 0 blur passes
