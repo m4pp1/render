@@ -20,7 +20,7 @@ protected:
 private:
     void SetupGenericOutputPass(SubPassSetup& passSetup, const LoadOp loadOp = LoadOp_DontCare) const;
 
-    std::string m_diffuseName, m_normalName, m_specularName, m_positionName, m_tilesName;
+    std::string m_diffuseName, m_normalName, m_specularName, m_positionName, m_tilesName, m_velocityName;
     std::string m_outputName;
 
     enum CallbackID

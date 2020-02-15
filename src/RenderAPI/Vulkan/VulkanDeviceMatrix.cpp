@@ -40,7 +40,7 @@ void Device::SetCamera(Camera* camera, DirectX::XMVECTOR cameraOffset)
     // TODO: *some* of this should be in common code
     m_activeCamera = camera;
 
-#if 1
+#if 0
     m_jitterMatrix = DirectX::XMMatrixTranslation(cameraOffset.m128_f32[0], cameraOffset.m128_f32[1], cameraOffset.m128_f32[2]);
 #else
     m_jitterMatrix = DirectX::XMMatrixIdentity();
@@ -100,14 +100,22 @@ void BuildPerObjectData(DirectX::XMMATRIX worldMatrix, Camera* camera, const Dir
     DirectX::XMMATRIX modelView = worldMatrix * view;
     DirectX::XMMATRIX modelViewProj = modelView * proj;
 
+    // quite a few assumptions here
+    // - model matrix hasn't changed (this is goint to be annoying)
+    // - skinning matrices haven't changed (eek!)
+    // - proj matrix has't changed
+    DirectX::XMMATRIX lastFrameMVP = worldMatrix * camera->GetLastViewMatrix() * proj;
+
 #ifdef USE_TRANSPOSED_MATRICES
-    memcpy(&data.model, &XMMatrixTranspose(worldMatrix), sizeof(data.model));
-    memcpy(&data.modelView, &XMMatrixTranspose(modelView), sizeof(data.model));
-    memcpy(&data.modelViewProj, &XMMatrixTranspose(modelViewProj), sizeof(data.model));
+    memcpy(&data.model, &XMMatrixTranspose(worldMatrix), sizeof(glm::mat4));
+    memcpy(&data.modelView, &XMMatrixTranspose(modelView), sizeof(glm::mat4));
+    memcpy(&data.modelViewProj, &XMMatrixTranspose(modelViewProj), sizeof(glm::mat4));
+    memcpy(&data.lastModelViewProj, &XMMatrixTranspose(lastFrameMVP), sizeof(glm::mat4));
 #else
-    memcpy(&data.model, m_worldMatrix, sizeof(data.model));
-    memcpy(&data.modelView, modelView, sizeof(modelView));
-    memcpy(&data.modelViewProj, modelViewProj, sizeof(modelViewProj));
+    memcpy(&data.model, m_worldMatrix, sizeof(glm::mat4));
+    memcpy(&data.modelView, modelView, sizeof(glm::mat4));
+    memcpy(&data.modelViewProj, modelViewProj, sizeof(glm::mat4));
+    memcpy(&data.lastModelViewProj, lastFrameMVP, sizeof(glm::mat4));
 #endif
 }
 

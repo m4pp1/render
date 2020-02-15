@@ -162,6 +162,7 @@ struct Vulkan
         glm::mat4 model;
         glm::mat4 modelView;
         glm::mat4 modelViewProj;
+        glm::mat4 lastModelViewProj;
     };
     static const size_t TotalPerObjectDataSize = sizeof(PerObjectData) * MaxObjectsPerScene;
 

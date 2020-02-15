@@ -93,11 +93,23 @@ struct PS_OUTPUT
     TNormal normal          : SV_TARGET2;
 
     #ifdef DEFERRED_LIGHTING_DEBUG_POS_BUFFER
-    float4 position         : SV_TARGET3;
+        float4 position     : SV_TARGET3;
+
+        #ifdef VELOCITY
+        float2 velocity     : SV_TARGET4;
+        #endif
+    #else
+        #ifdef VELOCITY
+        float2 velocity     : SV_TARGET3;
+        #endif
     #endif
 
 #else
-    float4 finalColour      : SV_TARGET;
+    float4 finalColour      : SV_TARGET0;
+
+    #ifdef VELOCITY
+    float2 velocity         : SV_TARGET1;
+    #endif
 #endif
 };
 
@@ -308,5 +320,19 @@ void main(VS_TO_FS Input, out PS_OUTPUT Output)
     #endif
 
     Output.finalColour = colour;
+#endif
+
+#ifdef VELOCITY
+    Output.velocity = 
+        Input.vCurrPos.xy / Input.vCurrPos.w - 
+        Input.vLastPos.xy / Input.vLastPos.w;
+    
+    #if 0 // DEBUG!
+        #ifdef DEFERRED_LIGHTING
+        Output.diffuseColour.rg = Output.velocity;
+        #else
+        Output.finalColour.rg = Output.velocity;
+        #endif
+    #endif
 #endif
 }

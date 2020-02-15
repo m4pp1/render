@@ -97,6 +97,11 @@ VS_TO_FS main(VS_INPUT Input)
     Output.vPositionClip = mul(outPosition, matrixData.modelViewProj);
     #endif
 
+    #ifdef VELOCITY
+    Output.vCurrPos = mul(outPosition, matrixData.modelViewProj);
+    Output.vLastPos = mul(outPosition, matrixData.prevModelViewProj);
+    #endif
+
     float4x4 xform = matrixData.modelView;
 
     #if defined(LIGHTING)

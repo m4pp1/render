@@ -9,6 +9,9 @@ struct MatrixData
     matrix model;
     matrix modelView;
     matrix modelViewProj;
+    #ifdef VELOCITY
+    matrix prevModelViewProj;
+    #endif
 };
 
 //--------------------------------------------------------------------------------------
@@ -20,6 +23,9 @@ struct MatrixData
         matrix model;
         matrix modelView;
         matrix modelViewProj;
+        //#ifdef VELOCITY << let's remove the ifdef, as it keeps the size constant
+        matrix prevModelViewProj;
+        //#endif
     };
 
     // binding,set
@@ -36,6 +42,9 @@ struct MatrixData
         matrixData.model = data.model;
         matrixData.modelView = data.modelView;
         matrixData.modelViewProj = data.modelViewProj;
+        #ifdef VELOCITY
+        matrixData.prevModelViewProj = data.prevModelViewProj;
+        #endif
     }
 #else
     cbuffer cbPerObjectGeneric : register(b1)
@@ -43,6 +52,9 @@ struct MatrixData
         matrix        mWorldViewProjection    : packoffset(c0);
         matrix        mWorld                  : packoffset(c4); // previous is matrix, so c offset is 4
         matrix        mWorldView              : packoffset(c8);
+        #ifdef VELOCITY
+        matrix        mPrevWorldViewProjection: packoffset(c12);
+        #endif
     };
 
     void FillMatrixData(inout MatrixData matrixData)
@@ -50,6 +62,9 @@ struct MatrixData
         matrixData.model = mWorld;
         matrixData.modelView = mWorldView;
         matrixData.modelViewProj = mWorldViewProjection;
+        #ifdef VELOCITY
+        matrixData.prevModelViewProj = mPrevWorldViewProjection;
+        #endif
     }
 #endif
 

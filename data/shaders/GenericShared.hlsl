@@ -43,5 +43,10 @@ struct VS_TO_FS
 
     /*location not needed*/                     float4 vPositionClip: SV_POSITION;
 
+    #ifdef VELOCITY
+    VK_LOCATION(EVulkanTrans_CurrPos)           float4 vCurrPos : TEXCOORD8; // don't try to use vPositionClip instead :P
+    VK_LOCATION(EVulkanTrans_LastPos)           float4 vLastPos : TEXCOORD9;
+    #endif
+
     //float4 vSize        : PSIZE; // http://answers.unity3d.com/questions/807548/how-do-i-use-psize-in-a-unity-454-shader.html (tbh, didn't help)
 };

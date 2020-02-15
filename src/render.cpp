@@ -61,7 +61,7 @@ float ambient = 0.2f;
 #define ENABLE_SCENE_OBJECT_CULLING // TODO: strange spike when we go to zero objects. SetObjectRenderData() in SubPass was added to fix crash. relevant?
 //#define GLOBAL_POS_LIGHT
 //#define SKINANDBONES_REF_TEST
-#define TERRAIN_TEST
+//#define TERRAIN_TEST
 //#define TERRAIN_TEST_GOD_RAYS
 #define TERRAIN_TEST_WATER_EDGE
 
@@ -109,11 +109,11 @@ const char* g_forceModel =
     //"models\\monkey\\monkey.obj"
     //"models\\duck.dae"
     //"models\\acc\\PC_ShaoJun.psk"
-    //"models\\acc\\PC_Orelov.psk"
+    "models\\acc\\PC_Orelov.psk"
     //"models\\karen\\Karen_Suit.dae"
     //"models\\witcher3\\triss1_w2mesh\\body_01_wa__triss.w2mesh"
     //"models\\witcher3\\triss1_w2mesh\\he_01_wa__triss.w2mesh"
-    "models\\sponza\\sponza.obj"
+    //"models\\sponza\\sponza.obj"
     ;
 const int IDM_FirstModel = 5000; // seems out of the way of anything we create in resource editor
 HMENU g_modelMenu;
@@ -760,6 +760,8 @@ redo:
                 quit = true;
                 queueRedo = true;
             }
+
+            camera.EndFrame();
         }
 
         device.Detach();
