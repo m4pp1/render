@@ -408,7 +408,8 @@ void SubPass::Render(Device* device)
     {
         device->SetPipelineState(m_pipeline);
         device->SetVertexBuffer(m_vertexBuffer);
-        device->SetMaterial(m_material);
+        if (m_material)
+            device->SetMaterial(m_material);
         device->Draw(4, 0);
     }
 

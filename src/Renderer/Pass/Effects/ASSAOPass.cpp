@@ -23,7 +23,10 @@ ASSAOPass::ASSAOPass(const bool startEnabled)
     for(size_t i = 0; i < MaxPasses; ++i)
         m_UB[i].Init("SSAOConstantsBuffer", &m_CB[i], sizeof(m_CB[i]));
 
+    m_settings.QualityLevel = 2; // -1 is lowest quality
+
     // TODO: add m_settings tweakables
+    RegisterInt("PostProc.ASSAO.Quality", m_settings.QualityLevel/*, -1, 2*/, Callback_QualityChanged);
 }
 
 // DeviceRenderTargetFormat_DefaultMonoTarget instead? doesn't explicitly specify if it's 8bit/float though
@@ -32,7 +35,8 @@ void ASSAOPass::GatherSubPassSetups(const TemplateData& templateData, std::vecto
     unsigned int halfW  = templateData.m_width / 2;
     unsigned int halfH = templateData.m_height / 2;
 
-    static const int qualityLevel = 2; // -1 is lowest quality
+    int qualityLevel = m_settings.QualityLevel;
+    assert(qualityLevel >= -1 && qualityLevel <= 2);
 
     const char* halfDepths[4] =
     {
@@ -61,7 +65,7 @@ void ASSAOPass::GatherSubPassSetups(const TemplateData& templateData, std::vecto
 
     TextureSamplerSetup linearClampSampler;
 
-    const size_t mipLevels = SSAO_DEPTH_MIP_LEVELS; // note: force to 1 on vulkan as framebuffer moans, will have to come back to this
+    const uint32_t mipLevels = (qualityLevel > 1) ? SSAO_DEPTH_MIP_LEVELS : 1;
     {
         SubPassSetup subpass(templateData, "assao-prepare-depths");
 
@@ -143,7 +147,22 @@ void ASSAOPass::GatherSubPassSetups(const TemplateData& templateData, std::vecto
         char passName[256];
 
         if ((qualityLevel < 0) && ((pass == 1 || pass == 2)))
+        {
+            // fudge: we can skip these passes, but writing something to keep SubPass from grumping
+            // since we only write to layer 0 and 2 that means layers 1 and 2 don't have consistent 'isFirstReference'
+            // as a workaround i have this dummy pass which writes /something/ there
+            sprintf_s(passName, "assao-pass-%d-fudge", pass);
+
+            SubPassSetup subpass(templateData, passName);
+            subpass.AddColourOutput(finalRT, BlendMode_None, LoadOp_DontCare, DeviceRenderTargetFormat_RG_U8_Linear, nullptr, 1, 0, 1, pass);
+
+            subpass.SetVertShader("CopyVertex.hlsl");
+            subpass.SetFragShader(Pass::FragShaderData("WritePixel.hlsl"));
+            subpass.SetSize(halfW, halfH);
+
+            subPassSetups.push_back(subpass);
             continue;
+        }
 
         int blurPasses = m_settings.BlurPassCount;
         if (qualityLevel < 0)
@@ -169,7 +188,7 @@ void ASSAOPass::GatherSubPassSetups(const TemplateData& templateData, std::vecto
             // note: currently we only use the first mip level, making space for later
             // RG8_UNORM would be fine
             const char* output  = (blurPasses == 0) ? finalRT : pingRT;
-            uint32_t numLayers  = (blurPasses == 0) ? 4       : 1;
+            uint32_t numLayers  = (blurPasses == 0) ? 4       : 1;      // TODO: shouldn't this be ?1:4
             uint32_t layerIndex = (blurPasses == 0) ? pass    : 0;
 
             subpass.AddColourOutput(output, BlendMode_None, LoadOp_DontCare, DeviceRenderTargetFormat_RG_U8_Linear, nullptr, 1, 0, numLayers, layerIndex);
@@ -288,16 +307,20 @@ void ASSAOPass::GatherSubPassSetups(const TemplateData& templateData, std::vecto
         #endif
 
         const char* applyShaderName;
+        Pass::UniformData* ub = nullptr;
         if (qualityLevel < 0)
             applyShaderName = "PSNonSmartHalfApply";
         else if (qualityLevel == 0)
             applyShaderName = "PSNonSmartApply";
         else
+        {
+            // cbuffer access seems to be HalfViewportPixelSize and InvSharpness, which look constant accross the passes
             applyShaderName = "PSApply";
+            ub = &m_UB[0];
+        }
 
         subpass.SetVertShader("CopyVertex.hlsl");
-        // cbuffer access seems to be HalfViewportPixelSize and InvSharpness, which look constant accross the passes
-        subpass.SetFragShader(Pass::FragShaderData("ASSAO.hlsl", &m_UB[0], defines, applyShaderName, "ps_5_0"));
+        subpass.SetFragShader(Pass::FragShaderData("ASSAO.hlsl", ub, defines, applyShaderName, "ps_5_0"));
 
         subpass.SetIsResult();
 
@@ -462,4 +485,27 @@ void ASSAOPass::UpdateConstants(const TemplateData& templateData, class Camera* 
 #endif
 
     uniformData.m_dirty = true;
+}
+
+void ASSAOPass::TweakEventRaised(int id)
+{
+    if (id == Callback_QualityChanged)
+    {
+        m_settings.QualityLevel = std::max(m_settings.QualityLevel, -1);
+        m_settings.QualityLevel = std::min(m_settings.QualityLevel, 2);
+
+        static bool firstTimeBodge = true;
+        if (firstTimeBodge)
+        {
+            // TODO: fix tweak, it erroneously generates an event during startup
+            firstTimeBodge = false;
+        }
+        else
+        {
+            // cheekily trigger full PassChain update
+            id = Callback_BaseToggled;
+        }
+    }
+
+    return Pass::TweakEventRaised(id);
 }

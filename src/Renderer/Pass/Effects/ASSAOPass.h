@@ -19,6 +19,8 @@ protected:
     void GatherSubPassSetups(const TemplateData& templateData, std::vector<SubPassSetup>& subPassSetups);
     void Update(const TemplateData& templateData);
 
+    void TweakEventRaised(int id);
+
 private:
     // things you'd want to tweak
     struct ASSAO_Settings
@@ -113,4 +115,10 @@ private:
     static const size_t MaxPasses = 4;
     ASSAOConstants  m_CB[MaxPasses];
     UniformData     m_UB[MaxPasses];
+    
+    enum CallbackID
+    {
+        Callback_BaseToggled,
+        Callback_QualityChanged,
+    };
 };
