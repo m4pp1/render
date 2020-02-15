@@ -230,6 +230,38 @@ x PostProcess doesn't really reflect what it is any more, we use it for the main
   - voronoi caustics (likely precalc textures)
   - i have refraction increase over distance, however this is just to make water look ok as it touches land
     but in practice it's preventing shallow pools from refracting much
+> what is going on with transparency, it looks weird. is it another assao thing?
+  possibly related to transparent objects not writing normals?
+  yeah, so what's happened is the object is in the transparent pass, but is 100% opacity 
+  (moving it in this case, or adding depth writes is too mad)
+  so we try to assao but we're subtracting based on geometry which is in the zbuffer, but nowhere else :O
+  this seems to be a case where we're just ssao-ing at the wrong time, 
+  but if we move it earlier then transparent objects (essentialy forward renderered objects) can't be ssaod
+  this does suggest transparencies should happen waaaay later (ie. after post!?!)
+  https://www.google.com/search?q=transparent+objects+and+ssao
+  - yup, ogre suggest moving them after
+  - unity too lol
+  so
+  - would have to reorganise scene draw quite signifincantly for this
+  - transparent objects can't be ssao'd
+    ie. split the object into opaque and transparent sections
+  - i suppose you could try and do something mad like retain how much opacity of the pixel with a depth write remains
+    then blend the ssao based on that? 
+    this is purely a pass ordering advantage, transparent objects still aren't ssaod
+    - note our ssao colour blend is currently
+      - src_col * ZERO
+      - dst_col * src_col   ie. framebuffer*ssao_shader_output
+    - alpha=transparentness
+      additive write to the alpha channel whenever we write transparency
+      now we inverse blend on the ssao apply (except.. it's a subtract)
+    - alpha=opacity
+      subtractive write to the alpha channel whenever we write transparency
+      - shader output * framebuffer *    pixelopacity +
+                        framebuffer * (1-pixelopacity)
+      ^ clearly that's not expressible as a single blend
+  - moving passes unfortunately quite seriously compromises my design
+    eg. what gets run in there. presumably not bloom!
+  - this is also going to be a problem on water
 
 assimp
 - kill blocks of dead code in AssImpLoadMaterial()
@@ -402,16 +434,7 @@ reflection
 - we might need to use offsets or something similar in vulkan to stop vp and fp collisions
 - afaik MaterialSetup.h uses m_bufferID, these are now legacy
 
-4k
-- try switching to a slim gbuffer setup, per doom2016:
-  rg16f normals (reconstruct b)
-  rgba8 specular
-  clearly this is going to need defines passed to the shader too
-  - works, but we're still very slow
-  - see "TODO: rework into: U8, F16_ReconstructZ, F32"
-- forward is fine (clearly it's missing some passes, but i can disable those in deferred and it's still very slow. ssao says it's slow in rdoc, but can disable)  
-- USE_BUFFER_PER_SWAP_INDEX - no change
-- directx at (medium ish resize) reports 2ms in nv capture, yet we're reporting ~50ms used :O
+4k profiling
 - stencil lighting is fast in dx when resized. same in vk
   if we disable the other passes we can run 60fps in fullscreen :P
   ah i wonder if it's a cpu thing, ie. building the light buffer takes ages (and it's proportional to screen size)
@@ -419,16 +442,13 @@ reflection
   FillTiles() 60x33x16 98 ms
 > see TiledLighting.cpp
   - turns out we are cpu bound
-  x we need a way of indicating this!
-    x profile time taken for cpu update
-    > profile time taken in present (more to do here)
   - optimise tile building (or move to compute)
   - other hot spots (dx cpu profiling)
     - VK_VALIDATE_BINDINGS
     - dynamicOffsets push_back (pre-allocate)
     - VulkanPipelineState::Get() takes 11%
 
-bugs
+assimp bugs
 - ladybug doesn't delete all its textures: 
   m_name  "SwissCastle.jpg" std::basic_string<char,std::char_traits<char>,std::allocator<char> >
     m_refCount  0x00000013  unsigned long
@@ -438,7 +458,6 @@ bugs
 - cube/normal is just grey (no lights?)
 - cube/normal -> cube/spec memory corrption
 - cube/spec is pretty overbright
-x moving karen off-screen with cursors crashes
 - alex crashes with invalid GenericMaterialSlotID
   then
     Expression: foundBinding - material:Material #10 FRAG set:1 binding:22 name:(null)/g_specularTexture type:2 did not have descriptor write
@@ -446,22 +465,11 @@ x moving karen off-screen with cursors crashes
 - triss1 has no all detail maps (and arms?)  
   triss body_01 reads into null-filled materials array
   (see w2mesh above)
-x error closing in renderdoc
-x quit dx tries to recreate swap chain and crashes
-- in directx, despite saying 60fps and 16ms, runing with UseTiledLighting lights animate faster
-x fix MESH_RENDER_SKELETON / MESH_RENDER_NORMALS
-  x with MESH_RENDER_NORMALS we call PreDraw() with gVulkan.m_currMaterial==null
-    from DebugLine::RenderAll()
-    because DebugLine has no Material, same for DebugLocator and DebugBounds
-- Landscape.h TweakEventRaised() sets flags dirty, if this works then most of Effect/ should use it
-x ToneMapPixel.hlsl is unused? (no)
-x forward renderer is depth failing, despite depth being 0 (should it be 1?)
 
 learn
 - https://www.artstation.com/artwork/z6W84
   "roughness" 
   "metalness" (spec?)
-
 
 dx11
 - try to reduce calls from DX11Globals into Device
@@ -480,13 +488,7 @@ vk matrix
   see rationale in VulkanDeviceMatrix.cpp header. annoying thing is we have to deal with pos and normals (and tan, binorm)
 - i think we can avoid using a flipped matrix in vulkan with an extension
 
-can i use swizzles RRR1 to avoid hacks in copy shader?
-
-why do we need hacks in GLSLangCompiler.cpp:
-    if (strstr(filename, "DeferredLightingPixel.hlsl") || strstr(filename, "SSAOPixel.hlsl"))
-        spvOptions.disableOptimizer = true;
-try updating glslang
-
+new things
 cbr: https://software.intel.com/en-us/articles/checkerboard-rendering-for-real-time-upscaling-on-intel-integrated-graphics
 - checkerboard rendering
 taa: https://software.intel.com/en-us/articles/dynamic-resolution-rendering-article
@@ -520,25 +522,15 @@ taa: https://software.intel.com/en-us/articles/dynamic-resolution-rendering-arti
     - colour += prevFactor * sample last frame
     - return colour / (1+prevFactor)
 
-x keyboard is very weird in release (wsad seems to twist, alt is back) [several uninitialised/duff logic. afaik this is ok now]
+issues
 - support swizzle (necesitates having separate image views, if we aren't going to publicly abstract that, we at least need more imageviews, ie. towards default: srv, rtv, dsv)
-- try to flatten Renderer/Pass so it's using more of RenderAPI/Base/RenderPass
-  ie. make it possible to pass things through more directly
-  currently we have to go Pass.h -> PassChain.cpp -> SubPass.h -> subPass.cpp -> RenderPass.h
-  things like inputs/outputs and flags could be defined in RenderPass, then we derive?
-x remove SekritCode stuff, this is long gone
-
-
+  prev: can i use swizzles RRR1 to avoid hacks in copy shader?
 
 - there is no cleanup in VulkanTexture::CopyImagesFrom()
-x fix GLSLangCompiler.cpp hacks for "DeferredLightingPixel.hlsl" etc (maybe upgrade contrib/glslang)
-x PassChain::Begin() should be PassChain::BeginPass()
-x uint32_t div = 1000; // TODO: this should come from (something like) mPhysicalDeviceProperties.limits.timestampPeriod
-naming
+
 - timings are specifically gpu timings, helps name?
 - PassChain.cpp #ifdef VULKAN hack for backbuffer delete
 - rework ssao into ambient term of light resolve?
-x fix dropped assert from VulkanRenderPass last func
 - write up notes about building & installing validation layers
 - subpass
 - move queries to own cpp
@@ -547,8 +539,6 @@ x fix dropped assert from VulkanRenderPass last func
   - tonemap marks point to move to sdr?
   - taa
   - tiler
-- https://keep.google.com/#LIST/1-CQ_4xw37PnHaVAlZ_yFMjuspzmVAV9bae089Nr848mArRgrZUENeVLFDmhA5Re2Jth5
-x change summary gpu timer to float
 - i think we have ar problems, 4k seems squished
   1024/768 = 1.333333333333333
   1920/1080 = 1.777777777777778
@@ -557,109 +547,75 @@ x change summary gpu timer to float
 - is this actually a bug?
   1>E:\new_src\render\data\shaders\WaterReflectionPixel.hlsl(29,31-53): warning X3571: pow(f, e) will not work for negative f, use abs(f) or conditionally handle negative values if you expect them
 
+c++ things (from https://keep.google.com/#LIST/1-CQ_4xw37PnHaVAlZ_yFMjuspzmVAV9bae089Nr848mArRgrZUENeVLFDmhA5Re2Jth5)
+- 'crtp' to create interfaces << related to the renderpass? virtual hasher
+- monster(monster const &) = delete;  // forbid copying
+- override tells the compiler to complain if no  virtual method with the exact same signature is present in any base class. This avoids accidently creating new methods with slightly different signatures such as missing consts.
+- more use of forwardable enums
+
 sponza
-x we have TextureSetup::m_stripPath (read in VulkanDeviceTexture.cpp)
-  AND PopulateTextureSetup() which does the same.
-  i think the former should go (assuming removed from dx already)
-x surely AssImpLoadMaterial()'s stripTexturePaths logic should be reversed
-  (blacklist those with problems) << nah, looks like there are more bad than good
-- sponza: what is this about? << mask textures not supported
-  sponza.obj-material#10: material ignored texture type 3
-x sponza: why are we loading so many materials
-x assao pass names don't line up well, reorder 'pass' parts
 - AssImpSceneLoader.cpp's Sponza scale hack should be moved out
   so we can pass in a scale via ResourceParams
   (see params.m_scale comment in render.cpp)
-x fix so ENABLE_SCENE_OBJECT_CULLING works with no visible objects [see also: 'karen' above]
-x clearly sponza loads and runs very badly
-  - these are debug things, release runs ok at least
-  - every alternate object is empty
-  - even then, the assao sample has FAR fewer objects
-    why has it been split quite so excessively (by assimp?)
-  - evidently there is some instancing, but all draw calls in the
-    sample are just 'indexed'
-  - look at the .obj
-    - well there are up to: # object sponza_382
-    - iirc i looked into apack and there wasn't much to it
-
-- we are keeping the name in the PipelineStateSetup, but it doesn't really
-  reflect the underlying resource. 
-  we could introduce a wrapper (which sucks a bit tbh)
-  but even then, the (rdoc) debug resource name isn't accurate either
-x the Help wrapper code in AssImpMeshLoader.cpp should go really << removed this a while back
-x SubPass::Detach() should receive a Device*, so it doesn't have to call Device::Get()
-x StencilLighting::Detach(): as above
-
-x m_shonkyRenderPassHash: better understand how PipelineStateSetup has become tied to RenderPass
-x don't just store g_currVertexShader in a global, at least move it to gDX11
-x shutdown crash using stencil lighting (duped delete?)
-
-eek
-- ENABLE_SCENE_OBJECT_CULLING: strange spike when transitioning to 'no objects'
-x fix HACK_FORCE_SPECULAR
-x this should have gone!
-    // some legit problems with the water shader, cba to fix now ;P
-    if (strstr(filename, "WaterRefractionPixel.hlsl") || strstr(filename, "WaterReflectionPixel.hlsl"))
-        spvOptions.disableOptimizer = true;
+- consider instancing (their sample doesn't do this), this is pretty tedious
+  (find centre, subtract from vertices and add to object, 
+   compare vertices against other objects - could be hash if we round float values)
+- consider merge by material (this is what they've done in the apack)   
+x every alternate object is empty [i think this was a culling problem?]
 
 consider
 - consider 'buffer views' to workaround having to create layouts on the fly in dx
 - consider DX11Texture::GetDefaultSRV(), per comment
 - can we validate Texture2D vs Texture2DArray for the data we're passing in?
 - TODO: this is a bit weird; only m_textures has ShaderType param, all the others have a .m_shaderType member. create struct StageData?
-- code to merge mulitple objects in sponza to reduce passes. in practice, providing we're inside, the culling does most of the work
-  alternatively, could consider trying to detect duplication (eg. centre each sub-mesh, diff against all others(!)) and use instancing
+- VulkanTexture.cpp: // TODO: likely this can become a flat array[4], reducing changes for now as some things check size()
 
 cleaning
 - debug options files are way too dependent
   tbh i'd probably break them into things like: optimisation, or even more coarse than that
   probably keeping them platform neutral doens't help either
 
-
-[[
-design
+design (loosely related to passes)
 - the inflexible descriptor set layout definition is what's forcing us to do most of this,
   needs review
 - Vulkan::m_defaultRenderPass[] is quite inflexible, can we do better?
   admittedly it is largely for initial validation
+- try to flatten Renderer/Pass so it's using more of RenderAPI/Base/RenderPass
+  ie. make it possible to pass things through more directly
+  currently we have to go Pass.h -> PassChain.cpp -> SubPass.h -> subPass.cpp -> RenderPass.h
+  things like inputs/outputs and flags could be defined in RenderPass, then we derive?
 - from SubPass.cpp, we're starting to see that 
   - inputs go to [Material]TextureSetup
   - outputs go to RenderPassSetup::Output
   tbh is RenderPassSetup::Input actually used?!
   possibly on vulkan, but not on dx atm
-
-priority
-x ASSAOPass.cpp: lots of formats need fixing
-x does the mip generation actually still work, or did i break it [they're fine]
-x probably get sponza working for ref
-
-very messy
-x DX11Material.h: should support CustomSamplerSetups for vert as wel as frag (same in MaterialSetup.h, add property - don't add array)
-  "hardcoded Frag, StorageBufferSetup uses m_shaderType"
-x clean up DX11RenderTargetTexture.h & Device_DX11.cpp
-x remove the old m_imageLayout refs from Image.cpp/h
-
-same thing
-x TextureViewMap::Get() isn't great for vulkan (complex type returned), consider 
-  either a ref or actually to return a pointer on vulkan too as it isn't VkImageView after all
-  also can we do anything about 'null' condition (eg. owner func)
-- // TODO: likely this can become a flat array[4], reducing changes for now as some things check size()
-
-same thing
-x VulkanTexture::Create() is a little pointless now, strip down
-x passing lots of things to VulkanTexture::Create() which we have anyway?
-
-
-issues
-- tiles are glitching in 4k on vk? [saw once in release. lots of swapping?]
-
-cleanup
-- can we remove the 'mappy' hacks from the hlsl?
+- MaterialSetup.h: something about m_mipLevel and m_arraySlice
+  - clearly these are being used in a 'reference to an existing texture' context
+    which is a bit misleading for TextureSetup
+  - also, their defaults are (0,0), when it's looking like they should be (-1,-1)
+  - potentially they should go in (base) TextureSetup anyway
+- MaterialSetup.h: see comments in CustomSamplerSetup
+  though i think material reflection also now relies on it
 - MaterialSetup: pluralise comment at bottom
-x SubPass.cpp: clean up the duplication on vertSetup/fragSetup
-x move the things which aren't Effects out of Effects
 - "samplers don't currently have (debug) names (not to be confused with the m_name we bind them into)"
-x // TODO: we pass mipLevels through here, on vulkan this goes through to samplerInfo.maxLod, BUT we can get away with passing FLT_MAX on dx. can we do that there too?
+- we are keeping the name in the PipelineStateSetup, but it doesn't really
+  reflect the underlying resource. 
+  we could introduce a wrapper (which sucks a bit tbh)
+  but even then, the (rdoc) debug resource name isn't accurate either
+- Landscape.h TweakEventRaised() sets flags dirty, if this works then most of Effect/ should use it
+
+blah
+- test VulkanTexture::CopyImagesFrom()
+- can we do anything about code gutted from TranslateSwapIndex()
+- Device::ClearRenderTarget() possibly shouldn't clear all mips and arrays
+  (ie. add some params, which default to -1)
+
+bugs
+- tiles are glitching in 4k on vk? [saw once in release. lots of swapping?]
+- ENABLE_SCENE_OBJECT_CULLING: strange spike when transitioning to 'no objects'
+
+assao
+- can we remove the 'mappy' hacks from the hlsl?
 - ASSAOPass.cpp: // TODO: add m_settings tweakables
 - ASSAOPass.cpp: // atm i don't have a wAddressing
 - ASSAOPass.cpp: // added g_depthTexture here and it didn't error on dx. why
@@ -667,46 +623,5 @@ x // TODO: we pass mipLevels through here, on vulkan this goes through to sample
 - ASSAOPass.cpp: // TODO: i passed a null uniformData here and there was no warning about buffer size reflection mismatch on bind,
                  // nor about the buffer being missing when set to 9 in the hlsl
 - ASSAOPass.cpp: // looks a bit severe on the skybox, so add stencil test [idk if this is good, it's better certainly]
-x ASSAOPass.cpp: // this isn't actually used << that's fine then :P
-
 - probably review my other hacks to ASSAO.hlsl, we can reuse more code
-- MaterialSetup.h: see comments in CustomSamplerSetup
-  though i think material reflection also now relies on it
-x ASSAOPass.cpp: note: SSAO_DEPTH_MIP_LEVELS removed as framebuffer moans, will have to come back to this << i think this has gone
-x ASSAOPass.cpp: // tbh passing pass 0 feels weird, it insists it needs something though, even with shader optimisation on
-
-- MaterialSetup.h: something about m_mipLevel and m_arraySlice
-  - clearly these are being used in a 'reference to an existing texture' context
-    which is a bit misleading for TextureSetup
-  - also, their defaults are (0,0), when it's looking like they should be (-1,-1)
-  - potentially they should go in (base) TextureSetup anyway
-x RenderPass.h: probably Input should have m_mipLevel and m_arraySlice
-  shouldn't these classes have defaults? it's a bit weird because SubPass 
-  is the only thing to create them, so it's not a problem
-- DX11RenderPass.h: TextureMipArray isn't a great name
-- Device::ClearRenderTarget() possibly shouldn't clear all mips and arrays
-  (ie. add some params, which default to -1)
 - test with 0 blur passes
-
-
-x why did i have to log created images, are their names not set any more? [code got lost]
-x remove "create image" spam
-- test VulkanTexture::CopyImagesFrom()
-- can we do anything about code gutted from TranslateSwapIndex()
-]]
-
-vk_split_descriptorset_setting todo
-x material sorting to reduce redundant sets
-  until this is done, we've doubled our descriptorset calls
-x we write a "pass-mainScene-applyLightCustom-ds" descriptor set
-  this appears to be a material write (ds 1)
-  but there's nothing to write
-  ^^ possibly we can get away without SetMaterial() at all now?
-  ^^ as below, this is so rare i don't think it's worth handling
-x StencilLighting.cpp: /can/ we SetMaterial() less now?
-  -- clearly we have texture inputs, but they're unchanged
-  -- its own uniform buffers etc /likely/ won't have been dirtied
-     (though it we were to switch to uber-buffer this wouldn't be viable)
-  -- PerView and Lighting wouldn't have been modified (though hard to detect this)
-     if we aren't using push constants, obviously we need to set lighting
-  ^^ actually, the lights are in a different descriptor set, it should work
