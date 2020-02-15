@@ -160,7 +160,7 @@ public:
     void BeginFrame();
     void BeginView();
 
-    void SetCamera(Camera* camera);
+    void SetCamera(Camera* camera, DirectX::XMVECTOR cameraOffset = DirectX::g_XMZero);
     Camera* GetCamera() { return m_activeCamera; }
 
     void GetViewportRect(ScissorRect& viewportRect) const;
@@ -276,6 +276,7 @@ private:
     };
 
     Camera* m_activeCamera;
+    DirectX::XMMATRIX m_jitterMatrix;
     DirectX::XMMATRIX m_worldMatrix;
 
     class MaterialManager* m_materialManager;

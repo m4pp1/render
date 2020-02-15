@@ -35,27 +35,37 @@
 // if this is disabled, you'll need to specify 'row_major' on the respective shader matrices
 #define USE_TRANSPOSED_MATRICES
 
-void Device::SetCamera(Camera* camera)
+void Device::SetCamera(Camera* camera, DirectX::XMVECTOR cameraOffset)
 {
     // TODO: *some* of this should be in common code
     m_activeCamera = camera;
 
+#if 1
+    m_jitterMatrix = DirectX::XMMatrixTranslation(cameraOffset.m128_f32[0], cameraOffset.m128_f32[1], cameraOffset.m128_f32[2]);
+#else
+    m_jitterMatrix = DirectX::XMMatrixIdentity();
+#endif
+
     for (DeviceInitable* initable : m_initables)
         initable->SetCamera(camera);
+
+    const DirectX::XMMATRIX& viewMatrix = camera->GetViewMatrix();
+    DirectX::XMMATRIX projMatrix = camera->GetProjMatrix();
+    projMatrix = DirectX::XMMatrixMultiply(projMatrix, m_jitterMatrix);
 
     // vulkan extras: set view and proj in uniform buffer
     // TODO: the buffer should become device local, it's not much harder to update and avoids sync
     PerViewConstantBuffer ubo = {};
 #ifdef USE_TRANSPOSED_MATRICES
-    ubo.m_view = XMMatrixTranspose(camera->GetViewMatrix());
-    ubo.m_proj = XMMatrixTranspose(camera->GetProjMatrix());
-    ubo.m_invView = XMMatrixTranspose(DirectX::XMMatrixInverse(NULL, camera->GetViewMatrix()));
-    ubo.m_invProj = XMMatrixTranspose(DirectX::XMMatrixInverse(NULL, camera->GetProjMatrix()));
+    ubo.m_view = XMMatrixTranspose(viewMatrix);
+    ubo.m_proj = XMMatrixTranspose(projMatrix);
+    ubo.m_invView = XMMatrixTranspose(DirectX::XMMatrixInverse(NULL, viewMatrix));
+    ubo.m_invProj = XMMatrixTranspose(DirectX::XMMatrixInverse(NULL, projMatrix));
 #else
-    memcpy(&ubo.view, &camera->GetViewMatrix(), sizeof(ubo.view));
-    memcpy(&ubo.proj, &camera->GetProjMatrix(), sizeof(ubo.proj));
-    memcpy(&ubo.invView, &DirectX::XMMatrixInverse(NULL, camera->GetViewMatrix()), sizeof(ubo.invView));
-    memcpy(&ubo.invProj, &DirectX::XMMatrixInverse(NULL, camera->GetProjMatrix()), sizeof(ubo.invProj));
+    memcpy(&ubo.view, &viewMatrix, sizeof(ubo.view));
+    memcpy(&ubo.proj, &projMatrix, sizeof(ubo.proj));
+    memcpy(&ubo.invView, &DirectX::XMMatrixInverse(NULL, viewMatrix), sizeof(ubo.invView));
+    memcpy(&ubo.invProj, &DirectX::XMMatrixInverse(NULL, projMatrix), sizeof(ubo.invProj));
 #endif
 
     //calculate values to restore z buffer depth to scene depth, see "ProjectionA = " in https ://mynameismjp.wordpress.com/2010/09/05/position-from-depth-3/
@@ -80,10 +90,12 @@ void Device::SetCamera(Camera* camera)
     gVulkan.CMD_BindDescriptorSetsToCurrentPipeline("view", Vulkan::DescriptorSet_View, chains.data(), chains.size(), dynamicOffsets.data(), dynamicOffsets.size());
 }
 
-void BuildPerObjectData(DirectX::XMMATRIX worldMatrix, Camera* camera, Vulkan::PerObjectData& data)
+// TODO: we could just cache the matrices locally and avoid having to apply cameraOffset each time
+void BuildPerObjectData(DirectX::XMMATRIX worldMatrix, Camera* camera, const DirectX::XMMATRIX& jitterMatrix, Vulkan::PerObjectData& data)
 {
     DirectX::XMMATRIX view = camera->GetViewMatrix();
     DirectX::XMMATRIX proj = camera->GetProjMatrix();
+    proj = DirectX::XMMatrixMultiply(camera->GetProjMatrix(), jitterMatrix);
 
     DirectX::XMMATRIX modelView = worldMatrix * view;
     DirectX::XMMATRIX modelViewProj = modelView * proj;
@@ -107,7 +119,7 @@ void Device::SetObjectRenderData(const ObjectRenderData& renderData)
     assert(gVulkan.m_nextObjectIndex < Vulkan::MaxObjectsPerScene);
     unsigned int objectIndex = gVulkan.m_nextObjectIndex++;
     Vulkan::PerObjectData data;
-    BuildPerObjectData(m_worldMatrix, m_activeCamera, data);
+    BuildPerObjectData(m_worldMatrix, m_activeCamera, m_jitterMatrix, data);
     gVulkan.m_objectMatrixUniformChain.Update(&gVulkan.m_logicalDevice, data);
 
     // descriptor write, reading the offset
@@ -131,7 +143,7 @@ DirectX::XMMATRIX Device::BuildWorldViewProjectionMatrix(const DirectX::XMMATRIX
 {
     Vulkan::PerObjectData data;
 
-    BuildPerObjectData(worldMatrix, camera, data);
+    BuildPerObjectData(worldMatrix, camera, m_jitterMatrix, data);
 
     return *((DirectX::XMMATRIX*)&data.modelViewProj);
 }

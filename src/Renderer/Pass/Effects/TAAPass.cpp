@@ -1,0 +1,93 @@
+#include "stdafx.h"
+#include "Renderer/Pass/Effects/TAAPass.h"
+#include "Renderer/View/View.h"
+
+TAAPass::TAAPass(View* view)
+    : Pass("TAA")
+    , m_view(view)
+    , m_frame(0)
+{
+}
+
+void TAAPass::GatherSubPassSetups(const TemplateData& templateData, std::vector<SubPassSetup>& subPassSetups)
+{
+    const char* output_prev = "taa-prev";
+    const char* output_pass = "taa-output";
+        
+#if 0
+    {
+        SubPassSetup subpass(templateData, "taa-dummy-copy");
+        subpass.AddFragColourPassInput("g_colourTexture", SubPassSetup::AttachmentNameSource);
+        subpass.AddColourOutput(output_prev, BlendMode_None, LoadOp_DontCare);
+        subpass.SetVertShader("CopyVertex.hlsl");
+        subpass.SetFragShader("CopyPixel.hlsl");
+        subpass.SetIsResult();
+        subPassSetups.push_back(subpass);
+    }
+#else
+    // first frame only: populate 'other frame'
+    {
+        SubPassSetup subpass(templateData, "taa-init");
+        subpass.AddFragColourPassInput("g_colourTexture", SubPassSetup::AttachmentNameSource);
+        subpass.AddColourOutput(output_prev, BlendMode_None, LoadOp_DontCare);
+        subpass.SetVertShader("CopyVertex.hlsl");
+        subpass.SetFragShader("CopyPixel.hlsl");
+        subpass.SetOneShot();
+        subPassSetups.push_back(subpass);
+    }
+
+    // inputs: 
+    // - AttachmentNameSource
+    // - previous frame's output before taa
+    // outputs: 
+    // - blended output
+    // - output prior to taa (for next frame)
+    {
+        SubPassSetup subpass(templateData, "taa-apply");
+        subpass.AddFragColourPassInput("g_currFrameTexture", SubPassSetup::AttachmentNameSource);
+        subpass.AddFragColourPassInput("g_prevFrameTexture", output_prev);
+
+        subpass.AddColourOutput(output_pass);
+
+        subpass.SetVertShader("CopyVertex.hlsl");
+        subpass.SetFragShader("TAAPixel.hlsl");
+        subpass.SetIsResult();
+        subPassSetups.push_back(subpass);
+    }
+
+    // copy for next frame (if we could 'swap' textures this wouldn't be necessary)
+    {
+        SubPassSetup subpass(templateData, "taa-copy");
+        subpass.AddFragColourPassInput("g_colourTexture", SubPassSetup::AttachmentNameSource);
+        subpass.AddColourOutput(output_prev, BlendMode_None, LoadOp_DontCare);
+        subpass.SetVertShader("CopyVertex.hlsl");
+        subpass.SetFragShader("CopyPixel.hlsl");
+        subPassSetups.push_back(subpass);
+    }
+#endif
+}
+
+void TAAPass::Update(const TemplateData& templateData)
+{
+    // viewspace is -1 to 1, ie. extent = 2.0f
+    float halfPixelX = 1.0f / templateData.m_width;
+    float halfPixelY = 1.0f / templateData.m_height;
+
+    halfPixelX *= 0.5f;
+    halfPixelY *= 0.5f;
+
+    if (GetAsyncKeyState(VK_SHIFT))
+        halfPixelX = halfPixelY = 0;
+
+    float sign = (m_frame % 2) ? -1.0f : 1.0f;
+
+    DirectX::XMFLOAT4 offset;
+
+    offset.x = halfPixelX * sign;
+    offset.y = halfPixelY * sign;
+    offset.z = offset.w = 0.0f;
+
+    m_view->SetCameraOffset(DirectX::XMLoadFloat4(&offset));
+
+    m_frame++;
+}

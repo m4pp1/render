@@ -1,0 +1,21 @@
+#pragma once
+#include "stdafx.h"
+#include "Renderer/Pass/Pass.h"
+
+class View;
+
+class TAAPass : public Pass
+{
+public:
+    TAAPass(View* view);
+
+protected:
+    static const int downScale = 4;
+
+    void GatherSubPassSetups(const TemplateData& templateData, std::vector<SubPassSetup>& subPassSetups);
+    void Update(const TemplateData& templateData);
+
+private:
+    View* m_view;
+    uint32_t m_frame;
+};

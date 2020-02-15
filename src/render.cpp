@@ -36,6 +36,7 @@
 #include "Renderer/Pass/SceneRenderer/DeferredSceneRendererPass.h"
 #include "Renderer/Pass/Utility/DebugPass.h"
 #include "Renderer/Pass/Utility/CopyPass.h"
+#include "Renderer/Pass/Effects/TAAPass.h"
 #include "Renderer/Pass/Effects/BloomPass.h"
 #include "Renderer/Pass/Effects/ToneMapPass.h"
 #include "Renderer/Pass/Effects/GodRaysPass.h"
@@ -60,10 +61,12 @@ float ambient = 0.2f;
 #define ENABLE_SCENE_OBJECT_CULLING // TODO: strange spike when we go to zero objects. SetObjectRenderData() in SubPass was added to fix crash. relevant?
 //#define GLOBAL_POS_LIGHT
 //#define SKINANDBONES_REF_TEST
-//#define TERRAIN_TEST
+#define TERRAIN_TEST
 //#define TERRAIN_TEST_GOD_RAYS
 #define TERRAIN_TEST_WATER_EDGE
+
 #define USE_INTEL_SSAO
+#define USE_TAA
 
 const char* g_models[] =
 {
@@ -405,6 +408,17 @@ int APIENTRY wWinMain(_In_ HINSTANCE hInstance,
 redo:
     Device device(hWnd, DisplayW, DisplayH, lightingConfig); // additional scope block to ensure device is destructed last
     {
+        Camera camera;
+        Camera::PerspectiveVars cameraPerspectiveVars;
+        cameraPerspectiveVars.m_aspect = device.GetAspect();
+        camera.SetPerspectiveVars(cameraPerspectiveVars);
+
+        //
+        View mainView;
+        //#ifdef TERRAIN_TEST
+        //mainView.SetViewName("MainView");
+        //#endif
+
         PassChain mainScenePassChain(ResourceName("main"));
         device.RegisterAttachable(&mainScenePassChain);
         bool hasSkyBox = false;
@@ -450,7 +464,11 @@ redo:
         mainScenePassChain.Setup_AddPass(godRaysPass);
 #endif
         mainScenePassChain.Setup_AddPass(new ChromaticShiftPass);
+#ifdef USE_TAA
+        mainScenePassChain.Setup_AddPass(new TAAPass(&mainView));
+#else
         mainScenePassChain.Setup_AddPass(new AntiAliasPass);
+#endif
         mainScenePassChain.Setup_AddPass(debugPostProcess);
         mainScenePassChain.Setup_AddPass(new CopyPass); // TODO: can we remove this?
 
@@ -625,17 +643,6 @@ redo:
 
             CameraInput::SetupForTerrain();
         #endif
-
-        Camera camera;
-        Camera::PerspectiveVars cameraPerspectiveVars;
-        cameraPerspectiveVars.m_aspect = device.GetAspect();
-        camera.SetPerspectiveVars(cameraPerspectiveVars);
-
-        //
-        View mainView;
-        //#ifdef TERRAIN_TEST
-        //mainView.SetViewName("MainView");
-        //#endif
 
         // create the timer after all the loading has happened
         Timer timer;
