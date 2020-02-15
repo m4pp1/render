@@ -46,6 +46,7 @@ void TAAPass::GatherSubPassSetups(const TemplateData& templateData, std::vector<
         SubPassSetup subpass(templateData, "taa-apply");
         subpass.AddFragColourPassInput("g_currFrameTexture", SubPassSetup::AttachmentNameSource);
         subpass.AddFragColourPassInput("g_prevFrameTexture", output_prev);
+        subpass.AddFragColourPassInput("g_velocityTexture", "mainScene-velocity");
 
         subpass.AddColourOutput(output_pass);
 
