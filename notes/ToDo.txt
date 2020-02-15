@@ -613,6 +613,8 @@ blah
 bugs
 - tiles are glitching in 4k on vk? [saw once in release. lots of swapping?]
 - ENABLE_SCENE_OBJECT_CULLING: strange spike when transitioning to 'no objects'
+- nb. we run out of descriptor sets after changing a few times, probably my pooling is bugged/doesn't support free
+- tonemap-oneshot-last-lowest still seems to be run, it just doesn't have an input
 
 assao
 - can we remove the 'mappy' hacks from the hlsl?
@@ -624,3 +626,5 @@ x ASSAOPass.cpp: // TODO: add m_settings tweakables
                  // nor about the buffer being missing when set to 9 in the hlsl
 - ASSAOPass.cpp: // looks a bit severe on the skybox, so add stencil test [idk if this is good, it's better certainly]
 - test with 0 blur passes
+- ASSAOPass.cpp: "// TODO: shouldn't this be ?1:4". seemed like it when adding "fudge"
+- ASSAOPass.cpp: "// TODO: fix tweak, it erroneously generates an event during startup"
