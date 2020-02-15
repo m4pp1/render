@@ -16,6 +16,14 @@ protected:
     void Update(const TemplateData& templateData);
 
 private:
+    struct FragConstantBufferData
+    {
+        float   m_maxDist;
+    };
+
     View* m_view;
     uint32_t m_frame;
+
+    UniformData m_UB;
+    FragConstantBufferData m_CB;
 };

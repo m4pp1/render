@@ -7,6 +7,10 @@ TAAPass::TAAPass(View* view)
     , m_view(view)
     , m_frame(0)
 {
+    m_CB.m_maxDist = 0.005f;
+    m_UB.Init("cbEffect", &m_CB, sizeof(m_CB));
+
+    RegisterRangedFloat("PostProc.TAA.MaxDist", m_CB.m_maxDist, 0.005f, 0.05f);
 }
 
 void TAAPass::GatherSubPassSetups(const TemplateData& templateData, std::vector<SubPassSetup>& subPassSetups)
@@ -51,7 +55,7 @@ void TAAPass::GatherSubPassSetups(const TemplateData& templateData, std::vector<
         subpass.AddColourOutput(output_pass);
 
         subpass.SetVertShader("CopyVertex.hlsl");
-        subpass.SetFragShader("TAAPixel.hlsl");
+        subpass.SetFragShader(FragShaderData("TAAPixel.hlsl", &m_UB));
         subpass.SetIsResult();
         subPassSetups.push_back(subpass);
     }
@@ -91,4 +95,6 @@ void TAAPass::Update(const TemplateData& templateData)
     m_view->SetCameraOffset(DirectX::XMLoadFloat4(&offset));
 
     m_frame++;
+
+    m_UB.m_dirty = true;
 }
