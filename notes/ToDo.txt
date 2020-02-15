@@ -698,8 +698,15 @@ x remove "create image" spam
 vk_split_descriptorset_setting todo
 x material sorting to reduce redundant sets
   until this is done, we've doubled our descriptorset calls
-- we write a "pass-mainScene-applyLightCustom-ds" descriptor set
+x we write a "pass-mainScene-applyLightCustom-ds" descriptor set
   this appears to be a material write (ds 1)
   but there's nothing to write
   ^^ possibly we can get away without SetMaterial() at all now?
-- StencilLighting.cpp: /can/ we SetMaterial() less now?
+  ^^ as below, this is so rare i don't think it's worth handling
+x StencilLighting.cpp: /can/ we SetMaterial() less now?
+  -- clearly we have texture inputs, but they're unchanged
+  -- its own uniform buffers etc /likely/ won't have been dirtied
+     (though it we were to switch to uber-buffer this wouldn't be viable)
+  -- PerView and Lighting wouldn't have been modified (though hard to detect this)
+     if we aren't using push constants, obviously we need to set lighting
+  ^^ actually, the lights are in a different descriptor set, it should work
