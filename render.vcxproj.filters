@@ -726,6 +726,9 @@
     <ClCompile Include="src\Renderer\Pass\Utility\DebugPass.cpp">
       <Filter>src\Renderer\Pass\Utility</Filter>
     </ClCompile>
+    <ClCompile Include="src\Tweak\TweakWindow\TweakControlInt.cpp">
+      <Filter>src\Tweak\TweakWindow</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="src\contrib\assimp\include\ai_assert.h">
@@ -1478,6 +1481,9 @@
     <ClInclude Include="src\Renderer\Pass\Utility\DebugPass.h">
       <Filter>src\Renderer\Pass\Utility</Filter>
     </ClInclude>
+    <ClInclude Include="src\Tweak\TweakWindow\TweakControlInt.h">
+      <Filter>src\Tweak\TweakWindow</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <None Include="src\contrib\assimp\include\color4.inl">
@@ -1644,6 +1650,9 @@
     </FxCompile>
     <FxCompile Include="data\shaders\ASSAO.hlsl">
       <Filter>Data\Shaders</Filter>
+    </FxCompile>
+    <FxCompile Include="data\shaders\WritePixel.hlsl">
+      <Filter>Data\Shaders\BuiltIn</Filter>
     </FxCompile>
   </ItemGroup>
   <ItemGroup>

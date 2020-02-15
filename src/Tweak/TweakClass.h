@@ -27,6 +27,7 @@ protected:
     void RegisterFloat3(const char* name, DirectX::XMFLOAT3& memberVar, EAxisType axisType, const int id = InvalidID);
     void RegisterRangedFloat (const char* name, float& memberVar, float minVal, float maxVal, const int id = InvalidID);
     void RegisterRangedFloat3(const char* name, DirectX::XMFLOAT3& memberVar, EAxisType axisType, float minVal, float maxVal, const int id = InvalidID);
+    void RegisterInt(const char* name, int& memberVar, const int id = InvalidID);
     void RegisterBool(const char* name, bool& memberVar, const int id = InvalidID);
     void RegisterCallback(const char* name, const int id = InvalidID);
 

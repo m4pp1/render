@@ -21,6 +21,13 @@ const TweakBase::Type TweakRangedPolledVar<float, float>::GetType() const
     return Type_RangedFloat;
 }
 
+// TweakPolledVar<int>
+
+const TweakBase::Type TweakPolledVar<int>::GetType() const
+{
+    return Type_Int;
+}
+
 // TweakPolledVar<bool>
 
 const TweakBase::Type TweakPolledVar<bool>::GetType() const

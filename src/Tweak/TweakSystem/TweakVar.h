@@ -14,6 +14,7 @@ public:
         Type_Callback,
         Type_Float,
         Type_RangedFloat,
+        Type_Int,
         Type_Bool,
 
         num_type

@@ -70,6 +70,13 @@ void TweakClass::RegisterRangedFloat3(const char* name, DirectX::XMFLOAT3& membe
     #endif
 }
 
+void TweakClass::RegisterInt(const char* name, int& memberVar, const int id)
+{
+#ifdef TWEAK_ENABLED
+    RegisterVar(new TweakPolledVar<int>(this, name, id, &memberVar));
+#endif
+}
+
 void TweakClass::RegisterBool(const char* name, bool& memberVar, const int id)
 {
     #ifdef TWEAK_ENABLED

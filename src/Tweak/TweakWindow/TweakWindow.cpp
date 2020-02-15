@@ -3,6 +3,7 @@
 #include "Tweak/TweakWindow/TweakControlCallback.h"
 #include "Tweak/TweakWindow/TweakControlFloat.h"
 #include "Tweak/TweakWindow/TweakControlRangedFloat.h"
+#include "Tweak/TweakWindow/TweakControlInt.h"
 #include "Tweak/TweakWindow/TweakControlBool.h"
 #include "Tweak/TweakWindow/TweakGroup.h"
 #include "Tweak/TweakSystem/TweakSystem.h"
@@ -342,6 +343,9 @@ TweakControl* TweakWindow::CreateControl(TweakBase* var, HWND hWndParent, int y)
 
     case TweakBase::Type_RangedFloat:
         return new TweakControlRangedFloat(m_hInst, hWndParent, m_hFont, var);
+
+    case TweakBase::Type_Int:
+        return new TweakControlInt(m_hInst, hWndParent, m_hFont, var);
 
     case TweakBase::Type_Bool:
         return new TweakControlBool(m_hInst, hWndParent, m_hFont, var);
