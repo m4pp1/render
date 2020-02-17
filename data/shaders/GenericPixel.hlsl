@@ -83,37 +83,6 @@ VK_BINDING(MaterialDescriptorSet_DetailNormal2, DescriptorSet_Material) SamplerS
 #endif
 
 //--------------------------------------------------------------------------------------
-// Fragment shader output (do these need locations?)
-//--------------------------------------------------------------------------------------
-struct PS_OUTPUT
-{
-#ifdef DEFERRED_LIGHTING
-    float4 diffuseColour    : SV_TARGET0;
-    float4 specularColour   : SV_TARGET1;
-    TNormal normal          : SV_TARGET2;
-
-    #ifdef DEFERRED_LIGHTING_DEBUG_POS_BUFFER
-        float4 position     : SV_TARGET3;
-
-        #ifdef VELOCITY
-        float2 velocity     : SV_TARGET4;
-        #endif
-    #else
-        #ifdef VELOCITY
-        float2 velocity     : SV_TARGET3;
-        #endif
-    #endif
-
-#else
-    float4 finalColour      : SV_TARGET0;
-
-    #ifdef VELOCITY
-    float2 velocity         : SV_TARGET1;
-    #endif
-#endif
-};
-
-//--------------------------------------------------------------------------------------
 // Helpers
 //--------------------------------------------------------------------------------------
 #ifdef REFLECT_TEXTURE
