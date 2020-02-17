@@ -40,10 +40,22 @@ struct PS_OUTPUT
     TNormal normal          : SV_TARGET2;
 
     #ifdef DEFERRED_LIGHTING_DEBUG_POS_BUFFER
-    float4 position         : SV_TARGET3;
+        float4 position         : SV_TARGET3;
+
+        #ifdef VELOCITY
+        float2 velocity     : SV_TARGET4;
+        #endif
+    #else
+        #ifdef VELOCITY
+            float2 velocity     : SV_TARGET3;
+        #endif
     #endif
 #else
     float4 finalColour      : SV_TARGET;
+
+    #ifdef VELOCITY
+    float2 velocity         : SV_TARGET1;
+    #endif
 #endif
 };
 
@@ -260,6 +272,12 @@ PS_OUTPUT main(VertexToPixel Input)
 
 #if defined(DEFERRED_LIGHTING_DEBUG_POS_BUFFER) && defined(LIGHTING)
     output.position = Input.posView;
+#endif
+
+#ifdef VELOCITY
+    output.velocity =
+        Input.vCurrPos.xy / Input.vCurrPos.w -
+        Input.vLastPos.xy / Input.vLastPos.w;
 #endif
 
     return output;

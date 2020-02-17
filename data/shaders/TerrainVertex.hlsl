@@ -153,6 +153,11 @@ VertexToPixel main( VertexIn Input )
     Output.blend = Input.blend;
 #endif
 
+#ifdef VELOCITY
+    Output.vCurrPos = mul(Input.pos, matrixData.modelViewProj);
+    Output.vLastPos = mul(Input.pos, matrixData.prevModelViewProj);
+#endif
+
     //
     return Output;
 }
