@@ -3,7 +3,6 @@
 #include "CopyShared.hlsl"
 
 #define BLUR
-#define JITTER_SMOOTH
 //#define JITTER_DEBUG_ALHA
 
 VK_BINDING(MaterialDescriptorSetBinding_FirstFragMaterialSlotTexture + 0, DescriptorSet_Material)   Texture2D           g_currFrameTexture : register(t0);
@@ -61,7 +60,7 @@ float4 main(VS_TO_FS Input) : SV_TARGET
     float4 colour = g_currFrameTexture.Sample(g_currFrameSampler, Input.uv);
 #endif
 
-#ifdef JITTER_SMOOTH
+#ifdef TAA_JITTER
     // get 1d magnitude
     float dist = dot(velocity, velocity);
     // clamp at maxDist

@@ -2,6 +2,8 @@
 #include "Renderer/Pass/Effects/TAAPass.h"
 #include "Renderer/View/View.h"
 
+//#define TAA_JITTER
+
 TAAPass::TAAPass(View* view)
     : Pass("TAA")
     , m_view(view)
@@ -11,7 +13,7 @@ TAAPass::TAAPass(View* view)
     m_CB.m_jitterMaxDist = 0.005f;
     m_UB.Init("cbEffect", &m_CB, sizeof(m_CB));
 
-    RegisterRangedFloat("PostProc.TAA.BlurMaxDist", m_CB.m_blurMaxSpeed, 0.01f, 0.1f);
+    RegisterRangedFloat("PostProc.TAA.BlurMaxDist", m_CB.m_blurMaxSpeed, 0.01f, 0.02f);
     RegisterRangedFloat("PostProc.TAA.JitterMaxDist", m_CB.m_jitterMaxDist, 0.005f, 0.05f);
 }
 
@@ -56,8 +58,14 @@ void TAAPass::GatherSubPassSetups(const TemplateData& templateData, std::vector<
 
         subpass.AddColourOutput(output_pass);
 
+        #ifdef TAA_JITTER
+        const char* defines = "TAA_JITTER";
+        #else
+        const char* defines = nullptr;
+        #endif
+
         subpass.SetVertShader("CopyVertex.hlsl");
-        subpass.SetFragShader(FragShaderData("TAAPixel.hlsl", &m_UB));
+        subpass.SetFragShader(FragShaderData("TAAPixel.hlsl", &m_UB, defines));
         subpass.SetIsResult();
         subPassSetups.push_back(subpass);
     }
@@ -76,6 +84,7 @@ void TAAPass::GatherSubPassSetups(const TemplateData& templateData, std::vector<
 
 void TAAPass::Update(const TemplateData& templateData)
 {
+#ifdef TAA_JITTER
     // viewspace is -1 to 1, ie. extent = 2.0f
     float halfPixelX = 1.0f / templateData.m_width;
     float halfPixelY = 1.0f / templateData.m_height;
@@ -97,6 +106,7 @@ void TAAPass::Update(const TemplateData& templateData)
     m_view->SetCameraOffset(DirectX::XMLoadFloat4(&offset));
 
     m_frame++;
+#endif
 
     m_UB.m_dirty = true;
 }
