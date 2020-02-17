@@ -53,22 +53,23 @@ float SampleGround(float2 uv)
     return height;
 }
 
-VertexToPixel main( VertexIn Input )
+VertexToPixel main( const VertexIn Input )
 {
     VertexToPixel Output;
+    float4 inputPos = float4(Input.pos, 1);
 
     MatrixData matrixData;
     FillMatrixData(matrixData);
 
 #ifdef CPU_TERRAIN
-    float height = Input.pos.y;
+    float height = inputPos.y;
 #else
     float height = SampleGround(Input.uv);
-    Input.pos.y = height;
+    inputPos.y = height;
 #endif
 
     //
-    Output.pos = float4(Input.pos, 1);
+    Output.pos = inputPos;
     Output.pos = mul(Output.pos, matrixData.modelViewProj);
 
     //
@@ -109,7 +110,7 @@ VertexToPixel main( VertexIn Input )
 #endif
 
     //
-    float3 pos = mul(Input.pos, (float3x3)matrixData.model);
+    float3 pos = mul(inputPos, (float3x3)matrixData.model);
 
     Output.uvBase = Input.uv;
 #ifdef NON_DEPENDANT_READS
@@ -139,14 +140,12 @@ VertexToPixel main( VertexIn Input )
 #endif
     Output.normalWorld = mul(normal, (float3x3)matrixData.model);
 
-    float4 pos4 = float4(Input.pos, 1);
-
 //#ifdef DEFERRED_LIGHTING_DEBUG_POS_BUFFER
-    Output.posView.xyz = (float3)mul(pos4, matrixData.modelView);
+    Output.posView.xyz = (float3)mul(inputPos, matrixData.modelView);
 //#endif
 
 #ifdef CLIPPING
-    Output.clip = dot(mul(pos4, matrixData.model), g_clipPlane);
+    Output.clip = dot(mul(inputPos, matrixData.model), g_clipPlane);
 #endif
 
 #ifdef CPU_BLEND
@@ -154,8 +153,8 @@ VertexToPixel main( VertexIn Input )
 #endif
 
 #ifdef VELOCITY
-    Output.vCurrPos = mul(Input.pos, matrixData.modelViewProj);
-    Output.vLastPos = mul(Input.pos, matrixData.prevModelViewProj);
+    Output.vCurrPos = mul(inputPos, matrixData.modelViewProj);
+    Output.vLastPos = mul(inputPos, matrixData.prevModelViewProj);
 #endif
 
     //
