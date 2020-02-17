@@ -40,7 +40,7 @@ void Device::SetCamera(Camera* camera, DirectX::XMVECTOR cameraOffset)
     // TODO: *some* of this should be in common code
     m_activeCamera = camera;
 
-#if 1
+#if 0
     m_jitterMatrix = DirectX::XMMatrixTranslation(cameraOffset.m128_f32[0], cameraOffset.m128_f32[1], cameraOffset.m128_f32[2]);
 #else
     m_jitterMatrix = DirectX::XMMatrixIdentity();

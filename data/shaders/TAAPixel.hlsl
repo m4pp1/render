@@ -2,6 +2,8 @@
 #include "VulkanBindings.hlsl"
 #include "CopyShared.hlsl"
 
+#define BLUR
+
 VK_BINDING(MaterialDescriptorSetBinding_FirstFragMaterialSlotTexture + 0, DescriptorSet_Material)   Texture2D           g_currFrameTexture : register(t0);
 VK_BINDING(MaterialDescriptorSetBinding_FirstFragMaterialSlotTexture + 0, DescriptorSet_Material)   SamplerState        g_currFrameSampler : register(s0);
 
@@ -18,7 +20,44 @@ VK_BINDING(MaterialDescriptorSetBinding_FirstFragMaterialUniformBuffer + Materia
 
 float4 main(VS_TO_FS Input) : SV_TARGET
 {
+#ifdef BLUR
+    // PSMotionBlur() in PostProcess.hlsl from https://software.intel.com/en-us/articles/dynamic-resolution-rendering-article
+    float2 velocity = g_velocityTexture.Sample(g_velocitySampler, Input.uv).xy;
+    ///*float2 maxSpeed = float2(g_maxDist, g_maxDist);*/float maxSpeed = g_maxDist;
+    float maxSpeed = 0.02f;
+
+    velocity = min(velocity,  maxSpeed);
+    velocity = max(velocity, -maxSpeed);
+
+    // NumIterations controls the number of loop iterations and samples we take along the motion blur vector
+    uint NumIterations = 11;
+    velocity /= NumIterations;
+
+    float2 samplePos = Input.uv;
+    float4 color = float4(0.0f, 0.0f, 0.0f, 0.0f);
+    float factor = 1.0f;
+    float factorDecay = factor / NumIterations;
+    float factorSum = 0.0f;
+    [unroll] for (uint i = 0; i < NumIterations; ++i)
+    {
+        color += factor * g_currFrameTexture.Sample(g_currFrameSampler, samplePos);
+        factorSum += factor;
+        samplePos -= velocity;
+        factor -= factorDecay;
+
+        //to prevent halo's around disperate velocity parts, we re-sample the velocity the velocity at the new position
+        velocity = g_velocityTexture.Sample(g_velocitySampler, samplePos).xy;
+        
+        velocity = min(velocity,  maxSpeed);
+        velocity = max(velocity, -maxSpeed);
+        velocity /= NumIterations;
+    }
+    color = color / factorSum;
+
+    return color;
+#else
     float2 vel = g_velocityTexture.Sample(g_velocitySampler, Input.uv).xy;
+
     // get 1d magnitude
     float dist = dot(vel, vel);
     // clamp at maxDist
@@ -30,7 +69,7 @@ float4 main(VS_TO_FS Input) : SV_TARGET
     // then bias it towards 'curr' when we get a lot of motion
     alpha *= (1.0f - dist);
 
-#if 1
+    #if 0
     float4 prev = g_prevFrameTexture.Sample(g_prevFrameSampler, Input.uv);
     float4 curr = g_currFrameTexture.Sample(g_currFrameSampler, Input.uv);
 
@@ -41,8 +80,9 @@ float4 main(VS_TO_FS Input) : SV_TARGET
     colour.b = dist;
 
     return colour;
-#else
+    #else
     //return float4(vel, 0, 1);
     return float4(alpha, alpha, alpha, 0);
+    #endif
 #endif
 }

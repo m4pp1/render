@@ -111,7 +111,12 @@ void DeferredSceneRendererRenderPass::SetupGenericOutputPass(SubPassSetup& passS
     if (DebugWritePosBuffer)
         passSetup.AddColourOutput(m_positionName.c_str());
     if (WriteVelocity)
-        passSetup.AddColourOutput(m_velocityName.c_str(), BlendMode_None, loadOp, DeviceRenderTargetFormat_RG_U16_Float); // TODO: change to R8 and pack/unpack
+    {
+        passSetup.AddColourOutput(
+            m_velocityName.c_str(), BlendMode_None, loadOp,
+            DeviceRenderTargetFormat_RG_U16_Float,      // TODO: change to R8 and pack/unpack
+            &DirectX::XMFLOAT4(0, 0, 0, 0));            // TODO: default clear colour is silly :P
+    }
     passSetup.AddDepthOutput(m_depthName);
     passSetup.ReduceSize(m_downscale);
 }
