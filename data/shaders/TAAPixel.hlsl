@@ -3,6 +3,8 @@
 #include "CopyShared.hlsl"
 
 #define BLUR
+#define JITTER_SMOOTH
+//#define JITTER_DEBUG_ALHA
 
 VK_BINDING(MaterialDescriptorSetBinding_FirstFragMaterialSlotTexture + 0, DescriptorSet_Material)   Texture2D           g_currFrameTexture : register(t0);
 VK_BINDING(MaterialDescriptorSetBinding_FirstFragMaterialSlotTexture + 0, DescriptorSet_Material)   SamplerState        g_currFrameSampler : register(s0);
@@ -20,9 +22,10 @@ VK_BINDING(MaterialDescriptorSetBinding_FirstFragMaterialUniformBuffer + Materia
 
 float4 main(VS_TO_FS Input) : SV_TARGET
 {
+    float2 velocity = g_velocityTexture.Sample(g_velocitySampler, Input.uv).xy;
+
 #ifdef BLUR
     // PSMotionBlur() in PostProcess.hlsl from https://software.intel.com/en-us/articles/dynamic-resolution-rendering-article
-    float2 velocity = g_velocityTexture.Sample(g_velocitySampler, Input.uv).xy;
     ///*float2 maxSpeed = float2(g_maxDist, g_maxDist);*/float maxSpeed = g_maxDist;
     float maxSpeed = 0.02f;
 
@@ -34,13 +37,13 @@ float4 main(VS_TO_FS Input) : SV_TARGET
     velocity /= NumIterations;
 
     float2 samplePos = Input.uv;
-    float4 color = float4(0.0f, 0.0f, 0.0f, 0.0f);
+    float4 colour = float4(0.0f, 0.0f, 0.0f, 0.0f);
     float factor = 1.0f;
     float factorDecay = factor / NumIterations;
     float factorSum = 0.0f;
     [unroll] for (uint i = 0; i < NumIterations; ++i)
     {
-        color += factor * g_currFrameTexture.Sample(g_currFrameSampler, samplePos);
+        colour += factor * g_currFrameTexture.Sample(g_currFrameSampler, samplePos);
         factorSum += factor;
         samplePos -= velocity;
         factor -= factorDecay;
@@ -52,14 +55,14 @@ float4 main(VS_TO_FS Input) : SV_TARGET
         velocity = max(velocity, -maxSpeed);
         velocity /= NumIterations;
     }
-    color = color / factorSum;
-
-    return color;
+    colour = colour / factorSum;
 #else
-    float2 vel = g_velocityTexture.Sample(g_velocitySampler, Input.uv).xy;
+    float4 colour = g_currFrameTexture.Sample(g_currFrameSampler, Input.uv);
+#endif
 
+#ifdef JITTER_SMOOTH
     // get 1d magnitude
-    float dist = dot(vel, vel);
+    float dist = dot(velocity, velocity);
     // clamp at maxDist
     dist = min(dist, g_maxDist);
     dist /= g_maxDist;
@@ -69,20 +72,18 @@ float4 main(VS_TO_FS Input) : SV_TARGET
     // then bias it towards 'curr' when we get a lot of motion
     alpha *= (1.0f - dist);
 
-    #if 0
-    float4 prev = g_prevFrameTexture.Sample(g_prevFrameSampler, Input.uv);
-    float4 curr = g_currFrameTexture.Sample(g_currFrameSampler, Input.uv);
+    #ifdef JITTER_DEBUG_ALHA
+        //return float4(vel, 0, 1);
+        return float4(alpha, alpha, alpha, 0);
+    #else // debug render blur alpha
+        float4 prev = g_prevFrameTexture.Sample(g_prevFrameSampler, Input.uv);
+        float4 curr = colour;
 
-    float4 colour = 
-        curr * (1.0f - alpha) +
-        prev * alpha;
-
-    colour.b = dist;
-
-    return colour;
-    #else
-    //return float4(vel, 0, 1);
-    return float4(alpha, alpha, alpha, 0);
+        colour = 
+            curr * (1.0f - alpha) +
+            prev * alpha;
     #endif
 #endif
+
+    return colour;
 }
