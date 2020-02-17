@@ -17,7 +17,8 @@ VK_BINDING(MaterialDescriptorSetBinding_FirstFragMaterialSlotTexture + 2, Descri
 
 VK_BINDING(MaterialDescriptorSetBinding_FirstFragMaterialUniformBuffer + MaterialUniformSlot_Effect, DescriptorSet_Material) cbuffer cbEffect : register(b4)
 {
-    float g_maxDist;
+    float g_blurMaxSpeed;
+    float g_jitterMaxDist;
 }
 
 float4 main(VS_TO_FS Input) : SV_TARGET
@@ -27,7 +28,7 @@ float4 main(VS_TO_FS Input) : SV_TARGET
 #ifdef BLUR
     // PSMotionBlur() in PostProcess.hlsl from https://software.intel.com/en-us/articles/dynamic-resolution-rendering-article
     ///*float2 maxSpeed = float2(g_maxDist, g_maxDist);*/float maxSpeed = g_maxDist;
-    float maxSpeed = 0.02f;
+    float maxSpeed = g_blurMaxSpeed;
 
     velocity = min(velocity,  maxSpeed);
     velocity = max(velocity, -maxSpeed);
@@ -64,8 +65,8 @@ float4 main(VS_TO_FS Input) : SV_TARGET
     // get 1d magnitude
     float dist = dot(velocity, velocity);
     // clamp at maxDist
-    dist = min(dist, g_maxDist);
-    dist /= g_maxDist;
+    dist = min(dist, g_jitterMaxDist);
+    dist /= g_jitterMaxDist;
 
     // by default we want to alpha 50/50 between samples
     float alpha = 0.5f;

@@ -18,7 +18,8 @@ protected:
 private:
     struct FragConstantBufferData
     {
-        float   m_maxDist;
+        float   m_blurMaxSpeed;
+        float   m_jitterMaxDist;
     };
 
     View* m_view;

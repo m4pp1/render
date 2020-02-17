@@ -7,10 +7,12 @@ TAAPass::TAAPass(View* view)
     , m_view(view)
     , m_frame(0)
 {
-    m_CB.m_maxDist = 0.005f;
+    m_CB.m_blurMaxSpeed = 0.02f;
+    m_CB.m_jitterMaxDist = 0.005f;
     m_UB.Init("cbEffect", &m_CB, sizeof(m_CB));
 
-    RegisterRangedFloat("PostProc.TAA.MaxDist", m_CB.m_maxDist, 0.005f, 0.05f);
+    RegisterRangedFloat("PostProc.TAA.BlurMaxDist", m_CB.m_blurMaxSpeed, 0.01f, 0.1f);
+    RegisterRangedFloat("PostProc.TAA.JitterMaxDist", m_CB.m_jitterMaxDist, 0.005f, 0.05f);
 }
 
 void TAAPass::GatherSubPassSetups(const TemplateData& templateData, std::vector<SubPassSetup>& subPassSetups)
