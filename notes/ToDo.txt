@@ -105,6 +105,12 @@ vulkan
 - possibly we want something more generic than MaterialSetup which we can reuse for globals?
   i doubt it'd have textures, but CB and SB sound useful
 
+- since GenericVert an Frag share a struct i don't think we need
+  locations defined (eg. EVulkanTrans*)
+  locations assigned, (ie. VK_LOCATION entries
+- it would be nice if we didn't have to manually fudge SV_TARGETs in the shaders
+  can't we give them output indices in the cpp?  
+
 ?
 	https://developer.samsung.com/game/renderpasses talks about making this a batchable process
 
