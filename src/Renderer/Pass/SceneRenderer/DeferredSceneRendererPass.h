@@ -33,6 +33,7 @@ private:
         Callback_Transparent,
     };
 
+    PipelineStateVariant m_skyboxPipelineStateVariant;
     PipelineStateVariant m_stencilWritePipelineStateVariant;
     PipelineStateVariant m_mainPassPipelineStateVariant;
     PipelineStateVariant m_applyPassPipelineStateVariant;

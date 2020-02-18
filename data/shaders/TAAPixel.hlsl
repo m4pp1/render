@@ -2,7 +2,6 @@
 #include "VulkanBindings.hlsl"
 #include "CopyShared.hlsl"
 
-#define BLUR
 //#define JITTER_DEBUG_ALHA
 
 VK_BINDING(MaterialDescriptorSetBinding_FirstFragMaterialSlotTexture + 0, DescriptorSet_Material)   Texture2D           g_currFrameTexture : register(t0);
@@ -24,7 +23,7 @@ float4 main(VS_TO_FS Input) : SV_TARGET
 {
     float2 velocity = g_velocityTexture.Sample(g_velocitySampler, Input.uv).xy;
 
-#ifdef BLUR
+#ifdef TAA_BLUR
     // PSMotionBlur() in PostProcess.hlsl from https://software.intel.com/en-us/articles/dynamic-resolution-rendering-article
     ///*float2 maxSpeed = float2(g_maxDist, g_maxDist);*/float maxSpeed = g_maxDist;
     float maxSpeed = g_blurMaxSpeed;

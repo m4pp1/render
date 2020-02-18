@@ -1,8 +1,13 @@
+// strictly: this needs scenes with a skybox, or both:
+// - SkySphere added in render.cpp
+// - WriteVelocityInSkyBox in DeferredSceneRenderPass.cpp
+
 #include "stdafx.h"
 #include "Renderer/Pass/Effects/TAAPass.h"
 #include "Renderer/View/View.h"
 
-//#define TAA_JITTER
+#define TAA_JITTER
+#define TAA_BLUR
 
 TAAPass::TAAPass(View* view)
     : Pass("TAA")
@@ -58,14 +63,16 @@ void TAAPass::GatherSubPassSetups(const TemplateData& templateData, std::vector<
 
         subpass.AddColourOutput(output_pass);
 
+        std::string defines;
         #ifdef TAA_JITTER
-        const char* defines = "TAA_JITTER";
-        #else
-        const char* defines = nullptr;
+        defines.append("TAA_JITTER,");
+        #endif
+        #ifdef TAA_BLUR
+        defines.append("TAA_BLUR,");
         #endif
 
         subpass.SetVertShader("CopyVertex.hlsl");
-        subpass.SetFragShader(FragShaderData("TAAPixel.hlsl", &m_UB, defines));
+        subpass.SetFragShader(FragShaderData("TAAPixel.hlsl", &m_UB, defines.c_str()));
         subpass.SetIsResult();
         subPassSetups.push_back(subpass);
     }

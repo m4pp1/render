@@ -46,6 +46,10 @@
 #include "Renderer/Pass/Effects/ChromaticShiftPass.h"
 #include "Renderer/Pass/Effects/ASSAOPass.h"
 
+// SkySphere
+#include "Renderer/Mesh/UnitSphere.h"
+#include "Renderer/Material/GenericMaterial.h"
+
 #include <math.h>
 
 #if 1
@@ -61,7 +65,7 @@ float ambient = 0.2f;
 #define ENABLE_SCENE_OBJECT_CULLING // TODO: strange spike when we go to zero objects. SetObjectRenderData() in SubPass was added to fix crash. relevant?
 //#define GLOBAL_POS_LIGHT
 //#define SKINANDBONES_REF_TEST
-#define TERRAIN_TEST
+//#define TERRAIN_TEST
 //#define TERRAIN_TEST_GOD_RAYS
 #define TERRAIN_TEST_WATER_EDGE
 
@@ -109,11 +113,11 @@ const char* g_forceModel =
     //"models\\monkey\\monkey.obj"
     //"models\\duck.dae"
     //"models\\acc\\PC_ShaoJun.psk"
-    "models\\acc\\PC_Orelov.psk"
+    //"models\\acc\\PC_Orelov.psk"
     //"models\\karen\\Karen_Suit.dae"
     //"models\\witcher3\\triss1_w2mesh\\body_01_wa__triss.w2mesh"
     //"models\\witcher3\\triss1_w2mesh\\he_01_wa__triss.w2mesh"
-    //"models\\sponza\\sponza.obj"
+    "models\\sponza\\sponza.obj"
     ;
 const int IDM_FirstModel = 5000; // seems out of the way of anything we create in resource editor
 HMENU g_modelMenu;
@@ -269,6 +273,78 @@ private:
     };
 
     float m_float;
+};
+
+class SkySphere : public SceneObject
+{
+public:
+    SkySphere(Device* device)
+    {
+        SetName("DummySky");
+
+        RasteriserStateSetup rsSetup;
+        rsSetup.m_cullMode = CullMode_Front;
+
+        DepthStencilStateSetup dsSetup;
+        dsSetup.m_depthTest = false;
+        dsSetup.m_stencilClear = true;
+
+        BlendStateSetup bsSetup;
+
+        GenericMaterialSetup matSetup;
+        matSetup.m_name = "DummySky";
+        matSetup.m_genericFrag.m_matDiffuseColour = DirectX::XMFLOAT4(0.0f, 0.2f, 0.4f, 0);
+
+        std::vector<std::string> defines;
+        defines.push_back("DIFFUSE_COLOUR");
+
+        m_unitSphere = new UnitSphere(
+            device, rsSetup, dsSetup, bsSetup,
+            32, 32, false, !InSkyBoxPass, false,
+            &matSetup, &defines, 
+            "GenericVertex.hlsl",
+            "GenericPixel.hlsl"
+        );
+
+        if (InSkyBoxPass)
+            m_sceneRenderPassMask = (1 << SceneRenderPass_SkyBox);
+
+        float half = 0.5f;
+        m_bounds.Set(
+            DirectX::XMLoadFloat3(&DirectX::XMFLOAT3(-half, -half, -half)),
+            DirectX::XMLoadFloat3(&DirectX::XMFLOAT3(+half, +half, +half)));
+
+        m_scale = 100.0f;
+    }
+
+    ~SkySphere()
+    {
+        delete m_unitSphere;
+    }
+
+    void SetPos(const DirectX::XMVECTOR& pos)
+    {
+        DirectX::XMMATRIX matrix = DirectX::XMMatrixScaling(m_scale, m_scale, m_scale);
+        matrix *= DirectX::XMMatrixTranslationFromVector(pos);
+        SetLocalMatrix(matrix);
+    }
+
+protected:
+    void Update(Scene* scene, float dt) override
+    {
+    }
+
+    void Render(Device* device, const ObjectRenderData& objectRenderData, const SceneRenderPass sceneRenderPass) const override
+    {
+        //assert(sceneRenderPass == SceneRenderPass_SkyBox);
+
+        m_unitSphere->Render(device, objectRenderData.m_worldMatrix);
+    }
+
+private:
+    const bool InSkyBoxPass = true;
+    UnitSphere* m_unitSphere;
+    float m_scale;
 };
 
 #ifdef TERRAIN_TEST
@@ -611,6 +687,12 @@ redo:
             sceneCentre = DirectX::XMLoadFloat3(&DirectX::XMFLOAT3(0, 0, 0));
             sceneRadius = 10.0f;
         }
+
+        #if !defined(TERRAIN_TEST)
+        SkySphere* skySphere = new SkySphere(&device);
+        skySphere->SetPos(sceneCentre);
+        scene.AddObject(skySphere);
+        #endif
 
         #if !defined(TERRAIN_TEST)
         if (orbitCamera) // otherwise we just muck up the position we set
