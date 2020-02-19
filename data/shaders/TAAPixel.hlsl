@@ -4,6 +4,7 @@
 #include "CommonPixel.hlsl"
 
 //#define JITTER_DEBUG_ALHA
+#define BLUR_EARLY_OUT
 
 VK_BINDING(MaterialDescriptorSetBinding_FirstFragMaterialSlotTexture + 0, DescriptorSet_Material)   Texture2D           g_currFrameTexture : register(t0);
 VK_BINDING(MaterialDescriptorSetBinding_FirstFragMaterialSlotTexture + 0, DescriptorSet_Material)   SamplerState        g_currFrameSampler : register(s0);
@@ -27,7 +28,14 @@ float4 main(VS_TO_FS Input) : SV_TARGET
 
 #ifdef TAA_BLUR
     float4 colour;
-    //if (length(velocity))
+
+    #ifdef BLUR_EARLY_OUT
+    if (length(velocity) < 0.001)
+    {
+        colour = g_currFrameTexture.Sample(g_currFrameSampler, Input.uv);
+    }
+    else
+    #endif
     {
         // PSMotionBlur() in PostProcess.hlsl from https://software.intel.com/en-us/articles/dynamic-resolution-rendering-article
         ///*float2 maxSpeed = float2(g_maxDist, g_maxDist);*/float maxSpeed = g_maxDist;
@@ -61,17 +69,13 @@ float4 main(VS_TO_FS Input) : SV_TARGET
         }
         colour = colour / factorSum;
     }
-    //else
-    //{
-    //    colour = g_currFrameTexture.Sample(g_currFrameSampler, Input.uv);
-    //}
 #else
     float4 colour = g_currFrameTexture.Sample(g_currFrameSampler, Input.uv);
 #endif
 
 #ifdef TAA_JITTER
     // get 1d magnitude
-    float dist = dot(velocity, velocity);
+    float dist = length(velocity);
     // clamp at maxDist
     dist = min(dist, g_jitterMaxDist);
     dist /= g_jitterMaxDist;
