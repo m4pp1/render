@@ -71,6 +71,9 @@ void TAAPass::GatherSubPassSetups(const TemplateData& templateData, std::vector<
         defines.append("TAA_BLUR,");
         #endif
 
+        if (VelocityU8)
+            defines.append("VELOCITY_U8");
+
         subpass.SetVertShader("CopyVertex.hlsl");
         subpass.SetFragShader(FragShaderData("TAAPixel.hlsl", &m_UB, defines.c_str()));
         subpass.SetIsResult();

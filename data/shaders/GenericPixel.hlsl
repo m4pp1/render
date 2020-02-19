@@ -292,16 +292,18 @@ void main(VS_TO_FS Input, out PS_OUTPUT Output)
 #endif
 
 #ifdef VELOCITY
-    Output.velocity = 
+    float2 velocity = 
         Input.vCurrPos.xy / Input.vCurrPos.w - 
         Input.vLastPos.xy / Input.vLastPos.w;
     
     #if 0 // DEBUG!
         #ifdef DEFERRED_LIGHTING
-        Output.diffuseColour.rg = Output.velocity;
+        Output.diffuseColour.rg = velocity;
         #else
-        Output.finalColour.rg = Output.velocity;
+        Output.finalColour.rg = velocity;
         #endif
     #endif
+
+    Output.velocity = PackVelocity(velocity);
 #endif
 }

@@ -7,6 +7,8 @@ class View;
 class TAAPass : public Pass
 {
 public:
+    static const bool VelocityU8 = true;
+
     TAAPass(View* view);
 
 protected:

@@ -7,6 +7,7 @@
 #include "stdafx.h"
 #include "Renderer/Pass/SceneRenderer/DeferredSceneRendererPass.h"
 #include "Renderer/Pass/SceneRenderer/DeferredLighting/CommonLighting.h"
+#include "Renderer/Pass/Effects/TAAPass.h" // not thrilled about this, TAAPass::VelocityU8. can we instead somehow set an engine define which would be picked up in later passes?
 #include "RenderAPI/Device.h"
 #include "Renderer/View/ViewLighting.h"
 #include "Renderer/Scene/SceneFlags.h"
@@ -38,7 +39,7 @@ const bool DebugWritePosBuffer = false;
 // TODO: we need to support this in ForwardSceneRenderer too
 const bool WriteVelocity = true;
 const bool WriteVelocityInSkyBox = WriteVelocity && true;
-const DeviceRenderTargetFormat VelocityRenderTargetFormat = DeviceRenderTargetFormat_RG_U16_Float;  // TODO: change to R8 and pack/unpack
+const DeviceRenderTargetFormat VelocityRenderTargetFormat = TAAPass::VelocityU8 ? DeviceRenderTargetFormat_RG_U8_Linear : DeviceRenderTargetFormat_RG_U16_Float;
 const DirectX::XMFLOAT4 VelocityClearColour(0, 0, 0, 0);                                            // TODO: default clear colour is silly :P
 
 DeferredSceneRendererRenderPass::DeferredSceneRendererRenderPass(const char* sceneName, DeviceRenderTargetFormat format, int downscale, const char* depthName, const bool hasSkyBox)
@@ -80,6 +81,8 @@ DeferredSceneRendererRenderPass::DeferredSceneRendererRenderPass(const char* sce
 
     if (WriteVelocity)
         AddShaderDefineToVector(genericDefines, "VELOCITY", "1");
+    if (TAAPass::VelocityU8)
+        AddShaderDefineToVector(genericDefines, "VELOCITY_U8", "1");
 
     m_stencilWritePipelineStateVariant.m_setStencilWrite = true;
 
@@ -94,6 +97,8 @@ DeferredSceneRendererRenderPass::DeferredSceneRendererRenderPass(const char* sce
     ShaderDefineVector skyboxDefines;
     if (WriteVelocityInSkyBox)
         AddShaderDefineToVector(skyboxDefines, "VELOCITY", "1");
+    if (TAAPass::VelocityU8)
+        AddShaderDefineToVector(skyboxDefines, "VELOCITY_U8", "1");
     m_skyboxPipelineStateVariant.m_additionalDefines[ShaderType_Vert] = skyboxDefines;
     m_skyboxPipelineStateVariant.m_additionalDefines[ShaderType_Frag] = skyboxDefines;
 }

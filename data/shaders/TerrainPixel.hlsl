@@ -248,9 +248,9 @@ PS_OUTPUT main(VertexToPixel Input)
 #endif
 
 #ifdef VELOCITY
-    output.velocity =
+    output.velocity = PackVelocity(
         Input.vCurrPos.xy / Input.vCurrPos.w -
-        Input.vLastPos.xy / Input.vLastPos.w;
+        Input.vLastPos.xy / Input.vLastPos.w);
 #endif
 
     return output;

@@ -67,6 +67,40 @@ float3 UnpackNormal(float3 vNormal)
     return vNormal.xyz;
 }
 
+#define VELOCITY_SCALE
+
+#ifdef VELOCITY_SCALE
+static const float MaxVelocity = 0.02f;
+static const float MaxVelocityRcp = 1.0f / MaxVelocity;
+#endif
+
+float2 PackVelocity(float2 velocity)
+{
+#ifdef VELOCITY_U8
+    #ifdef VELOCITY_SCALE
+        velocity = velocity * MaxVelocityRcp;
+    #endif
+    return (velocity * 0.5f) + 0.5f;
+#else
+    return velocity;
+#endif
+}
+
+float2 UnpackVelocity(float2 velocity)
+{
+#ifdef VELOCITY_U8
+    velocity = (velocity * 2.0f - 1.0f);
+    #ifdef VELOCITY_SCALE
+        velocity *= MaxVelocity;
+        //if (length(velocity) < 0.002f)
+        //    velocity = float2(0, 0);
+    #endif
+    return velocity;
+#else
+    return velocity;
+#endif
+}
+
 // common output structure
 struct PS_OUTPUT
 {
