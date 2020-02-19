@@ -70,8 +70,8 @@ void FlyCameraInput::UpdateVarsFromInputs(const Input::State& state, Camera* cam
 
     if (state.m_mouseButtons & Input::State::MouseButtonL)
     {
-        m_cameraRot.x += commonData.m_rotateSpeed * state.m_mouseMoveX * 0.5f;
-        m_cameraRot.z += commonData.m_rotateSpeed * state.m_mouseMoveY * 0.5f;
+        m_cameraRot.x += commonData.m_rotateSpeed * state.m_mouseMoveX * 0.25f;
+        m_cameraRot.z += commonData.m_rotateSpeed * state.m_mouseMoveY * 0.25f;
     }
 
     DirectX::XMMATRIX rot = DirectX::XMMatrixRotationRollPitchYaw(m_cameraRot.z, m_cameraRot.x, 0);
