@@ -634,3 +634,17 @@ x ASSAOPass.cpp: // TODO: add m_settings tweakables
 - test with 0 blur passes
 - ASSAOPass.cpp: "// TODO: shouldn't this be ?1:4". seemed like it when adding "fudge"
 - ASSAOPass.cpp: "// TODO: fix tweak, it erroneously generates an event during startup"
+
+taa
+- some way of inserting the velocity write code into many shaders
+  SkyPixel.hlsl, TerrainPixel.hlsl, GenericPixel.hlsl
+  ^ we can do this with includes
+- probably tone down the blur, it loks mad in sponza
+  ^ even with it disabled it's a bit ghosty
+- change format and add packing/unpacking
+- dx11 & consider caching proj*jitter
+
+general
+- why does the mouse only seem to be updating at half-frame rate
+  this has been bothering me before, but it's really pronounced
+  when you have TAA render velocity
