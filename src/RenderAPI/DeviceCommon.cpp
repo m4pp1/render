@@ -270,3 +270,47 @@ void Device::DestroyPipelineState(PipelineState* pipelineState)
     delete pipelineState;
 #endif
 }
+
+// note: transpose was previously only used on Vulkan if USE_TRANSPOSED_MATRICES was defined
+void Device::SetCamera(Camera* camera, DirectX::XMVECTOR cameraOffset)
+{
+    // set pointers
+    m_activeCamera = camera;
+
+    for (DeviceInitable* initable : m_initables)
+        initable->SetCamera(camera);
+
+    // jitter
+#if 1
+    m_jitterMatrix = DirectX::XMMatrixTranslation(cameraOffset.m128_f32[0], cameraOffset.m128_f32[1], cameraOffset.m128_f32[2]);
+#else
+    m_jitterMatrix = DirectX::XMMatrixIdentity();
+#endif
+
+    // cache vars
+    const DirectX::XMMATRIX& viewMatrix = camera->GetViewMatrix();
+    DirectX::XMMATRIX projMatrix = camera->GetProjMatrix();
+    projMatrix = DirectX::XMMatrixMultiply(projMatrix, m_jitterMatrix);
+
+    // write cb
+    PerViewConstantBuffer cb;
+
+    cb.m_view = DirectX::XMMatrixTranspose(viewMatrix);
+    cb.m_proj = DirectX::XMMatrixTranspose(projMatrix);
+
+    cb.m_invView = DirectX::XMMatrixTranspose(DirectX::XMMatrixInverse(NULL, viewMatrix));
+    cb.m_invProj = DirectX::XMMatrixTranspose(DirectX::XMMatrixInverse(NULL, projMatrix));
+
+    //calculate values to restore z buffer depth to scene depth, see "ProjectionA = " in https ://mynameismjp.wordpress.com/2010/09/05/position-from-depth-3/
+    float zNear = camera->GetZNear();
+    float zFar = camera->GetZFar();
+
+    cb.m_depthPlanes.x = zFar / (zFar - zNear);
+    cb.m_depthPlanes.y = (-zFar * zNear) / (zFar - zNear);
+
+    cb.m_specPowerRange.x = Device::s_specPowerRangeMin;
+    cb.m_specPowerRange.y = Device::s_specPowerRangeMax;
+
+    // call platform code
+    InternalSetCamera(camera, cb);
+}

@@ -223,6 +223,7 @@ private:
     void InitCommon();
     void DoneCommon();
     ShaderCode* InternalCompile(const ShaderCodeSetup& setup, const ShaderDefineVector& engineDefines, bool assertOnError, bool optimise);
+    void InternalSetCamera(Camera* camera, const PerViewConstantBuffer& cb);
 
 #ifdef VULKAN
 #else
@@ -262,11 +263,13 @@ private:
     // PerViewConstantBuffer moved to DeviceTypes.h
 
     // see cbPerObjectGeneric in GenericVertex.hlsl
+    // TODO: dx uses this, vk uses PerObjectData. they are the same now. this likely means the 'set' code could be shared
     struct PerObjectVertexConstantBuffer
     {
         DirectX::XMMATRIX   m_worldViewProjection; // was XMFLOAT4X4
         DirectX::XMMATRIX   m_world;
         DirectX::XMMATRIX   m_worldView;
+        DirectX::XMMATRIX   m_lastModelViewProj;
     };
 
     // see cbPerObjectGeneric in GenericPixel.hlsl

@@ -516,21 +516,29 @@ void DX11Globals::UnmapGenericBuffer(DX11Buffer* buffer)
 }
 
 // TODO: this is excessive, we can split object from view/proj at the cost of an extra multiply in the vertex shader
-void DX11Globals::BuildPerObjectVertexConstantBuffer(Device::PerObjectVertexConstantBuffer* cb, const DirectX::XMMATRIX& worldMatrix, Camera* camera)
+void DX11Globals::BuildPerObjectVertexConstantBuffer(Device::PerObjectVertexConstantBuffer* cb, const DirectX::XMMATRIX& worldMatrix, Camera* camera, const DirectX::XMMATRIX& jitterMatrix)
 {
+    DirectX::XMMATRIX viewMatrix = camera->GetViewMatrix();
+    DirectX::XMMATRIX projMatrix = camera->GetProjMatrix();
+    projMatrix = DirectX::XMMatrixMultiply(camera->GetProjMatrix(), jitterMatrix);
+
     cb->m_world =
         XMMatrixTranspose(worldMatrix);
 
     cb->m_worldView =
         XMMatrixTranspose(
             worldMatrix *
-            camera->GetViewMatrix());
+            viewMatrix);
 
     cb->m_worldViewProjection =
         XMMatrixTranspose(
             worldMatrix *
-            camera->GetViewMatrix() *
-            camera->GetProjMatrix());
+            viewMatrix *
+            projMatrix);
+
+    DirectX::XMMATRIX lastFrameMVP = worldMatrix * camera->GetLastViewMatrix() * projMatrix;
+    cb->m_lastModelViewProj = 
+        XMMatrixTranspose(lastFrameMVP);
 }
 
 template<typename T>
@@ -546,31 +554,15 @@ private:
     T* m_data;
 };
 
-void DX11Globals::SetCamera(Camera* camera)
+void DX11Globals::SetCamera(const PerViewConstantBuffer& cb)
 {
     // moved from SetPerViewConstants(), to match vulkan
     {
         ConstantBufferMapHelper<PerViewConstantBuffer> vertex(m_perViewConstantBuffer);
-        PerViewConstantBuffer* cb = vertex.GetData();
-
-        cb->m_view = DirectX::XMMatrixTranspose(camera->GetViewMatrix());
-        cb->m_proj = DirectX::XMMatrixTranspose(camera->GetProjMatrix());
-
-        cb->m_invView = DirectX::XMMatrixTranspose(DirectX::XMMatrixInverse(NULL, camera->GetViewMatrix()));
-        cb->m_invProj = DirectX::XMMatrixTranspose(DirectX::XMMatrixInverse(NULL, camera->GetProjMatrix()));
-
-        //calculate values to restore z buffer depth to scene depth, see "ProjectionA = " in https ://mynameismjp.wordpress.com/2010/09/05/position-from-depth-3/
-        float zNear = camera->GetZNear();
-        float zFar = camera->GetZFar();
-
-        cb->m_depthPlanes.x = zFar / (zFar - zNear);
-        cb->m_depthPlanes.y = (-zFar * zNear) / (zFar - zNear);
-
-        cb->m_specPowerRange.x = Device::s_specPowerRangeMin;
-        cb->m_specPowerRange.y = Device::s_specPowerRangeMax;
+        memcpy(vertex.GetData(), &cb, sizeof(cb));
     }
     SetVertexConstantBuffer(Device::VertexConstantBufferID_PerFrame, m_perViewConstantBuffer);
-    SetPixelConstantBuffer(Device::PixelConstantBufferID_PerFrame, m_perViewConstantBuffer);
+    SetPixelConstantBuffer (Device::PixelConstantBufferID_PerFrame,  m_perViewConstantBuffer);
 }
 
 void DX11Globals::SetLightingPixelConstantBuffer(const DeviceMultiLightData& cbData)
@@ -582,12 +574,12 @@ void DX11Globals::SetLightingPixelConstantBuffer(const DeviceMultiLightData& cbD
     SetPixelConstantBuffer(Device::PixelConstantBufferID_Lighting, m_lightingPixelConstantBuffer);
 }
 
-void DX11Globals::SetObjectRenderData(const ObjectRenderData& renderData, const DirectX::XMMATRIX& worldMatrix, Camera* camera)
+void DX11Globals::SetObjectRenderData(const ObjectRenderData& renderData, const DirectX::XMMATRIX& worldMatrix, Camera* camera, const DirectX::XMMATRIX& jitterMatrix)
 {
     {
         ConstantBufferMapHelper<Device::PerObjectVertexConstantBuffer> vertex(m_perObjectVertexConstantBuffer);
         Device::PerObjectVertexConstantBuffer* cb = vertex.GetData();
-        BuildPerObjectVertexConstantBuffer(cb, worldMatrix, camera);
+        BuildPerObjectVertexConstantBuffer(cb, worldMatrix, camera, jitterMatrix);
     }
     SetVertexConstantBuffer(Device::VertexConstantBufferID_PerObjectGeneric, m_perObjectVertexConstantBuffer);
 

@@ -762,7 +762,7 @@ DirectX::XMMATRIX Device::BuildWorldViewProjectionMatrix(const DirectX::XMMATRIX
 {
     PerObjectVertexConstantBuffer cb;
 
-    gDX11.BuildPerObjectVertexConstantBuffer(&cb, worldMatrix, camera);
+    gDX11.BuildPerObjectVertexConstantBuffer(&cb, worldMatrix, camera, m_jitterMatrix);
 
     return cb.m_worldViewProjection;
 }
@@ -815,14 +815,9 @@ void Device::BeginView()
         initable->BeginView(this);
 }
 
-void Device::SetCamera(Camera* camera)
+void Device::InternalSetCamera(Camera* camera, const PerViewConstantBuffer& cb)
 {
-    m_activeCamera = camera;
-
-    for (DeviceInitable* initable : m_initables)
-        initable->SetCamera(camera);
-
-    gDX11.SetCamera(camera);
+    gDX11.SetCamera(cb);
 }
 
 void Device::ClearRenderTarget(Texture* texture, const float* clearColour4)
@@ -935,7 +930,7 @@ void Device::SetObjectRenderData(const ObjectRenderData& renderData)
 {
     m_worldMatrix = renderData.m_worldMatrix;
 
-    gDX11.SetObjectRenderData(renderData, m_worldMatrix, m_activeCamera);
+    gDX11.SetObjectRenderData(renderData, m_worldMatrix, m_activeCamera, m_jitterMatrix);
 }
 
 void Device::SetGlobalBuffer(const GlobalBufferType bufferType, StructuredBuffer* structuredBuffer)

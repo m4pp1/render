@@ -32,53 +32,9 @@
 #include "RenderAPI/Vulkan/Abstractions/LogicalDevice.h"
 #include "RenderAPI/Core/Camera/Camera.h"
 
-// if this is disabled, you'll need to specify 'row_major' on the respective shader matrices
-#define USE_TRANSPOSED_MATRICES
-
-void Device::SetCamera(Camera* camera, DirectX::XMVECTOR cameraOffset)
+void Device::InternalSetCamera(Camera* camera, const PerViewConstantBuffer& cb)
 {
-    // TODO: *some* of this should be in common code
-    m_activeCamera = camera;
-
-#if 1
-    m_jitterMatrix = DirectX::XMMatrixTranslation(cameraOffset.m128_f32[0], cameraOffset.m128_f32[1], cameraOffset.m128_f32[2]);
-#else
-    m_jitterMatrix = DirectX::XMMatrixIdentity();
-#endif
-
-    for (DeviceInitable* initable : m_initables)
-        initable->SetCamera(camera);
-
-    const DirectX::XMMATRIX& viewMatrix = camera->GetViewMatrix();
-    DirectX::XMMATRIX projMatrix = camera->GetProjMatrix();
-    projMatrix = DirectX::XMMatrixMultiply(projMatrix, m_jitterMatrix);
-
-    // vulkan extras: set view and proj in uniform buffer
-    // TODO: the buffer should become device local, it's not much harder to update and avoids sync
-    PerViewConstantBuffer ubo = {};
-#ifdef USE_TRANSPOSED_MATRICES
-    ubo.m_view = XMMatrixTranspose(viewMatrix);
-    ubo.m_proj = XMMatrixTranspose(projMatrix);
-    ubo.m_invView = XMMatrixTranspose(DirectX::XMMatrixInverse(NULL, viewMatrix));
-    ubo.m_invProj = XMMatrixTranspose(DirectX::XMMatrixInverse(NULL, projMatrix));
-#else
-    memcpy(&ubo.view, &viewMatrix, sizeof(ubo.view));
-    memcpy(&ubo.proj, &projMatrix, sizeof(ubo.proj));
-    memcpy(&ubo.invView, &DirectX::XMMatrixInverse(NULL, viewMatrix), sizeof(ubo.invView));
-    memcpy(&ubo.invProj, &DirectX::XMMatrixInverse(NULL, projMatrix), sizeof(ubo.invProj));
-#endif
-
-    //calculate values to restore z buffer depth to scene depth, see "ProjectionA = " in https ://mynameismjp.wordpress.com/2010/09/05/position-from-depth-3/
-    float zNear = camera->GetZNear();
-    float zFar = camera->GetZFar();
-
-    ubo.m_depthPlanes.x = zFar / (zFar - zNear);
-    ubo.m_depthPlanes.y = (-zFar * zNear) / (zFar - zNear);
-
-    ubo.m_specPowerRange.x = s_specPowerRangeMin;
-    ubo.m_specPowerRange.y = s_specPowerRangeMax;
-
-    gVulkan.m_vertGlobalUniformChain.Update(&gVulkan.m_logicalDevice, ubo);
+    gVulkan.m_vertGlobalUniformChain.Update(&gVulkan.m_logicalDevice, cb);
 
     // descriptor write
     std::array<const DescriptorSetChain*, 1> chains;
@@ -90,7 +46,7 @@ void Device::SetCamera(Camera* camera, DirectX::XMVECTOR cameraOffset)
     gVulkan.CMD_BindDescriptorSetsToCurrentPipeline("view", Vulkan::DescriptorSet_View, chains.data(), chains.size(), dynamicOffsets.data(), dynamicOffsets.size());
 }
 
-// TODO: we could just cache the matrices locally and avoid having to apply cameraOffset each time
+// TODO: we could just cache the matrices locally and avoid having to apply jitterMatrix each time
 void BuildPerObjectData(DirectX::XMMATRIX worldMatrix, Camera* camera, const DirectX::XMMATRIX& jitterMatrix, Vulkan::PerObjectData& data)
 {
     DirectX::XMMATRIX view = camera->GetViewMatrix();
@@ -106,17 +62,10 @@ void BuildPerObjectData(DirectX::XMMATRIX worldMatrix, Camera* camera, const Dir
     // - proj matrix has't changed
     DirectX::XMMATRIX lastFrameMVP = worldMatrix * camera->GetLastViewMatrix() * proj;
 
-#ifdef USE_TRANSPOSED_MATRICES
-    memcpy(&data.model, &XMMatrixTranspose(worldMatrix), sizeof(glm::mat4));
-    memcpy(&data.modelView, &XMMatrixTranspose(modelView), sizeof(glm::mat4));
-    memcpy(&data.modelViewProj, &XMMatrixTranspose(modelViewProj), sizeof(glm::mat4));
-    memcpy(&data.lastModelViewProj, &XMMatrixTranspose(lastFrameMVP), sizeof(glm::mat4));
-#else
-    memcpy(&data.model, m_worldMatrix, sizeof(glm::mat4));
-    memcpy(&data.modelView, modelView, sizeof(glm::mat4));
-    memcpy(&data.modelViewProj, modelViewProj, sizeof(glm::mat4));
-    memcpy(&data.lastModelViewProj, lastFrameMVP, sizeof(glm::mat4));
-#endif
+    memcpy(&data.model, &XMMatrixTranspose(worldMatrix), sizeof(DirectX::XMMATRIX));
+    memcpy(&data.modelView, &XMMatrixTranspose(modelView), sizeof(DirectX::XMMATRIX));
+    memcpy(&data.modelViewProj, &XMMatrixTranspose(modelViewProj), sizeof(DirectX::XMMATRIX));
+    memcpy(&data.lastModelViewProj, &XMMatrixTranspose(lastFrameMVP), sizeof(DirectX::XMMATRIX));
 }
 
 void Device::SetObjectRenderData(const ObjectRenderData& renderData)
