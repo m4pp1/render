@@ -110,7 +110,7 @@ VertexToPixel main( const VertexIn Input )
 #endif
 
     //
-    float3 pos = mul(inputPos, (float3x3)matrixData.model);
+    float3 pos = mul(inputPos.xyz, (float3x3)matrixData.model);
 
     Output.uvBase = Input.uv;
 #ifdef NON_DEPENDANT_READS

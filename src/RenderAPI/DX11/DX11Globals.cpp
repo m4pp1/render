@@ -365,7 +365,7 @@ void DX11Globals::CreateConstantBuffers()
 {
     m_perViewConstantBuffer = DX11ConstantBuffer::Create(m_device, std::string("devicePerFrameVCB"), NULL, sizeof(PerViewConstantBuffer), true);
 
-    m_perObjectVertexConstantBuffer = DX11ConstantBuffer::Create(m_device, std::string("devicePerObjectVCB"), NULL, sizeof(Device::PerObjectVertexConstantBuffer), true);
+    m_perObjectVertexConstantBuffer = DX11ConstantBuffer::Create(m_device, std::string("devicePerObjectVCB"), NULL, sizeof(PerObjectVertexConstantBuffer), true);
     m_perObjectPixelConstantBuffer = DX11ConstantBuffer::Create(m_device, std::string("devicePerObjectPCB"), NULL, sizeof(Device::PerObjectPixelConstantBuffer), true);
 
     m_lightingPixelConstantBuffer = DX11ConstantBuffer::Create(m_device, std::string("deviceLightingPCB"), NULL, sizeof(DeviceMultiLightData), true);
@@ -515,32 +515,6 @@ void DX11Globals::UnmapGenericBuffer(DX11Buffer* buffer)
     m_immediateContext->Unmap(buffer->m_d3dBuffer, 0);
 }
 
-// TODO: this is excessive, we can split object from view/proj at the cost of an extra multiply in the vertex shader
-void DX11Globals::BuildPerObjectVertexConstantBuffer(Device::PerObjectVertexConstantBuffer* cb, const DirectX::XMMATRIX& worldMatrix, Camera* camera, const DirectX::XMMATRIX& jitterMatrix)
-{
-    DirectX::XMMATRIX viewMatrix = camera->GetViewMatrix();
-    DirectX::XMMATRIX projMatrix = camera->GetProjMatrix();
-    projMatrix = DirectX::XMMatrixMultiply(camera->GetProjMatrix(), jitterMatrix);
-
-    cb->m_world =
-        XMMatrixTranspose(worldMatrix);
-
-    cb->m_worldView =
-        XMMatrixTranspose(
-            worldMatrix *
-            viewMatrix);
-
-    cb->m_worldViewProjection =
-        XMMatrixTranspose(
-            worldMatrix *
-            viewMatrix *
-            projMatrix);
-
-    DirectX::XMMATRIX lastFrameMVP = worldMatrix * camera->GetLastViewMatrix() * projMatrix;
-    cb->m_lastModelViewProj = 
-        XMMatrixTranspose(lastFrameMVP);
-}
-
 template<typename T>
 class ConstantBufferMapHelper
 {
@@ -574,12 +548,11 @@ void DX11Globals::SetLightingPixelConstantBuffer(const DeviceMultiLightData& cbD
     SetPixelConstantBuffer(Device::PixelConstantBufferID_Lighting, m_lightingPixelConstantBuffer);
 }
 
-void DX11Globals::SetObjectRenderData(const ObjectRenderData& renderData, const DirectX::XMMATRIX& worldMatrix, Camera* camera, const DirectX::XMMATRIX& jitterMatrix)
+void DX11Globals::SetObjectRenderData(const ObjectRenderData& renderData, const PerObjectVertexConstantBuffer& vcb)
 {
     {
-        ConstantBufferMapHelper<Device::PerObjectVertexConstantBuffer> vertex(m_perObjectVertexConstantBuffer);
-        Device::PerObjectVertexConstantBuffer* cb = vertex.GetData();
-        BuildPerObjectVertexConstantBuffer(cb, worldMatrix, camera, jitterMatrix);
+        ConstantBufferMapHelper<PerObjectVertexConstantBuffer> vertex(m_perObjectVertexConstantBuffer);
+        memcpy(vertex.GetData(), &vcb, sizeof(vcb));
     }
     SetVertexConstantBuffer(Device::VertexConstantBufferID_PerObjectGeneric, m_perObjectVertexConstantBuffer);
 

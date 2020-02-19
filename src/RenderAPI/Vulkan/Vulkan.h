@@ -157,14 +157,7 @@ struct Vulkan
     // TODO: is there any point in trying to reflect LightData and LightingUniforms from the shader to generated headers? << dx11 portable?
 
     static const int MaxObjectsPerScene = 512;
-    struct PerObjectData
-    {
-        glm::mat4 model;
-        glm::mat4 modelView;
-        glm::mat4 modelViewProj;
-        glm::mat4 lastModelViewProj;
-    };
-    static const size_t TotalPerObjectDataSize = sizeof(PerObjectData) * MaxObjectsPerScene;
+    static const size_t TotalPerObjectDataSize = sizeof(PerObjectVertexConstantBuffer) * MaxObjectsPerScene;
 
     static const size_t MaxBoneMatrices = 65536 / sizeof(DirectX::XMMATRIX);
 
@@ -249,10 +242,10 @@ struct Vulkan
     };
 
     static const size_t MaxViews = 4;
-    VulkanMultiSlotBuffer<PerViewConstantBuffer>    m_vertGlobalUniformChain;
-    VulkanMultiSlotBuffer<DirectX::XMMATRIX>        m_skinningNullUniformChain;
-    VulkanMultiSlotBuffer<DeviceMultiLightData>     m_lightingGlobalUniformChain;
-    VulkanMultiSlotBuffer<PerObjectData>            m_objectMatrixUniformChain;
+    VulkanMultiSlotBuffer<PerViewConstantBuffer>            m_vertGlobalUniformChain;
+    VulkanMultiSlotBuffer<DirectX::XMMATRIX>                m_skinningNullUniformChain;
+    VulkanMultiSlotBuffer<DeviceMultiLightData>             m_lightingGlobalUniformChain;
+    VulkanMultiSlotBuffer<PerObjectVertexConstantBuffer>    m_objectMatrixUniformChain;
 
     unsigned int m_nextObjectIndex;
 

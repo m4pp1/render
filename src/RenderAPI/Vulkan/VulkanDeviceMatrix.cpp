@@ -46,38 +46,16 @@ void Device::InternalSetCamera(Camera* camera, const PerViewConstantBuffer& cb)
     gVulkan.CMD_BindDescriptorSetsToCurrentPipeline("view", Vulkan::DescriptorSet_View, chains.data(), chains.size(), dynamicOffsets.data(), dynamicOffsets.size());
 }
 
-// TODO: we could just cache the matrices locally and avoid having to apply jitterMatrix each time
-void BuildPerObjectData(DirectX::XMMATRIX worldMatrix, Camera* camera, const DirectX::XMMATRIX& jitterMatrix, Vulkan::PerObjectData& data)
-{
-    DirectX::XMMATRIX view = camera->GetViewMatrix();
-    DirectX::XMMATRIX proj = camera->GetProjMatrix();
-    proj = DirectX::XMMatrixMultiply(camera->GetProjMatrix(), jitterMatrix);
-
-    DirectX::XMMATRIX modelView = worldMatrix * view;
-    DirectX::XMMATRIX modelViewProj = modelView * proj;
-
-    // quite a few assumptions here
-    // - model matrix hasn't changed (this is goint to be annoying)
-    // - skinning matrices haven't changed (eek!)
-    // - proj matrix has't changed
-    DirectX::XMMATRIX lastFrameMVP = worldMatrix * camera->GetLastViewMatrix() * proj;
-
-    memcpy(&data.model, &XMMatrixTranspose(worldMatrix), sizeof(DirectX::XMMATRIX));
-    memcpy(&data.modelView, &XMMatrixTranspose(modelView), sizeof(DirectX::XMMATRIX));
-    memcpy(&data.modelViewProj, &XMMatrixTranspose(modelViewProj), sizeof(DirectX::XMMATRIX));
-    memcpy(&data.lastModelViewProj, &XMMatrixTranspose(lastFrameMVP), sizeof(DirectX::XMMATRIX));
-}
-
 void Device::SetObjectRenderData(const ObjectRenderData& renderData)
 {
-    m_worldMatrix = renderData.m_worldMatrix;
+    // shared code
+    PerObjectVertexConstantBuffer vcb;
+    BuildPerObjectData(m_worldMatrix = renderData.m_worldMatrix, m_activeCamera, m_jitterMatrix, vcb);
 
     // write the entry to m_objectMatrixUniformChain
     assert(gVulkan.m_nextObjectIndex < Vulkan::MaxObjectsPerScene);
     unsigned int objectIndex = gVulkan.m_nextObjectIndex++;
-    Vulkan::PerObjectData data;
-    BuildPerObjectData(m_worldMatrix, m_activeCamera, m_jitterMatrix, data);
-    gVulkan.m_objectMatrixUniformChain.Update(&gVulkan.m_logicalDevice, data);
+    gVulkan.m_objectMatrixUniformChain.Update(&gVulkan.m_logicalDevice, vcb);
 
     // descriptor write, reading the offset
     std::array<const DescriptorSetChain*, 1> chains;
@@ -94,13 +72,4 @@ void Device::SetObjectRenderData(const ObjectRenderData& renderData)
     generic.objectIndex = objectIndex;
     generic.fade = renderData.m_opacity;
     gVulkan.CMD_SetPushConstants(pushConstants);
-}
-
-DirectX::XMMATRIX Device::BuildWorldViewProjectionMatrix(const DirectX::XMMATRIX& worldMatrix, Camera* camera)
-{
-    Vulkan::PerObjectData data;
-
-    BuildPerObjectData(worldMatrix, camera, m_jitterMatrix, data);
-
-    return *((DirectX::XMMATRIX*)&data.modelViewProj);
 }

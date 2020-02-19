@@ -47,11 +47,12 @@ struct MatrixData
         #endif
     }
 #else
+    // TODO: can't we reuse struct MatrixData somehow?
     cbuffer cbPerObjectGeneric : register(b1)
     {
-        matrix        mWorldViewProjection    : packoffset(c0);
-        matrix        mWorld                  : packoffset(c4); // previous is matrix, so c offset is 4
-        matrix        mWorldView              : packoffset(c8);
+        matrix        mWorld                  : packoffset(c0);
+        matrix        mWorldView              : packoffset(c4); // previous is matrix, so c offset is 4
+        matrix        mWorldViewProjection    : packoffset(c8);
         #ifdef VELOCITY
         matrix        mPrevWorldViewProjection: packoffset(c12);
         #endif

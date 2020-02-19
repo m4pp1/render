@@ -314,3 +314,34 @@ void Device::SetCamera(Camera* camera, DirectX::XMVECTOR cameraOffset)
     // call platform code
     InternalSetCamera(camera, cb);
 }
+
+// TODO: we could just cache the matrices locally and avoid having to apply jitterMatrix each time
+void Device::BuildPerObjectData(DirectX::XMMATRIX worldMatrix, Camera* camera, const DirectX::XMMATRIX& jitterMatrix, PerObjectVertexConstantBuffer& data)
+{
+    DirectX::XMMATRIX view = camera->GetViewMatrix();
+    DirectX::XMMATRIX proj = camera->GetProjMatrix();
+    proj = DirectX::XMMatrixMultiply(camera->GetProjMatrix(), jitterMatrix);
+
+    DirectX::XMMATRIX modelView = worldMatrix * view;
+    DirectX::XMMATRIX modelViewProj = modelView * proj;
+
+    // quite a few assumptions here
+    // - model matrix hasn't changed (this is goint to be annoying)
+    // - skinning matrices haven't changed (eek!)
+    // - proj matrix has't changed
+    DirectX::XMMATRIX prevFrameMVP = worldMatrix * camera->GetLastViewMatrix() * proj;
+
+    memcpy(&data.m_world, &XMMatrixTranspose(worldMatrix), sizeof(DirectX::XMMATRIX));
+    memcpy(&data.m_worldView, &XMMatrixTranspose(modelView), sizeof(DirectX::XMMATRIX));
+    memcpy(&data.m_worldViewProjection, &XMMatrixTranspose(modelViewProj), sizeof(DirectX::XMMATRIX));
+    memcpy(&data.m_prevWorldViewProjection, &XMMatrixTranspose(prevFrameMVP), sizeof(DirectX::XMMATRIX));
+}
+
+DirectX::XMMATRIX Device::BuildWorldViewProjectionMatrix(const DirectX::XMMATRIX& worldMatrix, Camera* camera)
+{
+    PerObjectVertexConstantBuffer cb;
+
+    BuildPerObjectData(worldMatrix, camera, m_jitterMatrix, cb);
+
+    return cb.m_worldViewProjection;
+}

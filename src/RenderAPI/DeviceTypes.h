@@ -15,6 +15,15 @@ struct PerViewConstantBuffer
     DirectX::XMFLOAT2   m_specPowerRange;
 };
 
+// see cbPerObjectGeneric in GenericVertex.hlsl
+struct PerObjectVertexConstantBuffer
+{
+    DirectX::XMMATRIX   m_world;
+    DirectX::XMMATRIX   m_worldView;
+    DirectX::XMMATRIX   m_worldViewProjection;      // was XMFLOAT4X4
+    DirectX::XMMATRIX   m_prevWorldViewProjection;  // this will only be USED if VELOCITY is defined in the shader, but we need the struct to be a known size
+};
+
 // dx11 style rect: where right is confusingly a width if x is 0
 struct ScissorRect
 {
