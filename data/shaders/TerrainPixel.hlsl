@@ -32,21 +32,6 @@ VK_BINDING(MaterialDescriptorSetBinding_FirstFragMaterialSlotTexture + 1, Descri
 VK_BINDING(MaterialDescriptorSetBinding_FirstFragMaterialSlotTexture + 2, DescriptorSet_Material)   Texture2D    g_colourTextureNoise : register(t2);
 VK_BINDING(MaterialDescriptorSetBinding_FirstFragMaterialSlotTexture + 2, DescriptorSet_Material)   SamplerState g_colourSamplerNoise : register(s2);
 
-struct PS_OUTPUT
-{
-#ifdef DEFERRED_LIGHTING
-    float4 diffuseColour    : SV_TARGET0;
-    float4 specularColour   : SV_TARGET1;
-    TNormal normal          : SV_TARGET2;
-
-    #ifdef DEFERRED_LIGHTING_DEBUG_POS_BUFFER
-    float4 position         : SV_TARGET3;
-    #endif
-#else
-    float4 finalColour      : SV_TARGET;
-#endif
-};
-
 float Ramp(float x, float mid, float width)
 {
     float a = 1.0f - (abs(x - mid) / g_transition);
@@ -260,6 +245,12 @@ PS_OUTPUT main(VertexToPixel Input)
 
 #if defined(DEFERRED_LIGHTING_DEBUG_POS_BUFFER) && defined(LIGHTING)
     output.position = Input.posView;
+#endif
+
+#ifdef VELOCITY
+    output.velocity =
+        Input.vCurrPos.xy / Input.vCurrPos.w -
+        Input.vLastPos.xy / Input.vLastPos.w;
 #endif
 
     return output;

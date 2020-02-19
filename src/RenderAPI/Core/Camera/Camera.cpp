@@ -4,6 +4,7 @@
 #include "RenderAPI/Core/Camera/Camera.h"
 
 Camera::Camera()
+    : m_isFirstCall(true)
 {
     m_eyePos = DirectX::XMLoadFloat4(&DirectX::XMFLOAT4(0, 0, -1, 1));
     LookAt(
@@ -21,6 +22,13 @@ void Camera::LookAt(const DirectX::XMVECTOR& eye, const DirectX::XMVECTOR& at, c
 
     // EyePosition, FocusPosition (ie. it will convert this into a direction), UpDirection
     m_viewMatrix = DirectX::XMMatrixLookAtLH(eye, at, up);
+
+    // we could move this logic out to main()
+    if (m_isFirstCall)
+    {
+        m_isFirstCall = false;
+        m_lastViewMatrix = m_viewMatrix;
+    }
 }
 
 void Camera::SetPerspectiveVars(const PerspectiveVars& perspectiveVars)

@@ -27,6 +27,9 @@
     #define EVulkanTrans_HeightMapB         18
     #define EVulkanTrans_HeightMapL         19
     #define EVulkanTrans_HeightMapR         20
+
+    #define EVulkanTrans_CurrPos            21
+    #define EVulkanTrans_LastPos            22
 #else
     #define VK_LOCATION(LOCATION_ID)
 #endif

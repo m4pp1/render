@@ -758,15 +758,6 @@ void Device::Unmap(Texture* texture, UINT lod)
     gDX11.m_immediateContext->Unmap(resource, lod);
 }
 
-DirectX::XMMATRIX Device::BuildWorldViewProjectionMatrix(const DirectX::XMMATRIX& worldMatrix, Camera* camera)
-{
-    PerObjectVertexConstantBuffer cb;
-
-    gDX11.BuildPerObjectVertexConstantBuffer(&cb, worldMatrix, camera);
-
-    return cb.m_worldViewProjection;
-}
-
 // tbh it's fairly weird to have this here, not in the window abstraction, but i'm replicating what i do in vulkan
 void Device::BeginFrame()
 {
@@ -815,14 +806,9 @@ void Device::BeginView()
         initable->BeginView(this);
 }
 
-void Device::SetCamera(Camera* camera)
+void Device::InternalSetCamera(Camera* camera, const PerViewConstantBuffer& cb)
 {
-    m_activeCamera = camera;
-
-    for (DeviceInitable* initable : m_initables)
-        initable->SetCamera(camera);
-
-    gDX11.SetCamera(camera);
+    gDX11.SetCamera(cb);
 }
 
 void Device::ClearRenderTarget(Texture* texture, const float* clearColour4)
@@ -933,9 +919,12 @@ void Device::SetSingleLightPushConstants(const Light& srcLight, const DirectX::X
 
 void Device::SetObjectRenderData(const ObjectRenderData& renderData)
 {
-    m_worldMatrix = renderData.m_worldMatrix;
+    // shared code
+    PerObjectVertexConstantBuffer vcb;
+    BuildPerObjectData(m_worldMatrix = renderData.m_worldMatrix, m_activeCamera, m_jitterMatrix, vcb);
 
-    gDX11.SetObjectRenderData(renderData, m_worldMatrix, m_activeCamera);
+    // platform code
+    gDX11.SetObjectRenderData(renderData, vcb);
 }
 
 void Device::SetGlobalBuffer(const GlobalBufferType bufferType, StructuredBuffer* structuredBuffer)

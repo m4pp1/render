@@ -35,6 +35,12 @@ constexpr bool gU8Specular = true; // else float
 // debug: write positions to their own buffer (purely for testing)
 const bool DebugWritePosBuffer = false;
 
+// TODO: we need to support this in ForwardSceneRenderer too
+const bool WriteVelocity = true;
+const bool WriteVelocityInSkyBox = WriteVelocity && true;
+const DeviceRenderTargetFormat VelocityRenderTargetFormat = DeviceRenderTargetFormat_RG_U16_Float;  // TODO: change to R8 and pack/unpack
+const DirectX::XMFLOAT4 VelocityClearColour(0, 0, 0, 0);                                            // TODO: default clear colour is silly :P
+
 DeferredSceneRendererRenderPass::DeferredSceneRendererRenderPass(const char* sceneName, DeviceRenderTargetFormat format, int downscale, const char* depthName, const bool hasSkyBox)
     : SceneRendererPass(sceneName, format, downscale, depthName, hasSkyBox, SceneFlags_IsDeferredPass)
     , m_tiledLighting(sceneName)
@@ -60,6 +66,9 @@ DeferredSceneRendererRenderPass::DeferredSceneRendererRenderPass(const char* sce
     sprintf_s(bufferName, "%s-lit", sceneName);
     m_outputName = bufferName;
 
+    sprintf_s(bufferName, "%s-velocity", sceneName);
+    m_velocityName = bufferName;
+
     ShaderDefineVector genericDefines;
     AddShaderDefineToVector(genericDefines, "DEFERRED_LIGHTING", "1");
     if (DebugWritePosBuffer)
@@ -69,9 +78,24 @@ DeferredSceneRendererRenderPass::DeferredSceneRendererRenderPass(const char* sce
     else if (gGBufferNormals == GBufferNormals_Float)
         AddShaderDefineToVector(genericDefines, "DEFERRED_LIGHTING_FLOAT_NORMALS", "1");
 
+    if (WriteVelocity)
+        AddShaderDefineToVector(genericDefines, "VELOCITY", "1");
+
     m_stencilWritePipelineStateVariant.m_setStencilWrite = true;
+
+    // techincally we only need "VELOCITY" in the vert defines
+    m_mainPassPipelineStateVariant.m_additionalDefines[ShaderType_Vert] = genericDefines;
     m_mainPassPipelineStateVariant.m_additionalDefines[ShaderType_Frag] = genericDefines;
+    m_applyPassPipelineStateVariant.m_additionalDefines[ShaderType_Vert] = genericDefines;
     m_applyPassPipelineStateVariant.m_additionalDefines[ShaderType_Frag] = genericDefines;
+
+    // a bit experimental: write velocity from skybox renderer too
+    // taa kinda needs this so we have non-zero values in the background
+    ShaderDefineVector skyboxDefines;
+    if (WriteVelocityInSkyBox)
+        AddShaderDefineToVector(skyboxDefines, "VELOCITY", "1");
+    m_skyboxPipelineStateVariant.m_additionalDefines[ShaderType_Vert] = skyboxDefines;
+    m_skyboxPipelineStateVariant.m_additionalDefines[ShaderType_Frag] = skyboxDefines;
 }
 
 DeferredSceneRendererRenderPass::~DeferredSceneRendererRenderPass()
@@ -97,6 +121,8 @@ void DeferredSceneRendererRenderPass::SetupGenericOutputPass(SubPassSetup& passS
     passSetup.AddColourOutput(m_normalName.c_str(), BlendMode_None, loadOp, normalsFormat);
     if (DebugWritePosBuffer)
         passSetup.AddColourOutput(m_positionName.c_str());
+    if (WriteVelocity)
+        passSetup.AddColourOutput(m_velocityName.c_str(), BlendMode_None, WriteVelocityInSkyBox ? LoadOp_Load : loadOp, VelocityRenderTargetFormat, &VelocityClearColour);            
     passSetup.AddDepthOutput(m_depthName);
     passSetup.ReduceSize(m_downscale);
 }
@@ -121,6 +147,8 @@ void DeferredSceneRendererRenderPass::GatherSubPassSetups(const TemplateData& te
         SubPassSetup setup(templateData, passName);
         setup.AddColourOutput(m_outputName.c_str(), BlendMode_None, m_hasSkyBox ? LoadOp_DontCare : LoadOp_Clear);
         setup.AddDepthOutput(m_depthName);
+        if (WriteVelocityInSkyBox)
+            setup.AddColourOutput(m_velocityName.c_str(), BlendMode_None, LoadOp_DontCare, VelocityRenderTargetFormat, &VelocityClearColour);
         setup.SetRenderCallback(Callback_SkyBox);
         setup.SetStencilClear(true); // also force depth clear
         subPassSetups.push_back(setup);
@@ -179,7 +207,9 @@ void DeferredSceneRendererRenderPass::Render(Device* device, const RenderData& r
     switch (renderData.m_callbackID)
     {
     case Callback_SkyBox:
+        device->PushPipelineStateVariant(m_skyboxPipelineStateVariant);
         RenderScene(device, SceneRenderPass_SkyBox);
+        device->PopPipelineStateVariant();
         break;
 
     case Callback_GenerateTiliedLighting:

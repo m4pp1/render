@@ -12,7 +12,7 @@ void View::RenderBegin(Device* device, Scene& scene, Camera* camera, const ViewL
     camera = OverrideCamera(camera);
 
     device->BeginView();
-    device->SetCamera(camera);
+    device->SetCamera(camera, m_cameraOffset);
     viewLighting->SetGlobalLightsOnDevice(device);
     viewLighting->DebugRender(camera, (sceneFlags & SceneFlags_IsDeferredPass) != 0);
 

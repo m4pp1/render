@@ -86,7 +86,7 @@ void TweakControlRangedFloat::UpdateFromVar()
 void TweakControlRangedFloat::UpdateEdit()
 {
     char buf[64];
-    sprintf_s(buf, "%.02f", Get());
+    sprintf_s(buf, "%.03f", Get());
     SetWindowTextA(m_hEdit, buf);
 }
 

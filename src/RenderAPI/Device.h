@@ -160,7 +160,7 @@ public:
     void BeginFrame();
     void BeginView();
 
-    void SetCamera(Camera* camera);
+    void SetCamera(Camera* camera, DirectX::XMVECTOR cameraOffset = DirectX::g_XMZero);
     Camera* GetCamera() { return m_activeCamera; }
 
     void GetViewportRect(ScissorRect& viewportRect) const;
@@ -223,6 +223,8 @@ private:
     void InitCommon();
     void DoneCommon();
     ShaderCode* InternalCompile(const ShaderCodeSetup& setup, const ShaderDefineVector& engineDefines, bool assertOnError, bool optimise);
+    void InternalSetCamera(Camera* camera, const PerViewConstantBuffer& cb);
+    void BuildPerObjectData(DirectX::XMMATRIX worldMatrix, Camera* camera, const DirectX::XMMATRIX& jitterMatrix, PerObjectVertexConstantBuffer& data);
 
 #ifdef VULKAN
 #else
@@ -260,14 +262,7 @@ private:
     std::vector<DebugMarker> m_debugMarkers;
 
     // PerViewConstantBuffer moved to DeviceTypes.h
-
-    // see cbPerObjectGeneric in GenericVertex.hlsl
-    struct PerObjectVertexConstantBuffer
-    {
-        DirectX::XMMATRIX   m_worldViewProjection; // was XMFLOAT4X4
-        DirectX::XMMATRIX   m_world;
-        DirectX::XMMATRIX   m_worldView;
-    };
+    // PerObjectVertexConstantBuffer moved to DeviceTypes.h
 
     // see cbPerObjectGeneric in GenericPixel.hlsl
     struct PerObjectPixelConstantBuffer
@@ -276,6 +271,7 @@ private:
     };
 
     Camera* m_activeCamera;
+    DirectX::XMMATRIX m_jitterMatrix;
     DirectX::XMMATRIX m_worldMatrix;
 
     class MaterialManager* m_materialManager;

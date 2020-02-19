@@ -25,6 +25,9 @@ public:
     void LookAt(const DirectX::XMVECTOR& eye, const DirectX::XMVECTOR& at, const DirectX::XMVECTOR& up); // nb. at = eye + look
     void SetPerspectiveVars(const PerspectiveVars& perspectiveVars);
 
+    void EndFrame() { m_lastViewMatrix = m_viewMatrix; }
+    const DirectX::XMMATRIX& GetLastViewMatrix() const { return m_lastViewMatrix; }
+
     const DirectX::XMMATRIX& GetViewMatrix() const { return m_viewMatrix; }
     const DirectX::XMVECTOR& GetEyePos() const { return m_eyePos; }
     const DirectX::XMVECTOR& GetAtPos() const { return m_atPos; }
@@ -38,4 +41,7 @@ private:
     DirectX::XMMATRIX m_projMatrix;
     DirectX::XMVECTOR m_eyePos, m_atPos;
     float m_zNear, m_zFar, m_aspect;
+  
+    DirectX::XMMATRIX m_lastViewMatrix;
+    bool m_isFirstCall;
 };

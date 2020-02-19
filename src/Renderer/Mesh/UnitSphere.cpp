@@ -163,14 +163,14 @@ UnitSphere::UnitSphere(
         pixelSetup.AddDefine("USE_POSITION_AS_NORMAL", "1");
         //wtf:pixelSetup.AddDefine("DEFERRED_LIGHTING", "1"); // this is pretty weird to be fair, we don't want LIGHTING (vertices to be lit), but we do want it to output all the other channels (normal etc)
         // ^^ TODO: that can't be right
+    }
 
-        if (defines)
+    if (defines)
+    {
+        for (std::vector<std::string>::const_iterator iter = defines->begin(); iter != defines->end(); ++iter)
         {
-            for (std::vector<std::string>::const_iterator iter = defines->begin(); iter != defines->end(); ++iter)
-            {
-                vertexSetup.AddDefine(iter->c_str(), "1");
-                pixelSetup.AddDefine(iter->c_str(), "1");
-            }
+            vertexSetup.AddDefine(iter->c_str(), "1");
+            pixelSetup.AddDefine(iter->c_str(), "1");
         }
     }
 

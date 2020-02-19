@@ -365,7 +365,7 @@ void DX11Globals::CreateConstantBuffers()
 {
     m_perViewConstantBuffer = DX11ConstantBuffer::Create(m_device, std::string("devicePerFrameVCB"), NULL, sizeof(PerViewConstantBuffer), true);
 
-    m_perObjectVertexConstantBuffer = DX11ConstantBuffer::Create(m_device, std::string("devicePerObjectVCB"), NULL, sizeof(Device::PerObjectVertexConstantBuffer), true);
+    m_perObjectVertexConstantBuffer = DX11ConstantBuffer::Create(m_device, std::string("devicePerObjectVCB"), NULL, sizeof(PerObjectVertexConstantBuffer), true);
     m_perObjectPixelConstantBuffer = DX11ConstantBuffer::Create(m_device, std::string("devicePerObjectPCB"), NULL, sizeof(Device::PerObjectPixelConstantBuffer), true);
 
     m_lightingPixelConstantBuffer = DX11ConstantBuffer::Create(m_device, std::string("deviceLightingPCB"), NULL, sizeof(DeviceMultiLightData), true);
@@ -515,24 +515,6 @@ void DX11Globals::UnmapGenericBuffer(DX11Buffer* buffer)
     m_immediateContext->Unmap(buffer->m_d3dBuffer, 0);
 }
 
-// TODO: this is excessive, we can split object from view/proj at the cost of an extra multiply in the vertex shader
-void DX11Globals::BuildPerObjectVertexConstantBuffer(Device::PerObjectVertexConstantBuffer* cb, const DirectX::XMMATRIX& worldMatrix, Camera* camera)
-{
-    cb->m_world =
-        XMMatrixTranspose(worldMatrix);
-
-    cb->m_worldView =
-        XMMatrixTranspose(
-            worldMatrix *
-            camera->GetViewMatrix());
-
-    cb->m_worldViewProjection =
-        XMMatrixTranspose(
-            worldMatrix *
-            camera->GetViewMatrix() *
-            camera->GetProjMatrix());
-}
-
 template<typename T>
 class ConstantBufferMapHelper
 {
@@ -546,31 +528,15 @@ private:
     T* m_data;
 };
 
-void DX11Globals::SetCamera(Camera* camera)
+void DX11Globals::SetCamera(const PerViewConstantBuffer& cb)
 {
     // moved from SetPerViewConstants(), to match vulkan
     {
         ConstantBufferMapHelper<PerViewConstantBuffer> vertex(m_perViewConstantBuffer);
-        PerViewConstantBuffer* cb = vertex.GetData();
-
-        cb->m_view = DirectX::XMMatrixTranspose(camera->GetViewMatrix());
-        cb->m_proj = DirectX::XMMatrixTranspose(camera->GetProjMatrix());
-
-        cb->m_invView = DirectX::XMMatrixTranspose(DirectX::XMMatrixInverse(NULL, camera->GetViewMatrix()));
-        cb->m_invProj = DirectX::XMMatrixTranspose(DirectX::XMMatrixInverse(NULL, camera->GetProjMatrix()));
-
-        //calculate values to restore z buffer depth to scene depth, see "ProjectionA = " in https ://mynameismjp.wordpress.com/2010/09/05/position-from-depth-3/
-        float zNear = camera->GetZNear();
-        float zFar = camera->GetZFar();
-
-        cb->m_depthPlanes.x = zFar / (zFar - zNear);
-        cb->m_depthPlanes.y = (-zFar * zNear) / (zFar - zNear);
-
-        cb->m_specPowerRange.x = Device::s_specPowerRangeMin;
-        cb->m_specPowerRange.y = Device::s_specPowerRangeMax;
+        memcpy(vertex.GetData(), &cb, sizeof(cb));
     }
     SetVertexConstantBuffer(Device::VertexConstantBufferID_PerFrame, m_perViewConstantBuffer);
-    SetPixelConstantBuffer(Device::PixelConstantBufferID_PerFrame, m_perViewConstantBuffer);
+    SetPixelConstantBuffer (Device::PixelConstantBufferID_PerFrame,  m_perViewConstantBuffer);
 }
 
 void DX11Globals::SetLightingPixelConstantBuffer(const DeviceMultiLightData& cbData)
@@ -582,12 +548,11 @@ void DX11Globals::SetLightingPixelConstantBuffer(const DeviceMultiLightData& cbD
     SetPixelConstantBuffer(Device::PixelConstantBufferID_Lighting, m_lightingPixelConstantBuffer);
 }
 
-void DX11Globals::SetObjectRenderData(const ObjectRenderData& renderData, const DirectX::XMMATRIX& worldMatrix, Camera* camera)
+void DX11Globals::SetObjectRenderData(const ObjectRenderData& renderData, const PerObjectVertexConstantBuffer& vcb)
 {
     {
-        ConstantBufferMapHelper<Device::PerObjectVertexConstantBuffer> vertex(m_perObjectVertexConstantBuffer);
-        Device::PerObjectVertexConstantBuffer* cb = vertex.GetData();
-        BuildPerObjectVertexConstantBuffer(cb, worldMatrix, camera);
+        ConstantBufferMapHelper<PerObjectVertexConstantBuffer> vertex(m_perObjectVertexConstantBuffer);
+        memcpy(vertex.GetData(), &vcb, sizeof(vcb));
     }
     SetVertexConstantBuffer(Device::VertexConstantBufferID_PerObjectGeneric, m_perObjectVertexConstantBuffer);
 

@@ -32,43 +32,9 @@
 #include "RenderAPI/Vulkan/Abstractions/LogicalDevice.h"
 #include "RenderAPI/Core/Camera/Camera.h"
 
-// if this is disabled, you'll need to specify 'row_major' on the respective shader matrices
-#define USE_TRANSPOSED_MATRICES
-
-void Device::SetCamera(Camera* camera)
+void Device::InternalSetCamera(Camera* camera, const PerViewConstantBuffer& cb)
 {
-    // TODO: *some* of this should be in common code
-    m_activeCamera = camera;
-
-    for (DeviceInitable* initable : m_initables)
-        initable->SetCamera(camera);
-
-    // vulkan extras: set view and proj in uniform buffer
-    // TODO: the buffer should become device local, it's not much harder to update and avoids sync
-    PerViewConstantBuffer ubo = {};
-#ifdef USE_TRANSPOSED_MATRICES
-    ubo.m_view = XMMatrixTranspose(camera->GetViewMatrix());
-    ubo.m_proj = XMMatrixTranspose(camera->GetProjMatrix());
-    ubo.m_invView = XMMatrixTranspose(DirectX::XMMatrixInverse(NULL, camera->GetViewMatrix()));
-    ubo.m_invProj = XMMatrixTranspose(DirectX::XMMatrixInverse(NULL, camera->GetProjMatrix()));
-#else
-    memcpy(&ubo.view, &camera->GetViewMatrix(), sizeof(ubo.view));
-    memcpy(&ubo.proj, &camera->GetProjMatrix(), sizeof(ubo.proj));
-    memcpy(&ubo.invView, &DirectX::XMMatrixInverse(NULL, camera->GetViewMatrix()), sizeof(ubo.invView));
-    memcpy(&ubo.invProj, &DirectX::XMMatrixInverse(NULL, camera->GetProjMatrix()), sizeof(ubo.invProj));
-#endif
-
-    //calculate values to restore z buffer depth to scene depth, see "ProjectionA = " in https ://mynameismjp.wordpress.com/2010/09/05/position-from-depth-3/
-    float zNear = camera->GetZNear();
-    float zFar = camera->GetZFar();
-
-    ubo.m_depthPlanes.x = zFar / (zFar - zNear);
-    ubo.m_depthPlanes.y = (-zFar * zNear) / (zFar - zNear);
-
-    ubo.m_specPowerRange.x = s_specPowerRangeMin;
-    ubo.m_specPowerRange.y = s_specPowerRangeMax;
-
-    gVulkan.m_vertGlobalUniformChain.Update(&gVulkan.m_logicalDevice, ubo);
+    gVulkan.m_vertGlobalUniformChain.Update(&gVulkan.m_logicalDevice, cb);
 
     // descriptor write
     std::array<const DescriptorSetChain*, 1> chains;
@@ -80,35 +46,16 @@ void Device::SetCamera(Camera* camera)
     gVulkan.CMD_BindDescriptorSetsToCurrentPipeline("view", Vulkan::DescriptorSet_View, chains.data(), chains.size(), dynamicOffsets.data(), dynamicOffsets.size());
 }
 
-void BuildPerObjectData(DirectX::XMMATRIX worldMatrix, Camera* camera, Vulkan::PerObjectData& data)
-{
-    DirectX::XMMATRIX view = camera->GetViewMatrix();
-    DirectX::XMMATRIX proj = camera->GetProjMatrix();
-
-    DirectX::XMMATRIX modelView = worldMatrix * view;
-    DirectX::XMMATRIX modelViewProj = modelView * proj;
-
-#ifdef USE_TRANSPOSED_MATRICES
-    memcpy(&data.model, &XMMatrixTranspose(worldMatrix), sizeof(data.model));
-    memcpy(&data.modelView, &XMMatrixTranspose(modelView), sizeof(data.model));
-    memcpy(&data.modelViewProj, &XMMatrixTranspose(modelViewProj), sizeof(data.model));
-#else
-    memcpy(&data.model, m_worldMatrix, sizeof(data.model));
-    memcpy(&data.modelView, modelView, sizeof(modelView));
-    memcpy(&data.modelViewProj, modelViewProj, sizeof(modelViewProj));
-#endif
-}
-
 void Device::SetObjectRenderData(const ObjectRenderData& renderData)
 {
-    m_worldMatrix = renderData.m_worldMatrix;
+    // shared code
+    PerObjectVertexConstantBuffer vcb;
+    BuildPerObjectData(m_worldMatrix = renderData.m_worldMatrix, m_activeCamera, m_jitterMatrix, vcb);
 
     // write the entry to m_objectMatrixUniformChain
     assert(gVulkan.m_nextObjectIndex < Vulkan::MaxObjectsPerScene);
     unsigned int objectIndex = gVulkan.m_nextObjectIndex++;
-    Vulkan::PerObjectData data;
-    BuildPerObjectData(m_worldMatrix, m_activeCamera, data);
-    gVulkan.m_objectMatrixUniformChain.Update(&gVulkan.m_logicalDevice, data);
+    gVulkan.m_objectMatrixUniformChain.Update(&gVulkan.m_logicalDevice, vcb);
 
     // descriptor write, reading the offset
     std::array<const DescriptorSetChain*, 1> chains;
@@ -125,13 +72,4 @@ void Device::SetObjectRenderData(const ObjectRenderData& renderData)
     generic.objectIndex = objectIndex;
     generic.fade = renderData.m_opacity;
     gVulkan.CMD_SetPushConstants(pushConstants);
-}
-
-DirectX::XMMATRIX Device::BuildWorldViewProjectionMatrix(const DirectX::XMMATRIX& worldMatrix, Camera* camera)
-{
-    Vulkan::PerObjectData data;
-
-    BuildPerObjectData(worldMatrix, camera, data);
-
-    return *((DirectX::XMMATRIX*)&data.modelViewProj);
 }

@@ -45,10 +45,9 @@ struct DX11Globals
     void* MapGenericBuffer(class DX11Buffer* buffer);
     void UnmapGenericBuffer(class DX11Buffer* buffer);
 
-    void BuildPerObjectVertexConstantBuffer(Device::PerObjectVertexConstantBuffer* cb, const DirectX::XMMATRIX& worldMatrix, Camera* camera);
-    void SetCamera(Camera* camera);
+    void SetCamera(const PerViewConstantBuffer& cb);
     void SetLightingPixelConstantBuffer(const DeviceMultiLightData& cbData);
-    void SetObjectRenderData(const ObjectRenderData& renderData, const DirectX::XMMATRIX& worldMatrix, Camera* camera);
+    void SetObjectRenderData(const ObjectRenderData& renderData, const PerObjectVertexConstantBuffer& vcb);
 
     void WriteNextTimestamp(const char* name);
 

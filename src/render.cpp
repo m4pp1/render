@@ -36,6 +36,7 @@
 #include "Renderer/Pass/SceneRenderer/DeferredSceneRendererPass.h"
 #include "Renderer/Pass/Utility/DebugPass.h"
 #include "Renderer/Pass/Utility/CopyPass.h"
+#include "Renderer/Pass/Effects/TAAPass.h"
 #include "Renderer/Pass/Effects/BloomPass.h"
 #include "Renderer/Pass/Effects/ToneMapPass.h"
 #include "Renderer/Pass/Effects/GodRaysPass.h"
@@ -44,6 +45,10 @@
 #include "Renderer/Pass/Effects/AntiAliasPass.h"
 #include "Renderer/Pass/Effects/ChromaticShiftPass.h"
 #include "Renderer/Pass/Effects/ASSAOPass.h"
+
+// SkySphere
+#include "Renderer/Mesh/UnitSphere.h"
+#include "Renderer/Material/GenericMaterial.h"
 
 #include <math.h>
 
@@ -63,7 +68,9 @@ float ambient = 0.2f;
 //#define TERRAIN_TEST
 //#define TERRAIN_TEST_GOD_RAYS
 #define TERRAIN_TEST_WATER_EDGE
+
 #define USE_INTEL_SSAO
+#define USE_TAA
 
 const char* g_models[] =
 {
@@ -268,6 +275,78 @@ private:
     float m_float;
 };
 
+class SkySphere : public SceneObject
+{
+public:
+    SkySphere(Device* device)
+    {
+        SetName("DummySky");
+
+        RasteriserStateSetup rsSetup;
+        rsSetup.m_cullMode = CullMode_Front;
+
+        DepthStencilStateSetup dsSetup;
+        dsSetup.m_depthTest = false;
+        dsSetup.m_stencilClear = true;
+
+        BlendStateSetup bsSetup;
+
+        GenericMaterialSetup matSetup;
+        matSetup.m_name = "DummySky";
+        matSetup.m_genericFrag.m_matDiffuseColour = DirectX::XMFLOAT4(0.0f, 0.2f, 0.4f, 0);
+
+        std::vector<std::string> defines;
+        defines.push_back("DIFFUSE_COLOUR");
+
+        m_unitSphere = new UnitSphere(
+            device, rsSetup, dsSetup, bsSetup,
+            32, 32, false, !InSkyBoxPass, false,
+            &matSetup, &defines, 
+            "GenericVertex.hlsl",
+            "GenericPixel.hlsl"
+        );
+
+        if (InSkyBoxPass)
+            m_sceneRenderPassMask = (1 << SceneRenderPass_SkyBox);
+
+        float half = 0.5f;
+        m_bounds.Set(
+            DirectX::XMLoadFloat3(&DirectX::XMFLOAT3(-half, -half, -half)),
+            DirectX::XMLoadFloat3(&DirectX::XMFLOAT3(+half, +half, +half)));
+
+        m_scale = 100.0f;
+    }
+
+    ~SkySphere()
+    {
+        delete m_unitSphere;
+    }
+
+    void SetPos(const DirectX::XMVECTOR& pos)
+    {
+        DirectX::XMMATRIX matrix = DirectX::XMMatrixScaling(m_scale, m_scale, m_scale);
+        matrix *= DirectX::XMMatrixTranslationFromVector(pos);
+        SetLocalMatrix(matrix);
+    }
+
+protected:
+    void Update(Scene* scene, float dt) override
+    {
+    }
+
+    void Render(Device* device, const ObjectRenderData& objectRenderData, const SceneRenderPass sceneRenderPass) const override
+    {
+        //assert(sceneRenderPass == SceneRenderPass_SkyBox);
+
+        m_unitSphere->Render(device, objectRenderData.m_worldMatrix);
+    }
+
+private:
+    const bool InSkyBoxPass = true;
+    UnitSphere* m_unitSphere;
+    float m_scale;
+};
+
 #ifdef TERRAIN_TEST
 class PlaceholderCullableObjects
 {
@@ -405,6 +484,17 @@ int APIENTRY wWinMain(_In_ HINSTANCE hInstance,
 redo:
     Device device(hWnd, DisplayW, DisplayH, lightingConfig); // additional scope block to ensure device is destructed last
     {
+        Camera camera;
+        Camera::PerspectiveVars cameraPerspectiveVars;
+        cameraPerspectiveVars.m_aspect = device.GetAspect();
+        camera.SetPerspectiveVars(cameraPerspectiveVars);
+
+        //
+        View mainView;
+        //#ifdef TERRAIN_TEST
+        //mainView.SetViewName("MainView");
+        //#endif
+
         PassChain mainScenePassChain(ResourceName("main"));
         device.RegisterAttachable(&mainScenePassChain);
         bool hasSkyBox = false;
@@ -450,7 +540,11 @@ redo:
         mainScenePassChain.Setup_AddPass(godRaysPass);
 #endif
         mainScenePassChain.Setup_AddPass(new ChromaticShiftPass);
+#ifdef USE_TAA
+        mainScenePassChain.Setup_AddPass(new TAAPass(&mainView));
+#else
         mainScenePassChain.Setup_AddPass(new AntiAliasPass);
+#endif
         mainScenePassChain.Setup_AddPass(debugPostProcess);
         mainScenePassChain.Setup_AddPass(new CopyPass); // TODO: can we remove this?
 
@@ -595,6 +689,12 @@ redo:
         }
 
         #if !defined(TERRAIN_TEST)
+        SkySphere* skySphere = new SkySphere(&device);
+        skySphere->SetPos(sceneCentre);
+        scene.AddObject(skySphere);
+        #endif
+
+        #if !defined(TERRAIN_TEST)
         if (orbitCamera) // otherwise we just muck up the position we set
             CameraInput::InitForScene(sceneCentre, sceneRadius);
         #endif
@@ -625,17 +725,6 @@ redo:
 
             CameraInput::SetupForTerrain();
         #endif
-
-        Camera camera;
-        Camera::PerspectiveVars cameraPerspectiveVars;
-        cameraPerspectiveVars.m_aspect = device.GetAspect();
-        camera.SetPerspectiveVars(cameraPerspectiveVars);
-
-        //
-        View mainView;
-        //#ifdef TERRAIN_TEST
-        //mainView.SetViewName("MainView");
-        //#endif
 
         // create the timer after all the loading has happened
         Timer timer;
@@ -753,6 +842,8 @@ redo:
                 quit = true;
                 queueRedo = true;
             }
+
+            camera.EndFrame();
         }
 
         device.Detach();

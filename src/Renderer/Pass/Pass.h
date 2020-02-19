@@ -196,7 +196,7 @@ public:
             BlendMode blendMode = BlendMode_None, 
             LoadOp loadOp = LoadOp_DontCare,
             DeviceRenderTargetFormat format = DeviceRenderTargetFormat_DefaultColourTarget,
-            DirectX::XMFLOAT4* clearColour = nullptr,
+            const DirectX::XMFLOAT4* clearColour = nullptr,
             uint32_t numMips = 1,
             uint32_t baseMip = 0,
             uint32_t numLayers = 1,
@@ -268,7 +268,7 @@ public:
         {
             OutputRef(const char* name, OutputType type, BlendMode blendMode = BlendMode_None, LoadOp loadOp = LoadOp_DontCare,
                 DeviceRenderTargetFormat format = DeviceRenderTargetFormat_ARGB_Float,
-                DirectX::XMFLOAT4* clearColour = nullptr, 
+                const DirectX::XMFLOAT4* clearColour = nullptr, 
                 uint32_t numMips = 1, uint32_t baseMip = 0,
                 uint32_t numLayers = 1, uint32_t baseLayer = 0)
                 : Base(&name, 1)

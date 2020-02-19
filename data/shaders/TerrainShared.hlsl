@@ -31,4 +31,9 @@ struct VertexToPixel
 #ifdef CLIPPING
     float       clip : SV_ClipDistance0;
 #endif
+
+#ifdef VELOCITY
+    VK_LOCATION(EVulkanTrans_CurrPos)           float4 vCurrPos : TEXCOORD13; // don't try to use vPositionClip instead :P
+    VK_LOCATION(EVulkanTrans_LastPos)           float4 vLastPos : TEXCOORD14;
+#endif
 };

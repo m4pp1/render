@@ -26,22 +26,6 @@ VK_BINDING(MaterialDescriptorSetBinding_FirstFragMaterialUniformBuffer + 4, Desc
     float               m_horizonLow;
 }
 
-struct PS_OUTPUT
-{
-#ifdef DEFERRED_LIGHTING
-    float4 diffuseColour    : SV_TARGET0;
-    float4 specularColour   : SV_TARGET1;
-    float4 normal           : SV_TARGET2;
-
-#ifdef DEFERRED_LIGHTING_DEBUG_POS_BUFFER
-    float4 position         : SV_TARGET3;
-#endif
-
-#else
-    float4 finalColour      : SV_TARGET;
-#endif
-};
-
 void main(VS_TO_FS Input, out PS_OUTPUT Output)
 {
     float4 colour = float4(1, 1, 1, 1);
@@ -78,5 +62,11 @@ void main(VS_TO_FS Input, out PS_OUTPUT Output)
     #endif
 #else
     Output.finalColour = colour;
+#endif
+
+#ifdef VELOCITY
+    Output.velocity =
+        Input.vCurrPos.xy / Input.vCurrPos.w -
+        Input.vLastPos.xy / Input.vLastPos.w;
 #endif
 }

@@ -105,6 +105,12 @@ vulkan
 - possibly we want something more generic than MaterialSetup which we can reuse for globals?
   i doubt it'd have textures, but CB and SB sound useful
 
+- since GenericVert an Frag share a struct i don't think we need
+  locations defined (eg. EVulkanTrans*)
+  locations assigned, (ie. VK_LOCATION entries
+- it would be nice if we didn't have to manually fudge SV_TARGETs in the shaders
+  can't we give them output indices in the cpp?  
+
 ?
 	https://developer.samsung.com/game/renderpasses talks about making this a batchable process
 
@@ -628,3 +634,17 @@ x ASSAOPass.cpp: // TODO: add m_settings tweakables
 - test with 0 blur passes
 - ASSAOPass.cpp: "// TODO: shouldn't this be ?1:4". seemed like it when adding "fudge"
 - ASSAOPass.cpp: "// TODO: fix tweak, it erroneously generates an event during startup"
+
+taa
+- some way of inserting the velocity write code into many shaders
+  SkyPixel.hlsl, TerrainPixel.hlsl, GenericPixel.hlsl
+  ^ we can do this with includes
+- probably tone down the blur, it loks mad in sponza
+  ^ even with it disabled it's a bit ghosty
+- change format and add packing/unpacking
+- dx11 & consider caching proj*jitter
+
+general
+- why does the mouse only seem to be updating at half-frame rate
+  this has been bothering me before, but it's really pronounced
+  when you have TAA render velocity

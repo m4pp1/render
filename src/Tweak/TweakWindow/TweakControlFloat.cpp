@@ -38,7 +38,7 @@ void TweakControlFloat::UpdateFromVar()
     TweakPolledVar<float>* var = (TweakPolledVar<float>*)m_var;
 
     char buf[64];
-    sprintf_s(buf, "%.02f", *var->GetForTweakSystem());
+    sprintf_s(buf, "%.03f", *var->GetForTweakSystem());
     SetWindowTextA(m_hEdit, buf);
 }
 
