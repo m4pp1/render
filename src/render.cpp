@@ -939,6 +939,9 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam)
 {
     switch (message)
     {
+    case WM_CREATE:
+        Input::WM_Create(hWnd);
+        break;
     case WM_COMMAND:
         {
             int wmId = LOWORD(wParam);

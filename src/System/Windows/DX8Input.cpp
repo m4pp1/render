@@ -11,6 +11,13 @@
 //#define DEBUG_LOG_JOYSTICK
 //#define DEBUG_LOG_KEYBOARD_MOUSE
 
+// experiemnt: use RAWINPUT mouse to see if it's any more precsie
+// - code: https://gamedev.stackexchange.com/questions/72114/how-do-i-handle-directx-mouse-events
+// - this suggests they're the same: https://docs.microsoft.com/en-us/windows/win32/dxtecharts/taking-advantage-of-high-dpi-mouse-movement
+//#define RAWINPUT_MOUSE
+//#define RAWINPUT_MOUSE_LOG_ON_CHANGE
+//#define RAWINPUT_MOUSE_LOG_PER_FRAME
+
 //
 // DirectInput joystick code
 // thanks: https://code.msdn.microsoft.com/windowsdesktop/DirectInput-Samples-8ac6f5e3
@@ -47,7 +54,10 @@ HRESULT InitDirectInput(HWND hDlg)
 
     g_pJoystick = Joystick::Create(hDlg, g_pDI);
     g_pKeyboard = Keyboard::Create(hDlg, g_pDI);
+#ifdef RAWINPUT_MOUSE
+#else
     g_pMouse = Mouse::Create(hDlg, g_pDI);
+#endif
 
     return hr;
 }
@@ -60,8 +70,11 @@ VOID FreeDirectInput()
     delete g_pKeyboard;
     g_pKeyboard = NULL;
 
+#ifdef RAWINPUT_MOUSE
+#else
     delete g_pMouse;
     g_pMouse = NULL;
+#endif
 
     SAFE_RELEASE(g_pDI);
 }
@@ -93,6 +106,10 @@ Input::State    g_state;
 float           g_keyboardDelay = 0.5f;
 float           g_keyboardRepeat = 0.1f;
 
+#ifdef RAWINPUT_MOUSE
+int             g_mouseButtons = 0;
+#endif
+
 LRESULT StaticWndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam)
 {
     switch (message)
@@ -104,7 +121,61 @@ LRESULT StaticWndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam)
             g_pJoystick->WM_Activate();
         }
         break;
+#ifdef RAWINPUT_MOUSE
+    case WM_INPUT:
+        {
+            HRAWINPUT hRawInput = (HRAWINPUT)lParam;
 
+            UINT iBuffer;
+            GetRawInputData(hRawInput, RID_INPUT, nullptr, &iBuffer, sizeof(RAWINPUTHEADER));
+
+            BYTE* buffer = new BYTE[iBuffer];
+            assert(buffer);
+
+            UINT readSize = GetRawInputData(hRawInput, RID_INPUT, buffer, &iBuffer, sizeof(RAWINPUTHEADER));
+            assert(readSize == iBuffer);
+
+            RAWINPUT* pRI = (RAWINPUT*)buffer;
+
+            switch (pRI->header.dwType)
+            {
+            case RIM_TYPEMOUSE:
+                {
+                    const RAWMOUSE& data = pRI->data.mouse;
+
+                    #ifdef RAWINPUT_MOUSE_LOG_ON_CHANGE
+                    Log("%d %d %d\n", data.lLastX, data.lLastY, data.ulButtons);
+                    #endif
+
+                    if (data.usFlags & MOUSE_MOVE_ABSOLUTE)
+                        Log("absolute mouse position!\n");
+                    else
+                    {
+                        g_state.m_mouseMoveX = data.lLastX;
+                        g_state.m_mouseMoveY = data.lLastY;
+                    }
+
+                    if (data.ulButtons & RI_MOUSE_LEFT_BUTTON_DOWN)
+                    {
+                        Log("mouse down\n");
+                        g_mouseButtons |= Input::State::MouseButtonL;
+                    }
+                    else if (data.ulButtons & RI_MOUSE_LEFT_BUTTON_UP)
+                    {
+                        Log("mouse up\n");
+                        g_mouseButtons &= ~Input::State::MouseButtonL;
+                    }
+
+                    if (data.ulButtons & RI_MOUSE_RIGHT_BUTTON_DOWN)
+                        g_mouseButtons |=  Input::State::MouseButtonR;
+                    else if (data.ulButtons & RI_MOUSE_RIGHT_BUTTON_UP)
+                        g_mouseButtons &= ~Input::State::MouseButtonR;
+                }
+                break;
+            }
+        }
+        break;
+#endif
     }
 
     return CallWindowProc(g_hOldWndProc, hWnd, message, wParam, lParam);
@@ -113,6 +184,23 @@ LRESULT StaticWndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam)
 //
 // public interface
 //
+
+void Input::WM_Create(HWND hMainWnd)
+{
+#ifdef RAWINPUT_MOUSE
+    RAWINPUTDEVICE rID;
+
+    rID.usUsagePage = 1;
+    rID.usUsage = 2;
+    rID.dwFlags = 0;
+    rID.hwndTarget = hMainWnd;
+    if (!RegisterRawInputDevices(&rID, 1, sizeof(RAWINPUTDEVICE)))
+    {
+        // handle failure
+        assert(false);
+    }
+#endif
+}
 
 void Input::Init(HWND hMainWnd)
 {
@@ -232,6 +320,12 @@ void Input::Update(float dt)
     #endif
 
     // mouse
+#ifdef RAWINPUT_MOUSE
+    g_state.m_mouseButtons = g_mouseButtons;
+    #ifdef RAWINPUT_MOUSE_LOG_PER_FRAME
+    Log("%d %d\n", g_state.m_mouseMoveX, g_state.m_mouseMoveY);
+    #endif
+#else
     if (g_pMouse)
     {
         DIMOUSESTATE mouseState = { 0 };
@@ -244,7 +338,12 @@ void Input::Update(float dt)
             g_state.m_mouseButtons |= Input::State::MouseButtonL;
         if (mouseState.rgbButtons[1])
             g_state.m_mouseButtons |= Input::State::MouseButtonR;
+
+        #ifdef RAWINPUT_MOUSE_LOG_PER_FRAME
+        Log("%d %d\n", g_state.m_mouseMoveX, g_state.m_mouseMoveY);
+        #endif
     }
+#endif
 }
 
 const Input::State& Input::GetState()

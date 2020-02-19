@@ -20,6 +20,7 @@ namespace Input
         int                 m_mouseButtons;
     };
 
+    void                    WM_Create(HWND hMainWnd);
     void                    Init(HWND hMainWnd);
 
     void                    PreMessageLoopUpdate();

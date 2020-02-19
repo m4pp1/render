@@ -645,6 +645,8 @@ taa
 - dx11 & consider caching proj*jitter
 
 general
-- why does the mouse only seem to be updating at half-frame rate
+x why does the mouse only seem to be updating at half-frame rate
   this has been bothering me before, but it's really pronounced
   when you have TAA render velocity
+  ^ couldn't get this any better
+  
