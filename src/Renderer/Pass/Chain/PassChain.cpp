@@ -65,19 +65,19 @@ SubPass* PassChain::Attach_AddPass(Device* device, Pass* pass, SubPass* sourceSu
     templateData.m_width  = device->GetWidth();
     templateData.m_height = device->GetHeight();
 
-    std::vector<Pass::SubPassSetup> passSetups;
-    pass->GatherSubPassSetups(templateData, passSetups);
+    std::vector<Pass::SubPassSetup> subPassSetups;
+    pass->GatherSubPassSetups(templateData, subPassSetups);
 
     SubPass* lastOutputPass = sourceSubPass;
     bool isNewEffect = true;
     size_t numResult = 0;
-    for (const Pass::SubPassSetup& passSetup : passSetups)
+    for (const Pass::SubPassSetup& subPassSetup : subPassSetups)
     {
-        SubPass* subPass = Attach_AddPassSetup(passSetup, lastOutputPass, pass, isNewEffect);
-        
+        SubPass* subPass = Attach_AddSubPassSetup(subPassSetup, lastOutputPass, pass, isNewEffect);
+
         subPass->m_enabledFlagPtr = &pass->m_enabled;
 
-        if (passSetup.m_isResult)
+        if (subPassSetup.m_isResult)
         {
             numResult++;
             lastOutputPass = subPass;
@@ -90,27 +90,27 @@ SubPass* PassChain::Attach_AddPass(Device* device, Pass* pass, SubPass* sourceSu
     return lastOutputPass;
 }
 
-SubPass* PassChain::Attach_AddPassSetup(const Pass::SubPassSetup& passSetup, SubPass* sourceSubPass, Pass* pass, const bool isNewEffect)
+SubPass* PassChain::Attach_AddSubPassSetup(const Pass::SubPassSetup& subPassSetup, SubPass* sourceSubPass, Pass* pass, const bool isNewEffect)
 {
-    SubPass* subPass = new SubPass(passSetup);
+    SubPass* subPass = new SubPass(subPassSetup);
 
-    if (passSetup.m_name == "mainScene-applyLight" ||
-        passSetup.m_name == "ssao-calc")
+    if (subPassSetup.m_name == "mainScene-applyLight" ||
+        subPassSetup.m_name == "ssao-calc")
         subPass = subPass;
 
     if (isNewEffect)
         subPass->m_flags |= SubPass::Flag_IsNewEffect;
 
     subPass->m_ownerPass = pass;
-    if (passSetup.m_renderCallbackID != -1)
+    if (subPassSetup.m_renderCallbackID != -1)
     {
         subPass->m_flags |= SubPass::Flag_IsCallbackPass;
-        subPass->m_callbackID = passSetup.m_renderCallbackID;
+        subPass->m_callbackID = subPassSetup.m_renderCallbackID;
     }
 
     const DirectX::XMFLOAT4 defaultClearColour = { Device::s_clearColour[0], Device::s_clearColour[1], Device::s_clearColour[2], Device::s_clearColour[3] };
     bool firstResult = true;
-    for (const Pass::SubPassSetup::OutputRef& outputRef : passSetup.m_outputs)
+    for (const Pass::SubPassSetup::OutputRef& outputRef : subPassSetup.m_outputs)
     {
         assert(outputRef.m_names.size() == 1);
         const char* outputName = outputRef.m_names[0].c_str();
@@ -120,9 +120,9 @@ SubPass* PassChain::Attach_AddPassSetup(const Pass::SubPassSetup& passSetup, Sub
         {
             attachment = new Attachment(outputName); // TODO: should pass below to ctor
             attachment->m_renderTargetFormat = outputRef.m_format;
-            attachment->m_width = passSetup.m_width;
-            attachment->m_height = passSetup.m_height;
-            attachment->m_depth = passSetup.m_depth;
+            attachment->m_width = subPassSetup.m_width;
+            attachment->m_height = subPassSetup.m_height;
+            attachment->m_depth = subPassSetup.m_depth;
             attachment->m_numMips = outputRef.m_numMips;
             attachment->m_numLayers = outputRef.m_numLayers;
             attachment->m_type = outputRef.m_type;
@@ -142,7 +142,7 @@ SubPass* PassChain::Attach_AddPassSetup(const Pass::SubPassSetup& passSetup, Sub
         if (!strcmp(outputName, Pass::SubPassSetup::AttachmentNameSource))
             attachmentRef->m_flags |= AttachmentRef::Flag_ReadsAttachmentSource;
 
-        if (passSetup.m_isResult && firstResult)
+        if (subPassSetup.m_isResult && firstResult)
         {
             attachmentRef->m_flags |= AttachmentRef::Flag_IsResult;
             subPass->m_flags |= SubPass::Flag_IsResult;
@@ -161,7 +161,7 @@ SubPass* PassChain::Attach_AddPassSetup(const Pass::SubPassSetup& passSetup, Sub
 
     for (size_t shaderType = 0; shaderType < num_ShaderType; ++shaderType)
     {
-        for (const Pass::SubPassSetup::InputRef& inputRef : passSetup.m_inputs[shaderType])
+        for (const Pass::SubPassSetup::InputRef& inputRef : subPassSetup.m_inputs[shaderType])
         {
             switch (inputRef.m_type)
             {
@@ -253,7 +253,7 @@ SubPass* PassChain::Attach_AddPassSetup(const Pass::SubPassSetup& passSetup, Sub
         }
     }
 
-    for (const MaterialSetup::CustomSamplerSetup& samplerSetup : passSetup.m_customSamplerSetups)
+    for (const MaterialSetup::CustomSamplerSetup& samplerSetup : subPassSetup.m_customSamplerSetups)
         subPass->m_customSamplerSetups.push_back(samplerSetup);
 
     m_subPasses.push_back(subPass);
