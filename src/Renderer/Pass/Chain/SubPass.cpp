@@ -30,7 +30,9 @@ SubPass::SubPass(const Pass::SubPassSetup& passSetup)
     , m_pipelineStateVariant(passSetup.m_pipelineStateVariant)
     , m_vertexBuffer(nullptr)
     , m_pipeline(nullptr)
-    , m_material(nullptr)
+    , m_enabledFlagPtr(nullptr)
+    , m_stateHash(0)
+    , m_currDynamicData(nullptr)
 {
     for (int shaderType = 0; shaderType < num_ShaderType; ++shaderType)
         m_shaderData[shaderType] = passSetup.m_shaderData[shaderType];
@@ -55,66 +57,28 @@ void SubPass::Attach(Device* device)
     if (m_name == "assao-depth-mips-1")
         printf("plop\n");
 
-    // create RenderPassSetup (we do this first, as we need it during the pipeline creation)
-    RenderPassSetup renderPassSetup(m_name.c_str());
+    // vulkan has some compatibility restrictions for RenderPass used with a Pipeline
+    // they are very broad though, we can completely ignore layouts, load/store ops
+    // so really i reckon we just want to make sure we have the same numbers of inputs and outputs
+    // https://www.khronos.org/registry/vulkan/specs/1.0/html/vkspec.html#renderpass-compatibility
+    RollingCRC crc;
 
     for (const AttachmentRef* attachmentRef : m_outputs)
     {
-        const Attachment* attachment = attachmentRef->m_attachment;
-        RenderPassSetup::Output output;
-
-        output.m_name = attachment->m_name;
-
-        switch (attachmentRef->m_loadOp)
-        {
-        case Pass::LoadOp::LoadOp_DontCare:  output.m_loadOp = RenderPassSetup::LoadOp_DontCare;  break;
-        case Pass::LoadOp::LoadOp_Clear:     output.m_loadOp = RenderPassSetup::LoadOp_Clear;     break;
-        case Pass::LoadOp::LoadOp_Load:      output.m_loadOp = RenderPassSetup::LoadOp_Load;      break;
-        }
-        // TODO: m_storeOp based on 'is it ever used again'
-
-        output.m_needLayout = attachmentRef->m_needLayout;
-        output.m_nextLayout = attachmentRef->m_nextLayout;
-        output.m_texture = attachment->m_outputTexture;
-        output.m_viewData = attachmentRef->m_viewData;
-        output.m_isPresent = (attachment->m_type == Pass::OutputType::Present);      // TODO: probably these can become 'type'
-        output.m_isFirstUse = (attachmentRef->m_flags & AttachmentRef::Flag_IsFirstReference);
-
-        if (output.IsDepthStencil())
-        {
-            if (m_flags & Flag_StencilClear)
-                output.m_loadOp = RenderPassSetup::LoadOp_Clear; // logic is a bit weird, but should do the job
-            // without this, our main opaque pass has a (redundant) depth/stencil clear (ie. we cleared in the skybox).
-            // although setting 'Load' isn't very general purpose, it does solve the problem.
-            // this has only been an issue since having the skybox render to the post-lighting target
-            else
-                output.m_loadOp = RenderPassSetup::LoadOp_Load;
-        }
-        else
-        {
-            output.m_clearColour = attachmentRef->m_clearColour;
-        }
-
-        renderPassSetup.m_outputs.push_back(output);
+        crc.Add(0x242);
+        crc.Add(attachmentRef->m_attachment->m_type);
+        crc.Add(attachmentRef->m_attachment->m_renderTargetFormat);
     }
 
     for (const AttachmentRef* attachmentRef : m_passInputs)
-    {
-        const Attachment* attachment = attachmentRef->m_attachment;
-        RenderPassSetup::Input input;
+        if (attachmentRef->m_flags & AttachmentRef::Flag_CanBindAsInput)
+        {
+            crc.Add(0x424);
+            crc.Add(attachmentRef->m_attachment->m_type);
+            crc.Add(attachmentRef->m_attachment->m_renderTargetFormat);
+        }
 
-        input.m_name = attachment->m_name;
-        input.m_needLayout = attachmentRef->m_needLayout;
-        input.m_nextLayout = attachmentRef->m_nextLayout;
-        input.m_texture = attachment->m_outputTexture;
-        input.m_viewData = attachmentRef->m_viewData;
-        input.m_canBindAsInput = ((attachmentRef->m_flags & AttachmentRef::Flag_CanBindAsInput) != 0);
-        input.m_readStencil = ((attachmentRef->m_flags & AttachmentRef::Flag_ReadStencil) != 0);
-
-        renderPassSetup.m_inputs.push_back(input);
-    }
-
-    m_renderPass = device->CreateRenderPass(ResourceName(m_name.c_str()), renderPassSetup);
+    uint32_t renderPassCompatibilityHash = crc.Get();
 
     // create shaders, vertex buffers, state
     if (!(m_flags & Flag_IsCallbackPass) || m_shaderData[ShaderType_Vert].HasShader())
@@ -196,79 +160,12 @@ void SubPass::Attach(Device* device)
 
         // storing a hash of the pointer should suffice; we just need enough to make a differing RenderPass cause this to create a unique Pipeline
         RollingCRC crc;
-        crc.Add(m_renderPass);
+        crc.Add(renderPassCompatibilityHash);
         pipelineStateSetup.m_renderPassHash = crc.Get();
 
         char pipeName[256];
         sprintf_s(pipeName, "%s-pipe", m_name.c_str());
         m_pipeline = device->CreatePipelineState(ResourceName(pipeName), pipelineStateSetup);
-    }
-
-    // create Material
-
-    if (m_passInputs.size() || m_fileInputs[ShaderType_Vert].size() || m_fileInputs[ShaderType_Frag].size() || m_shaderData[ShaderType_Vert].m_uniformData.size() || m_shaderData[ShaderType_Frag].m_uniformData.size())
-    {
-        MaterialSetup matSetup;
-
-        char materialName[256];
-        sprintf_s(materialName, "pass-%s", m_name.c_str()); // TODO: is this genuinely unique?
-        matSetup.m_name = materialName;
-
-        if (!strcmp(materialName, "pass-shading"))
-            printf("test\n");
-
-        size_t textureIndex[num_ShaderType] = { 0 };
-        for (AttachmentRef* input : m_passInputs)
-        {
-            MaterialTextureSetup texSetup(input->m_samplerName);
-            assertm(input->m_samplerName, "sampler name not provided, required for reflection");
-            texSetup.m_existingTexture = input->m_attachment->m_outputTexture;
-            texSetup.m_viewData = input->m_viewData;
-            texSetup.m_sampler = input->m_samplerSetup;
-
-            if (input->m_needLayout == TextureLayout_ReadWrite)
-                texSetup.m_dsReadOnly = true;
-
-            if (input->m_flags & AttachmentRef::Flag_ReadStencil)
-                texSetup.m_stencilRead = true;
-
-            matSetup.SetTexture(ShaderType_Frag, texSetup);
-        }
-
-        for (int shaderType = 0; shaderType < num_ShaderType; ++shaderType)
-        {
-            for (FileInput& input : m_fileInputs[shaderType])
-            {
-                MaterialTextureSetup texSetup(input.m_samplerName);
-                if (input.m_filenames.size() == 1)
-                    texSetup.Init(input.m_filenames[0]);
-                else
-                    texSetup.InitArray(input.m_samplerName, input.m_filenames); // TODO: first param fairly arbitrary
-                texSetup.m_forceLinear = input.m_forceLinear;
-                texSetup.m_sampler = input.m_samplerSetup;
-                matSetup.SetTexture((ShaderType)shaderType, texSetup);
-            }
-
-            for (const Pass::UniformData* data : m_shaderData[shaderType].m_uniformData)
-            {
-                matSetup.AddConstantBuffer(data->m_bufferName, (ShaderType)shaderType, data->m_data, data->m_numBytes);
-            }
-
-            for (const Pass::StorageData* data : m_shaderData[shaderType].m_storageData)
-            {
-                MaterialSetup::StorageBufferSetup sbSetup;
-                sbSetup.m_bufferName = data->m_bufferName;
-                sbSetup.m_shaderType = (ShaderType)shaderType;
-                sbSetup.m_structSize = data->m_structSize;
-                sbSetup.m_numStructs = data->m_numStructs;
-                matSetup.AddStorageBuffer(sbSetup);
-            }
-        }
-
-        for (MaterialSetup::CustomSamplerSetup& samplerSetup : m_customSamplerSetups)
-            matSetup.AddCustomSampler(samplerSetup);
-
-        m_material = MaterialManager::Alloc(m_pipeline, matSetup);
     }
 
     if (m_flags & Flag_OneShot)
@@ -277,30 +174,199 @@ void SubPass::Attach(Device* device)
 
 void SubPass::Detach(Device* device)
 {
-    if (m_material)
-    {
-        MaterialManager::Free(m_material);
-        m_material = nullptr;
-    }
-
     delete m_vertexBuffer;
     if (m_pipeline)
         device->DestroyPipelineState(m_pipeline);
-    delete m_renderPass;
+
+    for(HashToDynamicDataPair pair : m_dynamicDataMap)
+    {
+        if (pair.second.m_material)
+            MaterialManager::Free(pair.second.m_material);
+
+        delete pair.second.m_renderPass;
+    }
+    m_dynamicDataMap.clear();
+}
+
+// add anything which would need us to recreate a RenderPass
+// tbh as we don't have any separation of RenderPass and FrameBufffer, only attachment pointers really matter
+uint32_t SubPass::CalculateStateHash() const
+{
+    RollingCRC crc;
+    for (const AttachmentRef& ref : m_attachmentRefs)
+    {
+        crc.Add(ref.m_attachment);
+        crc.Add(ref.m_flags);
+        crc.Add(ref.m_loadOp);
+        crc.Add(ref.m_nextLayout);
+    }
+    return crc.Get();
+}
+
+void SubPass::SetStateHash(Device* device, const uint32_t stateHash)
+{
+    // TODO: there must be a better way to do this, std::find() for a key never seems to compile
+    bool found = false;
+    for (const HashToDynamicDataPair pair : m_dynamicDataMap)
+        if (pair.first == stateHash)
+            found = true;
+
+    if (!found)
+    {
+        DynamicData data;
+
+        // create RenderPassSetup
+
+        RenderPassSetup renderPassSetup(m_name.c_str());
+
+        for (const AttachmentRef* attachmentRef : m_outputs)
+        {
+            const Attachment* attachment = attachmentRef->m_attachment;
+            RenderPassSetup::Output output;
+
+            output.m_name = attachment->m_name;
+
+            switch (attachmentRef->m_loadOp)
+            {
+            case Pass::LoadOp::LoadOp_DontCare:  output.m_loadOp = RenderPassSetup::LoadOp_DontCare;  break;
+            case Pass::LoadOp::LoadOp_Clear:     output.m_loadOp = RenderPassSetup::LoadOp_Clear;     break;
+            case Pass::LoadOp::LoadOp_Load:      output.m_loadOp = RenderPassSetup::LoadOp_Load;      break;
+            }
+            // TODO: m_storeOp based on 'is it ever used again'
+
+            output.m_needLayout = attachmentRef->m_needLayout;
+            output.m_nextLayout = attachmentRef->m_nextLayout;
+            output.m_texture = attachment->m_outputTexture;
+            output.m_viewData = attachmentRef->m_viewData;
+            output.m_isPresent = (attachment->m_type == Pass::OutputType::Present);      // TODO: probably these can become 'type'
+            output.m_isFirstUse = (attachmentRef->m_flags & AttachmentRef::Flag_IsFirstReference);
+
+            if (output.IsDepthStencil())
+            {
+                if (m_flags & Flag_StencilClear)
+                    output.m_loadOp = RenderPassSetup::LoadOp_Clear; // logic is a bit weird, but should do the job
+                // without this, our main opaque pass has a (redundant) depth/stencil clear (ie. we cleared in the skybox).
+                // although setting 'Load' isn't very general purpose, it does solve the problem.
+                // this has only been an issue since having the skybox render to the post-lighting target
+                else
+                    output.m_loadOp = RenderPassSetup::LoadOp_Load;
+            }
+            else
+            {
+                output.m_clearColour = attachmentRef->m_clearColour;
+            }
+
+            renderPassSetup.m_outputs.push_back(output);
+        }
+
+        for (const AttachmentRef* attachmentRef : m_passInputs)
+        {
+            const Attachment* attachment = attachmentRef->m_attachment;
+            RenderPassSetup::Input input;
+
+            input.m_name = attachment->m_name;
+            input.m_needLayout = attachmentRef->m_needLayout;
+            input.m_nextLayout = attachmentRef->m_nextLayout;
+            input.m_texture = attachment->m_outputTexture;
+            input.m_viewData = attachmentRef->m_viewData;
+            input.m_canBindAsInput = ((attachmentRef->m_flags & AttachmentRef::Flag_CanBindAsInput) != 0);
+            input.m_readStencil = ((attachmentRef->m_flags & AttachmentRef::Flag_ReadStencil) != 0);
+
+            renderPassSetup.m_inputs.push_back(input);
+        }
+
+        data.m_renderPass = device->CreateRenderPass(ResourceName(m_name.c_str()), renderPassSetup);
+
+        // create Material
+
+        if (m_passInputs.size() || m_fileInputs[ShaderType_Vert].size() || m_fileInputs[ShaderType_Frag].size() || m_shaderData[ShaderType_Vert].m_uniformData.size() || m_shaderData[ShaderType_Frag].m_uniformData.size())
+        {
+            MaterialSetup matSetup;
+
+            char materialName[256];
+            sprintf_s(materialName, "pass-%s-%x", m_name.c_str(), m_stateHash); // add in the state hash so it's unique
+            matSetup.m_name = materialName;
+
+            if (!strcmp(materialName, "pass-shading"))
+                printf("test\n");
+
+            size_t textureIndex[num_ShaderType] = { 0 };
+            for (AttachmentRef* input : m_passInputs)
+            {
+                MaterialTextureSetup texSetup(input->m_samplerName);
+                assertm(input->m_samplerName, "sampler name not provided, required for reflection");
+                texSetup.m_existingTexture = input->m_attachment->m_outputTexture;
+                texSetup.m_viewData = input->m_viewData;
+                texSetup.m_sampler = input->m_samplerSetup;
+
+                if (input->m_needLayout == TextureLayout_ReadWrite)
+                    texSetup.m_dsReadOnly = true;
+
+                if (input->m_flags & AttachmentRef::Flag_ReadStencil)
+                    texSetup.m_stencilRead = true;
+
+                matSetup.SetTexture(ShaderType_Frag, texSetup);
+            }
+
+            for (int shaderType = 0; shaderType < num_ShaderType; ++shaderType)
+            {
+                for (FileInput& input : m_fileInputs[shaderType])
+                {
+                    MaterialTextureSetup texSetup(input.m_samplerName);
+                    if (input.m_filenames.size() == 1)
+                        texSetup.Init(input.m_filenames[0]);
+                    else
+                        texSetup.InitArray(input.m_samplerName, input.m_filenames); // TODO: first param fairly arbitrary
+                    texSetup.m_forceLinear = input.m_forceLinear;
+                    texSetup.m_sampler = input.m_samplerSetup;
+                    matSetup.SetTexture((ShaderType)shaderType, texSetup);
+                }
+
+                for (const Pass::UniformData* data : m_shaderData[shaderType].m_uniformData)
+                {
+                    matSetup.AddConstantBuffer(data->m_bufferName, (ShaderType)shaderType, data->m_data, data->m_numBytes);
+                }
+
+                for (const Pass::StorageData* data : m_shaderData[shaderType].m_storageData)
+                {
+                    MaterialSetup::StorageBufferSetup sbSetup;
+                    sbSetup.m_bufferName = data->m_bufferName;
+                    sbSetup.m_shaderType = (ShaderType)shaderType;
+                    sbSetup.m_structSize = data->m_structSize;
+                    sbSetup.m_numStructs = data->m_numStructs;
+                    matSetup.AddStorageBuffer(sbSetup);
+                }
+            }
+
+            for (MaterialSetup::CustomSamplerSetup& samplerSetup : m_customSamplerSetups)
+                matSetup.AddCustomSampler(samplerSetup);
+
+            data.m_material = MaterialManager::Alloc(m_pipeline, matSetup);
+        }
+        else
+            data.m_material = nullptr;
+
+        m_dynamicDataMap[stateHash] = data;
+    }
+
+    m_stateHash = stateHash;
+    m_currDynamicData = &m_dynamicDataMap[stateHash];
 }
 
 void SubPass::UpdateBuffers(Device* device)
 {
+    Material* material = m_currDynamicData->m_material;
+
     for (int shaderType = 0; shaderType < num_ShaderType; ++shaderType)
     {
         for (Pass::UniformData* data : m_shaderData[shaderType].m_uniformData)
         {
             if (data->m_dirty)
             {
-                const size_t handle = device->GetMaterialUnformBufferHandle(m_material, (ShaderType)shaderType, data->m_bufferName);
-                void* bytes = device->MapMaterialUniformBuffer(m_material, (ShaderType)shaderType, handle);
+                const size_t handle = device->GetMaterialUnformBufferHandle(material, (ShaderType)shaderType, data->m_bufferName);
+                void* bytes = device->MapMaterialUniformBuffer(material, (ShaderType)shaderType, handle);
                 memcpy(bytes, data->m_data, data->m_numBytes);
-                device->UnmapMaterialUniformBuffer(m_material, (ShaderType)shaderType, handle);
+                device->UnmapMaterialUniformBuffer(material, (ShaderType)shaderType, handle);
             }
         }
 
@@ -308,10 +374,10 @@ void SubPass::UpdateBuffers(Device* device)
         {
             if (data->m_dirty)
             {
-                const size_t handle = device->GetMaterialStorageBufferHandle(m_material, (ShaderType)shaderType, data->m_bufferName);
-                void* buffer = device->MapMaterialStorageBuffer(m_material, (ShaderType)shaderType, handle);
+                const size_t handle = device->GetMaterialStorageBufferHandle(material, (ShaderType)shaderType, data->m_bufferName);
+                void* buffer = device->MapMaterialStorageBuffer(material, (ShaderType)shaderType, handle);
                 memcpy(buffer, data->m_data, data->m_structSize * data->m_numStructs);
-                device->UnmapMaterialStorageBuffer(m_material, (ShaderType)shaderType, handle);
+                device->UnmapMaterialStorageBuffer(material, (ShaderType)shaderType, handle);
             }
         }
     }
@@ -341,8 +407,8 @@ void SubPass::Begin(Device* device)
 
     if (m_flags & Flag_UseRenderPass)
     {
-        assert(m_renderPass);
-        device->BeginPass(m_renderPass);
+        assert(m_currDynamicData->m_renderPass);
+        device->BeginPass(m_currDynamicData->m_renderPass);
     }
 }
 
@@ -370,12 +436,12 @@ void SubPass::Render(Device* device)
         {
             device->SetPipelineState(m_pipeline);
             // is it ok NOT to set a vertex buffer at this point?
-            device->SetMaterial(m_material);
+            device->SetMaterial(m_currDynamicData->m_material);
         }
 
         Pass::RenderData renderData;
         renderData.m_callbackID = m_callbackID;
-        renderData.m_input = m_material;
+        renderData.m_input = m_currDynamicData->m_material;
 
         for (const AttachmentRef* ref : m_outputs)
         {
@@ -408,8 +474,8 @@ void SubPass::Render(Device* device)
     {
         device->SetPipelineState(m_pipeline);
         device->SetVertexBuffer(m_vertexBuffer);
-        if (m_material)
-            device->SetMaterial(m_material);
+        if (m_currDynamicData->m_material)
+            device->SetMaterial(m_currDynamicData->m_material);
         device->Draw(4, 0);
     }
 
@@ -420,5 +486,7 @@ void SubPass::Render(Device* device)
 void SubPass::End(Device* device)
 {
     if (m_flags & Flag_UseRenderPass)
-        device->EndPass(m_renderPass);
+        device->EndPass(m_currDynamicData->m_renderPass);
+
+    //TODO:m_currDynamicData = nullptr;
 }

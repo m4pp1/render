@@ -22,6 +22,8 @@
 #include "RenderAPI/DeviceTypes.h"
 #include <glm.hpp>
 
+//#define VULKAN_DUMP_PER_FRAME_IMAGE_REFERENCES
+
 class Device;
 class VulkanTexture;
 class VulkanMaterial;

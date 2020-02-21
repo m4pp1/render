@@ -86,4 +86,5 @@ private:
         TextureViewData m_viewData;
     };
     std::vector<TextureTransition>  m_textureTransitions;
+    std::vector<VkImage>            m_debugImageRefs;
 };

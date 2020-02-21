@@ -18,8 +18,6 @@ public:
     //Texture* GetTexture(const std::string& name) const; // hopefully placeholder
     void Detach(Device* device);
 
-    void UpdateUniformBuffers(Device* device);
-
     void Begin(Device* device);
     void PostProcessAndEnd(Device* device);
 
@@ -37,7 +35,7 @@ private:
     void        Attach_SetNextLayouts();
     void        Attach_SetCanBindAsInputFlags();
     void        Attach_CreateRenderTargets(Device* device);
-    void        Attach_CreateRenderPasses(Device* device);
+    void        Attach_AttachSubPasses(Device* device);
 
     void        BeginPass(Device* device, Pass* pass);
     void        EndPass(Device* device, Pass* pass);

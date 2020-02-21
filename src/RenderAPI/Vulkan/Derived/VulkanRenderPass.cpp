@@ -178,6 +178,7 @@ VulkanRenderPass::VulkanRenderPass(
             size_t refSwapIndex = deviceTexture->TranslateSwapIndex(swapIndex);
 
             attachments.push_back(deviceTexture->GetRTV(output.m_viewData, refSwapIndex));
+            m_debugImageRefs.push_back(deviceTexture->GetImage(refSwapIndex).m_vkImage);
 
             if (buildTransitions)
                 m_textureTransitions.push_back(TextureTransition(setupToPass->m_transitions[transitionIndex++], output.m_texture, output.m_viewData));
@@ -196,6 +197,8 @@ VulkanRenderPass::VulkanRenderPass(
                     attachments.push_back(deviceTexture->GetRTV(input.m_viewData, refSwapIndex));
                 else
                     attachments.push_back(deviceTexture->GetSRV(input.m_viewData, refSwapIndex));
+
+                m_debugImageRefs.push_back(deviceTexture->GetImage(refSwapIndex).m_vkImage);
             }
             
             if (buildTransitions)
@@ -255,6 +258,13 @@ void VulkanRenderPass::Begin(uint32_t swapIndex, const VkExtent2D& extent, Comma
 
     if (m_name == "assao-prepare-depths")
         m_name = m_name;
+
+    #ifdef VULKAN_DUMP_PER_FRAME_IMAGE_REFERENCES
+    Log("VulkanRenderPass::Begin %08x, refs: ");
+    for (VkImage vkImage : m_debugImageRefs)
+        Log("%x ", vkImage);
+    Log("\n");
+    #endif
 
     for (const TextureTransition& transition : m_textureTransitions)
     {
@@ -411,6 +421,7 @@ const VulkanRenderPass::SetupToPass* VulkanRenderPass::FindOrCreateRenderPass(co
         if (old.m_crc32 == new_crc32)
         {
             #ifdef DEBUG_LOG_RENDER_PASS
+            Log("old VkRenderPass %x (reusing for %s): ", old.m_vkRenderPass, renderPassSetup.m_name.c_str());
             old.Dump(renderPassSetup);
             #endif
 
@@ -636,7 +647,7 @@ const VulkanRenderPass::SetupToPass* VulkanRenderPass::FindOrCreateRenderPass(co
     s_setupToPass.push_back(newSetupToPass);
 
     #ifdef DEBUG_LOG_RENDER_PASS
-    Log("VkRenderPass %x: ", vkRenderPass);
+    Log("new VkRenderPass %x: ", vkRenderPass);
     newSetupToPass.Dump(renderPassSetup);
     #endif
 //#endif

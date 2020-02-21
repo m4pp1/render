@@ -36,7 +36,7 @@ private:
         uint32_t        m_binding;
         TextureViewData m_viewData;
         bool            m_readOnly;
-        Texture*        m_texture;
+        VulkanTexture*  m_texture;
         TextureSampler* m_sampler;
     };
     std::vector<TextureSlot> m_textureSlots; // retained for cleanup

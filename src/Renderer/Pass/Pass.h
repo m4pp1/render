@@ -360,7 +360,10 @@ protected:
     virtual void TweakEventRaised(int id)
     {
         if (id == 0 && m_toggledCallbackClass)
-            m_toggledCallbackClass->EnableToggled();
+        {
+            id = id;
+            //m_toggledCallbackClass->EnableToggled();
+        }
     }
 
     void SetEnabled(const bool enabled) { m_enabled = enabled; }
