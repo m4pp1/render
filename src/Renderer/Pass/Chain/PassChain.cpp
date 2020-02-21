@@ -4,6 +4,9 @@
 #include "RenderAPI/Base/Texture/Texture.h"
 #include "RenderAPI/Device.h"
 #include "System/Log.h"
+#include "System/Timer.h"
+
+//#define PROFILE_LOG_RECALC_TIME
 
 PassChain::PassChain(const ResourceName& name)
     : m_attached(false)
@@ -318,6 +321,10 @@ void PassChain::Attach_SetPresentFlags()
 
 void PassChain::Attach_SetNextLayouts()
 {
+    #ifdef PROFILE_LOG_RECALC_TIME
+    Timer timer;
+    #endif
+
     // update attachment references
     Attachment* lastAttachment = nullptr;
     for (SubPass* subPass : m_subPasses)
@@ -453,16 +460,10 @@ void PassChain::Attach_SetNextLayouts()
     // set sensible defaults for anything we didn't re-reference
     for (SubPass* subPass : m_subPasses)
     {
-        std::vector<AttachmentRef*> references;
-
-        for (AttachmentRef* ref : subPass->m_outputs)
-            references.push_back(ref);
-
-        for (AttachmentRef* ref : subPass->m_passInputs)
-            references.push_back(ref);
-
-        for (AttachmentRef* ref : references)
+        for (size_t i = 0; i < subPass->m_numAttachmentRefs; ++i)
         {
+            AttachmentRef* ref = &subPass->m_attachmentRefs[i];
+
             if (ref->m_nextLayout == num_TextureLayout)
             {
                 #ifdef VK_ALL_TEXTURES_START_UNDEFINED
@@ -475,6 +476,10 @@ void PassChain::Attach_SetNextLayouts()
             }
         }
     }
+
+    #ifdef PROFILE_LOG_RECALC_TIME
+    Log("PassChain::Attach_SetNextLayouts(): %f ms\n", timer.Update() * 1000.0f);
+    #endif
 }
 
 // TODO: move function to match call order?
@@ -643,7 +648,7 @@ void PassChain::Begin(Device* device)
         if (*subPass->m_enabledFlagPtr == false)
             continue;
 
-        //if (stateHash != subPass->m_stateHash)
+        //if (stateHash != subPass->m_stateHash) << tbh as this is now generally just a key lookup, we're not saving much
         {
             subPass->SetStateHash(device, stateHash);
         }
