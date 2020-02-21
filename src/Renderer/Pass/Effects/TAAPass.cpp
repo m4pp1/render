@@ -95,27 +95,34 @@ void TAAPass::GatherSubPassSetups(const TemplateData& templateData, std::vector<
 void TAAPass::Update(const TemplateData& templateData)
 {
 #ifdef TAA_JITTER
-    // viewspace is -1 to 1, ie. extent = 2.0f
-    float halfPixelX = 1.0f / templateData.m_width;
-    float halfPixelY = 1.0f / templateData.m_height;
-
-    halfPixelX *= 0.5f;
-    halfPixelY *= 0.5f;
-
-    if (GetAsyncKeyState(VK_SHIFT))
-        halfPixelX = halfPixelY = 0;
-
-    float sign = (m_frame % 2) ? -1.0f : 1.0f;
-
     DirectX::XMFLOAT4 offset;
 
-    offset.x = halfPixelX * sign;
-    offset.y = halfPixelY * sign;
-    offset.z = offset.w = 0.0f;
+    if (IsEnabled())
+    {
+        // viewspace is -1 to 1, ie. extent = 2.0f
+        float halfPixelX = 1.0f / templateData.m_width;
+        float halfPixelY = 1.0f / templateData.m_height;
+
+        halfPixelX *= 0.5f;
+        halfPixelY *= 0.5f;
+
+        if (GetAsyncKeyState(VK_SHIFT))
+            halfPixelX = halfPixelY = 0;
+
+        float sign = (m_frame % 2) ? -1.0f : 1.0f;
+
+        offset.x = halfPixelX * sign;
+        offset.y = halfPixelY * sign;
+        offset.z = offset.w = 0.0f;
+
+        m_frame++;
+    }
+    else
+    {
+        offset = DirectX::XMFLOAT4(0, 0, 0, 0);
+    }
 
     m_view->SetCameraOffset(DirectX::XMLoadFloat4(&offset));
-
-    m_frame++;
 #endif
 
     m_UB.m_dirty = true;
