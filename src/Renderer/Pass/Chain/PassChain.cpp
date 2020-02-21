@@ -345,7 +345,7 @@ void PassChain::Attach_SetNextLayouts()
         for (AttachmentRef& ref : subPass->m_attachmentRefs)
         {
             ref.m_flags &= ~AttachmentRef::Flag_IsFirstReference;
-            ref.m_nextLayout = num_TextureLayout;
+            ref.m_needLayout = ref.m_nextLayout = num_TextureLayout;
         }
     }
 
@@ -369,32 +369,31 @@ void PassChain::Attach_SetNextLayouts()
         if (*subPass->m_enabledFlagPtr == false)
             continue;
 
-        // gather references and set their m_needLayout (we could cache this)
-        std::vector<AttachmentRef*> references;
+        // calculate m_needLayout
         for (AttachmentRef* ref : subPass->m_outputs)
         {
             ref->m_needLayout = TextureLayout_Write;
-            references.push_back(ref);
         }
 
         for (AttachmentRef* ref : subPass->m_passInputs)
         {
-            std::vector<AttachmentRef*>::iterator iter = std::find(references.begin(), references.end(), ref);
-            if (iter != references.end())
+            if (ref->m_needLayout == TextureLayout_Write)
             {
                 assertm(ref->m_attachment->IsDepth(), "ReadWrite operations only supported on depthstencil textures");
                 ref->m_needLayout = TextureLayout_ReadWrite;
             }
             else
             {
+                assert(ref->m_needLayout == num_TextureLayout);
                 ref->m_needLayout = TextureLayout_Read;
-                references.push_back(ref);
             }
         }
 
         // for subresources we accessed, set their previous usage's m_nextLayout
-        for (AttachmentRef* ref : references)
+        for(size_t i = 0; i < subPass->m_numAttachmentRefs; ++i)
         {
+            AttachmentRef* ref = &subPass->m_attachmentRefs[i];
+
             // find out which attachment index it is
             Attachment* attachment = ref->m_attachment;
             int attachmentIndex = -1;
