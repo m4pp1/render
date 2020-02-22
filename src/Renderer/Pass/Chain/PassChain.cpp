@@ -37,11 +37,7 @@ void PassChain::Attach(Device* device)
         pass->AttachToPassChain(this);
 
         if (pass->IsEnabled())
-        {
-            pass->Update(templateData);
-
             sourceSubPass = Attach_AddPass(device, pass, sourceSubPass);
-        }
     }
 
     Attach_SetPresentFlags();

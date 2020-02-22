@@ -14,9 +14,9 @@ public:
 protected:
     static const int downScale = 4;
 
-    void GatherSubPassSetups(const TemplateData& templateData, std::vector<SubPassSetup>& subPassSetups);
-    void Attach(Device* device) override { Pass::Attach(device); m_frame = 0; }
-    void Update(const TemplateData& templateData);
+    void GatherSubPassSetups(const TemplateData& templateData, std::vector<SubPassSetup>& subPassSetups) override;
+    void Attach(Device* device) override;
+    void Update(const TemplateData& templateData) override;
 
 private:
     struct FragConstantBufferData

@@ -140,6 +140,13 @@ void TAAPass::GatherSubPassSetups(const TemplateData& templateData, std::vector<
     #endif
 }
 
+void TAAPass::Attach(Device* device) 
+{ 
+    Pass::Attach(device);
+
+    m_frame = 0;
+}
+
 void TAAPass::Update(const TemplateData& templateData)
 {
 #ifdef TAA_JITTER
@@ -162,8 +169,6 @@ void TAAPass::Update(const TemplateData& templateData)
         offset.x = halfPixelX * sign;
         offset.y = halfPixelY * sign;
         offset.z = offset.w = 0.0f;
-
-        m_frame++;
     }
     else
     {
@@ -172,11 +177,14 @@ void TAAPass::Update(const TemplateData& templateData)
 
     m_view->SetCameraOffset(DirectX::XMLoadFloat4(&offset));
 
+#endif
+
     bool isEven = ((m_frame & 1) == 0);
 
     m_oddFrame = !isEven;
     m_evenFrame = isEven;
-#endif
+
+    m_frame++;
 
     m_UB.m_dirty = true;
 }
