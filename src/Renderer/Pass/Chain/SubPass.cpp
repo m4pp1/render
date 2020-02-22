@@ -285,7 +285,7 @@ void SubPass::SetStateHash(Device* device, const uint32_t stateHash)
             MaterialSetup matSetup;
 
             char materialName[256];
-            sprintf_s(materialName, "pass-%s-%x", m_name.c_str(), m_stateHash); // add in the state hash so it's unique
+            sprintf_s(materialName, "pass-%s-%x", m_name.c_str(), stateHash); // add in the state hash so it's unique
             matSetup.m_name = materialName;
 
             if (!strcmp(materialName, "pass-shading"))
