@@ -144,13 +144,3 @@ void Device::Unmap(Texture* texture, UINT lod)
     return deviceTexture->Unmap(&gVulkan.m_logicalDevice, gVulkan.m_tempCommandBuffer, gVulkan.GetQueue());
 #endif
 }
-
-void Device::SetLastUseOfRenderTargetInFrame(Texture* texture)
-{
-#ifdef VK_ALL_TEXTURES_START_UNDEFINED
-    VulkanTexture* deviceTexture = (VulkanTexture*)texture;
-    Image& image = const_cast<Image&>(deviceTexture->GetCurrentSwapImage());
-
-    image.SetImageLayout(0, image.m_mipLevels, 0, image.m_numLayers, VK_IMAGE_LAYOUT_UNDEFINED);
-#endif
-}

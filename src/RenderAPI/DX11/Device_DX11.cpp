@@ -902,11 +902,6 @@ void Device::SetLightingPixelConstantBuffer(const LightingPixelConstantBuffer& c
     gDX11.SetLightingPixelConstantBuffer(cbData);
 }
 
-void Device::SetLastUseOfRenderTargetInFrame(Texture* texture)
-{
-    // dx doesn't require texture layouts
-}
-
 bool Device::SupportsSingleLightPushConstants()
 {
     return false;

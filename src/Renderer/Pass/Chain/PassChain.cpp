@@ -732,9 +732,6 @@ void PassChain::PostProcessAndEnd(Device* device)
 #ifdef DEBUG_USE_OBJECT_NAMES
     device->PopDebugEvent();
 #endif
-
-    //for (Attachment* attachment : m_attachments)
-    //    device->SetLastUseOfRenderTargetInFrame(attachment->m_outputTexture);
 }
 
 void PassChain::BeginPass(Device* device, Pass* pass)

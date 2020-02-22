@@ -8,7 +8,7 @@
 
 #define TAA_JITTER
 #define TAA_BLUR
-//#define TAA_DOUBLE_BUFFER
+#define TAA_DOUBLE_BUFFER
 
 TAAPass::TAAPass(View* view)
     : Pass("TAA")
