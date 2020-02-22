@@ -15,6 +15,7 @@ protected:
     static const int downScale = 4;
 
     void GatherSubPassSetups(const TemplateData& templateData, std::vector<SubPassSetup>& subPassSetups);
+    void Attach(Device* device) override { Pass::Attach(device); m_frame = 0; }
     void Update(const TemplateData& templateData);
 
 private:
