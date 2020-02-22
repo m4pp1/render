@@ -143,7 +143,7 @@ VulkanRenderPass::VulkanRenderPass(
     : m_renderPassSetup(renderPassSetup) // it would be preferable to store a pointer to the one in s_setupToPass to avoid duplication, but vector<> usage complicates this
     , m_name(renderPassSetup.m_name)
 {
-    if (m_name == "assao-prepare-depths")
+    if (m_name == "taa-apply-odd")
         m_name = m_name;
 
     const SetupToPass* setupToPass = FindOrCreateRenderPass(renderPassSetup, swapChain);
@@ -266,6 +266,7 @@ void VulkanRenderPass::Begin(uint32_t swapIndex, const VkExtent2D& extent, Comma
     Log("\n");
     #endif
 
+    size_t transitionIndex = 0; // for some reason debugger often won't show 'tex'
     for (const TextureTransition& transition : m_textureTransitions)
     {
         VulkanTexture* tex = (VulkanTexture*)transition.m_texture;
@@ -281,6 +282,8 @@ void VulkanRenderPass::Begin(uint32_t swapIndex, const VkExtent2D& extent, Comma
         #else
         assert(transition.m_from == VK_IMAGE_LAYOUT_UNDEFINED || image.m_imageLayout == transition.m_from);
         #endif
+
+        transitionIndex++;
     }
 
     RenderPassSetup::Output firstOutput = m_renderPassSetup.m_outputs[0];
@@ -600,7 +603,17 @@ const VulkanRenderPass::SetupToPass* VulkanRenderPass::FindOrCreateRenderPass(co
         inputAttachment.stencilLoadOp = VK_ATTACHMENT_LOAD_OP_DONT_CARE;
         inputAttachment.stencilStoreOp = VK_ATTACHMENT_STORE_OP_DONT_CARE;
 
-        inputAttachment.initialLayout = VulkanTexture::StaticTextureLayoutToVkLayout(input.m_needLayout, input.IsDepthStencil());
+        if (input.m_isFirstUse)
+        {
+            assert(!input.IsDepthStencil());
+            // if the first use of a texture is a read (ie. nothing has written to it previously this frame)
+            // then we must assume it was written on a previous frame
+            // and since all textures are transitioned to VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL at the end of the frame
+            // we can safely assume that's the state it will be in
+            inputAttachment.initialLayout = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL;
+        }
+        else
+            inputAttachment.initialLayout = VulkanTexture::StaticTextureLayoutToVkLayout(input.m_needLayout, input.IsDepthStencil());
         inputAttachment.finalLayout   = VulkanTexture::StaticTextureLayoutToVkLayout(input.m_nextLayout, input.IsDepthStencil());
 
         AttachmentAndFlag aaf;

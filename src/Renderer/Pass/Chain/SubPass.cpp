@@ -30,7 +30,7 @@ SubPass::SubPass(const Pass::SubPassSetup& passSetup)
     , m_pipelineStateVariant(passSetup.m_pipelineStateVariant)
     , m_vertexBuffer(nullptr)
     , m_pipeline(nullptr)
-    , m_enabledFlagPtr(nullptr)
+    , m_externalEnabledFlagPtr(nullptr)
     , m_stateHash(0)
     , m_currDynamicData(nullptr)
 {
@@ -271,6 +271,7 @@ void SubPass::SetStateHash(Device* device, const uint32_t stateHash)
             input.m_viewData = attachmentRef->m_viewData;
             input.m_canBindAsInput = ((attachmentRef->m_flags & AttachmentRef::Flag_CanBindAsInput) != 0);
             input.m_readStencil = ((attachmentRef->m_flags & AttachmentRef::Flag_ReadStencil) != 0);
+            input.m_isFirstUse = (attachmentRef->m_flags & AttachmentRef::Flag_IsFirstReference);
 
             renderPassSetup.m_inputs.push_back(input);
         }

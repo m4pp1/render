@@ -162,8 +162,9 @@ public:
         friend struct SubPass;
         friend class PassChain;
 
-        static constexpr const char* AttachmentNameSource = "source";
-        static constexpr const char* AttachmentNameDepth  = "depth";
+        static constexpr const char* AttachmentNameSource       = "source";
+        static constexpr const char* AttachmentNameLastEnabled  = "lastEnabled";
+        static constexpr const char* AttachmentNameDepth        = "depth";
 
         // probably a helper ctor is more useful
         SubPassSetup(const TemplateData& templateData, const char* name)
@@ -181,6 +182,7 @@ public:
             , m_stencilClear(false)
             , m_stencilTest(StencilTest_None)
             , m_pipelineStateVariant(nullptr)
+            , m_enabledFlagPtr(nullptr)
         {
         }
 
@@ -218,6 +220,7 @@ public:
         void SetDepthWrite(bool depthWrite)                                     { m_depthWrite = depthWrite; }
         void SetStencilClear(bool stencilClear)                                 { m_stencilClear = stencilClear; }
         void SetStencilTest(StencilTest stencilTest)                            { m_stencilTest = stencilTest; }
+        void SetEnabledFlagPtr(bool* enabledFlagPtr)                            { m_enabledFlagPtr = enabledFlagPtr;}
 
     private:
         struct Base
@@ -324,6 +327,7 @@ public:
         StencilTest                 m_stencilTest;
         bool                        m_stencilClear;
         const PipelineStateVariant* m_pipelineStateVariant;
+        bool*                       m_enabledFlagPtr;
     };
 
     virtual void Update(const TemplateData& templateData) {}

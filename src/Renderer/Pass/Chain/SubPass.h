@@ -58,7 +58,8 @@ struct AttachmentRef
     static const int Flag_IsResult          = 0x02;
     static const int Flag_CanBindAsInput    = 0x04;
     static const int Flag_ReadStencil       = 0x08;
-    static const int Flag_ReadsAttachmentSource  = 0x10;
+    static const int Flag_ReadsAttachmentSource = 0x10;
+    static const int Flag_ReadsLastEnabledPass  = 0x20;
 
     AttachmentRef()
         : m_samplerName(nullptr)
@@ -154,7 +155,8 @@ struct SubPass
     typedef std::map<uint32_t, DynamicData> HashToDynamicData;
     typedef std::pair<uint32_t, DynamicData> HashToDynamicDataPair;
 
-    bool*                       m_enabledFlagPtr;
+    bool                        m_isEnabled;
+    bool*                       m_externalEnabledFlagPtr;
     uint32_t                    m_stateHash;
     HashToDynamicData           m_dynamicDataMap;
     DynamicData*                m_currDynamicData;
