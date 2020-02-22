@@ -18,8 +18,6 @@ public:
     //Texture* GetTexture(const std::string& name) const; // hopefully placeholder
     void Detach(Device* device);
 
-    void UpdateUniformBuffers(Device* device);
-
     void Begin(Device* device);
     void PostProcessAndEnd(Device* device);
 
@@ -29,15 +27,15 @@ protected:
 private:
     //void        Attach_CreateDepthStencil(Device* device);
     SubPass*    Attach_AddPass(Device* device, Pass* pass, SubPass* sourceSubPass);
-    Attachment* Attach_FindAttachmentByName(const char* findAttachmentName, SubPass* sourceSubPass);
-    SubPass*    Attach_AddPassSetup(const Pass::SubPassSetup& passSetup, SubPass* sourceSubPass, Pass* pass, const bool isNewEffect);
+    Attachment* Attach_FindAttachmentByName(const char* findAttachmentName, SubPass* sourceSubPass, SubPass* lastEnabledSubPass);
+    SubPass*    Attach_AddSubPassSetup(const Pass::SubPassSetup& subPassSetup, SubPass* sourceSubPass, SubPass* lastEnabledSubPass, Pass* pass, const bool isNewEffect);
 
     size_t      Attach_FindAttachmentIndex(const Attachment* findAttachment) const;
     void        Attach_SetPresentFlags();
     void        Attach_SetNextLayouts();
     void        Attach_SetCanBindAsInputFlags();
     void        Attach_CreateRenderTargets(Device* device);
-    void        Attach_CreateRenderPasses(Device* device);
+    void        Attach_AttachSubPasses(Device* device);
 
     void        BeginPass(Device* device, Pass* pass);
     void        EndPass(Device* device, Pass* pass);

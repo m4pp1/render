@@ -3,6 +3,10 @@
 #include "RenderAPI/Core/Manager/TextureManager.h"
 #include "RenderAPI/Base/Texture/Texture.h"
 #include "RenderAPI/Device.h"
+#include "System/Log.h"
+#include "System/Timer.h"
+
+//#define PROFILE_LOG_RECALC_TIME
 
 PassChain::PassChain(const ResourceName& name)
     : m_attached(false)
@@ -41,10 +45,9 @@ void PassChain::Attach(Device* device)
     }
 
     Attach_SetPresentFlags();
-    Attach_SetNextLayouts();
     Attach_CreateRenderTargets(device);
     Attach_SetCanBindAsInputFlags();
-    Attach_CreateRenderPasses(device);
+    Attach_AttachSubPasses(device);
 
     m_attached = true;
 }
@@ -62,62 +65,66 @@ SubPass* PassChain::Attach_AddPass(Device* device, Pass* pass, SubPass* sourceSu
     templateData.m_width  = device->GetWidth();
     templateData.m_height = device->GetHeight();
 
-    std::vector<Pass::SubPassSetup> passSetups;
-    pass->GatherSubPassSetups(templateData, passSetups);
+    std::vector<Pass::SubPassSetup> subPassSetups;
+    pass->GatherSubPassSetups(templateData, subPassSetups);
 
-    SubPass* lastOutputPass = sourceSubPass;
+    SubPass* lastEnabledSubPass = sourceSubPass;
+    SubPass* outputSubPass = nullptr;
     bool isNewEffect = true;
     size_t numResult = 0;
-    for (const Pass::SubPassSetup& passSetup : passSetups)
+    for (const Pass::SubPassSetup& subPassSetup : subPassSetups)
     {
-        SubPass* subPass = Attach_AddPassSetup(passSetup, lastOutputPass, pass, isNewEffect);
-        
-        if (passSetup.m_isResult)
+        SubPass* subPass = Attach_AddSubPassSetup(subPassSetup, sourceSubPass, lastEnabledSubPass, pass, isNewEffect);
+
+        if (subPassSetup.m_isResult)
         {
             numResult++;
-            lastOutputPass = subPass;
+            outputSubPass = subPass;
         }
 
+        lastEnabledSubPass = subPass;
         isNewEffect = false;
     }
     assertm(numResult == 1, "PostProcess did not have exactly one PassSetup with m_isResult set");
 
-    return lastOutputPass;
+    return outputSubPass;
 }
 
-SubPass* PassChain::Attach_AddPassSetup(const Pass::SubPassSetup& passSetup, SubPass* sourceSubPass, Pass* pass, const bool isNewEffect)
+SubPass* PassChain::Attach_AddSubPassSetup(const Pass::SubPassSetup& subPassSetup, SubPass* sourceSubPass, SubPass* lastEnabledSubPass, Pass* pass, const bool isNewEffect)
 {
-    SubPass* subPass = new SubPass(passSetup);
+    SubPass* subPass = new SubPass(subPassSetup);
 
-    if (passSetup.m_name == "mainScene-applyLight" ||
-        passSetup.m_name == "ssao-calc")
+    if (subPassSetup.m_name == "mainScene-applyLight" ||
+        subPassSetup.m_name == "ssao-calc")
         subPass = subPass;
 
     if (isNewEffect)
         subPass->m_flags |= SubPass::Flag_IsNewEffect;
 
     subPass->m_ownerPass = pass;
-    if (passSetup.m_renderCallbackID != -1)
+    if (subPassSetup.m_renderCallbackID != -1)
     {
         subPass->m_flags |= SubPass::Flag_IsCallbackPass;
-        subPass->m_callbackID = passSetup.m_renderCallbackID;
+        subPass->m_callbackID = subPassSetup.m_renderCallbackID;
     }
+
+    subPass->m_externalEnabledFlagPtr = subPassSetup.m_enabledFlagPtr;
 
     const DirectX::XMFLOAT4 defaultClearColour = { Device::s_clearColour[0], Device::s_clearColour[1], Device::s_clearColour[2], Device::s_clearColour[3] };
     bool firstResult = true;
-    for (const Pass::SubPassSetup::OutputRef& outputRef : passSetup.m_outputs)
+    for (const Pass::SubPassSetup::OutputRef& outputRef : subPassSetup.m_outputs)
     {
         assert(outputRef.m_names.size() == 1);
         const char* outputName = outputRef.m_names[0].c_str();
 
-        Attachment* attachment = Attach_FindAttachmentByName(outputName, sourceSubPass);
+        Attachment* attachment = Attach_FindAttachmentByName(outputName, sourceSubPass, lastEnabledSubPass);
         if (!attachment)
         {
             attachment = new Attachment(outputName); // TODO: should pass below to ctor
             attachment->m_renderTargetFormat = outputRef.m_format;
-            attachment->m_width = passSetup.m_width;
-            attachment->m_height = passSetup.m_height;
-            attachment->m_depth = passSetup.m_depth;
+            attachment->m_width = subPassSetup.m_width;
+            attachment->m_height = subPassSetup.m_height;
+            attachment->m_depth = subPassSetup.m_depth;
             attachment->m_numMips = outputRef.m_numMips;
             attachment->m_numLayers = outputRef.m_numLayers;
             attachment->m_type = outputRef.m_type;
@@ -134,7 +141,13 @@ SubPass* PassChain::Attach_AddPassSetup(const Pass::SubPassSetup& passSetup, Sub
         attachmentRef->m_loadOp = outputRef.m_loadOp;
         attachmentRef->m_clearColour = outputRef.m_useCustomClear ? outputRef.m_customClearColour : defaultClearColour;
 
-        if (passSetup.m_isResult && firstResult)
+        if (!strcmp(outputName, Pass::SubPassSetup::AttachmentNameSource))
+            attachmentRef->m_flags |= AttachmentRef::Flag_ReadsAttachmentSource;
+
+        if (!strcmp(outputName, Pass::SubPassSetup::AttachmentNameLastEnabled))
+            attachmentRef->m_flags |= AttachmentRef::Flag_ReadsLastEnabledPass;
+
+        if (subPassSetup.m_isResult && firstResult)
         {
             attachmentRef->m_flags |= AttachmentRef::Flag_IsResult;
             subPass->m_flags |= SubPass::Flag_IsResult;
@@ -153,7 +166,7 @@ SubPass* PassChain::Attach_AddPassSetup(const Pass::SubPassSetup& passSetup, Sub
 
     for (size_t shaderType = 0; shaderType < num_ShaderType; ++shaderType)
     {
-        for (const Pass::SubPassSetup::InputRef& inputRef : passSetup.m_inputs[shaderType])
+        for (const Pass::SubPassSetup::InputRef& inputRef : subPassSetup.m_inputs[shaderType])
         {
             switch (inputRef.m_type)
             {
@@ -164,7 +177,7 @@ SubPass* PassChain::Attach_AddPassSetup(const Pass::SubPassSetup& passSetup, Sub
 
                     assert(shaderType == ShaderType_Frag);
 
-                    Attachment* attachment = Attach_FindAttachmentByName(inputName, sourceSubPass);
+                    Attachment* attachment = Attach_FindAttachmentByName(inputName, sourceSubPass, lastEnabledSubPass);
                     assertm(attachment, "%s: could not find attachment", inputName);
 
                     // search to see if this has been referenced as an output
@@ -222,6 +235,9 @@ SubPass* PassChain::Attach_AddPassSetup(const Pass::SubPassSetup& passSetup, Sub
                     if (inputRef.m_aspect == Pass::SubPassSetup::InputRef::Stencil)
                         attachmentRef->m_flags |= AttachmentRef::Flag_ReadStencil;
 
+                    if (!strcmp(inputName, Pass::SubPassSetup::AttachmentNameSource))
+                        attachmentRef->m_flags |= AttachmentRef::Flag_ReadsAttachmentSource;
+
                     subPass->m_passInputs.push_back(attachmentRef);
                 }
                 break;
@@ -242,32 +258,33 @@ SubPass* PassChain::Attach_AddPassSetup(const Pass::SubPassSetup& passSetup, Sub
         }
     }
 
-    for (const MaterialSetup::CustomSamplerSetup& samplerSetup : passSetup.m_customSamplerSetups)
+    for (const MaterialSetup::CustomSamplerSetup& samplerSetup : subPassSetup.m_customSamplerSetups)
         subPass->m_customSamplerSetups.push_back(samplerSetup);
 
     m_subPasses.push_back(subPass);
     return subPass;
 }
 
-Attachment* PassChain::Attach_FindAttachmentByName(const char* findAttachmentName, SubPass* sourcePass)
+Attachment* PassChain::Attach_FindAttachmentByName(const char* findAttachmentName, SubPass* sourcePass, SubPass* lastEnabledSubPass)
 {
+    // check for trivial searches
+    SubPass* subPassToSearch = nullptr;
     if (!strcmp(findAttachmentName, Pass::SubPassSetup::AttachmentNameSource))
+        subPassToSearch = sourcePass;
+    else if (!strcmp(findAttachmentName, Pass::SubPassSetup::AttachmentNameLastEnabled))
+        subPassToSearch = lastEnabledSubPass;
+
+    if (subPassToSearch != nullptr)
     {
-        Attachment* ret = nullptr;
+        // chose the first non-depth output from the subpass
+        for (AttachmentRef* attachmentRef : subPassToSearch->m_outputs)
+            if (attachmentRef->m_attachment->IsDepth() == false)
+                return attachmentRef->m_attachment;
 
-        for (AttachmentRef* attachmentRef : sourcePass->m_outputs)
-            if (attachmentRef->m_attachment->IsDepth())
-                ;
-            else
-            {
-                //assertm(!ret, "source %s has multiple outputs", sourcePass->m_name.c_str());
-                //ret = attachmentRef.m_attachment;
-                return attachmentRef->m_attachment; // just use the first one :P
-            }
-
-        return ret;
+        return nullptr;
     }
 
+    // full scan
     for (SubPass* subPass : m_subPasses)
         for (AttachmentRef* attachmentRef : subPass->m_outputs)
             if (attachmentRef->m_attachment->m_name == findAttachmentName)
@@ -308,8 +325,64 @@ void PassChain::Attach_SetPresentFlags()
             attachmentRef->m_attachment->m_type = Pass::OutputType::Present;
 }
 
+// note: m_enabled flags are valid by the point this function is called
 void PassChain::Attach_SetNextLayouts()
 {
+    #ifdef PROFILE_LOG_RECALC_TIME
+    Timer timer;
+    #endif
+
+    // update attachment references
+    Attachment* lastResultAttachment = nullptr;
+    Attachment* lastSubPassOutputAttachment = nullptr;
+    Pass* lastPass = nullptr;
+    for (SubPass* subPass : m_subPasses)
+    {
+        // skip anything disabled
+        if (subPass->m_isEnabled == false)
+            continue;
+
+        if (subPass->m_ownerPass != lastPass)
+        {
+            lastSubPassOutputAttachment = nullptr;
+            lastPass = subPass->m_ownerPass;
+        }
+
+        for (AttachmentRef& ref : subPass->m_attachmentRefs)
+        {
+            if (ref.m_flags & AttachmentRef::Flag_ReadsAttachmentSource)
+            {
+                assert(lastResultAttachment);
+                ref.m_attachment = lastResultAttachment;
+            }
+
+            if (ref.m_flags & AttachmentRef::Flag_ReadsLastEnabledPass)
+            {
+                assert(lastSubPassOutputAttachment);
+                ref.m_attachment = lastSubPassOutputAttachment;
+            }
+        }
+
+        // next two pieces of logic have some fairly crummy assumptions that the first output isn't depth
+        if (subPass->m_flags & SubPass::Flag_IsResult)
+            lastResultAttachment = subPass->m_outputs[0]->m_attachment;
+
+        if (subPass->m_isEnabled)
+            lastSubPassOutputAttachment = subPass->m_outputs[0]->m_attachment;
+    }
+
+    // reset AttachmentRef state
+    for (SubPass* subPass : m_subPasses)
+    {
+        for (AttachmentRef& ref : subPass->m_attachmentRefs)
+        {
+            ref.m_flags &= ~AttachmentRef::Flag_IsFirstReference;
+            ref.m_needLayout = ref.m_nextLayout = num_TextureLayout;
+        }
+    }
+
+    // now traverse the attachments, setting m_needLayout as we go
+    // each time we reference something, fix up the last reference to it's m_nextLayout
     struct AttachmentState
     {
         AttachmentState()
@@ -324,32 +397,35 @@ void PassChain::Attach_SetNextLayouts()
 
     for (SubPass* subPass : m_subPasses)
     {
-        // gather references and set their m_needLayout
-        std::vector<AttachmentRef*> references;
+        // skip anything disabled
+        if (subPass->m_isEnabled == false)
+            continue;
+
+        // calculate m_needLayout
         for (AttachmentRef* ref : subPass->m_outputs)
         {
             ref->m_needLayout = TextureLayout_Write;
-            references.push_back(ref);
         }
 
         for (AttachmentRef* ref : subPass->m_passInputs)
         {
-            std::vector<AttachmentRef*>::iterator iter = std::find(references.begin(), references.end(), ref);
-            if (iter != references.end())
+            if (ref->m_needLayout == TextureLayout_Write)
             {
                 assertm(ref->m_attachment->IsDepth(), "ReadWrite operations only supported on depthstencil textures");
                 ref->m_needLayout = TextureLayout_ReadWrite;
             }
             else
             {
+                assert(ref->m_needLayout == num_TextureLayout);
                 ref->m_needLayout = TextureLayout_Read;
-                references.push_back(ref);
             }
         }
 
         // for subresources we accessed, set their previous usage's m_nextLayout
-        for (AttachmentRef* ref : references)
+        for(size_t i = 0; i < subPass->m_numAttachmentRefs; ++i)
         {
+            AttachmentRef* ref = &subPass->m_attachmentRefs[i];
+
             // find out which attachment index it is
             Attachment* attachment = ref->m_attachment;
             int attachmentIndex = -1;
@@ -409,16 +485,10 @@ void PassChain::Attach_SetNextLayouts()
     // set sensible defaults for anything we didn't re-reference
     for (SubPass* subPass : m_subPasses)
     {
-        std::vector<AttachmentRef*> references;
-
-        for (AttachmentRef* ref : subPass->m_outputs)
-            references.push_back(ref);
-
-        for (AttachmentRef* ref : subPass->m_passInputs)
-            references.push_back(ref);
-
-        for (AttachmentRef* ref : references)
+        for (size_t i = 0; i < subPass->m_numAttachmentRefs; ++i)
         {
+            AttachmentRef* ref = &subPass->m_attachmentRefs[i];
+
             if (ref->m_nextLayout == num_TextureLayout)
             {
                 #ifdef VK_ALL_TEXTURES_START_UNDEFINED
@@ -431,6 +501,10 @@ void PassChain::Attach_SetNextLayouts()
             }
         }
     }
+
+    #ifdef PROFILE_LOG_RECALC_TIME
+    Log("PassChain::Attach_SetNextLayouts(): %f ms\n", timer.Update() * 1000.0f);
+    #endif
 }
 
 // TODO: move function to match call order?
@@ -519,7 +593,7 @@ void PassChain::Attach_CreateRenderTargets(Device* device)
     }
 }
 
-void PassChain::Attach_CreateRenderPasses(Device* device)
+void PassChain::Attach_AttachSubPasses(Device* device)
 {
     for (SubPass* subPass : m_subPasses)
         subPass->Attach(device);
@@ -569,34 +643,61 @@ void PassChain::Detach(Device* device)
     m_attached = false;
 }
 
-void PassChain::UpdateUniformBuffers(Device* device)
+void PassChain::Begin(Device* device)
 {
-    // >> TODO: slightly weird placement but it kinda fits the function name
+    assert(m_attached);
+
+    // VULKAN_DUMP_PER_FRAME_IMAGE_REFERENCES
+    //Log("PassChain::Begin()\n");
+
+#ifdef DEBUG_USE_OBJECT_NAMES
+    device->PushDebugEvent(m_name.c_str());
+#endif
+
+    // set enabled flags from owner
+    for (SubPass* subPass : m_subPasses)
+        subPass->m_isEnabled = subPass->m_ownerPass->m_enabled;
+
+    // update all Passes (this may update their enabled state)
     Pass::TemplateData templateData;
     templateData.m_width = device->GetWidth();
     templateData.m_height = device->GetHeight();
 
     for (Pass* pass : m_passes)
         pass->Update(templateData);
-    // <<
+
+    // apply m_externalEnabledFlagPtr, if exists
+    for (SubPass* subPass : m_subPasses)
+        if (subPass->m_externalEnabledFlagPtr)
+            subPass->m_isEnabled &= *subPass->m_externalEnabledFlagPtr;
+
+    // full recalculate of SubPass state
+    Attach_SetNextLayouts();
+
+    // decide if we need to rebuild anything for the new state
+    for (SubPass* subPass : m_subPasses)
+    {
+        uint32_t stateHash = subPass->CalculateStateHash();
+
+        if (subPass->m_isEnabled == false)
+            continue;
+
+        //if (stateHash != subPass->m_stateHash) << tbh as this is now generally just a key lookup, we're not saving much
+        {
+            subPass->SetStateHash(device, stateHash);
+        }
+    }
 
     // update the buffers, but don't touch the dirty flags
     // a UniformData may be used by multiple Passes and they all need to update their internal buffers
     for (SubPass* subPass : m_subPasses)
-        subPass->UpdateBuffers(device);
+        if (subPass->m_isEnabled)
+            subPass->UpdateBuffers(device);
 
     // now all have been updated, clear the flags
     for (SubPass* subPass : m_subPasses)
-        subPass->ClearDirtyFlags();
-}
-
-void PassChain::Begin(Device* device)
-{
-    assert(m_attached);
-
-#ifdef DEBUG_USE_OBJECT_NAMES
-    device->PushDebugEvent(m_name.c_str());
-#endif
+        if (subPass->m_isEnabled)
+            subPass->ClearDirtyFlags();
 }
 
 void PassChain::PostProcessAndEnd(Device* device)
@@ -617,9 +718,12 @@ void PassChain::PostProcessAndEnd(Device* device)
             currPass = nextPass;
         }
 
-        subPass->Begin(device);
-        subPass->Render(device);
-        subPass->End(device);
+        if (subPass->m_isEnabled)
+        {
+            subPass->Begin(device);
+            subPass->Render(device);
+            subPass->End(device);
+        }
     }
 
     if (currPass)
@@ -628,9 +732,6 @@ void PassChain::PostProcessAndEnd(Device* device)
 #ifdef DEBUG_USE_OBJECT_NAMES
     device->PopDebugEvent();
 #endif
-
-    for (Attachment* attachment : m_attachments)
-        device->SetLastUseOfRenderTargetInFrame(attachment->m_outputTexture);
 }
 
 void PassChain::BeginPass(Device* device, Pass* pass)

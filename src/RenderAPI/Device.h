@@ -211,7 +211,6 @@ public:
 #endif
 
     void EndView(); // tbh, slightly unsure of the sequencing of this relative to ApplyDeferredLighting()
-    void SetLastUseOfRenderTargetInFrame(Texture* texture);
 
     void Present(bool isQuitting);
     void PopulatePassTimings(PassTimingVector& passTimings) const;

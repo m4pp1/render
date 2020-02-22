@@ -133,7 +133,7 @@ VulkanMaterial::VulkanMaterial(VulkanPipelineState* pipeline, const MaterialSetu
             if (textureSetup.m_stencilRead)
                 slot.m_viewData.m_flags |= TextureViewData::Flag_StencilRead;
             slot.m_readOnly = textureSetup.m_dsReadOnly;
-            slot.m_texture = textureSetup.m_existingTexture;
+            slot.m_texture = static_cast<VulkanTexture*>(textureSetup.m_existingTexture);
             slot.m_sampler = Device::Get()->CreateTextureSampler(textureSetup.m_sampler);
             m_textureSlots.push_back(slot);
 
@@ -220,6 +220,13 @@ VulkanMaterial::~VulkanMaterial()
 
 void VulkanMaterial::Bind()
 {
+    #ifdef VULKAN_DUMP_PER_FRAME_IMAGE_REFERENCES
+    Log("material refs images: ");
+    for (TextureSlot& slot : m_textureSlots)
+        Log("%x ", slot.m_texture->GetCurrentSwapImage().m_vkImage);
+    Log("\n");
+    #endif
+
     // upload dirty data to the *copy* command buffer (which will be run before the *curr* command buffer)
     UploadIfDirty(&gVulkan.m_logicalDevice, gVulkan.m_acquiredImageIndex);
 

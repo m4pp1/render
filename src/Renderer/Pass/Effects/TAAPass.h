@@ -26,6 +26,7 @@ private:
 
     View* m_view;
     uint32_t m_frame;
+    bool m_evenFrame, m_oddFrame;
 
     UniformData m_UB;
     FragConstantBufferData m_CB;

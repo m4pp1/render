@@ -58,6 +58,8 @@ struct AttachmentRef
     static const int Flag_IsResult          = 0x02;
     static const int Flag_CanBindAsInput    = 0x04;
     static const int Flag_ReadStencil       = 0x08;
+    static const int Flag_ReadsAttachmentSource = 0x10;
+    static const int Flag_ReadsLastEnabledPass  = 0x20;
 
     AttachmentRef()
         : m_samplerName(nullptr)
@@ -128,6 +130,9 @@ struct SubPass
     void                        Attach(Device* device);
     void                        Detach(Device* device);
 
+    uint32_t                    CalculateStateHash() const;
+    void                        SetStateHash(Device* device, const uint32_t stateHash);
+
     void                        UpdateBuffers(Device* device);
     void                        ClearDirtyFlags();
 
@@ -138,7 +143,21 @@ struct SubPass
     // attachment data
     VertexBuffer*               m_vertexBuffer;
     PipelineState*              m_pipeline;
-    RenderPass*                 m_renderPass;
-    Material*                   m_material;
     int                         m_renderCount;
+
+    // dynamic data
+    struct DynamicData
+    {
+        RenderPass*             m_renderPass;
+        Material*               m_material;
+    };
+
+    typedef std::map<uint32_t, DynamicData> HashToDynamicData;
+    typedef std::pair<uint32_t, DynamicData> HashToDynamicDataPair;
+
+    bool                        m_isEnabled;
+    bool*                       m_externalEnabledFlagPtr;
+    uint32_t                    m_stateHash;
+    HashToDynamicData           m_dynamicDataMap;
+    DynamicData*                m_currDynamicData;
 };

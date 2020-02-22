@@ -9,8 +9,10 @@
 
 // all RenderPassSetup::Output encountered with m_isFirstUse will set their initialLayout to VK_IMAGE_LAYOUT_UNDEFINED
 // which should hopefully help vulkan. we'll change their Image.m_imageLayout through the frame as 'RenderPass'es run
-// then SetLastUseOfRenderTargetInFrame() to transition them back at the end of the frame.
-// this will only work if we have a single PassChain (current use case) as that's where the SetLastUseOfRenderTargetInFrame() calls occur.
+// the logic at the end of PassChain::Attach_SetNextLayouts() ensures they are left in reasonable defaults (write) at the end of the frame.
+// this will only work if we have a single PassChain (current use case), because we assume everything start undefined per PassChain.
+// it also won't work with USE_BUFFER_PER_SWAP_INDEX for things which read previous frame's input (taa without TAA_DOUBLE_BUFFER), 
+// though i suspect it's possible to fix that with an 'input targets previous swapindex' flag in a few places in Texture.
 #define VK_ALL_TEXTURES_START_UNDEFINED
 
 // not strictly necessary, but with this defined our m_imageLayout assert is more precise.
@@ -86,4 +88,5 @@ private:
         TextureViewData m_viewData;
     };
     std::vector<TextureTransition>  m_textureTransitions;
+    std::vector<VkImage>            m_debugImageRefs;
 };

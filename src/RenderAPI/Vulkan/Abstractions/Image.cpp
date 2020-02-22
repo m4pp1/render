@@ -276,6 +276,9 @@ void Image::PopulateBufferImageCopy(VkBufferImageCopy& region) const
 
 void Image::CheckImageLayout(uint32_t baseMip, uint32_t numMips, uint32_t baseLayer, uint32_t numLayers, VkImageLayout oldLayout) const
 {
+    if (oldLayout == VK_IMAGE_LAYOUT_UNDEFINED)
+        return;
+
     for (uint32_t m = baseMip; m < baseMip + numMips; ++m)
     {
         for (uint32_t a = baseLayer; a < baseLayer + numLayers; ++a)

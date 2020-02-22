@@ -816,7 +816,6 @@ redo:
             // we need a Pass, but if we wrap the pass inside the View
             // - you're forced to use Views, which wasn't the design i wanted
             // - you can't add you own debug rendering
-            mainScenePassChain.UpdateUniformBuffers(&device);
             mainScenePassChain.Begin(&device);
             {
                 //mainView.Render(&device, &camera, scene, viewLighting);

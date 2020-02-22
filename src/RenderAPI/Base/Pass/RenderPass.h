@@ -40,6 +40,7 @@ struct RenderPassSetup
         TextureLayout           m_needLayout;
         TextureLayout           m_nextLayout;
         TextureViewData         m_viewData;
+        bool                    m_isFirstUse;
 
         bool IsDepthStencil() const { return m_texture->GetType() == Texture::Type::DepthBuffer; }
 
@@ -50,6 +51,7 @@ struct RenderPassSetup
             hasher.Hash(m_nextLayout);
             hasher.Hash(m_viewData.m_mipIndex);
             hasher.Hash(m_viewData.m_layerIndex);
+            hasher.Hash(m_isFirstUse);
         }
     };
 
@@ -74,13 +76,11 @@ struct RenderPassSetup
             Base::Hash(hasher);
             hasher.Hash(m_loadOp);
             hasher.Hash(m_isPresent);
-            hasher.Hash(m_isFirstUse);
         }
 
         LoadOp                  m_loadOp;
         DirectX::XMFLOAT4       m_clearColour;
         bool                    m_isPresent;
-        bool                    m_isFirstUse;
     };
 
     RenderPassSetup() {} // don't call this, it's purely for copy ctor
