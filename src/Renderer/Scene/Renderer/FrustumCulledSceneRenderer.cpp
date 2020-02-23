@@ -106,7 +106,7 @@ bool FrustumCulledSceneRenderer::PassedFrustumTest(const Frustum& frustum, Scene
         if (m_cullTest == ECullTest_Point)
             DebugSphere::Queue(centre, worldBounds.CalcRadius(), true);
 
-        DebugBounds::Queue(localBounds, worldMatrix);
+        DebugBounds::Queue(localBounds, worldMatrix, true);
     }
 
     return passed;

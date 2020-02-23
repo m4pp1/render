@@ -1,4 +1,4 @@
-// currently we don't have instance rendering, so i use SetObjectRenderData().
+// currently we don't have instance rendering, so passIndex use SetObjectRenderData().
 // dx11 doesn't support quads, so we're restricted to using tris.
 #include "stdafx.h"
 #include "Renderer/DebugUtil/DebugBounds.h"
@@ -12,7 +12,8 @@
 namespace DebugBounds
 {
     Device* g_device;
-    PipelineState* g_pipelineState;
+    const size_t NumPass = 2;
+    PipelineState* g_pipelineState[NumPass];
     VertexBuffer* g_vertexBuffer;
 
     const size_t MaxBounds = 256;
@@ -77,8 +78,11 @@ namespace DebugBounds
         { {-s, -s,  s}, {1.00, 1.00}, { 0.00, -1.00,  0.00} },
     };
 
-    DirectX::XMMATRIX g_data[MaxBounds];
-    size_t g_numData = 0;
+    struct Pass
+    {
+        DirectX::XMMATRIX g_data[MaxBounds];
+        size_t g_numData;
+    } g_pass[NumPass];
 
     void Init(Device* device)
     {
@@ -92,10 +96,13 @@ namespace DebugBounds
         layoutSetup.Add(VertexLayoutSetup::Semantic_Padding,  0, VertexLayoutSetup::Format_Float2);
         layoutSetup.Add(VertexLayoutSetup::Semantic_Padding,  0, VertexLayoutSetup::Format_Float3);
 
-        PipelineStateSetup pipelineStateSetup(layoutSetup, vertSetup, fragSetup, DeviceTopology_TriList);
-        pipelineStateSetup.m_rasterisation.m_wireframe = true;
-        pipelineStateSetup.m_depthStencil.m_depthTest = false;
-        g_pipelineState = device->CreatePipelineState(ResourceName("Bounds"), pipelineStateSetup);
+        for (int passIndex = 0; passIndex < NumPass; ++passIndex)
+        {
+            PipelineStateSetup pipelineStateSetup(layoutSetup, vertSetup, fragSetup, DeviceTopology_TriList);
+            pipelineStateSetup.m_rasterisation.m_wireframe = true;
+            pipelineStateSetup.m_depthStencil.m_depthTest = (passIndex == 1);
+            g_pipelineState[passIndex] = device->CreatePipelineState(ResourceName("Bounds"), pipelineStateSetup);
+        }
 
         g_vertexBuffer = device->CreateVertexBuffer(ResourceName("boundsVB"), &g_vertices, (UINT)sizeof(Vertex), ARRAYSIZE(g_vertices), layoutSetup, true);
     }
@@ -103,19 +110,24 @@ namespace DebugBounds
     void Done()
     {
         delete g_vertexBuffer;
-        g_device->DestroyPipelineState(g_pipelineState);
+        
+        for (int passIndex = 0; passIndex < NumPass; ++passIndex)
+            g_device->DestroyPipelineState(g_pipelineState[passIndex]);
 
         g_device = NULL;
     }
 
     void BeginView()
     {
-        g_numData = 0;
+        for (int pass = 0; pass < NumPass; ++pass)
+            g_pass[pass].g_numData = 0;
     }
 
-    void Queue(const Bounds& bounds, const DirectX::XMMATRIX& transform)
+    void Queue(const Bounds& bounds, const DirectX::XMMATRIX& transform, const bool depthTest)
     {
-        if (g_numData < MaxBounds)
+        Pass& pass = g_pass[depthTest ? 1 : 0];
+
+        if (pass.g_numData < MaxBounds)
         {
             DirectX::XMVECTOR centre = bounds.CalcCentre();
             DirectX::XMVECTOR extent = DirectX::XMVectorSubtract(bounds.GetMax(), centre);
@@ -125,7 +137,7 @@ namespace DebugBounds
             matrix *= DirectX::XMMatrixTranslationFromVector(centre);
             matrix *= transform;
 
-            g_data[g_numData++] = matrix;
+            pass.g_data[pass.g_numData++] = matrix;
         }
     }
 
@@ -133,13 +145,18 @@ namespace DebugBounds
     {
         ScopedDebugEvent scope(g_device, "Bounds");
 
-        g_device->SetPipelineState(g_pipelineState);
-        g_device->SetVertexBuffer(g_vertexBuffer);
-
-        for(int i = 0; i < g_numData; ++i)
+        for (int passIndex = 0; passIndex < NumPass; ++passIndex)
         {
-            g_device->SetObjectRenderData(ObjectRenderData(g_data[i]));
-            g_device->Draw((UINT)ARRAY_SIZE(g_vertices), 0);
+            const Pass& pass = g_pass[passIndex];
+
+            g_device->SetPipelineState(g_pipelineState[passIndex]);
+            g_device->SetVertexBuffer(g_vertexBuffer);
+
+            for (int i = 0; i < pass.g_numData; ++i)
+            {
+                g_device->SetObjectRenderData(ObjectRenderData(pass.g_data[i]));
+                g_device->Draw((UINT)ARRAY_SIZE(g_vertices), 0);
+            }
         }
     }
 }

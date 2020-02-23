@@ -313,6 +313,7 @@ void ASSAOPass::GatherSubPassSetups(const TemplateData& templateData, std::vecto
         
         #if 1 // looks a bit severe on the skybox, so add stencil test
         subpass.AddDepthOutput(SubPassSetup::AttachmentNameDepth);
+        subpass.SetDepthWrite(false); // tbh it's kinda weird that is the default in postproc. i guess it makes sense for callback passes
         subpass.SetStencilTest(Pass::StencilTest_IfSet);
         #endif
 

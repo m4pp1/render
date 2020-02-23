@@ -20,6 +20,7 @@
 #include "Renderer/DebugUtil/DebugLocator.h"
 #include "Renderer/DebugUtil/DebugSphere.h"
 #include "Renderer/DebugUtil/DebugText.h"
+#include "Renderer/DebugUtil/DebugBounds.h"
 #include "RenderAPI/Core/Light/Light.h"
 #include "Renderer/Scene/Resources/Resources.h"
 #include "Renderer/Landscape/LandscapeSceneObject.h"
@@ -68,6 +69,7 @@ float ambient = 0.2f;
 //#define TERRAIN_TEST
 //#define TERRAIN_TEST_GOD_RAYS
 #define TERRAIN_TEST_WATER_EDGE
+#define DEBUG_RENDER_UNIT_CUBE
 
 #define USE_INTEL_SSAO
 #define USE_TAA
@@ -345,6 +347,25 @@ private:
     const bool InSkyBoxPass = true;
     UnitSphere* m_unitSphere;
     float m_scale;
+};
+
+// slightly weirdly, there is nowhere in the main loop you can render debug geometry
+class UnitCube : public SceneObject
+{
+public:
+    UnitCube() : SceneObject() 
+    {
+        float half = 0.5f;
+        m_bounds.Set(
+            DirectX::XMLoadFloat3(&DirectX::XMFLOAT3(-half, -half, -half)),
+            DirectX::XMLoadFloat3(&DirectX::XMFLOAT3(+half, +half, +half)));
+    }
+
+protected:
+    void Render(Device* device, const ObjectRenderData& objectRenderData, const SceneRenderPass sceneRenderPass) const override
+    {
+        DebugBounds::Queue(GetLocalBounds(), objectRenderData.m_worldMatrix, true);
+    }
 };
 
 #ifdef TERRAIN_TEST
@@ -692,6 +713,11 @@ redo:
         SkySphere* skySphere = new SkySphere(&device);
         skySphere->SetPos(sceneCentre);
         scene.AddObject(skySphere);
+        #endif
+
+        #ifdef DEBUG_RENDER_UNIT_CUBE
+        SceneObject* unitCube = new UnitCube();
+        scene.AddObject(unitCube);
         #endif
 
         #if !defined(TERRAIN_TEST)
