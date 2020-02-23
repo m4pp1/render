@@ -455,22 +455,26 @@ reflection
     - VulkanPipelineState::Get() takes 11%
 
 assimp bugs
-- ladybug doesn't delete all its textures: 
+- ladybug crashes on startup
+  also, ladybug doesn't delete all its textures: 
   m_name  "SwissCastle.jpg" std::basic_string<char,std::char_traits<char>,std::allocator<char> >
     m_refCount  0x00000013  unsigned long
   m_name  "wings.jpg" std::basic_string<char,std::char_traits<char>,std::allocator<char> >
     m_refCount  0x00000001  unsigned long
-- karen_suit: zoom is too insane to view properly. leaks on shutdown: "Karen_Eye_dif.tga"
-- cube/normal is just grey (no lights?)
-- cube/normal -> cube/spec memory corrption
 - cube/spec is pretty overbright
 - alex crashes with invalid GenericMaterialSlotID
   then
     Expression: foundBinding - material:Material #10 FRAG set:1 binding:22 name:(null)/g_specularTexture type:2 did not have descriptor write
   so i guess something defined SPECULAR_TEXTURE but didn't set the define for some reason
+  ^ now crashes in 
+    Expression: srv[slot.m_bindPoint] == nullptr - clash between structured buffer and texture, both use T slots
+    there are no structured buffers, m_textures[0].m_bindPoint is 0
+    ^ we have two diffuse shaders :S
+- olga: transparency issues  
 - triss1 has no all detail maps (and arms?)  
   triss body_01 reads into null-filled materials array
   (see w2mesh above)
+- bob: "fudge: calculated bounding is wrong"
 
 learn
 - https://www.artstation.com/artwork/z6W84
@@ -560,7 +564,7 @@ c++ things (from https://keep.google.com/#LIST/1-CQ_4xw37PnHaVAlZ_yFMjuspzmVAV9b
 - more use of forwardable enums
 
 sponza
-- AssImpSceneLoader.cpp's Sponza scale hack should be moved out
+x AssImpSceneLoader.cpp's Sponza scale hack should be moved out
   so we can pass in a scale via ResourceParams
   (see params.m_scale comment in render.cpp)
 - consider instancing (their sample doesn't do this), this is pretty tedious

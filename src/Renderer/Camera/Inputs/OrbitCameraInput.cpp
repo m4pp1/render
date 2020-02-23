@@ -16,7 +16,7 @@ OrbitCameraInput::OrbitCameraInput()
 void OrbitCameraInput::Init()
 {
     m_cameraRot = DirectX::XMFLOAT3(0, 0, 0);
-    m_cameraZoom = 0;
+    m_cameraZoom = 1.0f;
     m_sceneRadius = 0;
 }
 
@@ -25,8 +25,8 @@ void OrbitCameraInput::InitForScene(DirectX::XMVECTOR sceneCentre, float sceneRa
     m_sceneCentre = sceneCentre;
     m_sceneRadius = sceneRadius;
 
-    if (m_cameraZoom == 0)
-        SetZoom(sceneRadius);
+    //if (m_cameraZoom == 0)
+    //    SetZoom(sceneRadius);
 }
 
 void OrbitCameraInput::UpdateCameraFromVars(Camera* camera)
@@ -37,10 +37,11 @@ void OrbitCameraInput::UpdateCameraFromVars(Camera* camera)
     DirectX::XMVECTOR up = DirectX::XMLoadFloat3(&DirectX::XMFLOAT3(0, 1, 0));
 
     pos = DirectX::XMVector4Transform(pos, rot);
+    pos = DirectX::XMVectorAdd(pos, m_sceneCentre);
     up = DirectX::XMVector4Transform(up, rot);
 
     camera->LookAt(
-        DirectX::XMVectorAdd(pos, m_sceneCentre),
+        pos,
         m_sceneCentre,
         up);
 }

@@ -15,6 +15,7 @@ public:
     ResourceParams()
         : m_loadFlags(0)
         , m_parent(NULL)
+        , m_scale(1.0f)
     {
     }
 
@@ -22,6 +23,9 @@ public:
 
     void SetFlags(const int loadFlags) { m_loadFlags = loadFlags; }
     const int GetFlags() const { return m_loadFlags; }
+
+    void SetScale(float scale) { m_scale = scale; }
+    float GetScale() const { return m_scale; }
 
     void SetAttachObject(SceneObject* parent) { m_parent = parent; }
     SceneObject* GetAttachObject() const { return m_parent; }
@@ -35,6 +39,7 @@ public:
 
 private:
     int m_loadFlags;
+    float m_scale;
     SceneObject* m_parent;
     ShaderDefineVector m_vertexShaderDefines;
     ShaderDefineVector m_pixelShaderDefines;

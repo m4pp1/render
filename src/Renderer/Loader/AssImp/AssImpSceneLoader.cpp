@@ -179,25 +179,7 @@ void AssImpLoadScene(const char* filename, const ResourceParams& params, SceneOb
 
         //AssImpLoadLights(scene, attachObject);
 
-        if (AssImpLoaderHack_Get() == KarenMeshWithInvalidUVChannel)
-        {
-            float scale = 1;
-            DirectX::XMMATRIX matrix = attachObject->GetLocalMatrix();
-            DirectX::XMMATRIX scaleMatrix = DirectX::XMMatrixScaling(scale, scale, scale);
-            DirectX::XMMATRIX newMatrix = DirectX::XMMatrixMultiply(matrix, scaleMatrix);
-
-            attachObject->SetLocalMatrix(newMatrix);
-        }
-        else if (AssImpLoaderHack_Get() == Sponza)
-        {
-            float scale = 0.01f;
-            DirectX::XMMATRIX matrix = attachObject->GetLocalMatrix();
-            DirectX::XMMATRIX scaleMatrix = DirectX::XMMatrixScaling(scale, scale, scale);
-            DirectX::XMMATRIX newMatrix = DirectX::XMMatrixMultiply(matrix, scaleMatrix);
-
-            attachObject->SetLocalMatrix(newMatrix);
-        }
-        else if (AssImpLoaderHack_Get() == WitcherAsset)
+        if (AssImpLoaderHack_Get() == WitcherAsset)
         {
             DirectX::XMMATRIX matrix = attachObject->GetLocalMatrix();
             matrix *= DirectX::XMMatrixRotationX((float)M_PI / 2.0f); // so default rotation rotates around waist

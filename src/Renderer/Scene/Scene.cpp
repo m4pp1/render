@@ -94,6 +94,9 @@ SceneObject* Scene::Import(const char* filename, const ResourceParams& params)
     SceneObject* parent = params.GetAttachObject() ? params.GetAttachObject() : m_root;
     SceneObject* ret = NULL;
 
+    const float scale = params.GetScale();
+    DirectX::XMMATRIX scaleMatrix = DirectX::XMMatrixScaling(scale, scale, scale);
+
     size_t numInstancesToLoad = SceneDebug_CreateMultipleInstances ? 2 : 1;
     for(size_t i = 0; i < numInstancesToLoad; i++)
     {
@@ -103,11 +106,12 @@ SceneObject* Scene::Import(const char* filename, const ResourceParams& params)
         if (!ret)
             ret = instance; // obviously this will only return the first for SceneDebug_CreateMultipleInstances
 
+        DirectX::XMMATRIX matrix = scaleMatrix * instance->GetLocalMatrix();
+
         if (SceneDebug_CreateMultipleInstances)
-        {
-            DirectX::XMMATRIX matrix = DirectX::XMMatrixTranslation(float(i) * 10.0f, 0, 0); // TODO: not ideal. this stomps over the loaded root matrix
-            instance->SetLocalMatrix(matrix);
-        }
+            matrix *= DirectX::XMMatrixTranslation(float(i) * 10.0f, 0, 0);
+
+        instance->SetLocalMatrix(matrix);
 
         if (SceneDebug_DumpOnLoad)
             SceneDump::Recurse(instance, 0);

@@ -69,7 +69,7 @@ float ambient = 0.2f;
 //#define TERRAIN_TEST
 //#define TERRAIN_TEST_GOD_RAYS
 #define TERRAIN_TEST_WATER_EDGE
-#define DEBUG_RENDER_UNIT_CUBE
+//#define DEBUG_RENDER_UNIT_CUBE
 
 #define USE_INTEL_SSAO
 #define USE_TAA
@@ -365,6 +365,11 @@ protected:
     void Render(Device* device, const ObjectRenderData& objectRenderData, const SceneRenderPass sceneRenderPass) const override
     {
         DebugBounds::Queue(GetLocalBounds(), objectRenderData.m_worldMatrix, true);
+
+        // bugged
+        //float tiny = 0.5f;
+        //DirectX::XMMATRIX tinyMatrix = DirectX::XMMatrixScaling(tiny, tiny, tiny);
+        //DebugBounds::Queue(GetLocalBounds(), tiny * objectRenderData.m_worldMatrix, true);
     }
 };
 
@@ -604,9 +609,14 @@ redo:
 #else
         ambient = 0.2f;
 
+        // - attempt to chose a reasonable default zoom for the model based on radius (but there are still issues tbh)
+        // - probably move 'scale' up into the models definition, then ensure we use them when g_forceModel is set, below will do for now though.
+        //   manual scale values here do help though, as they keep camera movement consistent
+        // - DEBUG_RENDER_UNIT_CUBE can be used to help set a reasonable scale value and resolve offset issues
         const char* name = g_forceModel ? g_forceModel : g_models[0];
         int loadFlags = 0;
         bool orbitCamera = true;
+        float scale = 1.0f;
 
         if (strstr(name, "duck"))
         {
@@ -614,25 +624,34 @@ redo:
         }
         else if (strstr(name, "bob.md5mesh"))
         {
-            loadFlags = ResourceParams::LoadFlags_NoLights; CameraInput::SetZoom(50.0f);
+            loadFlags = ResourceParams::LoadFlags_NoLights;
+            CameraInput::SetZoom(50.0f); // << fudge: calculated bounding is wrong
         }
         else if (strstr(name, "ladybug"))
         {
             CameraInput::SetRot(DirectX::XMFLOAT3(-76.7601624f, 0, 6.80737782f)); CameraInput::SetZoom(35.0f);
             sceneHasLights = true;
         }
-        //else if (strstr(name, "Karen_Suit.dae"))
-        //{
-        //    CameraInput::SetZoom(0.1f);
-        //}
         else if (strstr(name, "PC_ShaoJun") || strstr(name, "PC_Orelov"))
         {
             CameraInput::SetRot(DirectX::XMFLOAT3((float)-M_PI, 0, 0));
-            CameraInput::SetZoom(37.5f);
+            scale = 1.0f / 100.0f;
             //sceneHasLights = true;
             if (strstr(name, "PC_ShaoJun"))
                 ambient = 0.3f;
         }
+        else if (strstr(name, "Lara_Croft"))
+            scale = 0.25f; // possible bounding error, not framed without this, but it's a more sensible scale anyway
+        else if (strstr(name, "monkey"))
+            scale = 1.0f / 200.0f;
+        else if (strstr(name, "cube"))
+            scale = 0.5f; // give a little border
+        else if (strstr(name, "Cableender"))
+            scale = 1.0f / 300.0f;
+        else if (strstr(name, "Karen_Suit"))
+            scale = 15.0f;
+        else if (strstr(name, "olga.obj"))
+            scale = 0.25f; // weirdly off centre. is probably breaking radius code
         else if (strstr(name, "Document1.dae"))
         {
             CameraInput::SetRot(DirectX::XMFLOAT3(2.16f, 0, 0.17f));
@@ -649,18 +668,22 @@ redo:
         {
             // TODO: set params.m_scale here, or something like that to avoid the hack in AssImpSceneLoader.cpp
             CameraInput::SetOrbitCamera(false);
-            CameraInput::SetPos(DirectX::XMFLOAT3(/*8.66f, 2.85f, 0.49f*/0,0,0));
+            CameraInput::SetPos(DirectX::XMFLOAT3(/*8.66f, 2.85f, 0.49f*/0, 0, 0));
             CameraInput::SetRot(DirectX::XMFLOAT3((float)-M_PI, 0, 0));
             CameraInput::SetZoom(1.0f);
             ambient = 0.3f;
             orbitCamera = false;
+            scale = 0.01f;
         }
+        else if (strstr(name, "triss.w2mesh"))
+            scale = 0.5f;
 
 #if defined(VULKAN) && 0
 		// VULKAN_TODO: load something once we're ticking
 #else
         ResourceParams params;
         params.SetFlags(loadFlags);
+        params.SetScale(scale);
         scene.Import(name, params);
 
         if (!strcmp(name, "models\\witcher3\\triss1_w2mesh\\body_01_wa__triss.w2mesh"))

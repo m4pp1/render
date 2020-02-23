@@ -24,8 +24,8 @@ bool                            g_firstUpdate;
 
 void CameraInput::Init()
 {
-    CameraMoveSpeed = 0.05f;//1.0f;
-    CameraRotateSpeed = ((float)M_PI * 2.0f) / 60.0f;
+    CameraMoveSpeed   = 0.25f * 0.05f;//1.0f;
+    CameraRotateSpeed = 0.5f * ((float)M_PI * 2.0f) / 60.0f;
 
     g_orbitCameraInput.Init();
     g_flyCameraInput.Init();
