@@ -418,14 +418,6 @@ void SubPass::Render(Device* device)
     if (m_name == "assao-depth-mips-1"/*"assao-apply"*/)
         m_name == m_name;
 
-    if (m_flags & Flag_OneShot)
-    {
-        if (m_renderCount > 0)
-            m_renderCount--;
-        else
-            return;
-    }
-
     UpdateBuffers(device); // hack to try and force an update of UB before next frame
 
     if (m_pipelineStateVariant)

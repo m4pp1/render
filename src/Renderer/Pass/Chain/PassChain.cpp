@@ -650,9 +650,21 @@ void PassChain::Begin(Device* device)
     device->PushDebugEvent(m_name.c_str());
 #endif
 
-    // set enabled flags from owner
+    // set enabled flags from owner (and handle one-shot)
     for (SubPass* subPass : m_subPasses)
-        subPass->m_isEnabled = subPass->m_ownerPass->m_enabled;
+    {
+        bool enabled = subPass->m_ownerPass->m_enabled;
+
+        if (subPass->m_flags & SubPass::Flag_OneShot)
+        {
+            if (subPass->m_renderCount > 0)
+                subPass->m_renderCount--;
+            else
+                enabled = false;
+        }
+
+        subPass->m_isEnabled = enabled;
+    }
 
     // update all Passes (this may update their enabled state)
     Pass::TemplateData templateData;

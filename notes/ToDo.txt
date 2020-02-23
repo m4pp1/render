@@ -620,6 +620,7 @@ bugs
 - tiles are glitching in 4k on vk? [saw once in release. lots of swapping?]
 - ENABLE_SCENE_OBJECT_CULLING: strange spike when transitioning to 'no objects'
 - nb. we run out of descriptor sets after changing a few times, probably my pooling is bugged/doesn't support free
+  ^ fullscreen toggle seems to run us out of descriptor sets quickly
 - tonemap-oneshot-last-lowest still seems to be run, it just doesn't have an input
 
 assao
@@ -634,6 +635,8 @@ x ASSAOPass.cpp: // TODO: add m_settings tweakables
 - test with 0 blur passes
 - ASSAOPass.cpp: "// TODO: shouldn't this be ?1:4". seemed like it when adding "fudge"
 - ASSAOPass.cpp: "// TODO: fix tweak, it erroneously generates an event during startup"
+- ASSAO is still starting at 4ms sometimes, even though it idles at 2ms
+- baked ao?
 
 taa
 - some way of inserting the velocity write code into many shaders
@@ -650,3 +653,4 @@ x why does the mouse only seem to be updating at half-frame rate
   when you have TAA render velocity
   ^ couldn't get this any better
   
+

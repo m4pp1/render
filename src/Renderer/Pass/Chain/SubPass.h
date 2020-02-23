@@ -143,7 +143,6 @@ struct SubPass
     // attachment data
     VertexBuffer*               m_vertexBuffer;
     PipelineState*              m_pipeline;
-    int                         m_renderCount;
 
     // dynamic data
     struct DynamicData
@@ -157,6 +156,7 @@ struct SubPass
 
     bool                        m_isEnabled;
     bool*                       m_externalEnabledFlagPtr;
+    int                         m_renderCount;
     uint32_t                    m_stateHash;
     HashToDynamicData           m_dynamicDataMap;
     DynamicData*                m_currDynamicData;
