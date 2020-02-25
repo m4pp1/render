@@ -40,7 +40,7 @@ struct MaterialTextureSetup : TextureSetup
     TextureViewData         m_viewData;         // TODO: this /could/ go in TextureSetup instead? definitely: we should use TextureViewData
     TextureSamplerSetup     m_sampler;
     const char*             m_materialSlotName;
-    unsigned int            m_materialSlotID;   // eg. GenericMaterialSlotID
+    unsigned int            m_materialSlotID;   // eg. GenericMaterialSlotID << if trying to set this directly, you will also need to change m_materialSlotName
     unsigned int            m_uvChannel;        // ie. 0=TEXCOORD0 etc (likely this is the binding index in Vulkan)
 };
 

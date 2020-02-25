@@ -347,7 +347,7 @@ void AssImpLoadMaterial(aiMaterial* data, const std::string& name, const Resourc
                     // add a specular map (i think this is something more specific: .r=spec, .g=?, .b=0, .a=1, maybe one is pow?
                     diffuseSuffix[1] = 's'; // change _dm.dds to _sm.dds
 
-                    textureSetup.m_materialSlotID = GenericMaterialSlotID_Specular0;
+                    textureSetup.SetMaterialSlotID(GenericMaterialSlotID_Specular0);
                     textureSetup.Init(textureSetupPath);
                     materialSetup.SetTexture(ShaderType_Frag, textureSetup);
 
@@ -368,7 +368,7 @@ void AssImpLoadMaterial(aiMaterial* data, const std::string& name, const Resourc
                     // add a specular map
                     diffuseSuffix[1] = 'n'; // change _dm.dds to _sm.dds
 
-                    textureSetup.m_materialSlotID = GenericMaterialSlotID_Height0;
+                    textureSetup.SetMaterialSlotID(GenericMaterialSlotID_Height0);
                     textureSetup.Init(textureSetupPath);
                     materialSetup.SetTexture(ShaderType_Frag, textureSetup);
                 }

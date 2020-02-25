@@ -36,6 +36,12 @@ struct GenericMaterialTextureSetup : MaterialTextureSetup
         m_materialSlotID = (unsigned int)ID; // slightly contentious but keeps TextureLoaded working
     }
 
+    void SetMaterialSlotID(const GenericMaterialSlotID ID)
+    {
+        m_materialSlotID = ID;
+        m_materialSlotName = GetGenericMaterialSlotName(ID);
+    }
+
     // copy ctor to cope with lack of shared_ptr<> in MaterialTextureSetup
     GenericMaterialTextureSetup(const GenericMaterialTextureSetup& other)
         : MaterialTextureSetup(other)
