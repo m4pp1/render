@@ -648,7 +648,7 @@ x ASSAOPass.cpp: // TODO: add m_settings tweakables
 - ASSAOPass.cpp: "// TODO: fix tweak, it erroneously generates an event during startup"
 - ASSAO is still starting at 4ms sometimes, even though it idles at 2ms
 - baked ao?
-- we're getting some weird artefacts reading off the right hand side of the buffer. did i use the right sampler?
+x we're getting some weird artefacts reading off the right hand side of the buffer. did i use the right sampler?
 
 taa
 - some way of inserting the velocity write code into many shaders

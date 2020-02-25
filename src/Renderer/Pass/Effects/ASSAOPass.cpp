@@ -72,8 +72,12 @@ void ASSAOPass::GatherSubPassSetups(const TemplateData& templateData, std::vecto
 
     TextureSamplerSetup viewspaceDepthTapSampler;
     viewspaceDepthTapSampler.m_interpolate = false; //point
+    viewspaceDepthTapSampler.m_uAddressing = TextureSamplerSetup::Addressing_Clamp;
+    viewspaceDepthTapSampler.m_vAddressing = TextureSamplerSetup::Addressing_Clamp;
 
     TextureSamplerSetup linearClampSampler;
+    linearClampSampler.m_uAddressing = TextureSamplerSetup::Addressing_Clamp;
+    linearClampSampler.m_vAddressing = TextureSamplerSetup::Addressing_Clamp;
 
     const uint32_t mipLevels = (qualityLevel > 1) ? SSAO_DEPTH_MIP_LEVELS : 1;
     {
