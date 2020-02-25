@@ -287,7 +287,9 @@ void VulkanTexture::InitImageView(
     }
     else
     {
-        if (numLayers > 1 && GetNumLayers() > 1)
+        if (GetType() == Texture::CubeMap)
+            vkImageViewType = VK_IMAGE_VIEW_TYPE_CUBE;
+        else if (numLayers > 1 && GetNumLayers() > 1)
             vkImageViewType = VK_IMAGE_VIEW_TYPE_2D_ARRAY;
         else
             vkImageViewType = VK_IMAGE_VIEW_TYPE_2D;
