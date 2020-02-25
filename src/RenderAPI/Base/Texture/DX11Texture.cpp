@@ -17,6 +17,12 @@ void DX11Texture::CreateTextureViewResource(const TextureViewData& data, ID3D11S
         srViewDesc.TextureCube.MipLevels = numMips;
         srViewDesc.TextureCube.MostDetailedMip = baseMip;
     }
+    else if (GetType() == Texture::CubeMap)
+    {
+        srViewDesc.ViewDimension = D3D_SRV_DIMENSION_TEXTURECUBE;
+        srViewDesc.TextureCube.MostDetailedMip = baseMip;
+        srViewDesc.TextureCube.MipLevels = numMips;
+    }
     else if (numLayers > 1 && GetNumLayers() > 1)
     {
         srViewDesc.ViewDimension = D3D11_SRV_DIMENSION_TEXTURE2DARRAY;
