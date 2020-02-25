@@ -455,12 +455,15 @@ reflection
     - VulkanPipelineState::Get() takes 11%
 
 assimp bugs
-- ladybug crashes on startup
-  also, ladybug doesn't delete all its textures: 
-  m_name  "SwissCastle.jpg" std::basic_string<char,std::char_traits<char>,std::allocator<char> >
-    m_refCount  0x00000013  unsigned long
-  m_name  "wings.jpg" std::basic_string<char,std::char_traits<char>,std::allocator<char> >
-    m_refCount  0x00000001  unsigned long
+- ladybug 
+  x crashes on startup
+  x also, ladybug doesn't delete all its textures: 
+    m_name  "SwissCastle.jpg" std::basic_string<char,std::char_traits<char>,std::allocator<char> >
+      m_refCount  0x00000013  unsigned long
+    m_name  "wings.jpg" std::basic_string<char,std::char_traits<char>,std::allocator<char> >
+      m_refCount  0x00000001  unsigned long
+  - lighting differs in stencil and tiled lighting
+  - there are also weird hacks in LightObject which, among other things, make positions appear incorrect
 - cube/spec is pretty overbright
 - alex crashes with invalid GenericMaterialSlotID
   then

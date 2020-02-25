@@ -100,6 +100,18 @@ inline void CalculateTileLightBounds(
     const Light& light,
     TileLightBounds& lightBounds)
 {
+    if (light.m_isPoint == false)
+    {
+        lightBounds.minx = 0;
+        lightBounds.maxx = tilesX - 1;
+        lightBounds.miny = 0;
+        lightBounds.maxy = tilesY - 1;
+        lightBounds.minz = 0;
+        lightBounds.maxz = tilesZ - 1;
+
+        return;
+    }
+
     DirectX::XMFLOAT3 lightView;
     DirectX::XMStoreFloat3(&lightView, DirectX::XMVector3TransformCoord(DirectX::XMLoadFloat3(&light.m_vector), camera->GetViewMatrix()));
 

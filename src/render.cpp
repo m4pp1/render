@@ -110,7 +110,7 @@ const char* g_forceModel =
     //"models\\hierarchy.lwo"
     //"models\\alex\\Alex.FBX"
     //"models\\cube\\normal\\cube.fbx"
-    //"models\\ladybug\\a\\ladybug.fbx"
+    "models\\ladybug\\a\\ladybug.fbx"
     //"models\\Lara_Croft\\Lara_Croft.obj"
     //"models\\monkey\\monkey.obj"
     //"models\\duck.dae"
@@ -119,7 +119,7 @@ const char* g_forceModel =
     //"models\\karen\\Karen_Suit.dae"
     //"models\\witcher3\\triss1_w2mesh\\body_01_wa__triss.w2mesh"
     //"models\\witcher3\\triss1_w2mesh\\he_01_wa__triss.w2mesh"
-    "models\\sponza\\sponza.obj"
+    //"models\\sponza\\sponza.obj"
     ;
 const int IDM_FirstModel = 5000; // seems out of the way of anything we create in resource editor
 HMENU g_modelMenu;
@@ -629,7 +629,8 @@ redo:
         }
         else if (strstr(name, "ladybug"))
         {
-            CameraInput::SetRot(DirectX::XMFLOAT3(-76.7601624f, 0, 6.80737782f)); CameraInput::SetZoom(35.0f);
+            CameraInput::SetRot(DirectX::XMFLOAT3(-76.7601624f, 0, 6.80737782f)); 
+            scale = 1.0f / 35.0f;//CameraInput::SetZoom(35.0f); << beware: adjusting the scale exposes bug in debug rendering lights
             sceneHasLights = true;
         }
         else if (strstr(name, "PC_ShaoJun") || strstr(name, "PC_Orelov"))
@@ -661,7 +662,8 @@ redo:
         else if (strstr(name, "Alex.FBX"))
         {
             CameraInput::SetRot(DirectX::XMFLOAT3((float)-M_PI, 0, 0));
-            CameraInput::SetZoom(30.0f);
+            scale = 1.0f / 60.0f;
+            //CameraInput::SetZoom(30.0f);
             ambient = 0.3f;
         }
         else if (strstr(name, "sponza.obj"))
