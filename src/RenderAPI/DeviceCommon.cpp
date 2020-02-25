@@ -271,35 +271,48 @@ void Device::DestroyPipelineState(PipelineState* pipelineState)
 #endif
 }
 
+void CameraVars::Set(Camera* camera, DirectX::XMVECTOR cameraOffset)
+{
+    m_activeCamera = camera;;
+
+    // jitter
+#if 1
+    m_jitter = DirectX::XMMatrixTranslation(cameraOffset.m128_f32[0], cameraOffset.m128_f32[1], cameraOffset.m128_f32[2]);
+#else
+    m_jitter = DirectX::XMMatrixIdentity();
+#endif
+
+    // cache vars
+    const DirectX::XMMATRIX& currView = camera->GetViewMatrix();
+    const DirectX::XMMATRIX& lastView = camera->GetLastViewMatrix();
+    const DirectX::XMMATRIX& currProj = camera->GetProjMatrix();
+
+    m_currView = currView;
+    m_lastViewProj = lastView * currProj * m_jitter;
+    m_currViewProj = currView * currProj * m_jitter;
+}
+
 // note: transpose was previously only used on Vulkan if USE_TRANSPOSED_MATRICES was defined
 void Device::SetCamera(Camera* camera, DirectX::XMVECTOR cameraOffset)
 {
-    // set pointers
-    m_activeCamera = camera;
+    CameraVars& vars = m_cameraVars;
+    vars.Set(camera, cameraOffset);
 
     for (DeviceInitable* initable : m_initables)
         initable->SetCamera(camera);
 
-    // jitter
-#if 1
-    m_jitterMatrix = DirectX::XMMatrixTranslation(cameraOffset.m128_f32[0], cameraOffset.m128_f32[1], cameraOffset.m128_f32[2]);
-#else
-    m_jitterMatrix = DirectX::XMMatrixIdentity();
-#endif
-
     // cache vars
-    const DirectX::XMMATRIX& viewMatrix = camera->GetViewMatrix();
-    DirectX::XMMATRIX projMatrix = camera->GetProjMatrix();
-    projMatrix = DirectX::XMMatrixMultiply(projMatrix, m_jitterMatrix);
+    const DirectX::XMMATRIX& currView = camera->GetViewMatrix();
+    const DirectX::XMMATRIX& currProj = camera->GetProjMatrix();
 
     // write cb
     PerViewConstantBuffer cb;
 
-    cb.m_view = DirectX::XMMatrixTranspose(viewMatrix);
-    cb.m_proj = DirectX::XMMatrixTranspose(projMatrix);
+    cb.m_view = DirectX::XMMatrixTranspose(currView);
+    cb.m_proj = DirectX::XMMatrixTranspose(currProj * vars.m_jitter);
 
-    cb.m_invView = DirectX::XMMatrixTranspose(DirectX::XMMatrixInverse(NULL, viewMatrix));
-    cb.m_invProj = DirectX::XMMatrixTranspose(DirectX::XMMatrixInverse(NULL, projMatrix));
+    cb.m_invView = DirectX::XMMatrixTranspose(DirectX::XMMatrixInverse(NULL, currView));
+    cb.m_invProj = DirectX::XMMatrixTranspose(DirectX::XMMatrixInverse(NULL, currProj * vars.m_jitter));
 
     //calculate values to restore z buffer depth to scene depth, see "ProjectionA = " in https ://mynameismjp.wordpress.com/2010/09/05/position-from-depth-3/
     float zNear = camera->GetZNear();
@@ -315,33 +328,26 @@ void Device::SetCamera(Camera* camera, DirectX::XMVECTOR cameraOffset)
     InternalSetCamera(camera, cb);
 }
 
-// TODO: we could just cache the matrices locally and avoid having to apply jitterMatrix each time
-void Device::BuildPerObjectData(DirectX::XMMATRIX worldMatrix, Camera* camera, const DirectX::XMMATRIX& jitterMatrix, PerObjectVertexConstantBuffer& data)
+void Device::BuildPerObjectData(DirectX::XMMATRIX worldMatrix, PerObjectVertexConstantBuffer& data)
 {
-    DirectX::XMMATRIX view = camera->GetViewMatrix();
-    DirectX::XMMATRIX proj = camera->GetProjMatrix();
-    proj = DirectX::XMMatrixMultiply(camera->GetProjMatrix(), jitterMatrix);
+    CameraVars& vars = m_cameraVars;
 
-    DirectX::XMMATRIX modelView = worldMatrix * view;
-    DirectX::XMMATRIX modelViewProj = modelView * proj;
-
-    // quite a few assumptions here
+    // quite a few assumptions in m_prevWorldViewProjection
     // - model matrix hasn't changed (this is goint to be annoying)
     // - skinning matrices haven't changed (eek!)
     // - proj matrix has't changed
-    DirectX::XMMATRIX prevFrameMVP = worldMatrix * camera->GetLastViewMatrix() * proj;
 
-    memcpy(&data.m_world, &XMMatrixTranspose(worldMatrix), sizeof(DirectX::XMMATRIX));
-    memcpy(&data.m_worldView, &XMMatrixTranspose(modelView), sizeof(DirectX::XMMATRIX));
-    memcpy(&data.m_worldViewProjection, &XMMatrixTranspose(modelViewProj), sizeof(DirectX::XMMATRIX));
-    memcpy(&data.m_prevWorldViewProjection, &XMMatrixTranspose(prevFrameMVP), sizeof(DirectX::XMMATRIX));
+    data.m_world = XMMatrixTranspose(worldMatrix);
+    data.m_worldView = XMMatrixTranspose(worldMatrix * vars.m_currView);
+    data.m_worldViewProjection = XMMatrixTranspose(worldMatrix * vars.m_currViewProj);
+    data.m_prevWorldViewProjection = XMMatrixTranspose(worldMatrix * vars.m_lastViewProj);
 }
 
+// note: don't use the scene camera, use the supplied camera
 DirectX::XMMATRIX Device::BuildWorldViewProjectionMatrix(const DirectX::XMMATRIX& worldMatrix, Camera* camera)
 {
-    PerObjectVertexConstantBuffer cb;
+    CameraVars vars;
+    vars.Set(camera, DirectX::g_XMZero);
 
-    BuildPerObjectData(worldMatrix, camera, m_jitterMatrix, cb);
-
-    return cb.m_worldViewProjection;
+    return XMMatrixTranspose(worldMatrix * vars.m_currViewProj);
 }

@@ -50,7 +50,7 @@ void Device::SetObjectRenderData(const ObjectRenderData& renderData)
 {
     // shared code
     PerObjectVertexConstantBuffer vcb;
-    BuildPerObjectData(m_worldMatrix = renderData.m_worldMatrix, m_activeCamera, m_jitterMatrix, vcb);
+    BuildPerObjectData(renderData.m_worldMatrix, vcb);
 
     // write the entry to m_objectMatrixUniformChain
     assert(gVulkan.m_nextObjectIndex < Vulkan::MaxObjectsPerScene);

@@ -99,7 +99,6 @@ Device::Device(HWND hWnd, const unsigned int width, const unsigned int height, c
     :   m_width(width)
     ,   m_height(height)
     ,   m_lightingConfig(lightingConfig)
-    ,   m_activeCamera(NULL)
 {
     assert(!sm_device);
     sm_device = this;
@@ -916,7 +915,7 @@ void Device::SetObjectRenderData(const ObjectRenderData& renderData)
 {
     // shared code
     PerObjectVertexConstantBuffer vcb;
-    BuildPerObjectData(m_worldMatrix = renderData.m_worldMatrix, m_activeCamera, m_jitterMatrix, vcb);
+    BuildPerObjectData(renderData.m_worldMatrix, vcb);
 
     // platform code
     gDX11.SetObjectRenderData(renderData, vcb);

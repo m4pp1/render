@@ -648,6 +648,7 @@ x ASSAOPass.cpp: // TODO: add m_settings tweakables
 - ASSAOPass.cpp: "// TODO: fix tweak, it erroneously generates an event during startup"
 - ASSAO is still starting at 4ms sometimes, even though it idles at 2ms
 - baked ao?
+- we're getting some weird artefacts reading off the right hand side of the buffer. did i use the right sampler?
 
 taa
 - some way of inserting the velocity write code into many shaders
@@ -656,7 +657,7 @@ taa
 - probably tone down the blur, it loks mad in sponza
   ^ even with it disabled it's a bit ghosty
 x change format and add packing/unpacking
-- dx11 & consider caching proj*jitter
+x dx11 & consider caching proj*jitter
 
 general
 x why does the mouse only seem to be updating at half-frame rate

@@ -24,6 +24,22 @@ struct PerObjectVertexConstantBuffer
     DirectX::XMMATRIX   m_prevWorldViewProjection;  // this will only be USED if VELOCITY is defined in the shader, but we need the struct to be a known size
 };
 
+struct CameraVars
+{
+    CameraVars()
+        : m_activeCamera(nullptr)
+    {
+    }
+
+    void Set(Camera* camera, DirectX::XMVECTOR cameraOffset);
+
+    Camera*             m_activeCamera;
+    DirectX::XMMATRIX   m_jitter;
+    DirectX::XMMATRIX   m_currView;
+    DirectX::XMMATRIX   m_currViewProj; // jitter applied
+    DirectX::XMMATRIX   m_lastViewProj;
+};
+
 // dx11 style rect: where right is confusingly a width if x is 0
 struct ScissorRect
 {

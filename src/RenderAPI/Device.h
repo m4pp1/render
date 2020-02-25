@@ -161,7 +161,7 @@ public:
     void BeginView();
 
     void SetCamera(Camera* camera, DirectX::XMVECTOR cameraOffset = DirectX::g_XMZero);
-    Camera* GetCamera() { return m_activeCamera; }
+    Camera* GetCamera() { return m_cameraVars.m_activeCamera; } // tbh exposing CameraVars might be preferable. the Camera's ProjMatrix won't have jitter applied
 
     void GetViewportRect(ScissorRect& viewportRect) const;
 
@@ -223,7 +223,7 @@ private:
     void DoneCommon();
     ShaderCode* InternalCompile(const ShaderCodeSetup& setup, const ShaderDefineVector& engineDefines, bool assertOnError, bool optimise);
     void InternalSetCamera(Camera* camera, const PerViewConstantBuffer& cb);
-    void BuildPerObjectData(DirectX::XMMATRIX worldMatrix, Camera* camera, const DirectX::XMMATRIX& jitterMatrix, PerObjectVertexConstantBuffer& data);
+    void BuildPerObjectData(DirectX::XMMATRIX worldMatrix, PerObjectVertexConstantBuffer& data);
 
 #ifdef VULKAN
 #else
@@ -269,9 +269,7 @@ private:
         float               m_opacity;
     };
 
-    Camera* m_activeCamera;
-    DirectX::XMMATRIX m_jitterMatrix;
-    DirectX::XMMATRIX m_worldMatrix;
+    CameraVars m_cameraVars;
 
     class MaterialManager* m_materialManager;
     class TextureManager* m_textureManager;
