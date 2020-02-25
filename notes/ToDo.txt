@@ -8,19 +8,19 @@ x Text.cpp DIFFUSE_TEXTURE setup is bad
   can we move DebugUtil out? (see "DebugUtil uses inside RenderAPI") [not yet]
 - clear colour varies depending on USE_DEFERRED_RENDERER
 - any DEP_TODO
-- scene.cpp "this should definitely not be here" re: fps << if you want it rendered per view, it could be ;P
+x scene.cpp "this should definitely not be here" re: fps << if you want it rendered per view, it could be ;P
 - output/Output consistency in shaders
 - Device::SetGlobalLights() has all kinds of weird deferred bits in it [dx needs cleanup? otherwise ok]
 - VulkanPipelineState::Get() could be const and mutable?
-- cleanup: RenderPass.h, Pass.cpp/h, PassChain.cpp/h, PostProcess.h
+x cleanup: RenderPass.h, Pass.cpp/h, PassChain.cpp/h, PostProcess.h
 - Tweak's include of Renderer/ things feels a bit circular
 - (somehow) fix DebugUtil for things queued outside a view (and handle rendering in-view stuff correctly)
   or at least assert if it happens
 - might as well move HasSkyBox to a SceneRenderFlag?
 
 dead cull
-- RebuildAllShaders() is a mess, extra indirection should render this unnecessary
-- cleanup Device.h for PostProc etc publics, these were only necessary when water was a postproc pass
+x RebuildAllShaders() is a mess, extra indirection should render this unnecessary
+x cleanup Device.h for PostProc etc publics, these were only necessary when water was a postproc pass
 
 ideas
 - MeshSceneObjectDebug_RenderSkeleton should probably be a tweakable
@@ -87,11 +87,11 @@ vulkan
   - probably doc descriptor sets etc, as this was a pain to remember
 > rework the normal flow to be: set pipeline, material, object data. this is way more logical. change MeshSceneObject.cpp.
   then document this.
-- consider reworking PreDraw(). see mega-comment. it's at least less bugged now
-- stencil lighting doesn't work without push constants as it blows the light list.
-  we'd have to query the deferredLighting to know if we needed more lights i guess
-> one-off heap corruption shutdown crash in VulkanOptionalUpdatePerFrameBuffer::Done()
-> occasional renderdoc crash, see "Expression: m_slotIndex >= 0 - you must Update() to write data before you attempt to reference it" in ReadMeVulkan.txt
+x consider reworking PreDraw(). see mega-comment. it's at least less bugged now << this has gone now
+x stencil lighting doesn't work without push constants as it blows the light list.
+  we'd have to query the deferredLighting to know if we needed more lights i guess << numLightingSlots handlesthis
+x one-off heap corruption shutdown crash in VulkanOptionalUpdatePerFrameBuffer::Done() << not seen this for ages
+x occasional renderdoc crash, see "Expression: m_slotIndex >= 0 - you must Update() to write data before you attempt to reference it" in ReadMeVulkan.txt << all models culled = no objects written bug
 - make BufferSlotArray::GetSlotHandle() less awful
 - detach/attach buffer dump indicates
   - clearly we have a few buffer naming problems
@@ -99,8 +99,8 @@ vulkan
 > "TODO: rework-debug-name"  
 - possibly move USE_BUFFER_PER_SWAP_INDEX somewhere else 
   to avoid clunky include in VulkanTexture.h
-- vulkan 4k is very slow (and fps wrong) while dx11 is fine
-- lol it's not running at 60 anyway >_<
+x vulkan 4k is very slow (and fps wrong) while dx11 is fine
+x lol it's not running at 60 anyway >_<
 - need to look at PREVENT_DEFERRED_LIGHTING, used on AssImp load with ForceTransparent flag
 - possibly we want something more generic than MaterialSetup which we can reuse for globals?
   i doubt it'd have textures, but CB and SB sound useful
@@ -125,7 +125,8 @@ x wireframe: i think this probably means we need two of all pipelines
 x ScenePass has buried itself inside RenderAPI
 - normalise tab/space usage
 - LightingPixelConstantBuffer is a bad name. also where possible use vert/frag over vertex/pixel
-- can Lighting move to PushConstants? (curr 160 bytes). it will change a lot with deferred lighting
+x can Lighting move to PushConstants? (curr 160 bytes). it will change a lot with deferred lighting 
+  ^^ i use it for stencil, for everything else it's used for objects
 - uniform buffers needn't be in host memory, 
   plus UniformBuffer component is missing some benefits of VertexBuffer (staging buffers)
 - move win32 portions out of 'main'
@@ -202,7 +203,7 @@ x PostProcess doesn't really reflect what it is any more, we use it for the main
 - maybe we should have texture types, possibly right up to PostProces 'm_outputs'
   likely in RenderPassSetup::Output and Attachment (m_isPresent, m_isDepthStencil)
 - reorder Attach_SetCanBindAsInputFlags(), per comment
-- Pass.cpp: remove texture hardcode for "refract-water"
+x Pass.cpp: remove texture hardcode for "refract-water" << now SubPass.cpp, can't see ref to this remaining
 - dynamic offset support for materials for Water.cpp
 - main pass should really be float for bloom to work (and )
   ^^ refract-fill-bg-copy, refractTarget need to be f32 as well, for bloom to work
@@ -211,6 +212,7 @@ x PostProcess doesn't really reflect what it is any more, we use it for the main
 - LandscapeSceneObject::Update() called manually!
 - landscape should really render to a larger buffer than screen and clip edges in back buffer copy
   as the water causes reads off the edge
+  ^^ ssao could do with this too. failing that i think some ssao impls 'bounce-back' off the edge
 - replication in Landscape and (IIRC) SimplePixel
 - Landscape/Terrain: generalise clipping and shader code
 - ReflectionView.cpp: fix "clunky copy" (of camera persp vars)
@@ -298,7 +300,7 @@ x DebugUtil: it's never seemed ideal this is inside RenderAPI
   presumably some things in RenderAPI need it
 - TextureManager: still not sure about the design here
   when it's stable, copy to MaterialManager
-- PostProcess: names not ideal, but usable for now
+x PostProcess: names not ideal, but usable for now << they're still not ideal, but better
   can Pass become less 'structy'
 Renderer/
 x Resource seems like it's part of Scene/ (mostly: instancing)
@@ -306,7 +308,7 @@ x SceneObject: ditto
 general
 - are there places where chunks of ReadMe.txts can essentially move into header comments
 - seems a bit of a mix of Setup structs being classes and structs, probably class is better
-- we have no concept of SRV/ImageView
+- we have no concept of SRV/ImageView << this isn't in the abstraction, but is used internally in each platform
 
 deferred
 func:
@@ -335,7 +337,7 @@ x TERRAIN_TEST water looks bad again
 
 quirks
 x dx: effect stack is inside debug render O_o
-- LightingPixelConstantBuffer: not a great name for vulkan :P
+- LightingPixelConstantBuffer: not a great name for vulkan :P << note: this is mentioned above too
 - YAY_VULKAN is not a sensible define ;)
 - output exe to root, simplifies renderdoc usage
 - x86 build output dir is messy (does it even work?)
@@ -372,7 +374,7 @@ recent general
 
 tiled lighting
 - bare minimum there are background colour issues between deferred lighting types (and non-deferred?)
-- TiledLighting looks to be dependant on DEFERRED_LIGHTING_DEBUG_POS_BUFFER being defined
+- TiledLighting looks to be dependant on DEFERRED_LIGHTING_DEBUG_POS_BUFFER being defined >> /fairly sure/ it isn't now
 x split tiled and non-tiled lighting into separate files
 x VULKAN_CPU_WRITE_TEST isn't a good name any more
 - probably the TILED_LIGHTING stuff should move to lighting.hlsl
@@ -409,7 +411,7 @@ debugutil
   - Render3D does use g_viewPerspMatrix though
   - only obvious other thing that function does is set m_worldMatrix
 
-ssao
+ssao (/probably/ legacy, assao is preferable - though also has bugs)
 - TextureManager::Load() is clunky
 - force clamp addressing instead of wrap
 - "mainScene-normal" is clunky
@@ -465,7 +467,7 @@ assimp bugs
   - lighting differs in stencil and tiled lighting
   - there are also weird hacks in LightObject which, among other things, make positions appear incorrect
 - cube/spec is pretty overbright
-- alex crashes with invalid GenericMaterialSlotID
+x alex crashes with invalid GenericMaterialSlotID
   then
     Expression: foundBinding - material:Material #10 FRAG set:1 binding:22 name:(null)/g_specularTexture type:2 did not have descriptor write
   so i guess something defined SPECULAR_TEXTURE but didn't set the define for some reason
@@ -499,15 +501,16 @@ x possibly remove BlendState etc classes, we only need them for dx
 vk matrix
 - for the sake of an extra two matrix multiplies we could just use push constants (only m in pc. we build mv and mvp)
   see rationale in VulkanDeviceMatrix.cpp header. annoying thing is we have to deal with pos and normals (and tan, binorm)
-- i think we can avoid using a flipped matrix in vulkan with an extension
+  ^ this has been further complicated by velocity (needs another full matrix for 'last frame mvp')
+- i think we can avoid using a flipped matrix in vulkan with an extension << did i mean transpose. if so, i'm kinda locked in by sharing code now.
 
 new things
 cbr: https://software.intel.com/en-us/articles/checkerboard-rendering-for-real-time-upscaling-on-intel-integrated-graphics
 - checkerboard rendering
 taa: https://software.intel.com/en-us/articles/dynamic-resolution-rendering-article
-- render at half pixel offset on alternate frames
-- combine last and previous frame output
-- blend is based on motion (project by both current and last frame's matrix and compare)
+x render at half pixel offset on alternate frames
+x combine last and previous frame output
+x blend is based on motion (project by both current and last frame's matrix and compare)
 - see SceneShaders.hlsl: 
   - VSMain() writes curr_pos and prev_pos as float4 (mvp xform). 
   - PSMain() takes (screenspace) position of each, divides by w, yflips and halves (homogenous width is 2, we want 1). two texture outputs (colour and velocity)
@@ -573,7 +576,8 @@ x AssImpSceneLoader.cpp's Sponza scale hack should be moved out
 - consider instancing (their sample doesn't do this), this is pretty tedious
   (find centre, subtract from vertices and add to object, 
    compare vertices against other objects - could be hash if we round float values)
-- consider merge by material (this is what they've done in the apack)   
+- consider merge [objects] by material to reduce draw calls & objects (virtuals)
+  (this is what they've done in the apack)
 x every alternate object is empty [i think this was a culling problem?]
 
 consider
@@ -651,7 +655,7 @@ taa
   ^ we can do this with includes
 - probably tone down the blur, it loks mad in sponza
   ^ even with it disabled it's a bit ghosty
-- change format and add packing/unpacking
+x change format and add packing/unpacking
 - dx11 & consider caching proj*jitter
 
 general
@@ -659,5 +663,3 @@ x why does the mouse only seem to be updating at half-frame rate
   this has been bothering me before, but it's really pronounced
   when you have TAA render velocity
   ^ couldn't get this any better
-  
-

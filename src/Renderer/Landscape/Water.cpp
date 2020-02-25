@@ -423,12 +423,6 @@ void WaterPass::RenderReflection(Device* device) const
     DebugText::Render2D(a, DirectX::XMLoadFloat3(&DirectX::XMFLOAT3(0.0f, -1.0f, 0)), DirectX::XMFLOAT4(1, 1, 1, 1));
 }
 
-//void WaterPass::RebuildAllShaders(Device* device)
-//{
-//    device->RecompileShaders(&m_vertexShader, &m_refractionPixelShader);
-//    device->RecompileShaders(&m_vertexShader, &m_reflectionPixelShader);
-//}
-
 float WaterPass::GetSeaLevel() const
 {
     return m_vertexCBCopy.m_seaLevel;
