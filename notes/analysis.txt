@@ -1,0 +1,139 @@
+doom (reverse engineered by 3rd party)
+======================================
+- mega texture update
+- shadow map atlas (some depth map caching with compositing)
+- combined depth prepass (weapon, static, dynamic) & 
+  velocity write (rg) for dynamics (not stored for static meshes)
+- occlusion
+- clustered (16x8x24 @ 256 lights+decals+cubemaps/tile) forward rendering of opaques with depth= to "float hdr"
+  decals applied here too
+  uses thin gbuffer: rg16f normals, rgba8 specular
+  160x120 feedback buffer for mega texture streamer to calcualted required mips
+- gpu particles
+- ssao (incl. specular occlusion) at half resolution, noisy
+- screen spare reflections (inputs: depth, normal, specular, last frame pre-tonemap but post-transparency to 'keep track of fragment position changes')
+  less ssr as you look down towards your feet (less info available)
+- static cubemap reflections (ibl from 128x128 cubemaps, uses tilemap indexing). reads: d/n/s
+- blending maps (compute). reads depth, spec blends: ssao, ssr, adds fog
+- particle lighting (maps)
+- downscale & blur EARLY for glass refraction
+- transparents using blurs
+- build distortion (rg:axes, b:amount) for later
+- ui: to another render target, stored premultiplied alpha "ldr"
+- taa/motion blur: velocity and previous frames (reprojected). jitter.
+- luma calc by downscale
+- bloom: bright pass filter. iterative downscale & blur into 1/4 res.
+- final post: applies heat distortion, bloom, vignette & dirt, luma from 2x2, tonemap (uncharted 2), colour grading
+- ui & grain
+well, that sounds like it's hdr most of the pipe (if the tonemap is so late)
+note sigraph slides mention
+- nvidia: ubo/cbuffer
+- amd: ssbo/uav
+
+rise of the tomb raider
+=======================
+http://www.elopezr.com/the-rendering-of-rise-of-the-tomb-raider/
+<todo>
+
+witcher captures
+================
+- \\synology\media\backup\wicherex
+- needs renderdoc 0.92 or similar
+
+captures
+- blah: side shot of 2 characters against env
+- faraway: geralt, mostly env, hud
+- front1: close triss/yennifer/?
+- front2: as above, further back
+- front3: looks same as front1 to me
+- loading: ui
+- menu: 3d scene on main menu
+- side.rdc: triss/yen side some env
+
+faraway
+- early:
+  - partcicles/hair? compute
+  - few geometry shaders
+- depth-only pass 1 (shadow maps)
+  there actually seem to be 4 shadow map passes here, split by 'ClearDepthStencilView'
+- colour pass 1 [gbuffer]: draws very little to rgba16f texture
+  some kind of zones perhaps
+  then downscales to rg16f half res texture
+- colour pass 2 [gbuffer]: castle (env) to gbuffer: diffuse, normal, spec, depth
+- colour pass 3 [gbuffer]: 
+  - (dynamic? we see doors) objects
+  - characters (few in distance heavily lodded, geralt)
+  - trees, leaves
+  - near foliage
+  - last couple of draw calls: tessalated terrain & stitch geometry
+- colour pass 4: some boxes - i'm guessing decals
+- compute pass 1: ssao. weirdly to multi-channel rgba8_unorm. r=g=b=a
+- something then draws purple over most of it (non-sky?)
+  yeah, .g is now sky
+- a dipatch using depth + colour pass 1 -> seomthing which looks like the last frame output
+  with a blue box over it
+- another draw adds blue to ssao. ba=1 for whole frame
+- unknown dispatch with depth buffer
+- dispatch which looks like gbuffer resolve (presumbly we light here too. if you view this target earlier, it looks like it's partially filled)
+  - inputs: depth, gbuffer, <some lightmaps>, ssao
+  - no skin. sky is super-bright, adjust gamma
+  - note: target is rgba16f (RTV 2310)
+  - two unnamed cbuffers, possibly light colour, position
+- colour pass 5
+  - draw some spheres. so i'm assuming this is some additional lighting. the last is a large light which actually catches some things
+  - eyes
+- colour pass 6: hair to RTV 1603
+  then composite
+  then something to a depth-alike buffer?
+- colour pass 7: 
+  - weapons and some quads. i can see some light the sky or which are maybe fog. probably a transparent pass
+- downscale of colour and depth
+- some very weird floor geometry
+- possibly something sun/moon
+- mip generation and some kind of overdraw which doesn't add anything i can see to 2306
+- colour pass 9
+  - hair buckle and eyes
+  - copy to 2306 -> 2310 it looks like there is a suble gamma change but both are same format rgba16f
+- colour pass 10: 
+  - some floor polys to a black texture
+- colour pass 11
+  - more things which look like floor polys and spheres, now to main scene. all depth fail
+  - some pass towards the end but don't seem to add much
+- some weird masking. possibly trying to do fog here. somewhere around here we became R11G11B10
+- 21157 drops it to and rgba8 and washes it out a bit. tonemap pass?
+- colour pass 12 is the hud, composited over the rgba8
+
+gta v
+=====
+http://www.adriancourreges.com/blog/2015/11/02/gta-v-graphics-study/
+- hdr cubemap, then to dual parabaloid
+- culling & lod compute shader
+- gbuffer: 
+  - diffuse, normal, 
+  - specular (r=intensity, g=glossiness/smoothness, b=fresnel)
+  - iradiance (.r=from sun, .g=from another light?, .b=emissive, .a=skin/veg)
+  - depth: logarithmic z
+- render front to back
+- alpha stippling: chckerboard on trees then store alpha
+- cascaded shadow maps (nice explantion)
+  .r: sun
+  .gb (typo): in clouds
+  'corrected', depth aware blurred, combine & write to spec.a
+  cheeky early out by producing downscaling, reading that if it's 'fully lit' we skip the blur
+- planar reflection map (presumably flipped camera & simpler meshes) to a low-res texture
+- ssao (at half res): linearise depth buffer, generate noisy, then h/v blur passes and smooth
+> gbuffer resolve: diffuse, normal, specular & shadow, irradiance, depth stencil, ssao, reflection
+  (interesting to me as we've saved some bandwidth by merging ssao into the resolve, where i suspected it should be)
+- sss
+- water: 
+  - half res linearised depth
+  - render water mrt: 
+    - diffuse colour
+    - opacity: .r=o (const by type), .g=depth (high:diffuse colour, low:transparent)
+  - <got lost here, how is refraction map built>
+  - deep water is bluer
+- light shaft map (crepuscular rays) evaluated against sun shadow map?!
+> omg i love their clouds!
+  - density: colour
+  - normal for lighting
+  
