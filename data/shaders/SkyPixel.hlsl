@@ -26,6 +26,18 @@ VK_BINDING(MaterialDescriptorSetBinding_FirstFragMaterialUniformBuffer + 4, Desc
     float               m_horizonLow;
 }
 
+float sampleClouds(float2 uv)
+{
+    uv += (m_uvTimeScale * m_time * 0.1f);
+
+    float3 tiling = float3(m_tiling, m_tiling, m_wTimePeriod);
+    float lum = pnoise(float3(uv, (m_time * m_wTimeScale) / m_wTimePeriod) * tiling, tiling);
+
+    lum = max(lum * m_maxCloudLum, 0);
+
+    return lum;
+}
+
 void main(VS_TO_FS Input, out PS_OUTPUT Output)
 {
     float4 colour = float4(1, 1, 1, 1);
@@ -35,21 +47,16 @@ void main(VS_TO_FS Input, out PS_OUTPUT Output)
 //#endif
 
 #ifdef HAS_UV_CHANNEL_0
-    float2 uv = Input.vTexCoord0 + (m_uvTimeScale * m_time * 0.1f);
-
-    float3 tiling = float3(m_tiling, m_tiling, m_wTimePeriod);
-    float lum = pnoise(float3(uv, (m_time * m_wTimeScale) / m_wTimePeriod) * tiling, tiling);
-
-    lum = max(lum * m_maxCloudLum, 0);
     float height = (1.0f - Input.vTexCoord0.y);
     height = (height - m_horizonLow) / (m_horizonHigh - m_horizonLow);
     height += m_horizonLow;
     height = clamp(height, 0, 1);
 
-    lum *= height;
+    float cloudLum = sampleClouds(Input.vTexCoord0);
+    cloudLum *= height;
 
     float skyV = abs((Input.vTexCoord0.y - 0.5f) * 2.0f);
-    colour = lum + float4(lerp(m_skyLoColour, m_skyHiColour, skyV) * m_maxSkyLum, 1);
+    colour = cloudLum + float4(lerp(m_skyLoColour, m_skyHiColour, skyV) * m_maxSkyLum, 1);
 #endif
 
 #ifdef DEFERRED_LIGHTING
