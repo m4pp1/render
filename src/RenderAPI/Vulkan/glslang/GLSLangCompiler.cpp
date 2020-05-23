@@ -4,8 +4,8 @@
 #include "GLSLangCompiler.h"
 #include <glslang/public/ShaderLang.h>
 #include <SPIRV/GlslangToSpv.h>
-#include <StandAlone/DirStackFileIncluder.h>
-#include <StandAlone/ResourceLimits.h> // default limits are fine
+#include "contrib/glslang/StandAlone/DirStackFileIncluder.h"
+#include "contrib/glslang/StandAlone/ResourceLimits.h" // default limits are fine
 #include <string.h>
 #include "System/Log.h"
 #include "System/crc32.h"
@@ -41,17 +41,21 @@
     //   - for x64, i replaced the cmake commandline with: cmake $SOURCE_DIR -DCMAKE_INSTALL_PREFIX="$(pwd)/install" -G "Visual Studio 14 2015 Win64"
     //     if you supply an invalid compiler string, it will list supported compilers
     // - new, for building from glslang latest
-    //   - git clone it
     //   - open a cmd shell
-    //   - run python update_glslang_sources.py # if you do not get output, see per https://stackoverflow.com/questions/56974927/permission-denied-trying-to-run-python-on-windows-10
-    //                                          # per answer: type "manage app execution aliases" into the Windows search prompt and disable the store versions of Python altogether.
-    //   - cmake .. -DCMAKE_INSTALL_PREFIX="E:\new_src\glslang\glslang\build\install" -G "Visual Studio 14 2015 Win64"
-    //   - check it has x64 targets!
+    //   - git clone it
+    //   - cd glslang
+    //   - run: python update_glslang_sources.py # if you do not get output, see per https://stackoverflow.com/questions/56974927/permission-denied-trying-to-run-python-on-windows-10
+    //                                           # per answer: type "manage app execution aliases" into the Windows search prompt and disable the store versions of Python altogether.
+    //   - mkdir build
+    //   - cd build
+    //   - cmake .. -DCMAKE_INSTALL_PREFIX="d:\new_src\glslang\glslang\build\install" -G "Visual Studio 14 2015 Win64"
     // - open glslang.sln
+    // - check it has x64 targets!
     // - build INSTALL project in Debug and Release
     // - copy install to src/contrib/glslang
     // - copy Standalone/[Debug|Release]/glslang-default-resource-limits[d].lib to src/contrib/glslang/lib/
-    // - then copy bin/*.dll to data/
+    // - then copy install/bin/*.dll to data/
+    // - at some point after 1.1.130, vulkansdk doesn't ship with glslang includes, so copy glslang/Standalone to src/contrib/glslang/Standalone
     // otherwise, if you're on vs2017
     // - as hinted at in referred to from C:\VulkanSDK\1.1.85.0\glslang\README.md
     // - https://github.com/KhronosGroup/glslang/releases

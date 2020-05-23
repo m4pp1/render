@@ -251,3 +251,4 @@ TweakOpenGroups.txt
 src/contrib/glslang/bin/*
 src/contrib/glslang/include/*
 src/contrib/glslang/lib/*
+src/contrib/glslang/Standalone/*
