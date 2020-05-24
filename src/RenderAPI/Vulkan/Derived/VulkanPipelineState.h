@@ -50,9 +50,7 @@ private:
         std::vector<VkPipelineShaderStageCreateInfo>& shaderStages,
         VkDevice vkLogicalDevice,
         const VulkanShaderCode* vertexCode,
-        const VulkanShaderCode* fragmentCode,
-        VkShaderModule& vertShaderModule,
-        VkShaderModule& fragShaderModule);
+        const VulkanShaderCode* fragmentCode);
 
     void PopulateVertexInputState(VkPipelineVertexInputStateCreateInfo& vertexInputState, const VulkanVertexLayout* vertexLayout);
     void PopulateInputAssembly(VkPipelineInputAssemblyStateCreateInfo& inputAssembly, const DeviceTopology topology);

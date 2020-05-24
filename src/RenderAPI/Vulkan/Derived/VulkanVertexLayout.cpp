@@ -87,6 +87,7 @@ VulkanVertexLayout::VulkanVertexLayout(const VertexLayoutSetup& setup)
     m_inputBindingDescription.inputRate = VK_VERTEX_INPUT_RATE_VERTEX; // or VK_VERTEX_INPUT_RATE_INSTANCE
 
     // fill m_createInfo
+    memset(&m_createInfo, 0, sizeof(m_createInfo));
     m_createInfo.sType = VK_STRUCTURE_TYPE_PIPELINE_VERTEX_INPUT_STATE_CREATE_INFO;
     m_createInfo.vertexBindingDescriptionCount = 1;
     m_createInfo.pVertexBindingDescriptions = &m_inputBindingDescription;

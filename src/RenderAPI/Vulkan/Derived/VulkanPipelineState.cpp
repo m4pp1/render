@@ -137,12 +137,9 @@ VulkanPipelineStateVariantData VulkanPipelineState::Create(
     std::vector<VkPipelineShaderStageCreateInfo> shaderStages;
     const VulkanShaderCode* vertCode = static_cast<const VulkanShaderCode*>(variantData.m_code[ShaderType_Vert].get());
     const VulkanShaderCode* fragCode = static_cast<const VulkanShaderCode*>(variantData.m_code[ShaderType_Frag].get());
-    VkShaderModule vertShaderModule;
-    VkShaderModule fragShaderModule;
     PopulateShaderStages(shaderStages, vkLogicalDevice,
         vertCode,
-        fragCode,
-        vertShaderModule, fragShaderModule);
+        fragCode);
 
     VkPipelineVertexInputStateCreateInfo vertexInputState = {};
     PopulateVertexInputState(vertexInputState, &layout);
@@ -211,7 +208,7 @@ VulkanPipelineStateVariantData VulkanPipelineState::Create(
                     break;
                 }
             }
-
+            
             if (!found)
             {
                 uint32_t semanticIndex;
@@ -239,9 +236,7 @@ void VulkanPipelineState::PopulateShaderStages(
     std::vector<VkPipelineShaderStageCreateInfo>& shaderStages,
     VkDevice vkLogicalDevice,
     const VulkanShaderCode* vertexCode,
-    const VulkanShaderCode* fragmentCode,
-    VkShaderModule& vertShaderModule,
-    VkShaderModule& fragShaderModule)
+    const VulkanShaderCode* fragmentCode)
 {
     VkPipelineShaderStageCreateInfo vertShaderStageInfo = {};
     vertShaderStageInfo.sType = VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO;

@@ -464,8 +464,9 @@ int APIENTRY wWinMain(_In_ HINSTANCE hInstance,
     // TODO: Place code here.
 
     // Initialize global strings
-    LoadStringW(hInstance, IDS_APP_TITLE, szTitle, MAX_LOADSTRING);
-    LoadStringW(hInstance, IDC_RENDER, szWindowClass, MAX_LOADSTRING);
+    int ok;
+    ok = LoadStringW(hInstance, IDS_APP_TITLE, szTitle, MAX_LOADSTRING);    assert(ok);
+    ok = LoadStringW(hInstance, IDC_RENDER, szWindowClass, MAX_LOADSTRING); assert(ok);
 
 #ifdef VULKAN
     wcscat_s(szTitle, L" - Vulkan");

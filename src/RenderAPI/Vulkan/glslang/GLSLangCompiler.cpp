@@ -67,17 +67,17 @@
         #define BUILD_SUFFIX
     #endif
 
-    #pragma comment(lib, "glslang" BUILD_SUFFIX ".lib")
-    #pragma comment(lib, "SPIRV" BUILD_SUFFIX ".lib")
+    #pragma comment(lib, "contrib/glslang/lib/glslang" BUILD_SUFFIX ".lib")
+    #pragma comment(lib, "contrib/glslang/lib/SPIRV" BUILD_SUFFIX ".lib")
     // idk how i'm obliged to pull in all this
-    #pragma comment(lib, "SPIRV-Tools" BUILD_SUFFIX ".lib")
-    #pragma comment(lib, "SPIRV-Tools-link" BUILD_SUFFIX ".lib")
-    #pragma comment(lib, "SPIRV-Tools-opt" BUILD_SUFFIX ".lib")
-    #pragma comment(lib, "SPIRV-Tools-shared" BUILD_SUFFIX ".lib")
-    #pragma comment(lib, "glslang-default-resource-limits" BUILD_SUFFIX ".lib") // copied in from StandAlone/<config>
-    #pragma comment(lib, "HLSL" BUILD_SUFFIX ".lib")
-    #pragma comment(lib, "OSDependent" BUILD_SUFFIX ".lib")
-    #pragma comment(lib, "OGLCompiler" BUILD_SUFFIX ".lib")
+    #pragma comment(lib, "contrib/glslang/lib/SPIRV-Tools" BUILD_SUFFIX ".lib")
+    #pragma comment(lib, "contrib/glslang/lib/SPIRV-Tools-link" BUILD_SUFFIX ".lib")
+    #pragma comment(lib, "contrib/glslang/lib/SPIRV-Tools-opt" BUILD_SUFFIX ".lib")
+    #pragma comment(lib, "contrib/glslang/lib/SPIRV-Tools-shared" BUILD_SUFFIX ".lib")
+    #pragma comment(lib, "contrib/glslang/lib/glslang-default-resource-limits" BUILD_SUFFIX ".lib") // copied in from StandAlone/<config>
+    #pragma comment(lib, "contrib/glslang/lib/HLSL" BUILD_SUFFIX ".lib")
+    #pragma comment(lib, "contrib/glslang/lib/OSDependent" BUILD_SUFFIX ".lib")
+    #pragma comment(lib, "contrib/glslang/lib/OGLCompiler" BUILD_SUFFIX ".lib")
 
     #define FORCE_HLSL
 
