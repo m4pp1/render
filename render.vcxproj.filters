@@ -717,9 +717,6 @@
     <ClCompile Include="src\Renderer\Pass\Effects\ASSAOPass.cpp">
       <Filter>src\Renderer\Pass\Effects</Filter>
     </ClCompile>
-    <ClCompile Include="src\RenderAPI\Base\Texture\DX11Texture.cpp">
-      <Filter>src\RenderAPI\DX11\Derived\Texture</Filter>
-    </ClCompile>
     <ClCompile Include="src\RenderAPI\DX11\Derived\Texture\DX11RenderTargetTexture.cpp">
       <Filter>src\RenderAPI\DX11\Derived\Texture</Filter>
     </ClCompile>
@@ -731,6 +728,9 @@
     </ClCompile>
     <ClCompile Include="src\Renderer\Pass\Effects\TAAPass.cpp">
       <Filter>src\Renderer\Pass\Effects</Filter>
+    </ClCompile>
+    <ClCompile Include="src\RenderAPI\DX11\Derived\Texture\DX11Texture.cpp">
+      <Filter>src\RenderAPI\DX11\Derived\Texture</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
