@@ -1,6 +1,8 @@
 #pragma once
 #include "stdafx.h"
 
+struct ApplicationInitData;
+
 namespace Input
 {
     struct State
@@ -21,7 +23,7 @@ namespace Input
     };
 
     void                    WM_Create(HWND hMainWnd);
-    void                    Init(HWND hMainWnd);
+    void                    Init(const ApplicationInitData& initData);
 
     void                    PreMessageLoopUpdate();
     void                    Update(float dt);

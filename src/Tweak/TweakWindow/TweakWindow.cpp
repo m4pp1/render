@@ -10,14 +10,17 @@
 #include "Tweak/TweakSystem/TweakVar.h"
 #include "System/FileSystem.h"
 #include "System/Log.h"
+#include "System/Windows/WindowsApplicationInitData.h" // we are tied to WINDOWS
 #include "../resource.h"
 
 const char* TweakWindow::OpenGroupsFilename = "TweakOpenGroups.txt";
 TweakWindow* TweakWindow::m_instance = NULL;
 
-TweakWindow::TweakWindow(HWND hMainWnd, HINSTANCE hInst, int nCmdShow)
-    : m_hInst(hInst)
+TweakWindow::TweakWindow(const ApplicationInitData& initData)
 {
+    const WindowsApplicationInitData& winInitData = static_cast<const WindowsApplicationInitData&>(initData);
+    m_hInst = winInitData.m_hInstance;
+
     TweakSystem::Get().SetTweakWindow(this);
     m_instance = this;
 
@@ -30,7 +33,7 @@ TweakWindow::TweakWindow(HWND hMainWnd, HINSTANCE hInst, int nCmdShow)
     wcex.lpfnWndProc = StaticWndProc;
     wcex.cbClsExtra = 0;
     wcex.cbWndExtra = 0;
-    wcex.hInstance = hInst;
+    wcex.hInstance = winInitData.m_hInstance;
     wcex.hIcon = 0;
     wcex.hCursor = LoadCursor(nullptr, IDC_ARROW);
     wcex.hbrBackground = (HBRUSH)(COLOR_BTNFACE + 1);
@@ -42,7 +45,7 @@ TweakWindow::TweakWindow(HWND hMainWnd, HINSTANCE hInst, int nCmdShow)
 
     //
     RECT mainRect;
-    GetWindowRect(hMainWnd, &mainRect);
+    GetWindowRect(winInitData.m_hWnd, &mainRect);
 
     int xBorder = GetSystemMetrics(SM_CXBORDER);
 
@@ -56,10 +59,11 @@ TweakWindow::TweakWindow(HWND hMainWnd, HINSTANCE hInst, int nCmdShow)
         mainRect.top,
         WindowWidth,
         mainRect.bottom - mainRect.top,
-        nullptr, nullptr, hInst, nullptr);
-    assert(m_hWnd);
+        nullptr, nullptr, winInitData.m_hInstance, nullptr);
+    assert(winInitData.m_hWnd);
 
     #if 1 // show tweak window by default (this can cause the main window to lose focus if we breakpoint during startup)
+    int nCmdShow = winInitData.m_nCmdShow;
     if (nCmdShow == SW_SHOW || nCmdShow == SW_SHOWDEFAULT)
         nCmdShow = SW_SHOWNOACTIVATE;
     else if (nCmdShow == SW_SHOWMINIMIZED)
@@ -98,6 +102,7 @@ TweakWindow::~TweakWindow()
     DeleteObject(m_hFont);
 
     delete m_root;
+    CloseWindow(m_hWnd);
 
     TweakSystem::Get().SetTweakWindow(NULL);
     m_instance = NULL;

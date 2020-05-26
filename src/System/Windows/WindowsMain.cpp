@@ -1,0 +1,272 @@
+#include "stdafx.h"
+#include "System/Main.h"
+#include "System/Windows/WindowsApplicationInitData.h"
+#include "../resource.h"
+
+// probably these are a bit dubious
+#include "System/Input.h"
+#include "Tweak/TweakWindow/TweakWindow.h"
+
+#if 1
+const int DisplayW = 1600;//1024;
+const int DisplayH = 900;//768;
+#else // test at 4k
+const int DisplayW = 1920 * 2;
+const int DisplayH = 1080 * 2;
+#endif
+
+const int MAX_LOADSTRING = 100;
+
+HINSTANCE hInst;                                // current instance
+WCHAR szTitle[MAX_LOADSTRING];                  // The title bar text
+WCHAR szWindowClass[MAX_LOADSTRING];            // the main window class name
+
+const int IDM_FirstModel = 5000; // seems out of the way of anything we create in resource editor
+HMENU g_modelMenu;
+
+std::vector<std::string> g_models;
+static bool g_forceReload;
+static const char* g_forceModel = nullptr;
+
+INT_PTR CALLBACK About(HWND hDlg, UINT message, WPARAM wParam, LPARAM lParam)
+{
+    UNREFERENCED_PARAMETER(lParam);
+    switch (message)
+    {
+    case WM_INITDIALOG:
+        return (INT_PTR)TRUE;
+
+    case WM_COMMAND:
+        if (LOWORD(wParam) == IDOK || LOWORD(wParam) == IDCANCEL)
+        {
+            EndDialog(hDlg, LOWORD(wParam));
+            return (INT_PTR)TRUE;
+        }
+        break;
+    }
+    return (INT_PTR)FALSE;
+}
+
+LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam)
+{
+    switch (message)
+    {
+    case WM_CREATE:
+        Input::WM_Create(hWnd);
+        break;
+    case WM_COMMAND:
+    {
+        int wmId = LOWORD(wParam);
+        // Parse the menu selections:
+        switch (wmId)
+        {
+        case IDM_ABOUT:
+            DialogBox(hInst, MAKEINTRESOURCE(IDD_ABOUTBOX), hWnd, About);
+            break;
+        case IDM_TWEAK:
+            TweakWindow::Get()->ToggleShow();
+            break;
+        case IDM_EXIT:
+            DestroyWindow(hWnd);
+            break;
+        default:
+            if (wmId >= IDM_FirstModel && wmId < IDM_FirstModel + g_models.size())
+            {
+                MENUITEMINFO itemInfo = { sizeof(MENUITEMINFO) };
+
+                if (GetMenuItemInfo(g_modelMenu, wmId, FALSE, &itemInfo))
+                {
+                    g_forceModel = g_models[wmId - IDM_FirstModel].c_str();
+                    g_forceReload = true;
+                }
+            }
+
+            return DefWindowProc(hWnd, message, wParam, lParam);
+        }
+    }
+    break;
+    case WM_PAINT:
+    {
+        PAINTSTRUCT ps;
+        HDC hdc = BeginPaint(hWnd, &ps);
+        // TODO: Add any drawing code that uses hdc here...
+        EndPaint(hWnd, &ps);
+    }
+    break;
+    case WM_DESTROY:
+        PostQuitMessage(0);
+        break;
+#ifdef TWEAK_ENABLED
+    case WM_MOVE:
+    {
+        TweakWindow* tweakWnd = TweakWindow::Get();
+        if (tweakWnd)
+        {
+            WORD X = LOWORD(lParam);
+            WORD Y = HIWORD(lParam);
+
+            tweakWnd->MainWnd_Move(hWnd, X, Y);
+        }
+    }
+    return DefWindowProc(hWnd, message, wParam, lParam);
+    case WM_ACTIVATE:
+        if (wParam == WA_ACTIVE)
+        {
+            TweakWindow* tweakWnd = TweakWindow::Get();
+            if (tweakWnd)
+            {
+                tweakWnd->ReShowNoActivate();
+            }
+        }
+        return DefWindowProc(hWnd, message, wParam, lParam);
+#endif
+    default:
+        return DefWindowProc(hWnd, message, wParam, lParam);
+    }
+    return 0;
+}
+
+ATOM MyRegisterClass(HINSTANCE hInstance)
+{
+    WNDCLASSEXW wcex;
+
+    wcex.cbSize = sizeof(WNDCLASSEX);
+
+    wcex.style = CS_HREDRAW | CS_VREDRAW;
+    wcex.lpfnWndProc = WndProc;
+    wcex.cbClsExtra = 0;
+    wcex.cbWndExtra = 0;
+    wcex.hInstance = hInstance;
+    wcex.hIcon = LoadIcon(hInstance, MAKEINTRESOURCE(IDI_RENDER));
+    wcex.hCursor = LoadCursor(nullptr, IDC_ARROW);
+    wcex.hbrBackground = (HBRUSH)(COLOR_WINDOW + 1);
+    wcex.lpszMenuName = MAKEINTRESOURCEW(IDC_RENDER);
+    wcex.lpszClassName = szWindowClass;
+    wcex.hIconSm = LoadIcon(wcex.hInstance, MAKEINTRESOURCE(IDI_SMALL));
+
+    return RegisterClassExW(&wcex);
+}
+
+BOOL InitInstance(HINSTANCE hInstance, int nCmdShow, HWND& hWnd)
+{
+    hInst = hInstance; // Store instance handle in our global variable
+
+    RECT rect = { 0, 0, DisplayW, DisplayH };
+    AdjustWindowRect(&rect, WS_OVERLAPPEDWINDOW, TRUE);
+
+    int windowW = rect.right - rect.left;
+    int windowH = rect.bottom - rect.top;
+
+    hWnd = CreateWindowW(
+        szWindowClass,
+        szTitle,
+        WS_OVERLAPPEDWINDOW,
+        CW_USEDEFAULT,
+        CW_USEDEFAULT,
+        windowW,
+        windowH,
+        nullptr, nullptr, hInstance, nullptr);
+
+    if (!hWnd)
+    {
+        return FALSE;
+    }
+
+    ShowWindow(hWnd, nCmdShow);
+    UpdateWindow(hWnd);
+
+    return TRUE;
+}
+
+int APIENTRY wWinMain(
+    _In_ HINSTANCE      hInstance,
+    _In_opt_ HINSTANCE  hPrevInstance,
+    _In_ LPWSTR         lpCmdLine,
+    _In_ int            nCmdShow)
+{
+    UNREFERENCED_PARAMETER(hPrevInstance);
+    UNREFERENCED_PARAMETER(lpCmdLine);
+
+    // Initialize global strings
+    int ok;
+    ok = LoadStringW(hInstance, IDS_APP_TITLE, szTitle, MAX_LOADSTRING);    assert(ok);
+    ok = LoadStringW(hInstance, IDC_RENDER, szWindowClass, MAX_LOADSTRING); assert(ok);
+
+#ifdef VULKAN
+    wcscat_s(szTitle, L" - Vulkan");
+#else
+    wcscat_s(szTitle, L" - DX11");
+#endif
+
+    MyRegisterClass(hInstance);
+
+    // Perform application initialization:
+    HWND hWnd;
+    if (!InitInstance(hInstance, nCmdShow, hWnd))
+    {
+        return FALSE;
+    }
+
+    HACCEL hAccelTable = LoadAccelerators(hInstance, MAKEINTRESOURCE(IDC_RENDER));
+    assert(hAccelTable);
+
+    WindowsApplicationInitData initData;
+    initData.m_displayW = DisplayW;
+    initData.m_displayH = DisplayH;
+    initData.m_hWnd = hWnd;
+    initData.m_hInstance = hInstance;
+    initData.m_nCmdShow = nCmdShow;
+
+    int ret = 0;
+    if (gApplication->Init(initData, sizeof(initData), g_models))
+    {
+        HMENU hMainMenu = GetMenu(hWnd);
+        g_modelMenu = GetSubMenu(hMainMenu, 1); // nb. it needs to have any dummy child item to be a submenu
+
+        int i = 0;
+        for (const std::string& model : g_models)
+        {
+            AppendMenuA(g_modelMenu, MF_ENABLED, IDM_FirstModel + i, model.c_str());
+            i++;
+        }
+
+        bool quit = false;
+        while (!quit)
+        {
+            gApplication->PreTick();
+
+            MSG msg;
+            while (PeekMessage(&msg, nullptr, 0, 0, PM_REMOVE))
+            {
+                if (!TranslateAccelerator(msg.hwnd, hAccelTable, &msg))
+                {
+                    if (msg.message == WM_QUIT)
+                    {
+                        quit = true;
+                        ret = (int)msg.wParam;
+                        break;
+                    }
+
+                    TranslateMessage(&msg);
+                    DispatchMessage(&msg);
+                }
+            }
+
+            if (!quit)
+            {
+                ApplicationTickData tickData;
+                tickData.m_forceReload = g_forceReload;
+                tickData.m_forceModel = g_forceModel;
+                g_forceModel = nullptr;
+                g_forceReload = false;
+
+                if (gApplication->Tick(tickData) == false)
+                    break;
+            }
+        }
+
+        gApplication->Done();
+    }
+
+    return ret;
+}

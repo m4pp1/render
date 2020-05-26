@@ -2,23 +2,26 @@
 #include "RenderAPI/Device.h"
 #include "RenderAPI/Vulkan/Vulkan.h"
 #include "RenderAPI/Vulkan/Derived/VulkanVertexLayout.h"
+#include "System/Windows/WindowsApplicationInitData.h" // clearly this will need fixing WINDOWS
 #include "System/Log.h"
 
-Device::Device(HWND hWnd, const unsigned int width, const unsigned int height, const LightingConfig& lightingConfig)
+Device::Device(const ApplicationInitData& initData, const LightingConfig& lightingConfig)
 // common stuff
-    : m_width(width)
-    , m_height(height)
+    : m_width (initData.m_displayW)
+    , m_height(initData.m_displayH)
     , m_lightingConfig(lightingConfig)
     //, m_mainDepthStencilTexture(NULL)
     //, m_annotation(NULL)
 {
+    const WindowsApplicationInitData& winInitData = static_cast<const WindowsApplicationInitData&>(initData);
+
     assert(!sm_device);
     sm_device = this;
 
     InitCommon();
 
     gVulkan.g_device = this;
-    gVulkan.Init(hWnd);
+    gVulkan.Init(winInitData.m_hWnd);
 
     // things which can't happen until both gVulkan.Init() and InitCommon() have run
     gVulkan.PostInit();

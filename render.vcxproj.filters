@@ -552,9 +552,6 @@
     <ClCompile Include="src\RenderAPI\Core\Manager\TextureManager.cpp">
       <Filter>src\RenderAPI\Core\Manager</Filter>
     </ClCompile>
-    <ClCompile Include="src\render.cpp">
-      <Filter>src</Filter>
-    </ClCompile>
     <ClCompile Include="src\RenderAPI\Vulkan\VulkanDevice.cpp">
       <Filter>src\RenderAPI\Vulkan</Filter>
     </ClCompile>
@@ -732,6 +729,12 @@
     <ClCompile Include="src\RenderAPI\DX11\Derived\Texture\DX11Texture.cpp">
       <Filter>src\RenderAPI\DX11\Derived\Texture</Filter>
     </ClCompile>
+    <ClCompile Include="src\render.cpp">
+      <Filter>src</Filter>
+    </ClCompile>
+    <ClCompile Include="src\System\Windows\WindowsMain.cpp">
+      <Filter>src\System\Windows</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="src\contrib\assimp\include\ai_assert.h">
@@ -847,9 +850,6 @@
     </ClInclude>
     <ClInclude Include="src\contrib\DirectXTex\src\BC.h">
       <Filter>src\contrib\DirectXTex\Src</Filter>
-    </ClInclude>
-    <ClInclude Include="src\render.h">
-      <Filter>clag\very</Filter>
     </ClInclude>
     <ClInclude Include="src\stdafx.h">
       <Filter>clag\very</Filter>
@@ -1489,6 +1489,15 @@
     </ClInclude>
     <ClInclude Include="src\Renderer\Pass\Effects\TAAPass.h">
       <Filter>src\Renderer\Pass\Effects</Filter>
+    </ClInclude>
+    <ClInclude Include="src\System\Main.h">
+      <Filter>src\System</Filter>
+    </ClInclude>
+    <ClInclude Include="src\RenderApplication.h">
+      <Filter>src</Filter>
+    </ClInclude>
+    <ClInclude Include="src\System\Windows\WindowsApplicationInitData.h">
+      <Filter>src\System\Windows</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>

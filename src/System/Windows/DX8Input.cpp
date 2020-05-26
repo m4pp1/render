@@ -1,5 +1,6 @@
 #include "stdafx.h"
 #include "System/Input.h"
+#include "System/Windows/WindowsApplicationInitData.h"
 #include "System/Windows/DX8InputJoystick.h"
 #include "System/Windows/DX8InputKeyboard.h"
 #include "System/Windows/DX8InputMouse.h"
@@ -202,8 +203,11 @@ void Input::WM_Create(HWND hMainWnd)
 #endif
 }
 
-void Input::Init(HWND hMainWnd)
+void Input::Init(const ApplicationInitData& initData)
 {
+    const WindowsApplicationInitData& winInitData = (const WindowsApplicationInitData&)initData;
+    HWND hMainWnd = winInitData.m_hWnd;
+
     HRESULT hRes = InitDirectInput(hMainWnd);
 
     g_hWnd = hMainWnd;

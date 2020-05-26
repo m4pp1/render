@@ -40,6 +40,7 @@ class UnitSphere;
 struct RenderPassSetup;
 class RenderPass;
 enum SceneRenderPass;
+struct ApplicationInitData;
 
 struct ObjectRenderData
 {
@@ -69,7 +70,7 @@ public:
     static const unsigned int MaxBonesPerMesh = 64;
     typedef TruncatingFixedString<80> DebugMarker;
 
-    Device(HWND hWnd, const unsigned int width, const unsigned int height, const LightingConfig& lightingConfig);
+    Device(const ApplicationInitData& initData, const LightingConfig& lightingConfig);
     ~Device();
 
     static float s_clearColour[4];

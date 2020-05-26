@@ -33,6 +33,7 @@
 #include "RenderAPI/Base/State/PipelineState.h"
 #include "RenderAPI/DeviceOptions.h"
 #include "System/FileSystem.h"
+#include "System/Windows/WindowsApplicationInitData.h"
 #include <d3d11_1.h>
 
 // where possible, device DEFINES should go in DeviceOptions.h, or DebugUtil/Options/* for debugs
@@ -95,11 +96,13 @@ DirectX::XMFLOAT3 SRGBiseColour(const DirectX::XMFLOAT3& colour)
 #endif
 }
 
-Device::Device(HWND hWnd, const unsigned int width, const unsigned int height, const LightingConfig& lightingConfig)
-    :   m_width(width)
-    ,   m_height(height)
+Device::Device(const ApplicationInitData& initData, const LightingConfig& lightingConfig)
+    :   m_width (initData.m_displayW)
+    ,   m_height(initData.m_displayH)
     ,   m_lightingConfig(lightingConfig)
 {
+    const WindowsApplicationInitData& winInitData = static_cast<const WindowsApplicationInitData&>(initData);
+
     assert(!sm_device);
     sm_device = this;
 
@@ -107,7 +110,7 @@ Device::Device(HWND hWnd, const unsigned int width, const unsigned int height, c
 
     assert(m_lightingConfig.m_numLights < MaxLights);
 
-    gDX11.Init(hWnd, width, height, this);
+    gDX11.Init(winInitData.m_hWnd, winInitData.m_displayW, winInitData.m_displayH, this);
 
     //m_defaultViewVars.m_isClippingPass = false;
     //m_defaultViewVars.m_renderTargetTexture = NULL;

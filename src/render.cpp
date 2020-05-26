@@ -2,7 +2,7 @@
 //
 
 #include "stdafx.h"
-#include "render.h"
+#include "System/Main.h"
 
 #include "System/FileSystem.h"
 #include "System/Input.h"
@@ -53,13 +53,6 @@
 
 #include <math.h>
 
-#if 1
-const int DisplayW = 1600;//1024;
-const int DisplayH = 900;//768;
-#else // test at 4k
-const int DisplayW = 1920 * 2;
-const int DisplayH = 1080 * 2;
-#endif
 float ambient = 0.2f;
 
 #define USE_DEFERRED_RENDERER
@@ -121,22 +114,6 @@ const char* g_forceModel =
     //"models\\witcher3\\triss1_w2mesh\\he_01_wa__triss.w2mesh"
     "models\\sponza\\sponza.obj"
     ;
-const int IDM_FirstModel = 5000; // seems out of the way of anything we create in resource editor
-HMENU g_modelMenu;
-bool g_forceReload = false;
-
-#define MAX_LOADSTRING 100
-
-// Global Variables:
-HINSTANCE hInst;                                // current instance
-WCHAR szTitle[MAX_LOADSTRING];                  // The title bar text
-WCHAR szWindowClass[MAX_LOADSTRING];            // the main window class name
-
-// Forward declarations of functions included in this code module:
-ATOM                MyRegisterClass(HINSTANCE hInstance);
-BOOL                InitInstance(HINSTANCE, int, HWND&);
-LRESULT CALLBACK    WndProc(HWND, UINT, WPARAM, LPARAM);
-INT_PTR CALLBACK    About(HWND, UINT, WPARAM, LPARAM);
 
 class DefaultGlobalLights : public TweakClass
 {
@@ -192,7 +169,7 @@ private:
     Light m_global;
 };
 
-void SetDeferredLightsOnViewLighting(ViewLighting& viewLighting, Camera& camera, DirectX::XMVECTOR sceneCentre, float sceneRadius, const float dt)
+void SetDeferredLightsOnViewLighting(ViewLighting& viewLighting, DirectX::XMVECTOR sceneCentre, float sceneRadius, const float dt)
 {
     static float time = 0;
 
@@ -452,78 +429,94 @@ struct SmoothTimer
     std::vector<float> m_recentDT;
 };
 
-
-int APIENTRY wWinMain(_In_ HINSTANCE hInstance,
-                     _In_opt_ HINSTANCE hPrevInstance,
-                     _In_ LPWSTR    lpCmdLine,
-                     _In_ int       nCmdShow)
+// seems a bit mad not defining this in a header, but it does make adding classes to this file a lot simpler
+class RenderApplication : public Application
 {
-    UNREFERENCED_PARAMETER(hPrevInstance);
-    UNREFERENCED_PARAMETER(lpCmdLine);
+public:
+    RenderApplication() {}
 
-    // TODO: Place code here.
+    bool Init(const ApplicationInitData& initData, const size_t initDataSize, std::vector<std::string>& models) override;
+    void PreTick() override;
+    bool Tick(const ApplicationTickData& tickData) override;
+    void Done() override;
 
-    // Initialize global strings
-    int ok;
-    ok = LoadStringW(hInstance, IDS_APP_TITLE, szTitle, MAX_LOADSTRING);    assert(ok);
-    ok = LoadStringW(hInstance, IDC_RENDER, szWindowClass, MAX_LOADSTRING); assert(ok);
+private:
+    void InitScene(const ApplicationInitData& initData);
+    void DoneScene();
 
-#ifdef VULKAN
-    wcscat_s(szTitle, L" - Vulkan");
-#else
-    wcscat_s(szTitle, L" - DX11");
+    BYTE* m_initData;
+    size_t m_initDataSize;
+
+    // all of this has scene scope i think
+    // possibly we could even create a class to hold it to clarify this
+    Device* m_device;
+    Camera* m_camera;
+    View* m_mainView;
+    SmoothTimer m_dtSmoother;
+    float m_lastPresentTime = 0;
+
+    DefaultGlobalLights m_defaultGlobalLights;
+    DummyTweakClass* m_dummy;
+
+    PassChain* m_passChain;
+    SceneRendererPass* m_mainSceneRenderPass;
+    DebugPass* m_debugPostProcess;
+    Scene* m_scene;
+
+    DirectX::XMVECTOR m_sceneCentre;
+    float m_sceneRadius;
+
+#ifdef TWEAK_ENABLED
+    TweakWindow* m_tweakWindow;
 #endif
+};
 
-    MyRegisterClass(hInstance);
+Application* gApplication = new RenderApplication;
 
-    // Perform application initialization:
-    HWND hWnd;
-    if (!InitInstance(hInstance, nCmdShow, hWnd))
-    {
-        return FALSE;
-    }
+bool RenderApplication::Init(const ApplicationInitData& initData, const size_t initDataSize, std::vector<std::string>& models)
+{
+    m_initData = new BYTE[initDataSize];
+    memcpy(m_initData, &initData, initDataSize);
 
-    HACCEL hAccelTable = LoadAccelerators(hInstance, MAKEINTRESOURCE(IDC_RENDER));
-    MSG msg;
-
-    Input::Init(hWnd);
+    Input::Init(initData);
     FileSystem::Init();
     RenderDoc::Init();
 
-    LightingConfig lightingConfig;
-    #ifdef GLOBAL_POS_LIGHT
-    lightingConfig.AddPointLight();
-    #else
-    lightingConfig.AddDirLight();
-    #endif
-
-    HMENU hMainMenu = GetMenu(hWnd);
-    g_modelMenu = GetSubMenu(hMainMenu, 1); // nb. it needs to have any dummy child item to be a submenu
-    
     for (size_t i = 0; i < ARRAY_SIZE(g_models); ++i)
-    {
-        AppendMenuA(g_modelMenu, MF_ENABLED, IDM_FirstModel + i, g_models[i]);
-    }
+        models.push_back(g_models[i]);
 
-    #ifdef TWEAK_ENABLED
-    TweakWindow tweakWnd(hWnd, hInstance, nCmdShow);
-    #endif
-redo:
-    Device device(hWnd, DisplayW, DisplayH, lightingConfig); // additional scope block to ensure device is destructed last
+    InitScene(initData);
+    return true;
+}
+
+void RenderApplication::InitScene(const ApplicationInitData& initData)
+{
+    LightingConfig lightingConfig;
+#ifdef GLOBAL_POS_LIGHT
+    lightingConfig.AddPointLight();
+#else
+    lightingConfig.AddDirLight();
+#endif
+
+#ifdef TWEAK_ENABLED
+    m_tweakWindow = new TweakWindow(initData);
+#endif
+    //redo:
+    m_device = new Device(initData, lightingConfig); // additional scope block to ensure device is destructed last
     {
-        Camera camera;
+        m_camera = new Camera;
         Camera::PerspectiveVars cameraPerspectiveVars;
-        cameraPerspectiveVars.m_aspect = device.GetAspect();
-        camera.SetPerspectiveVars(cameraPerspectiveVars);
+        cameraPerspectiveVars.m_aspect = m_device->GetAspect();
+        m_camera->SetPerspectiveVars(cameraPerspectiveVars);
 
         //
-        View mainView;
+        m_mainView = new View;
         //#ifdef TERRAIN_TEST
-        //mainView.SetViewName("MainView");
+        //m_mainView->SetViewName("MainView");
         //#endif
 
-        PassChain mainScenePassChain(ResourceName("main"));
-        device.RegisterAttachable(&mainScenePassChain);
+        m_passChain = new PassChain(ResourceName("main"));
+        m_device->RegisterAttachable(m_passChain);
         bool hasSkyBox = false;
 
 #ifdef TERRAIN_TEST
@@ -534,67 +527,67 @@ redo:
         mainScenePassChain.Setup_AddPass(reflectionSceneRenderPass);
 #endif
 #ifdef USE_DEFERRED_RENDERER
-        SceneRendererPass* mainSceneRenderPass = new DeferredSceneRendererRenderPass("mainScene", DeviceRenderTargetFormat_ARGB_Float, 1, Pass::SubPassSetup::AttachmentNameDepth, hasSkyBox);
+        m_mainSceneRenderPass = new DeferredSceneRendererRenderPass("mainScene", DeviceRenderTargetFormat_ARGB_Float, 1, Pass::SubPassSetup::AttachmentNameDepth, hasSkyBox);
 #else
         SceneRendererPass* mainSceneRenderPass = new ForwardSceneRendererRenderPass("mainScene", DeviceRenderTargetFormat_ARGB_Float, 1, Pass::SubPassSetup::AttachmentNameDepth, hasSkyBox);
 #endif
-        mainScenePassChain.Setup_AddPass(mainSceneRenderPass);
+        m_passChain->Setup_AddPass(m_mainSceneRenderPass);
 
 #ifdef TERRAIN_TEST
         WaterPass* waterPass = new WaterPass(&device);
         mainScenePassChain.Setup_AddPass(waterPass);
 #endif
 
-        DebugPass* debugPostProcess = new DebugPass;
-        device.RegisterInitable(debugPostProcess);
+        m_debugPostProcess = new DebugPass;
+        m_device->RegisterInitable(m_debugPostProcess);
 
-        mainScenePassChain.Setup_AddPass(new ToneMapPass);
+        m_passChain->Setup_AddPass(new ToneMapPass);
 #ifdef USE_DEFERRED_RENDERER                                            // deferred renderer requirements:
-        mainScenePassChain.Setup_AddPass(new ToonShaderPass(&device));  // needs diffuse and lighting output textures
+        m_passChain->Setup_AddPass(new ToonShaderPass(m_device)); // needs diffuse and lighting output textures
 
-    #ifdef USE_INTEL_SSAO
+#ifdef USE_INTEL_SSAO
         bool enableIntelSSAO = true;
-    #else
+#else
         bool enableIntelSSAO = false;
-    #endif
-
-        mainScenePassChain.Setup_AddPass(new ASSAOPass(enableIntelSSAO)); // currently, this does need normals, but ultimately it won't
-        mainScenePassChain.Setup_AddPass(new SSAOPass(&device, !enableIntelSSAO));        // needs normals
 #endif
-        mainScenePassChain.Setup_AddPass(new BloomPass);
+
+        m_passChain->Setup_AddPass(new ASSAOPass(enableIntelSSAO)); // currently, this does need normals, but ultimately it won't
+        m_passChain->Setup_AddPass(new SSAOPass(m_device, !enableIntelSSAO));        // needs normals
+#endif
+        m_passChain->Setup_AddPass(new BloomPass);
 #ifdef TERRAIN_TEST
         GodRaysPass* godRaysPass = new GodRaysPass;
         mainScenePassChain.Setup_AddPass(godRaysPass);
 #endif
-        mainScenePassChain.Setup_AddPass(new ChromaticShiftPass);
+        m_passChain->Setup_AddPass(new ChromaticShiftPass);
 #ifdef USE_TAA
-        mainScenePassChain.Setup_AddPass(new TAAPass(&mainView));
+        m_passChain->Setup_AddPass(new TAAPass(m_mainView));
 #else
-        mainScenePassChain.Setup_AddPass(new AntiAliasPass);
+        m_passChain->Setup_AddPass(new AntiAliasPass);
 #endif
-        mainScenePassChain.Setup_AddPass(debugPostProcess);
-        mainScenePassChain.Setup_AddPass(new CopyPass); // TODO: can we remove this?
+        m_passChain->Setup_AddPass(m_debugPostProcess);
+        m_passChain->Setup_AddPass(new CopyPass); // TODO: can we remove this?
 
         {
             Timer timer;
             Log("Attach()\n");
-            device.Attach();
+            m_device->Attach();
             Log("done in %.02f seconds\n", timer.Update());
         }
 
         DefaultGlobalLights defaultGlobalLights;
-        DummyTweakClass dummy;
+        m_dummy = new DummyTweakClass;
 #ifdef ENABLE_SCENE_OBJECT_CULLING
-        Scene scene(new FrustumCulledSceneRenderer());
+        m_scene = new Scene(new FrustumCulledSceneRenderer());
 #else
-        Scene scene(new ImmediateSceneRenderer());
+        m_scene = new Scene(new ImmediateSceneRenderer());
 #endif
 
         bool sceneHasLights = false; // TODO: improve on this
 
-        #ifdef TWEAK_ENABLED
-        //TweakSystem::Get().Dump();
-        #endif
+#ifdef TWEAK_ENABLED
+//TweakSystem::Get().Dump();
+#endif
 
         CameraInput::Init();
 
@@ -630,7 +623,7 @@ redo:
         }
         else if (strstr(name, "ladybug"))
         {
-            CameraInput::SetRot(DirectX::XMFLOAT3(-76.7601624f, 0, 6.80737782f)); 
+            CameraInput::SetRot(DirectX::XMFLOAT3(-76.7601624f, 0, 6.80737782f));
             scale = 1.0f / 35.0f;//CameraInput::SetZoom(35.0f); << beware: adjusting the scale exposes bug in debug rendering lights
             sceneHasLights = true;
         }
@@ -682,37 +675,37 @@ redo:
             scale = 0.5f;
 
 #if defined(VULKAN) && 0
-		// VULKAN_TODO: load something once we're ticking
+        // VULKAN_TODO: load something once we're ticking
 #else
         ResourceParams params;
         params.SetFlags(loadFlags);
         params.SetScale(scale);
-        scene.Import(name, params);
+        m_scene->Import(name, params);
 
         if (!strcmp(name, "models\\witcher3\\triss1_w2mesh\\body_01_wa__triss.w2mesh"))
         {
             // load some skin too
             // 1/4 = ?
             // 2 = bloody hands
-            //scene.Import("models\\witcher3\\triss1_w2mesh\\t_04_wa__body_triss.w2mesh", params);
+            //m_scene->Import("models\\witcher3\\triss1_w2mesh\\t_04_wa__body_triss.w2mesh", params);
 
             // sleeves
-            scene.Import("models\\witcher3\\triss1_w2mesh\\body_01_wa__triss_sleeve.w2mesh", params);
+            m_scene->Import("models\\witcher3\\triss1_w2mesh\\body_01_wa__triss_sleeve.w2mesh", params);
 
             // head
-            scene.Import("models\\witcher3\\triss1_w2mesh\\h_01_wa__triss.w2mesh", params);
+            m_scene->Import("models\\witcher3\\triss1_w2mesh\\h_01_wa__triss.w2mesh", params);
 
             // hair
-            scene.Import("models\\witcher3\\triss1_w2mesh\\c_01_wa__triss.w2mesh", params);
+            m_scene->Import("models\\witcher3\\triss1_w2mesh\\c_01_wa__triss.w2mesh", params);
 
             // eyes, mouth etc
-            scene.Import("models\\witcher3\\triss1_w2mesh\\he_01_wa__triss.w2mesh", params);
+            m_scene->Import("models\\witcher3\\triss1_w2mesh\\he_01_wa__triss.w2mesh", params);
 
             // chest and hands
-            scene.Import("models\\witcher3\\triss1_w2mesh\\t_02_wa__body_triss.w2mesh", params);
+            m_scene->Import("models\\witcher3\\triss1_w2mesh\\t_02_wa__body_triss.w2mesh", params);
 
             // necklace
-            scene.Import("models\\witcher3\\triss1_w2mesh\\necklace_01_wa__triss.w2mesh", params);
+            m_scene->Import("models\\witcher3\\triss1_w2mesh\\necklace_01_wa__triss.w2mesh", params);
         }
 #endif
 #endif
@@ -720,367 +713,188 @@ redo:
         if (!sceneHasLights)
             defaultGlobalLights.AddTweakables();
 
-        Bounds sceneBounds = scene.CalcBounds();
-        DirectX::XMVECTOR sceneCentre;
-        float sceneRadius;
+        Bounds sceneBounds = m_scene->CalcBounds();
 
         if (sceneBounds.IsInitialised())
         {
-            sceneCentre = sceneBounds.CalcCentre();
-            sceneRadius = sceneBounds.CalcRadius();
+            m_sceneCentre = sceneBounds.CalcCentre();
+            m_sceneRadius = sceneBounds.CalcRadius();
         }
         else
         {
-            sceneCentre = DirectX::XMLoadFloat3(&DirectX::XMFLOAT3(0, 0, 0));
-            sceneRadius = 10.0f;
+            m_sceneCentre = DirectX::XMLoadFloat3(&DirectX::XMFLOAT3(0, 0, 0));
+            m_sceneRadius = 10.0f;
         }
 
-        #if !defined(TERRAIN_TEST)
-        SkySphere* skySphere = new SkySphere(&device);
-        skySphere->SetPos(sceneCentre);
-        scene.AddObject(skySphere);
-        #endif
-
-        #ifdef DEBUG_RENDER_UNIT_CUBE
-        SceneObject* unitCube = new UnitCube();
-        scene.AddObject(unitCube);
-        #endif
-
-        #if !defined(TERRAIN_TEST)
-        if (orbitCamera) // otherwise we just muck up the position we set
-            CameraInput::InitForScene(sceneCentre, sceneRadius);
-        #endif
-
-        #ifdef TERRAIN_TEST
-            #ifdef TERRAIN_TEST_GOD_RAYS
-            CameraInput::SetPos(DirectX::XMFLOAT3(/*2.01f, 0.37f, 0.88f*/-5.65f, 0.38f, 1.67f));
-            #else
-            CameraInput::SetPos(DirectX::XMFLOAT3(0, 1.0f, 0));
-            #endif
-
-            #ifdef TERRAIN_TEST_GOD_RAYS
-            CameraInput::SetRot(DirectX::XMFLOAT3(/*0.78f, 0.0f, 0.02f*/7.55f, 0.0f, 0.12f));
-            CameraInput::SetZoom(15.5f);
-            CameraInput::NextCamera();
-            #else
-
-            #ifdef TERRAIN_TEST_WATER_EDGE
-                CameraInput::SetOrbitCamera(false);
-                CameraInput::SetPos(DirectX::XMFLOAT3(-9.48f, 0.57f, -0.29f));
-                CameraInput::SetRot(DirectX::XMFLOAT3(-4.73f, 0, 0.09f));
-            #else
-                CameraInput::SetRot(DirectX::XMFLOAT3(0.06f, 0, 0.67f));
-                CameraInput::SetZoom(15.5f);
-            #endif
-
-            #endif
-
-            CameraInput::SetupForTerrain();
-        #endif
-
-        // create the timer after all the loading has happened
-        Timer timer;
-
-        // Main message loop:
-        bool quit = false;
-        bool queueRedo = false;
-        float lastPresentTime = 0;
-        SmoothTimer dtSmoother;
-        while (!quit)
-        {
-            Input::PreMessageLoopUpdate();
-
-            while (PeekMessage(&msg, nullptr, 0, 0, PM_REMOVE) && !quit)
-            {
-                if (!TranslateAccelerator(msg.hwnd, hAccelTable, &msg))
-                {
-                    if (msg.message == WM_QUIT)
-                        quit = true;
-
-                    TranslateMessage(&msg);
-                    DispatchMessage(&msg);
-                }
-            }
-
-            if (quit)
-                break; // quit, or we'll recreate swap chain which crashes dx. TODO: ultimately, remove quitRedo and just 'break'
-
-            float dt = timer.Update();
-
-            Input::Update(dt);
-
-            CameraInput::Update(&device, &camera, dt);
-
-            #ifdef TERRAIN_TEST
-            // during scene update, we'll call LandscapeSceneObject::Update()
-            // (confusingly?) this will call WaterPass::LandscapeUpdate()
-            // which uses ReflectionView::Water_GetVars() to read g_ReflectionView->m_camera().
-            // so we need to update ReflectionView's camera before Scene::Update()
-            reflectionView.UpdateCameraFrom(&camera);
-            #endif
-
-            // setup a default set of lights
-            // these will then be overriden by Scene::Update() if any SceneObjectLights are in the Scene
-            ViewLighting viewLighting;
-            defaultGlobalLights.SetOnViewLighting(viewLighting);
-#if 0
-            if (dummy.m_debugDeferredLights)
-                SetDeferredLightsOnViewLighting(viewLighting, camera, sceneCentre, sceneRadius, dt);
-#elif defined(USE_DEFERRED_RENDERER)
-            DeferredSceneRendererRenderPass* deferred = (static_cast<DeferredSceneRendererRenderPass*>(mainSceneRenderPass));
-            SetDeferredLightsOnViewLighting(viewLighting, camera, sceneCentre, sceneRadius, dt);
+#if !defined(TERRAIN_TEST)
+        SkySphere* skySphere = new SkySphere(m_device);
+        skySphere->SetPos(m_sceneCentre);
+        m_scene->AddObject(skySphere);
 #endif
 
-            scene.Update(dt);
+#ifdef DEBUG_RENDER_UNIT_CUBE
+        SceneObject* unitCube = new UnitCube();
+        scene.AddObject(unitCube);
+#endif
 
-            #ifdef TERRAIN_TEST
-            cullables.Update();
-            landscapeSceneObject->Update(dt, defaultGlobalLights.GetGlobalLightVector()); // TODO: this shouldn't exist!
-            #endif
+#if !defined(TERRAIN_TEST)
+        if (orbitCamera) // otherwise we just muck up the position we set
+            CameraInput::InitForScene(m_sceneCentre, m_sceneRadius);
+#endif
 
-            #ifdef SKINANDBONES_REF_TEST
-            DirectX::XMMATRIX objRot = DirectX::XMMatrixRotationRollPitchYaw(0.5f, 0, 0.5f);
-            obj->SetLocalMatrix(objRot);
-            #endif
+#ifdef TERRAIN_TEST
+#ifdef TERRAIN_TEST_GOD_RAYS
+        CameraInput::SetPos(DirectX::XMFLOAT3(/*2.01f, 0.37f, 0.88f*/-5.65f, 0.38f, 1.67f));
+#else
+        CameraInput::SetPos(DirectX::XMFLOAT3(0, 1.0f, 0));
+#endif
 
-            #ifdef TWEAK_ENABLED
-            TweakSystem::Get().Poll();
-            #endif
+#ifdef TERRAIN_TEST_GOD_RAYS
+        CameraInput::SetRot(DirectX::XMFLOAT3(/*0.78f, 0.0f, 0.02f*/7.55f, 0.0f, 0.12f));
+        CameraInput::SetZoom(15.5f);
+        CameraInput::NextCamera();
+#else
 
-            dtSmoother.Update(dt);
-            dt = dtSmoother.Get();
-            debugPostProcess->SetStats(dt, lastPresentTime); // render stats
+#ifdef TERRAIN_TEST_WATER_EDGE
+        CameraInput::SetOrbitCamera(false);
+        CameraInput::SetPos(DirectX::XMFLOAT3(-9.48f, 0.57f, -0.29f));
+        CameraInput::SetRot(DirectX::XMFLOAT3(-4.73f, 0, 0.09f));
+#else
+        CameraInput::SetRot(DirectX::XMFLOAT3(0.06f, 0, 0.67f));
+        CameraInput::SetZoom(15.5f);
+#endif
 
-            PassTimingVector timings;
-            device.PopulatePassTimings(timings); // on vulkan this information is actually updated after BeginFrame(), but a little latency seems ok
-            debugPostProcess->SetPassTimings(timings);
+#endif
 
-			device.BeginFrame();
-
-            scene.ApplySceneLightsToViewLighting(device.GetLightingConfig(), viewLighting);
-
-            #ifdef TERRAIN_TEST
-            reflectionSceneRenderPass->Configure(&reflectionView, &camera, &scene, &viewLighting);
-            #endif
-
-            mainSceneRenderPass->Configure(&mainView, &camera, &scene, &viewLighting);
-
-            // we need a Pass, but if we wrap the pass inside the View
-            // - you're forced to use Views, which wasn't the design i wanted
-            // - you can't add you own debug rendering
-            mainScenePassChain.Begin(&device);
-            {
-                //mainView.Render(&device, &camera, scene, viewLighting);
-
-                // debug rendering moved to DebugPostProcess
-            }
-            mainScenePassChain.PostProcessAndEnd(&device);
-
-			// present
-            Timer presentTime;
-            device.Present(quit);
-            lastPresentTime = presentTime.Update(); // TODO: i think there are other contributing delays
-
-            #ifdef TERRAIN_TEST
-            //device.PopDebugEvent();
-            #endif
-
-            if (/*GetAsyncKeyState('R') || */dummy.m_needsReload || g_forceReload)
-            {
-                dummy.m_needsReload = false;
-                g_forceReload = false;
-
-                quit = true;
-                queueRedo = true;
-            }
-
-            camera.EndFrame();
-        }
-
-        device.Detach();
-        device.UnregisterInitable(debugPostProcess);
-
-        if (queueRedo)
-            goto redo;
+        CameraInput::SetupForTerrain();
+#endif
     }
-
-    Input::Done();
-
-    return (int) msg.wParam;
 }
 
-//
-//  FUNCTION: MyRegisterClass()
-//
-//  PURPOSE: Registers the window class.
-//
-ATOM MyRegisterClass(HINSTANCE hInstance)
+void RenderApplication::PreTick()
 {
-    WNDCLASSEXW wcex;
-
-    wcex.cbSize = sizeof(WNDCLASSEX);
-
-    wcex.style          = CS_HREDRAW | CS_VREDRAW;
-    wcex.lpfnWndProc    = WndProc;
-    wcex.cbClsExtra     = 0;
-    wcex.cbWndExtra     = 0;
-    wcex.hInstance      = hInstance;
-    wcex.hIcon          = LoadIcon(hInstance, MAKEINTRESOURCE(IDI_RENDER));
-    wcex.hCursor        = LoadCursor(nullptr, IDC_ARROW);
-    wcex.hbrBackground  = (HBRUSH)(COLOR_WINDOW+1);
-    wcex.lpszMenuName   = MAKEINTRESOURCEW(IDC_RENDER);
-    wcex.lpszClassName  = szWindowClass;
-    wcex.hIconSm        = LoadIcon(wcex.hInstance, MAKEINTRESOURCE(IDI_SMALL));
-
-    return RegisterClassExW(&wcex);
+    Input::PreMessageLoopUpdate();
 }
 
-//
-//   FUNCTION: InitInstance(HINSTANCE, int)
-//
-//   PURPOSE: Saves instance handle and creates main window
-//
-//   COMMENTS:
-//
-//        In this function, we save the instance handle in a global variable and
-//        create and display the main program window.
-//
-BOOL InitInstance(HINSTANCE hInstance, int nCmdShow, HWND& hWnd)
+bool RenderApplication::Tick(const ApplicationTickData& tickData)
 {
-    hInst = hInstance; // Store instance handle in our global variable
+    // create the timer after all the loading has happened
+    Timer timer;
 
-    RECT rect = { 0, 0, DisplayW, DisplayH };
-    AdjustWindowRect(&rect, WS_OVERLAPPEDWINDOW, TRUE);
+    float dt = timer.Update();
 
-    int windowW = rect.right - rect.left;
-    int windowH = rect.bottom - rect.top;
+    Input::Update(dt);
 
-    hWnd = CreateWindowW(
-        szWindowClass, 
-        szTitle, 
-        WS_OVERLAPPEDWINDOW,
-        CW_USEDEFAULT, 
-        CW_USEDEFAULT,
-        windowW,
-        windowH,
-        nullptr, nullptr, hInstance, nullptr);
+    CameraInput::Update(m_device, m_camera, dt);
 
-    if (!hWnd)
-    {
-        return FALSE;
-    }
-
-    ShowWindow(hWnd, nCmdShow);
-    UpdateWindow(hWnd);
-
-    return TRUE;
-}
-
-//
-//  FUNCTION: WndProc(HWND, UINT, WPARAM, LPARAM)
-//
-//  PURPOSE:  Processes messages for the main window.
-//
-//  WM_COMMAND  - process the application menu
-//  WM_PAINT    - Paint the main window
-//  WM_DESTROY  - post a quit message and return
-//
-//
-LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam)
-{
-    switch (message)
-    {
-    case WM_CREATE:
-        Input::WM_Create(hWnd);
-        break;
-    case WM_COMMAND:
-        {
-            int wmId = LOWORD(wParam);
-            // Parse the menu selections:
-            switch (wmId)
-            {
-            case IDM_ABOUT:
-                DialogBox(hInst, MAKEINTRESOURCE(IDD_ABOUTBOX), hWnd, About);
-                break;
-            case IDM_TWEAK:
-                TweakWindow::Get()->ToggleShow();
-                break;
-            case IDM_EXIT:
-                DestroyWindow(hWnd);
-                break;
-            default:
-                if (wmId >= IDM_FirstModel && wmId < IDM_FirstModel + ARRAY_SIZE(g_models))
-                {
-                    MENUITEMINFO itemInfo = { sizeof(MENUITEMINFO) };
-
-                    if (GetMenuItemInfo(g_modelMenu, wmId, FALSE, &itemInfo))
-                    {
-                        g_forceModel = g_models[wmId - IDM_FirstModel];
-                        g_forceReload = true;
-                    }
-                }
-
-                return DefWindowProc(hWnd, message, wParam, lParam);
-            }
-        }
-        break;
-    case WM_PAINT:
-        {
-            PAINTSTRUCT ps;
-            HDC hdc = BeginPaint(hWnd, &ps);
-            // TODO: Add any drawing code that uses hdc here...
-            EndPaint(hWnd, &ps);
-        }
-        break;
-    case WM_DESTROY:
-        PostQuitMessage(0);
-        break;
-    #ifdef TWEAK_ENABLED
-    case WM_MOVE:
-        {
-            TweakWindow* tweakWnd = TweakWindow::Get();
-            if (tweakWnd)
-            {
-                WORD X = LOWORD(lParam);
-                WORD Y = HIWORD(lParam);
-
-                tweakWnd->MainWnd_Move(hWnd, X, Y);
-            }
-        }
-        return DefWindowProc(hWnd, message, wParam, lParam);
-    case WM_ACTIVATE:
-        if (wParam == WA_ACTIVE)
-        {
-            TweakWindow* tweakWnd = TweakWindow::Get();
-            if (tweakWnd)
-            {
-                tweakWnd->ReShowNoActivate();
-            }
-        }
-        return DefWindowProc(hWnd, message, wParam, lParam);
+    #ifdef TERRAIN_TEST
+    // during scene update, we'll call LandscapeSceneObject::Update()
+    // (confusingly?) this will call WaterPass::LandscapeUpdate()
+    // which uses ReflectionView::Water_GetVars() to read g_ReflectionView->m_camera().
+    // so we need to update ReflectionView's camera before Scene::Update()
+    reflectionView.UpdateCameraFrom(&camera);
     #endif
-    default:
-        return DefWindowProc(hWnd, message, wParam, lParam);
+
+    // setup a default set of lights
+    // these will then be overriden by Scene::Update() if any SceneObjectLights are in the Scene
+    ViewLighting viewLighting;
+    m_defaultGlobalLights.SetOnViewLighting(viewLighting);
+#if 0
+    if (dummy.m_debugDeferredLights)
+        SetDeferredLightsOnViewLighting(viewLighting, sceneCentre, sceneRadius, dt);
+#elif defined(USE_DEFERRED_RENDERER)
+    DeferredSceneRendererRenderPass* deferred = (static_cast<DeferredSceneRendererRenderPass*>(m_mainSceneRenderPass));
+    SetDeferredLightsOnViewLighting(viewLighting, m_sceneCentre, m_sceneRadius, dt);
+#endif
+
+    m_scene->Update(dt);
+
+    #ifdef TERRAIN_TEST
+    cullables.Update();
+    landscapeSceneObject->Update(dt, defaultGlobalLights.GetGlobalLightVector()); // TODO: this shouldn't exist!
+    #endif
+
+    #ifdef SKINANDBONES_REF_TEST
+    DirectX::XMMATRIX objRot = DirectX::XMMatrixRotationRollPitchYaw(0.5f, 0, 0.5f);
+    obj->SetLocalMatrix(objRot);
+    #endif
+
+    #ifdef TWEAK_ENABLED
+    TweakSystem::Get().Poll();
+    #endif
+
+    m_dtSmoother.Update(dt);
+    dt = m_dtSmoother.Get();
+    m_debugPostProcess->SetStats(dt, m_lastPresentTime); // render stats
+
+    PassTimingVector timings;
+    m_device->PopulatePassTimings(timings); // on vulkan this information is actually updated after BeginFrame(), but a little latency seems ok
+    m_debugPostProcess->SetPassTimings(timings);
+
+	m_device->BeginFrame();
+
+    m_scene->ApplySceneLightsToViewLighting(m_device->GetLightingConfig(), viewLighting);
+
+    #ifdef TERRAIN_TEST
+    reflectionSceneRenderPass->Configure(&reflectionView, &camera, &scene, &viewLighting);
+    #endif
+
+    m_mainSceneRenderPass->Configure(m_mainView, m_camera, m_scene, &viewLighting);
+
+    // we need a Pass, but if we wrap the pass inside the View
+    // - you're forced to use Views, which wasn't the design i wanted
+    // - you can't add you own debug rendering
+    m_passChain->Begin(m_device);
+    {
+        //mainView.Render(&device, &camera, scene, viewLighting);
+
+        // debug rendering moved to DebugPostProcess
     }
-    return 0;
+    m_passChain->PostProcessAndEnd(m_device);
+
+	// present
+    Timer presentTime;
+    m_device->Present(false); // TODO: can we remove this flag?
+    m_lastPresentTime = presentTime.Update(); // TODO: i think there are other contributing delays
+
+    #ifdef TERRAIN_TEST
+    //device.PopDebugEvent();
+    #endif
+
+    if (/*GetAsyncKeyState('R') || */m_dummy->m_needsReload || tickData.m_forceReload)
+    {
+        m_dummy->m_needsReload = false;
+
+        DoneScene();
+        g_forceModel = tickData.m_forceModel; // feels like we should store this in InitData instead
+        InitScene(*((ApplicationInitData*)m_initData));
+    }
+
+    m_camera->EndFrame();
+
+//if (queueRedo)
+//    goto redo;
+
+    return true;
 }
 
-// Message handler for about box.
-INT_PTR CALLBACK About(HWND hDlg, UINT message, WPARAM wParam, LPARAM lParam)
-{
-    UNREFERENCED_PARAMETER(lParam);
-    switch (message)
-    {
-    case WM_INITDIALOG:
-        return (INT_PTR)TRUE;
 
-    case WM_COMMAND:
-        if (LOWORD(wParam) == IDOK || LOWORD(wParam) == IDCANCEL)
-        {
-            EndDialog(hDlg, LOWORD(wParam));
-            return (INT_PTR)TRUE;
-        }
-        break;
-    }
-    return (INT_PTR)FALSE;
+void RenderApplication::DoneScene()
+{
+    m_device->Detach();
+    m_device->UnregisterInitable(m_debugPostProcess);
+
+    delete m_scene;
+    delete m_dummy;
+    delete m_passChain;
+    delete m_camera;
+    delete m_device;
+    delete m_tweakWindow;
+}
+
+
+void RenderApplication::Done()
+{
+    DoneScene();
+    Input::Done();
 }

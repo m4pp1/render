@@ -4,13 +4,14 @@
 class TweakBase;
 class TweakControl;
 class TweakGroup;
+struct ApplicationInitData;
 
 // current ui implementation
 // TODO: abstract this into a 'global listener' or similar, so we can have network versions etc
 class TweakWindow
 {
 public:
-    TweakWindow(HWND hMainWnd, HINSTANCE hInst, int nCmdShow);
+    TweakWindow(const ApplicationInitData& initData);
     ~TweakWindow();
 
     void Register(TweakBase* var);
