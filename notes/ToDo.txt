@@ -537,6 +537,7 @@ x blend is based on motion (project by both current and last frame's matrix and 
     - prevFactor = 1/(1+velocity0.length+velocity1.length)
     - colour += prevFactor * sample last frame
     - return colour / (1+prevFactor)
+- https://blog.selfshadow.com/publications/s2013-shading-course/ physically based shading    
 
 issues
 - support swizzle (necesitates having separate image views, if we aren't going to publicly abstract that, we at least need more imageviews, ie. towards default: srv, rtv, dsv)
