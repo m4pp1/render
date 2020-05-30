@@ -217,7 +217,7 @@ UnitSphere::~UnitSphere()
 
 void UnitSphere::Render(Device* device, const DirectX::XMMATRIX& matrix)
 {
-    device->SetObjectRenderData(ObjectRenderData(matrix));
+    device->SetObjectRenderData(ObjectRenderData((glm::matrix&)matrix));
 
     device->SetPipelineState(m_pipeline);
 

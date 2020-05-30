@@ -22,7 +22,37 @@
 
 // TODO: reference additional headers your program requires here
 #include <assert.h>
+
+//#if 0
 #include <DirectXMath.h> // XMFLOAT3
+//#else
+#include "contrib/glm/vec3.hpp"
+#include "contrib/glm/vec4.hpp"
+#include "contrib/glm/mat4x4.hpp"
+#include "contrib/glm/trigonometric.hpp"
+#include "contrib/glm/ext.hpp"
+#include "contrib/glm/gtx/euler_angles.hpp"
+#include "contrib/glm/gtx/rotate_vector.hpp"
+namespace glm
+{
+    typedef mat4x4 matrix;
+
+    inline mat4x4 identity_matrix() { return glm::identity<glm::matrix>(); };
+
+    inline glm::vec3 transform(const glm::vec3& vec, const glm::matrix& matrix)
+    {
+        glm::vec4 vec4(vec.x, vec.y, vec.z, 1);
+        vec4 = vec4 * matrix;
+        return glm::vec3(vec.x, vec.y, vec.z);
+    }
+
+    // note: logic flipped to dx style
+    inline glm::matrix mul(const glm::matrix& left, const glm::matrix& right)
+    {
+        return right * left;
+    }
+}
+//#endif
 
 #include <vector>
 #include <list>

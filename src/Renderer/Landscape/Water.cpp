@@ -386,7 +386,7 @@ void WaterPass::RenderRefraction(Device* device) const
         // now we've stripped the previous passes, we're rendering to the default target anyway
 #endif
 
-        device->SetObjectRenderData(ObjectRenderData(m_landscapeMatrix));
+        device->SetObjectRenderData(ObjectRenderData((glm::matrix&)m_landscapeMatrix));
 
         // refraction pass: simply overwrite pixels
         {
@@ -402,7 +402,7 @@ void WaterPass::RenderRefraction(Device* device) const
 
 void WaterPass::RenderReflection(Device* device) const
 {
-    device->SetObjectRenderData(ObjectRenderData(m_landscapeMatrix));
+    device->SetObjectRenderData(ObjectRenderData((glm::matrix&)m_landscapeMatrix));
 
     {
         // reflection pass: additive blend

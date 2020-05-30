@@ -90,7 +90,7 @@ namespace DebugLocator
 
         for (DirectX::XMMATRIX* matrix = &g_locators[0]; matrix < &g_locators[g_numLocators]; ++matrix)
         {
-            g_device->SetObjectRenderData(ObjectRenderData(*matrix));
+            g_device->SetObjectRenderData(ObjectRenderData((glm::matrix&)*matrix));
             g_device->Draw(6, 0);
         }
     }

@@ -317,7 +317,7 @@ protected:
     {
         //assert(sceneRenderPass == SceneRenderPass_SkyBox);
 
-        m_unitSphere->Render(device, objectRenderData.m_worldMatrix);
+        m_unitSphere->Render(device, (DirectX::XMMATRIX&)objectRenderData.m_worldMatrix);
     }
 
 private:
@@ -341,7 +341,7 @@ public:
 protected:
     void Render(Device* device, const ObjectRenderData& objectRenderData, const SceneRenderPass sceneRenderPass) const override
     {
-        DebugBounds::Queue(GetLocalBounds(), objectRenderData.m_worldMatrix, true);
+        DebugBounds::Queue(GetLocalBounds(), (DirectX::XMMATRIX&)objectRenderData.m_worldMatrix, true);
 
         // bugged
         //float tiny = 0.5f;

@@ -95,14 +95,14 @@ bool SceneObject::GatherObjectRenderData(Camera* camera, DirectX::XMMATRIX world
     if (z > m_cullDist)
         return false;
 
-    data.m_worldMatrix = worldMatrix;
+    data.m_worldMatrix = (glm::matrix&)worldMatrix;
     data.m_opacity = (z < m_fadeDist) ? 1.0f : (1.0f - ((z - m_fadeDist) / (m_cullDist - m_fadeDist)));
     return true;
 }
 
 void SceneObject::RenderObject(Device* device, const ObjectRenderData& data, const SceneRenderPass sceneRenderPass) const
 {
-    const DirectX::XMMATRIX& worldMatrix = data.m_worldMatrix;
+    const DirectX::XMMATRIX& worldMatrix = (const DirectX::XMMATRIX&)data.m_worldMatrix;
 
     #ifdef DEBUG_USE_EVENT_MARKERS
     Device::DebugMarker eventText("object node:");

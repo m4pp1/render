@@ -154,7 +154,7 @@ namespace DebugBounds
 
             for (int i = 0; i < pass.g_numData; ++i)
             {
-                g_device->SetObjectRenderData(ObjectRenderData(pass.g_data[i]));
+                g_device->SetObjectRenderData(ObjectRenderData((glm::matrix&)pass.g_data[i]));
                 g_device->Draw((UINT)ARRAY_SIZE(g_vertices), 0);
             }
         }

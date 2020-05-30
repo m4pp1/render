@@ -36,7 +36,7 @@ void Device::SetSingleLightPushConstants(const Light& srcLight, const DirectX::X
 
     ScissorRect scissorRect;
     pc.light.Init(srcLight, camera, viewportRect, scissorRect);
-    pc.matrix = DirectX::XMMatrixTranspose(sphereMatrix * camera->GetViewMatrix());
+    pc.matrix = glm::transpose(glm::mul((glm::matrix&)sphereMatrix,(glm::matrix&)camera->GetViewMatrix()));
 
     gVulkan.CMD_SetPushConstants(pushConstants);
 

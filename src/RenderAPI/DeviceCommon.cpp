@@ -302,17 +302,18 @@ void Device::SetCamera(Camera* camera, DirectX::XMVECTOR cameraOffset)
         initable->SetCamera(camera);
 
     // cache vars
-    const DirectX::XMMATRIX& currView = camera->GetViewMatrix();
-    const DirectX::XMMATRIX& currProj = camera->GetProjMatrix();
+    const glm::matrix& currView = (glm::matrix&)camera->GetViewMatrix();
+    const glm::matrix& currProj = (glm::matrix&)camera->GetProjMatrix();
+    const glm::matrix& jitter = (glm::matrix&)vars.m_jitter;
 
     // write cb
     PerViewConstantBuffer cb;
 
-    cb.m_view = DirectX::XMMatrixTranspose(currView);
-    cb.m_proj = DirectX::XMMatrixTranspose(currProj * vars.m_jitter);
+    cb.m_view = glm::transpose(currView);
+    cb.m_proj = glm::transpose(glm::mul(currProj, jitter));
 
-    cb.m_invView = DirectX::XMMatrixTranspose(DirectX::XMMatrixInverse(NULL, currView));
-    cb.m_invProj = DirectX::XMMatrixTranspose(DirectX::XMMatrixInverse(NULL, currProj * vars.m_jitter));
+    cb.m_invView = glm::transpose(glm::inverse(currView));
+    cb.m_invProj = glm::transpose(glm::inverse(glm::mul(currProj, jitter)));
 
     //calculate values to restore z buffer depth to scene depth, see "ProjectionA = " in https ://mynameismjp.wordpress.com/2010/09/05/position-from-depth-3/
     float zNear = camera->GetZNear();
@@ -328,7 +329,7 @@ void Device::SetCamera(Camera* camera, DirectX::XMVECTOR cameraOffset)
     InternalSetCamera(camera, cb);
 }
 
-void Device::BuildPerObjectData(DirectX::XMMATRIX worldMatrix, PerObjectVertexConstantBuffer& data)
+void Device::BuildPerObjectData(const glm::matrix& worldMatrix, PerObjectVertexConstantBuffer& data)
 {
     CameraVars& vars = m_cameraVars;
 
@@ -337,10 +338,10 @@ void Device::BuildPerObjectData(DirectX::XMMATRIX worldMatrix, PerObjectVertexCo
     // - skinning matrices haven't changed (eek!)
     // - proj matrix has't changed
 
-    data.m_world = XMMatrixTranspose(worldMatrix);
-    data.m_worldView = XMMatrixTranspose(worldMatrix * vars.m_currView);
-    data.m_worldViewProjection = XMMatrixTranspose(worldMatrix * vars.m_currViewProj);
-    data.m_prevWorldViewProjection = XMMatrixTranspose(worldMatrix * vars.m_lastViewProj);
+    data.m_world = glm::transpose(worldMatrix);
+    data.m_worldView = glm::transpose(glm::mul(worldMatrix, (glm::matrix&)vars.m_currView));
+    data.m_worldViewProjection = glm::transpose(glm::mul(worldMatrix, (glm::matrix&)vars.m_currViewProj));
+    data.m_prevWorldViewProjection = glm::transpose(glm::mul(worldMatrix, (glm::matrix&)vars.m_lastViewProj));
 }
 
 // note: don't use the scene camera, use the supplied camera

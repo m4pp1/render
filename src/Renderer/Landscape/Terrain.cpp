@@ -571,7 +571,7 @@ void Terrain::Render(Device* device, const DirectX::XMMATRIX& matrix, bool seaCl
     if (seaClip)
         device->PushPipelineStateVariant(m_clippingPipelineVariant);
 
-    device->SetObjectRenderData(ObjectRenderData(matrix));
+    device->SetObjectRenderData(ObjectRenderData((glm::matrix&)matrix));
 
     device->SetPipelineState(m_pipeline);
     device->SetMaterial(m_material);

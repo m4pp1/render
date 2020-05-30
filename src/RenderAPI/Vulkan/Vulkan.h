@@ -20,7 +20,6 @@
 #include "RenderAPI/Vulkan/Util/VulkanMultiSlotBuffer.h"
 #include "RenderAPI/Core/Light/DeviceLight.h"
 #include "RenderAPI/DeviceTypes.h"
-#include <glm.hpp>
 
 //#define VULKAN_DUMP_PER_FRAME_IMAGE_REFERENCES
 
@@ -161,7 +160,7 @@ struct Vulkan
     static const int MaxObjectsPerScene = 512;
     static const size_t TotalPerObjectDataSize = sizeof(PerObjectVertexConstantBuffer) * MaxObjectsPerScene;
 
-    static const size_t MaxBoneMatrices = 65536 / sizeof(DirectX::XMMATRIX);
+    static const size_t MaxBoneMatrices = 65536 / sizeof(glm::matrix);
 
     static const VkShaderStageFlagBits PushConstantsStageMask = (VkShaderStageFlagBits)(VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT);
     // we define a union because anything we set needs to fit m_globalPipelineLayout
@@ -180,7 +179,7 @@ struct Vulkan
 
         struct SingleLight
         {
-            DirectX::XMMATRIX   matrix;
+            glm::matrix         matrix;
             DeviceLight         light;
         } m_singleLight;
     };
@@ -245,7 +244,7 @@ struct Vulkan
 
     static const size_t MaxViews = 4;
     VulkanMultiSlotBuffer<PerViewConstantBuffer>            m_vertGlobalUniformChain;
-    VulkanMultiSlotBuffer<DirectX::XMMATRIX>                m_skinningNullUniformChain;
+    VulkanMultiSlotBuffer<glm::matrix>                      m_skinningNullUniformChain;
     VulkanMultiSlotBuffer<DeviceMultiLightData>             m_lightingGlobalUniformChain;
     VulkanMultiSlotBuffer<PerObjectVertexConstantBuffer>    m_objectMatrixUniformChain;
 

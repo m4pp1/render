@@ -44,19 +44,19 @@ struct ApplicationInitData;
 
 struct ObjectRenderData
 {
-    ObjectRenderData(const DirectX::XMMATRIX& matrix, float opacity = 1.0f)
+    ObjectRenderData(const glm::matrix& matrix, float opacity = 1.0f)
         : m_worldMatrix(matrix)
         , m_opacity(1.0f)
     {
     }
 
     ObjectRenderData()
-        : m_worldMatrix(DirectX::XMMatrixIdentity())
+        : m_worldMatrix(glm::identity_matrix())
         , m_opacity(1.0f)
     {
     }
 
-    DirectX::XMMATRIX   m_worldMatrix;
+    glm::matrix         m_worldMatrix;
     float               m_opacity;            // TBH probably promote opacity to ObjectColour
 };
 
@@ -224,7 +224,7 @@ private:
     void DoneCommon();
     ShaderCode* InternalCompile(const ShaderCodeSetup& setup, const ShaderDefineVector& engineDefines, bool assertOnError, bool optimise);
     void InternalSetCamera(Camera* camera, const PerViewConstantBuffer& cb);
-    void BuildPerObjectData(DirectX::XMMATRIX worldMatrix, PerObjectVertexConstantBuffer& data);
+    void BuildPerObjectData(const glm::matrix& worldMatrix, PerObjectVertexConstantBuffer& data);
 
 #ifdef VULKAN
 #else

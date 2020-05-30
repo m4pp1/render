@@ -266,7 +266,7 @@ void StencilLighting::RenderDeferredLights(Device* device, Material* material)
         }
         else
         {
-            ObjectRenderData objectRenderData(sphereMatrix);
+            ObjectRenderData objectRenderData((glm::matrix&)sphereMatrix);
             device->SetObjectRenderData(objectRenderData);
 
             // lighting config
