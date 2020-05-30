@@ -8,19 +8,19 @@ public:
     FlyCameraInput();
 
     void Init();
-    void SetPos(const DirectX::XMFLOAT3& pos) { m_cameraPos = pos; }
-    void SetRot(const DirectX::XMFLOAT3& rot) { m_cameraRot = rot; }
+    void SetPos(const glm::vec3& pos) { m_cameraPos = pos; }
+    void SetRot(const glm::vec3& rot) { m_cameraRot = rot; }
 
-    void InitForScene(DirectX::XMVECTOR sceneCentre, float sceneRadius);
+    void InitForScene(glm::vec3 sceneCentre, float sceneRadius);
     void UpdateCameraFromVars(Camera* camera);
     void UpdateVarsFromInputs(const Input::State& state, Camera* camera, const CommonCameraData& commonData);
     void DebugRender(Device* device);
 
 private:
-    DirectX::XMFLOAT3   m_cameraPos;
-    DirectX::XMFLOAT3   m_cameraRot;
+    glm::vec3           m_cameraPos;
+    glm::vec3           m_cameraRot;
 
     // create from m_cameraRot
-    DirectX::XMFLOAT3   m_cameraLook;
-    DirectX::XMFLOAT3   m_cameraRight;
+    glm::vec3           m_cameraLook;
+    glm::vec3           m_cameraRight;
 };

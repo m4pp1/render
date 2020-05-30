@@ -99,7 +99,7 @@ const char* g_models[] =
     "models\\sponza\\sponza.obj",
 };
 const char* g_forceModel = 
-    //"models\\bob.md5mesh"
+    "models\\bob.md5mesh"
     //"models\\hierarchy.lwo"
     //"models\\alex\\Alex.FBX"
     //"models\\cube\\normal\\cube.fbx"
@@ -112,7 +112,7 @@ const char* g_forceModel =
     //"models\\karen\\Karen_Suit.dae"
     //"models\\witcher3\\triss1_w2mesh\\body_01_wa__triss.w2mesh"
     //"models\\witcher3\\triss1_w2mesh\\he_01_wa__triss.w2mesh"
-    "models\\sponza\\sponza.obj"
+    //"models\\sponza\\sponza.obj"
     ;
 
 class DefaultGlobalLights : public TweakClass
@@ -469,7 +469,7 @@ private:
     DebugPass* m_debugPostProcess;
     Scene* m_scene;
 
-    DirectX::XMVECTOR m_sceneCentre;
+    glm::vec3 m_sceneCentre;
     float m_sceneRadius;
 
 #ifdef TWEAK_ENABLED
@@ -621,7 +621,7 @@ void RenderApplication::InitScene(const ApplicationInitData& initData)
 
         if (strstr(name, "duck"))
         {
-            loadFlags = ResourceParams::LoadFlags_NoLights; CameraInput::SetRot(DirectX::XMFLOAT3(-2.86f, 0, 0.38f)); CameraInput::SetZoom(1.56f); ambient = 0.01f;
+            loadFlags = ResourceParams::LoadFlags_NoLights; CameraInput::SetRot(glm::vec3(-2.86f, 0, 0.38f)); CameraInput::SetZoom(1.56f); ambient = 0.01f;
         }
         else if (strstr(name, "bob.md5mesh"))
         {
@@ -630,13 +630,13 @@ void RenderApplication::InitScene(const ApplicationInitData& initData)
         }
         else if (strstr(name, "ladybug"))
         {
-            CameraInput::SetRot(DirectX::XMFLOAT3(-76.7601624f, 0, 6.80737782f));
+            CameraInput::SetRot(glm::vec3(-76.7601624f, 0, 6.80737782f));
             scale = 1.0f / 35.0f;//CameraInput::SetZoom(35.0f); << beware: adjusting the scale exposes bug in debug rendering lights
             sceneHasLights = true;
         }
         else if (strstr(name, "PC_ShaoJun") || strstr(name, "PC_Orelov"))
         {
-            CameraInput::SetRot(DirectX::XMFLOAT3((float)-M_PI, 0, 0));
+            CameraInput::SetRot(glm::vec3((float)-M_PI, 0, 0));
             scale = 1.0f / 100.0f;
             //sceneHasLights = true;
             if (strstr(name, "PC_ShaoJun"))
@@ -656,13 +656,13 @@ void RenderApplication::InitScene(const ApplicationInitData& initData)
             scale = 0.25f; // weirdly off centre. is probably breaking radius code
         else if (strstr(name, "Document1.dae"))
         {
-            CameraInput::SetRot(DirectX::XMFLOAT3(2.16f, 0, 0.17f));
+            CameraInput::SetRot(glm::vec3(2.16f, 0, 0.17f));
             CameraInput::SetZoom(4.56f);
             sceneHasLights = true;
         }
         else if (strstr(name, "Alex.FBX"))
         {
-            CameraInput::SetRot(DirectX::XMFLOAT3((float)-M_PI, 0, 0));
+            CameraInput::SetRot(glm::vec3((float)-M_PI, 0, 0));
             scale = 1.0f / 60.0f;
             //CameraInput::SetZoom(30.0f);
             ambient = 0.3f;
@@ -671,8 +671,8 @@ void RenderApplication::InitScene(const ApplicationInitData& initData)
         {
             // TODO: set params.m_scale here, or something like that to avoid the hack in AssImpSceneLoader.cpp
             CameraInput::SetOrbitCamera(false);
-            CameraInput::SetPos(DirectX::XMFLOAT3(/*8.66f, 2.85f, 0.49f*/0, 0, 0));
-            CameraInput::SetRot(DirectX::XMFLOAT3((float)-M_PI, 0, 0));
+            CameraInput::SetPos(glm::vec3(/*8.66f, 2.85f, 0.49f*/0, 0, 0));
+            CameraInput::SetRot(glm::vec3((float)-M_PI, 0, 0));
             CameraInput::SetZoom(1.0f);
             ambient = 0.3f;
             orbitCamera = false;
@@ -724,19 +724,20 @@ void RenderApplication::InitScene(const ApplicationInitData& initData)
 
         if (sceneBounds.IsInitialised())
         {
-            glm::vec3 glCentre = sceneBounds.CalcCentre();
-            m_sceneCentre = DirectX::XMLoadFloat3((DirectX::XMFLOAT3*)&glCentre);
+            m_sceneCentre = sceneBounds.CalcCentre();
             m_sceneRadius = sceneBounds.CalcRadius();
         }
         else
         {
-            m_sceneCentre = DirectX::XMLoadFloat3(&DirectX::XMFLOAT3(0, 0, 0));
+            m_sceneCentre = glm::vec3(0);
             m_sceneRadius = 10.0f;
         }
 
+        DirectX::XMVECTOR xSceneCentre = DirectX::XMLoadFloat3((DirectX::XMFLOAT3*)&m_sceneCentre);
+
 #if !defined(TERRAIN_TEST)
         SkySphere* skySphere = new SkySphere(m_device);
-        skySphere->SetPos(m_sceneCentre);
+        skySphere->SetPos(xSceneCentre);
         m_scene->AddObject(skySphere);
 #endif
 
@@ -754,7 +755,7 @@ void RenderApplication::InitScene(const ApplicationInitData& initData)
 #ifdef TERRAIN_TEST_GOD_RAYS
         CameraInput::SetPos(DirectX::XMFLOAT3(/*2.01f, 0.37f, 0.88f*/-5.65f, 0.38f, 1.67f));
 #else
-        CameraInput::SetPos(DirectX::XMFLOAT3(0, 1.0f, 0));
+        CameraInput::SetPos(glm::vec3(0, 1.0f, 0));
 #endif
 
 #ifdef TERRAIN_TEST_GOD_RAYS
@@ -765,8 +766,8 @@ void RenderApplication::InitScene(const ApplicationInitData& initData)
 
 #ifdef TERRAIN_TEST_WATER_EDGE
         CameraInput::SetOrbitCamera(false);
-        CameraInput::SetPos(DirectX::XMFLOAT3(-9.48f, 0.57f, -0.29f));
-        CameraInput::SetRot(DirectX::XMFLOAT3(-4.73f, 0, 0.09f));
+        CameraInput::SetPos(glm::vec3(-9.48f, 0.57f, -0.29f));
+        CameraInput::SetRot(glm::vec3(-4.73f, 0, 0.09f));
 #else
         CameraInput::SetRot(DirectX::XMFLOAT3(0.06f, 0, 0.67f));
         CameraInput::SetZoom(15.5f);
@@ -809,7 +810,8 @@ bool RenderApplication::Tick(const ApplicationTickData& tickData)
         SetDeferredLightsOnViewLighting(viewLighting, sceneCentre, sceneRadius, dt);
 #elif defined(USE_DEFERRED_RENDERER)
     DeferredSceneRendererRenderPass* deferred = (static_cast<DeferredSceneRendererRenderPass*>(m_mainSceneRenderPass));
-    SetDeferredLightsOnViewLighting(viewLighting, m_sceneCentre, m_sceneRadius, dt);
+    DirectX::XMVECTOR xSceneCentre = DirectX::XMLoadFloat3((DirectX::XMFLOAT3*)&m_sceneCentre);
+    SetDeferredLightsOnViewLighting(viewLighting, xSceneCentre, m_sceneRadius, dt);
 #endif
 
     m_scene->Update(dt);
