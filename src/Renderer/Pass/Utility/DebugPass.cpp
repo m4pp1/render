@@ -6,6 +6,7 @@
 #include "Renderer/DebugUtil/DebugSphere.h"
 #include "Renderer/DebugUtil/DebugBounds.h"
 #include "RenderAPI/Core/Camera/Camera.h"
+#include "Maths/Bounds.h"
 
 void DebugPass::Init(Device* device)
 {
@@ -79,6 +80,14 @@ void DebugPass::BeginView(Device* device)
     DebugLine::BeginView();
     DebugSphere::BeginView();
     DebugBounds::BeginView();
+
+    /*
+    DebugSphere::Queue(DirectX::XMFLOAT3(0, 0, 0), 1.0f, true);
+    Bounds bounds;
+    bounds.Set(glm::vec3(-0.5f), glm::vec3(0.5f));
+    DebugBounds::Queue(bounds, DirectX::XMMatrixIdentity(), true);
+    float radius = bounds.CalcRadius();
+    */
 
     sprintf_s(m_statusText, "Update: %.02f fps (%.02f ms) Render: %.02f, Present: %d ms", 1.0f / m_updateTime, m_updateTime * 1000.0f, m_renderTime / 1000.0f, (int)(m_lastPresentTime * 1000.0f));
     DebugText::Render2D(m_statusText, DirectX::XMLoadFloat3(&DirectX::XMFLOAT3(-1.0f, -1.0f, 0)), DirectX::XMFLOAT4(1, 1, 1, 1));

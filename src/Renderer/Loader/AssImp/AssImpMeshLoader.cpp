@@ -267,9 +267,7 @@ Mesh* AssImpLoadMesh(const struct aiMesh* mesh, const ResourceParams& params, co
     {
         for (aiVector3D* srcVertex = mesh->mVertices; srcVertex < mesh->mVertices + mesh->mNumVertices; ++srcVertex)
         {
-            DirectX::XMVECTOR pos = DirectX::XMLoadFloat3((DirectX::XMFLOAT3*) srcVertex);
-
-            bounds.Union(pos);
+            bounds.Union((glm::vec3&)*srcVertex);
         }
     }
 

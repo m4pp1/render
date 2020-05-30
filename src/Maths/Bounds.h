@@ -14,17 +14,17 @@ public:
 
     bool IsInitialised() const { return m_init; }
 
-    void Set(const DirectX::XMVECTOR bmin, const DirectX::XMVECTOR bmax)
+    void Set(const glm::vec3& bmin, const glm::vec3& bmax)
     {
         m_init = true;
         m_min = bmin;
         m_max = bmax;
     }
 
-    const DirectX::XMVECTOR GetMin() const { return m_min; }
-    const DirectX::XMVECTOR GetMax() const { return m_max; }
+    const glm::vec3& GetMin() const { return m_min; }
+    const glm::vec3& GetMax() const { return m_max; }
 
-    void Union(const DirectX::XMVECTOR other)
+    void Union(const glm::vec3& other)
     {
         if (m_init == false)
         {
@@ -33,8 +33,8 @@ public:
         }
         else
         {
-            m_min = DirectX::XMVectorMin(m_min, other);
-            m_max = DirectX::XMVectorMax(m_max, other);
+            m_min = glm::min(m_min, other);
+            m_max = glm::max(m_max, other);
         }
 
         m_init = true;
@@ -46,8 +46,8 @@ public:
         {
             if (m_init)
             {
-                m_min = DirectX::XMVectorMin(m_min, other.m_min);
-                m_max = DirectX::XMVectorMax(m_max, other.m_max);
+                m_min = glm::min(m_min, other.m_min);
+                m_max = glm::max(m_max, other.m_max);
             }
             else
             {
@@ -58,7 +58,7 @@ public:
         }
     }
 
-    Bounds Transform(const DirectX::XMMATRIX& matrix) const
+    Bounds Transform(const glm::matrix& matrix) const
     {
         Bounds ret;
 
@@ -71,23 +71,24 @@ public:
             ret.m_min = DirectX::XMVector3TransformCoord(m_min, matrix);
             ret.m_max = DirectX::XMVector3TransformCoord(m_max, matrix);
             #else // our matrix has a -y scale
-            DirectX::XMVECTOR v1 = DirectX::XMVector3TransformCoord(m_min, matrix);
-            DirectX::XMVECTOR v2 = DirectX::XMVector3TransformCoord(m_max, matrix);
+            glm::vec3 v1 = glm::transform(m_min, matrix);
+            glm::vec3 v2 = glm::transform(m_max, matrix);
 
-            ret.m_min = DirectX::XMVectorMin(v1, v2);
-            ret.m_max = DirectX::XMVectorMax(v1, v2);
+            ret.m_min = glm::min(v1, v2);
+            ret.m_max = glm::max(v1, v2);
             #endif
         }
 
         return ret;
     }
 
-    DirectX::XMVECTOR CalcCentre() const
+    glm::vec3 CalcCentre() const
     {
-        DirectX::XMVECTOR centre = DirectX::XMVectorMultiplyAdd(
-            DirectX::XMVectorSubtract(m_max, m_min),
-            DirectX::g_XMOneHalf,
-            m_min);
+        glm::vec3 extent = (m_max - m_min);
+        glm::vec3 halfExtent = extent * glm::vec3(0.5f);
+        glm::vec3 centre = halfExtent + m_min;
+
+        glm::vec3 centre2 = (m_max - m_min) * glm::vec3(0.5f) + m_min;
         return centre;
     }
 
@@ -98,18 +99,18 @@ public:
         if (m_init)
         {
             #if 1 // bounding may not be around centre
-            DirectX::XMVECTOR vCentre = CalcCentre();
-            DirectX::XMVECTOR vMin = DirectX::XMVectorSubtract(m_min, vCentre);
-            DirectX::XMVECTOR vMax = DirectX::XMVectorSubtract(m_min, vCentre);
+            glm::vec3 vCentre = CalcCentre();
+            glm::vec3 vMin = m_min - vCentre;
+            glm::vec3 vMax = m_min - vCentre; // TODO: *surely* this should be m_max?!
             #endif
 
-            radius =          fabsf(DirectX::XMVectorGetX(vMin));
-            radius = std::max(fabsf(DirectX::XMVectorGetY(vMin)), radius);
-            radius = std::max(fabsf(DirectX::XMVectorGetZ(vMin)), radius);
+            radius =          fabsf(vMin.x);
+            radius = std::max(fabsf(vMin.y), radius);
+            radius = std::max(fabsf(vMin.z), radius);
 
-            radius =          fabsf(DirectX::XMVectorGetX(vMax));
-            radius = std::max(fabsf(DirectX::XMVectorGetY(vMax)), radius);
-            radius = std::max(fabsf(DirectX::XMVectorGetZ(vMax)), radius);
+            radius =          fabsf(vMax.x);
+            radius = std::max(fabsf(vMax.y), radius);
+            radius = std::max(fabsf(vMax.z), radius);
         }
         else
         {
@@ -121,20 +122,51 @@ public:
 
     // taken from https://github.com/matt77hias/MAGE/blob/95b031752f559f40d397f27d47150e93735dfd59/MAGE/Math/src/geometry/bounding_volume.cpp
     // for use in Frustum tests
-    DirectX::XMVECTOR MinPointAlongNormal(DirectX::XMVECTOR n) const
+    glm::vec3 MinPointAlongNormal(const glm::vec4& n) const
     {
+        #if 0
         const DirectX::XMVECTOR control = DirectX::XMVectorGreaterOrEqual(n, DirectX::XMVectorZero());
         return DirectX::XMVectorSelect(m_max, m_min, control);
+        #else 
+        // https://docs.microsoft.com/en-us/windows/win32/api/directxmath/nf-directxmath-xmvectorselect
+        // If a component of Control is zero, the returned vector's corresponding component will be the first vector's component. 
+        // If a component of Control is 0xFF, the returned vector's corresponding component will be the second vector's component
+        const glm::vec4 control = glm::greaterThanEqual(n, glm::vec4(0));
+        glm::vec3 ret;
+        ret.x = (control.x == 0) ? m_max.x : m_min.x;
+        ret.y = (control.y == 0) ? m_max.y : m_min.y;
+        ret.z = (control.z == 0) ? m_max.z : m_min.z;
+        return ret;
+        #endif
     }
 
-    DirectX::XMVECTOR MaxPointAlongNormal(DirectX::XMVECTOR n) const
+    glm::vec3 MaxPointAlongNormal(const glm::vec4& n) const
     {
+        #if 0
         const DirectX::XMVECTOR control = DirectX::XMVectorGreaterOrEqual(n, DirectX::XMVectorZero());
         return DirectX::XMVectorSelect(m_min, m_max, control);
+        #else       
+        /*
+        DirectX::XMVECTOR nVec = DirectX::XMLoadFloat4((DirectX::XMFLOAT4*)&n);
+        DirectX::XMVECTOR vMin = DirectX::XMLoadFloat3((DirectX::XMFLOAT3*)&m_min);
+        DirectX::XMVECTOR vMax = DirectX::XMLoadFloat3((DirectX::XMFLOAT3*)&m_max);
+
+        const DirectX::XMVECTOR vControl = DirectX::XMVectorGreaterOrEqual(nVec, DirectX::XMVectorZero());
+        const DirectX::XMVECTOR vOutput  = DirectX::XMVectorSelect(vMin, vMax, vControl);
+        glm::vec3 result;
+        DirectX::XMStoreFloat3((DirectX::XMFLOAT3*)&result, vOutput);
+        */
+        const glm::vec4 control = glm::greaterThanEqual(n, glm::vec4(0));
+        glm::vec3 ret;
+        ret.x = (control.x == 0) ? m_min.x : m_max.x;
+        ret.y = (control.y == 0) ? m_min.y : m_max.y;
+        ret.z = (control.z == 0) ? m_min.z : m_max.z;
+        return ret;
+        #endif
     }
 
 private:
-    DirectX::XMVECTOR m_min;
-    DirectX::XMVECTOR m_max;
+    glm::vec3 m_min;
+    glm::vec3 m_max;
     bool m_init;
 };

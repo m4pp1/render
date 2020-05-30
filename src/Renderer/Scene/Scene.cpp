@@ -130,7 +130,7 @@ Bounds Scene::CalcBounds() const
             DirectX::XMMATRIX matrix = DirectX::XMMatrixMultiply(sceneObject->GetLocalMatrix(), parentMatrix);
             
             // transform bounds for this object
-            Bounds objectWorldBounds = sceneObject->GetLocalBounds().Transform(matrix);
+            Bounds objectWorldBounds = sceneObject->GetLocalBounds().Transform((glm::matrix&)matrix);
 
             // update scene bounds
             sceneBounds.Union(objectWorldBounds);

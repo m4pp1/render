@@ -343,9 +343,8 @@ void ImportPSK(const char* filename, const ResourceParams& params, SceneObject* 
         for (VVertex* srcVertex = &vertex[0]; srcVertex < &vertex[0] + vertex.size(); ++srcVertex)
         {
             VPoint* srcPoint = &points[srcVertex->PointIndex];
-            DirectX::XMVECTOR pos = DirectX::XMLoadFloat3((DirectX::XMFLOAT3*) srcPoint);
 
-            bounds.Union(pos);
+            bounds.Union((glm::vec3&)*srcPoint);
         }
     }
 

@@ -290,8 +290,8 @@ public:
 
         float half = 0.5f;
         m_bounds.Set(
-            DirectX::XMLoadFloat3(&DirectX::XMFLOAT3(-half, -half, -half)),
-            DirectX::XMLoadFloat3(&DirectX::XMFLOAT3(+half, +half, +half)));
+            glm::vec3(-half, -half, -half),
+            glm::vec3(+half, +half, +half));
 
         m_scale = 100.0f;
     }
@@ -334,8 +334,8 @@ public:
     {
         float half = 0.5f;
         m_bounds.Set(
-            DirectX::XMLoadFloat3(&DirectX::XMFLOAT3(-half, -half, -half)),
-            DirectX::XMLoadFloat3(&DirectX::XMFLOAT3(+half, +half, +half)));
+            glm::vec3(-half, -half, -half),
+            glm::vec3(+half, +half, +half));
     }
 
 protected:
@@ -718,7 +718,8 @@ void RenderApplication::InitScene(const ApplicationInitData& initData)
 
         if (sceneBounds.IsInitialised())
         {
-            m_sceneCentre = sceneBounds.CalcCentre();
+            glm::vec3 glCentre = sceneBounds.CalcCentre();
+            m_sceneCentre = DirectX::XMLoadFloat3((DirectX::XMFLOAT3*)&glCentre);
             m_sceneRadius = sceneBounds.CalcRadius();
         }
         else

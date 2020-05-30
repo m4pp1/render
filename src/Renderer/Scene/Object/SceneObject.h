@@ -52,7 +52,7 @@ public:
     // BUG: GetWorldBounds() doesn't recurse down, so you only get the bounding for the current object
     // Scene::CalcBounds() could function as a basis for fix
     const Bounds& GetLocalBounds() const { return m_bounds; }
-    Bounds GetWorldBounds() const { return m_bounds.Transform(GetWorldMatrix()); } // slow!
+    Bounds GetWorldBounds() const { return m_bounds.Transform((glm::matrix&)GetWorldMatrix()); } // slow!
 
     const SceneObjectSortKey GetSortKey() const { return m_sortKey; }
 

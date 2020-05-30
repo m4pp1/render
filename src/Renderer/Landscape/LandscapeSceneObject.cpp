@@ -200,8 +200,8 @@ void LandscapeSceneObject::Update(const float dt, const DirectX::XMFLOAT3& globa
     float xzHalf = m_scale / 2.0f;
     float yHalf = m_heightScale / 2.0f;
     m_bounds.Set(
-        DirectX::XMLoadFloat3(&DirectX::XMFLOAT3(-xzHalf, -yHalf, -xzHalf)),
-        DirectX::XMLoadFloat3(&DirectX::XMFLOAT3(+xzHalf, +yHalf, +xzHalf)));
+        glm::vec3(-xzHalf, -yHalf, -xzHalf),
+        glm::vec3(+xzHalf, +yHalf, +xzHalf));
 
     m_terrain->LandscapeUpdate(GetSeaLevel());
 #ifdef USE_WATER

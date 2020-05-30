@@ -5,9 +5,15 @@
 #include "Renderer/DebugUtil/DebugBounds.h"
 #include "Renderer/DebugUtil/DebugText.h"
 #include "RenderAPI/Core/Camera/Frustum.h"
+#include "System/Log.h"
 
+// enable sortkey sorting
 #define SCENERENDER_SORTING
 
+// enable debug stats (TODO: this should probably get rendered somewhere)
+#define SCENERENDER_DEBUG_STATS
+
+// render bounds of all objects for testing
 const bool DebugRender_Bounds = false;
 
 // try to avoid dynamic allocation
@@ -27,6 +33,24 @@ void FrustumCulledSceneRenderer::Init(Camera* camera, SceneObject* root)
         m_sceneGatherData.m_pass[pass].m_objects.clear();
 
     Gather(camera, frustum, root, DirectX::XMMatrixIdentity());
+
+#ifdef SCENERENDER_STATS
+    struct Recurse
+    {
+        static void Visit(SceneObject* object, int& total)
+        {
+            total++;
+            for (SceneObject* child : object->m_children)
+                Visit(child, total);
+        }
+    };
+
+    int numObjects = 0;
+    Recurse::Visit(root, numObjects);
+
+    for (int pass = 0; pass < num_SceneRenderPass; ++pass)
+        Log("pass %d: %d/%d visible\n", pass, m_sceneGatherData.m_pass[pass].m_objects.size(), numObjects);
+#endif
 
 #ifdef SCENERENDER_SORTING
     struct Help
@@ -83,7 +107,7 @@ bool FrustumCulledSceneRenderer::PassedFrustumTest(const Frustum& frustum, Scene
     //    return true; // pass for everything but our test object
 
     const Bounds& localBounds = sceneObject->GetLocalBounds();
-    Bounds worldBounds = localBounds.Transform(worldMatrix);
+    Bounds worldBounds = localBounds.Transform((glm::matrix&)worldMatrix);
     bool passed;
 
     switch (m_cullTest)
@@ -99,7 +123,9 @@ bool FrustumCulledSceneRenderer::PassedFrustumTest(const Frustum& frustum, Scene
 
     if (DebugRender_Bounds && passed)
     {
-        DirectX::XMVECTOR centre = worldBounds.CalcCentre();
+        glm::vec3 glCentre3 = worldBounds.CalcCentre();
+        glm::vec4 glCentre4(glCentre3.x, glCentre3.y, glCentre3.z, 1);
+        DirectX::XMVECTOR centre = DirectX::XMLoadFloat4((DirectX::XMFLOAT4*)&glCentre4);
 
         DebugText::Render3D(sceneObject->GetName().c_str(), centre, DirectX::XMFLOAT4(1, 1, 1, 1));
 

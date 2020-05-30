@@ -43,7 +43,7 @@ namespace glm
     {
         glm::vec4 vec4(vec.x, vec.y, vec.z, 1);
         vec4 = vec4 * matrix;
-        return glm::vec3(vec.x, vec.y, vec.z);
+        return glm::vec3(vec4.x, vec4.y, vec4.z);
     }
 
     // note: logic flipped to dx style

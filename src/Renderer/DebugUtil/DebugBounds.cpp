@@ -80,7 +80,7 @@ namespace DebugBounds
 
     struct Pass
     {
-        DirectX::XMMATRIX g_data[MaxBounds];
+        glm::matrix g_data[MaxBounds];
         size_t g_numData;
     } g_pass[NumPass];
 
@@ -129,13 +129,13 @@ namespace DebugBounds
 
         if (pass.g_numData < MaxBounds)
         {
-            DirectX::XMVECTOR centre = bounds.CalcCentre();
-            DirectX::XMVECTOR extent = DirectX::XMVectorSubtract(bounds.GetMax(), centre);
+            glm::vec3 centre = bounds.CalcCentre();
+            glm::vec3 extent = bounds.GetMax() - centre;
 
-            DirectX::XMMATRIX matrix;
-            matrix = DirectX::XMMatrixScalingFromVector(extent);
-            matrix *= DirectX::XMMatrixTranslationFromVector(centre);
-            matrix *= transform;
+            glm::matrix matrix;
+            matrix = glm::scale(glm::identity_matrix(), extent);
+            matrix = mul(matrix, glm::translate(centre));
+            matrix = mul(matrix, (const glm::matrix&)transform);
 
             pass.g_data[pass.g_numData++] = matrix;
         }
@@ -154,7 +154,7 @@ namespace DebugBounds
 
             for (int i = 0; i < pass.g_numData; ++i)
             {
-                g_device->SetObjectRenderData(ObjectRenderData((glm::matrix&)pass.g_data[i]));
+                g_device->SetObjectRenderData(ObjectRenderData(pass.g_data[i]));
                 g_device->Draw((UINT)ARRAY_SIZE(g_vertices), 0);
             }
         }
