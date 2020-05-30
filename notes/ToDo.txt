@@ -563,6 +563,7 @@ issues
 - shouldn't we be able to match pixel shader inputs/outputs by semantic rather than having to mark them up with location?
 - is this actually a bug?
   1>E:\new_src\render\data\shaders\WaterReflectionPixel.hlsl(29,31-53): warning X3571: pow(f, e) will not work for negative f, use abs(f) or conditionally handle negative values if you expect them
+- USE_FAKE_RENDER_PASSES sucks
 
 c++ things (from https://keep.google.com/#LIST/1-CQ_4xw37PnHaVAlZ_yFMjuspzmVAV9bae089Nr848mArRgrZUENeVLFDmhA5Re2Jth5)
 - 'crtp' to create interfaces << related to the renderpass? virtual hasher

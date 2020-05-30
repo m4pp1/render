@@ -253,3 +253,4 @@ src/contrib/glslang/include/*
 src/contrib/glslang/lib/*
 src/contrib/glslang/Standalone/*
 data/assimp*.dll
+*.zip

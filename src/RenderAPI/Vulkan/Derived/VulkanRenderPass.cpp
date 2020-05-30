@@ -143,7 +143,7 @@ VulkanRenderPass::VulkanRenderPass(
     : m_renderPassSetup(renderPassSetup) // it would be preferable to store a pointer to the one in s_setupToPass to avoid duplication, but vector<> usage complicates this
     , m_name(renderPassSetup.m_name)
 {
-    if (m_name == "taa-apply-odd")
+    if (m_name == "mainScene-applyLight")
         m_name = m_name;
 
     const SetupToPass* setupToPass = FindOrCreateRenderPass(renderPassSetup, swapChain);
@@ -286,45 +286,49 @@ void VulkanRenderPass::Begin(uint32_t swapIndex, const VkExtent2D& extent, Comma
         transitionIndex++;
     }
 
-    RenderPassSetup::Output firstOutput = m_renderPassSetup.m_outputs[0];
+    if (m_renderPassSetup.m_fakePass == false)
+    {
+        RenderPassSetup::Output firstOutput = m_renderPassSetup.m_outputs[0];
 
-    VkRenderPassBeginInfo renderPassInfo = {};
-    renderPassInfo.sType = VK_STRUCTURE_TYPE_RENDER_PASS_BEGIN_INFO;
-    renderPassInfo.renderPass = m_vkRenderPass;
+        VkRenderPassBeginInfo renderPassInfo = {};
+        renderPassInfo.sType = VK_STRUCTURE_TYPE_RENDER_PASS_BEGIN_INFO;
+        renderPassInfo.renderPass = m_vkRenderPass;
 #ifdef USE_BUFFER_PER_SWAP_INDEX
-    renderPassInfo.framebuffer = m_vkFramebuffers[swapIndex];
+        renderPassInfo.framebuffer = m_vkFramebuffers[swapIndex];
 #else
-    assert(m_vkFramebuffers.size() == 1 || firstOutput.m_isPresent);
-    if (!firstOutput.m_isPresent)
-        swapIndex = 0;
-    renderPassInfo.framebuffer = m_vkFramebuffers[swapIndex];
+        assert(m_vkFramebuffers.size() == 1 || firstOutput.m_isPresent);
+        if (!firstOutput.m_isPresent)
+            swapIndex = 0;
+        renderPassInfo.framebuffer = m_vkFramebuffers[swapIndex];
 #endif
 
-    // TODO: 
-    // - there will be complications here if we actually want to set a 'global viewport' (eg. something from View)
-    //   as we need to scale that viewport (likely in device coordinates) down to an equivalently reduced viewport here 
-    //   (for our, potentially downscaled, texture).
-    // - that would mean any subequent viewport/scissor modification needs to be in terms of that reduced area.
-    Texture* firstTexture = firstOutput.m_texture;
-    renderPassInfo.renderArea.offset = { 0, 0 };
-    renderPassInfo.renderArea.extent.width  = firstTexture->GetWidth()  >> firstOutput.m_viewData.m_mipIndex;
-    renderPassInfo.renderArea.extent.height = firstTexture->GetHeight() >> firstOutput.m_viewData.m_mipIndex;
+        // TODO: 
+        // - there will be complications here if we actually want to set a 'global viewport' (eg. something from View)
+        //   as we need to scale that viewport (likely in device coordinates) down to an equivalently reduced viewport here 
+        //   (for our, potentially downscaled, texture).
+        // - that would mean any subequent viewport/scissor modification needs to be in terms of that reduced area.
+        Texture* firstTexture = firstOutput.m_texture;
+        renderPassInfo.renderArea.offset = { 0, 0 };
+        renderPassInfo.renderArea.extent.width  = firstTexture->GetWidth()  >> firstOutput.m_viewData.m_mipIndex;
+        renderPassInfo.renderArea.extent.height = firstTexture->GetHeight() >> firstOutput.m_viewData.m_mipIndex;
 
-    renderPassInfo.clearValueCount = (uint32_t)m_clearValues.size();
-    renderPassInfo.pClearValues = m_clearValues.data(); // values for VK_ATTACHMENT_LOAD_OP_CLEAR
+        renderPassInfo.clearValueCount = (uint32_t)m_clearValues.size();
+        renderPassInfo.pClearValues = m_clearValues.data(); // values for VK_ATTACHMENT_LOAD_OP_CLEAR
 
-    commandBuffer->BeginPass(renderPassInfo);
+        commandBuffer->BeginPass(renderPassInfo);
 
-    commandBuffer->SetViewport(renderPassInfo.renderArea.offset.x, renderPassInfo.renderArea.offset.y, renderPassInfo.renderArea.extent.width, renderPassInfo.renderArea.extent.height);
-    commandBuffer->SetScissor( renderPassInfo.renderArea.offset.x, renderPassInfo.renderArea.offset.y, renderPassInfo.renderArea.extent.width, renderPassInfo.renderArea.extent.height);
+        commandBuffer->SetViewport(renderPassInfo.renderArea.offset.x, renderPassInfo.renderArea.offset.y, renderPassInfo.renderArea.extent.width, renderPassInfo.renderArea.extent.height);
+        commandBuffer->SetScissor( renderPassInfo.renderArea.offset.x, renderPassInfo.renderArea.offset.y, renderPassInfo.renderArea.extent.width, renderPassInfo.renderArea.extent.height);
 
-    // currently just for scissor rect in lighting code
-    gVulkan.m_currPassViewport = renderPassInfo.renderArea;
+        // currently just for scissor rect in lighting code
+        gVulkan.m_currPassViewport = renderPassInfo.renderArea;
+    }
 }
 
 void VulkanRenderPass::End(CommandBuffer* commandBuffer)
 {
-    commandBuffer->EndPass();
+    if (m_renderPassSetup.m_fakePass == false)
+        commandBuffer->EndPass();
 
     for (const TextureTransition& transition : m_textureTransitions)
     {

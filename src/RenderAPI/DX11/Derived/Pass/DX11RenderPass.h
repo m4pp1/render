@@ -10,6 +10,7 @@ public:
         , m_depthStencil(nullptr)
         , m_clearDepthStencil(false)
         , m_useReadOnlyDepthStencil(false)
+        , m_fake(renderPassSetup.m_fakePass)
     {
         for (const RenderPassSetup::Output& output : renderPassSetup.m_outputs)
         {
@@ -53,18 +54,21 @@ public:
 
         device->PushDebugEvent(m_name.c_str());
 
-        for (const Target& target : m_targets)
-            if (target.m_clear)
-                device->ClearRenderTarget(target.m_texture, &target.m_colour.x);
+        if (m_fake == false)
+        {
+            for (const Target& target : m_targets)
+                if (target.m_clear)
+                    device->ClearRenderTarget(target.m_texture, &target.m_colour.x);
 
-        gDX11.SetRenderTargets(
-            rtView,
-            (unsigned int)m_targets.size(),
-            m_depthStencil,
-            m_useReadOnlyDepthStencil);
+            gDX11.SetRenderTargets(
+                rtView,
+                (unsigned int)m_targets.size(),
+                m_depthStencil,
+                m_useReadOnlyDepthStencil);
 
-        if (m_clearDepthStencil)
-            gDX11.ClearCurrentDepthStencil();
+            if (m_clearDepthStencil)
+                gDX11.ClearCurrentDepthStencil();
+        }
     }
 
     void End(Device* device)
@@ -94,4 +98,5 @@ private:
     Texture* m_depthStencil;
     bool m_clearDepthStencil;
     bool m_useReadOnlyDepthStencil;
+    bool m_fake;
 };

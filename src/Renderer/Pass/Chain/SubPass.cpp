@@ -9,6 +9,17 @@
 #include "RenderAPI/Core/Manager/MaterialManager.h"
 #include "RenderAPI/Device.h"
 
+// TODO: fix me properly
+// my head isn't working super-well atm, but basically we have a problem on vulkan for the "mainScene-tiles"
+// which needs to have an output, so we can map the staging buffer, but in doing that we create a VulkanRenderPass
+// but never call it's Begin()/End(), so we don't run any of its transitions.
+// when we run applyLight, it is expecting the layout to be write, but it was never transitions so it asserts.
+// as a kludge, always Begin/End the passes, but use the equally hacky RenderPassSetup::m_fakePass (remove this too) to 
+// avoid actually begin/ending the vuklan pass (which would trash the data).
+// really i'm just moving the hack which was in PassChain.cpp, which forced Flag_UseRenderPass on regardless,
+// but at least tiled lighting should work now
+#define USE_FAKE_RENDER_PASSES
+
 const int NumVertex = 4;
 Pass::Vertex s_quadVertexBuffer[NumVertex] =
 {
@@ -222,6 +233,11 @@ void SubPass::SetStateHash(Device* device, const uint32_t stateHash)
         for (const AttachmentRef* attachmentRef : m_outputs)
         {
             const Attachment* attachment = attachmentRef->m_attachment;
+
+            // this seems reasonable, but means we create a RenderPass with no outputs, which crashes on 'firstTexture' logic
+            //if (attachment->m_type == Pass::OutputType::CPU)
+            //    continue;
+
             RenderPassSetup::Output output;
 
             output.m_name = attachment->m_name;
@@ -275,6 +291,11 @@ void SubPass::SetStateHash(Device* device, const uint32_t stateHash)
 
             renderPassSetup.m_inputs.push_back(input);
         }
+
+        #ifdef USE_FAKE_RENDER_PASSES
+        if ((m_flags & Flag_UseRenderPass) == 0)
+            renderPassSetup.m_fakePass = true;
+        #endif
 
         data.m_renderPass = device->CreateRenderPass(ResourceName(m_name.c_str()), renderPassSetup);
 
@@ -406,7 +427,10 @@ void SubPass::Begin(Device* device)
     if (m_name == "assao-blur-pass-1-blur-1"/*"assao-apply"*/)
         m_name == m_name;
 
+#ifdef USE_FAKE_RENDER_PASSES
+#else
     if (m_flags & Flag_UseRenderPass)
+#endif
     {
         assert(m_currDynamicData->m_renderPass);
         device->BeginPass(m_currDynamicData->m_renderPass);
@@ -478,7 +502,10 @@ void SubPass::Render(Device* device)
 
 void SubPass::End(Device* device)
 {
+#ifdef USE_FAKE_RENDER_PASSES
+#else
     if (m_flags & Flag_UseRenderPass)
+#endif
         device->EndPass(m_currDynamicData->m_renderPass);
 
     //TODO:m_currDynamicData = nullptr;

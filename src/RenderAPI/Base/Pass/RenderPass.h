@@ -87,6 +87,7 @@ struct RenderPassSetup
 
     RenderPassSetup(const char* name)
         : m_name(name)
+        , m_fakePass(false)
     {
     }
 
@@ -102,6 +103,7 @@ struct RenderPassSetup
     std::string                 m_name;
     std::vector<Input>          m_inputs;
     std::vector<Output>         m_outputs;
+    bool                        m_fakePass;
 };
 
 class RenderPass

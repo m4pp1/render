@@ -203,7 +203,7 @@ void SetDeferredLightsOnViewLighting(ViewLighting& viewLighting, DirectX::XMVECT
         light->m_colour = DirectX::XMFLOAT3(l, l, l);
         light->SetName("orbit");
 
-        //Sphere::Queue(light->m_vector, light->m_radius, true); << outside View, won't work
+        //Sphere::Queue(light->m_vector, light->m_radius, true); << outside View, won't work << nb. lights can be rendered by LIGHT_RENDER_MARKERS
     }
 #else
     const size_t numDeferredLights = 1;
@@ -469,6 +469,8 @@ private:
 #ifdef TWEAK_ENABLED
     TweakWindow* m_tweakWindow;
 #endif
+
+    Timer m_timer;
 };
 
 Application* gApplication = new RenderApplication;
@@ -575,7 +577,6 @@ void RenderApplication::InitScene(const ApplicationInitData& initData)
             Log("done in %.02f seconds\n", timer.Update());
         }
 
-        DefaultGlobalLights defaultGlobalLights;
         m_dummy = new DummyTweakClass;
 #ifdef ENABLE_SCENE_OBJECT_CULLING
         m_scene = new Scene(new FrustumCulledSceneRenderer());
@@ -711,7 +712,7 @@ void RenderApplication::InitScene(const ApplicationInitData& initData)
 #endif
 
         if (!sceneHasLights)
-            defaultGlobalLights.AddTweakables();
+            m_defaultGlobalLights.AddTweakables();
 
         Bounds sceneBounds = m_scene->CalcBounds();
 
@@ -778,10 +779,7 @@ void RenderApplication::PreTick()
 
 bool RenderApplication::Tick(const ApplicationTickData& tickData)
 {
-    // create the timer after all the loading has happened
-    Timer timer;
-
-    float dt = timer.Update();
+    float dt = m_timer.Update();
 
     Input::Update(dt);
 

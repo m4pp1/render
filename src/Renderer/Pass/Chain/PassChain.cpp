@@ -152,7 +152,7 @@ SubPass* PassChain::Attach_AddSubPassSetup(const Pass::SubPassSetup& subPassSetu
 
         subPass->m_outputs.push_back(attachmentRef);
 
-#ifdef VULKAN
+#if 0//def VULKAN << this was breaking deferred lighting
         subPass->m_flags |= SubPass::Flag_UseRenderPass; // TODO: fixme, hack until i fix transition problems
 #else
         if (attachment->m_type != Pass::CPU)
