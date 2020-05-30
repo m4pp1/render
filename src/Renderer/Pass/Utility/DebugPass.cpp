@@ -115,7 +115,7 @@ void DebugPass::BeginView(Device* device)
 
 void DebugPass::SetCamera(Camera* camera)
 {
-    DebugText::SetViewMatrix(camera->GetViewMatrix(), camera->GetProjMatrix());
+    DebugText::SetViewMatrix((DirectX::XMMATRIX&)camera->GetViewMatrix(), (DirectX::XMMATRIX&)camera->GetProjMatrix());
 }
 
 void DebugPass::Render(Device* device, const RenderData& renderData)

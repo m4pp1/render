@@ -11,7 +11,7 @@ void CalcScissorRect(Camera* camera, const DirectX::XMFLOAT3& posVS, float radiu
     float zNear = camera->GetZNear();
     float zFar = camera->GetZFar();
 
-    const DirectX::XMMATRIX& proj = camera->GetProjMatrix();
+    const DirectX::XMMATRIX& proj = (DirectX::XMMATRIX&)camera->GetProjMatrix();
 
     DirectX::XMFLOAT4 centreVS = DirectX::XMFLOAT4(posVS.x, posVS.y, posVS.z, 1.0f);
 
@@ -80,7 +80,7 @@ void CalcScissorRect(Camera* camera, const DirectX::XMFLOAT3& posVS, float radiu
 
 void DeviceLight::Init(const Light& srcLight, Camera* camera, const ScissorRect& viewportRect, ScissorRect& scissorRect)
 {
-    const DirectX::XMMATRIX& viewMatrix = camera->GetViewMatrix();
+    const DirectX::XMMATRIX& viewMatrix = (const DirectX::XMMATRIX&)camera->GetViewMatrix();
     DirectX::XMMATRIX viewMatrixRotation(viewMatrix);
     viewMatrixRotation.r[3] = DirectX::g_XMIdentityR3; // clear out the translation
 

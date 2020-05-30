@@ -32,11 +32,11 @@ ReflectionView::~ReflectionView()
 void ReflectionView::UpdateCameraFrom(Camera* defaultCamera)
 {
     // get positions from defaultCamera to DirectX::XMFLOAT3s
-    DirectX::XMVECTOR xDefaultEye = defaultCamera->GetEyePos();
+    DirectX::XMVECTOR xDefaultEye = DirectX::XMLoadFloat3((DirectX::XMFLOAT3*)&defaultCamera->GetEyePos());
     DirectX::XMFLOAT3 defaultEye;
     DirectX::XMStoreFloat3(&defaultEye, xDefaultEye);
 
-    DirectX::XMVECTOR xDefaultAt = defaultCamera->GetAtPos();
+    DirectX::XMVECTOR xDefaultAt = DirectX::XMLoadFloat3((DirectX::XMFLOAT3*)&defaultCamera->GetAtPos());
 
     // calculate new 'pos'
     DirectX::XMFLOAT3 newEye = defaultEye;
@@ -53,7 +53,12 @@ void ReflectionView::UpdateCameraFrom(Camera* defaultCamera)
     DirectX::XMVECTOR xUp = DirectX::XMLoadFloat3(&DirectX::XMFLOAT3(0, 1, 0));
 
     // update camera
-    m_camera->LookAt(xNewEye, xNewAbsoluteAt, xUp);
+    glm::vec3 glEye, glAt, glUp;
+    DirectX::XMStoreFloat3((DirectX::XMFLOAT3*)&glEye, xNewEye);
+    DirectX::XMStoreFloat3((DirectX::XMFLOAT3*)&glAt, xNewAbsoluteAt);
+    DirectX::XMStoreFloat3((DirectX::XMFLOAT3*)&glUp, xUp);
+
+    m_camera->LookAt(glEye, glAt, glUp);
 }
 
 void ReflectionView::Landscape_SetVars(float seaLevel, const DirectX::XMMATRIX& landscapeMatrix)

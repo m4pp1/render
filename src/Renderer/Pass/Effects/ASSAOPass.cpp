@@ -368,7 +368,7 @@ void ASSAOPass::UpdateConstants(const TemplateData& templateData, class Camera* 
     float NormalsUnpackMul =  2.0f;     // normals are packed in argb8
     float NormalsUnpackAdd = -1.0f;
 
-    const DirectX::XMMATRIX& proj = camera->GetProjMatrix();
+    const DirectX::XMMATRIX& proj = (DirectX::XMMATRIX&)camera->GetProjMatrix();
 
     float halfWidth      = (float)templateData.m_width  / 2.0f;
     float halfHeight     = (float)templateData.m_height / 2.0f;

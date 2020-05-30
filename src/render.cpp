@@ -452,6 +452,12 @@ private:
     Device* m_device;
     Camera* m_camera;
     View* m_mainView;
+#ifdef TERRAIN_TEST
+    ReflectionView* m_reflectionView;
+    SceneRendererPass* m_reflectionSceneRenderPass;
+    LandscapeSceneObject* m_landscapeSceneObject;
+    PlaceholderCullableObjects* m_cullables;
+#endif
     SmoothTimer m_dtSmoother;
     float m_lastPresentTime = 0;
 
@@ -525,8 +531,8 @@ void RenderApplication::InitScene(const ApplicationInitData& initData)
         hasSkyBox = true;
 
         const int reflectionDownsample = 1;//2;
-        SceneRendererPass* reflectionSceneRenderPass = new ForwardSceneRendererRenderPass("reflectionScene", DeviceRenderTargetFormat_ARGB_U8, reflectionDownsample, "reflectionDepth", hasSkyBox);
-        mainScenePassChain.Setup_AddPass(reflectionSceneRenderPass);
+        m_reflectionSceneRenderPass = new ForwardSceneRendererRenderPass("reflectionScene", DeviceRenderTargetFormat_ARGB_U8, reflectionDownsample, "reflectionDepth", hasSkyBox);
+        m_passChain->Setup_AddPass(m_reflectionSceneRenderPass);
 #endif
 #ifdef USE_DEFERRED_RENDERER
         m_mainSceneRenderPass = new DeferredSceneRendererRenderPass("mainScene", DeviceRenderTargetFormat_ARGB_Float, 1, Pass::SubPassSetup::AttachmentNameDepth, hasSkyBox);
@@ -536,8 +542,8 @@ void RenderApplication::InitScene(const ApplicationInitData& initData)
         m_passChain->Setup_AddPass(m_mainSceneRenderPass);
 
 #ifdef TERRAIN_TEST
-        WaterPass* waterPass = new WaterPass(&device);
-        mainScenePassChain.Setup_AddPass(waterPass);
+        WaterPass* waterPass = new WaterPass(m_device);
+        m_passChain->Setup_AddPass(waterPass);
 #endif
 
         m_debugPostProcess = new DebugPass;
@@ -559,7 +565,7 @@ void RenderApplication::InitScene(const ApplicationInitData& initData)
         m_passChain->Setup_AddPass(new BloomPass);
 #ifdef TERRAIN_TEST
         GodRaysPass* godRaysPass = new GodRaysPass;
-        mainScenePassChain.Setup_AddPass(godRaysPass);
+        m_passChain->Setup_AddPass(godRaysPass);
 #endif
         m_passChain->Setup_AddPass(new ChromaticShiftPass);
 #ifdef USE_TAA
@@ -595,12 +601,12 @@ void RenderApplication::InitScene(const ApplicationInitData& initData)
 #if defined(SKINANDBONES_REF_TEST)
         SceneObject* obj = scene.Import("models\\box.ms3d"); g_cameraZoom = 20.0f;
 #elif defined(TERRAIN_TEST)
-        LandscapeSceneObject* landscapeSceneObject = new LandscapeSceneObject(&device, "0011-emergent-landscapes-blur-reduced.jpg", "seamask-blur-reduced.tga", waterPass, godRaysPass);
-        ReflectionView reflectionView(&device, lightingConfig);
+        m_landscapeSceneObject = new LandscapeSceneObject(m_device, "0011-emergent-landscapes-blur-reduced.jpg", "seamask-blur-reduced.tga", waterPass, godRaysPass);
+        m_reflectionView = new ReflectionView(m_device, lightingConfig);
 
-        scene.AddObject(landscapeSceneObject);
+        m_scene->AddObject(m_landscapeSceneObject);
 
-        PlaceholderCullableObjects cullables(scene);
+        m_cullables = new PlaceholderCullableObjects(*m_scene);
 #else
         ambient = 0.2f;
 
@@ -791,7 +797,7 @@ bool RenderApplication::Tick(const ApplicationTickData& tickData)
     // (confusingly?) this will call WaterPass::LandscapeUpdate()
     // which uses ReflectionView::Water_GetVars() to read g_ReflectionView->m_camera().
     // so we need to update ReflectionView's camera before Scene::Update()
-    reflectionView.UpdateCameraFrom(&camera);
+    m_reflectionView->UpdateCameraFrom(m_camera);
     #endif
 
     // setup a default set of lights
@@ -809,8 +815,8 @@ bool RenderApplication::Tick(const ApplicationTickData& tickData)
     m_scene->Update(dt);
 
     #ifdef TERRAIN_TEST
-    cullables.Update();
-    landscapeSceneObject->Update(dt, defaultGlobalLights.GetGlobalLightVector()); // TODO: this shouldn't exist!
+    m_cullables->Update();
+    m_landscapeSceneObject->Update(dt, m_defaultGlobalLights.GetGlobalLightVector()); // TODO: this shouldn't exist!
     #endif
 
     #ifdef SKINANDBONES_REF_TEST
@@ -835,7 +841,7 @@ bool RenderApplication::Tick(const ApplicationTickData& tickData)
     m_scene->ApplySceneLightsToViewLighting(m_device->GetLightingConfig(), viewLighting);
 
     #ifdef TERRAIN_TEST
-    reflectionSceneRenderPass->Configure(&reflectionView, &camera, &scene, &viewLighting);
+    m_reflectionSceneRenderPass->Configure(m_reflectionView, m_camera, m_scene, &viewLighting);
     #endif
 
     m_mainSceneRenderPass->Configure(m_mainView, m_camera, m_scene, &viewLighting);

@@ -40,10 +40,14 @@ void OrbitCameraInput::UpdateCameraFromVars(Camera* camera)
     pos = DirectX::XMVectorAdd(pos, m_sceneCentre);
     up = DirectX::XMVector4Transform(up, rot);
 
+    glm::vec3 glPos, glAt, glUp;
+    DirectX::XMStoreFloat3((DirectX::XMFLOAT3*)&glPos, pos);
+    DirectX::XMStoreFloat3((DirectX::XMFLOAT3*)&glAt, m_sceneCentre);
+    DirectX::XMStoreFloat3((DirectX::XMFLOAT3*)&glUp, up);
     camera->LookAt(
-        pos,
-        m_sceneCentre,
-        up);
+        glPos,
+        glAt,
+        glUp);
 }
 
 void OrbitCameraInput::UpdateVarsFromInputs(const Input::State& state, Camera* camera, const CommonCameraData& commonData)
@@ -79,7 +83,7 @@ void OrbitCameraInput::UpdateVarsFromInputs(const Input::State& state, Camera* c
     m_cameraZoom -= state.m_mouseWheel * commonData.m_moveSpeed * commonData.m_mouseSpeedMultiplier;
     m_cameraZoom = std::max(m_cameraZoom, commonData.m_moveSpeed);
 
-    DirectX::XMMATRIX viewMatrix = DirectX::XMMatrixInverse(NULL, camera->GetViewMatrix());
+    DirectX::XMMATRIX viewMatrix = DirectX::XMMatrixInverse(NULL, (DirectX::XMMATRIX&)camera->GetViewMatrix());
     viewMatrix.r[3] = DirectX::g_XMIdentityR3;
     const DirectX::XMVECTOR moveWorld = DirectX::XMVector4Transform(DirectX::XMLoadFloat3(&move), viewMatrix);
     m_sceneCentre = DirectX::XMVectorAdd(m_sceneCentre, moveWorld);

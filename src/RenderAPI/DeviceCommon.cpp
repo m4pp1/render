@@ -283,9 +283,9 @@ void CameraVars::Set(Camera* camera, DirectX::XMVECTOR cameraOffset)
 #endif
 
     // cache vars
-    const DirectX::XMMATRIX& currView = camera->GetViewMatrix();
-    const DirectX::XMMATRIX& lastView = camera->GetLastViewMatrix();
-    const DirectX::XMMATRIX& currProj = camera->GetProjMatrix();
+    const DirectX::XMMATRIX& currView = (const DirectX::XMMATRIX&)camera->GetViewMatrix();
+    const DirectX::XMMATRIX& lastView = (const DirectX::XMMATRIX&)camera->GetLastViewMatrix();
+    const DirectX::XMMATRIX& currProj = (const DirectX::XMMATRIX&)camera->GetProjMatrix();
 
     m_currView = currView;
     m_lastViewProj = lastView * currProj * m_jitter;

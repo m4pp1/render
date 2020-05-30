@@ -27,8 +27,8 @@ GodRaysPass::GodRaysPass()
 void GodRaysPass::Begin(Device* device)
 {
     Camera* camera = device->GetCamera();
-    const DirectX::XMMATRIX& viewMatrix = camera->GetViewMatrix();
-    const DirectX::XMMATRIX& projMatrix = camera->GetProjMatrix();
+    const DirectX::XMMATRIX& viewMatrix = (DirectX::XMMATRIX&)camera->GetViewMatrix();
+    const DirectX::XMMATRIX& projMatrix = (DirectX::XMMATRIX&)camera->GetProjMatrix();
     DirectX::XMMATRIX viewProjMatrix = viewMatrix * projMatrix;
 
     UpdateOcclusionVertexBuffer(viewProjMatrix, camera->GetAspect());

@@ -113,10 +113,10 @@ inline void CalculateTileLightBounds(
     }
 
     DirectX::XMFLOAT3 lightView;
-    DirectX::XMStoreFloat3(&lightView, DirectX::XMVector3TransformCoord(DirectX::XMLoadFloat3(&light.m_vector), camera->GetViewMatrix()));
+    DirectX::XMStoreFloat3(&lightView, DirectX::XMVector3TransformCoord(DirectX::XMLoadFloat3(&light.m_vector), (DirectX::XMMATRIX&)camera->GetViewMatrix()));
 
     DirectX::XMFLOAT4 cameraNearFar = DirectX::XMFLOAT4(camera->GetZNear(), camera->GetZFar(), 0.0f, 0.0f); // confusingly: far,near passed in original code
-    const DirectX::XMMATRIX& cameraProj = camera->GetProjMatrix();
+    const DirectX::XMMATRIX& cameraProj = (DirectX::XMMATRIX&)camera->GetProjMatrix();
 
     // compute view space quad
     DirectX::XMFLOAT4 clipRegion = ComputeClipRegion(

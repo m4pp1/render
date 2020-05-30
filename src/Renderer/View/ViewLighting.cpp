@@ -74,7 +74,7 @@ void ViewLighting::DebugRenderLight(const Light& light, Camera* camera) const
         if (light.m_worldSpaceDirectional == false)
         {
             // should probably consider making a getViewRotationMatrix available (and stored to avoid work)
-            DirectX::XMMATRIX viewMatrixRotation = camera->GetViewMatrix();
+            DirectX::XMMATRIX viewMatrixRotation = (DirectX::XMMATRIX&)camera->GetViewMatrix();
             viewMatrixRotation.r[3] = DirectX::g_XMIdentityR3; // clear out the translation
 
             DirectX::XMMATRIX invViewMatrixRotation = DirectX::XMMatrixInverse(NULL, viewMatrixRotation);

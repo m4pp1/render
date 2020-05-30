@@ -88,7 +88,7 @@ void SceneObject::SetCullAndFadeDistances(float cullDist, float fadeDist)
 
 bool SceneObject::GatherObjectRenderData(Camera* camera, DirectX::XMMATRIX worldMatrix, ObjectRenderData& data) const
 {
-    const DirectX::XMMATRIX& cameraView = camera->GetViewMatrix();
+    const DirectX::XMMATRIX& cameraView = (DirectX::XMMATRIX&)camera->GetViewMatrix();
     DirectX::XMMATRIX modelView = worldMatrix * cameraView;
     float z = DirectX::XMVectorGetZ(modelView.r[3]);
 
