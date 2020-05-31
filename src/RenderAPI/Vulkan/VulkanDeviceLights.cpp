@@ -3,6 +3,7 @@
 #include "RenderAPI/Vulkan/Vulkan.h"
 #include "RenderAPI/Core/Camera/Camera.h"
 #include "RenderAPI/Core/Light/DeviceLight.h"
+#include "Maths/MiscGLM.h"
 
 void Device::SetLightingPixelConstantBuffer(const LightingPixelConstantBuffer& cbData)
 {

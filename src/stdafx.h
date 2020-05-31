@@ -39,18 +39,7 @@ namespace glm
 
     inline mat4x4 identity_matrix() { return glm::identity<glm::matrix>(); };
 
-    inline glm::vec3 transform(const glm::vec3& vec, const glm::matrix& matrix)
-    {
-        glm::vec4 vec4(vec.x, vec.y, vec.z, 1);
-        vec4 = vec4 * glm::transpose(matrix); // TODO: clearly this is absurd, but i need to replicate XMVector3TransformCoord(). likely i'll write a custom function
-        return glm::vec3(vec4.x, vec4.y, vec4.z);
-    }
-
-    // note: logic flipped to dx style
-    inline glm::matrix mul(const glm::matrix& left, const glm::matrix& right)
-    {
-        return right * left;
-    }
+    // helpers go in Maths/MiscGLM.h
 }
 //#endif
 

@@ -3,6 +3,7 @@
 #include "stdafx.h"
 #include "Renderer/DebugUtil/DebugBounds.h"
 #include "Maths/Bounds.h"
+#include "Maths/MiscGLM.h"
 #include "RenderAPI/Base/Shader/ShaderCode.h"
 #include "RenderAPI/Base/Buffer/VertexBuffer.h"
 #include "RenderAPI/Base/Buffer/VertexLayoutSetup.h"

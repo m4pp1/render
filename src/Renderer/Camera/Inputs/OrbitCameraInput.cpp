@@ -1,6 +1,7 @@
 #include "stdafx.h"
 #include "Renderer/Camera/Inputs/OrbitCameraInput.h"
 #include "Renderer/DebugUtil/DebugText.h"
+#include "Maths/MiscGLM.h"
 
 #include "RenderAPI/Core/Camera/Camera.h"
 #include "RenderAPI/Device.h"

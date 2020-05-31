@@ -14,6 +14,7 @@
 #include "Renderer/Scene/Resources/Resources.h" // DEP_TODO: 
 #include "System/FileSystem.h"
 #include "System/Log.h"
+#include "Maths/MiscGLM.h"
 
 #define USE_PIPELINE_CACHE
 

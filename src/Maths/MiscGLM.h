@@ -1,0 +1,23 @@
+#pragma once
+#include "stdafx.h"
+
+namespace glm
+{
+    // TODO: clearly this is absurd, but i need to replicate XMVector3TransformCoord(). likely i'll write a custom multiplier
+    // notes:
+    // - XMVector3TransformCoord()  ignores .w and uses 1, output.w=1
+    // - XMVector3TransformNormal() ignores .w and uses 0, output.w=1
+    // - XMVector3Transform() uses .w and may return in .w
+    inline glm::vec3 transform(const glm::vec3& vec, const glm::matrix& matrix)
+    {
+        glm::vec4 vec4(vec.x, vec.y, vec.z, 1);
+        vec4 = vec4 * glm::transpose(matrix); 
+        return glm::vec3(vec4.x, vec4.y, vec4.z);
+    }
+
+    // note: logic flipped to dx style
+    inline glm::matrix mul(const glm::matrix& left, const glm::matrix& right)
+    {
+        return right * left;
+    }
+}

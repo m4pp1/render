@@ -1,5 +1,6 @@
 #pragma once
 #include "stdafx.h"
+#include "Maths/MiscGLM.h"
 
 class Bounds
 {
