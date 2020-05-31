@@ -99,7 +99,7 @@ const char* g_models[] =
     "models\\sponza\\sponza.obj",
 };
 const char* g_forceModel = 
-    "models\\bob.md5mesh"
+    //"models\\bob.md5mesh"
     //"models\\hierarchy.lwo"
     //"models\\alex\\Alex.FBX"
     //"models\\cube\\normal\\cube.fbx"
@@ -112,7 +112,7 @@ const char* g_forceModel =
     //"models\\karen\\Karen_Suit.dae"
     //"models\\witcher3\\triss1_w2mesh\\body_01_wa__triss.w2mesh"
     //"models\\witcher3\\triss1_w2mesh\\he_01_wa__triss.w2mesh"
-    //"models\\sponza\\sponza.obj"
+    "models\\sponza\\sponza.obj"
     ;
 
 class DefaultGlobalLights : public TweakClass
@@ -125,7 +125,7 @@ public:
         //DirectX::XMStoreFloat3(&light.m_vector, camera.GetEyePos()); m_global.m_radius = 150.0f;
         m_global.m_isPoint = true;
         #else
-        m_global.m_vector = DirectX::XMFLOAT3(0, 0.0f, -1);
+        m_global.m_vector = glm::vec3(0, 0.0f, -1);
         //m_global.m_vector = DirectX::XMFLOAT3(0.5f, 1.0f, -0.5f);
         m_global.m_isPoint = false;
         #endif
@@ -140,7 +140,7 @@ public:
         m_global.m_worldSpaceDirectional = true;
         #endif
 
-        m_global.m_colour = DirectX::XMFLOAT3(1.0f, 1.0f, 1.0f);
+        m_global.m_colour = glm::vec3(1.0f, 1.0f, 1.0f);
     }
 
     void AddTweakables()
@@ -153,7 +153,7 @@ public:
 
     void SetOnViewLighting(ViewLighting& viewLighting)
     {
-        DirectX::XMFLOAT3 ambientLight = DirectX::XMFLOAT3(ambient, ambient, ambient);
+        glm::vec3 ambientLight(ambient);
 
         #ifdef GLOBAL_POS_LIGHT
         #else
@@ -163,7 +163,7 @@ public:
         viewLighting.SetGlobalLights(ambientLight, &m_global, 1);
     }
 
-    const DirectX::XMFLOAT3& GetGlobalLightVector() const { return m_global.m_vector; }
+    const glm::vec3& GetGlobalLightVector() const { return m_global.m_vector; }
 
 private:
     Light m_global;
@@ -196,11 +196,11 @@ void SetDeferredLightsOnViewLighting(ViewLighting& viewLighting, DirectX::XMVECT
         DebugLocator::Queue(DirectX::XMMatrixTranslationFromVector(vec));
 
         float l = 1.0f;
-        DirectX::XMStoreFloat3(&light->m_vector, vec);
+        DirectX::XMStoreFloat3((DirectX::XMFLOAT3*)&light->m_vector, vec);
         light->m_debugRenderflags = Light::DebugRenderFlags_Locator | Light::DebugRenderFlags_Radius;
         light->m_isPoint = /*(i % 2) == 0;*/true;
         light->m_radius = ringYMagMul;// 10.0f;
-        light->m_colour = DirectX::XMFLOAT3(l, l, l);
+        light->m_colour = glm::vec3(l, l, l);
         light->SetName("orbit");
 
         //Sphere::Queue(light->m_vector, light->m_radius, true); << outside View, won't work << nb. lights can be rendered by LIGHT_RENDER_MARKERS

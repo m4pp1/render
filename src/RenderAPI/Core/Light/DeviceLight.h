@@ -11,17 +11,17 @@ struct DeviceLight
 {
     void                Init(const Light& srcLight, Camera* camera, const ScissorRect& viewportRect, ScissorRect& scissorRect);
 
-    DirectX::XMFLOAT3   m_lightPosDir;
+    glm::vec3           m_lightPosDir;
     float               m_lightInvRadiusSquare;
 
-    DirectX::XMFLOAT3   m_lightColour;
+    glm::vec3           m_lightColour;
     float               m_padding;
 };
 
 static const unsigned int MaxLights = 4;
 struct DeviceMultiLightData
 {
-    DirectX::XMFLOAT3   m_ambient;
+    glm::vec3           m_ambient;
     float               m_padding1;
 
     DeviceLight         m_lights[MaxLights];

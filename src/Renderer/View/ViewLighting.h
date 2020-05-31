@@ -11,7 +11,7 @@ public:
     ViewLighting();
 
     // local storage functions
-    void SetGlobalLights(const DirectX::XMFLOAT3& ambientLight, const Light* lights, const size_t numLights)
+    void SetGlobalLights(const glm::vec3& ambientLight, const Light* lights, const size_t numLights)
     {
         m_ambientLight = ambientLight;
         m_numGlobalLights = std::min(numLights, MaxGlobalLights);
@@ -33,7 +33,7 @@ public:
 private:
     void DebugRenderLight(const Light& light, Camera* camera) const;
 
-    DirectX::XMFLOAT3   m_ambientLight;
+    glm::vec3           m_ambientLight;
 
     static const size_t MaxGlobalLights = 64;
     Light               m_globalLights[MaxGlobalLights];

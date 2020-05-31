@@ -17,10 +17,10 @@ struct Light
         m_name[0] = 0;
     }
 
-    DirectX::XMFLOAT3   m_vector;        // position or view space direction
+    glm::vec3           m_vector;        // position or view space direction (TODO: vec4?)
     float               m_radius;
 
-    DirectX::XMFLOAT3   m_colour;
+    glm::vec3           m_colour;
     bool                m_isPoint;       // else, is directional
     bool                m_worldSpaceDirectional;
     unsigned char       m_debugRenderflags;

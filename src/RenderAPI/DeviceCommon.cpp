@@ -120,7 +120,7 @@ ShaderCode* Device::Compile(const ShaderCodeSetup& setup, const LightingConfig* 
 //
 //
 
-void Device::SetGlobalLights(const DirectX::XMFLOAT3& ambient, const Light* lights, const size_t numLights, const LightingConfig* lightingConfig, const bool setScissorRect)
+void Device::SetGlobalLights(const glm::vec3& ambient, const Light* lights, const size_t numLights, const LightingConfig* lightingConfig, const bool setScissorRect)
 {
     const bool useDebugs = 1;
 

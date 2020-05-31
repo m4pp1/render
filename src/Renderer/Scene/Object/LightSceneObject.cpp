@@ -29,7 +29,7 @@ void LightSceneObject::SetLightVector()
 
     if (m_light.m_isPoint)
     {
-        DirectX::XMStoreFloat3(&m_light.m_vector, matrix.r[3]);
+        m_light.m_vector = (glm::vec3&)matrix.r[3]; // TODO: fix filthy cast
     }
     else
     {
@@ -44,6 +44,6 @@ void LightSceneObject::SetLightVector()
         // hack 2: you would think you'd want R2
         DirectX::XMVECTOR vec = DirectX::XMVector3TransformCoord(DirectX::g_XMIdentityR0, matrix);
 
-        DirectX::XMStoreFloat3(&m_light.m_vector, vec);
+        m_light.m_vector = (glm::vec3&)vec; // TODO: fix filthy cast
     }
 }

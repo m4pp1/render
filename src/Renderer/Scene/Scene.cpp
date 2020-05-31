@@ -196,7 +196,7 @@ void Scene::ApplySceneLightsToViewLighting(const LightingConfig& lightingConfig,
         for (; numDirLightsRemaining; --numDirLightsRemaining)
         {
             Light dummy;
-            dummy.m_colour = DirectX::XMFLOAT3(0, 0, 0);
+            dummy.m_colour = glm::vec3(0, 0, 0);
             dummy.m_radius = 0;
             dummy.m_isPoint = false;
             globalLights.push_back(dummy);
@@ -206,13 +206,13 @@ void Scene::ApplySceneLightsToViewLighting(const LightingConfig& lightingConfig,
         for (; numPointLightsRemaining; --numPointLightsRemaining)
         {
             Light dummy;
-            dummy.m_colour = DirectX::XMFLOAT3(0, 0, 0);
+            dummy.m_colour = glm::vec3(0, 0, 0);
             dummy.m_isPoint = true;
             globalLights.push_back(dummy);
         }
 
         // set global lights
-        viewLighting.SetGlobalLights(DirectX::XMFLOAT3(0, 0, 0), &globalLights[0], globalLights.size());
+        viewLighting.SetGlobalLights(glm::vec3(0, 0, 0), &globalLights[0], globalLights.size());
 
         // set remainder as deferred lights
         viewLighting.SetDeferredLights(&deferredLights[0], deferredLights.size());

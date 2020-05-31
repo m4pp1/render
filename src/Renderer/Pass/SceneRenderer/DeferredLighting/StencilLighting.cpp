@@ -272,7 +272,7 @@ void StencilLighting::RenderDeferredLights(Device* device, Material* material)
             // lighting config
             const LightingConfig& lightingConfig = m_lightingConfig[currLight->m_isPoint ? LightingConfigID_Pos : LightingConfigID_Dir];
 
-            device->SetGlobalLights(DirectX::XMFLOAT3(0, 0, 0), currLight, 1, &lightingConfig, OptimiseLightScissor);
+            device->SetGlobalLights(glm::vec3(0, 0, 0), currLight, 1, &lightingConfig, OptimiseLightScissor);
         }
 
         // set vb (clearly, if we sort by type, we can reduce these calls)

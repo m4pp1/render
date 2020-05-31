@@ -31,6 +31,16 @@ protected:
     void RegisterBool(const char* name, bool& memberVar, const int id = InvalidID);
     void RegisterCallback(const char* name, const int id = InvalidID);
 
+    // ultimately these will completely replace DX versions, for now, they forward
+    void RegisterFloat3(const char* name, glm::vec3& memberVar, EAxisType axisType, const int id = InvalidID)
+    {
+        RegisterFloat3(name, (DirectX::XMFLOAT3&)memberVar, axisType, id);
+    }
+    void RegisterRangedFloat3(const char* name, glm::vec3& memberVar, EAxisType axisType, float minVal, float maxVal, const int id = InvalidID)
+    {
+        RegisterRangedFloat3(name, (DirectX::XMFLOAT3&)memberVar, axisType, minVal, maxVal, id);
+    }
+
     // TweakSystem will call this back when *it* changes a variable.
     // hook this if you need to rebuild/upload a constant buffer for example.
     virtual void TweakEventRaised(int id) {}
