@@ -8,7 +8,7 @@ Animation::Animation(float duration)
 {
 }
 
-void Animation::UpdateBonesForTime(std::vector<DirectX::XMMATRIX>& flatLocalBoneMatrix, float time) const
+void Animation::UpdateBonesForTime(std::vector<glm::matrix>& flatLocalBoneMatrix, float time) const
 {
     assert(time >= 0 && time < m_duration);
 
@@ -17,7 +17,7 @@ void Animation::UpdateBonesForTime(std::vector<DirectX::XMMATRIX>& flatLocalBone
         const AnimationChannel* channel = *iter;
         const SkeletonBone* bone = channel->GetBone();
         size_t boneIndex = bone->GetBoneIndex();
-        DirectX::XMMATRIX& boneMatrix = flatLocalBoneMatrix[boneIndex];
+        glm::matrix& boneMatrix = flatLocalBoneMatrix[boneIndex];
 
         channel->SetBoneMatrixForTime(boneMatrix, time, m_duration);
     }

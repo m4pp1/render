@@ -74,7 +74,7 @@ void MeshSceneObject::Render(Device* device, const ObjectRenderData& objectRende
     if (m_meshAnimator)
     {
         #ifdef MESH_RENDER_SKELETON
-        m_meshAnimator->DebugRender(device, GetWorldMatrix());
+        m_meshAnimator->DebugRender(device, (glm::matrix&)GetWorldMatrix());
         #endif
 
         boneMatrices = m_meshAnimator->GetBoneMatrices();

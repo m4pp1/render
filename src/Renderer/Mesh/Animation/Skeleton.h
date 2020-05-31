@@ -18,7 +18,7 @@ public:
         return dstBoneIndex;
     }
 
-    void InitialPopulateFlatBoneLocalMatrixArray(std::vector<DirectX::XMMATRIX>& flatBoneLocalMatrix) const
+    void InitialPopulateFlatBoneLocalMatrixArray(std::vector<glm::matrix>& flatBoneLocalMatrix) const
     {
         m_root->InitialPopulateFlatBoneLocalMatrixArray(flatBoneLocalMatrix);
     }
@@ -26,7 +26,7 @@ public:
     typedef std::vector<SkeletonBone*> BoneVector;
     const BoneVector& GetFlatBonesArray() const { return m_flatBonesArray; }
 
-    void DebugRender(const std::vector<DirectX::XMMATRIX>& flatBoneLocalMatrix, const DirectX::XMMATRIX& matrix) const;
+    void DebugRender(const std::vector<glm::matrix>& flatBoneLocalMatrix, const glm::matrix& matrix) const;
     SkeletonBone* FindBone(const std::string& name) { return m_root->FindChildBone(name); }
 
 private:

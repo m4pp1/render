@@ -59,24 +59,24 @@ void GatherKeepBones(const aiMesh* mesh, const aiScene* srcScene, const aiNode* 
 
 void BuildSkeletonFromNodeRecursive(const aiMesh* mesh, aiNode* srcNode, Skeleton* skeleton, SkeletonBone* dstParentBone, const KeepBoneMap& keepBoneMap, bool isRootNode, MeshWeightData& meshWeightData)
 {
-    DirectX::XMMATRIX srcNodeMatrix = DirectX::XMMatrixTranspose(DirectX::XMLoadFloat4x4((const DirectX::XMFLOAT4X4*)&srcNode->mTransformation));
+    glm::matrix srcNodeMatrix = glm::transpose((const glm::matrix&)srcNode->mTransformation);
 
     KeepBoneMap::const_iterator iter = keepBoneMap.find(srcNode);
     if (iter != keepBoneMap.end())
     {
         aiBone* srcBone = FindBoneInMesh(mesh, srcNode->mName);
 
-        DirectX::XMMATRIX newBoneMatrix;
+        glm::matrix newBoneMatrix;
         if (isRootNode)
-            newBoneMatrix = DirectX::XMMatrixIdentity(); // discard matrix of root node, as it will be passed to the render function anyway
+            newBoneMatrix = glm::identity_matrix(); // discard matrix of root node, as it will be passed to the render function anyway
         else
             newBoneMatrix = srcNodeMatrix;
 
-        DirectX::XMMATRIX inverseBindMatrix;
+        glm::matrix inverseBindMatrix;
         if (srcBone)
-            inverseBindMatrix = DirectX::XMMatrixTranspose(DirectX::XMLoadFloat4x4((const DirectX::XMFLOAT4X4*)&srcBone->mOffsetMatrix));
+            inverseBindMatrix = glm::transpose((const glm::matrix&)srcBone->mOffsetMatrix);
         else
-            inverseBindMatrix = DirectX::XMMatrixIdentity();
+            inverseBindMatrix = glm::identity_matrix();
 
         size_t dstBoneIndex = skeleton->GetFlatBonesArray().size();
 

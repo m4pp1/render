@@ -101,7 +101,7 @@ void Mesh::Render(Device* device, const ObjectRenderData& objectRenderData, Stru
     device->DrawIndexed(m_numIndices, 0, 0);
 
     #if defined(MESH_DEBUG) && defined(MESH_RENDER_NORMALS)
-    RenderMeshDebug(device, objectRenderData.m_worldMatrix);
+    RenderMeshDebug(device, (DirectX::XMMATRIX&)objectRenderData.m_worldMatrix);
     #endif
 }
 

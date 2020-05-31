@@ -5,6 +5,7 @@
 #include "Renderer/Mesh/Animation/Animation.h"
 #include "RenderAPI/Base/Buffer/StructuredBuffer.h"
 #include "RenderAPI/Device.h"
+#include "Maths/MiscGLM.h"
 
 MeshAnimator::MeshAnimator(const AnimationSet* animationSet)
     :   m_animationSet(animationSet)
@@ -16,7 +17,7 @@ MeshAnimator::MeshAnimator(const AnimationSet* animationSet)
 
     size_t numBones = skeleton->GetFlatBonesArray().size();
     assert(numBones < Device::MaxBonesPerMesh);
-    m_boneMatrices = device->CreateStructuredBuffer(std::string("boneCB"), nullptr, Device::GlobalBufferType_BoneMatrices, (UINT)sizeof(DirectX::XMMATRIX), (UINT)numBones, true);
+    m_boneMatrices = device->CreateStructuredBuffer(std::string("boneCB"), nullptr, Device::GlobalBufferType_BoneMatrices, (UINT)sizeof(glm::matrix), (UINT)numBones, true);
 
     m_flatBoneLocalMatrix.resize(numBones);
     m_flatBoneWorldMatrix.resize(numBones);
@@ -43,29 +44,29 @@ void MeshAnimator::Update(float dt)
     m_time = fmodf(m_time + dt, m_activeAnim->GetDuration());
     m_activeAnim->UpdateBonesForTime(m_flatBoneLocalMatrix, m_time);
 
-    BuildFlatBoneWorldMatrices(skeleton->GetRoot(), DirectX::XMMatrixIdentity());
+    BuildFlatBoneWorldMatrices(skeleton->GetRoot(), glm::identity_matrix());
 
     Device* device = Device::Get();
 
-    DirectX::XMMATRIX* dstBoneMatrices = (DirectX::XMMATRIX*)device->Map(m_boneMatrices);
+    glm::matrix* dstBoneMatrices = (glm::matrix*)device->Map(m_boneMatrices);
     {
         const Skeleton::BoneVector& flatBonesArray = skeleton->GetFlatBonesArray();
 
         for (size_t i = 0; i < flatBonesArray.size(); ++i)
         {
-            *dstBoneMatrices++ = DirectX::XMMatrixTranspose( // transpose; because cpu matrices are row major, while HLSL matrices are column major (alt: declare g_boneMatrix as 'row_major matrix')
-                flatBonesArray[i]->GetInverseBindMatrix() * m_flatBoneWorldMatrix[i]);
+            *dstBoneMatrices++ = glm::transpose( // transpose; because cpu matrices are row major, while HLSL matrices are column major (alt: declare g_boneMatrix as 'row_major matrix')
+                glm::mul(flatBonesArray[i]->GetInverseBindMatrix(), m_flatBoneWorldMatrix[i]));
         }
     }
     device->Unmap(m_boneMatrices);
 }
 
-void MeshAnimator::BuildFlatBoneWorldMatrices(SkeletonBone* bone, const DirectX::XMMATRIX& parentMatrix)
+void MeshAnimator::BuildFlatBoneWorldMatrices(SkeletonBone* bone, const glm::matrix& parentMatrix)
 {
     size_t boneIndex = bone->GetBoneIndex();
-    const DirectX::XMMATRIX& localMatrix = m_flatBoneLocalMatrix[boneIndex];
+    const glm::matrix& localMatrix = m_flatBoneLocalMatrix[boneIndex];
 
-    DirectX::XMMATRIX globalMatrix = localMatrix * parentMatrix;
+    glm::matrix globalMatrix = glm::mul(localMatrix, parentMatrix);
     m_flatBoneWorldMatrix[boneIndex] = globalMatrix;
 
     const SkeletonBone::BoneVector& children = bone->GetChildren();
@@ -75,7 +76,7 @@ void MeshAnimator::BuildFlatBoneWorldMatrices(SkeletonBone* bone, const DirectX:
     }
 }
 
-void MeshAnimator::DebugRender(Device* device, const DirectX::XMMATRIX& matrix)
+void MeshAnimator::DebugRender(Device* device, const glm::matrix& matrix)
 {
     m_animationSet->GetSkeleton()->DebugRender(m_flatBoneLocalMatrix, matrix);
 }

@@ -24,7 +24,7 @@ AnimationChannel* ProcessAnimationChannel(const aiNodeAnim* aiChannel, SkeletonB
         for (aiVectorKey* aiKey = aiChannel->mPositionKeys; aiKey < aiChannel->mPositionKeys + aiChannel->mNumPositionKeys; ++aiKey, ++nativeKey)
         {
             nativeKey->time = (float)aiKey->mTime * timeScale;
-            nativeKey->value = DirectX::XMLoadFloat3((DirectX::XMFLOAT3*)&aiKey->mValue);
+            memcpy(&nativeKey->value, &aiKey->mValue, sizeof(glm::vec3));
         }
         if (aiChannel->mNumPositionKeys == 1)
         {
@@ -35,16 +35,15 @@ AnimationChannel* ProcessAnimationChannel(const aiNodeAnim* aiChannel, SkeletonB
 
     {
         rotKeys->keys.resize(numRotationKeys);
-        PosKeys::KeyPair* nativeKey = rotKeys->FirstKey();
+        RotKeys::KeyPair* nativeKey = rotKeys->FirstKey();
         for (aiQuatKey* aiKey = aiChannel->mRotationKeys; aiKey < aiChannel->mRotationKeys + aiChannel->mNumRotationKeys; ++aiKey, ++nativeKey)
         {
             nativeKey->time = (float)aiKey->mTime * timeScale;
-            nativeKey->value = DirectX::XMLoadFloat4(
-                &DirectX::XMFLOAT4( // nb. rather weird layout
-                    aiKey->mValue.x,
-                    aiKey->mValue.y,
-                    aiKey->mValue.z,
-                    -aiKey->mValue.w));
+            nativeKey->value = glm::quat( // nb. rather weird layout (also the weird ctor setup, they are stored in memory: xyzw though
+                -aiKey->mValue.w,
+                 aiKey->mValue.x,
+                 aiKey->mValue.y,
+                 aiKey->mValue.z);
         }
         if (aiChannel->mNumRotationKeys == 1)
         {
@@ -59,7 +58,7 @@ AnimationChannel* ProcessAnimationChannel(const aiNodeAnim* aiChannel, SkeletonB
         for (aiVectorKey* aiKey = aiChannel->mScalingKeys; aiKey < aiChannel->mScalingKeys + aiChannel->mNumScalingKeys; ++aiKey, ++nativeKey)
         {
             nativeKey->time = (float)aiKey->mTime * timeScale;
-            nativeKey->value = DirectX::XMLoadFloat3((DirectX::XMFLOAT3*)&aiKey->mValue);
+            memcpy(&nativeKey->value, &aiKey->mValue, sizeof(glm::vec3));
         }
         if (aiChannel->mNumScalingKeys == 1)
         {
