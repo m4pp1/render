@@ -62,10 +62,10 @@ private:
 
     struct Vertex
     {
-        DirectX::XMFLOAT3   m_pos;
-        DirectX::XMFLOAT2   m_uv;
+        glm::vec3           m_pos;
+        glm::vec2           m_uv;
         #ifdef CPU_TERRAIN
-        DirectX::XMFLOAT3   m_normal;
+        glm::vec3           m_normal;
         #ifdef CPU_BLEND
         BYTE                m_blend[4];
         #endif
@@ -74,7 +74,7 @@ private:
 
     struct VertexCB
     {
-        DirectX::XMFLOAT4   m_clipPlane;
+        glm::vec4           m_clipPlane;
         float               m_pixelSize;
         float               m_textureTiling[num_BlendTexture];
         DirectX::XMMATRIX   m_tangentMatrix;
@@ -84,7 +84,7 @@ private:
     struct PixelCB
     {
         float               m_forceRockAngle;
-        DirectX::XMFLOAT3   m_mudNoiseTiling;
+        glm::vec3           m_mudNoiseTiling;
         float               m_normalMapInfluence;
         float               m_normalZBias;
         float               m_normalZFalloff;

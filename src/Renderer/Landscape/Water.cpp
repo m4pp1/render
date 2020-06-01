@@ -65,10 +65,10 @@ WaterPass::WaterPass(Device* device/*, const char* seaMask*/)
         m_vertexCBCopy.m_waterVars.m_waterLayer[2].m_speedV = 0.01f;
 
     // pixel constant buffer
-    //m_refractionPixelCBCopy.m_colourMul = DirectX::XMFLOAT3(0.21f, 0.38f, 0.71f); // better for a multiply
-    //m_refractionPixelCBCopy.m_colourMul = DirectX::XMFLOAT3(0.00f, 0.05f, 0.08f); // better for a flat colour
-    m_refractionPixelCBCopy.m_colourMul = DirectX::XMFLOAT3(0.00f, 0.1f, 0.16f); // better for a flat colour. brighter=less contrast on dark parts
-    m_refractionPixelCBCopy.m_specularRGB = DirectX::XMFLOAT3(0.05f, 0.05f, 0.02f);
+    //m_refractionPixelCBCopy.m_colourMul = glm::vec3(0.21f, 0.38f, 0.71f); // better for a multiply
+    //m_refractionPixelCBCopy.m_colourMul = glm::vec3(0.00f, 0.05f, 0.08f); // better for a flat colour
+    m_refractionPixelCBCopy.m_colourMul = glm::vec3(0.00f, 0.1f, 0.16f); // better for a flat colour. brighter=less contrast on dark parts
+    m_refractionPixelCBCopy.m_specularRGB = glm::vec3(0.05f, 0.05f, 0.02f);
     m_refractionPixelCBCopy.m_specularPower = 1000.0f;
     m_refractionPixelCBCopy.m_inlandLumBoost = 0.7f;
     m_refractionPixelCBCopy.m_refractScale = 20.0f;
@@ -343,8 +343,8 @@ void WaterPass::LandscapeUpdate(Device* device, const float dt, const glm::matri
 
 void WaterPass::UpdateScreenSize(Device* device)
 {
-    m_refractionPixelCBCopy.m_oneOverScreenSize = DirectX::XMFLOAT2(1.0f / device->GetWidth(), 1.0f / device->GetHeight());
-    m_reflectionPixelCBCopy.m_oneOverScreenSize = DirectX::XMFLOAT2(1.0f / device->GetWidth(), 1.0f / device->GetHeight());
+    m_refractionPixelCBCopy.m_oneOverScreenSize = glm::vec2(1.0f / device->GetWidth(), 1.0f / device->GetHeight());
+    m_reflectionPixelCBCopy.m_oneOverScreenSize = glm::vec2(1.0f / device->GetWidth(), 1.0f / device->GetHeight());
 }
 
 //void Water::Render(Device * device, const DirectX::XMMATRIX& matrix, Texture* target) const

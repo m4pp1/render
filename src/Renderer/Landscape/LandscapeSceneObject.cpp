@@ -97,9 +97,9 @@ LandscapeSceneObject::LandscapeSceneObject(Device* device, const char* heightMap
         );
 
 #ifdef SKY_SHADER
-        m_skyCBCopy.m_skyHiColour = DirectX::XMFLOAT3(0.00f, 0.12f, 1.00f);//DirectX::XMFLOAT3(0.25f, 0.44f, 0.72f);
+        m_skyCBCopy.m_skyHiColour = glm::vec3(0.00f, 0.12f, 1.00f);//DirectX::XMFLOAT3(0.25f, 0.44f, 0.72f);
         m_skyCBCopy.m_maxSkyLum = 0.6f;
-        m_skyCBCopy.m_skyLoColour = DirectX::XMFLOAT3(0.45f, 0.75f, 1.00f);//DirectX::XMFLOAT3(0.75f, 0.85f, 0.92f);
+        m_skyCBCopy.m_skyLoColour = glm::vec3(0.45f, 0.75f, 1.00f);//DirectX::XMFLOAT3(0.75f, 0.85f, 0.92f);
         m_skyCBCopy.m_maxCloudLum = 0.4f;
 
         m_skyCBCopy.m_tiling = 30.0f;

@@ -77,7 +77,7 @@ private:
 
         float               m_seaLevel;
         float               m_tiling;
-        DirectX::XMFLOAT2   m_pixelSize;
+        glm::vec2           m_pixelSize;
     };
 
     struct WaterNormalFragment
@@ -90,19 +90,19 @@ private:
     {
         WaterNormalFragment m_waterNormalFragment;
 
-        DirectX::XMFLOAT3   m_colourMul;
+        glm::vec3           m_colourMul;
         float               m_padding;
 
-        DirectX::XMFLOAT3   m_specularRGB;
+        glm::vec3           m_specularRGB;
         float               m_specularPower;
 
         float               m_inlandLumBoost;
-        DirectX::XMFLOAT2   m_oneOverScreenSize;
+        glm::vec2           m_oneOverScreenSize;
         float               m_refractScale;
         float               m_distScaleDiv;
 
         float               m_waterBlendBias;
-        DirectX::XMFLOAT3   m_padding2;
+        glm::vec3           m_padding2;
     };
 
     struct ReflectionPixelCB
@@ -113,7 +113,7 @@ private:
         float               m_fresnelBias;
         float               m_fresnelPower;
         float               m_padding;
-        DirectX::XMFLOAT2   m_oneOverScreenSize;
+        glm::vec2           m_oneOverScreenSize;
     };
 
 private:
