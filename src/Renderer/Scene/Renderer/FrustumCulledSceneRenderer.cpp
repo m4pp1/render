@@ -32,7 +32,7 @@ void FrustumCulledSceneRenderer::Init(Camera* camera, SceneObject* root)
     for (int pass = 0; pass < num_SceneRenderPass; ++pass)
         m_sceneGatherData.m_pass[pass].m_objects.clear();
 
-    Gather(camera, frustum, root, DirectX::XMMatrixIdentity());
+    Gather(camera, frustum, root, glm::identity_matrix());
 
 #ifdef SCENERENDER_STATS
     struct Recurse
@@ -69,9 +69,9 @@ void FrustumCulledSceneRenderer::Init(Camera* camera, SceneObject* root)
 #endif
 }
 
-void FrustumCulledSceneRenderer::Gather(Camera* camera, const Frustum& frustum, SceneObject* sceneObject, const DirectX::XMMATRIX& parentMatrix)
+void FrustumCulledSceneRenderer::Gather(Camera* camera, const Frustum& frustum, SceneObject* sceneObject, const glm::matrix& parentMatrix)
 {
-    DirectX::XMMATRIX worldMatrix = sceneObject->GetLocalMatrix() * parentMatrix;
+    glm::matrix worldMatrix = glm::mul(sceneObject->GetLocalMatrix(), parentMatrix);
 
     if (PassedFrustumTest(frustum, sceneObject, worldMatrix))
     {
@@ -101,13 +101,13 @@ void FrustumCulledSceneRenderer::Gather(Camera* camera, const Frustum& frustum, 
     }
 }
 
-bool FrustumCulledSceneRenderer::PassedFrustumTest(const Frustum& frustum, SceneObject* sceneObject, const DirectX::XMMATRIX& worldMatrix) const
+bool FrustumCulledSceneRenderer::PassedFrustumTest(const Frustum& frustum, SceneObject* sceneObject, const glm::matrix& worldMatrix) const
 {
     //if (strcmp(sceneObject->GetName().c_str(), "bob.md5mesh-obj0"))
     //    return true; // pass for everything but our test object
 
     const Bounds& localBounds = sceneObject->GetLocalBounds();
-    Bounds worldBounds = localBounds.Transform((glm::matrix&)worldMatrix);
+    Bounds worldBounds = localBounds.Transform(worldMatrix);
     bool passed;
 
     switch (m_cullTest)
@@ -132,7 +132,7 @@ bool FrustumCulledSceneRenderer::PassedFrustumTest(const Frustum& frustum, Scene
         if (m_cullTest == ECullTest_Point)
             DebugSphere::Queue(centre, worldBounds.CalcRadius(), true);
 
-        DebugBounds::Queue(localBounds, worldMatrix, true);
+        DebugBounds::Queue(localBounds, (DirectX::XMMATRIX&)worldMatrix, true); // TODO: less dx
     }
 
     return passed;

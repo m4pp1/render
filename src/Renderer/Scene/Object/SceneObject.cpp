@@ -11,7 +11,7 @@ const bool SceneObjectDebug_RenderLocators = 0;
 const bool SceneObjectDebug_RenderNames = 0;
 
 SceneObject::SceneObject()
-    : m_matrix(DirectX::XMMatrixIdentity())
+    : m_matrix(glm::identity_matrix())
     , m_sceneRenderPassMask(1 << SceneRenderPass_Opaque)
     , m_parent(nullptr)
     , m_isClone(false)
@@ -52,11 +52,11 @@ void SceneObject::RemoveChild(SceneObject* child)
     m_children.remove(child);
 }
 
-DirectX::XMMATRIX SceneObject::GetWorldMatrix() const
+glm::matrix SceneObject::GetWorldMatrix() const
 {
     if (m_parent)
     {
-        return m_matrix * m_parent->GetWorldMatrix();
+        return glm::mul(m_matrix, m_parent->GetWorldMatrix());
     }
     else
     {
@@ -86,23 +86,23 @@ void SceneObject::SetCullAndFadeDistances(float cullDist, float fadeDist)
     }
 }
 
-bool SceneObject::GatherObjectRenderData(Camera* camera, DirectX::XMMATRIX worldMatrix, ObjectRenderData& data) const
+bool SceneObject::GatherObjectRenderData(Camera* camera, glm::matrix worldMatrix, ObjectRenderData& data) const
 {
-    const DirectX::XMMATRIX& cameraView = (DirectX::XMMATRIX&)camera->GetViewMatrix();
-    DirectX::XMMATRIX modelView = worldMatrix * cameraView;
-    float z = DirectX::XMVectorGetZ(modelView.r[3]);
+    const glm::matrix& cameraView = camera->GetViewMatrix();
+    glm::matrix modelView = glm::mul(worldMatrix, cameraView);
+    float z = modelView[3].z;
 
     if (z > m_cullDist)
         return false;
 
-    data.m_worldMatrix = (glm::matrix&)worldMatrix;
+    data.m_worldMatrix = worldMatrix;
     data.m_opacity = (z < m_fadeDist) ? 1.0f : (1.0f - ((z - m_fadeDist) / (m_cullDist - m_fadeDist)));
     return true;
 }
 
 void SceneObject::RenderObject(Device* device, const ObjectRenderData& data, const SceneRenderPass sceneRenderPass) const
 {
-    const DirectX::XMMATRIX& worldMatrix = (const DirectX::XMMATRIX&)data.m_worldMatrix;
+    const glm::matrix& worldMatrix = data.m_worldMatrix;
 
     #ifdef DEBUG_USE_EVENT_MARKERS
     Device::DebugMarker eventText("object node:");
@@ -111,10 +111,10 @@ void SceneObject::RenderObject(Device* device, const ObjectRenderData& data, con
     #endif
 
     if (SceneObjectDebug_RenderLocators)
-        DebugLocator::Queue(worldMatrix);
+        DebugLocator::Queue((DirectX::XMMATRIX&)worldMatrix); // TODO: less dx
 
     if (SceneObjectDebug_RenderNames)
-        DebugText::Render3D(m_name.c_str(), worldMatrix.r[3], DirectX::XMFLOAT4(1, 1, 1, 1));
+        DebugText::Render3D(m_name.c_str(), (DirectX::XMVECTOR&)worldMatrix[3], DirectX::XMFLOAT4(1, 1, 1, 1)); // TODO: less dx
 
     Render(device, data, sceneRenderPass);
 }

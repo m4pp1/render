@@ -3,7 +3,6 @@
 #include "Renderer/View/View.h"
 
 class Device;
-class Landscape;
 class LightingConfig;
 class PostProcess;
 class RenderPass;

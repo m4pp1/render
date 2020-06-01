@@ -95,7 +95,7 @@ SceneObject* Scene::Import(const char* filename, const ResourceParams& params)
     SceneObject* ret = NULL;
 
     const float scale = params.GetScale();
-    DirectX::XMMATRIX scaleMatrix = DirectX::XMMatrixScaling(scale, scale, scale);
+    glm::matrix scaleMatrix = glm::scale(glm::vec3(scale));
 
     size_t numInstancesToLoad = SceneDebug_CreateMultipleInstances ? 2 : 1;
     for(size_t i = 0; i < numInstancesToLoad; i++)
@@ -106,10 +106,10 @@ SceneObject* Scene::Import(const char* filename, const ResourceParams& params)
         if (!ret)
             ret = instance; // obviously this will only return the first for SceneDebug_CreateMultipleInstances
 
-        DirectX::XMMATRIX matrix = scaleMatrix * instance->GetLocalMatrix();
+        glm::matrix matrix = glm::mul(scaleMatrix, instance->GetLocalMatrix());
 
         if (SceneDebug_CreateMultipleInstances)
-            matrix *= DirectX::XMMatrixTranslation(float(i) * 10.0f, 0, 0);
+            matrix = glm::translate(matrix, glm::vec3(float(i) * 10.0f, 0, 0));
 
         instance->SetLocalMatrix(matrix);
 
@@ -124,10 +124,10 @@ Bounds Scene::CalcBounds() const
 {
     struct Foo
     {
-        static void UnionBounding(SceneObject* sceneObject, const DirectX::XMMATRIX& parentMatrix, Bounds& sceneBounds)
+        static void UnionBounding(SceneObject* sceneObject, const glm::matrix& parentMatrix, Bounds& sceneBounds)
         {
             // transform matrix for this object
-            DirectX::XMMATRIX matrix = DirectX::XMMatrixMultiply(sceneObject->GetLocalMatrix(), parentMatrix);
+            glm::matrix matrix = glm::mul(sceneObject->GetLocalMatrix(), parentMatrix);
             
             // transform bounds for this object
             Bounds objectWorldBounds = sceneObject->GetLocalBounds().Transform((glm::matrix&)matrix);
@@ -145,7 +145,7 @@ Bounds Scene::CalcBounds() const
     };
 
     Bounds bounds;
-    Foo::UnionBounding(m_root, DirectX::XMMatrixIdentity(), bounds);
+    Foo::UnionBounding(m_root, glm::identity_matrix(), bounds);
     return bounds;
 }
 

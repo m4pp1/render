@@ -34,10 +34,10 @@ public:
     SceneObject* GetParent() const { return m_parent; }
     void SetParent(SceneObject* parent) { m_parent = parent; }
 
-    const DirectX::XMMATRIX& GetLocalMatrix() const { return m_matrix; }
-    void SetLocalMatrix(const DirectX::XMMATRIX& matrix) { m_matrix = matrix; }
+    const glm::matrix& GetLocalMatrix() const { return m_matrix; }
+    void SetLocalMatrix(const glm::matrix& matrix) { m_matrix = matrix; }
 
-    DirectX::XMMATRIX GetWorldMatrix() const; // cache this?
+    glm::matrix GetWorldMatrix() const; // cache this?
 
     const std::string& GetName() const { return m_name; }
     void SetName(const std::string& name) { m_name = name; }
@@ -46,13 +46,13 @@ public:
 
     void UpdateRecursive(Scene* scene, float dt); // does this even make sense
 
-    bool GatherObjectRenderData(Camera* camera, DirectX::XMMATRIX worldMatrix, ObjectRenderData& data) const;
+    bool GatherObjectRenderData(Camera* camera, glm::matrix worldMatrix, ObjectRenderData& data) const;
     void RenderObject(Device* device, const ObjectRenderData& data, const SceneRenderPass sceneRenderPass) const;
 
     // BUG: GetWorldBounds() doesn't recurse down, so you only get the bounding for the current object
     // Scene::CalcBounds() could function as a basis for fix
     const Bounds& GetLocalBounds() const { return m_bounds; }
-    Bounds GetWorldBounds() const { return m_bounds.Transform((glm::matrix&)GetWorldMatrix()); } // slow!
+    Bounds GetWorldBounds() const { return m_bounds.Transform(GetWorldMatrix()); } // slow!
 
     const SceneObjectSortKey GetSortKey() const { return m_sortKey; }
 
@@ -67,7 +67,7 @@ protected:
 
     Bounds m_bounds;
     std::string m_name;
-    DirectX::XMMATRIX m_matrix;
+    glm::matrix m_matrix;
     int m_sceneRenderPassMask;
 
     SceneObject* m_parent;

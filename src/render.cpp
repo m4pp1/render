@@ -99,17 +99,18 @@ const char* g_models[] =
     "models\\sponza\\sponza.obj",
 };
 const char* g_forceModel = 
-    "models\\bob.md5mesh"
+    //"models\\bob.md5mesh"
     //"models\\hierarchy.lwo"
     //"models\\alex\\Alex.FBX"
     //"models\\cube\\normal\\cube.fbx"
-    //"models\\ladybug\\a\\ladybug.fbx"
+    "models\\ladybug\\a\\ladybug.fbx"
     //"models\\Lara_Croft\\Lara_Croft.obj"
     //"models\\monkey\\monkey.obj"
     //"models\\duck.dae"
     //"models\\acc\\PC_ShaoJun.psk"
     //"models\\acc\\PC_Orelov.psk"
     //"models\\karen\\Karen_Suit.dae"
+    //"models\\witcher3\\triss1_export\\triss1.obj"
     //"models\\witcher3\\triss1_w2mesh\\body_01_wa__triss.w2mesh"
     //"models\\witcher3\\triss1_w2mesh\\he_01_wa__triss.w2mesh"
     //"models\\sponza\\sponza.obj"
@@ -301,10 +302,11 @@ public:
         delete m_unitSphere;
     }
 
-    void SetPos(const DirectX::XMVECTOR& pos)
+    void SetPos(const glm::vec3& pos)
     {
-        DirectX::XMMATRIX matrix = DirectX::XMMatrixScaling(m_scale, m_scale, m_scale);
-        matrix *= DirectX::XMMatrixTranslationFromVector(pos);
+        glm::matrix matrix = glm::scale(glm::vec3(m_scale));
+        glm::matrix translateMatrix = glm::translate(pos);
+        matrix = glm::mul(matrix, translateMatrix);
         SetLocalMatrix(matrix);
     }
 
@@ -733,11 +735,9 @@ void RenderApplication::InitScene(const ApplicationInitData& initData)
             m_sceneRadius = 10.0f;
         }
 
-        DirectX::XMVECTOR xSceneCentre = DirectX::XMLoadFloat3((DirectX::XMFLOAT3*)&m_sceneCentre);
-
 #if !defined(TERRAIN_TEST)
         SkySphere* skySphere = new SkySphere(m_device);
-        skySphere->SetPos(xSceneCentre);
+        skySphere->SetPos(m_sceneCentre);
         m_scene->AddObject(skySphere);
 #endif
 

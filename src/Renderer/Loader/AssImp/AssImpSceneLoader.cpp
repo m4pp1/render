@@ -58,7 +58,7 @@ SceneObject* CreateSceneObject(const aiScene* srcScene, const aiNode* srcNode, S
 
 void RecursiveImport(const char* filename, const ResourceParams& params, const aiScene* srcScene, const aiNode* srcNode, SceneObject* dstParent)
 {
-    DirectX::XMMATRIX dstMatrix = (DirectX::XMMATRIX&)AssImpGetNodeLocalMatrix(srcNode); // TODO: remove cast once SceneObject is ported
+    glm::matrix dstMatrix = AssImpGetNodeLocalMatrix(srcNode);
     dstParent->SetLocalMatrix(dstMatrix);
 
     // note: AssImp uses multiple meshes per node, because a mesh can only have one material
@@ -181,9 +181,9 @@ void AssImpLoadScene(const char* filename, const ResourceParams& params, SceneOb
 
         if (AssImpLoaderHack_Get() == WitcherAsset)
         {
-            DirectX::XMMATRIX matrix = attachObject->GetLocalMatrix();
-            matrix *= DirectX::XMMatrixRotationX((float)M_PI / 2.0f); // so default rotation rotates around waist
-            matrix *= DirectX::XMMatrixRotationY((float)M_PI); // so the model faces us by default
+            glm::matrix matrix = attachObject->GetLocalMatrix();
+            matrix = mul(matrix, glm::rotate<float>((float)M_PI / 2.0f, glm::vec3(1, 0, 0))); // so default rotation rotates around waist
+            matrix = mul(matrix, glm::rotate<float>((float)M_PI,        glm::vec3(0, 1, 0))); // so the model faces us by default
             attachObject->SetLocalMatrix(matrix);
         }
 
