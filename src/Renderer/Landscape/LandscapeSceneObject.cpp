@@ -190,9 +190,9 @@ LandscapeSceneObject::~LandscapeSceneObject()
 //#endif
 }
 
-void LandscapeSceneObject::Update(const float dt, const DirectX::XMFLOAT3& globalLightVector)
+void LandscapeSceneObject::Update(const float dt, const glm::vec3 &globalLightVector)
 {
-    m_matrix = DirectX::XMMatrixScaling(m_scale, m_heightScale, m_scale); // y is weird, surely this would be more useful as: m_scale * m_heightScale
+    m_matrix = glm::scale(glm::vec3(m_scale, m_heightScale, m_scale)); // y is weird, surely this would be more useful as: m_scale * m_heightScale
 #ifdef USE_WATER
     ReflectionView::Landscape_SetVars(GetSeaLevel(), m_matrix);
 #endif
@@ -208,7 +208,7 @@ void LandscapeSceneObject::Update(const float dt, const DirectX::XMFLOAT3& globa
     m_water->LandscapeUpdate(Device::Get(), dt, m_matrix);
 #endif
 
-    DirectX::XMFLOAT3 pos(globalLightVector);
+    glm::vec3 pos(globalLightVector);
     pos.x *= m_sunDistance;
     pos.y *= m_sunDistance;
     pos.z *= m_sunDistance;
@@ -248,7 +248,7 @@ void LandscapeSceneObject::Render(Device* device, const ObjectRenderData& object
 
 void LandscapeSceneObject::RenderSky(Device* device) const
 {
-    m_godRaysPass->SetSunVars(m_sunPosition, m_sunScale);
+    m_godRaysPass->SetSunVars((DirectX::XMFLOAT3&)m_sunPosition, m_sunScale); // TODO: remove cast
 
     //device->PushDepthStencilState(m_skyDepthStencilState, 0);
 
@@ -283,9 +283,9 @@ void LandscapeSceneObject::RenderSky(Device* device) const
     {
         ScopedDebugEvent marker(device, "Sun");
 
-        DirectX::XMMATRIX matrix = DirectX::XMMatrixScaling(m_sunScale, m_sunScale, m_sunScale);
-        matrix *= DirectX::XMMatrixTranslationFromVector(DirectX::XMLoadFloat3(&m_sunPosition));
-        m_sun->Render(device, matrix);
+        glm::matrix matrix = glm::scale(glm::vec3(m_sunScale));
+        matrix = glm::translate(matrix, m_sunPosition);
+        m_sun->Render(device, (DirectX::XMMATRIX&)matrix); // TODO: remove cast
     }
 
     //device->PopDepthStencilState();

@@ -61,15 +61,15 @@ void ReflectionView::UpdateCameraFrom(Camera* defaultCamera)
     m_camera->LookAt(glEye, glAt, glUp);
 }
 
-void ReflectionView::Landscape_SetVars(float seaLevel, const DirectX::XMMATRIX& landscapeMatrix)
+void ReflectionView::Landscape_SetVars(float seaLevel, const glm::matrix& landscapeMatrix)
 {
     g_ReflectionView->m_seaLevel = seaLevel;
     g_ReflectionView->m_landscapeMatrix = landscapeMatrix;
 }
 
-void ReflectionView::Water_GetReflectionMatrix(Device* device, DirectX::XMMATRIX& reflectionMatrix)
+void ReflectionView::Water_GetReflectionMatrix(Device* device, glm::matrix &reflectionMatrix)
 {
-    reflectionMatrix = (DirectX::XMMATRIX&)device->BuildWorldViewProjectionMatrix(  // TODO: remove casts
-        (glm::matrix&)g_ReflectionView->m_landscapeMatrix,
+    reflectionMatrix = device->BuildWorldViewProjectionMatrix(
+        g_ReflectionView->m_landscapeMatrix,
         g_ReflectionView->m_camera);
 }

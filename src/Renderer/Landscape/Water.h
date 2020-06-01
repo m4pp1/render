@@ -21,7 +21,7 @@ public:
     WaterPass(Device* device);
     ~WaterPass();
 
-	void LandscapeUpdate(Device* device, const float dt, const DirectX::XMMATRIX& landscapeMatrix);
+	void LandscapeUpdate(Device* device, const float dt, const glm::matrix& landscapeMatrix);
     float GetSeaLevel() const;
 
 protected:
@@ -72,7 +72,7 @@ private:
 
     struct VertexCB
     {
-        DirectX::XMMATRIX   m_reflectionMatrix;         // moved from ReflectionVertexCB
+        glm::matrix         m_reflectionMatrix;         // moved from ReflectionVertexCB
         WaterVars           m_waterVars;
 
         float               m_seaLevel;
@@ -83,7 +83,7 @@ private:
     struct WaterNormalFragment
     {
         WaterVars           m_waterVars;
-        DirectX::XMMATRIX   m_modelMatrix;
+        glm::matrix         m_modelMatrix;
     };
 
     struct RefractionPixelCB
@@ -129,5 +129,5 @@ private:
     RefractionPixelCB         m_refractionPixelCBCopy;
     ReflectionPixelCB         m_reflectionPixelCBCopy;
 
-    DirectX::XMMATRIX m_landscapeMatrix;
+    glm::matrix     m_landscapeMatrix;
 };

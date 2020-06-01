@@ -28,7 +28,7 @@ public:
     ~Terrain();
 
     void LandscapeUpdate(float seaLevel);
-    void Render(Device* device, const DirectX::XMMATRIX& matrix, bool seaClip) const;
+    void Render(Device* device, const glm::matrix& matrix, bool seaClip) const;
 
     virtual void TweakEventRaised(int id) { RebuildPixelConstantBuffer(); }
 

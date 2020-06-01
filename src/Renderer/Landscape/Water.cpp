@@ -317,7 +317,7 @@ WaterPass::~WaterPass()
 #endif
 }
 
-void WaterPass::LandscapeUpdate(Device* device, const float dt, const DirectX::XMMATRIX& landscapeMatrix)
+void WaterPass::LandscapeUpdate(Device* device, const float dt, const glm::matrix& landscapeMatrix)
 {
     m_vertexCBCopy.m_waterVars.m_time += dt;
     m_landscapeMatrix = landscapeMatrix;

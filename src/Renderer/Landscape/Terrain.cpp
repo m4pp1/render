@@ -564,7 +564,7 @@ void Terrain::LandscapeUpdate(float seaLevel)
     }
 }
 
-void Terrain::Render(Device* device, const DirectX::XMMATRIX& matrix, bool seaClip) const
+void Terrain::Render(Device* device, const glm::matrix& matrix, bool seaClip) const
 {
     ScopedDebugEvent marker(device, "Terrain");
 

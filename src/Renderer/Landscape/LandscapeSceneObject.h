@@ -26,11 +26,11 @@ public:
     LandscapeSceneObject(Device* device, const char* heightMap, const char* seaMask, WaterPass* waterPass, GodRaysPass* godRaysPass);
     ~LandscapeSceneObject();
 
-    void            Update(const float dt, const DirectX::XMFLOAT3& globalLightVector);
+    void            Update(const float dt, const glm::vec3& globalLightVector);
 
     virtual void    Render(Device* device, const ObjectRenderData& objectRenderData, const SceneRenderPass sceneRenderPass) const;
 
-    const DirectX::XMFLOAT3& GetSunPosition() const { return m_sunPosition; }
+    const glm::vec3& GetSunPosition() const { return m_sunPosition; }
     float           GetSeaLevel() const;
 
 private:
@@ -69,11 +69,11 @@ private:
     float           m_scale;
     float           m_heightScale;
     float           m_skyScale;
-    DirectX::XMMATRIX   m_matrix;
+    glm::matrix         m_matrix;
 
     float               m_sunDistance;
     float               m_sunHeightBodge;
     float               m_sunScale;
     float               m_sunLuma;
-    DirectX::XMFLOAT3   m_sunPosition;
+    glm::vec3           m_sunPosition;
 };
