@@ -1,5 +1,5 @@
 #pragma once
 #include "stdafx.h"
 
-DirectX::XMMATRIX AssImpGetNodeLocalMatrix(const struct aiNode* srcNode);
-DirectX::XMMATRIX AssImpGetNodeWorldMatrix(const struct aiNode* srcNode);
+glm::matrix AssImpGetNodeLocalMatrix(const struct aiNode* srcNode);
+glm::matrix AssImpGetNodeWorldMatrix(const struct aiNode* srcNode);

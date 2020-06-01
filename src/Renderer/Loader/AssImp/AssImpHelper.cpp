@@ -1,35 +1,34 @@
 #include "stdafx.h"
 #include "Renderer/Loader/AssImp/AssImpHelper.h"
+#include "Maths/MiscGLM.h"
 
 #include "contrib/assimp/include/scene.h"
 
-DirectX::XMMATRIX AssImpGetNodeLocalMatrix(const aiNode* srcNode)
+glm::matrix AssImpGetNodeLocalMatrix(const aiNode* srcNode)
 {
     const aiMatrix4x4& srcMatrix = srcNode->mTransformation;
-    DirectX::XMMATRIX dstMatrix = DirectX::XMLoadFloat4x4((DirectX::XMFLOAT4X4*)&srcMatrix);
+    const glm::matrix dstMatrix = glm::transpose((const glm::matrix&)srcMatrix);
     assert(sizeof(srcMatrix) == sizeof(dstMatrix));
-
-    dstMatrix = DirectX::XMMatrixTranspose(dstMatrix);
 
     return dstMatrix;
 }
 
-DirectX::XMMATRIX AssImpGetNodeWorldMatrix(const aiNode* srcNode)
+glm::matrix AssImpGetNodeWorldMatrix(const aiNode* srcNode)
 {
-    std::vector<DirectX::XMMATRIX> stack;
+    std::vector<glm::matrix> stack;
     do
     {
-        DirectX::XMMATRIX localMatrix = AssImpGetNodeLocalMatrix(srcNode);
+        glm::matrix localMatrix = AssImpGetNodeLocalMatrix(srcNode);
         stack.push_back(localMatrix);
 
         srcNode = srcNode->mParent;
     } while (srcNode);
 
-    DirectX::XMMATRIX worldMatrix = DirectX::XMMatrixIdentity();
-    for(std::vector<DirectX::XMMATRIX>::const_reverse_iterator iter = stack.rbegin(); iter != stack.rend(); ++iter)
+    glm::matrix worldMatrix = glm::identity_matrix();
+    for(std::vector<glm::matrix>::const_reverse_iterator iter = stack.rbegin(); iter != stack.rend(); ++iter)
     {
-        DirectX::XMMATRIX localMatrix = *iter;
-        worldMatrix = localMatrix * worldMatrix;
+        glm::matrix localMatrix = *iter;
+        worldMatrix = glm::mul(localMatrix, worldMatrix);
     }
 
     return worldMatrix;

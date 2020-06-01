@@ -58,7 +58,7 @@ SceneObject* CreateSceneObject(const aiScene* srcScene, const aiNode* srcNode, S
 
 void RecursiveImport(const char* filename, const ResourceParams& params, const aiScene* srcScene, const aiNode* srcNode, SceneObject* dstParent)
 {
-    DirectX::XMMATRIX dstMatrix = AssImpGetNodeLocalMatrix(srcNode);
+    DirectX::XMMATRIX dstMatrix = (DirectX::XMMATRIX&)AssImpGetNodeLocalMatrix(srcNode); // TODO: remove cast once SceneObject is ported
     dstParent->SetLocalMatrix(dstMatrix);
 
     // note: AssImp uses multiple meshes per node, because a mesh can only have one material

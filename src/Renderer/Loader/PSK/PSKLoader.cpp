@@ -74,7 +74,7 @@ void BuildPointNormals(const std::vector<VTriangle>& tris, const std::vector<VVe
 {
     for (unsigned int i = 0; i < points.size(); ++i)
     {
-        DirectX::XMVECTOR vertexNormal = DirectX::g_XMZero;
+        glm::vec3 vertexNormal(0);
 
         size_t faceIndex = 0;
         for (std::vector<VTriangle>::const_iterator triIter = tris.begin(); triIter != tris.end(); ++triIter, ++faceIndex)
@@ -86,32 +86,32 @@ void BuildPointNormals(const std::vector<VTriangle>& tris, const std::vector<VVe
                 if (pi == i)
                 {
                     const VPoint& faceNormal = faceNormals[faceIndex];
-                    DirectX::XMVECTOR faceNormalVec = DirectX::XMLoadFloat3((DirectX::XMFLOAT3*)&faceNormal);
-                    vertexNormal = DirectX::XMVectorAdd(vertexNormal, faceNormalVec);
+                    vertexNormal += (glm::vec3&)faceNormal;
                 }
             }
         }
 
-        vertexNormal = DirectX::XMVector3Normalize(vertexNormal);
-        DirectX::XMStoreFloat3((DirectX::XMFLOAT3*)&pointNormals[i], vertexNormal);
+        vertexNormal = glm::normalize(vertexNormal);
+        glm::vec3& vecRef = (glm::vec3&)pointNormals[i];
+        
+        vecRef = vertexNormal;
     }
 }
 
 // for algorithm, see http://stackoverflow.com/questions/5255806/how-to-calculate-tangent-and-binormal
 void BuildBiNormalsAndTangents(const std::vector<VPoint>& pointNormals, std::vector<VPoint>& tangents, std::vector<VPoint>& biNormals)
 {
-    DirectX::XMVECTOR vZ = DirectX::XMLoadFloat3(&DirectX::XMFLOAT3(0, 0, 1));
-    DirectX::XMVECTOR vY = DirectX::XMLoadFloat3(&DirectX::XMFLOAT3(0, 1, 0));
+    glm::vec3 vZ(0, 0, 1);
+    glm::vec3 vY(0, 1, 0);
     for (unsigned int i = 0; i < pointNormals.size(); ++i)
     {
-        DirectX::XMVECTOR normal = DirectX::XMLoadFloat3((DirectX::XMFLOAT3*)&pointNormals[i]);
-        DirectX::XMVECTOR c1 = DirectX::XMVector3Cross(normal, vZ);
-        DirectX::XMVECTOR c2 = DirectX::XMVector3Cross(normal, vY);
+        const glm::vec3& normal = (glm::vec3&)pointNormals[i];
+        glm::vec3 c1 = glm::cross(normal, vZ);
+        glm::vec3 c2 = glm::cross(normal, vY);
 
-        DirectX::XMVECTOR tangent;
+        glm::vec3 tangent;
 
-        if (DirectX::XMVectorGetX(DirectX::XMVector3Length(c1)) >
-            DirectX::XMVectorGetX(DirectX::XMVector3Length(c2)))
+        if (glm::length(c1) > glm::length(c2))
         {
             tangent = c1;
         }
@@ -120,18 +120,13 @@ void BuildBiNormalsAndTangents(const std::vector<VPoint>& pointNormals, std::vec
             tangent = c2;
         }
 
-        tangent = DirectX::XMVector3Normalize(tangent);
+        tangent = glm::normalize(tangent);
 
-        DirectX::XMVECTOR biNormal = DirectX::XMVector3Cross(normal, tangent);
-        biNormal = DirectX::XMVector3Normalize(biNormal);
+        glm::vec3 biNormal = glm::cross(normal, tangent);
+        biNormal = glm::normalize(biNormal);
 
-        VPoint vTangent;
-        VPoint vBiNormal;
-        DirectX::XMStoreFloat3((DirectX::XMFLOAT3*)&vTangent, tangent);
-        DirectX::XMStoreFloat3((DirectX::XMFLOAT3*)&vBiNormal, biNormal);
-
-        tangents.push_back(vTangent);
-        biNormals.push_back(vBiNormal);
+        tangents.push_back((VPoint&)tangent); // TODO: why are these VPoints anyway
+        biNormals.push_back((VPoint&)biNormal);
     }
 }
 
@@ -343,8 +338,9 @@ void ImportPSK(const char* filename, const ResourceParams& params, SceneObject* 
         for (VVertex* srcVertex = &vertex[0]; srcVertex < &vertex[0] + vertex.size(); ++srcVertex)
         {
             VPoint* srcPoint = &points[srcVertex->PointIndex];
+            glm::vec4 pos(srcPoint->Point.X, srcPoint->Point.Y, srcPoint->Point.Z, 1);
 
-            bounds.Union((glm::vec3&)*srcPoint);
+            bounds.Union(pos);
         }
     }
 

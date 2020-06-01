@@ -99,7 +99,7 @@ const char* g_models[] =
     "models\\sponza\\sponza.obj",
 };
 const char* g_forceModel = 
-    "models\\bob.md5mesh"
+    //"models\\bob.md5mesh"
     //"models\\hierarchy.lwo"
     //"models\\alex\\Alex.FBX"
     //"models\\cube\\normal\\cube.fbx"
@@ -110,7 +110,7 @@ const char* g_forceModel =
     //"models\\acc\\PC_ShaoJun.psk"
     //"models\\acc\\PC_Orelov.psk"
     //"models\\karen\\Karen_Suit.dae"
-    //"models\\witcher3\\triss1_w2mesh\\body_01_wa__triss.w2mesh"
+    "models\\witcher3\\triss1_w2mesh\\body_01_wa__triss.w2mesh"
     //"models\\witcher3\\triss1_w2mesh\\he_01_wa__triss.w2mesh"
     //"models\\sponza\\sponza.obj"
     ;
