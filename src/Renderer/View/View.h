@@ -13,14 +13,14 @@ public:
     View()
         : m_sceneFlags(0)
     {
-        m_cameraOffset = DirectX::g_XMZero;
+        m_cameraOffset = glm::vec3(0);
     }
 
     virtual ~View()
     {
     }
 
-    void SetCameraOffset(DirectX::XMVECTOR cameraOffset) { m_cameraOffset = cameraOffset; }
+    void SetCameraOffset(const glm::vec3& cameraOffset) { m_cameraOffset = cameraOffset; }
 
     void RenderBegin(Device* device, Scene& scene, Camera* camera, const ViewLighting* viewLighting, const int extraSceneFlags);
     void RenderPass(Device* device, Scene& scene, const SceneRenderPass sceneRenderPass);
@@ -30,5 +30,5 @@ protected:
     virtual Camera* OverrideCamera(Camera* camera) { return camera; }
 
     int m_sceneFlags;
-    DirectX::XMVECTOR m_cameraOffset;
+    glm::vec3 m_cameraOffset;
 };

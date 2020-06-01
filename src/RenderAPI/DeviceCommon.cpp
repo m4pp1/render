@@ -272,29 +272,29 @@ void Device::DestroyPipelineState(PipelineState* pipelineState)
 #endif
 }
 
-void CameraVars::Set(Camera* camera, DirectX::XMVECTOR cameraOffset)
+void CameraVars::Set(Camera* camera, const glm::vec3& cameraOffset)
 {
     m_activeCamera = camera;;
 
     // jitter
 #if 1
-    m_jitter = DirectX::XMMatrixTranslation(cameraOffset.m128_f32[0], cameraOffset.m128_f32[1], cameraOffset.m128_f32[2]);
+    m_jitter = glm::translate(cameraOffset);
 #else
-    m_jitter = DirectX::XMMatrixIdentity();
+    m_jitter = glm::identity_matrix();
 #endif
 
     // cache vars
-    const DirectX::XMMATRIX& currView = (const DirectX::XMMATRIX&)camera->GetViewMatrix();
-    const DirectX::XMMATRIX& lastView = (const DirectX::XMMATRIX&)camera->GetLastViewMatrix();
-    const DirectX::XMMATRIX& currProj = (const DirectX::XMMATRIX&)camera->GetProjMatrix();
+    const glm::matrix& currView = camera->GetViewMatrix();
+    const glm::matrix& lastView = camera->GetLastViewMatrix();
+    const glm::matrix& currProj = camera->GetProjMatrix();
 
     m_currView = currView;
-    m_lastViewProj = lastView * currProj * m_jitter;
-    m_currViewProj = currView * currProj * m_jitter;
+    m_lastViewProj = glm::mul(glm::mul(lastView,currProj), m_jitter);
+    m_currViewProj = glm::mul(glm::mul(currView,currProj), m_jitter);
 }
 
 // note: transpose was previously only used on Vulkan if USE_TRANSPOSED_MATRICES was defined
-void Device::SetCamera(Camera* camera, DirectX::XMVECTOR cameraOffset)
+void Device::SetCamera(Camera* camera, glm::vec3 cameraOffset)
 {
     CameraVars& vars = m_cameraVars;
     vars.Set(camera, cameraOffset);
@@ -303,9 +303,9 @@ void Device::SetCamera(Camera* camera, DirectX::XMVECTOR cameraOffset)
         initable->SetCamera(camera);
 
     // cache vars
-    const glm::matrix& currView = (glm::matrix&)camera->GetViewMatrix();
-    const glm::matrix& currProj = (glm::matrix&)camera->GetProjMatrix();
-    const glm::matrix& jitter = (glm::matrix&)vars.m_jitter;
+    const glm::matrix& currView = camera->GetViewMatrix();
+    const glm::matrix& currProj = camera->GetProjMatrix();
+    const glm::matrix& jitter = vars.m_jitter;
 
     // write cb
     PerViewConstantBuffer cb;
@@ -349,7 +349,7 @@ void Device::BuildPerObjectData(const glm::matrix& worldMatrix, PerObjectVertexC
 glm::matrix Device::BuildWorldViewProjectionMatrix(const glm::matrix& worldMatrix, Camera* camera)
 {
     CameraVars vars;
-    vars.Set(camera, DirectX::g_XMZero);
+    vars.Set(camera, glm::vec3(0));
 
-    return glm::transpose(glm::mul(worldMatrix, (glm::matrix&)vars.m_currViewProj)); // TODO: move CameraVars over to glm
+    return glm::transpose(glm::mul(worldMatrix, vars.m_currViewProj));
 }

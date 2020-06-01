@@ -1,6 +1,4 @@
 #pragma once
-#include <DirectXMath.h>
-
 #include "RenderAPI/Core/DebugUtil/ResourceName.h"
 #include "RenderAPI/Core/Light/LightingConfig.h"
 #include "RenderAPI/Core/Light/Light.h"
@@ -161,7 +159,7 @@ public:
     void BeginFrame();
     void BeginView();
 
-    void SetCamera(Camera* camera, DirectX::XMVECTOR cameraOffset = DirectX::g_XMZero);
+    void SetCamera(Camera* camera, glm::vec3 cameraOffset = glm::vec3(0));
     Camera* GetCamera() { return m_cameraVars.m_activeCamera; } // tbh exposing CameraVars might be preferable. the Camera's ProjMatrix won't have jitter applied
 
     void GetViewportRect(ScissorRect& viewportRect) const;

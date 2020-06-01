@@ -31,13 +31,13 @@ struct CameraVars
     {
     }
 
-    void Set(Camera* camera, DirectX::XMVECTOR cameraOffset);
+    void Set(Camera* camera, const glm::vec3& cameraOffset);
 
     Camera*             m_activeCamera;
-    DirectX::XMMATRIX   m_jitter;
-    DirectX::XMMATRIX   m_currView;
-    DirectX::XMMATRIX   m_currViewProj; // jitter applied
-    DirectX::XMMATRIX   m_lastViewProj;
+    glm::matrix         m_jitter;
+    glm::matrix         m_currView;
+    glm::matrix         m_currViewProj; // jitter applied
+    glm::matrix         m_lastViewProj;
 };
 
 // dx11 style rect: where right is confusingly a width if x is 0
