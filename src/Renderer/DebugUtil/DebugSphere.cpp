@@ -31,7 +31,7 @@ namespace DebugSphere
 
         GenericMaterialSetup materialSetup;
         materialSetup.m_name = "Sphere"; // TODO: material ctor should take name?
-        materialSetup.m_genericFrag.m_matDiffuseColour = DirectX::XMFLOAT4(1.0f, 1.0f, 1.0f, Opacity);
+        materialSetup.m_genericFrag.m_matDiffuseColour = glm::vec4(1.0f, 1.0f, 1.0f, Opacity);
         materialSetup.AddDefine(ShaderType_Frag, ShaderDefine("DIFFUSE_COLOUR", "1"));
 
         for (int pass = 0; pass < num_Pass; ++pass)

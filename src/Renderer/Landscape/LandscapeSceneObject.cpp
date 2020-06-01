@@ -136,7 +136,7 @@ LandscapeSceneObject::LandscapeSceneObject(Device* device, const char* heightMap
         texSetup.Init("sun.jpg");
 
         matSetup.SetTexture(ShaderType_Frag, texSetup);
-        matSetup.m_genericFrag.m_matDiffuseColour = DirectX::XMFLOAT4(m_sunLuma, m_sunLuma, m_sunLuma, 1.0f);
+        matSetup.m_genericFrag.m_matDiffuseColour = glm::vec4(m_sunLuma, m_sunLuma, m_sunLuma, 1.0f);
 
         // state and object
         RasteriserStateSetup rsSetup;

@@ -59,7 +59,7 @@ float ambient = 0.2f;
 #define ENABLE_SCENE_OBJECT_CULLING // TODO: strange spike when we go to zero objects. SetObjectRenderData() in SubPass was added to fix crash. relevant?
 //#define GLOBAL_POS_LIGHT
 //#define SKINANDBONES_REF_TEST
-#define TERRAIN_TEST
+//#define TERRAIN_TEST
 //#define TERRAIN_TEST_GOD_RAYS
 #define TERRAIN_TEST_WATER_EDGE
 //#define DEBUG_RENDER_UNIT_CUBE
@@ -272,7 +272,7 @@ public:
 
         GenericMaterialSetup matSetup;
         matSetup.m_name = "DummySky";
-        matSetup.m_genericFrag.m_matDiffuseColour = DirectX::XMFLOAT4(0.0f, 0.2f, 0.4f, 0);
+        matSetup.m_genericFrag.m_matDiffuseColour = glm::vec4(0.0f, 0.2f, 0.4f, 0);
 
         std::vector<std::string> defines;
         defines.push_back("DIFFUSE_COLOUR");

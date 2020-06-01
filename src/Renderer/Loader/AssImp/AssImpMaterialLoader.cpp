@@ -274,7 +274,7 @@ void AssImpLoadMaterial(aiMaterial* data, const std::string& name, const Resourc
             textureSetup.Init("Tiles.png");
             /*LEGACY:material->SetMaterialSlotData(MaterialSlotID_Diffuse0, textureSetup);
             pixelData->m_matDiffuseColour = DirectX::XMFLOAT4(1, 1, 1, 1);*/
-			fragData.m_matDiffuseColour = DirectX::XMFLOAT4(1, 1, 1, 1);
+			fragData.m_matDiffuseColour = glm::vec4(1, 1, 1, 1);
 			textureSetup.m_uvChannel = 0;
 			materialSetup.SetTexture(ShaderType_Frag, textureSetup);
         }

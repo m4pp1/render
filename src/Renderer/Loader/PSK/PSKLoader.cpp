@@ -176,9 +176,9 @@ void ImportPSK(const char* filename, const ResourceParams& params, SceneObject* 
         GenericMaterialVertexConstantBufferData& vertData = matSetup.m_genericVert;
         GenericMaterialPixelConstantBufferData& fragData = matSetup.m_genericFrag;
 
-        fragData.m_matAmbientColour = DirectX::XMFLOAT4(1, 1, 1, 1);
-        fragData.m_matDiffuseColour = DirectX::XMFLOAT4(1, 1, 1, 1);
-        fragData.m_matSpecularColourShininess = DirectX::XMFLOAT4(1, 1, 1, 100.0f);
+        fragData.m_matAmbientColour = glm::vec4(1, 1, 1, 1);
+        fragData.m_matDiffuseColour = glm::vec4(1, 1, 1, 1);
+        fragData.m_matSpecularColourShininess = glm::vec4(1, 1, 1, 100.0f);
 
         if (mats.size())
         {
