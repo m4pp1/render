@@ -69,7 +69,7 @@ void ReflectionView::Landscape_SetVars(float seaLevel, const DirectX::XMMATRIX& 
 
 void ReflectionView::Water_GetReflectionMatrix(Device* device, DirectX::XMMATRIX& reflectionMatrix)
 {
-    reflectionMatrix = device->BuildWorldViewProjectionMatrix(
-        g_ReflectionView->m_landscapeMatrix,
+    reflectionMatrix = (DirectX::XMMATRIX&)device->BuildWorldViewProjectionMatrix(  // TODO: remove casts
+        (glm::matrix&)g_ReflectionView->m_landscapeMatrix,
         g_ReflectionView->m_camera);
 }

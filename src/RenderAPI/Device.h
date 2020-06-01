@@ -156,7 +156,7 @@ public:
     void Attach();
     void Detach();
 
-    DirectX::XMMATRIX BuildWorldViewProjectionMatrix(const DirectX::XMMATRIX& worldMatrix, Camera* camera);
+    glm::matrix BuildWorldViewProjectionMatrix(const glm::matrix& worldMatrix, Camera* camera);
 
     void BeginFrame();
     void BeginView();

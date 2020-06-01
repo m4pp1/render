@@ -59,7 +59,7 @@ float ambient = 0.2f;
 #define ENABLE_SCENE_OBJECT_CULLING // TODO: strange spike when we go to zero objects. SetObjectRenderData() in SubPass was added to fix crash. relevant?
 //#define GLOBAL_POS_LIGHT
 //#define SKINANDBONES_REF_TEST
-//#define TERRAIN_TEST
+#define TERRAIN_TEST
 //#define TERRAIN_TEST_GOD_RAYS
 #define TERRAIN_TEST_WATER_EDGE
 //#define DEBUG_RENDER_UNIT_CUBE
@@ -136,7 +136,7 @@ public:
         #endif
 
         #ifdef TERRAIN_TEST
-        m_global.m_vector = DirectX::XMFLOAT3(0.42f, 0.39f, 0.23f);
+        m_global.m_vector = glm::vec3(0.42f, 0.39f, 0.23f);
         m_global.m_worldSpaceDirectional = true;
         #endif
 
@@ -818,7 +818,7 @@ bool RenderApplication::Tick(const ApplicationTickData& tickData)
 
     #ifdef TERRAIN_TEST
     m_cullables->Update();
-    m_landscapeSceneObject->Update(dt, m_defaultGlobalLights.GetGlobalLightVector()); // TODO: this shouldn't exist!
+    m_landscapeSceneObject->Update(dt, (DirectX::XMFLOAT3&)m_defaultGlobalLights.GetGlobalLightVector()); // TODO: this shouldn't exist!
     #endif
 
     #ifdef SKINANDBONES_REF_TEST

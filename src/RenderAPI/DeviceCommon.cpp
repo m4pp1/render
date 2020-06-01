@@ -346,10 +346,10 @@ void Device::BuildPerObjectData(const glm::matrix& worldMatrix, PerObjectVertexC
 }
 
 // note: don't use the scene camera, use the supplied camera
-DirectX::XMMATRIX Device::BuildWorldViewProjectionMatrix(const DirectX::XMMATRIX& worldMatrix, Camera* camera)
+glm::matrix Device::BuildWorldViewProjectionMatrix(const glm::matrix& worldMatrix, Camera* camera)
 {
     CameraVars vars;
     vars.Set(camera, DirectX::g_XMZero);
 
-    return XMMatrixTranspose(worldMatrix * vars.m_currViewProj);
+    return glm::transpose(glm::mul(worldMatrix, (glm::matrix&)vars.m_currViewProj)); // TODO: move CameraVars over to glm
 }
