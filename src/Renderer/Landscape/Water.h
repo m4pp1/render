@@ -47,8 +47,8 @@ private:
 
     struct Vertex
     {
-        DirectX::XMFLOAT3   m_pos;
-        DirectX::XMFLOAT2   m_uv;
+        glm::vec3           m_pos;
+        glm::vec2           m_uv;
     };
 
     static const int NumWaterLayer = 2;

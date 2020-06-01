@@ -481,8 +481,13 @@ Terrain::Terrain(Device* device, const char* heightMap)
     m_vertexCBCopy.m_textureTiling[BlendTexture_Snow] = 1.0f;
     m_vertexCBCopy.m_textureTiling[BlendTexture_Mud] = 3.0f;
     // pic in https://gamedev.stackexchange.com/questions/51399/what-are-normal-tangent-and-binormal-vectors-and-how-are-they-used
-    m_vertexCBCopy.m_tangentMatrix = DirectX::XMMatrixTranspose(DirectX::XMMatrixRotationRollPitchYaw(0, 0, (float)-M_PI / 2.0f)); // TODO: less dx
-    m_vertexCBCopy.m_binormalMatrix = DirectX::XMMatrixTranspose(DirectX::XMMatrixRotationRollPitchYaw((float)M_PI / 2.0f, 0, 0));
+#if 0
+    m_vertexCBCopy.m_tangentMatrix = (glm::matrix&)DirectX::XMMatrixTranspose(DirectX::XMMatrixRotationRollPitchYaw(0, 0, (float)-M_PI / 2.0f)); // TODO: less dx
+    m_vertexCBCopy.m_binormalMatrix = (glm::matrix&)DirectX::XMMatrixTranspose(DirectX::XMMatrixRotationRollPitchYaw((float)M_PI / 2.0f, 0, 0));
+#else // i think this is equivalent
+    m_vertexCBCopy.m_tangentMatrix  = glm::yawPitchRoll<float>((float)-M_PI / 2.0f, 0, 0);
+    m_vertexCBCopy.m_binormalMatrix = glm::yawPitchRoll<float>(0, 0, (float)-M_PI / 2.0f);
+#endif
 
     m_pixelCBCopy.m_forceRockAngle = 0.44f;
     m_pixelCBCopy.m_mudNoiseTiling = glm::vec3(3.0f, 1.0f, 1.0f);

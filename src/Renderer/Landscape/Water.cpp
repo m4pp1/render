@@ -118,9 +118,9 @@ WaterPass::WaterPass(Device* device/*, const char* seaMask*/)
             float xf = uf - 0.5f;
             float zf = vf - 0.5f;
 
-            v->m_pos = DirectX::XMFLOAT3(xf, 0.0f, zf);
+            v->m_pos = glm::vec3(xf, 0.0f, zf);
 
-            v->m_uv = DirectX::XMFLOAT2(uf, 1.0f - vf);
+            v->m_uv = glm::vec2(uf, 1.0f - vf);
 
             v++;
         }

@@ -55,7 +55,7 @@ private:
         BlendTexture_Snow,
         BlendTexture_Mud,
 
-        num_BlendTexture
+        num_BlendTexture    // beware padding, see usage in struct below
     };
 
     static int m_subDiv;
@@ -77,8 +77,9 @@ private:
         glm::vec4           m_clipPlane;
         float               m_pixelSize;
         float               m_textureTiling[num_BlendTexture];
-        DirectX::XMMATRIX   m_tangentMatrix;
-        DirectX::XMMATRIX   m_binormalMatrix;
+        float               m_padding[2];
+        glm::matrix         m_tangentMatrix;
+        glm::matrix         m_binormalMatrix;
     };
 
     struct PixelCB
