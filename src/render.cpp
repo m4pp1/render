@@ -319,7 +319,7 @@ protected:
     {
         //assert(sceneRenderPass == SceneRenderPass_SkyBox);
 
-        m_unitSphere->Render(device, (DirectX::XMMATRIX&)objectRenderData.m_worldMatrix);
+        m_unitSphere->Render(device, objectRenderData.m_worldMatrix);
     }
 
 private:

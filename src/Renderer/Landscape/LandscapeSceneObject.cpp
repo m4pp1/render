@@ -268,11 +268,11 @@ void LandscapeSceneObject::RenderSky(Device* device) const
 
         #ifdef DEBUG_SKY
             scale = 10.0f;
-            DirectX::XMMATRIX matrix = DirectX::XMMatrixScaling(scale, scale, scale);
+            glm::matrix matrix = glm::scale(glm::vec3(scale));
         #else
-            DirectX::XMMATRIX matrix = DirectX::XMMatrixScaling(scale, scale, scale);
+            glm::matrix matrix = glm::scale(glm::vec3(scale));
             //matrix *= DirectX::XMMatrixRotationX((float)M_PI / 2.0f);
-            matrix *= DirectX::XMMatrixTranslation(0, -m_scale * 0.5f, 0);
+            matrix = glm::mul(matrix, glm::translate(glm::vec3(0, -m_scale * 0.5f, 0)));
         #endif
 
         m_sky->Render(device, matrix);
@@ -285,7 +285,7 @@ void LandscapeSceneObject::RenderSky(Device* device) const
 
         glm::matrix matrix = glm::scale(glm::vec3(m_sunScale));
         matrix = glm::translate(matrix, m_sunPosition);
-        m_sun->Render(device, (DirectX::XMMATRIX&)matrix); // TODO: remove cast
+        m_sun->Render(device, matrix);
     }
 
     //device->PopDepthStencilState();

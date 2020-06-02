@@ -10,15 +10,16 @@
 #include "RenderAPI/Base/State/PipelineState.h"
 #include "RenderAPI/Core/Manager/MaterialManager.h"
 #include "RenderAPI/Device.h"
+#include "Maths/MiscGLM.h"
 
 // geometry is a zig zag of orange segments wrapping a sphere
 float* UnitSphere::CreateSphereVertices(int ySteps, int xSteps, const bool hemisphere, size_t& numVertices, bool includeUV0, size_t& structSize)
 {
     struct CartesianHelp
     {
-        static DirectX::XMFLOAT3 Cart(float y, float x)
+        static glm::vec3 Cart(float y, float x)
         {
-            DirectX::XMFLOAT3 ret;
+            glm::vec3 ret;
 
             ret.x = cosf(y) * fabsf(cosf(x));
             ret.y = sinf(y) * fabsf(cosf(x));
@@ -29,7 +30,7 @@ float* UnitSphere::CreateSphereVertices(int ySteps, int xSteps, const bool hemis
 
         static float* Write(float* buffer, bool includeUV0, float y, float x)
         {
-            DirectX::XMFLOAT3 cart = Cart(y, x);
+            glm::vec3 cart = Cart(y, x);
 
             *buffer++ = cart.x;
             *buffer++ = cart.y;
@@ -116,12 +117,12 @@ float* UnitSphere::CreateSphereVertices(int ySteps, int xSteps, const bool hemis
     assert(numWrittenVertices == numVertices);
 
     // admitting defeat trying to apply this transform in the above code, so a quick hack here
-    DirectX::XMMATRIX xRot = DirectX::XMMatrixRotationX((float)-M_PI_2);
+    glm::matrix xRot = glm::rotate((float)-M_PI_2, glm::vec3(1, 0, 0)); // DirectX::XMMatrixRotationX((float)-M_PI_2);
     for (v = vertices; v < vertices + numVertices * numFloatsPerVertex;)
     {
-        DirectX::XMVECTOR vec = DirectX::XMLoadFloat3((const DirectX::XMFLOAT3*)v);
-        vec = DirectX::XMVector4Transform(vec, xRot);
-        DirectX::XMStoreFloat3((DirectX::XMFLOAT3*)v, vec);
+        glm::vec3* vec = (glm::vec3*)v;
+
+        *vec = glm::transform(*vec, xRot);
         v += 3;
 
         if (includeUV0)
@@ -178,12 +179,12 @@ UnitSphere::UnitSphere(
     size_t layoutSize = 0;
 
     layoutSetup.Add(VertexLayoutSetup::Semantic_Position, 0, VertexLayoutSetup::Format_Float3);
-    layoutSize += sizeof(DirectX::XMFLOAT3);
+    layoutSize += sizeof(glm::vec3);
 
     if (includeUV)
     {
         layoutSetup.Add(VertexLayoutSetup::Semantic_TexCoord, 0, VertexLayoutSetup::Format_Float2);
-        layoutSize += sizeof(DirectX::XMFLOAT2);
+        layoutSize += sizeof(glm::vec2);
     }
 
     PipelineStateSetup pipelineStateSetup(layoutSetup, vertexSetup, pixelSetup, DeviceTopology_TriStrip);
@@ -215,9 +216,9 @@ UnitSphere::~UnitSphere()
     Device::Get()->DestroyPipelineState(m_pipeline);
 }
 
-void UnitSphere::Render(Device* device, const DirectX::XMMATRIX& matrix)
+void UnitSphere::Render(Device* device, const glm::matrix& matrix)
 {
-    device->SetObjectRenderData(ObjectRenderData((glm::matrix&)matrix));
+    device->SetObjectRenderData(ObjectRenderData(matrix));
 
     device->SetPipelineState(m_pipeline);
 

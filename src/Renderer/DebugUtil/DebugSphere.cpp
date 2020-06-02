@@ -80,7 +80,7 @@ namespace DebugSphere
             for (unsigned int i = 0; i < g_numSpheres[pass]; ++i)
             {
                 // clearly a lot of redundant state setting, currently not an issue
-                g_unitSphere[pass]->Render(g_device, (DirectX::XMMATRIX&)g_sphereMatrix[pass][i]); // TODO: fix me
+                g_unitSphere[pass]->Render(g_device, g_sphereMatrix[pass][i]);
             }
         }
     }
