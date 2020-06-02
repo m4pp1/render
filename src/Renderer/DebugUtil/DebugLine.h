@@ -8,7 +8,7 @@ namespace DebugLine
     void Init(Device* device);
 
     void BeginView();
-    void Queue3D(DirectX::XMVECTOR start, DirectX::XMVECTOR end);
+    void Queue3D(const glm::vec3& start, const glm::vec3& end);
     void RenderAll();
 
     void Done();

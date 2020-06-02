@@ -123,16 +123,14 @@ bool FrustumCulledSceneRenderer::PassedFrustumTest(const Frustum& frustum, Scene
 
     if (DebugRender_Bounds && passed)
     {
-        glm::vec3 glCentre3 = worldBounds.CalcCentre();
-        glm::vec4 glCentre4(glCentre3.x, glCentre3.y, glCentre3.z, 1);
-        DirectX::XMVECTOR centre = DirectX::XMLoadFloat4((DirectX::XMFLOAT4*)&glCentre4);
+        const glm::vec3& centre = worldBounds.CalcCentre();
 
-        DebugText::Render3D(sceneObject->GetName().c_str(), centre, DirectX::XMFLOAT4(1, 1, 1, 1));
+        DebugText::Render3D(sceneObject->GetName().c_str(), centre, glm::vec4(1, 1, 1, 1));
 
         if (m_cullTest == ECullTest_Point)
             DebugSphere::Queue(centre, worldBounds.CalcRadius(), true);
 
-        DebugBounds::Queue(localBounds, (DirectX::XMMATRIX&)worldMatrix, true); // TODO: less dx
+        DebugBounds::Queue(localBounds, worldMatrix, true);
     }
 
     return passed;

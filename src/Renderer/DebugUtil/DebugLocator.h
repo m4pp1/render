@@ -8,7 +8,7 @@ namespace DebugLocator
     void Init(Device* device);
 
     void BeginView();
-    void Queue(const DirectX::XMMATRIX& matrix);
+    void Queue(const glm::matrix& matrix);
     void RenderAll();
 
     void Done();

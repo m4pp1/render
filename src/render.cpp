@@ -99,11 +99,11 @@ const char* g_models[] =
     "models\\sponza\\sponza.obj",
 };
 const char* g_forceModel = 
-    //"models\\bob.md5mesh"
+    "models\\bob.md5mesh"
     //"models\\hierarchy.lwo"
     //"models\\alex\\Alex.FBX"
     //"models\\cube\\normal\\cube.fbx"
-    "models\\ladybug\\a\\ladybug.fbx"
+    //"models\\ladybug\\a\\ladybug.fbx"
     //"models\\Lara_Croft\\Lara_Croft.obj"
     //"models\\monkey\\monkey.obj"
     //"models\\duck.dae"
@@ -194,7 +194,7 @@ void SetDeferredLightsOnViewLighting(ViewLighting& viewLighting, DirectX::XMVECT
         vec = DirectX::XMVectorAdd(vec, sceneCentre);
         vec = DirectX::XMVectorAdd(vec, DirectX::XMLoadFloat3(&DirectX::XMFLOAT3(0, sinf(f * ringYFreqMul) * ringYMagMul, 0)));
 
-        DebugLocator::Queue(DirectX::XMMatrixTranslationFromVector(vec));
+        DebugLocator::Queue((glm::matrix&)DirectX::XMMatrixTranslationFromVector(vec)); // TODO: fix me
 
         float l = 1.0f;
         DirectX::XMStoreFloat3((DirectX::XMFLOAT3*)&light->m_vector, vec);
@@ -343,7 +343,7 @@ public:
 protected:
     void Render(Device* device, const ObjectRenderData& objectRenderData, const SceneRenderPass sceneRenderPass) const override
     {
-        DebugBounds::Queue(GetLocalBounds(), (DirectX::XMMATRIX&)objectRenderData.m_worldMatrix, true);
+        DebugBounds::Queue(GetLocalBounds(), objectRenderData.m_worldMatrix, true);
 
         // bugged
         //float tiny = 0.5f;

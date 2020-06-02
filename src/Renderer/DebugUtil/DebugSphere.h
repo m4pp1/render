@@ -9,8 +9,7 @@ namespace DebugSphere
 
     void BeginView();
 
-    void Queue(const DirectX::XMVECTOR pos, const float radius, const bool zTest);
-    inline void Queue(const DirectX::XMFLOAT3& pos, const float radius, const bool zTest) { Queue(DirectX::XMLoadFloat3(&pos), radius, zTest); }
+    void Queue(const glm::vec3& pos, const float radius, const bool zTest);
 
     void RenderAll();
 

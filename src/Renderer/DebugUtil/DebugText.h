@@ -8,9 +8,9 @@ namespace DebugText
     void Init(Device* device);
 
     void BeginView();
-    void SetViewMatrix(const DirectX::XMMATRIX& viewMatrix, const DirectX::XMMATRIX& perspMatrix);
-    void Render2D(const char* text, DirectX::XMVECTOR pos, DirectX::XMFLOAT4 colour);
-    void Render3D(const char* text, DirectX::XMVECTOR pos, DirectX::XMFLOAT4 colour);
+    void SetViewMatrix(const glm::matrix& viewMatrix, const glm::matrix& perspMatrix);
+    void Render2D(const char* text, const glm::vec3& pos, glm::vec4 colour);
+    void Render3D(const char* text, const glm::vec3& pos, glm::vec4 colour);
     void RenderAll();
 
     void Done();

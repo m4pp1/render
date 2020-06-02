@@ -98,7 +98,10 @@ void Mesh::Render(Device* device, const ObjectRenderData& objectRenderData, Stru
 
     device->SetMaterial(m_material);
 
+#ifdef MESH_HIDE_GEOM
+#else
     device->DrawIndexed(m_numIndices, 0, 0);
+#endif
 
     #if defined(MESH_DEBUG) && defined(MESH_RENDER_NORMALS)
     RenderMeshDebug(device, objectRenderData.m_worldMatrix);
@@ -134,9 +137,7 @@ void Mesh::RenderMeshDebug(Device* device, const glm::matrix& matrix)
         posVec = glm::transform(posVec, matrix);
         endVec = glm::transform(endVec, matrix);
 
-        DirectX::XMVECTOR dxPosVec = DirectX::XMLoadFloat3((DirectX::XMFLOAT3*)&posVec);
-        DirectX::XMVECTOR dxEndVec = DirectX::XMLoadFloat3((DirectX::XMFLOAT3*)&endVec);
-        DebugLine::Queue3D(dxPosVec, dxEndVec); // TODO: less dx
+        DebugLine::Queue3D(posVec, endVec);
     }
 }
 #endif

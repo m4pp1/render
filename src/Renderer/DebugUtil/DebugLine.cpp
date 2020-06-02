@@ -17,8 +17,8 @@ namespace DebugLine
 
     struct Vertex
     {
-        DirectX::XMFLOAT3   position;
-        DirectX::XMFLOAT4   colour;
+        glm::vec3   position;
+        glm::vec4   colour;
     } g_vertices[MaxVertices];
     size_t g_numVertices = 0;
 
@@ -55,16 +55,16 @@ namespace DebugLine
         g_numVertices = 0;
     }
 
-    void Queue3D(DirectX::XMVECTOR start, DirectX::XMVECTOR end)
+    void Queue3D(const glm::vec3& start, const glm::vec3& end)
     {
         Vertex* vertexCur = &g_vertices[g_numVertices];
         Vertex* vertexEnd = &g_vertices[MaxVertices];
 
         if (vertexCur + 2 <= vertexEnd)
         {
-            DirectX::XMStoreFloat3(&(vertexCur[0].position), start);
-            DirectX::XMStoreFloat3(&(vertexCur[1].position), end);
-            vertexCur[0].colour = vertexCur[1].colour = DirectX::XMFLOAT4(1, 0, 0, 1); // TODO: for this to be necessary, it means that the initial data wasn't uploaded
+            vertexCur[0].position = start;
+            vertexCur[1].position = end;
+            vertexCur[0].colour = vertexCur[1].colour = glm::vec4(1, 0, 0, 1); // TODO: for this to be necessary, it means that the initial data wasn't uploaded
             g_numVertices += 2;
         }
         // else warning: overflowed

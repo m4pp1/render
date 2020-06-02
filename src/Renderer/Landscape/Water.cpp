@@ -420,7 +420,7 @@ void WaterPass::RenderReflection(Device* device) const
 
     char a[64];
     sprintf_s(a, "time: %.02f", m_vertexCBCopy.m_waterVars.m_time);
-    DebugText::Render2D(a, DirectX::XMLoadFloat3(&DirectX::XMFLOAT3(0.0f, -1.0f, 0)), DirectX::XMFLOAT4(1, 1, 1, 1));
+    DebugText::Render2D(a, glm::vec3(0.0f, -1.0f, 0), glm::vec4(1, 1, 1, 1));
 }
 
 float WaterPass::GetSeaLevel() const

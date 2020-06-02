@@ -4,6 +4,7 @@
 #include "Renderer/Mesh/UnitSphere.h"
 #include "Renderer/Material/GenericMaterial.h"
 #include "RenderAPI/Device.h"
+#include "Maths/MiscGLM.h"
 
 namespace DebugSphere
 {
@@ -22,7 +23,7 @@ namespace DebugSphere
     };
 
     UnitSphere* g_unitSphere[num_Pass];
-    DirectX::XMMATRIX g_sphereMatrix[num_Pass][MaxSpheres];
+    glm::matrix g_sphereMatrix[num_Pass][MaxSpheres];
     size_t g_numSpheres[num_Pass];
 
     void Init(Device* device)
@@ -57,10 +58,10 @@ namespace DebugSphere
             g_numSpheres[i] = 0;
     }
 
-    void Queue(const DirectX::XMVECTOR pos, const float radius, const bool zTest)
+    void Queue(const glm::vec3& pos, const float radius, const bool zTest)
     {
-        DirectX::XMMATRIX matrix = DirectX::XMMatrixScaling(radius, radius, radius);
-        matrix *= DirectX::XMMatrixTranslationFromVector(pos);
+        glm::matrix matrix = glm::scale(glm::vec3(radius));
+        matrix = glm::mul(matrix, glm::translate(pos));
 
         Pass pass = zTest ? Pass_ZTest : Pass_NoZTest;
         assert(g_numSpheres[pass] < MaxSpheres);
@@ -79,7 +80,7 @@ namespace DebugSphere
             for (unsigned int i = 0; i < g_numSpheres[pass]; ++i)
             {
                 // clearly a lot of redundant state setting, currently not an issue
-                g_unitSphere[pass]->Render(g_device, g_sphereMatrix[pass][i]);
+                g_unitSphere[pass]->Render(g_device, (DirectX::XMMATRIX&)g_sphereMatrix[pass][i]); // TODO: fix me
             }
         }
     }

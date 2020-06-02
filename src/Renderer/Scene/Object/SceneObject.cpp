@@ -111,10 +111,10 @@ void SceneObject::RenderObject(Device* device, const ObjectRenderData& data, con
     #endif
 
     if (SceneObjectDebug_RenderLocators)
-        DebugLocator::Queue((DirectX::XMMATRIX&)worldMatrix); // TODO: less dx
+        DebugLocator::Queue(worldMatrix);
 
     if (SceneObjectDebug_RenderNames)
-        DebugText::Render3D(m_name.c_str(), (DirectX::XMVECTOR&)worldMatrix[3], DirectX::XMFLOAT4(1, 1, 1, 1)); // TODO: less dx
+        DebugText::Render3D(m_name.c_str(), worldMatrix[3], glm::vec4(1, 1, 1, 1)); // TODO: is cast vec4 to vec3 ok?
 
     Render(device, data, sceneRenderPass);
 }

@@ -3,7 +3,6 @@
 #include "stdafx.h"
 #include "Renderer/DebugUtil/DebugBounds.h"
 #include "Maths/Bounds.h"
-#include "Maths/MiscGLM.h"
 #include "RenderAPI/Base/Shader/ShaderCode.h"
 #include "RenderAPI/Base/Buffer/VertexBuffer.h"
 #include "RenderAPI/Base/Buffer/VertexLayoutSetup.h"
@@ -22,9 +21,9 @@ namespace DebugBounds
 
     struct Vertex
     {
-        DirectX::XMFLOAT3   position;
-        DirectX::XMFLOAT2   uv;
-        DirectX::XMFLOAT3   normal;
+        glm::vec3   position;
+        glm::vec2   uv;
+        glm::vec3   normal;
     };
 
     const float s = 1.0f;// 0.5f;
@@ -124,7 +123,7 @@ namespace DebugBounds
             g_pass[pass].g_numData = 0;
     }
 
-    void Queue(const Bounds& bounds, const DirectX::XMMATRIX& transform, const bool depthTest)
+    void Queue(const Bounds& bounds, const glm::matrix& transform, const bool depthTest)
     {
         Pass& pass = g_pass[depthTest ? 1 : 0];
 
@@ -135,8 +134,8 @@ namespace DebugBounds
 
             glm::matrix matrix;
             matrix = glm::scale(glm::identity_matrix(), extent);
-            matrix = mul(matrix, glm::translate(centre));
-            matrix = mul(matrix, (const glm::matrix&)transform);
+            matrix = glm::mul(matrix, glm::translate(centre));
+            matrix = glm::mul(matrix, transform);
 
             pass.g_data[pass.g_numData++] = matrix;
         }

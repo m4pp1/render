@@ -81,16 +81,16 @@ void DebugPass::BeginView(Device* device)
     DebugSphere::BeginView();
     DebugBounds::BeginView();
 
-    /*
-    DebugSphere::Queue(DirectX::XMFLOAT3(0, 0, 0), 1.0f, true);
+#if 0 // debugs
+    DebugSphere::Queue(glm::vec3(0), 1.0f, true);
     Bounds bounds;
     bounds.Set(glm::vec3(-0.5f), glm::vec3(0.5f));
-    DebugBounds::Queue(bounds, DirectX::XMMatrixIdentity(), true);
+    DebugBounds::Queue(bounds, glm::identity_matrix(), true);
     float radius = bounds.CalcRadius();
-    */
+#endif
 
     sprintf_s(m_statusText, "Update: %.02f fps (%.02f ms) Render: %.02f, Present: %d ms", 1.0f / m_updateTime, m_updateTime * 1000.0f, m_renderTime / 1000.0f, (int)(m_lastPresentTime * 1000.0f));
-    DebugText::Render2D(m_statusText, DirectX::XMLoadFloat3(&DirectX::XMFLOAT3(-1.0f, -1.0f, 0)), DirectX::XMFLOAT4(1, 1, 1, 1));
+    DebugText::Render2D(m_statusText, glm::vec3(-1.0f, -1.0f, 0), glm::vec4(1, 1, 1, 1));
 
 #if 0
     float fontHeightPixels = 8.0f;
@@ -107,7 +107,7 @@ void DebugPass::BeginView(Device* device)
         char buf[64];
         sprintf_s(buf, "%20s %d", timing.name, timing.time);
 
-        DebugText::Render2D(buf, DirectX::XMLoadFloat3(&DirectX::XMFLOAT3(x, y, 0)), DirectX::XMFLOAT4(1, 1, 1, 1));
+        DebugText::Render2D(buf, glm::vec3(x, y, 0), glm::vec4(1, 1, 1, 1));
 
         y -= fontHeight;
     }
@@ -115,20 +115,11 @@ void DebugPass::BeginView(Device* device)
 
 void DebugPass::SetCamera(Camera* camera)
 {
-    DebugText::SetViewMatrix((DirectX::XMMATRIX&)camera->GetViewMatrix(), (DirectX::XMMATRIX&)camera->GetProjMatrix());
+    DebugText::SetViewMatrix(camera->GetViewMatrix(), camera->GetProjMatrix());
 }
 
 void DebugPass::Render(Device* device, const RenderData& renderData)
 {
-#if 0
-    DirectX::XMVECTOR sceneCentre = DirectX::XMLoadFloat3(&DirectX::XMFLOAT3(0, 0, 0)); // it's faff to pass this from render.cpp
-
-    DirectX::XMMATRIX matrix = DirectX::XMMatrixTranslationFromVector(sceneCentre);
-    Locators::Queue(matrix);
-
-    Sphere::Queue(sceneCentre, 20.0f, true); // test sphere
-#endif
-
     CameraInput::DebugRender(device);
 
     // moved from void Device::DebugRender()

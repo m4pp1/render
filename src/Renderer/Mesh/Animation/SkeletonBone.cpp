@@ -44,15 +44,16 @@ void SkeletonBone::DebugRender(const std::vector<glm::matrix>& flatBoneLocalMatr
 {
     const glm::matrix& boneLocalMatrix = flatBoneLocalMatrix[m_boneIndex];
     glm::matrix boneWorldMatrix = glm::mul(boneLocalMatrix, parentMatrix);
+    const glm::vec3& boneWorldPos = (const glm::vec3&)boneWorldMatrix[3];
 
     if (flags & DebugRenderFlag_Locators)
-        DebugLocator::Queue((DirectX::XMMATRIX&)boneWorldMatrix);
+        DebugLocator::Queue(boneWorldMatrix);
 
     if (flags & DebugRenderFlag_BoneNames)
-        DebugText::Render3D(m_name.c_str(), (DirectX::XMVECTOR&)boneWorldMatrix[3], DirectX::XMFLOAT4(1, 1, 0, 1));
+        DebugText::Render3D(m_name.c_str(), boneWorldPos, glm::vec4(1, 1, 0, 1));
 
     if (flags & DebugRenderFlag_Lines)
-        DebugLine::Queue3D((DirectX::XMVECTOR&)parentMatrix[3], (DirectX::XMVECTOR&)boneWorldMatrix[3]);
+        DebugLine::Queue3D((const glm::vec3&)parentMatrix[3], boneWorldPos);
 
     for (std::vector<SkeletonBone*>::const_iterator iter = m_children.begin(); iter != m_children.end(); ++iter)
     {
