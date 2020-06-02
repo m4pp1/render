@@ -41,7 +41,7 @@ private:
         size_t          m_numVertices;
         VertexBuffer*   m_vertexBuffer;
     } m_VB[num_VBID];
-    static const DirectX::XMFLOAT3 s_quadVertexBuffer[4];
+    static const glm::vec3 s_quadVertexBuffer[4];
 
     // lighting configs
     enum LightingConfigID

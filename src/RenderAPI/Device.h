@@ -200,7 +200,7 @@ public:
     void DrawIndexed(UINT vertexCount, UINT startIndexLocation, UINT baseVertexLocation);
 
     bool SupportsSingleLightPushConstants();
-    void SetSingleLightPushConstants(const Light& srcLight, const DirectX::XMMATRIX& sphereMatrix);
+    void SetSingleLightPushConstants(const Light& srcLight, const glm::matrix& sphereMatrix);
 
 #if 0
     void CopyTexture(Texture* src, Texture* dst);

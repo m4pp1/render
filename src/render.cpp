@@ -59,7 +59,7 @@ float ambient = 0.2f;
 #define ENABLE_SCENE_OBJECT_CULLING // TODO: strange spike when we go to zero objects. SetObjectRenderData() in SubPass was added to fix crash. relevant?
 //#define GLOBAL_POS_LIGHT
 //#define SKINANDBONES_REF_TEST
-//#define TERRAIN_TEST
+#define TERRAIN_TEST
 //#define TERRAIN_TEST_GOD_RAYS
 #define TERRAIN_TEST_WATER_EDGE
 //#define DEBUG_RENDER_UNIT_CUBE
@@ -99,7 +99,7 @@ const char* g_models[] =
     "models\\sponza\\sponza.obj",
 };
 const char* g_forceModel = 
-    "models\\bob.md5mesh"
+    //"models\\bob.md5mesh"
     //"models\\hierarchy.lwo"
     //"models\\alex\\Alex.FBX"
     //"models\\cube\\normal\\cube.fbx"
@@ -113,7 +113,7 @@ const char* g_forceModel =
     //"models\\witcher3\\triss1_export\\triss1.obj"
     //"models\\witcher3\\triss1_w2mesh\\body_01_wa__triss.w2mesh"
     //"models\\witcher3\\triss1_w2mesh\\he_01_wa__triss.w2mesh"
-    //"models\\sponza\\sponza.obj"
+    "models\\sponza\\sponza.obj"
     ;
 
 class DefaultGlobalLights : public TweakClass
@@ -170,12 +170,13 @@ private:
     Light m_global;
 };
 
-void SetDeferredLightsOnViewLighting(ViewLighting& viewLighting, DirectX::XMVECTOR sceneCentre, float sceneRadius, const float dt)
+void SetDeferredLightsOnViewLighting(ViewLighting& viewLighting, const glm::vec3& sceneCentre, float sceneRadius, const float dt)
 {
     static float time = 0;
 
 #if 1
-    const size_t numDeferredLights = /*2;*/64;
+    const size_t numDeferredLights = 64;
+    //const size_t numDeferredLights = 2;
     const float ringRadius = sceneRadius * 0.25f;//0.16f;//20.0f;
     const float ringYFreqMul = 4.0f;
     const float ringYMagMul = ringRadius * 0.5f;//10.0f;
@@ -188,16 +189,16 @@ void SetDeferredLightsOnViewLighting(ViewLighting& viewLighting, DirectX::XMVECT
     float f = 0;
     for(unsigned int i = 0; i < numDeferredLights; ++i, f += step, ++light)
     {
-        DirectX::XMVECTOR vec = DirectX::XMLoadFloat3(&DirectX::XMFLOAT3(0, 0, ringRadius));
-        DirectX::XMMATRIX matrix = DirectX::XMMatrixRotationY(f + time);
-        vec = DirectX::XMVector3Transform(vec, matrix);
-        vec = DirectX::XMVectorAdd(vec, sceneCentre);
-        vec = DirectX::XMVectorAdd(vec, DirectX::XMLoadFloat3(&DirectX::XMFLOAT3(0, sinf(f * ringYFreqMul) * ringYMagMul, 0)));
+        glm::vec3 vec = glm::vec3(0, 0, ringRadius);
+        glm::matrix matrix = glm::rotate(f + time, glm::vec3(0,1,0));
+        vec = glm::transform(vec, matrix);
+        vec += sceneCentre;
+        vec += glm::vec3(0, sinf(f * ringYFreqMul) * ringYMagMul, 0);
 
-        DebugLocator::Queue((glm::matrix&)DirectX::XMMatrixTranslationFromVector(vec)); // TODO: fix me
+        DebugLocator::Queue(glm::translate(vec));
 
         float l = 1.0f;
-        DirectX::XMStoreFloat3((DirectX::XMFLOAT3*)&light->m_vector, vec);
+        light->m_vector = vec;
         light->m_debugRenderflags = Light::DebugRenderFlags_Locator | Light::DebugRenderFlags_Radius;
         light->m_isPoint = /*(i % 2) == 0;*/true;
         light->m_radius = ringYMagMul;// 10.0f;
@@ -805,13 +806,9 @@ bool RenderApplication::Tick(const ApplicationTickData& tickData)
     // these will then be overriden by Scene::Update() if any SceneObjectLights are in the Scene
     ViewLighting viewLighting;
     m_defaultGlobalLights.SetOnViewLighting(viewLighting);
-#if 0
-    if (dummy.m_debugDeferredLights)
-        SetDeferredLightsOnViewLighting(viewLighting, sceneCentre, sceneRadius, dt);
-#elif defined(USE_DEFERRED_RENDERER)
-    DeferredSceneRendererRenderPass* deferred = (static_cast<DeferredSceneRendererRenderPass*>(m_mainSceneRenderPass));
-    DirectX::XMVECTOR xSceneCentre = DirectX::XMLoadFloat3((DirectX::XMFLOAT3*)&m_sceneCentre);
-    SetDeferredLightsOnViewLighting(viewLighting, xSceneCentre, m_sceneRadius, dt);
+#ifdef USE_DEFERRED_RENDERER
+    if (m_dummy->m_debugDeferredLights)
+        SetDeferredLightsOnViewLighting(viewLighting, m_sceneCentre, m_sceneRadius, dt);
 #endif
 
     m_scene->Update(dt);
