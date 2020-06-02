@@ -173,13 +173,7 @@ namespace DebugText
                 {
                     curVertex[i].position.x += (text - textStart) * charW;
 
-#if 0 // evidently we have some kind of bug here. likely related to the .w in matrix[3][3]
                     curVertex[i].position = glm::transform(curVertex[i].position, characterMatrix);
-#else
-                    DirectX::XMVECTOR posVec = DirectX::XMLoadFloat3((DirectX::XMFLOAT3*)&curVertex[i].position);
-                    posVec = DirectX::XMVector3TransformCoord(posVec, (DirectX::XMMATRIX&)characterMatrix);
-                    DirectX::XMStoreFloat3((DirectX::XMFLOAT3*)&curVertex[i].position, posVec);
-#endif
                 }
 
                 curVertex[0].texcoord = glm::vec2(umin, vmin);

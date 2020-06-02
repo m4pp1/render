@@ -12,7 +12,12 @@ namespace glm
     {
         glm::vec4 vec4(vec.x, vec.y, vec.z, 1);
         vec4 = vec4 * glm::transpose(matrix); 
-        return glm::vec3(vec4.x, vec4.y, vec4.z);
+        // i suspect we rarely need the /w, but we when perspective matrix is involved as [3][3]!=1, broke on DebugText
+        assert(vec4.w);
+        return glm::vec3(
+            vec4.x / vec4.w, 
+            vec4.y / vec4.w, 
+            vec4.z / vec4.w);
     }
 
     // note: logic flipped to dx style
