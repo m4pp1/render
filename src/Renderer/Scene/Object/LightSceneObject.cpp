@@ -33,7 +33,7 @@ void LightSceneObject::SetLightVector()
     }
     else
     {
-        matrix[3] = glm::zero<glm::vec4>(); // clear out the translation
+        glm::matrix_clear_translation(matrix);
 
         // hack 1: this shouldn't be necessary
         glm::matrix fudgeMatrix = glm::rotate((float)M_PI / 2.0f, glm::vec3(0, 1, 0));

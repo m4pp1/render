@@ -73,7 +73,7 @@ void ViewLighting::DebugRenderLight(const Light& light, Camera* camera) const
         {
             // should probably consider making a getViewRotationMatrix available (and stored to avoid work)
             glm::matrix viewMatrixRotation = camera->GetViewMatrix();
-            viewMatrixRotation[3] = glm::zero<glm::vec4>(); // clear out the translation
+            glm::matrix_clear_translation(viewMatrixRotation);
 
             glm::matrix invViewMatrixRotation = glm::inverse(viewMatrixRotation);
             worldMatrix = glm::mul(worldMatrix, invViewMatrixRotation);

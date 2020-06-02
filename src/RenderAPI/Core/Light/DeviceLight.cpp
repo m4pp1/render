@@ -83,7 +83,7 @@ void DeviceLight::Init(const Light& srcLight, Camera* camera, const ScissorRect&
 {
     const glm::matrix& viewMatrix = camera->GetViewMatrix();
     glm::matrix viewMatrixRotation(viewMatrix);
-    viewMatrixRotation[3] = glm::zero<glm::vec4>(); // clear out the translation
+    glm::matrix_clear_translation(viewMatrixRotation);
 
     if (srcLight.m_isPoint)
     {

@@ -359,7 +359,7 @@ public:
     PlaceholderCullableObjects(Scene& scene)
     {
         // from default POV, these are
-        DirectX::XMFLOAT3 pos[] =
+        glm::vec3 pos[] =
         {
             { +5, 0, +5 },  // top left
 #if 1
@@ -389,7 +389,7 @@ public:
             SceneObject* object = scene.Import("models\\cube\\normal\\cube.fbx", params);
             object->SetCullAndFadeDistances(cullDist, fadeDist);
 
-            DirectX::XMMATRIX matrix = DirectX::XMMatrixTranslationFromVector(DirectX::XMLoadFloat3(&pos[i]));
+            glm::matrix matrix = glm::translate(pos[i]);
             object->SetLocalMatrix(matrix);
         }
     }

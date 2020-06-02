@@ -25,4 +25,9 @@ namespace glm
     {
         return right * left;
     }
+
+    inline void matrix_clear_translation(glm::matrix& matrix)
+    {
+        matrix[3] = glm::vec4(0, 0, 0, 1);
+    }
 }
