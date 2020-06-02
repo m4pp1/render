@@ -128,8 +128,8 @@ void Mesh::RenderMeshDebug(Device* device, const glm::matrix& matrix)
         float* pos = (float*)(data + offsetPos);
         float* nrm = (float*)(data + offsetNormal);
 
-        glm::vec3 posVec = (glm::vec3&)pos;
-        glm::vec3 nrmVec = (glm::vec3&)nrm;
+        glm::vec3 posVec = (glm::vec3&)*pos;
+        glm::vec3 nrmVec = (glm::vec3&)*nrm;
         nrmVec = nrmVec * MeshDebug_NormalScale;
 
         glm::vec3 endVec = posVec + nrmVec;
