@@ -34,29 +34,12 @@ void Camera::LookAt(const glm::vec3& eye, const glm::vec3& at, const glm::vec3& 
 
 void Camera::SetPerspectiveVars(const PerspectiveVars& perspectiveVars)
 {
-    m_projMatrix = glm::perspectiveLH(
+    // equivalent to DirectX::XMMatrixPerspectiveFovLH()
+    m_projMatrix = glm::perspectiveLH_ZO(
         perspectiveVars.m_fovy,
         perspectiveVars.m_aspect,
         perspectiveVars.m_zNear,
         perspectiveVars.m_zFar);
-
-#if 0 // tried this, as it seems to match the dx more. obvs had to chav dimensions in
-    m_projMatrix = glm::perspectiveFovLH(
-        perspectiveVars.m_fovy,
-        (float)Device::Get()->GetWidth(),
-        (float)Device::Get()->GetHeight(),
-        perspectiveVars.m_zNear,
-        perspectiveVars.m_zFar);
-#endif
-
-#if 1 // this is clearly terrible, but fixes our lighting for now
-    DirectX::XMMATRIX matrix = DirectX::XMMatrixPerspectiveFovLH(
-        perspectiveVars.m_fovy,
-        perspectiveVars.m_aspect,
-        perspectiveVars.m_zNear,
-        perspectiveVars.m_zFar);
-    m_projMatrix = (glm::matrix&)matrix;
-#endif
 
     m_zNear = perspectiveVars.m_zNear;
     m_zFar = perspectiveVars.m_zFar;
