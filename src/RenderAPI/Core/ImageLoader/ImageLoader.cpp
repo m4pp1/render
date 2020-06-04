@@ -4,8 +4,15 @@
 #include "System/Timer.h"
 #include "System/Log.h"
 
+// favour NV_DDS as it has fewer dependencies, leaving DirectXTex in for testing
+#define USE_NV_DDS
+
+#ifdef USE_NV_DDS
+#include "contrib/nv_dds/nv_dds.h"
+#else
 // DirectXTex: can we use https://gist.github.com/ousttrue/282897 or something similarly lightweight instead? i don't like this dependency
 #include "contrib/DirectXTex/src/DirectXTex.h"
+#endif
 
 // stbi
 #define STB_IMAGE_IMPLEMENTATION // effectively: produce code, not just prototypes
@@ -24,6 +31,72 @@ namespace ImageLoader
     // note: this must use malloc() or the corresponding free() won't work
     unsigned char* dds_load(char const* filename, int* x, int* y, int* numChannels, int req_comp, Format& format, size_t& allMipsImageSize, size_t& imageSize, uint32_t& numMips, uint32_t& rowPitchMul)
     {
+#ifdef USE_NV_DDS
+        nv_dds::CDDSImage loader;
+
+        loader.load(filename, false);
+        *x = loader.get_width();
+        *y = loader.get_height();
+
+        numMips = 1 + loader.get_num_mipmaps(); // nv_dds doesn't count the main image as a mipmap
+        imageSize = loader.get_size();
+
+        allMipsImageSize = imageSize;
+        for (unsigned int mip = 0; mip < loader.get_num_mipmaps(); ++mip)
+            allMipsImageSize += loader.get_mipmap(mip).get_size();
+
+        unsigned char* bytes = (unsigned char*)malloc(allMipsImageSize);
+        unsigned char* out = bytes;
+        for (unsigned int outMip = 0; outMip < numMips; ++outMip)
+        {
+            const uint8_t* data;
+            size_t size;
+
+            if (!outMip)
+            {
+                data = loader;
+                size = loader.get_size();
+            }
+            else
+            {
+                const nv_dds::CSurface& surface = loader.get_mipmap(outMip - 1);
+                data = surface;
+                size = surface.get_size();
+            }
+
+            memcpy(out, data, size);
+            out += size;
+        }
+
+        unsigned int dxFormat = loader.get_format();
+        switch (dxFormat)
+        {
+        case 0x83F3: // GL_COMPRESSED_RGBA_S3TC_DXT5_EXT
+            format = BC3_UNORM_BLOCK;
+            *numChannels = 1;
+            rowPitchMul = 4; // compressed formats have specific rowPitch requirements
+            break;
+        case 0x8E8C: // GL_COMPRESSED_RGBA_BPTC_UNORM
+            format = BC7_UNORM_BLOCK;
+            *numChannels = 1;
+            rowPitchMul = 4;
+            break;
+        case 0x8DBB: // GL_COMPRESSED_RED_RGTC1
+            format = BC4_UNORM_BLOCK;
+            *numChannels = 1;
+            rowPitchMul = 4;
+            break;
+        case GL_RGBA: // idk how i can tell UNORM from SNORM. atm i only have SNORM and use used BC* for anything else
+            format = R8G8B8A8_SNORM;
+            *numChannels = 4;
+            break;
+        default:
+            assert(false);
+            break;
+        }
+
+        return bytes;
+#else
         size_t len = strlen(filename);
         wchar_t* wideFilename = new wchar_t[len + 1];
         mbstowcs_s(NULL, wideFilename, len + 1, filename, len);
@@ -84,6 +157,7 @@ namespace ImageLoader
         imageSize = scratch.GetImage(0, 0, 0)->slicePitch;
         numMips = (uint32_t)meta.mipLevels;
         return bytes;
+#endif
     }
 
     unsigned char* load(char const* filename, int* x, int* y, int* numChannels, int req_comp, Format& format, size_t& allMipsImageSize, size_t& imageSize, uint32_t& numMips, uint32_t& rowPitchMul)

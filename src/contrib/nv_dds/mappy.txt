@@ -1,0 +1,2 @@
+note: anything with "mappy" is my additions
+out of the box this was missing BC7 and BC4 support but they were simple to add
