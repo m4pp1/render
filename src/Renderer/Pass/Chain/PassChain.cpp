@@ -36,7 +36,7 @@ void PassChain::Attach(Device* device)
         pass->Attach(device);
         pass->AttachToPassChain(this);
 
-        if (pass->IsEnabled())
+        //if (pass->IsEnabled()) // TODO: #StaticPassRelic
             sourceSubPass = Attach_AddPass(device, pass, sourceSubPass);
     }
 
@@ -755,7 +755,7 @@ void PassChain::EndPass(Device* device, Pass* pass)
     device->PopDebugEvent();
 }
 
-void PassChain::EnableToggled()
+void PassChain::EnableToggled() // TODO: #StaticPassRelic
 {
     Device* device = Device::Get();
     Detach(device);

@@ -366,7 +366,7 @@ protected:
         if (id == 0 && m_toggledCallbackClass)
         {
             id = id;
-            //m_toggledCallbackClass->EnableToggled();
+            //m_toggledCallbackClass->EnableToggled(); // TODO: #StaticPassRelic
         }
     }
 

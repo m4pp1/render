@@ -22,7 +22,7 @@ void AntiAliasPass::GatherSubPassSetups(const TemplateData& templateData, std::v
 
     setup.AddFragColourPassInput("g_colourTexture", SubPassSetup::AttachmentNameSource);
     setup.AddFragDepthPassInput("g_normalTexture", "mainScene-normal"); // TODO: hack, pass scene name instead
-    setup.AddColourOutput("csTarget");
+    setup.AddColourOutput("aaTarget");
 
     setup.SetVertShader(Pass::VertShaderData("DeferredLightingVertex.hlsl"));
     setup.SetFragShader(Pass::FragShaderData("AntiAliasPixel.hlsl", &m_fragUB, "DEFERRED_LIGHTING,DEFERRED_LIGHTING_FLOAT_NORMALS")); // TODO: defines are a fudge
