@@ -909,7 +909,7 @@ bool Device::SupportsSingleLightPushConstants()
     return false;
 }
 
-void Device::SetSingleLightPushConstants(const Light& srcLight, const DirectX::XMMATRIX& sphereMatrix)
+void Device::SetSingleLightPushConstants(const Light& srcLight, const glm::matrix& sphereMatrix)
 {
     assert(false);
 }
