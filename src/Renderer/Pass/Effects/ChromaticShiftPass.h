@@ -14,7 +14,7 @@ protected:
 private:
     struct FragConstantBufferData
     {
-        DirectX::XMFLOAT2   m_bulge;
+        glm::vec2           m_bulge;
     };
 
     FragConstantBufferData m_fragCB;

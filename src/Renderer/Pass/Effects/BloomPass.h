@@ -16,12 +16,12 @@ protected:
 private:
     struct BlurVertConstantBuffer
     {
-        DirectX::XMFLOAT2   m_pixelSize;
+        glm::vec2           m_pixelSize;
     };
 
     struct BlurFragConstantBuffer
     {
-        DirectX::XMFLOAT3   m_mask; // hack. on the second pass, i think reading from a .r only texture will give .gb=0. i need to fake this << TODO: redundant, kill me
+        glm::vec3           m_mask; // hack. on the second pass, i think reading from a .r only texture will give .gb=0. i need to fake this << TODO: redundant, kill me
         float               m_multiplier;
     };
 

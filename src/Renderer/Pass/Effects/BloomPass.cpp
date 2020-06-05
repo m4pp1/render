@@ -73,12 +73,12 @@ void BloomPass::Update(const TemplateData& templateData)
     m_blurVertCB[BlurSubPass_H].m_pixelSize.x = 1.0f * (1.0f / width);
     m_blurVertCB[BlurSubPass_H].m_pixelSize.y = 0.0f * (1.0f / height);
     m_blurFragCB[BlurSubPass_H].m_multiplier = 1.0f;
-    m_blurFragCB[BlurSubPass_H].m_mask = DirectX::XMFLOAT3(1, 1, 1);
+    m_blurFragCB[BlurSubPass_H].m_mask = glm::vec3(1, 1, 1);
 
     m_blurVertCB[BlurSubPass_V].m_pixelSize.x = 0.0f * (1.0f / width);
     m_blurVertCB[BlurSubPass_V].m_pixelSize.y = 1.0f * (1.0f / height);
     m_blurFragCB[BlurSubPass_V].m_multiplier = 0.35f;
-    m_blurFragCB[BlurSubPass_V].m_mask = DirectX::XMFLOAT3(1, 1, 1);//DirectX::XMFLOAT3(1, 0, 0);
+    m_blurFragCB[BlurSubPass_V].m_mask = glm::vec3(1, 1, 1);//DirectX::XMFLOAT3(1, 0, 0);
 
     // TODO: probably caller should call us once when it gathers samples to
     for (size_t pass = 0; pass < num_BlurSubPass; ++pass)
