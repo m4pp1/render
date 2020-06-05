@@ -45,7 +45,7 @@ void TweakClass::RegisterFloat(const char* name, float& memberVar, const int id)
     #endif
 }
 
-void TweakClass::RegisterFloat3(const char* name, DirectX::XMFLOAT3& memberVar, EAxisType axisType, const int id)
+void TweakClass::RegisterFloat3(const char* name, glm::vec3& memberVar, EAxisType axisType, const int id)
 {
     #ifdef TWEAK_ENABLED
     RegisterVar(new TweakPolledVar<float>(this, SuffixName(name, axisType, 0).c_str(), id, &memberVar.x));
@@ -61,7 +61,7 @@ void TweakClass::RegisterRangedFloat(const char* name, float& memberVar, float m
     #endif
 }
 
-void TweakClass::RegisterRangedFloat3(const char* name, DirectX::XMFLOAT3& memberVar, EAxisType axisType, float minVal, float maxVal, const int id)
+void TweakClass::RegisterRangedFloat3(const char* name, glm::vec3& memberVar, EAxisType axisType, float minVal, float maxVal, const int id)
 {
     #ifdef TWEAK_ENABLED
     RegisterVar(new TweakRangedPolledVar<float, float>(this, SuffixName(name, axisType, 0).c_str(), id, &memberVar.x, minVal, maxVal));

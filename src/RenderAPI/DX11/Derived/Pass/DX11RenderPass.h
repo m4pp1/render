@@ -79,7 +79,7 @@ public:
 private:
     struct Target
     {
-        Target(DX11RenderTargetTexture* texture, const TextureViewData& viewData, const bool clear, const DirectX::XMFLOAT4& colour)
+        Target(DX11RenderTargetTexture* texture, const TextureViewData& viewData, const bool clear, const glm::vec4& colour)
             : m_texture(texture)
             , m_viewData(viewData)
             , m_clear(clear)
@@ -90,7 +90,7 @@ private:
         DX11RenderTargetTexture*    m_texture;
         TextureViewData             m_viewData;
         bool                        m_clear;
-        DirectX::XMFLOAT4           m_colour;
+        glm::vec4                   m_colour;
     };
 
     std::string m_name;
