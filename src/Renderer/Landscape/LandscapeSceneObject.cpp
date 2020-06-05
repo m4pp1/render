@@ -248,7 +248,7 @@ void LandscapeSceneObject::Render(Device* device, const ObjectRenderData& object
 
 void LandscapeSceneObject::RenderSky(Device* device) const
 {
-    m_godRaysPass->SetSunVars((DirectX::XMFLOAT3&)m_sunPosition, m_sunScale); // TODO: remove cast
+    m_godRaysPass->SetSunVars(m_sunPosition, m_sunScale);
 
     //device->PushDepthStencilState(m_skyDepthStencilState, 0);
 

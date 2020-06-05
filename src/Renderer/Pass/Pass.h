@@ -104,8 +104,8 @@ public:
 
     struct Vertex
     {
-        DirectX::XMFLOAT3 pos;
-        DirectX::XMFLOAT2 uv;
+        glm::vec3   pos;
+        glm::vec2   uv;
     };
 
     struct VertexData
@@ -198,7 +198,7 @@ public:
             BlendMode blendMode = BlendMode_None, 
             LoadOp loadOp = LoadOp_DontCare,
             DeviceRenderTargetFormat format = DeviceRenderTargetFormat_DefaultColourTarget,
-            const DirectX::XMFLOAT4* clearColour = nullptr,
+            const glm::vec4* clearColour = nullptr,
             uint32_t numMips = 1,
             uint32_t baseMip = 0,
             uint32_t numLayers = 1,
@@ -271,7 +271,7 @@ public:
         {
             OutputRef(const char* name, OutputType type, BlendMode blendMode = BlendMode_None, LoadOp loadOp = LoadOp_DontCare,
                 DeviceRenderTargetFormat format = DeviceRenderTargetFormat_ARGB_Float,
-                const DirectX::XMFLOAT4* clearColour = nullptr, 
+                const glm::vec4* clearColour = nullptr, 
                 uint32_t numMips = 1, uint32_t baseMip = 0,
                 uint32_t numLayers = 1, uint32_t baseLayer = 0)
                 : Base(&name, 1)
@@ -298,7 +298,7 @@ public:
             DeviceRenderTargetFormat    m_format;
             LoadOp                      m_loadOp;
             bool                        m_useCustomClear;
-            DirectX::XMFLOAT4           m_customClearColour;
+            glm::vec4                   m_customClearColour;
             uint32_t                    m_numMips;
             uint32_t                    m_numLayers;
             TextureViewData             m_viewData;

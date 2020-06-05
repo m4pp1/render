@@ -14,7 +14,7 @@ protected:
 private:
     struct FragConstantBufferData
     {
-        DirectX::XMFLOAT2   m_pixelSize;
+        glm::vec2           m_pixelSize;
         float               m_extraBlur;
     };
 

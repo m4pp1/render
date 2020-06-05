@@ -79,7 +79,7 @@ struct RenderPassSetup
         }
 
         LoadOp                  m_loadOp;
-        DirectX::XMFLOAT4       m_clearColour;
+        glm::vec4               m_clearColour;
         bool                    m_isPresent;
     };
 
