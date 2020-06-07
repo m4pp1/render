@@ -136,8 +136,8 @@ Bounds Scene::CalcBounds() const
             sceneBounds.Union(objectWorldBounds);
 
             // recurse
-            SceneObject::SceneObjectList children = sceneObject->GetChildren();
-            for (SceneObject::SceneObjectList::iterator iter = children.begin(); iter != children.end(); ++iter)
+            const SceneObject::SceneObjectList& children = sceneObject->GetChildren();
+            for (SceneObject::SceneObjectList::const_iterator iter = children.begin(); iter != children.end(); ++iter)
             {
                 UnionBounding(*iter, matrix, sceneBounds);
             }

@@ -816,7 +816,7 @@ bool RenderApplication::Tick(const ApplicationTickData& tickData)
 
     #ifdef TERRAIN_TEST
     m_cullables->Update();
-    m_landscapeSceneObject->Update(dt, m_defaultGlobalLights.GetGlobalLightVector()); // TODO: this shouldn't exist!
+    m_landscapeSceneObject->Update(dt, m_defaultGlobalLights->GetGlobalLightVector()); // TODO: this shouldn't exist!
     #endif
 
     #ifdef SKINANDBONES_REF_TEST

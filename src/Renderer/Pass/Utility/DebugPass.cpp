@@ -7,6 +7,7 @@
 #include "Renderer/DebugUtil/DebugBounds.h"
 #include "RenderAPI/Core/Camera/Camera.h"
 #include "Maths/Bounds.h"
+#include "System/Log.h"
 
 void DebugPass::Init(Device* device)
 {
@@ -90,6 +91,7 @@ void DebugPass::BeginView(Device* device)
 #endif
 
     sprintf_s(m_statusText, "Update: %.02f fps (%.02f ms) Render: %.02f, Present: %d ms", 1.0f / m_updateTime, m_updateTime * 1000.0f, m_renderTime / 1000.0f, (int)(m_lastPresentTime * 1000.0f));
+    //Log("%s\n", m_statusText);
     DebugText::Render2D(m_statusText, glm::vec3(-1.0f, -1.0f, 0), glm::vec4(1, 1, 1, 1));
 
 #if 0

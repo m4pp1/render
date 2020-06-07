@@ -151,7 +151,7 @@ namespace Resources
         {
             static void RecursiveClone(SceneObject* srcNode, SceneObject* dstNode)
             {
-                const SceneObject::SceneObjectList srcChildren = srcNode->GetChildren();
+                const SceneObject::SceneObjectList& srcChildren = srcNode->GetChildren();
                 for (SceneObject::SceneObjectList::const_iterator iter = srcChildren.begin(); iter != srcChildren.end(); ++iter)
                 {
                     SceneObject* srcChild = *iter;

@@ -6,12 +6,15 @@
 #include "Renderer/DebugUtil/DebugText.h"
 #include "RenderAPI/Core/Camera/Frustum.h"
 #include "System/Log.h"
+#include "System/Timer.h"
 
 // enable sortkey sorting
 #define SCENERENDER_SORTING
 
 // enable debug stats (TODO: this should probably get rendered somewhere)
-#define SCENERENDER_DEBUG_STATS
+//#define SCENERENDER_DEBUG_STATS
+
+//#define SCENERENDERER_DEBUG_TIMER
 
 // render bounds of all objects for testing
 const bool DebugRender_Bounds = false;
@@ -32,9 +35,14 @@ void FrustumCulledSceneRenderer::Init(Camera* camera, SceneObject* root)
     for (int pass = 0; pass < num_SceneRenderPass; ++pass)
         m_sceneGatherData.m_pass[pass].m_objects.clear();
 
+#ifdef SCENERENDERER_DEBUG_TIMER
+    Timer timer;
     Gather(camera, frustum, root, glm::identity_matrix());
+    float time = timer.Update();
+    Log("Gather() took %.04f ms\n", time);
+#endif
 
-#ifdef SCENERENDER_STATS
+#ifdef SCENERENDER_DEBUG_STATS
     struct Recurse
     {
         static void Visit(SceneObject* object, int& total)
@@ -71,7 +79,7 @@ void FrustumCulledSceneRenderer::Init(Camera* camera, SceneObject* root)
 
 void FrustumCulledSceneRenderer::Gather(Camera* camera, const Frustum& frustum, SceneObject* sceneObject, const glm::matrix& parentMatrix)
 {
-    glm::matrix worldMatrix = glm::mul(sceneObject->GetLocalMatrix(), parentMatrix);
+    const glm::matrix& worldMatrix = glm::mul(sceneObject->GetLocalMatrix(), parentMatrix);
 
     if (PassedFrustumTest(frustum, sceneObject, worldMatrix))
     {
@@ -94,8 +102,8 @@ void FrustumCulledSceneRenderer::Gather(Camera* camera, const Frustum& frustum, 
     }
 
     // TODO: can we make the visitor code common somehow?
-    SceneObject::SceneObjectList children = sceneObject->m_children;
-    for (SceneObject::SceneObjectList::iterator iter = children.begin(); iter != children.end(); ++iter)
+    const SceneObject::SceneObjectList& children = sceneObject->m_children;
+    for (SceneObject::SceneObjectList::const_iterator iter = children.begin(); iter != children.end(); ++iter)
     {
         Gather(camera, frustum, *iter, worldMatrix);
     }
