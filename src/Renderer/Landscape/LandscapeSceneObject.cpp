@@ -284,7 +284,7 @@ void LandscapeSceneObject::RenderSky(Device* device) const
         ScopedDebugEvent marker(device, "Sun");
 
         glm::matrix matrix = glm::scale(glm::vec3(m_sunScale));
-        matrix = glm::translate(matrix, m_sunPosition);
+        matrix = glm::mul(matrix, glm::translate(m_sunPosition));
         m_sun->Render(device, matrix);
     }
 
