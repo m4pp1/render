@@ -2,15 +2,41 @@
 #include "stdafx.h"
 
 #ifdef _WINDOWS
-    #define HACK_TRANSFORM
+    //#define HACK_TRANSFORM
+    //#define HACK_MUL
 #endif
 
-#ifdef HACK_TRANSFORM
+#if defined(HACK_TRANSFORM) || defined(HACK_MUL)
     #include <DirectXMath.h>
 #endif
 
 namespace glm
 {
+    struct FlatMatrix { float m[4][4]; };
+    struct FlatVector { float v[4]; };
+
+    inline void Transform(const matrix& mat, const vec4& vec, vec4& result)
+    {
+        const FlatMatrix& flatm = (const FlatMatrix&)mat;
+        const FlatVector& flatv = (const FlatVector&)vec;
+
+        result.x = flatm.m[0][0] * flatv.v[0] + flatm.m[0][1] * flatv.v[1] + flatm.m[0][2] * flatv.v[2] + flatm.m[0][3] * flatv.v[3];
+        result.y = flatm.m[1][0] * flatv.v[0] + flatm.m[1][1] * flatv.v[1] + flatm.m[1][2] * flatv.v[2] + flatm.m[1][3] * flatv.v[3];
+        result.z = flatm.m[2][0] * flatv.v[0] + flatm.m[2][1] * flatv.v[1] + flatm.m[2][2] * flatv.v[2] + flatm.m[2][3] * flatv.v[3];
+        result.w = flatm.m[3][0] * flatv.v[0] + flatm.m[3][1] * flatv.v[1] + flatm.m[3][2] * flatv.v[2] + flatm.m[3][3] * flatv.v[3];
+    }
+
+    inline void InverseTransform(const matrix& mat, const vec4& vec, vec4& result)
+    {
+        const FlatMatrix& flatm = (const FlatMatrix&)mat;
+        const FlatVector& flatv = (const FlatVector&)vec;
+
+        result.x = flatm.m[0][0] * flatv.v[0] + flatm.m[1][0] * flatv.v[1] + flatm.m[2][0] * flatv.v[2] + flatm.m[3][0] * flatv.v[3];
+        result.y = flatm.m[0][1] * flatv.v[0] + flatm.m[1][1] * flatv.v[1] + flatm.m[2][1] * flatv.v[2] + flatm.m[3][1] * flatv.v[3];
+        result.z = flatm.m[0][2] * flatv.v[0] + flatm.m[1][2] * flatv.v[1] + flatm.m[2][2] * flatv.v[2] + flatm.m[3][2] * flatv.v[3];
+        result.w = flatm.m[0][3] * flatv.v[0] + flatm.m[1][3] * flatv.v[1] + flatm.m[2][3] * flatv.v[2] + flatm.m[3][3] * flatv.v[3];
+    }
+
     // TODO: clearly this is absurd, but i need to replicate XMVector3TransformCoord(). likely i'll write a custom multiplier
     // notes:
     // - XMVector3TransformCoord()  ignores .w and uses 1, output.w=1
@@ -26,6 +52,16 @@ namespace glm
         glm::vec3 out;
         DirectX::XMStoreFloat3((DirectX::XMFLOAT3*)&out, dxVectorOut);
         return out;
+#elif 1
+        glm::vec4 vec4(vec.x, vec.y, vec.z, 1);
+        glm::vec4 out4;
+        //Transform(glm::transpose(matrix), vec4, out4);
+        InverseTransform(matrix, vec4, out4);
+        assert(vec4.w);
+        return glm::vec3(
+            out4.x / out4.w,
+            out4.y / out4.w,
+            out4.z / out4.w);
 #else
         glm::vec4 vec4(vec.x, vec.y, vec.z, 1);
         vec4 = vec4 * glm::transpose(matrix); 
@@ -41,7 +77,7 @@ namespace glm
     // note: logic flipped to dx style
     inline glm::matrix mul(const glm::matrix& left, const glm::matrix& right)
     {
-#ifdef HACK_TRANSFORM
+#ifdef HACK_MUL
         // not quite sure. is called during Gather() but that seems ok
         // so i think it's tiled lighting
         const DirectX::XMMATRIX& l = (const DirectX::XMMATRIX&)left;
