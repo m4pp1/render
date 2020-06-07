@@ -65,9 +65,9 @@ void Vulkan::Init(HWND hWnd)
 
     m_swapChain.Init(m_foundPhysicalDevice, &m_logicalDevice, &m_windowSurface);
 
-    m_mainCommandPool = new CommandPool(&gVulkan.m_logicalDevice, VK_COMMAND_POOL_CREATE_RESET_COMMAND_BUFFER_BIT);
-    m_tempCommandPool = new CommandPool(&gVulkan.m_logicalDevice, VK_COMMAND_POOL_CREATE_TRANSIENT_BIT | VK_COMMAND_POOL_CREATE_RESET_COMMAND_BUFFER_BIT);
-    m_tempCommandBuffer = new CommandBuffer(gVulkan.m_logicalDevice.GetDevice(), m_tempCommandPool->Get());
+    m_mainCommandPool = new CommandPool(&m_logicalDevice, VK_COMMAND_POOL_CREATE_RESET_COMMAND_BUFFER_BIT);
+    m_tempCommandPool = new CommandPool(&m_logicalDevice, VK_COMMAND_POOL_CREATE_TRANSIENT_BIT | VK_COMMAND_POOL_CREATE_RESET_COMMAND_BUFFER_BIT);
+    m_tempCommandBuffer = new CommandBuffer(m_logicalDevice.GetDevice(), m_tempCommandPool->Get());
 
     InitDescriptorSetLayout();
     InitGlobalPipelineLayout();
@@ -105,7 +105,7 @@ void Vulkan::EarlyDone()
 void Vulkan::Done()
 {
     assert(!m_attached);
-    gVulkan.m_swapChain.DoneSwapChain();
+    m_swapChain.DoneSwapChain();
 
     DoneGlobalPipelineLayout();
     DoneDescriptorSetLayout();
@@ -155,7 +155,7 @@ void Vulkan::RecreateSwapChain()
     Device* device = Device::Get();
 
     DoneCommandBuffers();
-    vkDeviceWaitIdle(gVulkan.GetVkDevice());
+    vkDeviceWaitIdle(GetVkDevice());
     DoneDefaultRenderPassSetup(); // gVulkan.m_defaultRenderPass is referenced in VulkanPipelineState::Create()
     device->Detach();
 
@@ -179,7 +179,7 @@ void Vulkan::Attach()
 
 void Vulkan::Detach()
 {
-    vkDeviceWaitIdle(gVulkan.GetVkDevice());
+    vkDeviceWaitIdle(gVulkan.GetVkDevice()); // TODO: i think this should call the Queue function?
 
     VulkanRenderPass::StaticDestroyVkRenderPasses();
     VulkanPipelineState::StaticInvalidatePipelines();
@@ -901,13 +901,13 @@ void Vulkan::DoneQueryPool()
 
 void Vulkan::CMD_BindDescriptorSetsToCurrentPipeline(const char* name, const uint32_t firstSetIndex, const DescriptorSetChain** chains, const size_t numChains, const uint32_t* dynamicOffsets, const size_t numDynamicOffsets)
 {
-    int swapIndex = gVulkan.m_acquiredImageIndex;
+    int swapIndex = m_acquiredImageIndex;
 
     // check if everything has been set
     #ifdef VK_VALIDATE_BINDINGS
-    if (gVulkan.m_currPipeline) // TODO: hack so we can SetGlobalBuffer() prior to a pipeline set
+    if (m_currPipeline) // TODO: hack so we can SetGlobalBuffer() prior to a pipeline set
     {
-        BindValidator validator(gVulkan.m_currPipeline);
+        BindValidator validator(m_currPipeline);
         validator.ValidateDescriptorSets(name, chains, numChains);
     }
     #endif
@@ -919,7 +919,7 @@ void Vulkan::CMD_BindDescriptorSetsToCurrentPipeline(const char* name, const uin
         vkDescriptorSets[i] = chains[i]->Get(swapIndex);
 
     // bind (descriptor sets can be used with any pipeline with a compatible layout)
-    gVulkan.m_currCommandBuffer->BindDescriptorSets(
+    m_currCommandBuffer->BindDescriptorSets(
         m_globalPipelineLayout.Get(),
         firstSetIndex,
         (uint32_t)numChains,
@@ -929,5 +929,5 @@ void Vulkan::CMD_BindDescriptorSetsToCurrentPipeline(const char* name, const uin
 
 void Vulkan::CMD_SetPushConstants(const PushConstants& pushConstants)
 {
-    gVulkan.m_currCommandBuffer->PushConstants(m_globalPipelineLayout.Get(), Vulkan::PushConstantsStageMask, (void*)&pushConstants, sizeof(pushConstants));
+    m_currCommandBuffer->PushConstants(m_globalPipelineLayout.Get(), Vulkan::PushConstantsStageMask, (void*)&pushConstants, sizeof(pushConstants));
 }
