@@ -59,7 +59,7 @@ float ambient = 0.2f;
 #define ENABLE_SCENE_OBJECT_CULLING // TODO: strange spike when we go to zero objects. SetObjectRenderData() in SubPass was added to fix crash. relevant?
 //#define GLOBAL_POS_LIGHT
 //#define SKINANDBONES_REF_TEST
-#define TERRAIN_TEST
+//#define TERRAIN_TEST
 //#define TERRAIN_TEST_GOD_RAYS
 #define TERRAIN_TEST_WATER_EDGE
 //#define DEBUG_RENDER_UNIT_CUBE
@@ -464,7 +464,7 @@ private:
     SmoothTimer m_dtSmoother;
     float m_lastPresentTime = 0;
 
-    DefaultGlobalLights m_defaultGlobalLights;
+    DefaultGlobalLights* m_defaultGlobalLights;
     DummyTweakClass* m_dummy;
 
     PassChain* m_passChain;
@@ -720,8 +720,9 @@ void RenderApplication::InitScene(const ApplicationInitData& initData)
 #endif
 #endif
 
+        m_defaultGlobalLights = new DefaultGlobalLights;
         if (!sceneHasLights)
-            m_defaultGlobalLights.AddTweakables();
+            m_defaultGlobalLights->AddTweakables();
 
         Bounds sceneBounds = m_scene->CalcBounds();
 
@@ -805,7 +806,7 @@ bool RenderApplication::Tick(const ApplicationTickData& tickData)
     // setup a default set of lights
     // these will then be overriden by Scene::Update() if any SceneObjectLights are in the Scene
     ViewLighting viewLighting;
-    m_defaultGlobalLights.SetOnViewLighting(viewLighting);
+    m_defaultGlobalLights->SetOnViewLighting(viewLighting);
 #ifdef USE_DEFERRED_RENDERER
     if (m_dummy->m_debugDeferredLights)
         SetDeferredLightsOnViewLighting(viewLighting, m_sceneCentre, m_sceneRadius, dt);
@@ -888,6 +889,7 @@ void RenderApplication::DoneScene()
     m_device->Detach();
     m_device->UnregisterInitable(m_debugPostProcess);
 
+    delete m_defaultGlobalLights;
     delete m_scene;
     delete m_dummy;
     delete m_passChain;
