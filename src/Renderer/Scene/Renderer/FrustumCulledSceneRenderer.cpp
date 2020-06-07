@@ -37,7 +37,9 @@ void FrustumCulledSceneRenderer::Init(Camera* camera, SceneObject* root)
 
 #ifdef SCENERENDERER_DEBUG_TIMER
     Timer timer;
+#endif
     Gather(camera, frustum, root, glm::identity_matrix());
+#ifdef SCENERENDERER_DEBUG_TIMER
     float time = timer.Update();
     Log("Gather() took %.04f ms\n", time);
 #endif
