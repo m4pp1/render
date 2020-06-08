@@ -2,11 +2,16 @@
 #include "ObjectRegistry.h"
 #include "Callstack.h"
 #include "System/Log.h"
+#ifdef _WINDOWS
 #include "System/RenderDoc.h"
+#endif
 
 namespace ObjectRegistry
 {
+#ifdef ANDROID
+#else
     CallstackResolve m_callstackResolve;
+#endif
 
     struct AllocatedObjectKey
     {
@@ -92,6 +97,8 @@ namespace ObjectRegistry
 
     void Created(const VkObjectType objectType, const uint64_t objectHandle)
     {
+#ifdef ANDROID
+#else
         // create
         ULONG callstackHash = m_callstackResolve.RegisterCurrentCallstack(4);
 
@@ -102,6 +109,7 @@ namespace ObjectRegistry
         value.callstackHash = callstackHash;
 
         m_allocatedObjects[key] = value;
+#endif
     }
 
     void Destroyed(const VkObjectType objectType, const uint64_t objectHandle)
@@ -119,14 +127,18 @@ namespace ObjectRegistry
 
     static void DumpCallstack(const AllocatedObjectValue& value)
     {
+#ifdef ANDROID
+#else
         const CallstackResolve::TResolvedCallstack* callstack = m_callstackResolve.Get(value.callstackHash);
         assert(callstack);
         for (CallstackResolve::TResolvedCallstack::const_iterator iter = callstack->begin(); iter != callstack->end(); ++iter)
         {
+            // HACK: killing this, i can't resolve callstacks yet anyway
             OutputDebugStringA("  ");
             OutputDebugStringA(iter->c_str());
             OutputDebugStringA("\n");
         }
+#endif
     }
 
     void Leaked(const VkObjectType objectType, const uint64_t objectHandle)
@@ -136,7 +148,11 @@ namespace ObjectRegistry
         TAllocatedObjectsMap::const_iterator iter = m_allocatedObjects.find(key);
         assert(iter != m_allocatedObjects.end());
 
+#ifdef ANDROID
+        // HACK: killing this, i can't resolve callstacks yet anyway
+#else
         OutputDebugStringA("LEAK! see previous line for resource, see below for callstack\n");
+#endif
         DumpCallstack(iter->second);
 
         assert(false);

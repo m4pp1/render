@@ -6,7 +6,15 @@
 #pragma once
 #include "stdafx.h"
 #include "VulkanCommon.h"
+#ifdef ANDROID
+// TODO: fix DeviceOptions.h SRGB dependency
+#else
 #include "RenderAPI/DeviceOptions.h"
+#endif
+
+#ifdef ANDROID
+#include <android/native_window.h>
+#endif
 
 class Instance;
 
@@ -57,18 +65,26 @@ namespace PhysicalDevice
             {
                 VkSurfaceFormatKHR availableFormat = *iter;
 
-#ifdef SRGB_PRESENT
-                if (availableFormat.format == VK_FORMAT_B8G8R8A8_SRGB &&
-#else
-                if (availableFormat.format == VK_FORMAT_B8G8R8A8_UNORM &&
-#endif
-                    availableFormat.colorSpace == VK_COLOR_SPACE_SRGB_NONLINEAR_KHR)
+                if (availableFormat.colorSpace == VK_COLOR_SPACE_SRGB_NONLINEAR_KHR)
                 {
-                    return availableFormat;
+                    switch(availableFormat.format)
+                    {
+#ifdef SRGB_PRESENT
+                        case VK_FORMAT_B8G8R8A8_SRGB:
+                        case VK_FORMAT_R8G8B8A8_SRGB:
+#else
+                        case VK_FORMAT_B8G8R8A8_UNORM:
+                        case VK_FORMAT_R8G8B8A8_UNORM:
+#endif
+                            return availableFormat;
+                        default:
+                            break;
+
+                    }
                 }
             }
 
-            return formats[0];
+            return formats[0]; // bit weird?
         }
 
         VkPresentModeKHR FindBestPresentMode()
@@ -97,7 +113,11 @@ namespace PhysicalDevice
             return bestMode;
         }
 
+#ifdef _WINDOWS
         VkExtent2D ChooseSwapExtent(HWND hWnd)
+#else
+        VkExtent2D ChooseSwapExtent(ANativeWindow* nativeWindow)
+#endif
         {
             if (capabilities.currentExtent.width != std::numeric_limits<uint32_t>::max())
             {
@@ -105,6 +125,7 @@ namespace PhysicalDevice
                 return capabilities.currentExtent;
             }
 
+#ifdef _WINDOWS
             RECT rect;
             GetClientRect(hWnd, &rect);
 
@@ -112,6 +133,11 @@ namespace PhysicalDevice
             int height = rect.bottom - rect.top;
 
             VkExtent2D actualExtent = { /*DisplayW, DisplayH*/ (uint32_t)width, (uint32_t)height };
+#else
+            VkExtent2D actualExtent;
+            actualExtent.width = ANativeWindow_getWidth(nativeWindow);
+            actualExtent.height = ANativeWindow_getHeight(nativeWindow);
+#endif
 
             actualExtent.width = std::max(capabilities.minImageExtent.width, std::min(capabilities.maxImageExtent.width, actualExtent.width));
             actualExtent.height = std::max(capabilities.minImageExtent.height, std::min(capabilities.maxImageExtent.height, actualExtent.height));

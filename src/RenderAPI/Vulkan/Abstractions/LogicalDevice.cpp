@@ -93,9 +93,15 @@ VkDevice LogicalDevice::CreateLogicalDevice(VkPhysicalDevice vkPhysicalDevice, W
 
     VkPhysicalDeviceFeatures deviceFeatures = {};
     deviceFeatures.samplerAnisotropy = VK_TRUE;
+#ifdef ANDROID
+    // my android device doesn't support any of the below >_<
+    // really we should have requested these during PhysicalDevice::Find()
+    // TODO:
+#else
     deviceFeatures.shaderClipDistance = VK_TRUE; // for Landscape
     deviceFeatures.textureCompressionBC = VK_TRUE; // for Alex
     deviceFeatures.fillModeNonSolid = VK_TRUE; // for debug
+#endif
     deviceFeatures.shaderImageGatherExtended = VK_TRUE; // for TILED_LIGHTING currently
 
     // note: this duplicates the layer setup in InitInstance()
@@ -108,9 +114,9 @@ VkDevice LogicalDevice::CreateLogicalDevice(VkPhysicalDevice vkPhysicalDevice, W
     {
         requiredLayers.push_back(Instance::ValidationLayerName);
         requiredExtensions.push_back(VK_KHR_RELAXED_BLOCK_LAYOUT_EXTENSION_NAME); // allow weird layouts, eg. "float then float3"
-        requiredExtensions.push_back(VK_KHR_MAINTENANCE1_EXTENSION_NAME); // allow negative heights in viewport to avoid position negate and 1-v
-        requiredExtensions.push_back(VK_KHR_MAINTENANCE2_EXTENSION_NAME); // support VK_IMAGE_LAYOUT_DEPTH_READ_ONLY_STENCIL_ATTACHMENT_OPTIMAL_KHR, see https://www.reddit.com/r/vulkan/comments/7k64qi/image_layout_for_readonly_depth_and_writable/
     }
+    requiredExtensions.push_back(VK_KHR_MAINTENANCE1_EXTENSION_NAME); // allow negative heights in viewport to avoid position negate and 1-v
+    requiredExtensions.push_back(VK_KHR_MAINTENANCE2_EXTENSION_NAME); // support VK_IMAGE_LAYOUT_DEPTH_READ_ONLY_STENCIL_ATTACHMENT_OPTIMAL_KHR, see https://www.reddit.com/r/vulkan/comments/7k64qi/image_layout_for_readonly_depth_and_writable/
 
     VkDeviceCreateInfo deviceCreateInfo = {};
     deviceCreateInfo.sType = VK_STRUCTURE_TYPE_DEVICE_CREATE_INFO;

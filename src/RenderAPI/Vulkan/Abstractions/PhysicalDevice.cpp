@@ -95,16 +95,22 @@ VkPhysicalDevice PhysicalDevice::Find(VkInstance vkInstance, VkSurfaceKHR vkSurf
 
         PhysicalDevice::SwapChainSupport swapChainSupport(vkPhysicalDevice, vkSurface);
 
-        if (deviceProperties.deviceType == VK_PHYSICAL_DEVICE_TYPE_DISCRETE_GPU &&
-            deviceFeatures.geometryShader &&
-            deviceFeatures.samplerAnisotropy &&
-            swapChainSupport.formats.size() &&
-            swapChainSupport.presentModes.size())
+        switch(deviceProperties.deviceType)
         {
-            vkRetPhysicalDevice = vkPhysicalDevice;
-            break;
+            case VK_PHYSICAL_DEVICE_TYPE_DISCRETE_GPU:      // atm: windows
+            case VK_PHYSICAL_DEVICE_TYPE_INTEGRATED_GPU:    // atm: android
+                if (deviceFeatures.samplerAnisotropy &&
+                    swapChainSupport.formats.size() &&
+                    swapChainSupport.presentModes.size())
+                {
+                    vkRetPhysicalDevice = vkPhysicalDevice;
+                }
+                break;
+            default:
+                break;
         }
     }
 
+    assertm(vkRetPhysicalDevice, "failed to find suitable physical device");
     return vkRetPhysicalDevice;
 }
