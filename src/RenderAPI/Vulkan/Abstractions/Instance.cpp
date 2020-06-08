@@ -8,7 +8,7 @@
     #define VULKAN_ALLOW_VALIDATION
 #endif
 
-const char* Instance::ValidationLayerName = "VK_LAYER_LUNARG_standard_validation";
+const char* Instance::ValidationLayerName = "VK_LAYER_KHRONOS_validation";
 
 Instance::Instance()
     : m_validationLayersEnabled(false)

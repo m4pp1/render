@@ -368,7 +368,7 @@ void VulkanRenderPass::End(CommandBuffer* commandBuffer)
             image.m_mipLevels, image.m_numLayers,
             baseMip, numMips, baseLayer, numLayers);
 
-        if (transition.m_isAuto)
+        if (transition.m_isAuto && !m_renderPassSetup.m_fakePass) // TODO: kinda a hack, if we're a fake pass, it's just simpler to transition it
         {
             const_cast<Image&>(image).SetImageLayout(
                 baseMip, numMips, baseLayer, numLayers, 
