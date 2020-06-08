@@ -32,12 +32,14 @@ namespace DeferredDestroy
     extern std::vector<Data> m_deferredDestroys;
     extern int m_frameIndex;
 
+    // changed data.##TYPE to data.TYPE
+    // https://stackoverflow.com/questions/46356185/pasting-formed-an-invalid-processing-token
     #define VULKAN_DEFERRED_DESTROY(TYPE,FUNC) \
         inline void Destroy(Vk##TYPE object) \
         { \
             Data data; \
             data.type = Data::ResourceType_##TYPE; \
-            data.##TYPE = object; \
+            data.TYPE = object; \
             assert(object); \
             data.frameIndex = m_frameIndex; \
             m_deferredDestroys.push_back(data); \
