@@ -106,7 +106,7 @@ SubPass* PassChain::Attach_AddSubPassSetup(const Pass::SubPassSetup& subPassSetu
 
     subPass->m_externalEnabledFlagPtr = subPassSetup.m_enabledFlagPtr;
 
-    const glm::vec4 defaultClearColour = { Device::s_clearColour[0], Device::s_clearColour[1], Device::s_clearColour[2], Device::s_clearColour[3] }; // TODO: s_clearColour should be a vec4
+    const glm::vec4 defaultClearColour(Device::s_clearColour);
     bool firstResult = true;
     for (const Pass::SubPassSetup::OutputRef& outputRef : subPassSetup.m_outputs)
     {

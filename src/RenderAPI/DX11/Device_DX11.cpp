@@ -814,26 +814,26 @@ void Device::InternalSetCamera(Camera* camera, const PerViewConstantBuffer& cb)
     gDX11.SetCamera(cb);
 }
 
-void Device::ClearRenderTarget(Texture* texture, const float* clearColour4)
+void Device::ClearRenderTarget(Texture* texture, const glm::vec4* clearColour4)
 {
     assert(texture->GetType() == Texture::RenderTarget);
 
     if (clearColour4 == NULL)
-        clearColour4 = s_clearColour;
+        clearColour4 = &s_clearColour;
 
     DX11RenderTargetTexture* dxTexture = (DX11RenderTargetTexture*)texture;
 
 #ifdef USE_SRGB
-    float srgbClearColour4[4];
+    glm::vec4 srgbClearColour4;
     bool srgbise = dxTexture->m_dxgiFormat == DXGI_FORMAT_R8G8B8A8_UNORM_SRGB;
 
     if (srgbise)
     {
-        srgbClearColour4[0] = /*SRGBiseChannel*/(clearColour4[0]);
-        srgbClearColour4[1] = /*SRGBiseChannel*/(clearColour4[1]);
-        srgbClearColour4[2] = /*SRGBiseChannel*/(clearColour4[2]);
-        srgbClearColour4[3] = clearColour4[3];
-        clearColour4 = srgbClearColour4;
+        srgbClearColour4.r = /*SRGBiseChannel*/(clearColour4->r);
+        srgbClearColour4.g = /*SRGBiseChannel*/(clearColour4->g);
+        srgbClearColour4.b = /*SRGBiseChannel*/(clearColour4->b);
+        srgbClearColour4.a = clearColour4->a;
+        clearColour4 = &srgbClearColour4;
     }
 #endif
 
@@ -847,7 +847,7 @@ void Device::ClearRenderTarget(Texture* texture, const float* clearColour4)
             
             ID3D11RenderTargetView* rtv = dxTexture->GetRTV(data);
 
-            gDX11.m_immediateContext->ClearRenderTargetView(rtv, clearColour4);
+            gDX11.m_immediateContext->ClearRenderTargetView(rtv, (float*)clearColour4);
         }
     }
 }

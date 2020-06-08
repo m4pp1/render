@@ -71,7 +71,7 @@ public:
     Device(const ApplicationInitData& initData, const LightingConfig& lightingConfig);
     ~Device();
 
-    static float s_clearColour[4];
+    static glm::vec4 s_clearColour;
     static Device* Get() { assert(sm_device); return sm_device; } // bit on the fence whether this is good or not, but we do need it in some weird places (eg. texture loading)
     const LightingConfig& GetLightingConfig() const { return m_lightingConfig; }
     
@@ -164,7 +164,7 @@ public:
 
     void GetViewportRect(ScissorRect& viewportRect) const;
 
-    void ClearRenderTarget(Texture* texture, const float* clearColour4); // NULL clearColour4 = clear to clear colour
+    void ClearRenderTarget(Texture* texture, const glm::vec4* clearColour4); // NULL clearColour4 = clear to clear colour
 
     // these two functions work will use the current camera to set per frame data
     // so must be called at least per frame (TODO: rename them somehow? eg. For/FromCurrentCamera)

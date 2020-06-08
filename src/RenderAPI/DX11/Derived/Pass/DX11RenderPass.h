@@ -58,7 +58,7 @@ public:
         {
             for (const Target& target : m_targets)
                 if (target.m_clear)
-                    device->ClearRenderTarget(target.m_texture, &target.m_colour.x);
+                    device->ClearRenderTarget(target.m_texture, &target.m_colour);
 
             gDX11.SetRenderTargets(
                 rtView,

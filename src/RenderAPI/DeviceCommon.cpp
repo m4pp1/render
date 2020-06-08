@@ -21,7 +21,7 @@
 Device* Device::sm_device = NULL;
 PipelineStateVariantStack gGlobalPipelineVariantStack; // clunky dependency workaround
 
-float Device::s_clearColour[4] = { 0, 0.2f, 0.4f, 1.0f };
+glm::vec4 Device::s_clearColour(0, 0.2f, 0.4f, 1.0f);
 
 const float Device::s_specPowerRangeMin = 0.1f;
 const float Device::s_specPowerRangeMax = 1000.0f;

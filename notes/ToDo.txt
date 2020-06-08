@@ -687,7 +687,7 @@ x reflection of sun in water is bugged
 x tweak crashes on picking new object (need to unregister something global?)
 x spec & normal cubes seem brighter than i remember [think this is ok]
 x SCENERENDER_STATS vs SCENERENDER_DEBUG_STATS (copy/paste)
-- PassChain.cpp: // TODO: s_clearColour should be a vec4
+x PassChain.cpp: // TODO: s_clearColour should be a vec4
 - legacy SSAO broken
 - // TODO: #StaticPassRelic
 - from "glm: port animation system" commit
