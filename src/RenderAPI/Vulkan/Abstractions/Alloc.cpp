@@ -44,7 +44,11 @@ void Allocator::Init(const VkPhysicalDevice vkPhysicalDevice, const VkDevice vkD
         {
             const VkMemoryType& memType = memProperties.memoryTypes[memTypeIndex];
 
+#if 1 // previous logic didn't match anything on android. TODO: in the case we hit multiple ones, we probably want to find the closest match (fewest other bits set)
+            if ((memType.propertyFlags & wantPropertyFlags) == wantPropertyFlags)
+#else // first pass logic
             if (memType.propertyFlags == wantPropertyFlags)
+#endif
             {
                 foundMemTypeIndex = memTypeIndex;
                 foundMemTypeMask |= (1 << memTypeIndex);
@@ -105,7 +109,7 @@ VkDeviceMemory Allocator::Alloc(const VkMemoryRequirements& memRequirements, Hea
         #endif
 
         assertm(false, "exhausted memory in pool with allocating %lld bytes of allocType %d. curr=%lld, size=%lld", memRequirements.size, allocType, memType->m_heap->m_used, memType->m_heap->m_size);
-        return nullptr;
+        return (VkDeviceMemory)nullptr; // HACK: cast
     }
 
     memType->m_heap->m_used += memRequirements.size; // resultant padding not included :(
