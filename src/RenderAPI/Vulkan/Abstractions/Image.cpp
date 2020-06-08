@@ -5,8 +5,12 @@
 #include "CommandBuffer.h"
 #include "DeferredDestroy.h"
 #include "RenderAPI/Core/ImageLoader/ImageArrayLoader.h" // strictly an abstraction fail too, albeit a less dependant one
+#ifdef ANDROID
+// TODO: fix me
+// hacking around and an abstraction fail on USE_SRGB 
+#else
 #include "RenderAPI/DeviceOptions.h" // TODO: strictly this is an abstraction fail, Abstraction/ is supposed to be self-contained
-#include "RenderAPI/Base/Texture/TextureView.h" // TODO: ;)
+#endif
 #include "System/Log.h" // TODO: another abstraction fail
 
 // TODO: don't understand why this is necessary, but without it renderdoc reports not all the mips have been transitioned for all layers
