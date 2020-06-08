@@ -11,14 +11,20 @@ class WindowSurface
 public:
     WindowSurface();
 
-    void Init(Instance* instance, HWND hWnd);
+#ifdef _WINDOWS
+    typedef HWND TSetupParam;
+#else
+    typedef struct ANativeWindow* TSetupParam;
+#endif
+
+    void Init(Instance* instance, TSetupParam param);
     void Done();
 
     VkSurfaceKHR Get() const { assert(m_vkWindowSurface); return m_vkWindowSurface; }
-    HWND GetHWND() { assert(m_hWnd); return m_hWnd; }
+    TSetupParam GetSetupParam() { assert(m_param); return m_param; }
 
 private:
     Instance* m_instance;
-    HWND m_hWnd;
+    TSetupParam m_param;
     VkSurfaceKHR m_vkWindowSurface;
 };

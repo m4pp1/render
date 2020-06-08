@@ -155,7 +155,7 @@ void SwapChain::InitSwapChain(LogicalDevice* logicalDevice)
 
 	VkSurfaceFormatKHR surfaceFormat = swapChainSupport.FindBestFormat(); // could likely hardcode
 	VkPresentModeKHR presentMode = swapChainSupport.FindBestPresentMode(); // could likely hardcode
-	VkExtent2D extent = swapChainSupport.ChooseSwapExtent(m_windowSurface->GetHWND());
+	VkExtent2D extent = swapChainSupport.ChooseSwapExtent(m_windowSurface->GetSetupParam());
 
 	uint32_t imageCount = swapChainSupport.capabilities.minImageCount + 1;
 	if (swapChainSupport.capabilities.maxImageCount > 0 && imageCount > swapChainSupport.capabilities.maxImageCount)
@@ -180,7 +180,15 @@ void SwapChain::InitSwapChain(LogicalDevice* logicalDevice)
 	createInfo.pQueueFamilyIndices = nullptr; // Optional
 
 	createInfo.preTransform = swapChainSupport.capabilities.currentTransform;
-	createInfo.compositeAlpha = VK_COMPOSITE_ALPHA_OPAQUE_BIT_KHR;
+	if (swapChainSupport.capabilities.supportedCompositeAlpha & VK_COMPOSITE_ALPHA_OPAQUE_BIT_KHR)
+    {
+        createInfo.compositeAlpha = VK_COMPOSITE_ALPHA_OPAQUE_BIT_KHR;
+    }
+	else // my android device doesn't support alpha_opaque, fallback
+    {
+	    assert(swapChainSupport.capabilities.supportedCompositeAlpha & VK_COMPOSITE_ALPHA_INHERIT_BIT_KHR);
+        createInfo.compositeAlpha = VK_COMPOSITE_ALPHA_INHERIT_BIT_KHR;
+    }
 
 	createInfo.presentMode = presentMode;
 	createInfo.clipped = VK_TRUE;
