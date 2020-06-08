@@ -97,9 +97,9 @@ LandscapeSceneObject::LandscapeSceneObject(Device* device, const char* heightMap
         );
 
 #ifdef SKY_SHADER
-        m_skyCBCopy.m_skyHiColour = DirectX::XMFLOAT3(0.00f, 0.12f, 1.00f);//DirectX::XMFLOAT3(0.25f, 0.44f, 0.72f);
+        m_skyCBCopy.m_skyHiColour = glm::vec3(0.00f, 0.12f, 1.00f);//DirectX::XMFLOAT3(0.25f, 0.44f, 0.72f);
         m_skyCBCopy.m_maxSkyLum = 0.6f;
-        m_skyCBCopy.m_skyLoColour = DirectX::XMFLOAT3(0.45f, 0.75f, 1.00f);//DirectX::XMFLOAT3(0.75f, 0.85f, 0.92f);
+        m_skyCBCopy.m_skyLoColour = glm::vec3(0.45f, 0.75f, 1.00f);//DirectX::XMFLOAT3(0.75f, 0.85f, 0.92f);
         m_skyCBCopy.m_maxCloudLum = 0.4f;
 
         m_skyCBCopy.m_tiling = 30.0f;
@@ -136,7 +136,7 @@ LandscapeSceneObject::LandscapeSceneObject(Device* device, const char* heightMap
         texSetup.Init("sun.jpg");
 
         matSetup.SetTexture(ShaderType_Frag, texSetup);
-        matSetup.m_genericFrag.m_matDiffuseColour = DirectX::XMFLOAT4(m_sunLuma, m_sunLuma, m_sunLuma, 1.0f);
+        matSetup.m_genericFrag.m_matDiffuseColour = glm::vec4(m_sunLuma, m_sunLuma, m_sunLuma, 1.0f);
 
         // state and object
         RasteriserStateSetup rsSetup;
@@ -190,9 +190,9 @@ LandscapeSceneObject::~LandscapeSceneObject()
 //#endif
 }
 
-void LandscapeSceneObject::Update(const float dt, const DirectX::XMFLOAT3& globalLightVector)
+void LandscapeSceneObject::Update(const float dt, const glm::vec3 &globalLightVector)
 {
-    m_matrix = DirectX::XMMatrixScaling(m_scale, m_heightScale, m_scale); // y is weird, surely this would be more useful as: m_scale * m_heightScale
+    m_matrix = glm::scale(glm::vec3(m_scale, m_heightScale, m_scale)); // y is weird, surely this would be more useful as: m_scale * m_heightScale
 #ifdef USE_WATER
     ReflectionView::Landscape_SetVars(GetSeaLevel(), m_matrix);
 #endif
@@ -200,15 +200,15 @@ void LandscapeSceneObject::Update(const float dt, const DirectX::XMFLOAT3& globa
     float xzHalf = m_scale / 2.0f;
     float yHalf = m_heightScale / 2.0f;
     m_bounds.Set(
-        DirectX::XMLoadFloat3(&DirectX::XMFLOAT3(-xzHalf, -yHalf, -xzHalf)),
-        DirectX::XMLoadFloat3(&DirectX::XMFLOAT3(+xzHalf, +yHalf, +xzHalf)));
+        glm::vec3(-xzHalf, -yHalf, -xzHalf),
+        glm::vec3(+xzHalf, +yHalf, +xzHalf));
 
     m_terrain->LandscapeUpdate(GetSeaLevel());
 #ifdef USE_WATER
     m_water->LandscapeUpdate(Device::Get(), dt, m_matrix);
 #endif
 
-    DirectX::XMFLOAT3 pos(globalLightVector);
+    glm::vec3 pos(globalLightVector);
     pos.x *= m_sunDistance;
     pos.y *= m_sunDistance;
     pos.z *= m_sunDistance;
@@ -268,11 +268,11 @@ void LandscapeSceneObject::RenderSky(Device* device) const
 
         #ifdef DEBUG_SKY
             scale = 10.0f;
-            DirectX::XMMATRIX matrix = DirectX::XMMatrixScaling(scale, scale, scale);
+            glm::matrix matrix = glm::scale(glm::vec3(scale));
         #else
-            DirectX::XMMATRIX matrix = DirectX::XMMatrixScaling(scale, scale, scale);
+            glm::matrix matrix = glm::scale(glm::vec3(scale));
             //matrix *= DirectX::XMMatrixRotationX((float)M_PI / 2.0f);
-            matrix *= DirectX::XMMatrixTranslation(0, -m_scale * 0.5f, 0);
+            matrix = glm::mul(matrix, glm::translate(glm::vec3(0, -m_scale * 0.5f, 0)));
         #endif
 
         m_sky->Render(device, matrix);
@@ -283,8 +283,8 @@ void LandscapeSceneObject::RenderSky(Device* device) const
     {
         ScopedDebugEvent marker(device, "Sun");
 
-        DirectX::XMMATRIX matrix = DirectX::XMMatrixScaling(m_sunScale, m_sunScale, m_sunScale);
-        matrix *= DirectX::XMMatrixTranslationFromVector(DirectX::XMLoadFloat3(&m_sunPosition));
+        glm::matrix matrix = glm::scale(glm::vec3(m_sunScale));
+        matrix = glm::mul(matrix, glm::translate(m_sunPosition));
         m_sun->Render(device, matrix);
     }
 

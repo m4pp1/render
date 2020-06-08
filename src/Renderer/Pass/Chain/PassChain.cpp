@@ -36,7 +36,7 @@ void PassChain::Attach(Device* device)
         pass->Attach(device);
         pass->AttachToPassChain(this);
 
-        if (pass->IsEnabled())
+        //if (pass->IsEnabled()) // TODO: #StaticPassRelic
             sourceSubPass = Attach_AddPass(device, pass, sourceSubPass);
     }
 
@@ -106,7 +106,7 @@ SubPass* PassChain::Attach_AddSubPassSetup(const Pass::SubPassSetup& subPassSetu
 
     subPass->m_externalEnabledFlagPtr = subPassSetup.m_enabledFlagPtr;
 
-    const DirectX::XMFLOAT4 defaultClearColour = { Device::s_clearColour[0], Device::s_clearColour[1], Device::s_clearColour[2], Device::s_clearColour[3] };
+    const glm::vec4 defaultClearColour = { Device::s_clearColour[0], Device::s_clearColour[1], Device::s_clearColour[2], Device::s_clearColour[3] }; // TODO: s_clearColour should be a vec4
     bool firstResult = true;
     for (const Pass::SubPassSetup::OutputRef& outputRef : subPassSetup.m_outputs)
     {
@@ -755,7 +755,7 @@ void PassChain::EndPass(Device* device, Pass* pass)
     device->PopDebugEvent();
 }
 
-void PassChain::EnableToggled()
+void PassChain::EnableToggled() // TODO: #StaticPassRelic
 {
     Device* device = Device::Get();
     Detach(device);

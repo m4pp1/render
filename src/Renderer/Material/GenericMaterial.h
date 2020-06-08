@@ -52,7 +52,7 @@ struct GenericMaterialTextureSetup : MaterialTextureSetup
 // TODO: possibly move to Vert/Frag naming scheme?
 struct GenericMaterialVertexConstantBufferData
 {
-	DirectX::XMVECTOR       m_oneOverHeightMapSize;
+	glm::vec2               m_oneOverHeightMapSize;
 };
 
 // see cbPerObjectMaterial in SimplePixel.hlsl
@@ -61,12 +61,12 @@ struct GenericMaterialPixelConstantBufferData
     void InitDefaults()
     {
         // DEFERRED_LIGHTING will need this initialised to something
-        m_matSpecularColourShininess = DirectX::XMFLOAT4(0, 0, 0, 1);
+        m_matSpecularColourShininess = glm::vec4(0, 0, 0, 1);
     }
 
-	DirectX::XMFLOAT4       m_matAmbientColour;
-	DirectX::XMFLOAT4       m_matDiffuseColour; // tbh, weird to have this in the pixel shader. this is just per the stolen original
-	DirectX::XMFLOAT4       m_matSpecularColourShininess; // .rgb = colour, .a = shininess
+	glm::vec4               m_matAmbientColour;
+	glm::vec4               m_matDiffuseColour; // tbh, weird to have this in the pixel shader. this is just per the stolen original
+	glm::vec4               m_matSpecularColourShininess; // .rgb = colour, .a = shininess
 	float                   m_reflectivity;
 	float                   m_detailPower;
 	float                   m_detailRange;

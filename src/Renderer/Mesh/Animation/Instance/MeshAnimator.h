@@ -19,12 +19,12 @@ public:
 
     void Update(float dt);
 
-    void DebugRender(Device* device, const DirectX::XMMATRIX& matrix);
+    void DebugRender(Device* device, const glm::matrix& matrix);
 
     StructuredBuffer* GetBoneMatrices() { return m_boneMatrices; }
 
 private:
-    void BuildFlatBoneWorldMatrices(SkeletonBone* bone, const DirectX::XMMATRIX& parentMatrix);
+    void BuildFlatBoneWorldMatrices(SkeletonBone* bone, const glm::matrix& parentMatrix);
 
 private:
     const AnimationSet* m_animationSet;
@@ -33,6 +33,6 @@ private:
     float m_time;
 
     StructuredBuffer* m_boneMatrices;
-    std::vector<DirectX::XMMATRIX> m_flatBoneLocalMatrix;
-    std::vector<DirectX::XMMATRIX> m_flatBoneWorldMatrix;
+    std::vector<glm::matrix> m_flatBoneLocalMatrix;
+    std::vector<glm::matrix> m_flatBoneWorldMatrix;
 };

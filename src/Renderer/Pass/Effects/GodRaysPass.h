@@ -7,7 +7,7 @@ class GodRaysPass : public Pass
 public:
     GodRaysPass();
 
-    void SetSunVars(const DirectX::XMFLOAT3& sunPosition, const float sunRadius) { m_sunPosition = sunPosition; m_sunRadius = sunRadius; }
+    void SetSunVars(const glm::vec3& sunPosition, const float sunRadius) { m_sunPosition = sunPosition; m_sunRadius = sunRadius; }
 
 protected:
     void GatherSubPassSetups(const TemplateData& templateData, std::vector<SubPassSetup>& subPassSetups);
@@ -15,28 +15,28 @@ protected:
 
 private:
     void UpdateOcclusionConstantBuffer(Device* device);
-    void UpdateOcclusionVertexBuffer(const DirectX::XMMATRIX& viewProj, const float cameraAspect);
-    void UpdateGlowConstantBuffer(const DirectX::XMMATRIX& viewProj);
+    void UpdateOcclusionVertexBuffer(const glm::matrix& viewProj, const float cameraAspect);
+    void UpdateGlowConstantBuffer(const glm::matrix& viewProj);
 
     VertexData          m_buildOcclusionVertexData;
     Vertex              m_buildOcclusionVertices[4];
 
     struct MaskConstantBufferData
     {
-        DirectX::XMFLOAT2       m_screenSize;
+        glm::vec2               m_screenSize;
     };
     UniformData                 m_maskUB;
     MaskConstantBufferData      m_maskCB;
 
     struct GlowPixelConstantBufferData
     {
-        DirectX::XMFLOAT2   m_sunPositionScreen;
+        glm::vec2           m_sunPositionScreen;
         float               m_exposure;
         float               m_padding;
-        DirectX::XMFLOAT3   m_colour;
+        glm::vec3           m_colour;
     };
 
-    DirectX::XMFLOAT3   m_sunPosition;
+    glm::vec3           m_sunPosition;
     float               m_sunRadius;
 
     UniformData                 m_glowUB;

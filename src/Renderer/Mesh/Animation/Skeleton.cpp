@@ -12,7 +12,7 @@ Skeleton::Skeleton()
 {
 }
 
-void Skeleton::DebugRender(const std::vector<DirectX::XMMATRIX>& flatBoneLocalMatrix, const DirectX::XMMATRIX& matrix) const
+void Skeleton::DebugRender(const std::vector<glm::matrix>& flatBoneLocalMatrix, const glm::matrix& matrix) const
 {
     if (SkeletonBoneDebugFlags)
         m_root->DebugRender(flatBoneLocalMatrix, matrix, SkeletonBoneDebugFlags);

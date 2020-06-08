@@ -150,7 +150,7 @@ void TAAPass::Attach(Device* device)
 void TAAPass::Update(const TemplateData& templateData)
 {
 #ifdef TAA_JITTER
-    DirectX::XMFLOAT4 offset;
+    glm::vec3 offset;
 
     if (IsEnabled())
     {
@@ -168,14 +168,14 @@ void TAAPass::Update(const TemplateData& templateData)
 
         offset.x = halfPixelX * sign;
         offset.y = halfPixelY * sign;
-        offset.z = offset.w = 0.0f;
+        offset.z = 0.0f;
     }
     else
     {
-        offset = DirectX::XMFLOAT4(0, 0, 0, 0);
+        offset = glm::vec3(0, 0, 0);
     }
 
-    m_view->SetCameraOffset(DirectX::XMLoadFloat4(&offset));
+    m_view->SetCameraOffset(offset);
 
 #endif
 

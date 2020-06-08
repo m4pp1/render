@@ -5,6 +5,7 @@
 #include "RenderAPI/Base/Buffer/VertexLayoutSetup.h"
 #include "RenderAPI/Base/State/PipelineState.h"
 #include "RenderAPI/Device.h"
+#include "System/Log.h"
 
 namespace DebugLine
 {
@@ -12,15 +13,16 @@ namespace DebugLine
     PipelineState* g_pipelineState;
     VertexBuffer* g_vertexBuffer;
 
-    const size_t MaxLines = 256;
+    const size_t MaxLines = 4096;
     const size_t MaxVertices = MaxLines * 2;
 
     struct Vertex
     {
-        DirectX::XMFLOAT3   position;
-        DirectX::XMFLOAT4   colour;
+        glm::vec3   position;
+        glm::vec4   colour;
     } g_vertices[MaxVertices];
     size_t g_numVertices = 0;
+    size_t g_numAttempted = 0;
 
     void Init(Device* device)
     {
@@ -52,22 +54,23 @@ namespace DebugLine
 
     void BeginView()
     {
-        g_numVertices = 0;
+        g_numVertices = g_numAttempted = 0;
     }
 
-    void Queue3D(DirectX::XMVECTOR start, DirectX::XMVECTOR end)
+    void Queue3D(const glm::vec3& start, const glm::vec3& end)
     {
         Vertex* vertexCur = &g_vertices[g_numVertices];
         Vertex* vertexEnd = &g_vertices[MaxVertices];
 
         if (vertexCur + 2 <= vertexEnd)
         {
-            DirectX::XMStoreFloat3(&(vertexCur[0].position), start);
-            DirectX::XMStoreFloat3(&(vertexCur[1].position), end);
-            vertexCur[0].colour = vertexCur[1].colour = DirectX::XMFLOAT4(1, 0, 0, 1); // TODO: for this to be necessary, it means that the initial data wasn't uploaded
+            vertexCur[0].position = start;
+            vertexCur[1].position = end;
+            vertexCur[0].colour = vertexCur[1].colour = glm::vec4(1, 0, 0, 1); // TODO: for this to be necessary, it means that the initial data wasn't uploaded
             g_numVertices += 2;
         }
-        // else warning: overflowed
+
+        g_numAttempted += 2;
     }
 
     void RenderAll()
@@ -84,6 +87,9 @@ namespace DebugLine
             g_device->SetPipelineState(g_pipelineState);
             g_device->SetVertexBuffer(g_vertexBuffer);
             g_device->Draw((UINT)g_numVertices, 0);
+
+            if (g_numAttempted > MaxVertices)
+                Log("DebugLine overflowed %d>%d\n", g_numAttempted, MaxVertices);
         }
     }
 }

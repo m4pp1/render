@@ -3,6 +3,7 @@
 #include "RenderAPI/Vulkan/Vulkan.h"
 #include "RenderAPI/Core/Camera/Camera.h"
 #include "RenderAPI/Core/Light/DeviceLight.h"
+#include "Maths/MiscGLM.h"
 
 void Device::SetLightingPixelConstantBuffer(const LightingPixelConstantBuffer& cbData)
 {
@@ -24,7 +25,7 @@ bool Device::SupportsSingleLightPushConstants()
     return gVulkan.m_supportsSingleLightPushConstants;
 }
 
-void Device::SetSingleLightPushConstants(const Light& srcLight, const DirectX::XMMATRIX& sphereMatrix)
+void Device::SetSingleLightPushConstants(const Light& srcLight, const glm::matrix& sphereMatrix)
 {
     Vulkan::PushConstants pushConstants;
     Vulkan::PushConstants::SingleLight& pc = pushConstants.m_singleLight;
@@ -36,7 +37,7 @@ void Device::SetSingleLightPushConstants(const Light& srcLight, const DirectX::X
 
     ScissorRect scissorRect;
     pc.light.Init(srcLight, camera, viewportRect, scissorRect);
-    pc.matrix = DirectX::XMMatrixTranspose(sphereMatrix * camera->GetViewMatrix());
+    pc.matrix = glm::transpose(glm::mul(sphereMatrix,camera->GetViewMatrix()));
 
     gVulkan.CMD_SetPushConstants(pushConstants);
 

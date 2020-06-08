@@ -12,6 +12,7 @@
 #include "RenderAPI/Core/Light/DeviceLight.h"
 #include "RenderAPI/DeviceOptions.h" // SRGB_PRESENT
 #include "System/Log.h"
+#include <DirectXMath.h> // XMFLOAT3
 
 const bool DeviceDebug_ReportLeaks = 1;
 

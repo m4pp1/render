@@ -98,7 +98,10 @@ void Mesh::Render(Device* device, const ObjectRenderData& objectRenderData, Stru
 
     device->SetMaterial(m_material);
 
+#ifdef MESH_HIDE_GEOM
+#else
     device->DrawIndexed(m_numIndices, 0, 0);
+#endif
 
     #if defined(MESH_DEBUG) && defined(MESH_RENDER_NORMALS)
     RenderMeshDebug(device, objectRenderData.m_worldMatrix);
@@ -106,7 +109,7 @@ void Mesh::Render(Device* device, const ObjectRenderData& objectRenderData, Stru
 }
 
 #if defined(MESH_DEBUG) && defined(MESH_RENDER_NORMALS)
-void Mesh::RenderMeshDebug(Device* device, const DirectX::XMMATRIX& matrix)
+void Mesh::RenderMeshDebug(Device* device, const glm::matrix& matrix)
 {
     ScopedDebugEvent normals(device, "debugNormals");
 
@@ -125,14 +128,14 @@ void Mesh::RenderMeshDebug(Device* device, const DirectX::XMMATRIX& matrix)
         float* pos = (float*)(data + offsetPos);
         float* nrm = (float*)(data + offsetNormal);
 
-        DirectX::XMVECTOR posVec = DirectX::XMLoadFloat3((DirectX::XMFLOAT3*)pos);
-        DirectX::XMVECTOR nrmVec = DirectX::XMLoadFloat3((DirectX::XMFLOAT3*)nrm);
-        nrmVec = DirectX::XMVectorScale(nrmVec, MeshDebug_NormalScale);
+        glm::vec3 posVec = (glm::vec3&)*pos;
+        glm::vec3 nrmVec = (glm::vec3&)*nrm;
+        nrmVec = nrmVec * MeshDebug_NormalScale;
 
-        DirectX::XMVECTOR endVec = DirectX::XMVectorAdd(posVec, nrmVec);
+        glm::vec3 endVec = posVec + nrmVec;
 
-        posVec = DirectX::XMVector3Transform(posVec, matrix);
-        endVec = DirectX::XMVector3Transform(endVec, matrix);
+        posVec = glm::transform(posVec, matrix);
+        endVec = glm::transform(endVec, matrix);
 
         DebugLine::Queue3D(posVec, endVec);
     }

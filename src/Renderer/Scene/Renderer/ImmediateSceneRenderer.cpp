@@ -9,12 +9,12 @@ void ImmediateSceneRenderer::Init(Camera* camera, SceneObject* root)
 
 void ImmediateSceneRenderer::RenderPass(Device* device, const SceneRenderPass sceneRenderPass) const
 {
-    RenderObject(device, m_root, DirectX::XMMatrixIdentity(), sceneRenderPass);
+    RenderObject(device, m_root, glm::identity_matrix(), sceneRenderPass);
 }
 
-void ImmediateSceneRenderer::RenderObject(Device* device, SceneObject* sceneObject, const DirectX::XMMATRIX& parentMatrix, const SceneRenderPass sceneRenderPass) const
+void ImmediateSceneRenderer::RenderObject(Device* device, SceneObject* sceneObject, const glm::matrix& parentMatrix, const SceneRenderPass sceneRenderPass) const
 {
-    DirectX::XMMATRIX worldMatrix = sceneObject->GetLocalMatrix() * parentMatrix;
+    glm::matrix worldMatrix = glm::mul(sceneObject->GetLocalMatrix(), parentMatrix);
 
     if (sceneObject->m_sceneRenderPassMask & (1 << sceneRenderPass))
     {

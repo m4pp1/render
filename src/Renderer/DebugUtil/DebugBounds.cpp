@@ -21,9 +21,9 @@ namespace DebugBounds
 
     struct Vertex
     {
-        DirectX::XMFLOAT3   position;
-        DirectX::XMFLOAT2   uv;
-        DirectX::XMFLOAT3   normal;
+        glm::vec3   position;
+        glm::vec2   uv;
+        glm::vec3   normal;
     };
 
     const float s = 1.0f;// 0.5f;
@@ -80,7 +80,7 @@ namespace DebugBounds
 
     struct Pass
     {
-        DirectX::XMMATRIX g_data[MaxBounds];
+        glm::matrix g_data[MaxBounds];
         size_t g_numData;
     } g_pass[NumPass];
 
@@ -123,19 +123,19 @@ namespace DebugBounds
             g_pass[pass].g_numData = 0;
     }
 
-    void Queue(const Bounds& bounds, const DirectX::XMMATRIX& transform, const bool depthTest)
+    void Queue(const Bounds& bounds, const glm::matrix& transform, const bool depthTest)
     {
         Pass& pass = g_pass[depthTest ? 1 : 0];
 
         if (pass.g_numData < MaxBounds)
         {
-            DirectX::XMVECTOR centre = bounds.CalcCentre();
-            DirectX::XMVECTOR extent = DirectX::XMVectorSubtract(bounds.GetMax(), centre);
+            glm::vec3 centre = bounds.CalcCentre();
+            glm::vec3 extent = bounds.GetMax() - centre;
 
-            DirectX::XMMATRIX matrix;
-            matrix = DirectX::XMMatrixScalingFromVector(extent);
-            matrix *= DirectX::XMMatrixTranslationFromVector(centre);
-            matrix *= transform;
+            glm::matrix matrix;
+            matrix = glm::scale(glm::identity_matrix(), extent);
+            matrix = glm::mul(matrix, glm::translate(centre));
+            matrix = glm::mul(matrix, transform);
 
             pass.g_data[pass.g_numData++] = matrix;
         }

@@ -9,8 +9,8 @@ public:
     Frustum(const Camera& camera);
 
     // returns true if partially or completely inside
-    bool Test(const DirectX::XMVECTOR& point) const;
-    bool Test(const DirectX::XMVECTOR& point, const float radius) const;
+    bool Test(const glm::vec3& point) const;
+    bool Test(const glm::vec3& point, const float radius) const;
     bool Test(const Bounds& bounds) const;
 
 private:
@@ -26,5 +26,5 @@ private:
         Num_Planes
     };
 
-    DirectX::XMVECTOR m_planes[Num_Planes];
+    glm::vec4 m_planes[Num_Planes];
 };

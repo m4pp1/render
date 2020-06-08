@@ -25,25 +25,24 @@ void LightSceneObject::Update(Scene* scene, float dt)
 
 void LightSceneObject::SetLightVector()
 {
-    DirectX::XMMATRIX matrix = GetWorldMatrix();
+    glm::matrix matrix = GetWorldMatrix();
 
     if (m_light.m_isPoint)
     {
-        DirectX::XMStoreFloat3(&m_light.m_vector, matrix.r[3]);
+        matrix[3] = glm::vec4(m_light.m_vector, 1);
     }
     else
     {
-        matrix.r[3] = DirectX::g_XMIdentityR3; // clear out the translation
+        glm::matrix_clear_translation(matrix);
 
         // hack 1: this shouldn't be necessary
-        DirectX::XMMATRIX fudgeMatrix = DirectX::XMMatrixRotationY((float)M_PI / 2.0f);
+        glm::matrix fudgeMatrix = glm::rotate((float)M_PI / 2.0f, glm::vec3(0, 1, 0));
         matrix *= fudgeMatrix;
 
         assert(m_light.m_worldSpaceDirectional);
 
         // hack 2: you would think you'd want R2
-        DirectX::XMVECTOR vec = DirectX::XMVector3TransformCoord(DirectX::g_XMIdentityR0, matrix);
-
-        DirectX::XMStoreFloat3(&m_light.m_vector, vec);
+        glm::vec4 r0(1, 0, 0, 0);
+        m_light.m_vector = glm::transform(r0, matrix);
     }
 }

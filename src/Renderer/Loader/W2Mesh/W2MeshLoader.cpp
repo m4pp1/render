@@ -188,7 +188,7 @@ void ImportW2Mesh(const char* filename, const ResourceParams& params, SceneObjec
 {
     W2MeshLoader loader(filename, params, attachObject);
 
-    DirectX::XMMATRIX matrix = attachObject->GetLocalMatrix();
-    matrix *= DirectX::XMMatrixRotationX(-(float)M_PI / 2.0f); // so default rotation rotates around waist
+    glm::matrix matrix = attachObject->GetLocalMatrix();
+    matrix = glm::mul(matrix, glm::rotate(-(float)M_PI / 2.0f, glm::vec3(1, 0, 0))); // so default rotation rotates around waist
     attachObject->SetLocalMatrix(matrix);
 }

@@ -9,19 +9,19 @@ class Camera;
 // see cbPerView in CommonMatrix.hlsl
 struct PerViewConstantBuffer
 {
-    DirectX::XMMATRIX   m_view, m_proj;
-    DirectX::XMMATRIX   m_invView, m_invProj;
-    DirectX::XMFLOAT2   m_depthPlanes;
-    DirectX::XMFLOAT2   m_specPowerRange;
+    glm::matrix         m_view, m_proj;
+    glm::matrix         m_invView, m_invProj;
+    glm::vec2           m_depthPlanes;
+    glm::vec2           m_specPowerRange;
 };
 
 // see cbPerObjectGeneric in GenericVertex.hlsl
 struct PerObjectVertexConstantBuffer
 {
-    DirectX::XMMATRIX   m_world;
-    DirectX::XMMATRIX   m_worldView;
-    DirectX::XMMATRIX   m_worldViewProjection;      // was XMFLOAT4X4
-    DirectX::XMMATRIX   m_prevWorldViewProjection;  // this will only be USED if VELOCITY is defined in the shader, but we need the struct to be a known size
+    glm::matrix         m_world;
+    glm::matrix         m_worldView;
+    glm::matrix         m_worldViewProjection;      // was XMFLOAT4X4
+    glm::matrix         m_prevWorldViewProjection;  // this will only be USED if VELOCITY is defined in the shader, but we need the struct to be a known size
 };
 
 struct CameraVars
@@ -31,13 +31,13 @@ struct CameraVars
     {
     }
 
-    void Set(Camera* camera, DirectX::XMVECTOR cameraOffset);
+    void Set(Camera* camera, const glm::vec3& cameraOffset);
 
     Camera*             m_activeCamera;
-    DirectX::XMMATRIX   m_jitter;
-    DirectX::XMMATRIX   m_currView;
-    DirectX::XMMATRIX   m_currViewProj; // jitter applied
-    DirectX::XMMATRIX   m_lastViewProj;
+    glm::matrix         m_jitter;
+    glm::matrix         m_currView;
+    glm::matrix         m_currViewProj; // jitter applied
+    glm::matrix         m_lastViewProj;
 };
 
 // dx11 style rect: where right is confusingly a width if x is 0

@@ -18,8 +18,8 @@ public:
     void RenderPass(Device* device, const SceneRenderPass sceneRenderPass) const;
 
 private:
-    void Gather(Camera* camera, const Frustum& frustum, SceneObject* sceneObject, const DirectX::XMMATRIX& parentMatrix);
-    bool PassedFrustumTest(const Frustum& frustum, SceneObject* sceneObject, const DirectX::XMMATRIX& worldMatrix) const;
+    void Gather(Camera* camera, const Frustum& frustum, SceneObject* sceneObject, const glm::matrix& parentMatrix);
+    bool PassedFrustumTest(const Frustum& frustum, SceneObject* sceneObject, const glm::matrix& worldMatrix) const;
 
 private:
     enum ECullTest

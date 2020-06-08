@@ -19,8 +19,8 @@ private:
 
     struct PixelConstantBuffer
     {
-        DirectX::XMFLOAT2   g_screenSize;
-        DirectX::XMFLOAT2   g_randomTextureSize;
+        glm::float2         g_screenSize;
+        glm::float2         g_randomTextureSize;
         float               g_scale;
         float               g_bias;
         float               g_sampleRadius;

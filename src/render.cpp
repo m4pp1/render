@@ -110,6 +110,7 @@ const char* g_forceModel =
     //"models\\acc\\PC_ShaoJun.psk"
     //"models\\acc\\PC_Orelov.psk"
     //"models\\karen\\Karen_Suit.dae"
+    //"models\\witcher3\\triss1_export\\triss1.obj"
     //"models\\witcher3\\triss1_w2mesh\\body_01_wa__triss.w2mesh"
     //"models\\witcher3\\triss1_w2mesh\\he_01_wa__triss.w2mesh"
     "models\\sponza\\sponza.obj"
@@ -125,7 +126,7 @@ public:
         //DirectX::XMStoreFloat3(&light.m_vector, camera.GetEyePos()); m_global.m_radius = 150.0f;
         m_global.m_isPoint = true;
         #else
-        m_global.m_vector = DirectX::XMFLOAT3(0, 0.0f, -1);
+        m_global.m_vector = glm::vec3(0, 0.0f, -1);
         //m_global.m_vector = DirectX::XMFLOAT3(0.5f, 1.0f, -0.5f);
         m_global.m_isPoint = false;
         #endif
@@ -136,11 +137,11 @@ public:
         #endif
 
         #ifdef TERRAIN_TEST
-        m_global.m_vector = DirectX::XMFLOAT3(0.42f, 0.39f, 0.23f);
+        m_global.m_vector = glm::vec3(0.42f, 0.39f, 0.23f);
         m_global.m_worldSpaceDirectional = true;
         #endif
 
-        m_global.m_colour = DirectX::XMFLOAT3(1.0f, 1.0f, 1.0f);
+        m_global.m_colour = glm::vec3(1.0f, 1.0f, 1.0f);
     }
 
     void AddTweakables()
@@ -153,7 +154,7 @@ public:
 
     void SetOnViewLighting(ViewLighting& viewLighting)
     {
-        DirectX::XMFLOAT3 ambientLight = DirectX::XMFLOAT3(ambient, ambient, ambient);
+        glm::vec3 ambientLight(ambient);
 
         #ifdef GLOBAL_POS_LIGHT
         #else
@@ -163,18 +164,19 @@ public:
         viewLighting.SetGlobalLights(ambientLight, &m_global, 1);
     }
 
-    const DirectX::XMFLOAT3& GetGlobalLightVector() const { return m_global.m_vector; }
+    const glm::vec3& GetGlobalLightVector() const { return m_global.m_vector; }
 
 private:
     Light m_global;
 };
 
-void SetDeferredLightsOnViewLighting(ViewLighting& viewLighting, DirectX::XMVECTOR sceneCentre, float sceneRadius, const float dt)
+void SetDeferredLightsOnViewLighting(ViewLighting& viewLighting, const glm::vec3& sceneCentre, float sceneRadius, const float dt)
 {
     static float time = 0;
 
 #if 1
-    const size_t numDeferredLights = /*2;*/64;
+    const size_t numDeferredLights = 64;
+    //const size_t numDeferredLights = 2;
     const float ringRadius = sceneRadius * 0.25f;//0.16f;//20.0f;
     const float ringYFreqMul = 4.0f;
     const float ringYMagMul = ringRadius * 0.5f;//10.0f;
@@ -187,20 +189,20 @@ void SetDeferredLightsOnViewLighting(ViewLighting& viewLighting, DirectX::XMVECT
     float f = 0;
     for(unsigned int i = 0; i < numDeferredLights; ++i, f += step, ++light)
     {
-        DirectX::XMVECTOR vec = DirectX::XMLoadFloat3(&DirectX::XMFLOAT3(0, 0, ringRadius));
-        DirectX::XMMATRIX matrix = DirectX::XMMatrixRotationY(f + time);
-        vec = DirectX::XMVector3Transform(vec, matrix);
-        vec = DirectX::XMVectorAdd(vec, sceneCentre);
-        vec = DirectX::XMVectorAdd(vec, DirectX::XMLoadFloat3(&DirectX::XMFLOAT3(0, sinf(f * ringYFreqMul) * ringYMagMul, 0)));
+        glm::vec3 vec = glm::vec3(0, 0, ringRadius);
+        glm::matrix matrix = glm::rotate(f + time, glm::vec3(0,1,0));
+        vec = glm::transform(vec, matrix);
+        vec += sceneCentre;
+        vec += glm::vec3(0, sinf(f * ringYFreqMul) * ringYMagMul, 0);
 
-        DebugLocator::Queue(DirectX::XMMatrixTranslationFromVector(vec));
+        DebugLocator::Queue(glm::translate(vec));
 
         float l = 1.0f;
-        DirectX::XMStoreFloat3(&light->m_vector, vec);
+        light->m_vector = vec;
         light->m_debugRenderflags = Light::DebugRenderFlags_Locator | Light::DebugRenderFlags_Radius;
         light->m_isPoint = /*(i % 2) == 0;*/true;
         light->m_radius = ringYMagMul;// 10.0f;
-        light->m_colour = DirectX::XMFLOAT3(l, l, l);
+        light->m_colour = glm::vec3(l, l, l);
         light->SetName("orbit");
 
         //Sphere::Queue(light->m_vector, light->m_radius, true); << outside View, won't work << nb. lights can be rendered by LIGHT_RENDER_MARKERS
@@ -272,7 +274,7 @@ public:
 
         GenericMaterialSetup matSetup;
         matSetup.m_name = "DummySky";
-        matSetup.m_genericFrag.m_matDiffuseColour = DirectX::XMFLOAT4(0.0f, 0.2f, 0.4f, 0);
+        matSetup.m_genericFrag.m_matDiffuseColour = glm::vec4(0.0f, 0.2f, 0.4f, 0);
 
         std::vector<std::string> defines;
         defines.push_back("DIFFUSE_COLOUR");
@@ -290,8 +292,8 @@ public:
 
         float half = 0.5f;
         m_bounds.Set(
-            DirectX::XMLoadFloat3(&DirectX::XMFLOAT3(-half, -half, -half)),
-            DirectX::XMLoadFloat3(&DirectX::XMFLOAT3(+half, +half, +half)));
+            glm::vec3(-half, -half, -half),
+            glm::vec3(+half, +half, +half));
 
         m_scale = 100.0f;
     }
@@ -301,10 +303,11 @@ public:
         delete m_unitSphere;
     }
 
-    void SetPos(const DirectX::XMVECTOR& pos)
+    void SetPos(const glm::vec3& pos)
     {
-        DirectX::XMMATRIX matrix = DirectX::XMMatrixScaling(m_scale, m_scale, m_scale);
-        matrix *= DirectX::XMMatrixTranslationFromVector(pos);
+        glm::matrix matrix = glm::scale(glm::vec3(m_scale));
+        glm::matrix translateMatrix = glm::translate(pos);
+        matrix = glm::mul(matrix, translateMatrix);
         SetLocalMatrix(matrix);
     }
 
@@ -334,8 +337,8 @@ public:
     {
         float half = 0.5f;
         m_bounds.Set(
-            DirectX::XMLoadFloat3(&DirectX::XMFLOAT3(-half, -half, -half)),
-            DirectX::XMLoadFloat3(&DirectX::XMFLOAT3(+half, +half, +half)));
+            glm::vec3(-half, -half, -half),
+            glm::vec3(+half, +half, +half));
     }
 
 protected:
@@ -357,7 +360,7 @@ public:
     PlaceholderCullableObjects(Scene& scene)
     {
         // from default POV, these are
-        DirectX::XMFLOAT3 pos[] =
+        glm::vec3 pos[] =
         {
             { +5, 0, +5 },  // top left
 #if 1
@@ -387,7 +390,7 @@ public:
             SceneObject* object = scene.Import("models\\cube\\normal\\cube.fbx", params);
             object->SetCullAndFadeDistances(cullDist, fadeDist);
 
-            DirectX::XMMATRIX matrix = DirectX::XMMatrixTranslationFromVector(DirectX::XMLoadFloat3(&pos[i]));
+            glm::matrix matrix = glm::translate(pos[i]);
             object->SetLocalMatrix(matrix);
         }
     }
@@ -452,10 +455,16 @@ private:
     Device* m_device;
     Camera* m_camera;
     View* m_mainView;
+#ifdef TERRAIN_TEST
+    ReflectionView* m_reflectionView;
+    SceneRendererPass* m_reflectionSceneRenderPass;
+    LandscapeSceneObject* m_landscapeSceneObject;
+    PlaceholderCullableObjects* m_cullables;
+#endif
     SmoothTimer m_dtSmoother;
     float m_lastPresentTime = 0;
 
-    DefaultGlobalLights m_defaultGlobalLights;
+    DefaultGlobalLights* m_defaultGlobalLights;
     DummyTweakClass* m_dummy;
 
     PassChain* m_passChain;
@@ -463,7 +472,7 @@ private:
     DebugPass* m_debugPostProcess;
     Scene* m_scene;
 
-    DirectX::XMVECTOR m_sceneCentre;
+    glm::vec3 m_sceneCentre;
     float m_sceneRadius;
 
 #ifdef TWEAK_ENABLED
@@ -525,8 +534,8 @@ void RenderApplication::InitScene(const ApplicationInitData& initData)
         hasSkyBox = true;
 
         const int reflectionDownsample = 1;//2;
-        SceneRendererPass* reflectionSceneRenderPass = new ForwardSceneRendererRenderPass("reflectionScene", DeviceRenderTargetFormat_ARGB_U8, reflectionDownsample, "reflectionDepth", hasSkyBox);
-        mainScenePassChain.Setup_AddPass(reflectionSceneRenderPass);
+        m_reflectionSceneRenderPass = new ForwardSceneRendererRenderPass("reflectionScene", DeviceRenderTargetFormat_ARGB_U8, reflectionDownsample, "reflectionDepth", hasSkyBox);
+        m_passChain->Setup_AddPass(m_reflectionSceneRenderPass);
 #endif
 #ifdef USE_DEFERRED_RENDERER
         m_mainSceneRenderPass = new DeferredSceneRendererRenderPass("mainScene", DeviceRenderTargetFormat_ARGB_Float, 1, Pass::SubPassSetup::AttachmentNameDepth, hasSkyBox);
@@ -536,8 +545,8 @@ void RenderApplication::InitScene(const ApplicationInitData& initData)
         m_passChain->Setup_AddPass(m_mainSceneRenderPass);
 
 #ifdef TERRAIN_TEST
-        WaterPass* waterPass = new WaterPass(&device);
-        mainScenePassChain.Setup_AddPass(waterPass);
+        WaterPass* waterPass = new WaterPass(m_device);
+        m_passChain->Setup_AddPass(waterPass);
 #endif
 
         m_debugPostProcess = new DebugPass;
@@ -559,7 +568,7 @@ void RenderApplication::InitScene(const ApplicationInitData& initData)
         m_passChain->Setup_AddPass(new BloomPass);
 #ifdef TERRAIN_TEST
         GodRaysPass* godRaysPass = new GodRaysPass;
-        mainScenePassChain.Setup_AddPass(godRaysPass);
+        m_passChain->Setup_AddPass(godRaysPass);
 #endif
         m_passChain->Setup_AddPass(new ChromaticShiftPass);
 #ifdef USE_TAA
@@ -595,12 +604,12 @@ void RenderApplication::InitScene(const ApplicationInitData& initData)
 #if defined(SKINANDBONES_REF_TEST)
         SceneObject* obj = scene.Import("models\\box.ms3d"); g_cameraZoom = 20.0f;
 #elif defined(TERRAIN_TEST)
-        LandscapeSceneObject* landscapeSceneObject = new LandscapeSceneObject(&device, "0011-emergent-landscapes-blur-reduced.jpg", "seamask-blur-reduced.tga", waterPass, godRaysPass);
-        ReflectionView reflectionView(&device, lightingConfig);
+        m_landscapeSceneObject = new LandscapeSceneObject(m_device, "0011-emergent-landscapes-blur-reduced.jpg", "seamask-blur-reduced.tga", waterPass, godRaysPass);
+        m_reflectionView = new ReflectionView(m_device, lightingConfig);
 
-        scene.AddObject(landscapeSceneObject);
+        m_scene->AddObject(m_landscapeSceneObject);
 
-        PlaceholderCullableObjects cullables(scene);
+        m_cullables = new PlaceholderCullableObjects(*m_scene);
 #else
         ambient = 0.2f;
 
@@ -615,7 +624,7 @@ void RenderApplication::InitScene(const ApplicationInitData& initData)
 
         if (strstr(name, "duck"))
         {
-            loadFlags = ResourceParams::LoadFlags_NoLights; CameraInput::SetRot(DirectX::XMFLOAT3(-2.86f, 0, 0.38f)); CameraInput::SetZoom(1.56f); ambient = 0.01f;
+            loadFlags = ResourceParams::LoadFlags_NoLights; CameraInput::SetRot(glm::vec3(-2.86f, 0, 0.38f)); CameraInput::SetZoom(1.56f); ambient = 0.01f;
         }
         else if (strstr(name, "bob.md5mesh"))
         {
@@ -624,13 +633,13 @@ void RenderApplication::InitScene(const ApplicationInitData& initData)
         }
         else if (strstr(name, "ladybug"))
         {
-            CameraInput::SetRot(DirectX::XMFLOAT3(-76.7601624f, 0, 6.80737782f));
+            CameraInput::SetRot(glm::vec3(-76.7601624f, 0, 6.80737782f));
             scale = 1.0f / 35.0f;//CameraInput::SetZoom(35.0f); << beware: adjusting the scale exposes bug in debug rendering lights
             sceneHasLights = true;
         }
         else if (strstr(name, "PC_ShaoJun") || strstr(name, "PC_Orelov"))
         {
-            CameraInput::SetRot(DirectX::XMFLOAT3((float)-M_PI, 0, 0));
+            CameraInput::SetRot(glm::vec3((float)-M_PI, 0, 0));
             scale = 1.0f / 100.0f;
             //sceneHasLights = true;
             if (strstr(name, "PC_ShaoJun"))
@@ -650,13 +659,13 @@ void RenderApplication::InitScene(const ApplicationInitData& initData)
             scale = 0.25f; // weirdly off centre. is probably breaking radius code
         else if (strstr(name, "Document1.dae"))
         {
-            CameraInput::SetRot(DirectX::XMFLOAT3(2.16f, 0, 0.17f));
+            CameraInput::SetRot(glm::vec3(2.16f, 0, 0.17f));
             CameraInput::SetZoom(4.56f);
             sceneHasLights = true;
         }
         else if (strstr(name, "Alex.FBX"))
         {
-            CameraInput::SetRot(DirectX::XMFLOAT3((float)-M_PI, 0, 0));
+            CameraInput::SetRot(glm::vec3((float)-M_PI, 0, 0));
             scale = 1.0f / 60.0f;
             //CameraInput::SetZoom(30.0f);
             ambient = 0.3f;
@@ -665,8 +674,8 @@ void RenderApplication::InitScene(const ApplicationInitData& initData)
         {
             // TODO: set params.m_scale here, or something like that to avoid the hack in AssImpSceneLoader.cpp
             CameraInput::SetOrbitCamera(false);
-            CameraInput::SetPos(DirectX::XMFLOAT3(/*8.66f, 2.85f, 0.49f*/0, 0, 0));
-            CameraInput::SetRot(DirectX::XMFLOAT3((float)-M_PI, 0, 0));
+            CameraInput::SetPos(glm::vec3(/*8.66f, 2.85f, 0.49f*/0, 0, 0));
+            CameraInput::SetRot(glm::vec3((float)-M_PI, 0, 0));
             CameraInput::SetZoom(1.0f);
             ambient = 0.3f;
             orbitCamera = false;
@@ -711,8 +720,9 @@ void RenderApplication::InitScene(const ApplicationInitData& initData)
 #endif
 #endif
 
+        m_defaultGlobalLights = new DefaultGlobalLights;
         if (!sceneHasLights)
-            m_defaultGlobalLights.AddTweakables();
+            m_defaultGlobalLights->AddTweakables();
 
         Bounds sceneBounds = m_scene->CalcBounds();
 
@@ -723,7 +733,7 @@ void RenderApplication::InitScene(const ApplicationInitData& initData)
         }
         else
         {
-            m_sceneCentre = DirectX::XMLoadFloat3(&DirectX::XMFLOAT3(0, 0, 0));
+            m_sceneCentre = glm::vec3(0);
             m_sceneRadius = 10.0f;
         }
 
@@ -747,7 +757,7 @@ void RenderApplication::InitScene(const ApplicationInitData& initData)
 #ifdef TERRAIN_TEST_GOD_RAYS
         CameraInput::SetPos(DirectX::XMFLOAT3(/*2.01f, 0.37f, 0.88f*/-5.65f, 0.38f, 1.67f));
 #else
-        CameraInput::SetPos(DirectX::XMFLOAT3(0, 1.0f, 0));
+        CameraInput::SetPos(glm::vec3(0, 1.0f, 0));
 #endif
 
 #ifdef TERRAIN_TEST_GOD_RAYS
@@ -758,8 +768,8 @@ void RenderApplication::InitScene(const ApplicationInitData& initData)
 
 #ifdef TERRAIN_TEST_WATER_EDGE
         CameraInput::SetOrbitCamera(false);
-        CameraInput::SetPos(DirectX::XMFLOAT3(-9.48f, 0.57f, -0.29f));
-        CameraInput::SetRot(DirectX::XMFLOAT3(-4.73f, 0, 0.09f));
+        CameraInput::SetPos(glm::vec3(-9.48f, 0.57f, -0.29f));
+        CameraInput::SetRot(glm::vec3(-4.73f, 0, 0.09f));
 #else
         CameraInput::SetRot(DirectX::XMFLOAT3(0.06f, 0, 0.67f));
         CameraInput::SetZoom(15.5f);
@@ -790,26 +800,23 @@ bool RenderApplication::Tick(const ApplicationTickData& tickData)
     // (confusingly?) this will call WaterPass::LandscapeUpdate()
     // which uses ReflectionView::Water_GetVars() to read g_ReflectionView->m_camera().
     // so we need to update ReflectionView's camera before Scene::Update()
-    reflectionView.UpdateCameraFrom(&camera);
+    m_reflectionView->UpdateCameraFrom(m_camera);
     #endif
 
     // setup a default set of lights
     // these will then be overriden by Scene::Update() if any SceneObjectLights are in the Scene
     ViewLighting viewLighting;
-    m_defaultGlobalLights.SetOnViewLighting(viewLighting);
-#if 0
-    if (dummy.m_debugDeferredLights)
-        SetDeferredLightsOnViewLighting(viewLighting, sceneCentre, sceneRadius, dt);
-#elif defined(USE_DEFERRED_RENDERER)
-    DeferredSceneRendererRenderPass* deferred = (static_cast<DeferredSceneRendererRenderPass*>(m_mainSceneRenderPass));
-    SetDeferredLightsOnViewLighting(viewLighting, m_sceneCentre, m_sceneRadius, dt);
+    m_defaultGlobalLights->SetOnViewLighting(viewLighting);
+#ifdef USE_DEFERRED_RENDERER
+    if (m_dummy->m_debugDeferredLights)
+        SetDeferredLightsOnViewLighting(viewLighting, m_sceneCentre, m_sceneRadius, dt);
 #endif
 
     m_scene->Update(dt);
 
     #ifdef TERRAIN_TEST
-    cullables.Update();
-    landscapeSceneObject->Update(dt, defaultGlobalLights.GetGlobalLightVector()); // TODO: this shouldn't exist!
+    m_cullables->Update();
+    m_landscapeSceneObject->Update(dt, m_defaultGlobalLights->GetGlobalLightVector()); // TODO: this shouldn't exist!
     #endif
 
     #ifdef SKINANDBONES_REF_TEST
@@ -834,7 +841,7 @@ bool RenderApplication::Tick(const ApplicationTickData& tickData)
     m_scene->ApplySceneLightsToViewLighting(m_device->GetLightingConfig(), viewLighting);
 
     #ifdef TERRAIN_TEST
-    reflectionSceneRenderPass->Configure(&reflectionView, &camera, &scene, &viewLighting);
+    m_reflectionSceneRenderPass->Configure(m_reflectionView, m_camera, m_scene, &viewLighting);
     #endif
 
     m_mainSceneRenderPass->Configure(m_mainView, m_camera, m_scene, &viewLighting);
@@ -882,6 +889,7 @@ void RenderApplication::DoneScene()
     m_device->Detach();
     m_device->UnregisterInitable(m_debugPostProcess);
 
+    delete m_defaultGlobalLights;
     delete m_scene;
     delete m_dummy;
     delete m_passChain;

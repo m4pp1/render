@@ -89,10 +89,9 @@ void GenericMaterialSetup::TextureLoaded(const MaterialTextureSetup& textureSetu
 
     case GenericMaterialSlotID_Height0:
     {
-        DirectX::XMFLOAT4 heightData;
-        heightData.x = 1.0f / texture->GetWidth();
-        heightData.y = 1.0f / texture->GetHeight();
-        m_genericVert.m_oneOverHeightMapSize = DirectX::XMLoadFloat4(&heightData);
+        m_genericVert.m_oneOverHeightMapSize = glm::vec2(
+            1.0f / texture->GetWidth(),
+            1.0f / texture->GetHeight());
     }
     break;
 

@@ -21,7 +21,7 @@ public:
     WaterPass(Device* device);
     ~WaterPass();
 
-	void LandscapeUpdate(Device* device, const float dt, const DirectX::XMMATRIX& landscapeMatrix);
+	void LandscapeUpdate(Device* device, const float dt, const glm::matrix& landscapeMatrix);
     float GetSeaLevel() const;
 
 protected:
@@ -47,8 +47,8 @@ private:
 
     struct Vertex
     {
-        DirectX::XMFLOAT3   m_pos;
-        DirectX::XMFLOAT2   m_uv;
+        glm::vec3           m_pos;
+        glm::vec2           m_uv;
     };
 
     static const int NumWaterLayer = 2;
@@ -72,37 +72,37 @@ private:
 
     struct VertexCB
     {
-        DirectX::XMMATRIX   m_reflectionMatrix;         // moved from ReflectionVertexCB
+        glm::matrix         m_reflectionMatrix;         // moved from ReflectionVertexCB
         WaterVars           m_waterVars;
 
         float               m_seaLevel;
         float               m_tiling;
-        DirectX::XMFLOAT2   m_pixelSize;
+        glm::vec2           m_pixelSize;
     };
 
     struct WaterNormalFragment
     {
         WaterVars           m_waterVars;
-        DirectX::XMMATRIX   m_modelMatrix;
+        glm::matrix         m_modelMatrix;
     };
 
     struct RefractionPixelCB
     {
         WaterNormalFragment m_waterNormalFragment;
 
-        DirectX::XMFLOAT3   m_colourMul;
+        glm::vec3           m_colourMul;
         float               m_padding;
 
-        DirectX::XMFLOAT3   m_specularRGB;
+        glm::vec3           m_specularRGB;
         float               m_specularPower;
 
         float               m_inlandLumBoost;
-        DirectX::XMFLOAT2   m_oneOverScreenSize;
+        glm::vec2           m_oneOverScreenSize;
         float               m_refractScale;
         float               m_distScaleDiv;
 
         float               m_waterBlendBias;
-        DirectX::XMFLOAT3   m_padding2;
+        glm::vec3           m_padding2;
     };
 
     struct ReflectionPixelCB
@@ -113,7 +113,7 @@ private:
         float               m_fresnelBias;
         float               m_fresnelPower;
         float               m_padding;
-        DirectX::XMFLOAT2   m_oneOverScreenSize;
+        glm::vec2           m_oneOverScreenSize;
     };
 
 private:
@@ -129,5 +129,5 @@ private:
     RefractionPixelCB         m_refractionPixelCBCopy;
     ReflectionPixelCB         m_reflectionPixelCBCopy;
 
-    DirectX::XMMATRIX m_landscapeMatrix;
+    glm::matrix     m_landscapeMatrix;
 };

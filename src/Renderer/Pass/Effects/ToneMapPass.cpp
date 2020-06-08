@@ -134,17 +134,17 @@ std::string ToneMapPass::AddReduceSubPasses(const TemplateData& templateData, st
         float xmin = xstep / 2.0f, xmax = 1.0f - xstep / 2.0f;
         float ymin = ystep / 2.0f, ymax = 1.0f - ystep / 2.0f;
 
-        reduceVert4.v[0].pos = DirectX::XMFLOAT3(-1, -1, 0);
-        reduceVert4.v[0].uv = DirectX::XMFLOAT2(xmin, ymax);
+        reduceVert4.v[0].pos = glm::vec3(-1, -1, 0);
+        reduceVert4.v[0].uv = glm::vec2(xmin, ymax);
 
-        reduceVert4.v[1].pos = DirectX::XMFLOAT3(-1, 1, 0);
-        reduceVert4.v[1].uv = DirectX::XMFLOAT2(xmin, ymin);
+        reduceVert4.v[1].pos = glm::vec3(-1, 1, 0);
+        reduceVert4.v[1].uv = glm::vec2(xmin, ymin);
 
-        reduceVert4.v[2].pos = DirectX::XMFLOAT3(1, -1, 0);
-        reduceVert4.v[2].uv = DirectX::XMFLOAT2(xmax, ymax);
+        reduceVert4.v[2].pos = glm::vec3(1, -1, 0);
+        reduceVert4.v[2].uv = glm::vec2(xmax, ymax);
 
-        reduceVert4.v[3].pos = DirectX::XMFLOAT3(1, 1, 0);
-        reduceVert4.v[3].uv = DirectX::XMFLOAT2(xmax, ymin);
+        reduceVert4.v[3].pos = glm::vec3(1, 1, 0);
+        reduceVert4.v[3].uv = glm::vec2(xmax, ymin);
 
         m_reduceVert4.push_back(reduceVert4);
 

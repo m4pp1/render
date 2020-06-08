@@ -6,6 +6,7 @@
 #include <algorithm>
 #include "RenderAPI/Core/Camera/Camera.h"
 #include "RenderAPI/Core/Light/Light.h"
+#include "Maths/MiscGLM.h"
 
 template<typename T>
 T clamp(T v, T lb, T ub)
@@ -66,22 +67,22 @@ inline void UpdateClipRegion(
 }
 
 // Returns bounding box [min.xy, max.xy] in clip [-1, 1] space.
-inline DirectX::XMFLOAT4 ComputeClipRegion(
-    const DirectX::XMFLOAT3& lightPosView, float lightRadius,
-    const DirectX::XMMATRIX& cameraProj, const DirectX::XMFLOAT4& cameraNearFar)
+inline glm::vec4 ComputeClipRegion(
+    const glm::vec3& lightPosView, float lightRadius,
+    const glm::matrix& cameraProj, const glm::vec4& cameraNearFar)
 {
     // Early out with empty rectangle if the light is too far behind the view frustum
-    DirectX::XMFLOAT4 clipRegion = DirectX::XMFLOAT4(1, 1, 0, 0);
+    glm::vec4 clipRegion(1, 1, 0, 0);
 
     if (lightPosView.z + lightRadius >= cameraNearFar.x)
     {
-        DirectX::XMFLOAT2 clipMin = DirectX::XMFLOAT2(-1.0f, -1.0f);
-        DirectX::XMFLOAT2 clipMax = DirectX::XMFLOAT2( 1.0f,  1.0f);
+        glm::vec2 clipMin = glm::vec2(-1.0f, -1.0f);
+        glm::vec2 clipMax = glm::vec2( 1.0f,  1.0f);
 
-        UpdateClipRegion( lightPosView.x, lightPosView.z, lightRadius, cameraProj.r[0].m128_f32[0], clipMin.x, clipMax.x);
-        UpdateClipRegion(-lightPosView.y, lightPosView.z, lightRadius, cameraProj.r[1].m128_f32[1], clipMin.y, clipMax.y);
+        UpdateClipRegion( lightPosView.x, lightPosView.z, lightRadius, cameraProj[0].x, clipMin.x, clipMax.x);
+        UpdateClipRegion(-lightPosView.y, lightPosView.z, lightRadius, cameraProj[1].y, clipMin.y, clipMax.y);
 
-        clipRegion = DirectX::XMFLOAT4(clipMin.x, clipMin.y, clipMax.x, clipMax.y);
+        clipRegion = glm::float4(clipMin.x, clipMin.y, clipMax.x, clipMax.y);
     }
 
     return clipRegion;
@@ -112,14 +113,13 @@ inline void CalculateTileLightBounds(
         return;
     }
 
-    DirectX::XMFLOAT3 lightView;
-    DirectX::XMStoreFloat3(&lightView, DirectX::XMVector3TransformCoord(DirectX::XMLoadFloat3(&light.m_vector), camera->GetViewMatrix()));
+    glm::vec3 lightView = glm::transform(light.m_vector, camera->GetViewMatrix());
 
-    DirectX::XMFLOAT4 cameraNearFar = DirectX::XMFLOAT4(camera->GetZNear(), camera->GetZFar(), 0.0f, 0.0f); // confusingly: far,near passed in original code
-    const DirectX::XMMATRIX& cameraProj = camera->GetProjMatrix();
+    glm::vec4 cameraNearFar = glm::vec4(camera->GetZNear(), camera->GetZFar(), 0.0f, 0.0f); // confusingly: far,near passed in original code
+    const glm::matrix& cameraProj = camera->GetProjMatrix();
 
     // compute view space quad
-    DirectX::XMFLOAT4 clipRegion = ComputeClipRegion(
+    glm::vec4 clipRegion = ComputeClipRegion(
         lightView,
         light.m_radius,
         cameraProj, 

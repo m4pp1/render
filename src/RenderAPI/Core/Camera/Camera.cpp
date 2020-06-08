@@ -2,26 +2,27 @@
 
 #include "stdafx.h"
 #include "RenderAPI/Core/Camera/Camera.h"
+#include "RenderAPI/Device.h"
 
 Camera::Camera()
     : m_isFirstCall(true)
 {
-    m_eyePos = DirectX::XMLoadFloat4(&DirectX::XMFLOAT4(0, 0, -1, 1));
+    m_eyePos = glm::vec3(0, 0, -1); // note: used to use .w=1
     LookAt(
-        DirectX::XMLoadFloat3(&DirectX::XMFLOAT3(0, 0,-1)),
-        DirectX::XMLoadFloat3(&DirectX::XMFLOAT3(0, 0, 0)),
-        DirectX::XMLoadFloat3(&DirectX::XMFLOAT3(0, 1, 0)));
+        glm::vec3(0, 0,-1),
+        glm::vec3(0, 0, 0),
+        glm::vec3(0, 1, 0));
 
     SetPerspectiveVars(PerspectiveVars());
 }
 
-void Camera::LookAt(const DirectX::XMVECTOR& eye, const DirectX::XMVECTOR& at, const DirectX::XMVECTOR& up)
+void Camera::LookAt(const glm::vec3& eye, const glm::vec3& at, const glm::vec3& up)
 {
     m_eyePos = eye;
     m_atPos = at;
 
     // EyePosition, FocusPosition (ie. it will convert this into a direction), UpDirection
-    m_viewMatrix = DirectX::XMMatrixLookAtLH(eye, at, up);
+    m_viewMatrix = glm::lookAtLH(eye, at, up);
 
     // we could move this logic out to main()
     if (m_isFirstCall)
@@ -33,7 +34,8 @@ void Camera::LookAt(const DirectX::XMVECTOR& eye, const DirectX::XMVECTOR& at, c
 
 void Camera::SetPerspectiveVars(const PerspectiveVars& perspectiveVars)
 {
-    m_projMatrix = DirectX::XMMatrixPerspectiveFovLH(
+    // equivalent to DirectX::XMMatrixPerspectiveFovLH()
+    m_projMatrix = glm::perspectiveLH_ZO(
         perspectiveVars.m_fovy,
         perspectiveVars.m_aspect,
         perspectiveVars.m_zNear,

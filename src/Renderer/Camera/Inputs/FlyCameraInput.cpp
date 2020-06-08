@@ -1,6 +1,7 @@
 #include "stdafx.h"
 #include "Renderer/Camera/Inputs/FlyCameraInput.h"
 #include "Renderer/DebugUtil/DebugText.h"
+#include "Maths/MiscGLM.h"
 
 #include "RenderAPI/Core/Camera/Camera.h"
 #include "RenderAPI/Device.h"
@@ -16,15 +17,15 @@ FlyCameraInput::FlyCameraInput()
 
 void FlyCameraInput::Init()
 {
-    m_cameraRot = DirectX::XMFLOAT3(0, 0, 0);
+    m_cameraRot = glm::vec3(0, 0, 0);
 }
 
-void FlyCameraInput::InitForScene(DirectX::XMVECTOR sceneCentre, float sceneRadius)
+void FlyCameraInput::InitForScene(glm::vec3 sceneCentre, float sceneRadius)
 {
-    DirectX::XMFLOAT3 pos;
-    pos.x = DirectX::XMVectorGetX(sceneCentre);
-    pos.y = DirectX::XMVectorGetY(sceneCentre);
-    pos.z = DirectX::XMVectorGetZ(sceneCentre) - (sceneRadius * 2.0f);
+    glm::vec3 pos;
+    pos.x = sceneCentre.x;
+    pos.y = sceneCentre.y;
+    pos.z = sceneCentre.z - (sceneRadius * 2.0f);
 
     // intended for TERRAIN_TEST, but they're probably okay globally
 
@@ -34,26 +35,27 @@ void FlyCameraInput::InitForScene(DirectX::XMVECTOR sceneCentre, float sceneRadi
 void FlyCameraInput::UpdateCameraFromVars(Camera* camera)
 {
     // extremely circuitous way of calculating 'up'. not a great vector class
-    DirectX::XMFLOAT3 up;
+    glm::vec3 up;
     {
-        DirectX::FXMVECTOR fxPos = DirectX::XMLoadFloat3(&m_cameraPos);
-        DirectX::FXMVECTOR fxEye = DirectX::XMLoadFloat3(&m_cameraLook);
+        glm::vec3 fxPos = m_cameraPos;
+        glm::vec3 fxEye = m_cameraLook;
 
-        DirectX::FXMVECTOR fxRight = DirectX::XMLoadFloat3(&m_cameraRight);
-        DirectX::FXMVECTOR fxUp = DirectX::XMVector3Cross(fxEye, fxRight);
+        glm::vec3 fxRight = m_cameraRight;
+        glm::vec3 fxUp = glm::cross(fxEye, fxRight);
 
-        DirectX::XMStoreFloat3(&up, fxUp);
+        up = fxUp;
     }
 
-    DirectX::XMFLOAT3 eye(m_cameraPos);
+    glm::vec3 eye(m_cameraPos);
     eye.x += m_cameraLook.x;
     eye.y += m_cameraLook.y;
     eye.z += m_cameraLook.z;
     camera->LookAt(
-        DirectX::XMLoadFloat3(&m_cameraPos),
-        DirectX::XMLoadFloat3(&eye),
-        DirectX::XMLoadFloat3(&up));
+        m_cameraPos,
+        eye,
+        up);
 }
+
 
 void FlyCameraInput::UpdateVarsFromInputs(const Input::State& state, Camera* camera, const CommonCameraData& commonData)
 {
@@ -74,13 +76,14 @@ void FlyCameraInput::UpdateVarsFromInputs(const Input::State& state, Camera* cam
         m_cameraRot.z += commonData.m_rotateSpeed * state.m_mouseMoveY * 0.25f;
     }
 
-    DirectX::XMMATRIX rot = DirectX::XMMatrixRotationRollPitchYaw(m_cameraRot.z, m_cameraRot.x, 0);
-    DirectX::XMStoreFloat3(&m_cameraLook, rot.r[2]);
-    DirectX::XMStoreFloat3(&m_cameraRight, rot.r[0]);
+    // yawPitchRoll
+    glm::matrix rot = glm::yawPitchRoll<float>(m_cameraRot.x, m_cameraRot.z, 0); // DirectX::XMMatrixRotationRollPitchYaw(m_cameraRot.z, m_cameraRot.x, 0);
+    m_cameraLook  = rot[2];
+    m_cameraRight = rot[0];
 
-    DirectX::XMFLOAT3 move;
-    DirectX::XMFLOAT3 absMove;
-    move.x = move.y = move.z = 0;
+    glm::vec3 move;
+    glm::vec3 absMove;
+    move.x = move.y = move.z =  0;
     absMove.x = absMove.y = absMove.z = 0;
 
     move.x += state.m_padRX * commonData.m_moveSpeed;
@@ -102,18 +105,18 @@ void FlyCameraInput::UpdateVarsFromInputs(const Input::State& state, Camera* cam
 
     absMove.y -= state.m_padShoulder * commonData.m_moveSpeed;
 
-    DirectX::XMMATRIX viewMatrix = DirectX::XMMatrixInverse(NULL, camera->GetViewMatrix());
-    viewMatrix.r[3] = DirectX::g_XMIdentityR3;
-    DirectX::XMVECTOR moveWorld = DirectX::XMVector4Transform(DirectX::XMLoadFloat3(&move), viewMatrix);
+    glm::matrix viewMatrix = glm::inverse(camera->GetViewMatrix());
+    glm::matrix_clear_translation(viewMatrix);
+    glm::vec3 moveWorld = glm::transform(move, viewMatrix);
 
-    moveWorld = DirectX::XMVectorAdd(moveWorld, DirectX::XMLoadFloat3(&m_cameraPos));
-    moveWorld = DirectX::XMVectorAdd(moveWorld, DirectX::XMLoadFloat3(&absMove));
-    DirectX::XMStoreFloat3(&m_cameraPos, moveWorld);
+    moveWorld += m_cameraPos;
+    moveWorld += absMove;
+    m_cameraPos = moveWorld;
 }
 
 void FlyCameraInput::DebugRender(Device* device)
 {
     char a[128];
     sprintf_s(a, "g_cameraPos: %.02f, %.02f, %.02f cameraRot: %.02f, %.02f, %.02f", m_cameraPos.x, m_cameraPos.y, m_cameraPos.z, m_cameraRot.x, m_cameraRot.y, m_cameraRot.z);
-    DebugText::Render2D(a, DirectX::XMLoadFloat3(&DirectX::XMFLOAT3(-1.0f, -0.95f, 0)), DirectX::XMFLOAT4(1, 1, 1, 1));
+    DebugText::Render2D(a, glm::vec3(-1.0f, -0.95f, 0), glm::vec4(1, 1, 1, 1));
 }

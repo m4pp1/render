@@ -1,6 +1,9 @@
 #include "stdafx.h"
 #include "Renderer/Mesh/Animation/AnimationChannel.h"
 #include "Renderer/Mesh/Animation/Skeleton.h"
+#include "contrib/glm/ext/quaternion_common.hpp"
+#include "Maths/MiscGLM.h"
+#include "contrib/assimp/include/scene.h"
 
 AnimationChannel::AnimationChannel(SkeletonBone* bone, const PosKeys* posKeys, const RotKeys* rotKeys, const ScaleKeys* scaleKeys)
     :   m_bone(bone)
@@ -16,28 +19,49 @@ AnimationChannel::~AnimationChannel()
     delete m_scaleKeys;
 }
 
-DirectX::XMVECTOR VectorInterpolator(const DirectX::XMVECTOR from, const DirectX::XMVECTOR to, float lerp)
+glm::vec3 VectorInterpolator(const glm::vec3 from, const glm::vec3 to, float lerp)
 {
-    return DirectX::XMVectorLerp(from, to, lerp);
+    return glm::lerp(from, to, lerp);
 }
 
-DirectX::XMVECTOR QuatInterpolator(const DirectX::XMVECTOR from, const DirectX::XMVECTOR to, float lerp)
+glm::quat QuatInterpolator(const glm::quat from, const glm::quat to, float lerp)
 {
-    return DirectX::XMQuaternionSlerp(from, to, lerp);
+    return glm::slerp(from, to, lerp);
 }
 
-void AnimationChannel::SetBoneMatrixForTime(DirectX::XMMATRIX& boneMatrix, float time, float totalTime) const
+// turns out assimp already has a function to build the rotation matrix for you
+// this was equivalent to 'DirectX::XMMatrixTranspose(DirectX::XMMatrixRotationQuaternion(rot))'
+// which was what i had been using before
+// TODO: clearly we can improve on this, and remove the dependency
+static void BuildRotationMatrix(const glm::quat& rot, glm::matrix& rotMatrix)
 {
-    DirectX::XMVECTOR pos = m_posKeys->GetValue(time, VectorInterpolator);
-    DirectX::XMVECTOR rot = m_rotKeys->GetValue(time, QuatInterpolator);
-    DirectX::XMVECTOR sca = m_scaleKeys->GetValue(time, VectorInterpolator);
+    aiQuaternion quat(rot.w, rot.x, rot.y, rot.z);
+    aiMatrix3x3 matrix33 = quat.GetMatrix();
+    rotMatrix = glm::identity_matrix();
+    rotMatrix[0][0] = matrix33.a1;
+    rotMatrix[0][1] = matrix33.a2;
+    rotMatrix[0][2] = matrix33.a3;
+    rotMatrix[1][0] = matrix33.b1;
+    rotMatrix[1][1] = matrix33.b2;
+    rotMatrix[1][2] = matrix33.b3;
+    rotMatrix[2][0] = matrix33.c1;
+    rotMatrix[2][1] = matrix33.c2;
+    rotMatrix[2][2] = matrix33.c3;
+}
+
+void AnimationChannel::SetBoneMatrixForTime(glm::matrix& boneMatrix, float time, float totalTime) const
+{
+    glm::vec3 pos = m_posKeys->GetValue(time, VectorInterpolator);
+    glm::quat rot = m_rotKeys->GetValue(time, QuatInterpolator);
+    glm::vec3 sca = m_scaleKeys->GetValue(time, VectorInterpolator);
 
     // TODO: this could definitely be more efficient
-    DirectX::XMMATRIX posMatrix = DirectX::XMMatrixTranslationFromVector(pos);
-    DirectX::XMMATRIX rotMatrix = DirectX::XMMatrixTranspose(DirectX::XMMatrixRotationQuaternion(rot));
-    DirectX::XMMATRIX scaMatrix = DirectX::XMMatrixScalingFromVector(sca);
+    glm::matrix posMatrix = glm::translate(pos);
+    glm::matrix rotMatrix;
+    BuildRotationMatrix(rot, rotMatrix);
+    glm::matrix scaMatrix = glm::scale(glm::identity_matrix(), sca);
 
     //  NOTE: this is the order AssImp data requires
-    boneMatrix = scaMatrix * rotMatrix * posMatrix;
+    boneMatrix = glm::mul(glm::mul(scaMatrix, rotMatrix), posMatrix);
 }
 

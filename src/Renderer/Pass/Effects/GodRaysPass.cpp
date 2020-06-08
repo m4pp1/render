@@ -2,6 +2,7 @@
 #include "Renderer/Pass/Effects/GodRaysPass.h"
 #include "RenderAPI/Device.h"
 #include "RenderAPI/Core/Camera/Camera.h"
+#include "Maths/MiscGLM.h"
 
 extern Pass::Vertex s_quadVertexBuffer[4]; // cheeky extern to SubPass.cpp
 
@@ -16,7 +17,7 @@ GodRaysPass::GodRaysPass()
     m_maskUB.Init("cbEffect", &m_maskCB, sizeof(m_maskCB));
 
     m_glowCB.m_exposure = 0.2f;
-    m_glowCB.m_colour = DirectX::XMFLOAT3(1.0f, 0.8f, 0);
+    m_glowCB.m_colour = glm::vec3(1.0f, 0.8f, 0);
     m_glowUB.Init("cbEffect", &m_glowCB, sizeof(m_glowCB));
 
     RegisterRangedFloat ("PostProc.GodRays.SunGlareScale",  m_sunGlareScale, 0, 1);
@@ -27,21 +28,20 @@ GodRaysPass::GodRaysPass()
 void GodRaysPass::Begin(Device* device)
 {
     Camera* camera = device->GetCamera();
-    const DirectX::XMMATRIX& viewMatrix = camera->GetViewMatrix();
-    const DirectX::XMMATRIX& projMatrix = camera->GetProjMatrix();
-    DirectX::XMMATRIX viewProjMatrix = viewMatrix * projMatrix;
+    const glm::matrix& viewMatrix = camera->GetViewMatrix();
+    const glm::matrix& projMatrix = camera->GetProjMatrix();
+    glm::matrix viewProjMatrix = glm::mul(viewMatrix, projMatrix);
 
     UpdateOcclusionVertexBuffer(viewProjMatrix, camera->GetAspect());
     UpdateOcclusionConstantBuffer(device);
     UpdateGlowConstantBuffer(viewProjMatrix);
 }
 
-void GodRaysPass::UpdateOcclusionVertexBuffer(const DirectX::XMMATRIX& viewProj, const float cameraAspect)
+void GodRaysPass::UpdateOcclusionVertexBuffer(const glm::matrix& viewProj, const float cameraAspect)
 {
-    DirectX::XMVECTOR sunVec = DirectX::XMLoadFloat3(&m_sunPosition);
     for (unsigned int i = 0; i < 4; ++i)
     {
-        DirectX::XMFLOAT3 offset = s_quadVertexBuffer[i].pos;
+        glm::vec3 offset = s_quadVertexBuffer[i].pos;
         Vertex& out = m_buildOcclusionVertices[i];
 
         offset.x *= m_sunGlareScale;
@@ -49,12 +49,7 @@ void GodRaysPass::UpdateOcclusionVertexBuffer(const DirectX::XMMATRIX& viewProj,
 
         offset.y *= cameraAspect;
 
-        DirectX::XMVECTOR vecOffset = DirectX::XMLoadFloat3(&offset);
-        DirectX::XMVECTOR vec = DirectX::XMVector3TransformCoord(sunVec, viewProj);
-        vec = DirectX::XMVectorAdd(vec, vecOffset);
-
-        DirectX::XMStoreFloat3(&out.pos, vec);
-
+        out.pos = glm::transform(m_sunPosition, viewProj) + offset;
         out.uv = s_quadVertexBuffer[i].uv;
     }
 
@@ -68,15 +63,14 @@ void GodRaysPass::UpdateOcclusionConstantBuffer(Device* device)
     m_maskUB.m_dirty = true;
 }
 
-void GodRaysPass::UpdateGlowConstantBuffer(const DirectX::XMMATRIX& viewProj)
+void GodRaysPass::UpdateGlowConstantBuffer(const glm::matrix& viewProj)
 {
     // transform sun position to screen space
-    DirectX::XMVECTOR sunVec = DirectX::XMLoadFloat3(&m_sunPosition);
-    sunVec = DirectX::XMVector3TransformCoord(sunVec, viewProj);
+    glm::vec3 sunVec = glm::transform(m_sunPosition, viewProj); // TODO: better off just making m_sunPosition a vec4 with .w=1?
 
     // screen space -> uv space
-    float x = DirectX::XMVectorGetX(sunVec);
-    float y = DirectX::XMVectorGetY(sunVec);
+    float x = sunVec.x;
+    float y = sunVec.y;
 
     x = (x * 0.5f) + 0.5f;
     y = (y * 0.5f) + 0.5f;
@@ -129,9 +123,10 @@ void GodRaysPass::GatherSubPassSetups(const TemplateData& templateData, std::vec
     // clear occlusion buffer, render the glow texture at sun glow size StencilTest_IfClear (ie. mask out scene geometry)
     {
         SubPassSetup setup(templateData, "godrays-build-occlusion");
+        glm::vec4 zero(0);
         setup.AddFragFileInput("g_colourTexture", "Glow.png");
         setup.AddFragStencilPassInput("g_maskTexture", SubPassSetup::AttachmentNameDepth);
-        setup.AddColourOutput(occlusionTextureName, BlendMode_None, LoadOp_Clear, DeviceRenderTargetFormat_R_U8_Linear, &DirectX::XMFLOAT4(0, 0, 0, 0));
+        setup.AddColourOutput(occlusionTextureName, BlendMode_None, LoadOp_Clear, DeviceRenderTargetFormat_R_U8_Linear, &zero);
         setup.SetSize(effectW, effectH);
 
         setup.SetVertShader("GodRaysBuildOcclusionVertex.hlsl");

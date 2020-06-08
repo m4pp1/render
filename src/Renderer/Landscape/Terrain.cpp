@@ -334,13 +334,13 @@ Terrain::Terrain(Device* device, const char* heightMap)
             float xf = uf - 0.5f;
             float zf = vf - 0.5f;
 
-            v->m_pos = DirectX::XMFLOAT3(xf, 0.0f, zf);
+            v->m_pos = glm::vec3(xf, 0.0f, zf);
             #ifdef CPU_TERRAIN
             float y = sampler.Sample(uf, vf);
             v->m_pos.y = y;
             #endif
 
-            v->m_uv = DirectX::XMFLOAT2(uf, 1.0f - vf);
+            v->m_uv = glm::vec2(uf, 1.0f - vf);
 
             #ifdef CPU_TERRAIN
             float heightT = sampler.Sample(uf + offsets[0].x * pixelSize, vf + offsets[0].y * pixelSize) / (146.0f / 255.0f);
@@ -473,7 +473,7 @@ Terrain::Terrain(Device* device, const char* heightMap)
     // having to keep it Map()d
     //
 
-    m_vertexCBCopy.m_clipPlane = DirectX::XMFLOAT4(0, 1, 0, 1.0f); // TEMP
+    m_vertexCBCopy.m_clipPlane = glm::vec4(0, 1, 0, 1.0f); // TEMP
     m_vertexCBCopy.m_pixelSize = 1.0f / m_subDiv;
     m_vertexCBCopy.m_textureTiling[BlendTexture_Sand] = 3.0f;
     m_vertexCBCopy.m_textureTiling[BlendTexture_Grass] = 3.5f;
@@ -481,11 +481,16 @@ Terrain::Terrain(Device* device, const char* heightMap)
     m_vertexCBCopy.m_textureTiling[BlendTexture_Snow] = 1.0f;
     m_vertexCBCopy.m_textureTiling[BlendTexture_Mud] = 3.0f;
     // pic in https://gamedev.stackexchange.com/questions/51399/what-are-normal-tangent-and-binormal-vectors-and-how-are-they-used
-    m_vertexCBCopy.m_tangentMatrix = DirectX::XMMatrixTranspose(DirectX::XMMatrixRotationRollPitchYaw(0, 0, (float)-M_PI / 2.0f));
-    m_vertexCBCopy.m_binormalMatrix = DirectX::XMMatrixTranspose(DirectX::XMMatrixRotationRollPitchYaw((float)M_PI / 2.0f, 0, 0));
+#if 0
+    m_vertexCBCopy.m_tangentMatrix = (glm::matrix&)DirectX::XMMatrixTranspose(DirectX::XMMatrixRotationRollPitchYaw(0, 0, (float)-M_PI / 2.0f)); // TODO: less dx
+    m_vertexCBCopy.m_binormalMatrix = (glm::matrix&)DirectX::XMMatrixTranspose(DirectX::XMMatrixRotationRollPitchYaw((float)M_PI / 2.0f, 0, 0));
+#else // i think this is equivalent
+    m_vertexCBCopy.m_tangentMatrix  = glm::yawPitchRoll<float>((float)-M_PI / 2.0f, 0, 0);
+    m_vertexCBCopy.m_binormalMatrix = glm::yawPitchRoll<float>(0, 0, (float)-M_PI / 2.0f);
+#endif
 
     m_pixelCBCopy.m_forceRockAngle = 0.44f;
-    m_pixelCBCopy.m_mudNoiseTiling = DirectX::XMFLOAT3(3.0f, 1.0f, 1.0f);
+    m_pixelCBCopy.m_mudNoiseTiling = glm::vec3(3.0f, 1.0f, 1.0f);
     m_pixelCBCopy.m_normalMapInfluence = 0.85f;
     m_pixelCBCopy.m_normalZBias = 3.5f;
     m_pixelCBCopy.m_normalZFalloff = 10.0f;
@@ -493,7 +498,7 @@ Terrain::Terrain(Device* device, const char* heightMap)
     RebuildPixelConstantBuffer();
 
     // tweakables
-    RegisterRangedFloat3("Landscape.Terrain.ClipNormal", (DirectX::XMFLOAT3&)m_vertexCBCopy.m_clipPlane, TweakClass::AxisType_XYZ, 0.0f, 1.0f);
+    RegisterRangedFloat3("Landscape.Terrain.ClipNormal", (glm::vec3&)m_vertexCBCopy.m_clipPlane, TweakClass::AxisType_XYZ, 0.0f, 1.0f);
     RegisterRangedFloat ("Landscape.Terrain.ClipDist", m_vertexCBCopy.m_clipPlane.w, -1.0f, 1.0f);
 
 
@@ -542,7 +547,7 @@ void Terrain::RebuildPixelConstantBuffer()
 
         // for an up vector, clip anything *below* sealevel
         // note: CLIPPING is only defined in one Variant
-        vcb->m_clipPlane = DirectX::XMFLOAT4(0, 1, 0, -m_seaLevel);
+        vcb->m_clipPlane = glm::vec4(0, 1, 0, -m_seaLevel);
 
         device->UnmapMaterialUniformBuffer(m_material, ShaderType_Vert, handle);
     }
@@ -564,14 +569,14 @@ void Terrain::LandscapeUpdate(float seaLevel)
     }
 }
 
-void Terrain::Render(Device* device, const DirectX::XMMATRIX& matrix, bool seaClip) const
+void Terrain::Render(Device* device, const glm::matrix& matrix, bool seaClip) const
 {
     ScopedDebugEvent marker(device, "Terrain");
 
     if (seaClip)
         device->PushPipelineStateVariant(m_clippingPipelineVariant);
 
-    device->SetObjectRenderData(ObjectRenderData(matrix));
+    device->SetObjectRenderData(ObjectRenderData((glm::matrix&)matrix));
 
     device->SetPipelineState(m_pipeline);
     device->SetMaterial(m_material);

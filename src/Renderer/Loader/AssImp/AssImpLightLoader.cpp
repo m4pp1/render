@@ -25,14 +25,7 @@ SceneObject* CreateLight(const aiNode* srcNode, const aiLight* srcLight)
 {
     Light dstLight;
 
-    DirectX::XMFLOAT3 colour(
-        srcLight->mColorDiffuse.r,
-        srcLight->mColorDiffuse.g,
-        srcLight->mColorDiffuse.b);
-    DirectX::XMVECTOR colourVec = DirectX::XMLoadFloat3(&colour);
-    colourVec = DirectX::XMVector3Normalize(colourVec);
-    DirectX::XMStoreFloat3(&dstLight.m_colour, colourVec);
-
+    dstLight.m_colour = glm::normalize((glm::vec3&)srcLight->mColorDiffuse);
     dstLight.SetName(srcLight->mName.C_Str());
 
     switch (srcLight->mType)

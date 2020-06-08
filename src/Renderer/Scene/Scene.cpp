@@ -95,7 +95,7 @@ SceneObject* Scene::Import(const char* filename, const ResourceParams& params)
     SceneObject* ret = NULL;
 
     const float scale = params.GetScale();
-    DirectX::XMMATRIX scaleMatrix = DirectX::XMMatrixScaling(scale, scale, scale);
+    glm::matrix scaleMatrix = glm::scale(glm::vec3(scale));
 
     size_t numInstancesToLoad = SceneDebug_CreateMultipleInstances ? 2 : 1;
     for(size_t i = 0; i < numInstancesToLoad; i++)
@@ -106,10 +106,10 @@ SceneObject* Scene::Import(const char* filename, const ResourceParams& params)
         if (!ret)
             ret = instance; // obviously this will only return the first for SceneDebug_CreateMultipleInstances
 
-        DirectX::XMMATRIX matrix = scaleMatrix * instance->GetLocalMatrix();
+        glm::matrix matrix = glm::mul(scaleMatrix, instance->GetLocalMatrix());
 
         if (SceneDebug_CreateMultipleInstances)
-            matrix *= DirectX::XMMatrixTranslation(float(i) * 10.0f, 0, 0);
+            matrix = glm::translate(matrix, glm::vec3(float(i) * 10.0f, 0, 0));
 
         instance->SetLocalMatrix(matrix);
 
@@ -124,20 +124,20 @@ Bounds Scene::CalcBounds() const
 {
     struct Foo
     {
-        static void UnionBounding(SceneObject* sceneObject, const DirectX::XMMATRIX& parentMatrix, Bounds& sceneBounds)
+        static void UnionBounding(SceneObject* sceneObject, const glm::matrix& parentMatrix, Bounds& sceneBounds)
         {
             // transform matrix for this object
-            DirectX::XMMATRIX matrix = DirectX::XMMatrixMultiply(sceneObject->GetLocalMatrix(), parentMatrix);
+            glm::matrix matrix = glm::mul(sceneObject->GetLocalMatrix(), parentMatrix);
             
             // transform bounds for this object
-            Bounds objectWorldBounds = sceneObject->GetLocalBounds().Transform(matrix);
+            Bounds objectWorldBounds = sceneObject->GetLocalBounds().Transform((glm::matrix&)matrix);
 
             // update scene bounds
             sceneBounds.Union(objectWorldBounds);
 
             // recurse
-            SceneObject::SceneObjectList children = sceneObject->GetChildren();
-            for (SceneObject::SceneObjectList::iterator iter = children.begin(); iter != children.end(); ++iter)
+            const SceneObject::SceneObjectList& children = sceneObject->GetChildren();
+            for (SceneObject::SceneObjectList::const_iterator iter = children.begin(); iter != children.end(); ++iter)
             {
                 UnionBounding(*iter, matrix, sceneBounds);
             }
@@ -145,7 +145,7 @@ Bounds Scene::CalcBounds() const
     };
 
     Bounds bounds;
-    Foo::UnionBounding(m_root, DirectX::XMMatrixIdentity(), bounds);
+    Foo::UnionBounding(m_root, glm::identity_matrix(), bounds);
     return bounds;
 }
 
@@ -196,7 +196,7 @@ void Scene::ApplySceneLightsToViewLighting(const LightingConfig& lightingConfig,
         for (; numDirLightsRemaining; --numDirLightsRemaining)
         {
             Light dummy;
-            dummy.m_colour = DirectX::XMFLOAT3(0, 0, 0);
+            dummy.m_colour = glm::vec3(0, 0, 0);
             dummy.m_radius = 0;
             dummy.m_isPoint = false;
             globalLights.push_back(dummy);
@@ -206,13 +206,13 @@ void Scene::ApplySceneLightsToViewLighting(const LightingConfig& lightingConfig,
         for (; numPointLightsRemaining; --numPointLightsRemaining)
         {
             Light dummy;
-            dummy.m_colour = DirectX::XMFLOAT3(0, 0, 0);
+            dummy.m_colour = glm::vec3(0, 0, 0);
             dummy.m_isPoint = true;
             globalLights.push_back(dummy);
         }
 
         // set global lights
-        viewLighting.SetGlobalLights(DirectX::XMFLOAT3(0, 0, 0), &globalLights[0], globalLights.size());
+        viewLighting.SetGlobalLights(glm::vec3(0, 0, 0), &globalLights[0], globalLights.size());
 
         // set remainder as deferred lights
         viewLighting.SetDeferredLights(&deferredLights[0], deferredLights.size());

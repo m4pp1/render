@@ -1,6 +1,4 @@
 #pragma once
-#include <DirectXMath.h>
-
 #include "RenderAPI/Core/DebugUtil/ResourceName.h"
 #include "RenderAPI/Core/Light/LightingConfig.h"
 #include "RenderAPI/Core/Light/Light.h"
@@ -44,19 +42,19 @@ struct ApplicationInitData;
 
 struct ObjectRenderData
 {
-    ObjectRenderData(const DirectX::XMMATRIX& matrix, float opacity = 1.0f)
+    ObjectRenderData(const glm::matrix& matrix, float opacity = 1.0f)
         : m_worldMatrix(matrix)
         , m_opacity(1.0f)
     {
     }
 
     ObjectRenderData()
-        : m_worldMatrix(DirectX::XMMatrixIdentity())
+        : m_worldMatrix(glm::identity_matrix())
         , m_opacity(1.0f)
     {
     }
 
-    DirectX::XMMATRIX   m_worldMatrix;
+    glm::matrix         m_worldMatrix;
     float               m_opacity;            // TBH probably promote opacity to ObjectColour
 };
 
@@ -156,12 +154,12 @@ public:
     void Attach();
     void Detach();
 
-    DirectX::XMMATRIX BuildWorldViewProjectionMatrix(const DirectX::XMMATRIX& worldMatrix, Camera* camera);
+    glm::matrix BuildWorldViewProjectionMatrix(const glm::matrix& worldMatrix, Camera* camera);
 
     void BeginFrame();
     void BeginView();
 
-    void SetCamera(Camera* camera, DirectX::XMVECTOR cameraOffset = DirectX::g_XMZero);
+    void SetCamera(Camera* camera, glm::vec3 cameraOffset = glm::vec3(0));
     Camera* GetCamera() { return m_cameraVars.m_activeCamera; } // tbh exposing CameraVars might be preferable. the Camera's ProjMatrix won't have jitter applied
 
     void GetViewportRect(ScissorRect& viewportRect) const;
@@ -170,7 +168,7 @@ public:
 
     // these two functions work will use the current camera to set per frame data
     // so must be called at least per frame (TODO: rename them somehow? eg. For/FromCurrentCamera)
-    void SetGlobalLights(const DirectX::XMFLOAT3& ambient, const Light* lights, const size_t numLights, const LightingConfig* lightingConfig = NULL, const bool setScissorRect = false);
+    void SetGlobalLights(const glm::vec3& ambient, const Light* lights, const size_t numLights, const LightingConfig* lightingConfig = NULL, const bool setScissorRect = false);
 
     // vulkan fudge
     void SetObjectRenderData(const ObjectRenderData& renderData); 
@@ -202,7 +200,7 @@ public:
     void DrawIndexed(UINT vertexCount, UINT startIndexLocation, UINT baseVertexLocation);
 
     bool SupportsSingleLightPushConstants();
-    void SetSingleLightPushConstants(const Light& srcLight, const DirectX::XMMATRIX& sphereMatrix);
+    void SetSingleLightPushConstants(const Light& srcLight, const glm::matrix& sphereMatrix);
 
 #if 0
     void CopyTexture(Texture* src, Texture* dst);
@@ -224,7 +222,7 @@ private:
     void DoneCommon();
     ShaderCode* InternalCompile(const ShaderCodeSetup& setup, const ShaderDefineVector& engineDefines, bool assertOnError, bool optimise);
     void InternalSetCamera(Camera* camera, const PerViewConstantBuffer& cb);
-    void BuildPerObjectData(DirectX::XMMATRIX worldMatrix, PerObjectVertexConstantBuffer& data);
+    void BuildPerObjectData(const glm::matrix& worldMatrix, PerObjectVertexConstantBuffer& data);
 
 #ifdef VULKAN
 #else

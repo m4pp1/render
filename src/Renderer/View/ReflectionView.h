@@ -3,7 +3,6 @@
 #include "Renderer/View/View.h"
 
 class Device;
-class Landscape;
 class LightingConfig;
 class PostProcess;
 class RenderPass;
@@ -16,8 +15,8 @@ public:
 
     void UpdateCameraFrom(Camera* defaultCamera);
 
-    static void Landscape_SetVars(float seaLevel, const DirectX::XMMATRIX& landscapeMatrix);
-    static void Water_GetReflectionMatrix(Device* device, DirectX::XMMATRIX& reflectionMatrix);
+    static void Landscape_SetVars(float seaLevel, const glm::matrix& landscapeMatrix);
+    static void Water_GetReflectionMatrix(Device* device, glm::matrix& reflectionMatrix);
 
 protected:
     Camera* OverrideCamera(Camera* camera) { return m_camera; }
@@ -25,5 +24,5 @@ protected:
 private:
     Camera* m_camera;
     float m_seaLevel;
-    DirectX::XMMATRIX m_landscapeMatrix;
+    glm::matrix m_landscapeMatrix;
 };

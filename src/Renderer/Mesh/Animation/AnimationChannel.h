@@ -4,9 +4,9 @@
 
 class SkeletonBone;
 
-typedef AnimationKeys<DirectX::XMVECTOR> PosKeys;
-typedef AnimationKeys<DirectX::XMVECTOR> RotKeys;
-typedef AnimationKeys<DirectX::XMVECTOR> ScaleKeys;
+typedef AnimationKeys<glm::vec3> PosKeys;
+typedef AnimationKeys<glm::quat> RotKeys;
+typedef AnimationKeys<glm::vec3> ScaleKeys;
 
 class AnimationChannel
 {
@@ -16,7 +16,7 @@ public:
 
     const SkeletonBone* GetBone() const { return m_bone; }
 
-    void SetBoneMatrixForTime(DirectX::XMMATRIX& boneMatrix, float time, float totalTime) const;
+    void SetBoneMatrixForTime(glm::matrix& boneMatrix, float time, float totalTime) const;
 
 private:
     SkeletonBone* m_bone;

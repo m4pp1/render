@@ -19,7 +19,7 @@ private:
 
     struct OutlineConstantBuffer
     {
-        DirectX::XMFLOAT2   m_pixelSize;    // TODO: probably this should be a in a global cbuffer
+        glm::vec2           m_pixelSize;    // TODO: probably this should be a in a global cbuffer
         float               m_normalMult;
         float               m_depthMult;
         float               m_outlineThreshold;

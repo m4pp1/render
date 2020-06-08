@@ -10,7 +10,7 @@
 #include "RenderAPI/Base/Buffer/IndexBuffer.h"
 #include "RenderAPI/Base/State/PipelineState.h"
 #include "RenderAPI/Device.h"
-#include <DirectXMath.h>
+#include "Maths/MiscGLM.h"
 
 namespace DebugText
 {
@@ -33,15 +33,15 @@ namespace DebugText
 
     struct Vertex
     {
-        DirectX::XMFLOAT3   position;
-        DirectX::XMFLOAT2   texcoord;
-        DirectX::XMFLOAT4   colour;
+        glm::vec3   position;
+        glm::vec2   texcoord;
+        glm::vec4   colour;
     } g_vertices[MaxVertices];
     size_t g_numVertices = 0;
 
     PipelineState* g_pipelineState;
-    DirectX::XMMATRIX g_inverseViewMatrix;
-    DirectX::XMMATRIX g_viewPerspMatrix;
+    glm::matrix g_inverseViewMatrix;
+    glm::matrix g_viewPerspMatrix;
 
     float g_2dCharW, g_2dCharH;
 
@@ -135,15 +135,15 @@ namespace DebugText
         g_numVertices = 0;
     }
 
-    void SetViewMatrix(const DirectX::XMMATRIX& viewMatrix, const DirectX::XMMATRIX& perspMatrix)
+    void SetViewMatrix(const glm::matrix& viewMatrix, const glm::matrix& perspMatrix)
     {
-        g_viewPerspMatrix = DirectX::XMMatrixMultiply(viewMatrix, perspMatrix);
+        g_viewPerspMatrix = glm::mul(viewMatrix, perspMatrix);
 
-        g_inverseViewMatrix = DirectX::XMMatrixInverse(NULL, viewMatrix);
-        g_inverseViewMatrix.r[3] = DirectX::XMLoadFloat4(&DirectX::XMFLOAT4(0, 0, 0, 1));
+        g_inverseViewMatrix = glm::inverse(viewMatrix);
+        g_inverseViewMatrix[3] = glm::vec4(0, 0, 0, 1);
     }
 
-    void Render(const char* text, DirectX::XMVECTOR pos, DirectX::XMFLOAT4 colour, float charW, float charH, DirectX::XMMATRIX characterMatrix)
+    void Render(const char* text, glm::vec3 pos, glm::vec4 colour, float charW, float charH, const glm::matrix& characterMatrix)
     {
         Vertex* curVertex = &g_vertices[g_numVertices];
         Vertex* endVertex = &g_vertices[MaxVertices];
@@ -164,24 +164,22 @@ namespace DebugText
                 float vmax = vmin + (1 / 16.0f);
 
                 // +ve y is up, supplied position is baseline123
-                curVertex[0].position = DirectX::XMFLOAT3(0,         0 + charH, 0);
-                curVertex[1].position = DirectX::XMFLOAT3(0 + charW, 0 + charH, 0);
-                curVertex[2].position = DirectX::XMFLOAT3(0,         0        , 0);
-                curVertex[3].position = DirectX::XMFLOAT3(0 + charW, 0        , 0);
+                curVertex[0].position = glm::vec3(0,         0 + charH, 0);
+                curVertex[1].position = glm::vec3(0 + charW, 0 + charH, 0);
+                curVertex[2].position = glm::vec3(0,         0        , 0);
+                curVertex[3].position = glm::vec3(0 + charW, 0        , 0);
 
                 for (unsigned int i = 0; i < 4; ++i)
                 {
                     curVertex[i].position.x += (text - textStart) * charW;
 
-                    DirectX::XMVECTOR posVec = DirectX::XMLoadFloat3(&curVertex[i].position);
-                    posVec = DirectX::XMVector3TransformCoord(posVec, characterMatrix);
-                    DirectX::XMStoreFloat3(&curVertex[i].position, posVec);
+                    curVertex[i].position = glm::transform(curVertex[i].position, characterMatrix);
                 }
 
-                curVertex[0].texcoord = DirectX::XMFLOAT2(umin, vmin);
-                curVertex[1].texcoord = DirectX::XMFLOAT2(umax, vmin);
-                curVertex[2].texcoord = DirectX::XMFLOAT2(umin, vmax);
-                curVertex[3].texcoord = DirectX::XMFLOAT2(umax, vmax);
+                curVertex[0].texcoord = glm::vec2(umin, vmin);
+                curVertex[1].texcoord = glm::vec2(umax, vmin);
+                curVertex[2].texcoord = glm::vec2(umin, vmax);
+                curVertex[3].texcoord = glm::vec2(umax, vmax);
 
                 curVertex[0].colour = curVertex[1].colour = curVertex[2].colour = curVertex[3].colour = colour;
 
@@ -190,23 +188,21 @@ namespace DebugText
         }
     }
 
-    void Render2D(const char* text, DirectX::XMVECTOR pos, DirectX::XMFLOAT4 colour)
+    void Render2D(const char* text, const glm::vec3& pos, glm::vec4 colour)
     {
-        DirectX::XMMATRIX matrix = DirectX::XMMatrixTranslationFromVector(pos);
+        glm::matrix matrix = glm::translate(pos);
 
         Render(text, pos, colour, g_2dCharW, g_2dCharH, matrix);
     }
 
-    void Render3D(const char* text, DirectX::XMVECTOR pos, DirectX::XMFLOAT4 colour)
+    void Render3D(const char* text, const glm::vec3& pos, glm::vec4 colour)
     {
-        DirectX::XMMATRIX matrix = g_inverseViewMatrix;
-        matrix.r[3] = pos;
+        glm::matrix matrix = g_inverseViewMatrix;
+        matrix[3] = glm::vec4(pos, 1);
 
-        assertm(DirectX::XMVectorGetW(pos) != 0, "text with .w==0 will not be visible");
+        matrix = glm::mul(matrix, g_viewPerspMatrix);
 
-        matrix = DirectX::XMMatrixMultiply(matrix, g_viewPerspMatrix);
-
-        Render(text, DirectX::g_XMZero, colour, g_textScale, g_textScale, matrix);
+        Render(text, glm::zero<glm::vec3>(), colour, g_textScale, g_textScale, matrix);
     }
 
     void RenderAll()

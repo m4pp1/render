@@ -40,7 +40,7 @@ const bool DebugWritePosBuffer = false;
 const bool WriteVelocity = true;
 const bool WriteVelocityInSkyBox = WriteVelocity && true;
 const DeviceRenderTargetFormat VelocityRenderTargetFormat = TAAPass::VelocityU8 ? DeviceRenderTargetFormat_RG_U8_Linear : DeviceRenderTargetFormat_RG_U16_Float;
-const DirectX::XMFLOAT4 VelocityClearColour(0, 0, 0, 0);                                            // TODO: default clear colour is silly :P
+const glm::vec4 VelocityClearColour(0, 0, 0, 0);                                            // TODO: default clear colour is silly :P
 
 DeferredSceneRendererRenderPass::DeferredSceneRendererRenderPass(const char* sceneName, DeviceRenderTargetFormat format, int downscale, const char* depthName, const bool hasSkyBox)
     : SceneRendererPass(sceneName, format, downscale, depthName, hasSkyBox, SceneFlags_IsDeferredPass)

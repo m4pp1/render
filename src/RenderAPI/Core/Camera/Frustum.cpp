@@ -33,43 +33,47 @@
 
 Frustum::Frustum(const Camera& camera)
 {
-    const DirectX::XMMATRIX& view = camera.GetViewMatrix();
-    const DirectX::XMMATRIX& proj = camera.GetProjMatrix();
-    DirectX::XMMATRIX viewProj = DirectX::XMMatrixMultiply(view, proj);
+    const glm::matrix& view = (glm::matrix&)camera.GetViewMatrix();
+    const glm::matrix& proj = (glm::matrix&)camera.GetProjMatrix();
+    glm::matrix viewProj = glm::mul(view, proj);
 
-    viewProj = DirectX::XMMatrixTranspose(viewProj);
+    viewProj = glm::transpose(viewProj);
 
-    m_planes[Left] = DirectX::XMVectorAdd(viewProj.r[3], viewProj.r[0]);
-    m_planes[Right] = DirectX::XMVectorSubtract(viewProj.r[3], viewProj.r[0]);
+    m_planes[Left]  = viewProj[3] + viewProj[0];
+    m_planes[Right] = viewProj[3] - viewProj[0];
 
-    m_planes[Top] = DirectX::XMVectorSubtract(viewProj.r[3], viewProj.r[1]);
-    m_planes[Bottom] = DirectX::XMVectorAdd(viewProj.r[3], viewProj.r[1]);
+    m_planes[Top]    = viewProj[3] - viewProj[1];
+    m_planes[Bottom] = viewProj[3] + viewProj[1];
 
-    m_planes[Near] = viewProj.r[2];
-    m_planes[Far] = DirectX::XMVectorSubtract(viewProj.r[3], viewProj.r[2]);
+    m_planes[Near] = viewProj[2];
+    m_planes[Far] = viewProj[3] - viewProj[2];
 
     for (int i = 0; i < Num_Planes; ++i)
-        m_planes[i] = DirectX::XMPlaneNormalize(m_planes[i]);
+        m_planes[i] = glm::normalize(m_planes[i]);
 }
 
-bool Frustum::Test(const DirectX::XMVECTOR& point) const
+bool Frustum::Test(const glm::vec3& point) const
 {
+    glm::vec4 point4(point.x, point.y, point.z, 1);
+
     for (int i = 0; i < Num_Planes; ++i)
     {
-        DirectX::XMVECTOR dot = DirectX::XMPlaneDotCoord(m_planes[i], point);
-        if (DirectX::XMVectorGetX(dot) < 0.0f)
+        float dot = glm::dot(m_planes[i], point4);
+        if (dot < 0.0f)
             return false;
     }
 
     return true;
 }
 
-bool Frustum::Test(const DirectX::XMVECTOR& point, const float radius) const
+bool Frustum::Test(const glm::vec3& point, const float radius) const
 {
+    glm::vec4 point4(point.x, point.y, point.z, 1);
+
     for (int i = 0; i < Num_Planes; ++i)
     {
-        DirectX::XMVECTOR dot = DirectX::XMPlaneDotCoord(m_planes[i], point);
-        if (DirectX::XMVectorGetX(dot) < -radius)
+        float dot = glm::dot(m_planes[i], point4);
+        if (dot < -radius)
             return false;
     }
 
@@ -81,9 +85,9 @@ bool Frustum::Test(const Bounds& bounds) const
     for (int i = 0; i < Num_Planes; ++i)
     {
         // MaxPointAlongNormal is 'intersects'. use Min instead for 'entirely contains'
-        DirectX::XMVECTOR p = bounds.MaxPointAlongNormal(m_planes[i]); 
-        DirectX::XMVECTOR dot = DirectX::XMPlaneDotCoord(m_planes[i], p);
-        if (DirectX::XMVectorGetX(dot) < 0.0f)
+        glm::vec3 p = bounds.MaxPointAlongNormal(m_planes[i]);
+        float dot = glm::dot(m_planes[i], glm::vec4(p.x, p.y, p.z, 1)); // DirectX::XMPlaneDotCoord(m_planes[i], p);
+        if (dot < 0.0f)
             return false;
     }
 

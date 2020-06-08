@@ -14,6 +14,7 @@
 #include "Renderer/Scene/Resources/Resources.h" // DEP_TODO: 
 #include "System/FileSystem.h"
 #include "System/Log.h"
+#include "Maths/MiscGLM.h"
 
 #define USE_PIPELINE_CACHE
 
@@ -119,7 +120,7 @@ ShaderCode* Device::Compile(const ShaderCodeSetup& setup, const LightingConfig* 
 //
 //
 
-void Device::SetGlobalLights(const DirectX::XMFLOAT3& ambient, const Light* lights, const size_t numLights, const LightingConfig* lightingConfig, const bool setScissorRect)
+void Device::SetGlobalLights(const glm::vec3& ambient, const Light* lights, const size_t numLights, const LightingConfig* lightingConfig, const bool setScissorRect)
 {
     const bool useDebugs = 1;
 
@@ -271,29 +272,29 @@ void Device::DestroyPipelineState(PipelineState* pipelineState)
 #endif
 }
 
-void CameraVars::Set(Camera* camera, DirectX::XMVECTOR cameraOffset)
+void CameraVars::Set(Camera* camera, const glm::vec3& cameraOffset)
 {
     m_activeCamera = camera;;
 
     // jitter
 #if 1
-    m_jitter = DirectX::XMMatrixTranslation(cameraOffset.m128_f32[0], cameraOffset.m128_f32[1], cameraOffset.m128_f32[2]);
+    m_jitter = glm::translate(cameraOffset);
 #else
-    m_jitter = DirectX::XMMatrixIdentity();
+    m_jitter = glm::identity_matrix();
 #endif
 
     // cache vars
-    const DirectX::XMMATRIX& currView = camera->GetViewMatrix();
-    const DirectX::XMMATRIX& lastView = camera->GetLastViewMatrix();
-    const DirectX::XMMATRIX& currProj = camera->GetProjMatrix();
+    const glm::matrix& currView = camera->GetViewMatrix();
+    const glm::matrix& lastView = camera->GetLastViewMatrix();
+    const glm::matrix& currProj = camera->GetProjMatrix();
 
     m_currView = currView;
-    m_lastViewProj = lastView * currProj * m_jitter;
-    m_currViewProj = currView * currProj * m_jitter;
+    m_lastViewProj = glm::mul(glm::mul(lastView,currProj), m_jitter);
+    m_currViewProj = glm::mul(glm::mul(currView,currProj), m_jitter);
 }
 
 // note: transpose was previously only used on Vulkan if USE_TRANSPOSED_MATRICES was defined
-void Device::SetCamera(Camera* camera, DirectX::XMVECTOR cameraOffset)
+void Device::SetCamera(Camera* camera, glm::vec3 cameraOffset)
 {
     CameraVars& vars = m_cameraVars;
     vars.Set(camera, cameraOffset);
@@ -302,17 +303,18 @@ void Device::SetCamera(Camera* camera, DirectX::XMVECTOR cameraOffset)
         initable->SetCamera(camera);
 
     // cache vars
-    const DirectX::XMMATRIX& currView = camera->GetViewMatrix();
-    const DirectX::XMMATRIX& currProj = camera->GetProjMatrix();
+    const glm::matrix& currView = camera->GetViewMatrix();
+    const glm::matrix& currProj = camera->GetProjMatrix();
+    const glm::matrix& jitter = vars.m_jitter;
 
     // write cb
     PerViewConstantBuffer cb;
 
-    cb.m_view = DirectX::XMMatrixTranspose(currView);
-    cb.m_proj = DirectX::XMMatrixTranspose(currProj * vars.m_jitter);
+    cb.m_view = glm::transpose(currView);
+    cb.m_proj = glm::transpose(glm::mul(currProj, jitter));
 
-    cb.m_invView = DirectX::XMMatrixTranspose(DirectX::XMMatrixInverse(NULL, currView));
-    cb.m_invProj = DirectX::XMMatrixTranspose(DirectX::XMMatrixInverse(NULL, currProj * vars.m_jitter));
+    cb.m_invView = glm::transpose(glm::inverse(currView));
+    cb.m_invProj = glm::transpose(glm::inverse(glm::mul(currProj, jitter)));
 
     //calculate values to restore z buffer depth to scene depth, see "ProjectionA = " in https ://mynameismjp.wordpress.com/2010/09/05/position-from-depth-3/
     float zNear = camera->GetZNear();
@@ -328,7 +330,7 @@ void Device::SetCamera(Camera* camera, DirectX::XMVECTOR cameraOffset)
     InternalSetCamera(camera, cb);
 }
 
-void Device::BuildPerObjectData(DirectX::XMMATRIX worldMatrix, PerObjectVertexConstantBuffer& data)
+void Device::BuildPerObjectData(const glm::matrix& worldMatrix, PerObjectVertexConstantBuffer& data)
 {
     CameraVars& vars = m_cameraVars;
 
@@ -337,17 +339,17 @@ void Device::BuildPerObjectData(DirectX::XMMATRIX worldMatrix, PerObjectVertexCo
     // - skinning matrices haven't changed (eek!)
     // - proj matrix has't changed
 
-    data.m_world = XMMatrixTranspose(worldMatrix);
-    data.m_worldView = XMMatrixTranspose(worldMatrix * vars.m_currView);
-    data.m_worldViewProjection = XMMatrixTranspose(worldMatrix * vars.m_currViewProj);
-    data.m_prevWorldViewProjection = XMMatrixTranspose(worldMatrix * vars.m_lastViewProj);
+    data.m_world = glm::transpose(worldMatrix);
+    data.m_worldView = glm::transpose(glm::mul(worldMatrix, (glm::matrix&)vars.m_currView));
+    data.m_worldViewProjection = glm::transpose(glm::mul(worldMatrix, (glm::matrix&)vars.m_currViewProj));
+    data.m_prevWorldViewProjection = glm::transpose(glm::mul(worldMatrix, (glm::matrix&)vars.m_lastViewProj));
 }
 
 // note: don't use the scene camera, use the supplied camera
-DirectX::XMMATRIX Device::BuildWorldViewProjectionMatrix(const DirectX::XMMATRIX& worldMatrix, Camera* camera)
+glm::matrix Device::BuildWorldViewProjectionMatrix(const glm::matrix& worldMatrix, Camera* camera)
 {
     CameraVars vars;
-    vars.Set(camera, DirectX::g_XMZero);
+    vars.Set(camera, glm::vec3(0));
 
-    return XMMatrixTranspose(worldMatrix * vars.m_currViewProj);
+    return glm::transpose(glm::mul(worldMatrix, vars.m_currViewProj));
 }

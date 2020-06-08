@@ -4,7 +4,7 @@
 class SkeletonBone : public AlignedClass
 {
 public:
-    SkeletonBone(const std::string& name, size_t boneIndex, const DirectX::XMMATRIX& localMatrix, const DirectX::XMMATRIX& inverseBindMatrix);
+    SkeletonBone(const std::string& name, size_t boneIndex, const glm::matrix& localMatrix, const glm::matrix& inverseBindMatrix);
 
     void AddChild(SkeletonBone* child) { m_children.push_back(child); }
 
@@ -13,23 +13,23 @@ public:
 
     size_t GetBoneIndex() const { return m_boneIndex; }
 
-    void InitialPopulateFlatBoneLocalMatrixArray(std::vector<DirectX::XMMATRIX>& flatBoneLocalMatrix) const;
+    void InitialPopulateFlatBoneLocalMatrixArray(std::vector<glm::matrix>& flatBoneLocalMatrix) const;
 
-    const DirectX::XMMATRIX& GetInverseBindMatrix() const { return m_inverseBindMatrix; }
+    const glm::matrix& GetInverseBindMatrix() const { return m_inverseBindMatrix; }
 
     static const unsigned int DebugRenderFlag_Locators = 1;
     static const unsigned int DebugRenderFlag_BoneNames = 2;
     static const unsigned int DebugRenderFlag_Lines = 4;
 
-    void DebugRender(const std::vector<DirectX::XMMATRIX>& flatBoneLocalMatrix, const DirectX::XMMATRIX& parentMatrix, const unsigned int flags) const;
+    void DebugRender(const std::vector<glm::matrix>& flatBoneLocalMatrix, const glm::matrix& parentMatrix, const unsigned int flags) const;
     SkeletonBone* FindChildBone(const std::string& findName);
 
 private:
     std::string         m_name;
     size_t              m_boneIndex;
 
-    const DirectX::XMMATRIX m_localMatrix; // only ever set at startup, we keep this for non-animated bones which need InitialPopulate
-    const DirectX::XMMATRIX m_inverseBindMatrix;
+    const glm::matrix   m_localMatrix; // only ever set at startup, we keep this for non-animated bones which need InitialPopulate
+    const glm::matrix   m_inverseBindMatrix;
 
     std::vector<SkeletonBone*>  m_children;
 };

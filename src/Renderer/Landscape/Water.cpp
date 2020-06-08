@@ -65,10 +65,10 @@ WaterPass::WaterPass(Device* device/*, const char* seaMask*/)
         m_vertexCBCopy.m_waterVars.m_waterLayer[2].m_speedV = 0.01f;
 
     // pixel constant buffer
-    //m_refractionPixelCBCopy.m_colourMul = DirectX::XMFLOAT3(0.21f, 0.38f, 0.71f); // better for a multiply
-    //m_refractionPixelCBCopy.m_colourMul = DirectX::XMFLOAT3(0.00f, 0.05f, 0.08f); // better for a flat colour
-    m_refractionPixelCBCopy.m_colourMul = DirectX::XMFLOAT3(0.00f, 0.1f, 0.16f); // better for a flat colour. brighter=less contrast on dark parts
-    m_refractionPixelCBCopy.m_specularRGB = DirectX::XMFLOAT3(0.05f, 0.05f, 0.02f);
+    //m_refractionPixelCBCopy.m_colourMul = glm::vec3(0.21f, 0.38f, 0.71f); // better for a multiply
+    //m_refractionPixelCBCopy.m_colourMul = glm::vec3(0.00f, 0.05f, 0.08f); // better for a flat colour
+    m_refractionPixelCBCopy.m_colourMul = glm::vec3(0.00f, 0.1f, 0.16f); // better for a flat colour. brighter=less contrast on dark parts
+    m_refractionPixelCBCopy.m_specularRGB = glm::vec3(0.05f, 0.05f, 0.02f);
     m_refractionPixelCBCopy.m_specularPower = 1000.0f;
     m_refractionPixelCBCopy.m_inlandLumBoost = 0.7f;
     m_refractionPixelCBCopy.m_refractScale = 20.0f;
@@ -118,9 +118,9 @@ WaterPass::WaterPass(Device* device/*, const char* seaMask*/)
             float xf = uf - 0.5f;
             float zf = vf - 0.5f;
 
-            v->m_pos = DirectX::XMFLOAT3(xf, 0.0f, zf);
+            v->m_pos = glm::vec3(xf, 0.0f, zf);
 
-            v->m_uv = DirectX::XMFLOAT2(uf, 1.0f - vf);
+            v->m_uv = glm::vec2(uf, 1.0f - vf);
 
             v++;
         }
@@ -317,7 +317,7 @@ WaterPass::~WaterPass()
 #endif
 }
 
-void WaterPass::LandscapeUpdate(Device* device, const float dt, const DirectX::XMMATRIX& landscapeMatrix)
+void WaterPass::LandscapeUpdate(Device* device, const float dt, const glm::matrix& landscapeMatrix)
 {
     m_vertexCBCopy.m_waterVars.m_time += dt;
     m_landscapeMatrix = landscapeMatrix;
@@ -343,8 +343,8 @@ void WaterPass::LandscapeUpdate(Device* device, const float dt, const DirectX::X
 
 void WaterPass::UpdateScreenSize(Device* device)
 {
-    m_refractionPixelCBCopy.m_oneOverScreenSize = DirectX::XMFLOAT2(1.0f / device->GetWidth(), 1.0f / device->GetHeight());
-    m_reflectionPixelCBCopy.m_oneOverScreenSize = DirectX::XMFLOAT2(1.0f / device->GetWidth(), 1.0f / device->GetHeight());
+    m_refractionPixelCBCopy.m_oneOverScreenSize = glm::vec2(1.0f / device->GetWidth(), 1.0f / device->GetHeight());
+    m_reflectionPixelCBCopy.m_oneOverScreenSize = glm::vec2(1.0f / device->GetWidth(), 1.0f / device->GetHeight());
 }
 
 //void Water::Render(Device * device, const DirectX::XMMATRIX& matrix, Texture* target) const
@@ -386,7 +386,7 @@ void WaterPass::RenderRefraction(Device* device) const
         // now we've stripped the previous passes, we're rendering to the default target anyway
 #endif
 
-        device->SetObjectRenderData(ObjectRenderData(m_landscapeMatrix));
+        device->SetObjectRenderData(ObjectRenderData((glm::matrix&)m_landscapeMatrix));
 
         // refraction pass: simply overwrite pixels
         {
@@ -402,7 +402,7 @@ void WaterPass::RenderRefraction(Device* device) const
 
 void WaterPass::RenderReflection(Device* device) const
 {
-    device->SetObjectRenderData(ObjectRenderData(m_landscapeMatrix));
+    device->SetObjectRenderData(ObjectRenderData((glm::matrix&)m_landscapeMatrix));
 
     {
         // reflection pass: additive blend
@@ -420,7 +420,7 @@ void WaterPass::RenderReflection(Device* device) const
 
     char a[64];
     sprintf_s(a, "time: %.02f", m_vertexCBCopy.m_waterVars.m_time);
-    DebugText::Render2D(a, DirectX::XMLoadFloat3(&DirectX::XMFLOAT3(0.0f, -1.0f, 0)), DirectX::XMFLOAT4(1, 1, 1, 1));
+    DebugText::Render2D(a, glm::vec3(0.0f, -1.0f, 0), glm::vec4(1, 1, 1, 1));
 }
 
 float WaterPass::GetSeaLevel() const

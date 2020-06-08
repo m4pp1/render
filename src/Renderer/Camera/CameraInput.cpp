@@ -53,7 +53,7 @@ void CameraInput::SetOrbitCamera(bool orbit)
     //g_firstUpdate = true;
 }
 
-void CameraInput::SetRot(const DirectX::XMFLOAT3& rot)
+void CameraInput::SetRot(const glm::vec3& rot)
 {
     g_orbitCameraInput.SetRot(rot);
     g_flyCameraInput.SetRot(rot);
@@ -64,7 +64,7 @@ void CameraInput::SetZoom(const float zoom)
     g_orbitCameraInput.SetZoom(zoom);
 }
 
-void CameraInput::InitForScene(DirectX::XMVECTOR sceneCentre, float sceneRadius)
+void CameraInput::InitForScene(glm::vec3 sceneCentre, float sceneRadius)
 {
     for(std::vector<BaseCameraInput*>::iterator iter = g_allCameras.begin(); iter != g_allCameras.end(); ++iter)
         (*iter)->InitForScene(sceneCentre, sceneRadius);
@@ -76,7 +76,7 @@ void CameraInput::SetupForTerrain()
     CameraMoveSpeed *= 0.25f;
 }
 
-void CameraInput::SetPos(const DirectX::XMFLOAT3& pos)
+void CameraInput::SetPos(const glm::vec3& pos)
 {
     g_flyCameraInput.SetPos(pos);
 }

@@ -32,37 +32,32 @@ ReflectionView::~ReflectionView()
 void ReflectionView::UpdateCameraFrom(Camera* defaultCamera)
 {
     // get positions from defaultCamera to DirectX::XMFLOAT3s
-    DirectX::XMVECTOR xDefaultEye = defaultCamera->GetEyePos();
-    DirectX::XMFLOAT3 defaultEye;
-    DirectX::XMStoreFloat3(&defaultEye, xDefaultEye);
-
-    DirectX::XMVECTOR xDefaultAt = defaultCamera->GetAtPos();
+    const glm::vec3& defaultEye = defaultCamera->GetEyePos();
+    const glm::vec3& defaultAt = defaultCamera->GetAtPos();
 
     // calculate new 'pos'
-    DirectX::XMFLOAT3 newEye = defaultEye;
+    glm::vec3 newEye = defaultEye;
     newEye.y = -newEye.y + (m_seaLevel * 2.0f);
 
-    DirectX::XMVECTOR xNewEye = DirectX::XMLoadFloat3(&newEye);
-
     // calculate new 'at' (y flip of old 'at')
-    DirectX::XMVECTOR xOldRelativeAt = DirectX::XMVectorSubtract(xDefaultAt, xDefaultEye);
-    xOldRelativeAt = DirectX::XMVectorMultiply(xOldRelativeAt, DirectX::XMLoadFloat3(&DirectX::XMFLOAT3(1, -1, 1)));
-    DirectX::XMVECTOR xNewAbsoluteAt = DirectX::XMVectorAdd(DirectX::XMLoadFloat3(&newEye), xOldRelativeAt);
+    glm::vec3 oldRelativeAt = defaultAt - defaultEye;
+    oldRelativeAt = oldRelativeAt * glm::vec3(1, -1, 1);
+    glm::vec3 newAbsoluteAt = newEye + oldRelativeAt;
 
     // calculate new 'up'
-    DirectX::XMVECTOR xUp = DirectX::XMLoadFloat3(&DirectX::XMFLOAT3(0, 1, 0));
+    glm::vec3 up = glm::vec3(0, 1, 0);
 
     // update camera
-    m_camera->LookAt(xNewEye, xNewAbsoluteAt, xUp);
+    m_camera->LookAt(newEye, newAbsoluteAt, up);
 }
 
-void ReflectionView::Landscape_SetVars(float seaLevel, const DirectX::XMMATRIX& landscapeMatrix)
+void ReflectionView::Landscape_SetVars(float seaLevel, const glm::matrix& landscapeMatrix)
 {
     g_ReflectionView->m_seaLevel = seaLevel;
     g_ReflectionView->m_landscapeMatrix = landscapeMatrix;
 }
 
-void ReflectionView::Water_GetReflectionMatrix(Device* device, DirectX::XMMATRIX& reflectionMatrix)
+void ReflectionView::Water_GetReflectionMatrix(Device* device, glm::matrix &reflectionMatrix)
 {
     reflectionMatrix = device->BuildWorldViewProjectionMatrix(
         g_ReflectionView->m_landscapeMatrix,

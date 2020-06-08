@@ -28,7 +28,7 @@ public:
     ~Terrain();
 
     void LandscapeUpdate(float seaLevel);
-    void Render(Device* device, const DirectX::XMMATRIX& matrix, bool seaClip) const;
+    void Render(Device* device, const glm::matrix& matrix, bool seaClip) const;
 
     virtual void TweakEventRaised(int id) { RebuildPixelConstantBuffer(); }
 
@@ -55,17 +55,17 @@ private:
         BlendTexture_Snow,
         BlendTexture_Mud,
 
-        num_BlendTexture
+        num_BlendTexture    // beware padding, see usage in struct below
     };
 
     static int m_subDiv;
 
     struct Vertex
     {
-        DirectX::XMFLOAT3   m_pos;
-        DirectX::XMFLOAT2   m_uv;
+        glm::vec3           m_pos;
+        glm::vec2           m_uv;
         #ifdef CPU_TERRAIN
-        DirectX::XMFLOAT3   m_normal;
+        glm::vec3           m_normal;
         #ifdef CPU_BLEND
         BYTE                m_blend[4];
         #endif
@@ -74,17 +74,18 @@ private:
 
     struct VertexCB
     {
-        DirectX::XMFLOAT4   m_clipPlane;
+        glm::vec4           m_clipPlane;
         float               m_pixelSize;
         float               m_textureTiling[num_BlendTexture];
-        DirectX::XMMATRIX   m_tangentMatrix;
-        DirectX::XMMATRIX   m_binormalMatrix;
+        float               m_padding[2];
+        glm::matrix         m_tangentMatrix;
+        glm::matrix         m_binormalMatrix;
     };
 
     struct PixelCB
     {
         float               m_forceRockAngle;
-        DirectX::XMFLOAT3   m_mudNoiseTiling;
+        glm::vec3           m_mudNoiseTiling;
         float               m_normalMapInfluence;
         float               m_normalZBias;
         float               m_normalZFalloff;

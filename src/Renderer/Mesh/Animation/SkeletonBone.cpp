@@ -3,8 +3,9 @@
 #include "Renderer/DebugUtil/DebugLocator.h"
 #include "Renderer/DebugUtil/DebugText.h"
 #include "Renderer/DebugUtil/DebugLine.h"
+#include "Maths/MiscGLM.h"
 
-SkeletonBone::SkeletonBone(const std::string& name, size_t boneIndex, const DirectX::XMMATRIX& localMatrix, const DirectX::XMMATRIX& inverseBindMatrix)
+SkeletonBone::SkeletonBone(const std::string& name, size_t boneIndex, const glm::matrix& localMatrix, const glm::matrix& inverseBindMatrix)
     : m_name(name)
     , m_boneIndex(boneIndex)
     , m_localMatrix(localMatrix)
@@ -29,7 +30,7 @@ SkeletonBone* SkeletonBone::FindChildBone(const std::string& findName)
     return NULL;
 }
 
-void SkeletonBone::InitialPopulateFlatBoneLocalMatrixArray(std::vector<DirectX::XMMATRIX>& flatBoneLocalMatrix) const
+void SkeletonBone::InitialPopulateFlatBoneLocalMatrixArray(std::vector<glm::matrix>& flatBoneLocalMatrix) const
 {
     flatBoneLocalMatrix[m_boneIndex] = m_localMatrix;
 
@@ -39,19 +40,20 @@ void SkeletonBone::InitialPopulateFlatBoneLocalMatrixArray(std::vector<DirectX::
     }
 }
 
-void SkeletonBone::DebugRender(const std::vector<DirectX::XMMATRIX>& flatBoneLocalMatrix, const DirectX::XMMATRIX& parentMatrix, const unsigned int flags) const
+void SkeletonBone::DebugRender(const std::vector<glm::matrix>& flatBoneLocalMatrix, const glm::matrix& parentMatrix, const unsigned int flags) const
 {
-    const DirectX::XMMATRIX& boneLocalMatrix = flatBoneLocalMatrix[m_boneIndex];
-    DirectX::XMMATRIX boneWorldMatrix = boneLocalMatrix * parentMatrix;
+    const glm::matrix& boneLocalMatrix = flatBoneLocalMatrix[m_boneIndex];
+    glm::matrix boneWorldMatrix = glm::mul(boneLocalMatrix, parentMatrix);
+    const glm::vec3& boneWorldPos = (const glm::vec3&)boneWorldMatrix[3];
 
     if (flags & DebugRenderFlag_Locators)
         DebugLocator::Queue(boneWorldMatrix);
 
     if (flags & DebugRenderFlag_BoneNames)
-        DebugText::Render3D(m_name.c_str(), boneWorldMatrix.r[3], DirectX::XMFLOAT4(1, 1, 0, 1));
+        DebugText::Render3D(m_name.c_str(), boneWorldPos, glm::vec4(1, 1, 0, 1));
 
     if (flags & DebugRenderFlag_Lines)
-        DebugLine::Queue3D(parentMatrix.r[3], boneWorldMatrix.r[3]);
+        DebugLine::Queue3D((const glm::vec3&)parentMatrix[3], boneWorldPos);
 
     for (std::vector<SkeletonBone*>::const_iterator iter = m_children.begin(); iter != m_children.end(); ++iter)
     {

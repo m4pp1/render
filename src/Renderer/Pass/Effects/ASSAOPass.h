@@ -62,20 +62,20 @@ private:
     // parameters for the shader
     struct ASSAOConstants
     {
-        DirectX::XMFLOAT2       ViewportPixelSize;                  // .zw == 1.0 / ViewportSize.xy
-        DirectX::XMFLOAT2       HalfViewportPixelSize;              // .zw == 1.0 / ViewportHalfSize.xy
+        glm::vec2               ViewportPixelSize;                  // .zw == 1.0 / ViewportSize.xy
+        glm::vec2               HalfViewportPixelSize;              // .zw == 1.0 / ViewportHalfSize.xy
 
-        DirectX::XMFLOAT2       DepthUnpackConsts;
-        DirectX::XMFLOAT2       CameraTanHalfFOV;
+        glm::vec2               DepthUnpackConsts;
+        glm::vec2               CameraTanHalfFOV;
 
-        DirectX::XMFLOAT2       NDCToViewMul;
-        DirectX::XMFLOAT2       NDCToViewAdd;
+        glm::vec2               NDCToViewMul;
+        glm::vec2               NDCToViewAdd;
 
-        DirectX::XMINT2         PerPassFullResCoordOffset;
-        DirectX::XMFLOAT2       PerPassFullResUVOffset;
+        glm::int2               PerPassFullResCoordOffset;
+        glm::vec2               PerPassFullResUVOffset;
 
-        DirectX::XMFLOAT2       Viewport2xPixelSize;
-        DirectX::XMFLOAT2       Viewport2xPixelSize_x_025;          // Viewport2xPixelSize * 0.25 (for fusing add+mul into mad)
+        glm::vec2               Viewport2xPixelSize;
+        glm::vec2               Viewport2xPixelSize_x_025;          // Viewport2xPixelSize * 0.25 (for fusing add+mul into mad)
 
         float                   EffectRadius;                       // world (viewspace) maximum size of the shadow
         float                   EffectShadowStrength;               // global strength of the effect (0 - 5)
@@ -94,9 +94,9 @@ private:
 
         float                   InvSharpness;
         int                     PassIndex;
-        DirectX::XMFLOAT2       QuarterResPixelSize;                // used for importance map only
+        glm::vec2               QuarterResPixelSize;                // used for importance map only
 
-        DirectX::XMFLOAT4       PatternRotScaleMatrices[5];
+        glm::vec4               PatternRotScaleMatrices[5];
 
         float                   NormalsUnpackMul;
         float                   NormalsUnpackAdd;

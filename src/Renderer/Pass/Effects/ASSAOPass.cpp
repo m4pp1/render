@@ -368,7 +368,7 @@ void ASSAOPass::UpdateConstants(const TemplateData& templateData, class Camera* 
     float NormalsUnpackMul =  2.0f;     // normals are packed in argb8
     float NormalsUnpackAdd = -1.0f;
 
-    const DirectX::XMMATRIX& proj = camera->GetProjMatrix();
+    const glm::matrix& proj = camera->GetProjMatrix();
 
     float halfWidth      = (float)templateData.m_width  / 2.0f;
     float halfHeight     = (float)templateData.m_height / 2.0f;
@@ -376,25 +376,25 @@ void ASSAOPass::UpdateConstants(const TemplateData& templateData, class Camera* 
     float quarterHeight  = (float)templateData.m_height / 4.0f;
 
     // adapted from ASSAODX11::UpdateConstants()
-    constants.ViewportPixelSize     = DirectX::XMFLOAT2(1.0f / (float)templateData.m_width, 1.0f / (float)templateData.m_height);
-    constants.HalfViewportPixelSize = DirectX::XMFLOAT2(1.0f / (float)halfWidth,            1.0f / (float)halfHeight);
+    constants.ViewportPixelSize     = glm::vec2(1.0f / (float)templateData.m_width, 1.0f / (float)templateData.m_height);
+    constants.HalfViewportPixelSize = glm::vec2(1.0f / (float)halfWidth,            1.0f / (float)halfHeight);
 
-    constants.Viewport2xPixelSize        = DirectX::XMFLOAT2(constants.ViewportPixelSize.x   * 2.0f,  constants.ViewportPixelSize.y   * 2.0f );
-    constants.Viewport2xPixelSize_x_025  = DirectX::XMFLOAT2(constants.Viewport2xPixelSize.x * 0.25f, constants.Viewport2xPixelSize.y * 0.25f);
+    constants.Viewport2xPixelSize        = glm::vec2(constants.ViewportPixelSize.x   * 2.0f,  constants.ViewportPixelSize.y   * 2.0f );
+    constants.Viewport2xPixelSize_x_025  = glm::vec2(constants.Viewport2xPixelSize.x * 0.25f, constants.Viewport2xPixelSize.y * 0.25f);
 
-    float depthLinearizeMul = (MatricesRowMajorOrder) ? (-proj.r[3].m128_f32[2]) : (-proj.r[2].m128_f32[3]);           // float depthLinearizeMul = ( clipFar * clipNear ) / ( clipFar - clipNear );
-    float depthLinearizeAdd = (MatricesRowMajorOrder) ? ( proj.r[2].m128_f32[2]) : ( proj.r[2].m128_f32[2]);           // float depthLinearizeAdd = clipFar / ( clipFar - clipNear );
+    float depthLinearizeMul = (MatricesRowMajorOrder) ? (-proj[3].z) : (-proj[2].z);           // float depthLinearizeMul = ( clipFar * clipNear ) / ( clipFar - clipNear );
+    float depthLinearizeAdd = (MatricesRowMajorOrder) ? ( proj[2].z) : ( proj[2].z);           // float depthLinearizeAdd = clipFar / ( clipFar - clipNear );
     // correct the handedness issue. need to make sure this below is correct, but I think it is.
     if (depthLinearizeMul * depthLinearizeAdd < 0)
         depthLinearizeAdd = -depthLinearizeAdd;
-    constants.DepthUnpackConsts = DirectX::XMFLOAT2(depthLinearizeMul, depthLinearizeAdd);
+    constants.DepthUnpackConsts = glm::vec2(depthLinearizeMul, depthLinearizeAdd);
 
-    float tanHalfFOVY = 1.0f / proj.r[1].m128_f32[1];    // = tanf( drawContext.Camera.GetYFOV( ) * 0.5f );
-    float tanHalfFOVX = 1.0F / proj.r[0].m128_f32[0];    // = tanHalfFOVY * drawContext.Camera.GetAspect( );
-    constants.CameraTanHalfFOV = DirectX::XMFLOAT2(tanHalfFOVX, tanHalfFOVY);
+    float tanHalfFOVY = 1.0f / proj[1].y;    // = tanf( drawContext.Camera.GetYFOV( ) * 0.5f );
+    float tanHalfFOVX = 1.0F / proj[0].x;    // = tanHalfFOVY * drawContext.Camera.GetAspect( );
+    constants.CameraTanHalfFOV = glm::vec2(tanHalfFOVX, tanHalfFOVY);
 
-    constants.NDCToViewMul = DirectX::XMFLOAT2(constants.CameraTanHalfFOV.x * 2.0f, constants.CameraTanHalfFOV.y * -2.0f);
-    constants.NDCToViewAdd = DirectX::XMFLOAT2(constants.CameraTanHalfFOV.x * -1.0f, constants.CameraTanHalfFOV.y * 1.0f);
+    constants.NDCToViewMul = glm::vec2(constants.CameraTanHalfFOV.x * 2.0f, constants.CameraTanHalfFOV.y * -2.0f);
+    constants.NDCToViewAdd = glm::vec2(constants.CameraTanHalfFOV.x * -1.0f, constants.CameraTanHalfFOV.y * 1.0f);
 
     constants.EffectRadius = Clamp(m_settings.Radius, 0.0f, 100000.0f);
     constants.EffectShadowStrength = Clamp(m_settings.ShadowMultiplier * 4.3f, 0.0f, 10.0f);
@@ -442,12 +442,12 @@ void ASSAOPass::UpdateConstants(const TemplateData& templateData, class Camera* 
 
     constants.NegRecEffectRadius = -1.0f / constants.EffectRadius;
 
-    constants.PerPassFullResCoordOffset = DirectX::XMINT2(pass % 2, pass / 2);
-    constants.PerPassFullResUVOffset = DirectX::XMFLOAT2(((pass % 2) - 0.0f) / templateData.m_width, ((pass / 2) - 0.0f) / templateData.m_height);
+    constants.PerPassFullResCoordOffset = glm::int2(pass % 2, pass / 2);
+    constants.PerPassFullResUVOffset = glm::vec2(((pass % 2) - 0.0f) / templateData.m_width, ((pass / 2) - 0.0f) / templateData.m_height);
 
     constants.InvSharpness = Clamp(1.0f - m_settings.Sharpness, 0.0f, 1.0f);
     constants.PassIndex = pass;
-    constants.QuarterResPixelSize = DirectX::XMFLOAT2(1.0f / (float)quarterWidth, 1.0f / (float)quarterHeight);
+    constants.QuarterResPixelSize = glm::vec2(1.0f / (float)quarterWidth, 1.0f / (float)quarterHeight);
 
     float additionalAngleOffset = m_settings.TemporalSupersamplingAngleOffset;  // if using temporal supersampling approach (like "Progressive Rendering Using Multi-frame Sampling" from GPU Pro 7, etc.)
     float additionalRadiusScale = m_settings.TemporalSupersamplingRadiusOffset; // if using temporal supersampling approach (like "Progressive Rendering Using Multi-frame Sampling" from GPU Pro 7, etc.)
@@ -470,7 +470,7 @@ void ASSAOPass::UpdateConstants(const TemplateData& templateData, class Camera* 
         float scale = 1.0f + (a - 1.5f + (b - (subPassCount - 1.0f) * 0.5f) / (float)subPassCount) * 0.07f;
         scale *= additionalRadiusScale;
 
-        constants.PatternRotScaleMatrices[subPass] = DirectX::XMFLOAT4(scale * ca, scale * -sa, -scale * sa, -scale * ca);
+        constants.PatternRotScaleMatrices[subPass] = glm::vec4(scale * ca, scale * -sa, -scale * sa, -scale * ca);
     }
 
     if (!generateNormals)

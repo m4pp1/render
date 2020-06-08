@@ -38,12 +38,12 @@ void ViewLighting::DebugRender(Camera* camera, const bool isDeferredView) const
 void ViewLighting::DebugRenderLight(const Light& light, Camera* camera) const
 {
     // calculate world matrix for light
-    DirectX::XMMATRIX worldMatrix;
+    glm::matrix worldMatrix;
 
     if (light.m_isPoint)
     {
-        DirectX::XMVECTOR pos = DirectX::XMLoadFloat3((DirectX::XMFLOAT3*) & light.m_vector);
-        worldMatrix = DirectX::XMMatrixTranslationFromVector(pos);
+        glm::vec3 pos = light.m_vector;
+        worldMatrix = glm::translate(pos);
 
         if (light.m_debugRenderflags & Light::DebugRenderFlags_Radius)
         {
@@ -61,38 +61,36 @@ void ViewLighting::DebugRenderLight(const Light& light, Camera* camera) const
     }
     else
     {
-        DirectX::XMVECTOR pos = DirectX::XMLoadFloat3((DirectX::XMFLOAT3*) & light.m_vector);
-        pos = DirectX::XMVector3Normalize(pos);
+        glm::vec3 pos = glm::normalize(light.m_vector);
 
         float scale = 30.0f;
-        DirectX::XMMATRIX scaleMatrix = DirectX::XMMatrixScaling(scale, scale, scale);
-        pos = DirectX::XMVector3TransformCoord(pos, scaleMatrix);
+        pos *= scale;
 
-        worldMatrix = DirectX::XMMatrixTranslationFromVector(pos);
+        worldMatrix = glm::translate(pos);
 
         // if it's a view space light
         if (light.m_worldSpaceDirectional == false)
         {
             // should probably consider making a getViewRotationMatrix available (and stored to avoid work)
-            DirectX::XMMATRIX viewMatrixRotation = camera->GetViewMatrix();
-            viewMatrixRotation.r[3] = DirectX::g_XMIdentityR3; // clear out the translation
+            glm::matrix viewMatrixRotation = camera->GetViewMatrix();
+            glm::matrix_clear_translation(viewMatrixRotation);
 
-            DirectX::XMMATRIX invViewMatrixRotation = DirectX::XMMatrixInverse(NULL, viewMatrixRotation);
-            worldMatrix *= invViewMatrixRotation;
+            glm::matrix invViewMatrixRotation = glm::inverse(viewMatrixRotation);
+            worldMatrix = glm::mul(worldMatrix, invViewMatrixRotation);
         }
     }
 
     // output using debug mechanisms
     if (light.m_debugRenderflags & Light::DebugRenderFlags_Locator)
     {
-        DirectX::XMMATRIX locatorMatrix;
+        glm::matrix locatorMatrix;
 
         if (light.m_isPoint)
-            locatorMatrix = DirectX::XMMatrixScaling(light.m_radius, light.m_radius, light.m_radius);
+            locatorMatrix = glm::scale(glm::vec3(light.m_radius));
         else
-            locatorMatrix = DirectX::XMMatrixIdentity();
+            locatorMatrix = glm::identity_matrix();
 
-        locatorMatrix *= worldMatrix;
+        locatorMatrix = glm::mul(locatorMatrix, worldMatrix);
 
         DebugLocator::Queue(locatorMatrix);
     }

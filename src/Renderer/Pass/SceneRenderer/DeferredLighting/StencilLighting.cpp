@@ -11,6 +11,7 @@
 #include "RenderAPI/Base/Shader/ShaderCode.h"
 #include "RenderAPI/Device.h"
 #include "Renderer/Mesh/UnitSphere.h"
+#include "Maths/MiscGLM.h"
 
 // use scissor rects, mostly helps when OptimiseLightStencilMesh disabled
 // output looks weird in renderdoc, but if we hack the fragment shader we can see the scissor is working
@@ -30,12 +31,12 @@ const unsigned int HugeLightSubDiv = 32;
 // the higher the value, the more redundant pixels we shade, but we lower our vertex shader hit
 const float LightRadiusMultiplier = 1.1f;
 
-const DirectX::XMFLOAT3 StencilLighting::s_quadVertexBuffer[4] =
+const glm::vec3 StencilLighting::s_quadVertexBuffer[4] =
 {
-    DirectX::XMFLOAT3(-1, -1, 0),
-    DirectX::XMFLOAT3(-1,  1, 0),
-    DirectX::XMFLOAT3( 1, -1, 0),
-    DirectX::XMFLOAT3( 1,  1, 0),
+    glm::vec3(-1, -1, 0),
+    glm::vec3(-1,  1, 0),
+    glm::vec3( 1, -1, 0),
+    glm::vec3( 1,  1, 0),
 };
 
 StencilLighting::StencilLighting()
@@ -144,7 +145,7 @@ void StencilLighting::Attach(Device* device)
         {
         case VBID_Quad:
             vb.m_numVertices = ARRAY_SIZE(s_quadVertexBuffer);
-            vb.m_vertexBuffer = device->CreateVertexBuffer(ResourceName("lightVB"), s_quadVertexBuffer, sizeof(DirectX::XMFLOAT3), ARRAY_SIZE(s_quadVertexBuffer), layoutSetup, false);
+            vb.m_vertexBuffer = device->CreateVertexBuffer(ResourceName("lightVB"), s_quadVertexBuffer, sizeof(glm::float3), ARRAY_SIZE(s_quadVertexBuffer), layoutSetup, false);
             break;
         case VBID_Regular:
         case VBID_Huge:
@@ -257,8 +258,8 @@ void StencilLighting::RenderDeferredLights(Device* device, Material* material)
 
         // set position (clearly some confusion here ;P)
         float scale = currLight->m_radius * LightRadiusMultiplier;
-        DirectX::XMMATRIX sphereMatrix = DirectX::XMMatrixScaling(scale, scale, scale);
-        sphereMatrix *= DirectX::XMMatrixTranslationFromVector(DirectX::XMLoadFloat3((const DirectX::XMFLOAT3*) & currLight->m_vector));
+        glm::matrix sphereMatrix = glm::scale(glm::vec3(scale));
+        sphereMatrix = glm::mul(sphereMatrix, glm::translate(currLight->m_vector));
 
         if (supportsSingleLightPushConstants)
         {
@@ -272,7 +273,7 @@ void StencilLighting::RenderDeferredLights(Device* device, Material* material)
             // lighting config
             const LightingConfig& lightingConfig = m_lightingConfig[currLight->m_isPoint ? LightingConfigID_Pos : LightingConfigID_Dir];
 
-            device->SetGlobalLights(DirectX::XMFLOAT3(0, 0, 0), currLight, 1, &lightingConfig, OptimiseLightScissor);
+            device->SetGlobalLights(glm::vec3(0, 0, 0), currLight, 1, &lightingConfig, OptimiseLightScissor);
         }
 
         // set vb (clearly, if we sort by type, we can reduce these calls)

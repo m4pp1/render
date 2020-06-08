@@ -5,24 +5,48 @@
 
 #pragma once
 
-#include "targetver.h"
+#ifdef _WINDOWS
+    #include "targetver.h"
 
-#define _USE_MATH_DEFINES
+    #define _USE_MATH_DEFINES // TODO: phase out, M_PI etc
 
-#define WIN32_LEAN_AND_MEAN             // Exclude rarely-used stuff from Windows headers
-// Windows Header Files:
-#include <windows.h>
+    #define WIN32_LEAN_AND_MEAN             // Exclude rarely-used stuff from Windows headers
+    #include <windows.h>
+#endif
 
+//
 // C RunTime Header Files
+//
+
 #include <stdlib.h>
 #include <malloc.h>
 #include <memory.h>
 #include <tchar.h>
-
-
-// TODO: reference additional headers your program requires here
 #include <assert.h>
-#include <DirectXMath.h> // XMFLOAT3
+
+//
+// maths
+//
+
+#include "contrib/glm/vec3.hpp"
+#include "contrib/glm/vec4.hpp"
+#include "contrib/glm/mat4x4.hpp"
+#include "contrib/glm/trigonometric.hpp"
+#include "contrib/glm/ext.hpp"
+#include "contrib/glm/gtx/euler_angles.hpp"
+#include "contrib/glm/gtx/rotate_vector.hpp"
+namespace glm
+{
+    typedef mat4x4 matrix;
+
+    inline mat4x4 identity_matrix() { return glm::identity<glm::matrix>(); };
+
+    // helpers go in Maths/MiscGLM.h
+}
+
+//
+// stl
+//
 
 #include <vector>
 #include <list>
@@ -38,6 +62,10 @@
 
 // shared_ptr, unique_ptr etc
 #include <memory>
+
+//
+// legacy alignment (redundant after moving to glm, but keeping it (and it's dependencies) for now)
+//
 
 // workaround for classes which have a DirectX::XMMATRIX member
 // this forces '__declspec(align(16))' but win32 aligns to 8 bytes.
@@ -61,9 +89,15 @@ public:
 typedef AlignedAllocationPolicy<16> AlignedClass;
 
 //
+// misc
+//
+
 #define ARRAY_SIZE(x) (sizeof(x) / sizeof(x[0]))
 
+//
 // assertm() as assert.h but with a message with varargs
+//
+
 #ifdef NDEBUG
     #define assertm(expression, format, ...) ((void)0)
 #else
@@ -74,5 +108,4 @@ typedef AlignedAllocationPolicy<16> AlignedClass;
                 (!!(expression)) ||                                                                                     \
                 (_assertm(_CRT_WIDE(__FILE__), (unsigned)(__LINE__), (#expression), format, __VA_ARGS__), 0)   \
             )
-
 #endif

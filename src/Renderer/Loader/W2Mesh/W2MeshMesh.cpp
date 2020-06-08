@@ -432,9 +432,7 @@ bool ReadMesh(const LoadContext& ctx, const CookedData& cookedData, const MeshIn
     {
         for (Vertex* srcVertex = &verts[0]; srcVertex < &verts[0] + verts.size(); ++srcVertex)
         {
-            DirectX::XMVECTOR pos = DirectX::XMLoadFloat3((DirectX::XMFLOAT3*) srcVertex->pos);
-
-            bounds.Union(pos);
+            bounds.Union((glm::vec3&)*srcVertex->pos);
         }
     }
 

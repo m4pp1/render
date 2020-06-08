@@ -14,23 +14,23 @@ namespace DebugLocator
 
     struct Vertex
     {
-        DirectX::XMFLOAT3   position;
-        DirectX::XMFLOAT4   colour;
+        glm::vec3   position;
+        glm::vec4   colour;
     } g_vertices[] =
     {
-        { DirectX::XMFLOAT3(0,0,0), DirectX::XMFLOAT4(1,0,0, 1) },
-        { DirectX::XMFLOAT3(1,0,0), DirectX::XMFLOAT4(1,0,0, 1) },
+        { glm::float3(0,0,0), glm::float4(1,0,0, 1) },
+        { glm::float3(1,0,0), glm::float4(1,0,0, 1) },
 
-        { DirectX::XMFLOAT3(0,0,0), DirectX::XMFLOAT4(0,1,0, 1) },
-        { DirectX::XMFLOAT3(0,1,0), DirectX::XMFLOAT4(0,1,0, 1) },
+        { glm::float3(0,0,0), glm::float4(0,1,0, 1) },
+        { glm::float3(0,1,0), glm::float4(0,1,0, 1) },
 
-        { DirectX::XMFLOAT3(0,0,0), DirectX::XMFLOAT4(0,0,1, 1) },
-        { DirectX::XMFLOAT3(0,0,1), DirectX::XMFLOAT4(0,0,1, 1) },
+        { glm::float3(0,0,0), glm::float4(0,0,1, 1) },
+        { glm::float3(0,0,1), glm::float4(0,0,1, 1) },
     };
 
     const size_t MaxLocators = 256;
 
-    DirectX::XMMATRIX g_locators[MaxLocators];
+    glm::matrix g_locators[MaxLocators];
     size_t g_numLocators = 0;
 
     void Init(Device* device)
@@ -66,10 +66,10 @@ namespace DebugLocator
         g_numLocators = 0;
     }
 
-    void Queue(const DirectX::XMMATRIX& matrix)
+    void Queue(const glm::matrix& matrix)
     {
-        DirectX::XMMATRIX* matrixCur = &g_locators[g_numLocators];
-        DirectX::XMMATRIX* matrixEnd = &g_locators[MaxLocators];
+        glm::matrix* matrixCur = &g_locators[g_numLocators];
+        glm::matrix* matrixEnd = &g_locators[MaxLocators];
 
         if (matrixCur < matrixEnd)
         {
@@ -88,7 +88,7 @@ namespace DebugLocator
         g_device->SetPipelineState(g_pipelineState);
         g_device->SetVertexBuffer(g_vertexBuffer);
 
-        for (DirectX::XMMATRIX* matrix = &g_locators[0]; matrix < &g_locators[g_numLocators]; ++matrix)
+        for (glm::matrix* matrix = &g_locators[0]; matrix < &g_locators[g_numLocators]; ++matrix)
         {
             g_device->SetObjectRenderData(ObjectRenderData(*matrix));
             g_device->Draw(6, 0);

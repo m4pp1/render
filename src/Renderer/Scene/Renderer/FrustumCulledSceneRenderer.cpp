@@ -5,9 +5,18 @@
 #include "Renderer/DebugUtil/DebugBounds.h"
 #include "Renderer/DebugUtil/DebugText.h"
 #include "RenderAPI/Core/Camera/Frustum.h"
+#include "System/Log.h"
+#include "System/Timer.h"
 
+// enable sortkey sorting
 #define SCENERENDER_SORTING
 
+// enable debug stats (TODO: this should probably get rendered somewhere)
+//#define SCENERENDER_DEBUG_STATS
+
+//#define SCENERENDERER_DEBUG_TIMER
+
+// render bounds of all objects for testing
 const bool DebugRender_Bounds = false;
 
 // try to avoid dynamic allocation
@@ -26,7 +35,32 @@ void FrustumCulledSceneRenderer::Init(Camera* camera, SceneObject* root)
     for (int pass = 0; pass < num_SceneRenderPass; ++pass)
         m_sceneGatherData.m_pass[pass].m_objects.clear();
 
-    Gather(camera, frustum, root, DirectX::XMMatrixIdentity());
+#ifdef SCENERENDERER_DEBUG_TIMER
+    Timer timer;
+#endif
+    Gather(camera, frustum, root, glm::identity_matrix());
+#ifdef SCENERENDERER_DEBUG_TIMER
+    float time = timer.Update();
+    Log("Gather() took %.04f ms\n", time);
+#endif
+
+#ifdef SCENERENDER_DEBUG_STATS
+    struct Recurse
+    {
+        static void Visit(SceneObject* object, int& total)
+        {
+            total++;
+            for (SceneObject* child : object->m_children)
+                Visit(child, total);
+        }
+    };
+
+    int numObjects = 0;
+    Recurse::Visit(root, numObjects);
+
+    for (int pass = 0; pass < num_SceneRenderPass; ++pass)
+        Log("pass %d: %d/%d visible\n", pass, m_sceneGatherData.m_pass[pass].m_objects.size(), numObjects);
+#endif
 
 #ifdef SCENERENDER_SORTING
     struct Help
@@ -45,9 +79,9 @@ void FrustumCulledSceneRenderer::Init(Camera* camera, SceneObject* root)
 #endif
 }
 
-void FrustumCulledSceneRenderer::Gather(Camera* camera, const Frustum& frustum, SceneObject* sceneObject, const DirectX::XMMATRIX& parentMatrix)
+void FrustumCulledSceneRenderer::Gather(Camera* camera, const Frustum& frustum, SceneObject* sceneObject, const glm::matrix& parentMatrix)
 {
-    DirectX::XMMATRIX worldMatrix = sceneObject->GetLocalMatrix() * parentMatrix;
+    const glm::matrix& worldMatrix = glm::mul(sceneObject->GetLocalMatrix(), parentMatrix);
 
     if (PassedFrustumTest(frustum, sceneObject, worldMatrix))
     {
@@ -70,14 +104,14 @@ void FrustumCulledSceneRenderer::Gather(Camera* camera, const Frustum& frustum, 
     }
 
     // TODO: can we make the visitor code common somehow?
-    SceneObject::SceneObjectList children = sceneObject->m_children;
-    for (SceneObject::SceneObjectList::iterator iter = children.begin(); iter != children.end(); ++iter)
+    const SceneObject::SceneObjectList& children = sceneObject->m_children;
+    for (SceneObject::SceneObjectList::const_iterator iter = children.begin(); iter != children.end(); ++iter)
     {
         Gather(camera, frustum, *iter, worldMatrix);
     }
 }
 
-bool FrustumCulledSceneRenderer::PassedFrustumTest(const Frustum& frustum, SceneObject* sceneObject, const DirectX::XMMATRIX& worldMatrix) const
+bool FrustumCulledSceneRenderer::PassedFrustumTest(const Frustum& frustum, SceneObject* sceneObject, const glm::matrix& worldMatrix) const
 {
     //if (strcmp(sceneObject->GetName().c_str(), "bob.md5mesh-obj0"))
     //    return true; // pass for everything but our test object
@@ -99,9 +133,9 @@ bool FrustumCulledSceneRenderer::PassedFrustumTest(const Frustum& frustum, Scene
 
     if (DebugRender_Bounds && passed)
     {
-        DirectX::XMVECTOR centre = worldBounds.CalcCentre();
+        const glm::vec3& centre = worldBounds.CalcCentre();
 
-        DebugText::Render3D(sceneObject->GetName().c_str(), centre, DirectX::XMFLOAT4(1, 1, 1, 1));
+        DebugText::Render3D(sceneObject->GetName().c_str(), centre, glm::vec4(1, 1, 1, 1));
 
         if (m_cullTest == ECullTest_Point)
             DebugSphere::Queue(centre, worldBounds.CalcRadius(), true);

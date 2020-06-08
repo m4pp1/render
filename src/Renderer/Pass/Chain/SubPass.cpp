@@ -112,8 +112,8 @@ void SubPass::Attach(Device* device)
 
         struct Vertex
         {
-            DirectX::XMFLOAT3 pos; // as above
-            DirectX::XMFLOAT2 uv;
+            glm::vec3 pos; // as above
+            glm::vec2 uv;
         };
 
         char vbName[256];

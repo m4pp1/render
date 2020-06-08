@@ -34,6 +34,7 @@
 #include "RenderAPI/DeviceOptions.h"
 #include "System/FileSystem.h"
 #include "System/Windows/WindowsApplicationInitData.h"
+#include <DirectXMath.h> // XMFLOAT3
 #include <d3d11_1.h>
 
 // where possible, device DEFINES should go in DeviceOptions.h, or DebugUtil/Options/* for debugs
@@ -909,7 +910,7 @@ bool Device::SupportsSingleLightPushConstants()
     return false;
 }
 
-void Device::SetSingleLightPushConstants(const Light& srcLight, const DirectX::XMMATRIX& sphereMatrix)
+void Device::SetSingleLightPushConstants(const Light& srcLight, const glm::matrix& sphereMatrix)
 {
     assert(false);
 }

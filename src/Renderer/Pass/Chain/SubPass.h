@@ -80,7 +80,7 @@ struct AttachmentRef
     TextureLayout               m_needLayout;
     TextureLayout               m_nextLayout;
     Pass::LoadOp                m_loadOp;
-    DirectX::XMFLOAT4           m_clearColour;
+    glm::vec4                   m_clearColour;
 };
 
 struct FileInput
