@@ -12,6 +12,20 @@
 
     #define WIN32_LEAN_AND_MEAN             // Exclude rarely-used stuff from Windows headers
     #include <windows.h>
+#else
+    // HACK: we shouldn't really be using these
+    typedef unsigned int UINT;
+    typedef unsigned long ULONG;
+    typedef const char* LPCSTR;
+
+    #define strcpy_s(dst, src) strcpy(dst, src)
+    #define sprintf_s(dst, format, ...) sprintf(dst, format, ##__VA_ARGS__)
+
+    // <string> seems happier with this
+    //#include <stdint.h>
+    #include <string>
+    //#include <sstream>
+    //#include <iostream>
 #endif
 
 //
@@ -21,7 +35,9 @@
 #include <stdlib.h>
 #include <malloc.h>
 #include <memory.h>
+#ifdef _WINDOWS
 #include <tchar.h>
+#endif
 #include <assert.h>
 
 //
@@ -101,11 +117,19 @@ typedef AlignedAllocationPolicy<16> AlignedClass;
 #ifdef NDEBUG
     #define assertm(expression, format, ...) ((void)0)
 #else
-    void _assertm(const wchar_t* file, unsigned int line, const char* expr, const char* format, ...);
+    #ifdef _WINDOWS
+    typedef wchar_t TAssertFile;
+    #else
+    #define _CRT_WIDE(x) (x) // HACK: more cruft
+    typedef char TAssertFile;
+    #endif
+
+    void _assertm(const TAssertFile* file, unsigned int line, const char* expr, const char* format, ...);
 
     // wrap each string param in _CRT_WIDE() for wide versions, then change char* to wchar_t*
-    #define assertm(expression, format, ...) (void)(                                                                    \
-                (!!(expression)) ||                                                                                     \
-                (_assertm(_CRT_WIDE(__FILE__), (unsigned)(__LINE__), (#expression), format, __VA_ARGS__), 0)   \
+    // also had to add ## before __VA_ARGS__
+    #define assertm(expression, format, ...) (void)(                                                                \
+        (!!(expression)) ||                                                                                         \
+                (_assertm(_CRT_WIDE(__FILE__), (unsigned)(__LINE__), (#expression), format, ##__VA_ARGS__), 0)      \
             )
 #endif

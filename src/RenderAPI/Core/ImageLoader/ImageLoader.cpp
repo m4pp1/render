@@ -25,7 +25,11 @@ namespace ImageLoader
     bool is_dds(const char* filename)
     {
         const char* dot = strrchr(filename, '.');
+#ifdef ANDROID // HACK: should probably move to this tbh
+        return (dot && !strcasecmp(dot + 1, "dds"));
+#else
         return (dot && !_stricmp(dot + 1, "dds"));
+#endif
     }
 
     // note: this must use malloc() or the corresponding free() won't work
