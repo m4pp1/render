@@ -3,19 +3,9 @@
 #include "RenderAPI/Vulkan/Vulkan.h"
 #include "System/Log.h"
 #include "System/Timer.h"
+#include "System/FileSystem.h"
 
-#include "RenderAPI/Core/Camera/Camera.h"
-#include "RenderAPI/Core/Manager/MaterialManager.h"
 #include "RenderAPI/Core/Manager/TextureManager.h"
-#include "RenderAPI/Core/Light/Light.h"
-#include "RenderAPI/Core/DebugUtil/Options/DebugOptions.h"
-#include "RenderAPI/Base/Texture/TextureSetup.h"
-#include "RenderAPI/Base/Texture/Texture.h"
-#include "RenderAPI/Base/State/PipelineState.h"
-#include "RenderAPI/Base/Shader/ShaderCode.h"
-#include "RenderAPI/Base/Material/Material.h"
-#include "RenderAPI/Base/Material/MaterialSetup.h"
-#include "RenderAPI/DeviceOptions.h"
 
 #include "RenderAPI/Vulkan/Abstractions/VulkanCommon.h"
 #include "RenderAPI/Vulkan/Abstractions/DeferredDestroy.h"
@@ -28,8 +18,6 @@
 #include "RenderAPI/Vulkan/Derived/VulkanMaterial.h"
 #include "RenderAPI/Vulkan/Derived/VulkanTexture.h"
 #include "RenderAPI/Vulkan/Util/VulkanBindValidator.h"
-
-#include "System/FileSystem.h"
 
 #pragma comment(lib, "vulkan-1.lib")
 
