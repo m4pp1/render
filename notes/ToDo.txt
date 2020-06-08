@@ -666,3 +666,30 @@ x why does the mouse only seem to be updating at half-frame rate
   this has been bothering me before, but it's really pronounced
   when you have TAA render velocity
   ^ couldn't get this any better
+
+
+cleanup notes
+- stdafx.cpp is a mess: ifdefs, crt stuff
+- ImageLoader.cpp: ANDROID ifdef, crt
+- Image.cpp, PhysicalDevice.h: ANDROID ifdef, USE_SRGB
+- Instance, ObjectRegistry: review object tracking code, dead
+- LogicalDevice.cpp: review ANDROID flag breakage
+- PhysicalDevice.h: maybe move some of this to cpp, particularly as it's non-portable
+- PhysicalDevice.cpp: i'm not sure how much use checking deviceType is?
+- VulkanCommon.h: review paths
+- SwapChain.cpp: should i be using VK_COMPOSITE_ALPHA_INHERIT_BIT_KHR on windows too? inconsistent?
+- GLSLangCompiler.cpp: fix crt problems off android and fix cache save
+glm broken notes
+x why are we running at 30fps on both platforms ;P
+x ladybug hang (same on on prev commit to "port DebugUtil")
+  it's no longer hanging, but is getting weirdly clipped. rotate camera
+x reflection of sun in water is bugged
+x tweak crashes on picking new object (need to unregister something global?)
+x spec & normal cubes seem brighter than i remember [think this is ok]
+x SCENERENDER_STATS vs SCENERENDER_DEBUG_STATS (copy/paste)
+- PassChain.cpp: // TODO: s_clearColour should be a vec4
+- legacy SSAO broken
+- // TODO: #StaticPassRelic
+- from "glm: port animation system" commit
+  - tidy up the building
+  - also, the amount of duplication in the keys is insane
