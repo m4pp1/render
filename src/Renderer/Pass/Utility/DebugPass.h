@@ -7,7 +7,6 @@
 #pragma once
 #include "stdafx.h"
 #include "Renderer/Pass/Pass.h"
-#include "Renderer/Camera/CameraInput.h"
 #include "RenderAPI/Device.h"
 
 class DebugPass : public Pass, public DeviceInitable
@@ -33,7 +32,11 @@ protected:
     {
         SubPassSetup setup(templateData, "debug");
         setup.AddColourOutput(SubPassSetup::AttachmentNameSource, BlendMode_None, LoadOp_Load);
+#ifdef ANDROID
+        // TEMP: remove Depth, as nothing else has written to it and we are reading
+#else
         setup.AddDepthOutput(SubPassSetup::AttachmentNameDepth);
+#endif
         setup.SetRenderCallback(0);
         setup.SetIsResult();
         subPassSetups.push_back(setup);
@@ -42,7 +45,7 @@ protected:
     void Render(Device* device, const RenderData& renderData);
 
 private:
-    char m_statusText[80];
+    char m_statusText[256];
 
     float m_updateTime, m_renderTime, m_lastPresentTime;
     std::vector<PassTimingVector> m_timingHistory;

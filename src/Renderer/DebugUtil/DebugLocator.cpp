@@ -50,7 +50,7 @@ namespace DebugLocator
         PipelineStateSetup pipelineStateSetup(layoutSetup, vertSetup, fragSetup, DeviceTopology_LineList);
         g_pipelineState = device->CreatePipelineState(ResourceName("locators"), pipelineStateSetup);
 
-        g_vertexBuffer = device->CreateVertexBuffer(ResourceName("locatorVB"), &g_vertices, (UINT)sizeof(Vertex), ARRAYSIZE(g_vertices), layoutSetup, false);
+        g_vertexBuffer = device->CreateVertexBuffer(ResourceName("locatorVB"), &g_vertices, (UINT)sizeof(Vertex), ARRAY_SIZE(g_vertices), layoutSetup, false);
     }
 
     void Done()

@@ -41,6 +41,8 @@ VulkanTexture* VulkanTexture::CreateFromFile(const TextureSetup& setup)
     case VK_FORMAT_EAC_R11G11_SNORM_BLOCK:
         textureFlags |= Texture::Flag_SNORM;
         break;
+    default:
+        break;
     }
 
     std::vector<Image> images;
@@ -386,6 +388,8 @@ bool VulkanTexture::IsMono(DeviceRenderTargetFormat format)
     case DeviceRenderTargetFormat_R_Float:
     case DeviceRenderTargetFormat_R_U8_Linear:
         return true;
+    default:
+        break;
     }
 
     return false;

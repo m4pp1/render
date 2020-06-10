@@ -1,7 +1,9 @@
 // would be nice if these could be semi-transparent, which implies: set a blend mode, vertex colour on UnitSphere
 #include "stdafx.h"
 #include "Renderer/DebugUtil/DebugSphere.h"
+#if !defined ANDROID
 #include "Renderer/Mesh/UnitSphere.h"
+#endif
 #include "Renderer/Material/GenericMaterial.h"
 #include "RenderAPI/Device.h"
 #include "Maths/MiscGLM.h"
@@ -28,6 +30,7 @@ namespace DebugSphere
 
     void Init(Device* device)
     {
+#if !defined ANDROID
         g_device = device;
 
         GenericMaterialSetup materialSetup;
@@ -50,6 +53,7 @@ namespace DebugSphere
 
             g_unitSphere[pass] = new UnitSphere(device, rsSetup, dsSetup, bsSetup, SphereSubdiv, SphereSubdiv, false, false, false, &materialSetup);
         }
+#endif
     }
 
     void BeginView()
@@ -71,6 +75,7 @@ namespace DebugSphere
 
     void RenderAll()
     {
+#if !defined ANDROID
         ScopedDebugEvent scope(g_device, "Spheres");
 
         for (int pass = 0; pass < num_Pass; ++pass)
@@ -83,12 +88,15 @@ namespace DebugSphere
                 g_unitSphere[pass]->Render(g_device, g_sphereMatrix[pass][i]);
             }
         }
+#endif
     }
 
     void Done()
     {
+#if !defined ANDROID
         for (int pass = 0; pass < num_Pass; ++pass)
             delete g_unitSphere[pass];
+#endif
 
         g_device = NULL;
     }

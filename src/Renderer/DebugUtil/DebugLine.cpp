@@ -41,7 +41,7 @@ namespace DebugLine
         PipelineStateSetup pipelineStateSetup(layoutSetup, vertSetup, fragSetup, DeviceTopology_LineList);
         g_pipelineState = device->CreatePipelineState(ResourceName("Lines"), pipelineStateSetup);
 
-        g_vertexBuffer = device->CreateVertexBuffer(ResourceName("lineVB"), &g_vertices, (UINT)sizeof(Vertex), ARRAYSIZE(g_vertices), layoutSetup, true);
+        g_vertexBuffer = device->CreateVertexBuffer(ResourceName("lineVB"), &g_vertices, (UINT)sizeof(Vertex), ARRAY_SIZE(g_vertices), layoutSetup, true);
     }
 
     void Done()

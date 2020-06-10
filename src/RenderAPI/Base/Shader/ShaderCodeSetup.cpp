@@ -25,13 +25,24 @@ ShaderCodeSetup::ShaderCodeSetup(const ShaderType type, std::string filename, co
     case ShaderType_Frag:
         m_profile = "ps_4_0";
         break;
+    default:
+        assert(false);
+        break;
     }
 
     if (forceAppPath)
     {
         m_filename = FileSystem::GetAppDataPath().c_str();
+#ifdef ANDROID
+        // TODO: replace with a 'join' method in the filesystem (\ vs /)
+        // capitalisation inconsistency isn't good
+        // equally we have inconsistent path terminator (none vs /)
+        // seems kinda weird assets/ isn't in the path
+        m_filename.append("shaders/");
+#else
         m_filename.append("\\");
         m_filename.append("Shaders\\");
+#endif
         m_pathLength = m_filename.size();
     }
     m_filename.append(filename);
@@ -63,7 +74,11 @@ void ShaderCodeSetup::AddCommaDelimitedDefinesString(LPCSTR definesString)
         if (length)
         {
             char* pairBuffer = new char[length + 1];
+#ifdef _WINDOWS // TODO: review ms usage
             strncpy_s(pairBuffer, length + 1, token, length);
+#else
+            strncpy(pairBuffer, token, length);
+#endif
             pairBuffer[length] = 0;
 
             const char* name = pairBuffer;

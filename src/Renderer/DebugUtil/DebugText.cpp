@@ -82,7 +82,7 @@ namespace DebugText
         layoutSetup.Add(VertexLayoutSetup::Semantic_TexCoord, 0, VertexLayoutSetup::Format_Float2);
         layoutSetup.Add(VertexLayoutSetup::Semantic_Colour, 0, VertexLayoutSetup::Format_Float4);
 
-        g_vertexBuffer = device->CreateVertexBuffer(ResourceName("textVB"), &g_vertices, (UINT)sizeof(Vertex), ARRAYSIZE(g_vertices), layoutSetup, true);
+        g_vertexBuffer = device->CreateVertexBuffer(ResourceName("textVB"), &g_vertices, (UINT)sizeof(Vertex), ARRAY_SIZE(g_vertices), layoutSetup, true);
 
         {
             UINT32 indices[MaxIndices], *ind = &indices[0];
@@ -108,8 +108,8 @@ namespace DebugText
         PipelineStateSetup pipelineStateSetup(layoutSetup, vertSetup, fragSetup, DeviceTopology_TriList);
 
         pipelineStateSetup.m_defaultBlend.m_blendMode = BlendMode_Alpha;
-        pipelineStateSetup.m_depthStencil.m_depthTest = FALSE;
-        pipelineStateSetup.m_depthStencil.m_depthWrite = FALSE;
+        pipelineStateSetup.m_depthStencil.m_depthTest = false;
+        pipelineStateSetup.m_depthStencil.m_depthWrite = false;
 
         g_pipelineState = device->CreatePipelineState(materialSetup.m_name, pipelineStateSetup);
 

@@ -104,7 +104,7 @@ namespace DebugBounds
             g_pipelineState[passIndex] = device->CreatePipelineState(ResourceName("Bounds"), pipelineStateSetup);
         }
 
-        g_vertexBuffer = device->CreateVertexBuffer(ResourceName("boundsVB"), &g_vertices, (UINT)sizeof(Vertex), ARRAYSIZE(g_vertices), layoutSetup, true);
+        g_vertexBuffer = device->CreateVertexBuffer(ResourceName("boundsVB"), &g_vertices, (UINT)sizeof(Vertex), ARRAY_SIZE(g_vertices), layoutSetup, true);
     }
 
     void Done()

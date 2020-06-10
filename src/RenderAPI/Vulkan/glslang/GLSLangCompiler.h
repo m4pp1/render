@@ -1,6 +1,6 @@
 #pragma once
 #include "stdafx.h"
-#include <glslang/public/ShaderLang.h>
+#include <glslang/Public/ShaderLang.h>
 
 struct CompileOptions
 {

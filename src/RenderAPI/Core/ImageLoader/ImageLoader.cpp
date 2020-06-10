@@ -171,7 +171,7 @@ namespace ImageLoader
 
         format = R8G8B8A8_UNORM;
         unsigned char* bytes = stbi_load(filename, x, y, numChannels, req_comp);
-        assertm(bytes, "stbi_load() failed: %s", stbi_failure_reason());
+        assertm(bytes, "stbi_load(%s) failed: %s", filename, stbi_failure_reason());
         allMipsImageSize = *x * *y * 4;
         imageSize = allMipsImageSize;
         numMips = 1;
@@ -257,6 +257,8 @@ namespace ImageLoader
             return false;
         case BC1_RGBA_UNORM_BLOCK:
         case BC3_UNORM_BLOCK:
+        case BC4_UNORM_BLOCK:
+        case BC7_UNORM_BLOCK:
             return true;
         }
 

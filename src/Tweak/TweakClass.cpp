@@ -1,8 +1,12 @@
 #include "stdafx.h"
 #include "Tweak/TweakClass.h"
+#ifdef ANDROID
+// TWEAK-TODO:
+#else
 #include "Tweak/TweakSystem/TweakSystem.h"
 #include "Tweak/TweakSystem/TweakVar.h"
 #include "Renderer/DebugUtil/Options/TweakOptions.h"
+#endif
 
 const char* TweakClass::m_rgbSuffix[3] = { "R", "G", "B" };
 const char* TweakClass::m_xyzSuffix[3] = { "X", "Y", "Z" };
@@ -13,17 +17,21 @@ TweakClass::TweakClass()
 
 TweakClass::~TweakClass()
 {
+#ifdef TWEAK_ENABLED
     for (std::vector<TweakBase*>::iterator iter = m_vars.begin(); iter != m_vars.end(); ++iter)
     {
         TweakBase* base = *iter;
         delete base;
     }
+#endif
 }
 
 void TweakClass::RegisterVar(TweakBase* var)
 {
+#ifdef TWEAK_ENABLED
     var->Register();
     m_vars.push_back(var);
+#endif
 }
 
 std::string TweakClass::SuffixName(const char* name, EAxisType axisType, int index) const

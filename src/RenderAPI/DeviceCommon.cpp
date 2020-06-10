@@ -168,6 +168,7 @@ void Device::SetGlobalLights(const glm::vec3& ambient, const Light* lights, cons
 
 void Device::BeginScenePass(const SceneRenderPass sceneRenderPass)
 {
+#ifdef _WINDOWS // GetAsyncKeyState() is not portable, but also my android device doesn't support wireframe
     m_currentPassWireframe = (GetAsyncKeyState('Z') != 0); // TODO: move to start of frame, or something
 
     if (m_currentPassWireframe)
@@ -179,12 +180,17 @@ void Device::BeginScenePass(const SceneRenderPass sceneRenderPass)
         // failing that, we need to comment out 'hasSkyBox = true;' in render.cpp
         PushPipelineStateVariant(wireframe);
     }
+#else
+    m_currentPassWireframe = false;
+#endif
 }
 
 void Device::EndScenePass()
 {
+#ifdef _WINDOWS
     if (m_currentPassWireframe)
         PopPipelineStateVariant();
+#endif
 }
 
 //

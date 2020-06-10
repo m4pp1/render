@@ -1,6 +1,6 @@
 #include "stdafx.h"
 #include "RenderAPI/Vulkan/Derived/VulkanShaderCode.h"
-#include "RenderAPI/Vulkan/GLSLang/GLSLangCompiler.h"
+#include "RenderAPI/Vulkan/glslang/GLSLangCompiler.h"
 #include "RenderAPI/Vulkan/Vulkan.h"
 
 VulkanShaderCode* VulkanShaderCode::Create(

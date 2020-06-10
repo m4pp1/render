@@ -555,8 +555,8 @@ void Vulkan::BeginCopyCommandBuffer()
     m_perFrameBuffer.BeginFrame(m_acquiredImageIndex, m_copyCommandBuffer);
 
     MatrixBeginFrame(m_copyCommandBuffer);
-    m_vertGlobalUniformChain.BeginFrame(m_perFrameBuffer);
-    m_lightingGlobalUniformChain.BeginFrame(m_perFrameBuffer);
+    m_vertGlobalUniformChain.BeginFrame(m_perFrameBuffer, gVulkan.m_acquiredImageIndex);
+    m_lightingGlobalUniformChain.BeginFrame(m_perFrameBuffer, gVulkan.m_acquiredImageIndex);
 
 #if 1 // testing: deliberately use first slot, to check other slots work
     PerViewConstantBuffer dummyMatrices;
@@ -631,7 +631,7 @@ void Vulkan::MatrixBeginFrame(CommandBuffer* commandBuffer)
 {
     m_nextObjectIndex = 0;
 
-    m_objectMatrixUniformChain.BeginFrame(m_perFrameBuffer);
+    m_objectMatrixUniformChain.BeginFrame(m_perFrameBuffer, gVulkan.m_acquiredImageIndex);
 }
 
 void Vulkan::MatrixEndFrame(CommandBuffer* commandBuffer)

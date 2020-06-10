@@ -2,10 +2,17 @@
 
 #include "stdafx.h"
 #include "GLSLangCompiler.h"
-#include <glslang/public/ShaderLang.h>
+#ifdef ANDROID
+#include <glslang/Public/ShaderLang.h>
+#include <SPIRV/GlslangToSpv.h>
+#include "StandAlone/DirStackFileIncluder.h"
+#include "StandAlone/ResourceLimits.h" // default limits are fine
+#else
+#include <glslang/Public/ShaderLang.h>
 #include <SPIRV/GlslangToSpv.h>
 #include "contrib/glslang/StandAlone/DirStackFileIncluder.h"
 #include "contrib/glslang/StandAlone/ResourceLimits.h" // default limits are fine
+#endif
 #include <string.h>
 #include "System/Log.h"
 #include "System/crc32.h"
@@ -90,8 +97,13 @@ static char* LoadFile(const char* name, size_t& size)
     FILE* fin;
     char* buf = nullptr;
 
+#ifdef ANDROID // TODO: 1/ review ms crt extension use, 2/ possibly move this to System/
+    fin  = fopen(name, "rb");
+    if (fin)
+#else
     errno_t error = fopen_s(&fin, name, "rb");
     if (!error)
+#endif
     {
         fseek(fin, 0, SEEK_END);
         size = ftell(fin);
@@ -144,7 +156,12 @@ namespace ShaderCache
 
         char* buffer = nullptr;
         FILE* fin;
+#ifdef ANDROID // 1/ mscrt again 2/ annoying this can't shader LoadFile(), but return value complicates
+        fin = fopen(filename, "rb");
+        if (fin)
+#else
         if (!fopen_s(&fin, filename, "rb"))
+#endif
         {
             fseek(fin, 0, SEEK_END);
             size = ftell(fin);
@@ -167,7 +184,13 @@ namespace ShaderCache
 
     void Save(const THashType optionsHash, const THashType preprocHash, char* buffer, const size_t size)
     {
-        char filename[MAX_PATH];
+#ifdef ANDROID
+        // TODO: all sorts of things missing here
+        // - sprintf_s, fopen_s
+        // - CreateDirectory()
+        // - area of the filesystem we can write to
+#else
+        char filename[512];
         sprintf_s(filename, "%s%x.cache", Path, optionsHash);
 
         CreateDirectoryA(Path, nullptr);
@@ -185,6 +208,7 @@ namespace ShaderCache
             std::string cwd = FileSystem::GetCWD();
             assert(false);
         }
+#endif
     }
 }
 
@@ -257,7 +281,7 @@ char* CompileGLSL(const CompileOptions& compileOptions, size_t& size)
     TBuiltInResource Resources;
     Resources = glslang::DefaultTBuiltInResource;
 #ifdef FORCE_HLSL
-    EShMessages messages = (EShMessages)(EShMsgSpvRules | EShMsgVulkanRules | EShMsgReadHlsl);
+    EShMessages messages = (EShMessages)(EShMsgSpvRules | EShMsgVulkanRules | EShMsgReadHlsl | EShMsgHlslLegalization);
 #else
     EShMessages messages = (EShMessages)(EShMsgSpvRules | EShMsgVulkanRules);
 #endif
@@ -307,7 +331,7 @@ char* CompileGLSL(const CompileOptions& compileOptions, size_t& size)
     Log("CompileGLSL Compile(%s)\n", compileOptions.filename);
 
     // Compilation
-    if (!Shader.parse(&Resources, 100, false, messages))
+    if (!Shader.parse(&Resources, DefaultVersion, false, messages))
     {
         Log("GLSL Parsing Failed for: %s\n", filename);
         Log("%s\n", Shader.getInfoLog());

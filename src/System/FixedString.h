@@ -19,8 +19,8 @@ template<int Size>
 class TruncatingFixedString : public FixedString<Size>
 {
 public:
-    TruncatingFixedString(const char* text) { strcpy_s(m_text, text); }
-    void append(const char* text) { strcat_s(m_text, text); }
+    TruncatingFixedString(const char* text) { strcpy_s(FixedString<Size>::m_text, text); }
+    void append(const char* text) { strcat_s(FixedString<Size>::m_text, text); }
 };
 
 #ifdef _MSC_VER
@@ -34,13 +34,13 @@ public:
     AssertingFixedString(const char* text)
     {
         assert(strlen(text) < Size);
-        strcpy(m_text, text);
+        strcpy_s(FixedString<Size>::m_text, text);
     }
 
     void append(const char* text)
     {
-        assert(strlen(text) + strlen(m_text) < Size);
-        strcat(m_text, text);
+        assert(strlen(text) + strlen(FixedString<Size>::m_text) < Size);
+        strcat_s(FixedString<Size>::m_text, text);
     }
 };
 #ifdef _MSC_VER

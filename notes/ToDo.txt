@@ -670,6 +670,7 @@ x why does the mouse only seem to be updating at half-frame rate
 
 cleanup notes
 - stdafx.cpp/h is a mess: ifdefs, crt stuff, typedefs in header
+  any external strcpy_s() etc needs fixing too
 - ImageLoader.cpp: ANDROID ifdef, crt
 - Image.cpp, PhysicalDevice.h: ANDROID ifdef, USE_SRGB
 - Instance, ObjectRegistry: review object tracking code, dead
@@ -679,6 +680,7 @@ cleanup notes
 - VulkanCommon.h: review paths
 - SwapChain.cpp: should i be using VK_COMPOSITE_ALPHA_INHERIT_BIT_KHR on windows too? inconsistent?
 - GLSLangCompiler.cpp: fix crt problems off android and fix cache save
+- GLSLangCompiler.cpp: fix pathing issues in platform includes
 glm broken notes
 x why are we running at 30fps on both platforms ;P
 x ladybug hang (same on on prev commit to "port DebugUtil")
@@ -697,7 +699,7 @@ x PassChain.cpp: // TODO: s_clearColour should be a vec4
   - reduce
   - assert
 
-- improve "Shaders" pathing & filesystem merging
+- ShaderCodeSetup.cpp: improve "Shaders" pathing & filesystem merging
 - fix tweak deps
 - CameraInput::DebugRender() is called in DebugPass. this is kinda messed up
   REMOVED FROM ANDROID
@@ -708,3 +710,5 @@ x PassChain.cpp: // TODO: s_clearColour should be a vec4
   start using shader cache
 - assert on something used as input on isFirstUse (debug shader depth)
 - maybe add an assert to check BeginView has been called
+- DeviceCommon.cpp: wireframe GetAsyncKeyState() toggle
+  wireframe needs review globally

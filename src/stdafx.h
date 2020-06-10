@@ -16,14 +16,17 @@
     // HACK: we shouldn't really be using these
     typedef unsigned int UINT;
     typedef unsigned long ULONG;
+    typedef long LONG;
     typedef const char* LPCSTR;
+    typedef unsigned char BYTE;
+    typedef unsigned int UINT32;
 
     #define strcpy_s(dst, src) strcpy(dst, src)
+    #define strcat_s(dst, src) strcat(dst, src)
     #define sprintf_s(dst, format, ...) sprintf(dst, format, ##__VA_ARGS__)
 
     // <string> seems happier with this
     //#include <stdint.h>
-    #include <string>
     //#include <sstream>
     //#include <iostream>
 #endif
@@ -39,6 +42,9 @@
 #include <tchar.h>
 #endif
 #include <assert.h>
+#include <string.h>
+#include <stdio.h>
+#include <stdlib.h>
 
 //
 // maths
@@ -68,6 +74,7 @@ namespace glm
 #include <list>
 #include <map>
 #include <array>
+#include <string>
 
 // we'll use std::min(), std::max() rather than the c macro versions
 // also pull std::numeric_limits<float>::max() from algorithm

@@ -37,7 +37,7 @@ struct PipelineStateVariant;
 class UnitSphere;
 struct RenderPassSetup;
 class RenderPass;
-enum SceneRenderPass;
+enum SceneRenderPass : int;
 struct ApplicationInitData;
 class ResourcesWrapper;
 

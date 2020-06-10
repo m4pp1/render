@@ -26,7 +26,7 @@ struct ImageSampler
         samplerInfo.anisotropyEnable = VK_TRUE; // enable anisotropic filtering (for when we have more texels than fragments)
         samplerInfo.maxAnisotropy = 16;         // texture samples to compute final colour, lower is faster and worse quality
 #else
-        samplerInfo.anisotropyEnable = FALSE; // enable anisotropic filtering (for when we have more texels than fragments)
+        samplerInfo.anisotropyEnable = VK_FALSE;// enable anisotropic filtering (for when we have more texels than fragments)
         samplerInfo.maxAnisotropy = 16;         // texture samples to compute final colour, lower is faster and worse quality
 #endif
 

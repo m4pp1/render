@@ -112,10 +112,10 @@ public:
             m_dynamic);
     }
 
-    void BeginFrame(PerFrameBuffer& perFrameBuffer)
+    void BeginFrame(PerFrameBuffer& perFrameBuffer, size_t swapIndex)
     {
         m_slotIndex = -1; // start at invalid index. you must Update() first
-        MapStagingBuffer(perFrameBuffer, gVulkan.m_acquiredImageIndex);
+        MapStagingBuffer(perFrameBuffer, swapIndex);
     }
 
     void Update(LogicalDevice* logicalDevice, const T& newData)
