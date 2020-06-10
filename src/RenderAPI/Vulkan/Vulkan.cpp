@@ -35,14 +35,14 @@ const size_t PerFrameBufferSize = 1 * 1024 * 1024;
 
 Vulkan gVulkan;
 
-void Vulkan::Init(HWND hWnd)
+void Vulkan::Init(WindowSurface::TSetupParam setupParam)
 {
-    m_hWnd = hWnd;
+    m_setupParam = setupParam;
     m_supportsSingleLightPushConstants = false;
     m_isRecording = false;
     m_attached = false;
 
-    m_windowSurface.Init(&m_instance, hWnd);
+    m_windowSurface.Init(&m_instance, setupParam);
 
     m_foundPhysicalDevice = PhysicalDevice::Find(m_instance.Get(), m_windowSurface.Get());
     vkGetPhysicalDeviceProperties(m_foundPhysicalDevice, &m_physicalDeviceProperties);

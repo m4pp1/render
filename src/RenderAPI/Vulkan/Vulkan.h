@@ -34,14 +34,14 @@ struct MemStats;
 struct Vulkan
 {
     Vulkan()
-        : m_hWnd(nullptr)
+        : m_setupParam(nullptr)
         , m_frameBufferResized(false)
         , m_currCommandBuffer(nullptr)
     {
 
     }
 
-    void Init(HWND hWnd);
+    void Init(WindowSurface::TSetupParam setupParam);
     void PostInit();
     void Wait();
     void EarlyDone();
@@ -151,7 +151,7 @@ struct Vulkan
     static const int MaxMaterialSamplers_Total = MaxMaterialSamplers_Vert + MaxMaterialSamplers_Frag;
 
     VkPhysicalDeviceProperties m_physicalDeviceProperties;
-    HWND m_hWnd;
+    WindowSurface::TSetupParam m_setupParam;
     bool m_frameBufferResized;
     bool m_supportsSingleLightPushConstants;
 

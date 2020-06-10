@@ -2,7 +2,11 @@
 #include "RenderAPI/Device.h"
 #include "RenderAPI/Vulkan/Vulkan.h"
 #include "RenderAPI/Vulkan/Derived/VulkanVertexLayout.h"
-#include "System/Windows/WindowsApplicationInitData.h" // clearly this will need fixing WINDOWS
+#ifdef _WINDOWS
+#include "System/Windows/WindowsApplicationInitData.h"
+#else
+#include "System/Android/AndroidApplicationInitData.h" // clearly this will need fixing WINDOWS
+#endif
 #include "System/Log.h"
 
 Device::Device(const ApplicationInitData& initData, const LightingConfig& lightingConfig, ResourcesWrapper* resourcesWrapper)
@@ -14,7 +18,13 @@ Device::Device(const ApplicationInitData& initData, const LightingConfig& lighti
     //, m_mainDepthStencilTexture(NULL)
     //, m_annotation(NULL)
 {
+#ifdef _WINDOWS
     const WindowsApplicationInitData& winInitData = static_cast<const WindowsApplicationInitData&>(initData);
+    WindowSurface::TSetupParam setupParam = winInitData.m_hWnd;
+#else
+    const AndroidApplicationInitData& winInitData = static_cast<const AndroidApplicationInitData&>(initData);
+    WindowSurface::TSetupParam setupParam = winInitData.m_nativeWindow;
+#endif
 
     assert(!sm_device);
     sm_device = this;
@@ -22,7 +32,7 @@ Device::Device(const ApplicationInitData& initData, const LightingConfig& lighti
     InitCommon();
 
     gVulkan.g_device = this;
-    gVulkan.Init(winInitData.m_hWnd);
+    gVulkan.Init(setupParam);
 
     // things which can't happen until both gVulkan.Init() and InitCommon() have run
     gVulkan.PostInit();
