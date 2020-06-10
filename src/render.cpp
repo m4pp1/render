@@ -432,6 +432,19 @@ struct SmoothTimer
     std::vector<float> m_recentDT;
 };
 
+class AppResourcesWrapper : public ResourcesWrapper
+{
+public:
+    void Init()
+    {
+        Resources::Init();
+    }
+    void Done()
+    {
+        Resources::Done();
+    }
+};
+
 // seems a bit mad not defining this in a header, but it does make adding classes to this file a lot simpler
 class RenderApplication : public Application
 {
@@ -452,6 +465,7 @@ private:
 
     // all of this has scene scope i think
     // possibly we could even create a class to hold it to clarify this
+    AppResourcesWrapper m_resourcesWrapper;
     Device* m_device;
     Camera* m_camera;
     View* m_mainView;
@@ -513,7 +527,7 @@ void RenderApplication::InitScene(const ApplicationInitData& initData)
     m_tweakWindow = new TweakWindow(initData);
 #endif
     //redo:
-    m_device = new Device(initData, lightingConfig); // additional scope block to ensure device is destructed last
+    m_device = new Device(initData, lightingConfig, &m_resourcesWrapper); // additional scope block to ensure device is destructed last
     {
         m_camera = new Camera;
         Camera::PerspectiveVars cameraPerspectiveVars;

@@ -5,9 +5,10 @@
 #include "System/Windows/WindowsApplicationInitData.h" // clearly this will need fixing WINDOWS
 #include "System/Log.h"
 
-Device::Device(const ApplicationInitData& initData, const LightingConfig& lightingConfig)
-// common stuff
-    : m_width (initData.m_displayW)
+Device::Device(const ApplicationInitData& initData, const LightingConfig& lightingConfig, ResourcesWrapper* resourcesWrapper)
+    // common stuff
+    : m_resourcesWrapper(resourcesWrapper)
+    , m_width (initData.m_displayW)
     , m_height(initData.m_displayH)
     , m_lightingConfig(lightingConfig)
     //, m_mainDepthStencilTexture(NULL)

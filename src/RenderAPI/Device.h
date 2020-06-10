@@ -39,6 +39,7 @@ struct RenderPassSetup;
 class RenderPass;
 enum SceneRenderPass;
 struct ApplicationInitData;
+class ResourcesWrapper;
 
 struct ObjectRenderData
 {
@@ -68,7 +69,7 @@ public:
     static const unsigned int MaxBonesPerMesh = 64;
     typedef TruncatingFixedString<80> DebugMarker;
 
-    Device(const ApplicationInitData& initData, const LightingConfig& lightingConfig);
+    Device(const ApplicationInitData& initData, const LightingConfig& lightingConfig, ResourcesWrapper* resourcesWrapper);
     ~Device();
 
     static glm::vec4 s_clearColour;
@@ -250,6 +251,7 @@ private:
 
 private:
     static Device* sm_device;
+    ResourcesWrapper* m_resourcesWrapper;
     std::vector<DeviceAttachable*> m_attachables;
     std::vector<DeviceInitable*> m_initables;
 

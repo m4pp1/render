@@ -11,7 +11,6 @@
 #include "RenderAPI/DeviceOptions.h"
 #include "RenderAPI/Core/Light/Light.h"
 #include "RenderAPI/Core/Light/DeviceLight.h"
-#include "Renderer/Scene/Resources/Resources.h" // DEP_TODO: 
 #include "System/FileSystem.h"
 #include "System/Log.h"
 #include "Maths/MiscGLM.h"
@@ -37,12 +36,12 @@ void Device::InitCommon()
     m_materialManager = new MaterialManager(this);
     m_textureManager = new TextureManager;
     m_currentPassWireframe = false;
-    Resources::Init();
+    m_resourcesWrapper->Init();
 }
 
 void Device::DoneCommon()
 {
-    Resources::Done();
+    m_resourcesWrapper->Done();
     delete m_textureManager;
     delete m_materialManager;
 }

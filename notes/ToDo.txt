@@ -669,7 +669,7 @@ x why does the mouse only seem to be updating at half-frame rate
 
 
 cleanup notes
-- stdafx.cpp is a mess: ifdefs, crt stuff
+- stdafx.cpp/h is a mess: ifdefs, crt stuff, typedefs in header
 - ImageLoader.cpp: ANDROID ifdef, crt
 - Image.cpp, PhysicalDevice.h: ANDROID ifdef, USE_SRGB
 - Instance, ObjectRegistry: review object tracking code, dead
@@ -693,3 +693,18 @@ x PassChain.cpp: // TODO: s_clearColour should be a vec4
 - from "glm: port animation system" commit
   - tidy up the building
   - also, the amount of duplication in the keys is insane
+> descriptor set limit  
+  - reduce
+  - assert
+
+- improve "Shaders" pathing & filesystem merging
+- fix tweak deps
+- CameraInput::DebugRender() is called in DebugPass. this is kinda messed up
+  REMOVED FROM ANDROID
+- DebugSphere.cpp: removed UnitSphere
+- DebugPass::Render() is passed a Device, but then totally fails to use it :P
+  they all need ::Init()s
+- android: bin all the random directories, move to assets/ to data/
+  start using shader cache
+- assert on something used as input on isFirstUse (debug shader depth)
+- maybe add an assert to check BeginView has been called

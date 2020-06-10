@@ -97,10 +97,11 @@ DirectX::XMFLOAT3 SRGBiseColour(const DirectX::XMFLOAT3& colour)
 #endif
 }
 
-Device::Device(const ApplicationInitData& initData, const LightingConfig& lightingConfig)
-    :   m_width (initData.m_displayW)
-    ,   m_height(initData.m_displayH)
-    ,   m_lightingConfig(lightingConfig)
+Device::Device(const ApplicationInitData& initData, const LightingConfig& lightingConfig, ResourcesWrapper* resourcesWrapper)
+    : m_resourcesWrapper(resourcesWrapper)
+    , m_width (initData.m_displayW)
+    , m_height(initData.m_displayH)
+    , m_lightingConfig(lightingConfig)
 {
     const WindowsApplicationInitData& winInitData = static_cast<const WindowsApplicationInitData&>(initData);
 

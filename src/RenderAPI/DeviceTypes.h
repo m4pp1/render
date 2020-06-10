@@ -95,6 +95,14 @@ public:
     virtual void SetCamera(Camera* camera) {}
 };
 
+// dependency clunk: Resources needs to be cleaned up before we clean up our managers
+class ResourcesWrapper
+{
+public:
+    virtual void Init() = 0;
+    virtual void Done() = 0;
+};
+
 // strictly needn't just be used for passes, name suits current purpose though
 struct PassTiming
 {
