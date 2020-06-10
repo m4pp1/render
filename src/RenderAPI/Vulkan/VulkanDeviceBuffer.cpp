@@ -36,11 +36,13 @@ StructuredBuffer* Device::CreateStructuredBuffer(const ResourceName& debugName, 
     Vulkan::DescriptorSets set = Vulkan::num_DescriptorSet;
     int binding = 0;
 
+#ifdef ENABLE_SKINNING
     if (bufferType == GlobalBufferType_BoneMatrices)
     {
         set = Vulkan::DescriptorSet_Skinning;
         binding = Vulkan::SkinningDescriptorSetBindings_BoneMatrices;
     }
+#endif
 
     return new VulkanStructuredBuffer(
         &gVulkan.m_logicalDevice, gVulkan.m_tempCommandBuffer, debugName,

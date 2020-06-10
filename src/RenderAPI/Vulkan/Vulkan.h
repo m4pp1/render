@@ -21,6 +21,13 @@
 #include "RenderAPI/Core/Light/DeviceLight.h"
 #include "RenderAPI/DeviceTypes.h"
 
+#ifdef _WINDOWS
+    // TODO: this should really come from cmake,
+    // but tbh it's only here as an interim before i rework
+    // my 'set' usage (to reduce to 4)
+    #define ENABLE_SKINNING
+#endif
+
 //#define VULKAN_DUMP_PER_FRAME_IMAGE_REFERENCES
 
 class Device;
@@ -191,9 +198,11 @@ struct Vulkan
         DescriptorSet_Material,
         DescriptorSet_Lighting,
         DescriptorSet_Object,
+#ifdef ENABLE_SKINNING
         num_DefaultDescriptorSet,
 
         DescriptorSet_Skinning = num_DefaultDescriptorSet,
+#endif
 
         num_DescriptorSet
     };
