@@ -28,10 +28,6 @@ void _assertm(const TAssertFile* file, unsigned int line, const char* expr, cons
     wchar_t wbuffer[BufferSize];
     mbstowcs_s(NULL, wbuffer, fbuffer, ARRAY_SIZE(wbuffer));
 
-    // hack for vulkan error messages, which significantly exceed 255 characters ;P
-    if (wcslen(wbuffer) > 255)
-        OutputDebugStringW(wbuffer);
-
     _wassert(wbuffer, file, line);
 #else
     __assert(file, (int)line, fbuffer);
