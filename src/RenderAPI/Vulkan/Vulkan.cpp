@@ -238,6 +238,7 @@ void Vulkan::InitDescriptorSetLayout()
         m_descriptorSetLayout[DescriptorSet_Lighting].Init(&m_logicalDevice, bindings, "lighting");
     }
 
+#ifdef ENABLE_SKINNING
     // DescriptorSet_Skinning
     {
         DescriptorSetLayout::Bindings bindings;
@@ -246,6 +247,7 @@ void Vulkan::InitDescriptorSetLayout()
 
         m_descriptorSetLayout[DescriptorSet_Skinning].Init(&m_logicalDevice, bindings, "skinning");
     }
+#endif
 
     // DescriptorSet_Object
     {
@@ -337,6 +339,7 @@ void Vulkan::InitDescriptorPool()
         m_descriptorPool[descriptorSet].Init(GetVkDevice(), poolSizes, gVulkan.m_descriptorSetLayout[descriptorSet]);
     }
 
+#ifdef ENABLE_SKINNING
     {
         DescriptorSets descriptorSet = DescriptorSet_Skinning;
         DescriptorPool::PoolSizes poolSizes(numSwapIndex, MaxSkinnedObjects);
@@ -344,6 +347,7 @@ void Vulkan::InitDescriptorPool()
 
         m_descriptorPool[descriptorSet].Init(GetVkDevice(), poolSizes, gVulkan.m_descriptorSetLayout[descriptorSet]);
     }
+#endif
 
     {
         DescriptorSets descriptorSet = DescriptorSet_Object;
