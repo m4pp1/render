@@ -93,7 +93,7 @@ void DebugPass::BeginView(Device* device)
     float radius = bounds.CalcRadius();
 #endif
 
-    sprintf(m_statusText, "Update: %.02f fps (%.02f ms) Render: %.02f, Present: %d ms", 1.0f / m_updateTime, m_updateTime * 1000.0f, m_renderTime / 1000.0f, (int)(m_lastPresentTime * 1000.0f));
+    sprintf_s(m_statusText, "Update: %.02f fps (%.02f ms) Render: %.02f, Present: %d ms", 1.0f / m_updateTime, m_updateTime * 1000.0f, m_renderTime / 1000.0f, (int)(m_lastPresentTime * 1000.0f));
     //Log("%s\n", m_statusText);
     DebugText::Render2D(m_statusText, glm::vec3(-1.0f, -1.0f, 0), glm::vec4(1, 1, 1, 1));
 
@@ -110,7 +110,7 @@ void DebugPass::BeginView(Device* device)
     for (const PassTiming& timing : m_timings)
     {
         char buf[64];
-        sprintf(buf, "%20s %d", timing.name, timing.time);
+        sprintf_s(buf, "%20s %d", timing.name, timing.time);
 
         DebugText::Render2D(buf, glm::vec3(x, y, 0), glm::vec4(1, 1, 1, 1));
 

@@ -170,16 +170,16 @@ WaterPass::WaterPass(Device* device/*, const char* seaMask*/)
     {
         char a[256];
 
-        sprintf(a, "Landscape.Water.Roughness.Tile[%d]", i);
+        sprintf_s(a, "Landscape.Water.Roughness.Tile[%d]", i);
         RegisterRangedFloat(a, m_vertexCBCopy.m_waterVars.m_waterLayer[i].m_tile, 0.0f, 1.0f);
 
-        sprintf(a, "Landscape.Water.Roughness.Ampl[%d]", i);
+        sprintf_s(a, "Landscape.Water.Roughness.Ampl[%d]", i);
         RegisterRangedFloat(a, m_vertexCBCopy.m_waterVars.m_waterLayer[i].m_ampl, 0.0f, 1.0f);
 
-        sprintf(a, "Landscape.Water.Roughness.SpeedU[%d]", i);
+        sprintf_s(a, "Landscape.Water.Roughness.SpeedU[%d]", i);
         RegisterRangedFloat(a, m_vertexCBCopy.m_waterVars.m_waterLayer[i].m_speedU, -0.01f, 0.01f);
 
-        sprintf(a, "Landscape.Water.Roughness.SpeedV[%d]", i);
+        sprintf_s(a, "Landscape.Water.Roughness.SpeedV[%d]", i);
         RegisterRangedFloat(a, m_vertexCBCopy.m_waterVars.m_waterLayer[i].m_speedV, -0.01f, 0.01f);
     }
 
@@ -224,12 +224,12 @@ void WaterPass::GatherSubPassSetups(const TemplateData& templateData, std::vecto
     char waterFragDefines[512] = "PIXEL_SHADER";
 
 #ifdef WATER_PER_PIXEL_NORMAL
-    strcat(waterFragDefines, ",WATER_PER_PIXEL_NORMAL");
+    strcat_s(waterFragDefines, ",WATER_PER_PIXEL_NORMAL");
 #endif
 
 #ifdef WATER_USE_NORMAL_MAP_ARRAY
-    strcat(waterVertDefines, ",WATER_USE_NORMAL_MAP_ARRAY");
-    strcat(waterFragDefines, ",WATER_USE_NORMAL_MAP_ARRAY");
+    strcat_s(waterVertDefines, ",WATER_USE_NORMAL_MAP_ARRAY");
+    strcat_s(waterFragDefines, ",WATER_USE_NORMAL_MAP_ARRAY");
 #endif
 
     struct Helper
@@ -419,7 +419,7 @@ void WaterPass::RenderReflection(Device* device) const
     //
 
     char a[64];
-    sprintf(a, "time: %.02f", m_vertexCBCopy.m_waterVars.m_time);
+    sprintf_s(a, "time: %.02f", m_vertexCBCopy.m_waterVars.m_time);
     DebugText::Render2D(a, glm::vec3(0.0f, -1.0f, 0), glm::vec4(1, 1, 1, 1));
 }
 

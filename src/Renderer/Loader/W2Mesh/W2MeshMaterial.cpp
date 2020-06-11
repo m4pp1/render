@@ -83,7 +83,7 @@ void ProcessTexture(const LoadContext& ctx, GenericMaterialSetup& materialSetup,
 void ProcessIMaterial(const LoadContext& ctx, const int materialIndex, GenericMaterialSetup& matSetup)
 {
 	char suffix[8];
-    sprintf(suffix, "#%d", materialIndex);
+    sprintf_s(suffix, "#%d", materialIndex);
 
     assertm(matSetup.m_name.length() == 0, "multiply initialised. leak?");
     matSetup.m_name = ctx.filename;

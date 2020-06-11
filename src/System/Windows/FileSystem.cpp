@@ -63,8 +63,8 @@ namespace FileSystem
     {
         bool exists = false;
 
-        FILE* fin = fopen(filename.c_str(), "rb");
-        if (fin)
+        FILE* fin;
+        if (fopen_s(&fin, filename.c_str(), "rb") == 0)
         {
             exists = true;
             fclose(fin);

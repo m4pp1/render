@@ -117,6 +117,6 @@ void FlyCameraInput::UpdateVarsFromInputs(const Input::State& state, Camera* cam
 void FlyCameraInput::DebugRender(Device* device)
 {
     char a[128];
-    sprintf(a, "g_cameraPos: %.02f, %.02f, %.02f cameraRot: %.02f, %.02f, %.02f", m_cameraPos.x, m_cameraPos.y, m_cameraPos.z, m_cameraRot.x, m_cameraRot.y, m_cameraRot.z);
+    sprintf_s(a, "g_cameraPos: %.02f, %.02f, %.02f cameraRot: %.02f, %.02f, %.02f", m_cameraPos.x, m_cameraPos.y, m_cameraPos.z, m_cameraRot.x, m_cameraRot.y, m_cameraRot.z);
     DebugText::Render2D(a, glm::vec3(-1.0f, -0.95f, 0), glm::vec4(1, 1, 1, 1));
 }

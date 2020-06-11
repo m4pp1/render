@@ -98,6 +98,6 @@ void OrbitCameraInput::UpdateVarsFromInputs(const Input::State& state, Camera* c
 void OrbitCameraInput::DebugRender(Device* device)
 {
     char a[128];
-    sprintf(a, "cameraRot: %.02f, %.02f, %.02f cameraZoom: %.02f (sceneRadius: %.02f)", m_cameraRot.x, m_cameraRot.y, m_cameraRot.z, m_cameraZoom, m_sceneRadius);
+    sprintf_s(a, "cameraRot: %.02f, %.02f, %.02f cameraZoom: %.02f (sceneRadius: %.02f)", m_cameraRot.x, m_cameraRot.y, m_cameraRot.z, m_cameraZoom, m_sceneRadius);
     DebugText::Render2D(a, glm::vec3(-1.0f, -0.95f, 0), glm::vec4(1, 1, 1, 1));
 }

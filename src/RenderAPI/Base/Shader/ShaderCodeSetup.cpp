@@ -74,7 +74,11 @@ void ShaderCodeSetup::AddCommaDelimitedDefinesString(LPCSTR definesString)
         if (length)
         {
             char* pairBuffer = new char[length + 1];
+#ifdef _WINDOWS // TODO: review ms usage
+            strncpy_s(pairBuffer, length + 1, token, length);
+#else
             strncpy(pairBuffer, token, length);
+#endif
             pairBuffer[length] = 0;
 
             const char* name = pairBuffer;

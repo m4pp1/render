@@ -149,15 +149,15 @@ std::string ToneMapPass::AddReduceSubPasses(const TemplateData& templateData, st
         m_reduceVert4.push_back(reduceVert4);
 
         char passName[256];
-        sprintf(passName, "tonemap-reduce-%d", i);
+        sprintf_s(passName, "tonemap-reduce-%d", i);
         SubPassSetup setup(templateData, passName);
 
         char inputName[256], outputName[256];
         if (!i)
-            strcpy(inputName, SubPassSetup::AttachmentNameSource);
+            strcpy_s(inputName, SubPassSetup::AttachmentNameSource);
         else
-            sprintf(inputName, "Reduce%d", i - 1);
-        sprintf(outputName, "Reduce%d", i);
+            sprintf_s(inputName, "Reduce%d", i - 1);
+        sprintf_s(outputName, "Reduce%d", i);
 
         setup.AddFragColourPassInput("g_colourTexture", inputName);
         setup.AddColourOutput(outputName);

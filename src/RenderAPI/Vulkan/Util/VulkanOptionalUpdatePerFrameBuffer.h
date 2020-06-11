@@ -35,17 +35,17 @@ public:
         #ifdef DEBUG_PFB_USE_ONE_BUFFER
         m_buffer.InitStagingTarget(logicalDevice, size, usageFlags);
 
-        sprintf(perFrameName, "%s-%llx", name, (uint64_t)m_buffer.m_vkBuffer);
+        sprintf_s(perFrameName, "%s-%llx", name, (uint64_t)m_buffer.m_vkBuffer);
         m_buffer.SetDebugName(logicalDevice, perFrameName);
         #else
         int i = 0;
         for (PerFrame& perFrame : m_perFrame)
         {
-            sprintf(perFrameName, "%s-%d-%llx", name, i++, (uint64_t)perFrame.m_buffer.m_vkBuffer);
+            sprintf_s(perFrameName, "%s-%d-%llx", name, i++, (uint64_t)perFrame.m_buffer.m_vkBuffer);
 
             perFrame.m_buffer.InitStagingTarget(logicalDevice, perFrameName, size, usageFlags);
 
-            //sprintf(perFrameName, "%s-%d-%llx", name, i, (uint64_t)perFrame.m_buffer.m_vkBuffer);
+            //sprintf_s(perFrameName, "%s-%d-%llx", name, i, (uint64_t)perFrame.m_buffer.m_vkBuffer);
             perFrame.m_buffer.SetDebugName(logicalDevice, perFrameName); // TODO: rework-debug-name
         }
         #endif

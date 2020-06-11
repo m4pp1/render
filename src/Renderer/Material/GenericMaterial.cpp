@@ -46,14 +46,14 @@ void AddTextureDefines(const char* name, const unsigned int uvChannel, ShaderDef
         char coordName[64];
         char coordValue[64];
 
-        sprintf(coordName, "%s_TEXCOORD", name);
-        sprintf(coordValue, "Input.vTexCoord%d", uvChannel);
+        sprintf_s(coordName, "%s_TEXCOORD", name);
+        sprintf_s(coordValue, "Input.vTexCoord%d", uvChannel);
         defines.push_back(ShaderDefine(coordName, coordValue));
     }
 
     {
         char usedText[64];
-        sprintf(usedText, "HAS_UV_CHANNEL_%d", uvChannel);
+        sprintf_s(usedText, "HAS_UV_CHANNEL_%d", uvChannel);
         defines.push_back(ShaderDefine(usedText, "1"));
     }
 }

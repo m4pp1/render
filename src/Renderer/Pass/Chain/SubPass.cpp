@@ -117,7 +117,7 @@ void SubPass::Attach(Device* device)
         };
 
         char vbName[256];
-        sprintf(vbName, "%s-vb", m_name.c_str());
+        sprintf_s(vbName, "%s-vb", m_name.c_str());
         Pass::Vertex* vertexData = s_quadVertexBuffer;
         bool isDynamic = (m_dynamicVertexData && m_dynamicVertexData->m_data);
         if (m_constVertexData)
@@ -175,7 +175,7 @@ void SubPass::Attach(Device* device)
         pipelineStateSetup.m_renderPassHash = crc.Get();
 
         char pipeName[256];
-        sprintf(pipeName, "%s-pipe", m_name.c_str());
+        sprintf_s(pipeName, "%s-pipe", m_name.c_str());
         m_pipeline = device->CreatePipelineState(ResourceName(pipeName), pipelineStateSetup);
     }
 
@@ -306,7 +306,7 @@ void SubPass::SetStateHash(Device* device, const uint32_t stateHash)
             MaterialSetup matSetup;
 
             char materialName[256];
-            sprintf(materialName, "pass-%s-%x", m_name.c_str(), stateHash); // add in the state hash so it's unique
+            sprintf_s(materialName, "pass-%s-%x", m_name.c_str(), stateHash); // add in the state hash so it's unique
             matSetup.m_name = materialName;
 
             if (!strcmp(materialName, "pass-shading"))

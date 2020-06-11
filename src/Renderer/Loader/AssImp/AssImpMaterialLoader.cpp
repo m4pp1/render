@@ -209,7 +209,7 @@ void AssImpLoadMaterial(aiMaterial* data, const std::string& name, const Resourc
                         const char* filename = textureSetup.m_filenames[0].c_str();
                         char* png = const_cast<char*>(strstr(filename, ".png"));
                         assert(png);
-                        strcpy(png, ".DDS");
+                        strcpy_s(png, 5, ".DDS");
                     }
                     #endif
 
@@ -301,11 +301,11 @@ void AssImpLoadMaterial(aiMaterial* data, const std::string& name, const Resourc
 
                 const char* filename = textureSetup.m_filenames[0].c_str();
                 char name[256];
-                strcpy(name, filename);
+                strcpy_s(name, filename);
                 size_t offset = strlen(name) - strlen("_dif.tga");
                 char* ext = name + offset;
 
-                strcpy(ext, "_norm.tga");
+                strcpy_s(ext, sizeof(name)-offset, "_norm.tga");
                 if (FileSystem::Exists(name))
                 {
                     GenericMaterialTextureSetup normalSetup(GenericMaterialSlotID_Normal0);
@@ -313,7 +313,7 @@ void AssImpLoadMaterial(aiMaterial* data, const std::string& name, const Resourc
                     materialSetup.SetTexture(ShaderType_Frag, normalSetup);
                 }
 
-                strcpy(ext, "_cspec.tga");
+                strcpy_s(ext, sizeof(name) - offset, "_cspec.tga");
                 if (FileSystem::Exists(name))
                 {
                     GenericMaterialTextureSetup specSetup(GenericMaterialSlotID_Specular0);

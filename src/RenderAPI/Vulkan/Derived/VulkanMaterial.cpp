@@ -39,7 +39,7 @@ VulkanMaterial::VulkanMaterial(VulkanPipelineState* pipeline, const MaterialSetu
     for(VkDescriptorSet vkDescriptorSet : m_descriptorSet.m_descriptorSets)
     {
         char name[256];
-        sprintf(name, "%s-ds", materialSetup.m_name.c_str());
+        sprintf_s(name, "%s-ds", materialSetup.m_name.c_str());
         gVulkan.SetObjectName(VK_OBJECT_TYPE_DESCRIPTOR_SET, (uint64_t)vkDescriptorSet, name);
     }
 
@@ -59,7 +59,7 @@ VulkanMaterial::VulkanMaterial(VulkanPipelineState* pipeline, const MaterialSetu
         else
         {
             char name[256];
-            sprintf(name, "%s-ub-%d-%s", materialSetup.m_name.c_str(), i, setup.m_shaderType == ShaderType_Vert ? "vcb" : "fcb");
+            sprintf_s(name, "%s-ub-%d-%s", materialSetup.m_name.c_str(), i, setup.m_shaderType == ShaderType_Vert ? "vcb" : "fcb");
 
             m_uniformSlots.m_slots.resize(m_uniformSlots.m_slots.size() + 1);
             BufferSlotArray::Slot& slot = m_uniformSlots.m_slots.back();
@@ -92,7 +92,7 @@ VulkanMaterial::VulkanMaterial(VulkanPipelineState* pipeline, const MaterialSetu
         else
         {
             char name[256];
-            sprintf(name, "%s-sb-%d-%s", materialSetup.m_name.c_str(), i, setup.m_shaderType == ShaderType_Vert ? "vcb" : "fcb");
+            sprintf_s(name, "%s-sb-%d-%s", materialSetup.m_name.c_str(), i, setup.m_shaderType == ShaderType_Vert ? "vcb" : "fcb");
 
             m_storageSlots.m_slots.resize(m_storageSlots.m_slots.size() + 1);
             BufferSlotArray::Slot& slot = m_storageSlots.m_slots.back();
@@ -159,7 +159,7 @@ VulkanMaterial::VulkanMaterial(VulkanPipelineState* pipeline, const MaterialSetu
         else
         {
             char name[256];
-            sprintf(name, "%s-cs-%d-%s", materialSetup.m_name.c_str(), i, setup.m_shaderType == ShaderType_Vert ? "vcb" : "fcb");
+            sprintf_s(name, "%s-cs-%d-%s", materialSetup.m_name.c_str(), i, setup.m_shaderType == ShaderType_Vert ? "vcb" : "fcb");
 
             m_customSamplers.resize(m_customSamplers.size() + 1);
             CustomSamplerSlot& slot = m_customSamplers.back();

@@ -41,9 +41,9 @@ class W2MeshLoader
 public:
     W2MeshLoader(const char* filename, const ResourceParams& params, SceneObject* attachObject)
     {
-        FILE* fin = fopen(filename, "rb");
+        FILE* fin;
 
-        if (fin)
+        if (!fopen_s(&fin, filename, "rb"))
         {
             // void loadTW3StringsAndFiles()
 

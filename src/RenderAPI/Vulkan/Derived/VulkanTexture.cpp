@@ -345,7 +345,7 @@ void VulkanTexture::CreateTextureViewResource(const TextureViewData& viewData, S
         InitImageView(image, vkComponentMapping, vkAspectMask, viewData, imageView);
 
         char objName[256];
-        sprintf(objName, "%s-%sSRV", GetName().c_str(), (viewData.m_flags & TextureViewData::Flag_StencilRead) ? "Stencil" : "");
+        sprintf_s(objName, "%s-%sSRV", GetName().c_str(), (viewData.m_flags & TextureViewData::Flag_StencilRead) ? "Stencil" : "");
         gVulkan.SetObjectName(VK_OBJECT_TYPE_IMAGE_VIEW, (uint64_t)imageView.m_vkImageView, objName);
 
         srv->m_array.push_back(imageView); // resize() and back() instead?
@@ -362,7 +362,7 @@ void VulkanTexture::CreateTextureViewResource(const TextureViewData& viewData, R
         InitImageView(image, vkComponentMapping, m_fullAspectMask, viewData, imageView);
 
         char objName[256];
-        sprintf(objName, "%s-RTV", GetName().c_str());
+        sprintf_s(objName, "%s-RTV", GetName().c_str());
         gVulkan.SetObjectName(VK_OBJECT_TYPE_IMAGE_VIEW, (uint64_t)imageView.m_vkImageView, objName);
 
         rtv->m_array.push_back(imageView);

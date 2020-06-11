@@ -245,13 +245,13 @@ void Image::SetName(LogicalDevice* logicalDevice, const char* name)
     m_name = name;
 
     char objName[256];
-    sprintf(objName, "%s-image", name);
+    sprintf_s(objName, "%s-image", name);
 
     logicalDevice->SetObjectName(VK_OBJECT_TYPE_IMAGE, (uint64_t)m_vkImage, objName);
 
     if (m_vkMemory) // null for backbuffer
     {
-        sprintf(objName, "%s-buffer", name);
+        sprintf_s(objName, "%s-buffer", name);
         logicalDevice->SetObjectName(VK_OBJECT_TYPE_DEVICE_MEMORY, (uint64_t)m_vkMemory, objName);
     }
 }

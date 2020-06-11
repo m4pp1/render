@@ -39,7 +39,7 @@ static Texture* CreateStagingTexture(Texture* otherTexture, const Texture::Type 
     {
         const Image& srcImage = deviceOtherTexture->GetImage(swapIndex);
         char bufferName[256];
-        sprintf(bufferName, "%s-%d", dstName.c_str(), (int)swapIndex);
+        sprintf_s(bufferName, "%s-%d", dstName.c_str(), (int)swapIndex);
 
         // note: we don't add *any* Images only Buffers
         Buffer dstBuffer;
@@ -51,7 +51,7 @@ static Texture* CreateStagingTexture(Texture* otherTexture, const Texture::Type 
             HeapType_Staging);
 
         //char bufferName[256];
-        //sprintf(bufferName, "%s-%d", dstName.c_str(), (int)swapIndex);
+        //sprintf_s(bufferName, "%s-%d", dstName.c_str(), (int)swapIndex);
         dstBuffer.SetDebugName(&gVulkan.m_logicalDevice, bufferName); // TODO: rework-debug-name
 
         deviceTexture->AddStagingBuffer(dstBuffer);

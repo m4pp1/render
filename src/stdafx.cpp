@@ -16,15 +16,19 @@ void _assertm(const TAssertFile* file, unsigned int line, const char* expr, cons
     char vbuffer[BufferSize];
     va_list args;
     va_start(args, format);
+#ifdef WINDOWS
+    _vsnprintf_s(vbuffer, sizeof(vbuffer), format, args);
+#else
     vsnprintf(vbuffer, sizeof(vbuffer), format, args);
+#endif
     va_end(args);
 
     char fbuffer[BufferSize];
-    strcpy(fbuffer, expr);
-    strcat(fbuffer, " - ");
-    strcat(fbuffer, vbuffer);
-
 #ifdef _WINDOWS
+    strcpy_s(fbuffer, expr);
+    strcat_s(fbuffer, " - ");
+    strcat_s(fbuffer, vbuffer);
+
     wchar_t wbuffer[BufferSize];
     mbstowcs_s(NULL, wbuffer, fbuffer, ARRAY_SIZE(wbuffer));
 
@@ -34,6 +38,10 @@ void _assertm(const TAssertFile* file, unsigned int line, const char* expr, cons
 
     _wassert(wbuffer, file, line);
 #else
+    strcpy(fbuffer, expr);
+    strcat(fbuffer, " - ");
+    strcat(fbuffer, vbuffer);
+
     __assert(file, (int)line, fbuffer);
 #endif
 }
