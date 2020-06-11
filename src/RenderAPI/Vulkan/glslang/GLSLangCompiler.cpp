@@ -94,16 +94,10 @@
 // TODO: reuse, exists elsewhere
 static char* LoadFile(const char* name, size_t& size)
 {
-    FILE* fin;
+    FILE* fin = fopen(name, "rb"); // TODO: possibly move this to System/
     char* buf = nullptr;
 
-#ifdef ANDROID // TODO: 1/ review ms crt extension use, 2/ possibly move this to System/
-    fin  = fopen(name, "rb");
     if (fin)
-#else
-    errno_t error = fopen_s(&fin, name, "rb");
-    if (!error)
-#endif
     {
         fseek(fin, 0, SEEK_END);
         size = ftell(fin);
@@ -152,16 +146,11 @@ namespace ShaderCache
     char* Load(const THashType optionsHash, size_t& size, THashType& preprocHash)
     {
         char filename[256];
-        sprintf_s(filename, "%s%x.cache", Path, optionsHash);
+        sprintf(filename, "%s%x.cache", Path, optionsHash);
 
         char* buffer = nullptr;
-        FILE* fin;
-#ifdef ANDROID // 1/ mscrt again 2/ annoying this can't shader LoadFile(), but return value complicates
-        fin = fopen(filename, "rb");
+        FILE* fin = fopen(filename, "rb"); // TODO: annoying this can't shader LoadFile(), but return value complicates
         if (fin)
-#else
-        if (!fopen_s(&fin, filename, "rb"))
-#endif
         {
             fseek(fin, 0, SEEK_END);
             size = ftell(fin);
@@ -186,18 +175,16 @@ namespace ShaderCache
     {
 #ifdef ANDROID
         // TODO: all sorts of things missing here
-        // - sprintf_s, fopen_s
         // - CreateDirectory()
         // - area of the filesystem we can write to
 #else
         char filename[512];
-        sprintf_s(filename, "%s%x.cache", Path, optionsHash);
+        sprintf(filename, "%s%x.cache", Path, optionsHash);
 
         CreateDirectoryA(Path, nullptr);
 
-        FILE* fout;
-        errno_t error = fopen_s(&fout, filename, "wb");
-        if (!error)
+        FILE* fout = fopen(filename, "wb");
+        if (fout)
         {
             fwrite(&preprocHash, sizeof(preprocHash), 1, fout);
             fwrite(buffer, size, 1, fout);

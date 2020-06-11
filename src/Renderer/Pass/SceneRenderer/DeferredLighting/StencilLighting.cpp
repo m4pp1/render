@@ -50,7 +50,7 @@ void StencilLighting::AddMainPassSetups(const char* sceneName, const DeferredPas
     char passName[256];
 
     {
-        sprintf_s(passName, "%s-applyLightGlobal", sceneName);
+        sprintf(passName, "%s-applyLightGlobal", sceneName);
 
         Pass::SubPassSetup passSetup(templateData, passName);
         passSetup.AddFragColourPassInput("g_diffuseTexture", data.m_diffuseName);
@@ -66,7 +66,7 @@ void StencilLighting::AddMainPassSetups(const char* sceneName, const DeferredPas
         if (data.m_debugWritePosBuffer)
         {
             char posOutName[256];
-            sprintf_s(posOutName, "%s-posout", sceneName);
+            sprintf(posOutName, "%s-posout", sceneName);
             passSetup.AddColourOutput(posOutName);
         }
 
@@ -79,7 +79,7 @@ void StencilLighting::AddMainPassSetups(const char* sceneName, const DeferredPas
     }
 
     {
-        sprintf_s(passName, "%s-applyLightCustom", sceneName);
+        sprintf(passName, "%s-applyLightCustom", sceneName);
 
         Pass::SubPassSetup passSetup(templateData, passName);
         passSetup.AddFragColourPassInput("g_diffuseTexture", data.m_diffuseName);

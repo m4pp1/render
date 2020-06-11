@@ -25,7 +25,7 @@ struct Light
     bool                m_worldSpaceDirectional;
     unsigned char       m_debugRenderflags;
 
-    void                SetName(const std::string& name) { strcpy_s(m_name, name.c_str()); }
+    void                SetName(const std::string& name) { strcpy(m_name, name.c_str()); }
     const char*         GetName() const { return m_name; }
     char                m_name[64];
 };

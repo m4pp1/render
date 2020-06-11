@@ -49,25 +49,25 @@ DeferredSceneRendererRenderPass::DeferredSceneRendererRenderPass(const char* sce
 {
     char bufferName[256];
 
-    sprintf_s(bufferName, "%s-diffuse", sceneName);
+    sprintf(bufferName, "%s-diffuse", sceneName);
     m_diffuseName = bufferName;
 
-    sprintf_s(bufferName, "%s-specular", sceneName);
+    sprintf(bufferName, "%s-specular", sceneName);
     m_specularName = bufferName;
 
-    sprintf_s(bufferName, "%s-normal", sceneName);
+    sprintf(bufferName, "%s-normal", sceneName);
     m_normalName = bufferName;
 
     if (DebugWritePosBuffer)
     {
-        sprintf_s(bufferName, "%s-pos", sceneName);
+        sprintf(bufferName, "%s-pos", sceneName);
         m_positionName = bufferName;
     }
 
-    sprintf_s(bufferName, "%s-lit", sceneName);
+    sprintf(bufferName, "%s-lit", sceneName);
     m_outputName = bufferName;
 
-    sprintf_s(bufferName, "%s-velocity", sceneName);
+    sprintf(bufferName, "%s-velocity", sceneName);
     m_velocityName = bufferName;
 
     ShaderDefineVector genericDefines;
@@ -147,7 +147,7 @@ void DeferredSceneRendererRenderPass::GatherSubPassSetups(const TemplateData& te
     // skybox (or clear) pass
     // note: writes directly to output (resolve) buffer because we don't want lighting
     {
-        sprintf_s(passName, "%s-skybox", GetName());
+        sprintf(passName, "%s-skybox", GetName());
 
         SubPassSetup setup(templateData, passName);
         setup.AddColourOutput(m_outputName.c_str(), BlendMode_None, m_hasSkyBox ? LoadOp_DontCare : LoadOp_Clear);
@@ -165,7 +165,7 @@ void DeferredSceneRendererRenderPass::GatherSubPassSetups(const TemplateData& te
 
     // render opaque objects to gbuffer
     {
-        sprintf_s(passName, "%s-opaque", GetName());
+        sprintf(passName, "%s-opaque", GetName());
 
         SubPassSetup setup(templateData, passName);
         SetupGenericOutputPass(setup, DebugClearGBuffer ? Pass::LoadOp_Clear : Pass::LoadOp_DontCare);
@@ -181,7 +181,7 @@ void DeferredSceneRendererRenderPass::GatherSubPassSetups(const TemplateData& te
 
     // transparent pass
     {
-        sprintf_s(passName, "%s-transparent", GetName());
+        sprintf(passName, "%s-transparent", GetName());
 
         SubPassSetup setup(templateData, passName);
         setup.AddColourOutput(m_outputName.c_str(), BlendMode_Add, LoadOp_Load); // note: despite setting add here, we'll still need add on any shaders we use in this pass

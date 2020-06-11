@@ -38,7 +38,7 @@ public:
         , m_toggledCallbackClass(nullptr)
     {
         char tweakName[256];
-        sprintf_s(tweakName, "PostProc.%s.Enabled", m_name);
+        sprintf(tweakName, "PostProc.%s.Enabled", m_name);
         RegisterBool(tweakName, m_enabled, 0);
     }
     virtual ~Pass()

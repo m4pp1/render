@@ -286,8 +286,8 @@ bool ReadMesh(const LoadContext& ctx, const CookedData& cookedData, const MeshIn
     std::string bufferName = ctx.filename;
     bufferName.append(".1.buffer");
 
-    FILE* bufferFin;
-    if (fopen_s(&bufferFin, bufferName.c_str(), "rb"))
+    FILE* bufferFin = fopen(bufferName.c_str(), "rb");
+    if (!bufferFin)
         return false;
 
     const int PosComponents = 3; // nb. was previously 4, but my Semantic_Position is Format_Float3

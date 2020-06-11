@@ -21,8 +21,8 @@ struct TGAHeader
 
 inline void WriteTGA(const char* filename, const void* bytes, const int width, const int height, const int bitsPerPixel)
 {
-    FILE* fout;
-    if (!fopen_s(&fout, filename, "wb"))
+    FILE* fout = fopen(filename, "wb");
+    if (fout)
     {
         TGAHeader tga = { 0 };
         tga.datatypecode = 2; // uncompressed rgb

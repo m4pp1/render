@@ -20,15 +20,6 @@
     typedef const char* LPCSTR;
     typedef unsigned char BYTE;
     typedef unsigned int UINT32;
-
-    #define strcpy_s(dst, src) strcpy(dst, src)
-    #define strcat_s(dst, src) strcat(dst, src)
-    #define sprintf_s(dst, format, ...) sprintf(dst, format, ##__VA_ARGS__)
-
-    // <string> seems happier with this
-    //#include <stdint.h>
-    //#include <sstream>
-    //#include <iostream>
 #endif
 
 //

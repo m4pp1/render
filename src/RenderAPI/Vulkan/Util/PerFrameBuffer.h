@@ -29,7 +29,7 @@ public:
         for (Buffer& buffer : m_perFrame)
         {
             char name[256];
-            sprintf_s(name, "perFrame%d", i++);
+            sprintf(name, "perFrame%d", i++);
 
             buffer.InitStaging(logicalDevice, name, bufferSize);
 
