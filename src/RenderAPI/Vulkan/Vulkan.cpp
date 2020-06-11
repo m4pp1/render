@@ -469,7 +469,7 @@ void Vulkan::InitDefaultRenderPassSetup()
     {
         RenderPassSetup renderPassSetup;
         char renderPassSetupName[256];
-        sprintf_s(renderPassSetupName, "DummyRP-%doutputs", (int)i);
+        sprintf(renderPassSetupName, "DummyRP-%doutputs", (int)i);
         renderPassSetup.m_name = renderPassSetupName;
 
         for (int o = 0; o < std::max(1, i); ++o)

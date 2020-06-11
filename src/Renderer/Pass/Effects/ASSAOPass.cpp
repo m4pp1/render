@@ -129,7 +129,7 @@ void ASSAOPass::GatherSubPassSetups(const TemplateData& templateData, std::vecto
         for (int i = 1; i < SSAO_DEPTH_MIP_LEVELS; i++)
         {
             char passName[256];
-            sprintf_s(passName, "assao-depth-mips-%d", i);
+            sprintf(passName, "assao-depth-mips-%d", i);
 
             SubPassSetup subpass(templateData, passName);
 
@@ -165,7 +165,7 @@ void ASSAOPass::GatherSubPassSetups(const TemplateData& templateData, std::vecto
             // fudge: we can skip these passes, but writing something to keep SubPass from grumping
             // since we only write to layer 0 and 2 that means layers 1 and 2 don't have consistent 'isFirstReference'
             // as a workaround i have this dummy pass which writes /something/ there
-            sprintf_s(passName, "assao-pass-%d-fudge", pass);
+            sprintf(passName, "assao-pass-%d-fudge", pass);
 
             SubPassSetup subpass(templateData, passName);
             subpass.AddColourOutput(finalRT, BlendMode_None, LoadOp_DontCare, DeviceRenderTargetFormat_RG_U8_Linear, nullptr, 1, 0, 1, pass);
@@ -187,7 +187,7 @@ void ASSAOPass::GatherSubPassSetups(const TemplateData& templateData, std::vecto
 
         // generate
         {
-            sprintf_s(passName, "assao-pass-%d-generate", pass);
+            sprintf(passName, "assao-pass-%d-generate", pass);
             SubPassSetup subpass(templateData, passName);
 
             // added g_depthTexture here and it didn't error on dx. why
@@ -235,7 +235,7 @@ void ASSAOPass::GatherSubPassSetups(const TemplateData& templateData, std::vecto
 
             for (int i = 0; i < blurPasses; ++i)
             {
-                sprintf_s(passName, "assao-pass-%d-blur-%d", pass, i);
+                sprintf(passName, "assao-pass-%d-blur-%d", pass, i);
                 SubPassSetup subpass(templateData, passName);
 
                 subpass.AddFragColourPassInput("g_BlurInput", "pingPongHalfResultsA", 0/*, pass << we only have 1 layer, don't use pass */);

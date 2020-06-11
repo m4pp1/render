@@ -18,7 +18,7 @@
 TiledLighting::TiledLighting(const char* sceneName)
 {
     char bufferName[256];
-    sprintf_s(bufferName, "%s-tiles", sceneName);
+    sprintf(bufferName, "%s-tiles", sceneName);
     m_tilesName = bufferName;
 
     m_lightDataUB.Init("g_LightIndex", &m_lightData, sizeof(m_lightData));
@@ -48,7 +48,7 @@ void TiledLighting::AddEarlyPassSetup(const char* sceneName, const Pass::Templat
         m_tilesY = (templateData.m_height + (PixelsPerTile - 1)) / PixelsPerTile;
 #endif
 
-        sprintf_s(passName, "%s-tiles", sceneName);
+        sprintf(passName, "%s-tiles", sceneName);
         Pass::SubPassSetup passSetup(templateData, passName);
         passSetup.SetSize(m_tilesX, m_tilesY);
         passSetup.SetDepth(m_tilesZ);
@@ -63,7 +63,7 @@ void TiledLighting::AddMainPassSetups(const char* sceneName, const DeferredPassS
     char passName[256];
 
     {
-        sprintf_s(passName, "%s-applyLight", sceneName);
+        sprintf(passName, "%s-applyLight", sceneName);
 
         Pass::SubPassSetup passSetup(templateData, passName);
         passSetup.AddFragColourPassInput("g_diffuseTexture", data.m_diffuseName);
@@ -80,7 +80,7 @@ void TiledLighting::AddMainPassSetups(const char* sceneName, const DeferredPassS
         if (data.m_debugWritePosBuffer)
         {
             char posOutName[256];
-            sprintf_s(posOutName, "%s-posout", sceneName);
+            sprintf(posOutName, "%s-posout", sceneName);
             passSetup.AddColourOutput(posOutName);
         }
 

@@ -712,3 +712,11 @@ x PassChain.cpp: // TODO: s_clearColour should be a vec4
 - maybe add an assert to check BeginView has been called
 - DeviceCommon.cpp: wireframe GetAsyncKeyState() toggle
   wireframe needs review globally
+- android filesystem write
+  - PSKLoader.cpp: writes .normals
+  - W2MeshXBM.cp: uses tmpnam_s() and writes .dds
+- lighting is screwed, most noticable on duck (prior to _s changes)
+- if we actually need targetver.h, move it into System/Windows/
+- something feels weird about BeginView having to be called manually
+  except when you're using View
+

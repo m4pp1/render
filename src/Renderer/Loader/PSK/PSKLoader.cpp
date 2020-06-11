@@ -132,10 +132,9 @@ void BuildBiNormalsAndTangents(const std::vector<VPoint>& pointNormals, std::vec
 
 void ImportPSK(const char* filename, const ResourceParams& params, SceneObject* attachObject)
 {
-    FILE* fin;
-    errno_t error = fopen_s(&fin, filename, "rb");
+    FILE* fin = fopen(filename, "rb");
 
-    if (error)
+    if (!fin)
     {
         assert(false);
         return;
@@ -215,7 +214,7 @@ void ImportPSK(const char* filename, const ResourceParams& params, SceneObject* 
     normalsFile.append(".normals");
     {
         FILE* finNormals;
-        if (!fopen_s(&finNormals, normalsFile.c_str(), "rb") && PSKLoaderDebug_CacheNormals)
+        if (PSKLoaderDebug_CacheNormals && (finNormals=fopen(normalsFile.c_str(), "rb"))!=nullptr )
         {
             // try to load from a previous run
             fread(&pointNormals[0], sizeof(VPoint), pointNormals.size(), finNormals);
@@ -228,8 +227,8 @@ void ImportPSK(const char* filename, const ResourceParams& params, SceneObject* 
 
             BuildPointNormals(tris, vertex, points, faceNormals, pointNormals);
 
-            FILE* foutNormals;
-            if (!fopen_s(&foutNormals, normalsFile.c_str(), "wb"))
+            FILE* foutNormals = fopen(normalsFile.c_str(), "wb"); // TODO: this probably needs review on android
+            if (!foutNormals)
             {
                 fwrite(&pointNormals[0], sizeof(VPoint), pointNormals.size(), foutNormals);
                 fclose(foutNormals);

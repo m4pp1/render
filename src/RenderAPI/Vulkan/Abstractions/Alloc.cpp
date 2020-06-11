@@ -116,7 +116,7 @@ VkDeviceMemory Allocator::Alloc(const VkMemoryRequirements& memRequirements, Hea
 
     #ifdef VULKAN_ALLOCATOR_TRACKING
     AllocData data;
-    strcpy_s(data.m_name, name);
+    strcpy(data.m_name, name);
     data.m_heap = memType->m_heap;
     data.m_size = memRequirements.size;
     m_memoryToHeap[memory] = data;

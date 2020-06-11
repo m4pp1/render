@@ -66,12 +66,12 @@ void CallstackResolve::Resolve(UnresolvedCallstack& unresolvedCallstack, TResolv
         if (ok)
         {
             if (SymGetLineFromAddr64(process, address, &displacement, line))
-                sprintf_s(buf, "@%016" PRIx64 " %s (%s#%d)", symbol->Address, symbol->Name, line->FileName, line->LineNumber);
+                sprintf(buf, "@%016" PRIx64 " %s (%s#%d)", symbol->Address, symbol->Name, line->FileName, line->LineNumber);
             else
-                sprintf_s(buf, "@%016" PRIx64 " %s", symbol->Address, symbol->Name);
+                sprintf(buf, "@%016" PRIx64 " %s", symbol->Address, symbol->Name);
         }
         else
-            sprintf_s(buf, "@%016" PRIx64 " ???", address);
+            sprintf(buf, "@%016" PRIx64 " ???", address);
 
         resolvedCallstack.push_back(buf);
     }
