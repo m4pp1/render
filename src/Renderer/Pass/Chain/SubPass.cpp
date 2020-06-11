@@ -18,6 +18,7 @@
 // avoid actually begin/ending the vuklan pass (which would trash the data).
 // really i'm just moving the hack which was in PassChain.cpp, which forced Flag_UseRenderPass on regardless,
 // but at least tiled lighting should work now
+// addendum: global search this define, it's bled into RenderPass
 #define USE_FAKE_RENDER_PASSES
 
 const int NumVertex = 4;
@@ -294,7 +295,12 @@ void SubPass::SetStateHash(Device* device, const uint32_t stateHash)
 
         #ifdef USE_FAKE_RENDER_PASSES
         if ((m_flags & Flag_UseRenderPass) == 0)
+        {
+            for (RenderPassSetup::Output& output : renderPassSetup.m_outputs)
+                output.m_isFirstUse = false;
+
             renderPassSetup.m_fakePass = true;
+        }
         #endif
 
         data.m_renderPass = device->CreateRenderPass(ResourceName(m_name.c_str()), renderPassSetup);

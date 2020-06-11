@@ -719,4 +719,8 @@ x PassChain.cpp: // TODO: s_clearColour should be a vec4
 - if we actually need targetver.h, move it into System/Windows/
 - something feels weird about BeginView having to be called manually
   except when you're using View
-
+- fix USE_FAKE_RENDER_PASSES properly, this is idea is weird, but viable
+  ok, so cpu passes should maybe
+  - renderpass as if it's a write
+  - then use a copy shader to copy from the staging, but everything else works as normal
+    however. the pass system wouldn't know about the input

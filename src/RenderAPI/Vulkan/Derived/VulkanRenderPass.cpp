@@ -278,7 +278,10 @@ void VulkanRenderPass::Begin(uint32_t swapIndex, const VkExtent2D& extent, Comma
             image.m_mipLevels, image.m_numLayers,
             baseMip, numMips, baseLayer, numLayers);
 
-        image.CheckImageLayout(baseMip, numMips, baseLayer, numLayers, transition.m_from);//assert(image.m_imageLayout == transition.m_from);
+        if (m_renderPassSetup.m_fakePass)
+            ; // USE_FAKE_RENDER_PASSES: this is getting increasingly awful, but ignore the check and assume we're already in attachment_optimal
+        else
+            image.CheckImageLayout(baseMip, numMips, baseLayer, numLayers, transition.m_from);//assert(image.m_imageLayout == transition.m_from);
         #else
         assert(transition.m_from == VK_IMAGE_LAYOUT_UNDEFINED || image.m_imageLayout == transition.m_from);
         #endif
