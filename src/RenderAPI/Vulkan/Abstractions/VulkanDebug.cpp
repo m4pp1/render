@@ -7,6 +7,8 @@
     #include "third_party/volk/volk.h"
 #endif
 
+#define DEBUG_LOG_EXTENSIONS
+
 #ifdef ANDROID
     // *ahem* i think i have some work to do here
 #else
@@ -183,6 +185,56 @@ namespace VulkanDebug
     typedef std::map<uint64_t, std::string> ObjectHandleToName;
     ObjectHandleToName gObjectName[VK_DEBUG_REPORT_OBJECT_TYPE_END_RANGE_EXT + 1];
 
+    const char* ValidationLayerName = "VK_LAYER_KHRONOS_validation";
+
+    void Init()
+    {
+        #ifdef USE_VOLK
+        // - just loading the layers doesn't seem to be sufficient on android,
+        //   the loader does return non-null for vkGetInstanceProcAddr(vkCreateDebugUtilsMessengerEXT)
+        //   but the function crashes
+        // - there is discussion here, which suggests it should be ok now
+        //   https://github.com/KhronosGroup/Vulkan-ValidationLayers/issues/1336
+        // - however, i'm just going with what Vulkan-Samples does
+        //   and pulling in volk to handle it.
+        //   ultimately we should abstract this (or use volk consistently)
+        volkInitialize();
+        #endif
+    }
+
+    bool SupportsValidationLayers()
+    {
+        uint32_t numLayers;
+        vkEnumerateInstanceLayerProperties(&numLayers, nullptr);
+
+        std::vector<VkLayerProperties> availableLayers(numLayers);
+        vkEnumerateInstanceLayerProperties(&numLayers, availableLayers.data());
+
+        bool found = false;
+
+        for(const VkLayerProperties& layer : availableLayers)
+        {
+            #ifdef DEBUG_LOG_EXTENSIONS
+            const char* layerName =  layer.layerName; // passing 'nullptr' instead gets global ones
+            Log("Layer: %s\n", layer.layerName);
+
+            uint32_t numExtensionProperties;
+            vkEnumerateInstanceExtensionProperties(layerName, &numExtensionProperties, nullptr);
+
+            std::vector<VkExtensionProperties> availableExtensionProperties(numExtensionProperties);
+            vkEnumerateInstanceExtensionProperties(layerName, &numExtensionProperties, availableExtensionProperties.data());
+
+            for (uint32_t i = 0; i < numExtensionProperties; ++i)
+                Log("- %s#%d\n", availableExtensionProperties[i].extensionName, availableExtensionProperties[i].specVersion);
+            #endif
+
+            if (!strcmp(layerName, ValidationLayerName))
+                found = true;
+        }
+
+        return found;
+    }
+
     void InstanceProbe(std::vector<const char*>& extensions)
     {
         uint32_t numExtensionProperties;
@@ -194,17 +246,21 @@ namespace VulkanDebug
         g_loggingType = LoggingType_None;
 
         bool supportsDebugReport = false;
+        #ifdef DEBUG_LOG_EXTENSIONS
         Log("Layer: none\n");
-        for (uint32_t i = 0; i < numExtensionProperties; ++i)
+        #endif
+        for(const VkExtensionProperties& extension : availableExtensionProperties)
         {
-            Log("- %s#%d\n", availableExtensionProperties[i].extensionName, availableExtensionProperties[i].specVersion);
+            #ifdef DEBUG_LOG_EXTENSIONS
+            Log("- %s#%d\n", extension.extensionName, extension.specVersion);
+            #endif
 
             // check for primary support
-            if (!strcmp(availableExtensionProperties[i].extensionName, VK_EXT_DEBUG_UTILS_EXTENSION_NAME))
+            if (!strcmp(extension.extensionName, VK_EXT_DEBUG_UTILS_EXTENSION_NAME))
                 g_loggingType = LoggingType_DebugUtils;
 
             // fallback support
-            if (!strcmp(availableExtensionProperties[i].extensionName, VK_EXT_DEBUG_REPORT_EXTENSION_NAME))
+            if (!strcmp(extension.extensionName, VK_EXT_DEBUG_REPORT_EXTENSION_NAME))
                 supportsDebugReport = true;
         }
 
@@ -226,6 +282,10 @@ namespace VulkanDebug
 
     void InstanceInit(VkInstance vkInstance)
     {
+        #ifdef USE_VOLK
+        volkLoadInstance(vkInstance);
+        #endif
+
         // https://github.com/KhronosGroup/Vulkan-Samples/blob/master/framework/core/instance.cpp
         // suggests passing this in .pNext of VkInstanceCreateInfo.
         // i'm not going to do that

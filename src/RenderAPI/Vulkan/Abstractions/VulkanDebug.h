@@ -4,6 +4,11 @@
 
 namespace VulkanDebug
 {
+    extern const char* ValidationLayerName;
+
+    void Init();
+    bool SupportsValidationLayers();
+
     void InstanceProbe(std::vector<const char*>& extensions);
     void InstanceInit(VkInstance vkInstance);
     void InstanceDone(VkInstance vkInstance);

@@ -7,10 +7,6 @@
 #include "VulkanDebug.h"
 #include "System/Log.h"
 
-#ifdef USE_VOLK
-    #include "third_party/volk/volk.h"
-#endif
-
 //
 // QueueFamilies
 // note: 
@@ -89,7 +85,7 @@ void LogicalDevice::Init(VkPhysicalDevice vkPhysicalDevice, WindowSurface* windo
         requiredExtensions.push_back(VK_KHR_SWAPCHAIN_EXTENSION_NAME);
         if (enableValidationLayers)
         {
-            requiredLayers.push_back(Instance::ValidationLayerName);
+            requiredLayers.push_back(VulkanDebug::ValidationLayerName);
             requiredExtensions.push_back(VK_KHR_RELAXED_BLOCK_LAYOUT_EXTENSION_NAME); // allow weird layouts, eg. "float then float3"
 
             VulkanDebug::DeviceProbe(vkPhysicalDevice, requiredExtensions); // this is a *device* extension

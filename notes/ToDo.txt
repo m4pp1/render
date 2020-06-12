@@ -740,3 +740,4 @@ x lighting is screwed, most noticable on duck (prior to _s changes)
 - implement DebugBounds as lines
 
 
+- fix validation errors in android build
