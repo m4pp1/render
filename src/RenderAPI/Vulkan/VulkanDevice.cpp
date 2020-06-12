@@ -126,6 +126,15 @@ void Device::Detach()
 //
 //
 
+bool Device::SupportsWireframe() const
+{
+    return gVulkan.m_logicalDevice.GetProperties().m_support.fillModeNonSolid;
+}
+
+//
+//
+//
+
 void Device::WriteMarker(const char* text)
 {
     gVulkan.WriteNextTimestamp(text);

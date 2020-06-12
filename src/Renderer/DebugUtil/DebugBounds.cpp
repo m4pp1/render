@@ -82,9 +82,12 @@ namespace DebugBounds
         glm::matrix g_data[MaxBounds];
         size_t g_numData;
     } g_pass[NumPass];
+    bool g_supportsWireframe;
 
     void Init(Device* device)
     {
+        g_supportsWireframe = device->SupportsWireframe();
+
         ShaderCodeSetup vertSetup(ShaderType_Vert, "GenericVertex.hlsl");
         ShaderCodeSetup fragSetup(ShaderType_Frag, "GenericPixel.hlsl");
 
@@ -96,7 +99,7 @@ namespace DebugBounds
         for (int passIndex = 0; passIndex < NumPass; ++passIndex)
         {
             PipelineStateSetup pipelineStateSetup(layoutSetup, vertSetup, fragSetup, DeviceTopology_TriList);
-            pipelineStateSetup.m_rasterisation.m_wireframe = true;
+            pipelineStateSetup.m_rasterisation.m_wireframe = g_supportsWireframe;  // TODO: clealy this is not ideal. we'd have to refactor this to use lines
             pipelineStateSetup.m_depthStencil.m_depthTest = (passIndex == 1);
             g_pipelineState[passIndex] = device->CreatePipelineState(ResourceName("Bounds"), pipelineStateSetup);
         }

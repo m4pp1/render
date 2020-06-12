@@ -132,6 +132,11 @@ Device::~Device()
     sm_device = NULL;
 }
 
+bool Device::SupportsWireframe() const
+{
+    return true;
+}
+
 Texture* Device::CreateTexture(const TextureSetup& setup)
 {
     ImageArrayLoader arrayLoader(setup.m_filenames);
