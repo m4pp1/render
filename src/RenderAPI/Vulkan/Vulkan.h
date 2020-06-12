@@ -92,8 +92,6 @@ struct Vulkan
     void BeginFrame();
     void Present(bool isQuitting);
 
-    void InitFunctionPointers();
-
     void MarkerBegin(const char* text, CommandBuffer* commandBuffer = nullptr);
     void MarkerEnd(CommandBuffer* commandBuffer = nullptr);
 
@@ -128,9 +126,6 @@ struct Vulkan
     Device* g_device;
 
     // dynamic data
-    PFN_vkCmdBeginDebugUtilsLabelEXT m_markerBeginFunc;
-    PFN_vkCmdEndDebugUtilsLabelEXT m_markerEndFunc;
-
     CommandPool* m_mainCommandPool;
     CommandPool* m_tempCommandPool;
     CommandBuffer* m_tempCommandBuffer;

@@ -13,6 +13,7 @@
 #include "RenderAPI/Vulkan/Abstractions/CommandBuffer.h"
 #include "RenderAPI/Vulkan/Abstractions/Image.h"
 #include "RenderAPI/Vulkan/Abstractions/ObjectRegistry.h"
+#include "RenderAPI/Vulkan/Abstractions/VulkanDebug.h"
 #include "RenderAPI/Vulkan/Derived/VulkanRenderPass.h"
 #include "RenderAPI/Vulkan/Derived/VulkanPipelineState.h"
 #include "RenderAPI/Vulkan/Derived/VulkanMaterial.h"
@@ -67,8 +68,6 @@ void Vulkan::Init(WindowSurface::TSetupParam setupParam, const LogicalDevice::SR
     InitDescriptorSets();
     InitCommandBuffers();
     m_perFrameBuffer.Init(&m_logicalDevice, m_swapChain.GetNum(), PerFrameBufferSize);
-
-    InitFunctionPointers();
 
     InitDefaultRenderPassSetup();
 
@@ -644,45 +643,23 @@ void Vulkan::MatrixEndFrame(CommandBuffer* commandBuffer)
 }
 
 //
-//
-//
-
-void Vulkan::InitFunctionPointers()
-{
-    VkDevice vkDevice = GetVkDevice();
-
-    m_markerBeginFunc = (PFN_vkCmdBeginDebugUtilsLabelEXT)vkGetDeviceProcAddr(vkDevice, "vkCmdBeginDebugUtilsLabelEXT");
-    m_markerEndFunc = (PFN_vkCmdEndDebugUtilsLabelEXT)vkGetDeviceProcAddr(vkDevice, "vkCmdEndDebugUtilsLabelEXT");
-}
-
-//
 // Debug Markers
 //
 
 void Vulkan::MarkerBegin(const char* text, CommandBuffer* commandBuffer)
 {
-    if (m_markerBeginFunc)
-    {
-        if (!commandBuffer)
-            commandBuffer = m_currCommandBuffer;
+    if (!commandBuffer)
+        commandBuffer = m_currCommandBuffer;
 
-        VkDebugUtilsLabelEXT markerInfo = {}; // conveniently initialises color to 0 'ignored'
-        markerInfo.sType = VK_STRUCTURE_TYPE_DEBUG_UTILS_LABEL_EXT;
-        markerInfo.pLabelName = text;
-
-        m_markerBeginFunc(commandBuffer->Get(), &markerInfo);
-    }
+    VulkanDebug::MarkerBegin(text, commandBuffer->Get());
 }
 
 void Vulkan::MarkerEnd(CommandBuffer* commandBuffer)
 {
-    if (m_markerEndFunc)
-    {
-        if (!commandBuffer)
-            commandBuffer = m_currCommandBuffer;
+    if (!commandBuffer)
+        commandBuffer = m_currCommandBuffer;
 
-        m_markerEndFunc(commandBuffer->Get());
-    }
+    VulkanDebug::MarkerEnd(commandBuffer->Get());
 }
 
 //

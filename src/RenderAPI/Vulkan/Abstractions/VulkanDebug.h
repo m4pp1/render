@@ -12,4 +12,6 @@ namespace VulkanDebug
     void DeviceInit(VkDevice vkDevice);
 
     void SetObjectName(VkObjectType objectType, uint64_t object, const char* name);
+    void MarkerBegin(const char* text, VkCommandBuffer vkCommandBuffer);
+    void MarkerEnd(VkCommandBuffer vkCommandBuffer);
 }

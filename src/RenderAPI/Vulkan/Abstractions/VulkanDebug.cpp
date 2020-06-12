@@ -19,6 +19,8 @@ namespace VulkanDebug
     {
         VkDebugUtilsMessengerEXT g_callback;
         PFN_vkSetDebugUtilsObjectNameEXT g_setObjectNameFunc;
+        PFN_vkCmdBeginDebugUtilsLabelEXT g_markerBeginFunc;
+        PFN_vkCmdEndDebugUtilsLabelEXT g_markerEndFunc;
 
         VKAPI_ATTR VkBool32 VKAPI_CALL LogCallback(
                 VkDebugUtilsMessageSeverityFlagBitsEXT messageSeverity,
@@ -95,6 +97,8 @@ namespace VulkanDebug
         void DeviceInit(VkDevice vkDevice)
         {
             g_setObjectNameFunc = (PFN_vkSetDebugUtilsObjectNameEXT) vkGetDeviceProcAddr(vkDevice, "vkSetDebugUtilsObjectNameEXT");
+            g_markerBeginFunc = (PFN_vkCmdBeginDebugUtilsLabelEXT)vkGetDeviceProcAddr(vkDevice, "vkCmdBeginDebugUtilsLabelEXT");
+            g_markerEndFunc = (PFN_vkCmdEndDebugUtilsLabelEXT)vkGetDeviceProcAddr(vkDevice, "vkCmdEndDebugUtilsLabelEXT");
         }
     }
 
@@ -145,15 +149,23 @@ namespace VulkanDebug
     {
         bool g_foundLayer;
         PFN_vkDebugMarkerSetObjectNameEXT g_setObjectNameFunc;
+        PFN_vkCmdDebugMarkerBeginEXT g_markerBeginFunc;
+        PFN_vkCmdDebugMarkerEndEXT g_markerEndFunc;
 
         void DeviceInit(VkDevice vkDevice)
         {
             #ifdef USE_VOLK
             // beware: under android this will only resolve when running in RenderDoc etc (not from a normal debugger launch)
             if (g_foundLayer)
+            {
                 g_setObjectNameFunc = vkDebugMarkerSetObjectNameEXT;
+                g_markerBeginFunc = vkCmdDebugMarkerBeginEXT;
+                g_markerEndFunc = vkCmdDebugMarkerEndEXT;
+            }
             #else
             g_setObjectNameFunc = (PFN_vkDebugMarkerSetObjectNameEXT)vkGetDeviceProcAddr(vkDevice, "vkDebugMarkerSetObjectNameEXT");
+            g_markerBeginFunc = (PFN_vkCmdDebugMarkerBeginEXT)vkGetDeviceProcAddr(vkDevice, "vkCmdDebugMarkerBeginEXT");
+            g_markerEndFunc = (PFN_vkCmdDebugMarkerEndEXT)vkGetDeviceProcAddr(vkDevice, "vkCmdDebugMarkerEndEXT");
             #endif
         }
     }
@@ -287,6 +299,38 @@ namespace VulkanDebug
             marker.object = object;
             marker.pObjectName = name;
             DebugMarker::g_setObjectNameFunc(g_device, &marker);
+        }
+    }
+
+    void MarkerBegin(const char* text, VkCommandBuffer vkCommandBuffer)
+    {
+        if (DebugUtils::g_markerBeginFunc)
+        {
+            VkDebugUtilsLabelEXT markerInfo = {}; // conveniently initialises color to 0 'ignored'
+            markerInfo.sType = VK_STRUCTURE_TYPE_DEBUG_UTILS_LABEL_EXT;
+            markerInfo.pLabelName = text;
+
+            DebugUtils::g_markerBeginFunc(vkCommandBuffer, &markerInfo);
+        }
+        else if (DebugMarker::g_markerBeginFunc)
+        {
+            VkDebugMarkerMarkerInfoEXT markerInfo = {};
+            markerInfo.sType = VK_STRUCTURE_TYPE_DEBUG_MARKER_MARKER_INFO_EXT;
+            markerInfo.pMarkerName = text;
+
+            DebugMarker::g_markerBeginFunc(vkCommandBuffer, &markerInfo);
+        }
+    }
+
+    void MarkerEnd(VkCommandBuffer vkCommandBuffer)
+    {
+        if (DebugUtils::g_markerEndFunc)
+        {
+            DebugUtils::g_markerEndFunc(vkCommandBuffer);
+        }
+        else if (DebugMarker::g_markerEndFunc)
+        {
+            DebugMarker::g_markerEndFunc(vkCommandBuffer);
         }
     }
 }
