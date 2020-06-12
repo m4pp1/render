@@ -10,7 +10,7 @@ namespace DebugBounds
 
     void BeginView();
     void Queue(const Bounds& bounds, const glm::matrix& transform, const bool depthTest);
-    void RenderAll();
+    void RenderAll(Device* device);
 
-    void Done();
+    void Done(Device* device);
 }

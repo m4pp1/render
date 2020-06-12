@@ -9,7 +9,7 @@ namespace DebugLocator
 
     void BeginView();
     void Queue(const glm::matrix& matrix);
-    void RenderAll();
+    void RenderAll(Device* device);
 
-    void Done();
+    void Done(Device* device);
 }

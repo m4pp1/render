@@ -9,7 +9,7 @@ namespace DebugLine
 
     void BeginView();
     void Queue3D(const glm::vec3& start, const glm::vec3& end);
-    void RenderAll();
+    void RenderAll(Device* device);
 
-    void Done();
+    void Done(Device* device);
 }

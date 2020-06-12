@@ -9,7 +9,6 @@
 
 namespace DebugLine
 {
-    Device* g_device;
     PipelineState* g_pipelineState;
     VertexBuffer* g_vertexBuffer;
 
@@ -26,8 +25,6 @@ namespace DebugLine
 
     void Init(Device* device)
     {
-        g_device = device;
-
         ShaderCodeSetup vertSetup(ShaderType_Vert, "GenericVertex.hlsl");
         ShaderCodeSetup fragSetup(ShaderType_Frag, "GenericPixel.hlsl");
 
@@ -44,12 +41,10 @@ namespace DebugLine
         g_vertexBuffer = device->CreateVertexBuffer(ResourceName("lineVB"), &g_vertices, (UINT)sizeof(Vertex), ARRAY_SIZE(g_vertices), layoutSetup, true);
     }
 
-    void Done()
+    void Done(Device* device)
     {
         delete g_vertexBuffer;
-        g_device->DestroyPipelineState(g_pipelineState);
-
-        g_device = NULL;
+        device->DestroyPipelineState(g_pipelineState);
     }
 
     void BeginView()
@@ -73,20 +68,20 @@ namespace DebugLine
         g_numAttempted += 2;
     }
 
-    void RenderAll()
+    void RenderAll(Device* device)
     {
-        ScopedDebugEvent scope(g_device, "Lines");
+        ScopedDebugEvent scope(device, "Lines");
 
         if (g_numVertices)
         {
-            Vertex* vertex = (Vertex*)g_device->Map(g_vertexBuffer);
+            Vertex* vertex = (Vertex*)device->Map(g_vertexBuffer);
             memcpy(vertex, &g_vertices[0], sizeof(Vertex) * g_numVertices);
-            g_device->Unmap(g_vertexBuffer);
+            device->Unmap(g_vertexBuffer);
 
-            g_device->SetObjectRenderData(ObjectRenderData());
-            g_device->SetPipelineState(g_pipelineState);
-            g_device->SetVertexBuffer(g_vertexBuffer);
-            g_device->Draw((UINT)g_numVertices, 0);
+            device->SetObjectRenderData(ObjectRenderData());
+            device->SetPipelineState(g_pipelineState);
+            device->SetVertexBuffer(g_vertexBuffer);
+            device->Draw((UINT)g_numVertices, 0);
 
             if (g_numAttempted > MaxVertices)
                 Log("DebugLine overflowed %d>%d\n", g_numAttempted, MaxVertices);

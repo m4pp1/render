@@ -23,11 +23,11 @@ void DebugPass::Init(Device* device)
 
 void DebugPass::Done(Device* device)
 {
-    DebugText::Done();
-    DebugLocator::Done();
-    DebugLine::Done();
-    DebugSphere::Done();
-    DebugBounds::Done();
+    DebugText::Done(device);
+    DebugLocator::Done(device);
+    DebugLine::Done(device);
+    DebugSphere::Done(device);
+    DebugBounds::Done(device);
 }
 
 void DebugPass::SetStats(float updateTime, float lastPresentTime)
@@ -137,15 +137,15 @@ void DebugPass::Render(Device* device, const RenderData& renderData)
 
     //PushDepthStencilState(m_debugDepthStencilState, 0); // debugs render without depth test
 
-    DebugLocator::RenderAll();
-    DebugText::RenderAll();
-    DebugLine::RenderAll();
+    DebugLocator::RenderAll(device);
+    DebugText::RenderAll(device);
+    DebugLine::RenderAll(device);
 
     //device->PushRasteriserState(m_wireframeRasteriserState);
-    DebugSphere::RenderAll();
+    DebugSphere::RenderAll(device);
     //device->PopRasteriserState();
 
-    DebugBounds::RenderAll();
+    DebugBounds::RenderAll(device);
 
     //PopDepthStencilState();
 }

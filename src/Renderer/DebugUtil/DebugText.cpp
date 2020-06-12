@@ -20,7 +20,6 @@ namespace DebugText
     float g_textDepth = 0.0f; // TODO: maybe get near z from camera?
 
     Material* g_material;
-    Device* g_device;
 
     VertexBuffer* g_vertexBuffer;
     IndexBuffer* g_indexBuffer;
@@ -47,8 +46,6 @@ namespace DebugText
 
     void Init(Device* device)
     {
-        g_device = device;
-
         float fontPixels = 16.0f;
         float displayCharsX = device->GetWidth()  / fontPixels;
         float displayCharsY = device->GetHeight() / fontPixels;
@@ -118,16 +115,14 @@ namespace DebugText
         assert(g_material);
     }
 
-    void Done()
+    void Done(Device* device)
     {
-        g_device->DestroyPipelineState(g_pipelineState);
+        device->DestroyPipelineState(g_pipelineState);
 
         MaterialManager::Free(g_material);
 
         delete g_indexBuffer;
         delete g_vertexBuffer;
-
-        g_device = NULL;
     }
 
     void BeginView()
@@ -205,23 +200,23 @@ namespace DebugText
         Render(text, glm::zero<glm::vec3>(), colour, g_textScale, g_textScale, matrix);
     }
 
-    void RenderAll()
+    void RenderAll(Device* device)
     {
-        ScopedDebugEvent scope(g_device, "Text");
+        ScopedDebugEvent scope(device, "Text");
 
-        g_device->SetPipelineState(g_pipelineState);
+        device->SetPipelineState(g_pipelineState);
 
-        g_device->SetObjectRenderData(ObjectRenderData());
-        g_device->SetMaterial(g_material);
+        device->SetObjectRenderData(ObjectRenderData());
+        device->SetMaterial(g_material);
 
-        g_device->SetVertexBuffer(g_vertexBuffer);
-        g_device->SetIndexBuffer(g_indexBuffer);
+        device->SetVertexBuffer(g_vertexBuffer);
+        device->SetIndexBuffer(g_indexBuffer);
 
-        Vertex* vertex = (Vertex*)g_device->Map(g_vertexBuffer);
+        Vertex* vertex = (Vertex*)device->Map(g_vertexBuffer);
         memcpy(vertex, g_vertices, g_numVertices * sizeof(Vertex));
-        g_device->Unmap(g_vertexBuffer);
+        device->Unmap(g_vertexBuffer);
 
         size_t numIndices = (g_numVertices / VerticesPerChar) * IndicesPerChar;
-        g_device->DrawIndexed((UINT)numIndices, 0, 0);
+        device->DrawIndexed((UINT)numIndices, 0, 0);
     }
 }

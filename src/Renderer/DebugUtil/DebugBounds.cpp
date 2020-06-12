@@ -11,7 +11,6 @@
 
 namespace DebugBounds
 {
-    Device* g_device;
     const size_t NumPass = 2;
     PipelineState* g_pipelineState[NumPass];
     VertexBuffer* g_vertexBuffer;
@@ -86,8 +85,6 @@ namespace DebugBounds
 
     void Init(Device* device)
     {
-        g_device = device;
-
         ShaderCodeSetup vertSetup(ShaderType_Vert, "GenericVertex.hlsl");
         ShaderCodeSetup fragSetup(ShaderType_Frag, "GenericPixel.hlsl");
 
@@ -107,14 +104,12 @@ namespace DebugBounds
         g_vertexBuffer = device->CreateVertexBuffer(ResourceName("boundsVB"), &g_vertices, (UINT)sizeof(Vertex), ARRAY_SIZE(g_vertices), layoutSetup, true);
     }
 
-    void Done()
+    void Done(Device* device)
     {
         delete g_vertexBuffer;
         
         for (int passIndex = 0; passIndex < NumPass; ++passIndex)
-            g_device->DestroyPipelineState(g_pipelineState[passIndex]);
-
-        g_device = NULL;
+            device->DestroyPipelineState(g_pipelineState[passIndex]);
     }
 
     void BeginView()
@@ -141,21 +136,21 @@ namespace DebugBounds
         }
     }
 
-    void RenderAll()
+    void RenderAll(Device* device)
     {
-        ScopedDebugEvent scope(g_device, "Bounds");
+        ScopedDebugEvent scope(device, "Bounds");
 
         for (int passIndex = 0; passIndex < NumPass; ++passIndex)
         {
             const Pass& pass = g_pass[passIndex];
 
-            g_device->SetPipelineState(g_pipelineState[passIndex]);
-            g_device->SetVertexBuffer(g_vertexBuffer);
+            device->SetPipelineState(g_pipelineState[passIndex]);
+            device->SetVertexBuffer(g_vertexBuffer);
 
             for (int i = 0; i < pass.g_numData; ++i)
             {
-                g_device->SetObjectRenderData(ObjectRenderData(pass.g_data[i]));
-                g_device->Draw((UINT)ARRAY_SIZE(g_vertices), 0);
+                device->SetObjectRenderData(ObjectRenderData(pass.g_data[i]));
+                device->Draw((UINT)ARRAY_SIZE(g_vertices), 0);
             }
         }
     }

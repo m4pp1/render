@@ -10,8 +10,6 @@
 
 namespace DebugSphere
 {
-    Device* g_device;
-
     const int SphereSubdiv = 12;
     const size_t MaxSpheres = 256;
     const float Opacity = 0.1f;
@@ -31,8 +29,6 @@ namespace DebugSphere
     void Init(Device* device)
     {
 #if !defined ANDROID
-        g_device = device;
-
         GenericMaterialSetup materialSetup;
         materialSetup.m_name = "Sphere"; // TODO: material ctor should take name?
         materialSetup.m_genericFrag.m_matDiffuseColour = glm::vec4(1.0f, 1.0f, 1.0f, Opacity);
@@ -73,31 +69,29 @@ namespace DebugSphere
         g_sphereMatrix[pass][nSphere] = matrix;
     }
 
-    void RenderAll()
+    void RenderAll(Device* device)
     {
 #if !defined ANDROID
-        ScopedDebugEvent scope(g_device, "Spheres");
+        ScopedDebugEvent scope(device, "Spheres");
 
         for (int pass = 0; pass < num_Pass; ++pass)
         {
-            ScopedDebugEvent scope(g_device, (pass == Pass_ZTest) ? "ZTest" : "NoZTest");
+            ScopedDebugEvent scope(device, (pass == Pass_ZTest) ? "ZTest" : "NoZTest");
 
             for (unsigned int i = 0; i < g_numSpheres[pass]; ++i)
             {
                 // clearly a lot of redundant state setting, currently not an issue
-                g_unitSphere[pass]->Render(g_device, g_sphereMatrix[pass][i]);
+                g_unitSphere[pass]->Render(device, g_sphereMatrix[pass][i]);
             }
         }
 #endif
     }
 
-    void Done()
+    void Done(Device* device)
     {
 #if !defined ANDROID
         for (int pass = 0; pass < num_Pass; ++pass)
             delete g_unitSphere[pass];
 #endif
-
-        g_device = NULL;
     }
 }

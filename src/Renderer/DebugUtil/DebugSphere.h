@@ -11,7 +11,7 @@ namespace DebugSphere
 
     void Queue(const glm::vec3& pos, const float radius, const bool zTest);
 
-    void RenderAll();
+    void RenderAll(Device* device);
 
-    void Done();
+    void Done(Device* device);
 }

@@ -704,7 +704,7 @@ x PassChain.cpp: // TODO: s_clearColour should be a vec4
 - CameraInput::DebugRender() is called in DebugPass. this is kinda messed up
   REMOVED FROM ANDROID
 - DebugSphere.cpp: removed UnitSphere
-- DebugPass::Render() is passed a Device, but then totally fails to use it :P
+x DebugPass::Render() is passed a Device, but then totally fails to use it :P
   they all need ::Init()s
 - android: bin all the random directories, move to assets/ to data/
   start using shader cache
@@ -715,7 +715,7 @@ x PassChain.cpp: // TODO: s_clearColour should be a vec4
 - android filesystem write
   - PSKLoader.cpp: writes .normals
   - W2MeshXBM.cp: uses tmpnam_s() and writes .dds
-- lighting is screwed, most noticable on duck (prior to _s changes)
+x lighting is screwed, most noticable on duck (prior to _s changes)
 - if we actually need targetver.h, move it into System/Windows/
 - something feels weird about BeginView having to be called manually
   except when you're using View
@@ -724,3 +724,4 @@ x PassChain.cpp: // TODO: s_clearColour should be a vec4
   - renderpass as if it's a write
   - then use a copy shader to copy from the staging, but everything else works as normal
     however. the pass system wouldn't know about the input
+- E/TimeStats: [26648]-[com.khronos.vulkan_samples/com.khronos.vulkan_samples.NativeSampleActivity#0]-timeRecords is at its maximum size[64]. Ignore this when unittesting.

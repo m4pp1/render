@@ -8,7 +8,6 @@
 
 namespace DebugLocator
 {
-    Device* g_device;
     PipelineState* g_pipelineState;
     VertexBuffer* g_vertexBuffer;
 
@@ -35,8 +34,6 @@ namespace DebugLocator
 
     void Init(Device* device)
     {
-        g_device = device;
-
         ShaderCodeSetup vertSetup(ShaderType_Vert, "GenericVertex.hlsl");
         ShaderCodeSetup fragSetup(ShaderType_Frag, "GenericPixel.hlsl");
 
@@ -53,12 +50,12 @@ namespace DebugLocator
         g_vertexBuffer = device->CreateVertexBuffer(ResourceName("locatorVB"), &g_vertices, (UINT)sizeof(Vertex), ARRAY_SIZE(g_vertices), layoutSetup, false);
     }
 
-    void Done()
+    void Done(Device* device)
     {
         delete g_vertexBuffer;
-        g_device->DestroyPipelineState(g_pipelineState);
+        device->DestroyPipelineState(g_pipelineState);
 
-        g_device = NULL;
+        device = NULL;
     }
 
     void BeginView()
@@ -79,19 +76,19 @@ namespace DebugLocator
         // else warning: overflowed
     }
 
-    void RenderAll()
+    void RenderAll(Device* device)
     {
         // nb. if the lines were transformed, we could collapese this into a single draw call
         // this is only a debug feature so as a concession to RenderDoc noise, i've just grouped them
-        ScopedDebugEvent scope(g_device, "Locators");
+        ScopedDebugEvent scope(device, "Locators");
 
-        g_device->SetPipelineState(g_pipelineState);
-        g_device->SetVertexBuffer(g_vertexBuffer);
+        device->SetPipelineState(g_pipelineState);
+        device->SetVertexBuffer(g_vertexBuffer);
 
         for (glm::matrix* matrix = &g_locators[0]; matrix < &g_locators[g_numLocators]; ++matrix)
         {
-            g_device->SetObjectRenderData(ObjectRenderData(*matrix));
-            g_device->Draw(6, 0);
+            device->SetObjectRenderData(ObjectRenderData(*matrix));
+            device->Draw(6, 0);
         }
     }
 }
