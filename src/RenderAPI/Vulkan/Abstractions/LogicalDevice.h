@@ -36,8 +36,6 @@ public:
     void SetObjectName(VkObjectType objectType, uint64_t object, const char* name);
 
 private:
-    VkDevice CreateLogicalDevice(VkPhysicalDevice vkPhysicalDevice, WindowSurface* windowSurface, const bool enableValidationLayers);
-
     VkPhysicalDevice m_vkPhysicalDevice;
 
     SRGBFlags m_srgbFlags;

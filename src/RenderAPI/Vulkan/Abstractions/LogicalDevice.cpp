@@ -72,7 +72,57 @@ void LogicalDevice::Init(VkPhysicalDevice vkPhysicalDevice, WindowSurface* windo
     m_properties.GatherFromDeviceQuery(vkPhysicalDevice);
 
     m_vkPhysicalDevice = vkPhysicalDevice;
-    m_vkDevice = CreateLogicalDevice(vkPhysicalDevice, windowSurface, enableValidationLayers); // nb. this *writes* m_vkQueue
+
+    {
+        QueueFamilyIndices queueFamilyIndices(vkPhysicalDevice, windowSurface->Get());
+
+        VkDeviceQueueCreateInfo queueCreateInfo = {};
+        queueCreateInfo.sType = VK_STRUCTURE_TYPE_DEVICE_QUEUE_CREATE_INFO;
+        queueCreateInfo.queueFamilyIndex = queueFamilyIndices.m_graphicsAndPresentFamily;
+        queueCreateInfo.queueCount = 1;
+
+        float queuePriority = 1.0f;
+        queueCreateInfo.pQueuePriorities = &queuePriority;
+
+        VkPhysicalDeviceFeatures deviceFeatures = {};
+        m_properties.SetDeviceFeatures(deviceFeatures);
+
+        // note: this duplicates the layer setup in InitInstance()
+        // we could share the struct instead?
+        // i've not bothered setting the extensions either and it doesn't seem to mind?!
+        std::vector<const char*> requiredLayers;
+        std::vector<const char*> requiredExtensions;
+        requiredExtensions.push_back(VK_KHR_SWAPCHAIN_EXTENSION_NAME);
+        if (enableValidationLayers)
+        {
+            requiredLayers.push_back(Instance::ValidationLayerName);
+            requiredExtensions.push_back(VK_KHR_RELAXED_BLOCK_LAYOUT_EXTENSION_NAME); // allow weird layouts, eg. "float then float3"
+
+            VulkanDebug::DeviceProbe(vkPhysicalDevice, requiredExtensions); // this is a *device* extension
+        }
+        requiredExtensions.push_back(VK_KHR_MAINTENANCE1_EXTENSION_NAME); // allow negative heights in viewport to avoid position negate and 1-v
+        requiredExtensions.push_back(VK_KHR_MAINTENANCE2_EXTENSION_NAME); // support VK_IMAGE_LAYOUT_DEPTH_READ_ONLY_STENCIL_ATTACHMENT_OPTIMAL_KHR, see https://www.reddit.com/r/vulkan/comments/7k64qi/image_layout_for_readonly_depth_and_writable/
+
+        VkDeviceCreateInfo deviceCreateInfo = {};
+        deviceCreateInfo.sType = VK_STRUCTURE_TYPE_DEVICE_CREATE_INFO;
+        deviceCreateInfo.pQueueCreateInfos = &queueCreateInfo;
+        deviceCreateInfo.queueCreateInfoCount = 1;
+        deviceCreateInfo.pEnabledFeatures = &deviceFeatures;
+        deviceCreateInfo.enabledLayerCount = (uint32_t)requiredLayers.size();
+        deviceCreateInfo.ppEnabledLayerNames = requiredLayers.data();
+        deviceCreateInfo.enabledExtensionCount = (uint32_t)requiredExtensions.size();
+        deviceCreateInfo.ppEnabledExtensionNames = requiredExtensions.data();
+
+        VK_CHECK(vkCreateDevice(vkPhysicalDevice, &deviceCreateInfo, nullptr, &m_vkDevice));
+
+        // fetch the queue, while we still have queueFamilyIndices
+        m_graphicsAndPresentQueueIndex = queueFamilyIndices.m_graphicsAndPresentFamily;
+
+        m_vkQueue = nullptr;
+        vkGetDeviceQueue(m_vkDevice, queueFamilyIndices.m_graphicsAndPresentFamily, 0, &m_vkQueue);
+        assert(m_vkQueue);
+    }
+
     m_graphicsAndPresentQueue.Init(m_vkQueue);
 
     VulkanDebug::DeviceInit(m_vkDevice);
@@ -87,61 +137,6 @@ void LogicalDevice::Done()
     ObjectRegistry::Destroyed(VK_OBJECT_TYPE_DEVICE, (uint64_t)m_vkDevice);  // this hook seems to be missing
 
     m_allocator.Done();
-}
-
-// TODO: move this into ::Init(), it's placement here just makes the flow confusing
-VkDevice LogicalDevice::CreateLogicalDevice(VkPhysicalDevice vkPhysicalDevice, WindowSurface* windowSurface, const bool enableValidationLayers)
-{
-    QueueFamilyIndices queueFamilyIndices(vkPhysicalDevice, windowSurface->Get());
-
-    VkDeviceQueueCreateInfo queueCreateInfo = {};
-    queueCreateInfo.sType = VK_STRUCTURE_TYPE_DEVICE_QUEUE_CREATE_INFO;
-    queueCreateInfo.queueFamilyIndex = queueFamilyIndices.m_graphicsAndPresentFamily;
-    queueCreateInfo.queueCount = 1;
-
-    float queuePriority = 1.0f;
-    queueCreateInfo.pQueuePriorities = &queuePriority;
-
-    VkPhysicalDeviceFeatures deviceFeatures = {};
-    m_properties.SetDeviceFeatures(deviceFeatures);
-
-    // note: this duplicates the layer setup in InitInstance()
-    // we could share the struct instead?
-    // i've not bothered setting the extensions either and it doesn't seem to mind?!
-    std::vector<const char*> requiredLayers;
-    std::vector<const char*> requiredExtensions;
-    requiredExtensions.push_back(VK_KHR_SWAPCHAIN_EXTENSION_NAME);
-    if (enableValidationLayers)
-    {
-        requiredLayers.push_back(Instance::ValidationLayerName);
-        requiredExtensions.push_back(VK_KHR_RELAXED_BLOCK_LAYOUT_EXTENSION_NAME); // allow weird layouts, eg. "float then float3"
-
-        VulkanDebug::DeviceProbe(vkPhysicalDevice, requiredExtensions); // this is a *device* extension
-    }
-    requiredExtensions.push_back(VK_KHR_MAINTENANCE1_EXTENSION_NAME); // allow negative heights in viewport to avoid position negate and 1-v
-    requiredExtensions.push_back(VK_KHR_MAINTENANCE2_EXTENSION_NAME); // support VK_IMAGE_LAYOUT_DEPTH_READ_ONLY_STENCIL_ATTACHMENT_OPTIMAL_KHR, see https://www.reddit.com/r/vulkan/comments/7k64qi/image_layout_for_readonly_depth_and_writable/
-
-    VkDeviceCreateInfo deviceCreateInfo = {};
-    deviceCreateInfo.sType = VK_STRUCTURE_TYPE_DEVICE_CREATE_INFO;
-    deviceCreateInfo.pQueueCreateInfos = &queueCreateInfo;
-    deviceCreateInfo.queueCreateInfoCount = 1;
-    deviceCreateInfo.pEnabledFeatures = &deviceFeatures;
-    deviceCreateInfo.enabledLayerCount = (uint32_t)requiredLayers.size();
-    deviceCreateInfo.ppEnabledLayerNames = requiredLayers.data();
-    deviceCreateInfo.enabledExtensionCount = (uint32_t)requiredExtensions.size();
-    deviceCreateInfo.ppEnabledExtensionNames = requiredExtensions.data();
-
-    VkDevice vkLogicalDevice;
-    VK_CHECK(vkCreateDevice(vkPhysicalDevice, &deviceCreateInfo, nullptr, &vkLogicalDevice));
-
-    // fetch the queue, while we still have queueFamilyIndices
-    m_graphicsAndPresentQueueIndex = queueFamilyIndices.m_graphicsAndPresentFamily;
-
-    m_vkQueue = nullptr;
-    vkGetDeviceQueue(vkLogicalDevice, queueFamilyIndices.m_graphicsAndPresentFamily, 0, &m_vkQueue);
-    assert(m_vkQueue);
-
-    return vkLogicalDevice;
 }
 
 void LogicalDevice::SetObjectName(VkObjectType objectType, uint64_t object, const char* name)
