@@ -735,3 +735,15 @@ x lighting is screwed, most noticable on duck (prior to _s changes)
   - then use a copy shader to copy from the staging, but everything else works as normal
     however. the pass system wouldn't know about the input
 - E/TimeStats: [26648]-[com.khronos.vulkan_samples/com.khronos.vulkan_samples.NativeSampleActivity#0]-timeRecords is at its maximum size[64]. Ignore this when unittesting.
+
+
+
+PhysicalDevice cleanup
+
+PhysicalDevice.h, SwapChainSupport.cpp
+- move SwapChainSupport class out of PhysicalDevice.h and into its own file
+  this makes it slightly less hideous to look at
+- we can also move the platform stuff into the cpp
+- particularly the nasty ifdef around ChooseSwapExtent
+SwapChain.cpp
+- use this new file instead

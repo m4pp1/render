@@ -1,6 +1,6 @@
 #include "stdafx.h"
 #include "SwapChain.h"
-#include "PhysicalDevice.h"
+#include "SwapChainSupport.h"
 #include "LogicalDevice.h" // only needed for handle
 #include "WindowSurface.h" // only needed for handle
 #include "CommandPool.h" // only needed for handle
@@ -151,16 +151,18 @@ void SwapChain::NextFrame()
 
 void SwapChain::InitSwapChain(LogicalDevice* logicalDevice)
 {
-	PhysicalDevice::SwapChainSupport swapChainSupport(m_vkPhysicalDevice, m_windowSurface->Get());
+	SwapChainSupport swapChainSupport(m_vkPhysicalDevice, m_windowSurface->Get());
 
 	VkSurfaceFormatKHR surfaceFormat = swapChainSupport.FindBestFormat(); // could likely hardcode
 	VkPresentModeKHR presentMode = swapChainSupport.FindBestPresentMode(); // could likely hardcode
 	VkExtent2D extent = swapChainSupport.ChooseSwapExtent(m_windowSurface->GetSetupParam());
 
-	uint32_t imageCount = swapChainSupport.capabilities.minImageCount + 1;
-	if (swapChainSupport.capabilities.maxImageCount > 0 && imageCount > swapChainSupport.capabilities.maxImageCount)
+    const VkSurfaceCapabilitiesKHR& capabilities = swapChainSupport.GetCapabilities();
+
+	uint32_t imageCount = capabilities.minImageCount + 1;
+	if (capabilities.maxImageCount > 0 && imageCount > capabilities.maxImageCount)
 	{
-		imageCount = swapChainSupport.capabilities.maxImageCount;
+		imageCount = capabilities.maxImageCount;
 	}
 
 	VkSwapchainCreateInfoKHR createInfo = {};
@@ -179,14 +181,14 @@ void SwapChain::InitSwapChain(LogicalDevice* logicalDevice)
 	createInfo.queueFamilyIndexCount = 0; // Optional
 	createInfo.pQueueFamilyIndices = nullptr; // Optional
 
-	createInfo.preTransform = swapChainSupport.capabilities.currentTransform;
-	if (swapChainSupport.capabilities.supportedCompositeAlpha & VK_COMPOSITE_ALPHA_OPAQUE_BIT_KHR)
+	createInfo.preTransform = capabilities.currentTransform;
+	if (capabilities.supportedCompositeAlpha & VK_COMPOSITE_ALPHA_OPAQUE_BIT_KHR)
     {
         createInfo.compositeAlpha = VK_COMPOSITE_ALPHA_OPAQUE_BIT_KHR;
     }
 	else // my android device doesn't support alpha_opaque, fallback
     {
-	    assert(swapChainSupport.capabilities.supportedCompositeAlpha & VK_COMPOSITE_ALPHA_INHERIT_BIT_KHR);
+	    assert(capabilities.supportedCompositeAlpha & VK_COMPOSITE_ALPHA_INHERIT_BIT_KHR);
         createInfo.compositeAlpha = VK_COMPOSITE_ALPHA_INHERIT_BIT_KHR;
     }
 

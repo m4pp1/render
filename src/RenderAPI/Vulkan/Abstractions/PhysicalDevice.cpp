@@ -1,5 +1,6 @@
 #include "stdafx.h"
 #include "PhysicalDevice.h"
+#include "SwapChainSupport.h"
 #include "System/Log.h"
 
 //#define DEBUG_DUMP_INSTANCE_EXTENSIONS
@@ -93,15 +94,14 @@ VkPhysicalDevice PhysicalDevice::Find(VkInstance vkInstance, VkSurfaceKHR vkSurf
         }
         #endif
 
-        PhysicalDevice::SwapChainSupport swapChainSupport(vkPhysicalDevice, vkSurface);
+        SwapChainSupport swapChainSupport(vkPhysicalDevice, vkSurface);
 
         switch(deviceProperties.deviceType)
         {
             case VK_PHYSICAL_DEVICE_TYPE_DISCRETE_GPU:      // atm: windows
             case VK_PHYSICAL_DEVICE_TYPE_INTEGRATED_GPU:    // atm: android
                 if (deviceFeatures.samplerAnisotropy &&
-                    swapChainSupport.formats.size() &&
-                    swapChainSupport.presentModes.size())
+                    swapChainSupport.ValidFormatsAndPresentModes())
                 {
                     vkRetPhysicalDevice = vkPhysicalDevice;
                 }
