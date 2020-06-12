@@ -35,7 +35,7 @@ const size_t PerFrameBufferSize = 1 * 1024 * 1024;
 
 Vulkan gVulkan;
 
-void Vulkan::Init(WindowSurface::TSetupParam setupParam)
+void Vulkan::Init(WindowSurface::TSetupParam setupParam, const LogicalDevice::SRGBFlags srgbFlags)
 {
     m_setupParam = setupParam;
     m_supportsSingleLightPushConstants = false;
@@ -46,7 +46,7 @@ void Vulkan::Init(WindowSurface::TSetupParam setupParam)
 
     m_foundPhysicalDevice = PhysicalDevice::Find(m_instance.Get(), m_windowSurface.Get());
     vkGetPhysicalDeviceProperties(m_foundPhysicalDevice, &m_physicalDeviceProperties);
-    m_logicalDevice.Init(gVulkan.m_foundPhysicalDevice, &m_windowSurface, m_instance.ValidationLayersEnabled());
+    m_logicalDevice.Init(gVulkan.m_foundPhysicalDevice, &m_windowSurface, srgbFlags, m_instance.ValidationLayersEnabled());
     DeferredDestroy::Init(&m_logicalDevice, m_foundPhysicalDevice);
 
     InitQueryPool();

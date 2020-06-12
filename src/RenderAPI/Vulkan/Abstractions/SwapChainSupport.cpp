@@ -2,8 +2,7 @@
 #include "SwapChainSupport.h"
 
 #ifdef ANDROID
-#else // TODO: we should be using an SRGB flag instead
-#include "RenderAPI/DeviceOptions.h"
+#include <android/native_window.h>
 #endif
 
 SwapChainSupport::SwapChainSupport(VkPhysicalDevice vkDevice, VkSurfaceKHR vkSurface)
@@ -32,7 +31,7 @@ SwapChainSupport::SwapChainSupport(VkPhysicalDevice vkDevice, VkSurfaceKHR vkSur
     }
 }
 
-VkSurfaceFormatKHR SwapChainSupport::FindBestFormat() const
+VkSurfaceFormatKHR SwapChainSupport::FindBestFormat(const bool srgbPresent) const
 {
     // best case: no preference
     if (m_formats.size() == 1 && m_formats[0].format == VK_FORMAT_UNDEFINED)
@@ -43,19 +42,27 @@ VkSurfaceFormatKHR SwapChainSupport::FindBestFormat() const
     {
         if (availableFormat.colorSpace == VK_COLOR_SPACE_SRGB_NONLINEAR_KHR)
         {
-            switch (availableFormat.format)
+            if (srgbPresent)
             {
-#ifdef SRGB_PRESENT
-            case VK_FORMAT_B8G8R8A8_SRGB:
-            case VK_FORMAT_R8G8B8A8_SRGB:
-#else
-            case VK_FORMAT_B8G8R8A8_UNORM:
-            case VK_FORMAT_R8G8B8A8_UNORM:
-#endif
-                return availableFormat;
-            default:
-                break;
-
+                switch (availableFormat.format)
+                {
+                case VK_FORMAT_B8G8R8A8_SRGB:
+                case VK_FORMAT_R8G8B8A8_SRGB:
+                    return availableFormat;
+                default:
+                    break;
+                }
+            }
+            else
+            {
+                switch (availableFormat.format)
+                {
+                case VK_FORMAT_B8G8R8A8_UNORM:
+                case VK_FORMAT_R8G8B8A8_UNORM:
+                    return availableFormat;
+                default:
+                    break;
+                }
             }
         }
     }

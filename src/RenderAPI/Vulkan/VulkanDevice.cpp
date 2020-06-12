@@ -8,6 +8,7 @@
 #include "System/Android/AndroidApplicationInitData.h" // clearly this will need fixing WINDOWS
 #endif
 #include "System/Log.h"
+#include "RenderAPI/DeviceOptions.h"
 
 Device::Device(const ApplicationInitData& initData, const LightingConfig& lightingConfig, ResourcesWrapper* resourcesWrapper)
     // common stuff
@@ -31,8 +32,16 @@ Device::Device(const ApplicationInitData& initData, const LightingConfig& lighti
 
     InitCommon();
 
+    LogicalDevice::SRGBFlags srgbFlags = { 0 };
+#ifdef USE_SRGB
+    srgbFlags.m_imageFormats = true;
+#endif
+#ifdef SRGB_PRESENT
+    srgbFlags.m_present = true;
+#endif
+
     gVulkan.g_device = this;
-    gVulkan.Init(setupParam);
+    gVulkan.Init(setupParam, srgbFlags);
 
     // things which can't happen until both gVulkan.Init() and InitCommon() have run
     gVulkan.PostInit();

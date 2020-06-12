@@ -59,8 +59,9 @@ LogicalDevice::LogicalDevice()
 {
 }
 
-void LogicalDevice::Init(VkPhysicalDevice vkPhysicalDevice, WindowSurface* windowSurface, const bool enableValidationLayers)
+void LogicalDevice::Init(VkPhysicalDevice vkPhysicalDevice, WindowSurface* windowSurface, const SRGBFlags& srgbFlags, const bool enableValidationLayers)
 {
+    m_srgbFlags = srgbFlags;
     m_properties.GatherFromDeviceQuery(vkPhysicalDevice);
 
     m_vkPhysicalDevice = vkPhysicalDevice;

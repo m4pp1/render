@@ -5,12 +5,6 @@
 #include "CommandBuffer.h"
 #include "DeferredDestroy.h"
 #include "RenderAPI/Core/ImageLoader/ImageArrayLoader.h" // strictly an abstraction fail too, albeit a less dependant one
-#ifdef ANDROID
-// TODO: fix me
-// hacking around and an abstraction fail on USE_SRGB 
-#else
-#include "RenderAPI/DeviceOptions.h" // TODO: strictly this is an abstraction fail, Abstraction/ is supposed to be self-contained
-#endif
 #include "System/Log.h" // TODO: another abstraction fail
 
 // TODO: don't understand why this is necessary, but without it renderdoc reports not all the mips have been transitioned for all layers
@@ -55,33 +49,34 @@ void Image::InitFromFile(LogicalDevice* logicalDevice, CommandBuffer* commandBuf
     }
 
     //
-#ifdef USE_SRGB
-    if (forceLinear)
-        ;
-    else
+    if (logicalDevice->GetSRGBFlags().m_imageFormats)
     {
-        switch (vkFormat)
+        if (forceLinear)
+            ;
+        else
         {
-        case VK_FORMAT_R8G8B8A8_UNORM:
-            vkFormat = VK_FORMAT_R8G8B8A8_SRGB;
-            break;
-        case VK_FORMAT_BC1_RGBA_UNORM_BLOCK:
-            vkFormat = VK_FORMAT_BC1_RGBA_SRGB_BLOCK;
-            break;
-        case VK_FORMAT_BC3_UNORM_BLOCK:
-            vkFormat = VK_FORMAT_BC3_SRGB_BLOCK;
-            break;
-        case VK_FORMAT_BC4_UNORM_BLOCK:
-            vkFormat = VK_FORMAT_BC4_UNORM_BLOCK;
-            break;
-        case VK_FORMAT_BC7_UNORM_BLOCK:
-            vkFormat = VK_FORMAT_BC7_SRGB_BLOCK;
-            break;
-        default:
-            assert(false);
+            switch (vkFormat)
+            {
+            case VK_FORMAT_R8G8B8A8_UNORM:
+                vkFormat = VK_FORMAT_R8G8B8A8_SRGB;
+                break;
+            case VK_FORMAT_BC1_RGBA_UNORM_BLOCK:
+                vkFormat = VK_FORMAT_BC1_RGBA_SRGB_BLOCK;
+                break;
+            case VK_FORMAT_BC3_UNORM_BLOCK:
+                vkFormat = VK_FORMAT_BC3_SRGB_BLOCK;
+                break;
+            case VK_FORMAT_BC4_UNORM_BLOCK:
+                vkFormat = VK_FORMAT_BC4_UNORM_BLOCK;
+                break;
+            case VK_FORMAT_BC7_UNORM_BLOCK:
+                vkFormat = VK_FORMAT_BC7_SRGB_BLOCK;
+                break;
+            default:
+                assert(false);
+            }
         }
     }
-#endif
 
     // create vkImage
     uint32_t usageFlags = VK_IMAGE_USAGE_TRANSFER_DST_BIT | VK_IMAGE_USAGE_SAMPLED_BIT;

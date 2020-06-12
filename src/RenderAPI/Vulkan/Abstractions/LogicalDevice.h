@@ -12,9 +12,16 @@ class LogicalDevice
 public:
     LogicalDevice();
 
-    void Init(VkPhysicalDevice vkPhysicalDevice, WindowSurface* windowSurface, const bool enableValidationLayers);
+    struct SRGBFlags
+    {
+        bool    m_imageFormats;
+        bool    m_present;
+    };
+
+    void Init(VkPhysicalDevice vkPhysicalDevice, WindowSurface* windowSurface, const SRGBFlags& srgbFlags, const bool enableValidationLayers);
     void Done();
 
+    const SRGBFlags& GetSRGBFlags() const { return m_srgbFlags; }
     void GetMemStats(MemStats& memStats) const { m_allocator.GetMemStats(memStats); }
     VkDeviceMemory Alloc(const VkMemoryRequirements& memRequirements, HeapType allocType, const char* name) { return m_allocator.Alloc(memRequirements, allocType, name); }
     void Free(VkDeviceMemory vkMemory) { m_allocator.Free(vkMemory); }
@@ -33,6 +40,7 @@ private:
 
     VkPhysicalDevice m_vkPhysicalDevice;
 
+    SRGBFlags m_srgbFlags;
     PhysicalDevice::Properties m_properties;
 
     Allocator m_allocator;

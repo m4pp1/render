@@ -669,18 +669,18 @@ x why does the mouse only seem to be updating at half-frame rate
 
 
 cleanup notes
-- stdafx.cpp/h is a mess: ifdefs, crt stuff, typedefs in header
-  any external strcpy_s() etc needs fixing too
+- stdafx.cpp/h is a mess: 
+  - ifdefs, crt stuff, typedefs in header
+  x any external strcpy_s() etc needs fixing too
 - ImageLoader.cpp: ANDROID ifdef, crt
-- Image.cpp, PhysicalDevice.h: ANDROID ifdef, USE_SRGB
+x Image.cpp, PhysicalDevice.h: ANDROID ifdef, USE_SRGB
   could we pass this in as a bool? keep it in the LogicalDevice?
 - Instance, ObjectRegistry: review object tracking code, dead
-- LogicalDevice.cpp: review ANDROID flag breakage
-  - we should use query flags here
-  - SetObjectName clearly needs review, we should have an object to wrap DebugUtils
-- PhysicalDevice.h: maybe move some of this to cpp, particularly as it's non-portable
-  - this is a horrific mess ;P
-  - we should be using the window handle thing probably somewhere else
+x LogicalDevice.cpp: review ANDROID flag breakage, we should use query flags here
+- LogicalDevice.cpp: SetObjectName clearly needs review, we should have an object to wrap DebugUtils
+x PhysicalDevice.h: maybe move some of this to cpp, particularly as it's non-portable
+  x this is a horrific mess ;P
+  x we should be using the window handle thing probably somewhere else
 - PhysicalDevice.cpp: i'm not sure how much use checking deviceType is?
 - VulkanCommon.h: review paths
 - SwapChain.cpp: should i be using VK_COMPOSITE_ALPHA_INHERIT_BIT_KHR on windows too? inconsistent?
@@ -727,6 +727,7 @@ x DebugPass::Render() is passed a Device, but then totally fails to use it :P
   - W2MeshXBM.cp: uses tmpnam_s() and writes .dds
 x lighting is screwed, most noticable on duck (prior to _s changes)
 - if we actually need targetver.h, move it into System/Windows/
+  i think the resource stuff is tied to this
 - something feels weird about BeginView having to be called manually
   except when you're using View
 - fix USE_FAKE_RENDER_PASSES properly, this is idea is weird, but viable

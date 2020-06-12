@@ -48,7 +48,7 @@ struct Vulkan
 
     }
 
-    void Init(WindowSurface::TSetupParam setupParam);
+    void Init(WindowSurface::TSetupParam setupParam, const LogicalDevice::SRGBFlags srgbFlags);
     void PostInit();
     void Wait();
     void EarlyDone();

@@ -8,7 +8,7 @@ class SwapChainSupport
 public:
     SwapChainSupport(VkPhysicalDevice vkDevice, VkSurfaceKHR vkSurface);
 
-    VkSurfaceFormatKHR FindBestFormat() const;
+    VkSurfaceFormatKHR FindBestFormat(const bool srgbPresent) const;
     VkPresentModeKHR FindBestPresentMode() const;
     VkExtent2D ChooseSwapExtent(WindowSurface::TSetupParam param) const;
 

@@ -152,8 +152,9 @@ void SwapChain::NextFrame()
 void SwapChain::InitSwapChain(LogicalDevice* logicalDevice)
 {
 	SwapChainSupport swapChainSupport(m_vkPhysicalDevice, m_windowSurface->Get());
+    const bool useSRGBPresent = logicalDevice->GetSRGBFlags().m_present;
 
-	VkSurfaceFormatKHR surfaceFormat = swapChainSupport.FindBestFormat(); // could likely hardcode
+	VkSurfaceFormatKHR surfaceFormat = swapChainSupport.FindBestFormat(useSRGBPresent); // could likely hardcode
 	VkPresentModeKHR presentMode = swapChainSupport.FindBestPresentMode(); // could likely hardcode
 	VkExtent2D extent = swapChainSupport.ChooseSwapExtent(m_windowSurface->GetSetupParam());
 
