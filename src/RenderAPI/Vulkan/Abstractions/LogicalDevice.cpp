@@ -49,12 +49,6 @@ struct QueueFamilyIndices
     uint32_t m_graphicsAndPresentFamily;
 };
 
-// TODO: should probably move this to VulkanDebug
-// TODO: this should be debug only, and used by debug reporting in Instance
-// for now this is in a global as it's easier to get from the watch window
-typedef std::map<uint64_t, std::string> ObjectHandleToName;
-ObjectHandleToName gObjectName[VK_DEBUG_REPORT_OBJECT_TYPE_END_RANGE_EXT + 1];
-
 //
 // LogicalDevice
 //
@@ -142,6 +136,4 @@ void LogicalDevice::Done()
 void LogicalDevice::SetObjectName(VkObjectType objectType, uint64_t object, const char* name)
 {
     VulkanDebug::SetObjectName(objectType, object, name);
-
-    gObjectName[objectType][object] = name;
 }

@@ -178,6 +178,11 @@ namespace VulkanDebug
     } g_loggingType = LoggingType_None;
     VkDevice g_device;
 
+    // TODO: this should be debug only, and used by debug reporting in Instance
+    // for now this is in a global as it's easier to get from the watch window
+    typedef std::map<uint64_t, std::string> ObjectHandleToName;
+    ObjectHandleToName gObjectName[VK_DEBUG_REPORT_OBJECT_TYPE_END_RANGE_EXT + 1];
+
     void InstanceProbe(std::vector<const char*>& extensions)
     {
         uint32_t numExtensionProperties;
@@ -300,6 +305,8 @@ namespace VulkanDebug
             marker.pObjectName = name;
             DebugMarker::g_setObjectNameFunc(g_device, &marker);
         }
+
+        gObjectName[objectType][object] = name;
     }
 
     void MarkerBegin(const char* text, VkCommandBuffer vkCommandBuffer)
