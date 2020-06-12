@@ -51,5 +51,6 @@ private:
     uint32_t m_graphicsAndPresentQueueIndex;
     Queue m_graphicsAndPresentQueue;
 
-    PFN_vkSetDebugUtilsObjectNameEXT m_setObjectNameFunc;
+    PFN_vkSetDebugUtilsObjectNameEXT m_debugUtilsSetObjectNameFunc;
+    PFN_vkDebugMarkerSetObjectNameEXT m_debugMarkerSetObjectNameFunc;
 };

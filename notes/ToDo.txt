@@ -722,6 +722,7 @@ x DebugPass::Render() is passed a Device, but then totally fails to use it :P
   - i've got a property for this now in LogicalProperties
     and i'm assuming things will bar when i use m_wireframe
     as they didn't on create
+  > this is is actually erroring, i just didn't have an assert handler
 - android filesystem write
   - PSKLoader.cpp: writes .normals
   - W2MeshXBM.cp: uses tmpnam_s() and writes .dds
