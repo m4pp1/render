@@ -8,6 +8,7 @@
 #include "RenderAPI/Vulkan/Abstractions/LogicalDevice.h"
 #include "RenderAPI/Vulkan/Abstractions/CommandBuffer.h"
 #include "RenderAPI/Vulkan/Abstractions/DescriptorSetChain.h"
+#include "RenderAPI/Vulkan/Abstractions/VulkanDebug.h"
 #include "RenderAPI/Vulkan/Util/VulkanBindFinder.h"
 #include "RenderAPI/Vulkan/Vulkan.h"
 
@@ -40,7 +41,7 @@ VulkanMaterial::VulkanMaterial(VulkanPipelineState* pipeline, const MaterialSetu
     {
         char name[256];
         sprintf(name, "%s-ds", materialSetup.m_name.c_str());
-        gVulkan.SetObjectName(VK_OBJECT_TYPE_DESCRIPTOR_SET, (uint64_t)vkDescriptorSet, name);
+        VulkanDebug::SetObjectName(VK_OBJECT_TYPE_DESCRIPTOR_SET, (uint64_t)vkDescriptorSet, name);
     }
 
     // uniform buffers

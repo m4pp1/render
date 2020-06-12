@@ -4,6 +4,7 @@
 #include "LogicalDevice.h"
 #include "CommandBuffer.h"
 #include "DeferredDestroy.h"
+#include "VulkanDebug.h"
 #include "RenderAPI/Core/ImageLoader/ImageArrayLoader.h" // strictly an abstraction fail too, albeit a less dependant one
 #include "System/Log.h" // TODO: another abstraction fail
 
@@ -242,12 +243,12 @@ void Image::SetName(LogicalDevice* logicalDevice, const char* name)
     char objName[256];
     sprintf(objName, "%s-image", name);
 
-    logicalDevice->SetObjectName(VK_OBJECT_TYPE_IMAGE, (uint64_t)m_vkImage, objName);
+    VulkanDebug::SetObjectName(VK_OBJECT_TYPE_IMAGE, (uint64_t)m_vkImage, objName);
 
     if (m_vkMemory) // null for backbuffer
     {
         sprintf(objName, "%s-buffer", name);
-        logicalDevice->SetObjectName(VK_OBJECT_TYPE_DEVICE_MEMORY, (uint64_t)m_vkMemory, objName);
+        VulkanDebug::SetObjectName(VK_OBJECT_TYPE_DEVICE_MEMORY, (uint64_t)m_vkMemory, objName);
     }
 }
 

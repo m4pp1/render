@@ -132,8 +132,3 @@ void LogicalDevice::Done()
 
     m_allocator.Done();
 }
-
-void LogicalDevice::SetObjectName(VkObjectType objectType, uint64_t object, const char* name)
-{
-    VulkanDebug::SetObjectName(objectType, object, name);
-}

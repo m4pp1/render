@@ -2,6 +2,7 @@
 #include "RenderAPI/Vulkan/Derived/VulkanTexture.h"
 #include "RenderAPI/Vulkan/Derived/VulkanRenderPass.h" // for VK_STRICT_INITIAL_LAYOUT
 #include "RenderAPI/Vulkan/Abstractions/LogicalDevice.h"
+#include "RenderAPI/Vulkan/Abstractions/VulkanDebug.h"
 #include "RenderAPI/Vulkan/Vulkan.h"
 #include "RenderAPI/Core/Manager/TextureManager.h"
 #include "RenderAPI/DeviceOptions.h"
@@ -346,7 +347,7 @@ void VulkanTexture::CreateTextureViewResource(const TextureViewData& viewData, S
 
         char objName[256];
         sprintf(objName, "%s-%sSRV", GetName().c_str(), (viewData.m_flags & TextureViewData::Flag_StencilRead) ? "Stencil" : "");
-        gVulkan.SetObjectName(VK_OBJECT_TYPE_IMAGE_VIEW, (uint64_t)imageView.m_vkImageView, objName);
+        VulkanDebug::SetObjectName(VK_OBJECT_TYPE_IMAGE_VIEW, (uint64_t)imageView.m_vkImageView, objName);
 
         srv->m_array.push_back(imageView); // resize() and back() instead?
     }
@@ -363,7 +364,7 @@ void VulkanTexture::CreateTextureViewResource(const TextureViewData& viewData, R
 
         char objName[256];
         sprintf(objName, "%s-RTV", GetName().c_str());
-        gVulkan.SetObjectName(VK_OBJECT_TYPE_IMAGE_VIEW, (uint64_t)imageView.m_vkImageView, objName);
+        VulkanDebug::SetObjectName(VK_OBJECT_TYPE_IMAGE_VIEW, (uint64_t)imageView.m_vkImageView, objName);
 
         rtv->m_array.push_back(imageView);
     }

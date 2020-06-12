@@ -2,6 +2,7 @@
 #include "stdafx.h"
 #include "VulkanCommon.h"
 #include "LogicalDevice.h"
+#include "VulkanDebug.h"
 
 class CommandBuffer;
 class LogicalDevice;
@@ -56,8 +57,8 @@ struct Buffer
 
     void SetDebugName(LogicalDevice* logicalDevice, const char* name)
     {
-        logicalDevice->SetObjectName(VK_OBJECT_TYPE_BUFFER, (uint64_t)m_vkBuffer, name);
-        logicalDevice->SetObjectName(VK_OBJECT_TYPE_DEVICE_MEMORY, (uint64_t)m_vkMemory, name);
+        VulkanDebug::SetObjectName(VK_OBJECT_TYPE_BUFFER, (uint64_t)m_vkBuffer, name);
+        VulkanDebug::SetObjectName(VK_OBJECT_TYPE_DEVICE_MEMORY, (uint64_t)m_vkMemory, name);
     }
 
     VkBuffer Get() const { return m_vkBuffer; }

@@ -33,8 +33,6 @@ public:
 
     const PhysicalDevice::Properties& GetProperties() const { return m_properties; }
 
-    void SetObjectName(VkObjectType objectType, uint64_t object, const char* name);
-
 private:
     VkPhysicalDevice m_vkPhysicalDevice;
 

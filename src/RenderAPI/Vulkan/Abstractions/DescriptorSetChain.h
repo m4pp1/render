@@ -3,6 +3,7 @@
 #pragma once
 #include "stdafx.h"
 #include "VulkanCommon.h"
+#include "VulkanDebug.h"
 #include "DescriptorSetLayout.h"
 
 struct DescriptorSetChain
@@ -143,7 +144,7 @@ struct DescriptorSetChain
 
         // set debug name on each
         for (VkDescriptorSet vkDescriptorSet : m_descriptorSets)
-            logicalDevice->SetObjectName(VK_OBJECT_TYPE_DESCRIPTOR_SET, (uint64_t)vkDescriptorSet, name);
+            VulkanDebug::SetObjectName(VK_OBJECT_TYPE_DESCRIPTOR_SET, (uint64_t)vkDescriptorSet, name);
     }
 
     void Write(VkDevice vkLogicalDevice, const DescriptorWrites& descriptorWrites, const DescriptorSetLayout& validationLayout)

@@ -4,6 +4,7 @@
 #pragma once
 #include "stdafx.h"
 #include "VulkanCommon.h"
+#include "VulkanDebug.h"
 #include "LogicalDevice.h"
 
 struct DescriptorSetLayout
@@ -70,7 +71,7 @@ struct DescriptorSetLayout
         m_bindings = bindings;
         #endif
 
-        logicalDevice->SetObjectName(VK_OBJECT_TYPE_DESCRIPTOR_SET_LAYOUT, (uint64_t)m_vkDescriptorSetLayout, name);
+        VulkanDebug::SetObjectName(VK_OBJECT_TYPE_DESCRIPTOR_SET_LAYOUT, (uint64_t)m_vkDescriptorSetLayout, name);
     }
 
     void Done(VkDevice vkLogicalDevice)

@@ -95,8 +95,6 @@ struct Vulkan
     void MarkerBegin(const char* text, CommandBuffer* commandBuffer = nullptr);
     void MarkerEnd(CommandBuffer* commandBuffer = nullptr);
 
-    void SetObjectName(VkObjectType objectType, uint64_t object, const char* name);
-
     void RecreateTexture(VulkanTexture* texture, uint32_t newWidth, uint32_t newHeight);
 
     size_t GetBytesPerPixel(VkFormat format) const;

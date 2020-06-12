@@ -666,15 +666,6 @@ void Vulkan::MarkerEnd(CommandBuffer* commandBuffer)
 //
 //
 
-void Vulkan::SetObjectName(VkObjectType objectType, uint64_t object, const char* name)
-{
-    m_logicalDevice.SetObjectName(objectType, object, name);
-}
-
-//
-//
-//
-
 void Vulkan::RecreateTexture(VulkanTexture* existingTexture, uint32_t newWidth, uint32_t newHeight)
 {
     VulkanTexture* dummyTexture = nullptr;
