@@ -1,6 +1,7 @@
 #include "stdafx.h"
 #include "Instance.h"
 #include "ObjectRegistry.h"
+#include "VulkanDebug.h"
 #include "System/Log.h"
 
 #if defined _WINDOWS
@@ -29,7 +30,6 @@ const char* Instance::ValidationLayerName = "VK_LAYER_KHRONOS_validation";
 
 Instance::Instance()
     : m_validationLayersEnabled(false)
-    , m_loggingType(num_LoggingType)
 {
 #ifdef USE_VOLK
     // - just loading the layers doesn't seem to be sufficient on android,
@@ -70,19 +70,7 @@ Instance::Instance()
 #ifdef VULKAN_ALLOW_VALIDATION
     if (SupportsValidationLayers())
     {
-        m_loggingType = GetLoggingSupport();
-
-        switch(m_loggingType)
-        {
-            case LoggingType_DebugUtils:
-                requiredExtensions.push_back(VK_EXT_DEBUG_UTILS_EXTENSION_NAME);
-                break;
-            case LoggingType_DebugReport:
-                requiredExtensions.push_back(VK_EXT_DEBUG_REPORT_EXTENSION_NAME);
-                break;
-            case num_LoggingType:
-                break;
-        }
+        VulkanDebug::InstanceProbe(requiredExtensions);
 
         requiredLayers.push_back(ValidationLayerName);
         m_validationLayersEnabled = true;
@@ -111,12 +99,12 @@ Instance::Instance()
     volkLoadInstance(m_vkInstance);
 #endif
 
-    InitDebugCallback();
+    VulkanDebug::InstanceInit(m_vkInstance);
 }
 
 Instance::~Instance()
 {
-    DoneDebugCallback();
+    VulkanDebug::InstanceDone(m_vkInstance);
 
     vkDestroyInstance(m_vkInstance, nullptr);
 }
@@ -153,211 +141,3 @@ bool Instance::SupportsValidationLayers() const
 
     return found;
 }
-
-// on windows you can just check if the extension is in any supported layer
-// on android, you seem to have to check it's in the root layer
-// - https://github.com/KhronosGroup/Vulkan-Samples/blob/master/framework/core/instance.cpp
-//   available_instance_extensions[] enumeration
-// - https://developer.android.com/ndk/guides/graphics/validation-layer
-Instance::ELoggingType Instance::GetLoggingSupport() const
-{
-    bool supportsDebugReport = false;
-
-    uint32_t numExtensionProperties;
-    vkEnumerateInstanceExtensionProperties(nullptr, &numExtensionProperties, nullptr);
-
-    std::vector<VkExtensionProperties> availableExtensionProperties(numExtensionProperties);
-    vkEnumerateInstanceExtensionProperties(nullptr, &numExtensionProperties, availableExtensionProperties.data());
-
-    Log("Layer: none\n");
-    for (uint32_t i = 0; i < numExtensionProperties; ++i)
-    {
-        Log("- %s#%d\n", availableExtensionProperties[i].extensionName, availableExtensionProperties[i].specVersion);
-
-        // check for primary support
-        if (!strcmp(availableExtensionProperties[i].extensionName, VK_EXT_DEBUG_UTILS_EXTENSION_NAME))
-            return LoggingType_DebugUtils;
-
-        // fallback support
-        if (!strcmp(availableExtensionProperties[i].extensionName, VK_EXT_DEBUG_REPORT_EXTENSION_NAME))
-            supportsDebugReport = true;
-    }
-
-    return supportsDebugReport ? LoggingType_DebugReport : num_LoggingType;
-}
-
-void Instance::InitDebugCallback()
-{
-    // https://github.com/KhronosGroup/Vulkan-Samples/blob/master/framework/core/instance.cpp
-    // suggests passing this in .pNext of VkInstanceCreateInfo.
-    // i'm not going to do that
-
-    if (m_loggingType == LoggingType_DebugUtils)
-    {
-        VkDebugUtilsMessengerCreateInfoEXT createInfo = {};
-        createInfo.sType = VK_STRUCTURE_TYPE_DEBUG_UTILS_MESSENGER_CREATE_INFO_EXT;
-        createInfo.messageSeverity =
-            VK_DEBUG_UTILS_MESSAGE_SEVERITY_VERBOSE_BIT_EXT |
-            VK_DEBUG_UTILS_MESSAGE_SEVERITY_INFO_BIT_EXT |
-            VK_DEBUG_UTILS_MESSAGE_SEVERITY_WARNING_BIT_EXT |
-            VK_DEBUG_UTILS_MESSAGE_SEVERITY_ERROR_BIT_EXT;
-        createInfo.messageType =
-            VK_DEBUG_UTILS_MESSAGE_TYPE_GENERAL_BIT_EXT |
-            VK_DEBUG_UTILS_MESSAGE_TYPE_VALIDATION_BIT_EXT |
-            VK_DEBUG_UTILS_MESSAGE_TYPE_PERFORMANCE_BIT_EXT;
-        createInfo.pfnUserCallback = StaticDebugUtilsCallback;
-        createInfo.pUserData = this;
-
-        PFN_vkCreateDebugUtilsMessengerEXT func;
-#ifdef USE_VOLK
-        func = vkCreateDebugUtilsMessengerEXT;
-#else
-        func = (PFN_vkCreateDebugUtilsMessengerEXT)vkGetInstanceProcAddr(m_vkInstance, "vkCreateDebugUtilsMessengerEXT");
-#endif
-        assert(func);
-
-        VK_CHECK(func(m_vkInstance, &createInfo, nullptr, &m_vkDebugUtilsCallback));
-    }
-    else if (m_loggingType == LoggingType_DebugReport)
-    {
-        VkDebugReportCallbackCreateInfoEXT createInfo = {};
-        createInfo.sType = VK_STRUCTURE_TYPE_DEBUG_REPORT_CREATE_INFO_EXT;
-        createInfo.flags =
-            VK_DEBUG_REPORT_INFORMATION_BIT_EXT |
-            VK_DEBUG_REPORT_WARNING_BIT_EXT |
-            VK_DEBUG_REPORT_ERROR_BIT_EXT;
-        createInfo.pfnCallback = StaticDebugReportCallback;
-
-        PFN_vkCreateDebugReportCallbackEXT func;
-        func = (PFN_vkCreateDebugReportCallbackEXT)vkGetInstanceProcAddr(m_vkInstance, "vkCreateDebugReportCallbackEXT");
-        VK_CHECK(func(m_vkInstance, &createInfo, nullptr, &m_vkDebugReportCallback));
-    }
-}
-
-void Instance::DoneDebugCallback()
-{
-    if (m_loggingType == LoggingType_DebugUtils)
-    {
-        PFN_vkDestroyDebugUtilsMessengerEXT func;
-#ifdef USE_VOLK
-        func = vkDestroyDebugUtilsMessengerEXT;
-#else
-        func = (PFN_vkDestroyDebugUtilsMessengerEXT)vkGetInstanceProcAddr(
-            m_vkInstance,
-            "vkDestroyDebugUtilsMessengerEXT");
-#endif
-        assert(func);
-        func(m_vkInstance, m_vkDebugUtilsCallback, nullptr);
-    }
-    else if (m_loggingType == LoggingType_DebugReport)
-    {
-        PFN_vkDestroyDebugReportCallbackEXT func;
-        func = (PFN_vkDestroyDebugReportCallbackEXT)vkGetInstanceProcAddr(m_vkInstance, "vkDestroyDebugReportCallbackEXT");
-        assert(func);
-        func(m_vkInstance, m_vkDebugReportCallback, nullptr);
-    }
-}
-
-VKAPI_ATTR VkBool32 VKAPI_CALL Instance::StaticDebugUtilsCallback(
-    VkDebugUtilsMessageSeverityFlagBitsEXT messageSeverity,
-    VkDebugUtilsMessageTypeFlagsEXT messageType,
-    const VkDebugUtilsMessengerCallbackDataEXT* pCallbackData,
-    void* pUserData)
-{
-    const char* text = pCallbackData->pMessage;
-
-    if (messageSeverity & (VK_DEBUG_UTILS_MESSAGE_SEVERITY_WARNING_BIT_EXT | VK_DEBUG_UTILS_MESSAGE_SEVERITY_ERROR_BIT_EXT))
-    {
-        Log("%s\n", pCallbackData->pMessage);
-        for (size_t i = 0; i < pCallbackData->objectCount; ++i)
-        {
-            const VkDebugUtilsObjectNameInfoEXT* ext = &pCallbackData->pObjects[i];
-            Log("0x%x: %s\n", ext->objectHandle, ext->pObjectName);
-        }
-        /* parse fails
-        int image;
-        if (sscanf(pCallbackData->pMessage, "image 0x%x", &image) == 1)
-        {
-        extern std::map<uint64_t, std::string> gObjectName[VK_DEBUG_REPORT_OBJECT_TYPE_END_RANGE_EXT + 1];
-        Log("0x%x: %s\n", image, gObjectName[VK_DEBUG_REPORT_OBJECT_TYPE_IMAGE_EXT][image].c_str());
-        }*/
-    }
-
-    if (messageSeverity == VK_DEBUG_UTILS_MESSAGE_SEVERITY_INFO_BIT_EXT)
-    {
-#if 1
-        // horrible hack, vulkan is multiply calling my callback
-        // i can see we're in debug_data.debug_callback_list twice, but idk why
-        // i've just spent about 4 hours trying to build validation and can't face any more
-        static char lastMessage[512] = { 0 };
-        if (lastMessage[0])
-            if (!strcmp(lastMessage, text))
-                return VK_FALSE;
-        strcpy(lastMessage, text);
-#endif
-
-#if 0 // HACK: gutting this as it doesn't work any more anyway, this logging was removed several versions of vulkan ago
-        // OBJ ERROR is fine, but create/destroy notifies have been removed in the latest validation layers
-        // really the only way to manage this is to wrapper all create/destroy calls. than can wait :P
-        //Log("INFO: %s\n", text);
-
-        char objType[1024];
-        uint64_t globalId, objId;
-        if (sscanf_s(text, "OBJ[0x%llx] : CREATE %s object 0x%llx", &globalId, objType, (unsigned int)sizeof(objType), &objId) == 3)
-        {
-            // create
-            const VkDebugUtilsObjectNameInfoEXT* obj = pCallbackData->pObjects;
-            for (uint32_t i = 0; i < pCallbackData->objectCount; ++i, ++obj)
-            {
-                ObjectRegistry::Created(obj->objectType, obj->objectHandle);
-            }
-        }
-        else if (sscanf_s(text, "OBJ_STAT Destroy %s obj 0x%llx", objType, (unsigned int)sizeof(objType), &objId) == 2)
-        {
-            // destroy
-            const VkDebugUtilsObjectNameInfoEXT* obj = pCallbackData->pObjects;
-            for (uint32_t i = 0; i < pCallbackData->objectCount; ++i, ++obj)
-            {
-                ObjectRegistry::Destroyed(obj->objectType, obj->objectHandle);
-            }
-        }
-        // TODO: surely DeviceMemory shouldn't be hardcoded >_<
-        else if (sscanf_s(text, "OBJ ERROR : For device 0x%llx, %s object 0x%llx has not been destroyed.", &globalId, objType, (unsigned int)sizeof(objType), &objId) == 3)
-        {
-            // leak (should probably add object name logging too)
-            const VkDebugUtilsObjectNameInfoEXT* obj = pCallbackData->pObjects;
-            for (uint32_t i = 0; i < pCallbackData->objectCount; ++i, ++obj)
-            {
-                ObjectRegistry::Leaked(obj->objectType, obj->objectHandle);
-            }
-        }
-#endif
-    }
-
-#if 0 // allow layout validation errors
-    if (!strcmp(text, "GENERAL layout for depth attachment may not give optimal performance."))
-        return VK_FALSE; // HACK_DEPTH_STENCIL_GENERAL
-    if (!strcmp(text, "Layout for color attachment is GENERAL but should be COLOR_ATTACHMENT_OPTIMAL.") ||
-        !strcmp(text, "Layout for input attachment is GENERAL but should be READ_ONLY_OPTIMAL."))
-        return VK_FALSE;
-#endif
-
-#if 1
-
-    if (messageSeverity & (VK_DEBUG_UTILS_MESSAGE_SEVERITY_WARNING_BIT_EXT | VK_DEBUG_UTILS_MESSAGE_SEVERITY_ERROR_BIT_EXT))
-        assertm(false, "validation error, see above");
-#endif
-
-    return VK_FALSE;
-}
-
-VKAPI_ATTR VkBool32 VKAPI_CALL Instance::StaticDebugReportCallback(
-        VkDebugReportFlagsEXT flags, VkDebugReportObjectTypeEXT type,
-        uint64_t object, size_t location, int32_t message_code,
-        const char *layer_prefix, const char *message, void * user_data)
-{
-    Log("%s\n", message);
-
-    return VK_FALSE;
-}
-

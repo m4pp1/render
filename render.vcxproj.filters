@@ -744,6 +744,9 @@
     <ClCompile Include="src\RenderAPI\Vulkan\Abstractions\SwapChainSupport.cpp">
       <Filter>src\RenderAPI\Vulkan\Abstractions</Filter>
     </ClCompile>
+    <ClCompile Include="src\RenderAPI\Vulkan\Abstractions\VulkanDebug.cpp">
+      <Filter>src\RenderAPI\Vulkan\Abstractions</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="src\contrib\assimp\include\ai_assert.h">
@@ -1515,6 +1518,9 @@
       <Filter>src\contrib\nv_dds</Filter>
     </ClInclude>
     <ClInclude Include="src\RenderAPI\Vulkan\Abstractions\SwapChainSupport.h">
+      <Filter>src\RenderAPI\Vulkan\Abstractions</Filter>
+    </ClInclude>
+    <ClInclude Include="src\RenderAPI\Vulkan\Abstractions\VulkanDebug.h">
       <Filter>src\RenderAPI\Vulkan\Abstractions</Filter>
     </ClInclude>
   </ItemGroup>

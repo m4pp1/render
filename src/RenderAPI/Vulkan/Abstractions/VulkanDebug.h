@@ -1,0 +1,15 @@
+#pragma once
+#include "stdafx.h"
+#include "VulkanCommon.h"
+
+namespace VulkanDebug
+{
+    void InstanceProbe(std::vector<const char*>& extensions);
+    void InstanceInit(VkInstance vkInstance);
+    void InstanceDone(VkInstance vkInstance);
+
+    void DeviceProbe(VkPhysicalDevice vkPhysicalDevice, std::vector<const char*>& extensions);
+    void DeviceInit(VkDevice vkDevice);
+
+    void SetObjectName(VkObjectType objectType, uint64_t object, const char* name);
+}

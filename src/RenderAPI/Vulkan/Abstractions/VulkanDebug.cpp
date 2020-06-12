@@ -1,0 +1,292 @@
+#include "stdafx.h"
+#include "VulkanDebug.h"
+#include "System/Log.h"
+
+#ifdef USE_VOLK
+    // vkEnumerateInstanceLayerProperties() seems to crash on android without volk
+    #include "third_party/volk/volk.h"
+#endif
+
+#ifdef ANDROID
+    // *ahem* i think i have some work to do here
+#else
+    #define ASSERT_ON_VALIDATION_ERROR
+#endif
+
+namespace VulkanDebug
+{
+    namespace DebugUtils
+    {
+        VkDebugUtilsMessengerEXT g_callback;
+        PFN_vkSetDebugUtilsObjectNameEXT g_setObjectNameFunc;
+
+        VKAPI_ATTR VkBool32 VKAPI_CALL LogCallback(
+                VkDebugUtilsMessageSeverityFlagBitsEXT messageSeverity,
+                VkDebugUtilsMessageTypeFlagsEXT messageType,
+                const VkDebugUtilsMessengerCallbackDataEXT* pCallbackData,
+                void* pUserData)
+        {
+            const char* text = pCallbackData->pMessage;
+
+            if (messageSeverity & (VK_DEBUG_UTILS_MESSAGE_SEVERITY_WARNING_BIT_EXT | VK_DEBUG_UTILS_MESSAGE_SEVERITY_ERROR_BIT_EXT))
+            {
+                Log("%s\n", pCallbackData->pMessage);
+                for (size_t i = 0; i < pCallbackData->objectCount; ++i)
+                {
+                    const VkDebugUtilsObjectNameInfoEXT* ext = &pCallbackData->pObjects[i];
+                    Log("0x%x: %s\n", ext->objectHandle, ext->pObjectName);
+                }
+                /* parse fails
+                int image;
+                if (sscanf(pCallbackData->pMessage, "image 0x%x", &image) == 1)
+                {
+                extern std::map<uint64_t, std::string> gObjectName[VK_DEBUG_REPORT_OBJECT_TYPE_END_RANGE_EXT + 1];
+                Log("0x%x: %s\n", image, gObjectName[VK_DEBUG_REPORT_OBJECT_TYPE_IMAGE_EXT][image].c_str());
+                }*/
+            }
+
+            #ifdef ASSERT_ON_VALIDATION_ERROR
+            if (messageSeverity & (VK_DEBUG_UTILS_MESSAGE_SEVERITY_WARNING_BIT_EXT | VK_DEBUG_UTILS_MESSAGE_SEVERITY_ERROR_BIT_EXT))
+                assertm(false, "validation error, see above");
+            #endif
+
+            return VK_FALSE;
+        }
+
+        void InstanceInit(VkInstance vkInstance)
+        {
+            VkDebugUtilsMessengerCreateInfoEXT createInfo = {};
+            createInfo.sType = VK_STRUCTURE_TYPE_DEBUG_UTILS_MESSENGER_CREATE_INFO_EXT;
+            createInfo.messageSeverity =
+                    VK_DEBUG_UTILS_MESSAGE_SEVERITY_VERBOSE_BIT_EXT |
+                    VK_DEBUG_UTILS_MESSAGE_SEVERITY_INFO_BIT_EXT |
+                    VK_DEBUG_UTILS_MESSAGE_SEVERITY_WARNING_BIT_EXT |
+                    VK_DEBUG_UTILS_MESSAGE_SEVERITY_ERROR_BIT_EXT;
+            createInfo.messageType =
+                    VK_DEBUG_UTILS_MESSAGE_TYPE_GENERAL_BIT_EXT |
+                    VK_DEBUG_UTILS_MESSAGE_TYPE_VALIDATION_BIT_EXT |
+                    VK_DEBUG_UTILS_MESSAGE_TYPE_PERFORMANCE_BIT_EXT;
+            createInfo.pfnUserCallback = LogCallback;
+            createInfo.pUserData = nullptr;
+
+            PFN_vkCreateDebugUtilsMessengerEXT func;
+            #ifdef USE_VOLK
+            func = vkCreateDebugUtilsMessengerEXT;
+            #else
+            func = (PFN_vkCreateDebugUtilsMessengerEXT)vkGetInstanceProcAddr(vkInstance, "vkCreateDebugUtilsMessengerEXT");
+            #endif
+            assert(func);
+
+            VK_CHECK(func(vkInstance, &createInfo, nullptr, &g_callback));
+        }
+
+        void InstanceDone(VkInstance vkInstance)
+        {
+            PFN_vkDestroyDebugUtilsMessengerEXT func;
+            #ifdef USE_VOLK
+            func = vkDestroyDebugUtilsMessengerEXT;
+            #else
+            func = (PFN_vkDestroyDebugUtilsMessengerEXT)vkGetInstanceProcAddr(vkInstance, "vkDestroyDebugUtilsMessengerEXT");
+            #endif
+            assert(func);
+            func(vkInstance, g_callback, nullptr);
+        }
+
+        void DeviceInit(VkDevice vkDevice)
+        {
+            g_setObjectNameFunc = (PFN_vkSetDebugUtilsObjectNameEXT) vkGetDeviceProcAddr(vkDevice, "vkSetDebugUtilsObjectNameEXT");
+        }
+    }
+
+    namespace DebugReport
+    {
+        VkDebugReportCallbackEXT g_callback;
+
+        VKAPI_ATTR VkBool32 VKAPI_CALL StaticDebugReportCallback(
+                VkDebugReportFlagsEXT flags, VkDebugReportObjectTypeEXT type,
+                uint64_t object, size_t location, int32_t message_code,
+                const char *layer_prefix, const char *message, void * user_data)
+        {
+            Log("%s\n", message);
+
+            #ifdef ASSERT_ON_VALIDATION_ERROR
+            if (flags & (VK_DEBUG_REPORT_ERROR_BIT_EXT|VK_DEBUG_REPORT_WARNING_BIT_EXT))
+                assertm(false, "validation error, see above");
+            #endif
+
+            return VK_FALSE;
+        }
+
+        void InstanceInit(VkInstance vkInstance)
+        {
+            VkDebugReportCallbackCreateInfoEXT createInfo = {};
+            createInfo.sType = VK_STRUCTURE_TYPE_DEBUG_REPORT_CREATE_INFO_EXT;
+            createInfo.flags =
+                    VK_DEBUG_REPORT_INFORMATION_BIT_EXT |
+                    VK_DEBUG_REPORT_WARNING_BIT_EXT |
+                    VK_DEBUG_REPORT_ERROR_BIT_EXT;
+            createInfo.pfnCallback = StaticDebugReportCallback;
+
+            PFN_vkCreateDebugReportCallbackEXT func;
+            func = (PFN_vkCreateDebugReportCallbackEXT)vkGetInstanceProcAddr(vkInstance, "vkCreateDebugReportCallbackEXT");
+            VK_CHECK(func(vkInstance, &createInfo, nullptr, &g_callback));
+        }
+
+        void InstanceDone(VkInstance vkInstance)
+        {
+            PFN_vkDestroyDebugReportCallbackEXT func;
+            func = (PFN_vkDestroyDebugReportCallbackEXT)vkGetInstanceProcAddr(vkInstance, "vkDestroyDebugReportCallbackEXT");
+            assert(func);
+            func(vkInstance, g_callback, nullptr);
+        }
+    }
+
+    namespace DebugMarker
+    {
+        bool g_foundLayer;
+        PFN_vkDebugMarkerSetObjectNameEXT g_setObjectNameFunc;
+
+        void DeviceInit(VkDevice vkDevice)
+        {
+            #ifdef USE_VOLK
+            // beware: under android this will only resolve when running in RenderDoc etc (not from a normal debugger launch)
+            if (g_foundLayer)
+                g_setObjectNameFunc = vkDebugMarkerSetObjectNameEXT;
+            #else
+            g_setObjectNameFunc = (PFN_vkDebugMarkerSetObjectNameEXT)vkGetDeviceProcAddr(vkDevice, "vkDebugMarkerSetObjectNameEXT");
+            #endif
+        }
+    }
+
+    enum ELoggingType
+    {
+        LoggingType_None,
+        LoggingType_DebugUtils,
+        LoggingType_DebugReport,
+    } g_loggingType = LoggingType_None;
+    VkDevice g_device;
+
+    void InstanceProbe(std::vector<const char*>& extensions)
+    {
+        uint32_t numExtensionProperties;
+        vkEnumerateInstanceExtensionProperties(nullptr, &numExtensionProperties, nullptr);
+
+        std::vector<VkExtensionProperties> availableExtensionProperties(numExtensionProperties);
+        vkEnumerateInstanceExtensionProperties(nullptr, &numExtensionProperties, availableExtensionProperties.data());
+
+        g_loggingType = LoggingType_None;
+
+        bool supportsDebugReport = false;
+        Log("Layer: none\n");
+        for (uint32_t i = 0; i < numExtensionProperties; ++i)
+        {
+            Log("- %s#%d\n", availableExtensionProperties[i].extensionName, availableExtensionProperties[i].specVersion);
+
+            // check for primary support
+            if (!strcmp(availableExtensionProperties[i].extensionName, VK_EXT_DEBUG_UTILS_EXTENSION_NAME))
+                g_loggingType = LoggingType_DebugUtils;
+
+            // fallback support
+            if (!strcmp(availableExtensionProperties[i].extensionName, VK_EXT_DEBUG_REPORT_EXTENSION_NAME))
+                supportsDebugReport = true;
+        }
+
+        if (g_loggingType == LoggingType_None && supportsDebugReport)
+            g_loggingType = LoggingType_DebugReport;
+
+        switch(g_loggingType)
+        {
+        case LoggingType_None:
+            break;
+        case LoggingType_DebugUtils:
+            extensions.push_back(VK_EXT_DEBUG_UTILS_EXTENSION_NAME);
+            break;
+        case LoggingType_DebugReport:
+            extensions.push_back(VK_EXT_DEBUG_REPORT_EXTENSION_NAME);
+            break;
+        }
+    }
+
+    void InstanceInit(VkInstance vkInstance)
+    {
+        // https://github.com/KhronosGroup/Vulkan-Samples/blob/master/framework/core/instance.cpp
+        // suggests passing this in .pNext of VkInstanceCreateInfo.
+        // i'm not going to do that
+        switch(g_loggingType)
+        {
+        case LoggingType_None:
+            break;
+        case LoggingType_DebugUtils:
+            DebugUtils::InstanceInit(vkInstance);
+            break;
+        case LoggingType_DebugReport:
+            DebugReport::InstanceInit(vkInstance);
+            break;
+        }
+    }
+
+    void InstanceDone(VkInstance vkInstance)
+    {
+        switch(g_loggingType)
+        {
+        case LoggingType_None:
+            break;
+        case LoggingType_DebugUtils:
+            DebugUtils::InstanceDone(vkInstance);
+            break;
+        case LoggingType_DebugReport:
+            DebugReport::InstanceDone(vkInstance);
+            break;
+        }
+    }
+
+    void DeviceProbe(VkPhysicalDevice vkPhysicalDevice, std::vector<const char*>& extensions)
+    {
+        DebugMarker::g_foundLayer = false;
+
+        Log("Device extensions\n");
+        uint32_t extCount = 0;
+        vkEnumerateDeviceExtensionProperties(vkPhysicalDevice, nullptr, &extCount, nullptr);
+        std::vector<VkExtensionProperties> foundExtensions(extCount);
+        if (vkEnumerateDeviceExtensionProperties(vkPhysicalDevice, nullptr, &extCount, &foundExtensions.front()) == VK_SUCCESS)
+        {
+            for (auto ext : foundExtensions)
+            {
+                Log("- %s\n", ext.extensionName);
+
+                if (!strcmp(ext.extensionName, VK_EXT_DEBUG_MARKER_EXTENSION_NAME))
+                    DebugMarker::g_foundLayer = true;
+            }
+        }
+
+        if (DebugMarker::g_foundLayer)
+            extensions.push_back(VK_EXT_DEBUG_MARKER_EXTENSION_NAME);
+    }
+
+    void DeviceInit(VkDevice vkDevice)
+    {
+        g_device = vkDevice;
+        DebugUtils::DeviceInit(vkDevice);
+        DebugMarker::DeviceInit(vkDevice);
+    }
+
+    void SetObjectName(VkObjectType objectType, uint64_t object, const char* name)
+    {
+        if (DebugUtils::g_setObjectNameFunc)
+        {
+            VkDebugUtilsObjectNameInfoEXT marker = { VK_STRUCTURE_TYPE_DEBUG_UTILS_OBJECT_NAME_INFO_EXT };
+            marker.objectType = objectType;
+            marker.objectHandle = object;
+            marker.pObjectName = name;
+            DebugUtils::g_setObjectNameFunc(g_device, &marker);
+        }
+        else if (DebugMarker::g_setObjectNameFunc)
+        {
+            VkDebugMarkerObjectNameInfoEXT marker = { };
+            marker.objectType = (VkDebugReportObjectTypeEXT)objectType; // these map alarmingly well
+            marker.object = object;
+            marker.pObjectName = name;
+            DebugMarker::g_setObjectNameFunc(g_device, &marker);
+        }
+    }
+}

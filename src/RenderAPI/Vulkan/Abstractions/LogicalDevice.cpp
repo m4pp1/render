@@ -4,6 +4,7 @@
 #include "Instance.h"
 #include "PhysicalDevice.h"
 #include "ObjectRegistry.h"
+#include "VulkanDebug.h"
 #include "System/Log.h"
 
 #ifdef USE_VOLK
@@ -48,6 +49,7 @@ struct QueueFamilyIndices
     uint32_t m_graphicsAndPresentFamily;
 };
 
+// TODO: should probably move this to VulkanDebug
 // TODO: this should be debug only, and used by debug reporting in Instance
 // for now this is in a global as it's easier to get from the watch window
 typedef std::map<uint64_t, std::string> ObjectHandleToName;
@@ -73,18 +75,7 @@ void LogicalDevice::Init(VkPhysicalDevice vkPhysicalDevice, WindowSurface* windo
     m_vkDevice = CreateLogicalDevice(vkPhysicalDevice, windowSurface, enableValidationLayers); // nb. this *writes* m_vkQueue
     m_graphicsAndPresentQueue.Init(m_vkQueue);
 
-    m_debugUtilsSetObjectNameFunc = (PFN_vkSetDebugUtilsObjectNameEXT) vkGetDeviceProcAddr(m_vkDevice, "vkSetDebugUtilsObjectNameEXT");
-    if (m_debugUtilsSetObjectNameFunc == nullptr)
-    {
-        #ifdef USE_VOLK
-        // beware: under android this will only resolve when running in RenderDoc etc (not from a normal debugger launch)
-        m_debugMarkerSetObjectNameFunc = vkDebugMarkerSetObjectNameEXT;
-        #else
-        m_debugMarkerSetObjectNameFunc = (PFN_vkDebugMarkerSetObjectNameEXT)vkGetDeviceProcAddr(m_vkDevice, "vkDebugMarkerSetObjectNameEXT");
-        #endif
-    }
-    else
-        m_debugMarkerSetObjectNameFunc = nullptr;
+    VulkanDebug::DeviceInit(m_vkDevice);
 
     m_allocator.Init(m_vkPhysicalDevice, m_vkDevice);
 }
@@ -98,6 +89,7 @@ void LogicalDevice::Done()
     m_allocator.Done();
 }
 
+// TODO: move this into ::Init(), it's placement here just makes the flow confusing
 VkDevice LogicalDevice::CreateLogicalDevice(VkPhysicalDevice vkPhysicalDevice, WindowSurface* windowSurface, const bool enableValidationLayers)
 {
     QueueFamilyIndices queueFamilyIndices(vkPhysicalDevice, windowSurface->Get());
@@ -113,27 +105,6 @@ VkDevice LogicalDevice::CreateLogicalDevice(VkPhysicalDevice vkPhysicalDevice, W
     VkPhysicalDeviceFeatures deviceFeatures = {};
     m_properties.SetDeviceFeatures(deviceFeatures);
 
-    //
-    bool hasDebugMakers = false;
-
-    Log("Device extensions");
-    uint32_t extCount = 0;
-    vkEnumerateDeviceExtensionProperties(vkPhysicalDevice, nullptr, &extCount, nullptr);
-    if (extCount > 0)
-    {
-        std::vector<VkExtensionProperties> extensions(extCount);
-        if (vkEnumerateDeviceExtensionProperties(vkPhysicalDevice, nullptr, &extCount, &extensions.front()) == VK_SUCCESS)
-        {
-            for (auto ext : extensions)
-            {
-                Log("- %s", ext.extensionName);
-
-                if (!strcmp(ext.extensionName, "VK_EXT_DEBUG_MARKER_EXTENSION_NAME"))
-                    hasDebugMakers = true;
-            }
-        }
-    }
-
     // note: this duplicates the layer setup in InitInstance()
     // we could share the struct instead?
     // i've not bothered setting the extensions either and it doesn't seem to mind?!
@@ -145,8 +116,7 @@ VkDevice LogicalDevice::CreateLogicalDevice(VkPhysicalDevice vkPhysicalDevice, W
         requiredLayers.push_back(Instance::ValidationLayerName);
         requiredExtensions.push_back(VK_KHR_RELAXED_BLOCK_LAYOUT_EXTENSION_NAME); // allow weird layouts, eg. "float then float3"
 
-        if (hasDebugMakers)
-            requiredExtensions.push_back(VK_EXT_DEBUG_MARKER_EXTENSION_NAME); // this is a *device* extension
+        VulkanDebug::DeviceProbe(vkPhysicalDevice, requiredExtensions); // this is a *device* extension
     }
     requiredExtensions.push_back(VK_KHR_MAINTENANCE1_EXTENSION_NAME); // allow negative heights in viewport to avoid position negate and 1-v
     requiredExtensions.push_back(VK_KHR_MAINTENANCE2_EXTENSION_NAME); // support VK_IMAGE_LAYOUT_DEPTH_READ_ONLY_STENCIL_ATTACHMENT_OPTIMAL_KHR, see https://www.reddit.com/r/vulkan/comments/7k64qi/image_layout_for_readonly_depth_and_writable/
@@ -176,22 +146,7 @@ VkDevice LogicalDevice::CreateLogicalDevice(VkPhysicalDevice vkPhysicalDevice, W
 
 void LogicalDevice::SetObjectName(VkObjectType objectType, uint64_t object, const char* name)
 {
-    if (m_debugUtilsSetObjectNameFunc)
-    {
-        VkDebugUtilsObjectNameInfoEXT marker = { VK_STRUCTURE_TYPE_DEBUG_UTILS_OBJECT_NAME_INFO_EXT };
-        marker.objectType = objectType;
-        marker.objectHandle = object;
-        marker.pObjectName = name;
-        m_debugUtilsSetObjectNameFunc(m_vkDevice, &marker);
-    }
-    else if (m_debugMarkerSetObjectNameFunc)
-    {
-        VkDebugMarkerObjectNameInfoEXT marker = { };
-        marker.objectType = (VkDebugReportObjectTypeEXT)objectType; // these map alarmingly well
-        marker.object = object;
-        marker.pObjectName = name;
-        m_debugMarkerSetObjectNameFunc(m_vkDevice, &marker);
-    }
+    VulkanDebug::SetObjectName(objectType, object, name);
 
     gObjectName[objectType][object] = name;
 }
