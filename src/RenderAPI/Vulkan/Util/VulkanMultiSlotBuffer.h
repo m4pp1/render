@@ -73,7 +73,7 @@ public:
         m_dynamic = dynamic;
         m_maxSlots = maxSlots;
 
-        size_t uniformBufferAlignment = logicalDevice->GetUniformBufferAlignment();
+        size_t uniformBufferAlignment = logicalDevice->GetProperties().m_uniformBufferAlignment;
         if (uniformBufferAlignment) // apparently alignment restriction is optional
             m_paddedSingleBufferSize = ((sizeof(T) + uniformBufferAlignment - 1) / uniformBufferAlignment) * uniformBufferAlignment;
         else

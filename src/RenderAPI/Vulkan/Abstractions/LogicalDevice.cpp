@@ -48,6 +48,10 @@ struct QueueFamilyIndices
 typedef std::map<uint64_t, std::string> ObjectHandleToName;
 ObjectHandleToName gObjectName[VK_DEBUG_REPORT_OBJECT_TYPE_END_RANGE_EXT + 1];
 
+//
+// LogicalDevice
+//
+
 LogicalDevice::LogicalDevice()
     : m_vkPhysicalDevice(nullptr)
     , m_vkDevice(nullptr)
@@ -57,15 +61,13 @@ LogicalDevice::LogicalDevice()
 
 void LogicalDevice::Init(VkPhysicalDevice vkPhysicalDevice, WindowSurface* windowSurface, const bool enableValidationLayers)
 {
+    m_properties.GatherFromDeviceQuery(vkPhysicalDevice);
+
     m_vkPhysicalDevice = vkPhysicalDevice;
     m_vkDevice = CreateLogicalDevice(vkPhysicalDevice, windowSurface, enableValidationLayers); // nb. this *writes* m_vkQueue
     m_graphicsAndPresentQueue.Init(m_vkQueue);
 
     m_setObjectNameFunc = (PFN_vkSetDebugUtilsObjectNameEXT)vkGetDeviceProcAddr(m_vkDevice, "vkSetDebugUtilsObjectNameEXT");
-
-    VkPhysicalDeviceProperties physicalProperties;
-    vkGetPhysicalDeviceProperties(m_vkPhysicalDevice, &physicalProperties);
-    m_uniformBufferAlignment = physicalProperties.limits.minUniformBufferOffsetAlignment;
 
     m_allocator.Init(m_vkPhysicalDevice, m_vkDevice);
 }
@@ -92,17 +94,7 @@ VkDevice LogicalDevice::CreateLogicalDevice(VkPhysicalDevice vkPhysicalDevice, W
     queueCreateInfo.pQueuePriorities = &queuePriority;
 
     VkPhysicalDeviceFeatures deviceFeatures = {};
-    deviceFeatures.samplerAnisotropy = VK_TRUE;
-#ifdef ANDROID
-    // my android device doesn't support any of the below >_<
-    // really we should have requested these during PhysicalDevice::Find()
-    // TODO:
-#else
-    deviceFeatures.shaderClipDistance = VK_TRUE; // for Landscape
-    deviceFeatures.textureCompressionBC = VK_TRUE; // for Alex
-    deviceFeatures.fillModeNonSolid = VK_TRUE; // for debug
-#endif
-    deviceFeatures.shaderImageGatherExtended = VK_TRUE; // for TILED_LIGHTING currently
+    m_properties.SetDeviceFeatures(deviceFeatures);
 
     // note: this duplicates the layer setup in InitInstance()
     // we could share the struct instead?

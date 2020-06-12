@@ -673,9 +673,14 @@ cleanup notes
   any external strcpy_s() etc needs fixing too
 - ImageLoader.cpp: ANDROID ifdef, crt
 - Image.cpp, PhysicalDevice.h: ANDROID ifdef, USE_SRGB
+  could we pass this in as a bool? keep it in the LogicalDevice?
 - Instance, ObjectRegistry: review object tracking code, dead
 - LogicalDevice.cpp: review ANDROID flag breakage
+  - we should use query flags here
+  - SetObjectName clearly needs review, we should have an object to wrap DebugUtils
 - PhysicalDevice.h: maybe move some of this to cpp, particularly as it's non-portable
+  - this is a horrific mess ;P
+  - we should be using the window handle thing probably somewhere else
 - PhysicalDevice.cpp: i'm not sure how much use checking deviceType is?
 - VulkanCommon.h: review paths
 - SwapChain.cpp: should i be using VK_COMPOSITE_ALPHA_INHERIT_BIT_KHR on windows too? inconsistent?
@@ -706,12 +711,17 @@ x PassChain.cpp: // TODO: s_clearColour should be a vec4
 - DebugSphere.cpp: removed UnitSphere
 x DebugPass::Render() is passed a Device, but then totally fails to use it :P
   they all need ::Init()s
-- android: bin all the random directories, move to assets/ to data/
-  start using shader cache
+- android: 
+  x bin all the random directories
+  - move to assets/ to data/
+  - start using shader cache
 - assert on something used as input on isFirstUse (debug shader depth)
 - maybe add an assert to check BeginView has been called
 - DeviceCommon.cpp: wireframe GetAsyncKeyState() toggle
-  wireframe needs review globally
+  - wireframe needs review globally
+  - i've got a property for this now in LogicalProperties
+    and i'm assuming things will bar when i use m_wireframe
+    as they didn't on create
 - android filesystem write
   - PSKLoader.cpp: writes .normals
   - W2MeshXBM.cp: uses tmpnam_s() and writes .dds

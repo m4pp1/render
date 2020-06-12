@@ -114,3 +114,29 @@ VkPhysicalDevice PhysicalDevice::Find(VkInstance vkInstance, VkSurfaceKHR vkSurf
     assertm(vkRetPhysicalDevice, "failed to find suitable physical device");
     return vkRetPhysicalDevice;
 }
+
+void PhysicalDevice::Properties::GatherFromDeviceQuery(VkPhysicalDevice vkPhysicalDevice)
+{
+    VkPhysicalDeviceProperties properties;
+    vkGetPhysicalDeviceProperties(vkPhysicalDevice, &properties);
+
+    m_uniformBufferAlignment = properties.limits.minUniformBufferOffsetAlignment;
+
+    VkPhysicalDeviceFeatures features;
+    vkGetPhysicalDeviceFeatures(vkPhysicalDevice, &features);
+
+    assert(features.samplerAnisotropy); // we could probably live without it, but i'll assert on it for now
+    assert(features.shaderImageGatherExtended);
+    m_support.m_shaderClipDistance = features.shaderClipDistance;
+    m_support.m_textureCompressionBC = features.textureCompressionBC;
+    m_support.fillModeNonSolid = features.fillModeNonSolid;
+}
+
+void PhysicalDevice::Properties::SetDeviceFeatures(VkPhysicalDeviceFeatures& features)
+{
+    features.samplerAnisotropy = VK_TRUE;
+    features.shaderClipDistance = m_support.m_shaderClipDistance;
+    features.textureCompressionBC = m_support.m_textureCompressionBC;
+    features.fillModeNonSolid = m_support.fillModeNonSolid;
+    features.shaderImageGatherExtended = VK_TRUE; // for TILED_LIGHTING currently
+}

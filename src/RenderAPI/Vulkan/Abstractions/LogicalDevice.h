@@ -1,6 +1,7 @@
 #pragma once
 #include "stdafx.h"
 #include "VulkanCommon.h"
+#include "PhysicalDevice.h"
 #include "Queue.h"
 #include "Alloc.h"
 
@@ -22,7 +23,8 @@ public:
     VkDevice GetDevice() const { return m_vkDevice; }
     Queue* GetQueue() { return &m_graphicsAndPresentQueue; }
     uint32_t GetQueueIndex() const { return m_graphicsAndPresentQueueIndex; }
-    const size_t GetUniformBufferAlignment() const { return m_uniformBufferAlignment; }
+
+    const PhysicalDevice::Properties& GetProperties() const { return m_properties; }
 
     void SetObjectName(VkObjectType objectType, uint64_t object, const char* name);
 
@@ -30,7 +32,8 @@ private:
     VkDevice CreateLogicalDevice(VkPhysicalDevice vkPhysicalDevice, WindowSurface* windowSurface, const bool enableValidationLayers);
 
     VkPhysicalDevice m_vkPhysicalDevice;
-    size_t m_uniformBufferAlignment;
+
+    PhysicalDevice::Properties m_properties;
 
     Allocator m_allocator;
 

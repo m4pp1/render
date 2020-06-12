@@ -146,6 +146,19 @@ namespace PhysicalDevice
         }
     };
 
+    struct Properties
+    {
+        void GatherFromDeviceQuery(VkPhysicalDevice vkPhysicalDevice);
+        void SetDeviceFeatures(VkPhysicalDeviceFeatures& features);
+
+        struct Support
+        {
+            bool m_shaderClipDistance;      // for Landscape
+            bool m_textureCompressionBC;    // for Alex (and likely Landscape)
+            bool fillModeNonSolid;          // for debug
+        } m_support;
+        size_t m_uniformBufferAlignment;
+    };
 }
 
 
