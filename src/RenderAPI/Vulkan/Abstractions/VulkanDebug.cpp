@@ -9,11 +9,7 @@
 
 #define DEBUG_LOG_EXTENSIONS
 
-#ifdef ANDROID
-    // *ahem* i think i have some work to do here
-#else
-    #define ASSERT_ON_VALIDATION_ERROR
-#endif
+#define ASSERT_ON_VALIDATION_ERROR
 
 namespace VulkanDebug
 {
