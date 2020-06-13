@@ -260,6 +260,11 @@ void SubPass::SetStateHash(Device* device, const uint32_t stateHash)
 
             if (output.IsDepthStencil())
             {
+                #if 1
+                // this seems simpler, it also handles first use is 'debug' and the below case
+                // if we knew we 'wrote all pixels', then DontCare would be preferable
+                output.m_loadOp = output.m_isFirstUse ? RenderPassSetup::LoadOp_Clear : RenderPassSetup::LoadOp_Load;
+                #else
                 if (m_flags & Flag_StencilClear)
                     output.m_loadOp = RenderPassSetup::LoadOp_Clear; // logic is a bit weird, but should do the job
                 // without this, our main opaque pass has a (redundant) depth/stencil clear (ie. we cleared in the skybox).
@@ -267,6 +272,7 @@ void SubPass::SetStateHash(Device* device, const uint32_t stateHash)
                 // this has only been an issue since having the skybox render to the post-lighting target
                 else
                     output.m_loadOp = RenderPassSetup::LoadOp_Load;
+                #endif
             }
             else
             {

@@ -575,7 +575,7 @@ const VulkanRenderPass::SetupToPass* VulkanRenderPass::FindOrCreateRenderPass(co
                 #ifdef VK_STRICT_INITIAL_LAYOUT
                 colorAttachment.initialLayout = VK_IMAGE_LAYOUT_PRESENT_SRC_KHR;
                 #else
-                colorAttachment.initialLayout = VK_IMAGE_LAYOUT_UNDEFINED;
+                colorAttachment.initialLayout = output.m_isFirstUse ? VK_IMAGE_LAYOUT_UNDEFINED : VK_IMAGE_LAYOUT_PRESENT_SRC_KHR;
                 #endif
                 colorAttachment.finalLayout   = VK_IMAGE_LAYOUT_PRESENT_SRC_KHR;
             }

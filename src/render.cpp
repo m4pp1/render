@@ -57,6 +57,7 @@ float ambient = 0.2f;
 
 #define USE_DEFERRED_RENDERER
 #define ENABLE_SCENE_OBJECT_CULLING // TODO: strange spike when we go to zero objects. SetObjectRenderData() in SubPass was added to fix crash. relevant?
+//#define USE_STUB_PASS // nb. need to comment CameraView::DebugRender() out of DebugPass
 //#define GLOBAL_POS_LIGHT
 //#define SKINANDBONES_REF_TEST
 //#define TERRAIN_TEST
@@ -432,6 +433,28 @@ struct SmoothTimer
     std::vector<float> m_recentDT;
 };
 
+#ifdef USE_STUB_PASS
+class StubPass : public Pass
+{
+public:
+    StubPass()
+        : Pass("StubPass")
+    {
+    }
+
+    void GatherSubPassSetups(const TemplateData& templateData, std::vector<SubPassSetup>& subPassSetups) override
+    {
+        SubPassSetup setup(templateData, "copy");
+        setup.AddFragFileInput("g_colourTexture", "texture.jpg");
+        setup.AddColourOutput("stubTarget");
+        setup.SetVertShader("StubVertex.hlsl");
+        setup.SetFragShader("StubPixel.hlsl");
+        setup.SetIsResult();
+        subPassSetups.push_back(setup);
+    }
+};
+#endif
+
 class AppResourcesWrapper : public ResourcesWrapper
 {
 public:
@@ -542,6 +565,14 @@ void RenderApplication::InitScene(const ApplicationInitData& initData)
 
         m_passChain = new PassChain(ResourceName("main"));
         m_device->RegisterAttachable(m_passChain);
+
+#ifdef USE_STUB_PASS
+        m_passChain->Setup_AddPass(new StubPass);
+        m_passChain->Setup_AddPass(m_debugPostProcess = new DebugPass);
+        m_device->RegisterInitable(m_debugPostProcess);
+
+        m_device->Attach();
+#else
         bool hasSkyBox = false;
 
 #ifdef TERRAIN_TEST
@@ -793,6 +824,7 @@ void RenderApplication::InitScene(const ApplicationInitData& initData)
 
         CameraInput::SetupForTerrain();
 #endif
+#endif
     }
 }
 
@@ -805,6 +837,10 @@ bool RenderApplication::Tick(const ApplicationTickData& tickData)
 {
     float dt = m_timer.Update();
 
+#ifdef USE_STUB_PASS
+    m_device->BeginFrame();
+    m_device->BeginView();
+#else
     Input::Update(dt);
 
     CameraInput::Update(m_device, m_camera, dt);
@@ -859,6 +895,7 @@ bool RenderApplication::Tick(const ApplicationTickData& tickData)
     #endif
 
     m_mainSceneRenderPass->Configure(m_mainView, m_camera, m_scene, &viewLighting);
+#endif
 
     // we need a Pass, but if we wrap the pass inside the View
     // - you're forced to use Views, which wasn't the design i wanted
@@ -880,6 +917,8 @@ bool RenderApplication::Tick(const ApplicationTickData& tickData)
     //device.PopDebugEvent();
     #endif
 
+#ifdef USE_STUB_PASS
+#else
     if (/*GetAsyncKeyState('R') || */m_dummy->m_needsReload || tickData.m_forceReload)
     {
         m_dummy->m_needsReload = false;
@@ -890,6 +929,7 @@ bool RenderApplication::Tick(const ApplicationTickData& tickData)
     }
 
     m_camera->EndFrame();
+#endif
 
 //if (queueRedo)
 //    goto redo;
@@ -903,6 +943,10 @@ void RenderApplication::DoneScene()
     m_device->Detach();
     m_device->UnregisterInitable(m_debugPostProcess);
 
+#ifdef USE_STUB_PASS
+    delete m_passChain;
+    delete m_device;
+#else
     delete m_defaultGlobalLights;
     delete m_scene;
     delete m_dummy;
@@ -910,6 +954,7 @@ void RenderApplication::DoneScene()
     delete m_camera;
     delete m_device;
     delete m_tweakWindow;
+#endif
 }
 
 

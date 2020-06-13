@@ -729,8 +729,8 @@ x DebugPass::Render() is passed a Device, but then totally fails to use it :P
 x lighting is screwed, most noticable on duck (prior to _s changes)
 - if we actually need targetver.h, move it into System/Windows/
   i think the resource stuff is tied to this
-- something feels weird about BeginView having to be called manually
-  except when you're using View
+x something feels weird about BeginView having to be called manually
+  except when you're using View << i just added an assert for now
 - fix USE_FAKE_RENDER_PASSES properly, this is idea is weird, but viable
   ok, so cpu passes should maybe
   - renderpass as if it's a write
@@ -738,6 +738,4 @@ x lighting is screwed, most noticable on duck (prior to _s changes)
     however. the pass system wouldn't know about the input
 - E/TimeStats: [26648]-[com.khronos.vulkan_samples/com.khronos.vulkan_samples.NativeSampleActivity#0]-timeRecords is at its maximum size[64]. Ignore this when unittesting.
 - implement DebugBounds as lines
-
-
-- fix validation errors in android build
+x fix validation errors in android build

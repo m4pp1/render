@@ -116,6 +116,8 @@ void DebugPass::BeginView(Device* device)
 
         y -= fontHeight;
     }
+
+    m_beginViewCalled = true;
 }
 
 void DebugPass::SetCamera(Camera* camera)
@@ -125,6 +127,8 @@ void DebugPass::SetCamera(Camera* camera)
 
 void DebugPass::Render(Device* device, const RenderData& renderData)
 {
+    assertm(m_beginViewCalled, "DebugPass didn't receive a Beginview() call");
+
 #if !defined ANDROID
     CameraInput::DebugRender(device);
 #endif
