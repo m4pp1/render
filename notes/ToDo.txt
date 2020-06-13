@@ -706,7 +706,7 @@ x PassChain.cpp: // TODO: s_clearColour should be a vec4
 
 - ShaderCodeSetup.cpp: improve "Shaders" pathing & filesystem merging
 - fix tweak deps
-- CameraInput::DebugRender() is called in DebugPass. this is kinda messed up
+x CameraInput::DebugRender() is called in DebugPass. this is kinda messed up
   REMOVED FROM ANDROID
 - DebugSphere.cpp: removed UnitSphere
 x DebugPass::Render() is passed a Device, but then totally fails to use it :P
@@ -716,7 +716,7 @@ x DebugPass::Render() is passed a Device, but then totally fails to use it :P
   - move to assets/ to data/
   - start using shader cache
 - assert on something used as input on isFirstUse (debug shader depth)
-- maybe add an assert to check BeginView has been called
+x maybe add an assert to check BeginView has been called
 - DeviceCommon.cpp: wireframe GetAsyncKeyState() toggle
   - wireframe needs review globally
   x i've got a property for this now in LogicalProperties

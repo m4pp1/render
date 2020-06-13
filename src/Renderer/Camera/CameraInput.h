@@ -2,10 +2,12 @@
 
 class Camera;
 class Device;
+class DeviceInitable;
 
 namespace CameraInput
 {
     void        Init();
+    DeviceInitable* CreateInitable();
 
     // accessors for stale code
     void        SetOrbitCamera(bool orbit);

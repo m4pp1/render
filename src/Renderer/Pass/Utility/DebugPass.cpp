@@ -5,9 +5,6 @@
 #include "Renderer/DebugUtil/DebugLine.h"
 #include "Renderer/DebugUtil/DebugSphere.h"
 #include "Renderer/DebugUtil/DebugBounds.h"
-#if !defined ANDROID
-#include "Renderer/Camera/CameraInput.h"
-#endif
 #include "RenderAPI/Core/Camera/Camera.h"
 #include "Maths/Bounds.h"
 #include "System/Log.h"
@@ -128,10 +125,6 @@ void DebugPass::SetCamera(Camera* camera)
 void DebugPass::Render(Device* device, const RenderData& renderData)
 {
     assertm(m_beginViewCalled, "DebugPass didn't receive a Beginview() call");
-
-#if !defined ANDROID
-    CameraInput::DebugRender(device);
-#endif
 
     // moved from void Device::DebugRender()
 

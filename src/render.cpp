@@ -511,6 +511,7 @@ private:
 
     glm::vec3 m_sceneCentre;
     float m_sceneRadius;
+    DeviceInitable* m_cameraInputViewportCallback;
 
 #ifdef TWEAK_ENABLED
     TweakWindow* m_tweakWindow;
@@ -645,6 +646,8 @@ void RenderApplication::InitScene(const ApplicationInitData& initData)
 #endif
 
         CameraInput::Init();
+        m_cameraInputViewportCallback = CameraInput::CreateInitable();
+        m_device->RegisterInitable(m_cameraInputViewportCallback);
 
 #if defined(SKINANDBONES_REF_TEST)
         SceneObject* obj = scene.Import("models\\box.ms3d"); g_cameraZoom = 20.0f;
@@ -941,6 +944,7 @@ bool RenderApplication::Tick(const ApplicationTickData& tickData)
 void RenderApplication::DoneScene()
 {
     m_device->Detach();
+    m_device->UnregisterInitable(m_cameraInputViewportCallback);
     m_device->UnregisterInitable(m_debugPostProcess);
 
 #ifdef USE_STUB_PASS
@@ -948,6 +952,7 @@ void RenderApplication::DoneScene()
     delete m_device;
 #else
     delete m_defaultGlobalLights;
+    delete m_cameraInputViewportCallback;
     delete m_scene;
     delete m_dummy;
     delete m_passChain;

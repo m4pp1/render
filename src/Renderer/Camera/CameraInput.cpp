@@ -43,6 +43,25 @@ void CameraInput::Init()
     g_firstUpdate = true;
 }
 
+// helper class to avoid having to make DebugPass depdendant on us
+// remember to register the initable *after* DebugPass
+// tbh we could also have Render() callback things and have it called before DebugPass
+class CameraViewportTextCallback : public DeviceInitable
+{
+public:
+    CameraViewportTextCallback() {}
+
+    void BeginView(Device* device) override
+    {
+        CameraInput::DebugRender(device);
+    }
+};
+
+DeviceInitable* CameraInput::CreateInitable()
+{
+    return new CameraViewportTextCallback;
+}
+
 void CameraInput::SetOrbitCamera(bool orbit)
 {
     if (orbit)
