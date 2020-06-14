@@ -2,16 +2,14 @@
 
 #include "stdafx.h"
 #include "GLSLangCompiler.h"
+#include <glslang/Public/ShaderLang.h>
+#include <SPIRV/GlslangToSpv.h>
 #ifdef ANDROID
-#include <glslang/Public/ShaderLang.h>
-#include <SPIRV/GlslangToSpv.h>
-#include "StandAlone/DirStackFileIncluder.h"
-#include "StandAlone/ResourceLimits.h" // default limits are fine
-#else
-#include <glslang/Public/ShaderLang.h>
-#include <SPIRV/GlslangToSpv.h>
-#include "contrib/glslang/StandAlone/DirStackFileIncluder.h"
-#include "contrib/glslang/StandAlone/ResourceLimits.h" // default limits are fine
+    #include "StandAlone/DirStackFileIncluder.h"
+    #include "StandAlone/ResourceLimits.h" // default limits are fine
+#else // TODO: resolve once i start building glslang from cmake, per android
+    #include "contrib/glslang/StandAlone/DirStackFileIncluder.h"
+    #include "contrib/glslang/StandAlone/ResourceLimits.h" // default limits are fine
 #endif
 #include <string.h>
 #include "System/Log.h"

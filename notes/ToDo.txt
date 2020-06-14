@@ -669,8 +669,8 @@ x why does the mouse only seem to be updating at half-frame rate
 
 
 cleanup notes
-- stdafx.cpp/h is a mess: 
-  - ifdefs, crt stuff, typedefs in header
+x stdafx.cpp/h is a mess: 
+  x ifdefs, crt stuff, typedefs in header
   x any external strcpy_s() etc needs fixing too
 - ImageLoader.cpp: ANDROID ifdef, crt
 x Image.cpp, PhysicalDevice.h: ANDROID ifdef, USE_SRGB
@@ -682,7 +682,7 @@ x PhysicalDevice.h: maybe move some of this to cpp, particularly as it's non-por
   x this is a horrific mess ;P
   x we should be using the window handle thing probably somewhere else
 - PhysicalDevice.cpp: i'm not sure how much use checking deviceType is?
-- VulkanCommon.h: review paths
+x VulkanCommon.h: review paths
 - SwapChain.cpp: should i be using VK_COMPOSITE_ALPHA_INHERIT_BIT_KHR on windows too? inconsistent?
 - GLSLangCompiler.cpp: fix crt problems off android and fix cache save
 - GLSLangCompiler.cpp: fix pathing issues in platform includes
@@ -703,6 +703,7 @@ x PassChain.cpp: // TODO: s_clearColour should be a vec4
 > descriptor set limit  
   - reduce
   - assert
+- once windows build moves to cmake, fix GLSLangCompiler.cpp includes
 
 - ShaderCodeSetup.cpp: improve "Shaders" pathing & filesystem merging
 - fix tweak deps
@@ -739,7 +740,7 @@ x something feels weird about BeginView having to be called manually
 - E/TimeStats: [26648]-[com.khronos.vulkan_samples/com.khronos.vulkan_samples.NativeSampleActivity#0]-timeRecords is at its maximum size[64]. Ignore this when unittesting.
 - implement DebugBounds as lines
 x fix validation errors in android build
-- fix android compile warnings >_<
+x fix android compile warnings >_<
 - timer code in Application is clunky, this should be coming from the platform. surely?
 - Scene is dependant on Resources, feels weird
 
