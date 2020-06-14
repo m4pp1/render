@@ -1532,6 +1532,9 @@
     <ClInclude Include="src\System\Windows\WindowsInput.h">
       <Filter>src\System\Windows</Filter>
     </ClInclude>
+    <ClInclude Include="src\Maths\Smooth.h">
+      <Filter>src\Maths</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <None Include="src\contrib\assimp\include\color4.inl">
