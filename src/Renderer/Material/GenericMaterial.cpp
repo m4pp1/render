@@ -15,6 +15,7 @@ const char* GetGenericMaterialSlotName(const GenericMaterialSlotID ID)
     case GenericMaterialSlotID_DetailNormal1:   return "g_detailNormal1Texture";
     case GenericMaterialSlotID_DetailNormal2:   return "g_detailNormal2Texture";
     case GenericMaterialSlotID_Mask:            return "g_maskTexture";
+    case num_GenericMaterialSlotID:             break;
     }
     assert(false);
     return nullptr;
@@ -24,15 +25,16 @@ const char* GetSlotDefine(const GenericMaterialSlotID ID)
 {
     switch (ID)
     {
-        case GenericMaterialSlotID_Diffuse0:        return "DIFFUSE_TEXTURE";
-        case GenericMaterialSlotID_Normal0:         return "NORMAL_TEXTURE";
-        case GenericMaterialSlotID_Specular0:       return "SPECULAR_TEXTURE";
-        case GenericMaterialSlotID_Height0:         return "HEIGHTMAP_TEXTURE";
-        case GenericMaterialSlotID_Reflect0:        return "REFLECT_TEXTURE";
-        case GenericMaterialSlotID_DetailNormal0:   return "DETAIL_NORMAL_TEXTURE_0";
-        case GenericMaterialSlotID_DetailNormal1:   return "DETAIL_NORMAL_TEXTURE_1";
-        case GenericMaterialSlotID_DetailNormal2:   return "DETAIL_NORMAL_TEXTURE_2";
-        case GenericMaterialSlotID_Mask:            return "MASK_TEXTURE";
+    case GenericMaterialSlotID_Diffuse0:        return "DIFFUSE_TEXTURE";
+    case GenericMaterialSlotID_Normal0:         return "NORMAL_TEXTURE";
+    case GenericMaterialSlotID_Specular0:       return "SPECULAR_TEXTURE";
+    case GenericMaterialSlotID_Height0:         return "HEIGHTMAP_TEXTURE";
+    case GenericMaterialSlotID_Reflect0:        return "REFLECT_TEXTURE";
+    case GenericMaterialSlotID_DetailNormal0:   return "DETAIL_NORMAL_TEXTURE_0";
+    case GenericMaterialSlotID_DetailNormal1:   return "DETAIL_NORMAL_TEXTURE_1";
+    case GenericMaterialSlotID_DetailNormal2:   return "DETAIL_NORMAL_TEXTURE_2";
+    case GenericMaterialSlotID_Mask:            return "MASK_TEXTURE";
+    case num_GenericMaterialSlotID:             break;
     }
     assert(false);
     return nullptr;

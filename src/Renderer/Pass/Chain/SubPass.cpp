@@ -167,6 +167,9 @@ void SubPass::Attach(Device* device)
                     pipelineStateSetup.m_perPassBlend.push_back(blendState);
                 }
                 break;
+            case Pass::OutputType::CPU:
+            case Pass::OutputType::Depth:
+                break;
             }
         }
 
@@ -437,7 +440,7 @@ void SubPass::ClearDirtyFlags()
 void SubPass::Begin(Device* device)
 {
     if (m_name == "assao-blur-pass-1-blur-1"/*"assao-apply"*/)
-        m_name == m_name;
+        m_name = m_name;
 
 #ifdef USE_FAKE_RENDER_PASSES
 #else
@@ -452,7 +455,7 @@ void SubPass::Begin(Device* device)
 void SubPass::Render(Device* device)
 {
     if (m_name == "assao-depth-mips-1"/*"assao-apply"*/)
-        m_name == m_name;
+        m_name = m_name;
 
     UpdateBuffers(device); // hack to try and force an update of UB before next frame
 

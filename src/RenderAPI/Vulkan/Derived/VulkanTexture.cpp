@@ -771,6 +771,9 @@ VkImageLayout VulkanTexture::StaticTextureLayoutToVkLayout(TextureLayout texture
 
         case TextureLayout_ReadWrite:
             return VK_IMAGE_LAYOUT_DEPTH_READ_ONLY_STENCIL_ATTACHMENT_OPTIMAL_KHR;
+
+        default:
+            break;
         }
     }
     else
@@ -782,6 +785,9 @@ VkImageLayout VulkanTexture::StaticTextureLayoutToVkLayout(TextureLayout texture
 
         case TextureLayout_Write:
             return VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL;
+
+        default:
+            break;
         }
     }
 

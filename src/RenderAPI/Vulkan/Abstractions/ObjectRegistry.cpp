@@ -89,6 +89,7 @@ namespace ObjectRegistry
             HANDLE(VK_OBJECT_TYPE_DEBUG_UTILS_MESSENGER_EXT)
             HANDLE(VK_OBJECT_TYPE_VALIDATION_CACHE_EXT)
             HANDLE(VK_OBJECT_TYPE_ACCELERATION_STRUCTURE_NV)
+            default: break;
         }
         return "unknown";
 

@@ -60,6 +60,8 @@ struct ImageSampler
             return VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE;
         case TextureSamplerSetup::Addressing::Addressing_Mirror:
             return VK_SAMPLER_ADDRESS_MODE_MIRRORED_REPEAT;
+        case TextureSamplerSetup::Addressing::num_Addressing:
+            break;
         }
         assert(false);
         return VK_SAMPLER_ADDRESS_MODE_REPEAT;

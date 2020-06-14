@@ -30,7 +30,7 @@ struct RenderPassSetup
         LoadOp_Clear,       // explicitly clear texture
         LoadOp_DontCare,    // previous contents don't matter (as we will overwrite them)
 
-        num_LoadOp
+        //num_LoadOp
     };
 
     struct Base
