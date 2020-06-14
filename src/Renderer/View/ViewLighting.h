@@ -14,13 +14,13 @@ public:
     void SetGlobalLights(const glm::vec3& ambientLight, const Light* lights, const size_t numLights)
     {
         m_ambientLight = ambientLight;
-        m_numGlobalLights = std::min(numLights, MaxGlobalLights);
+        m_numGlobalLights = std::min(numLights, (size_t)MaxGlobalLights);
         memcpy(&m_globalLights, lights, sizeof(Light) * m_numGlobalLights);
     }
 
     void SetDeferredLights(const Light* lights, const size_t numLights)
     {
-        m_numDeferredLights = std::min(numLights, MaxDeferredLights);
+        m_numDeferredLights = std::min(numLights, (size_t)MaxDeferredLights);
         memcpy(&m_deferredLights, lights, sizeof(Light) * m_numDeferredLights);
     }
 
@@ -35,11 +35,11 @@ private:
 
     glm::vec3           m_ambientLight;
 
-    static const size_t MaxGlobalLights = 64;
+    static const int    MaxGlobalLights = 64;
     Light               m_globalLights[MaxGlobalLights];
     size_t              m_numGlobalLights;
 
-    static const size_t MaxDeferredLights = 64;
+    static const int    MaxDeferredLights = 64;
     Light               m_deferredLights[MaxDeferredLights];
     size_t              m_numDeferredLights;
 };

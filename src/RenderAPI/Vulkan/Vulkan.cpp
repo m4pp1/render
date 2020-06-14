@@ -727,6 +727,10 @@ void Vulkan::GetMemStats(MemStats& memStats) const
 
 void Vulkan::FlushDeferredDestroy()
 {
+#ifdef ANDROID // don't understand how i get away without this outside android testbed
+    m_logicalDevice.GetQueue()->Wait();
+#endif
+
     for(size_t i = 0; i < m_swapChain.GetNum() + 1; ++i)
         DeferredDestroy::Tick(m_swapChain.GetNum());
 }

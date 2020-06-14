@@ -1,7 +1,6 @@
 #include "stdafx.h"
 #include "Renderer/Scene/Object/SceneObject.h"
 #include "Renderer/Scene/SceneRenderPass.h"
-#include "Renderer/Scene/Resources/Resources.h"
 #include "Renderer/DebugUtil/DebugLocator.h"
 #include "Renderer/DebugUtil/DebugText.h"
 #include "RenderAPI/Core/Camera/Camera.h"

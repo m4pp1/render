@@ -8,6 +8,7 @@ const char* GetSceneRenderPassName(SceneRenderPass pass)
     case SceneRenderPass_SkyBox:        return "SkyBox pass";
     case SceneRenderPass_Opaque:        return "Opaque pass";
     case SceneRenderPass_Transparent:   return "Transparent pass";
+    case num_SceneRenderPass:           break;
     }
     assert(false);
     return NULL;

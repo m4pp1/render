@@ -5,7 +5,6 @@
 #include "RenderAPI/Core/Light/Light.h"
 
 class Device;
-class Frustum;
 class ResourceParams;
 class SceneRenderer;
 class LightingConfig;

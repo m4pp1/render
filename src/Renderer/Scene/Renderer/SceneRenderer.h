@@ -5,12 +5,13 @@
 class Device;
 class Camera;
 class SceneObject;
-enum SceneRenderPass;
+enum SceneRenderPass : int;
 
 class SceneRenderer
 {
 public:
     SceneRenderer() {}
+    virtual ~SceneRenderer() {}
 
     virtual void Init(Camera* camera, SceneObject* root) {}
     virtual void RenderPass(Device* device, const SceneRenderPass sceneRenderPass) const = 0;

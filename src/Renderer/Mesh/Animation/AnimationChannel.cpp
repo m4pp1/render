@@ -3,7 +3,11 @@
 #include "Renderer/Mesh/Animation/Skeleton.h"
 #include "contrib/glm/ext/quaternion_common.hpp"
 #include "Maths/MiscGLM.h"
+#ifdef ANDROID
+// TODO: we can't use skeletal animation atm anyway, but also i haven't imported contrib/assimp
+#else
 #include "contrib/assimp/include/scene.h"
+#endif
 
 AnimationChannel::AnimationChannel(SkeletonBone* bone, const PosKeys* posKeys, const RotKeys* rotKeys, const ScaleKeys* scaleKeys)
     :   m_bone(bone)
@@ -35,6 +39,9 @@ glm::quat QuatInterpolator(const glm::quat from, const glm::quat to, float lerp)
 // TODO: clearly we can improve on this, and remove the dependency
 static void BuildRotationMatrix(const glm::quat& rot, glm::matrix& rotMatrix)
 {
+#ifdef ANDROID
+    assert(false);
+#else
     aiQuaternion quat(rot.w, rot.x, rot.y, rot.z);
     aiMatrix3x3 matrix33 = quat.GetMatrix();
     rotMatrix = glm::identity_matrix();
@@ -47,6 +54,7 @@ static void BuildRotationMatrix(const glm::quat& rot, glm::matrix& rotMatrix)
     rotMatrix[2][0] = matrix33.c1;
     rotMatrix[2][1] = matrix33.c2;
     rotMatrix[2][2] = matrix33.c3;
+#endif
 }
 
 void AnimationChannel::SetBoneMatrixForTime(glm::matrix& boneMatrix, float time, float totalTime) const

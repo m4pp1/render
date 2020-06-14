@@ -355,7 +355,7 @@ namespace VulkanDebug
         }
         else if (DebugMarker::g_setObjectNameFunc)
         {
-            VkDebugMarkerObjectNameInfoEXT marker = { };
+            VkDebugMarkerObjectNameInfoEXT marker = { VK_STRUCTURE_TYPE_DEBUG_MARKER_OBJECT_NAME_INFO_EXT };
             marker.objectType = (VkDebugReportObjectTypeEXT)objectType; // these map alarmingly well
             marker.object = object;
             marker.pObjectName = name;

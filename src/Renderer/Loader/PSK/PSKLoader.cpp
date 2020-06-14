@@ -16,8 +16,15 @@
 #include "System/FileSystem.h"
 #include "System/Log.h"
 
+// few typedefs for the unreal include
 typedef char ANSICHAR;
-typedef UINT16 _WORD;
+typedef unsigned short _WORD;
+typedef float FLOAT;
+typedef int INT;
+#ifdef _WINDOWS
+#else
+typedef unsigned int DWORD; // on WINDOWS this is 'unsigned long', but that is 64bits on android
+#endif
 #include "contrib/unreal/UnrealAnimDataStructs.h" // https://udn.epicgames.com/Two/rsrc/Two/BinaryFormatSpecifications/UnrealAnimDataStructs.h
 
 const bool PSKLoaderDebug_CacheNormals = 1;

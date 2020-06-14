@@ -12,7 +12,7 @@ struct ObjectRenderData;
 struct SceneGatherData;
 struct SceneObjectGatherData;
 namespace Resources { SceneObject* CreateInstance(Resource* resource); }
-enum SceneRenderPass;
+enum SceneRenderPass : int;
 
 typedef uint64_t SceneObjectSortKey;
 

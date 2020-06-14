@@ -1,8 +1,27 @@
 #include "stdafx.h"
 #include "Renderer/Scene/Resources/Resources.h"
+
+#ifdef _WINDOWS
+    // TODO: maybe you can register importers with Resources?
+    #define IMPORT_ASSIMP
+    #define IMPORT_PSK
+    #define IMPORT_W2MESH
+#else
+    #define IMPORT_PSK
+#endif
+
+#ifdef IMPORT_ASSIMP
 #include "Renderer/Loader/AssImp/AssImpSceneLoader.h"
+#endif
+
+#ifdef IMPORT_PSK
 #include "Renderer/Loader/PSK/PSKLoader.h"
+#endif
+
+#ifdef IMPORT_W2MESH
 #include "Renderer/Loader/W2Mesh/W2MeshLoader.h"
+#endif
+
 #include "Renderer/Scene/Object/SceneObject.h"
 #include "System/FileSystem.h"
 
@@ -110,12 +129,19 @@ namespace Resources
 
             Resource* resource = new Resource(filename, params);
 
+            // TODO: clearly the 'else' usage here is not good
+            #ifdef IMPORT_PSK
             if (!strcmp(ext.c_str(), "psk"))
                 ImportPSK(name.c_str(), params, resource->m_master);
+            #endif
+            #ifdef IMPORT_W2MESH
             else if (!strcmp(ext.c_str(), "w2mesh") || !strcmp(ext.c_str(), "w2mi"))
                 ImportW2Mesh(name.c_str(), params, resource->m_master);
+            #endif
+            #ifdef IMPORT_ASSIMP
             else
                 AssImpLoadScene(name.c_str(), params, resource->m_master);
+            #endif
 
             FileSystem::PopCWD();
 

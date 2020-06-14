@@ -109,12 +109,12 @@ const char* g_forceModel =
     //"models\\monkey\\monkey.obj"
     //"models\\duck.dae"
     //"models\\acc\\PC_ShaoJun.psk"
-    //"models\\acc\\PC_Orelov.psk"
+    "models\\acc\\PC_Orelov.psk"
     //"models\\karen\\Karen_Suit.dae"
     //"models\\witcher3\\triss1_export\\triss1.obj"
     //"models\\witcher3\\triss1_w2mesh\\body_01_wa__triss.w2mesh"
     //"models\\witcher3\\triss1_w2mesh\\he_01_wa__triss.w2mesh"
-    "models\\sponza\\sponza.obj"
+    //"models\\sponza\\sponza.obj"
     ;
 
 class DefaultGlobalLights : public TweakClass
@@ -897,7 +897,7 @@ bool RenderApplication::Tick(const ApplicationTickData& tickData)
     m_reflectionSceneRenderPass->Configure(m_reflectionView, m_camera, m_scene, &viewLighting);
     #endif
 
-    m_mainSceneRenderPass->Configure(m_mainView, m_camera, m_scene, &viewLighting);
+    m_mainSceneRenderPass->Configure(m_mainView, m_camera, m_scene, viewLighting);
 #endif
 
     // we need a Pass, but if we wrap the pass inside the View

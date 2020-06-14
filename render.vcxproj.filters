@@ -250,6 +250,9 @@
     <Filter Include="src\contrib\nv_dds">
       <UniqueIdentifier>{7a96e247-9ea2-449a-b6e5-91581118bf3e}</UniqueIdentifier>
     </Filter>
+    <Filter Include="src\contrib\unreal">
+      <UniqueIdentifier>{684cba6d-21c0-4fe1-95d9-a271a8d27a24}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <Text Include="src\contrib\assimp\readme.txt">
@@ -1522,6 +1525,9 @@
     </ClInclude>
     <ClInclude Include="src\RenderAPI\Vulkan\Abstractions\VulkanDebug.h">
       <Filter>src\RenderAPI\Vulkan\Abstractions</Filter>
+    </ClInclude>
+    <ClInclude Include="src\contrib\unreal\UnrealAnimDataStructs.h">
+      <Filter>src\contrib\unreal</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>

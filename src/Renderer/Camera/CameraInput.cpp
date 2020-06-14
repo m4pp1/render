@@ -107,6 +107,7 @@ void CameraInput::Update(Device* device, Camera* camera, float dt)
     // update camera
     if (g_firstUpdate)
     {
+        assert(g_activeCameraInput);
         g_activeCameraInput->UpdateCameraFromVars(camera);
         g_firstUpdate = false;
     }
@@ -126,6 +127,7 @@ void CameraInput::Update(Device* device, Camera* camera, float dt)
     commonData.m_rotateSpeed = CameraRotateSpeed;
     commonData.m_mouseSpeedMultiplier = MouseSpeedMultiplier;
 
+    assert(g_activeCameraInput);
     g_activeCameraInput->UpdateVarsFromInputs(state, camera, commonData);
 
     // finally, update the camera with the new variables

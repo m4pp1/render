@@ -3,6 +3,14 @@
 
 struct ApplicationInitData;
 
+#ifndef _WINDOWS
+    #define VK_LEFT           0x25
+    #define VK_UP             0x26
+    #define VK_RIGHT          0x27
+    #define VK_DOWN           0x28
+    #define VK_SHIFT          0x10
+#endif
+
 namespace Input
 {
     struct State
@@ -22,7 +30,9 @@ namespace Input
         int                 m_mouseButtons;
     };
 
+#ifdef _WINDOWS // can we abstract this away by adding WindowsInput.h, as per android
     void                    WM_Create(HWND hMainWnd);
+#endif
     void                    Init(const ApplicationInitData& initData);
 
     void                    PreMessageLoopUpdate();

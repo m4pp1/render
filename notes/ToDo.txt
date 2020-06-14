@@ -715,7 +715,7 @@ x DebugPass::Render() is passed a Device, but then totally fails to use it :P
   x bin all the random directories
   - move to assets/ to data/
   - start using shader cache
-- assert on something used as input on isFirstUse (debug shader depth)
+x assert on something used as input on isFirstUse (debug shader depth)
 x maybe add an assert to check BeginView has been called
 - DeviceCommon.cpp: wireframe GetAsyncKeyState() toggle
   - wireframe needs review globally
@@ -739,3 +739,24 @@ x something feels weird about BeginView having to be called manually
 - E/TimeStats: [26648]-[com.khronos.vulkan_samples/com.khronos.vulkan_samples.NativeSampleActivity#0]-timeRecords is at its maximum size[64]. Ignore this when unittesting.
 - implement DebugBounds as lines
 x fix validation errors in android build
+- fix android compile warnings >_<
+- timer code in Application is clunky, this should be coming from the platform. surely?
+- Scene is dependant on Resources, feels weird
+
+- AnimationChannel.cpp: figure out how to deal with ANDROID ifdef
+  at the very least move the code out of here
+- move AppResourcesWrapper to Resources.h
+  and use in render too
+- Resources.cpp: rework as pluggable importers
+- Vulkan::FlushDeferredDestroy() figure out how i get away without wait() on win
+- figure out something with paths we pass in, eg. to m_scene->Import()
+  which way should the slashes go.
+  sanity says linux way, then bodge it on pc
+x something is screwing up in the lighting if we breakpoint
+  tbh back should work anyway 
+- i think also it works differently if launched from debugger?!  
+x consider SceneRenderPass.h includes ViewLighting.h and copies data
+- tidy up types used in PSKLoader.cpp (System/Types.h)
+- Input.h remove _WINDOWS hack, see comment
+- is it weird, we have to have CameraInput::Init() and InitForScene()
+- SphereSceneObject.cpp/h: use this in main
