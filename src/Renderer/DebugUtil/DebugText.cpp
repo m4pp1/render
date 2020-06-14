@@ -49,6 +49,15 @@ namespace DebugText
         float fontPixels = 16.0f;
         float displayCharsX = device->GetWidth()  / fontPixels;
         float displayCharsY = device->GetHeight() / fontPixels;
+#ifdef ANDROID
+        // TODO: some way of querying DPI
+        {
+            float scale = 0.25f;
+            displayCharsX *= scale;
+            displayCharsY *= scale;
+        }
+#endif
+
         g_2dCharW = 1.0f / displayCharsX;
         g_2dCharH = 1.0f / displayCharsY;
 
