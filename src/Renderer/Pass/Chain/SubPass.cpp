@@ -125,7 +125,7 @@ void SubPass::Attach(Device* device)
             vertexData = m_constVertexData;
         if (m_dynamicVertexData)
             vertexData = m_dynamicVertexData->m_data;
-        m_vertexBuffer = device->CreateVertexBuffer(ResourceName(vbName), vertexData, (UINT)sizeof(Vertex), (UINT)NumVertex, layoutSetup, isDynamic);
+        m_vertexBuffer = device->CreateVertexBuffer(ResourceName(vbName), vertexData, (uint)sizeof(Vertex), (uint)NumVertex, layoutSetup, isDynamic);
 
         // pipeline
 

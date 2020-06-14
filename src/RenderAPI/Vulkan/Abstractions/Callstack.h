@@ -8,15 +8,15 @@ public:
 
     CallstackResolve();
 
-    ULONG RegisterCurrentCallstack(const size_t numSkip);
-    const TResolvedCallstack* Get(ULONG hash) const;
+    uint RegisterCurrentCallstack(const size_t numSkip);
+    const TResolvedCallstack* Get(uint hash) const;
 
 private:
     struct UnresolvedCallstack
     {
         static const int MaxBacktrace = 64;
 
-        ULONG hash;
+        uint hash;
         void* callstack[MaxBacktrace];
         int num;
     };
@@ -25,6 +25,6 @@ private:
     void Resolve(UnresolvedCallstack& unresolvedCallstack, TResolvedCallstack& resolvedCallstack);
 
 private:
-    typedef std::map<ULONG, TResolvedCallstack> TCallstackMap;
+    typedef std::map<uint, TResolvedCallstack> TCallstackMap;
     TCallstackMap m_resolvedCallstacks;
 };

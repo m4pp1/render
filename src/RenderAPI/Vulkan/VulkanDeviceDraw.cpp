@@ -44,12 +44,12 @@ void Device::Present(bool isQuitting)
     return gVulkan.Present(isQuitting);
 }
 
-void Device::Draw(UINT vertexCount, UINT startVertexLocation)
+void Device::Draw(uint vertexCount, uint startVertexLocation)
 {
     gVulkan.m_currCommandBuffer->Draw(vertexCount);
 }
 
-void Device::DrawIndexed(UINT vertexCount, UINT startIndexLocation, UINT baseVertexLocation)
+void Device::DrawIndexed(uint vertexCount, uint startIndexLocation, uint baseVertexLocation)
 {
     gVulkan.m_currCommandBuffer->DrawIndexed(vertexCount); // am i actually getting a vertex count or index count? (pretty sure it's an index count)
 }

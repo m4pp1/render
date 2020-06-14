@@ -51,10 +51,10 @@ struct TextureViewData
     void ParseToWildcard(uint32_t& baseMip, uint32_t& numMips, uint32_t& baseLayer, uint32_t& numLayers) const
     {
         baseMip = (m_mipIndex == -1) ? 0 : m_mipIndex;
-        numMips = (m_mipIndex == -1) ? (UINT)-1 : 1;
+        numMips = (m_mipIndex == -1) ? (uint)-1 : 1;
 
         baseLayer = (m_layerIndex == -1) ? 0 : m_layerIndex;
-        numLayers = (m_layerIndex == -1) ? (UINT)-1 : 1;
+        numLayers = (m_layerIndex == -1) ? (uint)-1 : 1;
     }
 
     void ParseToRange(const uint32_t textureNumMips, const int textureNumLayers, uint32_t& baseMip, uint32_t& numMips, uint32_t& baseLayer, uint32_t& numLayers) const

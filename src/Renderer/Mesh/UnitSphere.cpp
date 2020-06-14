@@ -194,7 +194,7 @@ UnitSphere::UnitSphere(
 
     m_pipeline = device->CreatePipelineState(ResourceName("UnitSphere"), pipelineStateSetup);
 
-    m_vertexBuffer = device->CreateVertexBuffer(ResourceName("sphereVB"), vertices, (UINT)numVertexBytes, (UINT)numVertices, layoutSetup, false);
+    m_vertexBuffer = device->CreateVertexBuffer(ResourceName("sphereVB"), vertices, (uint)numVertexBytes, (uint)numVertices, layoutSetup, false);
 
     m_numVertices = numVertices;
 
@@ -230,7 +230,7 @@ void UnitSphere::Render(Device* device, const glm::matrix& matrix)
         device->SetMaterial(m_material);
     }
     
-    device->Draw((UINT)m_numVertices, 0);
+    device->Draw((uint)m_numVertices, 0);
 
     /*if (m_material)
         m_material->PostRender(device);*/ // TODO: PopMaterial

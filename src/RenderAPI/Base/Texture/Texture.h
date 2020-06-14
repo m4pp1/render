@@ -19,38 +19,38 @@ public:
         num_Type
     };
 
-    static const UINT Flag_None         = 0x0000;
-    static const UINT Flag_HasSwizzle   = 0x0001;
-    static const UINT Flag_SNORM        = 0x0002; // texture uses signed normals, ie. when you read values they'll come out -1 to 1 (rather than 0 to 1)
-    static const UINT Flag_Present      = 0x0004;
+    static const uint Flag_None         = 0x0000;
+    static const uint Flag_HasSwizzle   = 0x0001;
+    static const uint Flag_SNORM        = 0x0002; // texture uses signed normals, ie. when you read values they'll come out -1 to 1 (rather than 0 to 1)
+    static const uint Flag_Present      = 0x0004;
 
     const std::string& GetName() const { return m_name; }
     const Type& GetType() const { return m_type; }
 
-    const UINT GetWidth() const { return m_width; }
-    const UINT GetHeight() const { return m_height; }
-    const UINT GetDepth() const { return m_depth; }
-    const UINT GetNumMips() const { return m_numMips; }
-    const UINT GetNumLayers() const { return m_numLayers; }
-    const UINT GetFlags() const { return m_flags; }
+    const uint GetWidth() const { return m_width; }
+    const uint GetHeight() const { return m_height; }
+    const uint GetDepth() const { return m_depth; }
+    const uint GetNumMips() const { return m_numMips; }
+    const uint GetNumLayers() const { return m_numLayers; }
+    const uint GetFlags() const { return m_flags; }
 
-    void Resize(UINT width, UINT height) { m_width = width; m_height = height; } // internal use only
+    void Resize(uint width, uint height) { m_width = width; m_height = height; } // internal use only
 
 protected:
-    Texture(const std::string& name, UINT width, UINT height, UINT depht, UINT numMips, UINT numLayers, Type type, UINT flags);
+    Texture(const std::string& name, uint width, uint height, uint depth, uint numMips, uint numLayers, Type type, uint flags);
     virtual ~Texture() {}
 
     void AddRef();
-    ULONG Release();
+    uint Release();
 
 private:
     std::string m_name;
     Type m_type;
-    UINT m_width;
-    UINT m_height;
-    UINT m_depth;
-    UINT m_numMips;
-    UINT m_numLayers;
-    UINT m_flags;
-    ULONG m_refCount;
+    uint m_width;
+    uint m_height;
+    uint m_depth;
+    uint m_numMips;
+    uint m_numLayers;
+    uint m_flags;
+    uint m_refCount;
 };

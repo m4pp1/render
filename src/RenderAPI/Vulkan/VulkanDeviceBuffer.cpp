@@ -6,7 +6,7 @@
 #include "RenderAPI/Vulkan/Abstractions/LogicalDevice.h"
 #include "RenderAPI/Vulkan/Abstractions/CommandBuffer.h"
 
-VertexBuffer* Device::CreateVertexBuffer(const ResourceName& debugName, const void* data, const UINT structSize, const UINT num, const VertexLayoutSetup& layoutSetup, const bool isDynamic)
+VertexBuffer* Device::CreateVertexBuffer(const ResourceName& debugName, const void* data, const uint structSize, const uint num, const VertexLayoutSetup& layoutSetup, const bool isDynamic)
 {
     assert(structSize == layoutSetup.GetStructSize());
     return new VulkanVertexBuffer(
@@ -19,19 +19,19 @@ VertexBuffer* Device::CreateVertexBuffer(const ResourceName& debugName, const vo
         isDynamic);
 }
 
-IndexBuffer* Device::CreateIndexBuffer(const ResourceName& debugName, const void* data, const UINT num)
+IndexBuffer* Device::CreateIndexBuffer(const ResourceName& debugName, const void* data, const uint num)
 {
     return new VulkanIndexBuffer(
         &gVulkan.m_logicalDevice,
         gVulkan.m_tempCommandBuffer,
         debugName,
         data,
-        (UINT)sizeof(UINT32),
+        (uint)sizeof(uint),
         num,
         false);
 }
 
-StructuredBuffer* Device::CreateStructuredBuffer(const ResourceName& debugName, const void* data, const GlobalBufferType bufferType, const UINT structSize, const UINT num, const bool isDynamic)
+StructuredBuffer* Device::CreateStructuredBuffer(const ResourceName& debugName, const void* data, const GlobalBufferType bufferType, const uint structSize, const uint num, const bool isDynamic)
 {
     Vulkan::DescriptorSets set = Vulkan::num_DescriptorSet;
     int binding = 0;

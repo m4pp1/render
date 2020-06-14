@@ -22,9 +22,11 @@ typedef unsigned short _WORD;
 typedef float FLOAT;
 typedef int INT;
 #ifdef _WINDOWS
+//typedef unsigned long DWORD; << still 32bits
 #else
-typedef unsigned int DWORD; // on WINDOWS this is 'unsigned long', but that is 64bits on android
+typedef u32 DWORD;
 #endif
+typedef byte BYTE;
 #include "contrib/unreal/UnrealAnimDataStructs.h" // https://udn.epicgames.com/Two/rsrc/Two/BinaryFormatSpecifications/UnrealAnimDataStructs.h
 
 const bool PSKLoaderDebug_CacheNormals = 1;
@@ -321,12 +323,12 @@ void ImportPSK(const char* filename, const ResourceParams& params, SceneObject* 
         }
     }
 
-    VertexBuffer* vertexBuffer = device->CreateVertexBuffer(ResourceName("assImpVB"), dstStart, (UINT)structSize, (UINT)vertex.size(), layoutSetup, false);
-    unsigned int numVertices = (UINT)vertex.size();
+    VertexBuffer* vertexBuffer = device->CreateVertexBuffer(ResourceName("assImpVB"), dstStart, (uint)structSize, (uint)vertex.size(), layoutSetup, false);
+    unsigned int numVertices = (uint)vertex.size();
 
-    std::vector<UINT32> dstIndices;
+    std::vector<u32> dstIndices;
     dstIndices.resize(tris.size() * 3);
-    UINT32* dstIndex = &dstIndices[0];
+    u32* dstIndex = &dstIndices[0];
     for (VTriangle* srcTri = &tris[0]; srcTri < &tris[0] + tris.size(); ++srcTri)
     {
         for (int p = 2; p >= 0; --p) // nb. reverse winding order
@@ -335,8 +337,8 @@ void ImportPSK(const char* filename, const ResourceParams& params, SceneObject* 
         }
     }
 
-    IndexBuffer* indexBuffer = device->CreateIndexBuffer(ResourceName("assImpIB"), &dstIndices[0], (UINT)dstIndices.size());
-    UINT numIndices = (UINT)dstIndices.size();
+    IndexBuffer* indexBuffer = device->CreateIndexBuffer(ResourceName("assImpIB"), &dstIndices[0], (uint)dstIndices.size());
+    uint numIndices = (uint)dstIndices.size();
 
     Bounds bounds;
     if (numVertices)

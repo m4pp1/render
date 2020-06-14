@@ -51,7 +51,7 @@ ShaderCodeSetup::ShaderCodeSetup(const ShaderType type, std::string filename, co
         AddDefines(*defineVector);
 }
 
-void ShaderCodeSetup::AddDefine(LPCSTR name, LPCSTR value)
+void ShaderCodeSetup::AddDefine(const char* name, const char* value)
 {
     AddShaderDefineToVector(m_defines, name, value);
 }
@@ -62,7 +62,7 @@ void ShaderCodeSetup::AddDefines(const ShaderDefineVector& defineVector)
         m_defines.push_back(define);
 }
 
-void ShaderCodeSetup::AddCommaDelimitedDefinesString(LPCSTR definesString)
+void ShaderCodeSetup::AddCommaDelimitedDefinesString(const char* definesString)
 {
     for (const char* token = definesString; token;)
     {

@@ -12,15 +12,9 @@
 
     #define WIN32_LEAN_AND_MEAN             // Exclude rarely-used stuff from Windows headers
     #include <windows.h>
-#else
-    // HACK: we shouldn't really be using these
-    typedef unsigned int UINT;
-    typedef unsigned long ULONG;
-    typedef long LONG;
-    typedef const char* LPCSTR;
-    typedef unsigned char BYTE;
-    typedef unsigned int UINT32;
 #endif
+
+#include "System/Types.h"
 
 //
 // C RunTime Header Files
@@ -48,6 +42,7 @@
 #include "contrib/glm/ext.hpp"
 #include "contrib/glm/gtx/euler_angles.hpp"
 #include "contrib/glm/gtx/rotate_vector.hpp"
+
 namespace glm
 {
     typedef mat4x4 matrix;

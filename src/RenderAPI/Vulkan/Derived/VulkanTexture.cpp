@@ -20,7 +20,7 @@ VulkanTexture* VulkanTexture::CreateFromFile(const TextureSetup& setup)
     Image image;
     image.InitFromFile(&gVulkan.m_logicalDevice, gVulkan.m_tempCommandBuffer, setup.m_name.c_str(), setup.m_filenames, flags, setup.m_allowMapRead, setup.m_forceLinear, true);
 
-    UINT textureFlags = 0;
+    uint textureFlags = 0;
     switch (image.m_format)
     {
     case VK_FORMAT_R8_SNORM:
@@ -147,7 +147,7 @@ VulkanTexture* VulkanTexture::CreateRenderTarget(const std::string& name, const 
         }
     }
 
-    UINT textureFlags = 0;
+    uint textureFlags = 0;
     if (VulkanTexture::NeedsSwizzle(format))
         textureFlags |= Texture::Flag_HasSwizzle;
 
@@ -247,7 +247,7 @@ VulkanTexture* VulkanTexture::CreateStagingTexture(const std::string& name, cons
 }
 
 VulkanTexture::VulkanTexture(
-    const std::string& name, UINT width, UINT height, UINT depth, UINT numMips, UINT numLayers, Type type, UINT flags,
+    const std::string& name, uint width, uint height, uint depth, uint numMips, uint numLayers, Type type, uint flags,
     VkImageAspectFlags fullAspectMask, const std::vector<Image>& images, 
     DeviceRenderTargetFormat renderTargetFormat, bool isMono, bool targetsSwapChain)
     : Texture(name, width, height, depth, numMips, numLayers, type, flags)
@@ -401,7 +401,7 @@ bool VulkanTexture::IsMono(DeviceRenderTargetFormat format)
 //   or VK_IMAGE_TILING_OPTIMAL doesn't differ for me
 // - this strategy sounds better if you're doing itrepeatedly
 //   https://stackoverflow.com/questions/40574668/how-to-update-texture-for-every-frame-in-vulkan
-void* VulkanTexture::Map(LogicalDevice* logicalDevice, CommandBuffer* commandBuffer, Queue* queue, const MapType mapType, UINT* rowPitch, UINT* depthPitch)
+void* VulkanTexture::Map(LogicalDevice* logicalDevice, CommandBuffer* commandBuffer, Queue* queue, const MapType mapType, uint* rowPitch, uint* depthPitch)
 {
     void* returnBuffer = nullptr;
 
@@ -433,7 +433,7 @@ void* VulkanTexture::Map(LogicalDevice* logicalDevice, CommandBuffer* commandBuf
         assertm(false, "invalid mapType");
     }
 
-    *rowPitch = GetWidth() * (UINT)gVulkan.GetBytesPerPixel(m_stagingFormat);
+    *rowPitch = GetWidth() * (uint)gVulkan.GetBytesPerPixel(m_stagingFormat);
     *depthPitch = *rowPitch * GetHeight();
 
     m_mapType = mapType;

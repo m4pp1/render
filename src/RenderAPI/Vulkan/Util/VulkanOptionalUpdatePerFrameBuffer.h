@@ -25,10 +25,10 @@ class VulkanOptionalUpdatePerFrameBuffer
 public:
     VulkanOptionalUpdatePerFrameBuffer();
 
-    void Init(LogicalDevice* logicalDevice, CommandBuffer* tempCommandBuffer, const VkBufferUsageFlagBits usageFlags, BYTE* initialData, const size_t size, const char* name)
+    void Init(LogicalDevice* logicalDevice, CommandBuffer* tempCommandBuffer, const VkBufferUsageFlagBits usageFlags, byte* initialData, const size_t size, const char* name)
     {
         assert(!m_hostCurrData);
-        m_hostCurrData = new BYTE[size];
+        m_hostCurrData = new byte[size];
         m_hostDataSize = size;
 
         char perFrameName[256];
@@ -57,7 +57,7 @@ public:
             Buffer staging;
             staging.InitStaging(logicalDevice, "VulkanOptionalUpdatePerFrameBuffer temp staging", size);
 
-            BYTE* dst = (BYTE*)staging.Map(logicalDevice, 0, size);
+            byte* dst = (byte*)staging.Map(logicalDevice, 0, size);
             memcpy(dst, initialData, size);
             staging.Unmap(logicalDevice);
 
@@ -84,7 +84,7 @@ public:
         delete[] m_hostCurrData;
     }
 
-    BYTE* Map()
+    byte* Map()
     {
         return m_hostCurrData;
     }
@@ -179,6 +179,6 @@ private:
     std::vector<PerFrame> m_perFrame;
     #endif
     
-    BYTE* m_hostCurrData;
+    byte*  m_hostCurrData;
     size_t m_hostDataSize;
 };

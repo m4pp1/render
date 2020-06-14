@@ -79,10 +79,10 @@ namespace DebugText
         layoutSetup.Add(VertexLayoutSetup::Semantic_TexCoord, 0, VertexLayoutSetup::Format_Float2);
         layoutSetup.Add(VertexLayoutSetup::Semantic_Colour, 0, VertexLayoutSetup::Format_Float4);
 
-        g_vertexBuffer = device->CreateVertexBuffer(ResourceName("textVB"), &g_vertices, (UINT)sizeof(Vertex), ARRAY_SIZE(g_vertices), layoutSetup, true);
+        g_vertexBuffer = device->CreateVertexBuffer(ResourceName("textVB"), &g_vertices, (uint)sizeof(Vertex), ARRAY_SIZE(g_vertices), layoutSetup, true);
 
         {
-            UINT32 indices[MaxIndices], *ind = &indices[0];
+            u32 indices[MaxIndices], *ind = &indices[0];
 
             // 01
             // 23
@@ -217,6 +217,6 @@ namespace DebugText
         device->Unmap(g_vertexBuffer);
 
         size_t numIndices = (g_numVertices / VerticesPerChar) * IndicesPerChar;
-        device->DrawIndexed((UINT)numIndices, 0, 0);
+        device->DrawIndexed((uint)numIndices, 0, 0);
     }
 }

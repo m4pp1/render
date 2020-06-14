@@ -17,7 +17,7 @@ void Material::AddRef()
     ++m_refCount;
 }
 
-ULONG Material::Release()
+uint Material::Release()
 {
     assert(m_refCount);
     return --m_refCount;

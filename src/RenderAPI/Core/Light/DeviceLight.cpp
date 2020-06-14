@@ -73,10 +73,10 @@ void CalcScissorRect(Camera* camera, const glm::vec3& posVS, float radius, const
     bSS *= h;
 
     // finally, convert to integers and fill structure
-    scissorRect.left = (LONG)lSS + viewportRect.left;
-    scissorRect.right = (LONG)rSS + viewportRect.left;
-    scissorRect.top = (LONG)tSS + viewportRect.top;
-    scissorRect.bottom = (LONG)bSS + viewportRect.top;
+    scissorRect.left = (int)lSS + viewportRect.left;
+    scissorRect.right = (int)rSS + viewportRect.left;
+    scissorRect.top = (int)tSS + viewportRect.top;
+    scissorRect.bottom = (int)bSS + viewportRect.top;
 }
 
 void DeviceLight::Init(const Light& srcLight, Camera* camera, const ScissorRect& viewportRect, ScissorRect& scissorRect)

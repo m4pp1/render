@@ -12,14 +12,14 @@
 class VulkanGenericBuffer
 {
 public:
-    VulkanGenericBuffer(LogicalDevice* logicalDevice, CommandBuffer* tempCommandBuffer, const ResourceName& debugName, const void* data, const UINT structSize, const UINT num, const VkBufferUsageFlagBits usage, const bool isDynamic)
+    VulkanGenericBuffer(LogicalDevice* logicalDevice, CommandBuffer* tempCommandBuffer, const ResourceName& debugName, const void* data, const uint structSize, const uint num, const VkBufferUsageFlagBits usage, const bool isDynamic)
         : m_isDynamic(isDynamic)
     {
         size_t bufferSize = structSize * num;
 
         if (m_isDynamic)
         {
-            m_dynamicBuffer.Init(&gVulkan.m_logicalDevice, gVulkan.m_tempCommandBuffer, usage, (BYTE*)data, bufferSize, debugName.NameOrNull());
+            m_dynamicBuffer.Init(&gVulkan.m_logicalDevice, gVulkan.m_tempCommandBuffer, usage, (byte*)data, bufferSize, debugName.NameOrNull());
         }
         else
         {
@@ -74,7 +74,7 @@ public:
 class VulkanVertexBuffer : public VertexBuffer, public VulkanGenericBuffer
 {
 public:
-    VulkanVertexBuffer(LogicalDevice* logicalDevice, CommandBuffer* tempCommandBuffer, const ResourceName& debugName, const void* data, const UINT structSize, const UINT num, const bool isDynamic)
+    VulkanVertexBuffer(LogicalDevice* logicalDevice, CommandBuffer* tempCommandBuffer, const ResourceName& debugName, const void* data, const uint structSize, const uint num, const bool isDynamic)
         : VulkanGenericBuffer(logicalDevice, tempCommandBuffer, debugName, data, structSize, num, VK_BUFFER_USAGE_VERTEX_BUFFER_BIT, isDynamic)
     {
     }
@@ -83,7 +83,7 @@ public:
 class VulkanIndexBuffer : public IndexBuffer, public VulkanGenericBuffer
 {
 public:
-    VulkanIndexBuffer(LogicalDevice* logicalDevice, CommandBuffer* tempCommandBuffer, const ResourceName& debugName, const void* data, const UINT structSize, const UINT num, const bool isDynamic)
+    VulkanIndexBuffer(LogicalDevice* logicalDevice, CommandBuffer* tempCommandBuffer, const ResourceName& debugName, const void* data, const uint structSize, const uint num, const bool isDynamic)
         : VulkanGenericBuffer(logicalDevice, tempCommandBuffer, debugName, data, structSize, num, VK_BUFFER_USAGE_INDEX_BUFFER_BIT, isDynamic)
     {
     }
@@ -95,7 +95,7 @@ public:
     VulkanStructuredBuffer(
         LogicalDevice* logicalDevice, CommandBuffer* tempCommandBuffer, const ResourceName& debugName, 
         const Vulkan::DescriptorSets set, const uint32_t binding,
-        const void* data, const UINT structSize, const UINT num, const bool isDynamic)
+        const void* data, const uint structSize, const uint num, const bool isDynamic)
         : VulkanGenericBuffer(logicalDevice, tempCommandBuffer, debugName, data, structSize, num, VK_BUFFER_USAGE_STORAGE_BUFFER_BIT, isDynamic)
         , m_descriptorSetID(set)
         , m_bindName(debugName)

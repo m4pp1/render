@@ -121,7 +121,7 @@ TextureSampler* Device::CreateTextureSampler(const TextureSamplerSetup& samplerS
     return new VulkanTextureSampler(samplerSetup);
 }
 
-void* Device::Map(Texture* texture, UINT lod, bool read, bool write, UINT* rowPitch, UINT* depthPitch)
+void* Device::Map(Texture* texture, uint lod, bool read, bool write, uint* rowPitch, uint* depthPitch)
 {
     VulkanTexture* deviceTexture = (VulkanTexture*)texture;
 
@@ -131,7 +131,7 @@ void* Device::Map(Texture* texture, UINT lod, bool read, bool write, UINT* rowPi
     return deviceTexture->Map(&gVulkan.m_logicalDevice, gVulkan.m_tempCommandBuffer, gVulkan.GetQueue(), mapType, rowPitch, depthPitch);
 }
 
-void Device::Unmap(Texture* texture, UINT lod)
+void Device::Unmap(Texture* texture, uint lod)
 {
     VulkanTexture* deviceTexture = (VulkanTexture*)texture;
 

@@ -12,7 +12,7 @@ CallstackResolve::CallstackResolve()
     SymInitialize(GetCurrentProcess(), NULL, TRUE);
 }
 
-ULONG CallstackResolve::RegisterCurrentCallstack(const size_t numSkip)
+uint CallstackResolve::RegisterCurrentCallstack(const size_t numSkip)
 {
     UnresolvedCallstack unresolvedCallstack;
     GetCallstack(unresolvedCallstack, numSkip);
@@ -29,7 +29,7 @@ ULONG CallstackResolve::RegisterCurrentCallstack(const size_t numSkip)
     return unresolvedCallstack.hash;
 }
 
-const CallstackResolve::TResolvedCallstack* CallstackResolve::Get(ULONG hash) const
+const CallstackResolve::TResolvedCallstack* CallstackResolve::Get(uint hash) const
 {
     TCallstackMap::const_iterator iter = m_resolvedCallstacks.find(hash);
 
@@ -41,7 +41,7 @@ const CallstackResolve::TResolvedCallstack* CallstackResolve::Get(ULONG hash) co
 
 void CallstackResolve::GetCallstack(UnresolvedCallstack& unresolvedCallstack, const size_t numSkip)
 {
-    unresolvedCallstack.num = CaptureStackBackTrace((DWORD)numSkip, UnresolvedCallstack::MaxBacktrace, unresolvedCallstack.callstack, &unresolvedCallstack.hash);
+    unresolvedCallstack.num = CaptureStackBackTrace((DWORD)numSkip, UnresolvedCallstack::MaxBacktrace, unresolvedCallstack.callstack, (PDWORD)&unresolvedCallstack.hash);
 }
 
 void CallstackResolve::Resolve(UnresolvedCallstack& unresolvedCallstack, TResolvedCallstack& resolvedCallstack)

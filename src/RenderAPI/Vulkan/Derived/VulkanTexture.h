@@ -23,7 +23,7 @@ public:
     static VulkanTexture* CreateStagingTexture(const std::string& name, const unsigned int width, const unsigned int height, const unsigned int depth, const unsigned int numMips, const unsigned int numLayers, Texture::Type textureType, DeviceRenderTargetFormat format, const VkFormat stagingFormat);
 
     enum MapType { MapType_None, MapType_Read, MapType_Write };
-    void* Map(LogicalDevice* logicalDevice, CommandBuffer* commandBuffer, Queue* queue, const MapType mapType, UINT* rowPitch, UINT* depthPitch);
+    void* Map(LogicalDevice* logicalDevice, CommandBuffer* commandBuffer, Queue* queue, const MapType mapType, uint* rowPitch, uint* depthPitch);
     void Unmap(LogicalDevice* logicalDevice, CommandBuffer* commandBuffer, Queue* queue);
 
     static void Copy(VulkanTexture* deviceSrcTexture, VulkanTexture* deviceDstTexture, const bool immediate);
@@ -100,7 +100,7 @@ public:
 
 private:
     VulkanTexture(
-        const std::string& name, UINT width, UINT height, UINT depth, UINT numMips, UINT numLayers, Type type, UINT flags,
+        const std::string& name, uint width, uint height, uint depth, uint numMips, uint numLayers, Type type, uint flags,
         VkImageAspectFlags fullAspectMask, const std::vector<Image>& images, DeviceRenderTargetFormat renderTargetFormat, bool isMono, bool targetsSwapChain);
     ~VulkanTexture();
 

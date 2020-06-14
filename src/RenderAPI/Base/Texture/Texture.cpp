@@ -2,7 +2,7 @@
 #include "RenderAPI/Base/Texture/Texture.h"
 #include "RenderAPI/Device.h"
 
-Texture::Texture(const std::string& name, UINT width, UINT height, UINT depth, UINT numMips, UINT numLayers, Type type, UINT flags)
+Texture::Texture(const std::string& name, uint width, uint height, uint depth, uint numMips, uint numLayers, Type type, uint flags)
     : m_name(name)
     , m_type(type)
     , m_width(width)
@@ -20,7 +20,7 @@ void Texture::AddRef()
     ++m_refCount;
 }
 
-ULONG Texture::Release()
+uint Texture::Release()
 {
     assert(m_refCount);
     return --m_refCount;

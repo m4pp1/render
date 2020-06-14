@@ -20,9 +20,9 @@ struct ShaderCodeSetup
     ShaderCodeSetup(const ShaderType type, std::string filename, const ShaderDefineVector* defineVector = nullptr, const bool forceAppPath = true);
     ShaderCodeSetup() {}
 
-    void AddDefine(LPCSTR name, LPCSTR value);
+    void AddDefine(const char* name, const char* value);
     void AddDefines(const ShaderDefineVector& defineVector);
-    void AddCommaDelimitedDefinesString(LPCSTR definesString);
+    void AddCommaDelimitedDefinesString(const char* definesString);
     bool HasDefine(const std::string& name) const;
 
     const char* GetBaseName() { return &m_filename[m_pathLength]; }
@@ -43,7 +43,7 @@ struct ShaderCodeSetup
     ShaderType m_type;
     std::string m_filename;
     size_t m_pathLength; // store the length, rather than a char*, so we can safely copy this class without a copy ctor
-    LPCSTR m_profile;
-    LPCSTR m_entryPoint;
+    const char* m_profile;
+    const char* m_entryPoint;
     ShaderDefineVector m_defines;
 };

@@ -53,7 +53,7 @@ public:
         m_commandBuffer = commandBuffer;
 
         Buffer& buffer = m_perFrame[swapIndex];
-        m_pfbStart = m_pfbWrite = (BYTE*)buffer.Map(m_logicalDevice, 0, m_bufferSize);
+        m_pfbStart = m_pfbWrite = (byte*)buffer.Map(m_logicalDevice, 0, m_bufferSize);
         m_pfbEnd = m_pfbStart + m_bufferSize;
     }
 
@@ -75,12 +75,12 @@ public:
         assert(m_swapIndex != InvalidSwapIndex);
 
         Buffer& buffer = m_perFrame[m_swapIndex];
-        VkDeviceSize offset = static_cast<BYTE*>(pfb) - m_pfbStart;
+        VkDeviceSize offset = static_cast<byte*>(pfb) - m_pfbStart;
 
         Buffer::CopyNoWait(m_commandBuffer, m_logicalDevice, buffer, offset, destBuffer, 0, dataSize);
     }
 
-    void CMD_QueueFrameUploadTo(const BYTE* dataSrc, const size_t dataSize, Buffer& destBuffer)
+    void CMD_QueueFrameUploadTo(const byte* dataSrc, const size_t dataSize, Buffer& destBuffer)
     {
         void* pfb = Alloc(dataSize);
         memcpy(pfb, dataSrc, dataSize);
@@ -108,7 +108,7 @@ private:
 
     size_t              m_swapIndex;
     CommandBuffer*      m_commandBuffer;
-    BYTE*               m_pfbStart;
-    BYTE*               m_pfbWrite;
-    BYTE*               m_pfbEnd;
+    byte*               m_pfbStart;
+    byte*               m_pfbWrite;
+    byte*               m_pfbEnd;
 };

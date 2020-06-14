@@ -17,7 +17,7 @@ MeshAnimator::MeshAnimator(const AnimationSet* animationSet)
 
     size_t numBones = skeleton->GetFlatBonesArray().size();
     assert(numBones < Device::MaxBonesPerMesh);
-    m_boneMatrices = device->CreateStructuredBuffer(std::string("boneCB"), nullptr, Device::GlobalBufferType_BoneMatrices, (UINT)sizeof(glm::matrix), (UINT)numBones, true);
+    m_boneMatrices = device->CreateStructuredBuffer(std::string("boneCB"), nullptr, Device::GlobalBufferType_BoneMatrices, (uint)sizeof(glm::matrix), (uint)numBones, true);
 
     m_flatBoneLocalMatrix.resize(numBones);
     m_flatBoneWorldMatrix.resize(numBones);

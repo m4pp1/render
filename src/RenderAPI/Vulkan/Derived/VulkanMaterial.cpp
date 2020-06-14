@@ -71,7 +71,7 @@ VulkanMaterial::VulkanMaterial(VulkanPipelineState* pipeline, const MaterialSetu
             slot.m_buffer.Init(&gVulkan.m_logicalDevice, gVulkan.m_tempCommandBuffer, VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT, nullptr, setup.m_num, name);
 
             // TODO: surely we can avoid this map and copy the data in?
-            BYTE* dstData = slot.m_buffer.Map();
+            byte* dstData = slot.m_buffer.Map();
             memcpy(dstData, setup.m_bytes, setup.m_num);
             slot.m_buffer.Unmap();
         }

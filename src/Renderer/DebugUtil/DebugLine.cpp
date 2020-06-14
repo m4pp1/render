@@ -38,7 +38,7 @@ namespace DebugLine
         PipelineStateSetup pipelineStateSetup(layoutSetup, vertSetup, fragSetup, DeviceTopology_LineList);
         g_pipelineState = device->CreatePipelineState(ResourceName("Lines"), pipelineStateSetup);
 
-        g_vertexBuffer = device->CreateVertexBuffer(ResourceName("lineVB"), &g_vertices, (UINT)sizeof(Vertex), ARRAY_SIZE(g_vertices), layoutSetup, true);
+        g_vertexBuffer = device->CreateVertexBuffer(ResourceName("lineVB"), &g_vertices, (uint)sizeof(Vertex), ARRAY_SIZE(g_vertices), layoutSetup, true);
     }
 
     void Done(Device* device)
@@ -81,7 +81,7 @@ namespace DebugLine
             device->SetObjectRenderData(ObjectRenderData());
             device->SetPipelineState(g_pipelineState);
             device->SetVertexBuffer(g_vertexBuffer);
-            device->Draw((UINT)g_numVertices, 0);
+            device->Draw((uint)g_numVertices, 0);
 
             if (g_numAttempted > MaxVertices)
                 Log("DebugLine overflowed %d>%d\n", g_numAttempted, MaxVertices);

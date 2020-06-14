@@ -104,7 +104,7 @@ namespace DebugBounds
             g_pipelineState[passIndex] = device->CreatePipelineState(ResourceName("Bounds"), pipelineStateSetup);
         }
 
-        g_vertexBuffer = device->CreateVertexBuffer(ResourceName("boundsVB"), &g_vertices, (UINT)sizeof(Vertex), ARRAY_SIZE(g_vertices), layoutSetup, true);
+        g_vertexBuffer = device->CreateVertexBuffer(ResourceName("boundsVB"), &g_vertices, (uint)sizeof(Vertex), ARRAY_SIZE(g_vertices), layoutSetup, true);
     }
 
     void Done(Device* device)
@@ -153,7 +153,7 @@ namespace DebugBounds
             for (int i = 0; i < pass.g_numData; ++i)
             {
                 device->SetObjectRenderData(ObjectRenderData(pass.g_data[i]));
-                device->Draw((UINT)ARRAY_SIZE(g_vertices), 0);
+                device->Draw((uint)ARRAY_SIZE(g_vertices), 0);
             }
         }
     }

@@ -112,9 +112,9 @@ public:
     float GetAspect() const { return (float)m_width / (float)m_height; }
     bool SupportsWireframe() const;
 
-    VertexBuffer* CreateVertexBuffer(const ResourceName& debugName, const void* data, const UINT structSize, const UINT num, const VertexLayoutSetup& layoutSetup, const bool isDynamic);
-    IndexBuffer* CreateIndexBuffer(const ResourceName& debugName, const void* data, const UINT num);
-    StructuredBuffer* CreateStructuredBuffer(const ResourceName& debugName, const void* data, const GlobalBufferType bufferType, const UINT structSize, const UINT num, const bool isDynamic);
+    VertexBuffer* CreateVertexBuffer(const ResourceName& debugName, const void* data, const uint structSize, const uint num, const VertexLayoutSetup& layoutSetup, const bool isDynamic);
+    IndexBuffer* CreateIndexBuffer(const ResourceName& debugName, const void* data, const uint num);
+    StructuredBuffer* CreateStructuredBuffer(const ResourceName& debugName, const void* data, const GlobalBufferType bufferType, const uint structSize, const uint num, const bool isDynamic);
 
     ShaderCode* Compile(const ShaderCodeSetup& setup, const LightingConfig* overrideLightingConfig = NULL, bool assertOnError = true, bool optimise = true);
 
@@ -146,8 +146,8 @@ public:
 
     Texture* CreateStagingTextureToRead(Texture* srcTexture); // to read from an existing texture, use this, then CopyTexture from original to this, then Map() for read
     Texture* CreateStagingTextureToWrite(Texture* dstTexture); // to write to an existing texture, use this, Map() for write, then CopyTexture from this to original
-    void* Map(Texture* texture, UINT lod, bool read, bool write, UINT* rowPitch = NULL, UINT* depthPitch = NULL);
-    void Unmap(Texture* texture, UINT lod);
+    void* Map(Texture* texture, uint lod, bool read, bool write, uint* rowPitch = NULL, uint* depthPitch = NULL);
+    void Unmap(Texture* texture, uint lod);
 
     RenderPass* CreateRenderPass(const ResourceName& resourceName, const RenderPassSetup& renderPassSetup);
     void BeginPass(RenderPass* renderPass);
@@ -198,8 +198,8 @@ public:
     void BeginScenePass(const SceneRenderPass sceneRenderPass);
     void EndScenePass();
 
-    void Draw(UINT vertexCount, UINT startVertexLocation);
-    void DrawIndexed(UINT vertexCount, UINT startIndexLocation, UINT baseVertexLocation);
+    void Draw(uint vertexCount, uint startVertexLocation);
+    void DrawIndexed(uint vertexCount, uint startIndexLocation, uint baseVertexLocation);
 
     bool SupportsSingleLightPushConstants();
     void SetSingleLightPushConstants(const Light& srcLight, const glm::matrix& sphereMatrix);

@@ -39,7 +39,7 @@ namespace ObjectRegistry
 
     struct AllocatedObjectValue
     {
-        ULONG           callstackHash;
+        uint            callstackHash;
     };
     typedef std::map<AllocatedObjectKey, AllocatedObjectValue> TAllocatedObjectsMap;
     TAllocatedObjectsMap m_allocatedObjects;

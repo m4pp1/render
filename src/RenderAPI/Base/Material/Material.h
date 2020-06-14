@@ -29,10 +29,10 @@ protected:
     virtual ~Material();
 
     void                        AddRef();
-    ULONG                       Release();
+    uint                        Release();
 
 private:
     std::string                 m_name;
-    ULONG                       m_refCount;
+    uint                        m_refCount;
     SceneRenderPass             m_sceneRenderPass;
 };
