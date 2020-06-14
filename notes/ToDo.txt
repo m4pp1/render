@@ -766,5 +766,4 @@ x Input.h remove _WINDOWS hack, see comment
   - hierarchy
   - alex
   - olga: has become transparent somehow :S
-  - triss: assert in ImageLoader
-dxFormat = 33777 (0x83f1)
+  x triss: assert in ImageLoader

@@ -75,6 +75,11 @@ namespace ImageLoader
         unsigned int dxFormat = loader.get_format();
         switch (dxFormat)
         {
+        case 0x83f1: // GL_COMPRESSED_RGBA_S3TC_DXT1_EXT
+            format = BC1_RGBA_UNORM_BLOCK;
+            *numChannels = 1;
+            rowPitchMul = 4; // compressed formats have specific rowPitch requirements
+            break;
         case 0x83F3: // GL_COMPRESSED_RGBA_S3TC_DXT5_EXT
             format = BC3_UNORM_BLOCK;
             *numChannels = 1;
