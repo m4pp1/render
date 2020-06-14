@@ -184,7 +184,7 @@ bool ImportW2MIMaterial(const char* filename, const ResourceParams& params, Gene
 }
 
 // bool CW3ENTMeshFileLoader::W3_load(io::IReadFile* file)
-void ImportW2Mesh(const char* filename, const ResourceParams& params, SceneObject* attachObject)
+void W2MeshResourceLoader::Import(const char* filename, const ResourceParams& params, SceneObject* attachObject)
 {
     W2MeshLoader loader(filename, params, attachObject);
 

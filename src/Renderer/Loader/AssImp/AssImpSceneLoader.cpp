@@ -120,7 +120,7 @@ void RecursiveImport(const char* filename, const ResourceParams& params, const a
     }
 }
 
-void AssImpLoadScene(const char* filename, const ResourceParams& params, SceneObject* attachObject)
+void AssImpMeshResourceLoader::Import(const char* filename, const ResourceParams& params, SceneObject* attachObject)
 {
     AssImpLoaderHack_Set(filename);
 

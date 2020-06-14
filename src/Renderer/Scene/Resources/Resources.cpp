@@ -1,27 +1,5 @@
 #include "stdafx.h"
 #include "Renderer/Scene/Resources/Resources.h"
-
-#ifdef _WINDOWS
-    // TODO: maybe you can register importers with Resources?
-    #define IMPORT_ASSIMP
-    #define IMPORT_PSK
-    #define IMPORT_W2MESH
-#else
-    #define IMPORT_PSK
-#endif
-
-#ifdef IMPORT_ASSIMP
-#include "Renderer/Loader/AssImp/AssImpSceneLoader.h"
-#endif
-
-#ifdef IMPORT_PSK
-#include "Renderer/Loader/PSK/PSKLoader.h"
-#endif
-
-#ifdef IMPORT_W2MESH
-#include "Renderer/Loader/W2Mesh/W2MeshLoader.h"
-#endif
-
 #include "Renderer/Scene/Object/SceneObject.h"
 #include "System/FileSystem.h"
 
@@ -92,26 +70,33 @@ public:
 
 namespace Resources
 {
+    std::vector<ResourceLoader*> g_loaders;
+
     void Init()
     {
     }
 
+    void RegisterLoader(ResourceLoader* loader)
+    {
+        assertm(std::find(g_loaders.begin(), g_loaders.end(), loader) == g_loaders.end(), "loader already registered");
+        g_loaders.push_back(loader);
+    }
+
     void Done()
     {
-        for (ResourceVector::iterator iter = g_resources.begin(); iter != g_resources.end(); ++iter)
-        {
-            Resource* resource = *iter;
+        for (Resource* resource : g_resources)
             delete resource;
-        }
-
         g_resources.clear();
+
+        for (ResourceLoader* loader : g_loaders)
+            delete loader;
+        g_loaders.clear();
     }
 
     Resource* Load(const char* filename, const ResourceParams& params)
     {
-        for (ResourceVector::iterator iter = g_resources.begin(); iter != g_resources.end(); ++iter)
+        for (Resource* resource : g_resources)
         {
-            Resource* resource = *iter;
             if (resource->m_name == filename && resource->m_params.Matches(params))
             {
                 resource->m_loadedRefCount++;
@@ -124,24 +109,24 @@ namespace Resources
 
         if (FileSystem::PushCWD(dir))
         {
-            name.append(".");
-            name.append(ext);
+            std::string fullName(name);
+            fullName.append(".");
+            fullName.append(ext);
 
             Resource* resource = new Resource(filename, params);
 
-            // TODO: clearly the 'else' usage here is not good
-            #ifdef IMPORT_PSK
-            if (!strcmp(ext.c_str(), "psk"))
-                ImportPSK(name.c_str(), params, resource->m_master);
-            #endif
-            #ifdef IMPORT_W2MESH
-            else if (!strcmp(ext.c_str(), "w2mesh") || !strcmp(ext.c_str(), "w2mi"))
-                ImportW2Mesh(name.c_str(), params, resource->m_master);
-            #endif
-            #ifdef IMPORT_ASSIMP
-            else
-                AssImpLoadScene(name.c_str(), params, resource->m_master);
-            #endif
+            bool foundLoader = false;
+            for (ResourceLoader* loader : g_loaders)
+            {
+                if (loader->SupportsExtension(ext.c_str()))
+                {
+                    loader->Import(fullName.c_str(), params, resource->m_master);
+                    foundLoader = true;
+                }
+            }
+
+            if (!foundLoader)
+                assertm("%s: no loader found for file", filename);
 
             FileSystem::PopCWD();
 

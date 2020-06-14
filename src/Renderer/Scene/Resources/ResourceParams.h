@@ -44,3 +44,11 @@ private:
     ShaderDefineVector m_vertexShaderDefines;
     ShaderDefineVector m_pixelShaderDefines;
 };
+
+class ResourceLoader
+{
+public:
+    ResourceLoader() {}
+    virtual bool SupportsExtension(const char* extension) = 0;
+    virtual void Import(const char* filename, const ResourceParams& params, SceneObject* attachObject) = 0;
+};

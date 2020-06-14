@@ -32,6 +32,10 @@
 #include "Renderer/Pass/Chain/PassChain.h"
 #include "System/Log.h"
 
+#include "Renderer/Loader/AssImp/AssImpSceneLoader.h"
+#include "Renderer/Loader/PSK/PSKLoader.h"
+#include "Renderer/Loader/W2Mesh/W2MeshLoader.h"
+
 // postproc include
 #include "Renderer/Pass/SceneRenderer/ForwardSceneRendererPass.h"
 #include "Renderer/Pass/SceneRenderer/DeferredSceneRendererPass.h"
@@ -461,6 +465,9 @@ public:
     void Init()
     {
         Resources::Init();
+        Resources::RegisterLoader(new PSKResourceLoader);
+        Resources::RegisterLoader(new W2MeshResourceLoader);
+        Resources::RegisterLoader(new AssImpMeshResourceLoader);
     }
     void Done()
     {

@@ -139,7 +139,7 @@ void BuildBiNormalsAndTangents(const std::vector<VPoint>& pointNormals, std::vec
     }
 }
 
-void ImportPSK(const char* filename, const ResourceParams& params, SceneObject* attachObject)
+void PSKResourceLoader::Import(const char* filename, const ResourceParams& params, SceneObject* attachObject)
 {
     FILE* fin = fopen(filename, "rb");
 

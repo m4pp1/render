@@ -9,6 +9,7 @@ class SceneObject;
 namespace Resources
 {
     void Init();
+    void RegisterLoader(ResourceLoader* loader);
     void Done();
 
     Resource* Load(const char* filename, const ResourceParams& params);
