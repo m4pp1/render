@@ -744,10 +744,10 @@ x fix android compile warnings >_<
 - timer code in Application is clunky, this should be coming from the platform. surely?
 - Scene is dependant on Resources, feels weird
 
-- AnimationChannel.cpp: figure out how to deal with ANDROID ifdef
+x AnimationChannel.cpp: figure out how to deal with ANDROID ifdef
   at the very least move the code out of here
-- move AppResourcesWrapper to Resources.h
-  and use in render too
+x move AppResourcesWrapper to Resources.h
+  and use in render too [this isn't applicable now we have plugins]
 x Resources.cpp: rework as pluggable importers
 - Vulkan::FlushDeferredDestroy() figure out how i get away without wait() on win
 - figure out something with paths we pass in, eg. to m_scene->Import()
