@@ -31,6 +31,7 @@
 #include "Renderer/View/ReflectionView.h"
 #include "Renderer/Pass/Chain/PassChain.h"
 #include "System/Log.h"
+#include "Maths/Smooth.h"
 
 #include "Renderer/Loader/AssImp/AssImpSceneLoader.h"
 #include "Renderer/Loader/PSK/PSKLoader.h"
@@ -406,37 +407,6 @@ public:
 };
 #endif
 
-constexpr size_t SmoothFrames = 32;
-struct SmoothTimer
-{
-    void Reset()
-    {
-        m_recentDT.reserve(SmoothFrames);
-        m_recentDT.clear();
-    }
-
-    void Update(const float dt)
-    {
-        if (m_recentDT.size() == SmoothFrames)
-            m_recentDT.erase(m_recentDT.begin());
-        m_recentDT.push_back(dt);
-    }
-
-    float Get() const
-    {
-        float dt = 0;
-
-        for (size_t i = 0; i < m_recentDT.size(); ++i)
-            dt += m_recentDT[i];
-
-        dt /= m_recentDT.size();
-
-        return dt;
-    }
-
-    std::vector<float> m_recentDT;
-};
-
 #ifdef USE_STUB_PASS
 class StubPass : public Pass
 {
@@ -505,7 +475,7 @@ private:
     LandscapeSceneObject* m_landscapeSceneObject;
     PlaceholderCullableObjects* m_cullables;
 #endif
-    SmoothTimer m_dtSmoother;
+    Smooth<32> m_dtSmoother;
     float m_lastPresentTime = 0;
 
     DefaultGlobalLights* m_defaultGlobalLights;
