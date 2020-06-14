@@ -1529,6 +1529,9 @@
     <ClInclude Include="src\contrib\unreal\UnrealAnimDataStructs.h">
       <Filter>src\contrib\unreal</Filter>
     </ClInclude>
+    <ClInclude Include="src\System\Windows\WindowsInput.h">
+      <Filter>src\System\Windows</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <None Include="src\contrib\assimp\include\color4.inl">

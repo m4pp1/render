@@ -1,5 +1,5 @@
 #include "stdafx.h"
-#include "System/Input.h"
+#include "System/Windows/WindowsInput.h"
 #include "System/Windows/WindowsApplicationInitData.h"
 #include "System/Windows/DX8InputJoystick.h"
 #include "System/Windows/DX8InputKeyboard.h"

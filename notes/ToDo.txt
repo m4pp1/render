@@ -757,6 +757,6 @@ x something is screwing up in the lighting if we breakpoint
 - i think also it works differently if launched from debugger?!  
 x consider SceneRenderPass.h includes ViewLighting.h and copies data
 - tidy up types used in PSKLoader.cpp (System/Types.h)
-- Input.h remove _WINDOWS hack, see comment
+x Input.h remove _WINDOWS hack, see comment
 - is it weird, we have to have CameraInput::Init() and InitForScene()
 - SphereSceneObject.cpp/h: use this in main

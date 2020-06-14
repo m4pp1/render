@@ -30,9 +30,6 @@ namespace Input
         int                 m_mouseButtons;
     };
 
-#ifdef _WINDOWS // can we abstract this away by adding WindowsInput.h, as per android
-    void                    WM_Create(HWND hMainWnd);
-#endif
     void                    Init(const ApplicationInitData& initData);
 
     void                    PreMessageLoopUpdate();
