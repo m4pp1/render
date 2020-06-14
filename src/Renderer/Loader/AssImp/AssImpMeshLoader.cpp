@@ -17,8 +17,13 @@
 #include "RenderAPI/Base/Texture/Texture.h"
 #include "System/crc32.h"
 
+#ifdef _WINDOWS
 #include "contrib/assimp/include/mesh.h"
 #include "contrib/assimp/include/material.h"
+#else
+#include <assimp/mesh.h>
+#include <assimp/material.h>
+#endif
 
 const bool MeshLoaderDebug_LoadWeights = 1; // disabling will also disable animation
 const bool MeshLoaderDebug_AllowSpecular = 1;
@@ -244,12 +249,12 @@ Mesh* AssImpLoadMesh(const struct aiMesh* mesh, const ResourceParams& params, co
         }
     }
 
-    VertexBuffer* vertexBuffer = device->CreateVertexBuffer(ResourceName("assImpVB"), dstStart, (UINT)structSize, mesh->mNumVertices, layoutSetup, false);
+    VertexBuffer* vertexBuffer = device->CreateVertexBuffer(ResourceName("assImpVB"), dstStart, (uint)structSize, mesh->mNumVertices, layoutSetup, false);
     unsigned int numVertices = mesh->mNumVertices;
 
-    std::vector<UINT32> dstIndices;
+    std::vector<u32> dstIndices;
     dstIndices.resize(mesh->mNumFaces * 3);
-    UINT32* dstIndex = &dstIndices[0];
+    u32* dstIndex = &dstIndices[0];
     for (aiFace* srcFace = mesh->mFaces; srcFace < mesh->mFaces + mesh->mNumFaces; ++srcFace)
     {
         assert(srcFace->mNumIndices == 3);
@@ -259,8 +264,8 @@ Mesh* AssImpLoadMesh(const struct aiMesh* mesh, const ResourceParams& params, co
         }
     }
 
-    IndexBuffer* indexBuffer = device->CreateIndexBuffer(ResourceName("assImpIB"), &dstIndices[0], (UINT)dstIndices.size());
-    UINT numIndices = (UINT)dstIndices.size();
+    IndexBuffer* indexBuffer = device->CreateIndexBuffer(ResourceName("assImpIB"), &dstIndices[0], (uint)dstIndices.size());
+    uint numIndices = (uint)dstIndices.size();
 
     Bounds bounds;
     if (mesh->mNumVertices)

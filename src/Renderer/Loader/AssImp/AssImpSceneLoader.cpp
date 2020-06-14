@@ -11,9 +11,15 @@
 #include "System/Log.h"
 #include "System/Timer.h"
 
+#ifdef _WINDOWS
 #include "contrib/assimp/include/cimport.h"
 #include "contrib/assimp/include/scene.h"
 #include "contrib/assimp/include/postprocess.h"
+#else
+#include <assimp/cimport.h>
+#include <assimp/scene.h>
+#include <assimp/postprocess.h>
+#endif
 
 #ifdef _DEBUG
     // enable this to use the debug version of the loader, i'm assuming this is going to catch additional problems

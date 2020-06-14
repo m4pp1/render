@@ -4,7 +4,11 @@
 #include "Renderer/Mesh/Animation/Skeleton.h"
 #include "Renderer/Mesh/Animation/Animation.h"
 
+#ifdef _WINDOWS
 #include "contrib/assimp/include/scene.h"
+#else
+#include <assimp/scene.h>
+#endif
 
 AnimationChannel* ProcessAnimationChannel(const aiNodeAnim* aiChannel, SkeletonBone* foundBone, float duration, float timeScale)
 {

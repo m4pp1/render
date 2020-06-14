@@ -2,7 +2,11 @@
 #include "Renderer/Loader/AssImp/AssImpSkinnedSkeletonLoader.h"
 #include "Renderer/Mesh/Animation/Skeleton.h"
 
+#ifdef _WINDOWS
 #include "contrib/assimp/include/scene.h"
+#else
+#include <assimp/scene.h>
+#endif
 
 typedef std::map<struct aiNode*, bool> KeepBoneMap;
 

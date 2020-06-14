@@ -767,3 +767,6 @@ x Input.h remove _WINDOWS hack, see comment
   - alex
   - olga: has become transparent somehow :S
   x triss: assert in ImageLoader
+
+- pinch would be nice
+- also a menu would be nice (and no crashing)
