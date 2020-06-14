@@ -159,6 +159,26 @@ void Vulkan::Attach()
     g_device->m_width = m_swapChain.GetExtent().width;
     g_device->m_height = m_swapChain.GetExtent().height;
 
+    // whenever swapchain is created, we need to rebuild the pre-rotate transform
+    VkSurfaceTransformFlagBitsKHR transform = m_swapChain.GetTransform();
+    float degrees = 0;
+    switch(transform)
+    {
+#if 0
+    case VK_SURFACE_TRANSFORM_ROTATE_90_BIT_KHR:    degrees = 90.0f;    break;
+    case VK_SURFACE_TRANSFORM_ROTATE_270_BIT_KHR:   degrees = 270.0f;   break;
+#else // no idea why this seems to be necessary (related to #ROTATE_FIX ?)
+    case VK_SURFACE_TRANSFORM_ROTATE_90_BIT_KHR:    degrees = 270.0f;    break;
+    case VK_SURFACE_TRANSFORM_ROTATE_270_BIT_KHR:   degrees =  90.0f;   break;
+#endif
+    case VK_SURFACE_TRANSFORM_ROTATE_180_BIT_KHR:   degrees = 180.0f;   break;
+    default: break;
+    }
+    glm::matrix mat = glm::rotate(glm::identity_matrix(), glm::radians(degrees), glm::vec3(0, 0, 1));
+    Log("rotation: %f degrees, %d x %d\n", degrees, g_device->GetWidth(), g_device->GetHeight());
+    g_device->SetPreRotateMatrix(mat);
+
+    //
     m_passTimings.clear();
 
     m_attached = true;
@@ -619,6 +639,23 @@ void Vulkan::Present(bool isQuitting)
     else
         assert(result == VK_SUCCESS);
 
+#if 1 // #ROTATE_FIX
+    // i don't understand why this is necessary
+    VkSurfaceCapabilitiesKHR surface_properties;
+    VK_CHECK(vkGetPhysicalDeviceSurfaceCapabilitiesKHR(m_foundPhysicalDevice,
+            m_windowSurface.Get(),
+            &surface_properties));
+
+    if (surface_properties.currentExtent.width != g_device->GetWidth() ||
+        surface_properties.currentExtent.height != g_device->GetHeight() ||
+        surface_properties.currentTransform != m_swapChain.GetTransform())
+    {
+        Log("stale data\n");
+        RecreateSwapChain();
+    }
+#endif
+
+    //
     m_swapChain.NextFrame();
 
     m_currCommandBuffer = nullptr;

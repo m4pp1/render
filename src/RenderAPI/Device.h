@@ -164,6 +164,9 @@ public:
     void SetCamera(Camera* camera, glm::vec3 cameraOffset = glm::vec3(0));
     Camera* GetCamera() { return m_cameraVars.m_activeCamera; } // tbh exposing CameraVars might be preferable. the Camera's ProjMatrix won't have jitter applied
 
+    void SetPreRotateMatrix(const glm::matrix& matrix);
+    glm::matrix GetPreRotateMatrix() const;
+
     void GetViewportRect(ScissorRect& viewportRect) const;
 
     void ClearRenderTarget(Texture* texture, const glm::vec4* clearColour4); // NULL clearColour4 = clear to clear colour

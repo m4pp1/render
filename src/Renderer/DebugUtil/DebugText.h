@@ -6,6 +6,7 @@ class Device;
 namespace DebugText
 {
     void Init(Device* device);
+    void RecalculateFontSize(Device* device);
 
     void BeginView();
     void SetViewMatrix(const glm::matrix& viewMatrix, const glm::matrix& perspMatrix);

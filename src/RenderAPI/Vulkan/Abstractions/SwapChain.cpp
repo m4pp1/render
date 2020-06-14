@@ -161,6 +161,16 @@ void SwapChain::InitSwapChain(LogicalDevice* logicalDevice)
 
     const VkSurfaceCapabilitiesKHR& capabilities = swapChainSupport.GetCapabilities();
 
+#if 0 // #ROTATE_FIX
+    // https://android-developers.googleblog.com/2020/02/handling-device-orientation-efficiently.html
+    if (capabilities.currentTransform & VK_SURFACE_TRANSFORM_ROTATE_90_BIT_KHR ||
+        capabilities.currentTransform & VK_SURFACE_TRANSFORM_ROTATE_270_BIT_KHR)
+    {
+        // Swap to get identity width and height
+        std::swap(extent.width, extent.height);
+    }
+#endif
+
 	uint32_t imageCount = capabilities.minImageCount + 1;
 	if (capabilities.maxImageCount > 0 && imageCount > capabilities.maxImageCount)
 	{
@@ -183,7 +193,12 @@ void SwapChain::InitSwapChain(LogicalDevice* logicalDevice)
 	createInfo.queueFamilyIndexCount = 0; // Optional
 	createInfo.pQueueFamilyIndices = nullptr; // Optional
 
+#if 0//def ANDROID // allow rotation, ie. when the phone is rotated we'd like to keep the top at the rotated top. however: this returns VK_SUBOPTIMAL_KHR constantly
+    createInfo.preTransform = VK_SURFACE_TRANSFORM_IDENTITY_BIT_KHR;
+#else
 	createInfo.preTransform = capabilities.currentTransform;
+#endif
+
 	if (capabilities.supportedCompositeAlpha & VK_COMPOSITE_ALPHA_OPAQUE_BIT_KHR)
     {
         createInfo.compositeAlpha = VK_COMPOSITE_ALPHA_OPAQUE_BIT_KHR;
@@ -208,6 +223,7 @@ void SwapChain::InitSwapChain(LogicalDevice* logicalDevice)
 	// save off values we'll reuse
 	m_swapChainImageFormat = surfaceFormat.format;
 	m_swapChainExtent = extent;
+	m_swapChainTransform = capabilities.currentTransform;
 
 	// populate m_vkSwapChainImages
     std::vector<VkImage> vkSwapChainImages;

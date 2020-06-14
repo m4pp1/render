@@ -29,6 +29,7 @@ public:
     size_t GetNum() const { return m_swapIndexData.size(); }
     VkExtent2D GetExtent() const { assert(m_swapChainExtent.width); return m_swapChainExtent; }
     VkFormat GetFormat() const { assert(m_swapChainImageFormat != VK_FORMAT_UNDEFINED);  return m_swapChainImageFormat; }
+    VkSurfaceTransformFlagBitsKHR GetTransform() const { return m_swapChainTransform; }
 
     struct SwapIndexData
     {
@@ -51,6 +52,7 @@ private:
     VkSwapchainKHR m_vkSwapChain;
     VkFormat m_swapChainImageFormat;
     VkExtent2D m_swapChainExtent;
+    VkSurfaceTransformFlagBitsKHR m_swapChainTransform;
 
     // one per swap chain image
     std::vector<SwapIndexData> m_swapIndexData;

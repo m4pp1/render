@@ -17,6 +17,10 @@
 
 #define USE_PIPELINE_CACHE
 
+#ifdef VULKAN
+    #define USE_PRE_ROTATE_MATRIX
+#endif
+
 Device* Device::sm_device = NULL;
 PipelineStateVariantStack gGlobalPipelineVariantStack; // clunky dependency workaround
 
@@ -24,6 +28,10 @@ glm::vec4 Device::s_clearColour(0, 0.2f, 0.4f, 1.0f);
 
 const float Device::s_specPowerRangeMin = 0.1f;
 const float Device::s_specPowerRangeMax = 1000.0f;
+
+#ifdef USE_PRE_ROTATE_MATRIX
+glm::matrix g_preRotateMatrix;
+#endif
 
 //
 //
@@ -37,6 +45,10 @@ void Device::InitCommon()
     m_textureManager = new TextureManager;
     m_currentPassWireframe = false;
     m_resourcesWrapper->Init();
+
+#ifdef USE_PRE_ROTATE_MATRIX
+    g_preRotateMatrix = glm::identity_matrix();
+#endif
 }
 
 void Device::DoneCommon()
@@ -277,6 +289,23 @@ void Device::DestroyPipelineState(PipelineState* pipelineState)
 #endif
 }
 
+void Device::SetPreRotateMatrix(const glm::matrix& matrix)
+{
+#ifdef USE_PRE_ROTATE_MATRIX
+    g_preRotateMatrix = matrix;
+#endif
+}
+
+glm::matrix Device::GetPreRotateMatrix() const
+{
+#ifdef USE_PRE_ROTATE_MATRIX
+    return g_preRotateMatrix;
+#else
+    return glm::identity_matrix();
+#endif
+}
+
+
 void CameraVars::Set(Camera* camera, const glm::vec3& cameraOffset)
 {
     m_activeCamera = camera;;
@@ -291,7 +320,10 @@ void CameraVars::Set(Camera* camera, const glm::vec3& cameraOffset)
     // cache vars
     const glm::matrix& currView = camera->GetViewMatrix();
     const glm::matrix& lastView = camera->GetLastViewMatrix();
-    const glm::matrix& currProj = camera->GetProjMatrix();
+    glm::matrix currProj = camera->GetProjMatrix();
+#ifdef USE_PRE_ROTATE_MATRIX
+    currProj = glm::mul(currProj, g_preRotateMatrix);
+#endif
 
     m_currView = currView;
     m_lastViewProj = glm::mul(glm::mul(lastView,currProj), m_jitter);
@@ -309,8 +341,11 @@ void Device::SetCamera(Camera* camera, glm::vec3 cameraOffset)
 
     // cache vars
     const glm::matrix& currView = camera->GetViewMatrix();
-    const glm::matrix& currProj = camera->GetProjMatrix();
+    glm::matrix currProj = camera->GetProjMatrix();
     const glm::matrix& jitter = vars.m_jitter;
+#ifdef USE_PRE_ROTATE_MATRIX
+    currProj = glm::mul(currProj, g_preRotateMatrix);
+#endif
 
     // write cb
     PerViewConstantBuffer cb;

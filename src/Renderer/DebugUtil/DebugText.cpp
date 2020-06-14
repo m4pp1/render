@@ -46,21 +46,6 @@ namespace DebugText
 
     void Init(Device* device)
     {
-        float fontPixels = 16.0f;
-        float displayCharsX = device->GetWidth()  / fontPixels;
-        float displayCharsY = device->GetHeight() / fontPixels;
-#ifdef ANDROID
-        // TODO: some way of querying DPI
-        {
-            float scale = 0.25f;
-            displayCharsX *= scale;
-            displayCharsY *= scale;
-        }
-#endif
-
-        g_2dCharW = 1.0f / displayCharsX;
-        g_2dCharH = 1.0f / displayCharsY;
-
         // material setup
         GenericMaterialSetup materialSetup;
         materialSetup.m_name = "text";
@@ -122,6 +107,29 @@ namespace DebugText
         //
         g_material = MaterialManager::Alloc(g_pipelineState, materialSetup);
         assert(g_material);
+
+        //
+        RecalculateFontSize(device);
+    }
+
+    void RecalculateFontSize(Device* device)
+    {
+        float fontPixels = 16.0f;
+        float displayCharsX = device->GetWidth()  / fontPixels;
+        float displayCharsY = device->GetHeight() / fontPixels;
+        #ifdef ANDROID
+        // TODO: some way of querying DPI
+        {
+            // at 1, we are assuming text is 16 pixels across
+            // phone pixels are very small
+            float fontscale = 3.0f;
+            displayCharsX /= fontscale;
+            displayCharsY /= fontscale;
+        }
+        #endif
+
+        g_2dCharW = 1.0f / displayCharsX;
+        g_2dCharH = 1.0f / displayCharsY;
     }
 
     void Done(Device* device)
@@ -195,6 +203,7 @@ namespace DebugText
     void Render2D(const char* text, const glm::vec3& pos, glm::vec4 colour)
     {
         glm::matrix matrix = glm::translate(pos);
+        matrix = glm::mul(matrix, Device::Get()->GetPreRotateMatrix());
 
         Render(text, pos, colour, g_2dCharW, g_2dCharH, matrix);
     }
@@ -205,6 +214,7 @@ namespace DebugText
         matrix[3] = glm::vec4(pos, 1);
 
         matrix = glm::mul(matrix, g_viewPerspMatrix);
+        matrix = glm::mul(matrix, Device::Get()->GetPreRotateMatrix());
 
         Render(text, glm::zero<glm::vec3>(), colour, g_textScale, g_textScale, matrix);
     }
