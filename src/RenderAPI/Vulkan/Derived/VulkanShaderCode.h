@@ -65,67 +65,7 @@ public:
             m_typeName = TypeToString(reflectedBinding->descriptor_type);
             m_set = reflectedBinding->set;
             m_binding = reflectedBinding->binding;
-
-        }
-
-        struct Member
-        {
-            std::string     m_name;
-            std::string     m_typeName;
-            uint32_t        m_absolute_offset;
-            uint32_t        m_size;
-        };
-
-        void GatherMembers(const SpvReflectDescriptorBinding* reflectedBinding, std::vector<Member&> members)
-        {
-            AddChildMembers(reflectedBinding->block, "", members);
-        }
-
-        void AddChildMembers(const SpvReflectBlockVariable& block, const std::string& baseName, std::vector<Member&> members)
-        {
-            const SpvReflectBlockVariable* membersBegin = block.members;
-            const SpvReflectBlockVariable* membersEnd = block.members + block.member_count;
-
-            for(const SpvReflectBlockVariable* memberIn = membersBegin; memberIn < membersEnd; ++memberIn)
-            {
-                SpvReflectTypeDescription* typeDescription = memberIn->type_description;
-
-                std::string fullName;
-                if (baseName.size())
-                    fullName = baseName + ".";
-                fullName.append(std::string(typeDescription->struct_member_name));
-
-                Member memberOut;
-                memberOut.m_name = fullName;
-
-                const char* typeName = typeDescription->type_name ? typeDescription->type_name : "unknown";
-                switch (typeDescription->op)
-                {
-                case SpvOpTypeInt:      typeName = "int"; break;
-                case SpvOpTypeFloat:    typeName = "float"; break;
-                case SpvOpTypeVector:   typeName = "vector"; break;
-                case SpvOpTypeMatrix:   typeName = "matrix"; break;
-                default:                break;
-                }
-                memberOut.m_typeName = typeName;
-                const SpvReflectNumericTraits& numericTraits = typeDescription->traits.numeric;
-                if (numericTraits.vector.component_count)
-                    memberOut.m_typeName.append(std::to_string(numericTraits.vector.component_count));
-                const SpvReflectArrayTraits& arrayTraits = typeDescription->traits.array;
-                for (uint32_t i = 0; i < arrayTraits.dims_count; ++i)
-                {
-                    memberOut.m_typeName.append("[");
-                    memberOut.m_typeName.append(std::to_string(arrayTraits.dims[i]));
-                    memberOut.m_typeName.append("]");
-                }
-
-                memberOut.m_absolute_offset = memberIn->absolute_offset;
-                memberOut.m_size = memberIn->size;
-
-                members.push_back(memberOut);
-
-                AddChildMembers(*memberIn, fullName, members);
-            }
+            m_block = &reflectedBinding->block;
         }
 
         const char*         m_name;
@@ -133,11 +73,21 @@ public:
         VkDescriptorType    m_type;
         uint32_t            m_set;
         uint32_t            m_binding;
+        const SpvReflectBlockVariable* m_block;
+    };
+
+    struct Member
+    {
+        std::string     m_name;
+        std::string     m_typeName;
+        uint32_t        m_absolute_offset;
+        uint32_t        m_size;
     };
 
     const std::vector<Binding>& GetCachedBindings() const { return m_bindings; }
 
     void GatherInputAttributes(std::vector<SpvReflectInterfaceVariable*>& inputAttributes) const;
+    static void GatherMembers(const Binding& binding, std::vector<Member>& members);
 
     void ValidateEntryPoint() const;
     #endif
@@ -159,6 +109,8 @@ private:
     static const char* ShaderDefineVectorToString(const ShaderDefineVector& shaderDefinesVector);
 
     #ifdef VK_REFLECTION
+    static void GatherMembersRecurse(const SpvReflectBlockVariable& block, const std::string& baseName, std::vector<Member> members);
+
     SpvReflectShaderModule m_reflection;
     std::vector<Binding> m_bindings;
     #endif

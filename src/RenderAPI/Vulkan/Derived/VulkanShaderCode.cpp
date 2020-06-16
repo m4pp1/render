@@ -4,6 +4,8 @@
 #include "RenderAPI/Vulkan/Vulkan.h"
 #include "System/Log.h"
 
+//#define DEBUG_DUMP_BINDINGS
+
 VulkanShaderCode* VulkanShaderCode::Create(
     VkDevice vkLogicalDevice,
     const ShaderCodeSetup& shaderCodeSetup,
@@ -52,15 +54,18 @@ VulkanShaderCode* VulkanShaderCode::Create(
 #endif
     );
 
+#ifdef DEBUG_DUMP_BINDINGS // useful when you hit unaligned offset errors
     Log("dumping bindings\n");
     for (const VulkanShaderCode::Binding& binding : shaderCode->GetCachedBindings())
     {
         Log("%d:%2d type:%20s name:%s\n", binding.m_set, binding.m_binding, binding.m_typeName, binding.m_name);
 
-        std::vector<VulkanShaderCode::Binding::Member> members;
-        for(const VulkanShaderCode::Binding::Member& member : members)
+        std::vector<VulkanShaderCode::Member> members;
+        GatherMembers(binding, members);
+        for(const VulkanShaderCode::Member& member : members)
             Log("%32s type:%20s name:%s (offset:%d size:%d)\n", "", member.m_typeName.c_str(), member.m_name.c_str(), member.m_absolute_offset, member.m_size);
     }
+#endif
 
     VkShaderModuleCreateInfo createInfo = {};
     createInfo.sType = VK_STRUCTURE_TYPE_SHADER_MODULE_CREATE_INFO;
@@ -153,6 +158,58 @@ void VulkanShaderCode::GatherInputAttributes(std::vector<SpvReflectInterfaceVari
     inputAttributes.resize(numInputs);
     if (numInputs)
         result = spvReflectEnumerateInputVariables(&m_reflection, &numInputs, &inputAttributes[0]);
+}
+
+void VulkanShaderCode::GatherMembers(const Binding& binding, std::vector<Member>& members)
+{
+    GatherMembersRecurse(*binding.m_block, "", members);
+}
+
+void VulkanShaderCode::GatherMembersRecurse(const SpvReflectBlockVariable& block, const std::string& baseName, std::vector<Member> members)
+{
+    const SpvReflectBlockVariable* membersBegin = block.members;
+    const SpvReflectBlockVariable* membersEnd = block.members + block.member_count;
+
+    for (const SpvReflectBlockVariable* memberIn = membersBegin; memberIn < membersEnd; ++memberIn)
+    {
+        SpvReflectTypeDescription* typeDescription = memberIn->type_description;
+
+        std::string fullName;
+        if (baseName.size())
+            fullName = baseName + ".";
+        fullName.append(std::string(typeDescription->struct_member_name));
+
+        Member memberOut;
+        memberOut.m_name = fullName;
+
+        const char* typeName = typeDescription->type_name ? typeDescription->type_name : "unknown";
+        switch (typeDescription->op)
+        {
+        case SpvOpTypeInt:      typeName = "int"; break;
+        case SpvOpTypeFloat:    typeName = "float"; break;
+        case SpvOpTypeVector:   typeName = "vector"; break;
+        case SpvOpTypeMatrix:   typeName = "matrix"; break;
+        default:                break;
+        }
+        memberOut.m_typeName = typeName;
+        const SpvReflectNumericTraits& numericTraits = typeDescription->traits.numeric;
+        if (numericTraits.vector.component_count)
+            memberOut.m_typeName.append(std::to_string(numericTraits.vector.component_count));
+        const SpvReflectArrayTraits& arrayTraits = typeDescription->traits.array;
+        for (uint32_t i = 0; i < arrayTraits.dims_count; ++i)
+        {
+            memberOut.m_typeName.append("[");
+            memberOut.m_typeName.append(std::to_string(arrayTraits.dims[i]));
+            memberOut.m_typeName.append("]");
+        }
+
+        memberOut.m_absolute_offset = memberIn->absolute_offset;
+        memberOut.m_size = memberIn->size;
+
+        members.push_back(memberOut);
+
+        GatherMembersRecurse(*memberIn, fullName, members);
+    }
 }
 
 void VulkanShaderCode::ValidateEntryPoint() const
