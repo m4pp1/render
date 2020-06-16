@@ -128,7 +128,7 @@ typedef uint32_t    THashType;
 
 namespace ShaderCache
 {
-    const char* Path = "../ShaderCache/";
+    const char* Path = "ShaderCache/";
 
     THashType CRCCompileOptions(const CompileOptions& compileOptions)
     {
@@ -144,7 +144,7 @@ namespace ShaderCache
     char* Load(const THashType optionsHash, size_t& size, THashType& preprocHash)
     {
         char filename[256];
-        sprintf(filename, "%s%x.cache", Path, optionsHash);
+        sprintf(filename, "%s%s%x.cache", FileSystem::GetTempPath().c_str(), Path, optionsHash);
 
         char* buffer = nullptr;
         FILE* fin = fopen(filename, "rb"); // TODO: annoying this can't shader LoadFile(), but return value complicates
@@ -171,15 +171,11 @@ namespace ShaderCache
 
     void Save(const THashType optionsHash, const THashType preprocHash, char* buffer, const size_t size)
     {
-#ifdef ANDROID
-        // TODO: all sorts of things missing here
-        // - CreateDirectory()
-        // - area of the filesystem we can write to
-#else
         char filename[512];
-        sprintf(filename, "%s%x.cache", Path, optionsHash);
+        sprintf(filename, "%s%s", FileSystem::GetTempPath().c_str(), Path);
 
-        CreateDirectoryA(Path, nullptr);
+        FileSystem::CreateDirectory(filename);
+        sprintf(filename + strlen(filename), "%x.cache", optionsHash);
 
         FILE* fout = fopen(filename, "wb");
         if (fout)
@@ -193,7 +189,6 @@ namespace ShaderCache
             std::string cwd = FileSystem::GetCWD();
             assert(false);
         }
-#endif
     }
 }
 

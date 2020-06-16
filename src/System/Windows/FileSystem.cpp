@@ -16,6 +16,12 @@ namespace FileSystem
         return g_appDataPath;
     }
 
+    std::string GetTempPath()
+    {
+        // to keep things simple, just return the data directory
+        return g_appDataPath;
+    }
+
     // convert path to linux style slashes, this is a bit dodgy, but windows tolerates it
     // and it makes code which searches for path delimiters elsewhere more portable
     void ConvertPathToLinux(char* path)
@@ -84,5 +90,16 @@ namespace FileSystem
         }
 
         return exists;
+    }
+
+    bool CreateDirectory(const std::string& path)
+    {
+        if (CreateDirectoryA(path.c_str(), nullptr))
+            return true;
+
+        if (GetLastError() == ERROR_ALREADY_EXISTS)
+            return true;
+
+        return false;
     }
 }
