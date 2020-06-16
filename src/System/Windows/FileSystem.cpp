@@ -8,7 +8,7 @@ namespace FileSystem
 
     void Init()
     {
-        g_appDataPath = GetCWD();
+        g_appDataPath = GetCWD() + "\\";
     }
 
     std::string GetAppDataPath()

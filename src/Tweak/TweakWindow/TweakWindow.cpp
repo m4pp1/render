@@ -135,7 +135,7 @@ void TweakWindow::NotifyChangedExternally(TweakBase* var)
 
 void TweakWindow::LoadOpenGroups()
 {
-    std::string opendb = FileSystem::GetAppDataPath() + "\\" + OpenGroupsFilename;
+    std::string opendb = FileSystem::GetAppDataPath() + OpenGroupsFilename;
     FILE* fin;
     
     if (!fopen_s(&fin, opendb.c_str(), "rt"))
@@ -158,7 +158,7 @@ void TweakWindow::SetGroupOpen(const std::string& name, bool open)
 {
     m_openGroups[name] = open;
 
-    std::string opendb = FileSystem::GetAppDataPath() + "\\" + OpenGroupsFilename;
+    std::string opendb = FileSystem::GetAppDataPath() + OpenGroupsFilename;
     FILE* fout;
     if (!fopen_s(&fout, opendb.c_str(), "wt"))
     {

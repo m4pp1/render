@@ -40,7 +40,6 @@ ShaderCodeSetup::ShaderCodeSetup(const ShaderType type, std::string filename, co
         // seems kinda weird assets/ isn't in the path
         m_filename.append("shaders/");
 #else
-        m_filename.append("\\");
         m_filename.append("Shaders\\");
 #endif
         m_pathLength = m_filename.size();
