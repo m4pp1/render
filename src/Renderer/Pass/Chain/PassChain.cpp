@@ -174,7 +174,7 @@ SubPass* PassChain::Attach_AddSubPassSetup(const Pass::SubPassSetup& subPassSetu
                     assert(shaderType == ShaderType_Frag);
 
                     Attachment* attachment = Attach_FindAttachmentByName(inputName, sourceSubPass, lastEnabledSubPass);
-                    assertm(attachment, "%s: could not find attachment", inputName);
+                    assertm(attachment, "%s: could not find attachment %s", subPassSetup.m_name.c_str(), inputName);
 
                     // search to see if this has been referenced as an output
                     // (this is really only intended to ensure depthstencils share an AttachmentRef)

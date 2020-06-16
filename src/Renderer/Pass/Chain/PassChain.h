@@ -12,7 +12,7 @@ public:
     PassChain(const ResourceName& name);
     ~PassChain();
     
-    void Setup_AddPass(Pass* pass) { m_passes.push_back(pass); }
+    void Setup_AddPass(Pass* pass) { assert(pass); m_passes.push_back(pass); }
 
     void Attach(Device* device);
     //Texture* GetTexture(const std::string& name) const; // hopefully placeholder

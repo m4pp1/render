@@ -8,6 +8,7 @@
 #include "stdafx.h"
 #include "Renderer/Pass/Pass.h"
 #include "RenderAPI/Device.h"
+#include "RenderAPI/DeviceTimer.h"
 
 class DebugPass : public Pass, public DeviceInitable
 {
@@ -25,7 +26,7 @@ public:
     void SetCamera(Camera* camera);
 
     //
-    void SetStats(float updateTime, float lastPresentTime);
+    void SetStats(const FrameStats& frameStats);
     void SetPassTimings(const PassTimingVector& timings);
 
 protected:
@@ -44,7 +45,8 @@ protected:
 private:
     char m_statusText[256];
 
-    float m_updateTime, m_renderTime, m_lastPresentTime;
+    FrameStats m_frameStats;
+    float m_gpuTime;
     bool m_beginViewCalled;
     std::vector<PassTimingVector> m_timingHistory;
     PassTimingVector m_timings;

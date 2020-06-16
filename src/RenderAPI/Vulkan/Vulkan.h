@@ -89,7 +89,7 @@ struct Vulkan
     void MatrixBeginFrame(CommandBuffer* commandBuffer);
     void MatrixEndFrame(CommandBuffer* commandBuffer);
 
-    void BeginFrame();
+    float BeginFrame();
     void Present(bool isQuitting);
 
     void MarkerBegin(const char* text, CommandBuffer* commandBuffer = nullptr);

@@ -535,7 +535,7 @@ void Vulkan::DoneCommandBuffers()
 // Draw
 //
 
-void Vulkan::BeginFrame()
+float Vulkan::BeginFrame()
 {
     VkResult result;
 
@@ -547,12 +547,14 @@ void Vulkan::BeginFrame()
 
     // get an image from the swap chain
     uint32_t imageIndex;
+    Timer acquireTimer;
     result = m_swapChain.Acquire(imageIndex);
+    float acquireTime = acquireTimer.Update();
 
     if (result == VK_ERROR_OUT_OF_DATE_KHR)
     {
         RecreateSwapChain();
-        return;
+        return acquireTime;
     }
     else
         assert(result == VK_SUCCESS || result == VK_SUBOPTIMAL_KHR);
@@ -568,6 +570,8 @@ void Vulkan::BeginFrame()
     BeginMainCommandBuffer();
 
     m_lastState.Reset();
+
+    return acquireTime;
 }
 
 void Vulkan::BeginCopyCommandBuffer()

@@ -9,6 +9,7 @@
 #include "System/Timer.h"
 #include "System/RenderDoc.h"
 #include "RenderAPI/Device.h"
+#include "RenderAPI/DeviceTimer.h"
 #include "Renderer/Scene/Scene.h"
 #include "Renderer/Scene/Renderer/ImmediateSceneRenderer.h"
 #include "Renderer/Scene/Renderer/FrustumCulledSceneRenderer.h"
@@ -476,7 +477,6 @@ private:
     PlaceholderCullableObjects* m_cullables;
 #endif
     Smooth<32> m_dtSmoother;
-    float m_lastPresentTime = 0;
 
     DefaultGlobalLights* m_defaultGlobalLights;
     DummyTweakClass* m_dummy;
@@ -494,7 +494,7 @@ private:
     TweakWindow* m_tweakWindow;
 #endif
 
-    Timer m_timer;
+    FrameStatsHelper m_frameStatsHelper;
 };
 
 Application* gApplication = new RenderApplication;
@@ -563,7 +563,7 @@ void RenderApplication::InitScene(const ApplicationInitData& initData)
 #ifdef USE_DEFERRED_RENDERER
         m_mainSceneRenderPass = new DeferredSceneRendererRenderPass("mainScene", DeviceRenderTargetFormat_ARGB_Float, 1, Pass::SubPassSetup::AttachmentNameDepth, hasSkyBox);
 #else
-        SceneRendererPass* mainSceneRenderPass = new ForwardSceneRendererRenderPass("mainScene", DeviceRenderTargetFormat_ARGB_Float, 1, Pass::SubPassSetup::AttachmentNameDepth, hasSkyBox);
+        m_mainSceneRenderPass = new ForwardSceneRendererRenderPass("mainScene", DeviceRenderTargetFormat_ARGB_Float, 1, Pass::SubPassSetup::AttachmentNameDepth, hasSkyBox);
 #endif
         m_passChain->Setup_AddPass(m_mainSceneRenderPass);
 
@@ -594,10 +594,12 @@ void RenderApplication::InitScene(const ApplicationInitData& initData)
         m_passChain->Setup_AddPass(godRaysPass);
 #endif
         m_passChain->Setup_AddPass(new ChromaticShiftPass);
+#ifdef USE_DEFERRED_RENDERER // velocity and normals only available in deferred
 #ifdef USE_TAA
         m_passChain->Setup_AddPass(new TAAPass(m_mainView));
 #else
         m_passChain->Setup_AddPass(new AntiAliasPass);
+#endif
 #endif
         m_passChain->Setup_AddPass(m_debugPostProcess);
         m_passChain->Setup_AddPass(new CopyPass); // TODO: can we remove this?
@@ -815,7 +817,9 @@ void RenderApplication::PreTick()
 
 bool RenderApplication::Tick(const ApplicationTickData& tickData)
 {
-    float dt = m_timer.Update();
+    FrameStats lastFrameStats;
+    float dt = m_frameStatsHelper.BeginTick(lastFrameStats);
+    Timer tickTicker;
 
 #ifdef USE_STUB_PASS
     m_device->BeginFrame();
@@ -860,7 +864,7 @@ bool RenderApplication::Tick(const ApplicationTickData& tickData)
 
     m_dtSmoother.Update(dt);
     dt = m_dtSmoother.Get();
-    m_debugPostProcess->SetStats(dt, m_lastPresentTime); // render stats
+    m_debugPostProcess->SetStats(lastFrameStats); // render stats
 
     PassTimingVector timings;
     m_device->PopulatePassTimings(timings); // on vulkan this information is actually updated after BeginFrame(), but a little latency seems ok
@@ -889,9 +893,11 @@ bool RenderApplication::Tick(const ApplicationTickData& tickData)
     m_passChain->PostProcessAndEnd(m_device);
 
 	// present
-    Timer presentTime;
-    m_device->Present(false); // TODO: can we remove this flag?
-    m_lastPresentTime = presentTime.Update(); // TODO: i think there are other contributing delays
+    {
+        Timer presentTimer;
+        m_device->Present(false); // TODO: can we remove this flag?
+        m_frameStatsHelper.SetPresentTime(presentTimer.Update());
+    }
 
     #ifdef TERRAIN_TEST
     //device.PopDebugEvent();
@@ -911,8 +917,7 @@ bool RenderApplication::Tick(const ApplicationTickData& tickData)
     m_camera->EndFrame();
 #endif
 
-//if (queueRedo)
-//    goto redo;
+    m_frameStatsHelper.EndTick(tickTicker.Update());
 
     return true;
 }
@@ -935,7 +940,9 @@ void RenderApplication::DoneScene()
     delete m_passChain;
     delete m_camera;
     delete m_device;
+#ifdef TWEAK_ENABLED
     delete m_tweakWindow;
+#endif
 #endif
 }
 

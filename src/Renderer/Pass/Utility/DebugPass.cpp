@@ -27,11 +27,9 @@ void DebugPass::Done(Device* device)
     DebugBounds::Done(device);
 }
 
-void DebugPass::SetStats(float updateTime, float lastPresentTime)
+void DebugPass::SetStats(const FrameStats& frameStats)
 {
-    m_updateTime = updateTime;
-    m_renderTime = 0;
-    m_lastPresentTime = lastPresentTime;
+    m_frameStats = frameStats;
 }
 
 void DebugPass::SetPassTimings(const PassTimingVector& timings)
@@ -40,9 +38,9 @@ void DebugPass::SetPassTimings(const PassTimingVector& timings)
 
     m_timings.clear();
 
-    m_renderTime = 0;
+    m_gpuTime = 0;
     for (const PassTiming& timing : timings)
-        m_renderTime += timing.time;
+        m_gpuTime += timing.time;
 
     for (const PassTiming& timing : timings)
     {
@@ -90,7 +88,15 @@ void DebugPass::BeginView(Device* device)
     float radius = bounds.CalcRadius();
 #endif
 
-    sprintf(m_statusText, "Update: %.02f fps (%.02f ms) Render: %.02f, Present: %d ms", 1.0f / m_updateTime, m_updateTime * 1000.0f, m_renderTime / 1000.0f, (int)(m_lastPresentTime * 1000.0f));
+    float total = m_frameStats.Total();
+    sprintf(m_statusText, "[CPU] Eng:%5.02f A:%5.02f P:%5.02f OS:%5.02f = %5.02fms [GPU] %.02fms [FPS] %6.02f",
+        m_frameStats.engineTime * 1000.0f,
+        m_frameStats.acquireTime * 1000.0f,
+        m_frameStats.presentTime * 1000.0f,
+        m_frameStats.osTime * 1000.0f,
+        total * 1000.0f,
+        m_gpuTime / 1000.0f, // TODO: this seems to be in usec, everything else is in seconds
+        1.0f / total);
     //Log("%s\n", m_statusText);
     DebugText::Render2D(m_statusText, glm::vec3(-1.0f, -1.0f, 0), glm::vec4(1, 1, 1, 1));
 
