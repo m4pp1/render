@@ -65,7 +65,7 @@ float ambient = 0.2f;
 //#define USE_STUB_PASS // nb. need to comment CameraView::DebugRender() out of DebugPass
 //#define GLOBAL_POS_LIGHT
 //#define SKINANDBONES_REF_TEST
-//#define TERRAIN_TEST
+#define TERRAIN_TEST
 //#define TERRAIN_TEST_GOD_RAYS
 #define TERRAIN_TEST_WATER_EDGE
 //#define DEBUG_RENDER_UNIT_CUBE
@@ -871,7 +871,7 @@ bool RenderApplication::Tick(const ApplicationTickData& tickData)
     m_scene->ApplySceneLightsToViewLighting(m_device->GetLightingConfig(), viewLighting);
 
     #ifdef TERRAIN_TEST
-    m_reflectionSceneRenderPass->Configure(m_reflectionView, m_camera, m_scene, &viewLighting);
+    m_reflectionSceneRenderPass->Configure(m_reflectionView, m_camera, m_scene, viewLighting);
     #endif
 
     m_mainSceneRenderPass->Configure(m_mainView, m_camera, m_scene, viewLighting);

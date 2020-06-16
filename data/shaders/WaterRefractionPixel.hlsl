@@ -19,8 +19,8 @@ VK_BINDING(MaterialDescriptorSetBinding_FirstFragMaterialUniformBuffer + 4, Desc
 
     float4      g_specular;
 
-    float       g_inlandLumBoost;
     float2      g_oneOverScreenSize;
+    float       g_inlandLumBoost;
     float       g_refractScale;
     float       g_distScaleDiv;
 

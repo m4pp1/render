@@ -86,7 +86,9 @@ void LogicalDevice::Init(VkPhysicalDevice vkPhysicalDevice, WindowSurface* windo
         if (enableValidationLayers)
         {
             requiredLayers.push_back(VulkanDebug::ValidationLayerName);
-            requiredExtensions.push_back(VK_KHR_RELAXED_BLOCK_LAYOUT_EXTENSION_NAME); // allow weird layouts, eg. "float then float3"
+            #if 0 // my mediapad m5 doesn't support this :(
+            //requiredExtensions.push_back(VK_KHR_RELAXED_BLOCK_LAYOUT_EXTENSION_NAME); // allow weird layouts, eg. "float then float3"
+            #endif
 
             VulkanDebug::DeviceProbe(vkPhysicalDevice, requiredExtensions); // this is a *device* extension
         }

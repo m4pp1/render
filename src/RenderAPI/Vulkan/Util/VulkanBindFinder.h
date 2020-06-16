@@ -24,19 +24,8 @@ struct VulkanBindFinder
     {
         for (const VulkanShaderCode::Binding& bind : *m_bindings)
         {
-            const char* bindingName;
+            const char* bindingName = bind.m_name;
             const SpvReflectDescriptorType bindType = (SpvReflectDescriptorType)bind.m_type; // dodgy, but enums match
-
-            switch (bindType)
-            {
-            case SPV_REFLECT_DESCRIPTOR_TYPE_SAMPLED_IMAGE:
-            case SPV_REFLECT_DESCRIPTOR_TYPE_SAMPLER:
-                bindingName = bind.m_name;
-                break;
-            default:
-                bindingName = bind.m_typeName;
-                break;
-            }
 
             if (bind.m_set == Vulkan::DescriptorSet_Material &&
                 bindType == descriptorType &&

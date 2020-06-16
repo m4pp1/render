@@ -84,8 +84,8 @@ private:
 
     struct PixelCB
     {
-        float               m_forceRockAngle;
         glm::vec3           m_mudNoiseTiling;
+        float               m_forceRockAngle;
         float               m_normalMapInfluence;
         float               m_normalZBias;
         float               m_normalZFalloff;

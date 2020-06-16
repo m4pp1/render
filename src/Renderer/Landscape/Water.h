@@ -96,8 +96,8 @@ private:
         glm::vec3           m_specularRGB;
         float               m_specularPower;
 
-        float               m_inlandLumBoost;
         glm::vec2           m_oneOverScreenSize;
+        float               m_inlandLumBoost;
         float               m_refractScale;
         float               m_distScaleDiv;
 

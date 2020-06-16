@@ -2,6 +2,7 @@
 #include "RenderAPI/Vulkan/Derived/VulkanShaderCode.h"
 #include "RenderAPI/Vulkan/glslang/GLSLangCompiler.h"
 #include "RenderAPI/Vulkan/Vulkan.h"
+#include "System/Log.h"
 
 VulkanShaderCode* VulkanShaderCode::Create(
     VkDevice vkLogicalDevice,
@@ -38,15 +39,6 @@ VulkanShaderCode* VulkanShaderCode::Create(
     const char* buffer = CompileGLSL(compileOptions, size);
     assert(buffer);
 
-    VkShaderModuleCreateInfo createInfo = {};
-    createInfo.sType = VK_STRUCTURE_TYPE_SHADER_MODULE_CREATE_INFO;
-    createInfo.codeSize = size;
-    createInfo.pCode = reinterpret_cast<const uint32_t*>(buffer);
-
-    VkShaderModule shaderModule;
-    VkResult result = vkCreateShaderModule(vkLogicalDevice, &createInfo, nullptr, &shaderModule);
-    assert(result == VK_SUCCESS);
-
 #ifdef VK_REFLECTION
     SpvReflectShaderModule reflection;
     SpvReflectResult reflectionResult = spvReflectCreateShaderModule(size, buffer, &reflection);
@@ -54,12 +46,29 @@ VulkanShaderCode* VulkanShaderCode::Create(
 #endif
 
     VulkanShaderCode* shaderCode = new VulkanShaderCode(
-        shaderCodeSetup,
-        shaderModule
+        shaderCodeSetup
 #ifdef VK_REFLECTION
         , reflection
 #endif
     );
+
+    Log("dumping bindings\n");
+    for (const VulkanShaderCode::Binding& binding : shaderCode->GetCachedBindings())
+    {
+        Log("%d:%2d type:%20s name:%s\n", binding.m_set, binding.m_binding, binding.m_typeName, binding.m_name);
+
+        std::vector<VulkanShaderCode::Binding::Member> members;
+        for(const VulkanShaderCode::Binding::Member& member : members)
+            Log("%32s type:%20s name:%s (offset:%d size:%d)\n", "", member.m_typeName.c_str(), member.m_name.c_str(), member.m_absolute_offset, member.m_size);
+    }
+
+    VkShaderModuleCreateInfo createInfo = {};
+    createInfo.sType = VK_STRUCTURE_TYPE_SHADER_MODULE_CREATE_INFO;
+    createInfo.codeSize = size;
+    createInfo.pCode = reinterpret_cast<const uint32_t*>(buffer);
+
+    VkResult result = vkCreateShaderModule(vkLogicalDevice, &createInfo, nullptr, &shaderCode->m_vkShaderModule);
+    assert(result == VK_SUCCESS);
 
     delete[] compileOptions.definesString;
     delete[] buffer;
@@ -68,14 +77,13 @@ VulkanShaderCode* VulkanShaderCode::Create(
 }
 
 VulkanShaderCode::VulkanShaderCode(
-    const ShaderCodeSetup& shaderCodeSetup,
-    const VkShaderModule vkShaderModule
+    const ShaderCodeSetup& shaderCodeSetup
 #ifdef VK_REFLECTION
     , const SpvReflectShaderModule& reflection
 #endif
 )
     : ShaderCode(shaderCodeSetup)
-    , m_vkShaderModule(vkShaderModule)
+    , m_vkShaderModule(nullptr)
 #ifdef VK_REFLECTION
     , m_reflection(reflection)
 #endif

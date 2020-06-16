@@ -783,3 +783,8 @@ x Input.h remove _WINDOWS hack, see comment
     result == VK_SUBOPTIMAL_KHR
     actually works now, but i don't like it
   - find something like #ROTATE_FIX which actually works
+- figure out what's going on with my m5
+  > LogicalDevice.cpp: remove VK_KHR_RELAXED_BLOCK_LAYOUT_EXTENSION_NAME
+  > PhysicalDevice: remove deviceFeatures.samplerAnisotropy check and set
+  - something with sync primitives
+

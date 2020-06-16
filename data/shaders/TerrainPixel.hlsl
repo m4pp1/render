@@ -7,8 +7,8 @@
 
 VK_BINDING(MaterialDescriptorSetBinding_FirstFragMaterialUniformBuffer + 4, DescriptorSet_Material) cbuffer cbData : register(b4)
 {
-    float       g_forceRockAngle;
     float3      g_mudNoiseTiling;
+    float       g_forceRockAngle;
     float       g_normalMapInfluence;
     float       g_normalZBias;
     float       g_normalZFalloff;
