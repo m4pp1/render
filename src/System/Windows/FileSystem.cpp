@@ -59,7 +59,7 @@ namespace FileSystem
     void SplitFilename(const std::string& input, std::string& dir, std::string& name, std::string& ext)
     {
         std::string fullName(input);
-        ConvertPathToLinux((char*)fullName.c_str());
+        //ConvertPathToLinux((char*)fullName.c_str()); << try to avoid this. ideally patch windows paths in caller in exceptional cases where it occurs
 
         char* foundExt = const_cast<char*>(strrchr(fullName.c_str(), '.'));
         *foundExt = 0;

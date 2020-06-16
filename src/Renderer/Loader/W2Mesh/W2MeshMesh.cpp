@@ -346,7 +346,7 @@ bool ReadMesh(const LoadContext& ctx, const CookedData& cookedData, const MeshIn
     }
 
     fseek(bufferFin, cookedData.indexBufferOffs + bufferInfo.indicesOffset + firstIndexOffset * 2, SEEK_SET);
-    std::vector<UINT> indices;
+    std::vector<u32> indices;
     indices.resize(meshInfo.numIndices);
     for (u32 i = 0; i < meshInfo.numIndices; ++i)
     {
@@ -421,11 +421,11 @@ bool ReadMesh(const LoadContext& ctx, const CookedData& cookedData, const MeshIn
     size_t structSize = layoutSetup.GetStructSize();
     assert(structSize == sizeof(Vertex));
 
-    VertexBuffer* vertexBuffer = device->CreateVertexBuffer(ResourceName("assImpVB"), &verts[0], (UINT)structSize, (UINT)verts.size(), layoutSetup, false);
-    unsigned int numVertices = (UINT)verts.size();
+    VertexBuffer* vertexBuffer = device->CreateVertexBuffer(ResourceName("assImpVB"), &verts[0], (uint)structSize, (uint)verts.size(), layoutSetup, false);
+    uint numVertices = (uint)verts.size();
 
-    IndexBuffer* indexBuffer = device->CreateIndexBuffer(ResourceName("assImpIB"), &indices[0], (UINT)indices.size());
-    UINT numIndices = (UINT)indices.size();
+    IndexBuffer* indexBuffer = device->CreateIndexBuffer(ResourceName("assImpIB"), &indices[0], (uint)indices.size());
+    uint numIndices = (uint)indices.size();
 
     Bounds bounds;
     if (numVertices)
@@ -497,6 +497,14 @@ void ProcessMaterials(const LoadContext& ctx, std::vector<GenericMaterialSetup>&
             // materials explorer can't load these
 
             const char* pathedFilename = ctx.nameTable.files[matFileID];
+
+            // >> hack path here, rather than in the FileSystem
+            //    we expect w2mesh's to have windows paths
+            char* hack = (char*)pathedFilename;
+            for(char* c = hack; *c; c++)
+                if (*c == '\\')
+                    *c = '/';
+            // <<
 
             std::string dir, name, ext;
             FileSystem::SplitFilename(pathedFilename, dir, name, ext);

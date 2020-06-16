@@ -6,7 +6,11 @@
 #include "stdafx.h"
 #include "Renderer/Loader/W2Mesh/W2MeshXBM.h"
 #include "Renderer/Loader/W2Mesh/W2MeshCommon.h"
+#ifdef _WINDOWS
 #include <io.h>
+#else
+#include "System/FileSystem.h"
+#endif
 
 #include "RenderAPI/Core/Manager/TextureManager.h"
 
@@ -84,14 +88,31 @@ Texture* ProcessBitmapTexture(struct LoadContext& ctx, int savePos)
     size = ftell(ctx.fin);
     fseek(ctx.fin, fpos, SEEK_SET);
 
+#ifdef ANDROID // no compressed texture support, so just load anything
+    TextureSetup textureSetup;
+    std::string dummyFilename = FileSystem::GetAppDataPath() + "texture.jpg";
+    textureSetup.Init(dummyFilename.c_str());
+    Texture* texture = TextureManager::Load(textureSetup);
+    return texture;
+#endif
+
     char tempFilename[L_tmpnam];
-    if (tmpnam_s(tempFilename)) // TODO: needs review on android
+#ifdef _WINDOWS
+    if (tmpnam_s(tempFilename))
+#else
+    std::string tempFilePath = FileSystem::GetTempPath();
+    sprintf(tempFilename, "%sXXXXXX", tempFilePath.c_str());
+
+    if (!mktemp(tempFilename))
+#endif
     {
         assertm(false, "failed to create temporary file for texture %s", ctx.filename);
     }
     else
     {
+#ifdef _WINDOWS
         strcat(tempFilename, ".dds");
+#endif
 
         FILE* fout = fopen(tempFilename, "wb"); // TODO: needs review on android
         if (fout)

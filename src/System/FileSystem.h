@@ -6,6 +6,7 @@ namespace FileSystem
     void Init();
 
     std::string GetAppDataPath();
+    std::string GetTempPath();
 
     std::string GetCWD();
     bool SetCWD(const std::string& path);

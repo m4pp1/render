@@ -24,9 +24,14 @@ namespace ImageLoader
 {
     bool is_dds(const char* filename)
     {
+        // (when present) android paths tend to have dots in them anyway, so do a little more work
+        const char* slash = strrchr(filename, '/');
+        if (slash)
+            filename = slash + 1;
+
         const char* dot = strrchr(filename, '.');
 #ifdef ANDROID // HACK: should probably move to this tbh
-        return (dot && !strcasecmp(dot + 1, "dds"));
+        return (dot && !strcasecmp(dot + 1, "dds")) || !dot; // !dot is a hack for XBMs written by w2mesh loader
 #else
         return (dot && !_stricmp(dot + 1, "dds"));
 #endif

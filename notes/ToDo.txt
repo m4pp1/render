@@ -728,7 +728,7 @@ x maybe add an assert to check BeginView has been called
   x this is is actually erroring, i just didn't have an assert handler
 - android filesystem write
   - PSKLoader.cpp: writes .normals
-  - W2MeshXBM.cp: uses tmpnam_s() and writes .dds
+  x W2MeshXBM.cp: uses tmpnam_s() and writes .dds
 x lighting is screwed, most noticable on duck (prior to _s changes)
 - if we actually need targetver.h, move it into System/Windows/
   i think the resource stuff is tied to this
@@ -768,7 +768,7 @@ x Input.h remove _WINDOWS hack, see comment
   - hierarchy
   - alex
   - olga: has become transparent somehow :S
-  x triss: assert in ImageLoader
+  - triss: can't load embedded textures. tbh this is no worse than it is on windows
   - Document1.dae: invalid format GL_BGR_EXT
 
 - pinch would be nice: https://github.com/corporateshark/Android-NDK-Game-Development-Cookbook/blob/master/Chapter9/1_Carousel/src/Gestures.cpp
