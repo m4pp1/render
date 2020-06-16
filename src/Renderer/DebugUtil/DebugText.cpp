@@ -163,12 +163,20 @@ namespace DebugText
 
         if (curVertex + textNumVertices <= endVertex)
         {
+            float x = 0, y = 0;
 
             const char* textStart = text;
-            for (; *text; ++text, curVertex += VerticesPerChar)
+            for (; *text; ++text)
             {
                 // slow :(
                 unsigned char c = *(unsigned char*)text;
+
+                if (c == '\n')
+                {
+                    y -= charH;
+                    x = 0;
+                    continue;
+                }
 
                 float umin = (c % 16) / 16.0f;
                 float vmin = (c / 16) / 16.0f;
@@ -183,7 +191,8 @@ namespace DebugText
 
                 for (unsigned int i = 0; i < 4; ++i)
                 {
-                    curVertex[i].position.x += (text - textStart) * charW;
+                    curVertex[i].position.x += x;
+                    curVertex[i].position.y += y;
 
                     curVertex[i].position = glm::transform(curVertex[i].position, characterMatrix);
                 }
@@ -196,6 +205,8 @@ namespace DebugText
                 curVertex[0].colour = curVertex[1].colour = curVertex[2].colour = curVertex[3].colour = colour;
 
                 g_numVertices += VerticesPerChar;
+                curVertex += VerticesPerChar;
+                x += charW;
             }
         }
     }

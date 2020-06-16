@@ -772,11 +772,13 @@ x Input.h remove _WINDOWS hack, see comment
 - also a menu would be nice (and no crashing)
 - Timer
   x something comparable to windows on screen
-  - show how much cpu time we took (less present/acquire time)
-  - show acquire time
-  - figure out if there's some way i can get gpu time without having performance counters
+  x show how much cpu time we took (less present/acquire time)
+  x show acquire time
   x time from Timer class
   x smoother into Maths/
+  - figure out if there's some way i can get gpu time without having performance counters
+    iirc bringing in a newer sdk will fix this
+  - possibly smooth the frame times, i lost interest
 - debug text size from dpi
 - detect rotation better. what's actually happening?
   x Vulkan::RecreateSwapChain() is happening
