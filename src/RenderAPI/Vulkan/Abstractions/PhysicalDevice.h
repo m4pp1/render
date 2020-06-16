@@ -23,6 +23,7 @@ namespace PhysicalDevice
 
         struct Support
         {
+            bool m_samplerAnisotropy;
             bool m_shaderClipDistance;      // for Landscape
             bool m_textureCompressionBC;    // for Alex (and likely Landscape)
             bool fillModeNonSolid;          // for debug

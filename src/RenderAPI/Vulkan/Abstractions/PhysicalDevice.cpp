@@ -100,8 +100,7 @@ VkPhysicalDevice PhysicalDevice::Find(VkInstance vkInstance, VkSurfaceKHR vkSurf
         {
             case VK_PHYSICAL_DEVICE_TYPE_DISCRETE_GPU:      // atm: windows
             case VK_PHYSICAL_DEVICE_TYPE_INTEGRATED_GPU:    // atm: android
-                if (deviceFeatures.samplerAnisotropy &&
-                    swapChainSupport.ValidFormatsAndPresentModes())
+                if (swapChainSupport.ValidFormatsAndPresentModes())
                 {
                     vkRetPhysicalDevice = vkPhysicalDevice;
                 }
@@ -125,16 +124,16 @@ void PhysicalDevice::Properties::GatherFromDeviceQuery(VkPhysicalDevice vkPhysic
     VkPhysicalDeviceFeatures features;
     vkGetPhysicalDeviceFeatures(vkPhysicalDevice, &features);
 
-    assert(features.samplerAnisotropy); // we could probably live without it, but i'll assert on it for now
-    assert(features.shaderImageGatherExtended);
+    m_support.m_samplerAnisotropy = features.samplerAnisotropy;
     m_support.m_shaderClipDistance = features.shaderClipDistance;
     m_support.m_textureCompressionBC = features.textureCompressionBC;
     m_support.fillModeNonSolid = features.fillModeNonSolid;
+    assert(features.shaderImageGatherExtended);
 }
 
 void PhysicalDevice::Properties::SetDeviceFeatures(VkPhysicalDeviceFeatures& features)
 {
-    features.samplerAnisotropy = VK_TRUE;
+    features.samplerAnisotropy = m_support.m_samplerAnisotropy;
     features.shaderClipDistance = m_support.m_shaderClipDistance;
     features.textureCompressionBC = m_support.m_textureCompressionBC;
     features.fillModeNonSolid = m_support.fillModeNonSolid;
