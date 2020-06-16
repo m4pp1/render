@@ -3,15 +3,18 @@
 #include "LogicalDevice.h"
 #include "DeferredDestroy.h"
 
-void ImageSampler::Init(LogicalDevice* logicalDevice, const TextureSamplerSetup& samplerSetup)
+void ImageSampler::Init(LogicalDevice* logicalDevice, 
+    VkSamplerAddressMode uAddressing,
+    VkSamplerAddressMode vAddressing,
+    const bool interpolate)
 {
     VkSamplerCreateInfo samplerInfo = {};
     samplerInfo.sType = VK_STRUCTURE_TYPE_SAMPLER_CREATE_INFO;
-    samplerInfo.magFilter = samplerSetup.m_interpolate ? VK_FILTER_LINEAR : VK_FILTER_NEAREST;  // how to interpolate magnified texels (more fragments than textures), ie. by oversampling (alt: VK_FILTER_NEAREST)
-    samplerInfo.minFilter = samplerSetup.m_interpolate ? VK_FILTER_LINEAR : VK_FILTER_NEAREST;  // how to interpolate minified texels, ie. by undersampling
+    samplerInfo.magFilter = interpolate ? VK_FILTER_LINEAR : VK_FILTER_NEAREST;  // how to interpolate magnified texels (more fragments than textures), ie. by oversampling (alt: VK_FILTER_NEAREST)
+    samplerInfo.minFilter = interpolate ? VK_FILTER_LINEAR : VK_FILTER_NEAREST;  // how to interpolate minified texels, ie. by undersampling
 
-    samplerInfo.addressModeU = ConvertToVk(samplerSetup.m_uAddressing);
-    samplerInfo.addressModeV = ConvertToVk(samplerSetup.m_vAddressing);
+    samplerInfo.addressModeU = uAddressing;
+    samplerInfo.addressModeV = vAddressing;
     samplerInfo.addressModeW = VK_SAMPLER_ADDRESS_MODE_REPEAT;
 
 #if 0 // experimented with disabling, no noticable difference
@@ -34,7 +37,7 @@ void ImageSampler::Init(LogicalDevice* logicalDevice, const TextureSamplerSetup&
     samplerInfo.compareEnable = VK_FALSE; // useful in shadow maps
     samplerInfo.compareOp = VK_COMPARE_OP_ALWAYS;
 
-    samplerInfo.mipmapMode = samplerSetup.m_interpolate ? VK_SAMPLER_MIPMAP_MODE_LINEAR : VK_SAMPLER_MIPMAP_MODE_NEAREST;
+    samplerInfo.mipmapMode = interpolate ? VK_SAMPLER_MIPMAP_MODE_LINEAR : VK_SAMPLER_MIPMAP_MODE_NEAREST;
     samplerInfo.mipLodBias = 0.0f;
     samplerInfo.minLod = 0.0f;
     samplerInfo.maxLod = FLT_MAX;
