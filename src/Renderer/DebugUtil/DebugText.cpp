@@ -117,7 +117,7 @@ namespace DebugText
         float fontPixels = 16.0f;
         float displayCharsX = device->GetWidth()  / fontPixels;
         float displayCharsY = device->GetHeight() / fontPixels;
-        #ifdef ANDROID
+        #ifdef ANDROID // TODO: this is actually breaking text on RHS of screen, but it'll do for now
         // TODO: some way of querying DPI
         {
             // at 1, we are assuming text is 16 pixels across
