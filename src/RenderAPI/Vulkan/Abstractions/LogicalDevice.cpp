@@ -38,11 +38,15 @@ struct QueueFamilyIndices
             bool validQueueForPresentFamily = (presentSupport != 0);
 
             if (validQueueForGraphicsFamily && validQueueForPresentFamily)
+            {
                 m_graphicsAndPresentFamily = index;
+                m_timestampValidBits = queueFamily.timestampValidBits;
+            }
         }
     }
 
     uint32_t m_graphicsAndPresentFamily;
+    uint32_t m_timestampValidBits;
 };
 
 //
@@ -113,6 +117,8 @@ void LogicalDevice::Init(VkPhysicalDevice vkPhysicalDevice, WindowSurface* windo
         m_vkQueue = nullptr;
         vkGetDeviceQueue(m_vkDevice, queueFamilyIndices.m_graphicsAndPresentFamily, 0, &m_vkQueue);
         assert(m_vkQueue);
+
+        m_timestampValidBits = queueFamilyIndices.m_timestampValidBits;
     }
 
     m_graphicsAndPresentQueue.Init(m_vkQueue);

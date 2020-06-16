@@ -813,10 +813,16 @@ void Vulkan::WriteNextTimestamp(const char* name)
 {
     FrameQuery& frameQuery = m_frameQuery[m_frameWriteIndex];
 
-    assert(frameQuery.m_queryIndex < MaxQueries);
-    frameQuery.m_queryName[frameQuery.m_queryIndex] = name;
+    // if zero, we don't support timestamp queries :(
+    // https://www.khronos.org/registry/vulkan/specs/1.2-extensions/html/vkspec.html#queries-timestamps
+    // i suspect querying VK_KHR_PERFORMANCE_QUERY_EXTENSION_NAME would also have been a good idea
+    if (m_logicalDevice.GetTimestampValidBits())
+    {
+        assert(frameQuery.m_queryIndex < MaxQueries);
+        frameQuery.m_queryName[frameQuery.m_queryIndex] = name;
 
-    vkCmdWriteTimestamp(m_currCommandBuffer->Get(), VK_PIPELINE_STAGE_BOTTOM_OF_PIPE_BIT, frameQuery.m_queryPool, frameQuery.m_queryIndex++);
+        vkCmdWriteTimestamp(m_currCommandBuffer->Get(), VK_PIPELINE_STAGE_BOTTOM_OF_PIPE_BIT, frameQuery.m_queryPool, frameQuery.m_queryIndex++);
+    }
 }
 
 void Vulkan::GetQueryPoolResults()
@@ -845,6 +851,7 @@ void Vulkan::GetQueryPoolResults()
 
         for (int i = 0; i < (int)frameQuery.m_queryIndex - 1; ++i)
         {
+            // TODO: this is all very uint32 based, i suspect we should use GetTimestampValidBits() as i mention above
             PassTiming timing;
             timing.name = frameQuery.m_queryName[i];
             timing.time = Help::TimestampDeltaToMicroseconds(results[i + 1].uint32 - results[i].uint32);

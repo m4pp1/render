@@ -30,6 +30,7 @@ public:
     VkDevice GetDevice() const { return m_vkDevice; }
     Queue* GetQueue() { return &m_graphicsAndPresentQueue; }
     uint32_t GetQueueIndex() const { return m_graphicsAndPresentQueueIndex; }
+    uint32_t GetTimestampValidBits() const { return m_timestampValidBits; }
 
     const PhysicalDevice::Properties& GetProperties() const { return m_properties; }
 
@@ -45,5 +46,6 @@ private:
     VkQueue m_vkQueue;
 
     uint32_t m_graphicsAndPresentQueueIndex;
+    uint32_t m_timestampValidBits;
     Queue m_graphicsAndPresentQueue;
 };

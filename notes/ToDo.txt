@@ -685,7 +685,7 @@ x PhysicalDevice.h: maybe move some of this to cpp, particularly as it's non-por
 x VulkanCommon.h: review paths
 - SwapChain.cpp: should i be using VK_COMPOSITE_ALPHA_INHERIT_BIT_KHR on windows too? inconsistent?
 - GLSLangCompiler.cpp: fix crt problems off android and fix cache save
-- GLSLangCompiler.cpp: fix pathing issues in platform includes
+- GLSLangCompiler.cpp: fix pathing issues in platform includes (on hold until i merge cmakelists)
 glm broken notes
 x why are we running at 30fps on both platforms ;P
 x ladybug hang (same on on prev commit to "port DebugUtil")
@@ -776,8 +776,10 @@ x Input.h remove _WINDOWS hack, see comment
   x show acquire time
   x time from Timer class
   x smoother into Maths/
-  - figure out if there's some way i can get gpu time without having performance counters
+  x figure out if there's some way i can get gpu time without having performance counters
     iirc bringing in a newer sdk will fix this
+    ^^ ended up changing the vulkan import method i was using (which tbh was a mix)
+       turns out they aren't supported
   - possibly smooth the frame times, i lost interest
 - debug text size from dpi
 - detect rotation better. what's actually happening?
@@ -789,3 +791,4 @@ x Input.h remove _WINDOWS hack, see comment
   x LogicalDevice.cpp: remove VK_KHR_RELAXED_BLOCK_LAYOUT_EXTENSION_NAME
   > PhysicalDevice: remove deviceFeatures.samplerAnisotropy check and set
   - something with sync primitives
+- technically RecalculateFontSize() is breaking debug text on android
