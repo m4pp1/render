@@ -53,8 +53,8 @@ public:
             m_type = (VkDescriptorType)reflectedBinding->descriptor_type;
             switch (m_type)
             {
-            case SPV_REFLECT_DESCRIPTOR_TYPE_SAMPLED_IMAGE:
-            case SPV_REFLECT_DESCRIPTOR_TYPE_SAMPLER:
+            case VK_DESCRIPTOR_TYPE_SAMPLED_IMAGE:
+            case VK_DESCRIPTOR_TYPE_SAMPLER:
                 m_name = reflectedBinding->name;
                 break;
             default:
