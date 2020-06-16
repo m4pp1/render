@@ -7,8 +7,7 @@
     // which means you can't define things like FUNC(VULKAN_TYPE) with multiple types
     #define VK_DEFINE_NON_DISPATCHABLE_HANDLE(object) typedef struct object##_T *object;
 
-    // favour vulkan_wrapper over <vulkan/vulkan.h> globally
-    #include "third_party/vulkan/vulkan_wrapper.h"
+    #include <volk.h>
 #endif
 #include "VulkanDebugOptions.h"
 
