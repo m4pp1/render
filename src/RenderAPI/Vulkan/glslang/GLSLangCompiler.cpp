@@ -128,7 +128,7 @@ typedef uint32_t    THashType;
 
 namespace ShaderCache
 {
-    const char* Path = "..\\ShaderCache\\";
+    const char* Path = "../ShaderCache/";
 
     THashType CRCCompileOptions(const CompileOptions& compileOptions)
     {

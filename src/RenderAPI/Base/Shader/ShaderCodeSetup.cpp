@@ -33,15 +33,8 @@ ShaderCodeSetup::ShaderCodeSetup(const ShaderType type, std::string filename, co
     if (forceAppPath)
     {
         m_filename = FileSystem::GetAppDataPath().c_str();
-#ifdef ANDROID
-        // TODO: replace with a 'join' method in the filesystem (\ vs /)
-        // capitalisation inconsistency isn't good
-        // equally we have inconsistent path terminator (none vs /)
-        // seems kinda weird assets/ isn't in the path
+        // strictly this is linux pathing, but windows tolerates it
         m_filename.append("shaders/");
-#else
-        m_filename.append("Shaders\\");
-#endif
         m_pathLength = m_filename.size();
     }
     m_filename.append(filename);

@@ -8,7 +8,7 @@ namespace FileSystem
 
     void Init()
     {
-        g_appDataPath = GetCWD() + "\\";
+        g_appDataPath = GetCWD() + "/";
     }
 
     std::string GetAppDataPath()
@@ -16,10 +16,22 @@ namespace FileSystem
         return g_appDataPath;
     }
 
+    // convert path to linux style slashes, this is a bit dodgy, but windows tolerates it
+    // and it makes code which searches for path delimiters elsewhere more portable
+    void ConvertPathToLinux(char* path)
+    {
+        for (char* c = path; *c; c++)
+            if (*c == '\\')
+                *c = '/';
+    }
+
     std::string GetCWD()
     {
         char path[512];
         GetCurrentDirectoryA(sizeof(path), path);
+
+        ConvertPathToLinux(path);
+
         return std::string(path);
     }
 
@@ -47,11 +59,12 @@ namespace FileSystem
     void SplitFilename(const std::string& input, std::string& dir, std::string& name, std::string& ext)
     {
         std::string fullName(input);
+        ConvertPathToLinux((char*)fullName.c_str());
 
         char* foundExt = const_cast<char*>(strrchr(fullName.c_str(), '.'));
         *foundExt = 0;
 
-        char* foundSlash = const_cast<char*>(strrchr(fullName.c_str(), '\\'));
+        char* foundSlash = const_cast<char*>(strrchr(fullName.c_str(), '/'));
         *foundSlash = 0;
 
         dir = fullName;

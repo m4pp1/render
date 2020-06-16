@@ -16,6 +16,7 @@ void ProcessTexture(const LoadContext& ctx, GenericMaterialSetup& materialSetup,
 	std::string filename = textureName;
 
     // strip path
+    // note: these paths have come from the w2mesh asset, so it's reasonable they contain windows paths
     size_t path = filename.find_last_of('\\');
     filename = filename.substr(path + 1);
 

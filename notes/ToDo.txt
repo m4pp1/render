@@ -684,7 +684,9 @@ x PhysicalDevice.h: maybe move some of this to cpp, particularly as it's non-por
 - PhysicalDevice.cpp: i'm not sure how much use checking deviceType is?
 x VulkanCommon.h: review paths
 - SwapChain.cpp: should i be using VK_COMPOSITE_ALPHA_INHERIT_BIT_KHR on windows too? inconsistent?
-- GLSLangCompiler.cpp: fix crt problems off android and fix cache save
+- GLSLangCompiler.cpp: 
+  x fix crt problems off android and 
+  - fix cache save
 - GLSLangCompiler.cpp: fix pathing issues in platform includes (on hold until i merge cmakelists)
 glm broken notes
 x why are we running at 30fps on both platforms ;P
@@ -737,7 +739,7 @@ x something feels weird about BeginView having to be called manually
   - renderpass as if it's a write
   - then use a copy shader to copy from the staging, but everything else works as normal
     however. the pass system wouldn't know about the input
-- E/TimeStats: [26648]-[com.khronos.vulkan_samples/com.khronos.vulkan_samples.NativeSampleActivity#0]-timeRecords is at its maximum size[64]. Ignore this when unittesting.
+x E/TimeStats: [26648]-[com.khronos.vulkan_samples/com.khronos.vulkan_samples.NativeSampleActivity#0]-timeRecords is at its maximum size[64]. Ignore this when unittesting.
 - implement DebugBounds as lines
 x fix validation errors in android build
 x fix android compile warnings >_<
@@ -750,7 +752,7 @@ x move AppResourcesWrapper to Resources.h
   and use in render too [this isn't applicable now we have plugins]
 x Resources.cpp: rework as pluggable importers
 - Vulkan::FlushDeferredDestroy() figure out how i get away without wait() on win
-- figure out something with paths we pass in, eg. to m_scene->Import()
+x figure out something with paths we pass in, eg. to m_scene->Import()
   which way should the slashes go.
   sanity says linux way, then bodge it on pc
 x something is screwing up in the lighting if we breakpoint
@@ -767,6 +769,7 @@ x Input.h remove _WINDOWS hack, see comment
   - alex
   - olga: has become transparent somehow :S
   x triss: assert in ImageLoader
+  - Document1.dae: invalid format GL_BGR_EXT
 
 - pinch would be nice: https://github.com/corporateshark/Android-NDK-Game-Development-Cookbook/blob/master/Chapter9/1_Carousel/src/Gestures.cpp
 - also a menu would be nice (and no crashing)
@@ -792,3 +795,5 @@ x Input.h remove _WINDOWS hack, see comment
   > PhysicalDevice: remove deviceFeatures.samplerAnisotropy check and set
   - something with sync primitives
 - technically RecalculateFontSize() is breaking debug text on android
+- i seem to be pooping ShaderCache folders all over :P
+  cwd issue? (ie. needs full path)

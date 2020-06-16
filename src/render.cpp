@@ -76,51 +76,51 @@ float ambient = 0.2f;
 
 const char* g_models[] =
 {
-    "models\\duck.dae",
-    "models\\teapots.dae",
-    "models\\hierarchy.lwo",
-    //"models\\kwxport_test_vcolors.dae",
-    "models\\bob.md5mesh",
-    //"models\\ladybug\\ladybug.dae",
-    //"models\\ladybug\\a\\ladybug-unrot.fbx",
-    //"models\\ladybug\\a\\ladybug-yrot180.fbx",
-    //"models\\ladybug\\a\\ladybug-safe-only-yrots.fbx",
-    "models\\ladybug\\a\\ladybug.fbx",
-    "models\\teapot_instancenodes.dae",
-    "models\\Kabelende\\Cableender.fbx",
-    "models\\karen\\Karen_Suit.dae",
-    "models\\cube\\normal\\cube.fbx",
-    "models\\cube\\spec\\cube.fbx",
-    "models\\acc\\PC_ShaoJun.psk",
-    "models\\acc\\PC_Orelov.psk",
-    "C:\\Users\\mappy\\Documents\\FX Composer 2\\Projects\\Project2\\Document1.dae",
-    "models\\FX Composer\\Project2\\Document1.dae",
-    "models\\alex\\Alex.FBX",
-    "models\\monkey\\monkey.obj",
-    "models\\Lara_Croft\\Lara_Croft.obj",
-    "models\\Olga Segova\\olga.obj",
-    "models\\witcher3\\triss1_export\\triss1.obj",
-    "models\\witcher3\\triss1_w2mesh\\body_01_wa__triss.w2mesh",
-    "models\\witcher3\\triss1_w2mesh\\he_01_wa__triss.w2mesh",
-    "models\\witcher3\\triss1_w2mesh\\eye__iris__bottle_green.w2mi",
-    "models\\sponza\\sponza.obj",
+    "models/duck.dae",
+    "models/teapots.dae",
+    "models/hierarchy.lwo",
+    //"models/kwxport_test_vcolors.dae",
+    "models/bob.md5mesh",
+    //"models/ladybug/ladybug.dae",
+    //"models/ladybug/a/ladybug-unrot.fbx",
+    //"models/ladybug/a/ladybug-yrot180.fbx",
+    //"models/ladybug/a/ladybug-safe-only-yrots.fbx",
+    "models/ladybug/a/ladybug.fbx",
+    "models/teapot_instancenodes.dae",
+    "models/Kabelende/Cableender.fbx",
+    "models/karen/Karen_Suit.dae",
+    "models/cube/normal/cube.fbx",
+    "models/cube/spec/cube.fbx",
+    "models/acc/PC_ShaoJun.psk",
+    "models/acc/PC_Orelov.psk",
+    "C:/Users/mappy/Documents/FX Composer 2/Projects/Project2/Document1.dae",
+    "models/FX Composer/Project2/Document1.dae",
+    "models/alex/Alex.FBX",
+    "models/monkey/monkey.obj",
+    "models/Lara_Croft/Lara_Croft.obj",
+    "models/Olga Segova/olga.obj",
+    "models/witcher3/triss1_export/triss1.obj",
+    "models/witcher3/triss1_w2mesh/body_01_wa__triss.w2mesh",
+    "models/witcher3/triss1_w2mesh/he_01_wa__triss.w2mesh",
+    "models/witcher3/triss1_w2mesh/eye__iris__bottle_green.w2mi",
+    "models/sponza/sponza.obj",
 };
 const char* g_forceModel = 
-    //"models\\bob.md5mesh"
-    //"models\\hierarchy.lwo"
-    //"models\\alex\\Alex.FBX"
-    //"models\\cube\\normal\\cube.fbx"
-    //"models\\ladybug\\a\\ladybug.fbx"
-    //"models\\Lara_Croft\\Lara_Croft.obj"
-    //"models\\monkey\\monkey.obj"
-    //"models\\duck.dae"
-    //"models\\acc\\PC_ShaoJun.psk"
-    "models\\acc\\PC_Orelov.psk"
-    //"models\\karen\\Karen_Suit.dae"
-    //"models\\witcher3\\triss1_export\\triss1.obj"
-    //"models\\witcher3\\triss1_w2mesh\\body_01_wa__triss.w2mesh"
-    //"models\\witcher3\\triss1_w2mesh\\he_01_wa__triss.w2mesh"
-    //"models\\sponza\\sponza.obj"
+    //"models/bob.md5mesh"
+    //"models/hierarchy.lwo"
+    //"models/alex/Alex.FBX"
+    //"models/cube/normal/cube.fbx"
+    //"models/ladybug/a/ladybug.fbx"
+    //"models/Lara_Croft/Lara_Croft.obj"
+    //"models/monkey/monkey.obj"
+    //"models/duck.dae"
+    //"models/acc/PC_ShaoJun.psk"
+    "models/acc/PC_Orelov.psk"
+    //"models/karen/Karen_Suit.dae"
+    //"models/witcher3/triss1_export/triss1.obj"
+    //"models/witcher3/triss1_w2mesh/body_01_wa__triss.w2mesh"
+    //"models/witcher3/triss1_w2mesh/he_01_wa__triss.w2mesh"
+    //"models/sponza/sponza.obj"
     ;
 
 class DefaultGlobalLights : public TweakClass
@@ -394,7 +394,7 @@ public:
             params.SetFlags(ResourceParams::LoadFlags_ForceTransparent | ResourceParams::LoadFlags_ForceBackfaceCulling);
             params.AddPixelShaderDefine(ShaderDefine("OBJECT_FADE", ""));
 
-            SceneObject* object = scene.Import("models\\cube\\normal\\cube.fbx", params);
+            SceneObject* object = scene.Import("models/cube/normal/cube.fbx", params);
             object->SetCullAndFadeDistances(cullDist, fadeDist);
 
             glm::matrix matrix = glm::translate(pos[i]);
@@ -629,7 +629,7 @@ void RenderApplication::InitScene(const ApplicationInitData& initData)
         m_device->RegisterInitable(m_cameraInputViewportCallback);
 
 #if defined(SKINANDBONES_REF_TEST)
-        SceneObject* obj = scene.Import("models\\box.ms3d"); g_cameraZoom = 20.0f;
+        SceneObject* obj = scene.Import("models/box.ms3d"); g_cameraZoom = 20.0f;
 #elif defined(TERRAIN_TEST)
         m_landscapeSceneObject = new LandscapeSceneObject(m_device, "0011-emergent-landscapes-blur-reduced.jpg", "seamask-blur-reduced.tga", waterPass, godRaysPass);
         m_reflectionView = new ReflectionView(m_device, lightingConfig);
@@ -719,30 +719,30 @@ void RenderApplication::InitScene(const ApplicationInitData& initData)
         params.SetScale(scale);
         m_scene->Import(name, params);
 
-        if (!strcmp(name, "models\\witcher3\\triss1_w2mesh\\body_01_wa__triss.w2mesh"))
+        if (!strcmp(name, "models/witcher3/triss1_w2mesh/body_01_wa__triss.w2mesh"))
         {
             // load some skin too
             // 1/4 = ?
             // 2 = bloody hands
-            //m_scene->Import("models\\witcher3\\triss1_w2mesh\\t_04_wa__body_triss.w2mesh", params);
+            //m_scene->Import("models/witcher3/triss1_w2mesh/t_04_wa__body_triss.w2mesh", params);
 
             // sleeves
-            m_scene->Import("models\\witcher3\\triss1_w2mesh\\body_01_wa__triss_sleeve.w2mesh", params);
+            m_scene->Import("models/witcher3/triss1_w2mesh/body_01_wa__triss_sleeve.w2mesh", params);
 
             // head
-            m_scene->Import("models\\witcher3\\triss1_w2mesh\\h_01_wa__triss.w2mesh", params);
+            m_scene->Import("models/witcher3/triss1_w2mesh/h_01_wa__triss.w2mesh", params);
 
             // hair
-            m_scene->Import("models\\witcher3\\triss1_w2mesh\\c_01_wa__triss.w2mesh", params);
+            m_scene->Import("models/witcher3/triss1_w2mesh/c_01_wa__triss.w2mesh", params);
 
             // eyes, mouth etc
-            m_scene->Import("models\\witcher3\\triss1_w2mesh\\he_01_wa__triss.w2mesh", params);
+            m_scene->Import("models/witcher3/triss1_w2mesh/he_01_wa__triss.w2mesh", params);
 
             // chest and hands
-            m_scene->Import("models\\witcher3\\triss1_w2mesh\\t_02_wa__body_triss.w2mesh", params);
+            m_scene->Import("models/witcher3/triss1_w2mesh/t_02_wa__body_triss.w2mesh", params);
 
             // necklace
-            m_scene->Import("models\\witcher3\\triss1_w2mesh\\necklace_01_wa__triss.w2mesh", params);
+            m_scene->Import("models/witcher3/triss1_w2mesh/necklace_01_wa__triss.w2mesh", params);
         }
 #endif
 #endif
