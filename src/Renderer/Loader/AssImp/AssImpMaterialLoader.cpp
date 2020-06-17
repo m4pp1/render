@@ -22,6 +22,7 @@ TextureSamplerSetup::Addressing Convert(aiTextureMapMode mapMode)
     case aiTextureMapMode_Wrap:     return TextureSamplerSetup::Addressing_Wrap;
     case aiTextureMapMode_Clamp:    return TextureSamplerSetup::Addressing_Clamp;
     case aiTextureMapMode_Mirror:   return TextureSamplerSetup::Addressing_Mirror;
+    default:                        break;
     }
     assert(0);
     return TextureSamplerSetup::num_Addressing;
@@ -74,6 +75,7 @@ GenericMaterialSlotID Convert(const aiTextureType textureType, const size_t inde
     case aiTextureType_HEIGHT:      assert(index == 0); return GenericMaterialSlotID_Height0;
     case aiTextureType_REFLECTION:  assert(index == 0); return GenericMaterialSlotID_Reflect0; // nb. i've yet to repro this
     case aiTextureType_OPACITY:     assert(index == 0); return GenericMaterialSlotID_Mask;
+    default:                        break;
     }
 
     return num_GenericMaterialSlotID;

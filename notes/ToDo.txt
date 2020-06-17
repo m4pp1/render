@@ -724,3 +724,12 @@ cleanup notes
   - something with sync primitives
 - technically RecalculateFontSize() is breaking debug text on android
 - working android x86 build?
+- process each time you delete gradle cack
+  - run android studio, wait for load
+  - set ndk path
+  - build
+  - make a change to third_party/cmakelists or it'll screw up the defines
+    either failing a set in ENABLE_HLSL or disabling assimp tests
+    (maybe if i could somehow add_project in there? it looks like it does it in its cmakelists)
+  - vcs enable version control (now version control tab is visible)
+  - on first submit: disable 'perform code analysis' and 'check todo'

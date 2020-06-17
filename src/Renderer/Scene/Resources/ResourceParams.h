@@ -49,6 +49,8 @@ class ResourceLoader
 {
 public:
     ResourceLoader() {}
+    virtual ~ResourceLoader() {}
+
     virtual bool SupportsExtension(const char* extension) = 0;
     virtual void Import(const char* filename, const ResourceParams& params, SceneObject* attachObject) = 0;
 };
