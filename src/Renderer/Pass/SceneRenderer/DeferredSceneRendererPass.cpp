@@ -7,7 +7,6 @@
 #include "stdafx.h"
 #include "Renderer/Pass/SceneRenderer/DeferredSceneRendererPass.h"
 #include "Renderer/Pass/SceneRenderer/DeferredLighting/CommonLighting.h"
-//#include "Renderer/Pass/Effects/TAAPass.h" // not thrilled about this, TAAPass::VelocityU8. can we instead somehow set an engine define which would be picked up in later passes?
 #include "RenderAPI/Device.h"
 #include "Renderer/View/ViewLighting.h"
 #include "Renderer/Scene/SceneFlags.h"
