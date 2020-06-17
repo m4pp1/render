@@ -5,10 +5,21 @@
 #include "Renderer/Pass/SceneRenderer/DeferredLighting/TiledLighting.h"
 #include "RenderAPI/Base/State/PipelineState.h"
 
+// TODO: we need to support this in ForwardSceneRenderer too
+enum VelocityFormat : int
+{
+    VelocityFormat_None,
+    VelocityFormat_U8,
+    VelocityFormat_U16,
+};
+
 class DeferredSceneRendererRenderPass : public SceneRendererPass
 {
 public:
-    DeferredSceneRendererRenderPass(const char* sceneName, DeviceRenderTargetFormat format, int downscale, const char* depthName, const bool hasSkyBox);
+    DeferredSceneRendererRenderPass(
+        const char* sceneName, DeviceRenderTargetFormat format, int downscale, const char* depthName, 
+        const bool hasSkyBox, 
+        const VelocityFormat velocityFormat);
     ~DeferredSceneRendererRenderPass();
 
 protected:
@@ -41,4 +52,9 @@ private:
     //
     StencilLighting m_stencilLighting;
     TiledLighting m_tiledLighting;
+
+    //
+    VelocityFormat m_velocityFormat;
+    DeviceRenderTargetFormat m_velocityRenderTargetFormat;
+    bool m_writeVelocity, m_writeVelocityInSkyBox;
 };

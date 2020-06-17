@@ -7,14 +7,7 @@
 #include "stdafx.h"
 #include "Renderer/Pass/SceneRenderer/DeferredSceneRendererPass.h"
 #include "Renderer/Pass/SceneRenderer/DeferredLighting/CommonLighting.h"
-#ifdef ANDROID
-namespace TAAPass
-{
-    static const bool VelocityU8 = true;
-}
-#else
-#include "Renderer/Pass/Effects/TAAPass.h" // not thrilled about this, TAAPass::VelocityU8. can we instead somehow set an engine define which would be picked up in later passes?
-#endif
+//#include "Renderer/Pass/Effects/TAAPass.h" // not thrilled about this, TAAPass::VelocityU8. can we instead somehow set an engine define which would be picked up in later passes?
 #include "RenderAPI/Device.h"
 #include "Renderer/View/ViewLighting.h"
 #include "Renderer/Scene/SceneFlags.h"
@@ -43,20 +36,20 @@ constexpr bool gU8Specular = true; // else float
 // debug: write positions to their own buffer (purely for testing)
 const bool DebugWritePosBuffer = false;
 
-// TODO: we need to support this in ForwardSceneRenderer too
-#ifdef ANDROID
-const bool WriteVelocity = false;
-#else
-const bool WriteVelocity = true;
-#endif
-const bool WriteVelocityInSkyBox = WriteVelocity && true;
-const DeviceRenderTargetFormat VelocityRenderTargetFormat = TAAPass::VelocityU8 ? DeviceRenderTargetFormat_RG_U8_Linear : DeviceRenderTargetFormat_RG_U16_Float;
-const glm::vec4 VelocityClearColour(0, 0, 0, 0);                                            // TODO: default clear colour is silly :P
+// TODO: default clear colour is silly :P
+const glm::vec4 VelocityClearColour(0, 0, 0, 0);
 
-DeferredSceneRendererRenderPass::DeferredSceneRendererRenderPass(const char* sceneName, DeviceRenderTargetFormat format, int downscale, const char* depthName, const bool hasSkyBox)
+DeferredSceneRendererRenderPass::DeferredSceneRendererRenderPass(
+    const char* sceneName, DeviceRenderTargetFormat format, int downscale, const char* depthName, 
+    const bool hasSkyBox,
+    const VelocityFormat velocityFormat)
     : SceneRendererPass(sceneName, format, downscale, depthName, hasSkyBox, SceneFlags_IsDeferredPass)
     , m_tiledLighting(sceneName)
     , m_stencilLighting()
+    , m_velocityFormat(velocityFormat)
+    , m_velocityRenderTargetFormat((m_velocityFormat == VelocityFormat_U8) ? DeviceRenderTargetFormat_RG_U8_Linear : DeviceRenderTargetFormat_RG_U16_Float)
+    , m_writeVelocity(velocityFormat != VelocityFormat_None)
+    , m_writeVelocityInSkyBox(m_writeVelocity && true)
 {
     char bufferName[256];
 
@@ -90,9 +83,9 @@ DeferredSceneRendererRenderPass::DeferredSceneRendererRenderPass(const char* sce
     else if (gGBufferNormals == GBufferNormals_Float)
         AddShaderDefineToVector(genericDefines, "DEFERRED_LIGHTING_FLOAT_NORMALS", "1");
 
-    if (WriteVelocity)
+    if (m_writeVelocity)
         AddShaderDefineToVector(genericDefines, "VELOCITY", "1");
-    if (TAAPass::VelocityU8)
+    if (m_velocityFormat == VelocityFormat_U8)
         AddShaderDefineToVector(genericDefines, "VELOCITY_U8", "1");
 
     m_stencilWritePipelineStateVariant.m_setStencilWrite = true;
@@ -106,9 +99,9 @@ DeferredSceneRendererRenderPass::DeferredSceneRendererRenderPass(const char* sce
     // a bit experimental: write velocity from skybox renderer too
     // taa kinda needs this so we have non-zero values in the background
     ShaderDefineVector skyboxDefines;
-    if (WriteVelocityInSkyBox)
+    if (m_writeVelocityInSkyBox)
         AddShaderDefineToVector(skyboxDefines, "VELOCITY", "1");
-    if (TAAPass::VelocityU8)
+    if (m_velocityFormat == VelocityFormat_U8)
         AddShaderDefineToVector(skyboxDefines, "VELOCITY_U8", "1");
     m_skyboxPipelineStateVariant.m_additionalDefines[ShaderType_Vert] = skyboxDefines;
     m_skyboxPipelineStateVariant.m_additionalDefines[ShaderType_Frag] = skyboxDefines;
@@ -137,8 +130,11 @@ void DeferredSceneRendererRenderPass::SetupGenericOutputPass(SubPassSetup& passS
     passSetup.AddColourOutput(m_normalName.c_str(), BlendMode_None, loadOp, normalsFormat);
     if (DebugWritePosBuffer)
         passSetup.AddColourOutput(m_positionName.c_str());
-    if (WriteVelocity)
-        passSetup.AddColourOutput(m_velocityName.c_str(), BlendMode_None, WriteVelocityInSkyBox ? LoadOp_Load : loadOp, VelocityRenderTargetFormat, &VelocityClearColour);            
+    if (m_writeVelocity)
+    {
+        Pass::LoadOp velocityLoadOp = m_writeVelocityInSkyBox ? LoadOp_Load : loadOp;
+        passSetup.AddColourOutput(m_velocityName.c_str(), BlendMode_None, velocityLoadOp, m_velocityRenderTargetFormat, &VelocityClearColour);
+    }
     passSetup.AddDepthOutput(m_depthName);
     passSetup.ReduceSize(m_downscale);
 }
@@ -163,8 +159,8 @@ void DeferredSceneRendererRenderPass::GatherSubPassSetups(const TemplateData& te
         SubPassSetup setup(templateData, passName);
         setup.AddColourOutput(m_outputName.c_str(), BlendMode_None, m_hasSkyBox ? LoadOp_DontCare : LoadOp_Clear);
         setup.AddDepthOutput(m_depthName);
-        if (WriteVelocityInSkyBox)
-            setup.AddColourOutput(m_velocityName.c_str(), BlendMode_None, LoadOp_DontCare, VelocityRenderTargetFormat, &VelocityClearColour);
+        if (m_writeVelocityInSkyBox)
+            setup.AddColourOutput(m_velocityName.c_str(), BlendMode_None, LoadOp_DontCare, m_velocityRenderTargetFormat, &VelocityClearColour);
         setup.SetRenderCallback(Callback_SkyBox);
         setup.SetStencilClear(true); // also force depth clear
         subPassSetups.push_back(setup);
