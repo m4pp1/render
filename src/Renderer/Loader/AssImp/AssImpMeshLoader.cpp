@@ -17,13 +17,8 @@
 #include "RenderAPI/Base/Texture/Texture.h"
 #include "System/crc32.h"
 
-#ifdef _WINDOWS
-#include "contrib/assimp/include/mesh.h"
-#include "contrib/assimp/include/material.h"
-#else
 #include <assimp/mesh.h>
 #include <assimp/material.h>
-#endif
 
 const bool MeshLoaderDebug_LoadWeights = 1; // disabling will also disable animation
 const bool MeshLoaderDebug_AllowSpecular = 1;

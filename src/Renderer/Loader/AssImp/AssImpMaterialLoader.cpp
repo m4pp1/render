@@ -9,11 +9,7 @@
 #include "System/FileSystem.h"
 #include "System/Log.h"
 
-#ifdef _WINDOWS
-#include "contrib/assimp/include/material.h"
-#else
 #include <assimp/material.h>
-#endif
 
 TextureSamplerSetup::Addressing Convert(aiTextureMapMode mapMode)
 {

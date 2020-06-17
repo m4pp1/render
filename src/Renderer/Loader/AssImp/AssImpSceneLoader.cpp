@@ -11,15 +11,9 @@
 #include "System/Log.h"
 #include "System/Timer.h"
 
-#ifdef _WINDOWS
-#include "contrib/assimp/include/cimport.h"
-#include "contrib/assimp/include/scene.h"
-#include "contrib/assimp/include/postprocess.h"
-#else
 #include <assimp/cimport.h>
 #include <assimp/scene.h>
 #include <assimp/postprocess.h>
-#endif
 
 #ifdef _DEBUG
     // enable this to use the debug version of the loader, i'm assuming this is going to catch additional problems
@@ -27,12 +21,14 @@
     //#define ASSIMP_DEBUG_LOADER
 #endif
 
+#if 0 // we now use third_party/ which does this for us
 #ifdef ASSIMP_DEBUG_LOADER
 #pragma comment(lib, "contrib/assimp/lib/debug/assimpd.lib")
 #pragma comment(lib, "contrib/assimp/lib/debug/zlibstaticd.lib")
 #else
 #pragma comment(lib, "contrib/assimp/lib/release/assimp.lib")
 #pragma comment(lib, "contrib/assimp/lib/release/zlibstatic.lib")
+#endif
 #endif
 
 //#define DEBUG_ADD_ALL_ASSIMP_VIEWER_FLAGS

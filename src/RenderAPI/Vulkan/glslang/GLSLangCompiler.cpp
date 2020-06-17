@@ -4,13 +4,8 @@
 #include "GLSLangCompiler.h"
 #include <glslang/Public/ShaderLang.h>
 #include <SPIRV/GlslangToSpv.h>
-#ifdef ANDROID
-    #include "StandAlone/DirStackFileIncluder.h"
-    #include "StandAlone/ResourceLimits.h" // default limits are fine
-#else // TODO: resolve once i start building glslang from cmake, per android
-    #include "contrib/glslang/StandAlone/DirStackFileIncluder.h"
-    #include "contrib/glslang/StandAlone/ResourceLimits.h" // default limits are fine
-#endif
+#include "StandAlone/DirStackFileIncluder.h"
+#include "StandAlone/ResourceLimits.h" // default limits are fine
 #include <string.h>
 #include "System/Log.h"
 #include "System/crc32.h"
@@ -35,6 +30,7 @@
         #error USE_SHADER_CACHE must be defined
     #endif
 #else
+    #if 0 // we now use third_party/ which does this for us
     // to build the libs for your current compiler
     // - see $(VULKANSDK)/glslang/README.me and follow the windows install notes
     // - you will need python (also: in your PATH), cmake, git bash
@@ -83,6 +79,7 @@
     #pragma comment(lib, "contrib/glslang/lib/HLSL" BUILD_SUFFIX ".lib")
     #pragma comment(lib, "contrib/glslang/lib/OSDependent" BUILD_SUFFIX ".lib")
     #pragma comment(lib, "contrib/glslang/lib/OGLCompiler" BUILD_SUFFIX ".lib")
+    #endif
 
     #define FORCE_HLSL
 
