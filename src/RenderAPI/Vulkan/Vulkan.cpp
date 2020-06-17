@@ -551,7 +551,7 @@ float Vulkan::BeginFrame()
     result = m_swapChain.Acquire(imageIndex);
     float acquireTime = acquireTimer.Update();
 
-    if (result == VK_ERROR_OUT_OF_DATE_KHR)
+    if (result == VK_ERROR_OUT_OF_DATE_KHR || result == VK_ERROR_DEVICE_LOST)
     {
         RecreateSwapChain();
         return acquireTime;
@@ -635,7 +635,7 @@ void Vulkan::Present(bool isQuitting)
 
     VkResult result = m_swapChain.Submit(m_acquiredImageIndex);
 
-    if (result == VK_ERROR_OUT_OF_DATE_KHR || result == VK_SUBOPTIMAL_KHR || m_frameBufferResized)
+    if (result == VK_ERROR_OUT_OF_DATE_KHR || result == VK_SUBOPTIMAL_KHR || result == VK_ERROR_DEVICE_LOST || m_frameBufferResized)
     {
         m_frameBufferResized = false;
         RecreateSwapChain();
