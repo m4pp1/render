@@ -72,7 +72,7 @@ void TiledLighting::AddMainPassSetups(const char* sceneName, const DeferredPassS
         passSetup.AddFragColourPassInput("g_tileTexture", m_tilesName.c_str());
         passSetup.AddFragDepthPassInput("g_depthTexture", data.m_depthName); // TODO: see https://www.reddit.com/r/vulkan/comments/7k64qi/image_layout_for_readonly_depth_and_writable/
 
-        passSetup.AddColourOutput(data.m_outputName);
+        passSetup.AddColourOutput(data.m_outputName, BlendMode_None, Pass::LoadOp_Load);
         passSetup.AddDepthOutput(data.m_depthName);
         passSetup.SetDepthWrite(false);
         passSetup.SetStencilTest(Pass::StencilTest_IfSet);
@@ -306,10 +306,10 @@ void TiledLighting::FillTiles(Device* device, const Pass::RenderData& renderData
     m_lightData.m_zNear = zNear;
     m_lightData.m_zFar = zFar;
 
-    UINT expectedRowPitch = tilesTexture->GetWidth() * sizeof(unsigned short) * 2;
-    UINT rowPitch, depthPitch;
+    uint expectedRowPitch = tilesTexture->GetWidth() * sizeof(unsigned short) * 2;
+    uint rowPitch, depthPitch;
     unsigned short* buffer = (unsigned short*)device->Map(tilesTexture, 0, false, true, &rowPitch, &depthPitch);
-    UINT rowSkip = (rowPitch - expectedRowPitch) / sizeof(unsigned short);
+    uint rowSkip = (rowPitch - expectedRowPitch) / sizeof(unsigned short);
     grid.FillBuffers(buffer, lightIndex, m_lightData, rowSkip);
     device->Unmap(tilesTexture, 0);
 

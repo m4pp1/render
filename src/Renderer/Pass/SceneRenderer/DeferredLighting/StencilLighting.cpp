@@ -58,7 +58,7 @@ void StencilLighting::AddMainPassSetups(const char* sceneName, const DeferredPas
         passSetup.AddFragColourPassInput("g_normalTexture", data.m_normalName);
         passSetup.AddFragDepthPassInput("g_depthTexture", data.m_depthName); // TODO: see https://www.reddit.com/r/vulkan/comments/7k64qi/image_layout_for_readonly_depth_and_writable/
 
-        passSetup.AddColourOutput(data.m_outputName);
+        passSetup.AddColourOutput(data.m_outputName, BlendMode_None, Pass::LoadOp_Load);
         passSetup.AddDepthOutput(data.m_depthName);
         passSetup.SetDepthWrite(false);
         passSetup.SetStencilTest(Pass::StencilTest_IfSet);
@@ -154,10 +154,13 @@ void StencilLighting::Attach(Device* device)
                 size_t numBytesPerVertex;
                 float* vertices = UnitSphere::CreateSphereVertices(subdiv, subdiv, false, vb.m_numVertices, false, numBytesPerVertex);
 
-                vb.m_vertexBuffer = device->CreateVertexBuffer(ResourceName("lightVB"), vertices, (UINT)numBytesPerVertex, (UINT)vb.m_numVertices, layoutSetup, false);
+                vb.m_vertexBuffer = device->CreateVertexBuffer(ResourceName("lightVB"), vertices, (uint)numBytesPerVertex, (uint)vb.m_numVertices, layoutSetup, false);
 
                 delete[] vertices;
             }
+            break;
+        case num_VBID:
+            assert(false);
             break;
         }
     }
@@ -311,7 +314,7 @@ void StencilLighting::RenderDeferredLights(Device* device, Material* material)
                 hasSetPipeline = true;
             }
 
-            device->Draw((UINT)vb.m_numVertices, 0);
+            device->Draw((uint)vb.m_numVertices, 0);
         }
     }
 
