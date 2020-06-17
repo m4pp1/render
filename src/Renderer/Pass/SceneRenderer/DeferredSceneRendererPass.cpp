@@ -7,7 +7,14 @@
 #include "stdafx.h"
 #include "Renderer/Pass/SceneRenderer/DeferredSceneRendererPass.h"
 #include "Renderer/Pass/SceneRenderer/DeferredLighting/CommonLighting.h"
+#ifdef ANDROID
+namespace TAAPass
+{
+    static const bool VelocityU8 = true;
+}
+#else
 #include "Renderer/Pass/Effects/TAAPass.h" // not thrilled about this, TAAPass::VelocityU8. can we instead somehow set an engine define which would be picked up in later passes?
+#endif
 #include "RenderAPI/Device.h"
 #include "Renderer/View/ViewLighting.h"
 #include "Renderer/Scene/SceneFlags.h"
@@ -37,7 +44,11 @@ constexpr bool gU8Specular = true; // else float
 const bool DebugWritePosBuffer = false;
 
 // TODO: we need to support this in ForwardSceneRenderer too
+#ifdef ANDROID
+const bool WriteVelocity = false;
+#else
 const bool WriteVelocity = true;
+#endif
 const bool WriteVelocityInSkyBox = WriteVelocity && true;
 const DeviceRenderTargetFormat VelocityRenderTargetFormat = TAAPass::VelocityU8 ? DeviceRenderTargetFormat_RG_U8_Linear : DeviceRenderTargetFormat_RG_U16_Float;
 const glm::vec4 VelocityClearColour(0, 0, 0, 0);                                            // TODO: default clear colour is silly :P

@@ -739,3 +739,5 @@ cleanup notes
   surely we can just pass VelocityRenderTargetFormat (and WriteVelocity) in?
 - i think we need something else to do the skybox clear, which seems weird 
   flag?, we have hasSkyBox=false
+- renderdoc got device lost
+  Android  PID   7797: [10:23:51]           vk_core.cpp(278) - Error   - Assertion failed: '(vkr) == (VK_SUCCESS)' (vkr=VK_ERROR_DEVICE_LOST, VK_SUCCESS=VK_SUCCESS)
