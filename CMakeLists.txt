@@ -7,9 +7,11 @@ if(WIN32)
 	project(render_vulkan LANGUAGES C CXX)
 	project(render_dx11   LANGUAGES C CXX)
 	set(ALL_PROJECTS render_vulkan render_dx11)
+	set(VULKAN_PROJECTS render_vulkan)
 else()
 	project(render LANGUAGES C CXX) # i should rename this render_android (idk what build consequences that will have)
 	set(ALL_PROJECTS render)
+	set(VULKAN_PROJECTS render)
 endif()
 
 # create output folder
@@ -60,11 +62,10 @@ set(EXCLUSIONS
 	"${SRC_DIR}/contrib/OpenEXR.IlmBase/Half/eLut.cpp"
 	# we only ever need glslang headers
 	"${SRC_DIR}/contrib/glm/detail/glm.cpp")
-
+# this needs cleaning up later
 if(ANDROID)
 	list(REMOVE_ITEM ALL_SRC "${SRC_DIR}/RenderAPI/Vulkan/Abstractions/Callstack.cpp")
 endif()
-
 list(REMOVE_ITEM ALL_SRC ${EXCLUSIONS})
 
 # add some android bits
@@ -75,6 +76,7 @@ if(ANDROID)
 		)
 endif()
 
+# windows specifics
 if(WIN32)
 	file(GLOB WIN_FILES
 		"${CMAKE_CURRENT_SOURCE_DIR}/resource/*.*" 
@@ -123,7 +125,6 @@ if(ANDROID)
 endif()
 
 foreach(TARGET IN ITEMS ${ALL_PROJECTS})
-	#message("prj:${TARGET}")
 	target_include_directories(${TARGET} PUBLIC
 			${SRC_DIR}
 			${SRC_DIR}/contrib
@@ -133,11 +134,9 @@ foreach(TARGET IN ITEMS ${ALL_PROJECTS})
 endforeach()
 
 # my preprocessor definitions
-if(ANDROID)
-	target_compile_definitions(${PROJECT_NAME} PUBLIC VULKAN)
-else()
-	target_compile_definitions(render_vulkan   PUBLIC VULKAN)
-endif()
+foreach(TARGET IN ITEMS ${VULKAN_PROJECTS})
+	target_compile_definitions(${TARGET} PUBLIC VULKAN)
+endforeach()
 
 if(ANDROID)
     target_compile_definitions(${PROJECT_NAME} PUBLIC _DEBUG) # fudge, should be using another define really
@@ -164,15 +163,14 @@ if(WIN32)
 	vulkan_samples_pch(ALL_SRC_EXCEPT_WIN src/stdafx.cpp)
 
 	#
-	target_compile_definitions(render_vulkan PUBLIC -D_CRT_SECURE_NO_WARNINGS -DUNICODE -D_UNICODE)
-	target_compile_definitions(render_dx11   PUBLIC -D_CRT_SECURE_NO_WARNINGS -DUNICODE -D_UNICODE)
+	foreach(TARGET IN ITEMS ${ALL_PROJECTS})
+		target_compile_definitions(${TARGET} PUBLIC -D_CRT_SECURE_NO_WARNINGS -DUNICODE -D_UNICODE)
+	endforeach()
 
 	# hopefully we can get rid of these
 	target_include_directories(render_vulkan PUBLIC $ENV{VULKAN_SDK}/Include/vulkan)
 	#target_include_directories(render_vulkan PUBLIC $ENV{VULKAN_SDK}/Third-Party/Include/glm) # currently this is still in contrib, confusingly
-	#target_include_directories(render_vulkan PUBLIC src/contrib/glslang/Include) # this is from third_party
 	target_link_directories   (render_vulkan PUBLIC $ENV{VULKAN_SDK}/Lib)
-	# target_compile_definitions(render_vulkan PUBLIC -DVULKAN) # already done this above
 
 	# wic loader has dependencies on d3dx12 (TODO: obviously this path hardcode is bad)
 	#message("all_src:${ALL_SRC}")
@@ -184,16 +182,22 @@ if(WIN32)
 	#message("${old_flags}")
 endif()
 
-# add third_party components (tbh i don't want (most of) these in dx11, but i'm not sure how to describe that)
+# add common third_party components
 add_subdirectory(third_party)
 foreach(TARGET IN ITEMS ${ALL_PROJECTS})
-	target_include_directories(${TARGET} PUBLIC third_party/glslang) # qualifying path is a hack for now
 	target_include_directories(${TARGET} PUBLIC assimp/include)
+	target_link_libraries(${TARGET}
+        assimp
+	)
+endforeach()
+
+# add vulkan third_party components
+foreach(TARGET IN ITEMS ${VULKAN_PROJECTS})
+	target_include_directories(${TARGET} PUBLIC third_party/glslang) # qualifying path is a hack for now
 	target_link_libraries(${TARGET}
         glslang
         SPIRV                               # deceptively, also part of glslang
         glslang-default-resource-limits     # deceptively, also part of glslang
-        assimp
         )
 endforeach()
 
