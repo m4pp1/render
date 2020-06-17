@@ -2,17 +2,24 @@
 cmake_minimum_required(VERSION 3.10)
 
 # create app project
-if(WIN32)
+# note: for some reason some of the pre-build in android studio runs
+#       with WIN32 defined, and ANDROID isn't defined, so check ANDROID_PLATFORM too
+if (ANDROID OR ANDROID_PLATFORM)
+	message("building for: android")
+	project(render LANGUAGES C CXX) # i should rename this render_android (idk what build consequences that will have)
+	set(ALL_PROJECTS render)
+	set(VULKAN_PROJECTS render)
+else()
+	message("building for: windows")
 	# when you have multiple projects you can't use ${PROJECT_NAME}, take care to foreach() on ALL_PROJECTS
 	project(render_vulkan LANGUAGES C CXX)
 	project(render_dx11   LANGUAGES C CXX)
 	set(ALL_PROJECTS render_vulkan render_dx11)
 	set(VULKAN_PROJECTS render_vulkan)
-else()
-	project(render LANGUAGES C CXX) # i should rename this render_android (idk what build consequences that will have)
-	set(ALL_PROJECTS render)
-	set(VULKAN_PROJECTS render)
 endif()
+message("PROJECT_NAME:${PROJECT_NAME}")
+message("ALL_PROJECTS:${ALL_PROJECTS}")
+message("VULKAN_PROJECTS:${VULKAN_PROJECTS}")
 
 # create output folder
 file(MAKE_DIRECTORY output)
@@ -54,6 +61,27 @@ file(
     LIST_DIRECTORIES false
 	"${DX11_DIR}/*.c*"
 	"${DX11_DIR}/*.h*")
+
+# windows specifics
+file(
+	GLOB_RECURSE WINDOWS_FILES
+	LIST_DIRECTORIES false
+	"${SRC_DIR}/System/Windows/*.c*"
+	"${SRC_DIR}/System/Windows/*.h*"
+	"${SRC_DIR}/Tweak/TweakSystem/*.c*"
+	"${SRC_DIR}/Tweak/TweakWindow/*.c*"
+	"${SRC_DIR}/contrib/DirectXTex/*"
+	"${SRC_DIR}/render.cpp"
+	)
+
+# android specifics
+file(
+	GLOB_RECURSE ANDROID_FILES
+	LIST_DIRECTORIES false
+	"${SRC_DIR}/System/Android/*.c*"
+	"${SRC_DIR}/System/Android/*.h*"
+	"${SRC_DIR}/Application.cpp"
+	)
 
 # remove some b0rkage
 set(EXCLUSIONS
@@ -106,10 +134,15 @@ if(ANDROID)
         list(APPEND PROJECT_FILES ${CMAKE_CURRENT_SOURCE_DIR}/android/AndroidManifest.xml)
     endif()
 
+	list(REMOVE_ITEM PROJECT_FILES ${WINDOWS_FILES})
+	list(REMOVE_ITEM PROJECT_FILES ${DX_ONLY_FILES})
+
     message("calling add_library({${PROJECT_NAME},${PROJECT_FILES})")
     add_library(${PROJECT_NAME} SHARED ${PROJECT_FILES})
 else()
 	message("mappy building ${PROJECT_NAME} with ${PROJECT_FILES}")
+
+	list(REMOVE_ITEM PROJECT_FILES ${ANDROID_FILES})
 
 	set(DX_PROJECT_FILES ${PROJECT_FILES})
 	set(VK_PROJECT_FILES ${PROJECT_FILES})

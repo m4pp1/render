@@ -16,8 +16,10 @@
 #include "RenderAPI/Core/Camera/Camera.h"
 #include "Renderer/Camera/CameraInput.h"
 #include "Tweak/Tweak.h"
+#ifdef _WINDOWS
 #include "Tweak/TweakSystem/TweakSystem.h"
 #include "Tweak/TweakWindow/TweakWindow.h"
+#endif
 #include "Renderer/DebugUtil/DebugLocator.h"
 #include "Renderer/DebugUtil/DebugSphere.h"
 #include "Renderer/DebugUtil/DebugText.h"
@@ -461,7 +463,7 @@ private:
     void InitScene(const ApplicationInitData& initData);
     void DoneScene();
 
-    BYTE* m_initData;
+    byte* m_initData;
     size_t m_initDataSize;
 
     // all of this has scene scope i think
@@ -501,7 +503,7 @@ Application* gApplication = new RenderApplication;
 
 bool RenderApplication::Init(const ApplicationInitData& initData, const size_t initDataSize, std::vector<std::string>& models)
 {
-    m_initData = new BYTE[initDataSize];
+    m_initData = new byte[initDataSize];
     memcpy(m_initData, &initData, initDataSize);
 
     Input::Init(initData);

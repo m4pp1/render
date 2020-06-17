@@ -104,9 +104,11 @@ set(ASSIMP_BUILD_ASSIMP_TOOLS OFF) # not sure what these are
 add_subdirectory(assimp)
 
 set_property(TARGET assimp PROPERTY FOLDER "ThirdParty/AssImp")
-set_property(TARGET UpdateAssimpLibsDebugSymbolsAndDLLs PROPERTY FOLDER "ThirdParty/AssImp")
-set_property(TARGET zlib PROPERTY FOLDER "ThirdParty/AssImp")
-set_property(TARGET zlibstatic PROPERTY FOLDER "ThirdParty/AssImp")
+if(WIN32)
+	set_property(TARGET UpdateAssimpLibsDebugSymbolsAndDLLs PROPERTY FOLDER "ThirdParty/AssImp")
+	set_property(TARGET zlib PROPERTY FOLDER "ThirdParty/AssImp")
+	set_property(TARGET zlibstatic PROPERTY FOLDER "ThirdParty/AssImp")
+endif()
 set_property(TARGET IrrXML PROPERTY FOLDER "ThirdParty/AssImp")
 set_property(TARGET uninstall PROPERTY FOLDER "ThirdParty/AssImp")
 

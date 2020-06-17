@@ -126,15 +126,15 @@ WaterPass::WaterPass(Device* device/*, const char* seaMask*/)
         }
     }
 
-    m_vertexBuffer = device->CreateVertexBuffer(ResourceName("WaterVB"), vertices, (UINT)layoutSetup.GetStructSize(), (UINT)numVertices, layoutSetup, true);
+    m_vertexBuffer = device->CreateVertexBuffer(ResourceName("WaterVB"), vertices, (uint)layoutSetup.GetStructSize(), (uint)numVertices, layoutSetup, true);
     m_numVertices = numVertices;
 
     delete[] vertices;
 
     // index buffer
     size_t numIndices = ((m_subDiv + 1) * 2 + 2) * (m_subDiv);
-    UINT32* indices = new UINT32[numIndices];
-    UINT32* iptr = indices;
+    u32* indices = new u32[numIndices];
+    u32* iptr = indices;
     int i = 0;
     for (int z = 0; z <= m_subDiv - 1; ++z)
     {
@@ -149,7 +149,7 @@ WaterPass::WaterPass(Device* device/*, const char* seaMask*/)
         *iptr++ = i; // first vertex of second row
     }
 
-    m_indexBuffer = device->CreateIndexBuffer(ResourceName("WaterIB"), indices, (UINT)numIndices);
+    m_indexBuffer = device->CreateIndexBuffer(ResourceName("WaterIB"), indices, (uint)numIndices);
     m_numIndices = numIndices;
 
     delete[] indices;
@@ -395,7 +395,7 @@ void WaterPass::RenderRefraction(Device* device) const
             device->SetVertexBuffer(m_vertexBuffer);
             device->SetIndexBuffer(m_indexBuffer);
 
-            device->DrawIndexed((UINT)m_numIndices, 0, 0);
+            device->DrawIndexed((uint)m_numIndices, 0, 0);
         }
     }
 }
@@ -412,7 +412,7 @@ void WaterPass::RenderReflection(Device* device) const
             device->SetVertexBuffer(m_vertexBuffer);
             device->SetIndexBuffer(m_indexBuffer);
 
-            device->DrawIndexed((UINT)m_numIndices, 0, 0);
+            device->DrawIndexed((uint)m_numIndices, 0, 0);
         }
     }
 
