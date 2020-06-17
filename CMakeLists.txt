@@ -3,10 +3,13 @@ cmake_minimum_required(VERSION 3.10)
 
 # create app project
 if(WIN32)
+	# when you have multiple projects you can't use ${PROJECT_NAME}, take care to foreach() on ALL_PROJECTS
 	project(render_vulkan LANGUAGES C CXX)
-	#project(render_dx11   LANGUAGES C CXX)
+	project(render_dx11   LANGUAGES C CXX)
+	set(ALL_PROJECTS render_vulkan render_dx11)
 else()
-	project(render LANGUAGES C CXX)
+	project(render LANGUAGES C CXX) # i should rename this render_android (idk what build consequences that will have)
+	set(ALL_PROJECTS render)
 endif()
 
 # create output folder
@@ -34,28 +37,34 @@ file(GLOB_RECURSE ALL_SRC
         "${SRC_DIR}/*.h*"
         )
 
-# dx11 specifics
-set(DX11_DIR "src/RenderAPI/DX11")
+# vulkan specifics
+set(VULKAN_DIR "${SRC_DIR}/RenderAPI/Vulkan")
 file(
-	GLOB_RECURSE DX11_SRC
+	GLOB_RECURSE VK_ONLY_FILES
+    LIST_DIRECTORIES false
+	"${VULKAN_DIR}/*.c*"
+	"${VULKAN_DIR}/*.h*")
+
+# dx11 specifics
+set(DX11_DIR "${SRC_DIR}/RenderAPI/DX11")
+file(
+	GLOB_RECURSE DX_ONLY_FILES
     LIST_DIRECTORIES false
 	"${DX11_DIR}/*.c*"
 	"${DX11_DIR}/*.h*")
 
 # remove some b0rkage
 set(EXCLUSIONS
-		"${DX11_SRC}"
-		# some bits of OpenEXR which define main()s
-		"${SRC_DIR}/contrib/OpenEXR.IlmBase/Half/toFloat.cpp"
-		"${SRC_DIR}/contrib/OpenEXR.IlmBase/Half/eLut.cpp"
-		# we only ever need glslang headers
-		"${SRC_DIR}/contrib/glm/detail/glm.cpp")
+	# some bits of OpenEXR which define main()s
+	"${SRC_DIR}/contrib/OpenEXR.IlmBase/Half/toFloat.cpp"
+	"${SRC_DIR}/contrib/OpenEXR.IlmBase/Half/eLut.cpp"
+	# we only ever need glslang headers
+	"${SRC_DIR}/contrib/glm/detail/glm.cpp")
 
 if(ANDROID)
 	list(REMOVE_ITEM ALL_SRC "${SRC_DIR}/RenderAPI/Vulkan/Abstractions/Callstack.cpp")
 endif()
 
-list(REMOVE_ITEM ALL_SRC ${EXCLUSIONS})
 list(REMOVE_ITEM ALL_SRC ${EXCLUSIONS})
 
 # add some android bits
@@ -79,15 +88,14 @@ set(PROJECT_FILES ${ALL_SRC})
 # form "source_group"s
 # big love https://stackoverflow.com/questions/33808087/cmake-how-to-create-visual-studio-filters
 foreach(_source IN ITEMS ${ALL_SRC})
-	message("creating source_group for ${_source}")
+	#message("creating source_group for ${_source}")
     get_filename_component(_source_path "${_source}" PATH)
-	message("- source_path:${_source_path}")
+	#message("- source_path:${_source_path}")
     string(REPLACE "${CMAKE_CURRENT_SOURCE_DIR}" "" _group_path "${_source_path}")
-	message("- _group_path:${_group_path}")
+	#message("- _group_path:${_group_path}")
     string(REPLACE "/" "\\" _group_path "${_group_path}")
-	message("- group:${_group_path} file:${_source}")
+	#message("- group:${_group_path} file:${_source}")
     source_group("${_group_path}" FILES "${_source}")
-
 endforeach()
 
 # select target type based on platform
@@ -100,22 +108,37 @@ if(ANDROID)
     add_library(${PROJECT_NAME} SHARED ${PROJECT_FILES})
 else()
 	message("mappy building ${PROJECT_NAME} with ${PROJECT_FILES}")
-    add_executable(${PROJECT_NAME} WIN32 ${PROJECT_FILES})
+
+	set(DX_PROJECT_FILES ${PROJECT_FILES})
+	set(VK_PROJECT_FILES ${PROJECT_FILES})
+	list(REMOVE_ITEM DX_PROJECT_FILES ${VK_ONLY_FILES})
+	list(REMOVE_ITEM VK_PROJECT_FILES ${DX_ONLY_FILES})
+
+	add_executable(render_vulkan WIN32 ${VK_PROJECT_FILES})
+	add_executable(render_dx11   WIN32 ${DX_PROJECT_FILES})
 endif()
 
 if(ANDROID)
 	target_link_libraries(${PROJECT_NAME} log android)
 endif()
 
-target_include_directories(${PROJECT_NAME} PUBLIC
-        ${SRC_DIR}
-        ${SRC_DIR}/contrib
-        ${CMAKE_CURRENT_SOURCE_DIR}
-        ${CMAKE_CURRENT_BINARY_DIR}
-        )
+foreach(TARGET IN ITEMS ${ALL_PROJECTS})
+	#message("prj:${TARGET}")
+	target_include_directories(${TARGET} PUBLIC
+			${SRC_DIR}
+			${SRC_DIR}/contrib
+			${CMAKE_CURRENT_SOURCE_DIR}
+			#${CMAKE_CURRENT_BINARY_DIR}
+			)
+endforeach()
 
 # my preprocessor definitions
-target_compile_definitions(${PROJECT_NAME} PUBLIC VULKAN) # TODO: clearly we don't want this on dx11
+if(ANDROID)
+	target_compile_definitions(${PROJECT_NAME} PUBLIC VULKAN)
+else()
+	target_compile_definitions(render_vulkan   PUBLIC VULKAN)
+endif()
+
 if(ANDROID)
     target_compile_definitions(${PROJECT_NAME} PUBLIC _DEBUG) # fudge, should be using another define really
 	target_compile_definitions(${PROJECT_NAME} PUBLIC USE_VOLK) # previously i defined this globally, better to have it just for the project
@@ -142,7 +165,7 @@ if(WIN32)
 
 	#
 	target_compile_definitions(render_vulkan PUBLIC -D_CRT_SECURE_NO_WARNINGS -DUNICODE -D_UNICODE)
-	#target_compile_definitions(render_dx11   PUBLIC -D_CRT_SECURE_NO_WARNINGS -DUNICODE -D_UNICODE)
+	target_compile_definitions(render_dx11   PUBLIC -D_CRT_SECURE_NO_WARNINGS -DUNICODE -D_UNICODE)
 
 	# hopefully we can get rid of these
 	target_include_directories(render_vulkan PUBLIC $ENV{VULKAN_SDK}/Include/vulkan)
@@ -152,28 +175,30 @@ if(WIN32)
 	# target_compile_definitions(render_vulkan PUBLIC -DVULKAN) # already done this above
 
 	# wic loader has dependencies on d3dx12 (TODO: obviously this path hardcode is bad)
-	message("all_src:${ALL_SRC}")
+	#message("all_src:${ALL_SRC}")
 	set(wic_loader_src "D:/new_src/render/src/contrib/DirectXTex/src/WICTextureLoader12.cpp")
 	get_source_file_property(old_flags ${wic_loader_src} COMPILE_FLAGS)
-	message("WIC:${old_flags}")
+	#message("WIC:${old_flags}")
 	set_source_files_properties(${wic_loader_src} COMPILE_FLAGS "${old_flags} -I\"../src/contrib/d3dx12\"")
 	#get_source_file_property(old_flags ${wic_loader_src} COMPILE_FLAGS)
 	#message("${old_flags}")
 endif()
 
-# add third_party components
+# add third_party components (tbh i don't want (most of) these in dx11, but i'm not sure how to describe that)
 add_subdirectory(third_party)
-target_include_directories(${PROJECT_NAME} PUBLIC third_party/glslang) # qualifying path is a hack for now
-target_include_directories(${PROJECT_NAME} PUBLIC assimp/include)
-target_link_libraries(${PROJECT_NAME}
+foreach(TARGET IN ITEMS ${ALL_PROJECTS})
+	target_include_directories(${TARGET} PUBLIC third_party/glslang) # qualifying path is a hack for now
+	target_include_directories(${TARGET} PUBLIC assimp/include)
+	target_link_libraries(${TARGET}
         glslang
         SPIRV                               # deceptively, also part of glslang
         glslang-default-resource-limits     # deceptively, also part of glslang
         assimp
         )
+endforeach()
 
 if(ANDROID)
-	target_link_libraries(${PROJECT_NAME} volk ) # note: brings in its dependant 'vulkan' (local vulkan headers)
+	target_link_libraries(${PROJECT_NAME} volk) # note: brings in its dependant 'vulkan' (local vulkan headers)
 endif()
 
 if(ANDROID)
@@ -213,31 +238,35 @@ else()
 endif()
 
 if(MSVC)
-    #Set the working directory to the source of the project so developer dont have to
-    set_property(TARGET ${PROJECT_NAME} PROPERTY VS_DEBUGGER_WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}")
+	foreach(TARGET IN ITEMS ${ALL_PROJECTS}) # mappy add for
+		#Set the working directory to the source of the project so developer dont have to
+		set_property(TARGET ${TARGET} PROPERTY VS_DEBUGGER_WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}/data") # mappy: added /data
 
-    #Configure output paths
-    foreach(CONFIG_TYPE ${CMAKE_CONFIGURATION_TYPES})
-        string(TOUPPER ${CONFIG_TYPE} SUFFIX)
-        string(TOLOWER ${CONFIG_TYPE} CONFIG_DIR)
-        set_target_properties(${PROJECT_NAME} PROPERTIES RUNTIME_OUTPUT_DIRECTORY_${SUFFIX} ${CMAKE_CURRENT_BINARY_DIR}/bin/${CONFIG_DIR}/${TARGET_ARCH})
-        set_target_properties(${PROJECT_NAME} PROPERTIES LIBRARY_OUTPUT_DIRECTORY_${SUFFIX} ${CMAKE_CURRENT_BINARY_DIR}/lib/${CONFIG_DIR}/${TARGET_ARCH})
-        set_target_properties(${PROJECT_NAME} PROPERTIES ARCHIVE_OUTPUT_DIRECTORY_${SUFFIX} ${CMAKE_CURRENT_BINARY_DIR}/lib/${CONFIG_DIR}/${TARGET_ARCH})
-    endforeach()
+		#Configure output paths
+		foreach(CONFIG_TYPE ${CMAKE_CONFIGURATION_TYPES})
+			string(TOUPPER ${CONFIG_TYPE} SUFFIX)
+			string(TOLOWER ${CONFIG_TYPE} CONFIG_DIR)
+			set_target_properties(${TARGET} PROPERTIES RUNTIME_OUTPUT_DIRECTORY_${SUFFIX} ${CMAKE_CURRENT_BINARY_DIR}/bin/${CONFIG_DIR}/${TARGET_ARCH})
+			set_target_properties(${TARGET} PROPERTIES LIBRARY_OUTPUT_DIRECTORY_${SUFFIX} ${CMAKE_CURRENT_BINARY_DIR}/lib/${CONFIG_DIR}/${TARGET_ARCH})
+			set_target_properties(${TARGET} PROPERTIES ARCHIVE_OUTPUT_DIRECTORY_${SUFFIX} ${CMAKE_CURRENT_BINARY_DIR}/lib/${CONFIG_DIR}/${TARGET_ARCH})
+		endforeach()
+	endforeach()
 endif()
 
-foreach(target IN ITEMS vulkan) # TODO: dx11
-	#target_link_directories (render_${target} PUBLIC src) # link_direcotries for this above doesn't seem to work
+if(MSVC)
+	foreach(TARGET IN ITEMS ${ALL_PROJECTS})
+		#target_link_directories (render_${target} PUBLIC src) # link_direcotries for this above doesn't seem to work
 
-	#set_property(DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR} PROPERTY VS_STARTUP_PROJECT render_${target}) << doesn't make any sense to set both :P
-	#set_property(TARGET MyTarget PROPERTY VS_DEBUGGER_WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}/data")
-	set_target_properties(render_${target} PROPERTIES VS_DEBUGGER_WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}/data")
-	#message("foo:${CMAKE_RUNTIME_OUTPUT_DIRECTORY}")
-	#message("foo:${OUTPUT_NAME}")
+		#set_property(DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR} PROPERTY VS_STARTUP_PROJECT render_${target}) << doesn't make any sense to set both :P
+		#set_property(TARGET MyTarget PROPERTY VS_DEBUGGER_WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}/data")
+		#set_target_properties(render_${target} PROPERTIES VS_DEBUGGER_WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}/data")
+		#message("foo:${CMAKE_RUNTIME_OUTPUT_DIRECTORY}")
+		#message("foo:${OUTPUT_NAME}")
 
-	#add_custom_command(TARGET render_${target} POST_BUILD
-	#	# i wanted to copy to ${CMAKE_BINARY_DIR}/Debug but i can't figure out how to get the config name
-	#	COMMAND ${CMAKE_COMMAND} -E copy ${CMAKE_SOURCE_DIR}/src/contrib/assimp/lib/debug/assimpd.dll ${CMAKE_SOURCE_DIR}/data
-	#	COMMAND ${CMAKE_COMMAND} -E copy ${CMAKE_SOURCE_DIR}/src/contrib/assimp/lib/release/assimp.dll ${CMAKE_SOURCE_DIR}/data
-	#)
-endforeach()
+		#add_custom_command(TARGET render_${target} POST_BUILD
+		#	# i wanted to copy to ${CMAKE_BINARY_DIR}/Debug but i can't figure out how to get the config name
+		#	COMMAND ${CMAKE_COMMAND} -E copy ${CMAKE_SOURCE_DIR}/src/contrib/assimp/lib/debug/assimpd.dll ${CMAKE_SOURCE_DIR}/data
+		#	COMMAND ${CMAKE_COMMAND} -E copy ${CMAKE_SOURCE_DIR}/src/contrib/assimp/lib/release/assimp.dll ${CMAKE_SOURCE_DIR}/data
+		#)
+	endforeach()
+endif()
