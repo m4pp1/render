@@ -1,14 +1,16 @@
 #pragma once
 #include "stdafx.h"
+
+// without this vulkan_core.h defines all vulkan types as uint64_t,
+// which means you can't define things like FUNC(VULKAN_TYPE) with multiple types
+#define VK_DEFINE_NON_DISPATCHABLE_HANDLE(object) typedef struct object##_T *object;
+
 #ifdef _WINDOWS
     #include <vulkan.h>
 #else
-    // without this vulkan_core.h defines all vulkan types as uint64_t,
-    // which means you can't define things like FUNC(VULKAN_TYPE) with multiple types
-    #define VK_DEFINE_NON_DISPATCHABLE_HANDLE(object) typedef struct object##_T *object;
-
     #include <volk.h>
 #endif
+
 #include "VulkanDebugOptions.h"
 
 #define VK_CHECK(code) { VkResult result = (code); assertm(result == VK_SUCCESS, "vulkan call failed with %d", code); }

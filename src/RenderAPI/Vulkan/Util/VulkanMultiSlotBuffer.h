@@ -121,7 +121,7 @@ public:
     void Update(LogicalDevice* logicalDevice, const T& newData)
     {
         m_slotIndex++;
-        assert(m_slotIndex < m_maxSlots);
+        assert(m_slotIndex < (int)m_maxSlots);
 
         char* dst = static_cast<char*>(m_mappedBuffer) + (m_slotIndex * m_paddedSingleBufferSize);
         memcpy(dst, &newData, sizeof(T));

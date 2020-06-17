@@ -28,6 +28,13 @@ file(
 	"src/contrib/OpenEXR.IlmBase/Half/eLut.cpp"
 	# we only ever need glslang headers
 	"src/contrib/glslang/*.c*"
+	# moving to third_party glm
+	"src/contrib/glm/*.*"
+	"src/contrib/glm/detail/*.*"
+	"src/contrib/glm/ext/*.*"
+	"src/contrib/glm/gtc/*.*"
+	"src/contrib/glm/gtx/*.*"
+	"src/contrib/glm/simd/*.*"
 	)
 list(REMOVE_ITEM all_src ${exclusions})
 # add windows things
@@ -83,8 +90,10 @@ target_include_directories(render_vulkan PUBLIC src/contrib/glslang/Include)
 target_link_directories   (render_vulkan PUBLIC $ENV{VULKAN_SDK}/Lib)
 target_compile_definitions(render_vulkan PUBLIC -DVULKAN)
 
-# windows
+# windows (TODO: this should check _WINDOWS or whatever)
 add_definitions(-DUNICODE -D_UNICODE)
+target_compile_definitions(render_vulkan PUBLIC -D_CRT_SECURE_NO_WARNINGS)
+target_compile_definitions(render_dx11   PUBLIC -D_CRT_SECURE_NO_WARNINGS)
 #target_include_directories()
 
 # taken from Vulkan-Samples

@@ -46,7 +46,7 @@ VulkanMaterial::VulkanMaterial(VulkanPipelineState* pipeline, const MaterialSetu
 
     // uniform buffers
     m_uniformSlots.m_slots.reserve(materialSetup.m_constantBufferSetup.size());
-    for (int i = 0; i < materialSetup.m_constantBufferSetup.size(); ++i)
+    for (size_t i = 0; i < materialSetup.m_constantBufferSetup.size(); ++i)
     {
         const MaterialSetup::ConstantBufferSetup& setup = materialSetup.m_constantBufferSetup[i];
 
@@ -60,7 +60,7 @@ VulkanMaterial::VulkanMaterial(VulkanPipelineState* pipeline, const MaterialSetu
         else
         {
             char name[256];
-            sprintf(name, "%s-ub-%d-%s", materialSetup.m_name.c_str(), i, setup.m_shaderType == ShaderType_Vert ? "vcb" : "fcb");
+            sprintf(name, "%s-ub-%d-%s", materialSetup.m_name.c_str(), (int)i, setup.m_shaderType == ShaderType_Vert ? "vcb" : "fcb");
 
             m_uniformSlots.m_slots.resize(m_uniformSlots.m_slots.size() + 1);
             BufferSlotArray::Slot& slot = m_uniformSlots.m_slots.back();
@@ -79,7 +79,7 @@ VulkanMaterial::VulkanMaterial(VulkanPipelineState* pipeline, const MaterialSetu
 
     // storage buffers
     m_storageSlots.m_slots.reserve(materialSetup.m_storageBufferSetup.size());
-    for (int i = 0; i < materialSetup.m_storageBufferSetup.size(); ++i)
+    for (size_t i = 0; i < materialSetup.m_storageBufferSetup.size(); ++i)
     {
         const MaterialSetup::StorageBufferSetup& setup = materialSetup.m_storageBufferSetup[i];
 
@@ -93,7 +93,7 @@ VulkanMaterial::VulkanMaterial(VulkanPipelineState* pipeline, const MaterialSetu
         else
         {
             char name[256];
-            sprintf(name, "%s-sb-%d-%s", materialSetup.m_name.c_str(), i, setup.m_shaderType == ShaderType_Vert ? "vcb" : "fcb");
+            sprintf(name, "%s-sb-%d-%s", materialSetup.m_name.c_str(), (int)i, setup.m_shaderType == ShaderType_Vert ? "vcb" : "fcb");
 
             m_storageSlots.m_slots.resize(m_storageSlots.m_slots.size() + 1);
             BufferSlotArray::Slot& slot = m_storageSlots.m_slots.back();
@@ -146,7 +146,7 @@ VulkanMaterial::VulkanMaterial(VulkanPipelineState* pipeline, const MaterialSetu
 
     // setup m_customSamplers[]
     m_customSamplers.reserve(materialSetup.m_customSamplerSetup.size());
-    for (int i = 0; i < materialSetup.m_customSamplerSetup.size(); ++i)
+    for (size_t i = 0; i < materialSetup.m_customSamplerSetup.size(); ++i)
     {
         const MaterialSetup::CustomSamplerSetup& setup = materialSetup.m_customSamplerSetup[i]; // these should all use 'setup?'
 
@@ -160,7 +160,7 @@ VulkanMaterial::VulkanMaterial(VulkanPipelineState* pipeline, const MaterialSetu
         else
         {
             char name[256];
-            sprintf(name, "%s-cs-%d-%s", materialSetup.m_name.c_str(), i, setup.m_shaderType == ShaderType_Vert ? "vcb" : "fcb");
+            sprintf(name, "%s-cs-%d-%s", materialSetup.m_name.c_str(), (int)i, setup.m_shaderType == ShaderType_Vert ? "vcb" : "fcb");
 
             m_customSamplers.resize(m_customSamplers.size() + 1);
             CustomSamplerSlot& slot = m_customSamplers.back();
