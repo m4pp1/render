@@ -12,7 +12,7 @@ public:
     ~DeferredSceneRendererRenderPass();
 
 protected:
-    void GatherSubPassSetups(const TemplateData& templateData, std::vector<SubPassSetup>& subPassSetups);
+    void GatherSubPassSetups(const TemplateData& templateData, std::vector<SubPassSetup>& subPassSetups) override;
     void Attach(Device* device) override;
     void Render(Device* device, const RenderData& renderData) override;
     void Detach(Device* device) override;
