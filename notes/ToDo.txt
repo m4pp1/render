@@ -733,3 +733,9 @@ cleanup notes
     (maybe if i could somehow add_project in there? it looks like it does it in its cmakelists)
   - vcs enable version control (now version control tab is visible)
   - on first submit: disable 'perform code analysis' and 'check todo'
+  - after a 'project sync' from changing cmakelists, expect the 'project files' to show clutter until you run
+
+- DeferredSceneRenderPass.cpp is dependant on TAAPass.h
+  surely we can just pass VelocityRenderTargetFormat (and WriteVelocity) in?
+- i think we need something else to do the skybox clear, which seems weird 
+  flag?, we have hasSkyBox=false

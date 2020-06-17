@@ -92,7 +92,7 @@ void StencilLighting::AddMainPassSetups(const char* sceneName, const DeferredPas
         passSetup.SetFragShader(Pass::FragShaderData("DeferredLightingPixel.hlsl", nullptr, "LIGHTING,DIFFUSE_LIGHTING,SPECULAR_LIGHTING,AMBIENT_LIGHTING"));
         // <<
 
-        passSetup.AddColourOutput(data.m_outputName, BlendMode_Add); // note: despite setting add here, we'll still need add on any shaders we use in this pass
+        passSetup.AddColourOutput(data.m_outputName, BlendMode_Add, Pass::LoadOp_Load); // note: despite setting add here, we'll still need add on any shaders we use in this pass
         passSetup.AddDepthOutput(data.m_depthName);
         passSetup.SetDepthWrite(false);
         passSetup.SetStencilTest(Pass::StencilTest_IfSet);
