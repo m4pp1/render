@@ -43,32 +43,58 @@ int32_t Input::onInputEvent(android_app *state, AInputEvent *event)
     if (AInputEvent_getType(event) != AINPUT_EVENT_TYPE_MOTION)
         return false;
 
-    //int action = AMotionEvent_getAction(event);
-    //int flags = action & AMOTION_EVENT_ACTION_MASK;
-
     bool handled = true;
-    float x = AMotionEvent_getX(event, 0);
-    float y = AMotionEvent_getY(event, 0);
 
-    switch (AMotionEvent_getAction(event) & AMOTION_EVENT_ACTION_MASK)
+    int action = AMotionEvent_getAction(event);
+    int motionEvent = action & AMOTION_EVENT_ACTION_MASK;
+    int pointerBit = (action & AMOTION_EVENT_ACTION_POINTER_INDEX_MASK) >> AMOTION_EVENT_ACTION_POINTER_INDEX_SHIFT;
+    int pointerIndex = AMotionEvent_getPointerId(event, pointerBit);
+
+#if 0
+    const char* eventNames[] =
+    {
+        "DOWN",
+        "UP  ",
+        "MOVE",
+        "CANC",
+        "OUTS",
+        "down",
+        "up  ",
+        "HOVR",
+    };
+    if (motionEvent < ARRAY_SIZE(eventNames))
+    {
+        Log("%s bit:%d pointer:%d (count=%d)", eventNames[motionEvent], pointerBit, pointerIndex, AMotionEvent_getPointerCount(event));
+    }
+#endif
+
+    switch (motionEvent)
     {
     case AMOTION_EVENT_ACTION_DOWN:
-        Log("down");
-        g_currState.m_touch[0].m_touchX = x;
-        g_currState.m_touch[0].m_touchY = y;
-        g_currState.m_touchMask |= 1;
+    case AMOTION_EVENT_ACTION_POINTER_DOWN:
+    //case AMOTION_EVENT_ACTION_MOVE:
+        g_currState.m_touch[pointerIndex].m_touchX = AMotionEvent_getX(event, pointerIndex);
+        g_currState.m_touch[pointerIndex].m_touchY = AMotionEvent_getY(event, pointerIndex);
+        g_currState.m_touchMask |= (1 << pointerIndex);
         break;
+
     case AMOTION_EVENT_ACTION_MOVE:
+        for(pointerBit = 0; pointerBit < AMotionEvent_getPointerCount(event); ++pointerBit)
         {
-            g_currState.m_touch[0].m_touchX = x;
-            g_currState.m_touch[0].m_touchY = y;
-            g_currState.m_touchMask |= 1;
+            pointerIndex = AMotionEvent_getPointerId(event, pointerBit);
+            g_currState.m_touch[pointerIndex].m_touchX = AMotionEvent_getX(event, pointerIndex);
+            g_currState.m_touch[pointerIndex].m_touchY = AMotionEvent_getY(event, pointerIndex);
+            g_currState.m_touchMask |= (1 << pointerIndex);
         }
         break;
-    case AMOTION_EVENT_ACTION_CANCEL:
+
     case AMOTION_EVENT_ACTION_UP:
-        Log("up");
+    case AMOTION_EVENT_ACTION_POINTER_UP:
+    case AMOTION_EVENT_ACTION_CANCEL:
+        g_currState.m_touch[pointerIndex].m_touchX = AMotionEvent_getX(event, pointerIndex);
+        g_currState.m_touch[pointerIndex].m_touchY = AMotionEvent_getY(event, pointerIndex);
         break;
+
     default:
         handled = false;
         break;
@@ -81,7 +107,25 @@ void Input::Update(float dt)
 {
     memset(&g_appState, 0, sizeof(g_appState));
 
-    if (g_currState.m_touchMask && g_lastState.m_touchMask)
+#if 1
+    Log("Frame");
+    for(int i = 0; i < AndroidState::MaxTouch; ++i)
+    {
+        if (g_currState.m_touchMask & (1 << i))
+        {
+            Log("INPUT %d dn %5.02f %5.02f",
+                i,
+                g_currState.m_touch[i].m_touchX,
+                g_currState.m_touch[i].m_touchY);
+        }
+        else
+        {
+            Log("INPUT %d up", i);
+        }
+    }
+#endif
+
+    if ((g_currState.m_touchMask & 1) && (g_lastState.m_touchMask & 1))
     {
         g_appState.m_mouseMoveX = (int)(g_currState.m_touch[0].m_touchX - g_lastState.m_touch[0].m_touchX);
         g_appState.m_mouseMoveY = (int)(g_currState.m_touch[0].m_touchY - g_lastState.m_touch[0].m_touchY);
