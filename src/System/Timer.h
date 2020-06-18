@@ -14,7 +14,8 @@ public:
 
 private:
     #if defined _WINDOWS
-    #include "System/Windows/Timer.Windows.h"
+    LARGE_INTEGER m_last;
+    LARGE_INTEGER m_frequency;
     #elif defined ANDROID
     std::chrono::time_point<std::chrono::system_clock>  m_start;
     #endif
