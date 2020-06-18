@@ -21,7 +21,7 @@ extern "C"
     Java_com_mappy_render_SampleLauncherActivity_initFilePath(JNIEnv *env, jobject thiz, jstring external_dir, jstring temp_dir)
     {
         const char *external_dir_cstr = env->GetStringUTFChars(external_dir, 0);
-        std::string externalPath = std::string(external_dir_cstr) + "/assets/";
+        std::string externalPath = std::string(external_dir_cstr) + "/data/";
         env->ReleaseStringUTFChars(external_dir, external_dir_cstr);
 
         const char *temp_dir_cstr = env->GetStringUTFChars(temp_dir, 0);

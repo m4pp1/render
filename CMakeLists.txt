@@ -243,7 +243,7 @@ if(ANDROID)
 
     if(CMAKE_VS_NsightTegra_VERSION)
         set_property(TARGET ${PROJECT_NAME} PROPERTY ANDROID_GUI ON)
-        set_property(TARGET ${PROJECT_NAME} PROPERTY ANDROID_ASSETS_DIRECTORIES ${CMAKE_CURRENT_SOURCE_DIR}/../assets)
+        set_property(TARGET ${PROJECT_NAME} PROPERTY ANDROID_ASSETS_DIRECTORIES ${CMAKE_CURRENT_SOURCE_DIR}/../data)
         set_property(TARGET ${PROJECT_NAME} PROPERTY ANDROID_JAVA_SOURCE_DIR ${CMAKE_CURRENT_SOURCE_DIR}/../bldsys/android/java)
     endif()
 
@@ -252,20 +252,20 @@ if(ANDROID)
         add_android_package_project(
                 NAME ${PROJECT_NAME}_package
                 DEPENDS ${PROJECT_NAME}
-                ASSET_DIRS ${CMAKE_CURRENT_SOURCE_DIR}/../assets
+                ASSET_DIRS ${CMAKE_CURRENT_SOURCE_DIR}/../data
                 JAVA_DIR ${CMAKE_CURRENT_SOURCE_DIR}/android/java
                 RES_DIR ${CMAKE_CURRENT_SOURCE_DIR}/android/res
                 MANIFEST_FILE ${CMAKE_CURRENT_SOURCE_DIR}/android/AndroidManifest.xml)
     endif()
 
     # Sync assets and shaders
-    android_sync_folder(PATH ${CMAKE_CURRENT_SOURCE_DIR}/assets)
+    android_sync_folder(PATH ${CMAKE_CURRENT_SOURCE_DIR}/data)
 else()
     if(${VKB_SYMLINKS})
         create_symlink(
                 NAME ${PROJECT_NAME}
-                DIR ${CMAKE_CURRENT_SOURCE_DIR}/../assets
-                LINK ${CMAKE_CURRENT_BINARY_DIR}/assets)
+                DIR ${CMAKE_CURRENT_SOURCE_DIR}/../data
+                LINK ${CMAKE_CURRENT_BINARY_DIR}/data)
 
         create_symlink(
                 NAME ${PROJECT_NAME}
