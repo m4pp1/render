@@ -172,7 +172,7 @@ foreach(TARGET IN ITEMS ${VULKAN_PROJECTS})
 endforeach()
 
 if(ANDROID)
-    target_compile_definitions(${PROJECT_NAME} PUBLIC _DEBUG) # fudge, should be using another define really
+    #target_compile_definitions(${PROJECT_NAME} PUBLIC _DEBUG) # fudge, should be using another define really
 	target_compile_definitions(${PROJECT_NAME} PUBLIC USE_VOLK) # previously i defined this globally, better to have it just for the project
 endif()
 
