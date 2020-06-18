@@ -23,9 +23,9 @@
     #define VK_STRICT_INITIAL_LAYOUT
 #endif
 
-// if defined, use a seperate buffer per swap index
+// if defined, use a separate buffer per swap index
 // this uses a lot of memory (particularly at 4k) and we're getting away with only one depth buffer, so hopefully ok without this
-//#define USE_BUFFER_PER_SWAP_INDEX
+#define USE_BUFFER_PER_SWAP_INDEX // re-instated for android. always seemed wrong we could get away without this on windows
 
 class LogicalDevice;
 class SwapChain;

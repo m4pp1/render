@@ -153,12 +153,12 @@ VulkanRenderPass::VulkanRenderPass(
     Texture* firstTexture = renderPassSetup.m_outputs[0].m_texture;
     VkExtent2D extent = { firstTexture->GetWidth(), firstTexture->GetHeight() };
 
+    const RenderPassSetup::Output& firstOutput = renderPassSetup.m_outputs[0];
 #ifdef USE_BUFFER_PER_SWAP_INDEX
     m_vkFramebuffers.resize(swapChain.GetNum());
 
     for (size_t swapIndex = 0; swapIndex < swapChain.GetNum(); ++swapIndex)
 #else
-    const RenderPassSetup::Output& firstOutput = renderPassSetup.m_outputs[0];
     VulkanTexture* firstDeviceTexture = (VulkanTexture*)renderPassSetup.m_outputs[0].m_texture;
     size_t numImages = firstDeviceTexture->GetNumImages();
     assert(numImages == 1 || firstOutput.m_isPresent);
