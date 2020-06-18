@@ -12,7 +12,7 @@ struct VulkanBindFinder
         const VulkanShaderCode* code = static_cast<const VulkanShaderCode*>(variantData->m_code[shaderType].get());
         m_bindings = &code->GetCachedBindings();
 
-        #ifdef DEBUG_REFLECTION_DUMP
+        #ifdef DEBUG_REFLECTION_DUMP // tbh DEBUG_DUMP_BINDINGS is quite similar to this but is in a less dependant file
         Log("bindings dump for %s shaderType %d code %p\n", materialName, shaderType, code);
         for (const VulkanShaderCode::Binding& binding : *m_bindings)
             //if (binding->set == Vulkan::DescriptorSet_Material)

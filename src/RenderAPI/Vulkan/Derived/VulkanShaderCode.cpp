@@ -55,7 +55,7 @@ VulkanShaderCode* VulkanShaderCode::Create(
     );
 
 #ifdef DEBUG_DUMP_BINDINGS // useful when you hit unaligned offset errors
-    Log("dumping bindings\n");
+    Log("dumping bindings for %s (%s) (%s)\n", compileOptions.filename, optimise ? "optimsed" : "unopt", compileOptions.definesString);
     for (const VulkanShaderCode::Binding& binding : shaderCode->GetCachedBindings())
     {
         Log("%d:%2d type:%20s name:%s\n", binding.m_set, binding.m_binding, binding.m_typeName, binding.m_name);
