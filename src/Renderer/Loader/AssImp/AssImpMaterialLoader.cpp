@@ -205,7 +205,7 @@ void AssImpLoadMaterial(aiMaterial* data, const std::string& name, const Resourc
                     }
                     #endif
 
-                    #if 1 // force sponza to dds for faster load
+                    #ifdef _WINDOWS // force sponza to dds for faster load (but ANDROID can't load .dds)
                     if (AssImpLoaderHack_Get() == Sponza)
                     {
                         const char* filename = textureSetup.m_filenames[0].c_str();
