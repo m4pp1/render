@@ -27,9 +27,10 @@ if [%1] == [] (
     set BUILD_DIR=%1
 )
 
+rem original version was: -DARCH_ABI="arm64-v8a;armeabi-v7a"
 call cmake.exe -DPROJECT_NAME="render"^
 			   -DANDROID_API=24^
-			   -DARCH_ABI="arm64-v8a;armeabi-v7a"^
+			   -DARCH_ABI="arm64-v8a;x86_64"^
 			   -DANDROID_MANIFEST="%ROOT_DIR%\app\android\AndroidManifest.xml"^
 			   -DJAVA_DIRS="%ROOT_DIR%\app\android\java"^
 			   -DRES_DIRS="%ROOT_DIR%\app\android\res"^
