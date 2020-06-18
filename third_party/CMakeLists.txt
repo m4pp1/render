@@ -4,6 +4,7 @@ project(third_party LANGUAGES C CXX)
 # SPIRV-Tools needs SPIRV-Headers
 add_subdirectory(SPIRV-Headers)
 set_property(TARGET install-headers PROPERTY FOLDER "ThirdParty/SPIRV-Headers")
+set_property(TARGET SPIRV-Headers-example PROPERTY FOLDER "ThirdParty/SPIRV-Headers")
 
 # SPIRV-Tools: we 100% need this (and we need it before glslang) if we want glslang's ENABLE_OPT to work
 set(SPIRV_SKIP_EXECUTABLES ON)# CACHE BOOL "Skip building the executable and tests along with the library" FORCE)
@@ -26,6 +27,8 @@ set_property(TARGET spirv-tools-vimsyntax PROPERTY FOLDER "ThirdParty/SPIRV-Tool
 set_property(TARGET enum_string_mapping PROPERTY FOLDER "ThirdParty/SPIRV-Tools")
 set_property(TARGET extinst_tables PROPERTY FOLDER "ThirdParty/SPIRV-Tools")
 set_property(TARGET core_tables PROPERTY FOLDER "ThirdParty/SPIRV-Tools")
+set_property(TARGET spirv-tools-pkg-config PROPERTY FOLDER "ThirdParty/SPIRV-Tools")
+set_property(TARGET spirv-tools-shared-pkg-config PROPERTY FOLDER "ThirdParty/SPIRV-Tools")
 
 # glslang
 set(ENABLE_HLSL ON) # seems more reliable than using option
