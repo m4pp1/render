@@ -18,7 +18,7 @@ class VulkanTexture : public Texture
 public:
     static VulkanTexture* CreateFromFile(const TextureSetup& setup);
     static VulkanTexture* CreateBackBufferRenderTarget(const std::string& name, const SwapChain& swapChain);
-    static VulkanTexture* CreateRenderTarget(const std::string& name, const unsigned int width, const unsigned int height, const unsigned int depth, const unsigned int numMips, const unsigned int numLayers, DeviceRenderTargetFormat format);
+    static VulkanTexture* CreateRenderTarget(const std::string& name, const unsigned int width, const unsigned int height, const unsigned int depth, const unsigned int numMips, const unsigned int numLayers, DeviceRenderTargetFormat format, const bool isDynamic);
     static VulkanTexture* CreateDepthBuffer(const std::string& name, const unsigned int width, const unsigned int height);
     static VulkanTexture* CreateStagingTexture(const std::string& name, const unsigned int width, const unsigned int height, const unsigned int depth, const unsigned int numMips, const unsigned int numLayers, Texture::Type textureType, DeviceRenderTargetFormat format, const VkFormat stagingFormat);
 
@@ -46,7 +46,7 @@ public:
 #ifdef USE_BUFFER_PER_SWAP_INDEX
         return (GetType() == VulkanTexture::DepthBuffer) ? 0 : index;
 #else
-        if (GetFlags() & Flag_Present)
+        if (GetFlags() & (Flag_Present | Flag_Dynamic))
             return index;
 
         //assert(m_SRVs.size() == 1); << removing for now as we'd have to do a lookup to check this TODO: fixme somehow

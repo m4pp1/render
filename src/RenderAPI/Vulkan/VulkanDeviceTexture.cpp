@@ -79,10 +79,10 @@ Texture* Device::CreateBackBufferRenderTarget(const ResourceName& debugName, con
     return VulkanTexture::CreateBackBufferRenderTarget(debugName.NameOrEmpty(), gVulkan.m_swapChain);
 }
 
-Texture* Device::CreateRenderTarget(const ResourceName& debugName, const unsigned int width, const unsigned int height, const unsigned int depth, DeviceRenderTargetFormat format, const unsigned int numMips, const unsigned int numLayers)
+Texture* Device::CreateRenderTarget(const ResourceName& debugName, const unsigned int width, const unsigned int height, const unsigned int depth, DeviceRenderTargetFormat format, const unsigned int numMips, const unsigned int numLayers, const bool dynamic)
 {
     return VulkanTexture::CreateRenderTarget(
-        debugName.NameOrEmpty(), width, height, depth, numMips, numLayers, format);
+        debugName.NameOrEmpty(), width, height, depth, numMips, numLayers, format, dynamic);
 }
 
 Texture* Device::CreateDepthBuffer(const ResourceName& debugName, const unsigned int width, const unsigned int height)

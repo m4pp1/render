@@ -260,7 +260,16 @@ void VulkanMaterial::WriteTexture(const TextureSlot& slot, size_t swapIndex, Des
         assert(deviceTexture->GetNumImages() == gVulkan.m_swapChain.GetNum());
         break;
 #else
-        // fall through
+        if (deviceTexture->IsDynamic())
+        {
+            assert(deviceTexture->GetNumImages() == gVulkan.m_swapChain.GetNum());
+        }
+        else
+        {
+            assert(deviceTexture->GetNumImages() == 1);
+            swapIndex = 0;
+        }
+        break;
 #endif
     default:
         assert(deviceTexture->GetNumImages() == 1);

@@ -23,6 +23,7 @@ public:
     static const uint Flag_HasSwizzle   = 0x0001;
     static const uint Flag_SNORM        = 0x0002; // texture uses signed normals, ie. when you read values they'll come out -1 to 1 (rather than 0 to 1)
     static const uint Flag_Present      = 0x0004;
+    static const uint Flag_Dynamic      = 0x0008; // currently only used on vulkan
 
     const std::string& GetName() const { return m_name; }
     const Type& GetType() const { return m_type; }
@@ -33,6 +34,7 @@ public:
     const uint GetNumMips() const { return m_numMips; }
     const uint GetNumLayers() const { return m_numLayers; }
     const uint GetFlags() const { return m_flags; }
+    const bool IsDynamic() const { return m_flags & Flag_Dynamic; }
 
     void Resize(uint width, uint height) { m_width = width; m_height = height; } // internal use only
 

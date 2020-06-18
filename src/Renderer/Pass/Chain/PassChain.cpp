@@ -569,7 +569,9 @@ void PassChain::Attach_CreateRenderTargets(Device* device)
                 attachment->m_height,
                 attachment->m_depth,
                 attachment->m_renderTargetFormat,
-                attachment->m_numMips);
+                attachment->m_numMips,
+                1,
+                true);
             attachment->m_stagingTexture = device->CreateStagingTextureToWrite(attachment->m_outputTexture);
             break;
 

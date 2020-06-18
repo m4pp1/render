@@ -751,7 +751,4 @@ combined build
 x decide assets/ vs Data/
 - try and clean up the root makelists (eg. per platform exclusions)
 
-sooo... data/ is 1.2g :S
-- Kabelende   270m
-- ladybug     25m (some dupes)
-- lara_croft  480m (4096x textures)
+- optional assimp

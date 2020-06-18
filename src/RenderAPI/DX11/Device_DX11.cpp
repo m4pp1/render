@@ -248,7 +248,7 @@ Texture* Device::CreateBackBufferRenderTarget(const ResourceName& debugName, con
     return gDX11.m_backBuffer; // ok?
 }
 
-Texture* Device::CreateRenderTarget(const ResourceName& debugName, const unsigned int width, const unsigned int height, const unsigned int depth, DeviceRenderTargetFormat format, const unsigned int numMips, const unsigned int numLayers)
+Texture* Device::CreateRenderTarget(const ResourceName& debugName, const unsigned int width, const unsigned int height, const unsigned int depth, DeviceRenderTargetFormat format, const unsigned int numMips, const unsigned int numLayers, const bool dynamic)
 {
     DXGI_FORMAT dxFormat;
     bool applySRGB = true;

@@ -161,7 +161,7 @@ VulkanRenderPass::VulkanRenderPass(
 #else
     VulkanTexture* firstDeviceTexture = (VulkanTexture*)renderPassSetup.m_outputs[0].m_texture;
     size_t numImages = firstDeviceTexture->GetNumImages();
-    assert(numImages == 1 || firstOutput.m_isPresent);
+    assert(numImages == 1 || firstOutput.m_isPresent || firstDeviceTexture->IsDynamic());
 
     m_vkFramebuffers.resize(numImages);
     for (size_t swapIndex = 0; swapIndex < numImages; ++swapIndex)
@@ -256,7 +256,7 @@ void VulkanRenderPass::Begin(uint32_t swapIndex, const VkExtent2D& extent, Comma
 {
     gVulkan.MarkerBegin(m_name.c_str());
 
-    if (m_name == "assao-prepare-depths")
+    if (m_name == "taa-apply-odd" || m_name == "taa-apply-even")
         m_name = m_name;
 
     #ifdef VULKAN_DUMP_PER_FRAME_IMAGE_REFERENCES
@@ -299,8 +299,8 @@ void VulkanRenderPass::Begin(uint32_t swapIndex, const VkExtent2D& extent, Comma
 #ifdef USE_BUFFER_PER_SWAP_INDEX
         renderPassInfo.framebuffer = m_vkFramebuffers[swapIndex];
 #else
-        assert(m_vkFramebuffers.size() == 1 || firstOutput.m_isPresent);
-        if (!firstOutput.m_isPresent)
+        assert(m_vkFramebuffers.size() == 1 || firstOutput.m_isPresent || firstOutput.m_texture->IsDynamic());
+        if (!firstOutput.m_isPresent && !firstOutput.m_texture->IsDynamic())
             swapIndex = 0;
         renderPassInfo.framebuffer = m_vkFramebuffers[swapIndex];
 #endif

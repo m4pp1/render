@@ -54,7 +54,7 @@ VulkanTexture* VulkanTexture::CreateFromFile(const TextureSetup& setup)
         VK_IMAGE_ASPECT_COLOR_BIT, images, num_DeviceRenderTargetFormat, false, false);
 }
 
-VulkanTexture* VulkanTexture::CreateRenderTarget(const std::string& name, const unsigned int width, const unsigned int height, const unsigned int depth, const unsigned int numMips, const unsigned int numLayers, DeviceRenderTargetFormat format)
+VulkanTexture* VulkanTexture::CreateRenderTarget(const std::string& name, const unsigned int width, const unsigned int height, const unsigned int depth, const unsigned int numMips, const unsigned int numLayers, DeviceRenderTargetFormat format, const bool isDynamic)
 {
     VkFormat vkFormat;
     bool isMono = IsMono(format);
@@ -120,6 +120,8 @@ VulkanTexture* VulkanTexture::CreateRenderTarget(const std::string& name, const 
         #ifdef USE_BUFFER_PER_SWAP_INDEX
         for (size_t swapIndex = 0; swapIndex < gVulkan.m_swapChain.GetNum(); ++swapIndex)
         #else
+        size_t numImagesToCreate = isDynamic ? gVulkan.m_swapChain.GetNum() : 1;
+        for (size_t swapIndex = 0; swapIndex < numImagesToCreate; ++swapIndex)
         #endif
         {
             Image image;
@@ -150,6 +152,8 @@ VulkanTexture* VulkanTexture::CreateRenderTarget(const std::string& name, const 
     uint textureFlags = 0;
     if (VulkanTexture::NeedsSwizzle(format))
         textureFlags |= Texture::Flag_HasSwizzle;
+    if (isDynamic)
+        textureFlags |= Texture::Flag_Dynamic;
 
     return new VulkanTexture(
         name, width, height, depth, numMips, numLayers, Texture::RenderTarget, textureFlags,
@@ -240,7 +244,7 @@ VulkanTexture* VulkanTexture::CreateBackBufferRenderTarget(const std::string& na
 VulkanTexture* VulkanTexture::CreateStagingTexture(const std::string& name, const unsigned int width, const unsigned int height, const unsigned int depth, const unsigned int numMips, const unsigned int numLayers, Texture::Type textureType, DeviceRenderTargetFormat format, const VkFormat stagingFormat)
 {
     std::vector<Image> nullImages;
-    VulkanTexture* deviceTexture = new VulkanTexture(name, width, height, depth, numMips, numLayers, textureType, Texture::Flag_None, 
+    VulkanTexture* deviceTexture = new VulkanTexture(name, width, height, depth, numMips, numLayers, textureType, Texture::Flag_Dynamic, 
         VK_IMAGE_ASPECT_COLOR_BIT, nullImages, format, false, false);
     deviceTexture->m_stagingFormat = stagingFormat;
     return deviceTexture;
@@ -502,9 +506,11 @@ void VulkanTexture::CopyInternal(VulkanTexture* deviceSrcTexture, VulkanTexture*
 {
 #if 1
 #ifdef USE_BUFFER_PER_SWAP_INDEX
-    const size_t swapIndex = gVulkan.m_acquiredImageIndex;
+    const size_t srcSwapIndex = gVulkan.m_acquiredImageIndex;
+    const size_t dstSwapIndex = gVulkan.m_acquiredImageIndex;
 #else
-    const size_t swapIndex = 0;
+    const size_t srcSwapIndex = deviceSrcTexture->IsDynamic() ? gVulkan.m_acquiredImageIndex : 0;
+    const size_t dstSwapIndex = deviceDstTexture->IsDynamic() ? gVulkan.m_acquiredImageIndex : 0;
 #endif
 
     // copy standard texture so we can cpu read it
@@ -512,8 +518,8 @@ void VulkanTexture::CopyInternal(VulkanTexture* deviceSrcTexture, VulkanTexture*
     {
         assert(deviceSrcTexture->GetNumImages() == deviceDstTexture->GetNumStagingBuffers());
 
-        Image& srcImage = const_cast<Image&>(deviceSrcTexture->GetImage(swapIndex));
-        Buffer& dstBuffer = deviceDstTexture->GetStagingBuffer(swapIndex);
+        Image& srcImage = const_cast<Image&>(deviceSrcTexture->GetImage(srcSwapIndex));
+        Buffer& dstBuffer = deviceDstTexture->GetStagingBuffer(dstSwapIndex);
 
         VkImageLayout newImageLayout = Image::DefaultReadLayout;
         #ifdef VK_ALL_TEXTURES_START_UNDEFINED
@@ -559,8 +565,8 @@ void VulkanTexture::CopyInternal(VulkanTexture* deviceSrcTexture, VulkanTexture*
         assert(deviceSrcTexture->GetNumStagingBuffers() == deviceDstTexture->GetNumImages());
 
         // copy buffer to image
-        Buffer& srcBuffer = deviceSrcTexture->GetStagingBuffer(swapIndex);
-        Image& dstImage = const_cast<Image&>(deviceDstTexture->GetImage(swapIndex)); // naughty const_cast
+        Buffer& srcBuffer = deviceSrcTexture->GetStagingBuffer(srcSwapIndex);
+        Image& dstImage = const_cast<Image&>(deviceDstTexture->GetImage(dstSwapIndex)); // naughty const_cast
 
         VkImageLayout newImageLayout = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL; // nb. only tested in map() from within a RenderPass
         #ifdef VK_ALL_TEXTURES_START_UNDEFINED
@@ -739,6 +745,7 @@ void VulkanTexture::CopyImagesFrom(VulkanTexture* other)
 #else
     const size_t swapIndex = 0;
     assert(m_images.size() == other->m_images.size());
+    for (size_t swapIndex = 0; swapIndex < m_images.size(); ++swapIndex)
 #endif
     {
         m_images[swapIndex]         = other->m_images[swapIndex];

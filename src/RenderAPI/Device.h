@@ -122,7 +122,7 @@ public:
     TextureSampler* CreateTextureSampler(const TextureSamplerSetup& samplerSetup);
     // because these textures won't be registered in TextureManager, they can use ResourceName (ie. won't have a name in release)
     Texture* CreateBackBufferRenderTarget(const ResourceName& debugName, const unsigned int width, const unsigned int height); // there shall be only one
-    Texture* CreateRenderTarget(const ResourceName& debugName, const unsigned int width, const unsigned int height, const unsigned int depth, DeviceRenderTargetFormat format, const unsigned int numMips = 1, const unsigned int numLayers = 1);
+    Texture* CreateRenderTarget(const ResourceName& debugName, const unsigned int width, const unsigned int height, const unsigned int depth, DeviceRenderTargetFormat format, const unsigned int numMips = 1, const unsigned int numLayers = 1, const bool dynamic = false);
     Texture* CreateDepthBuffer(const ResourceName& debugName, const unsigned int width, const unsigned int height);
     Material* CreateMaterial(PipelineState* pipeline, const MaterialSetup& setup);
 
