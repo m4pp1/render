@@ -34,7 +34,7 @@
 
 #define ADD_LIGHT
 #define USE_CAMERA_INPUT
-#define USE_DEFERRED_LIGHTING
+//#define USE_DEFERRED_LIGHTING
 
 #ifdef USE_CAMERA_INPUT
 #include "System/Input.h"
@@ -206,15 +206,16 @@ bool RenderApplication::Init(const ApplicationInitData& initData, const size_t i
     //m_scene->AddObject(new SphereSceneObject(m_device, glm::vec4(1,0,0,1), 0.25f, false));
 
     ResourceParams params;
+    bool sponza = false;
     int loadFlags = 0;
     const float scale = 1.0f;
     params.SetFlags(loadFlags);
     params.SetScale(scale);
 #if 0
     params.setScale(1.0f / 100.0f); m_scene->Import("models/acc/PC_Orelov.psk", params); // TODO: obviously windows code needs to be using neutral paths
-#elif 1
+#elif 0
     params.SetScale(0.25f); m_scene->Import("models/duck.dae", params);
-#else
+#elif 0
     params.SetScale(0.75f);
     m_scene->Import("models/witcher3/triss1_w2mesh/body_01_wa__triss.w2mesh", params);
     m_scene->Import("models/witcher3/triss1_w2mesh/body_01_wa__triss_sleeve.w2mesh", params);
@@ -223,6 +224,9 @@ bool RenderApplication::Init(const ApplicationInitData& initData, const size_t i
     m_scene->Import("models/witcher3/triss1_w2mesh/he_01_wa__triss.w2mesh", params);
     m_scene->Import("models/witcher3/triss1_w2mesh/t_02_wa__body_triss.w2mesh", params);
     m_scene->Import("models/witcher3/triss1_w2mesh/necklace_01_wa__triss.w2mesh", params);
+#else
+    m_scene->Import("models/sponza/sponza.obj", params);
+    sponza = true;
 #endif
 
     Bounds sceneBounds = m_scene->CalcBounds();
@@ -243,6 +247,18 @@ bool RenderApplication::Init(const ApplicationInitData& initData, const size_t i
     m_cameraInputViewportCallback = CameraInput::CreateInitable();
     m_device->RegisterInitable(m_cameraInputViewportCallback);
 #endif
+
+    if (sponza)
+    {
+        // TODO: set params.m_scale here, or something like that to avoid the hack in AssImpSceneLoader.cpp
+        CameraInput::SetOrbitCamera(false);
+        CameraInput::SetPos(glm::vec3(/*8.66f, 2.85f, 0.49f*/0, 0, 0));
+        CameraInput::SetRot(glm::vec3((float)-M_PI, 0, 0));
+        CameraInput::SetZoom(1.0f);
+        //ambient = 0.3f;
+        //orbitCamera = false;
+        //scale = 0.01f;
+    }
 
     m_device->Attach();
 
