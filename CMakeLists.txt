@@ -1,4 +1,4 @@
-# jank: zsdzazdz
+# jank: zsdzazdzs
 cmake_minimum_required(VERSION 3.10)
 
 # create app project

@@ -19,6 +19,7 @@
 #include "Renderer/Pass/SceneRenderer/DeferredSceneRendererPass.h"
 #include "Renderer/Scene/Scene.h"
 #include "Renderer/Scene/Renderer/ImmediateSceneRenderer.h"
+#include "Renderer/Scene/Renderer/FrustumCulledSceneRenderer.h"
 #include "Renderer/Scene/Object/SphereSceneObject.h"
 #include "Renderer/Scene/Resources/ResourceParams.h"
 #include "Renderer/Scene/Resources/Resources.h"
@@ -34,7 +35,8 @@
 
 #define ADD_LIGHT
 #define USE_CAMERA_INPUT
-//#define USE_DEFERRED_LIGHTING
+#define USE_DEFERRED_LIGHTING
+#define USE_FRUSTUM_CULLING
 
 #ifdef USE_CAMERA_INPUT
 #include "System/Input.h"
@@ -202,7 +204,11 @@ bool RenderApplication::Init(const ApplicationInitData& initData, const size_t i
     //
     m_mainView = new View;
 
+#ifdef USE_FRUSTUM_CULLING
+    m_scene = new Scene(new FrustumCulledSceneRenderer());
+#else
     m_scene = new Scene(new ImmediateSceneRenderer());
+#endif
     //m_scene->AddObject(new SphereSceneObject(m_device, glm::vec4(1,0,0,1), 0.25f, false));
 
     ResourceParams params;
