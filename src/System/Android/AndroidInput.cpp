@@ -4,15 +4,13 @@
 
 struct AndroidState
 {
-    struct TouchState
-    {
-        float   m_touchX;
-        float   m_touchY;
-    };
-
     static const int MaxTouch = 8;
-    TouchState m_touch[MaxTouch];
+    glm::vec2 m_touch[MaxTouch];
     int m_touchMask;
+
+    int m_numTouch;
+    glm::vec2 m_touchCentre;
+    float m_touchRadius;
 
     static const int MaxKeys = 256;
     byte m_keyState[MaxKeys] = { 0 };
@@ -34,8 +32,6 @@ void Input::Done()
 
 void Input::PreMessageLoopUpdate()
 {
-    memcpy(&g_lastState, &g_currState, sizeof(g_lastState));
-    memset(&g_currState, 0, sizeof(g_currState));
 }
 
 int32_t Input::onInputEvent(android_app *state, AInputEvent *event)
@@ -47,54 +43,43 @@ int32_t Input::onInputEvent(android_app *state, AInputEvent *event)
 
     int action = AMotionEvent_getAction(event);
     int motionEvent = action & AMOTION_EVENT_ACTION_MASK;
-    int pointerBit = (action & AMOTION_EVENT_ACTION_POINTER_INDEX_MASK) >> AMOTION_EVENT_ACTION_POINTER_INDEX_SHIFT;
-    int pointerIndex = AMotionEvent_getPointerId(event, pointerBit);
 
-#if 0
-    const char* eventNames[] =
-    {
-        "DOWN",
-        "UP  ",
-        "MOVE",
-        "CANC",
-        "OUTS",
-        "down",
-        "up  ",
-        "HOVR",
-    };
-    if (motionEvent < ARRAY_SIZE(eventNames))
-    {
-        Log("%s bit:%d pointer:%d (count=%d)", eventNames[motionEvent], pointerBit, pointerIndex, AMotionEvent_getPointerCount(event));
-    }
-#endif
-
+    // - android will track pointer down/move/up events, giving you a consistent 'pointerID' for each 'finger'
+    //   regardless of how it moves
+    // - we track that data in m_touch[] using pointerID as the index
+    // - note: use AMotionEvent_getPointerId() to convert an index into an ID
     switch (motionEvent)
     {
     case AMOTION_EVENT_ACTION_DOWN:
     case AMOTION_EVENT_ACTION_POINTER_DOWN:
-    //case AMOTION_EVENT_ACTION_MOVE:
-        g_currState.m_touch[pointerIndex].m_touchX = AMotionEvent_getX(event, pointerIndex);
-        g_currState.m_touch[pointerIndex].m_touchY = AMotionEvent_getY(event, pointerIndex);
-        g_currState.m_touchMask |= (1 << pointerIndex);
-        break;
-
-    case AMOTION_EVENT_ACTION_MOVE:
-        for(pointerBit = 0; pointerBit < AMotionEvent_getPointerCount(event); ++pointerBit)
+    case AMOTION_EVENT_ACTION_UP:
+    case AMOTION_EVENT_ACTION_POINTER_UP:
+        // up and down events get a single 'pointerLookupIndex' bit indicating what has changed
         {
-            pointerIndex = AMotionEvent_getPointerId(event, pointerBit);
-            g_currState.m_touch[pointerIndex].m_touchX = AMotionEvent_getX(event, pointerIndex);
-            g_currState.m_touch[pointerIndex].m_touchY = AMotionEvent_getY(event, pointerIndex);
-            g_currState.m_touchMask |= (1 << pointerIndex);
+            size_t pointerLookupIndex = (size_t)((action & AMOTION_EVENT_ACTION_POINTER_INDEX_MASK) >> AMOTION_EVENT_ACTION_POINTER_INDEX_SHIFT);
+
+            size_t pointerID = (size_t)AMotionEvent_getPointerId(event, (size_t)pointerLookupIndex);
+            g_currState.m_touch[pointerID].x = AMotionEvent_getX(event, pointerID);
+            g_currState.m_touch[pointerID].y = AMotionEvent_getY(event, pointerID);
+
+            if (motionEvent == AMOTION_EVENT_ACTION_DOWN || motionEvent == AMOTION_EVENT_ACTION_POINTER_DOWN)
+                g_currState.m_touchMask |=  (1 << pointerID);
+            else
+                g_currState.m_touchMask &= ~(1 << pointerID);
         }
         break;
 
-    case AMOTION_EVENT_ACTION_UP:
-    case AMOTION_EVENT_ACTION_POINTER_UP:
-    case AMOTION_EVENT_ACTION_CANCEL:
-        g_currState.m_touch[pointerIndex].m_touchX = AMotionEvent_getX(event, pointerIndex);
-        g_currState.m_touch[pointerIndex].m_touchY = AMotionEvent_getY(event, pointerIndex);
+    case AMOTION_EVENT_ACTION_MOVE:
+        // move events have a count, then we read data for evey 'pointerLookupIndex' in that range
+        for(size_t pointerLookupIndex = 0; pointerLookupIndex < AMotionEvent_getPointerCount(event); ++pointerLookupIndex)
+        {
+            size_t pointerID = (size_t)AMotionEvent_getPointerId(event, (size_t)pointerLookupIndex);
+            g_currState.m_touch[pointerID].x = AMotionEvent_getX(event, pointerID);
+            g_currState.m_touch[pointerID].y = AMotionEvent_getY(event, pointerID);
+            //g_currState.m_touchMask |= (1 << pointerID);
+            Log("MOVE-%d: %d %.02f %.02f", pointerLookupIndex, pointerID, g_currState.m_touch[pointerID].x, g_currState.m_touch[pointerID].y);
+        }
         break;
-
     default:
         handled = false;
         break;
@@ -105,8 +90,6 @@ int32_t Input::onInputEvent(android_app *state, AInputEvent *event)
 
 void Input::Update(float dt)
 {
-    memset(&g_appState, 0, sizeof(g_appState));
-
 #if 1
     Log("Frame");
     for(int i = 0; i < AndroidState::MaxTouch; ++i)
@@ -115,8 +98,8 @@ void Input::Update(float dt)
         {
             Log("INPUT %d dn %5.02f %5.02f",
                 i,
-                g_currState.m_touch[i].m_touchX,
-                g_currState.m_touch[i].m_touchY);
+                g_currState.m_touch[i].x,
+                g_currState.m_touch[i].y);
         }
         else
         {
@@ -125,14 +108,64 @@ void Input::Update(float dt)
     }
 #endif
 
-    if ((g_currState.m_touchMask & 1) && (g_lastState.m_touchMask & 1))
-    {
-        g_appState.m_mouseMoveX = (int)(g_currState.m_touch[0].m_touchX - g_lastState.m_touch[0].m_touchX);
-        g_appState.m_mouseMoveY = (int)(g_currState.m_touch[0].m_touchY - g_lastState.m_touch[0].m_touchY);
-        g_appState.m_mouseButtons = Input::State::MouseButtonL;
+    // pass 1: count touches and find centre
+    g_currState.m_numTouch = 0;
+    g_currState.m_touchCentre = glm::vec2(0, 0);
 
-        //Log("move: %.02f, %.02f", deltaX, deltaY);
+    for(int i = 0; i < AndroidState::MaxTouch; ++i)
+    {
+        if (g_currState.m_touchMask & (1 << i))
+        {
+            g_currState.m_touchCentre.x += g_currState.m_touch[i].x;
+            g_currState.m_touchCentre.y += g_currState.m_touch[i].y;
+            g_currState.m_numTouch++;
+        }
     }
+
+    // pass 2: find radius
+    const glm::vec2& centre = g_currState.m_touchCentre;
+    float radius = 0;
+    for(int i = 0; i < AndroidState::MaxTouch; ++i)
+    {
+        if (g_currState.m_touchMask & (1 << i))
+        {
+            float xd = g_currState.m_touch[i].x - centre.x;
+            float yd = g_currState.m_touch[i].y - centre.y;
+            float dist = sqrt(xd * xd) + sqrt(yd * yd); // glm::distance() being no fun
+            radius = std::max(dist, radius);
+        }
+    }
+    g_currState.m_touchRadius = radius;
+
+    // set g_appState
+    memset(&g_appState, 0, sizeof(g_appState));
+    if (g_currState.m_touchMask != g_lastState.m_touchMask)
+    {
+        // ignore frames where the mask has changed
+    }
+    else if (g_lastState.m_numTouch > 1)
+    {
+        // multi-touch: treat as pinch
+
+        Log("radius delta = %.02f", g_currState.m_touchRadius - g_lastState.m_touchRadius);
+        g_appState.m_mouseWheel = (int)(g_currState.m_touchRadius - g_lastState.m_touchRadius);
+    }
+    else if (g_lastState.m_numTouch == 1)
+    {
+        // single-touch: treat as drag
+
+        int heldID = -1;
+        for(int i = 0; i < 8; ++i)
+            if ((1<<i) & g_currState.m_touchMask)
+                heldID = i;
+
+        assert(heldID != -1);
+        g_appState.m_mouseMoveX = (int)(g_currState.m_touch[heldID].x - g_lastState.m_touch[heldID].x);
+        g_appState.m_mouseMoveY = (int)(g_currState.m_touch[heldID].y - g_lastState.m_touch[heldID].y);
+        g_appState.m_mouseButtons = Input::State::MouseButtonL;
+    }
+
+    g_lastState = g_currState;
 }
 
 const Input::State& Input::GetState()

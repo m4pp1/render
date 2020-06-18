@@ -219,7 +219,7 @@ bool RenderApplication::Init(const ApplicationInitData& initData, const size_t i
     params.SetScale(scale);
 #if 0
     params.setScale(1.0f / 100.0f); m_scene->Import("models/acc/PC_Orelov.psk", params); // TODO: obviously windows code needs to be using neutral paths
-#elif 0
+#elif 1
     params.SetScale(0.25f); m_scene->Import("models/duck.dae", params);
 #elif 0
     params.SetScale(0.75f);
