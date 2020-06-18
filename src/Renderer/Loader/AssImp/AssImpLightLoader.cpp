@@ -4,11 +4,7 @@
 #include "Renderer/Loader/AssImp/AssImpHelper.h"
 #include "Renderer/Scene/Object/LightSceneObject.h"
 
-#ifdef _WINDOWS
-#include "contrib/assimp/include/scene.h"
-#else
 #include <assimp/scene.h>
-#endif
 
 const aiLight* FindLightInScene(const aiScene* srcScene, const aiString& name)
 {

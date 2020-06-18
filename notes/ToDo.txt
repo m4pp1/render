@@ -734,6 +734,7 @@ cleanup notes
   - vcs enable version control (now version control tab is visible)
   - on first submit: disable 'perform code analysis' and 'check todo'
   - after a 'project sync' from changing cmakelists, expect the 'project files' to show clutter until you run
+  - source tree may be empty until a run
 
 x DeferredSceneRenderPass.cpp is dependant on TAAPass.h
   surely we can just pass VelocityRenderTargetFormat (and WriteVelocity) in?
@@ -741,3 +742,13 @@ x i think we need something else to do the skybox clear, which seems weird
   flag?, we have hasSkyBox=false
 x renderdoc got device lost (added handlers, this just seems to happen with stencil deferred lights)
   Android  PID   7797: [10:23:51]           vk_core.cpp(278) - Error   - Assertion failed: '(vkr) == (VK_SUCCESS)' (vkr=VK_ERROR_DEVICE_LOST, VK_SUCCESS=VK_SUCCESS)
+
+combined build
+- use a single Application
+- decide assets/ vs Data/
+- try and clean up the root makelists (eg. per platform exclusions)
+
+sooo... data/ is 1.2g :S
+- Kabelende   270m
+- ladybug     25m (some dupes)
+- lara_croft  480m (4096x textures)

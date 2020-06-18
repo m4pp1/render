@@ -161,8 +161,10 @@ void TAAPass::Update(const TemplateData& templateData)
         halfPixelX *= 0.5f;
         halfPixelY *= 0.5f;
 
+        #ifdef _WINDOWS
         if (GetAsyncKeyState(VK_SHIFT))
             halfPixelX = halfPixelY = 0;
+        #endif
 
         float sign = (m_frame % 2) ? -1.0f : 1.0f;
 
@@ -176,7 +178,6 @@ void TAAPass::Update(const TemplateData& templateData)
     }
 
     m_view->SetCameraOffset(offset);
-
 #endif
 
     bool isEven = ((m_frame & 1) == 0);

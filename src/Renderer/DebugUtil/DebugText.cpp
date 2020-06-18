@@ -132,6 +132,11 @@ namespace DebugText
         g_2dCharH = 1.0f / displayCharsY;
     }
 
+    const float GetFontHeight()
+    {
+        return g_2dCharH;
+    }
+
     void Done(Device* device)
     {
         device->DestroyPipelineState(g_pipelineState);
@@ -211,12 +216,16 @@ namespace DebugText
         }
     }
 
-    void Render2D(const char* text, const glm::vec3& pos, glm::vec4 colour)
+    void Render2D(const char* text, const glm::vec3& pos, glm::vec4 colour, Align align)
     {
-        glm::matrix matrix = glm::translate(pos);
+         glm::vec3 modifiedPos(pos);
+        if (align == Align_Right)
+            modifiedPos.x -= (float)strlen(text) * g_2dCharW;
+
+        glm::matrix matrix = glm::translate(modifiedPos);
         matrix = glm::mul(matrix, Device::Get()->GetPreRotateMatrix());
 
-        Render(text, pos, colour, g_2dCharW, g_2dCharH, matrix);
+        Render(text, modifiedPos, colour, g_2dCharW, g_2dCharH, matrix);
     }
 
     void Render3D(const char* text, const glm::vec3& pos, glm::vec4 colour)

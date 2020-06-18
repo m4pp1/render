@@ -254,3 +254,5 @@ src/contrib/glslang/lib/*
 src/contrib/glslang/Standalone/*
 data/assimp*.dll
 *.zip
+# exclusion for .obj model files
+!data/**/*.obj

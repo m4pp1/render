@@ -104,18 +104,18 @@ void DebugPass::BeginView(Device* device)
     float fontHeightPixels = 8.0f;
     float fontHeight = (fontHeightPixels * 2.0f) / (float)device->GetHeight(); // font isn't a fixed size regardless of resolution, so this doesn't work
 #else
-    static float fontHeight = 0.025f;
+    float fontHeight = DebugText::GetFontHeight();
 #endif
 
-    float x = 0.6f;
+    float x = 0.9f;
     float y = 0.4f;
 
     for (const PassTiming& timing : m_timings)
     {
         char buf[64];
-        sprintf(buf, "%20s %d", timing.name, timing.time);
+        sprintf(buf, "%s:%5d", timing.name, timing.time);
 
-        DebugText::Render2D(buf, glm::vec3(x, y, 0), glm::vec4(1, 1, 1, 1));
+        DebugText::Render2D(buf, glm::vec3(x, y, 0), glm::vec4(1, 1, 1, 1), DebugText::Align_Right);
 
         y -= fontHeight;
     }

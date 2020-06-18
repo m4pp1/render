@@ -1,11 +1,8 @@
 #include "stdafx.h"
 #include "Renderer/Loader/AssImp/AssImpHelper.h"
 #include "Maths/MiscGLM.h"
-#ifdef _WINDOWS
-#include "contrib/assimp/include/scene.h"
-#else
+
 #include <assimp/scene.h>
-#endif
 
 glm::matrix AssImpGetNodeLocalMatrix(const aiNode* srcNode)
 {

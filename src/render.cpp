@@ -16,8 +16,10 @@
 #include "RenderAPI/Core/Camera/Camera.h"
 #include "Renderer/Camera/CameraInput.h"
 #include "Tweak/Tweak.h"
+#ifdef _WINDOWS
 #include "Tweak/TweakSystem/TweakSystem.h"
 #include "Tweak/TweakWindow/TweakWindow.h"
+#endif
 #include "Renderer/DebugUtil/DebugLocator.h"
 #include "Renderer/DebugUtil/DebugSphere.h"
 #include "Renderer/DebugUtil/DebugText.h"
@@ -113,14 +115,14 @@ const char* g_forceModel =
     //"models/ladybug/a/ladybug.fbx"
     //"models/Lara_Croft/Lara_Croft.obj"
     //"models/monkey/monkey.obj"
-    "models/duck.dae"
+    //"models/duck.dae"
     //"models/acc/PC_ShaoJun.psk"
     //"models/acc/PC_Orelov.psk"
     //"models/karen/Karen_Suit.dae"
     //"models/witcher3/triss1_export/triss1.obj"
     //"models/witcher3/triss1_w2mesh/body_01_wa__triss.w2mesh"
     //"models/witcher3/triss1_w2mesh/he_01_wa__triss.w2mesh"
-    //"models/sponza/sponza.obj"
+    "models/sponza/sponza.obj"
     ;
 
 class DefaultGlobalLights : public TweakClass
@@ -461,7 +463,7 @@ private:
     void InitScene(const ApplicationInitData& initData);
     void DoneScene();
 
-    BYTE* m_initData;
+    byte* m_initData;
     size_t m_initDataSize;
 
     // all of this has scene scope i think
@@ -501,7 +503,7 @@ Application* gApplication = new RenderApplication;
 
 bool RenderApplication::Init(const ApplicationInitData& initData, const size_t initDataSize, std::vector<std::string>& models)
 {
-    m_initData = new BYTE[initDataSize];
+    m_initData = new byte[initDataSize];
     memcpy(m_initData, &initData, initDataSize);
 
     Input::Init(initData);

@@ -433,15 +433,15 @@ Terrain::Terrain(Device* device, const char* heightMap)
         }
     }
 
-    m_vertexBuffer = device->CreateVertexBuffer(ResourceName("TerrainVB"), vertices, (UINT)layoutSetup.GetStructSize(), (UINT)numVertices, layoutSetup, true);
+    m_vertexBuffer = device->CreateVertexBuffer(ResourceName("TerrainVB"), vertices, (uint)layoutSetup.GetStructSize(), (uint)numVertices, layoutSetup, true);
     m_numVertices = numVertices;
 
     delete[] vertices;
 
     // index buffer
     size_t numIndices = ((m_subDiv + 1) * 2 + 2) * (m_subDiv);
-    UINT32* indices = new UINT32[numIndices];
-    UINT32* iptr = indices;
+    u32* indices = new u32[numIndices];
+    u32* iptr = indices;
     int i = 0;
     for (int z = 0; z <= m_subDiv - 1; ++z)
     {
@@ -460,7 +460,7 @@ Terrain::Terrain(Device* device, const char* heightMap)
     for (iptr = indices; iptr < indices + numIndices; ++iptr)
         assert(*iptr < m_numVertices);
 
-    m_indexBuffer = device->CreateIndexBuffer(ResourceName("TerrainIB"), indices, (UINT)numIndices);
+    m_indexBuffer = device->CreateIndexBuffer(ResourceName("TerrainIB"), indices, (uint)numIndices);
     m_numIndices = numIndices;
 
     delete[] indices;
@@ -595,7 +595,7 @@ void Terrain::Render(Device* device, const glm::matrix& matrix, bool seaClip) co
     device->SetVertexBuffer(m_vertexBuffer);
     device->SetIndexBuffer(m_indexBuffer);
 
-    device->DrawIndexed((UINT)m_numIndices, 0, 0);
+    device->DrawIndexed((uint)m_numIndices, 0, 0);
 
     if (seaClip)
         device->PopPipelineStateVariant();

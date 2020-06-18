@@ -4,11 +4,13 @@
 namespace FileSystem
 {
     std::string g_appDataPath;
+    std::string g_tempPath;
     std::vector<std::string> g_pathStack;
 
     void Init()
     {
         g_appDataPath = GetCWD() + "/";
+        g_tempPath = GetCWD() + "/../temp/";
     }
 
     std::string GetAppDataPath()
@@ -19,7 +21,7 @@ namespace FileSystem
     std::string GetTempPath()
     {
         // to keep things simple, just return the data directory
-        return g_appDataPath;
+        return g_tempPath;
     }
 
     // convert path to linux style slashes, this is a bit dodgy, but windows tolerates it

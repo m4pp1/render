@@ -243,6 +243,10 @@ void LandscapeSceneObject::Render(Device* device, const ObjectRenderData& object
         if (isClippingPass == false) 
             RenderWater(device);
         break;
+
+    default:
+        assert(false);
+        break;
     }
 }
 
