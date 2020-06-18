@@ -113,7 +113,7 @@ void DebugPass::BeginView(Device* device)
     for (const PassTiming& timing : m_timings)
     {
         char buf[64];
-        sprintf(buf, "%20s %d", timing.name, timing.time);
+        sprintf(buf, "%s:%5d", timing.name, timing.time);
 
         DebugText::Render2D(buf, glm::vec3(x, y, 0), glm::vec4(1, 1, 1, 1), DebugText::Align_Right);
 
