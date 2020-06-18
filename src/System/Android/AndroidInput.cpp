@@ -2,13 +2,30 @@
 #include "System/Android/AndroidInput.h"
 #include "System/Log.h"
 
-byte            g_oldKeyStates[256] = { 0 };
-byte            g_keyStates[256] = { 0 };
-Input::State    g_state;
+struct AndroidState
+{
+    struct TouchState
+    {
+        float   m_touchX;
+        float   m_touchY;
+    };
+
+    static const int MaxTouch = 8;
+    TouchState m_touch[MaxTouch];
+    int m_touchMask;
+
+    static const int MaxKeys = 256;
+    byte m_keyState[MaxKeys] = { 0 };
+};
+
+AndroidState    g_currState;
+AndroidState    g_lastState;
+
+Input::State    g_appState;
 
 void Input::Init(const ApplicationInitData& initData)
 {
-    memset(&g_state, 0, sizeof(g_state));
+    memset(&g_appState, 0, sizeof(g_appState));
 }
 
 void Input::Done()
@@ -17,18 +34,17 @@ void Input::Done()
 
 void Input::PreMessageLoopUpdate()
 {
-    memset(&g_state, 0, sizeof(g_state));
-    memcpy(g_oldKeyStates, g_keyStates, sizeof(g_keyStates));
+    memcpy(&g_lastState, &g_currState, sizeof(g_lastState));
+    memset(&g_currState, 0, sizeof(g_currState));
 }
-
-bool g_pressed;
-float g_pressX, g_pressY;
-float g_moveX, g_moveY;
 
 int32_t Input::onInputEvent(android_app *state, AInputEvent *event)
 {
     if (AInputEvent_getType(event) != AINPUT_EVENT_TYPE_MOTION)
         return false;
+
+    //int action = AMotionEvent_getAction(event);
+    //int flags = action & AMOTION_EVENT_ACTION_MASK;
 
     bool handled = true;
     float x = AMotionEvent_getX(event, 0);
@@ -38,27 +54,19 @@ int32_t Input::onInputEvent(android_app *state, AInputEvent *event)
     {
     case AMOTION_EVENT_ACTION_DOWN:
         Log("down");
-        g_pressX = x;
-        g_pressY = y;
-        g_pressed = true;
+        g_currState.m_touch[0].m_touchX = x;
+        g_currState.m_touch[0].m_touchY = y;
+        g_currState.m_touchMask |= 1;
         break;
     case AMOTION_EVENT_ACTION_MOVE:
         {
-            float deltaX = x - g_pressX;
-            float deltaY = y - g_pressY;
-
-            Log("move: %.02f, %.02f", deltaX, deltaY);
-
-            g_moveX = deltaX;
-            g_moveY = deltaY;
-
-            g_pressX = x;
-            g_pressY = y;
+            g_currState.m_touch[0].m_touchX = x;
+            g_currState.m_touch[0].m_touchY = y;
+            g_currState.m_touchMask |= 1;
         }
         break;
     case AMOTION_EVENT_ACTION_CANCEL:
     case AMOTION_EVENT_ACTION_UP:
-        g_pressed = false;
         Log("up");
         break;
     default:
@@ -71,40 +79,45 @@ int32_t Input::onInputEvent(android_app *state, AInputEvent *event)
 
 void Input::Update(float dt)
 {
-    g_state.m_mouseMoveX = g_moveX;
-    g_state.m_mouseMoveY = g_moveY;
-    g_state.m_mouseButtons = g_pressed ? Input::State::MouseButtonL : 0;
+    memset(&g_appState, 0, sizeof(g_appState));
 
-    g_moveX = g_moveY = 0;
+    if (g_currState.m_touchMask && g_lastState.m_touchMask)
+    {
+        g_appState.m_mouseMoveX = (int)(g_currState.m_touch[0].m_touchX - g_lastState.m_touch[0].m_touchX);
+        g_appState.m_mouseMoveY = (int)(g_currState.m_touch[0].m_touchY - g_lastState.m_touch[0].m_touchY);
+        g_appState.m_mouseButtons = Input::State::MouseButtonL;
+
+        //Log("move: %.02f, %.02f", deltaX, deltaY);
+    }
 }
 
 const Input::State& Input::GetState()
 {
-    return g_state;
+    return g_appState;
 }
 
 bool Input::Held(int key)
 {
-    assert(key < ARRAY_SIZE(g_keyStates));
-    return (g_keyStates[key] != 0);
+    assert(key < AndroidState::MaxKeys);
+    return (g_currState.m_keyState[key] != 0);
 }
 
 bool Input::Pressed(int key)
 {
-    assert(key < ARRAY_SIZE(g_keyStates));
+    assert(key < AndroidState::MaxKeys);
 
-    bool last = (g_oldKeyStates[key] != 0);
-    bool curr = (g_keyStates[key] != 0);
+    bool last = (g_lastState.m_keyState[key] != 0);
+    bool curr = (g_currState.m_keyState[key] != 0);
 
     return curr && !last;
 }
 
 bool Input::Released(int key)
 {
-    assert(key < ARRAY_SIZE(g_keyStates));
+    assert(key < AndroidState::MaxKeys);
 
-    bool last = (g_oldKeyStates[key] != 0);
-    bool curr = (g_keyStates[key] != 0);
+    bool last = (g_lastState.m_keyState[key] != 0);
+    bool curr = (g_currState.m_keyState[key] != 0);
 
     return last && !curr;
 }
