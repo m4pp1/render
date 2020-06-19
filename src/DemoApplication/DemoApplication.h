@@ -2,7 +2,7 @@
 // it just feels cleaner to have the class definition in a header
 
 #include "stdafx.h"
-#include "System/Main.h"
+#include "System/Application.h"
 #include "DemoApplication/AppResourcesWrapper.h"
 #include "DemoApplication/DefaultGlobalLights.h"
 #include "DemoApplication/DummyTweakClass.h"

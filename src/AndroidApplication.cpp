@@ -1,5 +1,5 @@
 #include "stdafx.h"
-#include "System/Main.h"
+#include "System/Application.h"
 #include "System/Log.h"
 #include "System/Android/AndroidApplicationInitData.h"
 #include "RenderAPI/Vulkan/Abstractions/Instance.h"

@@ -1,5 +1,5 @@
 #include "stdafx.h"
-#include "System/Main.h"
+#include "System/Application.h"
 #include "System/Windows/WindowsApplicationInitData.h"
 #include "System/Windows/WindowsInput.h"
 #include "../resource.h"
