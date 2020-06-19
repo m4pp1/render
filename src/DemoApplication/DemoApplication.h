@@ -100,6 +100,8 @@ private:
         std::vector<const char*> m_filenames;
         float m_scale;
         int m_loadFlags;
+        float m_zoom = 1.0f;
+        bool m_sceneHasLights = false;
         bool m_orbitCamera = true;
     };
     std::vector<Sample> m_samples;

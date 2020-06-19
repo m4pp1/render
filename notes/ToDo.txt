@@ -789,3 +789,5 @@ x fix android
 - moar options
 - create instance later - it slows down startup
 - validation an option
+
+

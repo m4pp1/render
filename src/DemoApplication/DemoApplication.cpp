@@ -85,8 +85,68 @@ void RenderApplication::GatherSamples(std::vector<std::string>& samples)
 {
     m_samples.clear();
 
-    m_samples.push_back(Sample("orelov", "models/acc/PC_Orelov.psk", 1.0f / 100.0f));
-    m_samples.push_back(Sample("duck", "models/duck.dae", 0.25f, ResourceParams::LoadFlags_NoLights));
+    m_samples.push_back(Sample("duck", "models/duck.dae", 0.25f, ResourceParams::LoadFlags_NoLights)); // CameraInput::SetRot(glm::vec3(-2.86f, 0, 0.38f)); CameraInput::SetZoom(1.56f); ambient = 0.01f;
+#if 0 // empty: fix me
+    m_samples.push_back(Sample("teapots", "models/teapots.dae"));
+    m_samples.push_back(Sample("hierarchy", "models/hierarchy.lwo"));
+#endif
+
+    {
+        Sample sample("bob (animated mesh)", "models/bob.md5mesh", 1.0f, ResourceParams::LoadFlags_NoLights);
+        sample.m_zoom = 50.0f;  // << fudge: calculated bounding is wrong
+        m_samples.push_back(sample);
+    }
+
+    {
+        Sample sample("ladybug", "models/ladybug/a/ladybug.fbx", 1.0f / 35.0f);
+        // CameraInput::SetRot(glm::vec3(-76.7601624f, 0, 6.80737782f));
+        // beware: adjusting the scale exposes bug in debug rendering lights
+        sample.m_sceneHasLights = true;
+        m_samples.push_back(sample);
+    }
+
+    m_samples.push_back(Sample("teapots instanced", "models/teapot_instancenodes.dae"));
+    m_samples.push_back(Sample("Cableender", "models/Kabelende/Cableender.fbx", 1.0f / 300.0f));
+
+    {
+        Sample sample("acc: shao jun", "models/acc/PC_ShaoJun.psk", 1.0f / 100.0f);
+        //CameraInput::SetRot(glm::vec3((float)-M_PI, 0, 0));
+        //if (strstr(name, "PC_ShaoJun")) ambient = 0.3f;
+        m_samples.push_back(sample);
+
+        // retain most of above settings
+        sample.m_description = "acc: orelov";
+        sample.m_filenames.clear();
+        sample.AddFile("models/acc/PC_Orelov.psk");
+        m_samples.push_back(sample);
+    }
+
+#if 0 // crashes: iirc this was my srgb john hable lighting test?
+    {
+        Sample sample("document1", "models/FX Composer/Project2/Document1.dae", 1.0f);
+        sample.m_sceneHasLights = true;
+
+        //CameraInput::SetRot(glm::vec3(2.16f, 0, 0.17f));
+        //CameraInput::SetZoom(4.56f);
+        //sceneHasLights = true;
+
+        m_samples.push_back(sample);
+    }
+#endif
+
+#if 0 // empty: fix me
+    {
+        Sample sample("alex", "models/alex/Alex.FBX", 1.0f / 60.0f);
+        //CameraInput::SetRot(glm::vec3((float)-M_PI, 0, 0));
+        //ambient = 0.3f;
+    }
+#endif
+
+    m_samples.push_back(Sample("monkey", "models/monkey/monkey.obj", 1.0f / 200.0f));
+    m_samples.push_back(Sample("lara croft", "models/Lara_Croft/Lara_Croft.obj", 0.25f)); // possible bounding error, not framed without this, but it's a more sensible scale anyway
+#if 0 // weird transparency issue
+    m_samples.push_back(Sample("olga", "models/Olga Segova/olga.obj", 0.25f)); // weirdly off centre. is probably breaking radius code
+#endif
 
     {
         Sample sample("triss");
@@ -97,13 +157,18 @@ void RenderApplication::GatherSamples(std::vector<std::string>& samples)
         sample.AddFile("models/witcher3/triss1_w2mesh/he_01_wa__triss.w2mesh");
         sample.AddFile("models/witcher3/triss1_w2mesh/t_02_wa__body_triss.w2mesh");
         sample.AddFile("models/witcher3/triss1_w2mesh/necklace_01_wa__triss.w2mesh");
-        sample.m_scale = 0.75f;
+        sample.m_scale = 0.5f;
         m_samples.push_back(sample);
     }
 
     {
-        Sample sample("sponza");
-        sample.AddFile("models/sponza/sponza.obj");
+        Sample sample("sponza", "models/sponza/sponza.obj", 0.01f);
+
+        //CameraInput::SetPos(glm::vec3(/*8.66f, 2.85f, 0.49f*/0, 0, 0));
+        //CameraInput::SetRot(glm::vec3((float)-M_PI, 0, 0));
+        //CameraInput::SetZoom(1.0f);
+        //ambient = 0.3f;
+
         sample.m_orbitCamera = false;
         m_samples.push_back(sample);
     }
@@ -305,7 +370,12 @@ void RenderApplication::InitScene(const ApplicationInitData& initData)
         for (const char* filename : sample.m_filenames)
             m_scene->Import(filename, params);
 
+        sceneHasLights = sample.m_sceneHasLights;
+
+        CameraInput::SetZoom(sample.m_zoom);
+
         bool orbitCamera = sample.m_orbitCamera;
+        CameraInput::SetOrbitCamera(orbitCamera);
     #else
         ambient = 0.2f;
 

@@ -229,7 +229,7 @@ int APIENTRY wWinMain(
         i++;
     }
 
-    g_sampleToRun = 1;
+    g_sampleToRun = 0;
 
     // outer loop
     int ret = 0;
