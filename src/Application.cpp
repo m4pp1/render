@@ -35,20 +35,12 @@
 
 #define ADD_LIGHT
 #define USE_CAMERA_INPUT
-#define USE_DEFERRED_LIGHTING
-#define USE_FRUSTUM_CULLING
 
 #ifdef USE_CAMERA_INPUT
 #include "System/Input.h"
 #include "Renderer/Camera/CameraInput.h"
 #endif
 
-/*class DummyResourcesWrapper : public ResourcesWrapper
-{
-public:
-    void Init() override {};
-    void Done() override {};
-};*/
 class AppResourcesWrapper : public ResourcesWrapper // TODO: this should move to Resources.h
 {
 public:
@@ -65,32 +57,10 @@ public:
     }
 };
 
-class StubPass : public Pass
-{
-public:
-    StubPass()
-        : Pass("StubPass")
-    {
-    }
-
-    void GatherSubPassSetups(const TemplateData& templateData, std::vector<SubPassSetup>& subPassSetups) override
-    {
-        SubPassSetup setup(templateData, "copy");
-        setup.AddFragFileInput("g_colourTexture", "texture.jpg");
-        setup.AddColourOutput("stubTarget");
-        setup.SetVertShader("StubVertex.hlsl");
-        setup.SetFragShader("StubPixel.hlsl");
-        setup.SetIsResult();
-        subPassSetups.push_back(setup);
-    }
-};
-
-#ifdef USE_DEFERRED_LIGHTING
 void SetDeferredLightsOnViewLighting(ViewLighting& viewLighting, const glm::vec3& sceneCentre, float sceneRadius, const float dt)
 {
     static float time = 0;
 
-#if 1
     const size_t numDeferredLights = 64;
     //const size_t numDeferredLights = 2;
     const float ringRadius = sceneRadius * 0.25f;//0.16f;//20.0f;
@@ -123,22 +93,11 @@ void SetDeferredLightsOnViewLighting(ViewLighting& viewLighting, const glm::vec3
 
         //Sphere::Queue(light->m_vector, light->m_radius, true); << outside View, won't work << nb. lights can be rendered by LIGHT_RENDER_MARKERS
     }
-#else
-    const size_t numDeferredLights = 1;
-    Light deferredLights[numDeferredLights];
-    DirectX::XMVECTOR pos = DirectX::XMVectorAdd(sceneCentre, DirectX::XMLoadFloat3(&DirectX::XMFLOAT3(0, 0, 10)));
-    //Sphere::Queue(pos, 10.0f, true);
-    deferredLights[0].m_isPoint = true;
-    deferredLights[0].m_radius = 10.0f;
-    deferredLights[0].m_colour = DirectX::XMFLOAT3(1, 1, 1);
-    DirectX::XMStoreFloat3(&deferredLights[0].m_vector, pos);
-#endif
 
     viewLighting.SetDeferredLights(deferredLights, numDeferredLights);
 
     time += dt;
 }
-#endif
 
 struct Sample
 {
@@ -161,9 +120,14 @@ struct Sample
 class RenderApplication : public Application
 {
 public:
-    RenderApplication() : Application() {}
+    RenderApplication()
+        : Application()
+    {
+        m_applicationOptions.push_back(ApplicationOption("--culling", "Object culling", m_options.m_culling));
+        m_applicationOptions.push_back(ApplicationOption("--deferred", "Deferred rendering", m_options.m_deferred));
+    }
 
-    void GatherOptions(std::vector<ApplicationOption>& options) override;
+    std::vector<ApplicationOption>& GetOptions() override { return m_applicationOptions; }
     void GatherSamples(std::vector<std::string>& samples) override;
     void SetArguments(const std::vector<std::string>& arguments) override;
 
@@ -175,6 +139,13 @@ public:
 private:
     void UpdateCameraAspectRatio();
 
+    struct NativeOptions
+    {
+        bool m_culling  = true;
+        bool m_deferred = false;
+    } m_options;
+
+    std::vector<ApplicationOption> m_applicationOptions;
     std::vector<Sample> m_samples;
     int m_chosenSample;
 
@@ -198,12 +169,6 @@ private:
 };
 
 Application* gApplication = new RenderApplication;
-
-void RenderApplication::GatherOptions(std::vector<ApplicationOption>& options)
-{
-    options.push_back(ApplicationOption("--culling", "Object culling", true));
-    options.push_back(ApplicationOption("--deferred", "Deferred rendering", false));
-}
 
 void RenderApplication::GatherSamples(std::vector<std::string>& samples)
 {
@@ -251,6 +216,9 @@ void RenderApplication::SetArguments(const std::vector<std::string>& arguments)
 {
     m_chosenSample = -1;
 
+    for(ApplicationOption& option : m_applicationOptions)
+        option.m_state = false;
+
     for(int i = 0; i < arguments.size(); )
     {
         const std::string& arg = arguments[i++];
@@ -262,6 +230,12 @@ void RenderApplication::SetArguments(const std::vector<std::string>& arguments)
                 const std::string& param = arguments[i++];
                 m_chosenSample = atoi(param.c_str());
             }
+        }
+        else
+        {
+            for(ApplicationOption& option : m_applicationOptions)
+                if (option.m_arg == arg)
+                    option.m_state = true;
         }
     }
 }
@@ -277,14 +251,13 @@ bool RenderApplication::Init(const ApplicationInitData& initData, const size_t i
     m_passChain = new PassChain(ResourceName("main"));
     m_device->RegisterAttachable(m_passChain);
 
-    //m_passChain->Setup_AddPass(new StubPass);
-
-#ifdef USE_DEFERRED_LIGHTING
-    VelocityFormat velocityFormat = VelocityFormat_None;
-    m_mainSceneRenderPass = new DeferredSceneRendererRenderPass("mainScene", DeviceRenderTargetFormat_ARGB_Float, 1, Pass::SubPassSetup::AttachmentNameDepth, false, velocityFormat);
-#else
-    m_mainSceneRenderPass = new ForwardSceneRendererRenderPass("mainScene", DeviceRenderTargetFormat_ARGB_Float, 1, Pass::SubPassSetup::AttachmentNameDepth, false);
-#endif
+    if (m_options.m_deferred)
+    {
+        VelocityFormat velocityFormat = VelocityFormat_None;
+        m_mainSceneRenderPass = new DeferredSceneRendererRenderPass("mainScene", DeviceRenderTargetFormat_ARGB_Float, 1, Pass::SubPassSetup::AttachmentNameDepth, false, velocityFormat);
+    }
+    else
+        m_mainSceneRenderPass = new ForwardSceneRendererRenderPass("mainScene", DeviceRenderTargetFormat_ARGB_Float, 1, Pass::SubPassSetup::AttachmentNameDepth, false);
     m_passChain->Setup_AddPass(m_mainSceneRenderPass);
 
     m_passChain->Setup_AddPass(m_debugPass = new DebugPass);
@@ -296,11 +269,11 @@ bool RenderApplication::Init(const ApplicationInitData& initData, const size_t i
     //
     m_mainView = new View;
 
-#ifdef USE_FRUSTUM_CULLING
-    m_scene = new Scene(new FrustumCulledSceneRenderer());
-#else
-    m_scene = new Scene(new ImmediateSceneRenderer());
-#endif
+    if (m_options.m_culling)
+        m_scene = new Scene(new FrustumCulledSceneRenderer());
+    else
+        m_scene = new Scene(new ImmediateSceneRenderer());
+
     //m_scene->AddObject(new SphereSceneObject(m_device, glm::vec4(1,0,0,1), 0.25f, false));
 
     // import scene for chosen sample
@@ -392,9 +365,8 @@ bool RenderApplication::Tick(const ApplicationTickData& tickData)
 
     viewLighting.SetGlobalLights(ambientLight, &global, 1);
     #endif
-    #ifdef USE_DEFERRED_LIGHTING
-    SetDeferredLightsOnViewLighting(viewLighting, m_sceneCentre, m_sceneRadius, dt);
-    #endif
+    if (m_options.m_deferred)
+        SetDeferredLightsOnViewLighting(viewLighting, m_sceneCentre, m_sceneRadius, dt);
     m_mainSceneRenderPass->Configure(m_mainView, m_camera, m_scene, viewLighting);
 
     // TEMP: we only need this because i don't have a View

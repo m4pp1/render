@@ -47,7 +47,7 @@ public class SampleLauncherActivity extends AppCompatActivity
     private TabLayout tabLayout;
     private ViewPager viewPager;
 
-    private List<Option> options;
+    private Option[] options;
 
     @Override
     protected void onCreate(Bundle savedInstanceState)
@@ -71,7 +71,7 @@ public class SampleLauncherActivity extends AppCompatActivity
 
             // populate menu
             Menu menu = toolbar.getMenu();
-            options = Arrays.asList(getOptions());
+            options = getOptions();
 
             // grab samples
             sampleList = Arrays.asList(getSamples());
@@ -112,11 +112,6 @@ public class SampleLauncherActivity extends AppCompatActivity
     public boolean onPrepareOptionsMenu(Menu menu)
     {
         super.onPrepareOptionsMenu(menu);
-        /*MenuItem checkable = menu.findItem(R.id.menu_benchmark_mode);
-        checkable.setChecked(isBenchmarkMode);
-
-        checkable = menu.findItem(R.id.menu_headless);
-        checkable.setChecked(isHeadless);*/
 
         menu.clear();
 
@@ -134,40 +129,19 @@ public class SampleLauncherActivity extends AppCompatActivity
     @Override
     public boolean onOptionsItemSelected(MenuItem item)
     {
-        switch(item.getItemId()) {
-            /*case R.id.filter_button:
-                dialog.show(getSupportFragmentManager(), "filter");
-                return true;
-            case R.id.menu_run_samples:
-                String category = "";
-                List<String> filterTags = new ArrayList<>();
-                ViewPagerAdapter adapter = ((ViewPagerAdapter)viewPager.getAdapter());
-                if(adapter != null) {
-                    category = adapter.getCurrentFragment().getCategory();
-                    filterTags = adapter.getFilter();
-                }
-                args.add("--batch");
-                args.add(category);
-                args.addAll(filterTags);
-                setArguments(args);
-                Intent intent = new Intent(SampleLauncherActivity.this,
-                        NativeSampleActivity.class);
-                startActivity(intent);
-                return true;
-            case R.id.menu_benchmark_mode:
-                isBenchmarkMode = !item.isChecked();
-                item.setChecked(isBenchmarkMode);
-                return true;
-            case R.id.menu_headless:
-                isHeadless = !item.isChecked();
-                item.setChecked(isHeadless);
-                return true;*/
-            default:
-                return super.onOptionsItemSelected(item);
+        int optionID = item.getItemId() - Menu.FIRST;
+        if (optionID >= 0 && optionID < (int)options.length )
+        {
+            options[optionID].state = !item.isChecked();
+            item.setChecked(options[optionID].state);
+            return true;
         }
+
+        return super.onOptionsItemSelected(item);
     }
 
-    private boolean loadNativeLibrary(String native_lib_name) {
+    private boolean loadNativeLibrary(String native_lib_name)
+    {
         boolean status = true;
 
         try

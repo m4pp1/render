@@ -59,8 +59,7 @@ extern "C"
     JNIEXPORT jobjectArray JNICALL
     Java_com_mappy_render_SampleLauncherActivity_getOptions(JNIEnv *env, jobject thiz)
     {
-        std::vector<ApplicationOption> options;
-        gApplication->GatherOptions(options);
+        const std::vector<ApplicationOption>& options = gApplication->GetOptions();
 
         jclass       c             = env->FindClass("com/mappy/render/Option");
         jmethodID    constructor   = env->GetMethodID(c, "<init>", "(Ljava/lang/String;Ljava/lang/String;Z)V"); // http://journals.ecs.soton.ac.uk/java/tutorial/native1.1/implementing/method.html
