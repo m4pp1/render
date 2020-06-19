@@ -568,12 +568,12 @@ bool RenderApplication::Tick(const ApplicationTickData& tickData)
 
 #ifdef USE_STUB_PASS
 #else
-    if (/*GetAsyncKeyState('R') || */m_dummy->m_needsReload || tickData.m_forceReload)
+    // i think this is really just a redundant debug now
+    if (/*GetAsyncKeyState('R') || */m_dummy->m_needsReload)
     {
         m_dummy->m_needsReload = false;
 
         DoneScene();
-        g_forceModel = tickData.m_forceModel; // feels like we should store this in InitData instead
         InitScene(*((ApplicationInitData*)m_initData));
     }
 

@@ -778,44 +778,14 @@ tidy
   - during vulkan init
   - when we load a scene  
 
-
-how to pass flags back and forth
-1/ build ui each time, tx/rx to cpp
-2 try to abstract it a bit
-
-struct Option
-{
-  char* name;
-  bool state;
-}
-
-    # viewLighting here has 64 deferred lights
-    # m_gatheredLights[] has 1 "directionalLight1"
-    m_scene->ApplySceneLightsToViewLighting(m_device->GetLightingConfig(), viewLighting);
-    # we iterate m_gatheredLights[], there is only one, so we copy that into globalLights[]
-    # k, at the end deferredLights[] is empty - so i guess we didn't use the viewLigthing.m_defereredLights[]
-    # so they never got into m_gatheredLights[]
-
-ok, normally in orelov's scene, m_gatheredLights[] is size 0
-however, the duck scene does call AddLightDuringUpdate()
-
-ok, we're missing some setup
-            loadFlags = ResourceParams::LoadFlags_NoLights; CameraInput::SetRot(glm::vec3(-2.86f, 0, 0.38f)); CameraInput::SetZoom(1.56f); ambient = 0.01f;
-and
-            sceneHasLights = true;
-
-IDirectInputDevice8W Acquire E_ACCESSDENIED 
-https://www.gamedev.net/forums/topic/126210-directinputdevice8acquire-returns-e_accessdenied/
-
-Keyboard::UpdateInternal() handles lost
-it's not getting called
-
-
-input: only fail create if we didn't get device
-
-- for some reason Unacquire is failing, 
-  i suspect because we have lost focus
-- when we go to re-create the device, we also fail
-  but we created the device but returned null
-  so it devices weren't getting update
-  which meant they don't get a chance to reacquire
+consolidated Application TODO:
+x fix android
+- take GetOptions() impl from android
+- decide on a default (same applies to android)
+- clean up WindowsApplication:
+  x kill old globals
+  x retire most of TickData
+- get rid of the dummy menu option on windows
+- moar options
+- create instance later - it slows down startup
+- validation an option

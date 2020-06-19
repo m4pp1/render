@@ -29,8 +29,7 @@ struct ApplicationInitData
 
 struct ApplicationTickData
 {
-    bool        m_forceReload = false;
-    const char* m_forceModel = nullptr;
+    // currently unused
 };
 
 class Application

@@ -25,9 +25,6 @@ WCHAR szWindowClass[MAX_LOADSTRING];            // the main window class name
 const int IDM_FirstModel = 5000; // seems out of the way of anything we create in resource editor
 HMENU g_modelMenu;
 
-//std::vector<std::string> g_models;
-//static bool g_forceReload;
-//static const char* g_forceModel = nullptr;
 std::vector<std::string> g_samples;
 int g_sampleToRun = -1;
 
@@ -276,11 +273,7 @@ int APIENTRY wWinMain(
                     if (g_sampleToRun != -1)
                         break;
 
-                    ApplicationTickData tickData; // TODO: phase this out
-                    //tickData.m_forceReload = g_forceReload;
-                    //tickData.m_forceModel = g_forceModel;
-                    //g_forceModel = nullptr;
-                    //g_forceReload = false;
+                    ApplicationTickData tickData;
 
                     if (gApplication->Tick(tickData) == false)
                         break;
