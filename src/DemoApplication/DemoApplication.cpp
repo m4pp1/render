@@ -49,11 +49,15 @@ void RenderApplication::GatherSamples(std::vector<std::string>& samples)
     m_samples.push_back(Sample("hierarchy", "models/hierarchy.lwo"));
 #endif
 
+#ifdef ANDROID
+    // skip until animation works
+#else
     {
         Sample sample("bob (animated mesh)", "models/bob.md5mesh", 1.0f, ResourceParams::LoadFlags_NoLights);
         sample.m_zoom = 50.0f;  // << fudge: calculated bounding is wrong
         m_samples.push_back(sample);
     }
+#endif
 
     {
         Sample sample("ladybug", "models/ladybug/a/ladybug.fbx", 1.0f / 35.0f);
