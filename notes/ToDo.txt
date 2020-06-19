@@ -752,3 +752,28 @@ x decide assets/ vs Data/
 - try and clean up the root makelists (eg. per platform exclusions)
 
 - optional assimp
+
+
+we need to 
+x get the list of samples from cpp
+  use that to populate our list instead
+x set what was chosen
+  start the activity
+- ultimately handle the initial run,
+  which will use the default
+- add some flags (probably not in the overflow menu)  
+  - culling
+  - deferred
+  we need to get these in and out
+- maybe
+  - add descriptions (involves changing from std::string)
+  - remove 'id'  
+x get rid of all the redundant icons
+- find out if we need to deal with permissions
+tidy
+- main.h -> Application.h ?
+- clear up Application.cpp, really i want the class in a header and no crap above it
+  that can go in support files, e.g. bootstrap/ or main/ or application/
+- some on screen indication of what's happening
+  - during vulkan init
+  - when we load a scene  

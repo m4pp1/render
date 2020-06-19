@@ -22,7 +22,6 @@ import android.content.Intent;
 import android.content.pm.ActivityInfo;
 import android.content.pm.PackageManager;
 import android.os.Bundle;
-import android.support.annotation.NonNull;
 import android.support.design.widget.TabLayout;
 import android.support.v4.app.ActivityCompat;
 import android.support.v4.content.ContextCompat;
@@ -41,11 +40,10 @@ import android.widget.Toast;
 import java.io.File;
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.HashMap;
 import java.util.List;
 
-public class SampleLauncherActivity extends AppCompatActivity {
-
+public class SampleLauncherActivity extends AppCompatActivity
+{
     private TabLayout tabLayout;
     private ViewPager viewPager;
 
@@ -60,42 +58,16 @@ public class SampleLauncherActivity extends AppCompatActivity {
 
         List<Sample> sampleList = new ArrayList<>();
 
-        /*{
-            Sample test = new Sample("0", "plap", "plapping");
-            sampleList.add(test);
-        }
-
-        {
-            Sample test = new Sample("1", "woo", "yay");
-            sampleList.add(test);
-        }*/
-
-        AdapterView.OnItemClickListener clickListener = new AdapterView.OnItemClickListener() {
-            public void onItemClick(AdapterView<?> parent, View view, int position, long id) {
-                String sampleId = ((Sample)parent.getItemAtPosition(position)).getId();
-                // build args
-                List<String> args = new ArrayList<>();
-                args.add("--sample");
-                args.add(sampleId);
-                setArguments(args);
-                // launch activity
-                Intent intent = new Intent(
-                    SampleLauncherActivity.this,
-                    NativeSampleActivity.class);
-                startActivity(intent);
-            }
-        };
-
         // load our samples library
         // nb. native_lib_name is defined in strings.xml
         if (loadNativeLibrary(getResources().getString(R.string.native_lib_name)))
         {
-            // make some kind of function call as a test
+            // set paths
             File external_files_dir = getExternalFilesDir("");
             File temp_files_dir = getCacheDir();
-
             initFilePath(external_files_dir.toString(), temp_files_dir.toString());
 
+            // grab samples
             sampleList = Arrays.asList(getSamples());
 
             // tbh it isn't really clear what this does, but...
@@ -108,22 +80,31 @@ public class SampleLauncherActivity extends AppCompatActivity {
             startActivity(intent);*/
         }
 
+        // populate ListView and set callback
         ListView listView = findViewById(R.id.sample_list);
-        SampleArrayAdapter sampleArrayAdapter = new SampleArrayAdapter(this,
-                sampleList);
+        SampleArrayAdapter sampleArrayAdapter = new SampleArrayAdapter(this, sampleList);
         listView.setAdapter(sampleArrayAdapter);
-        listView.setOnItemClickListener(/*this.*/clickListener); // use the lambda for now
+        listView.setOnItemClickListener(
+            new AdapterView.OnItemClickListener()
+            {
+                public void onItemClick(AdapterView<?> parent, View view, int position, long id)
+                {
+                    SampleLauncherActivity.this.runSample(parent, view, position);
+                }
+            });
     }
 
     @Override
-    public boolean onCreateOptionsMenu(Menu menu) {
+    public boolean onCreateOptionsMenu(Menu menu)
+    {
         super.onCreateOptionsMenu(menu);
         getMenuInflater().inflate(R.menu.main_menu, menu);
         return true;
     }
 
     @Override
-    public boolean onPrepareOptionsMenu(Menu menu) {
+    public boolean onPrepareOptionsMenu(Menu menu)
+    {
         super.onPrepareOptionsMenu(menu);
         /*MenuItem checkable = menu.findItem(R.id.menu_benchmark_mode);
         checkable.setChecked(isBenchmarkMode);
@@ -134,7 +115,8 @@ public class SampleLauncherActivity extends AppCompatActivity {
     }
 
     @Override
-    public boolean onOptionsItemSelected(MenuItem item) {
+    public boolean onOptionsItemSelected(MenuItem item)
+    {
         switch(item.getItemId()) {
             /*case R.id.filter_button:
                 dialog.show(getSupportFragmentManager(), "filter");
@@ -168,25 +150,15 @@ public class SampleLauncherActivity extends AppCompatActivity {
         }
     }
 
-    /*private HashMap<String, List<Sample>> categorize(@NonNull List<Sample> sampleList) {
-        HashMap<String, List<Sample>> sampleMap = new HashMap<>();
-        for(Sample sample : sampleList) {
-            List<Sample> sampleListCategory = sampleMap.get(sample.getCategory());
-            if(sampleListCategory == null) {
-                sampleListCategory = new ArrayList<>();
-            }
-            sampleListCategory.add(sample);
-            sampleMap.put(sample.getCategory(), sampleListCategory);
-        }
-        return sampleMap;
-    }*/
-
     private boolean loadNativeLibrary(String native_lib_name) {
         boolean status = true;
 
-        try {
+        try
+        {
             System.loadLibrary(native_lib_name);
-        } catch (UnsatisfiedLinkError e) {
+        }
+        catch (UnsatisfiedLinkError e)
+        {
             Toast
                 .makeText(getApplicationContext(),
                           "Native code library failed to load.",
@@ -199,7 +171,25 @@ public class SampleLauncherActivity extends AppCompatActivity {
         return status;
     }
 
-    private void setArguments(List<String> args) {
+    private void runSample(AdapterView<?> parent, View view, int position)
+    {
+        String sampleId = ((Sample)parent.getItemAtPosition(position)).getId();
+
+        // build args
+        List<String> args = new ArrayList<>();
+        args.add("--sample");
+        args.add(sampleId);
+        setArguments(args);
+
+        // launch activity
+        Intent intent = new Intent(
+                SampleLauncherActivity.this,
+                NativeSampleActivity.class);
+        startActivity(intent);
+    }
+
+    private void setArguments(List<String> args)
+    {
         /*if (isBenchmarkMode) {
             args.add("--benchmark");
             args.add("2000");
