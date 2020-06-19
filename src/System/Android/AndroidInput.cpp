@@ -119,6 +119,8 @@ void Input::Update(float dt)
             g_currState.m_numTouch++;
         }
     }
+    g_currState.m_touchCentre.x /= (float)g_currState.m_numTouch;
+    g_currState.m_touchCentre.y /= (float)g_currState.m_numTouch;
 
     // pass 2: find radius
     const glm::vec2& centre = g_currState.m_touchCentre;
