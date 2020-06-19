@@ -2,13 +2,14 @@
 
 #include "stdafx.h"
 #include "System/Windows/DX8InputKeyboard.h"
+#include "System/Log.h"
 
 IDirectInputDevice8* Keyboard::s_pKeyboard;
 
 Keyboard* Keyboard::Create(HWND hDlg, LPDIRECTINPUT8 pDirectInput)
 {
     HRESULT hres = Init(hDlg, pDirectInput);
-    if (FAILED(hres))
+    if (!s_pKeyboard) // only return null if creating the device failed. if acquire failed, we can reacquire later
         return NULL;
 
     return new Keyboard(hDlg);
@@ -18,19 +19,31 @@ HRESULT Keyboard::Init(HWND hDlg, LPDIRECTINPUT8 pDirectInput)
 {
     HRESULT hres = pDirectInput->CreateDevice(GUID_SysKeyboard, &s_pKeyboard, NULL);
     if (FAILED(hres))
+    {
+        assertm(false, "CreateDevice() falied");
         return hres;
+    }
 
     hres = s_pKeyboard->SetDataFormat(&c_dfDIKeyboard);
     if (FAILED(hres))
+    {
+        assertm(false, "SetDataFormat() failed");
         return hres;
+    }
 
     hres = s_pKeyboard->SetCooperativeLevel(hDlg, DISCL_FOREGROUND | DISCL_NONEXCLUSIVE);
     if (FAILED(hres))
+    {
+        assertm(false, "SetCooperativeLevel() failed");
         return hres;
+    }
 
     hres = s_pKeyboard->Acquire();
     if (FAILED(hres))
+    {
+        Log("Keyboard Acquire() failed, will try later\n");
         return hres;
+    }
 
     return hres;
 }
@@ -39,7 +52,9 @@ Keyboard::~Keyboard()
 {
     if (s_pKeyboard)
     {
-        s_pKeyboard->Unacquire();
+        HRESULT hres = s_pKeyboard->Unacquire();
+        if (hres != S_OK)
+            Log("Keyboard Unacquire() failed\n");
         SAFE_RELEASE(s_pKeyboard);
     }
 }
@@ -80,7 +95,11 @@ bool Keyboard::InternalUpdate(KeyboardState& keyboardState)
     if (FAILED(hres))
     {
         if ((hres == DIERR_INPUTLOST) || (hres == DIERR_NOTACQUIRED))
-            s_pKeyboard->Acquire();
+        {
+            Log("Keyboard lost - attempting reacquire\n");
+            hres = s_pKeyboard->Acquire();
+            Log("result %p\n", hres);
+        }
 
         return false;
     }
