@@ -72,13 +72,14 @@ public class SampleLauncherActivity extends AppCompatActivity {
 
         AdapterView.OnItemClickListener clickListener = new AdapterView.OnItemClickListener() {
             public void onItemClick(AdapterView<?> parent, View view, int position, long id) {
-                /*String sampleId = ((Sample)parent.getItemAtPosition(position)).getId();
+                String sampleId = ((Sample)parent.getItemAtPosition(position)).getId();
+                List<String> args = new ArrayList<>();
                 args.add("--sample");
                 args.add(sampleId);
                 setArguments(args);
                 Intent intent = new Intent(SampleLauncherActivity.this,
                         NativeSampleActivity.class);
-                startActivity(intent);*/
+                startActivity(intent);
             }
         };
 
@@ -195,6 +196,20 @@ public class SampleLauncherActivity extends AppCompatActivity {
         return status;
     }
 
+    private void setArguments(List<String> args) {
+        /*if (isBenchmarkMode) {
+            args.add("--benchmark");
+            args.add("2000");
+        }
+        if (isHeadless) {
+            args.add("--headless");
+        }*/
+        String[] argArray = new String[args.size()];
+        sendArguments(args.toArray(argArray));
+        args.clear();
+    }
+
     private native void initFilePath(String external_dir, String temp_path);
     private native Sample[] getSamples();
+    private native void sendArguments(String[] args);
 }

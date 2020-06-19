@@ -140,12 +140,24 @@ void SetDeferredLightsOnViewLighting(ViewLighting& viewLighting, const glm::vec3
 }
 #endif
 
+struct Sample
+{
+    Sample(const char* filename)
+        : m_filename(filename)
+    {
+    }
+
+    const char* m_filename;
+};
+
 class RenderApplication : public Application
 {
 public:
     RenderApplication() : Application() {}
 
     void GatherSamples(std::vector<std::string>& samples) override;
+    void SetArguments(const std::vector<std::string>& arguments) override;
+
     bool Init(const ApplicationInitData& initData, const size_t initDataSize, std::vector<std::string>& models) override;
     void PreTick() override;
     bool Tick(const ApplicationTickData& tickData) override;
@@ -153,6 +165,9 @@ public:
 
 private:
     void UpdateCameraAspectRatio();
+
+    std::vector<Sample> m_samples;
+    int m_chosenSample;
 
     AppResourcesWrapper m_resources;
     Device* m_device;
@@ -177,10 +192,33 @@ Application* gApplication = new RenderApplication;
 
 void RenderApplication::GatherSamples(std::vector<std::string>& samples)
 {
-    samples.push_back("models/acc/PC_Orelov.psk");
-    samples.push_back("models/duck.dae");
-    samples.push_back("models/witcher3/triss1_w2mesh/body_01_wa__triss.w2mesh");
-    samples.push_back("models/sponza/sponza.obj");
+    m_samples.clear();
+    m_samples.push_back("models/acc/PC_Orelov.psk");
+    m_samples.push_back("models/duck.dae");
+    m_samples.push_back("models/witcher3/triss1_w2mesh/body_01_wa__triss.w2mesh");
+    m_samples.push_back("models/sponza/sponza.obj");
+
+    for(const Sample& sample : m_samples)
+        samples.push_back(sample.m_filename);
+}
+
+void RenderApplication::SetArguments(const std::vector<std::string>& arguments)
+{
+    m_chosenSample = -1;
+
+    for(int i = 0; i < arguments.size(); )
+    {
+        const std::string& arg = arguments[i++];
+
+        if (arg == "--sample")
+        {
+            if (i < arguments.size())
+            {
+                const std::string& param = arguments[i++];
+                m_chosenSample = atoi(param.c_str());
+            }
+        }
+    }
 }
 
 bool RenderApplication::Init(const ApplicationInitData& initData, const size_t initDataSize, std::vector<std::string>& models)

@@ -55,6 +55,25 @@ extern "C"
 
         return j_sample_list;
     }
+
+    JNIEXPORT void JNICALL
+    Java_com_mappy_render_SampleLauncherActivity_sendArguments(JNIEnv *env, jobject thiz, jobjectArray arg_strings)
+    {
+        std::vector<std::string> args;
+
+        for (int i = 0; i < env->GetArrayLength(arg_strings); i++)
+        {
+            jstring arg_string = (jstring)(env->GetObjectArrayElement(arg_strings, i));
+
+            const char *arg = env->GetStringUTFChars(arg_string, 0);
+
+            args.push_back(std::string(arg));
+
+            env->ReleaseStringUTFChars(arg_string, arg);
+        }
+
+        gApplication->SetArguments(args);
+    }
 }
 
 static void Init(android_app *state)
