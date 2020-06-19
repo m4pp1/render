@@ -5,10 +5,9 @@
 
 namespace FileSystem
 {
-    std::string                 g_externalPath;
+    std::string                 g_appDataPath;
     std::string                 g_tempPath;
 
-    std::string                 g_appDataPath;
     std::vector<std::string>    g_pathStack;
 
     void AndroidPreInit(const char* externalPath, const char* tempPath)
@@ -22,7 +21,6 @@ namespace FileSystem
 
     void Init()
     {
-        g_appDataPath = g_externalPath;
     }
 
     std::string GetAppDataPath()

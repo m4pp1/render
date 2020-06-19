@@ -19,7 +19,11 @@ float ambient = 0.2f;
 
 #define USE_INTEL_SSAO
 #define USE_TAA
+#ifdef ANDROID
+// start simple
+#else
 #define USE_POSTPROCESS
+#endif
 
 const char* g_models[] =
 {
@@ -60,14 +64,14 @@ const char* g_forceModel =
     //"models/ladybug/a/ladybug.fbx"
     //"models/Lara_Croft/Lara_Croft.obj"
     //"models/monkey/monkey.obj"
-    //"models/duck.dae"
+    "models/duck.dae"
     //"models/acc/PC_ShaoJun.psk"
     //"models/acc/PC_Orelov.psk"
     //"models/karen/Karen_Suit.dae"
     //"models/witcher3/triss1_export/triss1.obj"
     //"models/witcher3/triss1_w2mesh/body_01_wa__triss.w2mesh"
     //"models/witcher3/triss1_w2mesh/he_01_wa__triss.w2mesh"
-    "models/sponza/sponza.obj"
+    //"models/sponza/sponza.obj"
     ;
 
 Application* gApplication = new RenderApplication;

@@ -71,8 +71,8 @@ file(
 	"${SRC_DIR}/Tweak/TweakSystem/*.c*"
 	"${SRC_DIR}/Tweak/TweakWindow/*.c*"
 	"${SRC_DIR}/contrib/DirectXTex/*"
-	"${SRC_DIR}/DemoApplication/*.c*"
-	"${SRC_DIR}/DemoApplication/*.h*"
+	#"${SRC_DIR}/DemoApplication/*.c*"
+	#"${SRC_DIR}/DemoApplication/*.h*"
 	)
 
 # android specifics
@@ -81,11 +81,12 @@ file(
 	LIST_DIRECTORIES false
 	"${SRC_DIR}/System/Android/*.c*"
 	"${SRC_DIR}/System/Android/*.h*"
-	"${SRC_DIR}/AndroidApplication.cpp"
 	)
 
 # remove some b0rkage
 set(EXCLUSIONS
+	# retiring
+	"${SRC_DIR}/LegacyAndroidApplication.cpp"
 	# some bits of OpenEXR which define main()s
 	"${SRC_DIR}/contrib/OpenEXR.IlmBase/Half/toFloat.cpp"
 	"${SRC_DIR}/contrib/OpenEXR.IlmBase/Half/eLut.cpp"

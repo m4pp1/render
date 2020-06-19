@@ -65,7 +65,7 @@ public:
     RenderApplication() {}
 
     std::vector<ApplicationOption>& GetOptions() override { return m_applicationOptions; }
-    void GatherSamples(std::vector<std::string>& samples) override {}
+    void GatherSamples(std::vector<std::string>& samples) override { samples.push_back("placeholder"); }
     void SetArguments(const std::vector<std::string>& arguments) override {}
 
     bool Init(const ApplicationInitData& initData, const size_t initDataSize, std::vector<std::string>& models) override;

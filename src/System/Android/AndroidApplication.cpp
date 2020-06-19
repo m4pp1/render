@@ -8,7 +8,7 @@
 #include <android_native_app_glue.h>
 #include <unistd.h>
 
-std::vector<std::string>    g_models;
+static std::vector<std::string>    g_models; // TODO: this needs to go entirely
 static bool                 g_forceReload;
 static const char*          g_forceModel = nullptr;
 
