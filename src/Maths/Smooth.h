@@ -1,3 +1,4 @@
+#pragma once
 #include "stdafx.h"
 
 template<size_t SmoothFrames>

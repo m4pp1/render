@@ -761,7 +761,7 @@ x set what was chosen
   start the activity
 - ultimately handle the initial run,
   which will use the default
-- add some flags (probably not in the overflow menu)  
+x add some flags (probably not in the overflow menu)  
   - culling
   - deferred
   we need to get these in and out

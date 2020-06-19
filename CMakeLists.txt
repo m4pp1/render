@@ -71,7 +71,8 @@ file(
 	"${SRC_DIR}/Tweak/TweakSystem/*.c*"
 	"${SRC_DIR}/Tweak/TweakWindow/*.c*"
 	"${SRC_DIR}/contrib/DirectXTex/*"
-	"${SRC_DIR}/render.cpp"
+	"${SRC_DIR}/Application/*.c*"
+	"${SRC_DIR}/Application/*.h*"
 	)
 
 # android specifics
@@ -80,7 +81,7 @@ file(
 	LIST_DIRECTORIES false
 	"${SRC_DIR}/System/Android/*.c*"
 	"${SRC_DIR}/System/Android/*.h*"
-	"${SRC_DIR}/Application.cpp"
+	"${SRC_DIR}/AndroidApplication.cpp"
 	)
 
 # remove some b0rkage

@@ -1,8 +1,5 @@
-// render.cpp : Defines the entry point for the application.
-//
-
 #include "stdafx.h"
-#include "System/Main.h"
+#include "Application/Application.h"
 
 #include "System/FileSystem.h"
 #include "System/Input.h"
@@ -15,7 +12,6 @@
 #include "Renderer/Scene/Renderer/FrustumCulledSceneRenderer.h"
 #include "RenderAPI/Core/Camera/Camera.h"
 #include "Renderer/Camera/CameraInput.h"
-#include "Tweak/Tweak.h"
 #ifdef _WINDOWS
 #include "Tweak/TweakSystem/TweakSystem.h"
 #include "Tweak/TweakWindow/TweakWindow.h"
@@ -25,7 +21,6 @@
 #include "Renderer/DebugUtil/DebugText.h"
 #include "Renderer/DebugUtil/DebugBounds.h"
 #include "RenderAPI/Core/Light/Light.h"
-#include "Renderer/Scene/Resources/Resources.h"
 #include "Renderer/Landscape/LandscapeSceneObject.h"
 #include "Renderer/Landscape/Water.h"
 #include "RenderAPI/Base/Texture/Texture.h"
@@ -35,10 +30,6 @@
 #include "Renderer/Pass/Chain/PassChain.h"
 #include "System/Log.h"
 #include "Maths/Smooth.h"
-
-#include "Renderer/Loader/AssImp/AssImpSceneLoader.h"
-#include "Renderer/Loader/PSK/PSKLoader.h"
-#include "Renderer/Loader/W2Mesh/W2MeshLoader.h"
 
 // postproc include
 #include "Renderer/Pass/SceneRenderer/ForwardSceneRendererPass.h"
@@ -55,9 +46,9 @@
 #include "Renderer/Pass/Effects/ChromaticShiftPass.h"
 #include "Renderer/Pass/Effects/ASSAOPass.h"
 
-// SkySphere
-#include "Renderer/Mesh/UnitSphere.h"
-#include "Renderer/Material/GenericMaterial.h"
+//
+#include "Application/SkySphere.h"
+#include "Application/StubPass.h"
 
 #include <math.h>
 
@@ -125,61 +116,8 @@ const char* g_forceModel =
     "models/sponza/sponza.obj"
     ;
 
-class DefaultGlobalLights : public TweakClass
-{
-public:
-    DefaultGlobalLights()
-    {
-        #ifdef GLOBAL_POS_LIGHT
-        m_global.m_vector = DirectX::XMFLOAT3(-20, 50, 0); m_global.m_radius = 50.0f;
-        //DirectX::XMStoreFloat3(&light.m_vector, camera.GetEyePos()); m_global.m_radius = 150.0f;
-        m_global.m_isPoint = true;
-        #else
-        m_global.m_vector = glm::vec3(0, 0.0f, -1);
-        //m_global.m_vector = DirectX::XMFLOAT3(0.5f, 1.0f, -0.5f);
-        m_global.m_isPoint = false;
-        #endif
 
-        #ifdef SKINANDBONES_REF_TEST
-        m_global.m_vector = DirectX::XMFLOAT3(-1000.0f, 200.0f, 0);
-        m_global.m_worldSpaceDirectional = true;
-        #endif
-
-        #ifdef TERRAIN_TEST
-        m_global.m_vector = glm::vec3(0.42f, 0.39f, 0.23f);
-        m_global.m_worldSpaceDirectional = true;
-        #endif
-
-        m_global.m_colour = glm::vec3(1.0f, 1.0f, 1.0f);
-    }
-
-    void AddTweakables()
-    {
-        RegisterRangedFloat("GlobalLight.Ambient", ambient, 0, 1);
-        RegisterRangedFloat3("GlobalLight.Colour", m_global.m_colour, TweakClass::AxisType_RGB, 0, 1);
-        RegisterRangedFloat3("GlobalLight.Vector", m_global.m_vector, TweakClass::AxisType_XYZ, -1, 1);
-        RegisterBool("GlobalLight.WorldSpace", m_global.m_worldSpaceDirectional);
-    }
-
-    void SetOnViewLighting(ViewLighting& viewLighting)
-    {
-        glm::vec3 ambientLight(ambient);
-
-        #ifdef GLOBAL_POS_LIGHT
-        #else
-        m_global.SetName(m_global.m_isPoint ? "WorldPosLight" : (m_global.m_worldSpaceDirectional ? "WorldDirLight" : "ViewDirLight"));
-        #endif
-
-        viewLighting.SetGlobalLights(ambientLight, &m_global, 1);
-    }
-
-    const glm::vec3& GetGlobalLightVector() const { return m_global.m_vector; }
-
-private:
-    Light m_global;
-};
-
-void SetDeferredLightsOnViewLighting(ViewLighting& viewLighting, const glm::vec3& sceneCentre, float sceneRadius, const float dt)
+void RenderApplication::SetDeferredLightsOnViewLighting(ViewLighting& viewLighting, const glm::vec3& sceneCentre, float sceneRadius, const float dt)
 {
     static float time = 0;
 
@@ -231,279 +169,6 @@ void SetDeferredLightsOnViewLighting(ViewLighting& viewLighting, const glm::vec3
     
     time += dt;
 }
-
-class DummyTweakClass : public TweakClass
-{
-public:
-    DummyTweakClass()
-        : m_needsReload(false)
-        , m_debugDeferredLights(true)
-    {
-        //RegisterFloat("float", m_float, ECallback_Float);
-        RegisterCallback("Reload", ECallback_Reload);
-        RegisterBool("Debug deferred lights", m_debugDeferredLights);
-    }
-
-    void TweakEventRaised(int id)
-    {
-        if (id == ECallback_Reload)
-        {
-            m_needsReload = true; // checked and cleared externally
-        }
-    }
-
-    bool m_needsReload;
-    bool m_debugDeferredLights;
-
-private:
-    enum
-    {
-        ECallback_Float,
-        ECallback_Reload,
-    };
-
-    float m_float;
-};
-
-class SkySphere : public SceneObject
-{
-public:
-    SkySphere(Device* device)
-    {
-        SetName("DummySky");
-
-        RasteriserStateSetup rsSetup;
-        rsSetup.m_cullMode = CullMode_Front;
-
-        DepthStencilStateSetup dsSetup;
-        dsSetup.m_depthTest = false;
-        dsSetup.m_stencilClear = true;
-
-        BlendStateSetup bsSetup;
-
-        GenericMaterialSetup matSetup;
-        matSetup.m_name = "DummySky";
-        matSetup.m_genericFrag.m_matDiffuseColour = glm::vec4(0.0f, 0.2f, 0.4f, 0);
-
-        std::vector<std::string> defines;
-        defines.push_back("DIFFUSE_COLOUR");
-
-        m_unitSphere = new UnitSphere(
-            device, rsSetup, dsSetup, bsSetup,
-            32, 32, false, !InSkyBoxPass, false,
-            &matSetup, &defines, 
-            "GenericVertex.hlsl",
-            "GenericPixel.hlsl"
-        );
-
-        if (InSkyBoxPass)
-            m_sceneRenderPassMask = (1 << SceneRenderPass_SkyBox);
-
-        float half = 0.5f;
-        m_bounds.Set(
-            glm::vec3(-half, -half, -half),
-            glm::vec3(+half, +half, +half));
-
-        m_scale = 100.0f;
-    }
-
-    ~SkySphere()
-    {
-        delete m_unitSphere;
-    }
-
-    void SetPos(const glm::vec3& pos)
-    {
-        glm::matrix matrix = glm::scale(glm::vec3(m_scale));
-        glm::matrix translateMatrix = glm::translate(pos);
-        matrix = glm::mul(matrix, translateMatrix);
-        SetLocalMatrix(matrix);
-    }
-
-protected:
-    void Update(Scene* scene, float dt) override
-    {
-    }
-
-    void Render(Device* device, const ObjectRenderData& objectRenderData, const SceneRenderPass sceneRenderPass) const override
-    {
-        //assert(sceneRenderPass == SceneRenderPass_SkyBox);
-
-        m_unitSphere->Render(device, objectRenderData.m_worldMatrix);
-    }
-
-private:
-    const bool InSkyBoxPass = true;
-    UnitSphere* m_unitSphere;
-    float m_scale;
-};
-
-// slightly weirdly, there is nowhere in the main loop you can render debug geometry
-class UnitCube : public SceneObject
-{
-public:
-    UnitCube() : SceneObject() 
-    {
-        float half = 0.5f;
-        m_bounds.Set(
-            glm::vec3(-half, -half, -half),
-            glm::vec3(+half, +half, +half));
-    }
-
-protected:
-    void Render(Device* device, const ObjectRenderData& objectRenderData, const SceneRenderPass sceneRenderPass) const override
-    {
-        DebugBounds::Queue(GetLocalBounds(), objectRenderData.m_worldMatrix, true);
-
-        // bugged
-        //float tiny = 0.5f;
-        //DirectX::XMMATRIX tinyMatrix = DirectX::XMMatrixScaling(tiny, tiny, tiny);
-        //DebugBounds::Queue(GetLocalBounds(), tiny * objectRenderData.m_worldMatrix, true);
-    }
-};
-
-#ifdef TERRAIN_TEST
-class PlaceholderCullableObjects
-{
-public:
-    PlaceholderCullableObjects(Scene& scene)
-    {
-        // from default POV, these are
-        glm::vec3 pos[] =
-        {
-            { +5, 0, +5 },  // top left
-#if 1
-            { +5, 0, -5 },  // top right
-            { -5, 0, +5 },  // bottom left
-            { -5, 0, -5 },  // bottom right
-#endif
-        };
-
-        const char* name[]=
-        {
-            "TL",
-            "TR",
-            "BL",
-            "BR",
-        };
-
-        float cullDist = 20.0f;
-        float fadeDist = 10.0f;
-
-        for (int i = 0; i < ARRAY_SIZE(pos); ++i)
-        {
-            ResourceParams params;
-            params.SetFlags(ResourceParams::LoadFlags_ForceTransparent | ResourceParams::LoadFlags_ForceBackfaceCulling);
-            params.AddPixelShaderDefine(ShaderDefine("OBJECT_FADE", ""));
-
-            SceneObject* object = scene.Import("models/cube/normal/cube.fbx", params);
-            object->SetCullAndFadeDistances(cullDist, fadeDist);
-
-            glm::matrix matrix = glm::translate(pos[i]);
-            object->SetLocalMatrix(matrix);
-        }
-    }
-
-    void Update()
-    {
-    }
-};
-#endif
-
-#ifdef USE_STUB_PASS
-class StubPass : public Pass
-{
-public:
-    StubPass()
-        : Pass("StubPass")
-    {
-    }
-
-    void GatherSubPassSetups(const TemplateData& templateData, std::vector<SubPassSetup>& subPassSetups) override
-    {
-        SubPassSetup setup(templateData, "copy");
-        setup.AddFragFileInput("g_colourTexture", "texture.jpg");
-        setup.AddColourOutput("stubTarget");
-        setup.SetVertShader("StubVertex.hlsl");
-        setup.SetFragShader("StubPixel.hlsl");
-        setup.SetIsResult();
-        subPassSetups.push_back(setup);
-    }
-};
-#endif
-
-class AppResourcesWrapper : public ResourcesWrapper
-{
-public:
-    void Init()
-    {
-        Resources::Init();
-        Resources::RegisterLoader(new PSKResourceLoader);
-        Resources::RegisterLoader(new W2MeshResourceLoader);
-        Resources::RegisterLoader(new AssImpMeshResourceLoader);
-    }
-    void Done()
-    {
-        Resources::Done();
-    }
-};
-
-// seems a bit mad not defining this in a header, but it does make adding classes to this file a lot simpler
-class RenderApplication : public Application
-{
-public:
-    RenderApplication() {}
-
-    std::vector<ApplicationOption>& GetOptions() override { return m_applicationOptions; }
-    void GatherSamples(std::vector<std::string>& samples) override {}
-    void SetArguments(const std::vector<std::string>& arguments) override {}
-
-    bool Init(const ApplicationInitData& initData, const size_t initDataSize, std::vector<std::string>& models) override;
-    void PreTick() override;
-    bool Tick(const ApplicationTickData& tickData) override;
-    void Done() override;
-
-private:
-    void InitScene(const ApplicationInitData& initData);
-    void DoneScene();
-
-    std::vector<ApplicationOption> m_applicationOptions;
-
-    byte* m_initData;
-    size_t m_initDataSize;
-
-    // all of this has scene scope i think
-    // possibly we could even create a class to hold it to clarify this
-    AppResourcesWrapper m_resourcesWrapper;
-    Device* m_device;
-    Camera* m_camera;
-    View* m_mainView;
-#ifdef TERRAIN_TEST
-    ReflectionView* m_reflectionView;
-    SceneRendererPass* m_reflectionSceneRenderPass;
-    LandscapeSceneObject* m_landscapeSceneObject;
-    PlaceholderCullableObjects* m_cullables;
-#endif
-    Smooth<32> m_dtSmoother;
-
-    DefaultGlobalLights* m_defaultGlobalLights;
-    DummyTweakClass* m_dummy;
-
-    PassChain* m_passChain;
-    SceneRendererPass* m_mainSceneRenderPass;
-    DebugPass* m_debugPostProcess;
-    Scene* m_scene;
-
-    glm::vec3 m_sceneCentre;
-    float m_sceneRadius;
-    DeviceInitable* m_cameraInputViewportCallback;
-
-#ifdef TWEAK_ENABLED
-    TweakWindow* m_tweakWindow;
-#endif
-
-    FrameStatsHelper m_frameStatsHelper;
-};
 
 Application* gApplication = new RenderApplication;
 
@@ -761,7 +426,7 @@ void RenderApplication::InitScene(const ApplicationInitData& initData)
 #endif
 #endif
 
-        m_defaultGlobalLights = new DefaultGlobalLights;
+        m_defaultGlobalLights = new DefaultGlobalLights(ambient);
         if (!sceneHasLights)
             m_defaultGlobalLights->AddTweakables();
 
