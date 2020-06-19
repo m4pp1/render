@@ -163,6 +163,7 @@ class RenderApplication : public Application
 public:
     RenderApplication() : Application() {}
 
+    void GatherOptions(std::vector<ApplicationOption>& options) override;
     void GatherSamples(std::vector<std::string>& samples) override;
     void SetArguments(const std::vector<std::string>& arguments) override;
 
@@ -197,6 +198,12 @@ private:
 };
 
 Application* gApplication = new RenderApplication;
+
+void RenderApplication::GatherOptions(std::vector<ApplicationOption>& options)
+{
+    options.push_back(ApplicationOption("--culling", "Object culling", true));
+    options.push_back(ApplicationOption("--deferred", "Deferred rendering", false));
+}
 
 void RenderApplication::GatherSamples(std::vector<std::string>& samples)
 {

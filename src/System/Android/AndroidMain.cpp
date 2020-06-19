@@ -56,6 +56,30 @@ extern "C"
         return j_sample_list;
     }
 
+    JNIEXPORT jobjectArray JNICALL
+    Java_com_mappy_render_SampleLauncherActivity_getOptions(JNIEnv *env, jobject thiz)
+    {
+        std::vector<ApplicationOption> options;
+        gApplication->GatherOptions(options);
+
+        jclass       c             = env->FindClass("com/mappy/render/Option");
+        jmethodID    constructor   = env->GetMethodID(c, "<init>", "(Ljava/lang/String;Ljava/lang/String;Z)V"); // http://journals.ecs.soton.ac.uk/java/tutorial/native1.1/implementing/method.html
+        jobjectArray j_sample_list = env->NewObjectArray(options.size(), c, 0);
+
+        for (int i = 0; i < options.size(); i++)
+        {
+            const ApplicationOption& option = options[i];
+            jstring arg = env->NewStringUTF(option.m_arg);
+            jstring text = env->NewStringUTF(option.m_text);
+            jboolean state = static_cast<jboolean>(option.m_state);
+
+            env->SetObjectArrayElement(j_sample_list, i, env->NewObject(c, constructor, arg, text, state));
+        }
+
+        return j_sample_list;
+    }
+
+
     JNIEXPORT void JNICALL
     Java_com_mappy_render_SampleLauncherActivity_sendArguments(JNIEnv *env, jobject thiz, jobjectArray arg_strings)
     {

@@ -777,3 +777,14 @@ tidy
 - some on screen indication of what's happening
   - during vulkan init
   - when we load a scene  
+
+
+how to pass flags back and forth
+1/ build ui each time, tx/rx to cpp
+2 try to abstract it a bit
+
+struct Option
+{
+  char* name;
+  bool state;
+}

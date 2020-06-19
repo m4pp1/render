@@ -6,6 +6,20 @@
 // i /think/ where possible we should try and keep general system init
 // out of here, otherwise it becomes duplicated accross platforms
 
+struct ApplicationOption
+{
+    ApplicationOption(const char* arg, const char* text, const bool state)
+        : m_arg(arg)
+        , m_text(text)
+        , m_state(state)
+    {
+    }
+
+    const char* m_arg;
+    const char* m_text;
+    bool        m_state;
+};
+
 // note: platforms can derive this if they want to add data
 struct ApplicationInitData
 {
@@ -27,6 +41,7 @@ public:
 
     // remaining functions will be called by main
     // clearly the models thing is pretty awful
+    virtual void GatherOptions(std::vector<ApplicationOption>& options) = 0;
     virtual void GatherSamples(std::vector<std::string>& samples) = 0;
     virtual void SetArguments(const std::vector<std::string>& arguments) = 0;
 

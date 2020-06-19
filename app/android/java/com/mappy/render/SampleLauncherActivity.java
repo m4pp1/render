@@ -47,6 +47,8 @@ public class SampleLauncherActivity extends AppCompatActivity
     private TabLayout tabLayout;
     private ViewPager viewPager;
 
+    private List<Option> options;
+
     @Override
     protected void onCreate(Bundle savedInstanceState)
     {
@@ -66,6 +68,10 @@ public class SampleLauncherActivity extends AppCompatActivity
             File external_files_dir = getExternalFilesDir("");
             File temp_files_dir = getCacheDir();
             initFilePath(external_files_dir.toString(), temp_files_dir.toString());
+
+            // populate menu
+            Menu menu = toolbar.getMenu();
+            options = Arrays.asList(getOptions());
 
             // grab samples
             sampleList = Arrays.asList(getSamples());
@@ -111,6 +117,17 @@ public class SampleLauncherActivity extends AppCompatActivity
 
         checkable = menu.findItem(R.id.menu_headless);
         checkable.setChecked(isHeadless);*/
+
+        menu.clear();
+
+        int index = 0;
+        for(Option option : options)
+        {
+            MenuItem item = menu.add(0, Menu.FIRST + index++, Menu.NONE, option.text);
+            item.setCheckable(true);
+            item.setChecked(option.state);
+        }
+
         return true;
     }
 
@@ -179,6 +196,9 @@ public class SampleLauncherActivity extends AppCompatActivity
         List<String> args = new ArrayList<>();
         args.add("--sample");
         args.add(sampleId);
+        for(Option option : options)
+            if (option.state)
+                args.add(option.arg);
         setArguments(args);
 
         // launch activity
@@ -203,6 +223,8 @@ public class SampleLauncherActivity extends AppCompatActivity
     }
 
     private native void initFilePath(String external_dir, String temp_path);
+
+    private native Option[] getOptions();
     private native Sample[] getSamples();
     private native void sendArguments(String[] args);
 }
