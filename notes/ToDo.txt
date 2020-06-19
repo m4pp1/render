@@ -788,7 +788,7 @@ x take GetOptions() impl from android
 - get rid of the dummy menu option on windows
 - moar options
 - create instance later - it slows down startup
-- validation an option
+> validation an option
 - // TODO: get WindowsApplication to set these
 - fix input acquire issues
 - kill old android main

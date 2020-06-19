@@ -19,11 +19,7 @@ float ambient = 0.2f; // note: overridden by Sample
 
 #define USE_INTEL_SSAO
 #define USE_TAA
-#ifdef ANDROID
-// start simple
-#else
 #define USE_POSTPROCESS
-#endif
 
 Application* gApplication = new RenderApplication;
 
@@ -32,10 +28,12 @@ RenderApplication::RenderApplication()
 {
 #ifdef ANDROID
     m_options.m_deferred = false; // off by default for now
+    m_options.m_postProc = false; // needs debugging ;P
 #endif
 
     m_applicationOptions.push_back(ApplicationOption("--culling", "Object culling", m_options.m_culling));
     m_applicationOptions.push_back(ApplicationOption("--deferred", "Deferred rendering", m_options.m_deferred));
+    m_applicationOptions.push_back(ApplicationOption("--postproc", "Post-process", m_options.m_postProc));
 
 #if !defined(USE_DEFERRED_RENDERER)
     m_options.m_deferred = false;
@@ -43,6 +41,10 @@ RenderApplication::RenderApplication()
 
 #if !defined(ENABLE_SCENE_OBJECT_CULLING)
     m_options.m_culling = false;
+#endif
+
+#if !defined(USE_POSTPROCESS)
+    m_options.m_postProc = false;
 #endif
 }
 
@@ -256,10 +258,11 @@ void RenderApplication::InitScene(const ApplicationInitData& initData)
 
         if (m_options.m_deferred)
         {
-            #if defined(USE_POSTPROCESS) && defined(USE_TAA)
-            VelocityFormat velocityFormat = TAAPass::VelocityU8 ? VelocityFormat_U8 : VelocityFormat_U16;
-            #else
             VelocityFormat velocityFormat = VelocityFormat_None;
+
+            #ifdef USE_TAA
+            if (m_options.m_postProc)
+                velocityFormat = TAAPass::VelocityU8 ? VelocityFormat_U8 : VelocityFormat_U16;
             #endif
 
             m_mainSceneRenderPass = new DeferredSceneRendererRenderPass("mainScene", DeviceRenderTargetFormat_ARGB_Float, 1, Pass::SubPassSetup::AttachmentNameDepth, false, velocityFormat);
@@ -278,42 +281,42 @@ void RenderApplication::InitScene(const ApplicationInitData& initData)
         m_debugPass = new DebugPass;
         m_device->RegisterInitable(m_debugPass);
 
-    #ifdef USE_POSTPROCESS
-        m_passChain->Setup_AddPass(new ToneMapPass);
-
-        if (m_options.m_deferred)
+        if (m_options.m_postProc)
         {
-            m_passChain->Setup_AddPass(new ToonShaderPass(m_device)); // needs diffuse and lighting output textures
+            m_passChain->Setup_AddPass(new ToneMapPass);
 
-            #ifdef USE_INTEL_SSAO
-            bool enableIntelSSAO = true;
-            #else
-            bool enableIntelSSAO = false;
+            if (m_options.m_deferred)
+            {
+                m_passChain->Setup_AddPass(new ToonShaderPass(m_device)); // needs diffuse and lighting output textures
+
+                #ifdef USE_INTEL_SSAO
+                bool enableIntelSSAO = true;
+                #else
+                bool enableIntelSSAO = false;
+                #endif
+
+                m_passChain->Setup_AddPass(new ASSAOPass(enableIntelSSAO)); // currently, this does need normals, but ultimately it won't
+                m_passChain->Setup_AddPass(new SSAOPass(m_device, !enableIntelSSAO));        // needs normals
+            }
+
+            m_passChain->Setup_AddPass(new BloomPass);
+
+            #ifdef TERRAIN_TEST
+            GodRaysPass* godRaysPass = new GodRaysPass;
+            m_passChain->Setup_AddPass(godRaysPass);
             #endif
 
-            m_passChain->Setup_AddPass(new ASSAOPass(enableIntelSSAO)); // currently, this does need normals, but ultimately it won't
-            m_passChain->Setup_AddPass(new SSAOPass(m_device, !enableIntelSSAO));        // needs normals
+            m_passChain->Setup_AddPass(new ChromaticShiftPass);
+
+            if (m_options.m_deferred) // velocity and normals only available in deferred
+            {
+                #ifdef USE_TAA
+                m_passChain->Setup_AddPass(new TAAPass(m_mainView));
+                #else
+                m_passChain->Setup_AddPass(new AntiAliasPass);
+                #endif
+            }
         }
-
-        m_passChain->Setup_AddPass(new BloomPass);
-
-        #ifdef TERRAIN_TEST
-        GodRaysPass* godRaysPass = new GodRaysPass;
-        m_passChain->Setup_AddPass(godRaysPass);
-        #endif
-
-        m_passChain->Setup_AddPass(new ChromaticShiftPass);
-
-        if (m_options.m_deferred) // velocity and normals only available in deferred
-        {
-            #ifdef USE_TAA
-            m_passChain->Setup_AddPass(new TAAPass(m_mainView));
-            #else
-            m_passChain->Setup_AddPass(new AntiAliasPass);
-            #endif
-        }
-
-    #endif
 
         m_passChain->Setup_AddPass(m_debugPass);
         m_passChain->Setup_AddPass(new CopyPass); // TODO: can we remove this?
