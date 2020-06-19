@@ -780,7 +780,7 @@ tidy
 
 consolidated Application TODO:
 x fix android
-- take GetOptions() impl from android
+x take GetOptions() impl from android
 - decide on a default (same applies to android)
 - clean up WindowsApplication:
   x kill old globals
@@ -789,5 +789,6 @@ x fix android
 - moar options
 - create instance later - it slows down startup
 - validation an option
-
-
+- // TODO: get WindowsApplication to set these
+- fix input acquire issues
+- kill old android main

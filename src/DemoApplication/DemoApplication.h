@@ -62,9 +62,9 @@
 class RenderApplication : public Application
 {
 public:
-    RenderApplication() {}
+    RenderApplication();
 
-    std::vector<ApplicationOption>& GetOptions() override;
+    std::vector<ApplicationOption>& GetOptions() override { return m_applicationOptions; }
     void GatherSamples(std::vector<std::string>& samples) override;
     void SetArguments(const std::vector<std::string>& arguments) override;
 
@@ -111,6 +111,11 @@ private:
     std::vector<Sample> m_samples;
     int m_chosenSample;
 
+    struct NativeOptions
+    {
+        bool m_culling = true;
+        bool m_deferred = true;
+    } m_options;
 
     byte* m_initData;
     size_t m_initDataSize;

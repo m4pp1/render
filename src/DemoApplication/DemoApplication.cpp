@@ -27,9 +27,23 @@ float ambient = 0.2f; // note: overridden by Sample
 
 Application* gApplication = new RenderApplication;
 
-std::vector<ApplicationOption>& RenderApplication::GetOptions()
+RenderApplication::RenderApplication() 
+    : Application()
 {
-    return m_applicationOptions;
+#ifdef ANDROID
+    m_options.m_deferred = false; // off by default for now
+#endif
+
+    m_applicationOptions.push_back(ApplicationOption("--culling", "Object culling", m_options.m_culling));
+    m_applicationOptions.push_back(ApplicationOption("--deferred", "Deferred rendering", m_options.m_deferred));
+
+#if !defined(USE_DEFERRED_RENDERER)
+    m_options.m_deferred = false;
+#endif
+
+#if !defined(ENABLE_SCENE_OBJECT_CULLING)
+    m_options.m_culling = false;
+#endif
 }
 
 void RenderApplication::GatherSamples(std::vector<std::string>& samples)
@@ -44,20 +58,20 @@ void RenderApplication::GatherSamples(std::vector<std::string>& samples)
         m_samples.push_back(sample);
     }
 
-#if 0 // empty: fix me
+    #if 0 // empty: fix me
     m_samples.push_back(Sample("teapots", "models/teapots.dae"));
     m_samples.push_back(Sample("hierarchy", "models/hierarchy.lwo"));
-#endif
+    #endif
 
-#ifdef ANDROID
+    #ifdef ANDROID
     // skip until animation works
-#else
+    #else
     {
         Sample sample("bob (animated mesh)", "models/bob.md5mesh", 1.0f, ResourceParams::LoadFlags_NoLights);
         sample.m_zoom = 50.0f;  // << fudge: calculated bounding is wrong
         m_samples.push_back(sample);
     }
-#endif
+    #endif
 
     {
         Sample sample("ladybug", "models/ladybug/a/ladybug.fbx", 1.0f / 35.0f);
@@ -87,7 +101,7 @@ void RenderApplication::GatherSamples(std::vector<std::string>& samples)
         m_samples.push_back(sample);
     }
 
-#if 0 // crashes: iirc this was my srgb john hable lighting test?
+    #if 0 // crashes: iirc this was my srgb john hable lighting test?
     {
         Sample sample("document1", "models/FX Composer/Project2/Document1.dae", 1.0f);
         sample.m_sceneHasLights = true;
@@ -98,22 +112,22 @@ void RenderApplication::GatherSamples(std::vector<std::string>& samples)
 
         m_samples.push_back(sample);
     }
-#endif
+    #endif
 
-#if 0 // empty: fix me
+    #if 0 // empty: fix me
     {
         Sample sample("alex", "models/alex/Alex.FBX", 1.0f / 60.0f);
         //CameraInput::SetRot(glm::vec3((float)-M_PI, 0, 0));
         //ambient = 0.3f;
     }
-#endif
+    #endif
 
     m_samples.push_back(Sample("monkey", "models/monkey/monkey.obj", 1.0f / 200.0f));
     m_samples.push_back(Sample("lara croft", "models/Lara_Croft/Lara_Croft.obj", 0.25f)); // possible bounding error, not framed without this, but it's a more sensible scale anyway
 
-#if 0 // weird transparency issue
+    #if 0 // weird transparency issue
     m_samples.push_back(Sample("olga", "models/Olga Segova/olga.obj", 0.25f)); // weirdly off centre. is probably breaking radius code
-#endif
+    #endif
 
     {
         Sample sample("triss");
@@ -153,8 +167,12 @@ void RenderApplication::SetArguments(const std::vector<std::string>& arguments)
 {
     m_chosenSample = -1;
 
+#ifdef _WINDOWS
+    // TODO: get WindowsApplication to set these
+#else
     for (ApplicationOption& option : m_applicationOptions)
         option.m_state = false;
+#endif
 
     for (int i = 0; i < arguments.size(); )
     {
@@ -236,17 +254,20 @@ void RenderApplication::InitScene(const ApplicationInitData& initData)
         m_passChain->Setup_AddPass(m_reflectionSceneRenderPass);
     #endif
 
-    #ifdef USE_DEFERRED_RENDERER
-        #ifdef USE_TAA
-        VelocityFormat velocityFormat = TAAPass::VelocityU8 ? VelocityFormat_U8 : VelocityFormat_U16;
-        #else
-        VelocityFormat velocityFormat = VelocityFormat_None;
-        #endif
+        if (m_options.m_deferred)
+        {
+            #if defined(USE_POSTPROCESS) && defined(USE_TAA)
+            VelocityFormat velocityFormat = TAAPass::VelocityU8 ? VelocityFormat_U8 : VelocityFormat_U16;
+            #else
+            VelocityFormat velocityFormat = VelocityFormat_None;
+            #endif
 
-        m_mainSceneRenderPass = new DeferredSceneRendererRenderPass("mainScene", DeviceRenderTargetFormat_ARGB_Float, 1, Pass::SubPassSetup::AttachmentNameDepth, hasSkyBox, velocityFormat);
-    #else
-        m_mainSceneRenderPass = new ForwardSceneRendererRenderPass("mainScene", DeviceRenderTargetFormat_ARGB_Float, 1, Pass::SubPassSetup::AttachmentNameDepth, hasSkyBox);
-    #endif
+            m_mainSceneRenderPass = new DeferredSceneRendererRenderPass("mainScene", DeviceRenderTargetFormat_ARGB_Float, 1, Pass::SubPassSetup::AttachmentNameDepth, false, velocityFormat);
+        }
+        else
+        {
+            m_mainSceneRenderPass = new ForwardSceneRendererRenderPass("mainScene", DeviceRenderTargetFormat_ARGB_Float, 1, Pass::SubPassSetup::AttachmentNameDepth, false);
+        }
         m_passChain->Setup_AddPass(m_mainSceneRenderPass);
 
     #ifdef TERRAIN_TEST
@@ -260,8 +281,9 @@ void RenderApplication::InitScene(const ApplicationInitData& initData)
     #ifdef USE_POSTPROCESS
         m_passChain->Setup_AddPass(new ToneMapPass);
 
-        #ifdef USE_DEFERRED_RENDERER                                            // deferred renderer requirements:
-        m_passChain->Setup_AddPass(new ToonShaderPass(m_device)); // needs diffuse and lighting output textures
+        if (m_options.m_deferred)
+        {
+            m_passChain->Setup_AddPass(new ToonShaderPass(m_device)); // needs diffuse and lighting output textures
 
             #ifdef USE_INTEL_SSAO
             bool enableIntelSSAO = true;
@@ -269,9 +291,9 @@ void RenderApplication::InitScene(const ApplicationInitData& initData)
             bool enableIntelSSAO = false;
             #endif
 
-        m_passChain->Setup_AddPass(new ASSAOPass(enableIntelSSAO)); // currently, this does need normals, but ultimately it won't
-        m_passChain->Setup_AddPass(new SSAOPass(m_device, !enableIntelSSAO));        // needs normals
-        #endif
+            m_passChain->Setup_AddPass(new ASSAOPass(enableIntelSSAO)); // currently, this does need normals, but ultimately it won't
+            m_passChain->Setup_AddPass(new SSAOPass(m_device, !enableIntelSSAO));        // needs normals
+        }
 
         m_passChain->Setup_AddPass(new BloomPass);
 
@@ -282,13 +304,14 @@ void RenderApplication::InitScene(const ApplicationInitData& initData)
 
         m_passChain->Setup_AddPass(new ChromaticShiftPass);
 
-        #ifdef USE_DEFERRED_RENDERER // velocity and normals only available in deferred
+        if (m_options.m_deferred) // velocity and normals only available in deferred
+        {
             #ifdef USE_TAA
             m_passChain->Setup_AddPass(new TAAPass(m_mainView));
             #else
             m_passChain->Setup_AddPass(new AntiAliasPass);
             #endif
-        #endif
+        }
 
     #endif
 
@@ -304,11 +327,10 @@ void RenderApplication::InitScene(const ApplicationInitData& initData)
 
         m_dummy = new DummyTweakClass;
 
-    #ifdef ENABLE_SCENE_OBJECT_CULLING
-        m_scene = new Scene(new FrustumCulledSceneRenderer());
-    #else
-        m_scene = new Scene(new ImmediateSceneRenderer());
-    #endif
+        if (m_options.m_culling)
+            m_scene = new Scene(new FrustumCulledSceneRenderer());
+        else
+            m_scene = new Scene(new ImmediateSceneRenderer());
 
         bool sceneHasLights = false; // TODO: improve on this
 
@@ -549,10 +571,8 @@ bool RenderApplication::Tick(const ApplicationTickData& tickData)
     // these will then be overriden by Scene::Update() if any SceneObjectLights are in the Scene
     ViewLighting viewLighting;
     m_defaultGlobalLights->SetOnViewLighting(viewLighting);
-#ifdef USE_DEFERRED_RENDERER
-    if (m_dummy->m_debugDeferredLights)
+    if (m_options.m_deferred && m_dummy->m_debugDeferredLights)
         SetDeferredLightsOnViewLighting(viewLighting, m_sceneCentre, m_sceneRadius, dt);
-#endif
 
     m_scene->Update(dt);
 
