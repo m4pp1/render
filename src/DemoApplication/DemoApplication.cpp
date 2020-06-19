@@ -1,56 +1,9 @@
+// concrete Application class for demo
+
 #include "stdafx.h"
 #include "DemoApplication/DemoApplication.h"
-
-#include "System/FileSystem.h"
-#include "System/Input.h"
-#include "System/Timer.h"
-#include "System/RenderDoc.h"
-#include "RenderAPI/Device.h"
-#include "RenderAPI/DeviceTimer.h"
-#include "Renderer/Scene/Scene.h"
-#include "Renderer/Scene/Renderer/ImmediateSceneRenderer.h"
-#include "Renderer/Scene/Renderer/FrustumCulledSceneRenderer.h"
-#include "RenderAPI/Core/Camera/Camera.h"
-#include "Renderer/Camera/CameraInput.h"
-#ifdef _WINDOWS
-#include "Tweak/TweakSystem/TweakSystem.h"
-#include "Tweak/TweakWindow/TweakWindow.h"
-#endif
-#include "Renderer/DebugUtil/DebugLocator.h"
-#include "Renderer/DebugUtil/DebugSphere.h"
-#include "Renderer/DebugUtil/DebugText.h"
-#include "Renderer/DebugUtil/DebugBounds.h"
-#include "RenderAPI/Core/Light/Light.h"
-#include "Renderer/Landscape/LandscapeSceneObject.h"
-#include "Renderer/Landscape/Water.h"
-#include "RenderAPI/Base/Texture/Texture.h"
-#include "Renderer/View/View.h"
-#include "Renderer/View/ViewLighting.h"
-#include "Renderer/View/ReflectionView.h"
-#include "Renderer/Pass/Chain/PassChain.h"
-#include "System/Log.h"
-#include "Maths/Smooth.h"
-
-// postproc include
-#include "Renderer/Pass/SceneRenderer/ForwardSceneRendererPass.h"
-#include "Renderer/Pass/SceneRenderer/DeferredSceneRendererPass.h"
-#include "Renderer/Pass/Utility/DebugPass.h"
-#include "Renderer/Pass/Utility/CopyPass.h"
-#include "Renderer/Pass/Effects/TAAPass.h"
-#include "Renderer/Pass/Effects/BloomPass.h"
-#include "Renderer/Pass/Effects/ToneMapPass.h"
-#include "Renderer/Pass/Effects/GodRaysPass.h"
-#include "Renderer/Pass/Effects/SSAOPass.h"
-#include "Renderer/Pass/Effects/ToonShaderPass.h"
-#include "Renderer/Pass/Effects/AntiAliasPass.h"
-#include "Renderer/Pass/Effects/ChromaticShiftPass.h"
-#include "Renderer/Pass/Effects/ASSAOPass.h"
-
-//
 #include "DemoApplication/SkySphere.h"
 #include "DemoApplication/StubPass.h"
-
-#include <math.h>
 
 float ambient = 0.2f;
 
@@ -115,60 +68,6 @@ const char* g_forceModel =
     //"models/witcher3/triss1_w2mesh/he_01_wa__triss.w2mesh"
     "models/sponza/sponza.obj"
     ;
-
-
-void RenderApplication::SetDeferredLightsOnViewLighting(ViewLighting& viewLighting, const glm::vec3& sceneCentre, float sceneRadius, const float dt)
-{
-    static float time = 0;
-
-#if 1
-    const size_t numDeferredLights = 64;
-    //const size_t numDeferredLights = 2;
-    const float ringRadius = sceneRadius * 0.25f;//0.16f;//20.0f;
-    const float ringYFreqMul = 4.0f;
-    const float ringYMagMul = ringRadius * 0.5f;//10.0f;
-
-    Light deferredLights[numDeferredLights];
-
-    const float twoPi = (float)M_PI * 2.0f;
-    const float step = twoPi / (float)numDeferredLights;
-    Light* light = &deferredLights[0];
-    float f = 0;
-    for(unsigned int i = 0; i < numDeferredLights; ++i, f += step, ++light)
-    {
-        glm::vec3 vec = glm::vec3(0, 0, ringRadius);
-        glm::matrix matrix = glm::rotate(f + time, glm::vec3(0,1,0));
-        vec = glm::transform(vec, matrix);
-        vec += sceneCentre;
-        vec += glm::vec3(0, sinf(f * ringYFreqMul) * ringYMagMul, 0);
-
-        DebugLocator::Queue(glm::translate(vec));
-
-        float l = 1.0f;
-        light->m_vector = vec;
-        light->m_debugRenderflags = Light::DebugRenderFlags_Locator | Light::DebugRenderFlags_Radius;
-        light->m_isPoint = /*(i % 2) == 0;*/true;
-        light->m_radius = ringYMagMul;// 10.0f;
-        light->m_colour = glm::vec3(l, l, l);
-        light->SetName("orbit");
-
-        //Sphere::Queue(light->m_vector, light->m_radius, true); << outside View, won't work << nb. lights can be rendered by LIGHT_RENDER_MARKERS
-    }
-#else
-    const size_t numDeferredLights = 1;
-    Light deferredLights[numDeferredLights];
-    DirectX::XMVECTOR pos = DirectX::XMVectorAdd(sceneCentre, DirectX::XMLoadFloat3(&DirectX::XMFLOAT3(0, 0, 10)));
-    //Sphere::Queue(pos, 10.0f, true);
-    deferredLights[0].m_isPoint = true;
-    deferredLights[0].m_radius = 10.0f;
-    deferredLights[0].m_colour = DirectX::XMFLOAT3(1, 1, 1);
-    DirectX::XMStoreFloat3(&deferredLights[0].m_vector, pos);
-#endif
-
-    viewLighting.SetDeferredLights(deferredLights, numDeferredLights);
-    
-    time += dt;
-}
 
 Application* gApplication = new RenderApplication;
 
@@ -630,4 +529,58 @@ void RenderApplication::Done()
 {
     DoneScene();
     Input::Done();
+}
+
+
+void RenderApplication::SetDeferredLightsOnViewLighting(ViewLighting& viewLighting, const glm::vec3& sceneCentre, float sceneRadius, const float dt)
+{
+    static float time = 0;
+
+#if 1
+    const size_t numDeferredLights = 64;
+    //const size_t numDeferredLights = 2;
+    const float ringRadius = sceneRadius * 0.25f;//0.16f;//20.0f;
+    const float ringYFreqMul = 4.0f;
+    const float ringYMagMul = ringRadius * 0.5f;//10.0f;
+
+    Light deferredLights[numDeferredLights];
+
+    const float twoPi = (float)M_PI * 2.0f;
+    const float step = twoPi / (float)numDeferredLights;
+    Light* light = &deferredLights[0];
+    float f = 0;
+    for (unsigned int i = 0; i < numDeferredLights; ++i, f += step, ++light)
+    {
+        glm::vec3 vec = glm::vec3(0, 0, ringRadius);
+        glm::matrix matrix = glm::rotate(f + time, glm::vec3(0, 1, 0));
+        vec = glm::transform(vec, matrix);
+        vec += sceneCentre;
+        vec += glm::vec3(0, sinf(f * ringYFreqMul) * ringYMagMul, 0);
+
+        DebugLocator::Queue(glm::translate(vec));
+
+        float l = 1.0f;
+        light->m_vector = vec;
+        light->m_debugRenderflags = Light::DebugRenderFlags_Locator | Light::DebugRenderFlags_Radius;
+        light->m_isPoint = /*(i % 2) == 0;*/true;
+        light->m_radius = ringYMagMul;// 10.0f;
+        light->m_colour = glm::vec3(l, l, l);
+        light->SetName("orbit");
+
+        //Sphere::Queue(light->m_vector, light->m_radius, true); << outside View, won't work << nb. lights can be rendered by LIGHT_RENDER_MARKERS
+    }
+#else
+    const size_t numDeferredLights = 1;
+    Light deferredLights[numDeferredLights];
+    DirectX::XMVECTOR pos = DirectX::XMVectorAdd(sceneCentre, DirectX::XMLoadFloat3(&DirectX::XMFLOAT3(0, 0, 10)));
+    //Sphere::Queue(pos, 10.0f, true);
+    deferredLights[0].m_isPoint = true;
+    deferredLights[0].m_radius = 10.0f;
+    deferredLights[0].m_colour = DirectX::XMFLOAT3(1, 1, 1);
+    DirectX::XMStoreFloat3(&deferredLights[0].m_vector, pos);
+#endif
+
+    viewLighting.SetDeferredLights(deferredLights, numDeferredLights);
+
+    time += dt;
 }

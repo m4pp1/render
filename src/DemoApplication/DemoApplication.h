@@ -8,22 +8,55 @@
 #include "DemoApplication/DummyTweakClass.h"
 #include "DemoApplication/PlaceholderCullableObjects.h"
 
+#include "System/FileSystem.h"
+#include "System/Input.h"
+#include "System/Timer.h"
+#include "System/RenderDoc.h"
+#include "RenderAPI/Device.h"
+#include "RenderAPI/DeviceTimer.h"
+#include "Renderer/Scene/Scene.h"
+#include "Renderer/Scene/Renderer/ImmediateSceneRenderer.h"
+#include "Renderer/Scene/Renderer/FrustumCulledSceneRenderer.h"
+#include "RenderAPI/Core/Camera/Camera.h"
+#include "Renderer/Camera/CameraInput.h"
+#ifdef _WINDOWS
+#include "Tweak/TweakSystem/TweakSystem.h"
+#include "Tweak/TweakWindow/TweakWindow.h"
+#endif
+#include "Renderer/DebugUtil/DebugLocator.h"
+#include "Renderer/DebugUtil/DebugSphere.h"
+#include "Renderer/DebugUtil/DebugText.h"
+#include "Renderer/DebugUtil/DebugBounds.h"
+#include "RenderAPI/Core/Light/Light.h"
+#include "Renderer/Landscape/LandscapeSceneObject.h"
+#include "Renderer/Landscape/Water.h"
+#include "RenderAPI/Base/Texture/Texture.h"
+#include "Renderer/View/View.h"
+#include "Renderer/View/ViewLighting.h"
+#include "Renderer/View/ReflectionView.h"
+#include "Renderer/Pass/Chain/PassChain.h"
+#include "System/Log.h"
+#include "Maths/Smooth.h"
+
 #include "Renderer/View/ReflectionView.h"
 #include "RenderAPI/DeviceTimer.h"
 #include "Maths/Smooth.h"
 #include "Tweak/Tweak.h"
 
-class Device;
-class Camera;
-class View;
-class Scene;
-class PassChain;
-class SceneRendererPass;
-class DebugPass;
-class DeviceInitable;
-class TweakWindow;
-class ReflectionView;
-class LandscapeSceneObject;
+// postproc include
+#include "Renderer/Pass/SceneRenderer/ForwardSceneRendererPass.h"
+#include "Renderer/Pass/SceneRenderer/DeferredSceneRendererPass.h"
+#include "Renderer/Pass/Utility/DebugPass.h"
+#include "Renderer/Pass/Utility/CopyPass.h"
+#include "Renderer/Pass/Effects/TAAPass.h"
+#include "Renderer/Pass/Effects/BloomPass.h"
+#include "Renderer/Pass/Effects/ToneMapPass.h"
+#include "Renderer/Pass/Effects/GodRaysPass.h"
+#include "Renderer/Pass/Effects/SSAOPass.h"
+#include "Renderer/Pass/Effects/ToonShaderPass.h"
+#include "Renderer/Pass/Effects/AntiAliasPass.h"
+#include "Renderer/Pass/Effects/ChromaticShiftPass.h"
+#include "Renderer/Pass/Effects/ASSAOPass.h"
 
 // seems a bit mad not defining this in a header, but it does make adding classes to this file a lot simpler
 class RenderApplication : public Application
