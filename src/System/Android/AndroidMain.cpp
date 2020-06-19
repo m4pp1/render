@@ -30,6 +30,31 @@ extern "C"
 
         FileSystem::AndroidPreInit(externalPath.c_str(), tempPath.c_str());
     }
+
+    JNIEXPORT jobjectArray JNICALL
+    Java_com_mappy_render_SampleLauncherActivity_getSamples(JNIEnv *env, jobject thiz)
+    {
+        std::vector<std::string> samples;
+        gApplication->GatherSamples(samples);
+
+        jclass       c             = env->FindClass("com/mappy/render/Sample");
+        jmethodID    constructor   = env->GetMethodID(c, "<init>", "(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V");
+        jobjectArray j_sample_list = env->NewObjectArray(samples.size(), c, 0);
+
+        for (int sample_index = 0; sample_index < samples.size(); sample_index++)
+        {
+            std::string sampleID = std::to_string(sample_index);
+            const std::string& sampleName = samples[sample_index];
+
+            jstring id       = env->NewStringUTF(sampleID.c_str());
+            jstring name     = env->NewStringUTF(sampleName.c_str());
+            jstring description = env->NewStringUTF("a sample");
+
+            env->SetObjectArrayElement(j_sample_list, sample_index, env->NewObject(c, constructor, id, name, description));
+        }
+
+        return j_sample_list;
+    }
 }
 
 static void Init(android_app *state)

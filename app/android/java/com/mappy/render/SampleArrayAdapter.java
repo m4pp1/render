@@ -52,7 +52,7 @@ public class SampleArrayAdapter extends ArrayAdapter<Sample> {
         TextView description = view.findViewById(R.id.description_text);
         description.setText(sample.getDescription());
 
-        StringBuilder vendorTagText = new StringBuilder();
+        /*StringBuilder vendorTagText = new StringBuilder();
 
         List<String> tags = new ArrayList<>(sample.getTags());
         if(tags.size() > 1) {
@@ -71,7 +71,7 @@ public class SampleArrayAdapter extends ArrayAdapter<Sample> {
         }
 
         TextView vendorTag = view.findViewById(R.id.vendor_text);
-        vendorTag.setText(vendorTagText.toString());
+        vendorTag.setText(vendorTagText.toString());*/
 
         return view;
     }

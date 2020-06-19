@@ -22,7 +22,7 @@
     android:orientation="horizontal"
     android:layout_width="match_parent"
     android:layout_height="match_parent">
-	
+
     <TextView
         android:id="@+id/title_text"
         android:layout_width="fill_parent"
@@ -30,8 +30,7 @@
         android:paddingLeft="10dip"
         android:paddingTop="10dip"
         android:textSize="16dip"
-        android:textStyle="bold" >
-    </TextView>
+        android:textStyle="bold"></TextView>
 
     <TextView
         android:id="@+id/description_text"

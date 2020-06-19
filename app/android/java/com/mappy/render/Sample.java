@@ -27,15 +27,15 @@ public class Sample {
     private String author;*/
     private String name;
     private String description;
-    private List<String> tags;
+    //private List<String> tags;
 
-    public Sample(String id, /*String category, String author, */String name, String description, String[] tags) {
+    public Sample(String id, /*String category, String author, */String name, String description/*, String[] tags*/) {
         this.id = id;
         /*this.category = category;
         this.author = author;*/
         this.name = name;
         this.description = description;
-        this.tags = new LinkedList<>(Arrays.asList(tags));
+        //this.tags = new LinkedList<>(Arrays.asList(tags));
     }
 
     public String getId() {
@@ -56,5 +56,5 @@ public class Sample {
         return description;
     }
 
-    public List<String> getTags() { return tags; }
+    //public List<String> getTags() { return tags; }
 }

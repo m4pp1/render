@@ -145,6 +145,7 @@ class RenderApplication : public Application
 public:
     RenderApplication() : Application() {}
 
+    void GatherSamples(std::vector<std::string>& samples) override;
     bool Init(const ApplicationInitData& initData, const size_t initDataSize, std::vector<std::string>& models) override;
     void PreTick() override;
     bool Tick(const ApplicationTickData& tickData) override;
@@ -173,6 +174,14 @@ private:
 };
 
 Application* gApplication = new RenderApplication;
+
+void RenderApplication::GatherSamples(std::vector<std::string>& samples)
+{
+    samples.push_back("models/acc/PC_Orelov.psk");
+    samples.push_back("models/duck.dae");
+    samples.push_back("models/witcher3/triss1_w2mesh/body_01_wa__triss.w2mesh");
+    samples.push_back("models/sponza/sponza.obj");
+}
 
 bool RenderApplication::Init(const ApplicationInitData& initData, const size_t initDataSize, std::vector<std::string>& models)
 {
