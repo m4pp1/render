@@ -74,10 +74,8 @@ int32_t Input::onInputEvent(android_app *state, AInputEvent *event)
         for(size_t pointerLookupIndex = 0; pointerLookupIndex < AMotionEvent_getPointerCount(event); ++pointerLookupIndex)
         {
             size_t pointerID = (size_t)AMotionEvent_getPointerId(event, (size_t)pointerLookupIndex);
-            g_currState.m_touch[pointerID].x = AMotionEvent_getX(event, pointerID);
-            g_currState.m_touch[pointerID].y = AMotionEvent_getY(event, pointerID);
-            //g_currState.m_touchMask |= (1 << pointerID);
-            Log("MOVE-%d: %d %.02f %.02f", pointerLookupIndex, pointerID, g_currState.m_touch[pointerID].x, g_currState.m_touch[pointerID].y);
+            g_currState.m_touch[pointerID].x = AMotionEvent_getX(event, pointerLookupIndex);
+            g_currState.m_touch[pointerID].y = AMotionEvent_getY(event, pointerLookupIndex);
         }
         break;
     default:
@@ -90,7 +88,7 @@ int32_t Input::onInputEvent(android_app *state, AInputEvent *event)
 
 void Input::Update(float dt)
 {
-#if 1
+#if 0
     Log("Frame");
     for(int i = 0; i < AndroidState::MaxTouch; ++i)
     {
