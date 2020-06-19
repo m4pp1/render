@@ -167,7 +167,11 @@ void android_main(android_app *state)
             if (ALooper_pollAll(timeout, nullptr, nullptr, reinterpret_cast<void **>(&source)) < 0)
                 break;
 
-            if (source) source->process(/*&app_*/state, source);
+            if (source)
+                source->process(/*&app_*/state, source);
+
+            if (state->destroyRequested)
+                break;
         }
 
         if (state->destroyRequested)
@@ -204,4 +208,6 @@ void android_main(android_app *state)
         Done(state);
 
     ANativeActivity_finish(state->activity);
+
+    Log("left android_main()");
 }
