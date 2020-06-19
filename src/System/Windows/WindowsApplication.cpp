@@ -6,6 +6,7 @@
 
 // probably these are a bit dubious
 #include "Tweak/TweakWindow/TweakWindow.h"
+#include "Renderer/DebugUtil/Options/TweakOptions.h"
 
 #if 1
 const int DisplayW = 1600;//1024;
@@ -24,9 +25,11 @@ WCHAR szWindowClass[MAX_LOADSTRING];            // the main window class name
 const int IDM_FirstModel = 5000; // seems out of the way of anything we create in resource editor
 HMENU g_modelMenu;
 
-std::vector<std::string> g_models;
-static bool g_forceReload;
-static const char* g_forceModel = nullptr;
+//std::vector<std::string> g_models;
+//static bool g_forceReload;
+//static const char* g_forceModel = nullptr;
+std::vector<std::string> g_samples;
+int g_sampleToRun = -1;
 
 INT_PTR CALLBACK About(HWND hDlg, UINT message, WPARAM wParam, LPARAM lParam)
 {
@@ -70,14 +73,13 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam)
             DestroyWindow(hWnd);
             break;
         default:
-            if (wmId >= IDM_FirstModel && wmId < IDM_FirstModel + g_models.size())
+            if (wmId >= IDM_FirstModel && wmId < IDM_FirstModel + g_samples.size())
             {
                 MENUITEMINFO itemInfo = { sizeof(MENUITEMINFO) };
 
                 if (GetMenuItemInfo(g_modelMenu, wmId, FALSE, &itemInfo))
                 {
-                    g_forceModel = g_models[wmId - IDM_FirstModel].c_str();
-                    g_forceReload = true;
+                    g_sampleToRun = wmId - IDM_FirstModel;
                 }
             }
 
@@ -217,55 +219,76 @@ int APIENTRY wWinMain(
     initData.m_hInstance = hInstance;
     initData.m_nCmdShow = nCmdShow;
 
-    int ret = 0;
-    if (gApplication->Init(initData, sizeof(initData), g_models))
+    // populate menu
+    gApplication->GatherSamples(g_samples);
+
+    HMENU hMainMenu = GetMenu(hWnd);
+    g_modelMenu = GetSubMenu(hMainMenu, 1); // nb. it needs to have any dummy child item to be a submenu
+
+    int i = 0;
+    for (const std::string& model : g_samples)
     {
-        HMENU hMainMenu = GetMenu(hWnd);
-        g_modelMenu = GetSubMenu(hMainMenu, 1); // nb. it needs to have any dummy child item to be a submenu
+        AppendMenuA(g_modelMenu, MF_ENABLED, IDM_FirstModel + i, model.c_str());
+        i++;
+    }
 
-        int i = 0;
-        for (const std::string& model : g_models)
+    g_sampleToRun = 1;
+
+    // outer loop
+    int ret = 0;
+    bool quit = false;
+    while (!quit)
+    {
+        // set args
+        std::vector<std::string> args;
+        args.push_back("--sample");
+        args.push_back(std::to_string(g_sampleToRun));
+        gApplication->SetArguments(args);
+
+        g_sampleToRun = -1;
+
+        // run application
+        if (gApplication->Init(initData, sizeof(initData)))
         {
-            AppendMenuA(g_modelMenu, MF_ENABLED, IDM_FirstModel + i, model.c_str());
-            i++;
-        }
-
-        bool quit = false;
-        while (!quit)
-        {
-            gApplication->PreTick();
-
-            MSG msg;
-            while (PeekMessage(&msg, nullptr, 0, 0, PM_REMOVE))
+            while (!quit)
             {
-                if (!TranslateAccelerator(msg.hwnd, hAccelTable, &msg))
-                {
-                    if (msg.message == WM_QUIT)
-                    {
-                        quit = true;
-                        ret = (int)msg.wParam;
-                        break;
-                    }
+                gApplication->PreTick();
 
-                    TranslateMessage(&msg);
-                    DispatchMessage(&msg);
+                MSG msg;
+                while (PeekMessage(&msg, nullptr, 0, 0, PM_REMOVE))
+                {
+                    if (!TranslateAccelerator(msg.hwnd, hAccelTable, &msg))
+                    {
+                        if (msg.message == WM_QUIT)
+                        {
+                            quit = true;
+                            ret = (int)msg.wParam;
+                            break;
+                        }
+
+                        TranslateMessage(&msg);
+                        DispatchMessage(&msg);
+                    }
+                }
+
+                if (!quit)
+                {
+                    if (g_sampleToRun != -1)
+                        break;
+
+                    ApplicationTickData tickData; // TODO: phase this out
+                    //tickData.m_forceReload = g_forceReload;
+                    //tickData.m_forceModel = g_forceModel;
+                    //g_forceModel = nullptr;
+                    //g_forceReload = false;
+
+                    if (gApplication->Tick(tickData) == false)
+                        break;
                 }
             }
 
-            if (!quit)
-            {
-                ApplicationTickData tickData;
-                tickData.m_forceReload = g_forceReload;
-                tickData.m_forceModel = g_forceModel;
-                g_forceModel = nullptr;
-                g_forceReload = false;
-
-                if (gApplication->Tick(tickData) == false)
-                    break;
-            }
+            gApplication->Done();
         }
-
-        gApplication->Done();
     }
 
     return ret;

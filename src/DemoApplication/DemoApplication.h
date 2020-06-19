@@ -64,11 +64,11 @@ class RenderApplication : public Application
 public:
     RenderApplication() {}
 
-    std::vector<ApplicationOption>& GetOptions() override { return m_applicationOptions; }
-    void GatherSamples(std::vector<std::string>& samples) override { samples.push_back("placeholder"); }
-    void SetArguments(const std::vector<std::string>& arguments) override {}
+    std::vector<ApplicationOption>& GetOptions() override;
+    void GatherSamples(std::vector<std::string>& samples) override;
+    void SetArguments(const std::vector<std::string>& arguments) override;
 
-    bool Init(const ApplicationInitData& initData, const size_t initDataSize, std::vector<std::string>& models) override;
+    bool Init(const ApplicationInitData& initData, const size_t initDataSize) override;
     void PreTick() override;
     bool Tick(const ApplicationTickData& tickData) override;
     void Done() override;
@@ -79,6 +79,32 @@ private:
     void SetDeferredLightsOnViewLighting(ViewLighting& viewLighting, const glm::vec3& sceneCentre, float sceneRadius, const float dt);
 
     std::vector<ApplicationOption> m_applicationOptions;
+
+    struct Sample
+    {
+        Sample(const char* description, const char* firstFilename = nullptr, float scale = 1.0f, int loadFlags = 0)
+            : m_description(description)
+            , m_scale(scale)
+            , m_loadFlags(loadFlags)
+        {
+            if (firstFilename)
+                m_filenames.push_back(firstFilename);
+        }
+
+        void AddFile(const char* filename)
+        {
+            m_filenames.push_back(filename);
+        }
+
+        const char* m_description;
+        std::vector<const char*> m_filenames;
+        float m_scale;
+        int m_loadFlags;
+        bool m_orbitCamera = true;
+    };
+    std::vector<Sample> m_samples;
+    int m_chosenSample;
+
 
     byte* m_initData;
     size_t m_initDataSize;

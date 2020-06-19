@@ -76,7 +76,71 @@ const char* g_forceModel =
 
 Application* gApplication = new RenderApplication;
 
-bool RenderApplication::Init(const ApplicationInitData& initData, const size_t initDataSize, std::vector<std::string>& models)
+std::vector<ApplicationOption>& RenderApplication::GetOptions()
+{
+    return m_applicationOptions;
+}
+
+void RenderApplication::GatherSamples(std::vector<std::string>& samples)
+{
+    m_samples.clear();
+
+    m_samples.push_back(Sample("orelov", "models/acc/PC_Orelov.psk", 1.0f / 100.0f));
+    m_samples.push_back(Sample("duck", "models/duck.dae", 0.25f, ResourceParams::LoadFlags_NoLights));
+
+    {
+        Sample sample("triss");
+        sample.AddFile("models/witcher3/triss1_w2mesh/body_01_wa__triss.w2mesh");
+        sample.AddFile("models/witcher3/triss1_w2mesh/body_01_wa__triss_sleeve.w2mesh");
+        sample.AddFile("models/witcher3/triss1_w2mesh/h_01_wa__triss.w2mesh");
+        sample.AddFile("models/witcher3/triss1_w2mesh/c_01_wa__triss.w2mesh");
+        sample.AddFile("models/witcher3/triss1_w2mesh/he_01_wa__triss.w2mesh");
+        sample.AddFile("models/witcher3/triss1_w2mesh/t_02_wa__body_triss.w2mesh");
+        sample.AddFile("models/witcher3/triss1_w2mesh/necklace_01_wa__triss.w2mesh");
+        sample.m_scale = 0.75f;
+        m_samples.push_back(sample);
+    }
+
+    {
+        Sample sample("sponza");
+        sample.AddFile("models/sponza/sponza.obj");
+        sample.m_orbitCamera = false;
+        m_samples.push_back(sample);
+    }
+
+    for (const Sample& sample : m_samples)
+        samples.push_back(sample.m_description);
+}
+
+void RenderApplication::SetArguments(const std::vector<std::string>& arguments)
+{
+    m_chosenSample = -1;
+
+    for (ApplicationOption& option : m_applicationOptions)
+        option.m_state = false;
+
+    for (int i = 0; i < arguments.size(); )
+    {
+        const std::string& arg = arguments[i++];
+
+        if (arg == "--sample")
+        {
+            if (i < arguments.size())
+            {
+                const std::string& param = arguments[i++];
+                m_chosenSample = atoi(param.c_str());
+            }
+        }
+        else
+        {
+            for (ApplicationOption& option : m_applicationOptions)
+                if (option.m_arg == arg)
+                    option.m_state = true;
+        }
+    }
+}
+
+bool RenderApplication::Init(const ApplicationInitData& initData, const size_t initDataSize)
 {
     m_initData = new byte[initDataSize];
     memcpy(m_initData, &initData, initDataSize);
@@ -84,9 +148,6 @@ bool RenderApplication::Init(const ApplicationInitData& initData, const size_t i
     Input::Init(initData);
     FileSystem::Init();
     RenderDoc::Init();
-
-    for (size_t i = 0; i < ARRAY_SIZE(g_models); ++i)
-        models.push_back(g_models[i]);
 
     InitScene(initData);
     return true;
@@ -231,6 +292,20 @@ void RenderApplication::InitScene(const ApplicationInitData& initData)
         m_scene->AddObject(m_landscapeSceneObject);
 
         m_cullables = new PlaceholderCullableObjects(*m_scene);
+    #elif 1
+        ambient = 0.2f;
+
+        // import scene for chosen sample
+        assert((uint)m_chosenSample < (uint)m_samples.size());
+        const Sample& sample = m_samples[m_chosenSample];
+
+        ResourceParams params;
+        params.SetFlags(sample.m_loadFlags);
+        params.SetScale(sample.m_scale);
+        for (const char* filename : sample.m_filenames)
+            m_scene->Import(filename, params);
+
+        bool orbitCamera = sample.m_orbitCamera;
     #else
         ambient = 0.2f;
 
