@@ -142,12 +142,20 @@ void SetDeferredLightsOnViewLighting(ViewLighting& viewLighting, const glm::vec3
 
 struct Sample
 {
-    Sample(const char* filename)
-        : m_filename(filename)
+    Sample(const char* description)
+        : m_description(description)
     {
     }
 
-    const char* m_filename;
+    void AddFile(const char* filename)
+    {
+        m_filenames.push_back(filename);
+    }
+
+    const char* m_description;
+    std::vector<const char*> m_filenames;
+    float m_scale = 1.0f;
+    bool m_orbitCamera = true;
 };
 
 class RenderApplication : public Application
@@ -193,13 +201,43 @@ Application* gApplication = new RenderApplication;
 void RenderApplication::GatherSamples(std::vector<std::string>& samples)
 {
     m_samples.clear();
-    m_samples.push_back("models/acc/PC_Orelov.psk");
-    m_samples.push_back("models/duck.dae");
-    m_samples.push_back("models/witcher3/triss1_w2mesh/body_01_wa__triss.w2mesh");
-    m_samples.push_back("models/sponza/sponza.obj");
+
+    {
+        Sample sample("orelov");
+        sample.AddFile("models/acc/PC_Orelov.psk");
+        sample.m_scale = 1.0f / 100.0f;
+        m_samples.push_back(sample);
+    }
+
+    {
+        Sample sample("duck");
+        sample.AddFile("models/duck.dae");
+        sample.m_scale = 0.25f;
+        m_samples.push_back(sample);
+    }
+
+    {
+        Sample sample("triss");
+        sample.AddFile("models/witcher3/triss1_w2mesh/body_01_wa__triss.w2mesh");
+        sample.AddFile("models/witcher3/triss1_w2mesh/body_01_wa__triss_sleeve.w2mesh");
+        sample.AddFile("models/witcher3/triss1_w2mesh/h_01_wa__triss.w2mesh");
+        sample.AddFile("models/witcher3/triss1_w2mesh/c_01_wa__triss.w2mesh");
+        sample.AddFile("models/witcher3/triss1_w2mesh/he_01_wa__triss.w2mesh");
+        sample.AddFile("models/witcher3/triss1_w2mesh/t_02_wa__body_triss.w2mesh");
+        sample.AddFile("models/witcher3/triss1_w2mesh/necklace_01_wa__triss.w2mesh");
+        sample.m_scale = 0.75f;
+        m_samples.push_back(sample);
+    }
+
+    {
+        Sample sample("sponza");
+        sample.AddFile("models/sponza/sponza.obj");
+        sample.m_orbitCamera = false;
+        m_samples.push_back(sample);
+    }
 
     for(const Sample& sample : m_samples)
-        samples.push_back(sample.m_filename);
+        samples.push_back(sample.m_description);
 }
 
 void RenderApplication::SetArguments(const std::vector<std::string>& arguments)
@@ -258,29 +296,15 @@ bool RenderApplication::Init(const ApplicationInitData& initData, const size_t i
 #endif
     //m_scene->AddObject(new SphereSceneObject(m_device, glm::vec4(1,0,0,1), 0.25f, false));
 
+    // import scene for chosen sample
+    assert((uint)m_chosenSample < (uint)m_samples.size());
+    const Sample& sample = m_samples[m_chosenSample];
+
     ResourceParams params;
-    bool sponza = false;
-    int loadFlags = 0;
-    const float scale = 1.0f;
-    params.SetFlags(loadFlags);
-    params.SetScale(scale);
-#if 0
-    params.setScale(1.0f / 100.0f); m_scene->Import("models/acc/PC_Orelov.psk", params); // TODO: obviously windows code needs to be using neutral paths
-#elif 1
-    params.SetScale(0.25f); m_scene->Import("models/duck.dae", params);
-#elif 0
-    params.SetScale(0.75f);
-    m_scene->Import("models/witcher3/triss1_w2mesh/body_01_wa__triss.w2mesh", params);
-    m_scene->Import("models/witcher3/triss1_w2mesh/body_01_wa__triss_sleeve.w2mesh", params);
-    m_scene->Import("models/witcher3/triss1_w2mesh/h_01_wa__triss.w2mesh", params);
-    m_scene->Import("models/witcher3/triss1_w2mesh/c_01_wa__triss.w2mesh", params);
-    m_scene->Import("models/witcher3/triss1_w2mesh/he_01_wa__triss.w2mesh", params);
-    m_scene->Import("models/witcher3/triss1_w2mesh/t_02_wa__body_triss.w2mesh", params);
-    m_scene->Import("models/witcher3/triss1_w2mesh/necklace_01_wa__triss.w2mesh", params);
-#else
-    m_scene->Import("models/sponza/sponza.obj", params);
-    sponza = true;
-#endif
+    params.SetFlags(0);
+    params.SetScale(sample.m_scale);
+    for(const char* filename : sample.m_filenames)
+        m_scene->Import(filename, params);
 
     Bounds sceneBounds = m_scene->CalcBounds();
     if (sceneBounds.IsInitialised())
@@ -301,7 +325,7 @@ bool RenderApplication::Init(const ApplicationInitData& initData, const size_t i
     m_device->RegisterInitable(m_cameraInputViewportCallback);
 #endif
 
-    if (sponza)
+    if (!sample.m_orbitCamera)
     {
         // TODO: set params.m_scale here, or something like that to avoid the hack in AssImpSceneLoader.cpp
         CameraInput::SetOrbitCamera(false);

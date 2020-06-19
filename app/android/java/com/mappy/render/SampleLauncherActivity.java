@@ -73,12 +73,15 @@ public class SampleLauncherActivity extends AppCompatActivity {
         AdapterView.OnItemClickListener clickListener = new AdapterView.OnItemClickListener() {
             public void onItemClick(AdapterView<?> parent, View view, int position, long id) {
                 String sampleId = ((Sample)parent.getItemAtPosition(position)).getId();
+                // build args
                 List<String> args = new ArrayList<>();
                 args.add("--sample");
                 args.add(sampleId);
                 setArguments(args);
-                Intent intent = new Intent(SampleLauncherActivity.this,
-                        NativeSampleActivity.class);
+                // launch activity
+                Intent intent = new Intent(
+                    SampleLauncherActivity.this,
+                    NativeSampleActivity.class);
                 startActivity(intent);
             }
         };
