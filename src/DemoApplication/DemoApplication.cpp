@@ -5,7 +5,7 @@
 #include "DemoApplication/SkySphere.h"
 #include "DemoApplication/StubPass.h"
 
-float ambient = 0.2f;
+float ambient = 0.2f; // note: overridden by Sample
 
 #define USE_DEFERRED_RENDERER
 #define ENABLE_SCENE_OBJECT_CULLING // TODO: strange spike when we go to zero objects. SetObjectRenderData() in SubPass was added to fix crash. relevant?
@@ -25,55 +25,6 @@ float ambient = 0.2f;
 #define USE_POSTPROCESS
 #endif
 
-const char* g_models[] =
-{
-    "models/duck.dae",
-    "models/teapots.dae",
-    "models/hierarchy.lwo",
-    //"models/kwxport_test_vcolors.dae",
-    "models/bob.md5mesh",
-    //"models/ladybug/ladybug.dae",
-    //"models/ladybug/a/ladybug-unrot.fbx",
-    //"models/ladybug/a/ladybug-yrot180.fbx",
-    //"models/ladybug/a/ladybug-safe-only-yrots.fbx",
-    "models/ladybug/a/ladybug.fbx",
-    "models/teapot_instancenodes.dae",
-    "models/Kabelende/Cableender.fbx",
-    "models/karen/Karen_Suit.dae",
-    "models/cube/normal/cube.fbx",
-    "models/cube/spec/cube.fbx",
-    "models/acc/PC_ShaoJun.psk",
-    "models/acc/PC_Orelov.psk",
-    "C:/Users/mappy/Documents/FX Composer 2/Projects/Project2/Document1.dae",
-    "models/FX Composer/Project2/Document1.dae",
-    "models/alex/Alex.FBX",
-    "models/monkey/monkey.obj",
-    "models/Lara_Croft/Lara_Croft.obj",
-    "models/Olga Segova/olga.obj",
-    "models/witcher3/triss1_export/triss1.obj",
-    "models/witcher3/triss1_w2mesh/body_01_wa__triss.w2mesh",
-    "models/witcher3/triss1_w2mesh/he_01_wa__triss.w2mesh",
-    "models/witcher3/triss1_w2mesh/eye__iris__bottle_green.w2mi",
-    "models/sponza/sponza.obj",
-};
-const char* g_forceModel = 
-    //"models/bob.md5mesh"
-    //"models/hierarchy.lwo"
-    //"models/alex/Alex.FBX"
-    //"models/cube/normal/cube.fbx"
-    //"models/ladybug/a/ladybug.fbx"
-    //"models/Lara_Croft/Lara_Croft.obj"
-    //"models/monkey/monkey.obj"
-    "models/duck.dae"
-    //"models/acc/PC_ShaoJun.psk"
-    //"models/acc/PC_Orelov.psk"
-    //"models/karen/Karen_Suit.dae"
-    //"models/witcher3/triss1_export/triss1.obj"
-    //"models/witcher3/triss1_w2mesh/body_01_wa__triss.w2mesh"
-    //"models/witcher3/triss1_w2mesh/he_01_wa__triss.w2mesh"
-    //"models/sponza/sponza.obj"
-    ;
-
 Application* gApplication = new RenderApplication;
 
 std::vector<ApplicationOption>& RenderApplication::GetOptions()
@@ -85,7 +36,14 @@ void RenderApplication::GatherSamples(std::vector<std::string>& samples)
 {
     m_samples.clear();
 
-    m_samples.push_back(Sample("duck", "models/duck.dae", 0.25f, ResourceParams::LoadFlags_NoLights)); // CameraInput::SetRot(glm::vec3(-2.86f, 0, 0.38f)); CameraInput::SetZoom(1.56f); ambient = 0.01f;
+    {
+        Sample sample("duck", "models/duck.dae", 0.25f, ResourceParams::LoadFlags_NoLights);
+        sample.m_rot = glm::vec3(-2.86f, 0, 0.38f);
+        //sample.m_zoom = 1.56f; << looks better without it
+        sample.m_ambient = 0.01f;
+        m_samples.push_back(sample);
+    }
+
 #if 0 // empty: fix me
     m_samples.push_back(Sample("teapots", "models/teapots.dae"));
     m_samples.push_back(Sample("hierarchy", "models/hierarchy.lwo"));
@@ -99,7 +57,7 @@ void RenderApplication::GatherSamples(std::vector<std::string>& samples)
 
     {
         Sample sample("ladybug", "models/ladybug/a/ladybug.fbx", 1.0f / 35.0f);
-        // CameraInput::SetRot(glm::vec3(-76.7601624f, 0, 6.80737782f));
+        sample.m_rot = glm::vec3(-76.7601624f, 0, 6.80737782f);
         // beware: adjusting the scale exposes bug in debug rendering lights
         sample.m_sceneHasLights = true;
         m_samples.push_back(sample);
@@ -108,9 +66,13 @@ void RenderApplication::GatherSamples(std::vector<std::string>& samples)
     m_samples.push_back(Sample("teapots instanced", "models/teapot_instancenodes.dae"));
     m_samples.push_back(Sample("Cableender", "models/Kabelende/Cableender.fbx", 1.0f / 300.0f));
 
+    m_samples.push_back(Sample("karen suit", "models/karen/Karen_Suit.dae", 15.0f));
+    m_samples.push_back(Sample("cube: normals", "models/cube/normal/cube.fbx", 0.5f)); // give a little border
+    m_samples.push_back(Sample("cube: specular", "models/cube/spec/cube.fbx", 0.5f)); // give a little border
+
     {
         Sample sample("acc: shao jun", "models/acc/PC_ShaoJun.psk", 1.0f / 100.0f);
-        //CameraInput::SetRot(glm::vec3((float)-M_PI, 0, 0));
+        sample.m_rot = glm::vec3((float)-M_PI, 0, 0);
         //if (strstr(name, "PC_ShaoJun")) ambient = 0.3f;
         m_samples.push_back(sample);
 
@@ -144,6 +106,7 @@ void RenderApplication::GatherSamples(std::vector<std::string>& samples)
 
     m_samples.push_back(Sample("monkey", "models/monkey/monkey.obj", 1.0f / 200.0f));
     m_samples.push_back(Sample("lara croft", "models/Lara_Croft/Lara_Croft.obj", 0.25f)); // possible bounding error, not framed without this, but it's a more sensible scale anyway
+
 #if 0 // weird transparency issue
     m_samples.push_back(Sample("olga", "models/Olga Segova/olga.obj", 0.25f)); // weirdly off centre. is probably breaking radius code
 #endif
@@ -151,12 +114,18 @@ void RenderApplication::GatherSamples(std::vector<std::string>& samples)
     {
         Sample sample("triss");
         sample.AddFile("models/witcher3/triss1_w2mesh/body_01_wa__triss.w2mesh");
-        sample.AddFile("models/witcher3/triss1_w2mesh/body_01_wa__triss_sleeve.w2mesh");
-        sample.AddFile("models/witcher3/triss1_w2mesh/h_01_wa__triss.w2mesh");
-        sample.AddFile("models/witcher3/triss1_w2mesh/c_01_wa__triss.w2mesh");
-        sample.AddFile("models/witcher3/triss1_w2mesh/he_01_wa__triss.w2mesh");
-        sample.AddFile("models/witcher3/triss1_w2mesh/t_02_wa__body_triss.w2mesh");
-        sample.AddFile("models/witcher3/triss1_w2mesh/necklace_01_wa__triss.w2mesh");
+
+        // load some skin too
+        // 1/4 = ?
+        // 2 = bloody hands
+        //m_scene->Import("models/witcher3/triss1_w2mesh/t_04_wa__body_triss.w2mesh", params);
+
+        sample.AddFile("models/witcher3/triss1_w2mesh/body_01_wa__triss_sleeve.w2mesh");// sleeves
+        sample.AddFile("models/witcher3/triss1_w2mesh/h_01_wa__triss.w2mesh");          // head
+        sample.AddFile("models/witcher3/triss1_w2mesh/c_01_wa__triss.w2mesh");          // hair
+        sample.AddFile("models/witcher3/triss1_w2mesh/he_01_wa__triss.w2mesh");         // eyes, mouth etc
+        sample.AddFile("models/witcher3/triss1_w2mesh/t_02_wa__body_triss.w2mesh");     // chest and hands
+        sample.AddFile("models/witcher3/triss1_w2mesh/necklace_01_wa__triss.w2mesh");   // necklace
         sample.m_scale = 0.5f;
         m_samples.push_back(sample);
     }
@@ -165,9 +134,8 @@ void RenderApplication::GatherSamples(std::vector<std::string>& samples)
         Sample sample("sponza", "models/sponza/sponza.obj", 0.01f);
 
         //CameraInput::SetPos(glm::vec3(/*8.66f, 2.85f, 0.49f*/0, 0, 0));
-        //CameraInput::SetRot(glm::vec3((float)-M_PI, 0, 0));
-        //CameraInput::SetZoom(1.0f);
-        //ambient = 0.3f;
+        sample.m_rot = glm::vec3((float)-M_PI, 0, 0);
+        sample.m_ambient = 0.3f;
 
         sample.m_orbitCamera = false;
         m_samples.push_back(sample);
@@ -371,8 +339,11 @@ void RenderApplication::InitScene(const ApplicationInitData& initData)
             m_scene->Import(filename, params);
 
         sceneHasLights = sample.m_sceneHasLights;
+        ambient = sample.m_ambient;
 
         CameraInput::SetZoom(sample.m_zoom);
+        CameraInput::SetPos(glm::vec3(0, 0, 0));
+        CameraInput::SetRot(sample.m_rot);
 
         bool orbitCamera = sample.m_orbitCamera;
         CameraInput::SetOrbitCamera(orbitCamera);

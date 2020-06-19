@@ -86,6 +86,8 @@ private:
             : m_description(description)
             , m_scale(scale)
             , m_loadFlags(loadFlags)
+            , m_rot(0, 0, 0)
+            , m_ambient(0.2f)
         {
             if (firstFilename)
                 m_filenames.push_back(firstFilename);
@@ -101,8 +103,10 @@ private:
         float m_scale;
         int m_loadFlags;
         float m_zoom = 1.0f;
+        glm::vec3 m_rot;
         bool m_sceneHasLights = false;
         bool m_orbitCamera = true;
+        float m_ambient;
     };
     std::vector<Sample> m_samples;
     int m_chosenSample;
