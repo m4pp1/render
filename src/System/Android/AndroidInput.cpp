@@ -114,13 +114,11 @@ void Input::Update(float dt)
     {
         if (g_currState.m_touchMask & (1 << i))
         {
-            g_currState.m_touchCentre.x += g_currState.m_touch[i].x;
-            g_currState.m_touchCentre.y += g_currState.m_touch[i].y;
+            g_currState.m_touchCentre += g_currState.m_touch[i];
             g_currState.m_numTouch++;
         }
     }
-    g_currState.m_touchCentre.x /= (float)g_currState.m_numTouch;
-    g_currState.m_touchCentre.y /= (float)g_currState.m_numTouch;
+    g_currState.m_touchCentre /= (float)g_currState.m_numTouch;
 
     // pass 2: find radius
     const glm::vec2& centre = g_currState.m_touchCentre;
@@ -129,9 +127,7 @@ void Input::Update(float dt)
     {
         if (g_currState.m_touchMask & (1 << i))
         {
-            float xd = g_currState.m_touch[i].x - centre.x;
-            float yd = g_currState.m_touch[i].y - centre.y;
-            float dist = sqrt(xd * xd) + sqrt(yd * yd); // glm::distance() being no fun
+            float dist = glm::distance(g_currState.m_touch[i], centre);
             radius = std::max(dist, radius);
         }
     }
@@ -147,7 +143,7 @@ void Input::Update(float dt)
     {
         // multi-touch: treat as pinch
 
-        Log("radius delta = %.02f", g_currState.m_touchRadius - g_lastState.m_touchRadius);
+        //Log("radius delta = %.02f", g_currState.m_touchRadius - g_lastState.m_touchRadius);
         g_appState.m_mouseWheel = (int)(g_currState.m_touchRadius - g_lastState.m_touchRadius);
     }
     else if (g_lastState.m_numTouch == 1)

@@ -40,6 +40,7 @@
 // maths
 //
 
+#include "contrib/glm/vec2.hpp"
 #include "contrib/glm/vec3.hpp"
 #include "contrib/glm/vec4.hpp"
 #include "contrib/glm/mat4x4.hpp"
