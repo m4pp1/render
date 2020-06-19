@@ -3,10 +3,10 @@
 
 #include "stdafx.h"
 #include "System/Main.h"
-#include "Application/AppResourcesWrapper.h"
-#include "Application/DefaultGlobalLights.h"
-#include "Application/DummyTweakClass.h"
-#include "Application/PlaceholderCullableObjects.h"
+#include "DemoApplication/AppResourcesWrapper.h"
+#include "DemoApplication/DefaultGlobalLights.h"
+#include "DemoApplication/DummyTweakClass.h"
+#include "DemoApplication/PlaceholderCullableObjects.h"
 
 #include "Renderer/View/ReflectionView.h"
 #include "RenderAPI/DeviceTimer.h"

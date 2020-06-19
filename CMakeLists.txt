@@ -71,8 +71,8 @@ file(
 	"${SRC_DIR}/Tweak/TweakSystem/*.c*"
 	"${SRC_DIR}/Tweak/TweakWindow/*.c*"
 	"${SRC_DIR}/contrib/DirectXTex/*"
-	"${SRC_DIR}/Application/*.c*"
-	"${SRC_DIR}/Application/*.h*"
+	"${SRC_DIR}/DemoApplication/*.c*"
+	"${SRC_DIR}/DemoApplication/*.h*"
 	)
 
 # android specifics

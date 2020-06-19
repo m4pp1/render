@@ -1,5 +1,5 @@
 #include "stdafx.h"
-#include "Application/Application.h"
+#include "DemoApplication/DemoApplication.h"
 
 #include "System/FileSystem.h"
 #include "System/Input.h"
@@ -47,8 +47,8 @@
 #include "Renderer/Pass/Effects/ASSAOPass.h"
 
 //
-#include "Application/SkySphere.h"
-#include "Application/StubPass.h"
+#include "DemoApplication/SkySphere.h"
+#include "DemoApplication/StubPass.h"
 
 #include <math.h>
 
