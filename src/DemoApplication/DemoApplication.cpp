@@ -19,6 +19,7 @@ float ambient = 0.2f;
 
 #define USE_INTEL_SSAO
 #define USE_TAA
+#define USE_POSTPROCESS
 
 const char* g_models[] =
 {
@@ -90,15 +91,15 @@ bool RenderApplication::Init(const ApplicationInitData& initData, const size_t i
 void RenderApplication::InitScene(const ApplicationInitData& initData)
 {
     LightingConfig lightingConfig;
-#ifdef GLOBAL_POS_LIGHT
+    #ifdef GLOBAL_POS_LIGHT
     lightingConfig.AddPointLight();
-#else
+    #else
     lightingConfig.AddDirLight();
-#endif
+    #endif
 
-#ifdef TWEAK_ENABLED
+    #ifdef TWEAK_ENABLED
     m_tweakWindow = new TweakWindow(initData);
-#endif
+    #endif
     //redo:
     m_device = new Device(initData, lightingConfig, &m_resourcesWrapper); // additional scope block to ensure device is destructed last
     {
@@ -118,21 +119,22 @@ void RenderApplication::InitScene(const ApplicationInitData& initData)
 
 #ifdef USE_STUB_PASS
         m_passChain->Setup_AddPass(new StubPass);
-        m_passChain->Setup_AddPass(m_debugPostProcess = new DebugPass);
-        m_device->RegisterInitable(m_debugPostProcess);
+        m_passChain->Setup_AddPass(m_debugPass = new DebugPass);
+        m_device->RegisterInitable(m_debugPass);
 
         m_device->Attach();
 #else
         bool hasSkyBox = false;
 
-#ifdef TERRAIN_TEST
+    #ifdef TERRAIN_TEST
         hasSkyBox = true;
 
         const int reflectionDownsample = 1;//2;
         m_reflectionSceneRenderPass = new ForwardSceneRendererRenderPass("reflectionScene", DeviceRenderTargetFormat_ARGB_U8, reflectionDownsample, "reflectionDepth", hasSkyBox);
         m_passChain->Setup_AddPass(m_reflectionSceneRenderPass);
-#endif
-#ifdef USE_DEFERRED_RENDERER
+    #endif
+
+    #ifdef USE_DEFERRED_RENDERER
         #ifdef USE_TAA
         VelocityFormat velocityFormat = TAAPass::VelocityU8 ? VelocityFormat_U8 : VelocityFormat_U16;
         #else
@@ -140,46 +142,55 @@ void RenderApplication::InitScene(const ApplicationInitData& initData)
         #endif
 
         m_mainSceneRenderPass = new DeferredSceneRendererRenderPass("mainScene", DeviceRenderTargetFormat_ARGB_Float, 1, Pass::SubPassSetup::AttachmentNameDepth, hasSkyBox, velocityFormat);
-#else
+    #else
         m_mainSceneRenderPass = new ForwardSceneRendererRenderPass("mainScene", DeviceRenderTargetFormat_ARGB_Float, 1, Pass::SubPassSetup::AttachmentNameDepth, hasSkyBox);
-#endif
+    #endif
         m_passChain->Setup_AddPass(m_mainSceneRenderPass);
 
-#ifdef TERRAIN_TEST
+    #ifdef TERRAIN_TEST
         WaterPass* waterPass = new WaterPass(m_device);
         m_passChain->Setup_AddPass(waterPass);
-#endif
+    #endif
 
-        m_debugPostProcess = new DebugPass;
-        m_device->RegisterInitable(m_debugPostProcess);
+        m_debugPass = new DebugPass;
+        m_device->RegisterInitable(m_debugPass);
 
+    #ifdef USE_POSTPROCESS
         m_passChain->Setup_AddPass(new ToneMapPass);
-#ifdef USE_DEFERRED_RENDERER                                            // deferred renderer requirements:
+
+        #ifdef USE_DEFERRED_RENDERER                                            // deferred renderer requirements:
         m_passChain->Setup_AddPass(new ToonShaderPass(m_device)); // needs diffuse and lighting output textures
 
-#ifdef USE_INTEL_SSAO
-        bool enableIntelSSAO = true;
-#else
-        bool enableIntelSSAO = false;
-#endif
+            #ifdef USE_INTEL_SSAO
+            bool enableIntelSSAO = true;
+            #else
+            bool enableIntelSSAO = false;
+            #endif
 
         m_passChain->Setup_AddPass(new ASSAOPass(enableIntelSSAO)); // currently, this does need normals, but ultimately it won't
         m_passChain->Setup_AddPass(new SSAOPass(m_device, !enableIntelSSAO));        // needs normals
-#endif
+        #endif
+
         m_passChain->Setup_AddPass(new BloomPass);
-#ifdef TERRAIN_TEST
+
+        #ifdef TERRAIN_TEST
         GodRaysPass* godRaysPass = new GodRaysPass;
         m_passChain->Setup_AddPass(godRaysPass);
-#endif
+        #endif
+
         m_passChain->Setup_AddPass(new ChromaticShiftPass);
-#ifdef USE_DEFERRED_RENDERER // velocity and normals only available in deferred
-#ifdef USE_TAA
-        m_passChain->Setup_AddPass(new TAAPass(m_mainView));
-#else
-        m_passChain->Setup_AddPass(new AntiAliasPass);
-#endif
-#endif
-        m_passChain->Setup_AddPass(m_debugPostProcess);
+
+        #ifdef USE_DEFERRED_RENDERER // velocity and normals only available in deferred
+            #ifdef USE_TAA
+            m_passChain->Setup_AddPass(new TAAPass(m_mainView));
+            #else
+            m_passChain->Setup_AddPass(new AntiAliasPass);
+            #endif
+        #endif
+
+    #endif
+
+        m_passChain->Setup_AddPass(m_debugPass);
         m_passChain->Setup_AddPass(new CopyPass); // TODO: can we remove this?
 
         {
@@ -190,32 +201,33 @@ void RenderApplication::InitScene(const ApplicationInitData& initData)
         }
 
         m_dummy = new DummyTweakClass;
-#ifdef ENABLE_SCENE_OBJECT_CULLING
+
+    #ifdef ENABLE_SCENE_OBJECT_CULLING
         m_scene = new Scene(new FrustumCulledSceneRenderer());
-#else
+    #else
         m_scene = new Scene(new ImmediateSceneRenderer());
-#endif
+    #endif
 
         bool sceneHasLights = false; // TODO: improve on this
 
-#ifdef TWEAK_ENABLED
-//TweakSystem::Get().Dump();
-#endif
+    #ifdef TWEAK_ENABLED
+    //TweakSystem::Get().Dump();
+    #endif
 
         CameraInput::Init();
         m_cameraInputViewportCallback = CameraInput::CreateInitable();
         m_device->RegisterInitable(m_cameraInputViewportCallback);
 
-#if defined(SKINANDBONES_REF_TEST)
+    #if defined(SKINANDBONES_REF_TEST)
         SceneObject* obj = scene.Import("models/box.ms3d"); g_cameraZoom = 20.0f;
-#elif defined(TERRAIN_TEST)
+    #elif defined(TERRAIN_TEST)
         m_landscapeSceneObject = new LandscapeSceneObject(m_device, "0011-emergent-landscapes-blur-reduced.jpg", "seamask-blur-reduced.tga", waterPass, godRaysPass);
         m_reflectionView = new ReflectionView(m_device, lightingConfig);
 
         m_scene->AddObject(m_landscapeSceneObject);
 
         m_cullables = new PlaceholderCullableObjects(*m_scene);
-#else
+    #else
         ambient = 0.2f;
 
         // - attempt to chose a reasonable default zoom for the model based on radius (but there are still issues tbh)
@@ -289,9 +301,6 @@ void RenderApplication::InitScene(const ApplicationInitData& initData)
         else if (strstr(name, "triss.w2mesh"))
             scale = 0.5f;
 
-#if defined(VULKAN) && 0
-        // VULKAN_TODO: load something once we're ticking
-#else
         ResourceParams params;
         params.SetFlags(loadFlags);
         params.SetScale(scale);
@@ -322,8 +331,7 @@ void RenderApplication::InitScene(const ApplicationInitData& initData)
             // necklace
             m_scene->Import("models/witcher3/triss1_w2mesh/necklace_01_wa__triss.w2mesh", params);
         }
-#endif
-#endif
+    #endif
 
         m_defaultGlobalLights = new DefaultGlobalLights(ambient);
         if (!sceneHasLights)
@@ -342,49 +350,47 @@ void RenderApplication::InitScene(const ApplicationInitData& initData)
             m_sceneRadius = 10.0f;
         }
 
-#if !defined(TERRAIN_TEST)
+    #if !defined(TERRAIN_TEST)
         SkySphere* skySphere = new SkySphere(m_device);
         skySphere->SetPos(m_sceneCentre);
         m_scene->AddObject(skySphere);
-#endif
+    #endif
 
-#ifdef DEBUG_RENDER_UNIT_CUBE
+    #ifdef DEBUG_RENDER_UNIT_CUBE
         SceneObject* unitCube = new UnitCube();
         scene.AddObject(unitCube);
-#endif
+    #endif
 
-#if !defined(TERRAIN_TEST)
+    #if !defined(TERRAIN_TEST)
         if (orbitCamera) // otherwise we just muck up the position we set
             CameraInput::InitForScene(m_sceneCentre, m_sceneRadius);
-#endif
+    #endif
 
-#ifdef TERRAIN_TEST
-#ifdef TERRAIN_TEST_GOD_RAYS
+    #ifdef TERRAIN_TEST
+        #ifdef TERRAIN_TEST_GOD_RAYS
         CameraInput::SetPos(DirectX::XMFLOAT3(/*2.01f, 0.37f, 0.88f*/-5.65f, 0.38f, 1.67f));
-#else
+        #else
         CameraInput::SetPos(glm::vec3(0, 1.0f, 0));
-#endif
+        #endif
 
-#ifdef TERRAIN_TEST_GOD_RAYS
-        CameraInput::SetRot(DirectX::XMFLOAT3(/*0.78f, 0.0f, 0.02f*/7.55f, 0.0f, 0.12f));
-        CameraInput::SetZoom(15.5f);
-        CameraInput::NextCamera();
-#else
-
-#ifdef TERRAIN_TEST_WATER_EDGE
-        CameraInput::SetOrbitCamera(false);
-        CameraInput::SetPos(glm::vec3(-9.48f, 0.57f, -0.29f));
-        CameraInput::SetRot(glm::vec3(-4.73f, 0, 0.09f));
-#else
-        CameraInput::SetRot(DirectX::XMFLOAT3(0.06f, 0, 0.67f));
-        CameraInput::SetZoom(15.5f);
-#endif
-
-#endif
+        #ifdef TERRAIN_TEST_GOD_RAYS
+            CameraInput::SetRot(DirectX::XMFLOAT3(/*0.78f, 0.0f, 0.02f*/7.55f, 0.0f, 0.12f));
+            CameraInput::SetZoom(15.5f);
+            CameraInput::NextCamera();
+        #else
+            #ifdef TERRAIN_TEST_WATER_EDGE
+            CameraInput::SetOrbitCamera(false);
+            CameraInput::SetPos(glm::vec3(-9.48f, 0.57f, -0.29f));
+            CameraInput::SetRot(glm::vec3(-4.73f, 0, 0.09f));
+            #else
+            CameraInput::SetRot(DirectX::XMFLOAT3(0.06f, 0, 0.67f));
+            CameraInput::SetZoom(15.5f);
+            #endif
+        #endif
 
         CameraInput::SetupForTerrain();
-#endif
-#endif
+    #endif
+#endif // USE_STUB_PASS
     }
 }
 
@@ -442,11 +448,11 @@ bool RenderApplication::Tick(const ApplicationTickData& tickData)
 
     m_dtSmoother.Update(dt);
     dt = m_dtSmoother.Get();
-    m_debugPostProcess->SetStats(lastFrameStats); // render stats
+    m_debugPass->SetStats(lastFrameStats); // render stats
 
     PassTimingVector timings;
     m_device->PopulatePassTimings(timings); // on vulkan this information is actually updated after BeginFrame(), but a little latency seems ok
-    m_debugPostProcess->SetPassTimings(timings);
+    m_debugPass->SetPassTimings(timings);
 
 	m_device->BeginFrame();
 
@@ -505,7 +511,7 @@ void RenderApplication::DoneScene()
 {
     m_device->Detach();
     m_device->UnregisterInitable(m_cameraInputViewportCallback);
-    m_device->UnregisterInitable(m_debugPostProcess);
+    m_device->UnregisterInitable(m_debugPass);
 
 #ifdef USE_STUB_PASS
     delete m_passChain;

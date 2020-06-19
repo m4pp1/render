@@ -103,7 +103,7 @@ private:
 
     PassChain* m_passChain;
     SceneRendererPass* m_mainSceneRenderPass;
-    DebugPass* m_debugPostProcess;
+    DebugPass* m_debugPass;
     Scene* m_scene;
 
     glm::vec3 m_sceneCentre;
