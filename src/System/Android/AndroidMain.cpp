@@ -30,6 +30,73 @@ extern "C"
 
         FileSystem::AndroidPreInit(externalPath.c_str(), tempPath.c_str());
     }
+
+    JNIEXPORT jobjectArray JNICALL
+    Java_com_mappy_render_SampleLauncherActivity_getSamples(JNIEnv *env, jobject thiz)
+    {
+        std::vector<std::string> samples;
+        gApplication->GatherSamples(samples);
+
+        jclass       c             = env->FindClass("com/mappy/render/Sample");
+        jmethodID    constructor   = env->GetMethodID(c, "<init>", "(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V");
+        jobjectArray j_sample_list = env->NewObjectArray(samples.size(), c, 0);
+
+        for (int sample_index = 0; sample_index < samples.size(); sample_index++)
+        {
+            std::string sampleID = std::to_string(sample_index);
+            const std::string& sampleName = samples[sample_index];
+
+            jstring id       = env->NewStringUTF(sampleID.c_str());
+            jstring name     = env->NewStringUTF(sampleName.c_str());
+            jstring description = env->NewStringUTF("a sample");
+
+            env->SetObjectArrayElement(j_sample_list, sample_index, env->NewObject(c, constructor, id, name, description));
+        }
+
+        return j_sample_list;
+    }
+
+    JNIEXPORT jobjectArray JNICALL
+    Java_com_mappy_render_SampleLauncherActivity_getOptions(JNIEnv *env, jobject thiz)
+    {
+        const std::vector<ApplicationOption>& options = gApplication->GetOptions();
+
+        jclass       c             = env->FindClass("com/mappy/render/Option");
+        jmethodID    constructor   = env->GetMethodID(c, "<init>", "(Ljava/lang/String;Ljava/lang/String;Z)V"); // http://journals.ecs.soton.ac.uk/java/tutorial/native1.1/implementing/method.html
+        jobjectArray j_sample_list = env->NewObjectArray(options.size(), c, 0);
+
+        for (int i = 0; i < options.size(); i++)
+        {
+            const ApplicationOption& option = options[i];
+            jstring arg = env->NewStringUTF(option.m_arg);
+            jstring text = env->NewStringUTF(option.m_text);
+            jboolean state = static_cast<jboolean>(option.m_state);
+
+            env->SetObjectArrayElement(j_sample_list, i, env->NewObject(c, constructor, arg, text, state));
+        }
+
+        return j_sample_list;
+    }
+
+
+    JNIEXPORT void JNICALL
+    Java_com_mappy_render_SampleLauncherActivity_sendArguments(JNIEnv *env, jobject thiz, jobjectArray arg_strings)
+    {
+        std::vector<std::string> args;
+
+        for (int i = 0; i < env->GetArrayLength(arg_strings); i++)
+        {
+            jstring arg_string = (jstring)(env->GetObjectArrayElement(arg_strings, i));
+
+            const char *arg = env->GetStringUTFChars(arg_string, 0);
+
+            args.push_back(std::string(arg));
+
+            env->ReleaseStringUTFChars(arg_string, arg);
+        }
+
+        gApplication->SetArguments(args);
+    }
 }
 
 static void Init(android_app *state)
@@ -123,7 +190,11 @@ void android_main(android_app *state)
             if (ALooper_pollAll(timeout, nullptr, nullptr, reinterpret_cast<void **>(&source)) < 0)
                 break;
 
-            if (source) source->process(/*&app_*/state, source);
+            if (source)
+                source->process(/*&app_*/state, source);
+
+            if (state->destroyRequested)
+                break;
         }
 
         if (state->destroyRequested)
@@ -160,4 +231,6 @@ void android_main(android_app *state)
         Done(state);
 
     ANativeActivity_finish(state->activity);
+
+    Log("left android_main()");
 }

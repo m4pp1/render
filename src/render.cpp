@@ -454,6 +454,10 @@ class RenderApplication : public Application
 public:
     RenderApplication() {}
 
+    std::vector<ApplicationOption>& GetOptions() override { return m_applicationOptions; }
+    void GatherSamples(std::vector<std::string>& samples) override {}
+    void SetArguments(const std::vector<std::string>& arguments) override {}
+
     bool Init(const ApplicationInitData& initData, const size_t initDataSize, std::vector<std::string>& models) override;
     void PreTick() override;
     bool Tick(const ApplicationTickData& tickData) override;
@@ -462,6 +466,8 @@ public:
 private:
     void InitScene(const ApplicationInitData& initData);
     void DoneScene();
+
+    std::vector<ApplicationOption> m_applicationOptions;
 
     byte* m_initData;
     size_t m_initDataSize;

@@ -35,20 +35,12 @@
 
 #define ADD_LIGHT
 #define USE_CAMERA_INPUT
-#define USE_DEFERRED_LIGHTING
-#define USE_FRUSTUM_CULLING
 
 #ifdef USE_CAMERA_INPUT
 #include "System/Input.h"
 #include "Renderer/Camera/CameraInput.h"
 #endif
 
-/*class DummyResourcesWrapper : public ResourcesWrapper
-{
-public:
-    void Init() override {};
-    void Done() override {};
-};*/
 class AppResourcesWrapper : public ResourcesWrapper // TODO: this should move to Resources.h
 {
 public:
@@ -65,32 +57,10 @@ public:
     }
 };
 
-class StubPass : public Pass
-{
-public:
-    StubPass()
-        : Pass("StubPass")
-    {
-    }
-
-    void GatherSubPassSetups(const TemplateData& templateData, std::vector<SubPassSetup>& subPassSetups) override
-    {
-        SubPassSetup setup(templateData, "copy");
-        setup.AddFragFileInput("g_colourTexture", "texture.jpg");
-        setup.AddColourOutput("stubTarget");
-        setup.SetVertShader("StubVertex.hlsl");
-        setup.SetFragShader("StubPixel.hlsl");
-        setup.SetIsResult();
-        subPassSetups.push_back(setup);
-    }
-};
-
-#ifdef USE_DEFERRED_LIGHTING
 void SetDeferredLightsOnViewLighting(ViewLighting& viewLighting, const glm::vec3& sceneCentre, float sceneRadius, const float dt)
 {
     static float time = 0;
 
-#if 1
     const size_t numDeferredLights = 64;
     //const size_t numDeferredLights = 2;
     const float ringRadius = sceneRadius * 0.25f;//0.16f;//20.0f;
@@ -123,27 +93,43 @@ void SetDeferredLightsOnViewLighting(ViewLighting& viewLighting, const glm::vec3
 
         //Sphere::Queue(light->m_vector, light->m_radius, true); << outside View, won't work << nb. lights can be rendered by LIGHT_RENDER_MARKERS
     }
-#else
-    const size_t numDeferredLights = 1;
-    Light deferredLights[numDeferredLights];
-    DirectX::XMVECTOR pos = DirectX::XMVectorAdd(sceneCentre, DirectX::XMLoadFloat3(&DirectX::XMFLOAT3(0, 0, 10)));
-    //Sphere::Queue(pos, 10.0f, true);
-    deferredLights[0].m_isPoint = true;
-    deferredLights[0].m_radius = 10.0f;
-    deferredLights[0].m_colour = DirectX::XMFLOAT3(1, 1, 1);
-    DirectX::XMStoreFloat3(&deferredLights[0].m_vector, pos);
-#endif
 
     viewLighting.SetDeferredLights(deferredLights, numDeferredLights);
 
     time += dt;
 }
-#endif
+
+struct Sample
+{
+    Sample(const char* description)
+        : m_description(description)
+    {
+    }
+
+    void AddFile(const char* filename)
+    {
+        m_filenames.push_back(filename);
+    }
+
+    const char* m_description;
+    std::vector<const char*> m_filenames;
+    float m_scale = 1.0f;
+    bool m_orbitCamera = true;
+};
 
 class RenderApplication : public Application
 {
 public:
-    RenderApplication() : Application() {}
+    RenderApplication()
+        : Application()
+    {
+        m_applicationOptions.push_back(ApplicationOption("--culling", "Object culling", m_options.m_culling));
+        m_applicationOptions.push_back(ApplicationOption("--deferred", "Deferred rendering", m_options.m_deferred));
+    }
+
+    std::vector<ApplicationOption>& GetOptions() override { return m_applicationOptions; }
+    void GatherSamples(std::vector<std::string>& samples) override;
+    void SetArguments(const std::vector<std::string>& arguments) override;
 
     bool Init(const ApplicationInitData& initData, const size_t initDataSize, std::vector<std::string>& models) override;
     void PreTick() override;
@@ -152,6 +138,16 @@ public:
 
 private:
     void UpdateCameraAspectRatio();
+
+    struct NativeOptions
+    {
+        bool m_culling  = true;
+        bool m_deferred = false;
+    } m_options;
+
+    std::vector<ApplicationOption> m_applicationOptions;
+    std::vector<Sample> m_samples;
+    int m_chosenSample;
 
     AppResourcesWrapper m_resources;
     Device* m_device;
@@ -174,6 +170,76 @@ private:
 
 Application* gApplication = new RenderApplication;
 
+void RenderApplication::GatherSamples(std::vector<std::string>& samples)
+{
+    m_samples.clear();
+
+    {
+        Sample sample("orelov");
+        sample.AddFile("models/acc/PC_Orelov.psk");
+        sample.m_scale = 1.0f / 100.0f;
+        m_samples.push_back(sample);
+    }
+
+    {
+        Sample sample("duck");
+        sample.AddFile("models/duck.dae");
+        sample.m_scale = 0.25f;
+        m_samples.push_back(sample);
+    }
+
+    {
+        Sample sample("triss");
+        sample.AddFile("models/witcher3/triss1_w2mesh/body_01_wa__triss.w2mesh");
+        sample.AddFile("models/witcher3/triss1_w2mesh/body_01_wa__triss_sleeve.w2mesh");
+        sample.AddFile("models/witcher3/triss1_w2mesh/h_01_wa__triss.w2mesh");
+        sample.AddFile("models/witcher3/triss1_w2mesh/c_01_wa__triss.w2mesh");
+        sample.AddFile("models/witcher3/triss1_w2mesh/he_01_wa__triss.w2mesh");
+        sample.AddFile("models/witcher3/triss1_w2mesh/t_02_wa__body_triss.w2mesh");
+        sample.AddFile("models/witcher3/triss1_w2mesh/necklace_01_wa__triss.w2mesh");
+        sample.m_scale = 0.75f;
+        m_samples.push_back(sample);
+    }
+
+    {
+        Sample sample("sponza");
+        sample.AddFile("models/sponza/sponza.obj");
+        sample.m_orbitCamera = false;
+        m_samples.push_back(sample);
+    }
+
+    for(const Sample& sample : m_samples)
+        samples.push_back(sample.m_description);
+}
+
+void RenderApplication::SetArguments(const std::vector<std::string>& arguments)
+{
+    m_chosenSample = -1;
+
+    for(ApplicationOption& option : m_applicationOptions)
+        option.m_state = false;
+
+    for(int i = 0; i < arguments.size(); )
+    {
+        const std::string& arg = arguments[i++];
+
+        if (arg == "--sample")
+        {
+            if (i < arguments.size())
+            {
+                const std::string& param = arguments[i++];
+                m_chosenSample = atoi(param.c_str());
+            }
+        }
+        else
+        {
+            for(ApplicationOption& option : m_applicationOptions)
+                if (option.m_arg == arg)
+                    option.m_state = true;
+        }
+    }
+}
+
 bool RenderApplication::Init(const ApplicationInitData& initData, const size_t initDataSize, std::vector<std::string>& models)
 {
     LightingConfig lightingConfig;
@@ -185,14 +251,13 @@ bool RenderApplication::Init(const ApplicationInitData& initData, const size_t i
     m_passChain = new PassChain(ResourceName("main"));
     m_device->RegisterAttachable(m_passChain);
 
-    //m_passChain->Setup_AddPass(new StubPass);
-
-#ifdef USE_DEFERRED_LIGHTING
-    VelocityFormat velocityFormat = VelocityFormat_None;
-    m_mainSceneRenderPass = new DeferredSceneRendererRenderPass("mainScene", DeviceRenderTargetFormat_ARGB_Float, 1, Pass::SubPassSetup::AttachmentNameDepth, false, velocityFormat);
-#else
-    m_mainSceneRenderPass = new ForwardSceneRendererRenderPass("mainScene", DeviceRenderTargetFormat_ARGB_Float, 1, Pass::SubPassSetup::AttachmentNameDepth, false);
-#endif
+    if (m_options.m_deferred)
+    {
+        VelocityFormat velocityFormat = VelocityFormat_None;
+        m_mainSceneRenderPass = new DeferredSceneRendererRenderPass("mainScene", DeviceRenderTargetFormat_ARGB_Float, 1, Pass::SubPassSetup::AttachmentNameDepth, false, velocityFormat);
+    }
+    else
+        m_mainSceneRenderPass = new ForwardSceneRendererRenderPass("mainScene", DeviceRenderTargetFormat_ARGB_Float, 1, Pass::SubPassSetup::AttachmentNameDepth, false);
     m_passChain->Setup_AddPass(m_mainSceneRenderPass);
 
     m_passChain->Setup_AddPass(m_debugPass = new DebugPass);
@@ -204,36 +269,22 @@ bool RenderApplication::Init(const ApplicationInitData& initData, const size_t i
     //
     m_mainView = new View;
 
-#ifdef USE_FRUSTUM_CULLING
-    m_scene = new Scene(new FrustumCulledSceneRenderer());
-#else
-    m_scene = new Scene(new ImmediateSceneRenderer());
-#endif
+    if (m_options.m_culling)
+        m_scene = new Scene(new FrustumCulledSceneRenderer());
+    else
+        m_scene = new Scene(new ImmediateSceneRenderer());
+
     //m_scene->AddObject(new SphereSceneObject(m_device, glm::vec4(1,0,0,1), 0.25f, false));
 
+    // import scene for chosen sample
+    assert((uint)m_chosenSample < (uint)m_samples.size());
+    const Sample& sample = m_samples[m_chosenSample];
+
     ResourceParams params;
-    bool sponza = false;
-    int loadFlags = 0;
-    const float scale = 1.0f;
-    params.SetFlags(loadFlags);
-    params.SetScale(scale);
-#if 0
-    params.setScale(1.0f / 100.0f); m_scene->Import("models/acc/PC_Orelov.psk", params); // TODO: obviously windows code needs to be using neutral paths
-#elif 1
-    params.SetScale(0.25f); m_scene->Import("models/duck.dae", params);
-#elif 0
-    params.SetScale(0.75f);
-    m_scene->Import("models/witcher3/triss1_w2mesh/body_01_wa__triss.w2mesh", params);
-    m_scene->Import("models/witcher3/triss1_w2mesh/body_01_wa__triss_sleeve.w2mesh", params);
-    m_scene->Import("models/witcher3/triss1_w2mesh/h_01_wa__triss.w2mesh", params);
-    m_scene->Import("models/witcher3/triss1_w2mesh/c_01_wa__triss.w2mesh", params);
-    m_scene->Import("models/witcher3/triss1_w2mesh/he_01_wa__triss.w2mesh", params);
-    m_scene->Import("models/witcher3/triss1_w2mesh/t_02_wa__body_triss.w2mesh", params);
-    m_scene->Import("models/witcher3/triss1_w2mesh/necklace_01_wa__triss.w2mesh", params);
-#else
-    m_scene->Import("models/sponza/sponza.obj", params);
-    sponza = true;
-#endif
+    params.SetFlags(0);
+    params.SetScale(sample.m_scale);
+    for(const char* filename : sample.m_filenames)
+        m_scene->Import(filename, params);
 
     Bounds sceneBounds = m_scene->CalcBounds();
     if (sceneBounds.IsInitialised())
@@ -254,7 +305,7 @@ bool RenderApplication::Init(const ApplicationInitData& initData, const size_t i
     m_device->RegisterInitable(m_cameraInputViewportCallback);
 #endif
 
-    if (sponza)
+    if (!sample.m_orbitCamera)
     {
         // TODO: set params.m_scale here, or something like that to avoid the hack in AssImpSceneLoader.cpp
         CameraInput::SetOrbitCamera(false);
@@ -314,9 +365,8 @@ bool RenderApplication::Tick(const ApplicationTickData& tickData)
 
     viewLighting.SetGlobalLights(ambientLight, &global, 1);
     #endif
-    #ifdef USE_DEFERRED_LIGHTING
-    SetDeferredLightsOnViewLighting(viewLighting, m_sceneCentre, m_sceneRadius, dt);
-    #endif
+    if (m_options.m_deferred)
+        SetDeferredLightsOnViewLighting(viewLighting, m_sceneCentre, m_sceneRadius, dt);
     m_mainSceneRenderPass->Configure(m_mainView, m_camera, m_scene, viewLighting);
 
     // TEMP: we only need this because i don't have a View

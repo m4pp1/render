@@ -36,20 +36,14 @@
             app:popupTheme="@style/ThemeOverlay.AppCompat.Light"
             app:titleTextAppearance="@style/Toolbar.TitleText"/>
 
-        <android.support.design.widget.TabLayout
-            android:id="@+id/tabs"
+        <ListView
+            android:id="@+id/sample_list"
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            app:tabGravity="fill"
-            app:tabMode="fixed"/>
-    </android.support.design.widget.AppBarLayout>
+            android:layout_height="match_parent"
+            android:layout_centerInParent="true"
+            android:background="#FFFFFF" />
 
-    <android.support.v4.view.ViewPager
-        android:id="@+id/viewpager"
-        android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        android:layout_marginTop="104dp"
-        app:layout_behavior="@string/appbar_scrolling_view_behavior" />
+    </android.support.design.widget.AppBarLayout>
 
     <TextView
         android:id="@+id/text_permissions"

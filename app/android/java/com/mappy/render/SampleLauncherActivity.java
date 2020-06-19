@@ -17,14 +17,37 @@
 
 package com.mappy.render;
 
+import android.Manifest;
 import android.content.Intent;
+import android.content.pm.ActivityInfo;
+import android.content.pm.PackageManager;
 import android.os.Bundle;
+import android.support.design.widget.TabLayout;
+import android.support.v4.app.ActivityCompat;
+import android.support.v4.content.ContextCompat;
+import android.support.v4.view.ViewPager;
 import android.support.v7.app.AppCompatActivity;
+import android.support.v7.widget.Toolbar;
+import android.view.Menu;
+import android.view.MenuItem;
+import android.view.View;
+import android.widget.AdapterView;
+import android.widget.Button;
+import android.widget.ListView;
+import android.widget.TextView;
 import android.widget.Toast;
 
 import java.io.File;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
 
-public class SampleLauncherActivity extends AppCompatActivity {
+public class SampleLauncherActivity extends AppCompatActivity
+{
+    private TabLayout tabLayout;
+    private ViewPager viewPager;
+
+    private Option[] options;
 
     @Override
     protected void onCreate(Bundle savedInstanceState)
@@ -32,33 +55,101 @@ public class SampleLauncherActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_main);
 
+        Toolbar toolbar = findViewById(R.id.toolbar);
+        setSupportActionBar(toolbar);
+
+        List<Sample> sampleList = new ArrayList<>();
+
         // load our samples library
         // nb. native_lib_name is defined in strings.xml
         if (loadNativeLibrary(getResources().getString(R.string.native_lib_name)))
         {
-            // make some kind of function call as a test
+            // set paths
             File external_files_dir = getExternalFilesDir("");
             File temp_files_dir = getCacheDir();
-
             initFilePath(external_files_dir.toString(), temp_files_dir.toString());
+
+            // populate menu
+            Menu menu = toolbar.getMenu();
+            options = getOptions();
+
+            // grab samples
+            sampleList = Arrays.asList(getSamples());
 
             // tbh it isn't really clear what this does, but...
             // - we do have NativeSampleActivity in this folder
             // - ANativeActivity_onCreate exists in android_native_app_glue.c
             //   and looking vulkan_samples, it seems that had gone
             //   android_main <- android_app_entry <- android_app_create <- ANativeActivity_onCreate
-            Intent intent = new Intent(SampleLauncherActivity.this,
+            /*Intent intent = new Intent(SampleLauncherActivity.this,
                     NativeSampleActivity.class);
-            startActivity(intent);
+            startActivity(intent);*/
         }
+
+        // populate ListView and set callback
+        ListView listView = findViewById(R.id.sample_list);
+        SampleArrayAdapter sampleArrayAdapter = new SampleArrayAdapter(this, sampleList);
+        listView.setAdapter(sampleArrayAdapter);
+        listView.setOnItemClickListener(
+            new AdapterView.OnItemClickListener()
+            {
+                public void onItemClick(AdapterView<?> parent, View view, int position, long id)
+                {
+                    SampleLauncherActivity.this.runSample(parent, view, position);
+                }
+            });
     }
 
-    private boolean loadNativeLibrary(String native_lib_name) {
+    @Override
+    public boolean onCreateOptionsMenu(Menu menu)
+    {
+        super.onCreateOptionsMenu(menu);
+        getMenuInflater().inflate(R.menu.main_menu, menu);
+        return true;
+    }
+
+    @Override
+    public boolean onPrepareOptionsMenu(Menu menu)
+    {
+        super.onPrepareOptionsMenu(menu);
+
+        menu.clear();
+
+        int index = 0;
+        for(Option option : options)
+        {
+            MenuItem item = menu.add(0, Menu.FIRST + index++, Menu.NONE, option.text);
+            item.setCheckable(true);
+            item.setChecked(option.state);
+        }
+
+        return true;
+    }
+
+    @Override
+    public boolean onOptionsItemSelected(MenuItem item)
+    {
+        int optionID = item.getItemId() - Menu.FIRST;
+        if (optionID >= 0 && optionID < (int)options.length )
+        {
+            options[optionID].state = !item.isChecked();
+            item.setChecked(options[optionID].state);
+            return true;
+        }
+
+        return super.onOptionsItemSelected(item);
+    }
+
+    private boolean loadNativeLibrary(String native_lib_name)
+    {
         boolean status = true;
 
-        try {
+        try
+        {
             System.loadLibrary(native_lib_name);
-        } catch (UnsatisfiedLinkError e) {
+        }
+        catch (UnsatisfiedLinkError e)
+        {
             Toast
                 .makeText(getApplicationContext(),
                           "Native code library failed to load.",
@@ -71,5 +162,43 @@ public class SampleLauncherActivity extends AppCompatActivity {
         return status;
     }
 
+    private void runSample(AdapterView<?> parent, View view, int position)
+    {
+        String sampleId = ((Sample)parent.getItemAtPosition(position)).getId();
+
+        // build args
+        List<String> args = new ArrayList<>();
+        args.add("--sample");
+        args.add(sampleId);
+        for(Option option : options)
+            if (option.state)
+                args.add(option.arg);
+        setArguments(args);
+
+        // launch activity
+        Intent intent = new Intent(
+                SampleLauncherActivity.this,
+                NativeSampleActivity.class);
+        startActivity(intent);
+    }
+
+    private void setArguments(List<String> args)
+    {
+        /*if (isBenchmarkMode) {
+            args.add("--benchmark");
+            args.add("2000");
+        }
+        if (isHeadless) {
+            args.add("--headless");
+        }*/
+        String[] argArray = new String[args.size()];
+        sendArguments(args.toArray(argArray));
+        args.clear();
+    }
+
     private native void initFilePath(String external_dir, String temp_path);
+
+    private native Option[] getOptions();
+    private native Sample[] getSamples();
+    private native void sendArguments(String[] args);
 }
