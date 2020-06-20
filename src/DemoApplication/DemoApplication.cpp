@@ -230,9 +230,7 @@ void RenderApplication::InitScene(const ApplicationInitData& initData)
     m_device = new Device(initData, lightingConfig, &m_resourcesWrapper); // additional scope block to ensure device is destructed last
     {
         m_camera = new Camera;
-        Camera::PerspectiveVars cameraPerspectiveVars;
-        cameraPerspectiveVars.m_aspect = m_device->GetAspect();
-        m_camera->SetPerspectiveVars(cameraPerspectiveVars);
+        UpdateCameraAspectRatio();
 
         //
         m_mainView = new View;
@@ -548,6 +546,13 @@ void RenderApplication::InitScene(const ApplicationInitData& initData)
     }
 }
 
+void RenderApplication::UpdateCameraAspectRatio()
+{
+    Camera::PerspectiveVars cameraPerspectiveVars;
+    cameraPerspectiveVars.m_aspect = m_device->GetAspect();
+    m_camera->SetPerspectiveVars(cameraPerspectiveVars);
+}
+
 void RenderApplication::PreTick()
 {
     Input::PreMessageLoopUpdate();
@@ -558,6 +563,8 @@ bool RenderApplication::Tick(const ApplicationTickData& tickData)
     FrameStats lastFrameStats;
     float dt = m_frameStatsHelper.BeginTick(lastFrameStats);
     Timer tickTicker;
+
+    float oldWidth = m_device->GetWidth(), oldHeight = m_device->GetHeight();
 
 #ifdef USE_STUB_PASS
     m_device->BeginFrame();
@@ -654,6 +661,17 @@ bool RenderApplication::Tick(const ApplicationTickData& tickData)
 #endif
 
     m_frameStatsHelper.EndTick(tickTicker.Update());
+
+    // primarily this is for android, but can't hurt
+    if (m_device->GetWidth() != oldWidth || m_device->GetHeight() != oldHeight)
+    {
+        // Vulkan::RecreateSwapChain() has been called
+        // SwapChain has optionally overridden createInfo.preTransform
+        // Vulkan::Attach() has been called, updating the Device width/height
+        // we also need to manually do the following
+        UpdateCameraAspectRatio();
+        DebugText::RecalculateFontSize(m_device);
+    }
 
     return true;
 }

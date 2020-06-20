@@ -76,6 +76,8 @@ public:
 private:
     void InitScene(const ApplicationInitData& initData);
     void DoneScene();
+
+    void UpdateCameraAspectRatio();
     void SetDeferredLightsOnViewLighting(ViewLighting& viewLighting, const glm::vec3& sceneCentre, float sceneRadius, const float dt);
 
     std::vector<ApplicationOption> m_applicationOptions;

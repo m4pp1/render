@@ -90,8 +90,6 @@ file(
 
 # remove some b0rkage
 set(EXCLUSIONS
-	# retiring
-	"${SRC_DIR}/LegacyAndroidApplication.cpp"
 	# some bits of OpenEXR which define main()s
 	"${SRC_DIR}/contrib/OpenEXR.IlmBase/Half/toFloat.cpp"
 	"${SRC_DIR}/contrib/OpenEXR.IlmBase/Half/eLut.cpp"
