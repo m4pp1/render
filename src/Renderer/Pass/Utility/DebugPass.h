@@ -9,6 +9,7 @@
 #include "Renderer/Pass/Pass.h"
 #include "RenderAPI/Device.h"
 #include "RenderAPI/DeviceTimer.h"
+#include "Maths/Smooth.h"
 
 class DebugPass : public Pass, public DeviceInitable
 {
@@ -46,6 +47,8 @@ private:
     char m_statusText[256];
 
     FrameStats m_frameStats;
+    Smooth<32> m_engineTime, m_acquireTime, m_presentTime, m_osTime, m_totalTime;
+
     float m_gpuTime;
     bool m_beginViewCalled;
     std::vector<PassTimingVector> m_timingHistory;

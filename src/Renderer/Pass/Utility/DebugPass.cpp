@@ -89,14 +89,32 @@ void DebugPass::BeginView(Device* device)
 #endif
 
     float total = m_frameStats.Total();
+
+    m_engineTime.Update(m_frameStats.engineTime);
+    m_acquireTime.Update(m_frameStats.acquireTime);
+    m_presentTime.Update(m_frameStats.presentTime);
+    m_osTime.Update(m_frameStats.osTime);
+    m_totalTime.Update(total);
+
     sprintf(m_statusText, "CPU Me:%5.02f A:%5.02f P:%5.02f OS:%5.02f %5.02fms\nGPU %.02fms FPS %6.02f",
+#if 0
         m_frameStats.engineTime * 1000.0f,
         m_frameStats.acquireTime * 1000.0f,
         m_frameStats.presentTime * 1000.0f,
         m_frameStats.osTime * 1000.0f,
         total * 1000.0f,
         m_gpuTime / 1000.0f, // TODO: this seems to be in usec, everything else is in seconds
-        1.0f / total);
+        1.0f / total
+#else
+        m_engineTime.Get() * 1000.0f,
+        m_acquireTime.Get() * 1000.0f,
+        m_presentTime.Get() * 1000.0f,
+        m_osTime.Get() * 1000.0f,
+        m_totalTime.Get() * 1000.0f,
+        m_gpuTime / 1000.0f, // TODO: this seems to be in usec, everything else is in seconds
+        1.0f / m_totalTime.Get()
+#endif
+        );
     //Log("%s\n", m_statusText);
     DebugText::Render2D(m_statusText, glm::vec3(-1.0f, -0.95f, 0), glm::vec4(1, 1, 1, 1));
 
