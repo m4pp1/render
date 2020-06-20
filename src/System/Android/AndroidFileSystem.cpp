@@ -16,7 +16,7 @@ namespace FileSystem
         g_tempPath = tempPath;
 
         int status = chdir(externalPath);
-        assert(!status);
+        assertm(!status, "chdir(%s) failed", externalPath);
     }
 
     void Init()

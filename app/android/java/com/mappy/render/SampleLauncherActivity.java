@@ -60,11 +60,23 @@ public class SampleLauncherActivity extends AppCompatActivity
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_main);
 
-        Toolbar toolbar = findViewById(R.id.toolbar);
-        setSupportActionBar(toolbar);
-
         listView = findViewById(R.id.sample_list);
 
+        // request permissions
+        buttonPermissions = findViewById(R.id.button_permissions);
+        buttonPermissions.setOnClickListener(new View.OnClickListener()
+        {
+            public void onClick(View v)
+            {
+                checkPermissions();
+            }
+        });
+        textPermissions = findViewById(R.id.text_permissions);
+        checkPermissions();
+    }
+
+    private void timeToGetMoving()
+    {
         // load our samples library (nb. native_lib_name is defined in strings.xml)
         if (loadNativeLibrary(getResources().getString(R.string.native_lib_name)))
         {
@@ -72,6 +84,9 @@ public class SampleLauncherActivity extends AppCompatActivity
             File external_files_dir = getExternalFilesDir("");
             File temp_files_dir = getCacheDir();
             initFilePath(external_files_dir.toString(), temp_files_dir.toString());
+
+            Toolbar toolbar = findViewById(R.id.toolbar);
+            setSupportActionBar(toolbar);
 
             // populate menu
             Menu menu = toolbar.getMenu();
@@ -89,30 +104,20 @@ public class SampleLauncherActivity extends AppCompatActivity
                     NativeSampleActivity.class);
             startActivity(intent);*/
 
-            // request permissions
-            buttonPermissions = findViewById(R.id.button_permissions);
-            buttonPermissions.setOnClickListener(new View.OnClickListener()
-            {
-                public void onClick(View v)
-                {
-                    checkPermissions();
-                }
-            });
-            textPermissions = findViewById(R.id.text_permissions);
-            checkPermissions();
+
 
             // populate ListView and set callback
             ListView listView = findViewById(R.id.sample_list);
             SampleArrayAdapter sampleArrayAdapter = new SampleArrayAdapter(this, sampleList);
             listView.setAdapter(sampleArrayAdapter);
             listView.setOnItemClickListener(
-                new AdapterView.OnItemClickListener()
-                {
-                    public void onItemClick(AdapterView<?> parent, View view, int position, long id)
+                    new AdapterView.OnItemClickListener()
                     {
-                        SampleLauncherActivity.this.runSample(parent, view, position);
-                    }
-                });
+                        public void onItemClick(AdapterView<?> parent, View view, int position, long id)
+                        {
+                            SampleLauncherActivity.this.runSample(parent, view, position);
+                        }
+                    });
         }
     }
 
@@ -160,6 +165,22 @@ public class SampleLauncherActivity extends AppCompatActivity
     }
 
     // >> permissions
+    private void checkPermissions()
+    {
+        if (ContextCompat.checkSelfPermission(this, Manifest.permission.WRITE_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED)
+        {
+            ActivityCompat.requestPermissions(SampleLauncherActivity.this, new String[]{Manifest.permission.WRITE_EXTERNAL_STORAGE}, RC_WRITE_EXTERNAL_STORAGE);
+        }
+        else if (ContextCompat.checkSelfPermission(this, Manifest.permission.READ_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED)
+        {
+            ActivityCompat.requestPermissions(SampleLauncherActivity.this, new String[]{Manifest.permission.READ_EXTERNAL_STORAGE}, RC_READ_EXTERNAL_STORAGE);
+        }
+        else
+        {
+            showSamples();
+        }
+    }
+
     @Override
     public void onRequestPermissionsResult(int requestCode, @NonNull String[] permissions, @NonNull int[] grantResults)
     {
@@ -187,22 +208,6 @@ public class SampleLauncherActivity extends AppCompatActivity
         }
     }
 
-    private void checkPermissions()
-    {
-        if (ContextCompat.checkSelfPermission(this, Manifest.permission.WRITE_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED)
-        {
-            ActivityCompat.requestPermissions(SampleLauncherActivity.this, new String[]{Manifest.permission.WRITE_EXTERNAL_STORAGE}, RC_WRITE_EXTERNAL_STORAGE);
-        }
-        else if (ContextCompat.checkSelfPermission(this, Manifest.permission.READ_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED)
-        {
-            ActivityCompat.requestPermissions(SampleLauncherActivity.this, new String[]{Manifest.permission.READ_EXTERNAL_STORAGE}, RC_READ_EXTERNAL_STORAGE);
-        }
-        else
-        {
-            showSamples();
-        }
-    }
-
     public void showPermissionsMessage()
     {
         textPermissions.setVisibility(View.VISIBLE);
@@ -217,6 +222,9 @@ public class SampleLauncherActivity extends AppCompatActivity
         buttonPermissions.setVisibility(View.INVISIBLE);
 
         listView.setVisibility(View.VISIBLE);
+
+        // ok, we're happy - begin
+        timeToGetMoving();
     }
     // <<
 
