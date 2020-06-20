@@ -795,3 +795,18 @@ x take GetOptions() impl from android
 
 - https://github.com/ARM-software/opengl-es-sdk-for-android/blob/master/samples/tutorials/AssetLoading/build.gradle
   looks like it has cmake options per platform (RelWithDebInfo)
+
+c breakpoints broke again
+- https://stackoverflow.com/questions/28836243/android-studios-debugger-not-stopping-at-breakpoints-within-library-modules
+  suggests foricng 
+            minifyEnabled false
+  into your build.gradle in debug (and presumably gradle sync)
+
+if (USE_ASSIMP)
+  message(SEND_ERROR "foo: yes")
+else()
+  message("foo: no")
+endif()
+
+           ${SRC_DIR}/Renderer/Loader/AssImp/*
+D:/new_src/render/src/Renderer/Loader/AssImp/AssImpAnimationLoader.cpp

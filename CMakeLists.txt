@@ -23,6 +23,9 @@ message("PROJECT_NAME:${PROJECT_NAME}")
 message("ALL_PROJECTS:${ALL_PROJECTS}")
 message("VULKAN_PROJECTS:${VULKAN_PROJECTS}")
 
+# options
+set(USE_ASSIMP OFF)
+
 # create output folder
 file(MAKE_DIRECTORY output)
 
@@ -96,7 +99,17 @@ set(EXCLUSIONS
 	"${SRC_DIR}/contrib/glm/detail/glm.cpp")
 # this needs cleaning up later
 if(ANDROID)
-	list(REMOVE_ITEM ALL_SRC "${SRC_DIR}/RenderAPI/Vulkan/Abstractions/Callstack.cpp")
+	list(APPEND EXCLUSIONS "${SRC_DIR}/RenderAPI/Vulkan/Abstractions/Callstack.cpp")
+endif()
+if(USE_ASSIMP)
+else()
+	file(
+		GLOB_RECURSE ASSIMP_FILES
+		LIST_DIRECTORIES false
+		"${SRC_DIR}/Renderer/Loader/AssImp/*.c*"
+		"${SRC_DIR}/Renderer/Loader/AssImp/*.h*"
+		)
+	list(APPEND EXCLUSIONS "${ASSIMP_FILES}")
 endif()
 list(REMOVE_ITEM ALL_SRC ${EXCLUSIONS})
 
@@ -180,6 +193,12 @@ if(ANDROID)
 	target_compile_definitions(${PROJECT_NAME} PUBLIC USE_VOLK) # previously i defined this globally, better to have it just for the project
 endif()
 
+if(USE_ASSIMP)
+	foreach(TARGET IN ITEMS ${ALL_PROJECTS})
+		target_compile_definitions(${TARGET} PUBLIC USE_ASSIMP)
+	endforeach()
+endif()
+
 # windows
 if(WIN32)
 	# taken from Vulkan-Samples
@@ -221,12 +240,14 @@ endif()
 
 # add common third_party components
 add_subdirectory(third_party)
-foreach(TARGET IN ITEMS ${ALL_PROJECTS})
-	target_include_directories(${TARGET} PUBLIC assimp/include)
-	target_link_libraries(${TARGET}
-        assimp
-	)
-endforeach()
+if(USE_ASSIMP)
+	foreach(TARGET IN ITEMS ${ALL_PROJECTS})
+		target_include_directories(${TARGET} PUBLIC assimp/include)
+		target_link_libraries(${TARGET}
+			assimp
+		)
+	endforeach()
+endif()
 
 # add vulkan third_party components
 foreach(TARGET IN ITEMS ${VULKAN_PROJECTS})

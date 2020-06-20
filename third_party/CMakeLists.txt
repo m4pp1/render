@@ -1,6 +1,7 @@
 # portions from https://github.com/KhronosGroup/Vulkan-Samples
 project(third_party LANGUAGES C CXX)
 
+
 # SPIRV-Tools needs SPIRV-Headers
 add_subdirectory(SPIRV-Headers)
 set_property(TARGET install-headers PROPERTY FOLDER "ThirdParty/SPIRV-Headers")
@@ -129,16 +130,17 @@ endif()
 # assimp
 # again, you'd think you use option, but set seems better
 # also derp: you need to actually target_link_libraries...assimp in the root makefile
-set(ASSIMP_BUILD_TESTS OFF)
-set(ASSIMP_BUILD_ASSIMP_TOOLS OFF) # not sure what these are
-add_subdirectory(assimp)
+if(USE_ASSIMP)
+	set(ASSIMP_BUILD_TESTS OFF)
+	set(ASSIMP_BUILD_ASSIMP_TOOLS OFF) # not sure what these are
+	add_subdirectory(assimp)
 
-set_property(TARGET assimp PROPERTY FOLDER "ThirdParty/AssImp")
-if(WIN32)
-	set_property(TARGET UpdateAssimpLibsDebugSymbolsAndDLLs PROPERTY FOLDER "ThirdParty/AssImp")
-	set_property(TARGET zlib PROPERTY FOLDER "ThirdParty/AssImp")
-	set_property(TARGET zlibstatic PROPERTY FOLDER "ThirdParty/AssImp")
+	set_property(TARGET assimp PROPERTY FOLDER "ThirdParty/AssImp")
+	if(WIN32)
+		set_property(TARGET UpdateAssimpLibsDebugSymbolsAndDLLs PROPERTY FOLDER "ThirdParty/AssImp")
+		set_property(TARGET zlib PROPERTY FOLDER "ThirdParty/AssImp")
+		set_property(TARGET zlibstatic PROPERTY FOLDER "ThirdParty/AssImp")
+	endif()
+	set_property(TARGET IrrXML PROPERTY FOLDER "ThirdParty/AssImp")
+	set_property(TARGET uninstall PROPERTY FOLDER "ThirdParty/AssImp")
 endif()
-set_property(TARGET IrrXML PROPERTY FOLDER "ThirdParty/AssImp")
-set_property(TARGET uninstall PROPERTY FOLDER "ThirdParty/AssImp")
-

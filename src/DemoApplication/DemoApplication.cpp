@@ -54,6 +54,7 @@ void RenderApplication::GatherSamples(std::vector<std::string>& samples)
 {
     m_samples.clear();
 
+#ifdef USE_ASSIMP
     {
         Sample sample("duck", "models/duck.dae", 0.25f, ResourceParams::LoadFlags_NoLights);
         sample.m_rot = glm::vec3(-2.86f, 0, 0.38f);
@@ -92,19 +93,6 @@ void RenderApplication::GatherSamples(std::vector<std::string>& samples)
     m_samples.push_back(Sample("cube: normals", "models/cube/normal/cube.fbx", 0.5f)); // give a little border
     m_samples.push_back(Sample("cube: specular", "models/cube/spec/cube.fbx", 0.5f)); // give a little border
 
-    {
-        Sample sample("acc: shao jun", "models/acc/PC_ShaoJun.psk", 1.0f / 100.0f);
-        sample.m_rot = glm::vec3((float)-M_PI, 0, 0);
-        //if (strstr(name, "PC_ShaoJun")) ambient = 0.3f;
-        m_samples.push_back(sample);
-
-        // retain most of above settings
-        sample.m_description = "acc: orelov";
-        sample.m_filenames.clear();
-        sample.AddFile("models/acc/PC_Orelov.psk");
-        m_samples.push_back(sample);
-    }
-
     #if 0 // crashes: iirc this was my srgb john hable lighting test?
     {
         Sample sample("document1", "models/FX Composer/Project2/Document1.dae", 1.0f);
@@ -134,6 +122,31 @@ void RenderApplication::GatherSamples(std::vector<std::string>& samples)
     #endif
 
     {
+        Sample sample("sponza", "models/sponza/sponza.obj", 0.01f);
+
+        //CameraInput::SetPos(glm::vec3(/*8.66f, 2.85f, 0.49f*/0, 0, 0));
+        sample.m_rot = glm::vec3((float)-M_PI, 0, 0);
+        sample.m_ambient = 0.3f;
+
+        sample.m_orbitCamera = false;
+        m_samples.push_back(sample);
+    }
+#endif
+
+    {
+        Sample sample("acc: shao jun", "models/acc/PC_ShaoJun.psk", 1.0f / 100.0f);
+        sample.m_rot = glm::vec3((float)-M_PI, 0, 0);
+        //if (strstr(name, "PC_ShaoJun")) ambient = 0.3f;
+        m_samples.push_back(sample);
+
+        // retain most of above settings
+        sample.m_description = "acc: orelov";
+        sample.m_filenames.clear();
+        sample.AddFile("models/acc/PC_Orelov.psk");
+        m_samples.push_back(sample);
+    }
+
+    {
         Sample sample("triss");
         sample.AddFile("models/witcher3/triss1_w2mesh/body_01_wa__triss.w2mesh");
 
@@ -149,17 +162,6 @@ void RenderApplication::GatherSamples(std::vector<std::string>& samples)
         sample.AddFile("models/witcher3/triss1_w2mesh/t_02_wa__body_triss.w2mesh");     // chest and hands
         sample.AddFile("models/witcher3/triss1_w2mesh/necklace_01_wa__triss.w2mesh");   // necklace
         sample.m_scale = 0.5f;
-        m_samples.push_back(sample);
-    }
-
-    {
-        Sample sample("sponza", "models/sponza/sponza.obj", 0.01f);
-
-        //CameraInput::SetPos(glm::vec3(/*8.66f, 2.85f, 0.49f*/0, 0, 0));
-        sample.m_rot = glm::vec3((float)-M_PI, 0, 0);
-        sample.m_ambient = 0.3f;
-
-        sample.m_orbitCamera = false;
         m_samples.push_back(sample);
     }
 
