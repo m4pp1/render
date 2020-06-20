@@ -47,7 +47,7 @@ private:
     char m_statusText[256];
 
     FrameStats m_frameStats;
-    Smooth<32> m_engineTime, m_acquireTime, m_presentTime, m_osTime, m_totalTime;
+    Smooth<32> m_engineTime, m_acquireTime, m_presentTime, m_osTime, m_totalTime, m_fillTilesTime, m_gatherTime;
 
     float m_gpuTime;
     bool m_beginViewCalled;

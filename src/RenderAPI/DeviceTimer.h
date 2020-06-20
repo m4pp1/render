@@ -20,17 +20,32 @@ struct FrameStats
     float engineTime;
     float acquireTime;
     float presentTime;
+
+    float fillTilesTime;
+    float gatherTime;
 };
 
 class FrameStatsHelper
 {
 public:
+    static FrameStatsHelper& Get();
+
     float BeginTick(FrameStats& lastFrameStats)
     {
         float dt = m_deltaTime.Update();
         lastFrameStats = m_thisFrameStats;
         m_thisFrameStats = FrameStats();
         return dt;
+    }
+
+    void SetFillTilesTime(float time)
+    {
+        m_thisFrameStats.fillTilesTime = time;
+    }
+
+    void SetGatherTime(float time)
+    {
+        m_thisFrameStats.gatherTime = time;
     }
 
     void SetAcquireTime(float acquireTime)

@@ -154,6 +154,4 @@ private:
 #ifdef TWEAK_ENABLED
     TweakWindow* m_tweakWindow;
 #endif
-
-    FrameStatsHelper m_frameStatsHelper;
 };

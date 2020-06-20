@@ -11,6 +11,7 @@
 #include "RenderAPI/DeviceOptions.h"
 #include "RenderAPI/Core/Light/Light.h"
 #include "RenderAPI/Core/Light/DeviceLight.h"
+#include "RenderAPI/DeviceTimer.h"
 #include "System/FileSystem.h"
 #include "System/Log.h"
 #include "Maths/MiscGLM.h"
@@ -32,6 +33,17 @@ const float Device::s_specPowerRangeMax = 1000.0f;
 #ifdef USE_PRE_ROTATE_MATRIX
 glm::matrix g_preRotateMatrix;
 #endif
+
+//
+//
+//
+
+FrameStatsHelper g_frameStatsHelper;
+
+FrameStatsHelper& FrameStatsHelper::Get()
+{
+    return g_frameStatsHelper;
+}
 
 //
 //

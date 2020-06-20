@@ -1,7 +1,6 @@
 # portions from https://github.com/KhronosGroup/Vulkan-Samples
 project(third_party LANGUAGES C CXX)
 
-
 # SPIRV-Tools needs SPIRV-Headers
 add_subdirectory(SPIRV-Headers)
 set_property(TARGET install-headers PROPERTY FOLDER "ThirdParty/SPIRV-Headers")
@@ -126,6 +125,7 @@ if(ANDROID) # don't see any benefit to using this on windows
 
 	set_property(TARGET volk PROPERTY FOLDER "ThirdParty")
 endif()
+
 
 # assimp
 # again, you'd think you use option, but set seems better

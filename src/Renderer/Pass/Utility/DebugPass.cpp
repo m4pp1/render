@@ -96,7 +96,10 @@ void DebugPass::BeginView(Device* device)
     m_osTime.Update(m_frameStats.osTime);
     m_totalTime.Update(total);
 
-    sprintf(m_statusText, "CPU Me:%5.02f A:%5.02f P:%5.02f OS:%5.02f %5.02fms\nGPU %.02fms FPS %6.02f",
+    m_fillTilesTime.Update(m_frameStats.fillTilesTime);
+    m_gatherTime.Update(m_frameStats.gatherTime);
+
+    sprintf(m_statusText, "CPU Me:%5.02f A:%5.02f P:%5.02f OS:%5.02f %5.02fms\nGPU %.02fms FPS %6.02f\n- (FillTiles:%5.02f Gather:%5.02f)",
 #if 0
         m_frameStats.engineTime * 1000.0f,
         m_frameStats.acquireTime * 1000.0f,
@@ -104,7 +107,9 @@ void DebugPass::BeginView(Device* device)
         m_frameStats.osTime * 1000.0f,
         total * 1000.0f,
         m_gpuTime / 1000.0f, // TODO: this seems to be in usec, everything else is in seconds
-        1.0f / total
+        1.0f / total,
+        m_frameStats.fillTilesTime * 1000.0f,
+        m_frameStats.gatherTime * 1000.0f
 #else
         m_engineTime.Get() * 1000.0f,
         m_acquireTime.Get() * 1000.0f,
@@ -112,7 +117,9 @@ void DebugPass::BeginView(Device* device)
         m_osTime.Get() * 1000.0f,
         m_totalTime.Get() * 1000.0f,
         m_gpuTime / 1000.0f, // TODO: this seems to be in usec, everything else is in seconds
-        1.0f / m_totalTime.Get()
+        1.0f / m_totalTime.Get(),
+        m_fillTilesTime.Get() * 1000.0f,
+        m_gatherTime.Get() * 1000.0f
 #endif
         );
     //Log("%s\n", m_statusText);

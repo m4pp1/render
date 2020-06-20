@@ -560,8 +560,9 @@ void RenderApplication::PreTick()
 
 bool RenderApplication::Tick(const ApplicationTickData& tickData)
 {
+    FrameStatsHelper& frameStatsHelper = FrameStatsHelper::Get();
     FrameStats lastFrameStats;
-    float dt = m_frameStatsHelper.BeginTick(lastFrameStats);
+    float dt = frameStatsHelper.BeginTick(lastFrameStats);
     Timer tickTicker;
 
     float oldWidth = m_device->GetWidth(), oldHeight = m_device->GetHeight();
@@ -639,7 +640,7 @@ bool RenderApplication::Tick(const ApplicationTickData& tickData)
     {
         Timer presentTimer;
         m_device->Present(false); // TODO: can we remove this flag?
-        m_frameStatsHelper.SetPresentTime(presentTimer.Update());
+        frameStatsHelper.SetPresentTime(presentTimer.Update());
     }
 
     #ifdef TERRAIN_TEST
@@ -660,7 +661,7 @@ bool RenderApplication::Tick(const ApplicationTickData& tickData)
     m_camera->EndFrame();
 #endif
 
-    m_frameStatsHelper.EndTick(tickTicker.Update());
+    frameStatsHelper.EndTick(tickTicker.Update());
 
     // primarily this is for android, but can't hurt
     if (m_device->GetWidth() != oldWidth || m_device->GetHeight() != oldHeight)

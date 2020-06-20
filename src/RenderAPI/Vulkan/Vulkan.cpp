@@ -19,6 +19,7 @@
 #include "RenderAPI/Vulkan/Derived/VulkanMaterial.h"
 #include "RenderAPI/Vulkan/Derived/VulkanTexture.h"
 #include "RenderAPI/Vulkan/Util/VulkanBindValidator.h"
+#include "RenderAPI/DeviceTimer.h"
 
 #pragma comment(lib, "vulkan-1.lib")
 
@@ -535,7 +536,7 @@ void Vulkan::DoneCommandBuffers()
 // Draw
 //
 
-float Vulkan::BeginFrame()
+void Vulkan::BeginFrame()
 {
     VkResult result;
 
@@ -550,12 +551,10 @@ float Vulkan::BeginFrame()
     Timer acquireTimer;
     result = m_swapChain.Acquire(imageIndex);
     float acquireTime = acquireTimer.Update();
+    FrameStatsHelper::Get().SetAcquireTime(acquireTime);
 
     if (result == VK_ERROR_OUT_OF_DATE_KHR || result == VK_ERROR_DEVICE_LOST)
-    {
         RecreateSwapChain();
-        return acquireTime;
-    }
     else
         assert(result == VK_SUCCESS || result == VK_SUBOPTIMAL_KHR);
 
@@ -570,8 +569,6 @@ float Vulkan::BeginFrame()
     BeginMainCommandBuffer();
 
     m_lastState.Reset();
-
-    return acquireTime;
 }
 
 void Vulkan::BeginCopyCommandBuffer()

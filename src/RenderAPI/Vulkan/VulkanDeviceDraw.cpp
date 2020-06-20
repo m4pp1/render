@@ -5,9 +5,9 @@
 #include "RenderAPI/Vulkan/Abstractions/CommandBuffer.h"
 #include "RenderAPI/Vulkan/Derived/VulkanMaterial.h"
 
-float Device::BeginFrame()
+void Device::BeginFrame()
 {
-    return gVulkan.BeginFrame();
+    gVulkan.BeginFrame();
 }
 
 void Device::BeginView()

@@ -7,6 +7,7 @@
 #include "RenderAPI/Core/Light/SphereClipping.h"
 #include "RenderAPI/Base/Texture/Texture.h"
 #include "RenderAPI/Device.h"
+#include "RenderAPI/DeviceTimer.h"
 #include "System/Timer.h"
 #include "System/Log.h"
 
@@ -104,9 +105,7 @@ void TiledLighting::Render(Device* device, const Pass::RenderData& renderData, c
 // TODO: clearly this could benefit from being split up
 void TiledLighting::FillTiles(Device* device, const Pass::RenderData& renderData, const Light* lights, const size_t numLights)
 {
-#ifdef DEBUG_LOG_TIMER
     Timer timer;
-#endif
 
     Texture* tilesTexture = renderData.m_outputs[0];
     Camera* camera = device->GetCamera();
@@ -315,7 +314,9 @@ void TiledLighting::FillTiles(Device* device, const Pass::RenderData& renderData
 
     m_lightDataUB.m_dirty = m_lightIndexSB.m_dirty = m_lightSB.m_dirty = true;
 
+    float time = timer.Update();
+    FrameStatsHelper::Get().SetFillTilesTime(time);
 #ifdef DEBUG_LOG_TIMER
-    Log("FillTiles() %dx%dx%d %d ms\n", m_tilesX, m_tilesY, m_tilesZ, (int)(timer.Update() * 1000.0f));
+    Log("FillTiles() %dx%dx%d %d ms\n", m_tilesX, m_tilesY, m_tilesZ, (int)(time * 1000.0f));
 #endif
 }

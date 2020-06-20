@@ -158,7 +158,7 @@ public:
 
     glm::matrix BuildWorldViewProjectionMatrix(const glm::matrix& worldMatrix, Camera* camera);
 
-    float BeginFrame();
+    void BeginFrame();
     void BeginView();
 
     void SetCamera(Camera* camera, glm::vec3 cameraOffset = glm::vec3(0));

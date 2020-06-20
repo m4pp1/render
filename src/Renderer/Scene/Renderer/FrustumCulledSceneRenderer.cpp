@@ -5,6 +5,7 @@
 #include "Renderer/DebugUtil/DebugBounds.h"
 #include "Renderer/DebugUtil/DebugText.h"
 #include "RenderAPI/Core/Camera/Frustum.h"
+#include "RenderAPI/DeviceTimer.h"
 #include "System/Log.h"
 #include "System/Timer.h"
 
@@ -35,12 +36,11 @@ void FrustumCulledSceneRenderer::Init(Camera* camera, SceneObject* root)
     for (int pass = 0; pass < num_SceneRenderPass; ++pass)
         m_sceneGatherData.m_pass[pass].m_objects.clear();
 
-#ifdef SCENERENDERER_DEBUG_TIMER
     Timer timer;
-#endif
     Gather(camera, frustum, root, glm::identity_matrix());
-#ifdef SCENERENDERER_DEBUG_TIMER
     float time = timer.Update();
+    FrameStatsHelper::Get().SetGatherTime(time);
+#ifdef SCENERENDERER_DEBUG_TIMER
     Log("Gather() took %.04f ms\n", time);
 #endif
 
