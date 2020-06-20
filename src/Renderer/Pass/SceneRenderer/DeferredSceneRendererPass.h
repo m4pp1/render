@@ -13,12 +13,19 @@ enum VelocityFormat : int
     VelocityFormat_U16,
 };
 
+enum DeferredLightingType
+{
+    DeferredLightingType_Tiled,     // forward+ style tiled
+    DeferredLightingType_Stencil    // legacy stencil
+};
+
 class DeferredSceneRendererRenderPass : public SceneRendererPass
 {
 public:
     DeferredSceneRendererRenderPass(
-        const char* sceneName, DeviceRenderTargetFormat format, int downscale, const char* depthName, 
-        const bool hasSkyBox, 
+        const char* sceneName, DeviceRenderTargetFormat format, int downscale, const char* depthName,
+        const bool hasSkyBox,
+        const DeferredLightingType deferredLightingType,
         const VelocityFormat velocityFormat);
     ~DeferredSceneRendererRenderPass();
 
@@ -54,6 +61,7 @@ private:
     TiledLighting m_tiledLighting;
 
     //
+    DeferredLightingType m_deferredLightingType;
     VelocityFormat m_velocityFormat;
     DeviceRenderTargetFormat m_velocityRenderTargetFormat;
     bool m_writeVelocity, m_writeVelocityInSkyBox;

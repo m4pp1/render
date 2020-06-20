@@ -18,7 +18,7 @@
 
 #ifdef _DEBUG
     // it may still not be supported, but at least request it
-    #define VULKAN_ALLOW_VALIDATION
+    //#define VULKAN_ALLOW_VALIDATION
 #endif
 
 Instance::Instance()

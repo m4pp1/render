@@ -28,11 +28,13 @@ RenderApplication::RenderApplication()
 {
 #ifdef ANDROID
     m_options.m_deferred = false; // off by default for now
+    m_options.m_tiledLighting = false;
     m_options.m_postProc = false; // needs debugging ;P
 #endif
 
     m_applicationOptions.push_back(ApplicationOption("--culling", "Object culling", m_options.m_culling));
     m_applicationOptions.push_back(ApplicationOption("--deferred", "Deferred rendering", m_options.m_deferred));
+    m_applicationOptions.push_back(ApplicationOption("--tiled_lighting", "Tiled lighting", m_options.m_tiledLighting));
     m_applicationOptions.push_back(ApplicationOption("--postproc", "Post-process", m_options.m_postProc));
 
 #if !defined(USE_DEFERRED_RENDERER)
@@ -265,7 +267,8 @@ void RenderApplication::InitScene(const ApplicationInitData& initData)
                 velocityFormat = TAAPass::VelocityU8 ? VelocityFormat_U8 : VelocityFormat_U16;
             #endif
 
-            m_mainSceneRenderPass = new DeferredSceneRendererRenderPass("mainScene", DeviceRenderTargetFormat_ARGB_Float, 1, Pass::SubPassSetup::AttachmentNameDepth, false, velocityFormat);
+            const DeferredLightingType lightingType = m_options.m_tiledLighting ? DeferredLightingType_Tiled : DeferredLightingType_Stencil;
+            m_mainSceneRenderPass = new DeferredSceneRendererRenderPass("mainScene", DeviceRenderTargetFormat_ARGB_Float, 1, Pass::SubPassSetup::AttachmentNameDepth, false, lightingType, velocityFormat);
         }
         else
         {

@@ -115,6 +115,7 @@ private:
     {
         bool m_culling = true;
         bool m_deferred = true;
+        bool m_tiledLighting = true;
         bool m_postProc = true;
     } m_options;
 
