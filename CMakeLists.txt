@@ -24,7 +24,7 @@ message("ALL_PROJECTS:${ALL_PROJECTS}")
 message("VULKAN_PROJECTS:${VULKAN_PROJECTS}")
 
 # options
-set(USE_ASSIMP OFF)
+set(USE_ASSIMP ON)
 
 # create output folder
 file(MAKE_DIRECTORY output)
