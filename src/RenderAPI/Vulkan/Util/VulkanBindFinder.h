@@ -13,10 +13,7 @@ struct VulkanBindFinder
         m_bindings = &code->GetCachedBindings();
 
         #ifdef DEBUG_REFLECTION_DUMP // tbh DEBUG_DUMP_BINDINGS is quite similar to this but is in a less dependant file
-        Log("bindings dump for %s shaderType %d code %p\n", materialName, shaderType, code);
-        for (const VulkanShaderCode::Binding& binding : *m_bindings)
-            //if (binding->set == Vulkan::DescriptorSet_Material)
-                Log("- %s %d.%d %s %s\n", shaderType == ShaderType_Vert ? "VP" : "FP", binding.m_set, binding.m_binding, binding.m_typeName, binding.m_name);
+        DumpBindings(maerialName, shaderType, code);
         #endif
     }
 
@@ -39,6 +36,14 @@ struct VulkanBindFinder
             assertm(false, "material %s failed to find binding %s, see m_bindings[] above", m_materialName, name);
 
         return -1;
+    }
+
+    void DumpBindings(const char* materialName, const ShaderType shaderType, VulkanShaderCode* code)
+    {
+        Log("bindings dump for %s shaderType %d code %p\n", materialName, shaderType, code);
+        for (const VulkanShaderCode::Binding& binding : *m_bindings)
+            //if (binding->set == Vulkan::DescriptorSet_Material)
+            Log("- %s %d.%d %s %s\n", shaderType == ShaderType_Vert ? "VP" : "FP", binding.m_set, binding.m_binding, binding.m_typeName, binding.m_name);
     }
 
 private:

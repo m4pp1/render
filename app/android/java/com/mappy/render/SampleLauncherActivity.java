@@ -22,6 +22,7 @@ import android.content.Intent;
 import android.content.pm.ActivityInfo;
 import android.content.pm.PackageManager;
 import android.os.Bundle;
+import android.support.annotation.NonNull;
 import android.support.design.widget.TabLayout;
 import android.support.v4.app.ActivityCompat;
 import android.support.v4.content.ContextCompat;
@@ -44,8 +45,12 @@ import java.util.List;
 
 public class SampleLauncherActivity extends AppCompatActivity
 {
-    private TabLayout tabLayout;
-    private ViewPager viewPager;
+    private static final int RC_READ_EXTERNAL_STORAGE = 1;
+    private static final int RC_WRITE_EXTERNAL_STORAGE = 2;
+    private Button buttonPermissions;
+    private TextView textPermissions;
+
+    private ListView listView;
 
     private Option[] options;
 
@@ -58,10 +63,9 @@ public class SampleLauncherActivity extends AppCompatActivity
         Toolbar toolbar = findViewById(R.id.toolbar);
         setSupportActionBar(toolbar);
 
-        List<Sample> sampleList = new ArrayList<>();
+        listView = findViewById(R.id.sample_list);
 
-        // load our samples library
-        // nb. native_lib_name is defined in strings.xml
+        // load our samples library (nb. native_lib_name is defined in strings.xml)
         if (loadNativeLibrary(getResources().getString(R.string.native_lib_name)))
         {
             // set paths
@@ -74,7 +78,7 @@ public class SampleLauncherActivity extends AppCompatActivity
             options = getOptions();
 
             // grab samples
-            sampleList = Arrays.asList(getSamples());
+            List<Sample> sampleList = Arrays.asList(getSamples());
 
             // tbh it isn't really clear what this does, but...
             // - we do have NativeSampleActivity in this folder
@@ -84,20 +88,32 @@ public class SampleLauncherActivity extends AppCompatActivity
             /*Intent intent = new Intent(SampleLauncherActivity.this,
                     NativeSampleActivity.class);
             startActivity(intent);*/
-        }
 
-        // populate ListView and set callback
-        ListView listView = findViewById(R.id.sample_list);
-        SampleArrayAdapter sampleArrayAdapter = new SampleArrayAdapter(this, sampleList);
-        listView.setAdapter(sampleArrayAdapter);
-        listView.setOnItemClickListener(
-            new AdapterView.OnItemClickListener()
+            // request permissions
+            buttonPermissions = findViewById(R.id.button_permissions);
+            buttonPermissions.setOnClickListener(new View.OnClickListener()
             {
-                public void onItemClick(AdapterView<?> parent, View view, int position, long id)
+                public void onClick(View v)
                 {
-                    SampleLauncherActivity.this.runSample(parent, view, position);
+                    checkPermissions();
                 }
             });
+            textPermissions = findViewById(R.id.text_permissions);
+            checkPermissions();
+
+            // populate ListView and set callback
+            ListView listView = findViewById(R.id.sample_list);
+            SampleArrayAdapter sampleArrayAdapter = new SampleArrayAdapter(this, sampleList);
+            listView.setAdapter(sampleArrayAdapter);
+            listView.setOnItemClickListener(
+                new AdapterView.OnItemClickListener()
+                {
+                    public void onItemClick(AdapterView<?> parent, View view, int position, long id)
+                    {
+                        SampleLauncherActivity.this.runSample(parent, view, position);
+                    }
+                });
+        }
     }
 
     @Override
@@ -115,12 +131,15 @@ public class SampleLauncherActivity extends AppCompatActivity
 
         menu.clear();
 
-        int index = 0;
-        for(Option option : options)
+        if (options != null)
         {
-            MenuItem item = menu.add(0, Menu.FIRST + index++, Menu.NONE, option.text);
-            item.setCheckable(true);
-            item.setChecked(option.state);
+            int index = 0;
+            for (Option option : options)
+            {
+                MenuItem item = menu.add(0, Menu.FIRST + index++, Menu.NONE, option.text);
+                item.setCheckable(true);
+                item.setChecked(option.state);
+            }
         }
 
         return true;
@@ -140,6 +159,67 @@ public class SampleLauncherActivity extends AppCompatActivity
         return super.onOptionsItemSelected(item);
     }
 
+    // >> permissions
+    @Override
+    public void onRequestPermissionsResult(int requestCode, @NonNull String[] permissions, @NonNull int[] grantResults)
+    {
+        switch (requestCode)
+        {
+            case RC_WRITE_EXTERNAL_STORAGE:
+            {
+                // If request is cancelled, the result arrays are empty.
+                if (grantResults.length > 0 && grantResults[0] != PackageManager.PERMISSION_GRANTED)
+                {
+                    showPermissionsMessage();
+                    break;
+                }
+            }
+            case RC_READ_EXTERNAL_STORAGE:
+            {
+                if (grantResults.length > 0 && grantResults[0] != PackageManager.PERMISSION_GRANTED)
+                {
+                    showPermissionsMessage();
+                    break;
+                }
+            }
+            default:
+                showSamples();
+        }
+    }
+
+    private void checkPermissions()
+    {
+        if (ContextCompat.checkSelfPermission(this, Manifest.permission.WRITE_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED)
+        {
+            ActivityCompat.requestPermissions(SampleLauncherActivity.this, new String[]{Manifest.permission.WRITE_EXTERNAL_STORAGE}, RC_WRITE_EXTERNAL_STORAGE);
+        }
+        else if (ContextCompat.checkSelfPermission(this, Manifest.permission.READ_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED)
+        {
+            ActivityCompat.requestPermissions(SampleLauncherActivity.this, new String[]{Manifest.permission.READ_EXTERNAL_STORAGE}, RC_READ_EXTERNAL_STORAGE);
+        }
+        else
+        {
+            showSamples();
+        }
+    }
+
+    public void showPermissionsMessage()
+    {
+        textPermissions.setVisibility(View.VISIBLE);
+        buttonPermissions.setVisibility(View.VISIBLE);
+
+        listView.setVisibility(View.INVISIBLE);
+    }
+
+    public void showSamples()
+    {
+        textPermissions.setVisibility(View.INVISIBLE);
+        buttonPermissions.setVisibility(View.INVISIBLE);
+
+        listView.setVisibility(View.VISIBLE);
+    }
+    // <<
+
     private boolean loadNativeLibrary(String native_lib_name)
     {
         boolean status = true;
@@ -152,7 +232,7 @@ public class SampleLauncherActivity extends AppCompatActivity
         {
             Toast
                 .makeText(getApplicationContext(),
-                          "Native code library failed to load.",
+                          "Native code library '" + native_lib_name + "' failed to load.",
                           Toast.LENGTH_SHORT)
                 .show();
 
@@ -184,20 +264,12 @@ public class SampleLauncherActivity extends AppCompatActivity
 
     private void setArguments(List<String> args)
     {
-        /*if (isBenchmarkMode) {
-            args.add("--benchmark");
-            args.add("2000");
-        }
-        if (isHeadless) {
-            args.add("--headless");
-        }*/
         String[] argArray = new String[args.size()];
         sendArguments(args.toArray(argArray));
         args.clear();
     }
 
     private native void initFilePath(String external_dir, String temp_path);
-
     private native Option[] getOptions();
     private native Sample[] getSamples();
     private native void sendArguments(String[] args);

@@ -792,3 +792,6 @@ x take GetOptions() impl from android
 - // TODO: get WindowsApplication to set these
 - fix input acquire issues
 - kill old android main
+
+- https://github.com/ARM-software/opengl-es-sdk-for-android/blob/master/samples/tutorials/AssetLoading/build.gradle
+  looks like it has cmake options per platform (RelWithDebInfo)

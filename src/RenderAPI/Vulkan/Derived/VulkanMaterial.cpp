@@ -53,6 +53,7 @@ VulkanMaterial::VulkanMaterial(VulkanPipelineState* pipeline, const MaterialSetu
         if (shaderBindings[setup.m_shaderType].Find(SPV_REFLECT_DESCRIPTOR_TYPE_UNIFORM_BUFFER, setup.m_bufferName, false) == -1)
         {
             Log("WARNING: material %s shaderType %d constant buffer %s missing (likely optimised out)\n", materialSetup.m_name.c_str(), setup.m_shaderType, setup.m_bufferName);
+            shaderBindings[setup.m_shaderType].DumpBindings(materialSetup.m_name.c_str(), setup.m_shaderType, nullptr);
             #ifdef DEBUG_ASSERT_ON_MISSING_BINDING
             assert(false);
             #endif
@@ -86,6 +87,7 @@ VulkanMaterial::VulkanMaterial(VulkanPipelineState* pipeline, const MaterialSetu
         if (shaderBindings[setup.m_shaderType].Find(SPV_REFLECT_DESCRIPTOR_TYPE_STORAGE_BUFFER, setup.m_bufferName, false) == -1)
         {
             Log("WARNING: material %s shaderType %d storage buffer %s missing (likely optimised out)\n", materialSetup.m_name.c_str(), setup.m_shaderType, setup.m_bufferName);
+            shaderBindings[setup.m_shaderType].DumpBindings(materialSetup.m_name.c_str(), setup.m_shaderType, nullptr);
             #ifdef DEBUG_ASSERT_ON_MISSING_BINDING
             assert(false);
             #endif
@@ -153,6 +155,7 @@ VulkanMaterial::VulkanMaterial(VulkanPipelineState* pipeline, const MaterialSetu
         if (shaderBindings[setup.m_shaderType].Find(SPV_REFLECT_DESCRIPTOR_TYPE_SAMPLER, setup.m_bufferName, false) == -1)
         {
             Log("WARNING: material %s shaderType %d sampler %s missing (likely optimised out)\n", materialSetup.m_name.c_str(), /*setup.m_shaderType*/ShaderType::ShaderType_Frag, setup.m_bufferName);
+            shaderBindings[setup.m_shaderType].DumpBindings(materialSetup.m_name.c_str(), setup.m_shaderType, nullptr);
             #ifdef DEBUG_ASSERT_ON_MISSING_BINDING
             assert(false);
             #endif

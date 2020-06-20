@@ -9,6 +9,8 @@ if (ANDROID OR ANDROID_PLATFORM)
 	project(render LANGUAGES C CXX) # i should rename this render_android (idk what build consequences that will have)
 	set(ALL_PROJECTS render)
 	set(VULKAN_PROJECTS render)
+    # remove the suffix or we complicate references in both the java and manifest
+    set(CMAKE_DEBUG_POSTFIX "")
 else()
 	message("building for: windows")
 	# when you have multiple projects you can't use ${PROJECT_NAME}, take care to foreach() on ALL_PROJECTS

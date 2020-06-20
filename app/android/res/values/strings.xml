@@ -21,7 +21,7 @@
 	<string name="app_name">Mappy\'s render demo</string>
 	<string name="channel_name">vkb_channel</string>
 	<string name="channel_desc">vkb_channel is a channel for the vulkan best practice application notifications</string>
-	<string name="native_lib_name">renderd</string>
+	<string name="native_lib_name">render</string>
 	<string name="button_demo_mode">Run All Samples</string>
 	<string name="permissions_text">Permission to access files is required to load assets</string>
 	<string name="permissions_button">Grant Permissions</string>
