@@ -1,5 +1,5 @@
 #include "stdafx.h"
-#include "System/Main.h"
+#include "System/Application.h"
 #include "System/Log.h"
 #include "System/Android/AndroidApplicationInitData.h"
 #include "System/Android/AndroidFileSystem.h"
@@ -8,11 +8,7 @@
 #include <android_native_app_glue.h>
 #include <unistd.h>
 
-std::vector<std::string>    g_models;
-static bool                 g_forceReload;
-static const char*          g_forceModel = nullptr;
-
-bool                        g_inited;
+bool g_inited;
 
 extern "C"
 {
@@ -107,7 +103,7 @@ static void Init(android_app *state)
     initData.m_nativeWindow = state->window;
 
     Log("calling Init()");
-    bool ok = gApplication->Init(initData, sizeof(initData), g_models);
+    bool ok = gApplication->Init(initData, sizeof(initData));
     assert(ok);
 
     // file i/o test
@@ -207,22 +203,11 @@ void android_main(android_app *state)
         if (g_inited)
         {
             ApplicationTickData tickData;
-            tickData.m_forceReload = g_forceReload;
-            tickData.m_forceModel = g_forceModel;
-            g_forceModel = nullptr;
-            g_forceReload = false;
 
-            try
+            if (gApplication->Tick(tickData) == false)
             {
-                if (gApplication->Tick(tickData) == false)
-                {
-                    Log("gApplication requested quit");
-                    break;
-                }
-            }
-            catch (const std::exception& e)
-            {
-                assertm(false, "threw exception: %s", e.what());
+                Log("gApplication requested quit");
+                break;
             }
         }
     }

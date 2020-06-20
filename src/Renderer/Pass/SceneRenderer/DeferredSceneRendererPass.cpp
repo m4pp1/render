@@ -11,20 +11,12 @@
 #include "Renderer/View/ViewLighting.h"
 #include "Renderer/Scene/SceneFlags.h"
 
-enum DeferredLightingType
-{
-    DeferredLightingType_Tiled,     // forward+ style tiled
-    DeferredLightingType_Stencil    // legacy stencil
-};
-
 enum GBufferNormals
 {
     GBufferNormals_Float,                   // original note was: specular highlights pixelated without this
     GBufferNormals_XY_U16_ReconstructZ,     // tolerable precision. saves bandwidth, costs alu
     GBufferNormals_U8,                      // low precision
 };
-
-constexpr DeferredLightingType gDeferredLightingType = DeferredLightingType_Tiled;
 
 // we don't need this on, but it's clearer in rdoc if it is
 constexpr bool DebugClearGBuffer = true;
@@ -39,12 +31,14 @@ const bool DebugWritePosBuffer = false;
 const glm::vec4 VelocityClearColour(0, 0, 0, 0);
 
 DeferredSceneRendererRenderPass::DeferredSceneRendererRenderPass(
-    const char* sceneName, DeviceRenderTargetFormat format, int downscale, const char* depthName, 
+    const char* sceneName, DeviceRenderTargetFormat format, int downscale, const char* depthName,
     const bool hasSkyBox,
+    const DeferredLightingType deferredLightingType,
     const VelocityFormat velocityFormat)
     : SceneRendererPass(sceneName, format, downscale, depthName, hasSkyBox, SceneFlags_IsDeferredPass)
     , m_tiledLighting(sceneName)
     , m_stencilLighting()
+    , m_deferredLightingType(deferredLightingType)
     , m_velocityFormat(velocityFormat)
     , m_velocityRenderTargetFormat((m_velocityFormat == VelocityFormat_U8) ? DeviceRenderTargetFormat_RG_U8_Linear : DeviceRenderTargetFormat_RG_U16_Float)
     , m_writeVelocity(velocityFormat != VelocityFormat_None)
@@ -166,7 +160,7 @@ void DeferredSceneRendererRenderPass::GatherSubPassSetups(const TemplateData& te
     }
 
     // optional 'light binning'
-    if (gDeferredLightingType == DeferredLightingType_Tiled)
+    if (m_deferredLightingType == DeferredLightingType_Tiled)
         m_tiledLighting.AddEarlyPassSetup(GetName(), templateData, subPassSetups, Callback_GenerateTiliedLighting);
 
     // render opaque objects to gbuffer
@@ -180,7 +174,7 @@ void DeferredSceneRendererRenderPass::GatherSubPassSetups(const TemplateData& te
     }
 
     // main lighting passes
-    if (gDeferredLightingType == DeferredLightingType_Tiled)
+    if (m_deferredLightingType == DeferredLightingType_Tiled)
         m_tiledLighting.AddMainPassSetups(GetName(), data, templateData, subPassSetups);
     else
         m_stencilLighting.AddMainPassSetups(GetName(), data, templateData, subPassSetups, Callback_StencilResolve);
@@ -200,13 +194,13 @@ void DeferredSceneRendererRenderPass::GatherSubPassSetups(const TemplateData& te
 
 void DeferredSceneRendererRenderPass::Attach(Device* device)
 {
-    if (gDeferredLightingType == DeferredLightingType_Stencil)
+    if (m_deferredLightingType == DeferredLightingType_Stencil)
         m_stencilLighting.Attach(device);
 }
 
 void DeferredSceneRendererRenderPass::Detach(Device* device)
 {
-    if (gDeferredLightingType == DeferredLightingType_Stencil)
+    if (m_deferredLightingType == DeferredLightingType_Stencil)
         m_stencilLighting.Detach(device);
 }
 
@@ -224,7 +218,7 @@ void DeferredSceneRendererRenderPass::Render(Device* device, const RenderData& r
         break;
 
     case Callback_GenerateTiliedLighting:
-        assertm(gDeferredLightingType == DeferredLightingType_Tiled, "PreOpaque pass only applicable to tiled lighting");
+        assertm(m_deferredLightingType == DeferredLightingType_Tiled, "PreOpaque pass only applicable to tiled lighting");
         m_tiledLighting.Render(device, renderData, lights, numLights);
         break;
 
@@ -241,7 +235,7 @@ void DeferredSceneRendererRenderPass::Render(Device* device, const RenderData& r
         break;
 
     case Callback_StencilResolve:
-        assertm(gDeferredLightingType == DeferredLightingType_Stencil, "PreOpaque pass only applicable to tiled lighting");
+        assertm(m_deferredLightingType == DeferredLightingType_Stencil, "PreOpaque pass only applicable to tiled lighting");
         m_stencilLighting.Render(device, renderData, lights, numLights);
         m_viewLighting.SetGlobalLightsOnDevice(device); // restore the lights corrupted during Callback_Lighting
         break;

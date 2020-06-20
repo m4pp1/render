@@ -93,10 +93,10 @@ private:
         size_t GetSlotHandle(const ShaderType shaderType, const char* name) const
         {
             for (const Slot& slot : m_slots)
-                if (slot.m_shaderType == shaderType && slot.m_name == name)
+                if (slot.m_shaderType == shaderType && !strcmp(slot.m_name, name))
                     return slot.m_binding;
 
-            assert(false);
+            assertm(false, "failed to find slot for ShaderType:%d name:%s", shaderType, name);
             return -1;
         }
 

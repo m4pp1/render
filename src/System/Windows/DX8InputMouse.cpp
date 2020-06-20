@@ -2,13 +2,14 @@
 
 #include "stdafx.h"
 #include "System/Windows/DX8InputMouse.h"
+#include "System/Log.h"
 
 IDirectInputDevice8* Mouse::s_pMouse;
 
 Mouse* Mouse::Create(HWND hDlg, LPDIRECTINPUT8 pDirectInput)
 {
     HRESULT hres = Init(hDlg, pDirectInput);
-    if (FAILED(hres))
+    if (!s_pMouse) // only return null if creating the device failed. if acquire failed, we can reacquire later
         return NULL;
 
     return new Mouse();
@@ -30,7 +31,10 @@ HRESULT Mouse::Init(HWND hDlg, LPDIRECTINPUT8 pDirectInput)
 
     hres = s_pMouse->Acquire();
     if (FAILED(hres))
+    {
+        Log("Mouse Acquire() failed, will try later\n");
         return hres;
+    }
 
     return hres;
 }
@@ -39,7 +43,9 @@ Mouse::~Mouse()
 {
     if (s_pMouse)
     {
-        s_pMouse->Unacquire();
+        HRESULT hres = s_pMouse->Unacquire();
+        if (hres != S_OK)
+            Log("Mouse Unacquire() failed\n");
         SAFE_RELEASE(s_pMouse);
     }
 }
@@ -50,7 +56,11 @@ bool Mouse::Update(DIMOUSESTATE& mouseState)
     if (FAILED(hres))
     {
         if ((hres == DIERR_INPUTLOST) || (hres == DIERR_NOTACQUIRED))
-            s_pMouse->Acquire();
+        {
+            Log("Mouse lost - attempting reacquire\n");
+            hres = s_pMouse->Acquire();
+            Log("result %p\n", hres);
+        }
 
         return false;
     }

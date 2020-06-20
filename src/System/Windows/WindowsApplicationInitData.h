@@ -1,5 +1,5 @@
 #pragma once
-#include "System/Main.h"
+#include "System/Application.h"
 #include <Windows.h>
 
 struct WindowsApplicationInitData : ApplicationInitData

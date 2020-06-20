@@ -29,8 +29,7 @@ struct ApplicationInitData
 
 struct ApplicationTickData
 {
-    bool        m_forceReload = false;
-    const char* m_forceModel = nullptr;
+    // currently unused
 };
 
 class Application
@@ -45,7 +44,7 @@ public:
     virtual void GatherSamples(std::vector<std::string>& samples) = 0;
     virtual void SetArguments(const std::vector<std::string>& arguments) = 0;
 
-    virtual bool Init(const ApplicationInitData& initData, const size_t initDataSize, std::vector<std::string>& models) = 0;
+    virtual bool Init(const ApplicationInitData& initData, const size_t initDataSize) = 0;
     virtual void PreTick() = 0;
     virtual bool Tick(const ApplicationTickData& tickData) = 0;
     virtual void Done() = 0;
