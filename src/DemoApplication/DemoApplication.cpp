@@ -263,7 +263,7 @@ void RenderApplication::InitScene(const ApplicationInitData& initData)
         if (m_options.m_deferred)
         {
             VelocityFormat velocityFormat = VelocityFormat_None;
-            float downscale = m_options.m_halfRes ? 2.0f : 1.0f;
+            int downscale = m_options.m_halfRes ? 2 : 1;
 
             #ifdef USE_TAA
             if (m_options.m_postProc)
@@ -568,7 +568,7 @@ bool RenderApplication::Tick(const ApplicationTickData& tickData)
     float dt = frameStatsHelper.BeginTick(lastFrameStats);
     Timer tickTicker;
 
-    float oldWidth = m_device->GetWidth(), oldHeight = m_device->GetHeight();
+    uint oldWidth = m_device->GetWidth(), oldHeight = m_device->GetHeight();
 
 #ifdef USE_STUB_PASS
     m_device->BeginFrame();
@@ -609,7 +609,7 @@ bool RenderApplication::Tick(const ApplicationTickData& tickData)
     TweakSystem::Get().Poll();
     #endif
 
-    glm::vec2 resolution(oldWidth, oldHeight);
+    glm::vec2 resolution((float)oldWidth, (float)oldHeight);
     resolution /= (m_options.m_halfRes ? 2.0f : 1.0f);
     m_dtSmoother.Update(dt);
     dt = m_dtSmoother.Get();
