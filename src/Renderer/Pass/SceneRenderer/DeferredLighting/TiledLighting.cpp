@@ -99,14 +99,20 @@ void TiledLighting::AddMainPassSetups(const char* sceneName, const DeferredPassS
 
 void TiledLighting::Render(Device* device, const Pass::RenderData& renderData, const Light* lights, const size_t numLights)
 {
+    Timer timer;
+
     FillTiles(device, renderData, lights, numLights);
+
+    float time = timer.Update();
+    FrameStatsHelper::Get().SetFillTilesTime(time);
+#ifdef DEBUG_LOG_TIMER
+    Log("FillTiles() %dx%dx%d %d ms\n", m_tilesX, m_tilesY, m_tilesZ, (int)(time * 1000.0f));
+#endif
 }
 
 // TODO: clearly this could benefit from being split up
 void TiledLighting::FillTiles(Device* device, const Pass::RenderData& renderData, const Light* lights, const size_t numLights)
 {
-    Timer timer;
-
     Texture* tilesTexture = renderData.m_outputs[0];
     Camera* camera = device->GetCamera();
 
@@ -313,10 +319,4 @@ void TiledLighting::FillTiles(Device* device, const Pass::RenderData& renderData
     device->Unmap(tilesTexture, 0);
 
     m_lightDataUB.m_dirty = m_lightIndexSB.m_dirty = m_lightSB.m_dirty = true;
-
-    float time = timer.Update();
-    FrameStatsHelper::Get().SetFillTilesTime(time);
-#ifdef DEBUG_LOG_TIMER
-    Log("FillTiles() %dx%dx%d %d ms\n", m_tilesX, m_tilesY, m_tilesZ, (int)(time * 1000.0f));
-#endif
 }
