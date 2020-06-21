@@ -56,7 +56,7 @@ void BloomPass::GatherSubPassSetups(const TemplateData& templateData, std::vecto
     {
         SubPassSetup resolve(templateData, "bloom-add");
         resolve.AddFragColourPassInput("g_colourTexture", vBlurTarget);
-        resolve.AddColourOutput(SubPassSetup::AttachmentNameSource, BlendMode_Add);
+        resolve.AddColourOutput(SubPassSetup::AttachmentNameSource, BlendMode_Add, LoadOp_Load);
         resolve.SetVertShader("CopyVertex.hlsl");
         resolve.SetFragShader(FragShaderData("CopyPixel.hlsl", nullptr, "COPY_RRR"));
         resolve.SetIsResult();

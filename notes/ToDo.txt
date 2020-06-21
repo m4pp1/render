@@ -804,3 +804,4 @@ c breakpoints broke again
 
 - first time permissions still doesn't work
     020-06-20 16:16:59.102 18840-18840/com.mappy.render A/libc: ../../../../../../src/System/Android/AndroidFileSystem.cpp:19: assertion "!status - chdir(/storage/emulated/0/Android/data/com.mappy.render/files/data/) failed" failed
+- sony phone: max per-stage sampler bindings count (18) exceeds device maxPerStageDescriptorSamplers limit (16). 
