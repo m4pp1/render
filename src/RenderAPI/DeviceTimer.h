@@ -8,7 +8,6 @@ struct FrameStats
 {
     FrameStats()
     {
-        engineTime = acquireTime = presentTime = osTime = 0;
     }
 
     float Total() const
@@ -16,13 +15,13 @@ struct FrameStats
         return osTime + engineTime + acquireTime + presentTime;
     }
 
-    float osTime;
-    float engineTime;
-    float acquireTime;
-    float presentTime;
+    float osTime = 0;
+    float engineTime = 0;
+    float acquireTime = 0;
+    float presentTime = 0;
 
-    float fillTilesTime;
-    float gatherTime;
+    float fillTilesTime = 0;
+    float gatherTime = 0;
 };
 
 class FrameStatsHelper
