@@ -768,7 +768,7 @@ void Device::Unmap(Texture* texture, UINT lod)
 }
 
 // tbh it's fairly weird to have this here, not in the window abstraction, but i'm replicating what i do in vulkan
-float Device::BeginFrame()
+void Device::BeginFrame()
 {
     UINT newWidth, newHeight;
     if (!gDX11.IsWindowRectUpToDate(newWidth, newHeight))
@@ -784,8 +784,6 @@ float Device::BeginFrame()
     }
 
     gDX11.BeginFrame();
-
-    return 0; // dx doesn't have acquire time, return 0
 }
 
 void Device::BeginView()
