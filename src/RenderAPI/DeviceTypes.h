@@ -64,7 +64,11 @@ enum DeviceRenderTargetFormat
     num_DeviceRenderTargetFormat,
 
     // these could be redefined to _U8 versions if you don't want bloom etc. postprocessing
+#ifdef ANDROID
+    DeviceRenderTargetFormat_DefaultColourTarget = DeviceRenderTargetFormat_ARGB_U8,
+#else
     DeviceRenderTargetFormat_DefaultColourTarget = DeviceRenderTargetFormat_ARGB_Float,
+#endif
     DeviceRenderTargetFormat_DefaultMonoTarget = DeviceRenderTargetFormat_R_Float,
 };
 
