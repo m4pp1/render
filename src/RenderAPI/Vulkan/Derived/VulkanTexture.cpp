@@ -163,14 +163,13 @@ VulkanTexture* VulkanTexture::CreateRenderTarget(const std::string& name, const 
 VulkanTexture* VulkanTexture::CreateDepthBuffer(const std::string& name, const unsigned int width, const unsigned int height)
 {
     VkImageAspectFlagBits aspectFlags = (VkImageAspectFlagBits)(VK_IMAGE_ASPECT_DEPTH_BIT | VK_IMAGE_ASPECT_STENCIL_BIT);
-    VkExtent2D vkExtent = gVulkan.m_swapChain.GetExtent();
 
     Image image;
     image.InitDepthBuffer(
         &gVulkan.m_logicalDevice,
         name.c_str(),
-        vkExtent.width,
-        vkExtent.height,
+        width,
+        height,
         VkImageUsageFlagBits(VK_IMAGE_USAGE_DEPTH_STENCIL_ATTACHMENT_BIT | /*if reading*/ VK_IMAGE_USAGE_SAMPLED_BIT | VK_IMAGE_USAGE_INPUT_ATTACHMENT_BIT));
 
     #ifdef VK_STRICT_INITIAL_LAYOUT

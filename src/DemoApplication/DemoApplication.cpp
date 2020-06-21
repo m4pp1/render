@@ -30,11 +30,13 @@ RenderApplication::RenderApplication()
     m_options.m_deferred = false; // off by default for now
     m_options.m_tiledLighting = false;
     m_options.m_postProc = false; // needs debugging ;P
+    m_options.m_halfRes = true;
 #endif
 
     m_applicationOptions.push_back(ApplicationOption("--culling", "Object culling", m_options.m_culling));
     m_applicationOptions.push_back(ApplicationOption("--deferred", "Deferred rendering", m_options.m_deferred));
     m_applicationOptions.push_back(ApplicationOption("--tiled_lighting", "Tiled lighting", m_options.m_tiledLighting));
+    m_applicationOptions.push_back(ApplicationOption("--halfres", "Half-resolution", m_options.m_halfRes));
     m_applicationOptions.push_back(ApplicationOption("--postproc", "Post-process", m_options.m_postProc));
 
 #if !defined(USE_DEFERRED_RENDERER)
@@ -261,6 +263,7 @@ void RenderApplication::InitScene(const ApplicationInitData& initData)
         if (m_options.m_deferred)
         {
             VelocityFormat velocityFormat = VelocityFormat_None;
+            float downscale = m_options.m_halfRes ? 2.0f : 1.0f;
 
             #ifdef USE_TAA
             if (m_options.m_postProc)
@@ -268,7 +271,7 @@ void RenderApplication::InitScene(const ApplicationInitData& initData)
             #endif
 
             const DeferredLightingType lightingType = m_options.m_tiledLighting ? DeferredLightingType_Tiled : DeferredLightingType_Stencil;
-            m_mainSceneRenderPass = new DeferredSceneRendererRenderPass("mainScene", DeviceRenderTargetFormat_ARGB_Float, 1, Pass::SubPassSetup::AttachmentNameDepth, false, lightingType, velocityFormat);
+            m_mainSceneRenderPass = new DeferredSceneRendererRenderPass("mainScene", DeviceRenderTargetFormat_ARGB_Float, downscale, Pass::SubPassSetup::AttachmentNameDepth, false, lightingType, velocityFormat);
         }
         else
         {
@@ -606,9 +609,11 @@ bool RenderApplication::Tick(const ApplicationTickData& tickData)
     TweakSystem::Get().Poll();
     #endif
 
+    glm::vec2 resolution(oldWidth, oldHeight);
+    resolution /= (m_options.m_halfRes ? 2.0f : 1.0f);
     m_dtSmoother.Update(dt);
     dt = m_dtSmoother.Get();
-    m_debugPass->SetStats(lastFrameStats); // render stats
+    m_debugPass->SetStats(lastFrameStats, resolution); // render stats
 
     PassTimingVector timings;
     m_device->PopulatePassTimings(timings); // on vulkan this information is actually updated after BeginFrame(), but a little latency seems ok

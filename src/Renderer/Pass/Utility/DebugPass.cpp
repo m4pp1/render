@@ -27,9 +27,10 @@ void DebugPass::Done(Device* device)
     DebugBounds::Done(device);
 }
 
-void DebugPass::SetStats(const FrameStats& frameStats)
+void DebugPass::SetStats(const FrameStats& frameStats, const glm::vec2& resolution)
 {
     m_frameStats = frameStats;
+    m_resolution = resolution;
 }
 
 void DebugPass::SetPassTimings(const PassTimingVector& timings)
@@ -99,7 +100,7 @@ void DebugPass::BeginView(Device* device)
     m_fillTilesTime.Update(m_frameStats.fillTilesTime);
     m_gatherTime.Update(m_frameStats.gatherTime);
 
-    sprintf(m_statusText, "CPU Me:%5.02f A:%5.02f P:%5.02f OS:%5.02f %5.02fms\nGPU %.02fms FPS %6.02f\n- (FillTiles:%5.02f Gather:%5.02f)",
+    sprintf(m_statusText, "CPU Me:%5.02f A:%5.02f P:%5.02f OS:%5.02f %5.02fms\nGPU %.02fms FPS %6.02f (%dx%d)\n- (FillTiles:%5.02f Gather:%5.02f)",
 #if 0
         m_frameStats.engineTime * 1000.0f,
         m_frameStats.acquireTime * 1000.0f,
@@ -108,6 +109,8 @@ void DebugPass::BeginView(Device* device)
         total * 1000.0f,
         m_gpuTime / 1000.0f, // TODO: this seems to be in usec, everything else is in seconds
         1.0f / total,
+        (int)m_resolution.x,
+        (int)m_resolution.y,
         m_frameStats.fillTilesTime * 1000.0f,
         m_frameStats.gatherTime * 1000.0f
 #else
@@ -118,6 +121,8 @@ void DebugPass::BeginView(Device* device)
         m_totalTime.Get() * 1000.0f,
         m_gpuTime / 1000.0f, // TODO: this seems to be in usec, everything else is in seconds
         1.0f / m_totalTime.Get(),
+        (int)m_resolution.x,
+        (int)m_resolution.y,
         m_fillTilesTime.Get() * 1000.0f,
         m_gatherTime.Get() * 1000.0f
 #endif

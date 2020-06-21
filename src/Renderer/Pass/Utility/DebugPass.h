@@ -27,7 +27,7 @@ public:
     void SetCamera(Camera* camera);
 
     //
-    void SetStats(const FrameStats& frameStats);
+    void SetStats(const FrameStats& frameStats, const glm::vec2& resolution);
     void SetPassTimings(const PassTimingVector& timings);
 
 protected:
@@ -47,6 +47,7 @@ private:
     char m_statusText[256];
 
     FrameStats m_frameStats;
+    glm::vec2 m_resolution;
     Smooth<32> m_engineTime, m_acquireTime, m_presentTime, m_osTime, m_totalTime, m_fillTilesTime, m_gatherTime;
 
     float m_gpuTime;

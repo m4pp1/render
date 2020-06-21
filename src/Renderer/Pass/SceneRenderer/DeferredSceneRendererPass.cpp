@@ -156,6 +156,7 @@ void DeferredSceneRendererRenderPass::GatherSubPassSetups(const TemplateData& te
             setup.AddColourOutput(m_velocityName.c_str(), BlendMode_None, LoadOp_DontCare, m_velocityRenderTargetFormat, &VelocityClearColour);
         setup.SetRenderCallback(Callback_SkyBox);
         setup.SetStencilClear(true); // also force depth clear
+        setup.ReduceSize(m_downscale); // fix: first reference of depth. for deferred pass, we'll need depth to be same size as other attachments
         subPassSetups.push_back(setup);
     }
 

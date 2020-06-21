@@ -119,6 +119,7 @@ private:
         bool m_deferred = true;
         bool m_tiledLighting = true;
         bool m_postProc = true;
+        bool m_halfRes = false;
     } m_options;
 
     byte* m_initData;
