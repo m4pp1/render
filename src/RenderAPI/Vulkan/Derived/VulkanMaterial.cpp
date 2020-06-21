@@ -310,3 +310,23 @@ void VulkanMaterial::WriteCustomSampler(const CustomSamplerSlot& slot, size_t sw
         slot.m_binding,
         deviceSampler->m_imageSampler.m_vkSampler);
 }
+
+void VulkanMaterial::ChangeTexture(LogicalDevice* logicalDevice, const size_t id, VulkanTexture* texture, int firstSwapIndex, int numSwapIndex)
+{
+    TextureSlot& slot = m_textureSlots[id]; // replacment by index in the array is not good
+
+    // release old
+    TextureManager::Free(slot.m_texture);
+
+    // set new
+    slot.m_texture = texture;
+    TextureManager::AddRef(texture);
+
+    // update descriptors
+    for (size_t swapIndex = firstSwapIndex; swapIndex < firstSwapIndex + numSwapIndex; ++swapIndex)
+    {
+        DescriptorSetChain::DescriptorWrites descriptorWrites(m_descriptorSet.Get(swapIndex));
+        WriteTexture(slot, swapIndex, descriptorWrites);
+        m_descriptorSet.Write(logicalDevice->GetDevice(), descriptorWrites, gVulkan.m_descriptorSetLayout[Vulkan::DescriptorSet_Material]);
+    }
+}

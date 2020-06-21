@@ -625,6 +625,11 @@ void Device::UnmapMaterialStorageBuffer(Material* material, ShaderType shaderTyp
     static_cast<DX11Material*>(material)->UnmapStructuredBuffer(this, shaderType, id);
 }
 
+void Device::ChangeMaterialTexture(Material* material, const size_t id, Texture* texture, bool justCurrentSwapIndex)
+{
+    // TODO:
+}
+
 // note: this doesn't do CopyTexture(), probably it should
 Texture* Device::CreateStagingTextureToRead(Texture* srcTexture)
 {

@@ -218,7 +218,7 @@ namespace DebugText
 
     void Render2D(const char* text, const glm::vec3& pos, glm::vec4 colour, Align align)
     {
-         glm::vec3 modifiedPos(pos);
+        glm::vec3 modifiedPos(pos);
         if (align == Align_Right)
             modifiedPos.x -= (float)strlen(text) * g_2dCharW;
 

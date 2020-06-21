@@ -49,6 +49,15 @@ void Device::UnmapMaterialStorageBuffer(Material* material, ShaderType shaderTyp
     deviceMaterial->UnmapStorageBuffer(&gVulkan.m_logicalDevice, shaderType, id);
 }
 
+void Device::ChangeMaterialTexture(Material* material, const size_t id, Texture* texture, bool justCurrentSwapIndex)
+{
+    VulkanMaterial* deviceMaterial = (VulkanMaterial*)material;
+    VulkanTexture* deviceTexture = (VulkanTexture*)texture;
+    int firstSwapIndex = (justCurrentSwapIndex) ? gVulkan.m_acquiredImageIndex : 0;
+    int numSwapIndex = (justCurrentSwapIndex) ? 1 : gVulkan.m_swapChain.GetNum();
+    deviceMaterial->ChangeTexture(&gVulkan.m_logicalDevice, id, deviceTexture, firstSwapIndex, numSwapIndex);
+}
+
 // set pipeline before material
 void Device::SetMaterial(Material* material)
 {

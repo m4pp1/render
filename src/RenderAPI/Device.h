@@ -144,6 +144,8 @@ public:
     void* MapMaterialStorageBuffer(Material* material, ShaderType shaderType, const size_t id);
     void UnmapMaterialStorageBuffer(Material* material, ShaderType shaderType, const size_t id);
 
+    void ChangeMaterialTexture(Material* material, const size_t id, Texture* texture, bool justCurrentSwapIndex);
+
     Texture* CreateStagingTextureToRead(Texture* srcTexture); // to read from an existing texture, use this, then CopyTexture from original to this, then Map() for read
     Texture* CreateStagingTextureToWrite(Texture* dstTexture); // to write to an existing texture, use this, Map() for write, then CopyTexture from this to original
     void* Map(Texture* texture, uint lod, bool read, bool write, uint* rowPitch = NULL, uint* depthPitch = NULL);

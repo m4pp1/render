@@ -5,26 +5,36 @@
 #include "Renderer/DebugUtil/DebugLine.h"
 #include "Renderer/DebugUtil/DebugSphere.h"
 #include "Renderer/DebugUtil/DebugBounds.h"
+#include "Renderer/DebugUtil/DebugQuad.h"
 #include "RenderAPI/Core/Camera/Camera.h"
+#include "RenderAPI/Core/Manager/TextureManager.h"
 #include "Maths/Bounds.h"
 #include "System/Log.h"
 
 void DebugPass::Init(Device* device)
 {
+    TextureSetup texSetup;
+    texSetup.Init("glow.png");
+    m_texture = device->CreateTexture(texSetup);
+
     DebugText::Init(device);
     DebugLocator::Init(device);
     DebugLine::Init(device);
     DebugSphere::Init(device);
     DebugBounds::Init(device);
+    DebugQuad::Init(device);
 }
 
 void DebugPass::Done(Device* device)
 {
+    TextureManager::Free(m_texture);
+
     DebugText::Done(device);
     DebugLocator::Done(device);
     DebugLine::Done(device);
     DebugSphere::Done(device);
     DebugBounds::Done(device);
+    DebugQuad::Done(device);
 }
 
 void DebugPass::SetStats(const FrameStats& frameStats, const glm::vec2& resolution)
@@ -80,6 +90,7 @@ void DebugPass::BeginView(Device* device)
     DebugLine::BeginView();
     DebugSphere::BeginView();
     DebugBounds::BeginView();
+    DebugQuad::BeginView();
 
 #if 0 // debugs
     DebugSphere::Queue(glm::vec3(0), 1.0f, true);
@@ -150,6 +161,8 @@ void DebugPass::BeginView(Device* device)
         y -= fontHeight;
     }
 
+    DebugQuad::Queue(m_texture, glm::vec2(0, 0), glm::vec2(0.5f, 1));
+
     m_beginViewCalled = true;
 }
 
@@ -179,6 +192,8 @@ void DebugPass::Render(Device* device, const RenderData& renderData)
     //device->PopRasteriserState();
 
     DebugBounds::RenderAll(device);
+
+    DebugQuad::RenderAll(device);
 
     //PopDepthStencilState();
 }

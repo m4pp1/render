@@ -54,4 +54,6 @@ private:
     bool m_beginViewCalled;
     std::vector<PassTimingVector> m_timingHistory;
     PassTimingVector m_timings;
+
+    Texture* m_texture;
 };
