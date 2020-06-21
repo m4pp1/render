@@ -338,6 +338,10 @@ namespace VulkanDebug
 
     void DeviceInit(VkDevice vkDevice)
     {
+#ifdef USE_VOLK
+        volkLoadDevice(vkDevice);
+#endif
+
         g_device = vkDevice;
         DebugUtils::DeviceInit(vkDevice);
         DebugMarker::DeviceInit(vkDevice);
