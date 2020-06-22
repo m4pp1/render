@@ -96,3 +96,51 @@ void TextureManager::Free(Texture* texture)
 
     assertm(false, "TextureManager tried to free a texture which was not registered");
 }
+
+Texture* TextureManager::DEBUG_GetNext(Texture* findTexture)
+{
+    TextureList& textures = sm_this->m_textures;
+    TextureList::const_iterator iter;
+    
+    if (!findTexture)
+        iter = textures.begin();
+    else
+    {
+        iter = std::find(textures.begin(), textures.end(), findTexture);
+        assert(iter != textures.end());
+    }
+
+    Texture* returnTexture = nullptr;
+    while(true)
+    {
+        // we're looking for the texture after
+        ++iter;
+
+        // loop at list end
+        if (iter == textures.end())
+            iter = textures.begin();
+
+        // we've looped searching the list, return original texture
+        if (*iter == findTexture)
+        {
+            returnTexture = findTexture;
+            break;
+        }
+
+        // if valid, return it
+        if ((*iter)->GetType() != Texture::StagingWrite &&
+            ((*iter)->GetFlags() & Texture::Flag_Present) == 0)
+        {
+            returnTexture = *iter;
+            break;
+        }
+    }
+
+    if (findTexture)
+        Free(findTexture);
+
+    if (returnTexture)
+        AddRef(returnTexture);
+
+    return returnTexture;
+}

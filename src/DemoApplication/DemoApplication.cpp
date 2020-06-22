@@ -664,6 +664,8 @@ bool RenderApplication::Tick(const ApplicationTickData& tickData)
     }
 
     m_camera->EndFrame();
+
+    Input::EndFrame();
 #endif
 
     frameStatsHelper.EndTick(tickTicker.Update());

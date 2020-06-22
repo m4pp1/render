@@ -34,6 +34,7 @@ namespace Input
 
     void                    PreMessageLoopUpdate();
     void                    Update(float dt);
+    void                    EndFrame();
 
     const State&            GetState();
 

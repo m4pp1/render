@@ -350,6 +350,11 @@ void Input::Update(float dt)
 #endif
 }
 
+void Input::EndFrame()
+{
+    // we don't need this, but it simplified android code
+}
+
 const Input::State& Input::GetState()
 {
     return g_state;

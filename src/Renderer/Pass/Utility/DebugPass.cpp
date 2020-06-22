@@ -9,13 +9,12 @@
 #include "RenderAPI/Core/Camera/Camera.h"
 #include "RenderAPI/Core/Manager/TextureManager.h"
 #include "Maths/Bounds.h"
+#include "System/Input.h"
 #include "System/Log.h"
 
 void DebugPass::Init(Device* device)
 {
-    TextureSetup texSetup;
-    texSetup.Init("glow.png");
-    m_texture = device->CreateTexture(texSetup);
+    m_texture = TextureManager::DEBUG_GetNext(nullptr);
 
     DebugText::Init(device);
     DebugLocator::Init(device);
@@ -85,6 +84,7 @@ void DebugPass::SetPassTimings(const PassTimingVector& timings)
 
 void DebugPass::BeginView(Device* device)
 {
+    //
     DebugText::BeginView();
     DebugLocator::BeginView();
     DebugLine::BeginView();
@@ -92,7 +92,8 @@ void DebugPass::BeginView(Device* device)
     DebugBounds::BeginView();
     DebugQuad::BeginView();
 
-#if 0 // debugs
+    // debugs
+#if 0 
     DebugSphere::Queue(glm::vec3(0), 1.0f, true);
     Bounds bounds;
     bounds.Set(glm::vec3(-0.5f), glm::vec3(0.5f));
@@ -100,6 +101,7 @@ void DebugPass::BeginView(Device* device)
     float radius = bounds.CalcRadius();
 #endif
 
+    //
     float total = m_frameStats.Total();
 
     m_engineTime.Update(m_frameStats.engineTime);
@@ -141,6 +143,7 @@ void DebugPass::BeginView(Device* device)
     //Log("%s\n", m_statusText);
     DebugText::Render2D(m_statusText, glm::vec3(-1.0f, -0.95f, 0), glm::vec4(1, 1, 1, 1));
 
+    //
 #if 0
     float fontHeightPixels = 8.0f;
     float fontHeight = (fontHeightPixels * 2.0f) / (float)device->GetHeight(); // font isn't a fixed size regardless of resolution, so this doesn't work
@@ -161,7 +164,28 @@ void DebugPass::BeginView(Device* device)
         y -= fontHeight;
     }
 
-    DebugQuad::Queue(m_texture, glm::vec2(0, 0), glm::vec2(0.5f, 1));
+    //
+    if (m_texture)
+    {
+        float sizeY = 0.5f;
+        glm::vec2 size(sizeY / device->GetAspect(), sizeY);
+        glm::vec2 offset(-1.0f + (size.x), 1.0f - (size.y));
+        //float offset = -1.0f + (textureSize / 2.0f);
+        DebugQuad::Queue(m_texture, glm::vec2(offset), size);
+
+        char buf[256];
+        sprintf(buf, "%s (%dx%d)", m_texture->GetName().c_str(), m_texture->GetWidth(), m_texture->GetHeight());
+        DebugText::Render2D(buf, glm::vec3(-1.0f, 1.0f - (size.y*2.0f + DebugText::GetFontHeight()), 0), glm::vec4(1, 1, 1, 1));
+
+        static bool lastState;
+        bool currState = Input::GetState().m_mouseButtons & Input::State::MouseButtonL;
+        if (currState && !lastState)
+            m_texture = TextureManager::DEBUG_GetNext(m_texture);
+        lastState = currState;
+
+        if (Input::Pressed('X'))
+            m_texture = TextureManager::DEBUG_GetNext(m_texture);
+    }
 
     m_beginViewCalled = true;
 }

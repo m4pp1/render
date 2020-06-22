@@ -10,6 +10,11 @@
 #include "System/Log.h"
 #include "Maths/MiscGLM.h"
 
+#ifdef VULKAN
+// very naughty
+#include "RenderAPI/Vulkan/Derived/VulkanTexture.h"
+#endif
+
 namespace DebugQuad
 {
     PipelineState* g_pipelineState;
@@ -105,11 +110,38 @@ namespace DebugQuad
 
                 device->ChangeMaterialTexture(g_material, 0, quad.texture, true);
 
+                #ifdef VULKAN
+                VulkanTexture* deviceTexture = (VulkanTexture*)quad.texture;
+                Image& image = (Image&)deviceTexture->GetCurrentSwapImage();
+                Image::SubresourceState* subresourceState = image.GetSubresourceState(0, 0);
+                VkImageLayout oldLayout = subresourceState->m_imageLayout;
+                VkImageLayout newLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
+                image.TransitionImageLayout(
+                    gVulkan.m_currCommandBuffer->Get(),
+                    0, image.m_mipLevels,
+                    0, image.m_numLayers,
+                    image.m_format,
+                    oldLayout,
+                    newLayout,
+                    VK_IMAGE_ASPECT_COLOR_BIT);
+                #endif
+
                 device->SetObjectRenderData(objectRenderData);
                 device->SetPipelineState(g_pipelineState);
                 device->SetMaterial(g_material);
 
                 device->Draw((uint)4, 0);
+
+                #ifdef VULKAN
+                image.TransitionImageLayout(
+                    gVulkan.m_currCommandBuffer->Get(),
+                    0, image.m_mipLevels,
+                    0, image.m_numLayers,
+                    image.m_format,
+                    newLayout,
+                    oldLayout,
+                    VK_IMAGE_ASPECT_COLOR_BIT);
+                #endif
             }
 
             if (g_numAttempted > MaxQuads)
