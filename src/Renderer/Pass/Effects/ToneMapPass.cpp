@@ -253,7 +253,7 @@ void ToneMapPass::AddDebugSubPass(const TemplateData& templateData, std::vector<
 
     //dont_need_to_fill_slots_with_reflection:setup.AddFragColourPassInput("g_colourTexture", "tonemap-adapt"); // dummy colour texture for slot 0
     setup.AddFragColourPassInput("g_downscaleTexture", "tonemap-adapt");
-    setup.AddColourOutput("tonemap-output", BlendMode_Alpha);
+    setup.AddColourOutput("tonemap-output", BlendMode_Alpha, LoadOp_Load);
     setup.SetVertShader("CopyVertex.hlsl");
     setup.SetFragShader(FragShaderData("ToneMapPixel.hlsl", &m_applyFragUB, defines.c_str()));
 #else
