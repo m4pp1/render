@@ -4,6 +4,7 @@
 #include "DemoApplication/DemoApplication.h"
 #include "DemoApplication/SkySphere.h"
 #include "DemoApplication/StubPass.h"
+#include "Renderer/DebugUtil/DebugQuad.h"
 
 float ambient = 0.2f; // note: overridden by Sample
 
@@ -31,6 +32,9 @@ RenderApplication::RenderApplication()
     m_options.m_tiledLighting = false;
     m_options.m_postProc = false; // needs debugging ;P
     m_options.m_halfRes = true;
+#else
+    // TEMP hack
+    m_options.m_deferred = false; // off by default for now
 #endif
 
     m_applicationOptions.push_back(ApplicationOption("--culling", "Object culling", m_options.m_culling));
@@ -619,7 +623,8 @@ bool RenderApplication::Tick(const ApplicationTickData& tickData)
     m_device->PopulatePassTimings(timings); // on vulkan this information is actually updated after BeginFrame(), but a little latency seems ok
     m_debugPass->SetPassTimings(timings);
 
-	m_device->BeginFrame();
+    DebugQuad::BeginFrame(m_device);
+    m_device->BeginFrame();
 
     m_scene->ApplySceneLightsToViewLighting(m_device->GetLightingConfig(), viewLighting);
 
@@ -666,6 +671,8 @@ bool RenderApplication::Tick(const ApplicationTickData& tickData)
     m_camera->EndFrame();
 
     Input::EndFrame();
+
+    DebugQuad::EndFrame(m_device);
 #endif
 
     frameStatsHelper.EndTick(tickTicker.Update());

@@ -25,7 +25,7 @@ VulkanMaterial::VulkanMaterial(VulkanPipelineState* pipeline, const MaterialSetu
     VkDevice vkLogicalDevice = gVulkan.GetVkDevice();
     size_t numSwapIndex = gVulkan.m_swapChain.GetNum();
 
-    if (!strcmp(materialSetup.m_name.c_str(), "bob.md5mesh-material#0"))
+    if (!strcmp(materialSetup.m_name.c_str(), "DebugQuad"))
         numSwapIndex = numSwapIndex;
 
     // reflect bindings once, from the unoptimised compile
@@ -219,7 +219,7 @@ VulkanMaterial::~VulkanMaterial()
     for (CustomSamplerSlot& slot : m_customSamplers)
         delete slot.m_sampler;
 
-    m_descriptorSet.Done();
+    m_descriptorSet.Done(&gVulkan.m_logicalDevice, gVulkan.m_descriptorPool[Vulkan::DescriptorSet_Material].Get());
 }
 
 void VulkanMaterial::Bind()
@@ -311,22 +311,20 @@ void VulkanMaterial::WriteCustomSampler(const CustomSamplerSlot& slot, size_t sw
         deviceSampler->m_imageSampler.m_vkSampler);
 }
 
-void VulkanMaterial::ChangeTexture(LogicalDevice* logicalDevice, const size_t id, VulkanTexture* texture, int firstSwapIndex, int numSwapIndex)
+VulkanTexture* VulkanMaterial::TempChangeTexture(LogicalDevice* logicalDevice, const size_t id, VulkanTexture* texture, size_t swapIndex)
 {
     TextureSlot& slot = m_textureSlots[id]; // replacment by index in the array is not good
+    VulkanTexture* oldTexture = slot.m_texture;
 
-    // release old
-    TextureManager::Free(slot.m_texture);
-
-    // set new
     slot.m_texture = texture;
-    TextureManager::AddRef(texture);
 
     // update descriptors
-    for (size_t swapIndex = firstSwapIndex; swapIndex < firstSwapIndex + numSwapIndex; ++swapIndex)
     {
         DescriptorSetChain::DescriptorWrites descriptorWrites(m_descriptorSet.Get(swapIndex));
         WriteTexture(slot, swapIndex, descriptorWrites);
         m_descriptorSet.Write(logicalDevice->GetDevice(), descriptorWrites, gVulkan.m_descriptorSetLayout[Vulkan::DescriptorSet_Material]);
     }
+
+    slot.m_texture = oldTexture;
+    return oldTexture;
 }

@@ -5,6 +5,7 @@
 #include "VulkanCommon.h"
 #include "VulkanDebug.h"
 #include "DescriptorSetLayout.h"
+#include "DeferredDestroy.h" // bad. move code to cpp
 
 struct DescriptorSetChain
 {
@@ -185,9 +186,24 @@ struct DescriptorSetChain
             nullptr);
     }
 
-    void Done()
+    void Done(LogicalDevice* logicalDevice, VkDescriptorPool vkDescriptorPool)
     {
-        // TODO: currently freed with pool, but could be manually freed
+#if 0
+        VkResult result = vkFreeDescriptorSets(logicalDevice->GetDevice(), vkDescriptorPool, (uint32_t)m_descriptorSets.size(), m_descriptorSets.data());
+        assert(result == VK_SUCCESS);
+#else
+        DeferredDestroy::Destroy(vkDescriptorPool, (uint32_t)m_descriptorSets.size(), m_descriptorSets.data());
+        /*DeferredDestroy::Data destroyData;
+        destroyData.type = DeferredDestroy::Data::ResourceType_DescriptorSet;
+        destroyData.frameIndex = DeferredDestroy::m_frameIndex;
+
+        DeferredDestroy::Data::DescriptorSetParams& params = destroyData.descriptorSetData;
+        params.vkDescriptorPool = vkDescriptorPool;
+        assert(m_descriptorSets.size() < ARRAY_SIZE(params.vkDescriptorSets));
+        memcpy(params.vkDescriptorSets, m_descriptorSets.data(), m_descriptorSets.size() * sizeof(VkDescriptorSet));
+        params.numDescriptorSets = (uint32_t)m_descriptorSets.size();
+        DeferredDestroy::m_deferredDestroys.push_back(destroyData);*/
+#endif
     }
 
     VkDescriptorSet Get(size_t swapIndex) const { return m_descriptorSets[swapIndex]; }

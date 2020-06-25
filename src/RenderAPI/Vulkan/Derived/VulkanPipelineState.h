@@ -44,35 +44,36 @@ private:
         VulkanRenderPass* renderPass,
         SwapChain* swapChain,
         const PipelineStateSetup& pipelineStateSetup,
-        const PipelineStateVariant& variant);
+        const PipelineStateVariant& variant) const;
 
     void PopulateShaderStages(
         std::vector<VkPipelineShaderStageCreateInfo>& shaderStages,
         VkDevice vkLogicalDevice,
         const VulkanShaderCode* vertexCode,
-        const VulkanShaderCode* fragmentCode);
+        const VulkanShaderCode* fragmentCode) const;
 
-    void PopulateVertexInputState(VkPipelineVertexInputStateCreateInfo& vertexInputState, const VulkanVertexLayout* vertexLayout);
-    void PopulateInputAssembly(VkPipelineInputAssemblyStateCreateInfo& inputAssembly, const DeviceTopology topology);
-    void PopulateViewportState(VkPipelineViewportStateCreateInfo& viewportState, SwapChain* swapChain);
-    void PopulateRasterizationState(VkPipelineRasterizationStateCreateInfo& rasterizationState, const RasteriserStateSetup& rasterizationSetup, const PipelineStateVariant& variant);
-    void PopulateMultisampleState(VkPipelineMultisampleStateCreateInfo& multisampling);
-    void PopulateColorBlend(VkPipelineColorBlendStateCreateInfo& colourBlending, const BlendStateSetup& defaultBlend, std::vector<BlendStateSetup> perPassBlend, const uint32_t numOutputs);
-    void PopulateDepthStencilState(VkPipelineDepthStencilStateCreateInfo& depthStencil, const DepthStencilStateSetup& depthStencilSetup, const PipelineStateVariant& variant);
-    void PopulateDynamicState(std::vector<VkDynamicState>& dynamicState);
+    void PopulateVertexInputState(VkPipelineVertexInputStateCreateInfo& vertexInputState, const VulkanVertexLayout* vertexLayout) const;
+    void PopulateInputAssembly(VkPipelineInputAssemblyStateCreateInfo& inputAssembly, const DeviceTopology topology) const;
+    void PopulateViewportState(VkPipelineViewportStateCreateInfo& viewportState, SwapChain* swapChain) const;
+    void PopulateRasterizationState(VkPipelineRasterizationStateCreateInfo& rasterizationState, const RasteriserStateSetup& rasterizationSetup, const PipelineStateVariant& variant) const;
+    void PopulateMultisampleState(VkPipelineMultisampleStateCreateInfo& multisampling) const;
+    void PopulateColorBlend(VkPipelineColorBlendStateCreateInfo& colourBlending, const BlendStateSetup& defaultBlend, std::vector<BlendStateSetup> perPassBlend, const uint32_t numOutputs) const;
+    void PopulateDepthStencilState(VkPipelineDepthStencilStateCreateInfo& depthStencil, const DepthStencilStateSetup& depthStencilSetup, const PipelineStateVariant& variant) const;
+    void PopulateDynamicState(std::vector<VkDynamicState>& dynamicState) const;
 
 private:
     static std::vector<VulkanPipelineState*> s_allPipeline;
 
-    void DestroyPipeline();
+    void CreateReflectionVariant() const;
+    void DestroyPipeline(/*const bool retainDefaultHash*/);
 
     ResourceName m_name;
     PipelineStateSetup m_pipelineStateSetup;
 
     typedef std::map<PipelineStateVariantStack::HashType, VulkanPipelineStateVariantData> VariantHashToData;
-    VariantHashToData m_pipelineMap;
+    mutable VariantHashToData m_pipelineMap;
 
     // TODO: move these into a temp struct or something
     // they only exist to avoid references to dead stack objects
-    std::vector<VkPipelineColorBlendAttachmentState> m_colorBlendAttachment;
+    mutable std::vector<VkPipelineColorBlendAttachmentState> m_colorBlendAttachment;
 };

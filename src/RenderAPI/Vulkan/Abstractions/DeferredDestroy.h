@@ -17,13 +17,23 @@ namespace DeferredDestroy
             #define VULKAN_DEFERRED_DESTROY(TYPE,FUNC) ResourceType_##TYPE,
             #include "DeferredDestroyTypes.h"
             #undef  VULKAN_DEFERRED_DESTROY
+            ResourceType_DescriptorSet,
         } type;
+
+        struct DescriptorSetParams // c doesn't like me referencing it if this is defined inside the anonymous union
+        {
+            VkDescriptorPool vkDescriptorPool;
+            VkDescriptorSet vkDescriptorSets[4];
+            uint32_t numDescriptorSets;
+        };
 
         union
         {
             #define VULKAN_DEFERRED_DESTROY(TYPE,FUNC) Vk##TYPE TYPE;
             #include "DeferredDestroyTypes.h"
             #undef  VULKAN_DEFERRED_DESTROY
+
+            DescriptorSetParams descriptorSetData;
         };
 
         int frameIndex;
@@ -46,4 +56,19 @@ namespace DeferredDestroy
         }
     #include "DeferredDestroyTypes.h"
     #undef  VULKAN_DEFERRED_DESTROY
+
+    inline void Destroy(VkDescriptorPool vkDescriptorPool, uint32_t descriptorSetCount, const VkDescriptorSet* pDescriptorSets)
+    {
+        Data destroyData;
+        destroyData.type = Data::ResourceType_DescriptorSet;
+        destroyData.frameIndex = m_frameIndex;
+
+        Data::DescriptorSetParams& params = destroyData.descriptorSetData;
+        params.vkDescriptorPool = vkDescriptorPool;
+        assert(descriptorSetCount <= ARRAY_SIZE(params.vkDescriptorSets));
+        memcpy(params.vkDescriptorSets, pDescriptorSets, descriptorSetCount * sizeof(VkDescriptorSet));
+        params.numDescriptorSets = descriptorSetCount;
+
+        DeferredDestroy::m_deferredDestroys.push_back(destroyData);
+    }
 }

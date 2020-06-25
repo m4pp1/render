@@ -97,6 +97,16 @@ void TextureManager::Free(Texture* texture)
     assertm(false, "TextureManager tried to free a texture which was not registered");
 }
 
+Texture* TextureManager::DEBUG_ValidateTexture(Texture* findTexture)
+{
+    for(Texture* texture : sm_this->m_textures)
+        if (texture == findTexture)
+            return texture;
+
+    return DEBUG_GetNext(nullptr);
+}
+
+
 Texture* TextureManager::DEBUG_GetNext(Texture* findTexture)
 {
     TextureList& textures = sm_this->m_textures;
@@ -128,19 +138,25 @@ Texture* TextureManager::DEBUG_GetNext(Texture* findTexture)
         }
 
         // if valid, return it
-        if ((*iter)->GetType() != Texture::StagingWrite &&
-            ((*iter)->GetFlags() & Texture::Flag_Present) == 0)
+        Texture* foundTexture = (*iter);
+        if (foundTexture->GetType() != Texture::StagingWrite &&
+            foundTexture->GetType() != Texture::DepthBuffer && // skip until i can shim in an aspect
+            foundTexture->GetDepth() == 1 && // 3d textures (eg. tiles)
+            foundTexture->GetNumLayers() == 1 && // multi-layer (eg. g_finalSSAO)
+            (foundTexture->GetFlags() & Texture::Flag_Present) == 0)
         {
             returnTexture = *iter;
             break;
         }
     }
 
+/* textures like DummyRT are only held by one thing (Vulkan), so this is too dangerous
     if (findTexture)
         Free(findTexture);
 
     if (returnTexture)
         AddRef(returnTexture);
+*/
 
     return returnTexture;
 }

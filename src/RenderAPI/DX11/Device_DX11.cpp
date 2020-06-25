@@ -625,7 +625,13 @@ void Device::UnmapMaterialStorageBuffer(Material* material, ShaderType shaderTyp
     static_cast<DX11Material*>(material)->UnmapStructuredBuffer(this, shaderType, id);
 }
 
-void Device::ChangeMaterialTexture(Material* material, const size_t id, Texture* texture, bool justCurrentSwapIndex)
+void* Device::PushChangeMaterialTexture(Material* material, const size_t id, Texture* texture)
+{
+    // TODO:
+    return nullptr;
+}
+
+void Device::PopChangeMaterialTexture(Material* material, const size_t id, void* state)
 {
     // TODO:
 }

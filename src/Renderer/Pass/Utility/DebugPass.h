@@ -21,17 +21,17 @@ public:
     }
 
     // DeviceInitable interface
-    void Init(Device* device);
-    void Done(Device* device);
-    void BeginView(Device* device);
-    void SetCamera(Camera* camera);
+    void Init(Device* device) override;
+    void Done(Device* device) override;
+    void BeginView(Device* device) override;
+    void SetCamera(Camera* camera) override;
 
     //
     void SetStats(const FrameStats& frameStats, const glm::vec2& resolution);
     void SetPassTimings(const PassTimingVector& timings);
 
 protected:
-    void GatherSubPassSetups(const TemplateData& templateData, std::vector<SubPassSetup>& subPassSetups)
+    void GatherSubPassSetups(const TemplateData& templateData, std::vector<SubPassSetup>& subPassSetups) override
     {
         SubPassSetup setup(templateData, "debug");
         setup.AddColourOutput(SubPassSetup::AttachmentNameSource, BlendMode_None, LoadOp_Load);
@@ -41,7 +41,10 @@ protected:
         subPassSetups.push_back(setup);
     }
 
-    void Render(Device* device, const RenderData& renderData);
+    void Begin(Device* device) override;
+    void PreRender(Device* device, std::vector<Texture*> inputTextures) override;
+    void Render(Device* device, const RenderData& renderData) override;
+    void End(Device* device) override;
 
 private:
     char m_statusText[256];

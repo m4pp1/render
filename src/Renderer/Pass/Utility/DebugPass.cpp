@@ -26,8 +26,6 @@ void DebugPass::Init(Device* device)
 
 void DebugPass::Done(Device* device)
 {
-    TextureManager::Free(m_texture);
-
     DebugText::Done(device);
     DebugLocator::Done(device);
     DebugLine::Done(device);
@@ -165,6 +163,33 @@ void DebugPass::BeginView(Device* device)
     }
 
     //
+    Texture* oldTexture = m_texture;
+    m_texture = TextureManager::DEBUG_ValidateTexture(m_texture);
+    if (m_texture != oldTexture)
+        printf("bum\n");
+
+    m_beginViewCalled = true;
+}
+
+void DebugPass::SetCamera(Camera* camera)
+{
+    DebugText::SetViewMatrix(camera->GetViewMatrix(), camera->GetProjMatrix());
+}
+
+void DebugPass::Begin(Device* device)
+{
+}
+
+void DebugPass::PreRender(Device* device, std::vector<Texture*> inputTextures)
+{
+    bool textureInvalid = false;
+    for (Texture* texture : inputTextures)
+        if (m_texture == texture)
+            textureInvalid = true;
+
+    if (textureInvalid)
+        m_texture = TextureManager::DEBUG_GetNext(m_texture);
+
     if (m_texture)
     {
         float sizeY = 0.5f;
@@ -176,23 +201,9 @@ void DebugPass::BeginView(Device* device)
         char buf[256];
         sprintf(buf, "%s (%dx%d)", m_texture->GetName().c_str(), m_texture->GetWidth(), m_texture->GetHeight());
         DebugText::Render2D(buf, glm::vec3(-1.0f, 1.0f - (size.y*2.0f + DebugText::GetFontHeight()), 0), glm::vec4(1, 1, 1, 1));
-
-        static bool lastState;
-        bool currState = Input::GetState().m_mouseButtons & Input::State::MouseButtonL;
-        if (currState && !lastState)
-            m_texture = TextureManager::DEBUG_GetNext(m_texture);
-        lastState = currState;
-
-        if (Input::Pressed('X'))
-            m_texture = TextureManager::DEBUG_GetNext(m_texture);
     }
 
-    m_beginViewCalled = true;
-}
-
-void DebugPass::SetCamera(Camera* camera)
-{
-    DebugText::SetViewMatrix(camera->GetViewMatrix(), camera->GetProjMatrix());
+    DebugQuad::PreRender(device);
 }
 
 void DebugPass::Render(Device* device, const RenderData& renderData)
@@ -220,4 +231,29 @@ void DebugPass::Render(Device* device, const RenderData& renderData)
     DebugQuad::RenderAll(device);
 
     //PopDepthStencilState();
+}
+
+void DebugPass::End(Device* device)
+{
+    DebugQuad::PostRender(device);
+
+    // handle changing the texture *after* calling PostRender,
+    // otherwise we can end up transitioning the wrong texture
+
+    if (m_texture)
+    {
+        static bool lastState;
+        bool currState = Input::GetState().m_mouseButtons & Input::State::MouseButtonL;
+        if (currState && !lastState)
+            m_texture = TextureManager::DEBUG_GetNext(m_texture);
+        lastState = currState;
+
+        if (Input::Pressed('X'))
+            m_texture = TextureManager::DEBUG_GetNext(m_texture);
+    }
+
+    // fudge: now when we call DebugQuad::BeginFrame() effectively too early (ie. before the view is setup)
+    // it at least has the data which will be used on the next frame
+    DebugQuad::BeginView();
+    DebugQuad::Queue(m_texture, glm::vec2(0), glm::vec2(0));
 }

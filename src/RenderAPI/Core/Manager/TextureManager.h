@@ -24,6 +24,7 @@ public:
 
 protected:
     static void Register(Texture* texture); // for *Texture
+    static Texture* DEBUG_ValidateTexture(Texture* findTexture);
     static Texture* DEBUG_GetNext(Texture* findTexture);
 
 private:

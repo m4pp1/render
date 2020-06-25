@@ -447,6 +447,16 @@ void SubPass::Begin(Device* device)
     if (m_flags & Flag_UseRenderPass)
 #endif
     {
+        // >> fudge for texture viewer in DebugPass
+        std::vector<Texture*> passInputs;
+        for (const AttachmentRef* ref : m_passInputs)
+            passInputs.push_back(ref->m_attachment->m_outputTexture);
+        for (const AttachmentRef* ref : m_outputs)
+            if (ref->m_loadOp == Pass::LoadOp_Load)
+            passInputs.push_back(ref->m_attachment->m_outputTexture);
+        m_ownerPass->PreRender(device, passInputs);
+        // <<
+
         assert(m_currDynamicData->m_renderPass);
         device->BeginPass(m_currDynamicData->m_renderPass);
     }

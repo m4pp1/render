@@ -32,6 +32,15 @@ namespace DeferredDestroy
                 #define VULKAN_DEFERRED_DESTROY(TYPE,FUNC) case Data::ResourceType_##TYPE: FUNC; break;
                 #include "DeferredDestroyTypes.h"
                 #undef VULKAN_DEFERRED_DESTROY
+                case Data::ResourceType_DescriptorSet:
+                    {
+                        VkResult result = vkFreeDescriptorSets(vkLogicalDevice,
+                            data.descriptorSetData.vkDescriptorPool,
+                            data.descriptorSetData.numDescriptorSets,
+                            data.descriptorSetData.vkDescriptorSets);
+                        assert(result == VK_SUCCESS);
+                    }
+                    break;
 
                 default: assert(false);
                 }
