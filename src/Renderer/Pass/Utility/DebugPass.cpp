@@ -32,6 +32,8 @@ void DebugPass::Done(Device* device)
     DebugSphere::Done(device);
     DebugBounds::Done(device);
     DebugQuad::Done(device);
+
+    m_texture = nullptr;
 }
 
 void DebugPass::SetStats(const FrameStats& frameStats, const glm::vec2& resolution)
@@ -162,12 +164,6 @@ void DebugPass::BeginView(Device* device)
         y -= fontHeight;
     }
 
-    //
-    Texture* oldTexture = m_texture;
-    m_texture = TextureManager::DEBUG_ValidateTexture(m_texture);
-    if (m_texture != oldTexture)
-        printf("bum\n");
-
     m_beginViewCalled = true;
 }
 
@@ -182,6 +178,8 @@ void DebugPass::Begin(Device* device)
 
 void DebugPass::PreRender(Device* device, std::vector<Texture*> inputTextures)
 {
+    m_texture = TextureManager::DEBUG_ValidateTexture(m_texture);
+
     bool textureInvalid = false;
     for (Texture* texture : inputTextures)
         if (m_texture == texture)

@@ -15,6 +15,8 @@
 #include "RenderAPI/Vulkan/Derived/VulkanTexture.h"
 #endif
 
+//#define DEBUG_QUAD
+
 namespace DebugQuad
 {
     PipelineState* g_pipelineState;
@@ -71,6 +73,7 @@ namespace DebugQuad
     {
         delete g_vertexBuffer;
         device->DestroyPipelineState(g_pipelineState);
+        g_pipelineState = nullptr;
         //MaterialManager::Free(g_material);
     }
 
@@ -94,27 +97,8 @@ namespace DebugQuad
         g_numAttempted++;
     }
 #ifdef VULKAN
-    VkImageLayout oldLayout;
+    VkImageLayout oldLayout; // obviously store this somewhere else
 #endif
-    void BeginFrame(Device* device)
-    {
-        /*for (int i = 0; i < g_numQuads; ++i)
-        {
-            Quad& quad = g_quads[i];
-
-            //quad.pushState = device->PushChangeMaterialTexture(g_material, 0, quad.texture);
-
-            GenericMaterialTextureSetup texSetup(GenericMaterialSlotID_Diffuse0);
-            texSetup.m_existingTexture = quad.texture;
-            GenericMaterialSetup matSetup;
-            matSetup.m_name = "DebugQuad";
-            matSetup.SetTexture(ShaderType_Frag, texSetup);
-
-            g_material = MaterialManager::Alloc(g_pipelineState, matSetup);
-
-            Log("BeginFrame: %s\n", quad.texture->GetName().c_str());
-        }*/
-    }
 
     void PreRender(Device* device)
     {
@@ -123,8 +107,10 @@ namespace DebugQuad
         {
             Quad& quad = g_quads[i];
 
+            #ifdef DEBUG_QUAD
             if (quad.texture->GetName() == "mainScene-velocity")
                 printf("plap\n");
+            #endif
 
             // moved from BeginFrame(), which tbh is considerably more sane. that was stale data
             GenericMaterialTextureSetup texSetup(GenericMaterialSlotID_Diffuse0);
@@ -134,8 +120,9 @@ namespace DebugQuad
             matSetup.SetTexture(ShaderType_Frag, texSetup);
             g_material = MaterialManager::Alloc(g_pipelineState, matSetup);
 
-            //
+            #ifdef DEBUG_QUAD
             Log("PreRender: transitioning %s to RO\n", quad.texture->GetName().c_str());
+            #endif
 
             Image& image = (Image&)((VulkanTexture*)quad.texture)->GetCurrentSwapImage();
             Image::SubresourceState* subresourceState = image.GetSubresourceState(0, 0);
@@ -171,7 +158,9 @@ namespace DebugQuad
                 device->SetPipelineState(g_pipelineState);
                 device->SetMaterial(g_material);
 
+                #ifdef DEBUG_QUAD
                 Log("RenderAll: render %s\n", quad.texture->GetName().c_str());
+                #endif
 
                 device->Draw((uint)4, 0);
             }
@@ -187,10 +176,10 @@ namespace DebugQuad
         {
             Quad& quad = g_quads[i];
 
-            //device->PopChangeMaterialTexture(g_material, 0, quad.pushState);
-
 #ifdef VULKAN
+            #ifdef DEBUG_QUAD
             Log("PostRender: render %s\n", quad.texture->GetName().c_str());
+            #endif
 
             if (oldLayout == VK_IMAGE_LAYOUT_UNDEFINED)
                 continue;
@@ -206,12 +195,8 @@ namespace DebugQuad
                 oldLayout,
                 VK_IMAGE_ASPECT_COLOR_BIT);
 #endif
-
         }
-    }
 
-    void EndFrame(Device* device)
-    {
         if (g_material)
             MaterialManager::Free(g_material);
     }

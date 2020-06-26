@@ -28,8 +28,6 @@ public:
     void* MapStorageBuffer(LogicalDevice* logicalDevice, const ShaderType shaderType, const size_t id)  { return m_storageSlots.Map(logicalDevice, shaderType, id);     }
     void UnmapStorageBuffer(LogicalDevice* logicalDevice, const ShaderType shaderType, const size_t id) { return m_storageSlots.Unmap(logicalDevice, shaderType, id);   }
 
-    VulkanTexture* TempChangeTexture(LogicalDevice* logicalDevice, const size_t id, VulkanTexture* texture, size_t swapIndex);
-
     void Bind();
 
 private:

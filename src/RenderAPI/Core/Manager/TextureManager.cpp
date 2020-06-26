@@ -97,10 +97,21 @@ void TextureManager::Free(Texture* texture)
     assertm(false, "TextureManager tried to free a texture which was not registered");
 }
 
+
+static bool IsValidTexture(Texture* texture)
+{
+    return (texture->GetType() != Texture::StagingWrite &&
+        texture->GetType() != Texture::DepthBuffer && // skip until i can shim in an aspect
+        texture->GetDepth() == 1 && // 3d textures (eg. tiles)
+        texture->GetNumLayers() == 1 && // multi-layer (eg. g_finalSSAO)
+        (texture->GetFlags() & Texture::Flag_Present) == 0);
+}
+
+
 Texture* TextureManager::DEBUG_ValidateTexture(Texture* findTexture)
 {
     for(Texture* texture : sm_this->m_textures)
-        if (texture == findTexture)
+        if (texture == findTexture && IsValidTexture(findTexture))
             return texture;
 
     return DEBUG_GetNext(nullptr);
@@ -139,11 +150,7 @@ Texture* TextureManager::DEBUG_GetNext(Texture* findTexture)
 
         // if valid, return it
         Texture* foundTexture = (*iter);
-        if (foundTexture->GetType() != Texture::StagingWrite &&
-            foundTexture->GetType() != Texture::DepthBuffer && // skip until i can shim in an aspect
-            foundTexture->GetDepth() == 1 && // 3d textures (eg. tiles)
-            foundTexture->GetNumLayers() == 1 && // multi-layer (eg. g_finalSSAO)
-            (foundTexture->GetFlags() & Texture::Flag_Present) == 0)
+        if (IsValidTexture(foundTexture))
         {
             returnTexture = *iter;
             break;

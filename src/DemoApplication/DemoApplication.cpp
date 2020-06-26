@@ -4,7 +4,6 @@
 #include "DemoApplication/DemoApplication.h"
 #include "DemoApplication/SkySphere.h"
 #include "DemoApplication/StubPass.h"
-#include "Renderer/DebugUtil/DebugQuad.h"
 
 float ambient = 0.2f; // note: overridden by Sample
 
@@ -623,7 +622,6 @@ bool RenderApplication::Tick(const ApplicationTickData& tickData)
     m_device->PopulatePassTimings(timings); // on vulkan this information is actually updated after BeginFrame(), but a little latency seems ok
     m_debugPass->SetPassTimings(timings);
 
-    DebugQuad::BeginFrame(m_device);
     m_device->BeginFrame();
 
     m_scene->ApplySceneLightsToViewLighting(m_device->GetLightingConfig(), viewLighting);
@@ -671,8 +669,6 @@ bool RenderApplication::Tick(const ApplicationTickData& tickData)
     m_camera->EndFrame();
 
     Input::EndFrame();
-
-    DebugQuad::EndFrame(m_device);
 #endif
 
     frameStatsHelper.EndTick(tickTicker.Update());

@@ -112,8 +112,8 @@ namespace VulkanDebug
             Log("%s\n", message);
 
             #ifdef ASSERT_ON_VALIDATION_ERROR
-//            if (flags & (VK_DEBUG_REPORT_ERROR_BIT_EXT|VK_DEBUG_REPORT_WARNING_BIT_EXT))
-//                assertm(false, "validation error, see above");
+            if (flags & (VK_DEBUG_REPORT_ERROR_BIT_EXT|VK_DEBUG_REPORT_WARNING_BIT_EXT))
+                assertm(false, "validation error, see above");
             #endif
 
             return VK_FALSE;
