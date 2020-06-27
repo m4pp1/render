@@ -238,10 +238,12 @@ VulkanPipelineStateVariantData VulkanPipelineState::Create(
 
 void VulkanPipelineState::DestroyPipeline(/*const bool retainDefaultHash*/)
 {
+#if 0//def DEBUG_USE_OBJECT_NAMES
     Log("VulkanPipelineState::DestroyPipeline() %s\n", m_name.m_text.c_str());
 
     if (!strcmp(m_name.m_text.c_str(), "quadPipeline"))
         m_name = m_name;
+#endif
 
 #if 1
     for(const std::pair<PipelineStateVariantStack::HashType, VulkanPipelineStateVariantData>& pair : m_pipelineMap)

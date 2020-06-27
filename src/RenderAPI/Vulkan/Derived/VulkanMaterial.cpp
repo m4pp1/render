@@ -25,8 +25,8 @@ VulkanMaterial::VulkanMaterial(VulkanPipelineState* pipeline, const MaterialSetu
     VkDevice vkLogicalDevice = gVulkan.GetVkDevice();
     size_t numSwapIndex = gVulkan.m_swapChain.GetNum();
 
-    if (!strcmp(materialSetup.m_name.c_str(), "DebugQuad"))
-        numSwapIndex = numSwapIndex;
+    //if (!strcmp(materialSetup.m_name.c_str(), "DebugQuad"))
+    //    numSwapIndex = numSwapIndex;
 
     // reflect bindings once, from the unoptimised compile
     const VulkanPipelineStateVariantData* variantData = pipeline->GetReflectionVariant();
