@@ -201,6 +201,9 @@ void DebugPass::PreRender(Device* device, std::vector<Texture*> inputTextures)
         //float offset = -1.0f + (textureSize / 2.0f);
         DebugQuad::Queue(m_texture, glm::vec2(offset), size);
 
+        m_buttonMin = offset - size;
+        m_buttonMax = offset + size;
+
         char buf[256];
         sprintf(buf, "%s (%dx%d)", m_texture->GetName().c_str(), m_texture->GetWidth(), m_texture->GetHeight());
         DebugText::Render2D(buf, glm::vec3(-1.0f, 1.0f - (size.y*2.0f + DebugText::GetFontHeight()), 0), glm::vec4(1, 1, 1, 1));
@@ -245,11 +248,19 @@ void DebugPass::End(Device* device)
 
     if (m_texture)
     {
-        static bool lastState;
-        bool currState = Input::GetState().m_mouseButtons & Input::State::MouseButtonL;
-        if (currState && !lastState)
-            m_texture = TextureManager::DEBUG_GetNext(m_texture);
-        lastState = currState;
+        static bool lastLButtonState;
+        const Input::State& state = Input::GetState();
+        bool currState = state.m_mouseButtons & Input::State::MouseButtonL;
+        if (currState && !lastLButtonState)
+        {
+            glm::vec2 mouse(state.m_mouseHomX, state.m_mouseHomY);
+            if (mouse.x >= m_buttonMin.x && mouse.x < m_buttonMax.x &&
+                mouse.y >= m_buttonMin.y && mouse.y < m_buttonMax.y)
+            {
+                m_texture = TextureManager::DEBUG_GetNext(m_texture);
+            }
+        }
+        lastLButtonState = currState;
 
         if (Input::Pressed('X'))
             m_texture = TextureManager::DEBUG_GetNext(m_texture);

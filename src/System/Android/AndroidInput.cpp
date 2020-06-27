@@ -6,6 +6,8 @@ namespace Input
 {
     struct AndroidState
     {
+        glm::vec2 m_windowSize;
+
         static const int MaxTouch = 8;
         glm::vec2 m_touch[MaxTouch];
         int m_touchMask;
@@ -85,6 +87,9 @@ namespace Input
             break;
         }
 
+        g_currState.m_windowSize.x = ANativeWindow_getWidth (state->window);
+        g_currState.m_windowSize.y = ANativeWindow_getHeight(state->window);
+
         return handled;
     }
 
@@ -162,7 +167,7 @@ namespace Input
 
     void Update(float dt)
     {
-#if 0
+#if 1
         Log("Frame");
         for(int i = 0; i < AndroidState::MaxTouch; ++i)
         {
@@ -236,6 +241,14 @@ namespace Input
                                              g_lastState.m_touch[heldID].y);
             g_appState.m_mouseButtons = Input::State::MouseButtonL;
         }
+
+        if (g_currState.m_numTouch == 1)
+        {
+            g_appState.m_mouseHomX =  (((centre.x / g_currState.m_windowSize.x) * 2.0f) - 1.0f);
+            g_appState.m_mouseHomY = -(((centre.y / g_currState.m_windowSize.y) * 2.0f) - 1.0f);
+        }
+        else
+            g_appState.m_mouseHomX = g_appState.m_mouseHomY = 0;
     }
 
     void EndFrame()

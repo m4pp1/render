@@ -343,6 +343,26 @@ void Input::Update(float dt)
         if (mouseState.rgbButtons[1])
             g_state.m_mouseButtons |= Input::State::MouseButtonR;
 
+        POINT absPos;
+        if (GetCursorPos(&absPos) && ScreenToClient(g_hWnd, &absPos))
+        {
+            RECT wndRect;
+            GetWindowRect(g_hWnd, &wndRect);
+            LONG w = (wndRect.right + 1) - wndRect.left;
+            LONG h = (wndRect.bottom + 1) - wndRect.top;
+            g_state.m_mouseHomX = (((float)absPos.x / (float)w) * 2.0f) - 1.0f;
+            g_state.m_mouseHomY = (((float)absPos.y / (float)h) * 2.0f) - 1.0f;
+
+            g_state.m_mouseHomY = -g_state.m_mouseHomY;
+
+            g_state.m_mouseHomX = std::max(-1.0f, std::min(g_state.m_mouseHomX, 1.0f));
+            g_state.m_mouseHomY = std::max(-1.0f, std::min(g_state.m_mouseHomY, 1.0f));
+        }
+
+        #if 0
+        Log("%4.02f %4.02f\n", g_state.m_mouseHomX, g_state.m_mouseHomY);
+        #endif
+
         #ifdef RAWINPUT_MOUSE_LOG_PER_FRAME
         Log("%d %d\n", g_state.m_mouseMoveX, g_state.m_mouseMoveY);
         #endif

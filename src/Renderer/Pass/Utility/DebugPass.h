@@ -59,4 +59,5 @@ private:
     PassTimingVector m_timings;
 
     Texture* m_texture;
+    glm::vec2 m_buttonMin, m_buttonMax;
 };

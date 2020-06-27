@@ -24,6 +24,8 @@ namespace Input
         float               m_padRY;
         float               m_padShoulder;
 
+        float               m_mouseHomX;   // homogenous coordinates
+        float               m_mouseHomY;
         int                 m_mouseMoveX;
         int                 m_mouseMoveY;
         int                 m_mouseWheel;
