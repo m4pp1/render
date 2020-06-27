@@ -190,8 +190,13 @@ void DebugPass::PreRender(Device* device, std::vector<Texture*> inputTextures)
 
     if (m_texture)
     {
+        #if 0
         float sizeY = 0.5f;
         glm::vec2 size(sizeY / device->GetAspect(), sizeY);
+        #else
+        float sizeX = 0.25f;
+        glm::vec2 size(sizeX, sizeX * device->GetAspect());
+        #endif
         glm::vec2 offset(-1.0f + (size.x), 1.0f - (size.y));
         //float offset = -1.0f + (textureSize / 2.0f);
         DebugQuad::Queue(m_texture, glm::vec2(offset), size);
