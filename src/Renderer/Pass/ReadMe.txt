@@ -7,8 +7,8 @@ classes implementing a pass derive Pass
 
 - these are generally broken down into 'SubPass'es, which reflects
   something more usable and logically grouped, eg.
-  - a scene renderer pass with opaque, light, transparent passes
-  - an ssao algorithm with multiple passes
+	- a scene renderer pass with opaque, light, transparent passes
+	- an ssao algorithm with multiple passes
 
 - where the input is simply 'the previous one in the chain'
   we can specify an input of AttachmentNameSource or AttachmentNameLastEnabled
