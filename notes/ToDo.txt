@@ -822,7 +822,7 @@ x VulkanDeviceMaterial.cpp: possibly remove VulkanTexture include
 x DX8InputKeyboard.cpp, DX8InputMouse.cpp: fix mouse spam on a define
 - srsly, if a texture is used for non-first time, check a loadop is given
 - downscale should apply to postprocesing too (really: downscale the backbuffer)
-- write a readme for Pass folder too
+x write a readme for Pass folder too
 - rename Renderer to Extensions
 
 debug texture viewer
