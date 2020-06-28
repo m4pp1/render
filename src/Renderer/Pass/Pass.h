@@ -341,7 +341,7 @@ public:
         Material*               m_input;
         int                     m_callbackID;
     };
-    virtual void PreRender(Device* device, std::vector<Texture*> inputTextures) {}
+    virtual void PreRender(Device* device, const std::vector<Texture*>& inputTextures) {}
     virtual void Render(Device* device, const RenderData& renderData) {} // called if m_debugCallbackID != -1
     virtual void End(Device* device) {}
     virtual void Detach(Device* device) {}

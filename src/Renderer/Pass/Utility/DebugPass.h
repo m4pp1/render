@@ -43,7 +43,7 @@ protected:
 
     void Update(const TemplateData& templateData) override;
     void Begin(Device* device) override;
-    void PreRender(Device* device, std::vector<Texture*> inputTextures) override;
+    void PreRender(Device* device, const std::vector<Texture*>& inputTextures) override;
     void Render(Device* device, const RenderData& renderData) override;
     void End(Device* device) override;
 

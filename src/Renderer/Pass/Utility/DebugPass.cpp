@@ -208,8 +208,8 @@ void DebugPass::Begin(Device* device)
 {
 }
 
-// SubPass PreRender (surely param should be const ref?)
-void DebugPass::PreRender(Device* device, std::vector<Texture*> inputTextures)
+// SubPass PreRender
+void DebugPass::PreRender(Device* device, const std::vector<Texture*>& inputTextures)
 {
     // basic validation check
     m_texture = TextureManager::DEBUG_ValidateTexture(m_texture);
