@@ -5,17 +5,25 @@
 #include "Renderer/DebugUtil/DebugLine.h"
 #include "Renderer/DebugUtil/DebugSphere.h"
 #include "Renderer/DebugUtil/DebugBounds.h"
+#include "Renderer/DebugUtil/DebugQuad.h"
 #include "RenderAPI/Core/Camera/Camera.h"
+#include "RenderAPI/Core/Manager/TextureManager.h"
 #include "Maths/Bounds.h"
+#include "System/Input.h"
 #include "System/Log.h"
+
+#define DEBUG_PASS_TIME_SMOOTHING
 
 void DebugPass::Init(Device* device)
 {
+    m_texture = TextureManager::DEBUG_GetNext(nullptr);
+
     DebugText::Init(device);
     DebugLocator::Init(device);
     DebugLine::Init(device);
     DebugSphere::Init(device);
     DebugBounds::Init(device);
+    DebugQuad::Init(device);
 }
 
 void DebugPass::Done(Device* device)
@@ -25,6 +33,9 @@ void DebugPass::Done(Device* device)
     DebugLine::Done(device);
     DebugSphere::Done(device);
     DebugBounds::Done(device);
+    DebugQuad::Done(device);
+
+    m_texture = nullptr;
 }
 
 void DebugPass::SetStats(const FrameStats& frameStats, const glm::vec2& resolution)
@@ -73,15 +84,45 @@ void DebugPass::SetPassTimings(const PassTimingVector& timings)
     m_timingHistory.push_back(timings);
 }
 
+// handle changing before we get anywhere near the rendering process.
+// note: there is still a danger a detach/attach cycle can happen during Acquire
+//       so we should still validate m_texture later
+void DebugPass::Update(const TemplateData& templateData)
+{
+    if (m_texture)
+    {
+        static bool lastLButtonState;
+        const Input::State& state = Input::GetState();
+        bool currState = state.m_mouseButtons & Input::State::MouseButtonL;
+        if (currState && !lastLButtonState)
+        {
+            glm::vec2 mouse(state.m_mouseHomX, state.m_mouseHomY);
+            if (mouse.x >= m_buttonMin.x && mouse.x < m_buttonMax.x &&
+                mouse.y >= m_buttonMin.y && mouse.y < m_buttonMax.y)
+            {
+                m_texture = TextureManager::DEBUG_GetNext(m_texture);
+            }
+        }
+        lastLButtonState = currState;
+
+        if (Input::Pressed('X'))
+            m_texture = TextureManager::DEBUG_GetNext(m_texture);
+    }
+}
+
+// called when the View which contains us (often part of a SceneRendererPass) begins
 void DebugPass::BeginView(Device* device)
 {
+    //
     DebugText::BeginView();
     DebugLocator::BeginView();
     DebugLine::BeginView();
     DebugSphere::BeginView();
     DebugBounds::BeginView();
+    DebugQuad::BeginView();
 
-#if 0 // debugs
+    // debugs
+#if 0 
     DebugSphere::Queue(glm::vec3(0), 1.0f, true);
     Bounds bounds;
     bounds.Set(glm::vec3(-0.5f), glm::vec3(0.5f));
@@ -89,8 +130,10 @@ void DebugPass::BeginView(Device* device)
     float radius = bounds.CalcRadius();
 #endif
 
+    //
     float total = m_frameStats.Total();
 
+#ifdef DEBUG_PASS_TIME_SMOOTHING
     m_engineTime.Update(m_frameStats.engineTime);
     m_acquireTime.Update(m_frameStats.acquireTime);
     m_presentTime.Update(m_frameStats.presentTime);
@@ -99,21 +142,10 @@ void DebugPass::BeginView(Device* device)
 
     m_fillTilesTime.Update(m_frameStats.fillTilesTime);
     m_gatherTime.Update(m_frameStats.gatherTime);
+#endif
 
     sprintf(m_statusText, "CPU Me:%5.02f A:%5.02f P:%5.02f OS:%5.02f %5.02fms\nGPU %.02fms FPS %6.02f (%dx%d)\n- (FillTiles:%5.02f Gather:%5.02f)",
-#if 0
-        m_frameStats.engineTime * 1000.0f,
-        m_frameStats.acquireTime * 1000.0f,
-        m_frameStats.presentTime * 1000.0f,
-        m_frameStats.osTime * 1000.0f,
-        total * 1000.0f,
-        m_gpuTime / 1000.0f, // TODO: this seems to be in usec, everything else is in seconds
-        1.0f / total,
-        (int)m_resolution.x,
-        (int)m_resolution.y,
-        m_frameStats.fillTilesTime * 1000.0f,
-        m_frameStats.gatherTime * 1000.0f
-#else
+#ifdef DEBUG_PASS_TIME_SMOOTHING
         m_engineTime.Get() * 1000.0f,
         m_acquireTime.Get() * 1000.0f,
         m_presentTime.Get() * 1000.0f,
@@ -125,11 +157,24 @@ void DebugPass::BeginView(Device* device)
         (int)m_resolution.y,
         m_fillTilesTime.Get() * 1000.0f,
         m_gatherTime.Get() * 1000.0f
+#else
+        m_frameStats.engineTime * 1000.0f,
+        m_frameStats.acquireTime * 1000.0f,
+        m_frameStats.presentTime * 1000.0f,
+        m_frameStats.osTime * 1000.0f,
+        total * 1000.0f,
+        m_gpuTime / 1000.0f, // TODO: this seems to be in usec, everything else is in seconds
+        1.0f / total,
+        (int)m_resolution.x,
+        (int)m_resolution.y,
+        m_frameStats.fillTilesTime * 1000.0f,
+        m_frameStats.gatherTime * 1000.0f
 #endif
         );
     //Log("%s\n", m_statusText);
     DebugText::Render2D(m_statusText, glm::vec3(-1.0f, -0.95f, 0), glm::vec4(1, 1, 1, 1));
 
+    //
 #if 0
     float fontHeightPixels = 8.0f;
     float fontHeight = (fontHeightPixels * 2.0f) / (float)device->GetHeight(); // font isn't a fixed size regardless of resolution, so this doesn't work
@@ -158,27 +203,69 @@ void DebugPass::SetCamera(Camera* camera)
     DebugText::SetViewMatrix(camera->GetViewMatrix(), camera->GetProjMatrix());
 }
 
+// called at start of Pass
+void DebugPass::Begin(Device* device)
+{
+}
+
+// SubPass PreRender
+void DebugPass::PreRender(Device* device, const std::vector<Texture*>& inputTextures)
+{
+    // basic validation check
+    m_texture = TextureManager::DEBUG_ValidateTexture(m_texture);
+
+    // if our debug texture is one of our input textures we're going to have problems
+    // where we fight the Pass systems transitions with anything we try to do
+    // so simply avoid those textures for now
+    bool textureInvalid = false;
+    for (Texture* texture : inputTextures)
+        if (m_texture == texture)
+            textureInvalid = true;
+
+    if (textureInvalid)
+        m_texture = TextureManager::DEBUG_GetNext(m_texture);
+
+    // if we have a texture, show it
+    if (m_texture)
+    {
+        #if 0
+        float sizeY = 0.5f;
+        glm::vec2 size(sizeY / device->GetAspect(), sizeY);
+        #else
+        float sizeX = 0.25f;
+        glm::vec2 size(sizeX, sizeX * device->GetAspect());
+        #endif
+        glm::vec2 offset(-1.0f + (size.x), 1.0f - (size.y));
+        //float offset = -1.0f + (textureSize / 2.0f);
+        DebugQuad::Queue(m_texture, glm::vec2(offset), size);
+
+        m_buttonMin = offset - size;
+        m_buttonMax = offset + size;
+
+        char buf[256];
+        sprintf(buf, "%s (%dx%d)", m_texture->GetName().c_str(), m_texture->GetWidth(), m_texture->GetHeight());
+        DebugText::Render2D(buf, glm::vec3(-1.0f, 1.0f - (size.y*2.0f + DebugText::GetFontHeight()), 0), glm::vec4(1, 1, 1, 1));
+    }
+
+    // some clunky flow control for DebugQuad
+    DebugQuad::PreRender(device);
+}
+
+// SubPass callback
 void DebugPass::Render(Device* device, const RenderData& renderData)
 {
     assertm(m_beginViewCalled, "DebugPass didn't receive a Beginview() call");
 
-    // moved from void Device::DebugRender()
-
-    /* explicitly set back buffer and depth stencil
-    Texture* mrt[] = { m_backBuffer };
-    SetRenderTargets(mrt, ARRAY_SIZE(mrt), m_mainDepthStencilTexture); << corrupts value set in Pass */
-
-    //PushDepthStencilState(m_debugDepthStencilState, 0); // debugs render without depth test
-
     DebugLocator::RenderAll(device);
     DebugText::RenderAll(device);
     DebugLine::RenderAll(device);
-
-    //device->PushRasteriserState(m_wireframeRasteriserState);
     DebugSphere::RenderAll(device);
-    //device->PopRasteriserState();
-
     DebugBounds::RenderAll(device);
+    DebugQuad::RenderAll(device);
+}
 
-    //PopDepthStencilState();
+// called at end of Pass
+void DebugPass::End(Device* device)
+{
+    DebugQuad::PostRender(device);
 }

@@ -96,9 +96,9 @@ bool Keyboard::InternalUpdate(KeyboardState& keyboardState)
     {
         if ((hres == DIERR_INPUTLOST) || (hres == DIERR_NOTACQUIRED))
         {
-            Log("Keyboard lost - attempting reacquire\n");
+            //Log("Keyboard lost - attempting reacquire\n");
             hres = s_pKeyboard->Acquire();
-            Log("result %p\n", hres);
+            //Log("result %p\n", hres);
         }
 
         return false;

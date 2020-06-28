@@ -75,6 +75,7 @@ struct DescriptorPool
         poolInfo.poolSizeCount = (uint32_t)poolSizes.m_poolSizes.size();
         poolInfo.pPoolSizes = poolSizes.m_poolSizes.data();
         poolInfo.maxSets = (uint32_t)poolSizes.m_maxSets * (uint32_t)poolSizes.m_chainSize;
+        poolInfo.flags = VK_DESCRIPTOR_POOL_CREATE_FREE_DESCRIPTOR_SET_BIT;
 
         VkResult result = vkCreateDescriptorPool(vkLogicalDevice, &poolInfo, nullptr, &m_vkDescriptorPool);
         assert(result == VK_SUCCESS);

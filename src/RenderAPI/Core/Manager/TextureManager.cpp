@@ -96,3 +96,74 @@ void TextureManager::Free(Texture* texture)
 
     assertm(false, "TextureManager tried to free a texture which was not registered");
 }
+
+
+static bool IsValidTexture(Texture* texture)
+{
+    return (texture->GetType() != Texture::StagingWrite &&
+        texture->GetType() != Texture::DepthBuffer && // skip until i can shim in an aspect
+        texture->GetDepth() == 1 && // 3d textures (eg. tiles)
+        texture->GetNumLayers() == 1 && // multi-layer (eg. g_finalSSAO)
+        (texture->GetFlags() & Texture::Flag_Present) == 0);
+}
+
+
+Texture* TextureManager::DEBUG_ValidateTexture(Texture* findTexture)
+{
+    for(Texture* texture : sm_this->m_textures)
+        if (texture == findTexture && IsValidTexture(findTexture))
+            return texture;
+
+    return DEBUG_GetNext(nullptr);
+}
+
+
+Texture* TextureManager::DEBUG_GetNext(Texture* findTexture)
+{
+    TextureList& textures = sm_this->m_textures;
+    TextureList::const_iterator iter;
+    
+    if (!findTexture)
+        iter = textures.begin();
+    else
+    {
+        iter = std::find(textures.begin(), textures.end(), findTexture);
+        assert(iter != textures.end());
+    }
+
+    Texture* returnTexture = nullptr;
+    while(true)
+    {
+        // we're looking for the texture after
+        ++iter;
+
+        // loop at list end
+        if (iter == textures.end())
+            iter = textures.begin();
+
+        // we've looped searching the list, return original texture
+        if (*iter == findTexture)
+        {
+            returnTexture = findTexture;
+            break;
+        }
+
+        // if valid, return it
+        Texture* foundTexture = (*iter);
+        if (IsValidTexture(foundTexture))
+        {
+            returnTexture = *iter;
+            break;
+        }
+    }
+
+/* textures like DummyRT are only held by one thing (Vulkan), so this is too dangerous
+    if (findTexture)
+        Free(findTexture);
+
+    if (returnTexture)
+        AddRef(returnTexture);
+*/
+
+    return returnTexture;
+}

@@ -57,9 +57,9 @@ bool Mouse::Update(DIMOUSESTATE& mouseState)
     {
         if ((hres == DIERR_INPUTLOST) || (hres == DIERR_NOTACQUIRED))
         {
-            Log("Mouse lost - attempting reacquire\n");
+            //Log("Mouse lost - attempting reacquire\n");
             hres = s_pMouse->Acquire();
-            Log("result %p\n", hres);
+            //Log("result %p\n", hres);
         }
 
         return false;

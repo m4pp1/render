@@ -2,6 +2,7 @@
 #include "RenderAPI/Device.h"
 #include "RenderAPI/Vulkan/Vulkan.h"
 #include "RenderAPI/Vulkan/Derived/VulkanMaterial.h"
+#include "RenderAPI/Vulkan/Derived/VulkanTexture.h"
 
 Material* Device::CreateMaterial(PipelineState* pipeline, const MaterialSetup& setup)
 {
@@ -48,7 +49,6 @@ void Device::UnmapMaterialStorageBuffer(Material* material, ShaderType shaderTyp
     VulkanMaterial* deviceMaterial = (VulkanMaterial*)material;
     deviceMaterial->UnmapStorageBuffer(&gVulkan.m_logicalDevice, shaderType, id);
 }
-
 // set pipeline before material
 void Device::SetMaterial(Material* material)
 {

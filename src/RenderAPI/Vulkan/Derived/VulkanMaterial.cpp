@@ -25,8 +25,8 @@ VulkanMaterial::VulkanMaterial(VulkanPipelineState* pipeline, const MaterialSetu
     VkDevice vkLogicalDevice = gVulkan.GetVkDevice();
     size_t numSwapIndex = gVulkan.m_swapChain.GetNum();
 
-    if (!strcmp(materialSetup.m_name.c_str(), "bob.md5mesh-material#0"))
-        numSwapIndex = numSwapIndex;
+    //if (!strcmp(materialSetup.m_name.c_str(), "DebugQuad"))
+    //    numSwapIndex = numSwapIndex;
 
     // reflect bindings once, from the unoptimised compile
     const VulkanPipelineStateVariantData* variantData = pipeline->GetReflectionVariant();
@@ -219,7 +219,7 @@ VulkanMaterial::~VulkanMaterial()
     for (CustomSamplerSlot& slot : m_customSamplers)
         delete slot.m_sampler;
 
-    m_descriptorSet.Done();
+    m_descriptorSet.Done(&gVulkan.m_logicalDevice, gVulkan.m_descriptorPool[Vulkan::DescriptorSet_Material].Get());
 }
 
 void VulkanMaterial::Bind()

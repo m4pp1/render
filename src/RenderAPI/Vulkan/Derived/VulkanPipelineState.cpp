@@ -9,6 +9,7 @@
 #include "RenderAPI/Vulkan/Abstractions/DeferredDestroy.h"
 #include "RenderAPI/Vulkan/Vulkan.h"
 #include "RenderAPI/Device.h"
+#include "System/Log.h"
 
 std::vector<VulkanPipelineState*> VulkanPipelineState::s_allPipeline;
 static const PipelineStateVariantStack::HashType InvalidHash = -1;
@@ -20,30 +21,7 @@ VulkanPipelineState::VulkanPipelineState(ResourceName resourceName, const Pipeli
 {
     s_allPipeline.push_back(this);
 
-    const size_t estimatedNumOutputs = pipelineStateSetup.m_perPassBlend.size(); // beware: will be 0 for several stock shaders
-    assert(estimatedNumOutputs <= Vulkan::MaxOutputsPerDefaultRenderPass);
-    VulkanRenderPass* renderPass = gVulkan.m_defaultRenderPass[estimatedNumOutputs];
-
-    // our 'invalid' variant is unoptimsed, this should ensure no unused symbols are stripped - so we get full reflection data.
-    // all other variants will have symbols stripped, but it's ok to set more, rather than less.
-    // if a subsequent variant adds symbols through ifdefs, then we'd need to add something like a REFLECTION_PASS define
-    PipelineStateVariantStack unoptStack;
-    PipelineStateVariant unoptVariant;
-    unoptVariant.m_unoptimised = true;
-    unoptStack.Push(unoptVariant);
-
-    VulkanPipelineStateVariantData data = Create(
-        gVulkan.m_logicalDevice.GetDevice(),
-        gVulkan.m_globalPipelineLayout.Get(),
-        renderPass,
-        &gVulkan.m_swapChain,
-        m_pipelineStateSetup,
-        unoptStack.GetData());
-
-    // TODO: fixme
-    // the stack variant we'll create has no concept of the number of outputs and our m_defaultRenderPass is using one output
-    // so anything with two outputs will reuse the default and break. let's try an invalid for now
-    m_pipelineMap[InvalidHash] = data;
+    CreateReflectionVariant();
 }
 
 VulkanPipelineState::~VulkanPipelineState()
@@ -52,7 +30,7 @@ VulkanPipelineState::~VulkanPipelineState()
     assert(iter != s_allPipeline.end());
     s_allPipeline.erase(iter);
 
-    DestroyPipeline();
+    DestroyPipeline(/*false*/);
 }
 
 // TODO: more static functions should have static prefix, it's ace!
@@ -61,7 +39,7 @@ VulkanPipelineState::~VulkanPipelineState()
 void VulkanPipelineState::StaticInvalidatePipelines()
 {
     for (VulkanPipelineState* pipeline : s_allPipeline)
-        pipeline->DestroyPipeline();
+        pipeline->DestroyPipeline(/*true*/);
 }
 
 const VulkanPipelineStateVariantData* VulkanPipelineState::Get(VulkanRenderPass* renderPass, const PipelineStateVariantStack& variantStack)
@@ -93,9 +71,43 @@ const VulkanPipelineStateVariantData* VulkanPipelineState::Get(VulkanRenderPass*
     }
 }
 
+void VulkanPipelineState::CreateReflectionVariant() const
+{
+    const size_t estimatedNumOutputs = m_pipelineStateSetup.m_perPassBlend.size(); // beware: will be 0 for several stock shaders
+    assert(estimatedNumOutputs <= Vulkan::MaxOutputsPerDefaultRenderPass);
+    VulkanRenderPass* renderPass = gVulkan.m_defaultRenderPass[estimatedNumOutputs];
+
+    // our 'invalid' variant is unoptimsed, this should ensure no unused symbols are stripped - so we get full reflection data.
+    // all other variants will have symbols stripped, but it's ok to set more, rather than less.
+    // if a subsequent variant adds symbols through ifdefs, then we'd need to add something like a REFLECTION_PASS define
+    PipelineStateVariantStack unoptStack;
+    PipelineStateVariant unoptVariant;
+    unoptVariant.m_unoptimised = true;
+    unoptStack.Push(unoptVariant);
+
+    VulkanPipelineStateVariantData data = Create(
+        gVulkan.m_logicalDevice.GetDevice(),
+        gVulkan.m_globalPipelineLayout.Get(),
+        renderPass,
+        &gVulkan.m_swapChain,
+        m_pipelineStateSetup,
+        unoptStack.GetData());
+
+    // TODO: fixme
+    // the stack variant we'll create has no concept of the number of outputs and our m_defaultRenderPass is using one output
+    // so anything with two outputs will reuse the default and break. let's try an invalid for now
+    m_pipelineMap[InvalidHash] = data;
+}
+
 const VulkanPipelineStateVariantData* VulkanPipelineState::GetReflectionVariant() const
 {
-    return &m_pipelineMap.find(InvalidHash)->second; // idk why m_pipelineMap[InvalidHash] doesn't work
+    VariantHashToData::const_iterator iter = m_pipelineMap.find(InvalidHash);
+    if (iter == m_pipelineMap.end())
+    {
+        CreateReflectionVariant();
+        iter = m_pipelineMap.find(InvalidHash);
+    }
+    return &iter->second; // idk why m_pipelineMap[InvalidHash] doesn't work
 }
 
 VulkanPipelineStateVariantData VulkanPipelineState::Create(
@@ -104,11 +116,11 @@ VulkanPipelineStateVariantData VulkanPipelineState::Create(
     VulkanRenderPass* renderPass,
     SwapChain* swapChain,
     const PipelineStateSetup& pipelineStateSetup,
-    const PipelineStateVariant& variant)
+    const PipelineStateVariant& variant) const
 {
 #ifdef DEBUG_USE_OBJECT_NAMES
-    if (m_name.m_text == "assao-prepare-depths-pipe")
-        m_name.m_text = m_name.m_text;
+    //if (m_name.m_text == "assao-prepare-depths-pipe")
+    //    m_name.m_text = m_name.m_text;
 #endif
 
     uint32_t numOutputs;
@@ -224,19 +236,42 @@ VulkanPipelineStateVariantData VulkanPipelineState::Create(
     return variantData;
 }
 
-void VulkanPipelineState::DestroyPipeline()
+void VulkanPipelineState::DestroyPipeline(/*const bool retainDefaultHash*/)
 {
+#if 0//def DEBUG_USE_OBJECT_NAMES
+    Log("VulkanPipelineState::DestroyPipeline() %s\n", m_name.m_text.c_str());
+
+    if (!strcmp(m_name.m_text.c_str(), "quadPipeline"))
+        m_name = m_name;
+#endif
+
+#if 1
     for(const std::pair<PipelineStateVariantStack::HashType, VulkanPipelineStateVariantData>& pair : m_pipelineMap)
         DeferredDestroy::Destroy(pair.second.m_vkPipeline);
 
     m_pipelineMap.clear();
+#else
+    // idk how good an idea this is, but we only ever create the default hash in the ctor,
+    // so we don't want StaticInvalidatePipelines() to remove it.
+    // alternatively we could just handle recreation in VulkanPipelineState::GetReflectionVariant()
+    for(VariantHashToData::iterator iter = m_pipelineMap.begin(); iter != m_pipelineMap.end(); )
+    {
+        if (retainDefaultHash && iter->first == InvalidHash)
+            ++iter;
+        else
+            iter = m_pipelineMap.erase(iter);
+    }
+
+    if (retainDefaultHash == false)
+        assert(m_pipelineMap.size() == 0);
+#endif
 }
 
 void VulkanPipelineState::PopulateShaderStages(
     std::vector<VkPipelineShaderStageCreateInfo>& shaderStages,
     VkDevice vkLogicalDevice,
     const VulkanShaderCode* vertexCode,
-    const VulkanShaderCode* fragmentCode)
+    const VulkanShaderCode* fragmentCode) const
 {
     VkPipelineShaderStageCreateInfo vertShaderStageInfo = {};
     vertShaderStageInfo.sType = VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO;
@@ -254,14 +289,14 @@ void VulkanPipelineState::PopulateShaderStages(
     shaderStages.push_back(fragShaderStageInfo);
 }
 
-void VulkanPipelineState::PopulateVertexInputState(VkPipelineVertexInputStateCreateInfo& vertexInputState, const VulkanVertexLayout* vertexLayout)
+void VulkanPipelineState::PopulateVertexInputState(VkPipelineVertexInputStateCreateInfo& vertexInputState, const VulkanVertexLayout* vertexLayout) const
 {
     VulkanVertexLayout* deviceVertexLayout = (VulkanVertexLayout*)vertexLayout;
 
     vertexInputState = deviceVertexLayout->m_createInfo;
 }
 
-void VulkanPipelineState::PopulateInputAssembly(VkPipelineInputAssemblyStateCreateInfo& inputAssembly, const DeviceTopology topology)
+void VulkanPipelineState::PopulateInputAssembly(VkPipelineInputAssemblyStateCreateInfo& inputAssembly, const DeviceTopology topology) const
 {
     inputAssembly.sType = VK_STRUCTURE_TYPE_PIPELINE_INPUT_ASSEMBLY_STATE_CREATE_INFO;
     switch (topology)
@@ -282,7 +317,7 @@ void VulkanPipelineState::PopulateInputAssembly(VkPipelineInputAssemblyStateCrea
     inputAssembly.primitiveRestartEnable = VK_FALSE; // for strips, if set to VK_TRUE, then can use -1 to separate strips
 }
 
-void VulkanPipelineState::PopulateViewportState(VkPipelineViewportStateCreateInfo& viewportState, SwapChain* swapChain)
+void VulkanPipelineState::PopulateViewportState(VkPipelineViewportStateCreateInfo& viewportState, SwapChain* swapChain) const
 {
     // this will be dynamic, so just pass counts
     viewportState.sType = VK_STRUCTURE_TYPE_PIPELINE_VIEWPORT_STATE_CREATE_INFO;
@@ -292,7 +327,7 @@ void VulkanPipelineState::PopulateViewportState(VkPipelineViewportStateCreateInf
     viewportState.pScissors = nullptr;
 }
 
-void VulkanPipelineState::PopulateRasterizationState(VkPipelineRasterizationStateCreateInfo& rasterizationState, const RasteriserStateSetup& rasterizationSetup, const PipelineStateVariant& variant)
+void VulkanPipelineState::PopulateRasterizationState(VkPipelineRasterizationStateCreateInfo& rasterizationState, const RasteriserStateSetup& rasterizationSetup, const PipelineStateVariant& variant) const
 {
     rasterizationState.sType = VK_STRUCTURE_TYPE_PIPELINE_RASTERIZATION_STATE_CREATE_INFO;
     rasterizationState.depthClampEnable = VK_FALSE; // set to VK_TRUE clamp, rather than clip fragments (weird. needs ? feature)
@@ -323,7 +358,7 @@ void VulkanPipelineState::PopulateRasterizationState(VkPipelineRasterizationStat
     rasterizationState.depthBiasSlopeFactor = 0.0f; // Optional
 }
 
-void VulkanPipelineState::PopulateMultisampleState(VkPipelineMultisampleStateCreateInfo& multisampling)
+void VulkanPipelineState::PopulateMultisampleState(VkPipelineMultisampleStateCreateInfo& multisampling) const
 {
     multisampling.sType = VK_STRUCTURE_TYPE_PIPELINE_MULTISAMPLE_STATE_CREATE_INFO;
     multisampling.sampleShadingEnable = VK_FALSE;
@@ -334,7 +369,7 @@ void VulkanPipelineState::PopulateMultisampleState(VkPipelineMultisampleStateCre
     multisampling.alphaToOneEnable = VK_FALSE; // Optional
 }
 
-void VulkanPipelineState::PopulateColorBlend(VkPipelineColorBlendStateCreateInfo& colourBlending, const BlendStateSetup& defaultBlend, std::vector<BlendStateSetup> perPassBlend, const uint32_t numOutputs)
+void VulkanPipelineState::PopulateColorBlend(VkPipelineColorBlendStateCreateInfo& colourBlending, const BlendStateSetup& defaultBlend, std::vector<BlendStateSetup> perPassBlend, const uint32_t numOutputs) const
 {
     m_colorBlendAttachment.clear();
 
@@ -412,7 +447,7 @@ void VulkanPipelineState::PopulateColorBlend(VkPipelineColorBlendStateCreateInfo
     colourBlending.blendConstants[3] = 1.0f; // Optional
 }
 
-void VulkanPipelineState::PopulateDepthStencilState(VkPipelineDepthStencilStateCreateInfo& depthStencil, const DepthStencilStateSetup& depthStencilSetup, const PipelineStateVariant& variant)
+void VulkanPipelineState::PopulateDepthStencilState(VkPipelineDepthStencilStateCreateInfo& depthStencil, const DepthStencilStateSetup& depthStencilSetup, const PipelineStateVariant& variant) const
 {
     depthStencil.sType = VK_STRUCTURE_TYPE_PIPELINE_DEPTH_STENCIL_STATE_CREATE_INFO;
     depthStencil.depthTestEnable = VK_TRUE;
@@ -497,7 +532,7 @@ void VulkanPipelineState::PopulateDepthStencilState(VkPipelineDepthStencilStateC
     }
 }
 
-void VulkanPipelineState::PopulateDynamicState(std::vector<VkDynamicState>& dynamicState)
+void VulkanPipelineState::PopulateDynamicState(std::vector<VkDynamicState>& dynamicState) const
 {
     dynamicState.push_back(VK_DYNAMIC_STATE_VIEWPORT);
     dynamicState.push_back(VK_DYNAMIC_STATE_SCISSOR);

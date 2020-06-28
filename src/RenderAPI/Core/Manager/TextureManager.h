@@ -13,6 +13,7 @@ class TextureManager
 public:
     friend class DX11Texture;
     friend class VulkanTexture;
+    friend class DebugPass; // texture viewer
 
     TextureManager();
     ~TextureManager();
@@ -23,6 +24,8 @@ public:
 
 protected:
     static void Register(Texture* texture); // for *Texture
+    static Texture* DEBUG_ValidateTexture(Texture* findTexture);
+    static Texture* DEBUG_GetNext(Texture* findTexture);
 
 private:
     Texture* FindAndAddRef(const std::string& name);

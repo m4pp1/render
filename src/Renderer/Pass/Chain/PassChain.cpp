@@ -322,12 +322,8 @@ void PassChain::Attach_SetPresentFlags()
 }
 
 // note: m_enabled flags are valid by the point this function is called
-void PassChain::Attach_SetNextLayouts()
+void PassChain::Attach_SetDynamicSubPassInputs()
 {
-    #ifdef PROFILE_LOG_RECALC_TIME
-    Timer timer;
-    #endif
-
     // update attachment references
     Attachment* lastResultAttachment = nullptr;
     Attachment* lastSubPassOutputAttachment = nullptr;
@@ -366,7 +362,10 @@ void PassChain::Attach_SetNextLayouts()
         if (subPass->m_isEnabled)
             lastSubPassOutputAttachment = subPass->m_outputs[0]->m_attachment;
     }
+}
 
+void PassChain::Attach_SetNextLayoutsFromNeedLayouts()
+{
     // reset AttachmentRef state
     for (SubPass* subPass : m_subPasses)
     {
@@ -497,10 +496,6 @@ void PassChain::Attach_SetNextLayouts()
             }
         }
     }
-
-    #ifdef PROFILE_LOG_RECALC_TIME
-    Log("PassChain::Attach_SetNextLayouts(): %f ms\n", timer.Update() * 1000.0f);
-    #endif
 }
 
 // TODO: move function to match call order?
@@ -682,7 +677,18 @@ void PassChain::Begin(Device* device)
             subPass->m_isEnabled &= *subPass->m_externalEnabledFlagPtr;
 
     // full recalculate of SubPass state
-    Attach_SetNextLayouts();
+    {
+        #ifdef PROFILE_LOG_RECALC_TIME
+        Timer timer;
+        #endif
+
+        Attach_SetDynamicSubPassInputs();
+        Attach_SetNextLayoutsFromNeedLayouts();
+
+        #ifdef PROFILE_LOG_RECALC_TIME
+        Log("PassChain dynamic update: %f ms\n", timer.Update() * 1000.0f);
+        #endif
+    }
 
     // decide if we need to rebuild anything for the new state
     for (SubPass* subPass : m_subPasses)

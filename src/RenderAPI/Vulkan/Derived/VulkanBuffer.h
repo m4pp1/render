@@ -120,7 +120,7 @@ public:
     ~VulkanStructuredBuffer()
     {
         if (m_descriptorSetID != Vulkan::num_DescriptorSet)
-            m_descriptorSet.Done();
+            m_descriptorSet.Done(&gVulkan.m_logicalDevice, gVulkan.m_descriptorPool[m_descriptorSetID].Get());
     }
 
     void Bind(const uint32_t swapIndex)
