@@ -2,6 +2,8 @@
 #include "System/Android/AndroidInput.h"
 #include "System/Log.h"
 
+//#define DEBUG_INPUT
+
 namespace Input
 {
     struct AndroidState
@@ -121,7 +123,9 @@ namespace Input
 
     void changeKeyState(int key, bool pressed)
     {
+        #ifdef DEBUG_INPUT
         Log("changeKeyState(%d %c) -> %d\n", key, isprint(key) ? key : '?', pressed);
+        #endif
         g_currState.m_keyState[key] = pressed;
     }
 
@@ -167,7 +171,7 @@ namespace Input
 
     void Update(float dt)
     {
-#if 1
+        #ifdef DEBUG_INPUT
         Log("Frame");
         for(int i = 0; i < AndroidState::MaxTouch; ++i)
         {
@@ -183,7 +187,7 @@ namespace Input
                 Log("INPUT %d up", i);
             }
         }
-#endif
+        #endif
 
         // pass 1: count touches and find centre
         g_currState.m_numTouch = 0;
