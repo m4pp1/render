@@ -96,7 +96,7 @@ void ToneMapPass::GatherSubPassSetups(const TemplateData& templateData, std::vec
     }
 }
 
-void ToneMapPass::Update(const TemplateData& templateData)
+void ToneMapPass::Update(const TemplateData& templateData, std::vector<AdditionalTransition>& additionalTransitions)
 {
     m_adaptedLumFragCB.m_dt = 1.0f / 60.0f; // TODO: fix me
     m_adaptedLumFragCB.m_tau = m_tau;

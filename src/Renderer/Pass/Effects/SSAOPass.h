@@ -8,9 +8,9 @@ public:
     SSAOPass(Device* device, const bool startEnabled);
 
 protected:
-    void GatherSubPassSetups(const TemplateData& templateData, std::vector<SubPassSetup>& subPassSetups);
-    void Attach(Device* device) { UpdateScreenSize(device); }
-    void Update(const TemplateData& templateData);
+    void GatherSubPassSetups(const TemplateData& templateData, std::vector<SubPassSetup>& subPassSetups) override;
+    void Attach(Device* device) override { UpdateScreenSize(device); }
+    void Update(const TemplateData& templateData, std::vector<AdditionalTransition>& additionalTransitions) override;
 
 private:
     void UpdateScreenSize(Device* device);

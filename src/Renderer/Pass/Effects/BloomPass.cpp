@@ -64,7 +64,7 @@ void BloomPass::GatherSubPassSetups(const TemplateData& templateData, std::vecto
     }
 }
 
-void BloomPass::Update(const TemplateData& templateData)
+void BloomPass::Update(const TemplateData& templateData, std::vector<AdditionalTransition>& additionalTransitions)
 {
     unsigned int width = templateData.m_width / downScale;
     unsigned int height = templateData.m_height / downScale;

@@ -8,8 +8,8 @@ public:
     ChromaticShiftPass();
 
 protected:
-    void GatherSubPassSetups(const TemplateData& templateData, std::vector<SubPassSetup>& subPassSetups);
-    void Update(const TemplateData& templateData);
+    void GatherSubPassSetups(const TemplateData& templateData, std::vector<SubPassSetup>& subPassSetups) override;
+    void Update(const TemplateData& templateData, std::vector<AdditionalTransition>& additionalTransitions) override;
 
 private:
     struct FragConstantBufferData

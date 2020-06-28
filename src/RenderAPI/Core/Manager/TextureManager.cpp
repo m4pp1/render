@@ -4,6 +4,11 @@
 #include "RenderAPI/Device.h"
 #include "System/Log.h"
 
+#ifdef VULKAN // TODO: fix hack!
+#include "RenderAPI/Vulkan/Derived/VulkanTexture.h"
+#include "RenderAPI/Vulkan/Abstractions/Image.h"
+#endif
+
 //#define DEBUG_TEXTURE_MANAGER
 
 TextureManager* TextureManager::sm_this = NULL;
@@ -100,6 +105,19 @@ void TextureManager::Free(Texture* texture)
 
 static bool IsValidTexture(Texture* texture)
 {
+#ifdef VULKAN
+    // shim for textures like DummyRT or RenderTargets of disabled passes
+    // this could be abstracted into something like 'isInitialised()'
+    VulkanTexture* deviceTexture = (VulkanTexture*)texture;
+    if (deviceTexture->GetNumImages())
+    {
+        const Image& image = deviceTexture->GetCurrentSwapImage();
+        const Image::SubresourceState* subResource = image.GetSubresourceState(0, 0);
+        if (subResource->m_imageLayout == VK_IMAGE_LAYOUT_UNDEFINED)
+            return false;
+    }
+#endif
+
     return (texture->GetType() != Texture::StagingWrite &&
         texture->GetType() != Texture::DepthBuffer && // skip until i can shim in an aspect
         texture->GetDepth() == 1 && // 3d textures (eg. tiles)
@@ -131,8 +149,8 @@ Texture* TextureManager::DEBUG_GetNext(Texture* findTexture)
         assert(iter != textures.end());
     }
 
-    Texture* returnTexture = nullptr;
-    while(true)
+    Texture* returnTexture = findTexture;
+    for(int iterCount = 0; iterCount < textures.size(); ++iterCount)
     {
         // we're looking for the texture after
         ++iter;
@@ -140,13 +158,6 @@ Texture* TextureManager::DEBUG_GetNext(Texture* findTexture)
         // loop at list end
         if (iter == textures.end())
             iter = textures.begin();
-
-        // we've looped searching the list, return original texture
-        if (*iter == findTexture)
-        {
-            returnTexture = findTexture;
-            break;
-        }
 
         // if valid, return it
         Texture* foundTexture = (*iter);

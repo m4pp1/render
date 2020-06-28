@@ -60,6 +60,8 @@ struct AttachmentRef
     static const int Flag_ReadStencil       = 0x08;
     static const int Flag_ReadsAttachmentSource = 0x10;
     static const int Flag_ReadsLastEnabledPass  = 0x20;
+    static const int Flag_IsTempInput           = 0x40; // remove from m_tempInputs[] each frame, don't add to Material
+    static const int Flag_IsTempAttachment      = 0x80; // search in m_tempAttachments, final transition is to read
 
     AttachmentRef()
         : m_samplerName(nullptr)
@@ -110,6 +112,7 @@ struct SubPass
     static const size_t         MaxAttachmentRefs = 16;
     AttachmentRef               m_attachmentRefs[MaxAttachmentRefs];
     size_t                      m_numAttachmentRefs;
+    size_t                      m_numAttachmentRefsIncludingTemps;
 
     std::vector<AttachmentRef*> m_passInputs;
     std::vector<FileInput>      m_fileInputs[num_ShaderType];

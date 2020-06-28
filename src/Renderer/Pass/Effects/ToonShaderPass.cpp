@@ -63,7 +63,7 @@ void ToonShaderPass::GatherSubPassSetups(const TemplateData& templateData, std::
     }
 }
 
-void ToonShaderPass::Update(const TemplateData& templateData)
+void ToonShaderPass::Update(const TemplateData& templateData, std::vector<AdditionalTransition>& additionalTransitions)
 {
     // TODO: could likely go in UpdateScreenSize() if we're sure tweak would also dirty it
     m_outlineUB.m_dirty = true;

@@ -364,6 +364,19 @@ void PassChain::Attach_SetDynamicSubPassInputs()
     }
 }
 
+int FindAttachmentInArray(const std::vector<Attachment*>& attachments, const Attachment* attachment)
+{
+    for (int ai = 0; ai < attachments.size(); ++ai)
+    {
+        if (attachments[ai] == attachment)
+        {
+            return ai;
+        }
+    }
+
+    return -1;
+}
+
 void PassChain::Attach_SetNextLayoutsFromNeedLayouts()
 {
     // reset AttachmentRef state
@@ -388,13 +401,16 @@ void PassChain::Attach_SetNextLayoutsFromNeedLayouts()
         AttachmentRef*  m_lastRef[TextureViewData::MaxMips][TextureViewData::MaxLayers];
     };
     std::vector<AttachmentState> attachmentStates;
-    attachmentStates.resize(m_attachments.size()); // TODO: this can just be a vector<AttachmentRef> (with clearing)
+    attachmentStates.resize(m_attachments.size() + m_tempAttachments.size()); // TODO: this can just be a vector<AttachmentRef> (with clearing)
 
     for (SubPass* subPass : m_subPasses)
     {
         // skip anything disabled
         if (subPass->m_isEnabled == false)
             continue;
+
+        if (subPass->m_name == "debug")
+            printf("plap\n");
 
         // calculate m_needLayout
         for (AttachmentRef* ref : subPass->m_outputs)
@@ -417,21 +433,28 @@ void PassChain::Attach_SetNextLayoutsFromNeedLayouts()
         }
 
         // for subresources we accessed, set their previous usage's m_nextLayout
-        for(size_t i = 0; i < subPass->m_numAttachmentRefs; ++i)
+        for(size_t i = 0; i < subPass->m_numAttachmentRefsIncludingTemps; ++i)
         {
             AttachmentRef* ref = &subPass->m_attachmentRefs[i];
 
             // find out which attachment index it is
             Attachment* attachment = ref->m_attachment;
             int attachmentIndex = -1;
-            for (int ai = 0; ai < m_attachments.size(); ++ai)
+            if ((ref->m_flags & AttachmentRef::Flag_IsTempAttachment) == 0)
             {
-                if (m_attachments[ai] == attachment)
+                attachmentIndex = FindAttachmentInArray(m_attachments, attachment);
+            }
+            else
+            {
+                for (int ai = 0; ai < m_tempAttachments.size(); ++ai)
                 {
-                    attachmentIndex = ai;
-                    break;
+                    if (&m_tempAttachments[ai] == attachment)
+                    {
+                        attachmentIndex = ai + (int)m_attachments.size();
+                    }
                 }
             }
+            assert(attachmentIndex != -1);
             AttachmentState* attachmentState = &attachmentStates[attachmentIndex];
 
             // gather the subresource range
@@ -480,7 +503,7 @@ void PassChain::Attach_SetNextLayoutsFromNeedLayouts()
     // set sensible defaults for anything we didn't re-reference
     for (SubPass* subPass : m_subPasses)
     {
-        for (size_t i = 0; i < subPass->m_numAttachmentRefs; ++i)
+        for (size_t i = 0; i < subPass->m_numAttachmentRefsIncludingTemps; ++i)
         {
             AttachmentRef* ref = &subPass->m_attachmentRefs[i];
 
@@ -491,7 +514,10 @@ void PassChain::Attach_SetNextLayoutsFromNeedLayouts()
                 ref->m_nextLayout = attachmentState.m_attachmentRef->m_needLayout;
                 #else
                 // leave everything in write state for consistency (primarily for VK_STRICT_INITIAL_LAYOUT)
-                ref->m_nextLayout = TextureLayout_Write;
+                if (ref->m_flags & AttachmentRef::Flag_IsTempAttachment)
+                    ref->m_nextLayout = TextureLayout_Read; // temps are likely readable textures
+                else
+                    ref->m_nextLayout = TextureLayout_Write;
                 #endif
             }
         }
@@ -663,13 +689,130 @@ void PassChain::Begin(Device* device)
         subPass->m_isEnabled = enabled;
     }
 
+    // reset temp related things
+    m_tempAttachments.clear();
+    for (SubPass* subPass : m_subPasses)
+        subPass->m_numAttachmentRefsIncludingTemps = subPass->m_numAttachmentRefs;
+
     // update all Passes (this may update their enabled state)
+    std::vector<bool> writtenAttachments(m_attachments.size());
     Pass::TemplateData templateData;
     templateData.m_width = device->GetWidth();
     templateData.m_height = device->GetHeight();
 
     for (Pass* pass : m_passes)
-        pass->Update(templateData);
+    {
+        // update the pass, and gather any 'additionalTranstions'
+        std::vector<Pass::AdditionalTransition> additionalTransitions;
+        pass->Update(templateData, additionalTransitions);
+
+        // gather our subpasses, to avoid running the next bit of logic multiple times
+        std::vector<SubPass*> subPasses;
+        for (SubPass* subPass : m_subPasses)
+            if (subPass->m_ownerPass == pass)
+                subPasses.push_back(subPass);
+
+        // remove any temporary subpass inputs
+        for (SubPass* subPass : subPasses)
+        {
+            std::vector<AttachmentRef*>& subPassInputs = subPass->m_passInputs;
+            for (std::vector<AttachmentRef*>::iterator iter = subPassInputs.begin(); iter != subPassInputs.end();)
+                if ((*iter)->m_flags & AttachmentRef::Flag_IsTempInput)
+                    iter = subPassInputs.erase(iter);
+                else
+                    ++iter;
+        }
+
+        // build attachments from additionalTransitions
+        for(const Pass::AdditionalTransition& transition : additionalTransitions)
+        {
+            // find attachment
+            Attachment* attachment = nullptr;
+            int flags = AttachmentRef::Flag_IsTempInput;
+
+            if (transition.m_texture)
+            {
+                Texture* texture = transition.m_texture;
+                const char* name = texture->GetName().c_str();
+
+                // texture was supplied
+                // it may already be an attachment (used somewhere in the pass system)
+                attachment = Attach_FindAttachmentByName(name, nullptr, nullptr);
+                if (attachment)
+                {
+                    // if attachment is in a pass which isn't enabled (hasn't been written to)
+                    // treat it as a new attachment (or its won't have had layouts set by any RenderPass)
+                    int attachmentIndex = FindAttachmentInArray(m_attachments, attachment);
+                    if (!writtenAttachments[attachmentIndex])
+                        attachment = nullptr;
+                }
+                if (!attachment)
+                {
+                    // or it could just be another texture registered with the game
+                    // so create a temp attachment
+                    Attachment newAttachment(transition.m_texture->GetName().c_str());
+                    newAttachment.m_outputTexture = transition.m_texture;
+                    newAttachment.m_width = transition.m_texture->GetWidth();
+                    newAttachment.m_height = transition.m_texture->GetHeight();
+                    m_tempAttachments.push_back(newAttachment);
+                    attachment = &m_tempAttachments.back();
+                    flags |= AttachmentRef::Flag_IsTempAttachment;
+                }
+            }
+            else if (transition.m_name)
+            {
+                // name was supplied, try to find attachment by name
+                attachment = Attach_FindAttachmentByName(transition.m_name, nullptr, nullptr);
+                if (attachment == nullptr)
+                {
+                    assert(transition.m_optional);
+                    // ignore this transition
+                    continue;
+                }
+            }
+            else
+                assert(false);
+
+            // foreach subpass
+            for(SubPass* subPass : subPasses)
+            {
+                // search its m_attachmentRefs[] to make sure there is no existing reference to this
+                bool found = false;
+                for(int ai = 0; ai < subPass->m_numAttachmentRefs; ++ai)
+                    if (subPass->m_attachmentRefs[ai].m_attachment == attachment)
+                        found = true;
+                assertm(!found, "temp attachments which already exist in m_attachmentRefs[] not currently supported");
+
+                // allocate a new AttachmentRef
+                // most of the members won't be used as it
+                // - isn't an output
+                // - won't be part of the Material we create
+                assert(subPass->m_numAttachmentRefsIncludingTemps < SubPass::MaxAttachmentRefs);
+                AttachmentRef& ref = subPass->m_attachmentRefs[subPass->m_numAttachmentRefsIncludingTemps++];
+                ref = AttachmentRef();
+                ref.m_attachment = attachment;
+                ref.m_needLayout = TextureLayout_Read;
+                ref.m_loadOp = Pass::LoadOp_Load;
+                ref.m_flags = flags;
+
+                // add it to m_passInputs[]
+                subPass->m_passInputs.push_back(&ref);
+            }
+        }
+
+        // mark attachments which have been written to
+        for (SubPass* subPass : subPasses)
+        {
+            if (subPass->m_isEnabled)
+            {
+                for (AttachmentRef* ref : subPass->m_outputs)
+                {
+                    int attachmentIndex = FindAttachmentInArray(m_attachments, ref->m_attachment);
+                    writtenAttachments[attachmentIndex] = true;
+                }
+            }
+        }
+    }
 
     // apply m_externalEnabledFlagPtr, if exists
     for (SubPass* subPass : m_subPasses)

@@ -50,5 +50,6 @@ private:
 
     // attachment
     std::vector<Attachment*>        m_attachments;
+    std::vector<Attachment>         m_tempAttachments;
     std::vector<SubPass*>           m_subPasses;
 };

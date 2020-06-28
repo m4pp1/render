@@ -12,6 +12,8 @@
 #include "System/Input.h"
 #include "System/Log.h"
 
+#define USE_RENDER_PASS_FOR_INPUT // works with a filthy hack caveat
+
 #define DEBUG_PASS_TIME_SMOOTHING
 
 void DebugPass::Init(Device* device)
@@ -87,7 +89,7 @@ void DebugPass::SetPassTimings(const PassTimingVector& timings)
 // handle changing before we get anywhere near the rendering process.
 // note: there is still a danger a detach/attach cycle can happen during Acquire
 //       so we should still validate m_texture later
-void DebugPass::Update(const TemplateData& templateData)
+void DebugPass::Update(const TemplateData& templateData, std::vector<AdditionalTransition>& additionalTransitions)
 {
     if (m_texture)
     {
@@ -106,7 +108,19 @@ void DebugPass::Update(const TemplateData& templateData)
         lastLButtonState = currState;
 
         if (Input::Pressed('X'))
+        {
             m_texture = TextureManager::DEBUG_GetNext(m_texture);
+
+            #ifdef USE_RENDER_PASS_FOR_INPUT
+            // terrible placeholder solution to 'our input is output' (with current set of enabled passes)
+            while(m_texture->GetName() == "taa-history1" || m_texture->GetName() == "taa-history0")
+                m_texture = TextureManager::DEBUG_GetNext(m_texture);
+            #endif
+        }
+
+#ifdef USE_RENDER_PASS_FOR_INPUT
+        additionalTransitions.push_back(AdditionalTransition(m_texture));
+#endif
     }
 }
 
@@ -217,6 +231,15 @@ void DebugPass::PreRender(Device* device, const std::vector<Texture*>& inputText
     // if our debug texture is one of our input textures we're going to have problems
     // where we fight the Pass systems transitions with anything we try to do
     // so simply avoid those textures for now
+#ifdef USE_RENDER_PASS_FOR_INPUT
+#else
+   // this logic doesn't work any more because we are called after we've added to the pass
+   // and yet back then, we don't know what our inputs are.
+   // probably a reasonable shim is to support 'general' (input+output)
+  
+    if (m_texture->GetName() == "taa-history1")
+        printf("plap\n");
+
     bool textureInvalid = false;
     for (Texture* texture : inputTextures)
         if (m_texture == texture)
@@ -224,6 +247,7 @@ void DebugPass::PreRender(Device* device, const std::vector<Texture*>& inputText
 
     if (textureInvalid)
         m_texture = TextureManager::DEBUG_GetNext(m_texture);
+#endif
 
     // if we have a texture, show it
     if (m_texture)
@@ -248,7 +272,11 @@ void DebugPass::PreRender(Device* device, const std::vector<Texture*>& inputText
     }
 
     // some clunky flow control for DebugQuad
-    DebugQuad::PreRender(device);
+#ifdef USE_RENDER_PASS_FOR_INPUT
+    DebugQuad::PreRender(device, false);
+#else
+    DebugQuad::PreRender(device, true);
+#endif
 }
 
 // SubPass callback
@@ -267,5 +295,9 @@ void DebugPass::Render(Device* device, const RenderData& renderData)
 // called at end of Pass
 void DebugPass::End(Device* device)
 {
-    DebugQuad::PostRender(device);
+#ifdef USE_RENDER_PASS_FOR_INPUT
+    DebugQuad::PostRender(device, false);
+#else
+    DebugQuad::PostRender(device, true);
+#endif
 }

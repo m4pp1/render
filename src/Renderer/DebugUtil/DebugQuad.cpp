@@ -100,7 +100,7 @@ namespace DebugQuad
     VkImageLayout oldLayout; // obviously store this somewhere else
 #endif
 
-    void PreRender(Device* device)
+    void PreRender(Device* device, const bool manualTransition)
     {
 #ifdef VULKAN
         for (int i = 0; i < g_numQuads; ++i)
@@ -124,17 +124,20 @@ namespace DebugQuad
             Log("PreRender: transitioning %s to RO\n", quad.texture->GetName().c_str());
             #endif
 
-            Image& image = (Image&)((VulkanTexture*)quad.texture)->GetCurrentSwapImage();
-            Image::SubresourceState* subresourceState = image.GetSubresourceState(0, 0);
-            oldLayout = subresourceState->m_imageLayout;
-            image.TransitionImageLayout(
-                gVulkan.m_currCommandBuffer->Get(),
-                0, image.m_mipLevels,
-                0, image.m_numLayers,
-                image.m_format,
-                subresourceState->m_imageLayout,
-                VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,
-                VK_IMAGE_ASPECT_COLOR_BIT);
+            if (manualTransition)
+            {
+                Image& image = (Image&)((VulkanTexture*)quad.texture)->GetCurrentSwapImage();
+                Image::SubresourceState* subresourceState = image.GetSubresourceState(0, 0);
+                oldLayout = subresourceState->m_imageLayout;
+                image.TransitionImageLayout(
+                    gVulkan.m_currCommandBuffer->Get(),
+                    0, image.m_mipLevels,
+                    0, image.m_numLayers,
+                    image.m_format,
+                    subresourceState->m_imageLayout,
+                    VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,
+                    VK_IMAGE_ASPECT_COLOR_BIT);
+            }
         }
 #endif
     }
@@ -170,7 +173,7 @@ namespace DebugQuad
         }
     }
 
-    void PostRender(Device* device)
+    void PostRender(Device* device, const bool manualTransition)
     {
         for (int i = 0; i < g_numQuads; ++i)
         {
@@ -184,16 +187,19 @@ namespace DebugQuad
             if (oldLayout == VK_IMAGE_LAYOUT_UNDEFINED)
                 continue;
 
-            Image& image = (Image&)((VulkanTexture*)quad.texture)->GetCurrentSwapImage();
-            Image::SubresourceState* subresourceState = image.GetSubresourceState(0, 0);
-            image.TransitionImageLayout(
-                gVulkan.m_currCommandBuffer->Get(),
-                0, image.m_mipLevels,
-                0, image.m_numLayers,
-                image.m_format,
-                subresourceState->m_imageLayout,
-                oldLayout,
-                VK_IMAGE_ASPECT_COLOR_BIT);
+            if (manualTransition)
+            {
+                Image& image = (Image&)((VulkanTexture*)quad.texture)->GetCurrentSwapImage();
+                Image::SubresourceState* subresourceState = image.GetSubresourceState(0, 0);
+                image.TransitionImageLayout(
+                    gVulkan.m_currCommandBuffer->Get(),
+                    0, image.m_mipLevels,
+                    0, image.m_numLayers,
+                    image.m_format,
+                    subresourceState->m_imageLayout,
+                    oldLayout,
+                    VK_IMAGE_ASPECT_COLOR_BIT);
+            }
 #endif
         }
 

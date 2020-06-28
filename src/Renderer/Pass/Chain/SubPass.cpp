@@ -208,8 +208,10 @@ void SubPass::Detach(Device* device)
 uint32_t SubPass::CalculateStateHash() const
 {
     RollingCRC crc;
-    for (const AttachmentRef& ref : m_attachmentRefs)
+    for(int ai = 0; ai < m_numAttachmentRefsIncludingTemps; ++ai)
     {
+        const AttachmentRef& ref = m_attachmentRefs[ai];
+
         crc.Add(ref.m_attachment);
         crc.Add(ref.m_flags);
         crc.Add(ref.m_loadOp);
@@ -299,6 +301,9 @@ void SubPass::SetStateHash(Device* device, const uint32_t stateHash)
             input.m_readStencil = ((attachmentRef->m_flags & AttachmentRef::Flag_ReadStencil) != 0);
             input.m_isFirstUse = (attachmentRef->m_flags & AttachmentRef::Flag_IsFirstReference);
 
+            if (attachmentRef->m_flags & AttachmentRef::Flag_IsTempAttachment)
+                input.m_isFirstUse = false; // clear this or the RenderPass will ass
+
             renderPassSetup.m_inputs.push_back(input);
         }
 
@@ -315,8 +320,12 @@ void SubPass::SetStateHash(Device* device, const uint32_t stateHash)
         data.m_renderPass = device->CreateRenderPass(ResourceName(m_name.c_str()), renderPassSetup);
 
         // create Material
+        size_t numValidPassInputs = 0;
+        for (AttachmentRef* input : m_passInputs)
+            if ((input->m_flags & AttachmentRef::Flag_IsTempInput) == 0)
+                numValidPassInputs++;
 
-        if (m_passInputs.size() || m_fileInputs[ShaderType_Vert].size() || m_fileInputs[ShaderType_Frag].size() || m_shaderData[ShaderType_Vert].m_uniformData.size() || m_shaderData[ShaderType_Frag].m_uniformData.size())
+        if (numValidPassInputs || m_fileInputs[ShaderType_Vert].size() || m_fileInputs[ShaderType_Frag].size() || m_shaderData[ShaderType_Vert].m_uniformData.size() || m_shaderData[ShaderType_Frag].m_uniformData.size())
         {
             MaterialSetup matSetup;
 
@@ -330,19 +339,22 @@ void SubPass::SetStateHash(Device* device, const uint32_t stateHash)
             size_t textureIndex[num_ShaderType] = { 0 };
             for (AttachmentRef* input : m_passInputs)
             {
-                MaterialTextureSetup texSetup(input->m_samplerName);
-                assertm(input->m_samplerName, "sampler name not provided, required for reflection");
-                texSetup.m_existingTexture = input->m_attachment->m_outputTexture;
-                texSetup.m_viewData = input->m_viewData;
-                texSetup.m_sampler = input->m_samplerSetup;
+                if ((input->m_flags & AttachmentRef::Flag_IsTempInput) == 0)
+                {
+                    MaterialTextureSetup texSetup(input->m_samplerName);
+                    assertm(input->m_samplerName, "sampler name not provided, required for reflection");
+                    texSetup.m_existingTexture = input->m_attachment->m_outputTexture;
+                    texSetup.m_viewData = input->m_viewData;
+                    texSetup.m_sampler = input->m_samplerSetup;
 
-                if (input->m_needLayout == TextureLayout_ReadWrite)
-                    texSetup.m_dsReadOnly = true;
+                    if (input->m_needLayout == TextureLayout_ReadWrite)
+                        texSetup.m_dsReadOnly = true;
 
-                if (input->m_flags & AttachmentRef::Flag_ReadStencil)
-                    texSetup.m_stencilRead = true;
+                    if (input->m_flags & AttachmentRef::Flag_ReadStencil)
+                        texSetup.m_stencilRead = true;
 
-                matSetup.SetTexture(ShaderType_Frag, texSetup);
+                    matSetup.SetTexture(ShaderType_Frag, texSetup);
+                }
             }
 
             for (int shaderType = 0; shaderType < num_ShaderType; ++shaderType)
@@ -450,7 +462,8 @@ void SubPass::Begin(Device* device)
         // >> fudge for texture viewer in DebugPass
         std::vector<Texture*> passInputs;
         for (const AttachmentRef* ref : m_passInputs)
-            passInputs.push_back(ref->m_attachment->m_outputTexture);
+            if ((ref->m_flags & AttachmentRef::Flag_IsTempInput)==0)
+                passInputs.push_back(ref->m_attachment->m_outputTexture);
         for (const AttachmentRef* ref : m_outputs)
             if (ref->m_loadOp == Pass::LoadOp_Load)
             passInputs.push_back(ref->m_attachment->m_outputTexture);

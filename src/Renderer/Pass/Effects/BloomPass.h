@@ -10,8 +10,8 @@ public:
 protected:
     static const int downScale = 4;
 
-    void GatherSubPassSetups(const TemplateData& templateData, std::vector<SubPassSetup>& subPassSetups);
-    void Update(const TemplateData& templateData);
+    void GatherSubPassSetups(const TemplateData& templateData, std::vector<SubPassSetup>& subPassSetups) override;
+    void Update(const TemplateData& templateData, std::vector<AdditionalTransition>& additionalTransitions) override;
 
 private:
     struct BlurVertConstantBuffer

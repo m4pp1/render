@@ -143,7 +143,7 @@ VulkanRenderPass::VulkanRenderPass(
     : m_renderPassSetup(renderPassSetup) // it would be preferable to store a pointer to the one in s_setupToPass to avoid duplication, but vector<> usage complicates this
     , m_name(renderPassSetup.m_name)
 {
-    if (m_name == "mainScene-applyLight")
+    if (m_name == "debug")
         m_name = m_name;
 
     const SetupToPass* setupToPass = FindOrCreateRenderPass(renderPassSetup, swapChain);
@@ -256,7 +256,7 @@ void VulkanRenderPass::Begin(uint32_t swapIndex, const VkExtent2D& extent, Comma
 {
     gVulkan.MarkerBegin(m_name.c_str());
 
-    if (m_name == "taa-apply-odd" || m_name == "taa-apply-even")
+    if (m_name == "debug")
         m_name = m_name;
 
     #ifdef VULKAN_DUMP_PER_FRAME_IMAGE_REFERENCES
