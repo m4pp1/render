@@ -807,3 +807,7 @@ c breakpoints broke again
 - sony phone: max per-stage sampler bindings count (18) exceeds device maxPerStageDescriptorSamplers limit (16). 
 
 - i think you can spam the sample selection and break it: assert(!sm_device);
+- this is what happens when we switch between debug/release and the install hangs?
+   10:14 Failed to commit install session 675395311 with command cmd package install-commit 675395311. 
+   Error: INSTALL_FAILED_UPDATE_INCOMPATIBLE: Package com.mappy.render signatures do not match previously installed version; ignoring!
+- /possibly/ shaders aren't interchangable too

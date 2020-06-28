@@ -41,6 +41,7 @@ protected:
         subPassSetups.push_back(setup);
     }
 
+    void Update(const TemplateData& templateData) override;
     void Begin(Device* device) override;
     void PreRender(Device* device, std::vector<Texture*> inputTextures) override;
     void Render(Device* device, const RenderData& renderData) override;
