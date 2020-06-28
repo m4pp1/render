@@ -814,7 +814,7 @@ c breakpoints broke again
 
 
 tidy
-- DemoApplication.cpp: remove m_deferred set on windows
+x DemoApplication.cpp: remove m_deferred set on windows
 - DescriptorSetChain.h: move code to cpp, per "bad" & clean up #if 0 code
 - VulkanPipelineState.cpp/h: some sanity checking on when we can re-create CreateReflectionVariant
 - VulkanPipelineState.cpp/h: clean up retainDefaultHash
@@ -834,4 +834,4 @@ debug texture viewer
 - i kinda think if we detach/attach during acquire or present, we should drop the frame. it complicates the viewer
 - something with Pass::Update() producing 'extraInputs' output for Pass to transition for us
   (search 'extraInputs' in ReadMeVulkan.txt, also notes on paper)
-  
+- implement for dx11

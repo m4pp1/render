@@ -31,9 +31,6 @@ RenderApplication::RenderApplication()
     m_options.m_tiledLighting = false;
     m_options.m_postProc = false; // needs debugging ;P
     m_options.m_halfRes = true;
-#else
-    // TEMP hack
-    m_options.m_deferred = false; // off by default for now
 #endif
 
     m_applicationOptions.push_back(ApplicationOption("--culling", "Object culling", m_options.m_culling));
