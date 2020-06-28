@@ -11,6 +11,7 @@
 
 //#define DEBUG_LOG_JOYSTICK
 //#define DEBUG_LOG_KEYBOARD_MOUSE
+//#define DEBUG_LOG_ACQUIRE_SPAM // we clearly have a manual unacquire issue, but this also spams when we lose focus
 
 // experiemnt: use RAWINPUT mouse to see if it's any more precsie
 // - code: https://gamedev.stackexchange.com/questions/72114/how-do-i-handle-directx-mouse-events
@@ -241,6 +242,12 @@ void Input::Update(float dt)
 {
     HRESULT hr = S_OK;
 
+#ifdef DEBUG_LOG_ACQUIRE_SPAM
+    bool doAcquireLogging = true;
+#else
+    bool doAcquireLogging = false;
+#endif
+
     // joystick
     if (g_pJoystick)
     {
@@ -273,7 +280,7 @@ void Input::Update(float dt)
     // keyboard
     if (g_pKeyboard)
     {
-        g_pKeyboard->Update(g_keyStates);
+        g_pKeyboard->Update(g_keyStates, doAcquireLogging);
 
         // auto-repeat logic
         for (int i = 0; i < 256; ++i)
@@ -333,7 +340,7 @@ void Input::Update(float dt)
     if (g_pMouse)
     {
         DIMOUSESTATE mouseState = { 0 };
-        g_pMouse->Update(mouseState);
+        g_pMouse->Update(mouseState, doAcquireLogging);
         g_state.m_mouseMoveX = mouseState.lX;
         g_state.m_mouseMoveY = mouseState.lY;
         g_state.m_mouseWheel = mouseState.lZ;

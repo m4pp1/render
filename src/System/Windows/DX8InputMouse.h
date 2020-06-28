@@ -7,7 +7,7 @@ public:
     static Mouse* Create(HWND hDlg, LPDIRECTINPUT8 pDirectInput);
     ~Mouse();
 
-    bool Update(DIMOUSESTATE& mouseState);
+    bool Update(DIMOUSESTATE& mouseState, const bool doAcquireLogging);
 
 private:
     static HRESULT Init(HWND hDlg, LPDIRECTINPUT8 pDirectInput);

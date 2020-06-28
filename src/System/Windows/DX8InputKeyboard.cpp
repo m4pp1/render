@@ -59,13 +59,13 @@ Keyboard::~Keyboard()
     }
 }
 
-bool Keyboard::Update(KeyboardState& keyboardState)
+bool Keyboard::Update(KeyboardState& keyboardState, const bool doAcquireLogging)
 {
     KeyboardState dikState;
 
     memset(keyboardState, 0, sizeof(keyboardState));
 
-    if (InternalUpdate(dikState))
+    if (InternalUpdate(dikState, doAcquireLogging))
     {
         for (int i = 0; i < NumKeys; ++i)
         {
@@ -89,16 +89,20 @@ bool Keyboard::Update(KeyboardState& keyboardState)
     return false;
 }
 
-bool Keyboard::InternalUpdate(KeyboardState& keyboardState)
+bool Keyboard::InternalUpdate(KeyboardState& keyboardState, const bool doAcquireLogging)
 {
     HRESULT hres = s_pKeyboard->GetDeviceState(sizeof(keyboardState), (LPVOID)&keyboardState);
     if (FAILED(hres))
     {
         if ((hres == DIERR_INPUTLOST) || (hres == DIERR_NOTACQUIRED))
         {
-            //Log("Keyboard lost - attempting reacquire\n");
+            if (doAcquireLogging)
+                Log("Keyboard lost - attempting reacquire\n");
+
             hres = s_pKeyboard->Acquire();
-            //Log("result %p\n", hres);
+
+            if (doAcquireLogging)
+                Log("result %p\n", hres);
         }
 
         return false;

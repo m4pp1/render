@@ -819,7 +819,7 @@ x DescriptorSetChain.h: move code to cpp, per "bad" & clean up #if 0 code
 - VulkanPipelineState.cpp/h: some sanity checking on when we can re-create CreateReflectionVariant
 - VulkanPipelineState.cpp/h: clean up retainDefaultHash
 x VulkanDeviceMaterial.cpp: possibly remove VulkanTexture include
-- DX8InputKeyboard.cpp, DX8InputMouse.cpp: fix mouse spam on a define
+x DX8InputKeyboard.cpp, DX8InputMouse.cpp: fix mouse spam on a define
 - srsly, if a texture is used for non-first time, check a loadop is given
 - downscale should apply to postprocesing too (really: downscale the backbuffer)
 - write a readme for Pass folder too

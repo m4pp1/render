@@ -50,16 +50,20 @@ Mouse::~Mouse()
     }
 }
 
-bool Mouse::Update(DIMOUSESTATE& mouseState)
+bool Mouse::Update(DIMOUSESTATE& mouseState, const bool doAcquireLogging)
 {
     HRESULT hres = s_pMouse->GetDeviceState(sizeof(mouseState), (LPVOID)&mouseState);
     if (FAILED(hres))
     {
         if ((hres == DIERR_INPUTLOST) || (hres == DIERR_NOTACQUIRED))
         {
-            //Log("Mouse lost - attempting reacquire\n");
+            if (doAcquireLogging)
+                Log("Mouse lost - attempting reacquire\n");
+
             hres = s_pMouse->Acquire();
-            //Log("result %p\n", hres);
+
+            if (doAcquireLogging)
+                Log("result %p\n", hres);
         }
 
         return false;
