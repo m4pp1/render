@@ -2,7 +2,6 @@
 #include "RenderAPI/Device.h"
 #include "RenderAPI/Vulkan/Vulkan.h"
 #include "RenderAPI/Vulkan/Derived/VulkanMaterial.h"
-#include "RenderAPI/Vulkan/Derived/VulkanTexture.h"
 
 Material* Device::CreateMaterial(PipelineState* pipeline, const MaterialSetup& setup)
 {
