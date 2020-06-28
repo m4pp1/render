@@ -1,6 +1,7 @@
 Pass system
 
 classes implementing a pass derive Pass
+
 - implement GatherPassSetup() to specify their inputs and outputs
   this is done by name, to make it as easy as possible to separate
 
