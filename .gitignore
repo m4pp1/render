@@ -256,3 +256,21 @@ data/assimp*.dll
 *.zip
 # exclusion for .obj model files
 !data/**/*.obj
+
+# mappy: cmake has gone a bit mad?
+CMakefiles/*
+*.cmake
+*.stamp
+*.stamp.depend
+third_party/glslang/**/*.vcxproj
+third_party/glslang/**/*.vcxproj.filters
+third_party/glslang/**/*.sln
+third_party/glslang/**/*.tcl
+ALL_BUILD.vcxproj*
+INSTALL.vcxproj*
+third_party/SPIRV-Headers/**
+third_party/SPIRV-Tools/**
+third_party/third_party.sln
+ZERO_CHECK.vcxproj*
+render_dx11.*
+render_vulkan.*
