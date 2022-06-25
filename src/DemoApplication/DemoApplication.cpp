@@ -282,6 +282,7 @@ void RenderApplication::InitScene(const ApplicationInitData& initData)
     #ifdef TERRAIN_TEST
         WaterPass* waterPass = new WaterPass(m_device);
         m_passChain->Setup_AddPass(waterPass);
+        GodRaysPass* godRaysPass = nullptr;
     #endif
 
         m_debugPass = new DebugPass;
@@ -308,7 +309,7 @@ void RenderApplication::InitScene(const ApplicationInitData& initData)
             m_passChain->Setup_AddPass(new BloomPass);
 
             #ifdef TERRAIN_TEST
-            GodRaysPass* godRaysPass = new GodRaysPass;
+            godRaysPass = new GodRaysPass;
             m_passChain->Setup_AddPass(godRaysPass);
             #endif
 
@@ -523,13 +524,13 @@ void RenderApplication::InitScene(const ApplicationInitData& initData)
 
     #ifdef TERRAIN_TEST
         #ifdef TERRAIN_TEST_GOD_RAYS
-        CameraInput::SetPos(DirectX::XMFLOAT3(/*2.01f, 0.37f, 0.88f*/-5.65f, 0.38f, 1.67f));
+        CameraInput::SetPos(glm::vec3(/*2.01f, 0.37f, 0.88f*/-5.65f, 0.38f, 1.67f));
         #else
         CameraInput::SetPos(glm::vec3(0, 1.0f, 0));
         #endif
 
         #ifdef TERRAIN_TEST_GOD_RAYS
-            CameraInput::SetRot(DirectX::XMFLOAT3(/*0.78f, 0.0f, 0.02f*/7.55f, 0.0f, 0.12f));
+            CameraInput::SetRot(glm::vec3(/*0.78f, 0.0f, 0.02f*/7.55f, 0.0f, 0.12f));
             CameraInput::SetZoom(15.5f);
             CameraInput::NextCamera();
         #else
