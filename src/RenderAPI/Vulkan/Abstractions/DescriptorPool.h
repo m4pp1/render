@@ -55,6 +55,14 @@ struct DescriptorPool
     void Init(VkDevice vkLogicalDevice, const PoolSizes& poolSizes, const DescriptorSetLayout& validationLayout)
     {
         #ifdef VK_DESCRIPTOR_SET_DEBUG_INFO
+#if 0
+        // >> awful fudge for VulkanSDK removal, change to vulkan_core.h
+        const int VK_DESCRIPTOR_TYPE_BEGIN_RANGE = VK_DESCRIPTOR_TYPE_SAMPLER;
+        const int VK_DESCRIPTOR_TYPE_END_RANGE = VK_DESCRIPTOR_TYPE_INPUT_ATTACHMENT;
+        const int VK_DESCRIPTOR_TYPE_RANGE_SIZE = (VK_DESCRIPTOR_TYPE_INPUT_ATTACHMENT - VK_DESCRIPTOR_TYPE_SAMPLER + 1);
+        // <<
+#endif
+
         int layoutTypeCount[VK_DESCRIPTOR_TYPE_RANGE_SIZE] = { 0 };
         for (const VkDescriptorSetLayoutBinding& layoutBinding : validationLayout.m_bindings.m_bindings)
             layoutTypeCount[layoutBinding.descriptorType] += layoutBinding.descriptorCount * (uint32_t)poolSizes.m_maxSets * (uint32_t)poolSizes.m_chainSize;

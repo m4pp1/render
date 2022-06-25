@@ -259,6 +259,7 @@ data/assimp*.dll
 
 # mappy: cmake has gone a bit mad?
 CMakefiles/*
+CMakeCache.txt
 *.cmake
 *.stamp
 *.stamp.depend

@@ -837,3 +837,5 @@ debug texture viewer
 - something with Pass::Update() producing 'extraInputs' output for Pass to transition for us
   (search 'extraInputs' in ReadMeVulkan.txt, also notes on paper)
 - implement for dx11
+
+NOTE: current work is in compute_lighting branch

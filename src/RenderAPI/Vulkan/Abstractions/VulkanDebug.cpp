@@ -176,6 +176,12 @@ namespace VulkanDebug
     } g_loggingType = LoggingType_None;
     VkDevice g_device;
 
+#if 0
+    const int VK_DEBUG_REPORT_OBJECT_TYPE_BEGIN_RANGE_EXT = VK_DEBUG_REPORT_OBJECT_TYPE_UNKNOWN_EXT;
+    const int VK_DEBUG_REPORT_OBJECT_TYPE_END_RANGE_EXT = VK_DEBUG_REPORT_OBJECT_TYPE_DEBUG_REPORT_EXT;
+    const int VK_DEBUG_REPORT_OBJECT_TYPE_RANGE_SIZE_EXT = (VK_DEBUG_REPORT_OBJECT_TYPE_DEBUG_REPORT_EXT - VK_DEBUG_REPORT_OBJECT_TYPE_UNKNOWN_EXT + 1);
+#endif
+
     // TODO: this should be debug only, and used by debug reporting in Instance
     // for now this is in a global as it's easier to get from the watch window
     typedef std::map<uint64_t, std::string> ObjectHandleToName;
