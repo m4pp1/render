@@ -78,9 +78,9 @@ namespace DebugLine
             memcpy(vertex, &g_vertices[0], sizeof(Vertex) * g_numVertices);
             device->Unmap(g_vertexBuffer);
 
-            device->SetObjectRenderData(ObjectRenderData());
             device->SetPipelineState(g_pipelineState);
             device->SetVertexBuffer(g_vertexBuffer);
+            device->SetObjectRenderData(ObjectRenderData());
             device->Draw((uint)g_numVertices, 0);
 
             if (g_numAttempted > MaxVertices)

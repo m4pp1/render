@@ -477,7 +477,7 @@ void SubPass::Begin(Device* device)
 
 void SubPass::Render(Device* device)
 {
-    if (m_name == "assao-depth-mips-1"/*"assao-apply"*/)
+    if (m_name == "mainScene-applyLight" /*"assao-depth-mips-1"*//*"assao-apply"*/)
         m_name = m_name;
 
     UpdateBuffers(device); // hack to try and force an update of UB before next frame

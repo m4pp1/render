@@ -7,6 +7,7 @@
 #include "RenderAPI/Vulkan/Abstractions/SwapChain.h"
 #include "RenderAPI/Vulkan/Abstractions/CommandBuffer.h"
 #include "RenderAPI/Vulkan/Abstractions/DeferredDestroy.h"
+#include "RenderAPI/Vulkan/Util/VulkanBindFinder.h"
 #include "RenderAPI/Vulkan/Vulkan.h"
 #include "RenderAPI/Device.h"
 #include "System/Log.h"
@@ -55,11 +56,12 @@ const VulkanPipelineStateVariantData* VulkanPipelineState::Get(VulkanRenderPass*
     {
         VulkanPipelineStateVariantData data = Create(
             gVulkan.m_logicalDevice.GetDevice(),
-            gVulkan.m_globalPipelineLayout.Get(),
+            //gVulkan.m_globalPipelineLayout.Get(),
             renderPass,
             &gVulkan.m_swapChain,
             m_pipelineStateSetup,
-            variantStack.GetData());
+            variantStack.GetData(),
+            hash);
 
         m_pipelineMap[hash] = data;
 
@@ -87,11 +89,12 @@ void VulkanPipelineState::CreateReflectionVariant() const
 
     VulkanPipelineStateVariantData data = Create(
         gVulkan.m_logicalDevice.GetDevice(),
-        gVulkan.m_globalPipelineLayout.Get(),
+        //gVulkan.m_globalPipelineLayout.Get(),
         renderPass,
         &gVulkan.m_swapChain,
         m_pipelineStateSetup,
-        unoptStack.GetData());
+        unoptStack.GetData(),
+        InvalidHash);
 
     // TODO: fixme
     // the stack variant we'll create has no concept of the number of outputs and our m_defaultRenderPass is using one output
@@ -112,11 +115,12 @@ const VulkanPipelineStateVariantData* VulkanPipelineState::GetReflectionVariant(
 
 VulkanPipelineStateVariantData VulkanPipelineState::Create(
     VkDevice vkLogicalDevice,
-    VkPipelineLayout vkPipelineLayout,
+    //VkPipelineLayout vkPipelineLayout,
     VulkanRenderPass* renderPass,
     SwapChain* swapChain,
     const PipelineStateSetup& pipelineStateSetup,
-    const PipelineStateVariant& variant) const
+    const PipelineStateVariant& variant,
+    PipelineStateVariantStack::HashType hash) const
 {
 #ifdef DEBUG_USE_OBJECT_NAMES
     //if (m_name.m_text == "assao-prepare-depths-pipe")
@@ -137,6 +141,7 @@ VulkanPipelineStateVariantData VulkanPipelineState::Create(
     const bool optimise = !variant.m_unoptimised;
 
     const LightingConfig* lightingConfig = pipelineStateSetup.GetLightingConfig();
+    std::shared_ptr<const ShaderCode> unoptimisedCode[num_ShaderType];
     for (int shaderType = 0; shaderType < num_ShaderType; ++shaderType)
     {
         ShaderCodeSetup setup = (shaderType == ShaderType_Vert) ? pipelineStateSetup.m_vertCodeSetup : pipelineStateSetup.m_fragCodeSetup;
@@ -144,8 +149,16 @@ VulkanPipelineStateVariantData VulkanPipelineState::Create(
         //if (variant.m_additionalDefines[shaderType].size())
             setup.AddDefines(variant.m_additionalDefines[shaderType]);
         variantData.m_code[shaderType] = std::shared_ptr<ShaderCode>(Device::Get()->Compile(setup, lightingConfig, true, optimise));
+
+        // we also always need to produce an unoptimised version, which we'll use to build a descriptor set layout and pipeline layout.
+        // it's ok to have bindings in the layout which are not written, but it's not ok to write to bindings which have no definition in the descriptor set.
+        // (ideally, they'd both actually match, but that means we need descriptor sets per variant)
+        unoptimisedCode[shaderType] = std::shared_ptr<ShaderCode>(Device::Get()->Compile(setup, lightingConfig, true, false));
     }
 
+    PopulateVariantDataFromReflectedCode(variantData, unoptimisedCode, hash);
+
+    // set up everything for the pipelineInfo
     std::vector<VkPipelineShaderStageCreateInfo> shaderStages;
     const VulkanShaderCode* vertCode = static_cast<const VulkanShaderCode*>(variantData.m_code[ShaderType_Vert].get());
     const VulkanShaderCode* fragCode = static_cast<const VulkanShaderCode*>(variantData.m_code[ShaderType_Frag].get());
@@ -196,7 +209,7 @@ VulkanPipelineStateVariantData VulkanPipelineState::Create(
     pipelineInfo.pColorBlendState = &colourBlendState;
     pipelineInfo.pDynamicState = &dynamicState; // Optional
 
-    pipelineInfo.layout = vkPipelineLayout; // reference our layout
+    pipelineInfo.layout = variantData.m_pipelineLayout.Get(); // reference our layout
 
     pipelineInfo.renderPass = vkRenderPass; // reference our pass
     pipelineInfo.subpass = 0; // sub-pass this will be used in
@@ -233,6 +246,11 @@ VulkanPipelineStateVariantData VulkanPipelineState::Create(
 #endif
 
     VK_CHECK(vkCreateGraphicsPipelines(vkLogicalDevice, VK_NULL_HANDLE, 1, &pipelineInfo, nullptr, &variantData.m_vkPipeline)); // second param is pipeline cache
+
+    char pipelineName[512];
+    sprintf_s(pipelineName, "pipeline %s variant %x", m_name.m_text.c_str(), hash);
+    VulkanDebug::SetObjectName(VK_OBJECT_TYPE_PIPELINE, (uint64_t)variantData.m_vkPipeline, pipelineName);
+
     return variantData;
 }
 
@@ -265,6 +283,117 @@ void VulkanPipelineState::DestroyPipeline(/*const bool retainDefaultHash*/)
     if (retainDefaultHash == false)
         assert(m_pipelineMap.size() == 0);
 #endif
+}
+
+void VulkanPipelineState::PopulateVariantDataFromReflectedCode(
+    VulkanPipelineStateVariantData& variantData,
+    std::shared_ptr<const ShaderCode> unoptimisedCode[num_ShaderType],
+    PipelineStateVariantStack::HashType hash) const
+{
+    static const VkShaderStageFlagBits stageToFlagBits[num_ShaderType] =
+    {
+        VK_SHADER_STAGE_VERTEX_BIT,
+        VK_SHADER_STAGE_FRAGMENT_BIT
+    };
+
+#if 0
+    const char* name = m_name.m_text.c_str(); // we should be forming multiple names
+#else
+    char name[512];
+    sprintf_s(name, "layout %s variant %x", m_name.m_text.c_str(), hash);
+#endif
+
+    LogicalDevice& logicalDevice = gVulkan.m_logicalDevice;
+    VkDevice vkLogicalDevice = gVulkan.GetVkDevice();
+    size_t numSwapIndex = gVulkan.m_swapChain.GetNum();
+
+    DescriptorSetLayout::Bindings dynamicLayoutBindings;
+
+    for (int shaderType = 0; shaderType < num_ShaderType; ++shaderType)
+    {
+        //const VulkanShaderCode* code = static_cast<const VulkanShaderCode*>(variantData.m_code[shaderType].get());
+        const VulkanShaderCode* code = static_cast<const VulkanShaderCode*>(unoptimisedCode[shaderType].get());
+        const std::vector<VulkanShaderCode::Binding>& bindings = code->GetCachedBindings();
+        VkShaderStageFlagBits stageBits = stageToFlagBits[shaderType];
+
+        #if 1
+        VulkanBindFinder shaderBindings;
+        shaderBindings.Init(name, code, (ShaderType)shaderType);
+        shaderBindings.DumpBindings(name, (ShaderType)shaderType, code);
+        #endif
+
+        std::vector<int> handledSamplers;
+        for (const VulkanShaderCode::Binding& binding : bindings)
+        {
+            const uint32_t bindingIndex = binding.m_binding;
+
+            if (binding.m_set != Vulkan::DescriptorSet_Material)
+                continue;
+
+            switch (binding.m_type)
+            {
+            case SPV_REFLECT_DESCRIPTOR_TYPE_UNIFORM_BUFFER:
+                dynamicLayoutBindings.AddUniformBuffers(bindingIndex, 1, stageBits, false);
+                break;
+            case SPV_REFLECT_DESCRIPTOR_TYPE_STORAGE_BUFFER:
+                dynamicLayoutBindings.AddStorageBuffers(bindingIndex, 1, stageBits, false);
+                break;
+            case SPV_REFLECT_DESCRIPTOR_TYPE_SAMPLED_IMAGE:
+                {
+                    bool foundMatchingSampler = false;
+                    for (const VulkanShaderCode::Binding& otherBinding : bindings)
+                        if (otherBinding.m_binding == binding.m_binding && otherBinding.m_type == SPV_REFLECT_DESCRIPTOR_TYPE_SAMPLER)
+                            foundMatchingSampler = true;
+
+                    if (foundMatchingSampler)
+                    {
+                        dynamicLayoutBindings.AddCombinedImageSamplerLayouts(bindingIndex, 1, stageBits);
+                        handledSamplers.push_back(binding.m_binding);
+                    }
+                    else
+                        dynamicLayoutBindings.AddImage(bindingIndex, 1, stageBits);
+                }
+                break;
+            case SPV_REFLECT_DESCRIPTOR_TYPE_SAMPLER:
+                if (std::find(handledSamplers.begin(), handledSamplers.end(), binding.m_binding) == handledSamplers.end())
+                    dynamicLayoutBindings.AddSampler(bindingIndex, 1, stageBits);
+                break;
+            }
+        }
+    }
+
+    // build our DescriptorSetLayout for the material
+    variantData.m_descriptorSetLayout.Init(&logicalDevice, dynamicLayoutBindings, name);
+
+    // copy from the default (using copy ctors, not memcpy), then override
+#if 0
+    DescriptorSetLayout descriptorSetLayout[Vulkan::num_DescriptorSet];
+    for (int i = 0; i < Vulkan::num_DescriptorSet; i++)
+        descriptorSetLayout[i] = gVulkan.m_descriptorSetLayout[i]; 
+    descriptorSetLayout[Vulkan::DescriptorSet_Material] = variantData.m_descriptorSetLayout;
+
+    // create the PipelineLayout
+    variantData.m_pipelineLayout.Init(
+        &logicalDevice,
+        descriptorSetLayout, Vulkan::num_DescriptorSet,
+        Vulkan::PushConstantsStageMask, sizeof(Vulkan::PushConstants));
+#else
+    // crappy hack since PipelineLayout just stores the array pointer and it's going to end up storing a pointer to stack data
+    static DescriptorSetLayout g_hackLayouts[256 * Vulkan::num_DescriptorSet];
+    static int g_numHackLayouts = 0;
+
+    DescriptorSetLayout* dsl = &g_hackLayouts[g_numHackLayouts];
+    g_numHackLayouts += Vulkan::num_DescriptorSet;
+
+    for (int i = 0; i < Vulkan::num_DescriptorSet; i++)
+        dsl[i] = (i == Vulkan::DescriptorSet_Material) ? variantData.m_descriptorSetLayout : gVulkan.m_descriptorSetLayout[i];
+
+    variantData.m_pipelineLayout.Init(
+        &logicalDevice,
+        dsl, Vulkan::num_DescriptorSet,
+        Vulkan::PushConstantsStageMask, sizeof(Vulkan::PushConstants));
+#endif
+    VulkanDebug::SetObjectName(VK_OBJECT_TYPE_PIPELINE_LAYOUT, (uint64_t)variantData.m_pipelineLayout.Get(), name);
 }
 
 void VulkanPipelineState::PopulateShaderStages(

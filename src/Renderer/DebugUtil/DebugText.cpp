@@ -245,8 +245,8 @@ namespace DebugText
 
         device->SetPipelineState(g_pipelineState);
 
-        device->SetObjectRenderData(ObjectRenderData());
         device->SetMaterial(g_material);
+        device->SetObjectRenderData(ObjectRenderData());
 
         device->SetVertexBuffer(g_vertexBuffer);
         device->SetIndexBuffer(g_indexBuffer);

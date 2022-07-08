@@ -927,7 +927,7 @@ void Device::SetObjectRenderData(const ObjectRenderData& renderData)
     PerObjectVertexConstantBuffer vcb;
     BuildPerObjectData(renderData.m_worldMatrix, vcb);
 
-    // platform code
+    // platform code (TODO: vulkan impl requires we have set a pipeline due to CMD_SetPushConstants() use - ideally we'd assert here too)
     gDX11.SetObjectRenderData(renderData, vcb);
 }
 

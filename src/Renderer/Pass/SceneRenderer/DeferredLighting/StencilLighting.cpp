@@ -271,7 +271,7 @@ void StencilLighting::RenderDeferredLights(Device* device, Material* material)
         else
         {
             ObjectRenderData objectRenderData(sphereMatrix);
-            device->SetObjectRenderData(objectRenderData);
+            device->SetObjectRenderData(objectRenderData); // TODO: setting this before pipeline may be a problem on vulkan
 
             // lighting config
             const LightingConfig& lightingConfig = m_lightingConfig[currLight->m_isPoint ? LightingConfigID_Pos : LightingConfigID_Dir];

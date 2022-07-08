@@ -24,7 +24,7 @@
 #pragma comment(lib, "vulkan-1.lib")
 
 // rather than setting a full ObjectRenderData and setting global lights
-// we just set push constants containing the data for this light
+// we just set push constants containing the data for this light (currently only used in StencilLighting)
 //#define VULKAN_USE_SINGLE_LIGHT_PUSH_CONSTANTS
 
 //#define DEBUG_LOG_PASS_TIMINGS
@@ -928,8 +928,10 @@ void Vulkan::CMD_BindDescriptorSetsToCurrentPipeline(const char* name, const uin
         vkDescriptorSets[i] = chains[i]->Get(swapIndex);
 
     // bind (descriptor sets can be used with any pipeline with a compatible layout)
+    // (untested) assumption is that if we're setting the material chain, then we have a variable layout, otherwise anything we set is generic and the global layout is ok
+    const PipelineLayout& pipelineLayout = m_currPipeline ? m_currPipeline->m_pipelineLayout : m_globalPipelineLayout;
     m_currCommandBuffer->BindDescriptorSets(
-        m_globalPipelineLayout.Get(),
+        pipelineLayout.Get(),
         firstSetIndex,
         (uint32_t)numChains,
         vkDescriptorSets.data(),
@@ -938,5 +940,7 @@ void Vulkan::CMD_BindDescriptorSetsToCurrentPipeline(const char* name, const uin
 
 void Vulkan::CMD_SetPushConstants(const PushConstants& pushConstants)
 {
-    m_currCommandBuffer->PushConstants(m_globalPipelineLayout.Get(), Vulkan::PushConstantsStageMask, (void*)&pushConstants, sizeof(pushConstants));
+    assert(m_currPipeline); // vkCmdPushConstants() needs a vkPipelineLayout so it's safest to just require a pipeline is set
+    const PipelineLayout& pipelineLayout = m_currPipeline ? m_currPipeline->m_pipelineLayout : m_globalPipelineLayout;
+    m_currCommandBuffer->PushConstants(pipelineLayout.Get(), Vulkan::PushConstantsStageMask, (void*)&pushConstants, sizeof(pushConstants));
 }

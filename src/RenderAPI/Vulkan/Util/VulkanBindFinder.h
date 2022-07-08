@@ -7,15 +7,24 @@ struct VulkanBindFinder
 {
     void Init(const char* materialName, const VulkanPipelineStateVariantData* variantData, const ShaderType shaderType)
     {
+        const ShaderCode* code = variantData->m_code[shaderType].get();
+        const VulkanShaderCode* vulkanCode = static_cast<const VulkanShaderCode*>(code);
+
+        Init(materialName, vulkanCode, shaderType);
+    }
+
+    void Init(const char* materialName, const VulkanShaderCode* vulkanCode, const ShaderType shaderType)
+    {
         m_materialName = materialName;
 
-        const VulkanShaderCode* code = static_cast<const VulkanShaderCode*>(variantData->m_code[shaderType].get());
-        m_bindings = &code->GetCachedBindings();
+        m_bindings = &vulkanCode->GetCachedBindings();
 
         #ifdef DEBUG_REFLECTION_DUMP // tbh DEBUG_DUMP_BINDINGS is quite similar to this but is in a less dependant file
         DumpBindings(maerialName, shaderType, code);
         #endif
+
     }
+
 
     uint32_t Find(const SpvReflectDescriptorType descriptorType, const char* name, const bool assertOnFail)
     {
@@ -38,7 +47,7 @@ struct VulkanBindFinder
         return -1;
     }
 
-    void DumpBindings(const char* materialName, const ShaderType shaderType, VulkanShaderCode* code)
+    void DumpBindings(const char* materialName, const ShaderType shaderType, const VulkanShaderCode* code)
     {
         Log("bindings dump for %s shaderType %d code %p\n", materialName, shaderType, code);
         for (const VulkanShaderCode::Binding& binding : *m_bindings)

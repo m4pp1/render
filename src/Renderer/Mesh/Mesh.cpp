@@ -86,8 +86,6 @@ void Mesh::Render(Device* device, const ObjectRenderData& objectRenderData, Stru
     // - MeshAnimator::Update() to build all the bone matrices (TODO: clearly there are instancing issues to be resolved here)
     // - MeshAnimator::PreRender() on the device to set the bone matrix constant buffer
 
-    device->SetObjectRenderData(objectRenderData);
-    
     device->SetPipelineState(m_pipelineState);
 
     if (boneMatrices)
@@ -97,6 +95,8 @@ void Mesh::Render(Device* device, const ObjectRenderData& objectRenderData, Stru
     device->SetIndexBuffer(m_indexBuffer);
 
     device->SetMaterial(m_material);
+
+    device->SetObjectRenderData(objectRenderData);
 
 #ifdef MESH_HIDE_GEOM
 #else

@@ -23,9 +23,11 @@ struct BindValidator
         const VulkanShaderCode* vulkanShaderCode = static_cast<const VulkanShaderCode*>(shaderCode);
         const std::vector<VulkanShaderCode::Binding>& bindings = vulkanShaderCode->GetCachedBindings();
 
-        m_allBindings[shaderType] = &bindings;
+        m_pipelineBindings[shaderType] = &bindings;
     }
 
+    // check all the bindings specified in the pipeline (reflected from shader code)
+    // can be satisfied by those supplied by the descriptor chains (generally coming from a material)
     void ValidateDescriptorSets(const char* materialName, const DescriptorSetChain** chains, const size_t numChains)
     {
         //if (!strcmp(materialName, "body_01_wa__triss.w2mesh#3"))
@@ -62,29 +64,29 @@ struct BindValidator
 
         for (int shaderType = 0; shaderType < num_ShaderType; ++shaderType)
         {
-            for (const VulkanShaderCode::Binding& binding : *m_allBindings[shaderType])
+            for (const VulkanShaderCode::Binding& pipelineBinding : *m_pipelineBindings[shaderType])
             {
                 bool foundBinding = false;
 
                 for (InfoAndSet* dst = writtenBindings; dst < writtenBindings + numWrittenBindings; ++dst)
                 {
-                    if (binding.m_binding == dst->m_info.m_binding && binding.m_set == dst->m_set)
+                    if (pipelineBinding.m_binding == dst->m_info.m_binding && pipelineBinding.m_set == dst->m_set)
                     {
                         switch (dst->m_info.m_type)
                         {
                         case VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER:
                         case VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER_DYNAMIC:
-                            assert(binding.m_type == VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER);
+                            assert(pipelineBinding.m_type == VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER);
                             break;
                         case VK_DESCRIPTOR_TYPE_STORAGE_BUFFER:
                         case VK_DESCRIPTOR_TYPE_STORAGE_BUFFER_DYNAMIC:
-                            assert(binding.m_type == VK_DESCRIPTOR_TYPE_STORAGE_BUFFER);
+                            assert(pipelineBinding.m_type == VK_DESCRIPTOR_TYPE_STORAGE_BUFFER);
                             break;
                         case VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER:
-                            assert(binding.m_type == VK_DESCRIPTOR_TYPE_SAMPLED_IMAGE || binding.m_type == VK_DESCRIPTOR_TYPE_SAMPLER);
+                            assert(pipelineBinding.m_type == VK_DESCRIPTOR_TYPE_SAMPLED_IMAGE || pipelineBinding.m_type == VK_DESCRIPTOR_TYPE_SAMPLER);
                             break;
                         case VK_DESCRIPTOR_TYPE_SAMPLER:
-                            assert(binding.m_type == VK_DESCRIPTOR_TYPE_SAMPLER);
+                            assert(pipelineBinding.m_type == VK_DESCRIPTOR_TYPE_SAMPLER);
                             break;
                         default:
                             assert(0);
@@ -99,7 +101,7 @@ struct BindValidator
                 {
                     bool foundSet = false;
                     for (const DescriptorSetChain** chain = chains; chain < chains + numChains; ++chain)
-                        if ((*chain)->m_setID == binding.m_set)
+                        if ((*chain)->m_setID == pipelineBinding.m_set)
                             foundSet = true;
 
                     if (foundSet)
@@ -107,11 +109,11 @@ struct BindValidator
                         assertm(false, "material:%s %s set:%d binding:%d name:%s/%s type:%d did not have descriptor write",
                             materialName,
                             shaderType == ShaderType_Vert ? "VERT" : "FRAG",
-                            binding.m_set,
-                            binding.m_binding,
-                            binding.m_typeName,
-                            binding.m_name,
-                            binding.m_type);
+                            pipelineBinding.m_set,
+                            pipelineBinding.m_binding,
+                            pipelineBinding.m_typeName,
+                            pipelineBinding.m_name,
+                            pipelineBinding.m_type);
                     }
                 }
             }
@@ -119,7 +121,7 @@ struct BindValidator
 #else
         for (int shaderType = 0; shaderType < num_ShaderType; ++shaderType)
         {
-            for (const VulkanShaderCode::Binding& binding : *m_allBindings[shaderType])
+            for (const VulkanShaderCode::Binding& binding : *m_pipelineBindings[shaderType])
             {
                 bool foundSet = false;
                 bool foundBinding = false;
@@ -178,7 +180,7 @@ struct BindValidator
 #endif
     }
 
-    const std::vector<VulkanShaderCode::Binding>* m_allBindings[num_ShaderType];
+    const std::vector<VulkanShaderCode::Binding>* m_pipelineBindings[num_ShaderType];
 };
 #endif
 

@@ -218,8 +218,6 @@ UnitSphere::~UnitSphere()
 
 void UnitSphere::Render(Device* device, const glm::matrix& matrix)
 {
-    device->SetObjectRenderData(ObjectRenderData(matrix));
-
     device->SetPipelineState(m_pipeline);
 
     device->SetVertexBuffer(m_vertexBuffer);
@@ -230,6 +228,7 @@ void UnitSphere::Render(Device* device, const glm::matrix& matrix)
         device->SetMaterial(m_material);
     }
     
+    device->SetObjectRenderData(ObjectRenderData(matrix));
     device->Draw((uint)m_numVertices, 0);
 
     /*if (m_material)

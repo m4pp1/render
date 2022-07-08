@@ -157,9 +157,9 @@ namespace DebugQuad
                 ObjectRenderData objectRenderData;
                 objectRenderData.m_worldMatrix = quad.matrix; // this isn't a world matrix
 
-                device->SetObjectRenderData(objectRenderData);
                 device->SetPipelineState(g_pipelineState);
                 device->SetMaterial(g_material);
+                device->SetObjectRenderData(objectRenderData);
 
                 #ifdef DEBUG_QUAD
                 Log("RenderAll: render %s\n", quad.texture->GetName().c_str());

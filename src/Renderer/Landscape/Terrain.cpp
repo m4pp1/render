@@ -576,8 +576,6 @@ void Terrain::Render(Device* device, const glm::matrix& matrix, bool seaClip) co
     if (seaClip)
         device->PushPipelineStateVariant(m_clippingPipelineVariant);
 
-    device->SetObjectRenderData(ObjectRenderData((glm::matrix&)matrix));
-
     device->SetPipelineState(m_pipeline);
     device->SetMaterial(m_material);
 
@@ -595,6 +593,7 @@ void Terrain::Render(Device* device, const glm::matrix& matrix, bool seaClip) co
     device->SetVertexBuffer(m_vertexBuffer);
     device->SetIndexBuffer(m_indexBuffer);
 
+    device->SetObjectRenderData(ObjectRenderData((glm::matrix&)matrix));
     device->DrawIndexed((uint)m_numIndices, 0, 0);
 
     if (seaClip)

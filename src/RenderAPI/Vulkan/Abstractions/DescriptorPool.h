@@ -22,14 +22,18 @@ struct DescriptorPool
 
         void AddUniformBuffers(size_t numPerItem, const bool dynamic)
         {
+            assert(numPerItem > 0);
             AddGenericBuffers(numPerItem, dynamic ? VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER_DYNAMIC : VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER);
         }
         void AddStorageBuffers(size_t numPerItem, const bool dynamic)
         {
+            assert(numPerItem > 0);
             AddGenericBuffers(numPerItem, dynamic ? VK_DESCRIPTOR_TYPE_STORAGE_BUFFER_DYNAMIC : VK_DESCRIPTOR_TYPE_STORAGE_BUFFER);
         }
         void AddCombinedImageSamplerLayouts(size_t numPerItem)
         {
+            assert(numPerItem > 0);
+
             VkDescriptorPoolSize poolSize;
             poolSize.type = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER;
             poolSize.descriptorCount = static_cast<uint32_t>(numPerItem * m_maxSets * m_chainSize);
@@ -37,6 +41,8 @@ struct DescriptorPool
         }
         void AddSamplers(size_t numPerItem)
         {
+            assert(numPerItem > 0);
+
             VkDescriptorPoolSize poolSize;
             poolSize.type = VK_DESCRIPTOR_TYPE_SAMPLER;
             poolSize.descriptorCount = static_cast<uint32_t>(numPerItem * m_maxSets * m_chainSize);

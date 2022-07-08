@@ -23,26 +23,19 @@ struct DescriptorSetLayout
             AddGenericBuffers(bindingIndex, count, stage, dynamic ? VK_DESCRIPTOR_TYPE_STORAGE_BUFFER_DYNAMIC : VK_DESCRIPTOR_TYPE_STORAGE_BUFFER);
         }
 
-        void AddCombinedImageSamplerLayouts(int bindingIndex, int count, VkShaderStageFlagBits stage)
+        void AddCombinedImageSamplerLayouts(int bindingIndex, int count, VkShaderStageFlagBits stage) // TODO: should this have "layouts" in the name?
         {
-            VkDescriptorSetLayoutBinding samplerLayoutBinding = {};
-            samplerLayoutBinding.binding = bindingIndex;
-            samplerLayoutBinding.descriptorCount = count; // a descriptor can be an array
-            samplerLayoutBinding.descriptorType = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER;
-            samplerLayoutBinding.pImmutableSamplers = nullptr;
-            samplerLayoutBinding.stageFlags = stage;
-            m_bindings.push_back(samplerLayoutBinding);
+            AddGenericSampler(bindingIndex, count, stage, VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER);
+        }
+
+        void AddImage(int bindingIndex, int count, VkShaderStageFlagBits stage)
+        {
+            AddGenericSampler(bindingIndex, count, stage, VK_DESCRIPTOR_TYPE_SAMPLED_IMAGE);
         }
 
         void AddSampler(int bindingIndex, int count, VkShaderStageFlagBits stage)
         {
-            VkDescriptorSetLayoutBinding samplerLayoutBinding = {};
-            samplerLayoutBinding.binding = bindingIndex;
-            samplerLayoutBinding.descriptorCount = count; // a descriptor can be an array
-            samplerLayoutBinding.descriptorType = VK_DESCRIPTOR_TYPE_SAMPLER;
-            samplerLayoutBinding.pImmutableSamplers = nullptr; // i don't support immutable samplers yet (sampler with a descriptor baked into the layout)
-            samplerLayoutBinding.stageFlags = stage;
-            m_bindings.push_back(samplerLayoutBinding);
+            AddGenericSampler(bindingIndex, count, stage, VK_DESCRIPTOR_TYPE_SAMPLER);
         }
 
     private:
@@ -55,6 +48,17 @@ struct DescriptorSetLayout
             uboLayoutBinding.stageFlags = stage;
             uboLayoutBinding.pImmutableSamplers = nullptr;
             m_bindings.push_back(uboLayoutBinding);
+        }
+
+        void AddGenericSampler(int bindingIndex, int count, VkShaderStageFlagBits stage, VkDescriptorType type)
+        {
+            VkDescriptorSetLayoutBinding samplerLayoutBinding = {};
+            samplerLayoutBinding.binding = bindingIndex;
+            samplerLayoutBinding.descriptorCount = count; // a descriptor can be an array
+            samplerLayoutBinding.descriptorType = type;
+            samplerLayoutBinding.pImmutableSamplers = nullptr; // i don't support immutable samplers yet (sampler with a descriptor baked into the layout)
+            samplerLayoutBinding.stageFlags = stage;
+            m_bindings.push_back(samplerLayoutBinding);
         }
     };
 

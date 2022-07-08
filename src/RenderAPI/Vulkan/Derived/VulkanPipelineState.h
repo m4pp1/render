@@ -23,6 +23,10 @@ struct VulkanPipelineStateVariantData
 
     std::shared_ptr<const ShaderCode> m_code[num_ShaderType];
     VkPipeline m_vkPipeline;
+
+    // dynamic descriptor sets
+    DescriptorSetLayout m_descriptorSetLayout;
+    PipelineLayout m_pipelineLayout;
 };
 
 class VulkanPipelineState : public PipelineState
@@ -40,11 +44,17 @@ private:
 
     VulkanPipelineStateVariantData Create(
         VkDevice vkLogicalDevice,
-        VkPipelineLayout vkPipelineLayout,
+        //VkPipelineLayout vkPipelineLayout,
         VulkanRenderPass* renderPass,
         SwapChain* swapChain,
         const PipelineStateSetup& pipelineStateSetup,
-        const PipelineStateVariant& variant) const;
+        const PipelineStateVariant& variant,
+        PipelineStateVariantStack::HashType hash) const;
+
+    void PopulateVariantDataFromReflectedCode(
+        VulkanPipelineStateVariantData& variantData,
+        std::shared_ptr<const ShaderCode> unoptimisedCode[num_ShaderType],
+        PipelineStateVariantStack::HashType hash) const;
 
     void PopulateShaderStages(
         std::vector<VkPipelineShaderStageCreateInfo>& shaderStages,
