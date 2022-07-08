@@ -53,6 +53,7 @@ private:
     void UploadIfDirty(LogicalDevice* logicalDevice, const int swapIndex);
 
     DescriptorSetChain m_descriptorSet;
+    DescriptorPool* m_descriptorSetPool;
 
     //
     struct BufferSlotArray

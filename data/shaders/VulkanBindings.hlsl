@@ -6,8 +6,8 @@
     //
 
     #define DescriptorSet_View      0
-    #define DescriptorSet_Material  1
-    #define DescriptorSet_Lighting  2
+    #define DescriptorSet_Lighting  1
+    #define DescriptorSet_Material  2
     #define DescriptorSet_Object    3
     #define DescriptorSet_Skinning  4   // although this breaks the 'in frequency of being set' order, skinning is consider 'extra'
 

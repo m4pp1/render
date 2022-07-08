@@ -207,6 +207,11 @@ VulkanMaterial::VulkanMaterial(VulkanPipelineState* pipeline, const MaterialSetu
     assert(g_numPools < MaxPools);
     DescriptorPool* pool = &g_descriptorPools[g_numPools++];
     pool->Init(vkLogicalDevice, poolSizes, descriptorSetLayout);
+    m_descriptorSetPool = pool;
+
+    char poolName[256];
+    sprintf_s(poolName, "%s-pool", materialSetup.m_name.c_str());
+    VulkanDebug::SetObjectName(VK_OBJECT_TYPE_DESCRIPTOR_POOL, (uint64_t)pool->Get(), poolName);
 
     m_descriptorSet.Init(
         &logicalDevice,
@@ -262,7 +267,11 @@ VulkanMaterial::~VulkanMaterial()
     for (CustomSamplerSlot& slot : m_customSamplers)
         delete slot.m_sampler;
 
+    #ifdef USE_PIPELINE_DESCRIPTOR_SETS
+    m_descriptorSet.Done(&gVulkan.m_logicalDevice, m_descriptorSetPool->Get());
+    #else
     m_descriptorSet.Done(&gVulkan.m_logicalDevice, gVulkan.m_descriptorPool[Vulkan::DescriptorSet_Material].Get());
+    #endif
 }
 
 void VulkanMaterial::Bind()

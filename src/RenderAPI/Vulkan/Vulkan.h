@@ -188,8 +188,8 @@ struct Vulkan
     enum DescriptorSets
     {
         DescriptorSet_View,
-        DescriptorSet_Material,
         DescriptorSet_Lighting,
+        DescriptorSet_Material,
         DescriptorSet_Object,
 #ifdef ENABLE_SKINNING
         num_DefaultDescriptorSet,
