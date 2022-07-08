@@ -53,7 +53,7 @@ namespace DebugQuad
         PipelineStateSetup pipelineStateSetup(layoutSetup, vertSetup, fragSetup, DeviceTopology_TriStrip);
         g_pipelineState = device->CreatePipelineState(ResourceName("quadPipelne"), pipelineStateSetup);
 
-        //g_material = MaterialManager::Alloc(g_pipelineState, matSetup);
+        //g_material = MaterialManager::Alloc(g_pipelineState, matSetup); << HACK: this has become a bizarre mess. fix refs in this file (esp for dx!)
 
         struct Vertex
         {

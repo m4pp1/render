@@ -10,6 +10,7 @@
 #include "RenderAPI/Vulkan/Abstractions/DescriptorSetChain.h"
 #include "RenderAPI/Vulkan/Abstractions/VulkanDebug.h"
 #include "RenderAPI/Vulkan/Util/VulkanBindFinder.h"
+#include "RenderAPI/Vulkan/Util/DescriptorPoolManager.h"
 #include "RenderAPI/Vulkan/Vulkan.h"
 
 #include "RenderAPI/Core/Manager/TextureManager.h"
@@ -19,11 +20,16 @@
 #define DEBUG_ASSERT_ON_MISSING_BINDING
 
 #define USE_PIPELINE_DESCRIPTOR_SETS
+#define USE_DYNAMIC_POOLS
 
-#ifdef USE_PIPELINE_DESCRIPTOR_SETS
+#if defined(USE_PIPELINE_DESCRIPTOR_SETS) && !defined(USE_DYNAMIC_POOLS)
 static constexpr size_t MaxPools = 1024;
 DescriptorPool g_descriptorPools[MaxPools];
 size_t g_numPools = 0;
+#endif
+
+#ifdef USE_DYNAMIC_POOLS
+//DescriptorPoolManager g_poolManager; // TODO: move me to gVulkan
 #endif
 
 VulkanMaterial::VulkanMaterial(VulkanPipelineState* pipeline, const MaterialSetup& materialSetup/*, const MaterialSlots& materialSlots*/)
@@ -198,20 +204,26 @@ VulkanMaterial::VulkanMaterial(VulkanPipelineState* pipeline, const MaterialSetu
     const DescriptorSetLayout& descriptorSetLayout = variantData->m_descriptorSetLayout;
 
     // allocate a pool for the layout (layouts and pools will initially be 1:1, but only if we know how many pool entries we need. once that becomes dynamic it's 1:many)
-    DescriptorPool::PoolSizes poolSizes(numSwapIndex, 1);
+    DescriptorPool::PoolSizes poolSizes;
     if (numUniformBuffers) poolSizes.AddUniformBuffers(numUniformBuffers, false);
     if (numStorageBuffers) poolSizes.AddStorageBuffers(numStorageBuffers, false);
     if (numCombinedImageSamplers) poolSizes.AddCombinedImageSamplerLayouts(numCombinedImageSamplers);
     if (numSamplers) poolSizes.AddSamplers(numSamplers);
 
+    #ifdef USE_DYNAMIC_POOLS
+    DescriptorPoolManager& descriptorPoolManager = gVulkan.m_descriptorPoolManager;
+    DescriptorPool* pool = m_descriptorSetPool = descriptorPoolManager.Allocate(poolSizes, descriptorSetLayout.m_bindings);
+    assert(m_descriptorSetPool);
+    #else
     assert(g_numPools < MaxPools);
     DescriptorPool* pool = &g_descriptorPools[g_numPools++];
     pool->Init(vkLogicalDevice, poolSizes, descriptorSetLayout);
     m_descriptorSetPool = pool;
+    #endif
 
     char poolName[256];
     sprintf_s(poolName, "%s-pool", materialSetup.m_name.c_str());
-    VulkanDebug::SetObjectName(VK_OBJECT_TYPE_DESCRIPTOR_POOL, (uint64_t)pool->Get(), poolName);
+    VulkanDebug::SetObjectName(VK_OBJECT_TYPE_DESCRIPTOR_POOL, (uint64_t)pool->Get(), poolName); // not helpful for USE_DYNAMIC_POOLS, it would be the last material to use it
 
     m_descriptorSet.Init(
         &logicalDevice,
@@ -220,6 +232,11 @@ VulkanMaterial::VulkanMaterial(VulkanPipelineState* pipeline, const MaterialSetu
         Vulkan::DescriptorSet_Material,
         numSwapIndex, 
         materialSetup.m_name.c_str());
+
+    #ifdef USE_DYNAMIC_POOLS
+    descriptorPoolManager.AddDescriptorSetsToPool(m_descriptorSetPool, m_descriptorSet);
+    #endif
+
     #endif
 
     // do all the descriptor writes *once* (associate binding ids with buffers)
@@ -268,7 +285,11 @@ VulkanMaterial::~VulkanMaterial()
         delete slot.m_sampler;
 
     #ifdef USE_PIPELINE_DESCRIPTOR_SETS
-    m_descriptorSet.Done(&gVulkan.m_logicalDevice, m_descriptorSetPool->Get());
+        #ifdef USE_DYNAMIC_POOLS
+        gVulkan.m_descriptorPoolManager.Free(m_descriptorSetPool, m_descriptorSet);
+        #else
+        m_descriptorSet.Done(&gVulkan.m_logicalDevice, m_descriptorSetPool->Get());
+        #endif
     #else
     m_descriptorSet.Done(&gVulkan.m_logicalDevice, gVulkan.m_descriptorPool[Vulkan::DescriptorSet_Material].Get());
     #endif

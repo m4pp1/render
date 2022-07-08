@@ -332,56 +332,60 @@ void Vulkan::InitDescriptorPool()
 
     {
         DescriptorSets descriptorSet = DescriptorSet_View;
-        DescriptorPool::PoolSizes poolSizes(numSwapIndex, 1);
+        DescriptorPool::PoolSizes poolSizes;
         poolSizes.AddUniformBuffers(1, true);   // ViewDescriptorSetBinding_GlobalUniforms
 
-        m_descriptorPool[descriptorSet].Init(GetVkDevice(), poolSizes, gVulkan.m_descriptorSetLayout[descriptorSet]);
+        m_descriptorPool[descriptorSet].Init(GetVkDevice(), poolSizes, (int)numSwapIndex, 1, gVulkan.m_descriptorSetLayout[descriptorSet]);
     }
 
     {
         DescriptorSets descriptorSet = DescriptorSet_Material;
-        DescriptorPool::PoolSizes poolSizes(numSwapIndex, MaxMaterials);
+        DescriptorPool::PoolSizes poolSizes;
         poolSizes.AddUniformBuffers(MaxMaterialUniformBuffers_Total, false);                // per material: MaxMaterialUniformBuffers_Total uniform buffers
         poolSizes.AddCombinedImageSamplerLayouts(MaxMaterialCombinedImageSamplers_Total);   // per material: MaxMaterialCombinedImageSamplers_Total combined imagesamplers
         poolSizes.AddStorageBuffers(MaxMaterialStorageBuffers_Total, false);                // per material: MaxMaterialStorageBuffers_Total storage buffers
         poolSizes.AddSamplers(MaxMaterialSamplers_Total);                                   // per material: MaxMaterialSamplers_Total samplers
 
-        m_descriptorPool[descriptorSet].Init(GetVkDevice(), poolSizes, gVulkan.m_descriptorSetLayout[descriptorSet]);
+        m_descriptorPool[descriptorSet].Init(GetVkDevice(), poolSizes, (int)numSwapIndex, MaxMaterials, gVulkan.m_descriptorSetLayout[descriptorSet]);
     }
 
     {
         DescriptorSets descriptorSet = DescriptorSet_Lighting;
-        DescriptorPool::PoolSizes poolSizes(numSwapIndex, 1);
+        DescriptorPool::PoolSizes poolSizes;
         poolSizes.AddUniformBuffers(1, true);   // LightingDescriptorSetBinding_LightingUniforms
         poolSizes.AddStorageBuffers(1, false);  // LightingDescriptorSetBindings_DeferredLightIndex
         poolSizes.AddStorageBuffers(1, false);  // LightingDescriptorSetBindings_DeferredLights
 
-        m_descriptorPool[descriptorSet].Init(GetVkDevice(), poolSizes, gVulkan.m_descriptorSetLayout[descriptorSet]);
+        m_descriptorPool[descriptorSet].Init(GetVkDevice(), poolSizes, (int)numSwapIndex, 1, gVulkan.m_descriptorSetLayout[descriptorSet]);
     }
 
 #ifdef ENABLE_SKINNING
     {
         DescriptorSets descriptorSet = DescriptorSet_Skinning;
-        DescriptorPool::PoolSizes poolSizes(numSwapIndex, MaxSkinnedObjects);
+        DescriptorPool::PoolSizes poolSizes;
         poolSizes.AddStorageBuffers(1, false);  // SkinningDescriptorSetBindings_BoneMatrices
 
-        m_descriptorPool[descriptorSet].Init(GetVkDevice(), poolSizes, gVulkan.m_descriptorSetLayout[descriptorSet]);
+        m_descriptorPool[descriptorSet].Init(GetVkDevice(), poolSizes, (int)numSwapIndex, MaxSkinnedObjects, gVulkan.m_descriptorSetLayout[descriptorSet]);
     }
 #endif
 
     {
         DescriptorSets descriptorSet = DescriptorSet_Object;
-        DescriptorPool::PoolSizes poolSizes(numSwapIndex, 1);
+        DescriptorPool::PoolSizes poolSizes;
         poolSizes.AddUniformBuffers(1, true);   // ObjectDescriptorSetBinding_ObjectMatrixUniforms
 
-        m_descriptorPool[descriptorSet].Init(GetVkDevice(), poolSizes, gVulkan.m_descriptorSetLayout[descriptorSet]);
+        m_descriptorPool[descriptorSet].Init(GetVkDevice(), poolSizes, (int)numSwapIndex, 1, gVulkan.m_descriptorSetLayout[descriptorSet]);
     }
+
+    m_descriptorPoolManager.Init();
 }
 
 void Vulkan::DoneDescriptorPool()
 {
     for (size_t i = 0; i < num_DescriptorSet; ++i)
         m_descriptorPool[i].Done(GetVkDevice());
+
+    m_descriptorPoolManager.Done();
 }
 
 //

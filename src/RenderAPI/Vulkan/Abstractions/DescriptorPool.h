@@ -11,14 +11,15 @@ struct DescriptorPool
     struct PoolSizes
     {
         std::vector<VkDescriptorPoolSize> m_poolSizes;
-        size_t m_chainSize;
-        size_t m_maxSets;
-
-        PoolSizes(const size_t chainSize, const size_t maxSets)
-            : m_chainSize(chainSize)
-            , m_maxSets(maxSets)
-        {
-        }
+        // removing all this so it's now pretty damned similar to a descriptor set layout. merge?
+        //size_t m_chainSize;
+        //size_t m_maxSets;
+        //
+        //PoolSizes(const size_t chainSize, const size_t maxSets)
+        //    : m_chainSize(chainSize)
+        //    , m_maxSets(maxSets)
+        //{
+        //}
 
         void AddUniformBuffers(size_t numPerItem, const bool dynamic)
         {
@@ -36,7 +37,7 @@ struct DescriptorPool
 
             VkDescriptorPoolSize poolSize;
             poolSize.type = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER;
-            poolSize.descriptorCount = static_cast<uint32_t>(numPerItem * m_maxSets * m_chainSize);
+            poolSize.descriptorCount = static_cast<uint32_t>(numPerItem/* * m_maxSets * m_chainSize*/);
             m_poolSizes.push_back(poolSize);
         }
         void AddSamplers(size_t numPerItem)
@@ -45,7 +46,7 @@ struct DescriptorPool
 
             VkDescriptorPoolSize poolSize;
             poolSize.type = VK_DESCRIPTOR_TYPE_SAMPLER;
-            poolSize.descriptorCount = static_cast<uint32_t>(numPerItem * m_maxSets * m_chainSize);
+            poolSize.descriptorCount = static_cast<uint32_t>(numPerItem/* * m_maxSets * m_chainSize*/);
             m_poolSizes.push_back(poolSize);
         }
     private:
@@ -53,12 +54,12 @@ struct DescriptorPool
         {
             VkDescriptorPoolSize poolSize;
             poolSize.type = vkDescriptorType;
-            poolSize.descriptorCount = static_cast<uint32_t>(numPerItem * m_maxSets * m_chainSize);
+            poolSize.descriptorCount = static_cast<uint32_t>(numPerItem/* * m_maxSets * m_chainSize*/);
             m_poolSizes.push_back(poolSize);
         }
     };
 
-    void Init(VkDevice vkLogicalDevice, const PoolSizes& poolSizes, const DescriptorSetLayout& validationLayout)
+    void Init(VkDevice vkLogicalDevice, const PoolSizes& poolSizes, const int maxSets, const int chainSize, const DescriptorSetLayout& validationLayout)
     {
         #ifdef VK_DESCRIPTOR_SET_DEBUG_INFO
 #if 0
@@ -71,11 +72,11 @@ struct DescriptorPool
 
         int layoutTypeCount[VK_DESCRIPTOR_TYPE_RANGE_SIZE] = { 0 };
         for (const VkDescriptorSetLayoutBinding& layoutBinding : validationLayout.m_bindings.m_bindings)
-            layoutTypeCount[layoutBinding.descriptorType] += layoutBinding.descriptorCount * (uint32_t)poolSizes.m_maxSets * (uint32_t)poolSizes.m_chainSize;
+            layoutTypeCount[layoutBinding.descriptorType] += layoutBinding.descriptorCount * (uint32_t)maxSets * (uint32_t)chainSize;
 
         int poolTypeCount[VK_DESCRIPTOR_TYPE_RANGE_SIZE] = { 0 };
         for (const VkDescriptorPoolSize& poolSize : poolSizes.m_poolSizes)
-            poolTypeCount[poolSize.type] += poolSize.descriptorCount;
+            poolTypeCount[poolSize.type] += poolSize.descriptorCount * (uint32_t)maxSets * (uint32_t)chainSize;
 
         for (uint32_t i = 0; i < VK_DESCRIPTOR_TYPE_RANGE_SIZE; ++i)
         {
@@ -88,7 +89,7 @@ struct DescriptorPool
         poolInfo.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_POOL_CREATE_INFO;
         poolInfo.poolSizeCount = (uint32_t)poolSizes.m_poolSizes.size();
         poolInfo.pPoolSizes = poolSizes.m_poolSizes.data();
-        poolInfo.maxSets = (uint32_t)poolSizes.m_maxSets * (uint32_t)poolSizes.m_chainSize;
+        poolInfo.maxSets = (uint32_t)maxSets * (uint32_t)chainSize;
         poolInfo.flags = VK_DESCRIPTOR_POOL_CREATE_FREE_DESCRIPTOR_SET_BIT;
 
         VkResult result = vkCreateDescriptorPool(vkLogicalDevice, &poolInfo, nullptr, &m_vkDescriptorPool);

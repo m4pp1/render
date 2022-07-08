@@ -264,8 +264,12 @@ void VulkanPipelineState::DestroyPipeline(/*const bool retainDefaultHash*/)
 #endif
 
 #if 1
-    for(const std::pair<PipelineStateVariantStack::HashType, VulkanPipelineStateVariantData>& pair : m_pipelineMap)
+    for (const std::pair<PipelineStateVariantStack::HashType, VulkanPipelineStateVariantData>& pair : m_pipelineMap)
+    {
         DeferredDestroy::Destroy(pair.second.m_vkPipeline);
+        DeferredDestroy::Destroy(pair.second.m_descriptorSetLayout.Get());
+        DeferredDestroy::Destroy(pair.second.m_pipelineLayout.Get());
+    }
 
     m_pipelineMap.clear();
 #else
