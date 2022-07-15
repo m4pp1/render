@@ -47,11 +47,8 @@ private:
 	// a list of pools matching a Compatability (which can share a Layout)
 	struct PoolList
 	{
-		PoolList(const Compatability::THash& hash, const Compatability& data)
-			: m_compatHash(hash)
-			, m_compatData(data)
-		{
-		}
+		PoolList(const Compatability::THash& hash, const Compatability& data);
+		~PoolList();
 
 		Compatability::THash m_compatHash;
 		Compatability m_compatData;

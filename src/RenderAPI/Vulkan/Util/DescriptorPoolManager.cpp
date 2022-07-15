@@ -20,16 +20,7 @@ void DescriptorPoolManager::Done()
 	{
 		PoolList* poolList = pair.second;
 
-		for (PoolWithCount& pool : poolList->m_pools)
-		{
-			Log("DP done %x\n", pool.m_descriptorPool.Get());
-
-			assert(pool.m_used.size() == 0);
-			pool.m_descriptorPool.Done(vkLogicalDevice);
-		}
-
-		poolList->m_pools.clear();
-		poolList->m_layout.Done(vkLogicalDevice);
+		delete poolList;
 	}
 
 	m_poolsByHash.clear();
@@ -149,29 +140,6 @@ DescriptorPoolManager::PoolList* DescriptorPoolManager::FindOrCreatePoolList(con
 	else
 	{
 		poolList = new PoolList(hash, data);
-
-		// tbh we could roll this into a PoolList ctor
-		poolList->m_layout.Init(&gVulkan.m_logicalDevice, data.m_dslBindings, "plap");
-
-		// create poolSizes
-		int poolTypeCount[VK_DESCRIPTOR_TYPE_RANGE_SIZE] = { 0 };
-		for (const VkDescriptorSetLayoutBinding& binding : data.m_dslBindings.m_bindings)
-		{
-			poolTypeCount[binding.descriptorType]++;
-		}
-
-		DescriptorPool::PoolSizes& poolSizes = poolList->m_layoutPoolSizes;
-		for (int i = 0; i < VK_DESCRIPTOR_TYPE_RANGE_SIZE; ++i)
-		{
-			if (poolTypeCount[i] > 0)
-			{
-				VkDescriptorPoolSize poolSize;
-				poolSize.type = (VkDescriptorType)i;
-				poolSize.descriptorCount = poolTypeCount[i];
-				poolSizes.m_poolSizes.push_back(poolSize); // fairly filthy, we skip all the accessors and just add directly to the array
-			}
-		}
-
 		m_poolsByHash[hash] = poolList;
 	}
 
@@ -193,4 +161,49 @@ DescriptorPoolManager::PoolWithCount* DescriptorPoolManager::FindPoolWithCount(D
 	}
 
 	return nullptr;
+}
+
+//
+//
+//
+
+DescriptorPoolManager::PoolList::PoolList(const Compatability::THash& hash, const Compatability& data)
+	: m_compatHash(hash)
+	, m_compatData(data)
+{
+	m_layout.Init(&gVulkan.m_logicalDevice, data.m_dslBindings, "plap");
+
+	// create poolSizes
+	int poolTypeCount[VK_DESCRIPTOR_TYPE_RANGE_SIZE] = { 0 };
+	for (const VkDescriptorSetLayoutBinding& binding : data.m_dslBindings.m_bindings)
+	{
+		poolTypeCount[binding.descriptorType]++;
+	}
+
+	for (int i = 0; i < VK_DESCRIPTOR_TYPE_RANGE_SIZE; ++i)
+	{
+		if (poolTypeCount[i] > 0)
+		{
+			VkDescriptorPoolSize poolSize;
+			poolSize.type = (VkDescriptorType)i;
+			poolSize.descriptorCount = poolTypeCount[i];
+			m_layoutPoolSizes.m_poolSizes.push_back(poolSize); // fairly filthy, we skip all the accessors and just add directly to the array
+		}
+	}
+}
+
+DescriptorPoolManager::PoolList::~PoolList()
+{
+	VkDevice vkLogicalDevice = gVulkan.GetVkDevice();
+
+	for (PoolWithCount& pool : m_pools)
+	{
+		Log("DP done %x\n", pool.m_descriptorPool.Get());
+
+		assert(pool.m_used.size() == 0);
+		pool.m_descriptorPool.Done(vkLogicalDevice);
+	}
+
+	m_pools.clear();
+	m_layout.Done(vkLogicalDevice);
 }
