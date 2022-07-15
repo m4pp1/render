@@ -983,6 +983,7 @@ void Device::PopDebugEvent()
 
 void Device::Draw(UINT vertexCount, UINT startVertexLocation)
 {
+    // DEVICE_SHADER_LINKAGE_SEMANTICNAME_NOT_FOUND errors may indicate SetVertexBuffer() called before SetPipelineState()
     gDX11.m_immediateContext->Draw(vertexCount, startVertexLocation);
 }
 
