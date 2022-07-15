@@ -25,7 +25,7 @@ struct VulkanPipelineStateVariantData
     VkPipeline m_vkPipeline;
 
     // dynamic descriptor sets
-    DescriptorSetLayout m_descriptorSetLayout;
+    DescriptorSetLayout* m_descriptorSetLayout;
     PipelineLayout m_pipelineLayout;
 };
 

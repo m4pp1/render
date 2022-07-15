@@ -11,8 +11,12 @@ public:
 	void Init();
 	void Done();
 
+	// during pipeline creation (note this essentially crates the PoolList)
+	DescriptorSetLayout* CreateLayout(const DescriptorSetLayout::Bindings& bindings);
+
+	// during material creation
 	// slightly weird two stage setup, because DescriptorSetChain::Init() is given a pool to pull from
-	DescriptorPool* Allocate(const DescriptorPool::PoolSizes& poolSizes, const DescriptorSetLayout::Bindings& bindings);
+	DescriptorPool* Allocate(const DescriptorSetLayout* layout);
 	void AddDescriptorSetsToPool(DescriptorPool* pool, const DescriptorSetChain& descriptorSetChain);
 
 	void Free(DescriptorPool* pool, DescriptorSetChain& descriptorSetChain);
@@ -21,13 +25,11 @@ private:
 	// compatibility definiton, to match a request to a pool
 	struct Compatability
 	{
-		Compatability(const DescriptorPool::PoolSizes& poolSizes, const DescriptorSetLayout::Bindings& bindings)
-			: m_poolSizes(poolSizes)
-			, m_dslBindings(bindings)
+		Compatability(const DescriptorSetLayout::Bindings& bindings)
+			: m_dslBindings(bindings)
 		{
 		}
 
-		DescriptorPool::PoolSizes		m_poolSizes;
 		DescriptorSetLayout::Bindings	m_dslBindings;
 
 		typedef u32 THash;
@@ -55,6 +57,8 @@ private:
 		Compatability m_compatData;
 
 		DescriptorSetLayout m_layout;
+		DescriptorPool::PoolSizes m_layoutPoolSizes; // needed to create individual pools
+
 		std::list<PoolWithCount> m_pools;
 	};
 

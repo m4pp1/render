@@ -49,7 +49,6 @@ VulkanMaterial::VulkanMaterial(VulkanPipelineState* pipeline, const MaterialSetu
         shaderBindings[shaderType].Init(materialSetup.m_name.c_str(), variantData, (ShaderType)shaderType);
 
     #ifdef USE_PIPELINE_DESCRIPTOR_SETS
-    size_t numUniformBuffers = 0, numStorageBuffers = 0, numCombinedImageSamplers = 0, numSamplers = 0;
     #else
     // create descriptor sets for swap chain
     m_descriptorSet.Init(&logicalDevice, gVulkan.m_descriptorSetLayout[Vulkan::DescriptorSet_Material].Get(), gVulkan.m_descriptorPool[Vulkan::DescriptorSet_Material].Get(), Vulkan::DescriptorSet_Material, numSwapIndex, materialSetup.m_name.c_str());
@@ -93,8 +92,6 @@ VulkanMaterial::VulkanMaterial(VulkanPipelineState* pipeline, const MaterialSetu
             byte* dstData = slot.m_buffer.Map();
             memcpy(dstData, setup.m_bytes, setup.m_num);
             slot.m_buffer.Unmap();
-
-            numUniformBuffers++;
         }
     }
 
@@ -124,8 +121,6 @@ VulkanMaterial::VulkanMaterial(VulkanPipelineState* pipeline, const MaterialSetu
             slot.m_binding = shaderBindings[setup.m_shaderType].Find(SPV_REFLECT_DESCRIPTOR_TYPE_STORAGE_BUFFER, slot.m_name, true);
             slot.m_shaderType = setup.m_shaderType;
             slot.m_buffer.Init(&gVulkan.m_logicalDevice, gVulkan.m_tempCommandBuffer, VK_BUFFER_USAGE_STORAGE_BUFFER_BIT, nullptr, setup.m_numStructs * setup.m_structSize, name);
-
-            numStorageBuffers++;
         }
     }
 
@@ -165,8 +160,6 @@ VulkanMaterial::VulkanMaterial(VulkanPipelineState* pipeline, const MaterialSetu
             TextureManager::AddRef(slot.m_texture);
 
             writtenAnyTextures = true;
-
-            numCombinedImageSamplers++;
         }
     }
 
@@ -195,24 +188,15 @@ VulkanMaterial::VulkanMaterial(VulkanPipelineState* pipeline, const MaterialSetu
             //slot.m_bufferName = setup.m_bufferName;
             slot.m_binding = shaderBindings[setup.m_shaderType].Find(SPV_REFLECT_DESCRIPTOR_TYPE_SAMPLER, setup.m_bufferName, true);
             slot.m_sampler = Device::Get()->CreateTextureSampler(setup.m_samplerSetup);
-
-            numSamplers++;
         }
     }
 
     #ifdef USE_PIPELINE_DESCRIPTOR_SETS
-    const DescriptorSetLayout& descriptorSetLayout = variantData->m_descriptorSetLayout;
-
-    // allocate a pool for the layout (layouts and pools will initially be 1:1, but only if we know how many pool entries we need. once that becomes dynamic it's 1:many)
-    DescriptorPool::PoolSizes poolSizes;
-    if (numUniformBuffers) poolSizes.AddUniformBuffers(numUniformBuffers, false);
-    if (numStorageBuffers) poolSizes.AddStorageBuffers(numStorageBuffers, false);
-    if (numCombinedImageSamplers) poolSizes.AddCombinedImageSamplerLayouts(numCombinedImageSamplers);
-    if (numSamplers) poolSizes.AddSamplers(numSamplers);
+    const DescriptorSetLayout* descriptorSetLayout = variantData->m_descriptorSetLayout;
 
     #ifdef USE_DYNAMIC_POOLS
     DescriptorPoolManager& descriptorPoolManager = gVulkan.m_descriptorPoolManager;
-    DescriptorPool* pool = m_descriptorSetPool = descriptorPoolManager.Allocate(poolSizes, descriptorSetLayout.m_bindings);
+    DescriptorPool* pool = m_descriptorSetPool = descriptorPoolManager.Allocate(variantData->m_descriptorSetLayout);
     assert(m_descriptorSetPool);
     #else
     assert(g_numPools < MaxPools);
@@ -227,7 +211,7 @@ VulkanMaterial::VulkanMaterial(VulkanPipelineState* pipeline, const MaterialSetu
 
     m_descriptorSet.Init(
         &logicalDevice,
-        descriptorSetLayout.Get(),
+        descriptorSetLayout->Get(),
         pool->Get(),
         Vulkan::DescriptorSet_Material,
         numSwapIndex, 
@@ -262,7 +246,7 @@ VulkanMaterial::VulkanMaterial(VulkanPipelineState* pipeline, const MaterialSetu
             WriteCustomSampler(sbSlot, swapIndex, descriptorWrites);
 
         // write descriptors
-        m_descriptorSet.Write(vkLogicalDevice, descriptorWrites, /*gVulkan.m_descriptorSetLayout[Vulkan::DescriptorSet_Material]*/ descriptorSetLayout);
+        m_descriptorSet.Write(vkLogicalDevice, descriptorWrites, /*gVulkan.m_descriptorSetLayout[Vulkan::DescriptorSet_Material]*/ *descriptorSetLayout);
     }
 
     // catch "Descriptor Set 0x<> bound but it was never updated. You may want to either update it or not bind it."

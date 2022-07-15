@@ -8,6 +8,7 @@
 #include "RenderAPI/Vulkan/Abstractions/CommandBuffer.h"
 #include "RenderAPI/Vulkan/Abstractions/DeferredDestroy.h"
 #include "RenderAPI/Vulkan/Util/VulkanBindFinder.h"
+#include "RenderAPI/Vulkan/Util/DescriptorPoolManager.h"
 #include "RenderAPI/Vulkan/Vulkan.h"
 #include "RenderAPI/Device.h"
 #include "System/Log.h"
@@ -267,7 +268,7 @@ void VulkanPipelineState::DestroyPipeline(/*const bool retainDefaultHash*/)
     for (const std::pair<PipelineStateVariantStack::HashType, VulkanPipelineStateVariantData>& pair : m_pipelineMap)
     {
         DeferredDestroy::Destroy(pair.second.m_vkPipeline);
-        DeferredDestroy::Destroy(pair.second.m_descriptorSetLayout.Get());
+        //DeferredDestroy::Destroy(pair.second.m_descriptorSetLayout.Get()); // TODO: some kind of refcounted release?
         DeferredDestroy::Destroy(pair.second.m_pipelineLayout.Get());
     }
 
@@ -367,7 +368,7 @@ void VulkanPipelineState::PopulateVariantDataFromReflectedCode(
     }
 
     // build our DescriptorSetLayout for the material
-    variantData.m_descriptorSetLayout.Init(&logicalDevice, dynamicLayoutBindings, name);
+    variantData.m_descriptorSetLayout = gVulkan.m_descriptorPoolManager.CreateLayout(dynamicLayoutBindings);
 
     // copy from the default (using copy ctors, not memcpy), then override
 #if 0
@@ -390,7 +391,7 @@ void VulkanPipelineState::PopulateVariantDataFromReflectedCode(
     g_numHackLayouts += Vulkan::num_DescriptorSet;
 
     for (int i = 0; i < Vulkan::num_DescriptorSet; i++)
-        dsl[i] = (i == Vulkan::DescriptorSet_Material) ? variantData.m_descriptorSetLayout : gVulkan.m_descriptorSetLayout[i];
+        dsl[i] = (i == Vulkan::DescriptorSet_Material) ? *variantData.m_descriptorSetLayout : gVulkan.m_descriptorSetLayout[i];
 
     variantData.m_pipelineLayout.Init(
         &logicalDevice,

@@ -8,19 +8,13 @@
 
 struct DescriptorPool
 {
+    // this struct is less relevant now, possibly we can phase it out
     struct PoolSizes
     {
+        // DescriptorPoolManager can use this directly
         std::vector<VkDescriptorPoolSize> m_poolSizes;
-        // removing all this so it's now pretty damned similar to a descriptor set layout. merge?
-        //size_t m_chainSize;
-        //size_t m_maxSets;
-        //
-        //PoolSizes(const size_t chainSize, const size_t maxSets)
-        //    : m_chainSize(chainSize)
-        //    , m_maxSets(maxSets)
-        //{
-        //}
 
+        // helpers for legacy use
         void AddUniformBuffers(size_t numPerItem, const bool dynamic)
         {
             assert(numPerItem > 0);

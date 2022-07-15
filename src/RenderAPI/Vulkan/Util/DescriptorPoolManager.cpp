@@ -35,20 +35,31 @@ void DescriptorPoolManager::Done()
 	m_poolsByHash.clear();
 }
 
-DescriptorPool* DescriptorPoolManager::Allocate(
-	const DescriptorPool::PoolSizes& poolSizes,
-	const DescriptorSetLayout::Bindings& bindings)
+DescriptorSetLayout* DescriptorPoolManager::CreateLayout(const DescriptorSetLayout::Bindings& bindings)
 {
-	LogicalDevice& logicalDevice = gVulkan.m_logicalDevice;
-	VkDevice vkLogicalDevice = gVulkan.GetVkDevice();
-	size_t numSwapIndex = gVulkan.m_swapChain.GetNum();
-
 	// build Compatibility
-	Compatability compat(poolSizes, bindings);
+	Compatability compat(bindings);
 	Compatability::THash hash = Compatability::Hash(compat);
 
 	// find (or create) a suitable pool list for it
 	PoolList* poolList = FindOrCreatePoolList(hash, compat);
+
+	assert(poolList);
+	return &poolList->m_layout;
+}
+
+DescriptorPool* DescriptorPoolManager::Allocate(const DescriptorSetLayout* layout)
+{
+	// find pool list for this layout (tbh the 'key' could probably be layout)
+	PoolList* poolList = nullptr;
+	for (const std::pair<Compatability::THash, PoolList*>& pair : m_poolsByHash)
+	{
+		if (&pair.second->m_layout == layout)
+		{
+			poolList = pair.second;
+		}
+	}
+	assert(poolList);
 
 	// search pool list for a pool with sufficient space
 	for (PoolWithCount& poolWithCount : poolList->m_pools)
@@ -60,16 +71,22 @@ DescriptorPool* DescriptorPoolManager::Allocate(
 		}
 	}
 
+	//
+	LogicalDevice& logicalDevice = gVulkan.m_logicalDevice;
+	VkDevice vkLogicalDevice = gVulkan.GetVkDevice();
+	size_t numSwapIndex = gVulkan.m_swapChain.GetNum();
+
 	// we didn't find a pool list with space, create one
 	DescriptorSetLayout& dsl = poolList->m_layout;
-	dsl.Init(&logicalDevice, bindings, "plap"); // surely we should pass this in?
+	//dsl.Init(&logicalDevice, bindings, "plap"); // surely we should pass this in?
 
 	char objName[256];
-	sprintf(objName, "HASH_%x-dsl", hash);
+	sprintf(objName, "HASH_%x-dsl", poolList->m_compatHash);
 	VulkanDebug::SetObjectName(VK_OBJECT_TYPE_DESCRIPTOR_SET_LAYOUT, (uint64_t)dsl.Get(), objName);
 
 	poolList->m_pools.resize(poolList->m_pools.size() + 1);
 	PoolWithCount& pool = poolList->m_pools.back();
+	DescriptorPool::PoolSizes& poolSizes = poolList->m_layoutPoolSizes;
 	pool.m_descriptorPool.Init(vkLogicalDevice, poolSizes, ItemsPerPool, (int)numSwapIndex, dsl); // TODO: check descriptor pool allocated with the 'free individual items' flag
 	pool.m_numSetsFree = ItemsPerPool;
 
@@ -113,11 +130,9 @@ DescriptorPoolManager::Compatability::THash DescriptorPoolManager::Compatability
 {
 	RollingCRC crc;
 
-	for (VkDescriptorPoolSize poolSize : compatability.m_poolSizes.m_poolSizes)
-		crc.Add(poolSize);
-
 	for (const VkDescriptorSetLayoutBinding& binding : compatability.m_dslBindings.m_bindings)
 	{
+		// TODO: this could be far less restrictive
 		crc.Add(binding); // pretty dodgy as this contains a pointer
 	}
 
@@ -134,6 +149,29 @@ DescriptorPoolManager::PoolList* DescriptorPoolManager::FindOrCreatePoolList(con
 	else
 	{
 		poolList = new PoolList(hash, data);
+
+		// tbh we could roll this into a PoolList ctor
+		poolList->m_layout.Init(&gVulkan.m_logicalDevice, data.m_dslBindings, "plap");
+
+		// create poolSizes
+		int poolTypeCount[VK_DESCRIPTOR_TYPE_RANGE_SIZE] = { 0 };
+		for (const VkDescriptorSetLayoutBinding& binding : data.m_dslBindings.m_bindings)
+		{
+			poolTypeCount[binding.descriptorType]++;
+		}
+
+		DescriptorPool::PoolSizes& poolSizes = poolList->m_layoutPoolSizes;
+		for (int i = 0; i < VK_DESCRIPTOR_TYPE_RANGE_SIZE; ++i)
+		{
+			if (poolTypeCount[i] > 0)
+			{
+				VkDescriptorPoolSize poolSize;
+				poolSize.type = (VkDescriptorType)i;
+				poolSize.descriptorCount = poolTypeCount[i];
+				poolSizes.m_poolSizes.push_back(poolSize); // fairly filthy, we skip all the accessors and just add directly to the array
+			}
+		}
+
 		m_poolsByHash[hash] = poolList;
 	}
 
