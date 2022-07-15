@@ -33,8 +33,18 @@ DescriptorSetLayout* DescriptorPoolManager::CreateLayout(const DescriptorSetLayo
 	Compatability::THash hash = Compatability::Hash(compat);
 
 	// find (or create) a suitable pool list for it
-	PoolList* poolList = FindOrCreatePoolList(hash, compat);
+	PoolList* poolList;
 
+	THashToPoolMap::iterator iter = m_poolsByHash.find(hash);
+	if (iter != m_poolsByHash.end())
+		poolList = iter->second;
+	else
+	{
+		poolList = new PoolList(hash, compat);
+		m_poolsByHash[hash] = poolList;
+	}
+
+	// return the layout (we can use as a handle)
 	assert(poolList);
 	return &poolList->m_layout;
 }
@@ -53,7 +63,7 @@ DescriptorPool* DescriptorPoolManager::Allocate(const DescriptorSetLayout* layou
 	assert(poolList);
 
 	// search pool list for a pool with sufficient space
-	for (PoolWithCount& poolWithCount : poolList->m_pools)
+	for (PoolList::Pool& poolWithCount : poolList->m_pools)
 	{
 		if (poolWithCount.m_numSetsFree)
 		{
@@ -76,7 +86,7 @@ DescriptorPool* DescriptorPoolManager::Allocate(const DescriptorSetLayout* layou
 	VulkanDebug::SetObjectName(VK_OBJECT_TYPE_DESCRIPTOR_SET_LAYOUT, (uint64_t)dsl.Get(), objName);
 
 	poolList->m_pools.resize(poolList->m_pools.size() + 1);
-	PoolWithCount& pool = poolList->m_pools.back();
+	PoolList::Pool& pool = poolList->m_pools.back();
 	DescriptorPool::PoolSizes& poolSizes = poolList->m_layoutPoolSizes;
 	pool.m_descriptorPool.Init(vkLogicalDevice, poolSizes, ItemsPerPool, (int)numSwapIndex, dsl); // TODO: check descriptor pool allocated with the 'free individual items' flag
 	pool.m_numSetsFree = ItemsPerPool;
@@ -88,7 +98,7 @@ DescriptorPool* DescriptorPoolManager::Allocate(const DescriptorSetLayout* layou
 
 void DescriptorPoolManager::AddDescriptorSetsToPool(DescriptorPool* searchPool, const DescriptorSetChain& descriptorSetChain)
 {
-	PoolWithCount* poolWithCount = FindPoolWithCount(searchPool);
+	PoolList::Pool* poolWithCount = FindPoolWithCount(searchPool);
 	assert(poolWithCount);
 
 	// add the descriptor sets
@@ -100,7 +110,7 @@ void DescriptorPoolManager::AddDescriptorSetsToPool(DescriptorPool* searchPool, 
 void DescriptorPoolManager::Free(DescriptorPool* pool, DescriptorSetChain& descriptorSetChain)
 {
 	// find the 'pool with count' containing this pool
-	PoolWithCount* poolWithCount = FindPoolWithCount(pool);
+	PoolList::Pool* poolWithCount = FindPoolWithCount(pool);
 	assert(poolWithCount);
 
 	// remove all the descriptor sets
@@ -130,28 +140,12 @@ DescriptorPoolManager::Compatability::THash DescriptorPoolManager::Compatability
 	return crc.Get();
 }
 
-DescriptorPoolManager::PoolList* DescriptorPoolManager::FindOrCreatePoolList(const Compatability::THash& hash, const Compatability& data)
-{
-	PoolList* poolList;
-
-	THashToPoolMap::iterator iter = m_poolsByHash.find(hash);
-	if (iter != m_poolsByHash.end())
-		poolList = iter->second;
-	else
-	{
-		poolList = new PoolList(hash, data);
-		m_poolsByHash[hash] = poolList;
-	}
-
-	return poolList;
-}
-
-DescriptorPoolManager::PoolWithCount* DescriptorPoolManager::FindPoolWithCount(DescriptorPool* searchPool)
+DescriptorPoolManager::PoolList::Pool* DescriptorPoolManager::FindPoolWithCount(DescriptorPool* searchPool)
 {
 	// clunky search for now, use a better handle?
 	for (const std::pair<Compatability::THash, PoolList*>& pair : m_poolsByHash)
 	{
-		for (PoolWithCount& pool : pair.second->m_pools)
+		for (PoolList::Pool& pool : pair.second->m_pools)
 		{
 			if (&pool.m_descriptorPool == searchPool)
 			{
@@ -196,7 +190,7 @@ DescriptorPoolManager::PoolList::~PoolList()
 {
 	VkDevice vkLogicalDevice = gVulkan.GetVkDevice();
 
-	for (PoolWithCount& pool : m_pools)
+	for (Pool& pool : m_pools)
 	{
 		Log("DP done %x\n", pool.m_descriptorPool.Get());
 

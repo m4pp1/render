@@ -36,14 +36,6 @@ private:
 		static THash Hash(const Compatability& compatability);
 	};
 
-	// a single DesciptorPool, which will have a number of free descriptorSets
-	struct PoolWithCount
-	{
-		DescriptorPool m_descriptorPool;
-		std::list<VkDescriptorSet> m_used;
-		size_t m_numSetsFree;
-	};
-
 	// a list of pools matching a Compatability (which can share a Layout)
 	struct PoolList
 	{
@@ -56,12 +48,19 @@ private:
 		DescriptorSetLayout m_layout;
 		DescriptorPool::PoolSizes m_layoutPoolSizes; // needed to create individual pools
 
-		std::list<PoolWithCount> m_pools;
+		// a single DesciptorPool, which will have a number of free descriptorSets
+		struct Pool
+		{
+			DescriptorPool m_descriptorPool;
+			std::list<VkDescriptorSet> m_used;
+			size_t m_numSetsFree;
+		};
+
+		std::list<Pool> m_pools;
 	};
 
 	typedef std::map<Compatability::THash, PoolList*> THashToPoolMap;
 	THashToPoolMap m_poolsByHash;
 
-	PoolList* FindOrCreatePoolList(const Compatability::THash& hash, const Compatability& data);
-	PoolWithCount* FindPoolWithCount(DescriptorPool* searchPool);
+	PoolList::Pool* FindPoolWithCount(DescriptorPool* searchPool);
 };
