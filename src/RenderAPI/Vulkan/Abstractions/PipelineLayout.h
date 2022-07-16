@@ -6,13 +6,13 @@
 
 struct PipelineLayout
 {
-    void Init(LogicalDevice* logicalDevice, const DescriptorSetLayout* descriptorSetLayouts, const size_t numDescriptorSetLayouts, VkShaderStageFlagBits pushConstantsStageMask, const uint32_t pushConstantsSize)
+    void Init(LogicalDevice* logicalDevice, const DescriptorSetLayout** descriptorSetLayouts, const size_t numDescriptorSetLayouts, VkShaderStageFlagBits pushConstantsStageMask, const uint32_t pushConstantsSize)
     {
         std::vector<VkDescriptorSetLayout> setLayouts;
         setLayouts.reserve(numDescriptorSetLayouts);
 
-        for (const DescriptorSetLayout* dsl = descriptorSetLayouts; dsl < descriptorSetLayouts + numDescriptorSetLayouts; ++dsl)
-            setLayouts.push_back(dsl->m_vkDescriptorSetLayout);
+        for (const DescriptorSetLayout** dsl = descriptorSetLayouts; dsl < descriptorSetLayouts + numDescriptorSetLayouts; ++dsl)
+            setLayouts.push_back((*dsl)->m_vkDescriptorSetLayout);
 
         // pushConstants: these are reset per pass and seem to be for high-frequency (eg. per model) change data
         // we get a guaranteed minimum 128 bytes (so i'd thought fade, but possibly model matrix too)
@@ -37,7 +37,8 @@ struct PipelineLayout
         assert(result == VK_SUCCESS);
 
         #ifdef VK_DESCRIPTOR_SET_DEBUG_INFO
-        m_descriptorSetLayouts = descriptorSetLayouts;
+        assert(numDescriptorSetLayouts <= MaxLayouts);
+        memcpy(m_descriptorSetLayouts, descriptorSetLayouts, sizeof(DescriptorSetLayout*) * numDescriptorSetLayouts);
         m_numDescriptorSetLayouts = numDescriptorSetLayouts;
         #endif
     }
@@ -51,7 +52,8 @@ struct PipelineLayout
 
     VkPipelineLayout m_vkPipelineLayout;
     #ifdef VK_DESCRIPTOR_SET_DEBUG_INFO
-    const DescriptorSetLayout* m_descriptorSetLayouts;
+    static const size_t MaxLayouts = 8;
+    const DescriptorSetLayout* m_descriptorSetLayouts[MaxLayouts];
     size_t m_numDescriptorSetLayouts;
     #endif
 };

@@ -16,7 +16,7 @@ public:
 
 	// during material creation
 	// slightly weird two stage setup, because DescriptorSetChain::Init() is given a pool to pull from
-	DescriptorPool* Allocate(const DescriptorSetLayout* layout);
+	DescriptorPool* Allocate(const DescriptorSetLayout* layout, const int forcedPoolSize = 0);
 	void AddDescriptorSetsToPool(DescriptorPool* pool, const DescriptorSetChain& descriptorSetChain);
 
 	void Free(DescriptorPool* pool, DescriptorSetChain& descriptorSetChain);

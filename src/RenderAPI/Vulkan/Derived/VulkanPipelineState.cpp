@@ -384,18 +384,22 @@ void VulkanPipelineState::PopulateVariantDataFromReflectedCode(
         Vulkan::PushConstantsStageMask, sizeof(Vulkan::PushConstants));
 #else
     // crappy hack since PipelineLayout just stores the array pointer and it's going to end up storing a pointer to stack data
+    #if 0
     static DescriptorSetLayout g_hackLayouts[256 * Vulkan::num_DescriptorSet];
     static int g_numHackLayouts = 0;
 
     DescriptorSetLayout* dsl = &g_hackLayouts[g_numHackLayouts];
     g_numHackLayouts += Vulkan::num_DescriptorSet;
+    #else // hopefully now i've fixed PipelineLayout to copy the array, the above shouldn't be necessary
+    const DescriptorSetLayout* dsl[Vulkan::num_DescriptorSet];
+    #endif
 
     for (int i = 0; i < Vulkan::num_DescriptorSet; i++)
-        dsl[i] = (i == Vulkan::DescriptorSet_Material) ? *variantData.m_descriptorSetLayout : gVulkan.m_descriptorSetLayout[i];
+        dsl[i] = (i == Vulkan::DescriptorSet_Material) ? variantData.m_descriptorSetLayout : gVulkan.m_descriptorSetLayout[i];
 
     variantData.m_pipelineLayout.Init(
         &logicalDevice,
-        dsl, Vulkan::num_DescriptorSet,
+        &dsl[0], Vulkan::num_DescriptorSet,
         Vulkan::PushConstantsStageMask, sizeof(Vulkan::PushConstants));
 #endif
     VulkanDebug::SetObjectName(VK_OBJECT_TYPE_PIPELINE_LAYOUT, (uint64_t)variantData.m_pipelineLayout.Get(), name);

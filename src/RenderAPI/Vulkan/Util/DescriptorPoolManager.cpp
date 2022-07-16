@@ -49,7 +49,7 @@ DescriptorSetLayout* DescriptorPoolManager::CreateLayout(const DescriptorSetLayo
 	return &poolList->m_layout;
 }
 
-DescriptorPool* DescriptorPoolManager::Allocate(const DescriptorSetLayout* layout)
+DescriptorPool* DescriptorPoolManager::Allocate(const DescriptorSetLayout* layout, const int forcedPoolSize)
 {
 	// find pool list for this layout (tbh the 'key' could probably be layout)
 	PoolList* poolList = nullptr;
@@ -73,6 +73,9 @@ DescriptorPool* DescriptorPoolManager::Allocate(const DescriptorSetLayout* layou
 	}
 
 	//
+	const int itemsPerPool = forcedPoolSize ? forcedPoolSize : ItemsPerPool;
+
+	//
 	LogicalDevice& logicalDevice = gVulkan.m_logicalDevice;
 	VkDevice vkLogicalDevice = gVulkan.GetVkDevice();
 	size_t numSwapIndex = gVulkan.m_swapChain.GetNum();
@@ -88,8 +91,8 @@ DescriptorPool* DescriptorPoolManager::Allocate(const DescriptorSetLayout* layou
 	poolList->m_pools.resize(poolList->m_pools.size() + 1);
 	PoolList::Pool& pool = poolList->m_pools.back();
 	DescriptorPool::PoolSizes& poolSizes = poolList->m_layoutPoolSizes;
-	pool.m_descriptorPool.Init(vkLogicalDevice, poolSizes, ItemsPerPool, (int)numSwapIndex, dsl); // TODO: check descriptor pool allocated with the 'free individual items' flag
-	pool.m_numSetsFree = ItemsPerPool;
+	pool.m_descriptorPool.Init(vkLogicalDevice, poolSizes, itemsPerPool, (int)numSwapIndex, dsl); // TODO: check descriptor pool allocated with the 'free individual items' flag
+	pool.m_numSetsFree = itemsPerPool;
 
 	Log("DP init %x %s\n", pool.m_descriptorPool.Get(), objName);
 

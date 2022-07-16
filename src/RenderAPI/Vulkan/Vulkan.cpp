@@ -204,13 +204,21 @@ void Vulkan::Detach()
 
 void Vulkan::InitDescriptorSetLayout()
 {
+#ifdef VULKAN_USE_DESCRIPTOR_POOL_MANAGER
+    m_descriptorPoolManager.Init();
+#endif
+
     // DescriptorSet_View
     {
         DescriptorSetLayout::Bindings bindings;
 
         bindings.AddUniformBuffers(ViewDescriptorSetBinding_GlobalUniforms,   1, VkShaderStageFlagBits(VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT), true);
 
+        #ifdef VULKAN_USE_DESCRIPTOR_POOL_MANAGER
+        m_descriptorSetLayout[DescriptorSet_View] = m_descriptorPoolManager.CreateLayout(bindings); // TODO: these should take names >_<
+        #else
         m_descriptorSetLayout[DescriptorSet_View].Init(&m_logicalDevice, bindings, "view");
+        #endif
     }
 
     // DescriptorSet_Material
@@ -244,7 +252,11 @@ void Vulkan::InitDescriptorSetLayout()
         for (size_t i = 0; i < MaxMaterialSamplers_Frag; ++i)
             bindings.AddSampler(MaterialDescriptorSetBinding_FirstFragMaterialSampler + (int)i, 1, VK_SHADER_STAGE_FRAGMENT_BIT);
 
+        #ifdef VULKAN_USE_DESCRIPTOR_POOL_MANAGER
+        m_descriptorSetLayout[DescriptorSet_Material] = m_descriptorPoolManager.CreateLayout(bindings);
+        #else
         m_descriptorSetLayout[DescriptorSet_Material].Init(&m_logicalDevice, bindings, "material");
+        #endif
     }
 
     // DescriptorSet_Lighting
@@ -255,7 +267,11 @@ void Vulkan::InitDescriptorSetLayout()
         bindings.AddStorageBuffers(LightingDescriptorSetBinding_TiledLightIndices, 1, VK_SHADER_STAGE_FRAGMENT_BIT, false);
         bindings.AddStorageBuffers(LightingDescriptorSetBinding_TiledLights, 1, VK_SHADER_STAGE_FRAGMENT_BIT, false);
 
+        #ifdef VULKAN_USE_DESCRIPTOR_POOL_MANAGER
+        m_descriptorSetLayout[DescriptorSet_Lighting] = m_descriptorPoolManager.CreateLayout(bindings);
+        #else
         m_descriptorSetLayout[DescriptorSet_Lighting].Init(&m_logicalDevice, bindings, "lighting");
+        #endif
     }
 
 #ifdef ENABLE_SKINNING
@@ -265,7 +281,11 @@ void Vulkan::InitDescriptorSetLayout()
 
         bindings.AddStorageBuffers(SkinningDescriptorSetBindings_BoneMatrices, 1, VK_SHADER_STAGE_VERTEX_BIT, false);
 
+        #ifdef VULKAN_USE_DESCRIPTOR_POOL_MANAGER
+        m_descriptorSetLayout[DescriptorSet_Skinning] = m_descriptorPoolManager.CreateLayout(bindings);
+        #else
         m_descriptorSetLayout[DescriptorSet_Skinning].Init(&m_logicalDevice, bindings, "skinning");
+        #endif
     }
 #endif
 
@@ -275,14 +295,21 @@ void Vulkan::InitDescriptorSetLayout()
 
         bindings.AddUniformBuffers(ObjectDescriptorSetBinding_ObjectMatrixUniforms, 1, VK_SHADER_STAGE_VERTEX_BIT, true);
 
+        #ifdef VULKAN_USE_DESCRIPTOR_POOL_MANAGER
+        m_descriptorSetLayout[DescriptorSet_Object] = m_descriptorPoolManager.CreateLayout(bindings);
+        #else
         m_descriptorSetLayout[DescriptorSet_Object].Init(&m_logicalDevice, bindings, "object");
+        #endif
     }
 }
 
 void Vulkan::DoneDescriptorSetLayout()
 {
+#ifdef VULKAN_USE_DESCRIPTOR_POOL_MANAGER
+#else
     for(size_t i = 0; i < num_DescriptorSet; ++i)
         m_descriptorSetLayout[i].Done(GetVkDevice());
+#endif
 }
 
 //
@@ -322,14 +349,26 @@ void Vulkan::DoneUniformBuffers()
 
 //
 // DescriptorPool (to hold our descriptors)
-// https://github.com/SaschaWillems/Vulkan/blob/master/examples/triangle/triangle.cpp suggests we can get away with a single descriptor pool
-// to "tell the API the number of max. requested descriptors per type", which sounds less annoying.
 //
 
 void Vulkan::InitDescriptorPool()
 {
-    size_t numSwapIndex = m_swapChain.GetNum();
+    int numSwapIndex = (int)m_swapChain.GetNum();
 
+#ifdef VULKAN_USE_DESCRIPTOR_POOL_MANAGER
+#else
+    m_descriptorPoolManager.Init();
+#endif
+
+#ifdef VULKAN_USE_DESCRIPTOR_POOL_MANAGER
+    m_descriptorPool[DescriptorSet_View    ] = m_descriptorPoolManager.Allocate(m_descriptorSetLayout[DescriptorSet_View    ], numSwapIndex * 1);
+    m_descriptorPool[DescriptorSet_Material] = m_descriptorPoolManager.Allocate(m_descriptorSetLayout[DescriptorSet_Material], numSwapIndex * MaxMaterials);
+    m_descriptorPool[DescriptorSet_Lighting] = m_descriptorPoolManager.Allocate(m_descriptorSetLayout[DescriptorSet_Lighting], numSwapIndex * 1);
+    #ifdef ENABLE_SKINNING
+    m_descriptorPool[DescriptorSet_Skinning] = m_descriptorPoolManager.Allocate(m_descriptorSetLayout[DescriptorSet_Skinning], numSwapIndex * MaxSkinnedObjects);
+    #endif
+    m_descriptorPool[DescriptorSet_Object  ] = m_descriptorPoolManager.Allocate(m_descriptorSetLayout[DescriptorSet_Object  ], numSwapIndex * 1);
+#else
     {
         DescriptorSets descriptorSet = DescriptorSet_View;
         DescriptorPool::PoolSizes poolSizes;
@@ -376,14 +415,16 @@ void Vulkan::InitDescriptorPool()
 
         m_descriptorPool[descriptorSet].Init(GetVkDevice(), poolSizes, (int)numSwapIndex, 1, gVulkan.m_descriptorSetLayout[descriptorSet]);
     }
-
-    m_descriptorPoolManager.Init();
+#endif
 }
 
 void Vulkan::DoneDescriptorPool()
 {
+#ifdef VULKAN_USE_DESCRIPTOR_POOL_MANAGER
+#else
     for (size_t i = 0; i < num_DescriptorSet; ++i)
         m_descriptorPool[i].Done(GetVkDevice());
+#endif
 
     m_descriptorPoolManager.Done();
 }
@@ -404,14 +445,24 @@ void Vulkan::InitDescriptorSets()
         DescriptorSets descriptorSetIndex = DescriptorSet_View;
         DescriptorSetChain& descriptorSetChain = m_viewDescriptorSetChain;
 
+        #ifdef VULKAN_USE_DESCRIPTOR_POOL_MANAGER
+        // TODO: i think these should really move into the manager
+        descriptorSetChain.Init(&m_logicalDevice, m_descriptorSetLayout[descriptorSetIndex]->Get(), m_descriptorPool[descriptorSetIndex]->Get(), descriptorSetIndex, numSwapImages, "View");
+        //m_descriptorPoolManager.AddDescriptorSetsToPool(m_descriptorPool[descriptorSetIndex], descriptorSetChain); // if we're going Free() the chain, we should do this
+        #else
         descriptorSetChain.Init(&m_logicalDevice, m_descriptorSetLayout[descriptorSetIndex].Get(), m_descriptorPool[descriptorSetIndex].Get(), descriptorSetIndex, numSwapImages, "View");
+        #endif
 
         for (size_t i = 0; i < numSwapImages; i++)
         {
             DescriptorSetChain::DescriptorWrites descriptorWrites(descriptorSetChain.m_descriptorSets[i]);
             m_vertGlobalUniformChain.AddUniformBufferDescriptorWrite(descriptorWrites, ViewDescriptorSetBinding_GlobalUniforms, i);
 
+            #ifdef VULKAN_USE_DESCRIPTOR_POOL_MANAGER
+            descriptorSetChain.Write(vkLogicalDevice, descriptorWrites, *m_descriptorSetLayout[Vulkan::DescriptorSet_View]);
+            #else
             descriptorSetChain.Write(vkLogicalDevice, descriptorWrites, m_descriptorSetLayout[Vulkan::DescriptorSet_View]);
+            #endif
         }
     }
 
@@ -423,14 +474,22 @@ void Vulkan::InitDescriptorSets()
         DescriptorSets descriptorSetIndex = DescriptorSet_Lighting;
         DescriptorSetChain& descriptorSetChain = m_lightingDescriptorSetChain;
 
+        #ifdef VULKAN_USE_DESCRIPTOR_POOL_MANAGER
+        descriptorSetChain.Init(&m_logicalDevice, m_descriptorSetLayout[descriptorSetIndex]->Get(), m_descriptorPool[descriptorSetIndex]->Get(), descriptorSetIndex, numSwapImages, "Lighting");
+        #else
         descriptorSetChain.Init(&m_logicalDevice, m_descriptorSetLayout[descriptorSetIndex].Get(), m_descriptorPool[descriptorSetIndex].Get(), descriptorSetIndex, numSwapImages, "Lighting");
+        #endif
 
         for (size_t i = 0; i < numSwapImages; i++)
         {
             DescriptorSetChain::DescriptorWrites descriptorWrites(descriptorSetChain.m_descriptorSets[i]);
             m_lightingGlobalUniformChain.AddUniformBufferDescriptorWrite(descriptorWrites, LightingDescriptorSetBinding_LightingUniforms, i);
 
+            #ifdef VULKAN_USE_DESCRIPTOR_POOL_MANAGER
+            descriptorSetChain.Write(vkLogicalDevice, descriptorWrites, *m_descriptorSetLayout[Vulkan::DescriptorSet_Lighting]);
+            #else
             descriptorSetChain.Write(vkLogicalDevice, descriptorWrites, m_descriptorSetLayout[Vulkan::DescriptorSet_Lighting]);
+            #endif
         }
     }
 
@@ -441,14 +500,22 @@ void Vulkan::InitDescriptorSets()
         DescriptorSets descriptorSetIndex = DescriptorSet_Object;
         DescriptorSetChain& descriptorSetChain = m_objectDescriptorSetChain;
 
+        #ifdef VULKAN_USE_DESCRIPTOR_POOL_MANAGER
+        descriptorSetChain.Init(&m_logicalDevice, m_descriptorSetLayout[descriptorSetIndex]->Get(), m_descriptorPool[descriptorSetIndex]->Get(), descriptorSetIndex, numSwapImages, "object");
+        #else
         descriptorSetChain.Init(&m_logicalDevice, m_descriptorSetLayout[descriptorSetIndex].Get(), m_descriptorPool[descriptorSetIndex].Get(), descriptorSetIndex, numSwapImages, "object");
+        #endif
 
         for (size_t i = 0; i < numSwapImages; i++)
         {
             DescriptorSetChain::DescriptorWrites descriptorWrites(descriptorSetChain.m_descriptorSets[i]);
             m_objectMatrixUniformChain.AddUniformBufferDescriptorWrite(descriptorWrites, ObjectDescriptorSetBinding_ObjectMatrixUniforms, i);
 
+            #ifdef VULKAN_USE_DESCRIPTOR_POOL_MANAGER
+            descriptorSetChain.Write(vkLogicalDevice, descriptorWrites, *m_descriptorSetLayout[Vulkan::DescriptorSet_Object]);
+            #else
             descriptorSetChain.Write(vkLogicalDevice, descriptorWrites, m_descriptorSetLayout[Vulkan::DescriptorSet_Object]);
+            #endif
         }
     }
 }
@@ -474,7 +541,11 @@ void Vulkan::InitGlobalPipelineLayout()
 {
     m_globalPipelineLayout.Init(
         &m_logicalDevice,
-        m_descriptorSetLayout, num_DescriptorSet,
+        #ifdef VULKAN_USE_DESCRIPTOR_POOL_MANAGER
+        (const DescriptorSetLayout**)m_descriptorSetLayout, num_DescriptorSet,
+        #else
+        m_descriptorSetLayout, num_DescriptorSet, // note: needs fixing, changed to **
+        #endif
         PushConstantsStageMask, sizeof(PushConstants));
 }
 
