@@ -394,8 +394,13 @@ void VulkanPipelineState::PopulateVariantDataFromReflectedCode(
     const DescriptorSetLayout* dsl[Vulkan::num_DescriptorSet];
     #endif
 
+    #ifdef VULKAN_USE_DESCRIPTOR_POOL_MANAGER
     for (int i = 0; i < Vulkan::num_DescriptorSet; i++)
         dsl[i] = (i == Vulkan::DescriptorSet_Material) ? variantData.m_descriptorSetLayout : gVulkan.m_descriptorSetLayout[i];
+    #else
+    for (int i = 0; i < Vulkan::num_DescriptorSet; i++)
+        dsl[i] = (i == Vulkan::DescriptorSet_Material) ? variantData.m_descriptorSetLayout : &gVulkan.m_descriptorSetLayout[i];
+    #endif
 
     variantData.m_pipelineLayout.Init(
         &logicalDevice,

@@ -539,14 +539,21 @@ void Vulkan::DoneDescriptorSets()
 
 void Vulkan::InitGlobalPipelineLayout()
 {
+#ifdef VULKAN_USE_DESCRIPTOR_POOL_MANAGER
     m_globalPipelineLayout.Init(
         &m_logicalDevice,
-        #ifdef VULKAN_USE_DESCRIPTOR_POOL_MANAGER
         (const DescriptorSetLayout**)m_descriptorSetLayout, num_DescriptorSet,
-        #else
-        m_descriptorSetLayout, num_DescriptorSet, // note: needs fixing, changed to **
-        #endif
         PushConstantsStageMask, sizeof(PushConstants));
+#else
+    const DescriptorSetLayout* dsl[num_DescriptorSet];
+    for (int i = 0; i < num_DescriptorSet; ++i)
+        dsl[i] = &m_descriptorSetLayout[i];
+
+    m_globalPipelineLayout.Init(
+        &m_logicalDevice,
+        dsl, num_DescriptorSet,
+        PushConstantsStageMask, sizeof(PushConstants));
+#endif
 }
 
 void Vulkan::DoneGlobalPipelineLayout()
