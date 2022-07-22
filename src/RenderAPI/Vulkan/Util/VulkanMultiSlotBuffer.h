@@ -88,6 +88,23 @@ public:
         VulkanMultiSlotBufferBase::Done(logicalDevice);
     }
 
+    void ChainWrite(DescriptorSetChain::ChainWrites& chainWrites, int bindingIndex)
+    {
+        assert(m_buffer.size() == chainWrites.m_writes.size());
+
+        for (size_t i = 0; i < m_buffer.size(); ++i)
+        {
+            DescriptorSetChain::DescriptorWrites& writes = chainWrites.m_writes[i];
+
+            if (m_usageFlags & VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT)
+                AddUniformBufferDescriptorWrite(writes, bindingIndex, i);
+            else if (m_usageFlags & VK_BUFFER_USAGE_STORAGE_BUFFER_BIT)
+                AddStorageBufferDescriptorWrite(writes, bindingIndex, i);
+            else
+                assert(0);
+        }
+    }
+
     void AddUniformBufferDescriptorWrite(DescriptorSetChain::DescriptorWrites& descriptorWrites, int bindingIndex, size_t swapIndex)
     {
         assert(m_usageFlags & VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT);

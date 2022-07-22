@@ -6,9 +6,11 @@
 #include "VulkanDebug.h"
 #include "DescriptorSetLayout.h"
 
+struct Buffer;
+
 struct DescriptorSetChain
 {
-    // use this structure to queue up writes, then call Write()
+    // use this structure to queue up writes [to a single descriptor set], then call Write()
     struct DescriptorWrites
     {
         DescriptorWrites()
@@ -108,6 +110,78 @@ struct DescriptorSetChain
             descriptorWrite.pBufferInfo = bufferInfo;
             m_writes.push_back(descriptorWrite);
         }
+    };
+
+    // use this structure to queue up writes to a full swapchain
+    // probably interface should be roughly consistent with DescriptorWrites
+    // the intent is to move any swapIndex iteration from the caller into this code
+    // in some cases the caller will need to build vector<>s of either vulkan types or structs declared here
+    // but ultimately we pass the data we are supplied on to a DescriptorWrites method
+    struct ChainWrites
+    {
+        ChainWrites(DescriptorSetChain& chain)
+            : m_chain(chain)
+            , m_chainSize(m_chain.m_descriptorSets.size())
+        {
+            m_writes.resize(m_chainSize);
+            for (int i = 0; i < m_chainSize; ++i)
+            {
+                m_writes[i].m_descriptorSet = chain.m_descriptorSets[i];
+            }
+        }
+
+        void SetCombinedImageSampler(int binding, VkSampler vkSampler, std::vector<VkImageView>& vkImageViews, VkImageLayout layout)
+        {
+            for (int i = 0; i < m_chainSize; ++i)
+            {
+                m_writes[i].SetCombinedImageAndSampler(binding, vkSampler, vkImageViews[i], layout);
+            }
+        }
+
+        void SetSampler(int binding, VkSampler vkSampler)
+        {
+            for (int i = 0; i < m_chainSize; ++i)
+            {
+                m_writes[i].SetSampler(binding, vkSampler);
+            }
+        }
+
+        // possibly we could move some of these parameters out of the struct and into the function params
+        struct Buffer
+        {
+            VkBuffer vkBuffer;
+            int offset;
+            size_t size;
+        };
+        void SetUniformBuffer(int binding, const std::vector<Buffer>& buffers, bool dynamic)
+        {
+            for (int i = 0; i < m_chainSize; ++i)
+            {
+                const Buffer& buffer = buffers[i];
+                m_writes[i].SetUniformBuffer(binding, buffer.vkBuffer, buffer.offset, buffer.size, dynamic);
+            }
+        }
+        void SetStorageBuffer(int binding, const std::vector<Buffer>& buffers, bool dynamic)
+        {
+            for (int i = 0; i < m_chainSize; ++i)
+            {
+                const Buffer& buffer = buffers[i];
+                m_writes[i].SetStorageBuffer(binding, buffer.vkBuffer, buffer.offset, buffer.size, dynamic);
+            }
+        }
+
+        // DescriptorWrites doesn't have this method, as it's in DescriptorSetChain::Write() instead (could change, but it's caller code is shorter like this)
+        void Write(VkDevice vkLogicalDevice, const DescriptorSetLayout& layout)
+        {
+            for (int i = 0; i < m_chainSize; ++i)
+            {
+                m_chain.Write(vkLogicalDevice, m_writes[i], layout);
+            }
+        }
+
+        DescriptorSetChain& m_chain;
+        size_t m_chainSize;
+        std::vector<DescriptorWrites> m_writes;
     };
 
     struct DebugInfo

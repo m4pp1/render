@@ -454,6 +454,13 @@ void Vulkan::InitDescriptorSets()
         descriptorSetChain.Init(&m_logicalDevice, m_descriptorSetLayout[descriptorSetIndex].Get(), m_descriptorPool[descriptorSetIndex].Get(), descriptorSetIndex, numSwapImages, "View");
         #endif
 
+#if 1
+        //DescriptorSetChain::ChainWrites writes(m_viewDescriptorSetChain);
+        //writes.SetUniformBuffers(ViewDescriptorSetBinding_GlobalUniforms, m_vertGlobalUniformChain.GetBufferVector());
+        DescriptorSetChain::ChainWrites chainWrites(descriptorSetChain);
+        m_vertGlobalUniformChain.ChainWrite(chainWrites, ViewDescriptorSetBinding_GlobalUniforms);
+        chainWrites.Write(vkLogicalDevice, *m_descriptorSetLayout[descriptorSetIndex]);
+#else
         for (size_t i = 0; i < numSwapImages; i++)
         {
             DescriptorSetChain::DescriptorWrites descriptorWrites(descriptorSetChain.m_descriptorSets[i]);
@@ -465,6 +472,7 @@ void Vulkan::InitDescriptorSets()
             descriptorSetChain.Write(vkLogicalDevice, descriptorWrites, m_descriptorSetLayout[Vulkan::DescriptorSet_View]);
             #endif
         }
+#endif
     }
 
     // DescriptorSet_Material is handled in VulkanMaterial.h

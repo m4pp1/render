@@ -109,6 +109,38 @@ public:
         #endif
     }
 
+    enum WriteType
+    {
+        Write_UniformBuffer,
+        Write_StorageBuffer,
+    };
+    
+    template<WriteType T>
+    void ChainWrite(DescriptorSetChain::ChainWrites& chainWrites, int bindingIndex)
+    {
+        std::vector<DescriptorSetChain::ChainWrites::Buffer> buffers;
+        buffers.resize(m_perFrame.size());
+
+        for(int i = 0; i < m_perFrame.size(); ++i)
+        {
+            const PerFrame& perFrame = m_perFrame[i];
+            DescriptorSetChain::ChainWrites::Buffer& buffer = buffers[i];
+
+            buffer.vkBuffer = perFrame.m_buffer.Get();
+            buffer.offset = 0;
+            buffer.size = perFrame.m_buffer.GetSize();
+        }
+
+        switch (T)
+        {
+        case Write_UniformBuffer:
+            chainWrites.SetUniformBuffer(bindingIndex, buffers, false);
+            break;
+        case Write_StorageBuffer:
+            chainWrites.SetStorageBuffer(bindingIndex, buffers, false);
+        }
+    }
+
     void WriteUniformBufferDescriptor(DescriptorSetChain::DescriptorWrites& descriptorWrites, const int bindingIndex, const size_t swapIndex)
     {
         #ifdef DEBUG_PFB_USE_ONE_BUFFER

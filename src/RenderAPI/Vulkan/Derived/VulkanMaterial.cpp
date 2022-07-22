@@ -220,6 +220,27 @@ VulkanMaterial::VulkanMaterial(VulkanPipelineState* pipeline, const MaterialSetu
 
     #endif
 
+#if 1
+    DescriptorSetChain::ChainWrites chainWrites(m_descriptorSet);
+
+    //
+    for (const TextureSlot& slot : m_textureSlots)
+        WriteTexture(slot, chainWrites);
+
+    // constant buffers will be uploaded from UploadIfDirty()
+    for (BufferSlotArray::Slot& ubSlot : m_uniformSlots.m_slots)
+        ubSlot.m_buffer.ChainWrite<VulkanOptionalUpdatePerFrameBuffer::Write_UniformBuffer>(chainWrites, (int)ubSlot.m_binding);
+
+    // same for storage buffers
+    for (BufferSlotArray::Slot& ubSlot : m_storageSlots.m_slots)
+        ubSlot.m_buffer.ChainWrite<VulkanOptionalUpdatePerFrameBuffer::Write_StorageBuffer>(chainWrites, (int)ubSlot.m_binding);
+
+    // same for custom samplers
+    for (CustomSamplerSlot& sbSlot : m_customSamplers)
+        WriteCustomSampler(sbSlot, chainWrites);
+
+    chainWrites.Write(vkLogicalDevice, *descriptorSetLayout);
+#else
     // do all the descriptor writes *once* (associate binding ids with buffers)
     for (size_t swapIndex = 0; swapIndex < numSwapIndex; ++swapIndex)
     {
@@ -245,6 +266,7 @@ VulkanMaterial::VulkanMaterial(VulkanPipelineState* pipeline, const MaterialSetu
         // write descriptors
         m_descriptorSet.Write(vkLogicalDevice, descriptorWrites, /*gVulkan.m_descriptorSetLayout[Vulkan::DescriptorSet_Material]*/ *descriptorSetLayout);
     }
+#endif
 
     // catch "Descriptor Set 0x<> bound but it was never updated. You may want to either update it or not bind it."
     assertm(writtenAnyTextures || m_uniformSlots.m_slots.size() || m_storageSlots.m_slots.size(), "Material has no textures of ubos, vkUpdateDescriptorSets() will write 0 descriptors then will fail on use saying \"bound but it was never updated\"");
@@ -305,33 +327,42 @@ void VulkanMaterial::UploadIfDirty(LogicalDevice* logicalDevice, const int swapI
     m_storageSlots.UploadIfDirty(swapIndex);
 }
 
-void VulkanMaterial::WriteTexture(const TextureSlot& slot, size_t swapIndex, DescriptorSetChain::DescriptorWrites& descriptorWrites)
+//void VulkanMaterial::WriteTexture(const TextureSlot& slot, size_t swapIndex, DescriptorSetChain::DescriptorWrites& descriptorWrites)
+void VulkanMaterial::WriteTexture(const TextureSlot& slot, DescriptorSetChain::ChainWrites& chainWrites)
 {
     VulkanTexture* deviceTexture = (VulkanTexture*)slot.m_texture;
     VulkanTextureSampler* deviceSampler = (VulkanTextureSampler*)slot.m_sampler;
 
-    switch (slot.m_texture->GetType())
+    std::vector<VkImageView> vkImageViews;
+    for (size_t i = 0; i < chainWrites.m_writes.size(); ++i)
     {
-    case Texture::RenderTarget:
-#ifdef USE_BUFFER_PER_SWAP_INDEX
-        assert(deviceTexture->GetNumImages() == gVulkan.m_swapChain.GetNum());
-        break;
-#else
-        if (deviceTexture->IsDynamic())
+        size_t swapIndex = i;
+
+        switch (slot.m_texture->GetType())
         {
+        case Texture::RenderTarget:
+            #ifdef USE_BUFFER_PER_SWAP_INDEX
             assert(deviceTexture->GetNumImages() == gVulkan.m_swapChain.GetNum());
-        }
-        else
-        {
+            break;
+            #else
+            if (deviceTexture->IsDynamic())
+            {
+                assert(deviceTexture->GetNumImages() == gVulkan.m_swapChain.GetNum());
+            }
+            else
+            {
+                assert(deviceTexture->GetNumImages() == 1);
+                swapIndex = 0;
+            }
+            break;
+            #endif
+        default:
             assert(deviceTexture->GetNumImages() == 1);
             swapIndex = 0;
+            break;
         }
-        break;
-#endif
-    default:
-        assert(deviceTexture->GetNumImages() == 1);
-        swapIndex = 0;
-        break;
+
+        vkImageViews.push_back(deviceTexture->GetSRV(slot.m_viewData, swapIndex));
     }
 
 #ifdef IMAGE_FORCE_GENERAL
@@ -349,13 +380,29 @@ void VulkanMaterial::WriteTexture(const TextureSlot& slot, size_t swapIndex, Des
         layout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
 #endif
 
+#if 1
+    chainWrites.SetCombinedImageSampler(
+        slot.m_binding,
+        deviceSampler->m_imageSampler.m_vkSampler,
+        vkImageViews,
+        layout);
+#else
     descriptorWrites.SetCombinedImageAndSampler(
         slot.m_binding,
         deviceSampler->m_imageSampler.m_vkSampler,
         deviceTexture->GetSRV(slot.m_viewData, swapIndex),
         layout);
+#endif
 }
 
+#if 1
+void VulkanMaterial::WriteCustomSampler(const CustomSamplerSlot& slot, DescriptorSetChain::ChainWrites& chainWrites)
+{
+    VulkanTextureSampler* deviceSampler = (VulkanTextureSampler*)slot.m_sampler;
+
+    chainWrites.SetSampler(slot.m_binding, deviceSampler->m_imageSampler.m_vkSampler);
+}
+#else
 void VulkanMaterial::WriteCustomSampler(const CustomSamplerSlot& slot, size_t swapIndex, DescriptorSetChain::DescriptorWrites& descriptorWrites)
 {
     VulkanTextureSampler* deviceSampler = (VulkanTextureSampler*)slot.m_sampler;
@@ -364,3 +411,4 @@ void VulkanMaterial::WriteCustomSampler(const CustomSamplerSlot& slot, size_t sw
         slot.m_binding,
         deviceSampler->m_imageSampler.m_vkSampler);
 }
+#endif

@@ -113,6 +113,11 @@ public:
             m_descriptorSet.Init(logicalDevice, gVulkan.m_descriptorSetLayout[set].Get(), gVulkan.m_descriptorPool[set].Get(), set, numSwapIndex, debugName);
             #endif
 
+#if 1
+            DescriptorSetChain::ChainWrites chainWrites(m_descriptorSet);
+            m_dynamicBuffer.ChainWrite<VulkanOptionalUpdatePerFrameBuffer::Write_StorageBuffer>(chainWrites, binding);
+            chainWrites.Write(vkLogicalDevice, *gVulkan.m_descriptorSetLayout[set]);
+#else
             for (size_t swapIndex = 0; swapIndex < numSwapIndex; ++swapIndex)
             {
                 DescriptorSetChain::DescriptorWrites descriptorWrites(m_descriptorSet.Get(swapIndex));
@@ -123,6 +128,7 @@ public:
                 m_descriptorSet.Write(vkLogicalDevice, descriptorWrites, gVulkan.m_descriptorSetLayout[set]);
                 #endif
             }
+#endif
         }
     }
 
