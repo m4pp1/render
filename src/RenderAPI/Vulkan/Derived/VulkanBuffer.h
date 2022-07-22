@@ -110,7 +110,7 @@ public:
             gVulkan.m_descriptorPoolManager.InitDescriptorSetChain(m_descriptorSet, gVulkan.m_descriptorSetLayout[set], gVulkan.m_descriptorPool[set], set, debugName, PoolTracking);
 
             DescriptorSetChain::ChainWrites chainWrites(m_descriptorSet);
-            m_dynamicBuffer.ChainWrite<VulkanOptionalUpdatePerFrameBuffer::Write_StorageBuffer>(chainWrites, binding);
+            m_dynamicBuffer.ChainWrite<DescriptorSetChain::BufferType_Storage>(chainWrites, binding);
             chainWrites.Write(vkLogicalDevice, *gVulkan.m_descriptorSetLayout[set]);
             #else
             m_descriptorSet.Init(logicalDevice, gVulkan.m_descriptorSetLayout[set].Get(), gVulkan.m_descriptorPool[set].Get(), set, numSwapIndex, debugName);

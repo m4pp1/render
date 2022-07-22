@@ -109,13 +109,7 @@ public:
         #endif
     }
 
-    enum WriteType
-    {
-        Write_UniformBuffer,
-        Write_StorageBuffer,
-    };
-    
-    template<WriteType T>
+    template<DescriptorSetChain::BufferType T>
     void ChainWrite(DescriptorSetChain::ChainWrites& chainWrites, int bindingIndex)
     {
         std::vector<DescriptorSetChain::ChainWrites::Buffer> buffers;
@@ -131,14 +125,7 @@ public:
             buffer.size = perFrame.m_buffer.GetSize();
         }
 
-        switch (T)
-        {
-        case Write_UniformBuffer:
-            chainWrites.SetUniformBuffer(bindingIndex, buffers, false);
-            break;
-        case Write_StorageBuffer:
-            chainWrites.SetStorageBuffer(bindingIndex, buffers, false);
-        }
+        chainWrites.SetBuffer<T>(bindingIndex, buffers, false);
     }
 
     void WriteUniformBufferDescriptor(DescriptorSetChain::DescriptorWrites& descriptorWrites, const int bindingIndex, const size_t swapIndex)

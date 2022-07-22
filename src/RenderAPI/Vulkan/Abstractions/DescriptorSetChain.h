@@ -112,6 +112,12 @@ struct DescriptorSetChain
         }
     };
 
+    enum BufferType
+    {
+        BufferType_Uniform,
+        BufferType_Storage,
+    };
+
     // use this structure to queue up writes to a full swapchain
     // probably interface should be roughly consistent with DescriptorWrites
     // the intent is to move any swapIndex iteration from the caller into this code
@@ -153,20 +159,21 @@ struct DescriptorSetChain
             int offset;
             size_t size;
         };
-        void SetUniformBuffer(int binding, const std::vector<Buffer>& buffers, bool dynamic)
+        template<DescriptorSetChain::BufferType T>
+        void SetBuffer(int binding, const std::vector<Buffer>& buffers, bool dynamic)
         {
             for (int i = 0; i < m_chainSize; ++i)
             {
                 const Buffer& buffer = buffers[i];
-                m_writes[i].SetUniformBuffer(binding, buffer.vkBuffer, buffer.offset, buffer.size, dynamic);
-            }
-        }
-        void SetStorageBuffer(int binding, const std::vector<Buffer>& buffers, bool dynamic)
-        {
-            for (int i = 0; i < m_chainSize; ++i)
-            {
-                const Buffer& buffer = buffers[i];
-                m_writes[i].SetStorageBuffer(binding, buffer.vkBuffer, buffer.offset, buffer.size, dynamic);
+                switch (T)
+                {
+                case BufferType_Uniform:
+                    m_writes[i].SetUniformBuffer(binding, buffer.vkBuffer, buffer.offset, buffer.size, dynamic);
+                    break;
+                case BufferType_Storage:
+                    m_writes[i].SetStorageBuffer(binding, buffer.vkBuffer, buffer.offset, buffer.size, dynamic);
+                    break;
+                }
             }
         }
 

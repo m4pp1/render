@@ -88,6 +88,7 @@ public:
         VulkanMultiSlotBufferBase::Done(logicalDevice);
     }
 
+    template<DescriptorSetChain::BufferType T>
     void ChainWrite(DescriptorSetChain::ChainWrites& chainWrites, int bindingIndex)
     {
         assert(m_buffer.size() == chainWrites.m_writes.size());
@@ -96,12 +97,15 @@ public:
         {
             DescriptorSetChain::DescriptorWrites& writes = chainWrites.m_writes[i];
 
-            if (m_usageFlags & VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT)
+            switch (T)
+            {
+            case DescriptorSetChain::BufferType_Uniform:
                 AddUniformBufferDescriptorWrite(writes, bindingIndex, i);
-            else if (m_usageFlags & VK_BUFFER_USAGE_STORAGE_BUFFER_BIT)
+                break;
+            case DescriptorSetChain::BufferType_Storage:
                 AddStorageBufferDescriptorWrite(writes, bindingIndex, i);
-            else
-                assert(0);
+                break;
+            }
         }
     }
 
