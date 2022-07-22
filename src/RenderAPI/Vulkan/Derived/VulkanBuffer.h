@@ -108,16 +108,13 @@ public:
 
             #ifdef VULKAN_USE_DESCRIPTOR_POOL_MANAGER // TODO: add descriptor pool accessors?
             gVulkan.m_descriptorPoolManager.InitDescriptorSetChain(m_descriptorSet, gVulkan.m_descriptorSetLayout[set], gVulkan.m_descriptorPool[set], set, debugName, PoolTracking);
-            //m_descriptorSet.Init(logicalDevice, gVulkan.m_descriptorSetLayout[set]->Get(), gVulkan.m_descriptorPool[set]->Get(), set, numSwapIndex, debugName);
-            #else
-            m_descriptorSet.Init(logicalDevice, gVulkan.m_descriptorSetLayout[set].Get(), gVulkan.m_descriptorPool[set].Get(), set, numSwapIndex, debugName);
-            #endif
 
-#ifdef VULKAN_USE_DESCRIPTOR_POOL_MANAGER
             DescriptorSetChain::ChainWrites chainWrites(m_descriptorSet);
             m_dynamicBuffer.ChainWrite<VulkanOptionalUpdatePerFrameBuffer::Write_StorageBuffer>(chainWrites, binding);
             chainWrites.Write(vkLogicalDevice, *gVulkan.m_descriptorSetLayout[set]);
-#else
+            #else
+            m_descriptorSet.Init(logicalDevice, gVulkan.m_descriptorSetLayout[set].Get(), gVulkan.m_descriptorPool[set].Get(), set, numSwapIndex, debugName);
+
             for (size_t swapIndex = 0; swapIndex < numSwapIndex; ++swapIndex)
             {
                 DescriptorSetChain::DescriptorWrites descriptorWrites(m_descriptorSet.Get(swapIndex));
@@ -128,7 +125,7 @@ public:
                 m_descriptorSet.Write(vkLogicalDevice, descriptorWrites, gVulkan.m_descriptorSetLayout[set]);
                 #endif
             }
-#endif
+            #endif
         }
     }
 
