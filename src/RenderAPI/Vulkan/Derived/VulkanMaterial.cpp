@@ -196,7 +196,7 @@ VulkanMaterial::VulkanMaterial(VulkanPipelineState* pipeline, const MaterialSetu
 
     #ifdef USE_DYNAMIC_POOLS
     DescriptorPoolManager& descriptorPoolManager = gVulkan.m_descriptorPoolManager;
-    DescriptorPool* pool = m_descriptorSetPool = descriptorPoolManager.Allocate(variantData->m_descriptorSetLayout);
+    DescriptorPool* pool = m_descriptorSetPool = descriptorPoolManager.FindOrCreatePool(variantData->m_descriptorSetLayout);
     assert(m_descriptorSetPool);
     #else
     assert(g_numPools < MaxPools);
@@ -218,7 +218,7 @@ VulkanMaterial::VulkanMaterial(VulkanPipelineState* pipeline, const MaterialSetu
         materialSetup.m_name.c_str());
 
     #ifdef USE_DYNAMIC_POOLS
-    descriptorPoolManager.AddDescriptorSetsToPool(m_descriptorSetPool, m_descriptorSet);
+    descriptorPoolManager.Track(m_descriptorSetPool, m_descriptorSet);
     #endif
 
     #endif
@@ -270,7 +270,7 @@ VulkanMaterial::~VulkanMaterial()
 
     #ifdef USE_PIPELINE_DESCRIPTOR_SETS
         #ifdef USE_DYNAMIC_POOLS
-        gVulkan.m_descriptorPoolManager.Free(m_descriptorSetPool, m_descriptorSet);
+        gVulkan.m_descriptorPoolManager.Untrack(m_descriptorSetPool, m_descriptorSet);
         #else
         m_descriptorSet.Done(&gVulkan.m_logicalDevice, m_descriptorSetPool->Get());
         #endif

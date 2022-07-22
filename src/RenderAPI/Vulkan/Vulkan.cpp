@@ -361,13 +361,13 @@ void Vulkan::InitDescriptorPool()
 #endif
 
 #ifdef VULKAN_USE_DESCRIPTOR_POOL_MANAGER
-    m_descriptorPool[DescriptorSet_View    ] = m_descriptorPoolManager.Allocate(m_descriptorSetLayout[DescriptorSet_View    ], numSwapIndex * 1);
-    m_descriptorPool[DescriptorSet_Material] = m_descriptorPoolManager.Allocate(m_descriptorSetLayout[DescriptorSet_Material], numSwapIndex * MaxMaterials);
-    m_descriptorPool[DescriptorSet_Lighting] = m_descriptorPoolManager.Allocate(m_descriptorSetLayout[DescriptorSet_Lighting], numSwapIndex * 1);
+    m_descriptorPool[DescriptorSet_View    ] = m_descriptorPoolManager.FindOrCreatePool(m_descriptorSetLayout[DescriptorSet_View    ], numSwapIndex * 1);
+    m_descriptorPool[DescriptorSet_Material] = m_descriptorPoolManager.FindOrCreatePool(m_descriptorSetLayout[DescriptorSet_Material], numSwapIndex * MaxMaterials);
+    m_descriptorPool[DescriptorSet_Lighting] = m_descriptorPoolManager.FindOrCreatePool(m_descriptorSetLayout[DescriptorSet_Lighting], numSwapIndex * 1);
     #ifdef ENABLE_SKINNING
-    m_descriptorPool[DescriptorSet_Skinning] = m_descriptorPoolManager.Allocate(m_descriptorSetLayout[DescriptorSet_Skinning], numSwapIndex * MaxSkinnedObjects);
+    m_descriptorPool[DescriptorSet_Skinning] = m_descriptorPoolManager.FindOrCreatePool(m_descriptorSetLayout[DescriptorSet_Skinning], numSwapIndex * MaxSkinnedObjects);
     #endif
-    m_descriptorPool[DescriptorSet_Object  ] = m_descriptorPoolManager.Allocate(m_descriptorSetLayout[DescriptorSet_Object  ], numSwapIndex * 1);
+    m_descriptorPool[DescriptorSet_Object  ] = m_descriptorPoolManager.FindOrCreatePool(m_descriptorSetLayout[DescriptorSet_Object  ], numSwapIndex * 1);
 #else
     {
         DescriptorSets descriptorSet = DescriptorSet_View;
@@ -746,6 +746,9 @@ void Vulkan::Present(bool isQuitting)
     m_currCommandBuffer = nullptr;
     m_copyCommandBuffer = nullptr;
     gVulkan.m_currPipeline = nullptr; // this is sane, but wndproc can also cause PassChain to be recreated which could delete ref to this
+
+    //
+    m_descriptorPoolManager.DebugLog();
 }
 
 //

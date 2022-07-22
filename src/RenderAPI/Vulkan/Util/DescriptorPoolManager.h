@@ -14,12 +14,21 @@ public:
 	// during pipeline creation (note this essentially crates the PoolList)
 	DescriptorSetLayout* CreateLayout(const DescriptorSetLayout::Bindings& bindings);
 
-	// during material creation
-	// slightly weird two stage setup, because DescriptorSetChain::Init() is given a pool to pull from
-	DescriptorPool* Allocate(const DescriptorSetLayout* layout, const int forcedPoolSize = 0);
-	void AddDescriptorSetsToPool(DescriptorPool* pool, const DescriptorSetChain& descriptorSetChain);
+	// [1] find/create a DescriptorPool given a layout
+	//     note: if you pass a forcedPoolSize, then you can't use Track()/Untrack()
+	DescriptorPool* FindOrCreatePool(const DescriptorSetLayout* layout, const int forcedPoolSize = 0);
 
-	void Free(DescriptorPool* pool, DescriptorSetChain& descriptorSetChain);
+	// [2] DescriptorSetChain init (which allocates from the pool) << note: this will need to know which actual 
+
+	// [3] (opt) track the DescriptorSetChain
+	void Track(DescriptorPool* pool, const DescriptorSetChain& descriptorSetChain);
+
+	// [4] (opt) untrack the DescriptorSetChain
+	void Untrack(DescriptorPool* pool, DescriptorSetChain& descriptorSetChain);
+
+	// [5] DescriptorSetChain done
+
+	void DebugLog();
 
 private:
 	// compatibility definiton, to match a request to a pool
@@ -37,7 +46,7 @@ private:
 	};
 
 	// a list of pools matching a Compatability (which can share a Layout)
-	struct PoolList
+	struct PoolList // technically this is a struct holding a pool list
 	{
 		PoolList(const Compatability::THash& hash, const Compatability& data);
 		~PoolList();
@@ -52,7 +61,7 @@ private:
 		struct Pool
 		{
 			DescriptorPool m_descriptorPool;
-			std::list<VkDescriptorSet> m_used;
+			std::vector<VkDescriptorSet> m_used;
 			size_t m_numSetsFree;
 		};
 

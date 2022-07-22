@@ -93,6 +93,7 @@ namespace DebugQuad
 
     void Queue(Texture* texture, const glm::vec2& pos, const glm::vec2& size)
     {
+        #if 1
         if (g_numQuads < MaxQuads)
         {
             Quad& quad = g_quads[g_numQuads++];
@@ -104,6 +105,7 @@ namespace DebugQuad
         }
 
         g_numAttempted++;
+        #endif
     }
 
     void PreRender(Device* device, const bool manualTransition)

@@ -49,7 +49,7 @@ DescriptorSetLayout* DescriptorPoolManager::CreateLayout(const DescriptorSetLayo
 	return &poolList->m_layout;
 }
 
-DescriptorPool* DescriptorPoolManager::Allocate(const DescriptorSetLayout* layout, const int forcedPoolSize)
+DescriptorPool* DescriptorPoolManager::FindOrCreatePool(const DescriptorSetLayout* layout, const int forcedPoolSize)
 {
 	// find pool list for this layout (tbh the 'key' could probably be layout)
 	PoolList* poolList = nullptr;
@@ -92,14 +92,17 @@ DescriptorPool* DescriptorPoolManager::Allocate(const DescriptorSetLayout* layou
 	PoolList::Pool& pool = poolList->m_pools.back();
 	DescriptorPool::PoolSizes& poolSizes = poolList->m_layoutPoolSizes;
 	pool.m_descriptorPool.Init(vkLogicalDevice, poolSizes, itemsPerPool, (int)numSwapIndex, dsl); // TODO: check descriptor pool allocated with the 'free individual items' flag
-	pool.m_numSetsFree = itemsPerPool;
+	
+	// if pool size is forced, we know caller will perform tracking itself
+	pool.m_numSetsFree = forcedPoolSize ? 0 : itemsPerPool; 
+	pool.m_used.reserve(pool.m_numSetsFree);
 
 	Log("DP init %x %s\n", pool.m_descriptorPool.Get(), objName);
 
 	return &pool.m_descriptorPool;
 }
 
-void DescriptorPoolManager::AddDescriptorSetsToPool(DescriptorPool* searchPool, const DescriptorSetChain& descriptorSetChain)
+void DescriptorPoolManager::Track(DescriptorPool* searchPool, const DescriptorSetChain& descriptorSetChain)
 {
 	PoolList::Pool* poolWithCount = FindPoolWithCount(searchPool);
 	assert(poolWithCount);
@@ -110,19 +113,19 @@ void DescriptorPoolManager::AddDescriptorSetsToPool(DescriptorPool* searchPool, 
 	poolWithCount->m_numSetsFree--;
 }
 
-void DescriptorPoolManager::Free(DescriptorPool* pool, DescriptorSetChain& descriptorSetChain)
+void DescriptorPoolManager::Untrack(DescriptorPool* pool, DescriptorSetChain& descriptorSetChain)
 {
 	// find the 'pool with count' containing this pool
 	PoolList::Pool* poolWithCount = FindPoolWithCount(pool);
 	assert(poolWithCount);
 
 	// remove all the descriptor sets
-	std::list<VkDescriptorSet>& used = poolWithCount->m_used;
+	std::vector<VkDescriptorSet>& used = poolWithCount->m_used;
 	for (VkDescriptorSet set : descriptorSetChain.m_descriptorSets)
 	{
-		std::list<VkDescriptorSet>::iterator iter = std::find(used.begin(), used.end(), set);
+		std::vector<VkDescriptorSet>::iterator iter = std::find(used.begin(), used.end(), set);
 		assert(iter != used.end());
-		used.erase(iter);
+		used.erase(iter); // TODO: swap with end element would be faster
 	}
 	poolWithCount->m_numSetsFree++;
 
@@ -158,6 +161,21 @@ DescriptorPoolManager::PoolList::Pool* DescriptorPoolManager::FindPoolWithCount(
 	}
 
 	return nullptr;
+}
+
+void DescriptorPoolManager::DebugLog()
+{
+	Log("\nDescriptorPoolManager::DebugLog()\n");
+	for (THashToPoolMap::const_iterator mapIter = m_poolsByHash.begin(); mapIter != m_poolsByHash.end(); ++mapIter) // rename to m_poolListsByHash?
+	{
+		const PoolList* poolList = mapIter->second;
+		Log("PoolList %x\n", mapIter->first);
+
+		for (std::list<PoolList::Pool>::const_iterator poolIter = poolList->m_pools.begin(); poolIter != poolList->m_pools.end(); ++poolIter)
+		{
+			Log("- Pool with %d free\n", poolIter->m_numSetsFree);
+		}
+	}
 }
 
 //
