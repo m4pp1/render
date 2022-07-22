@@ -235,7 +235,7 @@ VulkanMaterial::VulkanMaterial(VulkanPipelineState* pipeline, const MaterialSetu
     for (BufferSlotArray::Slot& ubSlot : m_storageSlots.m_slots)
         ubSlot.m_buffer.ChainWrite<DescriptorSetChain::BufferType_Storage>(chainWrites, (int)ubSlot.m_binding);
 
-    // same for custom samplers
+    //
     for (CustomSamplerSlot& sbSlot : m_customSamplers)
         WriteCustomSampler(sbSlot, chainWrites);
 
