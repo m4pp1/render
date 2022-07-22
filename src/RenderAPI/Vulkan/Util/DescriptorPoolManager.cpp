@@ -102,7 +102,7 @@ DescriptorPool* DescriptorPoolManager::FindOrCreatePool(const DescriptorSetLayou
 	return &pool.m_descriptorPool;
 }
 
-void DescriptorPoolManager::InitDescriptorSetChain(DescriptorSetChain& chain, const DescriptorSetLayout* layout, DescriptorPool* pool, const int setID, const char* name)
+void DescriptorPoolManager::InitDescriptorSetChain(DescriptorSetChain& chain, const DescriptorSetLayout* layout, DescriptorPool* pool, const int setID, const char* name, const bool track)
 {
 	// TODO: sanity check layout again pool layout? (requires knowing the PoolList which holds this pool - FindPoolWithCount() is the closest we have)
 	chain.Init(
@@ -113,10 +113,11 @@ void DescriptorPoolManager::InitDescriptorSetChain(DescriptorSetChain& chain, co
 		gVulkan.m_swapChain.GetNum(),
 		name);
 
-	// possibly we could add a 'bool track' which calls Track()
+	if (track)
+		Track(chain, pool);
 }
 
-void DescriptorPoolManager::Track(DescriptorPool* searchPool, const DescriptorSetChain& descriptorSetChain)
+void DescriptorPoolManager::Track(const DescriptorSetChain& descriptorSetChain, DescriptorPool* searchPool)
 {
 	PoolList::Pool* poolWithCount = FindPoolWithCount(searchPool);
 	assert(poolWithCount);
@@ -127,7 +128,7 @@ void DescriptorPoolManager::Track(DescriptorPool* searchPool, const DescriptorSe
 	poolWithCount->m_numSetsFree--;
 }
 
-void DescriptorPoolManager::Untrack(DescriptorPool* pool, DescriptorSetChain& descriptorSetChain)
+void DescriptorPoolManager::Untrack(const DescriptorSetChain& descriptorSetChain, DescriptorPool* pool)
 {
 	// find the 'pool with count' containing this pool
 	PoolList::Pool* poolWithCount = FindPoolWithCount(pool);
@@ -142,14 +143,12 @@ void DescriptorPoolManager::Untrack(DescriptorPool* pool, DescriptorSetChain& de
 		used.erase(iter); // TODO: swap with end element would be faster
 	}
 	poolWithCount->m_numSetsFree++;
-
-	// release the chain
-	//descriptorSetChain.Done(&gVulkan.m_logicalDevice, pool->Get()); << call DoneDesciptorSetChain() instead
 }
 
-void DescriptorPoolManager::DoneDesciptorSetChain(DescriptorSetChain& chain, DescriptorPool* pool)
+void DescriptorPoolManager::DoneDesciptorSetChain(DescriptorSetChain& chain, DescriptorPool* pool, const bool track)
 {
-	// add 'bool track', per proposed InitDescriptorSetChain() change?
+	if (track)
+		Untrack(chain, pool);
 
 	// release the chain
 	chain.Done(&gVulkan.m_logicalDevice, pool->Get());

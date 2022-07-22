@@ -18,22 +18,19 @@ public:
 	//     note: if you pass a forcedPoolSize, then you can't use Track()/Untrack()
 	DescriptorPool* FindOrCreatePool(const DescriptorSetLayout* layout, const int forcedPoolSize = 0);
 
-	// [2] DescriptorSetChain init (which allocates from the pool) << note: this will need to know which actual 
-	// should hopefully replace all calls to DescriptorSetChain.Init()
-	void InitDescriptorSetChain(DescriptorSetChain& chain, const DescriptorSetLayout* layout, DescriptorPool* pool, const int setID, const char* name);
+	// [2] DescriptorSetChain init (which allocates from the pool)
+	// goal: we only call DescriptorSetChain.Init() here
+	void InitDescriptorSetChain(DescriptorSetChain& chain, const DescriptorSetLayout* layout, DescriptorPool* pool, const int setID, const char* name, const bool track);
 
-	// [3] (opt) track the DescriptorSetChain
-	void Track(DescriptorPool* pool, const DescriptorSetChain& descriptorSetChain);
-
-	// [4] (opt) untrack the DescriptorSetChain
-	void Untrack(DescriptorPool* pool, DescriptorSetChain& descriptorSetChain);
-
-	// [5] DescriptorSetChain done
-	void DoneDesciptorSetChain(DescriptorSetChain& chain, DescriptorPool* pool);
+	// [3] DescriptorSetChain done
+	void DoneDesciptorSetChain(DescriptorSetChain& chain, DescriptorPool* pool, const bool track);
 
 	void DebugLog();
 
 private:
+	void Track(const DescriptorSetChain& descriptorSetChain, DescriptorPool* pool);
+	void Untrack(const DescriptorSetChain& descriptorSetChain, DescriptorPool* pool);
+
 	// compatibility definiton, to match a request to a pool
 	struct Compatability
 	{
