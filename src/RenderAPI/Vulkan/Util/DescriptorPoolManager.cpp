@@ -102,6 +102,20 @@ DescriptorPool* DescriptorPoolManager::FindOrCreatePool(const DescriptorSetLayou
 	return &pool.m_descriptorPool;
 }
 
+void DescriptorPoolManager::InitDescriptorSetChain(DescriptorSetChain& chain, const DescriptorSetLayout* layout, DescriptorPool* pool, const int setID, const char* name)
+{
+	// TODO: sanity check layout again pool layout? (requires knowing the PoolList which holds this pool - FindPoolWithCount() is the closest we have)
+	chain.Init(
+		&gVulkan.m_logicalDevice,
+		layout->Get(),
+		pool->Get(),
+		setID,
+		gVulkan.m_swapChain.GetNum(),
+		name);
+
+	// possibly we could add a 'bool track' which calls Track()
+}
+
 void DescriptorPoolManager::Track(DescriptorPool* searchPool, const DescriptorSetChain& descriptorSetChain)
 {
 	PoolList::Pool* poolWithCount = FindPoolWithCount(searchPool);
@@ -130,7 +144,15 @@ void DescriptorPoolManager::Untrack(DescriptorPool* pool, DescriptorSetChain& de
 	poolWithCount->m_numSetsFree++;
 
 	// release the chain
-	descriptorSetChain.Done(&gVulkan.m_logicalDevice, pool->Get());
+	//descriptorSetChain.Done(&gVulkan.m_logicalDevice, pool->Get()); << call DoneDesciptorSetChain() instead
+}
+
+void DescriptorPoolManager::DoneDesciptorSetChain(DescriptorSetChain& chain, DescriptorPool* pool)
+{
+	// add 'bool track', per proposed InitDescriptorSetChain() change?
+
+	// release the chain
+	chain.Done(&gVulkan.m_logicalDevice, pool->Get());
 }
 
 DescriptorPoolManager::Compatability::THash DescriptorPoolManager::Compatability::Hash(const DescriptorPoolManager::Compatability& compatability)

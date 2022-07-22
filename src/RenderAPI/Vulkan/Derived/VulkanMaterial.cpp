@@ -209,13 +209,14 @@ VulkanMaterial::VulkanMaterial(VulkanPipelineState* pipeline, const MaterialSetu
     sprintf_s(poolName, "%s-pool", materialSetup.m_name.c_str());
     VulkanDebug::SetObjectName(VK_OBJECT_TYPE_DESCRIPTOR_POOL, (uint64_t)pool->Get(), poolName); // not helpful for USE_DYNAMIC_POOLS, it would be the last material to use it
 
-    m_descriptorSet.Init(
-        &logicalDevice,
-        descriptorSetLayout->Get(),
-        pool->Get(),
-        Vulkan::DescriptorSet_Material,
-        numSwapIndex, 
-        materialSetup.m_name.c_str());
+    descriptorPoolManager.InitDescriptorSetChain(m_descriptorSet, descriptorSetLayout, pool, Vulkan::DescriptorSet_Material, materialSetup.m_name.c_str());
+    //m_descriptorSet.Init(
+    //    &logicalDevice,
+    //    descriptorSetLayout->Get(),
+    //    pool->Get(),
+    //    Vulkan::DescriptorSet_Material,
+    //    numSwapIndex, 
+    //    materialSetup.m_name.c_str());
 
     #ifdef USE_DYNAMIC_POOLS
     descriptorPoolManager.Track(m_descriptorSetPool, m_descriptorSet);
@@ -271,6 +272,7 @@ VulkanMaterial::~VulkanMaterial()
     #ifdef USE_PIPELINE_DESCRIPTOR_SETS
         #ifdef USE_DYNAMIC_POOLS
         gVulkan.m_descriptorPoolManager.Untrack(m_descriptorSetPool, m_descriptorSet);
+        gVulkan.m_descriptorPoolManager.DoneDesciptorSetChain(m_descriptorSet, m_descriptorSetPool);
         #else
         m_descriptorSet.Done(&gVulkan.m_logicalDevice, m_descriptorSetPool->Get());
         #endif

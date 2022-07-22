@@ -19,6 +19,8 @@ public:
 	DescriptorPool* FindOrCreatePool(const DescriptorSetLayout* layout, const int forcedPoolSize = 0);
 
 	// [2] DescriptorSetChain init (which allocates from the pool) << note: this will need to know which actual 
+	// should hopefully replace all calls to DescriptorSetChain.Init()
+	void InitDescriptorSetChain(DescriptorSetChain& chain, const DescriptorSetLayout* layout, DescriptorPool* pool, const int setID, const char* name);
 
 	// [3] (opt) track the DescriptorSetChain
 	void Track(DescriptorPool* pool, const DescriptorSetChain& descriptorSetChain);
@@ -27,6 +29,7 @@ public:
 	void Untrack(DescriptorPool* pool, DescriptorSetChain& descriptorSetChain);
 
 	// [5] DescriptorSetChain done
+	void DoneDesciptorSetChain(DescriptorSetChain& chain, DescriptorPool* pool);
 
 	void DebugLog();
 

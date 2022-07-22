@@ -107,7 +107,8 @@ public:
             const char* debugName = m_bindName.NameOrNull() ? m_bindName.NameOrNull() : "StructuredBuffer";
 
             #ifdef VULKAN_USE_DESCRIPTOR_POOL_MANAGER // TODO: add descriptor pool accessors?
-            m_descriptorSet.Init(logicalDevice, gVulkan.m_descriptorSetLayout[set]->Get(), gVulkan.m_descriptorPool[set]->Get(), set, numSwapIndex, debugName);
+            gVulkan.m_descriptorPoolManager.InitDescriptorSetChain(m_descriptorSet, gVulkan.m_descriptorSetLayout[set], gVulkan.m_descriptorPool[set], set, debugName);
+            //m_descriptorSet.Init(logicalDevice, gVulkan.m_descriptorSetLayout[set]->Get(), gVulkan.m_descriptorPool[set]->Get(), set, numSwapIndex, debugName);
             #else
             m_descriptorSet.Init(logicalDevice, gVulkan.m_descriptorSetLayout[set].Get(), gVulkan.m_descriptorPool[set].Get(), set, numSwapIndex, debugName);
             #endif
@@ -129,7 +130,8 @@ public:
     {
         #ifdef VULKAN_USE_DESCRIPTOR_POOL_MANAGER
         if (m_descriptorSetID != Vulkan::num_DescriptorSet)
-            m_descriptorSet.Done(&gVulkan.m_logicalDevice, gVulkan.m_descriptorPool[m_descriptorSetID]->Get());
+            //m_descriptorSet.Done(&gVulkan.m_logicalDevice, gVulkan.m_descriptorPool[m_descriptorSetID]->Get());
+            gVulkan.m_descriptorPoolManager.DoneDesciptorSetChain(m_descriptorSet, gVulkan.m_descriptorPool[m_descriptorSetID]);
         #else
         if (m_descriptorSetID != Vulkan::num_DescriptorSet)
             m_descriptorSet.Done(&gVulkan.m_logicalDevice, gVulkan.m_descriptorPool[m_descriptorSetID].Get());
