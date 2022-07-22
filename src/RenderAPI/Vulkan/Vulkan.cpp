@@ -446,21 +446,14 @@ void Vulkan::InitDescriptorSets()
         DescriptorSetChain& descriptorSetChain = m_viewDescriptorSetChain;
 
         #ifdef VULKAN_USE_DESCRIPTOR_POOL_MANAGER
-        // TODO: i think these should really move into the manager
         m_descriptorPoolManager.InitDescriptorSetChain(descriptorSetChain, m_descriptorSetLayout[descriptorSetIndex], m_descriptorPool[descriptorSetIndex], descriptorSetIndex, "View", false);
-        //descriptorSetChain.Init(&m_logicalDevice, m_descriptorSetLayout[descriptorSetIndex]->Get(), m_descriptorPool[descriptorSetIndex]->Get(), descriptorSetIndex, numSwapImages, "View");
-        //m_descriptorPoolManager.AddDescriptorSetsToPool(m_descriptorPool[descriptorSetIndex], descriptorSetChain); // if we're going Free() the chain, we should do this
-        #else
-        descriptorSetChain.Init(&m_logicalDevice, m_descriptorSetLayout[descriptorSetIndex].Get(), m_descriptorPool[descriptorSetIndex].Get(), descriptorSetIndex, numSwapImages, "View");
-        #endif
 
-#if 1
-        //DescriptorSetChain::ChainWrites writes(m_viewDescriptorSetChain);
-        //writes.SetUniformBuffers(ViewDescriptorSetBinding_GlobalUniforms, m_vertGlobalUniformChain.GetBufferVector());
         DescriptorSetChain::ChainWrites chainWrites(descriptorSetChain);
         m_vertGlobalUniformChain.ChainWrite(chainWrites, ViewDescriptorSetBinding_GlobalUniforms);
         chainWrites.Write(vkLogicalDevice, *m_descriptorSetLayout[descriptorSetIndex]);
-#else
+        #else
+        descriptorSetChain.Init(&m_logicalDevice, m_descriptorSetLayout[descriptorSetIndex].Get(), m_descriptorPool[descriptorSetIndex].Get(), descriptorSetIndex, numSwapImages, "View");
+
         for (size_t i = 0; i < numSwapImages; i++)
         {
             DescriptorSetChain::DescriptorWrites descriptorWrites(descriptorSetChain.m_descriptorSets[i]);
@@ -472,7 +465,7 @@ void Vulkan::InitDescriptorSets()
             descriptorSetChain.Write(vkLogicalDevice, descriptorWrites, m_descriptorSetLayout[Vulkan::DescriptorSet_View]);
             #endif
         }
-#endif
+        #endif
     }
 
     // DescriptorSet_Material is handled in VulkanMaterial.h
@@ -485,10 +478,12 @@ void Vulkan::InitDescriptorSets()
 
         #ifdef VULKAN_USE_DESCRIPTOR_POOL_MANAGER
         m_descriptorPoolManager.InitDescriptorSetChain(descriptorSetChain, m_descriptorSetLayout[descriptorSetIndex], m_descriptorPool[descriptorSetIndex], descriptorSetIndex, "Lighting", false);
-        //descriptorSetChain.Init(&m_logicalDevice, m_descriptorSetLayout[descriptorSetIndex]->Get(), m_descriptorPool[descriptorSetIndex]->Get(), descriptorSetIndex, numSwapImages, "Lighting");
+
+        DescriptorSetChain::ChainWrites chainWrites(descriptorSetChain);
+        m_lightingGlobalUniformChain.ChainWrite(chainWrites, LightingDescriptorSetBinding_LightingUniforms);
+        chainWrites.Write(vkLogicalDevice, *m_descriptorSetLayout[descriptorSetIndex]);
         #else
         descriptorSetChain.Init(&m_logicalDevice, m_descriptorSetLayout[descriptorSetIndex].Get(), m_descriptorPool[descriptorSetIndex].Get(), descriptorSetIndex, numSwapImages, "Lighting");
-        #endif
 
         for (size_t i = 0; i < numSwapImages; i++)
         {
@@ -501,6 +496,7 @@ void Vulkan::InitDescriptorSets()
             descriptorSetChain.Write(vkLogicalDevice, descriptorWrites, m_descriptorSetLayout[Vulkan::DescriptorSet_Lighting]);
             #endif
         }
+        #endif
     }
 
     // DescriptorSet_Skinning is mostly handled by VulkanStructuredBuffer
@@ -512,10 +508,12 @@ void Vulkan::InitDescriptorSets()
 
         #ifdef VULKAN_USE_DESCRIPTOR_POOL_MANAGER
         m_descriptorPoolManager.InitDescriptorSetChain(descriptorSetChain, m_descriptorSetLayout[descriptorSetIndex], m_descriptorPool[descriptorSetIndex], descriptorSetIndex, "Object", false);
-        //descriptorSetChain.Init(&m_logicalDevice, m_descriptorSetLayout[descriptorSetIndex]->Get(), m_descriptorPool[descriptorSetIndex]->Get(), descriptorSetIndex, numSwapImages, "object");
+
+        DescriptorSetChain::ChainWrites chainWrites(descriptorSetChain);
+        m_objectMatrixUniformChain.ChainWrite(chainWrites, ObjectDescriptorSetBinding_ObjectMatrixUniforms);
+        chainWrites.Write(vkLogicalDevice, *m_descriptorSetLayout[descriptorSetIndex]);
         #else
         descriptorSetChain.Init(&m_logicalDevice, m_descriptorSetLayout[descriptorSetIndex].Get(), m_descriptorPool[descriptorSetIndex].Get(), descriptorSetIndex, numSwapImages, "object");
-        #endif
 
         for (size_t i = 0; i < numSwapImages; i++)
         {
@@ -528,17 +526,20 @@ void Vulkan::InitDescriptorSets()
             descriptorSetChain.Write(vkLogicalDevice, descriptorWrites, m_descriptorSetLayout[Vulkan::DescriptorSet_Object]);
             #endif
         }
+        #endif
     }
 }
 
 void Vulkan::DoneDescriptorSets()
 {
+    #ifdef VULKAN_USE_DESCRIPTOR_POOL_MANAGER
     // works without this, but for the sake of clarity...
     m_descriptorPoolManager.DoneDesciptorSetChain(m_viewDescriptorSetChain, m_descriptorPool[DescriptorSet_View], false);
     m_descriptorPoolManager.DoneDesciptorSetChain(m_lightingDescriptorSetChain, m_descriptorPool[DescriptorSet_Lighting], false);
     // Materials should already have been cleaned up by this point
     // Skinning should be too - see comment in InitDescriptorSets()
     m_descriptorPoolManager.DoneDesciptorSetChain(m_objectDescriptorSetChain, m_descriptorPool[DescriptorSet_Object], false);
+    #endif
 
     // clunky call to make sure any DescriptorSet deletes are processed before we destroy the pools which own them
     FlushDeferredDestroy();
