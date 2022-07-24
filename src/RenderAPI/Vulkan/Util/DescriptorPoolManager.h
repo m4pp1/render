@@ -20,7 +20,9 @@ public:
 
 	// [2] DescriptorSetChain init (which allocates from the pool)
 	// goal: we only call DescriptorSetChain.Init() here
+	void InitDescriptorSetChainFromGlobalPool(DescriptorSetChain& chain, const int setID, const char* name, const bool track);
 	void InitDescriptorSetChain(DescriptorSetChain& chain, const DescriptorSetLayout* layout, DescriptorPool* pool, const int setID, const char* name, const bool track);
+
 
 	// [3] DescriptorSetChain done
 	void DoneDesciptorSetChain(DescriptorSetChain& chain, DescriptorPool* pool, const bool track);

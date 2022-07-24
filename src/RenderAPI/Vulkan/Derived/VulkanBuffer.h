@@ -106,11 +106,11 @@ public:
             VkDevice vkLogicalDevice = logicalDevice->GetDevice();
             const char* debugName = m_bindName.NameOrNull() ? m_bindName.NameOrNull() : "StructuredBuffer";
 
-            #ifdef VULKAN_USE_DESCRIPTOR_POOL_MANAGER // TODO: add descriptor pool accessors?
-            gVulkan.m_descriptorPoolManager.InitDescriptorSetChain(m_descriptorSet, gVulkan.m_descriptorSetLayout[set], gVulkan.m_descriptorPool[set], set, debugName, PoolTracking);
+            #ifdef VULKAN_USE_DESCRIPTOR_POOL_MANAGER
+            gVulkan.m_descriptorPoolManager.InitDescriptorSetChainFromGlobalPool(m_descriptorSet, set, debugName, PoolTracking);
 
             DescriptorSetChain::ChainWrites chainWrites(m_descriptorSet);
-            m_dynamicBuffer.ChainWrite<DescriptorSetChain::BufferType_Storage>(chainWrites, binding);
+            m_dynamicBuffer.ChainWriteStorageBuffer(chainWrites, binding);
             chainWrites.Write(vkLogicalDevice, *gVulkan.m_descriptorSetLayout[set]);
             #else
             m_descriptorSet.Init(logicalDevice, gVulkan.m_descriptorSetLayout[set].Get(), gVulkan.m_descriptorPool[set].Get(), set, numSwapIndex, debugName);

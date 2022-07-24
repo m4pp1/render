@@ -102,6 +102,11 @@ DescriptorPool* DescriptorPoolManager::FindOrCreatePool(const DescriptorSetLayou
 	return &pool.m_descriptorPool;
 }
 
+void DescriptorPoolManager::InitDescriptorSetChainFromGlobalPool(DescriptorSetChain& chain, const int setID, const char* name, const bool track)
+{
+	InitDescriptorSetChain(chain, gVulkan.m_descriptorSetLayout[setID], gVulkan.m_descriptorPool[setID], setID, name, track);
+}
+
 void DescriptorPoolManager::InitDescriptorSetChain(DescriptorSetChain& chain, const DescriptorSetLayout* layout, DescriptorPool* pool, const int setID, const char* name, const bool track)
 {
 	// TODO: sanity check layout again pool layout? (requires knowing the PoolList which holds this pool - FindPoolWithCount() is the closest we have)

@@ -446,7 +446,7 @@ void Vulkan::InitDescriptorSets()
         DescriptorSetChain& descriptorSetChain = m_viewDescriptorSetChain;
 
         #ifdef VULKAN_USE_DESCRIPTOR_POOL_MANAGER
-        m_descriptorPoolManager.InitDescriptorSetChain(descriptorSetChain, m_descriptorSetLayout[descriptorSetIndex], m_descriptorPool[descriptorSetIndex], descriptorSetIndex, "View", false);
+        m_descriptorPoolManager.InitDescriptorSetChainFromGlobalPool(descriptorSetChain, descriptorSetIndex, "View", false);
 
         DescriptorSetChain::ChainWrites chainWrites(descriptorSetChain);
         m_vertGlobalUniformChain.ChainWriteUniformBuffer(chainWrites, ViewDescriptorSetBinding_GlobalUniforms);
@@ -477,7 +477,7 @@ void Vulkan::InitDescriptorSets()
         DescriptorSetChain& descriptorSetChain = m_lightingDescriptorSetChain;
 
         #ifdef VULKAN_USE_DESCRIPTOR_POOL_MANAGER
-        m_descriptorPoolManager.InitDescriptorSetChain(descriptorSetChain, m_descriptorSetLayout[descriptorSetIndex], m_descriptorPool[descriptorSetIndex], descriptorSetIndex, "Lighting", false);
+        m_descriptorPoolManager.InitDescriptorSetChainFromGlobalPool(descriptorSetChain, descriptorSetIndex, "Lighting", false);
 
         DescriptorSetChain::ChainWrites chainWrites(descriptorSetChain);
         m_lightingGlobalUniformChain.ChainWriteUniformBuffer(chainWrites, LightingDescriptorSetBinding_LightingUniforms);
@@ -507,7 +507,7 @@ void Vulkan::InitDescriptorSets()
         DescriptorSetChain& descriptorSetChain = m_objectDescriptorSetChain;
 
         #ifdef VULKAN_USE_DESCRIPTOR_POOL_MANAGER
-        m_descriptorPoolManager.InitDescriptorSetChain(descriptorSetChain, m_descriptorSetLayout[descriptorSetIndex], m_descriptorPool[descriptorSetIndex], descriptorSetIndex, "Object", false);
+        m_descriptorPoolManager.InitDescriptorSetChainFromGlobalPool(descriptorSetChain, descriptorSetIndex, "Object", false);
 
         DescriptorSetChain::ChainWrites chainWrites(descriptorSetChain);
         m_objectMatrixUniformChain.ChainWriteUniformBuffer(chainWrites, ObjectDescriptorSetBinding_ObjectMatrixUniforms);
