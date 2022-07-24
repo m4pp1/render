@@ -136,9 +136,13 @@ VulkanMaterial::VulkanMaterial(VulkanPipelineState* pipeline, const MaterialSetu
 
             if (textureSetup.m_materialSlotName == nullptr && textureSetup.m_materialSlotID != -1)
             {
+                #ifdef FLEXIBLE_MATERIAL_DESCRIPTOR_SET_LAYOUT
+                assert(0); // we rely on reflection now
+                #else
                 // fallback until Pass supports names
                 int offset = (shaderType == ShaderType_Vert) ? Vulkan::MaterialDescriptorSetBinding_FirstVertMaterialSlotTexture : Vulkan::MaterialDescriptorSetBinding_FirstFragMaterialSlotTexture;
                 bindingID = offset + textureSetup.m_materialSlotID;
+                #endif
             }
             else
             {

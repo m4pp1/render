@@ -222,12 +222,19 @@ void Vulkan::InitDescriptorSetLayout()
     }
 
     // DescriptorSet_Material
+    #ifdef FLEXIBLE_MATERIAL_DESCRIPTOR_SET_LAYOUT
+    #else
     // the intention is that m_materialDescriptorSetLayout is compatible with all material types
     // so this holds the maximum amount of bindings we could ever need
     // TODO: this isn't very flexible really is it ;P
+    #endif
     {
         DescriptorSetLayout::Bindings bindings;
         
+        #ifdef FLEXIBLE_MATERIAL_DESCRIPTOR_SET_LAYOUT
+        // use a dummy set of bindings. m_descriptorSetLayout[i] can't be null and we need some entry or the pool sizes array is empty
+        bindings.AddUniformBuffers(242, 1, VK_SHADER_STAGE_VERTEX_BIT, false);
+        #else
         for (size_t i = 0; i < MaxMaterialCombinedImageSamplers_Vert; ++i)
             bindings.AddCombinedImageSamplerLayouts(MaterialDescriptorSetBinding_FirstVertMaterialSlotTexture   + (int)i, 1, VK_SHADER_STAGE_VERTEX_BIT);
 
@@ -251,6 +258,7 @@ void Vulkan::InitDescriptorSetLayout()
 
         for (size_t i = 0; i < MaxMaterialSamplers_Frag; ++i)
             bindings.AddSampler(MaterialDescriptorSetBinding_FirstFragMaterialSampler + (int)i, 1, VK_SHADER_STAGE_FRAGMENT_BIT);
+        #endif
 
         #ifdef VULKAN_USE_DESCRIPTOR_POOL_MANAGER
         m_descriptorSetLayout[DescriptorSet_Material] = m_descriptorPoolManager.CreateLayout(bindings);

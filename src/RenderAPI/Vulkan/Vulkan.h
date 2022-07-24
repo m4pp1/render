@@ -33,6 +33,11 @@
 
 #define VULKAN_USE_DESCRIPTOR_POOL_MANAGER // for global pools
 
+#ifdef VULKAN_USE_DESCRIPTOR_POOL_MANAGER
+    // rely exclusively on reflection for bindings in DescriptorSet_Material
+    #define FLEXIBLE_MATERIAL_DESCRIPTOR_SET_LAYOUT
+#endif
+
 class Device;
 class VulkanTexture;
 class VulkanMaterial;
@@ -138,6 +143,8 @@ struct Vulkan
 
     static const int MaxMaterials = 256;
 
+    #ifdef FLEXIBLE_MATERIAL_DESCRIPTOR_SET_LAYOUT
+    #else
     static const int MaxMaterialUniformBuffers_Vert = 6;
     static const int MaxMaterialUniformBuffers_Frag = 6;
     static const int MaxMaterialUniformBuffers_Total = MaxMaterialUniformBuffers_Vert + MaxMaterialUniformBuffers_Frag;
@@ -153,6 +160,7 @@ struct Vulkan
     static const int MaxMaterialSamplers_Vert = 6;
     static const int MaxMaterialSamplers_Frag = 6;
     static const int MaxMaterialSamplers_Total = MaxMaterialSamplers_Vert + MaxMaterialSamplers_Frag;
+    #endif
 
     VkPhysicalDeviceProperties m_physicalDeviceProperties;
     WindowSurface::TSetupParam m_setupParam;
@@ -224,6 +232,8 @@ struct Vulkan
         SkinningDescriptorSetBindings_BoneMatrices,
     };
 
+    #ifdef FLEXIBLE_MATERIAL_DESCRIPTOR_SET_LAYOUT
+    #else
     enum MaterialDescriptorSetBindings
     {
         // although it's weird to have the uniforms at the end (complicating renumbering), it does mean that fragment slots line up with GenericMaterialSlotID
@@ -236,6 +246,7 @@ struct Vulkan
         MaterialDescriptorSetBinding_FirstVertMaterialSampler       = MaterialDescriptorSetBinding_FirstFragMaterialStorageBuffer + MaxMaterialStorageBuffers_Frag,
         MaterialDescriptorSetBinding_FirstFragMaterialSampler       = MaterialDescriptorSetBinding_FirstVertMaterialSampler       + MaxMaterialSamplers_Vert,
     };
+    #endif
 
     enum LightingDescriptorSetBindings
     {
