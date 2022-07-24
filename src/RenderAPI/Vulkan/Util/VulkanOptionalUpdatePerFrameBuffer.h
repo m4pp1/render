@@ -128,6 +128,9 @@ public:
         chainWrites.SetBuffer<T>(bindingIndex, buffers, false);
     }
 
+    void ChainWriteUniformBuffer(DescriptorSetChain::ChainWrites& chainWrites, int bindingIndex) { ChainWrite<DescriptorSetChain::BufferType_Uniform>(chainWrites, bindingIndex); }
+    void ChainWriteStorageBuffer(DescriptorSetChain::ChainWrites& chainWrites, int bindingIndex) { ChainWrite<DescriptorSetChain::BufferType_Storage>(chainWrites, bindingIndex); }
+
     void WriteUniformBufferDescriptor(DescriptorSetChain::DescriptorWrites& descriptorWrites, const int bindingIndex, const size_t swapIndex)
     {
         #ifdef DEBUG_PFB_USE_ONE_BUFFER

@@ -449,7 +449,7 @@ void Vulkan::InitDescriptorSets()
         m_descriptorPoolManager.InitDescriptorSetChain(descriptorSetChain, m_descriptorSetLayout[descriptorSetIndex], m_descriptorPool[descriptorSetIndex], descriptorSetIndex, "View", false);
 
         DescriptorSetChain::ChainWrites chainWrites(descriptorSetChain);
-        m_vertGlobalUniformChain.ChainWrite<DescriptorSetChain::BufferType_Uniform>(chainWrites, ViewDescriptorSetBinding_GlobalUniforms);
+        m_vertGlobalUniformChain.ChainWriteUniformBuffer(chainWrites, ViewDescriptorSetBinding_GlobalUniforms);
         chainWrites.Write(vkLogicalDevice, *m_descriptorSetLayout[descriptorSetIndex]);
         #else
         descriptorSetChain.Init(&m_logicalDevice, m_descriptorSetLayout[descriptorSetIndex].Get(), m_descriptorPool[descriptorSetIndex].Get(), descriptorSetIndex, numSwapImages, "View");
@@ -480,7 +480,7 @@ void Vulkan::InitDescriptorSets()
         m_descriptorPoolManager.InitDescriptorSetChain(descriptorSetChain, m_descriptorSetLayout[descriptorSetIndex], m_descriptorPool[descriptorSetIndex], descriptorSetIndex, "Lighting", false);
 
         DescriptorSetChain::ChainWrites chainWrites(descriptorSetChain);
-        m_lightingGlobalUniformChain.ChainWrite<DescriptorSetChain::BufferType_Uniform>(chainWrites, LightingDescriptorSetBinding_LightingUniforms);
+        m_lightingGlobalUniformChain.ChainWriteUniformBuffer(chainWrites, LightingDescriptorSetBinding_LightingUniforms);
         chainWrites.Write(vkLogicalDevice, *m_descriptorSetLayout[descriptorSetIndex]);
         #else
         descriptorSetChain.Init(&m_logicalDevice, m_descriptorSetLayout[descriptorSetIndex].Get(), m_descriptorPool[descriptorSetIndex].Get(), descriptorSetIndex, numSwapImages, "Lighting");
@@ -510,7 +510,7 @@ void Vulkan::InitDescriptorSets()
         m_descriptorPoolManager.InitDescriptorSetChain(descriptorSetChain, m_descriptorSetLayout[descriptorSetIndex], m_descriptorPool[descriptorSetIndex], descriptorSetIndex, "Object", false);
 
         DescriptorSetChain::ChainWrites chainWrites(descriptorSetChain);
-        m_objectMatrixUniformChain.ChainWrite<DescriptorSetChain::BufferType_Uniform>(chainWrites, ObjectDescriptorSetBinding_ObjectMatrixUniforms);
+        m_objectMatrixUniformChain.ChainWriteUniformBuffer(chainWrites, ObjectDescriptorSetBinding_ObjectMatrixUniforms);
         chainWrites.Write(vkLogicalDevice, *m_descriptorSetLayout[descriptorSetIndex]);
         #else
         descriptorSetChain.Init(&m_logicalDevice, m_descriptorSetLayout[descriptorSetIndex].Get(), m_descriptorPool[descriptorSetIndex].Get(), descriptorSetIndex, numSwapImages, "object");

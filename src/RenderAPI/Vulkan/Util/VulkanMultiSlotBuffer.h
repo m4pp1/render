@@ -109,6 +109,9 @@ public:
         }
     }
 
+    void ChainWriteUniformBuffer(DescriptorSetChain::ChainWrites& chainWrites, int bindingIndex) { ChainWrite<DescriptorSetChain::BufferType_Uniform>(chainWrites, bindingIndex); }
+    void ChainWriteStorageBuffer(DescriptorSetChain::ChainWrites& chainWrites, int bindingIndex) { ChainWrite<DescriptorSetChain::BufferType_Storage>(chainWrites, bindingIndex); }
+
     void AddUniformBufferDescriptorWrite(DescriptorSetChain::DescriptorWrites& descriptorWrites, int bindingIndex, size_t swapIndex)
     {
         assert(m_usageFlags & VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT);

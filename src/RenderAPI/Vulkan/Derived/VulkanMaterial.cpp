@@ -229,11 +229,11 @@ VulkanMaterial::VulkanMaterial(VulkanPipelineState* pipeline, const MaterialSetu
 
     // constant buffers will be uploaded from UploadIfDirty()
     for (BufferSlotArray::Slot& ubSlot : m_uniformSlots.m_slots)
-        ubSlot.m_buffer.ChainWrite<DescriptorSetChain::BufferType_Uniform>(chainWrites, (int)ubSlot.m_binding);
+        ubSlot.m_buffer.ChainWriteUniformBuffer(chainWrites, (int)ubSlot.m_binding);
 
     // same for storage buffers
     for (BufferSlotArray::Slot& ubSlot : m_storageSlots.m_slots)
-        ubSlot.m_buffer.ChainWrite<DescriptorSetChain::BufferType_Storage>(chainWrites, (int)ubSlot.m_binding);
+        ubSlot.m_buffer.ChainWriteStorageBuffer(chainWrites, (int)ubSlot.m_binding);
 
     //
     for (CustomSamplerSlot& sbSlot : m_customSamplers)
