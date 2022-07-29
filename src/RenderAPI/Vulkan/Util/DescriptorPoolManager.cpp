@@ -26,7 +26,7 @@ void DescriptorPoolManager::Done()
 	m_poolsByHash.clear();
 }
 
-DescriptorSetLayout* DescriptorPoolManager::CreateLayout(const DescriptorSetLayout::Bindings& bindings, const ResourceName& resourceName)
+DescriptorSetLayout* DescriptorPoolManager::CreateLayout(const DescriptorSetLayout::Bindings& bindings, const ResourceName& resourceName, CompatabilityHashType* outPoolHash)
 {
 	// build Compatibility
 	Compatability compat(bindings);
@@ -43,6 +43,10 @@ DescriptorSetLayout* DescriptorPoolManager::CreateLayout(const DescriptorSetLayo
 		poolList = new PoolList(hash, compat);
 		m_poolsByHash[hash] = poolList;
 	}
+
+	// we could get rid of the outputs here and in FindOrCreatePool() if we had the layout also store the hash
+	if (outPoolHash)
+		*outPoolHash = hash;
 
 	#ifdef DEBUG_USE_OBJECT_NAMES
 	bool nameFound = false;

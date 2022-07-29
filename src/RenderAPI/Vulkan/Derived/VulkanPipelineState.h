@@ -49,12 +49,12 @@ private:
         SwapChain* swapChain,
         const PipelineStateSetup& pipelineStateSetup,
         const PipelineStateVariant& variant,
-        PipelineStateVariantStack::HashType hash) const;
+        PipelineStateVariantStack::HashType variantHash) const;
 
-    void PopulateVariantDataFromReflectedCode(
+    u32 PopulateVariantDataFromReflectedCode(
         VulkanPipelineStateVariantData& variantData,
         std::shared_ptr<const ShaderCode> unoptimisedCode[num_ShaderType],
-        PipelineStateVariantStack::HashType hash) const;
+        const PipelineStateVariantStack::HashType& variantHash) const;
 
     void PopulateShaderStages(
         std::vector<VkPipelineShaderStageCreateInfo>& shaderStages,

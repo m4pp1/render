@@ -272,7 +272,9 @@ Mesh* AssImpLoadMesh(const struct aiMesh* mesh, const ResourceParams& params, co
     }
 
     std::string pipelineName = materialSetup.m_name;
+    #if 0 // this is done elsewhere (at least on vulkan, check dx)
     pipelineName.append("Pipeline"); // does this already have "Material" on the end?
+    #endif
 
     PipelineStateSetup pipelineStateSetup(
         layoutSetup,

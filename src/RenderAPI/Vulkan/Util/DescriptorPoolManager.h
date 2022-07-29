@@ -15,7 +15,7 @@ public:
 	void Done();
 
 	// during pipeline creation (note this essentially crates the PoolList)
-	DescriptorSetLayout* CreateLayout(const DescriptorSetLayout::Bindings& bindings, const ResourceName& resourceName);
+	DescriptorSetLayout* CreateLayout(const DescriptorSetLayout::Bindings& bindings, const ResourceName& resourceName, CompatabilityHashType* outPoolHash = nullptr);
 
 	// [1] find/create a DescriptorPool given a layout
 	//     note: if you pass a forcedPoolSize, then you can't use Track()/Untrack()

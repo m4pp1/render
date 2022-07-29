@@ -121,7 +121,7 @@ VulkanPipelineStateVariantData VulkanPipelineState::Create(
     SwapChain* swapChain,
     const PipelineStateSetup& pipelineStateSetup,
     const PipelineStateVariant& variant,
-    PipelineStateVariantStack::HashType hash) const
+    PipelineStateVariantStack::HashType variantHash) const
 {
 #ifdef DEBUG_USE_OBJECT_NAMES
     //if (m_name.m_text == "assao-prepare-depths-pipe")
@@ -157,7 +157,7 @@ VulkanPipelineStateVariantData VulkanPipelineState::Create(
         unoptimisedCode[shaderType] = std::shared_ptr<ShaderCode>(Device::Get()->Compile(setup, lightingConfig, true, false));
     }
 
-    PopulateVariantDataFromReflectedCode(variantData, unoptimisedCode, hash);
+    u32 layoutHash = PopulateVariantDataFromReflectedCode(variantData, unoptimisedCode, variantHash);
 
     // set up everything for the pipelineInfo
     std::vector<VkPipelineShaderStageCreateInfo> shaderStages;
@@ -249,7 +249,7 @@ VulkanPipelineStateVariantData VulkanPipelineState::Create(
     VK_CHECK(vkCreateGraphicsPipelines(vkLogicalDevice, VK_NULL_HANDLE, 1, &pipelineInfo, nullptr, &variantData.m_vkPipeline)); // second param is pipeline cache
 
     char pipelineName[512];
-    sprintf_s(pipelineName, "Pipeline %s variant %08x", m_name.m_text.c_str(), hash);
+    sprintf_s(pipelineName, "%08x %s variant %08x Pipeline", layoutHash, m_name.m_text.c_str(), variantHash);
     VulkanDebug::SetObjectName(VK_OBJECT_TYPE_PIPELINE, (uint64_t)variantData.m_vkPipeline, pipelineName);
 
     return variantData;
@@ -290,10 +290,10 @@ void VulkanPipelineState::DestroyPipeline(/*const bool retainDefaultHash*/)
 #endif
 }
 
-void VulkanPipelineState::PopulateVariantDataFromReflectedCode(
+u32 VulkanPipelineState::PopulateVariantDataFromReflectedCode(
     VulkanPipelineStateVariantData& variantData,
     std::shared_ptr<const ShaderCode> unoptimisedCode[num_ShaderType],
-    PipelineStateVariantStack::HashType hash) const
+    const PipelineStateVariantStack::HashType& variantHash) const
 {
     static const VkShaderStageFlagBits stageToFlagBits[num_ShaderType] =
     {
@@ -304,8 +304,8 @@ void VulkanPipelineState::PopulateVariantDataFromReflectedCode(
 #if 0
     const char* name = m_name.m_text.c_str(); // we should be forming multiple names
 #else
-    char name[512];
-    sprintf_s(name, "PipelineLayout %s variant %08x", m_name.m_text.c_str(), hash);
+    char name[512]; // temp name until we can get a hash
+    sprintf_s(name, "PipelineLayout %s variant %08x", m_name.m_text.c_str(), variantHash);
 #endif
 
     LogicalDevice& logicalDevice = gVulkan.m_logicalDevice;
@@ -368,7 +368,8 @@ void VulkanPipelineState::PopulateVariantDataFromReflectedCode(
     }
 
     // build our DescriptorSetLayout for the material
-    variantData.m_descriptorSetLayout = gVulkan.m_descriptorPoolManager.CreateLayout(dynamicLayoutBindings, m_name);
+    u32 layoutHash;
+    variantData.m_descriptorSetLayout = gVulkan.m_descriptorPoolManager.CreateLayout(dynamicLayoutBindings, m_name, &layoutHash);
 
     // copy from the default (using copy ctors, not memcpy), then override
 #if 0
@@ -407,7 +408,12 @@ void VulkanPipelineState::PopulateVariantDataFromReflectedCode(
         &dsl[0], Vulkan::num_DescriptorSet,
         Vulkan::PushConstantsStageMask, sizeof(Vulkan::PushConstants));
 #endif
-    VulkanDebug::SetObjectName(VK_OBJECT_TYPE_PIPELINE_LAYOUT, (uint64_t)variantData.m_pipelineLayout.Get(), name);
+
+    char pipelineLayoutName[256];
+    sprintf(pipelineLayoutName, "%08x %s variant %08x PipelineLayout", layoutHash, m_name.m_text.c_str(), variantHash);
+    VulkanDebug::SetObjectName(VK_OBJECT_TYPE_PIPELINE_LAYOUT, (uint64_t)variantData.m_pipelineLayout.Get(), pipelineLayoutName);
+
+    return layoutHash;
 }
 
 void VulkanPipelineState::PopulateShaderStages(
