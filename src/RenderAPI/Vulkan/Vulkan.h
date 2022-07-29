@@ -36,6 +36,10 @@
 #ifdef VULKAN_USE_DESCRIPTOR_POOL_MANAGER
     // rely exclusively on reflection for bindings in DescriptorSet_Material
     #define FLEXIBLE_MATERIAL_DESCRIPTOR_SET_LAYOUT
+
+    // while we are still using reflection to populate the material, 
+    // we can replicate the legacy setup by using a fixed layout
+    //#define FALLBACK_USE_LEGACY_LAYOUT // should generally be off
 #endif
 
 class Device;
@@ -214,6 +218,7 @@ struct Vulkan
 #ifdef VULKAN_USE_DESCRIPTOR_POOL_MANAGER
     DescriptorSetLayout* m_descriptorSetLayout[num_DescriptorSet];
     DescriptorPool* m_descriptorPool[num_DescriptorSet];
+    u32 m_staticMaterialDescriptorSetLayoutHash;
 #else
     DescriptorSetLayout m_descriptorSetLayout[num_DescriptorSet];
     DescriptorPool m_descriptorPool[num_DescriptorSet];

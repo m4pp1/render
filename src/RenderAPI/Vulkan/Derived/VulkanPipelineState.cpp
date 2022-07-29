@@ -312,6 +312,12 @@ u32 VulkanPipelineState::PopulateVariantDataFromReflectedCode(
     VkDevice vkLogicalDevice = gVulkan.GetVkDevice();
     size_t numSwapIndex = gVulkan.m_swapChain.GetNum();
 
+#ifdef FALLBACK_USE_LEGACY_LAYOUT
+    // use the fixed descriptor set layout we have set up.
+    // this variable will later be read in the VulkanMaterial causing us to use that fixed layout
+    u32 layoutHash = gVulkan.m_staticMaterialDescriptorSetLayoutHash;
+    variantData.m_descriptorSetLayout = gVulkan.m_descriptorSetLayout[Vulkan::DescriptorSet_Material];
+#else
     DescriptorSetLayout::Bindings dynamicLayoutBindings;
 
     for (int shaderType = 0; shaderType < num_ShaderType; ++shaderType)
@@ -370,6 +376,7 @@ u32 VulkanPipelineState::PopulateVariantDataFromReflectedCode(
     // build our DescriptorSetLayout for the material
     u32 layoutHash;
     variantData.m_descriptorSetLayout = gVulkan.m_descriptorPoolManager.CreateLayout(dynamicLayoutBindings, m_name, &layoutHash);
+#endif
 
     // copy from the default (using copy ctors, not memcpy), then override
 #if 0

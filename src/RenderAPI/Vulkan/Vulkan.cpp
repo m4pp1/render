@@ -33,10 +33,6 @@
     #define ENABLE_QUERY_POOL // disable for sdk < 1.1.130.0
 #endif
 
-#ifdef VULKAN_USE_DESCRIPTOR_POOL_MANAGER
-    //#define DEBUG_USE_LEGACY_LAYOUT
-#endif
-
 const size_t PerFrameBufferSize = 1 * 1024 * 1024;
 
 Vulkan gVulkan;
@@ -235,12 +231,12 @@ void Vulkan::InitDescriptorSetLayout()
     {
         DescriptorSetLayout::Bindings bindings;
         
-        #if defined(FLEXIBLE_MATERIAL_DESCRIPTOR_SET_LAYOUT) && !defined(DEBUG_USE_LEGACY_LAYOUT)
+        #if defined(FLEXIBLE_MATERIAL_DESCRIPTOR_SET_LAYOUT) && !defined(FALLBACK_USE_LEGACY_LAYOUT)
         // use a dummy set of bindings. m_descriptorSetLayout[i] can't be null and we need some entry or the pool sizes array is empty
         bindings.AddUniformBuffers(242, 1, VK_SHADER_STAGE_VERTEX_BIT, false);
         #else
 
-        #ifdef DEBUG_USE_LEGACY_LAYOUT // nb. VulkanPipelineState::PopulateVariantDataFromReflectedCode() doesn't use this :(
+        #ifdef FALLBACK_USE_LEGACY_LAYOUT
         static const int MaxMaterialUniformBuffers_Vert = 6;
         static const int MaxMaterialUniformBuffers_Frag = 6;
         static const int MaxMaterialUniformBuffers_Total = MaxMaterialUniformBuffers_Vert + MaxMaterialUniformBuffers_Frag;
@@ -297,7 +293,7 @@ void Vulkan::InitDescriptorSetLayout()
         #endif
 
         #ifdef VULKAN_USE_DESCRIPTOR_POOL_MANAGER
-        m_descriptorSetLayout[DescriptorSet_Material] = m_descriptorPoolManager.CreateLayout(bindings, ResourceName("static material"));
+        m_descriptorSetLayout[DescriptorSet_Material] = m_descriptorPoolManager.CreateLayout(bindings, ResourceName("static material"), &m_staticMaterialDescriptorSetLayoutHash);
         #else
         m_descriptorSetLayout[DescriptorSet_Material].Init(&m_logicalDevice, bindings, "material");
         #endif
