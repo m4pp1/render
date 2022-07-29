@@ -20,6 +20,7 @@
 #include "RenderAPI/Vulkan/Derived/VulkanTexture.h"
 #include "RenderAPI/Vulkan/Util/VulkanBindValidator.h"
 #include "RenderAPI/Vulkan/Util/DescriptorPoolManager/Manager.h"
+#include "RenderAPI/Vulkan/Util/DescriptorPoolManager/Options.h"
 #include "RenderAPI/DeviceTimer.h"
 
 #pragma comment(lib, "vulkan-1.lib")
@@ -224,74 +225,40 @@ void Vulkan::InitDescriptorSetLayout()
     }
 
     // DescriptorSet_Material
-    #ifdef FLEXIBLE_MATERIAL_DESCRIPTOR_SET_LAYOUT
-    #else
-    // the intention is that m_materialDescriptorSetLayout is compatible with all material types
-    // so this holds the maximum amount of bindings we could ever need
-    // TODO: this isn't very flexible really is it ;P
-    #endif
     {
         DescriptorSetLayout::Bindings bindings;
         
-        #if defined(FLEXIBLE_MATERIAL_DESCRIPTOR_SET_LAYOUT) && !defined(FALLBACK_USE_LEGACY_LAYOUT)
+        #ifdef FALLBACK_USE_LEGACY_LAYOUT
+        {
+            using namespace LegacyFixedMaterialLayout;
+
+            for (size_t i = 0; i < MaxMaterialCombinedImageSamplers_Vert; ++i)
+                bindings.AddCombinedImageSamplerLayouts(MaterialDescriptorSetBinding_FirstVertMaterialSlotTexture + (int)i, 1, VK_SHADER_STAGE_VERTEX_BIT);
+
+            for (size_t i = 0; i < MaxMaterialCombinedImageSamplers_Frag; ++i)
+                bindings.AddCombinedImageSamplerLayouts(MaterialDescriptorSetBinding_FirstFragMaterialSlotTexture + (int)i, 1, VK_SHADER_STAGE_FRAGMENT_BIT);
+
+            for (size_t i = 0; i < MaxMaterialUniformBuffers_Vert; ++i)
+                bindings.AddUniformBuffers(MaterialDescriptorSetBinding_FirstVertMaterialUniformBuffer + (int)i, 1, VK_SHADER_STAGE_VERTEX_BIT, false);
+
+            for (size_t i = 0; i < MaxMaterialUniformBuffers_Frag; ++i)
+                bindings.AddUniformBuffers(MaterialDescriptorSetBinding_FirstFragMaterialUniformBuffer + (int)i, 1, VK_SHADER_STAGE_FRAGMENT_BIT, false);
+
+            for (size_t i = 0; i < MaxMaterialStorageBuffers_Vert; ++i)
+                bindings.AddStorageBuffers(MaterialDescriptorSetBinding_FirstVertMaterialStorageBuffer + (int)i, 1, VK_SHADER_STAGE_VERTEX_BIT, false);
+
+            for (size_t i = 0; i < MaxMaterialStorageBuffers_Frag; ++i)
+                bindings.AddStorageBuffers(MaterialDescriptorSetBinding_FirstFragMaterialStorageBuffer + (int)i, 1, VK_SHADER_STAGE_FRAGMENT_BIT, false);
+
+            for (size_t i = 0; i < MaxMaterialSamplers_Vert; ++i)
+                bindings.AddSampler(MaterialDescriptorSetBinding_FirstVertMaterialSampler + (int)i, 1, VK_SHADER_STAGE_VERTEX_BIT);
+
+            for (size_t i = 0; i < MaxMaterialSamplers_Frag; ++i)
+                bindings.AddSampler(MaterialDescriptorSetBinding_FirstFragMaterialSampler + (int)i, 1, VK_SHADER_STAGE_FRAGMENT_BIT);
+        }
+        #else
         // use a dummy set of bindings. m_descriptorSetLayout[i] can't be null and we need some entry or the pool sizes array is empty
         bindings.AddUniformBuffers(242, 1, VK_SHADER_STAGE_VERTEX_BIT, false);
-        #else
-
-        #ifdef FALLBACK_USE_LEGACY_LAYOUT
-        static const int MaxMaterialUniformBuffers_Vert = 6;
-        static const int MaxMaterialUniformBuffers_Frag = 6;
-        static const int MaxMaterialUniformBuffers_Total = MaxMaterialUniformBuffers_Vert + MaxMaterialUniformBuffers_Frag;
-
-        static const int MaxMaterialCombinedImageSamplers_Vert = 8;
-        static const int MaxMaterialCombinedImageSamplers_Frag = 12;
-        static const int MaxMaterialCombinedImageSamplers_Total = MaxMaterialCombinedImageSamplers_Vert + MaxMaterialCombinedImageSamplers_Frag;
-
-        static const int MaxMaterialStorageBuffers_Vert = 2;
-        static const int MaxMaterialStorageBuffers_Frag = 2;
-        static const int MaxMaterialStorageBuffers_Total = MaxMaterialStorageBuffers_Vert + MaxMaterialStorageBuffers_Frag;
-
-        static const int MaxMaterialSamplers_Vert = 6;
-        static const int MaxMaterialSamplers_Frag = 6;
-        static const int MaxMaterialSamplers_Total = MaxMaterialSamplers_Vert + MaxMaterialSamplers_Frag;
-
-        enum MaterialDescriptorSetBindings
-        {
-            // although it's weird to have the uniforms at the end (complicating renumbering), it does mean that fragment slots line up with GenericMaterialSlotID
-            MaterialDescriptorSetBinding_FirstVertMaterialUniformBuffer,
-            MaterialDescriptorSetBinding_FirstFragMaterialUniformBuffer = MaterialDescriptorSetBinding_FirstVertMaterialUniformBuffer + MaxMaterialUniformBuffers_Vert,
-            MaterialDescriptorSetBinding_FirstVertMaterialSlotTexture = MaterialDescriptorSetBinding_FirstFragMaterialUniformBuffer + MaxMaterialUniformBuffers_Frag,
-            MaterialDescriptorSetBinding_FirstFragMaterialSlotTexture = MaterialDescriptorSetBinding_FirstVertMaterialSlotTexture + MaxMaterialCombinedImageSamplers_Vert,
-            MaterialDescriptorSetBinding_FirstVertMaterialStorageBuffer = MaterialDescriptorSetBinding_FirstFragMaterialSlotTexture + MaxMaterialCombinedImageSamplers_Frag,
-            MaterialDescriptorSetBinding_FirstFragMaterialStorageBuffer = MaterialDescriptorSetBinding_FirstVertMaterialStorageBuffer + MaxMaterialStorageBuffers_Vert,
-            MaterialDescriptorSetBinding_FirstVertMaterialSampler = MaterialDescriptorSetBinding_FirstFragMaterialStorageBuffer + MaxMaterialStorageBuffers_Frag,
-            MaterialDescriptorSetBinding_FirstFragMaterialSampler = MaterialDescriptorSetBinding_FirstVertMaterialSampler + MaxMaterialSamplers_Vert,
-        };
-        #endif
-
-        for (size_t i = 0; i < MaxMaterialCombinedImageSamplers_Vert; ++i)
-            bindings.AddCombinedImageSamplerLayouts(MaterialDescriptorSetBinding_FirstVertMaterialSlotTexture   + (int)i, 1, VK_SHADER_STAGE_VERTEX_BIT);
-
-        for(size_t i = 0; i < MaxMaterialCombinedImageSamplers_Frag; ++i)
-            bindings.AddCombinedImageSamplerLayouts(MaterialDescriptorSetBinding_FirstFragMaterialSlotTexture   + (int)i, 1, VK_SHADER_STAGE_FRAGMENT_BIT);
-
-        for (size_t i = 0; i < MaxMaterialUniformBuffers_Vert; ++i)
-            bindings.AddUniformBuffers(MaterialDescriptorSetBinding_FirstVertMaterialUniformBuffer + (int)i, 1, VK_SHADER_STAGE_VERTEX_BIT, false);
-
-        for (size_t i = 0; i < MaxMaterialUniformBuffers_Frag; ++i)
-            bindings.AddUniformBuffers(MaterialDescriptorSetBinding_FirstFragMaterialUniformBuffer + (int)i, 1, VK_SHADER_STAGE_FRAGMENT_BIT, false);
-
-        for (size_t i = 0; i < MaxMaterialStorageBuffers_Vert; ++i)
-            bindings.AddStorageBuffers(MaterialDescriptorSetBinding_FirstVertMaterialStorageBuffer + (int)i, 1, VK_SHADER_STAGE_VERTEX_BIT, false);
-
-        for (size_t i = 0; i < MaxMaterialStorageBuffers_Frag; ++i)
-            bindings.AddStorageBuffers(MaterialDescriptorSetBinding_FirstFragMaterialStorageBuffer + (int)i, 1, VK_SHADER_STAGE_FRAGMENT_BIT, false);
-
-        for (size_t i = 0; i < MaxMaterialSamplers_Vert; ++i)
-            bindings.AddSampler(MaterialDescriptorSetBinding_FirstVertMaterialSampler + (int)i, 1, VK_SHADER_STAGE_VERTEX_BIT);
-
-        for (size_t i = 0; i < MaxMaterialSamplers_Frag; ++i)
-            bindings.AddSampler(MaterialDescriptorSetBinding_FirstFragMaterialSampler + (int)i, 1, VK_SHADER_STAGE_FRAGMENT_BIT);
         #endif
 
         #ifdef VULKAN_USE_DESCRIPTOR_POOL_MANAGER

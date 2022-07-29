@@ -9,6 +9,7 @@
 #include "RenderAPI/Vulkan/Abstractions/DeferredDestroy.h"
 #include "RenderAPI/Vulkan/Util/VulkanBindFinder.h"
 #include "RenderAPI/Vulkan/Util/DescriptorPoolManager/Manager.h"
+#include "RenderAPI/Vulkan/Util/DescriptorPoolManager/Options.h"
 #include "RenderAPI/Vulkan/Vulkan.h"
 #include "RenderAPI/Device.h"
 #include "System/Log.h"

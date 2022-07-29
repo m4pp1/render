@@ -11,6 +11,7 @@
 #include "RenderAPI/Vulkan/Abstractions/VulkanDebug.h"
 #include "RenderAPI/Vulkan/Util/VulkanBindFinder.h"
 #include "RenderAPI/Vulkan/Util/DescriptorPoolManager/Manager.h"
+#include "RenderAPI/Vulkan/Util/DescriptorPoolManager/Options.h"
 #include "RenderAPI/Vulkan/Vulkan.h"
 
 #include "RenderAPI/Core/Manager/TextureManager.h"
@@ -158,12 +159,12 @@ VulkanMaterial::VulkanMaterial(VulkanPipelineState* pipeline, const MaterialSetu
 
             if (textureSetup.m_materialSlotName == nullptr && textureSetup.m_materialSlotID != -1)
             {
-                #ifdef FLEXIBLE_MATERIAL_DESCRIPTOR_SET_LAYOUT
-                assert(0); // we rely on reflection now
-                #else
+                #ifdef FALLBACK_USE_LEGACY_LAYOUT
                 // fallback until Pass supports names
-                int offset = (shaderType == ShaderType_Vert) ? Vulkan::MaterialDescriptorSetBinding_FirstVertMaterialSlotTexture : Vulkan::MaterialDescriptorSetBinding_FirstFragMaterialSlotTexture;
+                int offset = (shaderType == ShaderType_Vert) ? LegacyFixedMaterialLayout::MaterialDescriptorSetBinding_FirstVertMaterialSlotTexture : LegacyFixedMaterialLayout::MaterialDescriptorSetBinding_FirstFragMaterialSlotTexture;
                 bindingID = offset + textureSetup.m_materialSlotID;
+                #else
+                assert(0); // we rely on reflection now
                 #endif
             }
             else
