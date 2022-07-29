@@ -34,7 +34,7 @@
 #endif
 
 #ifdef VULKAN_USE_DESCRIPTOR_POOL_MANAGER
-    #define DEBUG_USE_LEGACY_LAYOUT
+    //#define DEBUG_USE_LEGACY_LAYOUT
 #endif
 
 const size_t PerFrameBufferSize = 1 * 1024 * 1024;
