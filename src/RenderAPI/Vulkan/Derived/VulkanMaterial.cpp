@@ -49,6 +49,26 @@ VulkanMaterial::VulkanMaterial(VulkanPipelineState* pipeline, const MaterialSetu
         shaderBindings[shaderType].Init(materialSetup.m_name.c_str(), variantData, (ShaderType)shaderType);
 
     #ifdef USE_PIPELINE_DESCRIPTOR_SETS
+    // feels slightly weird that we use the DSL from the variant, rather than building it from the MaterialSetup struct here
+    // we're committing to refelection based lookup though.
+    // there is potentially more scope for DSL reuse if we follow the struct, it seems fine to overestimate (ie. declare descriptors you don't use)
+
+    const DescriptorSetLayout* descriptorSetLayout = variantData->m_descriptorSetLayout;
+
+    #ifdef USE_DYNAMIC_POOLS
+    DescriptorPoolManager& descriptorPoolManager = gVulkan.m_descriptorPoolManager;
+    DescriptorPoolManager::CompatabilityHashType poolHash;
+    DescriptorPool* pool = m_descriptorSetPool = descriptorPoolManager.FindOrCreatePool(variantData->m_descriptorSetLayout, 0, &poolHash);
+    assert(m_descriptorSetPool);
+    #else
+    assert(g_numPools < MaxPools);
+    DescriptorPool* pool = &g_descriptorPools[g_numPools++];
+    pool->Init(vkLogicalDevice, poolSizes, descriptorSetLayout);
+    m_descriptorSetPool = pool;
+    #endif
+
+    char materialName[256];
+    sprintf(materialName, "%08x %s", poolHash, materialSetup.m_name.c_str());
     #else
     // create descriptor sets for swap chain
     m_descriptorSet.Init(&logicalDevice, gVulkan.m_descriptorSetLayout[Vulkan::DescriptorSet_Material].Get(), gVulkan.m_descriptorPool[Vulkan::DescriptorSet_Material].Get(), Vulkan::DescriptorSet_Material, numSwapIndex, materialSetup.m_name.c_str());
@@ -59,6 +79,8 @@ VulkanMaterial::VulkanMaterial(VulkanPipelineState* pipeline, const MaterialSetu
         sprintf(name, "%s-ds", materialSetup.m_name.c_str());
         VulkanDebug::SetObjectName(VK_OBJECT_TYPE_DESCRIPTOR_SET, (uint64_t)vkDescriptorSet, name);
     }
+
+    const char* materialName = materialSetup.m_name.c_str()); // untested path
     #endif
 
     // uniform buffers
@@ -69,8 +91,8 @@ VulkanMaterial::VulkanMaterial(VulkanPipelineState* pipeline, const MaterialSetu
 
         if (shaderBindings[setup.m_shaderType].Find(SPV_REFLECT_DESCRIPTOR_TYPE_UNIFORM_BUFFER, setup.m_bufferName, false) == -1)
         {
-            Log("WARNING: material %s shaderType %d constant buffer %s missing (likely optimised out)\n", materialSetup.m_name.c_str(), setup.m_shaderType, setup.m_bufferName);
-            shaderBindings[setup.m_shaderType].DumpBindings(materialSetup.m_name.c_str(), setup.m_shaderType, nullptr);
+            Log("WARNING: material %s shaderType %d constant buffer %s missing (likely optimised out)\n", materialName, setup.m_shaderType, setup.m_bufferName);
+            shaderBindings[setup.m_shaderType].DumpBindings(materialName, setup.m_shaderType, nullptr);
             #ifdef DEBUG_ASSERT_ON_MISSING_BINDING
             assert(false);
             #endif
@@ -78,7 +100,7 @@ VulkanMaterial::VulkanMaterial(VulkanPipelineState* pipeline, const MaterialSetu
         else
         {
             char name[256];
-            sprintf(name, "%s-ub-%d-%s", materialSetup.m_name.c_str(), (int)i, setup.m_shaderType == ShaderType_Vert ? "vcb" : "fcb");
+            sprintf(name, "%s-ub-%d-%s", materialName, (int)i, setup.m_shaderType == ShaderType_Vert ? "vcb" : "fcb");
 
             m_uniformSlots.m_slots.resize(m_uniformSlots.m_slots.size() + 1);
             BufferSlotArray::Slot& slot = m_uniformSlots.m_slots.back();
@@ -103,8 +125,8 @@ VulkanMaterial::VulkanMaterial(VulkanPipelineState* pipeline, const MaterialSetu
 
         if (shaderBindings[setup.m_shaderType].Find(SPV_REFLECT_DESCRIPTOR_TYPE_STORAGE_BUFFER, setup.m_bufferName, false) == -1)
         {
-            Log("WARNING: material %s shaderType %d storage buffer %s missing (likely optimised out)\n", materialSetup.m_name.c_str(), setup.m_shaderType, setup.m_bufferName);
-            shaderBindings[setup.m_shaderType].DumpBindings(materialSetup.m_name.c_str(), setup.m_shaderType, nullptr);
+            Log("WARNING: material %s shaderType %d storage buffer %s missing (likely optimised out)\n", materialName, setup.m_shaderType, setup.m_bufferName);
+            shaderBindings[setup.m_shaderType].DumpBindings(materialName, setup.m_shaderType, nullptr);
             #ifdef DEBUG_ASSERT_ON_MISSING_BINDING
             assert(false);
             #endif
@@ -112,7 +134,7 @@ VulkanMaterial::VulkanMaterial(VulkanPipelineState* pipeline, const MaterialSetu
         else
         {
             char name[256];
-            sprintf(name, "%s-sb-%d-%s", materialSetup.m_name.c_str(), (int)i, setup.m_shaderType == ShaderType_Vert ? "vcb" : "fcb");
+            sprintf(name, "%s-sb-%d-%s", materialName, (int)i, setup.m_shaderType == ShaderType_Vert ? "vcb" : "fcb");
 
             m_storageSlots.m_slots.resize(m_storageSlots.m_slots.size() + 1);
             BufferSlotArray::Slot& slot = m_storageSlots.m_slots.back();
@@ -149,9 +171,10 @@ VulkanMaterial::VulkanMaterial(VulkanPipelineState* pipeline, const MaterialSetu
                 bindingID = shaderBindings[shaderType].Find(SPV_REFLECT_DESCRIPTOR_TYPE_SAMPLED_IMAGE, textureSetup.m_materialSlotName, true);
             }
 
-            assertm(bindingID != -1, "material %s failed to find binding %s, see bindings[] above", materialSetup.m_name.c_str(), textureSetup.m_materialSlotName);
+            assertm(bindingID != -1, "material %s failed to find binding %s, see bindings[] above", materialName, textureSetup.m_materialSlotName);
 
             TextureSlot slot;
+            // no name?
             slot.m_binding = bindingID;
             slot.m_viewData = textureSetup.m_viewData;
             if (textureSetup.m_stencilRead)
@@ -175,8 +198,8 @@ VulkanMaterial::VulkanMaterial(VulkanPipelineState* pipeline, const MaterialSetu
 
         if (shaderBindings[setup.m_shaderType].Find(SPV_REFLECT_DESCRIPTOR_TYPE_SAMPLER, setup.m_bufferName, false) == -1)
         {
-            Log("WARNING: material %s shaderType %d sampler %s missing (likely optimised out)\n", materialSetup.m_name.c_str(), /*setup.m_shaderType*/ShaderType::ShaderType_Frag, setup.m_bufferName);
-            shaderBindings[setup.m_shaderType].DumpBindings(materialSetup.m_name.c_str(), setup.m_shaderType, nullptr);
+            Log("WARNING: material %s shaderType %d sampler %s missing (likely optimised out)\n", materialName, /*setup.m_shaderType*/ShaderType::ShaderType_Frag, setup.m_bufferName);
+            shaderBindings[setup.m_shaderType].DumpBindings(materialName, setup.m_shaderType, nullptr);
             #ifdef DEBUG_ASSERT_ON_MISSING_BINDING
             assert(false);
             #endif
@@ -184,7 +207,7 @@ VulkanMaterial::VulkanMaterial(VulkanPipelineState* pipeline, const MaterialSetu
         else
         {
             char name[256];
-            sprintf(name, "%s-cs-%d-%s", materialSetup.m_name.c_str(), (int)i, setup.m_shaderType == ShaderType_Vert ? "vcb" : "fcb");
+            sprintf(name, "%s-cs-%d-%s", materialName, (int)i, setup.m_shaderType == ShaderType_Vert ? "vcb" : "fcb");
 
             m_customSamplers.resize(m_customSamplers.size() + 1);
             CustomSamplerSlot& slot = m_customSamplers.back();
@@ -196,24 +219,13 @@ VulkanMaterial::VulkanMaterial(VulkanPipelineState* pipeline, const MaterialSetu
     }
 
     #ifdef USE_PIPELINE_DESCRIPTOR_SETS
-    const DescriptorSetLayout* descriptorSetLayout = variantData->m_descriptorSetLayout;
 
-    #ifdef USE_DYNAMIC_POOLS
-    DescriptorPoolManager& descriptorPoolManager = gVulkan.m_descriptorPoolManager;
-    DescriptorPool* pool = m_descriptorSetPool = descriptorPoolManager.FindOrCreatePool(variantData->m_descriptorSetLayout);
-    assert(m_descriptorSetPool);
-    #else
-    assert(g_numPools < MaxPools);
-    DescriptorPool* pool = &g_descriptorPools[g_numPools++];
-    pool->Init(vkLogicalDevice, poolSizes, descriptorSetLayout);
-    m_descriptorSetPool = pool;
-    #endif
+    char name[256];
+    sprintf_s(name, "%s DescriptorPool", materialName);
+    VulkanDebug::SetObjectName(VK_OBJECT_TYPE_DESCRIPTOR_POOL, (uint64_t)pool->Get(), name);
 
-    char poolName[256];
-    sprintf_s(poolName, "%s-pool", materialSetup.m_name.c_str());
-    VulkanDebug::SetObjectName(VK_OBJECT_TYPE_DESCRIPTOR_POOL, (uint64_t)pool->Get(), poolName); // not helpful for USE_DYNAMIC_POOLS, it would be the last material to use it
-
-    descriptorPoolManager.InitDescriptorSetChain(m_descriptorSet, descriptorSetLayout, pool, Vulkan::DescriptorSet_Material, materialSetup.m_name.c_str(), true);
+    sprintf_s(name, "%s DescriptorSet", materialName);
+    descriptorPoolManager.InitDescriptorSetChain(m_descriptorSet, descriptorSetLayout, pool, Vulkan::DescriptorSet_Material, name, true);
     //m_descriptorSet.Init(
     //    &logicalDevice,
     //    descriptorSetLayout->Get(),

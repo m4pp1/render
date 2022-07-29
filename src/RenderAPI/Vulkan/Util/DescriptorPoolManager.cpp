@@ -16,7 +16,7 @@ void DescriptorPoolManager::Done()
 	LogicalDevice& logicalDevice = gVulkan.m_logicalDevice;
 	VkDevice vkLogicalDevice = gVulkan.GetVkDevice();
 
-	for (const std::pair<Compatability::THash, PoolList*>& pair : m_poolsByHash)
+	for (const std::pair<CompatabilityHashType, PoolList*>& pair : m_poolsByHash)
 	{
 		PoolList* poolList = pair.second;
 
@@ -26,11 +26,11 @@ void DescriptorPoolManager::Done()
 	m_poolsByHash.clear();
 }
 
-DescriptorSetLayout* DescriptorPoolManager::CreateLayout(const DescriptorSetLayout::Bindings& bindings)
+DescriptorSetLayout* DescriptorPoolManager::CreateLayout(const DescriptorSetLayout::Bindings& bindings, const ResourceName& resourceName)
 {
 	// build Compatibility
 	Compatability compat(bindings);
-	Compatability::THash hash = Compatability::Hash(compat);
+	CompatabilityHashType hash = Compatability::Hash(compat);
 
 	// find (or create) a suitable pool list for it
 	PoolList* poolList;
@@ -44,23 +44,54 @@ DescriptorSetLayout* DescriptorPoolManager::CreateLayout(const DescriptorSetLayo
 		m_poolsByHash[hash] = poolList;
 	}
 
+	#ifdef DEBUG_USE_OBJECT_NAMES
+	bool nameFound = false;
+	for (const ResourceName& name : poolList->m_names)
+		if (name.m_text == resourceName.m_text)
+		{
+			nameFound = true;
+			break;
+		}
+
+	if (!nameFound)
+		poolList->m_names.push_back(resourceName);
+
+	char hashText[64];
+	sprintf(hashText, "%08x !DescriptorSetLayout ", poolList->m_compatHash);
+
+	std::string& fullName = poolList->m_fullName;
+	fullName = hashText;
+
+	for (const ResourceName& name : poolList->m_names)
+	{
+		fullName.append(name.m_text);
+		fullName.append("|");
+	}
+
+	VulkanDebug::SetObjectName(VK_OBJECT_TYPE_DESCRIPTOR_SET_LAYOUT, (uint64_t)poolList->m_layout.Get(), fullName.c_str());
+	#endif
+
 	// return the layout (we can use as a handle)
 	assert(poolList);
 	return &poolList->m_layout;
 }
 
-DescriptorPool* DescriptorPoolManager::FindOrCreatePool(const DescriptorSetLayout* layout, const int forcedPoolSize)
+DescriptorPool* DescriptorPoolManager::FindOrCreatePool(const DescriptorSetLayout* layout, const int forcedPoolSize, u32* outPoolHash)
 {
 	// find pool list for this layout (tbh the 'key' could probably be layout)
 	PoolList* poolList = nullptr;
-	for (const std::pair<Compatability::THash, PoolList*>& pair : m_poolsByHash)
+	for (const std::pair<CompatabilityHashType, PoolList*>& pair : m_poolsByHash)
 	{
 		if (&pair.second->m_layout == layout)
 		{
 			poolList = pair.second;
+			break;
 		}
 	}
 	assert(poolList);
+
+	if (outPoolHash)
+		*outPoolHash = poolList->m_compatHash;
 
 	// search pool list for a pool with sufficient space
 	for (PoolList::Pool& poolWithCount : poolList->m_pools)
@@ -84,20 +115,23 @@ DescriptorPool* DescriptorPoolManager::FindOrCreatePool(const DescriptorSetLayou
 	DescriptorSetLayout& dsl = poolList->m_layout;
 	//dsl.Init(&logicalDevice, bindings, "plap"); // surely we should pass this in?
 
-	char objName[256];
-	sprintf(objName, "HASH_%x-dsl", poolList->m_compatHash);
-	VulkanDebug::SetObjectName(VK_OBJECT_TYPE_DESCRIPTOR_SET_LAYOUT, (uint64_t)dsl.Get(), objName);
-
 	poolList->m_pools.resize(poolList->m_pools.size() + 1);
 	PoolList::Pool& pool = poolList->m_pools.back();
 	DescriptorPool::PoolSizes& poolSizes = poolList->m_layoutPoolSizes;
 	pool.m_descriptorPool.Init(vkLogicalDevice, poolSizes, itemsPerPool, (int)numSwapIndex, dsl); // TODO: check descriptor pool allocated with the 'free individual items' flag
-	
+
+	char objName[64];
+	sprintf(objName, "%08x DescriptorPool", poolList->m_compatHash);
+	VulkanDebug::SetObjectName(VK_OBJECT_TYPE_DESCRIPTOR_POOL, (uint64_t)pool.m_descriptorPool.Get(), objName);
+
+	#ifdef DEBUG_USE_OBJECT_NAMES
+	#endif
+
 	// if pool size is forced, we know caller will perform tracking itself
 	pool.m_numSetsFree = forcedPoolSize ? 0 : itemsPerPool; 
 	pool.m_used.reserve(pool.m_numSetsFree);
 
-	Log("DP init %x %s\n", pool.m_descriptorPool.Get(), objName);
+	Log("DP init vk:%x (%s) for layout %s\n", pool.m_descriptorPool.Get(), poolList->GetName(), objName);
 
 	return &pool.m_descriptorPool;
 }
@@ -159,7 +193,7 @@ void DescriptorPoolManager::DoneDesciptorSetChain(DescriptorSetChain& chain, Des
 	chain.Done(&gVulkan.m_logicalDevice, pool->Get());
 }
 
-DescriptorPoolManager::Compatability::THash DescriptorPoolManager::Compatability::Hash(const DescriptorPoolManager::Compatability& compatability)
+DescriptorPoolManager::CompatabilityHashType DescriptorPoolManager::Compatability::Hash(const DescriptorPoolManager::Compatability& compatability)
 {
 	RollingCRC crc;
 
@@ -175,7 +209,7 @@ DescriptorPoolManager::Compatability::THash DescriptorPoolManager::Compatability
 DescriptorPoolManager::PoolList::Pool* DescriptorPoolManager::FindPoolWithCount(DescriptorPool* searchPool)
 {
 	// clunky search for now, use a better handle?
-	for (const std::pair<Compatability::THash, PoolList*>& pair : m_poolsByHash)
+	for (const std::pair<CompatabilityHashType, PoolList*>& pair : m_poolsByHash)
 	{
 		for (PoolList::Pool& pool : pair.second->m_pools)
 		{
@@ -189,8 +223,9 @@ DescriptorPoolManager::PoolList::Pool* DescriptorPoolManager::FindPoolWithCount(
 	return nullptr;
 }
 
-void DescriptorPoolManager::DebugLog()
+void DescriptorPoolManager::Tick()
 {
+	#if 0
 	Log("\nDescriptorPoolManager::DebugLog()\n");
 	for (THashToPoolMap::const_iterator mapIter = m_poolsByHash.begin(); mapIter != m_poolsByHash.end(); ++mapIter) // rename to m_poolListsByHash?
 	{
@@ -202,13 +237,14 @@ void DescriptorPoolManager::DebugLog()
 			Log("- Pool with %d free\n", poolIter->m_numSetsFree);
 		}
 	}
+	#endif
 }
 
 //
 //
 //
 
-DescriptorPoolManager::PoolList::PoolList(const Compatability::THash& hash, const Compatability& data)
+DescriptorPoolManager::PoolList::PoolList(const CompatabilityHashType& hash, const Compatability& data)
 	: m_compatHash(hash)
 	, m_compatData(data)
 {
@@ -239,7 +275,7 @@ DescriptorPoolManager::PoolList::~PoolList()
 
 	for (Pool& pool : m_pools)
 	{
-		Log("DP done %x\n", pool.m_descriptorPool.Get());
+		Log("DP done vk:%x\n", pool.m_descriptorPool.Get());
 
 		assert(pool.m_used.size() == 0);
 		pool.m_descriptorPool.Done(vkLogicalDevice);

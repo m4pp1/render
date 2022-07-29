@@ -219,7 +219,7 @@ void Vulkan::InitDescriptorSetLayout()
         bindings.AddUniformBuffers(ViewDescriptorSetBinding_GlobalUniforms,   1, VkShaderStageFlagBits(VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT), true);
 
         #ifdef VULKAN_USE_DESCRIPTOR_POOL_MANAGER
-        m_descriptorSetLayout[DescriptorSet_View] = m_descriptorPoolManager.CreateLayout(bindings); // TODO: these should take names >_<
+        m_descriptorSetLayout[DescriptorSet_View] = m_descriptorPoolManager.CreateLayout(bindings, ResourceName("view"));
         #else
         m_descriptorSetLayout[DescriptorSet_View].Init(&m_logicalDevice, bindings, "view");
         #endif
@@ -240,7 +240,7 @@ void Vulkan::InitDescriptorSetLayout()
         bindings.AddUniformBuffers(242, 1, VK_SHADER_STAGE_VERTEX_BIT, false);
         #else
 
-        #ifdef DEBUG_USE_LEGACY_LAYOUT
+        #ifdef DEBUG_USE_LEGACY_LAYOUT // nb. VulkanPipelineState::PopulateVariantDataFromReflectedCode() doesn't use this :(
         static const int MaxMaterialUniformBuffers_Vert = 6;
         static const int MaxMaterialUniformBuffers_Frag = 6;
         static const int MaxMaterialUniformBuffers_Total = MaxMaterialUniformBuffers_Vert + MaxMaterialUniformBuffers_Frag;
@@ -297,7 +297,7 @@ void Vulkan::InitDescriptorSetLayout()
         #endif
 
         #ifdef VULKAN_USE_DESCRIPTOR_POOL_MANAGER
-        m_descriptorSetLayout[DescriptorSet_Material] = m_descriptorPoolManager.CreateLayout(bindings);
+        m_descriptorSetLayout[DescriptorSet_Material] = m_descriptorPoolManager.CreateLayout(bindings, ResourceName("static material"));
         #else
         m_descriptorSetLayout[DescriptorSet_Material].Init(&m_logicalDevice, bindings, "material");
         #endif
@@ -312,7 +312,7 @@ void Vulkan::InitDescriptorSetLayout()
         bindings.AddStorageBuffers(LightingDescriptorSetBinding_TiledLights, 1, VK_SHADER_STAGE_FRAGMENT_BIT, false);
 
         #ifdef VULKAN_USE_DESCRIPTOR_POOL_MANAGER
-        m_descriptorSetLayout[DescriptorSet_Lighting] = m_descriptorPoolManager.CreateLayout(bindings);
+        m_descriptorSetLayout[DescriptorSet_Lighting] = m_descriptorPoolManager.CreateLayout(bindings, ResourceName("lighting"));
         #else
         m_descriptorSetLayout[DescriptorSet_Lighting].Init(&m_logicalDevice, bindings, "lighting");
         #endif
@@ -326,7 +326,7 @@ void Vulkan::InitDescriptorSetLayout()
         bindings.AddStorageBuffers(SkinningDescriptorSetBindings_BoneMatrices, 1, VK_SHADER_STAGE_VERTEX_BIT, false);
 
         #ifdef VULKAN_USE_DESCRIPTOR_POOL_MANAGER
-        m_descriptorSetLayout[DescriptorSet_Skinning] = m_descriptorPoolManager.CreateLayout(bindings);
+        m_descriptorSetLayout[DescriptorSet_Skinning] = m_descriptorPoolManager.CreateLayout(bindings, ResourceName("skinning"));
         #else
         m_descriptorSetLayout[DescriptorSet_Skinning].Init(&m_logicalDevice, bindings, "skinning");
         #endif
@@ -340,7 +340,7 @@ void Vulkan::InitDescriptorSetLayout()
         bindings.AddUniformBuffers(ObjectDescriptorSetBinding_ObjectMatrixUniforms, 1, VK_SHADER_STAGE_VERTEX_BIT, true);
 
         #ifdef VULKAN_USE_DESCRIPTOR_POOL_MANAGER
-        m_descriptorSetLayout[DescriptorSet_Object] = m_descriptorPoolManager.CreateLayout(bindings);
+        m_descriptorSetLayout[DescriptorSet_Object] = m_descriptorPoolManager.CreateLayout(bindings, ResourceName("object"));
         #else
         m_descriptorSetLayout[DescriptorSet_Object].Init(&m_logicalDevice, bindings, "object");
         #endif
@@ -811,7 +811,7 @@ void Vulkan::Present(bool isQuitting)
     gVulkan.m_currPipeline = nullptr; // this is sane, but wndproc can also cause PassChain to be recreated which could delete ref to this
 
     //
-    m_descriptorPoolManager.DebugLog();
+    m_descriptorPoolManager.Tick();
 }
 
 //

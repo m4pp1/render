@@ -4,19 +4,22 @@
 #include "stdafx.h"
 #include "RenderAPI/Vulkan/Abstractions/DescriptorPool.h"
 #include "RenderAPI/Vulkan/Abstractions/DescriptorSetChain.h"
+#include "RenderAPI/Core/DebugUtil/ResourceName.h"
 
 class DescriptorPoolManager
 {
 public:
+	typedef u32 CompatabilityHashType;
+
 	void Init();
 	void Done();
 
 	// during pipeline creation (note this essentially crates the PoolList)
-	DescriptorSetLayout* CreateLayout(const DescriptorSetLayout::Bindings& bindings);
+	DescriptorSetLayout* CreateLayout(const DescriptorSetLayout::Bindings& bindings, const ResourceName& resourceName);
 
 	// [1] find/create a DescriptorPool given a layout
 	//     note: if you pass a forcedPoolSize, then you can't use Track()/Untrack()
-	DescriptorPool* FindOrCreatePool(const DescriptorSetLayout* layout, const int forcedPoolSize = 0);
+	DescriptorPool* FindOrCreatePool(const DescriptorSetLayout* layout, const int forcedPoolSize, CompatabilityHashType* outPoolHash = nullptr);
 
 	// [2] DescriptorSetChain init (which allocates from the pool)
 	// goal: we only call DescriptorSetChain.Init() here
@@ -27,7 +30,7 @@ public:
 	// [3] DescriptorSetChain done
 	void DoneDesciptorSetChain(DescriptorSetChain& chain, DescriptorPool* pool, const bool track);
 
-	void DebugLog();
+	void Tick();
 
 private:
 	void Track(const DescriptorSetChain& descriptorSetChain, DescriptorPool* pool);
@@ -43,18 +46,25 @@ private:
 
 		DescriptorSetLayout::Bindings	m_dslBindings;
 
-		typedef u32 THash;
-		static THash Hash(const Compatability& compatability);
+		static CompatabilityHashType Hash(const Compatability& compatability);
 	};
 
 	// a list of pools matching a Compatability (which can share a Layout)
 	struct PoolList // technically this is a struct holding a pool list
 	{
-		PoolList(const Compatability::THash& hash, const Compatability& data);
+		PoolList(const CompatabilityHashType& hash, const Compatability& data);
 		~PoolList();
 
-		Compatability::THash m_compatHash;
-		Compatability m_compatData;
+		CompatabilityHashType m_compatHash;
+		Compatability m_compatData; // strictly: debug only
+
+		#ifdef DEBUG_USE_OBJECT_NAMES
+		std::vector<ResourceName> m_names;
+		std::string m_fullName;
+		const char* GetName() const { return m_fullName.c_str(); }
+		#else
+		const char* GetName() const { return "unnamed" };
+		#endif
 
 		DescriptorSetLayout m_layout;
 		DescriptorPool::PoolSizes m_layoutPoolSizes; // needed to create individual pools
@@ -70,7 +80,7 @@ private:
 		std::list<Pool> m_pools;
 	};
 
-	typedef std::map<Compatability::THash, PoolList*> THashToPoolMap;
+	typedef std::map<CompatabilityHashType, PoolList*> THashToPoolMap;
 	THashToPoolMap m_poolsByHash;
 
 	PoolList::Pool* FindPoolWithCount(DescriptorPool* searchPool);
