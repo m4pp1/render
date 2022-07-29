@@ -20,19 +20,6 @@
 // these needn't be fatal, but since we reflect an optimised shader, there's really no reason that symbols should be missing
 #define DEBUG_ASSERT_ON_MISSING_BINDING
 
-#define USE_PIPELINE_DESCRIPTOR_SETS
-#define USE_DYNAMIC_POOLS
-
-#if defined(USE_PIPELINE_DESCRIPTOR_SETS) && !defined(USE_DYNAMIC_POOLS)
-static constexpr size_t MaxPools = 1024;
-DescriptorPool g_descriptorPools[MaxPools];
-size_t g_numPools = 0;
-#endif
-
-#ifdef USE_DYNAMIC_POOLS
-//DescriptorPoolManager g_poolManager; // TODO: move me to gVulkan
-#endif
-
 VulkanMaterial::VulkanMaterial(VulkanPipelineState* pipeline, const MaterialSetup& materialSetup/*, const MaterialSlots& materialSlots*/)
     : Material(materialSetup/*, materialSlots*/)
 {
@@ -49,40 +36,19 @@ VulkanMaterial::VulkanMaterial(VulkanPipelineState* pipeline, const MaterialSetu
     for (size_t shaderType = 0; shaderType < num_ShaderType; ++shaderType)
         shaderBindings[shaderType].Init(materialSetup.m_name.c_str(), variantData, (ShaderType)shaderType);
 
-    #ifdef USE_PIPELINE_DESCRIPTOR_SETS
     // feels slightly weird that we use the DSL from the variant, rather than building it from the MaterialSetup struct here
     // we're committing to refelection based lookup though.
     // there is potentially more scope for DSL reuse if we follow the struct, it seems fine to overestimate (ie. declare descriptors you don't use)
 
     const DescriptorSetLayout* descriptorSetLayout = variantData->m_descriptorSetLayout;
 
-    #ifdef USE_DYNAMIC_POOLS
     DescriptorPoolManager* descriptorPoolManager = gVulkan.m_descriptorPoolManager;
     DescriptorPoolManager::CompatabilityHashType poolHash;
     DescriptorPool* pool = m_descriptorSetPool = descriptorPoolManager->FindOrCreatePool(variantData->m_descriptorSetLayout, 0, &poolHash);
     assert(m_descriptorSetPool);
-    #else
-    assert(g_numPools < MaxPools);
-    DescriptorPool* pool = &g_descriptorPools[g_numPools++];
-    pool->Init(vkLogicalDevice, poolSizes, descriptorSetLayout);
-    m_descriptorSetPool = pool;
-    #endif
 
     char materialName[256];
     sprintf(materialName, "%08x %s", poolHash, materialSetup.m_name.c_str());
-    #else
-    // create descriptor sets for swap chain
-    m_descriptorSet.Init(&logicalDevice, gVulkan.m_descriptorSetLayout[Vulkan::DescriptorSet_Material].Get(), gVulkan.m_descriptorPool[Vulkan::DescriptorSet_Material].Get(), Vulkan::DescriptorSet_Material, numSwapIndex, materialSetup.m_name.c_str());
-
-    for(VkDescriptorSet vkDescriptorSet : m_descriptorSet.m_descriptorSets)
-    {
-        char name[256];
-        sprintf(name, "%s-ds", materialSetup.m_name.c_str());
-        VulkanDebug::SetObjectName(VK_OBJECT_TYPE_DESCRIPTOR_SET, (uint64_t)vkDescriptorSet, name);
-    }
-
-    const char* materialName = materialSetup.m_name.c_str()); // untested path
-    #endif
 
     // uniform buffers
     m_uniformSlots.m_slots.reserve(materialSetup.m_constantBufferSetup.size());
@@ -219,25 +185,13 @@ VulkanMaterial::VulkanMaterial(VulkanPipelineState* pipeline, const MaterialSetu
         }
     }
 
-    #ifdef USE_PIPELINE_DESCRIPTOR_SETS
-
     char name[256];
     sprintf_s(name, "%s DescriptorPool", materialName);
     VulkanDebug::SetObjectName(VK_OBJECT_TYPE_DESCRIPTOR_POOL, (uint64_t)pool->Get(), name);
 
     sprintf_s(name, "%s DescriptorSet", materialName);
     descriptorPoolManager->InitDescriptorSetChain(m_descriptorSet, descriptorSetLayout, pool, Vulkan::DescriptorSet_Material, name, true);
-    //m_descriptorSet.Init(
-    //    &logicalDevice,
-    //    descriptorSetLayout->Get(),
-    //    pool->Get(),
-    //    Vulkan::DescriptorSet_Material,
-    //    numSwapIndex, 
-    //    materialSetup.m_name.c_str());
 
-    #endif
-
-#if 1
     DescriptorSetChain::ChainWrites chainWrites(m_descriptorSet);
 
     //
@@ -257,33 +211,6 @@ VulkanMaterial::VulkanMaterial(VulkanPipelineState* pipeline, const MaterialSetu
         WriteCustomSampler(sbSlot, chainWrites);
 
     chainWrites.Write(vkLogicalDevice, *descriptorSetLayout);
-#else
-    // do all the descriptor writes *once* (associate binding ids with buffers)
-    for (size_t swapIndex = 0; swapIndex < numSwapIndex; ++swapIndex)
-    {
-        // for DescriptorSet indices, see setup of m_materialDescriptorSetLayout in Device::InitDescriptorSetLayout()
-        DescriptorSetChain::DescriptorWrites descriptorWrites(m_descriptorSet.Get(swapIndex));
-
-        //
-        for (const TextureSlot& slot : m_textureSlots)
-            WriteTexture(slot, swapIndex, descriptorWrites);
-
-        // constant buffers will be uploaded from UploadIfDirty()
-        for (BufferSlotArray::Slot& ubSlot : m_uniformSlots.m_slots)
-            ubSlot.m_buffer.WriteUniformBufferDescriptor(descriptorWrites, (int)ubSlot.m_binding, swapIndex);
-
-        // same for storage buffers
-        for (BufferSlotArray::Slot& sbSlot : m_storageSlots.m_slots)
-            sbSlot.m_buffer.WriteStorageBufferDescriptor(descriptorWrites, (int)sbSlot.m_binding, swapIndex);
-
-        // same for custom samplers
-        for (CustomSamplerSlot& sbSlot : m_customSamplers)
-            WriteCustomSampler(sbSlot, swapIndex, descriptorWrites);
-
-        // write descriptors
-        m_descriptorSet.Write(vkLogicalDevice, descriptorWrites, /*gVulkan.m_descriptorSetLayout[Vulkan::DescriptorSet_Material]*/ *descriptorSetLayout);
-    }
-#endif
 
     // catch "Descriptor Set 0x<> bound but it was never updated. You may want to either update it or not bind it."
     assertm(writtenAnyTextures || m_uniformSlots.m_slots.size() || m_storageSlots.m_slots.size(), "Material has no textures of ubos, vkUpdateDescriptorSets() will write 0 descriptors then will fail on use saying \"bound but it was never updated\"");
@@ -304,15 +231,7 @@ VulkanMaterial::~VulkanMaterial()
     for (CustomSamplerSlot& slot : m_customSamplers)
         delete slot.m_sampler;
 
-    #ifdef USE_PIPELINE_DESCRIPTOR_SETS
-        #ifdef USE_DYNAMIC_POOLS
-        gVulkan.m_descriptorPoolManager->DoneDesciptorSetChain(m_descriptorSet, m_descriptorSetPool, true);
-        #else
-        m_descriptorSet.Done(&gVulkan.m_logicalDevice, m_descriptorSetPool->Get());
-        #endif
-    #else
-    m_descriptorSet.Done(&gVulkan.m_logicalDevice, gVulkan.m_descriptorPool[Vulkan::DescriptorSet_Material].Get());
-    #endif
+    gVulkan.m_descriptorPoolManager->DoneDesciptorSetChain(m_descriptorSet, m_descriptorSetPool, true);
 }
 
 void VulkanMaterial::Bind()
