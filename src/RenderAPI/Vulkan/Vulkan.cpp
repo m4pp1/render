@@ -33,6 +33,10 @@
     #define ENABLE_QUERY_POOL // disable for sdk < 1.1.130.0
 #endif
 
+#ifdef VULKAN_USE_DESCRIPTOR_POOL_MANAGER
+    #define DEBUG_USE_LEGACY_LAYOUT
+#endif
+
 const size_t PerFrameBufferSize = 1 * 1024 * 1024;
 
 Vulkan gVulkan;
@@ -231,10 +235,42 @@ void Vulkan::InitDescriptorSetLayout()
     {
         DescriptorSetLayout::Bindings bindings;
         
-        #ifdef FLEXIBLE_MATERIAL_DESCRIPTOR_SET_LAYOUT
+        #if defined(FLEXIBLE_MATERIAL_DESCRIPTOR_SET_LAYOUT) && !defined(DEBUG_USE_LEGACY_LAYOUT)
         // use a dummy set of bindings. m_descriptorSetLayout[i] can't be null and we need some entry or the pool sizes array is empty
         bindings.AddUniformBuffers(242, 1, VK_SHADER_STAGE_VERTEX_BIT, false);
         #else
+
+        #ifdef DEBUG_USE_LEGACY_LAYOUT
+        static const int MaxMaterialUniformBuffers_Vert = 6;
+        static const int MaxMaterialUniformBuffers_Frag = 6;
+        static const int MaxMaterialUniformBuffers_Total = MaxMaterialUniformBuffers_Vert + MaxMaterialUniformBuffers_Frag;
+
+        static const int MaxMaterialCombinedImageSamplers_Vert = 8;
+        static const int MaxMaterialCombinedImageSamplers_Frag = 12;
+        static const int MaxMaterialCombinedImageSamplers_Total = MaxMaterialCombinedImageSamplers_Vert + MaxMaterialCombinedImageSamplers_Frag;
+
+        static const int MaxMaterialStorageBuffers_Vert = 2;
+        static const int MaxMaterialStorageBuffers_Frag = 2;
+        static const int MaxMaterialStorageBuffers_Total = MaxMaterialStorageBuffers_Vert + MaxMaterialStorageBuffers_Frag;
+
+        static const int MaxMaterialSamplers_Vert = 6;
+        static const int MaxMaterialSamplers_Frag = 6;
+        static const int MaxMaterialSamplers_Total = MaxMaterialSamplers_Vert + MaxMaterialSamplers_Frag;
+
+        enum MaterialDescriptorSetBindings
+        {
+            // although it's weird to have the uniforms at the end (complicating renumbering), it does mean that fragment slots line up with GenericMaterialSlotID
+            MaterialDescriptorSetBinding_FirstVertMaterialUniformBuffer,
+            MaterialDescriptorSetBinding_FirstFragMaterialUniformBuffer = MaterialDescriptorSetBinding_FirstVertMaterialUniformBuffer + MaxMaterialUniformBuffers_Vert,
+            MaterialDescriptorSetBinding_FirstVertMaterialSlotTexture = MaterialDescriptorSetBinding_FirstFragMaterialUniformBuffer + MaxMaterialUniformBuffers_Frag,
+            MaterialDescriptorSetBinding_FirstFragMaterialSlotTexture = MaterialDescriptorSetBinding_FirstVertMaterialSlotTexture + MaxMaterialCombinedImageSamplers_Vert,
+            MaterialDescriptorSetBinding_FirstVertMaterialStorageBuffer = MaterialDescriptorSetBinding_FirstFragMaterialSlotTexture + MaxMaterialCombinedImageSamplers_Frag,
+            MaterialDescriptorSetBinding_FirstFragMaterialStorageBuffer = MaterialDescriptorSetBinding_FirstVertMaterialStorageBuffer + MaxMaterialStorageBuffers_Vert,
+            MaterialDescriptorSetBinding_FirstVertMaterialSampler = MaterialDescriptorSetBinding_FirstFragMaterialStorageBuffer + MaxMaterialStorageBuffers_Frag,
+            MaterialDescriptorSetBinding_FirstFragMaterialSampler = MaterialDescriptorSetBinding_FirstVertMaterialSampler + MaxMaterialSamplers_Vert,
+        };
+        #endif
+
         for (size_t i = 0; i < MaxMaterialCombinedImageSamplers_Vert; ++i)
             bindings.AddCombinedImageSamplerLayouts(MaterialDescriptorSetBinding_FirstVertMaterialSlotTexture   + (int)i, 1, VK_SHADER_STAGE_VERTEX_BIT);
 
