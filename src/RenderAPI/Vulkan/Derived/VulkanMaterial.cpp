@@ -10,7 +10,7 @@
 #include "RenderAPI/Vulkan/Abstractions/DescriptorSetChain.h"
 #include "RenderAPI/Vulkan/Abstractions/VulkanDebug.h"
 #include "RenderAPI/Vulkan/Util/VulkanBindFinder.h"
-#include "RenderAPI/Vulkan/Util/DescriptorPoolManager.h"
+#include "RenderAPI/Vulkan/Util/DescriptorPoolManager/Manager.h"
 #include "RenderAPI/Vulkan/Vulkan.h"
 
 #include "RenderAPI/Core/Manager/TextureManager.h"
@@ -56,9 +56,9 @@ VulkanMaterial::VulkanMaterial(VulkanPipelineState* pipeline, const MaterialSetu
     const DescriptorSetLayout* descriptorSetLayout = variantData->m_descriptorSetLayout;
 
     #ifdef USE_DYNAMIC_POOLS
-    DescriptorPoolManager& descriptorPoolManager = gVulkan.m_descriptorPoolManager;
+    DescriptorPoolManager* descriptorPoolManager = gVulkan.m_descriptorPoolManager;
     DescriptorPoolManager::CompatabilityHashType poolHash;
-    DescriptorPool* pool = m_descriptorSetPool = descriptorPoolManager.FindOrCreatePool(variantData->m_descriptorSetLayout, 0, &poolHash);
+    DescriptorPool* pool = m_descriptorSetPool = descriptorPoolManager->FindOrCreatePool(variantData->m_descriptorSetLayout, 0, &poolHash);
     assert(m_descriptorSetPool);
     #else
     assert(g_numPools < MaxPools);
@@ -225,7 +225,7 @@ VulkanMaterial::VulkanMaterial(VulkanPipelineState* pipeline, const MaterialSetu
     VulkanDebug::SetObjectName(VK_OBJECT_TYPE_DESCRIPTOR_POOL, (uint64_t)pool->Get(), name);
 
     sprintf_s(name, "%s DescriptorSet", materialName);
-    descriptorPoolManager.InitDescriptorSetChain(m_descriptorSet, descriptorSetLayout, pool, Vulkan::DescriptorSet_Material, name, true);
+    descriptorPoolManager->InitDescriptorSetChain(m_descriptorSet, descriptorSetLayout, pool, Vulkan::DescriptorSet_Material, name, true);
     //m_descriptorSet.Init(
     //    &logicalDevice,
     //    descriptorSetLayout->Get(),
@@ -305,7 +305,7 @@ VulkanMaterial::~VulkanMaterial()
 
     #ifdef USE_PIPELINE_DESCRIPTOR_SETS
         #ifdef USE_DYNAMIC_POOLS
-        gVulkan.m_descriptorPoolManager.DoneDesciptorSetChain(m_descriptorSet, m_descriptorSetPool, true);
+        gVulkan.m_descriptorPoolManager->DoneDesciptorSetChain(m_descriptorSet, m_descriptorSetPool, true);
         #else
         m_descriptorSet.Done(&gVulkan.m_logicalDevice, m_descriptorSetPool->Get());
         #endif

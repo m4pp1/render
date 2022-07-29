@@ -8,7 +8,7 @@
 #include "RenderAPI/Vulkan/Abstractions/CommandBuffer.h"
 #include "RenderAPI/Vulkan/Abstractions/DeferredDestroy.h"
 #include "RenderAPI/Vulkan/Util/VulkanBindFinder.h"
-#include "RenderAPI/Vulkan/Util/DescriptorPoolManager.h"
+#include "RenderAPI/Vulkan/Util/DescriptorPoolManager/Manager.h"
 #include "RenderAPI/Vulkan/Vulkan.h"
 #include "RenderAPI/Device.h"
 #include "System/Log.h"
@@ -375,7 +375,7 @@ u32 VulkanPipelineState::PopulateVariantDataFromReflectedCode(
 
     // build our DescriptorSetLayout for the material
     u32 layoutHash;
-    variantData.m_descriptorSetLayout = gVulkan.m_descriptorPoolManager.CreateLayout(dynamicLayoutBindings, m_name, &layoutHash);
+    variantData.m_descriptorSetLayout = gVulkan.m_descriptorPoolManager->CreateLayout(dynamicLayoutBindings, m_name, &layoutHash);
 #endif
 
     // copy from the default (using copy ctors, not memcpy), then override

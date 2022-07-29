@@ -4,6 +4,7 @@
 #include "RenderAPI/Vulkan/Abstractions/LogicalDevice.h"
 #include "RenderAPI/Vulkan/Abstractions/CommandBuffer.h"
 #include "RenderAPI/Vulkan/Util/VulkanOptionalUpdatePerFrameBuffer.h"
+#include "RenderAPI/Vulkan/Util/DescriptorPoolManager/Manager.h" // TODO: move things like this to cpp
 #include "RenderAPI/Base/Buffer/VertexBuffer.h"
 #include "RenderAPI/Base/Buffer/IndexBuffer.h"
 #include "RenderAPI/Base/Buffer/StructuredBuffer.h"
@@ -107,7 +108,7 @@ public:
             const char* debugName = m_bindName.NameOrNull() ? m_bindName.NameOrNull() : "StructuredBuffer";
 
             #ifdef VULKAN_USE_DESCRIPTOR_POOL_MANAGER
-            gVulkan.m_descriptorPoolManager.InitDescriptorSetChainFromGlobalPool(m_descriptorSet, set, debugName, PoolTracking);
+            gVulkan.m_descriptorPoolManager->InitDescriptorSetChainFromGlobalPool(m_descriptorSet, set, debugName, PoolTracking);
 
             DescriptorSetChain::ChainWrites chainWrites(m_descriptorSet);
             m_dynamicBuffer.ChainWriteStorageBuffer(chainWrites, binding);
@@ -134,7 +135,7 @@ public:
         #ifdef VULKAN_USE_DESCRIPTOR_POOL_MANAGER
         if (m_descriptorSetID != Vulkan::num_DescriptorSet)
             //m_descriptorSet.Done(&gVulkan.m_logicalDevice, gVulkan.m_descriptorPool[m_descriptorSetID]->Get());
-            gVulkan.m_descriptorPoolManager.DoneDesciptorSetChain(m_descriptorSet, gVulkan.m_descriptorPool[m_descriptorSetID], PoolTracking);
+            gVulkan.m_descriptorPoolManager->DoneDesciptorSetChain(m_descriptorSet, gVulkan.m_descriptorPool[m_descriptorSetID], PoolTracking);
         #else
         if (m_descriptorSetID != Vulkan::num_DescriptorSet)
             m_descriptorSet.Done(&gVulkan.m_logicalDevice, gVulkan.m_descriptorPool[m_descriptorSetID].Get());

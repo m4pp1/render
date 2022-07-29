@@ -18,7 +18,6 @@
 #include "RenderAPI/Vulkan/Abstractions/Image.h"
 #include "RenderAPI/Vulkan/Abstractions/CommandBuffer.h"
 #include "RenderAPI/Vulkan/Util/VulkanMultiSlotBuffer.h"
-#include "RenderAPI/Vulkan/Util/DescriptorPoolManager.h" // TODO: introduce intermediate functions to avoid this
 #include "RenderAPI/Core/Light/DeviceLight.h"
 #include "RenderAPI/DeviceTypes.h"
 
@@ -49,6 +48,7 @@ class VulkanRenderPass;
 class VulkanShaderCode;
 struct VulkanPipelineStateVariantData;
 struct MemStats;
+class DescriptorPoolManager;
 
 struct Vulkan
 {
@@ -141,7 +141,7 @@ struct Vulkan
     CommandBuffer* m_tempCommandBuffer;
 
     PipelineLayout m_globalPipelineLayout;
-    DescriptorPoolManager m_descriptorPoolManager;
+    DescriptorPoolManager* m_descriptorPoolManager;
 
     static const int MaxSkinnedObjects = 256;
 
