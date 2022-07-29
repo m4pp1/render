@@ -209,6 +209,8 @@ void Vulkan::InitDescriptorSetLayout()
     m_descriptorPoolManager = new DescriptorPoolManager;
     m_descriptorPoolManager->Init();
 
+    memset(m_descriptorSetLayout, 0, sizeof(m_descriptorSetLayout));
+
     // DescriptorSet_View
     {
         DescriptorSetLayout::Bindings bindings;
@@ -250,12 +252,11 @@ void Vulkan::InitDescriptorSetLayout()
             for (size_t i = 0; i < MaxMaterialSamplers_Frag; ++i)
                 bindings.AddSampler(MaterialDescriptorSetBinding_FirstFragMaterialSampler + (int)i, 1, VK_SHADER_STAGE_FRAGMENT_BIT);
         }
-        #else
-        // use a dummy set of bindings. m_descriptorSetLayout[i] can't be null and we need some entry or the pool sizes array is empty
-        bindings.AddUniformBuffers(242, 1, VK_SHADER_STAGE_VERTEX_BIT, false);
-        #endif
 
         m_descriptorSetLayout[DescriptorSet_Material] = m_descriptorPoolManager->CreateLayout(bindings, ResourceName("static material"), &m_staticMaterialDescriptorSetLayoutHash);
+        #else
+        // deliberately leave this uninitialised
+        #endif
     }
 
     // DescriptorSet_Lighting
@@ -337,8 +338,12 @@ void Vulkan::InitDescriptorPool()
 {
     int numSwapIndex = (int)m_swapChain.GetNum();
 
+    memset(m_descriptorPool, 0, sizeof(m_descriptorPool));
+
     m_descriptorPool[DescriptorSet_View    ] = m_descriptorPoolManager->FindOrCreatePool(m_descriptorSetLayout[DescriptorSet_View    ], numSwapIndex * 1);
+    #ifdef FALLBACK_USE_LEGACY_LAYOUT
     m_descriptorPool[DescriptorSet_Material] = m_descriptorPoolManager->FindOrCreatePool(m_descriptorSetLayout[DescriptorSet_Material], numSwapIndex * MaxMaterials);
+    #endif
     m_descriptorPool[DescriptorSet_Lighting] = m_descriptorPoolManager->FindOrCreatePool(m_descriptorSetLayout[DescriptorSet_Lighting], numSwapIndex * 1);
     #ifdef ENABLE_SKINNING
     m_descriptorPool[DescriptorSet_Skinning] = m_descriptorPoolManager->FindOrCreatePool(m_descriptorSetLayout[DescriptorSet_Skinning], numSwapIndex * MaxSkinnedObjects);
@@ -434,9 +439,13 @@ void Vulkan::DoneDescriptorSets()
 
 void Vulkan::InitGlobalPipelineLayout()
 {
+    // deliberately only bind up to DescriptorSet_Material
+    // 
+    // we only need m_globalPipelineLayout when setting up DescriptorSet_View and DescriptorSet_Lighting at the start of the frame anyway
+    // so we should be able to get away with a partial descriptor set bind - see comment in CMD_BindDescriptorSetsToCurrentPipeline()
     m_globalPipelineLayout.Init(
         &m_logicalDevice,
-        (const DescriptorSetLayout**)m_descriptorSetLayout, num_DescriptorSet,
+        (const DescriptorSetLayout**)m_descriptorSetLayout, DescriptorSet_Material,
         PushConstantsStageMask, sizeof(PushConstants));
 }
 
@@ -896,11 +905,29 @@ void Vulkan::CMD_BindDescriptorSetsToCurrentPipeline(const char* name, const uin
     for (int i = 0; i < numChains; ++i)
         vkDescriptorSets[i] = chains[i]->Get(swapIndex);
 
-    // bind (descriptor sets can be used with any pipeline with a compatible layout)
-    // (untested) assumption is that if we're setting the material chain, then we have a variable layout, otherwise anything we set is generic and the global layout is ok
+    VkPipelineLayout vkPipelineLayout;
+    if (firstSetIndex + numChains <= DescriptorSet_Material && !m_currPipeline)
+    {
+        // when we're setting up DescriptorSet_View or DescriptorSet_Lighting we can get away with m_globalPipelineLayout
+        vkPipelineLayout = m_globalPipelineLayout.Get();
+    }
+    else
+    {
+        // otherwise we do need a valid pipeline
+        // note: 
+        // - we can get away without having to define values for prior sets in *every* material descriptor set, providing we ensure they are consistent with a prior bind.
+        //   see Description in https://registry.khronos.org/vulkan/specs/1.3-extensions/man/html/vkCmdBindDescriptorSets.html
+        // - you definitely have to be careful about the declaration order of your descriptor sets to be able to get away with this though
+        //   (eg. you can't set DescriptorSet_Object=3 descriptor before having set DescriptorSet_Material=2)
+        assert(m_currPipeline);
+        vkPipelineLayout = m_currPipeline->m_pipelineLayout.Get();
+    }
+
+    if (!m_currPipeline)
+        Log("CMD_BindDescriptorSetsToCurrentPipeline() null pipeline");
     const PipelineLayout& pipelineLayout = m_currPipeline ? m_currPipeline->m_pipelineLayout : m_globalPipelineLayout;
     m_currCommandBuffer->BindDescriptorSets(
-        pipelineLayout.Get(),
+        vkPipelineLayout,
         firstSetIndex,
         (uint32_t)numChains,
         vkDescriptorSets.data(),
@@ -910,6 +937,5 @@ void Vulkan::CMD_BindDescriptorSetsToCurrentPipeline(const char* name, const uin
 void Vulkan::CMD_SetPushConstants(const PushConstants& pushConstants)
 {
     assert(m_currPipeline); // vkCmdPushConstants() needs a vkPipelineLayout so it's safest to just require a pipeline is set
-    const PipelineLayout& pipelineLayout = m_currPipeline ? m_currPipeline->m_pipelineLayout : m_globalPipelineLayout;
-    m_currCommandBuffer->PushConstants(pipelineLayout.Get(), Vulkan::PushConstantsStageMask, (void*)&pushConstants, sizeof(pushConstants));
+    m_currCommandBuffer->PushConstants(m_currPipeline->m_pipelineLayout.Get(), Vulkan::PushConstantsStageMask, (void*)&pushConstants, sizeof(pushConstants));
 }

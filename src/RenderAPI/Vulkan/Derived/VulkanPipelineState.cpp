@@ -58,7 +58,6 @@ const VulkanPipelineStateVariantData* VulkanPipelineState::Get(VulkanRenderPass*
     {
         VulkanPipelineStateVariantData data = Create(
             gVulkan.m_logicalDevice.GetDevice(),
-            //gVulkan.m_globalPipelineLayout.Get(),
             renderPass,
             &gVulkan.m_swapChain,
             m_pipelineStateSetup,
@@ -91,7 +90,6 @@ void VulkanPipelineState::CreateReflectionVariant() const
 
     VulkanPipelineStateVariantData data = Create(
         gVulkan.m_logicalDevice.GetDevice(),
-        //gVulkan.m_globalPipelineLayout.Get(),
         renderPass,
         &gVulkan.m_swapChain,
         m_pipelineStateSetup,
@@ -117,7 +115,6 @@ const VulkanPipelineStateVariantData* VulkanPipelineState::GetReflectionVariant(
 
 VulkanPipelineStateVariantData VulkanPipelineState::Create(
     VkDevice vkLogicalDevice,
-    //VkPipelineLayout vkPipelineLayout,
     VulkanRenderPass* renderPass,
     SwapChain* swapChain,
     const PipelineStateSetup& pipelineStateSetup,
@@ -211,7 +208,8 @@ VulkanPipelineStateVariantData VulkanPipelineState::Create(
     pipelineInfo.pColorBlendState = &colourBlendState;
     pipelineInfo.pDynamicState = &dynamicState; // Optional
 
-    pipelineInfo.layout = variantData.m_pipelineLayout.Get(); // reference our layout
+    // previously this used gVulkan.m_globalPipelineLayout.Get(), iirc largely to handle compiling shaders before we'd decided on outputs
+    pipelineInfo.layout = variantData.m_pipelineLayout.Get();
 
     pipelineInfo.renderPass = vkRenderPass; // reference our pass
     pipelineInfo.subpass = 0; // sub-pass this will be used in

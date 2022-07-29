@@ -44,7 +44,6 @@ private:
 
     VulkanPipelineStateVariantData Create(
         VkDevice vkLogicalDevice,
-        //VkPipelineLayout vkPipelineLayout,
         VulkanRenderPass* renderPass,
         SwapChain* swapChain,
         const PipelineStateSetup& pipelineStateSetup,
