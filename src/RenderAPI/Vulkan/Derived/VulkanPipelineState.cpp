@@ -315,7 +315,11 @@ u32 VulkanPipelineState::PopulateVariantDataFromReflectedCode(
 
 #ifdef FALLBACK_USE_LEGACY_LAYOUT
     // use the fixed descriptor set layout we have set up.
-    // this variable will later be read in the VulkanMaterial causing us to use that fixed layout
+    // this variable will later be read in the VulkanMaterial causing us to use that fixed layout.
+    //
+    // note: iirc we still can't literally get away with using gVulkan.m_globalPipelineLayout
+    // because the number of outputs can vary, but possibly there is more scope for reusing layouts.
+    // i'm not too bothered as this is considered a legacy codepath
     u32 layoutHash = gVulkan.m_staticMaterialDescriptorSetLayoutHash;
     variantData.m_descriptorSetLayout = gVulkan.m_descriptorSetLayout[Vulkan::DescriptorSet_Material];
 #else
@@ -379,43 +383,15 @@ u32 VulkanPipelineState::PopulateVariantDataFromReflectedCode(
     variantData.m_descriptorSetLayout = gVulkan.m_descriptorPoolManager->CreateLayout(dynamicLayoutBindings, m_name, &layoutHash);
 #endif
 
-    // copy from the default (using copy ctors, not memcpy), then override
-#if 0
-    DescriptorSetLayout descriptorSetLayout[Vulkan::num_DescriptorSet];
-    for (int i = 0; i < Vulkan::num_DescriptorSet; i++)
-        descriptorSetLayout[i] = gVulkan.m_descriptorSetLayout[i]; 
-    descriptorSetLayout[Vulkan::DescriptorSet_Material] = variantData.m_descriptorSetLayout;
-
-    // create the PipelineLayout
-    variantData.m_pipelineLayout.Init(
-        &logicalDevice,
-        descriptorSetLayout, Vulkan::num_DescriptorSet,
-        Vulkan::PushConstantsStageMask, sizeof(Vulkan::PushConstants));
-#else
-    // crappy hack since PipelineLayout just stores the array pointer and it's going to end up storing a pointer to stack data
-    #if 0
-    static DescriptorSetLayout g_hackLayouts[256 * Vulkan::num_DescriptorSet];
-    static int g_numHackLayouts = 0;
-
-    DescriptorSetLayout* dsl = &g_hackLayouts[g_numHackLayouts];
-    g_numHackLayouts += Vulkan::num_DescriptorSet;
-    #else // hopefully now i've fixed PipelineLayout to copy the array, the above shouldn't be necessary
     const DescriptorSetLayout* dsl[Vulkan::num_DescriptorSet];
-    #endif
 
-    #ifdef VULKAN_USE_DESCRIPTOR_POOL_MANAGER
     for (int i = 0; i < Vulkan::num_DescriptorSet; i++)
         dsl[i] = (i == Vulkan::DescriptorSet_Material) ? variantData.m_descriptorSetLayout : gVulkan.m_descriptorSetLayout[i];
-    #else
-    for (int i = 0; i < Vulkan::num_DescriptorSet; i++)
-        dsl[i] = (i == Vulkan::DescriptorSet_Material) ? variantData.m_descriptorSetLayout : &gVulkan.m_descriptorSetLayout[i];
-    #endif
 
     variantData.m_pipelineLayout.Init(
         &logicalDevice,
         &dsl[0], Vulkan::num_DescriptorSet,
         Vulkan::PushConstantsStageMask, sizeof(Vulkan::PushConstants));
-#endif
 
     char pipelineLayoutName[256];
     sprintf(pipelineLayoutName, "%08x %s variant %08x PipelineLayout", layoutHash, m_name.m_text.c_str(), variantHash);

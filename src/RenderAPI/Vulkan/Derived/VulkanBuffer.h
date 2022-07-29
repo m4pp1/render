@@ -107,39 +107,19 @@ public:
             VkDevice vkLogicalDevice = logicalDevice->GetDevice();
             const char* debugName = m_bindName.NameOrNull() ? m_bindName.NameOrNull() : "StructuredBuffer";
 
-            #ifdef VULKAN_USE_DESCRIPTOR_POOL_MANAGER
             gVulkan.m_descriptorPoolManager->InitDescriptorSetChainFromGlobalPool(m_descriptorSet, set, debugName, PoolTracking);
 
             DescriptorSetChain::ChainWrites chainWrites(m_descriptorSet);
             m_dynamicBuffer.ChainWriteStorageBuffer(chainWrites, binding);
             chainWrites.Write(vkLogicalDevice, *gVulkan.m_descriptorSetLayout[set]);
-            #else
-            m_descriptorSet.Init(logicalDevice, gVulkan.m_descriptorSetLayout[set].Get(), gVulkan.m_descriptorPool[set].Get(), set, numSwapIndex, debugName);
-
-            for (size_t swapIndex = 0; swapIndex < numSwapIndex; ++swapIndex)
-            {
-                DescriptorSetChain::DescriptorWrites descriptorWrites(m_descriptorSet.Get(swapIndex));
-                m_dynamicBuffer.WriteStorageBufferDescriptor(descriptorWrites, binding, swapIndex);
-                #ifdef VULKAN_USE_DESCRIPTOR_POOL_MANAGER
-                m_descriptorSet.Write(vkLogicalDevice, descriptorWrites, *gVulkan.m_descriptorSetLayout[set]);
-                #else
-                m_descriptorSet.Write(vkLogicalDevice, descriptorWrites, gVulkan.m_descriptorSetLayout[set]);
-                #endif
-            }
-            #endif
         }
     }
 
     ~VulkanStructuredBuffer()
     {
-        #ifdef VULKAN_USE_DESCRIPTOR_POOL_MANAGER
         if (m_descriptorSetID != Vulkan::num_DescriptorSet)
             //m_descriptorSet.Done(&gVulkan.m_logicalDevice, gVulkan.m_descriptorPool[m_descriptorSetID]->Get());
             gVulkan.m_descriptorPoolManager->DoneDesciptorSetChain(m_descriptorSet, gVulkan.m_descriptorPool[m_descriptorSetID], PoolTracking);
-        #else
-        if (m_descriptorSetID != Vulkan::num_DescriptorSet)
-            m_descriptorSet.Done(&gVulkan.m_logicalDevice, gVulkan.m_descriptorPool[m_descriptorSetID].Get());
-        #endif
     }
 
     void Bind(const uint32_t swapIndex)

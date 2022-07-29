@@ -30,8 +30,6 @@
 
 //#define VULKAN_DUMP_PER_FRAME_IMAGE_REFERENCES
 
-#define VULKAN_USE_DESCRIPTOR_POOL_MANAGER // for global pools
-
 class Device;
 class VulkanTexture;
 class VulkanMaterial;
@@ -187,14 +185,10 @@ struct Vulkan
 
         num_DescriptorSet
     };
-#ifdef VULKAN_USE_DESCRIPTOR_POOL_MANAGER
     DescriptorSetLayout* m_descriptorSetLayout[num_DescriptorSet];
     DescriptorPool* m_descriptorPool[num_DescriptorSet];
     u32 m_staticMaterialDescriptorSetLayoutHash;
-#else
-    DescriptorSetLayout m_descriptorSetLayout[num_DescriptorSet];
-    DescriptorPool m_descriptorPool[num_DescriptorSet];
-#endif
+
     DescriptorSetChain m_viewDescriptorSetChain, m_lightingDescriptorSetChain, m_objectDescriptorSetChain;
 
     enum ViewDescriptorSetBindings
