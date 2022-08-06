@@ -1,3 +1,8 @@
+/* 
+ * beware: there's some irritating voodoo here relating to pipeline compatibility (layout compatibility), 
+ * see various #reflectionnote search hits below
+ */
+
 #include "stdafx.h"
 #include "RenderAPI/Vulkan/Derived/VulkanPipelineState.h"
 #include "RenderAPI/Vulkan/Derived/VulkanVertexLayout.h"
@@ -13,6 +18,19 @@
 #include "RenderAPI/Vulkan/Vulkan.h"
 #include "RenderAPI/Device.h"
 #include "System/Log.h"
+
+// #reflectionnote
+// - using an unoptimised version for reflection means we stand the best chance of 
+//   getting the worst-case descriptor set (ie. with the most descriptors in)
+// - defining this is the simplest option: always use the same unoptimised variant for all reflection,
+//   this ensures all variants are identical. 
+// - if this isn't defined it'll also compile an unoptimised version per-variant, 
+//   which tends to be good enough, but wastes time.
+//   i'm a bit worried about cases where per-variant defines differ enough where 
+//   this define can't handle it
+// - the main problem is VulkanMaterials creating descriptor sets 
+//   with descriptor layouts which are incompatible with the pipeline layout
+#define USE_REFLECTION_VARIANT_FOR_ALL_REFLECTION
 
 std::vector<VulkanPipelineState*> VulkanPipelineState::s_allPipeline;
 static const PipelineStateVariantStack::HashType InvalidHash = -1;
@@ -80,6 +98,7 @@ void VulkanPipelineState::CreateReflectionVariant() const
     assert(estimatedNumOutputs <= Vulkan::MaxOutputsPerDefaultRenderPass);
     VulkanRenderPass* renderPass = gVulkan.m_defaultRenderPass[estimatedNumOutputs];
 
+    // #reflectionnote
     // our 'invalid' variant is unoptimsed, this should ensure no unused symbols are stripped - so we get full reflection data.
     // all other variants will have symbols stripped, but it's ok to set more, rather than less.
     // if a subsequent variant adds symbols through ifdefs, then we'd need to add something like a REFLECTION_PASS define
@@ -149,10 +168,16 @@ VulkanPipelineStateVariantData VulkanPipelineState::Create(
             setup.AddDefines(variant.m_additionalDefines[shaderType]);
         variantData.m_code[shaderType] = std::shared_ptr<ShaderCode>(Device::Get()->Compile(setup, lightingConfig, true, optimise));
 
+        // #reflectionnote
         // we also always need to produce an unoptimised version, which we'll use to build a descriptor set layout and pipeline layout.
         // it's ok to have bindings in the layout which are not written, but it's not ok to write to bindings which have no definition in the descriptor set.
         // (ideally, they'd both actually match, but that means we need descriptor sets per variant)
-        unoptimisedCode[shaderType] = std::shared_ptr<ShaderCode>(Device::Get()->Compile(setup, lightingConfig, true, false));
+        #ifdef USE_REFLECTION_VARIANT_FOR_ALL_REFLECTION
+        if (variantHash != InvalidHash)
+            unoptimisedCode[shaderType] = GetReflectionVariant()->m_code[shaderType];
+        else
+        #endif
+            unoptimisedCode[shaderType] = std::shared_ptr<ShaderCode>(Device::Get()->Compile(setup, lightingConfig, true, false));
     }
 
     u32 layoutHash = PopulateVariantDataFromReflectedCode(variantData, unoptimisedCode, variantHash);
@@ -325,8 +350,13 @@ u32 VulkanPipelineState::PopulateVariantDataFromReflectedCode(
 
     for (int shaderType = 0; shaderType < num_ShaderType; ++shaderType)
     {
-        //const VulkanShaderCode* code = static_cast<const VulkanShaderCode*>(variantData.m_code[shaderType].get());
-        const VulkanShaderCode* code = static_cast<const VulkanShaderCode*>(unoptimisedCode[shaderType].get());
+        //#reflectionnote
+        #if 0 // reflect from optimised variant
+        const VulkanShaderCode* code = static_cast<const VulkanShaderCode*>(variantData.m_code[shaderType].get()); 
+        #else // reflect unoptimised variant
+        const VulkanShaderCode* code = static_cast<const VulkanShaderCode*>(unoptimisedCode[shaderType].get()); 
+        #endif
+
         const std::vector<VulkanShaderCode::Binding>& bindings = code->GetCachedBindings();
         VkShaderStageFlagBits stageBits = stageToFlagBits[shaderType];
 
