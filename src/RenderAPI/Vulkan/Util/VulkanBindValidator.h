@@ -83,7 +83,14 @@ struct BindValidator
                             assert(pipelineBinding.m_type == VK_DESCRIPTOR_TYPE_STORAGE_BUFFER);
                             break;
                         case VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER:
+                            #if 1 // permit weird use case i've been relying on. works fine, but it's a bit weird
                             assert(pipelineBinding.m_type == VK_DESCRIPTOR_TYPE_SAMPLED_IMAGE || pipelineBinding.m_type == VK_DESCRIPTOR_TYPE_SAMPLER);
+                            #else
+                            assert(pipelineBinding.m_type == VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER);
+                            #endif
+                            break;
+                        case VK_DESCRIPTOR_TYPE_SAMPLED_IMAGE:
+                            assert(pipelineBinding.m_type == VK_DESCRIPTOR_TYPE_SAMPLED_IMAGE);
                             break;
                         case VK_DESCRIPTOR_TYPE_SAMPLER:
                             assert(pipelineBinding.m_type == VK_DESCRIPTOR_TYPE_SAMPLER);

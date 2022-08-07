@@ -26,8 +26,8 @@ VulkanMaterial::VulkanMaterial(VulkanPipelineState* pipeline, const MaterialSetu
     LogicalDevice& logicalDevice = gVulkan.m_logicalDevice;
     VkDevice vkLogicalDevice = gVulkan.GetVkDevice();
     size_t numSwapIndex = gVulkan.m_swapChain.GetNum();
-
-    //if (!strcmp(materialSetup.m_name.c_str(), "DebugQuad"))
+ 
+    //if (!strncmp(materialSetup.m_name.c_str(), "pass-assao-pass-0-generate-", strlen("pass-assao-pass-0-generate-"))) // TODO: fixme - the hashes aren't consistent
     //    numSwapIndex = numSwapIndex;
 
     // reflect bindings once, from the unoptimised compile
@@ -122,6 +122,7 @@ VulkanMaterial::VulkanMaterial(VulkanPipelineState* pipeline, const MaterialSetu
         for (const MaterialTextureSetup& textureSetup : materialSetup.m_textures[shaderType])
         {
             uint32_t bindingID = -1;
+            bool isCombinedImageSampler = false;
 
             if (textureSetup.m_materialSlotName == nullptr && textureSetup.m_materialSlotID != -1)
             {
@@ -136,6 +137,9 @@ VulkanMaterial::VulkanMaterial(VulkanPipelineState* pipeline, const MaterialSetu
             else
             {
                 bindingID = shaderBindings[shaderType].Find(SPV_REFLECT_DESCRIPTOR_TYPE_SAMPLED_IMAGE, textureSetup.m_materialSlotName, true);
+
+                if (shaderBindings[shaderType].HasBinding(SPV_REFLECT_DESCRIPTOR_TYPE_SAMPLER, bindingID))
+                    isCombinedImageSampler = true;
             }
 
             assertm(bindingID != -1, "material %s failed to find binding %s, see bindings[] above", materialName, textureSetup.m_materialSlotName);
@@ -148,7 +152,13 @@ VulkanMaterial::VulkanMaterial(VulkanPipelineState* pipeline, const MaterialSetu
                 slot.m_viewData.m_flags |= TextureViewData::Flag_StencilRead;
             slot.m_readOnly = textureSetup.m_dsReadOnly;
             slot.m_texture = static_cast<VulkanTexture*>(textureSetup.m_existingTexture);
-            slot.m_sampler = Device::Get()->CreateTextureSampler(textureSetup.m_sampler);
+            if (isCombinedImageSampler)
+            {
+                slot.m_sampler = Device::Get()->CreateTextureSampler(textureSetup.m_sampler);
+                assert(slot.m_sampler);
+            }
+            else
+                slot.m_sampler = nullptr;
             m_textureSlots.push_back(slot);
 
             TextureManager::AddRef(slot.m_texture);
@@ -225,7 +235,7 @@ VulkanMaterial::~VulkanMaterial()
 
         TextureManager::Free(slot.m_texture);
 
-        delete slot.m_sampler;
+        delete slot.m_sampler; // may be null, but that's fine
     }
 
     for (CustomSamplerSlot& slot : m_customSamplers)
@@ -316,35 +326,15 @@ void VulkanMaterial::WriteTexture(const TextureSlot& slot, DescriptorSetChain::C
         layout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
 #endif
 
-#if 1
-    chainWrites.SetCombinedImageSampler(
-        slot.m_binding,
-        deviceSampler->m_imageSampler.m_vkSampler,
-        vkImageViews,
-        layout);
-#else
-    descriptorWrites.SetCombinedImageAndSampler(
-        slot.m_binding,
-        deviceSampler->m_imageSampler.m_vkSampler,
-        deviceTexture->GetSRV(slot.m_viewData, swapIndex),
-        layout);
-#endif
+    if (deviceSampler)
+        chainWrites.SetCombinedImageSampler(slot.m_binding, deviceSampler->m_imageSampler.m_vkSampler, vkImageViews, layout);
+    else
+        chainWrites.SetSampledImage(slot.m_binding, vkImageViews, layout);
 }
 
-#if 1
 void VulkanMaterial::WriteCustomSampler(const CustomSamplerSlot& slot, DescriptorSetChain::ChainWrites& chainWrites)
 {
     VulkanTextureSampler* deviceSampler = (VulkanTextureSampler*)slot.m_sampler;
 
     chainWrites.SetSampler(slot.m_binding, deviceSampler->m_imageSampler.m_vkSampler);
 }
-#else
-void VulkanMaterial::WriteCustomSampler(const CustomSamplerSlot& slot, size_t swapIndex, DescriptorSetChain::DescriptorWrites& descriptorWrites)
-{
-    VulkanTextureSampler* deviceSampler = (VulkanTextureSampler*)slot.m_sampler;
-
-    descriptorWrites.SetSampler(
-        slot.m_binding,
-        deviceSampler->m_imageSampler.m_vkSampler);
-}
-#endif

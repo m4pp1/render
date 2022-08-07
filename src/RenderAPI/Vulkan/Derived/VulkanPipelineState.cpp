@@ -382,6 +382,10 @@ u32 VulkanPipelineState::PopulateVariantDataFromReflectedCode(
             case SPV_REFLECT_DESCRIPTOR_TYPE_STORAGE_BUFFER:
                 dynamicLayoutBindings.AddStorageBuffers(bindingIndex, 1, stageBits, false);
                 break;
+            //case SPV_REFLECT_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER: // relies on EShTexSampTransUpgradeTextureRemoveSampler
+            //    assert(binding.m_name); // glslang seems to null the same when it merges, so this is useless as we can't match it >_<
+            //    dynamicLayoutBindings.AddCombinedImageSamplerLayouts(bindingIndex, 1, stageBits);
+            //    break;
             case SPV_REFLECT_DESCRIPTOR_TYPE_SAMPLED_IMAGE:
                 {
                     bool foundMatchingSampler = false;
@@ -401,6 +405,12 @@ u32 VulkanPipelineState::PopulateVariantDataFromReflectedCode(
             case SPV_REFLECT_DESCRIPTOR_TYPE_SAMPLER:
                 if (std::find(handledSamplers.begin(), handledSamplers.end(), binding.m_binding) == handledSamplers.end())
                     dynamicLayoutBindings.AddSampler(bindingIndex, 1, stageBits);
+                break;
+            case SPV_REFLECT_DESCRIPTOR_TYPE_STORAGE_IMAGE:
+                Log("TODO: handle SPV_REFLECT_DESCRIPTOR_TYPE_STORAGE_IMAGE properly\n"); // this does need handling, but for now i just want the assert to handle other cases
+                break;
+            default:
+                assert(0);
                 break;
             }
         }

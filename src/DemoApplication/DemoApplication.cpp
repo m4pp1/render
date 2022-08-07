@@ -17,7 +17,7 @@ float ambient = 0.2f; // note: overridden by Sample
 #define TERRAIN_TEST_WATER_EDGE
 //#define DEBUG_RENDER_UNIT_CUBE
 
-//#define USE_INTEL_SSAO
+#define USE_INTEL_SSAO
 #define USE_TAA
 #define USE_POSTPROCESS
 

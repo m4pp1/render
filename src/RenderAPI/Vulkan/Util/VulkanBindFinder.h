@@ -47,6 +47,19 @@ struct VulkanBindFinder
         return -1;
     }
 
+    bool HasBinding(const SpvReflectDescriptorType descriptorType, uint32_t binding)
+    {
+        for (const VulkanShaderCode::Binding& bind : *m_bindings)
+        {
+            if (bind.m_binding == binding && bind.m_type == descriptorType)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     void DumpBindings(const char* materialName, const ShaderType shaderType, const VulkanShaderCode* code)
     {
         Log("bindings dump for %s shaderType %d code %p\n", materialName, shaderType, code);

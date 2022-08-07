@@ -40,11 +40,7 @@ private:
         TextureSampler* m_sampler;
     };
     std::vector<TextureSlot> m_textureSlots; // retained for cleanup
-#if 1
     void WriteTexture(const TextureSlot& slot, DescriptorSetChain::ChainWrites& chainWrites);
-#else
-    void WriteTexture(const TextureSlot& slot, size_t swapIndex, DescriptorSetChain::DescriptorWrites& descriptorWrites);
-#endif
 
     struct CustomSamplerSlot
     {
@@ -52,11 +48,7 @@ private:
         TextureSampler* m_sampler;
     };
     std::vector<CustomSamplerSlot> m_customSamplers;
-#if 1
     void WriteCustomSampler(const CustomSamplerSlot& slot, DescriptorSetChain::ChainWrites& chainWrites);
-#else
-    void WriteCustomSampler(const CustomSamplerSlot& slot, size_t swapIndex, DescriptorSetChain::DescriptorWrites& descriptorWrites);
-#endif
 
     void UploadIfDirty(LogicalDevice* logicalDevice, const int swapIndex);
 

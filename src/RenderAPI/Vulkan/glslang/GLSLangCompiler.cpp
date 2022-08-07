@@ -202,6 +202,11 @@ char* CompileGLSL(const CompileOptions& compileOptions, size_t& size)
     gNumCompile++;
 #endif
 
+    enum CompileFlags
+    {
+        CompileFlag_MergeTextureSamplers = 0x0001, // search EShTexSampTransUpgradeTextureRemoveSampler elsewhere, this turns out not to be helpful currently
+    } compileFlags = (CompileFlags)0;
+
 #ifdef USE_SHADER_CACHE
     THashType cachedPreprocHash;
     THashType compileOptionsCRC = ShaderCache::CRCCompileOptions(compileOptions);
@@ -254,6 +259,8 @@ char* CompileGLSL(const CompileOptions& compileOptions, size_t& size)
 #endif
     Shader.setEnvClient(glslang::EShClientVulkan, VulkanClientVersion);
     Shader.setEnvTarget(glslang::EShTargetSpv, TargetVersion);
+    if (compileFlags & CompileFlag_MergeTextureSamplers)
+        Shader.setTextureSamplerTransformMode(EShTexSampTransUpgradeTextureRemoveSampler); // not sure how portable this is to dxc yet, but this simplifies dealing with reflection
 
     TBuiltInResource Resources;
     Resources = glslang::DefaultTBuiltInResource;
@@ -291,6 +298,8 @@ char* CompileGLSL(const CompileOptions& compileOptions, size_t& size)
         THasher crc;
         crc.Add(PreprocessedCStr);
         crc.Add(compileOptionsCRC); // we definitely need this when optimisation flag changes, as this is read later, lets dump the whole lot in
+        if (compileFlags)
+            crc.Add(compileFlags);
 
         THashType preprocHash = crc.Get();
         if (preprocHash == cachedPreprocHash)
