@@ -313,7 +313,7 @@ void ASSAOPass::GatherSubPassSetups(const TemplateData& templateData, std::vecto
         subpass.AddFragColourPassInput("g_FinalSSAO", finalRT, TextureViewData::AllMips, TextureViewData::AllLayers); // expects Texture2DArray, so give all slices
         subpass.AddFragCustomSampler("g_LinearClampSampler", linearClampSampler); // pretty sure this is the default, but setting to be sure
 
-        subpass.AddColourOutput(SubPassSetup::AttachmentNameSource, BlendMode_Multiply); // blend with original pass input
+        subpass.AddColourOutput(SubPassSetup::AttachmentNameSource, BlendMode_Multiply, Pass::LoadOp_Load); // blend with original pass input
         
         #if 1 // looks a bit severe on the skybox, so add stencil test
         subpass.AddDepthOutput(SubPassSetup::AttachmentNameDepth);

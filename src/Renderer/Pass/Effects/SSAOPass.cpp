@@ -67,7 +67,7 @@ void SSAOPass::GatherSubPassSetups(const TemplateData& templateData, std::vector
         SubPassSetup setup(templateData, "ssao-apply");
     
         setup.AddFragColourPassInput("g_colourTexture", "ssaoTarget");
-        setup.AddColourOutput(SubPassSetup::AttachmentNameSource, BlendMode_Subtract); // this should sample the input to the pass, not the subpass
+        setup.AddColourOutput(SubPassSetup::AttachmentNameSource, BlendMode_Subtract, Pass::LoadOp_Load); // this should sample the input to the pass, not the subpass
         //setup.AddDepthOutput(SubPassSetup::AttachmentNameDepth); // i think we need this to fudge the depth back into write << no, it's written in debug pass
     
         setup.SetVertShader("CopyVertex.hlsl");

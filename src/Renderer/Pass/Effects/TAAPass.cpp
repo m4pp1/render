@@ -87,7 +87,7 @@ void TAAPass::GatherSubPassSetups(const TemplateData& templateData, std::vector<
     // this conceptually writes to the 'LastEnabled' (ie. either even or odd)
     {
         SubPassSetup subpass(templateData, "taa-apply-dummy");
-        subpass.AddColourOutput(SubPassSetup::AttachmentNameLastEnabled);
+        subpass.AddColourOutput(SubPassSetup::AttachmentNameLastEnabled, BlendMode_None, Pass::LoadOp_Load); // hacky: explicitly pass load even though we don't actually render
         subpass.SetRenderCallback(1);
         subpass.SetIsResult();
         subPassSetups.push_back(subpass);
