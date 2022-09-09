@@ -48,6 +48,8 @@ protected:
     void End(Device* device) override;
 
 private:
+    void NextTexture();
+
     char m_statusText[256];
 
     FrameStats m_frameStats;

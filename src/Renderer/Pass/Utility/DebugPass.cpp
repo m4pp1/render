@@ -102,26 +102,29 @@ void DebugPass::Update(const TemplateData& templateData, std::vector<AdditionalT
             if (mouse.x >= m_buttonMin.x && mouse.x < m_buttonMax.x &&
                 mouse.y >= m_buttonMin.y && mouse.y < m_buttonMax.y)
             {
-                m_texture = TextureManager::DEBUG_GetNext(m_texture);
+                NextTexture();
             }
         }
         lastLButtonState = currState;
 
         if (Input::Pressed('X'))
-        {
-            m_texture = TextureManager::DEBUG_GetNext(m_texture);
-
-            #ifdef USE_RENDER_PASS_FOR_INPUT
-            // terrible placeholder solution to 'our input is output' (with current set of enabled passes)
-            while(m_texture->GetName() == "taa-history1" || m_texture->GetName() == "taa-history0")
-                m_texture = TextureManager::DEBUG_GetNext(m_texture);
-            #endif
-        }
+            NextTexture();
 
 #ifdef USE_RENDER_PASS_FOR_INPUT
         additionalTransitions.push_back(AdditionalTransition(m_texture));
 #endif
     }
+}
+
+void DebugPass::NextTexture()
+{
+    m_texture = TextureManager::DEBUG_GetNext(m_texture);
+
+#ifdef USE_RENDER_PASS_FOR_INPUT
+    // terrible placeholder solution to 'our input is output' (with current set of enabled passes)
+    while (m_texture->GetName() == "taa-history1" || m_texture->GetName() == "taa-history0")
+        m_texture = TextureManager::DEBUG_GetNext(m_texture);
+#endif
 }
 
 // called when the View which contains us (often part of a SceneRendererPass) begins

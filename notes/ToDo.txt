@@ -853,7 +853,7 @@ flexible descriptor set cleanup (moved from ReadmeVulkan.txt)
 - probably explain some of the weird stuff above (see ReadmeVulan for context)
 - possibly predate changes: dx bugs
   - debug texture starts on a blank one (yup, although it's transparent instead of black - starts on NullTexture 1x1. no textures render :P)
-  - cycling debug texture all the way round asserts (yup, crash - both platforms btw)
+  x cycling debug texture all the way round asserts (yup, crash - both platforms btw)
   - release build doesn't startup 
 x fix the DONTCARE stuff
 
@@ -880,14 +880,3 @@ ok, if we look in my local .git/config i'm using root
 this doesn't work
   git config --global --add safe.directory '*'
 althogh it did add to ~/.gitconfig
-
-
-fix several DONTCARE loadop issues
-
-PassChain.cpp
-- sanity check: any blend needs Load
-ASSAOPass.cpp
-SSAOPass.cpp
-- handle assert: custom blend means we need a load
-TAAPass.cpp
-- can't easily catch this with an assert so just fix it
