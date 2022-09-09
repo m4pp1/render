@@ -852,8 +852,13 @@ flexible descriptor set cleanup (moved from ReadmeVulkan.txt)
     this is prettiness, i don't really care rn
 - probably explain some of the weird stuff above (see ReadmeVulan for context)
 - possibly predate changes: dx bugs
-  - debug texture starts on a blank one
-  - cycling debug texture all the way round asserts
+  - debug texture starts on a blank one (yup, although it's transparent instead of black - starts on NullTexture 1x1. no textures render :P)
+  - cycling debug texture all the way round asserts (yup, crash - both platforms btw)
   - release build doesn't startup 
 
 fix the DONTCARE stuff
+
+note
+CMakeLists.txt
+- set_source_files_properties(${wic_loader_src} COMPILE_FLAGS "${old_flags} -I\"$(ProjectDir)/src/contrib/d3dx12\"")
++ set_source_files_properties(${wic_loader_src} COMPILE_FLAGS "${old_flags} -I\"$(ProjectDir)../src/contrib/d3dx12\"")
