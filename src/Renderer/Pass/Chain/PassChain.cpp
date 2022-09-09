@@ -723,7 +723,7 @@ void PassChain::Begin(Device* device)
                     ++iter;
         }
 
-        // build attachments from additionalTransitions
+        // build attachments from additionalTransitions (current use case is just USE_RENDER_PASS_FOR_INPUT)
         for(const Pass::AdditionalTransition& transition : additionalTransitions)
         {
             // find attachment

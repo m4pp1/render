@@ -212,7 +212,7 @@ uint32_t SubPass::CalculateStateHash() const
     {
         const AttachmentRef& ref = m_attachmentRefs[ai];
 
-        crc.Add(ref.m_attachment);
+        crc.Add(ref.m_attachment->m_name); // previously we used m_attachment pointer directly, but this obviously varies per run. the name should be sufficient
         crc.Add(ref.m_flags);
         crc.Add(ref.m_loadOp);
         crc.Add(ref.m_nextLayout);
@@ -220,6 +220,8 @@ uint32_t SubPass::CalculateStateHash() const
     return crc.Get();
 }
 
+// one SubPass can be used in a variety of ways depending on the supplied state hash.
+// we cache these, in practice we'll only cache-miss on startup or when enabled flags change
 void SubPass::SetStateHash(Device* device, const uint32_t stateHash)
 {
     // TODO: there must be a better way to do this, std::find() for a key never seems to compile

@@ -27,8 +27,8 @@ VulkanMaterial::VulkanMaterial(VulkanPipelineState* pipeline, const MaterialSetu
     VkDevice vkLogicalDevice = gVulkan.GetVkDevice();
     size_t numSwapIndex = gVulkan.m_swapChain.GetNum();
  
-    //if (!strncmp(materialSetup.m_name.c_str(), "pass-assao-prepare-depths-", strlen("pass-assao-prepare-depths-"))) // TODO: fixme - the hashes aren't consistent
-    //    numSwapIndex = numSwapIndex;
+    if (!strcmp(materialSetup.m_name.c_str(), "pass-assao-prepare-depths-a418a5bd"))
+        numSwapIndex = numSwapIndex;
 
     // reflect bindings once, from the unoptimised compile
     const VulkanPipelineStateVariantData* variantData = pipeline->GetReflectionVariant();
