@@ -87,6 +87,9 @@ vulkan
   - probably doc descriptor sets etc, as this was a pain to remember
 > rework the normal flow to be: set pipeline, material, object data. this is way more logical. change MeshSceneObject.cpp.
   then document this.
+  x refactoring work complete (note: i meant MeshObject.cpp)
+    this was required for flexible material descriptor sets, when we set material ds all the lower ID ds have to be compatible
+  - i don't think this explicitly documented anywhere though, it's just convention
 x consider reworking PreDraw(). see mega-comment. it's at least less bugged now << this has gone now
 x stencil lighting doesn't work without push constants as it blows the light list.
   we'd have to query the deferredLighting to know if we needed more lights i guess << numLightingSlots handlesthis
@@ -839,3 +842,18 @@ debug texture viewer
 - implement for dx11
 
 NOTE: current work is in compute_lighting branch
+
+
+flexible descriptor set cleanup (moved from ReadmeVulkan.txt)
+- actually start fixing shaders so we're not creating a load of samplers we don't need
+    currently every Texture2D has a corresponding SamplerState at the same bind point, strictly this isn't necessary any more
+    it's mostly wasteful in hlsl files which have multiple identical samplers
+    but tbh i think having some common global ones would also kill a load of duplication
+    this is prettiness, i don't really care rn
+- probably explain some of the weird stuff above (see ReadmeVulan for context)
+- possibly predate changes: dx bugs
+  - debug texture starts on a blank one
+  - cycling debug texture all the way round asserts
+  - release build doesn't startup 
+
+fix the DONTCARE stuff
