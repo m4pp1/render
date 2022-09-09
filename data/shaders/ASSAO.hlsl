@@ -180,8 +180,9 @@ VK_BINDING(MaterialDescriptorSetBinding_FirstFragMaterialSlotTexture + 8, Descri
 
 VK_BINDING(MaterialDescriptorSetBinding_FirstFragMaterialSlotTexture + 9, DescriptorSet_Material) Texture2DArray      g_FinalSSAO;                // corresponds to SSAO_TEXTURE_SLOT4
 
-VK_BINDING(MaterialDescriptorSetBinding_FirstFragMaterialSlotTexture + 10, DescriptorSet_Material) RWTexture2D<unorm float4> g_NormalsOutputUAV;   // corresponds to SSAO_NORMALMAP_OUT_UAV_SLOT
-VK_BINDING(MaterialDescriptorSetBinding_FirstFragMaterialSlotTexture + 11, DescriptorSet_Material) RWTexture1D<uint>   g_LoadCounterOutputUAV;     // corresponds to SSAO_LOAD_COUNTER_UAV_SLOT 
+#define DISABLE_STORAGE_IMAGE_USE // add define and comment out below. we don't need either now (mainly: because we already have normals), they require storage texture support
+//VK_BINDING(MaterialDescriptorSetBinding_FirstFragMaterialSlotTexture + 10, DescriptorSet_Material) RWTexture2D<unorm float4> g_NormalsOutputUAV;   // corresponds to SSAO_NORMALMAP_OUT_UAV_SLOT
+//VK_BINDING(MaterialDescriptorSetBinding_FirstFragMaterialSlotTexture + 11, DescriptorSet_Material) RWTexture1D<uint>   g_LoadCounterOutputUAV;     // corresponds to SSAO_LOAD_COUNTER_UAV_SLOT 
 #else
 cbuffer SSAOConstantsBuffer                     : register( b0 )    // corresponds to SSAO_CONSTANTS_BUFFERSLOT
 {
@@ -380,6 +381,8 @@ float3 CalculateNormal( const float4 edgesLRTB, float3 pixCenterPos, float3 pixL
     return pixelNormal;
 }
 
+#ifdef DISABLE_STORAGE_IMAGE_USE
+#else
 void PSPrepareDepthsAndNormals( in float4 inPos : SV_POSITION, out float out0 : SV_Target0, out float out1 : SV_Target1, out float out2 : SV_Target2, out float out3 : SV_Target3 )
 {
     int2 baseCoords = (( int2 )inPos.xy) * 2;
@@ -522,6 +525,7 @@ void PSPrepareDepthsAndNormalsHalf( in float4 inPos : SV_POSITION, out float out
     g_NormalsOutputUAV[ baseCoords + int2( 0, 0 ) ] = float4( norm0 * 0.5 + 0.5, 0.0 );
     g_NormalsOutputUAV[ baseCoords + int2( 1, 1 ) ] = float4( norm3 * 0.5 + 0.5, 0.0 );
 }
+#endif
 
 void PrepareDepthMip( const float4 inPos/*, const float2 inUV*/, int mipLevel, out float outD0, out float outD1, out float outD2, out float outD3 )
 {
@@ -1303,6 +1307,8 @@ float PSPostprocessImportanceMapA( in float4 inPos : SV_POSITION, in float2 inUV
     return lerp( maxVal, avgVal, cSmoothenImportance );
 }
 
+#ifdef DISABLE_STORAGE_IMAGE_USE
+#else
 float PSPostprocessImportanceMapB( in float4 inPos : SV_POSITION, in float2 inUV : TEXCOORD0 ) : SV_Target
 {
     uint2 pos = ((uint2)inPos.xy);
@@ -1333,3 +1339,4 @@ float PSPostprocessImportanceMapB( in float4 inPos : SV_POSITION, in float2 inUV
 
     return retVal;
 }
+#endif

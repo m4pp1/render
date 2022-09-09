@@ -406,9 +406,10 @@ u32 VulkanPipelineState::PopulateVariantDataFromReflectedCode(
                 if (std::find(handledSamplers.begin(), handledSamplers.end(), binding.m_binding) == handledSamplers.end())
                     dynamicLayoutBindings.AddSampler(bindingIndex, 1, stageBits);
                 break;
-            case SPV_REFLECT_DESCRIPTOR_TYPE_STORAGE_IMAGE:
-                Log("TODO: handle SPV_REFLECT_DESCRIPTOR_TYPE_STORAGE_IMAGE properly\n"); // this does need handling, but for now i just want the assert to handle other cases
-                break;
+            // case was added as a hack so assao reflected properly, but we don't need those assao paths so hacked shader & removing this code until we do
+            //case SPV_REFLECT_DESCRIPTOR_TYPE_STORAGE_IMAGE:
+            //    Log("TODO: handle SPV_REFLECT_DESCRIPTOR_TYPE_STORAGE_IMAGE properly\n");
+            //    break;
             default:
                 assert(0);
                 break;
