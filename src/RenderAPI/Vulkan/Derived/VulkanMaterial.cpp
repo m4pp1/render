@@ -27,7 +27,7 @@ VulkanMaterial::VulkanMaterial(VulkanPipelineState* pipeline, const MaterialSetu
     VkDevice vkLogicalDevice = gVulkan.GetVkDevice();
     size_t numSwapIndex = gVulkan.m_swapChain.GetNum();
  
-    //if (!strncmp(materialSetup.m_name.c_str(), "pass-assao-pass-0-generate-", strlen("pass-assao-pass-0-generate-"))) // TODO: fixme - the hashes aren't consistent
+    //if (!strncmp(materialSetup.m_name.c_str(), "pass-assao-prepare-depths-", strlen("pass-assao-prepare-depths-"))) // TODO: fixme - the hashes aren't consistent
     //    numSwapIndex = numSwapIndex;
 
     // reflect bindings once, from the unoptimised compile
@@ -141,6 +141,13 @@ VulkanMaterial::VulkanMaterial(VulkanPipelineState* pipeline, const MaterialSetu
                 if (shaderBindings[shaderType].HasBinding(SPV_REFLECT_DESCRIPTOR_TYPE_SAMPLER, bindingID))
                     isCombinedImageSampler = true;
             }
+
+            #ifdef FALLBACK_USE_LEGACY_LAYOUT
+            // hack: the DSL declared it as combined, so do the same here (and create a sampler)
+            // in practice there's no obligation for the shader to actually use the sampler
+            // but without this code the fixed layout and the dynamic layout created from reflection won't match
+            isCombinedImageSampler = true;
+            #endif
 
             assertm(bindingID != -1, "material %s failed to find binding %s, see bindings[] above", materialName, textureSetup.m_materialSlotName);
 
