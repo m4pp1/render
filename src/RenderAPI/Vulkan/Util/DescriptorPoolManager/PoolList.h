@@ -20,7 +20,7 @@ struct DSM_PoolList
 	const char* GetName() const { return m_fullName.c_str(); }
 	#else
 	void AddName(const ResourceName& resourceName) {}
-	const char* GetName() const { return "unnamed" };
+	const char* GetName() const { return "unnamed"; };
 	#endif
 
 	DescriptorSetLayout m_layout;

@@ -273,7 +273,7 @@ VulkanPipelineStateVariantData VulkanPipelineState::Create(
     VK_CHECK(vkCreateGraphicsPipelines(vkLogicalDevice, VK_NULL_HANDLE, 1, &pipelineInfo, nullptr, &variantData.m_vkPipeline)); // second param is pipeline cache
 
     char pipelineName[512];
-    sprintf_s(pipelineName, "%08x %s variant %08x Pipeline", layoutHash, m_name.m_text.c_str(), variantHash);
+    sprintf_s(pipelineName, "%08x %s variant %08x Pipeline", layoutHash, m_name.NameOrNull(), variantHash);
     VulkanDebug::SetObjectName(VK_OBJECT_TYPE_PIPELINE, (uint64_t)variantData.m_vkPipeline, pipelineName);
 
     return variantData;
@@ -329,7 +329,7 @@ u32 VulkanPipelineState::PopulateVariantDataFromReflectedCode(
     const char* name = m_name.m_text.c_str(); // we should be forming multiple names
 #else
     char name[512]; // temp name until we can get a hash
-    sprintf_s(name, "PipelineLayout %s variant %08x", m_name.m_text.c_str(), variantHash);
+    sprintf_s(name, "PipelineLayout %s variant %08x", m_name.NameOrNull(), variantHash);
 #endif
 
     LogicalDevice& logicalDevice = gVulkan.m_logicalDevice;
@@ -433,7 +433,7 @@ u32 VulkanPipelineState::PopulateVariantDataFromReflectedCode(
         Vulkan::PushConstantsStageMask, sizeof(Vulkan::PushConstants));
 
     char pipelineLayoutName[256];
-    sprintf(pipelineLayoutName, "%08x %s variant %08x PipelineLayout", layoutHash, m_name.m_text.c_str(), variantHash);
+    sprintf(pipelineLayoutName, "%08x %s variant %08x PipelineLayout", layoutHash, m_name.NameOrNull(), variantHash);
     VulkanDebug::SetObjectName(VK_OBJECT_TYPE_PIPELINE_LAYOUT, (uint64_t)variantData.m_pipelineLayout.Get(), pipelineLayoutName);
 
     return layoutHash;
