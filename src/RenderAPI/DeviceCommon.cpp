@@ -170,6 +170,15 @@ void Device::SetGlobalLights(const glm::vec3& ambient, const Light* lights, cons
             assert(srcLight.m_isPoint == ((lightingConfig->m_lightFlagsPoint & mask) == mask)); // TODO: ultimately we could fill remainder
 
             dstLight.Init(srcLight, camera, fullViewportRect, scissorRect);
+
+            Camera lightCamera;
+            srcLight.SetupLightCamera(camera, lightCamera);
+
+            // similar process to CameraVars::Set(), Device::BuildPerObjectData()
+            // potentially we could only do this if some property of the light indicated it was a shadow caster
+            dstLight.m_shadowMatrix = glm::transpose(glm::mul(
+                lightCamera.GetViewMatrix(), 
+                lightCamera.GetProjMatrix()));
         }
 
         SetLightingPixelConstantBuffer(cb);

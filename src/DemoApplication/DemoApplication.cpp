@@ -4,6 +4,7 @@
 #include "DemoApplication/DemoApplication.h"
 #include "DemoApplication/SkySphere.h"
 #include "DemoApplication/StubPass.h"
+#include "DemoApplication/UnitCube.h"
 
 float ambient = 0.2f; // note: overridden by Sample
 
@@ -20,6 +21,7 @@ float ambient = 0.2f; // note: overridden by Sample
 #define USE_INTEL_SSAO
 #define USE_TAA
 #define USE_POSTPROCESS
+#define USE_SHADOWS
 
 Application* gApplication = new RenderApplication;
 
@@ -260,6 +262,19 @@ void RenderApplication::InitScene(const ApplicationInitData& initData)
         m_passChain->Setup_AddPass(m_reflectionSceneRenderPass);
     #endif
 
+        #ifdef USE_SHADOWS
+        const char* shadowDepthName = "mainShadowDepth";
+        m_shadowSceneRenderPass = new ShadowSceneRendererRenderPass(
+            "mainShadow",
+            DeviceRenderTargetFormat_ARGB_Float,    // TODO: should be 'none'
+            1,                                      // TODO: no downscale support?
+            shadowDepthName,
+            false);
+        m_passChain->Setup_AddPass(m_shadowSceneRenderPass);
+        #else
+        const char* shadowDepthName = nullptr;
+        #endif
+
         if (m_options.m_deferred)
         {
             VelocityFormat velocityFormat = VelocityFormat_None;
@@ -271,7 +286,7 @@ void RenderApplication::InitScene(const ApplicationInitData& initData)
             #endif
 
             const DeferredLightingType lightingType = m_options.m_tiledLighting ? DeferredLightingType_Tiled : DeferredLightingType_Stencil;
-            m_mainSceneRenderPass = new DeferredSceneRendererRenderPass("mainScene", DeviceRenderTargetFormat_ARGB_Float, downscale, Pass::SubPassSetup::AttachmentNameDepth, false, lightingType, velocityFormat);
+            m_mainSceneRenderPass = new DeferredSceneRendererRenderPass("mainScene", DeviceRenderTargetFormat_ARGB_Float, downscale, Pass::SubPassSetup::AttachmentNameDepth, shadowDepthName, false, lightingType, velocityFormat);
         }
         else
         {
@@ -351,6 +366,22 @@ void RenderApplication::InitScene(const ApplicationInitData& initData)
         CameraInput::Init();
         m_cameraInputViewportCallback = CameraInput::CreateInitable();
         m_device->RegisterInitable(m_cameraInputViewportCallback);
+
+    #if 1//def USE_SHADOWS
+        {
+            ResourceParams params;
+            params.SetFlags(ResourceParams::LoadFlags_NoLights); // lights are possibly ok, but we want to stick with the ones from SetDeferredLightsOnViewLighting()
+            //SceneObject* obj = m_scene->Import("models/cube/normal/cube.fbx", params);
+            SceneObject* obj = m_scene->Import("models/cube.dae", params);
+
+            glm::vec3 pos = glm::vec3(0, 0, -10);
+            glm::matrix scale = glm::scale(glm::vec3(0.1f));
+            glm::matrix matrix = glm::mul(scale, glm::translate(pos));
+            obj->SetLocalMatrix(matrix);
+
+            //m_scene->AddObject(obj); // TODO: this crashes on shutdown as it's already imported. scene should check for an object being added multiply as this is confusing
+        }
+    #endif
 
     #if defined(SKINANDBONES_REF_TEST)
         SceneObject* obj = scene.Import("models/box.ms3d"); g_cameraZoom = 20.0f;
@@ -514,7 +545,7 @@ void RenderApplication::InitScene(const ApplicationInitData& initData)
 
     #ifdef DEBUG_RENDER_UNIT_CUBE
         SceneObject* unitCube = new UnitCube();
-        scene.AddObject(unitCube);
+        m_scene->AddObject(unitCube);
     #endif
 
     #if !defined(TERRAIN_TEST)
@@ -626,6 +657,13 @@ bool RenderApplication::Tick(const ApplicationTickData& tickData)
 
     #ifdef TERRAIN_TEST
     m_reflectionSceneRenderPass->Configure(m_reflectionView, m_camera, m_scene, viewLighting);
+    #endif
+
+    #ifdef USE_SHADOWS
+    const Light& globalLight = m_defaultGlobalLights->GetGlobalLight();
+    Camera lightCamera;
+    globalLight.SetupLightCamera(m_camera, lightCamera);
+    m_shadowSceneRenderPass->Configure(m_mainView, &lightCamera, m_scene, viewLighting);
     #endif
 
     m_mainSceneRenderPass->Configure(m_mainView, m_camera, m_scene, viewLighting);

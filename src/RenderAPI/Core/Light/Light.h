@@ -17,6 +17,8 @@ struct Light
         m_name[0] = 0;
     }
 
+    void                SetupLightCamera(const Camera* sceneCamera, Camera& lightCamera) const;
+
     glm::vec3           m_vector;        // position or view space direction (TODO: vec4?)
     float               m_radius;
 

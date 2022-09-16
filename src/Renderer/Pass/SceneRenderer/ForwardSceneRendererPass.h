@@ -18,7 +18,7 @@ public:
 
     void Render(Device* device, const RenderData& renderData)
     {
-        for (int pass = 0; pass < num_SceneRenderPass; ++pass)
+        for (int pass = SceneRenderPass_SkyBox; pass < num_SceneRenderPass; ++pass) // note: skip SceneRenderPass_Shadow, which is handled elsewhere
         {
             ScopedDebugEvent scope(device, GetSceneRenderPassName((SceneRenderPass)pass));
 

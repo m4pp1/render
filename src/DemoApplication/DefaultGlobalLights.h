@@ -52,6 +52,7 @@ public:
     }
 
     const glm::vec3& GetGlobalLightVector() const { return m_global.m_vector; }
+    const Light& GetGlobalLight() const { return m_global; } // TODO: probably renders GetGlobalLightVector() redundant
 
 private:
     Light m_global;

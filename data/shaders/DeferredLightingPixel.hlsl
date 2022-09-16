@@ -22,8 +22,17 @@ VK_BINDING(MaterialDescriptorSetBinding_FirstFragMaterialSlotTexture + 2, Descri
 VK_BINDING(MaterialDescriptorSetBinding_FirstFragMaterialSlotTexture + 3, DescriptorSet_Material) Texture3D<uint2>    g_tileTexture       : register(t3);
 VK_BINDING(MaterialDescriptorSetBinding_FirstFragMaterialSlotTexture + 3, DescriptorSet_Material) SamplerState g_tileSampler : register(s3); // HACK: because i expect textures and samplers to match now
 
+// TODO: why isn't this outside the ifdef, with it as t/s3?!
 VK_BINDING(MaterialDescriptorSetBinding_FirstFragMaterialSlotTexture + 4, DescriptorSet_Material) Texture2D    g_depthTexture : register(t4);
 VK_BINDING(MaterialDescriptorSetBinding_FirstFragMaterialSlotTexture + 4, DescriptorSet_Material) SamplerState g_depthSampler : register(s4);
+
+// TODO: handle this for non-tiled
+// TODO: also this would ideally be a texture array
+#ifdef USE_SHADOWS
+VK_BINDING(MaterialDescriptorSetBinding_FirstFragMaterialSlotTexture + 5, DescriptorSet_Material) Texture2D    g_shadowTexture : register(t5);
+VK_BINDING(MaterialDescriptorSetBinding_FirstFragMaterialSlotTexture + 5, DescriptorSet_Material) SamplerState g_shadowSampler : register(s5);
+#endif
+
 #else
 VK_BINDING(MaterialDescriptorSetBinding_FirstFragMaterialSlotTexture + 3, DescriptorSet_Material) Texture2D    g_depthTexture : register(t3);
 VK_BINDING(MaterialDescriptorSetBinding_FirstFragMaterialSlotTexture + 3, DescriptorSet_Material) SamplerState g_depthSampler : register(s3);
@@ -160,6 +169,28 @@ PSOutput main(VS_TO_FS Input)
 
         colour += tiledColour;
     }
+#endif
+
+#ifdef USE_SHADOWS
+    // it's technically cheaper to transform the original worldspace vertex into light viewproj space
+    // then pass it accross in v2p, but i'd rather aim for having support for multiple shadows
+    LightData shadowLight = lightData.g_lights[0];
+    float4 vPositionView4 = float4(vPositionView, 1.0f);
+    float4 vPositionWorld = mul(vPositionView4, g_mInvView);
+    float4 vPositionLight = mul(vPositionWorld, shadowLight.m_shadowMatrix);
+    // perspective divide, output in clip space (-1 .. 1)
+    float3 vProj = vPositionLight.xyz / vPositionLight.w;
+    // NDC (0..1)
+    float2 shadowUV = vProj.xy;
+    shadowUV.y *= -1.0f;
+    shadowUV = shadowUV * 0.5f + 0.5f;
+    // sample
+    float shadowDepth = g_shadowTexture.Sample(g_shadowSampler, shadowUV).r;
+    float shadow = (vPositionLight.z <= shadowDepth) ? 1.0f : 0.0f;
+
+    colour *= shadow;
+    //colour.r = shadow;
+    //colour.rg = shadowUV;
 #endif
 
     // final 

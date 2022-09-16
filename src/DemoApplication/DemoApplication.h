@@ -46,6 +46,7 @@
 // postproc include
 #include "Renderer/Pass/SceneRenderer/ForwardSceneRendererPass.h"
 #include "Renderer/Pass/SceneRenderer/DeferredSceneRendererPass.h"
+#include "Renderer/Pass/SceneRenderer/ShadowSceneRendererPass.h"
 #include "Renderer/Pass/Utility/DebugPass.h"
 #include "Renderer/Pass/Utility/CopyPass.h"
 #include "Renderer/Pass/Effects/TAAPass.h"
@@ -144,6 +145,7 @@ private:
     DummyTweakClass* m_dummy;
 
     PassChain* m_passChain;
+    SceneRendererPass* m_shadowSceneRenderPass;
     SceneRendererPass* m_mainSceneRenderPass;
     DebugPass* m_debugPass;
     Scene* m_scene;

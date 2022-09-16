@@ -16,6 +16,7 @@ struct DeferredPassSetupData
     const char* m_specularName;
     const char* m_normalName;
     const char* m_depthName;
+    const char* m_shadowName;
     const char* m_outputName;
 
     const PipelineStateVariant& m_applyPassPipelineStateVariant;

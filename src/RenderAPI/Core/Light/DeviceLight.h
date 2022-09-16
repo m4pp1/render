@@ -16,6 +16,8 @@ struct DeviceLight
 
     glm::vec3           m_lightColour;
     float               m_padding;
+
+    glm::mat4x4         m_shadowMatrix; // not all lights will need this, but it's simpler to store it here
 };
 
 static const unsigned int MaxLights = 4;

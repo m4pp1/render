@@ -11,7 +11,7 @@ const bool SceneObjectDebug_RenderNames = 0;
 
 SceneObject::SceneObject()
     : m_matrix(glm::identity_matrix())
-    , m_sceneRenderPassMask(1 << SceneRenderPass_Opaque)
+    , m_sceneRenderPassMask((1 << SceneRenderPass_Opaque) | (1 << SceneRenderPass_Shadow))
     , m_parent(nullptr)
     , m_isClone(false)
     , m_sortKey(0)

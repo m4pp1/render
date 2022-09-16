@@ -29,7 +29,7 @@ void LightSceneObject::SetLightVector()
 
     if (m_light.m_isPoint)
     {
-        matrix[3] = glm::vec4(m_light.m_vector, 1);
+        m_light.m_vector = matrix[3];
     }
     else
     {

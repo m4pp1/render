@@ -31,11 +31,12 @@ const bool DebugWritePosBuffer = false;
 const glm::vec4 VelocityClearColour(0, 0, 0, 0);
 
 DeferredSceneRendererRenderPass::DeferredSceneRendererRenderPass(
-    const char* sceneName, DeviceRenderTargetFormat format, int downscale, const char* depthName,
+    const char* sceneName, DeviceRenderTargetFormat format, int downscale, const char* depthName, const char* shadowName,
     const bool hasSkyBox,
     const DeferredLightingType deferredLightingType,
     const VelocityFormat velocityFormat)
     : SceneRendererPass(sceneName, format, downscale, depthName, hasSkyBox, SceneFlags_IsDeferredPass)
+    , m_shadowName(shadowName)
     , m_tiledLighting(sceneName)
     , m_stencilLighting()
     , m_deferredLightingType(deferredLightingType)
@@ -141,6 +142,7 @@ void DeferredSceneRendererRenderPass::GatherSubPassSetups(const TemplateData& te
     data.m_specularName = m_specularName.c_str();
     data.m_normalName = m_normalName.c_str();
     data.m_depthName = m_depthName;
+    data.m_shadowName = m_shadowName;
     data.m_outputName = m_outputName.c_str();
     data.m_debugWritePosBuffer = DebugWritePosBuffer;
 

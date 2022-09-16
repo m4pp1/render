@@ -26,7 +26,7 @@ MeshSceneObject::MeshSceneObject(MeshSceneObject* cloneSource)
     ,   m_meshAnimator(cloneSource->m_meshAnimator ? new MeshAnimator(cloneSource->m_meshAnimator->GetAnimationSet()) : NULL)
 {
     Material* material = m_mesh->GetMaterial();
-    m_sceneRenderPassMask = (1 << material->GetSceneRenderPass());
+    m_sceneRenderPassMask = (1 << material->GetSceneRenderPass()) | (1 << SceneRenderPass_Shadow);
 
     RollingCRC crcHi, crcLo;
     crcHi.Add(m_mesh->GetPipelineState());
@@ -69,7 +69,7 @@ void MeshSceneObject::Render(Device* device, const ObjectRenderData& objectRende
 {
     StructuredBuffer* boneMatrices = nullptr;
 
-    assert((1 << sceneRenderPass) == m_sceneRenderPassMask);
+    assert((1 << sceneRenderPass) & m_sceneRenderPassMask); // changed == to & so meshes can now appear in multiple passes (eg. opaque and shadow)
 
     if (m_meshAnimator)
     {

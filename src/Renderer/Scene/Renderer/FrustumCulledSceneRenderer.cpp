@@ -91,6 +91,9 @@ void FrustumCulledSceneRenderer::Gather(Camera* camera, const Frustum& frustum, 
         objectGatherData.m_sceneObject = sceneObject;
         if (sceneObject->GatherObjectRenderData(camera, worldMatrix, objectGatherData.m_renderData))
         {
+            // TODO: if the shadow pass remains a separate SceneRendererPass then we need to rework this so it can only gather for a subset of passes
+            //       (ie. ShadowSceneRendererPass only gathers shadows, Forward/DeferredSceneRendererPass skip shadows).
+            //       if not, we need to find a way to get per-pass cameras in
             const int objectPassMask = sceneObject->m_sceneRenderPassMask;
             for (int pass = 0, testPassMask = 1; pass < num_SceneRenderPass; ++pass, testPassMask <<= 1)
             {

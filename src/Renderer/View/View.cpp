@@ -11,6 +11,8 @@ void View::RenderBegin(Device* device, Scene& scene, Camera* camera, const ViewL
 
     camera = OverrideCamera(camera);
 
+    // TODO: both ShadowSceneRendererPass and i think reflection passes are going to end up calling BeginView()
+    //       which sets up all Initables (which include DebugPass), probably we want something in sceneFlags to prevent that from happening
     device->BeginView();
     device->SetCamera(camera, m_cameraOffset);
     viewLighting->SetGlobalLightsOnDevice(device);

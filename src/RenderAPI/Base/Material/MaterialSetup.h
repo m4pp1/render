@@ -9,7 +9,7 @@ class Texture;
 
 // forward declare SceneRenderPass, which we'll define outside RenderAPI/
 enum SceneRenderPass : int;
-const int DefaultRenderPass = 1; // slightly contentious, non-zero
+const int DefaultRenderPass = 2; // 'SceneRenderPass_Opaque' (TODO: this is a really weird setup)
 
 // somewhat wastefully, these come from my original dx enumerations so start at 2
 // note these may not be the slots which will be used in vulkan, as frag has an offset.

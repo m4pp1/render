@@ -45,3 +45,15 @@ void Camera::SetPerspectiveVars(const PerspectiveVars& perspectiveVars)
     m_zFar = perspectiveVars.m_zFar;
     m_aspect = perspectiveVars.m_aspect;
 }
+
+void Camera::SetOrthographic(float zNear, float zFar)
+{
+    m_projMatrix = glm::orthoLH_ZO(
+        -10.0f, 10.0f, -10.0f, 10.0f, // TODO: less magic numbers
+        zNear,
+        zFar);
+
+    m_zNear = zNear;
+    m_zFar = zFar;
+    m_aspect = 0;
+}

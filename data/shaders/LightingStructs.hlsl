@@ -8,6 +8,8 @@ struct LightData
 
     float3      m_vLightColour;
     float       m_fPadding2;
+
+    matrix      m_shadowMatrix;
 };
 
 struct DeviceMultiLightData

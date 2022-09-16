@@ -24,6 +24,7 @@ public:
 
     void LookAt(const glm::vec3& eye, const glm::vec3& at, const glm::vec3& up); // nb. at = eye + look
     void SetPerspectiveVars(const PerspectiveVars& perspectiveVars);
+    void SetOrthographic(float zNear, float zFar);
 
     void EndFrame() { m_lastViewMatrix = m_viewMatrix; }
     const glm::matrix& GetLastViewMatrix() const { return m_lastViewMatrix; }
