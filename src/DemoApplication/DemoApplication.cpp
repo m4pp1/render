@@ -367,7 +367,7 @@ void RenderApplication::InitScene(const ApplicationInitData& initData)
         m_cameraInputViewportCallback = CameraInput::CreateInitable();
         m_device->RegisterInitable(m_cameraInputViewportCallback);
 
-    #if 1//def USE_SHADOWS
+    #if defined(USE_SHADOWS) && !defined(TERRAIN_TEST)
         {
             ResourceParams params;
             params.SetFlags(ResourceParams::LoadFlags_NoLights); // lights are possibly ok, but we want to stick with the ones from SetDeferredLightsOnViewLighting()
@@ -524,6 +524,10 @@ void RenderApplication::InitScene(const ApplicationInitData& initData)
         if (!sceneHasLights)
             m_defaultGlobalLights->AddTweakables();
 
+        #if defined(TERRAIN_TEST) && defined(USE_SHADOWS)
+        m_defaultGlobalLights->SetGlobalLightVector(glm::vec3(0, -0.097, -0.161f));
+        #endif
+
         Bounds sceneBounds = m_scene->CalcBounds();
 
         if (sceneBounds.IsInitialised())
@@ -570,7 +574,7 @@ void RenderApplication::InitScene(const ApplicationInitData& initData)
             CameraInput::SetPos(glm::vec3(-9.48f, 0.57f, -0.29f));
             CameraInput::SetRot(glm::vec3(-4.73f, 0, 0.09f));
             #else
-            CameraInput::SetRot(DirectX::XMFLOAT3(0.06f, 0, 0.67f));
+            CameraInput::SetRot(glm::vec3(0.06f, 0, 0.67f));
             CameraInput::SetZoom(15.5f);
             #endif
         #endif
@@ -622,8 +626,12 @@ bool RenderApplication::Tick(const ApplicationTickData& tickData)
     // these will then be overriden by Scene::Update() if any SceneObjectLights are in the Scene
     ViewLighting viewLighting;
     m_defaultGlobalLights->SetOnViewLighting(viewLighting);
+    #ifdef USE_SHADOWS
+    // simplest to just use single light if we're debugging shadows
+    #else
     if (m_options.m_deferred && m_dummy->m_debugDeferredLights)
         SetDeferredLightsOnViewLighting(viewLighting, m_sceneCentre, m_sceneRadius, dt);
+    #endif
 
     m_scene->Update(dt);
 

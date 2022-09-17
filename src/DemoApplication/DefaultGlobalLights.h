@@ -51,6 +51,7 @@ public:
         viewLighting.SetGlobalLights(ambientLight, &m_global, 1);
     }
 
+    void SetGlobalLightVector(const glm::vec3& lightVector) { m_global.m_vector = lightVector; }
     const glm::vec3& GetGlobalLightVector() const { return m_global.m_vector; }
     const Light& GetGlobalLight() const { return m_global; } // TODO: probably renders GetGlobalLightVector() redundant
 

@@ -172,9 +172,22 @@ PSOutput main(VS_TO_FS Input)
 #endif
 
 #ifdef USE_SHADOWS
+    LightData shadowLight = lightData.g_lights[0];
+
+    // bias for "shadow acne" - https://learnopengl.com/Advanced-Lighting/Shadows/Shadow-Mapping
+    #if 1
+    const float bias = 0.005f;
+    #elif 1
+    const float bias = 0;
+    #else
+    const float scale = 0.001f;//0.05f;
+    const float limit = 0.005f;
+    const float bias = max(scale * (1.0 - dot(normal, shadowLight.m_vLightPosDir)), limit);
+    #endif
+
     // it's technically cheaper to transform the original worldspace vertex into light viewproj space
     // then pass it accross in v2p, but i'd rather aim for having support for multiple shadows
-    LightData shadowLight = lightData.g_lights[0];
+
     float4 vPositionView4 = float4(vPositionView, 1.0f);
     float4 vPositionWorld = mul(vPositionView4, g_mInvView);
     float4 vPositionLight = mul(vPositionWorld, shadowLight.m_shadowMatrix);
@@ -186,11 +199,11 @@ PSOutput main(VS_TO_FS Input)
     shadowUV = shadowUV * 0.5f + 0.5f;
     // sample
     float shadowDepth = g_shadowTexture.Sample(g_shadowSampler, shadowUV).r;
-    float shadow = (vPositionLight.z <= shadowDepth) ? 1.0f : 0.0f;
+    float shadow = ((vPositionLight.z - bias) > shadowDepth) ? 1.0f : 0.0f;
 
-    colour *= shadow;
+    colour *= (1.0f - shadow);
     //colour.r = shadow;
-    //colour.rg = shadowUV;
+    //colour.rg = shadowUV; colour.b = shadow;
 #endif
 
     // final 

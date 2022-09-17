@@ -82,6 +82,18 @@ enum DeviceTopology
     num_DeviceTopology
 };
 
+struct ShadowParams
+{
+    ShadowParams();
+
+    float               cameraLookScale;
+    glm::vec3           cameraAt;
+
+    float               orthoXY;
+    float               orthoZNear;
+    float               orthoZFar;
+};
+
 class DeviceAttachable
 {
 public:

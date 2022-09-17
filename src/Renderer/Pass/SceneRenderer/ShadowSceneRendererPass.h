@@ -15,10 +15,7 @@
 class ShadowSceneRendererRenderPass : public SceneRendererPass
 {
 public:
-    ShadowSceneRendererRenderPass(const char* sceneName, DeviceRenderTargetFormat format, int downscale, const char* depthName, const bool hasSkyBox)
-        : SceneRendererPass(sceneName, format, downscale, depthName, hasSkyBox, 0)
-    {
-    }
+    ShadowSceneRendererRenderPass(const char* sceneName, DeviceRenderTargetFormat format, int downscale, const char* depthName, const bool hasSkyBox);
 
     void Render(Device* device, const RenderData& renderData)
     {
@@ -39,4 +36,9 @@ protected:
         setup.ReduceSize(m_downscale);
         subPassSetups.push_back(setup);
     }
+
+    void TweakEventRaised(int id) override;
+
+private:
+    ShadowParams m_shadowParams;
 };

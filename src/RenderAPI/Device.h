@@ -164,6 +164,9 @@ public:
     void SetCamera(Camera* camera, glm::vec3 cameraOffset = glm::vec3(0));
     Camera* GetCamera() { return m_cameraVars.m_activeCamera; } // tbh exposing CameraVars might be preferable. the Camera's ProjMatrix won't have jitter applied
 
+    void SetShadowParams(const ShadowParams& shadowParams) { m_shadowParams = shadowParams; }
+    const ShadowParams& GetShadowParams() const { return m_shadowParams; }
+
     void SetPreRotateMatrix(const glm::matrix& matrix);
     glm::matrix GetPreRotateMatrix() const;
 
@@ -275,6 +278,7 @@ private:
     };
 
     CameraVars m_cameraVars;
+    ShadowParams m_shadowParams;
 
     class MaterialManager* m_materialManager;
     class TextureManager* m_textureManager;

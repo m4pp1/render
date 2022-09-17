@@ -44,6 +44,7 @@ LandscapeSceneObject::LandscapeSceneObject(Device* device, const char* heightMap
 
     //
     m_sceneRenderPassMask =
+        (1 << SceneRenderPass_Shadow) |
         (1 << SceneRenderPass_SkyBox) |
         (1 << SceneRenderPass_Opaque) |
         (1 << SceneRenderPass_Transparent);
@@ -234,6 +235,7 @@ void LandscapeSceneObject::Render(Device* device, const ObjectRenderData& object
         RenderSky(device);
         break;
 
+    case SceneRenderPass_Shadow:
     case SceneRenderPass_Opaque:
         RenderTerrain(device, isClippingPass);
         break;
