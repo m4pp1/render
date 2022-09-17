@@ -111,7 +111,7 @@ void GodRaysPass::GatherSubPassSetups(const TemplateData& templateData, std::vec
     {
         SubPassSetup setup(templateData, "godrays-apply-glow");
         setup.AddFragColourPassInput("g_maskTexture", occlusionTextureName);
-        setup.AddColourOutput(SubPassSetup::AttachmentNameSource, BlendMode_Add); // use 'clear before draw' to visualise in renderdoc
+        setup.AddColourOutput(SubPassSetup::AttachmentNameSource, BlendMode_Add, Pass::LoadOp_Load); // use 'clear before draw' to visualise in renderdoc
 
         setup.SetVertShader("CopyVertex.hlsl");
         setup.SetFragShader(ShaderData("GodRaysPixel.hlsl", &m_glowUB));
@@ -154,7 +154,7 @@ void GodRaysPass::GatherSubPassSetups(const TemplateData& templateData, std::vec
     {
         SubPassSetup setup(templateData, "godrays-apply-glow");
         setup.AddFragColourPassInput("g_colourTexture", blendTextureName);
-        setup.AddColourOutput(SubPassSetup::AttachmentNameSource, BlendMode_Add);
+        setup.AddColourOutput(SubPassSetup::AttachmentNameSource, BlendMode_Add, Pass::LoadOp_Load);
 
         setup.SetVertShader("CopyVertex.hlsl");
         setup.SetFragShader("CopyPixel.hlsl");

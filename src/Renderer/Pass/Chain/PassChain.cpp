@@ -138,7 +138,7 @@ SubPass* PassChain::Attach_AddSubPassSetup(const Pass::SubPassSetup& subPassSetu
         attachmentRef->m_clearColour = outputRef.m_useCustomClear ? outputRef.m_customClearColour : defaultClearColour;
 
         if (outputRef.m_blendMode != BlendMode_None)
-            assert(attachmentRef->m_loadOp == Pass::LoadOp_Load);
+            assertm(attachmentRef->m_loadOp == Pass::LoadOp_Load, "subpass %s output %s specifies a blend mode, but LoadOp isn\'t load", subPassSetup.m_name.c_str(), outputName);
 
         if (!strcmp(outputName, Pass::SubPassSetup::AttachmentNameSource))
             attachmentRef->m_flags |= AttachmentRef::Flag_ReadsAttachmentSource;
