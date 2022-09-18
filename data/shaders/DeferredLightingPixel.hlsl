@@ -1,5 +1,6 @@
 #include "CommonPixel.hlsl"
 #include "Lighting.hlsl"
+#include "Shadows.hlsl"
 #include "DeferredLightingShared.hlsl"
 
 #ifdef VULKAN_USE_SINGLE_LIGHT_PUSH_CONSTANTS
@@ -127,7 +128,7 @@ PSOutput main(VS_TO_FS Input)
         pix.vSpecularColour = specular.rgb;
         pix.fSpecularPower = specular.a;
 
-        float3 tiledColour = pix.vDiffuseColour * g_lighting.g_vAmbient;
+        float3 tiledColour = pix.vDiffuseColour * g_lighting.g_vAmbient; // TODO: this should be inside ifdef? (also both here and ApplyLighting() - has this been ramp converted?)
 
         // read light index,count from tile data
         int tileW;
@@ -156,7 +157,7 @@ PSOutput main(VS_TO_FS Input)
             uint light = m_index[array_index].x;
 
             #if 1 // light properly
-            tiledColour += ApplyPosLight(pix, m_light[light]);
+            tiledColour += ApplyPosLight(pix, m_light[light]); // TODO: does cpp convert dir lights into pos lights?!
             #else // just make the tile visible
             tiledColour += float3(0.01f, 0.01f, 0.01f);
             #endif
@@ -173,38 +174,8 @@ PSOutput main(VS_TO_FS Input)
 #endif
 
 #ifdef USE_SHADOWS
-    LightData shadowLight = lightData.g_lights[0];
-
-    // bias for "shadow acne" - https://learnopengl.com/Advanced-Lighting/Shadows/Shadow-Mapping
-    float magic = 0.01f; // we seem to have significant scale differences compared to samples
-    #if 1
-    const float bias = lightData.g_shadowGlobals.m_shadowBias * magic;
-    #elif 0
-    const float bias = 0;
-    #else
-    const float scale = 0.05f  * magic;
-    const float limit = 0.005f * magic;
-    const float bias = max(scale * (1.0 - dot(normal, shadowLight.m_vLightPosDir)), limit);
-    #endif
-
-    // it's technically cheaper to transform the original worldspace vertex into light viewproj space
-    // then pass it accross in v2p, but i'd rather aim for having support for multiple shadows
-
-    float4 vPositionView4 = float4(vPositionView, 1.0f);
-    float4 vPositionWorld = mul(vPositionView4, g_mInvView);
-    float4 vPositionLight = mul(vPositionWorld, shadowLight.m_shadowMatrix);
-    // perspective divide, output in clip space (-1 .. 1)
-    float3 vProj = vPositionLight.xyz / vPositionLight.w;
-    // NDC (0..1)
-    float2 shadowUV = vProj.xy;
-    shadowUV.y *= -1.0f;
-    shadowUV = shadowUV * 0.5f + 0.5f;
-    // sample
-    float shadowDepth = g_shadowTexture.Sample(g_shadowCustomSampler, shadowUV).r;
-    float shadow = ((vProj.z - bias) > shadowDepth) ? 1.0f : 0.0f;
-    // fix for sampling past the depth of the shadow volume (xy are handled by sampler's border clamp)
-    if (vProj.z > 1.0f)
-        shadow = 0.0f;
+    float2 shadowUV;
+    float shadow = CalculateShadow(lightData, vPositionView, g_shadowTexture, g_shadowCustomSampler, shadowUV);
 
     colour *= (1.0f - shadow); // TODO: shadowing shouldn't be applied to the ambient term
     //colour.r = shadow;
