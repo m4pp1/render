@@ -204,10 +204,11 @@ if(WIN32)
 	macro(vulkan_samples_pch SRCS PCHCPP)
 	  if(MSVC AND CMAKE_GENERATOR MATCHES "^Visual Studio")
 		set(PCH_NAME "$(IntDir)\\pch.pch")
+		set(EXTRA_FLAGS "/GF") # string pooling
 		# make source files use/depend on PCH_NAME
-		set_source_files_properties(${${SRCS}} PROPERTIES COMPILE_FLAGS "/Yustdafx.h /FIpch.h /Fp${PCH_NAME} /Zm300" OBJECT_DEPENDS "${PCH_NAME}")
+		set_source_files_properties(${${SRCS}} PROPERTIES COMPILE_FLAGS "/Yustdafx.h /FIpch.h /Fp${PCH_NAME} /Zm300 ${EXTRA_FLAGS}" OBJECT_DEPENDS "${PCH_NAME}")
 		# make PCHCPP file compile and generate PCH_NAME
-		set_source_files_properties(${PCHCPP} PROPERTIES COMPILE_FLAGS "/Ycstdafx.h /Fp${PCH_NAME} /Zm300" OBJECT_OUTPUTS "${PCH_NAME}")
+		set_source_files_properties(${PCHCPP} PROPERTIES COMPILE_FLAGS "/Ycstdafx.h /Fp${PCH_NAME} /Zm300 ${EXTRA_FLAGS}" OBJECT_OUTPUTS "${PCH_NAME}")
 		list(APPEND ${SRCS} "${PCHCPP}")
 	  endif()
 	endmacro(vulkan_samples_pch)
