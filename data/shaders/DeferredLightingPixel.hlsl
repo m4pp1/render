@@ -175,13 +175,14 @@ PSOutput main(VS_TO_FS Input)
     LightData shadowLight = lightData.g_lights[0];
 
     // bias for "shadow acne" - https://learnopengl.com/Advanced-Lighting/Shadows/Shadow-Mapping
+    float magic = 0.01f; // we seem to have significant scale differences compared to samples
     #if 1
-    const float bias = 0.005f;
-    #elif 1
+    const float bias = lightData.g_shadowGlobals.m_shadowBias * magic;
+    #elif 0
     const float bias = 0;
     #else
-    const float scale = 0.001f;//0.05f;
-    const float limit = 0.005f;
+    const float scale = 0.05f  * magic;
+    const float limit = 0.005f * magic;
     const float bias = max(scale * (1.0 - dot(normal, shadowLight.m_vLightPosDir)), limit);
     #endif
 

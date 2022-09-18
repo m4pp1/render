@@ -86,12 +86,22 @@ struct ShadowParams
 {
     ShadowParams();
 
-    float               cameraLookScale;
-    glm::vec3           cameraAt;
+    // CPP variables for building matrix
+    struct CPP
+    {
+        float               cameraLookScale;
+        glm::vec3           cameraAt;
 
-    float               orthoXY;
-    float               orthoZNear;
-    float               orthoZFar;
+        float               orthoXY;
+        float               orthoZNear;
+        float               orthoZFar;
+    } m_cpp;
+
+    // ShadowGlobals
+    struct HLSL
+    {
+        float               m_shadowBias;
+    } m_hlsl;
 };
 
 class DeviceAttachable

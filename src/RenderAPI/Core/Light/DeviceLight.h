@@ -27,4 +27,5 @@ struct DeviceMultiLightData
     float               m_padding1;
 
     DeviceLight         m_lights[MaxLights];
+    ShadowParams::HLSL  m_shadowGlobals;
 };

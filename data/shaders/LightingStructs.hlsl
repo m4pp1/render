@@ -12,12 +12,19 @@ struct LightData
     matrix      m_shadowMatrix;
 };
 
+struct ShadowGlobals
+{
+    float       m_shadowBias;
+};
+
 struct DeviceMultiLightData
 {
     float3      g_vAmbient;
     float       g_fPadding1;
 
     LightData   g_lights[4];
+
+    ShadowGlobals   g_shadowGlobals;
 };
 
 #endif

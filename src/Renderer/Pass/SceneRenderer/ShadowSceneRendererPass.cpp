@@ -4,10 +4,12 @@
 ShadowSceneRendererRenderPass::ShadowSceneRendererRenderPass(const char* sceneName, DeviceRenderTargetFormat format, int downscale, const char* depthName, const bool hasSkyBox)
     : SceneRendererPass(sceneName, format, downscale, depthName, hasSkyBox, 0)
 {
-    RegisterFloat("Shadows.cameraLookScale", m_shadowParams.cameraLookScale, 0);
-    RegisterRangedFloat("Shadows.orthoXY", m_shadowParams.orthoXY, 1.0f, 10.0f);
-    RegisterFloat("Shadows.orthoZNear", m_shadowParams.orthoZNear, 0);
-    RegisterFloat("Shadows.orthoZFar", m_shadowParams.orthoZFar, 0);
+    RegisterFloat("Shadows.cameraLookScale", m_shadowParams.m_cpp.cameraLookScale, 0);
+    RegisterRangedFloat("Shadows.orthoXY", m_shadowParams.m_cpp.orthoXY, 1.0f, 10.0f);
+    RegisterFloat("Shadows.orthoZNear", m_shadowParams.m_cpp.orthoZNear, 0);
+    RegisterFloat("Shadows.orthoZFar", m_shadowParams.m_cpp.orthoZFar, 0);
+
+    RegisterFloat("Shadows.bias", m_shadowParams.m_hlsl.m_shadowBias, 0);
 }
 
 void ShadowSceneRendererRenderPass::TweakEventRaised(int id)

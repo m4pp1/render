@@ -181,6 +181,8 @@ void Device::SetGlobalLights(const glm::vec3& ambient, const Light* lights, cons
                 lightCamera.GetProjMatrix()));
         }
 
+        cb.m_shadowGlobals = m_shadowParams.m_hlsl;
+
         SetLightingPixelConstantBuffer(cb);
     }
 
