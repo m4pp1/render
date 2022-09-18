@@ -6,7 +6,8 @@
 void ImageSampler::Init(LogicalDevice* logicalDevice, 
     VkSamplerAddressMode uAddressing,
     VkSamplerAddressMode vAddressing,
-    const bool interpolate)
+    const bool interpolate,
+    const VkBorderColor borderColor)
 {
     VkSamplerCreateInfo samplerInfo = {};
     samplerInfo.sType = VK_STRUCTURE_TYPE_SAMPLER_CREATE_INFO;
@@ -30,7 +31,7 @@ void ImageSampler::Init(LogicalDevice* logicalDevice,
         samplerInfo.maxAnisotropy = 16;         // texture samples to compute final colour, lower is faster and worse quality
     }
 
-    samplerInfo.borderColor = VK_BORDER_COLOR_INT_OPAQUE_BLACK; // colour used when sampling past a 'clamp to border'
+    samplerInfo.borderColor = borderColor; // colour used when sampling past a 'clamp to border'
 
     samplerInfo.unnormalizedCoordinates = VK_FALSE; // if VK_TRUE, sample using texel coordinates instead of normalized (0..1) range
 

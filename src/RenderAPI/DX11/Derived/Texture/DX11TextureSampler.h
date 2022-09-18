@@ -19,6 +19,7 @@ public:
         case TextureSamplerSetup::Addressing_Wrap:     return D3D11_TEXTURE_ADDRESS_WRAP;
         case TextureSamplerSetup::Addressing_Clamp:    return D3D11_TEXTURE_ADDRESS_CLAMP;
         case TextureSamplerSetup::Addressing_Mirror:   return D3D11_TEXTURE_ADDRESS_MIRROR;
+        case TextureSamplerSetup::Addressing_Border:   return D3D11_TEXTURE_ADDRESS_BORDER;
         }
 
         assert(0);
@@ -38,6 +39,15 @@ public:
         samplerDesc.ComparisonFunc = D3D11_COMPARISON_NEVER;
         samplerDesc.MinLOD = 0;
         samplerDesc.MaxLOD = D3D11_FLOAT32_MAX;
+        glm::vec4 borderColour(0, 0, 0, 1);
+        switch (setup.m_border)
+        {
+        case TextureSamplerSetup::Border_OpaqueBlack:   borderColour = glm::vec4(0, 0, 0, 1);   break;
+        case TextureSamplerSetup::Border_OpaqueWhite:   borderColour = glm::vec4(1, 1, 1, 1);   break;
+        default:
+            assert(false);
+        }
+        memcpy(samplerDesc.BorderColor, &borderColour, sizeof(glm::vec4));
 
         ID3D11SamplerState* dxSamplerState;
         HRESULT hr = device->CreateSamplerState(&samplerDesc, &dxSamplerState);

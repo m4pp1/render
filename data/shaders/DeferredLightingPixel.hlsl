@@ -31,6 +31,7 @@ VK_BINDING(MaterialDescriptorSetBinding_FirstFragMaterialSlotTexture + 4, Descri
 #ifdef USE_SHADOWS
 VK_BINDING(MaterialDescriptorSetBinding_FirstFragMaterialSlotTexture + 5, DescriptorSet_Material) Texture2D    g_shadowTexture : register(t5);
 VK_BINDING(MaterialDescriptorSetBinding_FirstFragMaterialSlotTexture + 5, DescriptorSet_Material) SamplerState g_shadowSampler : register(s5);
+VK_BINDING(MaterialDescriptorSetBinding_FirstFragMaterialSlotTexture + 6, DescriptorSet_Material) SamplerState g_shadowCustomSampler : register(s6);
 #endif
 
 #else
@@ -199,10 +200,13 @@ PSOutput main(VS_TO_FS Input)
     shadowUV.y *= -1.0f;
     shadowUV = shadowUV * 0.5f + 0.5f;
     // sample
-    float shadowDepth = g_shadowTexture.Sample(g_shadowSampler, shadowUV).r;
-    float shadow = ((vPositionLight.z - bias) > shadowDepth) ? 1.0f : 0.0f;
+    float shadowDepth = g_shadowTexture.Sample(g_shadowCustomSampler, shadowUV).r;
+    float shadow = ((vProj.z - bias) > shadowDepth) ? 1.0f : 0.0f;
+    // fix for sampling past the depth of the shadow volume (xy are handled by sampler's border clamp)
+    if (vProj.z > 1.0f)
+        shadow = 0.0f;
 
-    colour *= (1.0f - shadow);
+    colour *= (1.0f - shadow); // TODO: shadowing shouldn't be applied to the ambient term
     //colour.r = shadow;
     //colour.rg = shadowUV; colour.b = shadow;
 #endif

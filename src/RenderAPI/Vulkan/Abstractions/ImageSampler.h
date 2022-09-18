@@ -15,7 +15,8 @@ struct ImageSampler
     void Init(LogicalDevice* logicalDevice, 
         VkSamplerAddressMode uAddressing,
         VkSamplerAddressMode vAddressing,
-        const bool interpolate);
+        const bool interpolate,
+        const VkBorderColor borderColor);
     void Done();
 
     VkSampler m_vkSampler;
