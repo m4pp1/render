@@ -44,6 +44,7 @@ public:
 
     static void StaticDestroyVkRenderPasses();
 
+    u32 GetCompatHash() { return m_compatHash; }
     VkRenderPass Get(uint32_t& numNonDepthOutputs) const { numNonDepthOutputs = m_numNonDepthOutputs;  return m_vkRenderPass; }
 
 private:
@@ -73,6 +74,7 @@ private:
 
     const RenderPassSetup           m_renderPassSetup;
     std::string                     m_name;
+    u32                             m_compatHash;
     std::vector<VkFramebuffer>      m_vkFramebuffers;
     VkRenderPass                    m_vkRenderPass;
     std::vector<VkClearValue>       m_clearValues;

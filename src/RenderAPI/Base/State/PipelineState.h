@@ -23,7 +23,7 @@ struct PipelineStateSetup
         , m_fragCodeSetup(fragCodeSetup)
         , m_topology(topology)
         , m_hasLightingConfig(false)
-        , m_renderPassHash(0)
+        //, m_renderPassHash(0)
     {
         if (lightingConfig)
         {
@@ -51,7 +51,7 @@ struct PipelineStateSetup
         if (m_hasLightingConfig)
             crc.Add(m_lightingConfig);
 
-        crc.Add(m_renderPassHash);
+        //crc.Add(m_renderPassHash);
         
         return crc.Get();
     }
@@ -79,7 +79,7 @@ struct PipelineStateSetup
 
     // VkGraphicsPipelineCreateInfo needs to specify a RenderPass to be compatible with
     // so we need something comparable here to ensure we don't match incompatible ones
-    uint32_t                        m_renderPassHash;
+    //uint32_t                        m_renderPassHash; // remove this as nothing uses it and it's more useful to let variants have different RenderPass setups anyway
 };
 
 class PipelineState

@@ -8,7 +8,7 @@
 #include "System/Log.h"
 #include "System/crc32.h"
 
-//#define REUSE_RENDER_PASS // fixme: crash on shutdown when disabled
+#define REUSE_RENDER_PASS // fixme: crash on shutdown when disabled
 
 #define DEBUG_LOG_RENDER_PASS
 
@@ -137,6 +137,29 @@ void VulkanRenderPass::SetupToPass::Dump(const RenderPassSetup& setup) const
     #endif
 }
 
+class VulkanRenderPassSetupHasher : public RenderPassSetupHasher
+{
+public:
+    void Hash(Texture* texture)
+    {
+        VulkanTexture* deviceTexture = (VulkanTexture*)texture;
+        m_crc.Add(deviceTexture->GetDeviceRenderTargetFormat());
+    }
+
+    void HashBytes(const void* bytes, size_t num)
+    {
+        m_crc.Add(bytes, num);
+    }
+
+    uint32_t Get() const
+    {
+        return m_crc.Get();
+    }
+
+private:
+    RollingCRC m_crc;
+};
+
 VulkanRenderPass::VulkanRenderPass(
     const RenderPassSetup& renderPassSetup,
     const SwapChain& swapChain)
@@ -145,6 +168,10 @@ VulkanRenderPass::VulkanRenderPass(
 {
     if (m_name == "debug")
         m_name = m_name;
+
+    VulkanRenderPassSetupHasher hasher;
+    renderPassSetup.Hash(hasher);
+    m_compatHash = hasher.Get();
 
     const SetupToPass* setupToPass = FindOrCreateRenderPass(renderPassSetup, swapChain);
     m_vkRenderPass = setupToPass->m_vkRenderPass;
@@ -396,29 +423,6 @@ void VulkanRenderPass::End(CommandBuffer* commandBuffer)
     gVulkan.MarkerEnd();
 }
 
-class VulkanRenderPassSetupHasher : public RenderPassSetupHasher
-{
-public:
-    void Hash(Texture* texture)
-    {
-        VulkanTexture* deviceTexture = (VulkanTexture*)texture;
-        m_crc.Add(deviceTexture->GetDeviceRenderTargetFormat());
-    }
-
-    void HashBytes(const void* bytes, size_t num)
-    {
-        m_crc.Add(bytes, num);
-    }
-
-    uint32_t Get() const
-    {
-        return m_crc.Get();
-    }
-
-private:
-    RollingCRC m_crc;
-};
-
 const VulkanRenderPass::SetupToPass* VulkanRenderPass::FindOrCreateRenderPass(const RenderPassSetup& renderPassSetup, const SwapChain& swapChain) const
 {
     VulkanRenderPassSetupHasher hasher;
@@ -656,7 +660,7 @@ const VulkanRenderPass::SetupToPass* VulkanRenderPass::FindOrCreateRenderPass(co
     VkRenderPass vkRenderPass;
     VkResult result = vkCreateRenderPass(gVulkan.m_logicalDevice.GetDevice(), &renderPassInfo, nullptr, &vkRenderPass);
     assert(result == VK_SUCCESS);
-    assert(vkRenderPass != (VkRenderPass)0xf74ed1000000029e);
+    //assert(vkRenderPass != (VkRenderPass)0xf74ed1000000029e);
 
 #ifdef REUSE_RENDER_PASS
     // shared: name is unlikely to be helpful

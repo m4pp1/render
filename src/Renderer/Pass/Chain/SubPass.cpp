@@ -174,9 +174,9 @@ void SubPass::Attach(Device* device)
         }
 
         // storing a hash of the pointer should suffice; we just need enough to make a differing RenderPass cause this to create a unique Pipeline
-        RollingCRC crc;
-        crc.Add(renderPassCompatibilityHash);
-        pipelineStateSetup.m_renderPassHash = crc.Get();
+        //RollingCRC crc;
+        //crc.Add(renderPassCompatibilityHash);
+        //pipelineStateSetup.m_renderPassHash = crc.Get();
 
         char pipeName[256];
         sprintf(pipeName, "%s-pipe", m_name.c_str());
