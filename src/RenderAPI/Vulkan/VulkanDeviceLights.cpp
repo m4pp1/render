@@ -66,3 +66,14 @@ void Device::SetScissorRect(ScissorRect& scissorRect)
         scissorRect.GetWidth(),
         scissorRect.GetHeight());
 }
+
+void Device::ShadowMap_Attach(Texture* shadowTexture, const TextureSamplerSetup& samplerSetup)
+{
+    VulkanTexture* vulkanTexture = (VulkanTexture*)shadowTexture;
+    gVulkan.ShadowMap_Attach(vulkanTexture, samplerSetup);
+}
+
+void Device::ShadowMap_Detach()
+{
+    gVulkan.ShadowMap_Detach();
+}

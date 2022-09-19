@@ -18,6 +18,7 @@
 #include "RenderAPI/Vulkan/Derived/VulkanPipelineState.h"
 #include "RenderAPI/Vulkan/Derived/VulkanMaterial.h"
 #include "RenderAPI/Vulkan/Derived/VulkanTexture.h"
+#include "RenderAPI/Vulkan/Derived/VulkanTextureSampler.h"
 #include "RenderAPI/Vulkan/Util/VulkanBindValidator.h"
 #include "RenderAPI/Vulkan/Util/DescriptorPoolManager/Manager.h"
 #include "RenderAPI/Vulkan/Util/DescriptorPoolManager/Options.h"
@@ -264,8 +265,13 @@ void Vulkan::InitDescriptorSetLayout()
         DescriptorSetLayout::Bindings bindings;
 
         bindings.AddUniformBuffers(LightingDescriptorSetBinding_LightingUniforms, 1, VK_SHADER_STAGE_FRAGMENT_BIT, true);
+        // >> currently unused: deferred lighting stores it in the material descriptor set, because it's a custom pass anyway (weird, but ok)
+        //    and forward lighting doesn't currently support tiled lighting
         bindings.AddStorageBuffers(LightingDescriptorSetBinding_TiledLightIndices, 1, VK_SHADER_STAGE_FRAGMENT_BIT, false);
         bindings.AddStorageBuffers(LightingDescriptorSetBinding_TiledLights, 1, VK_SHADER_STAGE_FRAGMENT_BIT, false);
+        // <<
+        bindings.AddImage(LightingDescriptorSetBinding_ShadowMapTexture, 1, VK_SHADER_STAGE_FRAGMENT_BIT);
+        bindings.AddSampler(LightingDescriptorSetBinding_ShadowMapSampler, 1, VK_SHADER_STAGE_FRAGMENT_BIT);
 
         m_descriptorSetLayout[DescriptorSet_Lighting] = m_descriptorPoolManager->CreateLayout(bindings, ResourceName("lighting"));
     }
@@ -422,6 +428,42 @@ void Vulkan::DoneDescriptorSets()
 
     // clunky call to make sure any DescriptorSet deletes are processed before we destroy the pools which own them
     FlushDeferredDestroy();
+}
+
+// this isn't intended to be called per frame, just during startup, so we'll descriptor write for the whole swapchain
+void Vulkan::ShadowMap_Attach(VulkanTexture* texture, const TextureSamplerSetup& samplerSetup)
+{
+    if (m_shadowSampler)
+        return; // filthy hack so both reflection scene and main scene can (kinda) create shadow maps
+
+    VkDevice vkLogicalDevice = GetVkDevice();
+
+    // this is weird, we'd want to switch to a more attach/detach model so we can deallocate this
+    // also, conceivably, we could avoid using Device and create the sampler ourselves, but surely dx will have the same problem
+    m_shadowSampler = (VulkanTextureSampler*)g_device->CreateTextureSampler(samplerSetup);
+
+    DescriptorSetChain::ChainWrites chainWrites(m_lightingDescriptorSetChain);
+
+    // VulkanMaterial normally does descriptor writes, rather than VulkanTexture
+    std::vector<VkImageView> vkImageViews;
+    TextureViewData dummyViewData;
+    size_t numImages = texture->GetNumImages();
+    for (int i = 0; i < m_swapChain.GetNum(); ++i)
+    {
+        int index = (numImages == 1) ? 0 : i; // don't really understand how there is only one image
+        VkImageView vkImageView = texture->GetSRV(dummyViewData, index);
+        vkImageViews.push_back(vkImageView);
+    }
+    chainWrites.SetSampledImage(LightingDescriptorSetBinding_ShadowMapTexture, vkImageViews, /*VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL*/VK_IMAGE_LAYOUT_DEPTH_STENCIL_READ_ONLY_OPTIMAL);
+    chainWrites.SetSampler(LightingDescriptorSetBinding_ShadowMapSampler, m_shadowSampler->m_imageSampler.m_vkSampler);
+
+    chainWrites.Write(vkLogicalDevice, *m_descriptorSetLayout[DescriptorSet_Lighting]);
+}
+
+void Vulkan::ShadowMap_Detach()
+{
+    delete m_shadowSampler; // is this how you free? i forget
+    m_shadowSampler = nullptr;
 }
 
 //

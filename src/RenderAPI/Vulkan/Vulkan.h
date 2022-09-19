@@ -87,6 +87,9 @@ struct Vulkan
     void EndCopyCommandBuffer();
     void EndMainCommandBuffer();
 
+    void ShadowMap_Attach(VulkanTexture* texture, const class TextureSamplerSetup& samplerSetup);
+    void ShadowMap_Detach();
+
     void MatrixBeginFrame(CommandBuffer* commandBuffer);
     void MatrixEndFrame(CommandBuffer* commandBuffer);
 
@@ -210,6 +213,8 @@ struct Vulkan
         LightingDescriptorSetBinding_LightingUniforms,
         LightingDescriptorSetBinding_TiledLightIndices,
         LightingDescriptorSetBinding_TiledLights,
+        LightingDescriptorSetBinding_ShadowMapTexture,
+        LightingDescriptorSetBinding_ShadowMapSampler,
 
         num_LightingDescriptorSetBinding
     };
@@ -265,6 +270,7 @@ struct Vulkan
     bool m_isRecording;
 
     bool m_attached;
+    class VulkanTextureSampler* m_shadowSampler;
 
     PassTimingVector m_passTimings;
 

@@ -921,6 +921,16 @@ void Device::SetSingleLightPushConstants(const Light& srcLight, const glm::matri
     assert(false);
 }
 
+void Device::ShadowMap_Attach(Texture* shadowTexture, const TextureSamplerSetup& samplerSetup)
+{
+    assert(false); // implement me
+}
+
+void Device::ShadowMap_Detach()
+{
+    assert(false); // implement me
+}
+
 void Device::SetObjectRenderData(const ObjectRenderData& renderData)
 {
     // shared code

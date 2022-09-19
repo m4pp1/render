@@ -1,5 +1,6 @@
 #include "CommonPixel.hlsl"
 #include "Lighting.hlsl"
+#include "Shadows.hlsl"
 #include "GenericShared.hlsl"
 #include "PushConstants.hlsl"
 
@@ -83,8 +84,8 @@ VK_BINDING(MaterialDescriptorSet_DetailNormal2, DescriptorSet_Material) SamplerS
 #endif
 
 #ifdef USE_SHADOWS
-VK_BINDING(LightingDescriptorSetBinding_ShadowMapTexture, DescriptorSet_Material) Texture2D    g_shadowTexture       : register(t9);  // lol idk where bindings in other sets start from
-VK_BINDING(LightingDescriptorSetBinding_ShadowMapSampler, DescriptorSet_Material) SamplerState g_shadowCustomSampler : register(s10); // nb. can't use same texture slot due to custom params
+VK_BINDING(LightingDescriptorSetBinding_ShadowMapTexture, DescriptorSet_Lighting) Texture2D    g_shadowTexture       : register(t9);  // lol idk where bindings in other sets start from
+VK_BINDING(LightingDescriptorSetBinding_ShadowMapSampler, DescriptorSet_Lighting) SamplerState g_shadowCustomSampler : register(s10); // nb. can't use same texture slot due to custom params
 #endif
 
 //--------------------------------------------------------------------------------------
@@ -283,6 +284,12 @@ void main(VS_TO_FS Input, out PS_OUTPUT Output)
         colour.rgb, // diffuse
         specColour,
         g_vMatSpecularShininess);
+
+    #ifdef USE_SHADOWS
+    float2 shadowUV;
+    float shadow = CalculateShadow(g_lighting, Input.vPositionView, g_shadowTexture, g_shadowCustomSampler, shadowUV);
+    colour *= (1.0f - shadow); // TODO: shadowing shouldn't be applied to the ambient term
+    #endif
     #endif
 
     #ifdef REFLECT_TEXTURE

@@ -69,6 +69,20 @@ void SubPass::Attach(Device* device)
     if (m_name == "reflectionScene")
         printf("plop\n");
 
+    // calculate the list of inputs now texture pointers are known
+    // - we'll use this later, during PreRender()
+    // - and right away for Pass'es which need to do descriptor writes outside of command buffer building
+    // passing through just the custom samplers is super weird, but given that we're likely a callback pass anyway, we don't have a Pipeline or Material so we didn't create any
+    m_allInputs.clear();
+    for (const AttachmentRef* ref : m_passInputs)
+        if ((ref->m_flags & AttachmentRef::Flag_IsTempInput) == 0)
+            m_allInputs.push_back(ref->m_attachment->m_outputTexture);
+    for (const AttachmentRef* ref : m_outputs)
+        if (ref->m_loadOp == Pass::LoadOp_Load)
+            m_allInputs.push_back(ref->m_attachment->m_outputTexture);
+    m_ownerPass->Attach_SetInputTextures(device, m_allInputs, m_customSamplerSetups);
+
+#if 0 // we've gutted renderPassCompatibilityHash now, so don't need this here
     // vulkan has some compatibility restrictions for RenderPass used with a Pipeline
     // they are very broad though, we can completely ignore layouts, load/store ops
     // so really i reckon we just want to make sure we have the same numbers of inputs and outputs
@@ -91,6 +105,7 @@ void SubPass::Attach(Device* device)
         }
 
     uint32_t renderPassCompatibilityHash = crc.Get();
+#endif
 
     // create shaders, vertex buffers, state
     if (!(m_flags & Flag_IsCallbackPass) || m_shaderData[ShaderType_Vert].HasShader())
@@ -469,14 +484,7 @@ void SubPass::Begin(Device* device)
 #endif
     {
         // >> fudge for texture viewer in DebugPass
-        std::vector<Texture*> passInputs;
-        for (const AttachmentRef* ref : m_passInputs)
-            if ((ref->m_flags & AttachmentRef::Flag_IsTempInput)==0)
-                passInputs.push_back(ref->m_attachment->m_outputTexture);
-        for (const AttachmentRef* ref : m_outputs)
-            if (ref->m_loadOp == Pass::LoadOp_Load)
-            passInputs.push_back(ref->m_attachment->m_outputTexture);
-        m_ownerPass->PreRender(device, passInputs);
+        m_ownerPass->PreRender(device, m_allInputs);
         // <<
 
         assert(m_currDynamicData->m_renderPass);
