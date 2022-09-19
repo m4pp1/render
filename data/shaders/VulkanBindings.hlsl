@@ -39,6 +39,8 @@
 
     // DescriptorSet_Lighting bindings
     #define LightingDescriptorSetBinding_LightingUniforms   0
+    #define LightingDescriptorSetBinding_ShadowMapTexture   1
+    #define LightingDescriptorSetBinding_ShadowMapSampler   2
 
     // DescriptorSet_Skinning bindings
     #define SkinningDescriptorSetBindings_BoneMatrices      0

@@ -276,6 +276,11 @@ VulkanPipelineStateVariantData VulkanPipelineState::Create(
     sprintf_s(pipelineName, "%08x %s variant %08x Pipeline", layoutHash, m_name.NameOrNull(), variantHash);
     VulkanDebug::SetObjectName(VK_OBJECT_TYPE_PIPELINE, (uint64_t)variantData.m_vkPipeline, pipelineName);
 
+    Log("pipeline %08x (%s) created with renderpass %08x (%s)\n", variantData.m_vkPipeline, m_name.NameOrEmpty().c_str(), vkRenderPass, pipelineName);
+
+    variantData.m_owner = this;
+    variantData.m_refRenderPass = renderPass;
+
     return variantData;
 }
 

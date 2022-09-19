@@ -66,7 +66,7 @@ SubPass::SubPass(const Pass::SubPassSetup& passSetup)
 
 void SubPass::Attach(Device* device)
 {
-    if (m_name == "assao-depth-mips-1")
+    if (m_name == "reflectionScene")
         printf("plop\n");
 
     // vulkan has some compatibility restrictions for RenderPass used with a Pipeline
@@ -181,6 +181,7 @@ void SubPass::Attach(Device* device)
         char pipeName[256];
         sprintf(pipeName, "%s-pipe", m_name.c_str());
         m_pipeline = device->CreatePipelineState(ResourceName(pipeName), pipelineStateSetup);
+        assert(m_pipeline);
     }
 
     if (m_flags & Flag_OneShot)
@@ -224,6 +225,9 @@ uint32_t SubPass::CalculateStateHash() const
 // we cache these, in practice we'll only cache-miss on startup or when enabled flags change
 void SubPass::SetStateHash(Device* device, const uint32_t stateHash)
 {
+    if (m_name == "reflectionScene")
+        printf("plop\n");
+
     // TODO: there must be a better way to do this, std::find() for a key never seems to compile
     bool found = false;
     for (const HashToDynamicDataPair pair : m_dynamicDataMap)
@@ -323,9 +327,12 @@ void SubPass::SetStateHash(Device* device, const uint32_t stateHash)
 
         // create Material
         size_t numValidPassInputs = 0;
-        for (AttachmentRef* input : m_passInputs)
-            if ((input->m_flags & AttachmentRef::Flag_IsTempInput) == 0)
-                numValidPassInputs++;
+        if (!(m_flags & Flag_IsCallbackPass)) // we don't need a material if we're a callback pass (worst: we might not have a pipeline)
+        {
+            for (AttachmentRef* input : m_passInputs)
+                if ((input->m_flags & AttachmentRef::Flag_IsTempInput) == 0)
+                    numValidPassInputs++;
+        }
 
         if (numValidPassInputs || m_fileInputs[ShaderType_Vert].size() || m_fileInputs[ShaderType_Frag].size() || m_shaderData[ShaderType_Vert].m_uniformData.size() || m_shaderData[ShaderType_Frag].m_uniformData.size())
         {

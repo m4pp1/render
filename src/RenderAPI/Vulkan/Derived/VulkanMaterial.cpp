@@ -31,6 +31,7 @@ VulkanMaterial::VulkanMaterial(VulkanPipelineState* pipeline, const MaterialSetu
         numSwapIndex = numSwapIndex;
 
     // reflect bindings once, from the unoptimised compile
+    assert(pipeline);
     const VulkanPipelineStateVariantData* variantData = pipeline->GetReflectionVariant();
     VulkanBindFinder shaderBindings[num_ShaderType];
     for (size_t shaderType = 0; shaderType < num_ShaderType; ++shaderType)

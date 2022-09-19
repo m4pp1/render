@@ -27,6 +27,10 @@ struct VulkanPipelineStateVariantData
     // dynamic descriptor sets
     DescriptorSetLayout* m_descriptorSetLayout;
     PipelineLayout m_pipelineLayout;
+
+    // debug only: gVulkan.m_currPipeline just holds a variant pointer, useful to work back to the pipeline which has a name
+    const class VulkanPipelineState* m_owner;
+    class VulkanRenderPass* m_refRenderPass;
 };
 
 class VulkanPipelineState : public PipelineState

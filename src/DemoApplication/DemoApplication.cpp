@@ -8,12 +8,12 @@
 
 float ambient = 0.2f; // note: overridden by Sample
 
-#define USE_DEFERRED_RENDERER
+//#define USE_DEFERRED_RENDERER
 #define ENABLE_SCENE_OBJECT_CULLING // TODO: strange spike when we go to zero objects. SetObjectRenderData() in SubPass was added to fix crash. relevant?
 //#define USE_STUB_PASS // nb. need to comment CameraView::DebugRender() out of DebugPass
 //#define GLOBAL_POS_LIGHT
 //#define SKINANDBONES_REF_TEST
-#define TERRAIN_TEST
+//#define TERRAIN_TEST
 //#define TERRAIN_TEST_GOD_RAYS
 #define TERRAIN_TEST_WATER_EDGE
 //#define DEBUG_RENDER_UNIT_CUBE
@@ -252,17 +252,7 @@ void RenderApplication::InitScene(const ApplicationInitData& initData)
 
         m_device->Attach();
 #else
-        bool hasSkyBox = false;
-
-    #ifdef TERRAIN_TEST
-        hasSkyBox = true;
-
-        const int reflectionDownsample = 1;//2;
-        m_reflectionSceneRenderPass = new ForwardSceneRendererRenderPass("reflectionScene", DeviceRenderTargetFormat_ARGB_U8, reflectionDownsample, "reflectionDepth", hasSkyBox);
-        m_passChain->Setup_AddPass(m_reflectionSceneRenderPass);
-    #endif
-
-        #ifdef USE_SHADOWS
+    #ifdef USE_SHADOWS
         const char* shadowDepthName = "mainShadowDepth";
         m_shadowSceneRenderPass = new ShadowSceneRendererRenderPass(
             "mainShadow",
@@ -271,9 +261,19 @@ void RenderApplication::InitScene(const ApplicationInitData& initData)
             shadowDepthName,
             false);
         m_passChain->Setup_AddPass(m_shadowSceneRenderPass);
-        #else
+    #else
         const char* shadowDepthName = nullptr;
-        #endif
+    #endif
+
+        bool hasSkyBox = false;
+
+    #ifdef TERRAIN_TEST
+        hasSkyBox = true;
+
+        const int reflectionDownsample = 1;//2;
+        m_reflectionSceneRenderPass = new ForwardSceneRendererRenderPass("reflectionScene", DeviceRenderTargetFormat_ARGB_U8, reflectionDownsample, "reflectionDepth", shadowDepthName, hasSkyBox);
+        m_passChain->Setup_AddPass(m_reflectionSceneRenderPass);
+    #endif
 
         if (m_options.m_deferred)
         {
@@ -290,7 +290,7 @@ void RenderApplication::InitScene(const ApplicationInitData& initData)
         }
         else
         {
-            m_mainSceneRenderPass = new ForwardSceneRendererRenderPass("mainScene", DeviceRenderTargetFormat_ARGB_Float, 1, Pass::SubPassSetup::AttachmentNameDepth, false);
+            m_mainSceneRenderPass = new ForwardSceneRendererRenderPass("mainScene", DeviceRenderTargetFormat_ARGB_Float, 1, Pass::SubPassSetup::AttachmentNameDepth, shadowDepthName, false);
         }
         m_passChain->Setup_AddPass(m_mainSceneRenderPass);
 

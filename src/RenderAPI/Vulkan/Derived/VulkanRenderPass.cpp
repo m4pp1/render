@@ -8,9 +8,9 @@
 #include "System/Log.h"
 #include "System/crc32.h"
 
-#define REUSE_RENDER_PASS // fixme: crash on shutdown when disabled
+//#define REUSE_RENDER_PASS // fixme: crash on shutdown when disabled
 
-//#define DEBUG_LOG_RENDER_PASS
+#define DEBUG_LOG_RENDER_PASS
 
 //#define DEBUG_EXPLICIT_MANUAL_TRANSITIONS_AFTER_RENDERPASS_TRANSITIONS
 
@@ -656,6 +656,13 @@ const VulkanRenderPass::SetupToPass* VulkanRenderPass::FindOrCreateRenderPass(co
     VkRenderPass vkRenderPass;
     VkResult result = vkCreateRenderPass(gVulkan.m_logicalDevice.GetDevice(), &renderPassInfo, nullptr, &vkRenderPass);
     assert(result == VK_SUCCESS);
+    assert(vkRenderPass != (VkRenderPass)0xf74ed1000000029e);
+
+#ifdef REUSE_RENDER_PASS
+    // shared: name is unlikely to be helpful
+#else
+    VulkanDebug::SetObjectName(VK_OBJECT_TYPE_RENDER_PASS, (uint64_t)vkRenderPass, renderPassSetup.m_name.c_str());
+#endif
 
 //#ifdef REUSE_RENDER_PASS << removed ifdef, we still have to add them or we have nothing to return
     SetupToPass newSetupToPass;
